@@ -30,6 +30,10 @@ class DocLinkTests(unittest.TestCase):
         self.write("docs/img/pic.png")
         self.assertEqual(self.problems(), [])
 
+    def test_vendored_skill_copies_are_not_checked(self):
+        self.write(".claude/skills/a/SKILL.md", "[other](../other/SKILL.md)\n")
+        self.assertEqual(self.problems(), [])
+
     def test_missing_file_is_reported_with_its_line(self):
         self.write("docs/a.md", "첫 줄\n[gone](gone.md)\n")
         self.assertEqual(self.problems(), ["docs/a.md:2: 링크 대상이 없음: gone.md"])

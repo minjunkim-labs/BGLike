@@ -31,6 +31,7 @@ URL = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s\"'`<>\[\]()\\,;]+")
 # Underscore emphasis wraps a word: "_x_" or "__x__", not the underscore inside "a_b".
 EMPHASIS = re.compile(r"(?<!\w)(_{1,2})(?=\S)(.+?)(?<=\S)\1(?!\w)")
 LITERAL_UNDERSCORE = "\0"
+VENDORED_SKILLS = (".claude/skills/",)
 CODE_FILES = ("*.gd", "*.py", "*.sh", "*.yml", "*.json", "*.cfg", "*.txt", "Makefile", ".githooks/*")
 
 
@@ -138,7 +139,9 @@ def check(root):
     anchor_cache = {}
     problems = []
     for name in tracked(root, "*.md"):
-        problems += check_markdown(root, name, anchor_cache)
+        # repo-baseline이 바이트 그대로 배포하는 스킬 사본은 원본 링크가 이 저장소에 없을 수 있다.
+        if not name.startswith(VENDORED_SKILLS):
+            problems += check_markdown(root, name, anchor_cache)
     # Tests may use made-up paths as fixtures, so only real code and automation are scanned.
     for name in tracked(root, *CODE_FILES):
         if not Path(name).name.startswith("test_") and not name.startswith("docs/"):

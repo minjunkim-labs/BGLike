@@ -9,3 +9,6 @@
 *.blend filter=lfs diff=lfs merge=lfs -text
 *.fbx filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
+
+# repo-baseline이 바이트 그대로 배포하는 스킬 사본. 원본의 끝 빈 줄 등을 고치지 않으므로 공백 검사(git diff --check)에서 뺀다.
+.claude/skills/** -whitespace
