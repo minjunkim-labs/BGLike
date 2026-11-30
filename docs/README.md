@@ -41,6 +41,7 @@
 | [dice-presentation.md](design/combat/dice-presentation.md) | 현역 |
 | [items-loot.md](design/growth/items-loot.md) | 현역 |
 | [item-form.md](design/growth/item-form.md) | 현역 |
+| [unique-items.md](design/growth/unique-items.md) | 현역 (구상 중) |
 | [dice-growth.md](design/growth/dice-growth.md) | 현역 |
 | [pixel-art.md](design/pixel-art.md) | 현역 (유닛 이미지 납품 규격 포함) |
 | [terrain-maps.md](design/stages/terrain-maps.md) | 현역 |
