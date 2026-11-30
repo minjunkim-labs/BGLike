@@ -4137,7 +4137,7 @@ func _test_spawned_portrait_input() -> void:
 	var resources: Array[int] = [units[0].movement_left, units[0].action_left,
 		units[0].bonus_action_left, units[0].reaction_left, units[1].movement_left,
 		units[1].action_left, units[1].bonus_action_left, units[1].reaction_left]
-	_check(resources == [CombatUnit.WARRIOR_MOVEMENT, 1, 1, 0,
+	_check(resources == [int(CombatUnitDefinitions.ALLY_WARRIOR["movement"]), 1, 1, 0,
 		CombatUnit.MOVEMENT_PER_TURN, 1, 1, 0],
 		"소환 전제조건: 새 라운드의 두 아군 자원은 가득, 적 턴에 쓴 반응은 자기 묶음 확정까지 비어 있음")
 	if failures != fixture_failures:

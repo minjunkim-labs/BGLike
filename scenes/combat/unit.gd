@@ -6,9 +6,7 @@ enum Kind { WARRIOR = 0, ARCHER = 1, SPIDERLING = 2, MOTHER_SPIDER = 3, SCRAP_RO
 enum TurnResource { ACTION, BONUS_ACTION, REACTION }
 enum Ability { STRENGTH, AGILITY, FINESSE, INTELLIGENCE, WILL, HEALTH }
 
-## 능력치 기획서(docs/design/combat/ability.md) 6-1의 전사·궁수 주사위 (#386).
-## 전사의 의지는 재디자인(#423)에서 d8이다.
-const ALLY_ABILITY_SIDES: Array[Array] = [[20, 8, 6, 4, 8, 12], [6, 12, 20, 6, 4, 8]]
+## 능력치 기획서(docs/design/combat/ability.md) 6-1의 능력치 순서 상수. 수치는 CombatUnitDefinitions가 가진다.
 ## 아이템 `stats`의 능력치 가감 키. 순서는 Ability와 같다.
 const ABILITY_MODIFIER_KEYS: Array[String] = ["strength_modifier", "agility_modifier", "finesse_modifier",
 	"intelligence_modifier", "will_modifier", "health_modifier"]
@@ -24,8 +22,6 @@ static var ABILITY_NAMES: Array[String] = [TranslationServer.tr("힘"), Translat
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 
 const MOVEMENT_PER_TURN: int = 8
-## 전사의 이동력. 궁수와 이동력을 정하지 않은 몬스터는 MOVEMENT_PER_TURN이다.
-const WARRIOR_MOVEMENT: int = 4
 
 const ALLY_COLOR: Color = Color("509be0")
 const ENEMY_COLOR: Color = Color("df6256")
@@ -200,9 +196,7 @@ var _art_top_y: float = -28.0
 
 ## 능력치의 면은 1~n이다. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321).
 func get_ability_sides(ability: Ability) -> int:
-	if is_ally and kind in [Kind.WARRIOR, Kind.ARCHER]:
-		return ALLY_ABILITY_SIDES[kind][ability]
-	return int(CombatEnemyDefinitions.for_kind(kind)["abilities"][ability])
+	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["abilities"][ability])
 
 
 static func ability_name(ability: Ability) -> String:
@@ -265,18 +259,16 @@ static func with_subject_particle(display_name: String) -> String:
 ## 현재 일반 무기는 직업의 기본 대검·활을 강화하는 장비다. 실제 대상 거리로 유형을 바꾸지 않는다.
 ## 아군 궁수는 임시로 솜씨, 풋내기 궁수는 민첩이다 (능력치 기획서 4-2·7장, #386).
 func get_attack_ability() -> Ability:
-	if kind != Kind.ARCHER:
-		return Ability.STRENGTH
-	return Ability.FINESSE if is_ally else Ability.AGILITY
+	return int(CombatUnitDefinitions.for_unit(kind, is_ally).get("attack_ability", Ability.STRENGTH)) as Ability
 
 
 func is_ranged_attack() -> bool:
-	return kind == Kind.ARCHER
+	return bool(CombatUnitDefinitions.for_unit(kind, is_ally).get("is_ranged", get_attack_range() > 1))
 
 
 func get_defense_bonus() -> int:
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["defense_bonus"])
+		return int(CombatUnitDefinitions.for_unit(kind, false)["defense_bonus"])
 	return _equipment_stat("defense_bonus")
 
 
@@ -285,20 +277,20 @@ func get_armor_class() -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
 		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind).get("armor_class", armor_class))
+		return int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
 	return armor_class
 
 
 ## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 5에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
 func get_max_hit_points() -> int:
 	if not is_ally:
-		return maxi(1, int(CombatEnemyDefinitions.for_kind(kind)["max_hit_points"]))
+		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, false)["max_hit_points"]))
 	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1) + 5 + _equipment_stat("max_hit_points"))
 
 
 func get_attack_bonus() -> int:
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["attack_bonus"])
+		return int(CombatUnitDefinitions.for_unit(kind, false)["attack_bonus"])
 	return _equipment_stat("attack_bonus")
 
 
@@ -309,7 +301,7 @@ func get_hit_bonus() -> int:
 
 func get_damage_bonus() -> int:
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["damage_bonus"])
+		return int(CombatUnitDefinitions.for_unit(kind, false)["damage_bonus"])
 	# 아군은 기본 피해 보정이 없고 장비로만 더한다. 피해식은 능력치 주사위 + 레벨 + 기타 가산치다 (#407 답 3번, 궁수 문서).
 	return _equipment_stat("damage_bonus")
 
@@ -319,9 +311,7 @@ func _equipment_stat(stat: String) -> int:
 
 
 func get_attack_range() -> int:
-	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["attack_range"])
-	return 1 if kind == Kind.WARRIOR else 6
+	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["attack_range"])
 
 
 ## 민첩 굴림값. 눈(initiative_roll)에 민첩 가감을 더한다. 0은 아직 굴리지 않은 소환 유닛이라 그대로 둔다.
@@ -330,16 +320,16 @@ func get_initiative() -> int:
 
 
 func get_display_name() -> String:
-	if not is_ally:
-		return CombatEnemyDefinitions.for_kind(kind)["name"]
-	return tr("아군 전사") if kind == Kind.WARRIOR else tr("아군 궁수")
+	return str(CombatUnitDefinitions.for_unit(kind, is_ally)["name"])
+
+
+func get_short_name() -> String:
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(kind, is_ally)
+	return str(definition.get("short_name", definition["name"]))
 
 
 func get_art_id() -> String:
-	if not is_ally and kind <= Kind.ARCHER:
-		return "novice_barbarian" if kind == Kind.WARRIOR else "novice_archer"
-	return ["warrior", "archer", "spiderling", "mother_spider",
-		"scrap_robot_1000", "scrap_robot_2000", "scrap_robot_3000", "fog_spider"][kind]
+	return str(CombatUnitDefinitions.for_unit(kind, is_ally)["art_id"])
 
 
 func get_status_label_y() -> float:
@@ -396,7 +386,7 @@ func get_periodic_status_text() -> String:
 
 
 func is_boss() -> bool:
-	return not is_ally and bool(CombatEnemyDefinitions.for_kind(kind).get("boss", false))
+	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("boss", false))
 
 
 ## 과부하가 켜지는 HP(최대 HP의 절반). HP setter와 과부하 표시(#503)가 같이 쓴다.
@@ -405,17 +395,18 @@ func overload_threshold() -> int:
 
 
 func is_poison_immune() -> bool:
-	return not is_ally and bool(CombatEnemyDefinitions.for_kind(kind).get("poison_immune", false))
+	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("poison_immune", false))
 
 
 func can_drop_extra_reward() -> bool:
-	return not is_ally and kind != Kind.SPIDERLING
+	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("extra_reward", true))
 
 
 func get_movement() -> int:
+	var base: int = int(CombatUnitDefinitions.for_unit(kind, is_ally).get("movement", MOVEMENT_PER_TURN))
 	if is_ally:
-		return maxi(1, (WARRIOR_MOVEMENT if kind == Kind.WARRIOR else MOVEMENT_PER_TURN) + _equipment_stat("max_movement"))
-	return int(CombatEnemyDefinitions.for_kind(kind).get("movement", MOVEMENT_PER_TURN))
+		return maxi(1, base + _equipment_stat("max_movement"))
+	return base
 
 
 ## 자기 턴 시작에 처리하는 상태. 자원은 채우지 않는다(3-3). 과부하의 추가 행동(+1, #410)만 여기서 더한다.

@@ -1,7 +1,6 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat/battle.gd" id="1_battle"]
-[ext_resource type="PackedScene" path="res://scenes/combat/unit.tscn" id="2_unit"]
 [ext_resource type="TileSet" path="res://scenes/combat/floor_tiles.tres" id="3_floor"]
 [ext_resource type="Script" path="res://scenes/combat/turn_hud.gd" id="4_hud"]
 [ext_resource type="Script" path="res://scenes/combat/dice_roll_view.gd" id="19_dice_view"]
@@ -42,13 +41,6 @@ tile_set = ExtResource("3_floor")
 
 [node name="Units" type="Node2D" parent="."]
 y_sort_enabled = true
-
-[node name="AllyWarrior" parent="Units" instance=ExtResource("2_unit")]
-start_cell = Vector2i(1, 4)
-
-[node name="AllyArcher" parent="Units" instance=ExtResource("2_unit")]
-kind = 1
-start_cell = Vector2i(0, 5)
 
 [node name="Camera" type="Camera2D" parent="."]
 position_smoothing_enabled = false

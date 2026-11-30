@@ -163,16 +163,8 @@ static func aim_range(actor: CombatUnit, action: String) -> int:
 	return AIM_RANGES.get(action, -1)
 
 
-## 아군 직업의 고유 동작과 패시브(팔랑크스, 괴력의 사내). 몬스터의 동작은 정의의 actions가 정한다.
+## 아군 직업의 고유 동작과 패시브는 CombatUnitDefinitions의 class_actions가 정하고, 몬스터는 actions가 정한다.
 ## 공용 동작(점프·기회 공격)은 belongs_to가 정한다.
-const CLASS_ONLY: Dictionary[String, CombatUnit.Kind] = {
-	"sweep": CombatUnit.Kind.WARRIOR, "cross_slash": CombatUnit.Kind.WARRIOR, "steel_charge": CombatUnit.Kind.WARRIOR,
-	"holy_veil": CombatUnit.Kind.WARRIOR, "battle_cry": CombatUnit.Kind.WARRIOR,
-	"phalanx": CombatUnit.Kind.WARRIOR, "brawn": CombatUnit.Kind.WARRIOR, "counter": CombatUnit.Kind.WARRIOR,
-	"aegisal": CombatUnit.Kind.ARCHER, "bow_bash": CombatUnit.Kind.ARCHER, "moving_shot": CombatUnit.Kind.ARCHER,
-	"oil_throw": CombatUnit.Kind.ARCHER, "trick_arrow": CombatUnit.Kind.ARCHER, "firework_arrow": CombatUnit.Kind.ARCHER,
-	"reflex": CombatUnit.Kind.ARCHER, "whistle": CombatUnit.Kind.ARCHER, "stealth": CombatUnit.Kind.ARCHER
-}
 ## 아군이 쓰지 않는 몬스터 동작. 풋내기 야만인의 숨 고르기와 풋내기 궁수의 물러서며 쏘기도 여기 있다.
 const MONSTER_ONLY: Array[String] = ["second_wind", "disengage", "spawn", "pull", "spin", "fog"]
 const USE_COUNTERS: Dictionary[String, StringName] = {
@@ -264,11 +256,15 @@ static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	# 기회 공격은 근접 기본 공격을 가진 모든 유닛의 공용 동작이다 (5-2).
 	if action == "opportunity":
 		return actor.get_attack_range() == 1
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
 	if not actor.is_ally:
-		return action in CombatEnemyDefinitions.for_kind(actor.kind)["actions"]
+		return action in definition.get("actions", [])
 	# 정의에 없는 동작(지운 옛 스킬 등)은 누구의 것도 아니다.
-	return ((action in NAMES or action in PASSIVES) and action not in MONSTER_ONLY
-		and (action not in CLASS_ONLY or actor.kind == CLASS_ONLY[action]))
+	if (action not in NAMES and action not in PASSIVES) or action in MONSTER_ONLY:
+		return false
+	if CombatUnitDefinitions.is_class_action(action):
+		return action in definition.get("class_actions", [])
+	return true
 
 
 ## 남은 횟수. 횟수 제한이 없는 동작은 -1이다.
