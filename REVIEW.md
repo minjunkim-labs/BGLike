@@ -42,7 +42,7 @@
 
 리뷰가 놓친 버그나 반복된 오탐이 생기면 한 줄씩 더한다. 사용자가 승인한 것만 넣는다.
 
-- `scenes/combat/enemy_definitions.gd`의 주사위 면 수 축소나 `scenes/combat/stages/*_enemies.tscn` 배치 변경으로 저장 복원 범위·배치 수가 달라졌는데 [0003-save-files.md](docs/adr/0003-save-files.md)의 `GameSave.FORMAT_VERSION`을 올리지 않으면 P1이다.
+- `scenes/combat/unit_definitions.gd`의 주사위 면 수 축소나 `scenes/combat/stages/*_enemies.tscn` 배치 변경으로 저장 복원 범위·배치 수가 달라졌는데 [0003-save-files.md](docs/adr/0003-save-files.md)의 `GameSave.FORMAT_VERSION`을 올리지 않으면 P1이다.
 - 2026-11-27 `scenes/combat/`에서 신호를 보내거나 외부 콜백을 부른 뒤 전투 상태를 바꾸는 루프에 `_revision`·`is_over()` 세대 검사가 빠지면 P1이다(적용: `scenes/combat/`, 출처: [PR #810](https://github.com/minjunkim-labs/BGLike/pull/810)).
 - 2026-11-27 `GLOSSARY.md`에 용어 정의와 설계 문서 링크를 넘어 지속 턴·시계 슬롯 조건 같은 처리 규칙이나 수치를 복제해 넣으면 P2다(적용: `GLOSSARY.md`, 출처: [PR #810](https://github.com/minjunkim-labs/BGLike/pull/810)).
 - 2026-11-27 규칙이나 용어를 삭제할 때 고친 문서의 나머지 절과 링크된 하위 문서(`rg` 검색 결과 포함)에 옛 규칙이 모순되게 남으면 P1이다(적용: `docs/`·`GLOSSARY.md`, 출처: [PR #810](https://github.com/minjunkim-labs/BGLike/pull/810)).
