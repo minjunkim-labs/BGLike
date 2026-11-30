@@ -3462,7 +3462,7 @@ func _test_fog_cast() -> void:
 	var g: Fixture = _fixture()
 	g.actions.load_state(state)
 	var unit_data: Dictionary = f.units[0].save_state(f.units)
-	_check(g.units[0].is_valid_state(unit_data, 4, Vector2i(10, 10)), "기간 없는 독 중첩이 유닛 저장 검증을 통과")
+	_check(CombatUnit.is_valid_state(unit_data, 4, Vector2i(10, 10)), "기간 없는 독 중첩이 유닛 저장 검증을 통과")
 	g.units[0].load_state(unit_data, g.units)
 	_check(_fog_count(g) == 10 and g.units[0].get_status_count("poison") == 1 and g.units[0].status_effects[0].turns_left == 0
 		and g.actions.get_grounds()[0].dc == dc, "독안개 장판과 기간 없는 중첩이 복원됨")

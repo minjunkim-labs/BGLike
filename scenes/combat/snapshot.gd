@@ -32,6 +32,13 @@ class SavePlan extends RefCounted:
 	var maintaining: bool = false
 
 
+## apply_combat()가 복원한 뒤 전투 장면이 이어 받을 값.
+class AppliedCombat extends RefCounted:
+	var waiting_for_start: bool = false
+	var last_ally: CombatUnit
+	var replay_actions: int = 0
+
+
 ## 이어하기에 필요한 전투 상태 전체. Object 없이 GameSave에 그대로 쓸 수 있는 값이다.
 static func capture_combat(progress: CombatActProgress, waiting_for_start: bool, actions: CombatActions,
 		loot: CombatLoot, units: Array[CombatUnit], turns: CombatTurns, last_ally: CombatUnit) -> Dictionary:
@@ -56,7 +63,7 @@ static func capture_sections(combat_state: Dictionary, preparation_visible: bool
 
 ## 저장 파일의 전투 섹션을 신뢰하지 않고 모든 하위 모듈·교차 불변식을 검증한다.
 static func is_valid_combat(state: Variant, stage_count: int, stage_meta_lookup: Callable,
-		loot: CombatLoot, unit_template: CombatUnit = null) -> bool:
+		loot: CombatLoot) -> bool:
 	if not (state is Dictionary and state.get("waiting_for_start", false) is bool
 			and CombatActProgress.is_valid_state(state, stage_count, loot)
 			and state.get("units") is Array and state.get("last_ally") is int
@@ -67,19 +74,10 @@ static func is_valid_combat(state: Variant, stage_count: int, stage_meta_lookup:
 	var meta: StageMeta = stage_meta_lookup.call(state.stage) as StageMeta
 	if meta == null:
 		return false
-	var owned_template: CombatUnit = null
-	var validator: CombatUnit = unit_template
-	if validator == null:
-		owned_template = CombatUnit.new()
-		validator = owned_template
-	var ok: bool = _validate_combat_with_meta(state, meta, loot, validator)
-	if owned_template != null:
-		owned_template.free()
-	return ok
+	return _validate_combat_with_meta(state, meta, loot)
 
 
-static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta,
-		loot: CombatLoot, validator: CombatUnit) -> bool:
+static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot: CombatLoot) -> bool:
 	var identities: Array = meta.identities
 	var saved_units: Array = state.units
 	var count: int = saved_units.size()
@@ -89,7 +87,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta,
 	for index: int in range(count):
 		var saved: Variant = saved_units[index]
 		var identity: Array = identities[index] if index < identities.size() else [CombatUnit.Kind.SPIDERLING, false]
-		if (not validator.is_valid_state(saved, count, meta.map_size) or [saved.kind, saved.ally] != identity
+		if (not CombatUnit.is_valid_state(saved, count, meta.map_size) or [saved.kind, saved.ally] != identity
 				or not loot.is_valid_equipment(saved.weapon, "weapon")
 				or not loot.is_valid_equipment(saved.armor, "armor")
 				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())):
@@ -149,12 +147,12 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta,
 
 ## GameSave.read()의 sections(combat + 선택적 preparation)를 검증하고 복원 계획을 돌려준다.
 static func parse_save(sections: Variant, stage_count: int, stage_meta_lookup: Callable,
-		loot: CombatLoot, unit_template: CombatUnit = null) -> SavePlan:
+		loot: CombatLoot) -> SavePlan:
 	var plan: SavePlan = SavePlan.new()
 	var combat: Variant = sections.get("combat") if sections is Dictionary else null
 	var screen: Variant = sections.get("preparation", {}) if sections is Dictionary else null
 	if not (screen is Dictionary and combat is Dictionary
-			and is_valid_combat(combat, stage_count, stage_meta_lookup, loot, unit_template)):
+			and is_valid_combat(combat, stage_count, stage_meta_lookup, loot)):
 		plan.error_message = "저장을 읽을 수 없음"  # NO_TRANSLATE: push_warning 디버그 문구
 		return plan
 	# #345의 지도 준비 정비 화면 저장(`before_battle`)은 #395 뒤에 만들지 않는다. 그 화면의 변경은 이미 combat에 있어
@@ -180,7 +178,7 @@ static func parse_save(sections: Variant, stage_count: int, stage_meta_lookup: C
 ## 검증된 전투 상태를 progress·loot·units·actions·turns에 순서대로 복원한다.
 static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: CombatLoot,
 		units: Array[CombatUnit], actions: CombatActions, turns: CombatTurns,
-		spawn_enemy: Callable, sync_party_level: Callable) -> Dictionary:
+		spawn_enemy: Callable, sync_party_level: Callable) -> AppliedCombat:
 	progress.load_state(state)
 	# 유닛 load_state 전에 맞춘다. 레벨 setter가 보정한 HP를 저장한 HP로 덮는다.
 	sync_party_level.call()
@@ -193,11 +191,11 @@ static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: C
 	turns.load_state(state.turns, units)
 	var replay: Dictionary = state.get("replay", {})
 	actions.replay_answers.assign(replay.get("reactions", []))
-	return {
-		"waiting_for_start": state.get("waiting_for_start", false),
-		"last_ally": units[state.last_ally],
-		"replay_actions": replay.get("actions", 0),
-	}
+	var applied: AppliedCombat = AppliedCombat.new()
+	applied.waiting_for_start = state.get("waiting_for_start", false)
+	applied.last_ally = units[state.last_ally]
+	applied.replay_actions = replay.get("actions", 0)
+	return applied
 
 
 static func _valid_items(items: Variant, loot: CombatLoot) -> bool:

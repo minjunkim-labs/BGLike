@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_replay_and_staging_invariants()
 	_test_parse_save_and_preparation()
 	_test_apply_combat_with_spawned_spiderling()
+	_test_saved_field_schema()
 	await _test_stage_meta_and_party_kinds()
 	for unit: CombatUnit in _created_units:
 		unit.free()
@@ -223,13 +224,29 @@ func _test_apply_combat_with_spawned_spiderling() -> void:
 		"소환된 새끼 거미(initiative_roll 0) 포함 상태 검증 통과")
 	var target: Dictionary = _fixture()
 	var synced: Array[int] = [0]
-	var restored: Dictionary = CombatSnapshot.apply_combat(
+	var restored: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(
 		state, target.progress, target.loot, target.units, target.actions, target.turns,
 		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell),
 		func() -> void: synced[0] += 1)
 	_check(target.units.size() == 4 and target.units[3].kind == CombatUnit.Kind.SPIDERLING
 		and synced[0] == 1 and restored.last_ally == target.units[1] and target.turns.round_number == 2,
 		"apply_combat가 소환 유닛·레벨 동기화·last_ally·턴을 순서대로 복원")
+	_check(not restored.waiting_for_start and restored.replay_actions == 0,
+		"apply_combat 결과가 전투 준비 여부와 리플레이 행동 수를 담음")
+
+
+## 정적 검증이 쓰는 SAVED_FIELDS 타입 표는 유닛 변수의 실제 타입과 같아야 한다. 변수 타입만 바꾸면 여기서 드러난다.
+func _test_saved_field_schema() -> void:
+	var unit: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 2))
+	var mismatched: Array[String] = []
+	for field: String in CombatUnit.SAVED_FIELDS:
+		if typeof(unit.get(field)) != CombatUnit.SAVED_FIELDS[field]:
+			mismatched.append(field)
+	_check(mismatched.is_empty(), "SAVED_FIELDS 타입 표가 유닛 변수 타입과 같음: %s" % [mismatched])
+	var saved: Dictionary = unit.save_state([unit])
+	_check(CombatUnit.is_valid_state(saved, 1, Vector2i(10, 10)), "유닛 인스턴스 없이 저장한 유닛 상태 검증 통과")
+	saved["facing_left"] = 1
+	_check(not CombatUnit.is_valid_state(saved, 1, Vector2i(10, 10)), "SAVED_FIELDS 타입과 다른 값 거부")
 
 
 func _test_stage_meta_and_party_kinds() -> void:

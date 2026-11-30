@@ -21,8 +21,10 @@ signal autosaved
 @export var party_kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
 
 var progress: CombatActProgress
-## 처음 열 스테이지 번호(0부터). 타이틀의 디버그 테스트 진입(#512)이 장면을 트리에 넣기 전에 정한다.
+## 처음 열 스테이지 번호(0부터). 장면을 트리에 넣기 전에 configure_new_run()으로 정한다.
 var start_stage: int = 0
+## configure_restore()가 검증한 이어하기 계획. 있으면 `_ready()`가 첫 스테이지를 만들지 않고 이 저장으로 바로 들어간다.
+var _entry_plan: CombatSnapshot.SavePlan
 var map_size: Vector2i
 var party: Array[CombatUnit] = []
 
@@ -144,7 +146,36 @@ func _ready() -> void:
 	hud.grid = actions.grid
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
-	_start_stage(true)
+	if _entry_plan != null:
+		var plan: CombatSnapshot.SavePlan = _entry_plan
+		_entry_plan = null
+		_apply_save_plan(plan)
+		# 새 스테이지 진입과 같이 전투 준비 화면이면 `전투 시작`에 포커스를 둔다.
+		if waiting_for_start and not preparation.visible:
+			start_button.grab_focus()
+	else:
+		_start_stage(true)
+
+
+## 첫 진입을 새 런(start_index 스테이지의 전투 준비)으로 정한다. 장면을 트리에 넣기 전(`_ready()` 전)에 부른다.
+func configure_new_run(start_index: int = 0) -> void:
+	assert(not is_node_ready(), "첫 진입은 장면을 트리에 넣기 전에 정합니다.")
+	start_stage = start_index
+	_entry_plan = null
+
+
+## 첫 진입을 저장 복원으로 정한다. 값은 GameSave.read()의 sections를 그대로 받는다. 장면을 트리에 넣기 전에 부른다.
+## 저장이 맞지 않으면 아무것도 정하지 않고 false다. 그때 호출자는 이 장면을 트리에 넣지 않고 버린다.
+## 맞으면 `_ready()`가 1-1을 만들지 않고 저장한 스테이지를 바로 복원한다 (docs/adr/0003).
+## 검증은 지금의 stages·party_kinds로 하므로 파티 명단은 이 호출 전에 정한다.
+func configure_restore(sections: Variant) -> bool:
+	assert(not is_node_ready(), "첫 진입은 장면을 트리에 넣기 전에 정합니다.")
+	var plan: CombatSnapshot.SavePlan = CombatSnapshot.parse_save(sections, stages.size(), _stage_meta, loot)
+	if not plan.valid:
+		push_warning(plan.error_message)
+		return false
+	_entry_plan = plan
+	return true
 
 
 func _on_victory_downed(unit: CombatUnit) -> void:
@@ -282,33 +313,51 @@ func combat_state() -> Dictionary:
 ## 값은 GameSave.read()의 sections.combat을 그대로 받는다.
 ## 적 턴 중간의 저장이면 그 적 턴이 시작한 상태로 되돌리고, 다음 프레임에 끝낸 적 행동까지 연출 없이 다시 실행한다.
 func restore_combat(state: Variant) -> bool:
-	if (actions.busy or _enemy_turn_running or _victory_waiting or preparation.visible
-			or not CombatSnapshot.is_valid_combat(state, stages.size(), _stage_meta, loot, party[0])):
-		push_warning("전투 저장을 읽을 수 없음")
+	if not _can_restore() or not CombatSnapshot.is_valid_combat(state, stages.size(), _stage_meta, loot):
+		push_warning("전투 저장을 읽을 수 없음")  # NO_TRANSLATE: push_warning 디버그 문구
 		return false
-	progress.stage_index = state.stage
-	_build_stage()
-	var restored: Dictionary = CombatSnapshot.apply_combat(state, progress, loot, units, actions, turns,
-		_spawn_saved_enemy, _sync_party_level)
-	waiting_for_start = restored.waiting_for_start
-	_last_ally = restored.last_ally
-	_replay_actions = restored.replay_actions
-	selection.reset()
-	_update_turn_ui()
-	# 방금 읽은 저장과 같은 상태다. 적 턴 중간 저장을 시작 상태로 덮지 않는다.
-	_save_pending = false
+	_apply_combat(state)
 	return true
 
 
 ## 이어하기. GameSave.read()의 sections를 그대로 받는다. 정비·보상 확인 화면 중의 저장이면 그 화면과 단계를 다시 연다.
 ## 저장이 맞지 않으면 아무것도 바꾸지 않고 false다.
 func restore_save(sections: Variant) -> bool:
-	var plan: CombatSnapshot.SavePlan = CombatSnapshot.parse_save(sections, stages.size(), _stage_meta, loot, party[0])
+	if not _can_restore():
+		push_warning("전투 저장을 읽을 수 없음")  # NO_TRANSLATE: push_warning 디버그 문구
+		return false
+	var plan: CombatSnapshot.SavePlan = CombatSnapshot.parse_save(sections, stages.size(), _stage_meta, loot)
 	if not plan.valid:
 		push_warning(plan.error_message)
 		return false
-	if not restore_combat(plan.combat):
-		return false
+	_apply_save_plan(plan)
+	return true
+
+
+## 행동·적 턴·승리 연출·정비 화면 중에는 저장을 덮어 복원하지 않는다.
+func _can_restore() -> bool:
+	return not (actions.busy or _enemy_turn_running or _victory_waiting or preparation.visible)
+
+
+## 검증한 전투 상태를 다시 검증하지 않고 반영한다. 저장한 스테이지의 지도와 적을 새로 만든 뒤 덮는다.
+## 적 턴 중간의 저장이면 그 적 턴이 시작한 상태로 되돌리고, 다음 프레임에 끝낸 적 행동까지 연출 없이 다시 실행한다.
+func _apply_combat(state: Dictionary) -> void:
+	progress.stage_index = state.stage
+	_build_stage()
+	var applied: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(state, progress, loot, units, actions,
+		turns, _spawn_saved_enemy, _sync_party_level)
+	waiting_for_start = applied.waiting_for_start
+	_last_ally = applied.last_ally
+	_replay_actions = applied.replay_actions
+	selection.reset()
+	_update_turn_ui()
+	# 방금 읽은 저장과 같은 상태다. 적 턴 중간 저장을 시작 상태로 덮지 않는다.
+	_save_pending = false
+
+
+## parse_save()가 검증한 이어하기 계획을 반영한다. 정비·보상 확인 화면 중의 저장이면 그 화면과 단계를 다시 연다.
+func _apply_save_plan(plan: CombatSnapshot.SavePlan) -> void:
+	_apply_combat(plan.combat)
 	if plan.open_preparation:
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
 			progress.is_last_in_act(), plan.maintaining, actions.floor_loot.cells().size())
@@ -316,7 +365,6 @@ func restore_save(sections: Variant) -> bool:
 		_sync_music()
 		# 방금 읽은 저장과 같은 상태다.
 		_save_pending = false
-	return true
 
 
 func _stage_meta(index: int) -> CombatSnapshot.StageMeta:
