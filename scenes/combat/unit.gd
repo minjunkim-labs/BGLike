@@ -36,13 +36,36 @@ const OUTLINE_COLOR: Color = Color("202b35")
 const WEAPON_COLOR: Color = Color("f4ead1")
 const HEAL_COLOR: Color = Color("70c76d")
 const SHIELD_COLOR: Color = Color("6fb7ff")
-## 이어하기가 그대로 되돌리는 값. 저장 파일의 값은 이 변수와 같은 타입이어야 한다.
-const SAVED_FIELDS: Array[String] = ["cell", "start_cell", "facing_left", "initiative_roll", "movement_left",
-	"action_capacity", "bonus_action_capacity", "reaction_capacity", "action_left", "bonus_action_left",
-	"reaction_left", "overloaded", "pull_cooldown", "disengaged", "second_wind_left",
-	"disengage_left", "cross_slash_left", "steel_charge_left", "battle_cry_left",
-	"shield_points", "shield_turns", "battle_cry_bonus", "battle_cry_turns",
-	"fallen", "oil_slipped", "oil_throw_left"]
+## 이어하기가 그대로 되돌리는 값과 그 변수의 타입(Variant.Type). 저장 파일의 값은 이 타입이어야 한다.
+## 인스턴스 없이 검증하려고 타입을 적어 둔다. 변수 타입을 바꾸면 이 표도 바꾼다(unit 검사가 확인한다).
+const SAVED_FIELDS: Dictionary[String, int] = {
+	"cell": TYPE_VECTOR2I,
+	"start_cell": TYPE_VECTOR2I,
+	"facing_left": TYPE_BOOL,
+	"initiative_roll": TYPE_INT,
+	"movement_left": TYPE_INT,
+	"action_capacity": TYPE_INT,
+	"bonus_action_capacity": TYPE_INT,
+	"reaction_capacity": TYPE_INT,
+	"action_left": TYPE_INT,
+	"bonus_action_left": TYPE_INT,
+	"reaction_left": TYPE_INT,
+	"overloaded": TYPE_BOOL,
+	"pull_cooldown": TYPE_INT,
+	"disengaged": TYPE_BOOL,
+	"second_wind_left": TYPE_INT,
+	"disengage_left": TYPE_INT,
+	"cross_slash_left": TYPE_INT,
+	"steel_charge_left": TYPE_INT,
+	"battle_cry_left": TYPE_INT,
+	"shield_points": TYPE_INT,
+	"shield_turns": TYPE_INT,
+	"battle_cry_bonus": TYPE_INT,
+	"battle_cry_turns": TYPE_INT,
+	"fallen": TYPE_BOOL,
+	"oil_slipped": TYPE_BOOL,
+	"oil_throw_left": TYPE_INT,
+}
 ## SAVED_FIELDS 밖의 선택 필드와 기본값(#528). 형식 5를 그대로 두려고, 이 필드가 없는 옛 저장은 기본값으로 읽는다.
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "whistle_left": 1, "distracted_turns": 0,
@@ -584,8 +607,8 @@ func load_state(data: Dictionary, units: Array[CombatUnit]) -> void:
 
 
 ## 저장 파일의 값을 load_state()에 넘겨도 되는지. 장비의 내용은 CombatLoot가 확인한다.
-## 타입은 이 유닛의 변수와 비교하므로 어느 유닛에서 불러도 같다. count는 전투 유닛 수다.
-func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> bool:
+## 타입은 SAVED_FIELDS의 표와 비교하므로 유닛 인스턴스가 필요 없다. count는 전투 유닛 수다.
+static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> bool:
 	if not (data is Dictionary and data.get("kind") is int and data.kind in Kind.values() and data.get("ally") is bool
 			and data.get("weapon") is Dictionary and data.get("armor") is Dictionary
 			and data.get("hit_points") is int and data.hit_points >= 0 and data.hit_points <= SAVED_HIT_POINT_LIMIT
@@ -599,7 +622,7 @@ func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> bool:
 		return false
 	for field: String in SAVED_FIELDS:
 		var value: Variant = data.get(field)
-		if typeof(value) != typeof(get(field)) or value is int and (value < 0 or value > SAVED_INT_LIMIT):
+		if typeof(value) != SAVED_FIELDS[field] or value is int and (value < 0 or value > SAVED_INT_LIMIT):
 			return false
 	for field: String in OPTIONAL_FIELDS:
 		if not data.has(field):

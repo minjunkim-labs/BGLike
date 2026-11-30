@@ -684,9 +684,9 @@ func _test_strength_validation() -> void:
 	var units: Array[CombatUnit] = [source, target]
 	target.status_effects.append(CombatUnit.StatusEffect.new("burn", source, 2, 0))
 	var saved: Dictionary = target.save_state(units)
-	_check(target.is_valid_state(saved, 2, Vector2i(10, 10)), "화상 DC 0 저장 허용")
+	_check(CombatUnit.is_valid_state(saved, 2, Vector2i(10, 10)), "화상 DC 0 저장 허용")
 	saved.statuses[0][3] = 5
-	_check(not target.is_valid_state(saved, 2, Vector2i(10, 10)), "복원 때 사라질 잘못된 화상 DC 거부")
+	_check(not CombatUnit.is_valid_state(saved, 2, Vector2i(10, 10)), "복원 때 사라질 잘못된 화상 DC 거부")
 	var actions: CombatActions = CombatActions.new()
 	var turns: CombatTurns = CombatTurns.new()
 	actions.initialize(units, turns)

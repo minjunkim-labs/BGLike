@@ -846,7 +846,7 @@ func _test_save_state() -> void:
 	f.actions.dice = _dice([4], [8])
 	f.actions.use_self(f.units[0], "battle_cry")
 	var saved: Array = f.units.map(func(unit: CombatUnit) -> Dictionary: return unit.save_state(f.units))
-	_check(saved.all(func(data: Dictionary) -> bool: return f.units[0].is_valid_state(data, 5, Vector2i(10, 10))),
+	_check(saved.all(func(data: Dictionary) -> bool: return CombatUnit.is_valid_state(data, 5, Vector2i(10, 10))),
 		"방어막과 전투의 함성을 담은 유닛 저장은 유효")
 	var restored: CombatUnit = CombatUnit.new()
 	_created.append(restored)
@@ -861,7 +861,7 @@ func _test_save_state() -> void:
 			{"battle_cry_turns": 3}, {"battle_cry_bonus": 0}]:
 		var data: Dictionary = (saved[0] as Dictionary).duplicate()
 		data.merge(broken, true)
-		_check(not f.units[0].is_valid_state(data, 5, Vector2i(10, 10)), "깨진 유닛 효과 저장 거부: " + str(broken))
+		_check(not CombatUnit.is_valid_state(data, 5, Vector2i(10, 10)), "깨진 유닛 효과 저장 거부: " + str(broken))
 	f.actions.incapacitate(f.units[0])
 	var state: Dictionary = f.actions.save_state()
 	_check(CombatActions.is_valid_state(state, 5, Vector2i(10, 10)), "시계 슬롯을 담은 전투 저장은 유효")

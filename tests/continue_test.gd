@@ -294,10 +294,23 @@ func _new_battle() -> Node2D:
 
 
 ## 타이틀의 이어하기를 누른다. 장면은 바로 바뀐다.
+## 이어하기는 1-1을 미리 만들지 않으므로 트리에 들어온 유닛은 복원한 전투의 유닛뿐이다(#823).
 func _continue(title: TitleScreen) -> Node2D:
+	var added: Array[Node] = []
+	var count_unit: Callable = func(node: Node) -> void:
+		# 적 묶음에서 Units로 옮길 때 한 번 더 들어오므로 같은 노드는 한 번만 센다.
+		if node is CombatUnit and node not in added:
+			added.append(node)
+	node_added.connect(count_unit)
 	title.continue_button.pressed.emit()
+	node_added.disconnect(count_unit)
 	_check(current_scene != title and current_scene.has_node("Battle"), "이어하기는 게임 장면으로 바꿈")
-	return current_scene.get_node_or_null("Battle") as Node2D
+	var battle: Node2D = current_scene.get_node_or_null("Battle") as Node2D
+	if battle != null:
+		_check(added.size() == (battle.get("units") as Array).size(),
+			"이어하기는 첫 스테이지를 미리 만들지 않음: 유닛 %d개 추가, 전투 유닛 %d개" % [
+				added.size(), (battle.get("units") as Array).size()])
+	return battle
 
 
 ## 적에게 다가가는 이동 하나. 실제 연출을 기다리고 저장할 프레임을 지난다.
