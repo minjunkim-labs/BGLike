@@ -167,6 +167,7 @@ func configure_new_run(start_index: int = 0) -> void:
 ## 첫 진입을 저장 복원으로 정한다. 값은 GameSave.read()의 sections를 그대로 받는다. 장면을 트리에 넣기 전에 부른다.
 ## 저장이 맞지 않으면 아무것도 정하지 않고 false다. 그때 호출자는 이 장면을 트리에 넣지 않고 버린다.
 ## 맞으면 `_ready()`가 1-1을 만들지 않고 저장한 스테이지를 바로 복원한다 (docs/adr/0003).
+## 검증은 지금의 stages·party_kinds로 하므로 파티 명단은 이 호출 전에 정한다.
 func configure_restore(sections: Variant) -> bool:
 	assert(not is_node_ready(), "첫 진입은 장면을 트리에 넣기 전에 정합니다.")
 	var plan: CombatSnapshot.SavePlan = CombatSnapshot.parse_save(sections, stages.size(), _stage_meta, loot)
