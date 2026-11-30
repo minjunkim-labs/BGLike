@@ -8,7 +8,7 @@
 # res://scenes/combat/dice.gd
 # res://scenes/combat/enemies.tscn
 # res://scenes/combat/enemy_ai.gd
-# res://scenes/combat/enemy_definitions.gd
+# res://scenes/combat/unit_definitions.gd
 # res://scenes/combat/floor_loot.gd
 # res://scenes/combat/grid.gd
 # res://scenes/combat/loot.gd
@@ -1083,31 +1083,31 @@ msgstr "아깝게 실패"
 msgid "큰 실패"
 msgstr "큰 실패"
 
-#: scenes/combat/enemy_definitions.gd:7
+#: scenes/combat/unit_definitions.gd:7
 msgid "풋내기 야만인"
 msgstr "풋내기 야만인"
 
-#: scenes/combat/enemy_definitions.gd:13
+#: scenes/combat/unit_definitions.gd:13
 msgid "풋내기 궁수"
 msgstr "풋내기 궁수"
 
-#: scenes/combat/enemy_definitions.gd:19
+#: scenes/combat/unit_definitions.gd:19
 msgid "고철로봇-1000"
 msgstr "고철로봇-1000"
 
-#: scenes/combat/enemy_definitions.gd:26
+#: scenes/combat/unit_definitions.gd:26
 msgid "고철로봇-2000"
 msgstr "고철로봇-2000"
 
-#: scenes/combat/enemy_definitions.gd:33
+#: scenes/combat/unit_definitions.gd:33
 msgid "고철로봇-3000"
 msgstr "고철로봇-3000"
 
-#: scenes/combat/enemy_definitions.gd:40
+#: scenes/combat/unit_definitions.gd:40
 msgid "새끼 거미"
 msgstr "새끼 거미"
 
-#: scenes/combat/enemy_definitions.gd:46
+#: scenes/combat/unit_definitions.gd:46
 msgid "엄마 거미"
 msgstr "엄마 거미"
 
@@ -2255,7 +2255,7 @@ msgstr "%s 독안개: 독 부여"
 msgid "%s 독안개 시전: %d, %d · DC %d"
 msgstr "%s 독안개 시전: %d, %d · DC %d"
 
-#: scenes/combat/enemy_definitions.gd:53
+#: scenes/combat/unit_definitions.gd:53
 msgid "독안개 거미"
 msgstr "독안개 거미"
 
