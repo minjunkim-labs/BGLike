@@ -152,9 +152,9 @@ func _button_lines(panel: Control) -> int:
 func _test_floor_loot_ui() -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
-	var weapon: Dictionary = {"name": "무기", "kind": "weapon", "icon": "sword", "stats": {"attack_bonus": 2, "damage_bonus": 3}}
-	var armor: Dictionary = {"name": "방어구", "kind": "armor", "icon": "armor", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
-	var potion: Dictionary = {"name": "회복 물약", "kind": "potion", "icon": "potion", "stats": {}}
+	var weapon: Dictionary = {"id": "trial_weapon", "stats": {"attack_bonus": 2, "damage_bonus": 3}}
+	var armor: Dictionary = {"id": "trial_armor", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
+	var potion: Dictionary = {"id": "healing_potion", "stats": {}}
 	actions.floor_loot.drop(Vector2i(2, 9), weapon)
 	actions.floor_loot.drop(Vector2i(3, 9), armor)
 	actions.floor_loot.drop(Vector2i(2, 8), potion)

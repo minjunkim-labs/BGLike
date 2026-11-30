@@ -70,11 +70,8 @@ func _battle() -> Node2D:
 
 
 func _item(kind: String, stats: Dictionary) -> Dictionary:
-	var items: Array = CombatLoot.new().data["items"]
-	var item: Dictionary = items[items.find_custom(func(entry: Dictionary) -> bool: return entry.kind == kind)]
-	item = item.duplicate(true)
-	item["stats"] = stats
-	return item
+	var loot: CombatLoot = CombatLoot.new()
+	return loot.make_item(loot.item_ids(kind)[0], stats)
 
 
 func _free(battle: Node2D) -> void:
@@ -141,7 +138,7 @@ func _test_actions() -> void:
 	preparation._receive_bag(0, 0)
 	_check(party[0].weapon.stats.damage_bonus == 2, "가방 무기 장착")
 	await _check_saved(battle, "가방에서 장착")
-	preparation._receive_bag(loot.bag.find_custom(func(item: Dictionary) -> bool: return item.kind == "potion"), 1)
+	preparation._receive_bag(loot.bag.find_custom(func(item: Dictionary) -> bool: return loot.kind_of(item) == "potion"), 1)
 	_check(party[1].potions.size() == 2, "가방 물약 주기")
 	await _check_saved(battle, "가방에서 물약 주기")
 	preparation._unequip_armor(1)

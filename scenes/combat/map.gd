@@ -572,13 +572,13 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 
 
 ## 상자에서 떨어진 아이템을 칸 위에 종류별 아이콘으로 보인다. 물체가 아니라 판정에 쓰지 않는다 (환경요소 3-4).
-func show_floor_loot(drops: Dictionary[Vector2i, Dictionary]) -> void:
+func show_floor_loot(drops: Dictionary[Vector2i, Dictionary], loot: CombatLoot = null) -> void:
 	for marker: Node2D in _loot_markers:
 		marker.free()
 	_loot_markers.clear()
 	for cell: Vector2i in drops:
 		var item: Dictionary = drops[cell]
-		var path: String = CombatLoot.icon_path(item)
+		var path: String = loot.icon_path(item) if loot != null else ""
 		if path.is_empty():
 			continue
 		var marker: Node2D = Node2D.new()

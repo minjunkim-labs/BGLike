@@ -29,9 +29,8 @@ func _run() -> void:
 	var party: Array[CombatUnit] = battle.get("party")
 	assert(party.size() == 2 and not prep.visible and battle.get("waiting_for_start"))
 	loot.bag.clear()
-	var weapon: Dictionary = loot.data.items.filter(func(item: Dictionary) -> bool: return item.kind == "weapon")[0].duplicate(true)
-	weapon.stats = {"attack_bonus": 1, "damage_bonus": 1}
-	var potion: Dictionary = loot.data.items.filter(func(item: Dictionary) -> bool: return item.kind == "potion")[0].duplicate(true)
+	var weapon: Dictionary = loot.make_item(loot.item_ids("weapon")[0], {"attack_bonus": 1, "damage_bonus": 1})
+	var potion: Dictionary = loot.make_item(loot.item_ids("potion")[0])
 	assert(loot.is_valid_item(weapon) and loot.is_valid_item(potion))
 	var rewards: Array[Dictionary] = [weapon, potion]
 	# #577: 카드의 물약 칸이 종류별 아이콘(회복 물약·기름병)과 빈 칸을 함께 보이게 한다.
@@ -45,7 +44,7 @@ func _run() -> void:
 	await _button(prep.find_child("Item0", true, false) as Button)
 	await _capture("maintenance-selected")
 	prep.hide()
-	var bag_limit: int = int(loot.data["bag_limit"])
+	var bag_limit: int = loot.bag_limit()
 	assert(bag_limit > 0)
 	for index: int in range(bag_limit):
 		loot.bag.append(potion.duplicate(true))

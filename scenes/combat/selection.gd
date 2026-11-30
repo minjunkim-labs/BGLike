@@ -453,7 +453,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 			and mode not in [CombatActionRules.TargetMode.AIM_CELL, CombatActionRules.TargetMode.FACING]
 			and _selected_action not in ["jump", "moving_shot"]):
 		snapshot.show_move_mode = false
-		snapshot.target_note = tr("바닥 아이템 · %s") % CombatLoot.describe(hovered)
+		snapshot.target_note = tr("바닥 아이템 · %s") % (actions.loot.describe(hovered) if actions.loot != null else "")
 
 
 func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> String:

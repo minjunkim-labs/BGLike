@@ -365,8 +365,8 @@ func _test_ability_modifier_units() -> void:
 		and CombatUnit.ability_text(warrior, CombatUnit.Ability.AGILITY) == "민첩 d8"
 		and CombatUnit.ability_text(_unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO), CombatUnit.Ability.STRENGTH) == "힘 d20",
 		"유닛 패널의 능력치 표기는 가감이 0이 아닐 때만 +n")
-	_check(CombatLoot.describe({"name": "시험", "stats": {"strength_modifier": 2, "agility_modifier": -1, "max_movement": -1}})
-		== "시험 · 힘 가감+2 · 민첩 가감-1 · 최대 이동-1", "설명은 수치에서 자동 생성: " + CombatLoot.describe({"name": "시험", "stats": {"strength_modifier": 2, "agility_modifier": -1, "max_movement": -1}}))
+	var described: String = CombatLoot.new().describe({"id": "trial_weapon", "stats": {"strength_modifier": 2, "agility_modifier": -1, "max_movement": -1}})
+	_check(described == "무기 · 힘 가감+2 · 민첩 가감-1 · 최대 이동-1", "설명은 수치에서 자동 생성: " + described)
 
 
 func _test_ability_modifier_attack() -> void:

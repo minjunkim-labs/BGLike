@@ -60,7 +60,7 @@ static func is_valid_combat(state: Variant, stage_count: int, stage_meta_lookup:
 	if not (state is Dictionary and state.get("waiting_for_start", false) is bool
 			and CombatActProgress.is_valid_state(state, stage_count, loot)
 			and state.get("units") is Array and state.get("last_ally") is int
-			and _valid_items(state.get("bag"), loot) and state.bag.size() <= int(loot.data["bag_limit"])):
+			and _valid_items(state.get("bag"), loot) and state.bag.size() <= loot.bag_limit()):
 		return false
 	if state.get("waiting_for_start", false) and state.rewarded:
 		return false
@@ -90,8 +90,8 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta,
 		var saved: Variant = saved_units[index]
 		var identity: Array = identities[index] if index < identities.size() else [CombatUnit.Kind.SPIDERLING, false]
 		if (not validator.is_valid_state(saved, count, meta.map_size) or [saved.kind, saved.ally] != identity
-				or not (saved.weapon.is_empty() or loot.is_valid_item(saved.weapon) and saved.weapon.kind == "weapon")
-				or not (saved.armor.is_empty() or loot.is_valid_item(saved.armor) and saved.armor.kind == "armor")
+				or not loot.is_valid_equipment(saved.weapon, "weapon")
+				or not loot.is_valid_equipment(saved.armor, "armor")
 				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())):
 			return false
 		var agility_sides: int = int(

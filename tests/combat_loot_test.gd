@@ -7,6 +7,9 @@ const ScriptedDice = preload("res://tests/scripted_dice.gd")
 class ScriptedLoot extends CombatLoot:
 	var scripted_dice: CombatDice
 
+	func _init(source_data: Variant = null) -> void:
+		super(source_data)
+
 	func roll_rewards(monster_count: int, _dice: CombatDice, act_number: int) -> Array[Dictionary]:
 		return super.roll_rewards(monster_count, scripted_dice, act_number)
 
@@ -30,32 +33,33 @@ func _run() -> void:
 	var script: Script = load("res://scenes/combat/loot.gd") as Script
 	_check(script != null, "드랍 모델 로드")
 	if script != null:
-		var loot: RefCounted = script.new()
+		var loot: CombatLoot = script.new() as CombatLoot
 		var dice: CombatDice = CombatDice.new()
 		dice.seed = 55
+		_test_catalog_and_validation(loot)
 		_test_armor_hit_points(loot)
+		_test_weapon_hit_points(loot)
 		_test_bag_replacement()
 		_test_bag_capacity()
 		_test_bag_use()
 		_test_armor_unequip()
 		_test_act_values(loot, dice)
 		_test_icons(loot)
-		loot.data["extra_drop_chance"] = 0.0
-		_check(loot.roll_rewards(2, dice, 1).size() == 1, "추가 확률0이어도 보장1개")
-		loot.data["extra_drop_chance"] = 1.0
-		_check(loot.roll_rewards(2, dice, 1).size() == 3, "확률1이면 보장1개와 몬스터당1개")
-		loot.data["extra_drop_chance"] = 0.35
+		var zero_drop_loot: CombatLoot = _loot_with(loot, {"extra_drop_chance": 0.0})
+		_check(zero_drop_loot.roll_rewards(2, dice, 1).size() == 1, "추가 확률0이어도 보장1개")
+		var full_drop_loot: CombatLoot = _loot_with(loot, {"extra_drop_chance": 1.0})
+		_check(full_drop_loot.roll_rewards(2, dice, 1).size() == 3, "확률1이면 보장1개와 몬스터당1개")
 		_check(loot.roll_rewards(1, ScriptedDice.new([], [], [0.349]).then_seeded(), 1).size() == 2,
 			"추가 드랍 굴림 0.349는 35% 성공")
 		_check(loot.roll_rewards(1, ScriptedDice.new([], [], [0.35]).then_seeded(), 1).size() == 1,
 			"추가 드랍 굴림 0.35는 35% 실패")
-		_test_items(loot, dice)
+		_test_items(dice)
 		_test_modifier_items(loot)
 		_test_signed_stats_and_max_hp_floor(loot)
 		_test_floor_loot(loot)
 		_test_roll_item(loot)
 		_test_victory_pickups(loot)
-		_test_potion_kinds(loot)
+		_test_potion_kinds()
 		_test_potion_slots()
 	await _test_reward_flow()
 	await _test_crate_loot_flow()
@@ -76,11 +80,69 @@ func _run() -> void:
 	quit(0 if failures == 0 else 1)
 
 
+func _loot_with(base: CombatLoot, overrides: Dictionary) -> CombatLoot:
+	var items: Array = []
+	for id: String in base.item_ids():
+		items.append(base.definition(id))
+	var source: Dictionary = {
+		"bag_limit": base.bag_limit(),
+		"potion_limit": base.potion_limit(),
+		"extra_drop_chance": base.extra_drop_chance(),
+		"items": items,
+	}
+	for key: String in overrides:
+		source[key] = overrides[key]
+	return CombatLoot.new(source)
+
+
+func _test_catalog_and_validation(loot: CombatLoot) -> void:
+	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
+		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
+	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle"]
+		and loot.item_ids("weapon") == ["trial_weapon"]
+		and loot.item_ids("armor") == ["trial_armor"]
+		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
+	var def_copy: Dictionary = loot.definition("trial_weapon")
+	def_copy["name"] = "변경됨"
+	_check(loot.definition("trial_weapon").get("name") == "무기" and loot.definition("missing").is_empty(),
+		"카탈로그 정의 조회는 원본 보호 사본을 반환하고 없는 id는 빈 Dictionary다")
+	var weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 2})
+	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4})
+	var potion: Dictionary = loot.make_item("healing_potion")
+	_check(weapon.size() == 2 and weapon.get("id") == "trial_weapon"
+		and weapon.get("stats") == {"attack_bonus": 1, "damage_bonus": 2}
+		and not weapon.has("name") and not weapon.has("kind") and not weapon.has("icon"),
+		"아이템 인스턴스는 경량 {id, stats} 형태다")
+	_check(loot.make_item("없는_아이템").is_empty(), "모르는 id로 make_item을 부르면 빈 Dictionary다")
+	_check(loot.kind_of(weapon) == "weapon" and loot.kind_of(armor) == "armor"
+		and loot.kind_of(potion) == "potion" and loot.kind_of({}).is_empty(),
+		"아이템 종류는 id로 카탈로그에서 조회한다")
+	_check(loot.name_of(weapon) == "무기" and loot.name_of(potion) == "회복 물약"
+		and loot.name_of({}).is_empty(), "아이템 이름은 id로 카탈로그에서 조회한다")
+	_check(loot.is_valid_item(weapon) and loot.is_valid_item(armor) and loot.is_valid_item(potion),
+		"정상 {id, stats} 아이템 검증 통과")
+	_check(not loot.is_valid_item({}) and not loot.is_valid_item(loot.definition("trial_weapon"))
+		and not loot.is_valid_item({"id": "healing_potion", "stats": {}, "icon": "../../project"})
+		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 1}})
+		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 1, "damage_bonus": 2, "extra": 1}})
+		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 99, "damage_bonus": 2}}),
+		"빈 값·여분 키·누락 수치·범위 밖 수치는 is_valid_item에서 거부한다")
+	_check(loot.is_valid_equipment({}, "weapon") and loot.is_valid_equipment({}, "armor")
+		and not loot.is_valid_equipment({}, "potion"), "빈 슬롯 {}은 무기·방어구 칸에만 허용한다")
+	_check(loot.is_valid_equipment(weapon, "weapon") and not loot.is_valid_equipment(weapon, "armor")
+		and loot.is_valid_equipment(armor, "armor") and not loot.is_valid_equipment(armor, "weapon")
+		and not loot.is_valid_equipment(potion, "weapon") and not loot.is_valid_equipment(potion, "armor")
+		and not loot.is_valid_equipment(null, "weapon"),
+		"장비 칸 검증은 종류 일치와 유효한 아이템만 허용한다")
+
+
 func _test_floor_loot(loot: CombatLoot) -> void:
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 9
 	var first: Dictionary = loot.roll_item(dice, 2)
 	var second: Dictionary = loot.roll_item(dice, 3)
+	_check(first.size() == 2 and first.has("id") and first.has("stats") and not first.has("name"),
+		"roll_item은 {id, stats} 모양만 만든다")
 	var floor_loot: CombatFloorLoot = CombatFloorLoot.new()
 	floor_loot.drop(Vector2i(3, 4), first)
 	floor_loot.drop(Vector2i(5, 6), second)
@@ -103,8 +165,9 @@ func _test_floor_loot(loot: CombatLoot) -> void:
 	var bad_cases: Array[Dictionary] = []
 	bad_cases.append({"drops": [[Vector2i(10, 0), second]], "picked": []})
 	bad_cases.append({"drops": [[Vector2i(1, 1), second], [Vector2i(1, 1), first]], "picked": []})
-	bad_cases.append({"drops": [[Vector2i(1, 1), {"name": "가짜", "kind": "weapon", "stats": {}}]], "picked": []})
-	bad_cases.append({"drops": [], "picked": [{"name": "가짜"}]})
+	bad_cases.append({"drops": [[Vector2i(1, 1), {"id": "fake", "stats": {}}]], "picked": []})
+	bad_cases.append({"drops": [[Vector2i(1, 1), {"id": "healing_potion", "name": "가짜", "kind": "potion", "stats": {}}]], "picked": []})
+	bad_cases.append({"drops": [], "picked": [{"id": "fake"}]})
 	bad_cases.append({"drops": [[Vector2i(1, 1), second], [Vector2i(2, 1), second]], "picked": [first, first, first]})
 	bad_cases.append({"drops": [[[1, 1], second]], "picked": []})
 	bad_cases.append({"drops": [], "picked": [], "extra": 1})
@@ -115,9 +178,9 @@ func _test_floor_loot(loot: CombatLoot) -> void:
 
 
 ## #575: 물약류는 회복 물약과 기름병 두 종류이고 id로 구분한다.
-func _test_potion_kinds(_shared: CombatLoot) -> void:
+func _test_potion_kinds() -> void:
 	var loot: CombatLoot = CombatLoot.new()
-	var ids: Array = loot.data["items"].map(func(item: Dictionary) -> String: return item["id"])
+	var ids: Array[String] = loot.item_ids()
 	var unique: Dictionary = {}
 	for id: String in ids:
 		unique[id] = true
@@ -132,7 +195,8 @@ func _test_potion_kinds(_shared: CombatLoot) -> void:
 	_check(loot.roll_item(scripted, 1)["id"] == "oil_bottle" and loot.roll_item(scripted, 1)["id"] == "healing_potion"
 		and loot.roll_item(scripted, 1)["id"] == "healing_potion" and loot.roll_item(scripted, 1)["id"] == "trial_armor",
 		"고정 표 번호로 기름병이 드랍 풀에서 나온다")
-	_check(loot.is_valid_item(loot.potion_definition("oil_bottle").duplicate(true)), "기름병은 유효한 아이템이다")
+	_check(loot.is_valid_item(loot.make_item("oil_bottle")) and not loot.is_valid_item(oil),
+		"기름병 {id, stats}는 유효하고 카탈로그 정의 전체는 저장 아이템으로 거부한다")
 	_check(loot.is_valid_potions([]) and loot.is_valid_potions(["healing_potion", "oil_bottle", "oil_bottle"])
 		and not loot.is_valid_potions(["healing_potion", "healing_potion", "oil_bottle", "oil_bottle"])
 		and not loot.is_valid_potions(["없는 물약"]) and not loot.is_valid_potions(["trial_weapon"])
@@ -143,8 +207,8 @@ func _test_potion_kinds(_shared: CombatLoot) -> void:
 ## #575: 캐릭터당 물약류 3칸을 두 종류가 공유한다.
 func _test_potion_slots() -> void:
 	var loot: CombatLoot = CombatLoot.new()
-	var heal: Dictionary = loot.potion_definition("healing_potion").duplicate(true)
-	var oil: Dictionary = loot.potion_definition("oil_bottle").duplicate(true)
+	var heal: Dictionary = loot.make_item("healing_potion")
+	var oil: Dictionary = loot.make_item("oil_bottle")
 	var a: CombatUnit = CombatUnit.new()
 	var b: CombatUnit = CombatUnit.new()
 	_check(loot.receive(a, heal) and loot.receive(a, heal) and loot.receive(a, oil)
@@ -216,10 +280,13 @@ func _test_spiderling_rewards() -> void:
 		var units: Array[CombatUnit] = battle.get("units")
 		var actions: CombatActions = battle.get("actions") as CombatActions
 		var progress: CombatActProgress = battle.get("progress") as CombatActProgress
-		var loot: CombatLoot = battle.get("loot") as CombatLoot
+		var base_loot: CombatLoot = battle.get("loot") as CombatLoot
 		# 추가 추첨을 모두 성공시켜도 새끼는 보상 수를 늘리지 않아야 한다.
-		loot.data["extra_drop_chance"] = 1.0
-		loot.data["items"] = [{"id": "healing_potion", "kind": "potion", "name": "검사 물약", "weight": 1, "stats": {}}]
+		var loot: CombatLoot = _loot_with(base_loot, {
+			"extra_drop_chance": 1.0,
+			"items": [base_loot.definition("healing_potion").merged({"weight": 1}, true)],
+		})
+		battle.set("loot", loot)
 		if mixed:
 			units[2].kind = CombatUnit.Kind.WARRIOR
 			units[2].hit_points = units[2].get_max_hit_points()
@@ -256,13 +323,18 @@ func _test_boss_reward_boundary() -> void:
 				main.queue_free()
 				await process_frame
 				continue
-			var loot: ScriptedLoot = ScriptedLoot.new()
-			_check(is_equal_approx(float(loot.data["extra_drop_chance"]), 0.35),
+			var base_loot: CombatLoot = CombatLoot.new()
+			_check(is_equal_approx(base_loot.extra_drop_chance(), 0.35),
 				"각 보스의 실제 보상 연결도 제품 데이터의35% 사용")
+			var loot: ScriptedLoot = ScriptedLoot.new({
+				"bag_limit": base_loot.bag_limit(),
+				"potion_limit": base_loot.potion_limit(),
+				"extra_drop_chance": base_loot.extra_drop_chance(),
+				"items": [base_loot.definition("healing_potion").merged({"weight": 1}, true)],
+			})
 			# 승리 연결이 만든 주사위만 교체한다. 추첨과 드랍 대상 수는 실제 코드를 실행한다.
 			loot.scripted_dice = (ScriptedDice.new([1, 1], [1, 1], [0.349]) if extra
 				else ScriptedDice.new([1], [1], [0.35]))
-			loot.data["items"] = [{"id": "healing_potion", "kind": "potion", "name": "검사 물약", "weight": 1, "stats": {}}]
 			battle.set("loot", loot)
 			var actions: CombatActions = battle.get("actions") as CombatActions
 			actions.incapacitate(units[2])
@@ -276,9 +348,9 @@ func _test_boss_reward_boundary() -> void:
 func _test_bag_use() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var unit: CombatUnit = CombatUnit.new()
-	var old: Dictionary = {"kind": "armor", "name": "이전 방어구", "stats": {"max_hit_points": 2}}
-	var next: Dictionary = {"kind": "armor", "name": "다음 방어구", "stats": {"max_hit_points": 5}}
-	var potion: Dictionary = {"id": "healing_potion", "kind": "potion", "name": "물약", "stats": {}}
+	var old: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	var next: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 5})
+	var potion: Dictionary = loot.make_item("healing_potion")
 	unit.armor = old
 	unit.hit_points = 5
 	loot.bag.append(next)
@@ -304,8 +376,8 @@ func _test_bag_use() -> void:
 func _test_armor_unequip() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var unit: CombatUnit = CombatUnit.new()
-	var armor: Dictionary = {"kind": "armor", "name": "HP 방어구", "stats": {"max_hit_points": 5}}
-	var weapon: Dictionary = {"kind": "weapon", "name": "무기", "stats": {"damage_bonus": 1}}
+	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 5})
+	var weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 	_check(not loot.armor_unequip_blocker(unit).is_empty() and not loot.unequip_armor(unit)
 		and loot.bag.is_empty(), "방어구가 없으면 해제하지 못함")
 	unit.weapon = weapon
@@ -320,7 +392,7 @@ func _test_armor_unequip() -> void:
 		and unit.hit_points == 1 and unit.get_max_hit_points() == 16, "다시 장착하면 1/16")
 	unit.hit_points = 10
 	for index: int in range(12):
-		loot.bag.append({"id": "healing_potion", "kind": "potion", "name": "물약", "stats": {}})
+		loot.bag.append(loot.make_item("healing_potion"))
 	var stored: Array[Dictionary] = loot.bag.duplicate(true)
 	_check("빈 칸" in loot.armor_unequip_blocker(unit) and not loot.unequip_armor(unit)
 		and unit.armor == armor and unit.hit_points == 10 and unit.get_max_hit_points() == 16
@@ -334,15 +406,16 @@ func _test_armor_unequip() -> void:
 
 func _test_bag_capacity() -> void:
 	var loot: CombatLoot = CombatLoot.new()
-	_check(int(loot.data.get("bag_limit", 0)) == 12, "공용 가방의 제품 데이터 한도12칸")
-	var potion: Dictionary = {"id": "healing_potion", "kind": "potion", "name": "물약", "stats": {}}
+	_check(loot.bag_limit() == 12, "공용 가방의 제품 데이터 한도12칸")
+	var potion: Dictionary = loot.make_item("healing_potion")
 	for index: int in range(12):
 		loot.bag.append(potion.duplicate(true))
 	var stored: Array[Dictionary] = loot.bag.duplicate(true)
 	for kind: String in ["weapon", "armor"]:
 		var unit: CombatUnit = CombatUnit.new()
-		var previous: Dictionary = {"kind": kind, "name": "이전 장비", "stats": {}}
-		var next: Dictionary = {"kind": kind, "name": "다음 장비", "stats": {}}
+		var item_id: String = loot.item_ids(kind)[0]
+		var previous: Dictionary = loot.make_item(item_id, {"attack_bonus": 1} if kind == "weapon" else {"defense_bonus": 1})
+		var next: Dictionary = loot.make_item(item_id, {"attack_bonus": 2} if kind == "weapon" else {"defense_bonus": 2})
 		unit.weapon = previous if kind == "weapon" else {}
 		unit.armor = previous if kind == "armor" else {}
 		unit.hit_points = 5
@@ -353,7 +426,7 @@ func _test_bag_capacity() -> void:
 		unit.free()
 	loot.bag.assign(stored)
 	var empty: CombatUnit = CombatUnit.new()
-	_check(loot.receive(empty, {"kind": "weapon", "name": "첫 무기", "stats": {}})
+	_check(loot.receive(empty, loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1}))
 		and loot.bag == stored, "빈 장착 칸은 가방이 가득 차도 수령 가능")
 	_check(loot.receive(empty, potion) and empty.potions.size() == 1 and loot.bag == stored,
 		"물약 캐릭터 분배는 가방이 가득 차도 가능")
@@ -363,8 +436,8 @@ func _test_bag_capacity() -> void:
 func _test_bag_replacement() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var unit: CombatUnit = CombatUnit.new()
-	var first: Dictionary = {"kind": "weapon", "name": "이전 무기", "stats": {"damage_bonus": 1}}
-	var second: Dictionary = {"kind": "weapon", "name": "새 무기", "stats": {"damage_bonus": 2}}
+	var first: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	var second: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 2})
 	_check(loot.receive(unit, first) and loot.bag.is_empty(), "빈 장착 칸 수령은 가방 공간을 쓰지 않음")
 	_check(loot.receive(unit, second) and unit.weapon == second, "새 보상 무기 장착")
 	_check(loot.bag == [first], "교체한 이전 무기는 공용 가방에 보존")
@@ -373,19 +446,17 @@ func _test_bag_replacement() -> void:
 
 ## 능력치 가감과 최대 이동은 음수 범위를 허용하고, 굴린 값이 범위 안인지 저장 검사도 같은 규칙을 쓴다 (#456).
 func _test_modifier_items(loot: CombatLoot) -> void:
-	var definition: Dictionary = {"id": "modifier_armor", "name": "가감 시험 갑옷", "kind": "armor", "weight": 1,
+	var definition: Dictionary = {"id": "modifier_armor", "name": "가감 시험 갑옷", "kind": "armor", "icon": "armor", "weight": 1,
 		"stats": {"agility_modifier": [[-2, -1], [-1, 0], [0, 1]], "max_movement": [[-1, -1], [-1, 0], [0, 0]]}}
-	loot.data["items"].append(definition)
-	var rolled: Dictionary = definition.duplicate(true)
-	rolled["stats"] = {"agility_modifier": -1, "max_movement": -1}
-	_check(loot.is_valid_item(rolled), "범위 안의 음수 가감은 유효한 아이템")
+	var mod_loot: CombatLoot = _loot_with(loot, {"items": [definition]})
+	var rolled: Dictionary = mod_loot.make_item("modifier_armor", {"agility_modifier": -1, "max_movement": -1})
+	_check(mod_loot.is_valid_item(rolled), "범위 안의 음수 가감은 유효한 아이템")
 	rolled["stats"] = {"agility_modifier": -3, "max_movement": -1}
-	_check(not loot.is_valid_item(rolled), "범위 밖의 음수 가감은 무효")
+	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 음수 가감은 무효")
 	rolled["stats"] = {"agility_modifier": 2, "max_movement": -1}
-	_check(not loot.is_valid_item(rolled), "범위 밖의 양수 가감은 무효")
-	_check(CombatLoot.describe(rolled).contains("민첩 가감+2") and CombatLoot.describe(rolled).contains("최대 이동-1"),
-		"설명은 수치에서 자동 생성: " + CombatLoot.describe(rolled))
-	loot.data["items"].erase(definition)
+	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 양수 가감은 무효")
+	_check(mod_loot.describe(rolled).contains("민첩 가감+2") and mod_loot.describe(rolled).contains("최대 이동-1"),
+		"설명은 수치에서 자동 생성: " + mod_loot.describe(rolled))
 
 
 ## 수치 가감 전체(공격·피해·방어·최대 HP 포함) 음수 범위 검증과 최대 HP 하한 1 보정(#786).
@@ -425,20 +496,16 @@ func _test_signed_stats_and_max_hp_floor(loot: CombatLoot) -> void:
 		]
 	}
 	var custom_loot: CombatLoot = CombatLoot.new(penalty_data)
-	var rolled_weapon: Dictionary = penalty_data["items"][0].duplicate(true)
-	rolled_weapon["stats"] = {"attack_bonus": -2, "damage_bonus": -3}
+	var rolled_weapon: Dictionary = custom_loot.make_item("penalty_weapon", {"attack_bonus": -2, "damage_bonus": -3})
 	_check(custom_loot.is_valid_item(rolled_weapon), "음수 공격·피해 가산 무기는 유효")
-	var rolled_armor: Dictionary = penalty_data["items"][1].duplicate(true)
-	rolled_armor["stats"] = {"defense_bonus": -2, "max_hit_points": -20}
+	var rolled_armor: Dictionary = custom_loot.make_item("penalty_armor", {"defense_bonus": -2, "max_hit_points": -20})
 	_check(custom_loot.is_valid_item(rolled_armor), "음수 방어·최대 HP 방어구는 유효")
-	var invalid_armor: Dictionary = penalty_data["items"][1].duplicate(true)
-	invalid_armor["stats"] = {"defense_bonus": -2, "max_hit_points": -21}
+	var invalid_armor: Dictionary = custom_loot.make_item("penalty_armor", {"defense_bonus": -2, "max_hit_points": -21})
 	_check(not custom_loot.is_valid_item(invalid_armor), "범위 밖 음수 최대 HP 방어구는 무효")
 
 	var unit: CombatUnit = CombatUnit.new()
 	unit.hit_points = unit.get_max_hit_points()
-	var cursed_armor: Dictionary = {"kind": "armor", "name": "저주받은 방어구",
-		"stats": {"max_hit_points": -20}}
+	var cursed_armor: Dictionary = loot.make_item("trial_armor", {"max_hit_points": -20})
 	loot.receive(unit, cursed_armor)
 	_check(unit.get_max_hit_points() == 1 and unit.hit_points == 1,
 		"음수 최대 HP 방어구 장착 시 계산된 최대 HP 하한 1 및 현재 HP 1 보정")
@@ -460,7 +527,7 @@ func _test_signed_stats_and_max_hp_floor(loot: CombatLoot) -> void:
 	_check(unit.get_max_hit_points() == 1 and unit.hit_points == 1,
 		"막 복구는 하한 1 보정된 최대 HP까지 회복")
 	unit.armor = {}
-	unit.weapon = {"kind": "weapon", "name": "무딘 대검", "stats": {"damage_bonus": -5}}
+	unit.weapon = loot.make_item("trial_weapon", {"damage_bonus": -5})
 	var target: CombatUnit = CombatUnit.new()
 	target.is_ally = false
 	target.hit_points = target.get_max_hit_points()
@@ -482,13 +549,11 @@ func _test_signed_stats_and_max_hp_floor(loot: CombatLoot) -> void:
 func _test_armor_hit_points(loot: CombatLoot) -> void:
 	var unit: CombatUnit = CombatUnit.new()
 	unit.hit_points = 5
-	var armor: Dictionary = {"kind": "armor", "name": "HP 방어구",
-		"stats": {"defense_bonus": 2, "max_hit_points": 5}}
+	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 5})
 	loot.receive(unit, armor)
 	_check(unit.hit_points == 10 and unit.get_max_hit_points() == 16,
 		"방어구 최대 HP 증가 시 잃은 HP 6 유지")
-	var weaker: Dictionary = {"kind": "armor", "name": "낮은 HP 방어구",
-		"stats": {"defense_bonus": 1, "max_hit_points": 2}}
+	var weaker: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	loot.receive(unit, weaker)
 	_check(unit.hit_points == 7 and unit.get_max_hit_points() == 13,
 		"실제 수령 경로로 더 낮은 방어구 직접 교체 시 잃은 HP 유지")
@@ -520,22 +585,56 @@ func _test_armor_hit_points(loot: CombatLoot) -> void:
 	unit.armor = {}
 	loot.receive(unit, armor)
 	_check(unit.hit_points == 16, "막 복구 뒤 과거 HP 하한 손실 제거")
-	_check("최대 HP+5" in CombatLoot.describe(armor), "보상에 최대 HP 수치 표시")
+	_check("최대 HP+5" in loot.describe(armor), "보상에 최대 HP 수치 표시")
+	unit.free()
+
+
+func _test_weapon_hit_points(loot: CombatLoot) -> void:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.hit_points = 5
+	var weapon: Dictionary = loot.make_item("trial_weapon", {"damage_bonus": 2, "max_hit_points": 5})
+	loot.receive(unit, weapon)
+	_check(unit.hit_points == 10 and unit.get_max_hit_points() == 16,
+		"무기 최대 HP 증가 시 잃은 HP 6 유지")
+	var weaker: Dictionary = loot.make_item("trial_weapon", {"damage_bonus": 1, "max_hit_points": 2})
+	loot.receive(unit, weaker)
+	_check(unit.hit_points == 7 and unit.get_max_hit_points() == 13,
+		"더 낮은 최대 HP 무기로 교체 시 잃은 HP 유지")
+	loot.receive(unit, weapon)
+	_check(unit.hit_points == 10 and unit.get_max_hit_points() == 16,
+		"더 높은 최대 HP 무기로 교체 시 잃은 HP 유지")
+	unit.hit_points = 1
+	loot.receive(unit, weaker)
+	loot.receive(unit, weapon)
+	_check(unit.hit_points == 1 and unit.get_max_hit_points() == 16,
+		"무기 교체도 HP 하한에서 무료 회복 방지")
+	unit.weapon = {}
+	_check(unit.hit_points == 1 and unit.get_max_hit_points() == 11,
+		"무기 해제는 현재 HP 최소1 유지")
+	loot.receive(unit, weapon)
+	_check(unit.hit_points == 1 and unit.get_max_hit_points() == 16,
+		"최소1 보정 전 잃은 HP를 기억해 무기 재장착 회복 방지")
+	unit.hit_points = 0
+	unit.weapon = {}
+	loot.receive(unit, weapon)
+	_check(unit.hit_points == 0 and unit.get_max_hit_points() == 16,
+		"전투 불능 상태에서 최대 HP 무기 장착도 부활시키지 않음")
 	unit.free()
 
 
 func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {"trial_weapon": "sword", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle"}
-	for item: Dictionary in loot.data["items"]:
-		var texture: Texture2D = load(CombatLoot.icon_path(item)) as Texture2D
+	for id: String in loot.item_ids():
+		var item: Dictionary = loot.make_item(id)
+		var texture: Texture2D = load(loot.icon_path(item)) as Texture2D
 		_check(texture != null and texture.get_size() == Vector2(48, 48)
-			and CombatLoot.icon_path(item).get_file() == expected[item["id"]] + ".png",
-			"#362 실제 아이템 데이터의 48px 아이콘: " + str(item["id"]))
-		_check(CombatLoot.icon_path(item, "warrior") == CombatLoot.icon_path(item),
-			"전사는 공용 아이콘: " + str(item["id"]))
-		var archer_path: String = CombatLoot.icon_path(item, "archer")
-		_check(archer_path.get_file() == ("bow.png" if item["kind"] == "weapon" else expected[item["id"]] + ".png")
-			and load(archer_path) is Texture2D, "궁수 무기는 활, 나머지는 공용 아이콘: " + str(item["id"]))
+			and loot.icon_path(item).get_file() == expected[id] + ".png",
+			"#362 실제 아이템 데이터의 48px 아이콘: " + id)
+		_check(loot.icon_path(item, "warrior") == loot.icon_path(item),
+			"전사는 공용 아이콘: " + id)
+		var archer_path: String = loot.icon_path(item, "archer")
+		_check(archer_path.get_file() == ("bow.png" if loot.kind_of(item) == "weapon" else expected[id] + ".png")
+			and load(archer_path) is Texture2D, "궁수 무기는 활, 나머지는 공용 아이콘: " + id)
 	# #577: 물약 칸의 작은 아이콘은 종류마다 32px 원본이다.
 	var pips: Dictionary = {"healing_potion": "potion_pip.png", "oil_bottle": "oil_bottle_pip.png"}
 	for id: String in pips:
@@ -548,46 +647,54 @@ func _test_icons(loot: CombatLoot) -> void:
 	dice.seed = 224
 	var rolled: Array[Dictionary] = loot.roll_rewards(4, dice, 1)
 	for item: Dictionary in rolled:
-		_check(CombatLoot.icon_path(item, "warrior") == CombatLoot.ICON_PATH % expected[item["id"]],
+		_check(loot.icon_path(item, "warrior") == CombatLoot.ICON_PATH % expected[item["id"]],
 			"추첨한 아이템도 아이콘을 유지")
-	_check(CombatLoot.icon_path({"kind": "potion"}).is_empty(), "아이콘이 없는 검사 데이터는 빈 경로")
+	_check(loot.icon_path({}).is_empty() and loot.icon_path({"id": "unknown", "stats": {}}).is_empty(),
+		"빈 아이템이나 모르는 id는 빈 경로")
 
 
-func _test_items(loot: CombatLoot, dice: CombatDice) -> void:
-	loot.data["extra_drop_chance"] = 0.35
-	loot.data["potion_limit"] = 3
-	# 기획 데이터 변경과 독립된 검사 범위. 숫자는 검사 입력의 계약이다.
-	loot.data["items"] = [
-		{"kind": "weapon", "name": "검사 무기", "weight": 1,
-			"stats": {"attack_bonus": [[0, 2], [0, 2], [0, 2]],
-				"damage_bonus": [[1, 3], [1, 3], [1, 3]]}},
-		{"kind": "armor", "name": "검사 방어구", "weight": 1,
-			"stats": {"defense_bonus": [[1, 3], [1, 3], [1, 3]]}},
-		{"id": "healing_potion", "kind": "potion", "name": "검사 물약", "weight": 1, "stats": {}}
-	]
+func _test_items(dice: CombatDice) -> void:
+	var loot: CombatLoot = CombatLoot.new({
+		"bag_limit": 12,
+		"potion_limit": 3,
+		"extra_drop_chance": 0.35,
+		"items": [
+			{"id": "test_weapon", "kind": "weapon", "name": "검사 무기", "icon": "sword", "weight": 1,
+				"stats": {"attack_bonus": [[0, 2], [0, 2], [0, 2]],
+					"damage_bonus": [[1, 3], [1, 3], [1, 3]]}},
+			{"id": "test_armor", "kind": "armor", "name": "검사 방어구", "icon": "armor", "weight": 1,
+				"stats": {"defense_bonus": [[1, 3], [1, 3], [1, 3]]}},
+			{"id": "healing_potion", "kind": "potion", "name": "검사 물약", "icon": "potion", "weight": 1, "stats": {}}
+		],
+	})
 	var seen: Dictionary = {}
 	var in_bounds: bool = true
 	for sample: int in range(100):
 		var drops: Array[Dictionary] = loot.roll_rewards(2, dice, 1)
 		in_bounds = in_bounds and drops.size() >= 1 and drops.size() <= 3
 		for item: Dictionary in drops:
-			seen[item["kind"]] = true
+			seen[loot.kind_of(item)] = true
 			for stat: String in item["stats"]:
 				var value: int = int(item["stats"][stat])
 				in_bounds = in_bounds and value >= (0 if stat == "attack_bonus" else 1)
 				in_bounds = in_bounds and value <= (2 if stat == "attack_bonus" else 3)
 	_check(in_bounds and seen.size() == 3, "고정seed에서 세 종류·보장 수량·임시 수치 범위")
-	loot.data["items"] = [{"kind": "weapon", "name": "데이터 무기", "weight": 1,
-		"stats": {"attack_bonus": [[9, 9], [9, 9], [9, 9]]}}]
-	var changed: Array[Dictionary] = loot.roll_rewards(0, dice, 1)
-	_check(changed.size() == 1 and changed[0]["name"] == "데이터 무기"
+	var changed_loot: CombatLoot = CombatLoot.new({
+		"bag_limit": 12,
+		"potion_limit": 3,
+		"extra_drop_chance": 0.35,
+		"items": [{"id": "data_weapon", "kind": "weapon", "name": "데이터 무기", "icon": "sword", "weight": 1,
+			"stats": {"attack_bonus": [[9, 9], [9, 9], [9, 9]]}}],
+	})
+	var changed: Array[Dictionary] = changed_loot.roll_rewards(0, dice, 1)
+	_check(changed.size() == 1 and changed_loot.name_of(changed[0]) == "데이터 무기"
 		and changed[0]["stats"]["attack_bonus"] == 9, "종류·이름·수치 범위를 데이터 변경으로 적용")
 	var warrior: CombatUnit = CombatUnit.new()
 	var archer: CombatUnit = CombatUnit.new()
 	archer.kind = CombatUnit.Kind.ARCHER
 	archer.hit_points = 0
-	var weapon: Dictionary = {"kind": "weapon", "name": "검사 무기", "stats": {"attack_bonus": 2, "damage_bonus": 3}}
-	var armor: Dictionary = {"kind": "armor", "name": "검사 방어구", "stats": {"defense_bonus": 3}}
+	var weapon: Dictionary = loot.make_item("test_weapon", {"attack_bonus": 2, "damage_bonus": 3})
+	var armor: Dictionary = loot.make_item("test_armor", {"defense_bonus": 3})
 	_check(loot.receive(warrior, weapon) and loot.receive(warrior, armor), "무기·방어구 각1칸 수령")
 	_check(warrior.get_attack_bonus() == 2 and warrior.get_damage_bonus() == 3
 		and warrior.get_defense_bonus() == 3, "장비가 기본 전투 수치를 올림")
@@ -598,7 +705,7 @@ func _test_items(loot: CombatLoot, dice: CombatDice) -> void:
 		"장비 교체는 이전 장비를 대체하고 합산하지 않음")
 	_check(loot.receive(archer, armor) and archer.hit_points == 0
 		and archer.get_defense_bonus() == 3, "전투 불능 캐릭터도 장비를 받고 전투 불능 유지")
-	var potion: Dictionary = {"id": "healing_potion", "kind": "potion", "name": "물약", "stats": {}}
+	var potion: Dictionary = loot.make_item("healing_potion")
 	for index: int in range(3):
 		_check(loot.receive(archer, potion), "전투 불능 캐릭터도 물약 수령")
 	_check(not loot.receive(archer, potion) and archer.potions.size() == 3, "물약3개 한도")
@@ -607,8 +714,8 @@ func _test_items(loot: CombatLoot, dice: CombatDice) -> void:
 	warrior.potions.assign(["healing_potion", "healing_potion", "healing_potion"])
 	_check(not loot.transfer_potion(archer, warrior) and archer.potions.size() == 2,
 		"물약 한도에 걸린 양도는 양쪽 개수를 보존")
-	loot.data["potion_limit"] = 4
-	_check(loot.transfer_potion(archer, warrior) and warrior.potions.size() == 4, "데이터 물약 한도 적용")
+	var expanded_loot: CombatLoot = _loot_with(loot, {"potion_limit": 4})
+	_check(expanded_loot.transfer_potion(archer, warrior) and warrior.potions.size() == 4, "데이터 물약 한도 적용")
 	warrior.begin_stage(true)
 	archer.begin_stage(true)
 	_check(warrior.weapon["stats"]["attack_bonus"] == 1 and archer.get_defense_bonus() == 3
@@ -626,21 +733,22 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 		"potion": {}
 	}
 	var weights: Dictionary = {}
-	for definition: Dictionary in loot.data["items"]:
-		weights[definition["id"]] = int(definition["weight"])
+	for id: String in loot.item_ids():
+		var definition: Dictionary = loot.definition(id)
+		weights[id] = int(definition["weight"])
 	_check(weights == {"trial_weapon": 2, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1}
-		and is_equal_approx(float(loot.data["extra_drop_chance"]), 0.35),
+		and is_equal_approx(loot.extra_drop_chance(), 0.35),
 		"실제 데이터 비중2/2/3/1과 몬스터당35%")
-	loot.data["extra_drop_chance"] = 1.0
+	var full_loot: CombatLoot = _loot_with(loot, {"extra_drop_chance": 1.0})
 	for act: int in range(1, 4):
 		var combinations: Dictionary = {"weapon": {}, "armor": {}}
 		var valid: bool = true
 		var seen: Dictionary = {}
 		for sample: int in range(200):
-			var drops: Array[Dictionary] = loot.roll_rewards(2, dice, act)
+			var drops: Array[Dictionary] = full_loot.roll_rewards(2, dice, act)
 			valid = valid and drops.size() == 3
 			for item: Dictionary in drops:
-				var kind: String = item["kind"]
+				var kind: String = full_loot.kind_of(item)
 				seen[kind] = true
 				valid = valid and item["stats"].size() == expected[kind].size()
 				for stat: String in item["stats"]:
@@ -663,15 +771,15 @@ func _test_bag_scene_use() -> void:
 	battle.call("start_battle")
 	var loot: CombatLoot = battle.loot
 	var party: Array[CombatUnit] = battle.party
-	var old: Dictionary = {"kind": "armor", "name": "이전 방어구", "stats": {"max_hit_points": 2}}
-	var next: Dictionary = {"kind": "armor", "name": "새 방어구", "stats": {"max_hit_points": 5}}
+	var old: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	var next: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 5})
 	party[0].armor = old
 	party[0].hit_points = 5
 	party[1].potions.assign(["healing_potion", "healing_potion"])
 	battle.actions.incapacitate(party[1])
 	loot.bag.append(next)
 	for index: int in range(11):
-		loot.bag.append({"id": "healing_potion", "kind": "potion", "name": "가방 물약", "stats": {}})
+		loot.bag.append(loot.make_item("healing_potion"))
 	for unit: CombatUnit in battle.units:
 		if not unit.is_ally:
 			battle.actions.incapacitate(unit)
@@ -706,7 +814,7 @@ func _test_oil_bottle_scene() -> void:
 	battle.call("start_battle")
 	var loot: CombatLoot = battle.loot
 	var party: Array[CombatUnit] = battle.party
-	var oil: Dictionary = loot.potion_definition("oil_bottle").duplicate(true)
+	var oil: Dictionary = loot.make_item("oil_bottle")
 	party[1].potions.assign(["healing_potion", "healing_potion"])
 	loot.bag.append(oil.duplicate(true))
 	loot.bag.append(oil.duplicate(true))
@@ -754,8 +862,8 @@ func _test_armor_unequip_scene() -> void:
 	battle.call("start_battle")
 	var loot: CombatLoot = battle.loot
 	var party: Array[CombatUnit] = battle.party
-	var warrior_armor: Dictionary = {"kind": "armor", "name": "전사 방어구", "stats": {"max_hit_points": 5}}
-	var archer_armor: Dictionary = {"kind": "armor", "name": "궁수 방어구", "stats": {"defense_bonus": 2}}
+	var warrior_armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 5})
+	var archer_armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 2})
 	party[0].armor = warrior_armor
 	party[0].hit_points = 1
 	party[1].armor = archer_armor
@@ -764,7 +872,7 @@ func _test_armor_unequip_scene() -> void:
 	party[1].potions.assign(["healing_potion", "healing_potion", "healing_potion"])
 	var archer_hit_points: int = party[1].hit_points
 	for index: int in range(11):
-		loot.bag.append({"id": "healing_potion", "kind": "potion", "name": "가방 물약", "stats": {}})
+		loot.bag.append(loot.make_item("healing_potion"))
 	# 1막 마지막 스테이지 승리로 다음 막 전환까지 확인한다.
 	battle.progress.stage_index = 2
 	for unit: CombatUnit in battle.units:
@@ -820,7 +928,7 @@ func _test_armor_unequip_scene() -> void:
 		party[0].potions = ["healing_potion", "oil_bottle"]
 		party[1].potions = ["healing_potion"]
 		# 공용 가방에 물약이 남아 있고 캐릭터 물약 칸에 빈 자리가 있으면 미배정 물약 개수가 0보다 크다(#824).
-		var potion_item: Dictionary = loot.potion_definition("healing_potion")
+		var potion_item: Dictionary = loot.make_item("healing_potion")
 		var saved_bag_head: Dictionary = loot.bag[0]
 		loot.bag[0] = potion_item
 		_check(preparation.state.unassigned_bag_potion_count() >= 1,
@@ -861,8 +969,8 @@ func _test_finish_preference() -> void:
 	battle.set_process(false)
 	battle.call("start_battle")
 	var preparation: CombatPreparation = battle.preparation
-	var loot: CombatLoot = battle.loot
-	loot.data["extra_drop_chance"] = 0.0
+	var loot: CombatLoot = _loot_with(battle.loot, {"extra_drop_chance": 0.0})
+	battle.set("loot", loot)
 	for unit: CombatUnit in battle.units:
 		if not unit.is_ally:
 			battle.actions.incapacitate(unit)
@@ -908,7 +1016,7 @@ func _test_finish_preference() -> void:
 			_check(preparation.discard_dialog.visible and not skip.button_pressed,
 				"취소한 생략 설정은 적용하지 않음: " + choice)
 		for index: int in range(12):
-			loot.bag.append({"id": "healing_potion", "kind": "potion", "name": "가방 물약", "stats": {}})
+			loot.bag.append(loot.make_item("healing_potion"))
 		skip.button_pressed = true
 		preparation.discard_dialog.get_ok_button().grab_focus()
 		await _enter_dialog(preparation.discard_dialog)
@@ -997,16 +1105,17 @@ func _test_full_bag_finish() -> void:
 	battle.call("start_battle")
 	var loot: CombatLoot = battle.loot
 	var progress: CombatActProgress = battle.progress
-	var potion: Dictionary = {"id": "healing_potion", "kind": "potion", "name": "보관 물약", "stats": {}}
-	for index: int in range(12):
-		var stored: Dictionary = potion.duplicate(true)
-		stored["name"] = "가방 물약%d" % index
-		loot.bag.append(stored)
+	var first_item: Dictionary = loot.make_item("oil_bottle")
+	var second_item: Dictionary = loot.make_item("healing_potion")
+	var reward_item: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	loot.bag.append(first_item)
+	for index: int in range(11):
+		loot.bag.append(second_item.duplicate(true))
 	for unit: CombatUnit in battle.units:
 		if not unit.is_ally:
 			battle.actions.incapacitate(unit)
 	battle.actions.changed.emit()
-	progress.rewards.assign([potion.duplicate(true)])
+	progress.rewards.assign([reward_item.duplicate(true)])
 	await _click(battle.hud.restart_button)
 	var preparation: CombatPreparation = battle.preparation
 	await _click(preparation.continue_button)
@@ -1023,7 +1132,7 @@ func _test_full_bag_finish() -> void:
 	preparation.discard_dialog.push_input(confirm)
 	await process_frame
 	_check(preparation.visible and preparation.maintaining and progress.stage_index == 0
-		and progress.rewards == [potion] and loot.bag.size() == 12,
+		and progress.rewards == [reward_item] and loot.bag.size() == 12,
 		"가방이 가득 차면 정비 종료 확인 후에도 보상을 남기고 부분 보관하지 않음")
 	var notice: Label = preparation.find_child("BagNotice", true, false) as Label
 	_check(notice != null and notice.visible and "1칸" in notice.text and "부족" in notice.text,
@@ -1033,7 +1142,7 @@ func _test_full_bag_finish() -> void:
 	if discard != null:
 		await _click(discard)
 		_check(preparation.discard_dialog.visible and preparation.discard_dialog.get_cancel_button().has_focus()
-			and "가방 물약0" in preparation.discard_dialog.dialog_text,
+			and "기름병" in preparation.discard_dialog.dialog_text,
 			"선택한 가방 아이템의 폐기 확인은 돌아가기를 기본 선택")
 		await _enter_dialog(preparation.discard_dialog)
 		_check(loot.bag.size() == 12 and progress.rewards.size() == 1
@@ -1042,14 +1151,14 @@ func _test_full_bag_finish() -> void:
 		preparation.discard_dialog.get_ok_button().grab_focus()
 		await _enter_dialog(preparation.discard_dialog)
 		preparation.discard_dialog.confirmed.emit()
-		_check(loot.bag.size() == 11 and loot.bag[0]["name"] == "가방 물약1"
+		_check(loot.bag.size() == 11 and loot.bag[0] == second_item
 			and progress.stage_index == 0 and preparation.visible,
 			"명시적 폐기는 선택한 한 개만 제거하고 중복 확인은 정비를 끝내지 않음")
 		await _click(preparation.continue_button)
 		preparation.discard_dialog.get_ok_button().grab_focus()
 		await _enter_dialog(preparation.discard_dialog)
 		_check(not preparation.visible and progress.stage_index == 1 and loot.bag.size() == 12
-			and loot.bag.back()["name"] == "보관 물약" and progress.rewards.is_empty(),
+			and loot.bag.back() == reward_item and progress.rewards.is_empty(),
 			"공간 확보 후 종료는 남은 보상을 전부 보관하고 한 번 진행")
 	main.queue_free()
 	await process_frame
@@ -1137,7 +1246,6 @@ func _test_reward_flow() -> void:
 	if battle.has_node("UI/Preparation"):
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 		var loot: CombatLoot = battle.get("loot") as CombatLoot
-		loot.data["potion_limit"] = 3
 		var party: Array[CombatUnit] = battle.get("party")
 		await _test_equipped_attack(battle)
 		party[1].potions.assign(["healing_potion"])
@@ -1151,11 +1259,13 @@ func _test_reward_flow() -> void:
 		(battle.get("actions") as CombatActions).changed.emit()
 		_check(actual_rewards == (battle.get("progress") as CombatActProgress).rewards, "결과 갱신은 드랍을 다시 굴리지 않음")
 		# 입력 검사를 재현할 고정 보상. 드랍 생성은 위와 모델 검사에서 별도로 확인한다.
+		var reward_armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4})
+		var reward_potion: Dictionary = loot.make_item("healing_potion")
+		var uncollected_weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 		actual_rewards.clear()
-		actual_rewards.append({"kind": "armor", "name": "검사 방어구",
-			"stats": {"defense_bonus": 2, "max_hit_points": 4}})
-		actual_rewards.append({"id": "healing_potion", "kind": "potion", "name": "검사 물약", "stats": {}})
-		actual_rewards.append({"kind": "weapon", "name": "버릴 무기", "stats": {"damage_bonus": 1}})
+		actual_rewards.append(reward_armor)
+		actual_rewards.append(reward_potion)
+		actual_rewards.append(uncollected_weapon)
 		await _click(hud.restart_button)
 		var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
 		_check(preparation.visible and not preparation.maintaining, "승리 뒤 보상 화면 진입")
@@ -1163,7 +1273,7 @@ func _test_reward_flow() -> void:
 		_check(await _pick(preparation, "Item0", "Ally1") == null
 			and preparation.detail.find_children("*", "Button", true, false).is_empty()
 			and preparation.detail.find_children("*", "Label", true, false).any(
-				func(label: Label) -> bool: return "검사 방어구 · 방어+2" in label.text),
+				func(label: Label) -> bool: return "방어구 · 방어+2" in label.text),
 			"보상 확인 단계는 수치를 보여 주고 정비에서만 분배")
 		await _click(preparation.continue_button)
 		_check(preparation.maintaining and preparation.title_label.text == "정비", "보상 다음 정비 단계")
@@ -1181,14 +1291,14 @@ func _test_reward_flow() -> void:
 		_check(preparation.continue_button.has_focus(), "분배 뒤 키보드 포커스 유지")
 		await _click(await _pick(preparation, "Item0", "Ally1"))
 		_check(party[1].potions.size() == 2 and actual_rewards.size() == 1, "물약 분배와 보상 목록에서 제거")
-		actual_rewards.append({"id": "healing_potion", "kind": "potion", "name": "검사 물약", "stats": {}})
+		actual_rewards.append(loot.make_item("healing_potion"))
 		# 다음 정비 조작에서 화면을 갱신한 뒤 한도 수령을 검사한다.
 		var transfer: Button = await _pick(preparation, "PotionSlot1_1", "TransferSlot1_1To0")
 		await _click(transfer)
 		_check(party[1].potions.size() == 1 and party[0].potions.size() == 1, "정비 양도 버튼은 물약1개 이동")
 		_check(preparation.continue_button.has_focus(), "양도 뒤 키보드 포커스 유지")
-		actual_rewards.append({"id": "healing_potion", "kind": "potion", "name": "검사 물약", "stats": {}})
-		actual_rewards.append({"id": "healing_potion", "kind": "potion", "name": "검사 물약", "stats": {}})
+		actual_rewards.append(loot.make_item("healing_potion"))
+		actual_rewards.append(loot.make_item("healing_potion"))
 		await _click(await _pick(preparation, "Item1", "Ally1"))
 		await _click(await _pick(preparation, "Item1", "Ally1"))
 		_check((await _pick(preparation, "Item1", "Ally1")).disabled
@@ -1202,11 +1312,11 @@ func _test_reward_flow() -> void:
 		await process_frame
 		_check((battle.get("progress") as CombatActProgress).stage_index == 1 and actual_rewards.is_empty()
 			and not preparation.visible and loot.bag.size() == 2
-			and loot.bag[0]["kind"] == "weapon" and loot.bag[1]["kind"] == "potion",
+			and loot.kind_of(loot.bag[0]) == "weapon" and loot.kind_of(loot.bag[1]) == "potion",
 			"미수령 장비와 물약을 공용 가방에 보관한 뒤 다음 전투")
 		_check(party[1].hit_points == 0 and party[1].get_defense_bonus() == 2,
 			"같은 막 다음 전투는 전투 불능과 장비 유지")
-		_check(party[0].weapon["name"] != "버릴 무기", "미수령 장비는 자동 장착하지 않음")
+		_check(party[0].weapon != uncollected_weapon, "미수령 장비는 자동 장착하지 않음")
 		var actions: CombatActions = battle.get("actions") as CombatActions
 		# 실제 보유 물약을 보조 행동으로 소비한다.
 		var turns: CombatTurns = battle.get("turns") as CombatTurns
@@ -1229,8 +1339,8 @@ func _test_reward_flow() -> void:
 			and party[1].potions.size() == 1 and party[1].get_defense_bonus() == 2,
 			"막 재시작은 장비·남은 물약 유지, 소비한 물약 복구 없음")
 		_check(party[1].hit_points == 13, "실제 막 재시작에서 방어구 최대 HP 포함 부활")
-		_check(loot.bag.size() == 2 and loot.bag[0]["name"] == "버릴 무기"
-			and loot.bag[1]["kind"] == "potion", "패배 후 실제 막 재시작은 공용 가방 보존")
+		_check(loot.bag.size() == 2 and loot.bag[0] == uncollected_weapon
+			and loot.kind_of(loot.bag[1]) == "potion", "패배 후 실제 막 재시작은 공용 가방 보존")
 	main.queue_free()
 	await process_frame
 
@@ -1511,9 +1621,8 @@ func _test_scaled_combat() -> void:
 	actions.dice = CombatDice.new()
 	actions.dice.seed = 321
 	# 방어구 최대 HP를 실제 물약 회복 상한에 적용한다.
-	var loot: CombatLoot = battle.get("loot") as CombatLoot
-	loot.receive(units[1], {"kind": "armor", "name": "검사 방어구",
-		"stats": {"defense_bonus": 7, "max_hit_points": 14}})
+	var base_loot: CombatLoot = battle.get("loot") as CombatLoot
+	base_loot.receive(units[1], base_loot.make_item("trial_armor", {"defense_bonus": 7, "max_hit_points": 14}))
 	units[1].hit_points = 21
 	units[1].potions.assign(["healing_potion"])
 	var dice: CombatDice = CombatDice.new()
@@ -1525,8 +1634,11 @@ func _test_scaled_combat() -> void:
 	# 다음 승리의 보상 RNG는 공격 굴림 fixture와 분리한다.
 	actions.dice = CombatDice.new()
 	actions.dice.seed = 321
-	loot.data["extra_drop_chance"] = 0.0
-	loot.data["items"] = [loot.data["items"][1]]
+	var loot: CombatLoot = _loot_with(base_loot, {
+		"extra_drop_chance": 0.0,
+		"items": [base_loot.definition("trial_armor")],
+	})
+	battle.set("loot", loot)
 	for unit: CombatUnit in units:
 		if not unit.is_ally:
 			(battle.get("actions") as CombatActions).incapacitate(unit)
@@ -1547,8 +1659,7 @@ func _test_equipped_attack(battle: Node2D) -> void:
 	var party: Array[CombatUnit] = battle.get("party")
 	var units: Array[CombatUnit] = battle.get("units")
 	var loot: CombatLoot = battle.get("loot") as CombatLoot
-	loot.receive(party[0], {"kind": "weapon", "name": "검사 무기",
-		"stats": {"attack_bonus": 2, "damage_bonus": 3}})
+	loot.receive(party[0], loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 3}))
 	var target: CombatUnit = units[2]
 	party[0].cell = Vector2i(4, 4)
 	target.cell = Vector2i(4, 3)

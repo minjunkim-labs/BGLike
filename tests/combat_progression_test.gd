@@ -362,8 +362,9 @@ func _test_mother_stages() -> void:
 		_check("d20" not in tooltip and "엄마 거미 바로 앞" in tooltip
 			and "생성한 라운드" in tooltip, "생성한 새끼의 초상은 가짜 주사위 대신 생성 턴 규칙을 표시")
 		var loot: CombatLoot = battle.get("loot") as CombatLoot
-		loot.data["extra_drop_chance"] = 1.0
-		loot.data["items"] = [{"id": "healing_potion", "kind": "potion", "name": "검사 물약", "weight": 1, "stats": {}}]
+		# 검사용으로 드랍 풀을 물약 하나로 좁힌다. 카탈로그 조회는 그대로 둔다.
+		loot._data["extra_drop_chance"] = 1.0
+		loot._data["items"] = [loot.definition("healing_potion").merged({"weight": 1}, true)]
 		for mother: CombatUnit in mothers:
 			actions.incapacitate(mother)
 		for fog_spider: CombatUnit in fog_spiders:
@@ -870,7 +871,7 @@ func _win(battle: Node2D) -> void:
 
 func _test_stage_transition(battle: Node2D) -> void:
 	var loot: CombatLoot = battle.loot
-	var stored: Dictionary = {"id": "healing_potion", "kind": "potion", "name": "계속 보관할 물약", "stats": {}}
+	var stored: Dictionary = {"id": "healing_potion", "stats": {}}
 	loot.bag.append(stored)
 	var party: Array[CombatUnit] = []
 	for unit: CombatUnit in battle.get("units"):
@@ -950,7 +951,7 @@ func _next(battle: Node2D) -> void:
 func _finish_rewards(battle: Node2D) -> void:
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
 	preparation.continue_button.pressed.emit()
-	var missing: int = battle.loot.bag.size() + preparation.rewards.size() - int(battle.loot.data["bag_limit"])
+	var missing: int = battle.loot.bag.size() + preparation.rewards.size() - battle.loot.bag_limit()
 	# 9전투 진행 검사는 가방이 차면 실제 폐기 버튼과 확인을 거쳐 공간을 확보한다.
 	for index: int in range(maxi(0, missing)):
 		(preparation.find_child("BagItem0", true, false) as Button).pressed.emit()

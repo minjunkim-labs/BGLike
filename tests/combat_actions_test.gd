@@ -822,7 +822,7 @@ func _test_crate_drop() -> void:
 	_check(await f.actions.attack_prop(actor, crate) and f.actions.get_props().is_empty(),
 		"내구도 6 상자를 한 번에 부순다")
 	var dropped: Dictionary = f.actions.floor_loot.item_at(Vector2i(4, 5))
-	_check(dropped.get("kind") == "weapon" and dropped.get("stats") == {"attack_bonus": 2, "damage_bonus": 3}
+	_check(f.actions.loot.kind_of(dropped) == "weapon" and dropped.get("stats") == {"attack_bonus": 2, "damage_bonus": 3}
 		and f.actions.floor_loot.cells() == [Vector2i(4, 5)] and f.actions.floor_loot.picked.is_empty(),
 		"부서지는 순간 기존 드랍 풀의 아이템 1개가 그 칸에 떨어진다")
 	_check(f.logs.any(func(line: String) -> bool: return line.contains("나무 상자 파괴: 무기가 떨어짐")),
