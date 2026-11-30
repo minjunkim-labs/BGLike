@@ -167,10 +167,10 @@ func _test_sound_signals() -> void:
 
 func _test_subject_particle() -> void:
 	var expected: Array[Array] = [
-		[CombatEnemyDefinitions.NOVICE_BARBARIAN, "풋내기 야만인이"], [CombatEnemyDefinitions.NOVICE_ARCHER, "풋내기 궁수가"],
-		[CombatEnemyDefinitions.SCRAP_ROBOT_1000, "고철로봇-1000이"], [CombatEnemyDefinitions.SCRAP_ROBOT_2000, "고철로봇-2000이"],
-		[CombatEnemyDefinitions.SCRAP_ROBOT_3000, "고철로봇-3000이"], [CombatEnemyDefinitions.SPIDERLING, "새끼 거미가"],
-		[CombatEnemyDefinitions.MOTHER_SPIDER, "엄마 거미가"],
+		[CombatUnitDefinitions.NOVICE_BARBARIAN, "풋내기 야만인이"], [CombatUnitDefinitions.NOVICE_ARCHER, "풋내기 궁수가"],
+		[CombatUnitDefinitions.SCRAP_ROBOT_1000, "고철로봇-1000이"], [CombatUnitDefinitions.SCRAP_ROBOT_2000, "고철로봇-2000이"],
+		[CombatUnitDefinitions.SCRAP_ROBOT_3000, "고철로봇-3000이"], [CombatUnitDefinitions.SPIDERLING, "새끼 거미가"],
+		[CombatUnitDefinitions.MOTHER_SPIDER, "엄마 거미가"],
 	]
 	for pair: Array in expected:
 		_check(CombatUnit.with_subject_particle(pair[0]["name"]) == pair[1], "적 이름 주격 조사: " + pair[1])
@@ -178,6 +178,34 @@ func _test_subject_particle() -> void:
 		and CombatUnit.with_subject_particle("아군 궁수") == "아군 궁수가", "아군 이름 주격 조사")
 	for pair: Array in [["로봇-12", "로봇-12가"], ["로봇-5", "로봇-5가"], ["로봇-7", "로봇-7이"], ["Robot", "Robot(이)가"], ["", ""]]:
 		_check(CombatUnit.with_subject_particle(pair[0]) == pair[1], "주격 조사 경계: " + pair[1])
+
+
+func _test_belongs_to_class_definitions() -> void:
+	var f: Fixture = _fixture()
+	var warrior: CombatUnit = f.units[0]
+	var archer: CombatUnit = f.units[1]
+	var barbarian: CombatUnit = f.units[2]
+	var novice_archer: CombatUnit = f.units[3]
+	for action: String in CombatUnitDefinitions.ALLY_WARRIOR["class_actions"]:
+		_check(CombatActionRules.belongs_to(warrior, action)
+			and not CombatActionRules.belongs_to(archer, action)
+			and not CombatActionRules.belongs_to(barbarian, action)
+			and not CombatActionRules.belongs_to(novice_archer, action),
+			"전사 class_actions 소속 일치: " + action)
+	for action: String in CombatUnitDefinitions.ALLY_ARCHER["class_actions"]:
+		_check(CombatActionRules.belongs_to(archer, action)
+			and not CombatActionRules.belongs_to(warrior, action)
+			and not CombatActionRules.belongs_to(barbarian, action)
+			and not CombatActionRules.belongs_to(novice_archer, action),
+			"궁수 class_actions 소속 일치: " + action)
+	for common: String in ["attack", "shove", "potion", "oil_bottle", "jump"]:
+		_check(CombatActionRules.belongs_to(warrior, common) and CombatActionRules.belongs_to(archer, common),
+			"아군 공용 동작 허용: " + common)
+	_check(CombatActionRules.belongs_to(warrior, "opportunity") and not CombatActionRules.belongs_to(archer, "opportunity"),
+		"기회 공격은 근접 아군만 허용")
+	for denied: String in CombatActionRules.MONSTER_ONLY + ["mark", "shock", "unknown_skill"]:
+		_check(not CombatActionRules.belongs_to(warrior, denied) and not CombatActionRules.belongs_to(archer, denied),
+			"몬스터 전용·폐지·미정 동작 거부: " + denied)
 
 
 func _test_rock_roll() -> void:
@@ -1228,6 +1256,7 @@ func _run() -> void:
 	_test_ally_shove()
 	_test_grid_queries()
 	_test_subject_particle()
+	_test_belongs_to_class_definitions()
 	await _test_struck_signal()
 	await _test_sound_signals()
 	await _test_square_rules()

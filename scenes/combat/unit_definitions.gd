@@ -1,0 +1,146 @@
+class_name CombatUnitDefinitions
+extends RefCounted
+## 아군 직업과 몬스터의 고정 수치·특성·고유 동작 정의.
+
+static var ALLY_WARRIOR: Dictionary = {
+	"abilities": [20, 8, 6, 4, 8, 12],
+	"name": TranslationServer.tr("아군 전사"),
+	"short_name": TranslationServer.tr("전사"),
+	"art_id": "warrior",
+	"attack_ability": CombatUnit.Ability.STRENGTH,
+	"is_ranged": false,
+	"direct_fire": false,
+	"attack_range": 1,
+	"movement": 4,
+	"extra_reward": false,
+	"class_actions": [
+		"sweep", "cross_slash", "steel_charge", "holy_veil", "battle_cry",
+		"phalanx", "brawn", "counter"
+	]
+}
+static var ALLY_ARCHER: Dictionary = {
+	"abilities": [6, 12, 20, 6, 4, 8],
+	"name": TranslationServer.tr("아군 궁수"),
+	"short_name": TranslationServer.tr("궁수"),
+	"art_id": "archer",
+	"attack_ability": CombatUnit.Ability.FINESSE,
+	"is_ranged": true,
+	"direct_fire": true,
+	"attack_range": 6,
+	"movement": 8,
+	"extra_reward": false,
+	"class_actions": [
+		"aegisal", "bow_bash", "moving_shot", "oil_throw", "trick_arrow",
+		"firework_arrow", "reflex", "whistle", "stealth"
+	]
+}
+static var NOVICE_BARBARIAN: Dictionary = {
+	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
+	"name": TranslationServer.tr("풋내기 야만인"), "art_id": "novice_barbarian",
+	"max_hit_points": 44, "armor_class": 7,
+	"attack_bonus": 3, "damage_bonus": 6, "attack_range": 1,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"actions": ["attack", "second_wind"]
+}
+static var NOVICE_ARCHER: Dictionary = {
+	"abilities": [4, 10, 8, 4, 4, 4], "defense_bonus": 0,
+	"name": TranslationServer.tr("풋내기 궁수"), "art_id": "novice_archer",
+	"max_hit_points": 28, "armor_class": 7,
+	"attack_bonus": 2, "damage_bonus": 6, "attack_range": 8,
+	"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
+	"actions": ["attack", "disengage"]
+}
+static var SCRAP_ROBOT_1000: Dictionary = {
+	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
+	"name": TranslationServer.tr("고철로봇-1000"), "art_id": "scrap_robot_1000",
+	"boss": true, "max_hit_points": 160,
+	"movement": 6,
+	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"actions": ["attack"]
+}
+static var SCRAP_ROBOT_2000: Dictionary = {
+	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
+	"name": TranslationServer.tr("고철로봇-2000"), "art_id": "scrap_robot_2000",
+	"boss": true, "max_hit_points": 180,
+	"movement": 6,
+	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"actions": ["attack", "pull"]
+}
+static var SCRAP_ROBOT_3000: Dictionary = {
+	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 5,
+	"name": TranslationServer.tr("고철로봇-3000"), "art_id": "scrap_robot_3000",
+	"boss": true, "max_hit_points": 200,
+	"movement": 6,
+	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"actions": ["attack", "pull", "spin"]
+}
+static var SPIDERLING: Dictionary = {
+	"abilities": [4, 4, 8, 4, 4, 4], "defense_bonus": 0,
+	"name": TranslationServer.tr("새끼 거미"), "art_id": "spiderling",
+	"max_hit_points": 1, "poison_immune": true, "extra_reward": false,
+	"movement": 12, "armor_class": 4,
+	"attack_bonus": 3, "damage_bonus": 4, "attack_range": 1,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"actions": ["attack"]
+}
+static var MOTHER_SPIDER: Dictionary = {
+	"abilities": [8, 6, 8, 4, 6, 8], "defense_bonus": 1,
+	"name": TranslationServer.tr("엄마 거미"), "art_id": "mother_spider",
+	"max_hit_points": 40, "armor_class": 6, "poison_immune": true,
+	"movement": 6,
+	"attack_bonus": 3, "damage_bonus": 7, "attack_range": 1,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"actions": ["attack", "spawn"]
+}
+static var FOG_SPIDER: Dictionary = {
+	"abilities": [6, 6, 8, 4, 4, 8], "defense_bonus": 0,
+	"name": TranslationServer.tr("독안개 거미"), "art_id": "fog_spider",
+	"max_hit_points": 24, "armor_class": 5, "poison_immune": true,
+	"movement": 6,
+	"attack_bonus": 3, "damage_bonus": 6, "attack_range": 1,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"actions": ["attack", "fog"]
+}
+
+static var ALLY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
+	CombatUnit.Kind.WARRIOR: ALLY_WARRIOR,
+	CombatUnit.Kind.ARCHER: ALLY_ARCHER,
+}
+static var ENEMY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
+	CombatUnit.Kind.WARRIOR: NOVICE_BARBARIAN,
+	CombatUnit.Kind.ARCHER: NOVICE_ARCHER,
+	CombatUnit.Kind.SPIDERLING: SPIDERLING,
+	CombatUnit.Kind.MOTHER_SPIDER: MOTHER_SPIDER,
+	CombatUnit.Kind.SCRAP_ROBOT_1000: SCRAP_ROBOT_1000,
+	CombatUnit.Kind.SCRAP_ROBOT_2000: SCRAP_ROBOT_2000,
+	CombatUnit.Kind.SCRAP_ROBOT_3000: SCRAP_ROBOT_3000,
+	CombatUnit.Kind.FOG_SPIDER: FOG_SPIDER,
+}
+
+
+## 플레이 가능한 아군 직업인지 돌려준다.
+static func is_playable_ally(kind: CombatUnit.Kind) -> bool:
+	return ALLY_DEFINITIONS.has(kind)
+
+
+## 적 종류에 해당하는 몬스터 정의를 돌려준다.
+static func for_kind(kind: CombatUnit.Kind) -> Dictionary:
+	return ENEMY_DEFINITIONS.get(kind, NOVICE_BARBARIAN)
+
+
+## 팀(is_ally)과 종류(kind)에 해당하는 유닛 정의를 돌려준다.
+static func for_unit(kind: CombatUnit.Kind, is_ally: bool) -> Dictionary:
+	if is_ally and is_playable_ally(kind):
+		return ALLY_DEFINITIONS[kind]
+	return for_kind(kind)
+
+
+## 아군 직업 고유 동작·패시브에 속하는지 돌려준다.
+static func is_class_action(action: String) -> bool:
+	for definition: Dictionary in ALLY_DEFINITIONS.values():
+		if action in definition.get("class_actions", []):
+			return true
+	return false

@@ -7,8 +7,9 @@ extends RefCounted
 static func _novice_barbarian() -> Dictionary:
 	return {
 		"abilities": [10, 6, 4, 4, 4, 4], "defense_bonus": 0,
-		"name": TranslationServer.tr("풋내기 야만인"), "max_hit_points": 12,
+		"name": TranslationServer.tr("풋내기 야만인"), "art_id": "novice_barbarian", "max_hit_points": 12,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
+		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack", "second_wind"]
 	}
 
@@ -16,8 +17,9 @@ static func _novice_barbarian() -> Dictionary:
 static func _novice_archer() -> Dictionary:
 	return {
 		"abilities": [4, 10, 4, 4, 4, 4], "defense_bonus": 0,
-		"name": TranslationServer.tr("풋내기 궁수"), "max_hit_points": 14,
+		"name": TranslationServer.tr("풋내기 궁수"), "art_id": "novice_archer", "max_hit_points": 14,
 		"attack_bonus": 0, "damage_bonus": 1, "attack_range": 8,
+		"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
 		"actions": ["attack", "disengage"]
 	}
 
@@ -25,9 +27,10 @@ static func _novice_archer() -> Dictionary:
 static func _scrap_robot_1000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 2,
-		"name": TranslationServer.tr("고철로봇-1000"), "boss": true, "max_hit_points": 40,
+		"name": TranslationServer.tr("고철로봇-1000"), "art_id": "scrap_robot_1000", "boss": true, "max_hit_points": 40,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
+		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack"]
 	}
 
@@ -35,9 +38,10 @@ static func _scrap_robot_1000() -> Dictionary:
 static func _scrap_robot_2000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
-		"name": TranslationServer.tr("고철로봇-2000"), "boss": true, "max_hit_points": 45,
+		"name": TranslationServer.tr("고철로봇-2000"), "art_id": "scrap_robot_2000", "boss": true, "max_hit_points": 45,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
+		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack", "pull"]
 	}
 
@@ -45,9 +49,10 @@ static func _scrap_robot_2000() -> Dictionary:
 static func _scrap_robot_3000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
-		"name": TranslationServer.tr("고철로봇-3000"), "boss": true, "max_hit_points": 50,
+		"name": TranslationServer.tr("고철로봇-3000"), "art_id": "scrap_robot_3000", "boss": true, "max_hit_points": 50,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
+		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack", "pull", "spin"]
 	}
 
@@ -55,8 +60,10 @@ static func _scrap_robot_3000() -> Dictionary:
 static func _spiderling() -> Dictionary:
 	return {
 		"abilities": [4, 8, 4, 4, 4, 4], "defense_bonus": 0,
-		"name": TranslationServer.tr("새끼 거미"), "max_hit_points": 1, "poison_immune": true,
+		"name": TranslationServer.tr("새끼 거미"), "art_id": "spiderling", "max_hit_points": 1,
+		"poison_immune": true, "extra_reward": false,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
+		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack"]
 	}
 
@@ -64,9 +71,10 @@ static func _spiderling() -> Dictionary:
 static func _mother_spider() -> Dictionary:
 	return {
 		"abilities": [8, 6, 4, 4, 6, 8], "defense_bonus": 1,
-		"name": TranslationServer.tr("엄마 거미"), "max_hit_points": 20, "poison_immune": true,
+		"name": TranslationServer.tr("엄마 거미"), "art_id": "mother_spider", "max_hit_points": 20, "poison_immune": true,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
+		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack", "spawn"]
 	}
 
@@ -74,28 +82,29 @@ static func _mother_spider() -> Dictionary:
 static func _fog_spider() -> Dictionary:
 	return {
 		"abilities": [6, 6, 4, 4, 4, 8], "defense_bonus": 0,
-		"name": TranslationServer.tr("독안개 거미"), "max_hit_points": 12, "poison_immune": true,
+		"name": TranslationServer.tr("독안개 거미"), "art_id": "fog_spider", "max_hit_points": 12, "poison_immune": true,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
+		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack", "fog"]
 	}
 
 
 static func apply() -> void:
-	CombatEnemyDefinitions.NOVICE_BARBARIAN.clear()
-	CombatEnemyDefinitions.NOVICE_BARBARIAN.merge(_novice_barbarian())
-	CombatEnemyDefinitions.NOVICE_ARCHER.clear()
-	CombatEnemyDefinitions.NOVICE_ARCHER.merge(_novice_archer())
-	CombatEnemyDefinitions.SCRAP_ROBOT_1000.clear()
-	CombatEnemyDefinitions.SCRAP_ROBOT_1000.merge(_scrap_robot_1000())
-	CombatEnemyDefinitions.SCRAP_ROBOT_2000.clear()
-	CombatEnemyDefinitions.SCRAP_ROBOT_2000.merge(_scrap_robot_2000())
-	CombatEnemyDefinitions.SCRAP_ROBOT_3000.clear()
-	CombatEnemyDefinitions.SCRAP_ROBOT_3000.merge(_scrap_robot_3000())
-	CombatEnemyDefinitions.SPIDERLING.clear()
-	CombatEnemyDefinitions.SPIDERLING.merge(_spiderling())
-	CombatEnemyDefinitions.MOTHER_SPIDER.clear()
-	CombatEnemyDefinitions.MOTHER_SPIDER.merge(_mother_spider())
-	CombatEnemyDefinitions.FOG_SPIDER.clear()
-	CombatEnemyDefinitions.FOG_SPIDER.merge(_fog_spider())
+	CombatUnitDefinitions.NOVICE_BARBARIAN.clear()
+	CombatUnitDefinitions.NOVICE_BARBARIAN.merge(_novice_barbarian())
+	CombatUnitDefinitions.NOVICE_ARCHER.clear()
+	CombatUnitDefinitions.NOVICE_ARCHER.merge(_novice_archer())
+	CombatUnitDefinitions.SCRAP_ROBOT_1000.clear()
+	CombatUnitDefinitions.SCRAP_ROBOT_1000.merge(_scrap_robot_1000())
+	CombatUnitDefinitions.SCRAP_ROBOT_2000.clear()
+	CombatUnitDefinitions.SCRAP_ROBOT_2000.merge(_scrap_robot_2000())
+	CombatUnitDefinitions.SCRAP_ROBOT_3000.clear()
+	CombatUnitDefinitions.SCRAP_ROBOT_3000.merge(_scrap_robot_3000())
+	CombatUnitDefinitions.SPIDERLING.clear()
+	CombatUnitDefinitions.SPIDERLING.merge(_spiderling())
+	CombatUnitDefinitions.MOTHER_SPIDER.clear()
+	CombatUnitDefinitions.MOTHER_SPIDER.merge(_mother_spider())
+	CombatUnitDefinitions.FOG_SPIDER.clear()
+	CombatUnitDefinitions.FOG_SPIDER.merge(_fog_spider())
 	CombatActionRules.poison_tick_damage = 1

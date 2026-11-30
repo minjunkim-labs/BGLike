@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_scripted_dice_leftovers()
 	_test_scripted_dice_shortfall()
 	_test_modes()
+	_test_unit_definitions()
 	_test_ability_dice()
 	_test_standard_values()
 	_test_hit_chances()
@@ -98,6 +99,82 @@ func _unit(kind: CombatUnit.Kind, ally: bool, cell: Vector2i) -> CombatUnit:
 	unit.hit_points = unit.get_max_hit_points()
 	_created_units.append(unit)
 	return unit
+
+
+func _test_unit_definitions() -> void:
+	_check(CombatUnitDefinitions.is_playable_ally(CombatUnit.Kind.WARRIOR)
+		and CombatUnitDefinitions.is_playable_ally(CombatUnit.Kind.ARCHER),
+		"전사·궁수는 플레이 가능한 아군 직업")
+	for monster_kind: CombatUnit.Kind in [
+		CombatUnit.Kind.SPIDERLING, CombatUnit.Kind.MOTHER_SPIDER, CombatUnit.Kind.FOG_SPIDER,
+		CombatUnit.Kind.SCRAP_ROBOT_1000, CombatUnit.Kind.SCRAP_ROBOT_2000, CombatUnit.Kind.SCRAP_ROBOT_3000,
+	]:
+		_check(not CombatUnitDefinitions.is_playable_ally(monster_kind),
+			"몬스터 전용 종류는 플레이 가능 아군이 아님: %d" % monster_kind)
+	var ally_warrior: Dictionary = CombatUnitDefinitions.for_unit(CombatUnit.Kind.WARRIOR, true)
+	var ally_archer: Dictionary = CombatUnitDefinitions.for_unit(CombatUnit.Kind.ARCHER, true)
+	_check(ally_warrior == CombatUnitDefinitions.ALLY_WARRIOR
+		and ally_archer == CombatUnitDefinitions.ALLY_ARCHER,
+		"아군 종류 조회는 ALLY_WARRIOR·ALLY_ARCHER 정의를 돌려줌")
+	_check(ally_warrior["name"] == "아군 전사" and ally_warrior["short_name"] == "전사"
+		and ally_warrior["art_id"] == "warrior"
+		and ally_warrior["attack_ability"] == CombatUnit.Ability.STRENGTH
+		and not ally_warrior["is_ranged"] and not ally_warrior["direct_fire"]
+		and ally_warrior["attack_range"] == 1 and ally_warrior["movement"] == 4
+		and ally_warrior["abilities"] == [20, 8, 6, 4, 8, 12],
+		"ALLY_WARRIOR 정의 필드 일치")
+	_check(ally_archer["name"] == "아군 궁수" and ally_archer["short_name"] == "궁수"
+		and ally_archer["art_id"] == "archer"
+		and ally_archer["attack_ability"] == CombatUnit.Ability.FINESSE
+		and ally_archer["is_ranged"] and ally_archer["direct_fire"]
+		and ally_archer["attack_range"] == 6 and ally_archer["movement"] == 8
+		and ally_archer["abilities"] == [6, 12, 20, 6, 4, 8],
+		"ALLY_ARCHER 정의 필드 일치")
+	_check(CombatUnitDefinitions.for_unit(CombatUnit.Kind.WARRIOR, false) == CombatUnitDefinitions.NOVICE_BARBARIAN
+		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.ARCHER, false) == CombatUnitDefinitions.NOVICE_ARCHER
+		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.SPIDERLING, false) == CombatUnitDefinitions.SPIDERLING
+		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.MOTHER_SPIDER, false) == CombatUnitDefinitions.MOTHER_SPIDER
+		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.FOG_SPIDER, false) == CombatUnitDefinitions.FOG_SPIDER
+		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false) == CombatUnitDefinitions.SCRAP_ROBOT_1000
+		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.SCRAP_ROBOT_2000, false) == CombatUnitDefinitions.SCRAP_ROBOT_2000
+		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.SCRAP_ROBOT_3000, false) == CombatUnitDefinitions.SCRAP_ROBOT_3000,
+		"적 종류 조회는 모든 몬스터 정의를 돌려줌")
+	_check(CombatUnitDefinitions.NOVICE_BARBARIAN["direct_fire"] == false
+		and CombatUnitDefinitions.NOVICE_ARCHER["direct_fire"] == true
+		and CombatUnitDefinitions.NOVICE_ARCHER["attack_ability"] == CombatUnit.Ability.AGILITY,
+		"풋내기 야만인·궁수의 직사·공격 능력치 정의 일치")
+	var unit_warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
+	var unit_archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i.ZERO)
+	var unit_barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i.ZERO)
+	var unit_novice_archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, false, Vector2i.ZERO)
+	var unit_spiderling: CombatUnit = _unit(CombatUnit.Kind.SPIDERLING, false, Vector2i.ZERO)
+	var unit_boss: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_2000, false, Vector2i.ZERO)
+	_check(unit_warrior.get_display_name() == "아군 전사" and unit_warrior.get_short_name() == "전사"
+		and unit_warrior.get_art_id() == "warrior"
+		and unit_warrior.get_attack_ability() == CombatUnit.Ability.STRENGTH
+		and not unit_warrior.is_ranged_attack() and unit_warrior.get_attack_range() == 1
+		and unit_warrior.get_movement() == 4 and not unit_warrior.can_drop_extra_reward(),
+		"아군 전사 CombatUnit 조회가 정의와 일치")
+	_check(unit_archer.get_display_name() == "아군 궁수" and unit_archer.get_short_name() == "궁수"
+		and unit_archer.get_art_id() == "archer"
+		and unit_archer.get_attack_ability() == CombatUnit.Ability.FINESSE
+		and unit_archer.is_ranged_attack() and unit_archer.get_attack_range() == 6
+		and unit_archer.get_movement() == 8 and not unit_archer.can_drop_extra_reward(),
+		"아군 궁수 CombatUnit 조회가 정의와 일치")
+	_check(unit_barbarian.get_display_name() == "풋내기 야만인" and unit_barbarian.get_art_id() == "novice_barbarian"
+		and unit_barbarian.get_attack_ability() == CombatUnit.Ability.STRENGTH
+		and not unit_barbarian.is_ranged_attack() and unit_barbarian.get_attack_range() == 1
+		and unit_barbarian.can_drop_extra_reward(),
+		"풋내기 야만인 CombatUnit 조회가 정의와 일치")
+	_check(unit_novice_archer.get_display_name() == "풋내기 궁수" and unit_novice_archer.get_art_id() == "novice_archer"
+		and unit_novice_archer.get_attack_ability() == CombatUnit.Ability.AGILITY
+		and unit_novice_archer.is_ranged_attack() and unit_novice_archer.get_attack_range() == 8
+		and unit_novice_archer.can_drop_extra_reward(),
+		"풋내기 궁수 CombatUnit 조회가 정의와 일치")
+	_check(unit_spiderling.get_art_id() == "spiderling" and unit_spiderling.is_poison_immune()
+		and not unit_spiderling.can_drop_extra_reward() and unit_boss.is_boss()
+		and unit_boss.get_art_id() == "scrap_robot_2000" and unit_boss.can_drop_extra_reward(),
+		"몬스터 특성(새끼 거미 추가 드랍 제외·독 면역, 보스·아트 id) 조회 일치")
 
 
 func _test_ability_dice() -> void:
@@ -901,11 +978,11 @@ func _test_monster_hit_table() -> void:
 		"장비 공격 가산 +1은 공격 굴림(85% → 90%), 방어 가산 +1은 AC(5 → 6, 90% → 80%)에 더함")
 	warrior.weapon = {}
 	warrior.armor = {}
-	CombatEnemyDefinitions.NOVICE_BARBARIAN["armor_class"] = 9
+	CombatUnitDefinitions.NOVICE_BARBARIAN["armor_class"] = 9
 	var overridden: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i.ZERO)
 	_check(overridden.get_armor_class() == 9 and is_equal_approx(_preview_percent(warrior, overridden), 60.0),
 		"몬스터 정의에 직접 지정한 AC가 민첩 표준값 + 방어 가산을 덮어씀")
-	CombatEnemyDefinitions.NOVICE_BARBARIAN.erase("armor_class")
+	CombatUnitDefinitions.NOVICE_BARBARIAN.erase("armor_class")
 
 
 
@@ -931,10 +1008,10 @@ func _test_damage_table() -> void:
 			and unit.get_damage_bonus() == row[4],
 			"%s 피해 %s d%d%+d (7장 환산, 피해 능력치 = 명중 능력치)" % [
 				unit.get_display_name(), CombatUnit.ability_name(ability), row[3], row[4]])
-	_check([CombatEnemyDefinitions.NOVICE_BARBARIAN, CombatEnemyDefinitions.NOVICE_ARCHER,
-			CombatEnemyDefinitions.SCRAP_ROBOT_1000, CombatEnemyDefinitions.SCRAP_ROBOT_2000,
-			CombatEnemyDefinitions.SCRAP_ROBOT_3000, CombatEnemyDefinitions.SPIDERLING,
-			CombatEnemyDefinitions.MOTHER_SPIDER].all(func(definition: Dictionary) -> bool:
+	_check([CombatUnitDefinitions.NOVICE_BARBARIAN, CombatUnitDefinitions.NOVICE_ARCHER,
+			CombatUnitDefinitions.SCRAP_ROBOT_1000, CombatUnitDefinitions.SCRAP_ROBOT_2000,
+			CombatUnitDefinitions.SCRAP_ROBOT_3000, CombatUnitDefinitions.SPIDERLING,
+			CombatUnitDefinitions.MOTHER_SPIDER].all(func(definition: Dictionary) -> bool:
 				return not definition.has("damage_sides"))
 		and not _created_units[0].has_method("get_damage_sides"), "별도 피해 주사위 데이터 없음")
 	var dice: CombatDice = ScriptedDice.new([18, 1, 17, 12, 11, 4], [20, 20, 20, 12, 12, 4])

@@ -17,6 +17,8 @@ const VICTORY_DELAY: float = 0.4
 signal autosaved
 
 @export var stages: Array[CombatStage] = []
+## 파티 명단. `_ready()`가 이 순서대로 아군 노드를 만든다. 스테이지의 `ally_cells`도 이 순서다.
+@export var party_kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
 
 var progress: CombatActProgress
 ## 처음 열 스테이지 번호(0부터). 타이틀의 디버그 테스트 진입(#512)이 장면을 트리에 넣기 전에 정한다.
@@ -77,8 +79,13 @@ func _ready() -> void:
 	progress = CombatActProgress.new(stages.size())
 	progress.stage_index = start_stage
 	# 파티 노드를 유지해 같은 막의 HP와 스킬 횟수를 이어 간다.
-	for child: Node in $Units.get_children():
-		party.append(child as CombatUnit)
+	for index: int in range(party_kinds.size()):
+		assert(CombatUnitDefinitions.is_playable_ally(party_kinds[index]), "파티 명단에는 아군 직업만 넣습니다.")
+		var ally: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
+		ally.name = "Ally%d" % index
+		ally.kind = party_kinds[index]
+		$Units.add_child(ally)
+		party.append(ally)
 	sounds = CombatSounds.new()
 	sounds.name = "Sounds"
 	add_child(sounds)
@@ -134,9 +141,6 @@ func _ready() -> void:
 		"on_victory_downed": _on_victory_downed,
 	})
 	actions.reaction_requested.connect(_on_reaction_requested)
-	hud.reflex_selected.connect(_on_reflex_selected)
-	hud.reflex_previewed.connect(_on_reflex_previewed)
-	hud.reflex_label = _reflex_arrow
 	hud.grid = actions.grid
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
@@ -149,8 +153,13 @@ func _on_victory_downed(unit: CombatUnit) -> void:
 		_begin_victory_wait()
 
 
+## 반사신경 키보드·컨트롤러 선택 후보 인덱스(#824). -1이면 미선택.
+var _reflex_index: int = -1
+
+
 ## 반응 확인 창을 띄운다. 반사신경이면 후보 칸을 맵에 보인다.
 func _on_reaction_requested(kind: String, prompt: String) -> void:
+	_reflex_index = -1
 	hud.show_reaction(kind, prompt, actions.pending_cells)
 	if kind == "reflex":
 		_update_turn_ui()
@@ -161,7 +170,7 @@ func _on_reflex_selected(cell: Vector2i) -> void:
 	_update_turn_ui()
 
 
-## 칸 버튼에 올린 칸으로 가는 경로를 미리 보인다. 벗어나면 후보 칸만 보인다.
+## 후보 칸에 올린 칸으로 가는 경로를 미리 보인다. 벗어나면 후보 칸만 보인다.
 func _on_reflex_previewed(cell: Vector2i) -> void:
 	if actions.pending_kind != "reflex" or actions.pending_reactor == null:
 		return
@@ -169,14 +178,6 @@ func _on_reflex_previewed(cell: Vector2i) -> void:
 	if cell != Vector2i(-1, -1):
 		path.append(cell)
 	map.show_movement(actions.pending_cells, [], path, actions.pending_reactor.cell)
-
-
-## 반사신경 칸 버튼의 글자: 화면에서 본 방향이다. 칸 좌표가 아니라 맵 투영의 화면 위치로 정한다.
-func _reflex_arrow(cell: Vector2i) -> String:
-	if actions.pending_reactor == null:
-		return "%d, %d" % [cell.x, cell.y]
-	var delta: Vector2 = map.map_to_local(cell) - map.map_to_local(actions.pending_reactor.cell)
-	return ("↖" if delta.y < 0 else "↙") if delta.x < 0 else ("↗" if delta.y < 0 else "↘")
 
 
 func _exit_tree() -> void:
@@ -319,7 +320,7 @@ func restore_save(sections: Variant) -> bool:
 
 
 func _stage_meta(index: int) -> CombatSnapshot.StageMeta:
-	return CombatSnapshot.StageMeta.from_stage(stages[index], party)
+	return CombatSnapshot.StageMeta.from_stage(stages[index], party_kinds)
 
 
 func _spawn_saved_enemy(saved: Dictionary) -> CombatUnit:
@@ -393,7 +394,7 @@ func _desired_time_scale() -> float:
 		return LAST_KILL_SLOWMO_SCALE
 	# 반응 확인 창과 전투 종료·승리 대기 중에는 가속하지 않고 보통 속도로 둔다.
 	if (_enemy_turn_running and not actions.is_over() and not _victory_waiting
-			and not hud.reaction_dialog.visible and Input.is_key_pressed(KEY_SPACE)):
+			and not hud.is_reaction_open() and Input.is_key_pressed(KEY_SPACE)):
 		return ENEMY_FAST_SPEED
 	return 1.0
 
@@ -618,6 +619,41 @@ func _refresh_threat() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if actions.pending_kind == "reflex" and hud.reflex_banner.visible:
+		if event is InputEventMouseMotion:
+			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
+			var hovered: Vector2i = map.surface_to_map(map.to_local(world_pos))
+			_reflex_index = actions.pending_cells.find(hovered)
+			_on_reflex_previewed(hovered if _reflex_index >= 0 else Vector2i(-1, -1))
+			return
+		if (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up")) and not actions.pending_cells.is_empty():
+			get_viewport().set_input_as_handled()
+			_reflex_index = wrapi((_reflex_index if _reflex_index >= 0 else 0) - 1, 0, actions.pending_cells.size())
+			_on_reflex_previewed(actions.pending_cells[_reflex_index])
+			return
+		if (event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down")) and not actions.pending_cells.is_empty():
+			get_viewport().set_input_as_handled()
+			_reflex_index = wrapi(_reflex_index + 1, 0, actions.pending_cells.size())
+			_on_reflex_previewed(actions.pending_cells[_reflex_index])
+			return
+		if event.is_action_pressed("ui_accept") and _reflex_index >= 0 and _reflex_index < actions.pending_cells.size():
+			get_viewport().set_input_as_handled()
+			var chosen: Vector2i = actions.pending_cells[_reflex_index]
+			_reflex_index = -1
+			hud.hide_reaction()
+			_on_reflex_selected(chosen)
+			return
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_reflex_index = -1
+			hud.hide_reaction()
+			actions.resolve_reaction(false)
+			_update_turn_ui()
+			return
+		# 패드 Start 등 pause 입력은 반응 대기 중 일시정지 창을 열지 않고 소비만 한다.
+		if event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseMotion and not preparation.visible:
 		_hover_floor_loot(event.position)
 		_hover_enemy_body(event.position)
@@ -681,7 +717,7 @@ func _ally_input_open() -> bool:
 	var actor: CombatUnit = turns.current_unit
 	return (not waiting_for_start and actor != null and actor.is_ally and not actions.busy and not actions.is_over()
 		and not _victory_waiting
-		and not hud.reaction_dialog.visible and not hud.get_node("Result").visible and not preparation.visible)
+		and not hud.is_reaction_open() and not hud.get_node("Result").visible and not preparation.visible)
 
 
 ## 방향 동작(휩쓸기·효시)의 클릭이 가리키는 방향 칸. 인접 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
@@ -705,6 +741,15 @@ func _facing_at(actor: CombatUnit, cell: Vector2i, candidates: Array[CombatUnit]
 func _unhandled_input(event: InputEvent) -> void:
 	if (event is not InputEventMouseButton or not event.pressed
 		or event.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]):
+		return
+	if actions.pending_kind == "reflex" and hud.reflex_banner.visible:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			var reflex_world: Vector2 = get_canvas_transform().affine_inverse() * event.position
+			var reflex_cell: Vector2i = map.surface_to_map(map.to_local(reflex_world))
+			if reflex_cell in actions.pending_cells:
+				get_viewport().set_input_as_handled()
+				hud.hide_reaction()
+				_on_reflex_selected(reflex_cell)
 		return
 	if actions.busy or actions.is_over() or _victory_waiting:
 		return

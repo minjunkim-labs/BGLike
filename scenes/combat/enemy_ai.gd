@@ -18,7 +18,7 @@ func play_turn(actor: CombatUnit, actions: CombatActions, pause: Callable = Call
 		return
 	elif actor.kind == CombatUnit.Kind.FOG_SPIDER:
 		await _fog_spider_turn(actor, actions, pause, turn)
-	elif actor.kind == CombatUnit.Kind.ARCHER:
+	elif actor.is_ranged_attack():
 		await _archer_turn(actor, actions, pause, turn)
 	else:
 		await _warrior_turn(actor, actions, pause, null, turn)

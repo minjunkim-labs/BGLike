@@ -10,10 +10,10 @@ class StageMeta extends RefCounted:
 	var tree_cells: Array[Vector2i] = []
 	var crate_count: int = 0
 
-	static func from_stage(stage: CombatStage, party: Array[CombatUnit]) -> StageMeta:
+	static func from_stage(stage: CombatStage, party_kinds: Array[CombatUnit.Kind]) -> StageMeta:
 		var meta: StageMeta = StageMeta.new()
 		meta.map_size = stage.map_size
-		meta.identities = party.map(func(unit: CombatUnit) -> Array: return [unit.kind, true])
+		meta.identities = party_kinds.map(func(kind: CombatUnit.Kind) -> Array: return [kind, true])
 		var enemies: Node = stage.enemies.instantiate()
 		for child: Node in enemies.get_children():
 			meta.identities.append([(child as CombatUnit).kind, false])
@@ -94,8 +94,8 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta,
 				or not loot.is_valid_equipment(saved.armor, "armor")
 				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())):
 			return false
-		var agility_sides: int = (CombatUnit.ALLY_ABILITY_SIDES[saved.kind][CombatUnit.Ability.AGILITY]
-			if saved.ally else CombatEnemyDefinitions.for_kind(saved.kind)["abilities"][CombatUnit.Ability.AGILITY])
+		var agility_sides: int = int(
+			CombatUnitDefinitions.for_unit(saved.kind, saved.ally)["abilities"][CombatUnit.Ability.AGILITY])
 		# 생성한 새끼는 굴리지 않고 엄마 앞에 삽입되므로 원본 값 0을 보존한다.
 		if saved.initiative_roll < (1 if index < identities.size() else 0) or saved.initiative_roll > agility_sides:
 			return false

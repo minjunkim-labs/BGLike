@@ -208,7 +208,7 @@ func _test_resources_and_groups() -> void:
 	_check(units[2].reaction_left == 1 and units[3].movement_left == units[3].get_movement(),
 		"적 묶음 확정 때 적 전원이 회복")
 	_check(turns.round_number == 2 and turns.current_unit == units[0], "한 라운드 후 원래 순서로 반복")
-	_check(units[0].movement_left == CombatUnit.WARRIOR_MOVEMENT and units[0].action_left == 1
+	_check(units[0].movement_left == int(CombatUnitDefinitions.ALLY_WARRIOR["movement"]) and units[0].action_left == 1
 		and units[0].bonus_action_left == 1 and units[0].reaction_left == 1, "다음 자기 턴에 자원 4종 회복")
 
 
@@ -448,7 +448,7 @@ func _test_boundary_prefix() -> void:
 	_check(turns.get_current_group() == [third, units[0], units[1]]
 		and turns.ordered_units == [units[2], units[3], third, units[0], units[1]],
 		"앞 유닛이 여럿이면 묶음 단위로 뒤에 옮기고 기존 내부 순서 유지")
-	_check(units[0].movement_left == CombatUnit.WARRIOR_MOVEMENT and units[1].movement_left == 8,
+	_check(units[0].movement_left == int(CombatUnitDefinitions.ALLY_WARRIOR["movement"]) and units[1].movement_left == 8,
 		"경계에 합류한 여러 유닛도 직전 확정 때 채운 자원 유지")
 	var allies: Array[CombatUnit] = [units[0], units[1]]
 	turns = _ordered_fixture(allies, [0, 1])
@@ -479,7 +479,7 @@ func _test_rounds() -> void:
 	_check(turns.get_current_group() == [units[1], units[0]]
 		and turns.ordered_units == [units[2], units[3], units[1], units[0]],
 		"라운드 경계의 아군을 중복 없이 묶고 앞 초상을 묶음 뒤로 이동")
-	_check(units[0].movement_left == CombatUnit.WARRIOR_MOVEMENT and units[0].action_left == 1,
+	_check(units[0].movement_left == int(CombatUnitDefinitions.ALLY_WARRIOR["movement"]) and units[0].action_left == 1,
 		"경계에서 합류한 다음 턴 유닛은 직전 확정 때 채운 자원 유지")
 	_check(not turns.is_turn_started(units[0]) and turns.select_unit(units[0])
 		and turns.is_turn_started(units[0]) and units[0].action_left == 1,
