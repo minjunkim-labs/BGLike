@@ -179,7 +179,7 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 공격 가
 | 공용 가방 한도 | 12칸. M7 확정값([#205](https://github.com/minjunkim-labs/BGLike/issues/205)) |
 | 등급 | 없음. 막별 수치 상승을 사용 |
 
-화면에는 `attack_bonus`를 `명중`, `damage_bonus`를 `피해`, `defense_bonus`를 `방어`로 표기한다(2026-11-30 결정, 아이템 설명·상세 패널 공통).
+화면에는 장착한 캐릭터의 공격 능력치 이름을 붙여 `attack_bonus`를 `힘 명중`·`솜씨 명중`, `damage_bonus`를 `힘 피해`·`솜씨 피해`로, `defense_bonus`를 `방어`로 표기한다. 소유자가 없는 보상·가방 칸은 `명중`·`피해`로 쓴다(2026-11-30 결정, [아이템 기획 폼](item-form.md#3-수치-가감)).
 지원 수치는 `attack_bonus`·`damage_bonus`·`defense_bonus`·`max_hit_points`와, 능력치 가감 `strength_modifier`·`agility_modifier`·`finesse_modifier`·`intelligence_modifier`·`will_modifier`·`health_modifier`, `max_movement`다. 가감과 `max_movement`는 범위에 음수를 쓸 수 있다.
 `max_hit_points`는 방어구 전용이다. 무기에 넣으면 디버그 실행의 데이터 검증에서 거부한다.
 장비의 두 수치를 독립 추첨한다. 얻은 장비는 다음 막에서도 수치를 유지한다.
