@@ -1019,7 +1019,7 @@ func _animate_order_rotation(positions: Dictionary[CombatUnit, Vector2], revisio
 ## 턴 순서 초상 카드의 두 줄 이름. 적은 보스('고철로봇\n3000')처럼 구분자에서 두 줄로 나눈다(#743).
 func _portrait_text(unit: CombatUnit) -> String:
 	if unit.is_ally:
-		return "%s\n%s" % [tr("아군"), tr("전사") if unit.kind == CombatUnit.Kind.WARRIOR else tr("궁수")]
+		return "%s\n%s" % [tr("아군"), unit.get_short_name()]
 	var display_name: String = unit.get_display_name()
 	for separator: String in ["-", " "]:
 		var split: int = display_name.find(separator)

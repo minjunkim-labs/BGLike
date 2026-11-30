@@ -79,7 +79,7 @@ code scanning API는 분석이 없는 ref에도 열린 경고 0건을 반환한�
 
 | 변경 영역 | 로컬 리뷰가 선택할 상세 문서 |
 | --- | --- |
-| 게임·입력·화면 | `GLOSSARY.md`, `docs/design/combat/combat-ui.md`, 관련 Issue가 연결한 기획 문서·ADR (`enemy_definitions.gd` 주사위 축소·`stages/*_enemies.tscn` 배치 변경 시 `docs/adr/0003-save-files.md` 포함) |
+| 게임·입력·화면 | `GLOSSARY.md`, `docs/design/combat/combat-ui.md`, 관련 Issue가 연결한 기획 문서·ADR (`unit_definitions.gd` 주사위 축소·`stages/*_enemies.tscn` 배치 변경 시 `docs/adr/0003-save-files.md` 포함) |
 | 게임 검사 | 현재 티켓의 합격 조건·재현 기록 |
 | GitHub·CI·Draft | `docs/process/ci/ci.md`, `docs/process/ci/draft-release.md`, `docs/process/ci/repository-setup.md`, 엔진 잠금 값 |
 | 작업·검증 | `docs/process/workflow.md`, `docs/process/git-conventions.md`, `docs/agents/domain.md` |

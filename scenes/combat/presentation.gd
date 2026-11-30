@@ -277,7 +277,7 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	actor.face_toward(destination)
 	actor.play_attack()
-	if actor.kind != CombatUnit.Kind.ARCHER:
+	if not bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)):
 		await get_tree().create_timer(duration(MELEE_ATTACK_TIME), false).timeout
 		return
 	var arrow: Polygon2D = Polygon2D.new()

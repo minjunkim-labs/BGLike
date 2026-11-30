@@ -42,7 +42,7 @@
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명 |
 | `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀 카메라 |
 | `scenes/combat/unit.gd` | `CombatUnit` | 유닛 종류·능력치·자원·상태·도트 애니메이션 |
-| `scenes/combat/enemy_definitions.gd` | `CombatEnemyDefinitions` | 몬스터 8종 고정 수치·동작 |
+| `scenes/combat/unit_definitions.gd` | `CombatUnitDefinitions` | 아군 직업·몬스터 고정 수치·동작 |
 | `scenes/combat/enemy_ai.gd` | `CombatEnemyAi` | 적 행동 우선순위·전술 선택 |
 | `scenes/combat/act_progress.gd` | `CombatActProgress` | 3막 스테이지 진행·회복·졸업 |
 | `scenes/combat/stage.gd` | `CombatStage` | 스테이지 지형·장식·시작 배치 리소스 |

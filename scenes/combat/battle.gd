@@ -17,6 +17,8 @@ const VICTORY_DELAY: float = 0.4
 signal autosaved
 
 @export var stages: Array[CombatStage] = []
+## 파티 명단. `_ready()`가 이 순서대로 아군 노드를 만든다. 스테이지의 `ally_cells`도 이 순서다.
+@export var party_kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
 
 var progress: CombatActProgress
 ## 처음 열 스테이지 번호(0부터). 타이틀의 디버그 테스트 진입(#512)이 장면을 트리에 넣기 전에 정한다.
@@ -73,8 +75,13 @@ func _ready() -> void:
 	progress = CombatActProgress.new(stages.size())
 	progress.stage_index = start_stage
 	# 파티 노드를 유지해 같은 막의 HP와 스킬 횟수를 이어 간다.
-	for child: Node in $Units.get_children():
-		party.append(child as CombatUnit)
+	for index: int in range(party_kinds.size()):
+		assert(CombatUnitDefinitions.is_playable_ally(party_kinds[index]), "파티 명단에는 아군 직업만 넣습니다.")
+		var ally: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
+		ally.name = "Ally%d" % index
+		ally.kind = party_kinds[index]
+		$Units.add_child(ally)
+		party.append(ally)
 	sounds = CombatSounds.new()
 	sounds.name = "Sounds"
 	add_child(sounds)
@@ -309,7 +316,7 @@ func restore_save(sections: Variant) -> bool:
 
 
 func _stage_meta(index: int) -> CombatSnapshot.StageMeta:
-	return CombatSnapshot.StageMeta.from_stage(stages[index], party)
+	return CombatSnapshot.StageMeta.from_stage(stages[index], party_kinds)
 
 
 func _spawn_saved_enemy(saved: Dictionary) -> CombatUnit:

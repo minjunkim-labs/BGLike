@@ -686,7 +686,7 @@ func _notification(what: int) -> void:
 
 
 func _short_name(unit: CombatUnit) -> String:
-	return tr("전사") if unit.kind == CombatUnit.Kind.WARRIOR else tr("궁수")
+	return unit.get_short_name()
 
 
 func _equipment_text(item: Dictionary, empty: String) -> String:

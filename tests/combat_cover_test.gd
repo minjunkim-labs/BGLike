@@ -219,6 +219,18 @@ func _test_direct_vs_indirect_actions() -> void:
 	_check(actions.can_aim(archer, "trick_arrow", enemy.cell), "장난스러운 화살(곡사)은 바위 뒤 칸 조준 가능")
 	_check(actions.can_aim(archer, "firework_arrow", enemy.cell), "폭죽 화살(곡사)은 바위 뒤 칸 조준 가능")
 	_check(actions.can_aim(archer, "oil_throw", Vector2i(3, 0)), "기름병 던지기(곡사)는 바위 뒤 칸 조준 가능")
+	var ally_warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(0, 1))
+	var novice_archer: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, false, Vector2i(7, 0))
+	_check(CombatCover.is_direct_fire(archer, "attack") and CombatCover.is_direct_fire(novice_archer, "attack")
+		and not CombatCover.is_direct_fire(archer, "trick_arrow")
+		and not CombatCover.is_direct_fire(archer, "bow_bash")
+		and not CombatCover.is_direct_fire(novice_archer, "disengage")
+		and not CombatCover.is_direct_fire(ally_warrior, "attack")
+		and not CombatCover.is_direct_fire(enemy, "attack")
+		and not CombatCover.is_direct_fire(null, "attack"),
+		"is_direct_fire는 아군·적 궁수의 기본 공격에만 참")
+	ally_warrior.free()
+	novice_archer.free()
 	archer.free()
 	enemy.free()
 

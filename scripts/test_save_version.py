@@ -152,6 +152,32 @@ start_cell = Vector2i(11, 5)
             )
             self.assertEqual(check_repo(root, base_ref="main"), [])
 
+    def test_git_repo_unit_definitions_migration_comparison(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Tester"], cwd=root, check=True)
+            (root / "scenes/combat/stages").mkdir(parents=True)
+            (root / "scenes/save").mkdir(parents=True)
+            (root / "scenes/combat/enemy_definitions.gd").write_text(BASE_DEFS, encoding="utf-8")
+            (root / "scenes/combat/stages/act1_stage1_enemies.tscn").write_text(BASE_STAGE, encoding="utf-8")
+            (root / "scenes/save/game_save.gd").write_text(BASE_SAVE, encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=root, check=True)
+            subprocess.run(["git", "checkout", "-q", "-b", "feat/unit-defs"], cwd=root, check=True)
+
+            (root / "scenes/combat/enemy_definitions.gd").unlink()
+            unit_defs = BASE_DEFS.replace("CombatEnemyDefinitions", "CombatUnitDefinitions")
+            (root / "scenes/combat/unit_definitions.gd").write_text(unit_defs, encoding="utf-8")
+            self.assertEqual(check_repo(root, base_ref="main"), [])
+
+            (root / "scenes/combat/unit_definitions.gd").write_text(
+                unit_defs.replace("[4, 8, 8, 4, 4, 4]", "[4, 4, 8, 4, 4, 4]"),
+                encoding="utf-8",
+            )
+            self.assertEqual(len(check_repo(root, base_ref="main")), 1)
+
     def test_repository_save_version_is_consistent(self):
         self.assertEqual(check_repo(ROOT), [])
 

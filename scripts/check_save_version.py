@@ -6,7 +6,9 @@ import re
 import subprocess
 import sys
 
-ENEMY_DEFS_PATH = "scenes/combat/enemy_definitions.gd"
+UNIT_DEFS_PATH = "scenes/combat/unit_definitions.gd"
+# 이름 바꾸기 전 base와 비교할 때 읽는다.
+LEGACY_ENEMY_DEFS_PATH = "scenes/combat/enemy_definitions.gd"
 GAME_SAVE_PATH = "scenes/save/game_save.gd"
 STAGES_DIR = "scenes/combat/stages"
 STAGES_GLOB = f"{STAGES_DIR}/*_enemies.tscn"
@@ -22,7 +24,7 @@ KIND_LINE = re.compile(r'^kind\s*=\s*(\d+)\b')
 
 
 def parse_enemy_abilities(text):
-    """Return {ENEMY_NAME: [die_size, ...]} from enemy_definitions.gd text."""
+    """Return {ENEMY_NAME: [die_size, ...]} from unit_definitions.gd (or legacy enemy_definitions.gd) text."""
     result = {}
     for match in ENEMY_BLOCK.finditer(text):
         abilities = ABILITIES.search(match.group(2))
@@ -64,13 +66,13 @@ def find_save_incompatibilities(old_defs_text, new_defs_text, old_stages, new_st
     new_defs = parse_enemy_abilities(new_defs_text)
     for name, old_abilities in sorted(old_defs.items()):
         if name not in new_defs:
-            reasons.append(f"{ENEMY_DEFS_PATH}: {name} 정의가 삭제됨")
+            reasons.append(f"{UNIT_DEFS_PATH}: {name} 정의가 삭제됨")
             continue
         new_abilities = new_defs[name]
         if len(new_abilities) != len(old_abilities):
-            reasons.append(f"{ENEMY_DEFS_PATH}: {name} 능력치 주사위 수 변경")
+            reasons.append(f"{UNIT_DEFS_PATH}: {name} 능력치 주사위 수 변경")
         elif any(new < old for old, new in zip(old_abilities, new_abilities)):
-            reasons.append(f"{ENEMY_DEFS_PATH}: {name} 능력치 주사위 면 수 축소 ({old_abilities} -> {new_abilities})")
+            reasons.append(f"{UNIT_DEFS_PATH}: {name} 능력치 주사위 면 수 축소 ({old_abilities} -> {new_abilities})")
 
     for path in sorted(set(old_stages) | set(new_stages)):
         if path not in new_stages:
@@ -123,8 +125,12 @@ def check_repo(root, base_ref="origin/main"):
     except (OSError, subprocess.CalledProcessError):
         return []
 
-    old_defs = _git_show(root, base, ENEMY_DEFS_PATH) or ""
-    new_defs_path = root / ENEMY_DEFS_PATH
+    old_defs = _git_show(root, base, UNIT_DEFS_PATH)
+    if old_defs is None:
+        old_defs = _git_show(root, base, LEGACY_ENEMY_DEFS_PATH) or ""
+    new_defs_path = root / UNIT_DEFS_PATH
+    if not new_defs_path.is_file():
+        new_defs_path = root / LEGACY_ENEMY_DEFS_PATH
     new_defs = new_defs_path.read_text(encoding="utf-8") if new_defs_path.is_file() else ""
 
     old_save = _git_show(root, base, GAME_SAVE_PATH) or ""
