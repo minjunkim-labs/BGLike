@@ -132,8 +132,8 @@ func _run() -> void:
 	await _drag("PotionSlot0_1", "Card1")
 	ck(party[0].potions == ["healing_potion"] and party[1].potions == ["oil_bottle", "healing_potion"],
 		"상대 카드 본문에 놓아도 양도한다")
-	var heal_item: Dictionary = loot.potion_definition("healing_potion").duplicate(true)
-	var oil_item: Dictionary = loot.potion_definition("oil_bottle").duplicate(true)
+	var heal_item: Dictionary = loot.make_item("healing_potion")
+	var oil_item: Dictionary = loot.make_item("oil_bottle")
 	var slot_drag: Dictionary = {"owner": preparation.get_instance_id(), "kind": "potion", "index": 0, "slot": 0, "item": heal_item}
 	ck(preparation._can_drop_item(slot_drag, "potion", 1), "끌기 시작 때와 같은 칸이면 놓을 수 있다")
 	slot_drag["item"] = oil_item
@@ -174,7 +174,7 @@ func _run() -> void:
 	await _settle()
 	bag_before = loot.bag.duplicate(true)
 	await _drag("BagItem1", "Potions1")
-	ck(loot.bag == bag_before and party[1].potions.size() == int(loot.data["potion_limit"]), "물약 한도면 드롭 거부")
+	ck(loot.bag == bag_before and party[1].potions.size() == loot.potion_limit(), "물약 한도면 드롭 거부")
 	await _drag("BagItem1", "Card0")
 	ck(party[0].potions.size() == 1 and loot.bag.size() == 1, "캐릭터 카드의 본문에 놓아 물약 분배")
 	for point: Vector2 in [Vector2(30, 30), Vector2(90, 38)]:
@@ -191,7 +191,7 @@ func _run() -> void:
 	await _drag("Item0", "EmptyBag2")
 	ck(preparation.rewards.is_empty() and loot.bag.size() == 2, "보상을 빈 가방에 직접 수령")
 	var weapon: Dictionary = _item("weapon")
-	while loot.bag.size() < int(loot.data["bag_limit"]):
+	while loot.bag.size() < loot.bag_limit():
 		loot.bag.append(weapon.duplicate(true))
 	preparation.rewards.assign([weapon.duplicate(true)])
 	preparation._render()
@@ -204,7 +204,7 @@ func _run() -> void:
 	ck(loot.bag == bag_before and preparation.rewards.size() == 1 and party[0].weapon == equipped,
 		"가방이 가득 차면 보상 장비 교체 거부·원본 보존")
 	await _drag("BagItem2", "Weapon0")
-	ck(loot.bag.size() == int(loot.data["bag_limit"]) and loot.bag[2] == equipped,
+	ck(loot.bag.size() == loot.bag_limit() and loot.bag[2] == equipped,
 		"가방이 가득 차도 가방 장비는 이전 장비와 같은 칸 교환")
 	preparation._discard(0)
 	ck(preparation.discard_dialog.ok_button_text == "버리기"
@@ -252,10 +252,11 @@ func _restore_check(state: Dictionary, screen: bool) -> void:
 	await process_frame
 
 func _item(kind: String) -> Dictionary:
-	var item: Dictionary = loot.data.items.filter(func(value: Dictionary) -> bool: return value.kind == kind)[0].duplicate(true)
-	for stat: String in item.stats:
-		item.stats[stat] = int(item.stats[stat][0][0])
-	return item
+	var definition: Dictionary = loot.definition(loot.item_ids(kind)[0])
+	var stats: Dictionary = {}
+	for stat: String in definition.stats:
+		stats[stat] = int(definition.stats[stat][0][0])
+	return loot.make_item(definition.id, stats)
 
 func _settle() -> void:
 	for step: int in range(3):
@@ -304,7 +305,7 @@ func _drag(source: String, target: String, offset: Vector2 = Vector2.INF) -> voi
 	await _begin_drag(source)
 	var point: Vector2 = _point(target, offset)
 	await _motion(point, Vector2(30, 30))
-	if source == "BagItem0" and target == "Armor0" and loot.bag[0].kind == "weapon":
+	if source == "BagItem0" and target == "Armor0" and loot.kind_of(loot.bag[0]) == "weapon":
 		ck("놓을 수 없는 위치" in preparation.hint_label.text, "잘못된 칸에 장착 안내를 표시하지 않음")
 	await _mouse(point, false)
 

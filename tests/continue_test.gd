@@ -183,7 +183,7 @@ func _test_overwrite() -> void:
 ## 읽을 수 없는 저장은 없는 것처럼 이어하기를 숨기고 이유를 보인다. 새 게임은 그래도 덮어쓰기를 묻는다.
 func _test_unreadable() -> void:
 	var title: TitleScreen
-	for version: int in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, GameSave.FORMAT_VERSION + 1]:
+	for version: int in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, GameSave.FORMAT_VERSION + 1]:
 		var data: PackedByteArray = "BGLS".to_ascii_buffer()
 		data.resize(GameSave.HEADER_SIZE)
 		data.encode_u32(4, version)
@@ -311,11 +311,8 @@ func _approach(battle: Node2D, actor: CombatUnit) -> bool:
 
 
 func _item(kind: String, stats: Dictionary) -> Dictionary:
-	var items: Array = CombatLoot.new().data["items"]
-	var item: Dictionary = items[items.find_custom(func(entry: Dictionary) -> bool: return entry.kind == kind)]
-	item = item.duplicate(true)
-	item["stats"] = stats
-	return item
+	var loot: CombatLoot = CombatLoot.new()
+	return loot.make_item(loot.item_ids(kind)[0], stats)
 
 
 ## ADR 0002의 여섯 창에서 덮어쓰기 확인 창이 화면 안에 들어가고 글이 잘리지 않는다.

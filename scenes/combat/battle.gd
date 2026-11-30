@@ -36,7 +36,11 @@ var movement_cells: Array[Vector2i] = []
 var attack_reach_cells: Array[Vector2i] = []
 var action_range_cells: Array[Vector2i] = []
 var _last_ally: CombatUnit
-var loot: CombatLoot = CombatLoot.new()
+var loot: CombatLoot = CombatLoot.new():
+	set(value):
+		loot = value
+		if actions != null:
+			actions.loot = value
 var preparation: CombatPreparation
 var _save_pending: bool = false
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.
@@ -982,7 +986,7 @@ func _update_turn_ui() -> void:
 		preview.warning_cells, preview.action_range_cells)
 	map.show_grounds(actions.get_grounds())
 	map.show_trees(actions.grid.trees)
-	map.show_floor_loot(actions.floor_loot.drops)
+	map.show_floor_loot(actions.floor_loot.drops, loot)
 	map.show_props(actions.get_props(), preview.preview_prop, preview.blocked_props)
 	_refresh_threat()
 	_refresh_turn_tile()

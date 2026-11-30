@@ -199,7 +199,7 @@ func attack_prop(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
 func _drop_crate_item(cell: Vector2i) -> void:
 	var item: Dictionary = loot.roll_item(dice, act_number)
 	floor_loot.drop(cell, item)
-	logged.emit(tr("나무 상자 파괴: %s 떨어짐") % CombatUnit.with_subject_particle(tr(str(item["name"]))))
+	logged.emit(tr("나무 상자 파괴: %s 떨어짐") % CombatUnit.with_subject_particle(loot.name_of(item)))
 
 
 ## 살아서 도착한 아군이 그 칸의 아이템을 줍는다. 비용이 없고, 전투가 끝난 뒤에는 줍지 않는다 (환경요소 3-2).
@@ -209,8 +209,9 @@ func _pick_up(unit: CombatUnit) -> void:
 	var item: Dictionary = floor_loot.pick_up(unit.cell)
 	if item.is_empty():
 		return
-	logged.emit(tr("%s: %s 획득") % [unit.get_display_name(), tr(str(item["name"]))])
-	feedback.emit(unit, tr("%s 획득") % tr(str(item["name"])))
+	var item_name: String = loot.name_of(item)
+	logged.emit(tr("%s: %s 획득") % [unit.get_display_name(), item_name])
+	feedback.emit(unit, tr("%s 획득") % item_name)
 	changed.emit()
 
 
@@ -222,7 +223,7 @@ func pickup_note(unit: CombatUnit, cells: Array[Vector2i]) -> String:
 	for cell: Vector2i in cells:
 		var item: Dictionary = floor_loot.item_at(cell)
 		if not item.is_empty():
-			names.append(tr(str(item["name"])))
+			names.append(loot.name_of(item))
 	return tr("줍기: %s") % ", ".join(names) if not names.is_empty() else ""
 
 

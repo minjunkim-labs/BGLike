@@ -163,26 +163,24 @@ var shield_turns: int = 0
 var battle_cry_bonus: int = 0
 var battle_cry_turns: int = 0
 var battle_cry_source: CombatUnit
-var weapon: Dictionary = {}
+## 장비 교체는 잃은 HP를 보존한다. 최대 HP 효과는 방어구 전용이지만 무기도 같은 경로를 쓴다.
+var weapon: Dictionary = {}:
+	set(value):
+		var lost: int = _current_lost_hit_points()
+		weapon = value
+		_restore_lost_hit_points(lost)
 var armor: Dictionary = {}:
 	set(value):
-		var lost: int = maxi(_lost_hit_points, get_max_hit_points() - hit_points)
+		var lost: int = _current_lost_hit_points()
 		armor = value
-		if hit_points > 0:
-			hit_points = maxi(1, get_max_hit_points() - lost)
-			# 최소1 보정 전의 손실을 다음 장비 교체에도 보존한다.
-			_lost_hit_points = lost
-		queue_redraw()
+		_restore_lost_hit_points(lost)
 ## 파티 주사위 레벨(#477). 파티의 값을 battle이 아군에 맞추며 저장하지 않는다. 몬스터는 늘 0이다.
 ## 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 오른다. 쓰러진 유닛은 0 그대로다.
 var dice_level: int = 0:
 	set(value):
-		var lost: int = maxi(_lost_hit_points, get_max_hit_points() - hit_points)
+		var lost: int = _current_lost_hit_points()
 		dice_level = value
-		if hit_points > 0:
-			hit_points = maxi(1, get_max_hit_points() - lost)
-			_lost_hit_points = lost
-		queue_redraw()
+		_restore_lost_hit_points(lost)
 var is_previewed: bool = false:
 	set(value):
 		is_previewed = value
@@ -294,6 +292,20 @@ func get_max_hit_points() -> int:
 	if not is_ally:
 		return maxi(1, int(CombatEnemyDefinitions.for_kind(kind)["max_hit_points"]))
 	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1) + 5 + _equipment_stat("max_hit_points"))
+
+
+## 최대 HP를 바꾸기 전의 잃은 HP. 최소 1 보정으로 숨은 손실(`_lost_hit_points`)도 포함한다.
+func _current_lost_hit_points() -> int:
+	return maxi(_lost_hit_points, get_max_hit_points() - hit_points)
+
+
+## 최대 HP가 바뀐 뒤 잃은 HP를 그대로 둔다. 쓰러진 유닛은 0 그대로다.
+func _restore_lost_hit_points(lost: int) -> void:
+	if hit_points > 0:
+		hit_points = maxi(1, get_max_hit_points() - lost)
+		# 최소 1 보정 전의 손실을 다음 장비 교체에도 보존한다.
+		_lost_hit_points = lost
+	queue_redraw()
 
 
 func get_attack_bonus() -> int:

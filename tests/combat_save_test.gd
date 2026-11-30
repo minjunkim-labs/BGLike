@@ -96,14 +96,11 @@ func _battle(stage_index: int) -> Node2D:
 		return battle
 	var loot: CombatLoot = battle.get("loot")
 	var party: Array[CombatUnit] = battle.get("party")
-	var items: Array = loot.data["items"]
-	var weapon: Dictionary = items[0].duplicate(true)
-	weapon["stats"] = {"attack_bonus": 1, "damage_bonus": 2}
-	var armor: Dictionary = items[1].duplicate(true)
-	armor["stats"] = {"defense_bonus": 1, "max_hit_points": 3}
+	var weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 2})
+	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 3})
 	loot.receive(party[0], weapon)
 	loot.receive(party[1], armor)
-	loot.bag.append(items[2].duplicate(true))
+	loot.bag.append(loot.make_item("healing_potion"))
 	party[0].potions.assign(["healing_potion", "oil_bottle"])
 	(battle.get("progress") as CombatActProgress).stage_index = stage_index
 	battle.call("_start_stage", true)

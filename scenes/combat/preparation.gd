@@ -204,7 +204,7 @@ func _discard(index: int) -> void:
 	_discard_index = index
 	discard_dialog.title = tr("가방 아이템 버리기")
 	discard_dialog.ok_button_text = tr("버리기")
-	discard_dialog.dialog_text = tr("%s\n1개를 버립니다. 되돌릴 수 없습니다.") % CombatLoot.describe(loot.bag[index])
+	discard_dialog.dialog_text = tr("%s\n1개를 버립니다. 되돌릴 수 없습니다.") % loot.describe(loot.bag[index])
 	skip_confirmation.hide()
 	_show_confirmation()
 
@@ -281,9 +281,9 @@ func _render() -> void:
 		reward.pressed.connect(func() -> void: _select("reward", index))
 		if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
 			_exits.append(reward)
-	_label(content, tr("공용 가방 · %d/%d칸") % [loot.bag.size(), int(loot.data["bag_limit"])])
+	_label(content, tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()])
 	var bag_grid: GridContainer = _grid(content, 6)
-	for index: int in range(int(loot.data["bag_limit"])):
+	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
 			var bag_cell: Button = _cell(bag_grid, loot.bag[index], "", "BagItem%d" % index, LINE_COLOR)
 			_drag_slot(bag_cell, "bag", index)
@@ -364,7 +364,7 @@ func _render_card(index: int) -> void:
 	# 물약 줄은 놓는 곳이다. 끌기는 채운 물약 칸에서만 시작한다.
 	_drag_slot(potions, "potion", index)
 	# 입력 20 논리px 칸에 16 논리px 그림. 같은 0.5배 규칙의 32px 원본을 쓴다(#362).
-	for slot: int in range(int(loot.data["potion_limit"])):
+	for slot: int in range(loot.potion_limit()):
 		var id: String = unit.potions[slot] if slot < unit.potions.size() else ""
 		var cell: Button = _cell(potions, {}, "", "PotionSlot%d_%d" % [index, slot], LINE_COLOR)
 		cell.custom_minimum_size = Vector2(20, 20)
@@ -374,10 +374,10 @@ func _render_card(index: int) -> void:
 			cell.tooltip_text = tr("빈 물약 칸")
 		else:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
-			cell.tooltip_text = CombatLoot.describe(loot.potion_definition(id))
+			cell.tooltip_text = loot.describe(loot.make_item(id))
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: _select("potion", index, slot))
-	_label(potions, tr("물약 %d/%d") % [unit.potions.size(), int(loot.data["potion_limit"])], DIM_COLOR, false).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label(potions, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false).mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _select(kind: String, index: int, slot: int = -1) -> void:
@@ -423,7 +423,7 @@ func _render_detail() -> void:
 	match _selected_kind:
 		"reward", "bag":
 			var from_bag: bool = _selected_kind == "bag"
-			_label(info, ((tr("공용 가방 · 물약은 한 개씩 받습니다.") if item.kind == "potion" else tr("공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다.")) if from_bag
+			_label(info, ((tr("공용 가방 · 물약은 한 개씩 받습니다.") if loot.kind_of(item) == "potion" else tr("공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다.")) if from_bag
 				else tr("받지 않은 보상 · 교체한 장비는 가방에 보관합니다.")) if maintaining
 				else tr("정비하기를 누른 뒤 캐릭터에게 나눠 줍니다."), DIM_COLOR)
 			if maintaining:
@@ -491,10 +491,10 @@ func _transfer_button(parent: Node, source: int, slot: int, target: int) -> void
 	var button: Button = _button(parent, tr("%s에게 넘기기") % _short_name(party[target]),
 		"TransferSlot%d_%dTo%d" % [source, slot, target])
 	button.tooltip_text = (tr("받는 캐릭터의 물약이 가득 찼습니다.")
-		if party[target].potions.size() >= int(loot.data["potion_limit"]) else "")
+		if party[target].potions.size() >= loot.potion_limit() else "")
 	button.disabled = not button.tooltip_text.is_empty()
 	button.pressed.connect(func() -> void: _transfer(source, target, slot))
-	_label(parent, tr("물약 %d/%d") % [party[target].potions.size(), int(loot.data["potion_limit"])], DIM_COLOR, false)
+	_label(parent, tr("물약 %d/%d") % [party[target].potions.size(), loot.potion_limit()], DIM_COLOR, false)
 
 
 ## 이 캐릭터의 `slot`번 물약 칸의 물약류 항목. 빈 칸이면 빈 Dictionary다.
@@ -505,7 +505,8 @@ func _slot_potion(unit: CombatUnit, slot: int) -> Dictionary:
 ## 상세 패널의 장착·물약 받기 버튼과 지금 장비 비교.
 func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from_bag: bool) -> void:
 	var unit: CombatUnit = party[ally]
-	var potion: bool = item["kind"] == "potion"
+	var item_kind: String = loot.kind_of(item)
+	var potion: bool = item_kind == "potion"
 	var button: Button = _button(parent, _receive_label(unit, item),
 		"Ally%d" % ally)
 	var full: bool = not state.can_receive(ally, item, from_bag)
@@ -516,9 +517,9 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		button.pressed.connect(func() -> void: _receive_bag(index, ally))
 	else:
 		button.pressed.connect(func() -> void: _receive(index, ally))
-	var compare: String = tr("물약 %d/%d") % [unit.potions.size(), int(loot.data["potion_limit"])]
+	var compare: String = tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()]
 	if not potion:
-		var current: Dictionary = (unit.weapon if item["kind"] == "weapon" else unit.armor).get("stats", {})
+		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
 		var parts: PackedStringArray = []
 		for stat: String in current.merged(item["stats"]):
 			parts.append("%s %+d→%+d" % [CombatLoot.STAT_NAMES[stat], int(current.get(stat, 0)),
@@ -528,9 +529,10 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 
 
 func _receive_label(unit: CombatUnit, item: Dictionary) -> String:
-	if item.kind == "potion":
-		return tr("%s: %s 받기") % [_short_name(unit), tr(str(item["name"]))]
-	var current: Dictionary = unit.weapon if item.kind == "weapon" else unit.armor
+	var item_kind: String = loot.kind_of(item)
+	if item_kind == "potion":
+		return tr("%s: %s 받기") % [_short_name(unit), loot.name_of(item)]
+	var current: Dictionary = unit.weapon if item_kind == "weapon" else unit.armor
 	return (tr("%s: 장착") if current.is_empty() else tr("%s: 교체")) % _short_name(unit)
 
 
@@ -553,11 +555,12 @@ func _process(_delta: float) -> void:
 	if kind == "empty_bag":
 		hint_label.text = tr("가방으로 해제") if data.kind == "armor" else tr("가방에 보관")
 	elif data.kind == "potion":
-		hint_label.text = tr("%s에게 %s 넘기기") % [_short_name(party[index]), tr(str(data.item.get("name", "")))]
+		hint_label.text = tr("%s에게 %s 넘기기") % [_short_name(party[index]), loot.name_of(data.item)]
 	else:
 		hint_label.text = _receive_label(party[index], data.item)
-		if data.item.kind != "potion":
-			var current: Dictionary = party[index].weapon if data.item.kind == "weapon" else party[index].armor
+		var item_kind: String = loot.kind_of(data.item)
+		if item_kind != "potion":
+			var current: Dictionary = party[index].weapon if item_kind == "weapon" else party[index].armor
 			if not current.is_empty():
 				hint_label.text += tr(" · 기존 장비는 가방으로")
 
@@ -655,11 +658,13 @@ func _short_name(unit: CombatUnit) -> String:
 
 
 func _equipment_text(item: Dictionary, empty: String) -> String:
-	return empty if item.is_empty() else CombatLoot.describe(item)
+	return empty if item.is_empty() or loot == null else loot.describe(item)
 
 
 func _icon(item: Dictionary, unit_id: String) -> Texture2D:
-	var path: String = CombatLoot.icon_path(item, unit_id)
+	if loot == null:
+		return null
+	var path: String = loot.icon_path(item, unit_id)
 	return null if path.is_empty() else load(path) as Texture2D
 
 
@@ -675,8 +680,8 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, b
 	cell.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
 	cell.icon = _icon(item, unit_id)
 	cell.material = preload("res://scenes/combat/art/pixel_art.tres")
-	if not item.is_empty():
-		cell.tooltip_text = CombatLoot.describe(item)
+	if not item.is_empty() and loot != null:
+		cell.tooltip_text = loot.describe(item)
 	for state: String in ["normal", "hover", "disabled"]:
 		cell.add_theme_stylebox_override(state,
 			_style(border.lightened(0.25) if state == "hover" else border, 0, 1, CELL_COLOR))

@@ -85,9 +85,10 @@ func _run() -> void:
 		if kind == "prep":
 			var loot: CombatLoot = battle.get("loot")
 			for item_kind: String in ["weapon", "armor", "potion"]:
-				var item: Dictionary = loot.data.items.filter(func(i: Dictionary) -> bool: return i.kind == item_kind)[0].duplicate(true)
-				for stat: String in item.stats: item.stats[stat] = int(item.stats[stat][0][0])
-				loot.bag.append(item)
+				var definition: Dictionary = loot.definition(loot.item_ids(item_kind)[0])
+				var stats: Dictionary = {}
+				for stat: String in definition.stats: stats[stat] = int(definition.stats[stat][0][0])
+				loot.bag.append(loot.make_item(definition.id, stats))
 			assert(loot.bag.size() == 3 and party[0].weapon.is_empty() and party[0].armor.is_empty())
 			loot.bag.append(loot.bag[0].duplicate(true))
 		elif kind == "crate":
