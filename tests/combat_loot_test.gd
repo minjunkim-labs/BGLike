@@ -928,7 +928,7 @@ func _test_armor_unequip_scene() -> void:
 		party[0].potions = ["healing_potion", "oil_bottle"]
 		party[1].potions = ["healing_potion"]
 		# 공용 가방에 물약이 남아 있고 캐릭터 물약 칸에 빈 자리가 있으면 미배정 물약 개수가 0보다 크다(#824).
-		var potion_item: Dictionary = loot.potion_definition("healing_potion")
+		var potion_item: Dictionary = loot.make_item("healing_potion")
 		var saved_bag_head: Dictionary = loot.bag[0]
 		loot.bag[0] = potion_item
 		_check(preparation.state.unassigned_bag_potion_count() >= 1,

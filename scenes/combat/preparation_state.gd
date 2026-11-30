@@ -68,7 +68,7 @@ func unassigned_bag_potion_count() -> int:
 		return 0
 	var count: int = 0
 	for item: Dictionary in loot.bag:
-		if str(item.get("kind", "")) == "potion":
+		if loot.kind_of(item) == "potion":
 			count += 1
 	return count
 
