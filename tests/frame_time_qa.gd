@@ -1,9 +1,11 @@
 extends SceneTree
 ## #836: 전투 이동 중 프레임 시간 측정. 성능 합격 기준이 아니라 고치기 전후를 비교하는 같은 명령이다.
 ## 실행: `godot --headless --path . --script res://tests/frame_time_qa.gd -- --stage=0 [--trips=5] [--trace]`
+## 실제 GPU: `--headless` 대신 `--resolution 1280x720 --disable-vsync`(또는 1920x1080)로 창을 띄워 같은 스크립트를 돌린다.
 ## 아군 한 명이 가장 먼 도달 칸까지 왕복한다. 적 AI는 멈추고 이동 연출만 잰다.
 ## 헤드리스는 그리기·GPU 비용을 재지 않는다. 스크립트·노드 갱신(CPU) 비용만 잰다.
-## 끊김 지표는 칸 도착 프레임이다: 이동 한 칸마다 튀는 프레임 시간의 중앙값과 최댓값을 낸다.
+## 끊김 지표는 칸 도착 프레임이다. 칸 하나에 한 번 튀므로 가장 긴 프레임을 칸 수만큼 골라 그 중앙값(step_spike_median_ms)을 낸다.
+## 쉬는 프레임의 2배를 넘는 수(spikes)는 헤드리스처럼 쉬는 프레임이 일정할 때만 뜻이 있다. 창에서는 step_spike_median_ms를 본다.
 const ScriptedDice = preload("scripted_dice.gd")
 ## 이 배수보다 긴 프레임을 튄 프레임으로 센다. 기준은 쉬는 동안의 중앙값이다.
 const SPIKE_FACTOR: float = 2.0
@@ -88,8 +90,12 @@ func _run() -> void:
 	spikes.sort()
 	if "--trace" in OS.get_cmdline_user_args():
 		print("[FRAME_TRACE] ", ",".join(samples.map(func(value: int) -> String: return "%.1f" % (value / 1000.0))))
-	print("[FRAME_TIME] stage=%d steps=%d idle_median_ms=%.2f frames=%d spikes=%d spike_median_ms=%.2f spike_max_ms=%.2f over_16_7ms=%d" % [
-		stage_index, steps, baseline / 1000.0, samples.size(), spikes.size(),
+	var longest: Array[int] = samples.duplicate()
+	longest.sort()
+	longest = longest.slice(maxi(longest.size() - steps, 0))
+	print("[FRAME_TIME] stage=%d steps=%d idle_median_ms=%.2f frames=%d step_spike_median_ms=%.2f spikes=%d spike_median_ms=%.2f spike_max_ms=%.2f over_16_7ms=%d" % [
+		stage_index, steps, baseline / 1000.0, samples.size(),
+		longest[longest.size() / 2] / 1000.0 if not longest.is_empty() else 0.0, spikes.size(),
 		spikes[spikes.size() / 2] / 1000.0 if not spikes.is_empty() else 0.0,
 		spikes[-1] / 1000.0 if not spikes.is_empty() else 0.0,
 		samples.filter(func(value: int) -> bool: return value > 16_667).size()])
