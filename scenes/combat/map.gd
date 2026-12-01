@@ -24,6 +24,8 @@ static var _edge_textures: Dictionary[String, Texture2D] = {}
 ## 높이별 벽 그림(재질·축소 텍스처·높이)과 사물 그림의 첫 불투명 줄. 바닥 그림과 높이만으로 정해져 장면을 만들 때마다 다시 칠하지 않는다.
 static var _height_art: Dictionary[String, Array] = {}
 static var _art_tops: Dictionary[Texture2D, int] = {}
+## 가림 판정용 사물 그림 픽셀(#836). get_image()는 부를 때마다 텍스처를 통째로 복사하므로 텍스처마다 한 번만 읽는다.
+static var _art_images: Dictionary[Texture2D, Image] = {}
 ## 바위 굴림·사물 충격 연출의 기본 시간(초). 쓸 때 전체 속도 계수로 늘린다.
 const ROCK_MOVE_TIME: float = 0.14
 const ROCK_TILT_TIME: float = 0.07
@@ -163,8 +165,10 @@ func occludes(unit_cell: Vector2i, point: Vector2) -> bool:
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		if marker.position.y > map_to_local(unit_cell).y and _art_contains(marker, point):
 			return true
+	# 윗면과 측면은 모두 칸 중심에서 좌우 반 칸 안에 있다. 그 밖의 칸은 모양을 계산하지 않는다(#836).
+	var half_width: float = tile_set.tile_size.x / 2.0
 	for cell: Vector2i in get_used_cells():
-		if cell.x + cell.y > unit_cell.x + unit_cell.y:
+		if cell.x + cell.y > unit_cell.x + unit_cell.y and absf(point.x - map_to_local(cell).x) <= half_width:
 			if contains_surface(cell, point) or _contains_sides(cell, point):
 				return true
 	return false
@@ -631,7 +635,9 @@ func _art_marker(cell: Vector2i, id: String, foot: float = INF) -> Node2D:
 func _art_contains(marker: Node2D, point: Vector2) -> bool:
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 	var pixel: Vector2i = Vector2i((sprite.to_local(to_global(point)) - sprite.offset).floor())
-	var image: Image = sprite.texture.get_image()
+	if not _art_images.has(sprite.texture):
+		_art_images[sprite.texture] = sprite.texture.get_image()
+	var image: Image = _art_images[sprite.texture]
 	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.0
 
 
