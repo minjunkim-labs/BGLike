@@ -41,6 +41,7 @@
 | [dice-presentation.md](design/combat/dice-presentation.md) | 현역 |
 | [items-loot.md](design/growth/items-loot.md) | 현역 |
 | [item-form.md](design/growth/item-form.md) | 현역 |
+| [unique-items.md](design/growth/unique-items.md) | 현역 (구상 중) |
 | [dice-growth.md](design/growth/dice-growth.md) | 현역 |
 | [pixel-art.md](design/pixel-art.md) | 현역 (유닛 이미지 납품 규격 포함) |
 | [terrain-maps.md](design/stages/terrain-maps.md) | 현역 |
@@ -72,6 +73,7 @@
 | [adr/0001-gettext-localization.md](adr/0001-gettext-localization.md) | 화면 텍스트 번역 방식 |
 | [adr/0002-resolution.md](adr/0002-resolution.md) | 기준 화면과 최소 창 크기 |
 | [adr/0003-save-files.md](adr/0003-save-files.md) | 저장 파일 형식 |
+| [adr/0004-compatibility-renderer.md](adr/0004-compatibility-renderer.md) | 렌더러(Compatibility) |
 | [agents/domain.md](agents/domain.md) | 작업 시작 시 읽을 문서와 기획 결정 기준 |
 | [agents/code-map.md](agents/code-map.md) | `scenes/` 모듈 책임과 `tests/` 회귀·QA 매핑 |
 | [agents/development.md](agents/development.md) | 작업 크기별 진입 절차 |
@@ -86,6 +88,9 @@
 | 문서 | 상태 | 삭제 시점 |
 |---|---|---|
 | [schedule-2026-q4.md](planning/schedule-2026-q4.md) | 현역 | 2026-12-24 이후 |
+| [dev-request-warrior-unique.md](planning/dev-request-warrior-unique.md) | 현역 (전달 전) | 구현·기획 검수가 끝나면 |
+| [dev-request-archer-unique.md](planning/dev-request-archer-unique.md) | 현역 (전달 전) | 구현·기획 검수가 끝나면 |
+| [dev-request-shared-unique.md](planning/dev-request-shared-unique.md) | 현역 (전달 전) | 구현·기획 검수가 끝나면 |
 
 ### 3-5. 이미지
 

@@ -1180,7 +1180,96 @@ func _test_prop_animation_hook() -> void:
 		"prop_animation 중 전투가 초기화되면 공격을 중단하고 새 전투를 건드리지 않는다")
 
 
+## 동작별 고정 비용: [행동, 보조 행동, 반응, 이동력, 횟수 제한 여부]. 점프의 이동력은 칸마다 달라 0이다.
+const COSTS: Dictionary[String, Array] = {
+	"attack": [1, 0, 0, 0, false], "sweep": [1, 0, 0, 0, false], "cross_slash": [1, 1, 0, 0, true],
+	"battle_cry": [1, 0, 0, 0, true], "spawn": [1, 0, 0, 0, false], "pull": [1, 0, 0, 0, false],
+	"spin": [1, 0, 0, 0, false], "trick_arrow": [1, 0, 0, 0, false], "firework_arrow": [1, 0, 0, 0, true],
+	"whistle": [1, 0, 0, 0, true], "fog": [1, 0, 0, 0, false],
+	"holy_veil": [0, 1, 0, 0, false], "steel_charge": [0, 1, 0, 1, true], "second_wind": [0, 1, 0, 0, true],
+	"aegisal": [0, 1, 0, 0, false], "bow_bash": [0, 1, 0, 0, false], "disengage": [0, 1, 0, 0, true],
+	"shove": [0, 1, 0, 0, false], "jump": [0, 1, 0, 0, false], "potion": [0, 1, 0, 0, true],
+	"oil_bottle": [0, 1, 0, 0, true], "oil_throw": [0, 1, 0, 0, true], "stealth": [0, 1, 0, 0, true],
+	"opportunity": [0, 0, 1, 0, false], "counter": [0, 0, 1, 0, false], "reflex": [0, 0, 1, 1, false]
+}
+
+
+# 동작 비용 표(#841): 모든 동작·유닛 종류에서 준비 판정과 지불이 위 고정 비용 표(COSTS)와 같다.
+func _test_action_cost_table() -> void:
+	var actions: Array[String] = ["fog"]
+	for group: Array in CombatActionRules.GROUPS:
+		actions.append_array(group)
+	var covered: Dictionary[String, bool] = {}
+	for kind: int in CombatUnit.Kind.values():
+		for ally: bool in [true, false]:
+			for action: String in actions:
+				var unit: CombatUnit = _cost_unit(kind as CombatUnit.Kind, ally)
+				var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(kind), "아군" if ally else "적"]
+				var owned: bool = CombatActionRules.belongs_to(unit, action)
+				var uses: int = CombatActionRules.uses_left(unit, action)
+				var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(unit, action)
+				_check(CombatActionRules.is_ready(unit, action) == (shortfall == CombatActionRules.Shortfall.NONE),
+					"%s: is_ready는 부족 항목이 없을 때만 참" % label)
+				if not owned:
+					_check(shortfall != CombatActionRules.Shortfall.NONE, "%s: 직업에 없는 동작은 준비되지 않음" % label)
+					continue
+				if uses == 0:
+					_check(shortfall == CombatActionRules.Shortfall.USES, "%s: 횟수가 없으면 USES" % label)
+					continue
+				_check(shortfall == CombatActionRules.Shortfall.NONE, "%s: 새 턴의 전체 자원이면 준비됨" % label)
+				covered[action] = true
+				# 기대 비용은 코드 정의를 읽지 않고 기획(9-3, 5-3)에서 옮긴 고정 표로 본다.
+				var cost: Array = COSTS[action]
+				var before: Array[int] = [unit.action_left, unit.bonus_action_left, unit.reaction_left, unit.movement_left]
+				CombatActionRules.pay(unit, action)
+				_check([unit.action_left, unit.bonus_action_left, unit.reaction_left, unit.movement_left]
+					== [before[0] - cost[0], before[1] - cost[1], before[2] - cost[2], before[3] - cost[3]],
+					"%s: 지불한 행동·보조 행동·반응·이동력이 %s" % [label, cost.slice(0, 4)])
+				_check(CombatActionRules.uses_left(unit, action) == (uses - 1 if cost[4] else uses),
+					"%s: 횟수 제한 동작만 횟수를 1 줄임" % label)
+				var resource: CombatUnit.TurnResource = CombatActionRules.resource_of(action)
+				var bonus: bool = cost[1] == 1 and resource != CombatUnit.TurnResource.BONUS_ACTION
+				# 하나씩 모자라게 만들면 그 항목을 알린다.
+				var short: CombatUnit = _cost_unit(kind as CombatUnit.Kind, ally)
+				short.set(["action_left", "bonus_action_left", "reaction_left"][resource], 0)
+				_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.RESOURCE,
+					"%s: 묶음 자원이 없으면 RESOURCE" % label)
+				if bonus:
+					short = _cost_unit(kind as CombatUnit.Kind, ally)
+					short.bonus_action_left = 0
+					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.RESOURCE,
+						"%s: 함께 쓰는 보조 행동이 없으면 RESOURCE" % label)
+				if cost[3] > 0:
+					short = _cost_unit(kind as CombatUnit.Kind, ally)
+					short.movement_left = 0
+					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.MOVEMENT,
+						"%s: 이동력이 없으면 MOVEMENT" % label)
+				if action == "pull":
+					short = _cost_unit(kind as CombatUnit.Kind, ally)
+					short.pull_cooldown = 1
+					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.COOLDOWN,
+						"%s: 쉬는 턴이면 COOLDOWN" % label)
+	# 물약 두 가지는 가방이 비어 횟수(USES)까지만 본다.
+	for action: String in COSTS:
+		_check(covered.has(action) or action in ["potion", "oil_bottle"], "동작 비용 표가 %s의 지불을 확인함" % action)
+	for action: String in actions:
+		_check(COSTS.has(action), "동작 비용 표에 %s가 있음" % action)
+
+
+func _cost_unit(kind: CombatUnit.Kind, ally: bool) -> CombatUnit:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.kind = kind
+	unit.is_ally = ally
+	unit.hit_points = unit.get_max_hit_points()
+	CombatActionRules.restore_uses(unit)
+	CombatActionRules.restore_combat_uses(unit)
+	ScriptedDice.start_turn(unit)
+	_created.append(unit)
+	return unit
+
+
 func _run() -> void:
+	_test_action_cost_table()
 	await _test_rock_roll()
 	await _test_rock_geometry()
 	await _test_rock_collisions()

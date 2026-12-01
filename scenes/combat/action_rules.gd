@@ -274,9 +274,62 @@ static func uses_left(actor: CombatUnit, action: String) -> int:
 	return int(actor.get(USE_COUNTERS[action])) if action in USE_COUNTERS else -1
 
 
-## 직업이 쓸 수 있고 횟수가 남았는지. 턴 자원과 대상은 확인하지 않는다.
-static func has_uses(actor: CombatUnit, action: String) -> bool:
-	return belongs_to(actor, action) and (uses_left(actor, action) != 0)
+## 동작을 지금 쓰지 못하게 하는 비용 쪽 이유(#841). 대상·조준·기절·넘어짐·자기 턴은 보지 않는다.
+## 순서는 사용 불가 이유 문구의 우선순위다(횟수 → 턴 자원 → 이동력 → 직업 → 쉬는 턴).
+enum Shortfall {
+	NONE,
+	USES,
+	RESOURCE,
+	MOVEMENT,
+	NOT_OWNED,
+	COOLDOWN
+}
+
+
+## 고정 이동력 비용. 점프는 칸 수와 오르는 높이로 정해져 CombatActions.jump_cells가 따로 본다.
+static func movement_cost(action: String) -> int:
+	return 1 if EXTRA_COSTS.get(action) == "movement" and action != "jump" else 0
+
+
+## 직업·횟수·턴 자원·고정 추가 비용·쉬는 턴 가운데 처음으로 모자란 것. 모두 갖췄으면 NONE이다.
+static func shortfall(actor: CombatUnit, action: String) -> Shortfall:
+	if uses_left(actor, action) == 0:
+		return Shortfall.USES
+	if (_resource_left(actor, resource_of(action)) == 0
+			or EXTRA_COSTS.get(action) == "bonus_action" and actor.bonus_action_left == 0):
+		return Shortfall.RESOURCE
+	if actor.movement_left < movement_cost(action):
+		return Shortfall.MOVEMENT
+	if not belongs_to(actor, action):
+		return Shortfall.NOT_OWNED
+	if action == "pull" and actor.pull_cooldown > 0:
+		return Shortfall.COOLDOWN
+	return Shortfall.NONE
+
+
+## 비용 쪽으로 지금 쓸 수 있는지. 대상과 조준은 CombatActions가 따로 본다.
+static func is_ready(actor: CombatUnit, action: String) -> bool:
+	return shortfall(actor, action) == Shortfall.NONE
+
+
+## 동작의 비용을 낸다: 묶음의 턴 자원, 함께 쓰는 보조 행동·고정 이동력, 횟수(물약은 아이템). 점프의 이동력은 부른 쪽이 낸다.
+static func pay(actor: CombatUnit, action: String) -> void:
+	actor.spend_resource(resource_of(action))
+	if EXTRA_COSTS.get(action) == "bonus_action":
+		actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+	var movement: int = movement_cost(action)
+	if movement > 0:
+		actor.spend_movement(movement)
+	spend_use(actor, action)
+
+
+static func _resource_left(actor: CombatUnit, resource: CombatUnit.TurnResource) -> int:
+	match resource:
+		CombatUnit.TurnResource.BONUS_ACTION:
+			return actor.bonus_action_left
+		CombatUnit.TurnResource.REACTION:
+			return actor.reaction_left
+	return actor.action_left
 
 
 static func spend_use(actor: CombatUnit, action: String) -> void:

@@ -95,6 +95,7 @@ var _order_revision: int = 0
 var _actions: Dictionary[String, Button] = {}
 # 지금 보이는 스킬 버튼. 숫자 키와 방향키가 왼쪽부터 이 순서를 쓴다.
 var _action_slots: Array[Button] = []
+var _style_cache: Dictionary[String, StyleBox] = {}
 var _badges: Dictionary[String, Label] = {}
 var _costs: Dictionary[String, HBoxContainer] = {}
 var _containers: Array[PanelContainer] = []
@@ -455,8 +456,11 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			button.custom_minimum_size.x = width
 			if button.visible and _containers[index].visible:
 				_action_slots.append(button)
-			button.tooltip_text = CombatActionRules.NAMES[action] + "\n" + action_details(actions, shown, action)
-			button.set_meta(&"tooltip_bbcode", action_tooltip(actions, shown, action))
+			# 숨은 버튼의 설명은 보일 일이 없다. 보이게 되면 이 갱신이 다시 쓴다(#836).
+			if button.visible:
+				var parts: Array[String] = _detail_parts(actions, shown, action)
+				button.tooltip_text = CombatActionRules.NAMES[action] + "\n" + _details_text(parts)
+				button.set_meta(&"tooltip_bbcode", _tooltip_text(action, parts))
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
 			button.disabled = (not ally_turn or locked) if index == 2 else not active
@@ -465,11 +469,9 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			# 줄인 칸은 좌우 여백도 줄여 아이콘 24가 칸 폭 28에 들어간다.
 			var margin: int = NARROW_MARGIN if narrowed else 4
 			for state: String in ["normal", "hover", "pressed", "disabled"]:
-				button.add_theme_stylebox_override(state, _button_style(color, border, margin))
+				_set_style(button, state, _shared_style(color, border, margin))
 			# 키보드·컨트롤러 포커스는 배경 위에 흰 테두리만 겹친다.
-			var focus: StyleBoxFlat = _button_style(color, FOCUS_COLOR, margin)
-			focus.draw_center = false
-			button.add_theme_stylebox_override("focus", focus)
+			_set_style(button, "focus", _shared_style(color, FOCUS_COLOR, margin, false))
 			var uses: int = CombatActionRules.uses_left(shown, action)
 			_badges[action].visible = uses >= 0
 			_badges[action].text = str(uses)
@@ -510,8 +512,12 @@ func _detail_parts(actions: CombatActions, actor: CombatUnit, action: String) ->
 func action_details(actions: CombatActions, actor: CombatUnit, action: String) -> String:
 	if actor == null:
 		return ""
+	return _details_text(_detail_parts(actions, actor, action))
+
+
+static func _details_text(parts: Array[String]) -> String:
 	var lines: Array[String] = []
-	for part: String in _detail_parts(actions, actor, action):
+	for part: String in parts:
 		if not part.is_empty():
 			lines.append(part)
 	return "\n".join(lines)
@@ -521,7 +527,10 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 func action_tooltip(actions: CombatActions, actor: CombatUnit, action: String) -> String:
 	if actor == null:
 		return ""
-	var parts: Array[String] = _detail_parts(actions, actor, action)
+	return _tooltip_text(action, _detail_parts(actions, actor, action))
+
+
+static func _tooltip_text(action: String, parts: Array[String]) -> String:
 	var colors: Array[Color] = [HoverTooltip.BODY_COLOR, CombatActionRules.BAD_COLOR, HoverTooltip.DETAIL_COLOR]
 	var lines: Array[String] = [HoverTooltip.paint(CombatActionRules.NAMES[action], HoverTooltip.TITLE_COLOR)]
 	for index: int in range(parts.size()):
@@ -674,15 +683,18 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		if unit == current:
 			border = Color("f4cf69")
 		for state: String in ["normal", "disabled", "hover", "pressed", "focus"]:
-			button.add_theme_stylebox_override(state, _button_style(color.darkened(0.3), border))
+			_set_style(button, state, _shared_style(color.darkened(0.3), border))
 	var end_color: Color = DEFAULT_BUTTON_COLOR if has_available_action else END_BUTTON_COLOR
 	# 남은 동작이 없으면 테마 버튼 프레임에 강조 색만 입힌다. 있으면 테마 색 그대로다.
 	for state: String in ["normal", "hover", "pressed"]:
-		var end_style: StyleBoxTexture = UI_THEME.get_stylebox(state, "Button").duplicate() as StyleBoxTexture
-		if not has_available_action:
-			end_style.modulate_color = end_color.lightened(0.12) if state == "hover" \
-				else end_color.darkened(0.12) if state == "pressed" else end_color
-		end_button.add_theme_stylebox_override(state, end_style)
+		var key: String = "end:%s:%s" % [state, has_available_action]
+		if not _style_cache.has(key):
+			var end_style: StyleBoxTexture = UI_THEME.get_stylebox(state, "Button").duplicate() as StyleBoxTexture
+			if not has_available_action:
+				end_style.modulate_color = end_color.lightened(0.12) if state == "hover" \
+					else end_color.darkened(0.12) if state == "pressed" else end_color
+			_style_cache[key] = end_style
+		_set_style(end_button, state, _style_cache[key])
 
 
 ## 유닛 패널 상태 줄의 현재 표시 문자열("상태: 없음" 또는 "상태: ...").
@@ -1026,6 +1038,24 @@ func _portrait_text(unit: CombatUnit) -> String:
 		if split > 0 and split < display_name.length() - 1:
 			return display_name.left(split) + "\n" + display_name.substr(split + 1)
 	return "%s\n%s" % [tr("적"), display_name]
+
+
+## 갱신마다 다시 칠하는 버튼 면(#836). 같은 색 조합은 한 상자를 함께 쓰고, 이미 같은 상자면 덮어쓰지 않는다.
+## 이동 한 칸마다 스킬 바·초상 전체를 다시 칠하므로 새 상자를 만들고 바꾸는 비용이 프레임을 끊었다.
+## 돌려받은 상자는 고치지 않는다. 고칠 상자는 _button_style로 새로 만든다.
+func _shared_style(color: Color, border: Color = Color("61717e"), margin: int = 4, draw_center: bool = true) -> StyleBoxFlat:
+	var key: String = "flat:%s:%s:%d:%s" % [color.to_html(), border.to_html(), margin, draw_center]
+	if not _style_cache.has(key):
+		var style: StyleBoxFlat = _button_style(color, border, margin)
+		style.draw_center = draw_center
+		_style_cache[key] = style
+	return _style_cache[key]
+
+
+static func _set_style(control: Control, state: StringName, style: StyleBox) -> void:
+	if control.has_theme_stylebox_override(state) and control.get_theme_stylebox(state) == style:
+		return
+	control.add_theme_stylebox_override(state, style)
 
 
 func _button_style(color: Color, border: Color = Color("61717e"), margin: int = 4) -> StyleBoxFlat:

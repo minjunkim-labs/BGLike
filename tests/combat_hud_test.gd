@@ -626,6 +626,23 @@ func _test_cost_slot_and_face() -> void:
 		and ((buttons["attack"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color == active_face
 		and ((buttons["potion"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color == idle_face,
 		"아군 턴: 쓸 수 있는 칸은 청록 면, 쓸 수 없는 칸은 어두운 면")
+	# 이동 한 칸마다 다시 칠한다. 같은 상태면 면을 새로 만들어 바꾸지 않는다(#836 끊김).
+	hud.refresh_actions(actions, "attack", units[0])
+	var attack_face: StyleBox = (buttons["attack"] as Button).get_theme_stylebox("normal")
+	var attack_focus: StyleBox = (buttons["attack"] as Button).get_theme_stylebox("focus")
+	hud.refresh_actions(actions, "attack", units[0])
+	_check((buttons["attack"] as Button).get_theme_stylebox("normal") == attack_face
+		and (buttons["attack"] as Button).get_theme_stylebox("focus") == attack_focus
+		and not (attack_focus as StyleBoxFlat).draw_center and (attack_face as StyleBoxFlat).draw_center,
+		"같은 상태로 다시 칠하면 스킬 칸 면을 그대로 둔다")
+	var first_portrait: Button = (hud.get("_portraits") as Dictionary).values()[0]
+	hud.refresh(turns, true)
+	var portrait_face: StyleBox = first_portrait.get_theme_stylebox("normal")
+	var end_face: StyleBox = hud.end_button.get_theme_stylebox("normal")
+	hud.refresh(turns, true)
+	_check(first_portrait.get_theme_stylebox("normal") == portrait_face
+		and hud.end_button.get_theme_stylebox("normal") == end_face,
+		"같은 상태로 다시 칠하면 초상·턴 종료 면을 그대로 둔다")
 	# 숨은 물약 칸만 보면 보이는 비활성 칸의 면을 놓친다. 보조 행동을 다 쓴 상태로 보이는 칸을 본다.
 	var bonus_left: int = units[0].bonus_action_left
 	units[0].bonus_action_left = 0
