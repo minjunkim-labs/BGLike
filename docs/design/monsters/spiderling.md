@@ -2,9 +2,8 @@
 
 > 일반 등급의 근접 몬스터입니다. 혼자서는 거의 위협이 없지만, 여러 마리가 모이면 아군의 공격 기회를 빼앗습니다. 처음부터 배치되기도 하고, [엄마 거미](mother-spider.md)가 턴마다 만들어 내기도 합니다.
 >
-> - 기준일: 2026-11-26 ([#702](https://github.com/minjunkim-labs/BGLike/issues/702) 11/24 몬스터 수치 반영)
+> - 기준일: 2026-12-01 ([#854](https://github.com/minjunkim-labs/BGLike/issues/854) 명중 가산·피해 조정 반영. 이전 기준: 2026-11-26 [#702](https://github.com/minjunkim-labs/BGLike/issues/702))
 > - 관련 문서: [몬스터 디자인 기획서](README.md) · [엄마 거미](mother-spider.md) · [전투 시스템 기획서](../combat/combat.md) · [게임 구조 기획서](../game-structure.md)
-> - 명중 가산과 피해는 [#854](https://github.com/minjunkim-labs/BGLike/issues/854)에서 조정했습니다.
 > - 처음 배치한 새끼와 1막 1스테이지는 [Issue #108](https://github.com/minjunkim-labs/BGLike/issues/108)에서 구현했습니다. 엄마 거미의 생성은 [Issue #109](https://github.com/minjunkim-labs/BGLike/issues/109)에서 구현했습니다.
 
 ---
