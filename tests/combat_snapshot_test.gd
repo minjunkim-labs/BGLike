@@ -25,6 +25,8 @@ func _run() -> void:
 	_test_replay_and_staging_invariants()
 	_test_parse_save_and_preparation()
 	_test_apply_combat_with_spawned_spiderling()
+	_test_saved_field_schema()
+	await _test_stage_meta_and_party_kinds()
 	for unit: CombatUnit in _created_units:
 		unit.free()
 	var dice_problems: Array[String] = ScriptedDice.finish()
@@ -222,10 +224,83 @@ func _test_apply_combat_with_spawned_spiderling() -> void:
 		"소환된 새끼 거미(initiative_roll 0) 포함 상태 검증 통과")
 	var target: Dictionary = _fixture()
 	var synced: Array[int] = [0]
-	var restored: Dictionary = CombatSnapshot.apply_combat(
+	var restored: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(
 		state, target.progress, target.loot, target.units, target.actions, target.turns,
 		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell),
 		func() -> void: synced[0] += 1)
 	_check(target.units.size() == 4 and target.units[3].kind == CombatUnit.Kind.SPIDERLING
 		and synced[0] == 1 and restored.last_ally == target.units[1] and target.turns.round_number == 2,
 		"apply_combat가 소환 유닛·레벨 동기화·last_ally·턴을 순서대로 복원")
+	_check(not restored.waiting_for_start and restored.replay_actions == 0,
+		"apply_combat 결과가 전투 준비 여부와 리플레이 행동 수를 담음")
+
+
+## 정적 검증이 쓰는 SAVED_FIELDS 타입 표는 유닛 변수의 실제 타입과 같아야 한다. 변수 타입만 바꾸면 여기서 드러난다.
+func _test_saved_field_schema() -> void:
+	var unit: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 2))
+	var mismatched: Array[String] = []
+	for field: String in CombatUnit.SAVED_FIELDS:
+		if typeof(unit.get(field)) != CombatUnit.SAVED_FIELDS[field]:
+			mismatched.append(field)
+	_check(mismatched.is_empty(), "SAVED_FIELDS 타입 표가 유닛 변수 타입과 같음: %s" % [mismatched])
+	var saved: Dictionary = unit.save_state([unit])
+	_check(CombatUnit.is_valid_state(saved, 1, Vector2i(10, 10)), "유닛 인스턴스 없이 저장한 유닛 상태 검증 통과")
+	saved["facing_left"] = 1
+	_check(not CombatUnit.is_valid_state(saved, 1, Vector2i(10, 10)), "SAVED_FIELDS 타입과 다른 값 거부")
+
+
+func _test_stage_meta_and_party_kinds() -> void:
+	var stage: CombatStage = load("res://scenes/combat/stages/act1_stage1.tres") as CombatStage
+	var enemies_node: Node = stage.enemies.instantiate()
+	var enemy_count: int = enemies_node.get_child_count()
+	enemies_node.free()
+	var mirror_kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.WARRIOR]
+	var default_kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
+	var mirror_meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.from_stage(stage, mirror_kinds)
+	_check(mirror_meta.map_size == stage.map_size
+		and mirror_meta.tree_cells == stage.tree_cells()
+		and mirror_meta.crate_count == stage.crate_cells.size()
+		and mirror_meta.identities.size() == 2 + enemy_count
+		and mirror_meta.identities[0] == [CombatUnit.Kind.WARRIOR, true]
+		and mirror_meta.identities[1] == [CombatUnit.Kind.WARRIOR, true],
+		"StageMeta.from_stage가 전달한 party_kinds대로 아군 정체성을 기록")
+	var default_meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.from_stage(stage, default_kinds)
+	_check(default_meta.identities[0] == [CombatUnit.Kind.WARRIOR, true]
+		and default_meta.identities[1] == [CombatUnit.Kind.ARCHER, true],
+		"StageMeta.from_stage가 기본 파티 구성을 기록")
+
+	# 비기본 파티 구성([WARRIOR, WARRIOR], [ARCHER, WARRIOR])으로 battle.tscn 동적 스폰·저장·복원 검증
+	var scene: PackedScene = load("res://scenes/combat/battle.tscn") as PackedScene
+	for party_kinds: Array[CombatUnit.Kind] in [
+		[CombatUnit.Kind.WARRIOR, CombatUnit.Kind.WARRIOR] as Array[CombatUnit.Kind],
+		[CombatUnit.Kind.ARCHER, CombatUnit.Kind.WARRIOR] as Array[CombatUnit.Kind],
+	]:
+		var battle: Node2D = scene.instantiate() as Node2D
+		battle.set("party_kinds", party_kinds)
+		root.add_child(battle)
+		battle.set_process(false)
+		battle.call("start_battle")
+		await process_frame
+		var party: Array[CombatUnit] = battle.get("party")
+		var units_node: Node = battle.get_node("Units")
+		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+		var portraits: Dictionary = hud.get("_portraits")
+		_check(party.size() == party_kinds.size()
+			and party[0].kind == party_kinds[0] and party[1].kind == party_kinds[1]
+			and party[0].is_ally and party[1].is_ally
+			and party[0].get_parent() == units_node and party[1].get_parent() == units_node
+			and party[0].cell == stage.ally_cells[0] and party[1].cell == stage.ally_cells[1],
+			"battle이 party_kinds=%s 대로 아군을 $Units 아래에 동적 생성" % [party_kinds])
+		_check((portraits[party[0]] as Button).text == "아군\n" + party[0].get_short_name()
+			and (portraits[party[1]] as Button).text == "아군\n" + party[1].get_short_name(),
+			"동적 생성 파티의 초상 텍스트가 각 직업과 일치")
+		var state: Dictionary = battle.call("combat_state")
+		_check(battle.call("restore_combat", state),
+			"비기본 party_kinds=%s 전투 상태를 자신의 StageMeta로 복원" % [party_kinds])
+		var mismatch_meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.from_stage(stage, default_kinds)
+		_check(not CombatSnapshot.is_valid_combat(
+			state, 9, func(_idx: int) -> CombatSnapshot.StageMeta: return mismatch_meta, battle.get("loot")),
+			"다른 party_kinds의 StageMeta로는 저장을 거부")
+		(battle.get("sounds") as CombatSounds).stop_all()
+		battle.queue_free()
+		await process_frame

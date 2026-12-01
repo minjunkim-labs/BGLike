@@ -167,10 +167,10 @@ func _test_sound_signals() -> void:
 
 func _test_subject_particle() -> void:
 	var expected: Array[Array] = [
-		[CombatEnemyDefinitions.NOVICE_BARBARIAN, "풋내기 야만인이"], [CombatEnemyDefinitions.NOVICE_ARCHER, "풋내기 궁수가"],
-		[CombatEnemyDefinitions.SCRAP_ROBOT_1000, "고철로봇-1000이"], [CombatEnemyDefinitions.SCRAP_ROBOT_2000, "고철로봇-2000이"],
-		[CombatEnemyDefinitions.SCRAP_ROBOT_3000, "고철로봇-3000이"], [CombatEnemyDefinitions.SPIDERLING, "새끼 거미가"],
-		[CombatEnemyDefinitions.MOTHER_SPIDER, "엄마 거미가"],
+		[CombatUnitDefinitions.NOVICE_BARBARIAN, "풋내기 야만인이"], [CombatUnitDefinitions.NOVICE_ARCHER, "풋내기 궁수가"],
+		[CombatUnitDefinitions.SCRAP_ROBOT_1000, "고철로봇-1000이"], [CombatUnitDefinitions.SCRAP_ROBOT_2000, "고철로봇-2000이"],
+		[CombatUnitDefinitions.SCRAP_ROBOT_3000, "고철로봇-3000이"], [CombatUnitDefinitions.SPIDERLING, "새끼 거미가"],
+		[CombatUnitDefinitions.MOTHER_SPIDER, "엄마 거미가"],
 	]
 	for pair: Array in expected:
 		_check(CombatUnit.with_subject_particle(pair[0]["name"]) == pair[1], "적 이름 주격 조사: " + pair[1])
@@ -178,6 +178,34 @@ func _test_subject_particle() -> void:
 		and CombatUnit.with_subject_particle("아군 궁수") == "아군 궁수가", "아군 이름 주격 조사")
 	for pair: Array in [["로봇-12", "로봇-12가"], ["로봇-5", "로봇-5가"], ["로봇-7", "로봇-7이"], ["Robot", "Robot(이)가"], ["", ""]]:
 		_check(CombatUnit.with_subject_particle(pair[0]) == pair[1], "주격 조사 경계: " + pair[1])
+
+
+func _test_belongs_to_class_definitions() -> void:
+	var f: Fixture = _fixture()
+	var warrior: CombatUnit = f.units[0]
+	var archer: CombatUnit = f.units[1]
+	var barbarian: CombatUnit = f.units[2]
+	var novice_archer: CombatUnit = f.units[3]
+	for action: String in CombatUnitDefinitions.ALLY_WARRIOR["class_actions"]:
+		_check(CombatActionRules.belongs_to(warrior, action)
+			and not CombatActionRules.belongs_to(archer, action)
+			and not CombatActionRules.belongs_to(barbarian, action)
+			and not CombatActionRules.belongs_to(novice_archer, action),
+			"전사 class_actions 소속 일치: " + action)
+	for action: String in CombatUnitDefinitions.ALLY_ARCHER["class_actions"]:
+		_check(CombatActionRules.belongs_to(archer, action)
+			and not CombatActionRules.belongs_to(warrior, action)
+			and not CombatActionRules.belongs_to(barbarian, action)
+			and not CombatActionRules.belongs_to(novice_archer, action),
+			"궁수 class_actions 소속 일치: " + action)
+	for common: String in ["attack", "shove", "potion", "oil_bottle", "jump"]:
+		_check(CombatActionRules.belongs_to(warrior, common) and CombatActionRules.belongs_to(archer, common),
+			"아군 공용 동작 허용: " + common)
+	_check(CombatActionRules.belongs_to(warrior, "opportunity") and not CombatActionRules.belongs_to(archer, "opportunity"),
+		"기회 공격은 근접 아군만 허용")
+	for denied: String in CombatActionRules.MONSTER_ONLY + ["mark", "shock", "unknown_skill"]:
+		_check(not CombatActionRules.belongs_to(warrior, denied) and not CombatActionRules.belongs_to(archer, denied),
+			"몬스터 전용·폐지·미정 동작 거부: " + denied)
 
 
 func _test_rock_roll() -> void:
@@ -794,7 +822,7 @@ func _test_crate_drop() -> void:
 	_check(await f.actions.attack_prop(actor, crate) and f.actions.get_props().is_empty(),
 		"내구도 6 상자를 한 번에 부순다")
 	var dropped: Dictionary = f.actions.floor_loot.item_at(Vector2i(4, 5))
-	_check(dropped.get("kind") == "weapon" and dropped.get("stats") == {"attack_bonus": 2, "damage_bonus": 3}
+	_check(f.actions.loot.kind_of(dropped) == "weapon" and dropped.get("stats") == {"attack_bonus": 2, "damage_bonus": 3}
 		and f.actions.floor_loot.cells() == [Vector2i(4, 5)] and f.actions.floor_loot.picked.is_empty(),
 		"부서지는 순간 기존 드랍 풀의 아이템 1개가 그 칸에 떨어진다")
 	_check(f.logs.any(func(line: String) -> bool: return line.contains("나무 상자 파괴: 무기가 떨어짐")),
@@ -1228,6 +1256,7 @@ func _run() -> void:
 	_test_ally_shove()
 	_test_grid_queries()
 	_test_subject_particle()
+	_test_belongs_to_class_definitions()
 	await _test_struck_signal()
 	await _test_sound_signals()
 	await _test_square_rules()
@@ -3433,7 +3462,7 @@ func _test_fog_cast() -> void:
 	var g: Fixture = _fixture()
 	g.actions.load_state(state)
 	var unit_data: Dictionary = f.units[0].save_state(f.units)
-	_check(g.units[0].is_valid_state(unit_data, 4, Vector2i(10, 10)), "기간 없는 독 중첩이 유닛 저장 검증을 통과")
+	_check(CombatUnit.is_valid_state(unit_data, 4, Vector2i(10, 10)), "기간 없는 독 중첩이 유닛 저장 검증을 통과")
 	g.units[0].load_state(unit_data, g.units)
 	_check(_fog_count(g) == 10 and g.units[0].get_status_count("poison") == 1 and g.units[0].status_effects[0].turns_left == 0
 		and g.actions.get_grounds()[0].dc == dc, "독안개 장판과 기간 없는 중첩이 복원됨")

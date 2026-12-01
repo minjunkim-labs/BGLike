@@ -6,9 +6,7 @@ enum Kind { WARRIOR = 0, ARCHER = 1, SPIDERLING = 2, MOTHER_SPIDER = 3, SCRAP_RO
 enum TurnResource { ACTION, BONUS_ACTION, REACTION }
 enum Ability { STRENGTH, AGILITY, FINESSE, INTELLIGENCE, WILL, HEALTH }
 
-## 능력치 기획서(docs/design/combat/ability.md) 6-1의 전사·궁수 주사위 (#386).
-## 전사의 의지는 재디자인(#423)에서 d8이다.
-const ALLY_ABILITY_SIDES: Array[Array] = [[20, 8, 6, 4, 8, 12], [6, 12, 20, 6, 4, 8]]
+## 능력치 기획서(docs/design/combat/ability.md) 6-1의 능력치 순서 상수. 수치는 CombatUnitDefinitions가 가진다.
 ## 아이템 `stats`의 능력치 가감 키. 순서는 Ability와 같다.
 const ABILITY_MODIFIER_KEYS: Array[String] = ["strength_modifier", "agility_modifier", "finesse_modifier",
 	"intelligence_modifier", "will_modifier", "health_modifier"]
@@ -16,16 +14,21 @@ const ABILITY_MODIFIER_KEYS: Array[String] = ["strength_modifier", "agility_modi
 const ABILITY_IDS: Array[String] = ["strength", "agility", "finesse", "intelligence", "will", "health"]
 const ABILITY_COLORS: Array[Color] = [Color("ef4444"), Color("10b981"), Color("fbbf24"),
 	Color("06b6d4"), Color("8b5cf6"), Color("ea0cc1")]
+## 어두운 패널(#121A22) 작은 글씨용 고대비 능력치 색(대비비 7+, #824).
+const ABILITY_TEXT_COLORS: Array[Color] = [Color("ff8a80"), Color("6ee7b7"), Color("fde047"),
+	Color("67e8f9"), Color("c4b5fd"), Color("f472b6")]
 const ABILITY_ICON_DIR: String = "res://scenes/combat/art/icons/abilities/"
+const STAT_ICON_DIR: String = "res://scenes/combat/art/icons/stats/"
+const STAT_IDS: Array[String] = ["hp", "ac", "attack", "range", "movement"]
 ## 능력치 아이콘 표시 크기(48×48 원본의 0.25배 = 12 논리px, #795).
 const ABILITY_ICON_SIZE: int = 12
 static var ABILITY_NAMES: Array[String] = [TranslationServer.tr("힘"), TranslationServer.tr("민첩"),
 	TranslationServer.tr("솜씨"), TranslationServer.tr("지능"), TranslationServer.tr("의지"), TranslationServer.tr("건강")]
 static var _ability_icons: Dictionary[int, Texture2D] = {}
+static var _stat_icons: Dictionary[String, Texture2D] = {}
+static var _ability_mention_regex: RegEx
 
 const MOVEMENT_PER_TURN: int = 8
-## 전사의 이동력. 궁수와 이동력을 정하지 않은 몬스터는 MOVEMENT_PER_TURN이다.
-const WARRIOR_MOVEMENT: int = 4
 
 const ALLY_COLOR: Color = Color("509be0")
 const ENEMY_COLOR: Color = Color("df6256")
@@ -33,13 +36,36 @@ const OUTLINE_COLOR: Color = Color("202b35")
 const WEAPON_COLOR: Color = Color("f4ead1")
 const HEAL_COLOR: Color = Color("70c76d")
 const SHIELD_COLOR: Color = Color("6fb7ff")
-## 이어하기가 그대로 되돌리는 값. 저장 파일의 값은 이 변수와 같은 타입이어야 한다.
-const SAVED_FIELDS: Array[String] = ["cell", "start_cell", "facing_left", "initiative_roll", "movement_left",
-	"action_capacity", "bonus_action_capacity", "reaction_capacity", "action_left", "bonus_action_left",
-	"reaction_left", "overloaded", "pull_cooldown", "disengaged", "second_wind_left",
-	"disengage_left", "cross_slash_left", "steel_charge_left", "battle_cry_left",
-	"shield_points", "shield_turns", "battle_cry_bonus", "battle_cry_turns",
-	"fallen", "oil_slipped", "oil_throw_left"]
+## 이어하기가 그대로 되돌리는 값과 그 변수의 타입(Variant.Type). 저장 파일의 값은 이 타입이어야 한다.
+## 인스턴스 없이 검증하려고 타입을 적어 둔다. 변수 타입을 바꾸면 이 표도 바꾼다(unit 검사가 확인한다).
+const SAVED_FIELDS: Dictionary[String, int] = {
+	"cell": TYPE_VECTOR2I,
+	"start_cell": TYPE_VECTOR2I,
+	"facing_left": TYPE_BOOL,
+	"initiative_roll": TYPE_INT,
+	"movement_left": TYPE_INT,
+	"action_capacity": TYPE_INT,
+	"bonus_action_capacity": TYPE_INT,
+	"reaction_capacity": TYPE_INT,
+	"action_left": TYPE_INT,
+	"bonus_action_left": TYPE_INT,
+	"reaction_left": TYPE_INT,
+	"overloaded": TYPE_BOOL,
+	"pull_cooldown": TYPE_INT,
+	"disengaged": TYPE_BOOL,
+	"second_wind_left": TYPE_INT,
+	"disengage_left": TYPE_INT,
+	"cross_slash_left": TYPE_INT,
+	"steel_charge_left": TYPE_INT,
+	"battle_cry_left": TYPE_INT,
+	"shield_points": TYPE_INT,
+	"shield_turns": TYPE_INT,
+	"battle_cry_bonus": TYPE_INT,
+	"battle_cry_turns": TYPE_INT,
+	"fallen": TYPE_BOOL,
+	"oil_slipped": TYPE_BOOL,
+	"oil_throw_left": TYPE_INT,
+}
 ## SAVED_FIELDS 밖의 선택 필드와 기본값(#528). 형식 5를 그대로 두려고, 이 필드가 없는 옛 저장은 기본값으로 읽는다.
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "whistle_left": 1, "distracted_turns": 0,
@@ -163,26 +189,24 @@ var shield_turns: int = 0
 var battle_cry_bonus: int = 0
 var battle_cry_turns: int = 0
 var battle_cry_source: CombatUnit
-var weapon: Dictionary = {}
+## 장비 교체는 잃은 HP를 보존한다. 최대 HP 효과는 방어구 전용이지만 무기도 같은 경로를 쓴다.
+var weapon: Dictionary = {}:
+	set(value):
+		var lost: int = _current_lost_hit_points()
+		weapon = value
+		_restore_lost_hit_points(lost)
 var armor: Dictionary = {}:
 	set(value):
-		var lost: int = maxi(_lost_hit_points, get_max_hit_points() - hit_points)
+		var lost: int = _current_lost_hit_points()
 		armor = value
-		if hit_points > 0:
-			hit_points = maxi(1, get_max_hit_points() - lost)
-			# 최소1 보정 전의 손실을 다음 장비 교체에도 보존한다.
-			_lost_hit_points = lost
-		queue_redraw()
+		_restore_lost_hit_points(lost)
 ## 파티 주사위 레벨(#477). 파티의 값을 battle이 아군에 맞추며 저장하지 않는다. 몬스터는 늘 0이다.
 ## 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 오른다. 쓰러진 유닛은 0 그대로다.
 var dice_level: int = 0:
 	set(value):
-		var lost: int = maxi(_lost_hit_points, get_max_hit_points() - hit_points)
+		var lost: int = _current_lost_hit_points()
 		dice_level = value
-		if hit_points > 0:
-			hit_points = maxi(1, get_max_hit_points() - lost)
-			_lost_hit_points = lost
-		queue_redraw()
+		_restore_lost_hit_points(lost)
 var is_previewed: bool = false:
 	set(value):
 		is_previewed = value
@@ -200,9 +224,7 @@ var _art_top_y: float = -28.0
 
 ## 능력치의 면은 1~n이다. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321).
 func get_ability_sides(ability: Ability) -> int:
-	if is_ally and kind in [Kind.WARRIOR, Kind.ARCHER]:
-		return ALLY_ABILITY_SIDES[kind][ability]
-	return int(CombatEnemyDefinitions.for_kind(kind)["abilities"][ability])
+	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["abilities"][ability])
 
 
 static func ability_name(ability: Ability) -> String:
@@ -211,6 +233,48 @@ static func ability_name(ability: Ability) -> String:
 
 static func ability_color(ability: Ability) -> Color:
 	return ABILITY_COLORS[ability]
+
+
+static func ability_text_color(ability: Ability) -> Color:
+	return ABILITY_TEXT_COLORS[ability]
+
+
+## 툴팁·전투 로그 본문의 능력치 판정 표기(예: "힘 d20", "민첩 내성")에 12px 아이콘과 고대비 색을 인라인으로 붙인다(#824).
+static func decorate_abilities(text: String) -> String:
+	if text.is_empty():
+		return text
+	if _ability_mention_regex == null:
+		_ability_mention_regex = RegEx.new()
+		var names: String = "|".join(ABILITY_NAMES)
+		var suffixes: String = "|".join([
+			"d\\d+",
+			TranslationServer.tr("내성"),
+			TranslationServer.tr("굴림"),
+			TranslationServer.tr("가감"),
+		])
+		_ability_mention_regex.compile("(^|[\\s(:·\\]])(%s)(?=\\s+(?:%s))" % [names, suffixes])
+	var matches: Array[RegExMatch] = _ability_mention_regex.search_all(text)
+	if matches.is_empty():
+		return text
+	var result: String = ""
+	var cursor: int = 0
+	for found: RegExMatch in matches:
+		var name_start: int = found.get_start(2)
+		var name_end: int = found.get_end(2)
+		var label: String = found.get_string(2)
+		var index: int = ABILITY_NAMES.find(label)
+		if index < 0:
+			continue
+		var ability: Ability = index as Ability
+		result += text.substr(cursor, name_start - cursor)
+		result += "[img=12x12]%s[/img][color=#%s]%s[/color]" % [
+			ability_icon_path(ability),
+			ability_text_color(ability).to_html(false),
+			label,
+		]
+		cursor = name_end
+	result += text.substr(cursor)
+	return result
 
 
 static func ability_icon_path(ability: Ability) -> String:
@@ -222,6 +286,16 @@ static func ability_icon(ability: Ability) -> Texture2D:
 	if not _ability_icons.has(key):
 		_ability_icons[key] = load(ability_icon_path(ability)) as Texture2D
 	return _ability_icons[key]
+
+
+static func stat_icon_path(stat_id: String) -> String:
+	return "%s%s.png" % [STAT_ICON_DIR, stat_id]
+
+
+static func stat_icon(stat_id: String) -> Texture2D:
+	if not _stat_icons.has(stat_id):
+		_stat_icons[stat_id] = load(stat_icon_path(stat_id)) as Texture2D
+	return _stat_icons[stat_id]
 
 
 ## 굴림값과 표준값에 더하는 값. 주사위 레벨(파티 공통)과 장비의 능력치 가감 합이다 (주사위 육성 4장, 아이템 기획 폼 3장).
@@ -265,18 +339,16 @@ static func with_subject_particle(display_name: String) -> String:
 ## 현재 일반 무기는 직업의 기본 대검·활을 강화하는 장비다. 실제 대상 거리로 유형을 바꾸지 않는다.
 ## 아군 궁수는 임시로 솜씨, 풋내기 궁수는 민첩이다 (능력치 기획서 4-2·7장, #386).
 func get_attack_ability() -> Ability:
-	if kind != Kind.ARCHER:
-		return Ability.STRENGTH
-	return Ability.FINESSE if is_ally else Ability.AGILITY
+	return int(CombatUnitDefinitions.for_unit(kind, is_ally).get("attack_ability", Ability.STRENGTH)) as Ability
 
 
 func is_ranged_attack() -> bool:
-	return kind == Kind.ARCHER
+	return bool(CombatUnitDefinitions.for_unit(kind, is_ally).get("is_ranged", get_attack_range() > 1))
 
 
 func get_defense_bonus() -> int:
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["defense_bonus"])
+		return int(CombatUnitDefinitions.for_unit(kind, false)["defense_bonus"])
 	return _equipment_stat("defense_bonus")
 
 
@@ -285,20 +357,34 @@ func get_armor_class() -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
 		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind).get("armor_class", armor_class))
+		return int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
 	return armor_class
 
 
 ## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 5에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
 func get_max_hit_points() -> int:
 	if not is_ally:
-		return maxi(1, int(CombatEnemyDefinitions.for_kind(kind)["max_hit_points"]))
+		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, false)["max_hit_points"]))
 	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1) + 5 + _equipment_stat("max_hit_points"))
+
+
+## 최대 HP를 바꾸기 전의 잃은 HP. 최소 1 보정으로 숨은 손실(`_lost_hit_points`)도 포함한다.
+func _current_lost_hit_points() -> int:
+	return maxi(_lost_hit_points, get_max_hit_points() - hit_points)
+
+
+## 최대 HP가 바뀐 뒤 잃은 HP를 그대로 둔다. 쓰러진 유닛은 0 그대로다.
+func _restore_lost_hit_points(lost: int) -> void:
+	if hit_points > 0:
+		hit_points = maxi(1, get_max_hit_points() - lost)
+		# 최소 1 보정 전의 손실을 다음 장비 교체에도 보존한다.
+		_lost_hit_points = lost
+	queue_redraw()
 
 
 func get_attack_bonus() -> int:
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["attack_bonus"])
+		return int(CombatUnitDefinitions.for_unit(kind, false)["attack_bonus"])
 	return _equipment_stat("attack_bonus")
 
 
@@ -309,7 +395,7 @@ func get_hit_bonus() -> int:
 
 func get_damage_bonus() -> int:
 	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["damage_bonus"])
+		return int(CombatUnitDefinitions.for_unit(kind, false)["damage_bonus"])
 	# 아군은 기본 피해 보정이 없고 장비로만 더한다. 피해식은 능력치 주사위 + 레벨 + 기타 가산치다 (#407 답 3번, 궁수 문서).
 	return _equipment_stat("damage_bonus")
 
@@ -319,9 +405,7 @@ func _equipment_stat(stat: String) -> int:
 
 
 func get_attack_range() -> int:
-	if not is_ally:
-		return int(CombatEnemyDefinitions.for_kind(kind)["attack_range"])
-	return 1 if kind == Kind.WARRIOR else 6
+	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["attack_range"])
 
 
 ## 민첩 굴림값. 눈(initiative_roll)에 민첩 가감을 더한다. 0은 아직 굴리지 않은 소환 유닛이라 그대로 둔다.
@@ -330,16 +414,16 @@ func get_initiative() -> int:
 
 
 func get_display_name() -> String:
-	if not is_ally:
-		return CombatEnemyDefinitions.for_kind(kind)["name"]
-	return tr("아군 전사") if kind == Kind.WARRIOR else tr("아군 궁수")
+	return str(CombatUnitDefinitions.for_unit(kind, is_ally)["name"])
+
+
+func get_short_name() -> String:
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(kind, is_ally)
+	return str(definition.get("short_name", definition["name"]))
 
 
 func get_art_id() -> String:
-	if not is_ally and kind <= Kind.ARCHER:
-		return "novice_barbarian" if kind == Kind.WARRIOR else "novice_archer"
-	return ["warrior", "archer", "spiderling", "mother_spider",
-		"scrap_robot_1000", "scrap_robot_2000", "scrap_robot_3000", "fog_spider"][kind]
+	return str(CombatUnitDefinitions.for_unit(kind, is_ally)["art_id"])
 
 
 func get_status_label_y() -> float:
@@ -396,7 +480,7 @@ func get_periodic_status_text() -> String:
 
 
 func is_boss() -> bool:
-	return not is_ally and bool(CombatEnemyDefinitions.for_kind(kind).get("boss", false))
+	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("boss", false))
 
 
 ## 과부하가 켜지는 HP(최대 HP의 절반). HP setter와 과부하 표시(#503)가 같이 쓴다.
@@ -405,17 +489,18 @@ func overload_threshold() -> int:
 
 
 func is_poison_immune() -> bool:
-	return not is_ally and bool(CombatEnemyDefinitions.for_kind(kind).get("poison_immune", false))
+	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("poison_immune", false))
 
 
 func can_drop_extra_reward() -> bool:
-	return not is_ally and kind != Kind.SPIDERLING
+	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("extra_reward", true))
 
 
 func get_movement() -> int:
+	var base: int = int(CombatUnitDefinitions.for_unit(kind, is_ally).get("movement", MOVEMENT_PER_TURN))
 	if is_ally:
-		return maxi(1, (WARRIOR_MOVEMENT if kind == Kind.WARRIOR else MOVEMENT_PER_TURN) + _equipment_stat("max_movement"))
-	return int(CombatEnemyDefinitions.for_kind(kind).get("movement", MOVEMENT_PER_TURN))
+		return maxi(1, base + _equipment_stat("max_movement"))
+	return base
 
 
 ## 자기 턴 시작에 처리하는 상태. 자원은 채우지 않는다(3-3). 과부하의 추가 행동(+1, #410)만 여기서 더한다.
@@ -522,8 +607,8 @@ func load_state(data: Dictionary, units: Array[CombatUnit]) -> void:
 
 
 ## 저장 파일의 값을 load_state()에 넘겨도 되는지. 장비의 내용은 CombatLoot가 확인한다.
-## 타입은 이 유닛의 변수와 비교하므로 어느 유닛에서 불러도 같다. count는 전투 유닛 수다.
-func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> bool:
+## 타입은 SAVED_FIELDS의 표와 비교하므로 유닛 인스턴스가 필요 없다. count는 전투 유닛 수다.
+static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> bool:
 	if not (data is Dictionary and data.get("kind") is int and data.kind in Kind.values() and data.get("ally") is bool
 			and data.get("weapon") is Dictionary and data.get("armor") is Dictionary
 			and data.get("hit_points") is int and data.hit_points >= 0 and data.hit_points <= SAVED_HIT_POINT_LIMIT
@@ -537,7 +622,7 @@ func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> bool:
 		return false
 	for field: String in SAVED_FIELDS:
 		var value: Variant = data.get(field)
-		if typeof(value) != typeof(get(field)) or value is int and (value < 0 or value > SAVED_INT_LIMIT):
+		if typeof(value) != SAVED_FIELDS[field] or value is int and (value < 0 or value > SAVED_INT_LIMIT):
 			return false
 	for field: String in OPTIONAL_FIELDS:
 		if not data.has(field):

@@ -202,15 +202,18 @@ func _check_give_up(battle: Node2D, menu: PauseMenu) -> void:
 	_check(hud.progress_label.text == "2막 · 2스테이지", "검사 시작은 2-2")
 	var party: Array[CombatUnit] = battle.get("party")
 	var item: Dictionary = {}
-	for definition: Dictionary in battle.loot.data["items"]:
-		if definition["kind"] == "weapon" and battle.loot.can_receive(party[0], definition):
-			item = definition.duplicate(true)
-			for stat: String in definition["stats"]:
-				item["stats"][stat] = int(definition["stats"][stat][1][0])
+	for id: String in battle.loot.item_ids("weapon"):
+		var definition: Dictionary = battle.loot.definition(id)
+		var stats: Dictionary = {}
+		for stat: String in definition["stats"]:
+			stats[stat] = int(definition["stats"][stat][1][0])
+		var candidate: Dictionary = battle.loot.make_item(id, stats)
+		if battle.loot.can_receive(party[0], candidate):
+			item = candidate
 			break
 	_check(battle.loot.receive(party[0], item), "검사용 무기 장착")
 	var weapon: Dictionary = party[0].weapon.duplicate(true)
-	battle.loot.bag.append({"id": "healing_potion", "kind": "potion", "name": "가방의 물약", "stats": {}})
+	battle.loot.bag.append({"id": "healing_potion", "stats": {}})
 	var bag: Array[Dictionary] = battle.loot.bag.duplicate(true)
 	party[0].potions.assign(["healing_potion", "healing_potion"])
 	party[0].hit_points = 3

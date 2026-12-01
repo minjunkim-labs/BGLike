@@ -100,8 +100,10 @@ func _equip() -> void:
 		for item_kind: String in ["weapon", "armor"]:
 			var equipped: Dictionary = unit.get(item_kind)
 			if not equipped.is_empty(): continue
-			var item: Dictionary = loot.data.items.filter(func(value: Dictionary) -> bool: return value.kind == item_kind)[0].duplicate(true)
-			for stat: String in item.stats: item.stats[stat] = int(item.stats[stat][-1][1])
+			var definition: Dictionary = loot.definition(loot.item_ids(item_kind)[0])
+			var stats: Dictionary = {}
+			for stat: String in definition.stats: stats[stat] = int(definition.stats[stat][-1][1])
+			var item: Dictionary = loot.make_item(definition.id, stats)
 			assert(loot.receive(unit, item))
 		unit.hit_points = unit.get_max_hit_points()
 		unit.potions.assign(["healing_potion", "healing_potion", "healing_potion"])

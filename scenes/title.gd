@@ -89,27 +89,41 @@ func _hide_overwrite() -> void:
 ## 저장을 지우고 처음 상태(빈 가방, 물약 0개)의 1-1 전투를 연다. 그때부터 행동마다 자동 저장한다.
 func start_new_game() -> void:
 	GameSave.delete()
-	GameSave.autosave = true
-	get_tree().change_scene_to_file(GAME_SCENE)
+	_enter_game(_new_run.bind(0), true)
 
 
 ## 저장한 자리의 전투·보상·정비 화면을 연다. 저장이 맞지 않으면 타이틀에 남고 이어하기를 숨긴다.
-## 첫 프레임 전에 복원해야 1-1 시작 상태가 저장을 덮지 않는다 (docs/adr/0003).
+## 장면을 트리에 넣기 전에 저장을 검증하고, 전투는 1-1을 만들지 않고 저장한 자리로 바로 들어간다 (docs/adr/0003).
 func continue_game() -> void:
 	# 복원 전에는 쓰지 않고, 실패하면 스위치를 끈 채 둔다.
 	GameSave.autosave = false
-	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
-	get_tree().root.add_child(game)
-	if not game.get_node("Battle").call("restore_save", GameSave.read().get("sections")):
-		game.free()
+	var sections: Variant = GameSave.read().get("sections")
+	if not _enter_game(func(battle: Node) -> bool: return battle.call("configure_restore", sections), true):
 		_show_continue(false)
 		new_game_button.grab_focus()
-		return
-	GameSave.autosave = true
+
+
+## 게임 장면을 만들고 트리에 넣기 전에 configure로 전투 진입을 정한 뒤 현재 장면으로 바꾼다.
+## configure는 전투 노드를 받아 진입을 정했으면 true다. false면 장면을 버리고 타이틀에 남는다.
+## 진입을 정한 뒤에만 자동 저장 스위치를 autosave로 둔다.
+func _enter_game(configure: Callable, autosave: bool) -> bool:
+	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
+	if not configure.call(game.get_node("Battle")):
+		game.free()
+		return false
+	GameSave.autosave = autosave
+	get_tree().root.add_child(game)
 	get_tree().current_scene = game
 	# 지워지는 프레임에 한 번 더 눌러 게임 장면을 둘 열지 않게 바로 숨긴다.
 	hide()
 	queue_free()
+	return true
+
+
+## 새 런 진입. 전투를 stage_index 스테이지의 전투 준비부터 시작한다.
+func _new_run(battle: Node, stage_index: int) -> bool:
+	battle.call("configure_new_run", stage_index)
+	return true
 
 
 ## 개발자용 메뉴라 번역하지 않는다. 첫 항목은 안내문이고 고를 수 없다.
@@ -134,13 +148,7 @@ func _add_debug_stage() -> void:
 func start_debug_stage(index: int) -> void:
 	if not debug_entry or index < 0 or index >= DEBUG_STAGE_COUNT:
 		return
-	GameSave.autosave = false
-	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
-	game.get_node("Battle").set("start_stage", index)
-	get_tree().root.add_child(game)
-	get_tree().current_scene = game
-	hide()
-	queue_free()
+	_enter_game(_new_run.bind(index), false)
 
 
 ## 파일은 있는데 이어할 수 없으면 그 이유를 한 줄로 보인다. 새 게임은 덮어쓰기를 묻는다.

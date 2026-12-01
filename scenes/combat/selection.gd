@@ -379,11 +379,9 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 		if _selected_action == "move":
 			if not actions.move_reactors(actor, snapshot.path).is_empty():
 				snapshot.warning_cells = actions.move_opportunity_cells(actor, snapshot.path)
-				if snapshot.path[-1] not in snapshot.warning_cells:
-					snapshot.warning_cells.append(snapshot.path[-1])
 		elif _selected_action == "jump":
 			if not actions.jump_reactors(actor, _preview_cell).is_empty():
-				snapshot.warning_cells.append(_preview_cell)
+				snapshot.warning_cells.append(actor.cell)
 
 
 func _fill_cover_blocks(snapshot: Preview, actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
@@ -455,7 +453,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 			and mode not in [CombatActionRules.TargetMode.AIM_CELL, CombatActionRules.TargetMode.FACING]
 			and _selected_action not in ["jump", "moving_shot"]):
 		snapshot.show_move_mode = false
-		snapshot.target_note = tr("바닥 아이템 · %s") % CombatLoot.describe(hovered)
+		snapshot.target_note = tr("바닥 아이템 · %s") % (actions.loot.describe(hovered) if actions.loot != null else "")
 
 
 func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> String:

@@ -8,10 +8,6 @@ signal unit_hovered(unit: CombatUnit)
 signal end_turn_requested
 signal action_selected(action: String)
 signal reaction_selected(use_reaction: bool)
-## 반사신경 확인 창에서 회피할 칸을 골랐다.
-signal reflex_selected(cell: Vector2i)
-## 반사신경 창의 칸 버튼에 마우스·포커스가 올라 미리 보일 칸. 벗어나면 (-1, -1)이다.
-signal reflex_previewed(cell: Vector2i)
 signal restart_requested
 
 # Space는 적 턴 가속 키다. 반응 확인 창의 포커스된 버튼을 누르지 않는다.
@@ -99,6 +95,7 @@ var _order_revision: int = 0
 var _actions: Dictionary[String, Button] = {}
 # 지금 보이는 스킬 버튼. 숫자 키와 방향키가 왼쪽부터 이 순서를 쓴다.
 var _action_slots: Array[Button] = []
+var _style_cache: Dictionary[String, StyleBox] = {}
 var _badges: Dictionary[String, Label] = {}
 var _costs: Dictionary[String, HBoxContainer] = {}
 var _containers: Array[PanelContainer] = []
@@ -116,10 +113,10 @@ var _tooltip: HoverTooltip = HoverTooltip.new()
 var _cover_tooltip: PanelContainer
 var _cover_tooltip_label: Label
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
-## 칸을 화면 방향 글자(↖ ↗ ↙ ↘)로 바꾸는 함수. battle이 맵 투영으로 정한다. 없으면 좌표를 보인다.
-var reflex_label: Callable
-var _reflex_buttons: Array[Button] = []
-var _reflex_cells: Dictionary[StringName, Vector2i] = {}
+## 반사신경 비모달 안내 배너(#824). 맵 클릭을 막지 않고 후보 칸 선택과 넘기기를 안내한다.
+var reflex_banner: PanelContainer = PanelContainer.new()
+var _reflex_prompt_label: Label = Label.new()
+var reflex_skip_button: Button = Button.new()
 ## 기름에서 넘어진 아군이 자기 턴에 이동력을 내고 일어나는 버튼(#500 2a). 턴 종료 버튼 바로 위에 둔다.
 var stand_button: Button = Button.new()
 ## 유닛 패널의 AC와 팔랑크스 상태를 위치로 계산한다. 없으면 유닛 AC만 보인다.
@@ -130,7 +127,7 @@ var grid: CombatGrid
 @onready var order_bar: HBoxContainer = $OrderScroll/OrderBar
 @onready var unit_label: Label = $UnitDetails/UnitPanel/Info/CurrentUnit
 @onready var actor_label: Label = $UnitDetails/UnitPanel/Info/Actor
-@onready var vitals_label: Label = $UnitDetails/UnitPanel/Info/Vitals
+@onready var vitals_label: RichTextLabel = $UnitDetails/UnitPanel/Info/Vitals
 @onready var ability_grid: GridContainer = $UnitDetails/UnitPanel/Info/Abilities
 @onready var resource_label: RichTextLabel = $UnitDetails/UnitPanel/Info/Resources
 @onready var status_row: HFlowContainer = $UnitDetails/UnitPanel/Info/StatusRow
@@ -138,7 +135,7 @@ var grid: CombatGrid
 @onready var end_button: Button = $EndTurn
 @onready var preview_label: Label = $UnitDetails/AttackPreview
 @onready var action_bar: VBoxContainer = $Skills/Groups
-@onready var message_label: Label = $CombatLog/Message
+@onready var message_label: RichTextLabel = $CombatLog/Message
 @onready var result_label: Label = $Result/Panel/Contents/Outcome
 @onready var restart_button: Button = $Result/Panel/Contents/Restart
 
@@ -150,9 +147,13 @@ static func slot_width(available: float, count: int) -> int:
 	return clampi(floori((available - SLOT_GAP * (count - 1)) / count), SLOT_MIN, SLOT_FULL)
 
 
+func is_reaction_open() -> bool:
+	return reaction_dialog.visible or reflex_banner.visible
+
+
 func feedback_obstacles() -> Array[Rect2]:
 	var result: Array[Rect2] = []
-	for panel: Control in [$Round, $Progress, $OrderScroll, $UnitDetails, $Skills, $CombatLog, $EndTurn, stand_button]:
+	for panel: Control in [$Round, $Progress, $OrderScroll, $UnitDetails, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree():
 			result.append(panel.get_global_rect())
 	return result
@@ -177,7 +178,7 @@ func _ready() -> void:
 			var rect: Rect2 = target.get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
-	_tooltip.hidden_when = func() -> bool: return reaction_dialog.visible or $Result.visible
+	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
 	_tooltip.format = func(target: Control) -> String:
 		return target.get_meta(&"tooltip_bbcode") as String if target.has_meta(&"tooltip_bbcode") \
 			else HoverTooltip.headed(target.tooltip_text)
@@ -296,10 +297,41 @@ func _ready() -> void:
 	reaction_dialog.dialog_hide_on_ok = false
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
 	reaction_dialog.canceled.connect(_finish_reaction.bind(false))
-	reaction_dialog.custom_action.connect(_on_reflex_action)
+	_build_reflex_banner()
 
 
-## 유닛 패널의 3열 2줄 능력치 칸 6개를 만든다(#795).
+## 반사신경 발동 시 맵 클릭을 막지 않는 비모달 안내 배너(#824).
+func _build_reflex_banner() -> void:
+	reflex_banner.name = "ReflexBanner"
+	reflex_banner.theme_type_variation = &"HudPanel"
+	reflex_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	reflex_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	reflex_banner.offset_top = 26.0
+	reflex_banner.visible = false
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	reflex_banner.add_child(row)
+	var text_box: VBoxContainer = VBoxContainer.new()
+	text_box.add_theme_constant_override("separation", 1)
+	row.add_child(text_box)
+	_reflex_prompt_label.name = "Prompt"
+	_reflex_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_box.add_child(_reflex_prompt_label)
+	var hint: Label = Label.new()
+	hint.name = "Hint"
+	hint.text = tr("이동할 칸을 클릭하거나 Esc로 넘깁니다.")
+	hint.add_theme_color_override("font_color", Color("c5b29f"))
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_box.add_child(hint)
+	reflex_skip_button.name = "SkipReflex"
+	reflex_skip_button.text = tr("넘기기")
+	reflex_skip_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	reflex_skip_button.pressed.connect(_finish_reaction.bind(false))
+	row.add_child(reflex_skip_button)
+	add_child(reflex_banner)
+
+
+## 유닛 패널의 2열 3줄 능력치 칸 6개를 만든다(#795, #824).
 func _build_ability_slots() -> void:
 	for index: int in range(CombatUnit.ABILITY_IDS.size()):
 		var slot: AbilitySlot = AbilitySlot.new(index as CombatUnit.Ability)
@@ -424,8 +456,11 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			button.custom_minimum_size.x = width
 			if button.visible and _containers[index].visible:
 				_action_slots.append(button)
-			button.tooltip_text = CombatActionRules.NAMES[action] + "\n" + action_details(actions, shown, action)
-			button.set_meta(&"tooltip_bbcode", action_tooltip(actions, shown, action))
+			# 숨은 버튼의 설명은 보일 일이 없다. 보이게 되면 이 갱신이 다시 쓴다(#836).
+			if button.visible:
+				var parts: Array[String] = _detail_parts(actions, shown, action)
+				button.tooltip_text = CombatActionRules.NAMES[action] + "\n" + _details_text(parts)
+				button.set_meta(&"tooltip_bbcode", _tooltip_text(action, parts))
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
 			button.disabled = (not ally_turn or locked) if index == 2 else not active
@@ -434,11 +469,9 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			# 줄인 칸은 좌우 여백도 줄여 아이콘 24가 칸 폭 28에 들어간다.
 			var margin: int = NARROW_MARGIN if narrowed else 4
 			for state: String in ["normal", "hover", "pressed", "disabled"]:
-				button.add_theme_stylebox_override(state, _button_style(color, border, margin))
+				_set_style(button, state, _shared_style(color, border, margin))
 			# 키보드·컨트롤러 포커스는 배경 위에 흰 테두리만 겹친다.
-			var focus: StyleBoxFlat = _button_style(color, FOCUS_COLOR, margin)
-			focus.draw_center = false
-			button.add_theme_stylebox_override("focus", focus)
+			_set_style(button, "focus", _shared_style(color, FOCUS_COLOR, margin, false))
 			var uses: int = CombatActionRules.uses_left(shown, action)
 			_badges[action].visible = uses >= 0
 			_badges[action].text = str(uses)
@@ -479,8 +512,12 @@ func _detail_parts(actions: CombatActions, actor: CombatUnit, action: String) ->
 func action_details(actions: CombatActions, actor: CombatUnit, action: String) -> String:
 	if actor == null:
 		return ""
+	return _details_text(_detail_parts(actions, actor, action))
+
+
+static func _details_text(parts: Array[String]) -> String:
 	var lines: Array[String] = []
-	for part: String in _detail_parts(actions, actor, action):
+	for part: String in parts:
 		if not part.is_empty():
 			lines.append(part)
 	return "\n".join(lines)
@@ -490,7 +527,10 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 func action_tooltip(actions: CombatActions, actor: CombatUnit, action: String) -> String:
 	if actor == null:
 		return ""
-	var parts: Array[String] = _detail_parts(actions, actor, action)
+	return _tooltip_text(action, _detail_parts(actions, actor, action))
+
+
+static func _tooltip_text(action: String, parts: Array[String]) -> String:
 	var colors: Array[Color] = [HoverTooltip.BODY_COLOR, CombatActionRules.BAD_COLOR, HoverTooltip.DETAIL_COLOR]
 	var lines: Array[String] = [HoverTooltip.paint(CombatActionRules.NAMES[action], HoverTooltip.TITLE_COLOR)]
 	for index: int in range(parts.size()):
@@ -500,56 +540,40 @@ func action_tooltip(actions: CombatActions, actor: CombatUnit, action: String) -
 
 
 func add_log(message: String) -> void:
-	_log_lines.append(message.replace("\n", " "))
+	_log_lines.append(CombatUnit.decorate_abilities(message.replace("\n", " ").replace("[", "[lb]")))
 	while _log_lines.size() > 3:
 		_log_lines.pop_front()
 	message_label.text = "\n".join(_log_lines)
 
 
-func show_reaction(kind: String, prompt: String, cells: Array[Vector2i] = []) -> void:
-	_clear_reflex_buttons()
+func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -> void:
+	if kind == "reflex":
+		hide_reaction()
+		_reflex_prompt_label.text = prompt
+		reflex_banner.visible = true
+		return
+	reflex_banner.visible = false
 	reaction_dialog.dialog_text = prompt
 	reaction_dialog.get_ok_button().text = tr("반격") if kind == "counter" else tr("공격")
-	reaction_dialog.get_ok_button().visible = kind != "reflex"
+	reaction_dialog.get_ok_button().visible = true
 	reaction_dialog.get_cancel_button().text = tr("넘기기")
-	if kind == "reflex":
-		for cell: Vector2i in cells:
-			var label: String = reflex_label.call(cell) if reflex_label.is_valid() else "%d, %d" % [cell.x, cell.y]
-			var action: StringName = StringName("reflex_%d_%d" % [cell.x, cell.y])
-			var button: Button = reaction_dialog.add_button(label, false, action)
-			button.mouse_entered.connect(reflex_previewed.emit.bind(cell))
-			button.focus_entered.connect(reflex_previewed.emit.bind(cell))
-			button.mouse_exited.connect(reflex_previewed.emit.bind(Vector2i(-1, -1)))
-			_reflex_buttons.append(button)
-			_reflex_cells[action] = cell
 	reaction_dialog.exclusive = true
 	reaction_dialog.popup_centered(Vector2i(360, 110))
 
 
-## 반사신경 창에서 만든 칸 버튼을 지운다. 다른 반응 창에는 남지 않는다.
-func _clear_reflex_buttons() -> void:
-	for button: Button in _reflex_buttons:
-		reaction_dialog.remove_button(button)
-		button.queue_free()
-	_reflex_buttons.clear()
-	_reflex_cells.clear()
-
-
-func _on_reflex_action(action: StringName) -> void:
-	if action in _reflex_cells:
-		var cell: Vector2i = _reflex_cells[action]
-		_hide_reaction()
-		reflex_selected.emit(cell)
-
-
-func _hide_reaction() -> void:
+func hide_reaction() -> void:
 	# Godot 4.7.2 접근성은 창 제거 중에도 exclusive child에 포커스를 전달한다.
 	reaction_dialog.exclusive = false
 	reaction_dialog.hide()
+	reflex_banner.visible = false
+
+
+func _hide_reaction() -> void:
+	hide_reaction()
 
 
 func _finish_reaction(use_reaction: bool) -> void:
-	_hide_reaction()
+	hide_reaction()
 	reaction_selected.emit(use_reaction)
 
 
@@ -561,14 +585,14 @@ func begin_stage(act: int, stage: int) -> void:
 	_shown_order.clear()
 	progress_label.text = tr("%d막 · %d스테이지") % [act, stage]
 	$Result.hide()
-	_hide_reaction()
+	hide_reaction()
 	_log_lines.clear()
 	message_label.text = ""
 	restart_button.show()
 
 
 func show_result(victory: bool, graduated: bool = false, locked: bool = false) -> void:
-	_hide_reaction()
+	hide_reaction()
 	var complete: bool = victory and graduated
 	result_label.text = tr("3막 졸업") if complete else tr("승리") if victory else tr("패배")
 	restart_button.text = tr("타이틀로") if complete else tr("보상 확인") if victory else tr("이 막 다시 시작")
@@ -659,15 +683,18 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		if unit == current:
 			border = Color("f4cf69")
 		for state: String in ["normal", "disabled", "hover", "pressed", "focus"]:
-			button.add_theme_stylebox_override(state, _button_style(color.darkened(0.3), border))
+			_set_style(button, state, _shared_style(color.darkened(0.3), border))
 	var end_color: Color = DEFAULT_BUTTON_COLOR if has_available_action else END_BUTTON_COLOR
 	# 남은 동작이 없으면 테마 버튼 프레임에 강조 색만 입힌다. 있으면 테마 색 그대로다.
 	for state: String in ["normal", "hover", "pressed"]:
-		var end_style: StyleBoxTexture = UI_THEME.get_stylebox(state, "Button").duplicate() as StyleBoxTexture
-		if not has_available_action:
-			end_style.modulate_color = end_color.lightened(0.12) if state == "hover" \
-				else end_color.darkened(0.12) if state == "pressed" else end_color
-		end_button.add_theme_stylebox_override(state, end_style)
+		var key: String = "end:%s:%s" % [state, has_available_action]
+		if not _style_cache.has(key):
+			var end_style: StyleBoxTexture = UI_THEME.get_stylebox(state, "Button").duplicate() as StyleBoxTexture
+			if not has_available_action:
+				end_style.modulate_color = end_color.lightened(0.12) if state == "hover" \
+					else end_color.darkened(0.12) if state == "pressed" else end_color
+			_style_cache[key] = end_style
+		_set_style(end_button, state, _style_cache[key])
 
 
 ## 유닛 패널 상태 줄의 현재 표시 문자열("상태: 없음" 또는 "상태: ...").
@@ -877,18 +904,32 @@ func show_unit(unit: CombatUnit) -> void:
 	health_bar.max_value = unit.get_max_hit_points()
 	health_bar.value = unit.hit_points
 	var phalanx: int = grid.phalanx_bonus(unit) if grid != null else 0
-	vitals_label.text = tr("HP %d / %d   AC %d") % [
-		unit.hit_points, unit.get_max_hit_points(), unit.get_armor_class() + phalanx]
+	vitals_label.text = "[img=12x12]%s[/img] %s   [img=12x12]%s[/img] %s" % [
+		CombatUnit.stat_icon_path("hp"),
+		tr("HP %d / %d") % [unit.hit_points, unit.get_max_hit_points()],
+		CombatUnit.stat_icon_path("ac"),
+		tr("AC %d") % (unit.get_armor_class() + phalanx),
+	]
 	ability_grid.visible = true
 	for index: int in range(_ability_slots.size()):
 		var ability: CombatUnit.Ability = index as CombatUnit.Ability
 		var slot: AbilitySlot = _ability_slots[index]
 		var die: String = CombatUnit.ability_die_text(unit, ability)
-		slot.die_label.text = CombatActionRules.colorize(die)
+		slot.die_label.text = "[color=#%s]%s[/color] %s" % [
+			CombatUnit.ability_text_color(ability).to_html(false),
+			CombatUnit.ability_name(ability),
+			CombatActionRules.colorize(die),
+		]
 		slot.tooltip_text = "%s · %s" % [CombatUnit.ability_name(ability), die]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
-	resource_label.text = CombatActionRules.colorize(tr("공격 %+d · 사거리 %d칸") % [
-		unit.get_attack_bonus(), unit.get_attack_range()])
+	resource_label.text = "[img=12x12]%s[/img] %s · [img=12x12]%s[/img] %s · [img=12x12]%s[/img] %s" % [
+		CombatUnit.stat_icon_path("attack"),
+		CombatActionRules.colorize(tr("공격 %+d") % unit.get_attack_bonus()),
+		CombatUnit.stat_icon_path("range"),
+		tr("사거리 %d칸") % unit.get_attack_range(),
+		CombatUnit.stat_icon_path("movement"),
+		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
+	]
 	_rebuild_status_row(_status_entries(unit, phalanx))
 
 
@@ -990,13 +1031,31 @@ func _animate_order_rotation(positions: Dictionary[CombatUnit, Vector2], revisio
 ## 턴 순서 초상 카드의 두 줄 이름. 적은 보스('고철로봇\n3000')처럼 구분자에서 두 줄로 나눈다(#743).
 func _portrait_text(unit: CombatUnit) -> String:
 	if unit.is_ally:
-		return "%s\n%s" % [tr("아군"), tr("전사") if unit.kind == CombatUnit.Kind.WARRIOR else tr("궁수")]
+		return "%s\n%s" % [tr("아군"), unit.get_short_name()]
 	var display_name: String = unit.get_display_name()
 	for separator: String in ["-", " "]:
 		var split: int = display_name.find(separator)
 		if split > 0 and split < display_name.length() - 1:
 			return display_name.left(split) + "\n" + display_name.substr(split + 1)
 	return "%s\n%s" % [tr("적"), display_name]
+
+
+## 갱신마다 다시 칠하는 버튼 면(#836). 같은 색 조합은 한 상자를 함께 쓰고, 이미 같은 상자면 덮어쓰지 않는다.
+## 이동 한 칸마다 스킬 바·초상 전체를 다시 칠하므로 새 상자를 만들고 바꾸는 비용이 프레임을 끊었다.
+## 돌려받은 상자는 고치지 않는다. 고칠 상자는 _button_style로 새로 만든다.
+func _shared_style(color: Color, border: Color = Color("61717e"), margin: int = 4, draw_center: bool = true) -> StyleBoxFlat:
+	var key: String = "flat:%s:%s:%d:%s" % [color.to_html(), border.to_html(), margin, draw_center]
+	if not _style_cache.has(key):
+		var style: StyleBoxFlat = _button_style(color, border, margin)
+		style.draw_center = draw_center
+		_style_cache[key] = style
+	return _style_cache[key]
+
+
+static func _set_style(control: Control, state: StringName, style: StyleBox) -> void:
+	if control.has_theme_stylebox_override(state) and control.get_theme_stylebox(state) == style:
+		return
+	control.add_theme_stylebox_override(state, style)
 
 
 func _button_style(color: Color, border: Color = Color("61717e"), margin: int = 4) -> StyleBoxFlat:

@@ -214,7 +214,7 @@ func _test_floor_loot_hover_priority() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
 	var loot_cell: Vector2i = Vector2i(2, 5)
-	f.actions.floor_loot.drop(loot_cell, {"id": "healing_potion", "kind": "potion", "name": "회복 물약", "stats": {}})
+	f.actions.floor_loot.drop(loot_cell, {"id": "healing_potion", "stats": {}})
 	var changed: bool = f.selection.set_hover_cell(loot_cell, f.actions)
 	_check(changed, "바닥 아이템 칸에 마우스가 올라가면 갱신 필요를 알린다")
 	var preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)

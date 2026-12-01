@@ -42,17 +42,35 @@ func begin_maintenance() -> bool:
 
 
 func bag_limit() -> int:
-	return int(loot.data["bag_limit"]) if loot != null else 0
+	return loot.bag_limit() if loot != null else 0
 
 
 func potion_limit() -> int:
-	return int(loot.data["potion_limit"]) if loot != null else 0
+	return loot.potion_limit() if loot != null else 0
 
 
 func bag_shortage() -> int:
 	if loot == null:
 		return 0
 	return maxi(0, loot.bag.size() + rewards.size() - bag_limit())
+
+
+func unassigned_bag_potion_count() -> int:
+	if loot == null:
+		return 0
+	var limit: int = potion_limit()
+	var has_open_slot: bool = false
+	for unit: CombatUnit in party:
+		if unit.potions.size() < limit:
+			has_open_slot = true
+			break
+	if not has_open_slot:
+		return 0
+	var count: int = 0
+	for item: Dictionary in loot.bag:
+		if loot.kind_of(item) == "potion":
+			count += 1
+	return count
 
 
 func needs_finish_confirmation(confirm_finish: bool) -> bool:
@@ -68,11 +86,12 @@ func finish() -> bool:
 	return true
 
 
-## 이 캐릭터의 `slot`번 물약 칸의 물약류 항목. 빈 칸이면 빈 Dictionary다.
+## 이 캐릭터의 `slot`번 물약 칸의 물약류 아이템(`{id, stats}`). 빈 칸이면 빈 Dictionary다.
 func slot_potion(unit: CombatUnit, slot: int) -> Dictionary:
 	if loot == null or unit == null or slot < 0 or slot >= unit.potions.size():
 		return {}
-	return loot.potion_definition(unit.potions[slot])
+	var id: String = unit.potions[slot]
+	return {} if loot.potion_definition(id).is_empty() else loot.make_item(id)
 
 
 ## 지정한 칸의 아이템. 범위를 벗어나거나 비어 있으면 빈 Dictionary다.
@@ -96,7 +115,7 @@ func can_receive(ally: int, item: Dictionary, from_bag: bool) -> bool:
 		return false
 	var unit: CombatUnit = party[ally]
 	if from_bag:
-		return unit.potions.size() < potion_limit() if str(item.get("kind", "")) == "potion" else true
+		return unit.potions.size() < potion_limit() if loot.kind_of(item) == "potion" else true
 	return loot.can_receive(unit, item)
 
 
@@ -157,7 +176,7 @@ func can_drop(
 		var item: Dictionary = items[source_index]
 		if target_kind == "empty_bag":
 			return source_kind == "reward" and loot.bag.size() < bag_limit()
-		return target_kind in [str(item.get("kind", "")), "ally"] \
+		return target_kind in [loot.kind_of(item), "ally"] \
 			and can_receive(target_index, item, source_kind == "bag")
 	if source_index < 0 or source_index >= party.size():
 		return false

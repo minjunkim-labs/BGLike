@@ -35,6 +35,7 @@ func _run() -> void:
 	root.size = WINDOWS[0]
 	await _test_new_game_and_continue()
 	await _test_preparation_screens()
+	await _test_continue_staging_focus()
 	await _test_overwrite()
 	await _test_unreadable()
 	await _test_graduation()
@@ -144,6 +145,21 @@ func _test_preparation_screens() -> void:
 	preparation = battle.get("preparation")
 	_check(preparation.visible and preparation.maintaining and battle.call("combat_state") == state,
 		"정비 화면에서 이어함")
+	_check(not (battle.get("start_button") as Button).has_focus(), "정비 화면 이어하기는 전투 시작에 포커스를 두지 않음")
+
+
+## 지도 준비(전투 시작 전) 저장에서 이어하면 새 스테이지 진입과 같이 `전투 시작`에 포커스가 있다(#823).
+func _test_continue_staging_focus() -> void:
+	var title: TitleScreen = await _open_title()
+	title.start_new_game()
+	await process_frame
+	var battle: Node2D = current_scene.get_node("Battle") as Node2D
+	_check(battle.get("waiting_for_start"), "새 게임은 지도 준비부터")
+	var state: Dictionary = battle.call("combat_state")
+	GameSave.write(1, 1, {"combat": state})
+	battle = await _continue(await _open_title())
+	_check(battle != null and battle.get("waiting_for_start") and battle.call("combat_state") == state
+		and (battle.get("start_button") as Button).has_focus(), "지도 준비 저장에서 이어하면 전투 시작에 포커스")
 
 
 ## 저장이 있으면 새 게임은 그 저장의 막·스테이지를 보이는 덮어쓰기 확인을 거친다. 확인하면 처음 상태로 시작한다.
@@ -183,7 +199,7 @@ func _test_overwrite() -> void:
 ## 읽을 수 없는 저장은 없는 것처럼 이어하기를 숨기고 이유를 보인다. 새 게임은 그래도 덮어쓰기를 묻는다.
 func _test_unreadable() -> void:
 	var title: TitleScreen
-	for version: int in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, GameSave.FORMAT_VERSION + 1]:
+	for version: int in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, GameSave.FORMAT_VERSION + 1]:
 		var data: PackedByteArray = "BGLS".to_ascii_buffer()
 		data.resize(GameSave.HEADER_SIZE)
 		data.encode_u32(4, version)
@@ -294,10 +310,23 @@ func _new_battle() -> Node2D:
 
 
 ## 타이틀의 이어하기를 누른다. 장면은 바로 바뀐다.
+## 이어하기는 1-1을 미리 만들지 않으므로 트리에 들어온 유닛은 복원한 전투의 유닛뿐이다(#823).
 func _continue(title: TitleScreen) -> Node2D:
+	var added: Array[Node] = []
+	var count_unit: Callable = func(node: Node) -> void:
+		# 적 묶음에서 Units로 옮길 때 한 번 더 들어오므로 같은 노드는 한 번만 센다.
+		if node is CombatUnit and node not in added:
+			added.append(node)
+	node_added.connect(count_unit)
 	title.continue_button.pressed.emit()
+	node_added.disconnect(count_unit)
 	_check(current_scene != title and current_scene.has_node("Battle"), "이어하기는 게임 장면으로 바꿈")
-	return current_scene.get_node_or_null("Battle") as Node2D
+	var battle: Node2D = current_scene.get_node_or_null("Battle") as Node2D
+	if battle != null:
+		_check(added.size() == (battle.get("units") as Array).size(),
+			"이어하기는 첫 스테이지를 미리 만들지 않음: 유닛 %d개 추가, 전투 유닛 %d개" % [
+				added.size(), (battle.get("units") as Array).size()])
+	return battle
 
 
 ## 적에게 다가가는 이동 하나. 실제 연출을 기다리고 저장할 프레임을 지난다.
@@ -311,11 +340,8 @@ func _approach(battle: Node2D, actor: CombatUnit) -> bool:
 
 
 func _item(kind: String, stats: Dictionary) -> Dictionary:
-	var items: Array = CombatLoot.new().data["items"]
-	var item: Dictionary = items[items.find_custom(func(entry: Dictionary) -> bool: return entry.kind == kind)]
-	item = item.duplicate(true)
-	item["stats"] = stats
-	return item
+	var loot: CombatLoot = CombatLoot.new()
+	return loot.make_item(loot.item_ids(kind)[0], stats)
 
 
 ## ADR 0002의 여섯 창에서 덮어쓰기 확인 창이 화면 안에 들어가고 글이 잘리지 않는다.
