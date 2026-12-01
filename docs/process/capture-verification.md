@@ -11,7 +11,7 @@ Issue·PR·기획 문서의 확인 항목과 체크박스는 아래 등급 중 �
 | 등급 | 예 | 체크 |
 | --- | --- | --- |
 | 자동 검사 | Godot 회귀 검사, CI, 문서 반영, 입력 영역 유지 | 에이전트가 명령·결과·CI 링크와 함께 체크한다. |
-| 에이전트 직접 조작 | 실제 OS 입력, Retina·Metal, 해상도별 화면 | 사용자가 현재 대화나 Issue에서 그 항목을 에이전트에 맡겼을 때 에이전트가 체크한다. 체크한 줄에 위임 근거와 [직접 확인](#forward-직접-확인) 증거를 링크한다. 대화에서 맡겼으면 날짜와 사용자 발언 원문을 Issue나 PR 코멘트에 먼저 남기고 그 코멘트를 링크한다. 맡기지 않았으면 결과를 코멘트로 남기고 체크는 사람이 한다. |
+| 에이전트 직접 조작 | 실제 OS 입력, Retina·Metal, 해상도별 화면 | 사용자가 현재 대화나 Issue에서 그 항목을 에이전트에 맡겼을 때 에이전트가 체크한다. 체크한 줄에 위임 근거와 [직접 확인](#화면-직접-확인) 증거를 링크한다. 대화에서 맡겼으면 날짜와 사용자 발언 원문을 Issue나 PR 코멘트에 먼저 남기고 그 코멘트를 링크한다. 맡기지 않았으면 결과를 코멘트로 남기고 체크는 사람이 한다. |
 | 사람 판단 | 미감, 조작감, 기획 검수, 크기·수치 확정 같은 제품 결정 | 사람이 체크한다. 에이전트는 판단 자료와 증거를 코멘트로 남긴다. |
 
 항목에 등급이 적혀 있지 않으면 내용으로 정한다. "보기 좋은지", "확정"처럼 판단이 들어간 항목과 등급이 애매한 항목은 사람 판단이다. 위임은 맡긴 항목에만 적용하고 다른 항목이나 이후 작업으로 넓히지 않는다.
@@ -30,9 +30,11 @@ make check
 
 검사는 HUD의 차례 종료 신호를 보낸다. 전투의 `_process`가 적 AI를 시작해야 한다. 적 차례가 끝난 뒤 아군 차례로 돌아와야 한다. 제한 시간 안에 복귀하지 못하면 실패한다. 별도 watchdog도 검증 프로세스를 종료한다.
 
-headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless 실행은 PNG 검사를 제외했다고 출력한다. 이 성공을 Forward+ 화면 검증으로 사용하지 않는다.
+headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless 실행은 PNG 검사를 제외했다고 출력한다. 이 성공을 화면 검증으로 사용하지 않는다.
 
-## Forward+ 직접 확인
+## 화면 직접 확인
+
+게임은 Compatibility 렌더러(OpenGL)로 돈다([ADR 0004](../adr/0004-compatibility-renderer.md)). 직접 확인도 같은 렌더러로 연다.
 
 에이전트의 직접 확인은 아래 실행 기록 도우미(`scripts/manual_qa.py`)를 사용한다. 기본은 Docker 안의 화면 밖 실행(`--mode offscreen`)이다. macOS 창 실행(`--mode macos`)은 실제 OS 입력·Retina·Metal 확인이 필요한 사례에 쓴다. 포커스 사용은 해당 사례에 대한 사용자의 명시적 승인이 있어야 한다. 사람의 직접 확인은 그대로 macOS 편집기에서 한다. 확인 결과로 체크박스를 처리하는 기준은 [확인 등급](#확인-등급)을 따른다.
 
@@ -46,14 +48,14 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 ### 화면 밖 실행 (기본)
 
-`scripts/qa_offscreen.Dockerfile`이 Ubuntu 24.04 이미지 `bglike-qa-offscreen`을 만든다. Xvfb, Mesa llvmpipe Vulkan과 `fonts-noto-cjk`를 설치한다. Godot은 `scripts/install_godot.sh`가 `scripts/godot.env`의 Linux SHA-256을 확인한 공식 4.7.2다. Docker(OrbStack)가 필요하다. 도우미는 시도마다 `docker build`를 호출해 이미지를 Dockerfile·설치 스크립트와 맞춘다. 첫 빌드는 몇 분 걸리고, 이후는 캐시를 쓴다.
+`scripts/qa_offscreen.Dockerfile`이 Ubuntu 24.04 이미지 `bglike-qa-offscreen`을 만든다. Xvfb, Mesa llvmpipe OpenGL과 `fonts-noto-cjk`를 설치한다. Godot은 `scripts/install_godot.sh`가 `scripts/godot.env`의 Linux SHA-256을 확인한 공식 4.7.2다. Docker(OrbStack)가 필요하다. 도우미는 시도마다 `docker build`를 호출해 이미지를 Dockerfile·설치 스크립트와 맞춘다. 첫 빌드는 몇 분 걸리고, 이후는 캐시를 쓴다.
 
 빌드 전에 `docker info`로 엔진 연결을 5초 안에 확인한다. CLI 없음·연결 실패·시간 초과는 실패한 시도로 기록하고 빌드와 컨테이너 정리를 시작하지 않는다. OrbStack 전체 재시작은 다른 컨테이너·VM에 영향을 주므로 사용자 승인을 받은 뒤 수행한다.
 기존 세션을 재개할 때의 컨테이너 조회와 소유 컨테이너 정리 명령에도 각각 5초 제한을 둔다. Docker가 멎으면 기존 인스턴스가 없다고 간주하지 않고 실패한다.
 
 1. 시도마다 네트워크 없는 새 컨테이너를 띄운다. 작업 폴더를 읽기 전용으로 연결하고 `.godot`·`.git`·`.cache`·`.env*`·`export_credentials.cfg`를 뺀 사본을 컨테이너 안에서 import한다. import에 `SCRIPT ERROR` 또는 `Failed to load script`가 있으면 게임을 열지 않는다.
 2. 시도 폴더가 컨테이너의 `/out`이다. `container.log`, `import.log`, `preflight.log`, `game.log`, `frames/`가 시도 폴더에 남는다. `state.json`의 시도 기록에 컨테이너 이름과 이미지 ID를 남긴다.
-3. Godot는 `xvfb-run` 안에서 사례 해상도와 같은 가상 화면에 Forward+ Vulkan으로 연다. `game.log`에 `Forward+`와 `llvmpipe`가 찍힌다.
+3. Godot는 `xvfb-run` 안에서 사례 해상도와 같은 가상 화면에 Compatibility 렌더러(OpenGL)로 연다. `game.log`에 `Compatibility`와 `llvmpipe`가 찍힌다.
 4. 성공·실패·중단 뒤 `docker rm -f`로 컨테이너를 지운다. 지우지 못하면 실패로 기록한다. 제어 프로세스가 강제 종료되어 컨테이너가 남으면 다음 `run`이 멈춘다. `docker ps --filter name=bglike-qa`로 확인하고 로그를 본 뒤 `docker rm -f <이름>`으로 지운다.
 
 화면 밖에는 OS 입력을 보낼 창이 없다. 도우미는 `--manual`을 넘기지 않는다. 사례 스크립트가 자동 경로에서 입력을 만든다(`Input.parse_input_event`, HUD 신호). 그리고 성공 표식을 출력한 뒤 스스로 종료한다. `combat_capture_test.gd`와 `combat_feedback_test.gd`는 `success_marker`를 `, 0 failures;`로 둔다. 실패 수가 1 이상이면 오류 규칙이 먼저 실패로 처리한다.
@@ -61,13 +63,13 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 증거의 한계:
 
 - 메뉴·확인 창·전투 HUD·정비 화면은 프로젝트 글꼴 Galmuri11(`scenes/ui_theme.tres`)로 그린다. Galmuri11에 없는 글자(예: ⌛)와 맵 위 유닛 글자는 운영체제의 대체 글꼴로 그린다. 컨테이너는 Noto Sans CJK, macOS는 Apple SD Gothic Neo다. 글리프 모양·폭이 달라 줄바꿈과 넘침이 macOS와 다를 수 있다. 글자 배치가 합격 기준이면 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 확인을 남긴다.
-- Mesa llvmpipe는 CPU에서 도는 소프트웨어 Vulkan이다. macOS Metal과 셰이더 정밀도, 필터, 안티앨리어싱 결과가 픽셀 단위로 다를 수 있다. 프레임 속도와 연출 시간도 다르다. 픽셀 비교는 같은 경로에서 찍은 변경 전후끼리만 한다.
+- Mesa llvmpipe는 CPU에서 도는 소프트웨어 OpenGL이다. macOS의 OpenGL(Metal 위)과 셰이더 정밀도, 필터, 안티앨리어싱 결과가 픽셀 단위로 다를 수 있다. 프레임 속도와 연출 시간도 다르다. 픽셀 비교는 같은 경로에서 찍은 변경 전후끼리만 한다.
 - Retina(HiDPI) 배율, macOS 창 관리와 실제 키보드·마우스·컨트롤러 입력 전달은 확인하지 못한다. 스크립트 입력은 OS 입력 경로를 거치지 않는다. 이 항목은 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 편집기 확인으로 남기고, 체크는 [확인 등급](#확인-등급)을 따른다.
 - 오디오는 dummy 드라이버로 대체된다.
 
 ### macOS 창 실행 (`--mode macos`)
 
-도우미는 `open -g -n -W`로 Forward+ 인스턴스를 연다. `--manual`을 넘긴다. 직접 확인 모드는 이니셔티브만 고정한다. 실제 전투 주사위와 반응 UI를 유지한다. 기본은 해당 Godot 인스턴스에 연결한 비활성 창 입력이다. 포커스 사용을 승인받은 사례도 같은 실행·사전 검사·입력·종료 경로를 재사용한다.
+도우미는 `open -g -n -W`로 Compatibility 렌더러 인스턴스를 연다. `--manual`을 넘긴다. 직접 확인 모드는 이니셔티브만 고정한다. 실제 전투 주사위와 반응 UI를 유지한다. 기본은 해당 Godot 인스턴스에 연결한 비활성 창 입력이다. 포커스 사용을 승인받은 사례도 같은 실행·사전 검사·입력·종료 경로를 재사용한다.
 
 `open -g`로 띄워도 Godot 창이 스스로 맨 앞에 올 수 있다. 2026-10-22 [#264](https://github.com/minjunkim-labs/BGLike/issues/264) 작업([PR #268](https://github.com/minjunkim-labs/BGLike/pull/268))에서 일어났다. 조건은 공식 Godot 4.7.2 Forward+의 macOS `open -g` 창과, 2-1 장면의 윤곽을 원본 Viewport로 저장하는 임시 스크립트다. 윤곽 캡처 두 번에서 Godot가 약 0.3초 맨 앞 앱이 됐다. 감시 스크립트가 `lsappinfo front`로 감지했다. 그 스크립트는 pid를 잘못 읽어 즉시 종료하지 못했다. 두 인스턴스는 캡처 뒤 스스로 끝났다.
 
@@ -233,7 +235,7 @@ python3 scripts/qa_movement.py \
 | 저장 | 이벤트 파일과 다시 읽을 수 있는 원본 PNG |
 | 대응 | 이벤트 번호·실행 시간·유닛·라운드가 연결된 프레임 |
 | 시각 확인 | 적 차례 전후 원본 PNG를 직접 열어 확인 |
-| 실행 조건 | 소스 SHA·로컬 diff·실행 방법(화면 밖·macOS)·Forward+ 시작 로그·입력 기록(직접 입력 또는 스크립트 입력) |
+| 실행 조건 | 소스 SHA·로컬 diff·실행 방법(화면 밖·macOS)·Compatibility 렌더러 시작 로그·입력 기록(직접 입력 또는 스크립트 입력) |
 
 캡처 관찰 Node의 제거는 전투 콜백과 신호 처리를 보존해야 한다. 저장 실패는 검사 실패로 보고한다. CUA의 흰 화면 캡처 원인을 고쳤다는 뜻으로 보고하지 않는다. 이 도구는 게임 Viewport를 저장하는 별도 경로다.
 

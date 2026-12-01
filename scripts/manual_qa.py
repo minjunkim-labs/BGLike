@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preflight and record bounded Forward+ QA offscreen, or on macOS with case-scoped focus consent."""
+"""Preflight and record bounded Compatibility-renderer QA offscreen, or on macOS with case-scoped focus consent."""
 
 import argparse
 import fcntl
@@ -197,8 +197,8 @@ def launch_offscreen(name, case):
     size = "x".join(map(str, case["resolution"]))
     # No --manual: nothing can send OS input to Xvfb, so the case script drives its own input.
     return subprocess.Popen(["docker", "exec", name, "xvfb-run", "-a", "-s", f"-screen 0 {size}x24",
-                             "godot", "--path", "/work", "--rendering-method", "forward_plus",
-                             "--rendering-driver", "vulkan", "--resolution", size, "--position", "0,0",
+                             "godot", "--path", "/work", "--rendering-method", "gl_compatibility",
+                             "--rendering-driver", "opengl3", "--resolution", size, "--position", "0,0",
                              "--log-file", "/out/game.log", "--script", case["script"], "--",
                              "--capture-dir=/out/frames", *case.get("args", [])],
                             stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, start_new_session=True)
@@ -206,7 +206,7 @@ def launch_offscreen(name, case):
 
 def launch(app, case, log, frames):
     return subprocess.Popen(["open", "-g", "-n", "-W", str(app), "--args", "--path", str(ROOT),
-                             "--rendering-method", "forward_plus", "--accessibility", "always",
+                             "--rendering-method", "gl_compatibility", "--accessibility", "always",
                              "--resolution", "x".join(map(str, case["resolution"])),
                              "--log-file", str(log), "--script", case["script"], "--", "--manual",
                              f"--capture-dir={frames}", *case.get("args", [])],
@@ -282,8 +282,8 @@ def run_case(app, case, directory, state, offscreen=False):
             if ERROR.search(output):
                 raise ValueError(f"Godot error; discard this attempt's success events: {log}")
             if case["success_marker"] in output:
-                if "Forward+" not in output:
-                    raise ValueError("Forward+ startup evidence missing")
+                if "Compatibility" not in output:
+                    raise ValueError("Compatibility renderer startup evidence missing")
                 entry["status"] = "awaiting_review"
                 break
             if exited:

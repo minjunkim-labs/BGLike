@@ -62,7 +62,7 @@
 
 ## `tests/` 수동 QA·보조 스크립트
 
-`*_qa.gd` 10개는 [manual_qa.py](../../scripts/manual_qa.py)(또는 `qa_movement.py`)로 실행하는 Forward+ 확인 사례이며, `make godot-check` 전체 실행에서는 `--check-only` 문법 검사 대상에 포함됩니다. `frame_time_qa.gd`만은 사례가 아니라 헤드리스로 직접 실행하는 측정 명령입니다.
+`*_qa.gd` 10개는 [manual_qa.py](../../scripts/manual_qa.py)(또는 `qa_movement.py`)로 실행하는 Compatibility 렌더러 확인 사례이며, `make godot-check` 전체 실행에서는 `--check-only` 문법 검사 대상에 포함됩니다. `frame_time_qa.gd`만은 사례가 아니라 헤드리스로 직접 실행하는 측정 명령입니다.
 
 | 파일 | 역할 |
 | --- | --- |
