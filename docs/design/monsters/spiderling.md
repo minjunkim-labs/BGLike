@@ -4,6 +4,7 @@
 >
 > - 기준일: 2026-11-26 ([#702](https://github.com/minjunkim-labs/BGLike/issues/702) 11/24 몬스터 수치 반영)
 > - 관련 문서: [몬스터 디자인 기획서](README.md) · [엄마 거미](mother-spider.md) · [전투 시스템 기획서](../combat/combat.md) · [게임 구조 기획서](../game-structure.md)
+> - 명중 가산과 피해는 [#854](https://github.com/minjunkim-labs/BGLike/issues/854)에서 조정했습니다.
 > - 처음 배치한 새끼와 1막 1스테이지는 [Issue #108](https://github.com/minjunkim-labs/BGLike/issues/108)에서 구현했습니다. 엄마 거미의 생성은 [Issue #109](https://github.com/minjunkim-labs/BGLike/issues/109)에서 구현했습니다.
 
 ---
@@ -38,7 +39,7 @@ HP 1은 기존 기획 결정을 유지합니다. 종전 수치는 [#108](https:/
 | 근접 | 힘 d4 | +5 | 힘 d4+3 | 1 (인접) | 가능 |
 
 - 피해(힘 d4+3)는 작게 자주 쌓이는 쪽이며, 여럿이 붙으면 위협이 빠르게 쌓입니다.
-- **명중 가산 +5** (2026-12-01): 힘 d4의 1은 절대실패면이라 명중률 상한이 75%이고, 명중 가산 +3은 AC 8 이상에는 닿지 못했습니다(2막 전사 AC 8에 0%). +5로 올려 AC 5~7은 75%, AC 8은 50%, AC 9는 25%로 맞힙니다. 피해는 평균 6.5에서 5.5로 낮춰 1-1 전체 압박을 거의 그대로(약 +6%) 두었습니다. 11/22의 "명중 가산은 올리지 않는다" 결정을 바꾼 것입니다.
+- **명중 가산 +5** (2026-12-01, [#854](https://github.com/minjunkim-labs/BGLike/issues/854)): 힘 d4의 1은 절대실패면이라 명중률 상한이 75%이고, 명중 가산 +3은 AC 8 이상에는 닿지 못했습니다(2막 전사 AC 8에 0%). +5로 올려 AC 5~7은 75%, AC 8은 50%, AC 9는 25%로 맞힙니다. 피해는 평균 6.5에서 5.5로 낮춰 1-1 전체 압박을 거의 그대로(약 +6%) 두었습니다. 11/22의 "명중 가산은 올리지 않는다" 결정을 바꾼 것입니다.
 - **독 면역**: 거미 계열이라 독에 면역입니다 ([독안개 거미](fog-spider.md#독-면역)). 몬스터 정의의 `poison_immune` 속성이며, 독안개 장판 칸은 이동 경로 비용 0으로 보고 불 장판은 기존대로 피합니다 ([#460](https://github.com/minjunkim-labs/BGLike/issues/460), [#465](https://github.com/minjunkim-labs/BGLike/issues/465)에서 구현).
 
 ## 스킬
