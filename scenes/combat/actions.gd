@@ -421,11 +421,10 @@ func create_oil(source: CombatUnit, center: Vector2i) -> bool:
 
 ## 기름병 던지기(궁수 스킬, 보조 행동, 전투마다 1)와 기름병 아이템(물약 칸 1개, #576). 목표 칸 십자 5칸에 기름을 깐다.
 func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw") -> bool:
-	if (action not in CombatActionRules.OIL_ACTIONS or not _can_act(caster) or not CombatActionRules.has_uses(caster, action)
-		or caster.bonus_action_left <= 0 or not can_aim(caster, action, cell)):
+	if (action not in CombatActionRules.OIL_ACTIONS or not _can_act(caster) or not CombatActionRules.is_ready(caster, action)
+		or not can_aim(caster, action, cell)):
 		return false
-	caster.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
-	CombatActionRules.spend_use(caster, action)
+	CombatActionRules.pay(caster, action)
 	if action == "oil_bottle":
 		logged.emit(tr("%s 기름병 사용") % caster.get_display_name())
 	# 무빙샷 준비는 다른 동작을 실행하면 사라진다(궁수 문서).
@@ -593,7 +592,7 @@ func threat_cells(enemy: CombatUnit) -> Array[Vector2i]:
 ## 행동이 없거나 기절·넘어짐 등으로 기본 공격을 쓸 수 없으면 비어 있으며 엄폐(#358)는 반영하지 않는다.
 func attack_reach_cells(actor: CombatUnit) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	if actor == null or not actor.is_ally or not _can_act(actor) or actor.action_left <= 0:
+	if actor == null or not actor.is_ally or not _can_act(actor) or not CombatActionRules.is_ready(actor, "attack"):
 		return result
 	var movable: Dictionary[Vector2i, int] = reachable_cells(actor)
 	var stands: Array[Vector2i] = [actor.cell]
@@ -661,7 +660,7 @@ func can_move(actor: CombatUnit, destination: Vector2i) -> bool:
 
 func jump_cells(actor: CombatUnit) -> Dictionary[Vector2i, int]:
 	var cells: Dictionary[Vector2i, int] = {}
-	if not _can_act(actor) or actor.bonus_action_left <= 0:
+	if not _can_act(actor) or not CombatActionRules.is_ready(actor, "jump"):
 		return cells
 	for x: int in range(-2, 3):
 		for y: int in range(-2, 3):
@@ -694,23 +693,23 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	if actor.hit_points <= 0:
 		# 기회 공격으로 쓰러져도 점프 비용은 소비한다 (#407 개발 결정).
 		actor.spend_movement(cells[destination])
-		actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+		CombatActionRules.pay(actor, "jump")
 		_finish()
 		return true
 	# 반사신경으로 회피한 점프는 취소된다. 보조 행동은 쓰고 점프의 이동력은 쓰지 않는다(회피의 이동력 1만 쓴 상태).
 	if _dodged(actor, origin):
-		actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+		CombatActionRules.pay(actor, "jump")
 		logged.emit(tr("%s 점프: 회피로 취소, 보조 행동1 소비") % actor.get_display_name())
 		_finish()
 		return true
 	# 괴력의 사내로 멈춘 점프는 비용을 돌려주지 않고 출발 칸에 남는다 (전사 문서).
 	if actor.movement_left == 0:
-		actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+		CombatActionRules.pay(actor, "jump")
 		logged.emit(tr("%s 점프: 이동 정지, 보조 행동1 소비") % actor.get_display_name())
 		_finish()
 		return true
 	actor.spend_movement(cells[destination])
-	actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+	CombatActionRules.pay(actor, "jump")
 	# 반격으로 마지막 적이 쓰러지면 비용만 소비하고 착지하지 않는다 (#407 답 7번).
 	if not is_over():
 		if jump_animation.is_valid():
@@ -728,7 +727,7 @@ func jump_reactors(actor: CombatUnit, destination: Vector2i) -> Array[CombatUnit
 		return reactors
 	for reactor: CombatUnit in units:
 		if (_can_react(reactor) and reactor.is_ally != actor.is_ally
-			and CombatActionRules.belongs_to(reactor, "opportunity") and reactor.reaction_left > 0
+			and CombatActionRules.is_ready(reactor, "opportunity")
 			and grid.leaves_reach(reactor, actor.cell, destination)):
 			reactors.append(reactor)
 	return reactors
@@ -758,7 +757,7 @@ func _collect_move_opportunity(actor: CombatUnit, path: Array[Vector2i],
 	var remaining: Dictionary[CombatUnit, int] = {}
 	for reactor: CombatUnit in units:
 		if (_can_react(reactor) and reactor.is_ally != actor.is_ally
-			and CombatActionRules.belongs_to(reactor, "opportunity") and reactor.reaction_left > 0):
+			and CombatActionRules.is_ready(reactor, "opportunity")):
 			remaining[reactor] = reactor.reaction_left
 	if remaining.is_empty():
 		return
@@ -832,26 +831,14 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	from_cell: Vector2i = Vector2i(-1, -1), check_cover: bool = true) -> bool:
 	if (actor == null or target == null or target.hit_points <= 0
 		or (actor.is_ally == target.is_ally and action != "shove")
-		or not CombatActionRules.belongs_to(actor, action)
+		or CombatActionRules.target_mode(action) != CombatActionRules.TargetMode.TARGET_UNIT
+		or not CombatActionRules.is_ready(actor, action)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
 	# 은신 유닛은 적이 지정할 수 없다. 같은 편(플레이어의 밀치기 등)은 막지 않는다.
 	if target.stealthed and actor.is_ally != target.is_ally:
 		return false
-	match action:
-		"attack":
-			return actor.action_left > 0
-		"cross_slash":
-			return CombatActionRules.has_uses(actor, action) and actor.action_left > 0 and actor.bonus_action_left > 0
-		"steel_charge":
-			return CombatActionRules.has_uses(actor, action) and actor.bonus_action_left > 0 and actor.movement_left >= 1
-		"bow_bash":
-			return actor.bonus_action_left > 0
-		"shove":
-			return actor.bonus_action_left > 0
-		"pull":
-			return actor.action_left > 0 and actor.pull_cooldown == 0
-	return false
+	return true
 
 
 ## 칸 조준 동작이 고를 수 있는 칸 목록. 칸 조준 항목이 없는 동작은 비어 있다.
@@ -892,7 +879,7 @@ func sweep_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
 
 ## 정면은 맵 안의 인접 4칸 중 하나다. 반달에 적이 없어도 고를 수 있다 (#407 답 5a, 9-3 "효과가 없을 때" 비활성의 예외).
 func can_sweep(actor: CombatUnit, facing: Vector2i) -> bool:
-	return (actor != null and CombatActionRules.belongs_to(actor, "sweep") and actor.action_left > 0
+	return (actor != null and CombatActionRules.is_ready(actor, "sweep")
 		and CombatGrid.distance(actor.cell, facing) == 1 and grid.is_inside(facing))
 
 
@@ -921,10 +908,9 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 				if can_whistle(actor, cell):
 					return true
 		"spin":
-			return (CombatActionRules.belongs_to(actor, action) and actor.action_left > 0
-				and not grid.opponents_in_area(actor, 1).is_empty())
+			return CombatActionRules.is_ready(actor, action) and not grid.opponents_in_area(actor, 1).is_empty()
 		"spawn":
-			return (CombatActionRules.has_uses(actor, action) and actor.action_left > 0
+			return (CombatActionRules.is_ready(actor, action)
 				and actor in turns.ordered_units and not grid.empty_neighbors(actor.cell).is_empty()
 				and living_spiderling_count() < CombatActionRules.MAX_SPIDERLINGS)
 		"jump":
@@ -940,22 +926,13 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 					if can_attack_prop(actor, prop):
 						return true
 		"second_wind", "potion":
-			return (CombatActionRules.has_uses(actor, action) and actor.bonus_action_left > 0
-				and actor.hit_points < actor.get_max_hit_points())
-		"holy_veil", "aegisal":
-			return CombatActionRules.belongs_to(actor, action) and actor.bonus_action_left > 0
-		"stealth":
-			return CombatActionRules.has_uses(actor, action) and actor.bonus_action_left > 0
-		"oil_throw", "oil_bottle":
-			return CombatActionRules.has_uses(actor, action) and actor.bonus_action_left > 0 and not aim_cells(actor, action).is_empty()
-		"trick_arrow", "firework_arrow":
-			return (CombatActionRules.has_uses(actor, action) and actor.action_left > 0
-				and not aim_cells(actor, action).is_empty())
-		"battle_cry":
-			return CombatActionRules.has_uses(actor, action) and actor.action_left > 0
+			return CombatActionRules.is_ready(actor, action) and actor.hit_points < actor.get_max_hit_points()
+		"holy_veil", "aegisal", "stealth", "battle_cry":
+			return CombatActionRules.is_ready(actor, action)
+		"oil_throw", "oil_bottle", "trick_arrow", "firework_arrow":
+			return CombatActionRules.is_ready(actor, action) and not aim_cells(actor, action).is_empty()
 		"disengage":
-			return (CombatActionRules.has_uses(actor, action) and actor.bonus_action_left > 0
-				and not actor.disengaged and actor.movement_left > 0)
+			return CombatActionRules.is_ready(actor, action) and not actor.disengaged and actor.movement_left > 0
 	return false
 
 
@@ -982,14 +959,15 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("전투 입력 잠금")
 	if not reaction and (actor != turns.current_unit or not actor.is_ally):
 		return tr("아군의 자기 턴에만 사용")
-	if CombatActionRules.uses_left(actor, action) == 0:
+	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
+	if shortfall == CombatActionRules.Shortfall.USES:
 		if action in CombatActionRules.POTION_ITEM:
 			return tr("보유 물약 없음")
 		return tr("이번 전투의 횟수를 모두 씀") if action in CombatActionRules.USES_PER_COMBAT else tr("이번 막의 횟수를 모두 씀")
-	if ([actor.action_left, actor.bonus_action_left, actor.reaction_left][resource] == 0
-			or action == "cross_slash" and actor.bonus_action_left == 0):
+	if shortfall == CombatActionRules.Shortfall.RESOURCE:
 		return tr("자원을 이미 씀")
-	if action == "steel_charge" and actor.movement_left == 0:
+	# 반응(반사신경)의 이동력은 전투 불능·기절·넘어짐 다음에 알린다.
+	if shortfall == CombatActionRules.Shortfall.MOVEMENT and not reaction:
 		return tr("이동력을 이미 씀")
 	if reaction:
 		if actor.hit_points <= 0:
@@ -998,7 +976,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 			return tr("기절 상태")
 		if actor.fallen:
 			return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
-		if action == "reflex" and actor.movement_left == 0:
+		if shortfall == CombatActionRules.Shortfall.MOVEMENT:
 			return tr("이동력을 이미 씀")
 		return ""
 	if action in ["second_wind", "potion"] and actor.hit_points == actor.get_max_hit_points():
@@ -1034,7 +1012,7 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		if not actor.disengaged and not actor.stealthed:
 			for reactor: CombatUnit in units:
 				if (_can_react(reactor) and reactor.is_ally != actor.is_ally
-					and CombatActionRules.belongs_to(reactor, "opportunity") and reactor.reaction_left > 0
+					and CombatActionRules.is_ready(reactor, "opportunity")
 					and grid.leaves_reach(reactor, actor.cell, step)):
 					await _opportunity_attack(reactor, actor)
 					if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
@@ -1065,7 +1043,7 @@ func attack(actor: CombatUnit, target: CombatUnit) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	_break_stealth(actor)
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
+	CombatActionRules.pay(actor, "attack")
 	changed.emit()
 	await _perform_attack(actor, target, "attack")
 	_arm_moving_shot(actor)
@@ -1118,12 +1096,12 @@ func moving_shot(actor: CombatUnit, cell: Vector2i) -> bool:
 ## 장난스러운 화살(궁수, 행동, 무제한): 칸을 겨눈다. 지능 d6 눈이 속성(1 삐끗, 2~3 물, 4~6 화염)과 피해를 정한다.
 ## 칸에 유닛이 있으면(아군 포함) 솜씨 명중굴림을 하고, 속성은 명중과 무관하게 칸에 닿는다. 유닛 효과(피해·화상·화상 제거)는 명중해야 한다.
 func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
-	if not _can_act(actor) or actor.action_left <= 0 or not can_aim(actor, "trick_arrow", cell):
+	if not _can_act(actor) or not CombatActionRules.is_ready(actor, "trick_arrow") or not can_aim(actor, "trick_arrow", cell):
 		return false
 	busy = true
 	actor.moving_shot_ready = false
 	_break_stealth(actor)
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
+	CombatActionRules.pay(actor, "trick_arrow")
 	changed.emit()
 	var revision: int = _revision
 	var sides: int = actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
@@ -1171,7 +1149,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 ## 폭죽 화살(궁수, 행동, 막당 1): 반경 1의 칸에 화염이 닿아 점화하고, 영역 안의 모든 유닛(아군·자신 포함)이 민첩 내성굴림을 한다.
 ## 피해는 솜씨 d20 두 번의 합 + 레벨 항(한 번만)이고 성공하면 절반이다. 화상은 주지 않는다.
 func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
-	if (not _can_act(actor) or not CombatActionRules.has_uses(actor, "firework_arrow") or actor.action_left <= 0
+	if (not _can_act(actor) or not CombatActionRules.is_ready(actor, "firework_arrow")
 			or not can_aim(actor, "firework_arrow", cell)):
 		return false
 	var area: Array[Vector2i] = aim_area(actor, "firework_arrow", cell)
@@ -1185,8 +1163,7 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	_break_stealth(actor)
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
-	CombatActionRules.spend_use(actor, "firework_arrow")
+	CombatActionRules.pay(actor, "firework_arrow")
 	logged.emit(tr_n("%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d", "%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), cell.x, cell.y, targets.size(), dc])
 	changed.emit()
@@ -1241,7 +1218,7 @@ func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	_break_stealth(actor)
-	actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+	CombatActionRules.pay(actor, "bow_bash")
 	changed.emit()
 	if await _perform_attack(actor, target, "bow_bash") and not is_over() and target.hit_points > 0:
 		if grid.can_shove(actor, target):
@@ -1260,7 +1237,7 @@ func spin(actor: CombatUnit) -> bool:
 	# DC는 시전 때 한 번 정하고 모든 대상의 내성굴림에 쓴다 (동작 유형 기획서 4-2).
 	var dc: int = CombatActionRules.save_dc(actor, "spin")
 	busy = true
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
+	CombatActionRules.pay(actor, "spin")
 	logged.emit(tr_n("%s 회전회오리: 인접 대상 %d명 · DC %d", "%s 회전회오리: 인접 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), targets.size(), dc])
 	changed.emit()
@@ -1305,7 +1282,7 @@ func spawn_spiderling(actor: CombatUnit) -> bool:
 	for slot: ClockSlot in _clock_slots:
 		if slot.anchor == actor:
 			slot.anchor = child
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
+	CombatActionRules.pay(actor, "spawn")
 	logged.emit(tr("%s 새끼 낳기: %s") % [actor.get_display_name(), child.cell])
 	_finish()
 	return true
@@ -1315,8 +1292,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 	if not can_use(actor, action) or action not in CombatActionRules.SELF_TARGET:
 		return false
 	actor.moving_shot_ready = false
-	actor.spend_resource(CombatActionRules.resource_of(action))
-	CombatActionRules.spend_use(actor, action)
+	CombatActionRules.pay(actor, action)
 	match action:
 		"second_wind":
 			_heal(actor, dice.roll(10) + 1, tr("숨 고르기"))
@@ -1371,7 +1347,7 @@ func whistle_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
 
 ## 방향은 맵 안의 인접 4칸 중 하나다. 띠 안에 적이 없어도 고를 수 있다 (휩쓸기·폭죽 화살과 같음, 개발 결정 #500).
 func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
-	return (_can_act(actor) and CombatActionRules.has_uses(actor, "whistle") and actor.action_left > 0
+	return (_can_act(actor) and CombatActionRules.is_ready(actor, "whistle")
 		and CombatGrid.distance(actor.cell, facing) == 1 and grid.is_inside(facing))
 
 
@@ -1384,8 +1360,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	var dc: int = CombatActionRules.save_dc(actor, "whistle")
 	busy = true
 	actor.moving_shot_ready = false
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
-	CombatActionRules.spend_use(actor, "whistle")
+	CombatActionRules.pay(actor, "whistle")
 	logged.emit(tr_n("%s 효시: %d, %d 방향 · 대상 %d명 · DC %d", "%s 효시: %d, %d 방향 · 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), facing.x, facing.y, targets.size(), dc])
 	changed.emit()
@@ -1424,7 +1399,7 @@ func sweep(actor: CombatUnit, facing: Vector2i) -> bool:
 		return false
 	var targets: Array[CombatUnit] = sweep_targets(actor, facing)
 	busy = true
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
+	CombatActionRules.pay(actor, "sweep")
 	logged.emit(tr_n("%s 휩쓸기: 대상 %d명", "%s 휩쓸기: 대상 %d명", targets.size()) % [actor.get_display_name(), targets.size()])
 	swept.emit(actor, facing)
 	changed.emit()
@@ -1441,9 +1416,7 @@ func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not _can_act(actor) or not can_target(actor, target, "cross_slash"):
 		return false
 	busy = true
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
-	actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
-	CombatActionRules.spend_use(actor, "cross_slash")
+	CombatActionRules.pay(actor, "cross_slash")
 	logged.emit(tr("%s 십자 베기: %s") % [actor.get_display_name(), target.get_display_name()])
 	changed.emit()
 	for strike: int in range(2):
@@ -1464,9 +1437,7 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not _can_act(actor) or not can_target(actor, target, "steel_charge"):
 		return false
 	busy = true
-	actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
-	actor.spend_movement(1)
-	CombatActionRules.spend_use(actor, "steel_charge")
+	CombatActionRules.pay(actor, "steel_charge")
 	changed.emit()
 	var origin: Vector2i = target.cell
 	if await _perform_attack(actor, target, "steel_charge") and not is_over():
@@ -1488,7 +1459,7 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not _can_act(actor) or not can_target(actor, target, "pull"):
 		return false
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
+	CombatActionRules.pay(actor, "pull")
 	actor.pull_cooldown = 2
 	last_attack = null
 	var dc: int = CombatActionRules.save_dc(actor, "pull")
@@ -1508,7 +1479,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not _can_act(actor) or not can_target(actor, target, "shove"):
 		return false
 	actor.moving_shot_ready = false
-	actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+	CombatActionRules.pay(actor, "shove")
 	last_attack = null
 	last_save = null
 	var won: bool = not CombatActionRules.shove_saves(actor, target)
@@ -1550,8 +1521,7 @@ func resolve_reflex(cell: Vector2i) -> bool:
 
 ## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수의 상하좌우 빈 칸. 쓸 수 없으면 빈 목록이다.
 func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
-	if (unit == null or not CombatActionRules.belongs_to(unit, "reflex") or unit.reaction_left <= 0
-			or unit.movement_left < 1 or not _can_react(unit) or is_over()):
+	if (unit == null or not CombatActionRules.is_ready(unit, "reflex") or not _can_react(unit) or is_over()):
 		return []
 	return grid.empty_neighbors(unit.cell)
 
@@ -1586,7 +1556,7 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 		prompt += "\n" + tr("명중하면 이동을 멈춥니다.")
 	if not await _ask_reaction(reactor, "opportunity", prompt):
 		return
-	reactor.spend_resource(CombatUnit.TurnResource.REACTION)
+	CombatActionRules.pay(reactor, "opportunity")
 	if not reactor.is_ally:
 		logged.emit(tr("%s 기회 공격: 반응 사용") % reactor.get_display_name())
 	if await _perform_attack(reactor, actor, "opportunity") and brawn and actor.hit_points > 0:
@@ -1597,8 +1567,8 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 
 ## 반격: reactor를 겨눈 인접한 attacker의 명중굴림이 빗나가면 반응을 써서 명중굴림 없이 피해를 준다 (전사 문서).
 func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
-	if not (CombatActionRules.belongs_to(reactor, "counter") and reactor.is_ally != attacker.is_ally
-		and reactor.reaction_left > 0 and _can_react(reactor)
+	if not (CombatActionRules.is_ready(reactor, "counter") and reactor.is_ally != attacker.is_ally
+		and _can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_adjacent(reactor.cell, attacker.cell)):
 		return
 	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(reactor, "counter")
@@ -1606,7 +1576,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		attacker.get_display_name(), CombatUnit.ability_name(ability), reactor.get_ability_sides(ability)]
 	if not await _ask_reaction(reactor, "counter", prompt):
 		return
-	reactor.spend_resource(CombatUnit.TurnResource.REACTION)
+	CombatActionRules.pay(reactor, "counter")
 	if attack_animation.is_valid():
 		await attack_animation.call(reactor, attacker)
 	if reactor.hit_points <= 0 or attacker.hit_points <= 0 or is_over():
@@ -1652,8 +1622,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	var cell: Vector2i = _reflex_cell
 	if target.hit_points <= 0 or is_over():
 		return true
-	target.spend_resource(CombatUnit.TurnResource.REACTION)
-	target.spend_movement(1)
+	CombatActionRules.pay(target, "reflex")
 	feedback.emit(target, tr("회피"))
 	# 기름 칸을 떠나기 직전에 미끌거림을 굴린다. 실패하면 회피는 성립하고 이동만 취소되어 그 자리에서 넘어진다.
 	if not grounds.try_leave_oil(target):
@@ -1850,8 +1819,10 @@ func cast_fog(caster: CombatUnit, cell: Vector2i) -> bool:
 	if area.is_empty():
 		return false
 	var dc: int = CombatActionRules.save_dc(caster, "fog")
-	if not caster.spend_resource(CombatUnit.TurnResource.ACTION):
+	# 독안개는 AI가 고른 시전자에게 쓰는 기본 동작이라 직업은 보지 않고 행동만 본다.
+	if caster.action_left == 0:
 		return false
+	CombatActionRules.pay(caster, "fog")
 	grounds.place_fog(caster, cell, area, dc)
 	return true
 
