@@ -831,15 +831,14 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	from_cell: Vector2i = Vector2i(-1, -1), check_cover: bool = true) -> bool:
 	if (actor == null or target == null or target.hit_points <= 0
 		or (actor.is_ally == target.is_ally and action != "shove")
-		or not CombatActionRules.belongs_to(actor, action)
+		or CombatActionRules.target_mode(action) != CombatActionRules.TargetMode.TARGET_UNIT
+		or not CombatActionRules.is_ready(actor, action)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
 	# 은신 유닛은 적이 지정할 수 없다. 같은 편(플레이어의 밀치기 등)은 막지 않는다.
 	if target.stealthed and actor.is_ally != target.is_ally:
 		return false
-	# 칸을 겨누는 장난스러운 화살도 grid는 거리를 보지만, 유닛 지정 동작이 아니다.
-	return (CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.TARGET_UNIT
-		and CombatActionRules.is_ready(actor, action))
+	return true
 
 
 ## 칸 조준 동작이 고를 수 있는 칸 목록. 칸 조준 항목이 없는 동작은 비어 있다.
@@ -1820,8 +1819,10 @@ func cast_fog(caster: CombatUnit, cell: Vector2i) -> bool:
 	if area.is_empty():
 		return false
 	var dc: int = CombatActionRules.save_dc(caster, "fog")
-	if not caster.spend_resource(CombatUnit.TurnResource.ACTION):
+	# 독안개는 AI가 고른 시전자에게 쓰는 기본 동작이라 직업은 보지 않고 행동만 본다.
+	if caster.action_left == 0:
 		return false
+	CombatActionRules.pay(caster, "fog")
 	grounds.place_fog(caster, cell, area, dc)
 	return true
 

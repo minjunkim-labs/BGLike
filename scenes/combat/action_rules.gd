@@ -274,11 +274,6 @@ static func uses_left(actor: CombatUnit, action: String) -> int:
 	return int(actor.get(USE_COUNTERS[action])) if action in USE_COUNTERS else -1
 
 
-## 직업이 쓸 수 있고 횟수가 남았는지. 턴 자원과 대상은 확인하지 않는다. 비용까지 보려면 is_ready를 쓴다.
-static func has_uses(actor: CombatUnit, action: String) -> bool:
-	return belongs_to(actor, action) and (uses_left(actor, action) != 0)
-
-
 ## 동작을 지금 쓰지 못하게 하는 비용 쪽 이유(#841). 대상·조준·기절·넘어짐·자기 턴은 보지 않는다.
 ## 순서는 사용 불가 이유 문구의 우선순위다(횟수 → 턴 자원 → 이동력 → 직업 → 쉬는 턴).
 enum Shortfall {
