@@ -1,7 +1,7 @@
 extends SceneTree
 ## 실제 몬스터 수치와 #702의 규칙 변경(새끼 거미 상한, 보스 기름 면역, 독 틱 피해)을 검사한다.
 ## 다른 검사는 MonsterBaseline으로 튜닝 이전 값을 가정하므로, 지금 쓰는 값은 이 파일만 확인한다.
-## 값의 근거는 docs/planning/monster-tuning-draft-2026-11.md 9장이다.
+## 값의 근거는 docs/design/combat/ability.md 7장과 docs/design/monsters/ 문서다.
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 
