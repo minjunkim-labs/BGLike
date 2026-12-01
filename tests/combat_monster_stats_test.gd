@@ -29,6 +29,7 @@ func _run() -> void:
 	_test_stat_table()
 	_test_overload_thresholds()
 	_test_slip_chances()
+	_test_spiderling_hit_chances()
 	_test_spiderling_cap()
 	await _test_boss_oil_immunity()
 	await _test_poison_tick_damage()
@@ -64,7 +65,7 @@ func _sides(unit: CombatUnit) -> Array[int]:
 ## 몬스터마다 [종류, HP, AC, 공격 가산, 피해 보정, 이동력, 능력치 주사위(힘·민첩·솜씨·지능·의지·건강)].
 func _test_stat_table() -> void:
 	var table: Array = [
-		[CombatUnit.Kind.SPIDERLING, 1, 4, 3, 4, 12, [4, 4, 8, 4, 4, 4]],
+		[CombatUnit.Kind.SPIDERLING, 1, 4, 5, 3, 12, [4, 4, 8, 4, 4, 4]],
 		[CombatUnit.Kind.WARRIOR, 44, 7, 3, 6, 8, [10, 6, 8, 4, 4, 4]],
 		[CombatUnit.Kind.ARCHER, 28, 7, 2, 6, 8, [4, 10, 8, 4, 4, 4]],
 		[CombatUnit.Kind.MOTHER_SPIDER, 40, 6, 3, 7, 6, [8, 6, 8, 4, 6, 8]],
@@ -100,6 +101,15 @@ func _test_slip_chances() -> void:
 		var chance: float = CombatChecks.save_chance(unit.get_ability_sides(CombatUnit.Ability.FINESSE),
 			unit.get_defense_bonus(), CombatGrounds.SLIP_DC, CombatChecks.RollMode.NORMAL)
 		_check(is_equal_approx(chance, pair[1]), "%s 미끌거림 버팀 %.3f (실제 %.3f)" % [unit.get_display_name(), pair[1], chance])
+
+
+## 새끼 거미의 명중률. 힘 d4의 1은 절대실패면이라 상한은 75%이고, 명중 가산 +5면 AC 8 전사도 50%로 맞힌다.
+func _test_spiderling_hit_chances() -> void:
+	var spiderling: CombatUnit = _enemy(CombatUnit.Kind.SPIDERLING)
+	for pair: Array in [[5, 0.75], [6, 0.75], [7, 0.75], [8, 0.5], [9, 0.25], [10, 0.0]]:
+		var chance: float = CombatChecks.hit_chance(spiderling.get_ability_sides(CombatUnit.Ability.STRENGTH),
+			spiderling.get_attack_bonus(), pair[0], CombatChecks.RollMode.NORMAL)
+		_check(is_equal_approx(chance, pair[1]), "새끼 거미 → AC %d 명중률 %.3f (실제 %.3f)" % [pair[0], pair[1], chance])
 
 
 func _fixture(extra_spiderlings: int) -> Dictionary:
