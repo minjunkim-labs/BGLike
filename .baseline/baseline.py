@@ -1714,13 +1714,15 @@ def cmd_review_preflight(args):
     return 0
 
 
-def gh_graphql(query, **fields):
+def gh_graphql(query, token=None, **fields):
     """GitHub GraphQL, for local runs. Only the merge queue and review threads need it (no REST endpoint). Cloud
-    proxies block it: a cloud session asks the enqueue workflow and uses the proxy's `ccr` review-thread routes."""
+    proxies block it: a cloud session asks the enqueue workflow and uses the proxy's `ccr` review-thread routes.
+    token, when given, replaces GH_TOKEN for this one call."""
     argv = ["gh", "api", "graphql", "-f", f"query={query}"]
     for key, value in fields.items():
         argv += ["-F" if isinstance(value, int) else "-f", f"{key}={value}"]
-    result = subprocess.run(argv, capture_output=True)
+    env = {**os.environ, "GH_TOKEN": token} if token else None
+    result = subprocess.run(argv, capture_output=True, env=env)
     data = json.loads(result.stdout or b"{}") if not result.returncode else {}
     if result.returncode or data.get("errors") or "data" not in data:
         raise OSError(f"gh api graphql: {data.get('errors') or result.stderr.decode('utf-8', 'replace').strip()}")
@@ -2057,7 +2059,10 @@ def enqueue_now(repo, number, sha, remote):
     if problems:
         return 1, [f"enqueue: 넣지 않는다: {problem if problem.isprintable() else json.dumps(problem)}"
                    for problem in problems] + heard
-    gh_graphql(ENQUEUE, id=node, sha=sha)
+    # GitHub starts no workflow for an event made with the workflow's own GITHUB_TOKEN, so a queue entry made with it
+    # never gets its `merge_group` run and drops out at the check timeout. The enqueue workflow passes a GitHub App
+    # token here for this one call; every other call (and the answer comment) stays the Actions bot's.
+    gh_graphql(ENQUEUE, token=os.environ.get("BASELINE_QUEUE_TOKEN") or None, id=node, sha=sha)
     return 0, [f"enqueue: {repo}#{number}을 {sha}로 머지 큐에 넣었다"] + heard
 
 
