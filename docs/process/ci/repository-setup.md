@@ -23,6 +23,16 @@ CodeQL은 default setup이다(repo-baseline 템플릿 기본값 `configured`). �
 [공식 지원 목록](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-code-scanning)에 GDScript가 없다. 게임 코드는 기존 Godot 검사와 독립 리뷰로 확인한다.
 분석·업로드의 ref·SHA를 확인한다. PR과 main 경고를 구분한다. 결함은 수정하고 오탐은 기록한다. 자동 dismissal은 하지 않는다.
 
+## 머지 큐 토큰
+
+`/enqueue` 댓글로 큐에 넣는 `enqueue.yml`은 큐 호출에만 GitHub App 토큰을 쓴다. GitHub은 `GITHUB_TOKEN`이 만든 이벤트로 workflow를 시작하지 않아서, 그 토큰으로 넣으면 `merge_group` CI가 돌지 않고 큐 시간 제한 뒤 빠진다. 검사와 답 댓글은 그대로 `github-actions[bot]`이 한다.
+
+- App: Repository permissions의 Contents, Pull requests, Merge queues를 Read and write로 둔다. Webhook은 끈다. 이 저장소에만 설치한다.
+- Actions 변수 `ENQUEUE_APP_CLIENT_ID`: App의 Client ID. 조직 수준 변수·Secret으로 두어도 된다. 없으면 토큰 단계를 건너뛰고 `GITHUB_TOKEN`으로 넣으며, 답 댓글에 알림 줄이 붙는다.
+- Actions Secret `ENQUEUE_APP_PRIVATE_KEY`: App private key(.pem 전체). 토큰을 만들지 못하면 큐에 넣지 않고 실행 실패로 답한다.
+
+`.baseline/baseline.py`의 토큰 전달은 repo-baseline에도 들어가야 다음 `upgrade`에서 사라지지 않는다.
+
 ## 리뷰·배포 경계
 
 2026-10-26부터 Bugbot 전용 파일·검사·실행 요구를 제거하고 자체 리뷰를 사용한다. 고유 기준은 [REVIEW.md](../../../REVIEW.md)와 리뷰 자료 선택 표에 보존한다. 서버 서비스·계정 연결은 변경하지 않는다.
