@@ -117,7 +117,7 @@ func _run() -> void:
 	await _test_last_kill_slowmo()
 	monitoring = false
 	if observer != null:
-		_check(observer.last_error == OK and observer.frame_count > 0, "Forward+ 원본 프레임 저장")
+		_check(observer.last_error == OK and observer.frame_count > 0, "원본 프레임 저장")
 		observer.stop()
 	var problems: Array[String] = ScriptedDice.finish()
 	_check(problems.is_empty(), "준비한 주사위 모두 소비: %s" % str(problems))

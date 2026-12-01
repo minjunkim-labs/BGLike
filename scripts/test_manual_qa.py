@@ -80,7 +80,7 @@ class ManualQATests(unittest.TestCase):
         self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.7.2.stable.official.fixture; '
                                'else case "$*" in *--check-only*) ;; *) echo "SCRIPT ERROR: Invalid assignment"; '
                                'echo FIXTURE_SETUP_PASS ;; esac; fi\n')
-        with patch.object(qa, "launch", side_effect=self.native_fixture("Forward+\n[CAPTURE_CHECK] PASS:\n")) as launch, \
+        with patch.object(qa, "launch", side_effect=self.native_fixture("Compatibility\n[CAPTURE_CHECK] PASS:\n")) as launch, \
                 patch.object(qa, "stop_native"):
             with self.assertRaisesRegex(ValueError, "Preflight failed"):
                 qa.run_case(self.app, self.case, self.directory, self.state)
@@ -106,7 +106,7 @@ class ManualQATests(unittest.TestCase):
                                '*--fixture-precheck*) echo FIXTURE_SETUP_PASS ;; *) exit 9 ;; esac; fi\n')
         self.prepare_plan()
         qa.load_plan(self.plan)
-        launch = self.run_case("Metal - Forward+\n[CAPTURE_CHECK] PASS:\n")
+        launch = self.run_case("OpenGL API 4.1 Metal - Compatibility\n[CAPTURE_CHECK] PASS:\n")
         launch.assert_called_once()
         attempt = self.directory / "compact/1"
         self.assertEqual((attempt / "preflight.log").read_text().strip(), "PARSE_OK")
@@ -159,7 +159,7 @@ class ManualQATests(unittest.TestCase):
         self.assertEqual(self.state["cases"]["compact"]["status"], "failed")
 
     def test_success_needs_visual_review_and_stops_launcher(self):
-        self.run_case("Metal - Forward+\n[CAPTURE_CHECK] PASS: review original frames\n")
+        self.run_case("OpenGL API 4.1 Metal - Compatibility\n[CAPTURE_CHECK] PASS: review original frames\n")
         saved = json.loads((self.directory / "state.json").read_text())
         self.assertEqual(saved["cases"]["compact"]["status"], "awaiting_review")
         self.assertEqual(saved["cases"]["compact"]["attempts"][-1]["png_sizes"], {})
@@ -170,7 +170,7 @@ class ManualQATests(unittest.TestCase):
     def test_error_overrides_later_positive_events(self):
         for error in ("ERROR: Native scrollbar drag moves content", "SCRIPT ERROR: runtime", "QA: 5 checks, 2 failures"):
             with self.subTest(error=error), self.assertRaisesRegex(ValueError, "Godot error"):
-                self.run_case(f"Metal - Forward+\n{error}\nQA_SCROLLED_RIGHT\n[CAPTURE_CHECK] PASS:\n")
+                self.run_case(f"OpenGL API 4.1 Metal - Compatibility\n{error}\nQA_SCROLLED_RIGHT\n[CAPTURE_CHECK] PASS:\n")
             self.assertEqual(self.state["cases"]["compact"]["status"], "failed")
 
     def test_exit_without_marker_and_timeout_fail(self):
@@ -186,14 +186,20 @@ class ManualQATests(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 qa.run_case(self.app, self.case, self.directory, self.state)
         self.assertEqual(self.state["cases"]["compact"]["status"], "interrupted")
-        self.run_case("Forward+\n[CAPTURE_CHECK] PASS:\n")
+        self.run_case("Compatibility\n[CAPTURE_CHECK] PASS:\n")
         attempts = self.state["cases"]["compact"]["attempts"]
         self.assertEqual([Path(item["directory"]).name for item in attempts], ["1", "2"])
         self.assertEqual([item["status"] for item in attempts], ["interrupted", "awaiting_review"])
         self.assertTrue(all((Path(item["directory"]) / "preflight.log").exists() for item in attempts))
 
+    def test_success_without_compatibility_renderer_is_rejected(self):
+        # #839: a fallback or leftover Forward+ run is not evidence for the shipped renderer.
+        with self.assertRaisesRegex(ValueError, "Compatibility renderer startup evidence missing"):
+            self.run_case("Metal - Forward+\n[CAPTURE_CHECK] PASS:\n")
+        self.assertEqual(self.state["cases"]["compact"]["status"], "failed")
+
     def test_interruption_after_launch_stops_owned_launcher(self):
-        with patch.object(qa, "launch", side_effect=self.native_fixture("Forward+\n")), \
+        with patch.object(qa, "launch", side_effect=self.native_fixture("Compatibility\n")), \
                 patch.object(qa, "stop_native"), patch.object(qa, "ERROR") as errors:
             errors.search.side_effect = [None, KeyboardInterrupt()]
             with self.assertRaises(KeyboardInterrupt):
@@ -207,21 +213,21 @@ class ManualQATests(unittest.TestCase):
         def shutdown(_app, log):
             with log.open("a") as output:
                 output.write("ERROR: late failure\n")
-        with patch.object(qa, "launch", side_effect=self.native_fixture("Forward+\n[CAPTURE_CHECK] PASS:\n")), \
+        with patch.object(qa, "launch", side_effect=self.native_fixture("Compatibility\n[CAPTURE_CHECK] PASS:\n")), \
                 patch.object(qa, "stop_native", side_effect=shutdown):
             with self.assertRaisesRegex(ValueError, "shutdown"):
                 qa.run_case(self.app, self.case, self.directory, self.state)
         self.assertEqual(self.state["cases"]["compact"]["status"], "failed")
 
     def test_interruption_during_cleanup_is_not_reviewable(self):
-        with patch.object(qa, "launch", side_effect=self.native_fixture("Forward+\n[CAPTURE_CHECK] PASS:\n")), \
+        with patch.object(qa, "launch", side_effect=self.native_fixture("Compatibility\n[CAPTURE_CHECK] PASS:\n")), \
                 patch.object(qa, "stop_native", side_effect=KeyboardInterrupt):
             with self.assertRaises(KeyboardInterrupt):
                 qa.run_case(self.app, self.case, self.directory, self.state)
         self.assertEqual(self.state["cases"]["compact"]["status"], "interrupted")
 
     def test_cleanup_failure_still_reaps_launcher(self):
-        with patch.object(qa, "launch", side_effect=self.native_fixture("Forward+\n[CAPTURE_CHECK] PASS:\n")), \
+        with patch.object(qa, "launch", side_effect=self.native_fixture("Compatibility\n[CAPTURE_CHECK] PASS:\n")), \
                 patch.object(qa, "stop_native", side_effect=RuntimeError("Owned Godot instance did not stop")):
             with self.assertRaisesRegex(RuntimeError, "did not stop"):
                 qa.run_case(self.app, self.case, self.directory, self.state)
@@ -235,13 +241,13 @@ class ManualQATests(unittest.TestCase):
             qa.launch(self.app, self.case, self.root / "game.log", self.root / "frames")
         command = launch.call_args.args[0]
         self.assertEqual(command[:4], ["open", "-g", "-n", "-W"])
-        self.assertIn("forward_plus", command)
+        self.assertIn("gl_compatibility", command)
         self.assertIn("1280x720", command)
 
     def test_foreground_game_is_stopped_and_kill_failure_recorded(self):
         for failure in (None, RuntimeError("Owned Godot instance did not stop")):
             with self.subTest(failure=failure), \
-                    patch.object(qa, "launch", side_effect=self.native_fixture("Metal - Forward+\n")), \
+                    patch.object(qa, "launch", side_effect=self.native_fixture("OpenGL API 4.1 Metal - Compatibility\n")), \
                     patch.object(qa, "frontmost_pid", return_value=4242), \
                     patch.object(qa, "native_pids", return_value=[4242]), \
                     patch.object(qa, "stop_native", side_effect=failure) as stop:
@@ -256,12 +262,12 @@ class ManualQATests(unittest.TestCase):
 
     def test_other_frontmost_app_does_not_stop_game(self):
         with patch.object(qa, "frontmost_pid", return_value=1), patch.object(qa, "native_pids", return_value=[4242]):
-            self.run_case("Metal - Forward+\n[CAPTURE_CHECK] PASS:\n")
+            self.run_case("OpenGL API 4.1 Metal - Compatibility\n[CAPTURE_CHECK] PASS:\n")
         self.assertEqual(self.state["cases"]["compact"]["status"], "awaiting_review")
 
     def test_run_records_png_pixel_size_and_accept_preserves_it(self):
         self.prepare_plan()
-        with patch.object(qa, "launch", side_effect=self.native_fixture("Forward+\n[CAPTURE_CHECK] PASS:\n", png=PNG)), \
+        with patch.object(qa, "launch", side_effect=self.native_fixture("Compatibility\n[CAPTURE_CHECK] PASS:\n", png=PNG)), \
                 patch.object(qa, "stop_native"):
             self.assertEqual(self.cli("run", "--mode", "macos", "--app", str(self.app)), 0)
         _, state = qa.session(self.plan, self.directory, "macos")
@@ -287,7 +293,7 @@ class ManualQATests(unittest.TestCase):
         evidence.write_text("A success marker cannot make an invalid PNG reviewable")
         for png in invalid:
             with self.subTest(png=png[:24]), patch.object(qa, "launch", side_effect=self.native_fixture(
-                    "Forward+\n[CAPTURE_CHECK] PASS:\n", png=png)), patch.object(qa, "stop_native") as stop:
+                    "Compatibility\n[CAPTURE_CHECK] PASS:\n", png=png)), patch.object(qa, "stop_native") as stop:
                 self.assertEqual(self.cli("run", "--mode", "macos", "--app", str(self.app)), 1)
                 _, state = qa.session(self.plan, self.directory, "macos")
                 entry = state["cases"]["compact"]
@@ -299,7 +305,7 @@ class ManualQATests(unittest.TestCase):
     def test_approved_foreground_case_records_consent_and_still_requires_review(self):
         self.case["foreground_approval"] = "User allowed focus for compact only, 2026-10-26"
         self.prepare_plan()
-        with patch.object(qa, "launch", side_effect=self.native_fixture("Metal - Forward+\n[CAPTURE_CHECK] PASS:\n")) as launch, \
+        with patch.object(qa, "launch", side_effect=self.native_fixture("OpenGL API 4.1 Metal - Compatibility\n[CAPTURE_CHECK] PASS:\n")) as launch, \
                 patch.object(qa, "frontmost_pid", return_value=4242), \
                 patch.object(qa, "native_pids", return_value=[4242]), patch.object(qa, "stop_native") as stop:
             self.assertEqual(self.cli("run", "--mode", "macos", "--app", str(self.app)), 0)
@@ -315,14 +321,14 @@ class ManualQATests(unittest.TestCase):
         approved = dict(self.case, foreground_approval="User allowed compact only, 2026-10-26")
         with patch.object(qa, "frontmost_pid", return_value=4242), \
                 patch.object(qa, "native_pids", return_value=[4242]), patch.object(qa, "stop_native") as stop:
-            with patch.object(qa, "launch", side_effect=self.native_fixture("Metal - Forward+\n[CAPTURE_CHECK] PASS:\n")):
+            with patch.object(qa, "launch", side_effect=self.native_fixture("OpenGL API 4.1 Metal - Compatibility\n[CAPTURE_CHECK] PASS:\n")):
                 qa.run_case(self.app, approved, self.directory, self.state)
                 other = dict(self.case, id="other")
                 self.state["cases"]["other"] = {"status": "not_run", "attempts": []}
                 with self.assertRaisesRegex(ValueError, "frontmost"):
                     qa.run_case(self.app, other, self.directory, self.state)
             with patch.object(qa, "launch", side_effect=self.native_fixture(
-                    "Metal - Forward+\nSCRIPT ERROR: fixture failed\n[CAPTURE_CHECK] PASS:\n")):
+                    "OpenGL API 4.1 Metal - Compatibility\nSCRIPT ERROR: fixture failed\n[CAPTURE_CHECK] PASS:\n")):
                 with self.assertRaisesRegex(ValueError, "Godot error"):
                     qa.run_case(self.app, approved, self.directory, self.state)
         self.assertEqual(self.state["cases"]["other"]["status"], "failed")
@@ -368,7 +374,8 @@ class ManualQATests(unittest.TestCase):
         self.assertIn("-screen 0 1280x720x24", command)
         self.assertNotIn("open", command)
         self.assertNotIn("--manual", command)
-        for flag, value in (("--rendering-method", "forward_plus"), ("--resolution", "1280x720"),
+        for flag, value in (("--rendering-method", "gl_compatibility"), ("--rendering-driver", "opengl3"),
+                            ("--resolution", "1280x720"),
                             ("--log-file", "/out/game.log")):
             self.assertEqual(command[command.index(flag) + 1], value)
         self.assertEqual(command[-2:], ["--capture-dir=/out/frames", "--profile=compact"])
@@ -383,7 +390,7 @@ class ManualQATests(unittest.TestCase):
                 patch.object(qa.subprocess, "check_output", return_value="4.7.2.stable.official.fixture"), \
                 patch.object(qa, "preflight") as preflight, \
                 patch.object(qa, "launch_offscreen", side_effect=self.offscreen_fixture(
-                    "Vulkan - Forward+ - llvmpipe\nCombat capture: 9 checks, 0 failures\n")), \
+                    "OpenGL API 4.5 Mesa - Compatibility - llvmpipe\nCombat capture: 9 checks, 0 failures\n")), \
                 patch.object(qa, "stop_container") as stop, patch.object(qa, "launch") as native:
             self.case["success_marker"] = "0 failures"
             qa.run_case(self.app, self.case, self.directory, self.state, offscreen=True)
@@ -411,7 +418,7 @@ class ManualQATests(unittest.TestCase):
         launcher = Mock(pid=999999)
 
         def exit_after_marker():
-            log.write_text("Vulkan - Forward+ - llvmpipe\n[CAPTURE_CHECK] PASS:\n")
+            log.write_text("OpenGL API 4.5 Mesa - Compatibility - llvmpipe\n[CAPTURE_CHECK] PASS:\n")
             return 0
         launcher.poll.side_effect = exit_after_marker
         with patch.object(qa, "launch", return_value=launcher), patch.object(qa, "stop_native"):
