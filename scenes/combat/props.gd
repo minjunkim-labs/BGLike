@@ -59,8 +59,8 @@ func can_attack(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
 	var host: Object = _host()
 	var grid: CombatGrid = host.grid
 	if (not is_instance_valid(actor) or host.turns == null or actor not in host.units
-		or not host._can_act(actor) or host.turns.is_turn_finished(actor) or actor.action_left <= 0
-		or not CombatActionRules.belongs_to(actor, "attack")
+		or not host._can_act(actor) or host.turns.is_turn_finished(actor)
+		or not CombatActionRules.is_ready(actor, "attack")
 		or prop == null or prop not in grid.props or prop.hit_points <= 0):
 		return false
 	return (grid.in_range(actor.cell, prop.cell, actor.get_attack_range())
@@ -90,7 +90,7 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		return false
 	actor.moving_shot_ready = false
 	host._break_stealth(actor)
-	actor.spend_resource(CombatUnit.TurnResource.ACTION)
+	CombatActionRules.pay(actor, "attack")
 	host.last_damage_rolls.clear()
 	# 나무 상자·바위 공격도 기본 공격이라 애기살 1발을 쓴다. 바위는 피해 굴림이 없다.
 	var aegisal: bool = host._spend_aegisal(actor, "attack")

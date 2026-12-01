@@ -75,8 +75,7 @@ func _pull_approach_cell(actor: CombatUnit, actions: CombatActions,
 
 
 func _try_pull(actor: CombatUnit, actions: CombatActions, pause: Callable, turn: _TurnState) -> bool:
-	if (not CombatActionRules.belongs_to(actor, "pull") or actor.pull_cooldown > 0
-		or actor.action_left == 0):
+	if not CombatActionRules.is_ready(actor, "pull"):
 		return false
 	var targets: Array[CombatUnit] = []
 	for candidate: CombatUnit in _targets(actor, actions):
@@ -133,7 +132,7 @@ func _warrior_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, f
 
 ## 독안개 거미: 유효한 시전이 2건 미만이면 독안개를 쓰고 그 턴은 끝난다. 아니면 가장 가까운 아군에게 가서 기본 공격한다.
 func _fog_spider_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, turn: _TurnState) -> void:
-	if actions.fog_cast_count(actor) < 2 and actor.action_left > 0 and await _try_fog(actor, actions, pause, turn):
+	if actions.fog_cast_count(actor) < 2 and CombatActionRules.is_ready(actor, "fog") and await _try_fog(actor, actions, pause, turn):
 		return
 	await _warrior_turn(actor, actions, pause, _walk_nearest(actor, actions)[0], turn)
 

@@ -1180,7 +1180,84 @@ func _test_prop_animation_hook() -> void:
 		"prop_animation 중 전투가 초기화되면 공격을 중단하고 새 전투를 건드리지 않는다")
 
 
+# 동작 비용 표(#841): 모든 동작·유닛 종류에서 준비 판정과 지불이 GROUPS·EXTRA_COSTS·횟수 정의와 같다.
+func _test_action_cost_table() -> void:
+	var actions: Array[String] = ["fog"]
+	for group: Array in CombatActionRules.GROUPS:
+		actions.append_array(group)
+	var covered: Dictionary[String, bool] = {}
+	for kind: int in CombatUnit.Kind.values():
+		for ally: bool in [true, false]:
+			for action: String in actions:
+				var unit: CombatUnit = _cost_unit(kind as CombatUnit.Kind, ally)
+				var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(kind), "아군" if ally else "적"]
+				var owned: bool = CombatActionRules.belongs_to(unit, action)
+				var uses: int = CombatActionRules.uses_left(unit, action)
+				var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(unit, action)
+				_check(CombatActionRules.is_ready(unit, action) == (shortfall == CombatActionRules.Shortfall.NONE),
+					"%s: is_ready는 부족 항목이 없을 때만 참" % label)
+				if not owned:
+					_check(shortfall != CombatActionRules.Shortfall.NONE, "%s: 직업에 없는 동작은 준비되지 않음" % label)
+					continue
+				if uses == 0:
+					_check(shortfall == CombatActionRules.Shortfall.USES, "%s: 횟수가 없으면 USES" % label)
+					continue
+				_check(shortfall == CombatActionRules.Shortfall.NONE, "%s: 새 턴의 전체 자원이면 준비됨" % label)
+				covered[action] = true
+				var resource: CombatUnit.TurnResource = CombatActionRules.resource_of(action)
+				var bonus: bool = CombatActionRules.EXTRA_COSTS.get(action) == "bonus_action"
+				var before: Array[int] = [unit.action_left, unit.bonus_action_left, unit.reaction_left]
+				var movement: int = unit.movement_left
+				CombatActionRules.pay(unit, action)
+				var expected: Array[int] = before.duplicate()
+				expected[resource] -= 1
+				if bonus:
+					expected[CombatUnit.TurnResource.BONUS_ACTION] -= 1
+				_check([unit.action_left, unit.bonus_action_left, unit.reaction_left] == expected,
+					"%s: 지불은 묶음 자원과 함께 쓰는 보조 행동만 1씩 줄임" % label)
+				_check(unit.movement_left == movement - CombatActionRules.movement_cost(action),
+					"%s: 지불은 고정 이동력만큼 줄임" % label)
+				_check(CombatActionRules.uses_left(unit, action) == (uses - 1 if uses > 0 else -1),
+					"%s: 지불은 횟수를 1 줄이고 무제한은 그대로" % label)
+				# 하나씩 모자라게 만들면 그 항목을 알린다.
+				var short: CombatUnit = _cost_unit(kind as CombatUnit.Kind, ally)
+				short.set(["action_left", "bonus_action_left", "reaction_left"][resource], 0)
+				_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.RESOURCE,
+					"%s: 묶음 자원이 없으면 RESOURCE" % label)
+				if bonus:
+					short = _cost_unit(kind as CombatUnit.Kind, ally)
+					short.bonus_action_left = 0
+					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.RESOURCE,
+						"%s: 함께 쓰는 보조 행동이 없으면 RESOURCE" % label)
+				if CombatActionRules.movement_cost(action) > 0:
+					short = _cost_unit(kind as CombatUnit.Kind, ally)
+					short.movement_left = 0
+					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.MOVEMENT,
+						"%s: 이동력이 없으면 MOVEMENT" % label)
+				if action == "pull":
+					short = _cost_unit(kind as CombatUnit.Kind, ally)
+					short.pull_cooldown = 1
+					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.COOLDOWN,
+						"%s: 쉬는 턴이면 COOLDOWN" % label)
+	for action: String in ["attack", "cross_slash", "steel_charge", "jump", "reflex", "counter", "opportunity", "pull",
+			"spawn", "spin", "fog", "firework_arrow", "oil_throw", "whistle", "stealth", "second_wind", "disengage"]:
+		_check(covered.has(action), "동작 비용 표가 %s의 지불을 확인함" % action)
+
+
+func _cost_unit(kind: CombatUnit.Kind, ally: bool) -> CombatUnit:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.kind = kind
+	unit.is_ally = ally
+	unit.hit_points = unit.get_max_hit_points()
+	CombatActionRules.restore_uses(unit)
+	CombatActionRules.restore_combat_uses(unit)
+	ScriptedDice.start_turn(unit)
+	_created.append(unit)
+	return unit
+
+
 func _run() -> void:
+	_test_action_cost_table()
 	await _test_rock_roll()
 	await _test_rock_geometry()
 	await _test_rock_collisions()
