@@ -31,7 +31,7 @@ CodeQL은 default setup이다(repo-baseline 템플릿 기본값 `configured`). �
 - Actions 변수 `ENQUEUE_APP_CLIENT_ID`: App의 Client ID. Secret이 아니라 변수(저장소 또는 조직 수준)로 둔다. 없으면 토큰 단계를 건너뛰고 `GITHUB_TOKEN`으로 넣으며, 답 댓글에 알림 줄이 붙는다.
 - Actions Secret `ENQUEUE_APP_PRIVATE_KEY`: App private key(.pem 전체). 저장소 또는 조직 수준 Secret으로 둔다. 토큰을 만들지 못하면 큐에 넣지 않고 실행 실패로 답한다.
 
-`.baseline/baseline.py`의 토큰 전달은 repo-baseline에도 들어가야 다음 `upgrade`에서 사라지지 않는다.
+이 저장소는 minjunkim-labs 조직에 설치한 App `minjunkim-enqueue`와 조직 수준 변수·Secret을 쓴다. 개인 계정 저장소는 조직 값을 받지 못하므로 같은 이름을 저장소 수준에 둔다. 토큰 전달은 repo-baseline에도 들어가 있어 `upgrade` 뒤에도 남는다.
 
 ## 리뷰·배포 경계
 
