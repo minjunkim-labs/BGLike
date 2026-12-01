@@ -62,7 +62,7 @@
 
 ## `tests/` 수동 QA·보조 스크립트
 
-`*_qa.gd` 9개는 [manual_qa.py](../../scripts/manual_qa.py)(또는 `qa_movement.py`)로 실행하는 Forward+ 확인 사례이며, `make godot-check` 전체 실행에서는 `--check-only` 문법 검사 대상에 포함됩니다.
+`*_qa.gd` 10개는 [manual_qa.py](../../scripts/manual_qa.py)(또는 `qa_movement.py`)로 실행하는 Forward+ 확인 사례이며, `make godot-check` 전체 실행에서는 `--check-only` 문법 검사 대상에 포함됩니다. `frame_time_qa.gd`만은 사례가 아니라 헤드리스로 직접 실행하는 측정 명령입니다.
 
 | 파일 | 역할 |
 | --- | --- |
@@ -72,4 +72,5 @@
 | `presentation_qa.gd`, `soak_qa.gd` | macOS 입력 전환·장기 AI 관찰 |
 | `combat_ui_qa.gd`, `fog_spider_qa.gd`, `overload_burn_qa.gd` | UI·독안개 거미·과부하 화상 수동 사례 |
 | `movement_qa.gd` | PCK 이동 후조건 검증(`qa_movement.py`) |
+| `frame_time_qa.gd` | 전투 이동 중 칸 도착 프레임 시간 측정(#836). `godot --headless --path . --script res://tests/frame_time_qa.gd -- --stage=0` |
 | `scripted_dice.gd`, `monster_baseline.gd`, `capture_observer.gd`, `large_map_battle.gd` | 테스트용 주사위·튜닝 전 기준 수치·뷰포트 캡처·28×20 큰 맵 진입점 |
