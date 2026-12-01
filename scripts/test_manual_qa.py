@@ -374,7 +374,8 @@ class ManualQATests(unittest.TestCase):
         self.assertIn("-screen 0 1280x720x24", command)
         self.assertNotIn("open", command)
         self.assertNotIn("--manual", command)
-        for flag, value in (("--rendering-method", "gl_compatibility"), ("--resolution", "1280x720"),
+        for flag, value in (("--rendering-method", "gl_compatibility"), ("--rendering-driver", "opengl3"),
+                            ("--resolution", "1280x720"),
                             ("--log-file", "/out/game.log")):
             self.assertEqual(command[command.index(flag) + 1], value)
         self.assertEqual(command[-2:], ["--capture-dir=/out/frames", "--profile=compact"])

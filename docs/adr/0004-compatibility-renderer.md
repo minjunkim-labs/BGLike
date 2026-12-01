@@ -6,9 +6,9 @@
 
 ## 맥락
 
-`project.godot`에 렌더러 설정이 없어 Godot 4 기본값인 Forward+(Vulkan·Metal·D3D12)로 돌았다. 이 게임은 2D 전용이다. 셰이더는 `canvas_item` 3개(`scenes/combat/art/*.gdshader`)뿐이고, Forward+에서만 되는 3D 환경·글로우·GPU 파티클은 쓰지 않는다.
+`project.godot`에 렌더러 설정이 없어 Godot 4 기본값인 Forward+(Vulkan·Metal·D3D12)로 돌았다. 이 게임은 2D 전용이다. 셰이더는 `canvas_item` 3개(`scenes/combat/art/*.gdshader`)뿐이고, 3D 환경·글로우·GPU 파티클 같은 렌더러 고급 기능은 쓰지 않는다.
 
-배포 대상은 Windows·macOS 데스크톱이고, 친구들의 오래된 PC나 내장 GPU에서도 돌아야 한다. Godot 4의 웹 내보내기는 Compatibility(OpenGL 3.3 / OpenGL ES 3.0 / WebGL 2)만 지원한다.
+현재 방향은 Windows·macOS 데스크톱 배포다(확정은 #839). 실제 플레이할 사람 중 가장 약한 기기(오래된 PC·내장 GPU일 수 있다)에서도 돌아야 한다. Godot 4의 웹 내보내기는 Compatibility(OpenGL 3.3 / OpenGL ES 3.0 / WebGL 2)만 지원한다.
 
 ## 결정
 
@@ -32,6 +32,6 @@
 ## 결과
 
 - 웹 내보내기가 가능해진다. 낼지는 #839에서 정한다.
-- Windows는 OpenGL 3.3 드라이버를 쓴다. 실기 확인은 최소 사양 기기를 정한 뒤 한다.
+- Windows는 OpenGL 3.3 드라이버를 쓰고, 드라이버가 맞지 않으면 ANGLE(Direct3D 11)로 넘어갈 수 있다(`rendering/gl_compatibility/fallback_to_angle`). 실기 확인은 최소 사양 기기를 정한 뒤 한다.
 - 이 날짜 이전 문서의 "Forward+" 캡처·측정 기록은 당시 렌더러의 기록으로 남긴다. 그 수치를 다시 쓸 때는 Compatibility에서 다시 잰다.
 - 3D나 Forward+ 전용 효과가 필요해지면 새 ADR로 다시 정한다.
