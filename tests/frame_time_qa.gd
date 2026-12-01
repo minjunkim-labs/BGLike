@@ -49,7 +49,9 @@ func _run() -> void:
 	for cell: Vector2i in reach:
 		if reach[cell] > reach.get(target, 0) or (reach[cell] == reach.get(target, 0) and cell < target):
 			target = cell
-	assert(target != origin and actions.can_move(actor, target))
+	if target == origin or not actions.can_move(actor, target):
+		_fail("no reachable destination for stage %d" % stage_index)
+		return
 	process_frame.connect(_sample)
 	recording = true
 	last_usec = Time.get_ticks_usec()
@@ -65,7 +67,10 @@ func _run() -> void:
 		battle.call("_update_turn_ui")
 		await _frames(2)
 		var destination: Vector2i = target if trip % 2 == 0 else origin
-		assert(actions.can_move(actor, destination))
+		if not actions.can_move(actor, destination):
+			_fail("cannot move to %s on trip %d" % [str(destination), trip])
+			return
+		steps += actions.grid.path_to(actor, destination).size()
 		recording = true
 		last_usec = Time.get_ticks_usec()
 		var moving: Array[bool] = [true]
@@ -76,7 +81,6 @@ func _run() -> void:
 		while moving[0]:
 			await process_frame
 		recording = false
-		steps += reach[target]
 	var spikes: Array[int] = []
 	for value: int in samples:
 		if value > baseline * SPIKE_FACTOR:
@@ -90,6 +94,12 @@ func _run() -> void:
 		spikes[-1] / 1000.0 if not spikes.is_empty() else 0.0,
 		samples.filter(func(value: int) -> bool: return value > 16_667).size()])
 	quit(0)
+
+
+## assert는 _run만 멈추고 프로세스를 남긴다. 비교하는 쪽이 실패를 알도록 종료 코드로 끝낸다.
+func _fail(message: String) -> void:
+	push_error("[FRAME_TIME] " + message)
+	quit(1)
 
 
 func _sample() -> void:
