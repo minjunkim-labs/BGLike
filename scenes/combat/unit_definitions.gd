@@ -82,7 +82,7 @@ static var SPIDERLING: Dictionary = {
 	"name": TranslationServer.tr("새끼 거미"), "art_id": "spiderling",
 	"max_hit_points": 1, "poison_immune": true, "extra_reward": false,
 	"movement": 12, "armor_class": 4,
-	"attack_bonus": 3, "damage_bonus": 4, "attack_range": 1,
+	"attack_bonus": 5, "damage_bonus": 3, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
 }
