@@ -292,7 +292,7 @@
 
 ### 카메라 (#516 결정 반영)
 
-[#516](https://github.com/minjunkim-labs/BGLike/issues/516)(턴 강조와 카메라 이동)이 정했다. 아래 1절의 결정을 따른다. 구현됨([#624](https://github.com/minjunkim-labs/BGLike/issues/624), 직접 플레이 확인 전)이다.
+[#516](https://github.com/minjunkim-labs/BGLike/issues/516)(턴 강조와 카메라 이동)이 정했다. 아래 1절의 결정을 따른다. 구현됨([#624](https://github.com/minjunkim-labs/BGLike/issues/624), 직접 플레이 확인은 [#835](https://github.com/minjunkim-labs/BGLike/issues/835))이다.
 
 1. 카메라는 [#393](#맵-카메라-393) 위에 행동 유닛 따라가기를 더한다. 1배~4배의 정수 배율만 있고([#731](https://github.com/minjunkim-labs/BGLike/issues/731)), 기준점은 맵 칸 범위 안에 묶인다. 행동 유닛이 C 밖이면 F로 옮긴다([#516 명세](#턴-강조카메라전체-속도-516)의 2~3절).
 2. 처음 화면과 C 되돌리기는 맵 가운데 칸을 기준점 F에 둔다.
@@ -343,7 +343,7 @@
 
 ## 턴 강조·카메라·전체 속도 (#516)
 
-**명세.** [#516](https://github.com/minjunkim-labs/BGLike/issues/516)의 명세다. 5절 전체 속도는 구현됨(시작값 0.7, [#622](https://github.com/minjunkim-labs/BGLike/issues/622), 직접 플레이 확인 전)이다. 1절 턴 강조는 구현됨([#623](https://github.com/minjunkim-labs/BGLike/issues/623), 직접 플레이 확인 전)이다. 2~4절(카메라)은 구현됨([#624](https://github.com/minjunkim-labs/BGLike/issues/624), 직접 플레이 확인 전)이다.
+**명세.** [#516](https://github.com/minjunkim-labs/BGLike/issues/516)의 명세다. 아래 "직접 플레이 확인 전" 항목은 [#835](https://github.com/minjunkim-labs/BGLike/issues/835)에서 확인한다. 5절 전체 속도는 구현됨(시작값 0.7, [#622](https://github.com/minjunkim-labs/BGLike/issues/622), 직접 플레이 확인 전)이다. 1절 턴 강조는 구현됨([#623](https://github.com/minjunkim-labs/BGLike/issues/623), 직접 플레이 확인 전)이다. 2~4절(카메라)은 구현됨([#624](https://github.com/minjunkim-labs/BGLike/issues/624), 직접 플레이 확인 전)이다.
 
 [#516](https://github.com/minjunkim-labs/BGLike/issues/516), 2026-11-16: 턴 강조·카메라 따라가기와 전체 속도(5절의 0.7과 `PRESENTATION_SPEED` 방식)는 장르 관행이 뚜렷한 연출·표시 속도라 구현에서 정한다. 0.7은 Issue가 정한 0.5~0.75 안의 처음 값이고 플레이로 조정한다. 방향 참고는 다키스트 던전(누구 턴인지 분명하게 보여 주기), Fell Seal·Into the Breach(발밑 칸 표시, 행동 유닛으로 옮겨 가는 카메라)다. 자산과 화면은 복제하지 않는다.
 
