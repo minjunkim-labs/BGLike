@@ -36,7 +36,7 @@
 
 ## 민감한 파일
 
-관리 블록의 기본 민감한 파일에 더해: `.github/repository-settings.json`, 에이전트 설정 폴더(`.claude/`·`.agents/`·`.codex/`·`.cursor/` 같은 폴더와 그 안의 모든 파일, 하위 폴더에 있는 것 포함), `scripts/godot.env`(엔진 버전·해시), `scripts/draft_release.py`(Draft의 `contents: write` 흐름). 인증·결제·권한 검사·migration 경로는 아직 없다.
+관리 블록의 기본 민감한 파일에 더해: `.github/repository-settings.json`, 에이전트 설정 폴더(`.claude/`·`.agents/`·`.codex/`·`.cursor/` 같은 폴더와 그 안의 모든 파일, 하위 폴더에 있는 것 포함. `.gemini/config.yaml`은 GitHub 리뷰 앱 설정이라 여기에 들지 않는다), `scripts/godot.env`(엔진 버전·해시), `scripts/draft_release.py`(Draft의 `contents: write` 흐름). 인증·결제·권한 검사·migration 경로는 아직 없다.
 
 ## 배운 규칙
 
