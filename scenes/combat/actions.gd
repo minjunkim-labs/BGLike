@@ -6,6 +6,8 @@ extends RefCounted
 const ROCK_STUN_DC: int = CombatProps.ROCK_STUN_DC
 const SCRAP_ROBOTS: Array[CombatUnit.Kind] = [CombatUnit.Kind.SCRAP_ROBOT_1000,
 	CombatUnit.Kind.SCRAP_ROBOT_2000, CombatUnit.Kind.SCRAP_ROBOT_3000]
+## 명예 회복: 자기 턴에 타격 명중 횟수를 세는 공격 동작.
+const HONOR_RECOVERY_ACTIONS: Array[String] = ["attack", "sweep", "cross_slash", "steel_charge"]
 
 signal changed
 signal logged(message: String)
@@ -197,7 +199,8 @@ func attack_prop(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
 
 ## 부서진 상자 칸에 기존 드랍 풀의 아이템 1개를 떨어뜨린다. 보장·몬스터 드랍과 별도다 (환경요소 3-1).
 func _drop_crate_item(cell: Vector2i) -> void:
-	var item: Dictionary = loot.roll_item(dice, act_number)
+	var allies: Array = units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally)
+	var item: Dictionary = loot.roll_item(dice, act_number, allies)
 	floor_loot.drop(cell, item)
 	logged.emit(tr("나무 상자 파괴: %s 떨어짐") % CombatUnit.with_subject_particle(loot.name_of(item)))
 
@@ -651,6 +654,8 @@ func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
 				if can_whistle(actor, cell):
 					cells.append(cell)
+		"vine_pull":
+			cells = vine_pull_area_cells(actor)
 	return cells
 
 
@@ -929,6 +934,10 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 			return CombatActionRules.is_ready(actor, action) and actor.hit_points < actor.get_max_hit_points()
 		"holy_veil", "aegisal", "stealth", "battle_cry":
 			return CombatActionRules.is_ready(actor, action)
+		"vine_pull":
+			return (CombatActionRules.is_ready(actor, action)
+				and not vine_pull_targets(actor).is_empty()
+				and not vine_pull_open_adjacent_cells(actor).is_empty())
 		"oil_throw", "oil_bottle", "trick_arrow", "firework_arrow":
 			return CombatActionRules.is_ready(actor, action) and not aim_cells(actor, action).is_empty()
 		"disengage":
@@ -984,6 +993,11 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if actor.fallen:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
 	if not can_use(actor, action):
+		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
+			if vine_pull_targets(actor).is_empty():
+				return tr("반경 2칸 안에 끌려올 적이 없음")
+			if vine_pull_open_adjacent_cells(actor).is_empty():
+				return tr("인접한 빈 칸이 없음")
 		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("사거리 또는 대상 조건을 확인")
 	return ""
 
@@ -1289,7 +1303,7 @@ func spawn_spiderling(actor: CombatUnit) -> bool:
 
 
 func use_self(actor: CombatUnit, action: String) -> bool:
-	if not can_use(actor, action) or action not in CombatActionRules.SELF_TARGET:
+	if action == "vine_pull" or not can_use(actor, action) or action not in CombatActionRules.SELF_TARGET:
 		return false
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, action)
@@ -1297,13 +1311,19 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 		"second_wind":
 			_heal(actor, dice.roll(10) + 1, tr("숨 고르기"))
 		"holy_veil":
-			# 굴림값은 눈 + 주사위 레벨 + 능력치 가감이고 기타 가산치를 더하지 않는다. 남은 방어막과 큰 값을 유지한다.
+			# 굴림값은 눈 + 주사위 레벨 + 능력치 가감이고 기타 가산치를 더하지 않는다.
 			var health_sides: int = actor.get_ability_sides(CombatUnit.Ability.HEALTH)
 			var rolled: int = CombatChecks.damage_roll(health_sides, dice, actor.get_ability_modifier(CombatUnit.Ability.HEALTH))
-			actor.shield_points = maxi(actor.shield_points, rolled)
-			actor.shield_turns = CombatActionRules.SHIELD_TURNS
-			logged.emit(tr("%s 성스러운 장막: 건강 d%d [%d] · 방어막 %d, %d턴") % [actor.get_display_name(),
-				health_sides, rolled, actor.shield_points, actor.shield_turns])
+			if loot.has_effect(actor, "nolbu_granary"):
+				actor.shield_points = mini(actor.get_max_hit_points(), actor.shield_points + rolled)
+				actor.shield_turns = CombatActionRules.SHIELD_TURNS
+				logged.emit(tr("%s 성스러운 장막 · 방어막 +%d → 합계 %d") % [actor.get_display_name(),
+					rolled, actor.shield_points])
+			else:
+				actor.shield_points = maxi(actor.shield_points, rolled)
+				actor.shield_turns = CombatActionRules.SHIELD_TURNS
+				logged.emit(tr("%s 성스러운 장막: 건강 d%d [%d] · 방어막 %d, %d턴") % [actor.get_display_name(),
+					health_sides, rolled, actor.shield_points, actor.shield_turns])
 			feedback.emit(actor, tr("방어막 %d") % actor.shield_points)
 		"battle_cry":
 			var will_sides: int = actor.get_ability_sides(CombatUnit.Ability.WILL)
@@ -1452,6 +1472,139 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 			logged.emit(tr("%s 강철 돌진: 밀치고 전진") % actor.get_display_name())
 		else:
 			logged.emit(tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만") % actor.get_display_name())
+	_finish()
+	return true
+
+
+## 고사리 갑주의 덩굴 끌기 영향 칸: 전사 중심 맨해튼 거리 2 이하의 모든 바닥(시야·중간 칸·높이 불문).
+func vine_pull_area_cells(actor: CombatUnit) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if actor == null:
+		return cells
+	for y: int in range(maxi(0, actor.cell.y - 2), mini(grid.map_size.y, actor.cell.y + 3)):
+		for x: int in range(maxi(0, actor.cell.x - 2), mini(grid.map_size.x, actor.cell.x + 3)):
+			var cell: Vector2i = Vector2i(x, y)
+			if CombatGrid.distance(actor.cell, cell) <= 2 and grid.is_floor(cell):
+				cells.append(cell)
+	return cells
+
+
+## 덩굴 끌기 대상: 반경 2칸 안의 비인접(맨해튼 거리 2) 살아 있는 적.
+func vine_pull_targets(actor: CombatUnit) -> Array[CombatUnit]:
+	var targets: Array[CombatUnit] = []
+	if actor == null:
+		return targets
+	for unit: CombatUnit in units:
+		if (unit.hit_points > 0 and unit.is_ally != actor.is_ally
+				and CombatGrid.distance(actor.cell, unit.cell) == 2):
+			targets.append(unit)
+	return targets
+
+
+## 덩굴 끌기의 전사 인접 빈 칸: 상하좌우 4방향 중 바닥이며 막히지 않고 점유 유닛이 없는 칸.
+func vine_pull_open_adjacent_cells(actor: CombatUnit) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if actor == null:
+		return cells
+	for cell: Vector2i in CombatGrid.neighbors(actor.cell):
+		if grid.is_floor(cell) and not grid.is_blocked(cell) and grid.unit_at(cell) == null:
+			cells.append(cell)
+	return cells
+
+
+## 대상이 끌려올 수 있는 전사 인접 빈 칸(대상보다 높지 않은 칸 중 유클리드 거리가 가장 가까운 칸들).
+func vine_pull_destinations(actor: CombatUnit, target: CombatUnit) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var best_dist_sq: int = 1 << 30
+	var target_height: int = grid.height_at(target.cell)
+	for cell: Vector2i in vine_pull_open_adjacent_cells(actor):
+		if grid.height_at(cell) > target_height:
+			continue
+		var delta: Vector2i = cell - target.cell
+		var dist_sq: int = delta.x * delta.x + delta.y * delta.y
+		if dist_sq < best_dist_sq:
+			best_dist_sq = dist_sq
+			best.clear()
+		if dist_sq == best_dist_sq:
+			best.append(cell)
+	return best
+
+
+func _order_vine_pull_targets(actor: CombatUnit, targets: Array[CombatUnit]) -> Array[CombatUnit]:
+	var buckets: Dictionary[int, Array] = {}
+	for target: CombatUnit in targets:
+		var delta: Vector2i = target.cell - actor.cell
+		var dist_sq: int = delta.x * delta.x + delta.y * delta.y
+		if not buckets.has(dist_sq):
+			buckets[dist_sq] = []
+		buckets[dist_sq].append(target)
+	var distances: Array[int] = []
+	distances.assign(buckets.keys())
+	distances.sort()
+	var ordered: Array[CombatUnit] = []
+	for dist_sq: int in distances:
+		var bucket: Array = buckets[dist_sq]
+		if bucket.size() > 1:
+			for i: int in range(bucket.size() - 1, 0, -1):
+				var swap_index: int = dice.roll(i + 1) - 1
+				var temp: Variant = bucket[i]
+				bucket[i] = bucket[swap_index]
+				bucket[swap_index] = temp
+		for target: CombatUnit in bucket:
+			ordered.append(target)
+	return ordered
+
+
+## 고사리 갑주 덩굴 끌기(보조 행동, 전투마다 1회): 반경 2칸 안의 비인접 적을 가까운 순으로 힘 내성굴림해 인접 빈 칸으로 끌어온다.
+func vine_pull(actor: CombatUnit) -> bool:
+	if not can_use(actor, "vine_pull"):
+		return false
+	var ordered: Array[CombatUnit] = _order_vine_pull_targets(actor, vine_pull_targets(actor))
+	var dc: int = CombatActionRules.save_dc(actor, "vine_pull")
+	busy = true
+	actor.moving_shot_ready = false
+	CombatActionRules.pay(actor, "vine_pull")
+	logged.emit(tr("%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)") % [actor.get_display_name(), ordered.size(), dc])
+	changed.emit()
+	var revision: int = _revision
+	for target: CombatUnit in ordered:
+		if revision != _revision:
+			return true
+		if is_over():
+			break
+		if target.hit_points <= 0:
+			continue
+		if target.is_stunned:
+			logged.emit(tr("%s 기절 — 내성 판정 없음") % target.get_display_name())
+		else:
+			last_attack = null
+			last_damage = 0
+			last_damage_rolls.clear()
+			var saved: CombatChecks.RollResult = _roll_save(target, "vine_pull", dc)
+			await _show_roll(_save_roll(target, "vine_pull", dc))
+			if revision != _revision:
+				return true
+			if is_over():
+				break
+			if target.hit_points <= 0:
+				continue
+			if saved.success:
+				logged.emit(tr("%s 버팀") % target.get_display_name())
+				continue
+		var dests: Array[Vector2i] = vine_pull_destinations(actor, target)
+		if dests.is_empty():
+			logged.emit(tr("%s 끌려올 칸 없음") % target.get_display_name())
+		else:
+			var chosen: Vector2i = dests[0] if dests.size() == 1 else dests[dice.roll(dests.size()) - 1]
+			_land(target, chosen)
+			if revision != _revision:
+				return true
+			logged.emit(tr("%s 끌려옴") % target.get_display_name())
+			feedback.emit(target, tr("끌려옴"))
+			changed.emit()
+	if revision != _revision:
+		return true
+	self_used.emit(actor, "vine_pull")
 	_finish()
 	return true
 
@@ -1664,7 +1817,27 @@ func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> b
 	if not await _roll_hit(actor, target, action):
 		return false
 	_deal_damage(actor, target, action, false, aegisal)
+	_try_honor_recovery(actor, action)
 	return true
+
+
+## 명예 회복: 내 턴에 유닛을 공격 동작으로 두 번째 맞힌 직후 회복 주사위 눈만큼 회복한다(턴당 1회).
+func _try_honor_recovery(actor: CombatUnit, action: String) -> void:
+	if (not is_instance_valid(actor) or actor.hit_points <= 0 or turns == null or turns.current_unit != actor
+			or action not in HONOR_RECOVERY_ACTIONS or not loot.has_effect(actor, "honor_recovery")):
+		return
+	actor.honor_recovery_hits += 1
+	if actor.honor_recovery_hits != 2:
+		return
+	var heal_sides: int = int(actor.weapon.get("stats", {}).get("heal_die", 0))
+	if heal_sides <= 0:
+		return
+	var rolled: int = dice.roll(heal_sides)
+	var before: int = actor.hit_points
+	actor.hit_points = mini(actor.get_max_hit_points(), actor.hit_points + rolled)
+	var healed_amount: int = actor.hit_points - before
+	logged.emit(tr("명예 회복: 회복 d%d [%d] → HP +%d") % [heal_sides, rolled, healed_amount])
+	healed.emit(actor, healed_amount)
 
 
 ## 명중굴림 하나와 로그·빗나감 처리. 명중했으면 true다(피해는 호출자가 준다). 빗나가면 반격, 명중하면 반사신경 반응을 처리하고, 반사신경으로 피하면 false다.
@@ -1898,12 +2071,21 @@ func _damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
 	var absorbed: int = 0 if pierce else mini(target.shield_points, amount)
 	if absorbed > 0:
 		target.shield_points -= absorbed
-		if target.shield_points == 0:
+		var shattered: bool = loot.has_effect(target, "nolbu_granary")
+		var remaining_shield: int = target.shield_points
+		if shattered:
+			target.shield_points = 0
+			target.shield_turns = 0
+		elif target.shield_points == 0:
 			target.shield_turns = 0
 		amount -= absorbed
-		logged.emit(tr("%s 방어막: %d 흡수 · 남은 방어막 %d") % [target.get_display_name(), absorbed, target.shield_points])
+		logged.emit(tr("%s 방어막: %d 흡수 · 남은 방어막 %d") % [target.get_display_name(), absorbed, remaining_shield])
 		if not _same_combat(target, revision):
 			return
+		if shattered:
+			logged.emit(tr("%s 방어막 소멸(남은 %d)") % [target.get_display_name(), remaining_shield])
+			if not _same_combat(target, revision):
+				return
 	var before: int = target.hit_points
 	target.hit_points = maxi(0, target.hit_points - amount)
 	if target.hit_points < before or absorbed > 0:

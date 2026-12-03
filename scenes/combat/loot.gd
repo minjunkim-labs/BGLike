@@ -4,8 +4,11 @@ extends RefCounted
 
 const DATA_PATH: String = "res://scenes/combat/item_data.json"
 const ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
+const VALID_DIE_SIDES: Array[int] = [4, 6, 8, 10, 12]
+const VALID_REQUIREMENT_SIDES: Array[int] = [4, 6, 8, 10, 12, 20]
+const VALID_RANGE_TYPES: Array[String] = ["melee", "ranged"]
 static var STAT_NAMES: Dictionary = {
-	"attack_bonus": TranslationServer.tr("공격 가산"), "damage_bonus": TranslationServer.tr("피해"), "defense_bonus": TranslationServer.tr("방어"),
+	"attack_bonus": TranslationServer.tr("명중"), "damage_bonus": TranslationServer.tr("피해"), "defense_bonus": TranslationServer.tr("방어"),
 	"max_hit_points": TranslationServer.tr("최대 HP"), "max_movement": TranslationServer.tr("최대 이동"),
 	"strength_modifier": TranslationServer.tr("힘 가감"), "agility_modifier": TranslationServer.tr("민첩 가감"),
 	"finesse_modifier": TranslationServer.tr("솜씨 가감"), "intelligence_modifier": TranslationServer.tr("지능 가감"),
@@ -14,6 +17,8 @@ static var STAT_NAMES: Dictionary = {
 ## 음수 범위를 허용하는 장비 수치: 수치 가감 전체 (아이템 기획 폼 3장).
 const SIGNED_STATS: Array[String] = ["attack_bonus", "damage_bonus", "defense_bonus",
 	"max_hit_points", "max_movement"] + CombatUnit.ABILITY_MODIFIER_KEYS
+
+static var _default_catalog: CombatLoot
 
 var _data: Dictionary = {}
 var _items_by_id: Dictionary[String, Dictionary] = {}
@@ -45,6 +50,23 @@ func _init(source_data: Variant = null) -> void:
 		for unit_id: String in item.get("unit_icons", {}):
 			assert(ResourceLoader.exists(_definition_icon_path(item, unit_id)), "직업별 아이콘이 없습니다.")
 		total_weight += int(item["weight"])
+		assert(item.get("unique", false) is bool, "unique는 불리언이어야 합니다.")
+		assert(item.get("effect_id", "") is String, "effect_id는 문자열이어야 합니다.")
+		assert(item.get("granted_action", "") is String, "granted_action은 문자열이어야 합니다.")
+		var range_type: Variant = item.get("range_type", "")
+		assert(range_type is String, "range_type은 문자열이어야 합니다.")
+		if not (range_type as String).is_empty():
+			assert(range_type in VALID_RANGE_TYPES and item["kind"] == "weapon",
+				"range_type은 무기의 melee·ranged만 허용합니다.")
+		var requirements: Variant = item.get("equip_requirements", {})
+		assert(requirements is Dictionary, "equip_requirements는 객체여야 합니다.")
+		for ability_key: Variant in requirements:
+			assert(ability_key is String and ability_key in CombatUnit.ABILITY_IDS,
+				"착용 조건 능력치 키가 올바르지 않습니다.")
+			var required_sides: Variant = requirements[ability_key]
+			assert(_is_whole_number(required_sides) and int(required_sides) in VALID_REQUIREMENT_SIDES,
+				"착용 조건 주사위 면 수가 올바르지 않습니다.")
+		assert(item.get("effect_description", "") is String, "effect_description은 문자열이어야 합니다.")
 		assert(item.get("stats", null) is Dictionary, "stats가 필요합니다. 물약은 빈 객체를 둡니다.")
 		for stat: String in item["stats"]:
 			assert(stat in STAT_NAMES and item["kind"] != "potion", "지원하지 않는 장비 수치")
@@ -55,6 +77,20 @@ func _init(source_data: Variant = null) -> void:
 			for bounds: Array in act_ranges:
 				assert(is_valid_stat_bounds(stat, bounds),
 					"장비 범위는 최소·최대입니다. 음수를 허용하지 않는 수치는 0 이상입니다.")
+		var choice_stats: Variant = item.get("choice_stats", {})
+		assert(choice_stats is Dictionary, "choice_stats는 객체여야 합니다.")
+		for stat: String in choice_stats:
+			assert(item["kind"] != "potion" and not item["stats"].has(stat),
+				"choice_stats는 stats와 겹치지 않는 장비 수치여야 합니다.")
+			var act_choices: Variant = choice_stats[stat]
+			assert(act_choices is Array and (act_choices as Array).size() == 3,
+				"choice_stats는 막별 후보 3개가 필요합니다.")
+			for choices: Variant in act_choices:
+				assert(choices is Array and not (choices as Array).is_empty(),
+					"choice_stats의 막별 후보는 비어 있지 않은 배열이어야 합니다.")
+				for candidate: Variant in choices:
+					assert(_is_whole_number(candidate) and (stat != "heal_die" or int(candidate) in VALID_DIE_SIDES),
+						"choice_stats 후보 값이 올바르지 않습니다.")
 		_items_by_id[id] = item
 	assert(total_weight > 0)
 
@@ -108,6 +144,153 @@ func name_of(item: Dictionary) -> String:
 	return "" if entry.is_empty() else TranslationServer.tr(str(entry["name"]))
 
 
+func is_unique(item_or_id: Variant) -> bool:
+	return bool(_entry_from(item_or_id).get("unique", false))
+
+
+func effect_id_of(item_or_id: Variant) -> String:
+	return str(_entry_from(item_or_id).get("effect_id", ""))
+
+
+func granted_action_of(item_or_id: Variant) -> String:
+	return str(_entry_from(item_or_id).get("granted_action", ""))
+
+
+func range_type_of(item_or_id: Variant) -> String:
+	return str(_entry_from(item_or_id).get("range_type", ""))
+
+
+func equip_requirements_of(item_or_id: Variant) -> Dictionary:
+	return (_entry_from(item_or_id).get("equip_requirements", {}) as Dictionary).duplicate(true)
+
+
+func effect_description_of(item: Dictionary) -> String:
+	var entry: Dictionary = _catalog_entry(item)
+	var template: String = str(entry.get("effect_description", ""))
+	if template.is_empty():
+		return ""
+	var translated: String = TranslationServer.tr(template)
+	if effect_id_of(item) == "honor_recovery":
+		var heal_die: int = int(item.get("stats", {}).get("heal_die", 0))
+		if heal_die > 0 and "%d" in translated:
+			return translated % heal_die
+	return translated
+
+
+static func _shared_catalog() -> CombatLoot:
+	if _default_catalog == null:
+		_default_catalog = CombatLoot.new()
+	return _default_catalog
+
+
+static func has_effect_for_unit(unit: CombatUnit, effect_id: String) -> bool:
+	return _shared_catalog().has_effect(unit, effect_id)
+
+
+static func granted_actions_for_unit(unit: CombatUnit) -> Array[String]:
+	return _shared_catalog().unit_granted_actions(unit)
+
+
+static func is_item_granted_action(action: String) -> bool:
+	return _shared_catalog().has_granted_action(action)
+
+
+static func granted_action_icon_path(action: String) -> String:
+	return _shared_catalog().icon_path_for_granted_action(action)
+
+
+func has_granted_action(action: String) -> bool:
+	if action.is_empty():
+		return false
+	for entry: Dictionary in _data["items"]:
+		if str(entry.get("granted_action", "")) == action:
+			return true
+	return false
+
+
+func icon_path_for_granted_action(action: String) -> String:
+	if action.is_empty():
+		return ""
+	for entry: Dictionary in _data["items"]:
+		if str(entry.get("granted_action", "")) == action:
+			return _definition_icon_path(entry)
+	return ""
+
+
+func has_effect(unit: CombatUnit, effect_id: String) -> bool:
+	if unit == null or effect_id.is_empty():
+		return false
+	return effect_id_of(unit.weapon) == effect_id or effect_id_of(unit.armor) == effect_id
+
+
+func unit_granted_actions(unit: CombatUnit) -> Array[String]:
+	var granted: Array[String] = []
+	if unit == null:
+		return granted
+	for equipped: Dictionary in [unit.weapon, unit.armor]:
+		var action: String = granted_action_of(equipped)
+		if not action.is_empty() and action not in granted:
+			granted.append(action)
+	return granted
+
+
+func can_unit_def_equip(unit_def: Dictionary, item_or_id: Variant) -> bool:
+	var entry: Dictionary = _entry_from(item_or_id)
+	if entry.is_empty() or unit_def.is_empty():
+		return false
+	var abilities: Array = unit_def.get("abilities", [])
+	var requirements: Dictionary = entry.get("equip_requirements", {})
+	for ability_key: String in requirements:
+		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
+		if ability_index < 0 or ability_index >= abilities.size():
+			return false
+		if int(abilities[ability_index]) != int(requirements[ability_key]):
+			return false
+	var range_type: String = str(entry.get("range_type", ""))
+	if not range_type.is_empty():
+		var is_ranged: bool = bool(unit_def.get("is_ranged", int(unit_def.get("attack_range", 1)) > 1))
+		if range_type == "melee" and is_ranged:
+			return false
+		if range_type == "ranged" and not is_ranged:
+			return false
+	return true
+
+
+func can_equip(unit: CombatUnit, item_or_id: Variant) -> bool:
+	if unit == null:
+		return false
+	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), item_or_id)
+
+
+func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
+	if unit == null:
+		return ""
+	var entry: Dictionary = _entry_from(item_or_id)
+	if entry.is_empty() or can_equip(unit, entry):
+		return ""
+	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
+	var abilities: Array = unit_def.get("abilities", [])
+	var requirements: Dictionary = entry.get("equip_requirements", {})
+	var req_failed: bool = false
+	var parts: PackedStringArray = []
+	for ability_index: int in range(CombatUnit.ABILITY_IDS.size()):
+		var ability_key: String = CombatUnit.ABILITY_IDS[ability_index]
+		if not requirements.has(ability_key):
+			continue
+		var required_sides: int = int(requirements[ability_key])
+		parts.append("%s d%d" % [CombatUnit.ability_name(ability_index as CombatUnit.Ability), required_sides])
+		if ability_index >= abilities.size() or int(abilities[ability_index]) != required_sides:
+			req_failed = true
+	if req_failed:
+		return TranslationServer.tr("착용 조건: %s") % " · ".join(parts)
+	var range_type: String = str(entry.get("range_type", ""))
+	if range_type == "melee":
+		return TranslationServer.tr("착용 조건: 근접 무기")
+	if range_type == "ranged":
+		return TranslationServer.tr("착용 조건: 원거리 무기")
+	return ""
+
+
 ## 카탈로그의 id와 수치로 런타임·저장 형식 `{id, stats}` 아이템을 만든다. 모르는 id는 빈 Dictionary다.
 func make_item(id: String, stats: Dictionary = {}) -> Dictionary:
 	if not _items_by_id.has(id):
@@ -115,23 +298,26 @@ func make_item(id: String, stats: Dictionary = {}) -> Dictionary:
 	return {"id": id, "stats": stats.duplicate(true)}
 
 
-func roll_rewards(monster_count: int, dice: CombatDice, act_number: int) -> Array[Dictionary]:
+func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: Array = []) -> Array[Dictionary]:
 	assert(act_number >= 1 and act_number <= 3, "아이템을 얻은 막은1~3입니다.")
-	var rewards: Array[Dictionary] = [roll_item(dice, act_number)]
+	var rewards: Array[Dictionary] = [roll_item(dice, act_number, party)]
 	var chance: float = extra_drop_chance()
 	for index: int in range(monster_count):
 		if chance >= 1.0 or dice.chance() < chance:
-			rewards.append(roll_item(dice, act_number))
+			rewards.append(roll_item(dice, act_number, party))
 	return rewards
 
 
 ## 기존 드랍 풀에서 아이템 하나를 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.
-func roll_item(dice: CombatDice, act_number: int) -> Dictionary:
+func roll_item(dice: CombatDice, act_number: int, party: Array = []) -> Dictionary:
+	var pool: Array[Dictionary] = _drop_pool(party)
 	var total: int = 0
-	for entry: Dictionary in _data["items"]:
+	for entry: Dictionary in pool:
 		total += int(entry["weight"])
+	if total <= 0:
+		return {}
 	var ticket: int = dice.roll(total)
-	for entry: Dictionary in _data["items"]:
+	for entry: Dictionary in pool:
 		ticket -= int(entry["weight"])
 		if ticket > 0:
 			continue
@@ -139,11 +325,17 @@ func roll_item(dice: CombatDice, act_number: int) -> Dictionary:
 		for stat: String in entry["stats"]:
 			var bounds: Array = entry["stats"][stat][act_number - 1]
 			stats[stat] = dice.roll_between(int(bounds[0]), int(bounds[1]))
+		var choice_stats: Dictionary = entry.get("choice_stats", {})
+		for stat: String in choice_stats:
+			var act_choices: Array = choice_stats[stat][act_number - 1]
+			stats[stat] = int(act_choices[dice.roll(act_choices.size()) - 1])
 		return {"id": str(entry["id"]), "stats": stats}
 	return {}
 
 
 func can_receive(unit: CombatUnit, item: Dictionary) -> bool:
+	if not can_equip(unit, item):
+		return false
 	match kind_of(item):
 		"weapon":
 			return unit.weapon.is_empty() or bag.size() < bag_limit()
@@ -241,7 +433,8 @@ func is_valid_item(item: Variant) -> bool:
 		return false
 	var stats: Variant = dict["stats"]
 	var expected_stats: Dictionary = entry["stats"]
-	if not (stats is Dictionary and (stats as Dictionary).size() == expected_stats.size()):
+	var expected_choice_stats: Dictionary = entry.get("choice_stats", {})
+	if not (stats is Dictionary and (stats as Dictionary).size() == expected_stats.size() + expected_choice_stats.size()):
 		return false
 	# 수치는 그 종류가 어느 막에서든 굴릴 수 있는 범위 안이다.
 	for stat: String in expected_stats:
@@ -251,6 +444,22 @@ func is_valid_item(item: Variant) -> bool:
 		var min_value: int = bounds.map(func(act: Array) -> int: return int(act[0])).min()
 		var max_value: int = bounds.map(func(act: Array) -> int: return int(act[1])).max()
 		if stats[stat] < min_value or stats[stat] > max_value:
+			return false
+	for stat: String in expected_choice_stats:
+		if not (stats.has(stat) and stats[stat] is int):
+			return false
+		var value: int = stats[stat]
+		if stat == "heal_die" and value not in VALID_DIE_SIDES:
+			return false
+		var allowed: bool = false
+		for act_choices: Array in expected_choice_stats[stat]:
+			for candidate: Variant in act_choices:
+				if int(candidate) == value:
+					allowed = true
+					break
+			if allowed:
+				break
+		if not allowed:
 			return false
 	return true
 
@@ -263,13 +472,32 @@ func is_valid_equipment(item: Variant, expected_kind: String) -> bool:
 	return dict.is_empty() or (is_valid_item(dict) and kind_of(dict) == expected_kind)
 
 
+## 저장 파일의 장비 칸이 해당 유닛의 착용 조건까지 만족하는지.
+func is_valid_equipment_for_unit(item: Variant, expected_kind: String, unit_kind: int, is_ally: bool) -> bool:
+	if not is_valid_equipment(item, expected_kind):
+		return false
+	var dict: Dictionary = item
+	if dict.is_empty():
+		return true
+	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit_kind as CombatUnit.Kind, is_ally), dict)
+
+
 ## 아이템 아이콘 경로. 장착한 직업의 `unit_icons`가 있으면 그 아이콘을 쓴다.
 func icon_path(item: Dictionary, unit_id: String = "") -> String:
 	var entry: Dictionary = _catalog_entry(item)
 	return "" if entry.is_empty() else _definition_icon_path(entry, unit_id)
 
 
-func describe(item: Dictionary) -> String:
+static func stat_label(stat: String, owner: CombatUnit = null) -> String:
+	if stat == "heal_die":
+		return TranslationServer.tr("회복")
+	var base: String = str(STAT_NAMES.get(stat, stat))
+	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
+		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]
+	return base
+
+
+func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 	if item.is_empty():
 		return TranslationServer.tr("없음")
 	var text: String = name_of(item)
@@ -279,8 +507,41 @@ func describe(item: Dictionary) -> String:
 	if stats is Dictionary:
 		for stat: String in stats:
 			if STAT_NAMES.has(stat):
-				text += " · %s%+d" % [STAT_NAMES[stat], int(stats[stat])]
+				text += " · %s %+d" % [stat_label(stat, owner), int(stats[stat])]
+			elif stat == "heal_die":
+				text += " · %s d%d" % [stat_label(stat, owner), int(stats[stat])]
+	var effect_text: String = effect_description_of(item)
+	if not effect_text.is_empty():
+		text += "\n" + effect_text
 	return text
+
+
+func _drop_pool(party: Array) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = []
+	for entry: Dictionary in _data["items"]:
+		if not party.is_empty() and (bool(entry.get("unique", false))
+				or not (entry.get("equip_requirements", {}) as Dictionary).is_empty()):
+			if not _party_can_equip(party, entry):
+				continue
+		pool.append(entry)
+	return pool
+
+
+func _party_can_equip(party: Array, entry: Dictionary) -> bool:
+	for member: Variant in party:
+		if member is CombatUnit and can_equip(member as CombatUnit, entry):
+			return true
+		if member is Dictionary and can_unit_def_equip(member as Dictionary, entry):
+			return true
+	return false
+
+
+func _entry_from(item_or_id: Variant) -> Dictionary:
+	if item_or_id is String:
+		return _items_by_id.get(item_or_id, {})
+	if item_or_id is Dictionary:
+		return _catalog_entry(item_or_id)
+	return {}
 
 
 func _catalog_entry(item: Dictionary) -> Dictionary:
@@ -288,6 +549,10 @@ func _catalog_entry(item: Dictionary) -> Dictionary:
 	if not id is String or not _items_by_id.has(id):
 		return {}
 	return _items_by_id[id]
+
+
+static func _is_whole_number(value: Variant) -> bool:
+	return value is int or (value is float and is_equal_approx(value, roundf(value)))
 
 
 static func _definition_icon_path(entry: Dictionary, unit_id: String = "") -> String:

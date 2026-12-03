@@ -256,6 +256,7 @@ func _keeps_stun_on_turn_start(unit: CombatUnit) -> bool:
 func _confirm_group() -> void:
 	for unit: CombatUnit in get_current_group():
 		unit.disengaged = false
+		unit.honor_recovery_hits = 0
 		unit.refill_turn_resources()
 
 

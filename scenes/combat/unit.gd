@@ -69,7 +69,8 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 ## SAVED_FIELDS 밖의 선택 필드와 기본값(#528). 형식 5를 그대로 두려고, 이 필드가 없는 옛 저장은 기본값으로 읽는다.
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "whistle_left": 1, "distracted_turns": 0,
-	"stealthed": false, "stealth_left": 1}
+	"stealthed": false, "stealth_left": 1,
+	"honor_recovery_hits": 0, "vine_pull_uses": 1}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -179,6 +180,10 @@ var stealthed: bool = false:
 		queue_redraw()
 ## 은신의 전투마다 남은 횟수.
 var stealth_left: int = 1
+## 명예 회복: 이번 내 턴에 유닛에게 명중한 공격 타격 수. 턴 묶음 확정·전투 시작·전투 불능에서 0으로 돌아간다.
+var honor_recovery_hits: int = 0
+## 고사리 갑주 덩굴 끌기의 전투마다 남은 횟수.
+var vine_pull_uses: int = 1
 ## 성스러운 장막의 방어막. 피해를 HP보다 먼저 받고, 자기 턴 시작마다 shield_turns가 준다.
 var shield_points: int = 0:
 	set(value):
@@ -551,6 +556,7 @@ func clear_unit_effects() -> void:
 	battle_cry_source = null
 	distracted_turns = 0
 	distracted_source = null
+	honor_recovery_hits = 0
 
 
 ## 그 종류(아이템 id)의 물약 칸 수.

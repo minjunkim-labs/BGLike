@@ -818,7 +818,7 @@ func _test_crate_drop() -> void:
 	var actor: CombatUnit = f.units[0]
 	var crate: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
 	# 피해 6으로 한 번에 부순다. 이어서 추첨 2(무기), 무기 수치 1막 범위 공격 2·피해 3.
-	f.actions.dice = _dice_for([6, 1, 2, 3], [20, 8, 2, 3])
+	f.actions.dice = _dice_for([6, 1, 2, 3], [20, 11, 2, 3])
 	_check(await f.actions.attack_prop(actor, crate) and f.actions.get_props().is_empty(),
 		"내구도 6 상자를 한 번에 부순다")
 	var dropped: Dictionary = f.actions.floor_loot.item_at(Vector2i(4, 5))
@@ -836,7 +836,7 @@ func _test_crate_drop() -> void:
 	var third: Fixture = _fixture()
 	third.actions.act_number = 3
 	var rock_crate: CombatGrid.Prop = third.actions.create_prop(Vector2i(4, 5), "crate")
-	third.actions.dice = _dice_for([6, 1, 5, 7], [20, 8, 7, 10])
+	third.actions.dice = _dice_for([6, 1, 5, 7], [20, 11, 7, 10])
 	await third.actions.attack_prop(third.units[0], rock_crate)
 	_check(third.actions.floor_loot.item_at(Vector2i(4, 5)).get("stats") == {"attack_bonus": 5, "damage_bonus": 7},
 		"3막 상자는 3막 수치 범위로 굴린다")
@@ -1186,7 +1186,7 @@ const COSTS: Dictionary[String, Array] = {
 	"battle_cry": [1, 0, 0, 0, true], "spawn": [1, 0, 0, 0, false], "pull": [1, 0, 0, 0, false],
 	"spin": [1, 0, 0, 0, false], "trick_arrow": [1, 0, 0, 0, false], "firework_arrow": [1, 0, 0, 0, true],
 	"whistle": [1, 0, 0, 0, true], "fog": [1, 0, 0, 0, false],
-	"holy_veil": [0, 1, 0, 0, false], "steel_charge": [0, 1, 0, 1, true], "second_wind": [0, 1, 0, 0, true],
+	"holy_veil": [0, 1, 0, 0, false], "steel_charge": [0, 1, 0, 1, true], "vine_pull": [0, 1, 0, 0, true], "second_wind": [0, 1, 0, 0, true],
 	"aegisal": [0, 1, 0, 0, false], "bow_bash": [0, 1, 0, 0, false], "disengage": [0, 1, 0, 0, true],
 	"shove": [0, 1, 0, 0, false], "jump": [0, 1, 0, 0, false], "potion": [0, 1, 0, 0, true],
 	"oil_bottle": [0, 1, 0, 0, true], "oil_throw": [0, 1, 0, 0, true], "stealth": [0, 1, 0, 0, true],
@@ -1249,9 +1249,9 @@ func _test_action_cost_table() -> void:
 					short.pull_cooldown = 1
 					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.COOLDOWN,
 						"%s: 쉬는 턴이면 COOLDOWN" % label)
-	# 물약 두 가지는 가방이 비어 횟수(USES)까지만 본다.
+	# 물약 두 가지는 가방이 비어 횟수(USES)까지만 보고, 장비 부여 동작은 장착 시에만 보유한다.
 	for action: String in COSTS:
-		_check(covered.has(action) or action in ["potion", "oil_bottle"], "동작 비용 표가 %s의 지불을 확인함" % action)
+		_check(covered.has(action) or action in ["potion", "oil_bottle", "vine_pull"], "동작 비용 표가 %s의 지불을 확인함" % action)
 	for action: String in actions:
 		_check(COSTS.has(action), "동작 비용 표에 %s가 있음" % action)
 

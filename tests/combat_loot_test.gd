@@ -10,8 +10,8 @@ class ScriptedLoot extends CombatLoot:
 	func _init(source_data: Variant = null) -> void:
 		super(source_data)
 
-	func roll_rewards(monster_count: int, _dice: CombatDice, act_number: int) -> Array[Dictionary]:
-		return super.roll_rewards(monster_count, scripted_dice, act_number)
+	func roll_rewards(monster_count: int, _dice: CombatDice, act_number: int, party: Array = []) -> Array[Dictionary]:
+		return super.roll_rewards(monster_count, scripted_dice, act_number, party)
 
 var checks: int = 0
 var failures: int = 0
@@ -98,9 +98,10 @@ func _loot_with(base: CombatLoot, overrides: Dictionary) -> CombatLoot:
 func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
-	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle"]
-		and loot.item_ids("weapon") == ["trial_weapon"]
-		and loot.item_ids("armor") == ["trial_armor"]
+	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
+			"nolbu_granary", "honor_recovery", "bracken_armor"]
+		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery"]
+		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor"]
 		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
@@ -455,7 +456,7 @@ func _test_modifier_items(loot: CombatLoot) -> void:
 	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 음수 가감은 무효")
 	rolled["stats"] = {"agility_modifier": 2, "max_movement": -1}
 	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 양수 가감은 무효")
-	_check(mod_loot.describe(rolled).contains("민첩 가감+2") and mod_loot.describe(rolled).contains("최대 이동-1"),
+	_check(mod_loot.describe(rolled).contains("민첩 가감 +2") and mod_loot.describe(rolled).contains("최대 이동 -1"),
 		"설명은 수치에서 자동 생성: " + mod_loot.describe(rolled))
 
 
@@ -585,7 +586,7 @@ func _test_armor_hit_points(loot: CombatLoot) -> void:
 	unit.armor = {}
 	loot.receive(unit, armor)
 	_check(unit.hit_points == 16, "막 복구 뒤 과거 HP 하한 손실 제거")
-	_check("최대 HP+5" in loot.describe(armor), "보상에 최대 HP 수치 표시")
+	_check("최대 HP +5" in loot.describe(armor), "보상에 최대 HP 수치 표시")
 	unit.free()
 
 
@@ -623,7 +624,10 @@ func _test_weapon_hit_points(loot: CombatLoot) -> void:
 
 
 func _test_icons(loot: CombatLoot) -> void:
-	var expected: Dictionary = {"trial_weapon": "sword", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle"}
+	var expected: Dictionary = {
+		"trial_weapon": "sword", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
+		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor",
+	}
 	for id: String in loot.item_ids():
 		var item: Dictionary = loot.make_item(id)
 		var texture: Texture2D = load(loot.icon_path(item)) as Texture2D
@@ -633,8 +637,9 @@ func _test_icons(loot: CombatLoot) -> void:
 		_check(loot.icon_path(item, "warrior") == loot.icon_path(item),
 			"전사는 공용 아이콘: " + id)
 		var archer_path: String = loot.icon_path(item, "archer")
-		_check(archer_path.get_file() == ("bow.png" if loot.kind_of(item) == "weapon" else expected[id] + ".png")
-			and load(archer_path) is Texture2D, "궁수 무기는 활, 나머지는 공용 아이콘: " + id)
+		var expected_archer: String = "bow.png" if id == "trial_weapon" else expected[id] + ".png"
+		_check(archer_path.get_file() == expected_archer
+			and load(archer_path) is Texture2D, "궁수 일반 무기는 활, 나머지는 공용 아이콘: " + id)
 	# #577: 물약 칸의 작은 아이콘은 종류마다 32px 원본이다.
 	var pips: Dictionary = {"healing_potion": "potion_pip.png", "oil_bottle": "oil_bottle_pip.png"}
 	for id: String in pips:
@@ -725,20 +730,16 @@ func _test_items(dice: CombatDice) -> void:
 
 
 func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
-	var expected: Dictionary = {
-		"weapon": {"attack_bonus": [[1, 2], [3, 4], [5, 7]],
-			"damage_bonus": [[1, 3], [4, 6], [7, 10]]},
-		"armor": {"defense_bonus": [[1, 2], [3, 4], [5, 7]],
-			"max_hit_points": [[2, 4], [5, 8], [9, 14]]},
-		"potion": {}
-	}
 	var weights: Dictionary = {}
 	for id: String in loot.item_ids():
 		var definition: Dictionary = loot.definition(id)
 		weights[id] = int(definition["weight"])
-	_check(weights == {"trial_weapon": 2, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1}
+	_check(weights == {
+			"trial_weapon": 2, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
+			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1,
+		}
 		and is_equal_approx(loot.extra_drop_chance(), 0.35),
-		"실제 데이터 비중2/2/3/1과 몬스터당35%")
+		"실제 데이터 비중과 몬스터당35%")
 	var full_loot: CombatLoot = _loot_with(loot, {"extra_drop_chance": 1.0})
 	for act: int in range(1, 4):
 		var combinations: Dictionary = {"weapon": {}, "armor": {}}
@@ -749,12 +750,18 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 			valid = valid and drops.size() == 3
 			for item: Dictionary in drops:
 				var kind: String = full_loot.kind_of(item)
+				var definition: Dictionary = full_loot.definition(str(item["id"]))
+				var expected_stats: Dictionary = definition["stats"]
+				var expected_choices: Dictionary = definition.get("choice_stats", {})
 				seen[kind] = true
-				valid = valid and item["stats"].size() == expected[kind].size()
-				for stat: String in item["stats"]:
-					var bounds: Array = expected[kind][stat][act - 1]
+				valid = valid and item["stats"].size() == expected_stats.size() + expected_choices.size()
+				for stat: String in expected_stats:
+					var bounds: Array = expected_stats[stat][act - 1]
 					valid = valid and int(item["stats"][stat]) >= int(bounds[0]) \
 						and int(item["stats"][stat]) <= int(bounds[1])
+				for stat: String in expected_choices:
+					var choices: Array = expected_choices[stat][act - 1].map(func(v: Variant) -> int: return int(v))
+					valid = valid and int(item["stats"][stat]) in choices
 				if kind != "potion":
 					combinations[kind][str(item["stats"].values())] = true
 		_check(valid and seen.size() == 3, "%d막 실제 데이터의 보장·추가 수치 범위" % act)
@@ -1273,7 +1280,7 @@ func _test_reward_flow() -> void:
 		_check(await _pick(preparation, "Item0", "Ally1") == null
 			and preparation.detail.find_children("*", "Button", true, false).is_empty()
 			and preparation.detail.find_children("*", "Label", true, false).any(
-				func(label: Label) -> bool: return "방어구 · 방어+2" in label.text),
+				func(label: Label) -> bool: return "방어구 · 방어 +2" in label.text),
 			"보상 확인 단계는 수치를 보여 주고 정비에서만 분배")
 		await _click(preparation.continue_button)
 		_check(preparation.maintaining and preparation.title_label.text == "정비", "보상 다음 정비 단계")

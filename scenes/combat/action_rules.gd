@@ -6,7 +6,7 @@ extends RefCounted
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
 	["attack", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle"],
-	["holy_veil", "steel_charge", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth"],
+	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth"],
 	["opportunity", "counter", "reflex"]
 ]
 ## 묶음의 자원과 함께 모두 소비하는 비용. 하나라도 부족하면 쓸 수 없다 (5-3). 점프의 이동력은 칸마다 다르다.
@@ -22,7 +22,8 @@ static var NAMES: Dictionary[String, String] = {
 	"spawn": TranslationServer.tr("새끼 낳기"), "pull": TranslationServer.tr("만능팔"), "spin": TranslationServer.tr("회전회오리"), "jump": TranslationServer.tr("점프"),
 	"counter": TranslationServer.tr("반격"), "oil_throw": TranslationServer.tr("기름병 던지기"),
 	"trick_arrow": TranslationServer.tr("장난스러운 화살"), "firework_arrow": TranslationServer.tr("폭죽 화살"),
-	"reflex": TranslationServer.tr("반사신경"), "whistle": TranslationServer.tr("효시"), "stealth": TranslationServer.tr("은신")
+	"reflex": TranslationServer.tr("반사신경"), "whistle": TranslationServer.tr("효시"), "stealth": TranslationServer.tr("은신"),
+	"vine_pull": TranslationServer.tr("덩굴 끌기")
 }
 static var EFFECTS: Dictionary[String, String] = {
 	"jump": TranslationServer.tr("1~2칸의 빈 바닥으로 점프.\n상승2까지, 낙하 차3부터 피해."),
@@ -48,7 +49,8 @@ static var EFFECTS: Dictionary[String, String] = {
 	"firework_arrow": TranslationServer.tr("칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n피해 솜씨 d20 두 번의 합, 성공하면 절반.\n아군과 자신도 맞습니다. 기름은 점화됩니다."),
 	"reflex": TranslationServer.tr("명중이 확정된 공격을 회피하고\n상하좌우 1칸으로 이동합니다.\n명중굴림 공격에만 쓰고, 넘어지면 쓸 수 없습니다."),
 	"whistle": TranslationServer.tr("상하좌우 한 방향의 세 줄 띠 안의 적이 의지 내성굴림.\n실패하면 산만함 2턴: 내성굴림·명중굴림 불리.\n피해는 없습니다."),
-	"stealth": TranslationServer.tr("다음 내 턴 시작까지 적이 공격·스킬의\n대상으로 지정할 수 없습니다. 범위 효과와\n장판은 맞습니다. 피해를 주는 공격 동작을\n쓰면 풀립니다.")
+	"stealth": TranslationServer.tr("다음 내 턴 시작까지 적이 공격·스킬의\n대상으로 지정할 수 없습니다. 범위 효과와\n장판은 맞습니다. 피해를 주는 공격 동작을\n쓰면 풀립니다."),
+	"vine_pull": TranslationServer.tr("반경 2칸 안의 비인접 적을 힘 내성굴림으로\n인접한 빈 칸에 끌어당깁니다.")
 }
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot"]
@@ -114,7 +116,7 @@ enum TargetMode {
 }
 
 ## 대상 없이 바로 쓰는 동작.
-const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth"]
+const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
 const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow"]
 ## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
@@ -170,7 +172,8 @@ const MONSTER_ONLY: Array[String] = ["second_wind", "disengage", "spawn", "pull"
 const USE_COUNTERS: Dictionary[String, StringName] = {
 	"second_wind": &"second_wind_left", "disengage": &"disengage_left",
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
-	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left"
+	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
+	"vine_pull": &"vine_pull_uses"
 }
 ## 물약 동작이 쓰는 아이템 종류(id). 이 동작의 남은 횟수는 그 종류의 물약 칸 수다(#575).
 const POTION_ITEM: Dictionary[String, String] = {"potion": "healing_potion", "oil_bottle": "oil_bottle"}
@@ -180,7 +183,7 @@ const USES_PER_ACT: Dictionary[String, int] = {
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "vine_pull": 1
 }
 ## 성스러운 장막과 전투의 함성의 기간. 시전자 턴 시작마다 1씩 준다.
 const SHIELD_TURNS: int = 3
@@ -200,12 +203,14 @@ const MELEE_ACTIONS: Array[String] = ["bow_bash"]
 ## 내성굴림 동작의 시전 능력치(DC)와 대상의 내성 능력치 (4-3, 8장). 기존 동작은 현행(힘)을 유지한다.
 const CAST_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"spin": CombatUnit.Ability.STRENGTH, "shove": CombatUnit.Ability.STRENGTH, "pull": CombatUnit.Ability.STRENGTH,
-	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.INTELLIGENCE, "whistle": CombatUnit.Ability.FINESSE
+	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.INTELLIGENCE, "whistle": CombatUnit.Ability.FINESSE,
+	"vine_pull": CombatUnit.Ability.INTELLIGENCE
 }
 ## 회전회오리는 대상이 민첩으로 막는다(#500 결정). DC는 시전 능력치(힘)라 그대로다.
 const SAVE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"spin": CombatUnit.Ability.AGILITY, "shove": CombatUnit.Ability.STRENGTH, "pull": CombatUnit.Ability.STRENGTH,
-	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.AGILITY, "whistle": CombatUnit.Ability.WILL
+	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.AGILITY, "whistle": CombatUnit.Ability.WILL,
+	"vine_pull": CombatUnit.Ability.STRENGTH
 }
 ## 스킬의 DC 보정. 지정이 없으면 0이다. 지금 있는 스킬은 모두 0이라 비어 있다.
 static var DC_BONUSES: Dictionary[String, int] = {}
@@ -262,6 +267,8 @@ static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	# 정의에 없는 동작(지운 옛 스킬 등)은 누구의 것도 아니다.
 	if (action not in NAMES and action not in PASSIVES) or action in MONSTER_ONLY:
 		return false
+	if CombatLoot.is_item_granted_action(action):
+		return action in CombatLoot.granted_actions_for_unit(actor)
 	if CombatUnitDefinitions.is_class_action(action):
 		return action in definition.get("class_actions", [])
 	return true
@@ -397,6 +404,9 @@ static func icon_of(action: String) -> Texture2D:
 	if not ResourceLoader.exists(path) and action in POTION_ITEM:
 		# 스킬 아이콘이 없는 물약류는 정비 화면의 아이템 아이콘을 쓴다(#576).
 		path = ITEM_ICON_PATH % action
+	elif not ResourceLoader.exists(path) and CombatLoot.is_item_granted_action(action):
+		# 전용 스킬 아이콘이 나오기 전에는 부여 아이템의 아이콘을 임시로 쓴다.
+		path = CombatLoot.granted_action_icon_path(action)
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
@@ -440,6 +450,9 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
 		"pull":
 			lines = [TranslationServer.tr("사거리: %d~%d칸") % [PULL_MIN_RANGE, PULL_RANGE], TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀") % [
+				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
+		"vine_pull":
+			lines = [TranslationServer.tr("사거리: 반경 2칸(비인접 적)"), TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀") % [
 				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
 		"jump":
 			lines = [TranslationServer.tr("사거리: 1~2칸"), TranslationServer.tr("판정: 없음")]

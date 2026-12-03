@@ -2262,3 +2262,107 @@ msgstr "독안개 거미"
 #: scenes/combat/unit.gd:364
 msgid "기간 없음"
 msgstr "기간 없음"
+
+#: scenes/combat/item_data.json
+msgid "놀부네 곳간"
+msgstr "놀부네 곳간"
+
+#: scenes/combat/item_data.json
+msgid "성스러운 장막을 다시 켜면 방어막이 더해진다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라진다"
+msgstr "성스러운 장막을 다시 켜면 방어막이 더해진다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라진다"
+
+#: scenes/combat/item_data.json
+msgid "명예 회복"
+msgstr "명예 회복"
+
+#: scenes/combat/item_data.json
+msgid "내 턴에 공격을 두 번째로 맞히면 d%d만큼 HP를 회복한다. 턴당 한 번"
+msgstr "내 턴에 공격을 두 번째로 맞히면 d%d만큼 HP를 회복한다. 턴당 한 번"
+
+#: scenes/combat/item_data.json
+msgid "고사리 갑주"
+msgstr "고사리 갑주"
+
+#: scenes/combat/item_data.json
+msgid "보조 행동. 반경 2칸 안의 적을 끌어당긴다. 대상은 힘 내성굴림으로 버티고, 실패하면 전사 곁으로 끌려온다. 전투마다 한 번"
+msgstr "보조 행동. 반경 2칸 안의 적을 끌어당긴다. 대상은 힘 내성굴림으로 버티고, 실패하면 전사 곁으로 끌려온다. 전투마다 한 번"
+
+#: scenes/combat/loot.gd
+msgid "회복"
+msgstr "회복"
+
+#: scenes/combat/loot.gd
+msgid "착용 조건: %s"
+msgstr "착용 조건: %s"
+
+#: scenes/combat/loot.gd
+msgid "착용 조건: 근접 무기"
+msgstr "착용 조건: 근접 무기"
+
+#: scenes/combat/loot.gd
+msgid "착용 조건: 원거리 무기"
+msgstr "착용 조건: 원거리 무기"
+
+#: scenes/combat/action_rules.gd
+msgid "덩굴 끌기"
+msgstr "덩굴 끌기"
+
+#: scenes/combat/action_rules.gd
+msgid "반경 2칸 안의 비인접 적을 힘 내성굴림으로\n인접한 빈 칸에 끌어당깁니다."
+msgstr "반경 2칸 안의 비인접 적을 힘 내성굴림으로\n인접한 빈 칸에 끌어당깁니다."
+
+#: scenes/combat/action_rules.gd
+msgid "사거리: 반경 2칸(비인접 적)"
+msgstr "사거리: 반경 2칸(비인접 적)"
+
+#: scenes/combat/actions.gd
+msgid "반경 2칸 안에 끌려올 적이 없음"
+msgstr "반경 2칸 안에 끌려올 적이 없음"
+
+#: scenes/combat/actions.gd
+msgid "인접한 빈 칸이 없음"
+msgstr "인접한 빈 칸이 없음"
+
+#: scenes/combat/actions.gd
+msgid "%s 성스러운 장막 · 방어막 +%d → 합계 %d"
+msgstr "%s 성스러운 장막 · 방어막 +%d → 합계 %d"
+
+#: scenes/combat/actions.gd
+msgid "%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)"
+msgstr "%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)"
+
+#: scenes/combat/actions.gd
+msgid "%s 기절 — 내성 판정 없음"
+msgstr "%s 기절 — 내성 판정 없음"
+
+#: scenes/combat/actions.gd
+msgid "%s 버팀"
+msgstr "%s 버팀"
+
+#: scenes/combat/actions.gd
+msgid "%s 끌려올 칸 없음"
+msgstr "%s 끌려올 칸 없음"
+
+#: scenes/combat/actions.gd
+msgid "%s 끌려옴"
+msgstr "%s 끌려옴"
+
+#: scenes/combat/actions.gd
+msgid "끌려옴"
+msgstr "끌려옴"
+
+#: scenes/combat/actions.gd
+msgid "명예 회복: 회복 d%d [%d] → HP +%d"
+msgstr "명예 회복: 회복 d%d [%d] → HP +%d"
+
+#: scenes/combat/actions.gd
+msgid "%s 방어막 소멸(남은 %d)"
+msgstr "%s 방어막 소멸(남은 %d)"
+
+#: scenes/combat/selection.gd
+msgid "덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다."
+msgstr "덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다."
+
+#: scenes/combat/turn_hud.gd
+msgid "방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다.\n%d턴이 지나면 사라집니다."
+msgstr "방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다.\n%d턴이 지나면 사라집니다."

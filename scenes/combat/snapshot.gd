@@ -88,8 +88,8 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		var saved: Variant = saved_units[index]
 		var identity: Array = identities[index] if index < identities.size() else [CombatUnit.Kind.SPIDERLING, false]
 		if (not CombatUnit.is_valid_state(saved, count, meta.map_size) or [saved.kind, saved.ally] != identity
-				or not loot.is_valid_equipment(saved.weapon, "weapon")
-				or not loot.is_valid_equipment(saved.armor, "armor")
+				or not loot.is_valid_equipment_for_unit(saved.weapon, "weapon", saved.kind, saved.ally)
+				or not loot.is_valid_equipment_for_unit(saved.armor, "armor", saved.kind, saved.ally)
 				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())):
 			return false
 		var agility_sides: int = int(

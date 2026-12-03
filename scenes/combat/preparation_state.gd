@@ -114,6 +114,8 @@ func can_receive(ally: int, item: Dictionary, from_bag: bool) -> bool:
 	if loot == null or ally < 0 or ally >= party.size() or item.is_empty():
 		return false
 	var unit: CombatUnit = party[ally]
+	if not loot.can_equip(unit, item):
+		return false
 	if from_bag:
 		return unit.potions.size() < potion_limit() if loot.kind_of(item) == "potion" else true
 	return loot.can_receive(unit, item)

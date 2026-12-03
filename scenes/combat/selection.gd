@@ -309,10 +309,13 @@ func build_preview(actor: CombatUnit, actions: CombatActions, units: Array[Comba
 	if facing_preview:
 		sweep_targets = (actions.sweep_targets(actor, _preview_cell) if _selected_action == "sweep"
 			else actions.whistle_targets(actor, _preview_cell))
+	var vine_targets: Array[CombatUnit] = []
+	if _selected_action == "vine_pull" and actor != null and actor.is_ally:
+		vine_targets = actions.vine_pull_targets(actor)
 	for unit: CombatUnit in units:
 		if (unit == _preview_target
 				or (not _preview_path.is_empty() and actions.can_target(actor, unit, "attack", _preview_cell))
-				or unit in sweep_targets):
+				or unit in sweep_targets or unit in vine_targets):
 			snapshot.previewed_units.append(unit)
 	_fill_highlights(snapshot, actor, actions, mode, facing_preview, direct_fire_open)
 	_fill_cover_blocks(snapshot, actor, actions, units, direct_fire_open)
@@ -447,6 +450,10 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 			else tr("%s · 보조 행동1 · 십자 5칸 기름 3턴\n같은 칸을 다시 좌클릭하면 던집니다.") % oil_name)
 	elif _selected_action in ["trick_arrow", "firework_arrow"] and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _arrow_note(actor, actions, units, _selected_action, _preview_cell)
+	elif _selected_action == "vine_pull" and actor != null and actor.is_ally and not actions.busy:
+		var vine_targets: Array[CombatUnit] = actions.vine_pull_targets(actor)
+		snapshot.target_note = tr("덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다.") % [
+			vine_targets.size(), CombatActionRules.save_dc(actor, "vine_pull")]
 	var hovered: Dictionary = actions.floor_loot.item_at(_hover_cell)
 	if (not hovered.is_empty() and _preview_target == null and _preview_prop == null
 			and _preview_path.is_empty()
