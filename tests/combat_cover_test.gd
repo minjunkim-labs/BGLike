@@ -374,6 +374,37 @@ func _test_ui_preview_and_selection_block() -> void:
 	await process_frame
 	_check((map.get("_cover_lines") as Array).is_empty() and not tip.visible,
 		"적이 포인터 위치에서 벗어나면 엄폐 선분과 차단 사유가 지워짐")
+	# 바람 활 장착 시 엄폐 선분·회색조·사유 툴팁을 숨기고, 해제 시 복원(unique-items.md 22번 UI)
+	selection.clear_preview()
+	enemy.cell = Vector2i(5, 4)
+	actions.create_prop(Vector2i(3, 4), "rock")
+	battle.call("_update_turn_ui")
+	await process_frame
+	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
+	_check(enemy.is_cover_blocked and (map.get("_cover_lines") as Array).size() == 2
+		and tip.visible and tip_label.text == "바위에 가려짐",
+		"바람 활 장착 전 바위 뒤 적에게 엄폐 회색조·선분·사유 툴팁 표시")
+	var loot: CombatLoot = battle.get("loot") as CombatLoot
+	var prev_weapon: Dictionary = archer.weapon
+	archer.weapon = loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1})
+	battle.call("_update_turn_ui")
+	await process_frame
+	_check(not enemy.is_cover_blocked and (map.get("_cover_lines") as Array).is_empty() and not tip.visible,
+		"바람 활 장착 시 엄폐 회색조·선분·차단 사유 툴팁을 숨김")
+	battle.call("_unhandled_input", click)
+	await process_frame
+	_check(selection.preview_target == enemy, "바람 활 장착 시 바위 뒤 적을 좌클릭으로 선택 가능")
+	selection.clear_preview()
+	archer.weapon = prev_weapon
+	battle.call("_update_turn_ui")
+	await process_frame
+	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
+	_check(enemy.is_cover_blocked and (map.get("_cover_lines") as Array).size() == 2
+		and tip.visible and tip_label.text == "바위에 가려짐",
+		"바람 활 해제 시 엄폐 회색조·선분·차단 사유 툴팁 복구")
+	battle.call("_unhandled_input", click)
+	await process_frame
+	_check(selection.preview_target == null, "바람 활 해제 시 바위 뒤 적은 다시 선택 불가")
 	battle.queue_free()
 	await process_frame
 

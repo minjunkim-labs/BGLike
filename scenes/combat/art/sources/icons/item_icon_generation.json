@@ -21,12 +21,12 @@
   "icons": [
     {
       "id": "sword",
-      "used_by": "trial_weapon (default and warrior)",
+      "used_by": "trial_weapon, honor_recovery",
       "brief": "Original pixel-art item icon, transparent background: a straight steel sword on the diagonal, tip upper right. Light steel edge highlight on the upper-left side, darker lower edge, brass crossguard and round brass pommel, dark leather grip with wrap bands. Warm stone/indigo/steel palette of the unit sprites, dark outline, no gradients or anti-aliasing."
     },
     {
       "id": "bow",
-      "used_by": "trial_weapon when equipped by archer",
+      "used_by": "shortbow, wind_bow, oji_bow",
       "brief": "Original pixel-art item icon, transparent background: a wooden recurve bow on the diagonal, belly toward the upper left, ivory string on the lower right, teal wrapped grip matching the archer cloak. Same palette, dark outline, no gradients or anti-aliasing."
     },
     {

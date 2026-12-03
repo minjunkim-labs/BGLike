@@ -1321,7 +1321,7 @@ func _test_action_range_superset_table() -> void:
 			actor.armor = {"id": "bracken_armor"}
 		elif actor.is_ally and actor.kind == CombatUnit.Kind.ARCHER:
 			actor.armor = {"id": "wanderer_armor"}
-			actor.weapon = {"id": "oji_bow"}
+			actor.weapon = {"id": "oji_bow", "stats": {"barrage_cap": 2}}
 			actor.aegisal_left = 2
 		actor.hit_points = actor.get_max_hit_points()
 		actor.cell = Vector2i(4, 4)

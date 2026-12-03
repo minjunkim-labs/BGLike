@@ -5,7 +5,7 @@
 > - 기준일: 2026-10-23 (#321 능력치·주사위 대결 동기화)
 > - **개정 안내 (2026-10-27)**: 능력치(자연 → 건강)와 판정(명중굴림·내성굴림, AC·DC)이 [능력치와 주사위 판정 기획서](../combat/ability.md)로 개정되었습니다. 개정은 [#377](https://github.com/minjunkim-labs/BGLike/issues/377)에서 구현했고 이 문서의 능력치 항목도 개정에 맞췄습니다. 판정 규칙은 기획서가 기준입니다.
 > - **전사 재디자인 (2026-10-30)**: 전사를 컨셉부터 다시 디자인했습니다([전사](warrior.md)). 미정 표를 맞췄습니다. 고유 스킬 개수는 정하지 않고, 직업을 디자인할 때 디자이너가 정합니다.
-> - **궁수 재디자인 (2026-11-09)**: 궁수를 컨셉부터 다시 디자인했습니다([궁수](archer.md)). 발랄하고 당찬 말괄량이 활잡이, 서툰 마법 화살, 중거리에서 근접까지 요리조리 뛰며 쏘는 무빙샷 컨셉이며 스킬 9개를 기획자와 정했습니다. 옛 스킬은 무시했습니다. 새 스킬은 [#500](https://github.com/minjunkim-labs/BGLike/issues/500)에서 구현했습니다. 다른 문서에 옮길 규칙은 [궁수 문서](archer.md#다른-문서로-옮긴-규칙-2026-11-09)에 적었습니다.
+> - **궁수 재디자인 (2026-11-09)**: 궁수를 컨셉부터 다시 디자인했습니다([궁수](archer.md)). 발랄하고 당찬 말괄량이 활잡이, 서툰 마법 화살, 중거리에서 근접까지 요리조리 뛰며 쏘는 무빙샷 컨셉이며 기본 스킬 8개(초기 9개 중 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전)를 정했습니다. 옛 스킬은 무시했습니다. 새 스킬은 [#500](https://github.com/minjunkim-labs/BGLike/issues/500)에서 구현했습니다. 다른 문서에 옮길 규칙은 [궁수 문서](archer.md#다른-문서로-옮긴-규칙-2026-11-09)에 적었습니다.
 > - 관련 문서: [몬스터 디자인 기획서](../monsters/README.md) · [게임 구조 기획서](../game-structure.md) · [전투 시스템 기획서](../combat/combat.md)
 
 ---
@@ -97,7 +97,7 @@
 | 플레이어의 판단 | 각 고유 스킬이 플레이어에게 요구하는 판단을 적습니다. |
 | 스킬 묶음 | 컨셉의 장점과 화면에서 알아볼 단점을 함께 드러냅니다. |
 
-전사의 추상 컨셉과 키워드는 2026-10-30에 확정했습니다([전사](warrior.md)). 궁수는 2026-11-09에 컨셉·키워드·스킬 9개를 기획자와 정했습니다([궁수](archer.md)). 고유 스킬 개수는 고정하지 않고 직업마다 디자이너가 정합니다.
+전사의 추상 컨셉과 키워드는 2026-10-30에 확정했습니다([전사](warrior.md)). 궁수는 2026-11-09에 컨셉·키워드·기본 스킬 8개(무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 유유자적으로 이전)를 정했습니다([궁수](archer.md)). 고유 스킬 개수는 고정하지 않고 직업마다 디자이너가 정합니다.
 
 ### 스킬로 옮길 때의 질문
 
@@ -194,7 +194,7 @@
 | 캐릭터 | 역할 | 추상 컨셉 | 상태 |
 |---|---|---|---|
 | [전사](warrior.md) | 탱커 | 든든한 지휘관 (2026-10-30) | 재디자인 확정 · 구현 ([#423](https://github.com/minjunkim-labs/BGLike/issues/423), [#426](https://github.com/minjunkim-labs/BGLike/issues/426), [#434](https://github.com/minjunkim-labs/BGLike/issues/434)~[#438](https://github.com/minjunkim-labs/BGLike/issues/438), 패시브 칸 [#457](https://github.com/minjunkim-labs/BGLike/issues/457)) |
-| [궁수](archer.md) | 딜러 | 활터 담장 밖 숲에서 몰래 마법을 익힌 말괄량이 활잡이 (2026-11-09) | 재디자인 확정 · 구현 (스킬 9개와 기름병, [#528](https://github.com/minjunkim-labs/BGLike/issues/528), [#500](https://github.com/minjunkim-labs/BGLike/issues/500), [#575](https://github.com/minjunkim-labs/BGLike/issues/575)~[#577](https://github.com/minjunkim-labs/BGLike/issues/577)) |
+| [궁수](archer.md) | 딜러 | 활터 담장 밖 숲에서 몰래 마법을 익힌 말괄량이 활잡이 (2026-11-09) | 재디자인 확정 · 구현 (기본 스킬 8개와 기름병, 무빙샷은 유유자적 착용 시 제공, [#528](https://github.com/minjunkim-labs/BGLike/issues/528), [#500](https://github.com/minjunkim-labs/BGLike/issues/500), [#575](https://github.com/minjunkim-labs/BGLike/issues/575)~[#577](https://github.com/minjunkim-labs/BGLike/issues/577), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
 
 전사는 2026-10-30에, 궁수는 2026-11-09에 컨셉부터 다시 디자인했습니다.
 

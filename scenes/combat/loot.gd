@@ -283,9 +283,9 @@ func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
 	var requirements: Dictionary = entry.get("equip_requirements", {})
 	var req_failed: bool = false
 	var parts: PackedStringArray = []
-	for ability_index: int in range(CombatUnit.ABILITY_IDS.size()):
-		var ability_key: String = CombatUnit.ABILITY_IDS[ability_index]
-		if not requirements.has(ability_key):
+	for ability_key: String in requirements:
+		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
+		if ability_index < 0:
 			continue
 		var required_sides: int = int(requirements[ability_key])
 		parts.append("%s d%d" % [CombatUnit.ability_name(ability_index as CombatUnit.Ability), required_sides])
@@ -501,6 +501,8 @@ func icon_path(item: Dictionary, unit_id: String = "") -> String:
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 	if stat == "heal_die":
 		return TranslationServer.tr("회복")
+	if stat == "barrage_cap":
+		return TranslationServer.tr("발수 상한")
 	var base: String = str(STAT_NAMES.get(stat, stat))
 	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
 		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]

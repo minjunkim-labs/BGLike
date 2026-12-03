@@ -68,6 +68,9 @@ func _run() -> void:
 	await _test_moving_shot()
 	await _test_unique_items()
 	_test_barrage_roll_and_save()
+	await _test_barrage_boundaries()
+	await _test_barrage_multi_shot_surviving_target()
+	_test_archer_unique_snapshot_and_save()
 	await _test_barrage_combat_replaced()
 	await _test_barrage_give_up()
 	_test_reflex_rules()
@@ -1440,8 +1443,31 @@ func _test_unique_items() -> void:
 		"궁수는 원거리 무기, 전사는 근접 무기를 장착한다.")
 	_check(not loot.can_equip(archer, "honor_recovery") and not loot.can_equip(archer, "bracken_armor")
 		and not loot.can_equip(archer, "nolbu_granary"), "궁수에게 전사 유니크를 장착할 수 없다.")
+	warrior.weapon = wind
+	_check(warrior.get_attack_range() == 1, "사거리 가감 적용 후 하한 1 보장(base 1 + bonus -1 → 1).")
+	warrior.weapon = {}
 	_check(archer.get_movement() == 6 and not CombatActionRules.belongs_to(archer, "moving_shot"),
 		"아군 궁수 이동력 6. 무빙샷은 장착하기 전에는 없다.")
+	# 기준 25번: 사선 위의 중간 적 유닛이 바람 활 곡사 기본 공격을 대신 맞지 않음.
+	var mid_enemy: CombatUnit = f.units[2]
+	mid_enemy.cell = Vector2i(5, 4)
+	_check(not f.actions.can_target(archer, target, "attack")
+		and f.actions.cover_for_unit(archer, target).reason == "적에게 가려짐",
+		"직사 공격은 사선 위 중간 적에게 가려진다.")
+	archer.weapon = wind
+	_check(f.actions.can_target(archer, target, "attack")
+		and not f.actions.cover_for_unit(archer, target).blocked,
+		"바람 활 곡사 기본 공격은 사선 위 중간 적에게 가려지지 않는다.")
+	var mid_hp: int = mid_enemy.hit_points
+	var target_hp_before: int = target.hit_points
+	archer.aegisal_left = 1
+	f.actions.dice = _dice([15, 2, 5], [20, 20, 20])
+	_check(await f.actions.attack(archer, target) and mid_enemy.hit_points == mid_hp
+		and target.hit_points == target_hp_before - 6 and archer.aegisal_left == 0,
+		"바람 활 곡사 기본 공격은 중간 적이 대신 맞지 않고 애기살이 적용된다.")
+	archer.weapon = {}
+	archer.action_left = 1
+	target.hit_points = target.get_max_hit_points()
 	f.units[2].cell = Vector2i(3, 3)
 	var rock: CombatGrid.Prop = f.actions.create_prop(Vector2i(5, 4), "rock")
 	_check(rock != null and not f.actions.can_target(archer, target, "attack"),
@@ -1547,4 +1573,217 @@ func _test_barrage_give_up() -> void:
 	_check(await f.actions.arrow_barrage(archer, target) and f.actions.is_over()
 		and not f.actions.busy and f.actions.last_damage == 0,
 		"공격 연출 중 전투를 포기하면 피해 없이 끝나고 막을 재시작할 수 있다.")
+	_check(not f.logs.any(func(entry: String) -> bool: return "애기살 1발째" in entry or "애기살 퍼붓기 종료" in entry),
+		"포기로 0발 중단 시 발사 로그·종료 로그를 남기지 않는다.")
 	f.actions.attack_animation = Callable()
+
+
+func _test_barrage_boundaries() -> void:
+	var f: Fixture = _fixture()
+	var archer: CombatUnit = f.units[0]
+	var target: CombatUnit = f.units[3]
+	f.units[2].cell = Vector2i(5, 7)
+	archer.weapon = f.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4})
+	archer.aegisal_left = 1
+	_check(not f.actions.can_use(archer, "arrow_barrage")
+		and not f.actions.can_target(archer, target, "arrow_barrage")
+		and not await f.actions.arrow_barrage(archer, target)
+		and f.actions.unavailable_reason(archer, "arrow_barrage") == "애기살 2발 필요",
+		"애기살 1발 경계에서는 퍼붓기 사용·대상 지정·실행이 막히고 '애기살 2발 필요'를 보인다.")
+	archer.aegisal_left = 3
+	f.actions.grid.map_size = Vector2i(15, 10)
+	f.units[2].cell = Vector2i(12, 4)
+	f.units[3].cell = Vector2i(13, 4)
+	_check(not f.actions.can_use(archer, "arrow_barrage")
+		and not f.actions.can_target(archer, target, "arrow_barrage")
+		and not await f.actions.arrow_barrage(archer, target)
+		and f.actions.unavailable_reason(archer, "arrow_barrage") == "사거리 또는 대상 조건을 확인",
+		"애기살 2발 이상이어도 사거리 내 적이 없으면 비활성·이유 문구를 보인다.")
+	f.units[3].cell = Vector2i(7, 4)
+	archer.weapon = f.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 1})
+	_check(not f.actions.can_target(archer, target, "arrow_barrage")
+		and not f.actions.can_use(archer, "arrow_barrage")
+		and not await f.actions.arrow_barrage(archer, target)
+		and f.actions.unavailable_reason(archer, "arrow_barrage") == "사거리 또는 대상 조건을 확인",
+		"barrage_cap이 2 미만이면 can_target·can_use·실행이 모두 막힌다.")
+
+
+func _test_barrage_multi_shot_surviving_target() -> void:
+	# 1) cap=2, aegisal=6 -> 2발 발사(1명중+1빗나감), 4발 잔여, 빗나감도 발사·소모 처리
+	var f1: Fixture = _fixture()
+	var a1: CombatUnit = f1.units[0]
+	var t1: CombatUnit = f1.units[3]
+	f1.units[2].cell = Vector2i(5, 7)
+	t1.hit_points = 50
+	a1.dice_level = 1
+	a1.weapon = f1.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 2})
+	a1.aegisal_left = 6
+	f1.actions.dice = _dice([15, 2, 5, 2], [20, 20, 20, 20])
+	_check(await f1.actions.arrow_barrage(a1, t1)
+		and t1.hit_points == 42 and a1.aegisal_left == 4 and a1.arrow_barrage_left == 0,
+		"상한 2·애기살 6이면 2발(명중 8피해·빗나감 0피해)을 쏘고 4발이 남는다.")
+	_check(f1.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 8" in entry)
+		and f1.logs.any(func(entry: String) -> bool: return "애기살 2발째: 피해 없음" in entry)
+		and f1.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 종료: 2발 발사 · 2발 소모" in entry),
+		"명중·빗나감 각 발 결과와 종료 요약 로그를 남긴다.")
+
+	# 2) cap=4, aegisal=2, 인접 적 불리 매 발 적용 -> 2발 발사, 0발 잔여
+	var f2: Fixture = _fixture()
+	var a2: CombatUnit = f2.units[0]
+	var adj: CombatUnit = f2.units[2]
+	var t2: CombatUnit = f2.units[3]
+	adj.cell = Vector2i(3, 5)
+	t2.hit_points = 50
+	a2.weapon = f2.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 4})
+	a2.aegisal_left = 2
+	_check(f2.actions.grid.attack_preview(a2, t2, "arrow_barrage").mode == CombatChecks.RollMode.DISADVANTAGE,
+		"인접 적이 있으면 애기살 퍼붓기에 원거리 불리가 붙는다.")
+	f2.actions.dice = _dice([18, 4, 17, 10, 3, 7], [20, 20, 20, 20, 20, 20])
+	_check(await f2.actions.arrow_barrage(a2, t2)
+		and t2.hit_points == 41 and a2.aegisal_left == 0 and a2.arrow_barrage_left == 0,
+		"상한 4·애기살 2이면 매 발 불리를 적용해 2발을 쏘고 0발이 남는다.")
+
+	# 3) 연타 모두 명중 시 발마다 별도 애기살 피해 굴림(2번 굴려 큰 값 + 레벨 + 피해 보정)
+	var f3: Fixture = _fixture()
+	var a3: CombatUnit = f3.units[0]
+	var t3: CombatUnit = f3.units[3]
+	f3.units[2].cell = Vector2i(5, 7)
+	t3.hit_points = 50
+	a3.dice_level = 1
+	a3.weapon = f3.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 2})
+	a3.aegisal_left = 4
+	f3.actions.dice = _dice([15, 2, 6, 14, 9, 4], [20, 20, 20, 20, 20, 20])
+	_check(await f3.actions.arrow_barrage(a3, t3)
+		and t3.hit_points == 29 and a3.aegisal_left == 2,
+		"발마다 애기살 피해(2회 중 높은 눈 + 레벨 + 피해 보정)를 따로 계산한다.")
+	_check(f3.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 9" in entry)
+		and f3.logs.any(func(entry: String) -> bool: return "애기살 2발째: 명중 · 피해 12" in entry),
+		"두 발의 서로 다른 애기살 피해가 각각 로그에 남는다.")
+
+	# 4) 명중 연출 중 시전자가 쓰러지면 중단된 발은 '피해 없음'을 남기지 않고 busy를 푼다.
+	var f4: Fixture = _fixture()
+	var a4: CombatUnit = f4.units[0]
+	var t4: CombatUnit = f4.units[3]
+	f4.units[2].cell = Vector2i(5, 7)
+	a4.weapon = f4.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
+	a4.aegisal_left = 2
+	f4.actions.dice = _dice([15], [20])
+	f4.actions.roll_animation = func(_roll: CombatDiceRoll) -> void:
+		a4.hit_points = 0
+	_check(await f4.actions.arrow_barrage(a4, t4) and a4.hit_points == 0 and not f4.actions.busy
+		and not f4.logs.any(func(entry: String) -> bool: return "애기살 1발째" in entry)
+		and f4.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 종료: 0발 발사 · 2발 소모" in entry),
+		"명중 연출 중 시전자가 쓰러지면 중단된 발 로그 없이 종료하고 입력 잠금을 푼다.")
+	f4.actions.roll_animation = Callable()
+
+	# 5) 절대성공 신호(critical_hit) 처리 중 대상이 전투에서 제거되면 _finish()로 busy를 푼다.
+	var f5: Fixture = _fixture()
+	var a5: CombatUnit = f5.units[0]
+	var t5: CombatUnit = f5.units[3]
+	f5.units[2].cell = Vector2i(5, 7)
+	a5.weapon = f5.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
+	a5.aegisal_left = 2
+	f5.actions.dice = _dice([20], [20])
+	f5.actions.critical_hit.connect(func(_unit: CombatUnit) -> void:
+		f5.units.erase(t5))
+	_check(await f5.actions.arrow_barrage(a5, t5) and not f5.actions.busy,
+		"같은 전투에서 대상이 제거되면 _finish()로 busy를 정리한다.")
+
+
+func _test_archer_unique_snapshot_and_save() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var f: Fixture = _fixture([1, 0, 2, 3])
+	var warrior: CombatUnit = f.units[1]
+	var archer: CombatUnit = f.units[0]
+	var enemy1: CombatUnit = f.units[2]
+	var enemy2: CombatUnit = f.units[3]
+	var units: Array[CombatUnit] = [warrior, archer, enemy1, enemy2]
+	ScriptedDice.arrange_turns(f.turns, units, units)
+	f.actions.initialize(units, f.turns)
+	f.actions.grid.map_size = Vector2i(10, 10)
+	var progress: CombatActProgress = CombatActProgress.new(9)
+	var meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.new()
+	meta.map_size = Vector2i(10, 10)
+	meta.identities = [[warrior.kind, true], [archer.kind, true], [enemy1.kind, false], [enemy2.kind, false]]
+	var lookup: Callable = func(_index: int) -> CombatSnapshot.StageMeta: return meta
+
+	warrior.weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	archer.weapon = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 3})
+	archer.armor = loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	archer.arrow_barrage_left = 0
+	loot.bag.append(loot.make_item("oji_bow", {"attack_bonus": 2, "damage_bonus": 3, "barrage_cap": 4}))
+	loot.bag.append(loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1}))
+
+	var state: Dictionary = CombatSnapshot.capture_combat(progress, false, f.actions, loot, units, f.turns, archer)
+	_check(CombatSnapshot.is_valid_combat(state, 9, lookup, loot),
+		"궁수 유니크·arrow_barrage_left 포함 스냅샷 검증 통과")
+
+	# 변조 거부: barrage_cap 5, arrow_barrage_left 2/-1/"0", range_type 불일치
+	var bad_cap: Dictionary = state.duplicate(true)
+	bad_cap.units[1].weapon.stats.barrage_cap = 5
+	_check(not CombatSnapshot.is_valid_combat(bad_cap, 9, lookup, loot), "잘못된 장착 barrage_cap(5) 스냅샷 거부")
+	var bad_bag_cap: Dictionary = state.duplicate(true)
+	bad_bag_cap.bag[0].stats.barrage_cap = 5
+	_check(not CombatSnapshot.is_valid_combat(bad_bag_cap, 9, lookup, loot), "가방 속 잘못된 barrage_cap(5) 스냅샷 거부")
+	for bad_left: Variant in [2, -1, "0"]:
+		var bad_uses: Dictionary = state.duplicate(true)
+		bad_uses.units[1].arrow_barrage_left = bad_left
+		_check(not CombatSnapshot.is_valid_combat(bad_uses, 9, lookup, loot),
+			"잘못된 arrow_barrage_left(%s) 스냅샷 거부" % str(bad_left))
+	var warrior_with_bow: Dictionary = state.duplicate(true)
+	warrior_with_bow.units[0].weapon = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
+	_check(not CombatSnapshot.is_valid_combat(warrior_with_bow, 9, lookup, loot),
+		"전사가 원거리 무기(shortbow)를 장착한 스냅샷 거부")
+	var archer_with_sword: Dictionary = state.duplicate(true)
+	archer_with_sword.units[1].weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	_check(not CombatSnapshot.is_valid_combat(archer_with_sword, 9, lookup, loot),
+		"궁수가 근접 무기(trial_weapon)를 장착한 스냅샷 거부")
+	var warrior_with_wanderer: Dictionary = state.duplicate(true)
+	warrior_with_wanderer.units[0].armor = loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	_check(not CombatSnapshot.is_valid_combat(warrior_with_wanderer, 9, lookup, loot),
+		"전사가 궁수 유니크 방어구(wanderer_armor)를 장착한 스냅샷 거부")
+
+	# arrow_barrage_left 생략 시 기본값 1로 복원
+	var omitted: Dictionary = state.duplicate(true)
+	(omitted.units[1] as Dictionary).erase("arrow_barrage_left")
+	_check(CombatSnapshot.is_valid_combat(omitted, 9, lookup, loot), "arrow_barrage_left 생략 스냅샷 허용")
+	var omitted_unit: CombatUnit = CombatUnit.new()
+	omitted_unit.kind = CombatUnit.Kind.ARCHER
+	omitted_unit.arrow_barrage_left = 0
+	omitted_unit.load_state(omitted.units[1], units)
+	_check(omitted_unit.arrow_barrage_left == 1, "arrow_barrage_left 생략 시 기본값 1 복원")
+	omitted_unit.free()
+
+	# GameSave 파일 왕복: barrage_cap, arrow_barrage_left=0 보존
+	var prev_path: String = GameSave.path
+	GameSave.path = "user://test_archer_unique_save_%d.bin" % OS.get_process_id()
+	var sections: Dictionary = CombatSnapshot.capture_sections(state, false, false)
+	var write_err: Error = GameSave.write(1, 1, sections)
+	_check(write_err == OK, "궁수 유니크 GameSave 쓰기 성공")
+	var loaded: Dictionary = GameSave.read()
+	GameSave.delete()
+	GameSave.path = prev_path
+	_check(not loaded.is_empty() and CombatSnapshot.is_valid_combat(loaded.sections.combat, 9, lookup, loot),
+		"궁수 유니크 GameSave 읽기 및 검증 통과")
+
+	var rf: Fixture = _fixture([1, 0, 2, 3])
+	var r_units: Array[CombatUnit] = [rf.units[1], rf.units[0], rf.units[2], rf.units[3]]
+	var r_progress: CombatActProgress = CombatActProgress.new(9)
+	var r_loot: CombatLoot = CombatLoot.new()
+	CombatSnapshot.apply_combat(loaded.sections.combat, r_progress, r_loot, r_units, rf.actions, rf.turns,
+		func(saved: Dictionary) -> CombatUnit:
+			var spawned: CombatUnit = CombatUnit.new()
+			spawned.kind = saved.kind
+			spawned.is_ally = saved.ally
+			spawned.cell = saved.cell
+			_created.append(spawned)
+			return spawned,
+		func() -> void: pass)
+	_check(r_units[1].weapon.get("id") == "oji_bow"
+		and int(r_units[1].weapon.get("stats", {}).get("barrage_cap", 0)) == 3
+		and r_units[1].arrow_barrage_left == 0
+		and r_units[1].armor.get("id") == "wanderer_armor",
+		"GameSave 복원 후 barrage_cap(3)·arrow_barrage_left(0)·유유자적 보존")
+	_check(r_loot.bag.size() == 2 and int(r_loot.bag[0].get("stats", {}).get("barrage_cap", 0)) == 4
+		and r_loot.bag[1].get("id") == "wind_bow",
+		"GameSave 복원 후 가방 속 각궁 barrage_cap(4)·바람 활 보존")

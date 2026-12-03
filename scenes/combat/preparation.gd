@@ -562,6 +562,8 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
 		var parts: PackedStringArray = []
 		for stat: String in current.merged(item["stats"]):
+			if stat == "barrage_cap":
+				continue
 			if stat == "heal_die":
 				var prev_die: int = int(current.get(stat, 0))
 				var next_die: int = int(item["stats"].get(stat, 0))

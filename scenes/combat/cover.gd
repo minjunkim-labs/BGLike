@@ -36,7 +36,7 @@ static func object_height(kind: String) -> int:
 	return OBJECT_HEIGHTS.get(kind, DEFAULT_WALL_HEIGHT)
 
 
-## 직사 기본 공격 대상인지: 유닛 정의에서 direct_fire가 참인 유닛의 기본 공격("attack")만 직사다.
+## 직사 공격 대상인지: 기본 공격("attack")과 애기살 퍼붓기("arrow_barrage")에서 유닛 정의의 direct_fire와 장착 무기의 direct_fire 덮어쓰기를 반영한다.
 static func is_direct_fire(actor: CombatUnit, action: String) -> bool:
 	if actor == null or action not in ["attack", "arrow_barrage"]:
 		return false

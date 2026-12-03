@@ -200,7 +200,7 @@ static func range_bounds(actor: CombatUnit, action: String) -> Vector2i:
 			return Vector2i(aim_min_range(action), aim_range(actor, action))
 	return Vector2i(-1, -1)
 ## 쓰면 은신이 풀리는 피해를 주는 공격 동작 (궁수 문서 「은신」). 이동·기름병 던지기·효시·애기살 급조는 풀지 않는다.
-const STEALTH_BREAKERS: Array[String] = ["attack", "trick_arrow", "firework_arrow", "bow_bash"]
+const STEALTH_BREAKERS: Array[String] = ["attack", "arrow_barrage", "trick_arrow", "firework_arrow", "bow_bash"]
 ## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 곡사·기준점(목표 칸)은 기본값이라 필드가 없다.
 ## 화염 속성 동작. 나무 칸을 목표로 고를 수 있고 닿으면 나무가 탄다(환경요소 5장).
 const FIRE_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow"]
@@ -463,7 +463,7 @@ static func trick_attribute(face: int) -> String:
 	return "water" if face <= 3 else "fire"
 
 
-## 일어서기 비용: 최대 이동력의 절반을 올림 (궁수 4, 전사 2).
+## 일어서기 비용: 최대 이동력의 절반을 올림 (궁수 3, 전사 2).
 static func standing_cost(max_movement: int) -> int:
 	return ceili(max_movement / 2.0)
 
