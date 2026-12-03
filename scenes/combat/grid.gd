@@ -221,21 +221,19 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	if actor == null or target == null:
 		return false
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	match action:
-		"attack":
-			return (in_range(origin, target.cell, actor.get_attack_range())
-				and (actor.get_attack_range() > 1 or are_adjacent(origin, target.cell))
+	var bounds: Vector2i = CombatActionRules.range_bounds(actor, action)
+	match CombatActionRules.range_kind(action):
+		CombatActionRules.RangeKind.WEAPON:
+			return (in_range(origin, target.cell, bounds.y, bounds.x)
+				and (bounds.y > 1 or are_adjacent(origin, target.cell))
 				and (not check_cover or not CombatCover.is_direct_fire(actor, action)
 					or not CombatCover.check_unit(self, actor, target, origin).blocked))
-		"trick_arrow":
-			# 칸 조준 곡사 1~6. 같은 편도 겨눌 수 있어서 can_aim과 같은 거리만 본다.
-			return in_range(origin, target.cell, CombatActionRules.aim_range(actor, action), CombatActionRules.aim_min_range(action))
-		"cross_slash", "steel_charge", "bow_bash":
-			return are_adjacent(origin, target.cell)
-		"shove":
-			return in_range(origin, target.cell, 1) and can_shove(actor, target)
-		"pull":
-			return in_range(origin, target.cell, CombatActionRules.PULL_RANGE, CombatActionRules.PULL_MIN_RANGE) and not pull_cells(actor, target, origin).is_empty()
+		CombatActionRules.RangeKind.ADJACENT:
+			return are_adjacent(origin, target.cell) and (action != "shove" or can_shove(actor, target))
+		CombatActionRules.RangeKind.FIXED:
+			return in_range(origin, target.cell, bounds.y, bounds.x) and (action != "pull" or not pull_cells(actor, target, origin).is_empty())
+		CombatActionRules.RangeKind.AIM:
+			return in_range(origin, target.cell, bounds.y, bounds.x)
 	return false
 
 
