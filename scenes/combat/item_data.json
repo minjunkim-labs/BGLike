@@ -83,7 +83,7 @@
       "used_icon": "armor",
       "unique": true,
       "effect_id": "ninth_life",
-      "effect_description": "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번",
+      "effect_description": "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다",
       "weight": 1,
       "stats": {}
     }

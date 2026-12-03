@@ -41,9 +41,12 @@ func _run() -> void:
 		"저장 검사는 정수 0·1만 받는다.")
 	var base_hp: int = warrior.get_max_hit_points()
 	var base_ac: int = warrior.get_armor_class()
-	warrior.armor = armor
-	archer.armor = loot.make_item(name)
-	_check(warrior.get_max_hit_points() == base_hp and warrior.get_armor_class() == base_ac,
+	var archer_base_hp: int = archer.get_max_hit_points()
+	var archer_base_ac: int = archer.get_armor_class()
+	_check(loot.receive(warrior, armor) and loot.receive(archer, loot.make_item(name)),
+		"전사와 궁수의 장비 칸에 장착할 수 있다.")
+	_check(warrior.get_max_hit_points() == base_hp and warrior.get_armor_class() == base_ac
+		and archer.get_max_hit_points() == archer_base_hp and archer.get_armor_class() == archer_base_ac,
 		"최대 HP와 방어에 가산이 없다.")
 	var logs: Array[String] = []
 	actions.logged.connect(logs.append)
@@ -52,7 +55,7 @@ func _run() -> void:
 	actions.apply_status(enemy, warrior, "burn")
 	actions.apply_status(enemy, warrior, "poison")
 	actions._damage(archer, archer.hit_points)
-	_check(CombatLoot.ninth_life_used(archer.armor) and not CombatLoot.ninth_life_used(armor),
+	_check(CombatLoot.ninth_life_used(archer.armor) and not CombatLoot.ninth_life_used(warrior.armor),
 		"같은 아이템의 두 인스턴스는 각각 한 번 작동한다.")
 	actions._damage(archer, archer.hit_points)
 	warrior.hit_points = 1
@@ -67,6 +70,23 @@ func _run() -> void:
 	_check(loot.describe(warrior.armor).contains("사용됨") and not loot.icon_path(armor).is_empty()
 		and not logs.filter(func(line: String) -> bool: return "부활" in line).is_empty(),
 		"사용됨 설명과 임시 아이콘, 부활 로그가 있다.")
+	var hud: CombatTurnHud = battle.hud
+	hud.show_unit(warrior)
+	_check("아홉 번째 목숨 · 사용됨" in str(hud.get("_status_display_text")),
+		"전투 HUD가 장착 방어구의 사용 상태를 표시한다.")
+	var prep: CombatPreparation = battle.preparation
+	var no_rewards: Array[Dictionary] = []
+	prep.open_rewards(loot, battle.party, no_rewards, false, false, true)
+	var cell: Button = prep.find_child("Armor0", true, false) as Button
+	_check(cell != null and "사용됨" in cell.tooltip_text and cell.icon != null
+		and cell.has_theme_color_override("icon_normal_color"),
+		"정비 장비 칸의 설명과 아이콘에 사용 상태가 보인다.")
+	if cell != null:
+		cell.pressed.emit()
+		var detail: TextureRect = prep.find_child("DetailIcon", true, false) as TextureRect
+		_check(detail != null and _has_used_label(detail.get_parent()),
+			"정비 상세에 사용 상태가 보인다.")
+	prep.hide()
 	var saved: Dictionary = {"combat": battle.combat_state()}
 	_check(GameSave.write(1, 1, saved) == OK, "전투 상태를 파일에 저장한다.")
 	_check(battle.restore_save(GameSave.read().get("sections", {})) and CombatLoot.ninth_life_used(warrior.armor),
@@ -95,3 +115,12 @@ func _run() -> void:
 	await process_frame
 	print("Combat unique shared: %d failures" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func _has_used_label(node: Node) -> bool:
+	if node is Label and "사용됨" in (node as Label).text:
+		return true
+	for child: Node in node.get_children():
+		if _has_used_label(child):
+			return true
+	return false

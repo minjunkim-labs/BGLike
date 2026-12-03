@@ -388,8 +388,8 @@
 | 성스러운 장막의 방어막 중첩과 "피해를 받으면 소멸" | `actions.gd`, `unit.gd` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
 | 명예 회복의 턴 명중 횟수와 회복 | `actions.gd`, `turns.gd`(턴 묶음 확정 때 초기화) | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
 | 유닛 패널·호버·로그 문구 | `turn_hud.gd` | 전사 3종 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
-| 아홉 번째 목숨의 부활(전투 불능 처리에 끼어듦, 런 전체 사용됨 표시 저장, 낙사 제외, 상태 이상 제거, 패배 판정보다 먼저) | `actions.gd`, `unit.gd`, `snapshot.gd`, `game_save.gd` | 구현 전 |
-| 사용됨 표시(아이콘 교체, 설명 문구, 정비 화면 가방·장착 칸) | `preparation.gd`, `loot.gd`, `turn_hud.gd` | 구현 전 |
+| 아홉 번째 목숨의 부활(전투 불능 처리에 끼어듦, 런 전체 사용됨 표시 저장, 낙사 제외, 상태 이상 제거, 패배 판정보다 먼저) | `actions.gd`, `unit.gd`, `snapshot.gd`, `game_save.gd` | 구현(#848). 피해 처리 안에서 부활하고 소모 상태를 저장한다. |
+| 사용됨 표시(아이콘 교체, 설명 문구, 정비 화면 가방·장착 칸) | `preparation.gd`, `loot.gd`, `turn_hud.gd` | 구현(#848). 정비 칸의 기존 방어구 아이콘을 흐리게 표시하고 정비와 전투 설명에 사용됨을 적는다. |
 | 무기 수치 범위 변경: 3막 명중 가산 +5~7을 +5~6으로, 3막 피해 보정 +7~10을 +7~9로 줄임(2026-12-01 결정, 일반·유니크 무기 공통) | `scenes/combat/item_data.json`, `tests/combat_loot_test.gd` | 명예 회복만 반영([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 일반 무기는 구현 전 |
 | 용어 통일: 코드 주석·도움말·번역의 "공격 가산"을 "명중 가산"으로 바꿈(2026-12-01 결정). 데이터 필드 `attack_bonus`의 이름은 개발 담당이 정함 | `checks.gd`, `unit.gd`(주석), `scenes/help.tscn`, `locale/ko.po`, `locale/messages.pot` | `loot.gd` 라벨 반영([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 나머지 정리 구현 전 |
 | 새 화면 문구(효과 설명, 이름, 로그, 꺼진 버튼 이유)는 gettext 대상. 한국어 원문을 msgid로 쓰고 템플릿을 다시 만든다([ADR 0001](../../adr/0001-gettext-localization.md)) | `locale/messages.pot`, `locale/ko.po` | 전사 3종 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
@@ -397,7 +397,7 @@
 
 ### 4-3. 검증 기준
 
-`tests/`의 회귀 검사에 아래를 넣는다. 주사위는 `scripted_dice.gd`로 고정한다. 전사 몫 1~20번은 `tests/combat_unique_warrior_test.gd`로 구현했다([#845](https://github.com/minjunkim-labs/BGLike/issues/845)). 21~42번은 궁수·공용 유니크 구현 때 넣는다.
+`tests/`의 회귀 검사에 아래를 넣는다. 주사위는 `scripted_dice.gd`로 고정한다. 전사 몫 1~20번은 `tests/combat_unique_warrior_test.gd`로 구현했다([#845](https://github.com/minjunkim-labs/BGLike/issues/845)). 공용 방어구 기준 37~42번은 `tests/combat_unique_shared_test.gd`에서 확인한다. 궁수 기준 21~36번은 궁수 유니크 구현 때 넣는다.
 
 **착용 조건**
 

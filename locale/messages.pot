@@ -2400,7 +2400,7 @@ msgid "아홉 번째 목숨"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번"
+msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다"
 msgstr ""
 
 #: scenes/combat/loot.gd
