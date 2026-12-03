@@ -45,10 +45,11 @@ func begin_stage() -> void:
 
 
 ## picked는 이번 전투에서 주운 상자 아이템이다. 굴린 드랍 뒤에 합산한다.
-func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice, picked: Array[Dictionary] = []) -> void:
+func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
+		picked: Array[Dictionary] = [], party: Array[CombatUnit] = []) -> void:
 	if _victory_recorded:
 		return
-	rewards = loot.roll_rewards(monster_count, dice, act_number())
+	rewards = loot.roll_rewards(monster_count, dice, act_number(), party)
 	rewards.append_array(picked.duplicate(true))
 	_victory_recorded = true
 	# 깬 막 번호로 올려 이미 깬 막의 재클리어가 두 번 오르지 않게 한다.

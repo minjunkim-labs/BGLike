@@ -50,11 +50,11 @@
 
 ## `tests/` 검사 스크립트
 
-`*_test.gd` 27개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
+`*_test.gd` 28개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
 
 | 영역 | 스크립트 |
 | --- | --- |
-| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_archer_test.gd`, `combat_oil_test.gd` |
+| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_archer_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
 | 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `save_test.gd`, `continue_test.gd` |

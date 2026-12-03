@@ -351,15 +351,15 @@ func _render_card(index: int) -> void:
 	fill.color = Color("c0544d")
 	fill.size = Vector2(120.0 * clampf(float(unit.hit_points) / unit.get_max_hit_points(), 0.0, 1.0), 4)
 	bar.add_child(fill)
-	var stats: Label = _label(area, _equipment_text(unit.weapon, tr("무기 없음")) + "\n"
-		+ _equipment_text(unit.armor, tr("방어구 없음")), DIM_COLOR, false)
+	var stats: Label = _label(area, _equipment_text(unit.weapon, tr("무기 없음"), unit, true) + "\n"
+		+ _equipment_text(unit.armor, tr("방어구 없음"), unit, true), DIM_COLOR, false)
 	stats.add_theme_constant_override("line_spacing", -4)
 	stats.position = Vector2(76, 42)
 	for slot: int in range(2):
 		var x: float = 214.0 + slot * 42.0
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
 		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index,
-			LINE_COLOR)
+			LINE_COLOR, unit)
 		cell.position = Vector2(x, 2)
 		_drag_slot(cell, "armor" if slot == 1 else "weapon", index)
 		cell.pressed.connect(func() -> void: _select("armor" if slot == 1 else "weapon", index))
@@ -451,7 +451,7 @@ func _render_detail() -> void:
 	info.add_theme_constant_override("separation", 0)
 	row.add_child(info)
 	_label(info, _equipment_text(item, tr("빈 물약 칸") if _selected_kind == "potion"
-		else tr("무기 없음") if _selected_kind == "weapon" else tr("방어구 없음")))
+		else tr("무기 없음") if _selected_kind == "weapon" else tr("방어구 없음"), owner_unit))
 	var discard: Button
 	var actions: HBoxContainer = HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 6)
@@ -544,10 +544,15 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 	var potion: bool = item_kind == "potion"
 	var button: Button = _button(parent, _receive_label(unit, item),
 		"Ally%d" % ally)
-	var full: bool = not state.can_receive(ally, item, from_bag)
-	button.tooltip_text = "" if not full else (tr("물약을 더 가질 수 없습니다.") if potion
-		else tr("공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
-	button.disabled = full
+	var req_blocker: String = loot.equip_requirement_blocker(unit, item)
+	if not req_blocker.is_empty():
+		button.tooltip_text = req_blocker
+		button.disabled = true
+	else:
+		var full: bool = not state.can_receive(ally, item, from_bag)
+		button.tooltip_text = "" if not full else (tr("물약을 더 가질 수 없습니다.") if potion
+			else tr("공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
+		button.disabled = full
 	if from_bag:
 		button.pressed.connect(func() -> void: _receive_bag(index, ally))
 	else:
@@ -557,8 +562,15 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
 		var parts: PackedStringArray = []
 		for stat: String in current.merged(item["stats"]):
-			parts.append("%s %+d→%+d" % [CombatLoot.STAT_NAMES[stat], int(current.get(stat, 0)),
-				int(item["stats"].get(stat, 0))])
+			if stat == "heal_die":
+				var prev_die: int = int(current.get(stat, 0))
+				var next_die: int = int(item["stats"].get(stat, 0))
+				parts.append("%s %s→%s" % [CombatLoot.stat_label(stat, unit),
+					"d%d" % prev_die if prev_die > 0 else "0",
+					"d%d" % next_die if next_die > 0 else "0"])
+			else:
+				parts.append("%s %+d→%+d" % [CombatLoot.stat_label(stat, unit), int(current.get(stat, 0)),
+					int(item["stats"].get(stat, 0))])
 		compare = " · ".join(parts)
 	_label(parent, compare, DIM_COLOR, false)
 
@@ -692,8 +704,11 @@ func _short_name(unit: CombatUnit) -> String:
 	return unit.get_short_name()
 
 
-func _equipment_text(item: Dictionary, empty: String) -> String:
-	return empty if item.is_empty() or loot == null else loot.describe(item)
+func _equipment_text(item: Dictionary, empty: String, owner: CombatUnit = null, first_line_only: bool = false) -> String:
+	if item.is_empty() or loot == null:
+		return empty
+	var text: String = loot.describe(item, owner)
+	return text.split("\n")[0] if first_line_only else text
 
 
 func _icon(item: Dictionary, unit_id: String) -> Texture2D:
@@ -704,7 +719,7 @@ func _icon(item: Dictionary, unit_id: String) -> Texture2D:
 
 
 ## 아이템 칸. 고르면 파란 테두리가 남는다.
-func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, border: Color) -> Button:
+func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, border: Color, owner: CombatUnit = null) -> Button:
 	var cell: Button = HoverTooltip.HoverButton.new()
 	_tooltip.attach(cell)
 	cell.name = node_name
@@ -716,7 +731,7 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, b
 	cell.icon = _icon(item, unit_id)
 	cell.material = preload("res://scenes/combat/art/pixel_art.tres")
 	if not item.is_empty() and loot != null:
-		cell.tooltip_text = loot.describe(item)
+		cell.tooltip_text = loot.describe(item, owner)
 	for state: String in ["normal", "hover", "disabled"]:
 		cell.add_theme_stylebox_override(state,
 			_style(border.lightened(0.25) if state == "hover" else border, 0, 1, CELL_COLOR))

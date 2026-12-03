@@ -169,7 +169,7 @@ func _test_floor_loot_ui() -> void:
 	# 마우스 오버는 종류와 수치를 안내한다.
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(2, 9))
 	battle.call("_hover_floor_loot", point)
-	_check("바닥 아이템 · 무기 · 공격 가산+2 · 피해+3" in hud.preview_label.text, "아이템 칸 오버 수치: " + hud.preview_label.text)
+	_check("바닥 아이템 · 무기 · 명중 +2 · 피해 +3" in hud.preview_label.text, "아이템 칸 오버 수치: " + hud.preview_label.text)
 	battle.call("_hover_floor_loot", map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(0, 9)))
 	_check("바닥 아이템" not in hud.preview_label.text, "아이템이 없는 칸으로 옮기면 안내를 거둔다")
 	# 걷기 경로가 아이템 칸을 지나면 줍는다는 표시를 한다. 도착 칸이 아니어도 표시한다.

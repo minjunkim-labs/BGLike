@@ -891,7 +891,10 @@ func _select_move_cell(cell: Vector2i) -> void:
 func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> void:
 	match command.kind:
 		CombatSelection.Command.Kind.SELF:
-			actions.use_self(actor, command.action)
+			if command.action == "vine_pull":
+				await actions.vine_pull(actor)
+			else:
+				actions.use_self(actor, command.action)
 			selection.finish_execution()
 		CombatSelection.Command.Kind.MOVE:
 			if await actions.move_to(actor, command.cell):
@@ -968,7 +971,7 @@ func _on_actions_changed() -> void:
 			if unit.can_drop_extra_reward():
 				monster_count += 1
 		# 전투 주사위로 굴려 이어하기가 마지막 공격을 다시 해도 드랍이 바뀌지 않는다.
-		progress.record_victory(loot, monster_count, actions.dice, actions.floor_loot.picked)
+		progress.record_victory(loot, monster_count, actions.dice, actions.floor_loot.picked, party)
 		_sync_party_level()
 	_update_turn_ui()
 

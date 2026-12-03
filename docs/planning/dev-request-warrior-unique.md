@@ -5,7 +5,7 @@
 > - 작성일: 2026-12-01
 > - 규칙 기준: [유니크 아이템](../design/growth/unique-items.md). 이 문서와 충돌하면 유니크 아이템 문서가 우선합니다. 아이템 작성법은 [아이템 기획 폼 5장](../design/growth/item-form.md#5-유니크-아이템-2026-11-30-초안)입니다.
 > - 개발 Issue: [#845](https://github.com/minjunkim-labs/BGLike/issues/845)
-> - 상태: **전달 전.** 전사 유니크 3개의 규칙과 수치를 확정했고, 아이콘은 방향만 정했습니다.
+> - 상태: **구현 완료 ([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 기획 수동 검수 대기.** 공통 구조, 전사 유니크 3개(임시 아이콘 `armor`·`sword`, 임시 비중 `1`), 회귀 검사, 문서 동기화를 반영했습니다. 7장 체크박스는 기획 담당의 직접 검수용으로 비워 둡니다.
 > - 배경: [2026년 4분기 일정](schedule-2026-q4.md)의 유니크 아이템 · [M7까지 남은 작업 지도](https://github.com/minjunkim-labs/BGLike/issues/200)
 
 ---
