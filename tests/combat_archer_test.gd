@@ -68,6 +68,8 @@ func _run() -> void:
 	await _test_moving_shot()
 	await _test_unique_items()
 	_test_barrage_roll_and_save()
+	await _test_barrage_combat_replaced()
+	await _test_barrage_give_up()
 	_test_reflex_rules()
 	_test_reaction_unavailable_reason()
 	await _test_reflex_dodge()
@@ -1511,3 +1513,38 @@ func _test_barrage_roll_and_save() -> void:
 			_check(rolled["stats"]["barrage_cap"] == face + 1, "각 막의 각궁 발수 상한 후보는 2·3·4발이다.")
 			var restored: Dictionary = bytes_to_var(var_to_bytes(rolled))
 			_check(loot.is_valid_item(restored) and restored == rolled, "각궁 발수 상한은 저장 직렬화 뒤에도 유지된다.")
+
+
+func _test_barrage_combat_replaced() -> void:
+	var f: Fixture = _fixture()
+	var archer: CombatUnit = f.units[0]
+	var target: CombatUnit = f.units[3]
+	var target_hp: int = target.hit_points
+	f.units[2].cell = Vector2i(4, 6)
+	archer.weapon = f.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
+	archer.armor = _wanderer_armor()
+	archer.aegisal_left = 2
+	f.actions.dice = _dice([15], [20])
+	f.actions.roll_animation = func(_roll: CombatDiceRoll) -> void:
+		f.actions.initialize(f.units, f.turns)
+		# 새 전투의 입력 잠금을 이전 공격이 풀 수 없다.
+		f.actions.busy = true
+	_check(await f.actions.arrow_barrage(archer, target) and f.actions.busy
+		and target.hit_points == target_hp and not archer.moving_shot_ready,
+		"명중 연출 중 전투가 교체되면 이후 피해·도약·입력 잠금에 손대지 않는다.")
+	f.actions.roll_animation = Callable()
+
+
+func _test_barrage_give_up() -> void:
+	var f: Fixture = _fixture()
+	var archer: CombatUnit = f.units[0]
+	var target: CombatUnit = f.units[3]
+	f.units[2].cell = Vector2i(4, 6)
+	archer.weapon = f.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
+	archer.aegisal_left = 2
+	f.actions.attack_animation = func(_actor: CombatUnit, _target: CombatUnit) -> void:
+		f.actions.give_up()
+	_check(await f.actions.arrow_barrage(archer, target) and f.actions.is_over()
+		and not f.actions.busy and f.actions.last_damage == 0,
+		"공격 연출 중 전투를 포기하면 피해 없이 끝나고 막을 재시작할 수 있다.")
+	f.actions.attack_animation = Callable()
