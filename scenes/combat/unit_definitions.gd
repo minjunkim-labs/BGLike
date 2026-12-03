@@ -27,10 +27,10 @@ static var ALLY_ARCHER: Dictionary = {
 	"is_ranged": true,
 	"direct_fire": true,
 	"attack_range": 6,
-	"movement": 8,
+	"movement": 6,
 	"extra_reward": false,
 	"class_actions": [
-		"aegisal", "bow_bash", "moving_shot", "oil_throw", "trick_arrow",
+		"aegisal", "bow_bash", "oil_throw", "trick_arrow",
 		"firework_arrow", "reflex", "whistle", "stealth"
 	]
 }

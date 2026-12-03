@@ -939,6 +939,8 @@ func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> vo
 			match command.action:
 				"attack":
 					await actions.attack(actor, command.target)
+				"arrow_barrage":
+					await actions.arrow_barrage(actor, command.target)
 				"cross_slash":
 					await actions.cross_slash(actor, command.target)
 				"steel_charge":

@@ -343,3 +343,5 @@ python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/
 자동 검사는 실제 로드한 프레임 크기·투명 여백·서로 다른 애니메이션 프레임과 실제 전투 동작을 확인한다. 직접 검수는 [해상도 ADR](../adr/0002-resolution.md#결정)의 검증 해상도에서 수행한다. #194·#195의640×360 캡처는 당시 기록이다. 비활성 Godot 창에 연결한 입력만 보낸다. 원본 Viewport를 `RenderingServer.frame_post_draw` 뒤에 저장한다. 움직임·발밑·선택·HP·가림 윤곽·화살을 확인한다. 9개 맵의 표시와 이동·점프·환경 상호작용도 확인한다. 자동 검사 성공을 시각 검수로 대신하지 않는다.
 
 최종 head·직접 확인 기록·대표 캡처는 [#194 최종 검증 근거](https://github.com/minjunkim-labs/BGLike/issues/194#issuecomment-6315983770)에 있다. 9개 맵의 근거는 [#195 최종 검증 근거](https://github.com/minjunkim-labs/BGLike/issues/195#issuecomment-6315984269)에 있다. 찾지 못한 근거는 각 코멘트에 "근거 없음"으로 적었다.
+
+바람 활과 오죽 통아 각궁은 기존 `bow`, 유유자적은 기존 `armor`를 임시로 쓴다. 무빙샷 패시브 아이콘은 유유자적 착용 중에 표시한다.

@@ -68,7 +68,7 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 }
 ## SAVED_FIELDS 밖의 선택 필드와 기본값(#528). 형식 5를 그대로 두려고, 이 필드가 없는 옛 저장은 기본값으로 읽는다.
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
-	"firework_arrow_left": 1, "whistle_left": 1, "distracted_turns": 0,
+	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
@@ -163,6 +163,7 @@ var oil_slipped: bool = false
 var oil_throw_left: int = 1
 ## 폭죽 화살의 막당 남은 횟수. 새 막에서 1로 회복한다(궁수 문서).
 var firework_arrow_left: int = 1
+var arrow_barrage_left: int = 1
 ## 효시의 전투마다 남은 횟수(궁수 문서).
 var whistle_left: int = 1
 ## 직사 기본 공격에서 엄폐에 막혀 선택할 수 없는 대상인지(#358). 참이면 스프라이트를 회색조로 표시한다.
@@ -393,7 +394,7 @@ func get_attack_bonus() -> int:
 	return _equipment_stat("attack_bonus")
 
 
-## 명중굴림의 가산. 공격 가산에 전투의 함성을 더한다. DC는 공격 가산만 쓴다.
+## 명중굴림의 가산. 명중 가산에 전투의 함성을 더한다. DC는 명중 가산만 쓴다.
 func get_hit_bonus() -> int:
 	return get_attack_bonus() + battle_cry_bonus
 
@@ -410,7 +411,8 @@ func _equipment_stat(stat: String) -> int:
 
 
 func get_attack_range() -> int:
-	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["attack_range"])
+	var base: int = int(CombatUnitDefinitions.for_unit(kind, is_ally)["attack_range"])
+	return maxi(1, base + int(CombatLoot.weapon_property(self, "attack_range_bonus", 0)))
 
 
 ## 민첩 굴림값. 눈(initiative_roll)에 민첩 가감을 더한다. 0은 아직 굴리지 않은 소환 유닛이라 그대로 둔다.
@@ -636,6 +638,8 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 		var optional: Variant = data[field]
 		if typeof(optional) != typeof(OPTIONAL_FIELDS[field]) or optional is int and (optional < 0 or optional > SAVED_INT_LIMIT):
 			return false
+	if data.get("arrow_barrage_left", 1) > 1:
+		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
 		return false

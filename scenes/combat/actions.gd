@@ -840,6 +840,7 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	if (actor == null or target == null or target.hit_points <= 0
 		or action not in CombatActionRules.UNIT_TARGET_ACTIONS
 		or (actor.is_ally == target.is_ally and action != "shove")
+		or (action == "arrow_barrage" and actor.aegisal_left < 2)
 		or not CombatActionRules.is_ready(actor, action)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
@@ -992,6 +993,8 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		if shortfall == CombatActionRules.Shortfall.MOVEMENT:
 			return tr("이동력을 이미 씀")
 		return ""
+	if action == "arrow_barrage" and actor.aegisal_left < 2:
+		return tr("애기살 2발 필요")
 	if action in ["second_wind", "potion"] and actor.hit_points == actor.get_max_hit_points():
 		return tr("HP가 이미 최대")
 	if actor.fallen:
@@ -1062,6 +1065,36 @@ func attack(actor: CombatUnit, target: CombatUnit) -> bool:
 	CombatActionRules.pay(actor, "attack")
 	changed.emit()
 	await _perform_attack(actor, target, "attack")
+	_arm_moving_shot(actor)
+	_finish()
+	return true
+
+
+func arrow_barrage(actor: CombatUnit, target: CombatUnit) -> bool:
+	if not _can_act(actor) or not can_target(actor, target, "arrow_barrage"):
+		return false
+	var cap: int = int(actor.weapon.get("stats", {}).get("barrage_cap", 0))
+	var shots: int = mini(actor.aegisal_left, cap)
+	if shots < 2:
+		return false
+	busy = true
+	actor.moving_shot_ready = false
+	CombatActionRules.pay(actor, "arrow_barrage")
+	actor.aegisal_left -= shots
+	logged.emit(tr("애기살 퍼붓기: %s → %s · %d발") % [actor.get_display_name(), target.get_display_name(), shots])
+	_break_stealth(actor)
+	changed.emit()
+	var fired: int = 0
+	for shot: int in range(shots):
+		if actor.hit_points <= 0 or target.hit_points <= 0 or is_over():
+			break
+		var hit: bool = await _perform_attack(actor, target, "arrow_barrage")
+		fired += 1
+		if hit:
+			logged.emit(tr("애기살 %d발째: 명중 · 피해 %d") % [fired, last_damage])
+		else:
+			logged.emit(tr("애기살 %d발째: 피해 없음") % fired)
+	logged.emit(tr("애기살 퍼붓기 종료: %d발 발사 · %d발 소모") % [fired, shots])
 	_arm_moving_shot(actor)
 	_finish()
 	return true
@@ -1841,7 +1874,7 @@ func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> b
 	if actor.hit_points <= 0 or target.hit_points <= 0 or is_over():
 		return false
 	# 애기살은 기본 공격마다 명중과 관계없이 1발을 쓴다(궁수 문서).
-	var aegisal: bool = _spend_aegisal(actor, action)
+	var aegisal: bool = action == "arrow_barrage" or _spend_aegisal(actor, action)
 	if not await _roll_hit(actor, target, action):
 		return false
 	_deal_damage(actor, target, action, false, aegisal)
@@ -1889,9 +1922,10 @@ func _roll_hit(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
 		outcome = tr("명중(절대성공)")
 	elif last_attack.face == CombatChecks.Face.ABSOLUTE_FAILURE:
 		outcome = tr("빗나감(절대실패)")
-	logged.emit(tr("%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s") % [
-		actor.get_display_name(), CombatActionRules.roll_mode_text(last_attack.mode, preview.factors), CombatUnit.ability_name(attack_ability), attack_sides,
-		str(last_attack.rolls), last_attack.added(), last_attack.total, armor_class, outcome])
+	if action != "arrow_barrage":
+		logged.emit(tr("%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s") % [
+			actor.get_display_name(), CombatActionRules.roll_mode_text(last_attack.mode, preview.factors), CombatUnit.ability_name(attack_ability), attack_sides,
+			str(last_attack.rolls), last_attack.added(), last_attack.total, armor_class, outcome])
 	if last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS:
 		critical_hit.emit(target)
 	if not last_attack.success:
@@ -1969,7 +2003,10 @@ func _deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved:
 	else:
 		last_damage = CombatChecks.halve_damage(rolled_total) if halved else rolled_total
 	_damage(target, last_damage)
-	if action == "sweep":
+	if action == "arrow_barrage":
+		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
+		pass
+	elif action == "sweep":
 		logged.emit(tr("%s 피해 (휩쓸기 ÷2 올림): %s d%d %s → %d %+d = %d · HP %d") % [target.get_display_name(),
 			CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
 			ceili(last_damage_rolls[0] / 2.0), damage_bonus, last_damage, target.hit_points])

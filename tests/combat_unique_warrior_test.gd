@@ -183,7 +183,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 			"1번: 드래그 드롭 궁수 거부(can_drop == false): %s" % items[index]["id"])
 
 	# 궁수가 기존 장비를 낀 상태(교체 버튼)에서도 동일하게 비활성·툴팁
-	archer.weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	archer.weapon = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
 	archer.armor = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	prep._render()
 	await process_frame

@@ -5,7 +5,7 @@ extends RefCounted
 ## 비용 자원(행동, 보조 행동, 반응) 순서의 묶음. HUD의 배치 순서이기도 하다.
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
-	["attack", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle"],
+	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle"],
 	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth"],
 	["opportunity", "counter", "reflex"]
 ]
@@ -34,9 +34,11 @@ static var NAMES: Dictionary[String, String] = {
 	"counter": TranslationServer.tr("반격"), "oil_throw": TranslationServer.tr("기름병 던지기"),
 	"trick_arrow": TranslationServer.tr("장난스러운 화살"), "firework_arrow": TranslationServer.tr("폭죽 화살"),
 	"reflex": TranslationServer.tr("반사신경"), "whistle": TranslationServer.tr("효시"), "stealth": TranslationServer.tr("은신"),
-	"vine_pull": TranslationServer.tr("덩굴 끌기")
+	"vine_pull": TranslationServer.tr("덩굴 끌기"),
+	"arrow_barrage": TranslationServer.tr("애기살 퍼붓기")
 }
 static var EFFECTS: Dictionary[String, String] = {
+	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다. 대상이 쓰러지면 남은 발은 사라집니다."),
 	"jump": TranslationServer.tr("1~2칸의 빈 바닥으로 점프.\n상승2까지, 낙하 차3부터 피해."),
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미1마리를 만듭니다."),
 	"spin": TranslationServer.tr("상하좌우1칸·높이 차이1 이하인 모든 아군이 각자 민첩 내성굴림.\n성공하면 피해 절반. 밀어내지 않습니다. 횟수와 쉬는 턴 제한 없음."),
@@ -137,7 +139,7 @@ enum RangeKind {
 }
 
 ## 유닛을 대상으로 지정하는 동작. CombatActions.can_target과 target_mode의 단일 기준이다.
-const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "cross_slash", "steel_charge", "bow_bash", "shove", "pull"]
+const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_slash", "steel_charge", "bow_bash", "shove", "pull"]
 ## 대상 없이 바로 쓰는 동작.
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
@@ -149,6 +151,7 @@ const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
 const RANGE_KINDS: Dictionary[String, RangeKind] = {
 	"attack": RangeKind.WEAPON,
+	"arrow_barrage": RangeKind.WEAPON,
 	"opportunity": RangeKind.WEAPON,
 	"cross_slash": RangeKind.ADJACENT,
 	"steel_charge": RangeKind.ADJACENT,
@@ -237,7 +240,7 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"second_wind": &"second_wind_left", "disengage": &"disengage_left",
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
 	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
-	"vine_pull": &"vine_pull_uses"
+	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left"
 }
 ## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.
 const COOLDOWNS: Dictionary[String, int] = {"pull": 2}
@@ -246,7 +249,7 @@ const COOLDOWN_COUNTERS: Dictionary[String, StringName] = {"pull": &"pull_cooldo
 const POTION_ITEM: Dictionary[String, String] = {"potion": "healing_potion", "oil_bottle": "oil_bottle"}
 ## 막 시작에 회복하는 횟수. 물약은 보유 개수라서 회복하지 않는다.
 const USES_PER_ACT: Dictionary[String, int] = {
-	"second_wind": 1, "disengage": 2, "firework_arrow": 1
+	"second_wind": 1, "disengage": 2, "firework_arrow": 1, "arrow_barrage": 1
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
@@ -441,7 +444,7 @@ static func cost_text(action: String) -> String:
 
 ## 막당 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다.
 static func act_uses_text(actor: CombatUnit, action: String) -> String:
-	if action != "firework_arrow":
+	if action not in ["firework_arrow", "arrow_barrage"]:
 		return ""
 	return TranslationServer.tr("막당 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]
 
@@ -472,7 +475,7 @@ static func damage_bonus(actor: CombatUnit, action: String) -> int:
 
 ## 적 전용 스킬처럼 아이콘이 없으면 null이다.
 static func icon_of(action: String) -> Texture2D:
-	var path: String = ICON_PATH % action
+	var path: String = ICON_PATH % ("aegisal" if action == "arrow_barrage" else action)
 	if not ResourceLoader.exists(path) and action in POTION_ITEM:
 		# 스킬 아이콘이 없는 물약류는 정비 화면의 아이템 아이콘을 쓴다(#576).
 		path = ITEM_ICON_PATH % action
@@ -533,6 +536,8 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 	match action:
 		"attack", "opportunity", "cross_slash", "steel_charge":
 			lines = [range_line, weapon, TranslationServer.tr("판정: %s") % hit]
+		"arrow_barrage":
+			lines = [range_line, weapon, TranslationServer.tr("판정: 발마다 %s") % hit]
 		"sweep":
 			var bonus: int = damage_bonus(actor, action)
 			lines = [range_line, TranslationServer.tr("피해: %s ÷2 올림%s") % [
@@ -597,7 +602,7 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 					chances.append(save_chance_text(actor, unit, action))
 			if not chances.is_empty():
 				lines.append(TranslationServer.tr("내성 성공률: %s") % " · ".join(chances))
-	if action == "attack" and actor.aegisal_left > 0:
+	if action in ["attack", "arrow_barrage"] and actor.aegisal_left > 0:
 		lines.append(TranslationServer.tr("애기살 %d발: 피해 굴림 2번 중 높은 값") % actor.aegisal_left)
 	for line: String in [cost_text(action), combat_uses_text(actor, action), act_uses_text(actor, action)]:
 		if not line.is_empty():

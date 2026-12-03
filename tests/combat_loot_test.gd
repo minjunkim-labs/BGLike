@@ -99,13 +99,13 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
 	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
-			"nolbu_granary", "honor_recovery", "bracken_armor"]
-		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery"]
-		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor"]
+			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor"]
+		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow"]
+		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor"]
 		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
-	_check(loot.definition("trial_weapon").get("name") == "무기" and loot.definition("missing").is_empty(),
+	_check(loot.definition("trial_weapon").get("name") == "철검" and loot.definition("missing").is_empty(),
 		"카탈로그 정의 조회는 원본 보호 사본을 반환하고 없는 id는 빈 Dictionary다")
 	var weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 2})
 	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4})
@@ -118,7 +118,7 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.kind_of(weapon) == "weapon" and loot.kind_of(armor) == "armor"
 		and loot.kind_of(potion) == "potion" and loot.kind_of({}).is_empty(),
 		"아이템 종류는 id로 카탈로그에서 조회한다")
-	_check(loot.name_of(weapon) == "무기" and loot.name_of(potion) == "회복 물약"
+	_check(loot.name_of(weapon) == "철검" and loot.name_of(potion) == "회복 물약"
 		and loot.name_of({}).is_empty(), "아이템 이름은 id로 카탈로그에서 조회한다")
 	_check(loot.is_valid_item(weapon) and loot.is_valid_item(armor) and loot.is_valid_item(potion),
 		"정상 {id, stats} 아이템 검증 통과")
@@ -625,7 +625,8 @@ func _test_weapon_hit_points(loot: CombatLoot) -> void:
 
 func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {
-		"trial_weapon": "sword", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
+		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "bow",
+		"oji_bow": "bow", "wanderer_armor": "armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
 		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor",
 	}
 	for id: String in loot.item_ids():
@@ -637,7 +638,7 @@ func _test_icons(loot: CombatLoot) -> void:
 		_check(loot.icon_path(item, "warrior") == loot.icon_path(item),
 			"전사는 공용 아이콘: " + id)
 		var archer_path: String = loot.icon_path(item, "archer")
-		var expected_archer: String = "bow.png" if id == "trial_weapon" else expected[id] + ".png"
+		var expected_archer: String = expected[id] + ".png"
 		_check(archer_path.get_file() == expected_archer
 			and load(archer_path) is Texture2D, "궁수 일반 무기는 활, 나머지는 공용 아이콘: " + id)
 	# #577: 물약 칸의 작은 아이콘은 종류마다 32px 원본이다.
@@ -735,7 +736,8 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 		var definition: Dictionary = loot.definition(id)
 		weights[id] = int(definition["weight"])
 	_check(weights == {
-			"trial_weapon": 2, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
+			"trial_weapon": 2, "shortbow": 2, "wind_bow": 1,
+			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
 			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1,
 		}
 		and is_equal_approx(loot.extra_drop_chance(), 0.35),

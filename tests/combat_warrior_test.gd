@@ -95,7 +95,7 @@ func _test_stats() -> void:
 	warrior.begin_turn()
 	archer.begin_turn()
 	barbarian.begin_turn()
-	_check(warrior.movement_left == 4 and archer.movement_left == 8 and barbarian.movement_left == 8,
+	_check(warrior.movement_left == 4 and archer.movement_left == 6 and barbarian.movement_left == 8,
 		"이동력: 전사 4, 궁수와 풋내기 야만인 8")
 	_check(warrior.get_damage_bonus() == 0 and archer.get_damage_bonus() == 0,
 		"전사와 궁수(#528)의 기본 피해 보정 0")

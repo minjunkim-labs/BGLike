@@ -289,7 +289,7 @@ func _test_rock_collisions() -> void:
 		_check(await f.actions.attack_prop(f.units[0], rock) and target.hit_points == before - 4
 			and target.cell == Vector2i(4, 9) and rock.cell == Vector2i(4, 8) and f.hits.size() == 1,
 			"아군과 적 모두 한 굴림에서4피해1회만 받고 최대3회 밀린다")
-		_check(target.movement_left == 8 and target.action_left == 1 and target.reaction_left == 1,
+		_check(target.movement_left == target.get_movement() and target.action_left == 1 and target.reaction_left == 1,
 			"바위의 강제 밀기는 대상 자원이나 기회 공격을 소비하지 않는다")
 	for obstacle: String in ["wall", "unit", "crate", "rock", "up"]:
 		var f: Fixture = _fixture()
@@ -818,14 +818,14 @@ func _test_crate_drop() -> void:
 	var actor: CombatUnit = f.units[0]
 	var crate: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
 	# 피해 6으로 한 번에 부순다. 이어서 추첨 2(무기), 무기 수치 1막 범위 공격 2·피해 3.
-	f.actions.dice = _dice_for([6, 1, 2, 3], [20, 11, 2, 3])
+	f.actions.dice = _dice_for([6, 1, 2, 3], [20, 16, 2, 3])
 	_check(await f.actions.attack_prop(actor, crate) and f.actions.get_props().is_empty(),
 		"내구도 6 상자를 한 번에 부순다")
 	var dropped: Dictionary = f.actions.floor_loot.item_at(Vector2i(4, 5))
 	_check(f.actions.loot.kind_of(dropped) == "weapon" and dropped.get("stats") == {"attack_bonus": 2, "damage_bonus": 3}
 		and f.actions.floor_loot.cells() == [Vector2i(4, 5)] and f.actions.floor_loot.picked.is_empty(),
 		"부서지는 순간 기존 드랍 풀의 아이템 1개가 그 칸에 떨어진다")
-	_check(f.logs.any(func(line: String) -> bool: return line.contains("나무 상자 파괴: 무기가 떨어짐")),
+	_check(f.logs.any(func(line: String) -> bool: return line.contains("나무 상자 파괴: 철검이 떨어짐")),
 		"파괴 로그에 떨어진 종류를 적는다: " + str(f.logs))
 	var partial: Fixture = _fixture()
 	var other: CombatGrid.Prop = partial.actions.create_prop(Vector2i(4, 5), "crate")
@@ -836,7 +836,7 @@ func _test_crate_drop() -> void:
 	var third: Fixture = _fixture()
 	third.actions.act_number = 3
 	var rock_crate: CombatGrid.Prop = third.actions.create_prop(Vector2i(4, 5), "crate")
-	third.actions.dice = _dice_for([6, 1, 5, 7], [20, 11, 7, 10])
+	third.actions.dice = _dice_for([6, 1, 5, 7], [20, 16, 6, 9])
 	await third.actions.attack_prop(third.units[0], rock_crate)
 	_check(third.actions.floor_loot.item_at(Vector2i(4, 5)).get("stats") == {"attack_bonus": 5, "damage_bonus": 7},
 		"3막 상자는 3막 수치 범위로 굴린다")
@@ -1199,6 +1199,7 @@ class ActionCost extends RefCounted:
 func _expected_costs() -> Dictionary[String, ActionCost]:
 	return {
 		"attack": ActionCost.new(1, 0, 0, 0, false),
+		"arrow_barrage": ActionCost.new(1, 0, 0, 0, true),
 		"sweep": ActionCost.new(1, 0, 0, 0, false),
 		"cross_slash": ActionCost.new(1, 1, 0, 0, true),
 		"battle_cry": ActionCost.new(1, 0, 0, 0, true),
@@ -1288,7 +1289,7 @@ func _test_action_cost_table() -> void:
 						"%s: 쉬는 턴이면 COOLDOWN" % label)
 	# 물약 두 가지는 가방이 비어 횟수(USES)까지만 보고, 장비 부여 동작은 장착 시에만 보유한다.
 	for action: String in costs:
-		_check(covered.has(action) or action in ["potion", "oil_bottle", "vine_pull"], "동작 비용 표가 %s의 지불을 확인함" % action)
+		_check(covered.has(action) or action in ["potion", "oil_bottle", "vine_pull", "arrow_barrage"], "동작 비용 표가 %s의 지불을 확인함" % action)
 	for action: String in actions:
 		_check(costs.has(action), "동작 비용 표에 %s가 있음" % action)
 
@@ -1318,6 +1319,10 @@ func _test_action_range_superset_table() -> void:
 		actor.is_ally = spec["ally"] as bool
 		if actor.is_ally and actor.kind == CombatUnit.Kind.WARRIOR:
 			actor.armor = {"id": "bracken_armor"}
+		elif actor.is_ally and actor.kind == CombatUnit.Kind.ARCHER:
+			actor.armor = {"id": "wanderer_armor"}
+			actor.weapon = {"id": "oji_bow"}
+			actor.aegisal_left = 2
 		actor.hit_points = actor.get_max_hit_points()
 		actor.cell = Vector2i(4, 4)
 		actor.potions.assign(["healing_potion", "oil_bottle"])
@@ -2019,7 +2024,7 @@ func _test_pull_success() -> void:
 	f.actions.dice = _dice_for([1], [6])
 	_check(f.actions.pull(boss, target), "거리3 만능팔 실행")
 	_check(target.cell == Vector2i(5, 4) and target.hit_points == 9
-		and target.movement_left == 8 and reactor.reaction_left == 1,
+		and target.movement_left == 6 and reactor.reaction_left == 1,
 		"성공 시 대상에게 가장 가까운 인접 빈 칸으로 피해·이동력 소비·기회 공격 없이 끌어옴")
 	_check(boss.action_left == 0 and boss.bonus_action_left == 1,
 		"만능팔은 행동 하나만 소비")
@@ -3049,7 +3054,7 @@ func _test_ally_shove() -> void:
 	_check(f.actions.can_target(actor, target, "shove"), "인접 아군도 밀치기 대상으로 선택 가능")
 	_check(f.actions.shove(actor, target), "기절하지 않은 아군을 판정 없이 밀치기")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0
-		and actor.action_left == 1 and target.hit_points == 9 and target.movement_left == 8
+		and actor.action_left == 1 and target.hit_points == 9 and target.movement_left == 6
 		and target.bonus_action_left == 1 and target.reaction_left == 1,
 		"아군 밀치기는 밀친 유닛의 보조 행동만 쓰고 대상 자원을 보존")
 
@@ -3153,11 +3158,11 @@ func _test_square_rules() -> void:
 	ranged.units[2].cell = Vector2i(4, 3)
 	_check(not ranged.actions.can_target(ranged.units[0], ranged.units[2], "attack"), "평면 거리7 공격 불가")
 	ranged.units[2].cell = Vector2i(4, 3)
-	# (4, 3)은 적이 있어 막히므로 이동력 경계는 빈 칸 (0, 8)·(0, 9)로 본다.
-	_check(ranged.actions.grid.path_to(ranged.units[0], Vector2i(0, 8)).size() == 8
-		and ranged.actions.can_move(ranged.units[0], Vector2i(0, 8))
-		and ranged.actions.grid.path_to(ranged.units[0], Vector2i(0, 9)).size() == 9
-		and not ranged.actions.can_move(ranged.units[0], Vector2i(0, 9)), "이동력8 경계도 사각 최단 경로 기준")
+	# (4, 3)은 적이 있어 막히므로 이동력 경계는 빈 칸 (0, 6)·(0, 7)로 본다.
+	_check(ranged.actions.grid.path_to(ranged.units[0], Vector2i(0, 6)).size() == 6
+		and ranged.actions.can_move(ranged.units[0], Vector2i(0, 6))
+		and ranged.actions.grid.path_to(ranged.units[0], Vector2i(0, 7)).size() == 7
+		and not ranged.actions.can_move(ranged.units[0], Vector2i(0, 7)), "이동력6 경계도 사각 최단 경로 기준")
 
 
 func _test_attacks() -> void:
@@ -3678,7 +3683,7 @@ func _test_ground_creation() -> void:
 
 func _test_ground_walk_entry() -> void:
 	var f: Fixture = _fixture()
-	# 이동력8인 궁수가 한 턴에 진입·재진입 경로를 모두 걷는다.
+	# 이동력6인 궁수가 한 턴에 진입·재진입 경로를 모두 걷는다.
 	var target: CombatUnit = f.units[1]
 	f.turns.select_unit(target)
 	f.actions.dice = _dice_for([], [])
@@ -3690,7 +3695,7 @@ func _test_ground_walk_entry() -> void:
 	f.actions.create_ground(f.units[0], Vector2i(3, 5), "burn")
 	await f.actions.move_to(target, Vector2i(3, 6))
 	_check(target.get_status_count("burn") == 2
-		and target.movement_left == 4 and target.hit_points == 9,
+		and target.movement_left == 2 and target.hit_points == 9,
 		"경로 중간 재진입/다른 시전자 갱신은 진입 제한 유지, 다른 칸 불 장판은 별도 부여")
 
 
@@ -4757,7 +4762,7 @@ func _test_scene_ally_shove() -> void:
 	battle.call("_update_turn_ui")
 	await _click(point)
 	_check(units[1].cell == Vector2i(3, 4) and units[0].bonus_action_left == 0
-		and units[1].movement_left == 8 and turns.current_unit == units[0],
+		and units[1].movement_left == 6 and turns.current_unit == units[0],
 		"실제 아군 칸 두 번째 클릭은 무판정 밀치기를 실행")
 	point = map.get_global_transform_with_canvas() * map.map_to_surface(units[1].cell)
 	await _click(point)
@@ -5026,23 +5031,23 @@ func _test_jump_scene_input() -> void:
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(2, 5))
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	_check(selection.selected_action == "jump" and selection.preview_path.is_empty()
-		and jumper.movement_left == 8 and jumper.bonus_action_left == 1, "막힌 착지 클릭은 점프와 자원 보존")
+		and jumper.movement_left == 6 and jumper.bonus_action_left == 1, "막힌 착지 클릭은 점프와 자원 보존")
 	button.pressed.emit()
 	point = map.get_global_transform_with_canvas() * map.map_to_surface(destination)
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	_check(selection.selected_action == "jump" and selection.preview_path == [Vector2i(1, 5), destination]
-		and jumper.cell == Vector2i(1, 4) and jumper.movement_left == 8,
+		and jumper.cell == Vector2i(1, 4) and jumper.movement_left == 6,
 		"첫 우클릭은 낭떠러지를 넘는 선택 경로와 상승2 착지를 미리보기")
 	_check(hud.preview_label.visible and "이동 4" in hud.preview_label.text
 		and "보조 행동1" in hud.preview_label.text and "기회 공격 없음" in hud.preview_label.text
 		and "낙하 없음" in hud.preview_label.text, "점프 미리보기는 비용과 기회 공격·낙하 위험 표시")
 	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i.ZERO))
 	_check(selection.selected_action == "attack" and selection.preview_path.is_empty()
-		and jumper.movement_left == 8 and jumper.bonus_action_left == 1, "필드 좌클릭으로 점프 취소, 비용 없음")
+		and jumper.movement_left == 6 and jumper.bonus_action_left == 1, "필드 좌클릭으로 점프 취소, 비용 없음")
 	button.pressed.emit()
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	await _click(point, MOUSE_BUTTON_RIGHT)
-	_check(jumper.cell == destination and jumper.movement_left == 4 and jumper.bonus_action_left == 0
+	_check(jumper.cell == destination and jumper.movement_left == 2 and jumper.bonus_action_left == 0
 		and selection.selected_action == "attack" and selection.preview_path.is_empty(),
 		"같은 착지 두 번째 우클릭은 점프 비용만 쓰고 기본 공격으로 복귀")
 	_check(jumper.position + Vector2(0, jumper.floor_offset_y) == map.map_to_surface(destination),

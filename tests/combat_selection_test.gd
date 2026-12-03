@@ -79,6 +79,13 @@ func _test_target_mode_classification() -> void:
 	_check(CombatActionRules.target_mode("holy_veil") == CombatActionRules.TargetMode.SELF, "성스러운 장막은 SELF")
 	_check(CombatActionRules.target_mode("jump") == CombatActionRules.TargetMode.MOVE, "점프는 MOVE")
 	_check(CombatActionRules.target_mode("moving_shot") == CombatActionRules.TargetMode.MOVE, "무빙샷은 MOVE")
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+	archer.is_ally = true
+	_check(not CombatActionRules.belongs_to(archer, "moving_shot"), "장비 없는 궁수는 무빙샷 선택 불가")
+	archer.armor = CombatLoot.new().make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	_check(CombatActionRules.belongs_to(archer, "moving_shot"), "유유자적이 무빙샷을 부여")
+	archer.free()
 
 
 func _test_self_action_two_click() -> void:

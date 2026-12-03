@@ -3,7 +3,7 @@
 > 유니크 아이템의 확정 규칙과 후보를 적는 문서입니다. 작성법은 [아이템 기획 폼 5장](item-form.md#5-유니크-아이템-2026-11-30-초안)을 따릅니다. 유니크는 등급이 아니라 특수 효과를 가진 한정 아이템입니다.
 >
 > - 기준일: 2026-11-30
-> - 상태: **전사 몫 3개(놀부네 곳간, 명예 회복, 고사리 갑주)와 유니크 공통 구조는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다**(임시 아이콘 `armor`·`sword`, 임시 비중 `1`, 저장 형식 `FORMAT_VERSION = 18`). 세 아이템의 이름은 2026-11-30에 확정했고, 전사 몫에 남은 것은 [미정](#5-미정)(드랍 비중, 최종 수치 튜닝, 전용 아이콘)입니다. 궁수 몫 3개(바람 활, 오죽 통아 각궁, 유유자적)와 공용 방어구 1개(아홉 번째 목숨)는 아직 구현 전이며, 유유자적은 궁수 기본 수치 변경([4-4](#4-4-궁수-기본-수치-변경-선행))과 한 묶음입니다. 유니크는 전사 3·궁수 3의 6개에 공용 방어구 1개를 더해 7개로 합니다(2026-12-01 결정: 새 일반 아이템은 만들지 않고 착용 조건이 없는 공용 유니크 방어구 1개(아홉 번째 목숨)를 만든다). 마법사 연계 2개는 12/17~12/18에 채웁니다.
+> - 상태: **전사 몫 3개(놀부네 곳간, 명예 회복, 고사리 갑주)와 유니크 공통 구조는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다**(임시 아이콘 `armor`·`sword`, 임시 비중 `1`, 저장 형식 `FORMAT_VERSION = 18`). 세 아이템의 이름은 2026-11-30에 확정했고, 전사 몫에 남은 것은 [미정](#5-미정)(드랍 비중, 최종 수치 튜닝, 전용 아이콘)입니다. 궁수 몫 3개(바람 활, 오죽 통아 각궁, 유유자적)는 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 기본 수치 변경과 함께 구현했습니다. 공용 방어구 아홉 번째 목숨은 별도입니다. 유니크는 전사 3·궁수 3의 6개에 공용 방어구 1개를 더해 7개로 합니다(2026-12-01 결정: 새 일반 아이템은 만들지 않고 착용 조건이 없는 공용 유니크 방어구 1개(아홉 번째 목숨)를 만든다). 마법사 연계 2개는 12/17~12/18에 채웁니다.
 > - 일정은 [분기 일정표](../../planning/schedule-2026-q4.md)를 따릅니다.
 
 ## 1. 공통 규칙
@@ -356,23 +356,23 @@
 
 ### 4-1. 데이터 (`scenes/combat/item_data.json`)
 
-공통 구조와 전사 유니크 3개(`nolbu_granary`, `honor_recovery`, `bracken_armor`)의 필드는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다(임시 아이콘 `armor`·`sword`, 임시 비중 `1`). 궁수·공용 유니크 전용 항목은 아직 구현 전입니다.
+공통 구조와 전사 유니크 3개(`nolbu_granary`, `honor_recovery`, `bracken_armor`)의 필드는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다(임시 아이콘 `armor`·`sword`, 임시 비중 `1`). 궁수 전용 항목은 #846에서 구현했습니다. 공용 유니크 전용 항목은 별도입니다.
 
 | 필요한 정보 | 구현 필드 / 상태 | 쓰이는 곳 | 비고 |
 |---|---|---|---|
 | 유니크 표시 | `unique` (구현: #845) | 모든 유니크 | 일반 아이템과 구분. 드랍 필터와 설명 표시에 씀 |
 | 착용 조건(능력치와 주사위 면 수의 쌍) | `equip_requirements` (구현: #845) | 모든 유니크 | 예: `{"strength": 20, "health": 12}`(전사 몫), 솜씨 20·민첩 12(궁수 몫). 일반 아이템은 조건 없음 |
 | 효과 설명 문장 | `effect_description` (구현: #845) | 모든 유니크 | 위 문서의 `효과 설명`을 그대로 쓰고 수치에서 만든 설명 아래에 붙임 |
-| 효과 종류 id | `effect_id` (구현: #845) | 모든 유니크 | 전사 3종(`nolbu_granary`, `honor_recovery`, `bracken_armor`) 구현. 궁수 3종·공용 1종은 구현 전 |
+| 효과 종류 id | `effect_id` (구현: #845) | 모든 유니크 | 전사 3종(`nolbu_granary`, `honor_recovery`, `bracken_armor`) 구현. 궁수 3종(`wind_bow`, `oji_bow`, `wanderer_armor`)은 #846에서 구현. 공용 1종은 별도 |
 | 지능 가감 막별 범위 | `stats.intelligence_modifier` (구현: #845) | 고사리 갑주 | 기존 `intelligence_modifier` 필드를 그대로 쓴다 |
-| 아이템이 주는 동작(`vine_pull`, `arrow_barrage`)과 패시브(무빙샷), 동작의 막당·전투마다 사용 기록 | `granted_action` (구현: #845, `vine_pull`) / 궁수 항목 구현 전 | 고사리 갑주, 오죽 통아 각궁, 유유자적 | 장착하면 스킬 칸이 생기고 벗으면 사라진다. `vine_pull` 횟수는 유닛의 `vine_pull_uses`에 저장. 막당 사용 기록은 캐릭터에 저장 예정 |
-| 무기 거리 유형 태그(근접/원거리), 기본 공격 전달 방식(직사→곡사), 사거리 가감(−1) | `range_type` (`melee`·`ranged`, 구현: #845, `honor_recovery` 적용) / 전달 방식·사거리 가감·일반 무기 분리 구현 전 | 모든 무기(전달 방식·가감은 바람 활) | `range_type`은 착용 조건에 쓴다. 바람 활과 일반 무기(`철검`·`단궁`)는 궁수 유니크 작업에서 반영 |
+| 아이템이 주는 동작(`vine_pull`, `arrow_barrage`)과 패시브(무빙샷), 동작의 막당·전투마다 사용 기록 | `granted_action` (`vine_pull`, `arrow_barrage`, `moving_shot`) | 고사리 갑주, 오죽 통아 각궁, 유유자적 | 장착하면 스킬 칸이 생기고 벗으면 사라진다. `vine_pull` 횟수는 유닛의 `vine_pull_uses`에 저장. `arrow_barrage_left`는 궁수에 저장 |
+| 무기 거리 유형 태그(근접/원거리), 기본 공격 전달 방식(직사→곡사), 사거리 가감(−1) | `range_type` (`melee`·`ranged`), `direct_fire`, `attack_range_bonus` | 모든 무기(전달 방식·가감은 바람 활) | `range_type`은 착용 조건에 쓴다. 바람 활과 일반 무기(`철검`·`단궁`)는 궁수 유니크 작업에서 반영 |
 | 회복 주사위 모양의 막별 후보 | `choice_stats.heal_die` (구현: #845) | 명예 회복 | 위 표의 모양 목록. 드랍할 때 하나를 뽑아 **아이템 인스턴스의 `stats.heal_die`에 저장** |
 | 사용됨 표시(런 전체 사용 기록) | 구현 전 | 아홉 번째 목숨 | 아이템 인스턴스에 저장한다. 사용됨 상태가 되면 아이콘과 설명이 바뀐다 |
-| 발수 상한 후보(2, 3, 4) | 구현 전 | 오죽 통아 각궁 | 드랍할 때 하나를 뽑아 **아이템 인스턴스에 저장** |
+| 발수 상한 후보(2, 3, 4) | `choice_stats.barrage_cap` (#846) | 오죽 통아 각궁 | 드랍할 때 하나를 뽑아 **아이템 인스턴스에 저장** |
 | 아이콘 | 임시 아이콘 연결(구현: #845) | 모든 유니크 | 전용 아이콘(48×48 도트, `sources/icons/item_icon_generation.json`의 설명문으로 `draw_item_icons.py`가 생성, [아이템 아이콘 규격](../pixel-art.md#아이템-아이콘))이 나오기 전까지 전사 유니크 3종은 기존 `armor`·`sword`를 임시로 연결했다. 아이콘 파일이 없으면 데이터 검증이 아이템을 거부한다. 아홉 번째 목숨은 사용됨 상태 그림이 하나 더 필요하다 |
 
-- 방어 가산·최대 HP·명중 가산·피해 보정은 기존 `stats` 범위를 일반 무기·방어구와 같은 값으로 쓴다(단, 명예 회복은 3막 명중 +5~6·피해 +7~9를 선반영했고 일반 무기는 아직 기존 범위를 유지한다).
+- 방어 가산·최대 HP·명중 가산·피해 보정은 기존 `stats` 범위를 일반 무기·방어구와 같은 값으로 쓴다(단, 명예 회복은 3막 명중 +5~6·피해 +7~9를 선반영했고 #846에서 모든 무기의 3막 범위를 이 값으로 맞췄다).
 - 이전 형식 저장은 변환하지 않는다([ADR 0003](../../adr/0003-save-files.md) 선례). 새 형식이 되면 이전 저장은 이어하기에서 거부된다.
 - [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 `choice_stats`(`heal_die`, 유효 면 수 4·6·8·10·12 검사)와 유닛별 착용 조건 복원 검사, 유닛 선택 필드(`honor_recovery_hits`, `vine_pull_uses`)를 도입해 저장 형식을 `FORMAT_VERSION = 18`로 올렸다([ADR 0003](../../adr/0003-save-files.md), `scripts/check_save_version.py`). 발수 상한과 사용됨 표시는 궁수·공용 유니크 구현 때 이어서 붙인다.
 
@@ -391,7 +391,7 @@
 | 아홉 번째 목숨의 부활(전투 불능 처리에 끼어듦, 런 전체 사용됨 표시 저장, 낙사 제외, 상태 이상 제거, 패배 판정보다 먼저) | `actions.gd`, `unit.gd`, `snapshot.gd`, `game_save.gd` | 구현 전 |
 | 사용됨 표시(아이콘 교체, 설명 문구, 정비 화면 가방·장착 칸) | `preparation.gd`, `loot.gd`, `turn_hud.gd` | 구현 전 |
 | 무기 수치 범위 변경: 3막 명중 가산 +5~7을 +5~6으로, 3막 피해 보정 +7~10을 +7~9로 줄임(2026-12-01 결정, 일반·유니크 무기 공통) | `scenes/combat/item_data.json`, `tests/combat_loot_test.gd` | 명예 회복만 반영([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 일반 무기는 구현 전 |
-| 용어 통일: 코드 주석·도움말·번역의 "공격 가산"을 "명중 가산"으로 바꿈(2026-12-01 결정). 데이터 필드 `attack_bonus`의 이름은 개발 담당이 정함 | `checks.gd`, `unit.gd`(주석), `scenes/help.tscn`, `locale/ko.po`, `locale/messages.pot` | `loot.gd` 라벨 반영([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 나머지 정리 구현 전 |
+| 용어 통일: 코드 주석·도움말·번역의 "공격 가산"을 "명중 가산"으로 바꿈(2026-12-01 결정). 데이터 필드 `attack_bonus`의 이름은 개발 담당이 정함 | `checks.gd`, `unit.gd`(주석), `scenes/help.tscn`, `locale/ko.po`, `locale/messages.pot` | `loot.gd` 라벨 반영([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 도움말과 번역은 #846에서 정리 |
 | 새 화면 문구(효과 설명, 이름, 로그, 꺼진 버튼 이유)는 gettext 대상. 한국어 원문을 msgid로 쓰고 템플릿을 다시 만든다([ADR 0001](../../adr/0001-gettext-localization.md)) | `locale/messages.pot`, `locale/ko.po` | 전사 3종 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
 | 아이템 수치 라벨: `attack_bonus` → `<능력치> 명중`, `damage_bonus` → `<능력치> 피해`(소유자가 없으면 `명중`·`피해`) | `loot.gd`(`CombatLoot.describe`, `stat_label`), `locale/ko.po`, `locale/messages.pot` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
 
@@ -470,7 +470,7 @@
 
 ### 4-4. 궁수 기본 수치 변경 (선행)
 
-궁수가 지나치게 강해 밸런스를 조정한다(2026-12-01 기획자 결정). 유유자적은 이 변경과 한 묶음이다. 아래는 아직 반영하지 않았고, 구현 PR이 해당 문서를 현재 규칙으로 고친다.
+궁수가 지나치게 강해 밸런스를 조정한다(2026-12-01 기획자 결정). 유유자적은 이 변경과 한 묶음이다. 아래 규칙은 #846에서 반영했다.
 
 | 변경 | 내용 |
 |---|---|

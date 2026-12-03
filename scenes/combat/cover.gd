@@ -38,8 +38,10 @@ static func object_height(kind: String) -> int:
 
 ## 직사 기본 공격 대상인지: 유닛 정의에서 direct_fire가 참인 유닛의 기본 공격("attack")만 직사다.
 static func is_direct_fire(actor: CombatUnit, action: String) -> bool:
-	return actor != null and action == "attack" and bool(
-		CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false))
+	if actor == null or action not in ["attack", "arrow_barrage"]:
+		return false
+	var base: bool = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)
+	return bool(CombatLoot.weapon_property(actor, "direct_fire", base))
 
 
 static func floor_height(grid: CombatGrid, cell: Vector2i) -> int:

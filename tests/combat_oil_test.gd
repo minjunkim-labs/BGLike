@@ -256,7 +256,7 @@ func _test_leaving_slip() -> void:
 	_single_oil(f, Vector2i(3, 4), archer)
 	f.actions.dice = _dice([1], [20])
 	_check(await f.actions.move_to(archer, Vector2i(3, 2)) and archer.cell == Vector2i(3, 4)
-		and archer.movement_left == 8 and archer.fallen and archer.oil_slipped,
+		and archer.movement_left == 6 and archer.fallen and archer.oil_slipped,
 		"떠나기 굴림 실패: 칸을 떠나지 않고 이동력도 쓰지 않으며 넘어짐")
 	_check(f.logs.any(func(message: String) -> bool: return "넘어짐" in message), "넘어짐을 로그에 남김")
 	# 떠나기 성공 뒤 다음 칸이 기름이어도 같은 턴에는 굴리지 않는다(기름 장판 전체에 1회).
@@ -266,7 +266,7 @@ func _test_leaving_slip() -> void:
 	_single_oil(g, Vector2i(3, 3), walker)
 	g.actions.dice = _dice([10], [20])
 	_check(await g.actions.move_to(walker, Vector2i(3, 2)) and walker.cell == Vector2i(3, 2)
-		and not walker.fallen and walker.movement_left == 6,
+		and not walker.fallen and walker.movement_left == 4,
 		"떠나기 성공은 이동을 진행하고, 이어서 기름 칸을 밟아도 두 번째로 굴리지 않음")
 	# 인접한 적이 기회 공격을 할 수 있어도 떠나기 굴림을 먼저 하고, 실패하면 칸을 떠나지 않아 기회 공격이 없다.
 	# 준비한 주사위는 미끌거림 1개뿐이라 기회 공격을 굴리면 주사위 부족으로 실패한다.
@@ -286,7 +286,7 @@ func _test_entering_slip() -> void:
 	_single_oil(f, Vector2i(3, 3), archer)
 	f.actions.dice = _dice([1], [20])
 	_check(await f.actions.move_to(archer, Vector2i(3, 2)) and archer.cell == Vector2i(3, 3)
-		and archer.fallen and archer.movement_left == 7 and archer.oil_slipped,
+		and archer.fallen and archer.movement_left == 5 and archer.oil_slipped,
 		"들어가기 실패: 기름 칸에서 넘어지고 이동 정지, 걸음 1칸 비용")
 	var g: Fixture = _fixture()
 	_single_oil(g, Vector2i(3, 3), g.units[0])
@@ -339,7 +339,7 @@ func _test_turn_start_release() -> void:
 	archer.oil_slipped = true
 	f.actions.dice = _dice([], [])
 	f.actions._on_turn_started(archer)
-	_check(not archer.fallen and not archer.oil_slipped and archer.movement_left == 8,
+	_check(not archer.fallen and not archer.oil_slipped and archer.movement_left == 6,
 		"자기 턴 시작에 넘어짐과 기름 기록을 비용 없이 해제")
 
 
@@ -358,15 +358,15 @@ func _test_fallen_limits_and_stand_up() -> void:
 	_check(not f.actions.stand_up(archer) and archer.fallen and not f.actions.can_move(archer, Vector2i(3, 2))
 		and not f.actions.can_use(archer, "move"),
 		"이동력이 비용보다 적으면 일어나지 못하고 이동도 못함")
-	archer.movement_left = 8
-	_check(f.actions.stand_up(archer) and not archer.fallen and archer.movement_left == 4
-		and f.actions.can_use(archer, "attack"), "일어서면 비용 4를 내고 행동을 다시 씀")
+	archer.movement_left = 6
+	_check(f.actions.stand_up(archer) and not archer.fallen and archer.movement_left == 3
+		and f.actions.can_use(archer, "attack"), "일어서면 비용 3을 내고 행동을 다시 씀")
 	var g: Fixture = _fixture()
 	g.units[0].fallen = true
 	g.actions.dice = _dice([], [])
 	_check(await g.actions.move_to(g.units[0], Vector2i(3, 2)) and not g.units[0].fallen
-		and g.units[0].cell == Vector2i(3, 2) and g.units[0].movement_left == 2,
-		"이동 시도로 일어서면 비용 4를 먼저 내고 남은 이동력(4)으로 2칸 걸음")
+		and g.units[0].cell == Vector2i(3, 2) and g.units[0].movement_left == 1,
+		"이동 시도로 일어서면 비용 3을 먼저 내고 남은 이동력(3)으로 2칸 걸음")
 
 
 ## 넘어진 유닛은 남은 이동력이 일어서기 비용 이상이면 할 수 있는 동작이 있다(#560). 일어나기 조건과 같다.

@@ -97,7 +97,7 @@ static func saving_throw(sides: int, bonus: int, dc: int, mode: RollMode, dice: 
 	return _roll_against(sides, bonus, dc, mode, dice, modifier)
 
 
-## DC = max(1, max(1, 시전 능력치 표준값 + 능력치 가감) + 공격 가산 + 스킬의 DC 보정). 대상의 내성 능력치와 무관하다 (4-3, 아이템 기획 폼 3장).
+## DC = max(1, max(1, 시전 능력치 표준값 + 능력치 가감) + 명중 가산 + 스킬의 DC 보정). 대상의 내성 능력치와 무관하다 (4-3, 아이템 기획 폼 3장).
 static func save_dc(sides: int, attack_bonus: int, dc_bonus: int = 0, modifier: int = 0) -> int:
 	return maxi(1, maxi(1, standard_value(sides) + modifier) + attack_bonus + dc_bonus)
 
