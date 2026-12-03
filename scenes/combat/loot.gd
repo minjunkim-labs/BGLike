@@ -176,10 +176,18 @@ static func ninth_life_used(item: Dictionary) -> bool:
 	return item.get("id") == NINTH_LIFE and item.get("stats", {}).get("used") == 1
 
 
+func ninth_life_revival_hp(unit: CombatUnit) -> int:
+	if not has_effect(unit, NINTH_LIFE) or ninth_life_used(unit.armor):
+		return 0
+	return ceili(unit.get_max_hit_points() / 2.0)
+
+
 func effect_description_of(item: Dictionary) -> String:
+	var entry: Dictionary = _catalog_entry(item)
+	if entry.is_empty():
+		return ""
 	if ninth_life_used(item):
 		return TranslationServer.tr("사용됨")
-	var entry: Dictionary = _catalog_entry(item)
 	var template: String = str(entry.get("effect_description", ""))
 	if template.is_empty():
 		return ""
@@ -346,9 +354,7 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 		for stat: String in choice_stats:
 			var act_choices: Array = choice_stats[stat][act_number - 1]
 			stats[stat] = int(act_choices[dice.roll(act_choices.size()) - 1])
-		if entry["id"] == NINTH_LIFE:
-			stats["used"] = 0
-		return {"id": str(entry["id"]), "stats": stats}
+		return make_item(str(entry["id"]), stats)
 	return {}
 
 
@@ -507,9 +513,11 @@ func is_valid_equipment_for_unit(item: Variant, expected_kind: String, unit_kind
 ## 아이템 아이콘 경로. 장착한 직업의 `unit_icons`가 있으면 그 아이콘을 쓴다.
 func icon_path(item: Dictionary, unit_id: String = "") -> String:
 	var entry: Dictionary = _catalog_entry(item)
+	if entry.is_empty():
+		return ""
 	if ninth_life_used(item):
 		return ICON_PATH % str(entry["used_icon"])
-	return "" if entry.is_empty() else _definition_icon_path(entry, unit_id)
+	return _definition_icon_path(entry, unit_id)
 
 
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:

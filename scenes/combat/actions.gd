@@ -2130,10 +2130,12 @@ func _damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
 
 
 func _revive_with_ninth_life(unit: CombatUnit) -> bool:
-	if not loot.has_effect(unit, CombatLoot.NINTH_LIFE) or CombatLoot.ninth_life_used(unit.armor):
+	var restored_hp: int = loot.ninth_life_revival_hp(unit)
+	if restored_hp == 0:
 		return false
+	unit.armor = unit.armor.duplicate(true)
 	unit.armor["stats"]["used"] = 1
-	unit.hit_points = ceili(unit.get_max_hit_points() / 2.0)
+	unit.hit_points = restored_hp
 	unit.status_effects.clear()
 	unit.is_stunned = false
 	unit.stun_source = null
