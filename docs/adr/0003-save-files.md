@@ -19,7 +19,7 @@
 | 게임 저장 | `user://save.bin` | 새 게임, 졸업(`GameSave.delete()`) |
 | 설정 | `user://settings.cfg` | 지우지 않음 |
 
-`user://`는 Godot 기본값을 쓴다. macOS는 `~/Library/Application Support/Godot/app_userdata/BGLike/`, Linux는 `~/.local/share/godot/app_userdata/BGLike/`다. 편집기 실행과 내보낸 게임이 같은 폴더를 쓴다. 자동 검사는 `user://tests/save/<프로세스 ID>/`로 경로를 바꿔 개발자의 저장을 건드리지 않는다.
+`user://`는 `application/config/use_custom_user_dir=true`와 `custom_user_dir_name="BGLike"`를 쓴다. macOS는 `~/Library/Application Support/BGLike/`, Windows는 `%APPDATA%\BGLike\`, Linux는 `~/.local/share/BGLike/`다. 편집기 실행과 내보낸 게임이 같은 폴더를 쓴다. 자동 검사는 `user://tests/save/<프로세스 ID>/`로 경로를 바꿔 개발자의 저장을 건드리지 않는다.
 
 ### 형식
 
@@ -140,7 +140,7 @@
 - 비트 하나가 바뀐 손상처럼 해석은 되는 본문은 거르지 않는다. 체크섬은 실제로 그런 손상을 겪으면 더한다.
 - 설정 파일의 `ConfigFile` 텍스트 파서는 `Object(...)` 값을 만든다. `read()`는 타입이 다른 값을 버리지만 만들어지는 것 자체는 막지 않는다. 사용자 폴더의 파일을 고칠 수 있는 사람은 이미 사용자 권한을 가진 것으로 보고 신뢰 경계 밖으로 둔다.
 - `sections` 안의 값은 이 모듈이 검사하지 않는다. 채우는 쪽(#281·#282)이 복원할 때 타입과 범위를 검사하고, 맞지 않으면 읽을 수 없는 저장으로 처리한다.
-- `user://` 위치를 나중에 `application/config/use_custom_user_dir`로 바꾸면 기존 저장·설정을 옮겨야 한다.
+- `user://` 위치를 `application/config/use_custom_user_dir=true`(`custom_user_dir_name="BGLike"`)로 바꿨다([ADR 0005](0005-release-target.md)). 기존 `Godot/app_userdata/BGLike/`에 있던 개발자 저장·설정은 새 폴더로 자동 이동하지 않는다.
 
 ## 대안
 

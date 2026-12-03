@@ -63,6 +63,7 @@
 | [environment.md](process/ci/environment.md) | 현역 |
 | [repository-setup.md](process/ci/repository-setup.md) | 현역 |
 | [draft-release.md](process/ci/draft-release.md) | 현역 |
+| [itch-release.md](process/ci/itch-release.md) | 현역 |
 
 ### 3-3. 기술 결정(`adr/`)과 에이전트 지침(`agents/`)
 

@@ -64,7 +64,7 @@ policy는 Python 회귀 검사 뒤 전체 workflow에 actionlint 1.7.12를 실�
 공식 Linux x86_64 배포 파일의 SHA-256을 검사한 뒤 실행합니다.
 Ubuntu runner의 ShellCheck로 workflow shell과 `scripts/*.sh`를 검사합니다. 도구가 없으면 실패합니다.
 로컬 정적 검사 명령은 `actionlint -shellcheck=shellcheck`와 `shellcheck -x scripts/*.sh`입니다.
-CI는 출시 OS 지원을 검증하지 않습니다. 검증용 PCK의 수동 미공개 Draft 절차는 [Draft CD](draft-release.md)를 따릅니다.
+CI는 출시 OS 지원을 검증하지 않습니다. 검증용 PCK의 수동 미공개 Draft 절차는 [Draft CD](draft-release.md), itch.io 출시 빌드와 업로드는 [itch.io 출시](itch-release.md)를 따릅니다.
 외부 Action은 전체 커밋 SHA로 고정합니다. Dependabot이 매주 수요일 Action 업데이트 PR을 엽니다.
 
 ## 알림과 권한
