@@ -6,7 +6,7 @@
 > - 규칙 기준: [유니크 아이템](../design/growth/unique-items.md)의 3-4(아홉 번째 목숨). 이 문서와 충돌하면 유니크 아이템 문서가 우선합니다.
 > - 선행: [전사 유니크 요청서](dev-request-warrior-unique.md)의 공통 구조(유니크 표시, 효과 설명, 아이템 인스턴스 값 저장). 이 요청서는 그 구조 위에 쌓습니다.
 > - 개발 Issue: [#848](https://github.com/minjunkim-labs/BGLike/issues/848)
-> - 상태: **전달 전.** 규칙과 수치를 확정했고, 아이콘은 방향만 정했습니다.
+> - 상태: **구현.** 아홉 번째 목숨을 추가했습니다. 기획 담당의 직접 검수와 전용 아이콘은 남았습니다.
 > - 배경: [2026년 4분기 일정](schedule-2026-q4.md)의 유니크 아이템 · [M7까지 남은 작업 지도](https://github.com/minjunkim-labs/BGLike/issues/200)
 
 ---

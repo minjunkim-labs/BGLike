@@ -162,11 +162,13 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 	var struck: Array[CombatUnit] = damaged.duplicate()
 	var positions: Dictionary[CombatUnit, Vector2i] = {}
 	var health: Dictionary[CombatUnit, int] = {}
+	var revival_hp: Dictionary[CombatUnit, int] = {}
 	for unit: CombatUnit in host.units:
 		if unit.hit_points > 0:
 			positions[unit] = unit.cell
 			# 방어막이 먼저 받으므로 HP + 방어막이 남아 있으면 버틴다. 낙사는 아래에서 0으로 둔다.
 			health[unit] = unit.hit_points + unit.shield_points
+			revival_hp[unit] = host.loot.ninth_life_revival_hp(unit)
 	var cell: Vector2i = prop.cell
 	for index: int in range(limit):
 		var step: RockStep = RockStep.new()
@@ -195,7 +197,7 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 				if target not in struck:
 					struck.append(target)
 					step.damage = 4
-					health[target] = maxi(0, health[target] - 4)
+					health[target] = _rock_health_after_damage(target, health[target], step.damage, revival_hp)
 				if target not in roll.collisions:
 					roll.collisions.append(target)
 				if health[target] > 0:
@@ -213,7 +215,8 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 						step.push_cell = destination
 						positions[target] = destination
 						var fall: int = host._fall_damage_from(target, next, destination)
-						health[target] = 0 if grid.pits.has(destination) else maxi(0, health[target] - fall)
+						health[target] = (0 if grid.pits.has(destination)
+							else _rock_health_after_damage(target, health[target], fall, revival_hp))
 				if health[target] == 0:
 					var side_alive: bool = false
 					for other: CombatUnit in health:
@@ -231,6 +234,16 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 			roll.reason = step.reason
 			break
 	return roll
+
+
+## 미리보기에서는 같은 방어구가 충돌과 뒤이은 유한한 낙하 피해에 두 번 발동하지 않는다.
+func _rock_health_after_damage(target: CombatUnit, health: int, damage: int,
+		revival_hp: Dictionary[CombatUnit, int]) -> int:
+	var remaining: int = maxi(0, health - damage)
+	if remaining == 0:
+		remaining = revival_hp[target]
+		revival_hp[target] = 0
+	return remaining
 
 
 func _roll_rock(actor: CombatUnit, prop: CombatGrid.Prop) -> void:
@@ -322,7 +335,8 @@ func _roll_rock_stun(actor: CombatUnit, target: CombatUnit) -> void:
 
 ## 미리보기용: 충돌 피해 뒤에도 살아 있는 비보스 대상인지. 방어막이 먼저 흡수한다 (_damage와 같은 순서).
 func rock_stun_risk(target: CombatUnit) -> bool:
-	return not target.is_boss() and target.hit_points + target.shield_points > 4
+	return (not target.is_boss() and (target.hit_points + target.shield_points > 4
+		or _host().loot.ninth_life_revival_hp(target) > 0))
 
 
 ## 바위 미리보기의 충돌 대상 뒤 문구: 밀려서 받는 낙하·낙사와 기절 위험.

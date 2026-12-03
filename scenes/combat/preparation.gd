@@ -8,6 +8,7 @@ signal changed
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
+const USED_ICON_TINT: Color = Color(0.6, 0.6, 0.6)
 const TEXT_COLOR: Color = Color("f5ebdb")
 const DIM_COLOR: Color = Color("c5b29f")
 ## 포커스 테두리 색(docs/design/pixel-art.md UI 절).
@@ -444,6 +445,8 @@ func _render_detail() -> void:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	icon.texture = _icon(item, owner_unit.get_art_id() if owner_unit else "")
+	if CombatLoot.ninth_life_used(item):
+		icon.modulate = USED_ICON_TINT
 	icon.material = preload("res://scenes/combat/art/pixel_art.tres")
 	row.add_child(icon)
 	var info: VBoxContainer = VBoxContainer.new()
@@ -562,6 +565,8 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
 		var parts: PackedStringArray = []
 		for stat: String in current.merged(item["stats"]):
+			if stat not in CombatLoot.STAT_NAMES and stat != "heal_die":
+				continue
 			if stat == "heal_die":
 				var prev_die: int = int(current.get(stat, 0))
 				var next_die: int = int(item["stats"].get(stat, 0))
@@ -729,6 +734,9 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, b
 	cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cell.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
 	cell.icon = _icon(item, unit_id)
+	if CombatLoot.ninth_life_used(item):
+		for icon_color: String in ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color"]:
+			cell.add_theme_color_override(icon_color, USED_ICON_TINT)
 	cell.material = preload("res://scenes/combat/art/pixel_art.tres")
 	if not item.is_empty() and loot != null:
 		cell.tooltip_text = loot.describe(item, owner)

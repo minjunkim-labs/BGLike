@@ -99,9 +99,9 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
 	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
-			"nolbu_granary", "honor_recovery", "bracken_armor"]
+			"nolbu_granary", "honor_recovery", "bracken_armor", "ninth_life"]
 		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery"]
-		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor"]
+		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "ninth_life"]
 		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
@@ -626,7 +626,7 @@ func _test_weapon_hit_points(loot: CombatLoot) -> void:
 func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {
 		"trial_weapon": "sword", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
-		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor",
+		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor", "ninth_life": "armor",
 	}
 	for id: String in loot.item_ids():
 		var item: Dictionary = loot.make_item(id)
@@ -736,7 +736,7 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 		weights[id] = int(definition["weight"])
 	_check(weights == {
 			"trial_weapon": 2, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
-			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1,
+			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1, "ninth_life": 1,
 		}
 		and is_equal_approx(loot.extra_drop_chance(), 0.35),
 		"실제 데이터 비중과 몬스터당35%")
@@ -754,7 +754,9 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 				var expected_stats: Dictionary = definition["stats"]
 				var expected_choices: Dictionary = definition.get("choice_stats", {})
 				seen[kind] = true
-				valid = valid and item["stats"].size() == expected_stats.size() + expected_choices.size()
+				var persisted_stats: int = 1 if item["id"] == "ninth_life" else 0
+				valid = valid and full_loot.is_valid_item(item) and (item["stats"].size()
+					== expected_stats.size() + expected_choices.size() + persisted_stats)
 				for stat: String in expected_stats:
 					var bounds: Array = expected_stats[stat][act - 1]
 					valid = valid and int(item["stats"][stat]) >= int(bounds[0]) \
