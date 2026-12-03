@@ -831,6 +831,9 @@ func _status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
 			"label": tr("팔랑크스 AC +%d") % phalanx,
 			"tooltip": tr("팔랑크스 AC +%d\n%s\n인접에서 벗어나면 바로 사라집니다.") % [phalanx, phalanx_detail]
 		})
+	if CombatLoot.has_effect_for_unit(unit, CombatLoot.NINTH_LIFE):
+		var armor_text: String = CombatLoot.ninth_life_description(unit)
+		entries.append({"label": armor_text.get_slice("\n", 0), "tooltip": armor_text})
 	return entries
 
 

@@ -2116,13 +2116,33 @@ func _damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
 				return
 	var before: int = target.hit_points
 	target.hit_points = maxi(0, target.hit_points - amount)
-	if target.hit_points < before or absorbed > 0:
+	var lost_hp: bool = target.hit_points < before
+	var revived: bool = lost_hp and target.hit_points == 0 and not pierce and _revive_with_ninth_life(target)
+	if lost_hp or absorbed > 0:
 		hit_landed.emit()
 		damaged.emit(target)
 	if not _same_combat(target, revision):
 		return
-	if target.hit_points == 0:
+	if revived:
+		logged.emit(tr("아홉 번째 목숨: %s 부활 · HP %d") % [target.get_display_name(), target.hit_points])
+	elif target.hit_points == 0:
 		incapacitate(target)
+
+
+func _revive_with_ninth_life(unit: CombatUnit) -> bool:
+	if not loot.has_effect(unit, CombatLoot.NINTH_LIFE) or CombatLoot.ninth_life_used(unit.armor):
+		return false
+	unit.armor["stats"]["used"] = 1
+	unit.hit_points = ceili(unit.get_max_hit_points() / 2.0)
+	unit.status_effects.clear()
+	unit.is_stunned = false
+	unit.stun_source = null
+	unit.fallen = false
+	unit.overloaded = false
+	unit.distracted_turns = 0
+	unit.distracted_source = null
+	_clock_slots = _clock_slots.filter(func(slot: ClockSlot) -> bool: return _has_unit_effects(slot.caster))
+	return true
 
 
 func _same_combat(unit: CombatUnit, revision: int) -> bool:

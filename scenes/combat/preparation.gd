@@ -729,6 +729,9 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, b
 	cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cell.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
 	cell.icon = _icon(item, unit_id)
+	if CombatLoot.ninth_life_used(item):
+		for icon_color: String in ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color"]:
+			cell.add_theme_color_override(icon_color, Color(0.6, 0.6, 0.6))
 	cell.material = preload("res://scenes/combat/art/pixel_art.tres")
 	if not item.is_empty() and loot != null:
 		cell.tooltip_text = loot.describe(item, owner)

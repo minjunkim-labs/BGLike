@@ -74,6 +74,18 @@
       "effect_description": "보조 행동. 반경 2칸 안의 적을 끌어당긴다. 대상은 힘 내성굴림으로 버티고, 실패하면 전사 곁으로 끌려온다. 전투마다 한 번",
       "weight": 1,
       "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]], "intelligence_modifier": [[2, 3], [3, 4], [4, 6]]}
+    },
+    {
+      "id": "ninth_life",
+      "name": "아홉 번째 목숨",
+      "kind": "armor",
+      "icon": "armor",
+      "used_icon": "armor",
+      "unique": true,
+      "effect_id": "ninth_life",
+      "effect_description": "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번",
+      "weight": 1,
+      "stats": {}
     }
   ]
 }
