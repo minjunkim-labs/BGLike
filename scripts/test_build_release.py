@@ -1,0 +1,173 @@
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+from build_release import build_release, command, validate_version
+
+
+class BuildReleaseValidationTests(unittest.TestCase):
+    def test_validate_version_accepts_semver_and_prereleases(self):
+        for valid in ["v0.1.0", "v1.2.3", "v0.1.0-alpha.1", "v0.1.0-beta.2", "v0.1.0-rc.1"]:
+            with self.subTest(version=valid):
+                self.assertEqual(validate_version(valid), valid)
+
+    def test_validate_version_rejects_invalid_strings(self):
+        for invalid in ["", "0.1.0", "v01.0.0", "v0.1.0-alpha.0", "v0.1.0-foo.1", "v0.1", "v0.1.0+build"]:
+            with self.subTest(version=invalid), self.assertRaises(ValueError):
+                validate_version(invalid)
+
+    def test_command_rejects_failure_and_godot_errors(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for code in ["raise SystemExit(1)", "print('ERROR: export failed')", "print('SCRIPT ERROR: bad')"]:
+                with self.subTest(code=code), self.assertRaises(ValueError):
+                    command(["python3", "-c", code], root)
+            self.assertEqual(command(["python3", "-c", "print('ok')"], root), "ok")
+
+    def test_real_git_checkout_rejects_dirty_tree_before_export(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", "--quiet", str(root)], check=True)
+            (root / "main.tscn").write_text('[gd_scene format=3]\n[node name="Main" type="Node"]\n', encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(
+                ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "--quiet", "-m", "fixture"],
+                cwd=root, check=True,
+            )
+            (root / "extra.txt").write_text("untracked", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "uncommitted"):
+                build_release(root, root / "output", "v0.1.0", "must-not-run")
+
+
+class BuildReleaseIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name) / "source"
+        self.output = Path(temporary.name) / "output"
+        self.version = "v0.1.0"
+        self.source_sha = "a" * 40
+        self.engine = "4.7.2.stable.official.test"
+        self.lfs_files = "c" * 64 + " * scenes/combat/audio/hit_wood.ogg"
+        self.exe_bytes = b"MZ-windows-exe"
+        self.pck_bytes = b"GDPC-windows-pck"
+        self.mac_zip_valid = True
+        self.files = {
+            "export_presets.cfg": b'[preset.1]\nname="Windows Desktop"\n[preset.2]\nname="macOS"\n',
+            "scenes/combat/item_data.json": b'{"items": []}\n',
+        }
+        for name, data in self.files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+
+    def fake_command(self, argv, cwd):
+        responses = {
+            ("git", "rev-parse", "HEAD"): self.source_sha,
+            ("git", "status", "--porcelain", "--untracked-files=all"): "",
+            ("godot", "--version"): self.engine,
+            ("git", "lfs", "ls-files", "--long"): self.lfs_files,
+            ("git", "lfs", "fsck"): "",
+            ("git", "ls-files"): "\n".join(self.files),
+            ("godot", "--headless", "--path", str(self.root), "--import"): "",
+        }
+        if tuple(argv) in responses:
+            return responses[tuple(argv)]
+        if "--export-release" in argv:
+            preset = argv[argv.index("--export-release") + 1]
+            target = Path(argv[-1])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if preset == "Windows Desktop":
+                if self.exe_bytes is not None:
+                    target.write_bytes(self.exe_bytes)
+                if self.pck_bytes is not None:
+                    target.with_suffix(".pck").write_bytes(self.pck_bytes)
+                return ""
+            if preset == "macOS":
+                if self.mac_zip_valid is True:
+                    with zipfile.ZipFile(target, "w") as archive:
+                        archive.writestr("BGLike.app/Contents/Info.plist", b"<plist/>")
+                elif self.mac_zip_valid == "empty":
+                    target.write_bytes(b"")
+                elif self.mac_zip_valid == "corrupt":
+                    target.write_bytes(b"not-a-zip")
+                return ""
+        self.fail(f"Unexpected command: {argv}")
+
+    def test_release_build_round_trip(self):
+        with patch("build_release.command", side_effect=self.fake_command):
+            result = build_release(self.root, self.output, self.version, "godot")
+
+        exe = self.output / "windows" / "BGLike.exe"
+        pck = self.output / "windows" / "BGLike.pck"
+        mac_zip = self.output / "mac" / "BGLike.zip"
+        checksums = self.output / "SHA256SUMS"
+        metadata_path = self.output / "metadata.json"
+
+        self.assertEqual(result, self.output)
+        self.assertEqual(exe.read_bytes(), self.exe_bytes)
+        self.assertEqual(pck.read_bytes(), self.pck_bytes)
+        self.assertTrue(mac_zip.is_file())
+        with zipfile.ZipFile(mac_zip) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertIn("BGLike.app/Contents/Info.plist", archive.namelist())
+
+        expected_files = {
+            "windows/BGLike.exe": hashlib.sha256(self.exe_bytes).hexdigest(),
+            "windows/BGLike.pck": hashlib.sha256(self.pck_bytes).hexdigest(),
+            "mac/BGLike.zip": hashlib.sha256(mac_zip.read_bytes()).hexdigest(),
+        }
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        self.assertEqual(metadata["version"], self.version)
+        self.assertEqual(metadata["source_sha"], self.source_sha)
+        self.assertEqual(metadata["engine"], self.engine)
+        self.assertEqual(metadata["presets"], ["Windows Desktop", "macOS"])
+        self.assertEqual(metadata["lfs_fsck"], "passed")
+        self.assertEqual(metadata["files"], expected_files)
+
+        expected_sums = "".join(f"{digest}  {name}\n" for name, digest in expected_files.items())
+        self.assertEqual(checksums.read_text(encoding="utf-8"), expected_sums)
+
+    def test_rejects_missing_or_empty_windows_export(self):
+        for exe, pck in [(None, b"pck"), (b"", b"pck"), (b"exe", None), (b"exe", b"")]:
+            shutil.rmtree(self.output, ignore_errors=True)
+            with self.subTest(exe=exe, pck=pck), patch("build_release.command", side_effect=self.fake_command):
+                self.exe_bytes = exe
+                self.pck_bytes = pck
+                with self.assertRaises(ValueError):
+                    build_release(self.root, self.output, self.version, "godot")
+                self.assertFalse((self.output / "SHA256SUMS").exists())
+
+    def test_rejects_missing_or_invalid_macos_export(self):
+        for state in [False, "empty", "corrupt"]:
+            shutil.rmtree(self.output, ignore_errors=True)
+            with self.subTest(state=state), patch("build_release.command", side_effect=self.fake_command):
+                self.mac_zip_valid = state
+                with self.assertRaises(ValueError):
+                    build_release(self.root, self.output, self.version, "godot")
+                self.assertFalse((self.output / "SHA256SUMS").exists())
+
+    def test_rejects_wrong_godot_version(self):
+        self.engine = "4.6.0.stable.official.old"
+        with patch("build_release.command", side_effect=self.fake_command):
+            with self.assertRaisesRegex(ValueError, "4.7.2"):
+                build_release(self.root, self.output, self.version, "godot")
+
+    def test_rejects_unresolved_lfs_pointer(self):
+        self.files["assets/sprite.png"] = b"version https://git-lfs.github.com/spec/v1\noid sha256:1234\nsize 10\n"
+        (self.root / "assets").mkdir(parents=True, exist_ok=True)
+        (self.root / "assets" / "sprite.png").write_bytes(self.files["assets/sprite.png"])
+        with patch("build_release.command", side_effect=self.fake_command):
+            with self.assertRaisesRegex(ValueError, "LFS"):
+                build_release(self.root, self.output, self.version, "godot")
+
+
+if __name__ == "__main__":
+    unittest.main()

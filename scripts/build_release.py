@@ -1,0 +1,136 @@
+"""Build and verify Windows and macOS release exports for itch.io."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import zipfile
+
+LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1\n"
+
+VERSION_RE = re.compile(
+    r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta|rc)\.[1-9][0-9]*)?"
+)
+
+
+def validate_version(version):
+    """Validate SemVer release version (vX.Y.Z or vX.Y.Z-alpha/beta/rc.N)."""
+    if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
+        raise ValueError("Expected SemVer vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N")
+    return version
+
+
+def command(argv, cwd):
+    """Run a command and fail on non-zero exit or Godot error diagnostics."""
+    result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=600, check=False)
+    combined = result.stdout + result.stderr
+    if result.returncode or re.search(r"(?:ERROR|SCRIPT ERROR):", combined):
+        detail = combined.strip()[-500:]
+        suffix = f": {detail}" if detail else ""
+        raise ValueError(f"Command failed validation: {argv[0]}{suffix}")
+    return result.stdout.strip()
+
+
+def sha256_file(path):
+    """Compute SHA-256 hex digest of a file."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _verify_windows_export(win_dir):
+    exe = win_dir / "BGLike.exe"
+    pck = win_dir / "BGLike.pck"
+    if not exe.is_file() or not exe.stat().st_size:
+        raise ValueError("Windows export did not create a non-empty BGLike.exe")
+    if not pck.is_file() or not pck.stat().st_size:
+        raise ValueError("Windows export did not create a non-empty BGLike.pck")
+    return [exe, pck]
+
+
+def _verify_macos_export(mac_dir):
+    mac_zip = mac_dir / "BGLike.zip"
+    if not mac_zip.is_file() or not mac_zip.stat().st_size:
+        raise ValueError("macOS export did not create a non-empty BGLike.zip")
+    try:
+        with zipfile.ZipFile(mac_zip) as archive:
+            if archive.testzip() is not None or not archive.namelist():
+                raise ValueError("macOS export zip is invalid or empty")
+    except zipfile.BadZipFile as exc:
+        raise ValueError("macOS export zip is corrupt") from exc
+    return [mac_zip]
+
+
+def build_release(root, output, version, godot):
+    """Validate repository state, import assets, and export Windows and macOS release builds."""
+    validate_version(version)
+    if command(["git", "status", "--porcelain", "--untracked-files=all"], root):
+        raise ValueError("Build checkout has uncommitted files")
+    source_sha = command(["git", "rev-parse", "HEAD"], root)
+    engine = command([godot, "--version"], root)
+    if not engine.startswith("4.7.2.stable.official."):
+        raise ValueError("Expected official Godot 4.7.2")
+    lfs_files = command(["git", "lfs", "ls-files", "--long"], root)
+    command(["git", "lfs", "fsck"], root)
+    for name in command(["git", "ls-files"], root).splitlines():
+        path = root / name
+        if path.is_file():
+            with path.open("rb") as handle:
+                if handle.read(len(LFS_POINTER_PREFIX)) == LFS_POINTER_PREFIX:
+                    raise ValueError("Unresolved LFS pointer")
+
+    checksums_path = output / "SHA256SUMS"
+    metadata_path = output / "metadata.json"
+    win_dir = output / "windows"
+    mac_dir = output / "mac"
+    if (
+        checksums_path.exists()
+        or metadata_path.exists()
+        or (win_dir.exists() and any(win_dir.iterdir()))
+        or (mac_dir.exists() and any(mac_dir.iterdir()))
+    ):
+        raise ValueError("Release output already exists")
+
+    command([godot, "--headless", "--path", str(root), "--import"], root)
+
+    win_dir.mkdir(parents=True, exist_ok=True)
+    mac_dir.mkdir(parents=True, exist_ok=True)
+
+    command([godot, "--headless", "--path", str(root), "--export-release", "Windows Desktop", str(win_dir / "BGLike.exe")], root)
+    command([godot, "--headless", "--path", str(root), "--export-release", "macOS", str(mac_dir / "BGLike.zip")], root)
+
+    artifacts = _verify_windows_export(win_dir) + _verify_macos_export(mac_dir)
+    file_hashes = {path.relative_to(output).as_posix(): sha256_file(path) for path in artifacts}
+
+    metadata = {
+        "version": version,
+        "source_sha": source_sha,
+        "engine": engine,
+        "presets": ["Windows Desktop", "macOS"],
+        "preset_sha256": sha256_file(root / "export_presets.cfg"),
+        "lfs_files": lfs_files.splitlines(),
+        "lfs_fsck": "passed",
+        "files": file_hashes,
+    }
+    metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    checksums_path.write_text(
+        "".join(f"{digest}  {rel}\n" for rel, digest in file_hashes.items()),
+        encoding="utf-8",
+    )
+    return output
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--version", default=os.environ.get("RELEASE_VERSION", ""))
+    parser.add_argument("--godot", default=os.environ.get("GODOT", ""))
+    args = parser.parse_args()
+    try:
+        print(build_release(Path.cwd(), args.output, args.version, args.godot))
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        raise SystemExit(f"Release build failed: {exc}")
