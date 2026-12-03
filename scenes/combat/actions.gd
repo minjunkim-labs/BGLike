@@ -199,7 +199,7 @@ func attack_prop(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
 
 ## 부서진 상자 칸에 기존 드랍 풀의 아이템 1개를 떨어뜨린다. 보장·몬스터 드랍과 별도다 (환경요소 3-1).
 func _drop_crate_item(cell: Vector2i) -> void:
-	var allies: Array = units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally)
+	var allies: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally)
 	var item: Dictionary = loot.roll_item(dice, act_number, allies)
 	floor_loot.drop(cell, item)
 	logged.emit(tr("나무 상자 파괴: %s 떨어짐") % CombatUnit.with_subject_particle(loot.name_of(item)))
@@ -1314,14 +1314,17 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			# 굴림값은 눈 + 주사위 레벨 + 능력치 가감이고 기타 가산치를 더하지 않는다.
 			var health_sides: int = actor.get_ability_sides(CombatUnit.Ability.HEALTH)
 			var rolled: int = CombatChecks.damage_roll(health_sides, dice, actor.get_ability_modifier(CombatUnit.Ability.HEALTH))
-			if loot.has_effect(actor, "nolbu_granary"):
+			var had_shield: bool = actor.shield_points > 0
+			var nolbu_granary: bool = loot.has_effect(actor, "nolbu_granary")
+			if nolbu_granary:
 				actor.shield_points = mini(actor.get_max_hit_points(), actor.shield_points + rolled)
-				actor.shield_turns = CombatActionRules.SHIELD_TURNS
+			else:
+				actor.shield_points = maxi(actor.shield_points, rolled)
+			actor.shield_turns = CombatActionRules.SHIELD_TURNS
+			if nolbu_granary and had_shield:
 				logged.emit(tr("%s 성스러운 장막 · 방어막 +%d → 합계 %d") % [actor.get_display_name(),
 					rolled, actor.shield_points])
 			else:
-				actor.shield_points = maxi(actor.shield_points, rolled)
-				actor.shield_turns = CombatActionRules.SHIELD_TURNS
 				logged.emit(tr("%s 성스러운 장막: 건강 d%d [%d] · 방어막 %d, %d턴") % [actor.get_display_name(),
 					health_sides, rolled, actor.shield_points, actor.shield_turns])
 			feedback.emit(actor, tr("방어막 %d") % actor.shield_points)
@@ -1547,7 +1550,7 @@ func _order_vine_pull_targets(actor: CombatUnit, targets: Array[CombatUnit]) -> 
 		if bucket.size() > 1:
 			for i: int in range(bucket.size() - 1, 0, -1):
 				var swap_index: int = dice.roll(i + 1) - 1
-				var temp: Variant = bucket[i]
+				var temp: CombatUnit = bucket[i]
 				bucket[i] = bucket[swap_index]
 				bucket[swap_index] = temp
 		for target: CombatUnit in bucket:
@@ -1561,12 +1564,14 @@ func vine_pull(actor: CombatUnit) -> bool:
 		return false
 	var ordered: Array[CombatUnit] = _order_vine_pull_targets(actor, vine_pull_targets(actor))
 	var dc: int = CombatActionRules.save_dc(actor, "vine_pull")
+	var revision: int = _revision
 	busy = true
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "vine_pull")
 	logged.emit(tr("%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)") % [actor.get_display_name(), ordered.size(), dc])
+	if revision != _revision:
+		return true
 	changed.emit()
-	var revision: int = _revision
 	for target: CombatUnit in ordered:
 		if revision != _revision:
 			return true
@@ -1576,6 +1581,12 @@ func vine_pull(actor: CombatUnit) -> bool:
 			continue
 		if target.is_stunned:
 			logged.emit(tr("%s 기절 — 내성 판정 없음") % target.get_display_name())
+			if revision != _revision:
+				return true
+			if is_over():
+				break
+			if target.hit_points <= 0:
+				continue
 		else:
 			last_attack = null
 			last_damage = 0
@@ -1599,8 +1610,18 @@ func vine_pull(actor: CombatUnit) -> bool:
 			_land(target, chosen)
 			if revision != _revision:
 				return true
+			if is_over():
+				break
 			logged.emit(tr("%s 끌려옴") % target.get_display_name())
+			if revision != _revision:
+				return true
+			if is_over():
+				break
 			feedback.emit(target, tr("끌려옴"))
+			if revision != _revision:
+				return true
+			if is_over():
+				break
 			changed.emit()
 	if revision != _revision:
 		return true
@@ -2071,8 +2092,8 @@ func _damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
 	var absorbed: int = 0 if pierce else mini(target.shield_points, amount)
 	if absorbed > 0:
 		target.shield_points -= absorbed
-		var shattered: bool = loot.has_effect(target, "nolbu_granary")
 		var remaining_shield: int = target.shield_points
+		var shattered: bool = loot.has_effect(target, "nolbu_granary") and remaining_shield > 0
 		if shattered:
 			target.shield_points = 0
 			target.shield_turns = 0

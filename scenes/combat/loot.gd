@@ -298,7 +298,7 @@ func make_item(id: String, stats: Dictionary = {}) -> Dictionary:
 	return {"id": id, "stats": stats.duplicate(true)}
 
 
-func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: Array = []) -> Array[Dictionary]:
+func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Array[Dictionary]:
 	assert(act_number >= 1 and act_number <= 3, "아이템을 얻은 막은1~3입니다.")
 	var rewards: Array[Dictionary] = [roll_item(dice, act_number, party)]
 	var chance: float = extra_drop_chance()
@@ -309,7 +309,7 @@ func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: 
 
 
 ## 기존 드랍 풀에서 아이템 하나를 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.
-func roll_item(dice: CombatDice, act_number: int, party: Array = []) -> Dictionary:
+func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Dictionary:
 	var pool: Array[Dictionary] = _drop_pool(party)
 	var total: int = 0
 	for entry: Dictionary in pool:
@@ -516,7 +516,7 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 	return text
 
 
-func _drop_pool(party: Array) -> Array[Dictionary]:
+func _drop_pool(party: Array[CombatUnit]) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	for entry: Dictionary in _data["items"]:
 		if not party.is_empty() and (bool(entry.get("unique", false))
@@ -527,11 +527,9 @@ func _drop_pool(party: Array) -> Array[Dictionary]:
 	return pool
 
 
-func _party_can_equip(party: Array, entry: Dictionary) -> bool:
-	for member: Variant in party:
-		if member is CombatUnit and can_equip(member as CombatUnit, entry):
-			return true
-		if member is Dictionary and can_unit_def_equip(member as Dictionary, entry):
+func _party_can_equip(party: Array[CombatUnit], entry: Dictionary) -> bool:
+	for member: CombatUnit in party:
+		if can_equip(member, entry):
 			return true
 	return false
 

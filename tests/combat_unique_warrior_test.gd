@@ -214,8 +214,8 @@ func _test_02_drop_pool_filter() -> void:
 	var warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 1))
 	var archer1: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(2, 1))
 	var archer2: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(3, 1))
-	var archer_only: Array = [archer1, archer2]
-	var with_warrior: Array = [warrior, archer1]
+	var archer_only: Array[CombatUnit] = [archer1, archer2]
+	var with_warrior: Array[CombatUnit] = [warrior, archer1]
 
 	# 전사 없는 파티: 일반 풀 총 비중 8(2+2+3+1). 모든 ticket 1..8 및 roll_rewards 반복에서 전사 유니크 미출현
 	for act: int in range(1, 4):
@@ -249,11 +249,13 @@ func _test_03_nolbu_stacking_and_cap() -> void:
 	warrior.hit_points = warrior.get_max_hit_points()
 	_check(warrior.get_max_hit_points() == 15, "3번: 놀부네 곳간(+4 HP) 장착 시 최대 HP 15")
 
-	# 1차 시전: 6
+	# 1차 시전: 6 (기존 방어막 없음 → 기본 로그 형식)
 	f.actions.dice = _dice([6], [12])
 	_check(f.actions.use_self(warrior, "holy_veil"), "3번: 1차 성스러운 장막")
 	_check(warrior.shield_points == 6 and warrior.shield_turns == 3, "3번: 1차 방어막 6, 기간 3")
-	_check(f.logs.any(func(line: String) -> bool: return "방어막 +6 → 합계 6" in line), "3번: 1차 중첩 로그")
+	_check(f.logs.any(func(line: String) -> bool: return "건강 d12 [6] · 방어막 6, 3턴" in line)
+		and not f.logs.any(func(line: String) -> bool: return "방어막 +6 → 합계 6" in line),
+		"3번: 기존 방어막이 없을 때 1차 시전은 기본 로그 형식")
 
 	# 턴 경과 후 2차 시전: +5 → 합계 11, 기간 3 갱신
 	f.turns.turn_started.emit(warrior)
@@ -315,8 +317,9 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	f.actions._damage(warrior, 8)
 	_check(warrior.hit_points == 10 and warrior.shield_points == 0 and warrior.shield_turns == 0,
 		"4·16번: 방어막 3에서 피해 8 → 방어막 0, HP 5 감소(15→10), 남은 기간 0")
-	_check(f.logs.any(func(line: String) -> bool: return "방어막 소멸(남은 0)" in line),
-		"4번: 로그에 '방어막 소멸(남은 0)' 기록")
+	_check(f.logs.any(func(line: String) -> bool: return "남은 방어막 0" in line)
+		and not f.logs.any(func(line: String) -> bool: return "방어막 소멸" in line),
+		"4번: 방어막 전량 소진(남은 0) 시 중복 소멸 로그 없이 흡수 로그만 기록")
 
 	# 16번: 기간 만료로 소멸할 때도 shield_points == 0 & shield_turns == 0
 	warrior.shield_points = 6
@@ -332,14 +335,16 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	var nolbu_entries: Array[Dictionary] = hud._status_entries(warrior, 0)
 	var nolbu_shield: Array = nolbu_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(nolbu_shield.size() == 1
+		and "피격 소멸" in str(nolbu_shield[0].get("label", ""))
 		and "피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다." in str(nolbu_shield[0].get("tooltip", "")),
-		"4번: 놀부네 곳간 장착 시 HUD 방어막 툴팁에 소멸 규칙 포함")
+		"4번: 놀부네 곳간 장착 시 HUD 방어막 라벨·툴팁에 소멸 규칙 포함")
 	warrior.armor = {}
 	var plain_entries: Array[Dictionary] = hud._status_entries(warrior, 0)
 	var plain_shield: Array = plain_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(plain_shield.size() == 1
+		and "피격 소멸" not in str(plain_shield[0].get("label", ""))
 		and "남은 방어막이 전부 사라집니다" not in str(plain_shield[0].get("tooltip", "")),
-		"4번: 놀부네 곳간 해제 시 HUD 방어막 툴팁은 기본 문구")
+		"4번: 놀부네 곳간 해제 시 HUD 방어막 라벨·툴팁은 기본 문구")
 	hud.free()
 
 
@@ -572,7 +577,7 @@ func _test_10_honor_recovery_act_drops_and_save() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 2))
 	var archer: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(1, 3))
-	var party: Array = [warrior, archer]
+	var party: Array[CombatUnit] = [warrior, archer]
 	var expected_by_act: Dictionary = {1: [4, 6], 2: [6, 8, 10], 3: [8, 10, 12]}
 
 	# 전사 포함 풀에서 ticket 10은 명예 회복이다. 각 막의 모든 후보와 무작위 반복이 범위 안인지 확인.

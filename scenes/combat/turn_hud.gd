@@ -797,13 +797,19 @@ func _status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
 			"tooltip": tr("기회 공격 면제\n이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n이번 턴 묶음이 끝나면 풀립니다.")
 		})
 	if unit.shield_points > 0:
+		var nolbu_shield: bool = CombatLoot.has_effect_for_unit(unit, "nolbu_granary")
+		var shield_label: String = (
+			tr("방어막 %d (%d턴 · 피격 소멸)")
+			if nolbu_shield
+			else tr("방어막 %d (%d턴)")
+		) % [unit.shield_points, unit.shield_turns]
 		var shield_tip: String = (
 			tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다.\n%d턴이 지나면 사라집니다.")
-			if CombatLoot.has_effect_for_unit(unit, "nolbu_granary")
+			if nolbu_shield
 			else tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 모두 흡수하거나 %d턴이 지나면 사라집니다.")
 		) % [unit.shield_points, unit.shield_turns, unit.shield_points, unit.shield_turns]
 		entries.append({
-			"label": tr("방어막 %d (%d턴)") % [unit.shield_points, unit.shield_turns],
+			"label": shield_label,
 			"tooltip": shield_tip
 		})
 	if unit.battle_cry_turns > 0:

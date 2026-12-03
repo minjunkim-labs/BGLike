@@ -10,7 +10,7 @@ class ScriptedLoot extends CombatLoot:
 	func _init(source_data: Variant = null) -> void:
 		super(source_data)
 
-	func roll_rewards(monster_count: int, _dice: CombatDice, act_number: int, party: Array = []) -> Array[Dictionary]:
+	func roll_rewards(monster_count: int, _dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Array[Dictionary]:
 		return super.roll_rewards(monster_count, scripted_dice, act_number, party)
 
 var checks: int = 0
