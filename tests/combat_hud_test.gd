@@ -152,7 +152,7 @@ func _button_lines(panel: Control) -> int:
 func _test_floor_loot_ui() -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
-	var weapon: Dictionary = {"id": "trial_weapon", "stats": {"attack_bonus": 2, "damage_bonus": 3}}
+	var weapon: Dictionary = {"id": "shortbow", "stats": {"attack_bonus": 2, "damage_bonus": 3}}
 	var armor: Dictionary = {"id": "trial_armor", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
 	var potion: Dictionary = {"id": "healing_potion", "stats": {}}
 	actions.floor_loot.drop(Vector2i(2, 9), weapon)
@@ -165,11 +165,11 @@ func _test_floor_loot_ui() -> void:
 	for marker: Node in markers:
 		icons.append((marker.get_node("Icon") as Sprite2D).texture.resource_path.get_file())
 	icons.sort()
-	_check(icons == ["armor.png", "potion.png", "sword.png"], "떨어진 아이템 칸마다 종류별 아이콘 하나: " + str(icons))
+	_check(icons == ["armor.png", "bow.png", "potion.png"], "떨어진 아이템 칸마다 종류별 아이콘 하나: " + str(icons))
 	# 마우스 오버는 종류와 수치를 안내한다.
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(2, 9))
 	battle.call("_hover_floor_loot", point)
-	_check("바닥 아이템 · 무기 · 명중 +2 · 피해 +3" in hud.preview_label.text, "아이템 칸 오버 수치: " + hud.preview_label.text)
+	_check("바닥 아이템 · 단궁 · 명중 +2 · 피해 +3" in hud.preview_label.text, "아이템 칸 오버 수치: " + hud.preview_label.text)
 	battle.call("_hover_floor_loot", map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(0, 9)))
 	_check("바닥 아이템" not in hud.preview_label.text, "아이템이 없는 칸으로 옮기면 안내를 거둔다")
 	# 걷기 경로가 아이템 칸을 지나면 줍는다는 표시를 한다. 도착 칸이 아니어도 표시한다.
@@ -178,12 +178,12 @@ func _test_floor_loot_ui() -> void:
 	actor.cell = Vector2i(4, 9)
 	selection.choose_move(actor, actions, Vector2i(2, 9))
 	battle.call("_update_turn_ui")
-	_check("줍기: 방어구, 무기" in hud.preview_label.text, "이동 미리보기의 줍기 표시: " + hud.preview_label.text)
+	_check("줍기: 방어구, 단궁" in hud.preview_label.text, "이동 미리보기의 줍기 표시: " + hud.preview_label.text)
 	# 점프는 착지 칸만 본다.
 	selection.choose_action(actor, actions, "jump")
 	selection.choose_move(actor, actions, Vector2i(2, 9))
 	battle.call("_update_turn_ui")
-	_check("줍기: 무기" in hud.preview_label.text and "방어구" not in hud.preview_label.text,
+	_check("줍기: 단궁" in hud.preview_label.text and "방어구" not in hud.preview_label.text,
 		"점프 미리보기는 착지 칸의 줍기만 표시: " + hud.preview_label.text)
 	# 아이템이 없는 칸의 경로에는 표시하지 않는다.
 	selection.reset()
@@ -196,7 +196,7 @@ func _test_floor_loot_ui() -> void:
 	# 적이 고르는 경로와 밀려난 적은 줍지 않으므로 표시하지 않는다.
 	_check(actions.pickup_note(units[2], [Vector2i(2, 9)]).is_empty() and actions.shove_landing(units[2], Vector2i(2, 9)).is_empty(),
 		"적에게는 줍기 안내가 없다")
-	_check("줍기: 무기" in actions.shove_landing(units[0], Vector2i(2, 9)), "밀려날 아군의 도착 칸에 줍기 안내")
+	_check("줍기: 단궁" in actions.shove_landing(units[1], Vector2i(2, 9)), "밀려날 아군의 도착 칸에 줍기 안내")
 	selection.reset()
 	actions.floor_loot.clear()
 	battle.call("_hover_floor_loot", Vector2(-9999, -9999))
@@ -1229,6 +1229,7 @@ func _test_tree_burn_ui() -> void:
 func _test_archer_moving_shot_input() -> void:
 	_reset_units()
 	var archer: CombatUnit = units[1]
+	archer.armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	var target: CombatUnit = units[3]
 	units[0].cell = Vector2i(0, 9)
 	archer.cell = Vector2i(4, 4)
@@ -2269,7 +2270,8 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 			"초상 호버 설명은 왼쪽 열에서 위 끝이 턴 순서 바 아래 끝 +4: %s %s" % [unit.get_display_name(), rect])
 		_check(((tooltip.get("_label") as RichTextLabel).text) == HoverTooltip.headed(portrait.tooltip_text),
 			"초상 호버는 첫 줄 강조·나머지 본문 색: " + unit.get_display_name())
-	# moving_shot은 궁수 패시브라 궁수를 고른 뒤 본다. 숨어 있으면 검사를 건너뛰지 않고 실패한다.
+	# 유유자적을 장착한 궁수의 무빙샷 설명을 확인한다.
+	units[1].armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	turns.select_unit(units[1])
 	battle.call("_update_turn_ui")
 	var passive: Button = (hud.get("_passives") as Dictionary)["moving_shot"] as Button
@@ -4212,7 +4214,7 @@ func _test_spawned_portrait_input() -> void:
 		units[0].bonus_action_left, units[0].reaction_left, units[1].movement_left,
 		units[1].action_left, units[1].bonus_action_left, units[1].reaction_left]
 	_check(resources == [int(CombatUnitDefinitions.ALLY_WARRIOR["movement"]), 1, 1, 0,
-		CombatUnit.MOVEMENT_PER_TURN, 1, 1, 0],
+		int(CombatUnitDefinitions.ALLY_ARCHER["movement"]), 1, 1, 0],
 		"소환 전제조건: 새 라운드의 두 아군 자원은 가득, 적 턴에 쓴 반응은 자기 묶음 확정까지 비어 있음")
 	if failures != fixture_failures:
 		main.queue_free()

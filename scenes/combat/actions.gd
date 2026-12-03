@@ -840,6 +840,7 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	if (actor == null or target == null or target.hit_points <= 0
 		or action not in CombatActionRules.UNIT_TARGET_ACTIONS
 		or (actor.is_ally == target.is_ally and action != "shove")
+		or (action == "arrow_barrage" and mini(actor.aegisal_left, _barrage_cap(actor)) < 2)
 		or not CombatActionRules.is_ready(actor, action)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
@@ -992,6 +993,10 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		if shortfall == CombatActionRules.Shortfall.MOVEMENT:
 			return tr("이동력을 이미 씀")
 		return ""
+	if action == "arrow_barrage" and mini(actor.aegisal_left, _barrage_cap(actor)) < 2:
+		if actor.aegisal_left < 2:
+			return tr("애기살 2발 필요")
+		return tr("넘어짐: 일어난 뒤에 쓸 수 있음") if actor.fallen else tr("사거리 또는 대상 조건을 확인")
 	if action in ["second_wind", "potion"] and actor.hit_points == actor.get_max_hit_points():
 		return tr("HP가 이미 최대")
 	if actor.fallen:
@@ -1063,6 +1068,72 @@ func attack(actor: CombatUnit, target: CombatUnit) -> bool:
 	changed.emit()
 	await _perform_attack(actor, target, "attack")
 	_arm_moving_shot(actor)
+	_finish()
+	return true
+
+
+func _barrage_cap(actor: CombatUnit) -> int:
+	if actor == null:
+		return 0
+	return int(actor.weapon.get("stats", {}).get("barrage_cap", 0))
+
+
+func arrow_barrage(actor: CombatUnit, target: CombatUnit) -> bool:
+	if not _can_act(actor) or not can_target(actor, target, "arrow_barrage"):
+		return false
+	var shots: int = mini(actor.aegisal_left, _barrage_cap(actor))
+	if shots < 2:
+		return false
+	var revision: int = _revision
+	busy = true
+	actor.moving_shot_ready = false
+	CombatActionRules.pay(actor, "arrow_barrage")
+	actor.aegisal_left -= shots
+	logged.emit(tr("애기살 퍼붓기: %s → %s · %d발") % [actor.get_display_name(), target.get_display_name(), shots])
+	if revision != _revision:
+		return true
+	if not _same_combat(actor, revision) or not _same_combat(target, revision):
+		_finish()
+		return true
+	if not is_over():
+		_break_stealth(actor)
+	if revision != _revision:
+		return true
+	if not _same_combat(actor, revision) or not _same_combat(target, revision):
+		_finish()
+		return true
+	if not is_over():
+		changed.emit()
+	var fired: int = 0
+	for shot: int in range(shots):
+		if revision != _revision:
+			return true
+		if not _same_combat(actor, revision) or not _same_combat(target, revision):
+			_finish()
+			return true
+		if actor.hit_points <= 0 or target.hit_points <= 0 or is_over():
+			break
+		var hit: bool = await _perform_attack(actor, target, "arrow_barrage")
+		if revision != _revision:
+			return true
+		if not _same_combat(actor, revision) or not _same_combat(target, revision):
+			_finish()
+			return true
+		if (is_over() and not hit) or (not hit and (actor.hit_points <= 0 or target.hit_points <= 0)):
+			break
+		fired += 1
+		if hit:
+			logged.emit(tr("애기살 %d발째: 명중 · 피해 %d") % [fired, last_damage])
+		else:
+			logged.emit(tr("애기살 %d발째: 피해 없음") % fired)
+	if revision != _revision:
+		return true
+	if not (is_over() and fired == 0):
+		logged.emit(tr("애기살 퍼붓기 종료: %d발 발사 · %d발 소모") % [fired, shots])
+	if revision != _revision:
+		return true
+	if _same_combat(actor, revision):
+		_arm_moving_shot(actor)
 	_finish()
 	return true
 
@@ -1794,6 +1865,7 @@ func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Arr
 
 ## 명중이 확정된 공격을 반사신경으로 피한다. 피했으면 true(피해·부가 효과 없음).
 func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
+	var revision: int = _revision
 	var cells: Array[Vector2i] = reflex_cells(target)
 	if cells.is_empty() or target.is_ally == attacker.is_ally:
 		return false
@@ -1801,17 +1873,19 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	if not await _ask_reaction(target, "reflex", prompt, cells):
 		return false
 	var cell: Vector2i = _reflex_cell
-	if target.hit_points <= 0 or is_over():
+	if not _same_combat(target, revision) or target.hit_points <= 0 or is_over():
 		return true
 	CombatActionRules.pay(target, "reflex")
 	feedback.emit(target, tr("회피"))
+	if not _same_combat(target, revision) or target.hit_points <= 0 or is_over():
+		return true
 	# 기름 칸을 떠나기 직전에 미끌거림을 굴린다. 실패하면 회피는 성립하고 이동만 취소되어 그 자리에서 넘어진다.
 	if not grounds.try_leave_oil(target):
 		logged.emit(tr("%s 반사신경: 회피, 기름에 미끄러져 제자리에서 넘어짐") % target.get_display_name())
 		return true
 	if jump_animation.is_valid():
 		await jump_animation.call(target, cell)
-	if target.hit_points <= 0 or is_over():
+	if not _same_combat(target, revision) or target.hit_points <= 0 or is_over():
 		return true
 	logged.emit(tr("%s 반사신경: %d, %d로 회피") % [target.get_display_name(), cell.x, cell.y])
 	_land(target, cell)
@@ -1834,17 +1908,27 @@ func _emit_reaction(kind: String, prompt: String) -> void:
 	reaction_requested.emit(kind, prompt)
 
 
+func _can_continue_attack(actor: CombatUnit, target: CombatUnit, revision: int) -> bool:
+	return (_same_combat(actor, revision) and _same_combat(target, revision)
+		and actor.hit_points > 0 and target.hit_points > 0 and not is_over())
+
+
 ## 명중굴림 공격 한 번. 명중해서 피해를 줬으면 true다.
 func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
+	var revision: int = _revision
 	if attack_animation.is_valid():
 		await attack_animation.call(actor, target)
-	if actor.hit_points <= 0 or target.hit_points <= 0 or is_over():
+	if not _can_continue_attack(actor, target, revision):
 		return false
 	# 애기살은 기본 공격마다 명중과 관계없이 1발을 쓴다(궁수 문서).
-	var aegisal: bool = _spend_aegisal(actor, action)
+	var aegisal: bool = action == "arrow_barrage" or _spend_aegisal(actor, action)
 	if not await _roll_hit(actor, target, action):
 		return false
+	if not _can_continue_attack(actor, target, revision):
+		return false
 	_deal_damage(actor, target, action, false, aegisal)
+	if not _same_combat(actor, revision):
+		return true
 	_try_honor_recovery(actor, action)
 	return true
 
@@ -1870,6 +1954,7 @@ func _try_honor_recovery(actor: CombatUnit, action: String) -> void:
 
 ## 명중굴림 하나와 로그·빗나감 처리. 명중했으면 true다(피해는 호출자가 준다). 빗나가면 반격, 명중하면 반사신경 반응을 처리하고, 반사신경으로 피하면 false다.
 func _roll_hit(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
+	var revision: int = _revision
 	var attack_ability: CombatUnit.Ability = CombatActionRules.hit_ability(actor, action)
 	var attack_sides: int = actor.get_ability_sides(attack_ability)
 	last_damage = 0
@@ -1882,26 +1967,34 @@ func _roll_hit(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
 		actor.get_ability_modifier(attack_ability))
 	await _show_roll(CombatDiceRoll.hit(actor, attack_sides, last_attack, last_attack.added(), armor_class, attack_ability))
 	# 연출 중 일시정지 메뉴에서 전투를 포기할 수 있다. 끝난 전투에 결과를 적용하지 않는다.
-	if actor.hit_points <= 0 or target.hit_points <= 0 or is_over():
+	if not _can_continue_attack(actor, target, revision):
 		return false
 	var outcome: String = tr("명중") if last_attack.success else tr("빗나감")
 	if last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS:
 		outcome = tr("명중(절대성공)")
 	elif last_attack.face == CombatChecks.Face.ABSOLUTE_FAILURE:
 		outcome = tr("빗나감(절대실패)")
-	logged.emit(tr("%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s") % [
-		actor.get_display_name(), CombatActionRules.roll_mode_text(last_attack.mode, preview.factors), CombatUnit.ability_name(attack_ability), attack_sides,
-		str(last_attack.rolls), last_attack.added(), last_attack.total, armor_class, outcome])
+	if action != "arrow_barrage":
+		logged.emit(tr("%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s") % [
+			actor.get_display_name(), CombatActionRules.roll_mode_text(last_attack.mode, preview.factors), CombatUnit.ability_name(attack_ability), attack_sides,
+			str(last_attack.rolls), last_attack.added(), last_attack.total, armor_class, outcome])
+	if not _can_continue_attack(actor, target, revision):
+		return false
 	if last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS:
 		critical_hit.emit(target)
+		if not _can_continue_attack(actor, target, revision):
+			return false
 	if not last_attack.success:
 		struck.emit(actor, target, target.cell, false)
+		if not _can_continue_attack(actor, target, revision):
+			return false
 		feedback.emit(target, tr("빗나감"))
-		await _counter(target, actor)
+		if _can_continue_attack(actor, target, revision):
+			await _counter(target, actor)
 		return false
 	if await _reflex(target, actor):
 		return false
-	return true
+	return _can_continue_attack(actor, target, revision)
 
 
 ## 기본 공격이면 애기살 1발을 쓰고 썼는지 돌려준다. 남은 발수가 없거나 다른 동작이면 false다.
@@ -1969,7 +2062,10 @@ func _deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved:
 	else:
 		last_damage = CombatChecks.halve_damage(rolled_total) if halved else rolled_total
 	_damage(target, last_damage)
-	if action == "sweep":
+	if action == "arrow_barrage":
+		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
+		pass
+	elif action == "sweep":
 		logged.emit(tr("%s 피해 (휩쓸기 ÷2 올림): %s d%d %s → %d %+d = %d · HP %d") % [target.get_display_name(),
 			CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
 			ceili(last_damage_rolls[0] / 2.0), damage_bonus, last_damage, target.hit_points])

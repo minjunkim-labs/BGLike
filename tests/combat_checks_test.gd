@@ -127,7 +127,7 @@ func _test_unit_definitions() -> void:
 		and ally_archer["art_id"] == "archer"
 		and ally_archer["attack_ability"] == CombatUnit.Ability.FINESSE
 		and ally_archer["is_ranged"] and ally_archer["direct_fire"]
-		and ally_archer["attack_range"] == 6 and ally_archer["movement"] == 8
+		and ally_archer["attack_range"] == 6 and ally_archer["movement"] == 6
 		and ally_archer["abilities"] == [6, 12, 20, 6, 4, 8],
 		"ALLY_ARCHER 정의 필드 일치")
 	_check(CombatUnitDefinitions.for_unit(CombatUnit.Kind.WARRIOR, false) == CombatUnitDefinitions.NOVICE_BARBARIAN
@@ -159,7 +159,7 @@ func _test_unit_definitions() -> void:
 		and unit_archer.get_art_id() == "archer"
 		and unit_archer.get_attack_ability() == CombatUnit.Ability.FINESSE
 		and unit_archer.is_ranged_attack() and unit_archer.get_attack_range() == 6
-		and unit_archer.get_movement() == 8 and not unit_archer.can_drop_extra_reward(),
+		and unit_archer.get_movement() == 6 and not unit_archer.can_drop_extra_reward(),
 		"아군 궁수 CombatUnit 조회가 정의와 일치")
 	_check(unit_barbarian.get_display_name() == "풋내기 야만인" and unit_barbarian.get_art_id() == "novice_barbarian"
 		and unit_barbarian.get_attack_ability() == CombatUnit.Ability.STRENGTH
@@ -366,7 +366,7 @@ func _test_ability_modifier_units() -> void:
 		and CombatUnit.ability_text(_unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO), CombatUnit.Ability.STRENGTH) == "힘 d20",
 		"유닛 패널의 능력치 표기는 가감이 0이 아닐 때만 +n")
 	var described: String = CombatLoot.new().describe({"id": "trial_weapon", "stats": {"strength_modifier": 2, "agility_modifier": -1, "max_movement": -1}})
-	_check(described == "무기 · 힘 가감 +2 · 민첩 가감 -1 · 최대 이동 -1", "설명은 수치에서 자동 생성: " + described)
+	_check(described == "철검 · 힘 가감 +2 · 민첩 가감 -1 · 최대 이동 -1", "설명은 수치에서 자동 생성: " + described)
 
 
 func _test_ability_modifier_attack() -> void:

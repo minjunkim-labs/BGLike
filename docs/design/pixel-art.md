@@ -155,7 +155,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 |---|---|---|
 | 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC +1 | 겹친 방패 둘(앞 남색, 뒤 청록, 강철 테) |
 | 괴력의 사내 | 기회 공격이 명중하면 대상의 이동력을 0으로 | 황동 소맷부리 아래 쥔 가죽 장갑 주먹과 흰 충격선 셋 |
-| 무빙샷 | 행동 원거리 공격 뒤 1칸 도약 | 오른쪽으로 나는 화살(청록 깃, 강철 촉)과 그 아래 흰 도약 호 |
+| 무빙샷 (유유자적 착용) | 행동 원거리 공격 뒤 1칸 도약 | 오른쪽으로 나는 화살(청록 깃, 강철 촉)과 그 아래 흰 도약 호 |
 
 방패 둘(성스러운 장막은 방패 하나), 쥔 주먹(밀치기는 편 손바닥), 화살과 호(점프는 장화)로 스킬 아이콘과 구분한다. 1280×720(배율 2)과 1920×1080(배율 3)의 실제 HUD 캡처는 [passive_icons_hud.png](images/passive_icons_hud.png)에 있다.
 
@@ -182,9 +182,9 @@ python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/
 
 [#224](https://github.com/minjunkim-labs/BGLike/issues/224): 임시 아이템 아이콘은48×48 RGBA 원본을 0.5배로 쓴다. 표시 크기는 [표시 크기](#표시-크기-362)를 따른다. 유닛 프레임과 같은 팔레트·어두운2px(논리1px) 윤곽·왼쪽 위 광원을 쓴다. 도형은 64px 설계 격자에 두고 48px 캔버스의 픽셀 중심에서 찍는다. 그림은 가운데44×44 안에 둔다.
 
-[#224](https://github.com/minjunkim-labs/BGLike/issues/224): 무기 아이템은 하나이고 직업 제한은 보류다. 그래서 같은 무기에 공용·전사 `sword`와 궁수 `bow`를 연결한다. 대안인 직업 전용 무기 아이템은 아이템 규칙을 바꾸므로 택하지 않았다. 제작은 생성 모델 대신 코드로 픽셀을 찍는다. 같은 결과를 다시 만들 수 있고 외부 권리 조건이 없다. 대안인 내장 `image_gen`은 이 작업 환경에 없었다.
+[#224](https://github.com/minjunkim-labs/BGLike/issues/224) 당시에는 무기 아이템이 하나였으나, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 무기 거리 유형(`range_type`) 조건을 도입해 일반 무기를 근접 `철검`(`sword`)과 원거리 `단궁`(`bow`)으로 분리했다. 제작은 생성 모델 대신 코드로 픽셀을 찍는다. 같은 결과를 다시 만들 수 있고 외부 권리 조건이 없다. 대안인 내장 `image_gen`은 이 작업 환경에 없었다.
 
-아이콘은 `scenes/combat/art/icons/items/<icon_id>.png`에 둔다. 무기는 `sword`(공용·전사)와 `bow`(궁수), 방어구는 `armor`, 회복 물약은 `potion`, 기름병은 `oil_bottle`이다(물약류 작은 아이콘은 `potion_pip`, `oil_bottle_pip`). `item_data.json`의 `icon`과 `unit_icons`가 파일을 정한다. `loot.icon_path(item, unit_id)`(`CombatLoot` 인스턴스)로 경로를 얻는다. 카탈로그에 없는 `id`면 빈 문자열이다. 정비 화면은 장착 칸에 `unit.get_art_id()`를 넘기고 보상·가방 칸은 소유자 없이 부른다([정비 화면 배치](growth/items-loot.md#정비-화면-배치)).
+아이콘은 `scenes/combat/art/icons/items/<icon_id>.png`에 둔다. 무기는 근접 `철검`·`명예 회복`이 `sword`, 원거리 `단궁`·`바람 활`·`오죽 통아 각궁`이 `bow`(궁수 유니크 무기는 전용 아이콘 납품 전 임시 연결), 방어구·`놀부네 곳간`·`고사리 갑주`·`유유자적`·`아홉 번째 목숨`(`used_icon` 포함, 사용 뒤에는 정비 칸에서 흐리게 표시)이 `armor`(유니크 방어구는 임시 연결), 회복 물약이 `potion`, 기름병이 `oil_bottle`이다(물약류 작은 아이콘은 `potion_pip`, `oil_bottle_pip`). `item_data.json`에서는 `unit_icons` 없이 각 아이템의 `icon`이 파일을 직접 정하며, `loot.icon_path(item, unit_id)`(`CombatLoot` 인스턴스)는 선택 필드 `unit_icons`가 있을 때만 `unit_id`별로 덮어쓴다. 카탈로그에 없는 `id`면 빈 문자열이다. 정비 화면은 장착 칸에 `unit.get_art_id()`를 넘기고 보상·가방 칸은 소유자 없이 부른다([정비 화면 배치](growth/items-loot.md#정비-화면-배치)).
 
 생성 모델 대신 `sources/icons/draw_item_icons.py`가 설명문대로 픽셀을 찍는다. 같은 명령은 같은 파일을 만든다. 설명문·팔레트·규격은 `sources/icons/item_icon_generation.json`에 기록한다. 유닛 시트처럼 축소하지 않으므로 별도 정규화 단계가 없다. 원본 폴더는 Godot 가져오기에서 제외한다.
 

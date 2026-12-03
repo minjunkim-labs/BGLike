@@ -192,6 +192,10 @@ func effect_description_of(item: Dictionary) -> String:
 	if template.is_empty():
 		return ""
 	var translated: String = TranslationServer.tr(template)
+	if effect_id_of(item) == "oji_bow":
+		var cap: int = int(item.get("stats", {}).get("barrage_cap", 0))
+		if cap > 0 and "%d" in translated:
+			return translated % cap
 	if effect_id_of(item) == "honor_recovery":
 		var heal_die: int = int(item.get("stats", {}).get("heal_die", 0))
 		if heal_die > 0 and "%d" in translated:
@@ -203,6 +207,12 @@ static func _shared_catalog() -> CombatLoot:
 	if _default_catalog == null:
 		_default_catalog = CombatLoot.new()
 	return _default_catalog
+
+
+static func weapon_property(unit: CombatUnit, key: String, fallback: Variant) -> Variant:
+	if not unit.is_ally or unit.weapon.is_empty():
+		return fallback
+	return _shared_catalog()._catalog_entry(unit.weapon).get(key, fallback)
 
 
 static func has_effect_for_unit(unit: CombatUnit, effect_id: String) -> bool:
@@ -295,9 +305,9 @@ func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
 	var requirements: Dictionary = entry.get("equip_requirements", {})
 	var req_failed: bool = false
 	var parts: PackedStringArray = []
-	for ability_index: int in range(CombatUnit.ABILITY_IDS.size()):
-		var ability_key: String = CombatUnit.ABILITY_IDS[ability_index]
-		if not requirements.has(ability_key):
+	for ability_key: String in requirements:
+		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
+		if ability_index < 0:
 			continue
 		var required_sides: int = int(requirements[ability_key])
 		parts.append("%s d%d" % [CombatUnit.ability_name(ability_index as CombatUnit.Ability), required_sides])
@@ -523,6 +533,8 @@ func icon_path(item: Dictionary, unit_id: String = "") -> String:
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 	if stat == "heal_die":
 		return TranslationServer.tr("회복")
+	if stat == "barrage_cap":
+		return TranslationServer.tr("발수 상한")
 	var base: String = str(STAT_NAMES.get(stat, stat))
 	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
 		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]
@@ -553,7 +565,8 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 func _drop_pool(party: Array[CombatUnit]) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	for entry: Dictionary in _data["items"]:
-		if not party.is_empty() and (bool(entry.get("unique", false))
+		if not party.is_empty() and (not str(entry.get("range_type", "")).is_empty()
+				or bool(entry.get("unique", false))
 				or not (entry.get("equip_requirements", {}) as Dictionary).is_empty()):
 			if not _party_can_equip(party, entry):
 				continue

@@ -249,7 +249,7 @@ func choose_unit(actor: CombatUnit, actions: CombatActions, unit: CombatUnit) ->
 	if unit.is_ally and _selected_action != "shove":
 		clear_preview()
 		return Command.new()
-	if _selected_action == "attack" and actions.cover_for_unit(actor, unit, "attack").blocked:
+	if actions.cover_for_unit(actor, unit, _selected_action).blocked:
 		clear_preview()
 		return Command.new()
 	var can_execute: bool = actions.can_target(actor, unit, _selected_action)
@@ -267,8 +267,7 @@ func choose_unit(actor: CombatUnit, actions: CombatActions, unit: CombatUnit) ->
 
 ## 현재 선택이 아군의 직사 기본 공격 상태인지 돌려준다.
 func is_direct_fire_active(actor: CombatUnit) -> bool:
-	return (actor != null and actor.is_ally and _selected_action == "attack"
-		and CombatCover.is_direct_fire(actor, "attack"))
+	return (actor != null and actor.is_ally and CombatCover.is_direct_fire(actor, _selected_action))
 
 
 ## 직사 기본 공격 중 마우스가 올라간 적 유닛이나 환경 오브젝트의 엄폐 판정을 돌려준다.
@@ -283,9 +282,9 @@ func evaluate_cover_hover(actor: CombatUnit, actions: CombatActions, units: Arra
 		hover.active = true
 		hover.origin = actor.cell
 		hover.target_cell = hovered_unit.cell
-		hover.result = actions.cover_for_unit(actor, hovered_unit, "attack")
+		hover.result = actions.cover_for_unit(actor, hovered_unit, _selected_action)
 		return hover
-	if (hovered_prop != null and hovered_prop in actions.grid.props and hovered_prop.hit_points > 0
+	if (_selected_action == "attack" and hovered_prop != null and hovered_prop in actions.grid.props and hovered_prop.hit_points > 0
 			and actions.grid.in_range(actor.cell, hovered_prop.cell, actor.get_attack_range())):
 		hover.active = true
 		hover.origin = actor.cell
@@ -392,14 +391,15 @@ func _fill_cover_blocks(snapshot: Preview, actor: CombatUnit, actions: CombatAct
 	snapshot.direct_fire = direct_fire_open and is_direct_fire_active(actor)
 	if not snapshot.direct_fire:
 		return
-	for prop_item: CombatGrid.Prop in actions.get_props():
-		if (actions.grid.in_range(actor.cell, prop_item.cell, actor.get_attack_range())
-				and actions.cover_for_prop(actor, prop_item, "attack").blocked):
-			snapshot.blocked_props.append(prop_item)
+	if _selected_action == "attack":
+		for prop_item: CombatGrid.Prop in actions.get_props():
+			if (actions.grid.in_range(actor.cell, prop_item.cell, actor.get_attack_range())
+					and actions.cover_for_prop(actor, prop_item).blocked):
+				snapshot.blocked_props.append(prop_item)
 	for unit: CombatUnit in units:
 		if (not unit.is_ally and unit.hit_points > 0 and not unit.stealthed
 				and actions.grid.in_range(actor.cell, unit.cell, actor.get_attack_range())
-				and actions.cover_for_unit(actor, unit, "attack").blocked):
+				and actions.cover_for_unit(actor, unit, _selected_action).blocked):
 			snapshot.blocked_units.append(unit)
 
 

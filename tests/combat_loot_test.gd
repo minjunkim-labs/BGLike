@@ -61,6 +61,8 @@ func _run() -> void:
 		_test_victory_pickups(loot)
 		_test_potion_kinds()
 		_test_potion_slots()
+		_test_drop_pool_party_filter(loot)
+	await _test_archer_unique_preparation_ui()
 	await _test_reward_flow()
 	await _test_crate_loot_flow()
 	await _test_full_bag_finish()
@@ -99,13 +101,13 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
 	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
-			"nolbu_granary", "honor_recovery", "bracken_armor", "ninth_life"]
-		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery"]
-		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "ninth_life"]
+			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]
+		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow"]
+		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "ninth_life"]
 		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
-	_check(loot.definition("trial_weapon").get("name") == "무기" and loot.definition("missing").is_empty(),
+	_check(loot.definition("trial_weapon").get("name") == "철검" and loot.definition("missing").is_empty(),
 		"카탈로그 정의 조회는 원본 보호 사본을 반환하고 없는 id는 빈 Dictionary다")
 	var weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 2})
 	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4})
@@ -118,7 +120,7 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.kind_of(weapon) == "weapon" and loot.kind_of(armor) == "armor"
 		and loot.kind_of(potion) == "potion" and loot.kind_of({}).is_empty(),
 		"아이템 종류는 id로 카탈로그에서 조회한다")
-	_check(loot.name_of(weapon) == "무기" and loot.name_of(potion) == "회복 물약"
+	_check(loot.name_of(weapon) == "철검" and loot.name_of(potion) == "회복 물약"
 		and loot.name_of({}).is_empty(), "아이템 이름은 id로 카탈로그에서 조회한다")
 	_check(loot.is_valid_item(weapon) and loot.is_valid_item(armor) and loot.is_valid_item(potion),
 		"정상 {id, stats} 아이템 검증 통과")
@@ -625,7 +627,8 @@ func _test_weapon_hit_points(loot: CombatLoot) -> void:
 
 func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {
-		"trial_weapon": "sword", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
+		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "bow",
+		"oji_bow": "bow", "wanderer_armor": "armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
 		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor", "ninth_life": "armor",
 	}
 	for id: String in loot.item_ids():
@@ -637,9 +640,9 @@ func _test_icons(loot: CombatLoot) -> void:
 		_check(loot.icon_path(item, "warrior") == loot.icon_path(item),
 			"전사는 공용 아이콘: " + id)
 		var archer_path: String = loot.icon_path(item, "archer")
-		var expected_archer: String = "bow.png" if id == "trial_weapon" else expected[id] + ".png"
+		var expected_archer: String = expected[id] + ".png"
 		_check(archer_path.get_file() == expected_archer
-			and load(archer_path) is Texture2D, "궁수 일반 무기는 활, 나머지는 공용 아이콘: " + id)
+			and load(archer_path) is Texture2D, "궁수 경로도 각 아이템 정의의 공용 아이콘을 반환: " + id)
 	# #577: 물약 칸의 작은 아이콘은 종류마다 32px 원본이다.
 	var pips: Dictionary = {"healing_potion": "potion_pip.png", "oil_bottle": "oil_bottle_pip.png"}
 	for id: String in pips:
@@ -735,7 +738,8 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 		var definition: Dictionary = loot.definition(id)
 		weights[id] = int(definition["weight"])
 	_check(weights == {
-			"trial_weapon": 2, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
+			"trial_weapon": 2, "shortbow": 2, "wind_bow": 1,
+			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
 			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1, "ninth_life": 1,
 		}
 		and is_equal_approx(loot.extra_drop_chance(), 0.35),
@@ -1842,3 +1846,137 @@ func _test_accidental_advance() -> void:
 		preparation.finished.disconnect(on_finished)
 	main.queue_free()
 	await process_frame
+
+
+## 파티 직업별 _drop_pool 필터: 전사 전용 파티는 원거리/궁수 아이템 제외, 궁수 전용 파티는 근접 무기 제외.
+func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
+	var w1: CombatUnit = CombatUnit.new()
+	w1.kind = CombatUnit.Kind.WARRIOR
+	var w2: CombatUnit = CombatUnit.new()
+	w2.kind = CombatUnit.Kind.WARRIOR
+	var a1: CombatUnit = CombatUnit.new()
+	a1.kind = CombatUnit.Kind.ARCHER
+	var a2: CombatUnit = CombatUnit.new()
+	a2.kind = CombatUnit.Kind.ARCHER
+	var warrior_only: Array[CombatUnit] = [w1, w2]
+	var archer_only: Array[CombatUnit] = [a1, a2]
+	var warrior_pool_ids: Array = loot._drop_pool(warrior_only).map(func(e: Dictionary) -> String: return str(e["id"]))
+	for excluded: String in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"]:
+		_check(excluded not in warrior_pool_ids, "전사 전용 파티 드랍 풀에서 제외: " + excluded)
+	_check("trial_weapon" in warrior_pool_ids and "honor_recovery" in warrior_pool_ids and "ninth_life" in warrior_pool_ids,
+		"전사 전용 파티 드랍 풀에 근접 무기와 공용 유니크 포함")
+	var archer_pool_ids: Array = loot._drop_pool(archer_only).map(func(e: Dictionary) -> String: return str(e["id"]))
+	_check("trial_weapon" not in archer_pool_ids and "honor_recovery" not in archer_pool_ids,
+		"궁수 전용 파티 드랍 풀에서 근접 무기 제외")
+	for included: String in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]:
+		_check(included in archer_pool_ids, "궁수 전용 파티 드랍 풀에 포함: " + included)
+	for act: int in range(1, 4):
+		for ticket: int in range(1, 13):
+			var w_rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket]).then_seeded(), act, warrior_only)
+			_check(str(w_rolled.get("id", "")) not in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"],
+				"전사 전용 파티 %d막 ticket %d에서 원거리/궁수 아이템 미출현" % [act, ticket])
+			var a_rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket]).then_seeded(), act, archer_only)
+			_check(str(a_rolled.get("id", "")) != "trial_weapon",
+				"궁수 전용 파티 %d막 ticket %d에서 trial_weapon 미출현" % [act, ticket])
+		var seeded: CombatDice = CombatDice.new()
+		seeded.seed = 846 + act
+		var w_rewards: Array[Dictionary] = loot.roll_rewards(30, seeded, act, warrior_only)
+		_check(w_rewards.all(func(item: Dictionary) -> bool:
+			return str(item.get("id", "")) not in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"]),
+			"전사 전용 파티 %d막 roll_rewards에서 원거리/궁수 아이템 제외" % act)
+		var a_rewards: Array[Dictionary] = loot.roll_rewards(30, seeded, act, archer_only)
+		_check(a_rewards.all(func(item: Dictionary) -> bool: return str(item.get("id", "")) != "trial_weapon"),
+			"궁수 전용 파티 %d막 roll_rewards에서 trial_weapon 제외" % act)
+	w1.free()
+	w2.free()
+	a1.free()
+	a2.free()
+
+
+## CombatPreparation UI: 오죽 통아 각궁 비교 문구, 무기 거리 유형·능력치 착용 조건 버튼/툴팁/드래그 거부.
+func _test_archer_unique_preparation_ui() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var warrior: CombatUnit = CombatUnit.new()
+	warrior.kind = CombatUnit.Kind.WARRIOR
+	warrior.hit_points = warrior.get_max_hit_points()
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+	archer.hit_points = archer.get_max_hit_points()
+	var sword: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	var shortbow: Dictionary = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
+	var wind: Dictionary = loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 2})
+	var oji: Dictionary = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 4})
+	var wanderer: Dictionary = loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	var items: Array[Dictionary] = [sword, shortbow, wind, oji, wanderer]
+	warrior.weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	archer.weapon = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
+	var prep: CombatPreparation = CombatPreparation.new()
+	root.add_child(prep)
+	await process_frame
+	var party: Array[CombatUnit] = [warrior, archer]
+	prep.open_rewards(loot, party, items, false, false, true)
+	await process_frame
+
+	var expected_blockers: Array[Dictionary] = [
+		{"index": 0, "blocked_ally": 1, "allowed_ally": 0, "reason": "착용 조건: 근접 무기"},
+		{"index": 1, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
+		{"index": 2, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
+		{"index": 3, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
+		{"index": 4, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
+	]
+	for spec: Dictionary in expected_blockers:
+		var idx: int = int(spec["index"])
+		var item_button: Button = prep.content.find_child("Item%d" % idx, true, false) as Button
+		_check(item_button != null, "정비 화면 보상 칸 Item%d 존재" % idx)
+		item_button.pressed.emit()
+		await process_frame
+		var blocked_ally: int = int(spec["blocked_ally"])
+		var allowed_ally: int = int(spec["allowed_ally"])
+		var blocked_btn: Button = prep.detail.find_child("Ally%d" % blocked_ally, true, false) as Button
+		var allowed_btn: Button = prep.detail.find_child("Ally%d" % allowed_ally, true, false) as Button
+		_check(blocked_btn != null and blocked_btn.disabled
+			and blocked_btn.tooltip_text == str(spec["reason"]),
+			"정비 버튼 비활성 + 사유 툴팁(%s): %s" % [spec["reason"], items[idx]["id"]])
+		_check(allowed_btn != null and not allowed_btn.disabled and allowed_btn.tooltip_text.is_empty(),
+			"정비 허용 캐릭터 버튼 활성: %s" % items[idx]["id"])
+		_check(not prep.state.can_drop("reward", idx, items[idx], "ally", blocked_ally),
+			"드래그 드롭 불가 캐릭터 거부: %s" % items[idx]["id"])
+		_check(prep.state.can_drop("reward", idx, items[idx], "ally", allowed_ally),
+			"드래그 드롭 허용 캐릭터 승인: %s" % items[idx]["id"])
+		if idx == 3:
+			var detail_labels: Array[Node] = prep.detail.find_children("*", "Label", true, false)
+			var detail_buttons: Array[Node] = prep.detail.find_children("*", "Button", true, false)
+			var has_raw_barrage_cap: bool = false
+			var has_archer_compare: bool = false
+			for lbl: Node in detail_labels:
+				var text: String = (lbl as Label).text
+				if "barrage_cap" in text:
+					has_raw_barrage_cap = true
+				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
+					has_archer_compare = true
+			for btn: Node in detail_buttons:
+				if "barrage_cap" in (btn as Button).text:
+					has_raw_barrage_cap = true
+			_check(not has_raw_barrage_cap and has_archer_compare,
+				"오죽 통아 각궁 비교 문구에 raw barrage_cap 없이 무기 수치 비교 표시")
+			await _check_preparation_layout(prep)
+
+	# 기존 오죽 통아 각궁(2발) 장착 중 새 오죽 통아 각궁(4발) 비교 시에도 raw barrage_cap 미노출
+	archer.weapon = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
+	prep._render()
+	await process_frame
+	(prep.content.find_child("Item3", true, false) as Button).pressed.emit()
+	await process_frame
+	var has_oji_compare: bool = false
+	for lbl: Node in prep.detail.find_children("*", "Label", true, false):
+		var text: String = (lbl as Label).text
+		_check("barrage_cap" not in text, "각궁끼리 비교에서도 raw barrage_cap 미노출")
+		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
+			has_oji_compare = true
+	_check(has_oji_compare, "각궁끼리 비교 시에도 raw barrage_cap 없이 무기 수치 비교 표시")
+
+	prep.queue_free()
+	await process_frame
+	await process_frame
+	warrior.free()
+	archer.free()
