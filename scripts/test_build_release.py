@@ -120,8 +120,8 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             self.assertIn("BGLike.app/Contents/Info.plist", archive.namelist())
 
         expected_files = {
-            "windows/BGLike.exe": hashlib.sha256(exe.read_bytes()).hexdigest(),
-            "windows/BGLike.pck": hashlib.sha256(pck.read_bytes()).hexdigest(),
+            "windows/BGLike.exe": hashlib.sha256(self.exe_bytes).hexdigest(),
+            "windows/BGLike.pck": hashlib.sha256(self.pck_bytes).hexdigest(),
             "mac/BGLike.zip": hashlib.sha256(mac_zip.read_bytes()).hexdigest(),
         }
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))

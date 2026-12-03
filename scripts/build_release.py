@@ -8,6 +8,8 @@ import re
 import subprocess
 import zipfile
 
+LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1\n"
+
 VERSION_RE = re.compile(
     r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta|rc)\.[1-9][0-9]*)?"
 )
@@ -23,8 +25,11 @@ def validate_version(version):
 def command(argv, cwd):
     """Run a command and fail on non-zero exit or Godot error diagnostics."""
     result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=600, check=False)
-    if result.returncode or re.search(r"(?:ERROR|SCRIPT ERROR):", result.stdout + result.stderr):
-        raise ValueError(f"Command failed validation: {argv[0]}")
+    combined = result.stdout + result.stderr
+    if result.returncode or re.search(r"(?:ERROR|SCRIPT ERROR):", combined):
+        detail = combined.strip()[-500:]
+        suffix = f": {detail}" if detail else ""
+        raise ValueError(f"Command failed validation: {argv[0]}{suffix}")
     return result.stdout.strip()
 
 
@@ -73,18 +78,25 @@ def build_release(root, output, version, godot):
     command(["git", "lfs", "fsck"], root)
     for name in command(["git", "ls-files"], root).splitlines():
         path = root / name
-        if path.is_file() and path.read_bytes().startswith(b"version https://git-lfs.github.com/spec/v1\n"):
-            raise ValueError("Unresolved LFS pointer")
+        if path.is_file():
+            with path.open("rb") as handle:
+                if handle.read(len(LFS_POINTER_PREFIX)) == LFS_POINTER_PREFIX:
+                    raise ValueError("Unresolved LFS pointer")
 
     checksums_path = output / "SHA256SUMS"
     metadata_path = output / "metadata.json"
-    if checksums_path.exists() or metadata_path.exists():
+    win_dir = output / "windows"
+    mac_dir = output / "mac"
+    if (
+        checksums_path.exists()
+        or metadata_path.exists()
+        or (win_dir.exists() and any(win_dir.iterdir()))
+        or (mac_dir.exists() and any(mac_dir.iterdir()))
+    ):
         raise ValueError("Release output already exists")
 
     command([godot, "--headless", "--path", str(root), "--import"], root)
 
-    win_dir = output / "windows"
-    mac_dir = output / "mac"
     win_dir.mkdir(parents=True, exist_ok=True)
     mac_dir.mkdir(parents=True, exist_ok=True)
 

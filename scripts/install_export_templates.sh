@@ -17,7 +17,6 @@ templates_dir="${GODOT_TEMPLATES_DIR:-$templates_base/${GODOT_VERSION}.stable}"
 mkdir -p "$GODOT_DIR" "$templates_dir"
 
 templates_archive="${GODOT_TEMPLATES_ARCHIVE:-$GODOT_DIR/export_templates.tpz}"
-templates_archive_source=restored
 
 verify_templates_archive() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -27,16 +26,9 @@ verify_templates_archive() {
   fi
 }
 
-if [ ! -f "$templates_archive" ]; then
-  templates_archive_source=downloaded
-elif ! verify_templates_archive; then
-  templates_archive_source=recovered
+if [ -f "$templates_archive" ] && ! verify_templates_archive; then
   printf 'Cached export templates archive failed verification; downloading the official archive again.\n'
   rm -f "$templates_archive"
-fi
-
-if [ -n "${GITHUB_OUTPUT:-}" ]; then
-  printf 'archive-source=%s\ntemplates-dir=%s\n' "$templates_archive_source" "$templates_dir" >> "$GITHUB_OUTPUT"
 fi
 
 if [ ! -f "$templates_archive" ]; then

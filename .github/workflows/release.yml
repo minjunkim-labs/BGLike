@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.repository }}-${{ github.run_id }}
+  group: release-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
