@@ -3,7 +3,7 @@
 > 유니크 아이템의 확정 규칙과 후보를 적는 문서입니다. 작성법은 [아이템 기획 폼 5장](item-form.md#5-유니크-아이템-2026-11-30-초안)을 따릅니다. 유니크는 등급이 아니라 특수 효과를 가진 한정 아이템입니다.
 >
 > - 기준일: 2026-11-30
-> - 상태: **전사 몫 3개(놀부네 곳간, 명예 회복, 고사리 갑주)와 유니크 공통 구조는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다**(임시 아이콘 `armor`·`sword`, 임시 비중 `1`, 저장 형식 `FORMAT_VERSION = 18`). 세 아이템의 이름은 2026-11-30에 확정했고, 전사 몫에 남은 것은 [미정](#5-미정)(드랍 비중, 최종 수치 튜닝, 전용 아이콘)입니다. 궁수 몫 3개(바람 활, 오죽 통아 각궁, 유유자적)는 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 기본 수치 변경과 함께 구현했습니다(임시 아이콘 `bow`·`armor`, 임시 비중 `1`, 저장 형식 `FORMAT_VERSION = 19`). 공용 방어구 아홉 번째 목숨은 별도입니다. 유니크는 전사 3·궁수 3의 6개에 공용 방어구 1개를 더해 7개로 합니다(2026-12-01 결정: 새 일반 아이템은 만들지 않고 착용 조건이 없는 공용 유니크 방어구 1개(아홉 번째 목숨)를 만든다). 마법사 연계 2개는 12/17~12/18에 채웁니다.
+> - 상태: **전사 몫 3개(놀부네 곳간, 명예 회복, 고사리 갑주)와 유니크 공통 구조는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다**(임시 아이콘 `armor`·`sword`, 임시 비중 `1`, 저장 형식 `FORMAT_VERSION = 18`). 세 아이템의 이름은 2026-11-30에 확정했고, 전사 몫에 남은 것은 [미정](#5-미정)(드랍 비중, 최종 수치 튜닝, 전용 아이콘)입니다. 공용 방어구 아홉 번째 목숨은 [#848](https://github.com/minjunkim-labs/BGLike/issues/848)에서 구현했습니다(저장 형식 `FORMAT_VERSION = 19`). 궁수 몫 3개(바람 활, 오죽 통아 각궁, 유유자적)는 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 기본 수치 변경([4-4](#4-4-궁수-기본-수치-변경-선행))과 함께 구현했습니다(임시 아이콘 `bow`·`armor`, 임시 비중 `1`, 저장 형식 `FORMAT_VERSION = 20`). 유니크는 전사 3·궁수 3의 6개에 공용 방어구 1개를 더해 7개로 합니다(2026-12-01 결정: 새 일반 아이템은 만들지 않고 착용 조건이 없는 공용 유니크 방어구 1개(아홉 번째 목숨)를 만든다). 마법사 연계 2개는 12/17~12/18에 채웁니다.
 > - 일정은 [분기 일정표](../../planning/schedule-2026-q4.md)를 따릅니다.
 
 ## 1. 공통 규칙
@@ -328,7 +328,7 @@
 | 착용 조건 | 없음(모든 캐릭터가 착용하는 공용 유니크) |
 | 획득 | 일반 드랍 풀. 비중은 12/4에 정함. 파티 누구나 쓸 수 있어 드랍 필터의 대상이 아님 |
 | 제약 | 런 전체에서 한 번. 쓰고 나면 효과가 끝난 채 방어구 칸에 남음 |
-| 효과 설명 | 착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다 |
+| 효과 설명 | 착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다. 낭떠러지 낙사에는 발동하지 않는다 |
 | 대가 | 방어 가산·최대 HP를 얻지 못하고, 방어구 칸을 하나 쓴다(다른 방어구의 수치를 포기) |
 | 아이콘 방향 | 컨셉: 가죽 흉갑 가슴에 아홉 개의 작은 점이 박혀 있고 그중 마지막 하나만 밝게 켜진 모양(2026-12-01 추천안). 고양이 방울이나 귀 장식을 곁들인다. 쓰고 나면 점이 모두 꺼지고 색이 바래 `사용됨`이 그림으로 읽히게 한다(사용됨 상태용 그림이 따로 필요함). 톤: 포근하고 익살스러움(다른 아이템의 톤과 구분). 48px에서 점 아홉 개가 뭉개지지 않도록 큰 점 몇 개와 켜진 점 하나의 대비로 그린다. 세부 모양은 그림 설명문 단계에서 정한다 |
 
@@ -356,25 +356,25 @@
 
 ### 4-1. 데이터 (`scenes/combat/item_data.json`)
 
-공통 구조와 전사 유니크 3개(`nolbu_granary`, `honor_recovery`, `bracken_armor`)의 필드는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다(임시 아이콘 `armor`·`sword`, 임시 비중 `1`). 궁수 전용 항목은 #846에서 구현했습니다. 공용 유니크 전용 항목은 별도입니다.
+공통 구조와 전사 유니크 3개(`nolbu_granary`, `honor_recovery`, `bracken_armor`)의 필드는 [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 구현했습니다(임시 아이콘 `armor`·`sword`, 임시 비중 `1`). 공용 방어구 `아홉 번째 목숨`(`ninth_life`, 인스턴스 `stats.used`로 부활 사용 여부 저장)은 [#848](https://github.com/minjunkim-labs/BGLike/issues/848)에서 구현했고, 일반 무기 분리(`철검`·`단궁`)와 궁수 전용 항목(`wind_bow`, `oji_bow`, `wanderer_armor`)은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 구현했습니다.
 
 | 필요한 정보 | 구현 필드 / 상태 | 쓰이는 곳 | 비고 |
 |---|---|---|---|
 | 유니크 표시 | `unique` (구현: #845) | 모든 유니크 | 일반 아이템과 구분. 드랍 필터와 설명 표시에 씀 |
 | 착용 조건(능력치와 주사위 면 수의 쌍) | `equip_requirements` (구현: #845) | 모든 유니크 | 예: `{"strength": 20, "health": 12}`(전사 몫), 솜씨 20·민첩 12(궁수 몫). 일반 아이템은 조건 없음 |
 | 효과 설명 문장 | `effect_description` (구현: #845) | 모든 유니크 | 위 문서의 `효과 설명`을 그대로 쓰고 수치에서 만든 설명 아래에 붙임 |
-| 효과 종류 id | `effect_id` (구현: #845) | 모든 유니크 | 전사 3종(`nolbu_granary`, `honor_recovery`, `bracken_armor`) 구현. 궁수 3종(`wind_bow`, `oji_bow`, `wanderer_armor`)은 #846에서 구현. 공용 1종은 별도 |
+| 효과 종류 id | `effect_id` (구현: #845) | 모든 유니크 | 전사 3종(`nolbu_granary`, `honor_recovery`, `bracken_armor`, #845), 공용 1종(`ninth_life`, #848), 궁수 3종(`wind_bow`, `oji_bow`, `wanderer_armor`, #846) 구현 |
 | 지능 가감 막별 범위 | `stats.intelligence_modifier` (구현: #845) | 고사리 갑주 | 기존 `intelligence_modifier` 필드를 그대로 쓴다 |
 | 아이템이 주는 동작(`vine_pull`, `arrow_barrage`)과 패시브(무빙샷), 동작의 막당·전투마다 사용 기록 | `granted_action` (구현: #845 `vine_pull`, #846 `arrow_barrage`·`moving_shot`) | 고사리 갑주, 오죽 통아 각궁, 유유자적 | 장착하면 스킬 칸이 생기고 벗으면 사라진다. `vine_pull` 횟수는 유닛의 `vine_pull_uses`에, `arrow_barrage` 횟수는 궁수의 `arrow_barrage_left`에 저장 |
 | 무기 거리 유형 태그(근접/원거리), 기본 공격 전달 방식(직사→곡사), 사거리 가감(−1) | `range_type` (`melee`·`ranged`, 구현: #845·#846), `direct_fire`·`attack_range_bonus` (구현: #846) | 모든 무기(전달 방식·가감은 바람 활) | `range_type`은 착용 조건에 쓴다. 바람 활과 일반 무기(`철검`·`단궁`)를 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 반영 |
 | 회복 주사위 모양의 막별 후보 | `choice_stats.heal_die` (구현: #845) | 명예 회복 | 위 표의 모양 목록. 드랍할 때 하나를 뽑아 **아이템 인스턴스의 `stats.heal_die`에 저장** |
-| 사용됨 표시(런 전체 사용 기록) | 구현 전 | 아홉 번째 목숨 | 아이템 인스턴스에 저장한다. 사용됨 상태가 되면 아이콘과 설명이 바뀐다 |
+| 사용됨 표시(런 전체 사용 기록) | `stats.used` 정수 0 또는 1 (#848) | 아홉 번째 목숨 | 아이템 인스턴스에 저장한다. 사용됨 상태가 되면 아이콘과 설명이 바뀐다 |
 | 발수 상한 후보(2, 3, 4) | `choice_stats.barrage_cap` (구현: #846) | 오죽 통아 각궁 | 드랍할 때 하나를 뽑아 **아이템 인스턴스에 저장** |
-| 아이콘 | 임시 아이콘 연결(구현: #845·#846) | 모든 유니크 | 전용 아이콘(48×48 도트, `sources/icons/item_icon_generation.json`의 설명문으로 `draw_item_icons.py`가 생성, [아이템 아이콘 규격](../pixel-art.md#아이템-아이콘))이 나오기 전까지 전사 유니크 3종은 `armor`·`sword`를, 궁수 유니크 3종은 `bow`·`armor`를 임시로 연결했다. 아이콘 파일이 없으면 데이터 검증이 아이템을 거부한다. 아홉 번째 목숨은 사용됨 상태 그림이 하나 더 필요하다 |
+| 아이콘 | 임시 아이콘 연결(구현: #845·#846·#848) | 모든 유니크 | 전용 아이콘(48×48 도트, `sources/icons/item_icon_generation.json`의 설명문으로 `draw_item_icons.py`가 생성, [아이템 아이콘 규격](../pixel-art.md#아이템-아이콘))이 나오기 전까지 전사 유니크 3종은 `armor`·`sword`, 궁수 유니크 3종은 `bow`·`armor`, 공용 아홉 번째 목숨은 `armor`(`used_icon` 포함)를 임시로 연결했다. 아이콘 파일이 없으면 데이터 검증이 아이템을 거부한다. 아홉 번째 목숨은 사용됨 상태 그림이 하나 더 필요하다 |
 
 - 방어 가산·최대 HP·명중 가산·피해 보정은 기존 `stats` 범위를 일반 무기·방어구와 같은 값으로 쓴다(단, 명예 회복은 3막 명중 +5~6·피해 +7~9를 선반영했고 #846에서 모든 무기의 3막 범위를 이 값으로 맞췄다).
 - 이전 형식 저장은 변환하지 않는다([ADR 0003](../../adr/0003-save-files.md) 선례). 새 형식이 되면 이전 저장은 이어하기에서 거부된다.
-- [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 `choice_stats`(`heal_die`, 유효 면 수 4·6·8·10·12 검사)와 유닛별 착용 조건 복원 검사, 유닛 선택 필드(`honor_recovery_hits`, `vine_pull_uses`)를 도입해 저장 형식을 `FORMAT_VERSION = 18`로 올렸고, 이어서 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 일반 무기 분리(`철검`·`단궁`), `barrage_cap` 저장·검증, `arrow_barrage_left` 선택 필드를 더해 `FORMAT_VERSION = 19`로 올렸다([ADR 0003](../../adr/0003-save-files.md), `scripts/check_save_version.py`). 사용됨 표시는 공용 유니크 구현 때 이어서 붙인다.
+- [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 `choice_stats`(`heal_die`, 유효 면 수 4·6·8·10·12 검사)와 유닛별 착용 조건 복원 검사, 유닛 선택 필드(`honor_recovery_hits`, `vine_pull_uses`)를 도입해 저장 형식을 `FORMAT_VERSION = 18`로 올렸고, [#848](https://github.com/minjunkim-labs/BGLike/issues/848)에서 아홉 번째 목숨의 `stats.used`를 도입해 저장 형식을 `19`로 올렸다. 이어서 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 일반 무기 분리(`철검`·`단궁`), `barrage_cap` 저장·검증, `arrow_barrage_left` 선택 필드, 궁수 기본 이동력(8→6) 변경을 더해 `FORMAT_VERSION = 20`으로 올렸다([ADR 0003](../../adr/0003-save-files.md), `scripts/check_save_version.py`).
 
 ### 4-2. 새 규칙·동작
 
@@ -387,17 +387,17 @@
 | 동작 `덩굴 끌기`(보조 행동, 전투마다 1회, 영향 칸 미리보기) | `action_rules.gd`, `actions.gd`, `selection.gd` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
 | 성스러운 장막의 방어막 중첩과 "피해를 받으면 소멸" | `actions.gd`, `unit.gd` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
 | 명예 회복의 턴 명중 횟수와 회복 | `actions.gd`, `turns.gd`(턴 묶음 확정 때 초기화) | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
-| 유닛 패널·호버·로그 문구 | `turn_hud.gd` | 전사·궁수 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
-| 아홉 번째 목숨의 부활(전투 불능 처리에 끼어듦, 런 전체 사용됨 표시 저장, 낙사 제외, 상태 이상 제거, 패배 판정보다 먼저) | `actions.gd`, `unit.gd`, `snapshot.gd`, `game_save.gd` | 구현 전 |
-| 사용됨 표시(아이콘 교체, 설명 문구, 정비 화면 가방·장착 칸) | `preparation.gd`, `loot.gd`, `turn_hud.gd` | 구현 전 |
+| 유닛 패널·호버·로그 문구 | `turn_hud.gd` | 전사·궁수·공용 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#848](https://github.com/minjunkim-labs/BGLike/issues/848)) |
+| 아홉 번째 목숨의 부활(전투 불능 처리에 끼어듦, 런 전체 사용됨 표시 저장, 낙사 제외, 상태 이상 제거, 패배 판정보다 먼저) | `actions.gd`, `unit.gd`, `snapshot.gd`, `game_save.gd` | 구현(#848). 피해 처리 안에서 부활하고 소모 상태를 저장한다. |
+| 사용됨 표시(아이콘 교체, 설명 문구, 정비 화면 가방·장착 칸) | `preparation.gd`, `loot.gd`, `turn_hud.gd` | 구현(#848). 정비 칸의 기존 방어구 아이콘을 흐리게 표시하고 정비와 전투 설명에 사용됨을 적는다. |
 | 무기 수치 범위 변경: 3막 명중 가산 +5~7을 +5~6으로, 3막 피해 보정 +7~10을 +7~9로 줄임(2026-12-01 결정, 일반·유니크 무기 공통) | `scenes/combat/item_data.json`, `tests/combat_loot_test.gd` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845) 명예 회복 선반영, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 일반·궁수 무기 반영) |
 | 용어 통일: 코드 주석·도움말·번역의 "공격 가산"을 "명중 가산"으로 바꿈(2026-12-01 결정). 데이터 필드 `attack_bonus`의 이름은 개발 담당이 정함 | `checks.gd`, `unit.gd`(주석), `scenes/help.tscn`, `locale/ko.po`, `locale/messages.pot` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845) `loot.gd` 라벨 반영, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 주석·도움말·번역 반영) |
-| 새 화면 문구(효과 설명, 이름, 로그, 꺼진 버튼 이유)는 gettext 대상. 한국어 원문을 msgid로 쓰고 템플릿을 다시 만든다([ADR 0001](../../adr/0001-gettext-localization.md)) | `locale/messages.pot`, `locale/ko.po` | 전사·궁수 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
+| 새 화면 문구(효과 설명, 이름, 로그, 꺼진 버튼 이유)는 gettext 대상. 한국어 원문을 msgid로 쓰고 템플릿을 다시 만든다([ADR 0001](../../adr/0001-gettext-localization.md)) | `locale/messages.pot`, `locale/ko.po` | 전사·궁수·공용 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#848](https://github.com/minjunkim-labs/BGLike/issues/848)) |
 | 아이템 수치 라벨: `attack_bonus` → `<능력치> 명중`, `damage_bonus` → `<능력치> 피해`(소유자가 없으면 `명중`·`피해`) | `loot.gd`(`CombatLoot.describe`, `stat_label`), `locale/ko.po`, `locale/messages.pot` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
 
 ### 4-3. 검증 기준
 
-`tests/`의 회귀 검사에 아래를 넣는다. 주사위는 `scripted_dice.gd`로 고정한다. 전사 몫 1~20번은 `tests/combat_unique_warrior_test.gd`로 구현했다([#845](https://github.com/minjunkim-labs/BGLike/issues/845)). 궁수 몫 21~36번은 `tests/combat_archer_test.gd`·`tests/combat_loot_test.gd`·`tests/combat_cover_test.gd` 등에 구현했고([#846](https://github.com/minjunkim-labs/BGLike/issues/846)), 37~42번은 공용 유니크 구현 때 넣는다.
+`tests/`의 회귀 검사에 아래를 넣는다. 주사위는 `scripted_dice.gd`로 고정한다. 전사 몫 1~20번은 `tests/combat_unique_warrior_test.gd`로 구현했고([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 궁수 몫 21~36번은 `tests/combat_archer_test.gd`·`tests/combat_loot_test.gd`·`tests/combat_cover_test.gd` 등에 구현했으며([#846](https://github.com/minjunkim-labs/BGLike/issues/846)), 공용 방어구 37~42번은 `tests/combat_unique_shared_test.gd`에서 확인한다([#848](https://github.com/minjunkim-labs/BGLike/issues/848)).
 
 **착용 조건**
 

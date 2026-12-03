@@ -818,7 +818,7 @@ func _test_crate_drop() -> void:
 	var actor: CombatUnit = f.units[0]
 	var crate: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
 	# 피해 6으로 한 번에 부순다. 이어서 추첨 2(무기), 무기 수치 1막 범위 공격 2·피해 3.
-	f.actions.dice = _dice_for([6, 1, 2, 3], [20, 16, 2, 3])
+	f.actions.dice = _dice_for([6, 1, 2, 3], [20, 17, 2, 3])
 	_check(await f.actions.attack_prop(actor, crate) and f.actions.get_props().is_empty(),
 		"내구도 6 상자를 한 번에 부순다")
 	var dropped: Dictionary = f.actions.floor_loot.item_at(Vector2i(4, 5))
@@ -836,7 +836,7 @@ func _test_crate_drop() -> void:
 	var third: Fixture = _fixture()
 	third.actions.act_number = 3
 	var rock_crate: CombatGrid.Prop = third.actions.create_prop(Vector2i(4, 5), "crate")
-	third.actions.dice = _dice_for([6, 1, 5, 7], [20, 16, 6, 9])
+	third.actions.dice = _dice_for([6, 1, 5, 7], [20, 17, 6, 9])
 	await third.actions.attack_prop(third.units[0], rock_crate)
 	_check(third.actions.floor_loot.item_at(Vector2i(4, 5)).get("stats") == {"attack_bonus": 5, "damage_bonus": 7},
 		"3막 상자는 3막 수치 범위로 굴린다")

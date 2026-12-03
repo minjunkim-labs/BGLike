@@ -101,9 +101,9 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
 	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
-			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor"]
+			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]
 		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow"]
-		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor"]
+		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "ninth_life"]
 		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
@@ -629,7 +629,7 @@ func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {
 		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "bow",
 		"oji_bow": "bow", "wanderer_armor": "armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
-		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor",
+		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor", "ninth_life": "armor",
 	}
 	for id: String in loot.item_ids():
 		var item: Dictionary = loot.make_item(id)
@@ -740,7 +740,7 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 	_check(weights == {
 			"trial_weapon": 2, "shortbow": 2, "wind_bow": 1,
 			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
-			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1,
+			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1, "ninth_life": 1,
 		}
 		and is_equal_approx(loot.extra_drop_chance(), 0.35),
 		"실제 데이터 비중과 몬스터당35%")
@@ -758,7 +758,9 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 				var expected_stats: Dictionary = definition["stats"]
 				var expected_choices: Dictionary = definition.get("choice_stats", {})
 				seen[kind] = true
-				valid = valid and item["stats"].size() == expected_stats.size() + expected_choices.size()
+				var persisted_stats: int = 1 if item["id"] == "ninth_life" else 0
+				valid = valid and full_loot.is_valid_item(item) and (item["stats"].size()
+					== expected_stats.size() + expected_choices.size() + persisted_stats)
 				for stat: String in expected_stats:
 					var bounds: Array = expected_stats[stat][act - 1]
 					valid = valid and int(item["stats"][stat]) >= int(bounds[0]) \
@@ -1861,15 +1863,15 @@ func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
 	var warrior_pool_ids: Array = loot._drop_pool(warrior_only).map(func(e: Dictionary) -> String: return str(e["id"]))
 	for excluded: String in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"]:
 		_check(excluded not in warrior_pool_ids, "전사 전용 파티 드랍 풀에서 제외: " + excluded)
-	_check("trial_weapon" in warrior_pool_ids and "honor_recovery" in warrior_pool_ids,
-		"전사 전용 파티 드랍 풀에 근접 무기 포함")
+	_check("trial_weapon" in warrior_pool_ids and "honor_recovery" in warrior_pool_ids and "ninth_life" in warrior_pool_ids,
+		"전사 전용 파티 드랍 풀에 근접 무기와 공용 유니크 포함")
 	var archer_pool_ids: Array = loot._drop_pool(archer_only).map(func(e: Dictionary) -> String: return str(e["id"]))
 	_check("trial_weapon" not in archer_pool_ids and "honor_recovery" not in archer_pool_ids,
 		"궁수 전용 파티 드랍 풀에서 근접 무기 제외")
-	for included: String in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"]:
+	for included: String in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]:
 		_check(included in archer_pool_ids, "궁수 전용 파티 드랍 풀에 포함: " + included)
 	for act: int in range(1, 4):
-		for ticket: int in range(1, 12):
+		for ticket: int in range(1, 13):
 			var w_rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket]).then_seeded(), act, warrior_only)
 			_check(str(w_rolled.get("id", "")) not in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"],
 				"전사 전용 파티 %d막 ticket %d에서 원거리/궁수 아이템 미출현" % [act, ticket])

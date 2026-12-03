@@ -2438,3 +2438,19 @@ msgstr "애기살 %d발째: 피해 없음"
 #: scenes/combat/loot.gd
 msgid "발수 상한"
 msgstr "발수 상한"
+
+#: scenes/combat/item_data.json
+msgid "아홉 번째 목숨"
+msgstr "아홉 번째 목숨"
+
+#: scenes/combat/item_data.json
+msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다. 낭떠러지 낙사에는 발동하지 않는다"
+msgstr "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다. 낭떠러지 낙사에는 발동하지 않는다"
+
+#: scenes/combat/loot.gd
+msgid "사용됨"
+msgstr "사용됨"
+
+#: scenes/combat/actions.gd
+msgid "아홉 번째 목숨: %s 부활 · HP %d"
+msgstr "아홉 번째 목숨: %s 부활 · HP %d"

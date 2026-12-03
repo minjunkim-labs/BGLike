@@ -210,6 +210,7 @@ flowchart TD
 - 같은 막 안에서도 두 수치가 따로 정해지므로 명중이 높은 무기와 피해가 높은 무기를 비교할 이유가 생깁니다.
 - 위 표의 수치(가산과 최대 HP)는 능력치를 바꾸지 않고 공격 굴림·DC·피해·AC·내성 굴림·최대 HP에 더합니다.
 - 능력치 가감(능력치 주사위의 굴림값과 표준값에 더함)과 최대 이동은 위 표에 없는 수치입니다. 마이너스 가감을 허용하고 계산된 값은 최소 1입니다. 규칙은 [아이템 기획 폼](growth/item-form.md#3-수치-가감)을 따르며, 기능은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)에서 구현했으나 M7에서는 해당 아이템을 추가하지 않고 막별 범위는 12/23~12/24 최종 튜닝에서 정합니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)).
+- 현재 구현된 아이템 카탈로그(`item_data.json`)는 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병)과 유니크 7종(전사 3종, 궁수 3종, 공용 방어구 `아홉 번째 목숨` 1종)의 총 12종입니다. `아홉 번째 목숨`은 가산 수치 없이 런당 1회 부활 효과를 가집니다([유니크 문서](growth/unique-items.md)).
 
 ### 4-5. 드랍 확률
 
@@ -430,7 +431,7 @@ flowchart TD
 | 항목 | 임시 규칙 | 결정 Issue |
 |---|---|---|
 | 아이템 등급 | 등급 없음. 막별 수치 상승이 등급 역할을 일부 대신함 | M5 몬스터 기획과 함께 다시 봄 |
-| 직업 제한 | 일반 방어구는 제한 없음. 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착하며, 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한함([유니크 문서](growth/unique-items.md)) | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846) 구현 |
+| 직업 제한 | 일반 방어구와 공용 유니크(`아홉 번째 목숨`)는 제한 없음. 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착하며, 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한함([유니크 문서](growth/unique-items.md)) | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846)·[#848](https://github.com/minjunkim-labs/BGLike/issues/848) 구현 |
 | 능력치 가감·최대 이동의 막별 범위 | M7에서는 해당 아이템을 추가하지 않음. 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 12/23~12/24 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 12/23~12/24 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 판매·갈기·조합·재화·추가 아이템 효과 | 없음. #175 공용 가방 범위에서 제외 | 별도 기획 |

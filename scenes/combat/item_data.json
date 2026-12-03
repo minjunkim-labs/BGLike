@@ -126,6 +126,18 @@
       "equip_requirements": {"finesse": 20, "agility": 12},
       "effect_description": "행동으로 하는 원거리 공격을 마친 뒤, 이번 턴 첫 번째 행동 원거리 공격이면 1칸 도약한다. 이동력을 쓰지 않고 기회 공격을 받지 않는다",
       "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
+    },
+    {
+      "id": "ninth_life",
+      "name": "아홉 번째 목숨",
+      "kind": "armor",
+      "icon": "armor",
+      "used_icon": "armor",
+      "unique": true,
+      "effect_id": "ninth_life",
+      "effect_description": "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다. 낭떠러지 낙사에는 발동하지 않는다",
+      "weight": 1,
+      "stats": {}
     }
   ]
 }

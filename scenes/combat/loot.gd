@@ -2,6 +2,7 @@ class_name CombatLoot
 extends RefCounted
 ## 독립 아이템의 드랍·장착·물약과 파티 공용 가방.
 
+const NINTH_LIFE: String = "ninth_life"
 const DATA_PATH: String = "res://scenes/combat/item_data.json"
 const ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 const VALID_DIE_SIDES: Array[int] = [4, 6, 8, 10, 12]
@@ -49,6 +50,9 @@ func _init(source_data: Variant = null) -> void:
 		assert(ResourceLoader.exists(_definition_icon_path(item)), "아이템 아이콘이 필요합니다.")
 		for unit_id: String in item.get("unit_icons", {}):
 			assert(ResourceLoader.exists(_definition_icon_path(item, unit_id)), "직업별 아이콘이 없습니다.")
+		if id == NINTH_LIFE:
+			assert(ResourceLoader.exists(ICON_PATH % str(item.get("used_icon", ""))),
+				"사용된 방어구 아이콘이 필요합니다.")
 		total_weight += int(item["weight"])
 		assert(item.get("unique", false) is bool, "unique는 불리언이어야 합니다.")
 		assert(item.get("effect_id", "") is String, "effect_id는 문자열이어야 합니다.")
@@ -164,8 +168,26 @@ func equip_requirements_of(item_or_id: Variant) -> Dictionary:
 	return (_entry_from(item_or_id).get("equip_requirements", {}) as Dictionary).duplicate(true)
 
 
+static func ninth_life_description(unit: CombatUnit) -> String:
+	return _shared_catalog().describe(unit.armor, unit)
+
+
+static func ninth_life_used(item: Dictionary) -> bool:
+	return item.get("id") == NINTH_LIFE and item.get("stats", {}).get("used") == 1
+
+
+func ninth_life_revival_hp(unit: CombatUnit) -> int:
+	if not has_effect(unit, NINTH_LIFE) or ninth_life_used(unit.armor):
+		return 0
+	return ceili(unit.get_max_hit_points() / 2.0)
+
+
 func effect_description_of(item: Dictionary) -> String:
 	var entry: Dictionary = _catalog_entry(item)
+	if entry.is_empty():
+		return ""
+	if ninth_life_used(item):
+		return TranslationServer.tr("사용됨")
 	var template: String = str(entry.get("effect_description", ""))
 	if template.is_empty():
 		return ""
@@ -305,7 +327,10 @@ func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
 func make_item(id: String, stats: Dictionary = {}) -> Dictionary:
 	if not _items_by_id.has(id):
 		return {}
-	return {"id": id, "stats": stats.duplicate(true)}
+	var item_stats: Dictionary = stats.duplicate(true)
+	if id == NINTH_LIFE and not item_stats.has("used"):
+		item_stats["used"] = 0
+	return {"id": id, "stats": item_stats}
 
 
 func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Array[Dictionary]:
@@ -339,7 +364,7 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 		for stat: String in choice_stats:
 			var act_choices: Array = choice_stats[stat][act_number - 1]
 			stats[stat] = int(act_choices[dice.roll(act_choices.size()) - 1])
-		return {"id": str(entry["id"]), "stats": stats}
+		return make_item(str(entry["id"]), stats)
 	return {}
 
 
@@ -444,6 +469,9 @@ func is_valid_item(item: Variant) -> bool:
 	var stats: Variant = dict["stats"]
 	var expected_stats: Dictionary = entry["stats"]
 	var expected_choice_stats: Dictionary = entry.get("choice_stats", {})
+	if entry["id"] == NINTH_LIFE:
+		return (stats is Dictionary and stats.size() == 1 and stats.get("used") is int
+			and stats["used"] in [0, 1])
 	if not (stats is Dictionary and (stats as Dictionary).size() == expected_stats.size() + expected_choice_stats.size()):
 		return false
 	# 수치는 그 종류가 어느 막에서든 굴릴 수 있는 범위 안이다.
@@ -495,7 +523,11 @@ func is_valid_equipment_for_unit(item: Variant, expected_kind: String, unit_kind
 ## 아이템 아이콘 경로. 장착한 직업의 `unit_icons`가 있으면 그 아이콘을 쓴다.
 func icon_path(item: Dictionary, unit_id: String = "") -> String:
 	var entry: Dictionary = _catalog_entry(item)
-	return "" if entry.is_empty() else _definition_icon_path(entry, unit_id)
+	if entry.is_empty():
+		return ""
+	if ninth_life_used(item):
+		return ICON_PATH % str(entry["used_icon"])
+	return _definition_icon_path(entry, unit_id)
 
 
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:
@@ -523,7 +555,9 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 			elif stat == "heal_die":
 				text += " · %s d%d" % [stat_label(stat, owner), int(stats[stat])]
 	var effect_text: String = effect_description_of(item)
-	if not effect_text.is_empty():
+	if ninth_life_used(item):
+		text += " · " + effect_text
+	elif not effect_text.is_empty():
 		text += "\n" + effect_text
 	return text
 
