@@ -1180,22 +1180,56 @@ func _test_prop_animation_hook() -> void:
 		"prop_animation 중 전투가 초기화되면 공격을 중단하고 새 전투를 건드리지 않는다")
 
 
-## 동작별 고정 비용: [행동, 보조 행동, 반응, 이동력, 횟수 제한 여부]. 점프의 이동력은 칸마다 달라 0이다.
-const COSTS: Dictionary[String, Array] = {
-	"attack": [1, 0, 0, 0, false], "sweep": [1, 0, 0, 0, false], "cross_slash": [1, 1, 0, 0, true],
-	"battle_cry": [1, 0, 0, 0, true], "spawn": [1, 0, 0, 0, false], "pull": [1, 0, 0, 0, false],
-	"spin": [1, 0, 0, 0, false], "trick_arrow": [1, 0, 0, 0, false], "firework_arrow": [1, 0, 0, 0, true],
-	"whistle": [1, 0, 0, 0, true], "fog": [1, 0, 0, 0, false],
-	"holy_veil": [0, 1, 0, 0, false], "steel_charge": [0, 1, 0, 1, true], "second_wind": [0, 1, 0, 0, true],
-	"aegisal": [0, 1, 0, 0, false], "bow_bash": [0, 1, 0, 0, false], "disengage": [0, 1, 0, 0, true],
-	"shove": [0, 1, 0, 0, false], "jump": [0, 1, 0, 0, false], "potion": [0, 1, 0, 0, true],
-	"oil_bottle": [0, 1, 0, 0, true], "oil_throw": [0, 1, 0, 0, true], "stealth": [0, 1, 0, 0, true],
-	"opportunity": [0, 0, 1, 0, false], "counter": [0, 0, 1, 0, false], "reflex": [0, 0, 1, 1, false]
-}
+## 동작별 고정 비용 기대값. 점프의 이동력은 칸마다 달라 0이다.
+class ActionCost extends RefCounted:
+	var action: int
+	var bonus_action: int
+	var reaction: int
+	var movement: int
+	var limited_uses: bool
+
+	func _init(action_cost: int, bonus_cost: int, reaction_cost: int, movement_cost: int, limited: bool) -> void:
+		action = action_cost
+		bonus_action = bonus_cost
+		reaction = reaction_cost
+		movement = movement_cost
+		limited_uses = limited
 
 
-# 동작 비용 표(#841): 모든 동작·유닛 종류에서 준비 판정과 지불이 위 고정 비용 표(COSTS)와 같다.
+func _expected_costs() -> Dictionary[String, ActionCost]:
+	return {
+		"attack": ActionCost.new(1, 0, 0, 0, false),
+		"sweep": ActionCost.new(1, 0, 0, 0, false),
+		"cross_slash": ActionCost.new(1, 1, 0, 0, true),
+		"battle_cry": ActionCost.new(1, 0, 0, 0, true),
+		"spawn": ActionCost.new(1, 0, 0, 0, false),
+		"pull": ActionCost.new(1, 0, 0, 0, false),
+		"spin": ActionCost.new(1, 0, 0, 0, false),
+		"trick_arrow": ActionCost.new(1, 0, 0, 0, false),
+		"firework_arrow": ActionCost.new(1, 0, 0, 0, true),
+		"whistle": ActionCost.new(1, 0, 0, 0, true),
+		"fog": ActionCost.new(1, 0, 0, 0, false),
+		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
+		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
+		"second_wind": ActionCost.new(0, 1, 0, 0, true),
+		"aegisal": ActionCost.new(0, 1, 0, 0, false),
+		"bow_bash": ActionCost.new(0, 1, 0, 0, false),
+		"disengage": ActionCost.new(0, 1, 0, 0, true),
+		"shove": ActionCost.new(0, 1, 0, 0, false),
+		"jump": ActionCost.new(0, 1, 0, 0, false),
+		"potion": ActionCost.new(0, 1, 0, 0, true),
+		"oil_bottle": ActionCost.new(0, 1, 0, 0, true),
+		"oil_throw": ActionCost.new(0, 1, 0, 0, true),
+		"stealth": ActionCost.new(0, 1, 0, 0, true),
+		"opportunity": ActionCost.new(0, 0, 1, 0, false),
+		"counter": ActionCost.new(0, 0, 1, 0, false),
+		"reflex": ActionCost.new(0, 0, 1, 1, false)
+	}
+
+
+# 동작 비용 표(#841): 모든 동작·유닛 종류에서 준비 판정과 지불이 위 고정 비용 표와 같다.
 func _test_action_cost_table() -> void:
+	var costs: Dictionary[String, ActionCost] = _expected_costs()
 	var actions: Array[String] = ["fog"]
 	for group: Array in CombatActionRules.GROUPS:
 		actions.append_array(group)
@@ -1219,16 +1253,18 @@ func _test_action_cost_table() -> void:
 				_check(shortfall == CombatActionRules.Shortfall.NONE, "%s: 새 턴의 전체 자원이면 준비됨" % label)
 				covered[action] = true
 				# 기대 비용은 코드 정의를 읽지 않고 기획(9-3, 5-3)에서 옮긴 고정 표로 본다.
-				var cost: Array = COSTS[action]
+				var cost: ActionCost = costs[action]
 				var before: Array[int] = [unit.action_left, unit.bonus_action_left, unit.reaction_left, unit.movement_left]
 				CombatActionRules.pay(unit, action)
 				_check([unit.action_left, unit.bonus_action_left, unit.reaction_left, unit.movement_left]
-					== [before[0] - cost[0], before[1] - cost[1], before[2] - cost[2], before[3] - cost[3]],
-					"%s: 지불한 행동·보조 행동·반응·이동력이 %s" % [label, cost.slice(0, 4)])
-				_check(CombatActionRules.uses_left(unit, action) == (uses - 1 if cost[4] else uses),
+					== [before[0] - cost.action, before[1] - cost.bonus_action, before[2] - cost.reaction, before[3] - cost.movement],
+					"%s: 지불한 행동·보조 행동·반응·이동력이 [%d, %d, %d, %d]" % [label, cost.action, cost.bonus_action, cost.reaction, cost.movement])
+				_check(CombatActionRules.uses_left(unit, action) == (uses - 1 if cost.limited_uses else uses),
 					"%s: 횟수 제한 동작만 횟수를 1 줄임" % label)
+				if action == "pull":
+					_check(unit.pull_cooldown == 2, "%s: 만능팔 지불은 쉬는 턴 2를 설정함" % label)
 				var resource: CombatUnit.TurnResource = CombatActionRules.resource_of(action)
-				var bonus: bool = cost[1] == 1 and resource != CombatUnit.TurnResource.BONUS_ACTION
+				var bonus: bool = cost.bonus_action == 1 and resource != CombatUnit.TurnResource.BONUS_ACTION
 				# 하나씩 모자라게 만들면 그 항목을 알린다.
 				var short: CombatUnit = _cost_unit(kind as CombatUnit.Kind, ally)
 				short.set(["action_left", "bonus_action_left", "reaction_left"][resource], 0)
@@ -1239,7 +1275,7 @@ func _test_action_cost_table() -> void:
 					short.bonus_action_left = 0
 					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.RESOURCE,
 						"%s: 함께 쓰는 보조 행동이 없으면 RESOURCE" % label)
-				if cost[3] > 0:
+				if cost.movement > 0:
 					short = _cost_unit(kind as CombatUnit.Kind, ally)
 					short.movement_left = 0
 					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.MOVEMENT,
@@ -1250,10 +1286,147 @@ func _test_action_cost_table() -> void:
 					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.COOLDOWN,
 						"%s: 쉬는 턴이면 COOLDOWN" % label)
 	# 물약 두 가지는 가방이 비어 횟수(USES)까지만 본다.
-	for action: String in COSTS:
+	for action: String in costs:
 		_check(covered.has(action) or action in ["potion", "oil_bottle"], "동작 비용 표가 %s의 지불을 확인함" % action)
 	for action: String in actions:
-		_check(COSTS.has(action), "동작 비용 표에 %s가 있음" % action)
+		_check(costs.has(action), "동작 비용 표에 %s가 있음" % action)
+
+
+# 동작 사거리 표(#844): 모든 동작에서 사거리 칸(action_range_cells)이 대상 가능 칸을 포함한다.
+func _test_action_range_superset_table() -> void:
+	var all_actions: Array[String] = ["fog", "moving_shot"]
+	for group: Array in CombatActionRules.GROUPS:
+		all_actions.append_array(group)
+	var archetypes: Array[Dictionary] = [
+		{"kind": CombatUnit.Kind.WARRIOR, "ally": true},
+		{"kind": CombatUnit.Kind.ARCHER, "ally": true},
+		{"kind": CombatUnit.Kind.SCRAP_ROBOT_3000, "ally": false},
+		{"kind": CombatUnit.Kind.MOTHER_SPIDER, "ally": false},
+		{"kind": CombatUnit.Kind.FOG_SPIDER, "ally": false},
+		{"kind": CombatUnit.Kind.WARRIOR, "ally": false},
+		{"kind": CombatUnit.Kind.ARCHER, "ally": false},
+	]
+	var covered: Dictionary[String, bool] = {}
+	for spec: Dictionary in archetypes:
+		var f: Fixture = _fixture()
+		var actor: CombatUnit = f.units[0]
+		var ally_target: CombatUnit = f.units[1]
+		var enemy_target: CombatUnit = f.units[2]
+		var spare: CombatUnit = f.units[3]
+		actor.kind = spec["kind"] as CombatUnit.Kind
+		actor.is_ally = spec["ally"] as bool
+		actor.hit_points = actor.get_max_hit_points()
+		actor.cell = Vector2i(4, 4)
+		actor.potions.assign(["healing_potion", "oil_bottle"])
+		CombatActionRules.restore_uses(actor)
+		CombatActionRules.restore_combat_uses(actor)
+		ScriptedDice.start_turn(actor)
+		actor.moving_shot_ready = CombatActionRules.belongs_to(actor, "moving_shot")
+		ally_target.is_ally = actor.is_ally
+		ally_target.cell = Vector2i(9, 9)
+		enemy_target.is_ally = not actor.is_ally
+		enemy_target.cell = Vector2i(9, 8)
+		spare.is_ally = not actor.is_ally
+		spare.cell = Vector2i(8, 9)
+		# 높이 차 2, 낭떠러지, 벽, 나무를 섞어 지형 경계에서도 포함 관계를 본다.
+		f.actions.grid.heights[Vector2i(4, 3)] = 2
+		f.actions.grid.pits = [Vector2i(3, 4)]
+		f.actions.grid.blocked_cells = [Vector2i(5, 5), Vector2i(6, 4)]
+		f.actions.grid.trees = [Vector2i(6, 4)]
+		f.turns.current_unit = actor
+		for action: String in all_actions:
+			var owned: bool = CombatActionRules.belongs_to(actor, action)
+			if not owned:
+				continue
+			covered[action] = true
+			var range_cells: Array[Vector2i] = f.actions.action_range_cells(actor, action)
+			var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(action)
+			var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(actor.kind), "아군" if actor.is_ally else "적"]
+			match mode:
+				CombatActionRules.TargetMode.TARGET_UNIT:
+					var targetable: int = 0
+					var probe_targets: Array[CombatUnit] = [enemy_target]
+					if action == "shove":
+						probe_targets.append(ally_target)
+					for y: int in range(f.actions.grid.map_size.y):
+						for x: int in range(f.actions.grid.map_size.x):
+							var cell: Vector2i = Vector2i(x, y)
+							if cell == actor.cell or not f.actions.grid.is_floor(cell) or f.actions.grid.is_wall(cell):
+								continue
+							for probe: CombatUnit in probe_targets:
+								var other: CombatUnit = ally_target if probe == enemy_target else enemy_target
+								if cell == other.cell or cell == spare.cell:
+									continue
+								probe.cell = cell
+								if f.actions.can_target(actor, probe, action):
+									targetable += 1
+									_check(cell in range_cells, "%s: 대상 가능 칸 %s는 사거리 칸에 포함됨" % [label, cell])
+					enemy_target.cell = Vector2i(9, 8)
+					ally_target.cell = Vector2i(9, 9)
+					_check(targetable > 0, "%s: 최소 1개 이상의 대상 가능 칸을 검증함" % label)
+				CombatActionRules.TargetMode.AIM_CELL:
+					var aimable: int = 0
+					for y: int in range(f.actions.grid.map_size.y):
+						for x: int in range(f.actions.grid.map_size.x):
+							var cell: Vector2i = Vector2i(x, y)
+							if f.actions.can_aim(actor, action, cell):
+								aimable += 1
+								_check(cell in range_cells, "%s: 조준 가능 칸 %s는 사거리 칸에 포함됨" % [label, cell])
+					_check(aimable > 0, "%s: 최소 1개 이상의 조준 가능 칸을 검증함" % label)
+				CombatActionRules.TargetMode.FACING:
+					var facings: int = 0
+					for y: int in range(f.actions.grid.map_size.y):
+						for x: int in range(f.actions.grid.map_size.x):
+							var cell: Vector2i = Vector2i(x, y)
+							var ok: bool = f.actions.can_sweep(actor, cell) if action == "sweep" else f.actions.can_whistle(actor, cell)
+							if ok:
+								facings += 1
+								_check(cell in range_cells, "%s: 방향 가능 칸 %s는 사거리 칸에 포함됨" % [label, cell])
+					_check(facings > 0, "%s: 최소 1개 이상의 방향 가능 칸을 검증함" % label)
+				CombatActionRules.TargetMode.MOVE:
+					var move_cells: Array[Vector2i] = []
+					if action == "jump":
+						move_cells.assign(f.actions.jump_cells(actor).keys())
+					elif action == "moving_shot":
+						move_cells = f.actions.moving_shot_cells(actor)
+					for cell: Vector2i in move_cells:
+						_check(cell in range_cells, "%s: 이동 가능 칸 %s는 사거리 칸에 포함됨" % [label, cell])
+					_check(not move_cells.is_empty(), "%s: 최소 1개 이상의 이동 가능 칸을 검증함" % label)
+				_:
+					_check(range_cells.is_empty(), "%s: 비지정 동작은 사거리 칸이 비어 있음" % label)
+			if mode != CombatActionRules.TargetMode.TARGET_UNIT:
+				enemy_target.cell = Vector2i(5, 4)
+				_check(not f.actions.can_target(actor, enemy_target, action),
+					"%s: 유닛 대상 목록 밖 동작은 CombatActions.can_target이 거부함" % label)
+				enemy_target.cell = Vector2i(9, 8)
+			var detail: String = CombatActionRules.details(actor, action, f.units)
+			if not detail.is_empty():
+				_check(detail.split("\n")[0] == CombatActionRules.range_text(actor, action),
+					"%s: details 첫 줄이 range_text와 일치함" % label)
+	for action: String in all_actions:
+		_check(covered.has(action), "사거리 포함 관계 표가 %s를 검증함" % action)
+	# grid.can_target이 참을 주는 비유닛 동작(trick_arrow·spin·opportunity·counter)도 CombatActions.can_target은 직접 거부한다.
+	var g: Fixture = _fixture()
+	var warrior: CombatUnit = g.units[0]
+	var archer: CombatUnit = g.units[1]
+	var enemy: CombatUnit = g.units[2]
+	_check(g.actions.grid.can_target(archer, enemy, "trick_arrow")
+		and not g.actions.can_target(archer, enemy, "trick_arrow"),
+		"trick_arrow는 grid.can_target이 참이어도 CombatActions.can_target은 거부함")
+	_check(g.actions.grid.can_target(warrior, enemy, "opportunity")
+		and not g.actions.can_target(warrior, enemy, "opportunity"),
+		"opportunity는 grid.can_target이 참이어도 CombatActions.can_target은 거부함")
+	_check(g.actions.grid.can_target(warrior, enemy, "counter")
+		and not g.actions.can_target(warrior, enemy, "counter"),
+		"counter는 grid.can_target이 참이어도 CombatActions.can_target은 거부함")
+	_check(not g.actions.can_target(warrior, enemy, "unknown_action"),
+		"정의에 없는 동작은 CombatActions.can_target이 거부함")
+	# 독안개 준비 판정은 check_ownership=false로 비용·자원만 본다.
+	_check(CombatActionRules.is_ready(archer, "fog", false) and not CombatActionRules.is_ready(archer, "fog"),
+		"독안개는 check_ownership=false일 때만 비소유 유닛의 자원을 준비됨으로 판정함")
+	archer.action_left = 0
+	_check(not CombatActionRules.is_ready(archer, "fog", false),
+		"독안개는 행동이 없으면 check_ownership=false여도 준비되지 않음")
 
 
 func _cost_unit(kind: CombatUnit.Kind, ally: bool) -> CombatUnit:
@@ -1270,6 +1443,7 @@ func _cost_unit(kind: CombatUnit.Kind, ally: bool) -> CombatUnit:
 
 func _run() -> void:
 	_test_action_cost_table()
+	_test_action_range_superset_table()
 	await _test_rock_roll()
 	await _test_rock_geometry()
 	await _test_rock_collisions()

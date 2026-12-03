@@ -620,38 +620,44 @@ func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if actor == null or not _can_act(actor):
 		return cells
-	match action:
-		"attack":
-			var attack_range: int = actor.get_attack_range()
-			if attack_range == 1:
-				for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-					if grid.is_floor(cell) and not grid.is_wall(cell) and grid.are_adjacent(actor.cell, cell):
-						cells.append(cell)
-			else:
-				for y: int in range(maxi(0, actor.cell.y - attack_range), mini(grid.map_size.y, actor.cell.y + attack_range + 1)):
-					for x: int in range(maxi(0, actor.cell.x - attack_range), mini(grid.map_size.x, actor.cell.x + attack_range + 1)):
-						var cell: Vector2i = Vector2i(x, y)
-						if grid.is_floor(cell) and not grid.is_wall(cell) and CombatGrid.in_range(actor.cell, cell, attack_range):
-							cells.append(cell)
-		"cross_slash", "steel_charge", "bow_bash", "shove":
+	match CombatActionRules.target_mode(action):
+		CombatActionRules.TargetMode.TARGET_UNIT:
+			return _range_cells_for(actor, action)
+		CombatActionRules.TargetMode.AIM_CELL:
+			return aim_cells(actor, action)
+		CombatActionRules.TargetMode.FACING:
 			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-				if grid.is_floor(cell) and not grid.is_wall(cell) and grid.are_adjacent(actor.cell, cell):
+				if _can_face(actor, action, cell):
 					cells.append(cell)
-		"jump":
-			cells.assign(jump_cells(actor).keys())
-		"moving_shot":
-			cells = moving_shot_cells(actor)
-		"oil_throw", "oil_bottle", "trick_arrow", "firework_arrow":
-			cells = aim_cells(actor, action)
-		"sweep":
-			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-				if can_sweep(actor, cell):
-					cells.append(cell)
-		"whistle":
-			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-				if can_whistle(actor, cell):
-					cells.append(cell)
+		CombatActionRules.TargetMode.MOVE:
+			if action == "jump":
+				cells.assign(jump_cells(actor).keys())
+			elif action == "moving_shot":
+				cells = moving_shot_cells(actor)
 	return cells
+
+
+func _range_cells_for(actor: CombatUnit, action: String) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var bounds: Vector2i = CombatActionRules.range_bounds(actor, action)
+	var kind: CombatActionRules.RangeKind = CombatActionRules.range_kind(action)
+	if kind == CombatActionRules.RangeKind.ADJACENT or (kind == CombatActionRules.RangeKind.WEAPON and bounds.y == 1):
+		for cell: Vector2i in CombatGrid.neighbors(actor.cell):
+			if grid.is_floor(cell) and not grid.is_wall(cell) and grid.are_adjacent(actor.cell, cell):
+				cells.append(cell)
+		return cells
+	if bounds.y < 0:
+		return cells
+	for y: int in range(maxi(0, actor.cell.y - bounds.y), mini(grid.map_size.y, actor.cell.y + bounds.y + 1)):
+		for x: int in range(maxi(0, actor.cell.x - bounds.y), mini(grid.map_size.x, actor.cell.x + bounds.y + 1)):
+			var cell: Vector2i = Vector2i(x, y)
+			if grid.is_floor(cell) and not grid.is_wall(cell) and CombatGrid.in_range(actor.cell, cell, bounds.y, bounds.x):
+				cells.append(cell)
+	return cells
+
+
+func _can_face(actor: CombatUnit, action: String, cell: Vector2i) -> bool:
+	return can_sweep(actor, cell) if action == "sweep" else can_whistle(actor, cell)
 
 
 func can_move(actor: CombatUnit, destination: Vector2i) -> bool:
@@ -726,9 +732,7 @@ func jump_reactors(actor: CombatUnit, destination: Vector2i) -> Array[CombatUnit
 	if actor == null or actor.disengaged or actor.stealthed:
 		return reactors
 	for reactor: CombatUnit in units:
-		if (_can_react(reactor) and reactor.is_ally != actor.is_ally
-			and CombatActionRules.is_ready(reactor, "opportunity")
-			and grid.leaves_reach(reactor, actor.cell, destination)):
+		if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, destination):
 			reactors.append(reactor)
 	return reactors
 
@@ -756,8 +760,7 @@ func _collect_move_opportunity(actor: CombatUnit, path: Array[Vector2i],
 		return
 	var remaining: Dictionary[CombatUnit, int] = {}
 	for reactor: CombatUnit in units:
-		if (_can_react(reactor) and reactor.is_ally != actor.is_ally
-			and CombatActionRules.is_ready(reactor, "opportunity")):
+		if _can_opportunity(reactor, actor):
 			remaining[reactor] = reactor.reaction_left
 	if remaining.is_empty():
 		return
@@ -830,8 +833,8 @@ func rock_landing(roll: CombatProps.RockRoll, target: CombatUnit) -> String:
 func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	from_cell: Vector2i = Vector2i(-1, -1), check_cover: bool = true) -> bool:
 	if (actor == null or target == null or target.hit_points <= 0
+		or action not in CombatActionRules.UNIT_TARGET_ACTIONS
 		or (actor.is_ally == target.is_ally and action != "shove")
-		or CombatActionRules.target_mode(action) != CombatActionRules.TargetMode.TARGET_UNIT
 		or not CombatActionRules.is_ready(actor, action)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
@@ -898,6 +901,17 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 		return not reachable_cells(actor).is_empty()
 	if not _can_act(actor):
 		return false
+	if action in CombatActionRules.UNIT_TARGET_ACTIONS:
+		for target: CombatUnit in units:
+			if can_target(actor, target, action):
+				return true
+		if action == "attack":
+			for prop: CombatGrid.Prop in grid.props:
+				if can_attack_prop(actor, prop):
+					return true
+		return false
+	if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
+		return CombatActionRules.is_ready(actor, action) and not aim_cells(actor, action).is_empty()
 	match action:
 		"sweep":
 			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
@@ -917,20 +931,10 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 			return not jump_cells(actor).is_empty()
 		"moving_shot":
 			return not moving_shot_cells(actor).is_empty()
-		"attack", "cross_slash", "steel_charge", "bow_bash", "shove", "pull":
-			for target: CombatUnit in units:
-				if can_target(actor, target, action):
-					return true
-			if action == "attack":
-				for prop: CombatGrid.Prop in grid.props:
-					if can_attack_prop(actor, prop):
-						return true
 		"second_wind", "potion":
 			return CombatActionRules.is_ready(actor, action) and actor.hit_points < actor.get_max_hit_points()
 		"holy_veil", "aegisal", "stealth", "battle_cry":
 			return CombatActionRules.is_ready(actor, action)
-		"oil_throw", "oil_bottle", "trick_arrow", "firework_arrow":
-			return CombatActionRules.is_ready(actor, action) and not aim_cells(actor, action).is_empty()
 		"disengage":
 			return CombatActionRules.is_ready(actor, action) and not actor.disengaged and actor.movement_left > 0
 	return false
@@ -1011,9 +1015,7 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		var origin: Vector2i = actor.cell
 		if not actor.disengaged and not actor.stealthed:
 			for reactor: CombatUnit in units:
-				if (_can_react(reactor) and reactor.is_ally != actor.is_ally
-					and CombatActionRules.is_ready(reactor, "opportunity")
-					and grid.leaves_reach(reactor, actor.cell, step)):
+				if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, step):
 					await _opportunity_attack(reactor, actor)
 					if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
 						break
@@ -1460,7 +1462,6 @@ func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not _can_act(actor) or not can_target(actor, target, "pull"):
 		return false
 	CombatActionRules.pay(actor, "pull")
-	actor.pull_cooldown = 2
 	last_attack = null
 	var dc: int = CombatActionRules.save_dc(actor, "pull")
 	logged.emit(tr("%s 만능팔: %s · DC %d") % [actor.get_display_name(), target.get_display_name(), dc])
@@ -1529,6 +1530,12 @@ func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
 ## 반응(기회 공격·반격)을 쓸 수 있는 유닛. 넘어지면 반응도 못 쓴다 (궁수 문서).
 func _can_react(reactor: CombatUnit) -> bool:
 	return reactor.hit_points > 0 and not reactor.is_stunned and not reactor.fallen
+
+
+## reactor가 actor의 이동·점프에 기회 공격으로 반응할 수 있는지.
+func _can_opportunity(reactor: CombatUnit, actor: CombatUnit) -> bool:
+	return (_can_react(reactor) and reactor.is_ally != actor.is_ally
+		and CombatActionRules.is_ready(reactor, "opportunity"))
 
 
 func _can_act(actor: CombatUnit) -> bool:
@@ -1819,8 +1826,8 @@ func cast_fog(caster: CombatUnit, cell: Vector2i) -> bool:
 	if area.is_empty():
 		return false
 	var dc: int = CombatActionRules.save_dc(caster, "fog")
-	# 독안개는 AI가 고른 시전자에게 쓰는 기본 동작이라 직업은 보지 않고 행동만 본다.
-	if caster.action_left == 0:
+	# 독안개는 AI가 고른 시전자에게 쓰는 기본 동작이라 직업 소속은 보지 않고 비용·자원만 확인한다.
+	if not CombatActionRules.is_ready(caster, "fog", false):
 		return false
 	CombatActionRules.pay(caster, "fog")
 	grounds.place_fog(caster, cell, area, dc)

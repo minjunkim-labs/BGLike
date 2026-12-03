@@ -9,9 +9,20 @@ const GROUPS: Array[Array] = [
 	["holy_veil", "steel_charge", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth"],
 	["opportunity", "counter", "reflex"]
 ]
+## 묶음의 자원과 함께 모두 소비하는 추가 비용 종류.
+enum ExtraCost {
+	NONE,
+	BONUS_ACTION,
+	MOVEMENT,
+	JUMP_MOVEMENT
+}
+
 ## 묶음의 자원과 함께 모두 소비하는 비용. 하나라도 부족하면 쓸 수 없다 (5-3). 점프의 이동력은 칸마다 다르다.
-const EXTRA_COSTS: Dictionary[String, String] = {
-	"cross_slash": "bonus_action", "steel_charge": "movement", "jump": "movement", "reflex": "movement"
+const EXTRA_COSTS: Dictionary[String, ExtraCost] = {
+	"cross_slash": ExtraCost.BONUS_ACTION,
+	"steel_charge": ExtraCost.MOVEMENT,
+	"jump": ExtraCost.JUMP_MOVEMENT,
+	"reflex": ExtraCost.MOVEMENT
 }
 static var NAMES: Dictionary[String, String] = {
 	"attack": TranslationServer.tr("공격"), "second_wind": TranslationServer.tr("숨 고르기"),
@@ -110,21 +121,47 @@ enum TargetMode {
 	AIM_CELL,
 	FACING,
 	SELF,
-	MOVE
+	MOVE,
+	NONE
 }
 
+## 동작의 사거리 계산 방식. 격자 대상 판정·사거리 칸 표시·호버 사거리 문구의 단일 기준이다.
+enum RangeKind {
+	NONE,
+	WEAPON,
+	ADJACENT,
+	FIXED,
+	AIM
+}
+
+## 유닛을 대상으로 지정하는 동작. CombatActions.can_target과 target_mode의 단일 기준이다.
+const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "cross_slash", "steel_charge", "bow_bash", "shove", "pull"]
 ## 대상 없이 바로 쓰는 동작.
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
-const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow"]
+const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog"]
 ## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
+## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
+const RANGE_KINDS: Dictionary[String, RangeKind] = {
+	"attack": RangeKind.WEAPON,
+	"opportunity": RangeKind.WEAPON,
+	"cross_slash": RangeKind.ADJACENT,
+	"steel_charge": RangeKind.ADJACENT,
+	"bow_bash": RangeKind.ADJACENT,
+	"shove": RangeKind.ADJACENT,
+	"counter": RangeKind.ADJACENT,
+	"spin": RangeKind.ADJACENT,
+	"pull": RangeKind.FIXED
+}
 
 
 ## 동작 이름에 대응하는 조준 방식을 돌려준다.
 static func target_mode(action: String) -> TargetMode:
+	if action in UNIT_TARGET_ACTIONS:
+		return TargetMode.TARGET_UNIT
 	if action in MOVE_ACTIONS:
 		return TargetMode.MOVE
 	if action in SELF_TARGET:
@@ -133,7 +170,30 @@ static func target_mode(action: String) -> TargetMode:
 		return TargetMode.AIM_CELL
 	if action in FACING_ACTIONS:
 		return TargetMode.FACING
-	return TargetMode.TARGET_UNIT
+	return TargetMode.NONE
+
+
+## 동작의 사거리 계산 방식을 돌려준다.
+static func range_kind(action: String) -> RangeKind:
+	if action in RANGE_KINDS:
+		return RANGE_KINDS[action]
+	if action in AIM_ACTIONS:
+		return RangeKind.AIM
+	return RangeKind.NONE
+
+
+## 동작의 최소·최대 맨해튼 사거리(Vector2i(min, max)). 거리 범위가 없는 동작은 Vector2i(-1, -1)이다.
+static func range_bounds(actor: CombatUnit, action: String) -> Vector2i:
+	match range_kind(action):
+		RangeKind.WEAPON:
+			return Vector2i(1, actor.get_attack_range())
+		RangeKind.ADJACENT:
+			return Vector2i(1, 1)
+		RangeKind.FIXED:
+			return FIXED_RANGES[action]
+		RangeKind.AIM:
+			return Vector2i(aim_min_range(action), aim_range(actor, action))
+	return Vector2i(-1, -1)
 ## 쓰면 은신이 풀리는 피해를 주는 공격 동작 (궁수 문서 「은신」). 이동·기름병 던지기·효시·애기살 급조는 풀지 않는다.
 const STEALTH_BREAKERS: Array[String] = ["attack", "trick_arrow", "firework_arrow", "bow_bash"]
 ## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 곡사·기준점(목표 칸)은 기본값이라 필드가 없다.
@@ -143,6 +203,10 @@ const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firewo
 ## 만능팔의 사거리 (몬스터 문서). 인접한 대상은 끌어올 필요가 없어 최소 2다.
 const PULL_MIN_RANGE: int = 2
 const PULL_RANGE: int = 4
+## 고정 맨해튼 사거리(Vector2i(최소, 최대)).
+const FIXED_RANGES: Dictionary[String, Vector2i] = {
+	"pull": Vector2i(PULL_MIN_RANGE, PULL_RANGE)
+}
 const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1}
 const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
 ## 사거리가 시전자의 힘 주사위 면 수 × 0.7 반올림인 칸 조준 동작 (궁수 문서, 기름병 던지기. #616에서 ÷ 2의 1.4배로 바꿈).
@@ -172,6 +236,9 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
 	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left"
 }
+## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.
+const COOLDOWNS: Dictionary[String, int] = {"pull": 2}
+const COOLDOWN_COUNTERS: Dictionary[String, StringName] = {"pull": &"pull_cooldown"}
 ## 물약 동작이 쓰는 아이템 종류(id). 이 동작의 남은 횟수는 그 종류의 물약 칸 수다(#575).
 const POTION_ITEM: Dictionary[String, String] = {"potion": "healing_potion", "oil_bottle": "oil_bottle"}
 ## 막 시작에 회복하는 횟수. 물약은 보유 개수라서 회복하지 않는다.
@@ -229,7 +296,7 @@ static func resource_of(action: String) -> CombatUnit.TurnResource:
 ## 칸에 그릴 비용 기호의 자원 번호(0 행동, 1 보조 행동, 2 반응). 묶음의 자원에 함께 쓰는 보조 행동을 잇고 이동력은 기호가 없다(#517).
 static func cost_marks(action: String) -> Array[int]:
 	var marks: Array[int] = [GROUPS.find_custom(func(group: Array) -> bool: return action in group)]
-	if EXTRA_COSTS.get(action) == "bonus_action":
+	if EXTRA_COSTS.get(action, ExtraCost.NONE) == ExtraCost.BONUS_ACTION:
 		marks.append(1)
 	return marks
 
@@ -286,41 +353,44 @@ enum Shortfall {
 }
 
 
-## 고정 이동력 비용. 점프는 칸 수와 오르는 높이로 정해져 CombatActions.jump_cells가 따로 본다.
+## 고정 이동력 비용. 점프(JUMP_MOVEMENT)는 칸 수와 오르는 높이로 정해져 CombatActions.jump_cells가 따로 본다.
 static func movement_cost(action: String) -> int:
-	return 1 if EXTRA_COSTS.get(action) == "movement" and action != "jump" else 0
+	return 1 if EXTRA_COSTS.get(action, ExtraCost.NONE) == ExtraCost.MOVEMENT else 0
 
 
 ## 직업·횟수·턴 자원·고정 추가 비용·쉬는 턴 가운데 처음으로 모자란 것. 모두 갖췄으면 NONE이다.
-static func shortfall(actor: CombatUnit, action: String) -> Shortfall:
+## check_ownership이 false면 직업 소속은 보지 않고 비용·횟수·쉬는 턴만 본다(AI가 직접 시전하는 독안개 등).
+static func shortfall(actor: CombatUnit, action: String, check_ownership: bool = true) -> Shortfall:
 	if uses_left(actor, action) == 0:
 		return Shortfall.USES
 	if (_resource_left(actor, resource_of(action)) == 0
-			or EXTRA_COSTS.get(action) == "bonus_action" and actor.bonus_action_left == 0):
+			or EXTRA_COSTS.get(action, ExtraCost.NONE) == ExtraCost.BONUS_ACTION and actor.bonus_action_left == 0):
 		return Shortfall.RESOURCE
 	if actor.movement_left < movement_cost(action):
 		return Shortfall.MOVEMENT
-	if not belongs_to(actor, action):
+	if check_ownership and not belongs_to(actor, action):
 		return Shortfall.NOT_OWNED
-	if action == "pull" and actor.pull_cooldown > 0:
+	if action in COOLDOWN_COUNTERS and int(actor.get(COOLDOWN_COUNTERS[action])) > 0:
 		return Shortfall.COOLDOWN
 	return Shortfall.NONE
 
 
 ## 비용 쪽으로 지금 쓸 수 있는지. 대상과 조준은 CombatActions가 따로 본다.
-static func is_ready(actor: CombatUnit, action: String) -> bool:
-	return shortfall(actor, action) == Shortfall.NONE
+static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = true) -> bool:
+	return shortfall(actor, action, check_ownership) == Shortfall.NONE
 
 
-## 동작의 비용을 낸다: 묶음의 턴 자원, 함께 쓰는 보조 행동·고정 이동력, 횟수(물약은 아이템). 점프의 이동력은 부른 쪽이 낸다.
+## 동작의 비용을 낸다: 묶음의 턴 자원, 함께 쓰는 보조 행동·고정 이동력, 횟수(물약은 아이템), 쉬는 턴. 점프의 이동력은 부른 쪽이 낸다.
 static func pay(actor: CombatUnit, action: String) -> void:
 	actor.spend_resource(resource_of(action))
-	if EXTRA_COSTS.get(action) == "bonus_action":
+	if EXTRA_COSTS.get(action, ExtraCost.NONE) == ExtraCost.BONUS_ACTION:
 		actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
 	var movement: int = movement_cost(action)
 	if movement > 0:
 		actor.spend_movement(movement)
 	spend_use(actor, action)
+	if action in COOLDOWNS:
+		actor.set(COOLDOWN_COUNTERS[action], COOLDOWNS[action])
 
 
 static func _resource_left(actor: CombatUnit, resource: CombatUnit.TurnResource) -> int:
@@ -354,9 +424,11 @@ static func cost_text(action: String) -> String:
 	if action not in EXTRA_COSTS:
 		return ""
 	var names: Array[String] = [TranslationServer.tr("행동 1"), TranslationServer.tr("보조 행동 1"), TranslationServer.tr("반응 1")]
-	var extra: String = {"bonus_action": TranslationServer.tr("보조 행동 1"), "movement": TranslationServer.tr("이동력 1")}[EXTRA_COSTS[action]]
-	if action == "jump":
-		extra = TranslationServer.tr("이동력(칸 수와 오르는 높이)")
+	var extra: String = {
+		ExtraCost.BONUS_ACTION: TranslationServer.tr("보조 행동 1"),
+		ExtraCost.MOVEMENT: TranslationServer.tr("이동력 1"),
+		ExtraCost.JUMP_MOVEMENT: TranslationServer.tr("이동력(칸 수와 오르는 높이)")
+	}[EXTRA_COSTS[action]]
 	return TranslationServer.tr("비용: %s + %s") % [names[resource_of(action)], extra]
 
 
@@ -406,81 +478,106 @@ static func passive_icon_of(passive: String) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
+## 호버의 사거리 줄. range_kind·range_bounds·target_mode에서 만든다.
+static func range_text(actor: CombatUnit, action: String) -> String:
+	match action:
+		"sweep":
+			return TranslationServer.tr("사거리: 정면 반달 5칸")
+		"whistle":
+			return TranslationServer.tr("사거리: 상하좌우 한 방향의 세 줄 띠")
+		"jump":
+			return TranslationServer.tr("사거리: 1~2칸")
+		"reflex":
+			return TranslationServer.tr("사거리: 자신, 이동 상하좌우 1칸")
+		"battle_cry":
+			return TranslationServer.tr("사거리: 모든 아군")
+	match range_kind(action):
+		RangeKind.WEAPON:
+			var attack_range: int = range_bounds(actor, action).y
+			return TranslationServer.tr("사거리: 인접1칸") if attack_range == 1 else TranslationServer.tr("사거리: 1~%d칸") % attack_range
+		RangeKind.ADJACENT:
+			return TranslationServer.tr("사거리: 인접1칸")
+		RangeKind.FIXED:
+			var bounds: Vector2i = range_bounds(actor, action)
+			return TranslationServer.tr("사거리: %d~%d칸") % [bounds.x, bounds.y]
+		RangeKind.AIM:
+			var bounds: Vector2i = range_bounds(actor, action)
+			if bounds.x == 0 and AIM_RADII.get(action, 0) == 1:
+				return TranslationServer.tr("사거리: 0~%d칸 곡사, 반경 1") % bounds.y
+			return TranslationServer.tr("사거리: 1~%d칸 곡사") % bounds.y
+	if target_mode(action) == TargetMode.SELF:
+		return TranslationServer.tr("사거리: 자신")
+	return ""
+
+
 ## 호버의 사거리·피해 또는 회복·판정 줄. 현재 장비의 명중·피해 보정을 반영한다.
 ## 회전회오리는 units 가운데 살아 있는 반대편 유닛마다 내성 성공률을 더한다.
 static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] = []) -> String:
-	var melee: bool = actor.get_attack_range() == 1
+	var range_line: String = range_text(actor, action)
 	var weapon: String = damage_text(actor, action)
 	var hit: String = TranslationServer.tr("%s %+d 대 AC") % [CombatUnit.ability_text(actor, actor.get_attack_ability()),
 		actor.get_hit_bonus()]
 	var lines: Array[String] = []
 	match action:
 		"attack", "opportunity", "cross_slash", "steel_charge":
-			lines = [TranslationServer.tr("사거리: 인접1칸") if melee else TranslationServer.tr("사거리: 1~%d칸") % actor.get_attack_range(), weapon,
-				TranslationServer.tr("판정: %s") % hit]
+			lines = [range_line, weapon, TranslationServer.tr("판정: %s") % hit]
 		"sweep":
 			var bonus: int = damage_bonus(actor, action)
-			lines = [TranslationServer.tr("사거리: 정면 반달 5칸"), TranslationServer.tr("피해: %s ÷2 올림%s") % [
+			lines = [range_line, TranslationServer.tr("피해: %s ÷2 올림%s") % [
 				CombatUnit.ability_text(actor, damage_ability(actor, action)),
 				"" if bonus == 0 else " %+d" % bonus], TranslationServer.tr("판정: 대상마다 %s") % hit]
 		"counter":
 			var counter_bonus: int = damage_bonus(actor, action)
-			lines = [TranslationServer.tr("사거리: 인접1칸"), TranslationServer.tr("피해: %s%s") % [
+			lines = [range_line, TranslationServer.tr("피해: %s%s") % [
 				CombatUnit.ability_text(actor, damage_ability(actor, action)),
 				"" if counter_bonus == 0 else "%+d" % counter_bonus], TranslationServer.tr("판정: 없음(반드시 명중)")]
 		"bow_bash":
 			var bash_hit: String = TranslationServer.tr("%s %+d 대 AC") % [
 				CombatUnit.ability_text(actor, hit_ability(actor, action)), actor.get_hit_bonus()]
-			lines = [TranslationServer.tr("사거리: 인접1칸"), weapon, TranslationServer.tr("판정: %s, 명중하면 1칸 밀침") % bash_hit]
+			lines = [range_line, weapon, TranslationServer.tr("판정: %s, 명중하면 1칸 밀침") % bash_hit]
 		"aegisal":
-			lines = [TranslationServer.tr("사거리: 자신"), TranslationServer.tr("애기살 %d발 남음") % actor.aegisal_left,
+			lines = [range_line, TranslationServer.tr("애기살 %d발 남음") % actor.aegisal_left,
 				TranslationServer.tr("판정: 없음")]
-		"shove":
-			lines = [TranslationServer.tr("사거리: 인접1칸"), TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀") % [
+		"shove", "pull":
+			lines = [range_line, TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀") % [
 				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
-		"pull":
-			lines = [TranslationServer.tr("사거리: %d~%d칸") % [PULL_MIN_RANGE, PULL_RANGE], TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀") % [
-				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
-		"jump":
-			lines = [TranslationServer.tr("사거리: 1~2칸"), TranslationServer.tr("판정: 없음")]
+		"jump", "disengage":
+			lines = [range_line, TranslationServer.tr("판정: 없음")]
 		"reflex":
-			lines = [TranslationServer.tr("사거리: 자신, 이동 상하좌우 1칸"), TranslationServer.tr("판정: 없음(명중이 확정된 공격)")]
+			lines = [range_line, TranslationServer.tr("판정: 없음(명중이 확정된 공격)")]
 		"stealth":
-			lines = [TranslationServer.tr("사거리: 자신"), TranslationServer.tr("효과: 다음 내 턴 시작까지 지정 불가"),
+			lines = [range_line, TranslationServer.tr("효과: 다음 내 턴 시작까지 지정 불가"),
 				TranslationServer.tr("판정: 없음")]
 		"oil_throw", "oil_bottle":
-			lines = [TranslationServer.tr("사거리: 1~%d칸 곡사") % aim_range(actor, action),
-				TranslationServer.tr("효과: 기름 장판 십자 5칸, 3턴"), TranslationServer.tr("판정: 없음")]
+			lines = [range_line, TranslationServer.tr("효과: 기름 장판 십자 5칸, 3턴"), TranslationServer.tr("판정: 없음")]
 		"trick_arrow":
-			lines = [TranslationServer.tr("사거리: 1~%d칸 곡사") % aim_range(actor, action),
+			lines = [range_line,
 				TranslationServer.tr("피해: 지능 d%d 굴림 값(명중하면)") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
 				TranslationServer.tr("판정: %s 대 AC, 속성은 명중과 무관") % CombatUnit.ability_name(hit_ability(actor, action))]
 		"firework_arrow":
 			var firework_ability: CombatUnit.Ability = damage_ability(actor, action)
 			var firework_modifier: int = actor.get_ability_modifier(firework_ability)
-			lines = [TranslationServer.tr("사거리: 0~%d칸 곡사, 반경 1") % aim_range(actor, action),
+			lines = [range_line,
 				TranslationServer.tr("피해: 솜씨 d%d 두 번의 합%s") % [
 					actor.get_ability_sides(firework_ability),
 					"" if firework_modifier == 0 else " %+d" % firework_modifier],
 				TranslationServer.tr("판정: 대상의 민첩 내성 대 DC %d, 성공하면 피해 절반") % save_dc(actor, action)]
 		"whistle":
-			lines = [TranslationServer.tr("사거리: 상하좌우 한 방향의 세 줄 띠"),
+			lines = [range_line,
 				TranslationServer.tr("효과: 실패하면 산만함 %d턴, 피해 없음") % DISTRACTION_TURNS,
 				TranslationServer.tr("판정: 대상의 의지 내성 대 DC %d") % save_dc(actor, action)]
 		"second_wind":
-			lines = [TranslationServer.tr("사거리: 자신"), TranslationServer.tr("회복: 1d10+1"), TranslationServer.tr("판정: 없음")]
+			lines = [range_line, TranslationServer.tr("회복: 1d10+1"), TranslationServer.tr("판정: 없음")]
 		"potion":
-			lines = [TranslationServer.tr("사거리: 자신"), TranslationServer.tr("회복: 2d4+2"), TranslationServer.tr("판정: 없음")]
-		"disengage":
-			lines = [TranslationServer.tr("사거리: 자신"), TranslationServer.tr("판정: 없음")]
+			lines = [range_line, TranslationServer.tr("회복: 2d4+2"), TranslationServer.tr("판정: 없음")]
 		"holy_veil":
-			lines = [TranslationServer.tr("사거리: 자신"), TranslationServer.tr("방어막: %s") % CombatUnit.ability_text(actor, CombatUnit.Ability.HEALTH),
+			lines = [range_line, TranslationServer.tr("방어막: %s") % CombatUnit.ability_text(actor, CombatUnit.Ability.HEALTH),
 				TranslationServer.tr("판정: 없음")]
 		"battle_cry":
-			lines = [TranslationServer.tr("사거리: 모든 아군"), TranslationServer.tr("명중 보너스: %s") % CombatUnit.ability_text(actor, CombatUnit.Ability.WILL),
+			lines = [range_line, TranslationServer.tr("명중 보너스: %s") % CombatUnit.ability_text(actor, CombatUnit.Ability.WILL),
 				TranslationServer.tr("판정: 없음")]
 		"spin":
-			lines = [TranslationServer.tr("사거리: 인접1칸"), weapon, TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 피해 절반") % [
+			lines = [range_line, weapon, TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 피해 절반") % [
 				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
 			var chances: Array[String] = []
 			for unit: CombatUnit in units:
