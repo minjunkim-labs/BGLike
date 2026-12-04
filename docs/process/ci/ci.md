@@ -74,4 +74,4 @@ Godot 워크플로의 별도 알림 작업은 정책 또는 게임 검사 실패
 정상 실행마다 별도 runner를 할당하거나 제목 수정·검토자 요청마다 반복 알림을 보내지 않습니다.
 알림 작업은 PR 코드를 checkout하거나 실행하지 않습니다. 외부 fork에는 Secret 알림을 실행하지 않습니다.
 
-GitHub Claude workflow는 사용하지 않습니다. 로컬 독립 리뷰·필요한 보안 리뷰는 [협업 규칙](../workflow.md)을 따릅니다.
+GitHub Claude는 `baseline.py cross-review`가 다는 `@claude review` 댓글로 `.github/workflows/claude-review.yml`이 돌립니다. 로컬 독립 리뷰·필요한 보안 리뷰는 [협업 규칙](../workflow.md)을 따릅니다.
