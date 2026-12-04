@@ -38,7 +38,7 @@ repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입�
 - 코드를 바꾸는 일은 Issue부터 엽니다. 본문에 **목표, 완료 조건, 관련 문서 링크**를 적습니다. 양식이 자동으로 뜹니다. 문서나 설정만 바꾸는 작은 작업은 Issue 없이 PR만 열어도 됩니다.
 - 본문은 처음 합의한 기록이므로 **고치지 않습니다.** 바뀐 것은 코멘트로 쌓습니다. 범위가 크게 바뀌면 새 Issue를 열고 옛 Issue는 링크를 남기고 닫습니다.
 - 열린 Issue 목록이 곧 작업판입니다. 보드, 마일스톤은 쓰지 않습니다.
-- 실제 자동 AI 리뷰만 GitHub workflow·App·리뷰 설정에서 확인하고 이 저장소 범위에서 정리합니다. GitHub Claude workflow는 사용하지 않습니다. 로컬 독립 리뷰와 직접 수정을 유지합니다. 계정 탐색과 다른 저장소 연결 변경은 제외합니다. [협업 규칙](docs/process/workflow.md)을 따릅니다.
+- 실제 자동 AI 리뷰만 GitHub workflow·App·리뷰 설정에서 확인하고 이 저장소 범위에서 정리합니다. GitHub Claude는 `baseline.py cross-review`가 다는 `@claude review` 댓글로 도는 `claude-review.yml`만 씁니다. 로컬 독립 리뷰와 직접 수정을 유지합니다. 계정 탐색과 다른 저장소 연결 변경은 제외합니다. [협업 규칙](docs/process/workflow.md)을 따릅니다.
 
 ## 5. 코멘트
 
@@ -114,7 +114,7 @@ repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입�
 | squash merge만 허용, 병합 후 브랜치 삭제 | 저장소 설정 |
 | Godot import·메인 장면·전투 회귀 검사 | GitHub Actions `godot`. 문서만 바뀌면 엔진 작업은 생략 |
 | PR·CI 알림 | `#github-알림` Discord 웹훅 |
-| GitHub AI 리뷰 | GitHub Claude workflow는 사용하지 않음. 자동 리뷰는 현재 GitHub 연결·설정에서 실제 연결만 정리. 다른 저장소·계정 연결은 유지 |
+| GitHub AI 리뷰 | GitHub Claude는 `@claude review` 댓글로 도는 `claude-review.yml`만 씀. 자동 리뷰는 현재 GitHub 연결·설정에서 실제 연결만 정리. 다른 저장소·계정 연결은 유지 |
 | 로컬 리뷰 / 회고 | 다른 컨텍스트에서 `REVIEW.md` 기준, 민감한 파일이면 Security 추가 / 사용자 요청 시 Matt Pocock retro |
 | Issue·PR 양식 | `.github/` 템플릿 |
 
