@@ -113,7 +113,7 @@ ChatGPT·Codex Cloud 계정 설정과 서비스의 저장소 목록 탐색은 �
 
 **GitHub의 추가 Claude 리뷰**
 
-소유자가 2026-12-04에 `.github/workflows/claude-review.yml` 도입을 정했습니다. 이 workflow는 `baseline.py cross-review`가 PR에 다는 `@claude review` 댓글로 돕니다. 쓰기 권한이 있는 사용자의 요청만 실행하고, 리뷰 전용이라 편집·커밋 도구를 막습니다. 라벨로는 Claude 리뷰를 요청하지 않습니다. 로컬 독립 리뷰·직접 수정·최종 CI를 기본 흐름으로 사용합니다. Security 검토는 필요하다고 판단할 때 [독립 리뷰 절차](../agents/review.md)로 합니다.
+소유자가 2026-12-04에 `.github/workflows/claude-review.yml` 도입을 정했습니다([PR #872](https://github.com/minjunkim-labs/BGLike/pull/872)에서 diff를 읽고 병합). 이 workflow는 `baseline.py cross-review`가 PR에 다는 `@claude review` 댓글로 돕니다. 쓰기 권한이 있는 사용자의 요청만 실행하고, 리뷰 전용이라 편집·커밋 도구를 막습니다. 라벨로는 Claude 리뷰를 요청하지 않습니다. 로컬 독립 리뷰·직접 수정·최종 CI를 기본 흐름으로 사용합니다. Security 검토는 필요하다고 판단할 때 [독립 리뷰 절차](../agents/review.md)로 합니다.
 
 **Codex의 GitHub 연결 확인**
 
