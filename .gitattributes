@@ -1,4 +1,5 @@
 * text=auto eol=lf
+.claude/skills/** -whitespace
 
 # Binary source assets kept in Git LFS. Exported PNG and OGG stay in Git.
 *.aseprite filter=lfs diff=lfs merge=lfs -text
