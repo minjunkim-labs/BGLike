@@ -159,9 +159,10 @@ func _measure(map: CombatMap, actor: CombatUnit, portraits: Dictionary, skill_bu
 	var longest_length: int = 0
 	for action: String in CombatActionRules.NAMES:
 		var button: Button = (hud.get("_actions") as Dictionary)[action] as Button
-		if button in skill_buttons and hud.action_tooltip_text(action).length() > longest_length:
+		var tip_length: int = hud.action_tooltip_text(action).length()
+		if button in skill_buttons and tip_length > longest_length:
 			longest = button
-			longest_length = button.tooltip_text.length()
+			longest_length = tip_length
 	measured["tooltips"] = {}
 	await _hover_capture("skill-hover", "skill", longest, center)
 	await _hover_capture("portrait-hover", "portrait", portraits[actor] as Button, center)

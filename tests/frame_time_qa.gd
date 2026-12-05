@@ -97,6 +97,7 @@ func _run() -> void:
 		_fail("no reachable destination for stage %d" % stage_index)
 		return
 	process_frame.connect(_sample)
+	updates_this_frame = 0
 	recording = true
 	last_usec = Time.get_ticks_usec()
 	await _frames(120)
@@ -115,6 +116,7 @@ func _run() -> void:
 			_fail("cannot move to %s on trip %d" % [str(destination), trip])
 			return
 		steps += actions.grid.path_to(actor, destination).size()
+		updates_this_frame = 0
 		recording = true
 		last_usec = Time.get_ticks_usec()
 		var moving: Array[bool] = [true]
@@ -178,6 +180,7 @@ func _run_scenario(scenario: String, battle: Node, actor: CombatUnit, stage_inde
 	var attacks: int = 0
 	if scenario == "fast":
 		_press_space(true)
+	updates_this_frame = 0
 	recording = true
 	last_usec = Time.get_ticks_usec()
 	match scenario:
@@ -218,6 +221,7 @@ func _run_scenario(scenario: String, battle: Node, actor: CombatUnit, stage_inde
 					recording = false
 					battle.call("_update_turn_ui")
 					await process_frame
+					updates_this_frame = 0
 					recording = true
 					last_usec = Time.get_ticks_usec()
 					await actions.attack(actor, target)
@@ -276,6 +280,7 @@ func _fail(message: String) -> void:
 
 func _sample() -> void:
 	if not recording:
+		updates_this_frame = 0
 		return
 	var now: int = Time.get_ticks_usec()
 	samples.append(now - last_usec)
