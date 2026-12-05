@@ -1522,6 +1522,7 @@ func _run() -> void:
 	await _test_scrap_robot_stun_immunity()
 	await _test_scrap_robot_opportunity()
 	await _test_movement()
+	await _test_move_changed_count()
 	await _test_height_movement()
 	_test_jump_path()
 	_test_jump_height_path()
@@ -2561,6 +2562,31 @@ func _test_movement() -> void:
 	_check(await f.actions.move_to(actor, Vector2i(4, 7)), "이동을 나눠서 실행")
 	_check(actor.movement_left == 1 and actor.action_left == 1 and actor.bonus_action_left == 1,
 		"나눈 이동은 누적 비용만 쓰며 행동 자원은 유지")
+
+
+## #840: 이동 한 번의 changed는 시작 1 + 중간 칸 + 끝 1이다. 마지막 칸은 _finish의 알림에 맡긴다.
+func _test_move_changed_count() -> void:
+	var f: Fixture = _fixture()
+	var actor: CombatUnit = f.units[0]
+	f.units[2].cell = Vector2i(9, 0)
+	f.units[3].cell = Vector2i(9, 1)
+	var changes: Array[int] = [0]
+	f.actions.changed.connect(func() -> void: changes[0] += 1)
+	var path: Array[Vector2i] = f.actions.grid.path_to(actor, Vector2i(4, 7))
+	_check(path.size() == 3, "이동 알림 fixture: 3칸 경로")
+	_check(await f.actions.move_to(actor, Vector2i(4, 7)) and actor.cell == Vector2i(4, 7), "3칸 이동 실행")
+	_check(changes[0] == path.size() + 1, "N칸 이동의 changed는 N+1번: %d번" % changes[0])
+	_check(not f.actions.busy, "이동이 끝난 마지막 알림은 busy가 풀린 상태")
+	# 기름 칸을 떠나다 미끄러져 첫 칸도 못 가면 칸 알림이 없다: 시작 1 + 넘어짐 상태 1 + 끝 1이다.
+	var slipper: CombatUnit = f.units[1]
+	slipper.cell = Vector2i(1, 1)
+	f.turns.select_unit(slipper)
+	_check(f.actions.create_oil(f.units[0], slipper.cell), "미끌거림 fixture: 기름 장판")
+	f.actions.dice = _dice_for([1], [slipper.get_ability_sides(CombatUnit.Ability.FINESSE)])
+	changes[0] = 0
+	_check(await f.actions.move_to(slipper, Vector2i(1, 3)) and slipper.fallen and slipper.cell == Vector2i(1, 1),
+		"미끌거림 실패는 칸을 떠나지 못하고 넘어진다")
+	_check(changes[0] == 3, "미끄러져 멈춘 이동은 칸 알림 없이 시작·넘어짐·끝 3번: %d번" % changes[0])
 
 
 func _test_height_movement() -> void:

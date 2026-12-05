@@ -95,6 +95,7 @@ func _run() -> void:
 	await _test_camera()
 	await _test_zoomed_occlusion()
 	await _test_camera_during_enemy_turn()
+	await _test_enemy_turn_single_ui_update()
 	await _test_camera_follow_turn()
 	await _test_camera_follow_switch()
 	await _test_camera_follow_hand()
@@ -3588,6 +3589,57 @@ func _test_camera_during_enemy_turn() -> void:
 	for index: int in range(units.size()):
 		units[index].cell = saved_cells[index]
 	camera.reset()
+	_reset_units()
+	battle.call("_update_turn_ui")
+	await process_frame
+
+
+## #840: 적 턴이 끝나 다음 차례로 넘어가는 프레임에 화면 갱신(_update_turn_ui)은 한 번만 돈다.
+func _test_enemy_turn_single_ui_update() -> void:
+	_check(battle.has_signal("turn_ui_updated"), "battle은 화면 갱신마다 turn_ui_updated를 알림")
+	if not battle.has_signal("turn_ui_updated"):
+		return
+	var saved_dice: CombatDice = actions.dice
+	var saved_cells: Array = units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell)
+	actions.dice = CombatDice.new()
+	actions.dice.seed = 840
+	_reset_units()
+	units[0].cell = Vector2i(0, 0)
+	units[1].cell = Vector2i(1, 0)
+	units[2].cell = Vector2i(8, 9)
+	units[3].cell = Vector2i(9, 9)
+	battle.call("_update_turn_ui")
+	turns.end_turn()
+	turns.end_turn()
+	var in_frame: Array[int] = [0]
+	var most: Array[int] = [0]
+	var total: Array[int] = [0]
+	var count_update: Callable = func() -> void:
+		in_frame[0] += 1
+		total[0] += 1
+		most[0] = maxi(most[0], in_frame[0])
+	var reset_frame: Callable = func() -> void: in_frame[0] = 0
+	battle.connect("turn_ui_updated", count_update)
+	process_frame.connect(reset_frame)
+	battle.set_process(true)
+	var waited: float = 0.0
+	await process_frame
+	while (battle.get("_enemy_turn_running") or not turns.current_unit.is_ally) and waited < 10.0:
+		await create_timer(0.05).timeout
+		waited += 0.05
+	await process_frame
+	battle.set_process(false)
+	battle.disconnect("turn_ui_updated", count_update)
+	process_frame.disconnect(reset_frame)
+	_check(turns.current_unit.is_ally and total[0] > 0, "적 턴이 끝나 아군 차례로 돌아옴: 갱신 %d회" % total[0])
+	_check(most[0] == 1, "한 프레임의 화면 갱신은 한 번이다: 최대 %d회" % most[0])
+	_check(turns.current_unit.is_selected and battle.get("_turn_tile_unit") == turns.current_unit
+		and hud.round_label.text.begins_with(tr("라운드 %d") % turns.round_number),
+		"갱신을 묶어도 마지막 상태는 같다: 선택·발밑 표시·라운드 문구")
+	Engine.time_scale = 1.0
+	actions.dice = saved_dice
+	for index: int in range(units.size()):
+		units[index].cell = saved_cells[index]
 	_reset_units()
 	battle.call("_update_turn_ui")
 	await process_frame

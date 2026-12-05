@@ -15,6 +15,8 @@ const VICTORY_DELAY: float = 0.4
 
 ## 자동 저장을 마친 뒤. 검사가 저장한 순간의 상태를 비교한다.
 signal autosaved
+## 화면 전체 갱신(_update_turn_ui)을 한 번 마칠 때마다. 검사와 프레임 측정이 갱신 횟수를 센다.
+signal turn_ui_updated
 
 @export var stages: Array[CombatStage] = []
 ## 파티 명단. `_ready()`가 이 순서대로 아군 노드를 만든다. 스테이지의 `ally_cells`도 이 순서다.
@@ -33,6 +35,9 @@ var turns: CombatTurns = CombatTurns.new()
 var actions: CombatActions = CombatActions.new()
 var enemy_ai: CombatEnemyAi = CombatEnemyAi.new()
 var _enemy_turn_running: bool = false
+## _batch_turn_ui 안에서 요청된 화면 갱신을 끝에 한 번만 하려고 세는 값.
+var _ui_batch: int = 0
+var _ui_dirty: bool = false
 var _enemy_shown: bool = false
 var _enemy_acted: bool = false
 var selection: CombatSelection = CombatSelection.new()
@@ -463,10 +468,11 @@ func _play_enemy_turn(actor: CombatUnit) -> void:
 	_replay_actions = 0
 	actions.replay_answers.clear()
 	_turn_start = {}
-	if not actions.is_over() and turns.current_unit == actor:
-		turns.end_turn()
-	_enemy_turn_running = false
-	_update_turn_ui()
+	_batch_turn_ui(func() -> void:
+		if not actions.is_over() and turns.current_unit == actor:
+			turns.end_turn()
+		_enemy_turn_running = false
+		_update_turn_ui())
 
 
 ## 적 행동 하나가 끝날 때마다 AI가 부른다. 저장한 뒤, 이동·공격하지 않은 적 행동 뒤에는 기다리지 않는다.
@@ -535,7 +541,7 @@ func _on_unit_selected(unit: CombatUnit) -> void:
 func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
-		turns.end_turn()
+		_batch_turn_ui(turns.end_turn)
 
 
 func _on_action_selected(action: String) -> void:
@@ -1061,7 +1067,20 @@ func _follow_turn_tile(unit: CombatUnit, cell: Vector2i) -> void:
 		map.show_turn_tile(cell, false)
 
 
+## work 안에서 요청된 화면 갱신을 끝에 한 번만 한다. work 안에 await를 두지 않는다(갱신이 늦어진다).
+func _batch_turn_ui(work: Callable) -> void:
+	_ui_batch += 1
+	work.call()
+	_ui_batch -= 1
+	if _ui_batch == 0 and _ui_dirty:
+		_update_turn_ui()
+
+
 func _update_turn_ui() -> void:
+	if _ui_batch > 0:
+		_ui_dirty = true
+		return
+	_ui_dirty = false
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
 		not waiting_for_start and not preparation.visible and not actions.is_over())
@@ -1118,3 +1137,4 @@ func _update_turn_ui() -> void:
 	# 이어하기는 장면을 연 뒤에 정비 화면을 다시 열므로, 그 프레임이 끝난 마지막 상태로 곡을 고른다.
 	_sync_music.call_deferred()
 	queue_redraw()
+	turn_ui_updated.emit()

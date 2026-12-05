@@ -1025,7 +1025,8 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	actor.moving_shot_ready = false
 	changed.emit()
 	var moved: int = 0
-	for step: Vector2i in path:
+	for index: int in range(path.size()):
+		var step: Vector2i = path[index]
 		if actor.hit_points <= 0 or is_over():
 			break
 		# 기름 칸을 떠나기 직전에 미끌거림을 먼저 굴린다. 실패하면 이동이 취소되어 칸을 떠나지 않으므로 기회 공격도 없다.
@@ -1052,7 +1053,9 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		# 들어간 기름 칸에서 넘어졌으면 이동은 거기서 멈춘다.
 		if actor.fallen:
 			break
-		changed.emit()
+		# 마지막 칸의 알림은 _finish가 busy를 푼 뒤 한 번만 한다.
+		if index < path.size() - 1:
+			changed.emit()
 	logged.emit(tr_n("%s 이동: %d칸, 남은 이동 %d", "%s 이동: %d칸, 남은 이동 %d", moved) % [actor.get_display_name(), moved, actor.movement_left])
 	_finish()
 	return true
