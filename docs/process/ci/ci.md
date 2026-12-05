@@ -76,4 +76,5 @@ Godot 워크플로의 별도 알림 작업은 정책 또는 게임 검사 실패
 
 GitHub Claude는 `baseline.py cross-review`가 다는 `@claude review` 댓글로 `.github/workflows/claude-review.yml`이 돌립니다. 로컬 독립 리뷰·필요한 보안 리뷰는 [협업 규칙](../workflow.md)을 따릅니다.
 
-`.github/workflows/merge-queue-dequeued.yml`은 PR이 머지 큐에서 빠지면 이유와 실패한 job을 PR에 댓글로 남깁니다(repo-baseline v2.8.2 사본, 아직 실제로 돌려 보지 않았습니다).
+`.github/workflows/merge-queue-dequeued.yml`은 PR이 머지 큐에서 빠지면 GitHub이 준 이유와, 그 PR의 마지막 merge group 실행에서 실패·취소·시간 초과로 끝난 job을 PR에 댓글로 남깁니다(repo-baseline v2.8.2 사본, 아직 실제로 돌려 보지 않았습니다).
+충돌이 있는 PR에서는 이 workflow가 돌지 않고, fork PR에서는 토큰이 읽기 전용이라 댓글을 달지 못하며, 큐를 떠나 병합된 PR에는 댓글을 달지 않습니다.
