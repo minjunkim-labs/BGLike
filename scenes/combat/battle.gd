@@ -619,19 +619,21 @@ func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_uni
 	_cover_hover_screen = screen_position
 	_cover_hover_unit = hovered_unit
 	_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
-	_refresh_cover_hover()
+	_refresh_cover_hover(false)
 
 
-func _refresh_cover_hover() -> void:
+## 마우스 아래 유닛·사물을 다시 찾는다. 마우스가 막 움직여 호출자가 이미 구한 값이면 recompute를 false로 재사용한다(#840).
+func _refresh_cover_hover(recompute: bool = true) -> void:
 	if not _direct_fire_active() or _cover_hover_screen == Vector2.INF:
 		_cover_hover_unit = null
 		_cover_hover_prop = null
 		map.clear_cover_line()
 		hud.hide_cover_reason()
 		return
-	var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
-	_cover_hover_unit = _hovered_unit_at(world_position)
-	_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
+	if recompute:
+		var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
+		_cover_hover_unit = _hovered_unit_at(world_position)
+		_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
 	var hover: CombatSelection.CoverHover = selection.evaluate_cover_hover(
 		turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop)
 	if hover.active:

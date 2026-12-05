@@ -64,6 +64,7 @@ func _run() -> void:
 	_test_unit_art()
 	_test_warrior()
 	await _test_ability_panel_tooltips()
+	await _test_action_tooltip_lazy()
 	await _test_cost_slot_and_face()
 	_test_passive_slot_and_number_colors()
 	await _test_resources()
@@ -1133,14 +1134,14 @@ func _test_archer_and_enemy() -> void:
 		and not (buttons["opportunity"] as Button).visible and not (buttons["counter"] as Button).visible,
 		"궁수 반응 컨테이너는 반사신경 버튼만 표시")
 	_check((buttons["reflex"] as Button).text.is_empty() and (buttons["reflex"] as Button).icon == CombatActionRules.icon_of("reflex")
-		and (buttons["reflex"] as Button).icon != null and "반응 1 + 이동력 1" in (buttons["reflex"] as Button).tooltip_text,
-		"반사신경은 아이콘을 보이고 호버에 비용: " + (buttons["reflex"] as Button).tooltip_text)
+		and (buttons["reflex"] as Button).icon != null and "반응 1 + 이동력 1" in hud.action_tooltip_text("reflex"),
+		"반사신경은 아이콘을 보이고 호버에 비용: " + hud.action_tooltip_text("reflex"))
 	for action: String in ["attack", "aegisal", "bow_bash", "jump", "stealth"]:
 		_check((buttons[action] as Button).visible, "궁수 스킬 표시: " + action)
 	_check((buttons["stealth"] as Button).text.is_empty() and (buttons["stealth"] as Button).icon == CombatActionRules.icon_of("stealth")
-		and (buttons["stealth"] as Button).icon != null and "전투마다 1회 · 1회 남음" in (buttons["stealth"] as Button).tooltip_text
-		and (buttons["stealth"] as Button).tooltip_text.begins_with("은신\n"),
-		"은신은 아이콘을 보이고 호버에 횟수: " + (buttons["stealth"] as Button).tooltip_text)
+		and (buttons["stealth"] as Button).icon != null and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("stealth")
+		and hud.action_tooltip_text("stealth").begins_with("은신\n"),
+		"은신은 아이콘을 보이고 호버에 횟수: " + hud.action_tooltip_text("stealth"))
 	_check(not (buttons["cross_slash"] as Button).visible and not (buttons["disengage"] as Button).visible,
 		"궁수 스킬만 표시")
 	_check(battle.call("preview_enemy", units[2]), "적 미리보기 연결")
@@ -1959,15 +1960,15 @@ func _test_guidance() -> void:
 	var buttons: Dictionary = hud.get("_actions")
 	_check(not hud.has_node("ActionHelp") and not hud.has_node("InputHint"),
 		"좌측 고정 설명과 우측 조작 안내 제거")
-	_check("인접한 적을 기본 공격합니다." in (buttons["attack"] as Button).tooltip_text
-		and "지금 사용 불가" in (buttons["attack"] as Button).tooltip_text,
+	_check("인접한 적을 기본 공격합니다." in hud.action_tooltip_text("attack")
+		and "지금 사용 불가" in hud.action_tooltip_text("attack"),
 		"공격 버튼 호버에 효과와 사용 불가 이유 유지")
-	_check("아군은 판정 없이 밀림" in (buttons["shove"] as Button).tooltip_text,
+	_check("아군은 판정 없이 밀림" in hud.action_tooltip_text("shove"),
 		"밀치기 호버에 아군 무판정 안내")
 	units[0].potions.assign(["healing_potion"])
 	battle.call("_update_turn_ui")
 	await _hover((buttons["potion"] as Button))
-	_check((buttons["potion"] as Button).tooltip_text ==
+	_check(hud.action_tooltip_text("potion") ==
 		"회복 물약\nHP 2d4+2 회복.\n최대 HP를 넘지 않습니다.\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2\n판정: 없음",
 		"비활성 물약은 이름·효과·사거리·회복·판정·이유를 표시")
 	_test_hover_order_and_colors(buttons)
@@ -1982,12 +1983,12 @@ func _test_guidance() -> void:
 			and icon_button.icon == CombatActionRules.icon_of(action)
 			and icon_button.accessibility_name == CombatActionRules.NAMES[action],
 			"스킬 버튼은 이름 대신 아이콘 표시: " + action)
-	_check("사거리: 인접1칸\n피해: 힘 d20\n판정: 힘 d20 +0 대 AC" in (buttons["attack"] as Button).tooltip_text,
+	_check("사거리: 인접1칸\n피해: 힘 d20\n판정: 힘 d20 +0 대 AC" in hud.action_tooltip_text("attack"),
 		"전사 공격 호버에 사거리·힘 d20 피해·명중굴림 표시")
 	units[0].weapon = {"stats": {"attack_bonus": 1, "damage_bonus": 2}}
 	battle.call("_update_turn_ui")
-	_check("피해: 힘 d20+2\n판정: 힘 d20 +1 대 AC" in (buttons["attack"] as Button).tooltip_text
-		and "피해: 힘 d20+2\n판정: 힘 d20 +1 대 AC" in (buttons["opportunity"] as Button).tooltip_text,
+	_check("피해: 힘 d20+2\n판정: 힘 d20 +1 대 AC" in hud.action_tooltip_text("attack")
+		and "피해: 힘 d20+2\n판정: 힘 d20 +1 대 AC" in hud.action_tooltip_text("opportunity"),
 		"현재 장비의 피해·공격 가산을 호버에 반영")
 	units[0].weapon = {}
 	battle.call("_update_turn_ui")
@@ -2075,7 +2076,7 @@ func _test_guidance() -> void:
 		"같은 적 재클릭은 공격만 소비하고 남은 이동 유지")
 	battle.call("_update_turn_ui")
 	(buttons["holy_veil"] as Button).pressed.emit()
-	var details: String = (buttons["holy_veil"] as Button).tooltip_text
+	var details: String = hud.action_tooltip_text("holy_veil")
 	_check("성스러운 장막" in details and "건강 굴림값만큼 방어막" in details
 		and units[0].bonus_action_left == 1 and units[0].shield_points == 0,
 		"자기 대상 스킬 첫 클릭은 실행하지 않고 이름·효과 유지")
@@ -2089,7 +2090,7 @@ func _test_guidance() -> void:
 			var hp: int = unit.hit_points
 			var uses: Array[int] = [unit.action_left, unit.bonus_action_left, unit.shield_points]
 			await _hover(button)
-			_check(_has_tooltip(root, button.tooltip_text),
+			_check(_has_tooltip(root, hud.action_tooltip_text(action)),
 				"활성·비활성 버튼의 실제 호버 설명: " + action)
 			var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 			_check(hud.get_global_rect().encloses(tooltip.get_global_rect())
@@ -2099,29 +2100,29 @@ func _test_guidance() -> void:
 				"호버 전체 설명은 화면 안에서 스킬 패널·전투 로그를 가리지 않음: " + action)
 			_check(_in_left_column(tooltip.get_global_rect(), hud.get_global_rect().size),
 				"마우스 호버 설명도 왼쪽 열(최대 폭 240)이고 중앙 영역과 겹치지 않음: %s %s" % [action, tooltip.get_global_rect()])
-			_check(button.tooltip_text.begins_with(CombatActionRules.NAMES[action] + "\n"),
+			_check(hud.action_tooltip_text(action).begins_with(CombatActionRules.NAMES[action] + "\n"),
 				"호버에 동작 이름 유지: " + action)
 			var removed_hints: Array[String] = ["비용", "막당 ", "횟수 제한", "\n보유 물약", "오른쪽 기호",
 				"위 숫자", "좌클릭", "같은 버튼", "버튼으로 실행", "확인 창", "묻습니다"]
 			# 복합 비용 스킬만 함께 소비하는 자원을 호버에 보인다.
 			if action in CombatActionRules.EXTRA_COSTS:
 				removed_hints.erase("비용")
-				_check("\n" + CombatActionRules.cost_text(action) in button.tooltip_text,
+				_check("\n" + CombatActionRules.cost_text(action) in hud.action_tooltip_text(action),
 					"복합 비용 스킬 호버에 비용 표시: " + action)
 			if action in CombatActionRules.USES_PER_COMBAT:
-				_check("\n전투마다 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in button.tooltip_text,
+				_check("\n전투마다 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in hud.action_tooltip_text(action),
 					"전투마다 횟수 스킬 호버에 남은 횟수 표시: " + action)
 			if action == "firework_arrow":
 				removed_hints.erase("막당 ")
-				_check("\n막당 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in button.tooltip_text,
+				_check("\n막당 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in hud.action_tooltip_text(action),
 					"막당 횟수 스킬 호버에 남은 횟수 표시: " + action)
 			for removed: String in removed_hints:
-				_check(removed not in button.tooltip_text, "호버에서 안내 제거: %s / %s" % [action, removed])
+				_check(removed not in hud.action_tooltip_text(action), "호버에서 안내 제거: %s / %s" % [action, removed])
 			_check(unit.hit_points == hp and [unit.action_left, unit.bonus_action_left, unit.shield_points] == uses,
 				"호버는 동작 실행·자원 소비 없음: " + action)
-	_check("사거리: 인접1칸\n피해: 힘 d6\n판정: 힘 d6 +0 대 AC, 명중하면 1칸 밀침" in (buttons["bow_bash"] as Button).tooltip_text
-		and "사거리: 1~6칸\n피해: 솜씨 d20\n판정: 솜씨 d20 +0 대 AC" in (buttons["attack"] as Button).tooltip_text
-		and "판정: 대상의 힘 내성 대 DC 4, 성공하면 버팀" in (buttons["shove"] as Button).tooltip_text,
+	_check("사거리: 인접1칸\n피해: 힘 d6\n판정: 힘 d6 +0 대 AC, 명중하면 1칸 밀침" in hud.action_tooltip_text("bow_bash")
+		and "사거리: 1~6칸\n피해: 솜씨 d20\n판정: 솜씨 d20 +0 대 AC" in hud.action_tooltip_text("attack")
+		and "판정: 대상의 힘 내성 대 DC 4, 성공하면 버팀" in hud.action_tooltip_text("shove"),
 		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~6, 밀치기 호버에 대상의 힘 내성과 DC 표시")
 	await _test_focus_tooltips(buttons)
 	await _test_tooltip_column(buttons)
@@ -2131,15 +2132,15 @@ func _test_guidance() -> void:
 	units[0].cross_slash_left = 0
 	units[0].potions.assign(["healing_potion"])
 	battle.call("_update_turn_ui")
-	_check("자원을 이미 씀" in (buttons["attack"] as Button).tooltip_text
-		and "이번 전투의 횟수를 모두 씀" in (buttons["cross_slash"] as Button).tooltip_text
-		and "HP가 이미 최대" in (buttons["potion"] as Button).tooltip_text,
+	_check("자원을 이미 씀" in hud.action_tooltip_text("attack")
+		and "이번 전투의 횟수를 모두 씀" in hud.action_tooltip_text("cross_slash")
+		and "HP가 이미 최대" in hud.action_tooltip_text("potion"),
 		"사용 불가 이유는 비활성 버튼 호버에 유지")
 	units[0].cross_slash_left = 1
 	units[0].potions.assign([])
 	units[0].reaction_left = 0
 	battle.call("_update_turn_ui")
-	_check("자원을 이미 씀" in (buttons["opportunity"] as Button).tooltip_text,
+	_check("자원을 이미 씀" in hud.action_tooltip_text("opportunity"),
 		"반응을 이미 썼으면 이유 표시")
 	units[0].reaction_left = 1
 	turns.select_unit(units[1])
@@ -2147,20 +2148,20 @@ func _test_guidance() -> void:
 	turns.end_turn()
 	battle.call("_update_turn_ui")
 	_check(not turns.current_unit.is_ally and (buttons["opportunity"] as Button).is_visible_in_tree()
-		and "지금 사용 불가" not in (buttons["opportunity"] as Button).tooltip_text,
+		and "지금 사용 불가" not in hud.action_tooltip_text("opportunity"),
 		"적 턴에도 남은 반응에 아군 자기 턴 제한을 안내하지 않음")
 	actions.busy = true
 	battle.call("_update_turn_ui")
-	_check("지금 사용 불가" not in (buttons["opportunity"] as Button).tooltip_text,
+	_check("지금 사용 불가" not in hud.action_tooltip_text("opportunity"),
 		"적 행동 중의 입력 잠금은 반응 사용을 막지 않음")
 	units[0].is_stunned = true
 	battle.call("_update_turn_ui")
-	_check("기절 상태" in (buttons["opportunity"] as Button).tooltip_text,
+	_check("기절 상태" in hud.action_tooltip_text("opportunity"),
 		"기절한 전사는 반응을 사용할 수 없는 이유 표시")
 	units[0].is_stunned = false
 	units[0].hit_points = 0
 	battle.call("_update_turn_ui")
-	_check("전투 불능" in (buttons["opportunity"] as Button).tooltip_text,
+	_check("전투 불능" in hud.action_tooltip_text("opportunity"),
 		"전투 불능 전사의 반응에는 사용 불가 이유 표시")
 	units[0].hit_points = units[0].get_max_hit_points()
 	actions.busy = false
@@ -2203,7 +2204,7 @@ func _test_focus_tooltips(buttons: Dictionary) -> void:
 				await timer.timeout
 				await process_frame
 				var rect: Rect2 = tooltip.get_global_rect()
-				_check(tooltip.visible and _has_tooltip(root, button.tooltip_text)
+				_check(tooltip.visible and _has_tooltip(root, hud.action_tooltip_text(action))
 					and screen.encloses(rect) and hud.get_global_rect().encloses(rect)
 					and not rect.intersects((hud.get_node("Skills") as Control).get_global_rect())
 					and not rect.intersects((hud.get_node("CombatLog") as Control).get_global_rect()),
@@ -2287,21 +2288,26 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 	# 가장 긴 아군 스킬 설명은 폭 240에서 줄바꿈하고 글은 그대로다. 한 줄 설명은 240보다 좁다.
 	var longest: Button = null
 	var shortest: Button = null
+	var longest_text: String = ""
+	var shortest_text: String = ""
 	for action: String in CombatActionRules.NAMES:
 		var button: Button = buttons[action] as Button
 		if not button.is_visible_in_tree():
 			continue
-		if longest == null or button.tooltip_text.length() > longest.tooltip_text.length():
+		var text: String = hud.action_tooltip_text(action)
+		if longest == null or text.length() > longest_text.length():
 			longest = button
-		if shortest == null or button.tooltip_text.length() < shortest.tooltip_text.length():
+			longest_text = text
+		if shortest == null or text.length() < shortest_text.length():
 			shortest = button
+			shortest_text = text
 	await _hover(longest)
 	var long_rect: Rect2 = tooltip.get_global_rect()
-	_check(tooltip.visible and _has_tooltip(root, longest.tooltip_text) and long_rect.size.x <= 240.0 and long_rect.size.x > 200.0,
+	_check(tooltip.visible and _has_tooltip(root, longest_text) and long_rect.size.x <= 240.0 and long_rect.size.x > 200.0,
 		"긴 설명은 폭 240 안에서 줄바꿈하고 글은 그대로: " + str(long_rect))
 	await _hover(shortest)
 	var short_rect: Rect2 = tooltip.get_global_rect()
-	_check(tooltip.visible and _has_tooltip(root, shortest.tooltip_text) and short_rect.size.x < long_rect.size.x,
+	_check(tooltip.visible and _has_tooltip(root, shortest_text) and short_rect.size.x < long_rect.size.x,
 		"짧은 설명은 긴 설명보다 좁음: %s / %s" % [short_rect, long_rect])
 	await _hover(hud.end_button)
 
@@ -3066,12 +3072,12 @@ func _test_skill_bar_keys() -> void:
 		if button.has_focus():
 			await timer.timeout
 			await process_frame
-		_check(button.has_focus(true) and tooltip.visible and _has_tooltip(root, button.tooltip_text),
+		_check(button.has_focus(true) and tooltip.visible and _has_tooltip(root, hud.action_tooltip_text(action)),
 			"숫자 키 %d는 %s에 보이는 포커스와 상세 설명을 줌" % [slot + 1, action])
 		var reaction: bool = action in CombatActionRules.GROUPS[2]
 		if button.disabled:
 			disabled_seen += 1
-			_check("지금 사용 불가" in button.tooltip_text and selection.selected_action == before,
+			_check("지금 사용 불가" in hud.action_tooltip_text(action) and selection.selected_action == before,
 				"비활성 버튼은 이유만 보이고 선택하지 않음: " + action)
 		elif not reaction:
 			pressed_seen += 1
@@ -3638,6 +3644,47 @@ func _test_enemy_turn_single_ui_update() -> void:
 		"갱신을 묶어도 마지막 상태는 같다: 선택·발밑 표시·라운드 문구")
 	Engine.time_scale = 1.0
 	actions.dice = saved_dice
+	for index: int in range(units.size()):
+		units[index].cell = saved_cells[index]
+	_reset_units()
+	battle.call("_update_turn_ui")
+	await process_frame
+
+
+## #840: 스킬 바 설명 본문은 갱신 때 만들지 않고 호버·포커스·action_tooltip_text 때 만든다. 낡으면 한 번만 다시 만든다.
+func _test_action_tooltip_lazy() -> void:
+	var saved_cells: Array = units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell)
+	_reset_units()
+	units[0].cell = Vector2i(1, 1)
+	units[1].cell = Vector2i(0, 0)
+	units[2].cell = Vector2i(2, 1)
+	units[3].cell = Vector2i(9, 9)
+	turns.select_unit(units[0])
+	battle.call("_update_turn_ui")
+	var buttons: Dictionary = hud.get("_actions")
+	var attack: Button = buttons["attack"] as Button
+	_check(attack.visible and attack.tooltip_text == CombatActionRules.NAMES["attack"],
+		"갱신 직후 스킬 버튼 설명은 이름만 두고 본문을 만들지 않음: " + attack.tooltip_text)
+	var expected: String = CombatActionRules.NAMES["attack"] + "\n" + hud.action_details(actions, units[0], "attack")
+	_check(hud.action_tooltip_text("attack") == expected and attack.tooltip_text == expected,
+		"action_tooltip_text는 이름 + action_details를 만들어 둠: " + hud.action_tooltip_text("attack"))
+	_check(hud.action_tooltip_text("attack") == expected and (buttons["shove"] as Button).tooltip_text == CombatActionRules.NAMES["shove"],
+		"한 번 만든 설명은 그대로 쓰고 읽지 않은 버튼은 만들지 않음")
+	await _hover(attack)
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var label: RichTextLabel = tooltip.get("_label") as RichTextLabel
+	_check(tooltip.visible and label.text == hud.action_tooltip(actions, units[0], "attack"),
+		"호버 0.5초 뒤 설명은 action_tooltip과 같은 BBCode")
+	# 떠 있는 동안 자원을 쓰고 갱신하면 다음 프레임 설명이 새 이유로 바뀐다.
+	_check("지금 사용 불가" not in label.text, "자원이 있을 때 설명에 사용 불가 이유가 없음")
+	units[0].action_left = 0
+	battle.call("_update_turn_ui")
+	_check(attack.tooltip_text == CombatActionRules.NAMES["attack"], "갱신하면 설명이 낡은 표시로 돌아옴")
+	await process_frame
+	await process_frame
+	_check(tooltip.visible and "지금 사용 불가" in label.text and label.text == hud.action_tooltip(actions, units[0], "attack"),
+		"떠 있는 설명은 갱신 뒤 새 이유로 바뀜")
+	await _hover(hud.end_button)
 	for index: int in range(units.size()):
 		units[index].cell = saved_cells[index]
 	_reset_units()
@@ -4573,9 +4620,9 @@ func _test_whistle_input() -> void:
 	units[3].cell = Vector2i(6, 8)
 	battle.call("_update_turn_ui")
 	var button: Button = (hud.get("_actions") as Dictionary)["whistle"] as Button
-	_check(button.icon != null and "DC 11" in button.tooltip_text and "전투마다 1회 · 1회 남음" in button.tooltip_text
-		and "산만함 2턴" in button.tooltip_text and "내성굴림·명중굴림 불리" in button.tooltip_text,
-		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + button.tooltip_text.replace("\n", " | "))
+	_check(button.icon != null and "DC 11" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
+		and "산만함 2턴" in hud.action_tooltip_text("whistle") and "내성굴림·명중굴림 불리" in hud.action_tooltip_text("whistle"),
+		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))
 	battle.call("_on_action_selected", "whistle")
 	var overlays: Array = map.get("_overlays")
 	_check(selection.selected_action == "whistle" and "방향으로 삼을 인접한 칸" in hud.preview_label.text and overlays.size() == 4,

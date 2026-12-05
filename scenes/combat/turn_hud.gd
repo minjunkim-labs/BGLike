@@ -110,6 +110,9 @@ var _status_signature: Array[PackedStringArray] = []
 var _status_display_text: String = ""
 # 기본 툴팁 창 대신 같은 HUD의 최상단에 설명을 그린다.
 var _tooltip: HoverTooltip = HoverTooltip.new()
+## 스킬 버튼 설명을 지연 생성할 때 쓰는 마지막 refresh_actions의 상태(#840).
+var _tip_actions: CombatActions
+var _tip_actor: CombatUnit
 var _cover_tooltip: PanelContainer
 var _cover_tooltip_label: Label
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
@@ -179,7 +182,10 @@ func _ready() -> void:
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
+	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
+		# 보이는 동안 refresh_actions가 다시 돌면 설명이 낡은 표시로 돌아오고, 다음 프레임에 한 번만 다시 만든다.
+		_build_stale_tooltip(target)
 		return target.get_meta(&"tooltip_bbcode") as String if target.has_meta(&"tooltip_bbcode") \
 			else HoverTooltip.headed(target.tooltip_text)
 	add_child(_tooltip)
@@ -425,6 +431,8 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	var empty_symbols: Array[String] = ["○", "△", "◇"]
 	var names: Array[String] = [tr("행동"), tr("보조 행동"), tr("반응")]
 	_action_slots.clear()
+	_tip_actions = actions
+	_tip_actor = shown
 	_refresh_passives(shown)
 	stand_button.visible = ally_turn and actor.fallen and not locked
 	if stand_button.visible:
@@ -457,10 +465,10 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			if button.visible and _containers[index].visible:
 				_action_slots.append(button)
 			# 숨은 버튼의 설명은 보일 일이 없다. 보이게 되면 이 갱신이 다시 쓴다(#836).
+			# 설명 본문은 호버·포커스하거나 action_tooltip_text를 부를 때 만든다(#840). 그 전에는 이름만 둔다.
 			if button.visible:
-				var parts: Array[String] = _detail_parts(actions, shown, action)
-				button.tooltip_text = CombatActionRules.NAMES[action] + "\n" + _details_text(parts)
-				button.set_meta(&"tooltip_bbcode", _tooltip_text(action, parts))
+				button.tooltip_text = CombatActionRules.NAMES[action]
+				button.set_meta(&"tooltip_stale_action", action)
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
 			button.disabled = (not ally_turn or locked) if index == 2 else not active
@@ -507,6 +515,25 @@ func _detail_parts(actions: CombatActions, actor: CombatUnit, action: String) ->
 	return [CombatActionRules.effect(actor, action),
 		"" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
 		CombatActionRules.details(actor, action, actions.units)]
+
+
+## 스킬 버튼의 호버 설명 평문. 갱신 뒤 처음 읽을 때 만들고, 다음 갱신까지 그대로 쓴다.
+func action_tooltip_text(action: String) -> String:
+	var button: Button = _actions[action]
+	_build_stale_tooltip(button)
+	return button.tooltip_text
+
+
+func _build_stale_tooltip(target: Control) -> void:
+	if not target.has_meta(&"tooltip_stale_action"):
+		return
+	var action: String = target.get_meta(&"tooltip_stale_action") as String
+	target.remove_meta(&"tooltip_stale_action")
+	if _tip_actions == null or not is_instance_valid(_tip_actor):
+		return
+	var parts: Array[String] = _detail_parts(_tip_actions, _tip_actor, action)
+	target.tooltip_text = CombatActionRules.NAMES[action] + "\n" + _details_text(parts)
+	target.set_meta(&"tooltip_bbcode", _tooltip_text(action, parts))
 
 
 func action_details(actions: CombatActions, actor: CombatUnit, action: String) -> String:
