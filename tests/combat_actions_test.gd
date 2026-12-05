@@ -55,10 +55,10 @@ func _fixture() -> Fixture:
 	return f
 
 
-func _dice_for(expected: Array[int], sides: Array) -> ScriptedDice:
+func _dice_for(expected: Array[int], sides: Array, chances: Array[float] = []) -> ScriptedDice:
 	var typed: Array[int] = []
 	typed.assign(sides)
-	return ScriptedDice.new(expected, typed)
+	return ScriptedDice.new(expected, typed, chances)
 
 
 func _ability_sides(unit: CombatUnit) -> Array[int]:
@@ -817,8 +817,8 @@ func _test_crate_drop() -> void:
 	var f: Fixture = _fixture()
 	var actor: CombatUnit = f.units[0]
 	var crate: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
-	# 피해 6으로 한 번에 부순다. 이어서 추첨 2(무기), 무기 수치 1막 범위 공격 2·피해 3.
-	f.actions.dice = _dice_for([6, 1, 2, 3], [20, 17, 2, 3])
+	# 피해 6으로 한 번에 부순다. 이어서 유니크 낙첨(0.5), 카테고리 1(무기), 무기 선택 1(철검), 무기 수치 1막 범위 공격 2·피해 3.
+	f.actions.dice = _dice_for([6, 1, 1, 2, 3], [20, 8, 2, 2, 3], [0.5])
 	_check(await f.actions.attack_prop(actor, crate) and f.actions.get_props().is_empty(),
 		"내구도 6 상자를 한 번에 부순다")
 	var dropped: Dictionary = f.actions.floor_loot.item_at(Vector2i(4, 5))
@@ -827,6 +827,14 @@ func _test_crate_drop() -> void:
 		"부서지는 순간 기존 드랍 풀의 아이템 1개가 그 칸에 떨어진다")
 	_check(f.logs.any(func(line: String) -> bool: return line.contains("나무 상자 파괴: 철검이 떨어짐")),
 		"파괴 로그에 떨어진 종류를 적는다: " + str(f.logs))
+	# 유니크 당첨(0.0): 1막 후보는 공용 아홉 번째 목숨뿐이다.
+	var unique: Fixture = _fixture()
+	var unique_crate: CombatGrid.Prop = unique.actions.create_prop(Vector2i(4, 5), "crate")
+	unique.actions.dice = _dice_for([6, 1], [20, 1], [0.0])
+	await unique.actions.attack_prop(unique.units[0], unique_crate)
+	_check(unique.actions.floor_loot.item_at(Vector2i(4, 5)).get("id") == "ninth_life"
+		and unique.logs.any(func(line: String) -> bool: return line.contains("나무 상자 파괴: 아홉 번째 목숨이 떨어짐")),
+		"상자도 같은 2단계 추첨을 쓰고 1막 유니크는 공용 유니크뿐이다: " + str(unique.logs))
 	var partial: Fixture = _fixture()
 	var other: CombatGrid.Prop = partial.actions.create_prop(Vector2i(4, 5), "crate")
 	partial.actions.dice = _dice_for([4], [20])
@@ -836,7 +844,7 @@ func _test_crate_drop() -> void:
 	var third: Fixture = _fixture()
 	third.actions.act_number = 3
 	var rock_crate: CombatGrid.Prop = third.actions.create_prop(Vector2i(4, 5), "crate")
-	third.actions.dice = _dice_for([6, 1, 5, 7], [20, 17, 6, 9])
+	third.actions.dice = _dice_for([6, 1, 1, 5, 7], [20, 8, 2, 6, 9], [0.5])
 	await third.actions.attack_prop(third.units[0], rock_crate)
 	_check(third.actions.floor_loot.item_at(Vector2i(4, 5)).get("stats") == {"attack_bonus": 5, "damage_bonus": 7},
 		"3막 상자는 3막 수치 범위로 굴린다")

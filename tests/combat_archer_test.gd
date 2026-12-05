@@ -1527,11 +1527,11 @@ func _test_barrage_roll_and_save() -> void:
 	var item_id: String = "oji_bow"
 	var definition: Dictionary = CombatLoot.new().definition(item_id)
 	var loot: CombatLoot = CombatLoot.new({
-		"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0,
+		"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0, "unique_drop_chance": 1.0,
 		"items": [definition],
 	})
 	var archer: CombatUnit = _fixture().units[0]
-	for act: int in range(1, 4):
+	for act: int in range(2, 4):
 		for face: int in range(1, 4):
 			var rolled: Dictionary = loot.roll_item(_dice(
 				[1, [1, 3, 5][act - 1], [1, 4, 7][act - 1], face],
