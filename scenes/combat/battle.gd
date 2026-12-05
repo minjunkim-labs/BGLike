@@ -148,6 +148,8 @@ func _ready() -> void:
 		"on_victory_downed": _on_victory_downed,
 	})
 	actions.reaction_requested.connect(_on_reaction_requested)
+	# UI 밖(검사 스크립트 등)에서 반응을 결정해도 열린 반응 창을 닫는다. 이미 닫혔으면 아무 일도 없다.
+	actions.reaction_decided.connect(func(_use_reaction: bool) -> void: hud.hide_reaction())
 	hud.grid = actions.grid
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
@@ -275,6 +277,7 @@ func start_battle() -> void:
 func _build_stage() -> CombatStage:
 	_cancel_victory_wait()
 	progress.begin_stage()
+	_threat_cache.clear()
 	var stage: CombatStage = stages[progress.stage_index]
 	assert(stage != null, "스테이지 데이터가 비어 있습니다: %d" % (progress.stage_index + 1))
 	assert(stage.ally_cells.size() == party.size(),
@@ -657,6 +660,10 @@ func _sync_threat_hover() -> void:
 	_refresh_threat()
 
 
+## 적별 위협 칸(키는 인스턴스 id). 상태가 바뀌는 _update_turn_ui·_build_stage마다 비우고, 호버·T 다시 그리기는 재사용한다(#840).
+var _threat_cache: Dictionary[int, Array] = {}
+
+
 func _refresh_threat() -> void:
 	var cells: Dictionary[Vector2i, bool] = {}
 	if not preparation.visible and not actions.is_over():
@@ -668,7 +675,10 @@ func _refresh_threat() -> void:
 				if not unit.is_ally and unit.visible and unit.hit_points > 0 and not unit.stealthed:
 					shown.append(unit)
 		for enemy: CombatUnit in shown:
-			for cell: Vector2i in actions.threat_cells(enemy):
+			var key: int = enemy.get_instance_id()
+			if not _threat_cache.has(key):
+				_threat_cache[key] = actions.threat_cells(enemy)
+			for cell: Vector2i in _threat_cache[key]:
 				cells[cell] = true
 	map.show_threat(cells.keys())
 
@@ -1082,6 +1092,7 @@ func _update_turn_ui() -> void:
 		_ui_dirty = true
 		return
 	_ui_dirty = false
+	_threat_cache.clear()
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
 		not waiting_for_start and not preparation.visible and not actions.is_over())
@@ -1106,7 +1117,9 @@ func _update_turn_ui() -> void:
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)
 	map.show_props(actions.get_props(), preview.preview_prop, preview.blocked_props)
-	_refresh_threat()
+	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
+	if not actions.busy:
+		_refresh_threat()
 	_refresh_turn_tile()
 	_refresh_camera_follow()
 	map.reveal_units(units)

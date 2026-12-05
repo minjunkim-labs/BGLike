@@ -14,8 +14,10 @@ const ScriptedDice = preload("scripted_dice.gd")
 const SPIKE_FACTOR: float = 2.0
 const LargeMapBattle = preload("large_map_battle.gd")
 const SCENARIOS: Array[String] = ["move", "enemy", "fast", "hover", "effects"]
-## 적 턴·4배속·이펙트 시나리오가 한 번에 기다리는 최대 프레임 수.
-const MAX_FRAMES: int = 4000
+## 적 턴·4배속 시나리오가 기다리는 최대 실제 시간(ms). 프레임 수로 세면 창 모드 400fps에서 정상 적 턴(약 18~21초)도 넘는다.
+const MAX_WAIT_MS: int = 120_000
+## 창 모드에서 측정 전에 기다리는 실제 시간(ms). 장면 시작 직후 1~2초의 CPU 급등을 뺀다. 헤드리스는 기존 수치와 맞추려고 기다리지 않는다.
+const WINDOW_SETTLE_MS: int = 2000
 
 var samples: Array[int] = []
 var recording: bool = false
@@ -84,6 +86,10 @@ func _run() -> void:
 	ScriptedDice.arrange_turns(turns, units, first_group)
 	battle.call("_update_turn_ui")
 	await _frames(10)
+	if DisplayServer.get_name() != "headless":
+		var settle_until: int = Time.get_ticks_msec() + WINDOW_SETTLE_MS
+		while Time.get_ticks_msec() < settle_until:
+			await process_frame
 	if scenario != "move":
 		await _run_scenario(scenario, battle, actor, stage_index, large, threat, actor_index)
 		return
@@ -186,17 +192,18 @@ func _run_scenario(scenario: String, battle: Node, actor: CombatUnit, stage_inde
 	match scenario:
 		"enemy", "fast":
 			battle.set_process(true)
-			var frames: int = 0
-			while frames < MAX_FRAMES:
+			var started_ms: int = Time.get_ticks_msec()
+			var finished: bool = false
+			while Time.get_ticks_msec() - started_ms < MAX_WAIT_MS:
 				await process_frame
-				frames += 1
 				max_scale = maxf(max_scale, Engine.time_scale)
 				if actions.is_over() or (turns.current_unit != null and turns.current_unit.is_ally and not battle.get("_enemy_turn_running")):
+					finished = true
 					break
 			battle.set_process(false)
-			if frames >= MAX_FRAMES:
+			if not finished:
 				recording = false
-				_fail("enemy turn did not finish in %d frames" % MAX_FRAMES)
+				_fail("enemy turn did not finish in %d ms" % MAX_WAIT_MS)
 				return
 		"hover":
 			var camera_to_screen: Transform2D = battle.get_canvas_transform()

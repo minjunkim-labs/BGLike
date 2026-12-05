@@ -58,6 +58,7 @@ func _run() -> void:
 	_test_movement_overlay()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
+	_test_threat_overlay_pool()
 	_test_opportunity_attack_warning()
 	await _test_floor_loot_ui()
 	_test_height_edges()
@@ -70,6 +71,7 @@ func _run() -> void:
 	await _test_resources()
 	_test_archer_and_enemy()
 	_test_reflex_dialog()
+	_test_reaction_closed_by_direct_resolve()
 	await _test_archer_moving_shot_input()
 	await _test_log_and_status()
 	await _test_hit_sound_mix()
@@ -82,6 +84,7 @@ func _run() -> void:
 	await _test_mouse_controls_and_inspection()
 	await _test_ally_range_and_action_display()
 	await _test_threat_range_input()
+	await _test_threat_skipped_while_busy()
 	await _test_group_keyboard()
 	await _test_skill_bar_keys()
 	await _test_joined_group_hud()
@@ -279,6 +282,32 @@ func _test_movement_overlay() -> void:
 
 
 ## #762: 이동 경로의 기회 공격 사전 경고 아이콘 및 안내 문구(#733).
+## 위협 칸 노드는 칸별로 재사용하고, _threat_overlays에는 보이는 노드만 담는다(#840).
+func _test_threat_overlay_pool() -> void:
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(3, 2)
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	map.show_movement([Vector2i(0, 0)], [], [], Vector2i(2, 1))
+	map.show_threat([Vector2i(0, 0), Vector2i(1, 0)])
+	var first: Array[Node2D] = map._threat_overlays.duplicate()
+	map.show_threat([Vector2i(1, 0), Vector2i(2, 1)])
+	_check(map._threat_overlays.size() == 2 and map._threat_overlays[0] == first[1],
+		"같은 칸의 위협 노드를 다시 만들지 않고 재사용")
+	_check(not first[0].visible and map._threat_overlays.all(func(o: Node2D) -> bool: return o.visible),
+		"빠진 칸의 노드는 숨기고 보이는 칸만 목록에 담음")
+	var movement_index: int = map._overlays[0].get_index()
+	_check(map._threat_overlays.all(func(o: Node2D) -> bool: return o.get_index() < movement_index),
+		"재사용·새 노드 모두 이동 표시 아래에 있음")
+	map.show_threat([Vector2i(0, 0)])
+	_check(map._threat_overlays.size() == 1 and map._threat_overlays[0] == first[0] and first[0].visible,
+		"숨겼던 노드를 다시 보임")
+	map.show_threat([])
+	_check(map._threat_overlays.is_empty() and not first[0].visible, "빈 목록은 모두 숨김")
+	map.free()
+
+
 func _test_opportunity_attack_warning() -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -2805,6 +2834,42 @@ func _test_threat_range_input() -> void:
 	await _key(KEY_T)
 	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty(), "정비 화면을 닫고 T로 끔")
 	_reset_units()
+
+
+## 위협 범위 갱신은 행동 중(busy)에는 건너뛰고 행동이 끝나면 한 번 반영한다(#840).
+func _test_threat_skipped_while_busy() -> void:
+	_reset_units()
+	units[0].cell = Vector2i(4, 9)
+	units[1].cell = Vector2i(5, 9)
+	units[2].cell = Vector2i(4, 2)
+	units[3].cell = Vector2i(8, 2)
+	turns.select_unit(units[0])
+	battle.call("_update_turn_ui")
+	await _key(KEY_T)
+	var before: Dictionary[Vector2, bool] = _threat_marks()
+	_check(not before.is_empty() and before == _expected_threat([units[2], units[3]]), "위협 켬: 전체 범위 표시")
+	actions.busy = true
+	units[3].hit_points = 0
+	battle.call("_update_turn_ui")
+	_check(_threat_marks() == before, "행동 중에는 위협 범위를 다시 계산하지 않음")
+	actions.busy = false
+	battle.call("_update_turn_ui")
+	_check(_threat_marks() == _expected_threat([units[2]]) and _threat_marks() != before,
+		"행동이 끝나면 위협 범위를 갱신")
+	units[3].hit_points = units[3].get_max_hit_points()
+	await _key(KEY_T)
+	_reset_units()
+
+
+## 반응을 UI 밖에서 직접 결정해도 열린 반응 창이 닫힌다(#840).
+func _test_reaction_closed_by_direct_resolve() -> void:
+	actions.pending_reactor = units[1]
+	actions.pending_kind = "opportunity"
+	actions.reaction_requested.emit("opportunity", "직접 결정 확인")
+	_check(hud.is_reaction_open(), "반응 창이 열림")
+	_check(actions.resolve_reaction(false) and not hud.is_reaction_open(),
+		"UI 밖에서 반응을 직접 결정하면 반응 창도 닫힘")
+	actions.pending_kind = ""
 
 
 func _test_group_keyboard() -> void:

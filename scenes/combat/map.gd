@@ -9,6 +9,8 @@ var _prop_effects: Array[Node2D] = []
 var grid: CombatGrid
 var _overlays: Array[Node2D] = []
 var _threat_overlays: Array[Node2D] = []
+## 칸별 위협 면. 다시 만들지 않고 보이기만 바꾼다. _threat_overlays에는 그중 보이는 것만 담는다(#840).
+var _threat_pool: Dictionary[Vector2i, Polygon2D] = {}
 var _blocked_markers: Array[Node2D] = []
 var _ground_markers: Array[Node2D] = []
 var _prop_markers: Array[Node2D] = []
@@ -95,6 +97,11 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	show_turn_tile(Vector2i(-1, -1), false)
 	clear()
 	show_movement([], [], [], Vector2i.ZERO)
+	# 칸 높이가 바뀔 수 있어 위협 면 풀은 비운다.
+	_threat_overlays.clear()
+	for pooled: Polygon2D in _threat_pool.values():
+		pooled.free()
+	_threat_pool.clear()
 	show_threat([])
 	show_grounds([])
 	show_floor_loot({})
@@ -536,13 +543,18 @@ func show_turn_tile(cell: Vector2i, appear: bool) -> void:
 
 ## 적의 위협 범위(#556). 이동 범위 아래에 붉은 면과 윤곽만 그린다. 꼭짓점 표시가 없어 모양으로도 이동 범위와 구분된다.
 func show_threat(cells: Array[Vector2i]) -> void:
-	for overlay: Node2D in _threat_overlays:
-		overlay.free()
+	for pooled: Polygon2D in _threat_overlays:
+		pooled.visible = false
 	_threat_overlays.clear()
 	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0 if tile_set != null else Vector2.ZERO
 	var first_movement: int = _overlays[0].get_index() if not _overlays.is_empty() else -1
 	for cell: Vector2i in cells:
+		if _threat_pool.has(cell):
+			_threat_pool[cell].visible = true
+			_threat_overlays.append(_threat_pool[cell])
+			continue
 		var overlay: Polygon2D = Polygon2D.new()
+		_threat_pool[cell] = overlay
 		overlay.position = map_to_local(cell)
 		var center: Vector2 = map_to_surface(cell) - overlay.position
 		overlay.polygon = PackedVector2Array([
