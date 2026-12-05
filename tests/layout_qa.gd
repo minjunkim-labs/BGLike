@@ -154,10 +154,14 @@ func _measure(map: CombatMap, actor: CombatUnit, portraits: Dictionary, skill_bu
 	ck(true, "측정 기록")
 	await _capture("initial")
 	# 가장 긴 설명의 스킬 버튼과 첫 아군 초상. 마우스를 움직이고 0.5초 지연을 기다린다.
+	# 설명 본문은 지연 생성이라 button.tooltip_text는 이름뿐이다. action_tooltip_text로 본문 길이를 잰다(#840).
 	var longest: Button = skill_buttons[0]
-	for button: Button in skill_buttons:
-		if button.tooltip_text.length() > longest.tooltip_text.length():
+	var longest_length: int = 0
+	for action: String in CombatActionRules.NAMES:
+		var button: Button = (hud.get("_actions") as Dictionary)[action] as Button
+		if button in skill_buttons and hud.action_tooltip_text(action).length() > longest_length:
 			longest = button
+			longest_length = button.tooltip_text.length()
 	measured["tooltips"] = {}
 	await _hover_capture("skill-hover", "skill", longest, center)
 	await _hover_capture("portrait-hover", "portrait", portraits[actor] as Button, center)

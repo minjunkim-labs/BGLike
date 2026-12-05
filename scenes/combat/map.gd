@@ -15,9 +15,10 @@ var _prop_markers: Array[Node2D] = []
 var _loot_markers: Array[Node2D] = []
 var _unit_markers: Array[Node2D] = []
 ## 유닛별 발밑 표시. 갱신마다 새로 만들지 않고 보이기·위치·색만 바꾼다. _unit_markers에는 그중 보이는 것만 담는다.
-var _unit_marker_pool: Dictionary[CombatUnit, Line2D] = {}
+## 키는 unit.get_instance_id()다. 해제된 유닛 객체를 키로 쥐지 않는다.
+var _unit_marker_pool: Dictionary[int, Line2D] = {}
 ## reveal_units가 구한 유닛별 몸통 가림(battle이 is_occluded에 쓴다).
-var _body_occluded: Dictionary[CombatUnit, bool] = {}
+var _body_occluded: Dictionary[int, bool] = {}
 ## 칸 중심 x를 반 칸 폭으로 나눈 열 번호 → 그 열의 칸. occludes가 점 근처 열만 보게 한다. build_grid가 비우고 처음 쓸 때 다시 만든다.
 var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
@@ -81,6 +82,7 @@ static func art_foot_offset(id: String) -> float:
 
 func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = null) -> void:
 	revision += 1
+	_body_occluded.clear()
 	# Tween의 완료 대기를 끊지 않는다. 이전 호출은 깨어난 뒤 세대가 다르면 정리만 한다.
 	if is_instance_valid(_animation_marker):
 		_animation_marker.hide()
@@ -199,17 +201,25 @@ func _build_occlude_columns() -> void:
 
 ## reveal_units가 마지막으로 구한 유닛의 몸통 가림. 구하지 않은 유닛은 바로 계산한다.
 func body_occluded(unit: CombatUnit) -> bool:
-	if _body_occluded.has(unit):
-		return _body_occluded[unit]
-	return occludes(unit.cell, to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10))))
+	var id: int = unit.get_instance_id()
+	if _body_occluded.has(id):
+		return _body_occluded[id]
+	return occludes(unit.cell, _unit_body_point(unit))
+
+
+func _unit_body_point(unit: CombatUnit) -> Vector2:
+	return to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10)))
 
 
 ## 시각적 가림 윤곽과 반투명화는 원래 스프라이트 픽셀을 쓰고, 클릭 판정은 칸 윗면 마름모를 쓴다(#735).
 func reveal_units(units: Array[CombatUnit]) -> void:
 	_body_occluded.clear()
 	_unit_markers.clear()
-	for pooled: CombatUnit in _unit_marker_pool.keys():
-		if pooled not in units:
+	var live_ids: Dictionary[int, bool] = {}
+	for unit: CombatUnit in units:
+		live_ids[unit.get_instance_id()] = true
+	for pooled: int in _unit_marker_pool.keys():
+		if not live_ids.has(pooled):
 			var stale: Line2D = _unit_marker_pool[pooled]
 			_unit_marker_pool.erase(pooled)
 			if is_instance_valid(stale):
@@ -217,14 +227,14 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 	for unit: CombatUnit in units:
 		var foot: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
 		var lifted: Vector2 = foot + Vector2(0, -10)
-		var body_point: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10)))
+		var body_point: Vector2 = _unit_body_point(unit)
 		var body: bool = occludes(unit.cell, body_point)
-		_body_occluded[unit] = body
+		_body_occluded[unit.get_instance_id()] = body
 		var shown: bool = false
 		if unit.visible:
 			# 윤곽 판정의 위쪽 점이 몸통 판정 점과 같으면 한 번만 계산한다.
 			shown = occludes(unit.cell, foot) or (body if lifted.is_equal_approx(body_point) else occludes(unit.cell, lifted))
-		var marker: Line2D = _unit_marker_pool.get(unit)
+		var marker: Line2D = _unit_marker_pool.get(unit.get_instance_id())
 		if marker == null:
 			if not shown:
 				continue
@@ -234,7 +244,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 			marker.closed = true
 			marker.width = 0.7
 			add_child(marker)
-			_unit_marker_pool[unit] = marker
+			_unit_marker_pool[unit.get_instance_id()] = marker
 		marker.visible = shown
 		if not shown:
 			continue

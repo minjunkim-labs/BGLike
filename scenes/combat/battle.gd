@@ -618,7 +618,7 @@ func _direct_fire_active() -> bool:
 func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_unit: CombatUnit) -> void:
 	_cover_hover_screen = screen_position
 	_cover_hover_unit = hovered_unit
-	_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
+	_cover_hover_prop = map.prop_at_point(map.to_local(world_position)) if _direct_fire_active() else null
 	_refresh_cover_hover(false)
 
 

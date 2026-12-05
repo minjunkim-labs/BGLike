@@ -604,6 +604,8 @@ func _ranged_threat_cells(stands: Array[Vector2i], attack_range: int) -> Array[V
 	var standing: Dictionary[Vector2i, bool] = {}
 	var frontier: Array[Vector2i] = []
 	for stand: Vector2i in stands:
+		if not grid.is_inside(stand):
+			continue
 		standing[stand] = true
 		distances[stand.y * size.x + stand.x] = 0
 		frontier.append(stand)

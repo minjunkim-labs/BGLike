@@ -1752,6 +1752,7 @@ func _test_threat_cells_stages() -> void:
 		variants.append([index, false])
 	variants.append([0, true])
 	var ranged_seen: bool = false
+	var freed_checked: bool = false
 	for variant: Array in variants:
 		var scene: Node = LargeMapBattle.instantiate_game() if variant[1] else (load("res://scenes/game.tscn") as PackedScene).instantiate()
 		root.add_child(scene)
@@ -1769,9 +1770,12 @@ func _test_threat_cells_stages() -> void:
 			_threat_matches(actions, unit, "스테이지 %d%s %s" % [variant[0], " 큰 맵" if variant[1] else "", unit.get_display_name()])
 		_check_occlusion_matches_reference(battle.get("map") as CombatMap, "스테이지 %d%s" % [variant[0], " 큰 맵" if variant[1] else ""], 4 if variant[1] else 1)
 		_check_unit_markers_reused(battle.get("map") as CombatMap, units, "스테이지 %d" % variant[0])
+		if not freed_checked:
+			freed_checked = _check_freed_unit_marker(battle, units, "스테이지 %d" % variant[0])
 		scene.free()
 		await process_frame
 	_check(ranged_seen, "스테이지 비교에 사거리 2 이상 적이 포함됨")
+	_check(freed_checked, "발밑 표시가 있는 스테이지에서 해제 유닛 회귀를 확인함")
 
 
 ## #840: 열 버킷을 쓰기 전 occludes를 그대로 옮긴 기준.
@@ -1821,6 +1825,27 @@ func _check_unit_markers_reused(map: CombatMap, units: Array[CombatUnit], label:
 	_check(same_nodes and map.get_child_count() == children, "%s: reveal_units 반복은 발밑 표시 노드를 재사용함(표시 %d개)" % [label, first.size()])
 	for marker: Node2D in first:
 		_check(marker.visible, "%s: _unit_markers에는 보이는 표시만 담김" % label)
+
+
+## #840: 발밑 표시가 있는 유닛을 해제한 뒤 reveal_units([])·build_grid를 불러도 오류 없이 풀 노드를 비운다. 표시가 있는 스테이지가 없으면 false.
+func _check_freed_unit_marker(battle: Node2D, units: Array[CombatUnit], label: String) -> bool:
+	var map: CombatMap = battle.get("map") as CombatMap
+	var pool: Dictionary = map.get("_unit_marker_pool")
+	if pool.is_empty():
+		return false
+	var victim: CombatUnit = units[0]
+	for unit: CombatUnit in units:
+		if pool.has(unit.get_instance_id()):
+			victim = unit
+	var marker: Line2D = pool.get(victim.get_instance_id())
+	_check(marker != null, "%s: 해제 전 유닛의 발밑 표시가 풀에 있음" % label)
+	units.erase(victim)
+	victim.free()
+	map.reveal_units([])
+	_check(pool.is_empty() and not is_instance_valid(marker), "%s: 유닛 해제 뒤 reveal_units([])가 풀 노드를 정리함" % label)
+	map.build_grid((battle.get("actions") as CombatActions).grid, map.tile_set)
+	_check((map.get("_unit_marker_pool") as Dictionary).is_empty(), "%s: build_grid 뒤에도 풀이 비어 있음" % label)
+	return true
 
 
 func _test_ally_range_cells() -> void:

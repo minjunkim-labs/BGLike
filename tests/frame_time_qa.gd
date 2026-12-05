@@ -46,6 +46,9 @@ func _run() -> void:
 			actor_index = int(arg.trim_prefix("--actor="))
 	var large: bool = "--large" in OS.get_cmdline_user_args()
 	var threat: bool = "--threat" in OS.get_cmdline_user_args()
+	if large and stage_index != 0:
+		_fail("--large only supports --stage=0")
+		return
 	if scenario not in SCENARIOS:
 		_fail("unknown scenario %s" % scenario)
 		return
@@ -212,11 +215,16 @@ func _run_scenario(scenario: String, battle: Node, actor: CombatUnit, stage_inde
 						break
 					actor.refill_turn_resources()
 					actor.cell = _free_cell_near(actions, actor, target, battle.get("map").get_used_cells())
+					recording = false
 					battle.call("_update_turn_ui")
+					await process_frame
+					recording = true
+					last_usec = Time.get_ticks_usec()
 					await actions.attack(actor, target)
 					attacks += 1
 					for i: int in range(20):
 						await process_frame
+					recording = false
 	recording = false
 	if scenario == "fast":
 		_press_space(false)
@@ -230,7 +238,7 @@ func _run_scenario(scenario: String, battle: Node, actor: CombatUnit, stage_inde
 	sorted.sort()
 	var count: int = maxi(mouse_events if scenario == "hover" else attacks if scenario == "effects" else arrivals, 1)
 	var longest: Array[int] = sorted.slice(maxi(sorted.size() - count, 0))
-	print("[FRAME_TIME] stage=%d steps=%d frames=%d step_spike_median_ms=%.2f max_ms=%.2f over_16_7ms=%d over_33_3ms=%d%s time_scale_max=%.1f" % [
+	print("[FRAME_TIME] stage=%d steps=%d frames=%d step_spike_median_ms=%.2f spike_max_ms=%.2f over_16_7ms=%d over_33_3ms=%d%s time_scale_max=%.1f" % [
 		stage_index, arrivals, samples.size(), longest[longest.size() / 2] / 1000.0, sorted[-1] / 1000.0,
 		samples.filter(func(value: int) -> bool: return value > 16_667).size(),
 		samples.filter(func(value: int) -> bool: return value > 33_333).size(),

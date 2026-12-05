@@ -469,6 +469,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			if button.visible:
 				button.tooltip_text = CombatActionRules.NAMES[action]
 				button.set_meta(&"tooltip_stale_action", action)
+				button.remove_meta(&"tooltip_bbcode")
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
 			button.disabled = (not ally_turn or locked) if index == 2 else not active
