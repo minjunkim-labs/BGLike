@@ -551,15 +551,13 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 	if not req_blocker.is_empty():
 		button.tooltip_text = req_blocker
 		button.disabled = true
-	else:
-		var full: bool = not state.can_receive(ally, item, from_bag)
-		button.tooltip_text = "" if not full else (tr("물약을 더 가질 수 없습니다.") if potion
-			else tr("공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
-		button.disabled = full
-	if from_bag:
-		button.pressed.connect(func() -> void: _receive_bag(index, ally))
-	else:
-		button.pressed.connect(func() -> void: _receive(index, ally))
+		_connect_receive(button, index, ally, from_bag)
+		return
+	var full: bool = not state.can_receive(ally, item, from_bag)
+	button.tooltip_text = "" if not full else (tr("물약을 더 가질 수 없습니다.") if potion
+		else tr("공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
+	button.disabled = full
+	_connect_receive(button, index, ally, from_bag)
 	var compare: String = tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()]
 	if not potion:
 		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
@@ -577,8 +575,14 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 				parts.append("%s %+d→%+d" % [CombatLoot.stat_label(stat, unit), int(current.get(stat, 0)),
 					int(item["stats"].get(stat, 0))])
 		compare = " · ".join(parts)
-	if req_blocker.is_empty():
-		_label(parent, compare, DIM_COLOR, false)
+	_label(parent, compare, DIM_COLOR, false)
+
+
+func _connect_receive(button: Button, index: int, ally: int, from_bag: bool) -> void:
+	if from_bag:
+		button.pressed.connect(func() -> void: _receive_bag(index, ally))
+	else:
+		button.pressed.connect(func() -> void: _receive(index, ally))
 
 
 func _receive_label(unit: CombatUnit, item: Dictionary) -> String:
