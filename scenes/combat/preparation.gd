@@ -577,7 +577,8 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 				parts.append("%s %+d→%+d" % [CombatLoot.stat_label(stat, unit), int(current.get(stat, 0)),
 					int(item["stats"].get(stat, 0))])
 		compare = " · ".join(parts)
-	_label(parent, compare, DIM_COLOR, false)
+	if req_blocker.is_empty():
+		_label(parent, compare, DIM_COLOR, false)
 
 
 func _receive_label(unit: CombatUnit, item: Dictionary) -> String:
