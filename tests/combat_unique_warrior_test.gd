@@ -220,7 +220,7 @@ func _test_02_drop_pool_filter() -> void:
 	# 전사 없는 파티: 일반 풀 총 비중 8(2+2+3+1). 모든 ticket 1..8 및 roll_rewards 반복에서 전사 유니크 미출현
 	for act: int in range(1, 4):
 		for ticket: int in range(1, 9):
-			var rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket]).then_seeded(), act, archer_only)
+			var rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.5]).then_seeded(), act, archer_only)
 			_check(str(rolled.get("id", "")) not in WARRIOR_UNIQUES,
 				"2번: 궁수 전용 파티 %d막 ticket %d에서 전사 유니크 제외" % [act, ticket])
 		var seeded: CombatDice = CombatDice.new()
@@ -229,16 +229,18 @@ func _test_02_drop_pool_filter() -> void:
 		_check(rewards.all(func(item: Dictionary) -> bool: return str(item.get("id", "")) not in WARRIOR_UNIQUES),
 			"2번: 궁수 전용 파티 %d막 roll_rewards에서 전사 유니크 제외" % act)
 
-	# 전사 포함 파티: 총 비중 11(8+3). ticket 9, 10, 11이 각각 놀부네 곳간, 명예 회복, 고사리 갑주
+	# 전사 포함 파티 2막: 유니크 당첨(확률 0.0) 뒤 후보 7개. ticket 1, 2, 3이 각각 놀부네 곳간, 명예 회복, 고사리 갑주
 	var seen_uniques: Array[String] = []
-	for ticket: int in [9, 10, 11]:
-		var rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket]).then_seeded(), 1, with_warrior)
+	for ticket: int in [1, 2, 3]:
+		var rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.0]).then_seeded(), 2, with_warrior)
 		seen_uniques.append(str(rolled.get("id", "")))
 	_check(seen_uniques == WARRIOR_UNIQUES,
 		"2번: 전사 포함 파티에서는 전사 유니크 3종 모두 드랍 풀에 포함: " + str(seen_uniques))
-	var reward_with_unique: Array[Dictionary] = loot.roll_rewards(0, ScriptedDice.new([9]).then_seeded(), 1, with_warrior)
+	var reward_with_unique: Array[Dictionary] = loot.roll_rewards(0, ScriptedDice.new([1], [7], [0.0]).then_seeded(), 2, with_warrior)
 	_check(reward_with_unique.size() == 1 and reward_with_unique[0]["id"] == "nolbu_granary",
 		"2번: 전사 포함 파티 roll_rewards에서 전사 유니크 획득 가능")
+	var act_one: Dictionary = loot.roll_item(ScriptedDice.new([1], [1], [0.0]).then_seeded(), 1, with_warrior)
+	_check(act_one.get("id") == "ninth_life", "2번: 1막 유니크 후보는 공용 아홉 번째 목숨뿐")
 
 
 ## 3번: 놀부네 곳간 — 성스러운 장막 중첩(더하기), 기간 3 갱신, 최대 HP 상한(방어구 포함), 해제 시 기존 maxi() 복귀.
@@ -572,26 +574,26 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 		"9번: 명예 회복 아이템 설명에 '회복 d8' 표시: " + desc)
 
 
-## 10번: 막별 회복 주사위 범위(1막 d4/d6, 2막 d6/d8/d10, 3막 d8/d10/d12), 저장·복원 왕복, 잘못된 heal_die 거부.
+## 10번: 막별 회복 주사위 범위(1막엔 직업 전용 유니크가 드랍되지 않는다. 2막 d6/d8/d10, 3막 d8/d10/d12), 저장·복원 왕복, 잘못된 heal_die 거부.
 func _test_10_honor_recovery_act_drops_and_save() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 2))
 	var archer: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(1, 3))
 	var party: Array[CombatUnit] = [warrior, archer]
-	var expected_by_act: Dictionary = {1: [4, 6], 2: [6, 8, 10], 3: [8, 10, 12]}
+	var expected_by_act: Dictionary = {2: [6, 8, 10], 3: [8, 10, 12]}
 
 	# 전사 포함 풀에서 ticket 10은 명예 회복이다. 각 막의 모든 후보와 무작위 반복이 범위 안인지 확인.
 	var min_atk_by_act: Array[int] = [1, 3, 5]
 	var min_dmg_by_act: Array[int] = [1, 4, 7]
-	for act: int in [1, 2, 3]:
+	for act: int in [2, 3]:
 		var expected: Array = expected_by_act[act]
 		var seen: Array[int] = []
 		for choice_roll: int in range(1, expected.size() + 1):
-			# ticket=10, attack_bonus, damage_bonus, heal_die choice_roll
+			# 유니크 후보 2번째(명예 회복), attack_bonus, damage_bonus, heal_die choice_roll
 			var item: Dictionary = loot.roll_item(
-				ScriptedDice.new([10, min_atk_by_act[act - 1], min_dmg_by_act[act - 1], choice_roll]).then_seeded(),
+				ScriptedDice.new([2, min_atk_by_act[act - 1], min_dmg_by_act[act - 1], choice_roll], [], [0.0]).then_seeded(),
 				act, party)
-			_check(item.get("id") == "honor_recovery", "10번: %d막 ticket 10은 명예 회복" % act)
+			_check(item.get("id") == "honor_recovery", "10번: %d막 유니크 후보 2번째는 명예 회복" % act)
 			var die: int = int(item.get("stats", {}).get("heal_die", 0))
 			_check(die in expected, "10번: %d막 heal_die d%d는 허용 범위 안" % [act, die])
 			seen.append(die)

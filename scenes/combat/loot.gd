@@ -36,10 +36,14 @@ func _init(source_data: Variant = null) -> void:
 	assert(int(_data.get("potion_limit", 0)) > 0, "물약 한도는 양수여야 합니다.")
 	assert(float(_data.get("extra_drop_chance", -1)) >= 0.0
 		and float(_data["extra_drop_chance"]) <= 1.0, "추가 드랍 확률은0~1이어야 합니다.")
+	var unique_chance: Variant = _data.get("unique_drop_chance", 0.0)
+	assert((unique_chance is float or unique_chance is int) and float(unique_chance) >= 0.0
+		and float(unique_chance) <= 1.0, "유니크 드랍 확률은 0~1의 수여야 합니다.")
 	var definitions: Variant = _data.get("items", null)
 	assert(definitions is Array and not definitions.is_empty(),
 		"아이템 종류가 필요합니다.")
 	var total_weight: int = 0
+	var weapon_weight: int = 0
 	for item: Dictionary in _data["items"]:
 		var id: String = str(item.get("id", ""))
 		assert(not id.is_empty() and not _items_by_id.has(id), "아이템 id가 필요하고 서로 달라야 합니다.")
@@ -54,6 +58,9 @@ func _init(source_data: Variant = null) -> void:
 			assert(ResourceLoader.exists(ICON_PATH % str(item.get("used_icon", ""))),
 				"사용된 방어구 아이콘이 필요합니다.")
 		total_weight += int(item["weight"])
+		if is_normal_weapon(item):
+			assert(weapon_weight in [0, int(item["weight"])], "일반 무기의 추첨 비중은 모두 같아야 합니다.")
+			weapon_weight = int(item["weight"])
 		assert(item.get("unique", false) is bool, "unique는 불리언이어야 합니다.")
 		assert(item.get("effect_id", "") is String, "effect_id는 문자열이어야 합니다.")
 		assert(item.get("granted_action", "") is String, "granted_action은 문자열이어야 합니다.")
@@ -99,6 +106,10 @@ func _init(source_data: Variant = null) -> void:
 	assert(total_weight > 0)
 
 
+static func is_normal_weapon(entry: Dictionary) -> bool:
+	return entry.get("kind", "") == "weapon" and not bool(entry.get("unique", false))
+
+
 static func is_valid_stat_bounds(stat: String, bounds: Array) -> bool:
 	return (bounds.size() == 2 and (stat in SIGNED_STATS or int(bounds[0]) >= 0)
 		and int(bounds[0]) <= int(bounds[1]))
@@ -114,6 +125,10 @@ func potion_limit() -> int:
 
 func extra_drop_chance() -> float:
 	return float(_data["extra_drop_chance"])
+
+
+func unique_drop_chance() -> float:
+	return float(_data.get("unique_drop_chance", 0.0))
 
 
 ## 카탈로그에 등록된 아이템 id 목록. kind가 비어 있지 않으면 그 종류만 돌려준다.
@@ -343,29 +358,61 @@ func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: 
 	return rewards
 
 
-## 기존 드랍 풀에서 아이템 하나를 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.
+## 드랍 아이템 하나를 두 단계로 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.
+## 1단계: `unique_drop_chance`로 유니크 여부를 정하고, 유니크면 후보 중 균등 선택한다.
+## 2단계(낙첨·후보 0개): 카테고리(일반 무기·방어구·물약)를 비중으로 뽑고, 무기는 허용된 일반 무기 중 균등 선택한다.
 func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Dictionary:
 	var pool: Array[Dictionary] = _drop_pool(party)
+	var uniques: Array[Dictionary] = pool.filter(func(entry: Dictionary) -> bool:
+		return bool(entry.get("unique", false)) and (act_number > 1 or not _is_class_only(entry)))
+	var chance: float = unique_drop_chance()
+	# 확률 0·1이면 굴리지 않아 확률 없는 시험 카탈로그의 굴림 순서를 지킨다.
+	var hit: bool = chance >= 1.0 or (chance > 0.0 and dice.chance() < chance)
+	if hit and not uniques.is_empty():
+		return _roll_values(uniques[dice.roll(uniques.size()) - 1], dice, act_number)
+	# 카테고리 순서는 파티와 상관없이 거르기 전 카탈로그 순서로 고정한다.
+	var weapons: Array[Dictionary] = pool.filter(is_normal_weapon)
+	var categories: Array[Dictionary] = []
+	var weapon_placed: bool = false
 	var total: int = 0
-	for entry: Dictionary in pool:
+	for entry: Dictionary in _data["items"]:
+		if bool(entry.get("unique", false)):
+			continue
+		if is_normal_weapon(entry):
+			if weapon_placed or weapons.is_empty():
+				continue
+			weapon_placed = true
+		elif not pool.has(entry):
+			continue
+		categories.append(entry)
 		total += int(entry["weight"])
 	if total <= 0:
 		return {}
 	var ticket: int = dice.roll(total)
-	for entry: Dictionary in pool:
+	for entry: Dictionary in categories:
 		ticket -= int(entry["weight"])
 		if ticket > 0:
 			continue
-		var stats: Dictionary = {}
-		for stat: String in entry["stats"]:
-			var bounds: Array = entry["stats"][stat][act_number - 1]
-			stats[stat] = dice.roll_between(int(bounds[0]), int(bounds[1]))
-		var choice_stats: Dictionary = entry.get("choice_stats", {})
-		for stat: String in choice_stats:
-			var act_choices: Array = choice_stats[stat][act_number - 1]
-			stats[stat] = int(act_choices[dice.roll(act_choices.size()) - 1])
-		return make_item(str(entry["id"]), stats)
+		if is_normal_weapon(entry):
+			entry = weapons[dice.roll(weapons.size()) - 1]
+		return _roll_values(entry, dice, act_number)
 	return {}
+
+
+func _roll_values(entry: Dictionary, dice: CombatDice, act_number: int) -> Dictionary:
+	var stats: Dictionary = {}
+	for stat: String in entry["stats"]:
+		var bounds: Array = entry["stats"][stat][act_number - 1]
+		stats[stat] = dice.roll_between(int(bounds[0]), int(bounds[1]))
+	var choice_stats: Dictionary = entry.get("choice_stats", {})
+	for stat: String in choice_stats:
+		var act_choices: Array = choice_stats[stat][act_number - 1]
+		stats[stat] = int(act_choices[dice.roll(act_choices.size()) - 1])
+	return make_item(str(entry["id"]), stats)
+
+
+static func _is_class_only(entry: Dictionary) -> bool:
+	return not (entry.get("equip_requirements", {}) as Dictionary).is_empty() or not str(entry.get("range_type", "")).is_empty()
 
 
 func can_receive(unit: CombatUnit, item: Dictionary) -> bool:

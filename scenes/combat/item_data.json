@@ -2,6 +2,7 @@
   "bag_limit": 12,
   "potion_limit": 3,
   "extra_drop_chance": 0.35,
+  "unique_drop_chance": 0.07,
   "items": [
     {
       "id": "trial_weapon",
