@@ -15,6 +15,8 @@ const VICTORY_DELAY: float = 0.4
 
 ## 자동 저장을 마친 뒤. 검사가 저장한 순간의 상태를 비교한다.
 signal autosaved
+## 화면 전체 갱신(_update_turn_ui)을 한 번 마칠 때마다. 검사와 프레임 측정이 갱신 횟수를 센다.
+signal turn_ui_updated
 
 @export var stages: Array[CombatStage] = []
 ## 파티 명단. `_ready()`가 이 순서대로 아군 노드를 만든다. 스테이지의 `ally_cells`도 이 순서다.
@@ -33,6 +35,9 @@ var turns: CombatTurns = CombatTurns.new()
 var actions: CombatActions = CombatActions.new()
 var enemy_ai: CombatEnemyAi = CombatEnemyAi.new()
 var _enemy_turn_running: bool = false
+## _batch_turn_ui 안에서 요청된 화면 갱신을 끝에 한 번만 하려고 세는 값.
+var _ui_batch: int = 0
+var _ui_dirty: bool = false
 var _enemy_shown: bool = false
 var _enemy_acted: bool = false
 var selection: CombatSelection = CombatSelection.new()
@@ -143,6 +148,8 @@ func _ready() -> void:
 		"on_victory_downed": _on_victory_downed,
 	})
 	actions.reaction_requested.connect(_on_reaction_requested)
+	# UI 밖(검사 스크립트 등)에서 반응을 결정해도 열린 반응 창을 닫는다. 이미 닫혔으면 아무 일도 없다.
+	actions.reaction_decided.connect(func(_use_reaction: bool) -> void: hud.hide_reaction())
 	hud.grid = actions.grid
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
@@ -270,6 +277,7 @@ func start_battle() -> void:
 func _build_stage() -> CombatStage:
 	_cancel_victory_wait()
 	progress.begin_stage()
+	_threat_cache.clear()
 	var stage: CombatStage = stages[progress.stage_index]
 	assert(stage != null, "스테이지 데이터가 비어 있습니다: %d" % (progress.stage_index + 1))
 	assert(stage.ally_cells.size() == party.size(),
@@ -463,10 +471,11 @@ func _play_enemy_turn(actor: CombatUnit) -> void:
 	_replay_actions = 0
 	actions.replay_answers.clear()
 	_turn_start = {}
-	if not actions.is_over() and turns.current_unit == actor:
-		turns.end_turn()
-	_enemy_turn_running = false
-	_update_turn_ui()
+	_batch_turn_ui(func() -> void:
+		if not actions.is_over() and turns.current_unit == actor:
+			turns.end_turn()
+		_enemy_turn_running = false
+		_update_turn_ui())
 
 
 ## 적 행동 하나가 끝날 때마다 AI가 부른다. 저장한 뒤, 이동·공격하지 않은 적 행동 뒤에는 기다리지 않는다.
@@ -535,7 +544,7 @@ func _on_unit_selected(unit: CombatUnit) -> void:
 func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
-		turns.end_turn()
+		_batch_turn_ui(turns.end_turn)
 
 
 func _on_action_selected(action: String) -> void:
@@ -612,20 +621,22 @@ func _direct_fire_active() -> bool:
 func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_unit: CombatUnit) -> void:
 	_cover_hover_screen = screen_position
 	_cover_hover_unit = hovered_unit
-	_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
-	_refresh_cover_hover()
+	_cover_hover_prop = map.prop_at_point(map.to_local(world_position)) if _direct_fire_active() else null
+	_refresh_cover_hover(false)
 
 
-func _refresh_cover_hover() -> void:
+## 마우스 아래 유닛·사물을 다시 찾는다. 마우스가 막 움직여 호출자가 이미 구한 값이면 recompute를 false로 재사용한다(#840).
+func _refresh_cover_hover(recompute: bool = true) -> void:
 	if not _direct_fire_active() or _cover_hover_screen == Vector2.INF:
 		_cover_hover_unit = null
 		_cover_hover_prop = null
 		map.clear_cover_line()
 		hud.hide_cover_reason()
 		return
-	var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
-	_cover_hover_unit = _hovered_unit_at(world_position)
-	_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
+	if recompute:
+		var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
+		_cover_hover_unit = _hovered_unit_at(world_position)
+		_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
 	var hover: CombatSelection.CoverHover = selection.evaluate_cover_hover(
 		turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop)
 	if hover.active:
@@ -649,8 +660,12 @@ func _sync_threat_hover() -> void:
 	_refresh_threat()
 
 
+## 적별 위협 칸(키는 인스턴스 id). 상태가 바뀌는 _update_turn_ui·_build_stage마다 비우고, 호버·T 다시 그리기는 재사용한다(#840).
+var _threat_cache: Dictionary[int, Array] = {}
+
+
 func _refresh_threat() -> void:
-	var cells: Array[Vector2i] = []
+	var cells: Dictionary[Vector2i, bool] = {}
 	if not preparation.visible and not actions.is_over():
 		var shown: Array[CombatUnit] = []
 		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
@@ -660,10 +675,12 @@ func _refresh_threat() -> void:
 				if not unit.is_ally and unit.visible and unit.hit_points > 0 and not unit.stealthed:
 					shown.append(unit)
 		for enemy: CombatUnit in shown:
-			for cell: Vector2i in actions.threat_cells(enemy):
-				if cell not in cells:
-					cells.append(cell)
-	map.show_threat(cells)
+			var key: int = enemy.get_instance_id()
+			if not _threat_cache.has(key):
+				_threat_cache[key] = actions.threat_cells(enemy)
+			for cell: Vector2i in _threat_cache[key]:
+				cells[cell] = true
+	map.show_threat(cells.keys())
 
 
 func _input(event: InputEvent) -> void:
@@ -1061,7 +1078,21 @@ func _follow_turn_tile(unit: CombatUnit, cell: Vector2i) -> void:
 		map.show_turn_tile(cell, false)
 
 
+## work 안에서 요청된 화면 갱신을 끝에 한 번만 한다. work 안에 await를 두지 않는다(갱신이 늦어진다).
+func _batch_turn_ui(work: Callable) -> void:
+	_ui_batch += 1
+	work.call()
+	_ui_batch -= 1
+	if _ui_batch == 0 and _ui_dirty:
+		_update_turn_ui()
+
+
 func _update_turn_ui() -> void:
+	if _ui_batch > 0:
+		_ui_dirty = true
+		return
+	_ui_dirty = false
+	_threat_cache.clear()
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
 		not waiting_for_start and not preparation.visible and not actions.is_over())
@@ -1086,14 +1117,15 @@ func _update_turn_ui() -> void:
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)
 	map.show_props(actions.get_props(), preview.preview_prop, preview.blocked_props)
-	_refresh_threat()
+	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
+	if not actions.busy:
+		_refresh_threat()
 	_refresh_turn_tile()
 	_refresh_camera_follow()
 	map.reveal_units(units)
 	# 가림 판정은 방금 그린 사물 위치를 사용한다.
 	for unit: CombatUnit in units:
-		unit.is_occluded = map.occludes(unit.cell,
-			map.to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10))))
+		unit.is_occluded = map.body_occluded(unit)
 		unit.is_cover_blocked = unit in preview.blocked_units
 	_refresh_cover_hover()
 	if preview.preview_target != null:
@@ -1118,3 +1150,4 @@ func _update_turn_ui() -> void:
 	# 이어하기는 장면을 연 뒤에 정비 화면을 다시 열므로, 그 프레임이 끝난 마지막 상태로 곡을 고른다.
 	_sync_music.call_deferred()
 	queue_redraw()
+	turn_ui_updated.emit()

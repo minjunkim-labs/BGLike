@@ -12,6 +12,7 @@ class Fixture extends RefCounted:
 
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
+const LargeMapBattle = preload("res://tests/large_map_battle.gd")
 
 var _checks: int = 0
 var _failures: int = 0
@@ -21,7 +22,7 @@ var _fixtures: Array[Fixture] = []
 
 func _initialize() -> void:
 	MonsterBaseline.apply()
-	create_timer(30.0).timeout.connect(func() -> void:
+	create_timer(60.0).timeout.connect(func() -> void:
 		push_error("Combat actions: test timeout")
 		quit(1)
 	)
@@ -1499,6 +1500,8 @@ func _run() -> void:
 	await _test_crate_callback_reset()
 	await _test_prop_animation_hook()
 	_test_threat_cells()
+	_test_threat_cells_match_reference()
+	await _test_threat_cells_stages()
 	_test_ally_range_cells()
 	await _test_crate_stage()
 	await _test_crate_scene_input()
@@ -1530,6 +1533,7 @@ func _run() -> void:
 	await _test_scrap_robot_stun_immunity()
 	await _test_scrap_robot_opportunity()
 	await _test_movement()
+	await _test_move_changed_count()
 	await _test_height_movement()
 	_test_jump_path()
 	_test_jump_height_path()
@@ -1685,6 +1689,171 @@ func _test_threat_cells() -> void:
 	enemy.hit_points = 0
 	_check(f.actions.threat_cells(enemy).is_empty(), "쓰러진 적은 위협 범위가 없다")
 	enemy.hit_points = enemy.get_max_hit_points()
+
+
+## #840: 최적화 전 threat_cells를 그대로 옮긴 기준. 새 구현이 같은 칸 집합을 내는지 비교한다.
+func _reference_threat_cells(actions: CombatActions, enemy: CombatUnit) -> Dictionary[Vector2i, bool]:
+	var result: Dictionary[Vector2i, bool] = {}
+	if enemy == null or enemy.is_ally or enemy.hit_points <= 0 or enemy.stealthed:
+		return result
+	var stands: Array[Vector2i] = [enemy.cell]
+	stands.append_array(actions.grid.reachable_cells(enemy, enemy.get_movement()).keys())
+	var attack_range: int = enemy.get_attack_range()
+	for stand: Vector2i in stands:
+		for x: int in range(-attack_range, attack_range + 1):
+			for y: int in range(-attack_range, attack_range + 1):
+				var cell: Vector2i = stand + Vector2i(x, y)
+				if result.has(cell) or not actions.grid.is_floor(cell) or not CombatGrid.in_range(stand, cell, attack_range):
+					continue
+				if attack_range == 1 and not actions.grid.are_adjacent(stand, cell):
+					continue
+				result[cell] = true
+	return result
+
+
+## 새 threat_cells가 기준과 같은 칸을 중복 없이 내는지. 같으면 비교한 칸 수를 돌려준다.
+func _threat_matches(actions: CombatActions, enemy: CombatUnit, label: String) -> int:
+	var expected: Dictionary[Vector2i, bool] = _reference_threat_cells(actions, enemy)
+	var actual: Dictionary[Vector2i, bool] = {}
+	var duplicates: int = 0
+	for cell: Vector2i in actions.threat_cells(enemy):
+		duplicates += 1 if actual.has(cell) else 0
+		actual[cell] = true
+	var same: bool = expected.size() == actual.size() and duplicates == 0
+	for cell: Vector2i in expected:
+		same = same and actual.has(cell)
+	_check(same, "%s: 위협 칸이 기준과 같다(기준 %d칸, 새 %d칸, 중복 %d)" % [label, expected.size(), actual.size(), duplicates])
+	return expected.size()
+
+
+func _test_threat_cells_match_reference() -> void:
+	var f: Fixture = _fixture()
+	var melee: CombatUnit = f.units[2]
+	var archer: CombatUnit = f.units[3]
+	archer.is_ally = false
+	archer.kind = CombatUnit.Kind.ARCHER
+	var grid: CombatGrid = f.actions.grid
+	var compared: int = 0
+	# 벽·낭떠러지·높이 차 2가 섞인 판에서 사거리 1(근접)과 사거리 8(원거리 궁수)을 모두 비교한다.
+	grid.blocked_cells = [Vector2i(3, 2), Vector2i(3, 3), Vector2i(4, 2), Vector2i(2, 5)]
+	grid.pits = [Vector2i(5, 5), Vector2i(5, 6)]
+	grid.heights = {Vector2i(6, 4): 2, Vector2i(6, 5): 1, Vector2i(7, 7): 3}
+	f.units[0].cell = Vector2i(2, 2)
+	f.units[1].cell = Vector2i(1, 2)
+	for placement: Array in [[Vector2i(5, 4), Vector2i(7, 4)], [Vector2i(0, 0), Vector2i(9, 9)], [Vector2i(8, 1), Vector2i(0, 9)]]:
+		melee.cell = placement[0]
+		archer.cell = placement[1]
+		_check(melee.get_attack_range() == 1 and archer.get_attack_range() >= 2, "비교 fixture: 근접 사거리 1, 궁수 사거리 2 이상")
+		compared += _threat_matches(f.actions, melee, "근접 %s" % [placement])
+		compared += _threat_matches(f.actions, archer, "원거리 %s" % [placement])
+	# 사거리 8과 이동력 0(제자리) 경계.
+	archer.cell = Vector2i(4, 4)
+	archer.movement_left = 0
+	compared += _threat_matches(f.actions, archer, "원거리 제자리")
+	_check(compared > 0, "위협 칸 비교가 실제로 칸을 비교함")
+
+
+## 9개 스테이지와 큰 맵의 모든 적에 대해 새 threat_cells와 occludes를 기준과 비교한다.
+func _test_threat_cells_stages() -> void:
+	var variants: Array = []
+	for index: int in range(9):
+		variants.append([index, false])
+	variants.append([0, true])
+	var ranged_seen: bool = false
+	var freed_checked: bool = false
+	for variant: Array in variants:
+		var scene: Node = LargeMapBattle.instantiate_game() if variant[1] else (load("res://scenes/game.tscn") as PackedScene).instantiate()
+		root.add_child(scene)
+		var battle: Node2D = scene.get_node("Battle") as Node2D
+		battle.set_process(false)
+		(battle.get("progress") as CombatActProgress).stage_index = variant[0]
+		battle.call("_start_stage", true)
+		await process_frame
+		var actions: CombatActions = battle.get("actions") as CombatActions
+		var units: Array[CombatUnit] = battle.get("units")
+		for unit: CombatUnit in units:
+			if unit.is_ally:
+				continue
+			ranged_seen = ranged_seen or unit.get_attack_range() >= 2
+			_threat_matches(actions, unit, "스테이지 %d%s %s" % [variant[0], " 큰 맵" if variant[1] else "", unit.get_display_name()])
+		_check_occlusion_matches_reference(battle.get("map") as CombatMap, "스테이지 %d%s" % [variant[0], " 큰 맵" if variant[1] else ""], 4 if variant[1] else 1)
+		_check_unit_markers_reused(battle.get("map") as CombatMap, units, "스테이지 %d" % variant[0])
+		if not freed_checked:
+			freed_checked = _check_freed_unit_marker(battle, units, "스테이지 %d" % variant[0])
+		scene.free()
+		await process_frame
+	_check(ranged_seen, "스테이지 비교에 사거리 2 이상 적이 포함됨")
+	_check(freed_checked, "발밑 표시가 있는 스테이지에서 해제 유닛 회귀를 확인함")
+
+
+## #840: 열 버킷을 쓰기 전 occludes를 그대로 옮긴 기준.
+func _reference_occludes(map: CombatMap, unit_cell: Vector2i, point: Vector2) -> bool:
+	for marker: Node2D in (map.get("_blocked_markers") as Array) + (map.get("_prop_markers") as Array):
+		if marker.position.y > map.map_to_local(unit_cell).y and map.call("_art_contains", marker, point):
+			return true
+	var half_width: float = map.tile_set.tile_size.x / 2.0
+	for cell: Vector2i in map.get_used_cells():
+		if cell.x + cell.y > unit_cell.x + unit_cell.y and absf(point.x - map.map_to_local(cell).x) <= half_width:
+			if map.contains_surface(cell, point) or map.call("_contains_sides", cell, point):
+				return true
+	return false
+
+
+## 칸마다 윗면 중심과 가장자리 점에서 새 occludes가 기준과 같은지. 유닛 칸은 비교하는 칸 자신과 그 앞뒤 칸을 쓴다.
+func _check_occlusion_matches_reference(map: CombatMap, label: String, cell_step: int) -> void:
+	var cells: Array[Vector2i] = map.get_used_cells()
+	var offsets: Array[Vector2] = [Vector2.ZERO, Vector2(0, -10), Vector2(9, -4), Vector2(-14, 6)]
+	var mismatches: int = 0
+	var occluded: int = 0
+	var compared: int = 0
+	for index: int in range(0, cells.size(), cell_step):
+		var cell: Vector2i = cells[index]
+		for unit_cell: Vector2i in [cell, cells[(index * 7 + 3) % cells.size()]]:
+			for offset: Vector2 in offsets:
+				var point: Vector2 = map.map_to_surface(cell) + offset
+				var expected: bool = _reference_occludes(map, unit_cell, point)
+				compared += 1
+				occluded += 1 if expected else 0
+				mismatches += 0 if map.occludes(unit_cell, point) == expected else 1
+	_check(mismatches == 0 and compared > 0, "%s: occludes가 기준과 같다(비교 %d, 가림 %d, 불일치 %d)" % [label, compared, occluded, mismatches])
+
+
+## 같은 상태로 reveal_units를 다시 불러도 발밑 표시 노드를 새로 만들지 않고 값도 같다.
+func _check_unit_markers_reused(map: CombatMap, units: Array[CombatUnit], label: String) -> void:
+	var first: Array[Node2D] = []
+	first.assign(map.get("_unit_markers"))
+	var children: int = map.get_child_count()
+	var snapshot: Array = first.map(func(marker: Node2D) -> Array: return [marker.position, (marker as Line2D).default_color])
+	map.reveal_units(units)
+	var second: Array[Node2D] = []
+	second.assign(map.get("_unit_markers"))
+	var same_nodes: bool = second.size() == first.size()
+	for index: int in range(mini(first.size(), second.size())):
+		same_nodes = same_nodes and first[index] == second[index] and snapshot[index] == [second[index].position, (second[index] as Line2D).default_color]
+	_check(same_nodes and map.get_child_count() == children, "%s: reveal_units 반복은 발밑 표시 노드를 재사용함(표시 %d개)" % [label, first.size()])
+	for marker: Node2D in first:
+		_check(marker.visible, "%s: _unit_markers에는 보이는 표시만 담김" % label)
+
+
+## #840: 발밑 표시가 있는 유닛을 해제한 뒤 reveal_units([])·build_grid를 불러도 오류 없이 풀 노드를 비운다. 표시가 있는 스테이지가 없으면 false.
+func _check_freed_unit_marker(battle: Node2D, units: Array[CombatUnit], label: String) -> bool:
+	var map: CombatMap = battle.get("map") as CombatMap
+	var pool: Dictionary = map.get("_unit_marker_pool")
+	if pool.is_empty():
+		return false
+	var victim: CombatUnit = units[0]
+	for unit: CombatUnit in units:
+		if pool.has(unit.get_instance_id()):
+			victim = unit
+	var marker: Line2D = pool.get(victim.get_instance_id())
+	_check(marker != null, "%s: 해제 전 유닛의 발밑 표시가 풀에 있음" % label)
+	units.erase(victim)
+	victim.free()
+	map.reveal_units([])
+	_check(pool.is_empty() and not is_instance_valid(marker), "%s: 유닛 해제 뒤 reveal_units([])가 풀 노드를 정리함" % label)
+	map.build_grid((battle.get("actions") as CombatActions).grid, map.tile_set)
+	_check((map.get("_unit_marker_pool") as Dictionary).is_empty(), "%s: build_grid 뒤에도 풀이 비어 있음" % label)
+	return true
 
 
 func _test_ally_range_cells() -> void:
@@ -2569,6 +2738,31 @@ func _test_movement() -> void:
 	_check(await f.actions.move_to(actor, Vector2i(4, 7)), "이동을 나눠서 실행")
 	_check(actor.movement_left == 1 and actor.action_left == 1 and actor.bonus_action_left == 1,
 		"나눈 이동은 누적 비용만 쓰며 행동 자원은 유지")
+
+
+## #840: 이동 한 번의 changed는 시작 1 + 중간 칸 + 끝 1이다. 마지막 칸은 _finish의 알림에 맡긴다.
+func _test_move_changed_count() -> void:
+	var f: Fixture = _fixture()
+	var actor: CombatUnit = f.units[0]
+	f.units[2].cell = Vector2i(9, 0)
+	f.units[3].cell = Vector2i(9, 1)
+	var changes: Array[int] = [0]
+	f.actions.changed.connect(func() -> void: changes[0] += 1)
+	var path: Array[Vector2i] = f.actions.grid.path_to(actor, Vector2i(4, 7))
+	_check(path.size() == 3, "이동 알림 fixture: 3칸 경로")
+	_check(await f.actions.move_to(actor, Vector2i(4, 7)) and actor.cell == Vector2i(4, 7), "3칸 이동 실행")
+	_check(changes[0] == path.size() + 1, "N칸 이동의 changed는 N+1번: %d번" % changes[0])
+	_check(not f.actions.busy, "이동이 끝난 마지막 알림은 busy가 풀린 상태")
+	# 기름 칸을 떠나다 미끄러져 첫 칸도 못 가면 칸 알림이 없다: 시작 1 + 넘어짐 상태 1 + 끝 1이다.
+	var slipper: CombatUnit = f.units[1]
+	slipper.cell = Vector2i(1, 1)
+	f.turns.select_unit(slipper)
+	_check(f.actions.create_oil(f.units[0], slipper.cell), "미끌거림 fixture: 기름 장판")
+	f.actions.dice = _dice_for([1], [slipper.get_ability_sides(CombatUnit.Ability.FINESSE)])
+	changes[0] = 0
+	_check(await f.actions.move_to(slipper, Vector2i(1, 3)) and slipper.fallen and slipper.cell == Vector2i(1, 1),
+		"미끌거림 실패는 칸을 떠나지 못하고 넘어진다")
+	_check(changes[0] == 3, "미끄러져 멈춘 이동은 칸 알림 없이 시작·넘어짐·끝 3번: %d번" % changes[0])
 
 
 func _test_height_movement() -> void:

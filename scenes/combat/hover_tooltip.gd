@@ -24,6 +24,8 @@ var place: Callable = Callable()
 ## 대상 Control을 받아 그 설명의 BBCode 글을 돌려준다. 전투 HUD만 쓴다(줄 역할별 색 #620, 수치 가감 색 #457).
 ## 비어 있으면 tooltip_text를 원문 그대로 보인다(정비 화면).
 var format: Callable = Callable()
+## 대상을 호버·포커스하는 순간 한 번 부른다. 대상의 설명을 이때까지 미뤄 만드는 쪽(전투 HUD)이 쓴다(#840).
+var prepare: Callable = Callable()
 
 var _owner: Control
 var _label: RichTextLabel = RichTextLabel.new()
@@ -72,6 +74,8 @@ func attach(control: Control) -> void:
 		if _owner == control and (visible or not _timer.is_stopped()):
 			return
 		_owner = control
+		if prepare.is_valid():
+			prepare.call(control)
 		hide()
 		_timer.start()
 	var stop: Callable = func() -> void:

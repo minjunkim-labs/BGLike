@@ -72,5 +72,5 @@
 | `presentation_qa.gd`, `soak_qa.gd` | macOS 입력 전환·장기 AI 관찰 |
 | `combat_ui_qa.gd`, `fog_spider_qa.gd`, `overload_burn_qa.gd` | UI·독안개 거미·과부하 화상 수동 사례 |
 | `movement_qa.gd` | PCK 이동 후조건 검증(`qa_movement.py`) |
-| `frame_time_qa.gd` | 전투 이동 중 칸 도착 프레임 시간 측정(#836). `godot --headless --path . --script res://tests/frame_time_qa.gd -- --stage=0` |
+| `frame_time_qa.gd` | 전투 프레임 시간 측정(#836·#840). `godot --headless --path . --script res://tests/frame_time_qa.gd -- --stage=0 [--scenario=move\|enemy\|fast\|hover\|effects] [--large] [--threat] [--actor=<n>]` |
 | `scripted_dice.gd`, `monster_baseline.gd`, `capture_observer.gd`, `large_map_battle.gd` | 테스트용 주사위·튜닝 전 기준 수치·뷰포트 캡처·28×20 큰 맵 진입점 |

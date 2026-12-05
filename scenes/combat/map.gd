@@ -9,11 +9,21 @@ var _prop_effects: Array[Node2D] = []
 var grid: CombatGrid
 var _overlays: Array[Node2D] = []
 var _threat_overlays: Array[Node2D] = []
+## 칸별 위협 면. 다시 만들지 않고 보이기만 바꾼다. _threat_overlays에는 그중 보이는 것만 담는다(#840).
+var _threat_pool: Dictionary[Vector2i, Polygon2D] = {}
 var _blocked_markers: Array[Node2D] = []
 var _ground_markers: Array[Node2D] = []
 var _prop_markers: Array[Node2D] = []
 var _loot_markers: Array[Node2D] = []
 var _unit_markers: Array[Node2D] = []
+## 유닛별 발밑 표시. 갱신마다 새로 만들지 않고 보이기·위치·색만 바꾼다. _unit_markers에는 그중 보이는 것만 담는다.
+## 키는 unit.get_instance_id()다. 해제된 유닛 객체를 키로 쥐지 않는다.
+var _unit_marker_pool: Dictionary[int, Line2D] = {}
+## reveal_units가 구한 유닛별 몸통 가림(battle이 is_occluded에 쓴다).
+var _body_occluded: Dictionary[int, bool] = {}
+## 칸 중심 x를 반 칸 폭으로 나눈 열 번호 → 그 열의 칸. occludes가 점 근처 열만 보게 한다. build_grid가 비우고 처음 쓸 때 다시 만든다.
+var _occlude_columns: Dictionary[int, Array] = {}
+var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
@@ -74,6 +84,7 @@ static func art_foot_offset(id: String) -> float:
 
 func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = null) -> void:
 	revision += 1
+	_body_occluded.clear()
 	# Tween의 완료 대기를 끊지 않는다. 이전 호출은 깨어난 뒤 세대가 다르면 정리만 한다.
 	if is_instance_valid(_animation_marker):
 		_animation_marker.hide()
@@ -81,10 +92,16 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	for effect: Node2D in _prop_effects.duplicate():
 		effect.free()
 	grid = combat_grid
+	_occlude_columns_ready = false
 	reveal_units([])
 	show_turn_tile(Vector2i(-1, -1), false)
 	clear()
 	show_movement([], [], [], Vector2i.ZERO)
+	# 칸 높이가 바뀔 수 있어 위협 면 풀은 비운다.
+	_threat_overlays.clear()
+	for pooled: Polygon2D in _threat_pool.values():
+		pooled.free()
+	_threat_pool.clear()
 	show_threat([])
 	show_grounds([])
 	show_floor_loot({})
@@ -165,31 +182,81 @@ func occludes(unit_cell: Vector2i, point: Vector2) -> bool:
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		if marker.position.y > map_to_local(unit_cell).y and _art_contains(marker, point):
 			return true
-	# 윗면과 측면은 모두 칸 중심에서 좌우 반 칸 안에 있다. 그 밖의 칸은 모양을 계산하지 않는다(#836).
+	# 윗면과 측면은 모두 칸 중심에서 좌우 반 칸 안에 있다. 그 밖의 열은 모양을 계산하지 않는다(#836, #840).
+	if not _occlude_columns_ready:
+		_build_occlude_columns()
+	var half_width: float = tile_set.tile_size.x / 2.0
+	var column: int = floori(point.x / half_width)
+	for neighbor: int in range(column - 1, column + 2):
+		for cell: Vector2i in _occlude_columns.get(neighbor, []):
+			if cell.x + cell.y > unit_cell.x + unit_cell.y and absf(point.x - map_to_local(cell).x) <= half_width:
+				if contains_surface(cell, point) or _contains_sides(cell, point):
+					return true
+	return false
+
+
+func _build_occlude_columns() -> void:
+	_occlude_columns.clear()
 	var half_width: float = tile_set.tile_size.x / 2.0
 	for cell: Vector2i in get_used_cells():
-		if cell.x + cell.y > unit_cell.x + unit_cell.y and absf(point.x - map_to_local(cell).x) <= half_width:
-			if contains_surface(cell, point) or _contains_sides(cell, point):
-				return true
-	return false
+		var column: int = floori(map_to_local(cell).x / half_width)
+		if not _occlude_columns.has(column):
+			_occlude_columns[column] = []
+		(_occlude_columns[column] as Array).append(cell)
+	_occlude_columns_ready = true
+
+
+## reveal_units가 마지막으로 구한 유닛의 몸통 가림. 구하지 않은 유닛은 바로 계산한다.
+func body_occluded(unit: CombatUnit) -> bool:
+	var id: int = unit.get_instance_id()
+	if _body_occluded.has(id):
+		return _body_occluded[id]
+	return occludes(unit.cell, _unit_body_point(unit))
+
+
+func _unit_body_point(unit: CombatUnit) -> Vector2:
+	return to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10)))
+
 
 ## 시각적 가림 윤곽과 반투명화는 원래 스프라이트 픽셀을 쓰고, 클릭 판정은 칸 윗면 마름모를 쓴다(#735).
 func reveal_units(units: Array[CombatUnit]) -> void:
-	for marker: Node2D in _unit_markers:
-		marker.free()
+	_body_occluded.clear()
 	_unit_markers.clear()
+	var live_ids: Dictionary[int, bool] = {}
+	for unit: CombatUnit in units:
+		live_ids[unit.get_instance_id()] = true
+	for pooled: int in _unit_marker_pool.keys():
+		if not live_ids.has(pooled):
+			var stale: Line2D = _unit_marker_pool[pooled]
+			_unit_marker_pool.erase(pooled)
+			if is_instance_valid(stale):
+				stale.free()
 	for unit: CombatUnit in units:
 		var foot: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
-		if not unit.visible or not (occludes(unit.cell, foot) or occludes(unit.cell, foot + Vector2(0, -10))):
+		var lifted: Vector2 = foot + Vector2(0, -10)
+		var body_point: Vector2 = _unit_body_point(unit)
+		var body: bool = occludes(unit.cell, body_point)
+		_body_occluded[unit.get_instance_id()] = body
+		var shown: bool = false
+		if unit.visible:
+			# 윤곽 판정의 위쪽 점이 몸통 판정 점과 같으면 한 번만 계산한다.
+			shown = occludes(unit.cell, foot) or (body if lifted.is_equal_approx(body_point) else occludes(unit.cell, lifted))
+		var marker: Line2D = _unit_marker_pool.get(unit.get_instance_id())
+		if marker == null:
+			if not shown:
+				continue
+			marker = Line2D.new()
+			marker.z_index = 1
+			marker.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, -4), Vector2(8, 0), Vector2(0, 4)])
+			marker.closed = true
+			marker.width = 0.7
+			add_child(marker)
+			_unit_marker_pool[unit.get_instance_id()] = marker
+		marker.visible = shown
+		if not shown:
 			continue
-		var marker: Line2D = Line2D.new()
 		marker.position = foot
-		marker.z_index = 1
-		marker.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, -4), Vector2(8, 0), Vector2(0, 4)])
-		marker.closed = true
-		marker.width = 0.7
 		marker.default_color = CombatUnit.ALLY_COLOR if unit.is_ally else CombatUnit.ENEMY_COLOR
-		add_child(marker)
 		_unit_markers.append(marker)
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		marker.modulate.a = 1.0
@@ -476,13 +543,18 @@ func show_turn_tile(cell: Vector2i, appear: bool) -> void:
 
 ## 적의 위협 범위(#556). 이동 범위 아래에 붉은 면과 윤곽만 그린다. 꼭짓점 표시가 없어 모양으로도 이동 범위와 구분된다.
 func show_threat(cells: Array[Vector2i]) -> void:
-	for overlay: Node2D in _threat_overlays:
-		overlay.free()
+	for pooled: Polygon2D in _threat_overlays:
+		pooled.visible = false
 	_threat_overlays.clear()
 	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0 if tile_set != null else Vector2.ZERO
 	var first_movement: int = _overlays[0].get_index() if not _overlays.is_empty() else -1
 	for cell: Vector2i in cells:
+		if _threat_pool.has(cell):
+			_threat_pool[cell].visible = true
+			_threat_overlays.append(_threat_pool[cell])
+			continue
 		var overlay: Polygon2D = Polygon2D.new()
+		_threat_pool[cell] = overlay
 		overlay.position = map_to_local(cell)
 		var center: Vector2 = map_to_surface(cell) - overlay.position
 		overlay.polygon = PackedVector2Array([
