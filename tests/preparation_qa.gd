@@ -43,6 +43,13 @@ func _run() -> void:
 	assert(prep.maintaining)
 	await _button(prep.find_child("Item0", true, false) as Button)
 	await _capture("maintenance-selected")
+	var honor: Dictionary = loot.make_item("honor_recovery", {"attack_bonus": 6, "damage_bonus": 9, "heal_die": 12})
+	assert(loot.is_valid_item(honor))
+	rewards.append(honor)
+	prep._render()
+	await _button(prep.find_child("Item2", true, false) as Button)
+	await _capture("honor-selected")
+	rewards.pop_back()
 	prep.hide()
 	var bag_limit: int = loot.bag_limit()
 	assert(bag_limit > 0)
@@ -65,13 +72,29 @@ func _run() -> void:
 	prep.discard_dialog.canceled.emit()
 	await _settle()
 	assert(not prep.discard_dialog.visible and loot.bag.size() == bag_limit and rewards.size() == 2)
+	loot.bag[bag_limit - 1] = honor.duplicate(true)
+	prep._render()
+	await _button(prep.find_child("BagItem%d" % (bag_limit - 1), true, false) as Button)
+	assert(prep.find_child("DiscardItem", true, false) != null)
+	await _capture("bag-honor-selected")
 	assert(not FileAccess.file_exists(GameSave.path) and not FileAccess.file_exists(GameSettings.path))
 	if not preflight:
 		var file: FileAccess = FileAccess.open(output.path_join("frames.json"), FileAccess.WRITE)
 		assert(file != null)
 		file.store_string(JSON.stringify(records, "\t"))
 	print("[PREPARATION_PREFLIGHT_PASS]" if preflight else "[PREPARATION_QA_PASS]")
+	# 재생 중인 스트림이 남으면 종료 때 누수 오류를 내므로 layout_qa.gd처럼 재생 노드를 멈추고 스트림을 놓는다.
+	_release_audio(root)
+	game.queue_free()
+	await create_timer(0.5).timeout
 	quit()
+
+func _release_audio(node: Node) -> void:
+	for child: Node in node.get_children():
+		_release_audio(child)
+	if node is AudioStreamPlayer:
+		(node as AudioStreamPlayer).stop()
+		(node as AudioStreamPlayer).stream = null
 
 func _settle() -> void:
 	for frame: int in range(4):
@@ -97,6 +120,8 @@ func _capture(label: String) -> void:
 	var viewport: Rect2 = root.get_visible_rect()
 	assert(viewport.encloses(prep.continue_button.get_global_rect()),
 		"%s: footer %s outside %s" % [label, prep.continue_button.get_global_rect(), viewport])
+	assert(viewport.encloses(prep.enable_button.get_global_rect()),
+		"%s: enable %s outside %s" % [label, prep.enable_button.get_global_rect(), viewport])
 	assert(not prep.bag_notice.visible or viewport.encloses(prep.bag_notice.get_global_rect()),
 		"%s: notice %s outside %s" % [label, prep.bag_notice.get_global_rect(), viewport])
 	var labels: Array[Dictionary] = []

@@ -64,6 +64,8 @@ func _run() -> void:
 		_test_drop_pool_party_filter(loot)
 		_test_two_stage_drop(loot)
 	await _test_archer_unique_preparation_ui()
+	await _test_preparation_detail_fits_catalog()
+	await _test_preparation_full_bag_compare()
 	await _test_reward_flow()
 	await _test_crate_loot_flow()
 	await _test_full_bag_finish()
@@ -1364,7 +1366,7 @@ func _test_reward_flow() -> void:
 func _check_preparation_layout(preparation: CombatPreparation) -> void:
 	# 다른 정비 검사의 기존 창 크기를 되돌린다.
 	var original: Vector2i = root.size
-	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(2560, 1600)]:
+	for size: Vector2i in [Vector2i(640, 360), Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(2560, 1600)]:
 		root.size = size
 		await process_frame
 		await process_frame
@@ -2099,5 +2101,124 @@ func _test_archer_unique_preparation_ui() -> void:
 	prep.queue_free()
 	await process_frame
 	await process_frame
+	warrior.free()
+	archer.free()
+
+
+## 정비 상세의 Ally 버튼 상태와 비교 문구 개수를 검사하고, 기대한 비교 문구 개수를 돌려준다.
+func _check_receive_buttons(prep: CombatPreparation, loot: CombatLoot, party: Array[CombatUnit],
+		item: Dictionary, first_compared_stat: String, label: String, compares: Array[String]) -> int:
+	var expected: int = 0
+	for ally: int in range(party.size()):
+		var button: Button = prep.detail.find_child("Ally%d" % ally, true, false) as Button
+		var blocked: bool = not loot.equip_requirement_blocker(party[ally], item).is_empty()
+		_check(button != null and button.disabled == blocked,
+			"%s: 착용 조건 버튼 상태 Ally%d" % [item["id"], ally])
+		if not blocked and not first_compared_stat.is_empty():
+			expected += 1
+			var prefix: String = CombatLoot.stat_label(first_compared_stat, party[ally])
+			_check(compares.any(func(text: String) -> bool: return text.begins_with(prefix)),
+				"%s(%s): 착용 가능 Ally%d 비교 문구 '%s'" % [item["id"], label, ally, prefix])
+	return expected
+
+
+## #878: 가방이 가득 차 꺼진 버튼에도 착용 조건을 만족하면 비교 문구가 남고, 조건 때문에 꺼진 버튼에는 없다.
+func _test_preparation_full_bag_compare() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var warrior: CombatUnit = CombatUnit.new()
+	warrior.kind = CombatUnit.Kind.WARRIOR
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+	var party: Array[CombatUnit] = [warrior, archer]
+	warrior.weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	while loot.bag.size() < loot.bag_limit():
+		loot.bag.append(loot.make_item("trial_armor", {}))
+	var item: Dictionary = loot.make_item("honor_recovery", {})
+	var rewards: Array[Dictionary] = [item]
+	var prep: CombatPreparation = CombatPreparation.new()
+	root.add_child(prep)
+	await process_frame
+	prep.open_rewards(loot, party, rewards, false, false, true)
+	await process_frame
+	(prep.find_child("Item0", true, false) as Button).pressed.emit()
+	await process_frame
+	var ally0: Button = prep.detail.find_child("Ally0", true, false) as Button
+	var ally1: Button = prep.detail.find_child("Ally1", true, false) as Button
+	var compares: Array[String] = []
+	for node: Node in prep.detail.find_children("*", "Label", true, false):
+		if "→" in (node as Label).text:
+			compares.append((node as Label).text)
+	_check(ally0 != null and ally0.disabled and loot.equip_requirement_blocker(warrior, item).is_empty(),
+		"가방이 가득 차면 전사 버튼은 조건 충족이어도 꺼진다")
+	_check(ally1 != null and ally1.disabled and not loot.equip_requirement_blocker(archer, item).is_empty(),
+		"궁수 버튼은 착용 조건 때문에 꺼진다")
+	_check(compares.size() == 1 and compares[0].begins_with(CombatLoot.stat_label("attack_bonus", warrior)),
+		"가방이 가득 찬 전사에게만 비교 문구 1개: %s" % [compares])
+	await _check_preparation_layout(prep)
+	prep.queue_free()
+	await process_frame
+	await process_frame
+	warrior.free()
+	archer.free()
+
+
+## #878: 모든 무기·방어구를 최대 수치로 골라도 상세 패널이 화면 안에 들어오고, 비교 문구는 착용할 수 있는 캐릭터에게만 붙는다.
+func _test_preparation_detail_fits_catalog() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenes/combat/item_data.json"))
+	var loot: CombatLoot = CombatLoot.new()
+	var warrior: CombatUnit = CombatUnit.new()
+	warrior.kind = CombatUnit.Kind.WARRIOR
+	warrior.hit_points = warrior.get_max_hit_points()
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+	archer.hit_points = archer.get_max_hit_points()
+	var party: Array[CombatUnit] = [warrior, archer]
+	for entry: Dictionary in data["items"]:
+		if entry["kind"] not in ["weapon", "armor"]:
+			continue
+		var stats: Dictionary = {}
+		for stat: String in entry["stats"]:
+			stats[stat] = entry["stats"][stat][2][-1]
+		for stat: String in entry.get("choice_stats", {}):
+			stats[stat] = entry["choice_stats"][stat][2][-1]
+		var first_compared_stat: String = ""
+		for stat: String in stats:
+			if stat in CombatLoot.STAT_NAMES or stat == "heal_die":
+				first_compared_stat = stat
+				break
+		for from_bag: bool in [false, true]:
+			var item: Dictionary = loot.make_item(entry["id"], stats)
+			loot.bag.clear()
+			var rewards: Array[Dictionary] = []
+			if from_bag:
+				loot.bag.append(item)
+			else:
+				rewards.append(item)
+			var prep: CombatPreparation = CombatPreparation.new()
+			root.add_child(prep)
+			await process_frame
+			prep.open_rewards(loot, party, rewards, false, false, true)
+			await process_frame
+			var cell_name: String = "BagItem0" if from_bag else "Item0"
+			var cell: Button = prep.find_child(cell_name, true, false) as Button
+			_check(cell != null, "%s: 정비 칸 %s 존재" % [entry["id"], cell_name])
+			if cell == null:
+				prep.queue_free()
+				continue
+			cell.pressed.emit()
+			await process_frame
+			var compares: Array[String] = []
+			for node: Node in prep.detail.find_children("*", "Label", true, false):
+				if "→" in (node as Label).text:
+					compares.append((node as Label).text)
+			var expected: int = _check_receive_buttons(prep, loot, party, item, first_compared_stat, cell_name, compares)
+			_check(compares.size() == expected,
+				"%s(%s): 비교 문구는 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
+			await _check_preparation_layout(prep)
+			if entry["id"] == "honor_recovery" and from_bag:
+				await _check_preparation_focus(prep, "BagItem0")
+			prep.queue_free()
+			await process_frame
+			await process_frame
 	warrior.free()
 	archer.free()
