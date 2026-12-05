@@ -32,6 +32,8 @@ URL = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s\"'`<>\[\]()\\,;]+")
 EMPHASIS = re.compile(r"(?<!\w)(_{1,2})(?=\S)(.+?)(?<=\S)\1(?!\w)")
 LITERAL_UNDERSCORE = "\0"
 VENDORED_SKILLS = (".claude/skills/",)
+# repo-baseline files copied byte for byte. Their comments name docs/ paths of other repositories.
+VENDORED_FILES = (".github/workflows/claude-review.yml",)
 CODE_FILES = ("*.gd", "*.py", "*.sh", "*.yml", "*.json", "*.cfg", "*.txt", "Makefile", ".githooks/*")
 
 
@@ -144,7 +146,8 @@ def check(root):
             problems += check_markdown(root, name, anchor_cache)
     # Tests may use made-up paths as fixtures, so only real code and automation are scanned.
     for name in tracked(root, *CODE_FILES):
-        if not Path(name).name.startswith("test_") and not name.startswith("docs/"):
+        if (not Path(name).name.startswith("test_") and not name.startswith("docs/")
+                and name not in VENDORED_FILES):
             problems += check_code_references(root, name)
     return problems
 
