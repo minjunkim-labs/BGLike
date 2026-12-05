@@ -656,7 +656,7 @@ func _sync_threat_hover() -> void:
 
 
 func _refresh_threat() -> void:
-	var cells: Array[Vector2i] = []
+	var cells: Dictionary[Vector2i, bool] = {}
 	if not preparation.visible and not actions.is_over():
 		var shown: Array[CombatUnit] = []
 		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
@@ -667,9 +667,8 @@ func _refresh_threat() -> void:
 					shown.append(unit)
 		for enemy: CombatUnit in shown:
 			for cell: Vector2i in actions.threat_cells(enemy):
-				if cell not in cells:
-					cells.append(cell)
-	map.show_threat(cells)
+				cells[cell] = true
+	map.show_threat(cells.keys())
 
 
 func _input(event: InputEvent) -> void:

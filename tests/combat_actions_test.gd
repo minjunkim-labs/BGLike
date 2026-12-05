@@ -12,6 +12,7 @@ class Fixture extends RefCounted:
 
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
+const LargeMapBattle = preload("res://tests/large_map_battle.gd")
 
 var _checks: int = 0
 var _failures: int = 0
@@ -21,7 +22,7 @@ var _fixtures: Array[Fixture] = []
 
 func _initialize() -> void:
 	MonsterBaseline.apply()
-	create_timer(30.0).timeout.connect(func() -> void:
+	create_timer(60.0).timeout.connect(func() -> void:
 		push_error("Combat actions: test timeout")
 		quit(1)
 	)
@@ -1491,6 +1492,8 @@ func _run() -> void:
 	await _test_crate_callback_reset()
 	await _test_prop_animation_hook()
 	_test_threat_cells()
+	_test_threat_cells_match_reference()
+	await _test_threat_cells_stages()
 	_test_ally_range_cells()
 	await _test_crate_stage()
 	await _test_crate_scene_input()
@@ -1678,6 +1681,95 @@ func _test_threat_cells() -> void:
 	enemy.hit_points = 0
 	_check(f.actions.threat_cells(enemy).is_empty(), "쓰러진 적은 위협 범위가 없다")
 	enemy.hit_points = enemy.get_max_hit_points()
+
+
+## #840: 최적화 전 threat_cells를 그대로 옮긴 기준. 새 구현이 같은 칸 집합을 내는지 비교한다.
+func _reference_threat_cells(actions: CombatActions, enemy: CombatUnit) -> Dictionary[Vector2i, bool]:
+	var result: Dictionary[Vector2i, bool] = {}
+	if enemy == null or enemy.is_ally or enemy.hit_points <= 0 or enemy.stealthed:
+		return result
+	var stands: Array[Vector2i] = [enemy.cell]
+	stands.append_array(actions.grid.reachable_cells(enemy, enemy.get_movement()).keys())
+	var attack_range: int = enemy.get_attack_range()
+	for stand: Vector2i in stands:
+		for x: int in range(-attack_range, attack_range + 1):
+			for y: int in range(-attack_range, attack_range + 1):
+				var cell: Vector2i = stand + Vector2i(x, y)
+				if result.has(cell) or not actions.grid.is_floor(cell) or not CombatGrid.in_range(stand, cell, attack_range):
+					continue
+				if attack_range == 1 and not actions.grid.are_adjacent(stand, cell):
+					continue
+				result[cell] = true
+	return result
+
+
+## 새 threat_cells가 기준과 같은 칸을 중복 없이 내는지. 같으면 비교한 칸 수를 돌려준다.
+func _threat_matches(actions: CombatActions, enemy: CombatUnit, label: String) -> int:
+	var expected: Dictionary[Vector2i, bool] = _reference_threat_cells(actions, enemy)
+	var actual: Dictionary[Vector2i, bool] = {}
+	var duplicates: int = 0
+	for cell: Vector2i in actions.threat_cells(enemy):
+		duplicates += 1 if actual.has(cell) else 0
+		actual[cell] = true
+	var same: bool = expected.size() == actual.size() and duplicates == 0
+	for cell: Vector2i in expected:
+		same = same and actual.has(cell)
+	_check(same, "%s: 위협 칸이 기준과 같다(기준 %d칸, 새 %d칸, 중복 %d)" % [label, expected.size(), actual.size(), duplicates])
+	return expected.size()
+
+
+func _test_threat_cells_match_reference() -> void:
+	var f: Fixture = _fixture()
+	var melee: CombatUnit = f.units[2]
+	var archer: CombatUnit = f.units[3]
+	archer.is_ally = false
+	archer.kind = CombatUnit.Kind.ARCHER
+	var grid: CombatGrid = f.actions.grid
+	var compared: int = 0
+	# 벽·낭떠러지·높이 차 2가 섞인 판에서 사거리 1(근접)과 사거리 8(원거리 궁수)을 모두 비교한다.
+	grid.blocked_cells = [Vector2i(3, 2), Vector2i(3, 3), Vector2i(4, 2), Vector2i(2, 5)]
+	grid.pits = [Vector2i(5, 5), Vector2i(5, 6)]
+	grid.heights = {Vector2i(6, 4): 2, Vector2i(6, 5): 1, Vector2i(7, 7): 3}
+	f.units[0].cell = Vector2i(2, 2)
+	f.units[1].cell = Vector2i(1, 2)
+	for placement: Array in [[Vector2i(5, 4), Vector2i(7, 4)], [Vector2i(0, 0), Vector2i(9, 9)], [Vector2i(8, 1), Vector2i(0, 9)]]:
+		melee.cell = placement[0]
+		archer.cell = placement[1]
+		_check(melee.get_attack_range() == 1 and archer.get_attack_range() >= 2, "비교 fixture: 근접 사거리 1, 궁수 사거리 2 이상")
+		compared += _threat_matches(f.actions, melee, "근접 %s" % [placement])
+		compared += _threat_matches(f.actions, archer, "원거리 %s" % [placement])
+	# 사거리 8과 이동력 0(제자리) 경계.
+	archer.cell = Vector2i(4, 4)
+	archer.movement_left = 0
+	compared += _threat_matches(f.actions, archer, "원거리 제자리")
+	_check(compared > 0, "위협 칸 비교가 실제로 칸을 비교함")
+
+
+## 9개 스테이지와 큰 맵의 모든 적에 대해 새 threat_cells를 기준과 비교한다.
+func _test_threat_cells_stages() -> void:
+	var variants: Array = []
+	for index: int in range(9):
+		variants.append([index, false])
+	variants.append([0, true])
+	var ranged_seen: bool = false
+	for variant: Array in variants:
+		var scene: Node = LargeMapBattle.instantiate_game() if variant[1] else (load("res://scenes/game.tscn") as PackedScene).instantiate()
+		root.add_child(scene)
+		var battle: Node2D = scene.get_node("Battle") as Node2D
+		battle.set_process(false)
+		(battle.get("progress") as CombatActProgress).stage_index = variant[0]
+		battle.call("_start_stage", true)
+		await process_frame
+		var actions: CombatActions = battle.get("actions") as CombatActions
+		var units: Array[CombatUnit] = battle.get("units")
+		for unit: CombatUnit in units:
+			if unit.is_ally:
+				continue
+			ranged_seen = ranged_seen or unit.get_attack_range() >= 2
+			_threat_matches(actions, unit, "스테이지 %d%s %s" % [variant[0], " 큰 맵" if variant[1] else "", unit.get_display_name()])
+		scene.free()
+		await process_frame
+	_check(ranged_seen, "스테이지 비교에 사거리 2 이상 적이 포함됨")
 
 
 func _test_ally_range_cells() -> void:

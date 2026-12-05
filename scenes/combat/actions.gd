@@ -577,6 +577,8 @@ func threat_cells(enemy: CombatUnit) -> Array[Vector2i]:
 	var stands: Array[Vector2i] = [enemy.cell]
 	stands.append_array(grid.reachable_cells(enemy, enemy.get_movement()).keys())
 	var attack_range: int = enemy.get_attack_range()
+	if attack_range >= 2:
+		return _ranged_threat_cells(stands, attack_range)
 	var seen: Dictionary[Vector2i, bool] = {}
 	for stand: Vector2i in stands:
 		for x: int in range(-attack_range, attack_range + 1):
@@ -584,11 +586,53 @@ func threat_cells(enemy: CombatUnit) -> Array[Vector2i]:
 				var cell: Vector2i = stand + Vector2i(x, y)
 				if seen.has(cell) or not grid.is_floor(cell) or not CombatGrid.in_range(stand, cell, attack_range):
 					continue
-				if attack_range == 1 and not grid.are_adjacent(stand, cell):
+				if not grid.are_adjacent(stand, cell):
 					continue
 				seen[cell] = true
 				result.append(cell)
 	return result
+
+
+## 사거리 2 이상은 높이를 보지 않고 맨해튼 거리만 본다. 설 수 있는 칸 전체에서 한 번에 퍼지는 BFS로 거리 1..range인 바닥을 구한다.
+## 다른 설 칸이 사거리 안에 없는 설 칸은 자기 자신에게 닿지 않으므로(minimum 1) 뺀다.
+func _ranged_threat_cells(stands: Array[Vector2i], attack_range: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var size: Vector2i = grid.map_size
+	var distances: PackedInt32Array = PackedInt32Array()
+	distances.resize(size.x * size.y)
+	distances.fill(-1)
+	var standing: Dictionary[Vector2i, bool] = {}
+	var frontier: Array[Vector2i] = []
+	for stand: Vector2i in stands:
+		standing[stand] = true
+		distances[stand.y * size.x + stand.x] = 0
+		frontier.append(stand)
+	for depth: int in range(1, attack_range + 1):
+		var next_frontier: Array[Vector2i] = []
+		for cell: Vector2i in frontier:
+			for direction: Vector2i in CombatGrid.DIRECTIONS:
+				var next: Vector2i = cell + direction
+				if next.x < 0 or next.y < 0 or next.x >= size.x or next.y >= size.y or distances[next.y * size.x + next.x] >= 0:
+					continue
+				distances[next.y * size.x + next.x] = depth
+				next_frontier.append(next)
+				if grid.is_floor(next):
+					result.append(next)
+		frontier = next_frontier
+	for stand: Vector2i in stands:
+		if grid.is_floor(stand) and _has_other_stand_within(stand, standing, stands, attack_range):
+			result.append(stand)
+	return result
+
+
+func _has_other_stand_within(stand: Vector2i, standing: Dictionary[Vector2i, bool], stands: Array[Vector2i], attack_range: int) -> bool:
+	for direction: Vector2i in CombatGrid.DIRECTIONS:
+		if standing.has(stand + direction):
+			return true
+	for other: Vector2i in stands:
+		if other != stand and CombatGrid.in_range(stand, other, attack_range):
+			return true
+	return false
 
 
 ## 아군 기본 선택 상태에서 이동 가능 영역 너머로 기본 공격이 닿는 바깥 칸 목록(#761).
