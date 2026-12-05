@@ -1110,8 +1110,7 @@ func _update_turn_ui() -> void:
 	map.reveal_units(units)
 	# 가림 판정은 방금 그린 사물 위치를 사용한다.
 	for unit: CombatUnit in units:
-		unit.is_occluded = map.occludes(unit.cell,
-			map.to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10))))
+		unit.is_occluded = map.body_occluded(unit)
 		unit.is_cover_blocked = unit in preview.blocked_units
 	_refresh_cover_hover()
 	if preview.preview_target != null:

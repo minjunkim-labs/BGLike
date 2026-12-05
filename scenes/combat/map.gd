@@ -14,6 +14,13 @@ var _ground_markers: Array[Node2D] = []
 var _prop_markers: Array[Node2D] = []
 var _loot_markers: Array[Node2D] = []
 var _unit_markers: Array[Node2D] = []
+## 유닛별 발밑 표시. 갱신마다 새로 만들지 않고 보이기·위치·색만 바꾼다. _unit_markers에는 그중 보이는 것만 담는다.
+var _unit_marker_pool: Dictionary[CombatUnit, Line2D] = {}
+## reveal_units가 구한 유닛별 몸통 가림(battle이 is_occluded에 쓴다).
+var _body_occluded: Dictionary[CombatUnit, bool] = {}
+## 칸 중심 x를 반 칸 폭으로 나눈 열 번호 → 그 열의 칸. occludes가 점 근처 열만 보게 한다. build_grid가 비우고 처음 쓸 때 다시 만든다.
+var _occlude_columns: Dictionary[int, Array] = {}
+var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
@@ -81,6 +88,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	for effect: Node2D in _prop_effects.duplicate():
 		effect.free()
 	grid = combat_grid
+	_occlude_columns_ready = false
 	reveal_units([])
 	show_turn_tile(Vector2i(-1, -1), false)
 	clear()
@@ -165,31 +173,73 @@ func occludes(unit_cell: Vector2i, point: Vector2) -> bool:
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		if marker.position.y > map_to_local(unit_cell).y and _art_contains(marker, point):
 			return true
-	# 윗면과 측면은 모두 칸 중심에서 좌우 반 칸 안에 있다. 그 밖의 칸은 모양을 계산하지 않는다(#836).
+	# 윗면과 측면은 모두 칸 중심에서 좌우 반 칸 안에 있다. 그 밖의 열은 모양을 계산하지 않는다(#836, #840).
+	if not _occlude_columns_ready:
+		_build_occlude_columns()
+	var half_width: float = tile_set.tile_size.x / 2.0
+	var column: int = floori(point.x / half_width)
+	for neighbor: int in range(column - 1, column + 2):
+		for cell: Vector2i in _occlude_columns.get(neighbor, []):
+			if cell.x + cell.y > unit_cell.x + unit_cell.y and absf(point.x - map_to_local(cell).x) <= half_width:
+				if contains_surface(cell, point) or _contains_sides(cell, point):
+					return true
+	return false
+
+
+func _build_occlude_columns() -> void:
+	_occlude_columns.clear()
 	var half_width: float = tile_set.tile_size.x / 2.0
 	for cell: Vector2i in get_used_cells():
-		if cell.x + cell.y > unit_cell.x + unit_cell.y and absf(point.x - map_to_local(cell).x) <= half_width:
-			if contains_surface(cell, point) or _contains_sides(cell, point):
-				return true
-	return false
+		var column: int = floori(map_to_local(cell).x / half_width)
+		if not _occlude_columns.has(column):
+			_occlude_columns[column] = []
+		(_occlude_columns[column] as Array).append(cell)
+	_occlude_columns_ready = true
+
+
+## reveal_units가 마지막으로 구한 유닛의 몸통 가림. 구하지 않은 유닛은 바로 계산한다.
+func body_occluded(unit: CombatUnit) -> bool:
+	if _body_occluded.has(unit):
+		return _body_occluded[unit]
+	return occludes(unit.cell, to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10))))
+
 
 ## 시각적 가림 윤곽과 반투명화는 원래 스프라이트 픽셀을 쓰고, 클릭 판정은 칸 윗면 마름모를 쓴다(#735).
 func reveal_units(units: Array[CombatUnit]) -> void:
-	for marker: Node2D in _unit_markers:
-		marker.free()
+	_body_occluded.clear()
 	_unit_markers.clear()
+	for pooled: CombatUnit in _unit_marker_pool.keys():
+		if pooled not in units:
+			var stale: Line2D = _unit_marker_pool[pooled]
+			_unit_marker_pool.erase(pooled)
+			if is_instance_valid(stale):
+				stale.free()
 	for unit: CombatUnit in units:
 		var foot: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
-		if not unit.visible or not (occludes(unit.cell, foot) or occludes(unit.cell, foot + Vector2(0, -10))):
+		var lifted: Vector2 = foot + Vector2(0, -10)
+		var body_point: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y - 10)))
+		var body: bool = occludes(unit.cell, body_point)
+		_body_occluded[unit] = body
+		var shown: bool = false
+		if unit.visible:
+			# 윤곽 판정의 위쪽 점이 몸통 판정 점과 같으면 한 번만 계산한다.
+			shown = occludes(unit.cell, foot) or (body if lifted.is_equal_approx(body_point) else occludes(unit.cell, lifted))
+		var marker: Line2D = _unit_marker_pool.get(unit)
+		if marker == null:
+			if not shown:
+				continue
+			marker = Line2D.new()
+			marker.z_index = 1
+			marker.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, -4), Vector2(8, 0), Vector2(0, 4)])
+			marker.closed = true
+			marker.width = 0.7
+			add_child(marker)
+			_unit_marker_pool[unit] = marker
+		marker.visible = shown
+		if not shown:
 			continue
-		var marker: Line2D = Line2D.new()
 		marker.position = foot
-		marker.z_index = 1
-		marker.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, -4), Vector2(8, 0), Vector2(0, 4)])
-		marker.closed = true
-		marker.width = 0.7
 		marker.default_color = CombatUnit.ALLY_COLOR if unit.is_ally else CombatUnit.ENEMY_COLOR
-		add_child(marker)
 		_unit_markers.append(marker)
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		marker.modulate.a = 1.0

@@ -1745,7 +1745,7 @@ func _test_threat_cells_match_reference() -> void:
 	_check(compared > 0, "위협 칸 비교가 실제로 칸을 비교함")
 
 
-## 9개 스테이지와 큰 맵의 모든 적에 대해 새 threat_cells를 기준과 비교한다.
+## 9개 스테이지와 큰 맵의 모든 적에 대해 새 threat_cells와 occludes를 기준과 비교한다.
 func _test_threat_cells_stages() -> void:
 	var variants: Array = []
 	for index: int in range(9):
@@ -1767,9 +1767,60 @@ func _test_threat_cells_stages() -> void:
 				continue
 			ranged_seen = ranged_seen or unit.get_attack_range() >= 2
 			_threat_matches(actions, unit, "스테이지 %d%s %s" % [variant[0], " 큰 맵" if variant[1] else "", unit.get_display_name()])
+		_check_occlusion_matches_reference(battle.get("map") as CombatMap, "스테이지 %d%s" % [variant[0], " 큰 맵" if variant[1] else ""], 4 if variant[1] else 1)
+		_check_unit_markers_reused(battle.get("map") as CombatMap, units, "스테이지 %d" % variant[0])
 		scene.free()
 		await process_frame
 	_check(ranged_seen, "스테이지 비교에 사거리 2 이상 적이 포함됨")
+
+
+## #840: 열 버킷을 쓰기 전 occludes를 그대로 옮긴 기준.
+func _reference_occludes(map: CombatMap, unit_cell: Vector2i, point: Vector2) -> bool:
+	for marker: Node2D in (map.get("_blocked_markers") as Array) + (map.get("_prop_markers") as Array):
+		if marker.position.y > map.map_to_local(unit_cell).y and map.call("_art_contains", marker, point):
+			return true
+	var half_width: float = map.tile_set.tile_size.x / 2.0
+	for cell: Vector2i in map.get_used_cells():
+		if cell.x + cell.y > unit_cell.x + unit_cell.y and absf(point.x - map.map_to_local(cell).x) <= half_width:
+			if map.contains_surface(cell, point) or map.call("_contains_sides", cell, point):
+				return true
+	return false
+
+
+## 칸마다 윗면 중심과 가장자리 점에서 새 occludes가 기준과 같은지. 유닛 칸은 비교하는 칸 자신과 그 앞뒤 칸을 쓴다.
+func _check_occlusion_matches_reference(map: CombatMap, label: String, cell_step: int) -> void:
+	var cells: Array[Vector2i] = map.get_used_cells()
+	var offsets: Array[Vector2] = [Vector2.ZERO, Vector2(0, -10), Vector2(9, -4), Vector2(-14, 6)]
+	var mismatches: int = 0
+	var occluded: int = 0
+	var compared: int = 0
+	for index: int in range(0, cells.size(), cell_step):
+		var cell: Vector2i = cells[index]
+		for unit_cell: Vector2i in [cell, cells[(index * 7 + 3) % cells.size()]]:
+			for offset: Vector2 in offsets:
+				var point: Vector2 = map.map_to_surface(cell) + offset
+				var expected: bool = _reference_occludes(map, unit_cell, point)
+				compared += 1
+				occluded += 1 if expected else 0
+				mismatches += 0 if map.occludes(unit_cell, point) == expected else 1
+	_check(mismatches == 0 and compared > 0, "%s: occludes가 기준과 같다(비교 %d, 가림 %d, 불일치 %d)" % [label, compared, occluded, mismatches])
+
+
+## 같은 상태로 reveal_units를 다시 불러도 발밑 표시 노드를 새로 만들지 않고 값도 같다.
+func _check_unit_markers_reused(map: CombatMap, units: Array[CombatUnit], label: String) -> void:
+	var first: Array[Node2D] = []
+	first.assign(map.get("_unit_markers"))
+	var children: int = map.get_child_count()
+	var snapshot: Array = first.map(func(marker: Node2D) -> Array: return [marker.position, (marker as Line2D).default_color])
+	map.reveal_units(units)
+	var second: Array[Node2D] = []
+	second.assign(map.get("_unit_markers"))
+	var same_nodes: bool = second.size() == first.size()
+	for index: int in range(mini(first.size(), second.size())):
+		same_nodes = same_nodes and first[index] == second[index] and snapshot[index] == [second[index].position, (second[index] as Line2D).default_color]
+	_check(same_nodes and map.get_child_count() == children, "%s: reveal_units 반복은 발밑 표시 노드를 재사용함(표시 %d개)" % [label, first.size()])
+	for marker: Node2D in first:
+		_check(marker.visible, "%s: _unit_markers에는 보이는 표시만 담김" % label)
 
 
 func _test_ally_range_cells() -> void:
