@@ -806,6 +806,15 @@ func _test_crate_attack() -> void:
 		"상자를 부수면 즉시 빈 칸이 되어 기존 이동 경로가 열린다")
 	_check(not await f.actions.attack_prop(actor, crate) and f.units.size() == 4,
 		"파괴한 상자는 재공격/드랍/유닛 변경을 만들지 않는다")
+	var uninitialized: CombatActions = CombatActions.new()
+	uninitialized.grid.units = [actor]
+	var uninit_crate: CombatGrid.Prop = uninitialized.create_prop(Vector2i(4, 5), "crate")
+	_check(not uninitialized.can_attack_prop(actor, uninit_crate),
+		"turns가 null이면 상자 공격 가능 여부는 거짓이다")
+	var actions_ref: WeakRef = weakref(uninitialized)
+	uninitialized = null
+	_check(actions_ref.get_ref() == null,
+		"CombatActions는 강한 순환 참조 없이 해제된다")
 
 
 func _floor_item(f: Fixture, kind_index: int = 0) -> Dictionary:
@@ -901,14 +910,14 @@ func _test_floor_loot_pickup() -> void:
 	var d: Fixture = _fixture()
 	d.units[0].hit_points = 0
 	d.actions.floor_loot.drop(Vector2i(4, 4), _floor_item(d))
-	d.actions._pick_up(d.units[0])
+	d.actions.resolution.pick_up(d.units[0])
 	_check(d.actions.floor_loot.picked.is_empty(), "전투 불능 유닛은 줍지 않는다")
 	# 전투가 끝난 뒤의 도착은 줍지 않는다.
 	var o: Fixture = _fixture()
 	o.units[2].hit_points = 0
 	o.units[3].hit_points = 0
 	o.actions.floor_loot.drop(Vector2i(4, 4), _floor_item(o))
-	o.actions._pick_up(o.units[0])
+	o.actions.resolution.pick_up(o.units[0])
 	_check(o.actions.is_over() and o.actions.floor_loot.picked.is_empty(), "전투가 끝난 뒤에는 줍지 않는다")
 
 
@@ -3404,13 +3413,13 @@ func _test_attacks() -> void:
 	_check(not killed.units[2].visible, "전투 불능 대상은 숨김")
 	_check(not await killed.actions.attack(killed.units[0], killed.units[2]), "전투 불능 대상 재공격 거부")
 	_check(killed.hits.size() == 1, "전투 불능 타격도 한 번 재생하고 거부한 공격은 무음")
-	f.actions._damage(target, 0)
+	f.actions.resolution.damage(target, 0)
 	_check(f.hits.size() == 1, "HP가 줄지 않으면 타격음을 요청하지 않음")
 	var healed: Array = []
 	f.actions.healed.connect(func(unit: CombatUnit, amount: int) -> void: healed.append([unit, amount]))
 	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void: healed.append([unit, text]))
 	actor.hit_points -= 1
-	f.actions._heal(actor, 1, "회복 검사")
+	f.actions.resolution.heal(actor, 1, "회복 검사")
 	_check(f.hits.size() == 1, "회복은 타격음을 요청하지 않음")
 	_check(healed == [[actor, 1]], "회복은 일반 팝업 없이 실제 회복량만 보냄: %s" % str(healed))
 

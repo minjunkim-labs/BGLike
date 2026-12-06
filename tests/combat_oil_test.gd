@@ -414,7 +414,7 @@ func _test_oil_clock() -> void:
 	f.actions._decrease_durations(archer)
 	_check(f.actions.get_grounds().all(func(ground: CombatGrounds.Ground) -> bool:
 		return ground.kind != "oil" or ground.turns_left == 2), "살아 있는 시전자의 턴 시작 감소는 기름을 한 번만 줄임")
-	f.actions._damage(archer, archer.hit_points)
+	f.actions.resolution.damage(archer, archer.hit_points)
 	_check(_grounds_of(f, "oil") == 5, "시전자가 쓰러져도 기름은 남음")
 	f.actions._tick_unit_effects(archer)
 	_check(_grounds_of(f, "oil") == 5, "쓰러진 시전자의 시계 슬롯이 한 번 줄여도 아직 남음")

@@ -542,11 +542,11 @@ func _test_signed_stats_and_max_hp_floor(loot: CombatLoot) -> void:
 	actions.grid.units = [unit, target]
 	actions.dice = ScriptedDice.new([2, 2], [20, 20])
 	actions.last_damage_rolls.clear()
-	actions._deal_damage(unit, target, "attack", false)
+	actions.resolution.deal_damage(unit, target, "attack", false)
 	_check(actions.last_damage == 1 and target.hit_points == target.get_max_hit_points() - 1,
 		"음수 피해 보정 무기 공격도 대상당 피해 하한 1 유지")
 	actions.last_damage_rolls.clear()
-	actions._deal_damage(unit, target, "sweep", false)
+	actions.resolution.deal_damage(unit, target, "sweep", false)
 	_check(actions.last_damage == 1 and target.hit_points == target.get_max_hit_points() - 2,
 		"음수 피해 보정 휩쓸기도 대상당 피해 하한 1 유지")
 	target.free()

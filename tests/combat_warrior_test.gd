@@ -366,7 +366,7 @@ func _test_holy_veil() -> void:
 	_check(f.actions.use_self(warrior, "holy_veil"), "성스러운 장막 사용")
 	_check(warrior.shield_points == 8 and warrior.shield_turns == 3 and warrior.bonus_action_left == 0,
 		"건강 d12 굴림값만큼 방어막, 3턴, 보조 행동 소비")
-	f.actions.call("_damage", warrior, 5)
+	f.actions.resolution.damage(warrior, 5)
 	_check(warrior.shield_points == 3 and warrior.hit_points == 11, "방어막이 HP보다 먼저 피해를 받음")
 	_check(f.logs.any(func(line: String) -> bool: return "방어막: 5 흡수" in line), "흡수한 피해를 로그에 기록")
 	warrior.bonus_action_left = 1
@@ -391,7 +391,7 @@ func _test_holy_veil() -> void:
 	f.actions.dice = _dice([6], [12])
 	f.actions.use_self(warrior, "holy_veil")
 	f.actions.grid.pits = [Vector2i(4, 5)]
-	f.actions.call("_land", warrior, Vector2i(4, 5))
+	f.actions.resolution.land(warrior, Vector2i(4, 5))
 	_check(warrior.hit_points == 0, "낙사는 피해가 아니라 방어막이 받지 않음")
 	# 바위 미리보기도 방어막을 셈해 실행과 같은 생존·밀림을 보인다.
 	var rocky: Fixture = _fixture()
