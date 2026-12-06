@@ -144,19 +144,19 @@ var _pending_decrease: CombatUnit
 
 
 func _init() -> void:
-	resolution.changed.connect(func() -> void: changed.emit())
-	resolution.logged.connect(func(message: String) -> void: logged.emit(message))
-	resolution.feedback.connect(func(unit: CombatUnit, text: String) -> void: feedback.emit(unit, text))
-	resolution.healed.connect(func(unit: CombatUnit, amount: int) -> void: healed.emit(unit, amount))
-	resolution.hit_landed.connect(func() -> void: hit_landed.emit())
-	resolution.damaged.connect(func(target: Object) -> void: damaged.emit(target))
-	resolution.downed.connect(func(unit: CombatUnit) -> void: downed.emit(unit))
-	resolution.struck.connect(func(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: bool) -> void: struck.emit(attacker, target, cell, hit))
-	resolution.status_applied.connect(func(target: CombatUnit, kind: String) -> void: status_applied.emit(target, kind))
-	resolution.oil_ignited.connect(func(cells: Array[Vector2i]) -> void: oil_ignited.emit(cells))
+	resolution.changed.connect(changed.emit)
+	resolution.logged.connect(logged.emit)
+	resolution.feedback.connect(feedback.emit)
+	resolution.healed.connect(healed.emit)
+	resolution.hit_landed.connect(hit_landed.emit)
+	resolution.damaged.connect(damaged.emit)
+	resolution.downed.connect(downed.emit)
+	resolution.struck.connect(struck.emit)
+	resolution.status_applied.connect(status_applied.emit)
+	resolution.oil_ignited.connect(oil_ignited.emit)
 	resolution.on_incapacitated = _on_resolution_incapacitated
 	resolution.on_effects_changed = _prune_clock_slots
-	resolution.on_land_ground = func(unit: CombatUnit) -> void: grounds.apply_to_unit(unit, true)
+	resolution.on_land_ground = grounds.apply_to_unit.bind(true)
 	grounds.bind(resolution)
 	props.bind(resolution, _can_act, _break_stealth, _spend_aegisal, _arm_moving_shot)
 

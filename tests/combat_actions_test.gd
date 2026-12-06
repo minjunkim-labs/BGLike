@@ -806,6 +806,15 @@ func _test_crate_attack() -> void:
 		"상자를 부수면 즉시 빈 칸이 되어 기존 이동 경로가 열린다")
 	_check(not await f.actions.attack_prop(actor, crate) and f.units.size() == 4,
 		"파괴한 상자는 재공격/드랍/유닛 변경을 만들지 않는다")
+	var uninitialized: CombatActions = CombatActions.new()
+	uninitialized.grid.units = [actor]
+	var uninit_crate: CombatGrid.Prop = uninitialized.create_prop(Vector2i(4, 5), "crate")
+	_check(not uninitialized.can_attack_prop(actor, uninit_crate),
+		"turns가 null이면 상자 공격 가능 여부는 거짓이다")
+	var actions_ref: WeakRef = weakref(uninitialized)
+	uninitialized = null
+	_check(actions_ref.get_ref() == null,
+		"CombatActions는 강한 순환 참조 없이 해제된다")
 
 
 func _floor_item(f: Fixture, kind_index: int = 0) -> Dictionary:

@@ -62,9 +62,9 @@ func all() -> Array[CombatGrid.Prop]:
 
 func can_attack(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
 	var grid: CombatGrid = _resolution.grid
-	var can_act: bool = _can_act_hook.is_valid() and bool(_can_act_hook.call(actor))
 	if (not is_instance_valid(actor) or _resolution.turns == null or actor not in _resolution.units
-		or not can_act or _resolution.turns.is_turn_finished(actor)
+		or not (_can_act_hook.is_valid() and bool(_can_act_hook.call(actor)))
+		or _resolution.turns.is_turn_finished(actor)
 		or not CombatActionRules.is_ready(actor, "attack")
 		or prop == null or prop not in grid.props or prop.hit_points <= 0):
 		return false
