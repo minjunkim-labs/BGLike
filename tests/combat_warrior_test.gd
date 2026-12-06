@@ -649,7 +649,7 @@ func _test_phalanx() -> void:
 	grid.heights.erase(archer.cell)
 	_check(f.actions.apply_status(f.units[3], warrior, "stun"), "적이 전사를 기절시킴")
 	_check(grid.phalanx_bonus(archer) == 0 and grid.phalanx_bonus(warrior) == 0, "전사가 기절하면 해제")
-	f.actions.call("_on_turn_started", f.units[3])
+	f.actions.status_clock.on_turn_started(f.units[3])
 	_check(not warrior.is_stunned and grid.phalanx_bonus(archer) == 1 and grid.phalanx_bonus(warrior) == 1,
 		"기절을 건 적의 턴 시작에 기절이 풀리면 인접 아군이 있는 동안 다시 켜짐 (#407 답 5b)")
 	archer.cell = Vector2i(2, 4)

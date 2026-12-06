@@ -330,24 +330,22 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	_check(warrior.shield_points == 0 and warrior.shield_turns == 0,
 		"16번: 기간 만료 시 방어막 0·기간 0 동시 종료")
 
-	# 4번: CombatTurnHud 유닛 패널 방어막 툴팁에 소멸 규칙 표시
-	var hud: CombatTurnHud = CombatTurnHud.new()
+	# 4번: CombatStatusClock 유닛 패널 방어막 툴팁에 소멸 규칙 표시
 	warrior.shield_points = 7
 	warrior.shield_turns = 3
-	var nolbu_entries: Array[Dictionary] = hud._status_entries(warrior, 0)
+	var nolbu_entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0)
 	var nolbu_shield: Array = nolbu_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(nolbu_shield.size() == 1
 		and "피격 소멸" in str(nolbu_shield[0].get("label", ""))
 		and "피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다." in str(nolbu_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 장착 시 HUD 방어막 라벨·툴팁에 소멸 규칙 포함")
 	warrior.armor = {}
-	var plain_entries: Array[Dictionary] = hud._status_entries(warrior, 0)
+	var plain_entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0)
 	var plain_shield: Array = plain_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(plain_shield.size() == 1
 		and "피격 소멸" not in str(plain_shield[0].get("label", ""))
 		and "남은 방어막이 전부 사라집니다" not in str(plain_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 해제 시 HUD 방어막 라벨·툴팁은 기본 문구")
-	hud.free()
 
 
 ## 5번: 화상 틱, 독 틱, 낙하 피해(낙차 >= 3) 모두 방어막 소멸. 낭떠러지 낙사(pierce=true)는 방어막 규칙 무관.

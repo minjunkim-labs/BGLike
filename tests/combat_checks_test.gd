@@ -527,7 +527,7 @@ func _test_battle_rolls() -> void:
 		"개정 전 공통 공격 로그가 남지 않음")
 	actions.logged.disconnect(observe)
 	# 신호가 actions와 turns를 함께 붙잡지 않게 연결을 해제한다.
-	turns.turn_started.disconnect(actions._on_turn_started)
+	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 
 
 
@@ -578,7 +578,7 @@ func _test_damage_rolls() -> void:
 		"지정한 피해 능력치가 로그에 보임 " + str(logs))
 	CombatActionRules.DAMAGE_ABILITIES.erase("attack")
 	actions.logged.disconnect(observe)
-	turns.turn_started.disconnect(actions._on_turn_started)
+	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 
 ## 4-4: 광역은 대상마다 내성굴림 하나. 공통 공격 굴림과 #341의 혼합 유리 합성은 없다.
 func _test_spin_saves() -> void:
@@ -629,7 +629,7 @@ func _test_spin_saves() -> void:
 				"광역은 행동 하나만 쓰고 반응·이동·연출 잠금을 해제")
 			_check((actions.dice as ScriptedDice).unused().is_empty(), "준비한 대상별 내성·피해를 정확히 소비")
 			actions.logged.disconnect(observe)
-			turns.turn_started.disconnect(actions._on_turn_started)
+			turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_3000, false, Vector2i(4, 4))
 	_check(CombatActionRules.save_dc(robot, "spin") == 10
 		and CombatActionRules.damage_ability(robot, "spin") == CombatUnit.Ability.STRENGTH,
@@ -695,7 +695,7 @@ func _test_strength_validation() -> void:
 	_check(CombatActions.is_valid_state(saved, 2, Vector2i(10, 10)), "불 장판 DC 0 저장 허용")
 	saved.grounds[0][5] = 5
 	_check(not CombatActions.is_valid_state(saved, 2, Vector2i(10, 10)), "불 장판의 잘못된 DC 거부")
-	turns.turn_started.disconnect(actions._on_turn_started)
+	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 
 
 func _test_preview_conditions() -> void:
@@ -934,7 +934,7 @@ func _test_water_actions() -> void:
 		and center not in burn_cells and Vector2i(7, 6) not in burn_cells
 		and Vector2i(5, 6) in burn_cells and Vector2i(6, 5) in burn_cells and Vector2i(6, 7) in burn_cells,
 		"반경 영역의 불 장판은 물 칸만 빠지고 나머지 칸에는 생긴다 " + str(burn_cells))
-	turns.turn_started.disconnect(actions._on_turn_started)
+	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 	var spider: CombatUnit = _unit(CombatUnit.Kind.FOG_SPIDER, false, Vector2i(2, 2))
 	var fog_units: Array[CombatUnit] = [spider, _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(9, 9))]
 	var fog_turns: CombatTurns = CombatTurns.new()
@@ -945,7 +945,7 @@ func _test_water_actions() -> void:
 	fog_actions.dice = ScriptedDice.new([], []).then_seeded()
 	_check(fog_actions.cast_fog(spider, Vector2i(2, 3)) and Vector2i(2, 3) in fog_actions.fog_cells(),
 		"독안개 영역은 물 칸을 그대로 포함")
-	fog_turns.turn_started.disconnect(fog_actions._on_turn_started)
+	fog_turns.turn_started.disconnect(fog_actions.status_clock.on_turn_started)
 
 
 ## 기획서 7장: 몬스터 AC와 장비 없는 전사·궁수와의 명중률을 실제 미리보기로 확인한다.

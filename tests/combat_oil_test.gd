@@ -338,7 +338,7 @@ func _test_turn_start_release() -> void:
 	archer.fallen = true
 	archer.oil_slipped = true
 	f.actions.dice = _dice([], [])
-	f.actions._on_turn_started(archer)
+	f.actions.status_clock.on_turn_started(archer)
 	_check(not archer.fallen and not archer.oil_slipped and archer.movement_left == 6,
 		"자기 턴 시작에 넘어짐과 기름 기록을 비용 없이 해제")
 
@@ -349,7 +349,7 @@ func _test_fallen_limits_and_stand_up() -> void:
 	var archer: CombatUnit = f.units[0]
 	archer.fallen = true
 	_check(not f.actions.can_use(archer, "attack") and not f.actions.can_use(archer, "jump")
-		and not f.actions.can_use(archer, "oil_throw") and not f.actions._can_react(archer),
+		and not f.actions.can_use(archer, "oil_throw") and not f.actions.status_clock.can_react(archer),
 		"넘어짐: 행동·보조 행동·반응 불가")
 	_check(f.actions.can_move(archer, Vector2i(3, 2)) and f.actions.reachable_cells(archer).size() > 0
 		and f.actions.can_use(archer, "move"),
@@ -411,14 +411,14 @@ func _test_oil_clock() -> void:
 	var archer: CombatUnit = f.units[0]
 	f.actions.create_oil(archer, Vector2i(4, 4))
 	# 살아 있는 시전자의 턴 시작 감소는 기름을 한 번만 줄인다(비-안개 루프에서 또 줄이지 않음).
-	f.actions._decrease_durations(archer)
+	f.actions.status_clock.decrease_durations(archer)
 	_check(f.actions.get_grounds().all(func(ground: CombatGrounds.Ground) -> bool:
 		return ground.kind != "oil" or ground.turns_left == 2), "살아 있는 시전자의 턴 시작 감소는 기름을 한 번만 줄임")
 	f.actions.resolution.damage(archer, archer.hit_points)
 	_check(_grounds_of(f, "oil") == 5, "시전자가 쓰러져도 기름은 남음")
-	f.actions._tick_unit_effects(archer)
+	f.actions.status_clock.tick_unit_effects(archer)
 	_check(_grounds_of(f, "oil") == 5, "쓰러진 시전자의 시계 슬롯이 한 번 줄여도 아직 남음")
-	f.actions._tick_unit_effects(archer)
+	f.actions.status_clock.tick_unit_effects(archer)
 	_check(_grounds_of(f, "oil") == 0 and f.logs.any(func(message: String) -> bool: return "기름 장판 만료" in message),
 		"시계 두 번째에 기름 장판이 사라짐(남은 기간 2)")
 

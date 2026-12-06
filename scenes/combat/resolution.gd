@@ -1,8 +1,6 @@
 class_name CombatResolution
 extends RefCounted
-## 피해·회복·착지·전투 불능·상태 부여·내성굴림 등 전투 해결 커널과 공유 상태를 소유한다.
-
-const POISON_DC: int = 4
+## 피해·회복·착지·전투 불능·내성굴림 등 전투 해결 커널과 공유 상태를 소유한다.
 
 signal changed
 signal logged(message: String)
@@ -13,6 +11,7 @@ signal damaged(target: Object)
 signal downed(unit: CombatUnit)
 signal struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: bool)
 signal status_applied(target: CombatUnit, kind: String)
+signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
 
 var grid: CombatGrid = CombatGrid.new()
@@ -36,8 +35,10 @@ var revision: int = 0
 var roll_animation: Callable
 ## 전투 불능 시 시계 슬롯·장판 정리를 위해 소유자가 연결하는 훅.
 var on_incapacitated: Callable
-## 기절 부여·부활 등으로 유닛 효과가 바뀔 때 시계 슬롯 정리를 위해 소유자가 연결하는 훅.
-var on_effects_changed: Callable
+## 아홉 번째 목숨 부활 시 상태 이상·시계 슬롯 정리를 위해 소유자가 연결하는 훅.
+var on_revived: Callable
+## 물 칸 착지 시 화상 해제를 위해 소유자가 연결하는 훅.
+var on_land_water: Callable
 ## 착지 시 장판 진입 효과를 적용하기 위해 소유자가 연결하는 훅.
 var on_land_ground: Callable
 
@@ -66,10 +67,6 @@ func incapacitate(target: CombatUnit) -> void:
 	var start_revision: int = revision
 	target.hit_points = 0
 	downed.emit(target)
-	target.is_stunned = false
-	target.status_effects.clear()
-	target.clear_unit_effects()
-	target.stealthed = false
 	if on_incapacitated.is_valid():
 		on_incapacitated.call(target)
 	if not is_same_combat(target, start_revision):
@@ -79,71 +76,6 @@ func incapacitate(target: CombatUnit) -> void:
 	if not is_same_combat(target, start_revision):
 		return
 	target.visible = false
-
-
-func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
-		dc: int = POISON_DC, allow_downed_source: bool = false) -> bool:
-	if (not is_instance_valid(source) or not is_instance_valid(target)
-		or source not in units or target not in units or (not allow_downed_source and source.hit_points <= 0) or target.hit_points <= 0
-		or kind not in ["stun", "burn", "poison"]
-		or kind == "poison" and (dc < 1 or dc > CombatUnit.SAVED_INT_LIMIT)):
-		return false
-	if kind == "burn" and target.cell in grid.water_cells:
-		return false
-	if kind == "poison" and target.is_poison_immune():
-		return false
-	if kind == "stun":
-		if target.is_boss():
-			return false
-		target.is_stunned = true
-		target.stun_source = source
-		if on_effects_changed.is_valid():
-			on_effects_changed.call()
-	else:
-		if target.get_status_count(kind) >= 3:
-			return false
-		target.status_effects.append(CombatUnit.StatusEffect.new(kind, source, 2 if kind == "burn" else 4, dc))
-	status_applied.emit(target, kind)
-	changed.emit()
-	return true
-
-
-func apply_fallen(unit: CombatUnit) -> void:
-	unit.fallen = true
-	status_applied.emit(unit, "fallen")
-	logged.emit(tr("%s 넘어짐") % unit.get_display_name())
-	feedback.emit(unit, tr("넘어짐"))
-	changed.emit()
-
-
-## 독안개로 얻은 독 중첩은 기간이 없고(turns_left 0) 시전자가 쓰러져도 남는다.
-func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int) -> void:
-	target.status_effects.append(CombatUnit.StatusEffect.new("poison", source, 0, dc))
-	status_applied.emit(target, "poison")
-	logged.emit(tr("%s 독안개: 독 부여") % target.get_display_name())
-	feedback.emit(target, tr("독"))
-	changed.emit()
-
-
-## 유닛의 화상 중첩을 모두 지운다.
-func remove_burns(unit: CombatUnit) -> void:
-	for effect: CombatUnit.StatusEffect in unit.status_effects.duplicate():
-		if effect.kind == "burn":
-			unit.status_effects.erase(effect)
-
-
-func clear_burn_in_water(unit: CombatUnit) -> void:
-	if unit.cell not in grid.water_cells or unit.get_status_count("burn") == 0:
-		return
-	var start_revision: int = revision
-	remove_burns(unit)
-	changed.emit()
-	if not is_same_combat(unit, start_revision):
-		return
-	logged.emit(tr("%s 물: 화상 해제") % unit.get_display_name())
-	if not is_same_combat(unit, start_revision):
-		return
-	feedback.emit(unit, tr("물: 화상 해제"))
 
 
 func fall_damage(actor: CombatUnit, destination: Vector2i) -> int:
@@ -202,7 +134,8 @@ func land(target: CombatUnit, destination: Vector2i) -> void:
 			return
 		feedback.emit(target, tr("낙사"))
 		return
-	clear_burn_in_water(target)
+	if on_land_water.is_valid():
+		on_land_water.call(target)
 	if not is_same_combat(target, start_revision):
 		return
 	if amount > 0:
@@ -268,15 +201,8 @@ func _revive_with_ninth_life(unit: CombatUnit) -> bool:
 	unit.armor = unit.armor.duplicate(true)
 	unit.armor["stats"]["used"] = 1
 	unit.hit_points = restored_hp
-	unit.status_effects.clear()
-	unit.is_stunned = false
-	unit.stun_source = null
-	unit.fallen = false
-	unit.overloaded = false
-	unit.distracted_turns = 0
-	unit.distracted_source = null
-	if on_effects_changed.is_valid():
-		on_effects_changed.call()
+	if on_revived.is_valid():
+		on_revived.call(unit)
 	return true
 
 

@@ -6,7 +6,7 @@ extends RefCounted
 const TURNS: int = 3
 const SLIP_DC: int = 4
 ## 독 제거의 고정 DC (능력치 기획서 8장). 부여한 독이 이 값을 보존한다.
-const POISON_DC: int = 4
+const POISON_DC: int = CombatStatusClock.POISON_DC
 ## 속성 반응표. 바깥 키는 동작의 속성, 안 키는 닿은 장판 종류, 값은 반응이다. 빈 값은 반응 없음이다.
 const REACTIONS: Dictionary = {
 	"fire": {"oil": "ignite"},
@@ -15,7 +15,7 @@ const REACTIONS: Dictionary = {
 
 
 class Ground extends RefCounted:
-	const POISON_DC: int = 4
+	const POISON_DC: int = CombatStatusClock.POISON_DC
 	var source: CombatUnit
 	var cell: Vector2i
 	var kind: String
@@ -36,6 +36,7 @@ var _entries: Array[Ground] = []
 ## 이번 전투에서 탄 나무 칸. 전투를 다시 열면 비고 저장에 들어간다.
 var burned_trees: Array[Vector2i] = []
 var _resolution: CombatResolution
+var _status_clock: CombatStatusClock
 
 
 static func reaction(attribute: String, ground_kind: String) -> String:
@@ -67,8 +68,9 @@ static func connected(start: Vector2i, oil_cells: Array[Vector2i]) -> Array[Vect
 	return found
 
 
-func bind(resolution: CombatResolution) -> void:
+func bind(resolution: CombatResolution, status_clock: CombatStatusClock) -> void:
 	_resolution = resolution
+	_status_clock = status_clock
 
 
 func clear() -> void:
@@ -266,8 +268,8 @@ func ignite(cell: Vector2i, igniter: CombatUnit) -> bool:
 	for unit: CombatUnit in units.duplicate():
 		if start_revision != _resolution.revision or _resolution.is_over():
 			return true
-		if unit.hit_points > 0 and unit.cell in burned and _resolution.apply_status(igniter, unit, "burn"):
-			_resolution.apply_status(igniter, unit, "burn")
+		if unit.hit_points > 0 and unit.cell in burned and _status_clock.apply_status(igniter, unit, "burn"):
+			_status_clock.apply_status(igniter, unit, "burn")
 			_resolution.logged.emit(tr("%s 점화: 화상 2중첩") % unit.get_display_name())
 	for burned_cell: Vector2i in burned:
 		if start_revision != _resolution.revision or _resolution.is_over():
@@ -299,14 +301,14 @@ func _slip_roll(unit: CombatUnit) -> bool:
 		return true  # 보스는 넘어짐에 면역이다. 굴림 없이 제자리를 지킨다.
 	var ability: CombatUnit.Ability = CombatUnit.Ability.FINESSE
 	var sides: int = unit.get_ability_sides(ability)
-	unit.oil_slipped = true
+	_status_clock.mark_oil_slipped(unit)
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, SLIP_DC)
 	var slip_reason: String = _resolution.save_reason(unit, ability)
 	_resolution.logged.emit(tr("%s 미끌거림(솜씨 내성%s): 솜씨 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
 		"" if slip_reason.is_empty() else " · " + slip_reason, sides, str(saved.rolls), saved.added(), saved.total, SLIP_DC, _resolution.save_outcome(saved)])
 	if saved.success:
 		return true
-	_resolution.apply_fallen(unit)
+	_status_clock.apply_fallen(unit)
 	return false
 
 
@@ -333,7 +335,7 @@ func apply_to_unit(unit: CombatUnit, entering: bool) -> void:
 			if unit in ground.entered:
 				continue
 			ground.entered.append(unit)
-		if _resolution.apply_status(ground.source, unit, "burn", 0, true):
+		if _status_clock.apply_status(ground.source, unit, "burn", 0, true):
 			_resolution.logged.emit(tr("%s %s 장판: %s 부여") % [unit.get_display_name(), tr("불"), tr("화상")])
 
 
@@ -360,7 +362,7 @@ func apply_fog(unit: CombatUnit, entering: bool) -> void:
 	if not _resolution.is_same_combat(unit, start_revision) or saved.success or unit.get_status_count("poison") >= 3:
 		return
 	# 독안개로 얻은 독 중첩은 기간이 없고(turns_left 0) 시전자가 쓰러져도 남는다. 제거 DC는 고정 4다.
-	_resolution.apply_fog_poison(fogs[0].source, unit, POISON_DC)
+	_status_clock.apply_fog_poison(fogs[0].source, unit, POISON_DC)
 
 
 ## 독안개를 영역에 깔고 시전 순간 영역 안의 유닛이 바로 내성굴림을 한다(진입 1회로 소비).

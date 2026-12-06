@@ -789,128 +789,6 @@ func _clear_status_row() -> void:
 	_status_display_text = ""
 
 
-func _periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictionary:
-	var count: int = unit.get_status_count(kind_name)
-	if count <= 0:
-		return {}
-	var indefinite: bool = false
-	var max_turns: int = 0
-	var save_dc: int = CombatGrounds.POISON_DC
-	var dc_found: bool = false
-	for effect: CombatUnit.StatusEffect in unit.status_effects:
-		if effect.kind != kind_name:
-			continue
-		if effect.turns_left == 0:
-			indefinite = true
-		else:
-			max_turns = maxi(max_turns, effect.turns_left)
-		if kind_name == "poison" and not dc_found and effect.dc > 0:
-			save_dc = effect.dc
-			dc_found = true
-	if kind_name == "burn":
-		var label: String = "%s%d" % [tr("화상"), count]
-		var heading: String = tr("화상 %d중첩 (최대 %d턴)") % [count, max_turns] if max_turns > 0 else tr("화상 %d중첩") % count
-		return {"label": label, "tooltip": heading + "\n" + tr("내 턴 시작마다 중첩당 1d4 피해.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")}
-	var label: String = "%s%d" % [tr("독"), count]
-	var heading: String
-	if indefinite:
-		label += "(%s)" % tr("기간 없음")
-		heading = tr("독 %d중첩 (기간 없음)") % count
-	else:
-		heading = tr("독 %d중첩 (최대 %d턴)") % [count, max_turns]
-	return {"label": label, "tooltip": heading + "\n" + tr("내 턴 시작마다 중첩당 피해 %d.\n턴 시작 건강 내성(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다.") % [CombatActionRules.poison_tick_damage, save_dc]}
-
-
-func _status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
-	var entries: Array[Dictionary] = []
-	if unit.is_stunned:
-		entries.append({
-			"label": tr("기절"),
-			"tooltip": tr("기절\n행동·이동·반응을 쓸 수 없고 나를 겨눈 공격이 유리합니다.\n시전자의 다음 턴 시작에 풀립니다.")
-		})
-	if unit.fallen:
-		var cost: int = CombatActionRules.standing_cost(unit.get_movement())
-		entries.append({
-			"label": tr("넘어짐"),
-			"tooltip": tr("넘어짐\n행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n이동력 %d로 일어서거나 다음 내 턴 시작에 풀립니다.") % cost
-		})
-	if unit.stealthed:
-		entries.append({
-			"label": tr("은신"),
-			"tooltip": tr("은신\n적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n피해를 주는 공격을 쓰거나 다음 내 턴 시작에 풀립니다.")
-		})
-	for kind_name: String in ["burn", "poison"]:
-		var periodic: Dictionary = _periodic_status_entry(unit, kind_name)
-		if not periodic.is_empty():
-			entries.append(periodic)
-	# 켜지기 전에는 과부하 조건을 보인다(#503). 호버 설명은 기존 overload_text()를 재사용한다(#796).
-	var overload: String = CombatActionRules.overload_status(unit)
-	if not overload.is_empty():
-		var overload_tip: String = CombatActionRules.overload_text(unit)
-		if overload_tip.is_empty():
-			overload_tip = tr("과부하\n턴마다 행동 2.\n턴 시작에 자기 피해 %d.") % CombatActionRules.OVERLOAD_SELF_DAMAGE
-		entries.append({"label": overload, "tooltip": overload_tip})
-	if unit.is_boss():
-		entries.append({
-			"label": tr("기절 면역"),
-			"tooltip": tr("기절 면역\n기절 상태에 걸리지 않습니다.")
-		})
-	if unit.pull_cooldown > 0:
-		entries.append({
-			"label": tr("만능팔 대기"),
-			"tooltip": tr("만능팔 대기\n대기 중이라 만능팔을 쓸 수 없습니다.\n다음 내 턴 시작마다 대기가 줄어듭니다.")
-		})
-	if unit.aegisal_left > 0:
-		entries.append({
-			"label": tr("애기살 %d발") % unit.aegisal_left,
-			"tooltip": tr("애기살 %d발\n기본 공격마다 1발을 쓰고 피해 주사위를 2번 굴려 높은 값을 씁니다.\n전투가 끝나면 사라집니다.") % unit.aegisal_left
-		})
-	if unit.disengaged:
-		entries.append({
-			"label": tr("기회 공격 면제"),
-			"tooltip": tr("기회 공격 면제\n이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n이번 턴 묶음이 끝나면 풀립니다.")
-		})
-	if unit.shield_points > 0:
-		var nolbu_shield: bool = CombatLoot.has_effect_for_unit(unit, "nolbu_granary")
-		var shield_label: String = (
-			tr("방어막 %d (%d턴 · 피격 소멸)")
-			if nolbu_shield
-			else tr("방어막 %d (%d턴)")
-		) % [unit.shield_points, unit.shield_turns]
-		var shield_tip: String = (
-			tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다.\n%d턴이 지나면 사라집니다.")
-			if nolbu_shield
-			else tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 모두 흡수하거나 %d턴이 지나면 사라집니다.")
-		) % [unit.shield_points, unit.shield_turns, unit.shield_points, unit.shield_turns]
-		entries.append({
-			"label": shield_label,
-			"tooltip": shield_tip
-		})
-	if unit.battle_cry_turns > 0:
-		entries.append({
-			"label": tr("전투의 함성 명중 +%d (%d턴)") % [unit.battle_cry_bonus, unit.battle_cry_turns],
-			"tooltip": tr("전투의 함성 명중 +%d (%d턴)\n모든 명중굴림에 +%d를 더합니다.\n%d턴이 지나면 사라집니다.") % [
-				unit.battle_cry_bonus, unit.battle_cry_turns, unit.battle_cry_bonus, unit.battle_cry_turns]
-		})
-	if unit.distracted_turns > 0:
-		entries.append({
-			"label": tr("산만함 %d턴") % unit.distracted_turns,
-			"tooltip": tr("산만함 %d턴\n내성굴림·명중굴림 불리.\n시전자 턴 시작마다 1턴 줄어듭니다.") % unit.distracted_turns
-		})
-	if phalanx > 0:
-		var phalanx_detail: String = tr("인접한 아군이 있어 AC +%d. 중첩 없음.") % phalanx \
-			if (CombatActionRules.belongs_to(unit, "phalanx") and not unit.is_stunned) \
-			else tr("인접한 전사 효과로 AC +%d. 중첩 없음.") % phalanx
-		entries.append({
-			"label": tr("팔랑크스 AC +%d") % phalanx,
-			"tooltip": tr("팔랑크스 AC +%d\n%s\n인접에서 벗어나면 바로 사라집니다.") % [phalanx, phalanx_detail]
-		})
-	if CombatLoot.has_effect_for_unit(unit, CombatLoot.NINTH_LIFE):
-		var armor_text: String = CombatLoot.ninth_life_description(unit)
-		entries.append({"label": armor_text.get_slice("\n", 0), "tooltip": armor_text})
-	return entries
-
-
 func _status_button_style(color: Color, border: Color) -> StyleBoxFlat:
 	var style: StyleBoxFlat = _button_style(color, border, 3)
 	style.content_margin_top = 0
@@ -1017,7 +895,7 @@ func show_unit(unit: CombatUnit) -> void:
 		CombatUnit.stat_icon_path("movement"),
 		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
 	]
-	_rebuild_status_row(_status_entries(unit, phalanx))
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx))
 
 
 func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview) -> void:

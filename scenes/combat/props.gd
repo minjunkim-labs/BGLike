@@ -28,18 +28,16 @@ class RockRoll extends RefCounted:
 
 
 var _resolution: CombatResolution
-var _can_act_hook: Callable
-var _break_stealth_hook: Callable
+var _status_clock: CombatStatusClock
 var _spend_aegisal_hook: Callable
 var _arm_moving_shot_hook: Callable
 
 
-func bind(resolution: CombatResolution, can_act_hook: Callable = Callable(),
-		break_stealth_hook: Callable = Callable(), spend_aegisal_hook: Callable = Callable(),
+func bind(resolution: CombatResolution, status_clock: CombatStatusClock,
+		spend_aegisal_hook: Callable = Callable(),
 		arm_moving_shot_hook: Callable = Callable()) -> void:
 	_resolution = resolution
-	_can_act_hook = can_act_hook
-	_break_stealth_hook = break_stealth_hook
+	_status_clock = status_clock
 	_spend_aegisal_hook = spend_aegisal_hook
 	_arm_moving_shot_hook = arm_moving_shot_hook
 
@@ -63,7 +61,7 @@ func all() -> Array[CombatGrid.Prop]:
 func can_attack(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
 	var grid: CombatGrid = _resolution.grid
 	if (not is_instance_valid(actor) or _resolution.turns == null or actor not in _resolution.units
-		or not (_can_act_hook.is_valid() and bool(_can_act_hook.call(actor)))
+		or _status_clock == null or not _status_clock.can_act(actor)
 		or _resolution.turns.is_turn_finished(actor)
 		or not CombatActionRules.is_ready(actor, "attack")
 		or prop == null or prop not in grid.props or prop.hit_points <= 0):
@@ -94,8 +92,7 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		_resolution.changed.emit()
 		return false
 	actor.moving_shot_ready = false
-	if _break_stealth_hook.is_valid():
-		_break_stealth_hook.call(actor)
+	_status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "attack")
 	_resolution.last_damage_rolls.clear()
 	# 나무 상자·바위 공격도 기본 공격이라 애기살 1발을 쓴다. 바위는 피해 굴림이 없다.
@@ -323,7 +320,7 @@ func _roll_rock_stun(actor: CombatUnit, target: CombatUnit) -> void:
 		return
 	var ability: CombatUnit.Ability = CombatUnit.Ability.AGILITY
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(target, ability, ROCK_STUN_DC)
-	var stunned: bool = not saved.success and _resolution.apply_status(actor, target, "stun")
+	var stunned: bool = not saved.success and _status_clock.apply_status(actor, target, "stun")
 	var rock_reason: String = _resolution.save_reason(target, ability)
 	_resolution.logged.emit(tr("%s %s 내성%s %d 대 DC %d") % [target.get_display_name(), CombatUnit.ability_name(ability),
 		"" if rock_reason.is_empty() else "(%s)" % rock_reason, saved.total, ROCK_STUN_DC])
