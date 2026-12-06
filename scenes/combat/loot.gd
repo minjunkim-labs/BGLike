@@ -3,6 +3,9 @@ extends RefCounted
 ## 독립 아이템의 드랍·장착·물약과 파티 공용 가방.
 
 const NINTH_LIFE: String = "ninth_life"
+const NOLBU_GRANARY: String = "nolbu_granary"
+const HONOR_RECOVERY: String = "honor_recovery"
+const OJI_BOW: String = "oji_bow"
 const DATA_PATH: String = "res://scenes/combat/item_data.json"
 const ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 const VALID_DIE_SIDES: Array[int] = [4, 6, 8, 10, 12]
@@ -191,10 +194,27 @@ static func ninth_life_used(item: Dictionary) -> bool:
 	return item.get("id") == NINTH_LIFE and item.get("stats", {}).get("used") == 1
 
 
+static func is_item_spent(item: Dictionary) -> bool:
+	return ninth_life_used(item)
+
+
 func ninth_life_revival_hp(unit: CombatUnit) -> int:
 	if not has_effect(unit, NINTH_LIFE) or ninth_life_used(unit.armor):
 		return 0
 	return ceili(unit.get_max_hit_points() / 2.0)
+
+
+func consume_revival_armor(unit: CombatUnit) -> int:
+	var restored: int = ninth_life_revival_hp(unit)
+	if restored <= 0:
+		return 0
+	var armor: Dictionary = unit.armor.duplicate(true)
+	var stats: Variant = armor.get("stats", {})
+	var next_stats: Dictionary = stats if stats is Dictionary else {}
+	next_stats["used"] = 1
+	armor["stats"] = next_stats
+	unit.armor = armor
+	return restored
 
 
 func effect_description_of(item: Dictionary) -> String:
@@ -207,11 +227,11 @@ func effect_description_of(item: Dictionary) -> String:
 	if template.is_empty():
 		return ""
 	var translated: String = TranslationServer.tr(template)
-	if effect_id_of(item) == "oji_bow":
+	if effect_id_of(item) == OJI_BOW:
 		var cap: int = int(item.get("stats", {}).get("barrage_cap", 0))
 		if cap > 0 and "%d" in translated:
 			return translated % cap
-	if effect_id_of(item) == "honor_recovery":
+	if effect_id_of(item) == HONOR_RECOVERY:
 		var heal_die: int = int(item.get("stats", {}).get("heal_die", 0))
 		if heal_die > 0 and "%d" in translated:
 			return translated % heal_die
@@ -232,6 +252,20 @@ static func weapon_property(unit: CombatUnit, key: String, fallback: Variant) ->
 
 static func has_effect_for_unit(unit: CombatUnit, effect_id: String) -> bool:
 	return _shared_catalog().has_effect(unit, effect_id)
+
+
+static func unit_shatters_shield_on_hit(unit: CombatUnit) -> bool:
+	return has_effect_for_unit(unit, NOLBU_GRANARY)
+
+
+static func passive_status_entries(unit: CombatUnit) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if unit == null:
+		return entries
+	if has_effect_for_unit(unit, NINTH_LIFE):
+		var armor_text: String = ninth_life_description(unit)
+		entries.append({"label": armor_text.get_slice("\n", 0), "tooltip": armor_text})
+	return entries
 
 
 static func granted_actions_for_unit(unit: CombatUnit) -> Array[String]:
@@ -268,6 +302,34 @@ func has_effect(unit: CombatUnit, effect_id: String) -> bool:
 	if unit == null or effect_id.is_empty():
 		return false
 	return effect_id_of(unit.weapon) == effect_id or effect_id_of(unit.armor) == effect_id
+
+
+func stacks_shield_on_reapply(unit: CombatUnit) -> bool:
+	return has_effect(unit, NOLBU_GRANARY)
+
+
+func shatters_shield_on_hit(unit: CombatUnit) -> bool:
+	return has_effect(unit, NOLBU_GRANARY)
+
+
+func honor_recovery_heal_die(unit: CombatUnit) -> int:
+	if not has_effect(unit, HONOR_RECOVERY):
+		return 0
+	var stats: Variant = unit.weapon.get("stats", {})
+	if not stats is Dictionary:
+		return 0
+	var die: int = int((stats as Dictionary).get("heal_die", 0))
+	return die if die > 0 else 0
+
+
+func barrage_cap_for(unit: CombatUnit) -> int:
+	if not has_effect(unit, OJI_BOW):
+		return 0
+	var stats: Variant = unit.weapon.get("stats", {})
+	if not stats is Dictionary:
+		return 0
+	var cap: int = int((stats as Dictionary).get("barrage_cap", 0))
+	return cap if cap > 0 else 0
 
 
 func unit_granted_actions(unit: CombatUnit) -> Array[String]:
@@ -586,6 +648,23 @@ static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
 		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]
 	return base
+
+
+static func format_stat_comparison(current_stats: Dictionary, next_stats: Dictionary, owner: CombatUnit = null) -> String:
+	var parts: PackedStringArray = []
+	for stat: String in current_stats.merged(next_stats):
+		if stat not in STAT_NAMES and stat != "heal_die":
+			continue
+		if stat == "heal_die":
+			var prev_die: int = int(current_stats.get(stat, 0))
+			var next_die: int = int(next_stats.get(stat, 0))
+			parts.append("%s %s→%s" % [stat_label(stat, owner),
+				"d%d" % prev_die if prev_die > 0 else "0",
+				"d%d" % next_die if next_die > 0 else "0"])
+		else:
+			parts.append("%s %+d→%+d" % [stat_label(stat, owner),
+				int(current_stats.get(stat, 0)), int(next_stats.get(stat, 0))])
+	return " · ".join(parts)
 
 
 func describe(item: Dictionary, owner: CombatUnit = null) -> String:

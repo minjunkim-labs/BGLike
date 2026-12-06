@@ -63,6 +63,7 @@ func _run() -> void:
 		_test_potion_slots()
 		_test_drop_pool_party_filter(loot)
 		_test_two_stage_drop(loot)
+		_test_unique_effect_hooks(loot)
 	await _test_archer_unique_preparation_ui()
 	await _test_preparation_detail_fits_catalog()
 	await _test_preparation_full_bag_compare()
@@ -2220,5 +2221,115 @@ func _test_preparation_detail_fits_catalog() -> void:
 			prep.queue_free()
 			await process_frame
 			await process_frame
+	warrior.free()
+	archer.free()
+
+
+func _test_unique_effect_hooks(loot: CombatLoot) -> void:
+	var warrior: CombatUnit = CombatUnit.new()
+	warrior.kind = CombatUnit.Kind.WARRIOR
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+
+	# 1. 놀부네 곳간 방어막 훅
+	_check(not loot.stacks_shield_on_reapply(null) and not loot.shatters_shield_on_hit(null)
+		and not CombatLoot.unit_shatters_shield_on_hit(null),
+		"null 유닛은 놀부네 곳간 방어막 훅이 false")
+	_check(not loot.stacks_shield_on_reapply(warrior) and not loot.shatters_shield_on_hit(warrior)
+		and not CombatLoot.unit_shatters_shield_on_hit(warrior),
+		"방어구가 없으면 놀부네 곳간 방어막 훅이 false")
+	warrior.armor = loot.make_item("trial_armor", {"defense_bonus": 1})
+	_check(not loot.stacks_shield_on_reapply(warrior) and not loot.shatters_shield_on_hit(warrior)
+		and not CombatLoot.unit_shatters_shield_on_hit(warrior),
+		"일반 방어구는 놀부네 곳간 방어막 훅이 false")
+	warrior.armor = loot.make_item(CombatLoot.NOLBU_GRANARY, {"defense_bonus": 2, "max_hit_points": 4})
+	_check(loot.stacks_shield_on_reapply(warrior) and loot.shatters_shield_on_hit(warrior)
+		and CombatLoot.unit_shatters_shield_on_hit(warrior),
+		"놀부네 곳간 장착 시 방어막 중첩·피격 소멸 훅이 true")
+
+	# 2. 명예 회복 회복 주사위 훅
+	_check(loot.honor_recovery_heal_die(null) == 0 and loot.honor_recovery_heal_die(warrior) == 0,
+		"null·미착용 유닛의 honor_recovery_heal_die는 0")
+	warrior.weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 8})
+	_check(loot.honor_recovery_heal_die(warrior) == 0,
+		"다른 무기에 위장된 heal_die가 있어도 honor_recovery_heal_die는 0")
+	warrior.weapon = loot.make_item(CombatLoot.HONOR_RECOVERY, {"attack_bonus": 1, "damage_bonus": 1})
+	_check(loot.honor_recovery_heal_die(warrior) == 0,
+		"heal_die가 없는 명예 회복의 honor_recovery_heal_die는 0")
+	warrior.weapon = loot.make_item(CombatLoot.HONOR_RECOVERY, {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 0})
+	_check(loot.honor_recovery_heal_die(warrior) == 0,
+		"heal_die가 0 이하인 명예 회복의 honor_recovery_heal_die는 0")
+	warrior.weapon = loot.make_item(CombatLoot.HONOR_RECOVERY, {"attack_bonus": 1, "damage_bonus": 1, "heal_die": -4})
+	_check(loot.honor_recovery_heal_die(warrior) == 0,
+		"heal_die가 음수인 명예 회복의 honor_recovery_heal_die는 0")
+	warrior.weapon = loot.make_item(CombatLoot.HONOR_RECOVERY, {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 10})
+	_check(loot.honor_recovery_heal_die(warrior) == 10,
+		"명예 회복 장착 시 양수 heal_die 반환")
+
+	# 3. 오죽 통아 각궁 퍼붓기 상한 훅
+	_check(loot.barrage_cap_for(null) == 0 and loot.barrage_cap_for(archer) == 0,
+		"null·미착용 유닛의 barrage_cap_for는 0")
+	archer.weapon = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4})
+	_check(loot.barrage_cap_for(archer) == 0,
+		"다른 무기에 위장된 barrage_cap이 있어도 barrage_cap_for는 0")
+	archer.weapon = loot.make_item(CombatLoot.OJI_BOW, {"attack_bonus": 1, "damage_bonus": 1})
+	_check(loot.barrage_cap_for(archer) == 0,
+		"barrage_cap이 없는 각궁의 barrage_cap_for는 0")
+	archer.weapon = loot.make_item(CombatLoot.OJI_BOW, {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 0})
+	_check(loot.barrage_cap_for(archer) == 0,
+		"barrage_cap이 0 이하인 각궁의 barrage_cap_for는 0")
+	archer.weapon = loot.make_item(CombatLoot.OJI_BOW, {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 3})
+	_check(loot.barrage_cap_for(archer) == 3,
+		"오죽 통아 각궁 장착 시 양수 barrage_cap 반환")
+
+	# 4. 아홉 번째 목숨 소모·상태 훅
+	warrior.armor = loot.make_item("trial_armor", {"defense_bonus": 1})
+	_check(loot.consume_revival_armor(null) == 0 and loot.consume_revival_armor(warrior) == 0,
+		"null·일반 방어구에서는 consume_revival_armor가 0")
+	var external_ref: Dictionary = loot.make_item(CombatLoot.NINTH_LIFE)
+	warrior.armor = external_ref
+	var expected_revive_hp: int = ceili(warrior.get_max_hit_points() / 2.0)
+	_check(not CombatLoot.is_item_spent(external_ref), "사용 전 아홉 번째 목숨은 미소모")
+	var restored: int = loot.consume_revival_armor(warrior)
+	_check(restored == expected_revive_hp and CombatLoot.is_item_spent(warrior.armor)
+		and not CombatLoot.is_item_spent(external_ref) and external_ref["stats"]["used"] == 0,
+		"consume_revival_armor는 부활 HP를 돌려주고 외부 참조를 변조하지 않은 사본에 used=1을 기록")
+	_check(loot.consume_revival_armor(warrior) == 0,
+		"이미 사용한 아홉 번째 목숨은 두 번째 호출에서 0 반환")
+
+	# 5. 패시브 상태 항목 조회
+	_check(CombatLoot.passive_status_entries(null).is_empty(), "null 유닛의 passive_status_entries는 빈 배열")
+	archer.armor = {}
+	_check(CombatLoot.passive_status_entries(archer).is_empty(), "패시브 유니크가 없으면 빈 배열")
+	archer.armor = loot.make_item(CombatLoot.NINTH_LIFE)
+	var active_entries: Array[Dictionary] = CombatLoot.passive_status_entries(archer)
+	var expected_active: String = CombatLoot.ninth_life_description(archer)
+	_check(active_entries.size() == 1 and active_entries[0]["label"] == expected_active.get_slice("\n", 0)
+		and active_entries[0]["tooltip"] == expected_active,
+		"미사용 아홉 번째 목숨의 패시브 상태 항목은 이름 라벨과 전체 설명 툴팁을 돌려준다")
+	loot.consume_revival_armor(archer)
+	var spent_entries: Array[Dictionary] = CombatLoot.passive_status_entries(archer)
+	var expected_spent: String = CombatLoot.ninth_life_description(archer)
+	_check(spent_entries.size() == 1 and spent_entries[0]["label"] == expected_spent.get_slice("\n", 0)
+		and spent_entries[0]["tooltip"] == expected_spent,
+		"사용된 아홉 번째 목숨의 패시브 상태 항목은 사용됨 표시를 돌려준다")
+
+	# 6. 장비 수치 비교 문자열
+	var warrior_cmp: String = CombatLoot.format_stat_comparison(
+		{"attack_bonus": 1, "damage_bonus": 2},
+		{"attack_bonus": 2, "damage_bonus": 3, "heal_die": 8, "barrage_cap": 4},
+		warrior)
+	_check(warrior_cmp == "힘 명중 +1→+2 · 힘 피해 +2→+3 · 회복 0→d8",
+		"비교 문구는 일반 수치·heal_die를 순서대로 적고 barrage_cap은 건너뛴다: " + warrior_cmp)
+	var die_to_die_cmp: String = CombatLoot.format_stat_comparison(
+		{"heal_die": 6, "used": 0},
+		{"heal_die": 10, "used": 1},
+		warrior)
+	_check(die_to_die_cmp == "회복 d6→d10",
+		"heal_die끼리 비교하고 used 같은 비표시 키는 건너뛴다: " + die_to_die_cmp)
+	var drop_die_cmp: String = CombatLoot.format_stat_comparison({"heal_die": 6}, {}, warrior)
+	_check(drop_die_cmp == "회복 d6→0",
+		"heal_die가 없는 무기로 바꿀 때는 d6→0으로 표시한다: " + drop_die_cmp)
+
 	warrior.free()
 	archer.free()

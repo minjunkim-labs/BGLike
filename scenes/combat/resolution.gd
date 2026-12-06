@@ -166,7 +166,7 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
 	if absorbed > 0:
 		target.shield_points -= absorbed
 		var remaining_shield: int = target.shield_points
-		var shattered: bool = loot.has_effect(target, "nolbu_granary") and remaining_shield > 0
+		var shattered: bool = loot.shatters_shield_on_hit(target) and remaining_shield > 0
 		if shattered:
 			target.shield_points = 0
 			target.shield_turns = 0
@@ -196,11 +196,9 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
 
 
 func _revive_with_ninth_life(unit: CombatUnit) -> bool:
-	var restored_hp: int = loot.ninth_life_revival_hp(unit)
-	if restored_hp == 0:
+	var restored_hp: int = loot.consume_revival_armor(unit)
+	if restored_hp <= 0:
 		return false
-	unit.armor = unit.armor.duplicate(true)
-	unit.armor["stats"]["used"] = 1
 	unit.hit_points = restored_hp
 	if on_revived.is_valid():
 		on_revived.call(unit)
