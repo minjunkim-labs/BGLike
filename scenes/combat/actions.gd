@@ -2,6 +2,20 @@ class_name CombatActions
 extends RefCounted
 ## 아군과 적 AI가 함께 쓰는 동작 실행과 반응 대기.
 
+## 2클릭 또는 재선택, 혹은 즉시 실행으로 확정된 실행 명령.
+class Command extends RefCounted:
+	enum Kind { NONE, STAND_UP, SELF, MOVE, JUMP, MOVING_SHOT, AIM, FACING, TARGET, PROP }
+
+	var kind: Kind = Kind.NONE
+	var action: String = ""
+	var cell: Vector2i = Vector2i(-1, -1)
+	var target: CombatUnit
+	var prop: CombatGrid.Prop
+
+	func is_empty() -> bool:
+		return kind == Kind.NONE
+
+
 ## 바위 충돌 뒤 살아남은 대상의 민첩 내성 DC (환경요소 4장).
 const ROCK_STUN_DC: int = CombatProps.ROCK_STUN_DC
 const SCRAP_ROBOTS: Array[CombatUnit.Kind] = CombatStatusClock.SCRAP_ROBOTS
@@ -32,6 +46,8 @@ signal status_applied(target: CombatUnit, kind: String)
 signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 ## 기름이 점화되어 이어진 칸이 탔다(#635, 표시용). cells는 탄 기름 칸이다.
 signal oil_ignited(cells: Array[Vector2i])
+## 환경 오브젝트(나무 상자·바위)에 타격·이동·파괴 충격이 발생했다. 표시용이다.
+signal prop_impacted(cell: Vector2i, broken: bool)
 signal reaction_requested(kind: String, prompt: String)
 signal reaction_decided(use_reaction: bool)
 
@@ -139,6 +155,7 @@ func _init() -> void:
 	resolution.status_applied.connect(status_applied.emit)
 	resolution.status_ticked.connect(status_ticked.emit)
 	resolution.oil_ignited.connect(oil_ignited.emit)
+	resolution.prop_impacted.connect(prop_impacted.emit)
 	resolution.on_incapacitated = _on_resolution_incapacitated
 	resolution.on_revived = status_clock.on_revived
 	resolution.on_land_water = status_clock.clear_burn_in_water
@@ -289,6 +306,59 @@ func can_stand_up(actor: CombatUnit) -> bool:
 ## 넘어진 유닛이 일어난다. 비용은 최대 이동력의 절반(올림)이고 자기 턴에만 쓴다. 이동을 시도하면 먼저 이 비용을 낸다.
 func stand_up(actor: CombatUnit) -> bool:
 	return status_clock.stand_up(actor)
+
+
+## 확정된 실행 명령을 단일 진입점으로 실행한다.
+func execute_command(actor: CombatUnit, command: Command) -> bool:
+	if not is_instance_valid(actor) or command == null or command.is_empty():
+		return false
+	match command.kind:
+		Command.Kind.STAND_UP:
+			return stand_up(actor)
+		Command.Kind.SELF:
+			if command.action == "vine_pull":
+				return await vine_pull(actor)
+			return use_self(actor, command.action)
+		Command.Kind.MOVE:
+			return await move_to(actor, command.cell)
+		Command.Kind.JUMP:
+			return await jump_to(actor, command.cell)
+		Command.Kind.MOVING_SHOT:
+			return await moving_shot(actor, command.cell)
+		Command.Kind.AIM:
+			match command.action:
+				"oil_throw", "oil_bottle":
+					return throw_oil(actor, command.cell, command.action)
+				"trick_arrow":
+					return await trick_arrow(actor, command.cell)
+				"firework_arrow":
+					return await firework_arrow(actor, command.cell)
+			return false
+		Command.Kind.FACING:
+			match command.action:
+				"sweep":
+					return await sweep(actor, command.cell)
+				"whistle":
+					return await whistle(actor, command.cell)
+			return false
+		Command.Kind.PROP:
+			return await attack_prop(actor, command.prop)
+		Command.Kind.TARGET:
+			match command.action:
+				"attack":
+					return await attack(actor, command.target)
+				"arrow_barrage":
+					return await arrow_barrage(actor, command.target)
+				"cross_slash":
+					return await cross_slash(actor, command.target)
+				"steel_charge":
+					return await steel_charge(actor, command.target)
+				"bow_bash":
+					return await bow_bash(actor, command.target)
+				"shove":
+					return shove(actor, command.target)
+			return false
+	return false
 
 
 func touch_attribute(cell: Vector2i, attribute: String, source: CombatUnit) -> bool:

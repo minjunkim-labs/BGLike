@@ -115,6 +115,7 @@ func _run() -> void:
 	await _test_status_effects()
 	await _test_down_effect()
 	await _test_last_kill_slowmo()
+	await _test_prop_impacted_presentation()
 	monitoring = false
 	if observer != null:
 		_check(observer.last_error == OK and observer.frame_count > 0, "원본 프레임 저장")
@@ -782,6 +783,43 @@ func _test_skill_effects() -> void:
 	temporary.free()
 	var skill_cleared: bool = await _wait_effects_clear(effects)
 	_check(skill_cleared, "효과 도중 유닛이 해제되어도 정리된다")
+
+
+func _test_prop_impacted_presentation() -> void:
+	battle.set_process(false)
+	battle.call("_start_stage", true)
+	battle.call("start_battle")
+	var stage_units: Array[CombatUnit] = battle.get("units")
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	ScriptedDice.arrange_turns(turns, stage_units, stage_units.filter(func(u: CombatUnit) -> bool: return u.is_ally))
+	var actor: CombatUnit = turns.current_unit
+	var prop_map: CombatMap = battle.get("map") as CombatMap
+	var prop_effects: Array = prop_map.get("_prop_effects")
+	var prop_cells: Array[Vector2i] = actions.grid.empty_neighbors(actor.cell)
+	_check(not prop_cells.is_empty(), "상자 충돌 테스트용 인접 빈 칸이 있다")
+	if prop_cells.is_empty():
+		return
+	var prop_cell: Vector2i = prop_cells[0]
+	var crate: CombatGrid.Prop = actions.create_prop(prop_cell, "crate")
+	actions.dice = CombatDice.new()
+	actions.dice.seed = 42
+	var ok: bool = await actions.attack_prop(actor, crate)
+	_check(ok and prop_effects.size() == 1, "평소 상자 타격은 prop_impacted를 통해 맵 충돌 효과를 만든다")
+	await _wait_for(func() -> bool: return prop_effects.is_empty(), CombatPresentation.duration(CombatMap.IMPACT_FADE_TIME) + 0.5)
+	if crate.hit_points == 0:
+		actions.floor_loot.clear()
+		crate = actions.create_prop(prop_cell, "crate")
+	var turn_actions: int = battle.get("_turn_actions")
+	battle.set("_turn_actions", 0)
+	battle.set("_replay_actions", 1)
+	actor.action_left = 1
+	var replayed: bool = await actions.attack_prop(actor, crate)
+	await process_frame
+	_check(replayed and prop_effects.is_empty(), "이어하기 재실행 중에는 prop_impacted 충돌 효과를 만들지 않는다")
+	battle.set("_replay_actions", 0)
+	battle.set("_turn_actions", turn_actions)
+	actions.grid.props.clear()
+	actions.floor_loot.clear()
 
 
 func _check_effect_fps(sprite: AnimatedSprite2D, animation: StringName, message: String) -> void:

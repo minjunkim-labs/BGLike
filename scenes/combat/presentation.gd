@@ -65,6 +65,7 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.status_ticked.connect(_on_status_ticked)
 	actions.oil_ignited.connect(_on_oil_ignited)
 	actions.struck.connect(_on_struck)
+	actions.prop_impacted.connect(_on_prop_impacted)
 	actions.movement_animation = animate_movement
 	actions.jump_animation = animate_jump
 	actions.attack_animation = animate_attack
@@ -165,6 +166,12 @@ func _on_oil_ignited(cells: Array[Vector2i]) -> void:
 		return
 	for cell: Vector2i in cells:
 		_hit_effects.play_ignite(_map.map_to_surface(cell))
+
+
+func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
+	if _is_muted():
+		return
+	_map.prop_impact(cell, broken)
 
 
 ## 타격 섬광·히트스톱·빗나감 잔상(#559). 이어하기 재실행에서는 피해 팝업·피격음처럼 생략한다.

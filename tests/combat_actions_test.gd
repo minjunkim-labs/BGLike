@@ -1267,6 +1267,230 @@ func _test_prop_animation_hook() -> void:
 		"prop_animation 중 전투가 초기화되면 공격을 중단하고 새 전투를 건드리지 않는다")
 
 
+func _make_command(kind: CombatActions.Command.Kind, action: String = "", cell: Vector2i = Vector2i(-1, -1),
+		target: CombatUnit = null, prop: CombatGrid.Prop = null) -> CombatActions.Command:
+	var command: CombatActions.Command = CombatActions.Command.new()
+	command.kind = kind
+	command.action = action
+	command.cell = cell
+	command.target = target
+	command.prop = prop
+	return command
+
+
+func _test_execute_command_dispatch() -> void:
+	# 부정 가드: null actor, null command, Kind.NONE, 알 수 없는 동작 문자열
+	var guard_f: Fixture = _fixture()
+	var guard_actor: CombatUnit = guard_f.units[0]
+	var guard_enemy: CombatUnit = guard_f.units[2]
+	_check(not await guard_f.actions.execute_command(null, _make_command(CombatActions.Command.Kind.STAND_UP, "stand_up")),
+		"execute_command: null 액터는 false")
+	_check(not await guard_f.actions.execute_command(guard_actor, null),
+		"execute_command: null 명령은 false")
+	_check(not await guard_f.actions.execute_command(guard_actor, CombatActions.Command.new()),
+		"execute_command: Kind.NONE 빈 명령은 false")
+	_check(not await guard_f.actions.execute_command(guard_actor, _make_command(CombatActions.Command.Kind.SELF, "unknown_self")),
+		"execute_command: 알 수 없는 SELF 동작은 false")
+	_check(not await guard_f.actions.execute_command(guard_actor, _make_command(CombatActions.Command.Kind.AIM, "unknown_aim", Vector2i(4, 5))),
+		"execute_command: 알 수 없는 AIM 동작은 false")
+	_check(not await guard_f.actions.execute_command(guard_actor, _make_command(CombatActions.Command.Kind.FACING, "unknown_facing", Vector2i(5, 4))),
+		"execute_command: 알 수 없는 FACING 동작은 false")
+	_check(not await guard_f.actions.execute_command(guard_actor, _make_command(CombatActions.Command.Kind.TARGET, "unknown_target", Vector2i(-1, -1), guard_enemy)),
+		"execute_command: 알 수 없는 TARGET 동작은 false")
+	_check(guard_actor.action_left == 1 and guard_actor.bonus_action_left == 1 and guard_actor.movement_left == guard_actor.get_movement(),
+		"execute_command: 거부된 명령들은 자원을 소비하지 않는다")
+
+	# STAND_UP & SELF (sync holy_veil, async vine_pull) & MOVE & JUMP & FACING(sweep)
+	var wf: Fixture = _fixture()
+	var warrior: CombatUnit = wf.units[0]
+	var w_enemy: CombatUnit = wf.units[2]
+	warrior.fallen = true
+	_check(await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.STAND_UP, "stand_up"))
+		and not warrior.fallen, "execute_command: STAND_UP으로 일어남")
+	_check(not await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.STAND_UP, "stand_up")),
+		"execute_command: 이미 서 있는 유닛은 STAND_UP 반복 실행이 false")
+	wf.actions.dice = _dice_for([4], [warrior.get_ability_sides(CombatUnit.Ability.HEALTH)])
+	_check(await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.SELF, "holy_veil"))
+		and warrior.shield_points > 0, "execute_command: SELF(holy_veil) 실행")
+	warrior.bonus_action_left = 1
+	warrior.armor = wf.actions.loot.make_item("bracken_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	w_enemy.cell = Vector2i(6, 4)
+	wf.actions.dice = _dice_for([1], [w_enemy.get_ability_sides(CombatActionRules.SAVE_ABILITIES["vine_pull"])])
+	_check(await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.SELF, "vine_pull"))
+		and w_enemy.cell == Vector2i(5, 4), "execute_command: 비동기 SELF(vine_pull) 실행")
+	w_enemy.reaction_left = 0
+	_check(await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.MOVE, "move", Vector2i(4, 3)))
+		and warrior.cell == Vector2i(4, 3), "execute_command: MOVE 실행")
+	_check(not await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.MOVE, "move", Vector2i(9, 9))),
+		"execute_command: 유효하지 않은 MOVE 목적지는 false")
+	warrior.movement_left = warrior.get_movement()
+	warrior.bonus_action_left = 1
+	_check(await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.JUMP, "jump", Vector2i(4, 5)))
+		and warrior.cell == Vector2i(4, 5), "execute_command: JUMP 실행")
+	w_enemy.cell = Vector2i(5, 5)
+	wf.actions.dice = _dice_for([20, 4], ScriptedDice.attack_sides(warrior) + ScriptedDice.damage_sides(warrior, "sweep"))
+	_check(await wf.actions.execute_command(warrior, _make_command(CombatActions.Command.Kind.FACING, "sweep", Vector2i(5, 5)))
+		and warrior.action_left == 0, "execute_command: FACING(sweep) 실행")
+
+	# TARGET: attack, cross_slash, steel_charge, shove, prop
+	var tf: Fixture = _fixture()
+	var t_warrior: CombatUnit = tf.units[0]
+	var t_enemy: CombatUnit = tf.units[2]
+	tf.units[3].cell = Vector2i(9, 9)
+	t_enemy.hit_points = 40
+	tf.actions.dice = _dice_for([20, 2], ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior))
+	_check(await tf.actions.execute_command(t_warrior, _make_command(CombatActions.Command.Kind.TARGET, "attack", Vector2i(-1, -1), t_enemy))
+		and t_enemy.hit_points < 40, "execute_command: TARGET(attack) 실행")
+	t_warrior.action_left = 1
+	t_warrior.bonus_action_left = 1
+	var hp_before_cross: int = t_enemy.hit_points
+	tf.actions.dice = _dice_for([20, 2, 20, 2], ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior) + ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior))
+	_check(await tf.actions.execute_command(t_warrior, _make_command(CombatActions.Command.Kind.TARGET, "cross_slash", Vector2i(-1, -1), t_enemy))
+		and t_enemy.hit_points < hp_before_cross, "execute_command: TARGET(cross_slash) 실행")
+	t_warrior.bonus_action_left = 1
+	tf.actions.dice = _dice_for([20, 2], ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior, "steel_charge"))
+	_check(await tf.actions.execute_command(t_warrior, _make_command(CombatActions.Command.Kind.TARGET, "steel_charge", Vector2i(-1, -1), t_enemy))
+		and t_warrior.cell == Vector2i(5, 4) and t_enemy.cell == Vector2i(6, 4),
+		"execute_command: TARGET(steel_charge) 실행")
+	t_warrior.bonus_action_left = 1
+	tf.actions.dice = _dice_for([1], [t_enemy.get_ability_sides(CombatActionRules.SAVE_ABILITIES["shove"])])
+	_check(await tf.actions.execute_command(t_warrior, _make_command(CombatActions.Command.Kind.TARGET, "shove", Vector2i(-1, -1), t_enemy))
+		and t_enemy.cell == Vector2i(7, 4), "execute_command: TARGET(shove) 실행")
+	t_warrior.action_left = 1
+	var crate: CombatGrid.Prop = tf.actions.create_prop(Vector2i(5, 5), "crate")
+	tf.actions.dice = _dice_for([3], ScriptedDice.damage_sides(t_warrior))
+	_check(await tf.actions.execute_command(t_warrior, _make_command(CombatActions.Command.Kind.PROP, "attack", Vector2i(-1, -1), null, crate))
+		and crate.hit_points < 6, "execute_command: PROP 실행")
+
+	# Archer: attack -> MOVING_SHOT, AIM (oil_throw, trick_arrow, firework_arrow), FACING(whistle), TARGET (arrow_barrage, bow_bash)
+	var af: Fixture = _fixture()
+	var archer: CombatUnit = af.units[1]
+	var a_enemy: CombatUnit = af.units[3]
+	af.units[0].cell = Vector2i(0, 0)
+	af.units[2].cell = Vector2i(9, 9)
+	af.turns.select_unit(archer)
+	archer.armor = af.actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	archer.weapon = af.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
+	archer.aegisal_left = 0
+	a_enemy.cell = Vector2i(5, 4)
+	a_enemy.hit_points = 40
+	af.actions.dice = _dice_for([20, 2], ScriptedDice.attack_sides(archer) + ScriptedDice.damage_sides(archer))
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.TARGET, "attack", Vector2i(-1, -1), a_enemy))
+		and archer.moving_shot_ready, "execute_command: 궁수 기본 공격 후 무빙샷 활성화")
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.MOVING_SHOT, "moving_shot", Vector2i(3, 5)))
+		and archer.cell == Vector2i(3, 5) and not archer.moving_shot_ready,
+		"execute_command: MOVING_SHOT 실행")
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.AIM, "oil_throw", Vector2i(5, 5)))
+		and not af.actions.get_grounds().is_empty(), "execute_command: AIM(oil_throw) 실행")
+	archer.action_left = 1
+	af.actions.dice = _dice_for([1], [archer.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)])
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.AIM, "trick_arrow", Vector2i(5, 6)))
+		and archer.action_left == 0, "execute_command: AIM(trick_arrow) 실행")
+	archer.action_left = 1
+	var firework_ability: CombatUnit.Ability = CombatActionRules.damage_ability(archer, "firework_arrow")
+	var fw_sides: int = archer.get_ability_sides(firework_ability)
+	af.actions.dice = _dice_for([10, 2, 2], [a_enemy.get_ability_sides(CombatActionRules.SAVE_ABILITIES["firework_arrow"]), fw_sides, fw_sides])
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.AIM, "firework_arrow", Vector2i(5, 4)))
+		and archer.action_left == 0, "execute_command: AIM(firework_arrow) 실행")
+	archer.action_left = 1
+	af.actions.dice = _dice_for([1], [a_enemy.get_ability_sides(CombatActionRules.SAVE_ABILITIES["whistle"])])
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.FACING, "whistle", Vector2i(4, 5)))
+		and archer.action_left == 0, "execute_command: FACING(whistle) 실행")
+	archer.action_left = 1
+	archer.aegisal_left = 2
+	var barrage_sides: Array[int] = (ScriptedDice.attack_sides(archer) + ScriptedDice.damage_sides(archer, "arrow_barrage")
+		+ ScriptedDice.damage_sides(archer, "arrow_barrage"))
+	af.actions.dice = _dice_for([20, 2, 2, 20, 2, 2], barrage_sides + barrage_sides)
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.TARGET, "arrow_barrage", Vector2i(-1, -1), a_enemy))
+		and archer.aegisal_left == 0, "execute_command: TARGET(arrow_barrage) 실행")
+	archer.bonus_action_left = 1
+	a_enemy.cell = Vector2i(3, 6)
+	var bash_hit_sides: int = archer.get_ability_sides(CombatActionRules.hit_ability(archer, "bow_bash"))
+	var bash_dmg_sides: int = archer.get_ability_sides(CombatActionRules.damage_ability(archer, "bow_bash"))
+	af.actions.dice = _dice_for([bash_hit_sides, 2], [bash_hit_sides, bash_dmg_sides])
+	_check(await af.actions.execute_command(archer, _make_command(CombatActions.Command.Kind.TARGET, "bow_bash", Vector2i(-1, -1), a_enemy))
+		and a_enemy.cell == Vector2i(3, 7), "execute_command: TARGET(bow_bash) 실행")
+
+
+func _test_prop_impacted_signal() -> void:
+	# 1. 나무 상자 타격(미파괴) 및 파괴
+	var f1: Fixture = _fixture()
+	var impacts1: Array[Dictionary] = []
+	f1.actions.prop_impacted.connect(func(cell: Vector2i, broken: bool) -> void:
+		impacts1.append({"cell": cell, "broken": broken}))
+	var crate: CombatGrid.Prop = f1.actions.create_prop(Vector2i(4, 5), "crate")
+	f1.actions.dice = _dice_for([3], ScriptedDice.damage_sides(f1.units[0]))
+	await f1.actions.attack_prop(f1.units[0], crate)
+	_check(impacts1.size() == 1 and impacts1[0]["cell"] == Vector2i(4, 5) and impacts1[0]["broken"] == false,
+		"상자 타격(미파괴)은 (cell, false)를 한 번 낸다: %s" % [impacts1])
+	impacts1.clear()
+	f1.units[0].action_left = 1
+	f1.actions.dice = _dice_for([6], ScriptedDice.damage_sides(f1.units[0])).then_seeded()
+	await f1.actions.attack_prop(f1.units[0], crate)
+	_check(crate.hit_points == 0 and impacts1.size() == 1 and impacts1[0]["cell"] == Vector2i(4, 5) and impacts1[0]["broken"] == true,
+		"상자 파괴는 (cell, true)를 한 번 낸다: %s" % [impacts1])
+
+	# 2. 바위 굴리기(origin -> dest)
+	var f2: Fixture = _fixture()
+	var impacts2: Array[Dictionary] = []
+	f2.actions.prop_impacted.connect(func(cell: Vector2i, broken: bool) -> void:
+		impacts2.append({"cell": cell, "broken": broken}))
+	var rock2: CombatGrid.Prop = f2.actions.create_prop(Vector2i(4, 5), "rock")
+	f2.actions.dice = _dice_for([], [])
+	await f2.actions.attack_prop(f2.units[0], rock2)
+	_check(rock2.cell == Vector2i(4, 8) and impacts2.size() == 2
+		and impacts2[0] == {"cell": Vector2i(4, 8), "broken": false}
+		and impacts2[1] == {"cell": Vector2i(4, 5), "broken": false},
+		"이동한 바위는 도착 칸과 출발 칸에 broken=false 신호를 낸다: %s" % [impacts2])
+
+	# 3. 제자리에서 막힌 바위(origin == dest)
+	var f3: Fixture = _fixture()
+	var impacts3: Array[Dictionary] = []
+	f3.actions.prop_impacted.connect(func(cell: Vector2i, broken: bool) -> void:
+		impacts3.append({"cell": cell, "broken": broken}))
+	f3.actions.grid.blocked_cells.append(Vector2i(4, 6))
+	var rock3: CombatGrid.Prop = f3.actions.create_prop(Vector2i(4, 5), "rock")
+	f3.actions.dice = _dice_for([], [])
+	await f3.actions.attack_prop(f3.units[0], rock3)
+	_check(rock3.cell == Vector2i(4, 5) and impacts3.size() == 1
+		and impacts3[0] == {"cell": Vector2i(4, 5), "broken": false},
+		"막혀서 움직이지 못한 바위는 출발 칸에 한 번만 신호를 낸다: %s" % [impacts3])
+
+	# 4. 낭떠러지로 파괴된 바위
+	var f4: Fixture = _fixture()
+	var impacts4: Array[Dictionary] = []
+	f4.actions.prop_impacted.connect(func(cell: Vector2i, broken: bool) -> void:
+		impacts4.append({"cell": cell, "broken": broken}))
+	f4.actions.grid.pits.append(Vector2i(4, 6))
+	var rock4: CombatGrid.Prop = f4.actions.create_prop(Vector2i(4, 5), "rock")
+	f4.actions.dice = _dice_for([], [])
+	await f4.actions.attack_prop(f4.units[0], rock4)
+	_check(rock4.hit_points == 0 and impacts4.size() == 2
+		and impacts4[0] == {"cell": Vector2i(4, 6), "broken": true}
+		and impacts4[1] == {"cell": Vector2i(4, 5), "broken": false},
+		"소멸한 바위는 소멸 칸(broken=true)과 출발 칸(broken=false)에 신호를 낸다: %s" % [impacts4])
+
+	# 5. prop_animation false 반환 및 세대 변경 시 미방출
+	var f5: Fixture = _fixture()
+	var impacts5: Array[Dictionary] = []
+	f5.actions.prop_impacted.connect(func(cell: Vector2i, broken: bool) -> void:
+		impacts5.append({"cell": cell, "broken": broken}))
+	var crate5: CombatGrid.Prop = f5.actions.create_prop(Vector2i(4, 5), "crate")
+	f5.actions.prop_animation = func(_a: CombatUnit, _p: CombatGrid.Prop, _r: CombatProps.RockRoll) -> bool:
+		return false
+	f5.actions.dice = _dice_for([], [])
+	var anim_aborted: bool = await f5.actions.attack_prop(f5.units[0], crate5)
+	f5.actions.prop_animation = Callable()
+	f5.actions.busy = false
+	_check(not anim_aborted and impacts5.is_empty(), "prop_animation이 false로 중단되면 prop_impacted를 내지 않는다")
+	f5.actions.prop_animation = func(_a: CombatUnit, _p: CombatGrid.Prop, _r: CombatProps.RockRoll) -> void:
+		f5.actions.initialize(f5.units, f5.turns)
+		f5.actions.create_prop(Vector2i(4, 5), "crate")
+	var rev_aborted: bool = await f5.actions.attack_prop(f5.units[0], crate5)
+	f5.actions.prop_animation = Callable()
+	_check(not rev_aborted and impacts5.is_empty(), "연출 중 세대가 바뀌면 prop_impacted를 내지 않는다")
+
+
 ## 동작별 고정 비용 기대값. 점프의 이동력은 칸마다 달라 0이다.
 class ActionCost extends RefCounted:
 	var action: int
@@ -1578,6 +1802,8 @@ func _run() -> void:
 	await _test_crate_ai_path()
 	await _test_crate_callback_reset()
 	await _test_prop_animation_hook()
+	await _test_execute_command_dispatch()
+	await _test_prop_impacted_signal()
 	_test_threat_cells()
 	_test_threat_cells_match_reference()
 	await _test_threat_cells_stages()

@@ -13,6 +13,7 @@ signal struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: boo
 signal status_applied(target: CombatUnit, kind: String)
 signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
+signal prop_impacted(cell: Vector2i, broken: bool)
 
 var grid: CombatGrid = CombatGrid.new()
 var units: Array[CombatUnit]:

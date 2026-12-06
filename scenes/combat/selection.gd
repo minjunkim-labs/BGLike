@@ -3,18 +3,8 @@ extends RefCounted
 ## 전투 조작의 선택·취소·확정과 미리보기 스냅샷·호버 엄폐 계산.
 ## 화면 좌표 변환과 비동기 실행·표시는 battle이 맡는다.
 
-## 2클릭 또는 재선택으로 확정된 실행 명령. 비동기 실행·연출은 battle이 맡는다.
-class Command extends RefCounted:
-	enum Kind { NONE, SELF, MOVE, JUMP, MOVING_SHOT, AIM, FACING, TARGET, PROP }
-
-	var kind: Kind = Kind.NONE
-	var action: String = ""
-	var cell: Vector2i = Vector2i(-1, -1)
-	var target: CombatUnit
-	var prop: CombatGrid.Prop
-
-	func is_empty() -> bool:
-		return kind == Kind.NONE
+## 2클릭 또는 재선택, 혹은 즉시 실행으로 확정된 실행 명령.
+const Command = CombatActions.Command
 
 
 ## 직사 기본 공격의 마우스 호버 엄폐 판정 결과.
@@ -149,9 +139,20 @@ func finish_execution() -> void:
 	_action_explicit = false
 
 
-## 동작 바에서 동작을 고른다. 같은 자기 대상 동작을 다시 누르면 실행 명령을 돌려준다.
+## 동작 바에서 동작을 고른다. 일어나기는 즉시 실행 명령을, 같은 자기 대상 동작 재선택은 실행 명령을 돌려준다.
 func choose_action(actor: CombatUnit, actions: CombatActions, action: String) -> Command:
-	if actor == null or not actor.is_ally or not actions.can_use(actor, action):
+	if actor == null or not actor.is_ally:
+		return Command.new()
+	if action == "stand_up":
+		if not actions.can_stand_up(actor):
+			return Command.new()
+		_inspected_unit = null
+		clear_preview()
+		var stand_command: Command = Command.new()
+		stand_command.kind = Command.Kind.STAND_UP
+		stand_command.action = "stand_up"
+		return stand_command
+	if not actions.can_use(actor, action):
 		return Command.new()
 	_inspected_unit = null
 	clear_preview()
