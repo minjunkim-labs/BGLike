@@ -61,7 +61,7 @@ func _run() -> void:
 	actions.resolution.damage(archer, archer.hit_points)
 	warrior.hit_points = 1
 	actions.dice = ScriptedDice.new([4], [4])
-	actions._on_turn_started(warrior)
+	actions.status_clock.on_turn_started(warrior)
 	var dice_problems: Array[String] = ScriptedDice.finish()
 	_check(dice_problems.is_empty(), "화상 틱 뒤 독 주사위를 굴리지 않는다: %s" % [dice_problems])
 	_check(warrior.hit_points == ceili(base_hp / 2.0) and not actions.is_over(),

@@ -4,10 +4,9 @@ extends RefCounted
 
 ## 바위 충돌 뒤 살아남은 대상의 민첩 내성 DC (환경요소 4장).
 const ROCK_STUN_DC: int = CombatProps.ROCK_STUN_DC
-const SCRAP_ROBOTS: Array[CombatUnit.Kind] = [CombatUnit.Kind.SCRAP_ROBOT_1000,
-	CombatUnit.Kind.SCRAP_ROBOT_2000, CombatUnit.Kind.SCRAP_ROBOT_3000]
+const SCRAP_ROBOTS: Array[CombatUnit.Kind] = CombatStatusClock.SCRAP_ROBOTS
 ## 명예 회복: 자기 턴에 타격 명중 횟수를 세는 공격 동작.
-const HONOR_RECOVERY_ACTIONS: Array[String] = ["attack", "sweep", "cross_slash", "steel_charge"]
+const HONOR_RECOVERY_ACTIONS: Array[String] = CombatStatusClock.HONOR_RECOVERY_ACTIONS
 
 signal changed
 signal logged(message: String)
@@ -35,19 +34,6 @@ signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
 signal reaction_requested(kind: String, prompt: String)
 signal reaction_decided(use_reaction: bool)
-
-## 쓰러진 시전자의 턴 자리. anchor는 그 자리 바로 뒤의 유닛이고, anchor의 턴 시작 직전에 시전자의 유닛 효과를 줄인다.
-## skip은 anchor의 다음 턴 시작 앞 자리를 이미 줄였다는 뜻이다(시전자가 자기 턴을 시작한 뒤 쓰러짐 등).
-class ClockSlot extends RefCounted:
-	var caster: CombatUnit
-	var anchor: CombatUnit
-	var skip: bool
-
-	func _init(fallen: CombatUnit, next: CombatUnit, passed: bool) -> void:
-		caster = fallen
-		anchor = next
-		skip = passed
-
 
 var resolution: CombatResolution = CombatResolution.new()
 var grid: CombatGrid:
@@ -130,6 +116,7 @@ var roll_animation: Callable:
 var reaction_answers: Array = []
 ## 이어하기가 다시 실행하는 적 턴에서 묻지 않고 차례로 쓸 반응 답.
 var replay_answers: Array = []
+var status_clock: CombatStatusClock = CombatStatusClock.new()
 var grounds: CombatGrounds = CombatGrounds.new()
 var props: CombatProps = CombatProps.new()
 ## 이번 전투에서 탄 나무 칸. CombatGrounds가 소유하며 기존 호출자 호환을 위해 위임한다.
@@ -138,9 +125,6 @@ var burned_trees: Array[Vector2i]:
 		return grounds.burned_trees
 	set(value):
 		grounds.burned_trees = value
-var _clock_slots: Array[ClockSlot] = []
-## 턴 시작의 틱까지 처리했고 기간 감소는 아직인 유닛. 이 틱으로 쓰러지면 쓰러질 때 바로 줄인다.
-var _pending_decrease: CombatUnit
 
 
 func _init() -> void:
@@ -153,27 +137,31 @@ func _init() -> void:
 	resolution.downed.connect(downed.emit)
 	resolution.struck.connect(struck.emit)
 	resolution.status_applied.connect(status_applied.emit)
+	resolution.status_ticked.connect(status_ticked.emit)
 	resolution.oil_ignited.connect(oil_ignited.emit)
 	resolution.on_incapacitated = _on_resolution_incapacitated
-	resolution.on_effects_changed = _prune_clock_slots
+	resolution.on_revived = status_clock.on_revived
+	resolution.on_land_water = status_clock.clear_burn_in_water
 	resolution.on_land_ground = grounds.apply_to_unit.bind(true)
-	grounds.bind(resolution)
-	props.bind(resolution, _can_act, _break_stealth, _spend_aegisal, _arm_moving_shot)
+	status_clock.bind(resolution, grounds.clear_entered_for, grounds.apply_to_unit,
+		grounds.tick_persistent, grounds.has_persistent_for)
+	grounds.bind(resolution, status_clock)
+	props.bind(resolution, status_clock, _spend_aegisal, _arm_moving_shot)
 
 
 func initialize(combat_units: Array[CombatUnit], combat_turns: CombatTurns) -> void:
 	resolution.bump_revision()
-	if turns != null and turns.turn_started.is_connected(_on_turn_started):
-		turns.turn_started.disconnect(_on_turn_started)
+	if turns != null and turns.turn_started.is_connected(status_clock.on_turn_started):
+		turns.turn_started.disconnect(status_clock.on_turn_started)
 	# 소환과 전투 불능 이후에도 현재 유닛 배열을 그대로 조회한다.
 	grid.units = combat_units
 	grid.props.clear()
 	floor_loot.clear()
 	grounds.clear()
-	_clock_slots.clear()
+	status_clock.clear()
 	turns = combat_turns
-	turns.turn_started.connect(_on_turn_started)
-	turns.stun_clears_on_turn_start = _clears_stun_on_turn_start
+	turns.turn_started.connect(status_clock.on_turn_started)
+	turns.stun_clears_on_turn_start = status_clock.clears_stun_on_turn_start
 	dice.randomize()
 
 
@@ -183,9 +171,8 @@ func save_state() -> Dictionary:
 	for prop: CombatGrid.Prop in grid.props:
 		saved_props.append([prop.kind, prop.cell, prop.hit_points])
 	var ground_state: Dictionary = grounds.save_state(units)
-	var slots: Array = _clock_slots.map(func(slot: ClockSlot) -> Array:
-		return [units.find(slot.caster), units.find(slot.anchor), slot.skip])
-	return {"props": saved_props, "floor_loot": floor_loot.save_state(), "grounds": ground_state.grounds, "clock_slots": slots, "dice": dice.state,
+	return {"props": saved_props, "floor_loot": floor_loot.save_state(), "grounds": ground_state.grounds,
+		"clock_slots": status_clock.save_slots(units), "dice": dice.state,
 		"burned_trees": ground_state.burned_trees}
 
 
@@ -198,9 +185,7 @@ func load_state(data: Dictionary) -> void:
 		grid.props.append(prop)
 	floor_loot.load_state(data.floor_loot)
 	grounds.load_state(data, units, grid)
-	_clock_slots.clear()
-	for saved: Array in data.clock_slots:
-		_clock_slots.append(ClockSlot.new(units[saved[0]], units[saved[1]], saved[2]))
+	status_clock.load_slots(data.clock_slots, units)
 	dice.state = data.dice
 
 
@@ -208,20 +193,14 @@ func load_state(data: Dictionary) -> void:
 static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_cells: Array[Vector2i] = []) -> bool:
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not (data is Dictionary and data.get("dice") is int and data.get("props") is Array
-			and data.props.size() <= area.get_area() and data.get("clock_slots") is Array
-			and data.clock_slots.size() <= count
+			and data.props.size() <= area.get_area()
+			and CombatStatusClock.is_valid_slots(data.get("clock_slots"), count)
 			and CombatGrounds.is_valid_state(data, count, map_size, tree_cells)):
 		return false
-	var unit_index: Callable = func(index: Variant) -> bool: return index is int and index >= 0 and index < count
-	return (data.props.all(func(saved: Variant) -> bool:
-			return (saved is Array and saved.size() == 3 and saved[0] in ["crate", "rock"]
-				and saved[1] is Vector2i and area.has_point(saved[1]) and saved[2] is int and saved[2] > 0
-				and saved[2] <= 6))
-		and data.clock_slots.all(func(saved: Variant) -> bool:
-			return (saved is Array and saved.size() == 3 and unit_index.call(saved[0])
-				and unit_index.call(saved[1]) and saved[0] != saved[1] and saved[2] is bool))
-		and data.clock_slots.all(func(saved: Array) -> bool:
-			return data.clock_slots.filter(func(other: Array) -> bool: return other[0] == saved[0]).size() == 1))
+	return data.props.all(func(saved: Variant) -> bool:
+		return (saved is Array and saved.size() == 3 and saved[0] in ["crate", "rock"]
+			and saved[1] is Vector2i and area.has_point(saved[1]) and saved[2] is int and saved[2] > 0
+			and saved[2] <= 6))
 
 
 func create_prop(cell: Vector2i, kind: String) -> CombatGrid.Prop:
@@ -271,161 +250,14 @@ func rock_collision_note(roll: CombatProps.RockRoll, target: CombatUnit) -> Stri
 	return props.rock_collision_note(roll, target)
 
 
-func _on_turn_started(unit: CombatUnit) -> void:
-	# 쓰러진 시전자의 자리는 이 유닛 바로 앞이라 이 유닛의 시작보다 먼저 줄인다.
-	for slot: ClockSlot in _clock_slots.duplicate():
-		if slot.anchor == unit:
-			if slot.skip:
-				slot.skip = false
-			else:
-				_tick_unit_effects(slot.caster)
-	# 턴 시작 순서: ① 기절 해제 → ② 시작 시 발동 → ③ 시전자 기준 기간 감소 (전투 시스템 기획서 6-1).
-	var revision: int = resolution.revision
-	_pending_decrease = unit
-	# 넘어짐은 자기 실제 턴 시작에 비용과 굴림 없이 풀린다. 기름 1회 굴림도 이 턴을 위해 다시 연다 (궁수 문서).
-	unit.fallen = false
-	unit.oil_slipped = false
-	if unit.stealthed:
-		unit.stealthed = false
-		logged.emit(tr("%s 은신 해제") % unit.get_display_name())
-	_clear_stun_from(unit)
-	grounds.clear_entered_for(unit)
-	resolution.clear_burn_in_water(unit)
-	if unit.overloaded and unit.hit_points > 0 and not is_over():
-		resolution.damage(unit, CombatActionRules.OVERLOAD_SELF_DAMAGE)
-		logged.emit(tr("%s 과부하: 자기 피해 %d · HP %d") % [unit.get_display_name(), CombatActionRules.OVERLOAD_SELF_DAMAGE, unit.hit_points])
-		feedback.emit(unit, tr("과부하 %d") % CombatActionRules.OVERLOAD_SELF_DAMAGE)
-	grounds.apply_to_unit(unit, false)
-	var poison_checked: bool = false
-	for effect: CombatUnit.StatusEffect in unit.status_effects.duplicate():
-		if unit.hit_points <= 0 or is_over():
-			break
-		if effect not in unit.status_effects:
-			continue
-		var name: String = tr("화상") if effect.kind == "burn" else tr("독")
-		if effect.kind == "poison" and not poison_checked:
-			poison_checked = true
-			var health_sides: int = unit.get_ability_sides(CombatUnit.Ability.HEALTH)
-			# 턴 시작 처리는 중간에 멈추지 않는다. 확정된 굴림을 보이기만 하고 기다리지 않는다.
-			var saved: CombatChecks.RollResult = resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, effect.dc)
-			var poison_reason: String = resolution.save_reason(unit, CombatUnit.Ability.HEALTH)
-			logged.emit(tr("%s 독 제거(건강 내성%s): 건강 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
-				"" if poison_reason.is_empty() else " · " + poison_reason, health_sides, str(saved.rolls), saved.added(), saved.total, effect.dc, resolution.save_outcome(saved)])
-			# 실패는 뒤따르는 독 틱 팝업이 효과 이름을 보인다.
-			if saved.success:
-				feedback.emit(unit, tr("독 제거"))
-			if unit.hit_points <= 0 or is_over():
-				break
-			if effect not in unit.status_effects:
-				continue
-			if saved.success:
-				unit.status_effects.erase(effect)
-				continue
-		var amount: int = dice.roll(4) if effect.kind == "burn" else CombatActionRules.poison_tick_damage
-		resolution.damage(unit, amount)
-		logged.emit(tr("%s %s: %d · HP %d") % [unit.get_display_name(), name, amount, unit.hit_points])
-		feedback.emit(unit, "%s %d" % [name, amount])
-		if revision == resolution.revision and is_instance_valid(unit):
-			status_ticked.emit(unit, effect.kind, amount)
-	_pending_decrease = null
-	# 틱으로 쓰러졌으면 이번 몫은 쓰러질 때 이미 줄였다.
-	if revision == resolution.revision and not is_over() and unit.hit_points > 0:
-		_decrease_durations(unit)
-	# 6-1의 7번: 기간 감소 뒤에 걸어 새 화상이 기간 2를 온전히 가진다.
-	if unit.overloaded and unit.kind in SCRAP_ROBOTS and unit.hit_points > 0 and unit in units and not is_over():
-		_emit_overload_burn(unit)
-	changed.emit()
-
-
-## 과부하 고철로봇이 반경 1(높이 차 1 이하)의 모든 유닛에게 판정 없이 화상 1중첩을 건다.
-func _emit_overload_burn(robot: CombatUnit) -> void:
-	for target: CombatUnit in units.duplicate():
-		if target == robot or not grid.are_adjacent(robot.cell, target.cell) or is_over():
-			continue
-		if apply_status(robot, target, "burn"):
-			logged.emit(tr("%s 과부하: %s 화상 부여") % [robot.get_display_name(), target.get_display_name()])
-			feedback.emit(target, tr("화상"))
-
-
-## unit이 시전자인 유닛 효과·상태 이상·장판의 기간을 1 줄이고 0이면 해제한다.
-func _decrease_durations(unit: CombatUnit) -> void:
-	_tick_unit_effects(unit)
-	_prune_clock_slots()
-
-
-func _prune_clock_slots() -> void:
-	_clock_slots = _clock_slots.filter(func(slot: ClockSlot) -> bool: return _has_unit_effects(slot.caster))
-
-
 func _on_resolution_incapacitated(target: CombatUnit) -> void:
-	_keep_clock_slot(target)
+	status_clock.on_incapacitated(target)
 	grounds.on_caster_incapacitated(target)
 
 
-## 시전자 기준 시계의 유닛 효과(기절, 성스러운 장막, 전투의 함성, 산만함, 화상, 기간이 있는 독)와 장판을 1턴 줄인다 (동작 유형 기획서 4-5).
-func _tick_unit_effects(caster: CombatUnit) -> void:
-	# 살아 있는 시전자의 기절은 턴 시작 1단계(6-1)에서 이미 풀린다. 시전자가 쓰러졌으면 시계 슬롯이 여기서 푼다(#359).
-	if caster.hit_points <= 0:
-		_clear_stun_from(caster)
-	if caster.shield_turns > 0:
-		caster.shield_turns -= 1
-		if caster.shield_turns == 0:
-			caster.shield_points = 0
-			logged.emit(tr("%s 성스러운 장막 만료") % caster.get_display_name())
-	var expired: Array[String] = []
-	for target: CombatUnit in units:
-		if target.battle_cry_source == caster and target.battle_cry_turns > 0:
-			target.battle_cry_turns -= 1
-			if target.battle_cry_turns == 0:
-				target.battle_cry_bonus = 0
-				target.battle_cry_source = null
-				expired.append(target.get_display_name())
-	if not expired.is_empty():
-		logged.emit(tr("전투의 함성 만료: %s") % ", ".join(expired))
-	var calmed: Array[String] = []
-	for target: CombatUnit in units:
-		if target.distracted_source == caster and target.distracted_turns > 0:
-			target.distracted_turns -= 1
-			if target.distracted_turns == 0:
-				target.distracted_source = null
-				calmed.append(target.get_display_name())
-	if not calmed.is_empty():
-		logged.emit(tr("산만함 만료: %s") % ", ".join(calmed))
-	# 화상과 기간이 있는 독 상태 이상도 시전자가 쓰러졌어도 시계 슬롯으로 줄인다(#698, #359). 장판 만료 로그 전에 정리한다.
-	for target: CombatUnit in units:
-		for effect: CombatUnit.StatusEffect in target.status_effects.duplicate():
-			if effect.source == caster and effect.turns_left > 0:
-				effect.turns_left -= 1
-				if effect.turns_left == 0:
-					target.status_effects.erase(effect)
-	# 불·독안개·기름 장판은 시전 순서대로 줄인다. 시전자가 쓰러졌어도 시계 슬롯이 이 길로 줄인다.
-	grounds.tick_persistent(caster)
-
-
-func _clear_stun_from(caster: CombatUnit) -> void:
-	for target: CombatUnit in units:
-		if target.stun_source == caster:
-			target.is_stunned = false
-
-
-func _clears_stun_on_turn_start(unit: CombatUnit) -> bool:
-	return (unit.is_stunned and unit.stun_source != null
-		and _clock_slots.any(func(slot: ClockSlot) -> bool:
-			return slot.anchor == unit and not slot.skip and slot.caster == unit.stun_source))
-
-
-func _has_unit_effects(caster: CombatUnit) -> bool:
-	return (units.any(func(unit: CombatUnit) -> bool:
-		return ((unit.hit_points > 0 and unit.is_stunned and unit.stun_source == caster)
-			or unit.battle_cry_source == caster or unit.distracted_source == caster
-			or unit.status_effects.any(func(effect: CombatUnit.StatusEffect) -> bool:
-				return effect.source == caster and effect.turns_left > 0)))
-		or grounds.has_persistent_for(caster))
-
-
 func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
-	dc: int = CombatGrounds.POISON_DC, allow_downed_source: bool = false) -> bool:
-	return resolution.apply_status(source, target, kind, dc, allow_downed_source)
+	dc: int = CombatStatusClock.POISON_DC, allow_downed_source: bool = false) -> bool:
+	return status_clock.apply_status(source, target, kind, dc, allow_downed_source)
 
 
 func oil_sites(center: Vector2i) -> Array[Vector2i]:
@@ -438,7 +270,7 @@ func create_oil(source: CombatUnit, center: Vector2i) -> bool:
 
 ## 기름병 던지기(궁수 스킬, 보조 행동, 전투마다 1)와 기름병 아이템(물약 칸 1개, #576). 목표 칸 십자 5칸에 기름을 깐다.
 func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw") -> bool:
-	if (action not in CombatActionRules.OIL_ACTIONS or not _can_act(caster) or not CombatActionRules.is_ready(caster, action)
+	if (action not in CombatActionRules.OIL_ACTIONS or not status_clock.can_act(caster) or not CombatActionRules.is_ready(caster, action)
 		or not can_aim(caster, action, cell)):
 		return false
 	CombatActionRules.pay(caster, action)
@@ -451,20 +283,12 @@ func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw")
 
 ## 넘어진 유닛이 지금 일어날 수 있는지. 자기 턴에 남은 이동력이 일어서기 비용 이상이어야 한다.
 func can_stand_up(actor: CombatUnit) -> bool:
-	return (_can_move_now(actor) and actor.fallen
-		and actor.movement_left >= CombatActionRules.standing_cost(actor.get_movement()))
+	return status_clock.can_stand_up(actor)
 
 
 ## 넘어진 유닛이 일어난다. 비용은 최대 이동력의 절반(올림)이고 자기 턴에만 쓴다. 이동을 시도하면 먼저 이 비용을 낸다.
 func stand_up(actor: CombatUnit) -> bool:
-	if not can_stand_up(actor):
-		return false
-	var cost: int = CombatActionRules.standing_cost(actor.get_movement())
-	actor.spend_movement(cost)
-	actor.fallen = false
-	logged.emit(tr("%s 일어남: 이동력 %d") % [actor.get_display_name(), cost])
-	changed.emit()
-	return true
+	return status_clock.stand_up(actor)
 
 
 func touch_attribute(cell: Vector2i, attribute: String, source: CombatUnit) -> bool:
@@ -496,42 +320,6 @@ func incapacitate(target: CombatUnit) -> void:
 	resolution.incapacitate(target)
 
 
-## 쓰러지는 target의 턴 자리를 시계 슬롯으로 보관하고, target 바로 뒤에 걸린 슬롯을 그다음 유닛으로 옮긴다.
-## 기절·화상·기간 있는 독도 시전자 전투 불능 뒤 시계 슬롯으로 유지한다 (동작 유형 기획서 4-5, #698, #359).
-func _keep_clock_slot(target: CombatUnit) -> void:
-	var next: CombatUnit = turns.next_unit(target)
-	# next의 다음 턴 시작이 target 자리의 이번 순환 바로 뒤인지. next가 순서의 처음으로 돌면 다음 라운드 첫 시작이 그렇다.
-	# 이미 시작한 유닛과 생성 라운드의 소환 유닛은 이번 순환에 다시 시작하지 않는다.
-	var follows: bool = next != null and (turns.ordered_units.find(next) < turns.ordered_units.find(target)
-		or not turns.is_turn_activated(next) and not turns.is_turn_finished(next))
-	for slot: ClockSlot in _clock_slots.duplicate():
-		if slot.caster == target or slot.anchor != target:
-			continue
-		if next == null:
-			_clock_slots.erase(slot)
-		else:
-			slot.anchor = next
-			# target이 이미 시작했는데 skip이 남았으면 줄인 몫은 target의 다음 라운드 시작 앞이고, next의 다음 시작도 그 뒤다.
-			slot.skip = (slot.skip and turns.is_turn_activated(target)
-				or _settle_clock_slot(slot.caster, slot.skip or turns.is_turn_activated(target), follows))
-	if next != null and _has_unit_effects(target):
-		# 자기 턴 시작의 틱으로 쓰러지면 다른 유닛이 이어 움직이기 전에 이번 몫(6-1 ⑥)을 줄인다.
-		if target == _pending_decrease:
-			_tick_unit_effects(target)
-		var skip: bool = _settle_clock_slot(target, turns.is_turn_activated(target), follows)
-		if _has_unit_effects(target):
-			_clock_slots.append(ClockSlot.new(target, next, skip))
-	_prune_clock_slots()
-
-
-## 쓰러진 자리의 이번 순환 몫을 맞추고 skip을 돌려준다. 이미 줄였으면(paid) next의 다음 시작이 바로 뒤일 때 건너뛴다.
-## 아직이고 next의 다음 시작이 다음 순환이면 그 사이에 줄일 기회가 없으므로 지금 줄인다(같은 묶음에서 뒤 유닛을 먼저 조작함).
-func _settle_clock_slot(caster: CombatUnit, paid: bool, follows: bool) -> bool:
-	if not paid and not follows:
-		_tick_unit_effects(caster)
-	return paid and follows
-
-
 ## 전투 포기(#286). 남은 아군을 모두 전투 불능으로 만들어 전멸과 똑같이 패배한다.
 func give_up() -> void:
 	if is_over():
@@ -554,7 +342,7 @@ func is_over() -> bool:
 ## 이번 턴에 도착할 수 있는 칸과 이동 비용. 현재 칸과 점유 칸은 빠진다.
 ## 넘어진 유닛은 일어서기 비용을 뺀 이동력으로 걸을 수 있는 칸을 본다.
 func reachable_cells(actor: CombatUnit) -> Dictionary[Vector2i, int]:
-	if not _can_move_now(actor):
+	if not status_clock.can_move_now(actor):
 		return {}
 	var budget: int = actor.movement_left - (CombatActionRules.standing_cost(actor.get_movement()) if actor.fallen else 0)
 	if budget < 0:
@@ -635,7 +423,7 @@ func _has_other_stand_within(stand: Vector2i, standing: Dictionary[Vector2i, boo
 ## 행동이 없거나 기절·넘어짐 등으로 기본 공격을 쓸 수 없으면 비어 있으며 엄폐(#358)는 반영하지 않는다.
 func attack_reach_cells(actor: CombatUnit) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	if actor == null or not actor.is_ally or not _can_act(actor) or not CombatActionRules.is_ready(actor, "attack"):
+	if actor == null or not actor.is_ally or not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "attack"):
 		return result
 	var movable: Dictionary[Vector2i, int] = reachable_cells(actor)
 	var stands: Array[Vector2i] = [actor.cell]
@@ -661,7 +449,7 @@ func attack_reach_cells(actor: CombatUnit) -> Array[Vector2i]:
 ## 엄폐(#358)는 반영하지 않는다.
 func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	if actor == null or not _can_act(actor):
+	if actor == null or not status_clock.can_act(actor):
 		return cells
 	if action == "vine_pull":
 		return vine_pull_area_cells(actor)
@@ -711,7 +499,7 @@ func can_move(actor: CombatUnit, destination: Vector2i) -> bool:
 
 func jump_cells(actor: CombatUnit) -> Dictionary[Vector2i, int]:
 	var cells: Dictionary[Vector2i, int] = {}
-	if not _can_act(actor) or not CombatActionRules.is_ready(actor, "jump"):
+	if not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "jump"):
 		return cells
 	for x: int in range(-2, 3):
 		for y: int in range(-2, 3):
@@ -940,7 +728,7 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 	# 넘어진 유닛도 이동을 시도하면 일어서기 비용을 내고 걷는다(전투 설계 넘어짐). reachable_cells가 그 비용을 본다.
 	if action == "move":
 		return not reachable_cells(actor).is_empty()
-	if not _can_act(actor):
+	if not status_clock.can_act(actor):
 		return false
 	if action in CombatActionRules.UNIT_TARGET_ACTIONS:
 		for target: CombatUnit in units:
@@ -989,7 +777,7 @@ func has_available_action(actor: CombatUnit) -> bool:
 	# 넘어진 유닛은 일어나기가 할 수 있는 동작이다(#560).
 	if actor != null and actor.fallen:
 		return can_stand_up(actor)
-	if not _can_act(actor):
+	if not status_clock.can_act(actor):
 		return false
 	if actor.movement_left > 0 and not reachable_cells(actor).is_empty():
 		return true
@@ -1081,7 +869,7 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 			await movement_animation.call(actor, step)
 		actor.spend_movement(1)
 		actor.cell = step
-		resolution.clear_burn_in_water(actor)
+		status_clock.clear_burn_in_water(actor)
 		grounds.apply_to_unit(actor, true)
 		resolution.pick_up(actor)
 		moved += 1
@@ -1097,11 +885,11 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 
 
 func attack(actor: CombatUnit, target: CombatUnit) -> bool:
-	if not _can_act(actor) or not can_target(actor, target, "attack"):
+	if not status_clock.can_act(actor) or not can_target(actor, target, "attack"):
 		return false
 	busy = true
 	actor.moving_shot_ready = false
-	_break_stealth(actor)
+	status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "attack")
 	changed.emit()
 	await _perform_attack(actor, target, "attack")
@@ -1117,7 +905,7 @@ func _barrage_cap(actor: CombatUnit) -> int:
 
 
 func arrow_barrage(actor: CombatUnit, target: CombatUnit) -> bool:
-	if not _can_act(actor) or not can_target(actor, target, "arrow_barrage"):
+	if not status_clock.can_act(actor) or not can_target(actor, target, "arrow_barrage"):
 		return false
 	var shots: int = mini(actor.aegisal_left, _barrage_cap(actor))
 	if shots < 2:
@@ -1134,7 +922,7 @@ func arrow_barrage(actor: CombatUnit, target: CombatUnit) -> bool:
 		_finish()
 		return true
 	if not is_over():
-		_break_stealth(actor)
+		status_clock.break_stealth(actor)
 	if revision != resolution.revision:
 		return true
 	if not resolution.is_same_combat(actor, revision) or not resolution.is_same_combat(target, revision):
@@ -1176,13 +964,6 @@ func arrow_barrage(actor: CombatUnit, target: CombatUnit) -> bool:
 	return true
 
 
-## 피해를 주는 공격 동작을 쓰는 순간 은신이 풀린다. 빗나가도 풀린다 (궁수 문서 「은신」).
-func _break_stealth(actor: CombatUnit) -> void:
-	if actor.stealthed:
-		actor.stealthed = false
-		logged.emit(tr("%s 은신 해제") % actor.get_display_name())
-
-
 ## 무빙샷: 행동으로 한 원거리 공격(지금은 기본 공격)을 마친 뒤, 이번 턴 첫 공격이면 도약할 수 있다 (궁수 문서).
 func _arm_moving_shot(actor: CombatUnit) -> void:
 	if (not is_instance_valid(actor) or actor.hit_points <= 0 or not CombatActionRules.belongs_to(actor, "moving_shot")
@@ -1194,7 +975,7 @@ func _arm_moving_shot(actor: CombatUnit) -> void:
 
 ## 무빙샷으로 도약할 수 있는 칸: 상하좌우 1칸의 막히지 않은 빈 바닥, 높이 차 1 이하.
 func moving_shot_cells(actor: CombatUnit) -> Array[Vector2i]:
-	if actor == null or not actor.moving_shot_ready or not _can_act(actor):
+	if actor == null or not actor.moving_shot_ready or not status_clock.can_act(actor):
 		return []
 	return grid.empty_neighbors(actor.cell)
 
@@ -1221,11 +1002,11 @@ func moving_shot(actor: CombatUnit, cell: Vector2i) -> bool:
 ## 장난스러운 화살(궁수, 행동, 무제한): 칸을 겨눈다. 지능 d6 눈이 속성(1 삐끗, 2~3 물, 4~6 화염)과 피해를 정한다.
 ## 칸에 유닛이 있으면(아군 포함) 솜씨 명중굴림을 하고, 속성은 명중과 무관하게 칸에 닿는다. 유닛 효과(피해·화상·화상 제거)는 명중해야 한다.
 func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
-	if not _can_act(actor) or not CombatActionRules.is_ready(actor, "trick_arrow") or not can_aim(actor, "trick_arrow", cell):
+	if not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "trick_arrow") or not can_aim(actor, "trick_arrow", cell):
 		return false
 	busy = true
 	actor.moving_shot_ready = false
-	_break_stealth(actor)
+	status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "trick_arrow")
 	changed.emit()
 	var revision: int = resolution.revision
@@ -1262,7 +1043,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 			if attribute == "fire":
 				apply_status(actor, target, "burn")
 			elif attribute == "water":
-				resolution.remove_burns(target)
+				status_clock.remove_burns(target)
 				changed.emit()
 	if revision != resolution.revision:
 		return true
@@ -1274,7 +1055,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 ## 폭죽 화살(궁수, 행동, 막당 1): 반경 1의 칸에 화염이 닿아 점화하고, 영역 안의 모든 유닛(아군·자신 포함)이 민첩 내성굴림을 한다.
 ## 피해는 솜씨 d20 두 번의 합 + 레벨 항(한 번만)이고 성공하면 절반이다. 화상은 주지 않는다.
 func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
-	if (not _can_act(actor) or not CombatActionRules.is_ready(actor, "firework_arrow")
+	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "firework_arrow")
 			or not can_aim(actor, "firework_arrow", cell)):
 		return false
 	var area: Array[Vector2i] = aim_area(actor, "firework_arrow", cell)
@@ -1287,7 +1068,7 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	var dc: int = CombatActionRules.save_dc(actor, "firework_arrow")
 	busy = true
 	actor.moving_shot_ready = false
-	_break_stealth(actor)
+	status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "firework_arrow")
 	logged.emit(tr_n("%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d", "%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), cell.x, cell.y, targets.size(), dc])
@@ -1338,11 +1119,11 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 ## 활 후려치기: 보조 행동으로 인접한 적을 힘 d6 명중굴림·피해. 명중하고 대상이 살아 있으면 1칸 밀친다(내성 없음).
 ## 밀려날 칸이 막혔으면 피해만 준다. 밀침은 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다.
 func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
-	if not _can_act(actor) or not can_target(actor, target, "bow_bash"):
+	if not status_clock.can_act(actor) or not can_target(actor, target, "bow_bash"):
 		return false
 	busy = true
 	actor.moving_shot_ready = false
-	_break_stealth(actor)
+	status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "bow_bash")
 	changed.emit()
 	if await _perform_attack(actor, target, "bow_bash") and not is_over() and target.hit_points > 0:
@@ -1404,9 +1185,7 @@ func spawn_spiderling(actor: CombatUnit) -> bool:
 		busy = false
 		return false
 	# 새끼는 쓰러진 자리와 엄마 사이에 들어오므로 그 자리 바로 뒤가 된다.
-	for slot: ClockSlot in _clock_slots:
-		if slot.anchor == actor:
-			slot.anchor = child
+	status_clock.reassign_anchor(actor, child)
 	CombatActionRules.pay(actor, "spawn")
 	logged.emit(tr("%s 새끼 낳기: %s") % [actor.get_display_name(), child.cell])
 	_finish()
@@ -1422,34 +1201,9 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 		"second_wind":
 			resolution.heal(actor, dice.roll(10) + 1, tr("숨 고르기"))
 		"holy_veil":
-			# 굴림값은 눈 + 주사위 레벨 + 능력치 가감이고 기타 가산치를 더하지 않는다.
-			var health_sides: int = actor.get_ability_sides(CombatUnit.Ability.HEALTH)
-			var rolled: int = CombatChecks.damage_roll(health_sides, dice, actor.get_ability_modifier(CombatUnit.Ability.HEALTH))
-			var had_shield: bool = actor.shield_points > 0
-			var nolbu_granary: bool = loot.has_effect(actor, "nolbu_granary")
-			if nolbu_granary:
-				actor.shield_points = mini(actor.get_max_hit_points(), actor.shield_points + rolled)
-			else:
-				actor.shield_points = maxi(actor.shield_points, rolled)
-			actor.shield_turns = CombatActionRules.SHIELD_TURNS
-			if nolbu_granary and had_shield:
-				logged.emit(tr("%s 성스러운 장막 · 방어막 +%d → 합계 %d") % [actor.get_display_name(),
-					rolled, actor.shield_points])
-			else:
-				logged.emit(tr("%s 성스러운 장막: 건강 d%d [%d] · 방어막 %d, %d턴") % [actor.get_display_name(),
-					health_sides, rolled, actor.shield_points, actor.shield_turns])
-			feedback.emit(actor, tr("방어막 %d") % actor.shield_points)
+			status_clock.apply_holy_veil(actor)
 		"battle_cry":
-			var will_sides: int = actor.get_ability_sides(CombatUnit.Ability.WILL)
-			var bonus: int = CombatChecks.damage_roll(will_sides, dice, actor.get_ability_modifier(CombatUnit.Ability.WILL))
-			for unit: CombatUnit in units:
-				if unit.hit_points > 0 and unit.is_ally == actor.is_ally:
-					unit.battle_cry_bonus = bonus
-					unit.battle_cry_turns = CombatActionRules.BATTLE_CRY_TURNS
-					unit.battle_cry_source = actor
-					feedback.emit(unit, tr("명중 +%d") % bonus)
-			logged.emit(tr("%s 전투의 함성: 의지 d%d [%d] · 아군 명중 +%d, %d턴") % [actor.get_display_name(),
-				will_sides, bonus, bonus, CombatActionRules.BATTLE_CRY_TURNS])
+			status_clock.apply_battle_cry(actor)
 		"stealth":
 			actor.stealthed = true
 			logged.emit(tr("%s 은신: 다음 턴 시작까지 적이 지정할 수 없음") % actor.get_display_name())
@@ -1481,7 +1235,7 @@ func whistle_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
 
 ## 방향은 맵 안의 인접 4칸 중 하나다. 띠 안에 적이 없어도 고를 수 있다 (휩쓸기·폭죽 화살과 같음, 개발 결정 #500).
 func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
-	return (_can_act(actor) and CombatActionRules.is_ready(actor, "whistle")
+	return (status_clock.can_act(actor) and CombatActionRules.is_ready(actor, "whistle")
 		and CombatGrid.distance(actor.cell, facing) == 1 and grid.is_inside(facing))
 
 
@@ -1516,11 +1270,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 		if saved.success:
 			logged.emit(tr("%s: 버팀") % target.get_display_name())
 			continue
-		target.distracted_turns = CombatActionRules.DISTRACTION_TURNS
-		target.distracted_source = actor
-		logged.emit(tr("%s: 산만함 %d턴") % [target.get_display_name(), CombatActionRules.DISTRACTION_TURNS])
-		feedback.emit(target, tr("산만함"))
-		changed.emit()
+		status_clock.apply_distraction(actor, target)
 	if revision != resolution.revision:
 		return true
 	_finish()
@@ -1529,7 +1279,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 
 ## 휩쓸기: 행동을 써서 facing을 정면으로 둔 반달 5칸의 적을 시전 때 확정하고, 시계방향으로 한 명씩 명중굴림한다.
 func sweep(actor: CombatUnit, facing: Vector2i) -> bool:
-	if not _can_act(actor) or not can_sweep(actor, facing):
+	if not status_clock.can_act(actor) or not can_sweep(actor, facing):
 		return false
 	var targets: Array[CombatUnit] = sweep_targets(actor, facing)
 	busy = true
@@ -1547,7 +1297,7 @@ func sweep(actor: CombatUnit, facing: Vector2i) -> bool:
 
 ## 십자 베기: 행동과 보조 행동을 모두 써서 같은 대상을 기본 공격 2회. 첫 타격으로 쓰러지면 둘째는 취소한다.
 func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
-	if not _can_act(actor) or not can_target(actor, target, "cross_slash"):
+	if not status_clock.can_act(actor) or not can_target(actor, target, "cross_slash"):
 		return false
 	busy = true
 	CombatActionRules.pay(actor, "cross_slash")
@@ -1568,7 +1318,7 @@ func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 ## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이면
 ## 피해만 준다. 전진은 기회 공격을 받지 않는다.
 func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
-	if not _can_act(actor) or not can_target(actor, target, "steel_charge"):
+	if not status_clock.can_act(actor) or not can_target(actor, target, "steel_charge"):
 		return false
 	busy = true
 	CombatActionRules.pay(actor, "steel_charge")
@@ -1742,7 +1492,7 @@ func vine_pull(actor: CombatUnit) -> bool:
 
 
 func pull(actor: CombatUnit, target: CombatUnit) -> bool:
-	if not _can_act(actor) or not can_target(actor, target, "pull"):
+	if not status_clock.can_act(actor) or not can_target(actor, target, "pull"):
 		return false
 	CombatActionRules.pay(actor, "pull")
 	last_attack = null
@@ -1760,7 +1510,7 @@ func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 
 
 func shove(actor: CombatUnit, target: CombatUnit) -> bool:
-	if not _can_act(actor) or not can_target(actor, target, "shove"):
+	if not status_clock.can_act(actor) or not can_target(actor, target, "shove"):
 		return false
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "shove")
@@ -1788,7 +1538,7 @@ func resolve_reaction(use_reaction: bool) -> bool:
 	# 칸 없이 참으로만 답한 반사신경은 첫 후보 칸으로 회피한다.
 	if use_reaction and pending_kind == "reflex" and not pending_cells.is_empty():
 		_reflex_cell = pending_cells[0]
-	reaction_decided.emit(use_reaction and _can_react(reactor))
+	reaction_decided.emit(use_reaction and status_clock.can_react(reactor))
 	return true
 
 
@@ -1799,36 +1549,21 @@ func resolve_reflex(cell: Vector2i) -> bool:
 	var reactor: CombatUnit = pending_reactor
 	pending_reactor = null
 	_reflex_cell = cell
-	reaction_decided.emit(_can_react(reactor))
+	reaction_decided.emit(status_clock.can_react(reactor))
 	return true
 
 
 ## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수의 상하좌우 빈 칸. 쓸 수 없으면 빈 목록이다.
 func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
-	if (unit == null or not CombatActionRules.is_ready(unit, "reflex") or not _can_react(unit) or is_over()):
+	if (unit == null or not CombatActionRules.is_ready(unit, "reflex") or not status_clock.can_react(unit) or is_over()):
 		return []
 	return grid.empty_neighbors(unit.cell)
 
 
-## 반응(기회 공격·반격)을 쓸 수 있는 유닛. 넘어지면 반응도 못 쓴다 (궁수 문서).
-func _can_react(reactor: CombatUnit) -> bool:
-	return reactor.hit_points > 0 and not reactor.is_stunned and not reactor.fallen
-
-
 ## reactor가 actor의 이동·점프에 기회 공격으로 반응할 수 있는지.
 func _can_opportunity(reactor: CombatUnit, actor: CombatUnit) -> bool:
-	return (_can_react(reactor) and reactor.is_ally != actor.is_ally
+	return (status_clock.can_react(reactor) and reactor.is_ally != actor.is_ally
 		and CombatActionRules.is_ready(reactor, "opportunity"))
-
-
-func _can_act(actor: CombatUnit) -> bool:
-	return _can_move_now(actor) and not actor.fallen
-
-
-## 넘어짐을 뺀 행동 가능 상태. 넘어진 유닛의 이동 시도가 일어서기 비용을 계산할 때 쓴다.
-func _can_move_now(actor: CombatUnit) -> bool:
-	return (actor != null and actor == turns.current_unit and actor.hit_points > 0
-		and not actor.is_stunned and not busy and not is_over())
 
 
 ## 기회 공격을 반사신경으로 회피했는지. 회피로 옮겼거나(칸이 바뀜), 기름 이탈에 실패해 제자리에서 넘어졌으면 이동은 멈춘다.
@@ -1858,7 +1593,7 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 ## 반격: reactor를 겨눈 인접한 attacker의 명중굴림이 빗나가면 반응을 써서 명중굴림 없이 피해를 준다 (전사 문서).
 func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 	if not (CombatActionRules.is_ready(reactor, "counter") and reactor.is_ally != attacker.is_ally
-		and _can_react(reactor)
+		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_adjacent(reactor.cell, attacker.cell)):
 		return
 	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(reactor, "counter")
@@ -1955,27 +1690,8 @@ func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> b
 	resolution.deal_damage(actor, target, action, false, aegisal)
 	if not resolution.is_same_combat(actor, revision):
 		return true
-	_try_honor_recovery(actor, action)
+	status_clock.record_honor_recovery_hit(actor, action)
 	return true
-
-
-## 명예 회복: 내 턴에 유닛을 공격 동작으로 두 번째 맞힌 직후 회복 주사위 눈만큼 회복한다(턴당 1회).
-func _try_honor_recovery(actor: CombatUnit, action: String) -> void:
-	if (not is_instance_valid(actor) or actor.hit_points <= 0 or turns == null or turns.current_unit != actor
-			or action not in HONOR_RECOVERY_ACTIONS or not loot.has_effect(actor, "honor_recovery")):
-		return
-	actor.honor_recovery_hits += 1
-	if actor.honor_recovery_hits != 2:
-		return
-	var heal_sides: int = int(actor.weapon.get("stats", {}).get("heal_die", 0))
-	if heal_sides <= 0:
-		return
-	var rolled: int = dice.roll(heal_sides)
-	var before: int = actor.hit_points
-	actor.hit_points = mini(actor.get_max_hit_points(), actor.hit_points + rolled)
-	var healed_amount: int = actor.hit_points - before
-	logged.emit(tr("명예 회복: 회복 d%d [%d] → HP +%d") % [heal_sides, rolled, healed_amount])
-	healed.emit(actor, healed_amount)
 
 
 ## 명중굴림 하나와 로그·빗나감 처리. 명중했으면 true다(피해는 호출자가 준다). 빗나가면 반격, 명중하면 반사신경 반응을 처리하고, 반사신경으로 피하면 false다.

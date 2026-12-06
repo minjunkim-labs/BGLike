@@ -806,15 +806,61 @@ func _test_crate_attack() -> void:
 		"상자를 부수면 즉시 빈 칸이 되어 기존 이동 경로가 열린다")
 	_check(not await f.actions.attack_prop(actor, crate) and f.units.size() == 4,
 		"파괴한 상자는 재공격/드랍/유닛 변경을 만들지 않는다")
+	var refs: Array[WeakRef] = _uninitialized_action_refs(actor)
+	_check(refs[0].get_ref() == null and refs[1].get_ref() == null and refs[2].get_ref() == null,
+		"CombatActions와 status_clock·grounds는 강한 순환 참조 없이 해제된다")
+
+
+func _uninitialized_action_refs(actor: CombatUnit) -> Array[WeakRef]:
 	var uninitialized: CombatActions = CombatActions.new()
 	uninitialized.grid.units = [actor]
 	var uninit_crate: CombatGrid.Prop = uninitialized.create_prop(Vector2i(4, 5), "crate")
 	_check(not uninitialized.can_attack_prop(actor, uninit_crate),
 		"turns가 null이면 상자 공격 가능 여부는 거짓이다")
-	var actions_ref: WeakRef = weakref(uninitialized)
-	uninitialized = null
-	_check(actions_ref.get_ref() == null,
-		"CombatActions는 강한 순환 참조 없이 해제된다")
+	return [weakref(uninitialized), weakref(uninitialized.status_clock), weakref(uninitialized.grounds)]
+
+
+func _test_status_clock() -> void:
+	var f: Fixture = _fixture()
+	var warrior: CombatUnit = f.units[0]
+	var archer: CombatUnit = f.units[1]
+	var enemy: CombatUnit = f.units[2]
+	warrior.is_stunned = true
+	warrior.stun_source = enemy
+	warrior.fallen = true
+	warrior.stealthed = true
+	f.actions.apply_status(enemy, warrior, "burn")
+	_check(CombatStatusClock.overhead_status_text(warrior) == "은신 넘어짐 기절 화상1",
+		"CombatStatusClock 머리 위 상태 문구 순서")
+	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 1)
+	_check(entries.any(func(e: Dictionary) -> bool: return e.get("label") == "기절")
+		and entries.any(func(e: Dictionary) -> bool: return e.get("label") == "팔랑크스 AC +1"),
+		"CombatStatusClock HUD 상태 항목 생성")
+	warrior.disengaged = true
+	warrior.honor_recovery_hits = 2
+	CombatStatusClock.on_group_confirmed([warrior])
+	_check(not warrior.disengaged and warrior.honor_recovery_hits == 0,
+		"묶음 확정 시 이번 턴형 효과 초기화")
+	warrior.aegisal_left = 3
+	warrior.oil_slipped = true
+	CombatStatusClock.clear_on_stage_start(warrior)
+	_check(not warrior.is_stunned and warrior.status_effects.is_empty() and warrior.aegisal_left == 0
+		and not warrior.stealthed and not warrior.fallen and not warrior.oil_slipped,
+		"스테이지 시작 시 상태·잔류 효과 초기화")
+	_check(CombatStatusClock.is_valid_slots([[2, 0, false]], 4)
+		and not CombatStatusClock.is_valid_slots([[2, 2, false]], 4)
+		and not CombatStatusClock.is_valid_slots([[2, 0, false], [2, 1, true]], 4),
+		"시계 슬롯 단독 검증")
+	var saved_units: Array = [
+		{"hit_points": 10, "stunned": true, "stun_source": 2},
+		{"hit_points": 10, "stunned": false, "stun_source": -1},
+		{"hit_points": 0, "stunned": false, "stun_source": -1},
+	]
+	_check(not CombatStatusClock.is_valid_cross_state([], saved_units, [0, 1])
+		and CombatStatusClock.is_valid_cross_state([[2, 0, false]], saved_units, [0, 1])
+		and not CombatStatusClock.is_valid_cross_state([[0, 1, false]], saved_units, [0, 1]),
+		"시계 슬롯과 기절 출처 교차 검증")
+	_check(archer.hit_points > 0, "유닛 fixture 유지")
 
 
 func _floor_item(f: Fixture, kind_index: int = 0) -> Dictionary:
@@ -1500,6 +1546,7 @@ func _run() -> void:
 	_test_crate_creation()
 	_test_crate_blocks_routes()
 	await _test_crate_attack()
+	_test_status_clock()
 	await _test_crate_drop()
 	await _test_floor_loot_pickup()
 	_test_floor_loot_forced_moves()

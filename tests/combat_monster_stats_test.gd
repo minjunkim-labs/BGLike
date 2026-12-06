@@ -156,8 +156,8 @@ func _test_spiderling_cap() -> void:
 	for unit: CombatUnit in ten.units:
 		if is_instance_valid(unit) and unit not in _created:
 			_created.append(unit)
-	nine.turns.turn_started.disconnect(nine.actions._on_turn_started)
-	ten.turns.turn_started.disconnect(ten.actions._on_turn_started)
+	nine.turns.turn_started.disconnect(nine.actions.status_clock.on_turn_started)
+	ten.turns.turn_started.disconnect(ten.actions.status_clock.on_turn_started)
 
 
 ## 고철로봇 1000/2000/3000은 기름 칸에 들어가거나 떠날 때 미끌거림 굴림 없이 넘어짐 면역이다.
@@ -181,7 +181,7 @@ func _test_boss_oil_immunity() -> void:
 		var left: bool = await actions.move_to(boss, Vector2i(7, 6))
 		_check(left and boss.cell == Vector2i(7, 6) and not boss.fallen and not boss.oil_slipped,
 			"%s는 기름 칸을 떠나도 굴림 없이 넘어짐 면역" % boss.get_display_name())
-		turns.turn_started.disconnect(actions._on_turn_started)
+		turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 
 
 ## 독안개에서 부여된 독 중첩 1개당 대상 턴 시작 피해는 3이다.
@@ -206,7 +206,7 @@ func _test_poison_tick_damage() -> void:
 	f_turns.end_turn()
 	_check(f_turns.current_unit == fog_warrior and fog_warrior.hit_points == fog_warrior.get_max_hit_points() - 3,
 		"독안개 독 1중첩의 턴 시작 피해는 3 (실제 HP %d / %d)" % [fog_warrior.hit_points, fog_warrior.get_max_hit_points()])
-	f_turns.turn_started.disconnect(f_actions._on_turn_started)
+	f_turns.turn_started.disconnect(f_actions.status_clock.on_turn_started)
 
 
 func _test_poison_tooltip() -> void:
@@ -218,7 +218,7 @@ func _test_poison_tooltip() -> void:
 	var units: Array[CombatUnit] = battle.get("units")
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 	var ally: CombatUnit = units[0]
-	ally.status_effects.append(CombatUnit.StatusEffect.new("poison", units[2], 4, CombatGrounds.POISON_DC))
+	ally.status_effects.append(CombatUnit.StatusEffect.new("poison", units[2], 4, CombatStatusClock.POISON_DC))
 	hud.show_unit(ally)
 	await process_frame
 	var poison_buttons: Array[Button] = hud.status_buttons().filter(

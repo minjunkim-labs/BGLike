@@ -19,7 +19,7 @@
 | `scenes/combat/battle.gd` | (장면 루트) | 전투 화면·3막 루프·연출/입력 연결 |
 | `scenes/combat/actions.gd` | `CombatActions` | 동작 실행·자원 소비·반응 대기 |
 | `scenes/combat/action_rules.gd` | `CombatActionRules` | 스킬·공용 동작 비용·제한·설명 정의 |
-| `scenes/combat/turns.gd` | `CombatTurns` | 라운드 이니셔티브·턴 묶음·시계 슬롯 |
+| `scenes/combat/turns.gd` | `CombatTurns` | 라운드 이니셔티브·턴 묶음 |
 | `scenes/combat/grid.gd` | `CombatGrid` | 사각 높이 격자·경로 탐색·사거리·이동 비용 |
 | `scenes/combat/map.gd` | `CombatMap` | 바닥 높이 타일·마름모 좌표 변환 |
 | `scenes/combat/cover.gd` | `CombatCover` | 3차원 중심 선분 전엄폐 판정 |
@@ -30,6 +30,7 @@
 | `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름 장판, 점화·나무 불탐·저장 검증 |
 | `scenes/combat/props.gd` | `CombatProps` | 나무 상자·바위 생성·공격·바위 굴리기 |
 | `scenes/combat/resolution.gd` | `CombatResolution` | 피해·회복·착지·전투 불능·내성굴림 해결 커널 |
+| `scenes/combat/status_clock.gd` | `CombatStatusClock` | 상태 이상·잔류 효과·시계 슬롯 생명주기·상태 투영 |
 | `scenes/combat/floor_loot.gd` | `CombatFloorLoot` | 상자 드랍 바닥 아이템·줍기 |
 | `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방 |
 | `scenes/combat/preparation.gd` | `CombatPreparation` | 승리 뒤 보상·정비 화면 UI |

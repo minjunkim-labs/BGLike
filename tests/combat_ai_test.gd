@@ -195,7 +195,7 @@ func _test_poison_immunity() -> void:
 		"독 면역은 독안개 장판 칸을 비용 0으로 보고 곧게 지나가며 독과 그 로그가 없음")
 	actor.cell = Vector2i(1, 0)
 	f.logs.clear()
-	f.actions._on_turn_started(actor)
+	f.actions.status_clock.on_turn_started(actor)
 	_check(actor.get_status_count("poison") == 0 and not f.logs.any(func(line: String) -> bool: return "독" in line),
 		"독 면역은 턴 시작에 독안개 장판 위에 있어도 독과 그 로그가 없음")
 	_check(f.actions.create_ground(f.units[0], Vector2i(3, 0), "burn"), "독 면역 검사용 불 장판")
@@ -220,7 +220,7 @@ func _test_poison_immunity() -> void:
 	_check(walked.size() == 4 and Vector2i(2, 0) in walked, "독 면역은 독안개 칸도 비용 0으로 보고 곧게 지나감")
 	actor.cell = Vector2i(2, 0)
 	f.actions.grounds.apply_fog(actor, true)
-	f.actions._on_turn_started(actor)
+	f.actions.status_clock.on_turn_started(actor)
 	_check(actor.get_status_count("poison") == 0 and not f.logs.any(func(line: String) -> bool: return "독" in line),
 		"독 면역은 독안개에 들어서거나 그 위에서 턴을 시작해도 내성굴림·독·로그가 없음")
 

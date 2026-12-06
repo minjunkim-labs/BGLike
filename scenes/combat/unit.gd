@@ -446,14 +446,7 @@ func get_bar_fractions() -> Vector2:
 
 ## 유닛 위에 지금 보이는 상태 글자. 기절·화상·독.
 func get_status_text() -> String:
-	var status: String = get_periodic_status_text()
-	if is_stunned:
-		status = tr("기절") + (" " + status if not status.is_empty() else "")
-	if fallen:
-		status = tr("넘어짐") + (" " + status if not status.is_empty() else "")
-	if stealthed:
-		status = tr("은신") + (" " + status if not status.is_empty() else "")
-	return status
+	return CombatStatusClock.overhead_status_text(self)
 
 
 ## 상태 글자 text가 차지할 화면 영역을 padding만큼 넓힌다. 팝업 배치가 피한다.
@@ -474,16 +467,7 @@ func get_status_count(kind_name: String) -> int:
 
 
 func get_periodic_status_text() -> String:
-	var states: Array[String] = []
-	for kind_name: String in ["burn", "poison"]:
-		var count: int = get_status_count(kind_name)
-		if count > 0:
-			var text: String = "%s%d" % [tr("화상") if kind_name == "burn" else tr("독"), count]
-			# 독안개로 얻은 중첩은 기간이 없다(turns_left 0).
-			if status_effects.any(func(effect: StatusEffect) -> bool: return effect.kind == kind_name and effect.turns_left == 0):
-				text += "(%s)" % tr("기간 없음")
-			states.append(text)
-	return " ".join(states)
+	return CombatStatusClock.overhead_periodic_text(self)
 
 
 func is_boss() -> bool:
@@ -536,13 +520,7 @@ func begin_stage(restore_act: bool) -> void:
 		CombatActionRules.restore_uses(self)
 	CombatActionRules.restore_combat_uses(self)
 	# 물약은 막 시작과 재시작에서도 현재 개수를 유지한다.
-	is_stunned = false
-	status_effects.clear()
-	clear_unit_effects()
-	aegisal_left = 0
-	stealthed = false
-	fallen = false
-	oil_slipped = false
+	CombatStatusClock.clear_on_stage_start(self)
 	is_selected = false
 	is_previewed = false
 	begin_turn()

@@ -254,9 +254,9 @@ func _keeps_stun_on_turn_start(unit: CombatUnit) -> bool:
 
 ## 묶음이 확정될 때 이번 턴형 효과를 소멸하고 그 묶음 전원의 턴 자원을 한꺼번에 채운다(3-3, 3-5 턴 종료 1·4번).
 func _confirm_group() -> void:
-	for unit: CombatUnit in get_current_group():
-		unit.disengaged = false
-		unit.honor_recovery_hits = 0
+	var group: Array[CombatUnit] = get_current_group()
+	CombatStatusClock.on_group_confirmed(group)
+	for unit: CombatUnit in group:
 		unit.refill_turn_resources()
 
 
