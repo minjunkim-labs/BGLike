@@ -57,16 +57,9 @@ var discard_dialog: ConfirmationDialog
 var bag_notice: Label
 var skip_confirmation: CheckBox
 var confirmation_text: Label
-var _discard_index: int = -1
-var _confirm_finish: bool = true
 var _cells: ButtonGroup
 ## 오른쪽 패널 맨 아래 줄의 칸(가방 칸, 가방이 비면 보상 칸). 방향키 아래로 상세 패널의 동작 버튼에 간다(#272).
 var _exits: Array[Button] = []
-## 고른 칸: "reward"·"bag"·"weapon"·"armor"와 보상·가방·캐릭터 번호.
-var _selected_kind: String = ""
-var _selected_index: int = -1
-## 고른 물약 칸 번호("potion"일 때만 뜻이 있다).
-var _selected_slot: int = -1
 ## 칸과 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274).
 var _tooltip: HoverTooltip = HoverTooltip.new()
 var _drag_targets: Array[Control] = []
@@ -96,7 +89,7 @@ func _ready() -> void:
 	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	enable_button = _button(top, tr("정비 종료 확인 다시 켜기"), "EnableConfirmation")
 	enable_button.pressed.connect(func() -> void:
-		_confirm_finish = true
+		state.enable_finish_confirmation()
 		enable_button.disabled = true
 		continue_button.grab_focus())
 	var main: HBoxContainer = HBoxContainer.new()
@@ -131,7 +124,7 @@ func _ready() -> void:
 	continue_button = Button.new()
 	continue_button.name = "Continue"
 	continue_button.custom_minimum_size = Vector2(132, 26)
-	continue_button.pressed.connect(_continue)
+	continue_button.pressed.connect(advance)
 	bottom.add_child(continue_button)
 	# 화면이 낮으면 상세의 예약 여백부터 줄이고, 실제 내용의 최소 높이는 보존한다.
 	var fit_detail: Callable = func() -> void:
@@ -147,7 +140,7 @@ func _ready() -> void:
 	discard_dialog.ok_button_text = tr("마치기")
 	discard_dialog.cancel_button_text = tr("돌아가기")
 	discard_dialog.dialog_hide_on_ok = false
-	discard_dialog.confirmed.connect(_confirm)
+	discard_dialog.confirmed.connect(confirm_action)
 	discard_dialog.canceled.connect(_hide_discard)
 	discard_dialog.get_label().hide()
 	var confirmation_content: VBoxContainer = VBoxContainer.new()
@@ -170,30 +163,36 @@ func open_rewards(
 	if visible or not state.open(model, allies, drops, is_final, is_last_in_act, is_maintaining, lost_drops):
 		return
 	show()
-	_render()
+	refresh()
 	continue_button.grab_focus()
 
 
-func _continue() -> void:
+func advance() -> void:
 	if not visible or discard_dialog.visible:
 		return
-	if state.begin_maintenance():
-		_render()
-		continue_button.grab_focus()
-	elif not state.needs_finish_confirmation(_confirm_finish):
-		_finish()
-	else:
-		var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
-		var unassigned_potions: int = state.unassigned_bag_potion_count()
-		if unassigned_potions > 0:
-			lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요.") % unassigned_potions)
-		lines.append(tr("마치시겠습니까?"))
-		discard_dialog.title = tr("정비 종료 확인")
-		discard_dialog.ok_button_text = tr("마치기")
-		discard_dialog.dialog_text = "\n".join(lines)
-		skip_confirmation.button_pressed = false
-		skip_confirmation.show()
-		_show_confirmation()
+	match state.request_continue():
+		CombatPreparationState.ContinueOutcome.MAINTENANCE:
+			refresh()
+			continue_button.grab_focus()
+		CombatPreparationState.ContinueOutcome.CONFIRM_FINISH:
+			var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
+			var unassigned_potions: int = state.unassigned_bag_potion_count()
+			if unassigned_potions > 0:
+				lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요.") % unassigned_potions)
+			lines.append(tr("마치시겠습니까?"))
+			discard_dialog.title = tr("정비 종료 확인")
+			discard_dialog.ok_button_text = tr("마치기")
+			discard_dialog.dialog_text = "\n".join(lines)
+			skip_confirmation.button_pressed = false
+			skip_confirmation.show()
+			_show_confirmation()
+		CombatPreparationState.ContinueOutcome.BAG_SHORTAGE:
+			_hide_discard()
+			_show_bag_shortage()
+		CombatPreparationState.ContinueOutcome.FINISHED:
+			_hide_discard()
+			hide()
+			finished.emit()
 
 
 func _show_confirmation() -> void:
@@ -204,10 +203,9 @@ func _show_confirmation() -> void:
 	discard_dialog.get_cancel_button().grab_focus()
 
 
-func _discard(index: int) -> void:
-	if not visible or not maintaining or discard_dialog.visible or index < 0 or index >= loot.bag.size():
+func request_discard(index: int) -> void:
+	if not visible or discard_dialog.visible or not state.request_discard(index):
 		return
-	_discard_index = index
 	discard_dialog.title = tr("가방 아이템 버리기")
 	discard_dialog.ok_button_text = tr("버리기")
 	discard_dialog.dialog_text = tr("%s\n1개를 버립니다. 되돌릴 수 없습니다.") % loot.describe(loot.bag[index])
@@ -215,47 +213,41 @@ func _discard(index: int) -> void:
 	_show_confirmation()
 
 
-func _confirm() -> void:
+func confirm_action() -> void:
 	if not discard_dialog.visible:
 		return
-	if _discard_index < 0:
-		var skip_next: bool = skip_confirmation.button_pressed
-		_finish()
-		if not visible and skip_next:
-			_confirm_finish = false
-		return
-	var index: int = _discard_index
+	var skip_next: bool = skip_confirmation.button_pressed
+	var outcome: CombatPreparationState.ConfirmOutcome = state.confirm_pending(skip_next)
 	_hide_discard()
-	state.discard_bag_item(index)
-	_render()
-	continue_button.grab_focus()
+	match outcome:
+		CombatPreparationState.ConfirmOutcome.FINISHED:
+			hide()
+			finished.emit()
+		CombatPreparationState.ConfirmOutcome.BAG_SHORTAGE:
+			_show_bag_shortage()
+		CombatPreparationState.ConfirmOutcome.DISCARDED:
+			refresh()
+			continue_button.grab_focus()
 
 
 func _hide_discard() -> void:
 	# Godot 4.7.2 접근성이 제거 중인 exclusive child에 포커스를 보내지 않게 한다.
 	discard_dialog.exclusive = false
 	discard_dialog.hide()
-	_discard_index = -1
+	state.cancel_confirmation()
 
 
-func _finish() -> void:
-	if not visible or not maintaining:
-		return
-	_hide_discard()
+func _show_bag_shortage() -> void:
 	var missing: int = state.bag_shortage()
-	if missing > 0:
-		bag_notice.text = tr_n("가방 공간이 %d칸 부족합니다.\n장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다.",
-			"가방 공간이 %d칸 부족합니다.\n장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다.", missing) % missing
-		bag_notice.show()
-		continue_button.grab_focus()
+	if missing <= 0:
 		return
-	if not state.finish():
-		return
-	hide()
-	finished.emit()
+	bag_notice.text = tr_n("가방 공간이 %d칸 부족합니다.\n장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다.",
+		"가방 공간이 %d칸 부족합니다.\n장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다.", missing) % missing
+	bag_notice.show()
+	continue_button.grab_focus()
 
 
-func _render() -> void:
+func refresh() -> void:
 	bag_notice.hide()
 	_drag_targets.clear()
 	for parent: Node in [cards, content]:
@@ -264,14 +256,14 @@ func _render() -> void:
 			child.queue_free()
 	_cells = ButtonGroup.new()
 	_exits.clear()
-	_selected_kind = ""
+	state.clear_selection()
 	title_label.text = tr("정비") if maintaining else tr_n("보상 · %d개", "보상 · %d개", rewards.size()) % rewards.size()
 	hint_label.text = (tr("아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다.") if maintaining
 		else tr("받은 보상을 확인합니다. 정비에서 캐릭터에게 나눠 줍니다."))
 	continue_button.text = (tr("3막 졸업") if final_stage else tr("다음 막 시작") if last_in_act
 		else tr("다음 스테이지")) if maintaining else tr("정비하기")
 	enable_button.visible = maintaining
-	enable_button.disabled = _confirm_finish
+	enable_button.disabled = state.confirm_finish
 	for index: int in range(party.size()):
 		_render_card(index)
 	if lost_floor_items > 0 and not maintaining:
@@ -284,7 +276,7 @@ func _render() -> void:
 	for index: int in range(rewards.size()):
 		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, GOLD_COLOR)
 		_drag_slot(reward, "reward", index)
-		reward.pressed.connect(func() -> void: _select("reward", index))
+		reward.pressed.connect(func() -> void: select_cell("reward", index))
 		if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
 			_exits.append(reward)
 	_label(content, tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()])
@@ -293,7 +285,7 @@ func _render() -> void:
 		if index < loot.bag.size():
 			var bag_cell: Button = _cell(bag_grid, loot.bag[index], "", "BagItem%d" % index, LINE_COLOR)
 			_drag_slot(bag_cell, "bag", index)
-			bag_cell.pressed.connect(func() -> void: _select("bag", index))
+			bag_cell.pressed.connect(func() -> void: select_cell("bag", index))
 			if index + bag_grid.columns >= loot.bag.size():
 				_exits.append(bag_cell)
 		else:
@@ -363,7 +355,7 @@ func _render_card(index: int) -> void:
 			LINE_COLOR, unit)
 		cell.position = Vector2(x, 2)
 		_drag_slot(cell, "armor" if slot == 1 else "weapon", index)
-		cell.pressed.connect(func() -> void: _select("armor" if slot == 1 else "weapon", index))
+		cell.pressed.connect(func() -> void: select_cell("armor" if slot == 1 else "weapon", index))
 		var caption: Label = _label(area, tr("방어구") if slot == 1 else tr("무기"), DIM_COLOR, false)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.size.x = 44
@@ -389,7 +381,7 @@ func _render_card(index: int) -> void:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
 			cell.tooltip_text = loot.describe(loot.make_item(id))
 		_drag_slot(cell, "potion", index, slot)
-		cell.pressed.connect(func() -> void: _select("potion", index, slot))
+		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
 	_label(potions, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var abilities_row: RichTextLabel = RichTextLabel.new()
 	abilities_row.name = "Abilities%d" % index
@@ -416,11 +408,9 @@ func _render_card(index: int) -> void:
 	area.add_child(abilities_row)
 
 
-func _select(kind: String, index: int, slot: int = -1) -> void:
-	_selected_kind = kind
-	_selected_index = index
-	_selected_slot = slot
-	_render_detail()
+func select_cell(kind: String, index: int, slot: int = -1) -> void:
+	if state.select_item(kind, index, slot):
+		_render_detail()
 
 
 func _render_detail() -> void:
@@ -428,14 +418,17 @@ func _render_detail() -> void:
 		detail.remove_child(child)
 		child.queue_free()
 	detail_panel.add_theme_stylebox_override("panel",
-		_themed_panel_style("HudAccentFrame" if not _selected_kind.is_empty() else "HudPanel", 6))
-	if _selected_kind.is_empty():
+		_themed_panel_style("HudAccentFrame" if state.has_selection() else "HudPanel", 6))
+	if not state.has_selection():
 		_label(detail, tr("칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다.")
 			if maintaining else tr("칸을 클릭하면 아이템 수치를 봅니다."), DIM_COLOR)
 		_link_detail_focus([])
 		return
-	var owner_unit: CombatUnit = null if _selected_kind in ["reward", "bag"] else party[_selected_index]
-	var item: Dictionary = state.item_at(_selected_kind, _selected_index, _selected_slot)
+	var selected_kind: String = state.selected_kind
+	var selected_index: int = state.selected_index
+	var selected_slot: int = state.selected_slot
+	var owner_unit: CombatUnit = state.selected_owner()
+	var item: Dictionary = state.selected_item()
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	detail.add_child(row)
@@ -453,27 +446,27 @@ func _render_detail() -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 0)
 	row.add_child(info)
-	_label(info, _equipment_text(item, tr("빈 물약 칸") if _selected_kind == "potion"
-		else tr("무기 없음") if _selected_kind == "weapon" else tr("방어구 없음"), owner_unit))
+	_label(info, _equipment_text(item, tr("빈 물약 칸") if selected_kind == "potion"
+		else tr("무기 없음") if selected_kind == "weapon" else tr("방어구 없음"), owner_unit))
 	var discard: Button
 	var actions: HBoxContainer = HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 6)
-	match _selected_kind:
+	match selected_kind:
 		"reward", "bag":
-			var from_bag: bool = _selected_kind == "bag"
+			var from_bag: bool = selected_kind == "bag"
 			_label(info, ((tr("공용 가방 · 물약은 한 개씩 받습니다.") if loot.kind_of(item) == "potion" else tr("공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다.")) if from_bag
 				else tr("받지 않은 보상 · 교체한 장비는 가방에 보관합니다.")) if maintaining
 				else tr("정비하기를 누른 뒤 캐릭터에게 나눠 줍니다."), DIM_COLOR)
 			if maintaining:
 				for ally: int in range(party.size()):
-					_receive_button(actions, item, _selected_index, ally, from_bag)
+					_receive_button(actions, item, selected_index, ally, from_bag)
 				if from_bag:
 					discard = _button(row, tr("버리기"), "DiscardItem")
 					discard.size_flags_vertical = Control.SIZE_SHRINK_END
 					_style_button(discard, DOWN_COLOR)
 					discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
-					var index: int = _selected_index
-					discard.pressed.connect(func() -> void: _discard(index))
+					var index: int = selected_index
+					discard.pressed.connect(func() -> void: request_discard(index))
 		"potion":
 			if item.is_empty():
 				_label(info, tr("보상·가방의 물약을 받으면 채워집니다."), DIM_COLOR)
@@ -482,19 +475,19 @@ func _render_detail() -> void:
 					else tr("%s의 물약 칸 · 정비에서 넘길 수 있습니다.")) % _short_name(owner_unit), DIM_COLOR)
 				if maintaining:
 					for target: int in range(party.size()):
-						if target != _selected_index:
-							_transfer_button(actions, _selected_index, _selected_slot, target)
+						if target != selected_index:
+							_transfer_button(actions, selected_index, selected_slot, target)
 		"weapon":
 			_label(info, tr("%s의 무기 · 무기는 해제할 수 없습니다.") % _short_name(owner_unit), DIM_COLOR)
 		"armor":
 			_label(info, (tr("%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다.") if maintaining
 				else tr("%s의 방어구 · 정비에서 해제할 수 있습니다.")) % _short_name(owner_unit), DIM_COLOR)
-			var ally: int = _selected_index
+			var ally: int = selected_index
 			if maintaining:
 				var unequip: Button = _button(actions, tr("가방으로 해제"), "UnequipArmor%d" % ally)
 				unequip.tooltip_text = loot.armor_unequip_blocker(owner_unit)
 				unequip.disabled = not unequip.tooltip_text.is_empty()
-				unequip.pressed.connect(func() -> void: _unequip_armor(ally))
+				unequip.pressed.connect(func() -> void: unequip_armor(ally))
 	var buttons: Array[Button] = []
 	if actions.get_child_count() > 0:
 		info.add_child(actions)
@@ -531,13 +524,8 @@ func _transfer_button(parent: Node, source: int, slot: int, target: int) -> void
 	button.tooltip_text = (tr("받는 캐릭터의 물약이 가득 찼습니다.")
 		if party[target].potions.size() >= loot.potion_limit() else "")
 	button.disabled = not button.tooltip_text.is_empty()
-	button.pressed.connect(func() -> void: _transfer(source, target, slot))
+	button.pressed.connect(func() -> void: transfer_potion(source, target, slot))
 	_label(parent, tr("물약 %d/%d") % [party[target].potions.size(), loot.potion_limit()], DIM_COLOR, false)
-
-
-## 이 캐릭터의 `slot`번 물약 칸의 물약류 항목. 빈 칸이면 빈 Dictionary다.
-func _slot_potion(unit: CombatUnit, slot: int) -> Dictionary:
-	return state.slot_potion(unit, slot)
 
 
 ## 상세 패널의 장착·물약 받기 버튼과 지금 장비 비교.
@@ -580,9 +568,9 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 
 func _connect_receive(button: Button, index: int, ally: int, from_bag: bool) -> void:
 	if from_bag:
-		button.pressed.connect(func() -> void: _receive_bag(index, ally))
+		button.pressed.connect(func() -> void: receive_from_bag(index, ally))
 	else:
-		button.pressed.connect(func() -> void: _receive(index, ally))
+		button.pressed.connect(func() -> void: receive_reward(index, ally))
 
 
 func _receive_label(unit: CombatUnit, item: Dictionary) -> String:
@@ -607,7 +595,7 @@ func _process(_delta: float) -> void:
 		return
 	var kind: String = control.get_meta("drop_kind")
 	var index: int = control.get_meta("drop_index")
-	if not _can_drop_item(data, kind, index):
+	if not can_drop_item(data, kind, index):
 		return
 	if kind == "empty_bag":
 		hint_label.text = tr("가방으로 해제") if data.kind == "armor" else tr("가방에 보관")
@@ -622,27 +610,27 @@ func _process(_delta: float) -> void:
 				hint_label.text += tr(" · 기존 장비는 가방으로")
 
 
-func _receive(index: int, ally: int) -> void:
+func receive_reward(index: int, ally: int) -> void:
 	if visible and not discard_dialog.visible and state.receive_reward(index, ally):
-		_render()
+		refresh()
 		continue_button.grab_focus()
 
 
-func _receive_bag(index: int, ally: int) -> void:
+func receive_from_bag(index: int, ally: int) -> void:
 	if visible and not discard_dialog.visible and state.receive_from_bag(index, ally):
-		_render()
+		refresh()
 		continue_button.grab_focus()
 
 
-func _unequip_armor(ally: int) -> void:
+func unequip_armor(ally: int) -> void:
 	if visible and not discard_dialog.visible and state.unequip_armor(ally):
-		_render()
+		refresh()
 		continue_button.grab_focus()
 
 
-func _transfer(source: int, target: int, slot: int = -1) -> void:
+func transfer_potion(source: int, target: int, slot: int = -1) -> void:
 	if visible and not discard_dialog.visible and state.transfer_potion(source, target, slot):
-		_render()
+		refresh()
 		continue_button.grab_focus()
 
 
@@ -651,40 +639,38 @@ func _drag_slot(control: Control, kind: String, index: int, slot: int = -1) -> v
 	control.set_meta("drop_index", index)
 	_drag_targets.append(control)
 	control.set_drag_forwarding(
-		func(_point: Vector2) -> Variant: return _drag_item(control, kind, index, slot),
-		func(_point: Vector2, data: Variant) -> bool: return _can_drop_item(data, kind, index),
+		func(_point: Vector2) -> Variant: return begin_drag(control, kind, index, slot),
+		func(_point: Vector2, data: Variant) -> bool: return can_drop_item(data, kind, index),
 		func(_point: Vector2, data: Variant) -> void: _drop_item(data, kind, index))
 
 
-func _drag_item(control: Control, kind: String, index: int, slot: int = -1) -> Variant:
-	if not visible or not maintaining or discard_dialog.visible or kind == "weapon":
+func begin_drag(control: Control, kind: String, index: int, slot: int = -1) -> Variant:
+	if not visible or discard_dialog.visible:
 		return null
-	var item: Dictionary = state.item_at(kind, index, slot)
-	if item.is_empty():
+	var payload: Variant = state.create_drag_payload(get_instance_id(), kind, index, slot)
+	if payload == null:
 		return null
 	var preview: TextureRect = TextureRect.new()
-	preview.texture = _icon(item, "")
+	preview.texture = _icon((payload as Dictionary).item, "")
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.custom_minimum_size = Vector2.ONE * CombatActionRules.ICON_SIZE
 	preview.material = preload("res://scenes/combat/art/pixel_art.tres")
 	control.set_drag_preview(preview)
 	# 시작 때는 원본을 옮기지 않는다. 취소·잘못된 목적지는 아무것도 바꾸지 않는다.
-	return {"owner": get_instance_id(), "kind": kind, "index": index, "slot": slot, "item": item.duplicate(true)}
+	return payload
 
 
-func _can_drop_item(data: Variant, kind: String, index: int) -> bool:
-	if not visible or discard_dialog.visible or not data is Dictionary \
-		or data.get("owner") != get_instance_id() or not data.get("index") is int \
-		or not data.get("kind") is String or not data.get("item") is Dictionary:
+func can_drop_item(data: Variant, kind: String, index: int) -> bool:
+	if not visible or discard_dialog.visible:
 		return false
-	return state.can_drop(data.kind, data.index, data.item, kind, index, data.get("slot"))
+	return state.can_drop_payload(get_instance_id(), data, kind, index)
 
 
 func _drop_item(data: Variant, kind: String, index: int) -> void:
-	if not _can_drop_item(data, kind, index):
+	if not visible or discard_dialog.visible:
 		return
-	if state.apply_drop(data.kind, data.index, data.item, kind, index, data.get("slot")):
-		_render()
+	if state.apply_drop_payload(get_instance_id(), data, kind, index):
+		refresh()
 		continue_button.grab_focus()
 
 
@@ -704,7 +690,7 @@ func _notification(what: int) -> void:
 			var key: String = "normal" if control is Button else "panel"
 			if what == NOTIFICATION_DRAG_BEGIN:
 				control.set_meta("drag_style", control.get_theme_stylebox(key))
-				if _can_drop_item(get_viewport().gui_get_drag_data(), control.get_meta("drop_kind"), control.get_meta("drop_index")):
+				if can_drop_item(get_viewport().gui_get_drag_data(), control.get_meta("drop_kind"), control.get_meta("drop_index")):
 					control.add_theme_stylebox_override(key, _style(Color("72c88b"), 0, 2, CELL_COLOR))
 			elif control.has_meta("drag_style"):
 				control.add_theme_stylebox_override(key, control.get_meta("drag_style"))

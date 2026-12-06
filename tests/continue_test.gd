@@ -145,7 +145,7 @@ func _test_preparation_screens() -> void:
 	preparation = battle.get("preparation")
 	_check(preparation.visible and preparation.maintaining and battle.call("combat_state") == state,
 		"정비 화면에서 이어함")
-	_check(not (battle.get("start_button") as Button).has_focus(), "정비 화면 이어하기는 전투 시작에 포커스를 두지 않음")
+	_check(not (battle.get_node("UI/TurnHud") as CombatTurnHud).start_button.has_focus(), "정비 화면 이어하기는 전투 시작에 포커스를 두지 않음")
 
 
 ## 지도 준비(전투 시작 전) 저장에서 이어하면 새 스테이지 진입과 같이 `전투 시작`에 포커스가 있다(#823).
@@ -159,7 +159,7 @@ func _test_continue_staging_focus() -> void:
 	GameSave.write(1, 1, {"combat": state})
 	battle = await _continue(await _open_title())
 	_check(battle != null and battle.get("waiting_for_start") and battle.call("combat_state") == state
-		and (battle.get("start_button") as Button).has_focus(), "지도 준비 저장에서 이어하면 전투 시작에 포커스")
+		and (battle.get_node("UI/TurnHud") as CombatTurnHud).start_button.has_focus(), "지도 준비 저장에서 이어하면 전투 시작에 포커스")
 
 
 ## 저장이 있으면 새 게임은 그 저장의 막·스테이지를 보이는 덮어쓰기 확인을 거친다. 확인하면 처음 상태로 시작한다.

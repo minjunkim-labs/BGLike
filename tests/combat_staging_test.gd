@@ -55,7 +55,7 @@ func _run() -> void:
 	battle.call("_end_turn")
 	battle.call("_on_action_selected", "attack")
 	ck(battle.call("combat_state") == before, "준비 중 행동·턴 종료 차단")
-	bar = battle.get("staging")
+	bar = (battle.get_node("UI/TurnHud") as CombatTurnHud).staging_bar
 	start = bar.get_node("StartBattle")
 	_check_staging_bar("1-1 첫 전투")
 	GameSave.autosave = true
@@ -81,23 +81,23 @@ func _run() -> void:
 	actions.changed.emit()
 	battle.call("_restart")
 	ck(preparation.visible and not preparation.maintaining, "승리 뒤 보상 확인")
-	preparation._continue()
+	preparation.advance()
 	ck(preparation.visible and preparation.maintaining and preparation.continue_button.text == "다음 스테이지",
 		"보상 확인 뒤 정비와 다음 스테이지 버튼")
 	preparation.rewards.clear()
 	loot.bag.assign([_item("weapon"), _item("armor"), _item("potion")])
-	preparation._render()
+	preparation.refresh()
 	await _settle()
 	await _capture("02-preparation")
-	preparation._select("bag", 0)
+	preparation.select_cell("bag", 0)
 	var receive: Button = preparation.find_child("Ally0", true, false)
 	var discard: Button = preparation.find_child("DiscardItem", true, false)
 	ck(receive.text == "전사: 장착" and discard.text == "버리기"
 		and discard.get_parent() != receive.get_parent(), "장착과 버리기는 문구·배치 분리")
 	for malformed: Variant in [[], {}]:
-		ck(not preparation._can_drop_item({"owner": preparation.get_instance_id(), "index": 0,
+		ck(not preparation.can_drop_item({"owner": preparation.get_instance_id(), "index": 0,
 			"kind": malformed, "item": {}}, "weapon", 0), "타입이 다른 드래그 kind 거부")
-	ck(not preparation._can_drop_item({"owner": preparation.get_instance_id(), "index": 0,
+	ck(not preparation.can_drop_item({"owner": preparation.get_instance_id(), "index": 0,
 		"kind": "bag", "item": []}, "weapon", 0), "타입이 다른 드래그 item 거부")
 	var bag_before: Array[Dictionary] = loot.bag.duplicate(true)
 	await _drag("BagItem0", "Armor0")
@@ -120,7 +120,7 @@ func _run() -> void:
 	# #577: 칸 단위 끌기. 고른 칸 하나만 받는 쪽의 다음 빈 칸으로 간다.
 	party[0].potions.assign(["healing_potion", "oil_bottle", "healing_potion"])
 	party[1].potions.assign([])
-	preparation._render()
+	preparation.refresh()
 	await _settle()
 	await _drag("PotionSlot0_1", "PotionSlot1_2")
 	ck(party[0].potions == ["healing_potion", "healing_potion"] and party[1].potions == ["oil_bottle"],
@@ -135,14 +135,14 @@ func _run() -> void:
 	var heal_item: Dictionary = loot.make_item("healing_potion")
 	var oil_item: Dictionary = loot.make_item("oil_bottle")
 	var slot_drag: Dictionary = {"owner": preparation.get_instance_id(), "kind": "potion", "index": 0, "slot": 0, "item": heal_item}
-	ck(preparation._can_drop_item(slot_drag, "potion", 1), "끌기 시작 때와 같은 칸이면 놓을 수 있다")
+	ck(preparation.can_drop_item(slot_drag, "potion", 1), "끌기 시작 때와 같은 칸이면 놓을 수 있다")
 	slot_drag["item"] = oil_item
-	ck(not preparation._can_drop_item(slot_drag, "potion", 1), "끌기 시작 뒤 원본 칸의 물약이 바뀌면 놓지 않는다")
+	ck(not preparation.can_drop_item(slot_drag, "potion", 1), "끌기 시작 뒤 원본 칸의 물약이 바뀌면 놓지 않는다")
 	slot_drag["item"] = heal_item
 	slot_drag["slot"] = 5
-	ck(not preparation._can_drop_item(slot_drag, "potion", 1), "범위 밖 칸은 놓지 않는다")
+	ck(not preparation.can_drop_item(slot_drag, "potion", 1), "범위 밖 칸은 놓지 않는다")
 	party[1].potions.assign(["oil_bottle", "oil_bottle", "oil_bottle"])
-	preparation._render()
+	preparation.refresh()
 	await _settle()
 	await _drag("PotionSlot0_0", "Potions1")
 	ck(party[0].potions == ["healing_potion"] and party[1].potions.size() == 3, "가득 찬 대상에게는 놓지 못한다")
@@ -154,7 +154,7 @@ func _run() -> void:
 	await _mouse(empty_slot, false)
 	party[0].potions.assign([])
 	party[1].potions.assign(["healing_potion"])
-	preparation._render()
+	preparation.refresh()
 	await _settle()
 	bag_before = loot.bag.duplicate(true)
 	await _begin_drag("BagItem0")
@@ -170,7 +170,7 @@ func _run() -> void:
 	ck(loot.bag == bag_before and party[0].armor.is_empty(), "드래그 취소는 아이템 보존")
 	party[1].potions.assign(["healing_potion", "healing_potion", "healing_potion"])
 	loot.bag.append(_item("potion"))
-	preparation._render()
+	preparation.refresh()
 	await _settle()
 	bag_before = loot.bag.duplicate(true)
 	await _drag("BagItem1", "Potions1")
@@ -180,13 +180,13 @@ func _run() -> void:
 	for point: Vector2 in [Vector2(30, 30), Vector2(90, 38)]:
 		party[0].potions.assign([])
 		loot.bag.append(_item("potion"))
-		preparation._render()
+		preparation.refresh()
 		await _settle()
 		await _drag("BagItem1", "Card0", point)
 		ck(party[0].potions.size() == 1 and loot.bag.size() == 1, "초상화·HP 막대에 놓아 물약 분배")
 	# 보상 직접 수령과 꽉 찬 가방의 장착/교환 경계.
 	preparation.rewards.assign([_item("weapon")])
-	preparation._render()
+	preparation.refresh()
 	await _settle()
 	await _drag("Item0", "EmptyBag2")
 	ck(preparation.rewards.is_empty() and loot.bag.size() == 2, "보상을 빈 가방에 직접 수령")
@@ -194,11 +194,11 @@ func _run() -> void:
 	while loot.bag.size() < loot.bag_limit():
 		loot.bag.append(weapon.duplicate(true))
 	preparation.rewards.assign([weapon.duplicate(true)])
-	preparation._render()
+	preparation.refresh()
 	await _settle()
 	bag_before = loot.bag.duplicate(true)
 	var equipped: Dictionary = party[0].weapon.duplicate(true)
-	preparation._select("bag", 2)
+	preparation.select_cell("bag", 2)
 	ck((preparation.find_child("Ally0", true, false) as Button).text == "전사: 교체", "장비가 있으면 교체로 표시")
 	await _drag("Item0", "Weapon0")
 	ck(loot.bag == bag_before and preparation.rewards.size() == 1 and party[0].weapon == equipped,
@@ -206,17 +206,17 @@ func _run() -> void:
 	await _drag("BagItem2", "Weapon0")
 	ck(loot.bag.size() == loot.bag_limit() and loot.bag[2] == equipped,
 		"가방이 가득 차도 가방 장비는 이전 장비와 같은 칸 교환")
-	preparation._discard(0)
+	preparation.request_discard(0)
 	ck(preparation.discard_dialog.ok_button_text == "버리기"
 		and "되돌릴 수 없습니다" in preparation.confirmation_text.text
 		and preparation.discard_dialog.get_cancel_button().has_focus(), "버리기는 영구 제거 안내·취소 기본 선택")
 	var source: Control = preparation.find_child("Item0", true, false)
-	ck(preparation._drag_item(source, "reward", 0) == null, "확인 창에서 드래그 시작 차단")
-	ck(not preparation._can_drop_item({"owner": preparation.get_instance_id(), "kind": "reward", "index": 0,
+	ck(preparation.begin_drag(source, "reward", 0) == null, "확인 창에서 드래그 시작 차단")
+	ck(not preparation.can_drop_item({"owner": preparation.get_instance_id(), "kind": "reward", "index": 0,
 		"item": weapon}, "weapon", 1), "확인 창 중에는 드롭도 거부")
 	preparation.discard_dialog.canceled.emit()
 	preparation.rewards.clear()
-	preparation._continue()
+	preparation.advance()
 	ck(not preparation.visible and battle.get("waiting_for_start") and (battle.get("progress") as CombatActProgress).stage_index == 1,
 		"정비를 마치면 다음 스테이지 지도 준비")
 	_check_staging_bar("다음 스테이지")
@@ -366,8 +366,8 @@ func _win() -> void:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	battle.call("_restart")
-	preparation._continue()
-	preparation._continue()
+	preparation.advance()
+	preparation.advance()
 	if preparation.discard_dialog.visible:
 		preparation.discard_dialog.confirmed.emit()
 
@@ -440,6 +440,28 @@ func _test_preparation_state() -> void:
 	ck(prep_state.open(model, allies, [], false, false, false), "종료 후 상태 재오픈")
 	prep_state.close()
 	ck(not prep_state.active and prep_state.open(model, allies, [], false, false, true), "close 후 상태 재오픈")
+	# 선택·확인·드래그 payload 상태 규칙 검증(#886).
+	ck(prep_state.select_item("weapon", 0) and prep_state.has_selection()
+		and prep_state.selected_owner() == warrior, "상태 내 선택 기록 및 소유자 조회")
+	prep_state.clear_selection()
+	ck(not prep_state.has_selection() and prep_state.selected_item().is_empty(), "선택 초기화")
+	model.bag.assign([weapon.duplicate(true)])
+	prep_state.rewards.assign([potion.duplicate(true)])
+	var payload: Variant = prep_state.create_drag_payload(77, "bag", 0)
+	ck(payload is Dictionary and prep_state.can_drop_payload(77, payload, "weapon", 0)
+		and not prep_state.can_drop_payload(88, payload, "weapon", 0), "소유자 ID 기반 드래그 payload 검증")
+	ck(prep_state.create_drag_payload(77, "weapon", 0) == null, "장착 무기 드래그 payload 차단")
+	ck(prep_state.request_discard(0) and prep_state.is_confirming()
+		and prep_state.create_drag_payload(77, "bag", 0) == null
+		and not prep_state.can_drop_payload(77, payload, "weapon", 0), "폐기 확인 중 드래그·드롭 잠금")
+	ck(prep_state.confirm_pending() == CombatPreparationState.ConfirmOutcome.DISCARDED
+		and model.bag.is_empty() and not prep_state.is_confirming(), "폐기 확인 확정 처리")
+	ck(prep_state.request_continue() == CombatPreparationState.ContinueOutcome.CONFIRM_FINISH
+		and prep_state.is_confirming(), "미수령 보상 시 종료 확인 요청")
+	ck(prep_state.confirm_pending(true) == CombatPreparationState.ConfirmOutcome.FINISHED
+		and not prep_state.active and not prep_state.confirm_finish, "종료 확인 확정 및 다음 생략 반영")
+	prep_state.enable_finish_confirmation()
+	ck(prep_state.confirm_finish, "종료 확인 다시 켜기")
 	var panel: CombatPreparation = CombatPreparation.new()
 	root.add_child(panel)
 	panel.open_rewards(model, allies, [], false, false, false)

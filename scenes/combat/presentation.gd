@@ -13,19 +13,24 @@ const MELEE_ATTACK_TIME: float = 1.0 / 6.0
 const FEEDBACK_RISE: float = 12.0
 const FEEDBACK_NEAR: float = 40.0
 
+## 호스트(Battle)로부터 연출 어댑터가 조회·위임하는 콜백 묶음.
+class HostCallbacks extends RefCounted:
+	var is_replaying: Callable
+	var is_waiting_for_start: Callable
+	var get_units: Callable
+	var get_stage: Callable
+	var show_enemy_action: Callable
+	var follow_turn_tile: Callable
+	var on_victory_downed: Callable
+
+
 var _actions: CombatActions
 var _map: CombatMap
 var _hud: CombatTurnHud
 var _dice_view: CombatDiceRollView
 var _sounds: CombatSounds
 var _hit_effects: CombatHitEffects
-var _is_replaying: Callable
-var _is_waiting_for_start: Callable
-var _get_units: Callable
-var _get_stage: Callable
-var _show_enemy_action: Callable
-var _follow_turn_tile: Callable
-var _on_victory_downed: Callable
+var _callbacks: HostCallbacks = HostCallbacks.new()
 
 
 ## 기본 시간(초)을 전체 속도로 늘린 값.
@@ -40,20 +45,14 @@ static func fps(base: float) -> float:
 
 func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: CombatTurnHud,
 		dice_view: CombatDiceRollView, sounds: CombatSounds, hit_effects: CombatHitEffects,
-		callbacks: Dictionary) -> void:
+		callbacks: HostCallbacks) -> void:
 	_actions = actions
 	_map = map
 	_hud = hud
 	_dice_view = dice_view
 	_sounds = sounds
 	_hit_effects = hit_effects
-	_is_replaying = callbacks.get("is_replaying", Callable())
-	_is_waiting_for_start = callbacks.get("is_waiting_for_start", Callable())
-	_get_units = callbacks.get("get_units", Callable())
-	_get_stage = callbacks.get("get_stage", Callable())
-	_show_enemy_action = callbacks.get("show_enemy_action", Callable())
-	_follow_turn_tile = callbacks.get("follow_turn_tile", Callable())
-	_on_victory_downed = callbacks.get("on_victory_downed", Callable())
+	_callbacks = callbacks if callbacks != null else HostCallbacks.new()
 
 	actions.feedback.connect(_on_feedback)
 	actions.healed.connect(_on_healed)
@@ -76,13 +75,13 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 
 
 func _is_muted() -> bool:
-	return _is_replaying.is_valid() and bool(_is_replaying.call())
+	return _callbacks.is_replaying.is_valid() and bool(_callbacks.is_replaying.call())
 
 
 func _units() -> Array[CombatUnit]:
 	var result: Array[CombatUnit] = []
-	if _get_units.is_valid():
-		result.assign(_get_units.call())
+	if _callbacks.get_units.is_valid():
+		result.assign(_callbacks.get_units.call())
 	return result
 
 
@@ -90,7 +89,7 @@ func _units() -> Array[CombatUnit]:
 func on_turn_started(unit: CombatUnit) -> void:
 	if _is_muted():
 		return
-	if _is_waiting_for_start.is_valid() and bool(_is_waiting_for_start.call()):
+	if _callbacks.is_waiting_for_start.is_valid() and bool(_callbacks.is_waiting_for_start.call()):
 		return
 	_sounds.turn_started(unit)
 
@@ -126,8 +125,8 @@ func _on_downed(unit: CombatUnit) -> void:
 		return
 	_sounds.play(&"downed")
 	_hit_effects.play_down(unit, _map.map_to_surface(unit.cell))
-	if _on_victory_downed.is_valid():
-		_on_victory_downed.call(unit)
+	if _callbacks.on_victory_downed.is_valid():
+		_callbacks.on_victory_downed.call(unit)
 
 
 func _on_self_used(actor: CombatUnit, action: String) -> void:
@@ -187,10 +186,10 @@ func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
 	if _is_muted():
 		unit.face_toward(destination)
 		return
-	if _show_enemy_action.is_valid():
-		await _show_enemy_action.call()
+	if _callbacks.show_enemy_action.is_valid():
+		await _callbacks.show_enemy_action.call()
 	unit.face_toward(destination)
-	_sounds.play(CombatSounds.step_cue(_actions.grid, _get_stage.call(), cell))
+	_sounds.play(CombatSounds.step_cue(_actions.grid, _callbacks.get_stage.call(), cell))
 	unit.is_moving = true
 	var tween: Tween = create_tween().set_parallel()
 	var step_time: float = duration(MOVE_STEP_TIME)
@@ -202,8 +201,8 @@ func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
 	unit.position = destination
 	unit.body_offset_y = 0.0
 	unit.is_moving = false
-	if _follow_turn_tile.is_valid():
-		_follow_turn_tile.call(unit, cell)
+	if _callbacks.follow_turn_tile.is_valid():
+		_callbacks.follow_turn_tile.call(unit, cell)
 
 
 func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
@@ -211,8 +210,8 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	if _is_muted():
 		unit.face_toward(destination)
 		return
-	if _show_enemy_action.is_valid():
-		await _show_enemy_action.call()
+	if _callbacks.show_enemy_action.is_valid():
+		await _callbacks.show_enemy_action.call()
 	var step_duration: float = duration(MOVE_STEP_TIME * 2.0)
 	var apex: float = -float(_map.tile_set.tile_size.y)
 	unit.face_toward(destination)
@@ -227,8 +226,8 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	unit.position = destination
 	unit.body_offset_y = 0.0
 	unit.is_moving = false
-	if _follow_turn_tile.is_valid():
-		_follow_turn_tile.call(unit, cell)
+	if _callbacks.follow_turn_tile.is_valid():
+		_callbacks.follow_turn_tile.call(unit, cell)
 	_sounds.play(&"land")
 
 
@@ -237,8 +236,8 @@ func animate_attack(actor: CombatUnit, target: CombatUnit) -> void:
 	if _is_muted():
 		actor.face_toward(destination)
 		return
-	if _show_enemy_action.is_valid():
-		await _show_enemy_action.call()
+	if _callbacks.show_enemy_action.is_valid():
+		await _callbacks.show_enemy_action.call()
 	await animate_attack_at(actor, destination)
 
 
