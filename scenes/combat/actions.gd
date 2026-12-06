@@ -733,7 +733,7 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	if (actor == null or target == null or target.hit_points <= 0
 		or action not in CombatActionRules.UNIT_TARGET_ACTIONS
 		or (actor.is_ally == target.is_ally and action != "shove")
-		or (action == "arrow_barrage" and mini(actor.aegisal_left, _barrage_cap(actor)) < 2)
+		or (action == "arrow_barrage" and mini(actor.aegisal_left, loot.barrage_cap_for(actor)) < 2)
 		or not CombatActionRules.is_ready(actor, action)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
@@ -886,7 +886,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		if shortfall == CombatActionRules.Shortfall.MOVEMENT:
 			return tr("이동력을 이미 씀")
 		return ""
-	if action == "arrow_barrage" and mini(actor.aegisal_left, _barrage_cap(actor)) < 2:
+	if action == "arrow_barrage" and mini(actor.aegisal_left, loot.barrage_cap_for(actor)) < 2:
 		if actor.aegisal_left < 2:
 			return tr("애기살 2발 필요")
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음") if actor.fallen else tr("사거리 또는 대상 조건을 확인")
@@ -968,16 +968,10 @@ func attack(actor: CombatUnit, target: CombatUnit) -> bool:
 	return true
 
 
-func _barrage_cap(actor: CombatUnit) -> int:
-	if actor == null:
-		return 0
-	return int(actor.weapon.get("stats", {}).get("barrage_cap", 0))
-
-
 func arrow_barrage(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "arrow_barrage"):
 		return false
-	var shots: int = mini(actor.aegisal_left, _barrage_cap(actor))
+	var shots: int = mini(actor.aegisal_left, loot.barrage_cap_for(actor))
 	if shots < 2:
 		return false
 	var revision: int = resolution.revision

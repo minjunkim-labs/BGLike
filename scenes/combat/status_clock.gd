@@ -441,7 +441,7 @@ func apply_holy_veil(actor: CombatUnit) -> void:
 	var health_sides: int = actor.get_ability_sides(CombatUnit.Ability.HEALTH)
 	var rolled: int = CombatChecks.damage_roll(health_sides, _resolution.dice, actor.get_ability_modifier(CombatUnit.Ability.HEALTH))
 	var had_shield: bool = actor.shield_points > 0
-	var nolbu_granary: bool = _resolution.loot.has_effect(actor, "nolbu_granary")
+	var nolbu_granary: bool = _resolution.loot.stacks_shield_on_reapply(actor)
 	if nolbu_granary:
 		actor.shield_points = mini(actor.get_max_hit_points(), actor.shield_points + rolled)
 	else:
@@ -481,13 +481,13 @@ func apply_distraction(actor: CombatUnit, target: CombatUnit) -> void:
 func record_honor_recovery_hit(actor: CombatUnit, action: String) -> void:
 	if (not is_instance_valid(actor) or actor.hit_points <= 0 or _resolution.turns == null
 			or _resolution.turns.current_unit != actor
-			or action not in HONOR_RECOVERY_ACTIONS or not _resolution.loot.has_effect(actor, "honor_recovery")):
+			or action not in HONOR_RECOVERY_ACTIONS):
+		return
+	var heal_sides: int = _resolution.loot.honor_recovery_heal_die(actor)
+	if heal_sides <= 0:
 		return
 	actor.honor_recovery_hits += 1
 	if actor.honor_recovery_hits != 2:
-		return
-	var heal_sides: int = int(actor.weapon.get("stats", {}).get("heal_die", 0))
-	if heal_sides <= 0:
 		return
 	var rolled: int = _resolution.dice.roll(heal_sides)
 	var before: int = actor.hit_points
@@ -604,7 +604,7 @@ static func status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
 			"tooltip": TranslationServer.tr("기회 공격 면제\n이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n이번 턴 묶음이 끝나면 풀립니다.")
 		})
 	if unit.shield_points > 0:
-		var nolbu_shield: bool = CombatLoot.has_effect_for_unit(unit, "nolbu_granary")
+		var nolbu_shield: bool = CombatLoot.unit_shatters_shield_on_hit(unit)
 		var shield_label: String = (
 			TranslationServer.tr("방어막 %d (%d턴 · 피격 소멸)")
 			if nolbu_shield
@@ -640,9 +640,7 @@ static func status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
 			"label": TranslationServer.tr("팔랑크스 AC +%d") % phalanx,
 			"tooltip": TranslationServer.tr("팔랑크스 AC +%d\n%s\n인접에서 벗어나면 바로 사라집니다.") % [phalanx, phalanx_detail]
 		})
-	if CombatLoot.has_effect_for_unit(unit, CombatLoot.NINTH_LIFE):
-		var armor_text: String = CombatLoot.ninth_life_description(unit)
-		entries.append({"label": armor_text.get_slice("\n", 0), "tooltip": armor_text})
+	entries.append_array(CombatLoot.passive_status_entries(unit))
 	return entries
 
 
