@@ -91,6 +91,7 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		_resolution.busy = false
 		_resolution.changed.emit()
 		return false
+	var origin: Vector2i = prop.cell
 	actor.moving_shot_ready = false
 	_status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "attack")
@@ -103,6 +104,10 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		_roll_rock(actor, prop)
 		if _arm_moving_shot_hook.is_valid():
 			_arm_moving_shot_hook.call(actor)
+		if start_revision == _resolution.revision:
+			_resolution.prop_impacted.emit(prop.cell, prop.hit_points == 0)
+			if prop.cell != origin and start_revision == _resolution.revision:
+				_resolution.prop_impacted.emit(origin, false)
 		_resolution.busy = false
 		_resolution.changed.emit()
 		return true
@@ -137,6 +142,8 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	# 명중 callback이 전투를 다시 시작했으면 지난 전투의 상자는 아이템을 떨어뜨리지 않는다.
 	if prop.hit_points == 0 and start_revision == _resolution.revision:
 		_resolution.drop_crate_item(prop.cell)
+	if start_revision == _resolution.revision:
+		_resolution.prop_impacted.emit(prop.cell, prop.hit_points == 0)
 	_resolution.busy = false
 	_resolution.changed.emit()
 	return true

@@ -205,6 +205,7 @@ func _exit_tree() -> void:
 	actions.jump_animation = Callable()
 	actions.attack_animation = Callable()
 	actions.cell_attack_animation = Callable()
+	actions.prop_animation = Callable()
 	actions.roll_animation = Callable()
 	Engine.time_scale = 1.0
 
@@ -529,10 +530,6 @@ func _end_turn() -> void:
 func _on_action_selected(action: String) -> void:
 	var actor: CombatUnit = turns.current_unit
 	if waiting_for_start or actor == null or not actor.is_ally or actions.busy or actions.is_over() or _victory_waiting:
-		return
-	if action == "stand_up":
-		actions.stand_up(actor)
-		_update_turn_ui()
 		return
 	var command: CombatSelection.Command = selection.choose_action(actor, actions, action)
 	if not command.is_empty():
@@ -885,68 +882,19 @@ func _select_move_cell(cell: Vector2i) -> void:
 
 
 func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> void:
+	var generation: int = map.revision
+	var executed: bool = await actions.execute_command(actor, command)
+	if generation != map.revision:
+		return
 	match command.kind:
-		CombatSelection.Command.Kind.SELF:
-			if command.action == "vine_pull":
-				await actions.vine_pull(actor)
-			else:
-				actions.use_self(actor, command.action)
-			selection.finish_execution()
-		CombatSelection.Command.Kind.MOVE:
-			if await actions.move_to(actor, command.cell):
+		CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT:
+			if executed:
 				selection.finish_execution()
-		CombatSelection.Command.Kind.JUMP:
-			if await actions.jump_to(actor, command.cell):
-				selection.finish_execution()
-		CombatSelection.Command.Kind.MOVING_SHOT:
-			if await actions.moving_shot(actor, command.cell):
-				selection.finish_execution()
-		CombatSelection.Command.Kind.AIM:
-			match command.action:
-				"oil_throw", "oil_bottle":
-					actions.throw_oil(actor, command.cell, command.action)
-				"trick_arrow":
-					await actions.trick_arrow(actor, command.cell)
-				"firework_arrow":
-					await actions.firework_arrow(actor, command.cell)
+		CombatSelection.Command.Kind.SELF, CombatSelection.Command.Kind.AIM, CombatSelection.Command.Kind.FACING, CombatSelection.Command.Kind.PROP, CombatSelection.Command.Kind.TARGET:
 			selection.finish_execution()
 			selection.offer_moving_shot(actor, turns.current_unit)
-		CombatSelection.Command.Kind.FACING:
-			if command.action == "sweep":
-				await actions.sweep(actor, command.cell)
-			else:
-				await actions.whistle(actor, command.cell)
-			selection.finish_execution()
-		CombatSelection.Command.Kind.PROP:
-			var prop: CombatGrid.Prop = command.prop
-			var origin: Vector2i = prop.cell
-			var generation: int = map.revision
-			if await actions.attack_prop(actor, prop):
-				if generation != map.revision:
-					return
-				map.prop_impact(prop.cell, prop.hit_points == 0)
-				if prop.cell != origin:
-					map.prop_impact(origin, false)
-			elif generation != map.revision:
-				return
-			selection.finish_execution()
-			selection.offer_moving_shot(actor, turns.current_unit)
-		CombatSelection.Command.Kind.TARGET:
-			match command.action:
-				"attack":
-					await actions.attack(actor, command.target)
-				"arrow_barrage":
-					await actions.arrow_barrage(actor, command.target)
-				"cross_slash":
-					await actions.cross_slash(actor, command.target)
-				"steel_charge":
-					await actions.steel_charge(actor, command.target)
-				"bow_bash":
-					await actions.bow_bash(actor, command.target)
-				"shove":
-					actions.shove(actor, command.target)
-			selection.finish_execution()
-			selection.offer_moving_shot(actor, turns.current_unit)
+		CombatSelection.Command.Kind.STAND_UP:
+			pass
 	_update_turn_ui()
 
 

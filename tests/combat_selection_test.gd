@@ -61,6 +61,7 @@ func _run() -> void:
 	_test_floor_loot_hover_priority()
 	_test_prop_preview_and_confirm()
 	_test_inspection_and_reset_invariants()
+	await _test_stand_up_command()
 	for unit: CombatUnit in _created:
 		unit.free()
 	var dice_problems: Array[String] = ScriptedDice.finish()
@@ -287,3 +288,31 @@ func _test_inspection_and_reset_invariants() -> void:
 		"기본 공격 명시 선택 스냅샷은 이동·도달 윤곽을 숨기고 현재 위치 사거리만 담는다")
 	f.selection.cancel_field_selection()
 	_check(f.selection.is_default_mode(), "빈 바닥 클릭 취소는 명시적 기본 공격을 기본 모드로 되돌린다")
+
+
+func _test_stand_up_command() -> void:
+	var f: Fixture = _fixture()
+	var warrior: CombatUnit = f.units[0]
+	var enemy: CombatUnit = f.units[2]
+	_check(f.selection.choose_action(warrior, f.actions, "stand_up").is_empty(),
+		"서 있는 아군은 일어나기 명령을 반환하지 않는다")
+	warrior.fallen = true
+	warrior.movement_left = 0
+	_check(f.selection.choose_action(warrior, f.actions, "stand_up").is_empty(),
+		"이동력이 모자란 넘어진 아군은 일어나기 명령을 반환하지 않는다")
+	warrior.movement_left = warrior.get_movement()
+	f.selection.inspect(enemy)
+	var cmd: CombatSelection.Command = f.selection.choose_action(warrior, f.actions, "stand_up")
+	_check(not cmd.is_empty() and cmd.kind == CombatSelection.Command.Kind.STAND_UP and cmd.action == "stand_up"
+		and f.selection.is_default_mode() and f.selection.inspected_unit == null,
+		"넘어진 아군의 1클릭 일어나기는 STAND_UP 명령을 돌려주고 기본 선택 상태를 유지한다")
+	var ok: bool = await f.actions.execute_command(warrior, cmd)
+	var expected_movement: int = warrior.get_movement() - CombatActionRules.standing_cost(warrior.get_movement())
+	_check(ok and not warrior.fallen and warrior.movement_left == expected_movement,
+		"일어나기 명령 실행 후 넘어짐이 풀리고 이동력 절반을 소비한다")
+	_check(f.selection.choose_action(warrior, f.actions, "stand_up").is_empty(),
+		"일어난 뒤에는 일어나기 재호출이 빈 명령을 돌려준다")
+	enemy.fallen = true
+	f.turns.current_unit = enemy
+	_check(f.selection.choose_action(enemy, f.actions, "stand_up").is_empty(),
+		"적 유닛은 선택 일어나기 명령을 만들지 않는다")
