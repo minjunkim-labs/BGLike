@@ -1,6 +1,9 @@
 class_name CombatPreparationState
 extends RefCounted
-## 보상 확인과 정비 화면의 도메인 상태와 아이템 이동·폐기·종료 규칙.
+## 보상 확인과 정비 화면의 도메인 상태와 아이템 이동·폐기·종료·선택·드래그 규칙.
+
+enum ContinueOutcome { NONE, MAINTENANCE, CONFIRM_FINISH, BAG_SHORTAGE, FINISHED }
+enum ConfirmOutcome { NONE, DISCARDED, BAG_SHORTAGE, FINISHED }
 
 var loot: CombatLoot
 var party: Array[CombatUnit] = []
@@ -11,6 +14,14 @@ var active: bool = false
 var maintaining: bool = false
 var final_stage: bool = false
 var last_in_act: bool = false
+## 고른 칸: "reward"·"bag"·"weapon"·"armor"·"potion"과 보상·가방·캐릭터 번호.
+var selected_kind: String = ""
+var selected_index: int = -1
+## 고른 물약 칸 번호("potion"일 때만 뜻이 있다).
+var selected_slot: int = -1
+var confirm_finish: bool = true
+var discard_index: int = -1
+var confirming_finish: bool = false
 
 
 func open(
@@ -26,18 +37,24 @@ func open(
 	last_in_act = is_last_in_act
 	maintaining = is_maintaining
 	lost_floor_items = lost_drops
+	clear_selection()
+	cancel_confirmation()
 	active = true
 	return true
 
 
 func close() -> void:
 	active = false
+	clear_selection()
+	cancel_confirmation()
 
 
 func begin_maintenance() -> bool:
 	if not active or maintaining:
 		return false
 	maintaining = true
+	clear_selection()
+	cancel_confirmation()
 	return true
 
 
@@ -73,15 +90,104 @@ func unassigned_bag_potion_count() -> int:
 	return count
 
 
-func needs_finish_confirmation(confirm_finish: bool) -> bool:
-	return active and maintaining and not rewards.is_empty() and confirm_finish
+func needs_finish_confirmation(enabled: bool) -> bool:
+	return active and maintaining and not rewards.is_empty() and enabled
+
+
+func should_confirm_finish() -> bool:
+	return needs_finish_confirmation(confirm_finish)
+
+
+func is_confirming() -> bool:
+	return confirming_finish or discard_index >= 0
+
+
+func enable_finish_confirmation() -> void:
+	confirm_finish = true
+
+
+func cancel_confirmation() -> void:
+	discard_index = -1
+	confirming_finish = false
+
+
+func select_item(kind: String, index: int, slot: int = -1) -> bool:
+	if not active:
+		return false
+	selected_kind = kind
+	selected_index = index
+	selected_slot = slot
+	return true
+
+
+func clear_selection() -> void:
+	selected_kind = ""
+	selected_index = -1
+	selected_slot = -1
+
+
+func has_selection() -> bool:
+	return not selected_kind.is_empty()
+
+
+func selected_item() -> Dictionary:
+	return item_at(selected_kind, selected_index, selected_slot)
+
+
+func selected_owner() -> CombatUnit:
+	if selected_kind in ["reward", "bag"] or selected_index < 0 or selected_index >= party.size():
+		return null
+	return party[selected_index]
+
+
+func request_discard(index: int) -> bool:
+	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= loot.bag.size():
+		return false
+	discard_index = index
+	return true
+
+
+func request_continue() -> ContinueOutcome:
+	if not active or is_confirming():
+		return ContinueOutcome.NONE
+	if begin_maintenance():
+		return ContinueOutcome.MAINTENANCE
+	if should_confirm_finish():
+		confirming_finish = true
+		return ContinueOutcome.CONFIRM_FINISH
+	if bag_shortage() > 0:
+		return ContinueOutcome.BAG_SHORTAGE
+	if finish():
+		return ContinueOutcome.FINISHED
+	return ContinueOutcome.NONE
+
+
+func confirm_pending(skip_future_finish: bool = false) -> ConfirmOutcome:
+	if not active:
+		cancel_confirmation()
+		return ConfirmOutcome.NONE
+	if discard_index >= 0:
+		var index: int = discard_index
+		discard_index = -1
+		return ConfirmOutcome.DISCARDED if discard_bag_item(index) else ConfirmOutcome.NONE
+	if confirming_finish:
+		confirming_finish = false
+		if bag_shortage() > 0:
+			return ConfirmOutcome.BAG_SHORTAGE
+		if finish():
+			if skip_future_finish:
+				confirm_finish = false
+			return ConfirmOutcome.FINISHED
+	return ConfirmOutcome.NONE
 
 
 func finish() -> bool:
-	if not active or not maintaining or loot == null or bag_shortage() > 0:
+	if not active or not maintaining or is_confirming() or loot == null or bag_shortage() > 0:
 		return false
 	loot.bag.append_array(rewards)
 	rewards.clear()
+	clear_selection()
+	cancel_confirmation()
 	active = false
 	return true
 
@@ -122,7 +228,7 @@ func can_receive(ally: int, item: Dictionary, from_bag: bool) -> bool:
 
 
 func receive_reward(index: int, ally: int) -> bool:
-	if not active or not maintaining or loot == null or index < 0 or index >= rewards.size() \
+	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= rewards.size() \
 		or ally < 0 or ally >= party.size():
 		return false
 	if not loot.receive(party[ally], rewards[index]):
@@ -132,7 +238,7 @@ func receive_reward(index: int, ally: int) -> bool:
 
 
 func store_reward(index: int) -> bool:
-	if not active or not maintaining or loot == null or index < 0 or index >= rewards.size() \
+	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= rewards.size() \
 		or loot.bag.size() >= bag_limit():
 		return false
 	loot.bag.append(rewards.pop_at(index))
@@ -140,26 +246,26 @@ func store_reward(index: int) -> bool:
 
 
 func receive_from_bag(index: int, ally: int) -> bool:
-	if not active or not maintaining or loot == null or ally < 0 or ally >= party.size():
+	if not active or not maintaining or is_confirming() or loot == null or ally < 0 or ally >= party.size():
 		return false
 	return loot.receive_from_bag(party[ally], index)
 
 
 func unequip_armor(ally: int) -> bool:
-	if not active or not maintaining or loot == null or ally < 0 or ally >= party.size():
+	if not active or not maintaining or is_confirming() or loot == null or ally < 0 or ally >= party.size():
 		return false
 	return loot.unequip_armor(party[ally])
 
 
 func transfer_potion(source: int, target: int, slot: int = -1) -> bool:
-	if not active or not maintaining or loot == null or source < 0 or source >= party.size() \
+	if not active or not maintaining or is_confirming() or loot == null or source < 0 or source >= party.size() \
 		or target < 0 or target >= party.size():
 		return false
 	return loot.transfer_potion(party[source], party[target], slot)
 
 
 func discard_bag_item(index: int) -> bool:
-	if not active or not maintaining or loot == null or index < 0 or index >= loot.bag.size():
+	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= loot.bag.size():
 		return false
 	loot.bag.remove_at(index)
 	return true
@@ -169,7 +275,7 @@ func can_drop(
 	source_kind: String, source_index: int, source_item: Dictionary,
 	target_kind: String, target_index: int, source_slot: Variant = -1
 ) -> bool:
-	if not active or not maintaining or loot == null:
+	if not active or not maintaining or is_confirming() or loot == null:
 		return false
 	if source_kind in ["reward", "bag"]:
 		var items: Array[Dictionary] = rewards if source_kind == "reward" else loot.bag
@@ -210,3 +316,26 @@ func apply_drop(
 		"potion":
 			return transfer_potion(source_index, target_index, int(source_slot))
 	return false
+
+
+func create_drag_payload(owner_id: int, kind: String, index: int, slot: int = -1) -> Variant:
+	if not active or not maintaining or is_confirming() or kind == "weapon":
+		return null
+	var item: Dictionary = item_at(kind, index, slot)
+	if item.is_empty():
+		return null
+	return {"owner": owner_id, "kind": kind, "index": index, "slot": slot, "item": item.duplicate(true)}
+
+
+func can_drop_payload(owner_id: int, data: Variant, target_kind: String, target_index: int) -> bool:
+	if not active or not maintaining or is_confirming() or not data is Dictionary \
+		or data.get("owner") != owner_id or not data.get("index") is int \
+		or not data.get("kind") is String or not data.get("item") is Dictionary:
+		return false
+	return can_drop(data.kind, data.index, data.item, target_kind, target_index, data.get("slot"))
+
+
+func apply_drop_payload(owner_id: int, data: Variant, target_kind: String, target_index: int) -> bool:
+	if not can_drop_payload(owner_id, data, target_kind, target_index):
+		return false
+	return apply_drop(data.kind, data.index, data.item, target_kind, target_index, data.get("slot"))

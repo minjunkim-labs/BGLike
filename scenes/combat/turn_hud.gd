@@ -9,6 +9,7 @@ signal end_turn_requested
 signal action_selected(action: String)
 signal reaction_selected(use_reaction: bool)
 signal restart_requested
+signal start_battle_requested
 
 # Space는 적 턴 가속 키다. 반응 확인 창의 포커스된 버튼을 누르지 않는다.
 class SpaceBlocker extends Node:
@@ -122,6 +123,9 @@ var _reflex_prompt_label: Label = Label.new()
 var reflex_skip_button: Button = Button.new()
 ## 기름에서 넘어진 아군이 자기 턴에 이동력을 내고 일어나는 버튼(#500 2a). 턴 종료 버튼 바로 위에 둔다.
 var stand_button: Button = Button.new()
+## 전투 시작 전 지도 준비 하단 막대와 시작 버튼.
+var staging_bar: HBoxContainer
+var start_button: Button
 ## 유닛 패널의 AC와 팔랑크스 상태를 위치로 계산한다. 없으면 유닛 AC만 보인다.
 var grid: CombatGrid
 
@@ -152,6 +156,22 @@ static func slot_width(available: float, count: int) -> int:
 
 func is_reaction_open() -> bool:
 	return reaction_dialog.visible or reflex_banner.visible
+
+
+func is_result_open() -> bool:
+	return $Result.visible
+
+
+func set_staging(waiting: bool) -> void:
+	staging_bar.visible = waiting
+	if waiting:
+		round_label.text = tr("전투 준비")
+	$Skills.visible = not waiting
+	end_button.visible = not waiting
+
+
+func focus_start_battle() -> void:
+	start_button.grab_focus()
 
 
 func feedback_obstacles() -> Array[Rect2]:
@@ -212,6 +232,7 @@ func _ready() -> void:
 	stand_button.pressed.connect(func() -> void: action_selected.emit("stand_up"))
 	add_child(stand_button)
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
+	_build_staging()
 	_build_ability_slots()
 	_build_passives()
 	for index: int in range(CombatActionRules.GROUPS.size()):
@@ -335,6 +356,31 @@ func _build_reflex_banner() -> void:
 	reflex_skip_button.pressed.connect(_finish_reaction.bind(false))
 	row.add_child(reflex_skip_button)
 	add_child(reflex_banner)
+
+
+## 전투 시작 전 지도 확인용 하단 막대와 시작 버튼.
+func _build_staging() -> void:
+	staging_bar = HBoxContainer.new()
+	staging_bar.name = "Staging"
+	staging_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	staging_bar.offset_left = 8
+	staging_bar.offset_right = -8
+	staging_bar.offset_top = -58
+	staging_bar.offset_bottom = -8
+	staging_bar.add_theme_constant_override("separation", 8)
+	staging_bar.visible = false
+	add_child(staging_bar)
+	var hint: Label = Label.new()
+	hint.text = tr("전투 준비 · 지형과 적을 확인하고 전투를 시작합니다.")
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	staging_bar.add_child(hint)
+	start_button = Button.new()
+	start_button.name = "StartBattle"
+	start_button.text = tr("전투 시작")
+	start_button.custom_minimum_size.x = 96
+	start_button.add_theme_font_size_override("font_size", 14)
+	start_button.pressed.connect(func() -> void: start_battle_requested.emit())
+	staging_bar.add_child(start_button)
 
 
 ## 유닛 패널의 2열 3줄 능력치 칸 6개를 만든다(#795, #824).

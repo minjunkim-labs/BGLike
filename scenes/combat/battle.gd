@@ -68,8 +68,6 @@ var _victory_waiting: bool = false
 var _last_kill_slowmo: bool = false
 var _last_kill_slowmo_left: float = 0.0
 var _victory_revision: int = 0
-var staging: HBoxContainer
-var start_button: Button
 
 var hit_effects: CombatHitEffects
 var sounds: CombatSounds
@@ -101,26 +99,6 @@ func _ready() -> void:
 	$UI.add_child(preparation)
 	preparation.finished.connect(_finish_preparation)
 	preparation.changed.connect(func() -> void: _save_pending = true)
-	staging = HBoxContainer.new()
-	staging.name = "Staging"
-	staging.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	staging.offset_left = 8
-	staging.offset_right = -8
-	staging.offset_top = -58
-	staging.offset_bottom = -8
-	staging.add_theme_constant_override("separation", 8)
-	hud.add_child(staging)
-	var hint: Label = Label.new()
-	hint.text = tr("전투 준비 · 지형과 적을 확인하고 전투를 시작합니다.")
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	staging.add_child(hint)
-	start_button = Button.new()
-	start_button.name = "StartBattle"
-	start_button.text = tr("전투 시작")
-	start_button.custom_minimum_size.x = 96
-	start_button.add_theme_font_size_override("font_size", 14)
-	start_button.pressed.connect(start_battle)
-	staging.add_child(start_button)
 
 	hud.unit_selected.connect(_on_unit_selected)
 	hud.unit_hovered.connect(_on_unit_hovered)
@@ -128,6 +106,7 @@ func _ready() -> void:
 	hud.action_selected.connect(_on_action_selected)
 	hud.reaction_selected.connect(actions.resolve_reaction)
 	hud.restart_requested.connect(_restart)
+	hud.start_battle_requested.connect(start_battle)
 	pause_menu.give_up_confirmed.connect(_give_up)
 	actions.changed.connect(_on_actions_changed)
 	actions.logged.connect(hud.add_log)
@@ -138,15 +117,15 @@ func _ready() -> void:
 	presentation = CombatPresentation.new()
 	presentation.name = "Presentation"
 	add_child(presentation)
-	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, {
-		"is_replaying": _replaying,
-		"is_waiting_for_start": func() -> bool: return waiting_for_start,
-		"get_units": func() -> Array[CombatUnit]: return units,
-		"get_stage": func() -> CombatStage: return stages[progress.stage_index],
-		"show_enemy_action": _show_enemy_action,
-		"follow_turn_tile": _follow_turn_tile,
-		"on_victory_downed": _on_victory_downed,
-	})
+	var presentation_callbacks: CombatPresentation.HostCallbacks = CombatPresentation.HostCallbacks.new()
+	presentation_callbacks.is_replaying = _replaying
+	presentation_callbacks.is_waiting_for_start = func() -> bool: return waiting_for_start
+	presentation_callbacks.get_units = func() -> Array[CombatUnit]: return units
+	presentation_callbacks.get_stage = func() -> CombatStage: return stages[progress.stage_index]
+	presentation_callbacks.show_enemy_action = _show_enemy_action
+	presentation_callbacks.follow_turn_tile = _follow_turn_tile
+	presentation_callbacks.on_victory_downed = _on_victory_downed
+	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, presentation_callbacks)
 	actions.reaction_requested.connect(_on_reaction_requested)
 	# UI 밖(검사 스크립트 등)에서 반응을 결정해도 열린 반응 창을 닫는다. 이미 닫혔으면 아무 일도 없다.
 	actions.reaction_decided.connect(func(_use_reaction: bool) -> void: hud.hide_reaction())
@@ -159,7 +138,7 @@ func _ready() -> void:
 		_apply_save_plan(plan)
 		# 새 스테이지 진입과 같이 전투 준비 화면이면 `전투 시작`에 포커스를 둔다.
 		if waiting_for_start and not preparation.visible:
-			start_button.grab_focus()
+			hud.focus_start_battle()
 	else:
 		_start_stage(true)
 
@@ -256,7 +235,7 @@ func _start_stage(restore_act: bool) -> void:
 		var prop: CombatGrid.Prop = actions.create_prop(cell, "rock")
 		assert(prop != null, "바위 시작 칸이 유효하지 않습니다: %s %s" % [stage.resource_path, cell])
 	_update_turn_ui()
-	start_button.grab_focus()
+	hud.focus_start_battle()
 
 
 func start_battle() -> void:
@@ -782,7 +761,7 @@ func _ally_input_open() -> bool:
 	var actor: CombatUnit = turns.current_unit
 	return (not waiting_for_start and actor != null and actor.is_ally and not actions.busy and not actions.is_over()
 		and not _victory_waiting
-		and not hud.is_reaction_open() and not hud.get_node("Result").visible and not preparation.visible)
+		and not hud.is_reaction_open() and not hud.is_result_open() and not preparation.visible)
 
 
 ## 방향 동작(휩쓸기·효시)의 클릭이 가리키는 방향 칸. 인접 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
@@ -1135,11 +1114,7 @@ func _update_turn_ui() -> void:
 	elif preview.inspected_unit != null:
 		hud.show_unit(preview.inspected_unit)
 	hud.refresh_actions(actions, "" if selection.is_default_mode() else preview.selected_action, _last_ally)
-	staging.visible = waiting_for_start
-	if waiting_for_start:
-		hud.get_node("Round").text = tr("전투 준비")
-	hud.get_node("Skills").visible = not waiting_for_start
-	hud.get_node("EndTurn").visible = not waiting_for_start
+	hud.set_staging(waiting_for_start)
 	hud.show_move_mode(preview.show_move_mode)
 	if not preview.target_note.is_empty():
 		hud.show_target_note(preview.target_note)

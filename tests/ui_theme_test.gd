@@ -269,7 +269,7 @@ func _check_text_layout() -> void:
 		await process_frame
 		_audit_text(preparation, size, "정비")
 	_check_font_audit(preparation, "정비")
-	preparation.call("_select", "weapon", 0)
+	preparation.select_cell("weapon", 0)
 	await process_frame
 	_check(_panel_is(preparation.detail_panel, "HudAccentFrame"), "칸을 고른 상세 패널은 HudAccentFrame")
 	_check_prep_focus(preparation)

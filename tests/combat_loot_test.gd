@@ -938,7 +938,7 @@ func _test_armor_unequip_scene() -> void:
 			await _click(blocked)
 		# 비활성 버튼은 pressed를 내지 않으므로 화면 처리기의 거절도 직접 확인한다.
 		# 승리로 올라간 파티 레벨 1이 궁수 최대 HP를 4 늘렸다(#477).
-		preparation._unequip_armor(1)
+		preparation.unequip_armor(1)
 		_check(party[1].armor == archer_armor and party[1].hit_points == archer_hit_points + 4
 			and loot.bag.size() == 12, "가득 찬 가방에서 해제 입력은 방어구·HP·가방 보존")
 		await _check_preparation_focus_tooltips(preparation)
@@ -1488,7 +1488,7 @@ func _check_preparation_focus_tooltips(preparation: CombatPreparation) -> void:
 		await _check_focus_tooltip(preparation, "Ally1", screen, size, "ui_up", true)
 		# 넘기기: 전사가 물약 한 칸을 가지면 그 칸을 고르고 ↑로 궁수에게 넘기기(가득 차 꺼짐)에 간다.
 		preparation.party[0].potions.assign(["healing_potion"])
-		preparation._render()
+		preparation.refresh()
 		(preparation.find_child("PotionSlot0_0", true, false) as Control).grab_focus()
 		await _action("ui_accept")
 		preparation.continue_button.grab_focus()
@@ -1501,7 +1501,7 @@ func _check_preparation_focus_tooltips(preparation: CombatPreparation) -> void:
 	await _move_mouse(transfer.get_global_rect().get_center())
 	await create_timer(0.8).timeout
 	_check(_tooltip_rect(preparation, transfer.tooltip_text).has_area(), "꺼진 넘기기 버튼의 호버 설명")
-	preparation._discard(0)
+	preparation.request_discard(0)
 	await process_frame
 	await process_frame
 	_check(preparation.discard_dialog.visible and not _tooltip_rect(preparation, transfer.tooltip_text).has_area(),
@@ -2086,7 +2086,7 @@ func _test_archer_unique_preparation_ui() -> void:
 
 	# 기존 오죽 통아 각궁(2발) 장착 중 새 오죽 통아 각궁(4발) 비교 시에도 raw barrage_cap 미노출
 	archer.weapon = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
-	prep._render()
+	prep.refresh()
 	await process_frame
 	(prep.content.find_child("Item3", true, false) as Button).pressed.emit()
 	await process_frame
