@@ -861,6 +861,29 @@ func _test_status_clock() -> void:
 		and not CombatStatusClock.is_valid_cross_state([[0, 1, false]], saved_units, [0, 1]),
 		"시계 슬롯과 기절 출처 교차 검증")
 	_check(archer.hit_points > 0, "유닛 fixture 유지")
+	# 과부하 화상 부여 루프 중 전투가 재초기화되면 남은 대상에 화상이나 로그를 남기지 않고 중단한다.
+	var r: Fixture = _fixture()
+	var robot: CombatUnit = r.units[2]
+	robot.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	robot.cell = Vector2i(4, 4)
+	robot.hit_points = robot.overload_threshold()
+	robot.overloaded = true
+	r.units[0].cell = Vector2i(3, 4)
+	r.units[1].cell = Vector2i(5, 4)
+	r.actions.dice = _dice_for([], [])
+	r.logs.clear()
+	var triggered: Array[CombatUnit] = []
+	var restart_on_burn: Callable = func(target: CombatUnit, kind: String) -> void:
+		if kind == "burn":
+			triggered.append(target)
+			r.actions.initialize([r.units[3]], CombatTurns.new())
+	r.actions.status_applied.connect(restart_on_burn)
+	r.actions.status_clock.on_turn_started(robot)
+	r.actions.status_applied.disconnect(restart_on_burn)
+	_check(triggered == [r.units[0]] and r.units[0].get_status_count("burn") == 1
+		and r.units[1].get_status_count("burn") == 0
+		and not r.logs.any(func(line: String) -> bool: return "화상 부여" in line),
+		"과부하 화상 부여 중 revision이 바뀌면 남은 대상 처리와 로그를 즉시 중단")
 
 
 func _floor_item(f: Fixture, kind_index: int = 0) -> Dictionary:

@@ -129,7 +129,6 @@ static func clear_on_stage_start(unit: CombatUnit) -> void:
 
 ## 해제 정책 3b: 턴 시작 순서에 따라 시계 슬롯 처리 → 기절·넘어짐·은신 해제 → 과부하·장판·화상/독 틱 → 기간 감소 → 과부하 화상 부여.
 func on_turn_started(unit: CombatUnit) -> void:
-	var units: Array[CombatUnit] = _resolution.units
 	# 쓰러진 시전자의 자리는 이 유닛 바로 앞이라 이 유닛의 시작보다 먼저 줄인다.
 	for slot: ClockSlot in _clock_slots.duplicate():
 		if slot.anchor == unit:
@@ -192,18 +191,26 @@ func on_turn_started(unit: CombatUnit) -> void:
 	if start_revision == _resolution.revision and not _resolution.is_over() and unit.hit_points > 0:
 		decrease_durations(unit)
 	# 6-1의 7번: 기간 감소 뒤에 걸어 새 화상이 기간 2를 온전히 가진다.
-	if unit.overloaded and unit.kind in SCRAP_ROBOTS and unit.hit_points > 0 and unit in units and not _resolution.is_over():
-		_emit_overload_burn(unit)
-	_resolution.changed.emit()
+	if (unit.overloaded and unit.kind in SCRAP_ROBOTS and _resolution.is_same_combat(unit, start_revision)
+			and unit.hit_points > 0 and not _resolution.is_over()):
+		_emit_overload_burn(unit, start_revision)
+	if start_revision == _resolution.revision:
+		_resolution.changed.emit()
 
 
 ## 과부하 고철로봇이 반경 1(높이 차 1 이하)의 모든 유닛에게 판정 없이 화상 1중첩을 건다.
-func _emit_overload_burn(robot: CombatUnit) -> void:
+func _emit_overload_burn(robot: CombatUnit, start_revision: int) -> void:
 	for target: CombatUnit in _resolution.units.duplicate():
-		if target == robot or not _resolution.grid.are_adjacent(robot.cell, target.cell) or _resolution.is_over():
+		if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
+			return
+		if target == robot or not _resolution.grid.are_adjacent(robot.cell, target.cell):
 			continue
 		if apply_status(robot, target, "burn"):
+			if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
+				return
 			_resolution.logged.emit(tr("%s 과부하: %s 화상 부여") % [robot.get_display_name(), target.get_display_name()])
+			if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
+				return
 			_resolution.feedback.emit(target, tr("화상"))
 
 

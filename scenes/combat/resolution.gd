@@ -1,8 +1,6 @@
 class_name CombatResolution
 extends RefCounted
-## 피해·회복·착지·전투 불능·상태 부여·내성굴림 등 전투 해결 커널과 공유 상태를 소유한다.
-
-const POISON_DC: int = 4
+## 피해·회복·착지·전투 불능·내성굴림 등 전투 해결 커널과 공유 상태를 소유한다.
 
 signal changed
 signal logged(message: String)

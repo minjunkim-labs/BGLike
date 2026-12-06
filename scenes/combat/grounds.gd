@@ -68,7 +68,7 @@ static func connected(start: Vector2i, oil_cells: Array[Vector2i]) -> Array[Vect
 	return found
 
 
-func bind(resolution: CombatResolution, status_clock: CombatStatusClock = null) -> void:
+func bind(resolution: CombatResolution, status_clock: CombatStatusClock) -> void:
 	_resolution = resolution
 	_status_clock = status_clock
 
