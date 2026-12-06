@@ -306,7 +306,7 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	warrior.shield_points = 10
 	warrior.shield_turns = 3
 	f.logs.clear()
-	f.actions._damage(warrior, 4)
+	f.actions.resolution.damage(warrior, 4)
 	_check(warrior.hit_points == 15 and warrior.shield_points == 0 and warrior.shield_turns == 0,
 		"4·16번: 방어막 10에서 피해 4 → HP 유지, 방어막 0, 남은 기간 0")
 	_check(f.logs.any(func(line: String) -> bool: return "방어막 소멸(남은 6)" in line),
@@ -316,7 +316,7 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	warrior.shield_points = 3
 	warrior.shield_turns = 2
 	f.logs.clear()
-	f.actions._damage(warrior, 8)
+	f.actions.resolution.damage(warrior, 8)
 	_check(warrior.hit_points == 10 and warrior.shield_points == 0 and warrior.shield_turns == 0,
 		"4·16번: 방어막 3에서 피해 8 → 방어막 0, HP 5 감소(15→10), 남은 기간 0")
 	_check(f.logs.any(func(line: String) -> bool: return "남은 방어막 0" in line)
@@ -390,7 +390,7 @@ func _test_05_nolbu_damage_sources() -> void:
 	w_fall.shield_turns = 3
 	fall_f.actions.grid.heights[w_fall.cell] = 3
 	fall_f.actions.grid.heights[Vector2i(4, 5)] = 0
-	fall_f.actions._land(w_fall, Vector2i(4, 5))
+	fall_f.actions.resolution.land(w_fall, Vector2i(4, 5))
 	_check(w_fall.hit_points == 15 and w_fall.shield_points == 0 and w_fall.shield_turns == 0
 		and fall_f.logs.any(func(line: String) -> bool: return "방어막 소멸" in line),
 		"5번: 낙하 피해(낙차 3)가 놀부네 곳간 방어막을 소멸시킴")
@@ -403,7 +403,7 @@ func _test_05_nolbu_damage_sources() -> void:
 	w_pit.shield_points = 10
 	w_pit.shield_turns = 3
 	pit_f.actions.grid.pits.append(Vector2i(4, 5))
-	pit_f.actions._land(w_pit, Vector2i(4, 5))
+	pit_f.actions.resolution.land(w_pit, Vector2i(4, 5))
 	_check(w_pit.hit_points == 0 and w_pit.shield_points == 0 and w_pit.shield_turns == 0
 		and not pit_f.logs.any(func(line: String) -> bool: return "방어막 소멸" in line),
 		"5번: 낭떠러지 낙사는 방어막 흡수·소멸 규칙을 거치지 않고 전투 불능")

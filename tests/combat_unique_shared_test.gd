@@ -54,11 +54,11 @@ func _run() -> void:
 	var enemy: CombatUnit = actions.units[2]
 	actions.apply_status(enemy, warrior, "burn")
 	actions.apply_status(enemy, warrior, "poison")
-	actions._damage(archer, archer.hit_points)
+	actions.resolution.damage(archer, archer.hit_points)
 	_check(CombatLoot.ninth_life_used(archer.armor) and archer.hit_points == ceili(archer_base_hp / 2.0)
 		and not CombatLoot.ninth_life_used(warrior.armor),
 		"같은 아이템의 두 인스턴스는 각각 한 번 작동한다.")
-	actions._damage(archer, archer.hit_points)
+	actions.resolution.damage(archer, archer.hit_points)
 	warrior.hit_points = 1
 	actions.dice = ScriptedDice.new([4], [4])
 	actions._on_turn_started(warrior)
@@ -99,11 +99,11 @@ func _run() -> void:
 	warrior.armor = loot.make_item(name)
 	var unspent_state: Dictionary = battle.combat_state()
 	_check(battle.restore_combat(unspent_state), "미사용 장비가 들어 있는 전투 상태를 읽는다.")
-	actions._damage(warrior, warrior.hit_points)
+	actions.resolution.damage(warrior, warrior.hit_points)
 	_check(CombatLoot.ninth_life_used(warrior.armor)
 		and not CombatLoot.ninth_life_used(unspent_state["units"][0]["armor"]),
 		"부활 소모가 복원에 사용한 원본 상태를 바꾸지 않는다.")
-	actions._damage(warrior, warrior.hit_points)
+	actions.resolution.damage(warrior, warrior.hit_points)
 	_check(warrior.hit_points == 0, "사용됨 방어구는 다시 부활시키지 않는다.")
 	archer.armor = loot.make_item(name)
 	_check(loot.unequip_armor(warrior) and CombatLoot.ninth_life_used(loot.bag.back()),
@@ -114,7 +114,7 @@ func _run() -> void:
 		"사용됨 방어구를 가방에서 버릴 수 있다.")
 	var pit: Vector2i = archer.cell + Vector2i(1, 0)
 	actions.grid.pits.append(pit)
-	actions._land(archer, pit)
+	actions.resolution.land(archer, pit)
 	_check(archer.hit_points == 0 and not CombatLoot.ninth_life_used(archer.armor),
 		"낭떠러지 낙사는 부활을 쓰지 않는다.")
 	_test_rock_preview()
@@ -165,7 +165,7 @@ func _test_rock_preview() -> void:
 		"소모된 방어구는 바위의 패배와 기절 위험 미리보기에 영향을 주지 않는다.")
 	target.armor["stats"]["used"] = 0
 	actions.grid.heights[Vector2i(5, 3)] = 5
-	actions._land(target, Vector2i(6, 3))
+	actions.resolution.land(target, Vector2i(6, 3))
 	_check(CombatLoot.ninth_life_used(target.armor) and target.hit_points > 0,
 		"높이 차가 있는 바닥으로 떨어져 치명 피해를 받으면 부활한다.")
 	attacker.free()

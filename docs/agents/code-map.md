@@ -29,6 +29,7 @@
 | `scenes/combat/dice_roll_view.gd` | `CombatDiceRollView` | 머리 위 주사위 굴림 UI·연출 |
 | `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름 장판, 점화·나무 불탐·저장 검증 |
 | `scenes/combat/props.gd` | `CombatProps` | 나무 상자·바위 생성·공격·바위 굴리기 |
+| `scenes/combat/resolution.gd` | `CombatResolution` | 피해·회복·착지·전투 불능·내성굴림 해결 커널 |
 | `scenes/combat/floor_loot.gd` | `CombatFloorLoot` | 상자 드랍 바닥 아이템·줍기 |
 | `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방 |
 | `scenes/combat/preparation.gd` | `CombatPreparation` | 승리 뒤 보상·정비 화면 UI |
