@@ -20,7 +20,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 원본은 내장 `image_gen`으로 제작한다. 기준 시안을 고른 뒤 같은 유닛의 전체 상태·방향 시트를 한 번에 생성한다. 좌우 프레임을 따로 그리도록 요청한다. 개별 프레임을 엔진의 좌우 반전으로 대체하지 않는다. 시트는4열×3행이다. 행은 idle/move/attack이다. 열은 right000/right001/left000/left001이다.
 
-시트를 자르고 공통 배율로 nearest-neighbor 축소한다. 픽셀을 새로 그리는 후처리는 하지 않는다. 최종 프레임은64×64 RGBA다. 발밑 기준점은(32,56)이다. 새끼 거미는 최대48×30, 다른 유닛은 최대60×56 안에 들어간다. 같은 유닛은 모든 프레임에 같은 축소 배율을 쓴다. 개별 캔버스를 잘라내서 납품하지 않는다.
+시트를 자르고 공통 배율로 nearest-neighbor 축소한다. 픽셀을 새로 그리는 후처리는 하지 않는다. 최종 프레임은64×64 RGBA다. 발밑 기준점은(32,56)이다. 새끼 거미·돌멩이 요정은 최대48×30, 마법사는 최대52×42, 다른 유닛은 최대60×56 안에 들어간다. 같은 유닛은 모든 프레임에 같은 축소 배율을 쓴다. 개별 캔버스를 잘라내서 납품하지 않는다.
 
 사용자는2026-10-21에32px 결과의 가독성과 선명도 개선을 요청했다. [#194 결정](https://github.com/minjunkim-labs/BGLike/issues/194#issuecomment-6305982882)에 따라 원본에서64px로 재추출한다. 32px를 두 배로 확대한 파일을 납품하지 않는다. Sprite scale0.5로 기존 논리 표시 크기와 피벗(16,28)을 유지한다. 기본 레이아웃640×360, 창1280×720, Nearest와 정수 배율을 유지한다. `canvas_items`는2D와 글꼴을 실제 창 해상도에서 렌더한다. 따라서1280×720에서64px 이미지의 세부를 보존한다. 640×360의 축소 화면에서는 같은 세부를 모두 구분할 수 없다. 그래서 [#263](https://github.com/minjunkim-labs/BGLike/issues/263)에서 정한 최소 창은1280×720이다([해상도 ADR](../adr/0002-resolution.md)). [Godot 공식 렌더 설명](https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html)을 따른다.
 
@@ -289,6 +289,22 @@ python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/
 ```
 
 모양·길이·색이 보기 좋은지, 0.7 계수에서 답답하지 않은지는 사람이 판단한다. 이 작업에서는 원본 화면 캡처를 만들지 못했다.
+
+## 마법사 연출 (#705)
+
+[#705](https://github.com/minjunkim-labs/BGLike/issues/705), 2026-12-08([도트 작업 지시서](../planning/dev-request-mage-sprite.md) 3-5절): 마법사 기본 공격 투사체(쐐기돌)와 갈라진 대지 열림·닫힘 연출은 [스킬 효과](#스킬-효과-634)와 같이 표준 라이브러리 Python(`draw_mage_effects.py`)으로 직접 찍어 만든다. 알파 0/255·2px 여백·`encode_png` 재사용으로 같은 명령이 같은 바이트를 만든다.
+
+| 효과 | 용도 | 캔버스·프레임 | 놓는 곳 |
+|---|---|---|---|
+| 쐐기돌 `keystone` | 기본 공격 곡사 투사체 | 32×32, 4 | 시전자에서 목표 칸으로 곡사 비행 |
+| 갈라진 대지 열림 `fissure_open` | 낭떠러지 생성 순간 | 64×64, 4 | 바뀌는 칸 표면 중앙 |
+| 갈라진 대지 닫힘 `fissure_close` | 집중 종료 복구 순간 | 64×64, 4 | 복구되는 칸 표면 중앙 |
+
+규격은 `mage_effect_generation.json`에 기록한다.
+
+```sh
+python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art/effects
+```
 
 ## 주사위
 

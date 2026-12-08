@@ -166,7 +166,8 @@
       "generation_files": [
         "mage_seed_1796722185573.jpg",
         "mage_sheet_1796722277016.jpg"
-      ]
+      ],
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), enclosed white-hole removal (RGB >= 240), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 150, max-min <= 35) before normalize_units.py."
     }
   ]
 }
