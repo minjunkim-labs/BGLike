@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | `scenes/title.gd` | `TitleScreen` | 타이틀 화면, 새 게임·이어하기·테스트 진입 |
 | `scenes/title_backdrop.gd` | `TitleBackdrop` | 타이틀 1-1 정지 배경 조합 |
+| `scenes/party_select.gd` | `PartySelect` | 새 게임 캐릭터 2명 선택 화면(직업 3명 이상일 때만, #704) |
 | `scenes/pause_menu.gd` | `PauseMenu` | 전투·정비 중 Esc·Start 일시정지 메뉴 |
 | `scenes/settings.gd` | `SettingsScreen` | 음량·창 모드·화면 맞춤 설정 UI |
 | `scenes/help.gd` | `HelpScreen` | 주제별 8탭 도움말 화면 |

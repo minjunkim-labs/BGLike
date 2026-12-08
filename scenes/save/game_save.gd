@@ -1,11 +1,11 @@
 class_name GameSave
 extends RefCounted
 ## 자동 저장 한 슬롯. 파일은 8바이트 머리(MAGIC, 형식 버전)와 Variant 바이너리 본문이다 (docs/adr/0003).
-## 본문은 {act, stage, sections}다. 전투·정비 저장은 자기 상태를 sections에 이름별로 넣는다.
+## 본문은 {act, stage, sections}다. 전투·정비 저장은 자기 상태를, 새 게임에서 고른 파티는 `party`를 sections에 이름별로 넣는다.
 
 const MAGIC: String = "BGLS"
 ## 본문 모양을 호환되지 않게 바꾸면 올린다. 다른 버전의 파일은 읽지 않는다.
-const FORMAT_VERSION: int = 20
+const FORMAT_VERSION: int = 21
 const HEADER_SIZE: int = 8
 
 ## 테스트는 다른 경로로 바꾼다.

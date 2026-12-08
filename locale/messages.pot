@@ -38,6 +38,7 @@
 # res://scenes/help.gd
 # res://scenes/help.tscn
 # res://scenes/main.tscn
+# res://scenes/party_select.gd
 # res://scenes/pause_menu.gd
 # res://scenes/pause_menu.tscn
 # res://scenes/save/game_save.gd
@@ -2477,4 +2478,40 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "아홉 번째 목숨: %s 부활 · HP %d"
+msgstr ""
+
+#: scenes/combat/unit_definitions.gd
+msgid "탱커"
+msgstr ""
+
+#: scenes/combat/unit_definitions.gd
+msgid "정식 검술을 익힌 명예로운 귀족 지휘관"
+msgstr ""
+
+#: scenes/combat/unit_definitions.gd
+msgid "딜러"
+msgstr ""
+
+#: scenes/combat/unit_definitions.gd
+msgid "서툰 마법 화살을 쏘는 말괄량이 활잡이"
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "캐릭터 선택"
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "시작"
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "도트 준비 중"
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요."
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "함께할 캐릭터 2명을 고르세요."
 msgstr ""

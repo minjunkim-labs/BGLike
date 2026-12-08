@@ -2,10 +2,15 @@ class_name CombatUnitDefinitions
 extends RefCounted
 ## 아군 직업과 몬스터의 고정 수치·특성·고유 동작 정의.
 
+## 파티 인원. 직업이 늘어도 2인 체제다(docs/planning/dev-request-party-select.md).
+const PARTY_SIZE: int = 2
+
 static var ALLY_WARRIOR: Dictionary = {
 	"abilities": [20, 8, 6, 4, 8, 12],
 	"name": TranslationServer.tr("아군 전사"),
 	"short_name": TranslationServer.tr("전사"),
+	"role": TranslationServer.tr("탱커"),
+	"concept": TranslationServer.tr("정식 검술을 익힌 명예로운 귀족 지휘관"),
 	"art_id": "warrior",
 	"attack_ability": CombatUnit.Ability.STRENGTH,
 	"is_ranged": false,
@@ -22,6 +27,8 @@ static var ALLY_ARCHER: Dictionary = {
 	"abilities": [6, 12, 20, 6, 4, 8],
 	"name": TranslationServer.tr("아군 궁수"),
 	"short_name": TranslationServer.tr("궁수"),
+	"role": TranslationServer.tr("딜러"),
+	"concept": TranslationServer.tr("서툰 마법 화살을 쏘는 말괄량이 활잡이"),
 	"art_id": "archer",
 	"attack_ability": CombatUnit.Ability.FINESSE,
 	"is_ranged": true,
@@ -105,6 +112,7 @@ static var FOG_SPIDER: Dictionary = {
 	"actions": ["attack", "fog"]
 }
 
+## 플레이 가능한 아군 직업. 이 순서가 직업 목록·파티의 고정 순서다. 새 직업은 여기에 더하면 선택 화면에 나온다(#704).
 static var ALLY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
 	CombatUnit.Kind.WARRIOR: ALLY_WARRIOR,
 	CombatUnit.Kind.ARCHER: ALLY_ARCHER,
@@ -124,6 +132,25 @@ static var ENEMY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
 ## 플레이 가능한 아군 직업인지 돌려준다.
 static func is_playable_ally(kind: CombatUnit.Kind) -> bool:
 	return ALLY_DEFINITIONS.has(kind)
+
+
+## 플레이 가능한 아군 직업을 직업 목록 순서로 돌려준다.
+static func playable_allies() -> Array[CombatUnit.Kind]:
+	var kinds: Array[CombatUnit.Kind] = []
+	kinds.assign(ALLY_DEFINITIONS.keys())
+	return kinds
+
+
+## 선택 화면 없이 시작하는 파티. 직업 목록의 앞 PARTY_SIZE명이다(지금은 전사+궁수).
+static func default_party() -> Array[CombatUnit.Kind]:
+	return playable_allies().slice(0, PARTY_SIZE)
+
+
+## 파티 명단이 맞는지. 플레이 가능 직업 정확히 PARTY_SIZE명이 서로 다르고 직업 목록 순서다. 저장 값을 그대로 받는다.
+static func is_valid_party(kinds: Variant) -> bool:
+	# 배열 비교는 타입까지 같아야 참이라 실수·bool 값도 거른다.
+	return kinds is Array and kinds.size() == PARTY_SIZE and kinds == playable_allies().filter(
+		func(kind: CombatUnit.Kind) -> bool: return kind in kinds)
 
 
 ## 적 종류에 해당하는 몬스터 정의를 돌려준다.

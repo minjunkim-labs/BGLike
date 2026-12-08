@@ -119,7 +119,7 @@ func _test_actions() -> void:
 	var preparation: CombatPreparation = battle.get("preparation")
 	var loot: CombatLoot = battle.get("loot")
 	var party: Array[CombatUnit] = battle.get("party")
-	_check(GameSave.read().get("sections", {}).keys() == ["combat"], "결과 창은 전투 칸만 저장")
+	_check(GameSave.read().get("sections", {}).keys() == ["combat", "party"], "결과 창은 전투·파티 칸만 저장")
 	battle.call("_restart")
 	var notice: Label = preparation.find_child("LostFloorItems", true, false) as Label
 	_check(notice != null and notice.text == "줍지 않은 아이템 1개가 사라졌습니다", "보상 확인 화면에 사라짐 안내")

@@ -11,6 +11,10 @@ const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640
 const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]
 const UNREADABLE: String = "저장 파일을 읽을 수 없어\n게임을 이어서 할 수 없습니다."
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
+const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
+const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
+## 캐릭터 선택 화면(#704)을 켜려고 시험에서만 플레이 가능 직업으로 임시 등록하는 세 번째 직업. 정의는 궁수를 복사한다.
+const TEST_CLASS: CombatUnit.Kind = CombatUnit.Kind.FOG_SPIDER
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다. 사용자의 저장을 건드리지 않는다 (docs/adr/0003).
 var directory: String = "user://tests/continue/%d" % OS.get_process_id()
 var checks: int = 0
@@ -37,8 +41,10 @@ func _run() -> void:
 	await _test_preparation_screens()
 	await _test_continue_staging_focus()
 	await _test_overwrite()
+	await _test_party_save()
 	await _test_unreadable()
 	await _test_graduation()
+	await _test_party_select()
 	_finish()
 
 
@@ -48,8 +54,9 @@ func _test_new_game_and_continue() -> void:
 	_check(not title.continue_button.visible and not title.notice.visible, "저장이 없으면 이어하기와 안내를 숨김")
 	_check(GameMusic.current(self) == GameMusic.CALM, "타이틀은 차분한 곡")
 	title.new_game_button.pressed.emit()
-	_check(not title.overwrite.visible, "저장이 없으면 확인 없이 새 게임")
+	_check(not title.overwrite.visible and not title.party_select.visible, "저장이 없고 직업이 둘이면 확인·선택 없이 새 게임")
 	var battle: Node2D = await _new_battle()
+	_check(battle.get("party_kinds") == [WARRIOR, ARCHER], "직업이 둘이면 전사+궁수로 시작")
 	_check(GameMusic.current(self) == GameMusic.BATTLE and GameMusic.player(self).playing, "새 게임의 지도 준비·전투는 전투 곡")
 	var saves: Array[int] = [0]
 	battle.connect("autosaved", func() -> void: saves[0] += 1)
@@ -57,6 +64,7 @@ func _test_new_game_and_continue() -> void:
 	var save: Dictionary = GameSave.read()
 	_check(GameSave.autosave and saves[0] == 1 and save.get("act") == 1 and save.get("stage") == 1
 		and GameSave.summary_text(save) == "1막 1스테이지 진행 중", "새 게임은 1-1 시작 상태를 저장")
+	_check(save.sections.get("party") == [WARRIOR, ARCHER], "저장에 파티 직업 둘을 고정 순서로 담음")
 	var actions: CombatActions = battle.get("actions")
 	var turns: CombatTurns = battle.get("turns")
 	var first: CombatUnit = turns.current_unit
@@ -156,7 +164,7 @@ func _test_continue_staging_focus() -> void:
 	var battle: Node2D = current_scene.get_node("Battle") as Node2D
 	_check(battle.get("waiting_for_start"), "새 게임은 지도 준비부터")
 	var state: Dictionary = battle.call("combat_state")
-	GameSave.write(1, 1, {"combat": state})
+	GameSave.write(1, 1, {"combat": state, "party": [WARRIOR, ARCHER]})
 	battle = await _continue(await _open_title())
 	_check(battle != null and battle.get("waiting_for_start") and battle.call("combat_state") == state
 		and (battle.get_node("UI/TurnHud") as CombatTurnHud).start_button.has_focus(), "지도 준비 저장에서 이어하면 전투 시작에 포커스")
@@ -283,6 +291,126 @@ func _test_graduation() -> void:
 	_check(current_scene is TitleScreen and not (current_scene as TitleScreen).continue_button.visible
 		and not (current_scene as TitleScreen).notice.visible, "타이틀로 가면 이어할 저장이 없음")
 	_check(GameMusic.current(self) == GameMusic.CALM, "졸업 뒤 타이틀은 차분한 곡")
+
+
+## 저장의 파티가 없거나 어긋나면 이어하기를 누를 때 거르고 안내한다. 파일은 그대로 둔다(#704).
+func _test_party_save() -> void:
+	var save: Dictionary = GameSave.read()
+	var cases: Dictionary = {"없음": null, "1개": [WARRIOR], "같은 직업 둘": [WARRIOR, WARRIOR],
+		"적 직업": [WARRIOR, CombatUnit.Kind.SPIDERLING], "고정 순서와 다름": [ARCHER, WARRIOR],
+		"3개": [WARRIOR, ARCHER, ARCHER], "정수가 아님": [0.0, 1.0], "배열이 아님": {"kinds": [WARRIOR, ARCHER]}}
+	for name: String in cases:
+		var sections: Dictionary = save.sections.duplicate(true)
+		if cases[name] == null:
+			sections.erase("party")
+		else:
+			sections["party"] = cases[name]
+		GameSave.write(save.act, save.stage, sections)
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
+		var title: TitleScreen = await _open_title()
+		title.continue_button.pressed.emit()
+		await process_frame
+		_check(current_scene == title and not title.continue_button.visible and title.notice.visible
+			and title.notice.text == UNREADABLE and root.find_child("Battle", true, false) == null,
+			"파티 %s: 이어하기를 거르고 안내" % name)
+		_check(not GameSave.autosave and FileAccess.get_file_as_bytes(GameSave.path) == bytes, "파티 %s: 저장을 덮지 않음" % name)
+	GameSave.write(save.act, save.stage, save.sections)
+	var battle: Node2D = await _continue(await _open_title())
+	_check(battle != null and battle.get("party_kinds") == [WARRIOR, ARCHER], "맞는 파티 저장은 이어함")
+
+
+## 플레이 가능 직업이 셋이면 새 게임은 덮어쓰기 확인 뒤 캐릭터 2명 선택 화면을 거친다(#704).
+## 어느 순서로 골라도 파티는 직업 목록 순서이고, 저장·포기·이어하기를 거쳐도 같다.
+func _test_party_select() -> void:
+	var definition: Dictionary = CombatUnitDefinitions.ALLY_ARCHER.duplicate()
+	# 도트가 없는 직업은 카드에 자리 표시를 보인다. 전투를 열기 전에 궁수 도트로 바꾼다.
+	definition.merge({"name": "시험 직업", "short_name": "시험", "art_id": "missing_art"}, true)
+	CombatUnitDefinitions.ALLY_DEFINITIONS[TEST_CLASS] = definition
+	GameSave.write(2, 1, {"combat": {}, "party": [WARRIOR, ARCHER]})
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
+	var title: TitleScreen = await _open_title()
+	var select: PartySelect = title.party_select
+	title.new_game_button.pressed.emit()
+	_check(title.overwrite.visible and not select.visible, "저장이 있으면 덮어쓰기 확인이 먼저")
+	title.overwrite.get_ok_button().pressed.emit()
+	await process_frame
+	_check(select.visible and not title.menu.visible and FileAccess.get_file_as_bytes(GameSave.path) == bytes,
+		"덮어쓰기를 확인하면 선택 화면을 열고 저장은 아직 지우지 않음")
+	var names: Array = select.cards.map(func(card: Button) -> String: return (card.find_child("Name", true, false) as Label).text)
+	_check(names == ["전사", "궁수", "시험"] and select.start_button.disabled and select.cards[0].has_focus(),
+		"직업 목록 순서의 카드, 시작은 꺼짐, 첫 카드에 포커스: %s" % [names])
+	_check((select.cards[0].find_child("Portrait", true, false) as TextureRect).texture != null
+		and select.cards[2].find_child("Portrait", true, false) == null
+		and select.cards[2].find_child("Placeholder", true, false) != null
+		and not (select.cards[0].find_child("Role", true, false) as Label).text.is_empty()
+		and not (select.cards[0].find_child("Concept", true, false) as Label).text.is_empty(),
+		"카드에 도트·이름·역할·컨셉, 도트가 없으면 자리 표시")
+	await _tap(_action("ui_accept"))
+	_check(select.cards[0].button_pressed and select.start_button.disabled, "키보드로 카드를 고름, 한 명이면 시작 불가")
+	select.cards[2].button_pressed = true
+	_check(not select.start_button.disabled, "두 명을 고르면 시작")
+	var hint: String = select.hint.text
+	select.cards[1].button_pressed = true
+	_check(not select.cards[1].button_pressed and select.cards[0].button_pressed and select.cards[2].button_pressed
+		and select.hint.text != hint and not select.start_button.disabled, "세 번째는 고르지 않고 이유를 안내: %s" % select.hint.text)
+	await _check_party_select_layout(select)
+	await _tap(_action("ui_cancel"))
+	_check(not select.visible and title.menu.visible and current_scene == title and title.new_game_button.has_focus()
+		and FileAccess.get_file_as_bytes(GameSave.path) == bytes, "취소는 저장을 지우지 않고 타이틀로")
+	definition["art_id"] = "archer"
+	var battle: Node2D = await _select_party(title, [2, 0])
+	_check(battle.get("party_kinds") == [WARRIOR, TEST_CLASS], "시험 직업을 먼저 골라도 파티는 직업 목록 순서")
+	var party: Array[CombatUnit] = battle.get("party")
+	var stage: CombatStage = (battle.get("stages") as Array)[0]
+	_check(party.map(func(unit: CombatUnit) -> CombatUnit.Kind: return unit.kind) == [WARRIOR, TEST_CLASS]
+		and party[0].cell == stage.ally_cells[0] and party[1].cell == stage.ally_cells[1],
+		"아군 노드와 시작 칸이 파티 순서")
+	await _settle()
+	_check(GameSave.read().sections.get("party") == [WARRIOR, TEST_CLASS], "고른 파티를 저장")
+	battle.call("_give_up")
+	_check(GameSave.read().sections.get("party") == [WARRIOR, TEST_CLASS], "전투 포기 뒤에도 같은 파티를 저장")
+	var state: Dictionary = battle.call("combat_state")
+	battle = await _continue(await _open_title())
+	_check(battle != null and battle.get("party_kinds") == [WARRIOR, TEST_CLASS] and battle.call("combat_state") == state,
+		"고른 파티의 저장을 이어하면 같은 파티(복원 검사 전에 파티를 정함)")
+	title = await _open_title()
+	battle = await _select_party(title, [2, 1])
+	party = battle.get("party")
+	var pool: Array[Dictionary] = (battle.get("loot") as CombatLoot)._drop_pool(party)
+	var warrior_only: Callable = func(entry: Dictionary) -> bool:
+		return str(entry.get("range_type", "")) == "melee" or (entry.get("equip_requirements", {}) as Dictionary).has("strength")
+	_check(battle.get("party_kinds") == [ARCHER, TEST_CLASS] and not pool.is_empty() and not pool.any(warrior_only),
+		"전사가 없는 파티의 드랍에는 전사 유니크와 근접 무기가 없음")
+	CombatUnitDefinitions.ALLY_DEFINITIONS.erase(TEST_CLASS)
+
+
+## 덮어쓰기를 확인하고 카드 번호 순서대로 골라 시작한다. 시작을 확정한 순간 저장을 지운다.
+func _select_party(title: TitleScreen, picks: Array[int]) -> Node2D:
+	title.new_game_button.pressed.emit()
+	if title.overwrite.visible:
+		title.overwrite.get_ok_button().pressed.emit()
+	var select: PartySelect = title.party_select
+	_check(select.visible and select.cards.all(func(card: Button) -> bool: return not card.button_pressed),
+		"선택 화면은 아무것도 고르지 않은 채 열림")
+	for pick: int in picks:
+		select.cards[pick].button_pressed = true
+	select.start_button.pressed.emit()
+	_check(not GameSave.has_save(), "시작을 확정하면 저장을 지움")
+	return await _new_battle()
+
+
+## ADR 0002의 여섯 창에서 선택 화면의 카드와 버튼이 화면 안에 들어간다.
+func _check_party_select_layout(select: PartySelect) -> void:
+	for size: Vector2i in WINDOWS + EXTRA_WINDOWS:
+		root.size = size
+		await process_frame
+		await process_frame
+		var screen: Rect2 = Rect2(Vector2.ZERO, select.get_viewport_rect().size)
+		for control: Control in select.cards + [select.hint, select.start_button, select.cancel_button]:
+			_check(screen.encloses(control.get_global_rect()), "%s: 선택 화면 %s가 화면 안" % [size, control.name])
+	root.size = WINDOWS[0]
+	await process_frame
+	await process_frame
 
 
 ## 게임을 다시 켠 것처럼 지금 장면을 닫고 타이틀을 새로 연다.

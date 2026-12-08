@@ -639,7 +639,7 @@ func _test_10_honor_recovery_act_drops_and_save() -> void:
 	# GameSave 파일 왕복
 	var prev_path: String = GameSave.path
 	GameSave.path = "user://test_unique_warrior_save.bin"
-	var sections: Dictionary = CombatSnapshot.capture_sections(state, false, false)
+	var sections: Dictionary = CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false, false)
 	var write_err: Error = GameSave.write(1, 1, sections)
 	_check(write_err == OK, "10번: GameSave 쓰기 성공")
 	var loaded: Dictionary = GameSave.read()
