@@ -6,7 +6,8 @@ from PIL import Image
 
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
-parser.add_argument("unit_id", choices=["warrior", "archer", "spiderling", "mother_spider",
+parser.add_argument("unit_id", choices=["warrior", "archer", "mage", "stone_fairy",
+                                     "spiderling", "mother_spider",
                                      "novice_barbarian", "novice_archer", "scrap_robot_1000",
                                      "scrap_robot_2000", "scrap_robot_3000"])
 parser.add_argument("destination", type=Path)
@@ -23,7 +24,12 @@ for row in range(3):
         if bounds is None:
             raise ValueError(f"Empty frame {row}/{column}")
         contents.append(slot.crop(bounds))
-width, height = (48, 30) if args.unit_id == "spiderling" else (60, 56)
+if args.unit_id in ("spiderling", "stone_fairy"):
+    width, height = 48, 30
+elif args.unit_id == "mage":
+    width, height = 52, 42
+else:
+    width, height = 60, 56
 scale = min(width / max(frame.width for frame in contents),
             height / max(frame.height for frame in contents))
 for index, content in enumerate(contents):

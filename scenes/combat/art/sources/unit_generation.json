@@ -39,6 +39,10 @@
     "spiderling_max_content": [
       48,
       30
+    ],
+    "mage_max_content": [
+      52,
+      42
     ]
   },
   "units": [
@@ -139,6 +143,29 @@
       "generation_files": [
         "exec-307e30de-7a2c-4f38-924b-4a1a433df832.png",
         "exec-d89442ad-60b5-425d-9a32-de53c9798503.png"
+      ]
+    },
+    {
+      "id": "mage",
+      "generator": {
+        "tool": "Antigravity (image-generator)",
+        "mode": "built-in subagent",
+        "date": "2026-12-08",
+        "model": "Nano Banana Pro (gemini-3.1-flash-image)",
+        "watermark": "invisible SynthID watermark"
+      },
+      "seed_prompt": "Create ONE original production pixel-art RPG sprite seed, on a fully transparent background. Subject: a small, compact mole-folk surveyor-engineer from an underground mining city. Clearly shorter and more compact than a human swordsman or archer. Earth-brown work coat and hood, large brass-rimmed digging goggles pushed up on the head, thick oversized leather work gloves, sturdy dark work boots (no bare feet, no blindfold or visual impairment tropes), a short surveying rod with a brass ground-resonance head held in the RIGHT-facing hand, and ONE vibrant warm amber-orange accent color (not indigo, not teal). Original design, no existing game character. Classic hand-placed pixel clusters, restrained warm JRPG palette with clean dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no outline glow. Tactical JRPG isometric 3/4 view, facing SCREEN RIGHT, full body visible, slight top view, compact readable silhouette. One character only, single idle frame centered with generous transparent margin, no floor, no shadow, no scenery, no text, no UI, no labels, no grid. Render with large crisp square pixel blocks so nearest-neighbor reduction retains clean pixel art.",
+      "sheet_prompt": "Edit the provided original mole-folk surveyor-engineer seed into ONE full production animation sprite sheet of the EXACT SAME character. Use a CLEAN SOLID PURE WHITE (#FFFFFF) background with NO grid lines, NO borders, NO labels, NO text, NO floor, NO shadows, NO scenery. EXACT regular 4 COLUMNS by 3 ROWS (12 evenly spaced identical-size slots, 4 across x 3 down, landscape 4:3 aspect ratio matching warrior.png), one full-body character centered in EVERY slot with generous equal pure-white gutters so no sprite touches or overlaps a neighbor slot. Row 1 IDLE: columns 1-2 face SCREEN RIGHT, grounded resting stance holding the brass-ring surveying rod, goggles and oversized gloves clearly visible, subtle breathing shift; columns 3-4 face SCREEN LEFT, separately drawn anatomically corresponding side. Row 2 MOVE: columns 1-2 face SCREEN RIGHT, compact small walking steps with opposite feet forward, steady ground baseline; columns 3-4 face SCREEN LEFT, compact small walking steps. Row 3 ATTACK: pulling a stone from the ground and throwing it UPWARD in a lobbed arc — column 1 right-facing crouch pulling stone from ground, column 2 right-facing upward throw follow-through, column 3 left-facing crouch pulling stone from ground, column 4 left-facing upward throw follow-through. All 12 figures share the same compact short body size, ground baseline, and bottom-center foot anchor. Classic hand-placed tactical JRPG pixel art, crisp large square pixel clusters, dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no glow.",
+      "seed_source": "units/mage-seed.png",
+      "sheet_source": "units/mage.png",
+      "style_references": [
+        "units/warrior-seed.png",
+        "units/archer-seed.png",
+        "units/warrior.png"
+      ],
+      "generation_files": [
+        "mage_seed_1796722185573.jpg",
+        "mage_sheet_1796722277016.jpg"
       ]
     }
   ]

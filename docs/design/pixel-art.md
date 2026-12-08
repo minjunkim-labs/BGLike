@@ -85,6 +85,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 |---|---|---|
 | `warrior` | 전사 | [캐릭터](characters/warrior.md) |
 | `archer` | 궁수 | [캐릭터](characters/archer.md) |
+| `mage` | 마법사 | [캐릭터](characters/mage.md) |
 | `spiderling` | 새끼 거미 | [몬스터](monsters/spiderling.md) |
 | `mother_spider` | 엄마 거미 | [몬스터](monsters/mother-spider.md) |
 | `novice_barbarian` | 풋내기 야만인 | [몬스터](monsters/novice-barbarian.md) |

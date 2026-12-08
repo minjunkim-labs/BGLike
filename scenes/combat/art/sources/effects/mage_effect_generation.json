@@ -1,0 +1,126 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/705",
+  "generator": {
+    "tool": "draw_mage_effects.py",
+    "mode": "pixels placed by code; no generative model, no input image, no external effect pack (docs/planning/dev-request-mage-sprite.md 3-5)",
+    "date": "2026-12-08",
+    "command": "python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art/effects"
+  },
+  "spec": {
+    "display_scale": 0.5,
+    "fps": 12,
+    "loop": false,
+    "margin": 2,
+    "alpha": "0 or 255 only",
+    "filter": "nearest; no resampling after drawing",
+    "palette_source": "draw_hit_effects.py (outline, white, light, brass), draw_skill_effects.py (steel/stone tones), warm earth/chasm tones"
+  },
+  "effects": {
+    "keystone": {
+      "canvas": [
+        32,
+        32
+      ],
+      "frames": [
+        {
+          "file": "keystone/000.png",
+          "brief": "Lobbed faceted stone projectile at 0 degrees with brass resonance vein and trailing dust speck."
+        },
+        {
+          "file": "keystone/001.png",
+          "brief": "Stone tumbled 90 degrees with upper-left lighting preserved."
+        },
+        {
+          "file": "keystone/002.png",
+          "brief": "Stone tumbled 180 degrees with upper-left lighting preserved."
+        },
+        {
+          "file": "keystone/003.png",
+          "brief": "Stone tumbled 270 degrees with upper-left lighting preserved."
+        }
+      ],
+      "palette": [
+        [18, 13, 22],
+        [92, 82, 86],
+        [133, 115, 108],
+        [197, 178, 159],
+        [155, 99, 51],
+        [204, 142, 77],
+        [235, 186, 132]
+      ],
+      "placement": "Lobbed arc projectile from caster to target tile."
+    },
+    "fissure_open": {
+      "canvas": [
+        64,
+        64
+      ],
+      "frames": [
+        {
+          "file": "fissure_open/000.png",
+          "brief": "Initial jagged fault line splitting across the ground with dust sparks."
+        },
+        {
+          "file": "fissure_open/001.png",
+          "brief": "Widening chasm with upturned earth rim and launching stone/earth clods."
+        },
+        {
+          "file": "fissure_open/002.png",
+          "brief": "Full chasm opening with peak airborne debris and rising dust clouds."
+        },
+        {
+          "file": "fissure_open/003.png",
+          "brief": "Settled jagged chasm rim with dissipating dust specks."
+        }
+      ],
+      "palette": [
+        [18, 13, 22],
+        [28, 22, 34],
+        [92, 82, 86],
+        [133, 115, 108],
+        [197, 178, 159],
+        [118, 79, 49],
+        [155, 99, 51],
+        [235, 186, 132],
+        [245, 235, 219]
+      ],
+      "placement": "Centered on each tile turned into a chasm, anchored to tile surface."
+    },
+    "fissure_close": {
+      "canvas": [
+        64,
+        64
+      ],
+      "frames": [
+        {
+          "file": "fissure_close/000.png",
+          "brief": "Wide chasm rim with earth chunks surging inward from both sides."
+        },
+        {
+          "file": "fissure_close/001.png",
+          "brief": "Narrowing fault with colliding stone ridges and central dust burst."
+        },
+        {
+          "file": "fissure_close/002.png",
+          "brief": "Thin sealing crack with settling earth and drifting dust."
+        },
+        {
+          "file": "fissure_close/003.png",
+          "brief": "Faint dust wisps settling over the restored tile."
+        }
+      ],
+      "palette": [
+        [18, 13, 22],
+        [28, 22, 34],
+        [92, 82, 86],
+        [133, 115, 108],
+        [197, 178, 159],
+        [118, 79, 49],
+        [155, 99, 51],
+        [235, 186, 132],
+        [245, 235, 219]
+      ],
+      "placement": "Centered on each chasm tile restored to ground when concentration ends."
+    }
+  }
+}
