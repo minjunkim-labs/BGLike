@@ -5867,7 +5867,7 @@ func _test_pit_scene_victory() -> void:
 	await _click(point)
 	await _click(point)
 	_check(actions.is_victory() and units[2].hit_points == 0 and not units[2].visible
-		and hud.get_node("Result").visible and "낙사" in hud.message_label.text,
+		and hud.get_node("Result").visible and "낙사" in "\n".join(hud.log_lines()),
 		"기절시킨 마지막 적을 실제 HUD·몸통 입력으로 밀면 낙사 로그와 승리 결과 표시")
 	actions.logged.disconnect(use_reward_dice)
 	battle.queue_free()

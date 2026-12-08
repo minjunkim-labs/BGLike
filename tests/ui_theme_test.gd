@@ -305,10 +305,11 @@ func _theme() -> Theme:
 ## seam C·D: 패널은 HudPanel, HP 바는 맵과 같은 색, 스킬 버튼 포커스 테두리는 #EBBA84.
 func _check_hud_theme(hud: Control) -> void:
 	_check_font_audit(hud, "전투 HUD")
-	for path: String in ["CombatLog", "UnitDetails/UnitPanel", "Result/Panel"]:
+	for path: String in ["TopLeftBadge", "CombatLog", "UnitDetails/UnitPanel", "Result/Panel"]:
 		_check(_panel_is(hud.get_node(path), "HudPanel"), "HudPanel 배경: %s" % path)
-	for container: PanelContainer in hud.get("_containers"):
-		_check(_panel_is(container, "HudPanel"), "스킬 묶음 패널은 HudPanel")
+	var dock_body: PanelContainer = hud.get("_dock_body") as PanelContainer
+	var dock_style: StyleBoxFlat = dock_body.get_theme_stylebox("panel") as StyleBoxFlat if dock_body != null else null
+	_check(dock_style != null and dock_style.bg_color == CombatTurnHud.DOCK_PANEL_BG, "1줄 스킬 독 본체는 석재 배경")
 	var order_panel: PanelContainer = hud.get_node("OrderScroll/OrderBar").get_child(0) as PanelContainer
 	_check(order_panel != null and _panel_is(order_panel, "HudPanel"), "순서 묶음 패널은 HudPanel")
 	var bar: ProgressBar = hud.get("health_bar")
@@ -322,7 +323,7 @@ func _check_hud_theme(hud: Control) -> void:
 		if focus == null:
 			continue
 		checked += 1
-		_check(focus.border_color.is_equal_approx(Color.html("ebba84")), "스킬 포커스 테두리 #EBBA84")
+		_check(focus.border_color.is_equal_approx(CombatTurnHud.FOCUS_COLOR), "스킬 포커스 테두리 #E5A952")
 	_check(checked > 0, "포커스 테두리를 확인한 스킬 버튼이 있음")
 	var end_style: StyleBox = (hud.get("end_button") as Button).get_theme_stylebox("normal")
 	_check(end_style is StyleBoxTexture, "턴 종료 버튼은 StyleBoxTexture")
@@ -338,6 +339,7 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 			"%s: Galmuri11 글꼴: %s (%s)" % [screen_name, _node_path(screen, control), _snippet(control)])
 		var size: int = control.get_theme_font_size("normal_font_size" if control is RichTextLabel else "font_size")
 		var exempt: bool = control.name == "StartBattle" or control.name == "Outcome" \
+			or control.name == "EnemyNotch" \
 			or (screen_name == "정비" and control == (screen as CombatPreparation).title_label) \
 			or screen.has_node("Skills") and screen.get_node("Skills").is_ancestor_of(control)
 		if not exempt:

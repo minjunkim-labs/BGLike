@@ -1,6 +1,6 @@
 class_name CombatTurnHud
 extends Control
-## 전투 화면. 비용 기호와 막당 횟수를 서로 다른 위치에 표시한다.
+## 전투 화면(#910). 하단 1줄 스킬 독, 상단 3막 런 트랙·중앙 턴 순서·축소 유닛 카드, 우측 하단 접힘 로그를 배치한다.
 
 signal unit_selected(unit: CombatUnit)
 ## 턴 순서 초상에 마우스가 올라가면 그 유닛, 떠나면 null(#556).
@@ -10,6 +10,8 @@ signal action_selected(action: String)
 signal reaction_selected(use_reaction: bool)
 signal restart_requested
 signal start_battle_requested
+## 상단 좌측 [T] 위협 토글 버튼을 누를 때 낸다(#910).
+signal threat_toggled
 
 # Space는 적 턴 가속 키다. 반응 확인 창의 포커스된 버튼을 누르지 않는다.
 class SpaceBlocker extends Node:
@@ -59,34 +61,124 @@ class AbilitySlot extends HBoxContainer:
 		if has_focus():
 			draw_rect(Rect2(Vector2.ZERO, size), FOCUS_COLOR, false, 1.0)
 
+
+## 하단 1줄 스킬 독 위쪽 경계 밖(+9px)에 자원 그룹별 2px 띠 패턴과 7px 도형 기호를 그린다(#910).
+## 행동: 초록(#4ADE80) ● + 실선, 보조 행동: 호박(#F59E0B) ▲ + 점선, 반응: 보라(#A78BFA) ◆ + 짧은 점선.
+class DockGroupHeader extends Control:
+	var group_boxes: Array[HBoxContainer] = []
+	var remaining: Array[int] = [1, 1, 1]
+	var capacities: Array[int] = [1, 1, 1]
+	var ally_turn: bool = true
+
+	func _init() -> void:
+		name = "DockHeader"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0.0, float(DOCK_HEADER_HEIGHT))
+
+	func _draw() -> void:
+		for index: int in range(mini(group_boxes.size(), 3)):
+			var box: HBoxContainer = group_boxes[index]
+			if not box.visible or box.size.x <= 0.0:
+				continue
+			var x0: float = box.global_position.x - global_position.x
+			var w: float = box.size.x
+			var base_color: Color = RESOURCE_COLORS[index]
+			var active_group: bool = ally_turn and remaining[index] > 0
+			var stripe_color: Color = base_color if active_group else base_color.darkened(0.55)
+			if not ally_turn:
+				stripe_color = Color("5a6270")
+			var stripe_y: float = 7.0
+			if index == 0:
+				draw_rect(Rect2(x0, stripe_y, w, 2.0), stripe_color)
+			elif index == 1:
+				var cx: float = x0
+				while cx < x0 + w:
+					var seg: float = minf(6.0, x0 + w - cx)
+					draw_rect(Rect2(cx, stripe_y, seg, 2.0), stripe_color)
+					cx += 9.0
+			else:
+				var cx: float = x0
+				while cx < x0 + w:
+					var seg: float = minf(2.0, x0 + w - cx)
+					draw_rect(Rect2(cx, stripe_y, seg, 2.0), stripe_color)
+					cx += 4.0
+			var cap: int = maxi(capacities[index], 1)
+			var rem: int = clampi(remaining[index], 0, cap)
+			var total_w: float = float(cap) * 6.0 + float(cap - 1) * 2.0
+			var sx: float = x0 + (w - total_w) * 0.5
+			var sym_color: Color = base_color if ally_turn else Color("888888")
+			for pip: int in range(cap):
+				var filled: bool = pip < rem
+				var center: Vector2 = Vector2(sx + float(pip) * 8.0 + 3.0, 3.0)
+				if index == 0:
+					if filled:
+						draw_circle(center, 3.0, sym_color)
+					else:
+						draw_arc(center, 2.5, 0.0, TAU, 12, sym_color, 1.0)
+				elif index == 1:
+					var tri: PackedVector2Array = PackedVector2Array([
+						center + Vector2(0.0, -3.0),
+						center + Vector2(3.0, 2.5),
+						center + Vector2(-3.0, 2.5),
+					])
+					if filled:
+						draw_colored_polygon(tri, sym_color)
+					else:
+						draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), sym_color, 1.0)
+				else:
+					var dia: PackedVector2Array = PackedVector2Array([
+						center + Vector2(0.0, -3.0),
+						center + Vector2(3.0, 0.0),
+						center + Vector2(0.0, 3.0),
+						center + Vector2(-3.0, 0.0),
+					])
+					if filled:
+						draw_colored_polygon(dia, sym_color)
+					else:
+						draw_polyline(PackedVector2Array([dia[0], dia[1], dia[2], dia[3], dia[0]]), sym_color, 1.0)
+
+
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
 const DEFAULT_BUTTON_COLOR: Color = Color("223940")
 const END_BUTTON_COLOR: Color = Color("926725")
-## 포커스 테두리 색(docs/design/pixel-art.md UI 절).
-const FOCUS_COLOR: Color = Color("ebba84")
-const RESOURCE_COLORS: Array[Color] = [Color("70c76d"), Color("edaa54"), Color("ac90e5")]
-## 행동·보조 행동·반응의 칸 안 비용 기호(RESOURCE_COLORS와 같은 순서).
+## 강조·포커스 단일 색(#907·#909).
+const FOCUS_COLOR: Color = Color("e5a952")
+## 자원 그룹 색: 행동(#4ADE80), 보조 행동(#F59E0B), 반응(#A78BFA).
+const RESOURCE_COLORS: Array[Color] = [Color("4ade80"), Color("f59e0b"), Color("a78bfa")]
+## 행동·보조 행동·반응 기호(RESOURCE_COLORS와 같은 순서).
 const COST_SYMBOLS: Array[String] = ["●", "▲", "◆"]
-const COST_OUTLINE_COLOR: Color = Color("120d16")
-## 스킬 칸 면. 쓸 수 있으면 공용 테마의 버튼 호버색, 쓸 수 없으면 어두운 회색이다(#517).
-const SLOT_FACE_ACTIVE: Color = Color("365d61")
-const SLOT_FACE_IDLE: Color = Color("242a30")
-## 스킬 칸 폭. 한 줄이 넘치면 SLOT_MIN까지 줄인다. 아이콘(24)과 좌우 여백 2씩이 들어가는 최소다(#554).
-const SLOT_FULL: int = 52
-const SLOT_MIN: int = 28
-const SLOT_GAP: int = 3
-const SLOT_HEIGHT: int = 34
-## 한 줄에 들어가는 최대 칸 수. 넘으면 SLOT_MIN에서 더 줄지 않아 패널이 넓어지므로 배치를 다시 정한다(#554).
-const SLOT_ROW_MAX: int = 8
-## 스킬 줄 왼쪽의 패시브 열 폭(버튼 22)과 간격.
-const PASSIVE_COLUMN: int = 25
-const TITLE_GAP: int = 1
-## 호버 설명의 왼쪽 여백·최대 폭·대상과의 간격. 640×360 기준 고정값이다(#555).
+const COST_EMPTY_SYMBOLS: Array[String] = ["○", "△", "◇"]
+const COST_OUTLINE_COLOR: Color = Color("090b0e")
+const HOTKEY_OUTLINE_COLOR: Color = Color("090b0e")
+## 어두운 석재 슬롯·패널 팔레트 토큰(#907·#909).
+const DOCK_PANEL_BG: Color = Color("161a22")
+const SLOT_FACE_ACTIVE: Color = Color("1f2530")
+const SLOT_FACE_HOVER: Color = Color("2b3444")
+const SLOT_FACE_PRESSED: Color = Color("12161d")
+const SLOT_FACE_IDLE: Color = Color("1b1e26")
+const SLOT_BORDER: Color = Color("3a4354")
+const TEXT_PRIMARY: Color = Color("f2e9d8")
+const TEXT_SECONDARY: Color = Color("9aa3b2")
+const TEAM_ALLY_COLOR: Color = Color("3b82f6")
+const TEAM_ENEMY_COLOR: Color = Color("ef4444")
+## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
+const SLOT_SIZE: int = 28
+const SLOT_GAP: int = 2
+const GROUP_GAP: int = 6
+const DOCK_PAD_X: int = 4
+const DOCK_PAD_Y: int = 2
+const DOCK_BODY_HEIGHT: int = 32
+const DOCK_HEADER_HEIGHT: int = 9
+const DOCK_TOTAL_HEIGHT: int = 41
+const DOCK_SAFETY_GAP: int = 12
+const DOCK_MAX_SLOTS: int = 16
+const HOTKEY_MAX: int = 9
+const LOG_MAX_LINES: int = 6
+## 호버 설명의 왼쪽 여백·최대 폭·대상과의 간격. 640×360 기준 고정값이다(#555, #910).
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_MAX_WIDTH: int = 240
 const TOOLTIP_GAP: int = 4
-const NARROW_MARGIN: int = 2
 
 var _shown_order: Array[CombatUnit] = []
 var _portraits: Dictionary[CombatUnit, Button] = {}
@@ -94,18 +186,33 @@ var _order_moves: Dictionary[CombatUnit, Vector2] = {}
 var _order_tween: Tween
 var _order_revision: int = 0
 var _actions: Dictionary[String, Button] = {}
-# 지금 보이는 스킬 버튼. 숫자 키와 방향키가 왼쪽부터 이 순서를 쓴다.
+# 지금 보이는 모든 스킬 버튼(행동·보조·반응). 좌우 방향키·D-pad가 왼쪽부터 이 순서를 쓴다.
 var _action_slots: Array[Button] = []
+# 숫자 키 1~9에 묶이는 버튼(행동 + 보조 앞 9칸, 패시브·반응 제외).
+var _hotkey_slots: Array[Button] = []
 var _style_cache: Dictionary[String, StyleBox] = {}
 var _badges: Dictionary[String, Label] = {}
+var _hotkeys: Dictionary[String, Label] = {}
 var _costs: Dictionary[String, HBoxContainer] = {}
-var _containers: Array[PanelContainer] = []
-# 스킬 컨테이너 맨 왼쪽의 패시브 칸(#457). 켜짐·적용 중에만 강조한다.
+var _containers: Array[HBoxContainer] = []
+var _dock_header: DockGroupHeader
+var _dock_body: PanelContainer
+var _dock_row: HBoxContainer
+var _passive_group: HBoxContainer
+# 스킬 독 맨 왼쪽의 패시브 칸(#457, #910). 숫자 키에서 제외한다.
 var _passives: Dictionary[String, Button] = {}
 var _passive_dots: Dictionary[String, Label] = {}
 var _ability_slots: Array[AbilitySlot] = []
 var _titles: Array[Label] = []
 var _log_lines: Array[String] = []
+var _log_expanded: bool = false
+var _stats_expanded: bool = false
+var _current_act: int = 1
+var _current_stage: int = 1
+var _current_round: int = 1
+var _current_enemy_turn: bool = false
+var _is_staging: bool = false
+var _threat_active: bool = false
 var _status_buttons: Array[Button] = []
 var _status_signature: Array[PackedStringArray] = []
 var _status_display_text: String = ""
@@ -123,6 +230,19 @@ var _reflex_prompt_label: Label = Label.new()
 var reflex_skip_button: Button = Button.new()
 ## 기름에서 넘어진 아군이 자기 턴에 이동력을 내고 일어나는 버튼(#500 2a). 턴 종료 버튼 바로 위에 둔다.
 var stand_button: Button = Button.new()
+## 상단 좌측 3막 런 트랙 배지와 [T] 위협 토글 버튼(#910).
+var top_left_badge: PanelContainer = PanelContainer.new()
+var run_track_label: Label = Label.new()
+var threat_button: Button = Button.new()
+## 상단 중앙 턴 순서 아래의 꺼진 온보딩 힌트 슬롯(#900 대기 훅).
+var onboarding_hint: PanelContainer = PanelContainer.new()
+var onboarding_hint_label: Label = Label.new()
+## 상단 우측 축소 유닛 카드의 초상·능력치 펼침 버튼·상세 블록(#910).
+var unit_portrait: TextureRect = TextureRect.new()
+var stats_toggle_button: Button = Button.new()
+var stats_details_box: VBoxContainer = VBoxContainer.new()
+## 우측 하단 접힘 로그의 펼침 버튼(≡, #910).
+var log_toggle_button: Button = Button.new()
 ## 전투 시작 전 지도 준비 하단 막대와 시작 버튼.
 var staging_bar: HBoxContainer
 var start_button: Button
@@ -147,11 +267,26 @@ var grid: CombatGrid
 @onready var restart_button: Button = $Result/Panel/Contents/Restart
 
 
-## 한 줄에 count개 버튼이 들어가도록 줄이는 칸 폭. 들어가면 SLOT_FULL이고 아무리 좁아도 SLOT_MIN이다(#554).
-static func slot_width(available: float, count: int) -> int:
-	if count <= 0:
-		return SLOT_FULL
-	return clampi(floori((available - SLOT_GAP * (count - 1)) / count), SLOT_MIN, SLOT_FULL)
+## 3막 미니 런 트랙 문자열(1·2스테이지 원, 3스테이지 보스 마름모).
+static func format_run_track(act: int, stage: int) -> String:
+	var n1: String = "●" if stage >= 1 else "○"
+	var n2: String = "●" if stage >= 2 else "○"
+	var n3: String = "◆" if stage >= 3 else "◇"
+	return TranslationServer.tr("%d막 %s-%s-%s") % [act, n1, n2, n3]
+
+
+## 고정 28px 슬롯 기준 독 본체 폭을 계산한다(#910).
+static func dock_body_width(group_counts: Array[int]) -> int:
+	var non_empty: int = 0
+	var width: int = DOCK_PAD_X * 2
+	for count: int in group_counts:
+		if count <= 0:
+			continue
+		if non_empty > 0:
+			width += GROUP_GAP
+		width += count * SLOT_SIZE + maxi(count - 1, 0) * SLOT_GAP
+		non_empty += 1
+	return width
 
 
 func is_reaction_open() -> bool:
@@ -162,11 +297,59 @@ func is_result_open() -> bool:
 	return $Result.visible
 
 
+func is_stats_expanded() -> bool:
+	return _stats_expanded
+
+
+func set_stats_expanded(expanded: bool) -> void:
+	_stats_expanded = expanded
+	stats_details_box.visible = expanded
+	stats_toggle_button.text = tr("능력치 ▴") if expanded else tr("능력치 ▾")
+	($UnitDetails as Control).reset_size()
+
+
+func is_log_expanded() -> bool:
+	return _log_expanded
+
+
+func set_log_expanded(expanded: bool) -> void:
+	_log_expanded = expanded
+	_refresh_log_view()
+
+
+func log_lines() -> Array[String]:
+	return _log_lines.duplicate()
+
+
+func is_threat_active() -> bool:
+	return _threat_active
+
+
+func set_threat_active(active: bool) -> void:
+	_threat_active = active
+	threat_button.text = tr("[T] 위협 ON") if active else tr("[T] 위협")
+	var bg: Color = Color("4a1d24") if active else SLOT_FACE_ACTIVE
+	var border: Color = TEAM_ENEMY_COLOR if active else SLOT_BORDER
+	var hover_bg: Color = Color("5e262f") if active else SLOT_FACE_HOVER
+	var normal_style: StyleBoxFlat = _shared_style(bg, border, 4)
+	var hover_style: StyleBoxFlat = _shared_style(hover_bg, border, 4)
+	var pressed_style: StyleBoxFlat = _shared_style(SLOT_FACE_PRESSED, border, 4)
+	_set_style(threat_button, "normal", normal_style)
+	_set_style(threat_button, "hover", hover_style)
+	_set_style(threat_button, "pressed", pressed_style)
+	threat_button.add_theme_color_override("font_color", TEXT_PRIMARY if active else TEXT_SECONDARY)
+	threat_button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
+	threat_button.add_theme_color_override("font_pressed_color", TEXT_PRIMARY)
+
+
 func set_staging(waiting: bool) -> void:
+	_is_staging = waiting
 	staging_bar.visible = waiting
 	if waiting:
 		round_label.text = tr("전투 준비")
+	_refresh_run_track()
 	$Skills.visible = not waiting
+	$CombatLog.visible = not waiting
 	end_button.visible = not waiting
 
 
@@ -176,9 +359,11 @@ func focus_start_battle() -> void:
 
 func feedback_obstacles() -> Array[Rect2]:
 	var result: Array[Rect2] = []
-	for panel: Control in [$Round, $Progress, $OrderScroll, $UnitDetails, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner]:
+	for panel: Control in [top_left_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree():
 			result.append(panel.get_global_rect())
+	if preview_label.is_visible_in_tree() and not preview_label.text.is_empty():
+		result.append(preview_label.get_global_rect())
 	return result
 
 
@@ -190,13 +375,24 @@ func _ready() -> void:
 	health_back.bg_color = CombatUnit.OUTLINE_COLOR
 	health_bar.add_theme_stylebox_override("fill", health_fill)
 	health_bar.add_theme_stylebox_override("background", health_back)
-	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240)에 둔다. 스킬·패시브는 스킬 패널 위, 초상·유닛 상태는 턴 순서 바 아래다(#555, #619, #796).
-	# 전투 로그와 유닛 정보는 오른쪽 열이라 자리만으로 가리지 않는다.
+	# 기존 Round·Progress 라벨은 하위 테스트 호환용으로 값을 유지하되 화면 표시는 상단 좌측 런 트랙 배지가 맡는다.
+	round_label.visible = false
+	progress_label.visible = false
+	_build_top_left_badge()
+	_configure_order_strip()
+	_build_onboarding_hint()
+	_configure_unit_card()
+	_configure_end_and_stand()
+	_configure_combat_log()
+	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	_tooltip.max_width = TOOLTIP_MAX_WIDTH
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
 		if order_bar.is_ancestor_of(target) or status_row.is_ancestor_of(target):
-			return Vector2(left, ($OrderScroll as Control).get_global_rect().end.y + TOOLTIP_GAP)
+			var top_end: float = maxf(
+				($OrderScroll as Control).get_global_rect().end.y,
+				top_left_badge.get_global_rect().end.y)
+			return Vector2(left, top_end + TOOLTIP_GAP)
 		if ability_grid.is_ancestor_of(target):
 			var rect: Rect2 = target.get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
@@ -204,7 +400,6 @@ func _ready() -> void:
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
-		# 보이는 동안 refresh_actions가 다시 돌면 설명이 낡은 표시로 돌아오고, 다음 프레임에 한 번만 다시 만든다.
 		_build_stale_tooltip(target)
 		return target.get_meta(&"tooltip_bbcode") as String if target.has_meta(&"tooltip_bbcode") \
 			else HoverTooltip.headed(target.tooltip_text)
@@ -221,101 +416,10 @@ func _ready() -> void:
 	_cover_tooltip.add_child(_cover_tooltip_label)
 	add_child(_cover_tooltip)
 	end_button.pressed.connect(func() -> void: end_turn_requested.emit())
-	stand_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	stand_button.offset_left = end_button.offset_left
-	stand_button.offset_right = end_button.offset_right
-	stand_button.offset_bottom = end_button.offset_top - 4
-	stand_button.offset_top = stand_button.offset_bottom - 22
-	stand_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	stand_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	stand_button.visible = false
-	stand_button.pressed.connect(func() -> void: action_selected.emit("stand_up"))
-	add_child(stand_button)
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	_build_staging()
 	_build_ability_slots()
-	_build_passives()
-	for index: int in range(CombatActionRules.GROUPS.size()):
-		var panel: PanelContainer = PanelContainer.new()
-		panel.theme_type_variation = &"HudPanel"
-		action_bar.add_child(panel)
-		_containers.append(panel)
-		# 컨테이너마다 한 줄이다. 버튼이 줄을 넘치면 줄바꿈하지 않고 칸 폭을 줄인다(#554, 옛 줄바꿈은 #438).
-		var row: HBoxContainer = HBoxContainer.new()
-		# Galmuri11 제목이 대체 글꼴보다 넓어, 제목과 버튼 사이를 1로 줄여 한 줄에 8칸(최소 폭 28)이 들어가게 한다.
-		row.add_theme_constant_override("separation", TITLE_GAP)
-		panel.add_child(row)
-		var title: Label = Label.new()
-		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title.add_theme_color_override("font_color", RESOURCE_COLORS[index])
-		# 제목 폭을 맞춰 세 줄의 첫 버튼을 같은 세로선에 둔다.
-		title.custom_minimum_size.x = 65
-		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(title)
-		_titles.append(title)
-		var buttons: HBoxContainer = HBoxContainer.new()
-		buttons.add_theme_constant_override("separation", SLOT_GAP)
-		buttons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# 버튼이 없는 줄(궁수의 반응 칸)도 다른 줄과 같은 높이를 둔다.
-		buttons.custom_minimum_size.y = SLOT_HEIGHT
-		row.add_child(buttons)
-		for action: String in CombatActionRules.GROUPS[index]:
-			var button: Button = HoverTooltip.HoverButton.new()
-			# 아이콘 오른쪽에 비용 마크 자리를 남긴다. 높이는 그림을 줄이기 전(#362)의 입력 영역이다.
-			button.custom_minimum_size = Vector2(SLOT_FULL, SLOT_HEIGHT)
-			button.icon = CombatActionRules.icon_of(action)
-			button.material = preload("res://scenes/combat/art/pixel_art.tres")
-			button.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
-			# 곱셈 색은 채도를 빼지 못해 어둡게 눌러 회색 배경에 묻는다. 반투명으로 하면 윤곽이 배경에 묻혀 불투명으로 둔다(#517).
-			button.add_theme_color_override("icon_disabled_color", Color("8a939b"))
-			button.accessibility_name = CombatActionRules.NAMES[action]
-			# 반응은 표시용이다. 자기 턴의 입력에는 연결하지 않는다.
-			if index != 2:
-				button.pressed.connect(func() -> void: action_selected.emit(action))
-			buttons.add_child(button)
-			_tooltip.attach(button)
-			_actions[action] = button
-			button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			# 비용 기호는 칸 오른쪽 아래에 기호마다 제 자원 색의 글자로 선다. 오른쪽 위는 횟수 배지 자리다(#517).
-			var cost: HBoxContainer = HBoxContainer.new()
-			cost.add_theme_constant_override("separation", 1)
-			cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cost.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-			cost.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			cost.grow_vertical = Control.GROW_DIRECTION_BEGIN
-			cost.offset_left = -3
-			cost.offset_right = -3
-			cost.offset_top = -2
-			cost.offset_bottom = -2
-			for mark: int in CombatActionRules.cost_marks(action):
-				var symbol: Label = Label.new()
-				symbol.text = COST_SYMBOLS[mark]
-				symbol.add_theme_font_size_override("font_size", 10)
-				symbol.add_theme_color_override("font_color", RESOURCE_COLORS[mark])
-				# 청록 면에서 보라 ◆의 명암비가 낮아 어두운 외곽선으로 가장자리를 세운다.
-				symbol.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
-				symbol.add_theme_constant_override("outline_size", 2)
-				symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				cost.add_child(symbol)
-			button.add_child(cost)
-			_costs[action] = cost
-			var badge: Label = Label.new()
-			badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-			badge.position = Vector2(-12, -8)
-			badge.custom_minimum_size.x = 12
-			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			badge.add_theme_font_size_override("font_size", 8)
-			badge.add_theme_color_override("font_color", Color("ffffff"))
-			var badge_style: StyleBoxFlat = _button_style(Color("485568"))
-			badge_style.content_margin_left = 1
-			badge_style.content_margin_right = 1
-			badge_style.content_margin_top = 0
-			badge_style.content_margin_bottom = 0
-			badge.add_theme_stylebox_override("normal", badge_style)
-			badge.reset_size()
-			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			button.add_child(badge)
-			_badges[action] = badge
+	_build_skill_dock()
 	add_child(reaction_dialog)
 	reaction_dialog.theme = UI_THEME
 	reaction_dialog.add_child(SpaceBlocker.new())
@@ -327,13 +431,231 @@ func _ready() -> void:
 	_build_reflex_banner()
 
 
+## 상단 좌측: 미니 3막 런 트랙 + 라운드 배지와 클릭 가능한 [T] 위협 토글(#910).
+func _build_top_left_badge() -> void:
+	top_left_badge.name = "TopLeftBadge"
+	top_left_badge.theme_type_variation = &"HudPanel"
+	top_left_badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	top_left_badge.offset_left = 6.0
+	top_left_badge.offset_top = 6.0
+	top_left_badge.offset_right = 6.0
+	top_left_badge.offset_bottom = 6.0
+	top_left_badge.grow_horizontal = Control.GROW_DIRECTION_END
+	top_left_badge.grow_vertical = Control.GROW_DIRECTION_END
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	top_left_badge.add_child(box)
+	run_track_label.name = "RunTrack"
+	run_track_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	run_track_label.add_theme_color_override("font_color", TEXT_PRIMARY)
+	box.add_child(run_track_label)
+	threat_button.name = "ThreatToggle"
+	threat_button.focus_mode = Control.FOCUS_NONE
+	threat_button.custom_minimum_size = Vector2(0.0, 16.0)
+	threat_button.pressed.connect(func() -> void: threat_toggled.emit())
+	box.add_child(threat_button)
+	add_child(top_left_badge)
+	set_threat_active(false)
+	_refresh_run_track()
+
+
+func _refresh_run_track() -> void:
+	var track: String = format_run_track(_current_act, _current_stage)
+	if _is_staging:
+		run_track_label.text = "%s · %s" % [track, tr("준비")]
+	elif _current_enemy_turn:
+		run_track_label.text = "%s · R%d · Space 4x" % [track, _current_round]
+	else:
+		run_track_label.text = "%s · R%d" % [track, _current_round]
+	top_left_badge.reset_size()
+
+
+## 상단 중앙: 축소 턴 순서 초상 띠(#910). 기존 왼쪽 위 배치와 구분선을 대체한다.
+func _configure_order_strip() -> void:
+	var scroll: ScrollContainer = $OrderScroll as ScrollContainer
+	scroll.anchor_left = 0.5
+	scroll.anchor_right = 0.5
+	scroll.anchor_top = 0.0
+	scroll.anchor_bottom = 0.0
+	scroll.offset_left = -138.0
+	scroll.offset_right = 114.0
+	scroll.offset_top = 6.0
+	scroll.offset_bottom = 50.0
+	order_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	order_bar.add_theme_constant_override("separation", 4)
+	($OrderDivider as Control).visible = false
+
+
+## 상단 중앙 턴 순서 아래의 비차단 1줄 온보딩 힌트 훅(#900 대기, 기본 꺼짐).
+func _build_onboarding_hint() -> void:
+	onboarding_hint.name = "OnboardingHint"
+	onboarding_hint.theme_type_variation = &"HudPanel"
+	onboarding_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	onboarding_hint.offset_left = -138.0
+	onboarding_hint.offset_right = 114.0
+	onboarding_hint.offset_top = 54.0
+	onboarding_hint.offset_bottom = 72.0
+	onboarding_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	onboarding_hint.visible = false
+	onboarding_hint.focus_mode = Control.FOCUS_NONE
+	onboarding_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	onboarding_hint_label.name = "HintLabel"
+	onboarding_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	onboarding_hint_label.focus_mode = Control.FOCUS_NONE
+	onboarding_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	onboarding_hint_label.add_theme_color_override("font_color", TEXT_SECONDARY)
+	onboarding_hint.add_child(onboarding_hint_label)
+	add_child(onboarding_hint)
+
+
+## 상단 우측: 축소 유닛 카드(초상·이름·HP 바·AC·이동력 + 능력치 ▾ 펼침, #910).
+func _configure_unit_card() -> void:
+	var details: VBoxContainer = $UnitDetails as VBoxContainer
+	details.anchor_left = 1.0
+	details.anchor_right = 1.0
+	details.anchor_top = 0.0
+	details.anchor_bottom = 0.0
+	details.offset_left = -200.0
+	details.offset_right = -6.0
+	details.offset_top = 6.0
+	details.offset_bottom = 6.0
+	details.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	details.grow_vertical = Control.GROW_DIRECTION_END
+	var info: VBoxContainer = $UnitDetails/UnitPanel/Info as VBoxContainer
+	var header_row: HBoxContainer = HBoxContainer.new()
+	header_row.name = "HeaderRow"
+	header_row.add_theme_constant_override("separation", 4)
+	info.add_child(header_row)
+	info.move_child(header_row, 0)
+	unit_portrait.name = "Portrait"
+	unit_portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
+	unit_portrait.custom_minimum_size = Vector2(24.0, 24.0)
+	unit_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	unit_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	unit_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	unit_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_row.add_child(unit_portrait)
+	var header_right: VBoxContainer = VBoxContainer.new()
+	header_right.name = "HeaderRight"
+	header_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_right.add_theme_constant_override("separation", 2)
+	header_row.add_child(header_right)
+	var title_row: HBoxContainer = HBoxContainer.new()
+	title_row.name = "TitleRow"
+	title_row.add_theme_constant_override("separation", 4)
+	header_right.add_child(title_row)
+	unit_label.reparent(title_row)
+	unit_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	unit_label.clip_text = true
+	stats_toggle_button.name = "StatsToggle"
+	stats_toggle_button.text = tr("능력치 ▾")
+	stats_toggle_button.focus_mode = Control.FOCUS_NONE
+	stats_toggle_button.custom_minimum_size = Vector2(0.0, 15.0)
+	_set_style(stats_toggle_button, "normal", _shared_style(SLOT_FACE_ACTIVE, SLOT_BORDER, 3))
+	_set_style(stats_toggle_button, "hover", _shared_style(SLOT_FACE_HOVER, FOCUS_COLOR, 3))
+	_set_style(stats_toggle_button, "pressed", _shared_style(SLOT_FACE_PRESSED, FOCUS_COLOR, 3))
+	stats_toggle_button.add_theme_color_override("font_color", TEXT_PRIMARY)
+	stats_toggle_button.pressed.connect(func() -> void: set_stats_expanded(not _stats_expanded))
+	title_row.add_child(stats_toggle_button)
+	health_bar.reparent(header_right)
+	vitals_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	stats_details_box.name = "StatsDetails"
+	stats_details_box.add_theme_constant_override("separation", 2)
+	stats_details_box.visible = false
+	info.add_child(stats_details_box)
+	actor_label.reparent(stats_details_box)
+	ability_grid.reparent(stats_details_box)
+	resource_label.reparent(stats_details_box)
+	status_row.reparent(stats_details_box)
+	details.reset_size()
+
+
+## 우측 하단 턴 종료 버튼(독 본체와 같은 높이 32px)과 일어나기 버튼을 배치한다(#910).
+func _configure_end_and_stand() -> void:
+	end_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	end_button.offset_left = -86.0
+	end_button.offset_right = -6.0
+	end_button.offset_top = -38.0
+	end_button.offset_bottom = -6.0
+	end_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	end_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	stand_button.name = "StandUp"
+	stand_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	stand_button.offset_left = -124.0
+	stand_button.offset_right = -6.0
+	stand_button.offset_bottom = -42.0
+	stand_button.offset_top = -64.0
+	stand_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	stand_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	stand_button.visible = false
+	stand_button.pressed.connect(func() -> void: action_selected.emit("stand_up"))
+	add_child(stand_button)
+
+
+## 우측 하단 턴 종료 위 접힘 1줄 로그 티커와 ≡ 펼침 서랍을 구성한다(#910).
+func _configure_combat_log() -> void:
+	var log_panel: PanelContainer = $CombatLog as PanelContainer
+	log_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	log_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	log_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var log_row: HBoxContainer = HBoxContainer.new()
+	log_row.name = "LogRow"
+	log_row.add_theme_constant_override("separation", 4)
+	log_panel.add_child(log_row)
+	message_label.reparent(log_row)
+	message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	message_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	log_toggle_button.name = "LogToggle"
+	log_toggle_button.text = "≡"
+	log_toggle_button.accessibility_name = tr("전투 로그 펼치기")
+	log_toggle_button.custom_minimum_size = Vector2(18.0, 18.0)
+	log_toggle_button.size_flags_vertical = Control.SIZE_SHRINK_END
+	log_toggle_button.focus_mode = Control.FOCUS_NONE
+	_set_style(log_toggle_button, "normal", _shared_style(SLOT_FACE_ACTIVE, SLOT_BORDER, 2))
+	_set_style(log_toggle_button, "hover", _shared_style(SLOT_FACE_HOVER, FOCUS_COLOR, 2))
+	_set_style(log_toggle_button, "pressed", _shared_style(SLOT_FACE_PRESSED, FOCUS_COLOR, 2))
+	log_toggle_button.add_theme_color_override("font_color", TEXT_PRIMARY)
+	log_toggle_button.pressed.connect(func() -> void: set_log_expanded(not _log_expanded))
+	log_row.add_child(log_toggle_button)
+	_refresh_log_view()
+
+
+func _refresh_log_position() -> void:
+	var log_panel: PanelContainer = $CombatLog as PanelContainer
+	var height: float = 84.0 if _log_expanded else 20.0
+	log_panel.offset_left = -232.0
+	log_panel.offset_right = -6.0
+	log_panel.offset_bottom = -68.0 if stand_button.visible else -51.0
+	log_panel.offset_top = log_panel.offset_bottom - height
+	log_panel.reset_size()
+
+
+func _refresh_log_view() -> void:
+	if _log_expanded:
+		message_label.fit_content = false
+		message_label.scroll_active = true
+		message_label.scroll_following = true
+		message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		message_label.clip_contents = true
+		message_label.custom_minimum_size = Vector2(196.0, 76.0)
+		message_label.text = "\n".join(_log_lines)
+	else:
+		message_label.fit_content = false
+		message_label.scroll_active = false
+		message_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		message_label.clip_contents = true
+		message_label.custom_minimum_size = Vector2(196.0, 14.0)
+		message_label.text = "" if _log_lines.is_empty() else _log_lines[_log_lines.size() - 1]
+	_refresh_log_position()
+
+
 ## 반사신경 발동 시 맵 클릭을 막지 않는 비모달 안내 배너(#824).
 func _build_reflex_banner() -> void:
 	reflex_banner.name = "ReflexBanner"
 	reflex_banner.theme_type_variation = &"HudPanel"
 	reflex_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	reflex_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	reflex_banner.offset_top = 26.0
+	reflex_banner.offset_top = 56.0
 	reflex_banner.visible = false
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -392,80 +714,179 @@ func _build_ability_slots() -> void:
 		_ability_slots.append(slot)
 
 
-## 컨테이너 묶음(Groups)을 가로 줄로 감싸고 그 왼쪽 끝에 패시브 칸을 둔다. 버튼에는 비용 기호와 횟수 배지가 없다.
+## 하단 1줄 스킬 독을 구성한다(#910).
+## 바깥 $Skills는 투명 래퍼로 두고, 위에 9px 그룹 띠·기호(_dock_header)와 아래 32px 독 본체(_dock_body)를 쌓는다.
+func _build_skill_dock() -> void:
+	var skills: PanelContainer = $Skills as PanelContainer
+	skills.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	skills.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	skills.offset_left = 6.0
+	skills.offset_right = 6.0
+	skills.offset_bottom = -6.0
+	skills.offset_top = -float(DOCK_TOTAL_HEIGHT) - 6.0
+	skills.grow_horizontal = Control.GROW_DIRECTION_END
+	skills.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	action_bar.add_theme_constant_override("separation", 0)
+	_dock_header = DockGroupHeader.new()
+	action_bar.add_child(_dock_header)
+	_dock_body = PanelContainer.new()
+	_dock_body.name = "DockBody"
+	var body_style: StyleBoxFlat = StyleBoxFlat.new()
+	body_style.bg_color = DOCK_PANEL_BG
+	body_style.border_color = SLOT_BORDER
+	body_style.set_border_width_all(1)
+	body_style.content_margin_left = DOCK_PAD_X
+	body_style.content_margin_right = DOCK_PAD_X
+	body_style.content_margin_top = DOCK_PAD_Y
+	body_style.content_margin_bottom = DOCK_PAD_Y
+	_dock_body.add_theme_stylebox_override("panel", body_style)
+	action_bar.add_child(_dock_body)
+	_dock_row = HBoxContainer.new()
+	_dock_row.name = "DockRow"
+	_dock_row.add_theme_constant_override("separation", GROUP_GAP)
+	_dock_body.add_child(_dock_row)
+	_passive_group = HBoxContainer.new()
+	_passive_group.name = "PassiveGroup"
+	_passive_group.add_theme_constant_override("separation", SLOT_GAP)
+	_dock_row.add_child(_passive_group)
+	_build_passives()
+	for index: int in range(CombatActionRules.GROUPS.size()):
+		var group_box: HBoxContainer = HBoxContainer.new()
+		group_box.name = "Group%d" % index
+		group_box.add_theme_constant_override("separation", SLOT_GAP)
+		_dock_row.add_child(group_box)
+		_containers.append(group_box)
+		_dock_header.group_boxes.append(group_box)
+		# 접근성·회귀 검사용 숨김 제목 라벨(자원 기호 문자열 유지).
+		var title: Label = Label.new()
+		title.visible = false
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dock_header.add_child(title)
+		_titles.append(title)
+		for action: String in CombatActionRules.GROUPS[index]:
+			var button: Button = HoverTooltip.HoverButton.new()
+			button.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
+			button.icon = CombatActionRules.icon_of(action)
+			button.material = preload("res://scenes/combat/art/pixel_art.tres")
+			button.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
+			button.add_theme_color_override("icon_disabled_color", Color("8a939b"))
+			button.accessibility_name = CombatActionRules.NAMES[action]
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			# 반응은 표시용이다. 자기 턴의 입력에는 연결하지 않는다.
+			if index != 2:
+				button.pressed.connect(func() -> void: action_selected.emit(action))
+			group_box.add_child(button)
+			_tooltip.attach(button)
+			_actions[action] = button
+			# 단축키 배지(1~9): 8px 글자에 1px #090B0E 외곽선(#910).
+			var hotkey: Label = Label.new()
+			hotkey.name = "Hotkey"
+			hotkey.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			hotkey.offset_left = 1.0
+			hotkey.offset_top = 0.0
+			hotkey.add_theme_font_size_override("font_size", 8)
+			hotkey.add_theme_color_override("font_color", TEXT_PRIMARY)
+			hotkey.add_theme_color_override("font_outline_color", HOTKEY_OUTLINE_COLOR)
+			hotkey.add_theme_constant_override("outline_size", 1)
+			hotkey.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hotkey.visible = false
+			button.add_child(hotkey)
+			_hotkeys[action] = hotkey
+			# 복합 비용 기호는 칸 오른쪽 아래에 표시한다(단일 비용은 위쪽 그룹 띠·기호가 대신한다).
+			var cost: HBoxContainer = HBoxContainer.new()
+			cost.add_theme_constant_override("separation", 1)
+			cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cost.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			cost.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			cost.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			cost.offset_left = -2
+			cost.offset_right = -2
+			cost.offset_top = -1
+			cost.offset_bottom = -1
+			for mark: int in CombatActionRules.cost_marks(action):
+				var symbol: Label = Label.new()
+				symbol.text = COST_SYMBOLS[mark]
+				symbol.add_theme_font_size_override("font_size", 8)
+				symbol.add_theme_color_override("font_color", RESOURCE_COLORS[mark])
+				symbol.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
+				symbol.add_theme_constant_override("outline_size", 1)
+				symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cost.add_child(symbol)
+			button.add_child(cost)
+			_costs[action] = cost
+			# 남은 횟수·물약 개수 배지는 오른쪽 위다.
+			var badge: Label = Label.new()
+			badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			badge.offset_right = -1.0
+			badge.offset_top = 0.0
+			badge.custom_minimum_size.x = 10.0
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			badge.add_theme_font_size_override("font_size", 8)
+			badge.add_theme_color_override("font_color", Color.WHITE)
+			var badge_style: StyleBoxFlat = _button_style(Color("090b0e"), SLOT_BORDER, 1)
+			badge_style.content_margin_top = 0
+			badge_style.content_margin_bottom = 0
+			badge.add_theme_stylebox_override("normal", badge_style)
+			badge.reset_size()
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			button.add_child(badge)
+			_badges[action] = badge
+
+
+## 독 맨 왼쪽의 패시브 칸(28×28 고정, 숫자 키 1~9에서 제외, #910).
 func _build_passives() -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
-	$Skills.add_child(row)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 3)
-	row.add_child(column)
-	action_bar.reparent(row)
-	action_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for passive: String in CombatActionRules.PASSIVES:
 		var button: Button = HoverTooltip.HoverButton.new()
-		button.custom_minimum_size = Vector2(22, 34)
-		# 아이콘이 없으면 이름 첫 글자를 보인다.
+		button.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
 		button.icon = CombatActionRules.passive_icon_of(passive)
 		if button.icon == null:
 			button.text = CombatActionRules.PASSIVE_NAMES[passive].left(1)
-			button.add_theme_font_size_override("font_size", 12)
+			button.add_theme_font_size_override("font_size", 11)
 		else:
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			button.add_theme_constant_override("icon_max_width", CombatActionRules.PASSIVE_ICON_SIZE)
-			# 조건 미충족(무빙샷)도 어둡게 하지 않는다. 기본 비활성 아이콘 색은 반투명이다.
 			button.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		button.focus_mode = Control.FOCUS_NONE
 		button.accessibility_name = CombatActionRules.PASSIVE_NAMES[passive]
 		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatActionRules.PASSIVE_EFFECTS[passive]
-		# 무빙샷은 도약할 수 있는 동안 눌러 도약 선택으로 돌아간다(#528). 다른 패시브는 표시용이다.
 		if passive == "moving_shot":
 			button.pressed.connect(func() -> void: action_selected.emit("moving_shot"))
-		column.add_child(button)
+		_passive_group.add_child(button)
 		_tooltip.attach(button)
 		_passives[passive] = button
-		# 켜짐 표시는 버튼 아래쪽 작은 점이다. 오른쪽 위는 횟수 배지 자리라 비운다.
 		var dot: Label = Label.new()
 		dot.text = "●"
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dot.add_theme_font_size_override("font_size", 6)
-		dot.add_theme_color_override("font_color", Color("f4ead1"))
+		dot.add_theme_color_override("font_color", FOCUS_COLOR)
 		button.add_child(dot)
 		dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		dot.position.y -= 2
 		_passive_dots[passive] = dot
 
 
-## 패시브 칸을 갱신한다. 팔랑크스는 아군이 인접해 실제로 적용되는 동안만 강조한다. 괴력의 사내는 상태가 없어 평범한 모습이다.
+## 패시브 칸을 갱신한다. 팔랑크스는 아군이 인접해 실제로 적용되는 동안만 강조한다.
 func _refresh_passives(shown: CombatUnit) -> void:
+	var any_visible: bool = false
 	for passive: String in CombatActionRules.PASSIVES:
 		var button: Button = _passives[passive]
 		button.visible = shown != null and CombatActionRules.belongs_to(shown, passive)
 		if not button.visible:
 			continue
+		any_visible = true
 		var on: bool = (passive == "phalanx" and grid != null and grid.phalanx_bonus(shown) > 0
 			or passive == "moving_shot" and shown.moving_shot_ready)
 		button.disabled = passive == "moving_shot" and not on
-		var style: StyleBoxFlat = _button_style(Color("3b4f63") if on else Color("293541"), Color("f4ead1") if on else Color("61717e"))
-		# 칸 폭 22 안에 16 논리px 아이콘이 들어가도록 좌우 여백을 3으로 줄인다(#517).
-		style.content_margin_left = 3
-		style.content_margin_right = 3
+		var style: StyleBoxFlat = _button_style(Color("2b3444") if on else SLOT_FACE_ACTIVE, FOCUS_COLOR if on else SLOT_BORDER, 2)
 		if on:
 			style.set_border_width_all(2)
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
 			button.add_theme_stylebox_override(state, style)
-		# 꺼짐·조건 미충족은 어둡게 하지 않는다. 회색은 사용 불가의 뜻이라 글자색은 켜짐과 같다.
 		button.add_theme_color_override("font_color", Color.WHITE)
 		_passive_dots[passive].visible = on
-
-
-## index번째 스킬 줄의 버튼들이 쓸 수 있는 폭. 넘친 내용이 키운 크기를 읽지 않고 장면이 정한 패널 폭에서 센다.
-func _slot_room(index: int) -> float:
-	var skills: Control = $Skills
-	var inner: float = skills.offset_right - skills.offset_left - skills.get_theme_stylebox("panel").get_minimum_size().x
-	var row: float = _containers[index].get_theme_stylebox("panel").get_minimum_size().x
-	return inner - PASSIVE_COLUMN - row - _titles[index].get_combined_minimum_size().x - TITLE_GAP
+	_passive_group.visible = any_visible
 
 
 func refresh_actions(actions: CombatActions, selected: String, last_ally: CombatUnit) -> void:
@@ -473,10 +894,9 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	var shown: CombatUnit = actor if actor != null and actor.is_ally else last_ally
 	var ally_turn: bool = actor != null and actor.is_ally
 	var locked: bool = actions.busy or actions.is_over()
-	var symbols: Array[String] = ["●", "▲", "◆"]
-	var empty_symbols: Array[String] = ["○", "△", "◇"]
 	var names: Array[String] = [tr("행동"), tr("보조 행동"), tr("반응")]
 	_action_slots.clear()
+	_hotkey_slots.clear()
 	_tip_actions = actions
 	_tip_actor = shown
 	_refresh_passives(shown)
@@ -485,48 +905,51 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 		var cost: int = CombatActionRules.standing_cost(actor.get_movement())
 		stand_button.text = tr("일어나기 · 이동력 %d") % cost
 		stand_button.disabled = actor.movement_left < cost
+	_refresh_log_position()
+	_dock_header.ally_turn = ally_turn
 	for index: int in range(_containers.size()):
-		# 궁수의 반응 칸은 반사신경 자리라 비어 있어도 보인다(#528).
-		_containers[index].visible = shown != null
 		if shown == null:
+			_containers[index].visible = false
 			continue
 		var amounts: Array[int] = [shown.action_left, shown.bonus_action_left, shown.reaction_left]
 		var capacities: Array[int] = [shown.action_capacity, shown.bonus_action_capacity, shown.reaction_capacity]
 		var remaining: int = clampi(amounts[index], 0, capacities[index])
+		_dock_header.remaining[index] = remaining
+		_dock_header.capacities[index] = capacities[index]
 		_titles[index].text = "%s %s" % [names[index],
-			symbols[index].repeat(remaining) + empty_symbols[index].repeat(capacities[index] - remaining)]
+			COST_SYMBOLS[index].repeat(remaining) + COST_EMPTY_SYMBOLS[index].repeat(capacities[index] - remaining)]
 		_titles[index].modulate = Color.WHITE if ally_turn else Color("888888")
 		var visible_count: int = 0
 		for action: String in CombatActionRules.GROUPS[index]:
-			# 물약류는 가진 종류만 보인다. 없는 종류는 꺼진 버튼이 아니라 숨긴다(#576).
-			_actions[action].visible = (CombatActionRules.belongs_to(shown, action)
-				and not (action in CombatActionRules.POTION_ITEM and CombatActionRules.uses_left(shown, action) == 0))
-			visible_count += int(_actions[action].visible)
-		# 줄은 늘 한 줄이다. 넘치면 칸 폭을 줄이고 아이콘 크기는 그대로 둔다(#554).
-		var width: int = slot_width(_slot_room(index), visible_count)
-		var narrowed: bool = width < SLOT_FULL
-		for action: String in CombatActionRules.GROUPS[index]:
 			var button: Button = _actions[action]
-			button.custom_minimum_size.x = width
-			if button.visible and _containers[index].visible:
-				_action_slots.append(button)
-			# 숨은 버튼의 설명은 보일 일이 없다. 보이게 되면 이 갱신이 다시 쓴다(#836).
-			# 설명 본문은 호버·포커스하거나 action_tooltip_text를 부를 때 만든다(#840). 그 전에는 이름만 둔다.
+			# 물약류는 가진 종류만 보인다. 없는 종류는 꺼진 버튼이 아니라 숨긴다(#576).
+			button.visible = (CombatActionRules.belongs_to(shown, action)
+				and not (action in CombatActionRules.POTION_ITEM and CombatActionRules.uses_left(shown, action) == 0))
+			button.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
+			_hotkeys[action].visible = false
 			if button.visible:
+				visible_count += 1
+				_action_slots.append(button)
+				if index < 2 and _hotkey_slots.size() < HOTKEY_MAX:
+					_hotkey_slots.append(button)
+					_hotkeys[action].text = str(_hotkey_slots.size())
+					_hotkeys[action].visible = true
+					_hotkeys[action].modulate = Color.WHITE if ally_turn else Color("888888")
 				button.tooltip_text = CombatActionRules.NAMES[action]
 				button.set_meta(&"tooltip_stale_action", action)
 				button.remove_meta(&"tooltip_bbcode")
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
 			button.disabled = (not ally_turn or locked) if index == 2 else not active
-			var color: Color = SLOT_FACE_ACTIVE if not button.disabled else SLOT_FACE_IDLE
-			var border: Color = Color("f4cf69") if selected == action and active else Color("61717e")
-			# 줄인 칸은 좌우 여백도 줄여 아이콘 24가 칸 폭 28에 들어간다.
-			var margin: int = NARROW_MARGIN if narrowed else 4
-			for state: String in ["normal", "hover", "pressed", "disabled"]:
-				_set_style(button, state, _shared_style(color, border, margin))
-			# 키보드·컨트롤러 포커스는 배경 위에 흰 테두리만 겹친다.
-			_set_style(button, "focus", _shared_style(color, FOCUS_COLOR, margin, false))
+			var face: Color = SLOT_FACE_ACTIVE if not button.disabled else SLOT_FACE_IDLE
+			var hover_face: Color = SLOT_FACE_HOVER if not button.disabled else SLOT_FACE_IDLE
+			var pressed_face: Color = SLOT_FACE_PRESSED if not button.disabled else SLOT_FACE_IDLE
+			var border: Color = FOCUS_COLOR if selected == action and active else SLOT_BORDER
+			_set_style(button, "normal", _shared_style(face, border, 2))
+			_set_style(button, "hover", _shared_style(hover_face, border, 2))
+			_set_style(button, "pressed", _shared_style(pressed_face, border, 2))
+			_set_style(button, "disabled", _shared_style(SLOT_FACE_IDLE, SLOT_BORDER, 2))
+			_set_style(button, "focus", _shared_style(face, FOCUS_COLOR, 2, false))
 			var uses: int = CombatActionRules.uses_left(shown, action)
 			_badges[action].visible = uses >= 0
 			_badges[action].text = str(uses)
@@ -534,9 +957,10 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			_costs[action].reset_size()
 			_badges[action].modulate = Color.WHITE if ally_turn else Color("888888")
 			_costs[action].modulate = Color.WHITE if not button.disabled else Color("666666")
-			# 줄인 칸에서는 줄 제목에 이미 있는 하나뿐인 비용 기호를 숨긴다. 복합 비용은 그대로다.
-			_costs[action].visible = not (narrowed and _costs[action].get_child_count() == 1)
-	# 좌우 방향키·D-pad는 스킬 바 안에서만 옮긴다. 스틱을 누르고 있어도 끝에서 멈춘다.
+			# 단일 비용은 위쪽 그룹 띠·기호가 보여 주므로 복합 비용만 칸 안에 남긴다(#910).
+			_costs[action].visible = _costs[action].get_child_count() > 1
+		_containers[index].visible = visible_count > 0
+	# 좌우 방향키·D-pad는 스킬 독의 모든 보이는 버튼(10번째 이후 보조·반응 포함)을 옮긴다.
 	for index: int in range(_action_slots.size()):
 		var button: Button = _action_slots[index]
 		button.focus_neighbor_left = button.get_path_to(_action_slots[maxi(index - 1, 0)])
@@ -544,13 +968,17 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	end_button.disabled = not ally_turn or locked
 	for button: Button in _portraits.values():
 		button.disabled = button.disabled or locked
+	($Skills as Control).reset_size()
+	_dock_header.queue_redraw()
+	_dock_header.queue_redraw.call_deferred()
 
 
-## 스킬 바의 slot번째 버튼에 포커스를 준다. 비활성 버튼은 설명만 보이고 누르지 않는다.
+## 숫자 키(press=true)는 행동·보조 앞 9칸(_hotkey_slots)만 고르고, 방향키 진입(press=false)은 _action_slots를 쓴다(#910).
 func focus_action_slot(slot: int, press: bool) -> void:
-	if slot >= _action_slots.size():
+	var pool: Array[Button] = _hotkey_slots if press else _action_slots
+	if slot < 0 or slot >= pool.size():
 		return
-	var button: Button = _action_slots[slot]
+	var button: Button = pool[slot]
 	button.grab_focus()
 	if press and not button.disabled:
 		button.pressed.emit()
@@ -615,9 +1043,9 @@ static func _tooltip_text(action: String, parts: Array[String]) -> String:
 
 func add_log(message: String) -> void:
 	_log_lines.append(CombatUnit.decorate_abilities(message.replace("\n", " ").replace("[", "[lb]")))
-	while _log_lines.size() > 3:
+	while _log_lines.size() > LOG_MAX_LINES:
 		_log_lines.pop_front()
-	message_label.text = "\n".join(_log_lines)
+	_refresh_log_view()
 
 
 func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -> void:
@@ -657,11 +1085,16 @@ func begin_stage(act: int, stage: int) -> void:
 		_order_tween.kill()
 	_order_moves.clear()
 	_shown_order.clear()
+	_current_act = act
+	_current_stage = stage
+	_current_round = 1
+	_current_enemy_turn = false
 	progress_label.text = tr("%d막 · %d스테이지") % [act, stage]
+	_refresh_run_track()
 	$Result.hide()
 	hide_reaction()
 	_log_lines.clear()
-	message_label.text = ""
+	_refresh_log_view()
 	restart_button.show()
 
 
@@ -681,6 +1114,8 @@ func hide_result() -> void:
 
 func show_outcome(victory: bool) -> void:
 	round_label.text = tr("승리") if victory else tr("패배")
+	run_track_label.text = "%s · %s" % [format_run_track(_current_act, _current_stage), tr("승리") if victory else tr("패배")]
+	top_left_badge.reset_size()
 
 
 ## 표식·밀치기처럼 명중률 대신 보일 대상 안내.
@@ -725,18 +1160,23 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	if current == null:
 		round_label.text = tr("턴 종료")
 		unit_label.text = tr("유닛 없음")
+		unit_portrait.texture = null
 		vitals_label.text = ""
 		ability_grid.visible = false
 		resource_label.text = ""
 		_clear_status_row()
 		actor_label.text = ""
 		return
+	_current_round = turns.round_number
+	_current_enemy_turn = not current.is_ally
 	round_label.text = tr("라운드 %d · %s") % [turns.round_number, tr("아군 턴 묶음") if current.is_ally else tr("적 턴 묶음 · Space: 빠르게")]
+	_refresh_run_track()
 	actor_label.text = (tr("조작: %s") if current.is_ally else tr("진행: %s")) % current.get_display_name()
 	show_unit(current)
 	for unit: CombatUnit in _portraits:
 		var button: Button = _portraits[unit]
-		button.text = _portrait_text(unit)
+		button.text = ""
+		button.accessibility_name = unit.get_display_name()
 		if unit.initiative_roll == 0:
 			button.tooltip_text = tr("%s: 엄마 거미 바로 앞 순서\n생성한 라운드에는 행동하지 않습니다.") % unit.get_display_name()
 		else:
@@ -750,14 +1190,18 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		(button.get_node("PendingTurn") as Control).visible = (
 			in_group and not turns.is_turn_started(unit) and not turns.is_turn_finished(unit))
 		button.disabled = false
-		var color: Color = CombatUnit.ALLY_COLOR if unit.is_ally else CombatUnit.ENEMY_COLOR
+		var team_color: Color = TEAM_ALLY_COLOR if unit.is_ally else TEAM_ENEMY_COLOR
+		var bg_color: Color = team_color.darkened(0.65)
 		if turns.is_turn_finished(unit):
-			color = Color("777777")
-		var border: Color = Color.WHITE if in_group else Color("61717e")
+			bg_color = Color("4a4a4a")
+		var border: Color = team_color
+		if in_group:
+			border = TEXT_PRIMARY
 		if unit == current:
-			border = Color("f4cf69")
+			border = FOCUS_COLOR
+		var border_w: int = 2 if unit == current else 1
 		for state: String in ["normal", "disabled", "hover", "pressed", "focus"]:
-			_set_style(button, state, _shared_style(color.darkened(0.3), border))
+			_set_style(button, state, _shared_style(bg_color, border, 2, true, border_w))
 	var end_color: Color = DEFAULT_BUTTON_COLOR if has_available_action else END_BUTTON_COLOR
 	# 남은 동작이 없으면 테마 버튼 프레임에 강조 색만 입힌다. 있으면 테마 색 그대로다.
 	for state: String in ["normal", "hover", "pressed"]:
@@ -802,9 +1246,9 @@ func _make_status_button(label: String, tooltip: String) -> Button:
 	button.tooltip_text = tooltip
 	button.accessibility_name = label
 	button.focus_mode = Control.FOCUS_ALL
-	var normal: StyleBoxFlat = _status_button_style(Color("293541"), Color("61717e"))
-	var hover: StyleBoxFlat = _status_button_style(SLOT_FACE_ACTIVE, FOCUS_COLOR)
-	var focus: StyleBoxFlat = _status_button_style(Color("293541"), FOCUS_COLOR)
+	var normal: StyleBoxFlat = _status_button_style(SLOT_FACE_ACTIVE, SLOT_BORDER)
+	var hover: StyleBoxFlat = _status_button_style(SLOT_FACE_HOVER, FOCUS_COLOR)
+	var focus: StyleBoxFlat = _status_button_style(SLOT_FACE_ACTIVE, FOCUS_COLOR)
 	focus.draw_center = false
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
@@ -866,14 +1310,19 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 
 func show_unit(unit: CombatUnit) -> void:
 	unit_label.text = unit.get_display_name()
+	unit_portrait.texture = load("res://scenes/combat/art/units/%s/idle/%s/000.png" % [
+		unit.get_art_id(), "right" if unit.is_ally else "left"]) as Texture2D
 	health_bar.max_value = unit.get_max_hit_points()
 	health_bar.value = unit.hit_points
 	var phalanx: int = grid.phalanx_bonus(unit) if grid != null else 0
-	vitals_label.text = "[img=12x12]%s[/img] %s   [img=12x12]%s[/img] %s" % [
+	vitals_label.text = "[img=12x12]%s[/img] %s  [img=12x12]%s[/img] %s  [img=12x12]%s[/img] %d/%d" % [
 		CombatUnit.stat_icon_path("hp"),
 		tr("HP %d / %d") % [unit.hit_points, unit.get_max_hit_points()],
 		CombatUnit.stat_icon_path("ac"),
 		tr("AC %d") % (unit.get_armor_class() + phalanx),
+		CombatUnit.stat_icon_path("movement"),
+		unit.movement_left,
+		unit.get_movement(),
 	]
 	ability_grid.visible = true
 	for index: int in range(_ability_slots.size()):
@@ -896,6 +1345,7 @@ func show_unit(unit: CombatUnit) -> void:
 		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
 	]
 	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx))
+	($UnitDetails as Control).reset_size()
 
 
 func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview) -> void:
@@ -943,23 +1393,40 @@ func _build_portraits(turns: CombatTurns) -> void:
 		panel.theme_type_variation = &"HudPanel"
 		var box: HBoxContainer = HBoxContainer.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_theme_constant_override("separation", 3)
+		box.add_theme_constant_override("separation", 2)
 		panel.add_child(box)
 		order_bar.add_child(panel)
 		for unit: CombatUnit in group:
 			var button: Button = HoverTooltip.HoverButton.new()
 			# 이동 중에도 초상이 다른 묶음의 배경 위에 보이게 한다.
 			button.z_index = 1
-			button.custom_minimum_size = Vector2(40, 43)
+			button.custom_minimum_size = Vector2(36, 36)
 			button.icon = load("res://scenes/combat/art/units/%s/idle/%s/000.png" % [
 				unit.get_art_id(), "right" if unit.is_ally else "left"]) as Texture2D
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			button.add_theme_constant_override("icon_max_width", 32)
 			button.add_theme_color_override("font_disabled_color", Color("b5bdc4"))
+			button.accessibility_name = unit.get_display_name()
 			button.pressed.connect(func() -> void: unit_selected.emit(unit))
 			button.mouse_entered.connect(func() -> void: unit_hovered.emit(unit))
 			button.mouse_exited.connect(func() -> void: unit_hovered.emit(null))
 			box.add_child(button)
+			# 적 초상 우측 상단 붉은 ◆ 노치 배지(#910). 색 없이도 아군·적을 구분한다.
+			var enemy_notch: Label = Label.new()
+			enemy_notch.name = "EnemyNotch"
+			enemy_notch.text = "◆"
+			enemy_notch.visible = not unit.is_ally
+			enemy_notch.add_theme_font_size_override("font_size", 8)
+			enemy_notch.add_theme_color_override("font_color", TEAM_ENEMY_COLOR)
+			enemy_notch.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
+			enemy_notch.add_theme_constant_override("outline_size", 1)
+			enemy_notch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			button.add_child(enemy_notch)
+			enemy_notch.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			enemy_notch.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			enemy_notch.offset_right = -1.0
+			enemy_notch.offset_top = 0.0
 			var pending: Label = Label.new()
 			pending.name = "PendingTurn"
 			pending.text = "⌛"
@@ -993,26 +1460,14 @@ func _animate_order_rotation(positions: Dictionary[CombatUnit, Vector2], revisio
 			Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
-## 턴 순서 초상 카드의 두 줄 이름. 적은 보스('고철로봇\n3000')처럼 구분자에서 두 줄로 나눈다(#743).
-func _portrait_text(unit: CombatUnit) -> String:
-	if unit.is_ally:
-		return "%s\n%s" % [tr("아군"), unit.get_short_name()]
-	var display_name: String = unit.get_display_name()
-	for separator: String in ["-", " "]:
-		var split: int = display_name.find(separator)
-		if split > 0 and split < display_name.length() - 1:
-			return display_name.left(split) + "\n" + display_name.substr(split + 1)
-	return "%s\n%s" % [tr("적"), display_name]
-
-
 ## 갱신마다 다시 칠하는 버튼 면(#836). 같은 색 조합은 한 상자를 함께 쓰고, 이미 같은 상자면 덮어쓰지 않는다.
-## 이동 한 칸마다 스킬 바·초상 전체를 다시 칠하므로 새 상자를 만들고 바꾸는 비용이 프레임을 끊었다.
-## 돌려받은 상자는 고치지 않는다. 고칠 상자는 _button_style로 새로 만든다.
-func _shared_style(color: Color, border: Color = Color("61717e"), margin: int = 4, draw_center: bool = true) -> StyleBoxFlat:
-	var key: String = "flat:%s:%s:%d:%s" % [color.to_html(), border.to_html(), margin, draw_center]
+func _shared_style(color: Color, border: Color = SLOT_BORDER, margin: int = 4, draw_center: bool = true,
+		border_width: int = 1) -> StyleBoxFlat:
+	var key: String = "flat:%s:%s:%d:%s:%d" % [color.to_html(), border.to_html(), margin, draw_center, border_width]
 	if not _style_cache.has(key):
 		var style: StyleBoxFlat = _button_style(color, border, margin)
 		style.draw_center = draw_center
+		style.set_border_width_all(border_width)
 		_style_cache[key] = style
 	return _style_cache[key]
 
@@ -1023,7 +1478,7 @@ static func _set_style(control: Control, state: StringName, style: StyleBox) -> 
 	control.add_theme_stylebox_override(state, style)
 
 
-func _button_style(color: Color, border: Color = Color("61717e"), margin: int = 4) -> StyleBoxFlat:
+func _button_style(color: Color, border: Color = SLOT_BORDER, margin: int = 4) -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = color
 	style.border_color = border
