@@ -8,7 +8,9 @@
               "-I",
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/allow_enqueue.py",
               "--sha256",
-              "14b9dada9a5050776e3f51b105e4d1493a6feb4363f2416e5e52ca150886ca82"
+              "44328ee211ddfc9a836cf9105cf41e25b190bb78827171043faa76256fef88dc",
+              "--repo",
+              "minjunkim-labs/bglike"
             ],
             "command": "python3",
             "timeout": 15,
