@@ -17,6 +17,8 @@ signal closed
 
 
 func _ready() -> void:
+	theme = preload("res://scenes/ui_theme.tres")
+	color = Color("0d0f14")
 	volume_slider.step = GameSettings.VOLUME_STEP
 	volume_slider.value_changed.connect(_on_volume_changed.bind(GameSettings.BUS_MASTER))
 	for bus: StringName in [GameSettings.BUS_BGM, GameSettings.BUS_SFX]:

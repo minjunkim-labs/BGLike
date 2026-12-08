@@ -18,6 +18,8 @@ var sections: Array[Control] = []
 
 
 func _ready() -> void:
+	theme = preload("res://scenes/ui_theme.tres")
+	color = Color("0d0f14")
 	back_button.pressed.connect(close)
 	for section: Node in scroll.get_child(0).get_children():
 		sections.append(section as Control)

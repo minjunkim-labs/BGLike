@@ -4,22 +4,36 @@
   "method": "코드로 픽셀을 찍는다. 생성 모델·외부 이미지·Pillow를 쓰지 않는다. 표준 라이브러리(zlib, struct, binascii)로 PNG를 쓰므로 같은 명령은 같은 바이트를 낸다.",
   "size": "16x16 RGBA, 8비트",
   "margin": "9-slice 여백 4px. 텍셀과 논리 px가 1:1이라 정수 배율(2·3)에서 축척 없이 찍힌다(docs/design/pixel-art.md UI 절의 1배 예외).",
-  "grayscale": {
-    "outline": 0.25,
-    "face": 0.75,
-    "bright_edge": 1.0,
-    "note": "색은 원본에 넣지 않는다. StyleBoxTexture.modulate_color가 상태별 색을 정한다(scenes/ui_theme.tres)."
+  "palette": {
+    "outline": "#090B0E",
+    "stone": "#3A4354",
+    "bevel": "#525E75",
+    "shadow": "#10131A",
+    "panel_face": "#161A22",
+    "slot_face": "#171B24",
+    "button_normal": "#1F2530",
+    "button_hover": "#2B3444",
+    "button_pressed": "#12161D",
+    "button_disabled": "#1B1E26",
+    "accent_gold": "#E5A952",
+    "accent_bright": "#F2E9D8",
+    "accent_shadow": "#8C6226",
+    "note": "외곽선·베벨·그림자·금색 코너 리벳의 색이 다르므로 원본 PNG에 색을 직접 찍고 StyleBoxTexture.modulate_color는 흰색(#FFFFFF)을 유지한다(#911)."
   },
   "geometry": {
-    "outline": "바깥 1px 외곽선 전체",
-    "bright_edge": "안쪽 1px 링의 위쪽 가로줄(x 1~13)과 왼쪽 세로줄(y 1~13). 광원은 왼쪽 위다.",
-    "face": "나머지 안쪽 링과 중앙",
-    "corner_cut": "네 모서리마다 2×2 블록의 바깥 3픽셀을 투명하게 깎는다. 안쪽 대각 픽셀은 밝은 모서리로 남긴다."
+    "outline": "바깥 1px 외곽선 전체(#090B0E)와 네 모서리 대각 깎기 픽셀(1,1 등)",
+    "ring_1": "안쪽 1px 링의 왼쪽·위 베벨(#525E75)과 오른쪽·아래 그림자(#10131A). 슬롯 홈(slot_inset)과 눌림 버튼(button_pressed)은 광원을 반전해 오목하게 표현한다.",
+    "ring_2": "안쪽 2px 석재 테두리(#3A4354)",
+    "corner_cut": "네 모서리마다 2×2 블록의 바깥 3픽셀을 투명하게 깎는다.",
+    "accent_rivets": "accent_panel은 네 모서리 3×3px 영역(모서리 외곽 1px 제외)에 금색(#E5A952) 리벳과 중앙 1px 하이라이트(#F2E9D8)를 찍는다."
   },
   "files": {
-    "scenes/ui/art/frames/panel.png": "기본 패널. 모양은 공통 규격, 색은 패널 면 #21223D",
-    "scenes/ui/art/frames/accent_panel.png": "강조 패널. 모양은 공통 규격, 색은 강조 외곽선 #CC8E4D",
-    "scenes/ui/art/frames/button.png": "버튼. 모양은 공통 규격, 색은 상태별(기본·호버·눌림·비활성)"
-  },
-  "note": "세 파일은 같은 규격이라 바이트가 같다. 모양을 달리하려면 기획자 승인이 필요하다(설계 승인 항목 2)."
+    "scenes/ui/art/frames/panel.png": "어두운 석재 기본 패널(면 #161A22)",
+    "scenes/ui/art/frames/accent_panel.png": "네 모서리 3×3px 금색(#E5A952) 코너 리벳 강조 프레임",
+    "scenes/ui/art/frames/button.png": "석재 버튼 기본 상태(면 #1F2530)",
+    "scenes/ui/art/frames/button_hover.png": "석재 버튼 호버 상태(면 #2B3444)",
+    "scenes/ui/art/frames/button_pressed.png": "석재 버튼 눌림 상태(면 #12161D, 오목 베벨)",
+    "scenes/ui/art/frames/button_disabled.png": "석재 버튼 비활성 상태(면 #1B1E26)",
+    "scenes/ui/art/frames/slot_inset.png": "오목한 슬롯 홈(면 #171B24, 위·왼쪽 그림자, 아래·오른쪽 밝은 테두리)"
+  }
 }

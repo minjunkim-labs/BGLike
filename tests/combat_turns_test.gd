@@ -538,7 +538,9 @@ func _test_scene() -> void:
 	_check(hud.unit_label.text == current.get_display_name(), "장면 연결: 현재 유닛 표시")
 	_check(current.is_selected, "장면 연결: 현재 유닛 선택 테두리")
 	var style: StyleBoxTexture = hud.end_button.get_theme_stylebox("normal") as StyleBoxTexture
-	_check(style.modulate_color == CombatTurnHud.DEFAULT_BUTTON_COLOR, "이동할 수 있으면 종료 강조 없음")
+	var default_end_style: StyleBoxTexture = CombatTurnHud.UI_THEME.get_stylebox("normal", "Button") as StyleBoxTexture
+	_check(style.modulate_color == default_end_style.modulate_color
+		and style.modulate_color != CombatTurnHud.END_BUTTON_COLOR, "이동할 수 있으면 종료 강조 없음")
 	# 전사의 성스러운 장막·전투의 함성과 빈 반달 휩쓸기(#436)는 대상 없이 쓰므로 행동·보조 행동과 함성 횟수도 비운다.
 	current.movement_left = 0
 	current.action_left = 0

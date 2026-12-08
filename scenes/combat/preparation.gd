@@ -9,16 +9,19 @@ signal changed
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
 const USED_ICON_TINT: Color = Color(0.6, 0.6, 0.6)
-const TEXT_COLOR: Color = Color("f5ebdb")
-const DIM_COLOR: Color = Color("c5b29f")
-## 포커스 테두리 색(docs/design/pixel-art.md UI 절).
-const FOCUS_COLOR: Color = Color("ebba84")
-const GOLD_COLOR: Color = Color("d6ad4f")
-const SELECT_COLOR: Color = Color("4fa3d6")
-const LINE_COLOR: Color = Color("464254")
-const DOWN_COLOR: Color = Color("e0675f")
-const PANEL_COLOR: Color = Color("21223d")
-const CELL_COLOR: Color = Color("18292d")
+const TEXT_COLOR: Color = Color("f2e9d8")
+const DIM_COLOR: Color = Color("9aa3b2")
+## 포커스·강조 단일 색(docs/design/pixel-art.md UI·아트 개편 기준 #911).
+const FOCUS_COLOR: Color = Color("e5a952")
+const GOLD_COLOR: Color = Color("e5a952")
+const SELECT_COLOR: Color = Color("e5a952")
+const LINE_COLOR: Color = Color("3a4354")
+const POSITIVE_COLOR: Color = Color("4ade80")
+const DOWN_COLOR: Color = Color("ef4444")
+const PANEL_COLOR: Color = Color("161a22")
+const CELL_COLOR: Color = Color("171b24")
+const HOVER_COLOR: Color = Color("2b3444")
+const VOID_COLOR: Color = Color("0d0f14")
 const UNIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/right/000.png"
 
 var state: CombatPreparationState = CombatPreparationState.new()
@@ -45,6 +48,7 @@ var last_in_act: bool:
 	get: return state.last_in_act
 	set(value): state.last_in_act = value
 var title_label: Label
+var run_track_label: Label
 var hint_label: Label
 var enable_button: Button
 var cards: VBoxContainer
@@ -69,7 +73,7 @@ func _ready() -> void:
 	# 이 노드는 CanvasLayer 아래라 테마를 상속받지 못한다. 정비 화면 전체가 공용 테마를 쓴다.
 	theme = UI_THEME
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	color = Color(0.04, 0.06, 0.08, 1.0)
+	color = VOID_COLOR
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -79,11 +83,14 @@ func _ready() -> void:
 	layout.add_theme_constant_override("separation", 6)
 	margin.add_child(layout)
 	var top: HBoxContainer = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	top.add_theme_constant_override("separation", 8)
 	layout.add_child(top)
 	title_label = Label.new()
 	title_label.add_theme_font_size_override("font_size", 16)
 	top.add_child(title_label)
+	run_track_label = _label(top, "", GOLD_COLOR, false)
+	run_track_label.name = "RunTrack"
+	run_track_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hint_label = _label(top, "", DIM_COLOR, false)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -123,6 +130,7 @@ func _ready() -> void:
 	bag_notice.hide()
 	continue_button = Button.new()
 	continue_button.name = "Continue"
+	continue_button.theme_type_variation = &"AccentButton"
 	continue_button.custom_minimum_size = Vector2(132, 26)
 	continue_button.pressed.connect(advance)
 	bottom.add_child(continue_button)
@@ -258,6 +266,7 @@ func refresh() -> void:
 	_exits.clear()
 	state.clear_selection()
 	title_label.text = tr("정비") if maintaining else tr_n("보상 · %d개", "보상 · %d개", rewards.size()) % rewards.size()
+	run_track_label.text = _run_track_text()
 	hint_label.text = (tr("아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다.") if maintaining
 		else tr("받은 보상을 확인합니다. 정비에서 캐릭터에게 나눠 줍니다."))
 	continue_button.text = (tr("3막 졸업") if final_stage else tr("다음 막 시작") if last_in_act
@@ -291,7 +300,7 @@ func refresh() -> void:
 		else:
 			var empty: Panel = Panel.new()
 			empty.custom_minimum_size = Vector2(36, 36)
-			empty.add_theme_stylebox_override("panel", _style(LINE_COLOR, 0, 1, CELL_COLOR))
+			empty.add_theme_stylebox_override("panel", _themed_panel_style("SlotInset", 0))
 			bag_grid.add_child(empty)
 			empty.name = "EmptyBag%d" % index
 			_drag_slot(empty, "empty_bag", index)
@@ -300,7 +309,7 @@ func refresh() -> void:
 	if unassigned_potions > 0:
 		var notice: Label = _label(content,
 			tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요.") % unassigned_potions,
-			Color("f4cf69"))
+			GOLD_COLOR)
 		notice.name = "UnassignedPotionNotice"
 	_render_detail()
 	# 상태를 바꾸는 동작과 화면 단계 전환만 다시 그린다.
@@ -316,6 +325,12 @@ func _render_card(index: int) -> void:
 	var area: Control = Control.new()
 	area.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.add_child(area)
+	var portrait_well: Panel = Panel.new()
+	portrait_well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait_well.position = Vector2(6, 4)
+	portrait_well.size = Vector2(64, 64)
+	portrait_well.add_theme_stylebox_override("panel", _themed_panel_style("SlotInset", 0))
+	area.add_child(portrait_well)
 	var portrait: TextureRect = TextureRect.new()
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.texture = load(UNIT_FRAME % unit.get_art_id()) as Texture2D
@@ -335,14 +350,15 @@ func _render_card(index: int) -> void:
 	hit_points.position = Vector2(76, 18)
 	var bar: ColorRect = ColorRect.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.color = Color("2a1513")
+	bar.color = Color("10131a")
 	bar.position = Vector2(76, 36)
 	bar.size = Vector2(120, 4)
 	area.add_child(bar)
+	var hp_ratio: float = clampf(float(unit.hit_points) / unit.get_max_hit_points(), 0.0, 1.0)
 	var fill: ColorRect = ColorRect.new()
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fill.color = Color("c0544d")
-	fill.size = Vector2(120.0 * clampf(float(unit.hit_points) / unit.get_max_hit_points(), 0.0, 1.0), 4)
+	fill.color = DOWN_COLOR if hp_ratio <= 0.3 else POSITIVE_COLOR
+	fill.size = Vector2(120.0 * hp_ratio, 4)
 	bar.add_child(fill)
 	var stats: Label = _label(area, _equipment_text(unit.weapon, tr("무기 없음"), unit, true) + "\n"
 		+ _equipment_text(unit.armor, tr("방어구 없음"), unit, true), DIM_COLOR, false)
@@ -448,9 +464,13 @@ func _render_detail() -> void:
 	row.add_child(info)
 	_label(info, _equipment_text(item, tr("빈 물약 칸") if selected_kind == "potion"
 		else tr("무기 없음") if selected_kind == "weapon" else tr("방어구 없음"), owner_unit))
+	var action_bar: HBoxContainer = HBoxContainer.new()
+	action_bar.add_theme_constant_override("separation", 8)
 	var discard: Button
-	var actions: HBoxContainer = HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 6)
+	var actions: HFlowContainer = HFlowContainer.new()
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_theme_constant_override("h_separation", 6)
+	actions.add_theme_constant_override("v_separation", 2)
 	match selected_kind:
 		"reward", "bag":
 			var from_bag: bool = selected_kind == "bag"
@@ -461,7 +481,7 @@ func _render_detail() -> void:
 				for ally: int in range(party.size()):
 					_receive_button(actions, item, selected_index, ally, from_bag)
 				if from_bag:
-					discard = _button(row, tr("버리기"), "DiscardItem")
+					discard = _button(action_bar, tr("버리기"), "DiscardItem")
 					discard.size_flags_vertical = Control.SIZE_SHRINK_END
 					_style_button(discard, DOWN_COLOR)
 					discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
@@ -489,13 +509,19 @@ func _render_detail() -> void:
 				unequip.disabled = not unequip.tooltip_text.is_empty()
 				unequip.pressed.connect(func() -> void: unequip_armor(ally))
 	var buttons: Array[Button] = []
-	if actions.get_child_count() > 0:
-		info.add_child(actions)
-		buttons.assign(actions.get_children().filter(func(child: Node) -> bool: return child is Button))
+	if actions.get_child_count() > 0 or discard != null:
+		if actions.get_child_count() > 0:
+			action_bar.add_child(actions)
+			action_bar.move_child(actions, 0)
+			buttons.assign(actions.get_children().filter(func(child: Node) -> bool: return child is Button))
+		else:
+			actions.free()
+		if discard != null:
+			buttons.append(discard)
+		detail.add_child(action_bar)
 	else:
 		actions.free()
-	if discard != null:
-		buttons.append(discard)
+		action_bar.free()
 	_link_detail_focus(buttons)
 
 
@@ -546,11 +572,68 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		else tr("공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
 	button.disabled = full
 	_connect_receive(button, index, ally, from_bag)
-	var compare: String = tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()]
-	if not potion:
+	if potion:
+		_label(parent, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false)
+	else:
 		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
-		compare = CombatLoot.format_stat_comparison(current, item["stats"], unit)
-	_label(parent, compare, DIM_COLOR, false)
+		var compare_badge: RichTextLabel = _comparison_badge(unit, current, item["stats"], ally)
+		parent.add_child(compare_badge)
+
+
+## 장비 비교 결과를 대상 캐릭터 이름과 의미 색(+ 초록 / - 빨강) 배지로 만든다(#911).
+func _comparison_badge(unit: CombatUnit, current_stats: Dictionary, next_stats: Dictionary, ally: int) -> RichTextLabel:
+	var parts: PackedStringArray = []
+	for stat: String in current_stats.merged(next_stats):
+		if stat not in CombatLoot.STAT_NAMES and stat != "heal_die":
+			continue
+		var label_text: String = CombatLoot.stat_label(stat, unit)
+		if stat == "heal_die":
+			var prev_die: int = int(current_stats.get(stat, 0))
+			var next_die: int = int(next_stats.get(stat, 0))
+			var sign_suffix: String = " (+)" if next_die > prev_die else " (-)" if next_die < prev_die else ""
+			var entry: String = "%s %s→%s%s" % [label_text,
+				"d%d" % prev_die if prev_die > 0 else "0",
+				"d%d" % next_die if next_die > 0 else "0",
+				sign_suffix]
+			var tone: Color = POSITIVE_COLOR if next_die > prev_die else DOWN_COLOR if next_die < prev_die else DIM_COLOR
+			parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
+		else:
+			var prev_val: int = int(current_stats.get(stat, 0))
+			var next_val: int = int(next_stats.get(stat, 0))
+			var delta: int = next_val - prev_val
+			var delta_suffix: String = " (%+d)" % delta if delta != 0 else ""
+			var entry: String = "%s %+d→%+d%s" % [label_text, prev_val, next_val, delta_suffix]
+			var tone: Color = POSITIVE_COLOR if delta > 0 else DOWN_COLOR if delta < 0 else DIM_COLOR
+			parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
+	var badge: RichTextLabel = RichTextLabel.new()
+	badge.name = "CompareAlly%d" % ally
+	badge.bbcode_enabled = true
+	badge.fit_content = true
+	badge.scroll_active = false
+	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var summary: String = " · ".join(parts) if not parts.is_empty() else tr("변화 없음")
+	badge.text = "[color=#%s]%s:[/color] %s" % [DIM_COLOR.to_html(false), _short_name(unit), summary]
+	return badge
+
+
+## 현재 막·스테이지 진행을 3단계 트랙(1막 ●-○-◇, 보스 클리어 시 ●-●-◆)으로 표시한다(#911).
+func _run_track_text() -> String:
+	var act: int = 3 if final_stage else 1
+	var stage: int = 3 if (final_stage or last_in_act) else 1
+	var node: Node = get_parent()
+	while node != null:
+		var prog: Variant = node.get("progress")
+		if prog is CombatActProgress:
+			act = (prog as CombatActProgress).act_number()
+			stage = (prog as CombatActProgress).stage_in_act()
+			break
+		node = node.get_parent()
+	var s1: String = "●" if stage >= 1 else "○"
+	var s2: String = "●" if stage >= 2 else "○"
+	var s3: String = "◆" if stage >= 3 else "◇"
+	return "%s %s-%s-%s" % [tr("%d막") % act, s1, s2, s3]
 
 
 func _connect_receive(button: Button, index: int, ally: int, from_bag: bool) -> void:
@@ -678,7 +761,7 @@ func _notification(what: int) -> void:
 			if what == NOTIFICATION_DRAG_BEGIN:
 				control.set_meta("drag_style", control.get_theme_stylebox(key))
 				if can_drop_item(get_viewport().gui_get_drag_data(), control.get_meta("drop_kind"), control.get_meta("drop_index")):
-					control.add_theme_stylebox_override(key, _style(Color("72c88b"), 0, 2, CELL_COLOR))
+					control.add_theme_stylebox_override(key, _style(POSITIVE_COLOR, 0, 2, HOVER_COLOR))
 			elif control.has_meta("drag_style"):
 				control.add_theme_stylebox_override(key, control.get_meta("drag_style"))
 
@@ -720,9 +803,10 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, b
 		cell.tooltip_text = loot.describe(item, owner)
 	for state: String in ["normal", "hover", "disabled"]:
 		cell.add_theme_stylebox_override(state,
-			_style(border.lightened(0.25) if state == "hover" else border, 0, 1, CELL_COLOR))
+			_style(border.lightened(0.25) if state == "hover" else border, 0, 1,
+				HOVER_COLOR if state == "hover" else CELL_COLOR))
 	for state: String in ["pressed", "hover_pressed"]:
-		cell.add_theme_stylebox_override(state, _style(SELECT_COLOR, 0, 2, CELL_COLOR))
+		cell.add_theme_stylebox_override(state, _style(SELECT_COLOR, 0, 2, HOVER_COLOR))
 	var focus: StyleBoxFlat = _style(FOCUS_COLOR, 0)
 	focus.draw_center = false
 	cell.add_theme_stylebox_override("focus", focus)
@@ -788,7 +872,7 @@ func _button(parent: Node, text: String, node_name: String) -> Button:
 func _style_button(button: Button, border: Color) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		var style: StyleBoxFlat = _style(border.lightened(0.3) if state.begins_with("hover") else border, 0, 1,
-			Color("223940") if state != "disabled" else Color("18292d"))
+			HOVER_COLOR if state.begins_with("hover") else Color("1f2530") if state != "disabled" else Color("1b1e26"))
 		style.content_margin_left = 6
 		style.content_margin_right = 6
 		style.content_margin_top = 1
@@ -797,6 +881,6 @@ func _style_button(button: Button, border: Color) -> void:
 			style.draw_center = false
 			style.border_color = FOCUS_COLOR
 		elif state == "disabled":
-			style.border_color = Color("464254")
+			style.border_color = LINE_COLOR
 		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_disabled_color", Color("85736c"))
+	button.add_theme_color_override("font_disabled_color", Color("6e7787"))

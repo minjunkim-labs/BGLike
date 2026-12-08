@@ -1483,7 +1483,9 @@ func _test_log_and_status() -> void:
 		"#910: ≡ 재클릭 시 1줄 티커로 접힘")
 	# 배경이 불투명해야 아래 지형과 관계없이 명암비가 고정된다.
 	var log_panel: PanelContainer = hud.get_node("CombatLog") as PanelContainer
-	var log_background: Color = (log_panel.get_theme_stylebox("panel") as StyleBoxTexture).modulate_color
+	var log_style: StyleBoxTexture = log_panel.get_theme_stylebox("panel") as StyleBoxTexture
+	var log_image: Image = log_style.texture.get_image()
+	var log_background: Color = log_image.get_pixel(log_image.get_width() / 2, log_image.get_height() / 2) * log_style.modulate_color
 	var log_contrast: float = _contrast_ratio(hud.message_label.get_theme_color("default_color"), log_background)
 	_check(log_background.a == 1.0 and log_contrast >= 4.5,
 		"전투 로그 불투명 배경과 WCAG AA 4.5:1 이상: alpha %.2f, %.2f" % [log_background.a, log_contrast])

@@ -65,6 +65,7 @@ func _run() -> void:
 		_test_two_stage_drop(loot)
 		_test_unique_effect_hooks(loot)
 	await _test_archer_unique_preparation_ui()
+	await _test_preparation_badge_and_run_track()
 	await _test_preparation_detail_fits_catalog()
 	await _test_preparation_full_bag_compare()
 	await _test_reward_flow()
@@ -2068,19 +2069,22 @@ func _test_archer_unique_preparation_ui() -> void:
 		_check(prep.state.can_drop("reward", idx, items[idx], "ally", allowed_ally),
 			"드래그 드롭 허용 캐릭터 승인: %s" % items[idx]["id"])
 		if idx == 3:
-			var detail_labels: Array[Node] = prep.detail.find_children("*", "Label", true, false)
+			var detail_texts: Array[String] = _detail_compare_texts(prep)
 			var detail_buttons: Array[Node] = prep.detail.find_children("*", "Button", true, false)
 			var has_raw_barrage_cap: bool = false
 			var has_archer_compare: bool = false
-			for lbl: Node in detail_labels:
-				var text: String = (lbl as Label).text
+			for text: String in detail_texts:
 				if "barrage_cap" in text:
 					has_raw_barrage_cap = true
-				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
+				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2 (+1)" in text:
 					has_archer_compare = true
 			for btn: Node in detail_buttons:
 				if "barrage_cap" in (btn as Button).text:
 					has_raw_barrage_cap = true
+			var compare_node: RichTextLabel = prep.detail.find_child("CompareAlly1", true, false) as RichTextLabel
+			_check(compare_node != null and "#4ade80" in compare_node.text and "궁수:" in compare_node.get_parsed_text()
+				and "(+1)" in compare_node.get_parsed_text(),
+				"상승 수치는 대상 캐릭터 이름과 초록(#4ADE80)·부호(+1) 의미 배지로 표시")
 			_check(not has_raw_barrage_cap and has_archer_compare,
 				"오죽 통아 각궁 비교 문구에 raw barrage_cap 없이 무기 수치 비교 표시")
 			await _check_preparation_layout(prep)
@@ -2092,10 +2096,9 @@ func _test_archer_unique_preparation_ui() -> void:
 	(prep.content.find_child("Item3", true, false) as Button).pressed.emit()
 	await process_frame
 	var has_oji_compare: bool = false
-	for lbl: Node in prep.detail.find_children("*", "Label", true, false):
-		var text: String = (lbl as Label).text
+	for text: String in _detail_compare_texts(prep):
 		_check("barrage_cap" not in text, "각궁끼리 비교에서도 raw barrage_cap 미노출")
-		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
+		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2 (+1)" in text:
 			has_oji_compare = true
 	_check(has_oji_compare, "각궁끼리 비교 시에도 raw barrage_cap 없이 무기 수치 비교 표시")
 
@@ -2104,6 +2107,86 @@ func _test_archer_unique_preparation_ui() -> void:
 	await process_frame
 	warrior.free()
 	archer.free()
+
+
+class _RunTrackHost extends Node:
+	var progress: CombatActProgress
+
+
+## #911: 비교 배지의 부호(+/-) 델타와 진행 트랙(1·2·3스테이지 보스 구분)을 검사한다.
+func _test_preparation_badge_and_run_track() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var warrior: CombatUnit = CombatUnit.new()
+	warrior.kind = CombatUnit.Kind.WARRIOR
+	warrior.weapon = loot.make_item("honor_recovery", {"attack_bonus": 3, "damage_bonus": 2, "heal_die": 4})
+	var party: Array[CombatUnit] = [warrior]
+	var rewards: Array[Dictionary] = [
+		loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 5, "heal_die": 6}),
+		loot.make_item("trial_weapon", {"attack_bonus": 3, "damage_bonus": 2}),
+	]
+	var host: _RunTrackHost = _RunTrackHost.new()
+	host.progress = CombatActProgress.new(9)
+	root.add_child(host)
+	var prep: CombatPreparation = CombatPreparation.new()
+	host.add_child(prep)
+	await process_frame
+	prep.open_rewards(loot, party, rewards, false, false, true)
+	await process_frame
+
+	# 1. 비교 배지: 상승(+3)·하락(-2)·heal_die 상승(+)
+	(prep.content.find_child("Item0", true, false) as Button).pressed.emit()
+	await process_frame
+	var badge: RichTextLabel = prep.detail.find_child("CompareAlly0", true, false) as RichTextLabel
+	_check(badge != null, "비교 배지 CompareAlly0 존재")
+	if badge != null:
+		var parsed: String = badge.get_parsed_text()
+		_check("힘 명중 +3→+1 (-2)" in parsed and "힘 피해 +2→+5 (+3)" in parsed and "회복 d4→d6 (+)" in parsed,
+			"비교 배지에 상승·하락·heal_die 부호 델타 표시: %s" % parsed)
+		_check("#ef4444" in badge.text and "#4ade80" in badge.text,
+			"비교 배지에 하락(#EF4444)·상승(#4ADE80) 의미 색 포함")
+
+	# 2. 비교 배지: 변화 없음 + heal_die 하락(-)
+	(prep.content.find_child("Item1", true, false) as Button).pressed.emit()
+	await process_frame
+	var drop_badge: RichTextLabel = prep.detail.find_child("CompareAlly0", true, false) as RichTextLabel
+	_check(drop_badge != null, "하락 비교 배지 CompareAlly0 존재")
+	if drop_badge != null:
+		var drop_parsed: String = drop_badge.get_parsed_text()
+		_check("힘 명중 +3→+3" in drop_parsed and "힘 피해 +2→+2" in drop_parsed and "회복 d4→0 (-)" in drop_parsed,
+			"변화 없는 수치는 부호 델타 없이, heal_die 하락은 (-) 표시: %s" % drop_parsed)
+		_check("#ef4444" in drop_badge.text, "heal_die 하락에 빨강(#EF4444) 의미 색 포함")
+
+	# 3. 진행 트랙: 1·2스테이지는 미클리어 보스 ◇, 3스테이지 보스 클리어는 ◆
+	var expected_tracks: Array[Dictionary] = [
+		{"stage_index": 0, "text": "1막 ●-○-◇"},
+		{"stage_index": 1, "text": "1막 ●-●-◇"},
+		{"stage_index": 2, "text": "1막 ●-●-◆"},
+	]
+	for spec: Dictionary in expected_tracks:
+		host.progress.stage_index = int(spec["stage_index"])
+		prep.refresh()
+		await process_frame
+		_check(prep.run_track_label.text == str(spec["text"]),
+			"스테이지 %d 진행 트랙: 기대 '%s', 실제 '%s'" % [int(spec["stage_index"]) + 1, spec["text"], prep.run_track_label.text])
+
+	host.queue_free()
+	await process_frame
+	await process_frame
+	warrior.free()
+
+
+## 정비 상세의 비교 문구(RichTextLabel·Label)를 파싱된 문자열로 모은다.
+func _detail_compare_texts(prep: CombatPreparation) -> Array[String]:
+	var result: Array[String] = []
+	for node: Node in prep.detail.find_children("*", "RichTextLabel", true, false):
+		var parsed: String = (node as RichTextLabel).get_parsed_text()
+		if "→" in parsed:
+			result.append(parsed)
+	for node: Node in prep.detail.find_children("*", "Label", true, false):
+		var text: String = (node as Label).text
+		if "→" in text:
+			result.append(text)
+	return result
 
 
 ## 정비 상세의 Ally 버튼 상태와 비교 문구 개수를 검사하고, 기대한 비교 문구 개수를 돌려준다.
@@ -2118,7 +2201,7 @@ func _check_receive_buttons(prep: CombatPreparation, loot: CombatLoot, party: Ar
 		if not blocked and not first_compared_stat.is_empty():
 			expected += 1
 			var prefix: String = CombatLoot.stat_label(first_compared_stat, party[ally])
-			_check(compares.any(func(text: String) -> bool: return text.begins_with(prefix)),
+			_check(compares.any(func(text: String) -> bool: return prefix in text and party[ally].get_short_name() in text),
 				"%s(%s): 착용 가능 Ally%d 비교 문구 '%s'" % [item["id"], label, ally, prefix])
 	return expected
 
@@ -2145,15 +2228,12 @@ func _test_preparation_full_bag_compare() -> void:
 	await process_frame
 	var ally0: Button = prep.detail.find_child("Ally0", true, false) as Button
 	var ally1: Button = prep.detail.find_child("Ally1", true, false) as Button
-	var compares: Array[String] = []
-	for node: Node in prep.detail.find_children("*", "Label", true, false):
-		if "→" in (node as Label).text:
-			compares.append((node as Label).text)
+	var compares: Array[String] = _detail_compare_texts(prep)
 	_check(ally0 != null and ally0.disabled and loot.equip_requirement_blocker(warrior, item).is_empty(),
 		"가방이 가득 차면 전사 버튼은 조건 충족이어도 꺼진다")
 	_check(ally1 != null and ally1.disabled and not loot.equip_requirement_blocker(archer, item).is_empty(),
 		"궁수 버튼은 착용 조건 때문에 꺼진다")
-	_check(compares.size() == 1 and compares[0].begins_with(CombatLoot.stat_label("attack_bonus", warrior)),
+	_check(compares.size() == 1 and CombatLoot.stat_label("attack_bonus", warrior) in compares[0],
 		"가방이 가득 찬 전사에게만 비교 문구 1개: %s" % [compares])
 	await _check_preparation_layout(prep)
 	prep.queue_free()
@@ -2208,10 +2288,7 @@ func _test_preparation_detail_fits_catalog() -> void:
 				continue
 			cell.pressed.emit()
 			await process_frame
-			var compares: Array[String] = []
-			for node: Node in prep.detail.find_children("*", "Label", true, false):
-				if "→" in (node as Label).text:
-					compares.append((node as Label).text)
+			var compares: Array[String] = _detail_compare_texts(prep)
 			var expected: int = _check_receive_buttons(prep, loot, party, item, first_compared_stat, cell_name, compares)
 			_check(compares.size() == expected,
 				"%s(%s): 비교 문구는 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])

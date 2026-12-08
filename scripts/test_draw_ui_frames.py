@@ -1,4 +1,4 @@
-"""Seam A: the public CLI of scenes/ui/art/sources/draw_ui_frames.py (docs/design/pixel-art.md, UI 절)."""
+"""Seam A: the public CLI of scenes/ui/art/sources/draw_ui_frames.py (docs/design/pixel-art.md, #911)."""
 
 from pathlib import Path
 import hashlib
@@ -11,7 +11,12 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/ui/art/sources/draw_ui_frames.py"
-FRAMES = ("panel", "accent_panel", "button")
+FRAMES = ("panel", "accent_panel", "button", "button_hover", "button_pressed", "button_disabled", "slot_inset")
+OUTLINE_RGBA = (0x09, 0x0B, 0x0E, 255)
+GOLD_RGBA = (0xE5, 0xA9, 0x52, 255)
+GOLD_BRIGHT_RGBA = (0xF2, 0xE9, 0xD8, 255)
+BEVEL_RGBA = (0x52, 0x5E, 0x75, 255)
+SHADOW_RGBA = (0x10, 0x13, 0x1A, 255)
 
 
 def run_generator(output):
@@ -19,7 +24,7 @@ def run_generator(output):
 
 
 def read_pixels(path):
-    """Return (width, height, rows of (gray, alpha)) from an 8-bit RGBA PNG written by the generator."""
+    """Return (width, height, rows of (r, g, b, a)) from an 8-bit RGBA PNG written by the generator."""
     data = path.read_bytes()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise AssertionError("PNG 서명이 없음")
@@ -47,8 +52,7 @@ def read_pixels(path):
             raise AssertionError("필터 종류가 0이 아님")
         pixels = []
         for x in range(width):
-            red, _, _, alpha = line[1 + x * 4:5 + x * 4]
-            pixels.append((red, alpha))
+            pixels.append(tuple(line[1 + x * 4:5 + x * 4]))
         rows.append(pixels)
     return width, height, rows
 
@@ -77,10 +81,30 @@ class DrawUiFramesTest(unittest.TestCase):
                 _, _, rows = read_pixels(Path(output) / f"{name}.png")
                 edges = [rows[0], rows[15], [row[0] for row in rows], [row[15] for row in rows]]
                 for side in edges:
-                    # The 2x2 corner cuts make the first and last pixel of each side transparent;
-                    # the middle twelve must be opaque outline (gray 0.25 = 64).
+                    # 2x2 corner cuts leave middle 12 pixels as opaque #090B0E outline.
                     middle = side[2:14]
-                    self.assertTrue(all(alpha == 255 and gray == 64 for gray, alpha in middle), name)
+                    self.assertTrue(all(pixel == OUTLINE_RGBA for pixel in middle), name)
+                for y, x in ((1, 1), (1, 14), (14, 1), (14, 14)):
+                    self.assertEqual(rows[y][x], OUTLINE_RGBA, name)
+
+    def test_accent_panel_has_gold_corner_rivets(self):
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(Path(output))
+            _, _, rows = read_pixels(Path(output) / "accent_panel.png")
+            for cy, cx in ((2, 2), (2, 13), (13, 2), (13, 13)):
+                self.assertEqual(rows[cy][cx], GOLD_BRIGHT_RGBA)
+            for y, x in ((1, 2), (2, 1), (3, 3), (1, 13), (12, 12)):
+                self.assertEqual(rows[y][x], GOLD_RGBA)
+
+    def test_slot_inset_reverses_bevel_and_shadow(self):
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(Path(output))
+            _, _, panel_rows = read_pixels(Path(output) / "panel.png")
+            _, _, slot_rows = read_pixels(Path(output) / "slot_inset.png")
+            self.assertEqual(panel_rows[1][8], BEVEL_RGBA)
+            self.assertEqual(panel_rows[14][8], SHADOW_RGBA)
+            self.assertEqual(slot_rows[1][8], SHADOW_RGBA)
+            self.assertEqual(slot_rows[14][8], BEVEL_RGBA)
 
 
 if __name__ == "__main__":
