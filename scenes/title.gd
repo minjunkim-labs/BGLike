@@ -1,6 +1,7 @@
 class_name TitleScreen
 extends Control
 ## 타이틀 화면. 게임은 여기서 시작한다. `새 게임`은 1-1 전투, `이어하기`는 자동 저장한 자리로 간다 (#283, #284).
+## 플레이 가능 직업이 파티 인원보다 많으면 `새 게임`은 캐릭터 선택 화면을 거친다 (#704).
 
 ## 전투·정비가 든 게임 장면. 검사도 이 장면을 직접 불러 전투부터 시작한다.
 const GAME_SCENE: String = "res://scenes/game.tscn"
@@ -28,6 +29,8 @@ static var debug_entry: bool = OS.is_debug_build() and not OS.has_feature("verif
 @onready var back_button: Button = %Back
 @onready var notice: Label = %Notice
 @onready var overwrite: ConfirmationDialog = %Overwrite
+## 캐릭터 선택 화면. 직업이 둘뿐인 지금은 열리지 않는다(꺼진 진입점, #704).
+var party_select: PartySelect = PartySelect.new()
 ## 디버그 빌드에서만 메뉴 끝에 만든다. 출시 빌드에서는 null이다.
 var debug_stage: OptionButton
 
@@ -47,9 +50,16 @@ func _ready() -> void:
 	overwrite.cancel_button_text = tr("취소")
 	overwrite.confirmed.connect(func() -> void:
 		_hide_overwrite()
-		start_new_game())
+		_choose_party())
 	overwrite.canceled.connect(func() -> void:
 		_hide_overwrite()
+		new_game_button.grab_focus())
+	party_select.name = "PartySelect"
+	party_select.hide()
+	add_child(party_select)
+	party_select.confirmed.connect(start_new_game)
+	party_select.canceled.connect(func() -> void:
+		menu.show()
 		new_game_button.grab_focus())
 	settings_button.pressed.connect(show_settings.bind(true))
 	settings.closed.connect(show_settings.bind(false))
@@ -71,7 +81,7 @@ func has_save() -> bool:
 ## 저장이 있으면 덮어쓰기를 먼저 묻는다. 창에 그 저장의 막·스테이지를 보인다 (#209 9번).
 func _ask_new_game() -> void:
 	if not GameSave.has_save():
-		start_new_game()
+		_choose_party()
 		return
 	overwrite.dialog_text = tr("%s\n이 저장을 지우고 새 게임을 시작하시겠습니까?") % GameSave.summary_text(GameSave.read())
 	overwrite.exclusive = true
@@ -86,10 +96,20 @@ func _hide_overwrite() -> void:
 	overwrite.hide()
 
 
-## 저장을 지우고 처음 상태(빈 가방, 물약 0개)의 1-1 전투를 연다. 그때부터 행동마다 자동 저장한다.
-func start_new_game() -> void:
+## 고를 직업이 파티 인원보다 많을 때만 선택 화면을 연다. 아니면 기본 파티(전사+궁수)로 바로 시작한다.
+## 선택 화면의 `취소`는 저장을 지우지 않는다. `시작`을 확정할 때만 start_new_game()이 지운다.
+func _choose_party() -> void:
+	if CombatUnitDefinitions.playable_allies().size() <= CombatUnitDefinitions.PARTY_SIZE:
+		start_new_game()
+		return
+	menu.hide()
+	party_select.open()
+
+
+## 저장을 지우고 처음 상태(빈 가방, 물약 0개)의 1-1 전투를 party로 연다. 그때부터 행동마다 자동 저장한다.
+func start_new_game(party: Array[CombatUnit.Kind] = CombatUnitDefinitions.default_party()) -> void:
 	GameSave.delete()
-	_enter_game(_new_run.bind(0), true)
+	_enter_game(_new_run.bind(0, party), true)
 
 
 ## 저장한 자리의 전투·보상·정비 화면을 연다. 저장이 맞지 않으면 타이틀에 남고 이어하기를 숨긴다.
@@ -120,8 +140,9 @@ func _enter_game(configure: Callable, autosave: bool) -> bool:
 	return true
 
 
-## 새 런 진입. 전투를 stage_index 스테이지의 전투 준비부터 시작한다.
-func _new_run(battle: Node, stage_index: int) -> bool:
+## 새 런 진입. 전투를 party로 stage_index 스테이지의 전투 준비부터 시작한다.
+func _new_run(battle: Node, stage_index: int, party: Array[CombatUnit.Kind]) -> bool:
+	battle.set("party_kinds", party)
 	battle.call("configure_new_run", stage_index)
 	return true
 
@@ -148,7 +169,7 @@ func _add_debug_stage() -> void:
 func start_debug_stage(index: int) -> void:
 	if not debug_entry or index < 0 or index >= DEBUG_STAGE_COUNT:
 		return
-	_enter_game(_new_run.bind(index), false)
+	_enter_game(_new_run.bind(index, CombatUnitDefinitions.default_party()), false)
 
 
 ## 파일은 있는데 이어할 수 없으면 그 이유를 한 줄로 보인다. 새 게임은 덮어쓰기를 묻는다.

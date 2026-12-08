@@ -1757,7 +1757,7 @@ func _test_archer_unique_snapshot_and_save() -> void:
 	# GameSave 파일 왕복: barrage_cap, arrow_barrage_left=0 보존
 	var prev_path: String = GameSave.path
 	GameSave.path = "user://test_archer_unique_save_%d.bin" % OS.get_process_id()
-	var sections: Dictionary = CombatSnapshot.capture_sections(state, false, false)
+	var sections: Dictionary = CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false, false)
 	var write_err: Error = GameSave.write(1, 1, sections)
 	_check(write_err == OK, "궁수 유니크 GameSave 쓰기 성공")
 	var loaded: Dictionary = GameSave.read()

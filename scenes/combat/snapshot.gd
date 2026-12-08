@@ -52,9 +52,10 @@ static func capture_combat(progress: CombatActProgress, waiting_for_start: bool,
 	return state.duplicate(true)
 
 
-## GameSave.write()에 넘길 sections 딕셔너리를 조립한다.
-static func capture_sections(combat_state: Dictionary, preparation_visible: bool, maintaining: bool) -> Dictionary:
-	var sections: Dictionary = {"combat": combat_state}
+## GameSave.write()에 넘길 sections 딕셔너리를 조립한다. party는 새 게임에서 고른 직업 명단이다(#704).
+static func capture_sections(combat_state: Dictionary, party: Array[CombatUnit.Kind], preparation_visible: bool,
+		maintaining: bool) -> Dictionary:
+	var sections: Dictionary = {"combat": combat_state, "party": party.duplicate()}
 	# 선택한 칸과 열린 확인 창은 저장하지 않는다. 이어하기는 같은 화면 단계에서 아무것도 고르지 않은 채 시작한다.
 	if preparation_visible:
 		sections["preparation"] = {"maintaining": maintaining}

@@ -20,6 +20,7 @@ signal turn_ui_updated
 
 @export var stages: Array[CombatStage] = []
 ## 파티 명단. `_ready()`가 이 순서대로 아군 노드를 만든다. 스테이지의 `ally_cells`도 이 순서다.
+## 새 게임은 타이틀이 고른 파티를, 이어하기는 configure_restore()가 저장의 파티를 장면을 트리에 넣기 전에 넣는다(#704).
 @export var party_kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
 
 var progress: CombatActProgress
@@ -153,11 +154,19 @@ func configure_new_run(start_index: int = 0) -> void:
 ## 첫 진입을 저장 복원으로 정한다. 값은 GameSave.read()의 sections를 그대로 받는다. 장면을 트리에 넣기 전에 부른다.
 ## 저장이 맞지 않으면 아무것도 정하지 않고 false다. 그때 호출자는 이 장면을 트리에 넣지 않고 버린다.
 ## 맞으면 `_ready()`가 1-1을 만들지 않고 저장한 스테이지를 바로 복원한다 (docs/adr/0003).
-## 검증은 지금의 stages·party_kinds로 하므로 파티 명단은 이 호출 전에 정한다.
+## 전투 칸 검증이 party_kinds로 유닛 명단을 대조하므로 저장의 `party`로 파티 명단을 먼저 정한다(#704).
 func configure_restore(sections: Variant) -> bool:
 	assert(not is_node_ready(), "첫 진입은 장면을 트리에 넣기 전에 정합니다.")
+	var saved_party: Variant = sections.get("party") if sections is Dictionary else null
+	if not CombatUnitDefinitions.is_valid_party(saved_party):
+		push_warning("저장한 파티를 읽을 수 없음")  # NO_TRANSLATE: push_warning 디버그 문구
+		return false
+	var previous: Array[CombatUnit.Kind] = party_kinds
+	party_kinds = []
+	party_kinds.assign(saved_party)
 	var plan: CombatSnapshot.SavePlan = CombatSnapshot.parse_save(sections, stages.size(), _stage_meta, loot)
 	if not plan.valid:
+		party_kinds = previous
 		push_warning(plan.error_message)
 		return false
 	_entry_plan = plan
@@ -498,7 +507,8 @@ func _can_save() -> bool:
 ## 쓰기에 실패하면 이전 저장이 남고 다음 행동이 끝날 때 다시 쓴다. 매 프레임 다시 쓰지 않는다.
 func _autosave(state: Dictionary) -> void:
 	_save_pending = false
-	var sections: Dictionary = CombatSnapshot.capture_sections(state, preparation.visible, preparation.maintaining)
+	var sections: Dictionary = CombatSnapshot.capture_sections(state, party_kinds, preparation.visible,
+		preparation.maintaining)
 	if GameSave.write(progress.act_number(), progress.stage_in_act(), sections) == OK:
 		autosaved.emit()
 
