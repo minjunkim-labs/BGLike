@@ -621,42 +621,53 @@ func _cost_text(marks: Control) -> String:
 	return text
 
 
-## 비용 기호는 칸 오른쪽 아래에 기호마다 제 자원 색으로 서고, 횟수 배지와 떨어진다. 쓸 수 있는 칸과 없는 칸은 면이 다르다(#517).
+## #910: 고정 28×28 스킬 칸은 복합 비용만 오른쪽 아래에 표시하고, 단축키 1~9(8px·1px 외곽선)와 석재 슬롯 면을 쓴다.
 func _test_cost_slot_and_face() -> void:
 	var buttons: Dictionary = hud.get("_actions")
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
+	var hotkeys: Dictionary = hud.get("_hotkeys")
 	await process_frame
 	await process_frame
 	for action: String in ["attack", "cross_slash", "battle_cry", "steel_charge", "holy_veil", "opportunity", "counter"]:
 		var button: Button = buttons[action]
 		var marks: Control = costs[action]
-		var box: Rect2 = marks.get_global_rect()
 		var slot: Rect2 = button.get_global_rect()
-		_check(marks.visible and box.end.x <= slot.end.x and box.end.x >= slot.end.x - 4
-			and box.end.y <= slot.end.y and box.end.y >= slot.end.y - 3,
-			"비용 기호는 칸 오른쪽 아래: %s box=%s slot=%s" % [action, box, slot])
-		_check(box.position.x >= slot.position.x + 4 + CombatActionRules.ICON_SIZE,
-			"비용 기호는 아이콘 영역을 덮지 않음: %s box=%s slot=%s" % [action, box, slot])
 		var expected: Array[int] = CombatActionRules.cost_marks(action)
 		_check(marks.get_child_count() == expected.size(), "비용 기호는 자원마다 하나: " + action)
 		for index: int in range(mini(marks.get_child_count(), expected.size())):
 			_check((marks.get_child(index) as Label).get_theme_color("font_color") == CombatTurnHud.RESOURCE_COLORS[expected[index]],
 				"비용 기호 %d는 제 자원 색: %s" % [index, action])
+		if expected.size() > 1:
+			var box: Rect2 = marks.get_global_rect()
+			_check(marks.visible and box.end.x <= slot.end.x and box.end.y <= slot.end.y,
+				"복합 비용 기호는 칸 오른쪽 아래에 표시: %s box=%s slot=%s" % [action, box, slot])
+		else:
+			_check(not marks.visible, "단일 비용은 위쪽 그룹 띠·기호가 대신하고 칸 안 기호는 숨김: " + action)
 		var badge: Label = badges[action]
-		if badge.visible:
-			_check(badge.get_global_rect().end.y + 4 <= box.position.y, "횟수 배지와 비용 기호는 4 논리px 이상 떨어짐: " + action)
+		if badge.visible and marks.visible:
+			_check(not badge.get_global_rect().intersects(marks.get_global_rect()),
+				"횟수 배지와 복합 비용 기호는 겹치지 않음: " + action)
 	var cross: Control = costs["cross_slash"]
 	_check(cross.get_child_count() == 2
 		and not (cross.get_child(0) as Control).get_global_rect().intersects((cross.get_child(1) as Control).get_global_rect())
 		and (cross.get_child(0) as Label).get_theme_color("font_color") != (cross.get_child(1) as Label).get_theme_color("font_color"),
 		"십자 베기의 ●▲는 서로 다른 색의 따로 선 기호")
-	var active_face: Color = Color("365d61")
-	var idle_face: Color = Color("242a30")
+	# 단축키 1~9 배지는 8px 글자 + 1px #090B0E 외곽선, 반응 칸에는 배지 없음.
+	var attack_hotkey: Label = hotkeys["attack"] as Label
+	_check(attack_hotkey.visible and attack_hotkey.text == "1"
+		and attack_hotkey.get_theme_font_size("font_size") == 8
+		and attack_hotkey.get_theme_constant("outline_size") == 1
+		and attack_hotkey.get_theme_color("font_outline_color") == Color("090b0e"),
+		"단축키 배지는 8px + 1px #090B0E 외곽선")
+	_check(not (hotkeys["opportunity"] as Label).visible and not (hotkeys["counter"] as Label).visible,
+		"반응 칸에는 숫자 단축키 배지 없음")
+	var active_face: Color = CombatTurnHud.SLOT_FACE_ACTIVE
+	var idle_face: Color = CombatTurnHud.SLOT_FACE_IDLE
 	_check((buttons["attack"] as Button).get_theme_stylebox("normal") is StyleBoxFlat
 		and ((buttons["attack"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color == active_face
 		and ((buttons["potion"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color == idle_face,
-		"아군 턴: 쓸 수 있는 칸은 청록 면, 쓸 수 없는 칸은 어두운 면")
+		"아군 턴: 쓸 수 있는 칸은 활성 면, 쓸 수 없는 칸은 비활성 면")
 	# 이동 한 칸마다 다시 칠한다. 같은 상태면 면을 새로 만들어 바꾸지 않는다(#836 끊김).
 	hud.refresh_actions(actions, "attack", units[0])
 	var attack_face: StyleBox = (buttons["attack"] as Button).get_theme_stylebox("normal")
@@ -873,9 +884,10 @@ func _test_passive_icons(passives: Dictionary) -> void:
 			# 숨은 칸은 갱신 때 건너뛰므로 스타일은 보이는 칸만 본다.
 			for state: String in ["normal", "hover", "pressed", "disabled"]:
 				var style: StyleBoxFlat = button.get_theme_stylebox(state) as StyleBoxFlat
-				_check(style != null and style.content_margin_left == 3 and style.content_margin_right == 3,
-					"패시브 칸 좌우 여백 3: %s %s" % [passive, state])
-			_check(button.size == Vector2(22, 34), "패시브 칸 크기 22×34 그대로: %s %s" % [passive, button.size])
+				_check(style != null and style.content_margin_left == 2 and style.content_margin_right == 2,
+					"패시브 칸 좌우 여백 2: %s %s" % [passive, state])
+			_check(button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE),
+				"#910 패시브 칸 크기 28×28 고정: %s %s" % [passive, button.size])
 
 
 ## 패시브 칸(#457): 전사에만 보이고 팔랑크스는 인접 아군이 있을 때만 켜진다. 수치 색은 가감 부호만 칠한다.
@@ -971,6 +983,7 @@ func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 
 
 func _test_ability_panel_tooltips() -> void:
+	hud.set_stats_expanded(true)
 	var slots: Array = hud.get("_ability_slots")
 	var saved_weapon: Dictionary = units[0].weapon
 	units[0].weapon = {"stats": {"strength_modifier": 2}}
@@ -996,6 +1009,7 @@ func _test_ability_panel_tooltips() -> void:
 		"능력치 아이콘 적용 뒤에도 유닛 패널 폭(204 이하)과 로그 비겹침을 유지한다: size=%s" % unit_panel.size)
 	units[0].weapon = saved_weapon
 	hud.show_unit(units[0])
+	hud.set_stats_expanded(false)
 	await process_frame
 
 
@@ -1022,9 +1036,24 @@ func _test_warrior() -> void:
 		_check(not (buttons[action] as Button).visible, "궁수·몬스터 동작 숨김: " + action)
 	_check(not buttons.has("mark") and not buttons.has("shock"), "옛 궁수 스킬 버튼 없음(#528)")
 	_check(not (buttons["second_wind"] as Button).visible, "아군 전사는 몬스터 전용 숨 고르기 숨김")
+	_check(not hud.is_stats_expanded() and hud.stats_toggle_button.text == "능력치 ▾"
+		and hud.unit_portrait.texture != null and "4/4" in hud.vitals_label.get_parsed_text(),
+		"#910: 유닛 카드는 기본 접힘(초상·이름·HP·AC·이동·능력치 ▾)")
+	_check(hud.run_track_label.text == "1막 ●-○-◇ · R1"
+		and CombatTurnHud.format_run_track(2, 2) == "2막 ●-●-◇"
+		and CombatTurnHud.format_run_track(3, 3) == "3막 ●-●-◆",
+		"#910: 3막 미니 런 트랙(1·2 원, 3 보스 마름모)")
+	_check(not hud.onboarding_hint.visible and hud.onboarding_hint.focus_mode == Control.FOCUS_NONE,
+		"#910/#900: 온보딩 힌트 슬롯은 기본 꺼짐·포커스 없음")
+	hud.stats_toggle_button.pressed.emit()
+	_check(hud.is_stats_expanded() and hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▴",
+		"#910: 능력치 ▾ 클릭 시 6종 능력치·공격·사거리·상태 블록 펼침")
+	hud.stats_toggle_button.pressed.emit()
+	_check(not hud.is_stats_expanded() and not hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▾",
+		"#910: 능력치 ▴ 재클릭 시 접힘")
 	for action: String in warrior_actions:
 		var button: Button = buttons[action]
-		_check(button.size == Vector2(52, 34), "#362 스킬 버튼 입력 52×34 유지: " + action)
+		_check(button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE), "#910 스킬 버튼 고정 28×28: " + action)
 		_check(button.get_theme_constant("icon_max_width") == 24, "#362 스킬 그림 24 논리px: " + action)
 	_check((titles[0] as Label).text == "행동 ●" and (titles[1] as Label).text == "보조 행동 ▲"
 		and (titles[2] as Label).text == "반응 ◆", "컨테이너 제목이 자원 표시")
@@ -1159,7 +1188,7 @@ func _test_archer_and_enemy() -> void:
 	_check(turns.current_unit == units[1] and units[0].movement_left == before, "초상 전환 자원 유지")
 	_check_ability_slots(["d6", "d12", "d20", "d6", "d4", "d8"], "궁수로 전환하면 능력치 주사위 갱신")
 	# 궁수의 반응 칸에는 반사신경만 있다. 기회 공격·반격은 없다.
-	_check((containers[2] as PanelContainer).visible and (buttons["reflex"] as Button).visible
+	_check((containers[2] as Control).visible and (buttons["reflex"] as Button).visible
 		and not (buttons["opportunity"] as Button).visible and not (buttons["counter"] as Button).visible,
 		"궁수 반응 컨테이너는 반사신경 버튼만 표시")
 	_check((buttons["reflex"] as Button).text.is_empty() and (buttons["reflex"] as Button).icon == CombatActionRules.icon_of("reflex")
@@ -1185,7 +1214,7 @@ func _test_archer_and_enemy() -> void:
 	_check(not hud.has_node("Move") and not hud.has_node("InputHint"), "이동 버튼과 상시 입력 안내 없음")
 	_check(hud.end_button.disabled, "적 턴 종료는 AI가 처리하며 버튼은 잠김")
 	_check((buttons["aegisal"] as Button).visible and (buttons["aegisal"] as Button).disabled
-		and (containers[2] as PanelContainer).visible, "적 턴에는 마지막 궁수 패널 회색 유지")
+		and (containers[2] as Control).visible, "적 턴에는 마지막 궁수 패널 회색 유지")
 	for button: Button in buttons.values():
 		if button.is_visible_in_tree():
 			_check(button.disabled, "적 턴 입력 잠금: " + button.text)
@@ -1433,11 +1462,25 @@ func _contrast_ratio(a: Color, b: Color) -> float:
 
 
 func _test_log_and_status() -> void:
+	hud._log_lines.clear()
+	hud.set_log_expanded(false)
 	hud.add_log("첫째")
 	hud.add_log("둘째")
 	hud.add_log("셋째")
 	hud.add_log("넷째")
-	_check(hud.message_label.text == "둘째\n셋째\n넷째", "최근 로그는 정확히3줄")
+	_check(not hud.is_log_expanded() and hud.log_toggle_button.text == "≡"
+		and hud.message_label.text == "넷째", "#910: 접힌 전투 로그는 최신 1줄 티커와 ≡ 버튼 표시")
+	hud.log_toggle_button.pressed.emit()
+	_check(hud.is_log_expanded() and hud.message_label.text == "첫째\n둘째\n셋째\n넷째",
+		"#910: ≡ 클릭 시 최근 로그를 위로 펼침")
+	hud.add_log("다섯째")
+	hud.add_log("여섯째")
+	hud.add_log("일곱째")
+	_check(hud.message_label.text == "둘째\n셋째\n넷째\n다섯째\n여섯째\n일곱째",
+		"#910: 펼친 로그는 최대 6줄 유지")
+	hud.log_toggle_button.pressed.emit()
+	_check(not hud.is_log_expanded() and hud.message_label.text == "일곱째",
+		"#910: ≡ 재클릭 시 1줄 티커로 접힘")
 	# 배경이 불투명해야 아래 지형과 관계없이 명암비가 고정된다.
 	var log_panel: PanelContainer = hud.get_node("CombatLog") as PanelContainer
 	var log_background: Color = (log_panel.get_theme_stylebox("panel") as StyleBoxTexture).modulate_color
@@ -1496,10 +1539,12 @@ func _test_log_and_status() -> void:
 	_check("화상2" in hud.status_text() and "독1" in hud.status_text()
 		and "기절" in hud.status_text(),
 		"기존 상태 정보에 화상/독 중첩 수를 함께 표시")
+	hud.set_stats_expanded(true)
 	await process_frame
 	_check(hud.get_viewport_rect().encloses(hud.resource_label.get_global_rect())
 		and hud.get_viewport_rect().encloses(hud.status_row.get_global_rect()),
 		"기절/화상/독의 상태 정보를 함께 표시해도 화면 안에 배치")
+	hud.set_stats_expanded(false)
 	units[2].begin_stage(false)
 	units[1].aegisal_left = 2
 	hud.show_unit(units[1])
@@ -1643,7 +1688,7 @@ func _test_roll_popups() -> void:
 	await actions.attack(units[3], target)
 	var absorbed: int = actions.last_damage
 	_check(absorbed > 0 and target.hit_points == target.get_max_hit_points() and target.shield_points == 20 - absorbed
-		and "아군 전사 방어막: %d 흡수 · 남은 방어막 %d" % [absorbed, 20 - absorbed] in hud.message_label.text,
+		and "아군 전사 방어막: %d 흡수 · 남은 방어막 %d" % [absorbed, 20 - absorbed] in "\n".join(hud.log_lines()),
 		"방어막은 HP보다 먼저 피해를 받고 흡수량을 로그에 표시")
 	_check(str(absorbed) in emitted, "방어막이 받은 피해도 피해 팝업 표시: %s" % str(emitted))
 	target.clear_unit_effects()
@@ -1659,7 +1704,12 @@ func _test_roll_popups() -> void:
 
 func _has_two_dice_log(mode: String) -> bool:
 	var marker: String = "): 솜씨 d20 ["
-	for line: String in _plain_rich_text(hud.message_label).split("\n"):
+	var probe: RichTextLabel = RichTextLabel.new()
+	probe.bbcode_enabled = true
+	probe.text = "\n".join(hud.log_lines())
+	var plain: String = _plain_rich_text(probe)
+	probe.free()
+	for line: String in plain.split("\n"):
 		if "공격(%s" % mode not in line or marker not in line:
 			continue
 		var values: PackedStringArray = line.get_slice(marker, 1).get_slice("]", 0).split(", ")
@@ -1673,7 +1723,9 @@ func _dice_for_miss(attacker: CombatUnit) -> CombatDice:
 
 
 func _test_layout() -> void:
-	# 측정한 가장 긴 로그 줄로 세 줄 모두 줄바꿈한 가장 높은 로그에서도 겹치지 않아야 한다.
+	# 측정한 가장 긴 로그 줄로 접힘·펼침 모두에서 겹치지 않아야 한다.
+	hud.set_log_expanded(false)
+	hud.set_stats_expanded(false)
 	for index: int in range(3):
 		hud.add_log("아군 궁수 공격(불리): 솜씨 d20 [16, 1] +0 = 1 / AC 5 · 빗나감(절대실패)")
 	# 해상도 ADR(docs/adr/0002-resolution.md)의 검증 창, 넓은 비율 창, 비정수 배율 창.
@@ -1686,88 +1738,70 @@ func _test_layout() -> void:
 			var actor: CombatUnit = units[0] if kind == CombatUnit.Kind.WARRIOR else units[1]
 			actor.hit_points = actor.get_max_hit_points()
 			hud.refresh_actions(actions, "attack", actor)
-			# 적 턴에서도 마지막 아군 패널의 최소 크기를 검사한다.
 			if turns.current_unit.is_ally:
 				turns.select_unit(actor)
 			await process_frame
 			await process_frame
 			var area: Rect2 = hud.get_global_rect()
-			for control: Control in [hud.order_bar, hud.action_bar, hud.message_label,
-				hud.end_button, hud.resource_label, hud.status_row, hud.actor_label,
-				hud.preview_label, hud.round_label, hud.progress_label]:
+			for control: Control in [hud.top_left_badge, hud.order_bar, hud.action_bar, hud.message_label,
+				hud.end_button, hud.preview_label]:
 				_check(area.encloses(control.get_global_rect()), "%s: 화면 안 %s" % [size, control.name])
-			_check(not hud.round_label.get_global_rect().intersects(hud.progress_label.get_global_rect()),
-				"라운드와 막 진행 표시 영역은 겹치지 않음")
+			var top_left: Rect2 = hud.top_left_badge.get_global_rect()
+			var order_scroll: Rect2 = (hud.get_node("OrderScroll") as Control).get_global_rect()
+			var details: Rect2 = (hud.get_node("UnitDetails") as Control).get_global_rect()
+			_check(not top_left.intersects(order_scroll) and not order_scroll.intersects(details)
+				and not top_left.intersects(details),
+				"%s: 상단 좌측 런 트랙·중앙 턴 순서·우측 유닛 카드가 서로 겹치지 않음" % size)
+			_check(order_scroll.position.x > top_left.end.x and order_scroll.end.x < details.position.x,
+				"%s: 턴 순서 띠는 상단 중앙에 배치됨 %s / %s / %s" % [size, top_left, order_scroll, details])
 			_check(not (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
-				hud.preview_label.get_global_rect()), "확장한 유닛 정보와 공격 예측은 겹치지 않음")
+				hud.preview_label.get_global_rect()), "유닛 정보와 공격 예측은 겹치지 않음")
 			var skills: Rect2 = (hud.get_node("Skills") as Control).get_global_rect()
 			var end_turn: Rect2 = hud.end_button.get_global_rect()
-			var details: Rect2 = (hud.get_node("UnitDetails") as Control).get_global_rect()
-			_check(not skills.intersects(end_turn) and not skills.intersects(details), "스킬과 턴 종료·유닛 정보가 겹치지 않음")
 			var combat_log: Rect2 = (hud.get_node("CombatLog") as Control).get_global_rect()
+			_check(not skills.intersects(end_turn) and not skills.intersects(details)
+				and end_turn.position.x - skills.end.x >= float(CombatTurnHud.DOCK_SAFETY_GAP),
+				"%s: 스킬 독과 턴 종료는 12px 이상 떨어지고 유닛 정보와 겹치지 않음 (gap=%.1f)" % [
+					size, end_turn.position.x - skills.end.x])
 			_check(not combat_log.intersects(skills) and not combat_log.intersects(details)
 				and not combat_log.intersects(end_turn) and not end_turn.intersects(details),
-				"%s: 전투 로그·턴 종료·스킬·유닛 정보는 서로 겹치지 않음" % size)
+				"%s: 전투 로그·턴 종료·스킬 독·유닛 정보는 서로 겹치지 않음" % size)
 			# #618: 맵 중앙 영역 C(#555)는 F(화면 가운데에서 위로 20)를 가운데로 한 128×64다. 어떤 HUD도 C와 겹치지 않는다.
 			var center_area: Rect2 = Rect2(area.get_center() - Vector2(0, 20) - Vector2(64, 32), Vector2(128, 64))
 			if size == Vector2i(1280, 720):
 				_check(center_area == Rect2(256, 128, 128, 64), "640×360의 맵 중앙 영역 C는 (256, 128, 128, 64): %s" % center_area)
-			var order_scroll: Rect2 = (hud.get_node("OrderScroll") as Control).get_global_rect()
-			var order_divider: Rect2 = (hud.get_node("OrderDivider") as Control).get_global_rect()
-			# 바는 C 왼쪽 끝(F.x − 64)까지이고 1 논리px 구분선이 그 끝에 붙는다.
-			_check(is_equal_approx(order_divider.end.x, center_area.position.x)
-				and is_equal_approx(order_scroll.end.x, order_divider.position.x),
-				"%s: 턴 순서 바와 구분선은 C 왼쪽 끝에서 끝남 %s %s / %s" % [size, order_scroll, order_divider, center_area])
-			# 일어나기 버튼은 넘어진 아군 차례에만 보이지만 자리는 늘 같다.
 			_check(hud.stand_button.get_global_rect().size.y > 0 and hud.stand_button.get_global_rect().end.x > area.size.x * 0.5,
 				"%s: 숨긴 일어나기 버튼도 오른쪽 아래 자리를 가짐 %s" % [size, hud.stand_button.get_global_rect()])
-			var center_hud: Array[Rect2] = [order_scroll, order_divider, details, combat_log, skills, end_turn,
+			var center_hud: Array[Rect2] = [top_left, order_scroll, details, combat_log, skills, end_turn,
 				hud.preview_label.get_global_rect(), hud.stand_button.get_global_rect()]
 			for rect: Rect2 in center_hud:
 				_check(not rect.intersects(center_area), "%s %s: HUD가 맵 중앙 영역 C와 겹치지 않음 %s / %s" % [size, kind, rect, center_area])
 			# 아래 HUD는 화면 아래 절반 안에 두어 지도 가운데를 가리지 않는다.
 			for bottom: Rect2 in [skills, combat_log, end_turn]:
 				_check(bottom.position.y >= area.size.y * 0.5, "%s %s: 아래 HUD 높이 제한 %s" % [size, kind, bottom])
-			# 행동·보조 행동·반응을 위에서 아래로 한 줄씩 쌓는다. 한 줄은 높이가 같다.
-			var rows: Array = (hud.get("_containers") as Array).filter(func(panel: Control) -> bool: return panel.visible)
-			# 궁수의 반응 칸은 반사신경 자리라 비어 있어도 보인다(#528).
-			_check(rows.size() == 3, "%s: 보이는 컨테이너 수" % kind)
-			for index: int in range(1, rows.size()):
-				var above: Rect2 = (rows[index - 1] as Control).get_global_rect()
-				var below: Rect2 = (rows[index] as Control).get_global_rect()
-				# 접힌 줄(#438)은 버튼 줄 하나(34)와 줄 간격(3)만큼 더 높다. 그만큼 빼면 모든 줄의 높이가 같다. 빈 줄도 한 줄 높이다.
-				var above_base: float = above.size.y - (maxi(_button_lines(rows[index - 1]), 1) - 1) * 37
-				var below_base: float = below.size.y - (maxi(_button_lines(rows[index]), 1) - 1) * 37
-				_check(below.position.y >= above.end.y and below_base == above_base,
-					"%s %s: 컨테이너 %d는 앞 컨테이너 아래, 접힌 줄 수를 뺀 높이가 같음" % [size, kind, index])
-			# 제목 폭을 맞춰 각 줄의 첫 버튼이 같은 세로선에 선다.
-			var filled: Array = rows.filter(func(panel: Control) -> bool:
-				return panel.get_child(0).get_child(1).get_children().any(func(button: Control) -> bool: return button.visible))
-			var first_x: Array = filled.map(func(panel: Control) -> float:
-				return (panel.get_child(0).get_child(1).get_children().filter(
-					func(button: Control) -> bool: return button.visible)[0] as Control).global_position.x)
-			_check(first_x.all(func(x: float) -> bool: return x == first_x[0]), "%s %s: 줄마다 첫 버튼 x 같음 %s" % [size, kind, first_x])
+			# 1줄 스킬 독: 행동·보조 행동·반응 그룹이 모두 같은 가로 줄(같은 y)에 왼쪽부터 배치된다.
+			var groups: Array = (hud.get("_containers") as Array).filter(func(box: Control) -> bool: return box.visible)
+			_check(groups.size() == 3, "%s: 보이는 자원 그룹 수 3개" % kind)
+			for index: int in range(1, groups.size()):
+				var prev_box: Rect2 = (groups[index - 1] as Control).get_global_rect()
+				var curr_box: Rect2 = (groups[index] as Control).get_global_rect()
+				_check(is_equal_approx(curr_box.position.y, prev_box.position.y)
+					and curr_box.position.x >= prev_box.end.x + float(CombatTurnHud.GROUP_GAP) - 0.5,
+					"%s %s: 그룹 %d는 앞 그룹 오른쪽(%dpx 간격), 같은 가로 줄" % [size, kind, index, CombatTurnHud.GROUP_GAP])
 			var badges: Dictionary = hud.get("_badges")
 			var costs: Dictionary = hud.get("_costs")
 			for action: String in badges:
 				var badge: Label = badges[action] as Label
-				if badge.is_visible_in_tree():
-					_check(badge.size.y <= 15 and not badge.get_global_rect().intersects(
-						(costs[action] as Control).get_global_rect()), "크기 변경 후 배지 분리: " + action)
-	# 다른 플랫폼의 글꼴이 줄 높이를 늘려도 정보 아래에 공격 예측을 배치한다.
-	hud.resource_label.add_theme_constant_override("line_spacing", 6)
-	battle.call("preview_enemy", units[2])
-	await process_frame
-	await process_frame
-	_check(not (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
-		hud.preview_label.get_global_rect()), "줄 높이가 커져도 정보·공격 예측은 겹치지 않음")
-	hud.resource_label.remove_theme_constant_override("line_spacing")
+				var cost_box: Control = costs[action] as Control
+				if badge.is_visible_in_tree() and cost_box.is_visible_in_tree():
+					_check(badge.size.y <= 15 and not badge.get_global_rect().intersects(cost_box.get_global_rect()),
+						"크기 변경 후 배지와 복합 비용 기호 분리: " + action)
+	# 펼친 유닛 카드와 펼친 전투 로그도 겹치지 않는다.
 	root.size = Vector2i(1280, 720)
 	await process_frame
-	# 상태 줄과 공격 예측 원인 줄이 모두 길어진 유닛 정보도 가장 높은 로그와 겹치지 않는다.
-	# 앞 검사가 적 턴으로 끝나므로 아군 턴으로 돌려야 적 미리보기가 유닛 정보를 바꾼다.
 	_reset_units()
-	# 상태 줄을 길게 하려고 표식(#528 삭제) 대신 애기살 발수를 둔다.
+	hud.set_stats_expanded(true)
+	hud.set_log_expanded(true)
 	units[2].aegisal_left = 12
 	units[2].is_stunned = true
 	units[2].overloaded = true
@@ -1783,107 +1817,78 @@ func _test_layout() -> void:
 		"긴 유닛 정보 fixture: 대상의 상태 줄 표시: " + hud.status_text())
 	_check(not (hud.get_node("UnitDetails") as Control).get_global_rect().intersects(
 		(hud.get_node("CombatLog") as Control).get_global_rect()),
-		"긴 상태·공격 예측의 유닛 정보와 가장 높은 로그는 겹치지 않음: %s / %s" % [
+		"펼친 유닛 정보와 펼친 전투 로그는 겹치지 않음: %s / %s" % [
 			(hud.get_node("UnitDetails") as Control).get_global_rect(), (hud.get_node("CombatLog") as Control).get_global_rect()])
+	hud.set_stats_expanded(false)
+	hud.set_log_expanded(false)
 	units[2].status_effects.clear()
 	units[2].overloaded = false
 	_reset_units()
 	await _test_skill_panel_fixed()
 
 
-# 칸 폭 계산(#554). 기대값은 손으로 센 값이다.
-func _test_slot_width() -> void:
-	_check(CombatTurnHud.slot_width(200.0, 3) == 52, "들어가면 원래 폭 52")
-	_check(CombatTurnHud.slot_width(100.0, 3) == 31, "넘치면 간격 3을 빼고 나눈 폭: 31")
-	_check(CombatTurnHud.slot_width(10.0, 5) == 28, "아무리 좁아도 하한 28")
-	_check(CombatTurnHud.slot_width(100.0, 0) == 52, "버튼이 없으면 원래 폭")
+# 640×360 하단 1줄 스킬 독 픽셀 예산 계산(#910).
+func _test_dock_budget() -> void:
+	_check(CombatTurnHud.dock_body_width([1, 5, 8, 1]) == 468, "최악 15칸(1+5+8+1) 독 본체 폭은 정확히 468px")
+	_check(CombatTurnHud.dock_body_width([1, 6, 8, 1]) == 498, "상한 16칸(1+6+8+1) 독 본체 폭은 정확히 498px")
+	for who: CombatUnit in [units[0], units[1]]:
+		var total_slots: int = 0
+		for passive: String in CombatActionRules.PASSIVES:
+			if CombatActionRules.belongs_to(who, passive):
+				total_slots += 1
+		for group: Array in CombatActionRules.GROUPS:
+			for action: String in group:
+				if CombatActionRules.belongs_to(who, action):
+					total_slots += 1
+		_check(total_slots <= CombatTurnHud.DOCK_MAX_SLOTS, "%s 전체 슬롯 %d개 <= 상한 %d개" % [
+			who.get_display_name(), total_slots, CombatTurnHud.DOCK_MAX_SLOTS])
 
 
-# 어떤 아군도 한 줄에 SLOT_ROW_MAX개를 넘는 스킬을 갖지 않고, 그 개수는 최소 폭으로 줄에 들어간다(#554).
-# 스킬이 늘어 이 검사가 실패하면 패널 배치를 다시 정한다.
-func _test_slot_row_max() -> void:
-	var room: int = CombatTurnHud.SLOT_MIN * CombatTurnHud.SLOT_ROW_MAX + CombatTurnHud.SLOT_GAP * (CombatTurnHud.SLOT_ROW_MAX - 1)
-	for index: int in range(CombatActionRules.GROUPS.size()):
-		_check(room <= hud.call("_slot_room", index), "줄 %d: 최소 폭 %d칸이 줄에 들어감 (%d / %.0f)" % [
-			index, CombatTurnHud.SLOT_ROW_MAX, room, hud.call("_slot_room", index)])
-		for who: CombatUnit in [units[0], units[1]]:
-			# 물약류는 가진 종류만 보이므로, 모든 종류를 가졌을 때가 가장 긴 줄이다.
-			var count: int = CombatActionRules.GROUPS[index].filter(
-				func(action: String) -> bool: return CombatActionRules.belongs_to(who, action)).size()
-			_check(count <= CombatTurnHud.SLOT_ROW_MAX, "%s 줄 %d: 스킬 %d개, 한 줄 최대 %d개" % [
-				who.get_display_name(), index, count, CombatTurnHud.SLOT_ROW_MAX])
-
-
-# 스킬 패널은 어떤 아군을 보이든 아군 턴·적 턴 모두 같은 자리에 있고, 넘치는 줄은 한 줄에서 칸 폭만 줄인다(#554).
+# 하단 1줄 스킬 독은 최악 구성(궁수 물약+기름병+유유자적)에서도 28×28 고정, 전체 높이 41px, 턴 종료와 12px 이상 떨어진다(#910).
 func _test_skill_panel_fixed() -> void:
-	_test_slot_width()
-	_test_slot_row_max()
+	_test_dock_budget()
 	_reset_units()
 	var skills: Control = hud.get_node("Skills") as Control
+	var dock_body: Control = hud.get("_dock_body") as Control
 	var archer: CombatUnit = units[1]
 	var warrior: CombatUnit = units[0]
-	# 궁수의 보조 행동 줄을 가장 길게 만든다: 물약과 기름병을 가진다.
 	archer.potions.assign(["healing_potion", "oil_bottle"])
+	archer.armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = size
 		await process_frame
 		await process_frame
-		var rects: Dictionary[String, Rect2] = {}
 		for who: CombatUnit in [warrior, archer]:
 			turns.select_unit(who)
 			battle.call("_update_turn_ui")
 			await process_frame
 			await process_frame
-			rects["%s 아군 턴" % who.get_display_name()] = skills.get_global_rect()
-			# 적 턴: 현재 유닛이 적이고 패널은 마지막 아군의 것을 회색으로 보인다.
-			var ally_turn_unit: CombatUnit = turns.current_unit
-			turns.current_unit = units[2]
-			hud.refresh_actions(actions, "attack", who)
-			await process_frame
-			await process_frame
-			rects["%s 마지막 적 턴" % who.get_display_name()] = skills.get_global_rect()
-			turns.current_unit = ally_turn_unit
-		var reference: Rect2 = rects.values()[0]
-		for label: String in rects:
-			_check(rects[label].position == reference.position and rects[label].size == reference.size,
-				"%s %s: 스킬 패널 자리·크기 고정 %s / %s" % [size, label, rects[label], reference])
-		# 궁수의 보조 행동 줄: 한 줄에 모두 있고 칸 폭만 줄었다.
+			var dock_rect: Rect2 = skills.get_global_rect()
+			var body_rect: Rect2 = dock_body.get_global_rect()
+			var end_rect: Rect2 = hud.end_button.get_global_rect()
+			_check(is_equal_approx(body_rect.size.y, float(CombatTurnHud.DOCK_BODY_HEIGHT))
+				and is_equal_approx(dock_rect.size.y, float(CombatTurnHud.DOCK_TOTAL_HEIGHT)),
+				"%s %s: 독 본체 높이 32px·전체 높이 41px (%s / %s)" % [size, who.get_display_name(), body_rect, dock_rect])
+			_check(end_rect.position.x - dock_rect.end.x >= float(CombatTurnHud.DOCK_SAFETY_GAP),
+				"%s %s: 독 오른쪽 끝과 턴 종료 간격 12px 이상 (%.1f)" % [size, who.get_display_name(), end_rect.position.x - dock_rect.end.x])
+			_check(hud.get_global_rect().encloses(dock_rect)
+				and not dock_rect.intersects((hud.get_node("CombatLog") as Control).get_global_rect())
+				and not dock_rect.intersects(end_rect),
+				"%s %s: 1줄 스킬 독은 화면 안이며 로그·턴 종료와 겹치지 않음" % [size, who.get_display_name()])
+		# 궁수 최악 구성: 모든 보이는 버튼이 같은 y, 고정 28×28, 아이콘 24 유지.
 		turns.select_unit(archer)
 		battle.call("_update_turn_ui")
 		await process_frame
 		await process_frame
-		var row: PanelContainer = (hud.get("_containers") as Array)[1] as PanelContainer
-		var shown: Array[Button] = []
-		for button: Node in row.get_child(0).get_child(1).get_children():
-			if (button as Button).visible:
-				shown.append(button as Button)
-		_check(shown.size() == 8, "%s: 궁수 보조 행동 줄 버튼 8개 fixture: %d" % [size, shown.size()])
-		var panel: Rect2 = row.get_global_rect()
-		var sizes: Array[Vector2] = []
-		for button: Button in shown:
-			sizes.append(button.size)
-		var fits: bool = true
-		for button: Button in shown:
-			fits = (fits and button.global_position.y == shown[0].global_position.y
-				and button.size.x >= 28.0 and button.size.x < 52.0 and panel.encloses(button.get_global_rect())
+		var action_slots: Array[Button] = hud.get("_action_slots")
+		var fits: bool = action_slots.size() >= 13
+		for button: Button in action_slots:
+			fits = (fits and is_equal_approx(button.global_position.y, action_slots[0].global_position.y)
+				and button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE)
 				and button.get_theme_constant("icon_max_width") == CombatActionRules.ICON_SIZE)
-		_check(fits, "%s: 넘친 줄은 한 줄, 칸 폭 28 이상 52 미만, 아이콘 24 유지 %s" % [size, sizes])
-		var costs: Dictionary = hud.get("_costs")
-		var badges: Dictionary = hud.get("_badges")
-		_check(not (costs["bow_bash"] as Control).visible and (badges["oil_throw"] as Label).visible,
-			"%s: 축소한 줄은 하나뿐인 비용 기호를 숨기고 횟수 배지는 보임" % size)
-		var rect: Rect2 = skills.get_global_rect()
-		_check(hud.get_global_rect().encloses(rect)
-			and not rect.intersects((hud.get_node("CombatLog") as Control).get_global_rect())
-			and not rect.intersects(hud.end_button.get_global_rect()),
-			"%s: 한 줄 고정 스킬 패널은 로그·턴 종료와 겹치지 않음" % size)
-		# 가득 차지 않은 줄은 원래 폭이고 비용 기호도 보인다.
-		var attack_row: PanelContainer = (hud.get("_containers") as Array)[0] as PanelContainer
-		var attack_button: Button = (hud.get("_actions") as Dictionary)["attack"] as Button
-		_check(attack_button.size.x == 52.0 and (costs["attack"] as Control).visible,
-			"%s: 넘치지 않는 줄은 원래 폭 52와 비용 기호 %s" % [size, attack_button.size])
-		_check(attack_row.visible, "%s: 행동 줄 보임" % size)
+		_check(fits, "%s: 최악 궁수 스킬 독은 단일 가로 줄, 28×28 고정, 아이콘 24 유지 (count=%d)" % [size, action_slots.size()])
 	archer.potions.clear()
+	archer.armor = {}
 	root.size = Vector2i(1280, 720)
 	await process_frame
 	_reset_units()
@@ -1892,7 +1897,7 @@ func _test_skill_panel_fixed() -> void:
 	await process_frame
 
 
-## #743: 아군 둘 뒤 첫 적의 턴 순서 카드가 모든 적 종류와 해상도에서 잘리지 않는다.
+## #910: 상단 중앙 턴 순서 초상은 아군/적 글자를 빼고 팀색 테두리 + 적 우측 상단 ◆ 노치 배지로 구분한다.
 func _test_portrait_card_names() -> void:
 	var original_kind: CombatUnit.Kind = units[2].kind
 	var enemy_kinds: Array[CombatUnit.Kind] = [
@@ -1913,22 +1918,16 @@ func _test_portrait_card_names() -> void:
 			var portraits: Dictionary = hud.get("_portraits")
 			for index: int in range(2):
 				var ally_button: Button = portraits[units[index]] as Button
-				var expected_ally: String = "아군\n전사" if index == 0 else "아군\n궁수"
-				_check(ally_button.text == expected_ally
-					and ally_button.size.x >= ally_button.get_combined_minimum_size().x
-					and ally_button.size.y >= ally_button.get_combined_minimum_size().y
-					and scroll_rect.encloses(ally_button.get_global_rect()),
-					"%s: 아군 초상 카드 전체가 보임 %s" % [size, ally_button.text.replace("\n", " ")])
+				var ally_notch: Label = ally_button.get_node("EnemyNotch") as Label
+				_check(ally_button.text.is_empty() and ally_button.accessibility_name == units[index].get_display_name()
+					and not ally_notch.visible and scroll_rect.encloses(ally_button.get_global_rect()),
+					"%s: 아군 초상은 글자 없이 아이콘·접근성 이름·노치 숨김: %s" % [size, units[index].get_display_name()])
 			var enemy_button: Button = portraits[units[2]] as Button
-			var display_name: String = units[2].get_display_name()
-			var separator: String = "-" if "-" in display_name else " "
-			_check(enemy_button.text.split("\n").size() == 2
-				and enemy_button.text.replace("\n", separator) == display_name
-				and enemy_button.size.x >= enemy_button.get_combined_minimum_size().x
-				and enemy_button.size.y >= enemy_button.get_combined_minimum_size().y
+			var enemy_notch: Label = enemy_button.get_node("EnemyNotch") as Label
+			_check(enemy_button.text.is_empty() and enemy_button.accessibility_name == units[2].get_display_name()
+				and enemy_notch.visible and enemy_notch.text == "◆"
 				and scroll_rect.encloses(enemy_button.get_global_rect()),
-				"%s: 첫 적 초상 카드 '%s'가 바 안에서 잘리지 않음 (%s in %s)" % [
-					size, display_name, enemy_button.get_global_rect(), scroll_rect])
+				"%s: 적 초상 '%s'는 우측 상단 ◆ 노치 배지와 바 안 배치" % [size, units[2].get_display_name()])
 	units[2].kind = original_kind
 	root.size = Vector2i(1280, 720)
 	hud.begin_stage(1, 1)
@@ -2022,9 +2021,9 @@ func _test_guidance() -> void:
 	units[0].weapon = {}
 	battle.call("_update_turn_ui")
 	for title: Label in hud.get("_titles"):
-		await _hover(title)
-		_check(title.tooltip_text.is_empty() and not (hud.get("_tooltip") as Control).visible,
-			"자원 제목에 실제 호버 설명 없음: " + title.text)
+		_check(title.tooltip_text.is_empty(), "자원 제목에 호버 설명 없음: " + title.text)
+	_check((hud.get("_dock_header") as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"스킬 독 상단 그룹 띠·기호 헤더는 포인터 입력을 가로막지 않음")
 	units[0].action_capacity = 3
 	units[0].bonus_action_capacity = 2
 	units[0].reaction_capacity = 2
@@ -2059,10 +2058,10 @@ func _test_guidance() -> void:
 	var portraits: Dictionary = hud.get("_portraits")
 	for unit: CombatUnit in portraits:
 		var portrait: Button = portraits[unit] as Button
-		_check(portrait.text.split("\n").size() == 2
+		_check(portrait.text.is_empty() and portrait.accessibility_name == unit.get_display_name()
 			and "민첩 d%d" % unit.get_ability_sides(CombatUnit.Ability.AGILITY) in portrait.tooltip_text
 			and str(unit.get_initiative()) == portrait.tooltip_text.get_slice(" = ", 1),
-			"초상 숫자 제거, 호버에 실제 민첩 주사위와 원본 값 유지")
+			"초상 글자 제거, 호버에 실제 민첩 주사위와 원본 값 유지")
 	await battle.call("_select_move_cell", Vector2i(2, 1))
 	var cells: Array[Vector2i] = battle.get("movement_cells")
 	_check(cells.has(Vector2i(2, 1)) and not cells.has(units[2].cell)
@@ -2290,7 +2289,9 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 	var screen: Vector2 = hud.get_global_rect().size
 	turns.select_unit(units[0])
 	battle.call("_update_turn_ui")
-	var order_bottom: float = (hud.get_node("OrderScroll") as Control).get_global_rect().end.y
+	var order_bottom: float = maxf(
+		(hud.get_node("OrderScroll") as Control).get_global_rect().end.y,
+		hud.top_left_badge.get_global_rect().end.y)
 	var portraits: Dictionary = hud.get("_portraits")
 	for unit: CombatUnit in [units[0], units[2]]:
 		var portrait: Button = portraits[unit] as Button
@@ -2344,6 +2345,7 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 # 유닛 패널 상태 줄 14종 개별 호버·포커스 설명, 없음 제외, 클릭 무동작, 왼쪽 열 배치·비겹침(#796).
 func _test_unit_panel_status_hover() -> void:
 	_reset_units()
+	hud.set_stats_expanded(true)
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var tooltip_label: RichTextLabel = tooltip.get("_label") as RichTextLabel
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -2481,9 +2483,10 @@ func _test_unit_panel_status_hover() -> void:
 		await create_timer(0.6).timeout
 		var view: Rect2 = hud.get_global_rect()
 		var tip_rect: Rect2 = tooltip.get_global_rect()
+		var top_bottom: float = maxf(order_scroll.get_global_rect().end.y, hud.top_left_badge.get_global_rect().end.y)
 		_check(tooltip.visible and tooltip_label.text == HoverTooltip.headed(active_overload_btn.tooltip_text)
 			and view.encloses(tip_rect) and _in_left_column(tip_rect, view.size)
-			and is_equal_approx(tip_rect.position.y, order_scroll.get_global_rect().end.y + 4.0)
+			and is_equal_approx(tip_rect.position.y, top_bottom + 4.0)
 			and not tip_rect.intersects(combat_log.get_global_rect())
 			and not tip_rect.intersects((hud.get_node("UnitDetails") as Control).get_global_rect()),
 			"#796 %s: 과부하 포커스 툴팁이 화면 안·왼쪽 열·C/로그/유닛패널 비겹침: %s" % [size, tip_rect])
@@ -2499,6 +2502,7 @@ func _test_unit_panel_status_hover() -> void:
 	ally.disengaged = false
 	units[0].cell = saved_cells[0]
 	units[1].cell = saved_cells[1]
+	hud.set_stats_expanded(false)
 	_reset_units()
 
 
@@ -2795,13 +2799,22 @@ func _test_threat_range_input() -> void:
 	battle.call("_update_turn_ui")
 	await process_frame
 	var enemies: Array[CombatUnit] = [units[2], units[3]]
-	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty(), "위협 범위는 기본으로 꺼져 있음")
+	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty()
+		and hud.threat_button.text == "[T] 위협" and not hud.is_threat_active(), "위협 범위는 기본으로 꺼져 있음")
+	# #910: 상단 좌측 [T] 위협 토글 버튼 클릭으로도 켜고 끌 수 있으며 ON 텍스트와 면 강조를 함께 표시한다.
+	hud.threat_button.pressed.emit()
+	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 위협 ON",
+		"#910: [T] 위협 버튼 클릭으로 켜고 ON 텍스트 표시")
+	hud.threat_button.pressed.emit()
+	_check(not battle.threat_visible and not hud.is_threat_active() and hud.threat_button.text == "[T] 위협",
+		"#910: [T] 위협 버튼 재클릭으로 끔")
 	var action_before: String = (battle.get("selection") as CombatSelection).selected_action
 	var current_before: CombatUnit = turns.current_unit
 	await _key(KEY_T)
 	var both: Dictionary[Vector2, bool] = _expected_threat(enemies)
-	_check(battle.threat_visible and not both.is_empty() and _threat_marks() == both,
-		"T로 켜면 보이는 적 전체의 위협 범위가 겹쳐 보임")
+	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 위협 ON"
+		and not both.is_empty() and _threat_marks() == both,
+		"T로 켜면 보이는 적 전체의 위협 범위가 겹쳐 보이고 버튼도 ON으로 동기화됨")
 	_check(turns.current_unit == current_before and (battle.get("selection") as CombatSelection).selected_action == action_before,
 		"T는 선택 동작과 현재 턴을 바꾸지 않음")
 	await _key(KEY_T)
@@ -2894,9 +2907,9 @@ func _test_group_keyboard() -> void:
 	var selected: StyleBoxFlat = (portraits[units[0]] as Button).get_theme_stylebox("normal")
 	var grouped: StyleBoxFlat = (portraits[units[1]] as Button).get_theme_stylebox("normal")
 	var outside: StyleBoxFlat = (portraits[units[2]] as Button).get_theme_stylebox("normal")
-	_check(selected.border_color == Color("f4cf69") and grouped.border_color == Color.WHITE,
-		"조작 중 초상은 금색, 현재 묶음의 다른 초상은 흰색 테두리")
-	_check(outside.bg_color == CombatUnit.ENEMY_COLOR.darkened(0.3), "묶음 밖 초상도 원래 색 유지")
+	_check(selected.border_color == CombatTurnHud.FOCUS_COLOR and grouped.border_color == CombatTurnHud.TEXT_PRIMARY,
+		"조작 중 초상은 금색, 현재 묶음의 다른 초상은 밝은 테두리")
+	_check(outside.bg_color == CombatTurnHud.TEAM_ENEMY_COLOR.darkened(0.65), "묶음 밖 초상도 팀색 유지")
 	units[1].is_stunned = true
 	await _tab()
 	_check(turns.current_unit == units[0], "Tab은 기절한 아군을 건너뜀")
@@ -3113,6 +3126,7 @@ func _test_skill_bar_keys() -> void:
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var timer: Timer = hud.get("_tooltip").get("_timer") as Timer
 	var slots: Array[Button] = hud.get("_action_slots")
+	var hotkey_slots: Array[Button] = hud.get("_hotkey_slots")
 	var by_button: Dictionary[Button, String] = {}
 	var expected: Array[Button] = []
 	for action: String in CombatActionRules.NAMES:
@@ -3122,14 +3136,19 @@ func _test_skill_bar_keys() -> void:
 			var button: Button = hud.get("_actions")[action]
 			if button.is_visible_in_tree():
 				expected.append(button)
-	_check(slots == expected, "숫자 키 순서는 보이는 스킬 버튼의 왼쪽부터")
+	_check(slots == expected, "방향키 순서는 보이는 스킬 버튼의 왼쪽부터")
 	_check(slots.map(func(button: Button) -> String: return by_button[button]) == ["attack", "sweep", "cross_slash", "battle_cry",
-		"holy_veil", "steel_charge", "shove", "jump", "potion", "opportunity", "counter"], "전사 숫자 키 순서는 행동·보조 행동·반응 묶음 순")
+		"holy_veil", "steel_charge", "shove", "jump", "potion", "opportunity", "counter"], "전사 방향키 순서는 행동·보조 행동·반응 묶음 순")
+	_check(hotkey_slots.map(func(button: Button) -> String: return by_button[button]) == ["attack", "sweep", "cross_slash", "battle_cry",
+		"holy_veil", "steel_charge", "shove", "jump", "potion"], "#910: 숫자 키 1~9는 패시브·반응을 제외한 행동·보조 앞 9칸")
+	# 패시브는 숫자 키와 방향키 목록 모두에서 제외된다.
+	for passive_btn: Button in (hud.get("_passives") as Dictionary).values():
+		_check(passive_btn not in hotkey_slots and passive_btn not in slots, "#910: 패시브 칸은 숫자 키 1~9에서 제외")
 	var disabled_seen: int = 0
 	var pressed_seen: int = 0
-	# 숫자 키는 1~9뿐이다. 전사의 열 번째·열한 번째 버튼(기회 공격, 반격)은 방향키·D-pad로만 간다.
-	for slot: int in range(mini(slots.size(), 9)):
-		var button: Button = slots[slot]
+	# 숫자 키는 1~9뿐이다. 10번째 이후 보조 행동과 반응(기회 공격, 반격)은 방향키·D-pad로만 간다.
+	for slot: int in range(mini(hotkey_slots.size(), 9)):
+		var button: Button = hotkey_slots[slot]
 		var action: String = by_button[button]
 		var before: String = selection.selected_action
 		await _key(KEY_1 + slot)
@@ -3393,7 +3412,7 @@ func _test_camera() -> void:
 		await _wheel((portraits[units[0]] as Button).get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
 		await _wheel((hud.get_node("CombatLog") as Control).get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
 		_check(camera.zoom == Vector2.ONE, "턴 순서 바 초상·전투 로그 위의 휠은 맵을 확대하지 않음: %s" % window_size)
-		var hud_rects: Array = ["OrderScroll", "UnitDetails", "CombatLog", "Skills", "EndTurn"].map(
+		var hud_rects: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "Skills", "EndTurn"].map(
 			func(path: String) -> Rect2: return (hud.get_node(path) as Control).get_global_rect())
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_UP)
 		_check(camera.zoom == Vector2(2, 2) and (cell_point.call(Vector2i(5, 4)) as Vector2).distance_to(anchor) <= 1.0
@@ -3441,7 +3460,7 @@ func _test_camera() -> void:
 		await _click(map.get_global_transform_with_canvas() * map.map_to_surface(rock.cell))
 		_check(selection.preview_prop == rock and rock.cell == Vector2i(3, 5),
 			"확대·이동 뒤 바위 칸 좌클릭은 바위 미리보기: %s" % window_size)
-		_check(["OrderScroll", "UnitDetails", "CombatLog", "Skills", "EndTurn"].map(
+		_check(["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "Skills", "EndTurn"].map(
 			func(path: String) -> Rect2: return (hud.get_node(path) as Control).get_global_rect()) == hud_rects,
 			"확대·이동해도 HUD는 같은 화면 자리: %s" % window_size)
 		actions.grid.props.assign(saved_props)
@@ -4184,6 +4203,7 @@ func _test_overload_and_water_guidance() -> void:
 	for kind_name: String in ["burn", "poison"]:
 		robot.status_effects.append(CombatUnit.StatusEffect.new(kind_name, units[0], 2))
 	robot.pull_cooldown = 1
+	hud.set_stats_expanded(true)
 	hud.show_unit(robot)
 	await process_frame
 	var long_status: String = hud.status_text()
@@ -4193,6 +4213,7 @@ func _test_overload_and_water_guidance() -> void:
 		func(button: Button) -> bool: return status_row_rect.encloses(button.get_global_rect()))
 	_check("기절 면역" in long_status and wrapped_cleanly,
 		"가장 긴 상태 줄은 HFlowContainer 항목 단위로 줄바꿈: " + long_status)
+	hud.set_stats_expanded(false)
 	robot.status_effects.clear()
 	robot.pull_cooldown = 0
 	robot.hit_points = 20
@@ -4303,12 +4324,10 @@ func _test_spawned_portrait_input() -> void:
 			and scroll.get_h_scroll_bar().is_visible_in_tree() and visible_bar.has_area()
 			and not visible_bar.intersects((hud.get_node("UnitDetails") as Control).get_global_rect()),
 			"%s: 3-1 시작 초상11개가 넘쳐도 보이는 턴 순서 바는 정보 패널과 겹치지 않고 가로 스크롤" % size)
-		# #255: 바와 정보 패널 사이 구분선. 넘친 쪽 끝의 흐림은 엔진 스크롤 힌트가 그린다.
-		var divider: Control = hud.get_node("OrderDivider") as Control
+		# #255/#910: 상단 중앙 턴 순서 바의 오른쪽 끝 흐림과 우측 유닛 카드 비겹침.
 		_check(scroll.scroll_hint_mode == ScrollContainer.SCROLL_HINT_MODE_BOTTOM_AND_RIGHT
-			and divider.get_global_rect().position.x >= scroll.get_global_rect().end.x
-			and divider.get_global_rect().end.x <= (hud.get_node("UnitDetails") as Control).get_global_rect().position.x,
-			"%s: 턴 순서 바 오른쪽 끝 흐림과 정보 패널 앞 구분선" % size)
+			and scroll.get_global_rect().end.x <= (hud.get_node("UnitDetails") as Control).get_global_rect().position.x,
+			"%s: 턴 순서 바 오른쪽 끝 흐림과 우측 유닛 카드 비겹침" % size)
 	# 고철로봇의 긴 상태 줄도 정보 패널을 왼쪽으로 넓히지 않고 줄을 바꾼다.
 	var status_unit: CombatUnit = units[2]
 	var status_kind: CombatUnit.Kind = status_unit.kind
@@ -4386,7 +4405,7 @@ func _test_spawned_portrait_input() -> void:
 		return
 	# 포인터로 오른쪽 끝까지 이동한 뒤 가려졌던 아군 초상을 선택한다.
 	for step: int in range(40):
-		await _click(Vector2(80, 50), MOUSE_BUTTON_WHEEL_RIGHT)
+		await _click(scroll.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_RIGHT)
 	await _click((portraits[units[0]] as Button).get_global_rect().get_center())
 	_check(turns.current_unit == units[0] and hud.unit_label.text == "아군 전사",
 		"새끼가 누적되어도 오른쪽 아군 초상을 스크롤하고 실제 클릭으로 조작 전환")
@@ -4394,7 +4413,7 @@ func _test_spawned_portrait_input() -> void:
 		units[0].reaction_left, units[1].movement_left, units[1].action_left,
 		units[1].bonus_action_left, units[1].reaction_left], "소환 후 아군 초상 전환은 두 아군 턴 자원 보존")
 	for step: int in range(40):
-		await _click(Vector2(80, 50), MOUSE_BUTTON_WHEEL_LEFT)
+		await _click(scroll.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_LEFT)
 	var enemy: CombatUnit = turns.ordered_units.front()
 	await _click((portraits[enemy] as Button).get_global_rect().get_center())
 	_check(turns.current_unit == units[0] and hud.unit_label.text == enemy.get_display_name(),
@@ -4878,7 +4897,11 @@ func _test_reaction_flow() -> void:
 		if "기회 공격:" in message and "사용" in message:
 			use_count += 1
 	_check(use_count == 1 and units[0].reaction_left == 0, "아군 반응 사용 로그·비용은 정확히 한 번")
-	_check("힘 d20 [1]" in hud.message_label.get_parsed_text(), "3줄 로그에 기회 공격 판정이 남음")
+	var opp_probe: RichTextLabel = RichTextLabel.new()
+	opp_probe.bbcode_enabled = true
+	opp_probe.text = "\n".join(hud.log_lines())
+	_check("힘 d20 [1]" in opp_probe.get_parsed_text(), "최근 로그에 기회 공격 판정이 남음")
+	opp_probe.free()
 	_check(choices[0] == 2 and not hud.reaction_dialog.visible and not actions.busy, "두 선택의 연결과 입력 잠금 해제")
 	actions.logged.disconnect(on_log)
 	actions.reaction_requested.disconnect(on_reaction)

@@ -718,7 +718,7 @@ DC는 `(시전 능력치 표준값 + 그 능력치 가감) + 명중 가산 + 스
 
 `Space`를 누르고 있는 동안 적 턴을 빠르게 보여 줍니다. 자세한 동작은 [전투 화면 정보 정리](combat-ui.md)를 따릅니다 ([#221](https://github.com/minjunkim-labs/BGLike/issues/221)).
 
-숫자 키 `1`~`9`는 스킬 바의 버튼을 왼쪽부터 고릅니다. 좌우 방향키·D-pad로 스킬 바의 포커스를 옮기고 `Enter`·컨트롤러 확인 버튼으로 고릅니다. 자세한 동작은 [전투 화면 정보 정리](combat-ui.md)를 따릅니다 ([#248](https://github.com/minjunkim-labs/BGLike/issues/248)).
+숫자 키 `1`~`9`는 맨 왼쪽 패시브 칸을 제외하고 행동·보조 행동 앞 9칸을 왼쪽부터 고릅니다. 10번째 이후 보조 행동과 반응 칸은 좌우 방향키·D-pad(포커스 이동 뒤 `Enter`·컨트롤러 확인 버튼) 및 클릭으로 고릅니다. 자세한 동작은 [전투 화면 정보 정리](combat-ui.md#전투-hud-개편-기준-907909-910-구현)를 따릅니다 ([#248](https://github.com/minjunkim-labs/BGLike/issues/248), [#910](https://github.com/minjunkim-labs/BGLike/issues/910)).
 
 이동·사거리 표시의 약한 면/윤곽과 꺾쇠는 [#347·#556·#761](combat-ui.md#이동-범위와-바닥-가독성)을 따릅니다.
 

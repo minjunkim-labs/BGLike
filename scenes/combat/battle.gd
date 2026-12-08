@@ -108,6 +108,7 @@ func _ready() -> void:
 	hud.reaction_selected.connect(actions.resolve_reaction)
 	hud.restart_requested.connect(_restart)
 	hud.start_battle_requested.connect(start_battle)
+	hud.threat_toggled.connect(_toggle_threat)
 	pause_menu.give_up_confirmed.connect(_give_up)
 	actions.changed.connect(_on_actions_changed)
 	actions.logged.connect(hud.add_log)
@@ -667,6 +668,14 @@ func _refresh_threat() -> void:
 			for cell: Vector2i in _threat_cache[key]:
 				cells[cell] = true
 	map.show_threat(cells.keys())
+	hud.set_threat_active(threat_visible)
+
+
+func _toggle_threat() -> void:
+	if preparation.visible:
+		return
+	threat_visible = not threat_visible
+	_refresh_threat()
 
 
 func _input(event: InputEvent) -> void:

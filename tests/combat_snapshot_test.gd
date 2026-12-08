@@ -312,9 +312,11 @@ func _test_stage_meta_and_party_kinds() -> void:
 			and party[0].get_parent() == units_node and party[1].get_parent() == units_node
 			and party[0].cell == stage.ally_cells[0] and party[1].cell == stage.ally_cells[1],
 			"battle이 party_kinds=%s 대로 아군을 $Units 아래에 동적 생성" % [party_kinds])
-		_check((portraits[party[0]] as Button).text == "아군\n" + party[0].get_short_name()
-			and (portraits[party[1]] as Button).text == "아군\n" + party[1].get_short_name(),
-			"동적 생성 파티의 초상 텍스트가 각 직업과 일치")
+		_check((portraits[party[0]] as Button).text.is_empty()
+			and (portraits[party[0]] as Button).accessibility_name == party[0].get_display_name()
+			and (portraits[party[1]] as Button).text.is_empty()
+			and (portraits[party[1]] as Button).accessibility_name == party[1].get_display_name(),
+			"동적 생성 파티의 초상 접근성 이름이 각 직업과 일치")
 		var state: Dictionary = battle.call("combat_state")
 		_check(battle.call("restore_combat", state),
 			"비기본 party_kinds=%s 전투 상태를 자신의 StageMeta로 복원" % [party_kinds])
