@@ -353,7 +353,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 - 생성: `python3 scenes/ui/art/sources/draw_menu_art.py scenes/ui/art`가 슬라이더 그림 셋과 로고를 만든다(표준 라이브러리만, 같은 명령은 같은 파일). 규격은 `scenes/ui/art/sources/menu_art_generation.json`에 있다.
 - 버튼 상태: 기본·호버·눌림·비활성은 같은 `button.png`를 쓰고 색만 바꾼다. 눌림은 면만 어둡게 하고 내용물을 밀지 않는다. 선택은 강조 프레임으로 나타내고 버튼 테두리에 색을 더하지 않는다. 포커스는 빈 중앙의 테두리(`StyleBoxFlat`)다.
 
-## UI·아트 개편 기준 (#907·#909, 구현 전)
+## UI·아트 개편 기준 (#907·#909, #910·#911·#912 지형 반영)
 
 [#907](https://github.com/minjunkim-labs/BGLike/issues/907)과 [#909](https://github.com/minjunkim-labs/BGLike/issues/909)에서 확정한 어두운 톤·도트 물성 개편 기준이다. 실제 코드·자산 반영은 [#910](https://github.com/minjunkim-labs/BGLike/issues/910)(전투 HUD), [#911](https://github.com/minjunkim-labs/BGLike/issues/911)(UI 테마·정비·타이틀·공용 메뉴), [#912](https://github.com/minjunkim-labs/BGLike/issues/912)(지형·소품·유닛)에서 화면 단위로 완결된 PR로 단계 적용한다. 끝나지 않은 기능은 꺼진 진입점 뒤에 둔다.
 
