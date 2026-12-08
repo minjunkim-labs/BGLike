@@ -103,6 +103,22 @@
       "stone",
       "water"
     ],
-    "variants": 2
+    "variants": 2,
+    "dark_tone": {
+      "luma_model": "rec601",
+      "max_terrain_mean_luma": 0.35,
+      "terrain": {
+        "brightness": 0.5,
+        "saturation": 0.65,
+        "tint": "#161A22",
+        "tint_strength": 0.2
+      },
+      "props": {
+        "brightness": 0.7,
+        "saturation": 0.75,
+        "tint": "#161A22",
+        "tint_strength": 0.12
+      }
+    }
   }
 }

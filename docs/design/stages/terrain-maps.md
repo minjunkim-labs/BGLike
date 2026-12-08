@@ -123,7 +123,7 @@ x→ 0         1         2
 
 그림을 위로 올려도 깊이 정렬 원점은 바닥에 유지한다. 집은2×2 footprint의 앞 칸을 정렬 원점으로 쓴다. 앞 장식이 유닛을 가리면 기존 실제 윤곽 표시를 사용한다. 장식의 투명 여백이 뒤쪽 바닥의 입력을 가로채지 않는다. 초상과 상태 표시 등 전투 UI는 [유닛 아트 기준](../pixel-art.md)을 따른다.
 
-원본·정확한 프롬프트·생성 모드는 `scenes/combat/art/sources/world_generation.json`에 보존한다. 선택한10개 원본과 나무의 첫 원본을 함께 보존한다. 나무의 투명 가장자리 교정 프롬프트도 기록한다. `normalize_terrain.py`는 원본의 자르기·nearest 축소·이진 투명도·마름모 투영만 수행한다. 원본을 대신하는 그림을 코드로 그리지 않는다. 런타임에 Pillow를 추가하지 않는다. 출처와 조건은 [자산 고지](../../../THIRD_PARTY_NOTICES.md)를 따른다.
+원본·정확한 프롬프트·생성 모드는 `scenes/combat/art/sources/world_generation.json`에 보존한다. 선택한10개 원본과 나무의 첫 원본을 함께 보존한다. 나무의 투명 가장자리 교정 프롬프트도 기록한다. `normalize_terrain.py`는 원본의 자르기·nearest 축소·이진 투명도·마름모 투영과 함께 `world_generation.json`의 `normalization.dark_tone` 값으로 밝기·채도·틴트를 결정적으로 적용한다([#912](https://github.com/minjunkim-labs/BGLike/issues/912)). 원본을 대신하는 그림을 코드로 그리지 않는다. 런타임에 Pillow를 추가하지 않는다. 출처와 조건은 [자산 고지](../../../THIRD_PARTY_NOTICES.md)를 따른다.
 
 ## 검증과 완료 근거
 

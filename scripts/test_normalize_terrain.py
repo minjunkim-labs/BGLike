@@ -1,0 +1,187 @@
+"""Verify normalized dark-dungeon terrain and prop assets (docs/design/pixel-art.md, #912)."""
+
+import json
+import math
+from pathlib import Path
+import struct
+import unittest
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+ART = ROOT / "scenes/combat/art"
+MANIFEST = ART / "sources/world_generation.json"
+MIN_TERRAIN_MEAN_LUMA = 0.05
+
+
+def _paeth(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa = abs(p - a)
+    pb = abs(p - b)
+    pc = abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    if pb <= pc:
+        return b
+    return c
+
+
+def read_rgba_png(path: Path) -> tuple[int, int, list[list[tuple[int, int, int, int]]]]:
+    """Decode an 8-bit RGB or RGBA PNG using only the Python standard library."""
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise AssertionError(f"Missing PNG signature: {path}")
+    pos = 8
+    header = None
+    compressed = bytearray()
+    while pos < len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        kind = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            header = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            compressed.extend(body)
+        elif kind == b"IEND":
+            break
+        pos += 12 + length
+    if header is None:
+        raise AssertionError(f"Missing IHDR chunk: {path}")
+    width, height, depth, color_type, compression, filter_method, interlace = header
+    if depth != 8 or color_type not in (2, 6) or compression != 0 or filter_method != 0 or interlace != 0:
+        raise AssertionError(
+            f"Unsupported PNG format in {path}: depth={depth}, color_type={color_type}, interlace={interlace}"
+        )
+    bpp = 4 if color_type == 6 else 3
+    stride = width * bpp
+    raw = zlib.decompress(bytes(compressed))
+    prev = bytearray(stride)
+    rows: list[list[tuple[int, int, int, int]]] = []
+    offset = 0
+    for _ in range(height):
+        flt = raw[offset]
+        offset += 1
+        scan = bytearray(raw[offset:offset + stride])
+        offset += stride
+        if flt == 0:
+            pass
+        elif flt == 1:
+            for i in range(bpp, stride):
+                scan[i] = (scan[i] + scan[i - bpp]) & 0xFF
+        elif flt == 2:
+            for i in range(stride):
+                scan[i] = (scan[i] + prev[i]) & 0xFF
+        elif flt == 3:
+            for i in range(stride):
+                left = scan[i - bpp] if i >= bpp else 0
+                scan[i] = (scan[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif flt == 4:
+            for i in range(stride):
+                left = scan[i - bpp] if i >= bpp else 0
+                up = prev[i]
+                up_left = prev[i - bpp] if i >= bpp else 0
+                scan[i] = (scan[i] + _paeth(left, up, up_left)) & 0xFF
+        else:
+            raise AssertionError(f"Unknown PNG filter type {flt} in {path}")
+        if bpp == 4:
+            rows.append([(scan[i], scan[i + 1], scan[i + 2], scan[i + 3]) for i in range(0, stride, 4)])
+        else:
+            rows.append([(scan[i], scan[i + 1], scan[i + 2], 255) for i in range(0, stride, 3)])
+        prev = scan
+    return width, height, rows
+
+
+def rec601_luma(r: int, g: int, b: int) -> float:
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+
+
+def opaque_pixels(rows: list[list[tuple[int, int, int, int]]], x0: int = 0, x1: int | None = None):
+    pixels = []
+    for row in rows:
+        for r, g, b, a in row[x0:x1]:
+            if a >= 128:
+                pixels.append((r, g, b, a))
+    return pixels
+
+
+class NormalizeTerrainTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+    def test_manifest_records_dark_tone_parameters(self) -> None:
+        dark_tone = self.manifest["normalization"].get("dark_tone")
+        self.assertIsInstance(dark_tone, dict)
+        self.assertEqual(dark_tone["luma_model"], "rec601")
+        self.assertLessEqual(dark_tone["max_terrain_mean_luma"], 0.35)
+        for group in ("terrain", "props"):
+            cfg = dark_tone[group]
+            for key in ("brightness", "saturation", "tint", "tint_strength"):
+                self.assertIn(key, cfg, f"dark_tone.{group}.{key}")
+        self.assertGreater(dark_tone["props"]["brightness"], dark_tone["terrain"]["brightness"])
+
+    def test_floor_tiles_dimensions_luma_and_distinctness(self) -> None:
+        width, height, rows = read_rgba_png(ART / "terrain/floor_tiles.png")
+        self.assertEqual((width, height), (512, 32))
+        material_order = self.manifest["normalization"]["material_order"]
+        variants = self.manifest["normalization"]["variants"]
+        self.assertEqual(material_order, ["grass", "path", "stone", "water"])
+        self.assertEqual(variants, 2)
+        max_luma = self.manifest["normalization"]["dark_tone"]["max_terrain_mean_luma"]
+        mean_rgb_by_kind: dict[str, tuple[float, float, float]] = {}
+        for kind_index, name in enumerate(material_order):
+            kind_pixels = []
+            for variant in range(variants):
+                x0 = (kind_index * variants + variant) * 64
+                tile_pixels = opaque_pixels(rows, x0, x0 + 64)
+                self.assertGreater(len(tile_pixels), 0, f"{name}[{variant}] has no opaque pixels")
+                mean_luma = sum(rec601_luma(r, g, b) for r, g, b, _ in tile_pixels) / len(tile_pixels)
+                self.assertLess(
+                    mean_luma, max_luma,
+                    f"floor {name}[{variant}] mean luma {mean_luma:.4f} >= {max_luma}",
+                )
+                self.assertGreater(
+                    mean_luma, MIN_TERRAIN_MEAN_LUMA,
+                    f"floor {name}[{variant}] mean luma {mean_luma:.4f} <= {MIN_TERRAIN_MEAN_LUMA}",
+                )
+                kind_pixels.extend(tile_pixels)
+            count = len(kind_pixels)
+            mean_rgb_by_kind[name] = (
+                sum(r for r, _, _, _ in kind_pixels) / (count * 255.0),
+                sum(g for _, g, _, _ in kind_pixels) / (count * 255.0),
+                sum(b for _, _, b, _ in kind_pixels) / (count * 255.0),
+            )
+        names = list(mean_rgb_by_kind)
+        for i, first in enumerate(names):
+            for second in names[i + 1:]:
+                a = mean_rgb_by_kind[first]
+                b = mean_rgb_by_kind[second]
+                distance = math.dist(a, b)
+                self.assertGreater(
+                    distance, 0.03,
+                    f"floor materials {first} and {second} are too similar (RGB dist {distance:.4f})",
+                )
+
+    def test_wall_dimensions_and_luma(self) -> None:
+        width, height, rows = read_rgba_png(ART / "terrain/wall.png")
+        self.assertEqual((width, height), (64, 64))
+        pixels = opaque_pixels(rows)
+        self.assertEqual(len(pixels), 64 * 64)
+        max_luma = self.manifest["normalization"]["dark_tone"]["max_terrain_mean_luma"]
+        mean_luma = sum(rec601_luma(r, g, b) for r, g, b, _ in pixels) / len(pixels)
+        self.assertLess(mean_luma, max_luma, f"wall mean luma {mean_luma:.4f}")
+        self.assertGreater(mean_luma, MIN_TERRAIN_MEAN_LUMA, f"wall mean luma {mean_luma:.4f}")
+
+    def test_props_exist_with_expected_dimensions(self) -> None:
+        self.assertEqual(len(self.manifest["props"]), 5)
+        for item in self.manifest["props"]:
+            expected = tuple(int(v) * 2 for v in item["frame_size"].split("x"))
+            path = ART / "props" / f"{item['id']}.png"
+            self.assertTrue(path.is_file(), f"Missing prop asset: {path}")
+            width, height, rows = read_rgba_png(path)
+            self.assertEqual((width, height), expected, item["id"])
+            pixels = opaque_pixels(rows)
+            self.assertGreater(len(pixels), 0, f"Empty prop asset: {item['id']}")
+
+
+if __name__ == "__main__":
+    unittest.main()
