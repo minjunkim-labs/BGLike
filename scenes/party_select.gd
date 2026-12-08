@@ -1,6 +1,6 @@
 class_name PartySelect
 extends ColorRect
-## 새 게임에서 캐릭터 2명을 한 번 고르는 화면(#704). 플레이 가능 직업이 PARTY_SIZE명보다 많을 때만 타이틀이 연다.
+## 새 게임에서 캐릭터 2명을 한 번 고르는 화면(#704, #911). 플레이 가능 직업이 PARTY_SIZE명보다 많을 때만 타이틀이 연다.
 ## 파티 순서는 고른 순서와 무관하게 직업 목록 순서다(docs/planning/dev-request-party-select.md).
 
 ## 고른 파티로 새 게임을 시작한다. 저장은 받는 쪽이 지운다.
@@ -8,7 +8,12 @@ signal confirmed(party: Array[CombatUnit.Kind])
 ## 저장을 건드리지 않고 타이틀로 돌아간다.
 signal canceled
 
-const CARD_SIZE: Vector2 = Vector2(120, 150)
+const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
+const CARD_SIZE: Vector2 = Vector2(148, 200)
+const VOID_COLOR: Color = Color("0d0f14")
+const DIM_COLOR: Color = Color("9aa3b2")
+const GOLD_COLOR: Color = Color("e5a952")
+const MAX_SHOWN_SKILLS: int = 5
 ## 정비 화면 초상과 같은 대기 도트 첫 장.
 const UNIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/right/000.png"
 
@@ -18,10 +23,12 @@ var hint: Label
 var start_button: Button
 var cancel_button: Button
 var _card_row: HBoxContainer
+var _tooltip: HoverTooltip = HoverTooltip.new()
 
 
 func _init() -> void:
-	color = Color(0.04, 0.06, 0.08, 1)
+	theme = UI_THEME
+	color = VOID_COLOR
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -37,6 +44,7 @@ func _init() -> void:
 	hint = Label.new()
 	hint.name = "Hint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", DIM_COLOR)
 	layout.add_child(hint)
 	_card_row = HBoxContainer.new()
 	_card_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -50,12 +58,17 @@ func _init() -> void:
 	cancel_button.pressed.connect(cancel)
 	buttons.add_child(cancel_button)
 	start_button = _button("Start", tr("시작"))
+	start_button.theme_type_variation = &"AccentButton"
 	start_button.pressed.connect(func() -> void: confirmed.emit(selected()))
 	buttons.add_child(start_button)
+	_tooltip.max_width = 240.0
+	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
+	add_child(_tooltip)
 
 
 ## 아무것도 고르지 않은 채 연다. 카드는 열 때마다 지금의 직업 정의로 다시 만든다.
 func open() -> void:
+	_tooltip.hide()
 	for card: Button in cards:
 		card.free()
 	cards.clear()
@@ -78,6 +91,7 @@ func selected() -> Array[CombatUnit.Kind]:
 
 
 func cancel() -> void:
+	_tooltip.hide()
 	hide()
 	canceled.emit()
 
@@ -90,34 +104,125 @@ func _input(event: InputEvent) -> void:
 
 func _card(kind: CombatUnit.Kind) -> Button:
 	var definition: Dictionary = CombatUnitDefinitions.ALLY_DEFINITIONS[kind]
-	var card: Button = Button.new()
+	var card: Button = HoverTooltip.HoverButton.new()
 	card.name = "Card%d" % kind
 	card.set_meta("kind", kind)
 	card.toggle_mode = true
 	card.custom_minimum_size = CARD_SIZE
+	card.tooltip_text = _class_skills_tooltip(definition)
+	_tooltip.attach(card)
 	card.toggled.connect(_on_card_toggled.bind(card))
 	var content: VBoxContainer = VBoxContainer.new()
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 3)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(content)
+	var badge: Label = _label("Badge", "", 10, Vector2(0, 13))
+	badge.add_theme_color_override("font_color", GOLD_COLOR)
+	content.add_child(badge)
 	var frame: String = UNIT_FRAME % definition.get("art_id", "")
 	if ResourceLoader.exists(frame):
 		var portrait: TextureRect = TextureRect.new()
 		portrait.name = "Portrait"
 		portrait.texture = load(frame) as Texture2D
+		portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
 		portrait.custom_minimum_size = Vector2(64, 64)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(portrait)
 	else:
 		# 도트가 오기 전 직업(예: 마법사, #705)은 같은 크기의 자리 표시를 보인다.
 		content.add_child(_label("Placeholder", tr("도트 준비 중"), 10, Vector2(0, 64)))
 	# 정의의 문구는 이미 번역했다.
 	content.add_child(_label("Name", str(definition.get("short_name", definition.get("name", ""))), 0))
-	content.add_child(_label("Role", str(definition.get("role", "")), 10))
-	content.add_child(_label("Concept", str(definition.get("concept", "")), 10))
+	var role_label: Label = _label("Role", str(definition.get("role", "")), 10)
+	role_label.add_theme_color_override("font_color", GOLD_COLOR)
+	content.add_child(role_label)
+	var concept_label: Label = _label("Concept", str(definition.get("concept", "")), 10, Vector2(132, 30))
+	concept_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	concept_label.add_theme_color_override("font_color", DIM_COLOR)
+	content.add_child(concept_label)
+	var skills_row: HBoxContainer = _skills_row(definition)
+	if skills_row.get_child_count() > 0:
+		content.add_child(skills_row)
+	else:
+		skills_row.free()
+	_apply_card_style(card, false)
 	return card
+
+
+func _skills_row(definition: Dictionary) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Skills"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var actions: Array = definition.get("class_actions", [])
+	var shown: int = 0
+	for action: Variant in actions:
+		if shown >= MAX_SHOWN_SKILLS:
+			break
+		var action_id: String = str(action)
+		var icon_tex: Texture2D = CombatActionRules.icon_of(action_id)
+		if icon_tex == null:
+			icon_tex = CombatActionRules.passive_icon_of(action_id)
+		if icon_tex == null:
+			continue
+		var icon: TextureRect = TextureRect.new()
+		icon.name = "Skill_%s" % action_id
+		icon.texture = icon_tex
+		icon.material = preload("res://scenes/combat/art/pixel_art.tres")
+		icon.custom_minimum_size = Vector2(16, 16)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_PASS
+		icon.tooltip_text = _skill_tooltip(action_id)
+		_tooltip.attach(icon)
+		row.add_child(icon)
+		shown += 1
+	return row
+
+
+func _skill_tooltip(action_id: String) -> String:
+	if CombatActionRules.NAMES.has(action_id):
+		var title: String = CombatActionRules.NAMES[action_id]
+		var effect: String = str(CombatActionRules.EFFECTS.get(action_id, ""))
+		return title if effect.is_empty() else "%s\n%s" % [title, effect]
+	if CombatActionRules.PASSIVE_NAMES.has(action_id):
+		var title: String = CombatActionRules.PASSIVE_NAMES[action_id]
+		var effect: String = str(CombatActionRules.PASSIVE_EFFECTS.get(action_id, ""))
+		return title if effect.is_empty() else "%s\n%s" % [title, effect]
+	return action_id
+
+
+func _class_skills_tooltip(definition: Dictionary) -> String:
+	var lines: PackedStringArray = [str(definition.get("short_name", definition.get("name", "")))]
+	var names: PackedStringArray = []
+	for action: Variant in definition.get("class_actions", []):
+		var action_id: String = str(action)
+		if CombatActionRules.NAMES.has(action_id):
+			names.append(CombatActionRules.NAMES[action_id])
+		elif CombatActionRules.PASSIVE_NAMES.has(action_id):
+			names.append(CombatActionRules.PASSIVE_NAMES[action_id])
+	if not names.is_empty():
+		lines.append(tr("스킬: %s") % ", ".join(names))
+	return "\n".join(lines)
+
+
+func _apply_card_style(card: Button, is_selected: bool) -> void:
+	var badge: Label = card.find_child("Badge", true, false) as Label
+	if badge != null:
+		badge.text = tr("선택됨") if is_selected else ""
+	if is_selected:
+		var selected_style: StyleBoxTexture = UI_THEME.get_stylebox("normal", "AccentButton").duplicate() as StyleBoxTexture
+		selected_style.modulate_color = Color(1.12, 1.12, 1.12, 1.0)
+		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+			card.add_theme_stylebox_override(state, selected_style)
+	else:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+			card.remove_theme_stylebox_override(state)
 
 
 ## 정확히 PARTY_SIZE명일 때만 시작한다. 한 명 더 누르면 바꾸지 않고 이유를 안내한다.
@@ -129,6 +234,8 @@ func _on_card_toggled(pressed: bool, card: Button) -> void:
 
 
 func _update(over: bool) -> void:
+	for card: Button in cards:
+		_apply_card_style(card, card.button_pressed)
 	hint.text = (tr("이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요.") if over
 		else tr("함께할 캐릭터 2명을 고르세요."))
 	start_button.disabled = selected().size() != CombatUnitDefinitions.PARTY_SIZE

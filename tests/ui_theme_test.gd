@@ -7,13 +7,20 @@ const FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf"
 const FONT_IMPORT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf.import"
 const LICENSE_PATH: String = "res://scenes/ui/fonts/LICENSE-Galmuri.txt"
 const NOTICES_PATH: String = "res://THIRD_PARTY_NOTICES.md"
-const FRAME_PATHS: Array[String] = ["res://scenes/ui/art/frames/panel.png",
-	"res://scenes/ui/art/frames/accent_panel.png", "res://scenes/ui/art/frames/button.png"]
+const FRAME_PATHS: Array[String] = [
+	"res://scenes/ui/art/frames/panel.png",
+	"res://scenes/ui/art/frames/accent_panel.png",
+	"res://scenes/ui/art/frames/button.png",
+	"res://scenes/ui/art/frames/button_hover.png",
+	"res://scenes/ui/art/frames/button_pressed.png",
+	"res://scenes/ui/art/frames/button_disabled.png",
+	"res://scenes/ui/art/frames/slot_inset.png",
+]
 ## Issue #518이 전후 비교로 적은 두 창. 논리 화면은 둘 다 640×360이다.
 const TEXT_WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
 const LOGICAL_SCREEN: Vector2 = Vector2(640, 360)
-const PALETTE: Array[String] = ["21223d", "cc8e4d", "223940", "365d61", "18292d", "464254",
-	"f5ebdb", "c5b29f", "ebba84", "85736c"]
+const PALETTE: Array[String] = ["0d0f14", "161a22", "171b24", "1f2530", "2b3444", "12161d", "1b1e26",
+	"090b0e", "3a4354", "525e75", "10131a", "e5a952", "f2e9d8", "9aa3b2", "6e7787"]
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/ui_theme/%d" % OS.get_process_id()
 
@@ -84,49 +91,56 @@ func _import_value(text: String, key: String) -> String:
 	return ""
 
 
-## seam B: 버튼 네 상태는 StyleBoxTexture이고 modulate 색이 설계 표 값과 같다.
+## seam B: 버튼 네 상태는 색을 직접 구운 StyleBoxTexture이고, 포커스는 #E5A952이다(#911).
 func _check_button_states(theme: Theme) -> void:
 	var expected: Dictionary = {
-		"normal": "223940",
-		"hover": "365d61",
-		"pressed": "18292d",
-		"disabled": "464254",
+		"normal": "/button.png",
+		"hover": "/button_hover.png",
+		"pressed": "/button_pressed.png",
+		"disabled": "/button_disabled.png",
 	}
 	for state: String in expected:
 		var style: StyleBox = theme.get_stylebox(state, "Button")
 		_check(style is StyleBoxTexture, "Button %s는 StyleBoxTexture" % state)
 		if style is StyleBoxTexture:
-			_check((style as StyleBoxTexture).modulate_color.is_equal_approx(Color.html(expected[state])),
-				"Button %s 색은 #%s" % [state, expected[state]])
-	_check(theme.get_stylebox("focus", "Button") is StyleBoxFlat, "포커스는 StyleBoxFlat 테두리")
-	_check(theme.get_color("font_color", "Button").is_equal_approx(Color.html("f5ebdb")),
-		"버튼 본문 글자 #F5EBDB")
-	_check(theme.get_color("font_disabled_color", "Button").is_equal_approx(Color.html("85736c")),
-		"버튼 비활성 글자 #85736C")
-	_check(theme.get_color("font_color", "Label").is_equal_approx(Color.html("f5ebdb")),
-		"라벨 본문 글자 #F5EBDB")
+			var tex_style: StyleBoxTexture = style as StyleBoxTexture
+			_check(tex_style.texture != null and tex_style.texture.resource_path.ends_with(expected[state]),
+				"Button %s 텍스처는 %s" % [state, expected[state]])
+			_check(tex_style.modulate_color.is_equal_approx(Color.WHITE),
+				"Button %s는 원본 PNG 색을 그대로 씀" % state)
+	var focus: StyleBox = theme.get_stylebox("focus", "Button")
+	_check(focus is StyleBoxFlat and (focus as StyleBoxFlat).border_color.is_equal_approx(Color.html("e5a952")),
+		"포커스는 #E5A952 StyleBoxFlat 테두리")
+	_check(theme.get_color("font_color", "Button").is_equal_approx(Color.html("f2e9d8")),
+		"버튼 본문 글자 #F2E9D8")
+	_check(theme.get_color("font_disabled_color", "Button").is_equal_approx(Color.html("6e7787")),
+		"버튼 비활성 글자 #6E7787")
+	_check(theme.get_color("font_color", "Label").is_equal_approx(Color.html("f2e9d8")),
+		"라벨 본문 글자 #F2E9D8")
 
 
-## seam B: 패널 면은 StyleBoxTexture이고 색은 #21223D이다.
+## seam B: 패널 면은 어두운 석재 panel.png StyleBoxTexture이다(#911).
 func _check_panel(theme: Theme) -> void:
 	var panel: StyleBox = theme.get_stylebox("panel", "AcceptDialog")
 	_check(panel is StyleBoxTexture, "대화상자 패널은 StyleBoxTexture")
 	if panel is StyleBoxTexture:
-		_check((panel as StyleBoxTexture).modulate_color.is_equal_approx(Color.html("21223d")),
-			"패널 면 색은 #21223D")
-		_check((panel as StyleBoxTexture).texture_margin_left == 4.0, "9-slice 여백 4px")
+		var tex_style: StyleBoxTexture = panel as StyleBoxTexture
+		_check(tex_style.texture != null and tex_style.texture.resource_path.ends_with("/panel.png"),
+			"대화상자 패널은 panel.png")
+		_check(tex_style.modulate_color.is_equal_approx(Color.WHITE), "패널은 원본 PNG 색을 그대로 씀")
+		_check(tex_style.texture_margin_left == 4.0, "9-slice 여백 4px")
 	for path: String in FRAME_PATHS:
 		_check(ResourceLoader.exists(path), "프레임 파일 있음: %s" % path)
 
 
-## seam A: HUD 패널 변형, 리치 텍스트 본문색, 체크박스 색이 UI 팔레트 안이다.
+## seam A: HUD 패널 변형, 리치 텍스트 본문색, 체크박스 색이 어두운 석재 UI 팔레트 안이다(#911).
 func _check_hud_variations(theme: Theme) -> void:
 	var panel: StyleBox = theme.get_stylebox("panel", "HudPanel")
 	_check(panel is StyleBoxTexture, "HudPanel은 StyleBoxTexture")
 	if panel is StyleBoxTexture:
 		var texture: StyleBoxTexture = panel as StyleBoxTexture
 		_check(texture.texture != null and texture.texture.resource_path.ends_with("/panel.png"), "HudPanel은 panel.png")
-		_check(texture.modulate_color.is_equal_approx(Color.html("21223d")), "HudPanel 면 #21223D")
+		_check(texture.modulate_color.is_equal_approx(Color.WHITE), "HudPanel은 원본 PNG 색을 그대로 씀")
 		_check(texture.texture_margin_left == 4.0 and texture.get_content_margin(SIDE_LEFT) == 4.0
 			and texture.get_content_margin(SIDE_TOP) == 3.0, "HudPanel 여백 4/3")
 	var accent: StyleBox = theme.get_stylebox("panel", "HudAccentFrame")
@@ -135,10 +149,16 @@ func _check_hud_variations(theme: Theme) -> void:
 		var frame: StyleBoxTexture = accent as StyleBoxTexture
 		_check(frame.texture != null and frame.texture.resource_path.ends_with("/accent_panel.png"),
 			"HudAccentFrame은 accent_panel.png")
-		_check(frame.modulate_color.is_equal_approx(Color.html("cc8e4d")), "HudAccentFrame 색 #CC8E4D")
+		_check(frame.modulate_color.is_equal_approx(Color.WHITE), "HudAccentFrame은 원본 PNG 색을 그대로 씀")
 		_check(not frame.draw_center, "HudAccentFrame은 면을 칠하지 않음")
-	_check(theme.get_color("default_color", "RichTextLabel").is_equal_approx(Color.html("f5ebdb")),
-		"리치 텍스트 본문 글자 #F5EBDB")
+	var inset: StyleBox = theme.get_stylebox("panel", "SlotInset")
+	_check(inset is StyleBoxTexture and (inset as StyleBoxTexture).texture.resource_path.ends_with("/slot_inset.png"),
+		"SlotInset은 slot_inset.png")
+	var accent_btn: StyleBox = theme.get_stylebox("normal", "AccentButton")
+	_check(accent_btn is StyleBoxTexture and (accent_btn as StyleBoxTexture).texture.resource_path.ends_with("/accent_panel.png"),
+		"AccentButton은 accent_panel.png")
+	_check(theme.get_color("default_color", "RichTextLabel").is_equal_approx(Color.html("f2e9d8")),
+		"리치 텍스트 본문 글자 #F2E9D8")
 	var regex: RegEx = RegEx.create_from_string("#[0-9a-fA-F]{6}")
 	for icon_name: String in ["checked", "unchecked"]:
 		var icon: DPITexture = theme.get_icon(icon_name, "CheckBox") as DPITexture
@@ -150,14 +170,14 @@ func _check_hud_variations(theme: Theme) -> void:
 				"체크박스 %s 색이 팔레트 안: %s" % [icon_name, found.get_string()])
 
 
-## seam B (#557): 설정 패널 변형, 도트 슬라이더, 도움말 탭의 테마 값. 색은 UI 팔레트 값이다.
+## seam B (#557, #911): 설정 패널 변형, 도트 슬라이더, 도움말 탭의 테마 값. 색은 어두운 석재 UI 팔레트 값이다.
 func _check_menu_theme(theme: Theme) -> void:
 	_check(theme.get_type_variation_base("MenuPanel") == &"PanelContainer", "MenuPanel의 기반은 PanelContainer")
 	var panel: StyleBox = theme.get_stylebox("panel", "MenuPanel")
 	_check(panel is StyleBoxTexture and (panel as StyleBoxTexture).texture.resource_path.ends_with("/panel.png")
-		and (panel as StyleBoxTexture).modulate_color.is_equal_approx(Color.html("21223d")), "MenuPanel은 panel.png, 면 #21223D")
+		and (panel as StyleBoxTexture).modulate_color.is_equal_approx(Color.WHITE), "MenuPanel은 panel.png")
 	_check(not theme.has_stylebox("panel", "PanelContainer"), "기본 PanelContainer 스타일은 바꾸지 않음")
-	var slider_styles: Dictionary = {"slider": "18292d", "grabber_area": "365d61", "grabber_area_highlight": "cc8e4d"}
+	var slider_styles: Dictionary = {"slider": "12161d", "grabber_area": "3a4354", "grabber_area_highlight": "e5a952"}
 	for style_name: String in slider_styles:
 		var style: StyleBox = theme.get_stylebox(style_name, "HSlider")
 		_check(style is StyleBoxTexture and (style as StyleBoxTexture).texture.resource_path.ends_with("/slider_track.png")
@@ -169,14 +189,14 @@ func _check_menu_theme(theme: Theme) -> void:
 		var icon: Texture2D = theme.get_icon(icon_name, "HSlider")
 		_check(icon != null and icon.resource_path.ends_with("/" + grabbers[icon_name]),
 			"HSlider %s 아이콘은 %s" % [icon_name, grabbers[icon_name]])
-	var tabs: Dictionary = {"tab_unselected": "223940", "tab_hovered": "365d61", "tab_selected": "365d61"}
+	var tabs: Dictionary = {"tab_unselected": "/button.png", "tab_hovered": "/button_hover.png", "tab_selected": "/button_hover.png"}
 	for style_name: String in tabs:
 		var style: StyleBox = theme.get_stylebox(style_name, "TabBar")
-		_check(style is StyleBoxTexture and (style as StyleBoxTexture).texture.resource_path.ends_with("/button.png")
-			and (style as StyleBoxTexture).modulate_color.is_equal_approx(Color.html(tabs[style_name])),
-			"TabBar %s는 button.png, 색 #%s" % [style_name, tabs[style_name]])
-	_check(theme.get_color("font_selected_color", "TabBar").is_equal_approx(Color.html("ebba84")), "고른 탭 글자 #EBBA84")
-	_check(theme.get_color("font_unselected_color", "TabBar").is_equal_approx(Color.html("f5ebdb")), "고르지 않은 탭 글자 #F5EBDB")
+		_check(style is StyleBoxTexture and (style as StyleBoxTexture).texture.resource_path.ends_with(tabs[style_name])
+			and (style as StyleBoxTexture).modulate_color.is_equal_approx(Color.WHITE),
+			"TabBar %s는 %s" % [style_name, tabs[style_name]])
+	_check(theme.get_color("font_selected_color", "TabBar").is_equal_approx(Color.html("e5a952")), "고른 탭 글자 #E5A952")
+	_check(theme.get_color("font_unselected_color", "TabBar").is_equal_approx(Color.html("f2e9d8")), "고르지 않은 탭 글자 #F2E9D8")
 
 
 ## seam D: 글꼴 파일과 라이선스가 있고, THIRD_PARTY_NOTICES.md에 Galmuri 행과 OFL-1.1 표기가 있다.
@@ -281,6 +301,13 @@ func _check_text_layout() -> void:
 		await process_frame
 		_audit_text(pause_menu.menu, size, "일시정지 메뉴")
 		pause_menu.close()
+	_check(pause_menu.theme == _theme() and pause_menu.confirm.theme == _theme()
+		and title.settings.theme == _theme() and title.help.theme == _theme()
+		and title.overwrite.theme == _theme() and title.party_select.theme == _theme(),
+		"일시정지·설정·도움말·확인 창·파티 선택 모두 공용 테마 사용")
+	title.visible = true
+	game.visible = false
+	await _check_party_select_theme(title)
 	title.queue_free()
 	game.queue_free()
 	await process_frame
@@ -289,6 +316,36 @@ func _check_text_layout() -> void:
 	for file: String in [GameSettings.path, GameSettings.path + ".tmp"]:
 		DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(directory)
+
+
+func _check_party_select_theme(title: TitleScreen) -> void:
+	var select: PartySelect = title.party_select
+	select.open()
+	await process_frame
+	await process_frame
+	_check(select.start_button.theme_type_variation == &"AccentButton", "파티 선택 시작 버튼은 AccentButton")
+	_check(select.find_child("RunTrack", true, false) == null, "파티 선택에는 진행 트랙이 없음")
+	select.cards[0].button_pressed = true
+	await process_frame
+	var badge: Label = select.cards[0].find_child("Badge", true, false) as Label
+	_check(badge != null and badge.text == "선택됨", "고른 카드에 선택됨 배지 표시")
+	for card: Button in select.cards:
+		var concept: Label = card.find_child("Concept", true, false) as Label
+		_check(concept != null and _clip_reason(concept, _drawn_text_rect(concept)).is_empty(),
+			"파티 선택 컨셉 글자가 잘리지 않음: %s" % (concept.text if concept else ""))
+	select.cards[0].grab_focus()
+	await create_timer(0.6).timeout
+	var tooltip: HoverTooltip = select.get("_tooltip") as HoverTooltip
+	_check(tooltip != null and tooltip.visible, "파티 선택 카드 키보드 포커스 시 스킬 툴팁 표시")
+	select.cards[0].release_focus()
+	var skill_icon: Control = select.cards[0].find_child("Skill_*", true, false) as Control
+	_check(skill_icon != null, "파티 선택 카드에 스킬 아이콘 존재")
+	if skill_icon != null:
+		skill_icon.mouse_entered.emit()
+		await create_timer(0.6).timeout
+		_check(tooltip != null and tooltip.visible, "파티 선택 스킬 아이콘 마우스 호버 시 툴팁 표시")
+		skill_icon.mouse_exited.emit()
+	select.cancel()
 
 
 func _panel_is(panel: Control, variation: String) -> bool:
@@ -302,7 +359,7 @@ func _theme() -> Theme:
 	return load(THEME_PATH) as Theme
 
 
-## seam C·D: 패널은 HudPanel, HP 바는 맵과 같은 색, 스킬 버튼 포커스 테두리는 #EBBA84.
+## seam C·D: 패널은 HudPanel, HP 바는 맵과 같은 색, 스킬 버튼 포커스 테두리는 #E5A952.
 func _check_hud_theme(hud: Control) -> void:
 	_check_font_audit(hud, "전투 HUD")
 	for path: String in ["TopLeftBadge", "CombatLog", "UnitDetails/UnitPanel", "Result/Panel"]:
@@ -352,9 +409,13 @@ func _check_prep_focus(preparation: CombatPreparation) -> void:
 	_check(cell != null, "정비 무기 칸")
 	if cell != null:
 		var focus: StyleBoxFlat = cell.get_theme_stylebox("focus") as StyleBoxFlat
-		_check(focus != null and focus.border_color.is_equal_approx(Color.html("ebba84")), "정비 칸 포커스 테두리 #EBBA84")
+		_check(focus != null and focus.border_color.is_equal_approx(Color.html("e5a952")), "정비 칸 포커스 테두리 #E5A952")
 	_check(preparation.continue_button.get_theme_stylebox("focus") == _theme().get_stylebox("focus", "Button"),
 		"정비 일반 버튼은 테마 포커스")
+	_check(preparation.continue_button.theme_type_variation == &"AccentButton",
+		"정비 진행 버튼은 AccentButton")
+	_check(preparation.run_track_label != null and preparation.run_track_label.text == "1막 ●-○-◇",
+		"정비 헤더에 3단계 진행 트랙: %s" % (preparation.run_track_label.text if preparation.run_track_label else ""))
 
 
 ## seam E: 호버 설명과 결과 창에서도 글자가 잘리거나 겹치지 않는다.

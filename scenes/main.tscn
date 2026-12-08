@@ -105,7 +105,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.04, 0.06, 0.08, 1)
+color = Color(0.050980393, 0.05882353, 0.078431375, 1)
 
 [node name="Margin" type="MarginContainer" parent="Credits"]
 layout_mode = 1

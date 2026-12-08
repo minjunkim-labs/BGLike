@@ -54,6 +54,8 @@ func _ready() -> void:
 	overwrite.canceled.connect(func() -> void:
 		_hide_overwrite()
 		new_game_button.grab_focus())
+	overwrite.theme = theme
+	party_select.theme = theme
 	party_select.name = "PartySelect"
 	party_select.hide()
 	add_child(party_select)

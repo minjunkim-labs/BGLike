@@ -26,6 +26,9 @@ var _focus_before: Control
 
 
 func _ready() -> void:
+	theme = preload("res://scenes/ui_theme.tres")
+	color = Color("0d0f14d9")
+	confirm.theme = theme
 	resume_button.pressed.connect(close)
 	settings_button.pressed.connect(_open_screen.bind(settings.open))
 	settings.closed.connect(_back_to_menu.bind(settings_button))
