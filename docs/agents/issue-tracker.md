@@ -14,6 +14,9 @@
 - 분류 역할의 이름은 [triage-labels.md](triage-labels.md)를 따릅니다. GitHub Claude 호출용 라벨은 실행 요청으로 사용하지 않습니다. 이 설정 작업은 원격 라벨을 만들거나 Issue에 붙이지 않습니다.
 - 최신 `main`에서 짧은 브랜치를 만듭니다. PR은 [PR 양식](../../.github/pull_request_template.md)을 사용합니다. 관련 Issue는 `Refs #번호`, 해당 Issue를 끝내는 마지막 PR은 `Closes #번호`를 씁니다.
 - Issue는 완료 조건과 검수 결과를 확인한 뒤 닫습니다. 다단계 작업은 한 단계가 끝났다는 이유만으로 닫지 않습니다.
+- 우선순위와 일정은 조직의 Restricted Issue 필드(Priority, Start date, Target date)에 사람이 적습니다. 에이전트는 이 필드에 쓰지 않습니다. 도구가 필드 값을 돌려줘도 출력하거나 인용하지 않고, Issue 제목·본문·코멘트·PR·커밋에 옮기지 않습니다. `gh api`로 Issue를 읽으면 `--jq`로 필요한 칸만 고릅니다.
+- 릴리스 범위는 Milestone으로 묶습니다. Milestone 이름은 버전만 씁니다(예: `v0.1.0`). 마감일을 두지 않고 설명에 날짜·우선순위·내부 판단을 쓰지 않습니다. Issue 순서를 손으로 정렬하지 않습니다.
+- 리뷰 봇·리뷰 앱에게 Issue 필드 값을 묻지 않습니다. 봇 댓글에 값이 나오면 답하거나 인용하지 않고 댓글 주소를 소유자에게만 알립니다. 공개하지 않을 내부 판단은 이 저장소의 Issue·PR·커밋에 적지 않습니다. 일정 문서의 예외는 [AGENTS.md](../../AGENTS.md)에 있고, 그 밖의 규칙은 repo-baseline [WORKFLOW 「계획 관리」](https://github.com/minjunkim-labs/repo-baseline/blob/main/WORKFLOW.md#계획-관리)를 따릅니다.
 
 저장소는 `git remote -v`로 확인합니다. 명령의 저장소가 모호하면 `--repo minjunkim-labs/BGLike`를 지정합니다.
 
