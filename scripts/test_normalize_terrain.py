@@ -172,7 +172,7 @@ class NormalizeTerrainTest(unittest.TestCase):
         self.assertGreater(mean_luma, MIN_TERRAIN_MEAN_LUMA, f"wall mean luma {mean_luma:.4f}")
 
     def test_props_exist_with_expected_dimensions(self) -> None:
-        self.assertEqual(len(self.manifest["props"]), 5)
+        self.assertEqual(len(self.manifest["props"]), 6)
         for item in self.manifest["props"]:
             expected = tuple(int(v) * 2 for v in item["frame_size"].split("x"))
             path = ART / "props" / f"{item['id']}.png"
@@ -181,6 +181,42 @@ class NormalizeTerrainTest(unittest.TestCase):
             self.assertEqual((width, height), expected, item["id"])
             pixels = opaque_pixels(rows)
             self.assertGreater(len(pixels), 0, f"Empty prop asset: {item['id']}")
+
+    def test_antlion_overlay_dimensions_luma_and_distinctness(self) -> None:
+        path = ART / "terrain/antlion.png"
+        self.assertTrue(path.is_file(), f"Missing antlion overlay asset: {path}")
+        width, height, rows = read_rgba_png(path)
+        self.assertEqual((width, height), (64, 32))
+        for cx, cy in ((0, 0), (63, 0), (0, 31), (63, 31)):
+            self.assertEqual(rows[cy][cx][3], 0, f"antlion corner ({cx},{cy}) must be transparent")
+        pixels = opaque_pixels(rows)
+        self.assertGreater(len(pixels), 0, "antlion overlay has no opaque pixels")
+        max_luma = self.manifest["normalization"]["dark_tone"]["max_terrain_mean_luma"]
+        mean_luma = sum(rec601_luma(r, g, b) for r, g, b, _ in pixels) / len(pixels)
+        self.assertLess(mean_luma, max_luma, f"antlion mean luma {mean_luma:.4f} >= {max_luma}")
+        self.assertGreater(
+            mean_luma, MIN_TERRAIN_MEAN_LUMA,
+            f"antlion mean luma {mean_luma:.4f} <= {MIN_TERRAIN_MEAN_LUMA}",
+        )
+        antlion_rgb = (
+            sum(r for r, _, _, _ in pixels) / (len(pixels) * 255.0),
+            sum(g for _, g, _, _ in pixels) / (len(pixels) * 255.0),
+            sum(b for _, _, b, _ in pixels) / (len(pixels) * 255.0),
+        )
+        _, _, floor_rows = read_rgba_png(ART / "terrain/floor_tiles.png")
+        path_index = self.manifest["normalization"]["material_order"].index("path")
+        variants = self.manifest["normalization"]["variants"]
+        path_pixels = opaque_pixels(floor_rows, path_index * variants * 64, (path_index + 1) * variants * 64)
+        path_rgb = (
+            sum(r for r, _, _, _ in path_pixels) / (len(path_pixels) * 255.0),
+            sum(g for _, g, _, _ in path_pixels) / (len(path_pixels) * 255.0),
+            sum(b for _, _, b, _ in path_pixels) / (len(path_pixels) * 255.0),
+        )
+        distance = math.dist(antlion_rgb, path_rgb)
+        self.assertGreater(
+            distance, 0.03,
+            f"antlion overlay and path floor are too similar (RGB dist {distance:.4f})",
+        )
 
 
 if __name__ == "__main__":

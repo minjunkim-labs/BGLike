@@ -168,6 +168,29 @@
         "mage_sheet_1796722277016.jpg"
       ],
       "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), enclosed white-hole removal (RGB >= 240), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 150, max-min <= 35) before normalize_units.py."
+    },
+    {
+      "id": "stone_fairy",
+      "generator": {
+        "tool": "Antigravity (image-generator)",
+        "mode": "built-in subagent",
+        "date": "2026-12-09",
+        "model": "Nano Banana Pro (gemini-3.1-flash-image)",
+        "watermark": "invisible SynthID watermark"
+      },
+      "seed_prompt": "Create ONE original production pixel-art tactical RPG sprite seed on a clean solid pure white (#FFFFFF) background. Subject: a tiny squat stone-and-earth summoned creature (stone fairy / pebble golem minion), compact rounded boulder torso with small earthen limbs, matching the rock_wall stone palette with ONE small warm amber-orange accent core/mark matching the mage's accent color. Clearly smaller than the mole-folk mage, spiderling-scale compact silhouette (to fit within 48x30 inside a 64x64 frame). Original design, no existing game character. Classic hand-placed pixel clusters, restrained warm JRPG palette with clean dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no outline glow. Tactical JRPG isometric 3/4 view, facing SCREEN RIGHT, full body visible, slight top view. One creature only, single idle frame centered with generous pure-white margin, no floor, no shadow, no scenery, no text, no UI, no labels, no grid.",
+      "sheet_prompt": "Edit the provided original stone fairy seed into ONE full production animation sprite sheet of the EXACT SAME creature. Use a CLEAN SOLID PURE WHITE (#FFFFFF) background with NO grid lines, NO borders, NO labels, NO text, NO floor, NO shadows, NO scenery. EXACT regular 4 COLUMNS by 3 ROWS (12 evenly spaced identical-size slots, 4 across x 3 down, landscape 4:3 aspect ratio), one full-body creature centered in EVERY slot with generous equal pure-white gutters so no sprite touches or overlaps a neighbor slot. Row 1 IDLE: columns 1-2 face SCREEN RIGHT, resting compact stance with subtle breathing shift; columns 3-4 face SCREEN LEFT, separately drawn corresponding side. Row 2 MOVE: columns 1-2 face SCREEN RIGHT, small hopping/stepping steps; columns 3-4 face SCREEN LEFT, small hopping/stepping steps. Row 3 ATTACK: weak melee headbutt or stone-fist lunge — columns 1-2 face SCREEN RIGHT wind-up then forward strike, columns 3-4 face SCREEN LEFT wind-up then forward strike. All 12 figures share the same tiny compact body size, ground baseline, and bottom-center foot anchor. Classic hand-placed tactical JRPG pixel art, crisp large square pixel clusters, dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no glow.",
+      "seed_source": "units/stone_fairy-seed.png",
+      "sheet_source": "units/stone_fairy.png",
+      "style_references": [
+        "units/spiderling.png",
+        "units/mage.png"
+      ],
+      "generation_files": [
+        "stone_golem_minion_sprite_1796748074500.jpg",
+        "stone_fairy_sheet_1796788541624.jpg"
+      ],
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), enclosed white-hole removal (RGB >= 240), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 150, max-min <= 35) before normalize_units.py."
     }
   ]
 }

@@ -86,6 +86,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 | `warrior` | 전사 | [캐릭터](characters/warrior.md) |
 | `archer` | 궁수 | [캐릭터](characters/archer.md) |
 | `mage` | 마법사 | [캐릭터](characters/mage.md) |
+| `stone_fairy` | 돌멩이 요정 (가칭) | [캐릭터](characters/mage.md#돌멩이-요정-소환), [도트 작업 지시서](../planning/dev-request-mage-sprite.md) |
 | `spiderling` | 새끼 거미 | [몬스터](monsters/spiderling.md) |
 | `mother_spider` | 엄마 거미 | [몬스터](monsters/mother-spider.md) |
 | `novice_barbarian` | 풋내기 야만인 | [몬스터](monsters/novice-barbarian.md) |
@@ -305,6 +306,11 @@ python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/
 ```sh
 python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art/effects
 ```
+
+같은 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)에서 마법사 스킬용 지형·소품 자산 두 종을 `world_generation.json`과 `normalize_terrain.py` 파이프라인에 추가했다([도트 작업 지시서](../planning/dev-request-mage-sprite.md) 3-3·3-4절).
+
+- `scenes/combat/art/props/rock_wall.png`: 바위벽 소품(64×64 RGBA, 논리 32×32, 발밑 여백 8px). 기존 `rock.png`와 구분되는 각진 세운 돌벽으로, `props` 어두운 톤을 적용한다.
+- `scenes/combat/art/terrain/antlion.png`: 개미지옥 바닥 덮개(64×32 RGBA 아이소메트릭 마름모, 바깥 투명). `floor_tiles.png`와 같은 마름모 투영과 `terrain` 어두운 톤(평균 명도 `< 0.35`)을 적용해 임의의 바닥 칸 위에 바로 겹쳐 그릴 수 있다.
 
 ## 주사위
 
