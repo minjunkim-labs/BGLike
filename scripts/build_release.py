@@ -22,6 +22,15 @@ def validate_version(version):
     return version
 
 
+def with_project_version(text, version):
+    """Return project.godot text whose [application] section sets config/version."""
+    text = re.sub(r'^config/version=.*\n', "", text, flags=re.MULTILINE)
+    text, count = re.subn(r'^(config/name=.*\n)', lambda m: f'{m.group(1)}config/version="{version}"\n', text, count=1, flags=re.MULTILINE)
+    if not count:
+        raise ValueError("project.godot has no application config/name")
+    return text
+
+
 def command(argv, cwd):
     """Run a command and fail on non-zero exit or Godot error diagnostics."""
     result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=600, check=False)
@@ -100,8 +109,15 @@ def build_release(root, output, version, godot):
     win_dir.mkdir(parents=True, exist_ok=True)
     mac_dir.mkdir(parents=True, exist_ok=True)
 
-    command([godot, "--headless", "--path", str(root), "--export-release", "Windows Desktop", str(win_dir / "BGLike.exe")], root)
-    command([godot, "--headless", "--path", str(root), "--export-release", "macOS", str(mac_dir / "BGLike.zip")], root)
+    # The title screen shows this version. Restore the file so the checkout stays clean.
+    project_path = root / "project.godot"
+    original = project_path.read_text(encoding="utf-8")
+    project_path.write_text(with_project_version(original, version), encoding="utf-8")
+    try:
+        command([godot, "--headless", "--path", str(root), "--export-release", "Windows Desktop", str(win_dir / "BGLike.exe")], root)
+        command([godot, "--headless", "--path", str(root), "--export-release", "macOS", str(mac_dir / "BGLike.zip")], root)
+    finally:
+        project_path.write_text(original, encoding="utf-8")
 
     artifacts = _verify_windows_export(win_dir) + _verify_macos_export(mac_dir)
     file_hashes = {path.relative_to(output).as_posix(): sha256_file(path) for path in artifacts}

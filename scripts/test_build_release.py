@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from build_release import build_release, command, validate_version
+from build_release import build_release, command, validate_version, with_project_version
 
 
 class BuildReleaseValidationTests(unittest.TestCase):
@@ -21,6 +21,15 @@ class BuildReleaseValidationTests(unittest.TestCase):
         for invalid in ["", "0.1.0", "v01.0.0", "v0.1.0-alpha.0", "v0.1.0-foo.1", "v0.1", "v0.1.0+build"]:
             with self.subTest(version=invalid), self.assertRaises(ValueError):
                 validate_version(invalid)
+
+    def test_with_project_version_sets_one_version_line(self):
+        text = '[application]\n\nconfig/name="BGLike"\nconfig/version="old"\nrun/main_scene="x"\n'
+        self.assertEqual(
+            with_project_version(text, "v0.1.0"),
+            '[application]\n\nconfig/name="BGLike"\nconfig/version="v0.1.0"\nrun/main_scene="x"\n',
+        )
+        with self.assertRaises(ValueError):
+            with_project_version("[application]\n", "v0.1.0")
 
     def test_command_rejects_failure_and_godot_errors(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -62,7 +71,9 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         self.files = {
             "export_presets.cfg": b'[preset.1]\nname="Windows Desktop"\n[preset.2]\nname="macOS"\n',
             "scenes/combat/item_data.json": b'{"items": []}\n',
+            "project.godot": b'[application]\n\nconfig/name="BGLike"\n',
         }
+        self.exported_projects = []
         for name, data in self.files.items():
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -81,6 +92,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         if tuple(argv) in responses:
             return responses[tuple(argv)]
         if "--export-release" in argv:
+            self.exported_projects.append((self.root / "project.godot").read_text(encoding="utf-8"))
             preset = argv[argv.index("--export-release") + 1]
             target = Path(argv[-1])
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -104,6 +116,11 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
     def test_release_build_round_trip(self):
         with patch("build_release.command", side_effect=self.fake_command):
             result = build_release(self.root, self.output, self.version, "godot")
+
+        self.assertEqual(len(self.exported_projects), 2)
+        for project in self.exported_projects:
+            self.assertIn(f'config/version="{self.version}"', project)
+        self.assertEqual((self.root / "project.godot").read_bytes(), self.files["project.godot"])
 
         exe = self.output / "windows" / "BGLike.exe"
         pck = self.output / "windows" / "BGLike.pck"
