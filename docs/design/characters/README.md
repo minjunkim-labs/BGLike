@@ -195,7 +195,7 @@
 |---|---|---|---|
 | [전사](warrior.md) | 탱커 | 든든한 지휘관 (2026-10-30) | 재디자인 확정 · 구현 ([#423](https://github.com/minjunkim-labs/BGLike/issues/423), [#426](https://github.com/minjunkim-labs/BGLike/issues/426), [#434](https://github.com/minjunkim-labs/BGLike/issues/434)~[#438](https://github.com/minjunkim-labs/BGLike/issues/438), 패시브 칸 [#457](https://github.com/minjunkim-labs/BGLike/issues/457)) |
 | [궁수](archer.md) | 딜러 | 활터 담장 밖 숲에서 몰래 마법을 익힌 말괄량이 활잡이 (2026-11-09) | 재디자인 확정 · 구현 (기본 스킬 8개와 기름병, 무빙샷은 유유자적 착용 시 제공, [#528](https://github.com/minjunkim-labs/BGLike/issues/528), [#500](https://github.com/minjunkim-labs/BGLike/issues/500), [#575](https://github.com/minjunkim-labs/BGLike/issues/575)~[#577](https://github.com/minjunkim-labs/BGLike/issues/577), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
-| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 컨셉·스킬 8개·수치 초안(2026-12-08). 요청서는 12/18 ([#705](https://github.com/minjunkim-labs/BGLike/issues/705)) |
+| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 컨셉·스킬 8개·수치 초안(2026-12-08). 요청서 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있음 ([#705](https://github.com/minjunkim-labs/BGLike/issues/705)) |
 
 전사는 2026-10-30에, 궁수는 2026-11-09에 컨셉부터 다시 디자인했습니다.
 
