@@ -9,9 +9,11 @@
 - 배포한 URL은 UptimeRobot에 소유자가 등록한다.
 - 서버를 직접 운영하게 되면 Grafana Cloud를 켠다. 켜기 전에 소유자에게 알린다.
 - 비밀값이 세 곳을 넘으면 Infisical을 켠다. 켜기 전에 소유자에게 알린다.
-- Sentry 비밀값 이름은 `SENTRY_DSN`, `SENTRY_AUTH_TOKEN`이다. `.env.example`에 빈 칸으로 둔다. `SENTRY_AUTH_TOKEN`은 GitHub secrets에만 둔다.
-- PostHog 비밀값 이름은 `POSTHOG_KEY`, `POSTHOG_HOST`다. `.env.example`에 빈 칸으로 둔다.
+- Sentry 환경 변수 이름은 `SENTRY_DSN`, `SENTRY_AUTH_TOKEN`이다. `.env.example`에 빈 칸으로 둔다. 비밀값은 `SENTRY_AUTH_TOKEN`뿐이고 GitHub secrets에만 둔다.
+- PostHog 환경 변수 이름은 `POSTHOG_KEY`, `POSTHOG_HOST`다. `.env.example`에 빈 칸으로 둔다. 둘 다 비밀값이 아니다.
 - 개인 정보는 분석 이벤트에 넣지 않는다. 세션 녹화를 켜면 입력 필드와 개인 정보를 보여 주는 화면 요소를 가린다.
 - SDK를 처음 붙이거나 보내는 데이터를 넓히는 PR은 되돌리기 어려움이다(POLICY §4 다른 사람 데이터의 노출).
 - 감시 대상 변경은 소유자가 한다.
+- 배포 직후 소유자가 배포한 URL을 열어 새 판과 부작용 없는 핵심 동작 하나(결제·발송이 아닌 것)가 되는지 확인한다. 결과는 그 배포를 낸 PR이나 Issue에 통과·실패만 적는다. 실패 내용은 소유자에게만 알린다.
+- 데이터를 지우거나 복구가 어려운 migration을 돌리기 전에 소유자가 백업을 운영만큼 접근을 막은 환경이나 디스크를 암호화한 소유자 기기에 복원해 필요한 데이터가 있는지 확인한다. 다른 사람과 함께 쓰는 스테이징과 에이전트 샌드박스에는 복원하지 않는다. 확인한 직후 복원본을 지운다. 복원해 본 적 없는 백업은 없는 것으로 본다.
 - 뺀 도구: Cloudflare — 웹 도메인이 없는 데스크톱 게임
