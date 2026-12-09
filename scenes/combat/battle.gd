@@ -1161,7 +1161,7 @@ func _sync_onboarding() -> void:
 		if not _can_show_onboarding():
 			_complete_onboarding()
 			return
-		if _onboarding_state == _OnboardingState.STEP_ACTION and not _has_onboarding_attack_or_skill():
+		if _onboarding_state == _OnboardingState.STEP_ACTION and not actions.busy and not _has_onboarding_attack_or_skill():
 			_onboarding_state = _OnboardingState.STEP_END_TURN
 		hud.set_onboarding_hint(_onboarding_text())
 		return

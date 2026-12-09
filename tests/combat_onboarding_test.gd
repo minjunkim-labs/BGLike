@@ -120,6 +120,7 @@ func _run() -> void:
 	await _test_non_first_stage_stays_hidden()
 	await _test_enemy_first_then_ally_turn()
 	await _test_move_without_remaining_actions_skips_to_step_three()
+	await _test_second_move_stays_in_step_two()
 	await _test_autosave_off_does_not_write_settings()
 	await _test_round_two_stays_hidden()
 
@@ -294,6 +295,35 @@ func _test_move_without_remaining_actions_skips_to_step_three() -> void:
 	await process_frame
 	_check(hud.onboarding_hint.visible and hud.onboarding_hint_label.text == STEP_3,
 		"이동 후 남은 공격·스킬 행동이 없으면 3단계로 바로 전환: " + hud.onboarding_hint_label.text)
+	await _close_battle(ctx)
+
+
+## 8-2) 2단계에서 공격·스킬 없이 한 번 더 이동해도 3단계로 조기 전환되지 않고 2단계를 유지한다.
+func _test_second_move_stays_in_step_two() -> void:
+	_reset_settings()
+	var ctx: Dictionary = await _open_battle(0, true)
+	var battle: Node2D = ctx.battle
+	var hud: CombatTurnHud = ctx.hud
+	battle.call("start_battle")
+	await process_frame
+	_check(hud.onboarding_hint.visible and hud.onboarding_hint_label.text == STEP_1,
+		"연속 이동 테스트: 1단계로 시작")
+
+	# 첫 이동 -> 2단계로 전환.
+	var first_move: Vector2i = Vector2i(3, 9)
+	await battle.call("_select_move_cell", first_move)
+	await battle.call("_select_move_cell", first_move)
+	await process_frame
+	_check(hud.onboarding_hint.visible and hud.onboarding_hint_label.text == STEP_2,
+		"연속 이동 테스트: 첫 이동 후 2단계 전환: " + hud.onboarding_hint_label.text)
+
+	# 공격·스킬 없이 두 번째 이동 -> 이동 중 busy 상태에서 3단계로 조기 전환되지 않고 2단계 유지.
+	var second_move: Vector2i = Vector2i(4, 9)
+	await battle.call("_select_move_cell", second_move)
+	await battle.call("_select_move_cell", second_move)
+	await process_frame
+	_check(hud.onboarding_hint.visible and hud.onboarding_hint_label.text == STEP_2,
+		"연속 이동 테스트: 두 번째 이동 후에도 2단계 유지: " + hud.onboarding_hint_label.text)
 	await _close_battle(ctx)
 
 
