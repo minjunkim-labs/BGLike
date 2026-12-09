@@ -37,6 +37,20 @@
       "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: clear turquoise water surface with dark teal depth patches and small sparse pale cyan wave clusters, no shore or land, no perspective reflections. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
       "source_path": "terrain/water.png",
       "generation_file": "exec-d89a636d-d5e8-4e27-8f44-1d747090dba3.png"
+    },
+    {
+      "id": "antlion",
+      "generator": {
+        "tool": "Antigravity (image-generator)",
+        "mode": "built-in subagent",
+        "date": "2026-12-09",
+        "model": "Nano Banana Pro (gemini-3.1-flash-image)",
+        "watermark": "invisible SynthID watermark"
+      },
+      "subject": "inward-swirling fine bright sand pit vortex, pale golden-ivory sand ridges spiraling toward a deeper shadowed center, clearly brighter and more swirled than warm ochre earth path",
+      "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: inward-swirling fine bright sand pit vortex (antlion pit), pale golden-ivory sand ridges spiraling toward a deeper shadowed center, clearly brighter and distinct from a warm ochre compacted earth footpath. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer into a 64x32 isometric diamond overlay. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Light comes from upper left. Original art, no existing game image copying.",
+      "source_path": "terrain/antlion.png",
+      "generation_file": "antlion_sand_pit_tile_32px_1796788464582.jpg"
     }
   ],
   "props": [
@@ -82,6 +96,22 @@
       "prompt": "Create ONE original production pixel-art environment sprite: one small original timber-and-limestone cottage with weathered deep blue slate gabled roof, cream plaster panels, brown structural beams, one simple wooden front door and tiny dark windows; clear TWO by TWO tile isometric footprint, 2:1 ground plane, no surrounding yard or platform. Fully transparent background, entire object visible with generous margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 64x64-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
       "source_path": "terrain/cottage.png",
       "generation_file": "exec-f94dd8e1-2cfe-47f6-a66c-4b2957983a6c.png"
+    },
+    {
+      "id": "rock_wall",
+      "generator": {
+        "tool": "Antigravity (image-generator)",
+        "mode": "built-in subagent",
+        "date": "2026-12-08",
+        "model": "Nano Banana Pro (gemini-3.1-flash-image)",
+        "watermark": "invisible SynthID watermark"
+      },
+      "subject": "one upright angular slab-shaped stone barrier wall erupting straight out of cracked earth at its base, tall flat-faced cut stone pillar clearly more angular and vertical than a natural rolling boulder; occupies ONE 32x16 isometric tile",
+      "frame_size": "32x32",
+      "prompt": "Create ONE original production pixel-art environment sprite on a clean solid pure white (#FFFFFF) background: one upright angular slab-shaped stone barrier wall erupting straight out of cracked dark earth at its base, tall flat-faced stone barrier clearly more angular and vertical than a natural rolling boulder, occupies ONE 32x16 isometric tile. Entire object visible with generous pure-white margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 32x32-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
+      "source_path": "terrain/rock_wall.png",
+      "generation_file": "stone_wall_barrier_prop_v2_1796748121032.jpg",
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), enclosed white-hole removal (RGB >= 240), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 150, max-min <= 35) before normalize_terrain.py."
     }
   ],
   "normalization": {

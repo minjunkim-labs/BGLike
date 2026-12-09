@@ -71,6 +71,20 @@ def main() -> None:
     terrain.mkdir(parents=True, exist_ok=True)
     atlas.save(terrain / "floor_tiles.png")
     materials["wall"].save(terrain / "wall.png")
+    if "antlion" in materials:
+        antlion = Image.new("RGBA", (64, 32))
+        texture = materials["antlion"]
+        for y in range(32):
+            ny = (y + 0.5 - 16) / 16
+            for x in range(64):
+                nx = (x + 0.5 - 32) / 32
+                if abs(nx) + abs(ny) > 1:
+                    continue
+                u = min(63, max(0, int((nx + ny + 1) * 32)))
+                v = min(63, max(0, int((ny - nx + 1) * 32)))
+                color = texture.getpixel((u, v))
+                antlion.putpixel((x, y), (*color[:3], 255))
+        antlion.save(terrain / "antlion.png")
     props = args.destination / "props"
     props.mkdir(parents=True, exist_ok=True)
     for item in manifest["props"]:
