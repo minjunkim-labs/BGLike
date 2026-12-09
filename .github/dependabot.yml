@@ -16,3 +16,8 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      # One weekly PR for minor and patch updates; each major update still gets its own PR.
+      # The PR stays a hard review with an owner merge: a new action version runs with the workflow's secrets.
+      minor-and-patch:
+        update-types: [minor, patch]
