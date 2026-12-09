@@ -21,8 +21,11 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	var previous_settings_path: String = GameSettings.path
 	DirAccess.make_dir_recursive_absolute(directory)
 	GameSave.path = directory + "/save.bin"
+	GameSettings.path = directory + "/settings.cfg"
+	DirAccess.remove_absolute(GameSettings.path)
 	await _test_autosave_switch()
 	GameSave.autosave = true
 	await _test_actions()
@@ -30,7 +33,10 @@ func _run() -> void:
 	await _test_rejects_bad_saves()
 	GameSave.autosave = false
 	GameSave.delete()
+	for file: String in [GameSettings.path, GameSettings.path + ".tmp"]:
+		DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(directory)
+	GameSettings.path = previous_settings_path
 	print("Preparation save: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
