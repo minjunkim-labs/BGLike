@@ -28,6 +28,7 @@ static var debug_entry: bool = OS.is_debug_build() and not OS.has_feature("verif
 @onready var credits_scroll: ScrollContainer = %CreditsScroll
 @onready var back_button: Button = %Back
 @onready var notice: Label = %Notice
+@onready var version_label: Label = %Version
 @onready var overwrite: ConfirmationDialog = %Overwrite
 ## 캐릭터 선택 화면. 직업이 둘뿐인 지금은 열리지 않는다(꺼진 진입점, #704).
 var party_select: PartySelect = PartySelect.new()
@@ -35,7 +36,15 @@ var party_select: PartySelect = PartySelect.new()
 var debug_stage: OptionButton
 
 
+## 화면에 보일 게임 버전. 출시 빌드는 build_release.py가 `application/config/version`을 채운다. 개발 실행은 비어 있어 `dev`다 (#902).
+static func version_text() -> String:
+	var raw: Variant = ProjectSettings.get_setting("application/config/version", "")
+	var version: String = (str(raw) if raw != null else "").strip_edges()
+	return version if not version.is_empty() else "dev"
+
+
 func _ready() -> void:
+	version_label.text = version_text()
 	var version: Dictionary = Engine.get_version_info()
 	(%Engine as Label).text = tr("이 게임은 Godot Engine %d.%d.%d를 사용합니다. Godot Engine은 다음 MIT 라이선스를 따릅니다.") % [
 		version.major, version.minor, version.patch]
