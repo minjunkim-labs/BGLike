@@ -24,6 +24,8 @@ BACKGROUND = (20, 28, 38, 255)  # project.godot default_clear_color (0.08, 0.11,
 def read_rgba(path):
     """Return (width, height, rows of RGBA tuples) from a non-interlaced 8-bit RGBA PNG."""
     data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("missing PNG signature")
     position, compressed, header = 8, b"", None
     while position < len(data):
         length, kind = struct.unpack(">I4s", data[position:position + 8])
@@ -33,13 +35,18 @@ def read_rgba(path):
         elif kind == b"IDAT":
             compressed += body
         position += 12 + length
+    if header is None:
+        raise ValueError("missing PNG IHDR chunk")
     width, height, depth, color_type, _, _, interlace = header
-    assert (depth, color_type, interlace) == (8, 6, 0), "8-bit non-interlaced RGBA only"
+    if (depth, color_type, interlace) != (8, 6, 0):
+        raise ValueError("8-bit non-interlaced RGBA only")
     raw, stride = zlib.decompress(compressed), width * 4
     rows, previous = [], bytearray(stride)
     for y in range(height):
         start = y * (stride + 1)
         mode, line = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+        if mode not in (0, 1, 2, 3, 4):
+            raise ValueError(f"unsupported PNG filter mode: {mode}")
         for i in range(stride):
             left = line[i - 4] if i >= 4 else 0
             up = previous[i]
@@ -52,7 +59,15 @@ def read_rgba(path):
                 line[i] = (line[i] + (left + up) // 2) & 255
             elif mode == 4:
                 estimate = left + up - corner
-                near = min((abs(estimate - left), left), (abs(estimate - up), up), (abs(estimate - corner), corner))[1]
+                dist_left = abs(estimate - left)
+                dist_up = abs(estimate - up)
+                dist_corner = abs(estimate - corner)
+                if dist_left <= dist_up and dist_left <= dist_corner:
+                    near = left
+                elif dist_up <= dist_corner:
+                    near = up
+                else:
+                    near = corner
                 line[i] = (line[i] + near) & 255
         rows.append([tuple(line[x * 4:x * 4 + 4]) for x in range(width)])
         previous = line
@@ -61,11 +76,15 @@ def read_rgba(path):
 
 def draw_icon():
     _, _, rows = read_rgba(SOURCE)
-    covered = [(x, y) for y, row in enumerate(rows) for x, pixel in enumerate(row) if pixel[3] > 0]
+    covered = [(x, y) for y, row in enumerate(rows) for x, pixel in enumerate(row) if pixel[3] == 255]
+    if not covered:
+        raise ValueError("source sprite has no opaque pixels")
     left, right = min(x for x, _ in covered), max(x for x, _ in covered)
     top, bottom = min(y for _, y in covered), max(y for _, y in covered)
     sprite_width, sprite_height = right - left + 1, bottom - top + 1
     scale = FILL // max(sprite_width, sprite_height)
+    if scale < 1:
+        raise ValueError(f"source sprite {sprite_width}x{sprite_height} exceeds {FILL}px icon area")
     offset_x = (SIZE - sprite_width * scale) // 2
     offset_y = (SIZE - sprite_height * scale) // 2
     canvas = [[BACKGROUND] * SIZE for _ in range(SIZE)]
