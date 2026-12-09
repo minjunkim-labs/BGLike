@@ -44,7 +44,7 @@ setup은 고정한 Godot을 받아 해시를 확인합니다. Git LFS와 `git co
 ## 이 저장소의 규칙
 
 - 끝나지 않은 기능은 꺼진 진입점 뒤에 둔다.
-- 작업 추적은 GitHub Issue 하나만 쓴다. 내부 트래커(예: Linear)는 쓰지 않는다. 일정·우선순위·기획 판단도 공개 Issue와 `docs/`에 적는다. 아래 관리 블록 「하지 않는 것」의 "우선순위·일정·내부 판단"을 공개 Issue·PR·커밋에 쓰지 않는다는 부분은 이 저장소에 적용하지 않는다. 취약점 설명은 그대로 쓰지 않는다.
+- 작업 추적은 GitHub Issue 하나만 쓴다. 내부 트래커(예: Linear)는 쓰지 않는다. 우선순위·일정은 조직의 Restricted Issue 필드에 두고 공개 Issue·PR·커밋에 적지 않는다(repo-baseline [WORKFLOW 「계획 관리」](https://github.com/minjunkim-labs/repo-baseline/blob/main/WORKFLOW.md#계획-관리)). 게임 기획의 규칙과 수치는 지금처럼 `docs/`와 Issue에 적는다.
 - 취약점은 [SECURITY.md](SECURITY.md)의 비공개 취약점 보고로 받는다.
 - `.env.example`은 비밀값 파일이 아니다. [ops 규칙](docs/agents/ops.md)대로 빈 칸만 두고 커밋한다.
 - 같은 실수가 두 번 나오면 린트·검사로 막고, 그다음 `REVIEW.md` 한 줄, 그다음 이 파일의 길잡이 순서로 고친다.
