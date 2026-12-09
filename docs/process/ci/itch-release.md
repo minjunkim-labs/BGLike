@@ -30,3 +30,4 @@
 - **macOS 실행 안내**: 유료 Apple 공증 없이 ad-hoc 서명만 적용하므로, 처음 실행 시 **앱 우클릭 → 열기**로 실행하도록 페이지에 적습니다.
 - **Windows 실행 안내**: 유료 코드 서명이 없으므로, SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 누르도록 페이지에 적습니다.
 - **0.x 저장 호환 안내**: `0.x` 버전 동안은 저장 파일 형식([ADR 0003](../../adr/0003-save-files.md))이 바뀔 수 있으며, 형식이 바뀌면 이전 저장을 이어할 수 없음을 안내합니다.
+- **버그 제보**: 제보 장소는 두 곳입니다(2026-12-09 소유자 결정). 게임 안 출처 화면의 안내는 itch.io 게임 페이지 댓글을 가리키고, 이 페이지 설명에는 itch.io 댓글과 [GitHub Issues](https://github.com/minjunkim-labs/BGLike/issues)를 모두 적습니다. 적어 줄 것은 게임 버전, 운영체제, 재현 방법입니다. 로그 파일은 `user://logs/godot.log`이며 Windows는 `%APPDATA%\BGLike\logs`, macOS는 `~/Library/Application Support/BGLike/logs`, Linux는 `~/.local/share/BGLike/logs`입니다([ADR 0003](../../adr/0003-save-files.md)). 출시 빌드에서의 경로 확인은 첫 출시 때 합니다.

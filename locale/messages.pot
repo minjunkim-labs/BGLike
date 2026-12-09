@@ -1827,6 +1827,14 @@ msgstr ""
 msgid "타이틀·정비: Childhood Friends, Juhani Junkala (CC0 1.0 Universal)\n전투: Encounter With The Witches, Juhani Junkala (CC0 1.0 Universal)\n승리: Victory, celestialghost8 (CC0 1.0 Universal)\n패배: Game over short jingle, Kosmo The Cat (CC0 1.0 Universal)"
 msgstr ""
 
+#: scenes/main.tscn
+msgid "버그 제보"
+msgstr ""
+
+#: scenes/main.tscn
+msgid "버그를 찾으면 게임의 itch.io 페이지 댓글에 알려 주세요. 게임 버전, 운영체제, 재현 방법을 함께 적어 주세요."
+msgstr ""
+
 #: scenes/pause_menu.gd:35
 msgid "전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."
 msgstr ""
