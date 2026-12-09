@@ -2515,3 +2515,15 @@ msgstr ""
 #: scenes/party_select.gd
 msgid "함께할 캐릭터 2명을 고르세요."
 msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "빈 칸 우클릭: 이동 미리보기 · 한 번 더 우클릭: 이동"
+msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "적 좌클릭: 명중률 확인 · 다시 좌클릭: 공격 (스킬 1~9)"
+msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "[T] 적 위협 범위 보기 · 마치면 [턴 종료] (Esc: 메뉴·도움말)"
+msgstr ""

@@ -486,7 +486,7 @@ func _configure_order_strip() -> void:
 	($OrderDivider as Control).visible = false
 
 
-## 상단 중앙 턴 순서 아래의 비차단 1줄 온보딩 힌트 훅(#900 대기, 기본 꺼짐).
+## 상단 중앙 턴 순서 아래의 비차단 1줄 온보딩 힌트(#900).
 func _build_onboarding_hint() -> void:
 	onboarding_hint.name = "OnboardingHint"
 	onboarding_hint.theme_type_variation = &"HudPanel"
@@ -495,7 +495,7 @@ func _build_onboarding_hint() -> void:
 	onboarding_hint.offset_right = 114.0
 	onboarding_hint.offset_top = 54.0
 	onboarding_hint.offset_bottom = 72.0
-	onboarding_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	onboarding_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	onboarding_hint.visible = false
 	onboarding_hint.focus_mode = Control.FOCUS_NONE
 	onboarding_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -506,6 +506,14 @@ func _build_onboarding_hint() -> void:
 	onboarding_hint_label.add_theme_color_override("font_color", TEXT_SECONDARY)
 	onboarding_hint.add_child(onboarding_hint_label)
 	add_child(onboarding_hint)
+
+
+## 비차단 1줄 온보딩 힌트를 표시하거나 빈 문자열로 숨긴다(#900).
+func set_onboarding_hint(text: String) -> void:
+	onboarding_hint_label.text = text
+	onboarding_hint.visible = not text.is_empty()
+	if onboarding_hint.visible:
+		onboarding_hint.reset_size()
 
 
 ## 상단 우측: 축소 유닛 카드(초상·이름·HP 바·AC·이동력 + 능력치 ▾ 펼침, #910).

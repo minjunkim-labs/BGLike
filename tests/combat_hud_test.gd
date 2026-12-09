@@ -26,6 +26,11 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	var saved_settings_path: String = GameSettings.path
+	var settings_dir: String = "user://tests/combat_hud_%d" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(settings_dir)
+	GameSettings.path = settings_dir + "/settings.cfg"
+	DirAccess.remove_absolute(GameSettings.path)
 	_test_skill_icons()
 	_test_ability_icons()
 	_test_cost_marks()
@@ -140,6 +145,10 @@ func _run() -> void:
 	await _test_skills_panel_clear_of_units()
 	var dice_problems: Array[String] = ScriptedDice.finish()
 	_check(dice_problems.is_empty(), "준비한 주사위 값을 요청대로 모두 굴림 " + str(dice_problems))
+	for file: String in [GameSettings.path, GameSettings.path + ".tmp"]:
+		DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(settings_dir)
+	GameSettings.path = saved_settings_path
 	print("Combat HUD: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -1043,8 +1052,9 @@ func _test_warrior() -> void:
 		and CombatTurnHud.format_run_track(2, 2) == "2막 ●-●-◇"
 		and CombatTurnHud.format_run_track(3, 3) == "3막 ●-●-◆",
 		"#910: 3막 미니 런 트랙(1·2 원, 3 보스 마름모)")
-	_check(not hud.onboarding_hint.visible and hud.onboarding_hint.focus_mode == Control.FOCUS_NONE,
-		"#910/#900: 온보딩 힌트 슬롯은 기본 꺼짐·포커스 없음")
+	_check(hud.onboarding_hint.visible and hud.onboarding_hint.focus_mode == Control.FOCUS_NONE
+		and "빈 칸 우클릭" in hud.onboarding_hint_label.text,
+		"#910/#900: 1-1 첫 아군 턴 온보딩 1단계 힌트 표시·포커스 없음")
 	hud.stats_toggle_button.pressed.emit()
 	_check(hud.is_stats_expanded() and hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▴",
 		"#910: 능력치 ▾ 클릭 시 6종 능력치·공격·사거리·상태 블록 펼침")

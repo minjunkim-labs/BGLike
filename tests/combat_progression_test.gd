@@ -1164,7 +1164,12 @@ func _test_large_map_battle() -> void:
 	var stage: CombatStage = load(LargeMapBattle.STAGE_PATH) as CombatStage
 	# 진입점이 자동 저장을 끄는지 보려고 켠다. 회귀해도 실제 저장을 덮지 않게 경로를 옮긴다.
 	var save_path: String = GameSave.path
-	GameSave.path = "user://tests/large_map/%d/save.bin" % OS.get_process_id()
+	var previous_settings_path: String = GameSettings.path
+	var large_map_dir: String = "user://tests/large_map/%d" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(large_map_dir)
+	GameSave.path = large_map_dir + "/save.bin"
+	GameSettings.path = large_map_dir + "/settings.cfg"
+	DirAccess.remove_absolute(GameSettings.path)
 	GameSave.autosave = true
 	var game: Node = LargeMapBattle.instantiate_game()
 	root.add_child(game)
@@ -1223,6 +1228,10 @@ func _test_large_map_battle() -> void:
 	GameSave.autosave = false
 	game.queue_free()
 	await process_frame
+	for file: String in [GameSettings.path, GameSettings.path + ".tmp", GameSave.path, GameSave.path + ".tmp"]:
+		DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(large_map_dir)
+	GameSettings.path = previous_settings_path
 	GameSave.path = save_path
 	# 새 게임·이어하기가 여는 전투 장면 데이터를 진입점을 연 뒤에 읽는다.
 	var state: SceneState = (load("res://scenes/combat/battle.tscn") as PackedScene).get_state()

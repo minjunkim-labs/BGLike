@@ -49,8 +49,11 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	var previous_settings_path: String = GameSettings.path
 	DirAccess.make_dir_recursive_absolute(directory)
 	GameSave.path = directory + "/save.bin"
+	GameSettings.path = directory + "/settings.cfg"
+	DirAccess.remove_absolute(GameSettings.path)
 	if shard == 0:
 		await _test_autosave_switch()
 	GameSave.autosave = true
@@ -70,7 +73,10 @@ func _run() -> void:
 	GameSave.autosave = false
 	Engine.time_scale = 1.0
 	GameSave.delete()
+	for file: String in [GameSettings.path, GameSettings.path + ".tmp"]:
+		DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(directory)
+	GameSettings.path = previous_settings_path
 	save_usec.sort()
 	save_bytes.sort()
 	if not save_usec.is_empty():

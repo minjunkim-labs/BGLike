@@ -59,6 +59,15 @@ static func fill_screen() -> bool:
 	return read("fill_screen", false)
 
 
+## 1-1 첫 아군 턴 경량 온보딩을 이미 마쳤는지(#900). 게임 저장 삭제와 무관하게 유지한다.
+static func onboarding_seen() -> bool:
+	return read("onboarding_seen", false)
+
+
+static func set_onboarding_seen(seen: bool) -> Error:
+	return write("onboarding_seen", seen)
+
+
 ## 저장한 값을 음량 버스와 창에 적용한다. 게임을 시작할 때(타이틀) 부른다.
 static func apply(window: Window) -> void:
 	for bus: StringName in VOLUME_KEYS:

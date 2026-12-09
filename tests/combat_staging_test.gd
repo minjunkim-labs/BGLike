@@ -29,9 +29,12 @@ func _run() -> void:
 			capture_dir = arg.trim_prefix("--capture-dir=")
 	if not capture_dir.is_empty():
 		DirAccess.make_dir_recursive_absolute(capture_dir)
+	var previous_settings_path: String = GameSettings.path
 	GameSave.autosave = false
 	DirAccess.make_dir_recursive_absolute(directory)
 	GameSave.path = directory + "/save.bin"
+	GameSettings.path = directory + "/settings.cfg"
+	DirAccess.remove_absolute(GameSettings.path)
 	if capture_dir.is_empty():
 		root.size = Vector2i(1280, 720)
 	var main: Node = load("res://scenes/game.tscn").instantiate()
@@ -236,6 +239,10 @@ func _run() -> void:
 	main.queue_free()
 	await process_frame
 	GameSave.delete()
+	for file: String in [GameSettings.path, GameSettings.path + ".tmp"]:
+		DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(directory)
+	GameSettings.path = previous_settings_path
 	print("Combat staging: %d checks, %d failures" % [checks, failures])
 	print("[STAGING_FIXTURE_READY]" if fixture_precheck else "[STAGING_DONE]")
 	quit(0 if failures == 0 else 1)

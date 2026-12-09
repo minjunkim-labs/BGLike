@@ -68,7 +68,11 @@ var _victory_waiting: bool = false
 ## 마지막 적 처치 슬로우모션이 진행 중인지(#799).
 var _last_kill_slowmo: bool = false
 var _last_kill_slowmo_left: float = 0.0
+enum _OnboardingState { INACTIVE, STEP_MOVE, STEP_ACTION, STEP_END_TURN, DONE }
+
 var _victory_revision: int = 0
+## 1-1 첫 아군 턴 3단계 경량 온보딩 상태(#900).
+var _onboarding_state: _OnboardingState = _OnboardingState.INACTIVE
 
 var hit_effects: CombatHitEffects
 var sounds: CombatSounds
@@ -295,6 +299,8 @@ func _build_stage() -> CombatStage:
 	enemies.free()
 	camera.frame(map, map_size)
 	selection.reset()
+	_onboarding_state = _OnboardingState.INACTIVE
+	hud.set_onboarding_hint("")
 	hud.begin_stage(progress.act_number(), progress.stage_in_act())
 	actions.loot = loot
 	actions.act_number = progress.act_number()
@@ -535,6 +541,8 @@ func _on_unit_selected(unit: CombatUnit) -> void:
 func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
+		if _is_onboarding_active():
+			_complete_onboarding()
 		_batch_turn_ui(turns.end_turn)
 
 
@@ -914,6 +922,8 @@ func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> vo
 			selection.offer_moving_shot(actor, turns.current_unit)
 		CombatSelection.Command.Kind.STAND_UP:
 			pass
+	if executed and actor.is_ally:
+		_advance_onboarding_for_command(command.kind)
 	_update_turn_ui()
 
 
@@ -1089,7 +1099,89 @@ func _update_turn_ui() -> void:
 		hud.show_outcome(actions.is_victory())
 		if not preparation.visible:
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy)
+	_sync_onboarding()
 	# 이어하기는 장면을 연 뒤에 정비 화면을 다시 열므로, 그 프레임이 끝난 마지막 상태로 곡을 고른다.
 	_sync_music.call_deferred()
 	queue_redraw()
 	turn_ui_updated.emit()
+
+
+func _is_onboarding_active() -> bool:
+	return _onboarding_state in [
+		_OnboardingState.STEP_MOVE,
+		_OnboardingState.STEP_ACTION,
+		_OnboardingState.STEP_END_TURN,
+	]
+
+
+func _can_show_onboarding() -> bool:
+	return (progress.act_number() == 1 and progress.stage_in_act() == 1
+		and not waiting_for_start and not preparation.visible and not actions.is_over()
+		and turns.round_number == 1 and turns.current_unit != null and turns.current_unit.is_ally)
+
+
+func _has_onboarding_attack_or_skill() -> bool:
+	for unit: CombatUnit in turns.get_current_group():
+		if not unit.is_ally or unit.hit_points <= 0 or turns.is_turn_finished(unit):
+			continue
+		if not actions.status_clock.can_act(unit):
+			continue
+		for group: Array in CombatActionRules.GROUPS.slice(0, 2):
+			for action: String in group:
+				if action != "jump" and actions.can_use(unit, action):
+					return true
+	return false
+
+
+func _advance_onboarding_for_command(kind: CombatSelection.Command.Kind) -> void:
+	if not _is_onboarding_active():
+		return
+	if actions.is_over():
+		_complete_onboarding()
+		return
+	match kind:
+		CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT:
+			if _onboarding_state == _OnboardingState.STEP_MOVE:
+				_onboarding_state = _OnboardingState.STEP_ACTION if _has_onboarding_attack_or_skill() \
+					else _OnboardingState.STEP_END_TURN
+		CombatSelection.Command.Kind.SELF, CombatSelection.Command.Kind.AIM, CombatSelection.Command.Kind.FACING, CombatSelection.Command.Kind.PROP, CombatSelection.Command.Kind.TARGET:
+			if _onboarding_state in [_OnboardingState.STEP_MOVE, _OnboardingState.STEP_ACTION]:
+				_onboarding_state = _OnboardingState.STEP_END_TURN
+
+
+func _complete_onboarding() -> void:
+	_onboarding_state = _OnboardingState.DONE
+	hud.set_onboarding_hint("")
+	if GameSave.autosave:
+		GameSettings.set_onboarding_seen(true)
+
+
+func _sync_onboarding() -> void:
+	if _is_onboarding_active():
+		if not _can_show_onboarding():
+			_complete_onboarding()
+			return
+		if _onboarding_state == _OnboardingState.STEP_ACTION and not _has_onboarding_attack_or_skill():
+			_onboarding_state = _OnboardingState.STEP_END_TURN
+		hud.set_onboarding_hint(_onboarding_text())
+		return
+	if _onboarding_state == _OnboardingState.INACTIVE and _can_show_onboarding():
+		if GameSettings.onboarding_seen():
+			_onboarding_state = _OnboardingState.DONE
+		else:
+			_onboarding_state = _OnboardingState.STEP_MOVE
+			hud.set_onboarding_hint(_onboarding_text())
+			return
+	hud.set_onboarding_hint("")
+
+
+func _onboarding_text() -> String:
+	match _onboarding_state:
+		_OnboardingState.STEP_MOVE:
+			return tr("빈 칸 우클릭: 이동 미리보기 · 한 번 더 우클릭: 이동")
+		_OnboardingState.STEP_ACTION:
+			return tr("적 좌클릭: 명중률 확인 · 다시 좌클릭: 공격 (스킬 1~9)")
+		_OnboardingState.STEP_END_TURN:
+			return tr("[T] 적 위협 범위 보기 · 마치면 [턴 종료] (Esc: 메뉴·도움말)")
+		_:
+			return ""
