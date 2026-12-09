@@ -24,8 +24,16 @@ def validate_version(version):
 
 def with_project_version(text, version):
     """Return project.godot text whose [application] section sets config/version."""
-    text = re.sub(r'^config/version=.*\n', "", text, flags=re.MULTILINE)
-    text, count = re.subn(r'^(config/name=.*\n)', lambda m: f'{m.group(1)}config/version="{version}"\n', text, count=1, flags=re.MULTILINE)
+    validate_version(version)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    text = re.sub(r'^config/version=[^\r\n]*(?:\r?\n|$)', "", text, flags=re.MULTILINE)
+    text, count = re.subn(
+        r'^(config/name=[^\r\n]*)',
+        lambda m: f'{m.group(1)}{newline}config/version="{version}"',
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
     if not count:
         raise ValueError("project.godot has no application config/name")
     return text
@@ -111,13 +119,17 @@ def build_release(root, output, version, godot):
 
     # The title screen shows this version. Restore the file so the checkout stays clean.
     project_path = root / "project.godot"
-    original = project_path.read_text(encoding="utf-8")
-    project_path.write_text(with_project_version(original, version), encoding="utf-8")
+    with project_path.open("r", encoding="utf-8", newline="") as handle:
+        original = handle.read()
+    updated = with_project_version(original, version)
     try:
+        with project_path.open("w", encoding="utf-8", newline="") as handle:
+            handle.write(updated)
         command([godot, "--headless", "--path", str(root), "--export-release", "Windows Desktop", str(win_dir / "BGLike.exe")], root)
         command([godot, "--headless", "--path", str(root), "--export-release", "macOS", str(mac_dir / "BGLike.zip")], root)
     finally:
-        project_path.write_text(original, encoding="utf-8")
+        with project_path.open("w", encoding="utf-8", newline="") as handle:
+            handle.write(original)
 
     artifacts = _verify_windows_export(win_dir) + _verify_macos_export(mac_dir)
     file_hashes = {path.relative_to(output).as_posix(): sha256_file(path) for path in artifacts}

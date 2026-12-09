@@ -38,7 +38,8 @@ var debug_stage: OptionButton
 
 ## 화면에 보일 게임 버전. 출시 빌드는 build_release.py가 `application/config/version`을 채운다. 개발 실행은 비어 있어 `dev`다 (#902).
 static func version_text() -> String:
-	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	var raw: Variant = ProjectSettings.get_setting("application/config/version", "")
+	var version: String = (str(raw) if raw != null else "").strip_edges()
 	return version if not version.is_empty() else "dev"
 
 

@@ -432,23 +432,24 @@ func _check_continue_with_save() -> void:
 	GameSave.delete()
 
 
-## #512 디버그 테스트 진입: 고른 막·스테이지로 바로 가고, 사용자의 저장을 읽거나 쓰지 않고, 출시 빌드에서는 열리지 않는다.
 ## 타이틀 구석 버전 표시 (#902): 설정이 있으면 그 값, 없으면 `dev`.
 func _check_version() -> void:
 	var key: String = "application/config/version"
 	var original: Variant = ProjectSettings.get_setting(key, "")
-	for expected: Array in [["", "dev"], ["v0.1.0", "v0.1.0"]]:
+	for expected: Array in [["", "dev"], ["  ", "dev"], ["v0.1.0", "v0.1.0"]]:
 		ProjectSettings.set_setting(key, expected[0])
 		var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
 		root.add_child(title)
 		await process_frame
-		_check(TitleScreen.version_text() == expected[1] and title.version_label.text == expected[1] and title.version_label.visible,
+		_check(TitleScreen.version_text() == expected[1] and title.version_label.text == expected[1]
+			and title.version_label.visible and title.version_label.auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED,
 			"타이틀 버전 표시: '%s' -> '%s'" % [expected[0], expected[1]])
 		title.queue_free()
 		await process_frame
 	ProjectSettings.set_setting(key, original)
 
 
+## #512 디버그 테스트 진입: 고른 막·스테이지로 바로 가고, 사용자의 저장을 읽거나 쓰지 않고, 출시 빌드에서는 열리지 않는다.
 func _check_debug_entry() -> void:
 	_check(TitleScreen.debug_entry == (OS.is_debug_build() and not OS.has_feature("verification_draft")),
 		"테스트 진입은 디버그 빌드에서만, Draft 묶음(verification_draft)에서는 꺼짐")
@@ -547,6 +548,7 @@ func _check_layout(title: TitleScreen) -> void:
 			for node: Node in title.menu.get_children():
 				if (node as Control).visible:
 					areas.append(node as Control)
+			areas.append(title.version_label)
 		elif title.help.visible:
 			_check(title.help.get_global_rect() == screen, "%s: 도움말이 논리 화면 전체를 채움" % size)
 			areas = [title.help.find_child("Heading") as Control, title.help.tabs, title.help.scroll, title.help.back_button]
