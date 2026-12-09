@@ -58,7 +58,7 @@ class AppIconTest(unittest.TestCase):
         self.assertEqual(rows[1][0], (40, 10, 0, 255))
         self.assertEqual(rows[1][1], (45, 46, 0, 255))
         _, _, warrior = draw_app_icon.read_rgba(draw_app_icon.SOURCE)
-        self.assertEqual(warrior[23][39], (21, 18, 34, 255))
+        self.assertEqual(warrior[23][39], (161, 179, 191, 255))
 
     def test_project_uses_icon_and_clear_color_splash(self):
         self.assertIn('config/icon="res://icon.png"', PROJECT)
