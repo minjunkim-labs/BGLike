@@ -507,6 +507,9 @@ func _check_notices(title: TitleScreen) -> void:
 		_check(author in music, "배경음 작가 표기: %s" % author)
 	_check(music.count("CC0") == 4, "배경음 네 곡 모두 CC0 표기")
 	_check((notices.get_node("Font") as Label).text == FONT_NOTICE, "UI 글꼴 Galmuri11 고지 문구")
+	var bug_report: String = (notices.get_node("BugReport") as Label).text
+	_check(notices.get_node("BugReport").get_index() == notices.get_node("BugReportHeading").get_index() + 1
+		and "itch.io" in bug_report and "게임 버전" in bug_report and "재현 방법" in bug_report, "버그 제보 안내 한 줄: 장소와 적을 것")
 
 
 ## ADR 0002의 여섯 창에서 타이틀, 설정, 도움말, 출처 화면이 논리 화면 안에 겹치지 않고 들어간다.

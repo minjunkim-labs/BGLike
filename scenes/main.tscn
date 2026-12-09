@@ -212,6 +212,16 @@ layout_mode = 2
 text = "UI 글꼴: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 autowrap_mode = 3
 
+[node name="BugReportHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "버그 제보"
+
+[node name="BugReport" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+layout_mode = 2
+text = "버그를 찾으면 게임의 itch.io 페이지 댓글에 알려 주세요. 게임 버전, 운영체제, 재현 방법을 함께 적어 주세요."
+autowrap_mode = 3
+
 [node name="Back" type="Button" parent="Credits/Margin/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 20)
