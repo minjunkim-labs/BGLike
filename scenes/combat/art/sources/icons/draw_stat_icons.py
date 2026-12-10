@@ -117,7 +117,7 @@ def attack(x, y):
 
 
 def range_icon(x, y):
-    """Gold target/crosshair (#F4CF69) for attack range."""
+    """Accent target/crosshair (#E5A952) for attack range."""
     px, py = x + 0.5, y + 0.5
     dx, dy = px - 32.0, py - 32.0
     r = math.hypot(dx, dy)
@@ -134,7 +134,7 @@ def range_icon(x, y):
 
 
 def movement(x, y):
-    """Blue winged/tactical boot (#4DA3FF) for movement."""
+    """Blue winged/tactical boot (#38BDF8 move grid) for movement."""
     px, py = x + 0.5, y + 0.5
     shaft = inside_polygon(px, py, [
         (17.0, 12.0), (35.0, 12.0), (34.5, 36.5), (16.5, 36.5),
