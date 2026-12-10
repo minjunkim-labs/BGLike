@@ -25,7 +25,7 @@ HP_GREEN = ((56, 132, 62), (112, 199, 109), (178, 240, 174))       # #70C76D
 AC_SKY = ((34, 128, 196), (92, 200, 255), (186, 236, 255))         # #5CC8FF
 ATK_AMBER = ((176, 98, 12), (245, 158, 11), (255, 218, 118))       # #F59E0B
 ATK_HILT = ((124, 72, 34), (178, 114, 58), (226, 172, 110))
-RANGE_GOLD = ((176, 124, 40), (229, 169, 82), (250, 222, 160))     # #E5A952 accent
+RANGE_AMBER = ATK_AMBER                                            # #F59E0B attack-range token
 MOVE_BLUE = ((14, 116, 170), (56, 189, 248), (165, 228, 255))      # #38BDF8 move grid
 MOVE_SOLE = ((48, 56, 74), (82, 96, 124), (132, 150, 182))
 
@@ -117,7 +117,7 @@ def attack(x, y):
 
 
 def range_icon(x, y):
-    """Accent target/crosshair (#E5A952) for attack range."""
+    """Amber target/crosshair (#F59E0B attack-range token) for attack range."""
     px, py = x + 0.5, y + 0.5
     dx, dy = px - 32.0, py - 32.0
     r = math.hypot(dx, dy)
@@ -128,9 +128,9 @@ def range_icon(x, y):
     if not (outer_ring or center_dot or h_tick or v_tick):
         return None
     if center_dot:
-        return RANGE_GOLD[2] if dx + dy < 0 else RANGE_GOLD[1]
+        return RANGE_AMBER[2] if dx + dy < 0 else RANGE_AMBER[1]
     light = (dx * 0.55 + dy * 0.55) / 22.0
-    return shade(RANGE_GOLD, light)
+    return shade(RANGE_AMBER, light)
 
 
 def movement(x, y):
