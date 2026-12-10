@@ -5322,9 +5322,9 @@ func _test_isometric_unit_occlusion() -> void:
 
 
 func _test_terrain_hidden_unit_outline() -> void:
-	# 종류, 앞 칸, 앞 칸 바닥 높이, 그림이 못 가리는 몸통 px. 나무는 잎 틈으로 1px가 보인다.
-	for config: Array in [["rock", Vector2i(6, 4), 1, 0], ["crate", Vector2i(6, 4), 1, 0],
-			["ruin_wall", Vector2i(6, 4), 2, 0], ["tree", Vector2i(6, 4), 0, 1], ["cottage", Vector2i(5, 4), 1, 0]]:
+	# 종류, 앞 칸, 앞 칸 바닥 높이, 그림이 못 가리는 몸통 px. 나무는 잎 틈으로 1px가 보인다. 바위·상자·오두막은 새끼 거미의 가장 바깥 다리 끝이 그림 밖으로 나온다(#912).
+	for config: Array in [["rock", Vector2i(6, 4), 1, 12], ["crate", Vector2i(6, 4), 1, 14],
+			["ruin_wall", Vector2i(6, 4), 2, 0], ["tree", Vector2i(6, 4), 0, 1], ["cottage", Vector2i(5, 4), 1, 1]]:
 		var kind: String = config[0]
 		var front: Vector2i = config[1]
 		var stage: CombatStage = (load("res://scenes/combat/stages/act2_stage1.tres") as CombatStage).duplicate() as CombatStage
