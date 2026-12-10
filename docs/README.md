@@ -47,6 +47,7 @@
 | [terrain-maps.md](design/stages/terrain-maps.md) | 현역 |
 | [stages/README.md](design/stages/README.md) | 현역 |
 | [environment.md](design/combat/environment.md) | 현역 |
+| [diagonal.md](design/combat/diagonal.md) | 현역 (규칙 확정·구현 전) |
 | [characters/](design/characters/README.md) (README, 전사, 궁수) | 현역 |
 | [monsters/](design/monsters/README.md) (README, 몬스터 8종) | 현역 |
 
@@ -106,7 +107,7 @@
 | 위치 | 소유 문서 |
 |---|---|
 | `design/images/` | [pixel-art.md](design/pixel-art.md): 타격 효과, 아이콘, 유닛 템플릿, 해상도 비교(`pixel_art_1080p_*`는 [ADR 0002](adr/0002-resolution.md)도 쓴다) |
-| `design/combat/images/` | [combat.md](design/combat/combat.md)의 `combat_ui_*`, [combat-ui.md](design/combat/combat-ui.md)의 `uiux_*`, [dice-presentation.md](design/combat/dice-presentation.md)의 `dice_states.png` |
+| `design/combat/images/` | [combat.md](design/combat/combat.md)의 `combat_ui_*`, [combat-ui.md](design/combat/combat-ui.md)의 `uiux_*`, [dice-presentation.md](design/combat/dice-presentation.md)의 `dice_states.png`, [diagonal.md](design/combat/diagonal.md)의 `diagonal_arrow_band.png` |
 | `design/growth/images/` | [items-loot.md](design/growth/items-loot.md): 준비 화면, 보상, 버리기 확인 |
 | `design/stages/images/` | [terrain-maps.md](design/stages/terrain-maps.md): 높이 모서리 |
 | `adr/images/` | [ADR 0002](adr/0002-resolution.md)만 쓰는 카메라·HUD·준비 화면·외곽선 캡처 |
