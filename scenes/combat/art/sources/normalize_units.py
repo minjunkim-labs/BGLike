@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from PIL import Image
+from unit_rim import RIM_COLOR, RIM_UNITS, rim_pixels
 
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
@@ -40,6 +41,11 @@ for index, content in enumerate(contents):
                              Image.Resampling.NEAREST)
     frame = Image.new("RGBA", (64, 64))
     frame.alpha_composite(resized, ((64 - resized.width) // 2, 56 - resized.height))
+    if args.unit_id in RIM_UNITS:
+        alpha = frame.getchannel("A")
+        rows = [[alpha.getpixel((x, y)) for x in range(64)] for y in range(64)]
+        for x, y in rim_pixels(rows):
+            frame.putpixel((x, y), (*RIM_COLOR, frame.getpixel((x, y))[3]))
     path = args.destination / args.unit_id / state / direction / f"{column % 2:03}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     frame.save(path)

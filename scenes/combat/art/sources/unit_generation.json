@@ -43,7 +43,19 @@
     "mage_max_content": [
       52,
       42
-    ]
+    ],
+    "rim": {
+      "units": [
+        "spiderling",
+        "mother_spider"
+      ],
+      "color": [
+        226,
+        208,
+        160
+      ],
+      "rule": "opaque pixel whose upper neighbor is transparent or row 0; alpha unchanged"
+    }
   },
   "units": [
     {
@@ -110,7 +122,7 @@
         "forest_spider_sprite_1796866858873.jpg",
         "forest_spider_sprite_sheet_1796867079761.jpg"
       ],
-      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve ivory fang highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py."
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve ivory fang highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py. normalize_units.py then recolors the top-edge pixels (opaque with a transparent pixel above) of the final 64x64 frames to #E2D0A0 as a 1px bright rim (unit_rim.py, spiders only)."
     },
     {
       "id": "mother_spider",
@@ -130,7 +142,7 @@
         "matriarch_forest_spider_sprite_1796867002612.jpg",
         "matriarch_forest_spider_spritesheet_1796867163764.jpg"
       ],
-      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve ivory fang highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py."
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve ivory fang highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py. normalize_units.py then recolors the top-edge pixels (opaque with a transparent pixel above) of the final 64x64 frames to #E2D0A0 as a 1px bright rim (unit_rim.py, spiders only)."
     },
     {
       "id": "novice_barbarian",
