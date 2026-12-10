@@ -12,7 +12,7 @@
     "design_grid": [64, 64],
     "display_scale": 0.25,
     "logical_size": [12, 12],
-    "outline": "2 source px of #120d16, shared with draw_item_icons.py",
+    "outline": "2 source px of #090B0E, shared with draw_item_icons.py",
     "palette": "representative colors from docs/design/combat/ability.md 3-4 with upper-left highlight and lower-right shade",
     "light": "upper left",
     "background": "transparent",

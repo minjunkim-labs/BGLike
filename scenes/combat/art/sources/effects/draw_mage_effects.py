@@ -20,16 +20,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from draw_hit_effects import encode_png  # noqa: E402
 
 MARGIN = 2
-OUTLINE = (18, 13, 22)
-CHASM = (28, 22, 34)
-STONE_DARK = (92, 82, 86)
+OUTLINE = (9, 11, 14)  # #090B0E
+CHASM = (13, 15, 20)  # #0D0F14 background token
+STONE_DARK = (104, 94, 98)
 STONE_MID = (133, 115, 108)
 STONE_LIGHT = (197, 178, 159)
-EARTH_DARK = (118, 79, 49)
+EARTH_DARK = (138, 92, 56)
 EARTH_MID = (155, 99, 51)
-DUST_LIGHT = (235, 186, 132)
-BRASS = (204, 142, 77)
-WHITE = (245, 235, 219)
+DUST_LIGHT = (245, 205, 140)
+BRASS = (229, 169, 82)  # #E5A952
+WHITE = (242, 233, 216)  # #F2E9D8
 
 
 class Canvas:

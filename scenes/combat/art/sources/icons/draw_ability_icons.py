@@ -5,7 +5,7 @@ Usage: python3 scenes/combat/art/sources/icons/draw_ability_icons.py <output-dir
 Writes <output-directory>/{strength,agility,finesse,intelligence,will,health}.png.
 
 Standard library only (binascii, struct, zlib), so the same command writes identical bytes
-without Pillow. Uses the same 64px design grid, 48px canvas, 2px #120d16 dark outline, and
+without Pillow. Uses the same 64px design grid, 48px canvas, 2px #090B0E dark outline, and
 upper-left light as draw_item_icons.py. No anti-aliasing and no generative model.
 """
 
@@ -19,7 +19,7 @@ import zlib
 
 DESIGN = 64
 SIZE = 48
-OUTLINE = (18, 13, 22)
+OUTLINE = (9, 11, 14)  # #090B0E
 
 # Representative colors from docs/design/combat/ability.md 3-4, each as (dark, mid, light).
 # Midtone matches the exact design hex.

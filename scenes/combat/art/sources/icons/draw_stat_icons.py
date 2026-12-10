@@ -5,7 +5,7 @@ Usage: python3 scenes/combat/art/sources/icons/draw_stat_icons.py <output-direct
 Writes <output-directory>/{hp,ac,attack,range,movement}.png.
 
 Standard library only (binascii, struct, zlib), matching draw_ability_icons.py.
-Uses the same 64px design grid, 48px canvas, 2px #120d16 dark outline, and upper-left light.
+Uses the same 64px design grid, 48px canvas, 2px #090B0E dark outline, and upper-left light.
 """
 
 import argparse
@@ -18,15 +18,15 @@ import zlib
 
 DESIGN = 64
 SIZE = 48
-OUTLINE = (18, 13, 22)
+OUTLINE = (9, 11, 14)  # #090B0E
 
 # Stat palettes as (dark, mid, light).
 HP_GREEN = ((56, 132, 62), (112, 199, 109), (178, 240, 174))       # #70C76D
 AC_SKY = ((34, 128, 196), (92, 200, 255), (186, 236, 255))         # #5CC8FF
 ATK_AMBER = ((176, 98, 12), (245, 158, 11), (255, 218, 118))       # #F59E0B
 ATK_HILT = ((124, 72, 34), (178, 114, 58), (226, 172, 110))
-RANGE_GOLD = ((176, 134, 34), (244, 207, 105), (255, 242, 184))    # #F4CF69
-MOVE_BLUE = ((32, 98, 186), (77, 163, 255), (168, 214, 255))       # #4DA3FF
+RANGE_GOLD = ((176, 124, 40), (229, 169, 82), (250, 222, 160))     # #E5A952 accent
+MOVE_BLUE = ((14, 116, 170), (56, 189, 248), (165, 228, 255))      # #38BDF8 move grid
 MOVE_SOLE = ((48, 56, 74), (82, 96, 124), (132, 150, 182))
 
 

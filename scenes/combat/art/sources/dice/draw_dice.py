@@ -13,7 +13,7 @@ No numbers are drawn. Standard library only (zlib, struct, binascii), so the sam
 same bytes without Pillow. Settings are recorded in dice_generation.json next to this script.
 Colors are copied by value: CombatUnit.HEAL_COLOR / ENEMY_COLOR and CombatDiceRollView
 NEUTRAL_COLOR / ABSOLUTE_COLOR / DIE_FILL (scenes/combat/unit.gd, dice_roll_view.gd). The outline
-color is the unit frames' #120d16.
+color is the #090B0E outline token.
 """
 
 from pathlib import Path
@@ -32,7 +32,7 @@ STATES = ("rolling", "success", "failure", "absolute_success", "absolute_failure
 # so four frames close the 45 degree symmetry of the eight trail marks, and the highlight moves around the band.
 ROLLING_FRAMES = 4
 
-OUTLINE = (0x12, 0x0D, 0x16)
+OUTLINE = (0x09, 0x0B, 0x0E)
 GLASS = (0x20, 0x2B, 0x35)
 NEUTRAL = (0xF4, 0xEA, 0xD1)
 SUCCESS = (0x70, 0xC7, 0x6D)
@@ -42,7 +42,7 @@ GOLD_GLASS = (0x4A, 0x3C, 0x1E)
 PURPLE = (0x4A, 0x2A, 0x5C)
 PURPLE_GLASS = (0x1A, 0x10, 0x24)
 CRACK = (0xB8, 0x92, 0x3E)
-SHEET_BACKGROUND = (0x21, 0x22, 0x3D)
+SHEET_BACKGROUND = (0x16, 0x1A, 0x22)
 SCALE = 4
 # Example margins for the success and failure cells of the sheet (docs/design/combat/dice-presentation.md).
 SHEET_MARGINS = {"success": 2, "failure": -3}

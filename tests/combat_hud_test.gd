@@ -744,7 +744,7 @@ func _test_skill_icon_pixels() -> void:
 			for x: int in range(image.get_width()):
 				var pixel: Color = image.get_pixel(x, y)
 				mask.append(pixel.a > 0.5)
-				if pixel.a > 0.5 and pixel.to_html(false) != "120d16":
+				if pixel.a > 0.5 and pixel.to_html(false) != "090b0e":
 					fill += 1
 		masks[action] = mask
 		_check(float(fill) / (image.get_width() * image.get_height()) >= 0.10,
@@ -948,7 +948,7 @@ func _test_passive_slot_and_number_colors() -> void:
 
 
 func _test_ability_icons() -> void:
-	const OUTLINE: Color = Color("120d16")
+	const OUTLINE: Color = Color("090b0e")
 	var expected_colors: Array[Color] = [
 		Color("ef4444"), Color("10b981"), Color("fbbf24"),
 		Color("06b6d4"), Color("8b5cf6"), Color("ea0cc1"),

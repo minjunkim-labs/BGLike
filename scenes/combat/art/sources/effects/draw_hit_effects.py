@@ -17,10 +17,10 @@ import zlib
 
 SIZE = 48
 CENTER = 24
-OUTLINE = (18, 13, 22)
-WHITE = (245, 235, 219)
-LIGHT = (235, 186, 132)
-BRASS = (204, 142, 77)
+OUTLINE = (9, 11, 14)  # #090B0E outline token (pixel-art.md, UI·아트 개편 기준)
+WHITE = (242, 233, 216)  # #F2E9D8 primary text token
+LIGHT = (245, 205, 140)
+BRASS = (229, 169, 82)  # #E5A952 accent token
 DARK = (155, 99, 51)
 FRAMES = ("000.png", "001.png", "002.png")
 
