@@ -162,7 +162,7 @@
         "barbarian_sprite_seed_1796869801857.jpg",
         "barbarian_sprite_sheet_1796869867212.jpg"
       ],
-      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve cream fur and steel axe highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30), then a 3rd cleanup pass repeated until nothing changes that makes transparent every opaque pixel with a transparent pixel among its 8 neighbours and min(RGB) >= 165, max-min <= 30 (light-gray edge specks), before normalize_units.py."
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve cream fur and steel axe highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30), then a 3rd cleanup pass repeated until nothing changes that makes transparent every opaque pixel with a transparent pixel among its 8 neighbours and min(RGB) >= 175, max-min <= 30 (light-gray edge specks), before normalize_units.py. normalize_units.py then clears detached specks from the final 64x64 frames (opaque 8-connected components of at most 4 px, novice_barbarian and novice_archer only)."
     },
     {
       "id": "novice_archer",
@@ -182,7 +182,7 @@
         "novice_enemy_archer_sprite_1796869922657.jpg",
         "novice_enemy_archer_sprite_sheet_1796869972873.jpg"
       ],
-      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve pale-blond hair and arrow-tip highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30), then a 3rd cleanup pass repeated until nothing changes that makes transparent every opaque pixel with a transparent pixel among its 8 neighbours and min(RGB) >= 175, max-min <= 30 (light-gray edge specks), before normalize_units.py."
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve pale-blond hair and arrow-tip highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30), then a 3rd cleanup pass repeated until nothing changes that makes transparent every opaque pixel with a transparent pixel among its 8 neighbours and min(RGB) >= 175, max-min <= 30 (light-gray edge specks), before normalize_units.py. normalize_units.py then clears detached specks from the final 64x64 frames (opaque 8-connected components of at most 4 px, novice_barbarian and novice_archer only)."
     },
     {
       "id": "scrap_robot_1000",

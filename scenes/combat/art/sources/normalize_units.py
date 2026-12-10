@@ -5,6 +5,31 @@ from pathlib import Path
 from PIL import Image
 from unit_rim import RIM_COLOR, RIM_UNITS, rim_pixels
 
+SPECK_UNITS = ("novice_barbarian", "novice_archer")
+SPECK_MAX = 4
+
+
+def drop_specks(frame):
+    """Clear opaque 8-connected components of at most SPECK_MAX px (detached JPEG-fringe specks)."""
+    pixels = frame.load()
+    seen = set()
+    for start_y in range(frame.height):
+        for start_x in range(frame.width):
+            if pixels[start_x, start_y][3] == 0 or (start_x, start_y) in seen:
+                continue
+            component = [(start_x, start_y)]
+            seen.add((start_x, start_y))
+            for x, y in component:
+                for nx in (x - 1, x, x + 1):
+                    for ny in (y - 1, y, y + 1):
+                        if (0 <= nx < frame.width and 0 <= ny < frame.height and (nx, ny) not in seen
+                                and pixels[nx, ny][3] != 0):
+                            seen.add((nx, ny))
+                            component.append((nx, ny))
+            if len(component) <= SPECK_MAX:
+                for x, y in component:
+                    pixels[x, y] = (0, 0, 0, 0)
+
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
 parser.add_argument("unit_id", choices=["warrior", "archer", "mage", "stone_fairy",
@@ -41,6 +66,8 @@ for index, content in enumerate(contents):
                              Image.Resampling.NEAREST)
     frame = Image.new("RGBA", (64, 64))
     frame.alpha_composite(resized, ((64 - resized.width) // 2, 56 - resized.height))
+    if args.unit_id in SPECK_UNITS:
+        drop_specks(frame)
     if args.unit_id in RIM_UNITS:
         alpha = frame.getchannel("A")
         rows = [[alpha.getpixel((x, y)) for x in range(64)] for y in range(64)]
