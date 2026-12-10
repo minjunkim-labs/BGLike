@@ -43,7 +43,19 @@
     "mage_max_content": [
       52,
       42
-    ]
+    ],
+    "rim": {
+      "units": [
+        "spiderling",
+        "mother_spider"
+      ],
+      "color": [
+        226,
+        208,
+        160
+      ],
+      "rule": "opaque pixel whose upper neighbor is transparent or row 0; alpha unchanged"
+    }
   },
   "units": [
     {
@@ -94,25 +106,43 @@
     },
     {
       "id": "spiderling",
-      "seed_prompt": "Create ONE original production pixel-art tactical RPG sprite seed on a fully transparent background. Use the reference ONLY as a shared art style and pixel-density guide, not its character identity. Subject: a small squat eight-legged forest spider, moss-brown segmented abdomen, copper eyes and short ivory fangs; friendly-readable enemy silhouette, no humanoid body, no weapons. Original design, no existing game assets or characters. Full body, tactical isometric 3/4 view facing SCREEN RIGHT, slight top view, compact proportions. Restrained warm JRPG palette with clean dark outlines and deliberate large square pixel clusters. Design for an actual readable 24x28-pixel sprite on a 32x16 isometric tile, to fit a 32x32 transparent frame with feet at (16,28). Strong silhouette, clean separated limbs, readable key equipment. No smooth painting, no anti-aliasing, no gradient, no glow. One single idle character centered with generous transparent margins. No floor, no shadow, no scenery, no labels, no grid, no text, no UI. Match the reference's crisp pixel-cluster rendering.",
-      "sheet_prompt": "Edit this approved original pixel-art seed into ONE full production animation sheet of the EXACT SAME character: a small squat eight-legged forest spider, moss-brown segmented abdomen, copper eyes and short ivory fangs; friendly-readable enemy silhouette, no humanoid body, no weapons. Preserve the silhouette, face, palette, equipment, limb count and outfit proportions exactly. Fully transparent background. EXACT regular 4 COLUMNS by 3 ROWS, 12 identical-size slots with generous transparent gutters; one full-body character centered in every slot, no overlap or clipping. Row 1 IDLE: columns 1 and 2 face SCREEN RIGHT, resting stance then a visibly distinct tiny body/limb shift; columns 3 and 4 face SCREEN LEFT, resting stance then the same tiny body/limb shift. Row 2 MOVE: columns 1 and 2 face SCREEN RIGHT in opposite-foot or opposite-leg walking steps, columns 3 and 4 face SCREEN LEFT in opposite steps. Row 3 ATTACK: columns 1 and 2 face SCREEN RIGHT and raise the front legs and fangs, then make a low forward bite; columns 3 and 4 face SCREEN LEFT and do the corresponding attack to the left. All twelve figures share the same body size, ground baseline and bottom-center pivot. Left-facing views must be separately drawn corresponding sides of the same character, not a mechanically mirrored source. Leave transparent margin around EACH figure. Design for nearest-neighbor normalization to a 32x32 frame with foot pivot (16,28), readable 24x28-pixel silhouette. Crisp large hand-placed square pixel clusters and dark pixel outlines, shared warm tactical JRPG palette. No soft shading, no anti-aliasing, no glow, no floor, no shadows, no scenery, no labels, no text, no grid lines. Exactly 4 columns, 3 rows, 12 full characters.",
+      "generator": {
+        "tool": "Antigravity (image-generator)",
+        "mode": "built-in subagent",
+        "date": "2026-12-10",
+        "model": "Nano Banana Pro (gemini-3.1-flash-image)",
+        "watermark": "invisible SynthID watermark"
+      },
+      "seed_prompt": "Create ONE original production pixel-art tactical RPG sprite seed on a clean solid pure white (#FFFFFF) background. Subject: a small squat eight-legged forest spider, dark moss-brown segmented abdomen, copper eyes and short ivory fangs, with a thin 1-pixel lighter warm rim highlight along the top edge of the body and legs so the dark creature stays readable on a dark floor; readable enemy silhouette, no humanoid body, no weapons. Compact silhouette (to fit within 48x30 inside a 64x64 frame). Original design, no existing game character. Classic hand-placed pixel clusters, restrained warm JRPG palette with clean dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no outline glow. Tactical JRPG isometric 3/4 view, facing SCREEN RIGHT, full body visible, slight top view. One creature only, single idle frame centered with generous pure-white margin, no floor, no shadow, no scenery, no text, no UI, no labels, no grid.",
+      "sheet_prompt": "Edit the provided original spiderling seed into ONE full production animation sprite sheet of the EXACT SAME creature (small squat eight-legged forest spider, dark moss-brown segmented abdomen, copper eyes, short ivory fangs). Use a CLEAN SOLID PURE WHITE (#FFFFFF) background with NO grid lines, NO borders, NO labels, NO text, NO floor, NO shadows, NO scenery. EXACT regular 4 COLUMNS by 3 ROWS (12 evenly spaced identical-size slots, 4 across x 3 down, landscape 4:3 aspect ratio), one full-body creature centered in EVERY slot with generous equal pure-white gutters so no sprite or leg touches or overlaps a neighbor slot. Row 1 IDLE: columns 1-2 face SCREEN RIGHT, resting stance with a subtle breathing shift; columns 3-4 face SCREEN LEFT, separately drawn anatomically corresponding side. Row 2 MOVE: columns 1-2 face SCREEN RIGHT, eight legs in alternating scuttling steps; columns 3-4 face SCREEN LEFT, alternating scuttling steps. Row 3 ATTACK: columns 1-2 face SCREEN RIGHT, front legs and fangs rise in a wind-up then a low forward bite; columns 3-4 face SCREEN LEFT, corresponding wind-up then forward bite. All 12 figures keep all eight legs clearly separated and visible, share the same body size, ground baseline, and bottom-center foot anchor. Keep the thin 1-pixel lighter warm rim highlight along the top edge of body and legs on every figure. Classic hand-placed tactical JRPG pixel art, crisp large square pixel clusters, dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no glow.",
       "seed_source": "units/spiderling-seed.png",
       "sheet_source": "units/spiderling.png",
+      "style_references": [],
       "generation_files": [
-        "exec-5b5aa45e-532c-44b6-9dd5-8422de314d39.png",
-        "exec-707a624d-12a7-43a4-b21e-97c953bd87ce.png"
-      ]
+        "forest_spider_sprite_1796866858873.jpg",
+        "forest_spider_sprite_sheet_1796867079761.jpg"
+      ],
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve ivory fang highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py. normalize_units.py then recolors the top-edge pixels (opaque with a transparent pixel above) of the final 64x64 frames to #E2D0A0 as a 1px bright rim (unit_rim.py, spiders only)."
     },
     {
       "id": "mother_spider",
-      "seed_prompt": "Create ONE original production pixel-art tactical RPG sprite seed on a fully transparent background. Use the reference ONLY as a shared art style and pixel-density guide, not its character identity. Subject: a much broader matriarch forest spider, eight articulated moss-dark legs, large plum-brown abdomen with three pale ochre markings, ivory fangs and amber eyes; distinctly larger and wider than a spiderling, no humanoid body, no weapons. Original design, no existing game assets or characters. Full body, tactical isometric 3/4 view facing SCREEN RIGHT, slight top view, compact proportions. Restrained warm JRPG palette with clean dark outlines and deliberate large square pixel clusters. Design for an actual readable 24x28-pixel sprite on a 32x16 isometric tile, to fit a 32x32 transparent frame with feet at (16,28). Strong silhouette, clean separated limbs, readable key equipment. No smooth painting, no anti-aliasing, no gradient, no glow. One single idle character centered with generous transparent margins. No floor, no shadow, no scenery, no labels, no grid, no text, no UI. Match the reference's crisp pixel-cluster rendering.",
-      "sheet_prompt": "Edit this approved original pixel-art seed into ONE full production animation sheet of the EXACT SAME character: a much broader matriarch forest spider, eight articulated moss-dark legs, large plum-brown abdomen with three pale ochre markings, ivory fangs and amber eyes; distinctly larger and wider than a spiderling, no humanoid body, no weapons. Preserve the silhouette, face, palette, equipment, limb count and outfit proportions exactly. Fully transparent background. EXACT regular 4 COLUMNS by 3 ROWS, 12 identical-size slots with generous transparent gutters; one full-body character centered in every slot, no overlap or clipping. Row 1 IDLE: columns 1 and 2 face SCREEN RIGHT, resting stance then a visibly distinct tiny body/limb shift; columns 3 and 4 face SCREEN LEFT, resting stance then the same tiny body/limb shift. Row 2 MOVE: columns 1 and 2 face SCREEN RIGHT in opposite-foot or opposite-leg walking steps, columns 3 and 4 face SCREEN LEFT in opposite steps. Row 3 ATTACK: columns 1 and 2 face SCREEN RIGHT and raise the front legs and fangs, then make a low forward bite; columns 3 and 4 face SCREEN LEFT and do the corresponding attack to the left. All twelve figures share the same body size, ground baseline and bottom-center pivot. Left-facing views must be separately drawn corresponding sides of the same character, not a mechanically mirrored source. Leave transparent margin around EACH figure. Design for nearest-neighbor normalization to a 32x32 frame with foot pivot (16,28), readable 24x28-pixel silhouette. Crisp large hand-placed square pixel clusters and dark pixel outlines, shared warm tactical JRPG palette. No soft shading, no anti-aliasing, no glow, no floor, no shadows, no scenery, no labels, no text, no grid lines. Exactly 4 columns, 3 rows, 12 full characters.",
+      "generator": {
+        "tool": "Antigravity (image-generator)",
+        "mode": "built-in subagent",
+        "date": "2026-12-10",
+        "model": "Nano Banana Pro (gemini-3.1-flash-image)",
+        "watermark": "invisible SynthID watermark"
+      },
+      "seed_prompt": "Create ONE original production pixel-art tactical RPG sprite seed on a clean solid pure white (#FFFFFF) background. Subject: a much broader matriarch forest spider, eight articulated dark moss-brown legs, large plum-brown abdomen with three pale ochre markings, ivory fangs and amber eyes, with a thin 1-pixel lighter warm rim highlight along the top edge of the body and legs so the dark creature stays readable on a dark floor; distinctly larger and wider than a spiderling, boss-like readable enemy silhouette, no humanoid body, no weapons. Compact silhouette (to fit within 60x56 inside a 64x64 frame). Original design, no existing game character. Classic hand-placed pixel clusters, restrained warm JRPG palette with clean dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no outline glow. Tactical JRPG isometric 3/4 view, facing SCREEN RIGHT, full body visible, slight top view. One creature only, single idle frame centered with generous pure-white margin, no floor, no shadow, no scenery, no text, no UI, no labels, no grid.",
+      "sheet_prompt": "Edit the provided original matriarch spider seed into ONE full production animation sprite sheet of the EXACT SAME creature (much broader matriarch forest spider, plum-brown abdomen with three pale ochre markings, dark moss-brown legs, amber eyes, ivory fangs, distinctly larger than a spiderling). Use a CLEAN SOLID PURE WHITE (#FFFFFF) background with NO grid lines, NO borders, NO labels, NO text, NO floor, NO shadows, NO scenery. EXACT regular 4 COLUMNS by 3 ROWS (12 evenly spaced identical-size slots, 4 across x 3 down, landscape 4:3 aspect ratio), one full-body creature centered in EVERY slot with generous equal pure-white gutters so no sprite or leg touches or overlaps a neighbor slot. Row 1 IDLE: columns 1-2 face SCREEN RIGHT, resting stance with a subtle breathing shift; columns 3-4 face SCREEN LEFT, separately drawn anatomically corresponding side. Row 2 MOVE: columns 1-2 face SCREEN RIGHT, eight legs in alternating scuttling steps; columns 3-4 face SCREEN LEFT, alternating scuttling steps. Row 3 ATTACK: columns 1-2 face SCREEN RIGHT, front legs and fangs rise in a wind-up then a heavy low forward bite; columns 3-4 face SCREEN LEFT, corresponding wind-up then forward bite. All 12 figures keep all eight legs clearly separated and visible, share the same body size, ground baseline, and bottom-center foot anchor. Keep the thin 1-pixel lighter warm rim highlight along the top edge of body and legs on every figure. Classic hand-placed tactical JRPG pixel art, crisp large square pixel clusters, dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no glow.",
       "seed_source": "units/mother_spider-seed.png",
       "sheet_source": "units/mother_spider.png",
+      "style_references": [],
       "generation_files": [
-        "exec-4690d0a3-f852-4467-87be-80a769e095ee.png",
-        "exec-d19da334-0658-49df-9878-2cfb494e2211.png"
-      ]
+        "matriarch_forest_spider_sprite_1796867002612.jpg",
+        "matriarch_forest_spider_spritesheet_1796867163764.jpg"
+      ],
+      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve ivory fang highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py. normalize_units.py then recolors the top-edge pixels (opaque with a transparent pixel above) of the final 64x64 frames to #E2D0A0 as a 1px bright rim (unit_rim.py, spiders only)."
     },
     {
       "id": "novice_barbarian",
