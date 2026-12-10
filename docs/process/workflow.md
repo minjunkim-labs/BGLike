@@ -117,10 +117,10 @@ ChatGPT·Codex Cloud 계정 설정과 서비스의 저장소 목록 탐색은 �
 
 **Codex의 GitHub 연결 확인**
 
-- 2026-10-14 [이 저장소의 Installed GitHub Apps](https://github.com/minjunkim-labs/BGLike/settings/installations)에는 Cursor, Linear Code, Semgrep Code - minjunkim-dev, semgrep-app이 표시됐습니다. Codex App과 Codex workflow는 없습니다. 이 GitHub App·workflow 경로의 자동 리뷰 정리는 `비해당`입니다. 서비스의 비활성화 설정을 변경했다고 기록하지 않습니다.
+- 2026-10-14 [이 저장소의 Installed GitHub Apps](https://github.com/minjunkim-labs/BGLike/settings/installations)에는 Cursor, Semgrep Code - minjunkim-dev, semgrep-app이 표시됐습니다. Codex App과 Codex workflow는 없습니다. 이 GitHub App·workflow 경로의 자동 리뷰 정리는 `비해당`입니다. 서비스의 비활성화 설정을 변경했다고 기록하지 않습니다.
 - [PR #71의 Codex 보안 코멘트](https://github.com/minjunkim-labs/BGLike/pull/71#issuecomment-6138953198)는 과거 실행 증거입니다. 현재 연결이나 활성 설정을 증명하지 않습니다.
 - App 상세 접근 설정은 GitHub sudo 인증이 필요하면 `미확인`으로 기록합니다. 인증·계정 탐색을 늘리지 않습니다. 현재 확인한 연결·실제 자동 리뷰가 있을 때만 이 저장소 설정을 정리합니다.
-- 외부 리뷰 서비스를 새로 연결하지 않습니다. Linear Code와 Semgrep App은 설치 사실만으로 자동 AI 리뷰라고 분류하지 않습니다. 결정적인 검사와 다른 용도는 보존합니다.
+- 외부 리뷰 서비스를 새로 연결하지 않습니다. Semgrep App은 설치 사실만으로 자동 AI 리뷰라고 분류하지 않습니다. 결정적인 검사와 다른 용도는 보존합니다.
 
 두 에이전트 모두 [AGENTS.md](../../AGENTS.md)를 읽고 위 규칙을 따릅니다. 플레이 변경의 확인 항목은 [확인 등급](capture-verification.md#확인-등급)을 따릅니다. 병합은 위 위험별 정책을 따릅니다. main 보호는 [현재 GitHub 제약](#현재-github-제약)을 따릅니다. 동료 검토는 선택입니다. AI 리뷰가 위험한 변경의 사람 승인을 대신하지 않습니다.
 
