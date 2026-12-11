@@ -63,6 +63,7 @@ func _run() -> void:
 	_test_range()
 	await _test_damage_formula()
 	await _test_adjacent_disadvantage()
+	_test_preview_note()
 	await _test_target_limits()
 	await _test_props()
 	_test_no_opportunity_attack()
@@ -186,6 +187,25 @@ func _test_adjacent_disadvantage() -> void:
 	other.units[3].cell = Vector2i(3, 5)
 	_check(other.actions.grid.attack_preview(other.units[0], other.units[2], "keystone").mode
 		== CombatChecks.RollMode.DISADVANTAGE, "옆의 다른 적도 불리 요인")
+
+
+## 확정 전 미리보기에 기본 공격처럼 명중률과 유리·불리 요인이 보인다(전투 기획서 4-2).
+func _test_preview_note() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var target: CombatUnit = f.units[2]
+	target.cell = Vector2i(4, 4)
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "keystone")
+	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
+	_check("쐐기돌" in idle and "명중률" not in idle, "칸을 고르기 전에는 사용법 안내: " + idle)
+	_check(selection.choose_aim(mage, f.actions, target.cell).is_empty(), "첫 클릭은 칸 미리보기")
+	var note: String = selection.build_preview(mage, f.actions, f.units).target_note
+	var preview: CombatChecks.AttackPreview = f.actions.grid.attack_preview(mage, target, "keystone")
+	_check(("명중률 %.1f%%" % (preview.chance * 100.0)) in note and "불리: 옆에 적" in note,
+		"겨눈 적의 명중률과 불리 요인을 확정 전에 보임: " + note)
+	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, target.cell)
+	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "keystone", "같은 칸 재클릭은 AIM 명령")
 
 
 func _test_target_limits() -> void:

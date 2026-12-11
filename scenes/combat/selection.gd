@@ -451,6 +451,8 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 			else tr("%s · 보조 행동1 · 십자 5칸 기름 3턴\n같은 칸을 다시 좌클릭하면 던집니다.") % oil_name)
 	elif _selected_action in ["trick_arrow", "firework_arrow"] and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _arrow_note(actor, actions, units, _selected_action, _preview_cell)
+	elif _selected_action == "keystone" and actor != null and actor.is_ally and not actions.busy:
+		snapshot.target_note = _keystone_note(actor, actions, _preview_cell)
 	elif _selected_action == "vine_pull" and actor != null and actor.is_ally and not actions.busy:
 		var vine_targets: Array[CombatUnit] = actions.vine_pull_targets(actor)
 		snapshot.target_note = tr("덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다.") % [
@@ -570,6 +572,20 @@ func _whistle_note(actor: CombatUnit, facing_preview: bool, sweep_targets: Array
 	for target: CombatUnit in sweep_targets:
 		chances.append(CombatActionRules.save_chance_text(actor, target, "whistle"))
 	return tr("효시 · 행동1 · 전투마다 1 · 의지 내성 성공률\n%s\n같은 칸을 다시 좌클릭하면 실행합니다.") % " · ".join(chances)
+
+
+## 쐐기돌은 칸을 겨누지만 기본 공격이라 확정 전에 명중률과 유리·불리 요인을 보인다(전투 기획서 4-2).
+func _keystone_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> String:
+	var action_name: String = CombatActionRules.NAMES["keystone"]
+	if not actions.can_aim(actor, "keystone", cell):
+		return tr("%s · 행동1 · 적이나 오브젝트가 있는 칸을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 던집니다.") % action_name
+	var target: Object = actions.keystone_target(actor, cell)
+	if target is CombatUnit:
+		var preview: CombatChecks.AttackPreview = actions.grid.attack_preview(actor, target as CombatUnit, "keystone")
+		return tr("%s · 행동1 · %s 명중률 %.1f%% · %s\n같은 칸을 다시 좌클릭하면 던집니다.") % [action_name,
+			(target as CombatUnit).get_display_name(), preview.chance * 100.0,
+			CombatActionRules.roll_mode_text(preview.mode, preview.factors)]
+	return tr("%s · 행동1 · 오브젝트는 명중굴림 없음\n같은 칸을 다시 좌클릭하면 던집니다.") % action_name
 
 
 ## 두 화살의 안내 문구. 칸을 고르기 전에는 사용법을, 고른 뒤에는 확률과 맞는 유닛을 보인다.
