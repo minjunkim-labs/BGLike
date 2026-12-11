@@ -333,6 +333,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return await trick_arrow(actor, command.cell)
 				"firework_arrow":
 					return await firework_arrow(actor, command.cell)
+				"keystone":
+					return await keystone(actor, command.cell)
 			return false
 		Command.Kind.FACING:
 			match command.action:
@@ -753,6 +755,8 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 	if action in CombatActionRules.OIL_ACTIONS:
 		# 깔릴 칸이 하나도 없는 목표는 고를 수 없다(자원만 쓰고 효과 없는 던지기를 막는다).
 		cells = cells.filter(func(cell: Vector2i) -> bool: return not oil_sites(cell).is_empty())
+	elif action == "keystone":
+		cells = cells.filter(func(cell: Vector2i) -> bool: return keystone_target(actor, cell) != null)
 	return cells
 
 
@@ -1059,6 +1063,34 @@ func moving_shot(actor: CombatUnit, cell: Vector2i) -> bool:
 		await jump_animation.call(actor, cell)
 	resolution.land(actor, cell)
 	logged.emit(tr("%s 무빙샷: %d, %d로 도약") % [actor.get_display_name(), cell.x, cell.y])
+	_finish()
+	return true
+
+
+## 쐐기돌로 칠 수 있는 칸의 대상: 살아 있는 적 유닛(은신 제외)이나 환경 오브젝트(CombatGrid.Prop). 빈 칸과 아군은 null이다.
+func keystone_target(actor: CombatUnit, cell: Vector2i) -> Object:
+	var prop: CombatGrid.Prop = grid.prop_at(cell)
+	if prop != null:
+		return prop if prop.hit_points > 0 else null
+	var unit: CombatUnit = grid.unit_at(cell)
+	if unit != null and unit.hit_points > 0 and unit.is_ally != actor.is_ally and not unit.stealthed:
+		return unit
+	return null
+
+
+## 쐐기돌(마법사 기본 공격, 행동): 칸을 겨눈 곡사. 유닛은 지능 명중굴림 대 AC와 ⌈지능 굴림값 ÷ 2⌉ 피해, 환경 오브젝트는 기본 공격과 같은 규칙이다.
+## 엄폐를 보지 않고, 옆에 적이 있으면 원거리 불리(grid.attack_preview)다. 사거리가 1이 아니라 기회 공격은 없다.
+func keystone(actor: CombatUnit, cell: Vector2i) -> bool:
+	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "keystone")
+			or not can_aim(actor, "keystone", cell)):
+		return false
+	var target: Object = keystone_target(actor, cell)
+	if target is CombatGrid.Prop:
+		return await props.attack(actor, target as CombatGrid.Prop, prop_animation, "keystone")
+	busy = true
+	CombatActionRules.pay(actor, "keystone")
+	changed.emit()
+	await _perform_attack(actor, target as CombatUnit, "keystone")
 	_finish()
 	return true
 

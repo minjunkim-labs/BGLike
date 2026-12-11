@@ -5,7 +5,7 @@ extends RefCounted
 ## 비용 자원(행동, 보조 행동, 반응) 순서의 묶음. HUD의 배치 순서이기도 하다.
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
-	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle"],
+	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone"],
 	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth"],
 	["opportunity", "counter", "reflex"]
 ]
@@ -35,7 +35,7 @@ static var NAMES: Dictionary[String, String] = {
 	"trick_arrow": TranslationServer.tr("장난스러운 화살"), "firework_arrow": TranslationServer.tr("폭죽 화살"),
 	"reflex": TranslationServer.tr("반사신경"), "whistle": TranslationServer.tr("효시"), "stealth": TranslationServer.tr("은신"),
 	"vine_pull": TranslationServer.tr("덩굴 끌기"),
-	"arrow_barrage": TranslationServer.tr("애기살 퍼붓기")
+	"arrow_barrage": TranslationServer.tr("애기살 퍼붓기"), "keystone": TranslationServer.tr("쐐기돌")
 }
 static var EFFECTS: Dictionary[String, String] = {
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다. 대상이 쓰러지면 남은 발은 사라집니다."),
@@ -63,7 +63,8 @@ static var EFFECTS: Dictionary[String, String] = {
 	"reflex": TranslationServer.tr("명중이 확정된 공격을 회피하고\n상하좌우 1칸으로 이동합니다.\n명중굴림 공격에만 쓰고, 넘어지면 쓸 수 없습니다."),
 	"whistle": TranslationServer.tr("상하좌우 한 방향의 세 줄 띠 안의 적이 의지 내성굴림.\n실패하면 산만함 2턴: 내성굴림·명중굴림 불리.\n피해는 없습니다."),
 	"stealth": TranslationServer.tr("다음 내 턴 시작까지 적이 공격·스킬의\n대상으로 지정할 수 없습니다. 범위 효과와\n장판은 맞습니다. 피해를 주는 공격 동작을\n쓰면 풀립니다."),
-	"vine_pull": TranslationServer.tr("반경 2칸 안의 비인접 적을 힘 내성굴림으로\n인접한 빈 칸에 끌어당깁니다.")
+	"vine_pull": TranslationServer.tr("반경 2칸 안의 비인접 적을 힘 내성굴림으로\n인접한 빈 칸에 끌어당깁니다."),
+	"keystone": TranslationServer.tr("적이나 오브젝트가 있는 칸을 겨눕니다(곡사, 엄폐 무시).\n옆에 적이 있으면 불리. 빈 칸과 아군은 겨눌 수 없습니다.")
 }
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot"]
@@ -143,7 +144,7 @@ const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_sl
 ## 대상 없이 바로 쓰는 동작.
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
-const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog"]
+const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone"]
 ## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
@@ -204,7 +205,7 @@ const STEALTH_BREAKERS: Array[String] = ["attack", "arrow_barrage", "trick_arrow
 ## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 곡사·기준점(목표 칸)은 기본값이라 필드가 없다.
 ## 화염 속성 동작. 나무 칸을 목표로 고를 수 있고 닿으면 나무가 탄다(환경요소 5장).
 const FIRE_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow"]
-const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firework_arrow": 6}
+const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firework_arrow": 6, "keystone": 4}
 ## 만능팔의 사거리 (몬스터 문서). 인접한 대상은 끌어올 필요가 없어 최소 2다.
 const PULL_MIN_RANGE: int = 2
 const PULL_RANGE: int = 4
@@ -212,7 +213,7 @@ const PULL_RANGE: int = 4
 const FIXED_RANGES: Dictionary[String, Vector2i] = {
 	"pull": Vector2i(PULL_MIN_RANGE, PULL_RANGE)
 }
-const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1}
+const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1}
 const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
 ## 사거리가 시전자의 힘 주사위 면 수 × 0.7 반올림인 칸 조준 동작 (궁수 문서, 기름병 던지기. #616에서 ÷ 2의 1.4배로 바꿈).
 const AIM_BY_STRENGTH: Array[String] = ["oil_throw", "oil_bottle"]
@@ -230,6 +231,31 @@ static func aim_range(actor: CombatUnit, action: String) -> int:
 	if action in AIM_BY_STRENGTH:
 		return (actor.get_ability_sides(CombatUnit.Ability.STRENGTH) * 7 + 5) / 10
 	return AIM_RANGES.get(action, -1)
+
+
+## 동작의 피해 유형(동작 유형 기획서 3장 ⑧). 분류 태그일 뿐 지금은 규칙에 쓰이지 않는다(#357). 선언하지 않은 동작은 NONE이다.
+enum DamageType {
+	NONE,
+	PHYSICAL,
+	MAGIC
+}
+const DAMAGE_TYPES: Dictionary[String, DamageType] = {
+	"attack": DamageType.PHYSICAL, "opportunity": DamageType.PHYSICAL, "arrow_barrage": DamageType.PHYSICAL,
+	"sweep": DamageType.PHYSICAL, "cross_slash": DamageType.PHYSICAL, "steel_charge": DamageType.PHYSICAL,
+	"bow_bash": DamageType.PHYSICAL, "counter": DamageType.PHYSICAL,
+	"trick_arrow": DamageType.MAGIC, "firework_arrow": DamageType.MAGIC, "keystone": DamageType.MAGIC
+}
+## 피해 굴림값을 ÷2 올림하는 동작. 굴림값은 눈 + 레벨 + 능력치 가감이라 레벨은 한 번만 더한다(전사 문서 휩쓸기, 마법사 문서 쐐기돌).
+const HALVED_DAMAGE_ACTIONS: Array[String] = ["sweep", "keystone"]
+
+
+static func damage_type(action: String) -> DamageType:
+	return DAMAGE_TYPES.get(action, DamageType.NONE)
+
+
+## ÷2 올림 동작의 피해: ⌈굴림값 ÷ 2⌉ + 기타 가산치(최소 1).
+static func halved_damage(actor: CombatUnit, action: String, roll: int) -> int:
+	return maxi(1, ceili(roll / 2.0) + damage_bonus(actor, action))
 
 
 ## 아군 직업의 고유 동작과 패시브는 CombatUnitDefinitions의 class_actions가 정하고, 몬스터는 actions가 정한다.
@@ -334,6 +360,9 @@ static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
 	if not actor.is_ally:
 		return action in definition.get("actions", [])
+	# 기본 공격을 자기 동작으로 대신하는 직업(마법사 쐐기돌)은 공용 공격을 갖지 않는다.
+	if action == "attack" and definition.has("basic_attack"):
+		return false
 	# 정의에 없는 동작(지운 옛 스킬 등)은 누구의 것도 아니다.
 	if (action not in NAMES and action not in PASSIVES) or action in MONSTER_ONLY:
 		return false
@@ -543,6 +572,11 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 			lines = [range_line, TranslationServer.tr("피해: %s ÷2 올림%s") % [
 				CombatUnit.ability_text(actor, damage_ability(actor, action)),
 				"" if bonus == 0 else " %+d" % bonus], TranslationServer.tr("판정: 대상마다 %s") % hit]
+		"keystone":
+			var keystone_bonus: int = damage_bonus(actor, action)
+			lines = [range_line, TranslationServer.tr("피해: %s ÷2 올림%s") % [
+				CombatUnit.ability_text(actor, damage_ability(actor, action)),
+				"" if keystone_bonus == 0 else " %+d" % keystone_bonus], TranslationServer.tr("판정: %s") % hit]
 		"counter":
 			var counter_bonus: int = damage_bonus(actor, action)
 			lines = [range_line, TranslationServer.tr("피해: %s%s") % [

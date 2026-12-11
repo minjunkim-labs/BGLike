@@ -1521,6 +1521,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"firework_arrow": ActionCost.new(1, 0, 0, 0, true),
 		"whistle": ActionCost.new(1, 0, 0, 0, true),
 		"fog": ActionCost.new(1, 0, 0, 0, false),
+		"keystone": ActionCost.new(1, 0, 0, 0, false),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
@@ -1613,6 +1614,7 @@ func _test_action_range_superset_table() -> void:
 	var archetypes: Array[Dictionary] = [
 		{"kind": CombatUnit.Kind.WARRIOR, "ally": true},
 		{"kind": CombatUnit.Kind.ARCHER, "ally": true},
+		{"kind": CombatUnit.Kind.MAGE, "ally": true},
 		{"kind": CombatUnit.Kind.SCRAP_ROBOT_3000, "ally": false},
 		{"kind": CombatUnit.Kind.MOTHER_SPIDER, "ally": false},
 		{"kind": CombatUnit.Kind.FOG_SPIDER, "ally": false},
@@ -1658,6 +1660,9 @@ func _test_action_range_superset_table() -> void:
 			if not owned:
 				continue
 			covered[action] = true
+			# 쐐기돌은 적이 선 칸만 고를 수 있어서 사거리 안에 적을 둔다. 아래에서 다시 먼 칸으로 되돌린다.
+			if action == "keystone":
+				enemy_target.cell = Vector2i(4, 6)
 			var range_cells: Array[Vector2i] = f.actions.action_range_cells(actor, action)
 			var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(action)
 			var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(actor.kind), "아군" if actor.is_ally else "적"]

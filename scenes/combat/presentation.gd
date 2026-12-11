@@ -8,6 +8,8 @@ extends Node2D
 const PRESENTATION_SPEED: float = 0.7
 const MOVE_STEP_TIME: float = 0.09
 const ARROW_FLIGHT_TIME: float = 0.16
+## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
+const LOB_FLIGHT_TIME: float = 0.3
 ## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다.
 const MELEE_ATTACK_TIME: float = 1.0 / 6.0
 const FEEDBACK_RISE: float = 12.0
@@ -283,6 +285,10 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	actor.face_toward(destination)
 	actor.play_attack()
+	var lob_effect: String = str(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("lob_effect", ""))
+	if not lob_effect.is_empty():
+		await _hit_effects.lob(actor.position + Vector2(0, actor.floor_offset_y - 16), destination, lob_effect, duration(LOB_FLIGHT_TIME))
+		return
 	if not bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)):
 		await get_tree().create_timer(duration(MELEE_ATTACK_TIME), false).timeout
 		return
