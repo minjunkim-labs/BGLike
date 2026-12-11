@@ -58,8 +58,8 @@
       "rule": "opaque pixel whose upper neighbor is transparent or row 0; alpha unchanged"
     },
     "fog_spider_max_content": [
-      54,
-      44
+      60,
+      50
     ]
   },
   "units": [

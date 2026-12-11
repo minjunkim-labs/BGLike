@@ -53,7 +53,7 @@ for row in range(3):
 if args.unit_id in ("spiderling", "stone_fairy"):
     width, height = 48, 30
 elif args.unit_id == "fog_spider":
-    width, height = 54, 44
+    width, height = 60, 50
 elif args.unit_id == "mage":
     width, height = 52, 42
 else:
