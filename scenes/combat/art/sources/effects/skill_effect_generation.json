@@ -41,24 +41,24 @@
       ],
       "palette": [
         [
-          18,
-          13,
-          22
+          9,
+          11,
+          14
         ],
         [
-          204,
-          142,
-          77
-        ],
-        [
-          235,
-          186,
-          132
+          229,
+          169,
+          82
         ],
         [
           245,
-          235,
-          219
+          205,
+          140
+        ],
+        [
+          242,
+          233,
+          216
         ]
       ],
       "placement": "Centered on the caster, same anchor as a unit frame."
@@ -88,9 +88,9 @@
       ],
       "palette": [
         [
-          18,
-          13,
-          22
+          9,
+          11,
+          14
         ],
         [
           60,
@@ -108,9 +108,9 @@
           150
         ],
         [
-          245,
-          235,
-          219
+          242,
+          233,
+          216
         ]
       ],
       "placement": "Centered on the healed unit, same anchor as a unit frame."
@@ -140,9 +140,9 @@
       ],
       "palette": [
         [
-          18,
-          13,
-          22
+          9,
+          11,
+          14
         ],
         [
           174,
@@ -155,9 +155,9 @@
           66
         ],
         [
-          245,
-          235,
-          219
+          242,
+          233,
+          216
         ]
       ],
       "placement": "Centered on each ally the battle cry reaches, same anchor as a unit frame."
@@ -183,9 +183,9 @@
       ],
       "palette": [
         [
-          18,
-          13,
-          22
+          9,
+          11,
+          14
         ],
         [
           197,
@@ -198,9 +198,9 @@
           108
         ],
         [
-          245,
-          235,
-          219
+          242,
+          233,
+          216
         ]
       ],
       "placement": "Centered on the caster's feet; used when the facing cell is below the caster on screen. flip_h for left."
@@ -226,9 +226,9 @@
       ],
       "palette": [
         [
-          18,
-          13,
-          22
+          9,
+          11,
+          14
         ],
         [
           197,
@@ -241,9 +241,9 @@
           108
         ],
         [
-          245,
-          235,
-          219
+          242,
+          233,
+          216
         ]
       ],
       "placement": "Used when the facing cell is above the caster on screen. flip_h for left."

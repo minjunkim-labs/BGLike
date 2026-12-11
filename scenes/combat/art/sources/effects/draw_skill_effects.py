@@ -19,10 +19,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from draw_hit_effects import encode_png  # noqa: E402
 
 MARGIN = 2
-OUTLINE = (18, 13, 22)
-WHITE = (245, 235, 219)
-LIGHT = (235, 186, 132)
-BRASS = (204, 142, 77)
+OUTLINE = (9, 11, 14)  # #090B0E
+WHITE = (242, 233, 216)  # #F2E9D8
+LIGHT = (245, 205, 140)
+BRASS = (229, 169, 82)  # #E5A952
 GREEN = (112, 199, 109)
 GREEN_DARK = (60, 128, 72)
 GREEN_LIGHT = (176, 230, 150)

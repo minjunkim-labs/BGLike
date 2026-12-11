@@ -8,7 +8,7 @@ import json
 import math
 from pathlib import Path
 
-from draw_item_icons import BRASS, INDIGO, LEATHER, PIP_SIZE, STEEL, TEAL, WOOD, outlined
+from draw_item_icons import BRASS, INDIGO, LEATHER, OUTLINE, PIP_SIZE, STEEL, TEAL, WOOD, outlined
 from draw_skill_icons import inside, near_segment
 
 WHITE = STEEL[4]
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     for name, draw in ICONS.items():
         image = outlined(draw, PIP_SIZE)
         fill = [(x, y) for y in range(PIP_SIZE) for x in range(PIP_SIZE)
-                if image.getpixel((x, y))[3] and image.getpixel((x, y))[:3] != (18, 13, 22)]
+                if image.getpixel((x, y))[3] and image.getpixel((x, y))[:3] != OUTLINE]
         bounds = (min(x for x, _ in fill), min(y for _, y in fill), max(x for x, _ in fill) + 1, max(y for _, y in fill) + 1)
         assert min(bounds[:2]) >= 2 and max(bounds[2:]) <= PIP_SIZE - 2, (name, bounds)
         image.save(args.destination / f"{name}.png")

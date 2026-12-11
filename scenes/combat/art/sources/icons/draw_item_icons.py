@@ -6,13 +6,13 @@ from pathlib import Path
 from PIL import Image
 
 # Colors sampled from the warrior/archer/scrap robot frames (median-cut quantize).
-OUTLINE = (18, 13, 22)
+OUTLINE = (9, 11, 14)  # #090B0E
 STEEL = [(70, 66, 84), (89, 82, 92), (133, 115, 108), (197, 178, 159), (245, 235, 219)]
-INDIGO = [(33, 34, 61), (56, 49, 71)]
+INDIGO = [(58, 67, 84), (82, 94, 117)]  # stone tokens #3A4354, #525E75 (the old #21223D sank into slots)
 LEATHER = [(69, 39, 35), (110, 67, 52), (181, 126, 86)]
-BRASS = [(155, 99, 51), (204, 142, 77), (235, 186, 132)]
+BRASS = [(155, 99, 51), (229, 169, 82), (245, 205, 140)]  # mid is the #E5A952 accent
 WOOD = [(92, 50, 36), (123, 73, 47), (160, 108, 70), (204, 150, 107)]
-TEAL = [(34, 57, 64), (54, 93, 97)]
+TEAL = [(44, 84, 92), (72, 128, 132)]
 STRING = (241, 210, 169)
 RED = [(68, 27, 25), (118, 38, 28), (174, 76, 46), (200, 110, 66)]
 CORK = [(110, 67, 52), (160, 108, 70)]

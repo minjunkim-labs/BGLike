@@ -13,7 +13,7 @@
     "logical_size": [24, 24],
     "fps": 12,
     "loop": false,
-    "palette": [[18, 13, 22], [245, 235, 219], [235, 186, 132], [204, 142, 77], [155, 99, 51]],
+    "palette": [[9, 11, 14], [242, 233, 216], [245, 205, 140], [229, 169, 82], [155, 99, 51]],
     "palette_source": "draw_item_icons.py (outline, steel highlight, brass)",
     "alpha": "0 or 255 only",
     "filter": "nearest; no resampling after drawing"

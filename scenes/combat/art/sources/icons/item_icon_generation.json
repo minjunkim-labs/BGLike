@@ -13,7 +13,7 @@
     "logical_size": [24, 24],
     "max_content": [44, 44],
     "potion_pip": "potion_pip.png and oil_bottle_pip.png (#577): the same potion-class icons on a 32px canvas for the 16 logical px slots on the preparation cards",
-    "outline": "2 source px (1 logical px) of #120d16, like the unit frames",
+    "outline": "2 source px (1 logical px) of #090B0E, like the unit frames",
     "palette": "warm steel, indigo, leather, brass, wood, teal and rust red sampled from the warrior, archer and scrap robot frames by median-cut quantize",
     "light": "upper left",
     "filter": "nearest; no resampling after drawing"
