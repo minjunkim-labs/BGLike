@@ -47,7 +47,8 @@
     "rim": {
       "units": [
         "spiderling",
-        "mother_spider"
+        "mother_spider",
+        "fog_spider"
       ],
       "color": [
         226,
@@ -55,7 +56,11 @@
         160
       ],
       "rule": "opaque pixel whose upper neighbor is transparent or row 0; alpha unchanged"
-    }
+    },
+    "fog_spider_max_content": [
+      54,
+      44
+    ]
   },
   "units": [
     {
@@ -290,6 +295,29 @@
         "stone_fairy_sheet_1796788541624.jpg"
       ],
       "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), enclosed white-hole removal (RGB >= 240), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 150, max-min <= 35) before normalize_units.py."
+    },
+    {
+      "id": "fog_spider",
+      "generator": {
+        "tool": "Codex CLI (image_generation)",
+        "mode": "built-in tool",
+        "date": "2026-12-11",
+        "model": "not exposed by the tool",
+        "watermark": "not verified"
+      },
+      "seed_prompt": "Use your built-in image generation tool to create ONE image (exactly one generation, do not retry or make variations). Two attached images (ref_mother_spider.png, ref_spiderling.png) are STYLE REFERENCES ONLY for pixel-art rendering style: crisp hand-placed pixel clusters, dark pixel outlines, segmented jointed legs, shading and level of detail. Do not copy their colors or exact anatomy.\n\nCreate ONE original production pixel-art tactical RPG sprite seed on a clean solid pure white (#FFFFFF) background. Subject: a lanky original fog spider, eight long thin jointed pale bone-grey legs, a smoky violet-grey head and cephalothorax with small pale eyes and short ivory fangs, and a rounded abdomen with glowing acid-lime (yellow-green) accents and markings; light-valued overall so the creature stays readable on a dark floor (about 21% luminance); readable enemy silhouette, no humanoid body, no weapons. Compact silhouette that fits within about 54x44 pixels inside a 64x64 frame. Original design, no existing game character. Classic hand-placed pixel clusters, restrained JRPG palette with clean dark pixel outlines, a thin 1-pixel lighter highlight along the top edge of the body and legs, no smooth painting, no gradients, no anti-aliasing, no outline glow. Tactical JRPG isometric 3/4 view, facing SCREEN RIGHT, full body visible, slight top view, same camera angle and rendering style as the reference spiders. One creature only, single idle frame centered with generous pure-white margin, no floor, no shadow, no scenery, no text, no UI, no labels, no grid.\n\nSave the generated PNG into the current working directory as fog_seed.png (copy it from wherever the tool stores it) and print the original path where the tool wrote it. Do nothing else.",
+      "sheet_prompt": "Use your built-in image generation tool to create ONE image (exactly one generation, do not retry or make variations). Attached: fog_seed.png is the original fog spider seed to edit; ref_mother_spider.png and ref_spiderling.png are STYLE/LAYOUT REFERENCES ONLY (their 4x3 sheet layout, pixel-art rendering, camera angle and leg articulation); do not copy their colors or anatomy.\n\nEdit the provided original fog spider seed into ONE full production animation sprite sheet of the EXACT SAME creature (lanky fog spider, eight long thin jointed pale bone-grey legs, smoky violet-grey head and cephalothorax with pale eyes and short ivory fangs, rounded smoky violet-grey abdomen with glowing acid-lime accents). Use a CLEAN SOLID PURE WHITE (#FFFFFF) background with NO grid lines, NO borders, NO labels, NO text, NO floor, NO shadows, NO scenery. EXACT regular 4 COLUMNS by 3 ROWS (12 evenly spaced identical-size slots, 4 across x 3 down, landscape 4:3 aspect ratio, same layout as the reference sheets), one full-body creature centered in EVERY slot with generous equal pure-white gutters so no sprite or leg touches or overlaps a neighbor slot. Row 1 IDLE: columns 1-2 face SCREEN RIGHT, resting stance with a subtle breathing shift; columns 3-4 face SCREEN LEFT, separately drawn anatomically corresponding side. Row 2 MOVE: columns 1-2 face SCREEN RIGHT, eight legs in alternating scuttling steps; columns 3-4 face SCREEN LEFT, alternating scuttling steps. Row 3 ATTACK: columns 1-2 face SCREEN RIGHT, front legs and fangs rise in a wind-up then a low forward bite; columns 3-4 face SCREEN LEFT, corresponding wind-up then forward bite. All 12 figures keep all eight legs clearly separated and visible, share the same body size, ground baseline, and bottom-center foot anchor. Keep the thin 1-pixel lighter highlight along the top edge of body and legs on every figure. Classic hand-placed tactical JRPG pixel art, crisp large square pixel clusters, dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no glow.\n\nSave the generated PNG into the current working directory as fog_sheet.png (copy it from wherever the tool stores it) and print the original path where the tool wrote it. Do nothing else.",
+      "seed_source": "units/fog_spider-seed.png",
+      "sheet_source": "units/fog_spider.png",
+      "style_references": [
+        "units/mother_spider.png",
+        "units/spiderling.png"
+      ],
+      "generation_files": [
+        "codex exec image 1 (seed, 1254x1254 PNG, attached refs: mother_spider.png, spiderling.png)",
+        "codex exec image 2 (sheet, 1448x1086 PNG, attached: fog_spider seed, mother_spider.png, spiderling.png)"
+      ],
+      "background_removal": "codex image_generation outputs opaque PNG on near-#FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve ivory fang and eye highlights), and 2-pass neutral-gray fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py. normalize_units.py then recolors the top-edge pixels (opaque with a transparent pixel above) of the final 64x64 frames to #E2D0A0 as a 1px bright rim (unit_rim.py, spiders only)."
     }
   ]
 }
