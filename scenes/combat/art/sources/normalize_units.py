@@ -33,7 +33,7 @@ def drop_specks(frame):
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
 parser.add_argument("unit_id", choices=["warrior", "archer", "mage", "stone_fairy",
-                                     "spiderling", "mother_spider",
+                                     "spiderling", "mother_spider", "fog_spider",
                                      "novice_barbarian", "novice_archer", "scrap_robot_1000",
                                      "scrap_robot_2000", "scrap_robot_3000"])
 parser.add_argument("destination", type=Path)
@@ -52,6 +52,8 @@ for row in range(3):
         contents.append(slot.crop(bounds))
 if args.unit_id in ("spiderling", "stone_fairy"):
     width, height = 48, 30
+elif args.unit_id == "fog_spider":
+    width, height = 60, 50
 elif args.unit_id == "mage":
     width, height = 52, 42
 else:

@@ -1,6 +1,6 @@
 """1px top rim for dark enemy units (docs/design/pixel-art.md, #912). Pure Python, no Pillow."""
 
-RIM_UNITS = ("spiderling", "mother_spider")
+RIM_UNITS = ("spiderling", "mother_spider", "fog_spider")
 RIM_COLOR = (226, 208, 160)  # warm ivory, luminance about 0.82
 
 

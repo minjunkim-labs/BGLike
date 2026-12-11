@@ -17,7 +17,7 @@ class UnitRimTest(unittest.TestCase):
         self.assertEqual(unit_rim.rim_pixels([[255]]), [(0, 0)])
 
     def test_rim_applies_to_spiders_only(self):
-        self.assertEqual(set(unit_rim.RIM_UNITS), {"spiderling", "mother_spider"})
+        self.assertEqual(set(unit_rim.RIM_UNITS), {"spiderling", "mother_spider", "fog_spider"})
         self.assertNotIn("warrior", unit_rim.RIM_UNITS)
         self.assertGreater(0.2126 * unit_rim.RIM_COLOR[0] + 0.7152 * unit_rim.RIM_COLOR[1]
                            + 0.0722 * unit_rim.RIM_COLOR[2], 0.6 * 255)
