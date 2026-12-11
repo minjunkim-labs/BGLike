@@ -19,7 +19,7 @@ __pycache__/
 
 # Personal tool state and settings (not shared)
 .serena/
-graft/
+/graft/
 .ignore
 .claude/settings.local.json
 CLAUDE.local.md
