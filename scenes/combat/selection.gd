@@ -365,7 +365,7 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				if _selected_action == "sweep" else actions.grid.band_cells(actor.cell, _preview_cell))
 		elif mode == CombatActionRules.TargetMode.AIM_CELL:
 			var aimed: bool = actions.can_aim(actor, _selected_action, _preview_cell)
-			if aimed and _selected_action == "trick_arrow":
+			if aimed and _selected_action in ["trick_arrow", "keystone"]:
 				snapshot.action_range_cells.assign([_preview_cell])
 			elif aimed:
 				snapshot.action_range_cells.assign(actions.aim_area(actor, _selected_action, _preview_cell))
