@@ -340,18 +340,22 @@ func _render_card(index: int) -> void:
 	if unit.hit_points <= 0:
 		portrait.modulate = Color(0.35, 0.35, 0.35)
 	area.add_child(portrait)
-	_label(area, tr("%s  AC %d · 이동 %d") % [unit.get_display_name(), unit.get_armor_class(), unit.get_movement()],
-		TEXT_COLOR, false).position = Vector2(76, 1)
+	# 글자 줄은 카드 위 테두리와 아래 줄에 닿지 않게 13 논리px 간격으로 둔다(#964).
+	var name_line: Label = _label(area, tr("%s  AC %d · 이동 %d") % [
+		unit.get_display_name(), unit.get_armor_class(), unit.get_movement()], TEXT_COLOR, false)
+	name_line.name = "Name%d" % index
+	name_line.position = Vector2(76, 3)
+	_fit_card_text(name_line)
 	var hit_points: Label = _label(area, tr("HP %d / %d") % [unit.hit_points, unit.get_max_hit_points()],
 		TEXT_COLOR, false)
 	if unit.hit_points <= 0:
 		hit_points.text = tr("HP %d / %d · 전투 불능") % [unit.hit_points, unit.get_max_hit_points()]
 		hit_points.add_theme_color_override("font_color", DOWN_COLOR)
-	hit_points.position = Vector2(76, 18)
+	hit_points.position = Vector2(76, 17)
 	var bar: ColorRect = ColorRect.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.color = Color("10131a")
-	bar.position = Vector2(76, 36)
+	bar.position = Vector2(76, 32)
 	bar.size = Vector2(120, 4)
 	area.add_child(bar)
 	var hp_ratio: float = clampf(float(unit.hit_points) / unit.get_max_hit_points(), 0.0, 1.0)
@@ -362,8 +366,9 @@ func _render_card(index: int) -> void:
 	bar.add_child(fill)
 	var stats: Label = _label(area, _equipment_text(unit.weapon, tr("무기 없음"), unit, true) + "\n"
 		+ _equipment_text(unit.armor, tr("방어구 없음"), unit, true), DIM_COLOR, false)
-	stats.add_theme_constant_override("line_spacing", -4)
-	stats.position = Vector2(76, 42)
+	stats.name = "Equipment%d" % index
+	stats.position = Vector2(76, 38)
+	_fit_card_text(stats)
 	for slot: int in range(2):
 		var x: float = 214.0 + slot * 42.0
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
@@ -857,6 +862,13 @@ func _label(parent: Node, text: String, font_color: Color = TEXT_COLOR, wrap: bo
 	label.add_theme_color_override("font_color", font_color)
 	parent.add_child(label)
 	return label
+
+
+## 카드 글자는 x 76에서 장비 칸 앞(x 212)까지 쓴다. 넘치면 "…"로 줄이고 마우스를 올리면 전체 글을 보인다(#964).
+func _fit_card_text(label: Label) -> void:
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.size.x = 136.0
+	_tooltip.attach(label)
 
 
 func _button(parent: Node, text: String, node_name: String) -> Button:

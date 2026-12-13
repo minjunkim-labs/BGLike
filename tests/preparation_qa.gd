@@ -8,7 +8,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	create_timer(25).timeout.connect(func() -> void: push_error("preparation QA watchdog"); quit(1))
+	# manual_qa 사례 timeout(60초)보다 먼저 끝낸다. 호버 대기 캡처가 늘었고 화면 밖 실행은 여러 세션이 함께 돌면 느려진다(#964).
+	create_timer(50).timeout.connect(func() -> void: push_error("preparation QA watchdog"); quit(1))
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-dir="):
 			output = arg.trim_prefix("--capture-dir=")
@@ -77,6 +78,17 @@ func _run() -> void:
 	await _button(prep.find_child("BagItem%d" % (bag_limit - 1), true, false) as Button)
 	assert(prep.find_child("DiscardItem", true, false) != null)
 	await _capture("bag-honor-selected")
+	# #964: 오른쪽 아래 가방 칸의 긴 설명도 최대 폭 안에서 줄을 바꾸고 화면 안에 선다.
+	await _hover(prep.find_child("BagItem%d" % (bag_limit - 1), true, false) as Control)
+	await _capture("edge-cell-tooltip")
+	# #964: 카드에 장착한 긴 장비 이름은 장비 칸 앞에서 "…"로 줄이고, 마우스를 올리면 전체 이름을 보인다.
+	assert(loot.kind_of(honor) == "weapon")
+	party[0].weapon = honor.duplicate(true)
+	prep.refresh()
+	var equipment: Label = prep.find_child("Equipment0", true, false) as Label
+	assert(HoverTooltip.is_trimmed(equipment))
+	await _hover(equipment)
+	await _capture("card-trimmed-hover")
 	assert(not FileAccess.file_exists(GameSave.path) and not FileAccess.file_exists(GameSettings.path))
 	if not preflight:
 		var file: FileAccess = FileAccess.open(output.path_join("frames.json"), FileAccess.WRITE)
@@ -113,6 +125,23 @@ func _button(button: Button) -> void:
 	event.pressed = false
 	Input.parse_input_event(event)
 	await _settle()
+
+func _hover(control: Control) -> void:
+	assert(control != null and control.is_visible_in_tree())
+	await _settle()
+	var event: InputEventMouseMotion = InputEventMouseMotion.new()
+	event.position = root.get_final_transform() * control.get_global_rect().get_center()
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	var tooltip: HoverTooltip = current_scene.get_node("Battle").get("preparation").get("_tooltip") as HoverTooltip
+	# 설명은 0.5초 뒤에 뜬다. 화면 밖 실행은 프레임이 느려 같은 프레임의 타이머 순서에 기대지 않고 뜰 때까지 기다린다.
+	var waited: int = Time.get_ticks_msec()
+	while not tooltip.visible and Time.get_ticks_msec() - waited < 3000:
+		await process_frame
+	await _settle()
+	assert(tooltip.visible and root.get_visible_rect().encloses(tooltip.get_global_rect())
+		and tooltip.size.x <= HoverTooltip.MAX_WIDTH and tooltip.size.y <= HoverTooltip.MAX_HEIGHT,
+		"tooltip %s outside %s" % [tooltip.get_global_rect(), root.get_visible_rect()])
 
 func _capture(label: String) -> void:
 	await _settle()

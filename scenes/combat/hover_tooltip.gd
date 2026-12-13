@@ -1,12 +1,19 @@
 class_name HoverTooltip
 extends PanelContainer
 ## 마우스 호버와 키보드·컨트롤러 포커스에 대상의 tooltip_text를 0.5초 뒤 띄운다(#226, #248, #274).
-## 스킬 바와 정비 화면이 같은 모양·시점을 쓴다. 화면을 채우는 부모 Control 안에 두고, 설명은 부모 밖으로 나가지 않는다.
+## 스킬 바와 정비 화면이 같은 모양·시점·크기 규칙을 쓴다. 화면을 채우는 부모 Control 안에 두고, 설명은 부모 밖으로 나가지 않는다.
+## 설명이 부모보다 크면 먼저 크기를 줄이고(줄바꿈·스크롤) 그다음 부모 안으로 민다(#964).
 
 ## 줄 역할별 글자 색(#620). 값은 도트 아트 기준 UI 팔레트다.
 const TITLE_COLOR: Color = Color("ebba84")
 const BODY_COLOR: Color = Color("f5ebdb")
 const DETAIL_COLOR: Color = Color("c5b29f")
+## 설명 패널의 바깥 최대 폭·높이(#619, #964). 부모 영역이 더 작으면 그 영역까지 줄인다.
+const MAX_WIDTH: float = 240.0
+const MAX_HEIGHT: float = 240.0
+## 한글 앞뒤에 끼워 어절 가운데서 줄을 나누지 않게 하는 폭 0 글자(U+2060). 한 어절이 한 줄보다 길 때만 그 안에서 나눈다.
+## 줄마다 마지막 두 어절 사이에도 끼워, 마지막 어절 하나만 다음 줄로 넘어가지 않게 한다("…조건을 / 확인" 대신 "… / 조건을 확인").
+const WORD_JOINER: String = "\u2060"
 
 ## 기본 툴팁 창 대신 이 설명을 쓰는 버튼.
 class HoverButton extends Button:
@@ -15,14 +22,13 @@ class HoverButton extends Button:
 
 ## 참이면 설명을 숨긴다. 앞을 가리는 창이 열렸을 때 쓴다.
 var hidden_when: Callable = func() -> bool: return false
-## 0이면 자동 줄바꿈 없이 tooltip_text의 줄 그대로 그린다(정비 화면). 0보다 크면 설명 패널의 바깥 폭이 이 값을 넘지 않고,
-## 줄바꿈 없이 이 폭에 들어가는 설명은 그 글 폭만큼만 차지한다(#619).
-var max_width: float = 0.0
+## 설명 패널의 바깥 폭이 이 값을 넘지 않는다. 줄바꿈 없이 이 폭에 들어가는 설명은 그 글 폭만큼만 차지한다(#619).
+var max_width: float = MAX_WIDTH
 ## 비어 있으면 설명을 대상 위(모자라면 아래)의 대상 x에 둔다. 있으면 (대상 Control, 설명 크기)를 받아 설명의 global 위치를 돌려준다.
 ## 어느 쪽이든 부모 영역 안으로 민다.
 var place: Callable = Callable()
 ## 대상 Control을 받아 그 설명의 BBCode 글을 돌려준다. 전투 HUD만 쓴다(줄 역할별 색 #620, 수치 가감 색 #457).
-## 비어 있으면 tooltip_text를 원문 그대로 보인다(정비 화면).
+## 비어 있으면 tooltip_text를 원문 그대로 보인다(정비 화면). "…"로 줄인 Label은 이 값과 상관없이 전체 글을 그대로 보인다.
 var format: Callable = Callable()
 ## 대상을 호버·포커스하는 순간 한 번 부른다. 대상의 설명을 이때까지 미뤄 만드는 쪽(전투 HUD)이 쓴다(#840).
 var prepare: Callable = Callable()
@@ -31,6 +37,9 @@ var _owner: Control
 var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
 var _shown_text: String = ""
+var _shown_room: Vector2 = Vector2.ZERO
+static var _last_space: RegEx = RegEx.create_from_string("(?m) (?=[^ \\n]*$)")
+static var _word_edges: RegEx = RegEx.create_from_string("(?<=[\\x{AC00}-\\x{D7A3}])(?=\\S)|(?<=\\S)(?=[\\x{AC00}-\\x{D7A3}])")
 
 
 func _init() -> void:
@@ -38,7 +47,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme_type_variation = &"HudPanel"
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 수치 가감은 색과 부호로 구분한다(#457). 줄바꿈은 기본으로 tooltip_text 그대로 쓰므로 자동 줄바꿈은 끈다(max_width로 켠다).
+	# 수치 가감은 색과 부호로 구분한다(#457). 자동 줄바꿈은 끄고, 글이 남는 폭을 넘을 때만 _fit이 켠다.
 	_label.bbcode_enabled = true
 	_label.fit_content = true
 	_label.scroll_active = false
@@ -68,7 +77,24 @@ static func headed(text: String) -> String:
 	return result
 
 
+## "…"로 줄인 글자인가. 글자 칸보다 넓은 줄이 하나라도 있으면 참이다.
+static func is_trimmed(label: Label) -> bool:
+	if label.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING:
+		return false
+	var font: Font = label.get_theme_font("font")
+	var font_size: int = label.get_theme_font_size("font_size")
+	var room: float = label.size.x - label.get_theme_stylebox("normal").get_minimum_size().x
+	for line: String in label.text.split("\n"):
+		if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+			return true
+	return false
+
+
+## control을 호버·포커스하면 설명을 띄운다. Label은 "…"로 줄였을 때만 전체 글을 띄우고, 마우스를 받도록 PASS로 바꾼다.
+## Label의 tooltip_text는 비워 둔다. 있으면 엔진 기본 툴팁도 함께 뜬다.
 func attach(control: Control) -> void:
+	if control is Label:
+		control.mouse_filter = Control.MOUSE_FILTER_PASS
 	var start: Callable = func() -> void:
 		# 호버 중 클릭으로 포커스를 받아도 떠 있는 설명을 다시 기다리게 하지 않는다.
 		if _owner == control and (visible or not _timer.is_stopped()):
@@ -96,19 +122,18 @@ func _process(_delta: float) -> void:
 
 
 func _update() -> void:
-	if not is_instance_valid(_owner) or not _owner.is_visible_in_tree() or _owner.tooltip_text.is_empty() \
-		or hidden_when.call():
+	var text: String = _text_of(_owner) if is_instance_valid(_owner) and _owner.is_visible_in_tree() else ""
+	if text.is_empty() or hidden_when.call():
 		hide()
 		return
-	# 글자는 BBCode다. 꺼진 경우도 [를 태그가 아닌 글자로 쓴다.
-	var text: String = format.call(_owner) if format.is_valid() else _owner.tooltip_text.replace("[", "[lb]")
-	if text != _shown_text:
+	var bounds: Rect2 = get_parent_control().get_global_rect().grow(-4)
+	if text != _shown_text or bounds.size != _shown_room:
 		_shown_text = text
-		_label.text = text
-		_fit_width()
+		_shown_room = bounds.size
+		_label.text = _last_space.sub(_word_edges.sub(text, WORD_JOINER, true), " " + WORD_JOINER, true)
+		_fit(bounds.size)
 	size = get_combined_minimum_size()
 	var rect: Rect2 = _owner.get_global_rect()
-	var bounds: Rect2 = get_parent_control().get_global_rect().grow(-4)
 	var at: Vector2
 	if place.is_valid():
 		at = place.call(_owner, size)
@@ -123,13 +148,37 @@ func _update() -> void:
 	show()
 
 
-# max_width가 있으면 줄바꿈 없는 글 폭이 남는 폭을 넘을 때만 그 폭에서 줄바꿈한다. 글이 바뀔 때만 다시 잰다.
-func _fit_width() -> void:
+# 글자는 BBCode다. 꺼진 경우도 [를 태그가 아닌 글자로 쓴다.
+func _text_of(target: Control) -> String:
+	if target is Label:
+		var label: Label = target
+		return label.text.replace("[", "[lb]") if is_trimmed(label) else ""
+	if target.tooltip_text.is_empty():
+		return ""
+	return format.call(target) if format.is_valid() else target.tooltip_text.replace("[", "[lb]")
+
+
+# 줄바꿈 없는 글 폭이 남는 폭을 넘을 때만 그 폭에서 줄바꿈하고, 그래도 남는 높이를 넘으면 그 높이에서 스크롤한다.
+# 남는 폭·높이는 최대 폭·높이와 부모 영역 중 작은 쪽이다. 글이나 부모 크기가 바뀔 때만 다시 잰다.
+func _fit(room: Vector2) -> void:
+	var padding: Vector2 = get_theme_stylebox("panel").get_minimum_size()
+	var available: Vector2 = Vector2(minf(max_width, room.x), minf(MAX_HEIGHT, room.y)) - padding
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_label.custom_minimum_size.x = 0.0
-	if max_width <= 0.0:
-		return
-	var available: float = max_width - get_theme_stylebox("panel").get_minimum_size().x
-	if float(_label.get_content_width()) > available:
-		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_label.custom_minimum_size.x = available
+	_label.fit_content = true
+	_label.scroll_active = false
+	_label.custom_minimum_size = Vector2.ZERO
+	if float(_label.get_content_width()) > available.x:
+		_wrap(available.x)
+	if float(_label.get_content_height()) > available.y:
+		# shortcut: 설명은 마우스를 받지 않아 스크롤 막대로 넘친 것만 알린다. 끝까지 읽어야 하는 설명이 생기면 휠 입력을 넘긴다.
+		_wrap(available.x)
+		_label.fit_content = false
+		_label.scroll_active = true
+		_label.custom_minimum_size.y = available.y
+
+
+func _wrap(width: float) -> void:
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.custom_minimum_size.x = width
+	# 컨테이너가 다시 배치하기 전에 이 폭에서 높이를 잰다.
+	_label.size.x = width
