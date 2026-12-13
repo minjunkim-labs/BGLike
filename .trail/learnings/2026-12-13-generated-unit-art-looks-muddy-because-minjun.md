@@ -41,8 +41,10 @@ touches:
 - Generated sources have 93–100% single-pixel runs inside the sprite, so they have no pixel grid. A 4–7x Nearest downscale then drops the outlines, and the new frames come out at 5–6 heads (the old frames had dark outlines at about 3 heads).
 - Code-drawn icons and effects already follow the rule (2–12 colors, `#090B0E` outline). Only the generated art is off.
 
-In the code:
-- scenes/combat/art/sources/normalize_units.py (alpha >= 128 crop, per-unit box, NEAREST, no quantize, no outline)
+Code before #959:
+- scenes/combat/art/sources/normalize_units.py used an alpha >= 128 crop, a per-unit box and Nearest, with no quantization or outline.
+
+References:
 - scenes/combat/art/sources/unit_generation.json (generator per unit)
 - Measure with: uv run -q --with pillow python3 -I <script>, and use an alpha >= 128 mask
 - Adding an outline grows a prop's silhouette. The occlusion fade in the map can then trigger and turn the cottage see-through.

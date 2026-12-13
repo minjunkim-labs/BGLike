@@ -33,7 +33,7 @@
       "method": "majority colour per output cell, then per-unit palette, orphan cleanup and outline (#959)",
       "cell_span": "content size / output size per axis; output size and placement are unchanged from the old nearest shrink",
       "sample_grid": 6,
-      "opaque_rule": "a cell is opaque only if more than half of its samples are opaque (alpha threshold below); this keeps every frame's opaque bbox inside the old nearest one",
+      "opaque_rule": "a sampled cell is opaque only if more than half of its samples are opaque (alpha threshold below); if the whole frame is empty after resizing and speck cleanup, use the old nearest resize or reject the sheet if that also leaves an empty frame",
       "colour_bin": 16,
       "colour_bin_rule": "most common RGB//16 bin among opaque samples, averaged",
       "palette": "median cut refined by k-means (Pillow quantize kmeans below), no dither, fitted on the opaque pixels of all 12 frames of a unit; each pixel maps to the nearest palette or pin colour (squared RGB distance, ties by index); the outline is not a mapping target",

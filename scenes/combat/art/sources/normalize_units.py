@@ -106,6 +106,15 @@ def drop_specks(frame):
                 for x, y in component:
                     pixels[x, y] = (0, 0, 0, 0)
 
+
+def place_frame(resized, remove_specks):
+    frame = Image.new("RGBA", (64, 64))
+    frame.alpha_composite(resized, ((64 - resized.width) // 2, 56 - resized.height))
+    if remove_specks:
+        drop_specks(frame)
+    return frame
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
 parser.add_argument("unit_id", choices=["warrior", "archer", "mage", "stone_fairy",
@@ -137,12 +146,15 @@ else:
 scale = min(width / max(frame.width for frame in contents),
             height / max(frame.height for frame in contents))
 frames = []
-for content in contents:
-    resized = majority_resample(content, max(1, round(content.width * scale)), max(1, round(content.height * scale)))
-    frame = Image.new("RGBA", (64, 64))
-    frame.alpha_composite(resized, ((64 - resized.width) // 2, 56 - resized.height))
-    if args.unit_id in SPECK_UNITS:
-        drop_specks(frame)
+remove_specks = args.unit_id in SPECK_UNITS
+for index, content in enumerate(contents):
+    size = (max(1, round(content.width * scale)), max(1, round(content.height * scale)))
+    frame = place_frame(majority_resample(content, *size), remove_specks)
+    if frame.getbbox() is None:
+        frame = place_frame(content.resize(size, Image.Resampling.NEAREST), remove_specks)
+    if frame.getbbox() is None:
+        row, column = divmod(index, 4)
+        raise ValueError(f"Frame {row}/{column} has no opaque pixels after resampling")
     frames.append(frame)
 palette = unit_palette(frames, RESAMPLING["pins"].get(args.unit_id, []))
 for index, frame in enumerate(frames):
@@ -160,6 +172,5 @@ for index, frame in enumerate(frames):
     path = args.destination / args.unit_id / state / direction / f"{column % 2:03}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     frame.save(path)
-    assert frame.getbbox() and frame.getbbox()[3] <= 56
 print(json.dumps({"unit_id": args.unit_id, "source_size": sheet.size, "frames": 12,
                   "scale": scale, "palette": len(palette), "canvas": [64, 64], "pivot": [32, 56]}))

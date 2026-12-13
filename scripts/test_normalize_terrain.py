@@ -25,9 +25,19 @@ def _paeth(a: int, b: int, c: int) -> int:
     return c
 
 
-def read_rgba_png(path: Path) -> tuple[int, int, list[list[tuple[int, int, int, int]]]]:
+def read_rgba_png(
+    path: Path, *, expected_size: tuple[int, int] | None = None
+) -> tuple[int, int, list[list[tuple[int, int, int, int]]]]:
     """Decode an 8-bit RGB or RGBA PNG using only the Python standard library."""
-    data = path.read_bytes()
+    if expected_size is None:
+        data = path.read_bytes()
+    else:
+        expected_width, expected_height = expected_size
+        file_limit = (4 * expected_width + 1) * expected_height + 64 * 1024
+        with path.open("rb") as source:
+            data = source.read(file_limit + 1)
+        if len(data) > file_limit:
+            raise AssertionError(f"PNG exceeds the file size limit: {path}")
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise AssertionError(f"Missing PNG signature: {path}")
     pos = 8
@@ -47,13 +57,22 @@ def read_rgba_png(path: Path) -> tuple[int, int, list[list[tuple[int, int, int, 
     if header is None:
         raise AssertionError(f"Missing IHDR chunk: {path}")
     width, height, depth, color_type, compression, filter_method, interlace = header
+    if expected_size is not None and (width, height) != expected_size:
+        raise AssertionError(f"Expected {expected_size}, found {(width, height)}: {path}")
     if depth != 8 or color_type not in (2, 6) or compression != 0 or filter_method != 0 or interlace != 0:
         raise AssertionError(
             f"Unsupported PNG format in {path}: depth={depth}, color_type={color_type}, interlace={interlace}"
         )
     bpp = 4 if color_type == 6 else 3
     stride = width * bpp
-    raw = zlib.decompress(bytes(compressed))
+    if expected_size is None:
+        raw = zlib.decompress(compressed)
+    else:
+        scanline_bytes = (stride + 1) * height
+        inflater = zlib.decompressobj()
+        raw = inflater.decompress(compressed, scanline_bytes + 1)
+        if len(raw) != scanline_bytes or not inflater.eof or inflater.unused_data:
+            raise AssertionError(f"PNG scanlines do not match the declared size: {path}")
     prev = bytearray(stride)
     rows: list[list[tuple[int, int, int, int]]] = []
     offset = 0

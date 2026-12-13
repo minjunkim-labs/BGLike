@@ -32,6 +32,8 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 제작 원본과 프롬프트는 `scenes/combat/art/sources/`에 보존한다. 이 폴더는 Godot 리소스 가져오기에서 제외한다. `unit_generation.json`은 원본·프롬프트·가공 규격을 기록한다. `normalize_units.py`는 Pillow가 있는 Python에서 시트를 추출한다. Pillow 판이 같으면 같은 PNG 바이트를 만든다(지금 프레임은 Pillow 11.3.0으로 만들었다). 시스템 Python에 Pillow가 없으면 기존 Codex 번들 Python을 사용한다. 프로젝트의 실행 의존성을 추가하지 않는다. 런타임에는 개별 PNG 프레임을 연결한다. 생성 도구와 원본·가공 기록은 [자산 고지](../../THIRD_PARTY_NOTICES.md)에 기록한다.
 
+다수결로 줄이고 점을 정리한 프레임이 완전히 비면, 도구는 그 프레임을 기존 Nearest 방식으로 줄인다. 그래도 비면 도구는 PNG를 쓰기 전에 작업을 멈춘다.
+
 ## 도트 규칙
 
 [#959](https://github.com/minjunkim-labs/BGLike/issues/959)에서 정했다. 지금은 유닛 12종에 적용한다. 지형·사물은 다음 작업에서 같은 규칙으로 다시 처리한다.
