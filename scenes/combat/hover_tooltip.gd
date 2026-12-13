@@ -47,7 +47,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme_type_variation = &"HudPanel"
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 수치 가감은 색과 부호로 구분한다(#457). 줄바꿈은 기본으로 tooltip_text 그대로 쓰므로 자동 줄바꿈은 끈다(max_width로 켠다).
+	# 수치 가감은 색과 부호로 구분한다(#457). 자동 줄바꿈은 끄고, 글이 남는 폭을 넘을 때만 _fit이 켠다.
 	_label.bbcode_enabled = true
 	_label.fit_content = true
 	_label.scroll_active = false
