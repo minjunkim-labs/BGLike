@@ -16,6 +16,13 @@ SOURCES = ROOT / "scenes/combat/art/sources"
 UNITS = ROOT / "scenes/combat/art/units"
 CANVAS = (64, 64)
 PIVOT = (32, 56)
+MAX_CONTENT = (60, 56)
+UNIT_MAX_CONTENT = {
+    "spiderling": (48, 30),
+    "stone_fairy": (48, 30),
+    "fog_spider": (60, 50),
+    "mage": (52, 42),
+}
 OUTLINE = (9, 11, 14)
 RIM_COLOR = (226, 208, 160)
 RIM_UNITS = {"spiderling", "mother_spider", "fog_spider"}
@@ -59,10 +66,15 @@ class NormalizeUnitsTest(unittest.TestCase):
     def test_frames_follow_canvas_palette_and_outline_rules(self) -> None:
         self.assertEqual(tuple(self.normalization["canvas"]), CANVAS)
         self.assertEqual(tuple(self.normalization["pivot"]), PIVOT)
+        self.assertEqual(tuple(self.normalization["max_content"]), MAX_CONTENT)
+        self.assertEqual(tuple(self.normalization["spiderling_max_content"]), UNIT_MAX_CONTENT["spiderling"])
+        self.assertEqual(tuple(self.normalization["fog_spider_max_content"]), UNIT_MAX_CONTENT["fog_spider"])
+        self.assertEqual(tuple(self.normalization["mage_max_content"]), UNIT_MAX_CONTENT["mage"])
         resampling = self.normalization["resampling"]
         self.assertEqual(tuple(resampling["outline"]), OUTLINE)
         self.assertEqual(resampling["max_colours"], 16)
         for unit_id, paths in self.frames.items():
+            max_width, max_height = UNIT_MAX_CONTENT.get(unit_id, MAX_CONTENT)
             colours = set()
             for path in paths:
                 name = str(path.relative_to(UNITS))
@@ -71,8 +83,11 @@ class NormalizeUnitsTest(unittest.TestCase):
                 self.assertTrue({pixel[3] for row in rows for pixel in row} <= {0, 255}, name)
                 opaque = [(x, y) for y, row in enumerate(rows) for x, pixel in enumerate(row) if pixel[3]]
                 self.assertTrue(opaque, name)
-                self.assertEqual(max(y for _, y in opaque) + 1, PIVOT[1], f"foot row: {name}")
                 xs = [x for x, _ in opaque]
+                ys = [y for _, y in opaque]
+                self.assertEqual(max(ys) + 1, PIVOT[1], f"foot row: {name}")
+                self.assertLessEqual(max(xs) - min(xs) + 1, max_width, f"content width: {name}")
+                self.assertLessEqual(max(ys) - min(ys) + 1, max_height, f"content height: {name}")
                 center = (min(xs) + max(xs) + 1) / 2
                 # Odd widths and asymmetric edge cleanup can shift the opaque bounds by one pixel.
                 self.assertLessEqual(abs(center - PIVOT[0]), 1, f"horizontal center: {name}")
@@ -106,6 +121,9 @@ class NormalizeUnitSheetTest(unittest.TestCase):
         diagonal = Image.new("RGBA", (cell, cell))
         ImageDraw.Draw(diagonal).line((0, 0, cell - 1, cell - 1), fill=colour)
         sheet.paste(diagonal, (0, 0))
+        half = Image.new("RGBA", (cell, cell))
+        ImageDraw.Draw(half).rectangle((32, 32, 95, 95), fill=colour)
+        sheet.paste(half, (cell, 0))
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "sheet.png"
             output = Path(directory) / "frames"
@@ -117,6 +135,10 @@ class NormalizeUnitSheetTest(unittest.TestCase):
             self.assertEqual(len(written), 12)
             with Image.open(output / "warrior/idle/right/000.png") as frame:
                 self.assertEqual(frame.getchannel("A").getbbox(), (4, 0, 60, 56))
+            with Image.open(output / "warrior/idle/right/001.png") as frame:
+                self.assertEqual(frame.getchannel("A").getbbox(), (18, 28, 46, 56))
+                self.assertEqual(frame.getpixel((18, 28)), (*OUTLINE, 255))
+                self.assertEqual(frame.getpixel((17, 28))[3], 0)
 
             missing = Image.new("RGBA", (cell, cell))
             painter = ImageDraw.Draw(missing)
