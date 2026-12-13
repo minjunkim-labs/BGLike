@@ -176,7 +176,7 @@ const DOCK_MAX_SLOTS: int = 16
 const HOTKEY_MAX: int = 9
 ## 한 전투의 기록 상한(#962). 넘으면 오래된 줄부터 버린다.
 const LOG_MAX_LINES: int = 200
-## 접힌 기록(지난·이번 라운드)이 한 번에 보이는 줄 수.
+## 접힌 기록(지난·이번 라운드)의 가장 낮은 줄 수. 두 라운드가 더 길면 펼친 높이까지 늘어난다.
 const LOG_COLLAPSED_LINES: int = 3
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 218)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -140.0
@@ -669,9 +669,12 @@ func _refresh_log_position() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
 	var open: bool = _log_expanded or _log_hovered
 	var bottom: float = -68.0 if stand_button.visible else -51.0
-	var lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height) if open else float(LOG_COLLAPSED_LINES)
+	var max_lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height)
+	# 마우스를 올리면 펼쳐져 접힌 칸은 휠로 스크롤할 수 없으므로, 접힌 칸을 두 라운드의 줄 수에 맞춘다.
+	var lines: float = max_lines if open else clampf(
+		ceilf(message_label.get_content_height() / _log_line_height), float(LOG_COLLAPSED_LINES), max_lines)
 	var height: float = lines * _log_line_height
-	# 접힌 기록은 판 없이 글자만 보이도록 스크롤 막대를 숨긴다. 휠 스크롤은 그대로 된다.
+	# 접힌 기록은 판 없이 글자만 보이도록 스크롤 막대를 숨긴다.
 	message_label.get_v_scroll_bar().modulate.a = 1.0 if open else 0.0
 	# 최소 크기를 먼저 바꿔야 접을 때 이전 높이로 늘어난 채 남지 않는다.
 	# 빈 패널은 여백이 없으므로 글자 칸과 ≡ 버튼(18, 간격 4)이 폭 226을 채운다.

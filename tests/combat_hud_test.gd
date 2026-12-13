@@ -1495,6 +1495,7 @@ func _test_log_and_status() -> void:
 	var oldest: Color = CombatTurnHud.TEXT_PRIMARY
 	oldest.a = 0.5
 	_check(hud.message_label.text.contains("[color=#%s]첫째" % oldest.to_html())
+		and hud.message_label.text.contains("[color=#%s]셋째" % Color(CombatTurnHud.TEXT_PRIMARY, 0.75).to_html())
 		and hud.message_label.text.contains("[color=#%s]넷째" % CombatTurnHud.TEXT_PRIMARY.to_html()),
 		"#962: 오래된 라운드의 줄일수록 흐림")
 	var log_panel: PanelContainer = hud.get_node("CombatLog") as PanelContainer
@@ -1502,8 +1503,8 @@ func _test_log_and_status() -> void:
 	_check(expanded_height >= hud._log_line_height * 5.0, "#962: 펼친 기록 높이 %.1f" % expanded_height)
 	hud.log_toggle_button.pressed.emit()
 	_check(not hud.is_log_expanded() and hud.message_label.get_parsed_text() == "R2\n셋째\nR3\n넷째"
-		and is_equal_approx(log_panel.size.y, hud._log_line_height * CombatTurnHud.LOG_COLLAPSED_LINES),
-		"#962: ≡ 재클릭 시 지난·이번 라운드로 접힘")
+		and is_equal_approx(log_panel.size.y, hud._log_line_height * 4.0),
+		"#962: ≡ 재클릭 시 지난·이번 라운드로 접히고, 접힌 칸은 두 라운드 4줄에 맞춤: %.1f" % log_panel.size.y)
 	log_panel.mouse_entered.emit()
 	_check(hud.message_label.get_parsed_text().begins_with("R1\n첫째")
 		and is_equal_approx(log_panel.size.y, expanded_height),
@@ -1514,8 +1515,12 @@ func _test_log_and_status() -> void:
 		hud.add_log("줄%d" % index)
 	_check(hud.log_lines().size() == CombatTurnHud.LOG_MAX_LINES and hud.log_lines()[0] == "줄5",
 		"#962: 기록은 200줄 상한에서 오래된 줄부터 버림: %d" % hud.log_lines().size())
-	_check(hud.message_label.autowrap_mode != TextServer.AUTOWRAP_OFF and hud.message_label.scroll_active,
-		"#962: 긴 줄은 잘리지 않고 줄바꿈되고 넘치면 스크롤함")
+	_check(is_equal_approx(log_panel.size.y, expanded_height),
+		"#962: 두 라운드가 길면 접힌 칸은 펼친 높이까지만 늘어남: %.1f" % log_panel.size.y)
+	hud.add_log("아군 궁수 공격(불리: 산만함): 솜씨 d20 [16, 1] +0 = 1 / AC 5 · 빗나감(절대실패)")
+	_check(hud.message_label.get_line_count() > hud.message_label.get_parsed_text().count("\n") + 1
+		and hud.message_label.scroll_active,
+		"#962: 긴 줄은 잘리지 않고 여러 줄로 줄바꿈되고 넘치면 스크롤함")
 	# 판 없이 글자와 1px 어두운 그림자만 보인다.
 	_check(log_panel.get_theme_stylebox("panel") is StyleBoxEmpty
 		and hud.message_label.get_theme_color("font_shadow_color").a > 0.5
