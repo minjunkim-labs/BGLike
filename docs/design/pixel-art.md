@@ -18,7 +18,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 아군은 오른쪽, 적은 왼쪽을 보며 시작한다. 실제 이동·공격 때는 목적지의 화면 방향을 본다.
 
-원본은 내장 `image_gen`으로 제작한다. 기준 시안을 고른 뒤 같은 유닛의 전체 상태·방향 시트를 한 번에 생성한다. 좌우 프레임을 따로 그리도록 요청한다. 개별 프레임을 엔진의 좌우 반전으로 대체하지 않는다. 시트는4열×3행이다. 행은 idle/move/attack이다. 열은 right000/right001/left000/left001이다.
+원본은 생성 모델로 제작한다. 11개 유닛은 Antigravity 이미지 생성기(Nano Banana Pro)로, 독안개 거미(`fog_spider`)는 Codex CLI 이미지 생성으로 만들었다(유닛별 기록은 `scenes/combat/art/sources/unit_generation.json`). 기준 시안을 고른 뒤 같은 유닛의 전체 상태·방향 시트를 한 번에 생성한다. 좌우 프레임을 따로 그리도록 요청한다. 개별 프레임을 엔진의 좌우 반전으로 대체하지 않는다. 시트는4열×3행이다. 행은 idle/move/attack이다. 열은 right000/right001/left000/left001이다.
 
 시트를 자르고 공통 배율로 nearest-neighbor 축소한다. 픽셀을 새로 그리는 후처리는 하지 않는다. 다만 새끼 거미·엄마 거미·독안개 거미는 윗가장자리 불투명 픽셀 1px를 밝은 상아색(`#E2D0A0`)으로 칠하는 림만 `unit_rim.py`가 더한다. `normalize_units.py`는 `SPECK_UNITS`(풋내기 야만인·풋내기 궁수)의 최종 프레임에서 몸과 떨어진 4px 이하 불투명 조각도 지운다. 최종 프레임은64×64 RGBA다. 발밑 기준점은(32,56)이다. 새끼 거미·돌멩이 요정은 최대48×30, 독안개 거미는 최대60×50, 마법사는 최대52×42, 다른 유닛은 최대60×56 안에 들어간다. 같은 유닛은 모든 프레임에 같은 축소 배율을 쓴다. 개별 캔버스를 잘라내서 납품하지 않는다.
 
@@ -348,12 +348,12 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 
 화면 UI도 도트 기준을 따른다. 테마 값의 원본은 `scenes/ui_theme.tres`다.
 
-- 글꼴: Galmuri11 하나(`scenes/ui/fonts/Galmuri11.ttf`, OFL-1.1). 테마 기본 크기 11. 11px 격자라 창 배율 2·3에서 정수 배율이 된다. 9·14는 쓰지 않는다. 값을 유지한 14 예외는 `scenes/ui_theme.tres`의 `Window/font_sizes/title_font_size`, `scenes/main.tscn` 출처 소제목(`FontHeading`과 같은 화면의 게임 규칙·엔진·그림·효과음), `scenes/help.tscn` 도움말 소제목, `scenes/combat/battle.gd`의 전투 시작 버튼이다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
+- 글꼴: Galmuri11 하나(`scenes/ui/fonts/Galmuri11.ttf`, OFL-1.1). 테마 기본 크기 11. 11px 격자라 창 배율 2·3에서 정수 배율이 된다. 코드가 실제로 쓰는 크기는 6·8·10·11·13·14·16·20이다. 6은 패시브 칸 점, 8은 스킬 칸 단축키·비용 기호·횟수 배지와 적 `◆` 배지, 10은 메인 화면 안내·버전 글자, 캐릭터 선택 화면의 보조 글자, 피해 팝업, 11은 기본과 패시브 칸 첫 글자, 13·16은 주사위 판정 요약(능력치 판정·절대 판정), 14는 창 제목(`Window/font_sizes/title_font_size`), 출처·도움말 소제목, 전투 시작 버튼, 16은 메인·도움말·설정·일시정지·캐릭터 선택·정비 제목, 20은 전투 결과 글자다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
 - UI 색: 아이템 팔레트(`draw_item_icons.py`)에서 고른다. 패널 면 `#21223D`, 강조 외곽선 `#CC8E4D`, 버튼 기본 `#223940`·호버 `#365D61`·눌림 `#18292D`·비활성 `#464254`, 본문 글자 `#F5EBDB`, 보조 글자 `#C5B29F`, 강조 글자 `#EBBA84`, 비활성 글자 `#85736C`, 포커스 테두리 `#EBBA84`. 본문 글자와 패널 면은 약 13:1이다.
-- 9-slice 프레임: 16×16 RGBA 3종(`scenes/ui/art/frames/panel.png`, `accent_panel.png`, `button.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. 원본은 회색조이고 색은 `StyleBoxTexture.modulate_color`로 정한다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
+- 9-slice 프레임: 16×16 RGBA 3종(`scenes/ui/art/frames/panel.png`, `accent_panel.png`, `button.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. #911부터 색을 PNG에 직접 찍는다(`draw_ui_frames.py`). 지금 `modulate_color`는 강조 버튼의 호버(1.1)·눌림(0.85) 밝기와 슬라이더 막대(`slider_track.png`)에만 쓴다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
 - 1배 예외: `StyleBoxTexture`에는 0.5배 축척이 없어 프레임은 텍셀과 논리 px가 1:1이다. 배율 2·3에서 정수로 찍혀 셰이더가 필요 없다. 유닛·지형의 0.5배 규칙(#264)과 다른 예외다.
 - HUD 패널 변형: 공용 테마에 `HudPanel`(`panel.png`, 면 #21223D, 여백 4/3)과 `HudAccentFrame`(`accent_panel.png`, #CC8E4D, 면을 칠하지 않는 선택 표시)이 있다. 전투 HUD(로그·스킬 묶음·순서 묶음·유닛 정보·결과)·호버 설명·정비 패널이 쓴다. 체크박스는 UI 팔레트 색이다. 전투 HUD는 `scenes/ui_theme.tres`를 직접 지정하고, `CanvasLayer` 아래의 정비 화면도 `theme`을 직접 준다.
-- `StyleBoxFlat`로 남긴 것: 초상·스킬·패시브 칸·횟수 배지(테두리 색이 차례·선택·켜짐을 뜻한다), 정비 아이템 칸·빈 가방 칸·드래그 강조(보상·선택·놓을 수 있음), 5px 높이의 HP 바, 포커스 테두리. 9-slice 한 장은 면과 테두리를 따로 칠하지 못한다. 스킬 칸의 모양은 #517이 정했다. 칸 안 비용 기호(10)와 횟수 배지(8)의 글자 크기는 #517이 지금 값으로 확정했고, 패시브 칸의 12·6은 그대로 둔다([스킬 바](combat/combat.md)). 패시브 칸은 그림이 있으면 글자 대신 [아이콘](#패시브-아이콘)을 쓰고, 12는 그림이 없을 때의 첫 글자다. 정비 제목 16과 결과 글자 20도 14 예외와 같이 남긴다.
+- `StyleBoxFlat`로 남긴 것: 초상·스킬·패시브 칸·횟수 배지(테두리 색이 차례·선택·켜짐을 뜻한다), 정비 아이템 칸·빈 가방 칸·드래그 강조(보상·선택·놓을 수 있음), 5px 높이의 HP 바, 포커스 테두리. 9-slice 한 장은 면과 테두리를 따로 칠하지 못한다. 스킬 칸의 모양은 #517이 정했다. 칸 안 비용 기호와 횟수 배지의 글자 크기는 #517이 정했고 지금 코드는 둘 다 8이다. 패시브 칸의 6(점)은 그대로 둔다([스킬 바](combat/combat.md)). 패시브 칸은 그림이 있으면 글자 대신 [아이콘](#패시브-아이콘)을 쓰고, 그림이 없을 때의 첫 글자는 11이다. 정비 제목 16과 결과 글자 20도 14 예외와 같이 남긴다.
 - 메뉴 화면(#557): 설정은 `MenuPanel`(`PanelContainer` 변형, `panel.png`, 면 #21223D, 여백 좌우 12·위아래 10)이 내용 전체를 감싼다. 볼륨 슬라이더(`HSlider`)는 막대(`slider_track.png`, 8×8 회색조 9-slice 여백 2, 안쪽 윗줄 밝은 가장자리)와 손잡이(`slider_grabber.png`·`slider_grabber_highlight.png`, 8×12 색 포함)를 쓴다. 막대 면 #18292D, 채운 부분 #365D61, 포커스·호버로 강조한 채운 부분 #CC8E4D이고 색은 `StyleBoxTexture.modulate_color`다. 손잡이는 아이콘이라 modulate가 없어 색을 원본에 넣는다(외곽선 #18292D, 면 #C5B29F, 밝은 가장자리 #F5EBDB, 강조 손잡이 면 #EBBA84). 도움말 탭(`TabBar`)은 버튼 규칙을 따른다. 고르지 않은 탭은 버튼 기본색, 호버와 고른 탭은 버튼 호버색이고 고른 탭 글자만 강조 글자색 #EBBA84다. 모두 텍셀이 논리 px와 1:1이다.
 - 타이틀(#557): 로고는 `scenes/ui/art/title/logo.png`(108×24)다. 5×7 칸 글자 `BGLike`를 칸당 3×3 px로 찍고 1px 외곽선과 오른쪽 아래 1px 그림자를 둔다. 면 #EBBA84, 윗변 #F5EBDB, 외곽선 #18292D, 그림자 #0B1215다. 임시 이름이라 정식 이름이 정해지면 바꾼다. 배경은 새 그림 없이 `scenes/title_backdrop.gd`가 1막 1스테이지의 실제 맵(`CombatMap`)과 전사·궁수 오른쪽 대기 그림 한 장씩을 2배로 키워 어둡게(`modulate` `Color(0.38, 0.38, 0.48)`) 깐 정지 그림이다. 지형·유닛 원본이 0.5배라 2배면 텍셀이 논리 px와 1:1이다. 맵 칸 표면의 가운데를 논리 화면 가운데에 두고 정수 논리 px로 반올림한다.
 - 생성: `python3 scenes/ui/art/sources/draw_menu_art.py scenes/ui/art`가 슬라이더 그림 셋과 로고를 만든다(표준 라이브러리만, 같은 명령은 같은 파일). 규격은 `scenes/ui/art/sources/menu_art_generation.json`에 있다.
@@ -377,6 +377,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 - **초상·주사위 도트 밀도 규칙**:
   - `scenes/combat/art/dice/`의 `48×48` 원본은 `0.5배(24 논리 px)` 그대로 쓴다. `16 논리 px` 자리가 필요하면 `draw_dice.py`에 `32×32`(0.5배 = `16 논리 px`) 전용 미니 주사위 세트를 추가한다(`48×48`을 `0.33배`로 임의 축소하지 않는다).
   - 초상은 턴 순서 `32 논리 px`(0.5배), 정비·캐릭터 선택 `64 논리 px`(1텍셀 = 1 논리 px)로 고정한다.
+  - 현재 예외: 능력치·판정 아이콘은 48px 원본을 12 논리 px로 써서 1 논리 px에 4텍셀이다. 바닥 전리품 표시 아이콘은 배율 0.22(`scenes/combat/map.gd`)다. 전투 HUD 초상은 64px 프레임을 24 논리 px로 줄여 쓴다(`scenes/combat/turn_hud.gd`). 정비·캐릭터 선택 초상은 64 논리 px 1:1이다. 밀도 규칙은 [#959](https://github.com/minjunkim-labs/BGLike/issues/959)에서 정하는 중이다.
 - **흑백 명도 게이트와 어두운 적 보강**:
   - 9개 스테이지 실창 캡처를 흑백으로 바꿨을 때 `바닥 명도 < 35%`, 모든 아군·적 유닛과 격자·텍스트가 구분돼야 한다.
   - 거미류처럼 어두운 적 유닛에는 `1px` 밝은 림 또는 바닥 링 보강 규칙을 적용해 어두운 바닥에 묻히지 않게 한다.
