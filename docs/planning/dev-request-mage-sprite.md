@@ -29,7 +29,7 @@
 | 항목 | 내용 |
 |---|---|
 | 참고 이미지 | 전사·궁수의 시트(`scenes/combat/art/sources/units/`)를 화풍 참고로 함께 넣음. 기존 그림을 복제하지 않음 |
-| 유닛 가공 | 4열×3행 시트를 `normalize_units.py`로 잘라 64×64로 줄임. 픽셀을 새로 그리는 후처리는 하지 않음 |
+| 유닛 가공 | 4열×3행 시트를 `normalize_units.py`로 잘라 64×64로 줄임. 유닛별 16색 이하·1텍셀 외곽선으로 정리함([도트 규칙](../design/pixel-art.md#도트-규칙)) |
 | 생성 기록 | 유닛은 `unit_generation.json`, 소품·재질은 `world_generation.json`에 항목을 더함. `generator`에 실제 도구와 모델 이름, 날짜를 적음. 프롬프트·원본 파일 경로도 기존 항목과 같은 형식으로 남김 |
 | 권리 기록 | [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md)에 생성 도구, 날짜, 레퍼런스 게임 이미지를 넣지 않았다는 사실, 결과물에 보이지 않는 SynthID 워터마크가 들어 있다는 사실을 적음 |
 
