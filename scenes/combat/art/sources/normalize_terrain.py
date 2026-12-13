@@ -1,8 +1,9 @@
-"""Normalize generated terrain art with Pillow; no replacement art is drawn."""
+"""Normalize generated terrain art with Pillow; no replacement art is drawn. Same Pillow, same bytes (#959)."""
 import argparse
 import json
 from pathlib import Path
 from PIL import Image
+from pixel_rules import apply_palette, clean_orphans, majority_resample, outline
 
 
 def parse_hex_rgb(value: str) -> tuple[int, int, int]:
@@ -41,18 +42,48 @@ def apply_dark_tone(image: Image.Image, config: dict) -> Image.Image:
     return Image.frombytes("RGBA", rgba.size, bytes(out))
 
 
+def resample_texture(path: Path, rules: dict) -> Image.Image:
+    return majority_resample(Image.open(path).convert("RGBA"), 64, 64, rules)
+
+
+def resample_prop(path: Path, frame_size: str, rules: dict) -> Image.Image:
+    """Crop to the binary-alpha bounds, shrink with the majority rule and place on the frame (pivot unchanged)."""
+    image = Image.open(path).convert("RGBA")
+    alpha = image.getchannel("A").point(lambda value: 255 if value >= 128 else 0)
+    bounds = alpha.getbbox()
+    if bounds is None:
+        raise ValueError(f"Empty prop: {path}")
+    image.putalpha(alpha)
+    content = image.crop(bounds)
+    width, height = [int(value) * 2 for value in frame_size.split("x")]
+    scale = min((width - 8) / content.width, (height - 16) / content.height)
+    content = majority_resample(content, max(1, round(content.width * scale)),
+                                max(1, round(content.height * scale)), rules)
+    frame = Image.new("RGBA", (width, height))
+    frame.alpha_composite(content, ((width - content.width) // 2, height - 8 - content.height))
+    return frame
+
+
+def master_palette(rules: dict) -> list[tuple[int, int, int]]:
+    return [parse_hex_rgb(value) for value in rules["master_palette"]]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
-    manifest = json.loads((args.source / "world_generation.json").read_text())
+    manifest = json.loads((args.source / "world_generation.json").read_text(encoding="utf-8"))
     dark_tone = manifest["normalization"]["dark_tone"]
+    rules = manifest["normalization"]["resampling"]
+    palette = master_palette(rules)
     materials = {}
     for item in manifest["materials"]:
-        resized = Image.open(args.source / item["source_path"]).convert("RGBA").resize(
-            (64, 64), Image.Resampling.NEAREST)
-        materials[item["id"]] = apply_dark_tone(resized, dark_tone["terrain"])
+        # Textures tile seamlessly, so they get no outline; only colours and orphans are cleaned.
+        texture = apply_dark_tone(resample_texture(args.source / item["source_path"], rules), dark_tone["terrain"])
+        apply_palette(texture, palette)
+        clean_orphans(texture, rules)
+        materials[item["id"]] = texture
     atlas = Image.new("RGBA", (64 * 8, 32))
     for kind, name in enumerate(["grass", "path", "stone", "water"]):
         texture = materials[name]
@@ -88,24 +119,16 @@ def main() -> None:
     props = args.destination / "props"
     props.mkdir(parents=True, exist_ok=True)
     for item in manifest["props"]:
-        image = Image.open(args.source / item["source_path"]).convert("RGBA")
-        alpha = image.getchannel("A").point(lambda value: 255 if value >= 128 else 0)
-        bounds = alpha.getbbox()
-        if bounds is None:
-            raise ValueError("Empty prop: " + item["id"])
-        image.putalpha(alpha)
-        content = image.crop(bounds)
-        width, height = [int(value) * 2 for value in item["frame_size"].split("x")]
-        scale = min((width - 8) / content.width, (height - 16) / content.height)
-        content = content.resize((max(1, round(content.width * scale)),
-                                  max(1, round(content.height * scale))), Image.Resampling.NEAREST)
-        frame = Image.new("RGBA", (width, height))
-        frame.alpha_composite(content, ((width - content.width) // 2, height - 8 - content.height))
-        frame = apply_dark_tone(frame, dark_tone["props"])
+        frame = apply_dark_tone(resample_prop(args.source / item["source_path"], item["frame_size"], rules),
+                                dark_tone["props"])
+        apply_palette(frame, palette)
+        clean_orphans(frame, rules)
+        outline(frame, rules)
         frame.save(props / (item["id"] + ".png"))
-        assert frame.getbbox() and frame.getbbox()[3] <= height - 8
+        assert frame.getbbox() and frame.getbbox()[3] <= frame.height - 8
     print(json.dumps({"atlas": [512, 32], "logical_tile": [32, 16], "props": len(manifest["props"]),
-                      "resampling": "nearest", "alpha_threshold": 128, "dark_tone": dark_tone}))
+                      "resampling": "majority", "palette": len(palette), "alpha_threshold": 128,
+                      "dark_tone": dark_tone}))
 
 
 if __name__ == "__main__":

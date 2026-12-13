@@ -1,9 +1,13 @@
-"""Verify normalized dark-dungeon terrain and prop assets (docs/design/pixel-art.md, #912)."""
+"""Verify normalized dark-dungeon terrain and prop assets (docs/design/pixel-art.md, #912, #959)."""
 
+import importlib.util
 import json
 import math
 from pathlib import Path
 import struct
+import subprocess
+import sys
+import tempfile
 import unittest
 import zlib
 
@@ -11,6 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "scenes/combat/art"
 MANIFEST = ART / "sources/world_generation.json"
 MIN_TERRAIN_MEAN_LUMA = 0.05
+SOURCES = ART / "sources"
+OUTLINE = (9, 11, 14)
+TILE_ASSETS = ("terrain/floor_tiles", "terrain/wall", "terrain/antlion")
+NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
 def _paeth(a: int, b: int, c: int) -> int:
@@ -236,6 +244,86 @@ class NormalizeTerrainTest(unittest.TestCase):
             distance, 0.03,
             f"antlion overlay and path floor are too similar (RGB dist {distance:.4f})",
         )
+
+
+def silhouette_edge(rows: list[list[tuple[int, int, int, int]]], x0: int = 0, x1: int | None = None):
+    """Opaque pixels with a transparent 4-neighbour or the canvas edge within columns x0..x1."""
+    x1 = len(rows[0]) if x1 is None else x1
+    return [(x, y) for y, row in enumerate(rows) for x in range(x0, x1) if row[x][3] and any(
+        not (x0 <= x + dx < x1 and 0 <= y + dy < len(rows)) or not rows[y + dy][x + dx][3]
+        for dx, dy in NEIGHBORS)]
+
+
+class TerrainPixelRulesTest(unittest.TestCase):
+    """The #959 pixel rules: master palette for every asset, outline on props only."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        cls.rules = cls.manifest["normalization"]["resampling"]
+        cls.palette = {tuple(int(value[i:i + 2], 16) for i in (1, 3, 5)) for value in cls.rules["master_palette"]}
+        cls.assets = {name: read_rgba_png(ART / f"{name}.png")[2]
+                      for name in TILE_ASSETS + tuple(f"props/{item['id']}" for item in cls.manifest["props"])}
+
+    def test_master_palette_is_about_32_colours_with_the_outline(self) -> None:
+        self.assertEqual(len(self.rules["master_palette"]), len(self.palette))
+        self.assertLessEqual(len(self.palette), 32)
+        self.assertEqual(tuple(self.rules["outline"]), OUTLINE)
+        self.assertIn(OUTLINE, self.palette)
+
+    def test_every_opaque_pixel_uses_the_master_palette(self) -> None:
+        for name, rows in self.assets.items():
+            self.assertTrue({pixel[3] for row in rows for pixel in row} <= {0, 255}, name)
+            colours = {pixel[:3] for row in rows for pixel in row if pixel[3]}
+            self.assertLessEqual(colours, self.palette, f"{name}: {len(colours - self.palette)} colours off palette")
+
+    def test_props_have_the_outline_on_every_silhouette_edge(self) -> None:
+        for item in self.manifest["props"]:
+            name = f"props/{item['id']}"
+            rows = self.assets[name]
+            for x, y in silhouette_edge(rows):
+                self.assertEqual(rows[y][x][:3], OUTLINE, f"silhouette edge ({x},{y}) of {name}")
+
+    def test_tiles_have_no_outline_on_their_edges(self) -> None:
+        width = 64
+        for name in TILE_ASSETS:
+            rows = self.assets[name]
+            for x0 in range(0, len(rows[0]), width):
+                edge = silhouette_edge(rows, x0, x0 + width)
+                self.assertTrue(edge, name)
+                self.assertNotIn(OUTLINE, {rows[y][x][:3] for x, y in edge}, f"{name} tile at x={x0}")
+
+
+@unittest.skipUnless(importlib.util.find_spec("PIL"), "The asset generator requires Pillow")
+class NormalizeTerrainGeneratorTest(unittest.TestCase):
+    def test_regeneration_matches_the_committed_assets(self) -> None:
+        outputs = [f"{name}.png" for name in TILE_ASSETS] + [
+            f"props/{item['id']}.png" for item in json.loads(MANIFEST.read_text(encoding="utf-8"))["props"]]
+        with tempfile.TemporaryDirectory() as directory:
+            for run in ("first", "second"):
+                command = [sys.executable, str(SOURCES / "normalize_terrain.py"), str(SOURCES), str(Path(directory) / run)]
+                result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            for name in outputs:
+                first = (Path(directory) / "first" / name).read_bytes()
+                self.assertEqual(first, (Path(directory) / "second" / name).read_bytes(), f"not deterministic: {name}")
+                self.assertEqual(first, (ART / name).read_bytes(), f"committed asset differs from regeneration: {name}")
+
+    def test_prop_outline_does_not_grow_the_plain_resample(self) -> None:
+        from PIL import Image
+
+        sys.path.insert(0, str(SOURCES))
+        try:
+            from normalize_terrain import resample_prop
+        finally:
+            sys.path.remove(str(SOURCES))
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        for item in manifest["props"]:
+            plain = resample_prop(SOURCES / item["source_path"], item["frame_size"], manifest["normalization"]["resampling"])
+            with Image.open(ART / "props" / f"{item['id']}.png") as final:
+                alpha = final.getchannel("A")
+                self.assertEqual(alpha.getbbox(), plain.getchannel("A").getbbox(), item["id"])
+                self.assertEqual(alpha.tobytes(), plain.getchannel("A").tobytes(), item["id"])
 
 
 if __name__ == "__main__":
