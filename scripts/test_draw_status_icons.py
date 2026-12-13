@@ -101,9 +101,6 @@ class DrawStatusIconsTest(unittest.TestCase):
         self.assertEqual(re.findall(r'"(\w+)"', line.group(1)), ids())
         harmful = [icon["harmful"] for icon in record()["icons"]]
         self.assertEqual(harmful, sorted(harmful, reverse=True))
-        count = re.search(r"const HARMFUL_STATUS_COUNT: int = (\d+)", gd)
-        self.assertIsNotNone(count)
-        self.assertEqual(int(count.group(1)), harmful.count(True))
 
 
 if __name__ == "__main__":

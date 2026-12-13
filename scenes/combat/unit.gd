@@ -27,10 +27,9 @@ static var ABILITY_NAMES: Array[String] = [TranslationServer.tr("힘"), Translat
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 static var _stat_icons: Dictionary[String, Texture2D] = {}
 ## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 최대 STATUS_ICON_LIMIT개 보이고 나머지는 "+n"이다.
-## 순서는 해로운 상태(앞 HARMFUL_STATUS_COUNT개)부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
+## 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
 const STATUS_ICON_DIR: String = "res://scenes/combat/art/icons/statuses/"
 const STATUS_ICON_ORDER: Array[String] = ["stun", "fallen", "burn", "poison", "distracted", "stealth", "shield", "battle_cry"]
-const HARMFUL_STATUS_COUNT: int = 5
 const STATUS_ICON_LIMIT: int = 3
 const STATUS_ICON_SIZE: float = 8.0
 const STATUS_FONT_SIZE: int = 8
