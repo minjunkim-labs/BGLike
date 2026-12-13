@@ -351,23 +351,20 @@ func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2])
 	var origin: Vector2 = canvas * (unit.position + Vector2(-16, unit.floor_offset_y + unit.get_status_label_y() - 5))
 	var first: Vector2 = viewport.position + Vector2(padding, rise + padding)
 	var center: Vector2 = origin.clamp(first, viewport.end - popup_size - Vector2.ONE * padding)
-	# 화면 패널, 다른 대상 팝업의 상승 경로, 지금 보이는 상태 글자와 대상 자신의 상태 자리는 언제나 피한다.
+	# 화면 패널, 다른 대상 팝업의 상승 경로, 지금 보이는 상태 아이콘과 대상 자신의 상태 자리는 언제나 피한다.
 	var blocked: Array[Rect2] = obstacles.duplicate()
-	# 다른 유닛의 새 기절과 현재 화상·독을 읽을 자리는 근처에 빈 자리가 있을 때만 비워 둔다.
+	# 다른 유닛에 새 상태가 걸리면 아이콘이 생길 자리는 근처에 빈 자리가 있을 때만 비워 둔다.
 	var reserved: Array[Rect2] = []
 	# 같은 대상의 팝업은 이전 팝업 위에 순서대로 쌓는다(#260).
 	var ceiling: float = INF
 	for other: CombatUnit in _units():
-		var periodic: String = other.get_periodic_status_text()
-		var area: Rect2 = other.get_status_area(
-			tr("기절") + (" " + periodic if not periodic.is_empty() else ""), padding)
+		var area: Rect2 = other.get_status_area(padding, true)
 		if other == unit:
 			blocked.append(area)
 		else:
 			reserved.append(area)
-		var shown: String = other.get_status_text()
-		if not shown.is_empty():
-			blocked.append(other.get_status_area(shown, padding))
+		if not other.get_status_icons().is_empty():
+			blocked.append(other.get_status_area(padding))
 	for existing: Label in feedback_popups():
 		if existing == popup:
 			continue

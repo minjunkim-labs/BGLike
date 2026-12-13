@@ -608,6 +608,22 @@ func _hover_enemy_body(screen_position: Vector2) -> void:
 	_hover_cover(screen_position, world_position, found)
 
 
+## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
+func _hover_status_icons(screen_position: Vector2) -> void:
+	if get_viewport().gui_get_hovered_control() == null:
+		var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
+		for unit: CombatUnit in units:
+			if unit.hit_points > 0 and unit.is_visible_in_tree():
+				var slot: Dictionary = unit.status_slot_at(unit.to_local(world_position))
+				if not slot.is_empty():
+					var tips: PackedStringArray = []
+					for entry: Dictionary in slot["entries"]:
+						tips.append(entry["tooltip"] as String)
+					hud.show_status_tip(tips, unit.get_global_transform_with_canvas() * (slot["rect"] as Rect2))
+					return
+	hud.hide_status_tip()
+
+
 func _direct_fire_active() -> bool:
 	return (not waiting_for_start and not preparation.visible and not actions.is_over()
 		and selection.is_direct_fire_active(turns.current_unit))
@@ -725,6 +741,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not preparation.visible:
 		_hover_floor_loot(event.position)
 		_hover_enemy_body(event.position)
+		_hover_status_icons(event.position)
 	if (event is InputEventKey and event.physical_keycode == KEY_T and not preparation.visible
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()

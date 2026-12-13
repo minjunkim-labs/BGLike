@@ -26,6 +26,15 @@ static var ABILITY_NAMES: Array[String] = [TranslationServer.tr("힘"), Translat
 	TranslationServer.tr("솜씨"), TranslationServer.tr("지능"), TranslationServer.tr("의지"), TranslationServer.tr("건강")]
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 static var _stat_icons: Dictionary[String, Texture2D] = {}
+## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 최대 STATUS_ICON_LIMIT개 보이고 나머지는 "+n"이다.
+## 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
+const STATUS_ICON_DIR: String = "res://scenes/combat/art/icons/statuses/"
+const STATUS_ICON_ORDER: Array[String] = ["stun", "fallen", "burn", "poison", "distracted", "stealth", "shield", "battle_cry"]
+const STATUS_ICON_LIMIT: int = 3
+const STATUS_ICON_SIZE: float = 8.0
+const STATUS_FONT_SIZE: int = 8
+const STATUS_COUNT_FONT_SIZE: int = 6
+static var _status_icons: Dictionary[String, Texture2D] = {}
 static var _ability_mention_regex: RegEx
 
 const MOVEMENT_PER_TURN: int = 8
@@ -224,6 +233,9 @@ var is_selected: bool = false:
 var is_occluded: bool = false
 var _silhouette: Sprite2D
 var _sprite: AnimatedSprite2D
+## 상태 아이콘은 pixel_art 셰이더를 쓰는 자식에, 그 위의 "+n"과 중첩 수는 셰이더 없는 자식에 그린다.
+var _status_icon_layer: Node2D
+var _status_text_layer: Node2D
 var _attacking: bool = false
 var _art_top_y: float = -28.0
 
@@ -444,18 +456,62 @@ func get_bar_fractions() -> Vector2:
 	return Vector2(hit_points / total, shield_points / total)
 
 
-## 유닛 위에 지금 보이는 상태 글자. 기절·화상·독.
-func get_status_text() -> String:
-	return CombatStatusClock.overhead_status_text(self)
+## 유닛 위에 아이콘으로 보이는 상태 항목(#963). 각 항목은 status_entries의 id·label·tooltip을 가진다.
+func get_status_icons() -> Array[Dictionary]:
+	return CombatStatusClock.overhead_status_entries(self)
 
 
-## 상태 글자 text가 차지할 화면 영역을 padding만큼 넓힌다. 팝업 배치가 피한다.
-func get_status_area(text: String, padding: float) -> Rect2:
-	var font: Font = ThemeDB.fallback_font
-	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	var area: Rect2 = Rect2(Vector2(-width / 2.0, floor_offset_y + get_status_label_y() - font.get_ascent(10)),
-		Vector2(width, font.get_height(10)))
+## 상태 아이콘 줄의 칸. rect는 유닛 좌표(floor_offset_y 포함)이고, 아이콘 칸은 항목 하나, "+n" 칸은 숨은 항목 모두를 가진다.
+## 그리기·호버·팝업 배치가 모두 이 배치를 쓴다.
+func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	if entries.is_empty():
+		return slots
+	var shown: int = mini(entries.size(), STATUS_ICON_LIMIT)
+	var hidden: Array[Dictionary] = []
+	hidden.assign(entries.slice(shown))
+	var more: String = "+%d" % hidden.size()
+	var more_width: float = 0.0 if hidden.is_empty() else ceilf(ThemeDB.fallback_font.get_string_size(
+		more, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_FONT_SIZE).x)
+	var width: float = shown * (STATUS_ICON_SIZE + 1.0) - 1.0 + (0.0 if hidden.is_empty() else 1.0 + more_width)
+	# 아이콘 아래 1 논리px을 비우고 HP 바(get_status_label_y() + 4) 위에 둔다.
+	var top: float = floor_offset_y + get_status_label_y() - 5.0
+	var x: float = floorf(-width / 2.0)
+	for index: int in range(shown):
+		slots.append({"rect": Rect2(x, top, STATUS_ICON_SIZE, STATUS_ICON_SIZE), "entries": [entries[index]]})
+		x += STATUS_ICON_SIZE + 1.0
+	if not hidden.is_empty():
+		slots.append({"rect": Rect2(x, top, more_width, STATUS_ICON_SIZE), "entries": hidden, "text": more})
+	return slots
+
+
+## 상태 아이콘 줄이 차지할 화면 영역을 padding만큼 넓힌다. 팝업 배치가 피한다.
+## with_new_status면 상태 하나가 새로 걸렸을 때의 영역이다(새 아이콘 또는 "+n"이 생길 자리). 아이콘이 없으면 빈 Rect2다.
+func get_status_area(padding: float, with_new_status: bool = false) -> Rect2:
+	var entries: Array[Dictionary] = get_status_icons()
+	if with_new_status:
+		entries.resize(mini(entries.size() + 1, STATUS_ICON_ORDER.size()))
+	var slots: Array[Dictionary] = get_status_layout(entries)
+	if slots.is_empty():
+		return Rect2()
+	var area: Rect2 = slots[0]["rect"]
+	for slot: Dictionary in slots:
+		area = area.merge(slot["rect"])
 	return (get_global_transform_with_canvas() * area).grow(padding)
+
+
+## local_point(유닛 좌표) 아래 상태 아이콘 칸. 없으면 빈 Dictionary다. "+n" 칸은 숨은 상태 모두를 가진다.
+func status_slot_at(local_point: Vector2) -> Dictionary:
+	for slot: Dictionary in get_status_layout(get_status_icons()):
+		if (slot["rect"] as Rect2).has_point(local_point):
+			return slot
+	return {}
+
+
+static func status_icon(status_id: String) -> Texture2D:
+	if not _status_icons.has(status_id):
+		_status_icons[status_id] = load("%s%s.png" % [STATUS_ICON_DIR, status_id]) as Texture2D
+	return _status_icons[status_id]
 
 
 func get_status_count(kind_name: String) -> int:
@@ -464,10 +520,6 @@ func get_status_count(kind_name: String) -> int:
 		if effect.kind == kind_name:
 			count += 1
 	return count
-
-
-func get_periodic_status_text() -> String:
-	return CombatStatusClock.overhead_periodic_text(self)
 
 
 func is_boss() -> bool:
@@ -712,6 +764,15 @@ func _ready() -> void:
 	outline.shader = preload("res://scenes/combat/art/unit_outline.gdshader")
 	_silhouette.material = outline
 	add_child(_silhouette)
+	_status_icon_layer = Node2D.new()
+	_status_icon_layer.name = "StatusIcons"
+	_status_icon_layer.material = _sprite.material
+	_status_icon_layer.draw.connect(_draw_status_icons)
+	add_child(_status_icon_layer)
+	_status_text_layer = Node2D.new()
+	_status_text_layer.name = "StatusText"
+	_status_text_layer.draw.connect(_draw_status_text)
+	add_child(_status_text_layer)
 	_sprite.frame_changed.connect(_sync_sprite)
 	_sprite.animation_changed.connect(_sync_sprite)
 	_sprite.animation_finished.connect(func() -> void:
@@ -779,11 +840,33 @@ func _draw() -> void:
 	draw_rect(Rect2(-8, status_y + 5, 16.0 * fractions.x, 2), HEAL_COLOR)
 	if shield_points > 0:
 		draw_rect(Rect2(-8 + 16.0 * fractions.x, status_y + 5, 16.0 * fractions.y, 2), SHIELD_COLOR)
-	var status: String = get_status_text()
-	if not status.is_empty():
-		var font: Font = ThemeDB.fallback_font
-		var width: float = font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		draw_string(font, Vector2(-width / 2.0, status_y), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, WEAPON_COLOR)
+	_status_icon_layer.queue_redraw()
+	_status_text_layer.queue_redraw()
 	draw_polyline(PackedVector2Array([Vector2(-9, 0), Vector2(0, 4), Vector2(9, 0)]),
 		ALLY_COLOR if is_ally else ENEMY_COLOR)
 	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_status_icons() -> void:
+	for slot: Dictionary in get_status_layout(get_status_icons()):
+		if not slot.has("text"):
+			_status_icon_layer.draw_texture_rect(status_icon(slot["entries"][0]["id"]), slot["rect"], false)
+
+
+## 화상·독 중첩 수(2 이상)는 아이콘 오른쪽 아래에, 숨은 상태 수는 "+n"으로 그린다.
+func _draw_status_text() -> void:
+	var font: Font = ThemeDB.fallback_font
+	for slot: Dictionary in get_status_layout(get_status_icons()):
+		var rect: Rect2 = slot["rect"]
+		var text: String = slot.get("text", "")
+		var size: int = STATUS_FONT_SIZE
+		var at: Vector2 = Vector2(rect.position.x, rect.end.y - 1.0)
+		if text.is_empty():
+			var count: int = int(slot["entries"][0].get("count", 0))
+			if count < 2:
+				continue
+			text = str(count)
+			size = STATUS_COUNT_FONT_SIZE
+			at = Vector2(rect.end.x - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 1.0, rect.end.y + 1.0)
+		_status_text_layer.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 2, OUTLINE_COLOR)
+		_status_text_layer.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, WEAPON_COLOR)

@@ -538,7 +538,8 @@ func _test_fallen_fog() -> void:
 func _test_status_text() -> void:
 	var f: Fixture = _fixture()
 	f.units[0].fallen = true
-	_check(f.units[0].get_status_text().contains("넘어짐"), "넘어짐을 상태 글자에 보임")
+	_check(f.units[0].get_status_icons().any(func(entry: Dictionary) -> bool: return entry["id"] == "fallen"),
+		"넘어짐을 상태 아이콘으로 보임")
 
 
 ## 저장: 기름 장판, 넘어짐, 미끌거림 기록, 기름병 횟수가 왕복하고, 기름 DC가 4가 아니면 거부한다.
