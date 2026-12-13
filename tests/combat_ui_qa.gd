@@ -64,6 +64,7 @@ func _run() -> void:
 		"전제조건: 3-3의 전사·궁수·보스")
 	ScriptedDice.arrange_turns(battle.get("turns") as CombatTurns, units, [warrior, archer, units[2]])
 	await _passive_slot(warrior, archer)
+	await _tooltip_and_name(warrior)
 	await _skill_slots(warrior)
 	await _shield_bar(warrior)
 	await _number_colors(warrior, archer)
@@ -79,6 +80,48 @@ func _capture(label: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	_check(root.get_texture().get_image().save_png(output.path_join(label + ".png")) == OK, "캡처 저장: " + label)
+
+
+## #964: 스킬 호버 설명은 화면 안·최대 폭 안에서 어절 사이로만 줄을 나눈다. 칸보다 긴 이름은 "…"로 줄이고 호버에 전체 이름을 보인다.
+func _tooltip_and_name(warrior: CombatUnit) -> void:
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var tooltip_label: RichTextLabel = tooltip.get("_label") as RichTextLabel
+	var viewport: Rect2 = root.get_visible_rect()
+	hud.show_unit(warrior)
+	hud.refresh_actions(actions, "attack", warrior)
+	await create_timer(0.2).timeout
+	await _hover((hud.get("_actions") as Dictionary)["cross_slash"] as Control)
+	var skill_rect: Rect2 = tooltip.get_global_rect()
+	_check(tooltip.visible and viewport.encloses(skill_rect) and skill_rect.size.x <= HoverTooltip.MAX_WIDTH,
+		"스킬 호버 설명이 화면 안·최대 폭 안: %s" % skill_rect)
+	await _capture("skill-tooltip-%dx%d" % [root.size.x, root.size.y])
+	# fixture: 지금 데이터에는 이름 칸을 넘는 유닛 이름이 없어 표시 글자만 길게 바꾼다.
+	var long_name: String = "아주 긴 이름을 가진 고철로봇-3000 개량형"
+	hud.unit_label.text = long_name
+	await create_timer(0.2).timeout
+	_check(HoverTooltip.is_trimmed(hud.unit_label), "긴 유닛 이름은 \"…\"로 줄임")
+	await _hover(hud.unit_label)
+	var name_rect: Rect2 = tooltip.get_global_rect()
+	_check(tooltip.visible and viewport.encloses(name_rect)
+		and tooltip_label.get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") == long_name
+		and is_equal_approx(name_rect.position.y, hud.unit_label.get_global_rect().end.y + 4.0),
+		"줄인 이름은 이름 바로 아래 호버 설명에 전체 이름: %s" % name_rect)
+	await _capture("trimmed-name-%dx%d" % [root.size.x, root.size.y])
+	hud.show_unit(warrior)
+
+
+func _hover(control: Control) -> void:
+	var event: InputEventMouseMotion = InputEventMouseMotion.new()
+	event.position = root.get_final_transform() * control.get_global_rect().get_center()
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	# 설명은 0.5초 뒤에 뜬다. 화면 밖 실행은 프레임이 느려 고정 대기 대신 뜰 때까지(최대 3초) 기다린다.
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var waited: int = Time.get_ticks_msec()
+	await create_timer(0.6).timeout
+	while not tooltip.visible and Time.get_ticks_msec() - waited < 3000:
+		await process_frame
+	await create_timer(0.1).timeout
 
 
 ## 항목 1: 패시브 칸은 스킬 버튼보다 왼쪽에 있고, 팔랑크스는 인접 아군이 있을 때만 강조된다.

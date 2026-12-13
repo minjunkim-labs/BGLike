@@ -52,6 +52,7 @@ func _run() -> void:
 	_check_hud_variations(theme)
 	_check_menu_theme(theme)
 	_check_notices()
+	await _check_tooltip_bounds(theme)
 	await _check_text_layout()
 	_finish()
 
@@ -416,6 +417,90 @@ func _check_prep_focus(preparation: CombatPreparation) -> void:
 		"정비 진행 버튼은 AccentButton")
 	_check(preparation.run_track_label != null and preparation.run_track_label.text == "1막 ●-○-◇",
 		"정비 헤더에 3단계 진행 트랙: %s" % (preparation.run_track_label.text if preparation.run_track_label else ""))
+
+
+## #964: 화면 네 모서리의 대상, 화면보다 넓고 높은 설명, place가 화면 밖을 돌려줘도 설명은 부모 안에 있고
+## 최대 폭·높이를 넘지 않는다. 줄은 어절 사이에서만 나눈다. "…"로 줄인 글자만 전체 글을 띄운다.
+func _check_tooltip_bounds(theme: Theme) -> void:
+	for window: Vector2i in TEXT_WINDOWS:
+		root.size = window
+		var screen: Control = Control.new()
+		screen.theme = theme
+		screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		root.add_child(screen)
+		var tooltip: HoverTooltip = HoverTooltip.new()
+		screen.add_child(tooltip)
+		var target: Button = HoverTooltip.HoverButton.new()
+		screen.add_child(target)
+		target.size = Vector2(36, 36)
+		tooltip.attach(target)
+		await process_frame
+		var bounds: Rect2 = screen.get_global_rect().grow(-4)
+		var wide: String = " ".join(_repeat("판정 없이 밀림을 확인합니다.", 12))
+		var texts: Dictionary = {"짧은 설명": "확인", "넓은 설명": wide, "넓고 높은 설명": "\n".join(_repeat(wide, 20))}
+		var places: Dictionary = {"기본 자리": Callable(), "화면 밖 자리": func(_t: Control, _s: Vector2) -> Vector2: return Vector2(-900, 900)}
+		for place: String in places:
+			tooltip.place = places[place]
+			for text: String in texts:
+				for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+					var label: String = "%s %s %s %s" % [window, place, text, corner]
+					target.position = bounds.position + (bounds.size - target.size) * corner
+					target.tooltip_text = texts[text]
+					target.mouse_entered.emit()
+					tooltip.call("_update")
+					await process_frame
+					tooltip.call("_update")
+					var rect: Rect2 = tooltip.get_global_rect()
+					_check(tooltip.visible and bounds.encloses(rect), "%s: 설명이 화면 안 %s / %s" % [label, rect, bounds])
+					_check(rect.size.x <= HoverTooltip.MAX_WIDTH and rect.size.y <= HoverTooltip.MAX_HEIGHT,
+						"%s: 설명이 최대 폭·높이 안 %s" % [label, rect.size])
+					_check(_breaks_between_words(tooltip.get("_label") as RichTextLabel), "%s: 어절 사이에서만 줄바꿈" % label)
+					target.mouse_exited.emit()
+		# #964 관찰: 스킬 설명 끝 어절이 혼자 다음 줄로 넘어갔다("확/인"). 마지막 두 어절은 함께 넘어간다.
+		target.tooltip_text = "지금 사용 불가: 사거리 또는 대상 조건을 확인"
+		target.mouse_entered.emit()
+		tooltip.call("_update")
+		var orphan: RichTextLabel = tooltip.get("_label") as RichTextLabel
+		var last: Vector2i = orphan.get_line_range(orphan.get_line_count() - 1)
+		_check(orphan.get_line_count() > 1 and " " in orphan.get_parsed_text().substr(last.x, last.y - last.x).strip_edges(),
+			"%s: 줄바꿈한 설명의 마지막 줄은 두 어절 이상: %s" % [window, orphan.get_parsed_text()])
+		target.mouse_exited.emit()
+		var name_label: Label = Label.new()
+		name_label.text = "아주 긴 이름의 유닛"
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		screen.add_child(name_label)
+		name_label.size.x = 40.0
+		tooltip.place = Callable()
+		tooltip.attach(name_label)
+		name_label.mouse_entered.emit()
+		tooltip.call("_update")
+		_check(name_label.mouse_filter == Control.MOUSE_FILTER_PASS and name_label.tooltip_text.is_empty() and tooltip.visible
+			and (tooltip.get("_label") as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") == name_label.text,
+			"%s: \"…\"로 줄인 이름은 호버에 전체 이름을 보이고 엔진 기본 툴팁은 쓰지 않음" % window)
+		name_label.mouse_exited.emit()
+		name_label.size.x = 200.0
+		name_label.mouse_entered.emit()
+		tooltip.call("_update")
+		_check(not tooltip.visible, "%s: 줄이지 않은 이름은 호버 설명 없음" % window)
+		screen.free()
+
+
+func _repeat(text: String, count: int) -> PackedStringArray:
+	var parts: PackedStringArray = []
+	for index: int in range(count):
+		parts.append(text)
+	return parts
+
+
+# 자동 줄바꿈한 줄의 앞 글자가 공백이나 줄바꿈 바로 뒤에 있다(한글 어절 가운데서 나누지 않음).
+func _breaks_between_words(label: RichTextLabel) -> bool:
+	var text: String = label.get_parsed_text()
+	for line: int in range(1, label.get_line_count()):
+		var start: int = label.get_line_range(line).x
+		if not text[start - 1] in [" ", "\n"]:
+			push_error("%d번째 줄이 어절 가운데서 시작: %s|%s" % [line + 1, text.substr(maxi(start - 6, 0), 6), text.substr(start, 6)])
+			return false
+	return true
 
 
 ## seam E: 호버 설명과 결과 창에서도 글자가 잘리거나 겹치지 않는다.

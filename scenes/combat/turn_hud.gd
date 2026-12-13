@@ -385,6 +385,7 @@ func _ready() -> void:
 	_configure_end_and_stand()
 	_configure_combat_log()
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
+	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.max_width = TOOLTIP_MAX_WIDTH
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
@@ -393,7 +394,7 @@ func _ready() -> void:
 				($OrderScroll as Control).get_global_rect().end.y,
 				top_left_badge.get_global_rect().end.y)
 			return Vector2(left, top_end + TOOLTIP_GAP)
-		if ability_grid.is_ancestor_of(target):
+		if ability_grid.is_ancestor_of(target) or target == unit_label:
 			var rect: Rect2 = target.get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
@@ -554,7 +555,9 @@ func _configure_unit_card() -> void:
 	header_right.add_child(title_row)
 	unit_label.reparent(title_row)
 	unit_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	unit_label.clip_text = true
+	# 긴 이름은 "…"로 줄이고 마우스를 올리면 전체 이름을 보인다(#964).
+	unit_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_tooltip.attach(unit_label)
 	stats_toggle_button.name = "StatsToggle"
 	stats_toggle_button.text = tr("능력치 ▾")
 	stats_toggle_button.focus_mode = Control.FOCUS_NONE
