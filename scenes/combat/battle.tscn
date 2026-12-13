@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat/battle.gd" id="1_battle"]
 [ext_resource type="TileSet" path="res://scenes/combat/floor_tiles.tres" id="3_floor"]
@@ -20,14 +20,18 @@
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="17_pause"]
 [ext_resource type="Script" path="res://scenes/combat/camera.gd" id="18_camera"]
 [ext_resource type="Theme" path="res://scenes/ui_theme.tres" id="20_theme"]
+[ext_resource type="Shader" path="res://scenes/combat/art/vignette.gdshader" id="21_vignette"]
 
 [sub_resource type="Gradient" id="Gradient_order_fade"]
-colors = PackedColorArray(0.08, 0.11, 0.15, 1, 0.08, 0.11, 0.15, 0)
+colors = PackedColorArray(0.050980393, 0.05882353, 0.078431375, 1, 0.050980393, 0.05882353, 0.078431375, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_order_fade"]
 gradient = SubResource("Gradient_order_fade")
 width = 24
 height = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = ExtResource("21_vignette")
 
 [node name="Battle" type="Node2D"]
 y_sort_enabled = true
@@ -47,6 +51,16 @@ position_smoothing_enabled = false
 script = ExtResource("18_camera")
 
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Vignette" type="ColorRect" parent="UI"]
+material = SubResource("ShaderMaterial_vignette")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="TurnHud" type="Control" parent="UI"]
 layout_mode = 3

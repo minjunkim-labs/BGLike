@@ -41,6 +41,8 @@ const ROCK_MOVE_TIME: float = 0.14
 const ROCK_TILT_TIME: float = 0.07
 const ROCK_SHAKE_TIME: float = 0.035
 const IMPACT_FADE_TIME: float = 0.3
+## 맵 바깥 색(project.godot default_clear_color, #961).
+const OUTER_COLOR: Color = Color("0d0f14")
 ## 발밑 칸 표시의 색·채움 알파와 나타남의 기본 시간(초). 시간은 쓸 때 전체 속도 계수로 늘린다(#516 1절).
 const TURN_TILE_COLOR: Color = Color("f4cf69")
 const TURN_TILE_FILL_ALPHA: float = 0.25
@@ -886,6 +888,9 @@ static func _height_art_for(floor_texture: Texture2D, size: Vector2i, rise: int,
 						color = color.darkened((0.44 if direction > 0 else 0.22) + minf(depth * 0.003, 0.12))
 						if depth % (size.y / 2) == 0:
 							color = color.darkened(0.25)
+						# 맵 아래 기초면은 바깥 색으로 사라진다(#961). 안쪽 칸의 기초면은 앞 칸이 덮는다.
+						if foundation > 0 and depth >= rise:
+							color = color.lerp(OUTER_COLOR, float(depth - rise + 1) / foundation)
 						image.set_pixel(left + x, y, color)
 	image.blend_rect(floor_image, Rect2i(Vector2i.ZERO, Vector2i(size.x * 8, size.y)), Vector2i(0, maxi(-rise, 0)))
 	var detail: ShaderMaterial = ShaderMaterial.new()

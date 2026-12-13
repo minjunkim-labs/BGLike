@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[5]
 SOURCE = ROOT / "scenes/combat/art/units/warrior/idle/right/000.png"
 SIZE = 256
 FILL = 224  # the sprite fits in FILL x FILL, leaving a margin inside the icon
-BACKGROUND = (20, 28, 38, 255)  # project.godot default_clear_color (0.08, 0.11, 0.15)
+BACKGROUND = (13, 15, 20, 255)  # project.godot default_clear_color #0D0F14 (#961)
 
 
 def read_rgba(path):
