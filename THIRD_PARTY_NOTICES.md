@@ -3,7 +3,7 @@
 자체 코드의 권리 방침은 [COPYRIGHT](COPYRIGHT.md)에 있습니다.
 외부 구성 요소에는 해당 권리자의 라이선스가 적용됩니다. 이 문서가 그 조건을 변경하지 않습니다.
 
-확인 기준: 2026-11-17의 추적 파일과 Git 기여 기록(효과음 표는 2026-11-18 #627). 출시 패키지의 전체 고지를 완료했다는 뜻은 아닙니다.
+확인 기준: 2026-12-13의 추적 파일과 Git 기여 기록(효과음 표는 2026-11-18 #627). 출시 패키지의 전체 고지를 완료했다는 뜻은 아닙니다.
 
 ## 엔진과 개발 도구
 
@@ -43,6 +43,8 @@ SRD 5.1은 CC-BY-4.0과 OGL 1.0a 중 하나를 고를 수 있습니다. BGLike�
 | `scenes/combat/art/icons/items/*.png`, `scenes/combat/art/sources/icons/draw_item_icons.py`, `scenes/combat/art/sources/icons/item_icon_generation.json` | 2026-10-21 [#224](https://github.com/minjunkim-labs/BGLike/issues/224)의 임시 아이템 아이콘4종(검·활·방어구·물약). 2026-11-15 [#575](https://github.com/minjunkim-labs/BGLike/issues/575)에서 기름병 아이콘 `oil_bottle.png`를 같은 스크립트로 더함. 2026-11-16 [#577](https://github.com/minjunkim-labs/BGLike/issues/577)에서 물약 칸용 작은 아이콘 `oil_bottle_pip.png`를 더함. `scenes/combat/art/sources/icons/draw_item_icons.py`가 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 설명문·팔레트·규격은 `scenes/combat/art/sources/icons/item_icon_generation.json`에 기록했습니다. 생성 모델·외부 이미지·레퍼런스 게임 이미지를 입력하지 않았습니다. 팔레트는 위 유닛 프레임에서 추출했습니다. |
 | `icon.png`, `scenes/combat/art/sources/icons/draw_app_icon.py` | 2026-12-09 [#901](https://github.com/minjunkim-labs/BGLike/issues/901)의 앱 아이콘(256×256)과 부팅 스플래시 이미지. `draw_app_icon.py`가 저장소의 전사 대기 프레임 `scenes/combat/art/units/warrior/idle/right/000.png`(위 유닛 행의 자산)를 정수 배로 키워 배경색 위에 놓은 파생물 | 표준 라이브러리 Python 코드이며 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 새 외부 이미지·생성 모델·레퍼런스 게임 이미지를 입력하지 않았습니다. 권리 상태는 입력인 전사 프레임 행을 따릅니다. 최종 아트 승인은 별도입니다. |
 | `scenes/combat/art/dice/*.png`, `docs/design/combat/images/dice_states.png`, `scenes/combat/art/sources/dice/draw_dice.py`, `scenes/combat/art/sources/dice/dice_generation.json` | 2026-11-16 [#519](https://github.com/minjunkim-labs/BGLike/issues/519)의 판정 주사위 상태 그림(d4~d20 × 굴리는 중·성공·실패·절대성공·절대실패 30개와 액체 마스크 6개, 48×48)과 비교 시트. `draw_dice.py`가 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 설명문·팔레트·규격은 `scenes/combat/art/sources/dice/dice_generation.json`에 기록했습니다. 생성 모델·외부 이미지·레퍼런스 이미지·Baldur's Gate 3의 자산을 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
+| `scenes/combat/art/effects/{stun,burn,poison,fallen,ignite}/*.png`, `scenes/combat/art/sources/effects/draw_status_effects.py`, `scenes/combat/art/sources/effects/status_effect_generation.json` | 2026-11-18 [#635](https://github.com/minjunkim-labs/BGLike/issues/635)의 상태 이상 효과(기절·화상·독·넘어짐·점화, 64×64). `draw_status_effects.py`가 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 규격은 `status_effect_generation.json`에 기록했습니다. 팔레트는 `draw_skill_effects.py`에서 가져왔습니다. 생성 모델·외부 이미지·외부 이펙트 모음(pixelfx는 비교만 하고 쓰지 않음)·레퍼런스 게임 이미지를 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. |
+| `scenes/combat/art/icons/stats/*.png`, `scenes/combat/art/sources/icons/draw_stat_icons.py` | 2026-11-30 [#824](https://github.com/minjunkim-labs/BGLike/issues/824)의 전투 능력 수치 아이콘 5종(HP·AC·공격·사거리·이동력, 48×48). `draw_stat_icons.py`가 표준 라이브러리 Python 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 윤곽(`#090B0E`)과 설계 격자는 `draw_ability_icons.py`와 같게 따릅니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 생성 모델·외부 이미지·레퍼런스 게임 이미지를 입력하지 않았습니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
 | `docs/design/combat/images/combat_ui_archer_turn.png` | `e89cf19`의 전투 기획 문서에 포함된 화면 참고 이미지 | 정이건의 기여 기록을 확인했습니다. 별도의 외부 원본 출처는 기록돼 있지 않습니다. |
 | `docs/design/combat/images/combat_ui_reaction.png` | 같은 기획 문서의 화면 참고 이미지 | 같은 기준을 적용합니다. |
 | `docs/design/combat/images/combat_ui_warrior_turn.png` | 같은 기획 문서의 화면 참고 이미지 | 같은 기준을 적용합니다. |
@@ -95,7 +97,7 @@ Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습
 
 | 파일 | 원본·용도 | 조건과 출처 |
 | --- | --- | --- |
-| `scenes/ui/art/frames/panel.png`, `accent_panel.png`, `button.png` | 프로젝트 자체 제작 9-slice UI 프레임 3종(16×16). `scenes/ui/art/sources/draw_ui_frames.py`가 코드로 픽셀을 찍어 만든 자체 제작물. 색은 `scenes/ui_theme.tres`의 modulate로 정함 | 규격은 `scenes/ui/art/sources/ui_frame_generation.json`에 기록했습니다. 생성 모델·외부 이미지·글꼴을 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
+| `scenes/ui/art/frames/panel.png`, `accent_panel.png`, `button.png`, `button_hover.png`, `button_pressed.png`, `button_disabled.png`, `slot_inset.png` | 프로젝트 자체 제작 9-slice UI 프레임(16×16). `scenes/ui/art/sources/draw_ui_frames.py`가 코드로 픽셀을 찍어 만든 자체 제작물. 2026-12-08 [#917](https://github.com/minjunkim-labs/BGLike/issues/917)부터 색을 PNG에 직접 찍고 변형 `button_hover.png`·`button_pressed.png`·`button_disabled.png`·`slot_inset.png`를 더함 | 규격은 `scenes/ui/art/sources/ui_frame_generation.json`에 기록했습니다. 생성 모델·외부 이미지·글꼴을 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
 | `scenes/ui/art/frames/slider_track.png`, `slider_grabber.png`, `slider_grabber_highlight.png`, `scenes/ui/art/title/logo.png`, `scenes/ui/art/sources/draw_menu_art.py`, `scenes/ui/art/sources/menu_art_generation.json` | 2026-11-16 [#557](https://github.com/minjunkim-labs/BGLike/issues/557)의 볼륨 슬라이더 막대·손잡이 3종(8×8, 8×12)과 임시 이름 `BGLike`의 도트 로고(108×24). `draw_menu_art.py`가 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 규격·팔레트·글자 모양은 `scenes/ui/art/sources/menu_art_generation.json`에 기록했습니다. 생성 모델·외부 이미지·글꼴을 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 타이틀 배경은 새 그림 파일 없이 기존 전투 지형·유닛 자산을 런타임에 조합하므로 따로 적지 않습니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
 
 ## 새 자산과 출시 전 확인
