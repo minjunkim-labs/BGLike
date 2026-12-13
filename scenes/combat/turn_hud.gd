@@ -176,8 +176,8 @@ const DOCK_MAX_SLOTS: int = 16
 const HOTKEY_MAX: int = 9
 ## 한 전투의 기록 상한(#962). 넘으면 오래된 줄부터 버린다.
 const LOG_MAX_LINES: int = 200
-## 접힌 기록(지난·이번 라운드, 3줄)의 높이.
-const LOG_COLLAPSED_HEIGHT: float = 44.0
+## 접힌 기록(지난·이번 라운드)이 한 번에 보이는 줄 수.
+const LOG_COLLAPSED_LINES: int = 3
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 218)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -140.0
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
@@ -215,6 +215,8 @@ var _log_lines: Array[String] = []
 var _log_rounds: Array[int] = []
 var _log_expanded: bool = false
 var _log_hovered: bool = false
+## 기록 높이를 줄 높이의 배수로 맞춰 맨 윗줄이 반쯤 잘리지 않게 한다.
+var _log_line_height: float = 13.0
 var _turns: CombatTurns
 var _stats_expanded: bool = false
 var _current_act: int = 1
@@ -636,6 +638,8 @@ func _configure_combat_log() -> void:
 	message_label.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
 	message_label.add_theme_constant_override("shadow_offset_x", 1)
 	message_label.add_theme_constant_override("shadow_offset_y", 1)
+	_log_line_height = (message_label.get_theme_font("normal_font").get_height(message_label.get_theme_font_size("normal_font_size"))
+		+ message_label.get_theme_constant("line_separation"))
 	log_toggle_button.name = "LogToggle"
 	log_toggle_button.text = "≡"
 	log_toggle_button.accessibility_name = tr("전투 로그 펼치기")
@@ -663,8 +667,12 @@ func _log_round() -> int:
 
 func _refresh_log_position() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
+	var open: bool = _log_expanded or _log_hovered
 	var bottom: float = -68.0 if stand_button.visible else -51.0
-	var height: float = bottom - LOG_EXPANDED_TOP if _log_expanded or _log_hovered else LOG_COLLAPSED_HEIGHT
+	var lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height) if open else float(LOG_COLLAPSED_LINES)
+	var height: float = lines * _log_line_height
+	# 접힌 기록은 판 없이 글자만 보이도록 스크롤 막대를 숨긴다. 휠 스크롤은 그대로 된다.
+	message_label.get_v_scroll_bar().modulate.a = 1.0 if open else 0.0
 	# 최소 크기를 먼저 바꿔야 접을 때 이전 높이로 늘어난 채 남지 않는다.
 	# 빈 패널은 여백이 없으므로 글자 칸과 ≡ 버튼(18, 간격 4)이 폭 226을 채운다.
 	message_label.custom_minimum_size = Vector2(204.0, height)
