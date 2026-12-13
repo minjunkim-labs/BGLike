@@ -1516,8 +1516,20 @@ func _test_log_and_status() -> void:
 	units[2].fallen = false
 	units[2].stealthed = true
 	hud.show_unit(units[2])
-	_check("은신" in hud.status_text() and "은신" in units[2].get_status_text(),
-		"은신은 유닛 정보 상태 줄과 유닛 위 상태 글자에 보임")
+	_check("은신" in hud.status_text()
+		and units[2].get_status_icons().any(func(entry: Dictionary) -> bool: return entry["id"] == "stealth"),
+		"은신은 유닛 정보 상태 줄과 유닛 위 상태 아이콘에 보임")
+	# 상태 아이콘에 마우스를 올리면 그 상태 설명이 뜨고, 벗어나면 사라진다(#963).
+	var stealth_rect: Rect2 = Rect2()
+	for slot: Dictionary in units[2].get_status_layout(units[2].get_status_icons()):
+		if slot["entries"][0]["id"] == "stealth":
+			stealth_rect = slot["rect"]
+	var stealth_point: Vector2 = units[2].get_global_transform_with_canvas() * stealth_rect.get_center()
+	battle.call("_hover_status_icons", stealth_point)
+	var stealth_tip: String = hud.status_tip_text()
+	battle.call("_hover_status_icons", units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + 6))
+	_check(stealth_tip.begins_with("은신") and hud.status_tip_text().is_empty(),
+		"상태 아이콘 호버 설명은 아이콘 위에서만 보임: %s" % stealth_tip)
 	units[2].stealthed = false
 	# 넘어진 아군은 턴 종료 위의 일어나기 버튼으로 이동력 절반을 내고 일어난다(#500 2a 설계 결정 5).
 	var standing: CombatUnit = actions.turns.current_unit

@@ -223,6 +223,10 @@ var _tip_actions: CombatActions
 var _tip_actor: CombatUnit
 var _cover_tooltip: PanelContainer
 var _cover_tooltip_label: Label
+## 유닛 위 상태 아이콘 호버 설명(#963). 아이콘은 전장에 그리므로 battle이 그 화면 영역에 이 빈 Control을 옮기고,
+## HUD 툴팁(HoverTooltip)과 같은 지연·모양으로 띄운다.
+var _status_tip_anchor: Control = Control.new()
+var _status_tooltip: HoverTooltip = HoverTooltip.new()
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
 ## 반사신경 비모달 안내 배너(#824). 맵 클릭을 막지 않고 후보 칸 선택과 넘기기를 안내한다.
 var reflex_banner: PanelContainer = PanelContainer.new()
@@ -415,6 +419,16 @@ func _ready() -> void:
 	_cover_tooltip_label.add_theme_color_override("font_color", Color("ff8a80"))
 	_cover_tooltip.add_child(_cover_tooltip_label)
 	add_child(_cover_tooltip)
+	_status_tip_anchor.name = "StatusTipAnchor"
+	_status_tip_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_tip_anchor.focus_mode = Control.FOCUS_NONE
+	add_child(_status_tip_anchor)
+	_status_tooltip.name = "StatusTooltip"
+	_status_tooltip.max_width = TOOLTIP_MAX_WIDTH
+	_status_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
+	_status_tooltip.format = func(target: Control) -> String: return target.get_meta(&"tooltip_bbcode", "") as String
+	add_child(_status_tooltip)
+	_status_tooltip.attach(_status_tip_anchor)
 	end_button.pressed.connect(func() -> void: end_turn_requested.emit())
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	_build_staging()
@@ -1153,6 +1167,31 @@ func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF) -
 func hide_cover_reason() -> void:
 	if _cover_tooltip != null:
 		_cover_tooltip.visible = false
+
+
+## 상태 아이콘 칸(screen_rect, 화면 좌표)의 설명들을 띄운다. 설명마다 첫 줄을 강조한다(HUD 툴팁과 같은 색).
+func show_status_tip(tips: PackedStringArray, screen_rect: Rect2) -> void:
+	var text: String = "\n".join(tips)
+	if _status_tip_anchor.tooltip_text == text and _status_tip_anchor.get_global_rect() == screen_rect:
+		return
+	hide_status_tip()
+	_status_tip_anchor.global_position = screen_rect.position
+	_status_tip_anchor.size = screen_rect.size
+	_status_tip_anchor.tooltip_text = text
+	_status_tip_anchor.set_meta(&"tooltip_bbcode", "\n".join(Array(tips).map(
+		func(tip: String) -> String: return HoverTooltip.headed(tip))))
+	_status_tip_anchor.mouse_entered.emit()
+
+
+func hide_status_tip() -> void:
+	if not _status_tip_anchor.tooltip_text.is_empty():
+		_status_tip_anchor.mouse_exited.emit()
+		_status_tip_anchor.tooltip_text = ""
+
+
+## 지금 띄웠거나 띄우려고 기다리는 상태 아이콘 설명. 없으면 빈 글이다.
+func status_tip_text() -> String:
+	return _status_tip_anchor.tooltip_text
 
 
 func refresh(turns: CombatTurns, has_available_action: bool) -> void:

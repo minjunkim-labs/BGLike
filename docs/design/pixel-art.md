@@ -209,6 +209,37 @@ python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/
 
 2026-10-21 실제 1-1 전투 위에 아이콘을 놓고 원본 Viewport를 저장했다. [1280×720](images/item_icons_capture_1280x720.png)에서는 네 아이콘이 윤곽과 색으로 구분된다. [640×360](images/item_icons_capture_640x360.png)에서도 구분되지만 활시위와 1px 하이라이트 일부가 사라진다. 캡처의 글자 행은 검수용 배치다. 제품 화면 배치가 아니다.
 
+## 상태 아이콘 (#963)
+
+[#963](https://github.com/minjunkim-labs/BGLike/issues/963), 2026-12-13: 유닛 머리 위 상태 표시를 글자에서 아이콘으로 바꾼다. 표시 규칙(자리·최대 3개와 `+n`·순서·호버)은 [전투 화면 정보 정리](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 있다. 아래는 그림 규칙이다.
+
+- 밀도: 16×16 RGBA 원본을 최종 크기로 찍고 0.5배(8 논리px)로 표시한다. [도트 규칙](#도트-규칙)의 밀도와 같아 1280×720에서 텍셀 1개가 창 1px이다. 축소·재표본화를 하지 않는다. 표시는 `pixel_art.tres`를 쓰는 자식 노드(`StatusIcons`)가 맡아 배율 3에서도 텍셀 폭이 고르다.
+- 외곽선: 모양의 비어 있는 4방향 이웃 1px을 `#090B0E`로 칠한다. [상태 이상 효과](#상태-이상-효과-635)와 같은 방식이다. 16px에서는 능력치 아이콘의 2px 윤곽이 모양을 덮으므로 쓰지 않는다.
+- 광원: 왼쪽 위. 밝음·중간·어두움 세 단계에 외곽선을 더해 아이콘마다 4색이다.
+- 팔레트: 효과가 있는 상태는 그 효과와 같은 색(`draw_skill_effects.py`), 나머지는 기존 아이콘 색(`draw_stat_icons.py`의 AC·공격, `draw_ability_icons.py`의 의지·지능)이다. 마스터 팔레트는 지형·사물 재처리에서 정한다.
+- 모양: 색만으로 구분하지 않는다. 그림 검사가 아이콘 두 개의 불투명 영역이 24px 이상 다른지 확인한다.
+
+| 상태 | 파일 | 분류 | 모양 | 색 |
+|---|---|---|---|---|
+| 기절 | `stun.png` | 해로움 | 별 | 기절 효과의 황동·밝은 노랑·흰색 |
+| 넘어짐 | `fallen.png` | 해로움 | 아래 화살표 | 넘어짐 효과의 강철·흰색 |
+| 화상 | `burn.png` | 해로움 | 불꽃 | 화상 효과의 빨강 |
+| 독 | `poison.png` | 해로움 | 물방울 | 독 효과의 초록 |
+| 산만함 | `distracted.png` | 해로움 | 소용돌이 | 의지 보라 `#8B5CF6` |
+| 은신 | `stealth.png` | 이로움 | 사선으로 가린 눈 | 지능 청록 `#06B6D4` |
+| 방어막 | `shield.png` | 이로움 | 능선 있는 방패 | AC 하늘색 `#5CC8FF` |
+| 전투의 함성 | `battle_cry.png` | 이로움 | 위 꺾쇠 둘 | 공격 호박색 `#F59E0B` |
+
+`scenes/combat/art/sources/icons/draw_status_icons.py`가 아이콘마다 16×16 문자 지도를 표준 라이브러리 Python으로 찍는다. 같은 명령은 같은 바이트를 만든다. 모양·팔레트·규격은 `status_icon_generation.json`에 기록한다. `scripts/test_draw_status_icons.py`가 캔버스·알파 0/255·기록한 팔레트·가장자리 외곽선·모양 차이·커밋한 PNG와의 바이트 일치, 그리고 기록 순서와 `CombatUnit.STATUS_ICON_ORDER`(해로운 상태 먼저)가 같은지 검사한다.
+
+```sh
+python3 scenes/combat/art/sources/icons/draw_status_icons.py scenes/combat/art/icons/statuses
+```
+
+![상태 아이콘 8종: 8배 확대(초록·황토·어두운 바탕), 1배와 0.5배](images/status_icons.png)
+
+1280×720과 1920×1080 화면 밖 캡처로 체력 바 위 배치·`+1`·호버 설명을 확인했다. [1280×720 캡처](images/status_icons_capture_1280x720.png)는 실제 1-1 전투에 상태를 걸어 저장한 원본 Viewport다. 실제 플레이에서 읽기 쉬운지, 뒤 칸 유닛의 HP 막대와 겹침이 거슬리지 않는지는 사람이 판단한다.
+
 ## 타격 이펙트 (#559)
 
 2026-11-15 프로젝트 소유자 위임, [#559](https://github.com/minjunkim-labs/BGLike/issues/559): 이펙트는 1 타격 섬광·빗나감 잔상, 2 스킬별 효과, 3 상태 이상, 4 전투 불능 순서로 만든다. 이번에는 1순위만 구현한다. 타격감은 히트스톱만 쓰고 화면 흔들림은 넣지 않는다(#306 결정 유지). 1순위 섬광은 스크립트로 직접 찍었다. 대안은 화면 흔들림을 절대성공에만 넣는 것이다.

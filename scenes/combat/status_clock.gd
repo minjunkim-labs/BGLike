@@ -538,6 +538,8 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 			else TranslationServer.tr("화상 %d중첩") % count
 		)
 		return {
+			"id": kind_name,
+			"count": count,
 			"label": burn_label,
 			"tooltip": burn_heading + "\n" + TranslationServer.tr("내 턴 시작마다 중첩당 1d4 피해.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")
 		}
@@ -549,6 +551,8 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 	else:
 		heading = TranslationServer.tr("독 %d중첩 (최대 %d턴)") % [count, max_turns]
 	return {
+		"id": kind_name,
+		"count": count,
 		"label": label,
 		"tooltip": heading + "\n" + TranslationServer.tr("내 턴 시작마다 중첩당 피해 %d.\n턴 시작 건강 내성(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다.") % [CombatActionRules.poison_tick_damage, save_dc]
 	}
@@ -558,17 +562,20 @@ static func status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if unit.is_stunned:
 		entries.append({
+			"id": "stun",
 			"label": TranslationServer.tr("기절"),
 			"tooltip": TranslationServer.tr("기절\n행동·이동·반응을 쓸 수 없고 나를 겨눈 공격이 유리합니다.\n시전자의 다음 턴 시작에 풀립니다.")
 		})
 	if unit.fallen:
 		var cost: int = CombatActionRules.standing_cost(unit.get_movement())
 		entries.append({
+			"id": "fallen",
 			"label": TranslationServer.tr("넘어짐"),
 			"tooltip": TranslationServer.tr("넘어짐\n행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n이동력 %d로 일어서거나 다음 내 턴 시작에 풀립니다.") % cost
 		})
 	if unit.stealthed:
 		entries.append({
+			"id": "stealth",
 			"label": TranslationServer.tr("은신"),
 			"tooltip": TranslationServer.tr("은신\n적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n피해를 주는 공격을 쓰거나 다음 내 턴 시작에 풀립니다.")
 		})
@@ -616,17 +623,20 @@ static func status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
 			else TranslationServer.tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 모두 흡수하거나 %d턴이 지나면 사라집니다.")
 		) % [unit.shield_points, unit.shield_turns, unit.shield_points, unit.shield_turns]
 		entries.append({
+			"id": "shield",
 			"label": shield_label,
 			"tooltip": shield_tip
 		})
 	if unit.battle_cry_turns > 0:
 		entries.append({
+			"id": "battle_cry",
 			"label": TranslationServer.tr("전투의 함성 명중 +%d (%d턴)") % [unit.battle_cry_bonus, unit.battle_cry_turns],
 			"tooltip": TranslationServer.tr("전투의 함성 명중 +%d (%d턴)\n모든 명중굴림에 +%d를 더합니다.\n%d턴이 지나면 사라집니다.") % [
 				unit.battle_cry_bonus, unit.battle_cry_turns, unit.battle_cry_bonus, unit.battle_cry_turns]
 		})
 	if unit.distracted_turns > 0:
 		entries.append({
+			"id": "distracted",
 			"label": TranslationServer.tr("산만함 %d턴") % unit.distracted_turns,
 			"tooltip": TranslationServer.tr("산만함 %d턴\n내성굴림·명중굴림 불리.\n시전자 턴 시작마다 1턴 줄어듭니다.") % unit.distracted_turns
 		})
@@ -644,26 +654,11 @@ static func status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
 	return entries
 
 
-static func overhead_periodic_text(unit: CombatUnit) -> String:
-	var states: Array[String] = []
-	for kind_name: String in ["burn", "poison"]:
-		var count: int = unit.get_status_count(kind_name)
-		if count > 0:
-			var kind_text: String = TranslationServer.tr("화상") if kind_name == "burn" else TranslationServer.tr("독")
-			var text: String = "%s%d" % [kind_text, count]
-			# 독안개로 얻은 중첩은 기간이 없다(turns_left 0).
-			if unit.status_effects.any(func(effect: CombatUnit.StatusEffect) -> bool: return effect.kind == kind_name and effect.turns_left == 0):
-				text += "(%s)" % TranslationServer.tr("기간 없음")
-			states.append(text)
-	return " ".join(states)
-
-
-static func overhead_status_text(unit: CombatUnit) -> String:
-	var status: String = overhead_periodic_text(unit)
-	if unit.is_stunned:
-		status = TranslationServer.tr("기절") + (" " + status if not status.is_empty() else "")
-	if unit.fallen:
-		status = TranslationServer.tr("넘어짐") + (" " + status if not status.is_empty() else "")
-	if unit.stealthed:
-		status = TranslationServer.tr("은신") + (" " + status if not status.is_empty() else "")
-	return status
+## 유닛 위에 아이콘으로 보이는 상태(#963). status_entries 중 아이콘이 있는 것만, 해로운 상태부터 STATUS_ICON_ORDER 순서다.
+static func overhead_status_entries(unit: CombatUnit) -> Array[Dictionary]:
+	var shown: Array[Dictionary] = []
+	shown.assign(status_entries(unit, 0).filter(func(entry: Dictionary) -> bool:
+		return CombatUnit.STATUS_ICON_ORDER.has(entry.get("id", ""))))
+	shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return CombatUnit.STATUS_ICON_ORDER.find(a["id"]) < CombatUnit.STATUS_ICON_ORDER.find(b["id"]))
+	return shown

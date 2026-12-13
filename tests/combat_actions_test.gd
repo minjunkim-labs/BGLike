@@ -830,8 +830,17 @@ func _test_status_clock() -> void:
 	warrior.fallen = true
 	warrior.stealthed = true
 	f.actions.apply_status(enemy, warrior, "burn")
-	_check(CombatStatusClock.overhead_status_text(warrior) == "은신 넘어짐 기절 화상1",
-		"CombatStatusClock 머리 위 상태 문구 순서")
+	var overhead: Array = warrior.get_status_icons().map(func(entry: Dictionary) -> String: return entry["id"])
+	var layout: Array[Dictionary] = warrior.get_status_layout(warrior.get_status_icons())
+	_check(overhead == ["stun", "fallen", "burn", "stealth"] and layout.size() == 4
+		and layout[3].get("text") == "+1" and layout[3]["entries"].size() == 1 and layout[3]["entries"][0]["id"] == "stealth",
+		"머리 위 상태 아이콘은 해로운 상태부터 3개, 나머지는 +1 (#963): %s" % str(overhead))
+	var hidden_slot: Dictionary = warrior.status_slot_at((layout[3]["rect"] as Rect2).get_center())
+	var stun_slot: Dictionary = warrior.status_slot_at((layout[0]["rect"] as Rect2).get_center())
+	_check(hidden_slot.get("text") == "+1" and (hidden_slot["entries"][0]["tooltip"] as String).begins_with("은신")
+		and (stun_slot["entries"][0]["tooltip"] as String).begins_with("기절")
+		and warrior.status_slot_at(Vector2(0, 40)).is_empty(),
+		"상태 아이콘 호버 대상: 아이콘은 그 상태, +n은 숨은 상태")
 	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 1)
 	_check(entries.any(func(e: Dictionary) -> bool: return e.get("label") == "기절")
 		and entries.any(func(e: Dictionary) -> bool: return e.get("label") == "팔랑크스 AC +1"),
@@ -4228,7 +4237,7 @@ func _test_fog_cast() -> void:
 	_check(f.units[0].get_status_count("poison") == 1 and f.units[1].get_status_count("poison") == 0
 		and f.units[2].get_status_count("poison") == 1, "시전 즉시 영역 안 유닛이 굴리고 실패하면 독 +1")
 	_check(f.units[0].status_effects[0].turns_left == 0 and f.units[0].status_effects[0].dc == CombatGrounds.Ground.POISON_DC
-		and "기간 없음" in f.units[0].get_periodic_status_text(), "독안개 중첩은 기간이 없고 제거 DC는 고정 4, 상태 줄에 기간 없음")
+		and "기간 없음" in str(CombatStatusClock.periodic_status_entry(f.units[0], "poison").get("label", "")), "독안개 중첩은 기간이 없고 제거 DC는 고정 4, 상태 줄에 기간 없음")
 	_check(_fog_rolls(f) == 3, "시전 즉시 굴림 3번")
 	# 같은 칸에 다시 시전하면 기록이 겹치고, 새 시전의 즉시 굴림은 칸 단위로 한 번이다.
 	f.actions.dice = _dice_for([8, 8, 4], [12, 8, 4])
