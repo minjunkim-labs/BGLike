@@ -311,7 +311,7 @@ func _check_split_groups(battle: Node2D) -> void:
 	await process_frame
 	_check(actions.is_over() and not actions.is_victory() and enemy.hit_points == 2 and hud.result_label.text == "패배",
 		"아군 묶음 사이의 적 턴 시작 효과 없이 패배: HP %d, %s" % [enemy.hit_points, hud.result_label.text])
-	_check(hud.message_label.text.ends_with("전투 포기"), "전투 포기가 전투 기록의 마지막 줄")
+	_check(hud.message_label.get_parsed_text().ends_with("전투 포기"), "전투 포기가 전투 기록의 마지막 줄")
 
 
 ## 적 턴 중에도 메뉴를 연다. 열린 동안 적 연출·타이머가 멈추고, 포기하면 적 턴이 끝난 뒤 결과 버튼이 풀린다.
