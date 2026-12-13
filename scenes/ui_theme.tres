@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=36 format=3]
+[gd_resource type="Theme" load_steps=40 format=3]
 
 [ext_resource type="FontFile" path="res://scenes/ui/fonts/Galmuri11.ttf" id="1_font"]
 [ext_resource type="Texture2D" path="res://scenes/ui/art/frames/panel.png" id="2_panel"]
@@ -269,6 +269,26 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\">
 [sub_resource type="DPITexture" id="DPITexture_checked"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\" rx=\"2\" fill=\"#171b24\" stroke=\"#e5a952\"/><path d=\"M5 8.5l2 2 4-5\" fill=\"none\" stroke=\"#f2e9d8\" stroke-width=\"1.5\"/></svg>"
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_scroll"]
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.07058824, 0.08627451, 0.11372549, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_grabber"]
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.22745098, 0.2627451, 0.32941177, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_grabber_highlight"]
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_grabber_pressed"]
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
+
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 11
@@ -313,6 +333,12 @@ HudPanel/styles/panel = SubResource("StyleBoxTexture_hud_panel")
 Label/colors/font_color = Color(0.9490196, 0.9137255, 0.84705883, 1)
 MenuPanel/base_type = &"PanelContainer"
 MenuPanel/styles/panel = SubResource("StyleBoxTexture_menu_panel")
+OrderScrollBar/base_type = &"HScrollBar"
+OrderScrollBar/styles/grabber = SubResource("StyleBoxFlat_order_grabber")
+OrderScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_order_grabber_highlight")
+OrderScrollBar/styles/grabber_pressed = SubResource("StyleBoxFlat_order_grabber_pressed")
+OrderScrollBar/styles/scroll = SubResource("StyleBoxFlat_order_scroll")
+OrderScrollBar/styles/scroll_focus = SubResource("StyleBoxFlat_order_scroll")
 RichTextLabel/colors/default_color = Color(0.9490196, 0.9137255, 0.84705883, 1)
 SlotInset/base_type = &"PanelContainer"
 SlotInset/styles/panel = SubResource("StyleBoxTexture_slot_inset")

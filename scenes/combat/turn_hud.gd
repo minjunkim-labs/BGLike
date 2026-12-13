@@ -484,6 +484,32 @@ func _configure_order_strip() -> void:
 	order_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	order_bar.add_theme_constant_override("separation", 4)
 	($OrderDivider as Control).visible = false
+	# 기본 회색 8px 막대 대신 테마의 얇은 어두운 막대를 써서 바가 44 논리px를 넘지 않게 한다(#960).
+	scroll.get_h_scroll_bar().theme_type_variation = &"OrderScrollBar"
+	order_bar.sort_children.connect(_fit_order_strip.bind(scroll.offset_right))
+
+
+## 초상이 넘치면 바 오른쪽 끝을 처음 다 들어가지 않는 초상 앞에서 끊어 반쯤 잘린 초상을 보이지 않는다(#960).
+## 넘치지 않으면 원래 폭이다. 스크롤해서 보이는 중간 위치는 맞추지 않는다.
+func _fit_order_strip(full_right: float) -> void:
+	var scroll: Control = $OrderScroll as Control
+	var limit: float = full_right - scroll.offset_left
+	var fitted: float = limit
+	var last_end: float = 0.0
+	for panel: Control in order_bar.get_children():
+		var box: HBoxContainer = panel.get_child(0) as HBoxContainer
+		var x: float = panel.position.x + panel.get_theme_stylebox("panel").get_margin(SIDE_LEFT)
+		for button: Control in box.get_children():
+			var end: float = x + button.get_combined_minimum_size().x
+			if end > limit:
+				# 같은 묶음이면 초상 사이 틈까지, 다른 묶음이면 앞 묶음 테두리까지 보인다.
+				fitted = minf(limit, minf(x, last_end + panel.get_theme_stylebox("panel").get_margin(SIDE_RIGHT)))
+				break
+			last_end = end
+			x = end + box.get_theme_constant("separation")
+		if fitted < limit:
+			break
+	scroll.offset_right = scroll.offset_left + fitted
 
 
 ## 상단 중앙 턴 순서 아래의 비차단 1줄 온보딩 힌트(#900).
@@ -1431,10 +1457,9 @@ func _build_portraits(turns: CombatTurns) -> void:
 			enemy_notch.add_theme_constant_override("outline_size", 1)
 			enemy_notch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(enemy_notch)
-			enemy_notch.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			# 오프셋까지 최소 크기로 잡아야 ◆가 카드 왼쪽 바깥으로 늘어나지 않는다(#960). 2px은 현재 차례 테두리 두께다.
+			enemy_notch.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
 			enemy_notch.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			enemy_notch.offset_right = -1.0
-			enemy_notch.offset_top = 0.0
 			var pending: Label = Label.new()
 			pending.name = "PendingTurn"
 			pending.text = "⌛"
