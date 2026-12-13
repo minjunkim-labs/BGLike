@@ -69,10 +69,7 @@ CI는 출시 OS 지원을 검증하지 않습니다. 검증용 PCK의 수동 미
 
 ## 알림과 권한
 
-Discord는 PR 병합과 닫힘만 알립니다. 열림 알림은 대부분 몇 분 안에 병합 알림과 겹쳐서 보내지 않습니다.
-Godot 워크플로의 별도 알림 작업은 정책 또는 게임 검사 실패에만 실행합니다.
-정상 실행마다 별도 runner를 할당하거나 제목 수정·검토자 요청마다 반복 알림을 보내지 않습니다.
-알림 작업은 PR 코드를 checkout하거나 실행하지 않습니다. 외부 fork에는 Secret 알림을 실행하지 않습니다.
+CI는 Discord 같은 외부 채팅으로 알리지 않습니다. PR과 CI 결과는 GitHub에서 확인합니다.
 
 GitHub Claude는 `baseline.py cross-review`가 다는 `@claude review` 댓글로 `.github/workflows/claude-review.yml`이 돌립니다. 로컬 독립 리뷰·필요한 보안 리뷰는 [협업 규칙](../workflow.md)을 따릅니다.
 

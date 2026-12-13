@@ -13,7 +13,7 @@
    ```sh
    git config core.hooksPath .githooks
    ```
-4. Discord BGLike 서버에 들어갑니다. 짧은 질문은 `#일반`, 알림은 `#github-알림`, 화면을 같이 볼 때는 음성 `플레이테스트`입니다.
+4. Discord BGLike 서버에 들어갑니다. 짧은 질문은 `#일반`, 화면을 같이 볼 때는 음성 `플레이테스트`입니다.
 
 repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입니다. 개발, 빌드, PR, CI에는 필요 없습니다. 기여자는 정식 리뷰를 할 때만 https://github.com/minjunkim-labs/repo-baseline 로컬 클론이 필요합니다(소유자의 저장소 설정 확인은 [설정 기준선](docs/process/ci/repository-setup.md#기준선-검증)).
 
@@ -113,7 +113,6 @@ repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입�
 | 커밋 메시지 검사, Git LFS | `.githooks/`. 1절의 설정 한 줄로 둘 다 켜짐 |
 | squash merge만 허용, 병합 후 브랜치 삭제 | 저장소 설정 |
 | Godot import·메인 장면·전투 회귀 검사 | GitHub Actions `godot`. 문서만 바뀌면 엔진 작업은 생략 |
-| PR·CI 알림 | `#github-알림` Discord 웹훅 |
 | GitHub AI 리뷰 | GitHub Claude는 `@claude review` 댓글로 도는 `claude-review.yml`만 씀. 자동 리뷰는 현재 GitHub 연결·설정에서 실제 연결만 정리. 다른 저장소·계정 연결은 유지 |
 | 로컬 리뷰 / 회고 | 다른 컨텍스트에서 `REVIEW.md` 기준, 민감한 파일이면 Security 추가 / 사용자 요청 시 Matt Pocock retro |
 | Issue·PR 양식 | `.github/` 템플릿 |
