@@ -4356,6 +4356,44 @@ func _test_spawned_portrait_input() -> void:
 		_check(scroll.scroll_hint_mode == ScrollContainer.SCROLL_HINT_MODE_BOTTOM_AND_RIGHT
 			and scroll.get_global_rect().end.x <= (hud.get_node("UnitDetails") as Control).get_global_rect().position.x,
 			"%s: 턴 순서 바 오른쪽 끝 흐림과 우측 유닛 카드 비겹침" % size)
+	# #960: 고정 순서로 같은 묶음 안·묶음 경계에서 끊는 폭과, 넘침이 풀리면 폭 252로 돌아오는지 본다.
+	var shown_order: Array[CombatUnit] = turns.ordered_units.duplicate()
+	var allies: Array[CombatUnit] = []
+	allies.assign(units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally))
+	var enemies: Array[CombatUnit] = []
+	enemies.assign(units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally))
+	var in_group: Array[CombatUnit] = []
+	in_group.assign(allies + enemies)
+	var across_groups: Array[CombatUnit] = []
+	across_groups.assign(enemies.slice(0, 6) + allies.slice(0, 1) + enemies.slice(6) + allies.slice(1))
+	var few: Array[CombatUnit] = []
+	few.assign(allies + enemies.slice(0, 2))
+	var fixtures: Array = [
+		[in_group, 242.0, "같은 묶음 안에서 끊으면 초상 사이 틈까지"],
+		[across_groups, 234.0, "묶음 경계에서 끊으면 앞 묶음 테두리 끝까지"],
+	]
+	for fixture: Array in fixtures:
+		ScriptedDice.arrange_turns(turns, units, fixture[0] as Array[CombatUnit])
+		battle.call("_update_turn_ui")
+		await process_frame
+		await process_frame
+		_check(is_equal_approx(scroll.size.x, fixture[1] as float), "%s: 폭 %s" % [fixture[2], scroll.size.x])
+	var saved_hit_points: Array[int] = []
+	for enemy: CombatUnit in enemies:
+		saved_hit_points.append(enemy.hit_points)
+	for enemy: CombatUnit in enemies.slice(2):
+		enemy.hit_points = 0
+	ScriptedDice.arrange_turns(turns, units, few)
+	battle.call("_update_turn_ui")
+	await process_frame
+	await process_frame
+	_check(hud.order_bar.get_child_count() > 0 and scroll.size.x == 252.0 and hud.order_bar.size.x <= 252.0,
+		"넘침이 풀리면 턴 순서 바 폭 252로 돌아옴: %s" % scroll.size.x)
+	for index: int in enemies.size():
+		enemies[index].hit_points = saved_hit_points[index]
+	ScriptedDice.arrange_turns(turns, units, shown_order)
+	battle.call("_update_turn_ui")
+	await process_frame
 	# 고철로봇의 긴 상태 줄도 정보 패널을 왼쪽으로 넓히지 않고 줄을 바꾼다.
 	var status_unit: CombatUnit = units[2]
 	var status_kind: CombatUnit.Kind = status_unit.kind

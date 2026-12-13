@@ -493,23 +493,23 @@ func _configure_order_strip() -> void:
 ## 넘치지 않으면 원래 폭이다. 스크롤해서 보이는 중간 위치는 맞추지 않는다.
 func _fit_order_strip(full_right: float) -> void:
 	var scroll: Control = $OrderScroll as Control
-	var limit: float = full_right - scroll.offset_left
-	var fitted: float = limit
-	var last_end: float = 0.0
+	scroll.offset_right = scroll.offset_left + _order_strip_width(full_right - scroll.offset_left)
+
+
+## 같은 묶음이면 초상 사이 틈까지, 다른 묶음이면 앞 묶음 테두리 끝까지 보이는 폭.
+func _order_strip_width(limit: float) -> float:
+	var edge: float = 0.0
 	for panel: Control in order_bar.get_children():
 		var box: HBoxContainer = panel.get_child(0) as HBoxContainer
-		var x: float = panel.position.x + panel.get_theme_stylebox("panel").get_margin(SIDE_LEFT)
+		var style: StyleBox = panel.get_theme_stylebox("panel")
+		var x: float = panel.position.x + style.get_margin(SIDE_LEFT)
 		for button: Control in box.get_children():
 			var end: float = x + button.get_combined_minimum_size().x
 			if end > limit:
-				# 같은 묶음이면 초상 사이 틈까지, 다른 묶음이면 앞 묶음 테두리까지 보인다.
-				fitted = minf(limit, minf(x, last_end + panel.get_theme_stylebox("panel").get_margin(SIDE_RIGHT)))
-				break
-			last_end = end
+				return minf(limit, minf(x, edge))
+			edge = end + style.get_margin(SIDE_RIGHT)
 			x = end + box.get_theme_constant("separation")
-		if fitted < limit:
-			break
-	scroll.offset_right = scroll.offset_left + fitted
+	return limit
 
 
 ## 상단 중앙 턴 순서 아래의 비차단 1줄 온보딩 힌트(#900).
