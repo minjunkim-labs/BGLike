@@ -29,7 +29,30 @@
       32,
       56
     ],
-    "resampling": "nearest",
+    "resampling": {
+      "method": "majority colour per output cell, then per-unit palette, orphan cleanup and outline (#959)",
+      "cell_span": "content size / output size per axis; output size and placement are unchanged from the old nearest shrink",
+      "sample_grid": 6,
+      "opaque_rule": "a cell is opaque only if more than half of its samples are opaque (alpha threshold below); this keeps every frame's opaque bbox inside the old nearest one",
+      "colour_bin": 16,
+      "colour_bin_rule": "most common RGB//16 bin among opaque samples, averaged",
+      "palette": "median cut refined by k-means (Pillow quantize kmeans below), no dither, fitted on the opaque pixels of all 12 frames of a unit; each pixel maps to the nearest palette or pin colour (squared RGB distance, ties by index); the outline is not a mapping target",
+      "kmeans": 20,
+      "max_colours": 16,
+      "max_colours_rule": "outline and pins count toward max_colours; the spider rim does not",
+      "pins": {
+        "fog_spider": [[188, 212, 98]],
+        "scrap_robot_1000": [[248, 190, 82], [253, 244, 168]],
+        "scrap_robot_2000": [[252, 214, 106]],
+        "scrap_robot_3000": [[254, 226, 130], [196, 122, 76]]
+      },
+      "pins_rule": "accent colours sampled from the resampled frames before quantization: fog spider lime marks, scrap robot amber eye or visor (1000 also its pale eye core), scrap robot 3000 copper core",
+      "orphan_passes": 2,
+      "orphan_rule": "an opaque pixel that differs from all of its >=3 opaque 4-neighbours takes their most common colour, only if that colour is within orphan_max_distance (RGB distance); farther ones are features such as eyes",
+      "orphan_max_distance": 64,
+      "outline": [9, 11, 14],
+      "outline_rule": "opaque pixel with a transparent 4-neighbour or the canvas edge; alpha and silhouette unchanged"
+    },
     "alpha_threshold": 128,
     "shared_scale": "per character",
     "max_content": [
