@@ -1940,6 +1940,12 @@ func _test_portrait_card_names() -> void:
 				and enemy_notch.visible and enemy_notch.text == "◆"
 				and scroll_rect.encloses(enemy_button.get_global_rect()),
 				"%s: 적 초상 '%s'는 우측 상단 ◆ 노치 배지와 바 안 배치" % [size, units[2].get_display_name()])
+			# #960: ◆는 앞 카드 쪽 바깥이 아니라 적 카드 안쪽 오른쪽 위에 있다.
+			var card: Rect2 = enemy_button.get_global_rect()
+			var notch: Rect2 = enemy_notch.get_global_rect()
+			_check(card.encloses(notch) and notch.get_center().x > card.get_center().x
+				and notch.get_center().y < card.get_center().y,
+				"%s: 적 ◆ %s가 카드 %s 안쪽 오른쪽 위" % [size, notch, card])
 	units[2].kind = original_kind
 	root.size = Vector2i(1280, 720)
 	hud.begin_stage(1, 1)
@@ -4336,10 +4342,58 @@ func _test_spawned_portrait_input() -> void:
 			and scroll.get_h_scroll_bar().is_visible_in_tree() and visible_bar.has_area()
 			and not visible_bar.intersects((hud.get_node("UnitDetails") as Control).get_global_rect()),
 			"%s: 3-1 시작 초상11개가 넘쳐도 보이는 턴 순서 바는 정보 패널과 겹치지 않고 가로 스크롤" % size)
+		# #960: 얇은 테마 스크롤바로 바 높이 44를 지키고, 바에 걸친 초상은 반쯤 잘리지 않고 다 보인다.
+		var scroll_rect: Rect2 = scroll.get_global_rect()
+		var cut: Array[Rect2] = []
+		for portrait: Button in (hud.get("_portraits") as Dictionary).values():
+			var portrait_rect: Rect2 = portrait.get_global_rect()
+			if scroll_rect.intersects(portrait_rect) and not scroll_rect.encloses(portrait_rect):
+				cut.append(portrait_rect)
+		_check(scroll.scroll_horizontal == 0 and scroll_rect.size.y == 44.0 and scroll_rect.size.x <= 252.0
+			and scroll.get_h_scroll_bar().theme_type_variation == &"OrderScrollBar" and cut.is_empty(),
+			"%s: 턴 순서 바 %s의 스크롤바는 얇고 반쯤 잘린 초상이 없음 %s" % [size, scroll_rect, cut])
 		# #255/#910: 상단 중앙 턴 순서 바의 오른쪽 끝 흐림과 우측 유닛 카드 비겹침.
 		_check(scroll.scroll_hint_mode == ScrollContainer.SCROLL_HINT_MODE_BOTTOM_AND_RIGHT
 			and scroll.get_global_rect().end.x <= (hud.get_node("UnitDetails") as Control).get_global_rect().position.x,
 			"%s: 턴 순서 바 오른쪽 끝 흐림과 우측 유닛 카드 비겹침" % size)
+	# #960: 고정 순서로 같은 묶음 안·묶음 경계에서 끊는 폭과, 넘침이 풀리면 폭 252로 돌아오는지 본다.
+	var shown_order: Array[CombatUnit] = turns.ordered_units.duplicate()
+	var allies: Array[CombatUnit] = []
+	allies.assign(units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally))
+	var enemies: Array[CombatUnit] = []
+	enemies.assign(units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally))
+	var in_group: Array[CombatUnit] = []
+	in_group.assign(allies + enemies)
+	var across_groups: Array[CombatUnit] = []
+	across_groups.assign(enemies.slice(0, 6) + allies.slice(0, 1) + enemies.slice(6) + allies.slice(1))
+	var few: Array[CombatUnit] = []
+	few.assign(allies + enemies.slice(0, 2))
+	var fixtures: Array = [
+		[in_group, 242.0, "같은 묶음 안에서 끊으면 초상 사이 틈까지"],
+		[across_groups, 234.0, "묶음 경계에서 끊으면 앞 묶음 테두리 끝까지"],
+	]
+	for fixture: Array in fixtures:
+		ScriptedDice.arrange_turns(turns, units, fixture[0] as Array[CombatUnit])
+		battle.call("_update_turn_ui")
+		await process_frame
+		await process_frame
+		_check(is_equal_approx(scroll.size.x, fixture[1] as float), "%s: 폭 %s" % [fixture[2], scroll.size.x])
+	var saved_hit_points: Array[int] = []
+	for enemy: CombatUnit in enemies:
+		saved_hit_points.append(enemy.hit_points)
+	for enemy: CombatUnit in enemies.slice(2):
+		enemy.hit_points = 0
+	ScriptedDice.arrange_turns(turns, units, few)
+	battle.call("_update_turn_ui")
+	await process_frame
+	await process_frame
+	_check(hud.order_bar.get_child_count() > 0 and scroll.size.x == 252.0 and hud.order_bar.size.x <= 252.0,
+		"넘침이 풀리면 턴 순서 바 폭 252로 돌아옴: %s" % scroll.size.x)
+	for index: int in enemies.size():
+		enemies[index].hit_points = saved_hit_points[index]
+	ScriptedDice.arrange_turns(turns, units, shown_order)
+	battle.call("_update_turn_ui")
+	await process_frame
 	# 고철로봇의 긴 상태 줄도 정보 패널을 왼쪽으로 넓히지 않고 줄을 바꾼다.
 	var status_unit: CombatUnit = units[2]
 	var status_kind: CombatUnit.Kind = status_unit.kind
