@@ -238,6 +238,8 @@ python3 scenes/combat/art/sources/icons/draw_status_icons.py scenes/combat/art/i
 
 ![상태 아이콘 8종: 8배 확대(초록·황토·어두운 바탕), 1배와 0.5배](images/status_icons.png)
 
+확대 시트는 생성한 PNG를 세 바탕 위에 최근접 확대로 붙인 검수용 그림이다. 생성기가 만들지 않으므로 아이콘을 바꾸면 다시 만든다.
+
 1280×720과 1920×1080 화면 밖 캡처로 체력 바 위 배치·`+1`·호버 설명을 확인했다. [1280×720 캡처](images/status_icons_capture_1280x720.png)는 실제 1-1 전투에 상태를 걸어 저장한 원본 Viewport다. 실제 플레이에서 읽기 쉬운지, 뒤 칸 유닛의 HP 막대와 겹침이 거슬리지 않는지는 사람이 판단한다.
 
 ## 타격 이펙트 (#559)
