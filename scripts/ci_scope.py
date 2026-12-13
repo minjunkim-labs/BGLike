@@ -10,7 +10,7 @@ import subprocess
 
 MAINTENANCE = {
     ".gitignore", ".editorconfig", ".github/dependabot.yml", ".github/ISSUE_TEMPLATE/task.md",
-    ".github/workflows/discord-pr.yml", ".github/repo-baseline.json",
+    ".github/repo-baseline.json",
 }
 
 
