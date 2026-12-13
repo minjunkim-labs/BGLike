@@ -19,6 +19,11 @@ SOURCES = ART / "sources"
 OUTLINE = (9, 11, 14)
 TILE_ASSETS = ("terrain/floor_tiles", "terrain/wall", "terrain/antlion")
 NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+# A tiling ground texture is speckled; one colour on most of a tile reads as a flat field (#959 grass).
+MAX_FLOOR_COLOUR_SHARE = 0.70
+# Neighbouring tones of one material in the master palette sit about 10-20 RGB apart, so a mean that moved
+# more than about one tone step means the palette changed the material's hue, not just its speckle.
+MAX_FLOOR_MEAN_SHIFT = 10.0
 
 
 def _paeth(a: int, b: int, c: int) -> int:
@@ -284,6 +289,14 @@ class TerrainPixelRulesTest(unittest.TestCase):
             for x, y in silhouette_edge(rows):
                 self.assertEqual(rows[y][x][:3], OUTLINE, f"silhouette edge ({x},{y}) of {name}")
 
+    def test_floor_tiles_keep_their_speckle(self) -> None:
+        rows = self.assets["terrain/floor_tiles"]
+        for tile, x0 in enumerate(range(0, len(rows[0]), 64)):
+            pixels = [pixel[:3] for pixel in opaque_pixels(rows, x0, x0 + 64)]
+            share = max(pixels.count(colour) for colour in set(pixels)) / len(pixels)
+            name = self.manifest["normalization"]["material_order"][tile // 2]
+            self.assertLessEqual(share, MAX_FLOOR_COLOUR_SHARE, f"{name}[{tile % 2}] is {share:.0%} one colour")
+
     def test_tiles_have_no_outline_on_their_edges(self) -> None:
         width = 64
         for name in TILE_ASSETS:
@@ -308,6 +321,27 @@ class NormalizeTerrainGeneratorTest(unittest.TestCase):
                 first = (Path(directory) / "first" / name).read_bytes()
                 self.assertEqual(first, (Path(directory) / "second" / name).read_bytes(), f"not deterministic: {name}")
                 self.assertEqual(first, (ART / name).read_bytes(), f"committed asset differs from regeneration: {name}")
+
+    def test_floor_materials_keep_their_mean_colour(self) -> None:
+        """Each floor tile stays near the same tile made by the plain Nearest shrink and dark tone, without a palette."""
+        sys.path.insert(0, str(SOURCES))
+        try:
+            from normalize_terrain import apply_dark_tone, diamond, resample_texture
+        finally:
+            sys.path.remove(str(SOURCES))
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        sources = {item["id"]: item["source_path"] for item in manifest["materials"]}
+        tone = manifest["normalization"]["dark_tone"]["terrain"]
+        _, _, rows = read_rgba_png(ART / "terrain/floor_tiles.png")
+        for kind, name in enumerate(manifest["normalization"]["material_order"]):
+            plain = apply_dark_tone(resample_texture(SOURCES / sources[name]), tone)
+            for variant in range(manifest["normalization"]["variants"]):
+                x0 = (kind * 2 + variant) * 64
+                final = opaque_pixels(rows, x0, x0 + 64)
+                reference = [pixel for pixel in diamond(plain, variant * 16).getdata() if pixel[3]]
+                means = [[sum(pixel[i] for pixel in group) / len(group) for i in range(3)] for group in (final, reference)]
+                shift = math.dist(*means)
+                self.assertLessEqual(shift, MAX_FLOOR_MEAN_SHIFT, f"{name}[{variant}] mean moved {shift:.1f}")
 
     def test_prop_outline_does_not_grow_the_plain_resample(self) -> None:
         from PIL import Image
