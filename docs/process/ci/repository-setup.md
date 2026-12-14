@@ -28,7 +28,7 @@ CodeQL은 default setup이다(repo-baseline 템플릿 기본값 `configured`). �
 `/enqueue` 댓글로 큐에 넣는 `enqueue.yml`은 큐 호출에만 GitHub App 토큰을 쓴다. GitHub은 `GITHUB_TOKEN`이 만든 이벤트로 workflow를 시작하지 않아서, 그 토큰으로 넣으면 `merge_group` CI가 돌지 않고 큐 시간 제한 뒤 빠진다. 검사와 답 댓글은 그대로 `github-actions[bot]`이 한다.
 
 - App: Repository permissions의 Contents, Pull requests, Merge queues를 Read and write로 둔다. Webhook은 끈다. 이 저장소를 설치 대상에 넣는다(조직·개인 계정 여러 곳에 쓰려면 Any account로 만들어 각 계정에 설치한다).
-- Actions 변수 `ENQUEUE_APP_CLIENT_ID`: App의 Client ID. Secret이 아니라 변수(저장소 또는 조직 수준)로 둔다. 없으면 토큰 단계를 건너뛰고 `GITHUB_TOKEN`으로 넣으며, 답 댓글에 알림 줄이 붙는다.
+- Actions 변수 `ENQUEUE_APP_CLIENT_ID`: App의 Client ID. Secret이 아니라 변수(저장소 또는 조직 수준)로 둔다. App 토큰을 쓰려면 이 변수를 설정해야 하며, 없으면 토큰 단계를 건너뛰고 큐에 넣지 않으며 실행 실패로 답한다.
 - Actions Secret `ENQUEUE_APP_PRIVATE_KEY`: App private key(.pem 전체). 저장소 또는 조직 수준 Secret으로 둔다. 토큰을 만들지 못하면 큐에 넣지 않고 실행 실패로 답한다.
 
 이 저장소는 minjunkim-labs 조직에 설치한 App `minjunkim-enqueue`와 조직 수준 변수·Secret을 쓴다. 개인 계정 저장소는 조직 값을 받지 못하므로 같은 이름을 저장소 수준에 둔다. 토큰 전달은 repo-baseline에도 들어가 있어 `upgrade` 뒤에도 남는다.
