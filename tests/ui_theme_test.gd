@@ -363,8 +363,9 @@ func _theme() -> Theme:
 ## seam C·D: 패널은 HudPanel, HP 바는 맵과 같은 색, 스킬 버튼 포커스 테두리는 #E5A952.
 func _check_hud_theme(hud: Control) -> void:
 	_check_font_audit(hud, "전투 HUD")
-	for path: String in ["TopLeftBadge", "CombatLog", "UnitDetails/UnitPanel", "Result/Panel"]:
+	for path: String in ["TopLeftBadge", "UnitDetails/UnitPanel", "Result/Panel"]:
 		_check(_panel_is(hud.get_node(path), "HudPanel"), "HudPanel 배경: %s" % path)
+	_check((hud.get_node("CombatLog") as Control).get_theme_stylebox("panel") is StyleBoxEmpty, "전투 기록은 판 없음(#962)")
 	var dock_body: PanelContainer = hud.get("_dock_body") as PanelContainer
 	var dock_style: StyleBoxFlat = dock_body.get_theme_stylebox("panel") as StyleBoxFlat if dock_body != null else null
 	_check(dock_style != null and dock_style.bg_color == CombatTurnHud.DOCK_PANEL_BG, "1줄 스킬 독 본체는 석재 배경")

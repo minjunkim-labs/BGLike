@@ -1472,33 +1472,61 @@ func _contrast_ratio(a: Color, b: Color) -> float:
 
 
 func _test_log_and_status() -> void:
+	# 라운드는 이 검사 안에서 직접 정한다.
 	hud._log_lines.clear()
+	hud._log_rounds.clear()
+	hud._turns = null
+	hud._current_round = 1
 	hud.set_log_expanded(false)
 	hud.add_log("첫째")
 	hud.add_log("둘째")
-	hud.add_log("셋째")
-	hud.add_log("넷째")
 	_check(not hud.is_log_expanded() and hud.log_toggle_button.text == "≡"
-		and hud.message_label.text == "넷째", "#910: 접힌 전투 로그는 최신 1줄 티커와 ≡ 버튼 표시")
+		and hud.message_label.get_parsed_text() == "R1\n첫째\n둘째",
+		"#962: 접힌 기록은 첫 라운드의 모든 줄을 R1 머리줄과 함께 보임: " + hud.message_label.get_parsed_text())
+	hud._current_round = 2
+	hud.add_log("셋째")
+	hud._current_round = 3
+	hud.add_log("넷째")
+	_check(hud.message_label.get_parsed_text() == "R2\n셋째\nR3\n넷째",
+		"#962: 접힌 기록은 지난 라운드와 이번 라운드만 보임: " + hud.message_label.get_parsed_text())
 	hud.log_toggle_button.pressed.emit()
-	_check(hud.is_log_expanded() and hud.message_label.text == "첫째\n둘째\n셋째\n넷째",
-		"#910: ≡ 클릭 시 최근 로그를 위로 펼침")
-	hud.add_log("다섯째")
-	hud.add_log("여섯째")
-	hud.add_log("일곱째")
-	_check(hud.message_label.text == "둘째\n셋째\n넷째\n다섯째\n여섯째\n일곱째",
-		"#910: 펼친 로그는 최대 6줄 유지")
-	hud.log_toggle_button.pressed.emit()
-	_check(not hud.is_log_expanded() and hud.message_label.text == "일곱째",
-		"#910: ≡ 재클릭 시 1줄 티커로 접힘")
-	# 배경이 불투명해야 아래 지형과 관계없이 명암비가 고정된다.
+	_check(hud.is_log_expanded() and hud.message_label.get_parsed_text() == "R1\n첫째\n둘째\nR2\n셋째\nR3\n넷째",
+		"#962: ≡ 클릭 시 그 전투의 전체 기록을 보임: " + hud.message_label.get_parsed_text())
+	var oldest: Color = CombatTurnHud.TEXT_PRIMARY
+	oldest.a = 0.5
+	_check(hud.message_label.text.contains("[color=#%s]첫째" % oldest.to_html())
+		and hud.message_label.text.contains("[color=#%s]셋째" % Color(CombatTurnHud.TEXT_PRIMARY, 0.75).to_html())
+		and hud.message_label.text.contains("[color=#%s]넷째" % CombatTurnHud.TEXT_PRIMARY.to_html()),
+		"#962: 오래된 라운드의 줄일수록 흐림")
 	var log_panel: PanelContainer = hud.get_node("CombatLog") as PanelContainer
-	var log_style: StyleBoxTexture = log_panel.get_theme_stylebox("panel") as StyleBoxTexture
-	var log_image: Image = log_style.texture.get_image()
-	var log_background: Color = log_image.get_pixel(log_image.get_width() / 2, log_image.get_height() / 2) * log_style.modulate_color
-	var log_contrast: float = _contrast_ratio(hud.message_label.get_theme_color("default_color"), log_background)
-	_check(log_background.a == 1.0 and log_contrast >= 4.5,
-		"전투 로그 불투명 배경과 WCAG AA 4.5:1 이상: alpha %.2f, %.2f" % [log_background.a, log_contrast])
+	var expanded_height: float = log_panel.size.y
+	_check(expanded_height >= hud._log_line_height * 5.0, "#962: 펼친 기록 높이 %.1f" % expanded_height)
+	hud.log_toggle_button.pressed.emit()
+	_check(not hud.is_log_expanded() and hud.message_label.get_parsed_text() == "R2\n셋째\nR3\n넷째"
+		and is_equal_approx(log_panel.size.y, hud._log_line_height * 4.0),
+		"#962: ≡ 재클릭 시 지난·이번 라운드로 접히고, 접힌 칸은 두 라운드 4줄에 맞춤: %.1f" % log_panel.size.y)
+	log_panel.mouse_entered.emit()
+	_check(hud.message_label.get_parsed_text().begins_with("R1\n첫째")
+		and is_equal_approx(log_panel.size.y, expanded_height),
+		"#962: 마우스를 올리면 전체 기록을 펼침")
+	log_panel.mouse_exited.emit()
+	_check(hud.message_label.get_parsed_text() == "R2\n셋째\nR3\n넷째", "#962: 마우스가 떠나면 다시 접힘")
+	for index: int in range(CombatTurnHud.LOG_MAX_LINES + 5):
+		hud.add_log("줄%d" % index)
+	_check(hud.log_lines().size() == CombatTurnHud.LOG_MAX_LINES and hud.log_lines()[0] == "줄5",
+		"#962: 기록은 200줄 상한에서 오래된 줄부터 버림: %d" % hud.log_lines().size())
+	_check(is_equal_approx(log_panel.size.y, expanded_height),
+		"#962: 두 라운드가 길면 접힌 칸은 펼친 높이까지만 늘어남: %.1f" % log_panel.size.y)
+	hud.add_log("아군 궁수 공격(불리: 산만함): 솜씨 d20 [16, 1] +0 = 1 / AC 5 · 빗나감(절대실패)")
+	_check(hud.message_label.get_line_count() > hud.message_label.get_parsed_text().count("\n") + 1
+		and hud.message_label.scroll_active,
+		"#962: 긴 줄은 잘리지 않고 여러 줄로 줄바꿈되고 넘치면 스크롤함")
+	# 판 없이 글자와 1px 어두운 그림자만 보인다.
+	_check(log_panel.get_theme_stylebox("panel") is StyleBoxEmpty
+		and hud.message_label.get_theme_color("font_shadow_color").a > 0.5
+		and hud.message_label.get_theme_constant("shadow_offset_x") == 1
+		and hud.message_label.get_theme_constant("shadow_offset_y") == 1,
+		"#962: 전투 기록은 테두리·판 없이 1px 어두운 그림자")
 	hud.add_log("아군 전사 공격: 힘 d20 [11] +0 = 11")
 	_check(hud.message_label.text.contains("[img=12x12]") and hud.message_label.text.contains("strength.png")
 		and "힘 d20 [11]" in hud.message_label.get_parsed_text(),
@@ -3448,6 +3476,8 @@ func _test_camera() -> void:
 		await _wheel((portraits[units[0]] as Button).get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
 		await _wheel((hud.get_node("CombatLog") as Control).get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
 		_check(camera.zoom == Vector2.ONE, "턴 순서 바 초상·전투 로그 위의 휠은 맵을 확대하지 않음: %s" % window_size)
+		# 전투 로그는 마우스를 올리면 펼쳐지므로(#962) 포인터를 맵으로 옮긴 뒤 자리를 잰다.
+		await _hover_point(anchor)
 		var hud_rects: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "Skills", "EndTurn"].map(
 			func(path: String) -> Rect2: return (hud.get_node(path) as Control).get_global_rect())
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_UP)

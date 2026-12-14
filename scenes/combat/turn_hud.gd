@@ -174,7 +174,13 @@ const DOCK_TOTAL_HEIGHT: int = 41
 const DOCK_SAFETY_GAP: int = 12
 const DOCK_MAX_SLOTS: int = 16
 const HOTKEY_MAX: int = 9
-const LOG_MAX_LINES: int = 6
+## 한 전투의 기록 상한(#962). 넘으면 오래된 줄부터 버린다.
+const LOG_MAX_LINES: int = 200
+## 접힌 기록(지난·이번 라운드)의 가장 낮은 줄 수. 두 라운드가 더 길면 펼친 높이까지 늘어난다.
+const LOG_COLLAPSED_LINES: int = 3
+## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 218)과 겹치지 않는다.
+const LOG_EXPANDED_TOP: float = -140.0
+const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
 ## 호버 설명의 왼쪽 여백·최대 폭·대상과의 간격. 640×360 기준 고정값이다(#555, #910).
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_MAX_WIDTH: int = 240
@@ -205,7 +211,13 @@ var _passive_dots: Dictionary[String, Label] = {}
 var _ability_slots: Array[AbilitySlot] = []
 var _titles: Array[Label] = []
 var _log_lines: Array[String] = []
+## `_log_lines`와 같은 순서로 각 줄이 쌓인 라운드.
+var _log_rounds: Array[int] = []
 var _log_expanded: bool = false
+var _log_hovered: bool = false
+## 기록 높이를 줄 높이의 배수로 맞춰 맨 윗줄이 반쯤 잘리지 않게 한다.
+var _log_line_height: float = 13.0
+var _turns: CombatTurns
 var _stats_expanded: bool = false
 var _current_act: int = 1
 var _current_stage: int = 1
@@ -643,19 +655,34 @@ func _configure_end_and_stand() -> void:
 	add_child(stand_button)
 
 
-## 우측 하단 턴 종료 위 접힘 1줄 로그 티커와 ≡ 펼침 서랍을 구성한다(#910).
+## 우측 하단 턴 종료 위 테두리 없는 기록과 ≡ 펼침(#910, #962).
 func _configure_combat_log() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
 	log_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	log_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	log_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	log_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	log_panel.mouse_entered.connect(_set_log_hovered.bind(true))
+	log_panel.mouse_exited.connect(_set_log_hovered.bind(false))
 	var log_row: HBoxContainer = HBoxContainer.new()
 	log_row.name = "LogRow"
 	log_row.add_theme_constant_override("separation", 4)
 	log_panel.add_child(log_row)
 	message_label.reparent(log_row)
 	message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	message_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	message_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# 휠 스크롤을 받되 나머지 입력은 패널로 넘긴다.
+	message_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	message_label.fit_content = false
+	message_label.scroll_active = true
+	message_label.scroll_following = true
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message_label.clip_contents = true
+	message_label.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
+	message_label.add_theme_constant_override("shadow_offset_x", 1)
+	message_label.add_theme_constant_override("shadow_offset_y", 1)
+	_log_line_height = (message_label.get_theme_font("normal_font").get_height(message_label.get_theme_font_size("normal_font_size"))
+		+ message_label.get_theme_constant("line_separation"))
 	log_toggle_button.name = "LogToggle"
 	log_toggle_button.text = "≡"
 	log_toggle_button.accessibility_name = tr("전투 로그 펼치기")
@@ -671,32 +698,54 @@ func _configure_combat_log() -> void:
 	_refresh_log_view()
 
 
+func _set_log_hovered(hovered: bool) -> void:
+	if _log_hovered != hovered:
+		_log_hovered = hovered
+		_refresh_log_view()
+
+
+func _log_round() -> int:
+	return _turns.round_number if _turns != null else _current_round
+
+
 func _refresh_log_position() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
-	var height: float = 84.0 if _log_expanded else 20.0
+	var open: bool = _log_expanded or _log_hovered
+	var bottom: float = -68.0 if stand_button.visible else -51.0
+	var max_lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height)
+	# 마우스를 올리면 펼쳐져 접힌 칸은 휠로 스크롤할 수 없으므로, 접힌 칸을 두 라운드의 줄 수에 맞춘다.
+	var lines: float = max_lines if open else clampf(
+		ceilf(message_label.get_content_height() / _log_line_height), float(LOG_COLLAPSED_LINES), max_lines)
+	var height: float = lines * _log_line_height
+	# 접힌 기록은 판 없이 글자만 보이도록 스크롤 막대를 숨긴다.
+	message_label.get_v_scroll_bar().modulate.a = 1.0 if open else 0.0
+	# 최소 크기를 먼저 바꿔야 접을 때 이전 높이로 늘어난 채 남지 않는다.
+	# 빈 패널은 여백이 없으므로 글자 칸과 ≡ 버튼(18, 간격 4)이 폭 226을 채운다.
+	message_label.custom_minimum_size = Vector2(204.0, height)
 	log_panel.offset_left = -232.0
 	log_panel.offset_right = -6.0
-	log_panel.offset_bottom = -68.0 if stand_button.visible else -51.0
-	log_panel.offset_top = log_panel.offset_bottom - height
+	log_panel.offset_bottom = bottom
+	log_panel.offset_top = bottom - height
 	log_panel.reset_size()
 
 
+## 접히면 지난·이번 라운드, 펼치면 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
 func _refresh_log_view() -> void:
-	if _log_expanded:
-		message_label.fit_content = false
-		message_label.scroll_active = true
-		message_label.scroll_following = true
-		message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		message_label.clip_contents = true
-		message_label.custom_minimum_size = Vector2(196.0, 76.0)
-		message_label.text = "\n".join(_log_lines)
-	else:
-		message_label.fit_content = false
-		message_label.scroll_active = false
-		message_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-		message_label.clip_contents = true
-		message_label.custom_minimum_size = Vector2(196.0, 14.0)
-		message_label.text = "" if _log_lines.is_empty() else _log_lines[_log_lines.size() - 1]
+	var open: bool = _log_expanded or _log_hovered
+	var current: int = _log_round()
+	var text: PackedStringArray = []
+	var shown_round: int = -1
+	for index: int in range(_log_lines.size()):
+		var line_round: int = _log_rounds[index]
+		if not open and line_round < current - 1:
+			continue
+		var faded: Color = TEXT_PRIMARY
+		faded.a = maxf(0.5, 1.0 - 0.25 * float(current - line_round))
+		if line_round != shown_round:
+			shown_round = line_round
+			text.append("[color=#%s]R%d[/color]" % [TEXT_SECONDARY.to_html(false), line_round])
+		text.append("[color=#%s]%s[/color]" % [faded.to_html(), _log_lines[index]])
+	message_label.text = "\n".join(text)
 	_refresh_log_position()
 
 
@@ -1094,8 +1143,10 @@ static func _tooltip_text(action: String, parts: Array[String]) -> String:
 
 func add_log(message: String) -> void:
 	_log_lines.append(CombatUnit.decorate_abilities(message.replace("\n", " ").replace("[", "[lb]")))
+	_log_rounds.append(_log_round())
 	while _log_lines.size() > LOG_MAX_LINES:
 		_log_lines.pop_front()
+		_log_rounds.pop_front()
 	_refresh_log_view()
 
 
@@ -1145,6 +1196,8 @@ func begin_stage(act: int, stage: int) -> void:
 	$Result.hide()
 	hide_reaction()
 	_log_lines.clear()
+	_log_rounds.clear()
+	_turns = null
 	_refresh_log_view()
 	restart_button.show()
 
@@ -1243,7 +1296,10 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		_clear_status_row()
 		actor_label.text = ""
 		return
-	_current_round = turns.round_number
+	_turns = turns
+	if _current_round != turns.round_number:
+		_current_round = turns.round_number
+		_refresh_log_view()
 	_current_enemy_turn = not current.is_ally
 	round_label.text = tr("라운드 %d · %s") % [turns.round_number, tr("아군 턴 묶음") if current.is_ally else tr("적 턴 묶음 · Space: 빠르게")]
 	_refresh_run_track()
