@@ -110,6 +110,7 @@ func _run() -> void:
 	actions.dice = ScriptedDice.new([], []).then_seeded()
 	await _test_stunned_target_feedback()
 	await _test_crowded_feedback()
+	await _test_phalanx_announcement()
 	await _test_hit_effects()
 	await _test_skill_effects()
 	await _test_status_effects()
@@ -189,6 +190,41 @@ func _test_stunned_target_feedback() -> void:
 	await create_timer(1.0).timeout
 	_check(collisions.is_empty(), "피해 팝업·기절 상태 표시 겹침 없음: %s" % str(collisions))
 	_check(_popups().is_empty(), "피해 팝업 제거")
+
+
+## 팔랑크스가 꺼져 있다가 켜지는 순간에만 전사와 그 아군 머리 위에 한 번 알린다.
+func _test_phalanx_announcement() -> void:
+	(battle.get("progress") as CombatActProgress).stage_index = 1
+	battle.call("_start_stage", true)
+	battle.call("start_battle")
+	var units: Array[CombatUnit] = battle.get("units")
+	var warrior: CombatUnit = units[0]
+	var archer: CombatUnit = units[1]
+	warrior.cell = Vector2i(0, 9)
+	archer.cell = Vector2i(4, 4)
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	actions.changed.emit()
+	_check(_phalanx_popups().is_empty(), "인접 아군이 없으면 알리지 않음")
+	archer.cell = Vector2i(1, 9)
+	actions.changed.emit()
+	var popups: Array[Label] = _phalanx_popups()
+	var owners: Array = popups.map(func(popup: Label) -> int: return int(popup.get_meta("feedback_unit")))
+	_check(popups.size() == 2 and owners.has(warrior.get_instance_id()) and owners.has(archer.get_instance_id()),
+		"전사와 인접 아군 모두에게 켜지는 순간 한 번 알림: %d" % popups.size())
+	actions.changed.emit()
+	_check(_phalanx_popups().size() == 2, "켜져 있는 동안 다시 알리지 않음")
+	await create_timer(1.0).timeout
+	archer.cell = Vector2i(4, 4)
+	actions.changed.emit()
+	archer.cell = Vector2i(1, 9)
+	actions.changed.emit()
+	_check(_phalanx_popups().size() == 2, "떨어졌다가 다시 붙으면 다시 알림")
+	await create_timer(1.0).timeout
+	_check(_popups().is_empty(), "팔랑크스 팝업 제거")
+
+
+func _phalanx_popups() -> Array[Label]:
+	return _popups().filter(func(popup: Label) -> bool: return "팔랑크스" in popup.text)
 
 
 ## #260: 3-1에서 궁수를 여섯 유닛이 둘러싼 밀집 배치. 새끼 거미의 연속 피해 팝업이 대상 가까이에 순서대로 쌓여야 한다.
