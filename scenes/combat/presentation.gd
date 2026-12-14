@@ -31,8 +31,6 @@ var _dice_view: CombatDiceRollView
 var _sounds: CombatSounds
 var _hit_effects: CombatHitEffects
 var _callbacks: HostCallbacks = HostCallbacks.new()
-## 팔랑크스가 이미 켜져 있는 유닛(인스턴스 ID). 꺼져 있다가 켜지는 순간에만 한 번 알리려고 기억한다.
-var _phalanx_active: Dictionary = {}
 
 
 ## 기본 시간(초)을 전체 속도로 늘린 값.
@@ -67,7 +65,6 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.status_ticked.connect(_on_status_ticked)
 	actions.oil_ignited.connect(_on_oil_ignited)
 	actions.struck.connect(_on_struck)
-	actions.changed.connect(_announce_phalanx)
 	actions.prop_impacted.connect(_on_prop_impacted)
 	actions.movement_animation = animate_movement
 	actions.jump_animation = animate_jump
@@ -96,22 +93,6 @@ func on_turn_started(unit: CombatUnit) -> void:
 	if _callbacks.is_waiting_for_start.is_valid() and bool(_callbacks.is_waiting_for_start.call()):
 		return
 	_sounds.turn_started(unit)
-
-
-## 팔랑크스가 꺼진 상태에서 켜진 유닛(전사와 그 아군) 머리 위에 한 번 알린다. 계속 켜져 있는 동안은 다시 알리지 않는다.
-## 다시 실행하는 중에는 알리지 않고 상태만 따라간다.
-func _announce_phalanx() -> void:
-	var grid: CombatGrid = _actions.grid
-	var active: Dictionary = {}
-	for unit: CombatUnit in _units():
-		var bonus: int = grid.phalanx_bonus(unit)
-		if bonus <= 0:
-			continue
-		var id: int = unit.get_instance_id()
-		active[id] = true
-		if not _phalanx_active.has(id) and not _is_muted():
-			show_feedback(unit, tr("팔랑크스 AC +%d") % bonus, _hud.feedback_obstacles(), CombatUnit.SHIELD_COLOR)
-	_phalanx_active = active
 
 
 func _on_feedback(unit: CombatUnit, text: String) -> void:
