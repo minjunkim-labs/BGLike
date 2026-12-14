@@ -16,7 +16,7 @@ const FLASH_FRAMES: Array[String] = [
 	"res://scenes/combat/art/effects/hit_flash/002.png",
 ]
 ## 스킬 효과(#634): 폴더별 프레임 수. 그림은 draw_skill_effects.py가 찍는다.
-const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "sweep_front": 3, "sweep_back": 3}
+const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "sweep_front": 3, "sweep_back": 3, "keystone": 4}
 ## 상태 이상 효과(#635): 폴더별 프레임 수. 그림은 draw_status_effects.py가 찍는다. 재생 규칙은 스킬 효과와 같다.
 const STATUS_FRAME_COUNTS: Dictionary = {"stun": 4, "burn": 4, "poison": 4, "fallen": 3, "ignite": 4}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
@@ -38,6 +38,8 @@ const UNIT_EFFECT_ANCHOR: Vector2 = Vector2(32, 56)
 ## 효과·잔상 그림은 유닛 프레임과 같은 0.5배로 그린다.
 const EFFECT_SCALE: float = 0.5
 const UNIT_EFFECT_CENTER: Vector2 = Vector2(32, 32)
+## 곡사 투사체가 가장 높이 오르는 높이(화면 px).
+const LOB_HEIGHT: float = 24.0
 const SWEEP_CENTER: Vector2 = Vector2(64, 32)
 const SWEEP_FRONT_ANCHOR: Vector2 = Vector2(64, 26)
 const SWEEP_BACK_ANCHOR: Vector2 = Vector2(64, 37)
@@ -97,6 +99,23 @@ func play_sweep(actor: CombatUnit, direction: Vector2) -> void:
 	var front: bool = direction.y >= 0.0
 	var anchor: Vector2 = SWEEP_FRONT_ANCHOR if front else SWEEP_BACK_ANCHOR
 	_spawn("sweep_front" if front else "sweep_back", _unit_anchor(actor) + (SWEEP_CENTER - anchor) * EFFECT_SCALE, direction.x < 0.0)
+
+
+## 곡사 투사체(쐐기돌). from에서 to까지 포물선으로 날아가고 끝나면 사라진다. 비행이 끝날 때까지 기다린다.
+func lob(from: Vector2, to: Vector2, folder: String, flight: float) -> void:
+	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
+	sprite.sprite_frames = _skill_effect_frames(folder)
+	sprite.material = PIXEL_ART
+	sprite.scale = Vector2.ONE * EFFECT_SCALE
+	sprite.position = from
+	add_child(sprite)
+	sprite.play(&"play")
+	var tween: Tween = create_tween()
+	tween.tween_method(func(progress: float) -> void:
+		sprite.position = from.lerp(to, progress) - Vector2(0.0, LOB_HEIGHT * 4.0 * progress * (1.0 - progress)),
+		0.0, 1.0, flight)
+	await tween.finished
+	sprite.queue_free()
 
 
 ## 기절·화상·독·넘어짐이 걸렸거나 화상·독 틱이 났을 때. kind는 효과 폴더 이름과 같다.

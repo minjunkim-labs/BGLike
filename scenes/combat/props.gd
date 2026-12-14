@@ -58,22 +58,22 @@ func all() -> Array[CombatGrid.Prop]:
 	return grid.props.duplicate()
 
 
-func can_attack(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
+func can_attack(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "attack") -> bool:
 	var grid: CombatGrid = _resolution.grid
 	if (not is_instance_valid(actor) or _resolution.turns == null or actor not in _resolution.units
 		or _status_clock == null or not _status_clock.can_act(actor)
 		or _resolution.turns.is_turn_finished(actor)
-		or not CombatActionRules.is_ready(actor, "attack")
+		or not CombatActionRules.is_ready(actor, action)
 		or prop == null or prop not in grid.props or prop.hit_points <= 0):
 		return false
-	var blocked: bool = CombatCover.is_direct_fire(actor, "attack") and CombatCover.check_prop(grid, actor, prop).blocked
+	var blocked: bool = CombatCover.is_direct_fire(actor, action) and CombatCover.check_prop(grid, actor, prop).blocked
 	return (grid.in_range(actor.cell, prop.cell, actor.get_attack_range())
 		and (actor.get_attack_range() > 1 or grid.are_adjacent(actor.cell, prop.cell))
 		and not blocked)
 
 
-func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Callable()) -> bool:
-	if not can_attack(actor, prop):
+func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Callable(), action: String = "attack") -> bool:
+	if not can_attack(actor, prop, action):
 		return false
 	var grid: CombatGrid = _resolution.grid
 	var start_revision: int = _resolution.revision
@@ -94,10 +94,10 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	var origin: Vector2i = prop.cell
 	actor.moving_shot_ready = false
 	_status_clock.break_stealth(actor)
-	CombatActionRules.pay(actor, "attack")
+	CombatActionRules.pay(actor, action)
 	_resolution.last_damage_rolls.clear()
 	# 나무 상자·바위 공격도 기본 공격이라 애기살 1발을 쓴다. 바위는 피해 굴림이 없다.
-	var aegisal: bool = _spend_aegisal_hook.is_valid() and bool(_spend_aegisal_hook.call(actor, "attack"))
+	var aegisal: bool = _spend_aegisal_hook.is_valid() and bool(_spend_aegisal_hook.call(actor, action))
 	if prop.kind == "rock":
 		_resolution.last_damage = 0
 		_resolution.damaged.emit(prop)
@@ -111,7 +111,7 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		_resolution.busy = false
 		_resolution.changed.emit()
 		return true
-	var prop_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, "attack")
+	var prop_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
 	for roll: int in range(2 if aegisal else 1):
 		_resolution.last_damage_rolls.append(CombatChecks.damage_roll(
 			actor.get_ability_sides(prop_ability), _resolution.dice, actor.get_ability_modifier(prop_ability)))
@@ -120,13 +120,16 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		_resolution.busy = false
 		_resolution.changed.emit()
 		return false
-	_resolution.last_damage = actor.get_damage_bonus()
-	if aegisal:
-		_resolution.last_damage += int(_resolution.last_damage_rolls.max())
+	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
+		_resolution.last_damage = CombatActionRules.halved_damage(actor, action, _resolution.last_damage_rolls[0])
 	else:
-		for rolled: int in _resolution.last_damage_rolls:
-			_resolution.last_damage += rolled
-	_resolution.last_damage = maxi(1, _resolution.last_damage)
+		_resolution.last_damage = actor.get_damage_bonus()
+		if aegisal:
+			_resolution.last_damage += int(_resolution.last_damage_rolls.max())
+		else:
+			for rolled: int in _resolution.last_damage_rolls:
+				_resolution.last_damage += rolled
+		_resolution.last_damage = maxi(1, _resolution.last_damage)
 	if _arm_moving_shot_hook.is_valid():
 		_arm_moving_shot_hook.call(actor)
 	prop.hit_points = maxi(0, prop.hit_points - _resolution.last_damage)
