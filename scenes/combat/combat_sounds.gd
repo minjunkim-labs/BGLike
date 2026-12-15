@@ -158,7 +158,7 @@ static func fast_skips(cue: StringName, since_last: float, time_scale: float) ->
 
 static func hit_cue(target: Object) -> StringName:
 	if target is CombatGrid.Prop:
-		return &"hit_stone" if (target as CombatGrid.Prop).kind == "rock" else &"hit_wood"
+		return &"hit_stone" if (target as CombatGrid.Prop).kind in ["rock", "rock_wall"] else &"hit_wood"
 	if target is CombatUnit and (target as CombatUnit).kind in ROBOT_KINDS:
 		return &"hit_metal"
 	return &"hit_flesh"

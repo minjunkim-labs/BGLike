@@ -365,7 +365,13 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				if _selected_action == "sweep" else actions.grid.band_cells(actor.cell, _preview_cell))
 		elif mode == CombatActionRules.TargetMode.AIM_CELL:
 			var aimed: bool = actions.can_aim(actor, _selected_action, _preview_cell)
-			if aimed and _selected_action in ["trick_arrow", "keystone"]:
+			if aimed and _selected_action == "rock_wall_dismiss":
+				# 해제할 벽과 함께, 벽이 사라지면 열리는 이동 칸(이동 색)과 사선이 열리는 유닛 칸(도달 윤곽)을 보인다.
+				var openings: Dictionary = actions.wall_openings(actions.grid.prop_at(_preview_cell))
+				snapshot.action_range_cells.assign([_preview_cell])
+				snapshot.movement_cells.assign(openings.paths)
+				snapshot.attack_reach_cells.assign(openings.sights)
+			elif aimed and _selected_action in ["trick_arrow", "keystone", "rock_wall"]:
 				snapshot.action_range_cells.assign([_preview_cell])
 			elif aimed:
 				snapshot.action_range_cells.assign(actions.aim_area(actor, _selected_action, _preview_cell))
@@ -453,6 +459,18 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		snapshot.target_note = _arrow_note(actor, actions, units, _selected_action, _preview_cell)
 	elif _selected_action == "keystone" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _keystone_note(actor, actions, _preview_cell)
+	elif _selected_action == "rock_wall" and actor != null and actor.is_ally and not actions.busy:
+		var walls: int = actions.props.walls_of(actor).size()
+		snapshot.target_note = (tr("바위벽 · 행동1 · 세울 빈 땅을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 세웁니다.")
+			if not actions.can_aim(actor, "rock_wall", _preview_cell)
+			else tr("바위벽 · 행동1 · 높이 2 · 내구도 10 · 내 벽 %d/%d%s\n같은 칸을 다시 좌클릭하면 세웁니다.") % [
+				mini(walls + 1, CombatProps.MAX_WALLS), CombatProps.MAX_WALLS,
+				tr(" · 가장 오래된 벽이 사라짐") if walls >= CombatProps.MAX_WALLS else ""])
+	elif _selected_action == "rock_wall_dismiss" and actor != null and actor.is_ally and not actions.busy:
+		snapshot.target_note = (tr("바위벽 해제 · 보조 행동1 · 무너뜨릴 내 바위벽을 좌클릭합니다.\n같은 벽을 다시 좌클릭하면 해제합니다.")
+			if not actions.can_aim(actor, "rock_wall_dismiss", _preview_cell)
+			else tr("바위벽 해제 · 보조 행동1 · 열리는 이동 칸 %d · 사선이 열리는 유닛 %d\n같은 벽을 다시 좌클릭하면 해제합니다.") % [
+				snapshot.movement_cells.size(), snapshot.attack_reach_cells.size()])
 	elif _selected_action == "vine_pull" and actor != null and actor.is_ally and not actions.busy:
 		var vine_targets: Array[CombatUnit] = actions.vine_pull_targets(actor)
 		snapshot.target_note = tr("덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다.") % [
@@ -495,7 +513,8 @@ func _steel_charge_note(actor: CombatUnit, actions: CombatActions, target: Comba
 func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop,
 		roll: CombatProps.RockRoll) -> String:
 	var note: String = tr("기본 공격만 가능")
-	var title: String = tr("바위") if prop.kind == "rock" else tr("나무 상자 · 내구도 %d/6") % prop.hit_points
+	var title: String = tr("바위") if prop.kind == "rock" else (tr("바위벽 · 내구도 %d/10") % prop.hit_points
+		if prop.kind == "rock_wall" else tr("나무 상자 · 내구도 %d/6") % prop.hit_points)
 	if _selected_action == "attack" and actor != null:
 		if prop.kind == "rock":
 			var direction: String = {
@@ -515,7 +534,8 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 			var modifier: int = actor.get_ability_modifier(ability)
 			var minimum: int = maxi(1, actor.get_damage_bonus() + maxi(1, 1 + modifier))
 			var maximum: int = maxi(1, actor.get_damage_bonus() + maxi(1, actor.get_ability_sides(ability) + modifier))
-			note = tr("피해 %d~%d · 행동1 · 자동 명중\n같은 상자를 다시 좌클릭하면 공격합니다.") % [minimum, maximum]
+			note = (tr("피해 %d~%d · 행동1 · 자동 명중\n같은 바위벽을 다시 좌클릭하면 공격합니다.") if prop.kind == "rock_wall"
+				else tr("피해 %d~%d · 행동1 · 자동 명중\n같은 상자를 다시 좌클릭하면 공격합니다.")) % [minimum, maximum]
 		if not actions.can_attack_prop(actor, prop):
 			if actor.action_left <= 0:
 				note = tr("행동 없음")

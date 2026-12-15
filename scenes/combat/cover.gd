@@ -8,6 +8,7 @@ const UNIT_HEIGHT_SPIDERLING: int = 1
 const OBJECT_HEIGHTS: Dictionary[String, int] = {
 	"crate": 1,
 	"rock": 2,
+	"rock_wall": 2,
 	"ruin_wall": 3,
 	"tree": 3,
 	"cottage": 4,
@@ -182,6 +183,8 @@ static func _reason_for(info: Dictionary, blocked_by_terrain: bool) -> String:
 			return TranslationServer.tr("나무 상자에 가려짐")
 		"rock":
 			return TranslationServer.tr("바위에 가려짐")
+		"rock_wall":
+			return TranslationServer.tr("바위벽에 가려짐")
 		"tree":
 			return TranslationServer.tr("나무에 가려짐")
 		"cottage":

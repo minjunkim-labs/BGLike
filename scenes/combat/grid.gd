@@ -10,10 +10,13 @@ class Prop extends RefCounted:
 	var cell: Vector2i
 	var kind: String
 	var hit_points: int = 6
+	## 바위벽을 세운 마법사. 다른 오브젝트는 null이다.
+	var caster: CombatUnit
 
 	func _init(position: Vector2i, object_kind: String) -> void:
 		cell = position
 		kind = object_kind
+		hit_points = CombatProps.max_hit_points(object_kind)
 
 
 var props: Array[Prop] = []
