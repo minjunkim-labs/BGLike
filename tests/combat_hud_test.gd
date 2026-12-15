@@ -1008,7 +1008,7 @@ func _test_ability_panel_tooltips() -> void:
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	str_slot.grab_focus()
 	tooltip.call("_update")
-	_check(tooltip.visible and (tooltip.get("_label") as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") == "힘 · d20+2"
+	_check(tooltip.visible and tooltip.shown_text() == "힘 · d20+2"
 		and hud.get_viewport_rect().encloses(tooltip.get_global_rect()),
 		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다")
 	str_slot.release_focus()
@@ -2065,9 +2065,9 @@ func _test_guidance() -> void:
 		"회복 물약\nHP 2d4+2 회복.\n최대 HP를 넘지 않습니다.\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2\n판정: 없음",
 		"비활성 물약은 이름·효과·사거리·회복·판정·이유를 표시")
 	_test_hover_order_and_colors(buttons)
-	var potion_label: RichTextLabel = (hud.get("_tooltip") as Control).get("_label") as RichTextLabel
-	_check(potion_label.text.replace(HoverTooltip.WORD_JOINER, "") == hud.action_tooltip(actions, units[0], "potion"),
-		"실제 호버 설명이 HUD가 만든 줄 역할별 색 글을 그린다: " + potion_label.text)
+	var potion_tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	_check(potion_tip.shown_text(true) == hud.action_tooltip(actions, units[0], "potion"),
+		"실제 호버 설명이 HUD가 만든 줄 역할별 색 글을 그린다: " + potion_tip.shown_text(true))
 	units[0].potions.assign([])
 	for action: String in buttons:
 		var icon_button: Button = buttons[action] as Button
@@ -2365,7 +2365,7 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 		_check(tooltip.visible and _has_tooltip(root, portrait.tooltip_text) and _in_left_column(rect, screen)
 			and is_equal_approx(rect.position.y, order_bottom + 4.0),
 			"초상 호버 설명은 왼쪽 열에서 위 끝이 턴 순서 바 아래 끝 +4: %s %s" % [unit.get_display_name(), rect])
-		_check((tooltip.get("_label") as RichTextLabel).text.replace(HoverTooltip.WORD_JOINER, "") == HoverTooltip.headed(portrait.tooltip_text),
+		_check(tooltip.shown_text(true) == HoverTooltip.headed(portrait.tooltip_text),
 			"초상 호버는 첫 줄 강조·나머지 본문 색: " + unit.get_display_name())
 	# 유유자적을 장착한 궁수의 무빙샷 설명을 확인한다.
 	units[1].armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
@@ -2412,7 +2412,6 @@ func _test_unit_panel_status_hover() -> void:
 	_reset_units()
 	hud.set_stats_expanded(true)
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
-	var tooltip_label: RichTextLabel = tooltip.get("_label") as RichTextLabel
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
 	var order_scroll: Control = hud.get_node("OrderScroll") as Control
 	var combat_log: Control = hud.get_node("CombatLog") as Control
@@ -2493,8 +2492,8 @@ func _test_unit_panel_status_hover() -> void:
 	var screen: Vector2 = hud.get_global_rect().size
 	var hover_rect: Rect2 = tooltip.get_global_rect()
 	_check(tooltip.visible and _has_tooltip(root, distracted_button.tooltip_text)
-		and "내성굴림·명중굴림 불리" in tooltip_label.get_parsed_text().replace(HoverTooltip.WORD_JOINER, "")
-		and tooltip_label.text.replace(HoverTooltip.WORD_JOINER, "") == HoverTooltip.headed(distracted_button.tooltip_text)
+		and "내성굴림·명중굴림 불리" in tooltip.shown_text()
+		and tooltip.shown_text(true) == HoverTooltip.headed(distracted_button.tooltip_text)
 		and _in_left_column(hover_rect, screen)
 		and is_equal_approx(hover_rect.position.y, order_scroll.get_global_rect().end.y + 4.0)
 		and not hover_rect.intersects(combat_log.get_global_rect())
@@ -2549,7 +2548,7 @@ func _test_unit_panel_status_hover() -> void:
 		var view: Rect2 = hud.get_global_rect()
 		var tip_rect: Rect2 = tooltip.get_global_rect()
 		var top_bottom: float = maxf(order_scroll.get_global_rect().end.y, hud.top_left_badge.get_global_rect().end.y)
-		_check(tooltip.visible and tooltip_label.text.replace(HoverTooltip.WORD_JOINER, "") == HoverTooltip.headed(active_overload_btn.tooltip_text)
+		_check(tooltip.visible and tooltip.shown_text(true) == HoverTooltip.headed(active_overload_btn.tooltip_text)
 			and view.encloses(tip_rect) and _in_left_column(tip_rect, view.size)
 			and is_equal_approx(tip_rect.position.y, top_bottom + 4.0)
 			and not tip_rect.intersects(combat_log.get_global_rect())
@@ -3824,18 +3823,17 @@ func _test_action_tooltip_lazy() -> void:
 		"한 번 만든 설명은 그대로 쓰고 읽지 않은 버튼은 만들지 않음")
 	await _hover(attack)
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
-	var label: RichTextLabel = tooltip.get("_label") as RichTextLabel
-	_check(tooltip.visible and label.text.replace(HoverTooltip.WORD_JOINER, "") == hud.action_tooltip(actions, units[0], "attack"),
+	_check(tooltip.visible and tooltip.shown_text(true) == hud.action_tooltip(actions, units[0], "attack"),
 		"호버 0.5초 뒤 설명은 action_tooltip과 같은 BBCode")
 	# 떠 있는 동안 자원을 쓰고 갱신하면 다음 프레임 설명이 새 이유로 바뀐다.
-	_check("지금 사용 불가" not in label.text, "자원이 있을 때 설명에 사용 불가 이유가 없음")
+	_check("지금 사용 불가" not in tooltip.shown_text(true), "자원이 있을 때 설명에 사용 불가 이유가 없음")
 	units[0].action_left = 0
 	battle.call("_update_turn_ui")
 	_check(attack.tooltip_text == CombatActionRules.NAMES["attack"], "갱신하면 설명이 낡은 표시로 돌아옴")
 	await process_frame
 	await process_frame
-	_check(tooltip.visible and "지금 사용 불가" in label.text.replace(HoverTooltip.WORD_JOINER, "")
-		and label.text.replace(HoverTooltip.WORD_JOINER, "") == hud.action_tooltip(actions, units[0], "attack"),
+	_check(tooltip.visible and "지금 사용 불가" in tooltip.shown_text(true)
+		and tooltip.shown_text(true) == hud.action_tooltip(actions, units[0], "attack"),
 		"떠 있는 설명은 갱신 뒤 새 이유로 바뀜")
 	await _hover(hud.end_button)
 	for index: int in range(units.size()):
@@ -4419,7 +4417,7 @@ func _test_spawned_portrait_input() -> void:
 	across_groups.assign(enemies.slice(0, 6) + allies.slice(0, 1) + enemies.slice(6) + allies.slice(1))
 	var few: Array[CombatUnit] = []
 	few.assign(allies + enemies.slice(0, 2))
-	var fixtures: Array = [
+	var fixtures: Array[Array] = [
 		[in_group, 242.0, "같은 묶음 안에서 끊으면 초상 사이 틈까지"],
 		[across_groups, 234.0, "묶음 경계에서 끊으면 앞 묶음 테두리 끝까지"],
 	]

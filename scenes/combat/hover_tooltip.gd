@@ -22,8 +22,6 @@ class HoverButton extends Button:
 
 ## 참이면 설명을 숨긴다. 앞을 가리는 창이 열렸을 때 쓴다.
 var hidden_when: Callable = func() -> bool: return false
-## 설명 패널의 바깥 폭이 이 값을 넘지 않는다. 줄바꿈 없이 이 폭에 들어가는 설명은 그 글 폭만큼만 차지한다(#619).
-var max_width: float = MAX_WIDTH
 ## 비어 있으면 설명을 대상 위(모자라면 아래)의 대상 x에 둔다. 있으면 (대상 Control, 설명 크기)를 받아 설명의 global 위치를 돌려준다.
 ## 어느 쪽이든 부모 영역 안으로 민다.
 var place: Callable = Callable()
@@ -38,8 +36,12 @@ var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
 var _shown_text: String = ""
 var _shown_room: Vector2 = Vector2.ZERO
-static var _last_space: RegEx = RegEx.create_from_string("(?m) (?=[^ \\n]*$)")
-static var _word_edges: RegEx = RegEx.create_from_string("(?<=[\\x{AC00}-\\x{D7A3}])(?=\\S)|(?<=\\S)(?=[\\x{AC00}-\\x{D7A3}])")
+# BBCode 태그 안과 [img] 경로 안에는 끼우지 않는다. 다음 괄호가 "]"이거나 다음 "["가 "[/img]"이면 그 안이다.
+const _OUTSIDE_TAGS: String = "(?![^\\[\\]]*\\])(?![^\\[]*\\[/img\\])"
+# 줄의 마지막 공백. 뒤에 남은 글자는 공백 아닌 글자나 태그 전체다(태그 안의 공백은 세지 않는다).
+static var _last_space: RegEx = RegEx.create_from_string("(?m) " + _OUTSIDE_TAGS + "(?=(?:[^ \\n\\[]|\\[[^\\]\\n]*\\])*$)")
+static var _word_edges: RegEx = RegEx.create_from_string(
+	"(?:(?<=[\\x{AC00}-\\x{D7A3}])(?=\\S)|(?<=\\S)(?=[\\x{AC00}-\\x{D7A3}]))" + _OUTSIDE_TAGS)
 
 
 func _init() -> void:
@@ -100,6 +102,7 @@ func attach(control: Control) -> void:
 		if _owner == control and (visible or not _timer.is_stopped()):
 			return
 		_owner = control
+		_label.get_v_scroll_bar().value = 0.0
 		if prepare.is_valid():
 			prepare.call(control)
 		hide()
@@ -116,6 +119,30 @@ func attach(control: Control) -> void:
 	control.focus_exited.connect(stop)
 
 
+## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
+## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 휠을 지도 확대·전투 로그 등에 넘긴다.
+func _input(event: InputEvent) -> void:
+	if not visible or not _label.scroll_active or not event is InputEventMouseButton or not event.pressed:
+		return
+	if _owner == null or not Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position):
+		return
+	var direction: float = {MOUSE_BUTTON_WHEEL_UP: -1.0, MOUSE_BUTTON_WHEEL_DOWN: 1.0}.get(event.button_index, 0.0)
+	if direction != 0.0:
+		var bar: VScrollBar = _label.get_v_scroll_bar()
+		bar.value += direction * bar.page / 4.0
+		get_viewport().set_input_as_handled()
+
+
+## 어절을 잇는 폭 0 글자를 끼운 BBCode. 태그 안은 그대로 둔다.
+static func join_words(text: String) -> String:
+	return _last_space.sub(_word_edges.sub(text, WORD_JOINER, true), " " + WORD_JOINER, true)
+
+
+## 지금 보이는 설명 글. 어절을 잇는 폭 0 글자는 뺀다. bbcode가 참이면 태그를 남긴 글이다.
+func shown_text(bbcode: bool = false) -> String:
+	return (_label.text if bbcode else _label.get_parsed_text()).replace(WORD_JOINER, "")
+
+
 func _process(_delta: float) -> void:
 	if visible:
 		_update()
@@ -130,7 +157,7 @@ func _update() -> void:
 	if text != _shown_text or bounds.size != _shown_room:
 		_shown_text = text
 		_shown_room = bounds.size
-		_label.text = _last_space.sub(_word_edges.sub(text, WORD_JOINER, true), " " + WORD_JOINER, true)
+		_label.text = join_words(text)
 		_fit(bounds.size)
 	size = get_combined_minimum_size()
 	var rect: Rect2 = _owner.get_global_rect()
@@ -162,7 +189,7 @@ func _text_of(target: Control) -> String:
 # 남는 폭·높이는 최대 폭·높이와 부모 영역 중 작은 쪽이다. 글이나 부모 크기가 바뀔 때만 다시 잰다.
 func _fit(room: Vector2) -> void:
 	var padding: Vector2 = get_theme_stylebox("panel").get_minimum_size()
-	var available: Vector2 = Vector2(minf(max_width, room.x), minf(MAX_HEIGHT, room.y)) - padding
+	var available: Vector2 = Vector2(minf(MAX_WIDTH, room.x), minf(MAX_HEIGHT, room.y)) - padding
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.fit_content = true
 	_label.scroll_active = false
@@ -170,7 +197,6 @@ func _fit(room: Vector2) -> void:
 	if float(_label.get_content_width()) > available.x:
 		_wrap(available.x)
 	if float(_label.get_content_height()) > available.y:
-		# shortcut: 설명은 마우스를 받지 않아 스크롤 막대로 넘친 것만 알린다. 끝까지 읽어야 하는 설명이 생기면 휠 입력을 넘긴다.
 		_wrap(available.x)
 		_label.fit_content = false
 		_label.scroll_active = true
