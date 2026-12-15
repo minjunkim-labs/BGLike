@@ -275,9 +275,13 @@ func _test_inspection_and_reset_invariants() -> void:
 		and f.selection.preview_path.is_empty() and f.selection.inspected_unit == null,
 		"reset은 선택·미리보기·조회 전체를 초기화하고 기본 모드로 복귀")
 	var default_preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
-	_check(not default_preview.movement_cells.is_empty() and not default_preview.attack_reach_cells.is_empty()
+	_check(not default_preview.movement_cells.is_empty() and default_preview.attack_reach_cells.is_empty()
 		and default_preview.action_range_cells.is_empty(),
-		"기본 모드 스냅샷은 이동 가능 칸과 기본 공격 도달 윤곽을 함께 담는다")
+		"기본 모드 스냅샷은 이동 가능 칸만 담는다(#976)")
+	f.selection.set_hover_action("attack")
+	_check(f.selection.build_preview(warrior, f.actions, f.units).attack_reach_cells
+		== f.actions.attack_reach_cells(warrior), "스킬 바 호버 중에는 그 동작의 도달 윤곽을 담는다(#976)")
+	f.selection.set_hover_action("")
 	enemy.hit_points = enemy.get_max_hit_points()
 	f.selection.choose_action(warrior, f.actions, "attack")
 	_check(f.selection.selected_action == "attack" and f.selection.action_explicit and not f.selection.is_default_mode(),

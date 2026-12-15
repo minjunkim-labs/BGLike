@@ -2157,8 +2157,8 @@ func _test_guidance() -> void:
 		and (battle.get("selection") as CombatSelection).selected_action == "attack",
 		"실제 이동 후 행동과 공격 버튼 유지")
 	_check(not (battle.get("movement_cells") as Array).is_empty()
-		and not (battle.get("attack_reach_cells") as Array).is_empty(),
-		"이동 후 남은 이동력이 있으면 기본 상태에서 파랑 이동 칸과 빨간 기본 공격 도달 윤곽 유지")
+		and (battle.get("attack_reach_cells") as Array).is_empty(),
+		"이동 후 남은 이동력이 있으면 기본 상태에서 파랑 이동 칸만 유지(#976)")
 	var point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
 	await _click(point)
 	_check((battle.get("selection") as CombatSelection).preview_target == units[2] and units[0].action_left == 1,
@@ -2779,23 +2779,43 @@ func _test_ally_range_and_action_display() -> void:
 	var reach_cells: Array[Vector2i] = battle.get("attack_reach_cells")
 	var action_cells: Array[Vector2i] = battle.get("action_range_cells")
 	_check(selection.is_default_mode() and not move_cells.is_empty()
-		and not reach_cells.is_empty() and action_cells.is_empty(),
-		"#761 기본 선택 상태에서 파랑 이동 가능 칸과 빨간 기본 공격 도달 윤곽을 함께 표시")
-	_check(map._overlays.size() == move_cells.size() + reach_cells.size(),
-		"#761 기본 선택 오버레이 수는 이동 가능 칸 + 기본 공격 도달 윤곽 칸")
-	# 행동이 없거나 기절이면 빨간 윤곽을 숨기고 파랑 이동 가능 칸만 표시한다.
+		and reach_cells.is_empty() and action_cells.is_empty(),
+		"#976 기본 선택 상태에서는 파랑 이동 가능 칸만 표시하고 주황 도달 윤곽은 숨김")
+	_check(map._overlays.size() == move_cells.size(),
+		"#976 기본 선택 오버레이 수는 이동 가능 칸 수와 같음")
+	# 스킬 바 칸에 마우스를 올린 동안만 그 동작의 이동 후 도달 윤곽을 보인다(#976).
+	var dock: Dictionary = hud.get("_actions")
+	(dock["attack"] as Button).mouse_entered.emit()
+	_check(selection.is_default_mode()
+		and (battle.get("attack_reach_cells") as Array) == actions.attack_reach_cells(warrior)
+		and not (battle.get("attack_reach_cells") as Array).is_empty()
+		and map._overlays.size() == move_cells.size() + (battle.get("attack_reach_cells") as Array).size(),
+		"#976 기본 공격 칸 호버 시 파랑 이동 칸과 주황 기본 공격 도달 윤곽을 함께 표시")
+	(dock["attack"] as Button).mouse_exited.emit()
+	(dock["cross_slash"] as Button).mouse_entered.emit()
+	_check((battle.get("attack_reach_cells") as Array) == actions.attack_reach_cells(warrior, "cross_slash"),
+		"#976 십자 베기 칸 호버 시 그 스킬의 도달 윤곽을 표시")
+	(dock["cross_slash"] as Button).mouse_exited.emit()
+	_check((battle.get("attack_reach_cells") as Array).is_empty() and map._overlays.size() == move_cells.size(),
+		"#976 호버가 끝나면 주황 도달 윤곽이 사라짐")
+	(dock["jump"] as Button).mouse_entered.emit()
+	_check((battle.get("attack_reach_cells") as Array).is_empty(),
+		"#976 점프처럼 이동 동작 칸 호버는 도달 윤곽을 그리지 않음")
+	(dock["jump"] as Button).mouse_exited.emit()
+	# 행동이 없거나 기절이면 호버해도 주황 윤곽을 그리지 않는다.
+	(dock["attack"] as Button).mouse_entered.emit()
 	warrior.action_left = 0
 	battle.call("_update_turn_ui")
 	_check(not (battle.get("movement_cells") as Array).is_empty()
 		and (battle.get("attack_reach_cells") as Array).is_empty(),
-		"#761 행동이 없으면 빨간 기본 공격 도달 윤곽을 표시하지 않고 파랑 이동 가능 칸만 표시")
+		"#761 행동이 없으면 기본 공격 도달 윤곽을 표시하지 않고 파랑 이동 가능 칸만 표시")
 	warrior.action_left = 1
 	warrior.is_stunned = true
 	battle.call("_update_turn_ui")
 	_check((battle.get("attack_reach_cells") as Array).is_empty(),
-		"#761 기절 상태면 빨간 기본 공격 도달 윤곽을 표시하지 않음")
+		"#761 기절 상태면 기본 공격 도달 윤곽을 표시하지 않음")
 	warrior.is_stunned = false
-	battle.call("_update_turn_ui")
+	(dock["attack"] as Button).mouse_exited.emit()
 	# 기본 공격을 명시적으로 선택하면 이동 파랑·도달 빨간 윤곽을 걷어내고 현재 위치 기본 공격 사거리만 표시한다.
 	battle.call("_on_action_selected", "attack")
 	_check(not selection.is_default_mode()
@@ -2815,16 +2835,16 @@ func _test_ally_range_and_action_display() -> void:
 		and (battle.get("attack_reach_cells") as Array).is_empty()
 		and (battle.get("action_range_cells") as Array).is_empty(),
 		"#761 점프 선택 시 착지 가능 칸만 표시")
-	# 바닥 우클릭으로 이동 경로를 미리보면 다시 기본 상태(파랑 이동 + 빨간 기본 공격 도달 윤곽)로 돌아온다.
+	# 바닥 우클릭으로 이동 경로를 미리보면 다시 기본 상태(파랑 이동만)로 돌아온다.
 	battle.call("_on_action_selected", "attack")
 	var step_cell: Vector2i = Vector2i(3, 5)
 	var step_point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(step_cell)
 	await _click(step_point, MOUSE_BUTTON_RIGHT)
 	_check(selection.is_default_mode() and selection.preview_cell == step_cell
 		and not (battle.get("movement_cells") as Array).is_empty()
-		and not (battle.get("attack_reach_cells") as Array).is_empty()
+		and (battle.get("attack_reach_cells") as Array).is_empty()
 		and (battle.get("action_range_cells") as Array).is_empty(),
-		"#761 바닥 우클릭 이동 미리보기로 돌아오면 다시 파랑 이동 + 빨간 기본 공격 도달 윤곽 표시")
+		"#976 바닥 우클릭 이동 미리보기로 돌아오면 다시 파랑 이동 칸만 표시")
 	selection.reset()
 	battle.call("_update_turn_ui")
 	_reset_units()

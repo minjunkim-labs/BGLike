@@ -7,6 +7,8 @@ signal unit_selected(unit: CombatUnit)
 signal unit_hovered(unit: CombatUnit)
 signal end_turn_requested
 signal action_selected(action: String)
+## 스킬 바 동작 칸에 마우스가 올라가면 그 동작, 떠나면 빈 문자열(#976).
+signal action_hovered(action: String)
 signal reaction_selected(use_reaction: bool)
 signal restart_requested
 signal start_battle_requested
@@ -872,6 +874,8 @@ func _build_skill_dock() -> void:
 			# 반응은 표시용이다. 자기 턴의 입력에는 연결하지 않는다.
 			if index != 2:
 				button.pressed.connect(func() -> void: action_selected.emit(action))
+				button.mouse_entered.connect(func() -> void: action_hovered.emit(action))
+				button.mouse_exited.connect(func() -> void: action_hovered.emit(""))
 			group_box.add_child(button)
 			_tooltip.attach(button)
 			_actions[action] = button

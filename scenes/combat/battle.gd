@@ -109,6 +109,9 @@ func _ready() -> void:
 	hud.unit_hovered.connect(_on_unit_hovered)
 	hud.end_turn_requested.connect(_end_turn)
 	hud.action_selected.connect(_on_action_selected)
+	hud.action_hovered.connect(func(action: String) -> void:
+		if selection.set_hover_action(action):
+			_update_turn_ui())
 	hud.reaction_selected.connect(actions.resolve_reaction)
 	hud.restart_requested.connect(_restart)
 	hud.start_battle_requested.connect(start_battle)
