@@ -1,6 +1,6 @@
 class_name SettingsScreen
 extends ColorRect
-## 설정 화면: 마스터·배경음·효과음 음량, 창 모드, 화면 맞춤. 바꾸는 즉시 설정 파일에 쓰고 적용한다 (#285).
+## 설정 화면: 마스터·배경음·효과음 음량, 창 모드, 화면 맞춤, 화면 흔들림(#982). 바꾸는 즉시 설정 파일에 쓰고 적용한다 (#285).
 ## 타이틀과 일시정지 메뉴가 같은 장면을 자식으로 두고 open()으로 연다. 닫히면 closed를 보낸다.
 
 signal closed
@@ -13,6 +13,7 @@ signal closed
 @onready var sfx_label: Label = %SfxVolumeValue
 @onready var fullscreen_box: CheckBox = %Fullscreen
 @onready var fill_box: CheckBox = %FillScreen
+@onready var shake_box: CheckBox = %ScreenShake
 @onready var back_button: Button = %Back
 
 
@@ -26,6 +27,7 @@ func _ready() -> void:
 		_slider(bus).value_changed.connect(_on_volume_changed.bind(bus))
 	fullscreen_box.toggled.connect(_on_fullscreen_toggled)
 	fill_box.toggled.connect(_on_fill_toggled)
+	shake_box.toggled.connect(_on_shake_toggled)
 	back_button.pressed.connect(close)
 
 
@@ -37,6 +39,7 @@ func open() -> void:
 	fullscreen_box.set_pressed_no_signal(GameSettings.fullscreen())
 	# 쓰기에 실패했어도 적용된 값을 보인다.
 	fill_box.set_pressed_no_signal(get_window().content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL)
+	shake_box.set_pressed_no_signal(GameSettings.shake_enabled)
 	show()
 	volume_slider.grab_focus()
 
@@ -80,6 +83,11 @@ func _on_fullscreen_toggled(on: bool) -> void:
 func _on_fill_toggled(on: bool) -> void:
 	GameSettings.write("fill_screen", on)
 	GameSettings.apply_screen_fit(get_window(), on)
+
+
+func _on_shake_toggled(on: bool) -> void:
+	GameSettings.write("screen_shake", on)
+	GameSettings.shake_enabled = on
 
 
 func _input(event: InputEvent) -> void:

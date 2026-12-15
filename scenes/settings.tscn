@@ -143,10 +143,25 @@ layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../Fullscreen")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../../Back")
-focus_next = NodePath("../../Back")
+focus_neighbor_bottom = NodePath("../ScreenShake")
+focus_next = NodePath("../ScreenShake")
 focus_previous = NodePath("../Fullscreen")
 text = "꽉 채우기"
+
+[node name="ShakeName" type="Label" parent="Center/Panel/Layout/Grid"]
+layout_mode = 2
+text = "화면 흔들림"
+
+[node name="ScreenShake" type="CheckBox" parent="Center/Panel/Layout/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../FillScreen")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../../Back")
+focus_next = NodePath("../../Back")
+focus_previous = NodePath("../FillScreen")
+text = "강한 타격"
 
 [node name="Gap" type="Control" parent="Center/Panel/Layout"]
 custom_minimum_size = Vector2(0, 6)
@@ -158,9 +173,9 @@ custom_minimum_size = Vector2(80, 20)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../Grid/FillScreen")
+focus_neighbor_top = NodePath("../Grid/ScreenShake")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath(".")
 focus_next = NodePath(".")
-focus_previous = NodePath("../Grid/FillScreen")
+focus_previous = NodePath("../Grid/ScreenShake")
 text = "뒤로"

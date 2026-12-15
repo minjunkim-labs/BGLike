@@ -25,6 +25,10 @@ const DOWN_FADE_TIME: float = 0.35
 const DOWN_SINK: float = 4.0
 const DOWN_FLASH_COLOR: Color = Color(2.0, 2.0, 2.0, 1.0)
 const DOWN_FLASH_TIME: float = 0.06
+## 화면 흔들림 세기(정수 논리 px, #982). 시간·모양은 `CombatCamera.SHAKE_PATTERN`이다.
+const SHAKE_CRITICAL: int = 2
+const SHAKE_DOWN: int = 2
+const SHAKE_SWEEP: int = 1
 const SKILL_FRAME_PATH: String = "res://scenes/combat/art/effects/%s/%03d.png"
 
 
@@ -61,6 +65,13 @@ func play_hit(attacker: CombatUnit, target: CombatUnit, at: Vector2) -> void:
 	flash.play(&"flash")
 	if target != null:
 		_hitstop(attacker, target)
+
+
+## 지금 화면 카메라를 strength 논리 px로 흔든다. 전투 카메라가 아니면(테스트 등) 아무것도 하지 않는다.
+func shake(strength: int) -> void:
+	var camera: CombatCamera = get_viewport().get_camera_2d() as CombatCamera
+	if camera != null:
+		camera.shake(strength)
 
 
 func play_miss(attacker: CombatUnit, target: CombatUnit) -> void:
