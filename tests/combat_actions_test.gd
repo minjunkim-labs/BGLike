@@ -1531,9 +1531,11 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"whistle": ActionCost.new(1, 0, 0, 0, true),
 		"fog": ActionCost.new(1, 0, 0, 0, false),
 		"keystone": ActionCost.new(1, 0, 0, 0, false),
+		"rock_wall": ActionCost.new(1, 0, 0, 0, false),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
+		"rock_wall_dismiss": ActionCost.new(0, 1, 0, 0, false),
 		"second_wind": ActionCost.new(0, 1, 0, 0, true),
 		"aegisal": ActionCost.new(0, 1, 0, 0, false),
 		"bow_bash": ActionCost.new(0, 1, 0, 0, false),
@@ -1672,6 +1674,9 @@ func _test_action_range_superset_table() -> void:
 			# 쐐기돌은 적이 선 칸만 고를 수 있어서 사거리 안에 적을 둔다. 아래에서 다시 먼 칸으로 되돌린다.
 			if action == "keystone":
 				enemy_target.cell = Vector2i(4, 6)
+			# 바위벽 해제는 내 바위벽 칸만 고를 수 있어서 벽 하나를 세워 둔다.
+			if action == "rock_wall_dismiss" and f.actions.props.walls_of(actor).is_empty():
+				f.actions.props.place_wall(actor, Vector2i(0, 0))
 			var range_cells: Array[Vector2i] = f.actions.action_range_cells(actor, action)
 			var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(action)
 			var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(actor.kind), "아군" if actor.is_ally else "적"]

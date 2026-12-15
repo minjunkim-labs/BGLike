@@ -1,9 +1,13 @@
 class_name CombatProps
 extends RefCounted
-## 환경 오브젝트(나무 상자·바위) 생성, 공격 판정, 바위 굴리기 시뮬레이션과 미리보기를 맡는다.
+## 환경 오브젝트(나무 상자·바위·바위벽) 생성, 공격 판정, 바위 굴리기 시뮬레이션과 미리보기를 맡는다.
 
 ## 바위 충돌 뒤 살아남은 대상의 민첩 내성 DC (환경요소 4장).
 const ROCK_STUN_DC: int = 10
+## 오브젝트 종류별 최대 내구도. 바위는 피해를 받지 않는다(마법사 문서 바위벽: 내구도 10).
+const MAX_HIT_POINTS: Dictionary[String, int] = {"crate": 6, "rock": 6, "rock_wall": 10}
+## 시전자 한 명이 동시에 세워 둘 수 있는 바위벽 수. 넘치면 가장 오래된 벽이 사라진다.
+const MAX_WALLS: int = 2
 
 
 class RockStep extends RefCounted:
@@ -42,9 +46,13 @@ func bind(resolution: CombatResolution, status_clock: CombatStatusClock,
 	_arm_moving_shot_hook = arm_moving_shot_hook
 
 
+static func max_hit_points(kind: String) -> int:
+	return MAX_HIT_POINTS.get(kind, 6)
+
+
 func create(cell: Vector2i, kind: String) -> CombatGrid.Prop:
 	var grid: CombatGrid = _resolution.grid
-	if (kind not in ["crate", "rock"] or not grid.is_floor(cell) or grid.is_blocked(cell)
+	if (kind not in MAX_HIT_POINTS or not grid.is_floor(cell) or grid.is_blocked(cell)
 		or grid.unit_at(cell) != null or grid.prop_at(cell) != null):
 		return null
 	var prop: CombatGrid.Prop = CombatGrid.Prop.new(cell, kind)
@@ -56,6 +64,32 @@ func create(cell: Vector2i, kind: String) -> CombatGrid.Prop:
 func all() -> Array[CombatGrid.Prop]:
 	var grid: CombatGrid = _resolution.grid
 	return grid.props.duplicate()
+
+
+## caster가 세운 바위벽. grid.props 순서가 세운 순서라 첫 원소가 가장 오래된 벽이다.
+func walls_of(caster: CombatUnit) -> Array[CombatGrid.Prop]:
+	return _resolution.grid.props.filter(func(prop: CombatGrid.Prop) -> bool:
+		return prop.kind == "rock_wall" and prop.caster == caster and prop.hit_points > 0)
+
+
+## 바위벽을 세운다. 시전자의 벽이 MAX_WALLS를 넘으면 가장 오래된 벽을 없앤다. 칸 조건은 부른 쪽이 본다.
+func place_wall(caster: CombatUnit, cell: Vector2i) -> CombatGrid.Prop:
+	var wall: CombatGrid.Prop = create(cell, "rock_wall")
+	if wall == null:
+		return null
+	wall.caster = caster
+	var walls: Array[CombatGrid.Prop] = walls_of(caster)
+	while walls.size() > MAX_WALLS:
+		remove(walls.pop_front())
+	return wall
+
+
+## 오브젝트를 판에서 없앤다(바위벽 해제·밀려난 바위벽). 파괴 연출 신호를 낸다.
+func remove(prop: CombatGrid.Prop) -> void:
+	prop.hit_points = 0
+	_resolution.grid.props.erase(prop)
+	_resolution.prop_impacted.emit(prop.cell, true)
+	_resolution.changed.emit()
 
 
 func can_attack(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "attack") -> bool:
@@ -135,15 +169,16 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	prop.hit_points = maxi(0, prop.hit_points - _resolution.last_damage)
 	if prop.hit_points == 0:
 		grid.props.erase(prop)
-	var message: String = tr("%s 나무 상자 공격: %d, %d · 피해 %d · 내구도 %d/6%s") % [
+	var message: String = (tr("%s 바위벽 공격: %d, %d · 피해 %d · 내구도 %d/10%s") if prop.kind == "rock_wall"
+		else tr("%s 나무 상자 공격: %d, %d · 피해 %d · 내구도 %d/6%s")) % [
 		actor.get_display_name(), prop.cell.x, prop.cell.y, _resolution.last_damage, prop.hit_points,
 		tr(" · 파괴") if prop.hit_points == 0 else ""]
 	_resolution.hit_landed.emit()
 	_resolution.damaged.emit(prop)
 	_resolution.struck.emit(actor, null, prop.cell, true)
 	_resolution.logged.emit(message)
-	# 명중 callback이 전투를 다시 시작했으면 지난 전투의 상자는 아이템을 떨어뜨리지 않는다.
-	if prop.hit_points == 0 and start_revision == _resolution.revision:
+	# 명중 callback이 전투를 다시 시작했으면 지난 전투의 상자는 아이템을 떨어뜨리지 않는다. 바위벽은 드랍이 없다.
+	if prop.hit_points == 0 and prop.kind == "crate" and start_revision == _resolution.revision:
 		_resolution.drop_crate_item(prop.cell)
 	if start_revision == _resolution.revision:
 		_resolution.prop_impacted.emit(prop.cell, prop.hit_points == 0)
