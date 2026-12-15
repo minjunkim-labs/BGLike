@@ -152,6 +152,10 @@ const RESOURCE_COLORS: Array[Color] = [Color("4ade80"), Color("f59e0b"), Color("
 const COST_SYMBOLS: Array[String] = ["●", "▲", "◆"]
 const COST_EMPTY_SYMBOLS: Array[String] = ["○", "△", "◇"]
 const COST_OUTLINE_COLOR: Color = Color("090b0e")
+## 마법 슬롯 기호와 색(마법사 문서 「마법 슬롯」 표시). 스킬 독의 슬롯 칸과 슬롯을 쓰는 버튼의 비용 기호가 같이 쓴다.
+const SPELL_SLOT_SYMBOL: String = "★"
+const SPELL_SLOT_EMPTY_SYMBOL: String = "☆"
+const SPELL_SLOT_COLOR: Color = Color("67e8f9")
 const HOTKEY_OUTLINE_COLOR: Color = Color("090b0e")
 ## 어두운 석재 슬롯·패널 팔레트 토큰(#907·#909).
 const DOCK_PANEL_BG: Color = Color("161a22")
@@ -208,6 +212,8 @@ var _dock_row: HBoxContainer
 var _passive_group: HBoxContainer
 # 스킬 독 맨 왼쪽의 패시브 칸(#457, #910). 숫자 키에서 제외한다.
 var _passives: Dictionary[String, Button] = {}
+## 마법사의 남은 마법 슬롯 칸(★★☆). 슬롯을 쓰는 스킬이 있는 유닛에게만 보인다.
+var spell_slot_label: Label = Label.new()
 var _passive_dots: Dictionary[String, Label] = {}
 var _ability_slots: Array[AbilitySlot] = []
 var _titles: Array[Label] = []
@@ -849,6 +855,15 @@ func _build_skill_dock() -> void:
 	_passive_group.add_theme_constant_override("separation", SLOT_GAP)
 	_dock_row.add_child(_passive_group)
 	_build_passives()
+	spell_slot_label.name = "SpellSlots"
+	spell_slot_label.add_theme_font_size_override("font_size", 10)
+	spell_slot_label.add_theme_color_override("font_color", SPELL_SLOT_COLOR)
+	spell_slot_label.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
+	spell_slot_label.add_theme_constant_override("outline_size", 1)
+	spell_slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	spell_slot_label.visible = false
+	_dock_row.add_child(spell_slot_label)
+	_tooltip.attach(spell_slot_label)
 	for index: int in range(CombatActionRules.GROUPS.size()):
 		var group_box: HBoxContainer = HBoxContainer.new()
 		group_box.name = "Group%d" % index
@@ -904,11 +919,15 @@ func _build_skill_dock() -> void:
 			cost.offset_right = -2
 			cost.offset_top = -1
 			cost.offset_bottom = -1
-			for mark: int in CombatActionRules.cost_marks(action):
+			var marks: Array[int] = CombatActionRules.cost_marks(action)
+			# 마법 슬롯을 쓰는 스킬은 자원 기호 뒤에 슬롯 기호(-1)를 붙인다.
+			if action in CombatActionRules.SPELL_SLOT_ACTIONS:
+				marks.append(-1)
+			for mark: int in marks:
 				var symbol: Label = Label.new()
-				symbol.text = COST_SYMBOLS[mark]
+				symbol.text = SPELL_SLOT_SYMBOL if mark < 0 else COST_SYMBOLS[mark]
 				symbol.add_theme_font_size_override("font_size", 8)
-				symbol.add_theme_color_override("font_color", RESOURCE_COLORS[mark])
+				symbol.add_theme_color_override("font_color", SPELL_SLOT_COLOR if mark < 0 else RESOURCE_COLORS[mark])
 				symbol.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
 				symbol.add_theme_constant_override("outline_size", 1)
 				symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -990,6 +1009,17 @@ func _refresh_passives(shown: CombatUnit) -> void:
 	_passive_group.visible = any_visible
 
 
+func _refresh_spell_slots(shown: CombatUnit) -> void:
+	spell_slot_label.visible = shown != null and CombatActionRules.SPELL_SLOT_ACTIONS.any(
+		func(action: String) -> bool: return CombatActionRules.belongs_to(shown, action))
+	if not spell_slot_label.visible:
+		return
+	var left: int = clampi(shown.spell_slots, 0, CombatActionRules.SPELL_SLOTS)
+	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(CombatActionRules.SPELL_SLOTS - left)
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥이 1칸을 씁니다. 막이 시작될 때 가득 찹니다.") % [
+		left, CombatActionRules.SPELL_SLOTS]
+
+
 func refresh_actions(actions: CombatActions, selected: String, last_ally: CombatUnit) -> void:
 	var actor: CombatUnit = actions.turns.current_unit
 	var shown: CombatUnit = actor if actor != null and actor.is_ally else last_ally
@@ -1001,6 +1031,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	_tip_actions = actions
 	_tip_actor = shown
 	_refresh_passives(shown)
+	_refresh_spell_slots(shown)
 	stand_button.visible = ally_turn and actor.fallen and not locked
 	if stand_button.visible:
 		var cost: int = CombatActionRules.standing_cost(actor.get_movement())
@@ -1477,7 +1508,7 @@ func show_unit(unit: CombatUnit) -> void:
 		CombatUnit.stat_icon_path("movement"),
 		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
 	]
-	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx))
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
 	($UnitDetails as Control).reset_size()
 
 

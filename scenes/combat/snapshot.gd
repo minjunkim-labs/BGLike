@@ -117,6 +117,10 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		return false
 	if not CombatStatusClock.is_valid_cross_state(state.clock_slots, saved_units, order):
 		return false
+	# 개미지옥은 시전자가 집중하는 동안만 있다(마법사 문서). 집중 상태는 유닛에, 장판은 장판 기록에 있다.
+	if not state.grounds.all(func(saved: Array) -> bool:
+			return saved[2] != "antlion" or saved_units[saved[0]].get("concentration_turns", 0) > 0):
+		return false
 	var replay: Variant = state.get("replay", {})
 	if not (replay is Dictionary and replay.get("actions", 0) is int
 			and replay.get("actions", 0) <= CombatUnit.SAVED_INT_LIMIT and replay.get("reactions", []) is Array

@@ -161,7 +161,7 @@ func _init() -> void:
 	resolution.on_land_water = status_clock.clear_burn_in_water
 	resolution.on_land_ground = grounds.apply_to_unit.bind(true)
 	status_clock.bind(resolution, grounds.clear_entered_for, grounds.apply_to_unit,
-		grounds.tick_persistent, grounds.has_persistent_for)
+		grounds.tick_persistent, grounds.has_persistent_for, grounds.remove_antlion)
 	grounds.bind(resolution, status_clock)
 	props.bind(resolution, status_clock, _spend_aegisal, _arm_moving_shot)
 
@@ -350,6 +350,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return rock_wall(actor, command.cell)
 				"rock_wall_dismiss":
 					return dismiss_rock_wall(actor, command.cell)
+				"antlion":
+					return antlion(actor, command.cell)
 			return false
 		Command.Kind.FACING:
 			match command.action:
@@ -431,10 +433,25 @@ func is_over() -> bool:
 func reachable_cells(actor: CombatUnit) -> Dictionary[Vector2i, int]:
 	if not status_clock.can_move_now(actor):
 		return {}
-	var budget: int = actor.movement_left - (CombatActionRules.standing_cost(actor.get_movement()) if actor.fallen else 0)
+	var budget: int = move_budget(actor)
 	if budget < 0:
 		return {}
 	return grid.reachable_cells(actor, budget)
+
+
+## 이번 이동에 쓸 수 있는 이동력. 넘어졌으면 일어서기 비용을 빼고, 개미지옥 칸에서 이동을 시작하면 그 절반(올림)이다(마법사 문서).
+func move_budget(actor: CombatUnit) -> int:
+	var budget: int = actor.movement_left - (CombatActionRules.standing_cost(actor.get_movement()) if actor.fallen else 0)
+	return ceili(budget / 2.0) if budget > 0 and grounds.antlion_at(actor.cell) else budget
+
+
+## 개미지옥 칸에서 이동(걷기·점프)을 시작하면 남은 이동력이 절반(올림)이 된다. 걸어 들어오는 도중에는 줄지 않는다.
+func _sink_in_antlion(actor: CombatUnit) -> void:
+	var kept: int = ceili(actor.movement_left / 2.0)
+	if not grounds.antlion_at(actor.cell) or kept == actor.movement_left:
+		return
+	logged.emit(tr("%s 개미지옥: 이동력 %d → %d") % [actor.get_display_name(), actor.movement_left, kept])
+	actor.movement_left = kept
 
 
 ## 적이 다음 턴에 기본 공격으로 닿을 수 있는 칸(#556). 이동력 전체로 걸어 설 수 있는 칸에서 기본 공격 거리 안의 바닥이다.
@@ -605,7 +622,7 @@ func jump_cells(actor: CombatUnit) -> Dictionary[Vector2i, int]:
 			if path.is_empty():
 				continue
 			var cost: int = path.size() + maxi(grid.height_at(destination) - grid.height_at(actor.cell), 0)
-			if cost <= actor.movement_left:
+			if cost <= move_budget(actor):
 				cells[destination] = cost
 	return cells
 
@@ -617,7 +634,9 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	changed.emit()
-	if not grounds.try_leave_oil(actor):
+	_sink_in_antlion(actor)
+	# 개미지옥 탈출에 실패하면 도약이 취소되고 그 턴의 이동력만 잃는다. 보조 행동은 쓰지 않는다.
+	if not grounds.try_leave_antlion(actor) or not grounds.try_leave_oil(actor):
 		# 떠나기에서 넘어지면 도약이 취소되고 비용은 쓰지 않는다 (궁수 문서).
 		_finish()
 		return true
@@ -744,6 +763,16 @@ func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
 	return grounds.slip_note(unit, path)
 
 
+## 출발 칸에서 떠나며 생기는 일의 안내: 집중 끝, 개미지옥 이동력 절반·탈출 판정. 없으면 빈 문자열이다.
+func leave_note(unit: CombatUnit) -> String:
+	var notes: Array[String] = []
+	if unit.concentration_turns > 0:
+		notes.append(tr("이동하면 집중이 끝나고 개미지옥이 사라짐"))
+	if grounds.antlion_at(unit.cell):
+		notes.append(tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d") % CombatGrounds.ESCAPE_DC)
+	return "\n".join(notes)
+
+
 ## 걷기·점프 도착 칸이 물이면 서기 전에 읽는 물 칸 화상 규칙(#503)과 명중굴림 불리(#532). 물이 아니면 빈 문자열이다.
 func water_note(cell: Vector2i) -> String:
 	if cell not in grid.water_cells:
@@ -776,11 +805,10 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 			and (actor.cell if from_cell == Vector2i(-1, -1) else from_cell) in grid.water_cells):
 		return []
 	if actor != null and action == "rock_wall_dismiss":
-		# 사거리 제한 없이 내 바위벽 칸이다. 집중 중에는 보조 행동을 쓸 수 없어 고를 칸이 없다.
+		# 사거리 제한 없이 내 바위벽 칸이다. 집중 중에는 is_ready(Shortfall.CONCENTRATING)가 쓰기를 막는다.
 		var walls: Array[Vector2i] = []
-		if not is_concentrating(actor):
-			for wall: CombatGrid.Prop in props.walls_of(actor):
-				walls.append(wall.cell)
+		for wall: CombatGrid.Prop in props.walls_of(actor):
+			walls.append(wall.cell)
 		return walls
 	if actor == null or CombatActionRules.aim_range(actor, action) < 0:
 		return []
@@ -795,7 +823,26 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 	elif action == "rock_wall":
 		var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 		cells = cells.filter(func(cell: Vector2i) -> bool: return can_place_wall(origin, cell))
+	elif action == "antlion":
+		cells = cells.filter(func(cell: Vector2i) -> bool: return antlion_reason(actor, cell, from_cell).is_empty())
 	return cells
+
+
+## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~4, 높이 차 1 이하, 3×3에 시전자 칸 제외).
+func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
+	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
+	if origin in grid.water_cells:
+		return tr("물 위에서는 쓸 수 없음")
+	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "antlion"),
+			CombatActionRules.aim_min_range("antlion"))):
+		return tr("사거리 2~4칸 밖")
+	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
+		return tr("시전자 칸과 높이 차가 1보다 큼")
+	if absi(origin.x - cell.x) <= 1 and absi(origin.y - cell.y) <= 1:
+		return tr("3×3에 시전자 칸이 들어가 지정할 수 없음")
+	if grounds.antlion_sites(cell).is_empty():
+		return tr("깔 수 있는 칸이 없음")
+	return ""
 
 
 func can_aim(actor: CombatUnit, action: String, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
@@ -804,6 +851,11 @@ func can_aim(actor: CombatUnit, action: String, cell: Vector2i, from_cell: Vecto
 
 ## 목표 칸 기준 영역: 반경 안에서 목표 칸 바닥과 높이 차 1 이하인 고를 수 있는 칸. 목표 칸이 유효하지 않으면 비어 있다.
 func aim_area(actor: CombatUnit, action: String, cell: Vector2i) -> Array[Vector2i]:
+	if actor != null and action == "antlion":
+		var sites: Array[Vector2i] = []
+		if can_aim(actor, action, cell):
+			sites = grounds.antlion_sites(cell)
+		return sites
 	if actor == null or action not in CombatActionRules.AIM_RADII:
 		return []
 	if action in CombatActionRules.OIL_ACTIONS:
@@ -909,9 +961,13 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if not reaction and (actor != turns.current_unit or not actor.is_ally):
 		return tr("아군의 자기 턴에만 사용")
 	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
+	if shortfall == CombatActionRules.Shortfall.CONCENTRATING:
+		return tr("집중 중에는 쓸 수 없음")
 	if shortfall == CombatActionRules.Shortfall.USES:
 		if action in CombatActionRules.POTION_ITEM:
 			return tr("보유 물약 없음")
+		if action in CombatActionRules.SPELL_SLOT_ACTIONS:
+			return tr("마법 슬롯을 모두 씀")
 		return tr("이번 전투의 횟수를 모두 씀") if action in CombatActionRules.USES_PER_COMBAT else tr("이번 막의 횟수를 모두 씀")
 	if shortfall == CombatActionRules.Shortfall.RESOURCE:
 		return tr("자원을 이미 씀")
@@ -938,8 +994,6 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
 	if action in CombatActionRules.GROUNDED_ACTIONS and actor.cell in grid.water_cells:
 		return tr("물 위에서는 쓸 수 없음")
-	if action == "rock_wall_dismiss" and is_concentrating(actor):
-		return tr("집중 중에는 쓸 수 없음")
 	if not can_use(actor, action):
 		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
 			if vine_pull_targets(actor).is_empty():
@@ -953,6 +1007,8 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	if not can_move(actor, destination):
 		return false
+	# 이동을 시도하면 집중이 끝난다(마법사 문서). 걸음보다 먼저 개미지옥이 사라진다.
+	status_clock.end_concentration(actor, tr("이동"))
 	# 넘어진 유닛은 걷기 시도에 일어서기 비용을 먼저 낸다 (궁수 문서).
 	if actor.fallen and not stand_up(actor):
 		return false
@@ -963,10 +1019,14 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	changed.emit()
+	_sink_in_antlion(actor)
 	var moved: int = 0
 	for index: int in range(path.size()):
 		var step: Vector2i = path[index]
 		if actor.hit_points <= 0 or is_over():
+			break
+		# 개미지옥 칸에서 시작한 이동은 출발 칸을 떠나기 직전에만 탈출을 굴린다. 걸어 들어온 칸에서는 굴리지 않는다.
+		if index == 0 and not grounds.try_leave_antlion(actor):
 			break
 		# 기름 칸을 떠나기 직전에 미끌거림을 먼저 굴린다. 실패하면 이동이 취소되어 칸을 떠나지 않으므로 기회 공격도 없다.
 		if not grounds.try_leave_oil(actor):
@@ -1097,8 +1157,8 @@ func moving_shot(actor: CombatUnit, cell: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	changed.emit()
-	# 무빙샷 도약도 기름 칸을 떠날 때 굴린다. 실패하면 도약이 취소된다.
-	if not grounds.try_leave_oil(actor):
+	# 무빙샷 도약도 개미지옥·기름 칸을 떠날 때 굴린다. 실패하면 도약이 취소된다.
+	if not grounds.try_leave_antlion(actor) or not grounds.try_leave_oil(actor):
 		_finish()
 		return true
 	if jump_animation.is_valid():
@@ -1158,11 +1218,6 @@ func rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 집중(#949) 중인지. 집중이 생기기 전에는 늘 거짓이다. 바위벽 해제는 집중 중에 쓸 수 없다(마법사 문서 바위벽 해제).
-func is_concentrating(_actor: CombatUnit) -> bool:
-	return false
-
-
 ## 바위벽 해제(마법사, 보조 행동, 자기 턴): 내 바위벽 하나를 즉시 무너뜨린다. 사거리 제한이 없다.
 func dismiss_rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_wall_dismiss")
@@ -1203,6 +1258,20 @@ func wall_openings(wall: CombatGrid.Prop) -> Dictionary:
 					openings.sights.append(unit.cell)
 	grid.props.insert(index, wall)
 	return openings
+
+
+## 개미지옥(마법사, 행동·마법 슬롯 1): 3×3 장판을 깔고 집중을 시작한다. 집중이 끝나면 장판이 사라진다.
+func antlion(actor: CombatUnit, cell: Vector2i) -> bool:
+	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "antlion")
+			or not can_aim(actor, "antlion", cell)):
+		return false
+	CombatActionRules.pay(actor, "antlion")
+	grounds.place_antlion(actor, cell)
+	status_clock.start_concentration(actor)
+	logged.emit(tr("%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(),
+		CombatActionRules.CONCENTRATION_TURNS, actor.spell_slots])
+	changed.emit()
+	return true
 
 
 ## 장난스러운 화살(궁수, 행동, 무제한): 칸을 겨눈다. 지능 d6 눈이 속성(1 삐끗, 2~3 물, 4~6 화염)과 피해를 정한다.
@@ -1857,6 +1926,9 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	CombatActionRules.pay(target, "reflex")
 	feedback.emit(target, tr("회피"))
 	if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
+		return true
+	if not grounds.try_leave_antlion(target):
+		logged.emit(tr("%s 반사신경: 회피, 개미지옥을 벗어나지 못해 제자리") % target.get_display_name())
 		return true
 	# 기름 칸을 떠나기 직전에 미끌거림을 굴린다. 실패하면 회피는 성립하고 이동만 취소되어 그 자리에서 넘어진다.
 	if not grounds.try_leave_oil(target):

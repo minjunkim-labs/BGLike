@@ -446,6 +446,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		var opportunity: String = (actions.opportunity_note(actions.move_reactors(actor, _preview_path))
 			if _selected_action == "move" else "")
 		for note: String in [opportunity,
+				actions.leave_note(actor),
 				actions.water_note(_preview_cell),
 				actions.slip_note(actor, _preview_path),
 				actions.pickup_note(actor, _preview_path)]:
@@ -482,6 +483,8 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 			if not actions.can_aim(actor, "rock_wall_dismiss", _preview_cell)
 			else tr("바위벽 해제 · 보조 행동1 · 열리는 이동 칸 %d · 사선이 열리는 유닛 %d\n같은 벽을 다시 좌클릭하면 해제합니다.") % [
 				snapshot.movement_cells.size(), snapshot.attack_reach_cells.size()])
+	elif _selected_action == "antlion" and actor != null and actor.is_ally and not actions.busy:
+		snapshot.target_note = _antlion_note(actor, actions, _preview_cell)
 	elif _selected_action == "vine_pull" and actor != null and actor.is_ally and not actions.busy:
 		var vine_targets: Array[CombatUnit] = actions.vine_pull_targets(actor)
 		snapshot.target_note = tr("덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다.") % [
@@ -569,6 +572,9 @@ func _jump_note(actor: CombatUnit, actions: CombatActions) -> String:
 	note = tr("점프 · 이동 %d · 보조 행동1\n%s · %s") % [actions.jump_cells(actor).get(cell, 0),
 		actions.opportunity_note(jump_oa) if not jump_oa.is_empty() else tr("기회 공격 없음"),
 		tr("낙하 피해 %d") % fall if fall > 0 else tr("낙하 없음")]
+	var leaving: String = actions.leave_note(actor)
+	if not leaving.is_empty():
+		note += "\n" + leaving
 	var water: String = actions.water_note(cell)
 	if not water.is_empty():
 		note += "\n" + water
@@ -617,6 +623,24 @@ func _keystone_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -
 			(target as CombatUnit).get_display_name(), preview.chance * 100.0,
 			CombatActionRules.roll_mode_text(preview.mode, preview.factors)]
 	return tr("%s · 행동1 · 오브젝트는 명중굴림 없음\n같은 칸을 다시 좌클릭하면 던집니다.") % action_name
+
+
+## 개미지옥 안내. 사거리 안인데 고를 수 없는 칸은 그 이유(시전자 칸 포함 등)를 보인다(마법사 문서).
+func _antlion_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> String:
+	var action_name: String = CombatActionRules.NAMES["antlion"]
+	var reason: String = actions.antlion_reason(actor, cell)
+	if not reason.is_empty():
+		var usage: String = tr("%s · 행동1 · 마법 슬롯1 · 가운데 칸을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 펼칩니다.") % action_name
+		# 사거리 밖(칸을 고르기 전 포함)은 사용법만, 사거리 안인데 막힌 칸은 이유를 덧붙인다.
+		return usage if reason == tr("사거리 2~4칸 밖") else usage + "\n" + reason
+	var caught: Array[String] = []
+	for cell_in_area: Vector2i in actions.aim_area(actor, "antlion", cell):
+		var unit: CombatUnit = actions.grid.unit_at(cell_in_area)
+		if unit != null:
+			caught.append(unit.get_display_name() + (" (%s)" % tr("아군") if unit.is_ally else ""))
+	return tr("%s · 행동1 · 마법 슬롯1 · %d칸 · 집중 최대 %d턴\n걸리는 유닛: %s\n같은 칸을 다시 좌클릭하면 펼칩니다.") % [action_name,
+		actions.aim_area(actor, "antlion", cell).size(), CombatActionRules.CONCENTRATION_TURNS,
+		", ".join(caught) if not caught.is_empty() else tr("없음")]
 
 
 ## 두 화살의 안내 문구. 칸을 고르기 전에는 사용법을, 고른 뒤에는 확률과 맞는 유닛을 보인다.

@@ -160,7 +160,7 @@ func _test_rock_wall_props() -> void:
 	var crowded: Dictionary = state.duplicate(true)
 	crowded.props.append(["rock_wall", Vector2i(8, 8), 10, 1])
 	_check(not CombatSnapshot.is_valid_combat(crowded, 9, f.lookup, f.loot), "한 시전자의 바위벽이 2개를 넘으면 거부")
-	_check(GameSave.FORMAT_VERSION == 22, "바위벽 저장으로 형식 22")
+	_check(GameSave.FORMAT_VERSION >= 22, "바위벽 저장은 형식 22부터")
 
 func _test_cross_invariants() -> void:
 	var f: Dictionary = _fixture()
