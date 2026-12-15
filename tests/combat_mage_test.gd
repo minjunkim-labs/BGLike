@@ -618,13 +618,13 @@ func _test_mole_feet() -> void:
 		"탈출 굴림·이동력 반감 없이 걸어 나감")
 	var g: Fixture = _fixture()
 	var slider: CombatUnit = g.units[0]
-	slider.cell = Vector2i(3, 9)
+	slider.cell = Vector2i(3, 8)
 	g.units[1].cell = Vector2i(2, 9)
-	_check(g.actions.create_oil(g.units[1], Vector2i(3, 7)) and g.actions.grounds.oil_at(Vector2i(3, 7)) != null, "기름 장판")
-	_check(g.actions.slip_note(slider, [Vector2i(3, 8), Vector2i(3, 7), Vector2i(3, 6)]).is_empty(), "미끌거림 안내 없음")
+	_check(g.actions.create_oil(g.units[1], Vector2i(3, 7)) and g.actions.grounds.oil_at(Vector2i(3, 8)) != null, "기름 장판")
+	_check(g.actions.slip_note(slider, [Vector2i(3, 7), Vector2i(3, 6), Vector2i(3, 5)]).is_empty(), "미끌거림 안내 없음")
 	g.actions.dice = _dice([], [])
-	_check(await g.actions.move_to(slider, Vector2i(3, 6)) and slider.cell == Vector2i(3, 6) and not slider.fallen
-		and not g.logs.any(func(line: String) -> bool: return "미끌거림" in line), "기름 칸을 지나도 굴림 없이 넘어지지 않음")
+	_check(await g.actions.move_to(slider, Vector2i(3, 5)) and slider.cell == Vector2i(3, 5) and not slider.fallen
+		and not g.logs.any(func(line: String) -> bool: return "미끌거림" in line), "기름 칸을 떠나고 지나도 굴림 없이 넘어지지 않음")
 
 
 ## 집중 중에는 행동·보조 행동·반응을 쓸 수 없다. 이동은 남는다. 피해로는 풀리지 않는다.
