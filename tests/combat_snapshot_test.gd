@@ -114,15 +114,16 @@ func _test_capture_and_valid_roundtrip() -> void:
 func _test_party_validation() -> void:
 	var warrior: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 	var archer: CombatUnit.Kind = CombatUnit.Kind.ARCHER
+	var mage: CombatUnit.Kind = CombatUnit.Kind.MAGE
 	var test_class: CombatUnit.Kind = CombatUnit.Kind.FOG_SPIDER
-	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer]
+	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer, mage]
 		and CombatUnitDefinitions.default_party() == [warrior, archer]
-		and CombatUnitDefinitions.is_valid_party([warrior, archer]), "직업이 둘이면 전사+궁수가 기본 파티")
+		and CombatUnitDefinitions.is_valid_party([warrior, archer]), "전사+궁수가 기본 파티")
 	for bad: Variant in [null, [], [warrior], [warrior, warrior], [archer, warrior], [warrior, CombatUnit.Kind.SPIDERLING],
 			[warrior, archer, archer], [0.0, 1.0], [false, true], ["0", "1"], {"kinds": [warrior, archer]}]:
 		_check(not CombatUnitDefinitions.is_valid_party(bad), "잘못된 파티 거부: %s" % [bad])
 	CombatUnitDefinitions.ALLY_DEFINITIONS[test_class] = CombatUnitDefinitions.ALLY_ARCHER
-	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer, test_class]
+	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer, mage, test_class]
 		and CombatUnitDefinitions.default_party() == [warrior, archer]
 		and CombatUnitDefinitions.is_valid_party([warrior, test_class]) and CombatUnitDefinitions.is_valid_party([archer, test_class])
 		and not CombatUnitDefinitions.is_valid_party([test_class, warrior]), "새 직업은 정의에만 더하면 목록 끝에 들어감")
