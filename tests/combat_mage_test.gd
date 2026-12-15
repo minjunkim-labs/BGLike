@@ -2,6 +2,7 @@ extends SceneTree
 ## 마법사 1단계(#946): 수치, 기본 공격 쐐기돌(곡사·사거리·피해식·불리·대상 제한·오브젝트), 피해 유형 필드, 직업 목록.
 ## 2단계(#947): 바위벽 세우기(칸 조건·동시 2개·막힘·엄폐), 기본 공격으로 부수기(55%), 바위벽 해제(보조 행동·미리보기).
 ## 마법사 3단계(#949): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리), 집중(막는 것·끝나는 때), 저장.
+## 돌갑옷(#951): 보조 행동·전투마다 2회, 아군(본인 포함) AC +2, 중첩 없음, 스스로 이동하면 해제·강제 이동은 유지, 저장.
 ## 갈라진 대지(#953): 조준·방향, 슬롯, 낭떠러지 칸(오브젝트 제외), 선 위 유닛 밀어내기·선 끊김, 집중 끝 복구, 개미지옥과 배타, 저장.
 ## 4단계(#950): 두더지 발(개미지옥·기름 장판의 이동 제약 면제, 명중 불리는 받음).
 
@@ -88,6 +89,10 @@ func _run() -> void:
 	_test_concentration_blocks_dismiss()
 	_test_antlion_save()
 	_test_antlion_snapshot_round_trip()
+	_test_stone_armor_cast()
+	_test_stone_armor_preview_note()
+	await _test_stone_armor_movement()
+	_test_stone_armor_save()
 	_test_fissure_aim()
 	_test_fissure_preview()
 	_test_fissure_cast()
@@ -776,6 +781,118 @@ func _test_antlion_snapshot_round_trip() -> void:
 		and r.actions.grid.antlion_cells.size() == 9, "이어하기 복원 뒤 집중·슬롯·개미지옥이 같음")
 
 
+## 돌갑옷: 보조 행동·슬롯 0·전투마다 2회, 사거리 0~4의 아군(본인 포함), AC +2, 이미 걸린 대상에게는 못 씀.
+func _test_stone_armor_cast() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	_check(CombatActionRules.belongs_to(mage, "stone_armor") and not CombatActionRules.belongs_to(warrior, "stone_armor"),
+		"돌갑옷은 마법사 스킬")
+	_check(CombatActionRules.resource_of("stone_armor") == CombatUnit.TurnResource.BONUS_ACTION
+		and CombatActionRules.uses_left(mage, "stone_armor") == 2, "보조 행동, 전투마다 2회")
+	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "stone_armor")
+	_check(cells.size() == 2 and Vector2i(3, 4) in cells and Vector2i(3, 7) in cells, "고를 수 있는 칸은 본인과 아군뿐: " + str(cells))
+	_check(f.actions.stone_armor_reason(mage, Vector2i(5, 4)) == "사거리 0~4칸 안의 아군이 아님", "적은 고를 수 없음")
+	var before: int = f.actions.grid.armor_class(warrior)
+	_check(f.actions.stone_armor(mage, Vector2i(3, 7)), "아군에게 돌갑옷")
+	_check(warrior.stone_armored and f.actions.grid.armor_class(warrior) == before + 2, "대상 AC +2")
+	_check(mage.bonus_action_left == 0 and mage.action_left == 1 and mage.spell_slots == 3 and mage.stone_armor_left == 1,
+		"보조 행동 1과 횟수 1을 쓰고 행동·마법 슬롯은 그대로")
+	mage.bonus_action_left = 1
+	_check(f.actions.stone_armor_reason(mage, Vector2i(3, 7)) == "이미 돌갑옷이 걸려 있음"
+		and not f.actions.stone_armor(mage, Vector2i(3, 7)) and f.actions.grid.armor_class(warrior) == before + 2,
+		"이미 걸린 대상에게 다시 쓸 수 없고 AC가 쌓이지 않음")
+	_check(f.actions.stone_armor(mage, Vector2i(3, 4)) and mage.stone_armored and mage.stone_armor_left == 0, "본인에게도 걸 수 있음")
+	mage.bonus_action_left = 1
+	_check(not f.actions.can_use(mage, "stone_armor")
+		and f.actions.unavailable_reason(mage, "stone_armor") == "이번 전투의 횟수를 모두 씀", "두 번 쓰면 이번 전투에는 못 씀")
+	mage.begin_stage(false)
+	_check(mage.stone_armor_left == 2 and not mage.stone_armored, "다음 전투에 2회로 회복하고 돌갑옷은 사라짐")
+	var g: Fixture = _fixture()
+	g.units[0].concentration_turns = 1
+	_check(not g.actions.can_use(g.units[0], "stone_armor"), "집중 중에는 쓸 수 없음")
+	var h: Fixture = _fixture()
+	h.actions.grid.water_cells.append(h.units[0].cell)
+	_check(h.actions.aim_cells(h.units[0], "stone_armor").is_empty()
+		and h.actions.stone_armor_reason(h.units[0], Vector2i(3, 7)) == "물 위에서는 쓸 수 없음", "물 위에서는 쓸 수 없음")
+	var status: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0)
+	_check(status.any(func(entry: Dictionary) -> bool: return entry.get("id") == "stone_armor"), "상태 줄에 돌갑옷 표시")
+
+
+func _test_stone_armor_preview_note() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "stone_armor")
+	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
+	_check("돌갑옷 · 보조 행동1" in idle, "고르기 전에는 사용법: " + idle)
+	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty(), "첫 클릭은 미리보기")
+	var preview: String = selection.build_preview(mage, f.actions, f.units).target_note
+	var ac: int = f.actions.grid.armor_class(f.units[1])
+	_check(("AC %d → %d" % [ac, ac + 2]) in preview, "대상 AC 변화를 보임: " + preview)
+	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(3, 7))
+	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "stone_armor", "같은 칸 재클릭은 AIM 명령")
+
+
+## 대상이 이동력을 써서 이동(걷기·점프)하면 풀리고, 강제 이동(밀침 등 land)으로는 유지된다.
+func _test_stone_armor_movement() -> void:
+	var f: Fixture = _fixture(1)
+	var warrior: CombatUnit = f.units[1]
+	warrior.stone_armored = true
+	f.actions.resolution.land(warrior, Vector2i(2, 7))
+	_check(warrior.cell == Vector2i(2, 7) and warrior.stone_armored, "강제 이동으로는 돌갑옷이 유지됨")
+	f.actions.dice = _dice([], [])
+	_check(await f.actions.move_to(warrior, Vector2i(2, 8)) and not warrior.stone_armored, "스스로 걸으면 돌갑옷이 사라짐")
+	_check(f.logs.any(func(line: String) -> bool: return "돌갑옷 해제" in line), "해제를 로그에 남김")
+	var g: Fixture = _fixture(1)
+	var jumper: CombatUnit = g.units[1]
+	jumper.stone_armored = true
+	g.actions.dice = _dice([], [])
+	_check(await g.actions.jump_to(jumper, Vector2i(3, 9)) and jumper.cell == Vector2i(3, 9) and not jumper.stone_armored,
+		"점프해도 돌갑옷이 사라짐")
+	# 강철 돌진: 밀린 대상은 강제 이동이라 유지되고, 전진한 시전자는 스스로 움직여 풀린다.
+	var c: Fixture = _fixture(1)
+	var charger: CombatUnit = c.units[1]
+	var pushed: CombatUnit = c.units[2]
+	pushed.cell = Vector2i(3, 8)
+	charger.stone_armored = true
+	pushed.stone_armored = true
+	c.actions.dice = _dice([19, 1], [20, 20])
+	_check(await c.actions.steel_charge(charger, pushed) and charger.cell == Vector2i(3, 8)
+		and pushed.cell == Vector2i(3, 9) and not charger.stone_armored and pushed.stone_armored,
+		"강철 돌진: 전진한 시전자는 풀리고 밀린 대상은 유지")
+	var h: Fixture = _fixture(1)
+	h.units[1].stone_armored = true
+	h.actions.status_clock.on_incapacitated(h.units[1])
+	_check(not h.units[1].stone_armored, "전투 불능이 되면 사라짐")
+
+
+## 저장: 돌갑옷 상태와 남은 횟수를 유닛 저장에 담고 되돌린다. 잘못된 값은 거부한다.
+func _test_stone_armor_save() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	f.actions.stone_armor(mage, Vector2i(3, 7))
+	var data: Dictionary = f.units[1].save_state(f.units)
+	var mage_data: Dictionary = mage.save_state(f.units)
+	_check(data.get("stone_armored") == true and mage_data.get("stone_armor_left") == 1
+		and CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)) and CombatUnit.is_valid_state(mage_data, 4, Vector2i(10, 10)),
+		"돌갑옷과 남은 횟수 저장은 유효")
+	var g: Fixture = _fixture()
+	g.units[1].load_state(data, g.units)
+	g.units[0].load_state(mage_data, g.units)
+	_check(g.units[1].stone_armored and g.units[0].stone_armor_left == 1
+		and g.actions.grid.armor_class(g.units[1]) == f.actions.grid.armor_class(f.units[1]), "되돌리면 돌갑옷·AC·남은 횟수가 같음")
+	var too_many: Dictionary = mage_data.duplicate(true)
+	too_many.stone_armor_left = 3
+	_check(not CombatUnit.is_valid_state(too_many, 4, Vector2i(10, 10)), "남은 횟수 3 거부")
+	var downed: Dictionary = data.duplicate(true)
+	downed.hit_points = 0
+	_check(not CombatUnit.is_valid_state(downed, 4, Vector2i(10, 10)), "전투 불능 유닛의 돌갑옷 거부")
+	var wrong: Dictionary = data.duplicate(true)
+	wrong.stone_armored = 1
+	_check(not CombatUnit.is_valid_state(wrong, 4, Vector2i(10, 10)), "돌갑옷 값의 타입이 틀리면 거부")
+
+
 func _fissures(f: Fixture) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for ground: CombatGrounds.Ground in f.actions.get_grounds():
@@ -1000,7 +1117,7 @@ func _test_fissure_snapshot_round_trip() -> void:
 	var standing: Dictionary = state.duplicate(true)
 	standing.units[2].cell = Vector2i(5, 6)
 	_check(not CombatSnapshot.is_valid_combat(standing, 9, lookup, loot), "낭떠러지 칸에 살아 있는 유닛이 서 있으면 거부")
-	_check(GameSave.FORMAT_VERSION == 24, "갈라진 대지 저장으로 형식 24")
+	_check(GameSave.FORMAT_VERSION >= 24, "갈라진 대지 저장은 형식 24부터")
 	var previous_path: String = GameSave.path
 	GameSave.path = "user://test_mage_fissure_save_%d.bin" % OS.get_process_id()
 	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false, false)) == OK,

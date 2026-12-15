@@ -79,7 +79,8 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1,
-	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0}
+	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
+	"stone_armored": false, "stone_armor_left": 2}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -198,6 +199,10 @@ var vine_pull_uses: int = 1
 var spell_slots: int = 3
 ## 집중의 남은 시전자 턴(마법사 문서 「개미지옥」). 0이면 집중하지 않는다. 자기 턴 시작마다 1씩 줄고 0이 되면 끝난다.
 var concentration_turns: int = 0
+## 돌갑옷(마법사 문서): AC +2. 이 유닛이 이동력을 써서 이동하면 풀린다. 강제 이동으로는 풀리지 않는다.
+var stone_armored: bool = false
+## 마법사 돌갑옷의 전투마다 남은 횟수.
+var stone_armor_left: int = 2
 ## 성스러운 장막의 방어막. 피해를 HP보다 먼저 받고, 자기 턴 시작마다 shield_turns가 준다.
 var shield_points: int = 0:
 	set(value):
@@ -379,8 +384,8 @@ func get_armor_class() -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
 		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
 	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
-	return armor_class
+		armor_class = int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
+	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
 
 
 ## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 5에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
@@ -588,7 +593,7 @@ func begin_stage(restore_act: bool) -> void:
 	refill_turn_resources()
 
 
-## 방어막과 전투의 함성. 전투 전환과 전투 불능에서 지운다.
+## 방어막·전투의 함성·산만함·돌갑옷. 전투 전환과 전투 불능에서 지운다.
 func clear_unit_effects() -> void:
 	shield_points = 0
 	shield_turns = 0
@@ -598,6 +603,7 @@ func clear_unit_effects() -> void:
 	distracted_turns = 0
 	distracted_source = null
 	honor_recovery_hits = 0
+	stone_armored = false
 
 
 ## 그 종류(아이템 id)의 물약 칸 수.
@@ -679,7 +685,9 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 			return false
 	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS
 			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
-			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)):
+			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
+			or data.get("stone_armor_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_armor"]
+			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
