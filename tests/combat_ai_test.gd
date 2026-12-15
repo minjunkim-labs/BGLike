@@ -87,6 +87,7 @@ func _run() -> void:
 	await _test_jump_priorities()
 	await _test_jump_retreat_and_pull()
 	await _test_archer()
+	await _test_rock_walls()
 	await _test_stealth_targets()
 	await _test_stealth_area_skills()
 	await _test_water_positions()
@@ -932,6 +933,88 @@ func _test_archer() -> void:
 		and edge.units[3].action_left == 0, "후퇴 칸이 없으면 헛이동·후퇴 스킬 없이 공격")
 	_check(edge.actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE,
 		"후퇴할 수 없는 풋내기 궁수는 인접 위협의 불리 유지")
+
+
+func _rock_wall_fixture(archer: bool, size: Vector2i, target_cell: Vector2i) -> Fixture:
+	var f: Fixture = _fixture(archer)
+	f.units[3 if archer else 2].cell = Vector2i.ZERO
+	f.units[2 if archer else 3].cell = Vector2i(9, 9)
+	f.units[0].cell = target_cell
+	f.actions.incapacitate(f.units[1])
+	f.actions.grid.map_size = size
+	f.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void: f.actions.resolve_reaction(false))
+	return f
+
+
+## 바위벽 때문에만 길·사선이 완전히 막힌 적은 가장 가까운 막는 벽을 친다(마법사 문서 「적 AI의 바위벽 공격」, #948).
+func _test_rock_walls() -> void:
+	var corridor: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
+	var actor: CombatUnit = corridor.units[2]
+	var wall: CombatGrid.Prop = corridor.actions.create_prop(Vector2i(3, 0), "rock_wall")
+	await ai.play_turn(actor, corridor.actions)
+	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < 10
+		and corridor.logs.any(func(line: String) -> bool: return "바위벽 공격" in line),
+		"길이 바위벽에 완전히 막힌 근접 적은 벽에 인접해 기본 공격")
+	var detour: Fixture = _rock_wall_fixture(false, Vector2i(7, 3), Vector2i(6, 1))
+	actor = detour.units[2]
+	actor.cell = Vector2i(0, 1)
+	wall = detour.actions.create_prop(Vector2i(3, 1), "rock_wall")
+	await ai.play_turn(actor, detour.actions)
+	_check(wall.hit_points == 10 and CombatGrid.distance(actor.cell, detour.units[0].cell) == 1
+		and actor.action_left == 0, "우회로가 있으면 바위벽을 치지 않고 돌아가 대상을 공격")
+	var crate: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
+	actor = crate.units[2]
+	var box: CombatGrid.Prop = crate.actions.create_prop(Vector2i(3, 0), "crate")
+	await ai.play_turn(actor, crate.actions)
+	_check(box.hit_points == 6 and actor.action_left == 1, "상자로 막힌 길은 이 규칙의 대상이 아님")
+	var ranged: Fixture = _rock_wall_fixture(true, Vector2i(9, 1), Vector2i(8, 0))
+	actor = ranged.units[3]
+	wall = ranged.actions.create_prop(Vector2i(4, 0), "rock_wall")
+	await ai.play_turn(actor, ranged.actions)
+	_check(actor.cell == Vector2i.ZERO and actor.action_left == 0 and wall.hit_points < 10,
+		"사선이 바위벽에 완전히 막힌 원거리 적은 제자리에서 벽을 사격")
+	var nearest: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 0))
+	actor = nearest.units[2]
+	nearest.actions.grid.blocked_cells = [Vector2i(3, 1)]
+	var aside: CombatGrid.Prop = nearest.actions.create_prop(Vector2i(1, 1), "rock_wall")
+	wall = nearest.actions.create_prop(Vector2i(3, 0), "rock_wall")
+	await ai.play_turn(actor, nearest.actions)
+	_check(aside.hit_points == 10 and wall.hit_points < 10 and actor.cell == Vector2i(2, 0),
+		"길을 막지 않는 더 가까운 바위벽보다 길을 막는 벽을 침")
+	var far: Fixture = _rock_wall_fixture(false, Vector2i(15, 1), Vector2i(14, 0))
+	actor = far.units[2]
+	wall = far.actions.create_prop(Vector2i(12, 0), "rock_wall")
+	await ai.play_turn(actor, far.actions)
+	_check(actor.cell == Vector2i(actor.get_movement(), 0) and wall.hit_points == 10 and actor.action_left == 1,
+		"이번 턴에 칠 자리까지 못 가면 벽 쪽으로 다가가기만 함")
+	var joint: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 0))
+	actor = joint.units[2]
+	var upper: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 0), "rock_wall")
+	var lower: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 1), "rock_wall")
+	await ai.play_turn(actor, joint.actions)
+	_check(upper.hit_points < 10 and lower.hit_points == 10 and actor.cell == Vector2i(2, 0),
+		"두 벽이 함께 막으면 가장 가까운 벽을 침(같으면 먼저 세운 벽)")
+	var boss_fixture: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
+	var boss: CombatUnit = boss_fixture.units[2]
+	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	boss.hit_points = 20
+	ScriptedDice.start_turn(boss)
+	boss_fixture.actions.create_prop(Vector2i(3, 0), "rock_wall")
+	await ai.play_turn(boss, boss_fixture.actions)
+	_check(boss.action_left == 0 and boss_fixture.logs.filter(func(line: String) -> bool:
+		return "바위벽 공격" in line or "공격(" in line).size() == 2,
+		"과부하 보스는 벽을 친 뒤 남은 행동도 씀")
+	var stalemate: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
+	actor = stalemate.units[2]
+	stalemate.units[0].hit_points = 1
+	stalemate.actions.create_prop(Vector2i(3, 0), "rock_wall")
+	for turn_index: int in range(20):
+		if stalemate.actions.is_over():
+			break
+		await ai.play_turn(actor, stalemate.actions)
+		_next_turn(stalemate, actor)
+	_check(stalemate.actions.is_over() and stalemate.actions.grid.props.is_empty(),
+		"바위벽으로 막힌 전투도 벽을 부수고 교착 없이 끝남")
 
 
 ## 은신 유닛은 적 AI의 대상 후보에서 빠진다. 후보가 은신뿐이면 이동만 한다 (궁수 문서 「은신」, 전투 기획서 7장).
