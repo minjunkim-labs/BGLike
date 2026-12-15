@@ -66,6 +66,7 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.status_applied.connect(_on_status_applied)
 	actions.status_ticked.connect(_on_status_ticked)
 	actions.oil_ignited.connect(_on_oil_ignited)
+	actions.fissure_shifted.connect(_on_fissure_shifted)
 	actions.struck.connect(_on_struck)
 	actions.prop_impacted.connect(_on_prop_impacted)
 	actions.movement_animation = animate_movement
@@ -171,6 +172,13 @@ func _on_oil_ignited(cells: Array[Vector2i]) -> void:
 		return
 	for cell: Vector2i in cells:
 		_hit_effects.play_ignite(_map.map_to_surface(cell))
+
+
+func _on_fissure_shifted(cells: Array[Vector2i], opened: bool) -> void:
+	if _is_muted():
+		return
+	for cell: Vector2i in cells:
+		_hit_effects.play_fissure(_map.map_to_surface(cell), opened)
 
 
 func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
