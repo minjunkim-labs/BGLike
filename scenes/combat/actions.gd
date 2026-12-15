@@ -1639,14 +1639,15 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	if await _perform_attack(actor, target, "steel_charge") and not is_over():
 		if target.hit_points <= 0:
 			if actor.hit_points > 0 and grid.unit_at(origin) == null:
-				status_clock.break_stone_armor(actor)
 				resolution.land(actor, origin)
+				status_clock.break_stone_armor(actor)
 				logged.emit(tr("%s 강철 돌진: 쓰러진 대상의 칸으로 전진") % actor.get_display_name())
 		elif grid.can_shove(actor, target):
 			resolution.land(target, grid.push_destination(actor.cell, origin))
 			if actor.hit_points > 0 and not is_over() and grid.unit_at(origin) == null:
-				status_clock.break_stone_armor(actor)
+				# 돌갑옷 해제 로그는 착지 뒤에 낸다. 로그 관찰자가 전투를 바꿔도 이전 전투의 칸으로 옮기지 않는다.
 				resolution.land(actor, origin)
+				status_clock.break_stone_armor(actor)
 			logged.emit(tr("%s 강철 돌진: 밀치고 전진") % actor.get_display_name())
 		else:
 			logged.emit(tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만") % actor.get_display_name())
