@@ -600,7 +600,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 		entries.append({
 			"id": "concentration",
 			"label": TranslationServer.tr("집중 %d턴") % unit.concentration_turns,
-			"tooltip": TranslationServer.tr("집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n피해를 받아도 풀리지 않습니다.") % unit.concentration_turns
+			"tooltip": TranslationServer.tr("집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n피해를 받아도 풀리지 않습니다.") % unit.concentration_turns
 		})
 	if in_antlion:
 		entries.append({

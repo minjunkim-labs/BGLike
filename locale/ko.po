@@ -2627,13 +2627,69 @@ msgid "집중 %d턴"
 msgstr "집중 %d턴"
 
 #: scenes/combat/status_clock.gd
-msgid "집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n피해를 받아도 풀리지 않습니다."
-msgstr "집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n피해를 받아도 풀리지 않습니다."
+msgid "집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n피해를 받아도 풀리지 않습니다."
+msgstr "집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n피해를 받아도 풀리지 않습니다."
 
 #: scenes/combat/status_clock.gd
 msgid "개미지옥\n명중굴림 불리.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다."
 msgstr "개미지옥\n명중굴림 불리.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다."
 
 #: scenes/combat/turn_hud.gd
-msgid "마법 슬롯 %d/%d\n개미지옥이 1칸을 씁니다. 막이 시작될 때 가득 찹니다."
-msgstr "마법 슬롯 %d/%d\n개미지옥이 1칸을 씁니다. 막이 시작될 때 가득 찹니다."
+msgid "마법 슬롯 %d/%d\n개미지옥·갈라진 대지가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
+msgstr "마법 슬롯 %d/%d\n개미지옥·갈라진 대지가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
+
+#: scenes/combat/action_rules.gd
+msgid "갈라진 대지"
+msgstr "갈라진 대지"
+
+#: scenes/combat/action_rules.gd
+msgid "가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다."
+msgstr "가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다."
+
+#: scenes/combat/action_rules.gd
+msgid "사거리: %d~%d칸 곡사, 일직선 3칸"
+msgstr "사거리: %d~%d칸 곡사, 일직선 3칸"
+
+#: scenes/combat/action_rules.gd
+msgid "효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴"
+msgstr "효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴"
+
+#: scenes/combat/actions.gd
+msgid "이동하면 집중이 끝나고 갈라진 대지가 닫힘"
+msgstr "이동하면 집중이 끝나고 갈라진 대지가 닫힘"
+
+#: scenes/combat/actions.gd
+msgid "낭떠러지가 될 칸이 없음"
+msgstr "낭떠러지가 될 칸이 없음"
+
+#: scenes/combat/actions.gd
+msgid "방향을 고르지 않음"
+msgstr "방향을 고르지 않음"
+
+#: scenes/combat/actions.gd
+msgid "선에 시전자 칸이 들어가 지정할 수 없음"
+msgstr "선에 시전자 칸이 들어가 지정할 수 없음"
+
+#: scenes/combat/grounds.gd
+msgid "%s 밀려날 칸이 없어 %d, %d는 그대로"
+msgstr "%s 밀려날 칸이 없어 %d, %d는 그대로"
+
+#: scenes/combat/grounds.gd
+msgid "%s 갈라진 대지: %d, %d로 밀려남"
+msgstr "%s 갈라진 대지: %d, %d로 밀려남"
+
+#: scenes/combat/grounds.gd
+msgid "%s 갈라진 대지: %d, %d · 낭떠러지 %d칸"
+msgstr "%s 갈라진 대지: %d, %d · 낭떠러지 %d칸"
+
+#: scenes/combat/grounds.gd
+msgid "%s 갈라진 대지 닫힘"
+msgstr "%s 갈라진 대지 닫힘"
+
+#: scenes/combat/selection.gd
+msgid "%s · 행동1 · 마법 슬롯1 · 가운데 칸을 좌클릭한 뒤 옆 칸을 눌러 방향을 정합니다.\n같은 옆 칸을 다시 좌클릭하면 가릅니다."
+msgstr "%s · 행동1 · 마법 슬롯1 · 가운데 칸을 좌클릭한 뒤 옆 칸을 눌러 방향을 정합니다.\n같은 옆 칸을 다시 좌클릭하면 가릅니다."
+
+#: scenes/combat/selection.gd
+msgid "%s · 행동1 · 마법 슬롯1 · 낭떠러지 %d칸 · 집중 최대 %d턴\n밀려나는 유닛: %s\n같은 옆 칸을 다시 좌클릭하면 가릅니다."
+msgstr "%s · 행동1 · 마법 슬롯1 · 낭떠러지 %d칸 · 집중 최대 %d턴\n밀려나는 유닛: %s\n같은 옆 칸을 다시 좌클릭하면 가릅니다."
