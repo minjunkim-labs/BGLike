@@ -762,6 +762,9 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 
 ## 칸 조준 동작이 고를 수 있는 칸 목록. 칸 조준 항목이 없는 동작은 비어 있다.
 func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
+	if (actor != null and action in CombatActionRules.GROUNDED_ACTIONS
+			and (actor.cell if from_cell == Vector2i(-1, -1) else from_cell) in grid.water_cells):
+		return []
 	if actor != null and action == "rock_wall_dismiss":
 		# 사거리 제한 없이 내 바위벽 칸이다. 집중 중에는 보조 행동을 쓸 수 없어 고를 칸이 없다.
 		var walls: Array[Vector2i] = []
@@ -923,6 +926,8 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("HP가 이미 최대")
 	if actor.fallen:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
+	if action in CombatActionRules.GROUNDED_ACTIONS and actor.cell in grid.water_cells:
+		return tr("물 위에서는 쓸 수 없음")
 	if action == "rock_wall_dismiss" and is_concentrating(actor):
 		return tr("집중 중에는 쓸 수 없음")
 	if not can_use(actor, action):

@@ -150,6 +150,8 @@ const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "a
 const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss"]
 ## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
+## 시전자가 땅(발밑이 물 칸이 아닌 칸)에 서 있어야 쓰는 스킬(마법사 문서 땅 디딤). 기본 공격 쐐기돌은 스킬이 아니라 넣지 않는다.
+const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss"]
 ## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.

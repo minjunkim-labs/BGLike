@@ -73,6 +73,7 @@ func _run() -> void:
 	_test_rock_wall_limit_and_blocking()
 	await _test_rock_wall_break_chance()
 	_test_rock_wall_dismiss()
+	_test_rock_wall_needs_ground()
 	for unit: CombatUnit in _created:
 		unit.free()
 	var dice_problems: Array[String] = ScriptedDice.finish()
@@ -398,3 +399,24 @@ func _test_rock_wall_dismiss() -> void:
 	again.turns.end_turn()
 	_check(not again.actions.dismiss_rock_wall(again.units[0], Vector2i(4, 4))
 		and again.actions.grid.prop_at(Vector2i(4, 4)) != null, "자기 턴이 아니면 해제하지 못함")
+
+
+## 땅 디딤(마법사 문서 스킬 스케치): 시전자 발밑이 물 칸이면 바위벽·해제를 쓸 수 없다. 기본 공격 쐐기돌은 스킬이 아니라 그대로다.
+func _test_rock_wall_needs_ground() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var grid: CombatGrid = f.actions.grid
+	f.actions.props.place_wall(mage, Vector2i(4, 4))
+	grid.water_cells.append(mage.cell)
+	for action: String in ["rock_wall", "rock_wall_dismiss"]:
+		_check(f.actions.aim_cells(mage, action).is_empty() and not f.actions.can_use(mage, action),
+			"물 위에서는 %s를 쓸 수 없음" % action)
+		_check(f.actions.unavailable_reason(mage, action) == "물 위에서는 쓸 수 없음",
+			"물 위 사용 불가 이유(%s): %s" % [action, f.actions.unavailable_reason(mage, action)])
+	_check(not f.actions.rock_wall(mage, Vector2i(2, 3)) and mage.action_left == 1, "물 위에서 바위벽 실행 거부")
+	_check(not f.actions.dismiss_rock_wall(mage, Vector2i(4, 4)) and mage.bonus_action_left == 1
+		and grid.prop_at(Vector2i(4, 4)) != null, "물 위에서 해제 실행 거부")
+	_check(f.actions.can_use(mage, "keystone"), "쐐기돌은 물 위에서도 씀")
+	grid.water_cells.erase(mage.cell)
+	_check(f.actions.unavailable_reason(mage, "rock_wall") == "" and f.actions.dismiss_rock_wall(mage, Vector2i(4, 4)),
+		"땅으로 돌아오면 다시 씀")
