@@ -273,6 +273,8 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
 const SPELL_SLOTS: int = 3
 const SPELL_SLOT_ACTIONS: Array[String] = ["antlion"]
+## 시전자가 땅(물 칸이 아닌 칸)에 서 있어야 쓰는 마법사 스킬(마법사 문서: 기본 공격 쐐기돌 제외).
+const GROUND_ONLY_ACTIONS: Array[String] = ["antlion"]
 ## 집중의 최대 시전자 턴. 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계).
 const CONCENTRATION_TURNS: int = 3
 ## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.

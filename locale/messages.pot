@@ -2596,6 +2596,10 @@ msgid "집중 중에는 쓸 수 없음"
 msgstr ""
 
 #: scenes/combat/actions.gd
+msgid "물 위에서는 쓸 수 없음"
+msgstr ""
+
+#: scenes/combat/actions.gd
 msgid "마법 슬롯을 모두 씀"
 msgstr ""
 

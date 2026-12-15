@@ -794,6 +794,8 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 ## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~4, 높이 차 1 이하, 3×3에 시전자 칸 제외).
 func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
+	if origin in grid.water_cells:
+		return tr("물 위에서는 쓸 수 없음")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "antlion"),
 			CombatActionRules.aim_min_range("antlion"))):
 		return tr("사거리 2~4칸 밖")
@@ -953,6 +955,8 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("HP가 이미 최대")
 	if actor.fallen:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
+	if action in CombatActionRules.GROUND_ONLY_ACTIONS and actor.cell in grid.water_cells:
+		return tr("물 위에서는 쓸 수 없음")
 	if not can_use(actor, action):
 		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
 			if vine_pull_targets(actor).is_empty():

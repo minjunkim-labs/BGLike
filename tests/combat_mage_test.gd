@@ -331,6 +331,13 @@ func _test_antlion_aim() -> void:
 		"대각선 옆 칸은 3×3에 시전자 칸이 들어가 거부")
 	_check(not f.actions.antlion(mage, Vector2i(4, 5)) and mage.action_left == 1 and mage.spell_slots == 3,
 		"지정할 수 없는 칸은 자원을 쓰지 않음")
+	f.actions.grid.water_cells.append(mage.cell)
+	_check(not f.actions.can_aim(mage, "antlion", Vector2i(3, 6))
+		and f.actions.antlion_reason(mage, Vector2i(3, 6)) == "물 위에서는 쓸 수 없음"
+		and f.actions.unavailable_reason(mage, "antlion") == "물 위에서는 쓸 수 없음", "물 위의 시전자는 개미지옥을 쓸 수 없음")
+	_check(not f.actions.antlion(mage, Vector2i(3, 6)) and mage.action_left == 1 and mage.spell_slots == 3,
+		"물 위에서는 자원을 쓰지 않음")
+	f.actions.grid.water_cells.clear()
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
 	_check(not f.actions.can_aim(mage, "antlion", Vector2i(3, 6))
 		and f.actions.antlion_reason(mage, Vector2i(3, 6)) == "시전자 칸과 높이 차가 1보다 큼", "시전자 칸과 높이 차 2인 가운데 칸 거부")
