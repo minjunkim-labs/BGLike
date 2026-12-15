@@ -458,6 +458,13 @@ func stand_up(actor: CombatUnit) -> bool:
 	return true
 
 
+## 돌갑옷은 대상이 이동력을 써서 이동을 시작하면 풀린다(마법사 문서). 강제 이동과 바위 썰매는 부르지 않는다.
+func break_stone_armor(unit: CombatUnit) -> void:
+	if unit.stone_armored:
+		unit.stone_armored = false
+		_resolution.logged.emit(tr("%s 돌갑옷 해제: 이동") % unit.get_display_name())
+
+
 func break_stealth(actor: CombatUnit) -> void:
 	if actor.stealthed:
 		actor.stealthed = false
@@ -601,6 +608,12 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 			"label": TranslationServer.tr("개미지옥"),
 			"tooltip": TranslationServer.tr("개미지옥\n명중굴림 불리.\n두더지 발: 이동 제약은 받지 않습니다.") if unit.has_mole_feet()
 				else TranslationServer.tr("개미지옥\n명중굴림 불리.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다.") % CombatGrounds.ESCAPE_DC
+		})
+	if unit.stone_armored:
+		entries.append({
+			"id": "stone_armor",
+			"label": TranslationServer.tr("돌갑옷"),
+			"tooltip": TranslationServer.tr("돌갑옷\nAC +%d.\n이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % CombatActionRules.STONE_ARMOR_BONUS
 		})
 	if unit.is_stunned:
 		entries.append({
