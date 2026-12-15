@@ -39,13 +39,14 @@ static var _ability_mention_regex: RegEx
 
 const MOVEMENT_PER_TURN: int = 8
 
-const ALLY_COLOR: Color = Color("509be0")
+## 주사위 실패 색과 적 위협 영역 색. 맵 위 편 표시는 TEAM_* 색을 쓴다.
 const ENEMY_COLOR: Color = Color("df6256")
 ## 맵 위 HP 막대와 발밑 마름모의 편 색(#1003). 초상 띠와 같은 팔레트 색이다.
 const TEAM_ALLY_COLOR: Color = Color("3b82f6")
 const TEAM_ENEMY_COLOR: Color = Color("ef4444")
 ## 발밑 마름모. 칸 윗면(64×32)의 0.3배 크기이고 옅은 면 위에 1px 선을 그린다(#1003).
-static var FOOT_DIAMOND: PackedVector2Array = PackedVector2Array([Vector2(-9, 0), Vector2(0, -4), Vector2(9, 0), Vector2(0, 4)])
+## 상수 배열에서 매번 새로 만들어 돌려주므로 부르는 쪽이 모양을 바꿀 수 없다.
+const FOOT_DIAMOND_POINTS: Array[Vector2] = [Vector2(-9, 0), Vector2(0, -4), Vector2(9, 0), Vector2(0, 4)]
 const FOOT_FILL_ALPHA: float = 0.35
 ## 아군 그림은 바닥 대비를 적과 맞추려고 밝혀 그린다(#1003). lift 값은 재질 파일에 있다.
 const ALLY_ART_MATERIAL: Material = preload("res://scenes/combat/art/ally_unit_art.tres")
@@ -855,6 +856,11 @@ func art_material() -> Material:
 	return ALLY_ART_MATERIAL if is_ally else UNIT_ART_MATERIAL
 
 
+## 발밑 마름모 꼭짓점(#1003). 가려진 유닛 표식(CombatMap)도 같은 모양을 쓴다.
+static func foot_diamond() -> PackedVector2Array:
+	return PackedVector2Array(FOOT_DIAMOND_POINTS)
+
+
 ## 맵 위 HP 막대와 발밑 마름모의 색(#1003).
 func get_team_color() -> Color:
 	return TEAM_ALLY_COLOR if is_ally else TEAM_ENEMY_COLOR
@@ -881,8 +887,9 @@ func _draw() -> void:
 	_status_icon_layer.queue_redraw()
 	_status_text_layer.queue_redraw()
 	var team: Color = get_team_color()
-	draw_colored_polygon(FOOT_DIAMOND, Color(team, FOOT_FILL_ALPHA))
-	draw_polyline(FOOT_DIAMOND + PackedVector2Array([FOOT_DIAMOND[0]]), team)
+	var diamond: PackedVector2Array = foot_diamond()
+	draw_colored_polygon(diamond, Color(team, FOOT_FILL_ALPHA))
+	draw_polyline(diamond + PackedVector2Array([diamond[0]]), team)
 	draw_set_transform(Vector2.ZERO)
 
 
