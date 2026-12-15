@@ -79,6 +79,8 @@ const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 }
 const DEFAULT_ART_FOOT: float = 4.0
 const ANTLION_TEXTURE: Texture2D = preload("res://scenes/combat/art/terrain/antlion.png")
+## 갈라진 대지로 생긴 낭떠러지 칸의 심연 색(pixel-art.md #912).
+const FISSURE_COLOR: Color = Color("0d0f14")
 
 
 static func art_foot_offset(id: String) -> float:
@@ -634,9 +636,23 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 		pit.add_child(sprite)
 		add_child(pit)
 		_ground_markers.append(pit)
+	# 갈라진 대지 칸은 바닥 타일을 그대로 두고 윗면을 심연 색으로 덮는다. 집중이 끝나면 표식만 사라진다.
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind != "fissure":
+			continue
+		var chasm: Polygon2D = Polygon2D.new()
+		chasm.name = "Fissure"
+		chasm.position = map_to_local(ground.cell)
+		var middle: Vector2 = map_to_surface(ground.cell) - chasm.position
+		var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+		chasm.polygon = PackedVector2Array([middle + Vector2(0, -half.y), middle + Vector2(half.x, 0),
+			middle + Vector2(0, half.y), middle + Vector2(-half.x, 0)])
+		chasm.color = FISSURE_COLOR
+		add_child(chasm)
+		_ground_markers.append(chasm)
 	for entry: CombatGrounds.Ground in grounds:
 		var ground: CombatGrounds.Ground = entry
-		if ground.kind == "antlion":
+		if ground.kind in ["antlion", "fissure"]:
 			continue
 		# 겹친 독안개는 칸 하나로 그린다. 남은 기간은 가장 오래 남는 기록을 보인다.
 		if ground.kind == "fog":
