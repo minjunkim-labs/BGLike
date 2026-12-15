@@ -2,6 +2,7 @@ extends SceneTree
 ## 마법사 1단계(#946): 수치, 기본 공격 쐐기돌(곡사·사거리·피해식·불리·대상 제한·오브젝트), 피해 유형 필드, 꺼진 진입점.
 ## 2단계(#947): 바위벽 세우기(칸 조건·동시 2개·막힘·엄폐), 기본 공격으로 부수기(55%), 바위벽 해제(보조 행동·미리보기).
 ## 마법사 3단계(#949): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리), 집중(막는 것·끝나는 때), 저장.
+## 갈라진 대지(#953): 조준·방향, 슬롯, 낭떠러지 칸(오브젝트 제외), 선 위 유닛 밀어내기·선 끊김, 집중 끝 복구, 개미지옥과 배타, 저장.
 
 class Fixture extends RefCounted:
 	var units: Array[CombatUnit] = []
@@ -85,6 +86,13 @@ func _run() -> void:
 	_test_concentration_blocks_dismiss()
 	_test_antlion_save()
 	_test_antlion_snapshot_round_trip()
+	_test_fissure_aim()
+	_test_fissure_preview()
+	_test_fissure_cast()
+	_test_fissure_push()
+	await _test_fissure_revert()
+	_test_fissure_save()
+	_test_fissure_snapshot_round_trip()
 	for unit: CombatUnit in _created:
 		unit.free()
 	var dice_problems: Array[String] = ScriptedDice.finish()
@@ -732,3 +740,228 @@ func _test_antlion_snapshot_round_trip() -> void:
 		func(_saved: Dictionary) -> CombatUnit: return null, func() -> void: pass)
 	_check(r.units[0].concentration_turns == 3 and r.units[0].spell_slots == 2 and _antlions(r).size() == 9
 		and r.actions.grid.antlion_cells.size() == 9, "이어하기 복원 뒤 집중·슬롯·개미지옥이 같음")
+
+
+func _fissures(f: Fixture) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in f.actions.get_grounds():
+		if ground.kind == "fissure":
+			cells.append(ground.cell)
+	return cells
+
+
+## 조준: 가운데 칸 사거리 2~4, 시전자 칸과 높이 차 1 이하, 물 위 불가, 방향은 상하좌우, 선에 시전자 칸이 들어가는 조합 없음.
+func _test_fissure_aim() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	_check(CombatActionRules.belongs_to(mage, "fissure") and not CombatActionRules.belongs_to(f.units[1], "fissure"),
+		"갈라진 대지는 마법사 스킬")
+	_check(CombatActionRules.target_mode("fissure") == CombatActionRules.TargetMode.AIM_CELL
+		and CombatActionRules.range_text(mage, "fissure") == "사거리: 2~4칸 곡사, 일직선 3칸", "칸 조준, 사거리 2~4")
+	for case: Array in [[Vector2i(3, 5), false], [Vector2i(3, 6), true], [Vector2i(3, 8), true], [Vector2i(3, 9), false],
+			[Vector2i(4, 5), true], [Vector2i(5, 5), true], [mage.cell, false]]:
+		_check(f.actions.can_aim(mage, "fissure", case[0]) == case[1], "가운데 칸 %s 지정 가능 %s" % [case[0], case[1]])
+	_check(f.actions.fissure_reason(mage, Vector2i(3, 5)) == "사거리 2~4칸 밖", "옆 칸은 사거리 밖")
+	var lines: int = 0
+	for center: Vector2i in f.actions.aim_cells(mage, "fissure"):
+		for direction: Vector2i in CombatGrid.DIRECTIONS:
+			if f.actions.fissure_reason(mage, center, direction).is_empty():
+				lines += 1
+				_check(mage.cell not in CombatGrounds.fissure_line(center, direction), "선 %s %s에 시전자 칸이 없음" % [center, direction])
+	_check(lines > 0, "고를 수 있는 선이 있음")
+	_check(f.actions.fissure_reason(mage, Vector2i(3, 6), Vector2i(2, 0)) == "방향을 고르지 않음"
+		and not f.actions.fissure(mage, Vector2i(3, 6), Vector2i.ZERO) and mage.action_left == 1 and mage.spell_slots == 3,
+		"상하좌우가 아닌 방향은 거부하고 자원을 쓰지 않음")
+	f.actions.grid.heights[Vector2i(3, 6)] = 2
+	_check(not f.actions.can_aim(mage, "fissure", Vector2i(3, 6))
+		and f.actions.fissure_reason(mage, Vector2i(3, 6)) == "시전자 칸과 높이 차가 1보다 큼", "높이 차 2인 가운데 칸 거부")
+	f.actions.grid.heights[Vector2i(3, 6)] = 1
+	_check(f.actions.can_aim(mage, "fissure", Vector2i(3, 6)), "높이 차 1은 지정 가능")
+	f.actions.grid.heights.clear()
+	f.actions.grid.water_cells.append(mage.cell)
+	_check(not f.actions.can_aim(mage, "fissure", Vector2i(3, 6)) and f.actions.unavailable_reason(mage, "fissure") == "물 위에서는 쓸 수 없음",
+		"물 위의 시전자는 쓸 수 없음")
+	f.actions.grid.water_cells.clear()
+	for cell: Vector2i in [Vector2i(5, 6), Vector2i(4, 6), Vector2i(6, 6), Vector2i(5, 5), Vector2i(5, 7)]:
+		f.actions.create_prop(cell, "crate")
+	_check(f.actions.fissure_reason(mage, Vector2i(5, 6), Vector2i.RIGHT) == "낭떠러지가 될 칸이 없음"
+		and not f.actions.can_aim(mage, "fissure", Vector2i(5, 6)), "모든 선이 막힌 가운데 칸은 이유를 보이고 고를 수 없음")
+
+
+## 첫 클릭은 가운데 칸, 옆 칸 클릭은 방향, 같은 옆 칸 재클릭은 실행 명령이다. 막힌 칸은 이유를 보인다.
+func _test_fissure_preview() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "fissure")
+	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
+	_check("갈라진 대지" in idle and "마법 슬롯1" in idle, "고르기 전에는 사용법: " + idle)
+	f.actions.grid.heights[Vector2i(3, 6)] = 2
+	selection.choose_aim(mage, f.actions, Vector2i(3, 6))
+	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
+	_check("시전자 칸과 높이 차가 1보다 큼" in blocked, "첫 클릭 미리보기에 이유를 보임: " + blocked)
+	f.actions.grid.heights.clear()
+	_check(selection.choose_aim(mage, f.actions, Vector2i(5, 6)).is_empty(), "가운데 칸 클릭은 미리보기")
+	var centered: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(centered.action_range_cells.size() == 4 and Vector2i(6, 6) in centered.action_range_cells,
+		"가운데 칸을 고르면 방향 칸 넷을 보임: %s" % [centered.action_range_cells])
+	_check(selection.choose_aim(mage, f.actions, Vector2i(6, 6)).is_empty(), "옆 칸 클릭은 방향 미리보기")
+	var lined: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(lined.action_range_cells.size() == 3 and Vector2i(4, 6) in lined.action_range_cells and "낭떠러지 3칸" in lined.target_note,
+		"방향을 고르면 일직선 3칸: " + lined.target_note)
+	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(6, 6))
+	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "fissure" and command.cell == Vector2i(5, 6)
+		and command.direction == Vector2i.RIGHT, "같은 옆 칸 재클릭은 가운데 칸과 방향을 담은 AIM 명령")
+
+
+## 시전: 행동 1·마법 슬롯 1, 집중 시작, 선의 칸이 낭떠러지. 상자·바위·바위벽·벽 칸과 원래 낭떠러지는 빠진다.
+func _test_fissure_cast() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	_check(CombatActionRules.cost_text("fissure") == CombatActionRules.cost_text("antlion")
+		and CombatActionRules.act_uses_text(mage, "fissure") == "마법 슬롯 1 · 막당 3칸 · 3칸 남음", "비용은 개미지옥과 같음")
+	_check(f.actions.fissure(mage, Vector2i(5, 6), Vector2i.RIGHT), "갈라진 대지 시전")
+	_check(mage.action_left == 0 and mage.bonus_action_left == 1 and mage.spell_slots == 2 and mage.concentration_turns == 3,
+		"행동 1과 마법 슬롯 1을 쓰고 집중 3턴")
+	for cell: Vector2i in [Vector2i(4, 6), Vector2i(5, 6), Vector2i(6, 6)]:
+		_check(cell in f.actions.grid.pits and not f.actions.grid.is_floor(cell), "%s는 낭떠러지" % cell)
+	_check(not f.actions.grid.reachable_cells(f.units[1], 9).has(Vector2i(5, 6)), "낭떠러지 칸으로는 걸어갈 수 없음")
+	var g: Fixture = _fixture()
+	var caster: CombatUnit = g.units[0]
+	g.actions.create_prop(Vector2i(5, 5), "crate")
+	g.actions.props.place_wall(caster, Vector2i(5, 7))
+	g.actions.create_prop(Vector2i(4, 6), "rock")
+	g.actions.grid.blocked_cells.append(Vector2i(6, 6))
+	_check(g.actions.grounds.fissure_sites(Vector2i(5, 6), Vector2i.DOWN) == [Vector2i(5, 6)]
+		and g.actions.grounds.fissure_sites(Vector2i(5, 6), Vector2i.RIGHT) == [Vector2i(5, 6)], "상자·바위벽·바위·벽 칸은 빠짐")
+	_check(g.actions.fissure(caster, Vector2i(5, 6), Vector2i.DOWN) and _fissures(g) == [Vector2i(5, 6)]
+		and g.actions.grid.prop_at(Vector2i(5, 7)) != null and g.actions.grid.prop_at(Vector2i(5, 5)) != null,
+		"상자·바위벽 칸은 그대로이고 가운데 칸만 낭떠러지")
+
+
+## 선 위 유닛(아군·적)은 선 밖 인접 4칸 중 높이 차 1 이하의 빈 바닥으로 무작위로 밀려나고 피해가 없다. 후보가 없으면 선이 끊어진다.
+func _test_fissure_push() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	var enemy: CombatUnit = f.units[2]
+	warrior.cell = Vector2i(4, 6)
+	enemy.cell = Vector2i(5, 6)
+	var hp: Array[int] = [warrior.hit_points, enemy.hit_points]
+	# (4,6)의 후보는 (4,7)·(3,6)·(4,5), (5,6)의 후보는 (5,7)·(5,5) 순서다(상하좌우 이웃 순서).
+	f.actions.dice = _dice([1, 2], [3, 2])
+	_check(f.actions.fissure(mage, Vector2i(5, 6), Vector2i.RIGHT) and _fissures(f).size() == 3, "유닛이 있던 칸도 낭떠러지")
+	_check(warrior.cell == Vector2i(4, 7) and enemy.cell == Vector2i(5, 5) and warrior.hit_points == hp[0] and enemy.hit_points == hp[1],
+		"아군·적이 고른 후보 칸으로 밀려나고 피해가 없음")
+	var g: Fixture = _fixture()
+	var blocked: CombatUnit = g.units[2]
+	blocked.cell = Vector2i(5, 6)
+	g.actions.grid.heights[Vector2i(5, 5)] = 2
+	g.actions.create_prop(Vector2i(5, 7), "crate")
+	g.actions.dice = _dice([], [])
+	_check(g.actions.grounds.fissure_push_cells(Vector2i(5, 6), CombatGrounds.fissure_line(Vector2i(5, 6), Vector2i.RIGHT)).is_empty(),
+		"높이 차 2와 상자 칸은 후보가 아님")
+	_check(g.actions.fissure(g.units[0], Vector2i(5, 6), Vector2i.RIGHT) and _fissures(g) == [Vector2i(4, 6), Vector2i(6, 6)]
+		and blocked.cell == Vector2i(5, 6) and Vector2i(5, 6) not in g.actions.grid.pits, "후보가 없으면 그 칸은 그대로라 선이 끊어짐")
+	var h: Fixture = _fixture()
+	h.units[2].cell = Vector2i(5, 6)
+	h.actions.grid.heights[Vector2i(5, 5)] = 1
+	h.actions.create_prop(Vector2i(5, 7), "crate")
+	h.actions.dice = _dice([], [])
+	_check(h.actions.fissure(h.units[0], Vector2i(5, 6), Vector2i.RIGHT) and h.units[2].cell == Vector2i(5, 5),
+		"높이 차 1 칸은 후보이고 후보가 하나면 굴리지 않음")
+	h.actions.resolution.land(h.units[3], Vector2i(4, 6))
+	_check(h.units[3].hit_points == 0, "나중에 낭떠러지 칸으로 밀리면 기존 규칙대로 즉시 전투 불능")
+
+
+## 집중이 끝나면(턴·이동 시도·전투 불능·기절) 칸이 원래 높이의 바닥으로 돌아온다. 개미지옥과 집중을 나눠 쓴다.
+func _test_fissure_revert() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	f.actions.grid.heights[Vector2i(4, 6)] = 1
+	f.actions.grid.pits.append(Vector2i(5, 9))
+	f.actions.fissure(mage, Vector2i(5, 6), Vector2i.RIGHT)
+	_check(CombatActionRules.shortfall(mage, "antlion") == CombatActionRules.Shortfall.CONCENTRATING
+		and not f.actions.antlion(mage, Vector2i(3, 7)) and mage.spell_slots == 2, "집중 중에는 개미지옥을 쓸 수 없음")
+	_check("갈라진 대지가 닫힘" in f.actions.leave_note(mage), "이동 미리보기가 닫힘을 알림: " + f.actions.leave_note(mage))
+	for index: int in range(3):
+		f.actions.status_clock.on_turn_started(mage)
+	_check(mage.concentration_turns == 0 and _fissures(f).is_empty() and f.actions.grid.pits == [Vector2i(5, 9)]
+		and f.actions.grid.height_at(Vector2i(4, 6)) == 1 and f.logs.any(func(line: String) -> bool: return "갈라진 대지 닫힘" in line),
+		"세 번째 턴 시작에 칸이 원래 높이의 바닥으로 돌아오고 원래 낭떠러지는 남음")
+	var moved: Fixture = _fixture()
+	moved.actions.fissure(moved.units[0], Vector2i(5, 6), Vector2i.RIGHT)
+	moved.actions.dice = _dice([], [])
+	_check(await moved.actions.move_to(moved.units[0], Vector2i(2, 4)) and moved.actions.grid.pits.is_empty(), "이동을 시도하면 닫힘")
+	var downed: Fixture = _fixture()
+	downed.actions.fissure(downed.units[0], Vector2i(5, 6), Vector2i.RIGHT)
+	downed.actions.resolution.damage(downed.units[0], downed.units[0].hit_points)
+	_check(downed.actions.grid.pits.is_empty(), "전투 불능이면 닫힘")
+	var stunned: Fixture = _fixture()
+	stunned.actions.fissure(stunned.units[0], Vector2i(5, 6), Vector2i.RIGHT)
+	stunned.actions.status_clock.apply_status(stunned.units[2], stunned.units[0], "stun")
+	_check(stunned.actions.grid.pits.is_empty(), "기절하면 닫힘")
+	var other: Fixture = _fixture()
+	other.actions.antlion(other.units[0], Vector2i(5, 5))
+	_check(not other.actions.fissure(other.units[0], Vector2i(5, 6), Vector2i.RIGHT) and other.actions.grid.pits.is_empty()
+		and other.actions.unavailable_reason(other.units[0], "fissure") == "집중 중에는 쓸 수 없음", "개미지옥 집중 중에는 갈라진 대지를 쓸 수 없음")
+
+
+## 장판 기록에 갈라진 대지 칸을 저장하고, 되돌리면 낭떠러지가 같다. 잘못된 기록은 거부한다.
+func _test_fissure_save() -> void:
+	var f: Fixture = _fixture()
+	f.actions.fissure(f.units[0], Vector2i(5, 6), Vector2i.RIGHT)
+	var state: Dictionary = f.actions.save_state()
+	var unit_data: Dictionary = f.units[0].save_state(f.units)
+	_check(CombatActions.is_valid_state(state, 4, Vector2i(10, 10)), "갈라진 대지 저장은 유효")
+	var g: Fixture = _fixture()
+	g.actions.grid.pits.append(Vector2i(0, 0))
+	g.units[0].load_state(unit_data, g.units)
+	g.actions.load_state(state)
+	_check(_fissures(g).size() == 3 and Vector2i(5, 6) in g.actions.grid.pits and g.actions.grid.pits.size() == 4,
+		"되돌리면 낭떠러지 칸이 같음")
+	g.actions.status_clock.end_concentration(g.units[0], "test")
+	_check(g.actions.grid.pits == [Vector2i(0, 0)], "되돌린 집중이 끝나면 되돌린 칸만 바닥으로 돌아옴")
+	for broken_case: Array in [[3, 2, "기간"], [5, 1, "강도"], [4, [1], "진입 기록"]]:
+		var broken: Dictionary = state.duplicate(true)
+		var entry: Array = broken.grounds.filter(func(saved: Array) -> bool: return saved[2] == "fissure")[0]
+		entry[broken_case[0]] = broken_case[1]
+		_check(not CombatActions.is_valid_state(broken, 4, Vector2i(10, 10)), "갈라진 대지의 %s가 틀리면 거부" % broken_case[2])
+
+
+## 전투 스냅샷: 갈라진 대지는 집중 중인 시전자에게만, 개미지옥과 함께 없고, 칸에 살아 있는 유닛이 없다. GameSave 왕복 뒤에도 같다.
+func _test_fissure_snapshot_round_trip() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	f.actions.fissure(mage, Vector2i(5, 6), Vector2i.RIGHT)
+	var progress: CombatActProgress = CombatActProgress.new(9)
+	var meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.new()
+	meta.map_size = Vector2i(10, 10)
+	meta.identities = f.units.map(func(unit: CombatUnit) -> Array: return [unit.kind, unit.is_ally])
+	var lookup: Callable = func(_index: int) -> CombatSnapshot.StageMeta: return meta
+	var state: Dictionary = CombatSnapshot.capture_combat(progress, false, f.actions, loot, f.units, f.turns, mage)
+	_check(CombatSnapshot.is_valid_combat(state, 9, lookup, loot), "갈라진 대지가 든 스냅샷 검증 통과")
+	var orphan: Dictionary = state.duplicate(true)
+	orphan.units[0].concentration_turns = 0
+	_check(not CombatSnapshot.is_valid_combat(orphan, 9, lookup, loot), "집중하지 않는 시전자의 갈라진 대지는 거부")
+	var both: Dictionary = state.duplicate(true)
+	both.grounds.append([0, Vector2i(8, 8), "antlion", 1, [], CombatGrounds.ESCAPE_DC])
+	_check(not CombatSnapshot.is_valid_combat(both, 9, lookup, loot), "한 시전자의 개미지옥과 갈라진 대지가 함께 있으면 거부")
+	var standing: Dictionary = state.duplicate(true)
+	standing.units[2].cell = Vector2i(5, 6)
+	_check(not CombatSnapshot.is_valid_combat(standing, 9, lookup, loot), "낭떠러지 칸에 살아 있는 유닛이 서 있으면 거부")
+	_check(GameSave.FORMAT_VERSION == 24, "갈라진 대지 저장으로 형식 24")
+	var previous_path: String = GameSave.path
+	GameSave.path = "user://test_mage_fissure_save_%d.bin" % OS.get_process_id()
+	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false, false)) == OK,
+		"GameSave 쓰기")
+	var loaded: Dictionary = GameSave.read()
+	GameSave.delete()
+	GameSave.path = previous_path
+	_check(not loaded.is_empty() and CombatSnapshot.is_valid_combat(loaded.sections.combat, 9, lookup, loot), "GameSave 읽기와 검증")
+	var r: Fixture = _fixture()
+	CombatSnapshot.apply_combat(loaded.sections.combat, CombatActProgress.new(9), CombatLoot.new(), r.units, r.actions, r.turns,
+		func(_saved: Dictionary) -> CombatUnit: return null, func() -> void: pass)
+	_check(r.units[0].concentration_turns == 3 and r.units[0].spell_slots == 2 and _fissures(r).size() == 3
+		and r.actions.grid.pits.size() == 3, "이어하기 복원 뒤 집중·슬롯·낭떠러지가 같음")

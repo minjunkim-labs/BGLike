@@ -5,7 +5,7 @@ extends RefCounted
 ## 비용 자원(행동, 보조 행동, 반응) 순서의 묶음. HUD의 배치 순서이기도 하다.
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
-	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion"],
+	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "fissure"],
 	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth", "rock_wall_dismiss"],
 	["opportunity", "counter", "reflex"]
 ]
@@ -37,7 +37,7 @@ static var NAMES: Dictionary[String, String] = {
 	"vine_pull": TranslationServer.tr("덩굴 끌기"),
 	"arrow_barrage": TranslationServer.tr("애기살 퍼붓기"), "keystone": TranslationServer.tr("쐐기돌"),
 	"rock_wall": TranslationServer.tr("바위벽"), "rock_wall_dismiss": TranslationServer.tr("바위벽 해제"),
-	"antlion": TranslationServer.tr("개미지옥")
+	"antlion": TranslationServer.tr("개미지옥"), "fissure": TranslationServer.tr("갈라진 대지")
 }
 static var EFFECTS: Dictionary[String, String] = {
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다. 대상이 쓰러지면 남은 발은 사라집니다."),
@@ -69,7 +69,8 @@ static var EFFECTS: Dictionary[String, String] = {
 	"keystone": TranslationServer.tr("적이나 오브젝트가 있는 칸을 겨눕니다(곡사, 엄폐 무시).\n옆에 적이 있으면 불리. 빈 칸과 아군은 겨눌 수 없습니다."),
 	"rock_wall": TranslationServer.tr("유닛·오브젝트·장판이 없는 빈 땅에 높이 2, 내구도 10의 바위벽을 세웁니다.\n내 바위벽은 동시에 2개까지. 세 번째를 세우면 가장 오래된 벽이 사라집니다."),
 	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다. 거리 제한 없음.\n벽을 고르면 열리는 이동 칸과 사선을 보입니다. 집중 중에는 쓸 수 없습니다."),
-	"antlion": TranslationServer.tr("3×3 개미지옥을 깔고 집중합니다(아군도 걸림).\n그 칸의 유닛은 명중굴림 불리, 이동을 시작하면 이동력 절반.\n떠나려면 힘 내성 DC 10, 실패하면 그 턴 이동력을 모두 잃습니다.\n집중 중에는 행동·보조 행동·반응을 못 쓰고, 이동하면 끝납니다.")
+	"antlion": TranslationServer.tr("3×3 개미지옥을 깔고 집중합니다(아군도 걸림).\n그 칸의 유닛은 명중굴림 불리, 이동을 시작하면 이동력 절반.\n떠나려면 힘 내성 DC 10, 실패하면 그 턴 이동력을 모두 잃습니다.\n집중 중에는 행동·보조 행동·반응을 못 쓰고, 이동하면 끝납니다."),
+	"fissure": TranslationServer.tr("가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다.")
 }
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot"]
@@ -149,11 +150,11 @@ const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_sl
 ## 대상 없이 바로 쓰는 동작.
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
-const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion"]
+const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure"]
 ## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 시전자가 땅(발밑이 물 칸이 아닌 칸)에 서 있어야 쓰는 스킬(마법사 문서 땅 디딤). 기본 공격 쐐기돌은 스킬이 아니라 넣지 않는다.
-const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion"]
+const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure"]
 ## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
@@ -212,7 +213,7 @@ const STEALTH_BREAKERS: Array[String] = ["attack", "arrow_barrage", "trick_arrow
 ## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 곡사·기준점(목표 칸)은 기본값이라 필드가 없다.
 ## 화염 속성 동작. 나무 칸을 목표로 고를 수 있고 닿으면 나무가 탄다(환경요소 5장).
 const FIRE_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow"]
-const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firework_arrow": 6, "keystone": 4, "rock_wall": 4, "antlion": 4}
+const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firework_arrow": 6, "keystone": 4, "rock_wall": 4, "antlion": 4, "fissure": 4}
 ## 만능팔의 사거리 (몬스터 문서). 인접한 대상은 끌어올 필요가 없어 최소 2다.
 const PULL_MIN_RANGE: int = 2
 const PULL_RANGE: int = 4
@@ -220,7 +221,7 @@ const PULL_RANGE: int = 4
 const FIXED_RANGES: Dictionary[String, Vector2i] = {
 	"pull": Vector2i(PULL_MIN_RANGE, PULL_RANGE)
 }
-const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2}
+const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "fissure": 2}
 const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
 ## 사거리가 시전자의 힘 주사위 면 수 × 0.7 반올림인 칸 조준 동작 (궁수 문서, 기름병 던지기. #616에서 ÷ 2의 1.4배로 바꿈).
 const AIM_BY_STRENGTH: Array[String] = ["oil_throw", "oil_bottle"]
@@ -273,11 +274,11 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"second_wind": &"second_wind_left", "disengage": &"disengage_left",
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
 	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
-	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots"
+	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots", "fissure": &"spell_slots"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
 const SPELL_SLOTS: int = 3
-const SPELL_SLOT_ACTIONS: Array[String] = ["antlion"]
+const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure"]
 ## 집중의 최대 시전자 턴. 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계).
 const CONCENTRATION_TURNS: int = 3
 ## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.
@@ -560,6 +561,8 @@ static func range_text(actor: CombatUnit, action: String) -> String:
 			return TranslationServer.tr("사거리: 내 바위벽, 거리 제한 없음")
 		"antlion":
 			return TranslationServer.tr("사거리: %d~%d칸 곡사, 범위 3×3") % [aim_min_range(action), aim_range(actor, action)]
+		"fissure":
+			return TranslationServer.tr("사거리: %d~%d칸 곡사, 일직선 3칸") % [aim_min_range(action), aim_range(actor, action)]
 	match range_kind(action):
 		RangeKind.WEAPON:
 			var attack_range: int = range_bounds(actor, action).y
@@ -631,6 +634,9 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 		"antlion":
 			lines = [range_line, TranslationServer.tr("효과: 개미지옥 3×3, 집중 최대 %d턴") % CONCENTRATION_TURNS,
 				TranslationServer.tr("판정: 떠나는 유닛의 힘 내성 대 DC %d") % CombatGrounds.ESCAPE_DC]
+		"fissure":
+			lines = [range_line, TranslationServer.tr("효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴") % CONCENTRATION_TURNS,
+				TranslationServer.tr("판정: 없음")]
 		"trick_arrow":
 			lines = [range_line,
 				TranslationServer.tr("피해: 지능 d%d 굴림 값(명중하면)") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
