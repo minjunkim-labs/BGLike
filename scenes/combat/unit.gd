@@ -863,7 +863,7 @@ func get_team_color() -> Color:
 func _draw() -> void:
 	_silhouette.visible = is_occluded or is_selected or is_previewed
 	var edge: Color = Color("f4cf69") if is_selected else (
-		Color("f4ead1") if is_previewed else (ALLY_COLOR if is_ally else ENEMY_COLOR))
+		Color("f4ead1") if is_previewed else get_team_color())
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("outline_color", edge)
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("fill_alpha", 0.22 if is_occluded else 0.0)
 	_silhouette.position = Vector2(0, floor_offset_y + body_offset_y) + recoil_offset

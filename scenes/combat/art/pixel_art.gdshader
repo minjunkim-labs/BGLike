@@ -3,7 +3,7 @@ shader_type canvas_item;
 #include "res://scenes/combat/art/pixel_art.gdshaderinc"
 
 // 어두운 바닥 위 아군 그림을 밝힌다(이슈 1003). 0이면 원본 색 그대로다.
-// 밝기(luma)가 낮을수록 더 크게 곱한다. 채도는 그대로고 검은 외곽선은 여전히 어둡다.
+// 밝기(luma)가 낮을수록 더 크게 곱한다. 채도는 대체로 유지된다(1을 넘는 채널은 잘린다). 검은 외곽선은 여전히 어둡다.
 uniform float lift : hint_range(0.0, 1.0) = 0.0;
 
 varying vec4 tint;

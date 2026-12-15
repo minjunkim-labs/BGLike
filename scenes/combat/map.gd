@@ -252,7 +252,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 				continue
 			marker = Line2D.new()
 			marker.z_index = 1
-			marker.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, -4), Vector2(8, 0), Vector2(0, 4)])
+			marker.points = CombatUnit.FOOT_DIAMOND
 			marker.closed = true
 			marker.width = 0.7
 			add_child(marker)

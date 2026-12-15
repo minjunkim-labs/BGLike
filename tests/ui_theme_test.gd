@@ -376,6 +376,10 @@ func _check_team_colors(battle: Node) -> void:
 		var lift: float = 0.0 if value == null else float(value)
 		_check(lift > 0.0 if unit.is_ally else is_zero_approx(lift), "아군만 그림을 밝힘: %s lift=%s" % [
 			unit.get_display_name(), lift])
+		var silhouette: Sprite2D = unit.get("_silhouette")
+		if not unit.is_selected and not unit.is_previewed:
+			var edge: Variant = (silhouette.material as ShaderMaterial).get_shader_parameter("outline_color")
+			_check(edge == unit.get_team_color(), "가림 실루엣 테두리도 편 색: %s %s" % [unit.get_display_name(), edge])
 	_check(seen.has(true) and seen.has(false), "아군·적이 모두 있는 전투에서 편 색 검사")
 
 
