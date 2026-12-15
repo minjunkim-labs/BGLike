@@ -808,6 +808,17 @@ func _test_stone_armor_movement() -> void:
 	g.actions.dice = _dice([], [])
 	_check(await g.actions.jump_to(jumper, Vector2i(3, 9)) and jumper.cell == Vector2i(3, 9) and not jumper.stone_armored,
 		"점프해도 돌갑옷이 사라짐")
+	# 강철 돌진: 밀린 대상은 강제 이동이라 유지되고, 전진한 시전자는 스스로 움직여 풀린다.
+	var c: Fixture = _fixture(1)
+	var charger: CombatUnit = c.units[1]
+	var pushed: CombatUnit = c.units[2]
+	pushed.cell = Vector2i(3, 8)
+	charger.stone_armored = true
+	pushed.stone_armored = true
+	c.actions.dice = _dice([19, 1], [20, 20])
+	_check(await c.actions.steel_charge(charger, pushed) and charger.cell == Vector2i(3, 8)
+		and pushed.cell == Vector2i(3, 9) and not charger.stone_armored and pushed.stone_armored,
+		"강철 돌진: 전진한 시전자는 풀리고 밀린 대상은 유지")
 	var h: Fixture = _fixture(1)
 	h.units[1].stone_armored = true
 	h.actions.status_clock.on_incapacitated(h.units[1])
