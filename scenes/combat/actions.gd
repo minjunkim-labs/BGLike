@@ -1318,7 +1318,10 @@ func fissure(actor: CombatUnit, cell: Vector2i, direction: Vector2i) -> bool:
 			or direction not in CombatGrid.DIRECTIONS or not fissure_reason(actor, cell, direction).is_empty()):
 		return false
 	CombatActionRules.pay(actor, "fissure")
+	var revision: int = resolution.revision
 	grounds.place_fissure(actor, cell, direction)
+	if revision != resolution.revision or is_over():
+		return true
 	status_clock.start_concentration(actor)
 	logged.emit(tr("%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(),
 		CombatActionRules.CONCENTRATION_TURNS, actor.spell_slots])

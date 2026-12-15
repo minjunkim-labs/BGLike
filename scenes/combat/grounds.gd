@@ -558,6 +558,7 @@ func place_fissure(caster: CombatUnit, center: Vector2i, direction: Vector2i) ->
 	var grid: CombatGrid = _resolution.grid
 	var line: Array[Vector2i] = fissure_line(center, direction)
 	var opened: Array[Vector2i] = []
+	var start_revision: int = _resolution.revision
 	for cell: Vector2i in line:
 		if not grid.is_floor(cell) or grid.is_blocked(cell):
 			continue
@@ -566,10 +567,17 @@ func place_fissure(caster: CombatUnit, center: Vector2i, direction: Vector2i) ->
 			var choices: Array[Vector2i] = fissure_push_cells(cell, line)
 			if choices.is_empty():
 				_resolution.logged.emit(tr("%s 밀려날 칸이 없어 %d, %d는 그대로") % [unit.get_display_name(), cell.x, cell.y])
+				if start_revision != _resolution.revision or _resolution.is_over():
+					return []
 				continue
 			var destination: Vector2i = choices[0] if choices.size() == 1 else choices[_resolution.dice.roll(choices.size()) - 1]
 			_resolution.logged.emit(tr("%s 갈라진 대지: %d, %d로 밀려남") % [unit.get_display_name(), destination.x, destination.y])
+			if start_revision != _resolution.revision or _resolution.is_over():
+				return []
 			_resolution.land(unit, destination)
+			# 착지 콜백(장판·줍기)이 전투를 다시 열거나 끝냈으면 새 전투에 칸을 더하지 않는다.
+			if start_revision != _resolution.revision or _resolution.is_over():
+				return []
 		opened.append(cell)
 	for cell: Vector2i in opened:
 		_entries.append(Ground.new(caster, cell, "fissure"))

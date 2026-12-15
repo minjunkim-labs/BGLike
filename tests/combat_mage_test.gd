@@ -872,6 +872,21 @@ func _test_fissure_push() -> void:
 		"높이 차 1 칸은 후보이고 후보가 하나면 굴리지 않음")
 	h.actions.resolution.land(h.units[3], Vector2i(4, 6))
 	_check(h.units[3].hit_points == 0, "나중에 낭떠러지 칸으로 밀리면 기존 규칙대로 즉시 전투 불능")
+	# 밀어내기 로그 콜백이 전투를 다시 열면 남은 칸을 밀거나 낭떠러지·집중을 새 전투에 남기지 않는다(REVIEW.md 세대 검사).
+	var r: Fixture = _fixture()
+	var restarted: CombatUnit = r.units[2]
+	restarted.cell = Vector2i(4, 6)
+	r.units[3].cell = Vector2i(6, 6)
+	r.actions.dice = _dice([1], [3])
+	var restart_on_push: Callable = func(line: String) -> void:
+		if "밀려남" in line:
+			r.actions.initialize([r.units[0], r.units[3]], CombatTurns.new())
+	r.actions.logged.connect(restart_on_push)
+	var start_cells: Array[Vector2i] = [restarted.cell, r.units[3].cell]
+	r.actions.fissure(r.units[0], Vector2i(5, 6), Vector2i.RIGHT)
+	r.actions.logged.disconnect(restart_on_push)
+	_check(_fissures(r).is_empty() and r.actions.grid.pits.is_empty() and r.units[0].concentration_turns == 0
+		and [restarted.cell, r.units[3].cell] == start_cells, "밀어내기 중 전투가 다시 열리면 즉시 중단")
 
 
 ## 집중이 끝나면(턴·이동 시도·전투 불능·기절) 칸이 원래 높이의 바닥으로 돌아온다. 개미지옥과 집중을 나눠 쓴다.
