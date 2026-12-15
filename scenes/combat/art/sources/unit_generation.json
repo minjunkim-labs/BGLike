@@ -110,7 +110,7 @@
       "sheet_source": "units/warrior.png",
       "style_references": [
         "warrior_ref.png: the previous units/warrior/idle/right/000.png",
-        "the earlier #978 Nano Banana trial of the same prompt"
+        "nano-banana-v2.png: an earlier Nano Banana trial of a similar prompt made during #978 (not committed)"
       ],
       "generation_files": [
         "nano-v3-5head.png",
