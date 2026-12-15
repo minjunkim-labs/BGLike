@@ -16,7 +16,8 @@ const FLASH_FRAMES: Array[String] = [
 	"res://scenes/combat/art/effects/hit_flash/002.png",
 ]
 ## 스킬 효과(#634): 폴더별 프레임 수. 그림은 draw_skill_effects.py가 찍는다.
-const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "sweep_front": 3, "sweep_back": 3, "keystone": 4}
+const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "sweep_front": 3, "sweep_back": 3, "keystone": 4,
+	"fissure_open": 4, "fissure_close": 4}
 ## 상태 이상 효과(#635): 폴더별 프레임 수. 그림은 draw_status_effects.py가 찍는다. 재생 규칙은 스킬 효과와 같다.
 const STATUS_FRAME_COUNTS: Dictionary = {"stun": 4, "burn": 4, "poison": 4, "fallen": 3, "ignite": 4}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
@@ -139,6 +140,11 @@ func play_status(at: Vector2, kind: String) -> void:
 ## 기름이 탄 칸 하나의 불기둥. at은 칸 표면이다.
 func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
+
+
+## 갈라진 대지가 열리거나 닫히는 칸 하나. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출).
+func play_fissure(at: Vector2, opened: bool) -> void:
+	_spawn("fissure_open" if opened else "fissure_close", at, false)
 
 
 ## 전투 불능. 유닛 그림을 복제한 잔상이 번쩍인 뒤 가라앉으며 사라지고, 발치에서 down 폭발이 한 번 재생된다.

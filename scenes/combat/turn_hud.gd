@@ -1016,7 +1016,7 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 		return
 	var left: int = clampi(shown.spell_slots, 0, CombatActionRules.SPELL_SLOTS)
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(CombatActionRules.SPELL_SLOTS - left)
-	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥이 1칸을 씁니다. 막이 시작될 때 가득 찹니다.") % [
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·갈라진 대지가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
 		left, CombatActionRules.SPELL_SLOTS]
 
 
