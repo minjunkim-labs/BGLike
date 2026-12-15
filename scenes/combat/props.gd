@@ -103,10 +103,9 @@ func can_attack(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "atta
 		or prop == null or prop not in grid.props or prop.hit_points <= 0):
 		return false
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	var blocked: bool = CombatCover.is_direct_fire(actor, action) and CombatCover.check_prop(grid, actor, prop, origin).blocked
 	return (grid.in_range(origin, prop.cell, actor.get_attack_range())
 		and (actor.get_attack_range() > 1 or grid.are_adjacent(origin, prop.cell))
-		and not blocked)
+		and not (CombatCover.is_direct_fire(actor, action) and CombatCover.check_prop(grid, actor, prop, origin).blocked))
 
 
 func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Callable(), action: String = "attack") -> bool:

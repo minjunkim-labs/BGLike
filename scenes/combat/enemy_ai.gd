@@ -36,7 +36,11 @@ func _boss_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, turn
 		if not _active(actor, actions):
 			return
 		var target: CombatUnit = _attack_target(actor, actions)
+		var action_before: int = actor.action_left
 		if target == null and await _break_wall(actor, actions, pause, turn):
+			# 벽을 쳤으면 과부하의 남은 행동으로 계속한다. 못 쳤으면 더 나아갈 수 없다.
+			if actor.action_left < action_before:
+				continue
 			return
 		if target == null and not turn.fell:
 			var destination: Vector2i = approach_cell(actor, actions)
@@ -336,6 +340,8 @@ func _wall_plan(actor: CombatUnit, actions: CombatActions) -> Array:
 
 
 ## removed 오브젝트가 없다고 볼 때 걸어서 갈 수 있는 칸 중 한 곳에서 대상 하나라도 기본 공격할 수 있는가.
+## 다른 유닛이 선 칸은 지나가지 못한다고 본다(walk_costs). 그 칸이 비기를 기다리지 않고 벽을 친다.
+# shortcut: 점프로만 도는 우회로(구덩이·높이 2)는 우회로로 보지 않는다. 점프 우회가 필요한 맵이 생기면 jump_cells를 더한다.
 func _reaches(actor: CombatUnit, actions: CombatActions, removed: Array[CombatGrid.Prop] = []) -> bool:
 	var props: Array[CombatGrid.Prop] = actions.grid.props
 	var saved: Array[CombatGrid.Prop] = props.duplicate()

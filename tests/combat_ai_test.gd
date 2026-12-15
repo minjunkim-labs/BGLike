@@ -981,11 +981,34 @@ func _test_rock_walls() -> void:
 	await ai.play_turn(actor, nearest.actions)
 	_check(aside.hit_points == 10 and wall.hit_points < 10 and actor.cell == Vector2i(2, 0),
 		"길을 막지 않는 더 가까운 바위벽보다 길을 막는 벽을 침")
+	var far: Fixture = _rock_wall_fixture(false, Vector2i(15, 1), Vector2i(14, 0))
+	actor = far.units[2]
+	wall = far.actions.create_prop(Vector2i(12, 0), "rock_wall")
+	await ai.play_turn(actor, far.actions)
+	_check(actor.cell == Vector2i(actor.get_movement(), 0) and wall.hit_points == 10 and actor.action_left == 1,
+		"이번 턴에 칠 자리까지 못 가면 벽 쪽으로 다가가기만 함")
+	var joint: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 0))
+	actor = joint.units[2]
+	var upper: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 0), "rock_wall")
+	var lower: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 1), "rock_wall")
+	await ai.play_turn(actor, joint.actions)
+	_check(upper.hit_points < 10 and lower.hit_points == 10 and actor.cell == Vector2i(2, 0),
+		"두 벽이 함께 막으면 가장 가까운 벽을 침(같으면 먼저 세운 벽)")
+	var boss_fixture: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
+	var boss: CombatUnit = boss_fixture.units[2]
+	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	boss.hit_points = 20
+	ScriptedDice.start_turn(boss)
+	boss_fixture.actions.create_prop(Vector2i(3, 0), "rock_wall")
+	await ai.play_turn(boss, boss_fixture.actions)
+	_check(boss.action_left == 0 and boss_fixture.logs.filter(func(line: String) -> bool:
+		return "바위벽 공격" in line or "공격(" in line).size() == 2,
+		"과부하 보스는 벽을 친 뒤 남은 행동도 씀")
 	var stalemate: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
 	actor = stalemate.units[2]
 	stalemate.units[0].hit_points = 1
 	stalemate.actions.create_prop(Vector2i(3, 0), "rock_wall")
-	for round: int in range(20):
+	for turn_index: int in range(20):
 		if stalemate.actions.is_over():
 			break
 		await ai.play_turn(actor, stalemate.actions)
