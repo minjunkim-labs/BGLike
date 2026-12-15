@@ -219,19 +219,19 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 		for rolled: int in last_damage_rolls:
 			rolled_total += rolled
 	rolled_total = maxi(1, rolled_total)
-	if action == "sweep":
-		# 휩쓸기 고유 규칙: ⌈굴림값 ÷ 2⌉ + 기타 가산치. 굴림값은 눈 + 주사위 레벨이라 레벨을 따로 더하지 않는다.
+	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
+		# 휩쓸기·쐐기돌 고유 규칙: ⌈굴림값 ÷ 2⌉ + 기타 가산치. 굴림값은 눈 + 주사위 레벨이라 레벨을 따로 더하지 않는다.
 		# #407 질문 4의 답(레벨은 한 번만, 전사 문서 휩쓸기)과 같은 식이다. 파티 레벨은 #477에서 오른다.
-		last_damage = maxi(1, ceili(last_damage_rolls[0] / 2.0) + damage_bonus)
+		last_damage = CombatActionRules.halved_damage(actor, action, last_damage_rolls[0])
 	else:
 		last_damage = CombatChecks.halve_damage(rolled_total) if halved else rolled_total
 	damage(target, last_damage)
 	if action == "arrow_barrage":
 		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
 		pass
-	elif action == "sweep":
-		logged.emit(tr("%s 피해 (휩쓸기 ÷2 올림): %s d%d %s → %d %+d = %d · HP %d") % [target.get_display_name(),
-			CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
+	elif action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
+		logged.emit(tr("%s 피해 (%s ÷2 올림): %s d%d %s → %d %+d = %d · HP %d") % [target.get_display_name(),
+			CombatActionRules.NAMES[action], CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
 			ceili(last_damage_rolls[0] / 2.0), damage_bonus, last_damage, target.hit_points])
 	elif action == "counter":
 		logged.emit(tr("%s 피해 (반격, 반드시 명중): %s d%d %s %+d = %d · HP %d") % [target.get_display_name(),

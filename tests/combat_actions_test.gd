@@ -1530,6 +1530,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"firework_arrow": ActionCost.new(1, 0, 0, 0, true),
 		"whistle": ActionCost.new(1, 0, 0, 0, true),
 		"fog": ActionCost.new(1, 0, 0, 0, false),
+		"keystone": ActionCost.new(1, 0, 0, 0, false),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
@@ -1622,6 +1623,7 @@ func _test_action_range_superset_table() -> void:
 	var archetypes: Array[Dictionary] = [
 		{"kind": CombatUnit.Kind.WARRIOR, "ally": true},
 		{"kind": CombatUnit.Kind.ARCHER, "ally": true},
+		{"kind": CombatUnit.Kind.MAGE, "ally": true},
 		{"kind": CombatUnit.Kind.SCRAP_ROBOT_3000, "ally": false},
 		{"kind": CombatUnit.Kind.MOTHER_SPIDER, "ally": false},
 		{"kind": CombatUnit.Kind.FOG_SPIDER, "ally": false},
@@ -1667,6 +1669,9 @@ func _test_action_range_superset_table() -> void:
 			if not owned:
 				continue
 			covered[action] = true
+			# 쐐기돌은 적이 선 칸만 고를 수 있어서 사거리 안에 적을 둔다. 아래에서 다시 먼 칸으로 되돌린다.
+			if action == "keystone":
+				enemy_target.cell = Vector2i(4, 6)
 			var range_cells: Array[Vector2i] = f.actions.action_range_cells(actor, action)
 			var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(action)
 			var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(actor.kind), "아군" if actor.is_ally else "적"]
@@ -5331,8 +5336,8 @@ func _test_isometric_unit_occlusion() -> void:
 
 
 func _test_terrain_hidden_unit_outline() -> void:
-	# 종류, 앞 칸, 앞 칸 바닥 높이, 그림이 못 가리는 몸통 px. 나무는 잎 틈으로 1px가 보인다. 바위·상자·오두막은 새끼 거미의 가장 바깥 다리 끝이 그림 밖으로 나온다(#912).
-	for config: Array in [["rock", Vector2i(6, 4), 1, 11], ["crate", Vector2i(6, 4), 1, 13],
+	# 종류, 앞 칸, 앞 칸 바닥 높이, 그림이 못 가리는 몸통 px. 나무는 잎 틈으로 1px가 보인다. 바위·상자·오두막은 새끼 거미의 가장 바깥 다리 끝이 그림 밖으로 나온다(#912). 바위는 #959 재처리로 실루엣이 7px 줄어 1px 더 보인다.
+	for config: Array in [["rock", Vector2i(6, 4), 1, 12], ["crate", Vector2i(6, 4), 1, 13],
 			["ruin_wall", Vector2i(6, 4), 2, 0], ["tree", Vector2i(6, 4), 0, 1], ["cottage", Vector2i(5, 4), 1, 1]]:
 		var kind: String = config[0]
 		var front: Vector2i = config[1]

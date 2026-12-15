@@ -41,6 +41,25 @@ static var ALLY_ARCHER: Dictionary = {
 		"firework_arrow", "reflex", "whistle", "stealth"
 	]
 }
+## 마법사(docs/design/characters/mage.md). 기본 공격 쐐기돌은 공용 "attack"을 갖지 않고 칸을 겨누는 곡사다(basic_attack).
+## attack_range는 쐐기돌의 최대 사거리와 같아 기회 공격(사거리 1 전용)을 못 쓰게 한다. lob_effect는 곡사 투사체 그림 폴더다.
+static var ALLY_MAGE: Dictionary = {
+	"abilities": [4, 8, 10, 20, 8, 6],
+	"name": TranslationServer.tr("아군 마법사"),
+	"short_name": TranslationServer.tr("마법사"),
+	"role": TranslationServer.tr("서포터"),
+	"concept": TranslationServer.tr("지하 굴착 도시에서 쫓겨난 두더지 인간 측량사"),
+	"art_id": "mage",
+	"attack_ability": CombatUnit.Ability.INTELLIGENCE,
+	"is_ranged": true,
+	"direct_fire": false,
+	"attack_range": 4,
+	"movement": 4,
+	"extra_reward": false,
+	"basic_attack": "keystone",
+	"lob_effect": "keystone",
+	"class_actions": ["keystone"]
+}
 static var NOVICE_BARBARIAN: Dictionary = {
 	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
 	"name": TranslationServer.tr("풋내기 야만인"), "art_id": "novice_barbarian",
@@ -117,6 +136,11 @@ static var ALLY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
 	CombatUnit.Kind.WARRIOR: ALLY_WARRIOR,
 	CombatUnit.Kind.ARCHER: ALLY_ARCHER,
 }
+## 정의만 있고 아직 직업 선택에 내지 않는 아군 직업(꺼진 진입점, #946). playable_allies()에는 들어가지 않는다.
+## 선택 화면에 내려면 ALLY_DEFINITIONS로 옮긴다.
+static var UNRELEASED_ALLY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
+	CombatUnit.Kind.MAGE: ALLY_MAGE,
+}
 static var ENEMY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
 	CombatUnit.Kind.WARRIOR: NOVICE_BARBARIAN,
 	CombatUnit.Kind.ARCHER: NOVICE_ARCHER,
@@ -162,12 +186,14 @@ static func for_kind(kind: CombatUnit.Kind) -> Dictionary:
 static func for_unit(kind: CombatUnit.Kind, is_ally: bool) -> Dictionary:
 	if is_ally and is_playable_ally(kind):
 		return ALLY_DEFINITIONS[kind]
+	if is_ally and UNRELEASED_ALLY_DEFINITIONS.has(kind):
+		return UNRELEASED_ALLY_DEFINITIONS[kind]
 	return for_kind(kind)
 
 
 ## 아군 직업 고유 동작·패시브에 속하는지 돌려준다.
 static func is_class_action(action: String) -> bool:
-	for definition: Dictionary in ALLY_DEFINITIONS.values():
+	for definition: Dictionary in ALLY_DEFINITIONS.values() + UNRELEASED_ALLY_DEFINITIONS.values():
 		if action in definition.get("class_actions", []):
 			return true
 	return false
