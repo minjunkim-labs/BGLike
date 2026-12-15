@@ -17,6 +17,11 @@ can write any SHA there. Three kinds of PR pass without a review:
   report a non-doc grade (쉬움/어려움), and no 「리뷰한 head:」 value was recorded (if any value was
   recorded, it must be a valid 40-char SHA matching the queued head).
 
+A hard PR (등급: 어려움) whose queued head moved after review passes when the reviewed head is an ancestor of the
+queued head and every commit between them has a 「재리뷰 예외: <sha> <까닭>」 line in ## Review, read as
+baseline.py's EXCEPTION_RE and review-status read it (POLICY §5). The script cannot judge that a commit is docs-only
+or a fix as reported; the owner, who merges hard PRs, reads that diff.
+
 Usage (environment): QUEUE_REF, QUEUE_AUTHOR, BASE_SHA, GITHUB_REPOSITORY, GH_TOKEN.
 """
 
@@ -34,6 +39,8 @@ DOC_SUFFIXES = (".md", ".mdx", ".rst", ".txt", ".adoc")
 INSTRUCTIONS = {"AGENTS.MD", "CLAUDE.MD", "REVIEW.MD"}
 NON_DOC_DIRS = {".claude", ".agents", ".codex", ".cursor", ".github", ".baseline", ".mise", "mise", "prompts", "skills"}
 SPECIAL_MODES = {"120000", "160000"}
+# The same pattern as .baseline/baseline.py EXCEPTION_RE (review-report --exception writes these lines).
+EXCEPTION_RE = re.compile(r"재리뷰 예외: `?([0-9a-f]{7,40})`? +(\S.*)")
 
 
 def queued(ref):
@@ -124,10 +131,29 @@ def reported_grade(body):
     return grades[0].strip().strip("`") if grades else ""
 
 
-def verdict(ref, head, author_email, body, changed, manifest_text, has_linked=False):
+def excepted_commits(body):
+    """The SHAs (as written) on the `재리뷰 예외:` lines of the single ## Review section."""
+    section = review_section(body)
+    if section is None:
+        return []
+    return [m[1] for line in section.split("\n") if (m := EXCEPTION_RE.fullmatch(line.strip()))]
+
+
+def missing_exceptions(commits, written):
+    """Commits not named by a written SHA; a written SHA names a commit only if it matches exactly one of them."""
+    named = set()
+    for key in written:
+        hits = [sha for sha in commits if sha.startswith(key)]
+        if len(hits) == 1:
+            named.add(hits[0])
+    return [sha for sha in commits if sha not in named]
+
+
+def verdict(ref, head, author_email, body, changed, manifest_text, has_linked=False, after_review=None):
     """None when the queued head may merge, else the reason it may not.
 
     manifest_text is the base commit's manifest, so a migration PR (no manifest in base) is not a sync PR.
+    after_review(reviewed, head) returns (commit SHAs after the reviewed head, None) or (None, why not).
     """
     number = queued(ref)
     if not number:
@@ -142,6 +168,15 @@ def verdict(ref, head, author_email, body, changed, manifest_text, has_linked=Fa
         return None
     if not review:
         return f"PR #{number} 본문 Review 칸에 「리뷰한 head:」 SHA가 없습니다."
+    if review != head and grade == "어려움" and after_review:
+        commits, why = after_review(review, head)
+        if why:
+            return f"PR #{number}의 재리뷰 예외를 확인하지 못했습니다: {why}"
+        missing = missing_exceptions(commits, excepted_commits(body))
+        if missing:
+            return (f"PR #{number}의 리뷰한 head {review[:12]} 뒤 커밋 {', '.join(s[:7] for s in missing)}에 "
+                    "「재리뷰 예외:」 줄이 없습니다. 새 head를 다시 리뷰하거나 `review-report --exception`으로 적습니다.")
+        return None
     if review != head:
         return (f"PR #{number}을 큐에 넣은 head {head[:12]}가 리뷰한 head {review[:12]}와 다릅니다. "
                 "새 head를 다른 컨텍스트가 다시 리뷰하고 그 SHA로 큐에 넣습니다.")
@@ -174,6 +209,23 @@ def git_changed(base, target="HEAD"):
     return changed, has_linked
 
 
+def compare(repo):
+    """after_review for verdict: the GitHub compare API, as baseline.py review-status reads it."""
+    def after_review(reviewed, head):
+        compared = json.loads(subprocess.check_output(
+            ["gh", "api", f"repos/{repo}/compare/{reviewed}...{head}",
+             "--jq", "{status, total_commits, commits: [.commits[].sha]}"], text=True))
+        if compared.get("status") != "ahead":
+            return None, f"리뷰한 head가 큐에 넣은 head의 조상이 아닙니다({compared.get('status')})"
+        commits = compared.get("commits") or []
+        if not commits:
+            return None, "리뷰한 head 뒤 커밋 목록이 비어 있습니다"
+        if compared.get("total_commits", len(commits)) > len(commits):  # compare lists at most 250 commits
+            return None, f"리뷰한 head 뒤 커밋 {compared['total_commits']}개를 다 읽지 못했습니다"
+        return commits, None
+    return after_review
+
+
 def main():
     ref = os.environ.get("QUEUE_REF", "")
     number = queued(ref)
@@ -189,7 +241,8 @@ def main():
         changed, has_linked = git_changed(base, "HEAD")
         shown = subprocess.run(["git", "show", f"{base}:{MANIFEST}"], capture_output=True, text=True)
         manifest = shown.stdout if shown.returncode == 0 else ""
-    reason = verdict(ref, head, os.environ.get("QUEUE_AUTHOR", ""), body, changed, manifest, has_linked=has_linked)
+    reason = verdict(ref, head, os.environ.get("QUEUE_AUTHOR", ""), body, changed, manifest, has_linked=has_linked,
+                     after_review=compare(os.environ.get("GITHUB_REPOSITORY", "")))
     if reason:
         print(f"::error::{reason}")
         return 1
