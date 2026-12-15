@@ -1,10 +1,12 @@
 class_name CombatGrounds
 extends RefCounted
-## 전투 장판(불·독안개·기름)과 속성 반응·나무 불탐·저장/검증을 함께 관리한다.
+## 전투 장판(불·독안개·기름·개미지옥)과 속성 반응·나무 불탐·저장/검증을 함께 관리한다.
 
 ## 기름 장판의 지속(시전자 턴)과 미끌거림 DC(장판 정의의 고정값).
 const TURNS: int = 3
 const SLIP_DC: int = 4
+## 개미지옥 칸을 떠날 때의 힘 내성 DC(마법사 문서, 고정값).
+const ESCAPE_DC: int = 10
 ## 독 제거의 고정 DC (능력치 기획서 8장). 부여한 독이 이 값을 보존한다.
 const POISON_DC: int = CombatStatusClock.POISON_DC
 ## 속성 반응표. 바깥 키는 동작의 속성, 안 키는 닿은 장판 종류, 값은 반응이다. 빈 값은 반응 없음이다.
@@ -24,12 +26,13 @@ class Ground extends RefCounted:
 	var entered: Array[CombatUnit] = []
 
 	## fog는 시전 때 기록한 save_dc를 쓴다. 시전마다 칸 하나에 기록 하나를 둔다.
+	## 개미지옥은 시전자의 집중이 지속을 정하므로 turns_left를 1로 두고 줄이지 않는다.
 	func _init(caster: CombatUnit, position: Vector2i, effect: String, save_dc: int = 0) -> void:
 		source = caster
 		cell = position
 		kind = effect
-		turns_left = 2 if kind == "burn" else (CombatGrounds.TURNS if kind == "oil" else 4)
-		dc = save_dc if kind == "fog" else (CombatGrounds.SLIP_DC if kind == "oil" else 0)
+		turns_left = {"burn": 2, "oil": CombatGrounds.TURNS, "antlion": 1}.get(kind, 4)
+		dc = {"fog": save_dc, "oil": CombatGrounds.SLIP_DC, "antlion": CombatGrounds.ESCAPE_DC}.get(kind, 0)
 
 
 var _entries: Array[Ground] = []
@@ -76,6 +79,7 @@ func bind(resolution: CombatResolution, status_clock: CombatStatusClock) -> void
 func clear() -> void:
 	_entries.clear()
 	burned_trees.clear()
+	_sync_antlion()
 
 
 func all() -> Array[Ground]:
@@ -111,6 +115,7 @@ func load_state(data: Dictionary, units: Array[CombatUnit], grid: CombatGrid) ->
 		for index: int in saved[4]:
 			ground.entered.append(units[index])
 		_entries.append(ground)
+	_sync_antlion()
 	burned_trees.clear()
 	for saved: Vector2i in data.burned_trees:
 		if grid.burn_tree(saved):
@@ -129,12 +134,13 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_c
 	var unit_index: Callable = func(index: Variant) -> bool: return index is int and index >= 0 and index < count
 	return data.grounds.all(func(saved: Variant) -> bool:
 		return (saved is Array and saved.size() == 6 and unit_index.call(saved[0])
-			and saved[1] is Vector2i and area.has_point(saved[1]) and saved[2] in ["burn", "fog", "oil"]
+			and saved[1] is Vector2i and area.has_point(saved[1]) and saved[2] in ["burn", "fog", "oil", "antlion"]
 			and saved[3] is int and saved[3] >= 1 and saved[3] <= 4
 			and saved[4] is Array and saved[4].size() <= count and saved[4].all(unit_index)
 			and saved[5] is int and saved[5] >= 0 and saved[5] <= CombatUnit.SAVED_INT_LIMIT
 			and (saved[5] == 0 and saved[3] <= 2 if saved[2] == "burn" else saved[5] > 0)
-			and (saved[5] == SLIP_DC and saved[3] <= TURNS if saved[2] == "oil" else true)))
+			and (saved[5] == SLIP_DC and saved[3] <= TURNS if saved[2] == "oil" else true)
+			and (saved[5] == ESCAPE_DC and saved[3] == 1 and saved[4].is_empty() if saved[2] == "antlion" else true)))
 
 
 func oil_at(cell: Vector2i) -> Ground:
@@ -413,7 +419,7 @@ func on_caster_incapacitated(target: CombatUnit) -> void:
 func hazard_cells_for(actor: CombatUnit) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for ground: Ground in _entries:
-		if actor.is_poison_immune() and ground.kind not in ["burn", "oil"]:
+		if actor.is_poison_immune() and ground.kind == "fog":
 			continue
 		if ground.cell not in cells:
 			cells.append(ground.cell)
@@ -446,3 +452,72 @@ func fog_cells(caster: CombatUnit = null) -> Array[Vector2i]:
 		if ground.kind == "fog" and (caster == null or ground.source == caster) and ground.cell not in cells:
 			cells.append(ground.cell)
 	return cells
+
+
+func antlion_at(cell: Vector2i) -> bool:
+	return _entries.any(func(ground: Ground) -> bool: return ground.kind == "antlion" and ground.cell == cell)
+
+
+## 가운데 칸 center의 3×3에서 개미지옥이 깔리는 칸: 맵 안의 바닥, 벽·박스·바위 아님, 가운데 바닥과 높이 차 1 이하(독안개 규칙).
+## 가운데가 박스·바위 칸이어도 고를 수 있고 그 칸만 빠진다(기름과 같음). 가운데가 고를 수 없는 칸이면 비어 있다.
+func antlion_sites(center: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var grid: CombatGrid = _resolution.grid
+	if not grid.is_aimable(center):
+		return cells
+	for y: int in range(-1, 2):
+		for x: int in range(-1, 2):
+			var cell: Vector2i = center + Vector2i(x, y)
+			if oil_site_ok(center, cell):
+				cells.append(cell)
+	return cells
+
+
+## 시전자의 개미지옥을 깐다. 시전자마다 하나라서 이전 것은 먼저 지운다. 칸 위 유닛에게 즉시 판정은 없다.
+func place_antlion(caster: CombatUnit, center: Vector2i) -> void:
+	_entries.assign(_entries.filter(func(ground: Ground) -> bool: return ground.kind != "antlion" or ground.source != caster))
+	var sites: Array[Vector2i] = antlion_sites(center)
+	for cell: Vector2i in sites:
+		_entries.append(Ground.new(caster, cell, "antlion"))
+	_sync_antlion()
+	_resolution.logged.emit(tr("%s 개미지옥: %d, %d · %d칸") % [caster.get_display_name(), center.x, center.y, sites.size()])
+	_resolution.changed.emit()
+
+
+## 집중이 끝나면 시전자의 개미지옥이 바로 사라진다(시전자 사후에도 남는 장판 기본값의 예외).
+func remove_antlion(caster: CombatUnit) -> void:
+	var kept: Array[Ground] = []
+	kept.assign(_entries.filter(func(ground: Ground) -> bool: return ground.kind != "antlion" or ground.source != caster))
+	if kept.size() == _entries.size():
+		return
+	_entries = kept
+	_sync_antlion()
+	_resolution.logged.emit(tr("%s 개미지옥 사라짐") % caster.get_display_name())
+	_resolution.changed.emit()
+
+
+## 개미지옥 칸을 떠나기 직전의 힘 내성(DC 10). 실패하면 이동이 취소되고 그 턴의 이동력을 모두 잃는다.
+## 칸을 떠나지 않으므로 기회 공격도 없다. 개미지옥 칸이 아니면 굴리지 않고 참이다.
+func try_leave_antlion(unit: CombatUnit) -> bool:
+	if not antlion_at(unit.cell):
+		return true
+	var ability: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
+	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, ESCAPE_DC)
+	var reason: String = _resolution.save_reason(unit, ability)
+	_resolution.logged.emit(tr("%s 개미지옥 탈출(힘 내성%s): 힘 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
+		"" if reason.is_empty() else " · " + reason, unit.get_ability_sides(ability), str(saved.rolls), saved.added(),
+		saved.total, ESCAPE_DC, _resolution.save_outcome(saved)])
+	if saved.success:
+		return true
+	unit.movement_left = 0
+	_resolution.feedback.emit(unit, tr("탈출 실패"))
+	_resolution.changed.emit()
+	return false
+
+
+## 명중굴림 불리(CombatGrid.attack_preview)가 읽는 개미지옥 칸을 맞춘다.
+func _sync_antlion() -> void:
+	if _resolution == null or _resolution.grid == null:
+		return
+	_resolution.grid.antlion_cells.assign(_entries.filter(func(ground: Ground) -> bool: return ground.kind == "antlion")
+		.map(func(ground: Ground) -> Vector2i: return ground.cell))

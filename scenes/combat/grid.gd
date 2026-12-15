@@ -23,6 +23,8 @@ var heights: Dictionary[Vector2i, int] = {}
 var pits: Array[Vector2i] = []
 var blocked_cells: Array[Vector2i] = []
 var water_cells: Array[Vector2i] = []
+## 개미지옥 장판 칸. CombatGrounds가 장판이 바뀔 때 맞추고, 그 칸에 선 공격자의 명중굴림이 불리다(마법사 문서).
+var antlion_cells: Array[Vector2i] = []
 ## 서 있는 나무 칸. blocked_cells의 부분집합이고, 화염이 닿으면 둘 다에서 빠진다(환경요소 5장).
 var trees: Array[Vector2i] = []
 ## 장식 칸의 종류(tree, ruin_wall, cottage). 비어 있으면 blocked_cells는 기본 벽(높이 3)으로 본다(#358).
@@ -425,6 +427,10 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		disadvantages += 1
 		preview.reasons.append(tr("물 위: 불리"))
 		preview.factors.add_disadvantage(tr("물 위"))
+	if attacker.cell in antlion_cells:
+		disadvantages += 1
+		preview.reasons.append(tr("개미지옥: 불리"))
+		preview.factors.add_disadvantage(tr("개미지옥"))
 	# 산만함(효시): 걸린 유닛의 모든 명중굴림에 불리 요인 하나 (능력치 기획서 4-7).
 	if attacker.distracted_turns > 0:
 		disadvantages += 1

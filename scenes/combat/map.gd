@@ -78,6 +78,7 @@ const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"cottage": 6.0,
 }
 const DEFAULT_ART_FOOT: float = 4.0
+const ANTLION_TEXTURE: Texture2D = preload("res://scenes/combat/art/terrain/antlion.png")
 
 
 static func art_foot_offset(id: String) -> float:
@@ -617,8 +618,26 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 		marker.free()
 	_ground_markers.clear()
 	var fog_cells: Array[Vector2i] = []
+	# 개미지옥은 칸 전체를 덮는 바닥 그림이라 다른 장판 표식보다 먼저(아래에) 그린다.
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind != "antlion":
+			continue
+		var pit: Node2D = Node2D.new()
+		pit.name = "Antlion"
+		pit.position = map_to_local(ground.cell)
+		var sprite: Sprite2D = Sprite2D.new()
+		sprite.texture = ANTLION_TEXTURE
+		sprite.position = map_to_surface(ground.cell) - pit.position
+		# 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
+		sprite.scale = Vector2.ONE * 0.5
+		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+		pit.add_child(sprite)
+		add_child(pit)
+		_ground_markers.append(pit)
 	for entry: CombatGrounds.Ground in grounds:
 		var ground: CombatGrounds.Ground = entry
+		if ground.kind == "antlion":
+			continue
 		# 겹친 독안개는 칸 하나로 그린다. 남은 기간은 가장 오래 남는 기록을 보인다.
 		if ground.kind == "fog":
 			if ground.cell in fog_cells:

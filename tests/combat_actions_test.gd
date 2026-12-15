@@ -1531,6 +1531,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"whistle": ActionCost.new(1, 0, 0, 0, true),
 		"fog": ActionCost.new(1, 0, 0, 0, false),
 		"keystone": ActionCost.new(1, 0, 0, 0, false),
+		"antlion": ActionCost.new(1, 0, 0, 0, true),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),

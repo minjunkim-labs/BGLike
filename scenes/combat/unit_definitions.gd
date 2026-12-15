@@ -58,7 +58,7 @@ static var ALLY_MAGE: Dictionary = {
 	"extra_reward": false,
 	"basic_attack": "keystone",
 	"lob_effect": "keystone",
-	"class_actions": ["keystone"]
+	"class_actions": ["keystone", "antlion"]
 }
 static var NOVICE_BARBARIAN: Dictionary = {
 	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
