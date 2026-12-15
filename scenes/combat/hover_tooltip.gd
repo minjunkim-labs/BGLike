@@ -119,9 +119,12 @@ func attach(control: Control) -> void:
 	control.focus_exited.connect(stop)
 
 
-## 최대 높이를 넘어 스크롤하는 설명은 휠로 움직인다. 설명은 마우스를 받지 않고 마우스는 대상 위에 있으므로 여기서 받는다.
+## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
+## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 휠을 지도 확대·전투 로그 등에 넘긴다.
 func _input(event: InputEvent) -> void:
 	if not visible or not _label.scroll_active or not event is InputEventMouseButton or not event.pressed:
+		return
+	if _owner == null or not Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position):
 		return
 	var direction: float = {MOUSE_BUTTON_WHEEL_UP: -1.0, MOUSE_BUTTON_WHEEL_DOWN: 1.0}.get(event.button_index, 0.0)
 	if direction != 0.0:

@@ -481,7 +481,12 @@ func _check_tooltip_bounds(theme: Theme) -> void:
 		var wheel: InputEventMouseButton = InputEventMouseButton.new()
 		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 		wheel.pressed = true
-		root.push_input(wheel)
+		# 대상 밖(포커스로 띄운 설명 등)의 휠은 받지 않고 지도 확대·로그에 넘긴다.
+		wheel.position = target.get_global_transform_with_canvas() * (target.size + Vector2(8.0, 8.0))
+		root.push_input(wheel, true)
+		_check(bar.value == 0.0, "%s: 대상 밖 휠은 설명이 받지 않음" % window)
+		wheel.position = target.get_global_transform_with_canvas() * (target.size / 2.0)
+		root.push_input(wheel, true)
 		_check(tooltip.visible and bar.value > 0.0, "%s: 넘친 설명은 휠로 스크롤: %s / %s" % [window, bar.value, bar.max_value])
 		target.mouse_exited.emit()
 		target.mouse_entered.emit()
