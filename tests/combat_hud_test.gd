@@ -31,6 +31,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(settings_dir)
 	GameSettings.path = settings_dir + "/settings.cfg"
 	DirAccess.remove_absolute(GameSettings.path)
+	# 화면 좌표로 누르는 검사가 흔들림(#982)에 밀리지 않게 끈다. 흔들림 검사만 켠다.
+	GameSettings.write("screen_shake", false)
 	_test_skill_icons()
 	_test_ability_icons()
 	_test_cost_marks()
@@ -105,6 +107,7 @@ func _run() -> void:
 	await _test_zoomed_occlusion()
 	await _test_camera_during_enemy_turn()
 	await _test_enemy_turn_single_ui_update()
+	await _test_camera_shake()
 	await _test_camera_follow_turn()
 	await _test_camera_follow_switch()
 	await _test_camera_follow_hand()
@@ -3878,6 +3881,41 @@ func _drag(point: Vector2, delta: Vector2) -> void:
 	event.position = motion.position
 	event.global_position = motion.position
 	Input.parse_input_event(event)
+	await process_frame
+
+
+## #982: 치명타·휩쓸기 신호에 카메라가 정수 논리 px로 짧게 흔들리고 제자리로 돌아온다.
+## 시간은 게임 시간과 전체 속도 계수를 따르고, 겹쳐 와도 늘어나지 않는다. 설정에서 끄면 흔들리지 않는다.
+func _test_camera_shake() -> void:
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	camera.set_process(false)
+	camera.reset()
+	GameSettings.write("screen_shake", true)
+	await process_frame
+	var home: Vector2 = camera.position
+	var step: float = CombatPresentation.duration(CombatCamera.SHAKE_STEP_TIME)
+	var total: float = step * CombatCamera.SHAKE_PATTERN.size()
+	_check(root.get_camera_2d() == camera, "흔들림 fixture: 전투 카메라가 현재 카메라")
+	actions.critical_hit.emit(units[2])
+	camera.advance(0.001)
+	_check(camera.shake_offset() == CombatCamera.SHAKE_PATTERN[0] * CombatHitEffects.SHAKE_CRITICAL
+		and not camera.position.is_equal_approx(home) and _camera_snapped(camera), "치명타에 정수 논리 px로 흔들림")
+	camera.advance(step * 2.0)
+	# 4배속에서 다음 치명타가 겹쳐도 처음 흔들림의 끝에서 멈춘다.
+	actions.critical_hit.emit(units[2])
+	camera.advance(total - step * 2.0)
+	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home),
+		"겹친 흔들림은 늘어나지 않고 원래 자리로 돌아옴")
+	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT)
+	camera.advance(0.001)
+	_check(camera.shake_offset() == CombatCamera.SHAKE_PATTERN[0] * CombatHitEffects.SHAKE_SWEEP, "휩쓸기에 흔들림")
+	camera.advance(total)
+	_check(camera.position.is_equal_approx(home), "휩쓸기 흔들림 뒤 제자리")
+	GameSettings.write("screen_shake", false)
+	actions.critical_hit.emit(units[2])
+	camera.advance(0.001)
+	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home), "설정에서 끄면 흔들리지 않음")
+	camera.set_process(true)
 	await process_frame
 
 

@@ -21,6 +21,10 @@ const TURN_FOCUS_TIME: float = 0.4
 const FOLLOW_RATE: float = 10.0
 ## 남은 화면 거리가 이보다 작으면 목표로 맞추고 멈춘다(논리 px).
 const FOLLOW_SNAP: float = 1.0
+## 화면 흔들림(#982) 한 칸의 기본 시간(초). 전체 속도 계수로 늘어나고 게임 시간을 따른다.
+const SHAKE_STEP_TIME: float = 0.03
+## 흔들림 칸마다 화면을 옮기는 방향. 세기(정수 논리 px)를 곱하고, 마지막 칸은 0이라 제자리로 돌아온다.
+const SHAKE_PATTERN: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i.ZERO]
 
 ## 맵 칸 좌표(소수)에서 맵 좌표로. 기준점을 맵 칸 범위 안에 묶을 때 쓴다.
 var _grid: Transform2D
@@ -43,6 +47,9 @@ var _turn_goal: Vector2
 var _turn_elapsed: float = 0.0
 ## 이동 중 따라잡기(2)가 F에 닿기 전이다.
 var _catching_up: bool = false
+## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
+var _shake_strength: int = 0
+var _shake_elapsed: float = 0.0
 
 
 ## 새 맵의 칸 범위로 1배 가운데에 둔다.
@@ -111,6 +118,24 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 		_turn_to = _clamp_focus(_turn_goal)
 
 
+## 화면을 strength 정수 논리 px로 짧게 흔든다(#982). 표시만 하고 전투 진행은 기다리지 않는다.
+## 흔드는 중에 다시 오면 세기만 큰 쪽으로 두고 시간은 늘리지 않는다. 4배속에서 겹쳐도 계속 흔들리지 않는다.
+func shake(strength: int) -> void:
+	if strength <= 0 or not GameSettings.screen_shake():
+		return
+	if _shake_strength == 0:
+		_shake_elapsed = 0.0
+	_shake_strength = maxi(_shake_strength, strength)
+
+
+## 지금 흔들림이 화면을 옮긴 거리(논리 px). 끝나면 0이다.
+func shake_offset() -> Vector2i:
+	if _shake_strength == 0:
+		return Vector2i.ZERO
+	var index: int = int(_shake_elapsed / CombatPresentation.duration(SHAKE_STEP_TIME))
+	return SHAKE_PATTERN[mini(index, SHAKE_PATTERN.size() - 1)] * _shake_strength
+
+
 ## 턴 이동(1)이 진행 중인지. 적 턴의 첫 행동 전 멈춤이 이것을 기다린다.
 func is_turning() -> bool:
 	return _turning
@@ -118,6 +143,7 @@ func is_turning() -> bool:
 
 ## 따라가기를 delta(게임 시간 초)만큼 진행한다. 4배속에서는 delta가 4배라 같은 규칙이 실제로 더 빨리 돈다.
 func advance(delta: float) -> void:
+	_advance_shake(delta)
 	if not is_instance_valid(_followed):
 		_followed = null
 		_stop_following()
@@ -151,6 +177,15 @@ func advance(delta: float) -> void:
 	_apply()
 
 
+func _advance_shake(delta: float) -> void:
+	if _shake_strength == 0:
+		return
+	_shake_elapsed += delta
+	if _shake_elapsed >= CombatPresentation.duration(SHAKE_STEP_TIME) * SHAKE_PATTERN.size():
+		_shake_strength = 0
+	_apply()
+
+
 func _stop_following() -> void:
 	_turning = false
 	_catching_up = false
@@ -178,7 +213,8 @@ func _apply() -> void:
 	offset = FOCUS_OFFSET / zoom.x
 	# 화면 원점을 정수 논리 px에 맞춘다. 정수 창 배율과 정수 확대에서 텍셀 경계가 화면 픽셀 경계에 놓인다.
 	var center: Vector2 = get_viewport_rect().size / 2.0
-	position = (center - (center - (_focus + offset) * zoom.x).round()) / zoom.x - offset
+	# 흔들림은 정수 논리 px라 원점 정렬을 깨지 않는다.
+	position = (center - (center - (_focus + offset) * zoom.x).round() - Vector2(shake_offset())) / zoom.x - offset
 	force_update_scroll()
 
 

@@ -59,6 +59,11 @@ static func fill_screen() -> bool:
 	return read("fill_screen", false)
 
 
+## 강한 타격의 화면 흔들림(#982). 처음은 켬이다.
+static func screen_shake() -> bool:
+	return read("screen_shake", true)
+
+
 ## 1-1 첫 아군 턴 경량 온보딩을 이미 마쳤는지(#900). 게임 저장 삭제와 무관하게 유지한다.
 static func onboarding_seen() -> bool:
 	return read("onboarding_seen", false)

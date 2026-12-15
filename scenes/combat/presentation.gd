@@ -121,6 +121,7 @@ func _on_critical_hit(_target: CombatUnit) -> void:
 	if _is_muted():
 		return
 	_sounds.play_critical()
+	_hit_effects.shake(CombatHitEffects.SHAKE_CRITICAL)
 
 
 func _on_downed(unit: CombatUnit) -> void:
@@ -128,6 +129,7 @@ func _on_downed(unit: CombatUnit) -> void:
 		return
 	_sounds.play(&"downed")
 	_hit_effects.play_down(unit, _map.map_to_surface(unit.cell))
+	_hit_effects.shake(CombatHitEffects.SHAKE_DOWN)
 	if _callbacks.on_victory_downed.is_valid():
 		_callbacks.on_victory_downed.call(unit)
 
@@ -149,6 +151,7 @@ func _on_swept(actor: CombatUnit, facing: Vector2i) -> void:
 	if _is_muted():
 		return
 	_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
+	_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
 
 
 func _on_status_applied(target: CombatUnit, kind: String) -> void:
