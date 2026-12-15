@@ -92,23 +92,35 @@
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
-        "date": "2026-12-09",
+        "date": "2026-12-15",
         "model": "Nano Banana Pro (gemini-3.1-flash-image)",
         "watermark": "invisible SynthID watermark"
       },
-      "seed_prompt": "Create ONE original production pixel-art tactical RPG sprite seed on a clean solid pure white (#FFFFFF) background. Subject: a disciplined noble human frontline tank commander, short dark brown hair, full steel plate heavy armor with gold trim (NO shield), a deep indigo half-cape with gold trim, and a large broad two-handed steel greatsword gripped with both hands. Original design, no existing game character. Classic hand-placed pixel clusters, restrained warm JRPG palette with clean dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no outline glow. Tactical JRPG isometric 3/4 view, facing SCREEN RIGHT, full body visible, slight top view, stocky readable silhouette. One character only, single idle frame centered with generous pure-white margin, no floor, no shadow, no scenery, no text, no UI, no labels, no grid.",
-      "sheet_prompt": "Edit the provided original heavy-armor greatsword warrior seed into ONE full production animation sprite sheet of the EXACT SAME character (no shield, full steel plate heavy armor with gold trim, deep indigo half-cape with gold trim, two-handed greatsword). Use a CLEAN SOLID PURE WHITE (#FFFFFF) background with NO grid lines, NO borders, NO labels, NO text, NO floor, NO shadows, NO scenery. EXACT regular 4 COLUMNS by 3 ROWS (12 evenly spaced identical-size slots, 4 across x 3 down, landscape 4:3 aspect ratio), one full-body character centered in EVERY slot with generous equal pure-white gutters so no sprite or weapon touches or overlaps a neighbor slot. Row 1 IDLE: columns 1-2 face SCREEN RIGHT, calm two-handed greatsword stance with subtle breathing shift; columns 3-4 face SCREEN LEFT, separately drawn anatomically corresponding side. Row 2 MOVE: columns 1-2 face SCREEN RIGHT, opposite feet stepping with restrained cape sway; columns 3-4 face SCREEN LEFT, opposite feet stepping. Row 3 ATTACK: columns 1-2 face SCREEN RIGHT, high two-handed overhead greatsword wind-up then low forward slash; columns 3-4 face SCREEN LEFT, corresponding overhead wind-up then low forward slash. All 12 figures share the same body size, ground baseline, and bottom-center foot anchor. Classic hand-placed tactical JRPG pixel art, crisp large square pixel clusters, dark pixel outlines, no smooth painting, no gradients, no anti-aliasing, no glow.",
+      "issue": "#978",
+      "seed_prompt": "Pixel art game sprite of a heavy-armoured knight warrior, side 3/4 view facing right, idle pose with a two-handed greatsword resting point-down in front, no shield, steel plate armour with thin gold trim, dark indigo cape with gold trim reaching the ankles, short brown hair. Dark muted fantasy mood, readable on a very dark ground. Strict pixel art on an exact pixel grid: a 64x64 sprite where every sprite pixel is a perfectly square 16x16 block (1024x1024 output), the character about 48 sprite pixels tall, no anti-aliasing, no gradients, no blur, at most 16 colours, 1-pixel very dark (#090B0E) outline, plain pure white background, single character, no text. realistic proportions about 5 heads tall, small face with small eyes, gritty textured shading with light dithering, matching the style of the reference sprite warrior_ref.png.",
+      "frame_prompts": {
+        "common": "Given the seed image as reference: EXACTLY the same character (same face, armour, cape, colours, proportions and size, same 3/4 view facing right, same pixel grid with each pixel-art cell 8x8 screen px), plain white background, full body, centred, same canvas size, no text, no shadow, no other objects. Only the pose changes:",
+        "idle/001": "same standing pose as reference, but breathing: shoulders and head 1 cell lower, cape slightly swayed.",
+        "move/000": "walking to the right, left leg forward, sword held at the side.",
+        "move/001": "walking to the right, right leg forward, sword held at the side.",
+        "attack/000": "wind-up, sword raised above the head with both hands.",
+        "attack/001": "slash finished, sword swung down-forward to the right, body leaning forward."
+      },
       "seed_source": "units/warrior-seed.png",
       "sheet_source": "units/warrior.png",
       "style_references": [
-        "units/mage-seed.png",
-        "units/mage.png"
+        "warrior_ref.png: the previous units/warrior/idle/right/000.png",
+        "the earlier #978 Nano Banana trial of the same prompt"
       ],
       "generation_files": [
-        "warrior_seed_v2_1796814550391.jpg",
-        "warrior_sheet_v2_1796814667930.jpg"
+        "nano-v3-5head.png",
+        "nano-v3-B-idle-1.png",
+        "nano-v3-B-move-0.png",
+        "nano-v3-B-move-1.png",
+        "nano-v3-B-attack-0.png",
+        "nano-v3-B-attack-1.png"
       ],
-      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), connected-component enclosed white-hole removal (RGB >= 235, area >= 16 px to preserve bright steel/armor specular highlights), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 185, max-min <= 30) before normalize_units.py."
+      "background_removal": "Each 1024x1024 output is drawn on an 8x8 screen-pixel grid. Grid snap with the period fixed at 8 (automatic period detection picks 16 or 24 because of JPEG 8x8 blocks): offset from the strongest column/row edges, each cell takes the median RGB of its centre (cell margin 2 px), and cells with R+G+B >= 720 become transparent. The six snapped frames (about 66-107 cells) are the right-facing columns of units/warrior.png; the left-facing columns are their horizontal mirror. units/warrior-seed.png is the snapped idle/000 frame. Then normalize_units.py."
     },
     {
       "id": "archer",
