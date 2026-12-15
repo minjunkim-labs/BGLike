@@ -106,8 +106,7 @@ func inspect(unit: CombatUnit) -> void:
 	_inspected_unit = unit
 
 
-## 바닥 아이템 호버 칸을 갱신한다. 바닥 아이템 표시가 바뀔 때만 true를 돌려준다.
-## 바뀌었으면 참을 돌려준다. 빈 문자열은 호버가 끝났다는 뜻이다.
+## 스킬 바 호버 동작을 갱신한다. 바뀌었으면 참을 돌려준다. 빈 문자열은 호버가 끝났다는 뜻이다(#976).
 func set_hover_action(action: String) -> bool:
 	if action == _hover_action:
 		return false
@@ -115,6 +114,7 @@ func set_hover_action(action: String) -> bool:
 	return true
 
 
+## 바닥 아이템 호버 칸을 갱신한다. 바닥 아이템 표시가 바뀔 때만 true를 돌려준다.
 func set_hover_cell(cell: Vector2i, actions: CombatActions) -> bool:
 	if cell == _hover_cell:
 		return false
