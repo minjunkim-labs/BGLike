@@ -789,13 +789,13 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 			material.set_shader_parameter("outline_color", Color("f4cf69"))
 			outline.material = material
 			marker.add_child(outline)
-		if prop.kind == "crate":
+		if prop.kind in ["crate", "rock_wall"]:
 			if not _art_tops.has(sprite.texture):
 				_art_tops[sprite.texture] = sprite.texture.get_image().get_used_rect().position.y
 			var top: float = sprite.position.y + (_art_tops[sprite.texture] + sprite.offset.y) * 0.5 - 3.0
 			marker.draw.connect(func() -> void:
 				marker.draw_line(Vector2(-6, top), Vector2(6, top), Color("382c21"), 2.0)
-				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 2, top), Color("e7bf6d"), 2.0))
+				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
 		add_child(marker)
 		_prop_markers.append(marker)
 		if prop == _animating_prop:

@@ -29,7 +29,7 @@
 | `scenes/combat/dice_roll.gd` | `CombatDiceRoll` | 머리 위 굴림 연출 데이터 |
 | `scenes/combat/dice_roll_view.gd` | `CombatDiceRollView` | 머리 위 주사위 굴림 UI·연출 |
 | `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름·개미지옥 장판, 점화·나무 불탐·저장 검증 |
-| `scenes/combat/props.gd` | `CombatProps` | 나무 상자·바위 생성·공격·바위 굴리기 |
+| `scenes/combat/props.gd` | `CombatProps` | 나무 상자·바위·바위벽 생성·공격·바위 굴리기·바위벽 개수 제한 |
 | `scenes/combat/resolution.gd` | `CombatResolution` | 피해·회복·착지·전투 불능·내성굴림 해결 커널 |
 | `scenes/combat/status_clock.gd` | `CombatStatusClock` | 상태 이상·잔류 효과·시계 슬롯 생명주기·상태 투영 |
 | `scenes/combat/floor_loot.gd` | `CombatFloorLoot` | 상자 드랍 바닥 아이템·줍기 |

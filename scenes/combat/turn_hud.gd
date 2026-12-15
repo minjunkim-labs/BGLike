@@ -185,9 +185,8 @@ const LOG_COLLAPSED_LINES: int = 3
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 218)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -140.0
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
-## 호버 설명의 왼쪽 여백·최대 폭·대상과의 간격. 640×360 기준 고정값이다(#555, #910).
+## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
-const TOOLTIP_MAX_WIDTH: int = 240
 const TOOLTIP_GAP: int = 4
 
 var _shown_order: Array[CombatUnit] = []
@@ -408,7 +407,6 @@ func _ready() -> void:
 	_configure_combat_log()
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
-	_tooltip.max_width = TOOLTIP_MAX_WIDTH
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
 		if order_bar.is_ancestor_of(target) or status_row.is_ancestor_of(target):
@@ -443,7 +441,6 @@ func _ready() -> void:
 	_status_tip_anchor.focus_mode = Control.FOCUS_NONE
 	add_child(_status_tip_anchor)
 	_status_tooltip.name = "StatusTooltip"
-	_status_tooltip.max_width = TOOLTIP_MAX_WIDTH
 	_status_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
 	_status_tooltip.format = func(target: Control) -> String: return target.get_meta(&"tooltip_bbcode", "") as String
 	add_child(_status_tooltip)

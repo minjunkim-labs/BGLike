@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_apply_combat_with_spawned_spiderling()
 	_test_saved_field_schema()
 	_test_party_validation()
+	_test_rock_wall_props()
 	await _test_stage_meta_and_party_kinds()
 	for unit: CombatUnit in _created_units:
 		unit.free()
@@ -127,6 +128,39 @@ func _test_party_validation() -> void:
 		and not CombatUnitDefinitions.is_valid_party([test_class, warrior]), "새 직업은 정의에만 더하면 목록 끝에 들어감")
 	CombatUnitDefinitions.ALLY_DEFINITIONS.erase(test_class)
 
+
+
+## 바위벽(#947)은 위치·내구도와 함께 시전자 번호를 저장하고, props 순서(세운 순서)로 가장 오래된 벽을 되살린다.
+func _test_rock_wall_props() -> void:
+	var f: Dictionary = _fixture()
+	var actions: CombatActions = f.actions
+	var caster: CombatUnit = f.units[1]
+	actions.props.place_wall(caster, Vector2i(6, 6))
+	var damaged: CombatGrid.Prop = actions.props.place_wall(caster, Vector2i(7, 7))
+	damaged.hit_points = 3
+	var state: Dictionary = CombatSnapshot.capture_combat(f.progress, false, actions, f.loot, f.units, f.turns, f.units[0])
+	_check(state.props == [["crate", Vector2i(3, 3), 6], ["rock_wall", Vector2i(6, 6), 10, 1], ["rock_wall", Vector2i(7, 7), 3, 1]],
+		"바위벽은 [종류, 칸, 내구도, 시전자 번호]로 세운 순서대로 저장: %s" % [state.props])
+	_check(CombatSnapshot.is_valid_combat(state, 9, f.lookup, f.loot), "바위벽이 든 저장 검증 통과")
+	var restored: Dictionary = _fixture()
+	var restored_actions: CombatActions = restored.actions
+	restored_actions.load_state(state)
+	var walls: Array[CombatGrid.Prop] = restored_actions.props.walls_of(restored.units[1])
+	_check(walls.size() == 2 and walls[0].cell == Vector2i(6, 6) and walls[1].hit_points == 3
+		and walls[1].caster == restored.units[1] and restored_actions.save_state().props == state.props,
+		"복원한 바위벽의 위치·내구도·시전자·순서가 같음")
+	restored.turns.current_unit = restored.units[1]
+	restored_actions.props.place_wall(restored.units[1], Vector2i(8, 8))
+	_check(restored_actions.grid.prop_at(Vector2i(6, 6)) == null, "복원 뒤 세 번째 벽은 저장 순서상 가장 오래된 벽을 없앰")
+	for bad: Array in [["rock_wall", Vector2i(6, 6), 11, 1], ["rock_wall", Vector2i(6, 6), 10], ["rock_wall", Vector2i(6, 6), 10, 3],
+			["rock_wall", Vector2i(6, 6), 10, -1], ["crate", Vector2i(6, 6), 6, 1], ["crate", Vector2i(6, 6), 7]]:
+		var broken: Dictionary = state.duplicate(true)
+		broken.props[1] = bad
+		_check(not CombatSnapshot.is_valid_combat(broken, 9, f.lookup, f.loot), "잘못된 오브젝트 저장 거부: %s" % [bad])
+	var crowded: Dictionary = state.duplicate(true)
+	crowded.props.append(["rock_wall", Vector2i(8, 8), 10, 1])
+	_check(not CombatSnapshot.is_valid_combat(crowded, 9, f.lookup, f.loot), "한 시전자의 바위벽이 2개를 넘으면 거부")
+	_check(GameSave.FORMAT_VERSION >= 22, "바위벽 저장은 형식 22부터")
 
 func _test_cross_invariants() -> void:
 	var f: Dictionary = _fixture()
