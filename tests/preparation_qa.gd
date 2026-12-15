@@ -1,4 +1,5 @@
 extends SceneTree
+const HoverInput = preload("res://tests/hover_input.gd")
 ## #366: 실제 아이템의 보상·정비·가방 부족 화면. 스크립트 입력이며 OS 입력 검증은 아니다.
 var output: String
 var preflight: bool = "--fixture-precheck" in OS.get_cmdline_user_args()
@@ -129,15 +130,8 @@ func _button(button: Button) -> void:
 func _hover(control: Control) -> void:
 	assert(control != null and control.is_visible_in_tree())
 	await _settle()
-	var event: InputEventMouseMotion = InputEventMouseMotion.new()
-	event.position = root.get_final_transform() * control.get_global_rect().get_center()
-	event.global_position = event.position
-	Input.parse_input_event(event)
 	var tooltip: HoverTooltip = current_scene.get_node("Battle").get("preparation").get("_tooltip") as HoverTooltip
-	# 설명은 0.5초 뒤에 뜬다. 화면 밖 실행은 프레임이 느려 같은 프레임의 타이머 순서에 기대지 않고 뜰 때까지 기다린다.
-	var waited: int = Time.get_ticks_msec()
-	while not tooltip.visible and Time.get_ticks_msec() - waited < 3000:
-		await process_frame
+	await HoverInput.hover(self, control, tooltip)
 	await _settle()
 	assert(tooltip.visible and root.get_visible_rect().encloses(tooltip.get_global_rect())
 		and tooltip.size.x <= HoverTooltip.MAX_WIDTH and tooltip.size.y <= HoverTooltip.MAX_HEIGHT,

@@ -61,7 +61,6 @@ func _init() -> void:
 	start_button.theme_type_variation = &"AccentButton"
 	start_button.pressed.connect(func() -> void: confirmed.emit(selected()))
 	buttons.add_child(start_button)
-	_tooltip.max_width = 240.0
 	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
 	add_child(_tooltip)
 
