@@ -4,6 +4,7 @@ extends SceneTree
 ## 마법사 3단계(#949): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리), 집중(막는 것·끝나는 때), 저장.
 ## 돌갑옷(#951): 보조 행동·전투마다 2회, 아군(본인 포함) AC +2, 중첩 없음, 스스로 이동하면 해제·강제 이동은 유지, 저장.
 ## 갈라진 대지(#953): 조준·방향, 슬롯, 낭떠러지 칸(오브젝트 제외), 선 위 유닛 밀어내기·선 끊김, 집중 끝 복구, 개미지옥과 배타, 저장.
+## 4단계(#950): 두더지 발(개미지옥·기름 장판의 이동 제약 면제, 명중 불리는 받음).
 
 class Fixture extends RefCounted:
 	var units: Array[CombatUnit] = []
@@ -82,6 +83,7 @@ func _run() -> void:
 	_test_antlion_preview_note()
 	await _test_antlion_movement()
 	_test_antlion_attack_disadvantage()
+	await _test_mole_feet()
 	await _test_concentration_blocks()
 	await _test_concentration_ends()
 	_test_concentration_blocks_dismiss()
@@ -605,6 +607,37 @@ func _test_antlion_attack_disadvantage() -> void:
 	f.actions.grounds.remove_antlion(f.units[0])
 	_check(f.actions.grid.antlion_cells.is_empty() and f.actions.grid.attack_preview(warrior, enemy).mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥이 사라지면 불리도 사라짐")
+
+
+## 두더지 발(#950): 마법사는 남의 개미지옥에서 이동력 반감·탈출 판정이 없고, 기름 장판에서 미끌거리지 않는다. 명중 불리는 받는다.
+func _test_mole_feet() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var enemy: CombatUnit = f.units[2]
+	mage.cell = Vector2i(3, 7)
+	f.units[1].cell = Vector2i(3, 9)
+	enemy.cell = Vector2i(4, 4)
+	_check(mage.has_mole_feet() and not f.units[1].has_mole_feet() and not enemy.has_mole_feet(), "두더지 발은 아군 마법사만")
+	f.actions.grounds.place_antlion(f.units[1], Vector2i(3, 7))
+	_check(f.actions.move_budget(mage) == 4 and f.actions.leave_note(mage).is_empty(),
+		"개미지옥 위 마법사: 이동력 그대로, 탈출 안내 없음")
+	var tip: String = CombatStatusClock.status_entries(mage, 0, true).filter(
+		func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
+	_check("명중굴림 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
+	_check(f.actions.grid.attack_preview(mage, enemy).mode == CombatChecks.RollMode.DISADVANTAGE, "명중굴림 불리는 받음")
+	f.actions.dice = _dice([], [])
+	_check(await f.actions.move_to(mage, Vector2i(3, 5)) and mage.cell == Vector2i(3, 5) and mage.movement_left == 2
+		and not f.logs.any(func(line: String) -> bool: return "개미지옥" in line and "이동력" in line or "탈출" in line),
+		"탈출 굴림·이동력 반감 없이 걸어 나감")
+	var g: Fixture = _fixture()
+	var slider: CombatUnit = g.units[0]
+	slider.cell = Vector2i(3, 8)
+	g.units[1].cell = Vector2i(2, 9)
+	_check(g.actions.create_oil(g.units[1], Vector2i(3, 7)) and g.actions.grounds.oil_at(Vector2i(3, 8)) != null, "기름 장판")
+	_check(g.actions.slip_note(slider, [Vector2i(3, 7), Vector2i(3, 6), Vector2i(3, 5)]).is_empty(), "미끌거림 안내 없음")
+	g.actions.dice = _dice([], [])
+	_check(await g.actions.move_to(slider, Vector2i(3, 5)) and slider.cell == Vector2i(3, 5) and not slider.fallen
+		and not g.logs.any(func(line: String) -> bool: return "미끌거림" in line), "기름 칸을 떠나고 지나도 굴림 없이 넘어지지 않음")
 
 
 ## 집중 중에는 행동·보조 행동·반응을 쓸 수 없다. 이동은 남는다. 피해로는 풀리지 않는다.

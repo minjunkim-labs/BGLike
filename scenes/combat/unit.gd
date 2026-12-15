@@ -540,6 +540,11 @@ func overload_threshold() -> int:
 	return get_max_hit_points() / 2
 
 
+## 두더지 발(마법사 패시브): 개미지옥의 이동력 반감·탈출 판정과 기름 장판의 미끌거림을 받지 않는다.
+func has_mole_feet() -> bool:
+	return bool(CombatUnitDefinitions.for_unit(kind, is_ally).get("mole_feet", false))
+
+
 func is_poison_immune() -> bool:
 	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("poison_immune", false))
 

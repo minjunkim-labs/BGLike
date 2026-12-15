@@ -451,13 +451,13 @@ func reachable_cells(actor: CombatUnit) -> Dictionary[Vector2i, int]:
 ## 이번 이동에 쓸 수 있는 이동력. 넘어졌으면 일어서기 비용을 빼고, 개미지옥 칸에서 이동을 시작하면 그 절반(올림)이다(마법사 문서).
 func move_budget(actor: CombatUnit) -> int:
 	var budget: int = actor.movement_left - (CombatActionRules.standing_cost(actor.get_movement()) if actor.fallen else 0)
-	return ceili(budget / 2.0) if budget > 0 and grounds.antlion_at(actor.cell) else budget
+	return ceili(budget / 2.0) if budget > 0 and grounds.antlion_holds(actor) else budget
 
 
 ## 개미지옥 칸에서 이동(걷기·점프)을 시작하면 남은 이동력이 절반(올림)이 된다. 걸어 들어오는 도중에는 줄지 않는다.
 func _sink_in_antlion(actor: CombatUnit) -> void:
 	var kept: int = ceili(actor.movement_left / 2.0)
-	if not grounds.antlion_at(actor.cell) or kept == actor.movement_left:
+	if not grounds.antlion_holds(actor) or kept == actor.movement_left:
 		return
 	logged.emit(tr("%s 개미지옥: 이동력 %d → %d") % [actor.get_display_name(), actor.movement_left, kept])
 	actor.movement_left = kept
@@ -779,7 +779,7 @@ func leave_note(unit: CombatUnit) -> String:
 	if unit.concentration_turns > 0:
 		notes.append(tr("이동하면 집중이 끝나고 갈라진 대지가 닫힘") if grounds.all().any(func(ground: CombatGrounds.Ground) -> bool:
 			return ground.kind == "fissure" and ground.source == unit) else tr("이동하면 집중이 끝나고 개미지옥이 사라짐"))
-	if grounds.antlion_at(unit.cell):
+	if grounds.antlion_holds(unit):
 		notes.append(tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d") % CombatGrounds.ESCAPE_DC)
 	return "\n".join(notes)
 
