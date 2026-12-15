@@ -352,6 +352,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return dismiss_rock_wall(actor, command.cell)
 				"antlion":
 					return antlion(actor, command.cell)
+				"stone_armor":
+					return stone_armor(actor, command.cell)
 			return false
 		Command.Kind.FACING:
 			match command.action:
@@ -633,6 +635,7 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		return false
 	busy = true
 	actor.moving_shot_ready = false
+	status_clock.break_stone_armor(actor)
 	changed.emit()
 	_sink_in_antlion(actor)
 	# 개미지옥 탈출에 실패하면 도약이 취소되고 그 턴의 이동력만 잃는다. 보조 행동은 쓰지 않는다.
@@ -825,7 +828,25 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 		cells = cells.filter(func(cell: Vector2i) -> bool: return can_place_wall(origin, cell))
 	elif action == "antlion":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return antlion_reason(actor, cell, from_cell).is_empty())
+	elif action == "stone_armor":
+		cells = cells.filter(func(cell: Vector2i) -> bool: return stone_armor_reason(actor, cell, from_cell).is_empty())
 	return cells
+
+
+## 돌갑옷 대상 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 아군 0~4칸, 높이 차 1 이하, 중첩 없음).
+func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
+	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
+	if origin in grid.water_cells:
+		return tr("물 위에서는 쓸 수 없음")
+	var target: CombatUnit = actor if cell == origin else grid.unit_at(cell)
+	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_armor"), 0)
+			or target == null or target.hit_points <= 0 or target.is_ally != actor.is_ally):
+		return tr("사거리 0~4칸 안의 아군이 아님")
+	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
+		return tr("시전자 칸과 높이 차가 1보다 큼")
+	if target.stone_armored:
+		return tr("이미 돌갑옷이 걸려 있음")
+	return ""
 
 
 ## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~4, 높이 차 1 이하, 3×3에 시전자 칸 제외).
@@ -1007,8 +1028,9 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	if not can_move(actor, destination):
 		return false
-	# 이동을 시도하면 집중이 끝난다(마법사 문서). 걸음보다 먼저 개미지옥이 사라진다.
+	# 이동을 시도하면 집중이 끝난다(마법사 문서). 걸음보다 먼저 개미지옥이 사라진다. 돌갑옷도 이동을 시작하면 사라진다.
 	status_clock.end_concentration(actor, tr("이동"))
+	status_clock.break_stone_armor(actor)
 	# 넘어진 유닛은 걷기 시도에 일어서기 비용을 먼저 낸다 (궁수 문서).
 	if actor.fallen and not stand_up(actor):
 		return false
@@ -1270,6 +1292,21 @@ func antlion(actor: CombatUnit, cell: Vector2i) -> bool:
 	status_clock.start_concentration(actor)
 	logged.emit(tr("%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(),
 		CombatActionRules.CONCENTRATION_TURNS, actor.spell_slots])
+	changed.emit()
+	return true
+
+
+## 돌갑옷(마법사, 보조 행동, 전투마다 2회): 아군 한 명(본인 포함)의 AC를 대상이 이동하기 전까지 올린다.
+func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
+	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "stone_armor")
+			or not can_aim(actor, "stone_armor", cell)):
+		return false
+	var target: CombatUnit = grid.unit_at(cell)
+	CombatActionRules.pay(actor, "stone_armor")
+	target.stone_armored = true
+	logged.emit(tr("%s 돌갑옷: %s AC +%d · %d회 남음") % [actor.get_display_name(), target.get_display_name(),
+		CombatActionRules.STONE_ARMOR_BONUS, actor.stone_armor_left])
+	feedback.emit(target, tr("돌갑옷"))
 	changed.emit()
 	return true
 
@@ -1602,11 +1639,13 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	if await _perform_attack(actor, target, "steel_charge") and not is_over():
 		if target.hit_points <= 0:
 			if actor.hit_points > 0 and grid.unit_at(origin) == null:
+				status_clock.break_stone_armor(actor)
 				resolution.land(actor, origin)
 				logged.emit(tr("%s 강철 돌진: 쓰러진 대상의 칸으로 전진") % actor.get_display_name())
 		elif grid.can_shove(actor, target):
 			resolution.land(target, grid.push_destination(actor.cell, origin))
 			if actor.hit_points > 0 and not is_over() and grid.unit_at(origin) == null:
+				status_clock.break_stone_armor(actor)
 				resolution.land(actor, origin)
 			logged.emit(tr("%s 강철 돌진: 밀치고 전진") % actor.get_display_name())
 		else:
@@ -1924,6 +1963,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
 		return true
 	CombatActionRules.pay(target, "reflex")
+	status_clock.break_stone_armor(target)
 	feedback.emit(target, tr("회피"))
 	if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
 		return true

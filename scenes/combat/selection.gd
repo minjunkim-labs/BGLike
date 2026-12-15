@@ -382,7 +382,7 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				snapshot.action_range_cells.assign([_preview_cell])
 				snapshot.movement_cells.assign(openings.paths)
 				snapshot.attack_reach_cells.assign(openings.sights)
-			elif aimed and _selected_action in ["trick_arrow", "keystone", "rock_wall"]:
+			elif aimed and _selected_action in ["trick_arrow", "keystone", "rock_wall", "stone_armor"]:
 				snapshot.action_range_cells.assign([_preview_cell])
 			elif aimed:
 				snapshot.action_range_cells.assign(actions.aim_area(actor, _selected_action, _preview_cell))
@@ -485,6 +485,8 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 				snapshot.movement_cells.size(), snapshot.attack_reach_cells.size()])
 	elif _selected_action == "antlion" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _antlion_note(actor, actions, _preview_cell)
+	elif _selected_action == "stone_armor" and actor != null and actor.is_ally and not actions.busy:
+		snapshot.target_note = _stone_armor_note(actor, actions, _preview_cell)
 	elif _selected_action == "vine_pull" and actor != null and actor.is_ally and not actions.busy:
 		var vine_targets: Array[CombatUnit] = actions.vine_pull_targets(actor)
 		snapshot.target_note = tr("덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다.") % [
@@ -641,6 +643,18 @@ func _antlion_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) ->
 	return tr("%s · 행동1 · 마법 슬롯1 · %d칸 · 집중 최대 %d턴\n걸리는 유닛: %s\n같은 칸을 다시 좌클릭하면 펼칩니다.") % [action_name,
 		actions.aim_area(actor, "antlion", cell).size(), CombatActionRules.CONCENTRATION_TURNS,
 		", ".join(caught) if not caught.is_empty() else tr("없음")]
+
+
+## 돌갑옷 안내. 사거리 안의 아군인데 고를 수 없으면 그 이유(이미 걸림, 높이 차)를 보인다.
+func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> String:
+	var usage: String = tr("돌갑옷 · 보조 행동1 · 아군(본인 포함)을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 겁니다.")
+	var reason: String = actions.stone_armor_reason(actor, cell)
+	if not reason.is_empty():
+		return usage if reason == tr("사거리 0~4칸 안의 아군이 아님") else usage + "\n" + reason
+	var target: CombatUnit = actions.grid.unit_at(cell)
+	return tr("돌갑옷 · 보조 행동1 · %s AC %d → %d · 이동하면 사라짐\n같은 칸을 다시 좌클릭하면 겁니다.") % [
+		target.get_display_name(), actions.grid.armor_class(target),
+		actions.grid.armor_class(target) + CombatActionRules.STONE_ARMOR_BONUS]
 
 
 ## 두 화살의 안내 문구. 칸을 고르기 전에는 사용법을, 고른 뒤에는 확률과 맞는 유닛을 보인다.
