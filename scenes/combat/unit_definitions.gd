@@ -163,7 +163,7 @@ static func playable_allies() -> Array[CombatUnit.Kind]:
 	return kinds
 
 
-## 선택 화면 없이 시작하는 파티. 직업 목록의 앞 PARTY_SIZE명이다(전사+궁수).
+## 선택 화면을 거치지 않는 시작(디버그 테스트 진입)의 파티. 직업 목록의 앞 PARTY_SIZE명이다(전사+궁수).
 static func default_party() -> Array[CombatUnit.Kind]:
 	return playable_allies().slice(0, PARTY_SIZE)
 
