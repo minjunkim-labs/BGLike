@@ -764,7 +764,7 @@ func _ready() -> void:
 	_sprite.centered = false
 	_sprite.offset = Vector2(-32, -56)
 	_sprite.scale = Vector2.ONE * 0.5
-	_sprite.material = ALLY_ART_MATERIAL if is_ally else UNIT_ART_MATERIAL
+	_sprite.material = art_material()
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
 	var unit_id: String = get_art_id()
@@ -848,6 +848,11 @@ func face_toward(destination: Vector2) -> void:
 	if absf(destination.x - position.x) > 0.5:
 		facing_left = destination.x < position.x
 		queue_redraw()
+
+
+## 유닛 그림 재질. 아군만 밝힌다(#1003). 잔상도 같은 재질로 그린다.
+func art_material() -> Material:
+	return ALLY_ART_MATERIAL if is_ally else UNIT_ART_MATERIAL
 
 
 ## 맵 위 HP 막대와 발밑 마름모의 색(#1003).

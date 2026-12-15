@@ -78,7 +78,7 @@ func shake(strength: int) -> void:
 func play_miss(attacker: CombatUnit, target: CombatUnit) -> void:
 	var ghost: Sprite2D = Sprite2D.new()
 	ghost.texture = target.current_frame_texture()
-	ghost.material = PIXEL_ART
+	ghost.material = target.art_material()
 	ghost.centered = false
 	ghost.offset = -UNIT_EFFECT_ANCHOR
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
@@ -154,7 +154,7 @@ func play_down(unit: CombatUnit, at: Vector2) -> void:
 	var anchor: Vector2 = at
 	var ghost: Sprite2D = Sprite2D.new()
 	ghost.texture = unit.current_frame_texture()
-	ghost.material = PIXEL_ART
+	ghost.material = unit.art_material()
 	ghost.centered = false
 	ghost.offset = -UNIT_EFFECT_ANCHOR
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
