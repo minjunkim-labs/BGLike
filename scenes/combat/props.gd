@@ -92,7 +92,9 @@ func remove(prop: CombatGrid.Prop) -> void:
 	_resolution.changed.emit()
 
 
-func can_attack(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "attack") -> bool:
+## from_cell이 있으면 그 칸에 섰다고 보고 사거리와 사선을 본다(적 AI의 바위벽 공격 계획).
+func can_attack(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "attack",
+		from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
 	var grid: CombatGrid = _resolution.grid
 	if (not is_instance_valid(actor) or _resolution.turns == null or actor not in _resolution.units
 		or _status_clock == null or not _status_clock.can_act(actor)
@@ -100,9 +102,10 @@ func can_attack(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "atta
 		or not CombatActionRules.is_ready(actor, action)
 		or prop == null or prop not in grid.props or prop.hit_points <= 0):
 		return false
-	var blocked: bool = CombatCover.is_direct_fire(actor, action) and CombatCover.check_prop(grid, actor, prop).blocked
-	return (grid.in_range(actor.cell, prop.cell, actor.get_attack_range())
-		and (actor.get_attack_range() > 1 or grid.are_adjacent(actor.cell, prop.cell))
+	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
+	var blocked: bool = CombatCover.is_direct_fire(actor, action) and CombatCover.check_prop(grid, actor, prop, origin).blocked
+	return (grid.in_range(origin, prop.cell, actor.get_attack_range())
+		and (actor.get_attack_range() > 1 or grid.are_adjacent(origin, prop.cell))
 		and not blocked)
 
 

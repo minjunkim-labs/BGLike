@@ -3,7 +3,7 @@
 > 플레이어 캐릭터 후보입니다. 2026-12-07에 컨셉부터 디자인했습니다. 능력치와 판정은 [능력치 기획서](../combat/ability.md), 동작의 정의는 [동작 유형 기획서](../combat/skill-types.md), 스킬 규칙은 [전투 시스템 기획서 5장](../combat/combat.md#5-동작)을 따릅니다. 만드는 순서는 [캐릭터 디자인 기획서 3장](README.md#3-디자인-순서)입니다.
 >
 > - 기준일: 2026-12-07
-> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식 4건만 구현 담당 몫으로 남겼습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949))을 구현했고, 마법사는 파티 선택에 나오지 않도록 꺼진 진입점(`CombatUnitDefinitions.UNRELEASED_ALLY_DEFINITIONS`) 뒤에 있습니다. 나머지 스킬 5종과 적 AI의 바위벽 공격은 구현하지 않았습니다. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다.
+> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식 4건만 구현 담당 몫으로 남겼습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949))을 구현했고, 마법사는 파티 선택에 나오지 않도록 꺼진 진입점(`CombatUnitDefinitions.UNRELEASED_ALLY_DEFINITIONS`) 뒤에 있습니다. 적 AI의 바위벽 공격도 구현했습니다([#948](https://github.com/minjunkim-labs/BGLike/issues/948)). 나머지 스킬 5종은 구현하지 않았습니다. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다.
 > - **표시**: "결정"은 기획자가 직접 정한 것이고 "제안"은 기획자 확인 전입니다. "작업값"은 제안안을 채택한 수치입니다.
 > - 관련 문서: [캐릭터 디자인 기획서](README.md) · [전사](warrior.md) · [궁수](archer.md) · [은/엄폐](../combat/cover.md) · [환경요소](../combat/environment.md)
 
@@ -123,7 +123,7 @@
 | 방식(결정, 2026-12-08) | 근접은 벽에 인접해 기본 공격. 원거리는 벽을 대상으로 사격 |
 | 때리고 빠지기 | **하지 않음**(결정). 근접 대각선 공격을 허용하기로 했고([대각 이동과 근접 공격](../combat/diagonal.md), 구현 전), 구현되면 벽 둘레의 공격 자리가 4곳에서 8곳으로 늘어 필요가 줄어듦 |
 
-바뀌는 문서: [게임 구조 6-8](../game-structure.md#6-8-환경-오브젝트와-나무-상자)의 "AI와 초기화" 행, [전투 시스템 기획서 7장](../combat/combat.md#7-적-ai)의 공통 규칙, [은/엄폐](../combat/cover.md)의 풋내기 궁수 AI. 이 문서들에는 예정으로만 표시했고, 구현이 끝나면 사실로 고칩니다. 위험은 벽이 통로를 막아 전투가 교착되는 경우이고, 동시 2개 제한과 이 AI 규칙이 함께 완화합니다.
+바뀌는 문서: [게임 구조 6-8](../game-structure.md#6-8-환경-오브젝트와-나무-상자)의 "AI와 초기화" 행, [전투 시스템 기획서 7장](../combat/combat.md#7-적-ai)의 공통 규칙, [은/엄폐](../combat/cover.md)의 풋내기 궁수 AI. 이 문서들도 구현에 맞춰 사실로 고쳤습니다(#948). 위험은 벽이 통로를 막아 전투가 교착되는 경우이고, 동시 2개 제한과 이 AI 규칙이 함께 완화합니다.
 
 ### 바위벽 해제
 
