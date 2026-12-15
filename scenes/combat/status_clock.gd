@@ -599,7 +599,8 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 		entries.append({
 			"id": "antlion",
 			"label": TranslationServer.tr("개미지옥"),
-			"tooltip": TranslationServer.tr("개미지옥\n명중굴림 불리.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다.") % CombatGrounds.ESCAPE_DC
+			"tooltip": TranslationServer.tr("개미지옥\n명중굴림 불리.\n두더지 발: 이동 제약은 받지 않습니다.") if unit.has_mole_feet()
+				else TranslationServer.tr("개미지옥\n명중굴림 불리.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다.") % CombatGrounds.ESCAPE_DC
 		})
 	if unit.is_stunned:
 		entries.append({

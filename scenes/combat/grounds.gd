@@ -301,10 +301,10 @@ func enter_oil(unit: CombatUnit) -> void:
 	_slip_roll(unit)
 
 
-## 솜씨 내성굴림(DC 4). 실패하면 넘어진다. 보스는 면역이다. 굴림은 성공과 무관하게 이번 턴의 기름 1회로 쓴다. 참이면 제자리를 지킨 것이다.
+## 솜씨 내성굴림(DC 4). 실패하면 넘어진다. 보스와 두더지 발은 면역이다. 굴림은 성공과 무관하게 이번 턴의 기름 1회로 쓴다. 참이면 제자리를 지킨 것이다.
 func _slip_roll(unit: CombatUnit) -> bool:
-	if unit.is_boss():
-		return true  # 보스는 넘어짐에 면역이다. 굴림 없이 제자리를 지킨다.
+	if unit.is_boss() or unit.has_mole_feet():
+		return true  # 굴림 없이 제자리를 지킨다.
 	var ability: CombatUnit.Ability = CombatUnit.Ability.FINESSE
 	var sides: int = unit.get_ability_sides(ability)
 	_status_clock.mark_oil_slipped(unit)
@@ -428,7 +428,7 @@ func hazard_cells_for(actor: CombatUnit) -> Array[Vector2i]:
 
 ## 걷기 경로(출발 칸 제외)에서 미끌거림을 굴리게 되면 그 DC 안내. 굴림은 턴마다 한 번이라 안내도 한 줄이다.
 func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
-	if not is_instance_valid(unit) or unit.is_boss() or path.is_empty() or unit.oil_slipped:
+	if not is_instance_valid(unit) or unit.is_boss() or unit.has_mole_feet() or path.is_empty() or unit.oil_slipped:
 		return ""
 	var leaving: bool = oil_at(unit.cell) != null
 	if not leaving and not path.any(func(cell: Vector2i) -> bool: return oil_at(cell) != null):
@@ -456,6 +456,11 @@ func fog_cells(caster: CombatUnit = null) -> Array[Vector2i]:
 
 func antlion_at(cell: Vector2i) -> bool:
 	return _entries.any(func(ground: Ground) -> bool: return ground.kind == "antlion" and ground.cell == cell)
+
+
+## 개미지옥이 unit의 이동을 붙잡는지(이동력 반감·탈출 판정). 두더지 발은 붙잡히지 않는다.
+func antlion_holds(unit: CombatUnit) -> bool:
+	return antlion_at(unit.cell) and not unit.has_mole_feet()
 
 
 ## 가운데 칸 center의 3×3에서 개미지옥이 깔리는 칸: 맵 안의 바닥, 벽·박스·바위 아님, 가운데 바닥과 높이 차 1 이하(독안개 규칙).
@@ -499,7 +504,7 @@ func remove_antlion(caster: CombatUnit) -> void:
 ## 개미지옥 칸을 떠나기 직전의 힘 내성(DC 10). 실패하면 이동이 취소되고 그 턴의 이동력을 모두 잃는다.
 ## 칸을 떠나지 않으므로 기회 공격도 없다. 개미지옥 칸이 아니면 굴리지 않고 참이다.
 func try_leave_antlion(unit: CombatUnit) -> bool:
-	if not antlion_at(unit.cell):
+	if not antlion_holds(unit):
 		return true
 	var ability: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, ESCAPE_DC)
