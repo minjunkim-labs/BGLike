@@ -41,6 +41,15 @@ const MOVEMENT_PER_TURN: int = 8
 
 const ALLY_COLOR: Color = Color("509be0")
 const ENEMY_COLOR: Color = Color("df6256")
+## 맵 위 HP 막대와 발밑 마름모의 편 색(#1003). 초상 띠와 같은 팔레트 색이다.
+const TEAM_ALLY_COLOR: Color = Color("3b82f6")
+const TEAM_ENEMY_COLOR: Color = Color("ef4444")
+## 발밑 마름모. 칸 윗면(64×32)의 0.3배 크기이고 옅은 면 위에 1px 선을 그린다(#1003).
+static var FOOT_DIAMOND: PackedVector2Array = PackedVector2Array([Vector2(-9, 0), Vector2(0, -4), Vector2(9, 0), Vector2(0, 4)])
+const FOOT_FILL_ALPHA: float = 0.35
+## 아군 그림은 바닥 대비를 적과 맞추려고 밝혀 그린다(#1003). lift 값은 재질 파일에 있다.
+const ALLY_ART_MATERIAL: Material = preload("res://scenes/combat/art/ally_unit_art.tres")
+const UNIT_ART_MATERIAL: Material = preload("res://scenes/combat/art/pixel_art.tres")
 const OUTLINE_COLOR: Color = Color("202b35")
 const WEAPON_COLOR: Color = Color("f4ead1")
 const HEAL_COLOR: Color = Color("70c76d")
@@ -755,7 +764,7 @@ func _ready() -> void:
 	_sprite.centered = false
 	_sprite.offset = Vector2(-32, -56)
 	_sprite.scale = Vector2.ONE * 0.5
-	_sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+	_sprite.material = ALLY_ART_MATERIAL if is_ally else UNIT_ART_MATERIAL
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
 	var unit_id: String = get_art_id()
@@ -785,7 +794,7 @@ func _ready() -> void:
 	add_child(_silhouette)
 	_status_icon_layer = Node2D.new()
 	_status_icon_layer.name = "StatusIcons"
-	_status_icon_layer.material = _sprite.material
+	_status_icon_layer.material = UNIT_ART_MATERIAL
 	_status_icon_layer.draw.connect(_draw_status_icons)
 	add_child(_status_icon_layer)
 	_status_text_layer = Node2D.new()
@@ -841,6 +850,11 @@ func face_toward(destination: Vector2) -> void:
 		queue_redraw()
 
 
+## 맵 위 HP 막대와 발밑 마름모의 색(#1003).
+func get_team_color() -> Color:
+	return TEAM_ALLY_COLOR if is_ally else TEAM_ENEMY_COLOR
+
+
 func _draw() -> void:
 	_silhouette.visible = is_occluded or is_selected or is_previewed
 	var edge: Color = Color("f4cf69") if is_selected else (
@@ -856,13 +870,14 @@ func _draw() -> void:
 	var status_y: float = get_status_label_y()
 	draw_rect(Rect2(-9, status_y + 4, 18, 4), OUTLINE_COLOR)
 	var fractions: Vector2 = get_bar_fractions()
-	draw_rect(Rect2(-8, status_y + 5, 16.0 * fractions.x, 2), HEAL_COLOR)
+	draw_rect(Rect2(-8, status_y + 5, 16.0 * fractions.x, 2), get_team_color())
 	if shield_points > 0:
 		draw_rect(Rect2(-8 + 16.0 * fractions.x, status_y + 5, 16.0 * fractions.y, 2), SHIELD_COLOR)
 	_status_icon_layer.queue_redraw()
 	_status_text_layer.queue_redraw()
-	draw_polyline(PackedVector2Array([Vector2(-9, 0), Vector2(0, 4), Vector2(9, 0)]),
-		ALLY_COLOR if is_ally else ENEMY_COLOR)
+	var team: Color = get_team_color()
+	draw_colored_polygon(FOOT_DIAMOND, Color(team, FOOT_FILL_ALPHA))
+	draw_polyline(FOOT_DIAMOND + PackedVector2Array([FOOT_DIAMOND[0]]), team)
 	draw_set_transform(Vector2.ZERO)
 
 
