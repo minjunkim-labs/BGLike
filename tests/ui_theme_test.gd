@@ -425,7 +425,7 @@ func _check_prep_focus(preparation: CombatPreparation) -> void:
 func _check_tooltip_bounds(theme: Theme) -> void:
 	# #986: 어절을 잇는 폭 0 글자는 BBCode 태그 안과 [img] 경로 안에 끼우지 않는다. 태그 안의 공백은 줄의 마지막 공백이 아니다.
 	var joiner: String = HoverTooltip.WORD_JOINER
-	var kept: Dictionary = {
+	var kept: Dictionary[String, Array] = {
 		"[url=가 나]다라 마바[/url] [img=12x12]res://아 이.png[/img]사": ["[url=가 나]", "res://아 이.png"],
 		"가 나[font s=1]다[/font]": ["[font s=1]"],
 	}
