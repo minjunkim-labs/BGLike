@@ -341,7 +341,8 @@ func _check_settings(title: TitleScreen) -> void:
 	await _tap(_action("ui_down"))
 	_check(settings.shake_box.has_focus() and settings.shake_box.button_pressed, "아래로 화면 흔들림 칸, 처음은 켬")
 	await _tap(_action("ui_accept"))
-	_check(not settings.shake_box.button_pressed and not GameSettings.screen_shake(), "Enter로 화면 흔들림을 끄고 파일에 씀")
+	_check(not settings.shake_box.button_pressed and not GameSettings.screen_shake()
+		and not GameSettings.shake_enabled, "Enter로 화면 흔들림을 끄고 파일에 쓰고 적용")
 	await _tap(_action("ui_down"))
 	await _tap(_action("ui_down"))
 	_check(settings.back_button.has_focus(), "아래로 뒤로 버튼, 끝에서 멈춤")
@@ -401,6 +402,7 @@ func _check_settings_kept() -> void:
 	GameSettings.write("fill_screen", false)
 	GameSettings.apply_screen_fit(root, false)
 	GameSettings.write("screen_shake", true)
+	GameSettings.shake_enabled = true
 	await process_frame
 
 

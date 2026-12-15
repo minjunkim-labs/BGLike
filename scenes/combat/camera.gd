@@ -61,6 +61,7 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 	_followed = null
 	_hand_moved = false
 	_stop_following()
+	_shake_strength = 0
 	# 창 크기가 바뀌면 화면 가운데가 0.5 논리 px 움직일 수 있어 원점을 다시 맞춘다.
 	if not get_viewport().size_changed.is_connected(_apply):
 		get_viewport().size_changed.connect(_apply)
@@ -121,7 +122,7 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 ## 화면을 strength 정수 논리 px로 짧게 흔든다(#982). 표시만 하고 전투 진행은 기다리지 않는다.
 ## 흔드는 중에 다시 오면 세기만 큰 쪽으로 두고 시간은 늘리지 않는다. 4배속에서 겹쳐도 계속 흔들리지 않는다.
 func shake(strength: int) -> void:
-	if strength <= 0 or not GameSettings.screen_shake():
+	if strength <= 0 or not GameSettings.shake_enabled:
 		return
 	if _shake_strength == 0:
 		_shake_elapsed = 0.0

@@ -27,7 +27,7 @@ func _ready() -> void:
 		_slider(bus).value_changed.connect(_on_volume_changed.bind(bus))
 	fullscreen_box.toggled.connect(_on_fullscreen_toggled)
 	fill_box.toggled.connect(_on_fill_toggled)
-	shake_box.toggled.connect(func(on: bool) -> void: GameSettings.write("screen_shake", on))
+	shake_box.toggled.connect(_on_shake_toggled)
 	back_button.pressed.connect(close)
 
 
@@ -39,7 +39,7 @@ func open() -> void:
 	fullscreen_box.set_pressed_no_signal(GameSettings.fullscreen())
 	# 쓰기에 실패했어도 적용된 값을 보인다.
 	fill_box.set_pressed_no_signal(get_window().content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL)
-	shake_box.set_pressed_no_signal(GameSettings.screen_shake())
+	shake_box.set_pressed_no_signal(GameSettings.shake_enabled)
 	show()
 	volume_slider.grab_focus()
 
@@ -83,6 +83,11 @@ func _on_fullscreen_toggled(on: bool) -> void:
 func _on_fill_toggled(on: bool) -> void:
 	GameSettings.write("fill_screen", on)
 	GameSettings.apply_screen_fit(get_window(), on)
+
+
+func _on_shake_toggled(on: bool) -> void:
+	GameSettings.write("screen_shake", on)
+	GameSettings.shake_enabled = on
 
 
 func _input(event: InputEvent) -> void:

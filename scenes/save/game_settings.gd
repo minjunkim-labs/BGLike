@@ -25,6 +25,8 @@ const VOLUME_DEFAULTS: Dictionary = {
 
 ## 테스트는 다른 경로로 바꾼다.
 static var path: String = "user://settings.cfg"
+## 적용한 화면 흔들림(#982). apply()와 설정 칸이 바꾸고, 파일 쓰기에 실패해도 이 값을 따른다.
+static var shake_enabled: bool = true
 
 
 ## 저장한 값. 파일이 없거나 읽을 수 없거나 값의 타입이 fallback과 다르면 fallback이다.
@@ -79,6 +81,7 @@ static func apply(window: Window) -> void:
 		apply_volume(volume(bus), bus)
 	apply_window_mode(fullscreen())
 	apply_screen_fit(window, fill_screen())
+	shake_enabled = screen_shake()
 
 
 static func apply_volume(percent: int, bus: StringName = BUS_MASTER) -> void:
