@@ -492,7 +492,7 @@ func _has_other_stand_within(stand: Vector2i, standing: Dictionary[Vector2i, boo
 
 
 ## 아군이 이동한 뒤 action(기본은 기본 공격)이 닿는 칸 중 이동 가능 영역 바깥 칸 목록(#761, #976).
-## 최대 사거리만 본다. 쓸 수 없는 동작, 이동·자기 대상 동작, 사거리가 없는 동작이면 비어 있다. 엄폐(#358)는 반영하지 않는다.
+## 최대 사거리만 본다. 쓸 수 없는 동작, 이동·자기 대상 동작, 사거리가 없는 동작(효시)이면 비어 있다. 엄폐(#358)는 반영하지 않는다.
 func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	if actor == null or not actor.is_ally or not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, action):
@@ -500,12 +500,17 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 	if CombatActionRules.target_mode(action) in [CombatActionRules.TargetMode.MOVE, CombatActionRules.TargetMode.SELF,
 			CombatActionRules.TargetMode.NONE]:
 		return result
-	var attack_range: int = CombatActionRules.range_bounds(actor, action).y
+	# 휩쓸기는 거리 범위가 없지만 인접 칸에서 정면을 고르므로 사거리 1로 본다. 효시는 제한이 없어 그리지 않는다.
+	var attack_range: int = 1 if action == "sweep" else CombatActionRules.range_bounds(actor, action).y
 	if attack_range < 1:
 		return result
 	var movable: Dictionary[Vector2i, int] = reachable_cells(actor)
 	var stands: Array[Vector2i] = [actor.cell]
-	stands.append_array(movable.keys())
+	# 동작이 쓰는 이동력(강철 돌진)은 걸어갈 몫에서 뺀다.
+	var walk_budget: int = actor.movement_left - CombatActionRules.movement_cost(action)
+	for stand: Vector2i in movable:
+		if movable[stand] <= walk_budget:
+			stands.append(stand)
 	var seen: Dictionary[Vector2i, bool] = {}
 	for stand: Vector2i in stands:
 		for x: int in range(-attack_range, attack_range + 1):

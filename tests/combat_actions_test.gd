@@ -2224,6 +2224,18 @@ func _test_ally_range_cells() -> void:
 	_check(f.actions.attack_reach_cells(warrior, "holy_veil").is_empty()
 		and f.actions.attack_reach_cells(warrior, "jump").is_empty(),
 		"자기 대상·이동 동작은 호버 도달 윤곽 없음(#976)")
+	_check(f.actions.attack_reach_cells(warrior, "sweep") == zero_move_reach
+		and f.actions.attack_reach_cells(warrior, "whistle").is_empty(),
+		"휩쓸기 호버는 인접 칸 도달 윤곽, 사거리 제한 없는 효시는 없음(#976)")
+	warrior.movement_left = 1
+	warrior.bonus_action_left = 1
+	warrior.steel_charge_left = 1
+	# 이동력 1을 돌진에 남기면 설 수 있는 칸은 현재 칸뿐이고, 그 인접 칸은 모두 파랑이라 바깥 도달 칸이 없다.
+	_check(CombatActionRules.is_ready(warrior, "steel_charge")
+		and f.actions.attack_reach_cells(warrior, "steel_charge").is_empty()
+		and not f.actions.attack_reach_cells(warrior).is_empty(),
+		"강철 돌진 호버는 돌진에 쓸 이동력을 남긴 칸에서만 도달 계산(#976)")
+	warrior.movement_left = 0
 	# 현재 위치 기준 선택 동작 사거리 계산
 	var attack_range: Array[Vector2i] = f.actions.action_range_cells(warrior, "attack")
 	_check(attack_range.size() == 4 and Vector2i(3, 2) in attack_range and Vector2i(4, 2) not in attack_range,
