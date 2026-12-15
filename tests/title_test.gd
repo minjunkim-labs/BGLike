@@ -107,9 +107,13 @@ func _run() -> void:
 	await _tap(_joypad(JOY_BUTTON_A))
 	_check(not title.credits.visible and title.credits_button.has_focus(), "컨트롤러 A로 뒤로 버튼을 눌러 닫음")
 	await _check_help_entry()
-	# 새 게임은 지금처럼 1막 1스테이지 전투로 간다.
+	# 새 게임은 캐릭터 2명을 고른 뒤 1막 1스테이지 전투로 간다.
 	title.new_game_button.grab_focus()
 	await _tap(_action("ui_accept"))
+	_check(title.party_select.visible, "새 게임은 캐릭터 선택 화면을 엶")
+	title.party_select.cards[0].button_pressed = true
+	title.party_select.cards[1].button_pressed = true
+	title.party_select.start_button.pressed.emit()
 	await process_frame
 	var game: Node = current_scene
 	_check(game != null and game.scene_file_path == TitleScreen.GAME_SCENE and not is_instance_valid(title),

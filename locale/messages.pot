@@ -2513,10 +2513,6 @@ msgid "시작"
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "도트 준비 중"
-msgstr ""
-
-#: scenes/party_select.gd
 msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요."
 msgstr ""
 

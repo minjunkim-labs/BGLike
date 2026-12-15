@@ -137,10 +137,6 @@ static var FOG_SPIDER: Dictionary = {
 static var ALLY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
 	CombatUnit.Kind.WARRIOR: ALLY_WARRIOR,
 	CombatUnit.Kind.ARCHER: ALLY_ARCHER,
-}
-## 정의만 있고 아직 직업 선택에 내지 않는 아군 직업(꺼진 진입점, #946). playable_allies()에는 들어가지 않는다.
-## 선택 화면에 내려면 ALLY_DEFINITIONS로 옮긴다.
-static var UNRELEASED_ALLY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
 	CombatUnit.Kind.MAGE: ALLY_MAGE,
 }
 static var ENEMY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
@@ -167,7 +163,7 @@ static func playable_allies() -> Array[CombatUnit.Kind]:
 	return kinds
 
 
-## 선택 화면 없이 시작하는 파티. 직업 목록의 앞 PARTY_SIZE명이다(지금은 전사+궁수).
+## 선택 화면을 거치지 않는 시작(디버그 테스트 진입)의 파티. 직업 목록의 앞 PARTY_SIZE명이다(전사+궁수).
 static func default_party() -> Array[CombatUnit.Kind]:
 	return playable_allies().slice(0, PARTY_SIZE)
 
@@ -188,14 +184,12 @@ static func for_kind(kind: CombatUnit.Kind) -> Dictionary:
 static func for_unit(kind: CombatUnit.Kind, is_ally: bool) -> Dictionary:
 	if is_ally and is_playable_ally(kind):
 		return ALLY_DEFINITIONS[kind]
-	if is_ally and UNRELEASED_ALLY_DEFINITIONS.has(kind):
-		return UNRELEASED_ALLY_DEFINITIONS[kind]
 	return for_kind(kind)
 
 
 ## 아군 직업 고유 동작·패시브에 속하는지 돌려준다.
 static func is_class_action(action: String) -> bool:
-	for definition: Dictionary in ALLY_DEFINITIONS.values() + UNRELEASED_ALLY_DEFINITIONS.values():
+	for definition: Dictionary in ALLY_DEFINITIONS.values():
 		if action in definition.get("class_actions", []):
 			return true
 	return false

@@ -1,5 +1,5 @@
 extends SceneTree
-## 마법사 1단계(#946): 수치, 기본 공격 쐐기돌(곡사·사거리·피해식·불리·대상 제한·오브젝트), 피해 유형 필드, 꺼진 진입점.
+## 마법사 1단계(#946): 수치, 기본 공격 쐐기돌(곡사·사거리·피해식·불리·대상 제한·오브젝트), 피해 유형 필드, 직업 목록.
 ## 2단계(#947): 바위벽 세우기(칸 조건·동시 2개·막힘·엄폐), 기본 공격으로 부수기(55%), 바위벽 해제(보조 행동·미리보기).
 ## 마법사 3단계(#949): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리), 집중(막는 것·끝나는 때), 저장.
 ## 돌갑옷(#951): 보조 행동·전투마다 2회, 아군(본인 포함) AC +2, 중첩 없음, 스스로 이동하면 해제·강제 이동은 유지, 저장.
@@ -63,7 +63,7 @@ func _dice(values: Array[int], sides: Array[int]) -> ScriptedDice:
 
 func _run() -> void:
 	_test_stats()
-	_test_not_playable()
+	_test_playable()
 	_test_ownership_and_damage_type()
 	_test_range()
 	await _test_damage_formula()
@@ -130,13 +130,14 @@ func _test_stats() -> void:
 				"마법사 도트 %s/%s" % [art_state, side])
 
 
-func _test_not_playable() -> void:
+func _test_playable() -> void:
 	var mage_kind: CombatUnit.Kind = CombatUnit.Kind.MAGE
-	_check(CombatUnitDefinitions.playable_allies() == [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
-		and not CombatUnitDefinitions.is_playable_ally(mage_kind), "마법사는 playable_allies에 아직 없음")
+	_check(CombatUnitDefinitions.playable_allies() == [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, mage_kind]
+		and CombatUnitDefinitions.is_playable_ally(mage_kind), "마법사는 직업 목록 끝에 있음(#952)")
 	_check(CombatUnitDefinitions.default_party() == [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
-		and not CombatUnitDefinitions.is_valid_party([CombatUnit.Kind.WARRIOR, mage_kind]),
-		"기본 파티는 그대로이고 마법사가 든 파티는 거부")
+		and CombatUnitDefinitions.is_valid_party([CombatUnit.Kind.WARRIOR, mage_kind])
+		and CombatUnitDefinitions.is_valid_party([CombatUnit.Kind.ARCHER, mage_kind]),
+		"기본 파티는 그대로이고 마법사가 든 파티를 받음")
 	_check(CombatUnitDefinitions.for_unit(mage_kind, true) == CombatUnitDefinitions.ALLY_MAGE
 		and CombatUnitDefinitions.for_unit(mage_kind, false) != CombatUnitDefinitions.ALLY_MAGE,
 		"아군 마법사만 마법사 정의를 씀")
