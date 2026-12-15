@@ -40,8 +40,10 @@ class Preview extends RefCounted:
 
 var _selected_action: String = "attack"
 ## 스킬 바에서 동작(기본 공격 포함)을 명시적으로 골랐는지(#761).
-## 거짓이면 기본 조작 상태(이동 가능 파랑 + 기본 공격 도달 빨간 윤곽)를 보인다.
+## 거짓이면 기본 조작 상태(이동 가능 파랑만)를 보인다.
 var _action_explicit: bool = false
+## 스킬 바에서 마우스를 올린 동작. 기본 상태에서 이 동작의 도달 윤곽을 미리 보인다(#976).
+var _hover_action: String = ""
 var _preview_target: CombatUnit
 var _preview_prop: CombatGrid.Prop
 var _preview_cell: Vector2i = Vector2i(-1, -1)
@@ -105,6 +107,14 @@ func inspect(unit: CombatUnit) -> void:
 
 
 ## 바닥 아이템 호버 칸을 갱신한다. 바닥 아이템 표시가 바뀔 때만 true를 돌려준다.
+## 바뀌었으면 참을 돌려준다. 빈 문자열은 호버가 끝났다는 뜻이다.
+func set_hover_action(action: String) -> bool:
+	if action == _hover_action:
+		return false
+	_hover_action = action
+	return true
+
+
 func set_hover_cell(cell: Vector2i, actions: CombatActions) -> bool:
 	if cell == _hover_cell:
 		return false
@@ -355,7 +365,8 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 	if combat_active and not actions.is_over() and actor != null and actor.is_ally:
 		if is_default_mode():
 			snapshot.movement_cells.assign(actions.reachable_cells(actor).keys())
-			snapshot.attack_reach_cells = actions.attack_reach_cells(actor)
+			if _hover_action != "":
+				snapshot.attack_reach_cells = actions.attack_reach_cells(actor, _hover_action)
 		elif _selected_action == "jump":
 			snapshot.movement_cells.assign(actions.jump_cells(actor).keys())
 		elif _selected_action == "moving_shot":

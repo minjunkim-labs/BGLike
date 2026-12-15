@@ -491,16 +491,21 @@ func _has_other_stand_within(stand: Vector2i, standing: Dictionary[Vector2i, boo
 	return false
 
 
-## 아군 기본 선택 상태에서 이동 가능 영역 너머로 기본 공격이 닿는 바깥 칸 목록(#761).
-## 행동이 없거나 기절·넘어짐 등으로 기본 공격을 쓸 수 없으면 비어 있으며 엄폐(#358)는 반영하지 않는다.
-func attack_reach_cells(actor: CombatUnit) -> Array[Vector2i]:
+## 아군이 이동한 뒤 action(기본은 기본 공격)이 닿는 칸 중 이동 가능 영역 바깥 칸 목록(#761, #976).
+## 최대 사거리만 본다. 쓸 수 없는 동작, 이동·자기 대상 동작, 사거리가 없는 동작이면 비어 있다. 엄폐(#358)는 반영하지 않는다.
+func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	if actor == null or not actor.is_ally or not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "attack"):
+	if actor == null or not actor.is_ally or not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, action):
+		return result
+	if CombatActionRules.target_mode(action) in [CombatActionRules.TargetMode.MOVE, CombatActionRules.TargetMode.SELF,
+			CombatActionRules.TargetMode.NONE]:
+		return result
+	var attack_range: int = CombatActionRules.range_bounds(actor, action).y
+	if attack_range < 1:
 		return result
 	var movable: Dictionary[Vector2i, int] = reachable_cells(actor)
 	var stands: Array[Vector2i] = [actor.cell]
 	stands.append_array(movable.keys())
-	var attack_range: int = actor.get_attack_range()
 	var seen: Dictionary[Vector2i, bool] = {}
 	for stand: Vector2i in stands:
 		for x: int in range(-attack_range, attack_range + 1):

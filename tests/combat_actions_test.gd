@@ -2219,6 +2219,11 @@ func _test_ally_range_cells() -> void:
 	_check(zero_move_reach.size() == 4 and Vector2i(3, 2) in zero_move_reach and warrior.cell not in zero_move_reach,
 		"남은 이동력이 0이어도 행동이 있으면 현재 칸 기준 기본 공격 도달 윤곽 표시")
 	_check(f.actions.attack_reach_cells(enemy).is_empty(), "적 유닛은 아군 기본 공격 도달 윤곽 계산 대상이 아님")
+	_check(f.actions.attack_reach_cells(warrior, "cross_slash") == zero_move_reach,
+		"인접 스킬 호버 도달 윤곽은 기본 공격(사거리 1)과 같은 칸(#976)")
+	_check(f.actions.attack_reach_cells(warrior, "holy_veil").is_empty()
+		and f.actions.attack_reach_cells(warrior, "jump").is_empty(),
+		"자기 대상·이동 동작은 호버 도달 윤곽 없음(#976)")
 	# 현재 위치 기준 선택 동작 사거리 계산
 	var attack_range: Array[Vector2i] = f.actions.action_range_cells(warrior, "attack")
 	_check(attack_range.size() == 4 and Vector2i(3, 2) in attack_range and Vector2i(4, 2) not in attack_range,
