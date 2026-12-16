@@ -104,9 +104,9 @@ func _test_capture_and_valid_roundtrip() -> void:
 	_check(CombatSnapshot.is_valid_combat(state, 9, f.lookup, f.loot),
 		"장면·템플릿 없이 캡처한 전투 상태 검증 통과")
 	var party: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
-	var sections: Dictionary = CombatSnapshot.capture_sections(state, party, false, false)
+	var sections: Dictionary = CombatSnapshot.capture_sections(state, party, false)
 	_check(sections.keys() == ["combat", "party"] and sections.party == party, "정비 숨김 시 combat·party 섹션만 포함")
-	var prep_sections: Dictionary = CombatSnapshot.capture_sections(state, party, true, true)
+	var prep_sections: Dictionary = CombatSnapshot.capture_sections(state, party, true)
 	_check(prep_sections.get("preparation") == {"maintaining": true}, "정비 표시 시 maintaining 저장")
 
 
@@ -114,15 +114,16 @@ func _test_capture_and_valid_roundtrip() -> void:
 func _test_party_validation() -> void:
 	var warrior: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 	var archer: CombatUnit.Kind = CombatUnit.Kind.ARCHER
+	var mage: CombatUnit.Kind = CombatUnit.Kind.MAGE
 	var test_class: CombatUnit.Kind = CombatUnit.Kind.FOG_SPIDER
-	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer]
+	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer, mage]
 		and CombatUnitDefinitions.default_party() == [warrior, archer]
-		and CombatUnitDefinitions.is_valid_party([warrior, archer]), "직업이 둘이면 전사+궁수가 기본 파티")
+		and CombatUnitDefinitions.is_valid_party([warrior, archer]), "전사+궁수가 기본 파티")
 	for bad: Variant in [null, [], [warrior], [warrior, warrior], [archer, warrior], [warrior, CombatUnit.Kind.SPIDERLING],
 			[warrior, archer, archer], [0.0, 1.0], [false, true], ["0", "1"], {"kinds": [warrior, archer]}]:
 		_check(not CombatUnitDefinitions.is_valid_party(bad), "잘못된 파티 거부: %s" % [bad])
 	CombatUnitDefinitions.ALLY_DEFINITIONS[test_class] = CombatUnitDefinitions.ALLY_ARCHER
-	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer, test_class]
+	_check(CombatUnitDefinitions.playable_allies() == [warrior, archer, mage, test_class]
 		and CombatUnitDefinitions.default_party() == [warrior, archer]
 		and CombatUnitDefinitions.is_valid_party([warrior, test_class]) and CombatUnitDefinitions.is_valid_party([archer, test_class])
 		and not CombatUnitDefinitions.is_valid_party([test_class, warrior]), "새 직업은 정의에만 더하면 목록 끝에 들어감")
@@ -254,7 +255,7 @@ func _test_parse_save_and_preparation() -> void:
 	won.turns.order = [0, 1]
 	var won_plan: CombatSnapshot.SavePlan = CombatSnapshot.parse_save(
 		{"combat": won, "preparation": {"maintaining": true}}, 9, f.lookup, f.loot)
-	_check(won_plan.valid and won_plan.open_preparation and won_plan.maintaining,
+	_check(won_plan.valid and won_plan.open_preparation,
 		"승리 후 정비 섹션은 정비 화면 열기로 파싱")
 	# 옛 지도 준비 정비(before_battle)는 전투 준비 중일 때만 허용하고 정비 화면은 열지 않음
 	var staging: Dictionary = base.duplicate(true)

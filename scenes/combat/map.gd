@@ -252,7 +252,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 				continue
 			marker = Line2D.new()
 			marker.z_index = 1
-			marker.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, -4), Vector2(8, 0), Vector2(0, 4)])
+			marker.points = CombatUnit.foot_diamond()
 			marker.closed = true
 			marker.width = 0.7
 			add_child(marker)
@@ -261,7 +261,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 		if not shown:
 			continue
 		marker.position = foot
-		marker.default_color = CombatUnit.ALLY_COLOR if unit.is_ally else CombatUnit.ENEMY_COLOR
+		marker.default_color = unit.get_team_color()
 		_unit_markers.append(marker)
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		marker.modulate.a = 1.0

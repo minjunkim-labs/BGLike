@@ -1208,18 +1208,9 @@ msgstr[0] "가방 공간이 %d칸 부족합니다.\n장착·물약 분배 또는
 msgid "정비"
 msgstr "정비"
 
-#: scenes/combat/preparation.gd:250
-msgid "보상 · %d개"
-msgid_plural "보상 · %d개"
-msgstr[0] "보상 · %d개"
-
 #: scenes/combat/preparation.gd:251
 msgid "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
 msgstr "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
-
-#: scenes/combat/preparation.gd:252
-msgid "받은 보상을 확인합니다. 정비에서 캐릭터에게 나눠 줍니다."
-msgstr "받은 보상을 확인합니다. 정비에서 캐릭터에게 나눠 줍니다."
 
 #: scenes/combat/preparation.gd:253
 #: scenes/combat/turn_hud.gd:267
@@ -1233,10 +1224,6 @@ msgstr "다음 막 시작"
 #: scenes/combat/preparation.gd:254
 msgid "다음 스테이지"
 msgstr "다음 스테이지"
-
-#: scenes/combat/preparation.gd:254
-msgid "정비하기"
-msgstr "정비하기"
 
 #: scenes/combat/preparation.gd:259
 msgid "줍지 않은 아이템 %d개가 사라졌습니다"
@@ -1312,20 +1299,12 @@ msgid "%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들�
 msgstr "%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다."
 
 #: scenes/combat/preparation.gd
-msgid "%s의 물약 칸 · 정비에서 넘길 수 있습니다."
-msgstr "%s의 물약 칸 · 정비에서 넘길 수 있습니다."
-
-#: scenes/combat/preparation.gd
 msgid "보상·가방의 물약을 받으면 채워집니다."
 msgstr "보상·가방의 물약을 받으면 채워집니다."
 
 #: scenes/combat/preparation.gd:389
 msgid "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
 msgstr "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
-
-#: scenes/combat/preparation.gd:390
-msgid "칸을 클릭하면 아이템 수치를 봅니다."
-msgstr "칸을 클릭하면 아이템 수치를 봅니다."
 
 #: scenes/combat/preparation.gd:419
 msgid "공용 가방 · 물약은 한 개씩 받습니다."
@@ -1339,10 +1318,6 @@ msgstr "공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다."
 msgid "받지 않은 보상 · 교체한 장비는 가방에 보관합니다."
 msgstr "받지 않은 보상 · 교체한 장비는 가방에 보관합니다."
 
-#: scenes/combat/preparation.gd:421
-msgid "정비하기를 누른 뒤 캐릭터에게 나눠 줍니다."
-msgstr "정비하기를 누른 뒤 캐릭터에게 나눠 줍니다."
-
 #: scenes/combat/preparation.gd:429
 msgid "가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다."
 msgstr "가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다."
@@ -1354,10 +1329,6 @@ msgstr "%s의 무기 · 무기는 해제할 수 없습니다."
 #: scenes/combat/preparation.gd:435
 msgid "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다."
 msgstr "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다."
-
-#: scenes/combat/preparation.gd:436
-msgid "%s의 방어구 · 정비에서 해제할 수 있습니다."
-msgstr "%s의 방어구 · 정비에서 해제할 수 있습니다."
 
 #: scenes/combat/preparation.gd:439
 #: scenes/combat/preparation.gd:522
@@ -2486,10 +2457,6 @@ msgstr "캐릭터 선택"
 #: scenes/party_select.gd
 msgid "시작"
 msgstr "시작"
-
-#: scenes/party_select.gd
-msgid "도트 준비 중"
-msgstr "도트 준비 중"
 
 #: scenes/party_select.gd
 msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요."

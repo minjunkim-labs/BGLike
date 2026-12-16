@@ -1,5 +1,5 @@
 extends SceneTree
-## 보상 확인·정비 화면 중 자동 저장과 이어하기 (#282). 동작마다 저장하고, 저장을 새 게임 장면에 복원해
+## 정비 화면 중 자동 저장과 이어하기 (#282). 동작마다 저장하고, 저장을 새 게임 장면에 복원해
 ## 같은 화면 단계·가방·장비·물약으로 돌아오는지 본다. 칸 선택과 확인 창은 저장하지 않는다.
 
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다. 사용자의 저장을 건드리지 않는다.
@@ -51,7 +51,7 @@ func _won_battle() -> Node2D:
 	loot.receive(party[1], _item("armor", {"defense_bonus": 1, "max_hit_points": 2}))
 	loot.bag.append_array([_item("weapon", {"attack_bonus": 1, "damage_bonus": 2}), _item("potion", {})])
 	party[0].potions.assign(["healing_potion", "healing_potion"])
-	# 상자를 부숴 떨어진 아이템을 줍지 않고 이긴다. 보상 확인에 사라짐 안내가 뜬다(#529).
+	# 상자를 부숴 떨어진 아이템을 줍지 않고 이긴다. 정비 화면에 사라짐 안내가 뜬다(#529).
 	var crate: CombatGrid.Prop = actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "crate")[0]
 	actions.grid.props.erase(crate)
 	actions.floor_loot.drop(crate.cell, _item("weapon", {"attack_bonus": 2, "damage_bonus": 2}))
@@ -93,7 +93,7 @@ func _check_saved(battle: Node2D, label: String) -> void:
 	var sections: Dictionary = GameSave.read().get("sections", {})
 	_check(_save_count == before + 1, label + ": 동작 뒤 한 번 저장")
 	_check(sections.get("combat") == battle.call("combat_state"), label + ": 저장한 전투 상태가 그 순간과 같음")
-	var screen: Dictionary = {"maintaining": preparation.maintaining} if preparation.visible else {}
+	var screen: Dictionary = {"maintaining": true} if preparation.visible else {}
 	_check(sections.get("preparation", {}) == screen, label + ": 저장한 화면 단계 %s" % sections.get("preparation"))
 	var restored: Node2D = _battle()
 	_count_saves(restored)
@@ -101,11 +101,12 @@ func _check_saved(battle: Node2D, label: String) -> void:
 	var copy: CombatPreparation = restored.get("preparation")
 	_check(restored.call("combat_state") == battle.call("combat_state"),
 		label + ": 복원한 가방·장비·물약·남은 보상이 같음")
-	_check(copy.visible == preparation.visible and (not copy.visible or copy.maintaining == preparation.maintaining
-		and copy.title_label.text == preparation.title_label.text), label + ": 같은 화면 단계로 돌아옴")
+	_check(copy.visible == preparation.visible and (not copy.visible
+		or copy.title_label.text == preparation.title_label.text), label + ": 같은 화면으로 돌아옴")
 	var lost: Label = preparation.find_child("LostFloorItems", true, false) as Label
 	var lost_copy: Label = copy.find_child("LostFloorItems", true, false) as Label
-	_check((lost == null) == (lost_copy == null) and (lost == null or lost.text == lost_copy.text),
+	# 닫힌 화면은 마지막 내용을 남겨 두므로 열린 화면만 비교한다.
+	_check(not copy.visible or (lost == null) == (lost_copy == null) and (lost == null or lost.text == lost_copy.text),
 		label + ": 줍지 않아 사라진 아이템 안내도 같음")
 	_check(not (copy.visible and (restored.get_node("UI/TurnHud/Result") as Control).visible),
 		label + ": 결과 창 없이 정비 화면만 열림")
@@ -128,9 +129,7 @@ func _test_actions() -> void:
 	_check(GameSave.read().get("sections", {}).keys() == ["combat", "party"], "결과 창은 전투·파티 칸만 저장")
 	battle.call("_restart")
 	var notice: Label = preparation.find_child("LostFloorItems", true, false) as Label
-	_check(notice != null and notice.text == "줍지 않은 아이템 1개가 사라졌습니다", "보상 확인 화면에 사라짐 안내")
-	await _check_saved(battle, "보상 확인 화면")
-	preparation.advance()
+	_check(notice != null and notice.text == "줍지 않은 아이템 1개가 사라졌습니다", "정비 화면에 사라짐 안내")
 	await _check_saved(battle, "정비 화면")
 	preparation.receive_reward(0, 0)
 	_check(party[0].weapon.stats.damage_bonus == 3 and loot.bag.size() == 3, "보상 장착으로 무기 교체")
@@ -182,7 +181,6 @@ func _test_autosave_switch() -> void:
 	var battle: Node2D = _won_battle()
 	var preparation: CombatPreparation = battle.get("preparation")
 	battle.call("_restart")
-	preparation.advance()
 	preparation.transfer_potion(0, 1)
 	battle.call("_process", 0.0)
 	_check(not GameSave.has_save(), "자동 저장이 꺼져 있으면 정비 화면도 저장하지 않음")
@@ -222,13 +220,18 @@ func _test_rejects_bad_saves() -> void:
 	_check(not (battle.get("preparation") as CombatPreparation).visible
 		and (battle.get_node("UI/TurnHud/Result") as Control).visible, "정비 칸 없으면 결과 창")
 	await _free(battle)
+	battle = _battle()
+	_check(battle.call("restore_save", {"combat": good.combat, "preparation": {"maintaining": false}})
+		and (battle.get("preparation") as CombatPreparation).visible
+		and (battle.get("preparation") as CombatPreparation).title_label.text == "정비",
+		"보상 확인 단계가 있던 판의 저장도 정비 화면으로 이어함")
+	await _free(battle)
 
 
 ## 이어한 정비 화면에서 동작하면 그 동작도 저장된다. 남은 보상 목록이 전투 저장과 같은 목록이다.
 func _test_continue_after_restore() -> void:
 	var source: Node2D = _won_battle()
 	source.call("_restart")
-	(source.get("preparation") as CombatPreparation).advance()
 	source.call("_process", 0.0)
 	var sections: Dictionary = GameSave.read().sections
 	await _free(source)

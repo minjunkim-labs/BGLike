@@ -1,17 +1,16 @@
 class_name CombatPreparationState
 extends RefCounted
-## 보상 확인과 정비 화면의 도메인 상태와 아이템 이동·폐기·종료·선택·드래그 규칙.
+## 승리 뒤 정비 화면의 도메인 상태와 아이템 이동·폐기·종료·선택·드래그 규칙.
 
-enum ContinueOutcome { NONE, MAINTENANCE, CONFIRM_FINISH, BAG_SHORTAGE, FINISHED }
+enum ContinueOutcome { NONE, CONFIRM_FINISH, BAG_SHORTAGE, FINISHED }
 enum ConfirmOutcome { NONE, DISCARDED, BAG_SHORTAGE, FINISHED }
 
 var loot: CombatLoot
 var party: Array[CombatUnit] = []
 var rewards: Array[Dictionary] = []
-## 승리 때 줍지 않아 사라진 상자 아이템 수. 보상 확인 단계에서 알린다.
+## 승리 때 줍지 않아 사라진 상자 아이템 수. 정비 화면에서 알린다.
 var lost_floor_items: int = 0
 var active: bool = false
-var maintaining: bool = false
 var final_stage: bool = false
 var last_in_act: bool = false
 ## 고른 칸: "reward"·"bag"·"weapon"·"armor"·"potion"과 보상·가방·캐릭터 번호.
@@ -26,7 +25,7 @@ var confirming_finish: bool = false
 
 func open(
 	model: CombatLoot, allies: Array[CombatUnit], drops: Array[Dictionary],
-	is_final: bool, is_last_in_act: bool, is_maintaining: bool = false, lost_drops: int = 0
+	is_final: bool, is_last_in_act: bool, lost_drops: int = 0
 ) -> bool:
 	if active or model == null:
 		return false
@@ -35,7 +34,6 @@ func open(
 	rewards = drops
 	final_stage = is_final
 	last_in_act = is_last_in_act
-	maintaining = is_maintaining
 	lost_floor_items = lost_drops
 	clear_selection()
 	cancel_confirmation()
@@ -47,15 +45,6 @@ func close() -> void:
 	active = false
 	clear_selection()
 	cancel_confirmation()
-
-
-func begin_maintenance() -> bool:
-	if not active or maintaining:
-		return false
-	maintaining = true
-	clear_selection()
-	cancel_confirmation()
-	return true
 
 
 func bag_limit() -> int:
@@ -91,7 +80,7 @@ func unassigned_bag_potion_count() -> int:
 
 
 func needs_finish_confirmation(enabled: bool) -> bool:
-	return active and maintaining and not rewards.is_empty() and enabled
+	return active and not rewards.is_empty() and enabled
 
 
 func should_confirm_finish() -> bool:
@@ -141,7 +130,7 @@ func selected_owner() -> CombatUnit:
 
 
 func request_discard(index: int) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= loot.bag.size():
+	if not active or is_confirming() or loot == null or index < 0 or index >= loot.bag.size():
 		return false
 	discard_index = index
 	return true
@@ -150,8 +139,6 @@ func request_discard(index: int) -> bool:
 func request_continue() -> ContinueOutcome:
 	if not active or is_confirming():
 		return ContinueOutcome.NONE
-	if begin_maintenance():
-		return ContinueOutcome.MAINTENANCE
 	if should_confirm_finish():
 		confirming_finish = true
 		return ContinueOutcome.CONFIRM_FINISH
@@ -182,7 +169,7 @@ func confirm_pending(skip_future_finish: bool = false) -> ConfirmOutcome:
 
 
 func finish() -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or bag_shortage() > 0:
+	if not active or is_confirming() or loot == null or bag_shortage() > 0:
 		return false
 	loot.bag.append_array(rewards)
 	rewards.clear()
@@ -228,7 +215,7 @@ func can_receive(ally: int, item: Dictionary, from_bag: bool) -> bool:
 
 
 func receive_reward(index: int, ally: int) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= rewards.size() \
+	if not active or is_confirming() or loot == null or index < 0 or index >= rewards.size() \
 		or ally < 0 or ally >= party.size():
 		return false
 	if not loot.receive(party[ally], rewards[index]):
@@ -238,7 +225,7 @@ func receive_reward(index: int, ally: int) -> bool:
 
 
 func store_reward(index: int) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= rewards.size() \
+	if not active or is_confirming() or loot == null or index < 0 or index >= rewards.size() \
 		or loot.bag.size() >= bag_limit():
 		return false
 	loot.bag.append(rewards.pop_at(index))
@@ -246,26 +233,26 @@ func store_reward(index: int) -> bool:
 
 
 func receive_from_bag(index: int, ally: int) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or ally < 0 or ally >= party.size():
+	if not active or is_confirming() or loot == null or ally < 0 or ally >= party.size():
 		return false
 	return loot.receive_from_bag(party[ally], index)
 
 
 func unequip_armor(ally: int) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or ally < 0 or ally >= party.size():
+	if not active or is_confirming() or loot == null or ally < 0 or ally >= party.size():
 		return false
 	return loot.unequip_armor(party[ally])
 
 
 func transfer_potion(source: int, target: int, slot: int = -1) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or source < 0 or source >= party.size() \
+	if not active or is_confirming() or loot == null or source < 0 or source >= party.size() \
 		or target < 0 or target >= party.size():
 		return false
 	return loot.transfer_potion(party[source], party[target], slot)
 
 
 func discard_bag_item(index: int) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null or index < 0 or index >= loot.bag.size():
+	if not active or is_confirming() or loot == null or index < 0 or index >= loot.bag.size():
 		return false
 	loot.bag.remove_at(index)
 	return true
@@ -275,7 +262,7 @@ func can_drop(
 	source_kind: String, source_index: int, source_item: Dictionary,
 	target_kind: String, target_index: int, source_slot: Variant = -1
 ) -> bool:
-	if not active or not maintaining or is_confirming() or loot == null:
+	if not active or is_confirming() or loot == null:
 		return false
 	if source_kind in ["reward", "bag"]:
 		var items: Array[Dictionary] = rewards if source_kind == "reward" else loot.bag
@@ -319,7 +306,7 @@ func apply_drop(
 
 
 func create_drag_payload(owner_id: int, kind: String, index: int, slot: int = -1) -> Variant:
-	if not active or not maintaining or is_confirming() or kind == "weapon":
+	if not active or is_confirming() or kind == "weapon":
 		return null
 	var item: Dictionary = item_at(kind, index, slot)
 	if item.is_empty():
@@ -328,7 +315,7 @@ func create_drag_payload(owner_id: int, kind: String, index: int, slot: int = -1
 
 
 func can_drop_payload(owner_id: int, data: Variant, target_kind: String, target_index: int) -> bool:
-	if not active or not maintaining or is_confirming() or not data is Dictionary \
+	if not active or is_confirming() or not data is Dictionary \
 		or data.get("owner") != owner_id or not data.get("index") is int \
 		or not data.get("kind") is String or not data.get("item") is Dictionary:
 		return false

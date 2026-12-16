@@ -203,7 +203,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 위 [실행 기록](#직접-확인-실행-기록)의 `run`·원본 검토·`accept`/`reject` 흐름을 그대로 쓴다. 첫 사례를 통과하면 변경 영향에 따라 대표 16:9·16:10 해상도를 추가한다. `--capture-dir`은 도우미가 전달한다. 사전 검사는 같은 초기화와 입력을 headless로 실행하고 PNG를 만들지 않는다.
 
-원본은 `reward-overview.png`, `maintenance-selected.png`, `finish-confirmation.png`, `bag-full-notice.png`, `bag-discard-button.png`, `discard-confirmation.png`, `honor-selected.png`, `bag-honor-selected.png`, `edge-cell-tooltip.png`, `card-trimmed-hover.png`다. `honor-selected.png`와 `bag-honor-selected.png`는 최대 수치 `honor_recovery`를 보상 칸과 가방 칸에서 골라 진행 버튼과 정비 종료 확인 다시 켜기 버튼이 화면 안에 있는지 확인한다. `edge-cell-tooltip.png`는 오른쪽 아래 가방 칸의 설명, `card-trimmed-hover.png`는 카드에 장착해 "…"로 줄인 `honor_recovery` 이름의 호버 설명이다(#964). `frames.json`은 캡처별 창·논리 화면 크기와 보이는 라벨의 문구·영역·줄 수를 남긴다. 공간 부족은 가방을 제품 한도까지 채우고 보상 2개를 남겨 재현한다. 확인 창의 취소 기본 선택과 버리기 취소 뒤 아이템 수 보존도 검사한다.
+원본은 `maintenance-overview.png`, `maintenance-selected.png`, `finish-confirmation.png`, `bag-full-notice.png`, `bag-discard-button.png`, `discard-confirmation.png`, `honor-selected.png`, `bag-honor-selected.png`, `edge-cell-tooltip.png`, `card-trimmed-hover.png`다. `honor-selected.png`와 `bag-honor-selected.png`는 최대 수치 `honor_recovery`를 보상 칸과 가방 칸에서 골라 진행 버튼과 정비 종료 확인 다시 켜기 버튼이 화면 안에 있는지 확인한다. `edge-cell-tooltip.png`는 오른쪽 아래 가방 칸의 설명, `card-trimmed-hover.png`는 카드에 장착해 "…"로 줄인 `honor_recovery` 이름의 호버 설명이다(#964). `frames.json`은 캡처별 창·논리 화면 크기와 보이는 라벨의 문구·영역·줄 수를 남긴다. 공간 부족은 가방을 제품 한도까지 채우고 보상 2개를 남겨 재현한다. 확인 창의 취소 기본 선택과 버리기 취소 뒤 아이템 수 보존도 검사한다.
 
 #367부터 각 캡처에서 하단 안내와 진행 버튼의 전체 영역이 논리 화면 안에 있는지 검사한다. `frames.json`의 `footer`는 진행 버튼 영역이다. 글꼴·창 크기를 실제로 적용한 렌더링 사례에서 확인하며 headless 초기화 통과만으로 영역 검사를 완료 처리하지 않는다.
 

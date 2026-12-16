@@ -772,7 +772,7 @@ func _test_skill_icons() -> void:
 	# 새 아군 동작을 NAMES에 추가하면 아이콘도 함께 요구한다.
 	for action: String in CombatActionRules.NAMES:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
-		if action in ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure"]:
+		if action in ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor"]:
 			continue  # 마법사 스킬 아이콘은 별도 요청(dev-request-mage-sheet.md)이라 아직 없다.
 		if action in ["spawn", "pull", "spin", "disengage"]:
 			_check(icon == null, "적 전용 스킬은 아이콘 범위 밖: " + action)
@@ -955,8 +955,8 @@ func _test_passive_slot_and_number_colors() -> void:
 func _test_ability_icons() -> void:
 	const OUTLINE: Color = Color("090b0e")
 	var expected_colors: Array[Color] = [
-		Color("ef4444"), Color("10b981"), Color("fbbf24"),
-		Color("06b6d4"), Color("8b5cf6"), Color("ea0cc1"),
+		Color("be5a64"), Color("8f8d42"), Color("e5a952"),
+		Color("6fb0a8"), Color("7270c8"), Color("9a72aa"),
 	]
 	for index: int in range(CombatUnit.ABILITY_IDS.size()):
 		var ability: CombatUnit.Ability = index as CombatUnit.Ability
@@ -2624,7 +2624,6 @@ func _test_results_and_restart() -> void:
 	_check(turns.round_number == before and hud.end_button.disabled, "전투 종료 입력 잠금")
 	hud.restart_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
-	preparation.continue_button.pressed.emit()
 	preparation.continue_button.pressed.emit()
 	preparation.discard_dialog.confirmed.emit()
 	await process_frame
@@ -4679,8 +4678,8 @@ func _test_action_animations() -> void:
 		_check(actions.busy and battle.has_node("Arrow") and target.hit_points == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
 		_check((battle.get_node("Arrow") as Node2D).position == actor.position + Vector2(
-			8 if side else -8, actor.floor_offset_y - 16),
-			"실제 도트 활의 발밑 기준 출발점과 좌우를 화살에 적용: %s" % side)
+			8 if side else -8, actor.floor_offset_y - 12),
+			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
 		_check(not actions.can_move(actor, Vector2i(2, 4)) and not actions.can_use(actor, "attack")
 			and not await actions.attack(actor, target), "화살 비행 중 중복 입력 거부")
 		while not finished[0]:
