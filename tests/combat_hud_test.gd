@@ -4674,16 +4674,19 @@ func _test_action_animations() -> void:
 		actions.dice = ScriptedDice.new([20 if side else 10, 2], ScriptedDice.attack_sides(actor) + ScriptedDice.damage_sides(actor))
 		var hp: int = target.hit_points
 		finished[0] = false
+		var seen: Dictionary = _watch_arrow(target)
 		_animated_attack(actor, target, finished)
-		_check(actions.busy and battle.has_node("Arrow") and target.hit_points == hp,
+		_check(actions.busy and not battle.has_node("Arrow"),
+			"시위를 당긴 첫 공격 프레임에는 날아가는 화살이 아직 없음: %s" % side)
+		_check(not actions.can_move(actor, Vector2i(2, 4)) and not actions.can_use(actor, "attack")
+			and not await actions.attack(actor, target), "공격 연출 중 중복 입력 거부")
+		_check(await _arrow_released(seen, finished) and seen["busy"] and seen["hp"] == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
 		# 아군 궁수는 공격 그림의 화살 줄(64px 그림 24번째 줄), 풋내기 궁수는 기본 높이에서 쏜다.
 		var arrow_height: float = 16.0 if side else 12.0
-		_check((battle.get_node("Arrow") as Node2D).position == actor.position + Vector2(
+		_check(seen.get("origin") == actor.position + Vector2(
 			8 if side else -8, actor.floor_offset_y - arrow_height),
 			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
-		_check(not actions.can_move(actor, Vector2i(2, 4)) and not actions.can_use(actor, "attack")
-			and not await actions.attack(actor, target), "화살 비행 중 중복 입력 거부")
 		while not finished[0]:
 			await process_frame
 		await process_frame
@@ -4697,8 +4700,9 @@ func _test_action_animations() -> void:
 	battle.call("_update_turn_ui")
 	actions.dice = _dice_for_miss(units[1])
 	finished[0] = false
+	var missed_arrow: Dictionary = _watch_arrow(units[2])
 	_animated_attack(units[1], units[2], finished)
-	_check(battle.has_node("Arrow"), "확정 빗나감에도 화살 비행 표시")
+	_check(await _arrow_released(missed_arrow, finished), "확정 빗나감에도 화살 비행 표시")
 	while not finished[0]:
 		await process_frame
 	_check(units[2].hit_points == units[2].get_max_hit_points() and units[1].action_left == 0,
@@ -4750,13 +4754,16 @@ func _test_action_animations() -> void:
 				saw_impact[0] = true
 				_check(crate.hit_points == 6 and actor.action_left == 1, "상자 연출 생성은 피해·비용 확정 전")
 		battle.map.child_entered_tree.connect(on_impact)
+		var crate_arrow: Dictionary = _watch_arrow(null)
 		battle.call("_unhandled_input", event)
 		battle.call("_unhandled_input", event)
 		var sprite: AnimatedSprite2D = actor.get_node("Sprite") as AnimatedSprite2D
 		_check(actions.busy and actor.facing_left and sprite.animation == &"attack_left"
 			and crate.hit_points == 6, "상자 공격은 방향·공격 자세를 먼저 표시하고 입력을 잠근다")
 		if actor.kind == CombatUnit.Kind.ARCHER:
-			_check(battle.has_node("Arrow"), "궁수의 상자 공격에도 실제 화살이 비행한다")
+			_check(await _arrow_released(crate_arrow, [false]), "궁수의 상자 공격에도 실제 화살이 비행한다")
+		else:
+			battle.child_entered_tree.disconnect(crate_arrow["_callable"])
 		while actions.busy:
 			if battle.map.has_node("PropAnimation"):
 				_check(crate.hit_points == 6 and actor.action_left == 1, "상자 연출 중 판정·비용은 아직 적용하지 않음")
@@ -5015,6 +5022,28 @@ func _test_rock_presentation() -> void:
 func _animated_move(actor: CombatUnit, cell: Vector2i, finished: Array[bool]) -> void:
 	await actions.move_to(actor, cell)
 	finished[0] = true
+
+
+## 날아가는 화살(Arrow)이 전투 장면에 들어오는 순간을 기록한다. 느린 프레임에서는 화살이 프레임 사이에 생겼다 사라질 수 있다.
+func _watch_arrow(target: CombatUnit) -> Dictionary:
+	var seen: Dictionary = {}
+	var on_arrow: Callable = func(node: Node) -> void:
+		if node.name == &"Arrow" and not seen.has("origin"):
+			seen["origin"] = node.get_meta("origin")
+			seen["busy"] = actions.busy
+			seen["hp"] = target.hit_points if target != null else 0
+	battle.child_entered_tree.connect(on_arrow)
+	seen["_callable"] = on_arrow
+	return seen
+
+
+## 화살이 생기거나 공격이 끝날 때까지(최대 2초) 기다리고 감시를 끝낸다. 화살을 봤으면 true다.
+func _arrow_released(seen: Dictionary, finished: Array) -> bool:
+	var deadline: int = Time.get_ticks_msec() + 2000
+	while seen.size() <= 1 and not finished[0] and actions.busy and Time.get_ticks_msec() < deadline:
+		await process_frame
+	battle.child_entered_tree.disconnect(seen["_callable"])
+	return seen.size() > 1
 
 
 func _animated_attack(actor: CombatUnit, target: CombatUnit, finished: Array[bool]) -> void:

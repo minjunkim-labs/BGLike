@@ -8,6 +8,8 @@ extends Node2D
 const PRESENTATION_SPEED: float = 0.7
 const MOVE_STEP_TIME: float = 0.09
 const ARROW_FLIGHT_TIME: float = 0.16
+## 화살을 놓는 시점. 공격 그림 000(시위를 당김)이 12fps로 한 장 보인 뒤 001(쏜 뒤)로 바뀔 때다.
+const ARROW_RELEASE_TIME: float = 1.0 / 12.0
 ## 정의에 arrow_height가 없는 직사 유닛의 화살 출발 높이(발 기준 화면 px).
 const DEFAULT_ARROW_HEIGHT: float = 12.0
 ## 궁수 화살 도트(공용 팔레트, 손으로 찍음, #1014).
@@ -307,6 +309,8 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	if not bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)):
 		await get_tree().create_timer(duration(MELEE_ATTACK_TIME), false).timeout
 		return
+	# 그림 속 화살이 시위를 떠나는 순간에 날아가는 화살을 만든다(000 프레임에는 화살이 아직 활에 있다).
+	await get_tree().create_timer(duration(ARROW_RELEASE_TIME), false).timeout
 	# 오른쪽을 향한 16×5 도트 화살(위아래 대칭). 유닛처럼 0.5배로 그리고, 왼쪽은 회전으로 뒤집힌다.
 	var arrow: Sprite2D = Sprite2D.new()
 	arrow.name = "Arrow"
@@ -317,6 +321,7 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	var arrow_height: float = float(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("arrow_height", DEFAULT_ARROW_HEIGHT))
 	arrow.position = actor.position + Vector2(-8 if actor.facing_left else 8, actor.floor_offset_y - arrow_height)
 	arrow.rotation = (destination - arrow.position).angle()
+	arrow.set_meta("origin", arrow.position)
 	var arrow_host: Node = get_parent() if get_parent() != null else self
 	arrow_host.add_child(arrow)
 	var tween: Tween = create_tween()
