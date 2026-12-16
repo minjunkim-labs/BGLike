@@ -33,6 +33,7 @@ UNIT_MAX_CONTENT = {
 OUTLINE = (9, 11, 14)
 FEET_ROWS = 3  # expand_unit_base.FEET_ROWS
 MAX_LUNGE = 3  # expand_unit_base.py default; larger lunges need a drawn strike frame
+MAX_EDGE_PUSH = 3  # #1014 barbarian and scrap robots 2000 and 3000: their weapons push the feet 3 px in
 RIM_COLOR = (226, 208, 160)
 RIM_UNITS = {"spiderling", "mother_spider", "fog_spider"}
 FRAME_PATHS = {
@@ -103,9 +104,9 @@ class NormalizeUnitsTest(unittest.TestCase):
                     feet = [x for x, y in opaque if y >= PIVOT[1] - FEET_ROWS]
                     center = (min(feet) + max(feet) + 1) / 2
                     lunge = MAX_LUNGE if path.parent.parent.name == "attack" and path.name == "001.png" else 0
-                    if min(xs) > 0 and max(xs) < CANVAS[0] - 1:
-                        # A weapon at the canvas edge pushes the feet off the pivot (expand_unit_base.place_on_pivot).
-                        self.assertLessEqual(abs(center - PIVOT[0]), 1 + lunge, f"feet center: {name}")
+                    # A weapon at the canvas edge pushes the feet off the pivot (expand_unit_base.place_on_pivot).
+                    push = MAX_EDGE_PUSH if min(xs) == 0 or max(xs) == CANVAS[0] - 1 else 0
+                    self.assertLessEqual(abs(center - PIVOT[0]), 1 + lunge + push, f"feet center: {name}")
                 else:
                     center = (min(xs) + max(xs) + 1) / 2
                     # Odd widths and asymmetric edge cleanup can shift the opaque bounds by one pixel.
