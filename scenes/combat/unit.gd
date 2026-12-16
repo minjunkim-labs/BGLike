@@ -48,7 +48,7 @@ const TEAM_ENEMY_COLOR: Color = Color("ef4444")
 ## 상수 배열에서 매번 새로 만들어 돌려주므로 부르는 쪽이 모양을 바꿀 수 없다.
 const FOOT_DIAMOND_POINTS: Array[Vector2] = [Vector2(-9, 0), Vector2(0, -4), Vector2(9, 0), Vector2(0, 4)]
 const FOOT_FILL_ALPHA: float = 0.35
-## 아군 그림은 바닥 대비를 적과 맞추려고 밝혀 그린다(#1003). lift 값은 재질 파일에 있다.
+## 아군 그림 재질. 바닥 대비를 맞추려고 밝힐 수 있다(#1003). 지금 lift는 0이라 원본 색 그대로다(#1014). 값은 재질 파일에 있다.
 const ALLY_ART_MATERIAL: Material = preload("res://scenes/combat/art/ally_unit_art.tres")
 const UNIT_ART_MATERIAL: Material = preload("res://scenes/combat/art/pixel_art.tres")
 const OUTLINE_COLOR: Color = Color("202b35")
@@ -851,7 +851,7 @@ func face_toward(destination: Vector2) -> void:
 		queue_redraw()
 
 
-## 유닛 그림 재질. 아군만 밝힌다(#1003). 잔상도 같은 재질로 그린다.
+## 유닛 그림 재질. 아군은 밝기 조절이 가능한 재질을 쓴다(#1003). 잔상도 같은 재질로 그린다.
 func art_material() -> Material:
 	return ALLY_ART_MATERIAL if is_ally else UNIT_ART_MATERIAL
 

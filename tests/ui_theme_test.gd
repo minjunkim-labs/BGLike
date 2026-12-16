@@ -361,7 +361,7 @@ func _theme() -> Theme:
 	return load(THEME_PATH) as Theme
 
 
-## #1003: 맵 위 HP 막대·발밑 마름모는 초상 띠와 같은 편 색이고, 아군 그림만 밝힌다.
+## #1003: 맵 위 HP 막대·발밑 마름모는 초상 띠와 같은 편 색이다. #1014부터 아군 그림도 밝히지 않고 원본 색으로 그린다.
 func _check_team_colors(battle: Node) -> void:
 	_check(CombatTurnHud.TEAM_ALLY_COLOR == CombatUnit.TEAM_ALLY_COLOR
 		and CombatTurnHud.TEAM_ENEMY_COLOR == CombatUnit.TEAM_ENEMY_COLOR, "초상 띠와 맵 편 색이 같음")
@@ -374,7 +374,7 @@ func _check_team_colors(battle: Node) -> void:
 		var material: ShaderMaterial = sprite.material as ShaderMaterial
 		var value: Variant = material.get_shader_parameter("lift") if material != null else -1.0
 		var lift: float = 0.0 if value == null else float(value)
-		_check(lift > 0.0 if unit.is_ally else is_zero_approx(lift), "아군만 그림을 밝힘: %s lift=%s" % [
+		_check(is_zero_approx(lift), "아군·적 모두 원본 색(lift 0): %s lift=%s" % [
 			unit.get_display_name(), lift])
 		var silhouette: Sprite2D = unit.get("_silhouette")
 		if not unit.is_selected and not unit.is_previewed:
