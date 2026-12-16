@@ -8,6 +8,8 @@ extends Node2D
 const PRESENTATION_SPEED: float = 0.7
 const MOVE_STEP_TIME: float = 0.09
 const ARROW_FLIGHT_TIME: float = 0.16
+## 궁수 화살 도트(공용 팔레트, 손으로 찍음, #1014).
+const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
 ## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다.
@@ -303,12 +305,12 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	if not bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)):
 		await get_tree().create_timer(duration(MELEE_ATTACK_TIME), false).timeout
 		return
-	var arrow: Polygon2D = Polygon2D.new()
+	# 오른쪽을 향한 16×5 도트 화살(위아래 대칭). 유닛처럼 0.5배로 그리고, 왼쪽은 회전으로 뒤집힌다.
+	var arrow: Sprite2D = Sprite2D.new()
 	arrow.name = "Arrow"
-	arrow.polygon = PackedVector2Array([
-		Vector2(-4, -1), Vector2(4, -1), Vector2(4, 1), Vector2(-4, 1)
-	])
-	arrow.color = Color("efe4c8")
+	arrow.texture = ARROW_TEXTURE
+	arrow.scale = Vector2(0.5, 0.5)
+	arrow.material = CombatUnit.UNIT_ART_MATERIAL
 	arrow.z_index = 1
 	arrow.position = actor.position + Vector2(-8 if actor.facing_left else 8, actor.floor_offset_y - 12)
 	arrow.rotation = (destination - arrow.position).angle()
