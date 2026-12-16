@@ -1,0 +1,145 @@
+"""Seam: the CLI of scenes/combat/art/sources/expand_unit_base.py (one base image -> 12 unit frames)."""
+
+import importlib.util
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scenes/combat/art/sources/expand_unit_base.py"
+OUTLINE = (0x09, 0x0B, 0x0E, 255)
+STEEL = (0x7F, 0x8A, 0x9C, 255)
+GOLD = (0xE5, 0xA9, 0x52, 255)
+NAMES = [f"{state}/{direction}/{index:03}" for state in ("idle", "move", "attack")
+         for direction in ("right", "left") for index in range(2)]
+
+
+def figure(colour=STEEL):
+    """A 20x40 body with a gold 'sword' on the right, outlined, off-pivot on a 70x70 canvas."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGBA", (70, 70))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((10, 20, 29, 59), fill=OUTLINE)
+    draw.rectangle((11, 21, 28, 58), fill=colour)
+    draw.rectangle((30, 10, 32, 40), fill=OUTLINE)
+    draw.line((31, 11, 31, 39), fill=GOLD)
+    return image
+
+
+def run(*args):
+    return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=60)
+
+
+@unittest.skipUnless(importlib.util.find_spec("PIL"), "The asset tool requires Pillow")
+class ExpandUnitBaseTest(unittest.TestCase):
+    def test_writes_twelve_frames_on_the_pivot_with_mirrored_left_side(self) -> None:
+        from PIL import Image, ImageOps
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            figure().save(base)
+            result = run(base, "warrior", output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual({str(path.relative_to(output / "warrior"))[:-4] for path in output.rglob("*.png")},
+                             set(NAMES))
+            for name in NAMES:
+                with Image.open(output / "warrior" / f"{name}.png") as frame:
+                    self.assertEqual((frame.size, frame.mode), ((64, 64), "RGBA"), name)
+                    self.assertEqual(frame.getchannel("A").getbbox()[3], 56, name)
+                    if "/right/" in name:
+                        with Image.open(output / "warrior" / f"{name.replace('/right/', '/left/')}.png") as left:
+                            self.assertEqual(ImageOps.mirror(frame).tobytes(), left.tobytes(), name)
+            with Image.open(output / "warrior/idle/right/000.png") as idle, \
+                    Image.open(output / "warrior/attack/right/001.png") as strike:
+                self.assertEqual(idle.getchannel("A").getbbox()[3], 56)
+                feet = [x for x in range(64) if idle.getpixel((x, 55))[3]]
+                self.assertEqual((min(feet) + max(feet) + 1) / 2, 32)
+                self.assertGreater(strike.getchannel("A").getbbox()[2], idle.getchannel("A").getbbox()[2])
+
+    def test_rejects_colours_outside_the_palette_before_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            figure(colour=(1, 2, 3, 255)).save(base)
+            result = run(base, "warrior", output)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("colours outside the unit palette ['#010203']", result.stderr)
+            self.assertFalse(output.exists())
+
+    def test_a_drawn_frame_replaces_the_made_up_one(self) -> None:
+        from PIL import Image, ImageOps
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, drawn, output = (Path(directory) / name for name in ("base.png", "slash.png", "out"))
+            figure().save(base)
+            ImageOps.mirror(figure()).save(drawn)
+            result = run(base, "warrior", output, "--frame", f"attack/1={drawn}")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('"drawn": ["attack/1"]', result.stdout)
+            with Image.open(output / "warrior/attack/right/001.png") as frame:
+                box = frame.getchannel("A").getbbox()
+                self.assertEqual(frame.getpixel((box[0] + 1, 30))[:3], GOLD[:3])
+            fresh = Path(directory) / "fresh"
+            self.assertNotEqual(run(base, "warrior", fresh, "--frame", "jump/0=x.png").returncode, 0)
+            self.assertFalse(fresh.exists())
+
+    def test_odd_feet_width_puts_the_extra_pixel_left_of_the_axis(self) -> None:
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            image = Image.new("RGBA", (70, 70))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((10, 20, 30, 59), fill=OUTLINE)
+            draw.rectangle((11, 21, 29, 58), fill=STEEL)
+            image.save(base)
+            self.assertEqual(run(base, "warrior", output).returncode, 0)
+            with Image.open(output / "warrior/idle/right/000.png") as frame:
+                feet = frame.crop((0, 55, 64, 56)).getchannel("A").getbbox()
+                self.assertEqual((feet[0], feet[2]), (21, 42))
+
+    def test_a_drawn_frame_is_used_where_the_made_up_one_would_not_fit(self) -> None:
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            image = Image.new("RGBA", (70, 70))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((10, 4, 29, 59), fill=OUTLINE)
+            draw.rectangle((11, 5, 28, 58), fill=STEEL)
+            image.save(base)
+            self.assertNotEqual(run(base, "warrior", Path(directory) / "none").returncode, 0)
+            result = run(base, "warrior", output, "--frame", f"move/0={base}")
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_spider_frames_keep_the_top_rim(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            figure().save(base)
+            self.assertEqual(run(base, "mother_spider", output).returncode, 0)
+            for name in NAMES:
+                with Image.open(output / f"mother_spider/{name}.png") as frame:
+                    box = frame.getchannel("A").getbbox()
+                    top = [frame.getpixel((x, box[1])) for x in range(box[0], box[2]) if frame.getpixel((x, box[1]))[3]]
+                    self.assertTrue(top and all(pixel[:3] == (226, 208, 160) for pixel in top), name)
+
+    def test_made_up_frames_differ_from_the_base(self) -> None:
+        from PIL import Image, ImageChops
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            figure().save(base)
+            self.assertEqual(run(base, "warrior", output).returncode, 0)
+            frames = output / "warrior"
+            with Image.open(frames / "idle/right/000.png") as idle:
+                for name in ("idle/right/001.png", "move/right/000.png", "move/right/001.png", "attack/right/000.png"):
+                    with Image.open(frames / name) as other:
+                        self.assertIsNotNone(ImageChops.difference(idle, other).getbbox(), name)
+
+
+if __name__ == "__main__":
+    unittest.main()
