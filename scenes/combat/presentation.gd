@@ -310,7 +310,7 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	])
 	arrow.color = Color("efe4c8")
 	arrow.z_index = 1
-	arrow.position = actor.position + Vector2(-8 if actor.facing_left else 8, actor.floor_offset_y - 16)
+	arrow.position = actor.position + Vector2(-8 if actor.facing_left else 8, actor.floor_offset_y - 12)
 	arrow.rotation = (destination - arrow.position).angle()
 	var arrow_host: Node = get_parent() if get_parent() != null else self
 	arrow_host.add_child(arrow)

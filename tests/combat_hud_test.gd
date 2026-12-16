@@ -4678,8 +4678,8 @@ func _test_action_animations() -> void:
 		_check(actions.busy and battle.has_node("Arrow") and target.hit_points == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
 		_check((battle.get_node("Arrow") as Node2D).position == actor.position + Vector2(
-			8 if side else -8, actor.floor_offset_y - 16),
-			"실제 도트 활의 발밑 기준 출발점과 좌우를 화살에 적용: %s" % side)
+			8 if side else -8, actor.floor_offset_y - 12),
+			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
 		_check(not actions.can_move(actor, Vector2i(2, 4)) and not actions.can_use(actor, "attack")
 			and not await actions.attack(actor, target), "화살 비행 중 중복 입력 거부")
 		while not finished[0]:
