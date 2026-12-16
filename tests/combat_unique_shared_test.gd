@@ -109,7 +109,7 @@ func _run() -> void:
 	_check(loot.unequip_armor(warrior) and CombatLoot.ninth_life_used(loot.bag.back()),
 		"사용됨 방어구를 가방에 보관할 수 있다.")
 	var drops: Array[Dictionary] = []
-	battle.preparation.state.open(loot, battle.party, drops, false, false, true)
+	battle.preparation.state.open(loot, battle.party, drops, false, false)
 	_check(battle.preparation.state.discard_bag_item(loot.bag.size() - 1),
 		"사용됨 방어구를 가방에서 버릴 수 있다.")
 	var pit: Vector2i = archer.cell + Vector2i(1, 0)
