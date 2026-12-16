@@ -139,15 +139,15 @@ class NormalizeUnitSheetTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "sheet.png"
             output = Path(directory) / "frames"
-            command = [sys.executable, str(SOURCES / "normalize_units.py"), str(source), "warrior", str(output)]
+            command = [sys.executable, str(SOURCES / "normalize_units.py"), str(source), "scrap_robot_2000", str(output)]
             sheet.save(source)
             result = subprocess.run(command, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             written = {path: path.read_bytes() for path in output.rglob("*.png")}
             self.assertEqual(len(written), 12)
-            with Image.open(output / "warrior/idle/right/000.png") as frame:
+            with Image.open(output / "scrap_robot_2000/idle/right/000.png") as frame:
                 self.assertEqual(frame.getchannel("A").getbbox(), (4, 0, 60, 56))
-            with Image.open(output / "warrior/idle/right/001.png") as frame:
+            with Image.open(output / "scrap_robot_2000/idle/right/001.png") as frame:
                 self.assertEqual(frame.getchannel("A").getbbox(), (18, 28, 46, 56))
                 self.assertEqual(frame.getpixel((18, 28)), (*OUTLINE, 255))
                 self.assertEqual(frame.getpixel((17, 28))[3], 0)
@@ -163,6 +163,19 @@ class NormalizeUnitSheetTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Frame 2/3 has no opaque pixels after resampling", result.stderr)
             self.assertEqual({path: path.read_bytes() for path in output.rglob("*.png")}, written)
+
+    def test_units_made_from_a_base_refuse_the_old_sheet(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = json.loads((SOURCES / "unit_generation.json").read_text(encoding="utf-8"))
+            base_units = sorted(unit["id"] for unit in manifest["units"] if unit.get("frames_from") == "base")
+            self.assertEqual(base_units, ["archer", "mage", "stone_fairy", "warrior"])
+            for unit_id in base_units:
+                command = [sys.executable, str(SOURCES / "normalize_units.py"),
+                           str(SOURCES / "units" / f"{unit_id}.png"), unit_id, directory]
+                result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+                self.assertNotEqual(result.returncode, 0, unit_id)
+                self.assertIn("expand_unit_base.py", result.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
 
 
 if __name__ == "__main__":
