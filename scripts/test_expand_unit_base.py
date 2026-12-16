@@ -85,6 +85,29 @@ class ExpandUnitBaseTest(unittest.TestCase):
             self.assertNotEqual(run(base, "warrior", fresh, "--frame", "jump/0=x.png").returncode, 0)
             self.assertFalse(fresh.exists())
 
+    def test_base_without_a_full_outline_gets_one_in_every_frame(self) -> None:
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            image = figure()
+            ImageDraw.Draw(image).point((10, 40), fill=STEEL)  # a body colour on the silhouette edge
+            image.save(base)
+            result = run(base, "warrior", output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for name in NAMES:
+                with Image.open(output / "warrior" / f"{name}.png") as frame:
+                    rgba = frame.convert("RGBA")
+                    for y in range(64):
+                        for x in range(64):
+                            if not rgba.getpixel((x, y))[3]:
+                                continue
+                            edge = any(not (0 <= x + dx < 64 and 0 <= y + dy < 64)
+                                       or not rgba.getpixel((x + dx, y + dy))[3]
+                                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                            if edge:
+                                self.assertEqual(rgba.getpixel((x, y)), OUTLINE, f"({x},{y}) of {name}")
+
     def test_odd_feet_width_puts_the_extra_pixel_left_of_the_axis(self) -> None:
         from PIL import Image, ImageDraw
 

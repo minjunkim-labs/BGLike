@@ -40,7 +40,7 @@ PIVOT = (32, 56)
 FEET_ROWS = 3
 HIP = 0.6  # rows in the top 60 % of the content height count as the upper body
 RULES = json.loads((HERE / "unit_generation.json").read_text(encoding="utf-8"))["normalization"]
-MAX_CONTENT = {"spiderling": (48, 30), "stone_fairy": (48, 30), "fog_spider": (60, 50), "mage": (52, 42)}
+MAX_CONTENT = {"spiderling": (48, 30), "stone_fairy": (48, 42), "fog_spider": (60, 50), "mage": (52, 50)}
 STATES = ("idle", "move", "attack")
 
 
@@ -165,9 +165,9 @@ def right_frames(base, args):
     for key, make in made_up.items():
         if key not in frames:  # a drawn frame skips the transform, which may not fit the canvas
             frames[key] = make()
-            outline(frames[key], RULES["resampling"])
-    if args.unit_id in RIM_UNITS:
-        for frame in frames.values():
+    for frame in frames.values():  # the base and drawn frames too, so idle/000 and idle/001 share one edge
+        outline(frame, RULES["resampling"])
+        if args.unit_id in RIM_UNITS:
             add_rim(frame)
     return frames
 

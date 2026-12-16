@@ -64,9 +64,13 @@
       48,
       30
     ],
+    "stone_fairy_max_content": [
+      48,
+      42
+    ],
     "mage_max_content": [
       52,
-      42
+      50
     ],
     "rim": {
       "units": [
@@ -89,6 +93,18 @@
   "units": [
     {
       "id": "warrior",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "create_image_pixflux",
+        "options": "64x64, no background, isometric, south-east, black single-colour outline, basic shading, medium detail, colour image = 16-colour sub-palette of unit_palette.hex",
+        "prompt": "not kept: the v1 description was overwritten when the prompt file moved to v2; v1 asked for a young human warrior in steel plate with a short grey cape and a one-handed sword, cute chibi proportions",
+        "post": "restored from the floor comparison (4x) because the raw file stayed on the generating machine: shrunk to 1x on the grid, kept only pixels that matched on two floors and are in the 32-colour palette, mirrored to face right, cape recoloured to #20222E/#44478E/#7270C8 with the silhouette unchanged",
+        "base_source": "units/warrior-base.png",
+        "frames": "expand_unit_base.py units/warrior-base.png warrior <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -124,6 +140,19 @@
     },
     {
       "id": "archer",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "create_image_pro_flash",
+        "options": "64x64, no background, style_image = warrior base facing right, style_options outline/detail/shading on and colour off, 16-colour palette, max_colors 16",
+        "style_usage": "Match this unit's art style exactly: cute chibi proportions, 1-pixel black outline, cel shading, detail level and brightness.",
+        "prompt": "Same art style and proportions as the reference unit. A cheerful young woman archer with a brown ponytail and a short teal scarf, slate-grey sleeves, brown leather vest, leather boots, holding a curved recurve bow in her forward hand. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
+        "post": "browns raised one step (4a2e26->8a5c38 except the right and bottom outer shadow, 8c5a48->b07848), face orange to skin edc39c with c88e6a jaw line, grey eyes to 20222e, slate cloth raised one step (3a4354->525e75->7f8a9c->b4bcc8); alpha unchanged",
+        "base_source": "units/archer-base.png",
+        "frames": "expand_unit_base.py units/archer-base.png archer <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -287,6 +316,19 @@
     },
     {
       "id": "mage",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "create_image_pro_flash",
+        "options": "64x64, no background, style_image = warrior base facing right, style_options outline/detail/shading on and colour off, 16-colour palette, max_colors 16",
+        "style_usage": "Match this unit's art style exactly: cute chibi proportions, 1-pixel black outline, cel shading, detail level and brightness.",
+        "prompt": "Same art style and proportions as the reference unit, but a smaller and rounder character. A cute small mole-folk surveyor engineer with a round furry face and a pink snout, light tan work coat with a small hood, big brass-rimmed goggles pushed up on the hood, thick leather gloves, dark work boots, holding a short surveying rod with a glowing amber brass head in the forward hand. Bright readable colours. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
+        "post": "feet moved onto the pivot only",
+        "base_source": "units/mage-base.png",
+        "frames": "expand_unit_base.py --strike 4 --lunge 2 units/mage-base.png mage <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -311,6 +353,19 @@
     },
     {
       "id": "stone_fairy",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "create_image_pro_flash",
+        "options": "64x64, no background, style_image = warrior base facing right, style_options outline/detail/shading on and colour off, 15-colour palette of light grey stone, earth, moss and one amber core",
+        "style_usage": "Match this unit's art style exactly: cute chibi proportions, 1-pixel black outline, cel shading, detail level and brightness.",
+        "prompt": "not kept word for word: a tiny squat stone-and-earth summoned creature with a light grey boulder body, small earthen limbs, moss on top and one amber core, in the same style as the reference unit",
+        "post": "none: the generated image is used as it is (its amber glow dots are the eyes)",
+        "base_source": "units/stone_fairy-base.png",
+        "frames": "expand_unit_base.py units/stone_fairy-base.png stone_fairy <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",

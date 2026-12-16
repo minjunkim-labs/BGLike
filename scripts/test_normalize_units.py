@@ -19,11 +19,13 @@ PIVOT = (32, 56)
 MAX_CONTENT = (60, 56)
 UNIT_MAX_CONTENT = {
     "spiderling": (48, 30),
-    "stone_fairy": (48, 30),
+    "stone_fairy": (48, 42),
     "fog_spider": (60, 50),
-    "mage": (52, 42),
+    "mage": (52, 50),
 }
 OUTLINE = (9, 11, 14)
+FEET_ROWS = 3  # expand_unit_base.FEET_ROWS
+MAX_LUNGE = 3  # expand_unit_base.py default; larger lunges need a drawn strike frame
 RIM_COLOR = (226, 208, 160)
 RIM_UNITS = {"spiderling", "mother_spider", "fog_spider"}
 FRAME_PATHS = {
@@ -48,6 +50,7 @@ class NormalizeUnitsTest(unittest.TestCase):
         manifest = json.loads(data)
         cls.normalization = manifest["normalization"]
         cls.unit_ids = [unit["id"] for unit in manifest["units"]]
+        cls.base_units = {unit["id"] for unit in manifest["units"] if unit.get("frames_from") == "base"}
         cls.frames = {}
         for unit_id in cls.unit_ids:
             if not re.fullmatch(r"[a-z0-9_]+", unit_id):
@@ -68,6 +71,7 @@ class NormalizeUnitsTest(unittest.TestCase):
         self.assertEqual(tuple(self.normalization["pivot"]), PIVOT)
         self.assertEqual(tuple(self.normalization["max_content"]), MAX_CONTENT)
         self.assertEqual(tuple(self.normalization["spiderling_max_content"]), UNIT_MAX_CONTENT["spiderling"])
+        self.assertEqual(tuple(self.normalization["stone_fairy_max_content"]), UNIT_MAX_CONTENT["stone_fairy"])
         self.assertEqual(tuple(self.normalization["fog_spider_max_content"]), UNIT_MAX_CONTENT["fog_spider"])
         self.assertEqual(tuple(self.normalization["mage_max_content"]), UNIT_MAX_CONTENT["mage"])
         resampling = self.normalization["resampling"]
@@ -88,9 +92,17 @@ class NormalizeUnitsTest(unittest.TestCase):
                 self.assertEqual(max(ys) + 1, PIVOT[1], f"foot row: {name}")
                 self.assertLessEqual(max(xs) - min(xs) + 1, max_width, f"content width: {name}")
                 self.assertLessEqual(max(ys) - min(ys) + 1, max_height, f"content height: {name}")
-                center = (min(xs) + max(xs) + 1) / 2
-                # Odd widths and asymmetric edge cleanup can shift the opaque bounds by one pixel.
-                self.assertLessEqual(abs(center - PIVOT[0]), 1, f"horizontal center: {name}")
+                if unit_id in self.base_units:
+                    # expand_unit_base.py puts the feet, not the bounds, on the pivot (#1016); capes and weapons
+                    # stick out to one side. The strike frame moves the whole body forward by its lunge.
+                    feet = [x for x, y in opaque if y >= PIVOT[1] - FEET_ROWS]
+                    center = (min(feet) + max(feet) + 1) / 2
+                    lunge = MAX_LUNGE if path.parent.parent.name == "attack" and path.name == "001.png" else 0
+                    self.assertLessEqual(abs(center - PIVOT[0]), 1 + lunge, f"feet center: {name}")
+                else:
+                    center = (min(xs) + max(xs) + 1) / 2
+                    # Odd widths and asymmetric edge cleanup can shift the opaque bounds by one pixel.
+                    self.assertLessEqual(abs(center - PIVOT[0]), 1, f"horizontal center: {name}")
                 for y, row in enumerate(rows):
                     for x, (r, g, b, a) in enumerate(row):
                         if not a:

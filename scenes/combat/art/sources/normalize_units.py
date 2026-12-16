@@ -74,12 +74,14 @@ for row in range(3):
         if bounds is None:
             raise ValueError(f"Empty frame {row}/{column}")
         contents.append(slot.crop(bounds))
-if args.unit_id in ("spiderling", "stone_fairy"):
+if args.unit_id == "spiderling":
     width, height = 48, 30
+elif args.unit_id == "stone_fairy":
+    width, height = 48, 42
 elif args.unit_id == "fog_spider":
     width, height = 60, 50
 elif args.unit_id == "mage":
-    width, height = 52, 42
+    width, height = 52, 50
 else:
     width, height = 60, 56
 scale = min(width / max(frame.width for frame in contents),
