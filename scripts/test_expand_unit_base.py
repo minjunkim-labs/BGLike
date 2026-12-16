@@ -81,7 +81,22 @@ class ExpandUnitBaseTest(unittest.TestCase):
             with Image.open(output / "warrior/attack/right/001.png") as frame:
                 box = frame.getchannel("A").getbbox()
                 self.assertEqual(frame.getpixel((box[0] + 1, 30))[:3], GOLD[:3])
-            self.assertNotEqual(run(base, "warrior", output, "--frame", "jump/0=x.png").returncode, 0)
+            fresh = Path(directory) / "fresh"
+            self.assertNotEqual(run(base, "warrior", fresh, "--frame", "jump/0=x.png").returncode, 0)
+            self.assertFalse(fresh.exists())
+
+    def test_made_up_frames_differ_from_the_base(self) -> None:
+        from PIL import Image, ImageChops
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            figure().save(base)
+            self.assertEqual(run(base, "warrior", output).returncode, 0)
+            frames = output / "warrior"
+            with Image.open(frames / "idle/right/000.png") as idle:
+                for name in ("idle/right/001.png", "move/right/000.png", "move/right/001.png", "attack/right/000.png"):
+                    with Image.open(frames / name) as other:
+                        self.assertIsNotNone(ImageChops.difference(idle, other).getbbox(), name)
 
 
 if __name__ == "__main__":
