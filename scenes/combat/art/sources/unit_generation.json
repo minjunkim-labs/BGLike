@@ -127,7 +127,21 @@
         "prompt": "not kept: the v1 description was overwritten when the prompt file moved to v2; v1 asked for a young human warrior in steel plate with a short grey cape and a one-handed sword, cute chibi proportions",
         "post": "restored from the floor comparison (4x) because the raw file stayed on the generating machine: shrunk to 1x on the grid, kept only pixels that matched on two floors and are in the 32-colour palette, mirrored to face right, cape recoloured to #20222E/#44478E/#7270C8 with the silhouette unchanged",
         "base_source": "units/warrior-base.png",
-        "frames": "expand_unit_base.py units/warrior-base.png warrior <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py units/warrior-base.png warrior <units> --frame move/0=units/warrior-move0.png --frame move/1=units/warrior-move1.png --frame attack/0=units/warrior-attack0.png --frame attack/1=units/warrior-attack1.png; idle is a script transform, move and attack are the drawn frames, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-16",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "warrior idle/right/000.png",
+          "direction": "south-east",
+          "subject": "a chibi warrior with a one-handed sword in the right hand and a navy blue cape and a round silver helmet",
+          "start_pose": "standing upright, sword held upright in the right hand",
+          "walk": "walking in place, feet step clearly with alternating legs, cape sways; keep the same character, helmet and proportions; feet step clearly; keep facing south-east",
+          "attack": "raises the one-handed sword with the right hand and slashes it down, then recovers; keep facing south-east the whole time, body does not turn, small short slash trail inside the canvas",
+          "picked": "move 0 = walk 7, move 1 = walk 3, attack 0 = attack 1, attack 1 = attack 7 (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -175,7 +189,21 @@
         "prompt": "Same art style and proportions as the reference unit. A cheerful young woman archer with a brown ponytail and a short teal scarf, slate-grey sleeves, brown leather vest, leather boots, holding a curved recurve bow in her forward hand. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
         "post": "browns raised one step (4a2e26->8a5c38 except the right and bottom outer shadow, 8c5a48->b07848), face orange to skin edc39c with c88e6a jaw line, grey eyes to 20222e, slate cloth raised one step (3a4354->525e75->7f8a9c->b4bcc8); alpha unchanged",
         "base_source": "units/archer-base.png",
-        "frames": "expand_unit_base.py units/archer-base.png archer <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py units/archer-base.png archer <units> --frame move/0=units/archer-move0.png --frame move/1=units/archer-move1.png --frame attack/0=units/archer-attack0.png --frame attack/1=units/archer-attack1.png; idle is a script transform, move and attack are the drawn frames, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-16",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "archer idle/right/000.png",
+          "direction": "east",
+          "subject": "a chibi archer girl with a brown ponytail, holding a wooden bow, quiver on the back",
+          "start_pose": "standing, holding the bow lowered in front",
+          "walk": "walking in place holding the bow, feet step clearly with alternating legs; keep the same character and proportions; keep facing right (east)",
+          "attack": "raises the bow, draws the bowstring back, then releases and shoots an arrow forward to the right, then lowers the bow; body keeps facing right (east) the whole time and does not turn; keep the same character and proportions",
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 2 (full draw), attack 1 = attack 6 (after the shot) (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
