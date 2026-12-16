@@ -1,0 +1,237 @@
+"""Expand one right-facing unit base image into the 12 BGLike unit frames. Requires Pillow.
+
+usage: python3 expand_unit_base.py BASE.png UNIT_ID OUT_DIR [--frame STATE/INDEX=PNG ...]
+       [--breath N] [--bob N] [--lean N] [--windup N] [--strike N] [--lunge N]
+
+BASE.png is one standing pose that faces right (east or south-east), drawn on a 64x64 pixel grid with the
+unit palette (for example a PixelLab output). The script writes
+OUT_DIR/UNIT_ID/{idle,move,attack}/{right,left}/{000,001}.png (docs/design/pixel-art.md 「파일과 위치」):
+
+- idle/000   the base.          idle/001   upper body BREATH px lower (breathing).
+- move/000   upper body BOB px higher and LEAN px forward.   move/001   upper body BOB px lower.
+- attack/000 upper body tilted WINDUP px back (wind-up).    attack/001 upper body tilted STRIKE px forward,
+             whole body LUNGE px forward (strike).
+- left/*     the horizontal mirror of right/*. The mirror axis is x = 32, the pivot, so the feet stay in place.
+
+The legs never move: walking legs and a real sword swing need new drawings (PixelLab animation or hand work).
+Give such drawings with --frame move/0=walk_a.png (right-facing, same pixel grid); they replace the made-up
+frame, get the same feet placement and checks, and are mirrored to the left like the rest.
+The base is placed with its feet pivot on (32, 56): the lowest opaque row becomes row 55 and the middle of the
+bottom rows becomes x = 32. Every frame is checked (64x64, alpha 0 or 255, content size, feet row, at most 16
+colours over the 12 frames, every colour in the unit palette, outline colour present). Nothing is written if a
+check fails.
+"""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from PIL import Image, ImageOps
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from pixel_rules import outline  # noqa: E402
+
+CANVAS = 64
+PIVOT = (32, 56)
+FEET_ROWS = 3
+HIP = 0.6  # rows in the top 60 % of the content height count as the upper body
+RULES = json.loads((HERE / "unit_generation.json").read_text(encoding="utf-8"))["normalization"]
+MAX_CONTENT = {"spiderling": (48, 30), "stone_fairy": (48, 30), "fog_spider": (60, 50), "mage": (52, 42)}
+STATES = ("idle", "move", "attack")
+
+
+def read_palette(path):
+    colours = []
+    for line in path.read_text(encoding="utf-8").split():
+        value = line.strip().lstrip("#")
+        colours.append(tuple(int(value[i:i + 2], 16) for i in (0, 2, 4)))
+    return set(colours)
+
+
+def binary_alpha(image):
+    image = image.convert("RGBA")
+    image.putalpha(image.getchannel("A").point(lambda value: 255 if value >= 128 else 0))
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            if pixels[x, y][3] == 0:
+                pixels[x, y] = (0, 0, 0, 0)
+    return image
+
+
+def place_on_pivot(image):
+    """Crop to the opaque pixels and put the feet on the pivot: bottom row on 55, bottom-rows middle on x = 32."""
+    box = image.getchannel("A").getbbox()
+    if box is None:
+        raise ValueError("The base image has no opaque pixels")
+    content = image.crop(box)
+    alpha = content.getchannel("A")
+    columns = [x for y in range(max(0, content.height - FEET_ROWS), content.height)
+               for x in range(content.width) if alpha.getpixel((x, y))]
+    feet_middle = (min(columns) + max(columns) + 1) / 2
+    left = round(PIVOT[0] - feet_middle)
+    top = PIVOT[1] - content.height
+    if left < 0 or top < 0 or left + content.width > CANVAS:
+        raise ValueError(f"The base does not fit the {CANVAS}x{CANVAS} canvas with its feet on the pivot")
+    frame = Image.new("RGBA", (CANVAS, CANVAS))
+    frame.alpha_composite(content, (left, top))
+    return frame
+
+
+def upper_body(frame):
+    box = frame.getchannel("A").getbbox()
+    top, bottom = box[1], box[3]
+    return top, top + round((bottom - top) * HIP)
+
+
+def shift_rows(frame, offsets):
+    """offsets maps a row to (dx, dy); every other row stays. A row moved onto another row replaces it."""
+    result = frame.copy()
+    for y in offsets:
+        for x in range(CANVAS):
+            result.putpixel((x, y), (0, 0, 0, 0))
+    order = sorted(offsets, reverse=any(dy > 0 for _, dy in offsets.values()))
+    for y in order:
+        dx, dy = offsets[y]
+        row = frame.crop((0, y, CANVAS, y + 1))
+        if row.getbbox() is None:
+            continue
+        box = row.getbbox()
+        if box[0] + dx < 0 or box[2] + dx > CANVAS or not 0 <= y + dy < CANVAS:
+            raise ValueError(f"Row {y} leaves the canvas after moving by ({dx}, {dy})")
+        clear = Image.new("RGBA", (CANVAS, 1))
+        result.paste(clear, (0, y + dy))
+        result.alpha_composite(row, (dx, y + dy))
+    return result
+
+
+def raise_upper(frame, amount):
+    """Upper body amount px up; the hip row is repeated so the body stays joined."""
+    top, hip = upper_body(frame)
+    offsets = {y: (0, -amount) for y in range(top, hip)}
+    result = shift_rows(frame, offsets)
+    row = frame.crop((0, hip - 1, CANVAS, hip))
+    for y in range(hip - amount, hip):
+        result.paste(Image.new("RGBA", (CANVAS, 1)), (0, y))
+        result.alpha_composite(row, (0, y))
+    return result
+
+
+def lower_upper(frame, amount):
+    """Upper body amount px down, over the top rows of the legs (the body squashes)."""
+    top, hip = upper_body(frame)
+    return shift_rows(frame, {y: (0, amount) for y in range(top, hip)})
+
+
+def tilt_upper(frame, amount):
+    """Shear the upper body: the top row moves amount px along x, the hip row stays."""
+    top, hip = upper_body(frame)
+    span = max(1, hip - top)
+    return shift_rows(frame, {y: (round(amount * (hip - y) / span), 0) for y in range(top, hip)})
+
+
+def translate(frame, dx):
+    result = Image.new("RGBA", (CANVAS, CANVAS))
+    box = frame.getchannel("A").getbbox()
+    if box[0] + dx < 0 or box[2] + dx > CANVAS:
+        raise ValueError(f"The frame leaves the canvas after moving by {dx}")
+    result.alpha_composite(frame, (dx, 0))
+    return result
+
+
+def right_frames(base, args):
+    frames = {
+        ("idle", 0): base,
+        ("idle", 1): lower_upper(base, args.breath),
+        ("move", 0): tilt_upper(raise_upper(base, args.bob), args.lean),
+        ("move", 1): lower_upper(base, args.bob),
+        ("attack", 0): tilt_upper(base, -args.windup),
+        ("attack", 1): translate(tilt_upper(base, args.strike), args.lunge),
+    }
+    for frame in frames.values():
+        if frame is not base:
+            outline(frame, RULES["resampling"])
+    for key, path in args.frame.items():
+        frames[key] = place_on_pivot(binary_alpha(Image.open(path)))
+    return frames
+
+
+def frame_override(text):
+    """STATE/INDEX=PATH, for example attack/1=slash.png."""
+    name, separator, path = text.partition("=")
+    state, _, index = name.partition("/")
+    if not separator or state not in STATES or index not in ("0", "1"):
+        raise argparse.ArgumentTypeError(f"expected STATE/INDEX=PNG with STATE in {STATES} and INDEX 0 or 1: {text!r}")
+    return (state, int(index)), Path(path)
+
+
+def check(frames, unit_id, palette):
+    problems = []
+    max_width, max_height = MAX_CONTENT.get(unit_id, tuple(RULES["max_content"]))
+    outline_colour = tuple(RULES["resampling"]["outline"])
+    colours = set()
+    for name, frame in frames.items():
+        if frame.size != (CANVAS, CANVAS) or frame.mode != "RGBA":
+            problems.append(f"{name}: not a {CANVAS}x{CANVAS} RGBA image")
+            continue
+        alpha = frame.getchannel("A")
+        if any(count for value, count in enumerate(alpha.histogram()) if value not in (0, 255)):
+            problems.append(f"{name}: alpha other than 0 and 255")
+        box = alpha.getbbox()
+        if box[3] != PIVOT[1]:
+            problems.append(f"{name}: lowest opaque row is {box[3] - 1}, not {PIVOT[1] - 1}")
+        if box[2] - box[0] > max_width or box[3] - box[1] > max_height:
+            problems.append(f"{name}: content {box[2] - box[0]}x{box[3] - box[1]} exceeds {max_width}x{max_height}")
+        used = {pixel[:3] for _, pixel in frame.getcolors(CANVAS * CANVAS) if pixel[3]}
+        outside = sorted("#%02x%02x%02x" % colour for colour in used - palette)
+        if outside:
+            problems.append(f"{name}: colours outside the unit palette {outside}")
+        if outline_colour not in used:
+            problems.append(f"{name}: no outline colour")
+        colours |= used
+    if len(colours) > RULES["resampling"]["max_colours"]:
+        problems.append(f"{len(colours)} colours over the 12 frames, more than {RULES['resampling']['max_colours']}")
+    return problems, len(colours)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("base", type=Path)
+    parser.add_argument("unit_id")
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--palette", type=Path, default=HERE / "palettes/unit_palette.hex")
+    parser.add_argument("--frame", type=frame_override, action="append", default=[],
+                        help="a drawn right-facing frame that replaces a made-up one, as STATE/INDEX=PNG")
+    parser.add_argument("--breath", type=int, default=1, help="breathing drop of the idle frame in px")
+    parser.add_argument("--bob", type=int, default=2, help="step height of the move frames in px")
+    parser.add_argument("--lean", type=int, default=1, help="forward lean of the step frame in px")
+    parser.add_argument("--windup", type=int, default=3, help="backward tilt of the wind-up frame in px")
+    parser.add_argument("--strike", type=int, default=6, help="forward tilt of the strike frame in px")
+    parser.add_argument("--lunge", type=int, default=3, help="forward move of the whole body in the strike in px")
+    args = parser.parse_args()
+    args.frame = dict(args.frame)
+    if not args.unit_id.replace("_", "").isalnum() or not args.unit_id.islower():
+        parser.error(f"invalid unit id {args.unit_id!r}")
+    base = place_on_pivot(binary_alpha(Image.open(args.base)))
+    frames = {}
+    for (state, index), frame in right_frames(base, args).items():
+        frames[f"{state}/right/{index:03}"] = frame
+        frames[f"{state}/left/{index:03}"] = ImageOps.mirror(frame)
+    problems, colour_count = check(frames, args.unit_id, read_palette(args.palette))
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    for name, frame in frames.items():
+        path = args.destination / args.unit_id / f"{name}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.save(path)
+    print(json.dumps({"unit_id": args.unit_id, "frames": len(frames), "colours": colour_count,
+                      "canvas": [CANVAS, CANVAS], "pivot": list(PIVOT),
+                      "drawn": sorted(f"{state}/{index}" for state, index in args.frame),
+                      "moves": {key: getattr(args, key) for key in ("breath", "bob", "lean", "windup", "strike", "lunge")}}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
