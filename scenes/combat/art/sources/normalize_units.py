@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from PIL import Image
+from expand_unit_base import MAX_CONTENT
 from pixel_rules import apply_palette, clean_orphans, majority_resample, outline
 from unit_rim import RIM_COLOR, RIM_UNITS, rim_pixels
 
@@ -78,16 +79,7 @@ for row in range(3):
         if bounds is None:
             raise ValueError(f"Empty frame {row}/{column}")
         contents.append(slot.crop(bounds))
-if args.unit_id == "spiderling":
-    width, height = 48, 30
-elif args.unit_id == "stone_fairy":
-    width, height = 48, 42
-elif args.unit_id == "fog_spider":
-    width, height = 60, 50
-elif args.unit_id == "mage":
-    width, height = 52, 50
-else:
-    width, height = 60, 56
+width, height = MAX_CONTENT.get(args.unit_id, tuple(GENERATION["normalization"]["max_content"]))
 scale = min(width / max(frame.width for frame in contents),
             height / max(frame.height for frame in contents))
 frames = []

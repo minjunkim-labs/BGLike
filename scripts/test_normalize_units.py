@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,10 +19,16 @@ CANVAS = (64, 64)
 PIVOT = (32, 56)
 MAX_CONTENT = (60, 56)
 UNIT_MAX_CONTENT = {
-    "spiderling": (48, 30),
+    "spiderling": (32, 27),
     "stone_fairy": (48, 42),
-    "fog_spider": (60, 50),
+    "fog_spider": (51, 48),
     "mage": (52, 50),
+    "mother_spider": (52, 46),
+    "novice_barbarian": (45, 54),
+    "novice_archer": (33, 52),
+    "scrap_robot_1000": (42, 42),
+    "scrap_robot_2000": (48, 54),
+    "scrap_robot_3000": (54, 54),
 }
 OUTLINE = (9, 11, 14)
 FEET_ROWS = 3  # expand_unit_base.FEET_ROWS
@@ -70,10 +77,8 @@ class NormalizeUnitsTest(unittest.TestCase):
         self.assertEqual(tuple(self.normalization["canvas"]), CANVAS)
         self.assertEqual(tuple(self.normalization["pivot"]), PIVOT)
         self.assertEqual(tuple(self.normalization["max_content"]), MAX_CONTENT)
-        self.assertEqual(tuple(self.normalization["spiderling_max_content"]), UNIT_MAX_CONTENT["spiderling"])
-        self.assertEqual(tuple(self.normalization["stone_fairy_max_content"]), UNIT_MAX_CONTENT["stone_fairy"])
-        self.assertEqual(tuple(self.normalization["fog_spider_max_content"]), UNIT_MAX_CONTENT["fog_spider"])
-        self.assertEqual(tuple(self.normalization["mage_max_content"]), UNIT_MAX_CONTENT["mage"])
+        for unit_id, limit in UNIT_MAX_CONTENT.items():
+            self.assertEqual(tuple(self.normalization[f"{unit_id}_max_content"]), limit, unit_id)
         resampling = self.normalization["resampling"]
         self.assertEqual(tuple(resampling["outline"]), OUTLINE)
         self.assertEqual(resampling["max_colours"], 16)
@@ -98,7 +103,9 @@ class NormalizeUnitsTest(unittest.TestCase):
                     feet = [x for x, y in opaque if y >= PIVOT[1] - FEET_ROWS]
                     center = (min(feet) + max(feet) + 1) / 2
                     lunge = MAX_LUNGE if path.parent.parent.name == "attack" and path.name == "001.png" else 0
-                    self.assertLessEqual(abs(center - PIVOT[0]), 1 + lunge, f"feet center: {name}")
+                    if min(xs) > 0 and max(xs) < CANVAS[0] - 1:
+                        # A weapon at the canvas edge pushes the feet off the pivot (expand_unit_base.place_on_pivot).
+                        self.assertLessEqual(abs(center - PIVOT[0]), 1 + lunge, f"feet center: {name}")
                 else:
                     center = (min(xs) + max(xs) + 1) / 2
                     # Odd widths and asymmetric edge cleanup can shift the opaque bounds by one pixel.
@@ -118,7 +125,8 @@ class NormalizeUnitsTest(unittest.TestCase):
             if unit_id in RIM_UNITS:
                 colours.discard(RIM_COLOR)
             self.assertLessEqual(len(colours), 16, unit_id)
-            for pin in resampling["pins"].get(unit_id, []):
+            # Pins are accents of the old sheet normalization; base images keep their own colours.
+            for pin in [] if unit_id in self.base_units else resampling["pins"].get(unit_id, []):
                 self.assertIn(tuple(pin), colours, f"pinned accent survives in {unit_id}")
 
 
@@ -139,15 +147,26 @@ class NormalizeUnitSheetTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "sheet.png"
             output = Path(directory) / "frames"
-            command = [sys.executable, str(SOURCES / "normalize_units.py"), str(source), "scrap_robot_2000", str(output)]
+            # Every unit now ships frames from a base image, so the sheet path runs on a copy whose manifest
+            # treats warrior as a sheet unit again.
+            tools = Path(directory) / "tools"
+            tools.mkdir()
+            for name in ("normalize_units.py", "expand_unit_base.py", "pixel_rules.py", "unit_rim.py"):
+                shutil.copy(SOURCES / name, tools / name)
+            manifest = json.loads((SOURCES / "unit_generation.json").read_text(encoding="utf-8"))
+            for unit in manifest["units"]:
+                if unit["id"] == "warrior":
+                    del unit["frames_from"]
+            (tools / "unit_generation.json").write_text(json.dumps(manifest), encoding="utf-8")
+            command = [sys.executable, str(tools / "normalize_units.py"), str(source), "warrior", str(output)]
             sheet.save(source)
             result = subprocess.run(command, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             written = {path: path.read_bytes() for path in output.rglob("*.png")}
             self.assertEqual(len(written), 12)
-            with Image.open(output / "scrap_robot_2000/idle/right/000.png") as frame:
+            with Image.open(output / "warrior/idle/right/000.png") as frame:
                 self.assertEqual(frame.getchannel("A").getbbox(), (4, 0, 60, 56))
-            with Image.open(output / "scrap_robot_2000/idle/right/001.png") as frame:
+            with Image.open(output / "warrior/idle/right/001.png") as frame:
                 self.assertEqual(frame.getchannel("A").getbbox(), (18, 28, 46, 56))
                 self.assertEqual(frame.getpixel((18, 28)), (*OUTLINE, 255))
                 self.assertEqual(frame.getpixel((17, 28))[3], 0)
@@ -168,7 +187,7 @@ class NormalizeUnitSheetTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             manifest = json.loads((SOURCES / "unit_generation.json").read_text(encoding="utf-8"))
             base_units = sorted(unit["id"] for unit in manifest["units"] if unit.get("frames_from") == "base")
-            self.assertEqual(base_units, ["archer", "mage", "stone_fairy", "warrior"])
+            self.assertEqual(base_units, sorted(unit["id"] for unit in manifest["units"]))
             for unit_id in base_units:
                 command = [sys.executable, str(SOURCES / "normalize_units.py"),
                            str(SOURCES / "units" / f"{unit_id}.png"), unit_id, directory]

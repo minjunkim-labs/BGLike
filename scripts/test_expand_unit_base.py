@@ -142,13 +142,32 @@ class ExpandUnitBaseTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             base, output = Path(directory) / "base.png", Path(directory) / "out"
-            figure().save(base)
-            self.assertEqual(run(base, "mother_spider", output).returncode, 0)
+            figure().crop((0, 25, 70, 70)).save(base)  # 35 px high, inside the mother spider's 46
+            result = run(base, "mother_spider", output)
+            self.assertEqual(result.returncode, 0, result.stderr)
             for name in NAMES:
                 with Image.open(output / f"mother_spider/{name}.png") as frame:
                     box = frame.getchannel("A").getbbox()
                     top = [frame.getpixel((x, box[1])) for x in range(box[0], box[2]) if frame.getpixel((x, box[1]))[3]]
                     self.assertTrue(top and all(pixel[:3] == (226, 208, 160) for pixel in top), name)
+
+    def test_a_weapon_past_the_canvas_edge_pushes_the_figure_back_in(self) -> None:
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            image = Image.new("RGBA", (70, 70))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((4, 20, 23, 59), fill=OUTLINE)  # 20 px body: its feet middle would sit on x = 32
+            draw.rectangle((5, 21, 22, 58), fill=STEEL)
+            draw.rectangle((24, 20, 59, 22), fill=OUTLINE)  # a 36 px axe: 22 + 56 = 78, 14 px past the edge
+            image.save(base)
+            result = run(base, "warrior", output, "--strike", "0", "--lunge", "0", "--lean", "0")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with Image.open(output / "warrior/idle/right/000.png") as frame:
+                self.assertEqual(frame.getchannel("A").getbbox(), (8, 16, 64, 56))
+                feet = frame.crop((0, 55, 64, 56)).getchannel("A").getbbox()
+                self.assertEqual((feet[0], feet[2]), (8, 28))  # the feet move left by the overflow
 
     def test_made_up_frames_differ_from_the_base(self) -> None:
         from PIL import Image, ImageChops
