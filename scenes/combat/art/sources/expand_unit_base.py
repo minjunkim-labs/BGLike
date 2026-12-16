@@ -71,7 +71,7 @@ def place_on_pivot(image):
     columns = [x for y in range(max(0, content.height - FEET_ROWS), content.height)
                for x in range(content.width) if alpha.getpixel((x, y))]
     feet_middle = (min(columns) + max(columns) + 1) / 2
-    left = math.floor(PIVOT[0] - feet_middle)  # odd feet widths sit 1 px left of the axis on both sides
+    left = math.floor(PIVOT[0] - feet_middle)  # odd widths: extra pixel left of x = 32 in right frames, right of it in left frames
     top = PIVOT[1] - content.height
     if left < 0 or top < 0 or left + content.width > CANVAS:
         raise ValueError(f"The base does not fit the {CANVAS}x{CANVAS} canvas with its feet on the pivot")

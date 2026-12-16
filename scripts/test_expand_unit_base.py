@@ -85,6 +85,21 @@ class ExpandUnitBaseTest(unittest.TestCase):
             self.assertNotEqual(run(base, "warrior", fresh, "--frame", "jump/0=x.png").returncode, 0)
             self.assertFalse(fresh.exists())
 
+    def test_odd_feet_width_puts_the_extra_pixel_left_of_the_axis(self) -> None:
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            image = Image.new("RGBA", (70, 70))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((10, 20, 30, 59), fill=OUTLINE)
+            draw.rectangle((11, 21, 29, 58), fill=STEEL)
+            image.save(base)
+            self.assertEqual(run(base, "warrior", output).returncode, 0)
+            with Image.open(output / "warrior/idle/right/000.png") as frame:
+                feet = frame.crop((0, 55, 64, 56)).getchannel("A").getbbox()
+                self.assertEqual((feet[0], feet[2]), (21, 42))
+
     def test_made_up_frames_differ_from_the_base(self) -> None:
         from PIL import Image, ImageChops
 
