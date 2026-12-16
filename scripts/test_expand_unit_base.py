@@ -100,6 +100,33 @@ class ExpandUnitBaseTest(unittest.TestCase):
                 feet = frame.crop((0, 55, 64, 56)).getchannel("A").getbbox()
                 self.assertEqual((feet[0], feet[2]), (21, 42))
 
+    def test_a_drawn_frame_is_used_where_the_made_up_one_would_not_fit(self) -> None:
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            image = Image.new("RGBA", (70, 70))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((10, 4, 29, 59), fill=OUTLINE)
+            draw.rectangle((11, 5, 28, 58), fill=STEEL)
+            image.save(base)
+            self.assertNotEqual(run(base, "warrior", Path(directory) / "none").returncode, 0)
+            result = run(base, "warrior", output, "--frame", f"move/0={base}")
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_spider_frames_keep_the_top_rim(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            figure().save(base)
+            self.assertEqual(run(base, "mother_spider", output).returncode, 0)
+            for name in NAMES:
+                with Image.open(output / f"mother_spider/{name}.png") as frame:
+                    box = frame.getchannel("A").getbbox()
+                    top = [frame.getpixel((x, box[1])) for x in range(box[0], box[2]) if frame.getpixel((x, box[1]))[3]]
+                    self.assertTrue(top and all(pixel[:3] == (226, 208, 160) for pixel in top), name)
+
     def test_made_up_frames_differ_from_the_base(self) -> None:
         from PIL import Image, ImageChops
 

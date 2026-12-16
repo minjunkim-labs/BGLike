@@ -32,6 +32,7 @@ from PIL import Image, ImageOps
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from pixel_rules import outline  # noqa: E402
+from unit_rim import RIM_COLOR, RIM_UNITS, rim_pixels  # noqa: E402
 
 CANVAS = 64
 PIVOT = (32, 56)
@@ -141,20 +142,32 @@ def translate(frame, dx):
     return result
 
 
+def add_rim(frame):
+    """Paint the 1px top rim that dark spider units need (unit_rim.py), as normalize_units.py does."""
+    alpha = frame.getchannel("A")
+    rows = [[alpha.getpixel((x, y)) for x in range(CANVAS)] for y in range(CANVAS)]
+    for x, y in rim_pixels(rows):
+        frame.putpixel((x, y), (*RIM_COLOR, 255))
+
+
 def right_frames(base, args):
-    frames = {
-        ("idle", 0): base,
-        ("idle", 1): lower_upper(base, args.breath),
-        ("move", 0): tilt_upper(raise_upper(base, args.bob), args.lean),
-        ("move", 1): lower_upper(base, args.bob),
-        ("attack", 0): tilt_upper(base, -args.windup),
-        ("attack", 1): translate(tilt_upper(base, args.strike), args.lunge),
+    made_up = {
+        ("idle", 1): lambda: lower_upper(base, args.breath),
+        ("move", 0): lambda: tilt_upper(raise_upper(base, args.bob), args.lean),
+        ("move", 1): lambda: lower_upper(base, args.bob),
+        ("attack", 0): lambda: tilt_upper(base, -args.windup),
+        ("attack", 1): lambda: translate(tilt_upper(base, args.strike), args.lunge),
     }
-    for frame in frames.values():
-        if frame is not base:
-            outline(frame, RULES["resampling"])
+    frames = {("idle", 0): base}
     for key, path in args.frame.items():
         frames[key] = place_on_pivot(binary_alpha(Image.open(path)))
+    for key, make in made_up.items():
+        if key not in frames:  # a drawn frame skips the transform, which may not fit the canvas
+            frames[key] = make()
+            outline(frames[key], RULES["resampling"])
+    if args.unit_id in RIM_UNITS:
+        for frame in frames.values():
+            add_rim(frame)
     return frames
 
 
