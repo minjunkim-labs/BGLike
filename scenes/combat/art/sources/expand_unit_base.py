@@ -18,9 +18,10 @@ Give such drawings with --frame move/0=walk_a.png (right-facing, same pixel grid
 frame, get the same feet placement and checks, and are mirrored to the left like the rest.
 Spider units (unit_rim.py RIM_UNITS) get the 1px ivory top rim on every frame, as normalize_units.py does.
 The base is placed with its feet pivot on (32, 56): the lowest opaque row becomes row 55 and the middle of the
-bottom rows becomes x = 32. Every frame is checked (64x64, alpha 0 or 255, content size, feet row, at most 16
-colours over the 12 frames, every colour in the unit palette, outline colour present). Nothing is written if a
-check fails.
+bottom rows becomes x = 32, unless a long weapon would then leave the canvas; the figure is then pushed back
+until the weapon touches the edge. Every frame is checked (64x64, alpha 0 or 255, content size, feet row, at
+most 16 colours over the 12 frames, every colour in the unit palette, outline colour present). Nothing is
+written if a check fails.
 """
 import argparse
 import json
@@ -40,7 +41,11 @@ PIVOT = (32, 56)
 FEET_ROWS = 3
 HIP = 0.6  # rows in the top 60 % of the content height count as the upper body
 RULES = json.loads((HERE / "unit_generation.json").read_text(encoding="utf-8"))["normalization"]
-MAX_CONTENT = {"spiderling": (48, 30), "stone_fairy": (48, 42), "fog_spider": (60, 50), "mage": (52, 50)}
+# Widest and tallest frame of each unit's committed 12 frames (#1014); the rest use RULES["max_content"].
+MAX_CONTENT = {"stone_fairy": (48, 42), "mage": (52, 50),
+               "spiderling": (32, 27), "mother_spider": (52, 46), "fog_spider": (51, 48),
+               "novice_barbarian": (45, 54), "novice_archer": (33, 52),
+               "scrap_robot_1000": (42, 42), "scrap_robot_2000": (48, 54), "scrap_robot_3000": (54, 54)}
 STATES = ("idle", "move", "attack")
 
 
@@ -74,9 +79,12 @@ def place_on_pivot(image):
                for x in range(content.width) if alpha.getpixel((x, y))]
     feet_middle = (min(columns) + max(columns) + 1) / 2
     left = math.floor(PIVOT[0] - feet_middle)  # odd widths: extra pixel left of x = 32 in right frames, right of it in left frames
+    # A weapon wider than the room beside the feet would leave the canvas; push the figure back in so the
+    # weapon touches the edge and the feet sit that many px off the pivot (#1014 barbarian, scrap robots 2000 and 3000).
+    left = min(max(left, 0), CANVAS - content.width)
     top = PIVOT[1] - content.height
-    if left < 0 or top < 0 or left + content.width > CANVAS:
-        raise ValueError(f"The base does not fit the {CANVAS}x{CANVAS} canvas with its feet on the pivot")
+    if top < 0 or content.width > CANVAS:
+        raise ValueError(f"The base does not fit the {CANVAS}x{CANVAS} canvas")
     frame = Image.new("RGBA", (CANVAS, CANVAS))
     frame.alpha_composite(content, (left, top))
     return frame

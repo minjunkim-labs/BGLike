@@ -61,8 +61,8 @@
       56
     ],
     "spiderling_max_content": [
-      48,
-      30
+      32,
+      27
     ],
     "stone_fairy_max_content": [
       48,
@@ -86,8 +86,32 @@
       "rule": "opaque pixel whose upper neighbor is transparent or row 0; alpha unchanged"
     },
     "fog_spider_max_content": [
-      60,
-      50
+      51,
+      48
+    ],
+    "mother_spider_max_content": [
+      52,
+      46
+    ],
+    "novice_barbarian_max_content": [
+      45,
+      54
+    ],
+    "novice_archer_max_content": [
+      33,
+      52
+    ],
+    "scrap_robot_1000_max_content": [
+      42,
+      42
+    ],
+    "scrap_robot_2000_max_content": [
+      48,
+      54
+    ],
+    "scrap_robot_3000_max_content": [
+      54,
+      54
     ]
   },
   "units": [
@@ -176,6 +200,18 @@
     },
     {
       "id": "spiderling",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a small round spider in the shared spider look (purple body, brown legs, amber eyes, ivory fangs and top rim), cute chibi proportions in the style of the warrior base",
+        "post": "brightened one step inside the unit palette for the stone floor (contrast 1.22 to 1.98)",
+        "base_source": "units/spiderling-base.png",
+        "frames": "expand_unit_base.py units/spiderling-base.png spiderling <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -196,6 +232,18 @@
     },
     {
       "id": "mother_spider",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a broad matriarch spider in the shared spider look with a wine-red abdomen and three ochre marks, cute chibi proportions in the style of the warrior base",
+        "post": "top squashed from 48 to 46 px high, lower body unchanged",
+        "base_source": "units/mother_spider-base.png",
+        "frames": "expand_unit_base.py --bob 0 units/mother_spider-base.png mother_spider <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -216,6 +264,18 @@
     },
     {
       "id": "novice_barbarian",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a young barbarian with bare arms, fur and an axe in red-brown cloth and tan leather, cute chibi proportions in the style of the warrior base",
+        "post": "none: the generated image is used as it is",
+        "base_source": "units/novice_barbarian-base.png",
+        "frames": "expand_unit_base.py --strike 0 --lunge 0 --lean 0 units/novice_barbarian-base.png novice_barbarian <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -236,6 +296,18 @@
     },
     {
       "id": "novice_archer",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a slim young hooded archer with a small bow in red-brown cloth and ochre leather, cute chibi proportions in the style of the warrior base",
+        "post": "none: the generated image is used as it is",
+        "base_source": "units/novice_archer-base.png",
+        "frames": "expand_unit_base.py units/novice_archer-base.png novice_archer <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -256,6 +328,18 @@
     },
     {
       "id": "scrap_robot_1000",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a smallest scrap robot in light steel and brass with short claws, a teal chest plate and yellow eyes, cute chibi proportions in the style of the warrior base",
+        "post": "none: the generated image is used as it is",
+        "base_source": "units/scrap_robot_1000-base.png",
+        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_1000-base.png scrap_robot_1000 <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -276,6 +360,18 @@
     },
     {
       "id": "scrap_robot_2000",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a tallest scrap robot in light steel and brass with long utility arms, a brass chest and yellow eyes (second draw; the first had thin realistic human proportions), cute chibi proportions in the style of the warrior base",
+        "post": "none: the generated image is used as it is",
+        "base_source": "units/scrap_robot_2000-base.png",
+        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_2000-base.png scrap_robot_2000 <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -296,6 +392,18 @@
     },
     {
       "id": "scrap_robot_3000",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a widest scrap robot in light steel and brass with saw arms, a rusty copper turbine and yellow eyes, cute chibi proportions in the style of the warrior base",
+        "post": "none: the generated image is used as it is",
+        "base_source": "units/scrap_robot_3000-base.png",
+        "frames": "expand_unit_base.py --strike 1 --lunge 0 --windup 2 --bob 0 units/scrap_robot_3000-base.png scrap_robot_3000 <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Antigravity (image-generator)",
         "mode": "built-in subagent",
@@ -389,6 +497,18 @@
     },
     {
       "id": "fog_spider",
+      "frames_from": "base",
+      "base": {
+        "tool": "PixelLab (MCP)",
+        "date": "2026-12-16",
+        "issue": "#1014",
+        "endpoint": "not recorded",
+        "options": "64x64, no background, facing right (some nearly front; none mirrored), colours from a sub-palette of unit_palette.hex",
+        "prompt": "not kept word for word: a long-legged grey spider in the shared spider look with lime poison marks, cute chibi proportions in the style of the warrior base",
+        "post": "brightened one step inside the unit palette for the stone floor (contrast 1.06 to 1.55)",
+        "base_source": "units/fog_spider-base.png",
+        "frames": "expand_unit_base.py --strike 3 --lunge 1 units/fog_spider-base.png fog_spider <units>; move and attack are script transforms, left is the mirror of right"
+      },
       "generator": {
         "tool": "Codex CLI (image_generation)",
         "mode": "built-in tool",
