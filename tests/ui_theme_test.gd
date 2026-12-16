@@ -276,6 +276,7 @@ func _check_text_layout() -> void:
 		await process_frame
 		_audit_text(hud, size, "전투 HUD")
 	_check_hud_theme(hud)
+	_check_team_colors(battle)
 	await _check_tooltip_and_result(hud, battle)
 	var loot: CombatLoot = battle.get("loot")
 	var allies: Array[CombatUnit] = []
@@ -360,7 +361,29 @@ func _theme() -> Theme:
 	return load(THEME_PATH) as Theme
 
 
-## seam C·D: 패널은 HudPanel, HP 바는 맵과 같은 색, 스킬 버튼 포커스 테두리는 #E5A952.
+## #1003: 맵 위 HP 막대·발밑 마름모는 초상 띠와 같은 편 색이고, 아군 그림만 밝힌다.
+func _check_team_colors(battle: Node) -> void:
+	_check(CombatTurnHud.TEAM_ALLY_COLOR == CombatUnit.TEAM_ALLY_COLOR
+		and CombatTurnHud.TEAM_ENEMY_COLOR == CombatUnit.TEAM_ENEMY_COLOR, "초상 띠와 맵 편 색이 같음")
+	var seen: Dictionary[bool, bool] = {}
+	for unit: CombatUnit in battle.get("units"):
+		seen[unit.is_ally] = true
+		_check(unit.get_team_color() == (CombatUnit.TEAM_ALLY_COLOR if unit.is_ally else CombatUnit.TEAM_ENEMY_COLOR),
+			"편 색: %s" % unit.get_display_name())
+		var sprite: AnimatedSprite2D = unit.get_node("Sprite") as AnimatedSprite2D
+		var material: ShaderMaterial = sprite.material as ShaderMaterial
+		var value: Variant = material.get_shader_parameter("lift") if material != null else -1.0
+		var lift: float = 0.0 if value == null else float(value)
+		_check(lift > 0.0 if unit.is_ally else is_zero_approx(lift), "아군만 그림을 밝힘: %s lift=%s" % [
+			unit.get_display_name(), lift])
+		var silhouette: Sprite2D = unit.get("_silhouette")
+		if not unit.is_selected and not unit.is_previewed:
+			var edge: Variant = (silhouette.material as ShaderMaterial).get_shader_parameter("outline_color")
+			_check(edge == unit.get_team_color(), "가림 실루엣 테두리도 편 색: %s %s" % [unit.get_display_name(), edge])
+	_check(seen.has(true) and seen.has(false), "아군·적이 모두 있는 전투에서 편 색 검사")
+
+
+## seam C·D: 패널은 HudPanel, HP 바는 초록, 스킬 버튼 포커스 테두리는 #E5A952.
 func _check_hud_theme(hud: Control) -> void:
 	_check_font_audit(hud, "전투 HUD")
 	for path: String in ["TopLeftBadge", "UnitDetails/UnitPanel", "Result/Panel"]:
@@ -374,7 +397,7 @@ func _check_hud_theme(hud: Control) -> void:
 	var bar: ProgressBar = hud.get("health_bar")
 	var fill: StyleBoxFlat = bar.get_theme_stylebox("fill") as StyleBoxFlat
 	var back: StyleBoxFlat = bar.get_theme_stylebox("background") as StyleBoxFlat
-	_check(fill != null and fill.bg_color == CombatUnit.HEAL_COLOR, "HP 바 채움은 맵 HP 바 초록")
+	_check(fill != null and fill.bg_color == CombatUnit.HEAL_COLOR, "HP 바 채움은 초록(HEAL_COLOR)")
 	_check(back != null and back.bg_color == CombatUnit.OUTLINE_COLOR, "HP 바 바탕은 맵 HP 바 바탕")
 	var checked: int = 0
 	for button: Button in (hud.get("_actions") as Dictionary).values():

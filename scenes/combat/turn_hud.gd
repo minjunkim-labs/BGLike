@@ -166,8 +166,8 @@ const SLOT_FACE_IDLE: Color = Color("1b1e26")
 const SLOT_BORDER: Color = Color("3a4354")
 const TEXT_PRIMARY: Color = Color("f2e9d8")
 const TEXT_SECONDARY: Color = Color("9aa3b2")
-const TEAM_ALLY_COLOR: Color = Color("3b82f6")
-const TEAM_ENEMY_COLOR: Color = Color("ef4444")
+const TEAM_ALLY_COLOR: Color = CombatUnit.TEAM_ALLY_COLOR
+const TEAM_ENEMY_COLOR: Color = CombatUnit.TEAM_ENEMY_COLOR
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28
 const SLOT_GAP: int = 2
@@ -391,7 +391,7 @@ func feedback_obstacles() -> Array[Rect2]:
 
 
 func _ready() -> void:
-	# 유닛 정보 패널의 HP 바는 맵 위 HP 바와 같은 색이다.
+	# 유닛 정보 패널의 HP 바는 초록이다. 맵 위 HP 바는 편 색이다(#1003).
 	var health_fill: StyleBoxFlat = StyleBoxFlat.new()
 	health_fill.bg_color = CombatUnit.HEAL_COLOR
 	var health_back: StyleBoxFlat = StyleBoxFlat.new()
