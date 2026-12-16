@@ -116,7 +116,7 @@ def agility(x, y):
 
 
 def finesse(x, y):
-    """Fingerless gloved hand (#E5A952): yellow glove over palm and lower fingers, exposed fingertips."""
+    """Fingerless gloved hand (#E5A952): gold glove over palm and lower fingers, exposed fingertips."""
     px, py = x + 0.5 - 3.0, y + 0.5
     cuff = 21.5 <= px <= 44.5 and 48.0 <= py <= 55.5
     palm = 19.5 <= px <= 45.5 and 27.5 <= py <= 48.5 and not (
