@@ -4677,7 +4677,8 @@ func _test_action_animations() -> void:
 		_animated_attack(actor, target, finished)
 		_check(actions.busy and battle.has_node("Arrow") and target.hit_points == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
-		var arrow_height: float = float(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("arrow_height", 12.0))
+		# 아군 궁수는 공격 그림의 화살 줄(64px 그림 24번째 줄), 풋내기 궁수는 기본 높이에서 쏜다.
+		var arrow_height: float = 16.0 if side else 12.0
 		_check((battle.get_node("Arrow") as Node2D).position == actor.position + Vector2(
 			8 if side else -8, actor.floor_offset_y - arrow_height),
 			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
