@@ -16,6 +16,7 @@ OUT_DIR/UNIT_ID/{idle,move,attack}/{right,left}/{000,001}.png (docs/design/pixel
 The legs never move: walking legs and a real sword swing need new drawings (PixelLab animation or hand work).
 Give such drawings with --frame move/0=walk_a.png (right-facing, same pixel grid); they replace the made-up
 frame, get the same feet placement and checks, and are mirrored to the left like the rest.
+Spider units (unit_rim.py RIM_UNITS) get the 1px ivory top rim on every frame, as normalize_units.py does.
 The base is placed with its feet pivot on (32, 56): the lowest opaque row becomes row 55 and the middle of the
 bottom rows becomes x = 32. Every frame is checked (64x64, alpha 0 or 255, content size, feet row, at most 16
 colours over the 12 frames, every colour in the unit palette, outline colour present). Nothing is written if a
