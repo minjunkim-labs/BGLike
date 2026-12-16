@@ -7,7 +7,7 @@ Writes <output-directory>/<status id>.png for stun, fallen, burn, poison, distra
 Standard library only. The PNG encoder is the one in draw_stat_icons.py. Each icon is a hand-placed 16x16 pixel map
 drawn at its final size (shown at 0.5 scale, 8 logical px), so nothing is resampled. Shades are light (3), mid (2) and
 dark (1) with the light from the upper left; every empty 4-neighbour of the shape becomes the #090B0E outline.
-Palettes are reused from draw_skill_effects.py (status effects), draw_stat_icons.py and draw_ability_icons.py.
+Palettes are reused from draw_skill_effects.py (status effects), draw_stat_icons.py and the former ability icon colors.
 Settings are recorded in status_icon_generation.json.
 """
 
@@ -18,7 +18,6 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from draw_stat_icons import AC_SKY, ATK_AMBER, OUTLINE, encode_png  # noqa: E402
-from draw_ability_icons import INTELLIGENCE, WILL  # noqa: E402
 
 SIZE = 16
 
@@ -28,6 +27,9 @@ STUN = ((229, 169, 82), (245, 205, 140), (242, 233, 216))       # effect BRASS, 
 BURN = ((174, 76, 46), (200, 110, 66), (245, 205, 140))         # effect RED, RED_LIGHT, LIGHT
 POISON = ((60, 128, 72), (112, 199, 109), (176, 230, 150))      # effect GREEN_DARK, GREEN, GREEN_LIGHT
 FALLEN = ((133, 115, 108), (197, 178, 159), (242, 233, 216))    # effect STEEL_MID, STEEL, WHITE
+# The ability icon colors before the shared unit palette; kept so the status icons do not change.
+WILL = ((86, 48, 174), (139, 92, 246), (200, 172, 255))          # #8B5CF6
+INTELLIGENCE = ((8, 112, 138), (6, 182, 212), (122, 236, 250))   # #06B6D4
 
 # Harmful statuses first, in the order the game shows them (CombatUnit.STATUS_ICON_ORDER).
 ICONS = {

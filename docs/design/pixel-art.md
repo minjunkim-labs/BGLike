@@ -205,12 +205,14 @@ python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/
 
 | 능력치 | 파일 | 대표 색 | 그림 |
 |---|---|---|---|
-| 힘 | `strength.png` | `#EF4444` | 굽힌 팔 근육 |
-| 민첩 | `agility.png` | `#10B981` | 공중제비 |
-| 솜씨 | `finesse.png` | `#FBBF24` | 반장갑을 낀 손 |
-| 지능 | `intelligence.png` | `#06B6D4` | 뇌 |
-| 의지 | `will.png` | `#8B5CF6` | 연꽃 |
-| 건강 | `health.png` | `#EA0CC1` | 하트 |
+| 힘 | `strength.png` | `#BE5A64` | 굽힌 팔 근육 |
+| 민첩 | `agility.png` | `#8F8D42` | 공중제비 |
+| 솜씨 | `finesse.png` | `#E5A952` | 반장갑을 낀 손 |
+| 지능 | `intelligence.png` | `#6FB0A8` | 뇌 |
+| 의지 | `will.png` | `#7270C8` | 연꽃 |
+| 건강 | `health.png` | `#9A72AA` | 하트 |
+
+대표 색과 그림자·밝은 면 모두 유닛 팔레트 32색 안의 색이다(2026-12-16). 힘은 적 팀 색 `#EF4444`와 겹치지 않게 장밋빛 `#BE5A64`를 쓴다.
 
 ## 아이템 아이콘
 
@@ -233,7 +235,7 @@ python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/
 - 밀도: 16×16 RGBA 원본을 최종 크기로 찍고 0.5배(8 논리px)로 표시한다. [도트 규칙](#도트-규칙)의 밀도와 같아 1280×720에서 텍셀 1개가 창 1px이다. 축소·재표본화를 하지 않는다. 표시는 `pixel_art.tres`를 쓰는 자식 노드(`StatusIcons`)가 맡아 배율 3에서도 텍셀 폭이 고르다.
 - 외곽선: 모양의 비어 있는 4방향 이웃 1px을 `#090B0E`로 칠한다. [상태 이상 효과](#상태-이상-효과-635)와 같은 방식이다. 16px에서는 능력치 아이콘의 2px 윤곽이 모양을 덮으므로 쓰지 않는다.
 - 광원: 왼쪽 위. 밝음·중간·어두움 세 단계에 외곽선을 더해 아이콘마다 4색이다.
-- 팔레트: 효과가 있는 상태는 그 효과와 같은 색(`draw_skill_effects.py`), 나머지는 기존 아이콘 색(`draw_stat_icons.py`의 AC·공격, `draw_ability_icons.py`의 의지·지능)이다. 마스터 팔레트는 지형·사물 재처리에서 정한다.
+- 팔레트: 효과가 있는 상태는 그 효과와 같은 색(`draw_skill_effects.py`), 나머지는 기존 아이콘 색(`draw_stat_icons.py`의 AC·공격, `draw_status_icons.py`에 남긴 예전 능력치 아이콘의 의지·지능 색)이다. 마스터 팔레트는 지형·사물 재처리에서 정한다.
 - 모양: 색만으로 구분하지 않는다. 그림 검사가 아이콘 두 개의 불투명 영역이 24px 이상 다른지 확인한다.
 
 | 상태 | 파일 | 분류 | 모양 | 색 |
@@ -242,8 +244,8 @@ python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/
 | 넘어짐 | `fallen.png` | 해로움 | 아래 화살표 | 넘어짐 효과의 강철·흰색 |
 | 화상 | `burn.png` | 해로움 | 불꽃 | 화상 효과의 빨강 |
 | 독 | `poison.png` | 해로움 | 물방울 | 독 효과의 초록 |
-| 산만함 | `distracted.png` | 해로움 | 소용돌이 | 의지 보라 `#8B5CF6` |
-| 은신 | `stealth.png` | 이로움 | 사선으로 가린 눈 | 지능 청록 `#06B6D4` |
+| 산만함 | `distracted.png` | 해로움 | 소용돌이 | 보라 `#8B5CF6` (예전 의지 색) |
+| 은신 | `stealth.png` | 이로움 | 사선으로 가린 눈 | 청록 `#06B6D4` (예전 지능 색) |
 | 방어막 | `shield.png` | 이로움 | 능선 있는 방패 | AC 하늘색 `#5CC8FF` |
 | 전투의 함성 | `battle_cry.png` | 이로움 | 위 꺾쇠 둘 | 공격 호박색 `#F59E0B` |
 
