@@ -29,7 +29,6 @@ class SavePlan extends RefCounted:
 	var error_message: String = ""
 	var combat: Dictionary = {}
 	var open_preparation: bool = false
-	var maintaining: bool = false
 
 
 ## apply_combat()가 복원한 뒤 전투 장면이 이어 받을 값.
@@ -53,12 +52,12 @@ static func capture_combat(progress: CombatActProgress, waiting_for_start: bool,
 
 
 ## GameSave.write()에 넘길 sections 딕셔너리를 조립한다. party는 새 게임에서 고른 직업 명단이다(#704).
-static func capture_sections(combat_state: Dictionary, party: Array[CombatUnit.Kind], preparation_visible: bool,
-		maintaining: bool) -> Dictionary:
+static func capture_sections(combat_state: Dictionary, party: Array[CombatUnit.Kind], preparation_visible: bool) -> Dictionary:
 	var sections: Dictionary = {"combat": combat_state, "party": party.duplicate()}
 	# 선택한 칸과 열린 확인 창은 저장하지 않는다. 이어하기는 같은 화면 단계에서 아무것도 고르지 않은 채 시작한다.
 	if preparation_visible:
-		sections["preparation"] = {"maintaining": maintaining}
+		# 보상 확인 단계가 있던 판과 같은 모양을 유지한다. 그 판의 `false` 저장도 정비 화면으로 이어한다.
+		sections["preparation"] = {"maintaining": true}
 	return sections
 
 
@@ -175,7 +174,6 @@ static func parse_save(sections: Variant, stage_count: int, stage_meta_lookup: C
 	plan.valid = true
 	plan.combat = combat
 	plan.open_preparation = not screen.is_empty() and not before_battle
-	plan.maintaining = bool(screen.get("maintaining", false)) if plan.open_preparation else false
 	return plan
 
 

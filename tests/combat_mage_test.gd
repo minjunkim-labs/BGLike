@@ -768,7 +768,7 @@ func _test_antlion_snapshot_round_trip() -> void:
 	_check(not CombatSnapshot.is_valid_combat(orphan, 9, lookup, loot), "집중하지 않는 시전자의 개미지옥은 거부")
 	var previous_path: String = GameSave.path
 	GameSave.path = "user://test_mage_antlion_save_%d.bin" % OS.get_process_id()
-	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false, false)) == OK,
+	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false)) == OK,
 		"GameSave 쓰기")
 	var loaded: Dictionary = GameSave.read()
 	GameSave.delete()
@@ -1120,7 +1120,7 @@ func _test_fissure_snapshot_round_trip() -> void:
 	_check(GameSave.FORMAT_VERSION >= 24, "갈라진 대지 저장은 형식 24부터")
 	var previous_path: String = GameSave.path
 	GameSave.path = "user://test_mage_fissure_save_%d.bin" % OS.get_process_id()
-	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false, false)) == OK,
+	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false)) == OK,
 		"GameSave 쓰기")
 	var loaded: Dictionary = GameSave.read()
 	GameSave.delete()
