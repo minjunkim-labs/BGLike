@@ -103,7 +103,7 @@ func _test_new_game_and_continue() -> void:
 		_check(battle != null and battle.call("combat_state") == state, "일시정지 메뉴의 타이틀로 뒤 이어하면 같은 자리")
 
 
-## 이어한 전투를 이겨 보상 확인·정비 화면에서 끄고 다시 켜면 그 화면 단계, 가방, 물약으로 돌아온다.
+## 이어한 전투를 이겨 정비 화면에서 끄고 다시 켜면 그 화면, 가방, 물약으로 돌아온다.
 func _test_preparation_screens() -> void:
 	var battle: Node2D = current_scene.get_node("Battle") as Node2D
 	var loot: CombatLoot = battle.get("loot")
@@ -127,30 +127,20 @@ func _test_preparation_screens() -> void:
 	hud.restart_button.pressed.emit()
 	await process_frame
 	var preparation: CombatPreparation = battle.get("preparation")
-	_check(preparation.visible and GameSave.read().sections.get("preparation") == {"maintaining": false},
-		"보상 확인 화면을 저장")
-	_check(GameMusic.current(self) == GameMusic.CALM, "보상 확인 화면은 차분한 곡")
+	_check(preparation.visible and GameSave.read().sections.get("preparation") == {"maintaining": true},
+		"승리 뒤 바로 연 정비 화면을 저장")
+	_check(GameMusic.current(self) == GameMusic.CALM, "정비 화면은 차분한 곡")
 	var calm_playback: AudioStreamPlayback = GameMusic.player(self).get_stream_playback()
 	var state: Dictionary = battle.call("combat_state")
 	var rewards: Array[Dictionary] = preparation.rewards.duplicate(true)
 	battle = await _continue(await _open_title())
 	preparation = battle.get("preparation")
 	loot = battle.get("loot")
-	_check(preparation.visible and not preparation.maintaining and preparation.rewards == rewards
+	_check(preparation.visible and preparation.title_label.text == "정비" and preparation.rewards == rewards
 		and battle.call("combat_state") == state and loot.bag.size() == 2
-		and (battle.get("party") as Array)[0].potions.size() == 2, "보상 확인 화면에서 같은 가방·물약·보상으로 이어함")
+		and (battle.get("party") as Array)[0].potions.size() == 2, "정비 화면에서 같은 가방·물약·보상으로 이어함")
 	_check(GameMusic.current(self) == GameMusic.CALM and GameMusic.player(self).get_stream_playback() == calm_playback,
 		"타이틀을 거쳐 정비 화면으로 이어해도 차분한 곡이 끊기지 않음")
-	preparation.continue_button.pressed.emit()
-	await process_frame
-	_check(preparation.maintaining and GameSave.read().sections.get("preparation") == {"maintaining": true},
-		"정비 화면을 저장")
-	_check(GameMusic.current(self) == GameMusic.CALM, "정비 화면은 차분한 곡")
-	state = battle.call("combat_state")
-	battle = await _continue(await _open_title())
-	preparation = battle.get("preparation")
-	_check(preparation.visible and preparation.maintaining and battle.call("combat_state") == state,
-		"정비 화면에서 이어함")
 	_check(not (battle.get_node("UI/TurnHud") as CombatTurnHud).start_button.has_focus(), "정비 화면 이어하기는 전투 시작에 포커스를 두지 않음")
 
 

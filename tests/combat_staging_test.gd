@@ -76,17 +76,15 @@ func _run() -> void:
 	await _key(KEY_ENTER)
 	ck(not battle.get("waiting_for_start") and not bar.visible and turns.current_unit == units[2],
 		"Enter로 전투 시작 뒤 원래 적 선공 순서 유지")
-	# 승리 뒤 보상 확인 → 정비 흐름에서 정비 UI의 입력을 검사한다.
+	# 승리 뒤 정비 화면에서 정비 UI의 입력을 검사한다.
 	var actions: CombatActions = battle.get("actions")
 	for unit: CombatUnit in battle.get("units"):
 		if not unit.is_ally:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	battle.call("_restart")
-	ck(preparation.visible and not preparation.maintaining, "승리 뒤 보상 확인")
-	preparation.advance()
-	ck(preparation.visible and preparation.maintaining and preparation.continue_button.text == "다음 스테이지",
-		"보상 확인 뒤 정비와 다음 스테이지 버튼")
+	ck(preparation.visible and preparation.title_label.text == "정비" and preparation.continue_button.text == "다음 스테이지",
+		"승리 뒤 바로 정비와 다음 스테이지 버튼")
 	preparation.rewards.clear()
 	loot.bag.assign([_item("weapon"), _item("armor"), _item("potion")])
 	preparation.refresh()
@@ -362,7 +360,7 @@ func _transitions() -> void:
 	start.pressed.emit()
 	ck(not battle.get("waiting_for_start") and not bar.visible, "포기 재시작 뒤 전투 시작")
 
-## 남은 적을 모두 쓰러뜨리고 보상 확인 → 정비 → 다음 스테이지를 지난다.
+## 남은 적을 모두 쓰러뜨리고 정비 → 다음 스테이지를 지난다.
 func _win() -> void:
 	loot.bag.clear()
 	var actions: CombatActions = battle.get("actions")
@@ -373,7 +371,6 @@ func _win() -> void:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	battle.call("_restart")
-	preparation.advance()
 	preparation.advance()
 	if preparation.discard_dialog.visible:
 		preparation.discard_dialog.confirmed.emit()
@@ -411,14 +408,10 @@ func _test_preparation_state() -> void:
 	var potion: Dictionary = _item("potion")
 	var drops: Array[Dictionary] = [weapon.duplicate(true), armor.duplicate(true), potion.duplicate(true)]
 	var prep_state: CombatPreparationState = CombatPreparationState.new()
-	ck(prep_state.open(model, allies, drops, false, true, false, 2), "상태 단독 open")
+	ck(prep_state.open(model, allies, drops, false, true, 2), "상태 단독 open")
 	ck(not prep_state.open(model, allies, drops, false, false), "이미 열린 상태는 중복 open 거부")
-	ck(prep_state.active and not prep_state.maintaining and prep_state.lost_floor_items == 2 and prep_state.last_in_act,
-		"open 직후 초기 단계·메타 보존")
-	ck(not prep_state.receive_reward(0, 0) and not prep_state.store_reward(0)
-		and not prep_state.finish() and not prep_state.can_drop("reward", 0, drops[0], "ally", 0),
-		"보상 확인 단계에서는 이동·드롭·종료 거부")
-	ck(prep_state.begin_maintenance() and not prep_state.begin_maintenance(), "정비 단계 전환은 한 번만 성공")
+	ck(prep_state.active and prep_state.lost_floor_items == 2 and prep_state.last_in_act,
+		"open 직후 메타 보존")
 	ck(prep_state.item_at("reward", 0) == weapon and prep_state.item_at("reward", 99).is_empty()
 		and prep_state.item_at("unknown", 0).is_empty(), "item_at 범위·종류 안전 조회")
 	ck(prep_state.apply_drop("reward", 0, drops[0], "empty_bag", 0)
@@ -444,9 +437,9 @@ func _test_preparation_state() -> void:
 	ck(prep_state.discard_bag_item(0) and prep_state.bag_shortage() == 0, "폐기로 공간 확보")
 	ck(prep_state.finish() and not prep_state.active and prep_state.rewards.is_empty() and model.bag.size() == limit,
 		"종료 시 남은 보상 가방 보관 및 비활성화")
-	ck(prep_state.open(model, allies, [], false, false, false), "종료 후 상태 재오픈")
+	ck(prep_state.open(model, allies, [], false, false), "종료 후 상태 재오픈")
 	prep_state.close()
-	ck(not prep_state.active and prep_state.open(model, allies, [], false, false, true), "close 후 상태 재오픈")
+	ck(not prep_state.active and prep_state.open(model, allies, [], false, false), "close 후 상태 재오픈")
 	# 선택·확인·드래그 payload 상태 규칙 검증(#886).
 	ck(prep_state.select_item("weapon", 0) and prep_state.has_selection()
 		and prep_state.selected_owner() == warrior, "상태 내 선택 기록 및 소유자 조회")
@@ -471,10 +464,10 @@ func _test_preparation_state() -> void:
 	ck(prep_state.confirm_finish, "종료 확인 다시 켜기")
 	var panel: CombatPreparation = CombatPreparation.new()
 	root.add_child(panel)
-	panel.open_rewards(model, allies, [], false, false, false)
+	panel.open_rewards(model, allies, [], false, false)
 	panel.hide()
-	panel.open_rewards(model, allies, [], false, false, true)
-	ck(panel.visible and panel.state.active and panel.maintaining, "hide로 닫은 뒤 open_rewards 재오픈 호환")
+	panel.open_rewards(model, allies, [], false, false)
+	ck(panel.visible and panel.state.active, "hide로 닫은 뒤 open_rewards 재오픈 호환")
 	panel.queue_free()
 	warrior.free()
 	archer.free()

@@ -77,7 +77,7 @@ func _run() -> void:
 		"전투 HUD가 장착 방어구의 사용 상태를 표시한다.")
 	var prep: CombatPreparation = battle.preparation
 	var no_rewards: Array[Dictionary] = []
-	prep.open_rewards(loot, battle.party, no_rewards, false, false, true)
+	prep.open_rewards(loot, battle.party, no_rewards, false, false)
 	var cell: Button = prep.find_child("Armor0", true, false) as Button
 	_check(cell != null and "사용됨" in cell.tooltip_text and cell.icon != null
 		and cell.has_theme_color_override("icon_normal_color"),

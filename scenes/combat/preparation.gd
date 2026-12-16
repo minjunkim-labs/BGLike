@@ -1,6 +1,6 @@
 class_name CombatPreparation
 extends ColorRect
-## 보상 확인과 정비. 드래그로 옮기거나 칸 선택·상세 버튼으로 같은 동작을 실행한다 (#345).
+## 승리 뒤 정비. 드래그로 옮기거나 칸 선택·상세 버튼으로 같은 동작을 실행한다 (#345).
 
 signal finished
 ## 화면 단계·보상·가방·장비·물약이 바뀌어 다시 그린 뒤. 전투가 자동 저장한다(#282). 칸 선택과 확인 창은 바꾸지 않는다.
@@ -34,13 +34,10 @@ var party: Array[CombatUnit]:
 var rewards: Array[Dictionary]:
 	get: return state.rewards
 	set(value): state.rewards = value
-## 승리 때 줍지 않아 사라진 상자 아이템 수. 보상 확인 단계에서 알린다.
+## 승리 때 줍지 않아 사라진 상자 아이템 수. 정비 화면에서 알린다.
 var lost_floor_items: int:
 	get: return state.lost_floor_items
 	set(value): state.lost_floor_items = value
-var maintaining: bool:
-	get: return state.maintaining
-	set(value): state.maintaining = value
 var final_stage: bool:
 	get: return state.final_stage
 	set(value): state.final_stage = value
@@ -166,9 +163,9 @@ func _ready() -> void:
 
 func open_rewards(
 	model: CombatLoot, allies: Array[CombatUnit], drops: Array[Dictionary],
-	is_final: bool, is_last_in_act: bool, is_maintaining: bool = false, lost_drops: int = 0
+	is_final: bool, is_last_in_act: bool, lost_drops: int = 0
 ) -> void:
-	if visible or not state.open(model, allies, drops, is_final, is_last_in_act, is_maintaining, lost_drops):
+	if visible or not state.open(model, allies, drops, is_final, is_last_in_act, lost_drops):
 		return
 	show()
 	refresh()
@@ -179,9 +176,6 @@ func advance() -> void:
 	if not visible or discard_dialog.visible:
 		return
 	match state.request_continue():
-		CombatPreparationState.ContinueOutcome.MAINTENANCE:
-			refresh()
-			continue_button.grab_focus()
 		CombatPreparationState.ContinueOutcome.CONFIRM_FINISH:
 			var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
 			var unassigned_potions: int = state.unassigned_bag_potion_count()
@@ -265,17 +259,15 @@ func refresh() -> void:
 	_cells = ButtonGroup.new()
 	_exits.clear()
 	state.clear_selection()
-	title_label.text = tr("정비") if maintaining else tr_n("보상 · %d개", "보상 · %d개", rewards.size()) % rewards.size()
+	title_label.text = tr("정비")
 	run_track_label.text = _run_track_text()
-	hint_label.text = (tr("아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다.") if maintaining
-		else tr("받은 보상을 확인합니다. 정비에서 캐릭터에게 나눠 줍니다."))
+	hint_label.text = tr("아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다.")
 	continue_button.text = (tr("3막 졸업") if final_stage else tr("다음 막 시작") if last_in_act
-		else tr("다음 스테이지")) if maintaining else tr("정비하기")
-	enable_button.visible = maintaining
+		else tr("다음 스테이지"))
 	enable_button.disabled = state.confirm_finish
 	for index: int in range(party.size()):
 		_render_card(index)
-	if lost_floor_items > 0 and not maintaining:
+	if lost_floor_items > 0:
 		_label(content, tr_n("줍지 않은 아이템 %d개가 사라졌습니다", "줍지 않은 아이템 %d개가 사라졌습니다", lost_floor_items)
 			% lost_floor_items, DIM_COLOR, false).name = "LostFloorItems"
 	_label(content, tr_n("받지 않은 보상 %d개",
@@ -441,8 +433,7 @@ func _render_detail() -> void:
 	detail_panel.add_theme_stylebox_override("panel",
 		_themed_panel_style("HudAccentFrame" if state.has_selection() else "HudPanel", 6))
 	if not state.has_selection():
-		_label(detail, tr("칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다.")
-			if maintaining else tr("칸을 클릭하면 아이템 수치를 봅니다."), DIM_COLOR)
+		_label(detail, tr("칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."), DIM_COLOR)
 		_link_detail_focus([])
 		return
 	var selected_kind: String = state.selected_kind
@@ -479,40 +470,34 @@ func _render_detail() -> void:
 	match selected_kind:
 		"reward", "bag":
 			var from_bag: bool = selected_kind == "bag"
-			_label(info, ((tr("공용 가방 · 물약은 한 개씩 받습니다.") if loot.kind_of(item) == "potion" else tr("공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다.")) if from_bag
-				else tr("받지 않은 보상 · 교체한 장비는 가방에 보관합니다.")) if maintaining
-				else tr("정비하기를 누른 뒤 캐릭터에게 나눠 줍니다."), DIM_COLOR)
-			if maintaining:
-				for ally: int in range(party.size()):
-					_receive_button(actions, item, selected_index, ally, from_bag)
-				if from_bag:
-					discard = _button(action_bar, tr("버리기"), "DiscardItem")
-					discard.size_flags_vertical = Control.SIZE_SHRINK_END
-					_style_button(discard, DOWN_COLOR)
-					discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
-					var index: int = selected_index
-					discard.pressed.connect(func() -> void: request_discard(index))
+			_label(info, (tr("공용 가방 · 물약은 한 개씩 받습니다.") if loot.kind_of(item) == "potion" else tr("공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다.")) if from_bag
+				else tr("받지 않은 보상 · 교체한 장비는 가방에 보관합니다."), DIM_COLOR)
+			for ally: int in range(party.size()):
+				_receive_button(actions, item, selected_index, ally, from_bag)
+			if from_bag:
+				discard = _button(action_bar, tr("버리기"), "DiscardItem")
+				discard.size_flags_vertical = Control.SIZE_SHRINK_END
+				_style_button(discard, DOWN_COLOR)
+				discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
+				var index: int = selected_index
+				discard.pressed.connect(func() -> void: request_discard(index))
 		"potion":
 			if item.is_empty():
 				_label(info, tr("보상·가방의 물약을 받으면 채워집니다."), DIM_COLOR)
 			else:
-				_label(info, (tr("%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다.") if maintaining
-					else tr("%s의 물약 칸 · 정비에서 넘길 수 있습니다.")) % _short_name(owner_unit), DIM_COLOR)
-				if maintaining:
-					for target: int in range(party.size()):
-						if target != selected_index:
-							_transfer_button(actions, selected_index, selected_slot, target)
+				_label(info, tr("%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다.") % _short_name(owner_unit), DIM_COLOR)
+				for target: int in range(party.size()):
+					if target != selected_index:
+						_transfer_button(actions, selected_index, selected_slot, target)
 		"weapon":
 			_label(info, tr("%s의 무기 · 무기는 해제할 수 없습니다.") % _short_name(owner_unit), DIM_COLOR)
 		"armor":
-			_label(info, (tr("%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다.") if maintaining
-				else tr("%s의 방어구 · 정비에서 해제할 수 있습니다.")) % _short_name(owner_unit), DIM_COLOR)
+			_label(info, tr("%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다.") % _short_name(owner_unit), DIM_COLOR)
 			var ally: int = selected_index
-			if maintaining:
-				var unequip: Button = _button(actions, tr("가방으로 해제"), "UnequipArmor%d" % ally)
-				unequip.tooltip_text = loot.armor_unequip_blocker(owner_unit)
-				unequip.disabled = not unequip.tooltip_text.is_empty()
-				unequip.pressed.connect(func() -> void: unequip_armor(ally))
+			var unequip: Button = _button(actions, tr("가방으로 해제"), "UnequipArmor%d" % ally)
+			unequip.tooltip_text = loot.armor_unequip_blocker(owner_unit)
+			unequip.disabled = not unequip.tooltip_text.is_empty()
+			unequip.pressed.connect(func() -> void: unequip_armor(ally))
 	var buttons: Array[Button] = []
 	if actions.get_child_count() > 0 or discard != null:
 		if actions.get_child_count() > 0:

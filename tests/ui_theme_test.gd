@@ -284,7 +284,7 @@ func _check_text_layout() -> void:
 	var progress: CombatActProgress = battle.get("progress")
 	var drops: Array[Dictionary] = []
 	drops.assign(progress.rewards)
-	preparation.open_rewards(loot, allies, drops, false, false, false)
+	preparation.open_rewards(loot, allies, drops, false, false)
 	for size: Vector2i in TEXT_WINDOWS:
 		root.size = size
 		await process_frame

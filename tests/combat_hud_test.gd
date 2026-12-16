@@ -2625,7 +2625,6 @@ func _test_results_and_restart() -> void:
 	hud.restart_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
 	preparation.continue_button.pressed.emit()
-	preparation.continue_button.pressed.emit()
 	preparation.discard_dialog.confirmed.emit()
 	await process_frame
 	await process_frame
