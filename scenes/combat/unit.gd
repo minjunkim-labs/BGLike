@@ -12,8 +12,8 @@ const ABILITY_MODIFIER_KEYS: Array[String] = ["strength_modifier", "agility_modi
 	"intelligence_modifier", "will_modifier", "health_modifier"]
 ## 능력치 6종의 영문 파일 식별자와 대표 색(docs/design/combat/ability.md 3-4, #795). 순서는 Ability와 같다.
 const ABILITY_IDS: Array[String] = ["strength", "agility", "finesse", "intelligence", "will", "health"]
-const ABILITY_COLORS: Array[Color] = [Color("ef4444"), Color("10b981"), Color("fbbf24"),
-	Color("06b6d4"), Color("8b5cf6"), Color("ea0cc1")]
+const ABILITY_COLORS: Array[Color] = [Color("be5a64"), Color("8f8d42"), Color("e5a952"),
+	Color("6fb0a8"), Color("7270c8"), Color("9a72aa")]
 ## 어두운 패널(#121A22) 작은 글씨용 고대비 능력치 색(대비비 7+, #824).
 const ABILITY_TEXT_COLORS: Array[Color] = [Color("ff8a80"), Color("6ee7b7"), Color("fde047"),
 	Color("67e8f9"), Color("c4b5fd"), Color("f472b6")]

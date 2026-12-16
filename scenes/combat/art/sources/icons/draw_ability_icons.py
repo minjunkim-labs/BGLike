@@ -22,14 +22,15 @@ SIZE = 48
 OUTLINE = (9, 11, 14)  # #090B0E
 
 # Representative colors from docs/design/combat/ability.md 3-4, each as (dark, mid, light).
-# Midtone matches the exact design hex.
-STRENGTH = ((162, 34, 42), (239, 68, 68), (255, 146, 136))       # #EF4444
-AGILITY = ((10, 118, 84), (16, 185, 129), (118, 242, 198))       # #10B981
-FINESSE = ((178, 118, 18), (251, 191, 36), (255, 232, 132))      # #FBBF24
-SKIN = ((208, 168, 134), (245, 224, 198))                        # exposed fingertips for fingerless glove
-INTELLIGENCE = ((8, 112, 138), (6, 182, 212), (122, 236, 250))   # #06B6D4
-WILL = ((86, 48, 174), (139, 92, 246), (200, 172, 255))          # #8B5CF6
-HEALTH = ((154, 12, 124), (234, 12, 193), (255, 142, 236))       # #EA0CC1
+# Midtone matches the exact design hex. Every shade is a color of the shared unit palette
+# (docs/design/pixel-art.md 유닛 팔레트), so the icons sit in the same muted world as the units.
+STRENGTH = ((122, 48, 64), (190, 90, 100), (200, 142, 106))      # #7A3040 #BE5A64 #C88E6A
+AGILITY = ((94, 114, 49), (143, 141, 66), (226, 208, 160))       # #5E7231 #8F8D42 #E2D0A0
+FINESSE = ((160, 106, 48), (229, 169, 82), (255, 229, 154))      # #A06A30 #E5A952 #FFE59A
+SKIN = ((200, 142, 106), (237, 195, 156))                        # #C88E6A #EDC39C exposed fingertips
+INTELLIGENCE = ((72, 128, 132), (111, 176, 168), (158, 240, 230))  # #488084 #6FB0A8 #9EF0E6
+WILL = ((68, 71, 142), (114, 112, 200), (180, 188, 200))         # #44478E #7270C8 #B4BCC8
+HEALTH = ((94, 64, 104), (154, 114, 170), (180, 188, 200))       # #5E4068 #9A72AA #B4BCC8
 
 
 def dist_segment(px, py, x1, y1, x2, y2):
@@ -60,7 +61,7 @@ def shade(palette, value):
 
 
 def strength(x, y):
-    """Flexed bicep arm (#EF4444): fist at upper-left, forearm down to elbow, bulging bicep peak."""
+    """Flexed bicep arm (#BE5A64): fist at upper-left, forearm down to elbow, bulging bicep peak."""
     px, py = x + 0.5, y + 0.5
     fist = math.hypot(px - 19.0, py - 16.5) <= 7.6
     forearm = dist_segment(px, py, 18.0, 21.0, 17.5, 44.5) <= 6.2
@@ -86,7 +87,7 @@ def strength(x, y):
 
 
 def agility(x, y):
-    """Somersaulting acrobat with a curved flip trail (#10B981)."""
+    """Somersaulting acrobat with a curved flip trail (#8F8D42)."""
     px, py = x + 0.5, y + 0.5
     # Sweeping flip arc on the bottom-left, clearly separated from the acrobat body.
     dx, dy = px - 33.0, py - 33.0
@@ -115,7 +116,7 @@ def agility(x, y):
 
 
 def finesse(x, y):
-    """Fingerless gloved hand (#FBBF24): yellow glove over palm and lower fingers, exposed fingertips."""
+    """Fingerless gloved hand (#E5A952): gold glove over palm and lower fingers, exposed fingertips."""
     px, py = x + 0.5 - 3.0, y + 0.5
     cuff = 21.5 <= px <= 44.5 and 48.0 <= py <= 55.5
     palm = 19.5 <= px <= 45.5 and 27.5 <= py <= 48.5 and not (
@@ -151,7 +152,7 @@ def finesse(x, y):
 
 
 def intelligence(x, y):
-    """Two-hemisphere brain with bold cortical folds (#06B6D4)."""
+    """Two-hemisphere brain with bold cortical folds (#6FB0A8)."""
     px, py = x + 0.5, y + 0.5
     left_top = ((px - 22.5) / 11.2) ** 2 + ((py - 24.5) / 12.8) ** 2 <= 1.0
     left_bot = ((px - 23.5) / 10.2) ** 2 + ((py - 38.0) / 11.0) ** 2 <= 1.0
@@ -201,7 +202,7 @@ def _petal(px, py, cx, cy, angle_deg, length, width):
 
 
 def will(x, y):
-    """Symmetrical upright lotus blossom (#8B5CF6), no leaves or stem."""
+    """Symmetrical upright lotus blossom (#7270C8), no leaves or stem."""
     px, py = x + 0.5, y + 0.5
     base = ((px - 32.0) / 15.0) ** 2 + ((py - 49.5) / 4.2) ** 2 <= 1.0
     center = _petal(px, py, 32.0, 49.0, 0.0, 39.5, 9.2)
@@ -230,7 +231,7 @@ def will(x, y):
 
 
 def health(x, y):
-    """Classic bold heart with upper-left specular highlight (#EA0CC1)."""
+    """Classic bold heart with upper-left specular highlight (#9A72AA)."""
     px, py = x + 0.5, y + 0.5
     left_lobe = math.hypot(px - 22.0, py - 24.5) <= 13.2
     right_lobe = math.hypot(px - 42.0, py - 24.5) <= 13.2

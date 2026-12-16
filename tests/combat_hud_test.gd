@@ -955,8 +955,8 @@ func _test_passive_slot_and_number_colors() -> void:
 func _test_ability_icons() -> void:
 	const OUTLINE: Color = Color("090b0e")
 	var expected_colors: Array[Color] = [
-		Color("ef4444"), Color("10b981"), Color("fbbf24"),
-		Color("06b6d4"), Color("8b5cf6"), Color("ea0cc1"),
+		Color("be5a64"), Color("8f8d42"), Color("e5a952"),
+		Color("6fb0a8"), Color("7270c8"), Color("9a72aa"),
 	]
 	for index: int in range(CombatUnit.ABILITY_IDS.size()):
 		var ability: CombatUnit.Ability = index as CombatUnit.Ability
