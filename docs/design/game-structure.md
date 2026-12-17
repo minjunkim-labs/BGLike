@@ -240,8 +240,8 @@ flowchart TD
 | 항목 | 결정 |
 |---|---|
 | 파티 | 2인 체제. 새 게임 시작 때 한 번 정하고 막·스테이지·정비·재시작·이어하기에서 바뀌지 않음. 플레이 가능 직업이 3명 이상이면 선택 화면에서 2명을 고르고, 파티 순서는 고른 순서와 무관하게 직업 목록 순서(전사 → 궁수 → 마법사)임. 지금은 전사·궁수·마법사 중 2명([#952](https://github.com/minjunkim-labs/BGLike/issues/952), [#704](https://github.com/minjunkim-labs/BGLike/issues/704), [요청서](../planning/dev-request-party-select.md)) |
-| 역할 | **전사 = 탱커, 궁수 = 딜러** |
-| 스킬 | 직업마다 개수는 디자이너가 정함 (2026-10-30, 고정 개수 없음). 전사는 재디자인을 마쳤고([전사](characters/warrior.md)), 궁수는 2026-11-09 재디자인 이후 기본 스킬 8개([궁수](characters/archer.md))를 모두 구현했고(#528·#543·#570·#572·#579·#580), 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전했습니다 |
+| 역할 | **전사 = 탱커, 궁수 = 딜러, 마법사 = 서포터**([마법사](characters/mage.md)) |
+| 스킬 | 직업마다 개수는 디자이너가 정함 (2026-10-30, 고정 개수 없음). 전사는 재디자인을 마쳤고([전사](characters/warrior.md)), 궁수는 2026-11-09 재디자인 이후 기본 스킬 8개([궁수](characters/archer.md))를 모두 구현했고(#528·#543·#570·#572·#579·#580), 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전했습니다. 마법사는 스킬 8개 중 6개(바위벽, 바위벽 해제, 개미지옥, 갈라진 대지, 두더지 발, 돌갑옷)를 구현했고 바위 썰매·돌멩이 요정은 구현 전입니다([마법사](characters/mage.md#스킬-스케치)) |
 
 > 적 AI가 "사거리 안에서 HP가 낮은 대상"을 노리므로([전투 시스템 기획서 7장](combat/combat.md#7-적-ai)), 지금 규칙으로는 전사가 공격을 끌어 줄 수 없습니다. 탱커 스킬(도발 등)이나 적 AI 조준 규칙은 스킬 디자인과 함께 정합니다. (이후 결정: 도발 스킬은 만들지 않습니다([Issue #201](https://github.com/minjunkim-labs/BGLike/issues/201)). #201이 권장한 "인접 아군 우선" 조준 규칙은 [기획자 답](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479)으로 채택하지 않았고, 몬스터별 성향 기획을 기다립니다. 전사는 2026-10-30 재디자인에서 괴력의 사내로 적의 이동을 멈춥니다.)
 
@@ -283,7 +283,7 @@ flowchart TD
 | 근접 공격 | 인접한 대상만 공격 |
 | 인접을 쓰는 규칙 | 기회 공격, 원거리 공격의 인접 적 불리, 밀치기도 같은 인접 기준을 씀 |
 | 시야 | 곡사와 근접은 높이·물체로 막지 않음. 직사 동작(궁수·풋내기 궁수 기본 공격)은 공격자와 대상 중심을 잇는 3차원 선분이 물체·높은 지형·적 유닛에 막히면 대상을 고를 수 없음([#358](https://github.com/minjunkim-labs/BGLike/issues/358) 구현). 규칙과 수치는 [은/엄폐](combat/cover.md) |
-| 수치 | 이동력은 유닛마다 다름(전사 4, 아군 궁수 6(#846)), 아군 궁수 사거리 1~6칸(2026-11-09 재디자인 #528의 4칸을 #616에서 약 1.4배), 풋내기 궁수 1~8칸. 최종 값은 플레이로 확인해 기획자가 정한다 |
+| 수치 | 이동력은 유닛마다 다름(전사 4, 아군 궁수 6(#846), 마법사 4), 아군 궁수 사거리 1~6칸(2026-11-09 재디자인 #528의 4칸을 #616에서 약 1.4배), 풋내기 궁수 1~8칸. 최종 값은 플레이로 확인해 기획자가 정한다 |
 
 고지대 보너스는 아래 6-6의 [Issue #137](https://github.com/minjunkim-labs/BGLike/issues/137) 확정 규칙을 따릅니다. 범위 스킬의 높이 처리는 [Issue #138](https://github.com/minjunkim-labs/BGLike/issues/138)에서 정합니다.
 
@@ -435,5 +435,5 @@ flowchart TD
 | 능력치 가감·최대 이동의 막별 범위 | M7에서는 해당 아이템을 추가하지 않음. 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 판매·갈기·조합·재화·추가 아이템 효과 | 없음. #175 공용 가방 범위에서 제외 | 별도 기획 |
-| 직업별 스킬 수, 탱커 수단 | 현재 스킬 구성을 씀(전사 기본 8개·궁수 기본 8개 구현, 무빙샷은 유유자적 착용 시 제공). 직업별 스킬 수는 늘어남(수 미정). 탱커 수단은 몬스터 성향 기획 뒤에 정함 | 스킬 디자인([#210 기획자 답변](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479), 2026-10-22) |
-| 직사 경로 차단 | [은/엄폐](combat/cover.md) 규칙으로 구현 완료([#358](https://github.com/minjunkim-labs/BGLike/issues/358)). 궁수·풋내기 궁수 기본 공격에 적용 | [#358](https://github.com/minjunkim-labs/BGLike/issues/358) |
+| 직업별 스킬 수, 탱커 수단 | 현재 스킬 구성을 씀(전사 기본 8개·궁수 기본 8개 구현, 무빙샷은 유유자적 착용 시 제공. 마법사는 8개 중 6개 구현). 직업별 스킬 수는 늘어남(수 미정). 탱커 수단은 몬스터 성향 기획 뒤에 정함 | 스킬 디자인([#210 기획자 답변](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479), 2026-10-22) |
+| 직사 경로 차단 | [은/엄폐](combat/cover.md) 규칙으로 구현 완료([#358](https://github.com/minjunkim-labs/BGLike/issues/358)). 궁수·풋내기 궁수 기본 공격과 애기살 퍼붓기에 적용(바람 활은 곡사) | [#358](https://github.com/minjunkim-labs/BGLike/issues/358) |

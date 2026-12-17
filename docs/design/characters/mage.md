@@ -3,7 +3,7 @@
 > 플레이어 캐릭터 후보입니다. 2026-12-07에 컨셉부터 디자인했습니다. 능력치와 판정은 [능력치 기획서](../combat/ability.md), 동작의 정의는 [동작 유형 기획서](../combat/skill-types.md), 스킬 규칙은 [전투 시스템 기획서 5장](../combat/combat.md#5-동작)을 따릅니다. 만드는 순서는 [캐릭터 디자인 기획서 3장](README.md#3-디자인-순서)입니다.
 >
 > - 기준일: 2026-12-07
-> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식 4건만 구현 담당 몫으로 남겼습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951))을 구현했고, 마법사는 새 게임의 캐릭터 선택 화면에 나옵니다([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 적 AI의 바위벽 공격도 구현했습니다([#948](https://github.com/minjunkim-labs/BGLike/issues/948)). 나머지 스킬 3종은 구현하지 않았습니다. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다.
+> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식 4건만 구현 담당 몫으로 남겼습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951))을 구현했고, 마법사는 새 게임의 캐릭터 선택 화면에 나옵니다([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 적 AI의 바위벽 공격도 구현했습니다([#948](https://github.com/minjunkim-labs/BGLike/issues/948)). 나머지 스킬 2종(바위 썰매 [#954](https://github.com/minjunkim-labs/BGLike/issues/954), 돌멩이 요정 [#955](https://github.com/minjunkim-labs/BGLike/issues/955))은 구현하지 않았습니다. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다.
 > - **표시**: "결정"은 기획자가 직접 정한 것이고 "제안"은 기획자 확인 전입니다. "작업값"은 제안안을 채택한 수치입니다.
 > - 관련 문서: [캐릭터 디자인 기획서](README.md) · [전사](warrior.md) · [궁수](archer.md) · [은/엄폐](../combat/cover.md) · [환경요소](../combat/environment.md)
 
@@ -28,7 +28,7 @@
 - **컨셉의 출처**: 땅을 다루는 서포터라는 기획자 방향(2026-12-07). 특정 작품의 인물 이름과 고유 설정은 쓰지 않습니다. 시각 장애와 맨발은 쓰지 않습니다. SF 요소(지하 굴착 도시, 굴착 장비)는 몬스터에 고철로봇이 이미 있어 세계에 어색하지 않습니다. 마법은 지반 공명 같은 기술로 보이지만 규칙에서는 지능을 쓰는 마법 유형입니다([동작 유형 기획서 3장 ⑧](../combat/skill-types.md#3-동작을-정의하는-축)).
 - **단점의 근거**: 땅에 서 있어야 하는 제약은 땅 디딤(지상의 허공이 낯섦)에서 나왔습니다. 물 칸은 이 제약에 걸립니다. 화면에서 알아챌 수 있고 새 규칙이 아니라 스킬 폼의 사용 조건입니다.
 - **성격과 말투**(M7 메모): 퉁명스러운 톤 후보. 지금은 대사·보이스가 없어 쓸 곳이 없으므로 키워드에 넣지 않았습니다.
-- 피해 유형: 구현 스킬 셋은 피해가 없어 "없음"이고, **기본 공격은 마법**입니다. 마법 유형을 처음 쓰는 곳은 마법사 연계 유니크입니다([동작 유형 기획서 ⑧](../combat/skill-types.md#3-동작을-정의하는-축)).
+- 피해 유형: 구현한 스킬(바위벽·바위벽 해제·개미지옥·갈라진 대지·돌갑옷)은 피해가 없어 "없음"이고, **기본 공격은 마법**입니다. 마법 유형을 처음 쓰는 곳은 마법사 연계 유니크입니다([동작 유형 기획서 ⑧](../combat/skill-types.md#3-동작을-정의하는-축)).
 
 ---
 
