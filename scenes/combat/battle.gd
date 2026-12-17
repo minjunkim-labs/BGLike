@@ -211,7 +211,8 @@ func _on_reflex_previewed(cell: Vector2i) -> void:
 	var path: Array[Vector2i] = []
 	if cell != Vector2i(-1, -1):
 		path.append(cell)
-	map.show_movement(actions.pending_cells, [], path, actions.pending_reactor.cell)
+	map.show_movement(actions.pending_cells, [], path, actions.pending_reactor.cell, [], [],
+		actions.pending_reactor.current_frame_texture())
 
 
 func _exit_tree() -> void:
@@ -1086,8 +1087,11 @@ func _update_turn_ui() -> void:
 	movement_cells.assign(preview.movement_cells)
 	attack_reach_cells.assign(preview.attack_reach_cells)
 	action_range_cells.assign(preview.action_range_cells)
+	var ghost: Texture2D = null
+	if not preview.path.is_empty() and turns.current_unit != null:
+		ghost = turns.current_unit.current_frame_texture()
 	map.show_movement(preview.movement_cells, preview.attack_reach_cells, preview.path, preview.origin,
-		preview.warning_cells, preview.action_range_cells)
+		preview.warning_cells, preview.action_range_cells, ghost)
 	map.show_grounds(actions.get_grounds())
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)

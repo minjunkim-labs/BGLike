@@ -232,14 +232,19 @@ func _test_movement_overlay() -> void:
 	var map: CombatMap = CombatMap.new()
 	root.add_child(map)
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
-	map.show_movement([Vector2i.ZERO, Vector2i(1, 0)], [Vector2i(2, 0)], [Vector2i(1, 0)], Vector2i.ZERO)
-	_check(map._overlays.size() == 4, "이동 파랑 면2개·기본 공격 도달 주황 윤곽1개·단일 이동 경로1개를 표시")
-	var path_root: Node2D = map._overlays[3] as Node2D
-	_check(path_root.name == "MovementPath" and path_root.z_index == CombatMap.PATH_Z_INDEX
-		and path_root.get_node_or_null("Outline") is Line2D
-		and path_root.get_node_or_null("Line") is Line2D
-		and path_root.get_node_or_null("ArrowHead") != null,
-		"이동 경로는 y_sort 가림을 피하는 단일 경로(z_index 상향·외곽선·실선·도착 화살표)")
+	var ghost: Texture2D = PlaceholderTexture2D.new()
+	map.show_movement([Vector2i.ZERO, Vector2i(1, 0)], [Vector2i(2, 0)], [Vector2i(1, 0)], Vector2i.ZERO, [], [], ghost)
+	_check(map._overlays.size() == 5, "이동 파랑 면2개·기본 공격 도달 주황 윤곽1개·경로 조각 2개(출발·도착 칸)를 표시")
+	var start_piece: Node2D = map._overlays[3] as Node2D
+	var path_root: Node2D = map._overlays[4] as Node2D
+	_check(path_root.name == "MovementPath" and path_root.z_index == 0 and start_piece.z_index == 0
+		and path_root.position == map.map_to_local(Vector2i(1, 0)) and start_piece.position == map.map_to_local(Vector2i.ZERO),
+		"이동 경로는 칸마다 바닥 조각으로 유닛과 같이 y 정렬된다(유닛 위를 덮지 않음, #1009)")
+	var ghost_sprite: Sprite2D = path_root.get_node_or_null("Ghost") as Sprite2D
+	_check(ghost_sprite != null and ghost_sprite.texture == ghost and ghost_sprite.modulate.a < 1.0,
+		"도착 칸에 움직일 유닛의 반투명 잔상을 세움")
+	_check(path_root.get_children().all(func(node: Node) -> bool: return not node is Line2D),
+		"경로는 Line2D가 아니라 텍셀 단위로 찍은 바닥 띠")
 	for index: int in range(2):
 		var overlay: Polygon2D = map._overlays[index] as Polygon2D
 		_check(overlay.color.a > 0.0 and overlay.color.a <= 0.16, "이동 면 채움이 바닥 재질을 가리지 않음")
