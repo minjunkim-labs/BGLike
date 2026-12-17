@@ -63,6 +63,7 @@ func _run() -> void:
 	_check("이니셔티브" not in hud.message_label.text, "전투 시작 로그에 이니셔티브 계산식 없음")
 	_test_square_map()
 	_test_movement_overlay()
+	_test_floor_path_geometry()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
 	_test_threat_overlay_pool()
@@ -295,7 +296,6 @@ func _test_movement_overlay() -> void:
 	_check(path_root.get_children().all(func(node: Node) -> bool: return not node is Line2D),
 		"경로는 Line2D가 아니라 논리 px 단위로 찍은 바닥 띠")
 	ghost.free()
-	_test_floor_path_geometry()
 	for index: int in range(2):
 		var overlay: Polygon2D = map._overlays[index] as Polygon2D
 		_check(overlay.color.a > 0.0 and overlay.color.a <= 0.16, "이동 면 채움이 바닥 재질을 가리지 않음")
