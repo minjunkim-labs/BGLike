@@ -61,16 +61,16 @@
       56
     ],
     "spiderling_max_content": [
-      32,
-      27
+      34,
+      26
     ],
     "stone_fairy_max_content": [
-      48,
-      42
+      32,
+      44
     ],
     "mage_max_content": [
-      52,
-      50
+      44,
+      49
     ],
     "rim": {
       "units": [
@@ -86,32 +86,32 @@
       "rule": "opaque pixel whose upper neighbor is transparent or row 0; alpha unchanged"
     },
     "fog_spider_max_content": [
-      51,
-      48
+      54,
+      49
     ],
     "mother_spider_max_content": [
       52,
-      46
+      50
     ],
     "novice_barbarian_max_content": [
-      45,
-      54
+      47,
+      56
     ],
     "novice_archer_max_content": [
-      33,
-      52
+      43,
+      51
     ],
     "scrap_robot_1000_max_content": [
-      42,
-      42
+      49,
+      40
     ],
     "scrap_robot_2000_max_content": [
       48,
       54
     ],
     "scrap_robot_3000_max_content": [
-      54,
-      54
+      55,
+      56
     ]
   },
   "units": [
@@ -238,7 +238,18 @@
         "prompt": "not kept word for word: a small round spider in the shared spider look (purple body, brown legs, amber eyes, ivory fangs and top rim), cute chibi proportions in the style of the warrior base",
         "post": "brightened one step inside the unit palette for the stone floor (contrast 1.22 to 1.98)",
         "base_source": "units/spiderling-base.png",
-        "frames": "expand_unit_base.py units/spiderling-base.png spiderling <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py units/spiderling-base.png spiderling <units> --keep-x --frame move/0=units/spiderling-move0.png --frame move/1=units/spiderling-move1.png --frame attack/0=units/spiderling-attack0.png --frame attack/1=units/spiderling-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "spiderling idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 1 (rear), attack 1 = attack 2 (lunge) (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -270,7 +281,18 @@
         "prompt": "not kept word for word: a broad matriarch spider in the shared spider look with a wine-red abdomen and three ochre marks, cute chibi proportions in the style of the warrior base",
         "post": "top squashed from 48 to 46 px high, lower body unchanged",
         "base_source": "units/mother_spider-base.png",
-        "frames": "expand_unit_base.py --bob 0 units/mother_spider-base.png mother_spider <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py --bob 0 units/mother_spider-base.png mother_spider <units> --keep-x --frame move/0=units/mother_spider-move0.png --frame move/1=units/mother_spider-move1.png --frame attack/0=units/mother_spider-attack0.png --frame attack/1=units/mother_spider-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "mother_spider idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 2, move 1 = walk 6, attack 0 = attack 1 (rear), attack 1 = attack 3 (lunge) (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -302,7 +324,18 @@
         "prompt": "not kept word for word: a young barbarian with bare arms, fur and an axe in red-brown cloth and tan leather, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/novice_barbarian-base.png",
-        "frames": "expand_unit_base.py --strike 0 --lunge 0 --lean 0 units/novice_barbarian-base.png novice_barbarian <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py --strike 0 --lunge 0 --lean 0 units/novice_barbarian-base.png novice_barbarian <units> --keep-x --frame move/0=units/novice_barbarian-move0.png --frame move/1=units/novice_barbarian-move1.png --frame attack/0=units/novice_barbarian-attack0.png --frame attack/1=units/novice_barbarian-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "novice_barbarian idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 0, move 1 = walk 4, attack 0 = attack 3 (axe overhead), attack 1 = attack 5 (axe down); attack 4 is a swing smear and walk 5-7 cut the axe edge, so they are not used (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -334,7 +367,18 @@
         "prompt": "not kept word for word: a slim young hooded archer with a small bow in red-brown cloth and ochre leather, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/novice_archer-base.png",
-        "frames": "expand_unit_base.py units/novice_archer-base.png novice_archer <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py units/novice_archer-base.png novice_archer <units> --keep-x --frame move/0=units/novice_archer-move0.png --frame move/1=units/novice_archer-move1.png --frame attack/0=units/novice_archer-attack0.png --frame attack/1=units/novice_archer-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "novice_archer idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 3 (full draw), attack 1 = attack 6 (after the shot); attack 5 has a loose arrow piece, so it is not used (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -366,7 +410,18 @@
         "prompt": "not kept word for word: a smallest scrap robot in light steel and brass with short claws, a teal chest plate and yellow eyes, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/scrap_robot_1000-base.png",
-        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_1000-base.png scrap_robot_1000 <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_1000-base.png scrap_robot_1000 <units> --keep-x --frame move/0=units/scrap_robot_1000-move0.png --frame move/1=units/scrap_robot_1000-move1.png --frame attack/0=units/scrap_robot_1000-attack0.png --frame attack/1=units/scrap_robot_1000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "scrap_robot_1000 idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 2, move 1 = walk 6, attack 0 = attack 3 (claws spread), attack 1 = attack 7 (claws forward) (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -398,7 +453,18 @@
         "prompt": "not kept word for word: a tallest scrap robot in light steel and brass with long utility arms, a brass chest and yellow eyes (second draw; the first had thin realistic human proportions), cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/scrap_robot_2000-base.png",
-        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_2000-base.png scrap_robot_2000 <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_2000-base.png scrap_robot_2000 <units> --keep-x --frame move/0=units/scrap_robot_2000-move0.png --frame move/1=units/scrap_robot_2000-move1.png --frame attack/0=units/scrap_robot_2000-attack0.png --frame attack/1=units/scrap_robot_2000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "scrap_robot_2000 idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 0, move 1 = walk 4, attack 0 = attack 2 (wrench raised), attack 1 = attack 4 (thrust) (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -430,7 +496,18 @@
         "prompt": "not kept word for word: a widest scrap robot in light steel and brass with saw arms, a rusty copper turbine and yellow eyes, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/scrap_robot_3000-base.png",
-        "frames": "expand_unit_base.py --strike 1 --lunge 0 --windup 2 --bob 0 units/scrap_robot_3000-base.png scrap_robot_3000 <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py --strike 1 --lunge 0 --windup 2 --bob 0 units/scrap_robot_3000-base.png scrap_robot_3000 <units> --keep-x --frame move/0=units/scrap_robot_3000-move0.png --frame move/1=units/scrap_robot_3000-move1.png --frame attack/0=units/scrap_robot_3000-attack0.png --frame attack/1=units/scrap_robot_3000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "scrap_robot_3000 idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 1 (saw high), attack 1 = attack 6 (saw low in front) (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -463,7 +540,18 @@
         "prompt": "Same art style and proportions as the reference unit, but a smaller and rounder character. A cute small mole-folk surveyor engineer with a round furry face and a pink snout, light tan work coat with a small hood, big brass-rimmed goggles pushed up on the hood, thick leather gloves, dark work boots, holding a short surveying rod with a glowing amber brass head in the forward hand. Bright readable colours. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
         "post": "feet moved onto the pivot only",
         "base_source": "units/mage-base.png",
-        "frames": "expand_unit_base.py --strike 4 --lunge 2 units/mage-base.png mage <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py --strike 4 --lunge 2 units/mage-base.png mage <units> --keep-x --frame move/0=units/mage-move0.png --frame move/1=units/mage-move1.png --frame attack/0=units/mage-attack0.png --frame attack/1=units/mage-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "mage idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 0 (staff glows), attack 1 = attack 2 (burst); two rare new colours folded into neighbours (e2d0a0->edc39c, 7a3040->8c5a48) to stay within 16 (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -500,7 +588,18 @@
         "prompt": "not kept word for word: a tiny squat stone-and-earth summoned creature with a light grey boulder body, small earthen limbs, moss on top and one amber core, in the same style as the reference unit",
         "post": "none: the generated image is used as it is (its amber glow dots are the eyes)",
         "base_source": "units/stone_fairy-base.png",
-        "frames": "expand_unit_base.py units/stone_fairy-base.png stone_fairy <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py units/stone_fairy-base.png stone_fairy <units> --keep-x --frame move/0=units/stone_fairy-move0.png --frame move/1=units/stone_fairy-move1.png --frame attack/0=units/stone_fairy-attack0.png --frame attack/1=units/stone_fairy-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "stone_fairy idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 0 (crouch), attack 1 = attack 1 (hop); attacks 2-5 turn toward the camera and attack 7 has a smudge, so they are not used (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Antigravity (image-generator)",
@@ -535,7 +634,18 @@
         "prompt": "not kept word for word: a long-legged grey spider in the shared spider look with lime poison marks, cute chibi proportions in the style of the warrior base",
         "post": "brightened one step inside the unit palette for the stone floor (contrast 1.06 to 1.55)",
         "base_source": "units/fog_spider-base.png",
-        "frames": "expand_unit_base.py --strike 3 --lunge 1 units/fog_spider-base.png fog_spider <units>; move and attack are script transforms, left is the mirror of right"
+        "frames": "expand_unit_base.py --strike 3 --lunge 1 units/fog_spider-base.png fog_spider <units> --keep-x --frame move/0=units/fog_spider-move0.png --frame move/1=units/fog_spider-move1.png --frame attack/0=units/fog_spider-attack0.png --frame attack/1=units/fog_spider-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "motion": {
+          "tool": "PixelLab (MCP)",
+          "date": "2026-12-17",
+          "issue": "#1014",
+          "endpoint": "animate_image_pixminimax",
+          "credits": "1 per animation (walk, attack)",
+          "reference": "fog_spider idle/right/000.png",
+          "direction": "east",
+          "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
+          "picked": "move 0 = walk 1, move 1 = walk 5, attack 0 = attack 0 (rear), attack 1 = attack 3 (bite) (8 frames each, counted from 0)"
+        }
       },
       "generator": {
         "tool": "Codex CLI (image_generation)",

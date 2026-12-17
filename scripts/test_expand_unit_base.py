@@ -85,6 +85,26 @@ class ExpandUnitBaseTest(unittest.TestCase):
             self.assertNotEqual(run(base, "warrior", fresh, "--frame", "jump/0=x.png").returncode, 0)
             self.assertFalse(fresh.exists())
 
+    def test_keep_x_leaves_drawn_columns_and_only_moves_the_feet_row(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, drawn, output = (Path(directory) / name for name in ("base.png", "step.png", "out"))
+            figure().save(base)
+            step = Image.new("RGBA", (64, 64))
+            step.alpha_composite(figure().crop((0, 0, 64, 64)), (14, -10))
+            step.save(drawn)
+            result = run(base, "warrior", output, "--keep-x", "--frame", f"move/0={drawn}")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('"keep_x": true', result.stdout)
+            with Image.open(output / "warrior/move/right/000.png") as frame:
+                box = frame.getchannel("A").getbbox()
+            self.assertEqual((box[0], box[2], box[3]), (24, 47, 56))
+            wrong = Path(directory) / "wrong.png"
+            figure().save(wrong)
+            self.assertNotEqual(run(base, "warrior", Path(directory) / "w", "--keep-x", "--frame",
+                                    f"move/0={wrong}").returncode, 0)
+
     def test_base_without_a_full_outline_gets_one_in_every_frame(self) -> None:
         from PIL import Image, ImageDraw
 

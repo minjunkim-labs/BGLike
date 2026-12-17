@@ -1,6 +1,6 @@
 """Expand one right-facing unit base image into the 12 BGLike unit frames. Requires Pillow.
 
-usage: python3 expand_unit_base.py BASE.png UNIT_ID OUT_DIR [--frame STATE/INDEX=PNG ...]
+usage: python3 expand_unit_base.py BASE.png UNIT_ID OUT_DIR [--frame STATE/INDEX=PNG ...] [--keep-x]
        [--breath N] [--bob N] [--lean N] [--windup N] [--strike N] [--lunge N]
 
 BASE.png is one standing pose that faces right (east or south-east), drawn on a 64x64 pixel grid with the
@@ -15,7 +15,9 @@ OUT_DIR/UNIT_ID/{idle,move,attack}/{right,left}/{000,001}.png (docs/design/pixel
 
 The legs never move: walking legs and a real sword swing need new drawings (PixelLab animation or hand work).
 Give such drawings with --frame move/0=walk_a.png (right-facing, same pixel grid); they replace the made-up
-frame, get the same feet placement and checks, and are mirrored to the left like the rest.
+frame, get the same feet placement and checks, and are mirrored to the left like the rest. With --keep-x a
+drawing made on the in-game idle frame keeps its columns, so a step or a lunge stays where it was drawn;
+only its lowest row moves to the feet row.
 Spider units (unit_rim.py RIM_UNITS) get the 1px ivory top rim on every frame, as normalize_units.py does.
 The base is placed with its feet pivot on (32, 56): the lowest opaque row becomes row 55 and the middle of the
 bottom rows becomes x = 32, unless a long weapon would then leave the canvas; the figure is then pushed back
@@ -42,10 +44,10 @@ FEET_ROWS = 3
 HIP = 0.6  # rows in the top 60 % of the content height count as the upper body
 RULES = json.loads((HERE / "unit_generation.json").read_text(encoding="utf-8"))["normalization"]
 # Widest and tallest frame of each unit's committed 12 frames (#1014); the rest use RULES["max_content"].
-MAX_CONTENT = {"stone_fairy": (48, 42), "mage": (52, 50),
-               "spiderling": (32, 27), "mother_spider": (52, 46), "fog_spider": (51, 48),
-               "novice_barbarian": (45, 54), "novice_archer": (33, 52),
-               "scrap_robot_1000": (42, 42), "scrap_robot_2000": (48, 54), "scrap_robot_3000": (54, 54)}
+MAX_CONTENT = {"stone_fairy": (32, 44), "mage": (44, 49),
+               "spiderling": (34, 26), "mother_spider": (52, 50), "fog_spider": (54, 49),
+               "novice_barbarian": (47, 56), "novice_archer": (43, 51),
+               "scrap_robot_1000": (49, 40), "scrap_robot_2000": (48, 54), "scrap_robot_3000": (55, 56)}
 STATES = ("idle", "move", "attack")
 
 
@@ -68,11 +70,20 @@ def binary_alpha(image):
     return image
 
 
-def place_on_pivot(image):
-    """Crop to the opaque pixels and put the feet on the pivot: bottom row on 55, bottom-rows middle on x = 32."""
+def place_on_pivot(image, keep_x=False):
+    """Crop to the opaque pixels and put the feet on the pivot: bottom row on 55, bottom-rows middle on x = 32.
+
+    keep_x leaves every column where it is and only moves the bottom row to 55: for drawn frames made on the
+    in-game idle frame's 64x64 grid, whose steps and lunges would otherwise be pulled back under the pivot."""
     box = image.getchannel("A").getbbox()
     if box is None:
         raise ValueError("The base image has no opaque pixels")
+    if keep_x:
+        if image.size != (CANVAS, CANVAS) or box[3] - box[1] > PIVOT[1]:
+            raise ValueError(f"A frame that keeps its place must be {CANVAS}x{CANVAS} and fit above the feet row")
+        frame = Image.new("RGBA", (CANVAS, CANVAS))
+        frame.alpha_composite(image.crop(box), (box[0], PIVOT[1] - (box[3] - box[1])))
+        return frame
     content = image.crop(box)
     alpha = content.getchannel("A")
     columns = [x for y in range(max(0, content.height - FEET_ROWS), content.height)
@@ -169,7 +180,7 @@ def right_frames(base, args):
     }
     frames = {("idle", 0): base}
     for key, path in args.frame.items():
-        frames[key] = place_on_pivot(binary_alpha(Image.open(path)))
+        frames[key] = place_on_pivot(binary_alpha(Image.open(path)), args.keep_x)
     for key, make in made_up.items():
         if key not in frames:  # a drawn frame skips the transform, which may not fit the canvas
             frames[key] = make()
@@ -226,6 +237,8 @@ def main():
     parser.add_argument("--palette", type=Path, default=HERE / "palettes/unit_palette.hex")
     parser.add_argument("--frame", type=frame_override, action="append", default=[],
                         help="a drawn right-facing frame that replaces a made-up one, as STATE/INDEX=PNG")
+    parser.add_argument("--keep-x", action="store_true",
+                        help="drawn frames keep their columns (drawn on the in-game idle frame); only the feet row moves")
     parser.add_argument("--breath", type=int, default=1, help="breathing drop of the idle frame in px")
     parser.add_argument("--bob", type=int, default=2, help="step height of the move frames in px")
     parser.add_argument("--lean", type=int, default=1, help="forward lean of the step frame in px")
@@ -251,7 +264,7 @@ def main():
         frame.save(path)
     print(json.dumps({"unit_id": args.unit_id, "frames": len(frames), "colours": colour_count,
                       "canvas": [CANVAS, CANVAS], "pivot": list(PIVOT),
-                      "drawn": sorted(f"{state}/{index}" for state, index in args.frame),
+                      "drawn": sorted(f"{state}/{index}" for state, index in args.frame), "keep_x": args.keep_x,
                       "moves": {key: getattr(args, key) for key in ("breath", "bob", "lean", "windup", "strike", "lunge")}}))
     return 0
 

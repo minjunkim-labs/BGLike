@@ -78,6 +78,8 @@ static var NOVICE_ARCHER: Dictionary = {
 	"max_hit_points": 28, "armor_class": 7,
 	"attack_bonus": 2, "damage_bonus": 6, "attack_range": 8,
 	"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
+	## 화살이 떠나는 높이(발 기준 화면 px). 공격 그림의 화살이 64px 그림 22번째 줄에 있다.
+	"arrow_height": 17,
 	"actions": ["attack", "disengage"]
 }
 static var SCRAP_ROBOT_1000: Dictionary = {

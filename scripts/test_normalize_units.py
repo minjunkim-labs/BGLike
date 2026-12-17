@@ -19,16 +19,16 @@ CANVAS = (64, 64)
 PIVOT = (32, 56)
 MAX_CONTENT = (60, 56)
 UNIT_MAX_CONTENT = {
-    "spiderling": (32, 27),
-    "stone_fairy": (48, 42),
-    "fog_spider": (51, 48),
-    "mage": (52, 50),
-    "mother_spider": (52, 46),
-    "novice_barbarian": (45, 54),
-    "novice_archer": (33, 52),
-    "scrap_robot_1000": (42, 42),
+    "spiderling": (34, 26),
+    "stone_fairy": (32, 44),
+    "fog_spider": (54, 49),
+    "mage": (44, 49),
+    "mother_spider": (52, 50),
+    "novice_barbarian": (47, 56),
+    "novice_archer": (43, 51),
+    "scrap_robot_1000": (49, 40),
     "scrap_robot_2000": (48, 54),
-    "scrap_robot_3000": (54, 54),
+    "scrap_robot_3000": (55, 56),
 }
 OUTLINE = (9, 11, 14)
 FEET_ROWS = 3  # expand_unit_base.FEET_ROWS
@@ -59,6 +59,8 @@ class NormalizeUnitsTest(unittest.TestCase):
         cls.normalization = manifest["normalization"]
         cls.unit_ids = [unit["id"] for unit in manifest["units"]]
         cls.base_units = {unit["id"] for unit in manifest["units"] if unit.get("frames_from") == "base"}
+        # Drawn move/attack frames placed with --keep-x keep their columns, so the feet follow the drawing.
+        cls.keep_x_units = {unit["id"] for unit in manifest["units"] if "--keep-x" in unit.get("base", {}).get("frames", "")}
         cls.frames = {}
         for unit_id in cls.unit_ids:
             if not re.fullmatch(r"[a-z0-9_]+", unit_id):
@@ -98,7 +100,17 @@ class NormalizeUnitsTest(unittest.TestCase):
                 self.assertEqual(max(ys) + 1, PIVOT[1], f"foot row: {name}")
                 self.assertLessEqual(max(xs) - min(xs) + 1, max_width, f"content width: {name}")
                 self.assertLessEqual(max(ys) - min(ys) + 1, max_height, f"content height: {name}")
-                if unit_id in self.base_units:
+                state = path.parent.parent.name
+                if unit_id in self.keep_x_units and state in ("move", "attack"):
+                    index = int(path.stem)
+                    source = SOURCES / "units" / f"{unit_id}-{state}{index}.png"
+                    _, _, source_rows = read_rgba_png(source, expected_size=CANVAS)
+                    source_xs = [x for row in source_rows for x, pixel in enumerate(row) if pixel[3] >= 128]
+                    left, right = min(source_xs), max(source_xs)
+                    if path.parent.name == "left":
+                        left, right = CANVAS[0] - 1 - right, CANVAS[0] - 1 - left
+                    self.assertEqual((min(xs), max(xs)), (left, right), f"drawn columns kept: {name}")
+                elif unit_id in self.base_units:
                     # expand_unit_base.py puts the feet, not the bounds, on the pivot (#1016); capes and weapons
                     # stick out to one side. The strike frame moves the whole body forward by its lunge.
                     feet = [x for x, y in opaque if y >= PIVOT[1] - FEET_ROWS]
