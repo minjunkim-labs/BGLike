@@ -946,9 +946,10 @@ func _add_path_segment(cell: Vector2i, nb: Vector2i, surface: Vector2, start: fl
 	_raster_polygon(PackedVector2Array([
 		surface + u * start + v * w, surface + u * end + v * w,
 		surface + u * end - v * w, surface + u * start - v * w]), pixels)
-	if there_h < here_h and u.y > 0.0:
-		var top: Vector2 = surface + u * 0.5
-		var bottom: Vector2 = (map_to_surface(nb) - map_to_local(cell)).round() - u * (0.5 - PATH_RAMP)
+	if there_h > here_h and u.y < 0.0:
+		# 경사는 앞쪽 낮은 칸 조각이 그린다. 뒤쪽 높은 칸 조각은 앞 칸 바닥보다 먼저 그려져 경사 끝이 가려진다.
+		var top: Vector2 = (map_to_surface(nb) - map_to_local(cell)).round() - u * 0.5
+		var bottom: Vector2 = surface + u * end
 		_raster_polygon(PackedVector2Array([
 			top + v * w, bottom + v * w, bottom - v * w, top - v * w]), pixels)
 
