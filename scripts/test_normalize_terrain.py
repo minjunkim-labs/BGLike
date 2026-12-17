@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "scenes/combat/art"
 MANIFEST = ART / "sources/world_generation.json"
 MIN_TERRAIN_MEAN_LUMA = 0.05
+# docs/design/pixel-art.md: the master palette (#981) stays at 64 colours or fewer.
+MASTER_PALETTE_CAP = 64
 SOURCES = ART / "sources"
 OUTLINE = (9, 11, 14)
 TILE_ASSETS = ("terrain/floor_tiles", "terrain/wall", "terrain/antlion")
@@ -270,9 +272,9 @@ class TerrainPixelRulesTest(unittest.TestCase):
         cls.assets = {name: read_rgba_png(ART / f"{name}.png")[2]
                       for name in TILE_ASSETS + tuple(f"props/{item['id']}" for item in cls.manifest["props"])}
 
-    def test_master_palette_is_about_32_colours_with_the_outline(self) -> None:
+    def test_master_palette_stays_under_the_cap_with_the_outline(self) -> None:
         self.assertEqual(len(self.rules["master_palette"]), len(self.palette))
-        self.assertLessEqual(len(self.palette), 32)
+        self.assertLessEqual(len(self.palette), MASTER_PALETTE_CAP)
         self.assertEqual(tuple(self.rules["outline"]), OUTLINE)
         self.assertIn(OUTLINE, self.palette)
 
