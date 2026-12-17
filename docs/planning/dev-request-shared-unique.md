@@ -6,7 +6,7 @@
 > - 규칙 기준: [유니크 아이템](../design/growth/unique-items.md)의 3-4(아홉 번째 목숨). 이 문서와 충돌하면 유니크 아이템 문서가 우선합니다.
 > - 선행: [전사 유니크 요청서](dev-request-warrior-unique.md)의 공통 구조(유니크 표시, 효과 설명, 아이템 인스턴스 값 저장). 이 요청서는 그 구조 위에 쌓습니다.
 > - 개발 Issue: [#848](https://github.com/minjunkim-labs/BGLike/issues/848)
-> - 상태: **구현.** 아홉 번째 목숨을 추가했습니다. 기획 담당의 직접 검수와 전용 아이콘은 남았습니다.
+> - 상태: **구현.** 아홉 번째 목숨을 추가했습니다. 기획 담당의 직접 검수가 남았습니다. 전용 아이콘은 [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 넣었습니다(`ninth_life`, 사용됨은 `used_icon`의 `ninth_life_used`).
 > - 배경: [2026년 4분기 일정](schedule-2026-q4.md)의 유니크 아이템 · [M7까지 남은 작업 지도](https://github.com/minjunkim-labs/BGLike/issues/200)
 
 ---
@@ -35,10 +35,10 @@
 | 사용됨 표시: 정비 화면의 칸·상세 패널, 전투 화면의 설명, 아이콘이 `사용됨` 상태로 바뀜 | 3-4 규칙 5, 4-2 | 필수 |
 | 로그: `아홉 번째 목숨: <이름> 부활 · HP n` | 3-4 규칙 7 | 필수 |
 | 저장: `사용됨`을 `stats`의 정수 값으로 넣을 수 있음. 저장 검사는 카탈로그 범위 안의 정수만 확인하므로 `사용됨`이 0 또는 1만 유효하도록 검사를 더함. 새 키가 생기면 저장 형식 버전을 올림. 이전 형식은 변환하지 않음 | [4-1](../design/growth/unique-items.md#4-1-데이터-scenescombatitem_datajson) | 필수 |
-| 임시 아이콘: 전용 아이콘이 나오기 전까지 기존 `armor`를 원본·사용됨 두 상태에 연결 | 4-1 | 필수 |
+| 임시 아이콘: 전용 아이콘이 나오기 전까지 기존 `armor`를 원본·사용됨 두 상태에 연결. [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 전용 아이콘 `ninth_life`와 사용됨 `ninth_life_used`(`used_icon`)로 바꿈 | 4-1 | 필수 |
 | 테스트: 기획서 4-3의 검증 기준 37~42번을 회귀 검사로 만듦. 주사위는 `scripted_dice.gd`로 고정 | [4-3](../design/growth/unique-items.md#4-3-검증-기준) | 필수 |
 | 문서 동기화: 구현이 끝나면 아래 8장 문서의 서술을 구현 사실로 고침 | 8장 | 필수 |
-| 전용 아이콘 2종(원본과 사용됨 상태, 48×48 도트) | 3-4의 `아이콘 방향` | 선택. 그림은 방향만 정해 두었고 별도 납품 |
+| 전용 아이콘 2종(원본과 사용됨 상태, 48×48 도트) | 3-4의 `아이콘 방향` | 선택. 그림은 방향만 정해 두었고 별도 납품. [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 납품 |
 
 ---
 
