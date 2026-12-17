@@ -345,7 +345,7 @@ def rot(pts, a, cx, cy):
 
 
 def chevron(x, y, up=True, c=(7, 8)):
-    s = -1 if up else 1
+    s = 1 if up else -1
     poly(0, x - 5, y - s * 1, x, y + s * 5 - s * 10, x + 5, y - s * 1, x + 5, y + s * 3, x, y - s * 2, x - 5, y + s * 3)
     poly(c[0], x - 4, y, x, y - s * 4, x + 4, y, x + 4, y + s * 2, x, y - s * 2, x - 4, y + s * 2)
     line(c[1], x - 3, y, x, y - s * 3)
