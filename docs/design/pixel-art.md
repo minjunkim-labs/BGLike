@@ -268,7 +268,7 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 | 능력치 | 파일 | 대표 색 | 그림 |
 |---|---|---|---|
 | 힘 | `strength.png` | `#BE5A64` | 굽힌 팔 근육 |
-| 민첩 | `agility.png` | `#8F8D42` | 공중제비 |
+| 민첩 | `agility.png` | `#8F8D42` | 달리는 사람 |
 | 솜씨 | `finesse.png` | `#E5A952` | 반장갑을 낀 손 |
 | 지능 | `intelligence.png` | `#6FB0A8` | 뇌 |
 | 의지 | `will.png` | `#7270C8` | 연꽃 |
