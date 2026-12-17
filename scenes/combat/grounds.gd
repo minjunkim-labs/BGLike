@@ -324,9 +324,10 @@ func _slip_roll(unit: CombatUnit) -> bool:
 	return false
 
 
-func apply_to_unit(unit: CombatUnit, entering: bool) -> void:
+## 유닛 칸의 장판 효과. slip이 거짓이면 들어가도 기름 미끌거림을 굴리지 않는다(바위 썰매).
+func apply_to_unit(unit: CombatUnit, entering: bool, slip: bool = true) -> void:
 	var start_revision: int = _resolution.revision
-	if entering:
+	if entering and slip:
 		enter_oil(unit)
 	if not _resolution.is_same_combat(unit, start_revision):
 		return

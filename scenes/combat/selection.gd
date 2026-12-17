@@ -50,6 +50,8 @@ var _preview_cell: Vector2i = Vector2i(-1, -1)
 var _preview_path: Array[Vector2i] = []
 ## 갈라진 대지에서 가운데 칸(_preview_cell) 옆의 고른 방향 칸. 고르기 전에는 (-1, -1)이다.
 var _fissure_facing: Vector2i = Vector2i(-1, -1)
+## 바위 썰매에서 고른 아군 칸(_preview_cell)을 옮길 목적지 칸. 고르기 전에는 (-1, -1)이다.
+var _sled_destination: Vector2i = Vector2i(-1, -1)
 var _inspected_unit: CombatUnit
 var _hover_cell: Vector2i = Vector2i(-1, -1)
 
@@ -93,6 +95,7 @@ func clear_preview() -> void:
 	_preview_cell = Vector2i(-1, -1)
 	_preview_path.clear()
 	_fissure_facing = Vector2i(-1, -1)
+	_sled_destination = Vector2i(-1, -1)
 
 
 func cancel_field_selection() -> void:
@@ -215,6 +218,8 @@ func choose_aim(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Co
 	var action: String = _selected_action
 	if action == "fissure":
 		return _choose_fissure(actor, actions, cell)
+	if action == "rock_sled":
+		return _choose_rock_sled(actor, actions, cell)
 	if _select_cell(cell, actions.can_aim(actor, action, cell)):
 		clear_preview()
 		var command: Command = Command.new()
@@ -243,6 +248,34 @@ func _choose_fissure(actor: CombatUnit, actions: CombatActions, cell: Vector2i) 
 		return command
 	_fissure_facing = cell
 	return Command.new()
+
+
+## 바위 썰매: 옮길 아군을 고르고, 목적지 칸을 눌러 길을 보고, 같은 목적지를 다시 누르면 옮긴다.
+## 고른 아군의 목적지가 아닌 칸을 누르면 그 칸을 새 대상 칸으로 본다.
+func _choose_rock_sled(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
+	var target: CombatUnit = _sled_target(actor, actions)
+	if target == null or cell not in actions.rock_sled_destinations(target):
+		clear_preview()
+		_preview_cell = cell
+		return Command.new()
+	if cell == _sled_destination:
+		var origin: Vector2i = _preview_cell
+		clear_preview()
+		var command: Command = Command.new()
+		command.kind = Command.Kind.AIM
+		command.action = "rock_sled"
+		command.cell = origin
+		command.destination = cell
+		return command
+	_sled_destination = cell
+	return Command.new()
+
+
+## 바위 썰매로 고른 아군. 고른 칸이 옮길 수 있는 아군 칸이 아니면 null이다.
+func _sled_target(actor: CombatUnit, actions: CombatActions) -> CombatUnit:
+	if actor == null or not actions.can_aim(actor, "rock_sled", _preview_cell):
+		return null
+	return actions.grid.unit_at(_preview_cell)
 
 
 ## 방향 동작(휩쓸기·효시). 인접한 유효 칸을 다시 누르면 실행 명령을 돌려준다.
@@ -408,6 +441,14 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 						return actions.fissure_reason(actor, _preview_cell, next - _preview_cell).is_empty()))
 				else:
 					snapshot.action_range_cells.assign(actions.grounds.fissure_sites(_preview_cell, _fissure_facing - _preview_cell))
+			elif aimed and _selected_action == "rock_sled":
+				# 고른 아군과, 목적지를 고르기 전에는 갈 수 있는 칸을, 고른 뒤에는 옮겨 갈 길을 보인다.
+				var sled_target: CombatUnit = _sled_target(actor, actions)
+				snapshot.action_range_cells.assign([_preview_cell])
+				snapshot.movement_cells.assign(actions.rock_sled_destinations(sled_target))
+				if _sled_destination != Vector2i(-1, -1):
+					snapshot.origin = _preview_cell
+					snapshot.path = actions.grid.path_to(sled_target, _sled_destination)
 			elif aimed and _selected_action == "rock_wall_dismiss":
 				# 해제할 벽과 함께, 벽이 사라지면 열리는 이동 칸(이동 색)과 사선이 열리는 유닛 칸(도달 윤곽)을 보인다.
 				var openings: Dictionary = actions.wall_openings(actions.grid.prop_at(_preview_cell))
@@ -521,6 +562,8 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		snapshot.target_note = _stone_armor_note(actor, actions, _preview_cell)
 	elif _selected_action == "fissure" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _fissure_note(actor, actions, _preview_cell)
+	elif _selected_action == "rock_sled" and actor != null and actor.is_ally and not actions.busy:
+		snapshot.target_note = _rock_sled_note(actor, actions)
 	elif _selected_action == "vine_pull" and actor != null and actor.is_ally and not actions.busy:
 		var vine_targets: Array[CombatUnit] = actions.vine_pull_targets(actor)
 		snapshot.target_note = tr("덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n다시 누르면 실행합니다.") % [
@@ -689,6 +732,19 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 	return tr("돌갑옷 · 보조 행동1 · %s AC %d → %d · 이동하면 사라짐\n같은 칸을 다시 좌클릭하면 겁니다.") % [
 		target.get_display_name(), actions.grid.armor_class(target),
 		actions.grid.armor_class(target) + CombatActionRules.STONE_ARMOR_BONUS]
+
+
+## 바위 썰매 안내. 대상과 목적지를 고르는 순서를 보이고, 목적지를 고르면 옮겨 가는 걸음 수를 보인다(마법사 문서).
+func _rock_sled_note(actor: CombatUnit, actions: CombatActions) -> String:
+	var action_name: String = CombatActionRules.NAMES["rock_sled"]
+	var target: CombatUnit = _sled_target(actor, actions)
+	if target == null:
+		return tr("%s · 행동1 · 마법 슬롯1 · 옮길 아군(본인 포함)을 좌클릭합니다.\n갈 수 있는 칸이 없는 아군은 고를 수 없습니다.") % action_name
+	if _sled_destination == Vector2i(-1, -1):
+		return tr("%s · 행동1 · 마법 슬롯1 · %s을(를) 옮길 칸을 좌클릭합니다(%d칸 이내).\n기회 공격·장판 이탈 판정 없음 · 대상 이동력 소모 없음") % [
+			action_name, target.get_display_name(), CombatActionRules.ROCK_SLED_DISTANCE]
+	return tr("%s · 행동1 · 마법 슬롯1 · %s %d칸 이동\n같은 칸을 다시 좌클릭하면 옮깁니다.") % [action_name, target.get_display_name(),
+		actions.grid.path_to(target, _sled_destination).size()]
 
 
 ## 갈라진 대지 안내. 가운데 칸과 방향 칸을 고르는 순서를 보이고, 고를 수 없으면 그 이유를 보인다(마법사 문서).
