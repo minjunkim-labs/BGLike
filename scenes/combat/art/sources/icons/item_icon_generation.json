@@ -1,48 +1,99 @@
 {
-  "issue": "https://github.com/minjunkim-dev/BGLike/issues/224",
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1010",
   "generator": {
-    "tool": "draw_item_icons.py",
-    "mode": "pixels placed by code from the briefs below; no generative image model and no input image",
-    "date": "2026-10-21",
+    "tool": "draw_item_icons.py with icon_style.py",
+    "mode": "pixels placed by code with icon_style.py, no generative model and no input image",
+    "author": "Claude Code for Issue #1010",
+    "date": "2026-12-17",
     "command": "python3 scenes/combat/art/sources/icons/draw_item_icons.py scenes/combat/art/icons/items"
   },
   "spec": {
     "canvas": [48, 48],
-    "design_grid": [64, 64],
     "display_scale": 0.5,
     "logical_size": [24, 24],
-    "max_content": [44, 44],
-    "potion_pip": "potion_pip.png and oil_bottle_pip.png (#577): the same potion-class icons on a 32px canvas for the 16 logical px slots on the preparation cards",
-    "outline": "2 source px (1 logical px) of #090B0E, like the unit frames",
-    "palette": "warm steel, indigo, leather, brass, wood, teal and rust red sampled from the warrior, archer and scrap robot frames by median-cut quantize",
+    "margin": "2 px empty on every side",
+    "potion_pip": "potion_pip.png and oil_bottle_pip.png (#577): 32px canvas for the 16 logical px slots on the preparation cards, drawn for that size",
+    "outline": "1 px #090B0E on every outer edge plus dark inner part lines",
+    "palette": "32-colour unit palette via icon_style.py",
     "light": "upper left",
-    "filter": "nearest; no resampling after drawing"
+    "shading": "no dither: each material in clean stepped bands of 3-4 shades from its palette ramp (icon_style.ramp() and rim(): dark band along lower-right edges, light band along upper-left edges, solid colour areas, no checker or isolated odd pixels) with one small cream or pale highlight, like the unit sprites",
+    "filter": "nearest; no anti-aliasing, full alpha"
   },
   "icons": [
     {
       "id": "sword",
-      "used_by": "trial_weapon, honor_recovery",
-      "brief": "Original pixel-art item icon, transparent background: a straight steel sword on the diagonal, tip upper right. Light steel edge highlight on the upper-left side, darker lower edge, brass crossguard and round brass pommel, dark leather grip with wrap bands. Warm stone/indigo/steel palette of the unit sprites, dark outline, no gradients or anti-aliasing."
+      "used_by": "trial_weapon",
+      "brief": "Original pixel-art item icon, transparent background: icon_style.sword(), finish(35): a steel sword on the diagonal, tip upper right, light upper-left edge, gold crossguard and pommel gems, leather-wrapped grip. Same picture as skills/attack.png."
     },
     {
       "id": "bow",
-      "used_by": "shortbow, wind_bow, oji_bow",
-      "brief": "Original pixel-art item icon, transparent background: a wooden recurve bow on the diagonal, belly toward the upper left, ivory string on the lower right, teal wrapped grip matching the archer cloak. Same palette, dark outline, no gradients or anti-aliasing."
+      "used_by": "shortbow",
+      "brief": "Original pixel-art item icon, transparent background: icon_style.bow(gusts=False), finish(40), moved 2px down-right for the margin: a plain wooden bow on the diagonal, limb bulging to the upper left, pale string, teal grip wraps and gold tip gems."
     },
     {
       "id": "armor",
       "used_by": "trial_armor",
-      "brief": "Original pixel-art item icon, transparent background: a front-facing steel cuirass with rounded pauldrons, indigo neckline trim matching the warrior cloak, leather belt with brass buckle, banded tassets split in the middle. Highlight stripe left of center, darker right side. Same palette, dark outline."
+      "brief": "Original pixel-art item icon, transparent background: a front steel cuirass with round pauldrons, lit from the upper left, centre ridge, indigo collar of the warrior cloak, leather belt with a brass buckle and banded tassets split in the middle."
     },
     {
       "id": "potion",
       "used_by": "healing_potion",
-      "brief": "Original pixel-art item icon, transparent background: a round glass flask filled two-thirds with rust-red healing liquid, lighter surface line, dark indigo empty glass, light steel lip, brown cork, curved glass shine at the upper left. Same palette, dark outline."
+      "brief": "Original pixel-art item icon, transparent background: icon_style.bottle(), finish(101): a round glass flask of red healing liquid with a cream cross, steel lip, cork and a gold gem."
     },
     {
       "id": "oil_bottle",
       "used_by": "oil_bottle (#575)",
-      "brief": "Original pixel-art item icon, transparent background: an upright squat glass bottle with rounded shoulders, filled with amber oil in brass tones, teal empty glass above the surface line, light steel lip, brown cork, steel highlight on the upper left. Same palette, dark outline."
+      "brief": "Original pixel-art item icon, transparent background: a squat teal glass bottle with rounded corners filled with amber oil (gold ramp in clean bands: pale gold upper left, deep amber and brown lower right, one pale shine), a steel lip, a cork and a small gold gem."
+    },
+    {
+      "id": "potion_pip",
+      "used_by": "potion counter on the preparation cards (#577)",
+      "brief": "Original pixel-art item icon, transparent background: redrawn for the 32px canvas (16 logical px): round red flask in clean bands (dark red and brown lower right, light upper left, one pale shine), steel neck, cork, pale surface line."
+    },
+    {
+      "id": "oil_bottle_pip",
+      "used_by": "oil bottle counter on the preparation cards (#577)",
+      "brief": "Original pixel-art item icon, transparent background: redrawn for the 32px canvas (16 logical px): squat teal bottle with amber oil in clean bands (pale gold upper left, deep amber lower right, one pale shine), steel lip and cork."
+    },
+    {
+      "id": "nolbu_granary",
+      "used_by": "nolbu_granary (놀부네 곳간)",
+      "brief": "Original pixel-art item icon, transparent background: humorous armour: steel pauldrons on a big round olive-yellow gourd (박) breastplate in five ribs split by dark grooves, each rib lit pale gold upper left and shaded dark olive lower right, a leather belt with brass buckle, and the gourd's curled stem and leaf on top."
+    },
+    {
+      "id": "honor_recovery",
+      "used_by": "honor_recovery (명예 회복)",
+      "brief": "Original pixel-art item icon, transparent background: dignified upright greatsword, tip up, blade with a double fuller, drooping gold guard with a gem, wrapped grip, and a gold medal with an indigo centre hanging from the pommel on a red ribbon with two tails. No cross sign, no blood."
+    },
+    {
+      "id": "bracken_armor",
+      "used_by": "bracken_armor (고사리 갑주)",
+      "brief": "Original pixel-art item icon, transparent background: lyrical teal cuirass with olive fern fiddleheads: one frond climbs each side of the chest and curls over the shoulder into a rolled tip; small olive leaflets and an olive belt."
+    },
+    {
+      "id": "wind_bow",
+      "used_by": "wind_bow (바람 활)",
+      "brief": "Original pixel-art item icon, transparent background: light, breezy bow: indigo-to-teal limb with a wavy curve, pale string, gold tip gems, and two teal wind curls with a gust line beside the string."
+    },
+    {
+      "id": "oji_bow",
+      "used_by": "oji_bow (오죽 통아 각궁)",
+      "brief": "Original pixel-art item icon, transparent background: heavy traditional horn bow of black bamboo (dark purple-grey) with pale node rings, strong recurve tips capped in horn, and a wooden arrow guide tube (통아) lying from the string to the grip, tied with a cord."
+    },
+    {
+      "id": "wanderer_armor",
+      "used_by": "wanderer_armor (유유자적)",
+      "brief": "Original pixel-art item icon, transparent background: light fairy boot in side view: tan leather lit upper left and shaded lower right with ankle and instep creases and a stitched seam, toe curling up into a spiral, thin silver lace wraps round the ankle, a scalloped silver cuff, a silver sole welt and a small leaf on the cuff."
+    },
+    {
+      "id": "ninth_life",
+      "used_by": "ninth_life (아홉 번째 목숨)",
+      "brief": "Original pixel-art item icon, transparent background: cosy leather chestpiece with cat ears on the shoulders, indigo collar with a small gold cat bell, stitched seams, and nine dark studs in a 3 x 3 grid where only the ninth (lower right) is lit gold."
+    },
+    {
+      "id": "ninth_life_used",
+      "used_by": "ninth_life used_icon",
+      "brief": "Original pixel-art item icon, transparent background: the same chestpiece faded to greys: every stud off, the bell and collar grey, so the used state reads at a glance."
     }
   ]
 }

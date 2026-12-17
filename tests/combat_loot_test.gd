@@ -633,9 +633,9 @@ func _test_weapon_hit_points(loot: CombatLoot) -> void:
 
 func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {
-		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "bow",
-		"oji_bow": "bow", "wanderer_armor": "armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
-		"nolbu_granary": "armor", "honor_recovery": "sword", "bracken_armor": "armor", "ninth_life": "armor",
+		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "wind_bow",
+		"oji_bow": "oji_bow", "wanderer_armor": "wanderer_armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
+		"nolbu_granary": "nolbu_granary", "honor_recovery": "honor_recovery", "bracken_armor": "bracken_armor", "ninth_life": "ninth_life",
 	}
 	for id: String in loot.item_ids():
 		var item: Dictionary = loot.make_item(id)

@@ -182,37 +182,48 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 편 표시와 아군 밝기([#1003](https://github.com/minjunkim-labs/BGLike/issues/1003)): 맵 위 HP 막대와 발밑 마름모는 편 색이다. 아군은 `#3B82F6`, 적은 `#EF4444`로 초상 띠와 같다(`CombatUnit.TEAM_ALLY_COLOR`·`TEAM_ENEMY_COLOR`). 발밑 마름모는 옅은 면(알파 0.35)과 1px 선이다. 가려진 유닛의 발밑 마름모(`CombatMap`, 같은 `CombatUnit.foot_diamond()` 모양)와 가림 실루엣 테두리도 같은 편 색이다. 아군 그림은 `ally_unit_art.tres`(`pixel_art.gdshader`)로 그린다. 이 재질의 `lift`는 0이라 원본 PNG 색 그대로다. 예전 그림에서는 `lift = 1.0`으로 픽셀 색에 `1 + lift × (1 − 밝기)`를 곱해 어두운 아군을 밝혔다. [#1014](https://github.com/minjunkim-labs/BGLike/issues/1014) 새 그림은 원본이 이미 밝아 밝히면 전사가 하얗게, 궁수 머리·옷이 한 주황 덩어리로 떠서 0으로 내렸다. 새 그림의 idle 첫 프레임 평균 상대 휘도를 풀 원본 타일(`sources/terrain/grass.png`)과 비교하면(`(L유닛+0.05)/(L바닥+0.05)`) 궁수 0.74, 마법사 0.98, 돌멩이 요정 1.01, 전사 1.24이고, 같은 방법으로 잰 새 적 그림(새끼 거미 1.20, 엄마 거미 0.85, 독안개 거미 1.00, 풋내기 야만인 0.85, 풋내기 궁수 0.73, 고철로봇1000 0.88, 2000 0.83, 3000 0.75)과 비슷하다. 아군을 다시 밝혀야 하면 원본 PNG를 고치지 않고 이 값을 올린다. 빗나감·전투 불능 잔상도 같은 재질을 쓴다. 유닛 정보 패널의 HP 바와 회복 팝업은 초록 그대로다.
 
+## 아이콘 공통 규칙 (#1010)
+
+[#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 2026-12-17: 스킬 20개, 아이템 15개(유니크 전용 8개와 물약류 작은 아이콘 포함), 패시브 3개, 능력치 6개, 전투 수치 5개, 모두 49개를 유닛 도트와 같은 그림체로 다시 그렸다. 예전 아이콘의 모양과 색은 따르지 않고 유닛 그림체에서 새로 시작했다. 상태 아이콘(16px, [상태 아이콘](#상태-아이콘-963))은 바꾸지 않았다.
+
+- 도구: `draw_skill_icons.py`·`draw_item_icons.py`·`draw_passive_icons.py`·`draw_ability_icons.py`·`draw_stat_icons.py`(모두 `scenes/combat/art/sources/icons/`)가 공용 그리기 도구 `icon_style.py`로 픽셀을 찍는다. Pillow가 필요하다. 생성 모델과 입력 이미지는 쓰지 않는다. 같은 명령은 같은 바이트를 만든다(Pillow 13.0.0에서 커밋한 PNG와 같은 바이트를 확인했다. 판이 다르면 픽셀이 같아도 PNG 바이트가 다를 수 있다). 명령과 아이콘별 설명은 각 `*_icon_generation.json`에 있다.
+- 윤곽: 그림의 모든 바깥 가장자리에 1px `#090B0E` 윤곽을 두고, 부품 사이(검날과 손잡이, 방패 테와 면 등)에 어두운 안쪽 선을 넣는다. 예전 2px 윤곽은 쓰지 않는다.
+- 팔레트: [유닛 팔레트](#유닛-팔레트) 32색(`scenes/combat/art/sources/palettes/unit_palette.hex`)만 쓴다. 알파는 0 또는 255이고 안티앨리어싱이 없다. 팀 색은 쓰지 않는다.
+- 광원과 음영: 빛은 왼쪽 위에서 온다. 재질마다 팔레트 램프의 3~4단계를 매끈한 띠로 칠한다(왼쪽 위 가장자리를 따라 밝은 띠, 오른쪽 아래 가장자리를 따라 어두운 띠). 디더링·체크무늬·외톨이 점은 쓰지 않는다. 작고 옅은 하이라이트는 하나만 둔다.
+- 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서만 허용한다. 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
+- 검사: 생성기는 저장 전에 `icon_style.check_palette`로 팔레트를 확인한다. `scripts/test_icon_palette.py`는 `scenes/combat/art/icons/`의 다섯 폴더(`skills`, `items`, `passives`, `stats`, `abilities`)에서 모든 불투명 픽셀이 유닛 팔레트 색(위 세 수치 아이콘은 UI 색 포함)이고 알파가 255인지, 캔버스가 48×48(패시브와 `*_pip`는 32×32)인지, `skills/attack.png`와 `items/sword.png`가 같은 바이트인지 본다.
+
 ## 스킬 아이콘
 
 스킬 아이콘은 아군 스킬과 공용 동작용으로 현재 `scenes/combat/art/icons/skills/`에 20개 파일이 있다(`aegisal`, `attack`, `battle_cry`, `bow_bash`, `counter`, `cross_slash`, `firework_arrow`, `holy_veil`, `jump`, `oil_throw`, `opportunity`, `potion`, `reflex`, `second_wind`, `shove`, `stealth`, `steel_charge`, `sweep`, `trick_arrow`, `whistle`). [#225](https://github.com/minjunkim-labs/BGLike/issues/225)의 초기 11종 임시 도형 아이콘을 [#384](https://github.com/minjunkim-labs/BGLike/issues/384)에서 도트 이미지로 다시 그렸고 이후 스킬 추가에 맞춰 늘렸다. 런타임 파일은 `scenes/combat/art/icons/skills/<동작 id>.png`다. 동작 id는 `CombatActionRules.NAMES`의 키다. `CombatActionRules.icon_of(id)`로 찾으며, 스킬 아이콘이 없는 물약류(`oil_bottle`)는 `items/<동작 id>.png`를 쓴다(#576). 해당 동작의 아이콘 파일이 없으면 null을 돌려준다(적 전용 스킬도 `second_wind`처럼 파일이 있으면 텍스처를 돌려준다). HUD 배치는 [#226](https://github.com/minjunkim-labs/BGLike/issues/226)에서 한다.
 
 48×48 RGBA 원본을 0.5배로 쓴다. 유닛과 같은 2배 원본 규칙이다. 표시 크기는 아래 [표시 크기](#표시-크기-362)를 따른다. 테두리에 비용 자원 색을 넣지 않는다. 배경은 투명하다.
 
-[#384](https://github.com/minjunkim-labs/BGLike/issues/384): `scenes/combat/art/sources/icons/draw_skill_icons.py`가 [아이템 아이콘](#아이템-아이콘)과 같은 방식으로 픽셀을 찍는다. 팔레트·2px 어두운 윤곽·윤곽 함수를 `draw_item_icons.py`에서 가져오고, 광원은 왼쪽 위다. 안티앨리어싱·축소·생성 모델을 쓰지 않으며 같은 명령은 같은 파일을 만든다. 공격과 물약은 장비의 검·물약과 같은 그림이다. 나머지는 효과를 그림으로 옮긴다.
+[#384](https://github.com/minjunkim-labs/BGLike/issues/384)에서 코드로 찍는 도트 아이콘이 되었고, [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 `scenes/combat/art/sources/icons/draw_skill_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 다시 그렸다. 가장자리마다 2px 빈 여백을 둔다. 공격과 물약은 장비의 검·물약과 같은 그림이다. 나머지는 효과를 그림으로 옮긴다. 아래 표는 #1010의 그림이다.
 
 | 동작 | 효과 | 그림 |
 |---|---|---|
-| 숨 고르기 | HP 회복 | 붉은 하트와 흰 숨결 |
-| 휩쓸기 | 정면 반달 5칸 공격 | 오른쪽 위로 든 짧은 검과 왼쪽에서 넘어오는 흰 반달 궤적 |
-| 십자 베기 | 기본 공격 2회 | 네 모서리로 뻗는 큰 X로 엇갈린 두 짧은 검 |
-| 강철 돌진 | 공격 뒤 밀치고 전진 | 오른쪽으로 찌르는 짧은 검과 흰 속도선 |
-| 성스러운 장막 | 방어막 | 강철 테두리의 남색 방패와 금색 십자 |
-| 전투의 함성 | 아군 명중 보너스 | 나무 깃대의 붉은 깃발과 흰 함성선 |
-| 기회 공격 | 떠나는 적을 침 | 위쪽 절반을 채우는 큰 눈과 그 아래의 작은 검 |
-| 애기살 급조 | 기본 공격 피해 굴림 2번 중 높은 값 | 나란히 날아가는 짧은 화살 두 발과 금색 통아 |
-| 활 후려치기 | 인접한 적을 쳐서 1칸 밀침 | 금색 손잡이의 활 몸체와 흰 타격선 |
-| 밀치기 | 1칸 밀기 | 펼친 장갑 손바닥과 미는 선 |
-| 점프 | 1~2칸의 빈 바닥으로 점프 | 낮은 단의 장화에서 높은 단으로 가는 호 |
-| 기름병 던지기 | 칸 하나에 기름 장판 생성 | 기울어져 기름이 흐르는 유리병, 떨어지는 기름 줄기와 바닥의 기름 얼룩 |
-| 반격 | 빗나간 기회 공격에 되받아침 ([#435](https://github.com/minjunkim-labs/BGLike/issues/435)) | 붉은 손잡이의 검과 되돌아오는 흰 화살표 |
-| 반사신경 | 명중이 확정된 공격을 회피하고 상하좌우 1칸으로 이동 ([#700](https://github.com/minjunkim-labs/BGLike/issues/700)) | 왼쪽 위의 금색 번개와 오른쪽으로 꺾여 피하는 흰 화살표·청록 잔상선 |
-| 은신 | 다음 내 턴 시작까지 적의 지정 대상에서 제외 ([#700](https://github.com/minjunkim-labs/BGLike/issues/700)) | 금색 걸쇠가 달린 청록·남색 두건 망토와 그림자 속에서 빛나는 두 눈 |
+| 숨 고르기 | HP 회복 | 오른쪽 아래의 둥근 붉은 하트와 왼쪽 위로 말려 오르는 청록 숨결 둘 |
+| 휩쓸기 | 정면 반달 5칸 공격 | 금색·크림색 반달 궤적과 휘두름을 마친 왼쪽 아래의 검 |
+| 십자 베기 | 기본 공격 2회 | X로 엇갈린 두 검, 금색 코등이와 교차점의 보석 |
+| 강철 돌진 | 공격 뒤 밀치고 전진 | 오른쪽으로 밀고 나가는 방패와 뒤의 금색 속도선 |
+| 성스러운 장막 | 방어막 | 강철 테의 남색 방패와 금색 십자·보석 |
+| 전투의 함성 | 아군 명중 보너스 | 강철 띠와 붉은 술이 달린 금색 뿔나팔, 나팔 끝의 함성 표시 |
+| 기회 공격 | 떠나는 적을 침 | 위쪽 절반을 채우는 큰 눈(크림 흰자, 청록 홍채)과 아래의 작은 검 |
+| 애기살 급조 | 기본 공격 피해 굴림 2번 중 높은 값 | 비스듬히 놓인 황동 통아와 그 홈을 따라 나가는 짧은 화살, 옆에서 나는 둘째 화살 |
+| 활 후려치기 | 인접한 적을 쳐서 1칸 밀침 | 몽둥이처럼 휘두른 활, 위쪽 끝의 속도선과 오른쪽 아래의 금색 타격 |
+| 밀치기 | 1칸 밀기 | 강철 소맷부리 위의 가죽 주먹과 왼쪽의 금색 속도선 |
+| 점프 | 1~2칸의 빈 바닥으로 점프 | 강철 발목과 금색 버클의 가죽 장화, 밑창 아래 먼지 |
+| 기름병 던지기 | 칸 하나에 기름 장판 생성 | 왼쪽 위에 눕힌 호박색 기름병, 쏟아지는 금색 기름 줄기와 바닥의 얼룩 |
+| 반격 | 빗나간 기회 공격에 되받아침 ([#435](https://github.com/minjunkim-labs/BGLike/issues/435)) | 왼쪽 위로 치는 검과 오른쪽을 돌아 나오는 금색 되돌림 화살표 |
+| 반사신경 | 명중이 확정된 공격을 회피하고 상하좌우 1칸으로 이동 ([#700](https://github.com/minjunkim-labs/BGLike/issues/700)) | 왼쪽 위의 금색 번개와 오른쪽 위로 꺾여 피하는 청록 화살표, 회색 속도선 |
+| 은신 | 다음 내 턴 시작까지 적의 지정 대상에서 제외 ([#700](https://github.com/minjunkim-labs/BGLike/issues/700)) | 남색 두건 망토, 그림자 진 얼굴의 빛나는 청록 두 눈과 금색 걸쇠 |
 
-아이콘별 설명은 `skill_icon_generation.json`에 기록한다. [#528](https://github.com/minjunkim-labs/BGLike/issues/528)의 궁수 재디자인으로 표식·충격 화살·물러서며 쏘기 아이콘을 지우고 애기살 급조·활 후려치기를 더했다(풋내기 궁수의 물러서며 쏘기는 적 전용이라 아이콘이 없다). 아래 두 그림은 #384 당시의 11종이다.
+아이콘별 설명은 `skill_icon_generation.json`에 기록한다. [#528](https://github.com/minjunkim-labs/BGLike/issues/528)의 궁수 재디자인으로 표식·충격 화살·물러서며 쏘기 아이콘을 지우고 애기살 급조·활 후려치기를 더했다(풋내기 궁수의 물러서며 쏘기는 적 전용이라 아이콘이 없다). 아래 두 그림은 #384 당시의 11종이고 #1010 전의 기록이다.
 
 아이콘 파일은 20개다(위 표의 15종과 공격·물약·장난스러운 화살·폭죽 화살·효시. 반사신경 `reflex.png`·은신 `stealth.png`은 [#700](https://github.com/minjunkim-labs/BGLike/issues/700)에서 추가). 숨 고르기는 #528 뒤 풋내기 야만인 전용이 되었지만 파일을 남긴다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 적 동작을 HUD에 보일 때 다시 쓰므로 지우지 않는다. 대안은 적 전용 아이콘을 모두 지우는 것이다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 궁수의 기름병 던지기는 전용 아이콘(기름이 흐르는 병과 바닥의 기름 얼룩)을 `skills/oil_throw.png`로 그렸고 물약 아이콘 대체(`CombatActionRules.ICON_ALIASES`)는 지웠다. 기름병 아이템과 스킬 바의 기름병 사용(`oil_bottle`)은 별도 아이템 아이콘 `items/oil_bottle.png`(작은 아이콘 `items/oil_bottle_pip.png`)를 쓴다(#576). 근거는 동작마다 아이콘이 하나라는 이 절의 원칙이다. 대안은 물약 아이콘을 계속 쓰는 것이다.
 
-스킬 아이콘은 32×32 유닛과 같은 배율의 칸에서 읽히도록 윤곽색 `#090B0E`이 아닌 불투명 픽셀이 48×48의 10% 이상이다([#517](https://github.com/minjunkim-labs/BGLike/issues/517)). 공격은 장비 검 그림 그대로이고, 십자 베기·기회 공격·반격은 공격과 실루엣이 갈린다. `tests/combat_hud_test.gd`가 칠 비율, 공격·십자 베기·기회 공격·반격의 마스크 겹침(0.5 이하), 공격과 장비 검의 같음을 검사한다. 칸의 면·비용 기호·배지는 [스킬 바](combat/combat.md)를 따른다. 아이콘 생성기는 Pillow가 필요하며 `python3 scenes/combat/art/sources/icons/draw_skill_icons.py scenes/combat/art/icons/skills`로 같은 그림을 다시 만든다(Pillow 버전이 다르면 PNG 바이트가 달라도 픽셀은 같다). 바꾸기 전·후 화면(1280×720)과 바꾼 뒤 화면(1920×1080. 바꾸기 전 캡처는 없다)은 아래와 같다. 둘 다 Linux llvmpipe 화면 밖 캡처다.
+스킬 아이콘은 32×32 유닛과 같은 배율의 칸에서 읽히도록 윤곽색 `#090B0E`이 아닌 불투명 픽셀이 48×48의 10% 이상이다([#517](https://github.com/minjunkim-labs/BGLike/issues/517)). 공격은 장비 검 그림 그대로이고, 십자 베기·기회 공격·반격은 공격과 실루엣이 갈린다. `tests/combat_hud_test.gd`가 칠 비율, 공격·십자 베기·기회 공격·반격의 마스크 겹침(0.5 이하), 공격과 장비 검의 같음을 검사한다. 칸의 면·비용 기호·배지는 [스킬 바](combat/combat.md)를 따른다. 아이콘 생성기는 Pillow가 필요하며 `python3 scenes/combat/art/sources/icons/draw_skill_icons.py scenes/combat/art/icons/skills`로 같은 그림을 다시 만든다(Pillow 버전이 다르면 PNG 바이트가 달라도 픽셀은 같다). 아래 캡처는 #517 당시(#1010 전) 그림이다. 바꾸기 전·후 화면(1280×720)과 바꾼 뒤 화면(1920×1080. 바꾸기 전 캡처는 없다)은 아래와 같다. 둘 다 Linux llvmpipe 화면 밖 캡처다.
 
 ![스킬 칸 바꾸기 전·후: 1280×720의 준비 상태와 보조 행동을 쓴 상태, 1920×1080](images/skill_slots_517.png)
 
@@ -224,21 +235,21 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 [#517](https://github.com/minjunkim-labs/BGLike/issues/517): 전투 HUD 패시브 칸은 이름 첫 글자 대신 32×32 RGBA 원본을 0.5배로 쓴 16 논리px 아이콘을 보인다. 칸이 22×34라 스킬 아이콘(24)은 들어가지 않는다. 칸 크기와 위치는 그대로 두고 좌우 여백만 4에서 3으로 줄여 내용 폭을 16으로 만든다. 같은 0.5배 규칙이라 배율 2·4에서 텍셀이 1·2 화면 px이고 배율 3은 #264 셰이더가 처리한다([표시 크기](#표시-크기-362)의 정비 물약 칸과 같다). 런타임 파일은 `scenes/combat/art/icons/passives/<패시브 id>.png`이고 `CombatActionRules.passive_icon_of(id)`로 찾는다. 파일이 없으면 null이라 칸은 이름 첫 글자로 돌아간다. 꺼짐·조건 미충족도 어둡게 하지 않는다.
 
-`scenes/combat/art/sources/icons/draw_passive_icons.py`가 [아이템 아이콘](#아이템-아이콘)과 같은 방식으로 픽셀을 찍는다(팔레트·2px 윤곽·왼쪽 위 광원, 안티앨리어싱·축소·생성 모델 없음, Pillow 필요). 같은 명령은 같은 파일을 만든다. 아이콘별 설명과 명령은 `passive_icon_generation.json`에 기록한다.
+`scenes/combat/art/sources/icons/draw_passive_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 32px 캔버스에 직접 찍는다(#1010). 같은 명령은 같은 파일을 만든다. 아이콘별 설명과 명령은 `passive_icon_generation.json`에 기록한다.
 
 | 패시브 | 효과 | 그림 |
 |---|---|---|
-| 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC +1 | 겹친 방패 둘(앞 남색, 뒤 청록, 강철 테) |
-| 괴력의 사내 | 기회 공격이 명중하면 대상의 이동력을 0으로 | 황동 소맷부리 아래 쥔 가죽 장갑 주먹과 흰 충격선 셋 |
-| 무빙샷 (유유자적 착용) | 행동 원거리 공격 뒤 1칸 도약 | 오른쪽으로 나는 화살(청록 깃, 강철 촉)과 그 아래 흰 도약 호 |
+| 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC +1 | 나란히 선 강철 테 방패 셋(남색 면, 금색 보석)과 방패마다 위로 솟은 창끝 |
+| 괴력의 사내 | 기회 공격이 명중하면 대상의 이동력을 0으로 | 앞에서 본 쥔 가죽 주먹(마디마다 밝은 테)과 금색 보석이 박힌 강철 소맷부리 |
+| 무빙샷 (유유자적 착용) | 행동 원거리 공격 뒤 1칸 도약 | 오른쪽으로 나는 화살(나무 대, 강철 촉, 청록 깃)과 그 아래 오른쪽 아래 화살촉으로 끝나는 금색 도약 호 |
 
-방패 둘(성스러운 장막은 방패 하나), 쥔 주먹(밀치기는 편 손바닥), 화살과 호(점프는 장화)로 스킬 아이콘과 구분한다. 1280×720(배율 2)과 1920×1080(배율 3)의 실제 HUD 캡처는 [passive_icons_hud.png](images/passive_icons_hud.png)에 있다.
+방패 셋과 창끝(성스러운 장막은 방패 하나), 속도선 없는 주먹(밀치기는 같은 주먹에 왼쪽 금색 속도선), 화살과 호(점프는 장화)로 스킬 아이콘과 구분한다. 1280×720(배율 2)과 1920×1080(배율 3)의 실제 HUD 캡처(#517 당시 그림)는 [passive_icons_hud.png](images/passive_icons_hud.png)에 있다.
 
 ## 능력치 아이콘 (#795)
 
 [#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. 유닛 패널 능력치 줄(2열 3줄, `[아이콘] 이름 d20` + 고대비 능력치 색), 주사위 굴림 연출(`CombatDiceRollView`, 주사위 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 5종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
 
-`scenes/combat/art/sources/icons/draw_ability_icons.py`가 Python 표준 라이브러리만으로 64px 설계 격자를 48px 캔버스에 찍어 결정론적으로 같은 바이트를 만든다(2px `#090B0E` 어두운 윤곽, 왼쪽 위 광원, 안티앨리어싱·축소·생성 모델 없음). 규격은 `ability_icon_generation.json`에 기록한다.
+`scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다. 전투 수치 5종은 같은 규칙으로 `draw_stat_icons.py`가 그리며, `hp`·`ac`·`movement`만 UI 색 예외를 쓴다.
 
 ```sh
 python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/icons/abilities
@@ -257,13 +268,15 @@ python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/
 
 ## 아이템 아이콘
 
-[#224](https://github.com/minjunkim-labs/BGLike/issues/224): 임시 아이템 아이콘은48×48 RGBA 원본을 0.5배로 쓴다. 표시 크기는 [표시 크기](#표시-크기-362)를 따른다. 유닛 프레임과 같은 팔레트·어두운2px(논리1px) 윤곽·왼쪽 위 광원을 쓴다. 도형은 64px 설계 격자에 두고 48px 캔버스의 픽셀 중심에서 찍는다. 그림은 가운데44×44 안에 둔다.
+[#224](https://github.com/minjunkim-labs/BGLike/issues/224): 아이템 아이콘은 48×48 RGBA 원본을 0.5배로 쓴다. 표시 크기는 [표시 크기](#표시-크기-362)를 따른다. [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)부터 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)(1px `#090B0E` 윤곽과 안쪽 선, 유닛 팔레트 32색, 왼쪽 위 광원, 디더링 없는 3~4단 음영)을 따른다. 가장자리마다 2px 빈 여백을 둔다.
 
 [#224](https://github.com/minjunkim-labs/BGLike/issues/224) 당시에는 무기 아이템이 하나였으나, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 무기 거리 유형(`range_type`) 조건을 도입해 일반 무기를 근접 `철검`(`sword`)과 원거리 `단궁`(`bow`)으로 분리했다. 제작은 생성 모델 대신 코드로 픽셀을 찍는다. 같은 결과를 다시 만들 수 있고 외부 권리 조건이 없다. 대안인 내장 `image_gen`은 이 작업 환경에 없었다.
 
-아이콘은 `scenes/combat/art/icons/items/<icon_id>.png`에 둔다. 무기는 근접 `철검`·`명예 회복`이 `sword`, 원거리 `단궁`·`바람 활`·`오죽 통아 각궁`이 `bow`(궁수 유니크 무기는 전용 아이콘 납품 전 임시 연결), 방어구·`놀부네 곳간`·`고사리 갑주`·`유유자적`·`아홉 번째 목숨`(`used_icon` 포함, 사용 뒤에는 정비 칸에서 흐리게 표시)이 `armor`(유니크 방어구는 임시 연결), 회복 물약이 `potion`, 기름병이 `oil_bottle`이다(물약류 작은 아이콘은 `potion_pip`, `oil_bottle_pip`). `item_data.json`에서는 `unit_icons` 없이 각 아이템의 `icon`이 파일을 직접 정하며, `loot.icon_path(item, unit_id)`(`CombatLoot` 인스턴스)는 선택 필드 `unit_icons`가 있을 때만 `unit_id`별로 덮어쓴다. 카탈로그에 없는 `id`면 빈 문자열이다. 정비 화면은 장착 칸에 `unit.get_art_id()`를 넘기고 보상·가방 칸은 소유자 없이 부른다([정비 화면 배치](growth/items-loot.md#정비-화면-배치)).
+아이콘은 `scenes/combat/art/icons/items/<icon_id>.png`에 둔다. 일반 아이템은 근접 `철검`이 `sword`, 원거리 `단궁`이 `bow`, 방어구가 `armor`, 회복 물약이 `potion`, 기름병이 `oil_bottle`이다. 유니크 7종은 아이템 id와 같은 이름의 전용 아이콘(`nolbu_granary`, `honor_recovery`, `bracken_armor`, `wind_bow`, `oji_bow`, `wanderer_armor`, `ninth_life`)을 쓴다(#1010). 아홉 번째 목숨의 `used_icon`은 점이 모두 꺼지고 회색으로 바랜 `ninth_life_used`이고, 사용 뒤에는 정비 칸에서 이 그림을 다시 흐리게 표시한다(물약류 작은 아이콘은 `potion_pip`, `oil_bottle_pip`). `item_data.json`에서는 `unit_icons` 없이 각 아이템의 `icon`이 파일을 직접 정하며, `loot.icon_path(item, unit_id)`(`CombatLoot` 인스턴스)는 선택 필드 `unit_icons`가 있을 때만 `unit_id`별로 덮어쓴다. 카탈로그에 없는 `id`면 빈 문자열이다. 정비 화면은 장착 칸에 `unit.get_art_id()`를 넘기고 보상·가방 칸은 소유자 없이 부른다([정비 화면 배치](growth/items-loot.md#정비-화면-배치)).
 
-생성 모델 대신 `sources/icons/draw_item_icons.py`가 설명문대로 픽셀을 찍는다. 같은 명령은 같은 파일을 만든다. 설명문·팔레트·규격은 `sources/icons/item_icon_generation.json`에 기록한다. 유닛 시트처럼 축소하지 않으므로 별도 정규화 단계가 없다. 원본 폴더는 Godot 가져오기에서 제외한다.
+생성 모델 대신 `sources/icons/draw_item_icons.py`가 `icon_style.py`로 설명문대로 픽셀을 찍는다(Pillow 필요). `python3 scenes/combat/art/sources/icons/draw_item_icons.py scenes/combat/art/icons/items`가 같은 파일을 만든다. 설명문·팔레트·규격은 `sources/icons/item_icon_generation.json`에 기록한다. 유닛 시트처럼 축소하지 않으므로 별도 정규화 단계가 없다. 원본 폴더는 Godot 가져오기에서 제외한다.
+
+아래 그림과 캡처는 #224 당시(#1010 전)의 기록이다.
 
 ![아이템 아이콘4종: 4배 확대, 1280×720의64 화면px, 640×360의32 화면px](images/item_icons.png)
 
@@ -274,9 +287,9 @@ python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/
 [#963](https://github.com/minjunkim-labs/BGLike/issues/963), 2026-12-13: 유닛 머리 위 상태 표시를 글자에서 아이콘으로 바꾼다. 표시 규칙(자리·최대 3개와 `+n`·순서·호버)은 [전투 화면 정보 정리](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 있다. 아래는 그림 규칙이다.
 
 - 밀도: 16×16 RGBA 원본을 최종 크기로 찍고 0.5배(8 논리px)로 표시한다. [도트 규칙](#도트-규칙)의 밀도와 같아 1280×720에서 텍셀 1개가 창 1px이다. 축소·재표본화를 하지 않는다. 표시는 `pixel_art.tres`를 쓰는 자식 노드(`StatusIcons`)가 맡아 배율 3에서도 텍셀 폭이 고르다.
-- 외곽선: 모양의 비어 있는 4방향 이웃 1px을 `#090B0E`로 칠한다. [상태 이상 효과](#상태-이상-효과-635)와 같은 방식이다. 16px에서는 능력치 아이콘의 2px 윤곽이 모양을 덮으므로 쓰지 않는다.
+- 외곽선: 모양의 비어 있는 4방향 이웃 1px을 `#090B0E`로 칠한다. [상태 이상 효과](#상태-이상-효과-635)와 같은 방식이다. 16px에서는 2px 윤곽이 모양을 덮으므로 쓰지 않는다.
 - 광원: 왼쪽 위. 밝음·중간·어두움 세 단계에 외곽선을 더해 아이콘마다 4색이다.
-- 팔레트: 효과가 있는 상태는 그 효과와 같은 색(`draw_skill_effects.py`), 나머지는 기존 아이콘 색(`draw_stat_icons.py`의 AC·공격, `draw_status_icons.py`에 남긴 예전 능력치 아이콘의 의지·지능 색)이다. 마스터 팔레트는 지형·사물 재처리에서 정한다.
+- 팔레트: 효과가 있는 상태는 그 효과와 같은 색(`draw_skill_effects.py`), 나머지는 #1010 전 아이콘 색(`draw_stat_icons.py`에 남긴 예전 AC·공격 색 `AC_SKY`·`ATK_AMBER`, `draw_status_icons.py`에 남긴 예전 능력치 아이콘의 의지·지능 색)이다. 마스터 팔레트는 지형·사물 재처리에서 정한다.
 - 모양: 색만으로 구분하지 않는다. 그림 검사가 아이콘 두 개의 불투명 영역이 24px 이상 다른지 확인한다.
 
 | 상태 | 파일 | 분류 | 모양 | 색 |
@@ -320,7 +333,7 @@ python3 scenes/combat/art/sources/icons/draw_status_icons.py scenes/combat/art/i
 | 화면 흔들림 | [#982](https://github.com/minjunkim-labs/BGLike/issues/982)에서 더했다(#306·#559의 "흔들림 없음" 결정을 바꾼다). 대상과 세기: 치명타 2 논리px, 전투 불능 2 논리px, 휩쓸기 시전 1 논리px. 카메라(`CombatCamera.shake`)가 화면을 정수 논리px로 `(1,0)→(-1,1)→(1,-1)→(-1,0)→(0,0)`에 세기를 곱한 자리로 옮긴다. 한 칸은 기본 0.03초(0.7 기준 약 0.043초), 다섯 칸 합계 약 0.214초이고 게임 시간을 따른다. 흔드는 중에 다시 오면 세기만 큰 쪽으로 두고 시간은 늘리지 않아, 적 턴 4배속에서 겹쳐도 계속 흔들리지 않는다. 끝나면 원래 자리로 돌아온다. 표시만 하고 전투 진행은 기다리지 않는다. 설정 화면의 「화면 흔들림」으로 끌 수 있다(처음은 켬, 설정 파일 `screen_shake`) |
 | 건너뛰기 | 건너뛰기 기능은 아직 없다. 이어하기 재실행(`_replaying()`)에서는 피해 팝업·피격음과 같이 이펙트를 만들지 않는다. 건너뛰기를 만들면 `battle.gd`의 같은 조건에 더한다 |
 
-섬광은 `scenes/combat/art/sources/effects/draw_hit_effects.py`가 코드로 픽셀을 찍는다. 표준 라이브러리만 써서 Pillow 없이 같은 명령이 같은 파일을 만든다(`hit_effect_generation.json`에 규격 기록). 팔레트는 `draw_item_icons.py`의 값이다. 안티앨리어싱이 없고 알파는 0 또는 255다.
+섬광은 `scenes/combat/art/sources/effects/draw_hit_effects.py`가 코드로 픽셀을 찍는다. 표준 라이브러리만 써서 Pillow 없이 같은 명령이 같은 파일을 만든다(`hit_effect_generation.json`에 규격 기록). 팔레트는 #1010 전 `draw_item_icons.py`의 값을 옮겨 적은 것이다. 안티앨리어싱이 없고 알파는 0 또는 255다.
 
 ```sh
 python3 scenes/combat/art/sources/effects/draw_hit_effects.py scenes/combat/art/effects
@@ -497,7 +510,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 - **지형 팔레트 치환과 CC0 선별 편입 기준**:
   - 1차는 기존 `64×32` 파이프라인(`floor_tiles.png`, `wall.png`, `normalize_terrain.py`)과 소품에 어두운 팔레트를 적용해 텍셀 밀도를 지킨다.
   - 경사·변주 타일이 필요할 때만 `Tiny Tactics - Battle Kit I`(CC0 1.0 Universal, No AI)을 `64×32` 정수 밀도로 정규화해 선별 편입하고 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md)와 게임 안 `출처` 화면에 기록한다.
-- **코드 생성 이펙트·아이콘 팔레트 (#912)**: `draw_*_effects.py`·`draw_*_icons.py`·`draw_dice.py`의 윤곽색은 `#090B0E`, 이펙트 흰색은 `#F2E9D8`(아이템·스킬·패시브 아이콘의 강철 흰색 `#F5EBDB`는 그대로), 황동 중간색은 강조 `#E5A952`, 범위 아이콘은 공격 사거리 토큰 `#F59E0B`, 이동 아이콘은 이동 격자 `#38BDF8`로 맞췄다. 공격 능력치 `#F59E0B`는 이미 토큰 값이다. 갈라진 대지의 심연은 `#0D0F14`다. 토큰에 없는 색은 색상을 두고, 어두운 바닥(바닥 평균 상대 휘도 약 5~10%)에서 묻히는 가장 어두운 몸체 톤만 올렸다: 흙 어두운 톤 `#8A5C38`, 돌 어두운 톤 `#685E62`, 청록 `#2C545C`·`#488084`, 아이템 남색은 석재 `#3A4354`·`#525E75`로 바꿨다. 체력·치유 초록, 방어 하늘색, 불·독 계열은 토큰이 없고 이미 밝아 그대로 둔다. 능력치 6색은 유닛 팔레트 안의 색이다([능력치 아이콘](#능력치-아이콘-795)). 방어 하늘색은 이동 `#38BDF8`과 비슷하지만 모양(방패·장화)으로 가른다. 주사위 몸체색 중 성공 `#70C76D`·실패 `#DF6256`·절대성공 `#F4CF69`는 `unit.gd`·`dice_roll_view.gd` 상수와 값을 맞춰 두므로 그 코드가 토큰으로 바뀔 때 함께 바꾼다. 절대실패 보라 `#4A2A5C`는 `draw_dice.py`에만 있는 색이고 그대로 둔다.
+- **코드 생성 이펙트·아이콘 팔레트 (#912)**: `draw_*_effects.py`·`draw_*_icons.py`·`draw_dice.py`의 윤곽색은 `#090B0E`, 이펙트 흰색은 `#F2E9D8`, 황동 중간색은 강조 `#E5A952`로 맞췄다. #1010 뒤로 스킬·아이템·패시브·능력치·전투 수치 아이콘은 이 절이 아니라 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)(유닛 팔레트, HP·AC·이동 수치 아이콘만 UI 색)을 따른다. 공격 능력치 `#F59E0B`는 이미 토큰 값이다. 갈라진 대지의 심연은 `#0D0F14`다. 토큰에 없는 색은 색상을 두고, 어두운 바닥(바닥 평균 상대 휘도 약 5~10%)에서 묻히는 가장 어두운 몸체 톤만 올렸다: 흙 어두운 톤 `#8A5C38`, 돌 어두운 톤 `#685E62`, 청록 `#2C545C`·`#488084`, 아이템 남색은 석재 `#3A4354`·`#525E75`로 바꿨다(#1010 전 아이콘). 체력·치유 초록, 방어 하늘색, 불·독 계열은 토큰이 없고 이미 밝아 그대로 둔다. 능력치 6색은 유닛 팔레트 안의 색이다([능력치 아이콘](#능력치-아이콘-795)). 주사위 몸체색 중 성공 `#70C76D`·실패 `#DF6256`·절대성공 `#F4CF69`는 `unit.gd`·`dice_roll_view.gd` 상수와 값을 맞춰 두므로 그 코드가 토큰으로 바뀔 때 함께 바꾼다. 절대실패 보라 `#4A2A5C`는 `draw_dice.py`에만 있는 색이고 그대로 둔다.
 - **유닛 외형 기준 충돌**: 전사·궁수 도트의 외형 정리(`pixel-art.md` 9행과 `warrior.md`·`archer.md`의 어긋남)는 [#913](https://github.com/minjunkim-labs/BGLike/issues/913) 기획자 확인 뒤에 반영한다.
 
 ## 검증과 현재 상태

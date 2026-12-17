@@ -1,204 +1,475 @@
-"""Draw the temporary item icons pixel by pixel. Requires Pillow; no generative model."""
+"""Draw the item icons with the shared icon kit (#1010). Requires Pillow; no generative model and no input image.
+
+Common items (sword, bow, armor, potion, oil bottle) and the 8 unique item icons on a 48px canvas, plus the potion
+and oil bottle counters on a 32px canvas for the 16 logical px slots (#577), drawn for that size, not shrunk.
+Style rules live in icon_style.py; directions for the uniques come from docs/design/growth/unique-items.md.
+"""
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
-from PIL import Image
 
-# Colors sampled from the warrior/archer/scrap robot frames (median-cut quantize).
-OUTLINE = (9, 11, 14)  # #090B0E
-STEEL = [(70, 66, 84), (89, 82, 92), (133, 115, 108), (197, 178, 159), (245, 235, 219)]
-INDIGO = [(58, 67, 84), (82, 94, 117)]  # stone tokens #3A4354, #525E75 (the old #21223D sank into slots)
-LEATHER = [(69, 39, 35), (110, 67, 52), (181, 126, 86)]
-BRASS = [(155, 99, 51), (229, 169, 82), (245, 205, 140)]  # mid is the #E5A952 accent
-WOOD = [(92, 50, 36), (123, 73, 47), (160, 108, 70), (204, 150, 107)]
-TEAL = [(44, 84, 92), (72, 128, 132)]
-STRING = (241, 210, 169)
-RED = [(68, 27, 25), (118, 38, 28), (174, 76, 46), (200, 110, 66)]
-CORK = [(110, 67, 52), (160, 108, 70)]
-# Shapes are drawn in a 64px design grid and sampled onto the 48px canvas (#362: 24 logical px at 0.5).
-DESIGN = 64
+from PIL import ImageChops
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon_style as S  # noqa: E402
+from icon_style import arc, canvas, finish, gem, line, oval, point, poly  # noqa: E402
+
 SIZE = 48
-# The 16 logical px potion counter on the preparation cards keeps the same 0.5 rule with its own canvas.
 PIP_SIZE = 32
-ROOT2 = math.sqrt(2)
 
 
-def diagonal(x, y):
-    """Pixel center in a frame whose u axis points to the upper right and v to the lower right."""
-    dx, dy = x + 0.5 - 32, y + 0.5 - 32
-    return (dx - dy) / ROOT2, (dx + dy) / ROOT2
+def layers(cols, box, step=1):
+    """Concentric ovals, outermost first: a round part shaded from the rim in."""
+    x0, y0, x1, y1 = box
+    for i, c in enumerate(cols):
+        oval(c, x0 + i * step, y0 + i * step, x1 - i * step, y1 - i * step)
 
 
-def sword(x, y):
-    u, v = diagonal(x, y)
-    if -10 <= u <= 34 and abs(v) <= min(3.4, (34 - u) * 0.75):
-        if v < -2.2:
-            return STEEL[4]
-        if v < -0.2:
-            return STEEL[3]
-        return STEEL[2] if v < 2.2 else STEEL[1]
-    if -14.5 <= u < -10 and abs(v) <= 11:
-        if abs(v) > 9.5 and abs(u + 12.25) > 1.5:
-            return None
-        return BRASS[2] if u >= -11.5 else BRASS[1] if u >= -13 else BRASS[0]
-    if -28 <= u < -14.5 and abs(v) <= 2.6:
-        band = LEATHER[1] if int((u + 28) // 3) % 2 else LEATHER[0]
-        return LEATHER[2] if v < -1.2 and band == LEATHER[1] else band
-    distance = math.hypot(u + 31.5, v)
-    if distance <= 4.2:
-        return BRASS[2] if u + 31.5 > 1 and v < 0 else BRASS[1] if distance <= 3 else BRASS[0]
-    return None
+def pauldron(x, y, ramp, flip=False):
+    """Round shoulder plate centred at (x, y); ramp = dark, mid, light, highlight."""
+    layers([0, ramp[0], ramp[1]], (x - 7, y - 6, x + 7, y + 6))
+    s = -1 if flip else 1
+    oval(ramp[2], x - 5, y - 4, x + 1, y)
+    line(ramp[3], x - 4, y - 3, x - 1, y - 4)
+    line(0, x - 6, y + 2, x + 6, y + 2)
+    line(ramp[0], x - 6, y + 3, x + 6, y + 3)
+    point(ramp[2], x - 4 * s, y + 4)
 
 
-def bow(x, y):
-    u, v = diagonal(x, y)
-    if abs(u) > 30:
-        return None
-    center = -11 * (1 - (u / 28) ** 2)
-    # Tips curl back toward the string side for a recurve silhouette.
-    if abs(u) > 24:
-        center += (abs(u) - 24) * 0.6
-    thickness = 4 if abs(u) <= 5 else 3.2 - abs(u) / 30
-    offset = v - center
-    if abs(offset) <= thickness:
-        if abs(u) <= 5:
-            return TEAL[1] if offset < 0 and int(u + 5) % 3 else TEAL[0]
-        if offset < -thickness + 1.4:
-            return WOOD[3]
-        return WOOD[2] if offset < 0.6 else WOOD[1] if offset < thickness - 1.2 else WOOD[0]
-    if abs(u) <= 27 and abs(v - 1.8) <= 0.75:
-        return STRING
-    return None
+def torso(ramp, belt=True, tassets=True):
+    """Front cuirass: plate in ramp (dark, mid, light, highlight), lit from the upper left."""
+    body = (13, 10, 19, 8, 24, 12, 29, 8, 35, 10, 37, 20, 34, 29, 35, 41, 24, 43, 13, 41, 14, 29, 11, 20)
+    poly(0, *body)
+    poly(ramp[1], 14, 11, 19, 9, 24, 13, 29, 9, 34, 11, 36, 20, 33, 29, 34, 40, 24, 42, 14, 40, 15, 29, 12, 20)
+    poly(ramp[2], 14, 11, 19, 9, 23, 13, 23, 28, 16, 29, 13, 20)
+    poly(ramp[0], 30, 12, 34, 11, 36, 20, 33, 29, 34, 40, 30, 41)
+    line(ramp[3], 16, 12, 19, 10, 21, 12)
+    line(ramp[3], 15, 15, 15, 21)
+    line(0, 24, 14, 24, 29)  # centre ridge
+    line(ramp[3], 23, 15, 23, 22)
+    line(ramp[0], 16, 22, 22, 24)
+    line(ramp[0], 32, 22, 26, 24)
+    if belt:
+        poly(12, 13, 29, 35, 29, 35, 34, 13, 34)
+        poly(13, 14, 30, 34, 30, 34, 33, 14, 33)
+        line(14, 14, 30, 22, 30)
+        line(12, 26, 33, 34, 33)
+        poly(0, 21, 28, 27, 28, 27, 35, 21, 35)
+        poly(8, 22, 29, 26, 29, 26, 34, 22, 34)
+        poly(7, 24, 30, 25, 30, 25, 33, 24, 33)
+        point(30, 22, 29)
+    if tassets:
+        for y in (37, 40):
+            line(ramp[0], 14, y, 34, y)
+        line(0, 24, 35, 24, 42)
+        line(ramp[3], 15, 36, 20, 36)
 
 
-def armor(x, y):
-    px, py = x + 0.5, y + 0.5
-    left_pad = ((px - 17) / 9.5) ** 2 + ((py - 19) / 7.5) ** 2 <= 1
-    right_pad = ((px - 47) / 9.5) ** 2 + ((py - 19) / 7.5) ** 2 <= 1
-    neck = ((px - 32) / 7.5) ** 2 + ((py - 13) / 6.5) ** 2 <= 1
-    half = 13 + 3 * min(1, (py - 14) / 10) - 3 * max(0, (py - 30) / 12) + 3 * max(0, (py - 46) / 9)
-    torso = 14 <= py <= 56 and abs(px - 32) <= half and not neck
-    if py > 46 and abs(px - 32) <= 1:
-        torso = False
-    if left_pad or right_pad:
-        cx = 17 if left_pad else 47
-        lx, ly = (px - cx) / 9.5, (py - 19) / 7.5
-        # The pad rim over the torso falls through so the chest shading shows there.
-        if lx * lx + ly * ly <= 0.62 or not torso:
-            return STEEL[4] if lx + ly < -0.9 else STEEL[3] if lx + ly < 0.2 else STEEL[1]
-    if not torso:
-        return None
-    if ((px - 32) / 10) ** 2 + ((py - 13) / 9) ** 2 <= 1:
-        return INDIGO[1] if px < 32 else INDIGO[0]
-    if 40 <= py <= 44.5:
-        if abs(px - 32) <= 3:
-            return BRASS[2] if py < 42 else BRASS[1]
-        return LEATHER[1] if py < 42.5 else LEATHER[0]
-    side = (px - 32) / half
-    if py > 44.5 and int(py - 45) % 4 == 3:
-        return STEEL[1]
-    if -0.55 <= side <= -0.4:
-        return STEEL[4]
-    if side < 0.1:
-        return STEEL[3]
-    return STEEL[2] if side < 0.7 else STEEL[1]
+def armor():
+    torso([2, 3, 4, 5])
+    pauldron(10, 14, [2, 3, 4, 5])
+    pauldron(38, 14, [2, 3, 4, 5], True)
+    # Indigo collar of the warrior cloak.
+    poly(0, 17, 7, 24, 11, 31, 7, 31, 10, 24, 15, 17, 10)
+    poly(17, 18, 8, 24, 12, 30, 8, 30, 9, 24, 14, 18, 9)
+    line(18, 18, 8, 23, 11)
+    for x in (8, 36):
+        point(8, x, 12)
+        point(30, x - 1, 11)
 
 
-def potion(x, y):
-    px, py = x + 0.5, y + 0.5
-    distance = math.hypot(px - 32, py - 40)
-    body = distance <= 17
-    neck = abs(px - 32) <= 5 and 15 <= py <= 26
-    lip = abs(px - 32) <= 7 and 12 <= py <= 16
-    cork = abs(px - 32) <= 4.5 and 5 <= py < 12
-    if cork:
-        return CORK[1] if px < 31 else CORK[0]
-    if lip:
-        return STEEL[3] if py < 14 else STEEL[2]
-    if not (body or neck):
-        return None
-    angle = math.degrees(math.atan2(py - 40, px - 32))
-    if body and 11 <= distance <= 13.5 and -160 <= angle <= -110:
-        return STEEL[4]
-    if body and py >= 31:
-        if py < 33:
-            return RED[3]
-        light = math.hypot(px - 25, py - 35)
-        if distance > 15:
-            return RED[0]
-        return RED[3] if light < 6 else RED[2] if light < 17 else RED[1]
-    if neck and px < 30:
-        return STEEL[3]
-    return INDIGO[1] if px < 36 else INDIGO[0]
+def oil_bottle():
+    """Squat bottle, teal glass, amber oil, cork."""
+    d = S.d
+    for j, c in enumerate([0, 25, 26]):
+        d.rounded_rectangle((7 + j, 18 + j, 41 - j, 44 - j), 7, S.colors[c])
+    d.rounded_rectangle((9, 26, 39, 42), 5, S.colors[8])
+    poly(8, 10, 27, 18, 25, 28, 27, 38, 25, 38, 28, 10, 30)
+    line(0, 9, 25, 18, 24, 28, 26, 38, 24)
+    line(6, 11, 21, 12, 23)
+    line(31, 12, 21, 16, 20)
+    line(25, 36, 21, 39, 25)
+    # Neck, lip and cork.
+    poly(0, 18, 10, 30, 10, 31, 19, 17, 19)
+    poly(26, 19, 11, 29, 11, 29, 18, 19, 18)
+    poly(25, 26, 11, 29, 11, 29, 18, 26, 18)
+    line(31, 20, 12, 20, 17)
+    for j, c in enumerate([0, 3, 5]):
+        d.rounded_rectangle((15 + j, 8 + j, 33 - j, 13 - j), 2, S.colors[c])
+    line(6, 17, 9, 22, 9)
+    poly(12, 18, 2, 30, 2, 29, 8, 19, 8)
+    poly(13, 19, 3, 28, 3, 27, 7, 20, 7)
+    line(14, 20, 3, 24, 3)
+    gem(36, 22, 2)
+    # Light the oil and glass in clean bands: deep amber lower right, pale gold upper left, one shine.
+    S.ramp(8, 7, 30, dw=3, lw=1)
+    S.ramp(7, 13, 7, dw=1, lw=0)
+    S.ramp(26, 25, 31, dw=1, lw=1)
+    d.rounded_rectangle((12, 30, 17, 35), 2, S.colors[30])
+    point(6, 13, 31)
+    shift(0, 1)
 
 
-def oil_bottle(x, y):
-    """Upright squat glass bottle filled with amber oil (#575); the healing flask stays round and red."""
-    px, py = x + 0.5, y + 0.5 - 3
-    body = abs(px - 32) <= 15 and 28 <= py <= 53 and not (abs(px - 32) > 11 and (py < 33 or py > 48))
-    shoulder = abs(px - 32) <= 9 + (py - 22) * 0.7 and 22 <= py < 28
-    neck = abs(px - 32) <= 5 and 14 <= py < 22
-    lip = abs(px - 32) <= 7 and 11 <= py < 15
-    cork = abs(px - 32) <= 4.5 and 4 <= py < 11
-    if cork:
-        return CORK[1] if px < 31 else CORK[0]
-    if lip:
-        return STEEL[3] if py < 13 else STEEL[2]
-    if not (body or shoulder or neck):
-        return None
-    if px < 22 and 30 <= py <= 48 and body:
-        return STEEL[4] if px < 20 else STEEL[3]
-    if neck and px < 30:
-        return STEEL[3]
-    if (body or shoulder) and py >= 31:
-        if py < 33:
-            return BRASS[2]
-        return BRASS[2] if px < 28 else BRASS[1] if px < 40 else BRASS[0]
-    return TEAL[1] if px < 36 else TEAL[0]
+def nolbu_granary():
+    """Armour whose breastplate is a big round gourd (박) with ribs, a curled stem and a leaf: humorous."""
+    pauldron(10, 17, [2, 3, 4, 5])
+    pauldron(38, 17, [2, 3, 4, 5], True)
+    # Gourd: olive-yellow body in five ribs split by dark grooves; each rib lit upper left (pale gold) and shaded
+    # lower right (dark olive), with a cream-yellow glow on the upper-left ribs.
+    layers([0, 21], (9, 12, 39, 45))
+    oval(22, 10, 13, 38, 44)
+    for w in (5, 10):
+        arc(12, (24 - w, 13, 24 + w, 44), 0, 360)
+    S.ramp(22, 21, 30, dw=2, lw=1)
+    S.glow(22, 27, (11, 14, 27, 30), 3)
+    S.glow(22, 30, (25, 15, 33, 26), 4)
+    point(6, 16, 18)
+    point(6, 22, 16)
+    # Belt over the gourd belly.
+    poly(12, 10, 31, 38, 31, 37, 35, 11, 35)
+    poly(13, 11, 32, 37, 32, 36, 34, 12, 34)
+    line(14, 12, 32, 22, 32)
+    poly(0, 21, 30, 27, 30, 27, 36, 21, 36)
+    poly(8, 22, 31, 26, 31, 26, 35, 22, 35)
+    point(7, 25, 33)
+    point(30, 22, 31)
+    # Stem with a curl and a leaf on top.
+    poly(0, 21, 5, 26, 5, 27, 13, 21, 13)
+    poly(21, 22, 6, 25, 6, 25, 12, 22, 12)
+    line(22, 22, 7, 22, 11)
+    poly(0, 26, 8, 33, 3, 38, 6, 33, 12, 27, 12)
+    poly(22, 27, 9, 33, 4, 37, 6, 33, 11, 27, 11)
+    line(21, 28, 10, 35, 6)
+    arc(21, (14, 5, 21, 12), 90, 300, 2)
 
 
-def outlined(draw, size=SIZE):
-    image = Image.new("RGBA", (size, size))
-    filled = set()
-    step = DESIGN / size
-    for y in range(size):
-        for x in range(size):
-            # Sample the design grid at this canvas pixel's centre; nothing is resampled afterwards.
-            color = draw((x + 0.5) * step - 0.5, (y + 0.5) * step - 0.5)
-            if color is not None:
-                image.putpixel((x, y), (*color, 255))
-                filled.add((x, y))
-    # 2 source px equals the 1 logical px outline of the unit frames at scale 0.5.
-    for x, y in [(x, y) for y in range(size) for x in range(size) if (x, y) not in filled]:
-        if any((x + dx, y + dy) in filled for dx in range(-2, 3) for dy in range(-2, 3)
-               if abs(dx) + abs(dy) <= 3):
-            image.putpixel((x, y), (*OUTLINE, 255))
-    return image
+def honor_recovery():
+    """Upright greatsword, double fuller, drooping gold guard, medal on a red ribbon at the pommel."""
+    # Blade.
+    poly(0, 18, 22, 18, 9, 24, 3, 30, 9, 30, 22)
+    poly(4, 19, 22, 19, 9, 24, 4, 29, 9, 29, 22)
+    poly(5, 19, 21, 19, 9, 24, 4, 24, 21)
+    poly(3, 25, 9, 29, 9, 29, 21, 25, 21)
+    line(6, 20, 10, 23, 6)
+    line(6, 20, 11, 20, 19)
+    line(2, 22, 10, 22, 20)  # double fuller
+    line(2, 26, 10, 26, 20)
+    line(0, 24, 6, 24, 21)
+    # Guard drooping at both ends, gem in the middle.
+    poly(0, 7, 26, 9, 21, 18, 21, 24, 20, 30, 21, 39, 21, 41, 26, 37, 26, 33, 25, 15, 25, 11, 26)
+    poly(7, 8, 25, 10, 22, 18, 22, 24, 21, 30, 22, 38, 22, 40, 25, 37, 25, 33, 24, 15, 24, 11, 25)
+    line(8, 10, 22, 18, 22, 24, 21, 30, 22, 37, 22)
+    line(30, 11, 22, 16, 22)
+    gem(24, 23, 2)
+    # Grip and pommel.
+    poly(0, 21, 26, 27, 26, 27, 32, 21, 32)
+    poly(12, 22, 26, 26, 26, 26, 31, 22, 31)
+    for y in (27, 29):
+        line(14, 22, y, 25, y)
+    layers([0, 7, 8], (20, 30, 28, 34))
+    point(30, 22, 31)
+    # Ribbon tails and the medal hanging under the pommel.
+    poly(0, 22, 33, 26, 33, 33, 43, 29, 43, 24, 37, 19, 43, 15, 43)
+    poly(19, 22, 34, 26, 34, 32, 42, 30, 42, 24, 36, 18, 42, 16, 42)
+    line(20, 22, 34, 17, 41)
+    line(20, 26, 34, 31, 41)
+    layers([0, 7, 8], (18, 33, 30, 44))
+    oval(17, 21, 36, 27, 41)
+    oval(18, 22, 36, 26, 39)
+    point(30, 23, 37)
+    line(30, 20, 35, 22, 34)
 
 
-# Potion-class items also get a 32px canvas for the 16 logical px slots on the preparation cards (#577).
-PIPS = {"potion": potion, "oil_bottle": oil_bottle}
-ICONS = {"sword": sword, "bow": bow, "armor": armor, "potion": potion, "oil_bottle": oil_bottle}
+def frond(x, y, r, turn, tail):
+    """Fern fiddlehead: an olive stem from tail (x, y) curling round (x, y) into a rolled tip; turn = +1 or -1."""
+    n = 30
+    pts = [tail]
+    for i in range(n + 1):
+        a = math.pi * (1.5 - 1.6 * turn * i / n)
+        k = r * (1 - 0.45 * i / n)
+        pts.append((x + k * math.cos(a), y - k * math.sin(a)))
+    S._band(pts[:2], 4, 21)  # the stem lies on the plate: a dark olive edge, not an outline
+    S._band(pts[1:], 5, 0)
+    S._band(pts, 3, 22)
+    S._band(pts[:2], 1, 27)
+    S._band(pts[1: n // 2], 1, 27)
+    ex, ey = pts[-1]
+    ex, ey = round(ex - turn), round(ey)
+    layers([0, 21, 22], (ex - 3, ey - 3, ex + 3, ey + 3))
+    point(27, ex - 1, ey - 1)
 
-# draw_skill_icons.py imports the palette, sword, potion and outlined from this file.
+
+def bracken_armor():
+    """Teal cuirass wrapped by olive fern fiddleheads curling over both shoulders and the chest."""
+    torso([2, 25, 26, 31], belt=False)
+    pauldron(10, 14, [2, 25, 26, 31])
+    pauldron(38, 14, [2, 25, 26, 31], True)
+    poly(2, 13, 29, 35, 29, 35, 33, 13, 33)
+    poly(21, 14, 30, 34, 30, 34, 32, 14, 32)
+    line(22, 14, 30, 23, 30)
+    frond(11, 12, 6, 1, (16, 31))
+    frond(37, 12, 6, -1, (32, 31))
+    for x, y, s in ((13, 24, -1), (35, 24, 1), (19, 37, -1), (29, 37, 1)):
+        poly(21, x, y - 2, x + 5 * s, y - 1, x, y + 2)
+        poly(22, x, y - 1, x + 4 * s, y - 1, x, y + 1)
+        point(27, x + s, y - 1)
+    gem(24, 31, 2)
+
+
+def bow_limb(bend, ramp, tips, grip, width=9):
+    """Diagonal bow like icon_style.bow(): string lower left to upper right, limb bulging up-left.
+    bend(t) gives the limb's offset from the string; ramp = outline-side dark, base, mid, light; tips None = gold gems."""
+    a = (38.0, 9.0)
+    b = (9.0, 38.0)
+    nx = ny = -0.7071
+
+    def at(t, off=0.0):
+        k = bend(t)
+        return (a[0] + (b[0] - a[0]) * t + nx * (k + off), a[1] + (b[1] - a[1]) * t + ny * (k + off))
+    ts = [i / 60 for i in range(61)]
+    line(5, int(a[0]), int(a[1]), int(b[0]), int(b[1]))
+    S._band([at(t, 0.4) for t in ts], width, 0)
+    S._band([at(t, 0.4) for t in ts[1:-1]], width - 2, ramp[0])
+    S._band([at(t, 0.9) for t in ts[3:-3]], width - 5, ramp[1])
+    S._band([at(t, 1.3) for t in ts[4:-4]], 2, ramp[2])
+    S._band([at(t, 1.9) for t in ts[9:-9]], 1, ramp[3])
+    S._band([at(t, -1.6) for t in ts[6:-6]], 1, 0)
+    for k in range(-3, 4):
+        x, y = at(0.5 + k * 0.012)
+        oval(grip, x - 2, y - 2, x + 2, y + 2)
+    line(0, *map(round, at(0.43, -2.5)), *map(round, at(0.43, 2.5)))
+    line(0, *map(round, at(0.57, -2.5)), *map(round, at(0.57, 2.5)))
+    for x, y in (a, b):
+        if tips:
+            layers([0, tips[0], tips[1]], (x - 3, y - 3, x + 3, y + 3))
+        else:
+            gem(int(x), int(y), 2)
+    return at
+
+
+def wind_bow():
+    """Bluish bow with a wavy limb and wind curls: light and breezy."""
+    def bend(t):
+        s = math.sin(math.pi * t)
+        return 12.0 * s ** 0.8 - 2.2 * s ** 6 + 3.2 * math.sin(4 * math.pi * t) * s
+    at = bow_limb(bend, [17, 18, 26, 31], None, 13)
+    for t0 in (0.22, 0.78):
+        S._band([at(t0 - 0.02, -2.4), at(t0 + 0.02, 2.4)], 2, 26)
+    x, y = at(0.5, 1.0)
+    point(31, round(x), round(y))
+    for cx, cy, r in [(33, 30, 6), (23, 39, 5)]:
+        arc(0, (cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1), 180, 450, 5)
+        arc(25, (cx - r, cy - r, cx + r, cy + r), 180, 450, 3)
+        arc(26, (cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1), 200, 400, 1)
+        point(31, cx, cy - r + 1)
+    line(26, 39, 23, 44, 23)
+    line(31, 40, 23, 43, 23)
+
+
+def oji_bow():
+    """Black bamboo horn bow (각궁) with pale nodes, strong recurved tips and an arrow guide tube (통아) on the string."""
+    def bend(t):
+        s = math.sin(math.pi * t)
+        # Recurve: tips swing back past the string line.
+        return 14.0 * s ** 0.7 - 7.0 * s ** 10 - 3.0 * (1 - s) ** 3
+    at = bow_limb(bend, [1, 23, 15, 16], (13, 27), 12, width=10)
+    for t0 in (0.16, 0.3, 0.7, 0.84):
+        S._band([at(t0, -2.8), at(t0, 3.2)], 2, 1)
+        S._band([at(t0 + 0.012, -1.6), at(t0 + 0.012, 2.4)], 1, 5)
+    # Guide tube (통아) on the arrow line, from the string to the grip, tied to the string with a cord.
+    S._band([(31, 31), (21, 21)], 6, 0)
+    S._band([(31, 31), (21, 21)], 4, 13)
+    S._band([(30, 29), (21, 20)], 1, 14)
+    S._band([(32, 30), (23, 21)], 1, 12)
+    S._band([(27, 25), (25, 27)], 2, 0)
+    line(27, 26, 25, 25, 26)
+    oval(0, 30, 30, 34, 34)
+    oval(12, 31, 31, 33, 33)
+    line(16, 33, 33, 36, 36)
+
+
+def wanderer_armor():
+    """Light fairy boot in side view: tan leather, toe curling up, lace wraps, a small leaf, silver trim."""
+    # Shaft and foot in one outline.
+    poly(0, 12, 6, 26, 6, 25, 25, 30, 29, 37, 30, 41, 26, 45, 27, 43, 33, 36, 37, 10, 37, 11, 26)
+    poly(14, 13, 7, 25, 7, 24, 26, 30, 30, 37, 31, 41, 27, 43, 28, 42, 32, 36, 36, 11, 36, 12, 26)
+    poly(27, 14, 8, 17, 8, 16, 27, 14, 33, 12, 33, 13, 26)
+    poly(13, 22, 8, 25, 7, 24, 26, 22, 26)
+    poly(13, 26, 32, 42, 30, 42, 32, 36, 36, 20, 36)
+    # Curled toe tip.
+    arc(0, (39, 20, 47, 28), 200, 470, 3)
+    arc(14, (40, 21, 46, 27), 210, 460, 1)
+    point(27, 41, 25)
+    # Silver cuff with a scalloped edge.
+    poly(0, 10, 3, 28, 3, 28, 10, 10, 10)
+    poly(4, 11, 4, 27, 4, 27, 9, 11, 9)
+    line(5, 12, 5, 25, 5)
+    line(6, 12, 5, 16, 5)
+    line(3, 11, 8, 27, 8)
+    for x in (13, 18, 23):
+        poly(0, x - 1, 9, x + 3, 9, x + 1, 12)
+        poly(4, x, 9, x + 2, 9, x + 1, 11)
+    # Thin lace wraps around the ankle.
+    for y in (14, 19, 24):
+        line(0, 12, y + 2, 25, y - 1)
+        line(5, 12, y + 1, 25, y - 2)
+    # Sole with a silver welt.
+    poly(0, 10, 36, 37, 36, 38, 39, 10, 39)
+    poly(3, 11, 37, 36, 37, 36, 38, 11, 38)
+    line(5, 12, 37, 30, 37)
+    # Small leaf on the cuff.
+    poly(0, 27, 1, 34, 0, 37, 3, 32, 8, 27, 7)
+    poly(22, 28, 2, 34, 1, 36, 3, 32, 7, 28, 6)
+    line(21, 29, 5, 34, 2)
+    point(30, 30, 2)
+    # Leather shading: creases at the ankle and instep, a stitched seam along the foot, dark band lower right.
+    line(13, 27, 30, 30, 33)
+    line(13, 31, 30, 33, 34)
+    line(12, 24, 28, 26, 33)
+    line(27, 23, 29, 25, 33)
+    for x in range(14, 36, 3):
+        point(12, x, 34)
+        point(27, x + 1, 33)
+    S.ramp(14, 13, 27, dw=2, lw=1)
+    S.glow(13, 14, (20, 30, 38, 37), 3)
+    shift(-3, 3)
+
+
+def ninth_life(used=False):
+    """Leather chestpiece with cat ears, a cat bell and nine dots; only the ninth is lit. used: all off, faded."""
+    if used:
+        leather, trim, bell = [15, 16, 16, 5], (2, 3), (3, 4)
+    else:
+        leather, trim, bell = [12, 13, 14, 27], (17, 18), (7, 8)
+    # Cat ears on the shoulders.
+    for x, s in ((11, 1), (37, -1)):
+        poly(0, x - 6, 15, x - 3 * s + 0, 2, x + 6, 15)
+        poly(leather[1], x - 5, 14, x - 3 * s, 4, x + 5, 14)
+        poly(trim[1] if used else 20, x - 2, 13, x - 3 * s, 7, x + 2, 13)
+    torso(leather, belt=False, tassets=False)
+    # Collar band.
+    poly(0, 13, 9, 19, 7, 24, 11, 29, 7, 35, 9, 35, 12, 29, 10, 24, 14, 19, 10, 13, 12)
+    poly(trim[0], 14, 10, 19, 8, 24, 12, 29, 8, 34, 10, 34, 11, 29, 9, 24, 13, 19, 9, 14, 11)
+    # Hem and side seams as solid lines (no stitch dots).
+    line(leather[0], 15, 39, 33, 39)
+    line(leather[1], 34, 13, 34, 26)
+    line(leather[1], 33, 30, 33, 38)
+    # Nine studs in a 3 x 3 grid; only the last one is lit.
+    for i in range(9):
+        x, y = 19 + 5 * (i % 3), 23 + 5 * (i // 3)
+        if i == 8 and not used:
+            layers([0, 7, 8], (x - 3, y - 3, x + 3, y + 3))
+            oval(30, x - 1, y - 1, x, y)
+            point(6, x - 1, y - 1)
+        else:
+            oval(2 if used else 0, x - 1, y - 1, x + 1, y + 1)
+            point(1 if used else leather[0], x, y)
+    # Cat bell at the collar.
+    layers([0, bell[0], bell[1]], (20, 11, 28, 19))
+    line(0, 21, 16, 27, 16)
+    point(0, 24, 17)
+    point(6 if not used else 5, 22, 13)
+
+
+def ninth_life_used():
+    ninth_life(used=True)
+    S.rim({16: (15, 5), 15: (2, 16)})  # grey has no rim in the kit; faded leather still needs its edges
+
+
+def shift(dx=2, dy=2):
+    """Move the picture; the kit bow geometry sits 1px from the top-left edge, short of the 2px margin."""
+    S.restore(ImageChops.offset(S.im, dx, dy))
+
+
+def plain_bow():
+    S.bow(gusts=False)
+    shift()
+
+
+def potion_pip():
+    """32px healing flask: round red flask, glass rim, cork; one bold shine."""
+    layers([0, 2, 19], (4, 11, 28, 29))
+    oval(20, 7, 16, 25, 27)
+    line(0, 6, 16, 26, 16)
+    line(29, 7, 17, 25, 17)
+    line(20, 8, 18, 14, 18)
+    line(5, 7, 14, 10, 12)
+    point(6, 7, 19)
+    point(6, 7, 20)
+    poly(0, 11, 6, 21, 6, 21, 13, 11, 13)
+    poly(3, 12, 8, 20, 8, 20, 12, 12, 12)
+    line(5, 12, 8, 18, 8)
+    poly(13, 12, 3, 20, 3, 20, 6, 12, 6)
+    line(14, 13, 3, 16, 3)
+    line(0, 11, 7, 21, 7)
+    S.ramp(20, 19, 10, dw=3, lw=1)
+    S.ramp(19, 12, 19, dw=1, lw=0)
+    oval(10, 9, 19, 12, 22)
+    point(6, 10, 20)
+
+
+def oil_bottle_pip():
+    """32px squat oil bottle: teal glass top, amber oil, cork."""
+    d = S.d
+    for j, c in enumerate([0, 25, 26]):
+        d.rounded_rectangle((3 + j, 12 + j, 28 - j, 29 - j), 4, S.colors[c])
+    d.rounded_rectangle((5, 18, 26, 27), 3, S.colors[8])
+    line(0, 5, 17, 26, 17)
+    line(30, 6, 18, 17, 18)
+    line(6, 6, 14, 6, 16)
+    line(31, 6, 21, 6, 24)
+    poly(0, 10, 7, 21, 7, 21, 13, 10, 13)
+    poly(26, 11, 8, 20, 8, 20, 12, 11, 12)
+    line(31, 12, 8, 12, 11)
+    poly(0, 9, 6, 22, 6, 22, 9, 9, 9)
+    poly(5, 10, 7, 21, 7, 21, 8, 10, 8)
+    poly(13, 11, 3, 20, 3, 20, 5, 11, 5)
+    line(14, 12, 3, 15, 3)
+    S.ramp(8, 7, 30, dw=2, lw=1)
+    S.ramp(7, 13, 7, dw=1, lw=0)
+    d.rectangle((8, 20, 10, 22), S.colors[30])
+    point(6, 8, 20)
+    line(26, 8, 14, 15, 14)
+
+
+# name: (size, draw, rate (ignored since the kit stopped dithering), rim shade)
+ICONS = {
+    "sword": (SIZE, S.sword, 35, False),
+    "bow": (SIZE, plain_bow, 40, False),
+    "armor": (SIZE, armor, 65, True),
+    "potion": (SIZE, S.bottle, 101, False),
+    "oil_bottle": (SIZE, oil_bottle, 70, True),
+    "nolbu_granary": (SIZE, nolbu_granary, 55, True, {21: 22, 22: 21}),
+    "honor_recovery": (SIZE, honor_recovery, 40, True),
+    "bracken_armor": (SIZE, bracken_armor, 60, True),
+    "wind_bow": (SIZE, wind_bow, 40, False),
+    "oji_bow": (SIZE, oji_bow, 40, True),
+    "wanderer_armor": (SIZE, wanderer_armor, 40, True),
+    "ninth_life": (SIZE, ninth_life, 45, True),
+    "ninth_life_used": (SIZE, ninth_life_used, 45, True),
+    "potion_pip": (PIP_SIZE, potion_pip, 75, False),
+    "oil_bottle_pip": (PIP_SIZE, oil_bottle_pip, 75, False),
+}
+
+
+def draw(name):
+    size, paint, rate, shade, *extra = ICONS[name]
+    canvas(size)
+    paint()
+    return finish(rate, shade, *extra)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
     args.destination.mkdir(parents=True, exist_ok=True)
-    for name, draw in ICONS.items():
-        image = outlined(draw)
+    for name, (size, *_) in ICONS.items():
+        image = draw(name)
         bounds = image.getbbox()
-        assert bounds and min(bounds[:2]) >= 2 and max(bounds[2:]) <= SIZE - 2, (name, bounds)
+        assert bounds and min(bounds[:2]) >= 2 and max(bounds[2:]) <= size - 2, (name, bounds)
+        assert S.check_palette(image), name
         image.save(args.destination / f"{name}.png")
-        print(json.dumps({"icon": name, "canvas": [SIZE, SIZE], "content": bounds}))
-    for name, draw in PIPS.items():
-        pip = outlined(draw, PIP_SIZE)
-        # The tiny counter has no extra margin; only the 2px outline itself must stay on the canvas.
-        fill = [(x, y) for y in range(PIP_SIZE) for x in range(PIP_SIZE)
-                if pip.getpixel((x, y))[3] and pip.getpixel((x, y))[:3] != OUTLINE]
-        bounds = (min(x for x, _ in fill), min(y for _, y in fill), max(x for x, _ in fill) + 1, max(y for _, y in fill) + 1)
-        assert bounds and min(bounds[:2]) >= 2 and max(bounds[2:]) <= PIP_SIZE - 2, (f"{name}_pip", bounds)
-        pip.save(args.destination / f"{name}_pip.png")
-        print(json.dumps({"icon": f"{name}_pip", "canvas": [PIP_SIZE, PIP_SIZE], "content": bounds}))
+        print(json.dumps({"icon": name, "canvas": [size, size], "content": bounds}))
