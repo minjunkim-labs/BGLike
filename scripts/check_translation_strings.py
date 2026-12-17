@@ -2,6 +2,7 @@
 """Fail when game text bypasses tr() or POT template generation (docs/adr/0001)."""
 
 from pathlib import Path
+import json
 import re
 import subprocess
 import sys
@@ -11,12 +12,29 @@ WORD = re.compile(r"\w+")
 FOLLOWING = re.compile(r"\s*(.?)")
 TRANSLATE = {"tr", "tr_n", "atr", "atr_n"}
 # Messages for developers only; they never reach the screen.
+ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "f": "\f", "v": "\v",
+           '"': '"', "'": "'", "\\": "\\"}
+ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{6}|.)", re.DOTALL)
+SECTION = re.compile(r"^\[.*?(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
+NODE = re.compile(r'\[node name="(?P<name>[^"]+)"(?:[^\]\n]* parent="(?P<parent>[^"]*)")?')
+PROPERTY = re.compile(r'^\w+ = ("(?:[^"\\]|\\.)*")', re.MULTILINE | re.DOTALL)
+# Messages for developers only; they never reach the screen.
 DEBUG = {"assert", "push_error", "push_warning", "print", "printerr", "prints", "print_debug"}
 
 
 def untranslated(source):
     """Return (line, literal) for Korean literals outside tr() and debug calls."""
+    return scan(source)[0]
+
+
+def translated(source):
+    """Return (line, literal) for Korean literals that are a tr() argument the POT generator reads."""
+    return scan(source)[1]
+
+
+def scan(source):
     found = []
+    direct_found = []
     calls = []  # innermost last: function name for "(", "" for "[" and "{"
     previous = ""
     line = 1
@@ -42,6 +60,8 @@ def untranslated(source):
             if (HANGUL.search(text) and not direct and not DEBUG.intersection(calls)
                     and "NO_TRANSLATE" not in rest):
                 found.append((line, text))
+            elif HANGUL.search(text) and direct:
+                direct_found.append((line, text))
             line += text.count("\n")
             previous = "string"
             index = end
@@ -63,7 +83,66 @@ def untranslated(source):
         elif not char.isspace():
             previous = char
         index += 1
+    return found, direct_found
+
+
+def unquote(literal):
+    """Decode a GDScript or .tscn string literal."""
+    quote = literal[:3] if literal[:3] in ('"""', "'''") else literal[0]
+    return ESCAPE.sub(lambda match: ESCAPES.get(match[1]) or chr(int(match[1][1:], 16)),
+                      literal[len(quote):-len(quote)])
+
+
+def scene_texts(source):
+    """Return (line, literal) for Korean string properties of nodes Godot auto-translates."""
+    found = []
+    off = set()
+    for section in SECTION.finditer(source):
+        header = NODE.match(section[0])
+        if not header:
+            continue
+        parent = header["parent"]
+        path = "." if parent is None else header["name"] if parent == "." else f"{parent}/{header['name']}"
+        # Parents come before children, so a disabled ancestor is already in off.
+        if parent in off or "auto_translate_mode = 2" in section[0]:
+            off.add(path)
+            continue
+        line = source.count("\n", 0, section.start()) + 1
+        for match in PROPERTY.finditer(section[0]):
+            if HANGUL.search(match[1]):
+                found.append((line + section[0].count("\n", 0, match.start()), match[1]))
     return found
+
+
+def template_ids(text):
+    """Return the msgid and msgid_plural texts of a PO file, keyed with msgctxt."""
+    found = set()
+    for block in text.split("\n\n"):
+        fields = {}
+        for line in block.split("\n"):
+            if line.startswith(("msgctxt", "msgid", "msgstr")):
+                name, _, line = line.partition(" ")
+            elif not line.startswith('"'):
+                continue
+            fields[name] = fields.get(name, "") + json.loads(line)
+        if fields.get("msgid"):
+            found.add((fields.get("msgctxt"), fields["msgid"], fields.get("msgid_plural")))
+    return found
+
+
+def stale_template(root, files):
+    """Name screen text missing from locale/messages.pot and ko.po entries that differ from it."""
+    pot = template_ids((root / "locale" / "messages.pot").read_text(encoding="utf-8"))
+    known = {text for _, msgid, plural in pot for text in (msgid, plural) if text is not None}
+    problems = []
+    for name in files:
+        source = (root / name).read_text(encoding="utf-8")
+        for line, literal in translated(source) if name.endswith(".gd") else scene_texts(source):
+            if unquote(literal) not in known:
+                problems.append(f"{name}:{line}: locale/messages.pot에 없음: {literal}")
+    if template_ids((root / "locale" / "ko.po").read_text(encoding="utf-8")) != pot:
+        problems.append("locale/ko.po: 항목이 locale/messages.pot과 다름")
+    return problems
 
 
 def game_files(root):
@@ -82,7 +161,8 @@ def check(root):
     problems = [f"{name}: project.godot의 템플릿 생성 대상(translations_pot_files)에 없음"
                 for name in files if name not in listed]
     return problems + [f"{name}:{line}: {text}" for name in files if name.endswith(".gd")
-                       for line, text in untranslated((root / name).read_text(encoding="utf-8"))]
+                       for line, text in untranslated((root / name).read_text(encoding="utf-8"))] + \
+        stale_template(root, [name for name in files if name in listed])
 
 
 def main():
@@ -91,7 +171,8 @@ def main():
         print(problem, file=sys.stderr)
     if problems:
         print("화면 문자열은 tr()/tr_n()으로 감싸고 새 장면·스크립트는 템플릿 생성 대상에 넣습니다."
-              " 로그·디버그 전용이면 assert/push_error를 쓰거나 같은 줄에 # NO_TRANSLATE를 붙입니다"
+              " 로그·디버그 전용이면 assert/push_error를 쓰거나 같은 줄에 # NO_TRANSLATE를 붙입니다."
+              " 문구를 바꿨으면 python3 -I scripts/generate_pot.py로 템플릿과 ko.po를 다시 만듭니다"
               " (docs/adr/0001-gettext-localization.md).", file=sys.stderr)
         return 1
     return 0

@@ -12,8 +12,9 @@
 
 [Godot 4.7 gettext 문서](https://docs.godotengine.org/en/4.7/tutorials/i18n/localization_using_gettext.html)의 PO 방식을 쓴다. 한국어 원문을 그대로 msgid로 쓴다.
 
-- `locale/messages.pot`: Godot 편집기의 Project Settings > Localization > Template Generation이 만든 템플릿이다. 대상은 `project.godot`의 `internationalization/locale/translations_pot_files`에 적은 게임 장면과 스크립트 전부다.
-- `locale/ko.po`: 템플릿에서 만든 한국어 메시지 파일이다. msgstr은 msgid와 같다. `internationalization/locale/translations`에 등록한다.
+- `locale/messages.pot`: Godot 편집기의 Template Generation(Project Settings > Localization)이 만든 템플릿이다. 대상은 `project.godot`의 `internationalization/locale/translations_pot_files`에 적은 게임 장면과 스크립트 전부와 `scenes/combat/item_data.json`의 아이템 `name`·`effect_description`이다.
+- 템플릿은 `make translation-template`(`python3 -I scripts/generate_pot.py`)으로 만든다. Godot 4.7.2에는 템플릿 생성 명령줄 옵션도 스크립트 API도 없다. 그래서 이 스크립트가 프로젝트를 임시 폴더에 복사하고, 그 복사본에서만 켜는 편집기 플러그인으로 Localization 탭의 생성기를 headless로 부른다. 같은 플러그인이 JSON 파서를 등록해 아이템 문구도 넣는다. 편집기 화면에서 직접 생성하면 아이템 문구가 빠지므로 쓰지 않는다.
+- `locale/ko.po`: 템플릿에서 만든 한국어 메시지 파일이다. msgstr은 msgid와 같다. `internationalization/locale/translations`에 등록한다. 같은 스크립트가 msgmerge처럼 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 msgid로 채우고, 템플릿에 없는 항목은 지운다.
 - 스크립트의 화면 문자열은 `tr()`로 감싼다. 개수에 따라 말이 바뀌는 문장은 `tr_n()`을 쓴다. 형식 문자열은 `tr("...") % 값`으로 쓴다. 템플릿 생성기는 상수 문자열 인자만 읽기 때문이다.
 - 정적 함수와 이름·설명 표는 인스턴스가 없으므로 `TranslationServer.tr()`을 쓴다. 템플릿 생성기는 `const` 초기값을 읽지 않는다. 그래서 화면 문자열이 든 표(`CombatActionRules.NAMES`·`EFFECTS`, `CombatLoot.STAT_NAMES`, 몬스터 정의)는 `static var`로 둔다.
 - 장면의 Control 문구(`text`, `tooltip_text`, 대화상자 제목·버튼)는 Godot가 자동 번역한다. 장면은 `auto_translate_mode` 기본값(상속)을 쓴다. 예외: 타이틀 `출처` 화면의 법적 고지 원문(SRD 5.1 표기, Godot 라이선스 전문)은 어느 언어에서도 원문 그대로 보이도록 `auto_translate_mode`를 끈다(#283).
@@ -34,14 +35,16 @@
 
 - `tests/` 밖의 GDScript에서 `tr()`·`tr_n()`의 직접 인자가 아닌 한글 문자열 리터럴. 위 디버그 호출 안의 문자열은 제외한다. 화면에 보이지 않는 한글 값이 꼭 필요하면 같은 줄에 Godot 규약인 `# NO_TRANSLATE`를 붙인다.
 - 템플릿 생성 대상에 없는 게임 장면·스크립트.
+- 템플릿이 코드보다 뒤처진 경우. 생성 대상 스크립트의 `tr()`·`tr_n()`·`TranslationServer.tr()` 직접 인자 중 한글 문자열과, 생성 대상 장면에서 자동 번역을 끄지 않은 노드의 한글 문자열 속성이 `messages.pot`에 없으면 실패한다. `ko.po`의 항목이 `messages.pot`과 다르면 실패한다. 실패하면 `make translation-template`을 돌린다.
 
 ## 한계와 후속
 
 - 검사는 한글이 든 리터럴만 찾는다. `"HP %d / %d"`처럼 영문만 있는 화면 문자열은 리뷰로 확인한다.
-- `item_data.json`의 아이템 이름은 표시할 때 `TranslationServer.tr()`을 거치지만 템플릿 생성기가 JSON을 읽지 않는다. 다른 언어를 추가할 때 PO에 직접 넣거나 JSON용 `EditorTranslationParserPlugin`을 만든다.
 - 예외: 이름 뒤 주격 조사 이/가는 화면에 보이지만 한국어 문법 규칙이라 `CombatUnit.with_subject_particle`이 `# NO_TRANSLATE`로 붙인다. 해당 msgid에는 조사를 넣지 않는다. 다른 언어를 추가할 때 이 함수와 조사 없는 msgid를 다시 본다([#415](https://github.com/minjunkim-dev/BGLike/issues/415)).
 - `static var` 표는 클래스를 처음 불러올 때 한 번 번역한다. 실행 중 언어 변경은 범위 밖이다. 언어 선택을 만들 때 다시 본다.
-- CI는 POT가 최신인지 검사하지 않는다. 문구를 바꾸면 편집기에서 템플릿을 다시 생성하고 `msgmerge --update --backup=none locale/ko.po locale/messages.pot` 뒤 새 항목의 msgstr을 msgid로 채운다. 갱신을 빠뜨려도 화면에는 msgid가 그대로 나온다.
+- 최신 검사는 Godot 없이 Python으로 돈다. `make check`의 Python 검사와 CI policy에 들어가고, 실제 생성은 개발자가 돌린다. 생성까지 CI에서 비교하면 Godot 편집기를 한 번 더 띄워야 하고, `#:` 줄 번호가 코드를 고칠 때마다 바뀌어 문구와 상관없는 변경도 실패하기 때문이다. 그래서 검사는 빠진 문구만 본다. 코드에서 지운 문구가 템플릿에 남거나 `#:` 위치가 낡은 것은 막지 않는다. 화면에는 영향이 없고 다음 생성 때 정리된다.
+- 최신 검사는 한글이 든 문자열만 본다. 장면은 문자열 속성 전부를 보지만 Godot 생성기의 속성 제외 규칙은 따라 하지 않는다.
+- 생성 스크립트는 Godot 내부의 Localization 탭 구성(`LocalizationEditor::_template_generate`에 연결된 파일 대화상자)에 기댄다. Godot 판을 올려 생성기를 찾지 못하면 스크립트가 실패하므로 그때 스크립트를 고친다.
 
 ## 대안
 
