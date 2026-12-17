@@ -11,6 +11,8 @@ class Command extends RefCounted:
 	var cell: Vector2i = Vector2i(-1, -1)
 	## 갈라진 대지의 선 방향(상하좌우 한 칸). 다른 명령은 쓰지 않는다.
 	var direction: Vector2i = Vector2i.ZERO
+	## 바위 썰매의 목적지 칸. cell은 옮길 아군의 칸이다. 다른 명령은 쓰지 않는다.
+	var destination: Vector2i = Vector2i(-1, -1)
 	var target: CombatUnit
 	var prop: CombatGrid.Prop
 
@@ -361,6 +363,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return stone_armor(actor, command.cell)
 				"fissure":
 					return fissure(actor, command.cell, command.direction)
+				"rock_sled":
+					return await rock_sled(actor, command.cell, command.destination)
 			return false
 		Command.Kind.FACING:
 			match command.action:
@@ -821,6 +825,8 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 		for wall: CombatGrid.Prop in props.walls_of(actor):
 			walls.append(wall.cell)
 		return walls
+	if actor != null and action == "rock_sled":
+		return _rock_sled_cells(actor)
 	if actor == null or CombatActionRules.aim_range(actor, action) < 0:
 		return []
 	var cells: Array[Vector2i] = grid.aim_cells(actor.cell if from_cell == Vector2i(-1, -1) else from_cell,
@@ -840,6 +846,26 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 		cells = cells.filter(func(cell: Vector2i) -> bool: return fissure_reason(actor, cell, Vector2i.ZERO, from_cell).is_empty())
 	elif action == "stone_armor":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return stone_armor_reason(actor, cell, from_cell).is_empty())
+	return cells
+
+
+## 바위 썰매로 옮길 수 있는 아군 칸(마법사 문서: 본인 포함, 사거리 제한 없음). 옮겨 갈 빈 칸이 하나도 없는 아군은 빠진다.
+## 집중 중에는 is_ready(Shortfall.CONCENTRATING)가 쓰기를 막는다.
+func _rock_sled_cells(actor: CombatUnit) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for unit: CombatUnit in units:
+		if unit.hit_points > 0 and unit.is_ally == actor.is_ally and not rock_sled_destinations(unit).is_empty():
+			cells.append(unit.cell)
+	return cells
+
+
+## 바위 썰매의 목적지: 대상이 지금 칸에서 일반 이동 규칙(높이 차 1 이하, 막힌 칸·다른 유닛 통과 불가)으로
+## ROCK_SLED_DISTANCE걸음 안에 닿는 빈 칸. 점프는 하지 않고, 이동력과 장판은 보지 않는다.
+func rock_sled_destinations(target: CombatUnit) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if target == null or target.hit_points <= 0:
+		return cells
+	cells.assign(grid.reachable_cells(target, CombatActionRules.ROCK_SLED_DISTANCE).keys())
 	return cells
 
 
@@ -1363,6 +1389,40 @@ func fissure(actor: CombatUnit, cell: Vector2i, direction: Vector2i) -> bool:
 	logged.emit(tr("%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(),
 		CombatActionRules.CONCENTRATION_TURNS, actor.spell_slots])
 	changed.emit()
+	return true
+
+
+## 바위 썰매(마법사, 행동·마법 슬롯 1): 아군 한 명(본인 포함)을 목적지까지 옮긴다. 마법사 문서대로 이동이 아니라서
+## 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥과 기름의 이탈 판정을 건너뛰고, 돌갑옷과 집중을 끝내지 않는다.
+## 지나는 칸의 장판·아이템은 건드리지 않고, 도착한 칸에서만 물·불·독안개·떨어진 아이템을 처리한다.
+func rock_sled(actor: CombatUnit, cell: Vector2i, destination: Vector2i) -> bool:
+	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_sled")
+			or not can_aim(actor, "rock_sled", cell)):
+		return false
+	var target: CombatUnit = actor if cell == actor.cell else grid.unit_at(cell)
+	if target == null or destination not in rock_sled_destinations(target):
+		return false
+	var path: Array[Vector2i] = grid.path_to(target, destination)
+	if path.is_empty() or path.size() > CombatActionRules.ROCK_SLED_DISTANCE:
+		return false
+	busy = true
+	actor.moving_shot_ready = false
+	CombatActionRules.pay(actor, "rock_sled")
+	changed.emit()
+	logged.emit(tr("%s 바위 썰매: %s → %d, %d · 마법 슬롯 %d칸 남음") % [actor.get_display_name(), target.get_display_name(),
+		destination.x, destination.y, actor.spell_slots])
+	var revision: int = resolution.revision
+	for step: Vector2i in path:
+		if movement_animation.is_valid():
+			await movement_animation.call(target, step)
+		if revision != resolution.revision:
+			return true
+		target.cell = step
+	# 땅을 띄워 옮기므로 도착한 기름 칸에서도 미끌거림을 굴리지 않는다. 불·독안개와 물, 떨어진 아이템은 걸어 들어온 것처럼 처리한다.
+	status_clock.clear_burn_in_water(target)
+	grounds.apply_to_unit(target, true, false)
+	resolution.pick_up(target)
+	_finish()
 	return true
 
 
