@@ -183,7 +183,7 @@
         "#172316",
         "#2D3A21"
       ],
-      "palette_rule": "every opaque terrain and prop pixel maps to the nearest colour of this list (squared RGB distance, ties by list order), after the dark tone. The list is the master palette of palettes/master_palette.gpl (#981) without the unit-only colours (team #3B82F6 and #EF4444, skill light #FFE59A and #9EF0E6): outline and void first, then the 30 other unit palette colours, then the ground ramps grass 4, dirt 4, stone 4, water 4, wood 4, leaf shade 2 made by palettes/make_master_palette.py. Tactical meaning colours #F59E0B, #38BDF8 and #EF4444 are not in it. Units use the 32 unit palette colours.",
+      "palette_rule": "every opaque terrain and prop pixel maps to the nearest colour of this list (squared RGB distance, ties by list order), after the dark tone. The list is the master palette of palettes/master_palette.gpl (#981) without the unit-only colours (team #3B82F6 and #EF4444, skill light #FFE59A and #9EF0E6): outline and void first, then the 27 other unit palette colours, then the ground ramps grass 4, dirt 4, stone 4, water 4, wood 4, leaf shade 2 made by palettes/make_master_palette.py. Tactical meaning colours #F59E0B, #38BDF8 and #EF4444 are not in it. Units use the 32 unit palette colours.",
       "orphan_passes": 2,
       "orphan_max_distance": 64,
       "outline": [

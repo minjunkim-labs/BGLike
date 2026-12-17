@@ -24,6 +24,8 @@ TACTICAL = ("#F59E0B", "#38BDF8", "#EF4444", "#3B82F6")
 MIN_CHROMA_FOR_HUE = 0.02
 # Hue-shift slack in degrees: a nearly flat pair can step back by one degree after hex rounding.
 HUE_SLACK = 2.0
+# Each ground ramp end moves 6-12 degrees from the base hue, so dark to light spans at least this.
+MIN_GROUND_HUE_SPAN = 8.0
 MAX_GROUND_CHROMA = 0.06
 MIN_UNIT_OVER_FLOOR_LIGHTNESS = 0.08
 
@@ -67,10 +69,17 @@ class MasterPaletteTest(unittest.TestCase):
                 self.assertLess(dark, light, f"{name}: lightness must rise")
                 if min(dark_c, light_c) < MIN_CHROMA_FOR_HUE:
                     continue
+                # Yellow and violet are opposite hues, so moving toward one is moving away from the other.
                 self.assertLessEqual(master.hue_distance(light_h, master.YELLOW_HUE),
-                                     master.hue_distance(dark_h, master.YELLOW_HUE) + HUE_SLACK, f"{name}: light end toward yellow")
-                self.assertGreaterEqual(master.hue_distance(light_h, master.VIOLET_HUE) + HUE_SLACK,
-                                        master.hue_distance(dark_h, master.VIOLET_HUE), f"{name}: dark end toward violet")
+                                     master.hue_distance(dark_h, master.YELLOW_HUE) + HUE_SLACK, f"{name}: hue shift direction")
+
+    def test_ground_ramps_shift_hue_far_enough(self) -> None:
+        for name, ramp in master.GROUND_RAMPS.items():
+            dark, light = master.oklch(ramp[0]), master.oklch(ramp[-1])
+            span = master.hue_distance(dark[2], light[2])
+            self.assertGreaterEqual(span, MIN_GROUND_HUE_SPAN, name)
+            self.assertLess(master.hue_distance(light[2], master.YELLOW_HUE),
+                            master.hue_distance(dark[2], master.YELLOW_HUE), f"{name}: light end toward yellow")
 
     def test_ground_ramps_have_four_steps_and_stay_grey(self) -> None:
         for name, ramp in master.GROUND_RAMPS.items():
