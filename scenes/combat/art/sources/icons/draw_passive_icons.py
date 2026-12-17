@@ -62,10 +62,10 @@ def moving_shot():
 
 
 def mole_feet():
-    # The mole mage's digging paw, tilted 40 degrees so it digs toward the upper right. Brown fur palm (mage fur
+    # The mole mage's digging paw, tilted 20 degrees so it digs toward the upper right and fills the box. Brown fur palm (mage fur
     # 9/12/10) with a pink pad, four chunky cream claws fanned forward and the tan coat sleeve (14) at the
     # wrist (#1022). Drawn in a local frame (claws toward -y), then rotated.
-    a, scale, cx, cy = math.radians(40), 1.05, 16, 16
+    a, scale, cx, cy = math.radians(20), 1.22, 16, 17
     c, s = math.cos(a) * scale, math.sin(a) * scale
     k.canvas(SIZE)
 
@@ -75,8 +75,8 @@ def mole_feet():
     def ell(x, y, rx, ry, n=20):
         return t([(x + rx * math.cos(2 * math.pi * i / n), y + ry * math.sin(2 * math.pi * i / n)) for i in range(n)])
 
-    k.poly(14, *t([(-4.2, 3), (4.2, 3), (4.7, 10.5), (-4.7, 10.5)]))  # coat sleeve
-    for bx, lean, ln in ((-4.5, -14, 7), (-1.5, -4, 8), (1.6, 4, 8), (4.6, 14, 7)):
+    k.poly(14, *t([(-4.2, 3), (4.2, 3), (4.6, 8.5), (-4.6, 8.5)]))  # coat sleeve
+    for bx, lean, ln in ((-4.5, -14, 6), (-1.5, -4, 7), (1.6, 4, 7), (4.6, 14, 6)):
         dx, dy = math.sin(math.radians(lean)), -math.cos(math.radians(lean))
         m = ln * 0.55
         k.poly(27, *t([(bx - 2, -2), (bx + 2, -2), (bx + 1.6 + dx * m, -2 + dy * m), (bx + dx * ln, -4 + dy * ln),

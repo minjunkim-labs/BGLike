@@ -527,26 +527,32 @@ def stone_armor():
 
 def rock_sled():
     # A block of ground lifted out and sliding right (moves an ally without walking): stone top and faces, earth underside
-    # torn off in jagged points, gold speed streaks behind and dust where it left the ground.
-    for y, x0, x1, w in ((17, 5, 12, 3), (24, 4, 12, 5), (31, 7, 12, 3)):
+    # torn off in jagged points, gold speed streaks behind and dust where it left the ground. Drawn on a 14..43 grid,
+    # then scaled 1.1x so the block fills the box like its neighbours.
+    def m(*v):
+        return [round(12 + (a - 14) * 1.1) if i % 2 == 0 else round(6 + (a - 14) * 1.1) for i, a in enumerate(v)]
+
+    for y, x0, x1, w in ((17, 5, 16, 3), (24, 5, 16, 4), (31, 6, 16, 3)):
+        y = m(0, y)[1]
         _band([(x0, y), (x1, y)], w + 2, 0)
         _band([(x0 + 1, y), (x1 - 1, y)], w, 7)
         if w > 3:
             line(30, x0 + 2, y - 1, x1 - 3, y - 1)
-    poly(13, 14, 29, 37, 29, 43, 23, 43, 27, 39, 33, 36, 31, 33, 38, 29, 32, 25, 37, 21, 32, 17, 36, 14, 31)
+    poly(13, *m(14, 29, 37, 29, 43, 23, 43, 27, 39, 33, 36, 31, 33, 38, 29, 32, 25, 37, 21, 32, 17, 36, 14, 31))
     S.ramp(13, 12, 14, dw=2, lw=1)
-    poly(16, 14, 20, 37, 20, 37, 29, 14, 29)
+    poly(16, *m(14, 20, 37, 20, 37, 29, 14, 29))
     S.ramp(16, 15, 27, dw=2, lw=1)
-    poly(15, 37, 20, 43, 14, 43, 23, 37, 29)
-    poly(27, 14, 20, 20, 14, 43, 14, 37, 20)
-    line(0, 14, 20, 37, 20, 43, 14)
-    line(0, 37, 20, 37, 29)
-    line(0, 14, 29, 37, 29, 43, 23)
-    line(6, 21, 15, 40, 15)
-    line(15, 19, 24, 25, 24, 28, 26)
-    point(27, 15, 21)
-    dust(10, 41, 3)
-    dust(17, 42, 2)
+    poly(15, *m(37, 20, 43, 14, 43, 23, 37, 29))
+    poly(27, *m(14, 20, 20, 14, 43, 14, 37, 20))
+    line(0, *m(14, 20, 37, 20, 43, 14))
+    line(0, *m(37, 20, 37, 29))
+    line(0, *m(14, 29, 37, 29, 43, 23))
+    line(6, *m(21, 15, 40, 15))
+    line(15, *m(19, 24, 25, 24, 28, 26))
+    point(27, *m(15, 21))
+    dust(9, 41, 3)
+    dust(16, 42, 2)
+
 
 ICONS = {
     "attack": (attack, False),
