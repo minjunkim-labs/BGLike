@@ -1221,6 +1221,15 @@ func _test_rock_sled_grounds() -> void:
 	_check(await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9)) and warrior.cell == Vector2i(3, 9)
 		and not warrior.fallen and not warrior.oil_slipped, "기름 칸을 떠나고 들어가도 미끌거림 없음")
 	_check(not f.logs.any(func(line: String) -> bool: return "미끌거림" in line), "미끌거림 굴림 로그 없음")
+	# 개발 결정(#954): 도착 칸의 불 장판은 다른 이동처럼 적용하고, 넘어진 대상은 넘어진 채로 옮긴다.
+	f = _fixture()
+	mage = f.units[0]
+	warrior = f.units[1]
+	f.actions.status_clock.apply_fallen(warrior)
+	_check(f.actions.create_ground(mage, Vector2i(3, 9), "burn"), "도착 칸에 불 장판")
+	f.actions.dice = _dice([], []).then_seeded()
+	_check(await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9)) and warrior.cell == Vector2i(3, 9)
+		and warrior.get_status_count("burn") > 0 and warrior.fallen, "불 칸 도착은 화상, 넘어짐은 그대로")
 
 
 ## 바위 썰매 조준 흐름: 아군 칸 → 목적지 칸(길 미리보기) → 같은 목적지를 다시 누르면 명령.
