@@ -267,10 +267,30 @@ func _test_floor_path_geometry() -> void:
 		if u.y > 0.0:
 			ramps += 1
 			_check(top < flat_top - 4, "앞쪽 낮은 칸 조각이 보이는 벽면을 오르는 경사를 그림(%s)" % nb)
+			var joined: Dictionary[Vector2i, bool] = up.duplicate()
+			var shift: Vector2i = Vector2i(-u)
+			for p: Vector2i in down:
+				joined[p + shift] = true
+			_check(_pixels_connected(joined), "경사 꼭대기가 높은 칸 띠 끝과 끊기지 않고 이어짐(%s)" % nb)
 		else:
 			_check(up.size() == flat_up[nb].size(), "뒤쪽 낮은 칸으로는 높은 칸이 가리므로 경사를 그리지 않음(%s)" % nb)
 	_check(ramps == 2, "아이소 네 방향 중 앞쪽 두 방향에만 경사가 생김: %d" % ramps)
 	map.free()
+
+
+func _pixels_connected(pixels: Dictionary[Vector2i, bool]) -> bool:
+	if pixels.is_empty():
+		return false
+	var seen: Dictionary[Vector2i, bool] = {}
+	var stack: Array[Vector2i] = [pixels.keys()[0]]
+	while not stack.is_empty():
+		var p: Vector2i = stack.pop_back()
+		if seen.has(p) or not pixels.has(p):
+			continue
+		seen[p] = true
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			stack.append(p + d)
+	return seen.size() == pixels.size()
 
 
 func _test_movement_overlay() -> void:
