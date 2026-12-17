@@ -76,37 +76,40 @@ def limb(pts, w, c):
 
 
 def agility():
-    """Big runner in a leaping stride toward the right, filling the icon: skin head with dark hair, olive tunic with
-    a leather belt and gold gem, olive leggings, leather boots, front arm forward and back arm swung behind, front knee
-    high and back leg stretched out, with two olive speed streaks behind. Clean 3-step bands, lit upper left."""
-    for y, x0, x1 in ((21, 5, 12), (29, 5, 12)):
-        k._band([(x0, y), (x1, y)], 4, 0)
-        k._band([(x0 + 1, y), (x1 - 1, y)], 2, 22)
-        k.line(27, x0 + 2, y - 1 + 1, x0 + 5, y)
-    limb([(28, 17), (20, 22), (13, 18)], 5, 21)      # back arm (sleeve)
-    limb([(13, 18), (11, 16)], 4, 10)                # back hand
-    limb([(25, 29), (16, 36), (9, 38)], 7, 21)       # back leg
-    limb([(9, 37), (7, 42)], 5, 12)                  # back boot
-    limb([(33, 13), (25, 28)], 11, 22)               # torso
-    limb([(26, 29), (36, 29), (37, 38)], 7, 22)      # front leg (knee high)
-    limb([(36, 38), (40, 42)], 5, 13)                # front boot
-    limb([(34, 15), (39, 21), (42, 15)], 5, 22)      # front arm (sleeve)
-    limb([(42, 15), (42, 11)], 4, 10)                # front hand
-    k.line(13, 22, 26, 31, 29)                       # belt
-    k.line(12, 22, 27, 31, 30)
-    k.line(21, 30, 13, 26, 22)                       # tunic fold
-    k.line(21, 35, 29, 38, 33)                       # front knee crease
-    k.line(12, 16, 33, 12, 36)                       # back knee crease
-    k.gem(26, 27, 2)
-    k.oval(0, 30, 2, 42, 14)
-    k.oval(10, 31, 3, 41, 13)
-    k.d.chord((30, 2, 42, 14), 190, 350, k.colors[0])
-    k.d.chord((31, 3, 41, 13), 195, 345, k.colors[12])
-    k.point(0, 39, 8)
+    """Somersault (공중제비, combat/ability.md 3-4): a figure upside down in mid-flip, tucked tight, with an olive
+    motion arc around it. Head at the bottom (dark hair on the crown below, two eyes, chin up), round olive back
+    above it with the hips at the top, leather-trousered thigh pulled to the chest, shin folded back up and a dark boot
+    in the air at the upper right, olive sleeve with the hand on the shin. The thin arc keeps a clear gap around the
+    figure, sweeps clockwise from the lower left over the top and ends in an arrowhead pointing down at the right. The
+    figure stays small so its silhouette differs from the other round icons (mask IoU 0.5 or less). Clean 3-step bands,
+    lit upper left."""
+    # Head at the bottom, upside down; the back overlaps its chin.
+    k.oval(0, 14, 32, 27, 45)
+    k.oval(10, 15, 33, 26, 44)
+    k.d.chord((15, 33, 26, 44), 20, 160, k.colors[12])
+    k.point(0, 23, 37)
+    k.point(0, 19, 37)
+    # Round back from the shoulders (bottom) up to the hips (top).
+    k.oval(0, 12, 16, 26, 33)
+    k.oval(22, 13, 17, 25, 32)
+    # Thigh from the hips to the knee, shin folded back up, boot in the air.
+    limb([(20, 19), (29, 26)], 5, 13)
+    limb([(30, 26), (30, 18)], 5, 13)
+    limb([(30, 18), (29, 14)], 5, 12)
+    # Sleeve from the shoulder with the hand on the shin.
+    limb([(21, 32), (27, 28)], 3, 22)
+    k.oval(0, 26, 24, 32, 30)
+    k.oval(10, 27, 25, 31, 29)
     k.ramp(22, 21, 27, dw=2, lw=1)
     k.ramp(21, 1, 21, dw=1, lw=0)
+    k.ramp(13, 12, 14, dw=1, lw=1)
     k.ramp(10, 9, 11, dw=1, lw=1)
-    k.point(0, 38, 8)
+    # Motion arc, drawn after the bands so it stays one clean olive stroke with a light edge on the upper left.
+    k.arc(0, (2, 3, 45, 46), 120, 355, 4)
+    k.arc(22, (3, 4, 44, 45), 122, 353, 2)
+    k.arc(27, (3, 4, 44, 45), 185, 285, 1)
+    k.poly(0, 36, 21, 45, 21, 40, 31)
+    k.poly(22, 38, 22, 43, 22, 40, 28)
     return k.finish(shade=True)
 
 

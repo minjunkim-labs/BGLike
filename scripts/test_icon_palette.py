@@ -9,9 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 ICONS = ROOT / "scenes/combat/art/icons"
 FOLDERS = ("skills", "items", "passives", "stats", "abilities")
 PALETTE = {tuple(bytes.fromhex(c)) for c in (ROOT / "scenes/combat/art/sources/palettes/unit_palette.hex").read_text().split()}
-# Exception: HP green (mid is CombatUnit.HEAL_COLOR) and AC/movement sky, only in these stat icons.
-UI_COLOURS = {tuple(bytes.fromhex(c)) for c in ("38843e", "70c76d", "b2f0ae", "2280c4", "5cc8ff", "baecff")}
-UI_COLOUR_ICONS = {"stats/hp.png", "stats/ac.png", "stats/movement.png"}
+# Per-icon exceptions (same sets as draw_stat_icons.UI_COLORS): HP green (mid is CombatUnit.HEAL_COLOR) only in hp,
+# AC sky only in ac and movement.
+HP_GREEN = {tuple(bytes.fromhex(c)) for c in ("38843e", "70c76d", "b2f0ae")}
+AC_SKY = {tuple(bytes.fromhex(c)) for c in ("2280c4", "5cc8ff", "baecff")}
+UI_COLOURS = {"stats/hp.png": HP_GREEN, "stats/ac.png": AC_SKY, "stats/movement.png": AC_SKY}
 
 
 def icons():
@@ -44,7 +46,7 @@ class IconPaletteTest(unittest.TestCase):
 
         for path in icons():
             name = path.relative_to(ICONS).as_posix()
-            allowed = PALETTE | UI_COLOURS if name in UI_COLOUR_ICONS else PALETTE
+            allowed = PALETTE | UI_COLOURS.get(name, set())
             with Image.open(path) as image:
                 self.assertEqual(image.mode, "RGBA", name)
                 pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()

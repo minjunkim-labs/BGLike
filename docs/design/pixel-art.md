@@ -186,12 +186,12 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 2026-12-17: 스킬 20개, 아이템 15개(유니크 전용 8개와 물약류 작은 아이콘 포함), 패시브 3개, 능력치 6개, 전투 수치 5개, 모두 49개를 유닛 도트와 같은 그림체로 다시 그렸다. 예전 아이콘의 모양과 색은 따르지 않고 유닛 그림체에서 새로 시작했다. 상태 아이콘(16px, [상태 아이콘](#상태-아이콘-963))은 바꾸지 않았다.
 
-- 도구: `draw_skill_icons.py`·`draw_item_icons.py`·`draw_passive_icons.py`·`draw_ability_icons.py`·`draw_stat_icons.py`(모두 `scenes/combat/art/sources/icons/`)가 공용 그리기 도구 `icon_style.py`로 픽셀을 찍는다. Pillow가 필요하다. 생성 모델과 입력 이미지는 쓰지 않는다. 같은 명령은 같은 바이트를 만든다(Pillow 13.0.0에서 커밋한 PNG와 같은 바이트를 확인했다. 판이 다르면 픽셀이 같아도 PNG 바이트가 다를 수 있다). 명령과 아이콘별 설명은 각 `*_icon_generation.json`에 있다.
+- 도구: `draw_skill_icons.py`·`draw_item_icons.py`·`draw_passive_icons.py`·`draw_ability_icons.py`·`draw_stat_icons.py`(모두 `scenes/combat/art/sources/icons/`)가 공용 그리기 도구 `icon_style.py`로 픽셀을 찍는다. Pillow가 필요하다. 생성 모델과 입력 이미지는 쓰지 않는다. 같은 명령은 같은 바이트를 만든다(Pillow 13.0.0에서 커밋한 PNG와 같은 바이트를 확인했다. 판이 다르면 픽셀이 같아도 PNG 바이트가 다를 수 있다). 명령과 아이콘별 설명은 각 `*_icon_generation.json`에 있다. `draw_stat_icons.py`는 기록 파일이 없고 명령은 [능력치 아이콘](#능력치-아이콘-795)에 있다.
 - 윤곽: 그림의 모든 바깥 가장자리에 1px `#090B0E` 윤곽을 두고, 부품 사이(검날과 손잡이, 방패 테와 면 등)에 어두운 안쪽 선을 넣는다. 예전 2px 윤곽은 쓰지 않는다.
 - 팔레트: [유닛 팔레트](#유닛-팔레트) 32색(`scenes/combat/art/sources/palettes/unit_palette.hex`)만 쓴다. 알파는 0 또는 255이고 안티앨리어싱이 없다. 팀 색은 쓰지 않는다.
 - 광원과 음영: 빛은 왼쪽 위에서 온다. 재질마다 팔레트 램프의 3~4단계를 매끈한 띠로 칠한다(왼쪽 위 가장자리를 따라 밝은 띠, 오른쪽 아래 가장자리를 따라 어두운 띠). 디더링·체크무늬·외톨이 점은 쓰지 않는다. 작고 옅은 하이라이트는 하나만 둔다.
-- 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서만 허용한다. 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
-- 검사: 생성기는 저장 전에 `icon_style.check_palette`로 팔레트를 확인한다. `scripts/test_icon_palette.py`는 `scenes/combat/art/icons/`의 다섯 폴더(`skills`, `items`, `passives`, `stats`, `abilities`)에서 모든 불투명 픽셀이 유닛 팔레트 색(위 세 수치 아이콘은 UI 색 포함)이고 알파가 255인지, 캔버스가 48×48(패시브와 `*_pip`는 32×32)인지, `skills/attack.png`와 `items/sword.png`가 같은 바이트인지 본다.
+- 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서 아이콘마다 따로 허용한다(`hp`는 초록만, `ac`·`movement`는 하늘색만, `attack`·`range`는 유닛 팔레트만). 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
+- 검사: 생성기는 저장 전에 `icon_style.check_palette`로 팔레트를 확인한다. `scripts/test_icon_palette.py`는 `scenes/combat/art/icons/`의 다섯 폴더(`skills`, `items`, `passives`, `stats`, `abilities`)에서 모든 불투명 픽셀이 유닛 팔레트 색(위 세 수치 아이콘은 각자의 UI 색 포함)이고 알파가 255인지, 캔버스가 48×48(패시브와 `*_pip`는 32×32)인지, `skills/attack.png`와 `items/sword.png`가 같은 바이트인지 본다.
 
 ## 스킬 아이콘
 
@@ -249,10 +249,16 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 [#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. 유닛 패널 능력치 줄(2열 3줄, `[아이콘] 이름 d20` + 고대비 능력치 색), 주사위 굴림 연출(`CombatDiceRollView`, 주사위 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 5종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
 
-`scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다. 전투 수치 5종은 같은 규칙으로 `draw_stat_icons.py`가 그리며, `hp`·`ac`·`movement`만 UI 색 예외를 쓴다.
+`scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다.
 
 ```sh
 python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/icons/abilities
+```
+
+전투 수치 5종은 같은 규칙으로 `draw_stat_icons.py`가 그리며, `hp`·`ac`·`movement`만 UI 색 예외를 쓴다. 기록 파일은 없고 명령은 아래와 같다.
+
+```sh
+python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/icons/stats
 ```
 
 | 능력치 | 파일 | 대표 색 | 그림 |

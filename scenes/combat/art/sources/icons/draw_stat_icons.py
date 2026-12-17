@@ -11,9 +11,9 @@ shades per material, no dither), like the unit sprites. Colours (#1010): the sta
 unit palette, because the unit palette has no true green or sky blue. HP is a green heart in the on-screen HP bar
 green (HEAL_GREEN: mid #70C76D = CombatUnit.HEAL_COLOR, dark #38843E, light #B2F0AE); AC is a steel shield with a
 sky face and movement a sky boot, both in the existing UI blue AC_SKY (#2280C4, #5CC8FF, #BAECFF). These UI colours
-are allowed for the stat icons only (UI_COLORS below); everything else (outline, steel, gold, leather) stays in the
-32-colour unit palette. Attack is an upright steel sword with a gold hilt and range a gold target with an arrow in it.
-Team colours 28/29 are not used.
+are allowed per icon only (UI_COLORS below: hp the green, ac and movement the sky); everything else (outline, steel,
+gold, leather) and the attack and range icons stay in the 32-colour unit palette. Attack is an upright steel sword
+with a gold hilt and range a gold target with an arrow in it. Team colours 28/29 are not used.
 
 The module level stays standard library only: draw_status_icons.py imports AC_SKY, ATK_AMBER, OUTLINE and encode_png
 from here, so Pillow is imported only when this script draws.
@@ -36,20 +36,19 @@ AC_SKY = ((34, 128, 196), (92, 200, 255), (186, 236, 255))         # #5CC8FF
 ATK_AMBER = ((176, 98, 12), (245, 158, 11), (255, 218, 118))       # #F59E0B
 # HP bar green: mid is CombatUnit.HEAL_COLOR (#70C76D).
 HEAL_GREEN = ((56, 132, 62), (112, 199, 109), (178, 240, 174))
-# Stat icons only: the UI colours appended to the kit palette as indexes 32-37 (green dark/mid/light, sky dark/mid/light).
-UI_COLORS = ["%02x%02x%02x" % c for c in HEAL_GREEN + AC_SKY]
-G_DARK, G_MID, G_LIGHT, SKY_DARK, SKY_MID, SKY_LIGHT = range(32, 38)
-UI_COLOR_ICONS = ("hp", "ac", "movement")  # same list as scripts/test_icon_palette.py
+# Per-icon UI colour exceptions (same sets as scripts/test_icon_palette.py): each icon may add only its own trio,
+# appended to the kit palette as indexes 32-34 (dark, mid, light). Icons not listed get the plain unit palette.
+UI_COLORS = {"hp": HEAL_GREEN, "ac": AC_SKY, "movement": AC_SKY}
+G_DARK, G_MID, G_LIGHT = SKY_DARK, SKY_MID, SKY_LIGHT = range(32, 35)
 
 
-def kit(ui=False):
-    """The icon kit, with the UI colours appended (ui=True) or removed, so check_palette accepts them only then."""
+def kit(extra=()):
+    """The icon kit with only the given (r, g, b) colours appended, so check_palette accepts no other UI colour."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import icon_style
     del icon_style.PALETTE[32:], icon_style.colors[32:]
-    if ui:
-        icon_style.PALETTE += UI_COLORS
-        icon_style.colors += ["#" + c for c in UI_COLORS]
+    icon_style.PALETTE += ["%02x%02x%02x" % c for c in extra]
+    icon_style.colors += ["#%02x%02x%02x" % c for c in extra]
     return icon_style
 
 
@@ -232,7 +231,7 @@ def main():
     args = parser.parse_args()
     args.destination.mkdir(parents=True, exist_ok=True)
     for name, draw in ICONS.items():
-        k = kit(name in UI_COLOR_ICONS)
+        k = kit(UI_COLORS.get(name, ()))
         k.canvas(SIZE)
         image = draw(k)
         assert k.check_palette(image), name
