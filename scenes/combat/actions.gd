@@ -1405,23 +1405,32 @@ func rock_sled(actor: CombatUnit, cell: Vector2i, destination: Vector2i) -> bool
 	var path: Array[Vector2i] = grid.path_to(target, destination)
 	if path.is_empty() or path.size() > CombatActionRules.ROCK_SLED_DISTANCE:
 		return false
+	# 알림을 받는 쪽이 전투를 다시 시작할 수 있으므로 알림보다 먼저 전투 세대를 잡고, 알림·연출·착지 처리 뒤마다 확인한다.
+	var revision: int = resolution.revision
 	busy = true
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "rock_sled")
 	changed.emit()
+	if not resolution.is_same_combat(target, revision):
+		return true
 	logged.emit(tr("%s 바위 썰매: %s → %d, %d · 마법 슬롯 %d칸 남음") % [actor.get_display_name(), target.get_display_name(),
 		destination.x, destination.y, actor.spell_slots])
-	var revision: int = resolution.revision
 	for step: Vector2i in path:
+		if not resolution.is_same_combat(target, revision):
+			return true
 		if movement_animation.is_valid():
 			await movement_animation.call(target, step)
-		if revision != resolution.revision:
+		if not resolution.is_same_combat(target, revision):
 			return true
 		target.cell = step
 	# 땅을 띄워 옮기므로 도착한 기름 칸에서도 미끌거림을 굴리지 않는다. 불·독안개와 물, 떨어진 아이템은 걸어 들어온 것처럼 처리한다.
 	status_clock.clear_burn_in_water(target)
 	grounds.apply_to_unit(target, true, false)
+	if not resolution.is_same_combat(target, revision):
+		return true
 	resolution.pick_up(target)
+	if not resolution.is_same_combat(target, revision):
+		return true
 	_finish()
 	return true
 

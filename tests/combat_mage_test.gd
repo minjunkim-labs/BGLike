@@ -1230,6 +1230,22 @@ func _test_rock_sled_grounds() -> void:
 	f.actions.dice = _dice([], []).then_seeded()
 	_check(await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9)) and warrior.cell == Vector2i(3, 9)
 		and warrior.get_status_count("burn") > 0 and warrior.fallen, "불 칸 도착은 화상, 넘어짐은 그대로")
+	# 시전 알림을 받은 쪽이 전투를 다시 시작하면 옛 경로로 대상을 옮기지 않는다.
+	f = _fixture()
+	mage = f.units[0]
+	warrior = f.units[1]
+	var reset: Array[bool] = [false]
+	var callback: Callable = func() -> void:
+		if reset[0]:
+			return
+		reset[0] = true
+		f.actions.initialize(f.units, f.turns)
+		warrior.cell = Vector2i(8, 8)
+	f.actions.changed.connect(callback)
+	f.actions.dice = _dice([], [])
+	await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9))
+	f.actions.changed.disconnect(callback)
+	_check(reset[0] and warrior.cell == Vector2i(8, 8), "새 전투가 시작되면 옛 경로로 옮기지 않음: %s" % warrior.cell)
 
 
 ## 바위 썰매 조준 흐름: 아군 칸 → 목적지 칸(길 미리보기) → 같은 목적지를 다시 누르면 명령.
