@@ -6,6 +6,7 @@ model and no input image. Settings and briefs are in passive_icon_generation.jso
 """
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -60,7 +61,36 @@ def moving_shot():
     return k.finish(shade=True)
 
 
-ICONS = {"phalanx": phalanx, "brawn": brawn, "moving_shot": moving_shot}
+def mole_feet():
+    # The mole mage's digging paw, tilted 40 degrees so it digs toward the upper right. Brown fur palm (mage fur
+    # 9/12/10) with a pink pad, four chunky cream claws fanned forward and the tan coat sleeve (14) at the
+    # wrist (#1022). Drawn in a local frame (claws toward -y), then rotated.
+    a, scale, cx, cy = math.radians(40), 1.05, 16, 16
+    c, s = math.cos(a) * scale, math.sin(a) * scale
+    k.canvas(SIZE)
+
+    def t(pts):
+        return [v for x, y in pts for v in (cx + x * c - y * s, cy + x * s + y * c)]
+
+    def ell(x, y, rx, ry, n=20):
+        return t([(x + rx * math.cos(2 * math.pi * i / n), y + ry * math.sin(2 * math.pi * i / n)) for i in range(n)])
+
+    k.poly(14, *t([(-4.2, 3), (4.2, 3), (4.7, 10.5), (-4.7, 10.5)]))  # coat sleeve
+    for bx, lean, ln in ((-4.5, -14, 7), (-1.5, -4, 8), (1.6, 4, 8), (4.6, 14, 7)):
+        dx, dy = math.sin(math.radians(lean)), -math.cos(math.radians(lean))
+        m = ln * 0.55
+        k.poly(27, *t([(bx - 2, -2), (bx + 2, -2), (bx + 1.6 + dx * m, -2 + dy * m), (bx + dx * ln, -4 + dy * ln),
+                     (bx - 1.2 + dx * m, -2 + dy * m)]))
+    k.poly(9, *ell(0, 1, 6.8, 5.4))
+    k.ramp(9, 12, 10, dw=1, lw=1)  # before the pad, so the pad gets no dark ring
+    k.poly(20, *ell(0.4, 1.6, 3.2, 2.4))
+    k.ramp(27, 16, 6, dw=1, lw=1)
+    k.ramp(20, 19, 10, dw=1, lw=1)
+    k.ramp(14, 13, 27, dw=1, lw=1)
+    return k.finish()
+
+
+ICONS = {"phalanx": phalanx, "brawn": brawn, "moving_shot": moving_shot, "mole_feet": mole_feet}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

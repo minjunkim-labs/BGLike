@@ -36,6 +36,13 @@
       "name": "무빙샷",
       "effect": "원거리 공격 뒤 1칸 도약",
       "brief": "Arrow flying right (wooden shaft, steel head, teal fletching) above a gold leap arc with a cream crest that ends in a down-right arrow tip."
+    },
+    {
+      "id": "mole_feet",
+      "name": "두더지 발",
+      "effect": "개미지옥·기름 장판의 이동 제약을 받지 않음(명중굴림 불리는 받음)",
+      "brief": "The mole mage's digging paw tilted toward the upper right: brown fur palm with a pink pad, four chunky cream claws fanned forward and the tan coat sleeve at the wrist.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
     }
   ]
 }

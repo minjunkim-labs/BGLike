@@ -154,6 +154,55 @@
       "effect": "다음 내 턴 시작까지 적이 공격·스킬의 대상으로 지정 불가",
       "brief": "Indigo hooded cloak with cloth folds lit on their left and shaded plum to indigo on the right, a dark shadowed face with two glowing teal eyes, gold clasp gem.",
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/700"
+    },
+    {
+      "id": "keystone",
+      "name": "쐐기돌",
+      "effect": "기본 공격. 적이나 오브젝트가 있는 칸을 겨누는 곡사",
+      "brief": "Wedge-shaped warm grey keystone (wide top, narrow foot) tilted 18 degrees, lit top and dark right face, thrown in a high arc: a gold dashed trail with a cream crest climbs from the lower left.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
+    },
+    {
+      "id": "rock_wall",
+      "name": "바위벽",
+      "effect": "빈 땅에 높이 2, 내구도 10의 바위벽을 세움",
+      "brief": "Rugged three-peaked grey rock wall bursting up out of a brown earth heap, cracks and a gold rune gem on its face, clods flying at the sides and two gold up chevrons at the upper right.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
+    },
+    {
+      "id": "rock_wall_dismiss",
+      "name": "바위벽 해제",
+      "effect": "내 바위벽 하나를 무너뜨림",
+      "brief": "The same earth heap with only a jagged stump of the wall left, three blocky grey chunks tumbling away above it, grey dust puffs and one gold down chevron at the upper right.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
+    },
+    {
+      "id": "antlion",
+      "name": "개미지옥",
+      "effect": "3×3 개미지옥을 깔고 집중",
+      "brief": "Sand funnel seen from above: light and dark brown rings sloping to a black hole, with two dark curved mandibles snapping out of it, tips crossing over the hole.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
+    },
+    {
+      "id": "fissure",
+      "name": "갈라진 대지",
+      "effect": "일직선 3칸을 낭떠러지로 바꾸고 집중",
+      "brief": "Wide brown ground slab seen from above at an angle with stones on top, split end to end by a black jagged crack with gold light inside, side cracks and chips flying up.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
+    },
+    {
+      "id": "stone_armor",
+      "name": "돌갑옷",
+      "effect": "아군 한 명의 AC +2. 대상이 이동력을 써서 이동하면 사라짐",
+      "brief": "Breastplate built of grey stone plates (not a shield): rock shoulders, neck notch, plate seams, a brown earth belt and a gold rune gem.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
+    },
+    {
+      "id": "rock_sled",
+      "name": "바위 썰매",
+      "effect": "아군 한 명(본인 포함)을 이동력 소모와 기회 공격 없이 5칸 안의 빈 칸으로 옮김",
+      "brief": "Block of ground lifted out and sliding right: grey stone top and faces over a brown earth underside torn off in jagged points, three gold speed streaks behind it and grey dust where it left the ground.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
     }
   ]
 }

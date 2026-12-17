@@ -216,7 +216,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 ## 스킬 아이콘
 
-스킬 아이콘은 아군 스킬과 공용 동작용으로 현재 `scenes/combat/art/icons/skills/`에 20개 파일이 있다(`aegisal`, `attack`, `battle_cry`, `bow_bash`, `counter`, `cross_slash`, `firework_arrow`, `holy_veil`, `jump`, `oil_throw`, `opportunity`, `potion`, `reflex`, `second_wind`, `shove`, `stealth`, `steel_charge`, `sweep`, `trick_arrow`, `whistle`). [#225](https://github.com/minjunkim-labs/BGLike/issues/225)의 초기 11종 임시 도형 아이콘을 [#384](https://github.com/minjunkim-labs/BGLike/issues/384)에서 도트 이미지로 다시 그렸고 이후 스킬 추가에 맞춰 늘렸다. 런타임 파일은 `scenes/combat/art/icons/skills/<동작 id>.png`다. 동작 id는 `CombatActionRules.NAMES`의 키다. `CombatActionRules.icon_of(id)`로 찾으며, 스킬 아이콘이 없는 물약류(`oil_bottle`)는 `items/<동작 id>.png`를 쓴다(#576). 해당 동작의 아이콘 파일이 없으면 null을 돌려준다(적 전용 스킬도 `second_wind`처럼 파일이 있으면 텍스처를 돌려준다). HUD 배치는 [#226](https://github.com/minjunkim-labs/BGLike/issues/226)에서 한다.
+스킬 아이콘은 아군 스킬과 공용 동작용으로 현재 `scenes/combat/art/icons/skills/`에 27개 파일이 있다(`aegisal`, `antlion`, `attack`, `battle_cry`, `bow_bash`, `counter`, `cross_slash`, `firework_arrow`, `fissure`, `holy_veil`, `jump`, `keystone`, `oil_throw`, `opportunity`, `potion`, `reflex`, `rock_sled`, `rock_wall`, `rock_wall_dismiss`, `second_wind`, `shove`, `stealth`, `steel_charge`, `stone_armor`, `sweep`, `trick_arrow`, `whistle`). [#225](https://github.com/minjunkim-labs/BGLike/issues/225)의 초기 11종 임시 도형 아이콘을 [#384](https://github.com/minjunkim-labs/BGLike/issues/384)에서 도트 이미지로 다시 그렸고 이후 스킬 추가에 맞춰 늘렸다. 런타임 파일은 `scenes/combat/art/icons/skills/<동작 id>.png`다. 동작 id는 `CombatActionRules.NAMES`의 키다. `CombatActionRules.icon_of(id)`로 찾으며, 스킬 아이콘이 없는 물약류(`oil_bottle`)는 `items/<동작 id>.png`를 쓴다(#576). 해당 동작의 아이콘 파일이 없으면 null을 돌려준다(적 전용 스킬도 `second_wind`처럼 파일이 있으면 텍스처를 돌려준다). HUD 배치는 [#226](https://github.com/minjunkim-labs/BGLike/issues/226)에서 한다.
 
 48×48 RGBA 원본을 0.5배로 쓴다. 유닛과 같은 2배 원본 규칙이다. 표시 크기는 아래 [표시 크기](#표시-크기-362)를 따른다. 테두리에 비용 자원 색을 넣지 않는다. 배경은 투명하다.
 
@@ -239,10 +239,17 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 | 반격 | 빗나간 기회 공격에 되받아침 ([#435](https://github.com/minjunkim-labs/BGLike/issues/435)) | 왼쪽 위로 치는 검과 오른쪽을 돌아 나오는 금색 되돌림 화살표 |
 | 반사신경 | 명중이 확정된 공격을 회피하고 상하좌우 1칸으로 이동 ([#700](https://github.com/minjunkim-labs/BGLike/issues/700)) | 왼쪽 위의 금색 번개와 오른쪽 위로 꺾여 피하는 청록 화살표, 회색 속도선 |
 | 은신 | 다음 내 턴 시작까지 적의 지정 대상에서 제외 ([#700](https://github.com/minjunkim-labs/BGLike/issues/700)) | 남색 두건 망토, 그림자 진 얼굴의 빛나는 청록 두 눈과 금색 걸쇠 |
+| 쐐기돌 | 마법사 기본 공격. 칸을 겨누는 곡사 ([#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)) | 기울어진 회색 쐐기돌(넓은 윗면, 좁은 아래)과 왼쪽 아래에서 높이 솟는 금색 곡사 궤적 |
+| 바위벽 | 빈 땅에 바위벽을 세움 (#1022) | 갈색 흙더미를 뚫고 솟은 봉우리 셋의 회색 바위벽, 금색 문양 보석, 오른쪽 위의 금색 위 꺾쇠 둘 |
+| 바위벽 해제 | 내 바위벽 하나를 무너뜨림 (#1022) | 같은 흙더미에 남은 부러진 벽 밑동, 위로 흩어지는 회색 바위 조각 셋, 먼지와 금색 아래 꺾쇠 하나 |
+| 개미지옥 | 3×3 개미지옥을 깔고 집중 (#1022) | 위에서 본 모래 깔때기(밝고 어두운 갈색 고리와 검은 구멍)와 구멍 위로 엇갈린 어두운 큰턱 둘 |
+| 갈라진 대지 | 일직선 3칸을 낭떠러지로 바꾸고 집중 (#1022) | 비스듬히 위에서 본 넓은 갈색 땅판을 끝까지 가르는 검은 균열, 그 안의 금색 빛과 튀는 돌 조각 |
+| 돌갑옷 | 아군 한 명의 AC +2, 이동하면 사라짐 (#1022) | 방패가 아닌 돌판 흉갑(바위 어깨, 목 홈, 판 이음새), 갈색 흙 띠와 금색 문양 보석 |
+| 바위 썰매 | 아군 한 명을 이동력·기회 공격 없이 5칸 안으로 옮김 (#1022) | 오른쪽으로 미끄러지는 떠낸 땅 덩어리(회색 돌 윗면과 옆면, 들쭉날쭉 뜯긴 갈색 흙 밑면), 뒤의 금색 속도선 셋과 회색 먼지 |
 
-아이콘별 설명은 `skill_icon_generation.json`에 기록한다. [#528](https://github.com/minjunkim-labs/BGLike/issues/528)의 궁수 재디자인으로 표식·충격 화살·물러서며 쏘기 아이콘을 지우고 애기살 급조·활 후려치기를 더했다(풋내기 궁수의 물러서며 쏘기는 적 전용이라 아이콘이 없다). 아래 두 그림은 #384 당시의 11종이고 #1010 전의 기록이다.
+아이콘별 설명은 `skill_icon_generation.json`에 기록한다. [#528](https://github.com/minjunkim-labs/BGLike/issues/528)의 궁수 재디자인으로 표식·충격 화살·물러서며 쏘기 아이콘을 지우고 애기살 급조·활 후려치기를 더했다(풋내기 궁수의 물러서며 쏘기는 적 전용이라 아이콘이 없다). 마법사 일곱 아이콘은 [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)에서 같은 규칙으로 더했다. 돌은 따뜻한 회색(15 어두움, 16 중간, 27 밝음, 6 반짝임), 흙은 갈색(12·13·14)이고 금색(8·30)은 움직임과 마법을 뜻한다. 돌멩이 요정 아이콘은 그 스킬을 구현하는 [#955](https://github.com/minjunkim-labs/BGLike/issues/955)에서 만든다. 아래 두 그림은 #384 당시의 11종이고 #1010 전의 기록이다.
 
-아이콘 파일은 20개다(위 표의 15종과 공격·물약·장난스러운 화살·폭죽 화살·효시. 반사신경 `reflex.png`·은신 `stealth.png`은 [#700](https://github.com/minjunkim-labs/BGLike/issues/700)에서 추가). 숨 고르기는 #528 뒤 풋내기 야만인 전용이 되었지만 파일을 남긴다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 적 동작을 HUD에 보일 때 다시 쓰므로 지우지 않는다. 대안은 적 전용 아이콘을 모두 지우는 것이다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 궁수의 기름병 던지기는 전용 아이콘(기름이 흐르는 병과 바닥의 기름 얼룩)을 `skills/oil_throw.png`로 그렸고 물약 아이콘 대체(`CombatActionRules.ICON_ALIASES`)는 지웠다. 기름병 아이템과 스킬 바의 기름병 사용(`oil_bottle`)은 별도 아이템 아이콘 `items/oil_bottle.png`(작은 아이콘 `items/oil_bottle_pip.png`)를 쓴다(#576). 근거는 동작마다 아이콘이 하나라는 이 절의 원칙이다. 대안은 물약 아이콘을 계속 쓰는 것이다.
+아이콘 파일은 27개다(위 표의 22종과 공격·물약·장난스러운 화살·폭죽 화살·효시. 반사신경 `reflex.png`·은신 `stealth.png`은 [#700](https://github.com/minjunkim-labs/BGLike/issues/700)에서 추가). 숨 고르기는 #528 뒤 풋내기 야만인 전용이 되었지만 파일을 남긴다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 적 동작을 HUD에 보일 때 다시 쓰므로 지우지 않는다. 대안은 적 전용 아이콘을 모두 지우는 것이다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 궁수의 기름병 던지기는 전용 아이콘(기름이 흐르는 병과 바닥의 기름 얼룩)을 `skills/oil_throw.png`로 그렸고 물약 아이콘 대체(`CombatActionRules.ICON_ALIASES`)는 지웠다. 기름병 아이템과 스킬 바의 기름병 사용(`oil_bottle`)은 별도 아이템 아이콘 `items/oil_bottle.png`(작은 아이콘 `items/oil_bottle_pip.png`)를 쓴다(#576). 근거는 동작마다 아이콘이 하나라는 이 절의 원칙이다. 대안은 물약 아이콘을 계속 쓰는 것이다.
 
 스킬 아이콘은 32×32 유닛과 같은 배율의 칸에서 읽히도록 윤곽색 `#090B0E`이 아닌 불투명 픽셀이 48×48의 10% 이상이다([#517](https://github.com/minjunkim-labs/BGLike/issues/517)). 공격은 장비 검 그림 그대로이고, 십자 베기·기회 공격·반격은 공격과 실루엣이 갈린다. `tests/combat_hud_test.gd`가 칠 비율, 공격·십자 베기·기회 공격·반격의 마스크 겹침(0.5 이하), 공격과 장비 검의 같음을 검사한다. 칸의 면·비용 기호·배지는 [스킬 바](combat/combat.md)를 따른다. 아이콘 생성기는 Pillow가 필요하며 `python3 scenes/combat/art/sources/icons/draw_skill_icons.py scenes/combat/art/icons/skills`로 같은 그림을 다시 만든다(Pillow 버전이 다르면 PNG 바이트가 달라도 픽셀은 같다). 아래 캡처는 #517 당시(#1010 전) 그림이다. 바꾸기 전·후 화면(1280×720)과 바꾼 뒤 화면(1920×1080. 바꾸기 전 캡처는 없다)은 아래와 같다. 둘 다 Linux llvmpipe 화면 밖 캡처다.
 
@@ -263,8 +270,9 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 | 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC +1 | 나란히 선 강철 테 방패 셋(남색 면, 금색 보석)과 방패마다 위로 솟은 창끝 |
 | 괴력의 사내 | 기회 공격이 명중하면 대상의 이동력을 0으로 | 앞에서 본 쥔 가죽 주먹(마디마다 밝은 테)과 금색 보석이 박힌 강철 소맷부리 |
 | 무빙샷 (유유자적 착용) | 행동 원거리 공격 뒤 1칸 도약 | 오른쪽으로 나는 화살(나무 대, 강철 촉, 청록 깃)과 그 아래 오른쪽 아래 화살촉으로 끝나는 금색 도약 호 |
+| 두더지 발 (마법사, [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)) | 개미지옥·기름 장판의 이동 제약을 받지 않음 | 오른쪽 위로 파고들게 기울인 두더지 앞발: 분홍 발바닥의 갈색 털 손, 앞으로 벌린 굵은 크림색 발톱 넷, 손목의 황갈색 외투 소매 |
 
-방패 셋과 창끝(성스러운 장막은 방패 하나), 속도선 없는 주먹(밀치기는 같은 주먹에 왼쪽 금색 속도선), 화살과 호(점프는 장화)로 스킬 아이콘과 구분한다. 1280×720(배율 2)과 1920×1080(배율 3)의 실제 HUD 캡처(#517 당시 그림)는 [passive_icons_hud.png](images/passive_icons_hud.png)에 있다.
+두더지 발은 마법사에게만 보이고 늘 켜져 있어 괴력의 사내처럼 강조 점이 없다. 방패 셋과 창끝(성스러운 장막은 방패 하나), 속도선 없는 주먹(밀치기는 같은 주먹에 왼쪽 금색 속도선), 화살과 호(점프는 장화)로 스킬 아이콘과 구분한다. 1280×720(배율 2)과 1920×1080(배율 3)의 실제 HUD 캡처(#517 당시 그림)는 [passive_icons_hud.png](images/passive_icons_hud.png)에 있다.
 
 ## 능력치 아이콘 (#795)
 

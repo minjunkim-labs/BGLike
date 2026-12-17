@@ -333,6 +333,221 @@ def stealth():
     gem(24, 37, 3)
 
 
+# --- mage (#1022): stone is warm grey (15 dark, 16 mid, 27 light, 6 glint), earth is brown (12, 13, 14), gold marks
+# motion and magic.
+
+def rot(pts, a, cx, cy):
+    c, s = math.cos(a), math.sin(a)
+    out = []
+    for x, y in pts:
+        out += [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]
+    return out
+
+
+def chevron(x, y, up=True, c=(7, 8)):
+    s = -1 if up else 1
+    poly(0, x - 5, y - s * 1, x, y + s * 5 - s * 10, x + 5, y - s * 1, x + 5, y + s * 3, x, y - s * 2, x - 5, y + s * 3)
+    poly(c[0], x - 4, y, x, y - s * 4, x + 4, y, x + 4, y + s * 2, x, y - s * 2, x - 4, y + s * 2)
+    line(c[1], x - 3, y, x, y - s * 3)
+
+
+def dust(cx, cy, r):
+    oval(5, cx - r, cy - r + 1, cx + r, cy + r - 1)
+    oval(6, cx - r + 1, cy - r + 1, cx + r - 2, cy)
+
+
+def mound(x0, y0, x1, y1):
+    """Earth heap the wall stands in."""
+    oval(12, x0, y0, x1, y1)
+    oval(13, x0 + 1, y0, x1 - 2, y1 - 2)
+    oval(14, x0 + 3, y0 + 1, (x0 + x1) // 2, y1 - 4)
+
+
+def keystone():
+    # Basic attack: a wedge-shaped keystone (wide top, narrow foot) lobbed in a high arc (곡사). A gold arc trail
+    # climbs from the lower left over to the stone, which drops toward the lower right.
+    arc_pts = [(6 + t, 43 - 0.075 * t * (38 - t)) for t in range(0, 20)]
+    for i, j, w in ((0, 3, 3), (5, 9, 5), (11, 17, 5)):
+        seg = arc_pts[i:j]
+        _band(seg, w + 2, 0)
+        _band(seg, w, 7)
+        if w > 3:
+            _band([(x + 1, y - 1) for x, y in seg[:-1]], 1, 30)
+    a = math.radians(18)
+    face = [(19, 14), (39, 14), (32, 37), (26, 37)]
+    side = [(39, 14), (43, 17), (36, 39), (32, 37)]
+    top = [(19, 14), (23, 10), (43, 10), (43, 17), (39, 14)]
+    for shape, c in ((top, 27), (side, 15), (face, 16)):
+        pts = rot(shape, a, 32, 24)
+        poly(0, *pts)
+    for shape, c in ((top, 27), (side, 15), (face, 16)):
+        poly(c, *rot(shape, a, 32, 24))
+    S.ramp(16, 15, 27, dw=2, lw=1)
+    for seg, c in (([(19, 14), (39, 14)], 0), ([(39, 14), (32, 37)], 0), ([(21, 16), (37, 16)], 6),
+                   ([(29, 19), (32, 25), (29, 30)], 0), ([(24, 12), (40, 12)], 6)):
+        line(c, *map(round, rot(seg, a, 32, 24)))
+
+
+def rock_wall():
+    # A stone slab bursting up out of an earth heap; gold chevron = raise.
+    mound(5, 34, 43, 46)
+    # Rugged top (three rock peaks) so it reads as a rock wall, not a gravestone.
+    poly(16, 11, 40, 11, 14, 15, 9, 19, 11, 23, 5, 28, 8, 31, 7, 33, 14, 33, 40)
+    S.ramp(16, 15, 27, dw=3, lw=2)
+    # Right side face for depth.
+    poly(15, 33, 14, 37, 12, 37, 37, 33, 40)
+    line(1, 34, 30, 36, 36)
+    # Rock layers and cracks.
+    line(0, 12, 18, 17, 20, 21, 18)
+    line(0, 25, 18, 32, 17)
+    line(0, 12, 31, 16, 30)
+    line(0, 28, 31, 32, 32)
+    line(6, 15, 10, 18, 12, 22, 6)
+    line(6, 24, 6, 27, 9)
+    gem(22, 26, 3)
+    # Front lip of the heap over the wall foot, clods flying.
+    poly(13, 8, 41, 18, 38, 30, 38, 40, 41, 36, 44, 12, 44)
+    line(14, 11, 41, 18, 39)
+    for x, y in ((6, 30), (39, 31)):
+        oval(0, x - 2, y - 2, x + 2, y + 2)
+        oval(13, x - 1, y - 1, x + 1, y + 1)
+        point(14, x - 1, y - 1)
+    chevron(42, 10, True)
+    chevron(42, 18, True)
+
+
+def rock_wall_dismiss():
+    # The same wall broken: a jagged stump left in the heap, three blocky chunks tumbling away, dust, gold down chevron.
+    mound(5, 34, 43, 46)
+    poly(16, 12, 40, 12, 31, 16, 28, 19, 32, 24, 27, 28, 31, 32, 29, 32, 40)
+    poly(15, 32, 29, 36, 28, 36, 37, 32, 40)
+    for pts, a, cx, cy in (([(6, 19), (14, 16), (16, 24), (8, 27)], -30, 11, 21),
+                           ([(16, 7), (24, 6), (25, 14), (17, 16)], 25, 20, 11),
+                           ([(29, 15), (35, 13), (36, 20), (30, 21)], 35, 33, 17)):
+        poly(16, *rot(pts, math.radians(a), cx, cy))
+    S.ramp(16, 15, 27, dw=3, lw=2)
+    line(0, 16, 35, 20, 39)
+    line(0, 24, 33, 28, 33)
+    poly(13, 8, 41, 18, 38, 30, 38, 40, 41, 36, 44, 12, 44)
+    line(14, 11, 41, 18, 39)
+    for x, y in ((26, 25), (13, 30)):
+        oval(0, x - 2, y - 2, x + 1, y + 1)
+        point(16, x - 1, y - 1)
+        point(16, x, y - 1)
+    dust(8, 33, 3)
+    dust(40, 32, 3)
+    chevron(40, 9, False)
+
+
+def antlion():
+    # Sand funnel from above: light and dark rings sloping to a black hole, dark curved mandibles snapping out of it.
+    for k, c in enumerate((0, 14, 13, 11, 14, 13, 12, 0)):
+        oval(c, 3 + 3 * k, 14 + 2 * k, 45 - 3 * k, 46 - 2 * k)
+    S.ramp(14, 13, 11, dw=1, lw=1)
+    line(12, 8, 26, 13, 31)
+    line(12, 40, 33, 35, 37)
+    line(11, 30, 17, 36, 19)
+    # Sickle mandibles with an inner tooth, tips crossing over the hole.
+    for s in (-1, 1):
+        pts = [(24 + s * 4, 33), (24 + s * 11, 26), (24 + s * 11, 17), (24 + s * 6, 11), (24 - s * 1, 12)]
+        _band(pts, 6, 0)
+        _band(pts[:-1], 4, 12)
+        _band([(x - 1, y - 1) for x, y in pts[1:-1]], 1, 13)
+        poly(0, 24 + s * 9, 22, 24 + s * 5, 21, 24 + s * 9, 19)
+        point(27, 24 + s * 6, 21)
+        point(27, 24 + s * 2, 12)
+
+
+def fissure():
+    # A wide ground slab seen from above at an angle, split end to end by a dark jagged crack with gold light inside.
+    top = [3, 22, 22, 11, 45, 20, 26, 33]
+    # slab thickness (front faces), then the top face
+    poly(0, 3, 22, 3, 30, 26, 42, 45, 28, 45, 20, 26, 33)
+    poly(12, 4, 24, 4, 29, 26, 41, 26, 34)
+    poly(13, 26, 34, 26, 41, 44, 28, 44, 22)
+    poly(0, *top)
+    poly(14, 5, 22, 22, 12, 43, 20, 26, 31)
+    S.ramp(14, 13, 11, dw=1, lw=1)
+    S.ramp(13, 12, 14, dw=1, lw=0)
+    # stones on the top face
+    for x, y in ((11, 24), (38, 21), (20, 27)):
+        oval(0, x - 2, y - 1, x + 2, y + 2)
+        oval(16, x - 1, y, x + 1, y + 1)
+        point(27, x - 1, y)
+    # strata line on the front faces
+    line(13, 5, 26, 25, 37)
+    line(12, 28, 36, 43, 25)
+    # the crack: jagged, wide in the middle, running across the top and down the front corner
+    crack = [(9, 18), (13, 20), (16, 17), (20, 21), (24, 19), (27, 24), (31, 22), (34, 27), (30, 31), (27, 36), (26, 40)]
+    _band(crack, 6, 0)
+    _band(crack[1:-1], 3, 1)
+    _band(crack[2:-3], 1, 8)
+    _band(crack[4:-5], 1, 30)
+    # side cracks branching off
+    line(0, 16, 17, 17, 13)
+    line(0, 31, 22, 35, 18)
+    line(0, 13, 21, 10, 25)
+    # chips flying up out of the crack
+    for x, y in ((19, 8), (31, 10)):
+        poly(0, x - 2, y, x, y - 2, x + 2, y, x, y + 2)
+        point(14, x, y)
+        point(11, x - 1, y)
+    point(30, 25, 13)
+    point(8, 25, 14)
+
+
+def stone_armor():
+    # A breastplate built of stone plates (not a shield): shoulders, neck notch, waist, gold earth rune.
+    body = [(6, 12), (15, 7), (19, 11), (24, 13), (29, 11), (33, 7), (42, 12), (40, 22), (36, 26), (36, 38),
+            (31, 43), (17, 43), (12, 38), (12, 26), (8, 22)]
+    poly(16, *[v for p in body for v in p])
+    S.ramp(16, 15, 27, dw=3, lw=2)
+    # Shoulder rocks.
+    for x0, s in ((5, 1), (43, -1)):
+        pts = [x0, 13, x0 + s * 6, 8, x0 + s * 11, 11, x0 + s * 9, 19, x0 + s * 3, 21]
+        poly(0, *pts)
+        poly(16, x0 + s, 13, x0 + s * 6, 9, x0 + s * 10, 11, x0 + s * 8, 18, x0 + s * 3, 20)
+    S.ramp(16, 15, 27, dw=2, lw=1)
+    # Plate seams.
+    line(0, 24, 14, 24, 42)
+    line(0, 12, 26, 36, 26)
+    line(0, 13, 34, 21, 34)
+    line(0, 27, 34, 35, 34)
+    line(0, 7, 13, 11, 21)
+    line(0, 41, 13, 37, 21)
+    # Neck rim lit.
+    line(6, 16, 9, 19, 12, 23, 14)
+    line(27, 26, 14, 29, 12, 32, 9)
+    # Earth belt and rune gem.
+    poly(0, 12, 37, 36, 37, 36, 41, 12, 41)
+    poly(13, 13, 38, 35, 38, 35, 40, 13, 40)
+    line(14, 13, 38, 30, 38)
+    gem(24, 20, 4)
+
+
+def rock_sled():
+    # A block of ground lifted out and sliding right (moves an ally without walking): stone top and faces, earth underside
+    # torn off in jagged points, gold speed streaks behind and dust where it left the ground.
+    for y, x0, x1, w in ((17, 5, 12, 3), (24, 4, 12, 5), (31, 7, 12, 3)):
+        _band([(x0, y), (x1, y)], w + 2, 0)
+        _band([(x0 + 1, y), (x1 - 1, y)], w, 7)
+        if w > 3:
+            line(30, x0 + 2, y - 1, x1 - 3, y - 1)
+    poly(13, 14, 29, 37, 29, 43, 23, 43, 27, 39, 33, 36, 31, 33, 38, 29, 32, 25, 37, 21, 32, 17, 36, 14, 31)
+    S.ramp(13, 12, 14, dw=2, lw=1)
+    poly(16, 14, 20, 37, 20, 37, 29, 14, 29)
+    S.ramp(16, 15, 27, dw=2, lw=1)
+    poly(15, 37, 20, 43, 14, 43, 23, 37, 29)
+    poly(27, 14, 20, 20, 14, 43, 14, 37, 20)
+    line(0, 14, 20, 37, 20, 43, 14)
+    line(0, 37, 20, 37, 29)
+    line(0, 14, 29, 37, 29, 43, 23)
+    line(6, 21, 15, 40, 15)
+    line(15, 19, 24, 25, 24, 28, 26)
+    point(27, 15, 21)
+    dust(10, 41, 3)
+    dust(17, 42, 2)
+
 ICONS = {
     "attack": (attack, False),
     "second_wind": (second_wind, True),
@@ -354,6 +569,13 @@ ICONS = {
     "whistle": (whistle, True),
     "reflex": (reflex, False),
     "stealth": (stealth, False),
+    "keystone": (keystone, False),
+    "rock_wall": (rock_wall, False),
+    "rock_wall_dismiss": (rock_wall_dismiss, False),
+    "antlion": (antlion, False),
+    "fissure": (fissure, False),
+    "stone_armor": (stone_armor, False),
+    "rock_sled": (rock_sled, False),
 }
 
 
