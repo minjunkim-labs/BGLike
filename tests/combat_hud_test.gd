@@ -4682,8 +4682,8 @@ func _test_action_animations() -> void:
 			and not await actions.attack(actor, target), "공격 연출 중 중복 입력 거부")
 		_check(await _arrow_released(seen, finished) and seen["busy"] and seen["hp"] == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
-		# 아군 궁수는 공격 그림의 화살 줄(64px 그림 24번째 줄), 풋내기 궁수는 기본 높이에서 쏜다.
-		var arrow_height: float = 16.0 if side else 12.0
+		# 두 궁수 모두 공격 그림의 화살 줄(아군 64px 그림 24번째 줄, 풋내기 22번째 줄)에서 쏜다.
+		var arrow_height: float = 16.0 if side else 17.0
 		_check(seen.get("origin") == actor.position + Vector2(
 			8 if side else -8, actor.floor_offset_y - arrow_height),
 			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
