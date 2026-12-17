@@ -11,7 +11,8 @@ HANGUL = re.compile(r"[가-힣]")
 WORD = re.compile(r"\w+")
 FOLLOWING = re.compile(r"\s*(.?)")
 TRANSLATE = {"tr", "tr_n", "atr", "atr_n"}
-# Messages for developers only; they never reach the screen.
+# Item names and effect texts live in JSON; scripts/generate_pot.py adds them to the template.
+ITEM_DATA = "scenes/combat/item_data.json"
 ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "f": "\f", "v": "\v",
            '"': '"', "'": "'", "\\": "\\"}
 ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{6}|.)", re.DOTALL)
@@ -140,6 +141,13 @@ def stale_template(root, files):
         for line, literal in translated(source) if name.endswith(".gd") else scene_texts(source):
             if unquote(literal) not in known:
                 problems.append(f"{name}:{line}: locale/messages.pot에 없음: {literal}")
+    data = root / ITEM_DATA
+    items = json.loads(data.read_text(encoding="utf-8")).get("items", []) if data.is_file() else []
+    for item in items:
+        for key in ("name", "effect_description"):
+            text = item.get(key)
+            if isinstance(text, str) and HANGUL.search(text) and text not in known:
+                problems.append(f"{ITEM_DATA}: {item.get('id', '?')}.{key}: locale/messages.pot에 없음: {text}")
     if template_ids((root / "locale" / "ko.po").read_text(encoding="utf-8")) != pot:
         problems.append("locale/ko.po: 항목이 locale/messages.pot과 다름")
     return problems

@@ -35,7 +35,7 @@
 
 - `tests/` 밖의 GDScript에서 `tr()`·`tr_n()`의 직접 인자가 아닌 한글 문자열 리터럴. 위 디버그 호출 안의 문자열은 제외한다. 화면에 보이지 않는 한글 값이 꼭 필요하면 같은 줄에 Godot 규약인 `# NO_TRANSLATE`를 붙인다.
 - 템플릿 생성 대상에 없는 게임 장면·스크립트.
-- 템플릿이 코드보다 뒤처진 경우. 생성 대상 스크립트의 `tr()`·`tr_n()`·`TranslationServer.tr()` 직접 인자 중 한글 문자열과, 생성 대상 장면에서 자동 번역을 끄지 않은 노드의 한글 문자열 속성이 `messages.pot`에 없으면 실패한다. `ko.po`의 항목이 `messages.pot`과 다르면 실패한다. 실패하면 `make translation-template`을 돌린다.
+- 템플릿이 코드보다 뒤처진 경우. 생성 대상 스크립트의 `tr()`·`tr_n()`·`TranslationServer.tr()` 직접 인자 중 한글 문자열과, 생성 대상 장면에서 자동 번역을 끄지 않은 노드의 한글 문자열 속성, `item_data.json`의 한글 아이템 `name`·`effect_description`이 `messages.pot`에 없으면 실패한다. `ko.po`의 항목이 `messages.pot`과 다르면 실패한다. 실패하면 `make translation-template`을 돌린다.
 
 ## 한계와 후속
 

@@ -115,13 +115,20 @@ def merge(pot, po):
     """Rebuild ko.po from the template like msgmerge: keep translations, Korean source text for new entries."""
     pot_header, pot_entries = entries(pot)
     po_header, po_entries = entries(po)
+    if "\n#\n" not in po_header:
+        sys.exit("locale/ko.po header has no '#' line; restore it from git before regenerating.")
     blocks = [pot_header.split("\n#\n")[0] + "\n#\n" + po_header.split("\n#\n", 1)[1]]
     for key, lines in pot_entries.items():
         start = next(index for index, line in enumerate(lines) if line.startswith("msgstr"))
         old = po_entries.get(key)
         if old:
-            text = "".join(json.loads(line.partition(" ")[2] if line.startswith("msgstr") else line)
-                           for line in old[next(i for i, line in enumerate(old) if line.startswith("msgstr")):])
+            # Korean has one plural form, so only the first msgstr (msgstr or msgstr[0]) is kept.
+            first = next(i for i, line in enumerate(old) if line.startswith("msgstr"))
+            text = json.loads(old[first].partition(" ")[2])
+            for line in old[first + 1:]:
+                if not line.startswith('"'):
+                    break
+                text += json.loads(line)
         else:
             text = key[1]
         name = "msgstr[0]" if key[2] is not None else "msgstr"

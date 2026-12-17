@@ -78,6 +78,18 @@ class TemplateTests(unittest.TestCase):
             (root / "locale" / "ko.po").write_text('msgid ""\nmsgstr ""\n', encoding="utf-8")
             self.assertEqual(stale_template(root, ["a.gd"])[-1], "locale/ko.po: 항목이 locale/messages.pot과 다름")
 
+    def test_item_text_missing_from_template_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_locale(root, "가")
+            data = root / "scenes" / "combat" / "item_data.json"
+            data.parent.mkdir(parents=True)
+            data.write_text('{"items": [{"id": "sword", "name": "가", "effect_description": "새 효과"}]}',
+                            encoding="utf-8")
+            self.assertEqual(stale_template(root, []),
+                             ["scenes/combat/item_data.json: sword.effect_description: "
+                              "locale/messages.pot에 없음: 새 효과"])
+
 
 class RepositoryTests(unittest.TestCase):
     def test_unlisted_game_file_fails(self):
