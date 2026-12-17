@@ -42,6 +42,12 @@ GROUND_SPECS = (
     ("wood", "나무", (0.21, 0.29, 0.38, 0.47), (0.022, 0.030, 0.045, 0.055), 60.0, 12.0),
     ("leaf", "잎 그늘", (0.24, 0.33), (0.030, 0.045), 137.0, 6.0),
 )
+# Act-only ground ramps (#1041): 2막 이끼 풀, 3막 푸른 쇠 돌. Only make_act_terrain.py uses them, so the
+# act-1 normalization never maps a source pixel to them and its bytes stay the same.
+ACT_GROUND_SPECS = (
+    ("moss", "이끼", (0.25, 0.29, 0.335, 0.38), (0.030, 0.036, 0.041, 0.045), 150.0, 10.0),
+    ("iron", "쇠", (0.27, 0.34, 0.41, 0.48), (0.016, 0.020, 0.024, 0.026), 255.0, 10.0),
+)
 
 
 def _to_linear(c: float) -> float:
@@ -106,7 +112,8 @@ def ground_ramp(lightness, chroma, hue, shift) -> tuple[str, ...]:
     return tuple(out)
 
 
-GROUND_RAMPS = {name: ground_ramp(*spec) for _, name, *spec in GROUND_SPECS}
+GROUND_RAMPS = {name: ground_ramp(*spec) for _, name, *spec in GROUND_SPECS + ACT_GROUND_SPECS}
+ACT_ONLY = tuple(colour for _, name, *_ in ACT_GROUND_SPECS for colour in GROUND_RAMPS[name])
 RAMPS = {**UNIT_RAMPS, **GROUND_RAMPS}
 
 
@@ -122,15 +129,16 @@ def unit_palette() -> list[tuple[str, str]]:
 
 def master_palette() -> list[tuple[str, str]]:
     entries = unit_palette() + [(VOID, "공용 맵 바깥·배경")]
-    for _, name, *_ in GROUND_SPECS:
+    for _, name, *_ in GROUND_SPECS + ACT_GROUND_SPECS:
         ramp = GROUND_RAMPS[name]
         entries += [(colour, f"바닥 {name} {i + 1}/{len(ramp)}") for i, colour in enumerate(ramp)]
     return entries
 
 
 def terrain_palette() -> list[str]:
-    """Master colours that terrain and props may use: all but the unit-only colours, outline and void first."""
-    rest = [colour for colour, _ in master_palette() if colour not in UNIT_ONLY and colour not in ("#090B0E", VOID)]
+    """Colours the act-1 normalization maps to: all but unit-only and act-only colours, outline and void first."""
+    rest = [colour for colour, _ in master_palette()
+            if colour not in UNIT_ONLY + ACT_ONLY and colour not in ("#090B0E", VOID)]
     return ["#090B0E", VOID] + rest
 
 

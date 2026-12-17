@@ -262,6 +262,8 @@ func start_battle() -> void:
 	# 시작 전 정비 화면에서 장비가 바뀌면 최대 이동이 달라진다. 아직 아무 행동도 없었으므로 다시 채운다(3-3).
 	for unit: CombatUnit in party:
 		unit.refill_turn_resources()
+	# 시작 전에 붙어 선 전사와 아군은 이미 켜진 상태로 기록해, 시작할 때 팔랑크스 팝업을 띄우지 않는다.
+	presentation.refresh_phalanx()
 	waiting_for_start = false
 	_save_pending = true
 	get_viewport().gui_release_focus()
@@ -292,7 +294,7 @@ func _build_stage() -> CombatStage:
 	actions.grid.trees = stage.tree_cells()
 	actions.grid.scenery_kinds = stage.scenery_cell_kinds()
 	actions.grid.water_cells = stage.water_cells.duplicate()
-	map.build_grid(actions.grid, stage.tile_set, stage)
+	map.build_grid(actions.grid, stage.tile_set, stage, progress.act_number())
 	var enemies: Node = stage.enemies.instantiate()
 	$Units.add_child(enemies)
 	for child: Node in enemies.get_children():
@@ -1095,6 +1097,8 @@ func _update_turn_ui() -> void:
 	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
 	if not actions.busy:
 		_refresh_threat()
+		# 이동 중 지나가는 칸이 아니라 행동이 끝난 자리로 팔랑크스 켜짐을 판정한다(#1024).
+		presentation.refresh_phalanx()
 	_refresh_turn_tile()
 	_refresh_camera_follow()
 	map.reveal_units(units)

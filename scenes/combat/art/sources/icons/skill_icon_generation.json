@@ -1,46 +1,159 @@
 {
-  "issue": "https://github.com/minjunkim-dev/BGLike/issues/384",
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1010",
   "generator": {
-    "tool": "draw_skill_icons.py",
-    "mode": "pixels placed by code from the briefs below with the item icon palette and outline; no generative image model and no input image",
-    "author": "Claude Code (claude-opus-5-5) for Issue #384, replacing the #225 shape icons",
-    "date": "2026-10-27",
-    "revised": "2026-11-18 for Issue #517: thicker lines on 8 icons, new cross_slash and opportunity pictures",
+    "tool": "draw_skill_icons.py with icon_style.py",
+    "mode": "pixels placed by code with icon_style.py, no generative model and no input image",
+    "author": "Claude Code for Issue #1010",
+    "date": "2026-12-17",
     "command": "python3 scenes/combat/art/sources/icons/draw_skill_icons.py scenes/combat/art/icons/skills"
   },
   "spec": {
     "canvas": [48, 48],
-    "design_grid": [64, 64],
-    "max_content": [44, 44],
     "display_scale": 0.5,
     "logical_size": [24, 24],
-    "outline": "2 source px (1 logical px) of #090B0E, shared with draw_item_icons.py",
-    "palette": "the item icon palette (steel, indigo, leather, brass, wood, teal, rust red) imported from draw_item_icons.py",
+    "margin": "2 px empty on every side",
+    "outline": "1 px #090B0E on every outer edge plus dark inner part lines",
+    "palette": "32-colour unit palette via icon_style.py",
     "light": "upper left",
-    "background": "transparent; no action/bonus/reaction cost colour border",
-    "filter": "nearest; no resampling after drawing",
-    "line_width": "lines inside a picture (blades, shafts, effect lines, arcs) are at least 3 source px; coloured pixels inside the outline cover at least 10% of the canvas (#517)"
+    "shading": "no dither: each material in clean stepped bands of 3-4 shades from its palette ramp (icon_style.ramp() and rim(): dark band along lower-right edges, light band along upper-left edges, solid colour areas, no checker or isolated odd pixels) with one small cream or pale highlight, like the unit sprites",
+    "background": "transparent",
+    "filter": "nearest; no anti-aliasing",
+    "silhouettes": "attack, cross_slash, opportunity and counter keep mask IoU <= 0.5 (tests/combat_hud_test.gd); fill >= 10%"
   },
   "icons": [
-    {"id": "attack", "name": "공격", "effect": "기본 공격", "brief": "The item sword: steel blade up-right, brass guard, leather grip. Same picture as the weapon slot."},
-    {"id": "second_wind", "name": "숨 고르기", "effect": "HP 1d10+1 회복", "brief": "Red heart for HP with two white breath curls at the upper left."},
-    {"id": "sweep", "name": "휩쓸기", "effect": "정면 반달 5칸의 적을 시계방향으로 각각 공격", "brief": "Short sword pointing up-right at the lower right with a white half-moon arc sweeping over it from the left.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/426"},
-    {"id": "cross_slash", "name": "십자 베기", "effect": "인접한 적을 기본 공격 2회", "brief": "Two short swords crossed in a large X reaching toward the four corners, thick steel blades up, brass guards and leather grips at the two lower corners.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"},
-    {"id": "steel_charge", "name": "강철 돌진", "effect": "공격 뒤 1칸 밀치고 전진", "brief": "Short sword thrusting to the right with white speed lines trailing on the left.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"},
-    {"id": "holy_veil", "name": "성스러운 장막", "effect": "HP보다 먼저 피해를 받는 방어막", "brief": "Heater shield with a steel rim, indigo face and a brass cross.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"},
-    {"id": "battle_cry", "name": "전투의 함성", "effect": "모든 아군의 명중굴림에 의지 굴림값", "brief": "Red banner on a wooden pole with a brass knob and white shout lines on the right.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"},
-    {"id": "opportunity", "name": "기회 공격", "effect": "적이 인접 칸을 벗어나면 기본 공격", "brief": "A large watching eye across the upper half (white almond, teal iris, dark pupil with a white glint) and a small short sword below it with its blade pointing down-left. No slash arc."},
-    {"id": "counter", "name": "반격", "effect": "나를 노린 인접한 적의 명중굴림이 빗나가면 반드시 명중하는 반격", "brief": "White return arrow along the top, in from the left, round the right end and back to the left; a short sword striking up-right from the lower left.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/435"},
-    {"id": "aegisal", "name": "애기살 급조", "effect": "애기살 남은 발수 +2, 기본 공격 피해 굴림 2번 중 높은 값", "brief": "Two short wooden arrows with steel heads and teal fletching flying up-right side by side over a brass half tube.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/528"},
-    {"id": "bow_bash", "name": "활 후려치기", "effect": "인접한 적에게 힘 판정, 명중하면 1칸 밀침", "brief": "Wooden bow limb arc in the upper left with a brass grip and thin string, white impact lines at the lower right.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/528"},
-    {"id": "shove", "name": "밀치기", "effect": "1칸 밀기", "brief": "Open leather glove, palm forward with split fingers and thumb, brass cuff, white push lines to the right."},
-    {"id": "jump", "name": "점프", "effect": "1~2칸의 빈 바닥으로 점프", "brief": "Leather boot on a low wooden step, white arc arrow to a higher step on the right."},
-    {"id": "potion", "name": "물약", "effect": "HP 2d4+2 회복", "brief": "The item potion: round red flask with cork and glint. Same picture as the potion slot."},
-    {"id": "oil_throw", "name": "기름병 던지기", "effect": "칸 하나에 기름 장판 생성", "brief": "Glass bottle tipped mouth-down toward the lower right with amber oil on its low side, an oil stream falling from the mouth onto an amber oil stain on the floor.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/560"},
-    {"id": "trick_arrow", "name": "장난스러운 화살", "effect": "칸을 겨눠 지능 d6으로 삐끗·물·화염 중 하나가 닿음", "brief": "One wooden arrow flying up-right with a two-colour head, red on the upper half and teal on the lower half, teal fletching, and two small white sparks at the upper left.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"},
-    {"id": "firework_arrow", "name": "폭죽 화살", "effect": "반경 1 화염 폭발, 민첩 내성, 점화", "brief": "Wooden arrow with a steel head and teal fletching rising up-right toward a starburst with a brass core and eight white and red rays.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"},
-    {"id": "whistle", "name": "효시", "effect": "방향의 세 줄 띠, 의지 내성, 실패하면 산만함", "brief": "Wooden arrow with a steel head and teal fletching flying up-right, a hollow brass whistle bulb with a dark hole behind the head, and two white sound arcs leaving the hole toward the lower right.", "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"},
-    {"id": "reflex", "name": "반사신경", "effect": "명중이 확정된 공격을 회피하고 상하좌우 1칸으로 이동", "brief": "Brass lightning bolt on the upper left with a sweeping white evasive dash arrow curving right and two trailing teal and steel speed streaks.", "issue": "https://github.com/minjunkim-labs/BGLike/issues/700"},
-    {"id": "stealth", "name": "은신", "effect": "다음 내 턴 시작까지 적이 공격·스킬의 대상으로 지정 불가", "brief": "Teal and indigo hooded cloak with a brass clasp concealing a deeply shadowed face with two glowing white-brass eyes peering out.", "issue": "https://github.com/minjunkim-labs/BGLike/issues/700"}
+    {
+      "id": "attack",
+      "name": "공격",
+      "effect": "기본 공격",
+      "brief": "The item sword (kit sword(), finish()): steel blade up-right, gold guard with a gem, wrapped grip. Same picture as items/sword.png."
+    },
+    {
+      "id": "second_wind",
+      "name": "숨 고르기",
+      "effect": "HP 1d10+1 회복",
+      "brief": "Round red heart at the lower right, shaded like a ball (deep red to brown lower right, warm glow upper left, cream glint), with two teal breath strokes curling up at their ends at the upper left."
+    },
+    {
+      "id": "sweep",
+      "name": "휩쓸기",
+      "effect": "정면 반달 5칸의 적을 시계방향으로 각각 공격",
+      "brief": "Kit sweep(): gold-cream crescent slash with a sword finishing the swing at the lower left.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/426"
+    },
+    {
+      "id": "cross_slash",
+      "name": "십자 베기",
+      "effect": "인접한 적을 기본 공격 2회",
+      "brief": "Kit cross() with 38px blades: two swords crossed in an X, gold guards and a gem at the crossing, set down-right of centre.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
+    },
+    {
+      "id": "steel_charge",
+      "name": "강철 돌진",
+      "effect": "공격 뒤 1칸 밀치고 전진",
+      "brief": "Kit charge(): heater shield driving right with gold speed streaks behind it.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
+    },
+    {
+      "id": "holy_veil",
+      "name": "성스러운 장막",
+      "effect": "HP보다 먼저 피해를 받는 방어막",
+      "brief": "Kit shield(): steel-rimmed indigo heater shield with a gold cross and gem.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
+    },
+    {
+      "id": "battle_cry",
+      "name": "전투의 함성",
+      "effect": "모든 아군의 명중굴림에 의지 굴림값",
+      "brief": "Kit horn(): gold war horn with steel bands and a red tassel, shout marks at the bell.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
+    },
+    {
+      "id": "opportunity",
+      "name": "기회 공격",
+      "effect": "적이 인접 칸을 벗어나면 기본 공격",
+      "brief": "Big watching eye across the upper half (cream almond, teal iris, black pupil, glint) with a small sword below pointing down-left."
+    },
+    {
+      "id": "counter",
+      "name": "반격",
+      "effect": "나를 노린 인접한 적의 명중굴림이 빗나가면 반드시 명중하는 반격",
+      "brief": "Kit counter(): sword striking up-left with a gold return arrow curling round its right side.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/435"
+    },
+    {
+      "id": "aegisal",
+      "name": "애기살 급조",
+      "effect": "애기살 남은 발수 +2, 기본 공격 피해 굴림 2번 중 높은 값",
+      "brief": "Aegisal (short arrows shot through a half tube guide): a long brass half tube lying diagonally with a short arrow (shared arrow helper) running along its open channel and out of its upper-right end, and a second short arrow flying beside it (+2 shots).",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/528"
+    },
+    {
+      "id": "bow_bash",
+      "name": "활 후려치기",
+      "effect": "인접한 적에게 힘 판정, 명중하면 1칸 밀침",
+      "brief": "Kit bow() swung as a club: speed marks at its upper end and a gold impact burst at the lower right.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/528"
+    },
+    {
+      "id": "shove",
+      "name": "밀치기",
+      "effect": "1칸 밀기",
+      "brief": "Kit shove(): leather fist over a steel cuff with gold speed streaks."
+    },
+    {
+      "id": "jump",
+      "name": "점프",
+      "effect": "1~2칸의 빈 바닥으로 점프",
+      "brief": "Kit jump(): leather boot with steel cuff and gold buckle, dust puffs under the sole."
+    },
+    {
+      "id": "potion",
+      "name": "물약",
+      "effect": "HP 2d4+2 회복",
+      "brief": "Kit bottle(): round red potion flask with cork and white cross. Same picture as items/potion.png."
+    },
+    {
+      "id": "oil_throw",
+      "name": "기름병 던지기",
+      "effect": "칸 하나에 기름 장판 생성",
+      "brief": "The kit bottle with amber oil, tipped on its side at the upper left, a gold oil stream pouring onto an amber stain on the floor.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/560"
+    },
+    {
+      "id": "trick_arrow",
+      "name": "장난스러운 화살",
+      "effect": "칸을 겨눠 지능 d6으로 삐끗·물·화염 중 하나가 닿음",
+      "brief": "Arrow up-right with a two-colour head (red upper half, teal lower half), gold and teal sparks and a teal swirl.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"
+    },
+    {
+      "id": "firework_arrow",
+      "name": "폭죽 화살",
+      "effect": "반경 1 화염 폭발, 민첩 내성, 점화",
+      "brief": "Short arrow rising up-right into a starburst: gold core, alternating gold and red rays.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"
+    },
+    {
+      "id": "whistle",
+      "name": "효시",
+      "effect": "방향의 세 줄 띠, 의지 내성, 실패하면 산만함",
+      "brief": "Arrow up-right with a hollow gold whistle bulb and dark hole behind the head, two teal sound arcs leaving to the lower right.",
+      "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"
+    },
+    {
+      "id": "reflex",
+      "name": "반사신경",
+      "effect": "명중이 확정된 공격을 회피하고 상하좌우 1칸으로 이동",
+      "brief": "Gold lightning bolt at the upper left, teal evasive dash curving right and up into an arrow head, grey speed marks.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/700"
+    },
+    {
+      "id": "stealth",
+      "name": "은신",
+      "effect": "다음 내 턴 시작까지 적이 공격·스킬의 대상으로 지정 불가",
+      "brief": "Indigo hooded cloak with cloth folds lit on their left and shaded plum to indigo on the right, a dark shadowed face with two glowing teal eyes, gold clasp gem.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/700"
+    }
   ]
 }

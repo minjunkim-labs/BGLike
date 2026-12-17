@@ -63,6 +63,7 @@ func _run() -> void:
 	_check("이니셔티브" not in hud.message_label.text, "전투 시작 로그에 이니셔티브 계산식 없음")
 	_test_square_map()
 	_test_movement_overlay()
+	_test_act_map_art()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
 	_test_threat_overlay_pool()
@@ -223,6 +224,35 @@ func _test_floor_loot_ui() -> void:
 
 func _floor_loot_markers(map: CombatMap) -> Array[Node]:
 	return map.get_children().filter(func(node: Node) -> bool: return node.has_meta("item"))
+
+
+## 막마다 지형·소품 색 변형을 쓴다(#1041). 원본 TileSet은 바꾸지 않고, 변형이 없는 소품은 1막 그림을 쓴다.
+func _test_act_map_art() -> void:
+	var floors: TileSet = load("res://scenes/combat/floor_tiles.tres") as TileSet
+	var original: Texture2D = (floors.get_source(0) as TileSetAtlasSource).texture
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(2, 2)
+	grid.heights[Vector2i(1, 0)] = 1
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	for act: int in [1, 2, 3]:
+		map.build_grid(grid, floors, null, act)
+		var floor_texture: Texture2D = (map.tile_set.get_source(0) as TileSetAtlasSource).texture
+		var expected: String = "res://scenes/combat/art/terrain/floor_tiles.png" if act == 1 else (
+			"res://scenes/combat/art/terrain/act%d/floor_tiles.png" % act)
+		_check(floor_texture.resource_path == expected, "막%d 바닥은 그 막의 색 변형을 쓴다" % act)
+		_check(map.art_act == act, "막%d 소품도 그 막의 색을 고른다" % act)
+		var wall: String = "terrain/wall.png" if act == 1 else "terrain/act%d/wall.png" % act
+		var wall_used: bool = false
+		for key: String in CombatMap._height_art:
+			wall_used = wall_used or (key.contains(floor_texture.resource_path) and key.contains("art/" + wall))
+		_check(wall_used, "막%d 높이 옆면은 그 막의 벽 색을 쓴다" % act)
+		for id: String in ["tree", "rock", "rock_wall", "ruin_wall", "crate", "cottage"]:
+			var path: String = CombatMap.act_art_path("props/%s.png" % id, act)
+			_check(ResourceLoader.exists(path) and (act == 1 or id in ["crate", "cottage"]) == not path.contains("/act"),
+				"막%d 소품 경로: %s" % [act, id])
+	_check((floors.get_source(0) as TileSetAtlasSource).texture == original, "막 변형은 원본 TileSet을 바꾸지 않는다")
+	map.free()
 
 
 func _test_movement_overlay() -> void:

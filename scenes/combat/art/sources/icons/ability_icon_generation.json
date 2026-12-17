@@ -1,20 +1,20 @@
 {
-  "issue": "https://github.com/minjunkim-labs/BGLike/issues/795",
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1010",
   "generator": {
     "tool": "draw_ability_icons.py",
-    "mode": "pixels placed by standard-library Python code from the briefs below with each ability representative color and dark outline; no generative image model and no input image",
-    "author": "Antigravity for Issue #795",
-    "date": "2026-11-25",
+    "mode": "pixels placed by code with icon_style.py, no generative model and no input image",
+    "author": "Claude Code for Issue #1010",
+    "date": "2026-12-17",
     "command": "python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/icons/abilities"
   },
   "spec": {
     "canvas": [48, 48],
-    "design_grid": [64, 64],
     "display_scale": 0.25,
     "logical_size": [12, 12],
-    "outline": "2 source px of #090B0E, shared with draw_item_icons.py",
-    "palette": "representative colors from docs/design/combat/ability.md 3-4 with upper-left highlight and lower-right shade; every shade is a color of the shared unit palette (docs/design/pixel-art.md 유닛 팔레트)",
+    "outline": "1 px #090B0E on every outer edge plus dark inner part lines",
+    "palette": "32-colour unit palette via icon_style.py; each icon mainly in the ramp of its representative colour (docs/design/combat/ability.md 3-4) and keeps that exact colour",
     "light": "upper left",
+    "shading": "no dither: each material in clean stepped bands of 3-4 shades from its palette ramp (icon_style.ramp() and rim(): dark band along lower-right edges, light band along upper-left edges, solid colour areas, no checker or isolated odd pixels) with one small cream or pale highlight, like the unit sprites",
     "background": "transparent",
     "filter": "sharp bilinear (pixel_art.tres); no resampling after drawing"
   },
@@ -23,37 +23,37 @@
       "id": "strength",
       "name": "힘",
       "color": "#BE5A64",
-      "brief": "Flexed muscular bicep arm with fist raised on the upper-left and a pronounced bicep bulge."
+      "brief": "Big flexed arm (bicep curl, fist up) filling the icon: red short sleeve (#BE5A64 ramp) at the shoulder lower left, skin upper arm along the bottom with a big round bicep bulging up (light band and cream glint upper left, dark crease under it), forearm rising at the right to a red wristband and a big clenched fist at the top right with curled fingers facing left."
     },
     {
       "id": "agility",
       "name": "민첩",
       "color": "#8F8D42",
-      "brief": "Mid-air somersaulting acrobat silhouette with a sweeping circular motion arc."
+      "brief": "Big runner in a leaping stride toward the right filling the icon: skin head with dark hair, olive (#8F8D42 ramp) tunic with a leather belt and gold gem, olive leggings and sleeves, leather boots, front arm forward and back arm swung behind, front knee high and back leg stretched out, two olive speed streaks behind."
     },
     {
       "id": "finesse",
       "name": "솜씨",
       "color": "#E5A952",
-      "brief": "Upright hand wearing a gold fingerless glove over the palm and lower fingers with exposed fingertips."
+      "brief": "Upright open hand in a gold fingerless glove: four skin fingertips, skin thumb out to the left, gold gem and knuckle seam on the palm, leather stitch row, steel cuff; every glove piece lit upper left (pale gold) and shaded lower right."
     },
     {
       "id": "intelligence",
       "name": "지능",
       "color": "#6FB0A8",
-      "brief": "Symmetrical two-hemisphere brain silhouette with central fissure and bold cortical folds."
+      "brief": "Teal brain seen from above: two hemispheres split by a dark fissure, each built from rounded gyri parted by dark folds, every gyrus lit upper left (pale teal) and shaded lower right; a small gold spark gem at the upper right."
     },
     {
       "id": "will",
       "name": "의지",
       "color": "#7270C8",
-      "brief": "Symmetrical upright lotus blossom with five layered petals and no leaves or stem."
+      "brief": "Indigo lotus: five pointed petals in three layers, each split by a dark vein, lit upper left with a pale edge and shaded lower right from deep indigo to plum; an indigo bowl with dark ribs and a gold gem at the base."
     },
     {
       "id": "health",
       "name": "건강",
       "color": "#9A72AA",
-      "brief": "Classic full heart silhouette with a crisp upper-left specular highlight."
+      "brief": "Round purple heart lit like a ball: lilac glow and cream glint on the upper-left lobe, plum to indigo shade on the lower right, a dark crease down the middle, a curved fold in each lobe and a gold gem in the centre."
     }
   ]
 }
