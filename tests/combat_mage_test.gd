@@ -1157,6 +1157,11 @@ func _test_rock_sled_aim() -> void:
 	var walled: Array[Vector2i] = f.actions.rock_sled_destinations(warrior)
 	_check(Vector2i(4, 7) not in walled and Vector2i(8, 7) not in walled and Vector2i(7, 8) in walled,
 		"높이 차 2인 칸은 오르지 못하고 돌아가는 길로 5칸을 셈")
+	for side: Vector2i in [Vector2i(2, 7), Vector2i(4, 7), Vector2i(3, 6), Vector2i(3, 8)]:
+		f.actions.grid.heights[side] = 2
+	_check(f.actions.rock_sled_destinations(warrior).is_empty()
+		and Vector2i(3, 7) not in f.actions.aim_cells(mage, "rock_sled")
+		and Vector2i(3, 4) in f.actions.aim_cells(mage, "rock_sled"), "갈 칸이 없는 아군은 고를 수 없음")
 	f.actions.grid.heights.clear()
 	var g: Fixture = _fixture()
 	g.units[0].concentration_turns = 1
