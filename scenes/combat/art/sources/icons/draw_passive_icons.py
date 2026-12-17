@@ -1,76 +1,63 @@
-"""Draw the passive slot icons pixel by pixel in the item icon style (#517).
+"""Draw the passive slot icons (32x32, shown at 0.5 = 16 logical px) with the shared icon kit (#517, #1010).
 
-Same rules as draw_item_icons.py: 64px design grid sampled on a 32px canvas (shown at 0.5, 16 logical px), the item palette,
-upper-left light, 2px dark outline, no anti-aliasing and no generative model. Requires Pillow.
+Style: icon_style.py (docs/design/pixel-art.md 아이콘): 1px #090B0E outline plus dark inner part lines, upper-left light,
+3-4 shades per material from the 32-colour unit palette in clean stepped bands (ramp()/rim(), no dither). Requires Pillow; no generative
+model and no input image. Settings and briefs are in passive_icon_generation.json.
 """
 import argparse
 import json
-import math
 from pathlib import Path
+import sys
 
-from draw_item_icons import BRASS, INDIGO, LEATHER, OUTLINE, PIP_SIZE, STEEL, TEAL, WOOD, outlined
-from draw_skill_icons import inside, near_segment
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon_style as k  # noqa: E402
 
-WHITE = STEEL[4]
-
-
-def shield(px, py, left, top, face):
-    """Heater shield 30 wide and 40 tall: steel rim, flat face, None outside."""
-    outer = [(left, top), (left + 30, top), (left + 30, top + 18), (left + 15, top + 40), (left, top + 18)]
-    if not inside(px, py, outer):
-        return None
-    inner = [(left + 4, top + 4), (left + 26, top + 4), (left + 26, top + 17), (left + 15, top + 33), (left + 4, top + 17)]
-    if not inside(px, py, inner):
-        return STEEL[4] if px - left + py - top < 26 else STEEL[3] if px - left + py - top < 44 else STEEL[2]
-    return face[1] if px - left + py - top < 30 else face[0]
+SIZE = 32
 
 
-def phalanx(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Front indigo shield over a back teal shield, shifted up and to the right.
-    front = shield(px, py, 8, 14, INDIGO)
-    if front is not None:
-        return front
-    return shield(px, py, 26, 6, TEAL)
+def phalanx():
+    k.canvas(SIZE)
+    k.phalanx()
+    return k.finish()
 
 
-def brawn(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Leather fist seen from the front: four knuckles on top, a thumb across the fingers, a brass cuff above.
-    if 20 <= px <= 44 and 4 <= py <= 14:
-        return BRASS[2] if py < 7 else BRASS[1]
-    if 18 <= px <= 46 and 14 <= py <= 38:
-        for line in (25, 32, 39):
-            if abs(px - line) <= 0.8 and 14 <= py <= 26:
-                return LEATHER[0]
-        if abs(py - 27) <= 0.8 and 18 <= px <= 46:
-            return LEATHER[0]
-        return LEATHER[2] if px < 24 else LEATHER[1] if py < 32 else LEATHER[0]
-    if 22 <= px <= 42 and 38 < py <= 42:
-        return LEATHER[0]
-    # White impact lines under the fist.
-    for segment in ((10, 54, 22, 48), (32, 58, 32, 48), (54, 54, 42, 48)):
-        if near_segment(px, py, segment, 1.8):
-            return WHITE
-    return None
+def brawn():
+    k.canvas(SIZE)
+    k.brawn()
+    return k.finish(shade=True)
 
 
-def moving_shot(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Arrow flying to the right: steel head, wooden shaft, teal fletching on the left.
-    if inside(px, py, [(46, 20), (57, 26), (46, 32)]):
-        return STEEL[4] if py < 26 else STEEL[3]
-    if 12 <= px < 46 and abs(py - 26) <= 2:
-        return WOOD[3] if py < 25.5 else WOOD[2]
-    if inside(px, py, [(6, 17), (16, 17), (20, 26), (12, 26)]) or inside(px, py, [(6, 35), (16, 35), (20, 26), (12, 26)]):
-        return TEAL[1]
-    # White leap arc under the arrow with an arrow tip on the right.
-    ring = math.hypot((px - 30) / 22, (py - 56) / 14)
-    if 0.78 <= ring <= 1.0 and py < 54:
-        return WHITE
-    if inside(px, py, [(48, 40), (56, 50), (44, 50)]):
-        return WHITE
-    return None
+def moving_shot():
+    k.canvas(SIZE)
+    # Leap arc (gold band, cream crest) from lower left up and over to a down-right tip.
+    pts = [(6 + t, 26 - 0.14 * t * (16 - t)) for t in range(0, 15, 2)]
+    k._band(pts, 5, 0)
+    k._band(pts, 3, 7)
+    k._band([(x - 0.4, y - 0.7) for x, y in pts[:-1]], 1, 8)
+    k._band([(x - 0.4, y - 0.7) for x, y in pts[2:-3]], 1, 30)
+    k.poly(0, 15, 23, 23, 18, 25, 29)
+    k.poly(7, 17, 23, 23, 19, 24, 27)
+    k.poly(8, 18, 22, 22, 20, 21, 23)
+    # Arrow flying right: wooden shaft, steel head, teal fletching, dark joins between parts.
+    k.poly(0, 4, 6, 22, 6, 22, 11, 4, 11)
+    k.line(13, 5, 8, 21, 8)
+    k.line(14, 5, 7, 21, 7)
+    k.line(12, 5, 9, 21, 9)
+    k.line(11, 8, 7, 12, 7)
+    for i, c in enumerate([0, 3, 4, 5]):
+        k.poly(c, 20 + i, 3 + i, 29 - i, 8, 20 + i, 13 - i)
+    k.line(6, 22, 6, 25, 7)
+    k.line(2, 22, 10, 26, 9)
+    k.line(0, 20, 6, 20, 11)
+    for top, c in ((True, 25), (False, 25)):
+        s = -1 if top else 1
+        k.poly(0, 2, 8 + 5 * s, 6, 8 + 5 * s, 10, 8, 4, 8)
+        k.poly(c, 3, 8 + 4 * s, 6, 8 + 4 * s, 9, 8, 5, 8)
+    k.line(26, 4, 4, 6, 4)
+    k.line(31, 5, 4, 6, 5)
+    k.line(26, 7, 6, 8, 7)
+    k.line(0, 10, 6, 10, 10)
+    return k.finish(shade=True)
 
 
 ICONS = {"phalanx": phalanx, "brawn": brawn, "moving_shot": moving_shot}
@@ -79,14 +66,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
-    record = json.loads((Path(__file__).parent / "passive_icon_generation.json").read_text())
+    record = json.loads((Path(__file__).parent / "passive_icon_generation.json").read_text(encoding="utf-8"))
     assert [icon["id"] for icon in record["icons"]] == list(ICONS)
     args.destination.mkdir(parents=True, exist_ok=True)
     for name, draw in ICONS.items():
-        image = outlined(draw, PIP_SIZE)
-        fill = [(x, y) for y in range(PIP_SIZE) for x in range(PIP_SIZE)
-                if image.getpixel((x, y))[3] and image.getpixel((x, y))[:3] != OUTLINE]
-        bounds = (min(x for x, _ in fill), min(y for _, y in fill), max(x for x, _ in fill) + 1, max(y for _, y in fill) + 1)
-        assert min(bounds[:2]) >= 2 and max(bounds[2:]) <= PIP_SIZE - 2, (name, bounds)
+        image = draw()
+        assert k.check_palette(image), name
+        bounds = image.getbbox()
+        assert min(bounds[:2]) >= 2 and max(bounds[2:]) <= SIZE - 2, (name, bounds)
         image.save(args.destination / f"{name}.png")
-        print(json.dumps({"icon": name, "canvas": [PIP_SIZE, PIP_SIZE], "content": bounds}))
+        print(json.dumps({"icon": name, "canvas": [SIZE, SIZE], "content": bounds}))

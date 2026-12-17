@@ -1,425 +1,385 @@
-"""Draw the skill and common action icons pixel by pixel in the item icon style (#384).
+"""Draw the 20 skill and common action icons (48px) with the shared icon kit icon_style.py (#1010).
 
-Same rules as draw_item_icons.py: 64px design grid on the 48px canvas, the item palette, upper-left light, 2px dark outline,
-no anti-aliasing and no generative model. Attack and potion reuse the item sword and potion.
-
-#517: lines inside a picture (blades, shafts, white effect lines, arcs) are drawn thick enough that every icon keeps at
-least 10% of the canvas as coloured pixels inside its outline. Cross slash is a large X and the opportunity
-attack is a large eye, so neither reads as the item sword.
+Pixels are placed by code; no generative model and no input image. Attack is the item sword and potion the item
+potion, drawn the same way as draw_item_icons.py. The arrow skills share arrow() so they read as one set, and the
+bow skill uses the kit bow(). Attack, cross slash, opportunity and counter keep distinct silhouettes (mask IoU <= 0.5,
+tests/combat_hud_test.gd).
 """
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
-from draw_item_icons import BRASS, INDIGO, LEATHER, RED, ROOT2, SIZE, STEEL, TEAL, WOOD, outlined, potion, sword
+from PIL import Image
 
-WHITE = STEEL[4]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon_style as S  # noqa: E402
+from icon_style import _band, arc, gem, line, oval, point, poly  # noqa: E402
 
-
-def inside(px, py, polygon):
-    hit = False
-    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
-        if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
-            hit = not hit
-    return hit
+SIZE = 48
 
 
-def near_segment(px, py, segment, width):
-    sx, sy, ex, ey = segment
-    t = max(0.0, min(1.0, ((px - sx) * (ex - sx) + (py - sy) * (ey - sy)) / ((ex - sx) ** 2 + (ey - sy) ** 2)))
-    return math.hypot(px - (sx + t * (ex - sx)), py - (sy + t * (ey - sy))) <= width
+def part(draw, size, x, y, turn=None, recolor=None):
+    """Draw a kit shape on its own canvas, outline it, scale it and paste it at (x, y) on the current canvas."""
+    base = S.im
+    S.canvas()
+    draw()
+    if recolor:
+        recolor()
+    piece = S.outline().resize((size, size), Image.Resampling.NEAREST)
+    if turn is not None:
+        piece = piece.transpose(turn)
+    base.paste(piece, (x, y), piece)
+    S.restore(base)
 
 
-def rotated(x, y, cx, cy):
-    """Diagonal frame around (cx, cy): u points to the upper right, v to the lower right."""
-    dx, dy = x + 0.5 - cx, y + 0.5 - cy
-    return (dx - dy) / math.sqrt(2), (dx + dy) / math.sqrt(2)
+def arrow(tail, tip, head=(3, 5, 4), head_low=None, fletch=True):
+    """Wooden shaft from tail to tip, a steel head (head_low colours the lower half) and teal fletching."""
+    (tx, ty), (hx, hy) = tail, tip
+    n = math.hypot(hx - tx, hy - ty)
+    ux, uy = (hx - tx) / n, (hy - ty) / n
+    nx, ny = -uy, ux  # lower-right side for an up-right arrow
+    P = lambda a, b: (hx - ux * a + nx * b, hy - uy * a + ny * b)
+    T = lambda a, b: (tx + ux * a + nx * b, ty + uy * a + ny * b)
+    _band([T(1, 0), P(9, 0)], 5, 0)
+    _band([T(1, 0), P(9, 0)], 3, 13)
+    _band([T(2, -1), P(10, -1)], 1, 14)
+    if fletch:
+        for s, c in ((-1, 26), (1, 25)):
+            poly(0, *T(0, 0), *T(-1, s * 5), *T(7, s * 5), *T(11, 0))
+            poly(c, *T(1, 0), *T(0, s * 4), *T(6, s * 4), *T(9, 0))
+        line(31, *map(round, T(1, -3)), *map(round, T(5, -3)))
+        line(0, *map(round, T(0, 0)), *map(round, T(10, 0)))
+    poly(0, *P(-1, 0), *P(13, -7), *P(9, 0), *P(13, 7))
+    poly(head[0], *P(0, 0), *P(12, -6), *P(9, 0), *P(12, 6))
+    poly(head[1], *P(0, 0), *P(12, -6), *P(9, 0))
+    line(6, *map(round, P(1, -1)), *map(round, P(8, -4)))
+    if head_low:
+        poly(head_low[0], *P(0, 0), *P(9, 0), *P(12, 6))
+        line(head_low[1], *map(round, P(2, 1)), *map(round, P(8, 3)))
+    line(0, *map(round, P(1, 0)), *map(round, P(9, 0)))
 
 
-def short_sword(u, v, length, half=3.0):
-    """Steel blade along +u from a brass guard at u=0, leather grip below. None outside."""
-    if 0 <= u <= length and abs(v) <= min(half, (length - u) * 0.7):
-        return STEEL[4] if v < -1.6 else STEEL[3] if v < 0.4 else STEEL[2]
-    if -3.5 <= u < 0 and abs(v) <= 8:
-        return BRASS[2] if u >= -1.5 else BRASS[1] if u >= -2.5 else BRASS[0]
-    if -13 <= u < -3.5 and abs(v) <= 2.2:
-        return LEATHER[1] if int((u + 13) // 3) % 2 else LEATHER[0]
-    if math.hypot(u + 15.5, v) <= 3:
-        return BRASS[2] if v < 0 else BRASS[1]
-    return None
+def spark(x, y, r=3, c=30):
+    poly(0, x - r - 1, y, x, y - r - 1, x + r + 1, y, x, y + r + 1)
+    poly(8, x - r, y, x, y - r, x + r, y, x, y + r)
+    line(c, x - r + 1, y, x + r - 1, y)
+    line(c, x, y - r + 1, x, y + r - 1)
 
 
-def boot(px, py, left, top):
-    """Leather boot 22 wide and 24 tall with a rounded toe to the right and a dark sole."""
-    lx, ly = px - left, py - top
-    shaft = 1 <= lx <= 12 and 0 <= ly <= 16
-    instep = 1 <= lx <= 16 and 12 <= ly <= 21
-    toe = math.hypot((lx - 15) / 7, (ly - 17) / 5) <= 1 and ly <= 21
-    sole = 0 <= lx <= 21 and 21 < ly <= 24 and not (lx > 19 and ly > 23)
-    if sole:
-        return LEATHER[0]
-    if not (shaft or instep or toe):
-        return None
-    if ly < 4:
-        return BRASS[2] if lx < 6 else BRASS[1]
-    return LEATHER[2] if lx < 4 or (toe and ly < 15) else LEATHER[1]
+def curl(cx, cy, r, start, end, colors=(25, 26, 31)):
+    """Teal gust/breath curl like the kit bow gusts."""
+    arc(0, (cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1), start, end, 5)
+    arc(colors[0], (cx - r, cy - r, cx + r, cy + r), start, end, 3)
+    arc(colors[1], (cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1), start + 20, end - 50, 1)
 
 
-def attack(x, y):
-    return sword(x, y)
+def heart(x, y, r):
+    """Heart with its point at (x, y + 2r); lobes centred at x -/+ r."""
+    for k, c in enumerate((0, 19, 20)):
+        g = r - k
+        oval(c, x - 2 * r + k, y - g, x - 1, y + g)
+        oval(c, x + 1, y - g, x + 2 * r - k, y + g)
+        poly(c, x - 2 * r + k + 1, y + 2, x + 2 * r - k - 1, y + 2, x, y + 2 * r + 2 - k * 2)
+    poly(19, x + 2, y + 4, x + 2 * r - 3, y + 2, x, y + 2 * r - 1)
+    oval(20, x - 2 * r + 4, y - r + 3, x - r + 1, y)
+    line(6, x - 2 * r + 4, y - 1, x - 2 * r + 4, y - r + 5)
+    line(6, x - 2 * r + 6, y - r + 3, x - r - 1, y - r + 3)
+    _band([(x - 2 * r + 2, y + 3), (x - 1, y + 2 * r - 1)], 2, 19)
+    _band([(x + 3, y - r + 3), (x + r, y - r + 2)], 1, 6)
+    line(19, x + 2 * r - 3, y - 3, x + 2 * r - 3, y + 2)
+    line(0, x, y - r + 3, x, y - 1)
 
 
-def second_wind(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Two breath curls at the upper left.
-    for oy, color, length in ((14, WHITE, 18), (23, STEEL[3], 12)):
-        if abs(py - oy) <= 2.4 and 3 <= px <= 3 + length:
-            return color
-        cx, cy = 3 + length, oy - 5
-        distance = math.hypot(px - cx, py - cy)
-        if 3.4 <= distance <= 6.6 and not (px < cx and py < cy + 1):
-            return color
-    # Heart: two lobes and a point, lit from the upper left.
-    left = math.hypot(px - 30, py - 30) <= 11.5
-    right = math.hypot(px - 50, py - 30) <= 11.5
-    point = py >= 30 and abs(px - 40) <= (60 - py) * 0.75
-    if not (left or right or point):
-        return None
-    inner = (math.hypot(px - 30, py - 30) <= 9.5 or math.hypot(px - 50, py - 30) <= 9.5
-             or (py >= 30 and abs(px - 40) <= (57 - py) * 0.75))
-    if not inner:
-        return RED[0]
-    if math.hypot(px - 27, py - 27) < 3.5:
-        return RED[3]
-    return RED[2] if px + py < 72 else RED[1]
+def attack():
+    S.sword()
 
 
-def sweep(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Short sword pointing up-right at the lower right; a white half-moon trail sweeps from the left over the top.
-    u, v = rotated(x, y, 40, 46)
-    blade = short_sword(u + 2, v, 22, 4.0)
-    if blade is not None:
-        return blade
-    ring = math.hypot(px - 30, py - 38)
-    if 20 <= ring <= 25.5 and py <= 38 and px <= 44:
-        return WHITE if ring >= 22.5 else STEEL[3]
-    return None
+def second_wind():
+    # Heart for HP at the lower right, two teal breath strokes curling up at their right ends.
+    heart(29, 25, 8)
+    for x0, y, w, r in ((4, 12, 12, 4), (4, 21, 7, 3)):
+        _band([(x0, y), (x0 + w, y)], 5, 0)
+        _band([(x0, y), (x0 + w, y)], 3, 25)
+        line(31, x0 + 1, y - 1, x0 + w - 2, y - 1)
+        curl(x0 + w, y - r, r, 270, 540)
+    line(26, 4, 13, 14, 13)
+    # Light the heart like a ball: deep shade lower right, warm glow upper left.
+    S.ramp(20, 19, 10, dw=2, lw=1)
+    S.ramp(19, 12, 19, dw=1, lw=0)
+    S.glow(19, 20, (28, 19, 42, 37))
+    S.glow(20, 10, (23, 18, 31, 27))
+    S.glow(20, 10, (31, 18, 41, 26))
+    point(6, 25, 21)
 
 
-def cross_slash(x, y):
-    # Two short swords crossed in an X; the up-right blade lies on top.
-    for mirrored in (x, 63 - x):
-        u, v = rotated(mirrored, y, 32, 28)
-        blade = short_sword(u + 14, v, 34, 4.2)
-        if blade is not None:
-            return blade
-    return None
+def sweep():
+    S.sweep()
 
 
-def steel_charge(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Short sword thrusting to the right with white speed lines trailing on the left.
-    blade = short_sword(px - 26, py - 30, 34, 4.0)
-    if blade is not None:
-        return blade
-    for line_y, start, length in ((13, 4, 18), (47, 2, 14), (55, 8, 18)):
-        if abs(py - line_y) <= 2.4 and start <= px <= start + length:
-            return WHITE
-    return None
+def cross_slash():
+    # Kit cross() with 38px blades: a slightly smaller X keeps it apart from the attack and counter silhouettes.
+    S.blade(True, 38, 5, 5)
+    S.blade(size=38, x=5, y=5)
+    gem(24, 23, 3)
 
 
-def holy_veil(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Heater shield: steel rim, indigo face and a brass cross.
-    if not inside(px, py, [(12, 6), (52, 6), (52, 32), (32, 60), (12, 32)]):
-        return None
-    if not inside(px, py, [(16, 10), (48, 10), (48, 31), (32, 54), (16, 31)]):
-        return STEEL[4] if px + py < 50 else STEEL[3] if px + py < 76 else STEEL[2]
-    if abs(px - 32) <= 2.6 and 14 <= py <= 48 or abs(py - 24) <= 2.6 and 20 <= px <= 44:
-        return BRASS[2] if px + py < 56 else BRASS[1]
-    return INDIGO[1] if px + py < 60 else INDIGO[0]
+def steel_charge():
+    S.charge()
 
 
-def battle_cry(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Red banner on a wooden pole with a brass knob, white shout lines on the right.
-    if math.hypot(px - 16, py - 11) <= 3.5:
-        return BRASS[2] if px + py < 27 else BRASS[1]
-    if 14 <= px <= 18 and 14 <= py <= 58:
-        return WOOD[3] if px < 16 else WOOD[1]
-    if inside(px, py, [(18, 16), (44, 18), (37, 27), (44, 36), (18, 35)]):
-        return RED[3] if py < 20 else RED[2] if py < 29 else RED[1]
-    for segment in ((47, 20, 54, 15), (48, 28, 56, 28), (47, 36, 54, 41)):
-        if near_segment(px, py, segment, 1.5):
-            return WHITE
-    return None
+def holy_veil():
+    S.shield()
 
 
-def opportunity(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Watching eye across the upper half: almond white, teal iris, dark pupil with a glint.
-    ex, ey = 32, 19
-    if abs(px - ex) <= 19 and abs(py - ey) <= 11 * max(0.0, 1 - ((px - ex) / 19) ** 2) ** 0.5:
-        iris = math.hypot(px - ex, py - ey)
-        if iris <= 4.5:
-            return WHITE if math.hypot(px - (ex - 2), py - (ey - 2)) <= 1.4 else INDIGO[0]
-        if iris <= 8.5:
-            return TEAL[1] if px + py < ex + ey else TEAL[0]
-        return WHITE if py < ey else STEEL[3]
-    # A small sword below the eye, blade pointing down-left: the strike it waits to make.
-    u, v = rotated(x, y, 40, 45)
-    return short_sword(-u, v, 16, 3.4)
+def battle_cry():
+    S.horn()
 
 
-def counter(x, y):
-    px, py = x + 0.5, y + 0.5
-    # White return arrow at the top right: in from the left, round the right end and back to the left.
-    ring = math.hypot(px - 42, py - 14)
-    if 6.5 <= ring <= 11 and px >= 42:
-        return WHITE if ring >= 8.7 else STEEL[3]
-    if 3 <= py <= 7.5 and 24 <= px < 42:
-        return WHITE
-    if 20.5 <= py <= 25 and 34 <= px < 42:
-        return STEEL[3]
-    if inside(px, py, [(22, 22.75), (36, 14), (36, 31.5)]):
-        return WHITE if py < 22.5 else STEEL[3]
-    # Short sword striking back up to the right from the lower left.
-    u, v = rotated(x, y, 20, 47)
-    return short_sword(u, v, 15, 4.0)
+def opportunity():
+    # Watching eye across the upper half: cream almond, teal iris, black pupil with a glint, steel lids.
+    poly(0, 3, 14, 12, 4, 24, 2, 36, 4, 45, 14, 36, 24, 24, 27, 12, 24)
+    poly(3, 4, 14, 12, 5, 24, 2, 36, 5, 44, 14, 36, 23, 24, 26, 12, 23)
+    poly(6, 7, 14, 14, 7, 24, 5, 34, 7, 41, 14, 34, 21, 24, 23, 14, 21)
+    poly(5, 9, 16, 24, 21, 39, 16, 34, 21, 24, 23, 14, 21)
+    line(4, 5, 12, 12, 6, 24, 3, 32, 5)
+    line(2, 6, 17, 13, 22, 24, 25, 35, 22, 42, 16)
+    for k, c in enumerate((0, 25, 26)):
+        oval(c, 17 + k, 7 + k, 31 - k, 21 - k)
+    arc(31, (19, 9, 29, 19), 30, 110, 1)
+    oval(0, 21, 11, 27, 17)
+    point(6, 22, 12)
+    point(6, 23, 12)
+    point(6, 22, 13)
+    # Small sword under the eye, blade pointing down-left.
+    part(S.sword, 22, 4, 18, Image.Transpose.ROTATE_180)
 
 
-def aegisal(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Two short arrows (aegisal) flying up-right side by side: wooden shaft, steel head, teal fletching.
-    for cx, cy in ((24, 30), (36, 42)):
-        u, v = rotated(x, y, cx, cy)
-        if -12 <= u <= 6 and abs(v) <= 2.8:
-            return WOOD[3] if v < 0 else WOOD[1]
-        if 6 < u <= 15 and abs(v) <= (15 - u) * 1.0:
-            return STEEL[4] if v < 0 else STEEL[2]
-        if -16 <= u <= -9 and 2.8 < abs(v) <= 7:
-            return TEAL[1] if v < 0 else TEAL[0]
-    # Brass half tube (tongah) that guides the short arrow, along the lower left.
-    u, v = rotated(x, y, 22, 46)
-    if -12 <= u <= 10 and 3.5 <= v <= 9 and px > 4:
-        return BRASS[2] if v < 6.2 else BRASS[1]
-    return None
+def counter():
+    S.counter()
 
 
-def bow_bash(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Wooden bow limb swung like a club: an arc in the upper left with a brass grip and a thin string.
-    ring = math.hypot(px - 46, py - 46)
-    if 24 <= ring <= 32 and px <= 46 and py <= 46:
-        if math.hypot(px - 26, py - 26) <= 5.5:
-            return BRASS[2] if px + py < 52 else BRASS[1]
-        return WOOD[3] if ring < 27.5 else WOOD[1]
-    if near_segment(px, py, (46, 17, 17, 46), 1.8):
-        return STEEL[3]
-    # White impact lines where the limb strikes at the lower right.
-    for segment in ((50, 30, 58, 26.5), (50, 40, 58.5, 42), (44, 50, 51, 57)):
-        if near_segment(px, py, segment, 1.9):
-            return WHITE
-    return None
+def aegisal():
+    # Aegisal (애기살): short arrows shot through a half tube guide. A long brass half tube lies diagonally with a
+    # short arrow running along its open channel and out of its upper-right end; a second short arrow flies beside it
+    # (+2 shots). Brass and wood in clean bands, lit upper left.
+    _band([(6, 42), (30, 18)], 11, 0)
+    _band([(6, 42), (30, 18)], 9, 7)
+    _band([(5, 41), (29, 17)], 6, 8)
+    _band([(7, 41), (30, 18)], 3, 12)
+    line(30, 4, 38, 25, 17)
+    line(6, 5, 37, 9, 33)
+    for t in (0.3, 0.7):
+        x, y = 6 + 24 * t, 42 - 24 * t
+        _band([(x - 3, y - 3), (x + 3, y + 3)], 2, 0)
+        line(30, round(x - 3), round(y - 4), round(x + 1), round(y))
+    arrow((11, 37), (42, 6))
+    arrow((24, 42), (42, 24))
 
 
-def shove(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Open leather glove, palm forward: four fingers split by 1px gaps, a thumb and a brass cuff.
-    if 10 <= px <= 34 and 54 <= py <= 61:
-        return BRASS[2] if py < 56 else BRASS[1]
-    for left, top in ((10, 14), (16, 9), (22, 8), (28, 12)):
-        if left <= px <= left + 5 and top <= py <= 32:
-            if py < top + 3 and (px < left + 1 or px > left + 4):
-                return None
-            return LEATHER[2] if px < left + 2 else LEATHER[1]
-    if 10 <= px <= 34 and 30 <= py < 54:
-        return LEATHER[2] if px < 15 else LEATHER[1] if py < 47 else LEATHER[0]
-    if inside(px, py, [(34, 36), (44, 28), (47, 32), (36, 46)]):
-        return LEATHER[1]
-    for segment in ((46, 14, 56, 8), (48, 42, 60, 42), (44, 56, 54, 61)):
-        if near_segment(px, py, segment, 1.5):
-            return WHITE
-    return None
+def bow_bash():
+    # Kit bow swung like a club: speed arcs behind it and an impact burst at the lower right.
+    S.bow(False)
+    for k, (x, y) in enumerate(((39, 17), (42, 24))):
+        _band([(x - 6, y - 2), (x, y)], 3, 0)
+        line(5 if k else 6, x - 5, y - 2, x - 1, y)
+    cx, cy = 33, 34
+    pts = []
+    for i in range(16):
+        a = math.pi * 2 * i / 16 + 0.2
+        r = 10 if i % 2 == 0 else 5
+        pts += [cx + r * math.cos(a), cy + r * math.sin(a)]
+    poly(0, *pts)
+    pts2 = []
+    for i in range(16):
+        a = math.pi * 2 * i / 16 + 0.2
+        r = 8 if i % 2 == 0 else 4
+        pts2 += [cx + r * math.cos(a), cy + r * math.sin(a)]
+    poly(8, *pts2)
+    oval(30, cx - 3, cy - 3, cx + 2, cy + 2)
+    oval(6, cx - 2, cy - 2, cx, cy)
+    line(7, cx + 1, cy + 4, cx + 6, cy + 6)
 
 
-def jump(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Low step on the left, high step on the right.
-    for left, top, right in ((3, 52, 22), (42, 40, 61)):
-        if left <= px <= right and top <= py <= 61:
-            return WOOD[3] if py < top + 3 else WOOD[0] if px > right - 3 else WOOD[2]
-    shoe = boot(px, py, 2, 24)
-    if shoe is not None:
-        return shoe
-    # Arc from the boot to the high step.
-    ring = math.hypot((px - 37) / 21, (py - 32) / 22)
-    if 0.84 <= ring <= 1.0 and py < 32 and px > 22:
-        return WHITE
-    if inside(px, py, [(50, 24), (63, 30), (54, 38)]):
-        return WHITE
-    return None
+def potion():
+    S.bottle()
 
 
-def oil_throw(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Glass bottle tipped mouth-down toward the lower right: u runs along the axis from base to mouth, v across it.
-    cx, cy = 25, 17
-    u = (px - cx + py - cy) / ROOT2
-    v = (py - cy - (px - cx)) / ROOT2
-    lip = 12 <= u <= 15 and abs(v) <= 5.2
-    neck = 5 <= u < 12 and abs(v) <= 3.6
-    body = -13 <= u < 5 and abs(v) <= 8.2 and not (u < -9 and abs(v) > 8.2 - (-9 - u) * 1.6)
-    if lip:
-        return STEEL[3] if v < 0 else STEEL[2]
-    if neck or body:
-        edge = abs(v) > (3.6 if neck else 8.2) - 1.6
-        if v < -(3.6 if neck else 8.2) + 1.6 and u < 10:
-            return STEEL[4] if v < -(3.6 if neck else 8.2) + 0.8 else STEEL[3]
-        # Oil settles on the low side of the tipped bottle.
-        if py > 19 and not edge:
-            return BRASS[2] if py < 22 else BRASS[1]
-        return TEAL[1] if edge and v > 0 else TEAL[0] if v > 0 else INDIGO[1]
-    # Oil stream falling from the mouth and the stain on the floor.
-    if 31.5 <= px <= 35.5 and 28 <= py <= 48:
-        return BRASS[2] if px < 33 else BRASS[1]
-    stain = math.hypot((px - 36) / 21, (py - 50) / 6.5)
-    if stain <= 1:
-        if stain > 0.82:
-            return BRASS[0]
-        return BRASS[2] if py < 48 and px < 30 else BRASS[1]
-    if math.hypot((px - 18) / 5, (py - 54) / 2.5) <= 1:
-        return BRASS[0]
-    return None
+def amber_bottle():
+    # The kit bottle with amber oil in place of the red potion and no cross.
+    S.bottle()
+    rgb = S.palette_rgb()
+    px = S.im.load()
+    for x in range(48):
+        for y in range(48):
+            if not px[x, y][3]:
+                continue
+            k = rgb.index(px[x, y][:3])
+            if 15 <= x <= 29 and 25 <= y <= 38 and k == 6:
+                k = 8
+            k = {19: 7, 20: 8, 29: 30}.get(k, k)
+            px[x, y] = rgb[k] + (255,)
 
 
-def trick_arrow(x, y):
-    # One arrow flying up-right with a two-colour head (red fire half, teal water half) and teal fletching.
-    u, v = rotated(x, y, 28, 36)
-    if -16 <= u <= 6 and abs(v) <= 3.6:
-        return WOOD[3] if v < 0 else WOOD[1]
-    if 6 < u <= 19 and abs(v) <= (19 - u) * 1.25:
-        return RED[3] if v < 0 else TEAL[1]
-    if -20 <= u <= -11 and 3.6 < abs(v) <= 9:
-        return TEAL[1] if v < 0 else TEAL[0]
-    # Two small question-mark-like sparks (the unreliable magic) at the lower left.
-    px, py = x + 0.5, y + 0.5
-    for cx, cy in ((10, 18), (16, 10)):
-        if math.hypot(px - cx, py - cy) <= 4.2:
-            return WHITE
-    return None
+def oil_throw():
+    # Oil stain on the floor, stream from the tipped bottle.
+    oval(0, 12, 33, 45, 45)
+    oval(12, 13, 34, 44, 44)
+    oval(7, 14, 34, 41, 42)
+    oval(8, 17, 35, 36, 40)
+    line(30, 20, 37, 27, 37)
+    line(6, 21, 37, 23, 37)
+    _band([(34, 18), (37, 24), (36, 31), (34, 38)], 5, 0)
+    _band([(34, 18), (37, 24), (36, 31), (34, 37)], 3, 8)
+    _band([(34, 19), (36, 25), (35, 31)], 1, 30)
+    oval(0, 38, 27, 42, 31)
+    oval(8, 39, 28, 41, 30)
+    part(amber_bottle, 32, 2, 2, Image.Transpose.ROTATE_270)
 
 
-def firework_arrow(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Arrow rising up-right toward a starburst: the head sits inside a ring of rays.
-    u, v = rotated(x, y, 20, 44)
-    if -14 <= u <= 10 and abs(v) <= 2.2:
-        return WOOD[3] if v < 0 else WOOD[1]
-    if 10 < u <= 18 and abs(v) <= (18 - u) * 0.8:
-        return STEEL[4] if v < 0 else STEEL[2]
-    if -18 <= u <= -11 and 2.2 < abs(v) <= 6:
-        return TEAL[1] if v < 0 else TEAL[0]
-    # Burst at the upper right: eight rays with a brass core.
-    cx, cy = 44, 20
-    if math.hypot(px - cx, py - cy) <= 4:
-        return BRASS[2] if px + py < cx + cy else BRASS[1]
-    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-        norm = math.hypot(dx, dy)
-        segment = (cx + dx / norm * 7, cy + dy / norm * 7, cx + dx / norm * 15, cy + dy / norm * 15)
-        if near_segment(px, py, segment, 2.1):
-            return RED[3] if dx * dy else WHITE
-    return None
+def trick_arrow():
+    arrow((8, 40), (40, 8), head=(19, 20, 20), head_low=(25, 31))
+    spark(11, 12, 5)
+    spark(22, 6, 3)
+    spark(6, 25, 3, 31)
+    # A loose swirl at the lower right: the arrow does something unexpected.
+    curl(36, 33, 6, 180, 470)
+    spark(42, 42, 2, 31)
 
 
-def whistle(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Whistling arrow (hyoshi) flying up-right: wooden shaft, steel head, a brass hollow bulb behind the head and teal fletching.
-    u, v = rotated(x, y, 28, 36)
-    if math.hypot((u - 6) / 7.2, v / 5.2) <= 1:
-        return LEATHER[0] if math.hypot(u - 6, v - 2.6) <= 1.3 else (BRASS[2] if v < 0 else BRASS[1])
-    if -16 <= u <= 12 and abs(v) <= 3.4:
-        return WOOD[3] if v < 0 else WOOD[1]
-    if 12 < u <= 20 and abs(v) <= (20 - u) * 1.2:
-        return STEEL[4] if v < 0 else STEEL[2]
-    if -20 <= u <= -11 and 3.4 < abs(v) <= 8.5:
-        return TEAL[1] if v < 0 else TEAL[0]
-    # Two sound arcs leaving the bulb hole toward the lower right.
-    cx, cy = 28 + 6 / math.sqrt(2), 36 - 6 / math.sqrt(2)
-    dx, dy = px - cx, py - cy
-    radius = math.hypot(dx, dy)
-    if radius > 0 and (dx + dy) / math.sqrt(2) / radius >= math.cos(math.radians(38)):
-        for ring in (10, 16):
-            if abs(radius - ring) <= 2.0:
-                return WHITE
-    return None
+def firework_arrow():
+    cx, cy = 31, 17
+    for i in range(8):
+        a = math.pi * i / 4 + math.pi / 8
+        x, y = cx + 12 * math.cos(a), cy + 12 * math.sin(a)
+        _band([(cx, cy), (x, y)], 5, 0)
+        _band([(cx, cy), (x, y)], 3, 20 if i % 2 else 8)
+        _band([(cx, cy), (x, y)], 1, 19 if i % 2 else 30)
+        point(30 if i % 2 == 0 else 6, round(x), round(y))
+    for k, c in enumerate((0, 7, 8)):
+        oval(c, cx - 6 + k, cy - 6 + k, cx + 6 - k, cy + 6 - k)
+    oval(30, cx - 3, cy - 3, cx + 1, cy + 1)
+    point(6, cx - 2, cy - 2)
+    arrow((7, 41), (24, 24))
 
 
-def reflex(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Bold brass lightning bolt on the upper left: instant reflex reaction.
-    bolt = [(24, 5), (38, 5), (27, 20), (37, 20), (17, 40), (22, 26), (11, 26)]
-    if inside(px, py, bolt):
-        if px + py < 35 and py < 25:
-            return WHITE
-        if px + py < 48:
-            return BRASS[2]
-        return BRASS[1] if px + py < 56 else BRASS[0]
-    # Sweeping white evasive dash arrow curving to the right: sidestepping 1 tile out of danger.
-    if inside(px, py, [(44, 30), (60, 42), (44, 54)]):
-        return WHITE if py < 43 else STEEL[3]
-    ring = math.hypot((px - 44) / 28, (py - 59) / 21)
-    if 0.68 <= ring <= 1.0 and 22 <= px <= 46 and py <= 55:
-        return WHITE if ring >= 0.84 else STEEL[3]
-    # Two trailing teal/steel speed streaks behind the sidestep.
-    for segment, color in (((7, 51, 18, 48), TEAL[1]), ((12, 58, 25, 55), STEEL[3])):
-        if near_segment(px, py, segment, 2.0):
-            return color
-    return None
+def whistle():
+    arrow((7, 41), (40, 8))
+    # Hollow brass bulb behind the head, a dark hole and sound arcs to the lower right.
+    for k, c in enumerate((0, 7, 8)):
+        oval(c, 22 + k, 14 + k, 35 - k, 27 - k)
+    oval(30, 25, 17, 28, 20)
+    oval(0, 28, 20, 32, 24)
+    point(6, 25, 17)
+    for r, c in ((9, 26), (14, 25)):
+        arc(0, (29 - r - 2, 21 - r - 2, 29 + r + 2, 21 + r + 2), 15, 75, 4)
+        arc(c, (29 - r - 1, 21 - r - 1, 29 + r + 1, 21 + r + 1), 15, 75, 2)
+    arc(31, (19, 11, 39, 31), 35, 55, 1)
 
 
-def stealth(x, y):
-    px, py = x + 0.5, y + 0.5
-    # Pointed hooded cloak silhouette: archer's teal cloak draped over deep indigo shadow.
-    cloak = [(32, 6), (45, 13), (50, 27), (56, 40), (55, 56), (44, 58), (32, 55), (20, 58), (9, 56), (8, 40), (14, 27), (19, 13)]
-    if not inside(px, py, cloak):
-        return None
-    # Deep shadowed face recess inside the hood with two glowing eyes peering out.
-    recess = math.hypot((px - 32) / 10.5, (py - 26.5) / 11.5) <= 1 and py >= 15
-    if recess:
-        for ex in (27, 37):
-            eye = math.hypot((px - ex) / 2.8, (py - 27.5) / 1.6)
-            if eye <= 1:
-                return WHITE if py <= 27.5 else BRASS[2]
-        return INDIGO[0]
-    # Brass cloak clasp at the throat.
-    if math.hypot(px - 32, py - 41.5) <= 3.8:
-        return BRASS[2] if px + py < 73 else BRASS[1]
-    # Cloak shading with upper-left light and a dark centre fold below the clasp.
-    inner_hood = [(32, 11), (42, 17), (45, 29), (49, 41), (48, 53), (32, 51), (16, 53), (15, 41), (19, 29), (22, 17)]
-    if not inside(px, py, inner_hood):
-        if px < 32 and py < 30 and px + py < 36:
-            return STEEL[3]
-        return TEAL[1] if px + py < 66 else TEAL[0] if px + py < 84 else INDIGO[1]
-    if py > 44 and abs(px - 32) <= 1.8:
-        return INDIGO[0]
-    return TEAL[1] if px + py < 68 else TEAL[0] if px + py < 84 else INDIGO[1]
+def reflex():
+    # Brass lightning bolt at the upper left, teal dash curve sweeping to the right with an arrow head.
+    poly(0, 15, 3, 27, 3, 21, 14, 28, 14, 9, 36, 14, 21, 6, 21)
+    poly(7, 16, 4, 25, 4, 19, 15, 26, 15, 11, 32, 15, 20, 8, 20)
+    poly(8, 16, 4, 25, 4, 19, 15, 23, 15, 13, 28, 15, 19, 9, 19)
+    line(30, 17, 5, 23, 5)
+    line(30, 16, 6, 12, 17)
+    line(30, 20, 17, 15, 24)
+    pts = [(8, 40), (18, 41), (28, 38), (36, 31), (39, 24)]
+    _band(pts, 7, 0)
+    _band(pts, 5, 25)
+    _band(pts[:-1], 3, 26)
+    _band([(x, y + 2) for x, y in pts[:-1]], 1, 25)
+    _band([(9, 39), (17, 39), (25, 37)], 1, 31)
+    poly(0, 31, 25, 39, 13, 46, 26)
+    poly(25, 33, 24, 39, 15, 44, 25)
+    line(26, 38, 17, 35, 23)
+    for y, w in ((30, 8), (35, 6)):
+        _band([(4, y), (4 + w, y)], 3, 0)
+        line(4, 5, y, 3 + w, y)
 
 
-def fitted(draw):
-    """Shrink a full-canvas drawing about the centre so it and its outline fit the item margin (asserted below)."""
-    scale = 31.5 / 28
-    return lambda x, y: draw(32 + (x + 0.5 - 32) * scale - 0.5, 32 + (y + 0.5 - 32) * scale - 0.5)
+def stealth():
+    # Indigo hooded cloak, shadowed face opening, two glowing teal eyes, brass clasp.
+    poly(0, 24, 2, 35, 7, 40, 18, 41, 30, 45, 45, 3, 45, 7, 30, 8, 18, 13, 7)
+    poly(17, 24, 3, 34, 8, 39, 18, 40, 30, 44, 44, 4, 44, 8, 30, 9, 18, 14, 8)
+    poly(18, 24, 3, 14, 8, 9, 18, 8, 30, 4, 44, 14, 44, 16, 30, 17, 18, 24, 9)
+    line(5, 23, 4, 15, 9, 11, 16)
+    poly(23, 35, 11, 39, 18, 40, 30, 44, 44, 38, 44, 38, 30)
+    line(24, 35, 11, 37, 18)
+    line(17, 37, 15, 39, 27)
+    line(17, 37, 31, 41, 43)
+    line(1, 39, 34, 40, 43)
+    # face opening
+    poly(0, 24, 10, 33, 16, 35, 27, 30, 35, 18, 35, 13, 27, 15, 16)
+    poly(2, 24, 12, 31, 17, 33, 27, 29, 33, 19, 33, 15, 27, 17, 17)
+    poly(1, 24, 14, 30, 19, 31, 28, 28, 32, 20, 32, 17, 28, 18, 19)
+    poly(0, 24, 21, 28, 24, 28, 29, 20, 29, 20, 24)
+    for x in (19, 26):
+        poly(26, x, 24, x + 4, 23, x + 3, 26, x, 26)
+        line(31, x + 1, 24, x + 2, 24)
+    line(0, 24, 37, 24, 44)
+    line(17, 20, 40, 18, 44)
+    line(23, 29, 40, 31, 44)
+    # Cloth folds down the cloak, each fold lit on its left; shade every indigo panel lower right.
+    for x0, x1 in ((12, 9), (16, 14), (32, 34), (36, 40)):
+        line(1, x0, 30, x1, 44)
+        line(18, x0 - 1, 31, x1 - 1, 41)
+    line(1, 15, 12, 11, 20)
+    line(1, 33, 12, 37, 20)
+    S.ramp(18, 17, 5, dw=2, lw=1)
+    S.ramp(17, 23, 18, dw=2, lw=0)
+    gem(24, 37, 3)
 
 
-ICONS = {"attack": attack, "second_wind": fitted(second_wind), "sweep": fitted(sweep), "cross_slash": fitted(cross_slash),
-         "steel_charge": fitted(steel_charge), "holy_veil": fitted(holy_veil), "battle_cry": fitted(battle_cry),
-         "opportunity": fitted(opportunity), "counter": fitted(counter), "aegisal": fitted(aegisal),
-         "bow_bash": fitted(bow_bash), "shove": fitted(shove), "jump": fitted(jump), "potion": potion,
-         "oil_throw": oil_throw, "trick_arrow": fitted(trick_arrow), "firework_arrow": fitted(firework_arrow),
-         "whistle": fitted(whistle), "reflex": fitted(reflex), "stealth": fitted(stealth)}
+ICONS = {
+    "attack": (attack, False),
+    "second_wind": (second_wind, True),
+    "sweep": (sweep, False),
+    "cross_slash": (cross_slash, False),
+    "steel_charge": (steel_charge, False),
+    "holy_veil": (holy_veil, False),
+    "battle_cry": (battle_cry, False),
+    "opportunity": (opportunity, False),
+    "counter": (counter, False),
+    "aegisal": (aegisal, True),
+    "bow_bash": (bow_bash, True),
+    "shove": (S.shove, True),
+    "jump": (S.jump, True),
+    "potion": (potion, False),
+    "oil_throw": (oil_throw, False),
+    "trick_arrow": (trick_arrow, True),
+    "firework_arrow": (firework_arrow, True),
+    "whistle": (whistle, True),
+    "reflex": (reflex, False),
+    "stealth": (stealth, False),
+}
+
+
+def draw(action):
+    shape, shade = ICONS[action]
+    S.canvas(SIZE)
+    shape()
+    image = S.finish(shade)
+    return fit(image, *SHIFT.get(action, (0, 0)))
+
+
+def fit(image, dx=0, dy=0):
+    """Move the finished picture by (dx, dy), then just enough to keep the 2px margin (kit shapes touch the edge)."""
+    left, top, right, bottom = image.getbbox()
+    dx += max(0, 2 - left - dx) - max(0, right + dx - (SIZE - 2))
+    dy += max(0, 2 - top - dy) - max(0, bottom + dy - (SIZE - 2))
+    if dx == dy == 0:
+        return image
+    moved = Image.new("RGBA", image.size)
+    moved.paste(image, (dx, dy))
+    return moved
+
+
+# Cross slash moves down-right so its silhouette stays apart from the attack sword (IoU test).
+SHIFT = {"cross_slash": (2, 2)}
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -428,9 +388,10 @@ if __name__ == "__main__":
     record = json.loads((Path(__file__).parent / "skill_icon_generation.json").read_text())
     assert [icon["id"] for icon in record["icons"]] == list(ICONS)
     args.destination.mkdir(parents=True, exist_ok=True)
-    for action, draw in ICONS.items():
-        image = outlined(draw)
+    for action in ICONS:
+        image = draw(action)
         bounds = image.getbbox()
         assert bounds and min(bounds[:2]) >= 2 and max(bounds[2:]) <= SIZE - 2, (action, bounds)
+        assert S.check_palette(image), action
         image.save(args.destination / f"{action}.png")
     print(json.dumps({"icons": len(ICONS), "canvas": [SIZE, SIZE]}))
