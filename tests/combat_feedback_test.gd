@@ -109,6 +109,7 @@ func _run() -> void:
 	_check(_popups().is_empty(), "마지막 피드백 이후 팝업 제거")
 	actions.dice = ScriptedDice.new([], []).then_seeded()
 	await _test_stunned_target_feedback()
+	await _test_phalanx_popup()
 	await _test_crowded_feedback()
 	await _test_hit_effects()
 	await _test_skill_effects()
@@ -189,6 +190,90 @@ func _test_stunned_target_feedback() -> void:
 	await create_timer(1.0).timeout
 	_check(collisions.is_empty(), "피해 팝업·기절 상태 표시 겹침 없음: %s" % str(collisions))
 	_check(_popups().is_empty(), "피해 팝업 제거")
+
+
+## #1024: 팔랑크스가 꺼져 있다가 켜지는 순간 전사와 그 아군 머리 위에 `팔랑크스 AC +1`이 한 번 뜬다.
+## 켜져 있는 동안은 다시 띄우지 않고, 떨어졌다 다시 붙거나 전사의 기절이 풀리면 다시 띄운다.
+func _test_phalanx_popup() -> void:
+	(battle.get("progress") as CombatActProgress).stage_index = 1
+	battle.call("_start_stage", true)
+	var units: Array[CombatUnit] = battle.get("units")
+	var warrior: CombatUnit = units[0]
+	var archer: CombatUnit = units[1]
+	var enemy: CombatUnit = units[2]
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var grid: CombatGrid = actions.grid
+	_check(warrior.kind == CombatUnit.Kind.WARRIOR and archer.is_ally and not enemy.is_ally,
+		"팔랑크스 팝업 전제조건: 아군 전사·궁수와 적")
+	warrior.cell = Vector2i(2, 4)
+	enemy.cell = Vector2i(0, 9)
+	var far: Vector2i = Vector2i(5, 4)
+	var near: Vector2i = Vector2i(-1, -1)
+	for offset: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+		var cell: Vector2i = warrior.cell + offset
+		if (grid.is_floor(cell) and not grid.is_blocked(cell) and grid.unit_at(cell) == null
+				and grid.are_adjacent(warrior.cell, cell)):
+			near = cell
+			break
+	_check(near != Vector2i(-1, -1), "팔랑크스 팝업 전제조건: 전사 옆 빈 바닥")
+	# 시작 전에 붙어 선 전사와 궁수는 이미 켜진 상태라 전투를 시작해도 팝업이 없다.
+	archer.cell = near
+	battle.call("_update_turn_ui")
+	battle.call("start_battle")
+	_check(grid.phalanx_bonus(warrior) == 1 and _phalanx_popups().is_empty(), "처음부터 붙어 선 전사·아군은 시작할 때 팝업 없음")
+	archer.cell = far
+	battle.call("_update_turn_ui")
+	_check(grid.phalanx_bonus(warrior) == 0 and _phalanx_popups().is_empty(), "떨어지면 꺼지고 팝업 없음")
+	archer.cell = near
+	battle.call("_update_turn_ui")
+	_check(_phalanx_popups_on([warrior, archer]), "아군이 붙어 켜지는 순간 전사와 아군에 한 번씩: %s" % str(_phalanx_texts()))
+	battle.call("_update_turn_ui")
+	_check(_phalanx_popups().size() == 2, "켜져 있는 동안 갱신해도 다시 띄우지 않음")
+	await create_timer(1.0).timeout
+	battle.call("_update_turn_ui")
+	_check(_phalanx_popups().is_empty(), "팝업이 사라진 뒤에도 켜진 동안은 다시 띄우지 않음")
+	archer.cell = far
+	battle.call("_update_turn_ui")
+	archer.cell = near
+	battle.call("_update_turn_ui")
+	_check(_phalanx_popups_on([warrior, archer]), "떨어졌다 다시 붙으면 다시 띄움")
+	await create_timer(1.0).timeout
+	_check(actions.apply_status(enemy, warrior, "stun"), "적이 전사를 기절시킴")
+	battle.call("_update_turn_ui")
+	_check(grid.phalanx_bonus(archer) == 0 and _phalanx_popups().is_empty(), "전사가 기절하면 꺼지고 팝업 없음")
+	actions.status_clock.on_turn_started(enemy)
+	battle.call("_update_turn_ui")
+	_check(not warrior.is_stunned and _phalanx_popups_on([warrior, archer]), "기절이 풀려 다시 켜지면 다시 띄움")
+	await create_timer(1.0).timeout
+	_check(collisions.is_empty(), "팔랑크스 팝업 겹침 없음: %s" % str(collisions))
+
+
+func _phalanx_popups() -> Array[Label]:
+	var popups: Array[Label] = []
+	for popup: Label in _popups():
+		if popup.text.begins_with("팔랑크스"):
+			popups.append(popup)
+	return popups
+
+
+func _phalanx_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for popup: Label in _phalanx_popups():
+		texts.append("%s@%d" % [popup.text, int(popup.get_meta("feedback_unit"))])
+	return texts
+
+
+## 주어진 유닛마다 `팔랑크스 AC +1` 팝업이 정확히 하나씩 있고 다른 유닛에는 없다.
+func _phalanx_popups_on(expected: Array[CombatUnit]) -> bool:
+	var popups: Array[Label] = _phalanx_popups()
+	if popups.size() != expected.size():
+		return false
+	for unit: CombatUnit in expected:
+		var mine: int = popups.filter(func(popup: Label) -> bool:
+			return int(popup.get_meta("feedback_unit")) == unit.get_instance_id() and popup.text == "팔랑크스 AC +1").size()
+		if mine != 1:
+			return false
+	return true
 
 
 ## #260: 3-1에서 궁수를 여섯 유닛이 둘러싼 밀집 배치. 새끼 거미의 연속 피해 팝업이 대상 가까이에 순서대로 쌓여야 한다.

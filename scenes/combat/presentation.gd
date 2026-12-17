@@ -39,6 +39,10 @@ var _dice_view: CombatDiceRollView
 var _sounds: CombatSounds
 var _hit_effects: CombatHitEffects
 var _callbacks: HostCallbacks = HostCallbacks.new()
+## 팔랑크스가 켜져 있는 유닛의 instance id(#1024). 꺼져 있다가 켜지는 순간에만 팝업을 띄운다.
+var _phalanx_on: Dictionary[int, bool] = {}
+## false면 다음 refresh_phalanx()가 팝업 없이 지금 상태만 기록한다. 스테이지를 새로 만들 때 false가 된다.
+var _phalanx_seeded: bool = false
 
 
 ## 기본 시간(초)을 전체 속도로 늘린 값.
@@ -343,6 +347,28 @@ func feedback_popups() -> Array[Label]:
 func clear_feedback() -> void:
 	for popup: Label in feedback_popups():
 		popup.free()
+	_phalanx_on.clear()
+	_phalanx_seeded = false
+
+
+## 팔랑크스가 꺼져 있다가 켜진 유닛 머리 위에 `팔랑크스 AC +N`을 한 번 띄운다(#1024, 전투 시스템 기획서 5-3).
+## 켜져 있는 동안은 다시 띄우지 않는다. 전투 시작 전·이어하기 재실행·전투 끝·스테이지를 새로 만든 직후에는
+## 팝업 없이 상태만 기록한다. 그래서 처음부터 붙어 선 전사와 아군에는 뜨지 않는다.
+func refresh_phalanx() -> void:
+	var grid: CombatGrid = _actions.grid if _actions != null else null
+	var silent: bool = (not _phalanx_seeded or _is_muted() or _actions == null or _actions.is_over()
+		or (_callbacks.is_waiting_for_start.is_valid() and bool(_callbacks.is_waiting_for_start.call())))
+	_phalanx_seeded = true
+	var now: Dictionary[int, bool] = {}
+	for unit: CombatUnit in _units():
+		var bonus: int = grid.phalanx_bonus(unit) if grid != null else 0
+		if bonus <= 0:
+			continue
+		var id: int = unit.get_instance_id()
+		now[id] = true
+		if not silent and not _phalanx_on.has(id):
+			show_feedback(unit, tr("팔랑크스 AC +%d") % bonus, _hud.feedback_obstacles())
+	_phalanx_on = now
 
 
 ## 유닛 위 피드백 팝업을 만들고 다른 팝업·상태 줄·HUD를 피해 배치한다.
