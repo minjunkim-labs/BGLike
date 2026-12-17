@@ -30,7 +30,8 @@ import zlib
 SIZE = 48
 OUTLINE = (9, 11, 14)  # #090B0E
 
-# The pre-#1010 token colours as (dark, mid, light). The stat icons no longer use them; draw_status_icons.py does.
+# The pre-#1010 token colours as (dark, mid, light). AC_SKY is also the ac and movement stat icons' sky;
+# draw_status_icons.py imports both.
 AC_SKY = ((34, 128, 196), (92, 200, 255), (186, 236, 255))         # #5CC8FF
 ATK_AMBER = ((176, 98, 12), (245, 158, 11), (255, 218, 118))       # #F59E0B
 # HP bar green: mid is CombatUnit.HEAL_COLOR (#70C76D).
@@ -38,13 +39,15 @@ HEAL_GREEN = ((56, 132, 62), (112, 199, 109), (178, 240, 174))
 # Stat icons only: the UI colours appended to the kit palette as indexes 32-37 (green dark/mid/light, sky dark/mid/light).
 UI_COLORS = ["%02x%02x%02x" % c for c in HEAL_GREEN + AC_SKY]
 G_DARK, G_MID, G_LIGHT, SKY_DARK, SKY_MID, SKY_LIGHT = range(32, 38)
+UI_COLOR_ICONS = ("hp", "ac", "movement")  # same list as scripts/test_icon_palette.py
 
 
-def kit():
+def kit(ui=False):
+    """The icon kit, with the UI colours appended (ui=True) or removed, so check_palette accepts them only then."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import icon_style
-    if len(icon_style.PALETTE) == 32:
-        # Allow the UI colours for the stat icons only (this process); check_palette then accepts them.
+    del icon_style.PALETTE[32:], icon_style.colors[32:]
+    if ui:
         icon_style.PALETTE += UI_COLORS
         icon_style.colors += ["#" + c for c in UI_COLORS]
     return icon_style
@@ -69,7 +72,7 @@ def hp(k):
     k.oval(G_LIGHT, 28, 11, 33, 15)
     k.oval(6, 11, 13, 14, 16)
     k.point(6, 29, 12)
-    return k.finish(0)
+    return k.finish()
 
 
 def ac(k):
@@ -91,7 +94,7 @@ def ac(k):
     k.gem(24, 20, 4)
     k.line(6, 9, 6, 30, 6)
     k.line(6, 9, 7, 9, 18)
-    return k.finish(0)
+    return k.finish()
 
 
 def attack(k):
@@ -118,7 +121,7 @@ def attack(k):
     k.line(3, 20, 20, 22, 18)
     k.line(6, 26, 14, 27, 13)
     k.line(2, 28, 22, 29, 21)
-    return k.finish(0, shade=True)
+    return k.finish(shade=True)
 
 
 def range_icon(k):
@@ -142,7 +145,7 @@ def range_icon(k):
         k.poly(c, 34 + i, 5 + i, 44 - i, 4 + i, 43 - i, 14 - i)
     k.line(31, 37, 7, 41, 5)
     k.line(0, 22, 26, 25, 23)
-    return k.finish(0, shade=True)
+    return k.finish(shade=True)
 
 
 def movement(k):
@@ -187,7 +190,7 @@ def movement(k):
     k.line(1, 35, 29, 36, 33)
     k.ramp(SKY_DARK, 1, SKY_DARK, dw=1, lw=0)
     k.ramp(SKY_MID, SKY_DARK, SKY_LIGHT, dw=2, lw=1)
-    return k.finish(0, shade=True)
+    return k.finish(shade=True)
 
 
 def png_chunk(kind, data):
@@ -228,8 +231,8 @@ def main():
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
     args.destination.mkdir(parents=True, exist_ok=True)
-    k = kit()
     for name, draw in ICONS.items():
+        k = kit(name in UI_COLOR_ICONS)
         k.canvas(SIZE)
         image = draw(k)
         assert k.check_palette(image), name

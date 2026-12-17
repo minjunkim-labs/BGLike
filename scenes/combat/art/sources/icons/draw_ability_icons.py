@@ -66,7 +66,7 @@ def strength():
     k.ramp(10, 9, 11, dw=2, lw=1)
     k.line(11, 31, 4, 40, 4)
     k.point(6, 32, 4)
-    return k.finish(0, shade=True)
+    return k.finish(shade=True)
 
 
 def limb(pts, w, c):
@@ -107,7 +107,7 @@ def agility():
     k.ramp(21, 1, 21, dw=1, lw=0)
     k.ramp(10, 9, 11, dw=1, lw=1)
     k.point(0, 38, 8)
-    return k.finish(0, shade=True)
+    return k.finish(shade=True)
 
 
 def finesse():
@@ -145,7 +145,7 @@ def finesse():
         k.point(12, x, 36)
     k.ramp(8, 7, 30, dw=2, lw=1)
     k.ramp(10, 9, 11, dw=1, lw=1)
-    return k.finish(60, shade=True)
+    return k.finish(shade=True)
 
 
 def intelligence():
@@ -169,7 +169,7 @@ def intelligence():
     k.oval(6, 10, 14, 12, 16)
     k.point(6, 29, 11)
     k.gem(40, 7, 3)
-    return k.finish(45, shade=True, extra={2: 25})
+    return k.finish(shade=True)
 
 
 def petal(angle, length, width):
@@ -202,7 +202,7 @@ def will():
     k.ramp(17, 23, 17, dw=1, lw=0)
     k.gem(24, 37, 3)
     k.point(6, 22, 9)
-    return k.finish(50, shade=True, extra={23: 17})
+    return k.finish(shade=True)
 
 
 def health():
@@ -218,12 +218,12 @@ def health():
     k.arc(23, (9, 9, 25, 25), 95, 175, 1)
     k.ramp(24, 23, 5, dw=5, lw=1)
     k.ramp(23, 17, 23, dw=1, lw=0)
-    k.glow(24, 5, (8, 10, 22, 22), 3)
-    k.glow(24, 5, (27, 10, 37, 18), 3)
+    k.glow(24, 5, (8, 10, 22, 22))
+    k.glow(24, 5, (27, 10, 37, 18))
     k.oval(6, 10, 11, 14, 15)
     k.point(6, 28, 12)
     k.gem(24, 27, 4)
-    return k.finish(55, shade=True, extra={24: 23, 23: 17})
+    return k.finish(shade=True)
 
 
 ICONS = {

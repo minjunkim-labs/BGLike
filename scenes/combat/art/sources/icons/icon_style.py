@@ -264,27 +264,6 @@ def phalanx():
         line(8,x-1,y+5,x+1,y+5)
 
 
-def texture(rate, extra=None):
-    """Retired: the icons now use smooth stepped bands like the unit sprites (no dithered flats).
-    Kept as a no-op so old calls still work; rate and extra are ignored."""
-    return
-    # Old dither, kept for reference: leather and skin tones (9,10,13,14) stayed smooth.
-    shades = {1:2,2:3,3:2,4:3,5:4,6:5,7:8,8:7,17:18,18:17,19:20,20:19,25:26,26:25,29:20,31:26}
-    shades.update(extra or {})
-    rgb = [bytes.fromhex(c) for c in PALETTE]
-    for x in range(im.width):
-        for y in range(im.height):
-            p=im.getpixel((x,y))
-            if not p[3]:
-                continue
-            k=rgb.index(bytes(p[:3]))
-            if k not in shades:
-                continue
-            same=sum(im.getpixel(t)==p for t in ((x+1,y),(x-1,y),(x,y-1),(x,y+1)))
-            if ((x*137+y*311+x*y*73)**2 % 997) < rate*same:
-                d.point((x,y),colors[shades[k]])
-
-
 def _band(pts, w, c):
     for (x0,y0),(x1,y1) in zip(pts,pts[1:]):
         d.line((x0,y0,x1,y1),colors[c],width=w)
@@ -424,19 +403,16 @@ def arc(c, box, start, end, width=1):
     d.arc(box, start, end, colors[c], width=width)
 
 
-def finish(rate=65, shade=False, extra=None):
-    """Rim-shade skin, leather and metal edges (shade=True), then outline. No dither: rate and extra are ignored
-    (kept so the draw scripts' calls stay the same)."""
+def finish(shade=False):
+    """Rim-shade skin, leather and metal edges (shade=True), then outline."""
     if shade:
         rim()
     return outline()
 
 
-def ramp(c, dark, light, dw=2, lw=1, mix=0):
+def ramp(c, dark, light, dw=2, lw=1):
     """Light a part: pixels of colour c within dw px of its lower-right edge become dark, within lw px of its
-    upper-left edge become light. mix is ignored (it used to add a dark/mid checker; the icons no longer dither).
-    Parts split by other colours (inner lines) each get their own bands."""
-    mix = 0
+    upper-left edge become light. Parts split by other colours (inner lines) each get their own bands."""
     src=im.copy(); sp=src.load(); col=sp
     key=tuple(bytes.fromhex(PALETTE[c]))+(255,)
     def out(x,y):
@@ -446,15 +422,13 @@ def ramp(c, dark, light, dw=2, lw=1, mix=0):
             if sp[x,y]!=key: continue
             if any(out(x+i,y+i) or out(x+i,y) or out(x,y+i) for i in range(1,dw+1)):
                 d.point((x,y),colors[dark])
-            elif (x+y)%2 and any(out(x+i,y+i) for i in range(1,dw+mix+1)):
-                d.point((x,y),colors[dark])
             elif any(out(x-i,y-i) or out(x-i,y) or out(x,y-i) for i in range(1,lw+1)):
                 d.point((x,y),colors[light])
 
 
-def glow(c, light, box, step=2):
+def glow(c, light, box):
     """Paint the pixels of colour c inside a smaller solid ellipse (about 60% of box, toward its upper left) with
-    light: one clean light band, no checker. step is ignored (it used to set the checker density)."""
+    light: one clean light band, no checker."""
     x0, y0, x1, y1 = box
     cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
     cx, cy, rx, ry = cx - rx * 0.15, cy - ry * 0.15, max(rx * 0.6, 1), max(ry * 0.6, 1)

@@ -23,12 +23,12 @@
     {
       "id": "sword",
       "used_by": "trial_weapon",
-      "brief": "Original pixel-art item icon, transparent background: icon_style.sword(), finish(35): a steel sword on the diagonal, tip upper right, light upper-left edge, gold crossguard and pommel gems, leather-wrapped grip. Same picture as skills/attack.png."
+      "brief": "Original pixel-art item icon, transparent background: icon_style.sword(), finish(): a steel sword on the diagonal, tip upper right, light upper-left edge, gold crossguard and pommel gems, leather-wrapped grip. Same picture as skills/attack.png."
     },
     {
       "id": "bow",
       "used_by": "shortbow",
-      "brief": "Original pixel-art item icon, transparent background: icon_style.bow(gusts=False), finish(40), moved 2px down-right for the margin: a plain wooden bow on the diagonal, limb bulging to the upper left, pale string, teal grip wraps and gold tip gems."
+      "brief": "Original pixel-art item icon, transparent background: icon_style.bow(gusts=False), finish(), moved 2px down-right for the margin: a plain wooden bow on the diagonal, limb bulging to the upper left, pale string, teal grip wraps and gold tip gems."
     },
     {
       "id": "armor",
@@ -38,7 +38,7 @@
     {
       "id": "potion",
       "used_by": "healing_potion",
-      "brief": "Original pixel-art item icon, transparent background: icon_style.bottle(), finish(101): a round glass flask of red healing liquid with a cream cross, steel lip, cork and a gold gem."
+      "brief": "Original pixel-art item icon, transparent background: icon_style.bottle(), finish(): a round glass flask of red healing liquid with a cream cross, steel lip, cork and a gold gem."
     },
     {
       "id": "oil_bottle",

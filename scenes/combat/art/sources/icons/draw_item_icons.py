@@ -123,8 +123,8 @@ def nolbu_granary():
     for w in (5, 10):
         arc(12, (24 - w, 13, 24 + w, 44), 0, 360)
     S.ramp(22, 21, 30, dw=2, lw=1)
-    S.glow(22, 27, (11, 14, 27, 30), 3)
-    S.glow(22, 30, (25, 15, 33, 26), 4)
+    S.glow(22, 27, (11, 14, 27, 30))
+    S.glow(22, 30, (25, 15, 33, 26))
     point(6, 16, 18)
     point(6, 22, 16)
     # Belt over the gourd belly.
@@ -333,7 +333,7 @@ def wanderer_armor():
         point(12, x, 34)
         point(27, x + 1, 33)
     S.ramp(14, 13, 27, dw=2, lw=1)
-    S.glow(13, 14, (20, 30, 38, 37), 3)
+    S.glow(13, 14, (20, 30, 38, 37))
     shift(-3, 3)
 
 
@@ -434,31 +434,31 @@ def oil_bottle_pip():
     line(26, 8, 14, 15, 14)
 
 
-# name: (size, draw, rate (ignored since the kit stopped dithering), rim shade)
+# name: (size, draw, rim shade)
 ICONS = {
-    "sword": (SIZE, S.sword, 35, False),
-    "bow": (SIZE, plain_bow, 40, False),
-    "armor": (SIZE, armor, 65, True),
-    "potion": (SIZE, S.bottle, 101, False),
-    "oil_bottle": (SIZE, oil_bottle, 70, True),
-    "nolbu_granary": (SIZE, nolbu_granary, 55, True, {21: 22, 22: 21}),
-    "honor_recovery": (SIZE, honor_recovery, 40, True),
-    "bracken_armor": (SIZE, bracken_armor, 60, True),
-    "wind_bow": (SIZE, wind_bow, 40, False),
-    "oji_bow": (SIZE, oji_bow, 40, True),
-    "wanderer_armor": (SIZE, wanderer_armor, 40, True),
-    "ninth_life": (SIZE, ninth_life, 45, True),
-    "ninth_life_used": (SIZE, ninth_life_used, 45, True),
-    "potion_pip": (PIP_SIZE, potion_pip, 75, False),
-    "oil_bottle_pip": (PIP_SIZE, oil_bottle_pip, 75, False),
+    "sword": (SIZE, S.sword, False),
+    "bow": (SIZE, plain_bow, False),
+    "armor": (SIZE, armor, True),
+    "potion": (SIZE, S.bottle, False),
+    "oil_bottle": (SIZE, oil_bottle, True),
+    "nolbu_granary": (SIZE, nolbu_granary, True),
+    "honor_recovery": (SIZE, honor_recovery, True),
+    "bracken_armor": (SIZE, bracken_armor, True),
+    "wind_bow": (SIZE, wind_bow, False),
+    "oji_bow": (SIZE, oji_bow, True),
+    "wanderer_armor": (SIZE, wanderer_armor, True),
+    "ninth_life": (SIZE, ninth_life, True),
+    "ninth_life_used": (SIZE, ninth_life_used, True),
+    "potion_pip": (PIP_SIZE, potion_pip, False),
+    "oil_bottle_pip": (PIP_SIZE, oil_bottle_pip, False),
 }
 
 
 def draw(name):
-    size, paint, rate, shade, *extra = ICONS[name]
+    size, paint, shade = ICONS[name]
     canvas(size)
     paint()
-    return finish(rate, shade, *extra)
+    return finish(shade)
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@
       "id": "attack",
       "name": "공격",
       "effect": "기본 공격",
-      "brief": "The item sword (kit sword(), finish 35): steel blade up-right, gold guard with a gem, wrapped grip. Same picture as items/sword.png."
+      "brief": "The item sword (kit sword(), finish()): steel blade up-right, gold guard with a gem, wrapped grip. Same picture as items/sword.png."
     },
     {
       "id": "second_wind",

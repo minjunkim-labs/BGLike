@@ -108,9 +108,9 @@ def second_wind():
     # Light the heart like a ball: deep shade lower right, warm glow upper left.
     S.ramp(20, 19, 10, dw=2, lw=1)
     S.ramp(19, 12, 19, dw=1, lw=0)
-    S.glow(19, 20, (28, 19, 42, 37), 3)
-    S.glow(20, 10, (23, 18, 31, 27), 3)
-    S.glow(20, 10, (31, 18, 41, 26), 4)
+    S.glow(19, 20, (28, 19, 42, 37))
+    S.glow(20, 10, (23, 18, 31, 27))
+    S.glow(20, 10, (31, 18, 41, 26))
     point(6, 25, 21)
 
 
@@ -334,34 +334,34 @@ def stealth():
 
 
 ICONS = {
-    "attack": (attack, 35, False),
-    "second_wind": (second_wind, 60, True),
-    "sweep": (sweep, 30, False),
-    "cross_slash": (cross_slash, 65, False),
-    "steel_charge": (steel_charge, 65, False),
-    "holy_veil": (holy_veil, 70, False),
-    "battle_cry": (battle_cry, 65, False),
-    "opportunity": (opportunity, 55, False),
-    "counter": (counter, 65, False),
-    "aegisal": (aegisal, 50, True),
-    "bow_bash": (bow_bash, 50, True),
-    "shove": (S.shove, 60, True),
-    "jump": (S.jump, 40, True),
-    "potion": (potion, 101, False),
-    "oil_throw": (oil_throw, 65, False),
-    "trick_arrow": (trick_arrow, 50, True),
-    "firework_arrow": (firework_arrow, 50, True),
-    "whistle": (whistle, 50, True),
-    "reflex": (reflex, 75, False),
-    "stealth": (stealth, 75, False, {23: 17}),
+    "attack": (attack, False),
+    "second_wind": (second_wind, True),
+    "sweep": (sweep, False),
+    "cross_slash": (cross_slash, False),
+    "steel_charge": (steel_charge, False),
+    "holy_veil": (holy_veil, False),
+    "battle_cry": (battle_cry, False),
+    "opportunity": (opportunity, False),
+    "counter": (counter, False),
+    "aegisal": (aegisal, True),
+    "bow_bash": (bow_bash, True),
+    "shove": (S.shove, True),
+    "jump": (S.jump, True),
+    "potion": (potion, False),
+    "oil_throw": (oil_throw, False),
+    "trick_arrow": (trick_arrow, True),
+    "firework_arrow": (firework_arrow, True),
+    "whistle": (whistle, True),
+    "reflex": (reflex, False),
+    "stealth": (stealth, False),
 }
 
 
 def draw(action):
-    shape, rate, shade, *extra = ICONS[action]
+    shape, shade = ICONS[action]
     S.canvas(SIZE)
     shape()
-    image = S.finish(rate, shade, *extra)
+    image = S.finish(shade)
     return fit(image, *SHIFT.get(action, (0, 0)))
 
 

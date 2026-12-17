@@ -18,13 +18,13 @@ SIZE = 32
 def phalanx():
     k.canvas(SIZE)
     k.phalanx()
-    return k.finish(65)
+    return k.finish()
 
 
 def brawn():
     k.canvas(SIZE)
     k.brawn()
-    return k.finish(50, shade=True)
+    return k.finish(shade=True)
 
 
 def moving_shot():
@@ -57,7 +57,7 @@ def moving_shot():
     k.line(31, 5, 4, 6, 5)
     k.line(26, 7, 6, 8, 7)
     k.line(0, 10, 6, 10, 10)
-    return k.finish(45, shade=True)
+    return k.finish(shade=True)
 
 
 ICONS = {"phalanx": phalanx, "brawn": brawn, "moving_shot": moving_shot}
