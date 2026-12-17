@@ -216,9 +216,12 @@ func _test_phalanx_popup() -> void:
 			near = cell
 			break
 	_check(near != Vector2i(-1, -1), "팔랑크스 팝업 전제조건: 전사 옆 빈 바닥")
+	_check(grid.is_floor(warrior.cell) and not grid.is_blocked(warrior.cell), "팔랑크스 팝업 전제조건: 전사 칸은 바닥")
+	_check(grid.is_floor(far) and not grid.is_blocked(far) and grid.unit_at(far) in [null, archer]
+		and not grid.are_adjacent(warrior.cell, far), "팔랑크스 팝업 전제조건: 먼 칸은 전사와 떨어진 빈 바닥")
 	# 시작 전에 붙어 선 전사와 궁수는 이미 켜진 상태라 전투를 시작해도 팝업이 없다.
+	# 시작 전 화면 갱신 없이 바로 시작해 start_battle의 기록만으로 막는지 본다.
 	archer.cell = near
-	battle.call("_update_turn_ui")
 	battle.call("start_battle")
 	_check(grid.phalanx_bonus(warrior) == 1 and _phalanx_popups().is_empty(), "처음부터 붙어 선 전사·아군은 시작할 때 팝업 없음")
 	archer.cell = far
@@ -244,6 +247,20 @@ func _test_phalanx_popup() -> void:
 	actions.status_clock.on_turn_started(enemy)
 	battle.call("_update_turn_ui")
 	_check(not warrior.is_stunned and _phalanx_popups_on([warrior, archer]), "기절이 풀려 다시 켜지면 다시 띄움")
+	await create_timer(1.0).timeout
+	# 이어하기 복원: 떨어진 상태를 저장하고 붙인 뒤 복원하면, 복원한 상태를 기준으로 다시 판정한다.
+	archer.cell = far
+	battle.call("_update_turn_ui")
+	var state: Dictionary = battle.call("combat_state")
+	archer.cell = near
+	battle.call("_update_turn_ui")
+	await create_timer(1.0).timeout
+	_check(bool(battle.call("restore_combat", state)), "떨어진 상태로 전투 복원")
+	_check(_phalanx_popups().is_empty(), "복원 직후 팔랑크스 팝업 없음")
+	var restored: Array[CombatUnit] = battle.get("units")
+	restored[1].cell = near
+	battle.call("_update_turn_ui")
+	_check(_phalanx_popups_on([restored[0], restored[1]]), "복원 뒤 다시 붙으면 띄움: %s" % str(_phalanx_texts()))
 	await create_timer(1.0).timeout
 	_check(collisions.is_empty(), "팔랑크스 팝업 겹침 없음: %s" % str(collisions))
 
