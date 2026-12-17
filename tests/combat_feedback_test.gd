@@ -248,19 +248,18 @@ func _test_phalanx_popup() -> void:
 	battle.call("_update_turn_ui")
 	_check(not warrior.is_stunned and _phalanx_popups_on([warrior, archer]), "기절이 풀려 다시 켜지면 다시 띄움")
 	await create_timer(1.0).timeout
-	# 이어하기 복원: 떨어진 상태를 저장하고 붙인 뒤 복원하면, 복원한 상태를 기준으로 다시 판정한다.
+	# 이어하기 복원: 붙은 상태를 저장하고 떨어뜨린 뒤 복원하면, 복원은 새 전투 배치라 팝업 없이 기준만 다시 잡는다.
+	var state: Dictionary = battle.call("combat_state")
 	archer.cell = far
 	battle.call("_update_turn_ui")
-	var state: Dictionary = battle.call("combat_state")
-	archer.cell = near
-	battle.call("_update_turn_ui")
-	await create_timer(1.0).timeout
-	_check(bool(battle.call("restore_combat", state)), "떨어진 상태로 전투 복원")
-	_check(_phalanx_popups().is_empty(), "복원 직후 팔랑크스 팝업 없음")
+	_check(bool(battle.call("restore_combat", state)), "붙은 상태로 전투 복원")
 	var restored: Array[CombatUnit] = battle.get("units")
+	_check(grid.phalanx_bonus(restored[0]) == 1 and _phalanx_popups().is_empty(), "복원 직후 이미 켜진 팔랑크스 팝업 없음")
+	restored[1].cell = far
+	battle.call("_update_turn_ui")
 	restored[1].cell = near
 	battle.call("_update_turn_ui")
-	_check(_phalanx_popups_on([restored[0], restored[1]]), "복원 뒤 다시 붙으면 띄움: %s" % str(_phalanx_texts()))
+	_check(_phalanx_popups_on([restored[0], restored[1]]), "복원 뒤 떨어졌다 다시 붙으면 띄움: %s" % str(_phalanx_texts()))
 	await create_timer(1.0).timeout
 	_check(collisions.is_empty(), "팔랑크스 팝업 겹침 없음: %s" % str(collisions))
 
