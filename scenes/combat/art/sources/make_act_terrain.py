@@ -62,10 +62,13 @@ def read_png(path: Path) -> tuple[int, int, bytes]:
             idat += body
         pos += 12 + length
     width, height, depth, colour_type, _, _, interlace = header
-    assert (depth, colour_type, interlace) == (8, 6, 0), f"{path}: need 8-bit RGBA, not interlaced"
+    if (depth, colour_type, interlace) != (8, 6, 0):
+        raise ValueError(f"{path}: need 8-bit RGBA, not interlaced")
     raw, stride, out, prev = zlib.decompress(bytes(idat)), width * 4, bytearray(), bytearray(width * 4)
     for y in range(height):
         kind, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        if kind > 4:
+            raise ValueError(f"{path}: unknown PNG filter {kind}")
         for i in range(stride):
             a = line[i - 4] if i >= 4 else 0
             b, c = prev[i], prev[i - 4] if i >= 4 else 0

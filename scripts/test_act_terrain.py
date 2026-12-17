@@ -41,7 +41,8 @@ class ActTerrainTest(unittest.TestCase):
             for act in act_terrain.ACT_MAPS:
                 for relative in act_terrain.sources():
                     name = act_terrain.act_path(relative, act)
-                    self.assertEqual((Path(directory) / name).read_bytes(), (ART / name).read_bytes(), name)
+                    # 압축 바이트는 zlib 구현마다 다를 수 있어 풀어 낸 점을 비교한다.
+                    self.assertEqual(act_terrain.read_png(Path(directory) / name), act_terrain.read_png(ART / name), name)
 
     def test_variants_keep_shapes_and_only_swap_colours(self) -> None:
         for act, colours in act_terrain.ACT_MAPS.items():

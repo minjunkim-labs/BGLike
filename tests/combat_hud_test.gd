@@ -242,6 +242,11 @@ func _test_act_map_art() -> void:
 			"res://scenes/combat/art/terrain/act%d/floor_tiles.png" % act)
 		_check(floor_texture.resource_path == expected, "막%d 바닥은 그 막의 색 변형을 쓴다" % act)
 		_check(map.art_act == act, "막%d 소품도 그 막의 색을 고른다" % act)
+		var wall: String = "terrain/wall.png" if act == 1 else "terrain/act%d/wall.png" % act
+		var wall_used: bool = false
+		for key: String in CombatMap._height_art:
+			wall_used = wall_used or (key.contains(floor_texture.resource_path) and key.contains("art/" + wall))
+		_check(wall_used, "막%d 높이 옆면은 그 막의 벽 색을 쓴다" % act)
 		for id: String in ["tree", "rock", "rock_wall", "ruin_wall", "crate", "cottage"]:
 			var path: String = CombatMap.act_art_path("props/%s.png" % id, act)
 			_check(ResourceLoader.exists(path) and (act == 1 or id in ["crate", "cottage"]) == not path.contains("/act"),
