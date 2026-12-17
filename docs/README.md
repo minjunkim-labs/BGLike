@@ -40,6 +40,7 @@
 | [combat-ui.md](design/combat/combat-ui.md) | 현역 |
 | [dice-presentation.md](design/combat/dice-presentation.md) | 현역 |
 | [items-loot.md](design/growth/items-loot.md) | 현역 |
+| [gold-hub.md](design/growth/gold-hub.md) | 현역 (구현 전) |
 | [item-form.md](design/growth/item-form.md) | 현역 |
 | [unique-items.md](design/growth/unique-items.md) | 현역 (전사·궁수·공용 구현, 마법사 몫 미정) |
 | [dice-growth.md](design/growth/dice-growth.md) | 현역 |
