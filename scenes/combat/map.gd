@@ -58,11 +58,11 @@ const CORNER_LENGTH: float = 0.25
 const MOVE_OVERLAY_COLOR: Color = Color(0.22, 0.56, 0.92, 0.1)
 const ACTION_RANGE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.12)
 const REACH_OUTLINE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.85)
-## 이동 미리보기 경로 색(#824): y_sort 가림을 피하려고 z_index를 올리고 어두운 외곽선 + 밝은 실선 + 도착 화살표로 그린다.
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
+## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
 const PATH_COLOR: Color = Color("f2e9d8")
 const PATH_EDGE_COLOR: Color = Color(Color("20222e"), 0.85)
-## 띠 반폭. 이웃 칸으로 가는 벡터 기준 비율이다(약 3텍셀).
+## 띠 반폭. 이웃 칸으로 가는 벡터 기준 비율이다(세로로 약 3논리 px).
 const PATH_HALF_WIDTH: float = 0.1
 ## 출발 칸에서는 발밑을 비우고 이 비율부터 그린다.
 const PATH_START: float = 0.18
@@ -383,7 +383,7 @@ func _contains_sides(cell: Vector2i, point: Vector2) -> bool:
 
 func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		path: Array[Vector2i], origin: Vector2i, warning_cells: Array[Vector2i] = [],
-		action_cells: Array[Vector2i] = [], ghost: Texture2D = null) -> void:
+		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null) -> void:
 	for overlay: Node2D in _overlays:
 		overlay.free()
 	_overlays.clear()
@@ -898,7 +898,7 @@ static func _height_art_for(floor_texture: Texture2D, size: Vector2i, rise: int,
 
 ## 경로를 칸마다 조각 하나로 바닥에 그린다. 조각은 그 칸 위치에 두어 유닛과 함께 y 정렬된다.
 ## 도착 칸 조각은 이름이 MovementPath이고 칸 테두리와 유닛 잔상을 함께 그린다.
-func _add_floor_path(origin: Vector2i, path: Array[Vector2i], ghost: Texture2D) -> void:
+func _add_floor_path(origin: Vector2i, path: Array[Vector2i], ghost: CombatUnit) -> void:
 	var cells: Array[Vector2i] = [origin]
 	cells.append_array(path)
 	var last: int = cells.size() - 1
@@ -964,11 +964,12 @@ func _add_path_destination(surface: Vector2, pixels: Dictionary[Vector2i, bool])
 		_raster_line(ring[i], ring[(i + 1) % ring.size()], pixels)
 
 
-## 도착 칸에 선 모습. 유닛 스프라이트와 같은 기준점·배율로 반투명하게 세운다.
-func _path_ghost(texture: Texture2D, surface: Vector2) -> Sprite2D:
+## 도착 칸에 선 모습. 유닛 스프라이트와 같은 프레임·재질·기준점·배율로 반투명하게 세운다.
+func _path_ghost(unit: CombatUnit, surface: Vector2) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.name = "Ghost"
-	sprite.texture = texture
+	sprite.texture = unit.current_frame_texture()
+	sprite.material = unit.art_material()
 	sprite.centered = false
 	sprite.offset = Vector2(-32, -56)
 	sprite.scale = Vector2.ONE * 0.5
