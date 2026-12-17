@@ -16,7 +16,8 @@ const FLASH_FRAMES: Array[String] = [
 	"res://scenes/combat/art/effects/hit_flash/002.png",
 ]
 ## 스킬 효과(#634): 폴더별 프레임 수. 그림은 draw_skill_effects.py가 찍는다.
-const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "sweep_front": 3, "sweep_back": 3, "keystone": 4}
+const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "sweep_front": 3, "sweep_back": 3, "keystone": 4,
+	"fissure_open": 4, "fissure_close": 4}
 ## 상태 이상 효과(#635): 폴더별 프레임 수. 그림은 draw_status_effects.py가 찍는다. 재생 규칙은 스킬 효과와 같다.
 const STATUS_FRAME_COUNTS: Dictionary = {"stun": 4, "burn": 4, "poison": 4, "fallen": 3, "ignite": 4}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
@@ -25,6 +26,10 @@ const DOWN_FADE_TIME: float = 0.35
 const DOWN_SINK: float = 4.0
 const DOWN_FLASH_COLOR: Color = Color(2.0, 2.0, 2.0, 1.0)
 const DOWN_FLASH_TIME: float = 0.06
+## 화면 흔들림 세기(정수 논리 px, #982). 시간·모양은 `CombatCamera.SHAKE_PATTERN`이다.
+const SHAKE_CRITICAL: int = 2
+const SHAKE_DOWN: int = 2
+const SHAKE_SWEEP: int = 1
 const SKILL_FRAME_PATH: String = "res://scenes/combat/art/effects/%s/%03d.png"
 
 
@@ -63,10 +68,17 @@ func play_hit(attacker: CombatUnit, target: CombatUnit, at: Vector2) -> void:
 		_hitstop(attacker, target)
 
 
+## 지금 화면 카메라를 strength 논리 px로 흔든다. 전투 카메라가 아니면(테스트 등) 아무것도 하지 않는다.
+func shake(strength: int) -> void:
+	var camera: CombatCamera = get_viewport().get_camera_2d() as CombatCamera
+	if camera != null:
+		camera.shake(strength)
+
+
 func play_miss(attacker: CombatUnit, target: CombatUnit) -> void:
 	var ghost: Sprite2D = Sprite2D.new()
 	ghost.texture = target.current_frame_texture()
-	ghost.material = PIXEL_ART
+	ghost.material = target.art_material()
 	ghost.centered = false
 	ghost.offset = -UNIT_EFFECT_ANCHOR
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
@@ -130,6 +142,11 @@ func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
+## 갈라진 대지가 열리거나 닫히는 칸 하나. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출).
+func play_fissure(at: Vector2, opened: bool) -> void:
+	_spawn("fissure_open" if opened else "fissure_close", at, false)
+
+
 ## 전투 불능. 유닛 그림을 복제한 잔상이 번쩍인 뒤 가라앉으며 사라지고, 발치에서 down 폭발이 한 번 재생된다.
 ## downed 신호 때 불러야 한다(유닛이 숨기 전). 잔상은 유닛과 따로 서므로 유닛이 해제돼도 혼자 끝난다.
 ## at은 대상이 지금 선 칸의 표면이다. 밀림·낙하·낙사는 칸만 바꾸고 downed를 내서 unit.position이 아직 떠난 칸에 있다(#717).
@@ -137,7 +154,7 @@ func play_down(unit: CombatUnit, at: Vector2) -> void:
 	var anchor: Vector2 = at
 	var ghost: Sprite2D = Sprite2D.new()
 	ghost.texture = unit.current_frame_texture()
-	ghost.material = PIXEL_ART
+	ghost.material = unit.art_material()
 	ghost.centered = false
 	ghost.offset = -UNIT_EFFECT_ANCHOR
 	ghost.scale = Vector2.ONE * EFFECT_SCALE

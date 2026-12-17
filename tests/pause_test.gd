@@ -268,9 +268,9 @@ func _check_after_combat(battle: Node2D, menu: PauseMenu) -> void:
 	_check(hud.restart_button.has_focus(), "메뉴를 닫으면 결과 버튼으로 포커스 복귀")
 	await _tap(_action("ui_accept"))
 	var preparation: CombatPreparation = battle.get("preparation") as CombatPreparation
-	_check(preparation.visible, "보상 확인 화면")
+	_check(preparation.visible, "정비 화면")
 	await _tap(_key(KEY_ESCAPE))
-	_check(menu.visible and "전투 포기" not in _shown(menu) and paused, "정비·보상 화면 메뉴에 전투 포기 없음")
+	_check(menu.visible and "전투 포기" not in _shown(menu) and paused, "정비 화면 메뉴에 전투 포기 없음")
 	await _check_layout(menu)
 
 

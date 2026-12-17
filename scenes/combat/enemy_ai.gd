@@ -36,6 +36,12 @@ func _boss_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, turn
 		if not _active(actor, actions):
 			return
 		var target: CombatUnit = _attack_target(actor, actions)
+		var action_before: int = actor.action_left
+		if target == null and await _break_wall(actor, actions, pause, turn):
+			# 벽을 쳤으면 과부하의 남은 행동으로 계속한다. 못 쳤으면 더 나아갈 수 없다.
+			if actor.action_left < action_before:
+				continue
+			return
 		if target == null and not turn.fell:
 			var destination: Vector2i = approach_cell(actor, actions)
 			if destination != actor.cell:
@@ -117,6 +123,8 @@ func _warrior_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, f
 	if not _active(actor, actions):
 		return
 	var target: CombatUnit = _attack_target(actor, actions)
+	if target == null and await _break_wall(actor, actions, pause, turn):
+		return
 	if target == null and not turn.fell:
 		var destination: Vector2i = approach_cell(actor, actions, focus)
 		if destination != actor.cell:
@@ -267,6 +275,8 @@ func _archer_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, tu
 	if not _active(actor, actions):
 		return
 	var target: CombatUnit = _attack_target(actor, actions)
+	if target == null and await _break_wall(actor, actions, pause, turn):
+		return
 	if target == null and not turn.fell:
 		var destination: Vector2i = _direct_fire_move_cell(actor, actions)
 		if destination != actor.cell:
@@ -279,6 +289,69 @@ func _archer_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, tu
 		return
 	await actions.attack(actor, target)
 	await _pause(pause)
+
+
+## 바위벽 때문에만 모든 대상에게 닿는 길과 사선이 막혔으면 가장 가까운 막는 벽으로 가서 친다(마법사 문서 「적 AI의 바위벽 공격」).
+## 그런 벽이 없으면 false이고, 있으면 이번 턴에 치지 못해도 true다(벽 쪽으로만 다가간다).
+func _break_wall(actor: CombatUnit, actions: CombatActions, pause: Callable, turn: _TurnState) -> bool:
+	var plan: Array = _wall_plan(actor, actions)
+	if plan.is_empty():
+		return false
+	var wall: CombatGrid.Prop = plan[0]
+	var stand: Vector2i = plan[1]
+	if stand != actor.cell and not turn.fell:
+		var reachable: Dictionary[Vector2i, int] = _movement_cells(actor, actions, false)
+		var destination: Vector2i = stand if reachable.has(stand) else actor.cell
+		if destination == actor.cell:
+			var path: Array[Vector2i] = actions.grid.path_to(actor, stand)
+			for index: int in range(mini(actor.movement_left, path.size()) - 1, -1, -1):
+				if reachable.has(path[index]):
+					destination = path[index]
+					break
+		if destination != actor.cell:
+			await _move_to(actor, actions, destination, turn)
+			await _pause(pause)
+	if _active(actor, actions) and await actions.attack_prop(actor, wall):
+		await _pause(pause)
+	return true
+
+
+## [벽, 서는 칸] 또는 빈 배열. 바위벽이 없으면 닿는 대상이 있을 때만 계획한다. 상자·바위·나무는 보지 않는다.
+## 후보는 그 벽 하나만 치워도 닿는 벽이고, 그런 벽이 없으면(여러 벽이 함께 막음) 모든 바위벽이다.
+## 후보 중 걸어서 칠 자리까지 가장 가까운 벽을 고른다. 같으면 먼저 세운 벽이다.
+func _wall_plan(actor: CombatUnit, actions: CombatActions) -> Array:
+	var walls: Array[CombatGrid.Prop] = actions.grid.props.filter(func(prop: CombatGrid.Prop) -> bool:
+		return prop.kind == "rock_wall" and prop.hit_points > 0)
+	if walls.is_empty() or _reaches(actor, actions) or not _reaches(actor, actions, walls):
+		return []
+	var blocking: Array[CombatGrid.Prop] = walls.filter(func(wall: CombatGrid.Prop) -> bool:
+		var only: Array[CombatGrid.Prop] = [wall]
+		return _reaches(actor, actions, only))
+	if blocking.is_empty():
+		blocking = walls
+	var costs: Dictionary[Vector2i, int] = actions.grid.walk_costs(actor.cell)
+	var best: Array = []
+	for wall: CombatGrid.Prop in blocking:
+		for cell: Vector2i in costs:
+			if ((best.is_empty() or costs[cell] < costs[best[1]])
+				and actions.props.can_attack(actor, wall, "attack", cell)):
+				best = [wall, cell]
+	return best
+
+
+## removed 오브젝트가 없다고 볼 때 걸어서 갈 수 있는 칸 중 한 곳에서 대상 하나라도 기본 공격할 수 있는가.
+## 다른 유닛이 선 칸은 지나가지 못한다고 본다(walk_costs). 그 칸이 비기를 기다리지 않고 벽을 친다.
+# shortcut: 점프로만 도는 우회로(구덩이·높이 2)는 우회로로 보지 않는다. 점프 우회가 필요한 맵이 생기면 jump_cells를 더한다.
+func _reaches(actor: CombatUnit, actions: CombatActions, removed: Array[CombatGrid.Prop] = []) -> bool:
+	var props: Array[CombatGrid.Prop] = actions.grid.props
+	var saved: Array[CombatGrid.Prop] = props.duplicate()
+	for prop: CombatGrid.Prop in removed:
+		props.erase(prop)
+	var costs: Dictionary[Vector2i, int] = actions.grid.walk_costs(actor.cell)
+	var reached: bool = _targets(actor, actions).any(func(target: CombatUnit) -> bool:
+		return costs.keys().any(func(cell: Vector2i) -> bool: return actions.grid.can_target(actor, target, "attack", cell)))
+	props.assign(saved)
+	return reached
 
 
 func _movement_cells(actor: CombatUnit, actions: CombatActions, include_jump: bool = true) -> Dictionary[Vector2i, int]:

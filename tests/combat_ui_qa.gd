@@ -5,6 +5,7 @@ extends SceneTree
 ## 해로운 수치(공격 -1)는 현재 데이터에 없어 무기 능력치 fixture로 만든다. 실제 입력 장치 증거가 아니다.
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
+const HoverInput = preload("res://tests/hover_input.gd")
 
 var checks: int = 0
 var failures: int = 0
@@ -85,7 +86,6 @@ func _capture(label: String) -> void:
 ## #964: 스킬 호버 설명은 화면 안·최대 폭 안에서 어절 사이로만 줄을 나눈다. 칸보다 긴 이름은 "…"로 줄이고 호버에 전체 이름을 보인다.
 func _tooltip_and_name(warrior: CombatUnit) -> void:
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
-	var tooltip_label: RichTextLabel = tooltip.get("_label") as RichTextLabel
 	var viewport: Rect2 = root.get_visible_rect()
 	hud.show_unit(warrior)
 	hud.refresh_actions(actions, "attack", warrior)
@@ -103,7 +103,7 @@ func _tooltip_and_name(warrior: CombatUnit) -> void:
 	await _hover(hud.unit_label)
 	var name_rect: Rect2 = tooltip.get_global_rect()
 	_check(tooltip.visible and viewport.encloses(name_rect)
-		and tooltip_label.get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") == long_name
+		and tooltip.shown_text() == long_name
 		and is_equal_approx(name_rect.position.y, hud.unit_label.get_global_rect().end.y + 4.0),
 		"줄인 이름은 이름 바로 아래 호버 설명에 전체 이름: %s" % name_rect)
 	await _capture("trimmed-name-%dx%d" % [root.size.x, root.size.y])
@@ -111,16 +111,7 @@ func _tooltip_and_name(warrior: CombatUnit) -> void:
 
 
 func _hover(control: Control) -> void:
-	var event: InputEventMouseMotion = InputEventMouseMotion.new()
-	event.position = root.get_final_transform() * control.get_global_rect().get_center()
-	event.global_position = event.position
-	Input.parse_input_event(event)
-	# 설명은 0.5초 뒤에 뜬다. 화면 밖 실행은 프레임이 느려 고정 대기 대신 뜰 때까지(최대 3초) 기다린다.
-	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
-	var waited: int = Time.get_ticks_msec()
-	await create_timer(0.6).timeout
-	while not tooltip.visible and Time.get_ticks_msec() - waited < 3000:
-		await process_frame
+	await HoverInput.hover(self, control, hud.get("_tooltip") as HoverTooltip)
 	await create_timer(0.1).timeout
 
 

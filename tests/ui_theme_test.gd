@@ -276,6 +276,7 @@ func _check_text_layout() -> void:
 		await process_frame
 		_audit_text(hud, size, "전투 HUD")
 	_check_hud_theme(hud)
+	_check_team_colors(battle)
 	await _check_tooltip_and_result(hud, battle)
 	var loot: CombatLoot = battle.get("loot")
 	var allies: Array[CombatUnit] = []
@@ -283,7 +284,7 @@ func _check_text_layout() -> void:
 	var progress: CombatActProgress = battle.get("progress")
 	var drops: Array[Dictionary] = []
 	drops.assign(progress.rewards)
-	preparation.open_rewards(loot, allies, drops, false, false, false)
+	preparation.open_rewards(loot, allies, drops, false, false)
 	for size: Vector2i in TEXT_WINDOWS:
 		root.size = size
 		await process_frame
@@ -360,7 +361,29 @@ func _theme() -> Theme:
 	return load(THEME_PATH) as Theme
 
 
-## seam C·D: 패널은 HudPanel, HP 바는 맵과 같은 색, 스킬 버튼 포커스 테두리는 #E5A952.
+## #1003: 맵 위 HP 막대·발밑 마름모는 초상 띠와 같은 편 색이다. #1014부터 아군 그림도 밝히지 않고 원본 색으로 그린다.
+func _check_team_colors(battle: Node) -> void:
+	_check(CombatTurnHud.TEAM_ALLY_COLOR == CombatUnit.TEAM_ALLY_COLOR
+		and CombatTurnHud.TEAM_ENEMY_COLOR == CombatUnit.TEAM_ENEMY_COLOR, "초상 띠와 맵 편 색이 같음")
+	var seen: Dictionary[bool, bool] = {}
+	for unit: CombatUnit in battle.get("units"):
+		seen[unit.is_ally] = true
+		_check(unit.get_team_color() == (CombatUnit.TEAM_ALLY_COLOR if unit.is_ally else CombatUnit.TEAM_ENEMY_COLOR),
+			"편 색: %s" % unit.get_display_name())
+		var sprite: AnimatedSprite2D = unit.get_node("Sprite") as AnimatedSprite2D
+		var material: ShaderMaterial = sprite.material as ShaderMaterial
+		var value: Variant = material.get_shader_parameter("lift") if material != null else -1.0
+		var lift: float = 0.0 if value == null else float(value)
+		_check(is_zero_approx(lift), "아군·적 모두 원본 색(lift 0): %s lift=%s" % [
+			unit.get_display_name(), lift])
+		var silhouette: Sprite2D = unit.get("_silhouette")
+		if not unit.is_selected and not unit.is_previewed:
+			var edge: Variant = (silhouette.material as ShaderMaterial).get_shader_parameter("outline_color")
+			_check(edge == unit.get_team_color(), "가림 실루엣 테두리도 편 색: %s %s" % [unit.get_display_name(), edge])
+	_check(seen.has(true) and seen.has(false), "아군·적이 모두 있는 전투에서 편 색 검사")
+
+
+## seam C·D: 패널은 HudPanel, HP 바는 초록, 스킬 버튼 포커스 테두리는 #E5A952.
 func _check_hud_theme(hud: Control) -> void:
 	_check_font_audit(hud, "전투 HUD")
 	for path: String in ["TopLeftBadge", "UnitDetails/UnitPanel", "Result/Panel"]:
@@ -374,7 +397,7 @@ func _check_hud_theme(hud: Control) -> void:
 	var bar: ProgressBar = hud.get("health_bar")
 	var fill: StyleBoxFlat = bar.get_theme_stylebox("fill") as StyleBoxFlat
 	var back: StyleBoxFlat = bar.get_theme_stylebox("background") as StyleBoxFlat
-	_check(fill != null and fill.bg_color == CombatUnit.HEAL_COLOR, "HP 바 채움은 맵 HP 바 초록")
+	_check(fill != null and fill.bg_color == CombatUnit.HEAL_COLOR, "HP 바 채움은 초록(HEAL_COLOR)")
 	_check(back != null and back.bg_color == CombatUnit.OUTLINE_COLOR, "HP 바 바탕은 맵 HP 바 바탕")
 	var checked: int = 0
 	for button: Button in (hud.get("_actions") as Dictionary).values():
@@ -423,6 +446,20 @@ func _check_prep_focus(preparation: CombatPreparation) -> void:
 ## #964: 화면 네 모서리의 대상, 화면보다 넓고 높은 설명, place가 화면 밖을 돌려줘도 설명은 부모 안에 있고
 ## 최대 폭·높이를 넘지 않는다. 줄은 어절 사이에서만 나눈다. "…"로 줄인 글자만 전체 글을 띄운다.
 func _check_tooltip_bounds(theme: Theme) -> void:
+	# #986: 어절을 잇는 폭 0 글자는 BBCode 태그 안과 [img] 경로 안에 끼우지 않는다. 태그 안의 공백은 줄의 마지막 공백이 아니다.
+	var joiner: String = HoverTooltip.WORD_JOINER
+	var kept: Dictionary[String, Array] = {
+		"[url=가 나]다라 마바[/url] [img=12x12]res://아 이.png[/img]사": ["[url=가 나]", "res://아 이.png"],
+		"가 나[font s=1]다[/font]": ["[font s=1]"],
+	}
+	for text: String in kept:
+		var joined: String = HoverTooltip.join_words(text)
+		var intact: bool = joiner in joined and joined.replace(joiner, "") == text
+		for part: String in kept[text]:
+			intact = intact and part in joined
+		_check(intact, "태그 안에는 폭 0 글자 없음: " + joined.uri_encode())
+	_check(HoverTooltip.join_words("가 나[font s=1]다[/font]").begins_with("가 " + joiner),
+		"태그 안 공백을 빼고 줄의 마지막 공백 뒤를 잇는다")
 	for window: Vector2i in TEXT_WINDOWS:
 		root.size = window
 		var screen: Control = Control.new()
@@ -457,6 +494,27 @@ func _check_tooltip_bounds(theme: Theme) -> void:
 						"%s: 설명이 최대 폭·높이 안 %s" % [label, rect.size])
 					_check(_breaks_between_words(tooltip.get("_label") as RichTextLabel), "%s: 어절 사이에서만 줄바꿈" % label)
 					target.mouse_exited.emit()
+		# #986: 최대 높이를 넘는 설명은 대상 위에서 휠로 움직이고, 다시 호버하면 처음부터 보인다.
+		target.position = bounds.get_center()
+		target.tooltip_text = texts["넓고 높은 설명"]
+		target.mouse_entered.emit()
+		tooltip.call("_update")
+		await process_frame
+		var bar: VScrollBar = (tooltip.get("_label") as RichTextLabel).get_v_scroll_bar()
+		var wheel: InputEventMouseButton = InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = true
+		# 대상 밖(포커스로 띄운 설명 등)의 휠은 받지 않고 지도 확대·로그에 넘긴다.
+		wheel.position = target.get_global_transform_with_canvas() * (target.size + Vector2(8.0, 8.0))
+		root.push_input(wheel, true)
+		_check(bar.value == 0.0, "%s: 대상 밖 휠은 설명이 받지 않음" % window)
+		wheel.position = target.get_global_transform_with_canvas() * (target.size / 2.0)
+		root.push_input(wheel, true)
+		_check(tooltip.visible and bar.value > 0.0, "%s: 넘친 설명은 휠로 스크롤: %s / %s" % [window, bar.value, bar.max_value])
+		target.mouse_exited.emit()
+		target.mouse_entered.emit()
+		_check(bar.value == 0.0, "%s: 다시 호버하면 설명 처음부터" % window)
+		target.mouse_exited.emit()
 		# #964 관찰: 스킬 설명 끝 어절이 혼자 다음 줄로 넘어갔다("확/인"). 마지막 두 어절은 함께 넘어간다.
 		target.tooltip_text = "지금 사용 불가: 사거리 또는 대상 조건을 확인"
 		target.mouse_entered.emit()
@@ -476,7 +534,7 @@ func _check_tooltip_bounds(theme: Theme) -> void:
 		name_label.mouse_entered.emit()
 		tooltip.call("_update")
 		_check(name_label.mouse_filter == Control.MOUSE_FILTER_PASS and name_label.tooltip_text.is_empty() and tooltip.visible
-			and (tooltip.get("_label") as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") == name_label.text,
+			and tooltip.shown_text() == name_label.text,
 			"%s: \"…\"로 줄인 이름은 호버에 전체 이름을 보이고 엔진 기본 툴팁은 쓰지 않음" % window)
 		name_label.mouse_exited.emit()
 		name_label.size.x = 200.0

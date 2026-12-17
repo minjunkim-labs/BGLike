@@ -3,13 +3,15 @@ import argparse
 import json
 from pathlib import Path
 from PIL import Image
+from expand_unit_base import MAX_CONTENT
 from pixel_rules import apply_palette, clean_orphans, majority_resample, outline
 from unit_rim import RIM_COLOR, RIM_UNITS, rim_pixels
 
 SPECK_UNITS = ("novice_barbarian", "novice_archer")
 SPECK_MAX = 4
-RESAMPLING = json.loads((Path(__file__).parent / "unit_generation.json").read_text(encoding="utf-8"))[
-    "normalization"]["resampling"]
+GENERATION = json.loads((Path(__file__).parent / "unit_generation.json").read_text(encoding="utf-8"))
+RESAMPLING = GENERATION["normalization"]["resampling"]
+BASE_UNITS = {unit["id"] for unit in GENERATION["units"] if unit.get("frames_from") == "base"}
 
 
 def unit_palette(frames, pins):
@@ -62,6 +64,9 @@ parser.add_argument("unit_id", choices=["warrior", "archer", "mage", "stone_fair
                                      "scrap_robot_2000", "scrap_robot_3000"])
 parser.add_argument("destination", type=Path)
 args = parser.parse_args()
+if args.unit_id in BASE_UNITS:
+    # The shipped frames come from units/<id>-base.png; the old sheet would overwrite them (#1014).
+    parser.error(f"{args.unit_id} frames come from expand_unit_base.py, not from a sheet")
 sheet = Image.open(args.source).convert("RGBA")
 contents = []
 for row in range(3):
@@ -74,14 +79,7 @@ for row in range(3):
         if bounds is None:
             raise ValueError(f"Empty frame {row}/{column}")
         contents.append(slot.crop(bounds))
-if args.unit_id in ("spiderling", "stone_fairy"):
-    width, height = 48, 30
-elif args.unit_id == "fog_spider":
-    width, height = 60, 50
-elif args.unit_id == "mage":
-    width, height = 52, 42
-else:
-    width, height = 60, 56
+width, height = MAX_CONTENT.get(args.unit_id, tuple(GENERATION["normalization"]["max_content"]))
 scale = min(width / max(frame.width for frame in contents),
             height / max(frame.height for frame in contents))
 frames = []

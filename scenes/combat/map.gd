@@ -78,6 +78,9 @@ const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"cottage": 6.0,
 }
 const DEFAULT_ART_FOOT: float = 4.0
+const ANTLION_TEXTURE: Texture2D = preload("res://scenes/combat/art/terrain/antlion.png")
+## 갈라진 대지로 생긴 낭떠러지 칸의 심연 색(pixel-art.md #912).
+const FISSURE_COLOR: Color = Color("0d0f14")
 
 
 static func art_foot_offset(id: String) -> float:
@@ -249,7 +252,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 				continue
 			marker = Line2D.new()
 			marker.z_index = 1
-			marker.points = PackedVector2Array([Vector2(-8, 0), Vector2(0, -4), Vector2(8, 0), Vector2(0, 4)])
+			marker.points = CombatUnit.foot_diamond()
 			marker.closed = true
 			marker.width = 0.7
 			add_child(marker)
@@ -258,7 +261,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 		if not shown:
 			continue
 		marker.position = foot
-		marker.default_color = CombatUnit.ALLY_COLOR if unit.is_ally else CombatUnit.ENEMY_COLOR
+		marker.default_color = unit.get_team_color()
 		_unit_markers.append(marker)
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		marker.modulate.a = 1.0
@@ -617,8 +620,40 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 		marker.free()
 	_ground_markers.clear()
 	var fog_cells: Array[Vector2i] = []
+	# 개미지옥은 칸 전체를 덮는 바닥 그림이라 다른 장판 표식보다 먼저(아래에) 그린다.
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind != "antlion":
+			continue
+		var pit: Node2D = Node2D.new()
+		pit.name = "Antlion"
+		pit.position = map_to_local(ground.cell)
+		var sprite: Sprite2D = Sprite2D.new()
+		sprite.texture = ANTLION_TEXTURE
+		sprite.position = map_to_surface(ground.cell) - pit.position
+		# 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
+		sprite.scale = Vector2.ONE * 0.5
+		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+		pit.add_child(sprite)
+		add_child(pit)
+		_ground_markers.append(pit)
+	# 갈라진 대지 칸은 바닥 타일을 그대로 두고 윗면을 심연 색으로 덮는다. 집중이 끝나면 표식만 사라진다.
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind != "fissure":
+			continue
+		var chasm: Polygon2D = Polygon2D.new()
+		chasm.name = "Fissure"
+		chasm.position = map_to_local(ground.cell)
+		var middle: Vector2 = map_to_surface(ground.cell) - chasm.position
+		var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+		chasm.polygon = PackedVector2Array([middle + Vector2(0, -half.y), middle + Vector2(half.x, 0),
+			middle + Vector2(0, half.y), middle + Vector2(-half.x, 0)])
+		chasm.color = FISSURE_COLOR
+		add_child(chasm)
+		_ground_markers.append(chasm)
 	for entry: CombatGrounds.Ground in grounds:
 		var ground: CombatGrounds.Ground = entry
+		if ground.kind in ["antlion", "fissure"]:
+			continue
 		# 겹친 독안개는 칸 하나로 그린다. 남은 기간은 가장 오래 남는 기록을 보인다.
 		if ground.kind == "fog":
 			if ground.cell in fog_cells:
@@ -770,13 +805,13 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 			material.set_shader_parameter("outline_color", Color("f4cf69"))
 			outline.material = material
 			marker.add_child(outline)
-		if prop.kind == "crate":
+		if prop.kind in ["crate", "rock_wall"]:
 			if not _art_tops.has(sprite.texture):
 				_art_tops[sprite.texture] = sprite.texture.get_image().get_used_rect().position.y
 			var top: float = sprite.position.y + (_art_tops[sprite.texture] + sprite.offset.y) * 0.5 - 3.0
 			marker.draw.connect(func() -> void:
 				marker.draw_line(Vector2(-6, top), Vector2(6, top), Color("382c21"), 2.0)
-				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 2, top), Color("e7bf6d"), 2.0))
+				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
 		add_child(marker)
 		_prop_markers.append(marker)
 		if prop == _animating_prop:

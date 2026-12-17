@@ -61,7 +61,6 @@ func _init() -> void:
 	start_button.theme_type_variation = &"AccentButton"
 	start_button.pressed.connect(func() -> void: confirmed.emit(selected()))
 	buttons.add_child(start_button)
-	_tooltip.max_width = 240.0
 	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
 	add_child(_tooltip)
 
@@ -121,20 +120,15 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	var badge: Label = _label("Badge", "", 10, Vector2(0, 13))
 	badge.add_theme_color_override("font_color", GOLD_COLOR)
 	content.add_child(badge)
-	var frame: String = UNIT_FRAME % definition.get("art_id", "")
-	if ResourceLoader.exists(frame):
-		var portrait: TextureRect = TextureRect.new()
-		portrait.name = "Portrait"
-		portrait.texture = load(frame) as Texture2D
-		portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
-		portrait.custom_minimum_size = Vector2(64, 64)
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(portrait)
-	else:
-		# 도트가 오기 전 직업(예: 마법사, #705)은 같은 크기의 자리 표시를 보인다.
-		content.add_child(_label("Placeholder", tr("도트 준비 중"), 10, Vector2(0, 64)))
+	var portrait: TextureRect = TextureRect.new()
+	portrait.name = "Portrait"
+	portrait.texture = load(UNIT_FRAME % definition.get("art_id", "")) as Texture2D
+	portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
+	portrait.custom_minimum_size = Vector2(64, 64)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(portrait)
 	# 정의의 문구는 이미 번역했다.
 	content.add_child(_label("Name", str(definition.get("short_name", definition.get("name", ""))), 0))
 	var role_label: Label = _label("Role", str(definition.get("role", "")), 10)

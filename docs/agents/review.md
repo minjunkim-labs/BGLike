@@ -66,6 +66,8 @@ Standards와 Spec 리뷰는 repo-baseline `prompts/review.md` 4단계대로 저�
 
 에이전트는 [AGENTS.md](../../AGENTS.md#병합)의 상시 지시대로 문서·쉬움 PR만 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head>`로 큐에 넣습니다. 큐에 넣기 전에 `gh pr view <PR> --json comments,reviews`와 `gh api graphql -f query='query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){reviewThreads(first:100){nodes{isResolved,comments(first:1){nodes{databaseId,author{login}}}}}}}}' -f o=<OWNER> -f n=<REPO> -F p=<PR>`로 미해결 스레드와 판정하지 않은 외부 봇 리뷰가 없는지 먼저 확인합니다. `enqueue`는 어려움 PR을 넣지 않습니다. 어려움 PR은 소유자가 넣는다. 자동 병합은 쓰지 않는다. 저장소 `Allow auto-merge`는 Off다. `.claude/settings.json`의 거부 규칙이 `gh pr merge`, `main` push, 큐에 넣는 `gh api`를 막는다. 이것은 습관이지 보안 경계가 아니다.
 
+큐의 `Reviewed head` 검사(`scripts/reviewed_head.py`)는 큐에 넣은 head가 「리뷰한 head」와 같아야 통과한다. 어려움 PR만 예외다. 리뷰한 head가 큐에 넣은 head의 조상이고 그 사이 커밋마다 Review 칸에 `재리뷰 예외: <sha> <까닭>` 줄이 있으면 통과한다. 줄 형식은 `baseline.py`의 `EXCEPTION_RE`와 같다. 검사는 줄이 있는지만 본다. 그 커밋이 POLICY §5의 재리뷰 예외(문서뿐이거나 리뷰 지적을 그대로 고침)인지는 판정하지 않는다. 그래서 어려움 PR을 큐에 넣는 소유자가 `git diff <리뷰한 head>..<head>`로 직접 본다. 새 동작을 더한 커밋이면 예외를 지우고 다시 리뷰받는다. 조상이 아니거나 커밋 목록을 다 읽지 못하면 지금처럼 실패한다.
+
 병합하는 사람은 병합 직전에 head·base와 필수 검사 결과를 다시 확인한다. 되돌리기 어려움이거나 [민감한 파일](../../REVIEW.md#민감한-파일)을 건드리면 diff를 직접 읽고 그 head에서 병합한다.
 CodeQL 경고 수정 PR은 workflow 성공이 아니라 code scanning API로 판정한다.
 `refs/pull/<PR>/merge`의 Actions·Python 분석은 최종 base와 최종 head를 부모로 둔 merge 커밋에서 끝나야 한다. 각 분석의 `error`·`warning` 필드는 비어 있어야 한다. 그 ref의 열린 경고는 0건이어야 한다.

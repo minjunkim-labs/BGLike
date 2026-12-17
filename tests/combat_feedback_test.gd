@@ -303,7 +303,7 @@ func _test_hit_effects() -> void:
 	for child: Node in effects.get_children():
 		if child is Sprite2D:
 			afterimage = child
-	_check(afterimage != null and afterimage.material == shader and target.recoil_offset == Vector2.ZERO,
+	_check(afterimage != null and afterimage.material == target.art_material() and target.recoil_offset == Vector2.ZERO,
 		"빗나가면 대상은 움직이지 않고 잔상 그림이 생긴다")
 	var miss_deadline: int = miss_started + int((CombatPresentation.duration(CombatHitEffects.AFTERIMAGE_TIME) + 0.5) * 1000.0)
 	while effects.get_child_count() > 0 and Time.get_ticks_msec() < miss_deadline:
@@ -436,7 +436,7 @@ func _test_down_effect() -> void:
 	_check(bursts.size() == 1 and absf(bursts[0].sprite_frames.get_animation_speed(&"play") - CombatPresentation.fps(12.0)) < 0.001
 		and not bursts[0].sprite_frames.get_animation_loop(&"play"),
 		"down 폭발 속도는 전체 속도 계수를 따르고 반복하지 않는다")
-	_check(ghosts.size() == 1 and (ghosts[0] as Sprite2D).texture == frame and (ghosts[0] as Sprite2D).material == shader
+	_check(ghosts.size() == 1 and (ghosts[0] as Sprite2D).texture == frame and (ghosts[0] as Sprite2D).material == unit.art_material()
 		and ghosts[0].position.distance_to(foot) < 2.0,
 		"유닛 그림을 복제한 쓰러짐 잔상이 유닛 발 기준 자리에 하나 생긴다")
 	# 잔상은 번쩍인 뒤에야 가라앉기 시작한다(둘이 동시에 시작하면 안 된다).

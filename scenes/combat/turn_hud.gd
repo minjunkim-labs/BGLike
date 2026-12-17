@@ -7,6 +7,8 @@ signal unit_selected(unit: CombatUnit)
 signal unit_hovered(unit: CombatUnit)
 signal end_turn_requested
 signal action_selected(action: String)
+## 스킬 바 동작 칸에 마우스가 올라가면 그 동작, 떠나면 빈 문자열(#976).
+signal action_hovered(action: String)
 signal reaction_selected(use_reaction: bool)
 signal restart_requested
 signal start_battle_requested
@@ -150,6 +152,10 @@ const RESOURCE_COLORS: Array[Color] = [Color("4ade80"), Color("f59e0b"), Color("
 const COST_SYMBOLS: Array[String] = ["●", "▲", "◆"]
 const COST_EMPTY_SYMBOLS: Array[String] = ["○", "△", "◇"]
 const COST_OUTLINE_COLOR: Color = Color("090b0e")
+## 마법 슬롯 기호와 색(마법사 문서 「마법 슬롯」 표시). 스킬 독의 슬롯 칸과 슬롯을 쓰는 버튼의 비용 기호가 같이 쓴다.
+const SPELL_SLOT_SYMBOL: String = "★"
+const SPELL_SLOT_EMPTY_SYMBOL: String = "☆"
+const SPELL_SLOT_COLOR: Color = Color("67e8f9")
 const HOTKEY_OUTLINE_COLOR: Color = Color("090b0e")
 ## 어두운 석재 슬롯·패널 팔레트 토큰(#907·#909).
 const DOCK_PANEL_BG: Color = Color("161a22")
@@ -160,8 +166,8 @@ const SLOT_FACE_IDLE: Color = Color("1b1e26")
 const SLOT_BORDER: Color = Color("3a4354")
 const TEXT_PRIMARY: Color = Color("f2e9d8")
 const TEXT_SECONDARY: Color = Color("9aa3b2")
-const TEAM_ALLY_COLOR: Color = Color("3b82f6")
-const TEAM_ENEMY_COLOR: Color = Color("ef4444")
+const TEAM_ALLY_COLOR: Color = CombatUnit.TEAM_ALLY_COLOR
+const TEAM_ENEMY_COLOR: Color = CombatUnit.TEAM_ENEMY_COLOR
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28
 const SLOT_GAP: int = 2
@@ -181,9 +187,8 @@ const LOG_COLLAPSED_LINES: int = 3
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 218)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -140.0
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
-## 호버 설명의 왼쪽 여백·최대 폭·대상과의 간격. 640×360 기준 고정값이다(#555, #910).
+## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
-const TOOLTIP_MAX_WIDTH: int = 240
 const TOOLTIP_GAP: int = 4
 
 var _shown_order: Array[CombatUnit] = []
@@ -207,6 +212,8 @@ var _dock_row: HBoxContainer
 var _passive_group: HBoxContainer
 # 스킬 독 맨 왼쪽의 패시브 칸(#457, #910). 숫자 키에서 제외한다.
 var _passives: Dictionary[String, Button] = {}
+## 마법사의 남은 마법 슬롯 칸(★★☆). 슬롯을 쓰는 스킬이 있는 유닛에게만 보인다.
+var spell_slot_label: Label = Label.new()
 var _passive_dots: Dictionary[String, Label] = {}
 var _ability_slots: Array[AbilitySlot] = []
 var _titles: Array[Label] = []
@@ -384,7 +391,7 @@ func feedback_obstacles() -> Array[Rect2]:
 
 
 func _ready() -> void:
-	# 유닛 정보 패널의 HP 바는 맵 위 HP 바와 같은 색이다.
+	# 유닛 정보 패널의 HP 바는 초록이다. 맵 위 HP 바는 편 색이다(#1003).
 	var health_fill: StyleBoxFlat = StyleBoxFlat.new()
 	health_fill.bg_color = CombatUnit.HEAL_COLOR
 	var health_back: StyleBoxFlat = StyleBoxFlat.new()
@@ -402,7 +409,6 @@ func _ready() -> void:
 	_configure_combat_log()
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
-	_tooltip.max_width = TOOLTIP_MAX_WIDTH
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
 		if order_bar.is_ancestor_of(target) or status_row.is_ancestor_of(target):
@@ -437,7 +443,6 @@ func _ready() -> void:
 	_status_tip_anchor.focus_mode = Control.FOCUS_NONE
 	add_child(_status_tip_anchor)
 	_status_tooltip.name = "StatusTooltip"
-	_status_tooltip.max_width = TOOLTIP_MAX_WIDTH
 	_status_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
 	_status_tooltip.format = func(target: Control) -> String: return target.get_meta(&"tooltip_bbcode", "") as String
 	add_child(_status_tooltip)
@@ -850,6 +855,15 @@ func _build_skill_dock() -> void:
 	_passive_group.add_theme_constant_override("separation", SLOT_GAP)
 	_dock_row.add_child(_passive_group)
 	_build_passives()
+	spell_slot_label.name = "SpellSlots"
+	spell_slot_label.add_theme_font_size_override("font_size", 10)
+	spell_slot_label.add_theme_color_override("font_color", SPELL_SLOT_COLOR)
+	spell_slot_label.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
+	spell_slot_label.add_theme_constant_override("outline_size", 1)
+	spell_slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	spell_slot_label.visible = false
+	_dock_row.add_child(spell_slot_label)
+	_tooltip.attach(spell_slot_label)
 	for index: int in range(CombatActionRules.GROUPS.size()):
 		var group_box: HBoxContainer = HBoxContainer.new()
 		group_box.name = "Group%d" % index
@@ -875,6 +889,8 @@ func _build_skill_dock() -> void:
 			# 반응은 표시용이다. 자기 턴의 입력에는 연결하지 않는다.
 			if index != 2:
 				button.pressed.connect(func() -> void: action_selected.emit(action))
+				button.mouse_entered.connect(func() -> void: action_hovered.emit(action))
+				button.mouse_exited.connect(func() -> void: action_hovered.emit(""))
 			group_box.add_child(button)
 			_tooltip.attach(button)
 			_actions[action] = button
@@ -903,11 +919,15 @@ func _build_skill_dock() -> void:
 			cost.offset_right = -2
 			cost.offset_top = -1
 			cost.offset_bottom = -1
-			for mark: int in CombatActionRules.cost_marks(action):
+			var marks: Array[int] = CombatActionRules.cost_marks(action)
+			# 마법 슬롯을 쓰는 스킬은 자원 기호 뒤에 슬롯 기호(-1)를 붙인다.
+			if action in CombatActionRules.SPELL_SLOT_ACTIONS:
+				marks.append(-1)
+			for mark: int in marks:
 				var symbol: Label = Label.new()
-				symbol.text = COST_SYMBOLS[mark]
+				symbol.text = SPELL_SLOT_SYMBOL if mark < 0 else COST_SYMBOLS[mark]
 				symbol.add_theme_font_size_override("font_size", 8)
-				symbol.add_theme_color_override("font_color", RESOURCE_COLORS[mark])
+				symbol.add_theme_color_override("font_color", SPELL_SLOT_COLOR if mark < 0 else RESOURCE_COLORS[mark])
 				symbol.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
 				symbol.add_theme_constant_override("outline_size", 1)
 				symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -989,6 +1009,17 @@ func _refresh_passives(shown: CombatUnit) -> void:
 	_passive_group.visible = any_visible
 
 
+func _refresh_spell_slots(shown: CombatUnit) -> void:
+	spell_slot_label.visible = shown != null and CombatActionRules.SPELL_SLOT_ACTIONS.any(
+		func(action: String) -> bool: return CombatActionRules.belongs_to(shown, action))
+	if not spell_slot_label.visible:
+		return
+	var left: int = clampi(shown.spell_slots, 0, CombatActionRules.SPELL_SLOTS)
+	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(CombatActionRules.SPELL_SLOTS - left)
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·갈라진 대지가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
+		left, CombatActionRules.SPELL_SLOTS]
+
+
 func refresh_actions(actions: CombatActions, selected: String, last_ally: CombatUnit) -> void:
 	var actor: CombatUnit = actions.turns.current_unit
 	var shown: CombatUnit = actor if actor != null and actor.is_ally else last_ally
@@ -1000,6 +1031,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	_tip_actions = actions
 	_tip_actor = shown
 	_refresh_passives(shown)
+	_refresh_spell_slots(shown)
 	stand_button.visible = ally_turn and actor.fallen and not locked
 	if stand_button.visible:
 		var cost: int = CombatActionRules.standing_cost(actor.get_movement())
@@ -1476,7 +1508,7 @@ func show_unit(unit: CombatUnit) -> void:
 		CombatUnit.stat_icon_path("movement"),
 		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
 	]
-	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx))
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
 	($UnitDetails as Control).reset_size()
 
 

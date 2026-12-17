@@ -30,16 +30,19 @@ var _clear_ground_entered: Callable
 var _apply_ground_to_unit: Callable
 var _tick_persistent_grounds: Callable
 var _has_persistent_grounds: Callable
+## 집중이 끝날 때 그 집중으로 유지하던 효과(개미지옥)를 지운다. 시전자를 받는다.
+var _end_concentration_effects: Callable
 
 
 func bind(resolution: CombatResolution, clear_ground_entered: Callable = Callable(),
 		apply_ground_to_unit: Callable = Callable(), tick_persistent_grounds: Callable = Callable(),
-		has_persistent_grounds: Callable = Callable()) -> void:
+		has_persistent_grounds: Callable = Callable(), end_concentration_effects: Callable = Callable()) -> void:
 	_resolution = resolution
 	_clear_ground_entered = clear_ground_entered
 	_apply_ground_to_unit = apply_ground_to_unit
 	_tick_persistent_grounds = tick_persistent_grounds
 	_has_persistent_grounds = has_persistent_grounds
+	_end_concentration_effects = end_concentration_effects
 
 
 func clear() -> void:
@@ -90,6 +93,7 @@ static func is_valid_cross_state(clock_slots: Array, saved_units: Array, order: 
 
 ## 해제 정책 1: 전투 불능 시 대상의 상태·효과를 지우고 시전자 시계 슬롯을 보존한다.
 func on_incapacitated(target: CombatUnit) -> void:
+	end_concentration(target, tr("전투 불능"))
 	target.is_stunned = false
 	target.status_effects.clear()
 	target.clear_unit_effects()
@@ -125,6 +129,7 @@ static func clear_on_stage_start(unit: CombatUnit) -> void:
 	unit.stealthed = false
 	unit.fallen = false
 	unit.oil_slipped = false
+	unit.concentration_turns = 0
 
 
 ## 해제 정책 3b: 턴 시작 순서에 따라 시계 슬롯 처리 → 기절·넘어짐·은신 해제 → 과부하·장판·화상/독 틱 → 기간 감소 → 과부하 화상 부여.
@@ -146,6 +151,11 @@ func on_turn_started(unit: CombatUnit) -> void:
 		unit.stealthed = false
 		_resolution.logged.emit(tr("%s 은신 해제") % unit.get_display_name())
 	_clear_stun_from(unit)
+	# 집중은 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계). 살아 있는 시전자만 집중하므로 시계 슬롯이 없다.
+	if unit.concentration_turns == 1:
+		end_concentration(unit, tr("%d턴 지남") % CombatActionRules.CONCENTRATION_TURNS)
+	elif unit.concentration_turns > 1:
+		unit.concentration_turns -= 1
 	if _clear_ground_entered.is_valid():
 		_clear_ground_entered.call(unit)
 	clear_burn_in_water(unit)
@@ -361,6 +371,7 @@ func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
 		target.is_stunned = true
 		target.stun_source = source
 		prune_clock_slots()
+		end_concentration(target, tr("기절"))
 	else:
 		if target.get_status_count(kind) >= 3:
 			return false
@@ -384,6 +395,23 @@ func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int) -> void:
 	_resolution.status_applied.emit(target, "poison")
 	_resolution.logged.emit(tr("%s 독안개: 독 부여") % target.get_display_name())
 	_resolution.feedback.emit(target, tr("독"))
+	_resolution.changed.emit()
+
+
+## 집중을 시작한다(마법사 문서 「개미지옥」). 집중 중에는 행동·보조 행동·반응을 쓸 수 없다(CombatActionRules.shortfall).
+func start_concentration(unit: CombatUnit) -> void:
+	unit.concentration_turns = CombatActionRules.CONCENTRATION_TURNS
+
+
+## 집중을 끝내고 그 집중의 효과를 바로 지운다. 이동 시도, 최대 턴, 전투 불능, 기절에서 부른다. 집중 중이 아니면 아무것도 하지 않는다.
+## 피해는 집중을 끊지 않는다.
+func end_concentration(unit: CombatUnit, reason: String) -> void:
+	if unit.concentration_turns == 0:
+		return
+	unit.concentration_turns = 0
+	_resolution.logged.emit(tr("%s 집중 끝: %s") % [unit.get_display_name(), reason])
+	if _end_concentration_effects.is_valid():
+		_end_concentration_effects.call(unit)
 	_resolution.changed.emit()
 
 
@@ -428,6 +456,13 @@ func stand_up(actor: CombatUnit) -> bool:
 	_resolution.logged.emit(tr("%s 일어남: 이동력 %d") % [actor.get_display_name(), cost])
 	_resolution.changed.emit()
 	return true
+
+
+## 돌갑옷은 대상이 이동력을 써서 이동을 시작하면 풀린다(마법사 문서). 강제 이동과 바위 썰매는 부르지 않는다.
+func break_stone_armor(unit: CombatUnit) -> void:
+	if unit.stone_armored:
+		unit.stone_armored = false
+		_resolution.logged.emit(tr("%s 돌갑옷 해제: 이동") % unit.get_display_name())
 
 
 func break_stealth(actor: CombatUnit) -> void:
@@ -558,8 +593,28 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 	}
 
 
-static func status_entries(unit: CombatUnit, phalanx: int) -> Array[Dictionary]:
+## in_antlion은 유닛이 개미지옥 칸에 서 있는지다. 장판 위의 효과라 유닛에 저장하지 않으므로 부르는 쪽이 격자에서 알려 준다.
+static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = false) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
+	if unit.concentration_turns > 0:
+		entries.append({
+			"id": "concentration",
+			"label": TranslationServer.tr("집중 %d턴") % unit.concentration_turns,
+			"tooltip": TranslationServer.tr("집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n피해를 받아도 풀리지 않습니다.") % unit.concentration_turns
+		})
+	if in_antlion:
+		entries.append({
+			"id": "antlion",
+			"label": TranslationServer.tr("개미지옥"),
+			"tooltip": TranslationServer.tr("개미지옥\n명중굴림 불리.\n두더지 발: 이동 제약은 받지 않습니다.") if unit.has_mole_feet()
+				else TranslationServer.tr("개미지옥\n명중굴림 불리.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다.") % CombatGrounds.ESCAPE_DC
+		})
+	if unit.stone_armored:
+		entries.append({
+			"id": "stone_armor",
+			"label": TranslationServer.tr("돌갑옷"),
+			"tooltip": TranslationServer.tr("돌갑옷\nAC +%d.\n이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % CombatActionRules.STONE_ARMOR_BONUS
+		})
 	if unit.is_stunned:
 		entries.append({
 			"id": "stun",

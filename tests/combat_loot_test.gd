@@ -806,7 +806,6 @@ func _test_bag_scene_use() -> void:
 	battle.progress.rewards.clear()
 	await _click(battle.hud.restart_button)
 	var preparation: CombatPreparation = battle.preparation
-	await _click(preparation.continue_button)
 	var equip: Button = await _pick(preparation, "BagItem0", "Ally0")
 	_check(equip != null, "정비 화면의 공용 가방 칸을 고르면 상세 패널에 장착 버튼")
 	if equip != null:
@@ -845,7 +844,6 @@ func _test_oil_bottle_scene() -> void:
 	battle.progress.rewards.append(oil.duplicate(true))
 	await _click(battle.hud.restart_button)
 	var preparation: CombatPreparation = battle.preparation
-	await _click(preparation.continue_button)
 	var cell: Button = preparation.find_child("Item0", true, false) as Button
 	_check(cell != null and cell.icon != null and cell.icon.resource_path.get_file() == "oil_bottle.png", "보상 칸에 기름병 아이콘")
 	await _click(await _pick(preparation, "Item0", "Ally1"))
@@ -901,7 +899,6 @@ func _test_armor_unequip_scene() -> void:
 	battle.progress.rewards.clear()
 	await _click(battle.hud.restart_button)
 	var preparation: CombatPreparation = battle.preparation
-	await _click(preparation.continue_button)
 	var weapon_cell: Button = preparation.find_child("Weapon0", true, false) as Button
 	weapon_cell.grab_focus()
 	await _action("ui_accept")
@@ -996,7 +993,6 @@ func _test_finish_preference() -> void:
 	battle.actions.changed.emit()
 	await _click(battle.hud.restart_button)
 	await _click(preparation.continue_button)
-	await _click(preparation.continue_button)
 	var skip: CheckBox = preparation.discard_dialog.find_child("SkipConfirmation", true, false) as CheckBox
 	_check(skip != null, "정비 종료 확인의 다시 띄우지 않음 체크박스")
 	if skip != null:
@@ -1057,7 +1053,6 @@ func _test_finish_preference() -> void:
 		battle.actions.changed.emit()
 		await _click(battle.hud.restart_button)
 		await _click(preparation.continue_button)
-		await _click(preparation.continue_button)
 		_check(preparation.visible and not preparation.discard_dialog.visible
 			and battle.progress.stage_index == 1 and loot.bag.size() == 12
 			and battle.progress.rewards.size() == 1 and preparation.bag_notice.visible,
@@ -1080,7 +1075,6 @@ func _test_finish_preference() -> void:
 				battle.actions.incapacitate(unit)
 		battle.actions.changed.emit()
 		await _click(battle.hud.restart_button)
-		await _click(preparation.continue_button)
 		enable = preparation.find_child("EnableConfirmation", true, false) as Button
 		if enable != null:
 			await _click(enable)
@@ -1108,7 +1102,6 @@ func _test_finish_preference() -> void:
 	battle.actions.changed.emit()
 	await _click(battle.hud.restart_button)
 	preparation = battle.preparation
-	await _click(preparation.continue_button)
 	await _click(preparation.continue_button)
 	_check(preparation.discard_dialog.visible, "새 실행은 종료 확인을 기본 표시")
 	main.queue_free()
@@ -1138,7 +1131,6 @@ func _test_full_bag_finish() -> void:
 	await _click(battle.hud.restart_button)
 	var preparation: CombatPreparation = battle.preparation
 	await _click(preparation.continue_button)
-	await _click(preparation.continue_button)
 	_check(preparation.discard_dialog.visible, "가방이 가득 찬 종료 확인 창 표시")
 	preparation.discard_dialog.get_ok_button().grab_focus()
 	var confirm: InputEventKey = InputEventKey.new()
@@ -1150,7 +1142,7 @@ func _test_full_bag_finish() -> void:
 	confirm.pressed = false
 	preparation.discard_dialog.push_input(confirm)
 	await process_frame
-	_check(preparation.visible and preparation.maintaining and progress.stage_index == 0
+	_check(preparation.visible and progress.stage_index == 0
 		and progress.rewards == [reward_item] and loot.bag.size() == 12,
 		"가방이 가득 차면 정비 종료 확인 후에도 보상을 남기고 부분 보관하지 않음")
 	var notice: Label = preparation.find_child("BagNotice", true, false) as Label
@@ -1217,13 +1209,11 @@ func _test_crate_loot_flow() -> void:
 	await _click(hud.restart_button)
 	var notice: Label = preparation.find_child("LostFloorItems", true, false) as Label
 	_check(preparation.visible and notice != null and notice.text == "줍지 않은 아이템 2개가 사라졌습니다",
-		"보상 확인에 줍지 않은 아이템 수를 한 줄 알린다")
-	await _click(preparation.continue_button)
-	_check(preparation.find_child("LostFloorItems", true, false) == null, "정비 단계에는 사라짐 안내를 보이지 않는다")
+		"정비 화면에 줍지 않은 아이템 수를 한 줄 알린다")
 	# 줍지 않은 아이템이 없으면 안내하지 않는다.
 	var clean: CombatPreparation = preparation
 	clean.hide()
-	clean.open_rewards(loot, battle.get("party"), progress.rewards, false, false, false, 0)
+	clean.open_rewards(loot, battle.get("party"), progress.rewards, false, false, 0)
 	_check(clean.find_child("LostFloorItems", true, false) == null, "사라진 아이템이 없으면 안내 줄이 없다")
 	clean.hide()
 	main.queue_free()
@@ -1287,15 +1277,9 @@ func _test_reward_flow() -> void:
 		actual_rewards.append(uncollected_weapon)
 		await _click(hud.restart_button)
 		var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
-		_check(preparation.visible and not preparation.maintaining, "승리 뒤 보상 화면 진입")
-		_check((battle.get("progress") as CombatActProgress).stage_index == 0, "보상 확인은 다음 전투를 시작하지 않음")
-		_check(await _pick(preparation, "Item0", "Ally1") == null
-			and preparation.detail.find_children("*", "Button", true, false).is_empty()
-			and preparation.detail.find_children("*", "Label", true, false).any(
-				func(label: Label) -> bool: return "방어구 · 방어 +2" in label.text),
-			"보상 확인 단계는 수치를 보여 주고 정비에서만 분배")
-		await _click(preparation.continue_button)
-		_check(preparation.maintaining and preparation.title_label.text == "정비", "보상 다음 정비 단계")
+		_check(preparation.visible and preparation.title_label.text == "정비"
+			and preparation.continue_button.text == "다음 스테이지", "승리 뒤 바로 정비 화면 진입")
+		_check((battle.get("progress") as CombatActProgress).stage_index == 0, "정비 진입은 다음 전투를 시작하지 않음")
 		await _check_preparation_layout(preparation)
 		# 가방이 비면 보상 칸에서 아래로 상세 패널에 간다.
 		await _check_preparation_focus(preparation, "Item0")
@@ -1785,7 +1769,7 @@ func _test_accidental_advance() -> void:
 	await _click(preparation.continue_button)
 	await _click(preparation.continue_button)
 	_check((battle.get("progress") as CombatActProgress).stage_index == 0 and preparation.rewards.size() == count,
-		"정비 진입 버튼 연속 클릭은 미수령 보상을 바로 폐기하지 않음")
+		"정비 종료 버튼 연속 클릭은 미수령 보상을 바로 폐기하지 않음")
 	if preparation.has_node("Discard"):
 		var dialog: ConfirmationDialog = preparation.get_node("Discard") as ConfirmationDialog
 		var stale_focus_requests: Array[int] = [0]
@@ -2039,7 +2023,7 @@ func _test_archer_unique_preparation_ui() -> void:
 	root.add_child(prep)
 	await process_frame
 	var party: Array[CombatUnit] = [warrior, archer]
-	prep.open_rewards(loot, party, items, false, false, true)
+	prep.open_rewards(loot, party, items, false, false)
 	await process_frame
 
 	var expected_blockers: Array[Dictionary] = [
@@ -2130,7 +2114,7 @@ func _test_preparation_badge_and_run_track() -> void:
 	var prep: CombatPreparation = CombatPreparation.new()
 	host.add_child(prep)
 	await process_frame
-	prep.open_rewards(loot, party, rewards, false, false, true)
+	prep.open_rewards(loot, party, rewards, false, false)
 	await process_frame
 
 	# 1. 비교 배지: 상승(+3)·하락(-2)·heal_die 상승(+)
@@ -2222,7 +2206,7 @@ func _test_preparation_full_bag_compare() -> void:
 	var prep: CombatPreparation = CombatPreparation.new()
 	root.add_child(prep)
 	await process_frame
-	prep.open_rewards(loot, party, rewards, false, false, true)
+	prep.open_rewards(loot, party, rewards, false, false)
 	await process_frame
 	(prep.find_child("Item0", true, false) as Button).pressed.emit()
 	await process_frame
@@ -2278,7 +2262,7 @@ func _test_preparation_detail_fits_catalog() -> void:
 			var prep: CombatPreparation = CombatPreparation.new()
 			root.add_child(prep)
 			await process_frame
-			prep.open_rewards(loot, party, rewards, false, false, true)
+			prep.open_rewards(loot, party, rewards, false, false)
 			await process_frame
 			var cell_name: String = "BagItem0" if from_bag else "Item0"
 			var cell: Button = prep.find_child(cell_name, true, false) as Button

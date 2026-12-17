@@ -29,7 +29,6 @@ class SavePlan extends RefCounted:
 	var error_message: String = ""
 	var combat: Dictionary = {}
 	var open_preparation: bool = false
-	var maintaining: bool = false
 
 
 ## apply_combat()가 복원한 뒤 전투 장면이 이어 받을 값.
@@ -53,12 +52,12 @@ static func capture_combat(progress: CombatActProgress, waiting_for_start: bool,
 
 
 ## GameSave.write()에 넘길 sections 딕셔너리를 조립한다. party는 새 게임에서 고른 직업 명단이다(#704).
-static func capture_sections(combat_state: Dictionary, party: Array[CombatUnit.Kind], preparation_visible: bool,
-		maintaining: bool) -> Dictionary:
+static func capture_sections(combat_state: Dictionary, party: Array[CombatUnit.Kind], preparation_visible: bool) -> Dictionary:
 	var sections: Dictionary = {"combat": combat_state, "party": party.duplicate()}
 	# 선택한 칸과 열린 확인 창은 저장하지 않는다. 이어하기는 같은 화면 단계에서 아무것도 고르지 않은 채 시작한다.
 	if preparation_visible:
-		sections["preparation"] = {"maintaining": maintaining}
+		# 보상 확인 단계가 있던 판과 같은 모양을 유지한다. 그 판의 `false` 저장도 정비 화면으로 이어한다.
+		sections["preparation"] = {"maintaining": true}
 	return sections
 
 
@@ -117,6 +116,18 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		return false
 	if not CombatStatusClock.is_valid_cross_state(state.clock_slots, saved_units, order):
 		return false
+	# 개미지옥·갈라진 대지는 시전자가 집중하는 동안만 있다(마법사 문서). 집중 상태는 유닛에, 장판은 장판 기록에 있다.
+	# 집중은 하나라서 한 시전자에게 둘이 함께 있을 수 없다. 낭떠러지가 된 칸에는 살아 있는 유닛이 설 수 없다.
+	var focused: Dictionary = {}
+	for saved: Array in state.grounds:
+		if saved[2] not in ["antlion", "fissure"]:
+			continue
+		if saved_units[saved[0]].get("concentration_turns", 0) <= 0 or focused.get(saved[0], saved[2]) != saved[2]:
+			return false
+		focused[saved[0]] = saved[2]
+		if saved[2] == "fissure" and saved_units.any(func(unit: Dictionary) -> bool:
+				return unit.hit_points > 0 and unit.cell == saved[1]):
+			return false
 	var replay: Variant = state.get("replay", {})
 	if not (replay is Dictionary and replay.get("actions", 0) is int
 			and replay.get("actions", 0) <= CombatUnit.SAVED_INT_LIMIT and replay.get("reactions", []) is Array
@@ -163,7 +174,6 @@ static func parse_save(sections: Variant, stage_count: int, stage_meta_lookup: C
 	plan.valid = true
 	plan.combat = combat
 	plan.open_preparation = not screen.is_empty() and not before_battle
-	plan.maintaining = bool(screen.get("maintaining", false)) if plan.open_preparation else false
 	return plan
 
 

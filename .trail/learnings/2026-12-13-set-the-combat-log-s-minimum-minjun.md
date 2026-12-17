@@ -15,7 +15,6 @@ touches:
   - docs/design/combat/combat-ui.md
   - docs/design/combat/combat.md
   - tests/ui_theme_test.gd
-  - tests/qa_962_log_capture.gd
 ---
 
 ## Decided

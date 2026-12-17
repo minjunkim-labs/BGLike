@@ -31,6 +31,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(settings_dir)
 	GameSettings.path = settings_dir + "/settings.cfg"
 	DirAccess.remove_absolute(GameSettings.path)
+	# 화면 좌표로 누르는 검사가 흔들림(#982)에 밀리지 않게 끈다. 흔들림 검사만 켠다.
+	GameSettings.shake_enabled = false
 	_test_skill_icons()
 	_test_ability_icons()
 	_test_cost_marks()
@@ -105,6 +107,7 @@ func _run() -> void:
 	await _test_zoomed_occlusion()
 	await _test_camera_during_enemy_turn()
 	await _test_enemy_turn_single_ui_update()
+	await _test_camera_shake()
 	await _test_camera_follow_turn()
 	await _test_camera_follow_switch()
 	await _test_camera_follow_hand()
@@ -769,7 +772,7 @@ func _test_skill_icons() -> void:
 	# 새 아군 동작을 NAMES에 추가하면 아이콘도 함께 요구한다.
 	for action: String in CombatActionRules.NAMES:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
-		if action == "keystone":
+		if action in ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled"]:
 			continue  # 마법사 스킬 아이콘은 별도 요청(dev-request-mage-sheet.md)이라 아직 없다.
 		if action in ["spawn", "pull", "spin", "disengage"]:
 			_check(icon == null, "적 전용 스킬은 아이콘 범위 밖: " + action)
@@ -952,8 +955,8 @@ func _test_passive_slot_and_number_colors() -> void:
 func _test_ability_icons() -> void:
 	const OUTLINE: Color = Color("090b0e")
 	var expected_colors: Array[Color] = [
-		Color("ef4444"), Color("10b981"), Color("fbbf24"),
-		Color("06b6d4"), Color("8b5cf6"), Color("ea0cc1"),
+		Color("be5a64"), Color("8f8d42"), Color("e5a952"),
+		Color("6fb0a8"), Color("7270c8"), Color("9a72aa"),
 	]
 	for index: int in range(CombatUnit.ABILITY_IDS.size()):
 		var ability: CombatUnit.Ability = index as CombatUnit.Ability
@@ -1008,7 +1011,7 @@ func _test_ability_panel_tooltips() -> void:
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	str_slot.grab_focus()
 	tooltip.call("_update")
-	_check(tooltip.visible and (tooltip.get("_label") as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") == "힘 · d20+2"
+	_check(tooltip.visible and tooltip.shown_text() == "힘 · d20+2"
 		and hud.get_viewport_rect().encloses(tooltip.get_global_rect()),
 		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다")
 	str_slot.release_focus()
@@ -2065,9 +2068,9 @@ func _test_guidance() -> void:
 		"회복 물약\nHP 2d4+2 회복.\n최대 HP를 넘지 않습니다.\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2\n판정: 없음",
 		"비활성 물약은 이름·효과·사거리·회복·판정·이유를 표시")
 	_test_hover_order_and_colors(buttons)
-	var potion_label: RichTextLabel = (hud.get("_tooltip") as Control).get("_label") as RichTextLabel
-	_check(potion_label.text.replace(HoverTooltip.WORD_JOINER, "") == hud.action_tooltip(actions, units[0], "potion"),
-		"실제 호버 설명이 HUD가 만든 줄 역할별 색 글을 그린다: " + potion_label.text)
+	var potion_tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	_check(potion_tip.shown_text(true) == hud.action_tooltip(actions, units[0], "potion"),
+		"실제 호버 설명이 HUD가 만든 줄 역할별 색 글을 그린다: " + potion_tip.shown_text(true))
 	units[0].potions.assign([])
 	for action: String in buttons:
 		var icon_button: Button = buttons[action] as Button
@@ -2157,8 +2160,8 @@ func _test_guidance() -> void:
 		and (battle.get("selection") as CombatSelection).selected_action == "attack",
 		"실제 이동 후 행동과 공격 버튼 유지")
 	_check(not (battle.get("movement_cells") as Array).is_empty()
-		and not (battle.get("attack_reach_cells") as Array).is_empty(),
-		"이동 후 남은 이동력이 있으면 기본 상태에서 파랑 이동 칸과 빨간 기본 공격 도달 윤곽 유지")
+		and (battle.get("attack_reach_cells") as Array).is_empty(),
+		"이동 후 남은 이동력이 있으면 기본 상태에서 파랑 이동 칸만 유지(#976)")
 	var point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
 	await _click(point)
 	_check((battle.get("selection") as CombatSelection).preview_target == units[2] and units[0].action_left == 1,
@@ -2365,7 +2368,7 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 		_check(tooltip.visible and _has_tooltip(root, portrait.tooltip_text) and _in_left_column(rect, screen)
 			and is_equal_approx(rect.position.y, order_bottom + 4.0),
 			"초상 호버 설명은 왼쪽 열에서 위 끝이 턴 순서 바 아래 끝 +4: %s %s" % [unit.get_display_name(), rect])
-		_check((tooltip.get("_label") as RichTextLabel).text.replace(HoverTooltip.WORD_JOINER, "") == HoverTooltip.headed(portrait.tooltip_text),
+		_check(tooltip.shown_text(true) == HoverTooltip.headed(portrait.tooltip_text),
 			"초상 호버는 첫 줄 강조·나머지 본문 색: " + unit.get_display_name())
 	# 유유자적을 장착한 궁수의 무빙샷 설명을 확인한다.
 	units[1].armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
@@ -2412,7 +2415,6 @@ func _test_unit_panel_status_hover() -> void:
 	_reset_units()
 	hud.set_stats_expanded(true)
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
-	var tooltip_label: RichTextLabel = tooltip.get("_label") as RichTextLabel
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
 	var order_scroll: Control = hud.get_node("OrderScroll") as Control
 	var combat_log: Control = hud.get_node("CombatLog") as Control
@@ -2493,8 +2495,8 @@ func _test_unit_panel_status_hover() -> void:
 	var screen: Vector2 = hud.get_global_rect().size
 	var hover_rect: Rect2 = tooltip.get_global_rect()
 	_check(tooltip.visible and _has_tooltip(root, distracted_button.tooltip_text)
-		and "내성굴림·명중굴림 불리" in tooltip_label.get_parsed_text().replace(HoverTooltip.WORD_JOINER, "")
-		and tooltip_label.text.replace(HoverTooltip.WORD_JOINER, "") == HoverTooltip.headed(distracted_button.tooltip_text)
+		and "내성굴림·명중굴림 불리" in tooltip.shown_text()
+		and tooltip.shown_text(true) == HoverTooltip.headed(distracted_button.tooltip_text)
 		and _in_left_column(hover_rect, screen)
 		and is_equal_approx(hover_rect.position.y, order_scroll.get_global_rect().end.y + 4.0)
 		and not hover_rect.intersects(combat_log.get_global_rect())
@@ -2549,7 +2551,7 @@ func _test_unit_panel_status_hover() -> void:
 		var view: Rect2 = hud.get_global_rect()
 		var tip_rect: Rect2 = tooltip.get_global_rect()
 		var top_bottom: float = maxf(order_scroll.get_global_rect().end.y, hud.top_left_badge.get_global_rect().end.y)
-		_check(tooltip.visible and tooltip_label.text.replace(HoverTooltip.WORD_JOINER, "") == HoverTooltip.headed(active_overload_btn.tooltip_text)
+		_check(tooltip.visible and tooltip.shown_text(true) == HoverTooltip.headed(active_overload_btn.tooltip_text)
 			and view.encloses(tip_rect) and _in_left_column(tip_rect, view.size)
 			and is_equal_approx(tip_rect.position.y, top_bottom + 4.0)
 			and not tip_rect.intersects(combat_log.get_global_rect())
@@ -2622,7 +2624,6 @@ func _test_results_and_restart() -> void:
 	_check(turns.round_number == before and hud.end_button.disabled, "전투 종료 입력 잠금")
 	hud.restart_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
-	preparation.continue_button.pressed.emit()
 	preparation.continue_button.pressed.emit()
 	preparation.discard_dialog.confirmed.emit()
 	await process_frame
@@ -2780,23 +2781,43 @@ func _test_ally_range_and_action_display() -> void:
 	var reach_cells: Array[Vector2i] = battle.get("attack_reach_cells")
 	var action_cells: Array[Vector2i] = battle.get("action_range_cells")
 	_check(selection.is_default_mode() and not move_cells.is_empty()
-		and not reach_cells.is_empty() and action_cells.is_empty(),
-		"#761 기본 선택 상태에서 파랑 이동 가능 칸과 빨간 기본 공격 도달 윤곽을 함께 표시")
-	_check(map._overlays.size() == move_cells.size() + reach_cells.size(),
-		"#761 기본 선택 오버레이 수는 이동 가능 칸 + 기본 공격 도달 윤곽 칸")
-	# 행동이 없거나 기절이면 빨간 윤곽을 숨기고 파랑 이동 가능 칸만 표시한다.
+		and reach_cells.is_empty() and action_cells.is_empty(),
+		"#976 기본 선택 상태에서는 파랑 이동 가능 칸만 표시하고 주황 도달 윤곽은 숨김")
+	_check(map._overlays.size() == move_cells.size(),
+		"#976 기본 선택 오버레이 수는 이동 가능 칸 수와 같음")
+	# 스킬 바 칸에 마우스를 올린 동안만 그 동작의 이동 후 도달 윤곽을 보인다(#976).
+	var dock: Dictionary = hud.get("_actions")
+	(dock["attack"] as Button).mouse_entered.emit()
+	_check(selection.is_default_mode()
+		and (battle.get("attack_reach_cells") as Array) == actions.attack_reach_cells(warrior)
+		and not (battle.get("attack_reach_cells") as Array).is_empty()
+		and map._overlays.size() == move_cells.size() + (battle.get("attack_reach_cells") as Array).size(),
+		"#976 기본 공격 칸 호버 시 파랑 이동 칸과 주황 기본 공격 도달 윤곽을 함께 표시")
+	(dock["attack"] as Button).mouse_exited.emit()
+	(dock["cross_slash"] as Button).mouse_entered.emit()
+	_check((battle.get("attack_reach_cells") as Array) == actions.attack_reach_cells(warrior, "cross_slash"),
+		"#976 십자 베기 칸 호버 시 그 스킬의 도달 윤곽을 표시")
+	(dock["cross_slash"] as Button).mouse_exited.emit()
+	_check((battle.get("attack_reach_cells") as Array).is_empty() and map._overlays.size() == move_cells.size(),
+		"#976 호버가 끝나면 주황 도달 윤곽이 사라짐")
+	(dock["jump"] as Button).mouse_entered.emit()
+	_check((battle.get("attack_reach_cells") as Array).is_empty(),
+		"#976 점프처럼 이동 동작 칸 호버는 도달 윤곽을 그리지 않음")
+	(dock["jump"] as Button).mouse_exited.emit()
+	# 행동이 없거나 기절이면 호버해도 주황 윤곽을 그리지 않는다.
+	(dock["attack"] as Button).mouse_entered.emit()
 	warrior.action_left = 0
 	battle.call("_update_turn_ui")
 	_check(not (battle.get("movement_cells") as Array).is_empty()
 		and (battle.get("attack_reach_cells") as Array).is_empty(),
-		"#761 행동이 없으면 빨간 기본 공격 도달 윤곽을 표시하지 않고 파랑 이동 가능 칸만 표시")
+		"#761 행동이 없으면 기본 공격 도달 윤곽을 표시하지 않고 파랑 이동 가능 칸만 표시")
 	warrior.action_left = 1
 	warrior.is_stunned = true
 	battle.call("_update_turn_ui")
 	_check((battle.get("attack_reach_cells") as Array).is_empty(),
-		"#761 기절 상태면 빨간 기본 공격 도달 윤곽을 표시하지 않음")
+		"#761 기절 상태면 기본 공격 도달 윤곽을 표시하지 않음")
 	warrior.is_stunned = false
-	battle.call("_update_turn_ui")
+	(dock["attack"] as Button).mouse_exited.emit()
 	# 기본 공격을 명시적으로 선택하면 이동 파랑·도달 빨간 윤곽을 걷어내고 현재 위치 기본 공격 사거리만 표시한다.
 	battle.call("_on_action_selected", "attack")
 	_check(not selection.is_default_mode()
@@ -2816,16 +2837,16 @@ func _test_ally_range_and_action_display() -> void:
 		and (battle.get("attack_reach_cells") as Array).is_empty()
 		and (battle.get("action_range_cells") as Array).is_empty(),
 		"#761 점프 선택 시 착지 가능 칸만 표시")
-	# 바닥 우클릭으로 이동 경로를 미리보면 다시 기본 상태(파랑 이동 + 빨간 기본 공격 도달 윤곽)로 돌아온다.
+	# 바닥 우클릭으로 이동 경로를 미리보면 다시 기본 상태(파랑 이동만)로 돌아온다.
 	battle.call("_on_action_selected", "attack")
 	var step_cell: Vector2i = Vector2i(3, 5)
 	var step_point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(step_cell)
 	await _click(step_point, MOUSE_BUTTON_RIGHT)
 	_check(selection.is_default_mode() and selection.preview_cell == step_cell
 		and not (battle.get("movement_cells") as Array).is_empty()
-		and not (battle.get("attack_reach_cells") as Array).is_empty()
+		and (battle.get("attack_reach_cells") as Array).is_empty()
 		and (battle.get("action_range_cells") as Array).is_empty(),
-		"#761 바닥 우클릭 이동 미리보기로 돌아오면 다시 파랑 이동 + 빨간 기본 공격 도달 윤곽 표시")
+		"#976 바닥 우클릭 이동 미리보기로 돌아오면 다시 파랑 이동 칸만 표시")
 	selection.reset()
 	battle.call("_update_turn_ui")
 	_reset_units()
@@ -3824,18 +3845,17 @@ func _test_action_tooltip_lazy() -> void:
 		"한 번 만든 설명은 그대로 쓰고 읽지 않은 버튼은 만들지 않음")
 	await _hover(attack)
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
-	var label: RichTextLabel = tooltip.get("_label") as RichTextLabel
-	_check(tooltip.visible and label.text.replace(HoverTooltip.WORD_JOINER, "") == hud.action_tooltip(actions, units[0], "attack"),
+	_check(tooltip.visible and tooltip.shown_text(true) == hud.action_tooltip(actions, units[0], "attack"),
 		"호버 0.5초 뒤 설명은 action_tooltip과 같은 BBCode")
 	# 떠 있는 동안 자원을 쓰고 갱신하면 다음 프레임 설명이 새 이유로 바뀐다.
-	_check("지금 사용 불가" not in label.text, "자원이 있을 때 설명에 사용 불가 이유가 없음")
+	_check("지금 사용 불가" not in tooltip.shown_text(true), "자원이 있을 때 설명에 사용 불가 이유가 없음")
 	units[0].action_left = 0
 	battle.call("_update_turn_ui")
 	_check(attack.tooltip_text == CombatActionRules.NAMES["attack"], "갱신하면 설명이 낡은 표시로 돌아옴")
 	await process_frame
 	await process_frame
-	_check(tooltip.visible and "지금 사용 불가" in label.text.replace(HoverTooltip.WORD_JOINER, "")
-		and label.text.replace(HoverTooltip.WORD_JOINER, "") == hud.action_tooltip(actions, units[0], "attack"),
+	_check(tooltip.visible and "지금 사용 불가" in tooltip.shown_text(true)
+		and tooltip.shown_text(true) == hud.action_tooltip(actions, units[0], "attack"),
 		"떠 있는 설명은 갱신 뒤 새 이유로 바뀜")
 	await _hover(hud.end_button)
 	for index: int in range(units.size()):
@@ -3878,6 +3898,46 @@ func _drag(point: Vector2, delta: Vector2) -> void:
 	event.position = motion.position
 	event.global_position = motion.position
 	Input.parse_input_event(event)
+	await process_frame
+
+
+## #982: 치명타·휩쓸기 신호에 카메라가 정수 논리 px로 짧게 흔들리고 제자리로 돌아온다.
+## 시간은 게임 시간과 전체 속도 계수를 따르고, 겹쳐 와도 늘어나지 않는다. 설정에서 끄면 흔들리지 않는다.
+func _test_camera_shake() -> void:
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	camera.set_process(false)
+	camera.reset()
+	GameSettings.shake_enabled = true
+	await process_frame
+	var home: Vector2 = camera.position
+	var step: float = CombatPresentation.duration(CombatCamera.SHAKE_STEP_TIME)
+	var total: float = step * CombatCamera.SHAKE_PATTERN.size()
+	_check(root.get_camera_2d() == camera, "흔들림 fixture: 전투 카메라가 현재 카메라")
+	actions.critical_hit.emit(units[2])
+	camera.advance(0.001)
+	_check(camera.shake_offset() == Vector2i(2, 0) and camera.position.is_equal_approx(home + Vector2(-2, 0))
+		and _camera_snapped(camera), "치명타에 정수 2 논리 px로 흔들림")
+	camera.advance(step * 2.0)
+	# 4배속에서 다음 치명타가 겹쳐도 처음 흔들림의 끝에서 멈춘다.
+	actions.critical_hit.emit(units[2])
+	camera.advance(total - step * 2.0)
+	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home),
+		"겹친 흔들림은 늘어나지 않고 원래 자리로 돌아옴")
+	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT)
+	camera.advance(0.001)
+	_check(camera.shake_offset() == Vector2i(1, 0), "휩쓸기에 1 논리 px 흔들림")
+	# 약한 흔들림 중에 강한 타격(전투 불능)이 오면 세기만 올린다.
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	presentation.call("_on_downed", units[2])
+	_check(camera.shake_offset() == Vector2i(2, 0), "흔들림 중 전투 불능은 세기를 2로 올림")
+	camera.advance(total)
+	_check(camera.position.is_equal_approx(home), "흔들림 뒤 제자리")
+	_reset_units()
+	GameSettings.shake_enabled = false
+	actions.critical_hit.emit(units[2])
+	camera.advance(0.001)
+	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home), "설정에서 끄면 흔들리지 않음")
+	camera.set_process(true)
 	await process_frame
 
 
@@ -4419,7 +4479,7 @@ func _test_spawned_portrait_input() -> void:
 	across_groups.assign(enemies.slice(0, 6) + allies.slice(0, 1) + enemies.slice(6) + allies.slice(1))
 	var few: Array[CombatUnit] = []
 	few.assign(allies + enemies.slice(0, 2))
-	var fixtures: Array = [
+	var fixtures: Array[Array] = [
 		[in_group, 242.0, "같은 묶음 안에서 끊으면 초상 사이 틈까지"],
 		[across_groups, 234.0, "묶음 경계에서 끊으면 앞 묶음 테두리 끝까지"],
 	]
@@ -4614,14 +4674,19 @@ func _test_action_animations() -> void:
 		actions.dice = ScriptedDice.new([20 if side else 10, 2], ScriptedDice.attack_sides(actor) + ScriptedDice.damage_sides(actor))
 		var hp: int = target.hit_points
 		finished[0] = false
+		var seen: Dictionary = _watch_arrow(target)
 		_animated_attack(actor, target, finished)
-		_check(actions.busy and battle.has_node("Arrow") and target.hit_points == hp,
-			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
-		_check((battle.get_node("Arrow") as Node2D).position == actor.position + Vector2(
-			8 if side else -8, actor.floor_offset_y - 16),
-			"실제 도트 활의 발밑 기준 출발점과 좌우를 화살에 적용: %s" % side)
+		_check(actions.busy and not battle.has_node("Arrow"),
+			"시위를 당긴 첫 공격 프레임에는 날아가는 화살이 아직 없음: %s" % side)
 		_check(not actions.can_move(actor, Vector2i(2, 4)) and not actions.can_use(actor, "attack")
-			and not await actions.attack(actor, target), "화살 비행 중 중복 입력 거부")
+			and not await actions.attack(actor, target), "공격 연출 중 중복 입력 거부")
+		_check(await _arrow_released(seen, finished) and seen["busy"] and seen["hp"] == hp,
+			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
+		# 두 궁수 모두 공격 그림의 화살 줄(아군 64px 그림 24번째 줄, 풋내기 22번째 줄)에서 쏜다.
+		var arrow_height: float = 16.0 if side else 17.0
+		_check(seen.get("origin") == actor.position + Vector2(
+			8 if side else -8, actor.floor_offset_y - arrow_height),
+			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
 		while not finished[0]:
 			await process_frame
 		await process_frame
@@ -4635,8 +4700,9 @@ func _test_action_animations() -> void:
 	battle.call("_update_turn_ui")
 	actions.dice = _dice_for_miss(units[1])
 	finished[0] = false
+	var missed_arrow: Dictionary = _watch_arrow(units[2])
 	_animated_attack(units[1], units[2], finished)
-	_check(battle.has_node("Arrow"), "확정 빗나감에도 화살 비행 표시")
+	_check(await _arrow_released(missed_arrow, finished), "확정 빗나감에도 화살 비행 표시")
 	while not finished[0]:
 		await process_frame
 	_check(units[2].hit_points == units[2].get_max_hit_points() and units[1].action_left == 0,
@@ -4688,13 +4754,16 @@ func _test_action_animations() -> void:
 				saw_impact[0] = true
 				_check(crate.hit_points == 6 and actor.action_left == 1, "상자 연출 생성은 피해·비용 확정 전")
 		battle.map.child_entered_tree.connect(on_impact)
+		var crate_arrow: Dictionary = _watch_arrow(null)
 		battle.call("_unhandled_input", event)
 		battle.call("_unhandled_input", event)
 		var sprite: AnimatedSprite2D = actor.get_node("Sprite") as AnimatedSprite2D
 		_check(actions.busy and actor.facing_left and sprite.animation == &"attack_left"
 			and crate.hit_points == 6, "상자 공격은 방향·공격 자세를 먼저 표시하고 입력을 잠근다")
 		if actor.kind == CombatUnit.Kind.ARCHER:
-			_check(battle.has_node("Arrow"), "궁수의 상자 공격에도 실제 화살이 비행한다")
+			_check(await _arrow_released(crate_arrow, [false]), "궁수의 상자 공격에도 실제 화살이 비행한다")
+		else:
+			battle.child_entered_tree.disconnect(crate_arrow["_callable"])
 		while actions.busy:
 			if battle.map.has_node("PropAnimation"):
 				_check(crate.hit_points == 6 and actor.action_left == 1, "상자 연출 중 판정·비용은 아직 적용하지 않음")
@@ -4953,6 +5022,28 @@ func _test_rock_presentation() -> void:
 func _animated_move(actor: CombatUnit, cell: Vector2i, finished: Array[bool]) -> void:
 	await actions.move_to(actor, cell)
 	finished[0] = true
+
+
+## 날아가는 화살(Arrow)이 전투 장면에 들어오는 순간을 기록한다. 느린 프레임에서는 화살이 프레임 사이에 생겼다 사라질 수 있다.
+func _watch_arrow(target: CombatUnit) -> Dictionary:
+	var seen: Dictionary = {}
+	var on_arrow: Callable = func(node: Node) -> void:
+		if node.name == &"Arrow" and not seen.has("origin"):
+			seen["origin"] = node.get_meta("origin")
+			seen["busy"] = actions.busy
+			seen["hp"] = target.hit_points if target != null else 0
+	battle.child_entered_tree.connect(on_arrow)
+	seen["_callable"] = on_arrow
+	return seen
+
+
+## 화살이 생기거나 공격이 끝날 때까지(최대 2초) 기다리고 감시를 끝낸다. 화살을 봤으면 true다.
+func _arrow_released(seen: Dictionary, finished: Array) -> bool:
+	var deadline: int = Time.get_ticks_msec() + 2000
+	while seen.size() <= 1 and not finished[0] and actions.busy and Time.get_ticks_msec() < deadline:
+		await process_frame
+	battle.child_entered_tree.disconnect(seen["_callable"])
+	return seen.size() > 1
 
 
 func _animated_attack(actor: CombatUnit, target: CombatUnit, finished: Array[bool]) -> void:

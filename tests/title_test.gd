@@ -107,9 +107,13 @@ func _run() -> void:
 	await _tap(_joypad(JOY_BUTTON_A))
 	_check(not title.credits.visible and title.credits_button.has_focus(), "컨트롤러 A로 뒤로 버튼을 눌러 닫음")
 	await _check_help_entry()
-	# 새 게임은 지금처럼 1막 1스테이지 전투로 간다.
+	# 새 게임은 캐릭터 2명을 고른 뒤 1막 1스테이지 전투로 간다.
 	title.new_game_button.grab_focus()
 	await _tap(_action("ui_accept"))
+	_check(title.party_select.visible, "새 게임은 캐릭터 선택 화면을 엶")
+	title.party_select.cards[0].button_pressed = true
+	title.party_select.cards[1].button_pressed = true
+	title.party_select.start_button.pressed.emit()
 	await process_frame
 	var game: Node = current_scene
 	_check(game != null and game.scene_file_path == TitleScreen.GAME_SCENE and not is_instance_valid(title),
@@ -339,6 +343,11 @@ func _check_settings(title: TitleScreen) -> void:
 		and root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL,
 		"Enter로 꽉 채우기를 켜고 파일에 쓰고 적용")
 	await _tap(_action("ui_down"))
+	_check(settings.shake_box.has_focus() and settings.shake_box.button_pressed, "아래로 화면 흔들림 칸, 처음은 켬")
+	await _tap(_action("ui_accept"))
+	_check(not settings.shake_box.button_pressed and not GameSettings.screen_shake()
+		and not GameSettings.shake_enabled, "Enter로 화면 흔들림을 끄고 파일에 쓰고 적용")
+	await _tap(_action("ui_down"))
 	await _tap(_action("ui_down"))
 	_check(settings.back_button.has_focus(), "아래로 뒤로 버튼, 끝에서 멈춤")
 	await _tap(_joypad(JOY_BUTTON_A))
@@ -347,7 +356,7 @@ func _check_settings(title: TitleScreen) -> void:
 	# 다시 열면 저장한 값을 보이고, Esc로 닫는다.
 	await _tap(_action("ui_accept"))
 	_check(settings.visible and settings.volume_slider.value == 10 and settings.fullscreen_box.button_pressed
-		and settings.fill_box.button_pressed, "다시 열면 저장한 값")
+		and settings.fill_box.button_pressed and not settings.shake_box.button_pressed, "다시 열면 저장한 값")
 	_check(settings.bgm_slider.value == 70 and settings.sfx_slider.value == 10
 		and settings.bgm_label.text == "70%" and settings.sfx_label.text == "10%", "다시 열면 저장한 배경음·효과음 음량")
 	await _tap(_action("ui_cancel"))
@@ -365,7 +374,7 @@ func _check_settings_panel(settings: SettingsScreen) -> void:
 				(settings.find_child(name) as Control).get_global_rect()), "패널이 %s를 감쌈" % name)
 		_check(settings.get_global_rect().encloses(panel.get_global_rect()), "패널이 화면 안")
 	var order: Array[Control] = [settings.volume_slider, settings.bgm_slider, settings.sfx_slider,
-		settings.fullscreen_box, settings.fill_box, settings.back_button]
+		settings.fullscreen_box, settings.fill_box, settings.shake_box, settings.back_button]
 	for index: int in range(1, order.size()):
 		_check(order[index - 1].get_node(order[index - 1].focus_neighbor_bottom) == order[index]
 			and order[index].get_node(order[index].focus_neighbor_top) == order[index - 1],
@@ -396,6 +405,8 @@ func _check_settings_kept() -> void:
 	GameSettings.apply_window_mode(false)
 	GameSettings.write("fill_screen", false)
 	GameSettings.apply_screen_fit(root, false)
+	GameSettings.write("screen_shake", true)
+	GameSettings.shake_enabled = true
 	await process_frame
 
 

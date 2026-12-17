@@ -7,7 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from reviewed_head import DEPENDABOT, git_changed, reviewed_head, verdict
+from unittest import mock
+
+from reviewed_head import DEPENDABOT, compare, git_changed, reviewed_head, verdict
 
 HEAD = "a" * 40
 OTHER = "b" * 40
@@ -134,6 +136,52 @@ class ReviewedHeadTests(unittest.TestCase):
             with self.subTest(paths=paths):
                 self.assertIn("없습니다", verdict(REF, HEAD, "x", body(), paths, ""))
         self.assertIn("없습니다", verdict(REF, HEAD, "x", "", ["docs/a.md"], "", has_linked=True))
+
+    def test_hard_pr_passes_when_every_commit_after_review_has_an_exception(self):
+        later, fix = "d" * 40, "e" * 40
+        after = lambda reviewed, head: ([later, fix], None)
+        hard = (f"## Review\n리뷰한 head: {OTHER}\n등급: 어려움\n"
+                f"재리뷰 예외: {later[:7]} 문서만 고침\n재리뷰 예외: `{fix}` 리뷰 지적 그대로 고침\n")
+        self.assertIsNone(verdict(REF, HEAD, "x", hard, ["a"], "", after_review=after))
+        self.assertIsNone(verdict(REF, HEAD, "x", hard.replace("\n", "\r\n"), ["a"], "", after_review=after))
+
+    def test_exception_does_not_cover_missing_commits_other_grades_or_non_ancestors(self):
+        later, fix = "d" * 40, "e" * 40
+        after = lambda reviewed, head: ([later, fix], None)
+        one = f"## Review\n리뷰한 head: {OTHER}\n등급: 어려움\n재리뷰 예외: {later} 문서만 고침\n"
+        self.assertIn(fix[:7], verdict(REF, HEAD, "x", one, ["a"], "", after_review=after))
+        # A written SHA must name exactly one commit, a reason is required, and the line must sit in ## Review.
+        for line in ["재리뷰 예외: ddddddd", "재리뷰 예외: ddddddd 까닭\n재리뷰 예외: eeeeeee"]:
+            text = f"## Review\n리뷰한 head: {OTHER}\n등급: 어려움\n{line}\n"
+            self.assertIn("없습니다", verdict(REF, HEAD, "x", text, ["a"], "", after_review=after))
+        shared = lambda reviewed, head: (["d" * 39 + "1", "d" * 39 + "2"], None)
+        text = f"## Review\n리뷰한 head: {OTHER}\n등급: 어려움\n재리뷰 예외: ddddddd 까닭\n"
+        self.assertIn("없습니다", verdict(REF, HEAD, "x", text, ["a"], "", after_review=shared))
+        outside = f"## Review\n리뷰한 head: {OTHER}\n등급: 어려움\n## Notes\n재리뷰 예외: {later} 까닭\n재리뷰 예외: {fix} 까닭\n"
+        self.assertIn("없습니다", verdict(REF, HEAD, "x", outside, ["a"], "", after_review=after))
+        headless = f"리뷰한 head: {OTHER}\n등급: 어려움\n재리뷰 예외: {later} 까닭\n재리뷰 예외: {fix} 까닭\n"
+        self.assertIn("없습니다", verdict(REF, HEAD, "x", headless, ["a"], "", after_review=after))
+        both = f"## Review\n리뷰한 head: {OTHER}\n등급: {{}}\n재리뷰 예외: {later} 까닭\n재리뷰 예외: {fix} 까닭\n"
+        self.assertIsNone(verdict(REF, HEAD, "x", both.format("어려움"), ["a"], "", after_review=after))
+        for grade in ("쉬움", "문서", ""):
+            with self.subTest(grade=grade):
+                self.assertIn("다릅니다", verdict(REF, HEAD, "x", both.format(grade), ["a"], "", after_review=after))
+        diverged = lambda reviewed, head: (None, "리뷰한 head가 큐에 넣은 head의 조상이 아닙니다(diverged)")
+        self.assertIn("조상이 아닙니다", verdict(REF, HEAD, "x", both.format("어려움"), ["a"], "", after_review=diverged))
+        self.assertIn("다릅니다", verdict(REF, HEAD, "x", both.format("어려움"), ["a"], ""))
+
+    def test_compare_reads_ahead_commits_and_refuses_doubt(self):
+        cases = [
+            ({"status": "ahead", "total_commits": 1, "commits": [HEAD]}, [HEAD], None),
+            ({"status": "diverged", "total_commits": 1, "commits": [HEAD]}, None, "조상이 아닙니다"),
+            ({"status": "ahead", "total_commits": 0, "commits": []}, None, "비어"),
+            ({"status": "ahead", "total_commits": 300, "commits": [HEAD]}, None, "300개"),
+        ]
+        for answer, commits, why in cases:
+            with self.subTest(answer=answer), mock.patch("subprocess.check_output", return_value=json.dumps(answer)):
+                got, reason = compare("o/r")(OTHER, HEAD)
+                self.assertEqual(got, commits)
+                self.assertTrue(reason is None if why is None else why in reason)
 
     def test_git_changed_detects_renames_deletes_and_symlinks(self):
         with tempfile.TemporaryDirectory() as tmp:

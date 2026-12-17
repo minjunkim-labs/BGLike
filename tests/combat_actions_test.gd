@@ -1531,9 +1531,15 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"whistle": ActionCost.new(1, 0, 0, 0, true),
 		"fog": ActionCost.new(1, 0, 0, 0, false),
 		"keystone": ActionCost.new(1, 0, 0, 0, false),
+		"rock_wall": ActionCost.new(1, 0, 0, 0, false),
+		"antlion": ActionCost.new(1, 0, 0, 0, true),
+		"fissure": ActionCost.new(1, 0, 0, 0, true),
+		"rock_sled": ActionCost.new(1, 0, 0, 0, true),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
+		"rock_wall_dismiss": ActionCost.new(0, 1, 0, 0, false),
+		"stone_armor": ActionCost.new(0, 1, 0, 0, true),
 		"second_wind": ActionCost.new(0, 1, 0, 0, true),
 		"aegisal": ActionCost.new(0, 1, 0, 0, false),
 		"bow_bash": ActionCost.new(0, 1, 0, 0, false),
@@ -1672,6 +1678,9 @@ func _test_action_range_superset_table() -> void:
 			# 쐐기돌은 적이 선 칸만 고를 수 있어서 사거리 안에 적을 둔다. 아래에서 다시 먼 칸으로 되돌린다.
 			if action == "keystone":
 				enemy_target.cell = Vector2i(4, 6)
+			# 바위벽 해제는 내 바위벽 칸만 고를 수 있어서 벽 하나를 세워 둔다.
+			if action == "rock_wall_dismiss" and f.actions.props.walls_of(actor).is_empty():
+				f.actions.props.place_wall(actor, Vector2i(0, 0))
 			var range_cells: Array[Vector2i] = f.actions.action_range_cells(actor, action)
 			var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(action)
 			var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(actor.kind), "아군" if actor.is_ally else "적"]
@@ -2219,6 +2228,23 @@ func _test_ally_range_cells() -> void:
 	_check(zero_move_reach.size() == 4 and Vector2i(3, 2) in zero_move_reach and warrior.cell not in zero_move_reach,
 		"남은 이동력이 0이어도 행동이 있으면 현재 칸 기준 기본 공격 도달 윤곽 표시")
 	_check(f.actions.attack_reach_cells(enemy).is_empty(), "적 유닛은 아군 기본 공격 도달 윤곽 계산 대상이 아님")
+	_check(f.actions.attack_reach_cells(warrior, "cross_slash") == zero_move_reach,
+		"인접 스킬 호버 도달 윤곽은 기본 공격(사거리 1)과 같은 칸(#976)")
+	_check(f.actions.attack_reach_cells(warrior, "holy_veil").is_empty()
+		and f.actions.attack_reach_cells(warrior, "jump").is_empty(),
+		"자기 대상·이동 동작은 호버 도달 윤곽 없음(#976)")
+	_check(f.actions.attack_reach_cells(warrior, "sweep") == zero_move_reach
+		and f.actions.attack_reach_cells(warrior, "whistle").is_empty(),
+		"휩쓸기 호버는 인접 칸 도달 윤곽, 사거리 제한 없는 효시는 없음(#976)")
+	warrior.movement_left = 1
+	warrior.bonus_action_left = 1
+	warrior.steel_charge_left = 1
+	# 이동력 1을 돌진에 남기면 설 수 있는 칸은 현재 칸뿐이고, 그 인접 칸은 모두 파랑이라 바깥 도달 칸이 없다.
+	_check(CombatActionRules.is_ready(warrior, "steel_charge")
+		and f.actions.attack_reach_cells(warrior, "steel_charge").is_empty()
+		and not f.actions.attack_reach_cells(warrior).is_empty(),
+		"강철 돌진 호버는 돌진에 쓸 이동력을 남긴 칸에서만 도달 계산(#976)")
+	warrior.movement_left = 0
 	# 현재 위치 기준 선택 동작 사거리 계산
 	var attack_range: Array[Vector2i] = f.actions.action_range_cells(warrior, "attack")
 	_check(attack_range.size() == 4 and Vector2i(3, 2) in attack_range and Vector2i(4, 2) not in attack_range,
@@ -5336,9 +5362,9 @@ func _test_isometric_unit_occlusion() -> void:
 
 
 func _test_terrain_hidden_unit_outline() -> void:
-	# 종류, 앞 칸, 앞 칸 바닥 높이, 그림이 못 가리는 몸통 px. 나무는 잎 틈으로 1px가 보인다. 바위·상자·오두막은 새끼 거미의 가장 바깥 다리 끝이 그림 밖으로 나온다(#912). 바위는 #959 재처리로 실루엣이 7px 줄어 1px 더 보인다.
-	for config: Array in [["rock", Vector2i(6, 4), 1, 12], ["crate", Vector2i(6, 4), 1, 13],
-			["ruin_wall", Vector2i(6, 4), 2, 0], ["tree", Vector2i(6, 4), 0, 1], ["cottage", Vector2i(5, 4), 1, 1]]:
+	# 종류, 앞 칸, 앞 칸 바닥 높이, 그림이 못 가리는 몸통 px. 바위·상자·오두막은 새끼 거미의 가장 바깥 다리 끝이 그림 밖으로 나온다(#912). 바위는 #959 재처리로 실루엣이 7px 줄어 1px 더 보인다. #1014 새 새끼 거미(몸통 122px)는 바위 뒤에서 15px, 나무 잎 틈으로 4px가 보인다.
+	for config: Array in [["rock", Vector2i(6, 4), 1, 15], ["crate", Vector2i(6, 4), 1, 13],
+			["ruin_wall", Vector2i(6, 4), 2, 0], ["tree", Vector2i(6, 4), 0, 4], ["cottage", Vector2i(5, 4), 1, 1]]:
 		var kind: String = config[0]
 		var front: Vector2i = config[1]
 		var stage: CombatStage = (load("res://scenes/combat/stages/act2_stage1.tres") as CombatStage).duplicate() as CombatStage

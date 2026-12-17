@@ -59,7 +59,7 @@ var _turn_actions: int = 0
 ## 이어하기가 연출 없이 다시 실행할 적 행동 수.
 var _replay_actions: int = 0
 ## #345: 지도를 보고 명시적으로 전투를 시작한다. 적 선공도 이때까지 기다린다.
-## #395: 지도 준비에서는 정비를 열지 않는다. 정비는 승리 뒤 보상 확인 다음에만 연다.
+## #395: 지도 준비에서는 정비를 열지 않는다. 정비는 승리 뒤에만 연다.
 var waiting_for_start: bool = true
 ## 발밑 칸 표시가 지금 따라가는 유닛(#623). 숨김이면 null이다. 바뀔 때만 나타남을 다시 돌린다.
 var _turn_tile_unit: CombatUnit
@@ -109,6 +109,9 @@ func _ready() -> void:
 	hud.unit_hovered.connect(_on_unit_hovered)
 	hud.end_turn_requested.connect(_end_turn)
 	hud.action_selected.connect(_on_action_selected)
+	hud.action_hovered.connect(func(action: String) -> void:
+		if selection.set_hover_action(action):
+			_update_turn_ui())
 	hud.reaction_selected.connect(actions.resolve_reaction)
 	hud.restart_requested.connect(_restart)
 	hud.start_battle_requested.connect(start_battle)
@@ -364,7 +367,7 @@ func _apply_save_plan(plan: CombatSnapshot.SavePlan) -> void:
 	_apply_combat(plan.combat)
 	if plan.open_preparation:
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-			progress.is_last_in_act(), plan.maintaining, actions.floor_loot.cells().size())
+			progress.is_last_in_act(), actions.floor_loot.cells().size())
 		hud.hide_result()
 		_sync_music()
 		# 방금 읽은 저장과 같은 상태다.
@@ -394,7 +397,7 @@ func _restart() -> void:
 		if preparation.visible:
 			return
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-			progress.is_last_in_act(), false, actions.floor_loot.cells().size())
+			progress.is_last_in_act(), actions.floor_loot.cells().size())
 		hud.hide_result()
 		_sync_music()
 		return
@@ -514,8 +517,7 @@ func _can_save() -> bool:
 ## 쓰기에 실패하면 이전 저장이 남고 다음 행동이 끝날 때 다시 쓴다. 매 프레임 다시 쓰지 않는다.
 func _autosave(state: Dictionary) -> void:
 	_save_pending = false
-	var sections: Dictionary = CombatSnapshot.capture_sections(state, party_kinds, preparation.visible,
-		preparation.maintaining)
+	var sections: Dictionary = CombatSnapshot.capture_sections(state, party_kinds, preparation.visible)
 	if GameSave.write(progress.act_number(), progress.stage_in_act(), sections) == OK:
 		autosaved.emit()
 

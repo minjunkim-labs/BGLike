@@ -12,8 +12,8 @@ const ABILITY_MODIFIER_KEYS: Array[String] = ["strength_modifier", "agility_modi
 	"intelligence_modifier", "will_modifier", "health_modifier"]
 ## 능력치 6종의 영문 파일 식별자와 대표 색(docs/design/combat/ability.md 3-4, #795). 순서는 Ability와 같다.
 const ABILITY_IDS: Array[String] = ["strength", "agility", "finesse", "intelligence", "will", "health"]
-const ABILITY_COLORS: Array[Color] = [Color("ef4444"), Color("10b981"), Color("fbbf24"),
-	Color("06b6d4"), Color("8b5cf6"), Color("ea0cc1")]
+const ABILITY_COLORS: Array[Color] = [Color("be5a64"), Color("8f8d42"), Color("e5a952"),
+	Color("6fb0a8"), Color("7270c8"), Color("9a72aa")]
 ## 어두운 패널(#121A22) 작은 글씨용 고대비 능력치 색(대비비 7+, #824).
 const ABILITY_TEXT_COLORS: Array[Color] = [Color("ff8a80"), Color("6ee7b7"), Color("fde047"),
 	Color("67e8f9"), Color("c4b5fd"), Color("f472b6")]
@@ -39,8 +39,18 @@ static var _ability_mention_regex: RegEx
 
 const MOVEMENT_PER_TURN: int = 8
 
-const ALLY_COLOR: Color = Color("509be0")
+## 주사위 실패 색과 적 위협 영역 색. 맵 위 편 표시는 TEAM_* 색을 쓴다.
 const ENEMY_COLOR: Color = Color("df6256")
+## 맵 위 HP 막대와 발밑 마름모의 편 색(#1003). 초상 띠와 같은 팔레트 색이다.
+const TEAM_ALLY_COLOR: Color = Color("3b82f6")
+const TEAM_ENEMY_COLOR: Color = Color("ef4444")
+## 발밑 마름모. 칸 윗면(64×32)의 0.3배 크기이고 옅은 면 위에 1px 선을 그린다(#1003).
+## 상수 배열에서 매번 새로 만들어 돌려주므로 부르는 쪽이 모양을 바꿀 수 없다.
+const FOOT_DIAMOND_POINTS: Array[Vector2] = [Vector2(-9, 0), Vector2(0, -4), Vector2(9, 0), Vector2(0, 4)]
+const FOOT_FILL_ALPHA: float = 0.35
+## 아군 그림 재질. 바닥 대비를 맞추려고 밝힐 수 있다(#1003). 지금 lift는 0이라 원본 색 그대로다(#1014). 값은 재질 파일에 있다.
+const ALLY_ART_MATERIAL: Material = preload("res://scenes/combat/art/ally_unit_art.tres")
+const UNIT_ART_MATERIAL: Material = preload("res://scenes/combat/art/pixel_art.tres")
 const OUTLINE_COLOR: Color = Color("202b35")
 const WEAPON_COLOR: Color = Color("f4ead1")
 const HEAL_COLOR: Color = Color("70c76d")
@@ -79,7 +89,8 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1,
-	"honor_recovery_hits": 0, "vine_pull_uses": 1}
+	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
+	"stone_armored": false, "stone_armor_left": 2}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -194,6 +205,14 @@ var stealth_left: int = 1
 var honor_recovery_hits: int = 0
 ## 고사리 갑주 덩굴 끌기의 전투마다 남은 횟수.
 var vine_pull_uses: int = 1
+## 마법사의 막당 마법 슬롯(마법사 문서 「마법 슬롯」). 막 시작에 막당 횟수와 함께 가득 찬다.
+var spell_slots: int = 3
+## 집중의 남은 시전자 턴(마법사 문서 「개미지옥」). 0이면 집중하지 않는다. 자기 턴 시작마다 1씩 줄고 0이 되면 끝난다.
+var concentration_turns: int = 0
+## 돌갑옷(마법사 문서): AC +2. 이 유닛이 이동력을 써서 이동하면 풀린다. 강제 이동으로는 풀리지 않는다.
+var stone_armored: bool = false
+## 마법사 돌갑옷의 전투마다 남은 횟수.
+var stone_armor_left: int = 2
 ## 성스러운 장막의 방어막. 피해를 HP보다 먼저 받고, 자기 턴 시작마다 shield_turns가 준다.
 var shield_points: int = 0:
 	set(value):
@@ -375,8 +394,8 @@ func get_armor_class() -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
 		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
 	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
-	return armor_class
+		armor_class = int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
+	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
 
 
 ## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 5에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
@@ -531,6 +550,11 @@ func overload_threshold() -> int:
 	return get_max_hit_points() / 2
 
 
+## 두더지 발(마법사 패시브): 개미지옥의 이동력 반감·탈출 판정과 기름 장판의 미끌거림을 받지 않는다.
+func has_mole_feet() -> bool:
+	return bool(CombatUnitDefinitions.for_unit(kind, is_ally).get("mole_feet", false))
+
+
 func is_poison_immune() -> bool:
 	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("poison_immune", false))
 
@@ -579,7 +603,7 @@ func begin_stage(restore_act: bool) -> void:
 	refill_turn_resources()
 
 
-## 방어막과 전투의 함성. 전투 전환과 전투 불능에서 지운다.
+## 방어막·전투의 함성·산만함·돌갑옷. 전투 전환과 전투 불능에서 지운다.
 func clear_unit_effects() -> void:
 	shield_points = 0
 	shield_turns = 0
@@ -589,6 +613,7 @@ func clear_unit_effects() -> void:
 	distracted_turns = 0
 	distracted_source = null
 	honor_recovery_hits = 0
+	stone_armored = false
 
 
 ## 그 종류(아이템 id)의 물약 칸 수.
@@ -668,7 +693,11 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 		var optional: Variant = data[field]
 		if typeof(optional) != typeof(OPTIONAL_FIELDS[field]) or optional is int and (optional < 0 or optional > SAVED_INT_LIMIT):
 			return false
-	if data.get("arrow_barrage_left", 1) > 1:
+	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS
+			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
+			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
+			or data.get("stone_armor_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_armor"]
+			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
@@ -736,7 +765,7 @@ func _ready() -> void:
 	_sprite.centered = false
 	_sprite.offset = Vector2(-32, -56)
 	_sprite.scale = Vector2.ONE * 0.5
-	_sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+	_sprite.material = art_material()
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
 	var unit_id: String = get_art_id()
@@ -766,7 +795,7 @@ func _ready() -> void:
 	add_child(_silhouette)
 	_status_icon_layer = Node2D.new()
 	_status_icon_layer.name = "StatusIcons"
-	_status_icon_layer.material = _sprite.material
+	_status_icon_layer.material = UNIT_ART_MATERIAL
 	_status_icon_layer.draw.connect(_draw_status_icons)
 	add_child(_status_icon_layer)
 	_status_text_layer = Node2D.new()
@@ -822,10 +851,25 @@ func face_toward(destination: Vector2) -> void:
 		queue_redraw()
 
 
+## 유닛 그림 재질. 아군은 밝기 조절이 가능한 재질을 쓴다(#1003). 잔상도 같은 재질로 그린다.
+func art_material() -> Material:
+	return ALLY_ART_MATERIAL if is_ally else UNIT_ART_MATERIAL
+
+
+## 발밑 마름모 꼭짓점(#1003). 가려진 유닛 표식(CombatMap)도 같은 모양을 쓴다.
+static func foot_diamond() -> PackedVector2Array:
+	return PackedVector2Array(FOOT_DIAMOND_POINTS)
+
+
+## 맵 위 HP 막대와 발밑 마름모의 색(#1003).
+func get_team_color() -> Color:
+	return TEAM_ALLY_COLOR if is_ally else TEAM_ENEMY_COLOR
+
+
 func _draw() -> void:
 	_silhouette.visible = is_occluded or is_selected or is_previewed
 	var edge: Color = Color("f4cf69") if is_selected else (
-		Color("f4ead1") if is_previewed else (ALLY_COLOR if is_ally else ENEMY_COLOR))
+		Color("f4ead1") if is_previewed else get_team_color())
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("outline_color", edge)
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("fill_alpha", 0.22 if is_occluded else 0.0)
 	_silhouette.position = Vector2(0, floor_offset_y + body_offset_y) + recoil_offset
@@ -837,13 +881,15 @@ func _draw() -> void:
 	var status_y: float = get_status_label_y()
 	draw_rect(Rect2(-9, status_y + 4, 18, 4), OUTLINE_COLOR)
 	var fractions: Vector2 = get_bar_fractions()
-	draw_rect(Rect2(-8, status_y + 5, 16.0 * fractions.x, 2), HEAL_COLOR)
+	draw_rect(Rect2(-8, status_y + 5, 16.0 * fractions.x, 2), get_team_color())
 	if shield_points > 0:
 		draw_rect(Rect2(-8 + 16.0 * fractions.x, status_y + 5, 16.0 * fractions.y, 2), SHIELD_COLOR)
 	_status_icon_layer.queue_redraw()
 	_status_text_layer.queue_redraw()
-	draw_polyline(PackedVector2Array([Vector2(-9, 0), Vector2(0, 4), Vector2(9, 0)]),
-		ALLY_COLOR if is_ally else ENEMY_COLOR)
+	var team: Color = get_team_color()
+	var diamond: PackedVector2Array = foot_diamond()
+	draw_colored_polygon(diamond, Color(team, FOOT_FILL_ALPHA))
+	draw_polyline(diamond + PackedVector2Array([diamond[0]]), team)
 	draw_set_transform(Vector2.ZERO)
 
 
