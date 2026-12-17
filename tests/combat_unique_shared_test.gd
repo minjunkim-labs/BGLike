@@ -68,9 +68,9 @@ func _run() -> void:
 		"마지막 아군도 패배보다 먼저 최대 HP의 절반으로 부활한다.")
 	_check(warrior.status_effects.is_empty() and not warrior.is_stunned and not warrior.fallen,
 		"부활은 화상과 독을 제거한다.")
-	_check(loot.describe(warrior.armor).contains("사용됨") and not loot.icon_path(armor).is_empty()
+	_check(loot.describe(warrior.armor).contains("사용됨") and loot.icon_path(warrior.armor).get_file() == "ninth_life_used.png"
 		and not logs.filter(func(line: String) -> bool: return "부활" in line).is_empty(),
-		"사용됨 설명과 임시 아이콘, 부활 로그가 있다.")
+		"사용됨 설명과 사용된 아이콘, 부활 로그가 있다.")
 	var hud: CombatTurnHud = battle.hud
 	hud.show_unit(warrior)
 	_check("아홉 번째 목숨 · 사용됨" in hud.status_text(),

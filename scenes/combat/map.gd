@@ -3,6 +3,8 @@ extends TileMapLayer
 ## 바닥 높이의 표시 위치와 필드 입력을 같은 좌표로 변환한다.
 
 var revision: int = 0
+## 지형·소품 색을 고르는 막 번호(#1041). 2막·3막은 art/terrain/actN/·art/props/actN/의 색 변형을 쓴다.
+var art_act: int = 1
 var _animating_prop: CombatGrid.Prop
 var _animation_marker: Node2D
 var _prop_effects: Array[Node2D] = []
@@ -93,8 +95,19 @@ static func art_foot_offset(id: String) -> float:
 	return ART_FOOT_OFFSETS.get(id, DEFAULT_ART_FOOT)
 
 
-func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = null) -> void:
+## 막의 색 변형이 있으면 그 경로를, 없으면 1막 원본 경로를 돌려준다. relative는 "props/tree.png" 꼴이다(#1041).
+static func act_art_path(relative: String, act: int) -> String:
+	var base: String = "res://scenes/combat/art/"
+	if act > 1:
+		var variant: String = base + relative.get_base_dir() + "/act%d/" % act + relative.get_file()
+		if ResourceLoader.exists(variant):
+			return variant
+	return base + relative
+
+
+func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = null, act: int = 1) -> void:
 	revision += 1
+	art_act = act
 	_body_occluded.clear()
 	# Tween의 완료 대기를 끊지 않는다. 이전 호출은 깨어난 뒤 세대가 다르면 정리만 한다.
 	if is_instance_valid(_animation_marker):
@@ -123,6 +136,9 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	_blocked_markers.clear()
 	_height_edges.clear()
 	tile_set = floors.duplicate(true) as TileSet
+	if act > 1:
+		var floor_source: TileSetAtlasSource = tile_set.get_source(0) as TileSetAtlasSource
+		floor_source.texture = load(act_art_path("terrain/floor_tiles.png", act)) as Texture2D
 	var sources: Dictionary[int, int] = {}
 	for y: int in range(grid.map_size.y):
 		for x: int in range(grid.map_size.x):
@@ -691,7 +707,7 @@ func _art_marker(cell: Vector2i, id: String, foot: float = INF) -> Node2D:
 	marker.position = map_to_local(cell)
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.name = "Sprite"
-	sprite.texture = load("res://scenes/combat/art/props/%s.png" % id) as Texture2D
+	sprite.texture = load(act_art_path("props/%s.png" % id, art_act)) as Texture2D
 	sprite.centered = false
 	sprite.offset = Vector2(-sprite.texture.get_width() / 2.0, -sprite.texture.get_height() + 8)
 	sprite.scale = Vector2.ONE * 0.5
@@ -844,9 +860,11 @@ func _add_height_source(height: int) -> int:
 	var rise: int = height * size.y / 2
 	var foundation: int = 16 if height >= 0 else 0
 	var floor_texture: Texture2D = (tile_set.get_source(0) as TileSetAtlasSource).texture
-	var key: String = str(floor_texture.resource_path if floor_texture.resource_path else floor_texture.get_instance_id(), size, height)
+	var wall_texture: Texture2D = load(act_art_path("terrain/wall.png", art_act)) as Texture2D
+	var key: String = str(floor_texture.resource_path if floor_texture.resource_path else floor_texture.get_instance_id(),
+			wall_texture.resource_path, size, height)
 	if not _height_art.has(key):
-		_height_art[key] = _height_art_for(floor_texture, size, rise, foundation)
+		_height_art[key] = _height_art_for(floor_texture, wall_texture, size, rise, foundation)
 	var art: Array = _height_art[key]
 	var source: TileSetAtlasSource = TileSetAtlasSource.new()
 	source.use_texture_padding = false
@@ -861,10 +879,11 @@ func _add_height_source(height: int) -> int:
 
 
 ## 높이 하나의 벽 옆면을 칠한 그림에서 타일 재질과 축소 텍스처를 만든다. [재질, 텍스처, 그림 높이]를 돌려준다.
-static func _height_art_for(floor_texture: Texture2D, size: Vector2i, rise: int, foundation: int) -> Array:
+static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, size: Vector2i, rise: int,
+		foundation: int) -> Array:
 	var floor_image: Image = floor_texture.get_image()
 	floor_image.convert(Image.FORMAT_RGBA8)
-	var wall: Image = preload("res://scenes/combat/art/terrain/wall.png").get_image()
+	var wall: Image = wall_texture.get_image()
 	var image: Image = Image.create(size.x * 8, size.y + absi(rise) + foundation, false, Image.FORMAT_RGBA8)
 	for index: int in range(8):
 		var left: int = index * size.x
