@@ -211,7 +211,8 @@ func _on_reflex_previewed(cell: Vector2i) -> void:
 	var path: Array[Vector2i] = []
 	if cell != Vector2i(-1, -1):
 		path.append(cell)
-	map.show_movement(actions.pending_cells, [], path, actions.pending_reactor.cell)
+	map.show_movement(actions.pending_cells, [], path, actions.pending_reactor.cell, [], [],
+		actions.pending_reactor)
 
 
 func _exit_tree() -> void:
@@ -262,6 +263,8 @@ func start_battle() -> void:
 	# 시작 전 정비 화면에서 장비가 바뀌면 최대 이동이 달라진다. 아직 아무 행동도 없었으므로 다시 채운다(3-3).
 	for unit: CombatUnit in party:
 		unit.refill_turn_resources()
+	# 시작 전에 붙어 선 전사와 아군은 이미 켜진 상태로 기록해, 시작할 때 팔랑크스 팝업을 띄우지 않는다.
+	presentation.refresh_phalanx()
 	waiting_for_start = false
 	_save_pending = true
 	get_viewport().gui_release_focus()
@@ -1086,8 +1089,14 @@ func _update_turn_ui() -> void:
 	movement_cells.assign(preview.movement_cells)
 	attack_reach_cells.assign(preview.attack_reach_cells)
 	action_range_cells.assign(preview.action_range_cells)
+	# 경로는 움직일 유닛의 칸에서 시작한다. 돌썰매처럼 다른 아군을 옮길 때도 그 유닛의 잔상을 세운다.
+	var ghost: CombatUnit = null
+	if not preview.path.is_empty():
+		ghost = actions.grid.unit_at(preview.origin)
+		if ghost == null:
+			ghost = turns.current_unit
 	map.show_movement(preview.movement_cells, preview.attack_reach_cells, preview.path, preview.origin,
-		preview.warning_cells, preview.action_range_cells)
+		preview.warning_cells, preview.action_range_cells, ghost)
 	map.show_grounds(actions.get_grounds())
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)
@@ -1095,6 +1104,8 @@ func _update_turn_ui() -> void:
 	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
 	if not actions.busy:
 		_refresh_threat()
+		# 이동 중 지나가는 칸이 아니라 행동이 끝난 자리로 팔랑크스 켜짐을 판정한다(#1024).
+		presentation.refresh_phalanx()
 	_refresh_turn_tile()
 	_refresh_camera_follow()
 	map.reveal_units(units)
