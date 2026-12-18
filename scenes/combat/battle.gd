@@ -211,7 +211,8 @@ func _on_reflex_previewed(cell: Vector2i) -> void:
 	var path: Array[Vector2i] = []
 	if cell != Vector2i(-1, -1):
 		path.append(cell)
-	map.show_movement(actions.pending_cells, [], path, actions.pending_reactor.cell)
+	map.show_movement(actions.pending_cells, [], path, actions.pending_reactor.cell, [], [],
+		actions.pending_reactor)
 
 
 func _exit_tree() -> void:
@@ -1088,8 +1089,14 @@ func _update_turn_ui() -> void:
 	movement_cells.assign(preview.movement_cells)
 	attack_reach_cells.assign(preview.attack_reach_cells)
 	action_range_cells.assign(preview.action_range_cells)
+	# 경로는 움직일 유닛의 칸에서 시작한다. 돌썰매처럼 다른 아군을 옮길 때도 그 유닛의 잔상을 세운다.
+	var ghost: CombatUnit = null
+	if not preview.path.is_empty():
+		ghost = actions.grid.unit_at(preview.origin)
+		if ghost == null:
+			ghost = turns.current_unit
 	map.show_movement(preview.movement_cells, preview.attack_reach_cells, preview.path, preview.origin,
-		preview.warning_cells, preview.action_range_cells)
+		preview.warning_cells, preview.action_range_cells, ghost)
 	map.show_grounds(actions.get_grounds())
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)

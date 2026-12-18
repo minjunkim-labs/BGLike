@@ -60,12 +60,18 @@ const CORNER_LENGTH: float = 0.25
 const MOVE_OVERLAY_COLOR: Color = Color(0.22, 0.56, 0.92, 0.1)
 const ACTION_RANGE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.12)
 const REACH_OUTLINE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.85)
-## 이동 미리보기 경로 색(#824): y_sort 가림을 피하려고 z_index를 올리고 어두운 외곽선 + 밝은 실선 + 도착 화살표로 그린다.
-const PATH_OUTLINE_COLOR: Color = Color(0.07, 0.05, 0.09, 0.92)
-const PATH_LINE_COLOR: Color = Color("fff3c4")
-const PATH_LINE_WIDTH: float = 2.0
-const PATH_OUTLINE_WIDTH: float = 4.0
-const PATH_Z_INDEX: int = 2
+## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
+## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
+const PATH_COLOR: Color = Color("f2e9d8")
+const PATH_EDGE_COLOR: Color = Color(Color("20222e"), 0.85)
+## 띠 반폭. 이웃 칸으로 가는 벡터 기준 비율이다(세로로 약 3논리 px).
+const PATH_HALF_WIDTH: float = 0.1
+## 출발 칸에서는 발밑을 비우고 이 비율부터 그린다.
+const PATH_START: float = 0.18
+## 높이를 오를 때 아래 칸 쪽으로 기울이는 비율. 아래 칸의 띠도 여기서 멈춘다.
+const PATH_RAMP: float = 0.22
+const PATH_DEST_INSET: float = 4.0
+const PATH_GHOST_ALPHA: float = 0.45
 ## 이동 경로의 기회 공격 사전 경고 아이콘 색(#733).
 const OPPORTUNITY_WARNING_BG: Color = Color(0.16, 0.06, 0.05, 0.92)
 const OPPORTUNITY_WARNING_BORDER: Color = Color("ff5a36")
@@ -393,7 +399,7 @@ func _contains_sides(cell: Vector2i, point: Vector2) -> bool:
 
 func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		path: Array[Vector2i], origin: Vector2i, warning_cells: Array[Vector2i] = [],
-		action_cells: Array[Vector2i] = []) -> void:
+		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null) -> void:
 	for overlay: Node2D in _overlays:
 		overlay.free()
 	_overlays.clear()
@@ -410,53 +416,7 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 	for cell: Vector2i in action_cells:
 		_add_tile_overlay(cell, half, ACTION_RANGE_COLOR, action_edge, true)
 	if not path.is_empty():
-		var points: PackedVector2Array = PackedVector2Array([map_to_surface(origin)])
-		for cell: Vector2i in path:
-			points.append(map_to_surface(cell))
-		var path_root: Node2D = Node2D.new()
-		path_root.name = "MovementPath"
-		path_root.z_index = PATH_Z_INDEX
-		var outline: Line2D = Line2D.new()
-		outline.name = "Outline"
-		outline.points = points
-		outline.width = PATH_OUTLINE_WIDTH
-		outline.default_color = PATH_OUTLINE_COLOR
-		outline.joint_mode = Line2D.LINE_JOINT_ROUND
-		outline.begin_cap_mode = Line2D.LINE_CAP_ROUND
-		outline.end_cap_mode = Line2D.LINE_CAP_ROUND
-		path_root.add_child(outline)
-		var fill: Line2D = Line2D.new()
-		fill.name = "Line"
-		fill.points = points
-		fill.width = PATH_LINE_WIDTH
-		fill.default_color = PATH_LINE_COLOR
-		fill.joint_mode = Line2D.LINE_JOINT_ROUND
-		fill.begin_cap_mode = Line2D.LINE_CAP_ROUND
-		fill.end_cap_mode = Line2D.LINE_CAP_ROUND
-		path_root.add_child(fill)
-		var tip: Vector2 = points[-1]
-		var prev_pt: Vector2 = points[-2]
-		var dir: Vector2 = (tip - prev_pt).normalized()
-		if dir != Vector2.ZERO:
-			var perp: Vector2 = dir.orthogonal()
-			var head: Node2D = Node2D.new()
-			head.name = "ArrowHead"
-			head.draw.connect(func() -> void:
-				var outer: PackedVector2Array = PackedVector2Array([
-					tip + dir * 2.0,
-					tip - dir * 5.5 + perp * 4.5,
-					tip - dir * 5.5 - perp * 4.5,
-				])
-				var inner: PackedVector2Array = PackedVector2Array([
-					tip + dir * 0.5,
-					tip - dir * 4.5 + perp * 3.0,
-					tip - dir * 4.5 - perp * 3.0,
-				])
-				head.draw_colored_polygon(outer, PATH_OUTLINE_COLOR)
-				head.draw_colored_polygon(inner, PATH_LINE_COLOR))
-			path_root.add_child(head)
-		add_child(path_root)
-		_overlays.append(path_root)
+		_add_floor_path(origin, path, ghost)
 	var warned: Array[Vector2i] = []
 	for cell: Vector2i in warning_cells:
 		if cell in warned:
@@ -953,3 +913,122 @@ static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, s
 	var proxy: Image = image.duplicate()
 	proxy.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_NEAREST)
 	return [detail, ImageTexture.create_from_image(proxy), image.get_height()]
+
+
+## 경로를 칸마다 조각 하나로 바닥에 그린다. 조각은 그 칸 위치에 두어 유닛과 함께 y 정렬된다.
+## 도착 칸 조각은 이름이 MovementPath이고 칸 테두리와 유닛 잔상을 함께 그린다.
+func _add_floor_path(origin: Vector2i, path: Array[Vector2i], ghost: CombatUnit) -> void:
+	var cells: Array[Vector2i] = [origin]
+	cells.append_array(path)
+	var last: int = cells.size() - 1
+	for k: int in range(cells.size()):
+		var cell: Vector2i = cells[k]
+		var piece: Node2D = Node2D.new()
+		piece.name = "MovementPath" if k == last else "MovementPathStep%d" % k
+		piece.position = map_to_local(cell)
+		var surface: Vector2 = (map_to_surface(cell) - piece.position).round()
+		var pixels: Dictionary[Vector2i, bool] = {}
+		var neighbours: Array[Vector2i] = []
+		if k > 0:
+			neighbours.append(cells[k - 1])
+		if k < last:
+			neighbours.append(cells[k + 1])
+		for nb: Vector2i in neighbours:
+			_add_path_segment(cell, nb, surface, PATH_START if k == 0 else 0.0, pixels)
+		if k == last:
+			_add_path_destination(surface, pixels)
+			if ghost != null:
+				piece.add_child(_path_ghost(ghost, surface))
+		piece.draw.connect(func() -> void:
+			for p: Vector2i in pixels:
+				var below: Vector2i = p + Vector2i.DOWN
+				if not pixels.has(below):
+					piece.draw_rect(Rect2(Vector2(below), Vector2.ONE), PATH_EDGE_COLOR)
+			for p: Vector2i in pixels:
+				piece.draw_rect(Rect2(Vector2(p), Vector2.ONE), PATH_COLOR))
+		add_child(piece)
+		_overlays.append(piece)
+
+
+## cell에서 이웃 칸 경계까지의 반 칸 띠. 이웃이 낮고 벽면이 보이면(이웃이 화면 앞쪽) 벽을 비스듬히
+## 내려가는 경사를 이 칸 조각에 그리고, 이웃이 높으면 그쪽 경사가 닿는 곳에서 띠를 멈춘다.
+func _add_path_segment(cell: Vector2i, nb: Vector2i, surface: Vector2, start: float,
+		pixels: Dictionary[Vector2i, bool]) -> void:
+	var u: Vector2 = map_to_local(nb) - map_to_local(cell)
+	var v: Vector2 = Vector2(u.x, -u.y) if signf(u.x) == signf(u.y) else Vector2(-u.x, u.y)
+	var w: float = PATH_HALF_WIDTH
+	var here_h: int = _height_of(cell)
+	var there_h: int = _height_of(nb)
+	var end: float = 0.5
+	if there_h > here_h and u.y < 0.0:
+		end = 0.5 - PATH_RAMP
+	_raster_polygon(PackedVector2Array([
+		surface + u * start + v * w, surface + u * end + v * w,
+		surface + u * end - v * w, surface + u * start - v * w]), pixels)
+	if there_h > here_h and u.y < 0.0:
+		# 경사는 앞쪽 낮은 칸 조각이 그린다. 뒤쪽 높은 칸 조각은 앞 칸 바닥보다 먼저 그려져 경사 끝이 가려진다.
+		var top: Vector2 = (map_to_surface(nb) - map_to_local(cell)).round() - u * 0.5
+		var bottom: Vector2 = surface + u * end
+		_raster_polygon(PackedVector2Array([
+			top + v * w, bottom + v * w, bottom - v * w, top - v * w]), pixels)
+
+
+func _add_path_destination(surface: Vector2, pixels: Dictionary[Vector2i, bool]) -> void:
+	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+	var ring: Array[Vector2i] = [
+		Vector2i(surface + Vector2(0, -half.y + PATH_DEST_INSET / 2.0)),
+		Vector2i(surface + Vector2(half.x - PATH_DEST_INSET, 0)),
+		Vector2i(surface + Vector2(0, half.y - PATH_DEST_INSET / 2.0)),
+		Vector2i(surface + Vector2(-half.x + PATH_DEST_INSET, 0))]
+	for i: int in range(ring.size()):
+		_raster_line(ring[i], ring[(i + 1) % ring.size()], pixels)
+
+
+## 도착 칸에 선 모습. 유닛 스프라이트와 같은 프레임·재질·기준점·배율로 반투명하게 세운다.
+func _path_ghost(unit: CombatUnit, surface: Vector2) -> Sprite2D:
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.name = "Ghost"
+	sprite.texture = unit.current_frame_texture()
+	sprite.material = unit.art_material()
+	sprite.centered = false
+	sprite.offset = Vector2(-32, -56)
+	sprite.scale = Vector2.ONE * 0.5
+	sprite.position = surface
+	sprite.modulate = Color(1, 1, 1, PATH_GHOST_ALPHA)
+	return sprite
+
+
+func _height_of(cell: Vector2i) -> int:
+	return grid.height_at(cell) if grid != null else 0
+
+
+## 안티앨리어싱 없이 텍셀 단위로 선을 찍는다(브레젠험).
+static func _raster_line(a: Vector2i, b: Vector2i, pixels: Dictionary[Vector2i, bool]) -> void:
+	var dx: int = absi(b.x - a.x)
+	var dy: int = -absi(b.y - a.y)
+	var sx: int = 1 if a.x < b.x else -1
+	var sy: int = 1 if a.y < b.y else -1
+	var err: int = dx + dy
+	var p: Vector2i = a
+	while true:
+		pixels[p] = true
+		if p == b:
+			break
+		var e2: int = 2 * err
+		if e2 >= dy:
+			err += dy
+			p.x += sx
+		if e2 <= dx:
+			err += dx
+			p.y += sy
+
+
+## 텍셀 중심이 다각형 안에 있는 칸만 찍는다.
+static func _raster_polygon(poly: PackedVector2Array, pixels: Dictionary[Vector2i, bool]) -> void:
+	var r: Rect2 = Rect2(poly[0], Vector2.ZERO)
+	for pt: Vector2 in poly:
+		r = r.expand(pt)
+	for y: int in range(floori(r.position.y), ceili(r.end.y) + 1):
+		for x: int in range(floori(r.position.x), ceili(r.end.x) + 1):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), poly):
+				pixels[Vector2i(x, y)] = true
