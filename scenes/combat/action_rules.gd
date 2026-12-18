@@ -337,7 +337,7 @@ const ICON_PATH: String = "res://scenes/combat/art/icons/skills/%s.png"
 const ITEM_ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 ## #362: 스킬과 정비 아이템 그림의 표시 크기(논리 px). 버튼·칸의 입력 영역은 각 화면이 따로 유지한다.
 const ICON_SIZE: int = 24
-## 패시브 칸의 아이콘은 32px 원본을 0.5배로 써 16 논리px다(#517). 칸 크기 22×34를 그대로 둔다.
+## 패시브 칸의 아이콘은 32px 원본을 0.5배로 써 16 논리px다(#517). 칸 크기는 #910부터 28×28이다.
 const PASSIVE_ICON_SIZE: int = 16
 const PASSIVE_ICON_PATH: String = "res://scenes/combat/art/icons/passives/%s.png"
 

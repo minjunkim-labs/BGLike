@@ -86,6 +86,7 @@
 | [agents/review.md](agents/review.md) | 독립 리뷰 절차 |
 | [agents/issue-tracker.md](agents/issue-tracker.md) | 이슈 운영 규칙 |
 | [agents/triage-labels.md](agents/triage-labels.md) | 분류 라벨 |
+| [agents/ops.md](agents/ops.md) | 운영 도구와 관측 |
 
 ### 3-4. 일정 (`planning/`)
 
@@ -97,10 +98,10 @@
 | [dev-request-warrior-unique.md](planning/dev-request-warrior-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-archer-unique.md](planning/dev-request-archer-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-shared-unique.md](planning/dev-request-shared-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
-| [dev-request-drop-rules.md](planning/dev-request-drop-rules.md) | 현역 (확정) | 구현·기획 검수가 끝나면 |
-| [dev-request-party-select.md](planning/dev-request-party-select.md) | 현역 (전달 전 초안) | 구현·기획 검수가 끝나면 |
+| [dev-request-drop-rules.md](planning/dev-request-drop-rules.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
+| [dev-request-party-select.md](planning/dev-request-party-select.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-mage-sprite.md](planning/dev-request-mage-sprite.md) | 현역 (전달, 작업 지시서) | 도트를 받고 검수가 끝나면 |
-| [dev-request-mage-sheet.md](planning/dev-request-mage-sheet.md) | 현역 (초안) | 구현·기획 검수가 끝나면 |
+| [dev-request-mage-sheet.md](planning/dev-request-mage-sheet.md) | 현역 (일부 구현, 돌멩이 요정만 구현 전) | 구현·기획 검수가 끝나면 |
 
 ### 3-5. 이미지
 
