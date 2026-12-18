@@ -4,6 +4,8 @@ extends SceneTree
 ## 마법사 3단계(#949): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리), 집중(막는 것·끝나는 때), 저장.
 ## 돌갑옷(#951): 보조 행동·전투마다 2회, 아군(본인 포함) AC +2, 중첩 없음, 스스로 이동하면 해제·강제 이동은 유지, 저장.
 ## 갈라진 대지(#953): 조준·방향, 슬롯, 낭떠러지 칸(오브젝트 제외), 선 위 유닛 밀어내기·선 끊김, 집중 끝 복구, 개미지옥과 배타, 저장.
+## 바위 썰매(#954): 행동·마법 슬롯 1, 아군(본인 포함)·거리 제한 없음, 걸어서 5칸 안의 빈 칸, 이동력·기회 공격·장판 이탈 판정 없음,
+## 돌갑옷 유지, 본인에게 써도 집중 없음, 대상·목적지 두 단계 조준.
 ## 4단계(#950): 두더지 발(개미지옥·기름 장판의 이동 제약 면제, 명중 불리는 받음).
 
 class Fixture extends RefCounted:
@@ -100,6 +102,10 @@ func _run() -> void:
 	await _test_fissure_revert()
 	_test_fissure_save()
 	_test_fissure_snapshot_round_trip()
+	_test_rock_sled_aim()
+	await _test_rock_sled_cast()
+	await _test_rock_sled_grounds()
+	_test_rock_sled_preview()
 	for unit: CombatUnit in _created:
 		unit.free()
 	var dice_problems: Array[String] = ScriptedDice.finish()
@@ -1131,3 +1137,143 @@ func _test_fissure_snapshot_round_trip() -> void:
 		func(_saved: Dictionary) -> CombatUnit: return null, func() -> void: pass)
 	_check(r.units[0].concentration_turns == 3 and r.units[0].spell_slots == 2 and _fissures(r).size() == 3
 		and r.actions.grid.pits.size() == 3, "이어하기 복원 뒤 집중·슬롯·낭떠러지가 같음")
+
+
+## 바위 썰매 조준: 행동·마법 슬롯 1, 고를 수 있는 칸은 살아 있는 아군(본인 포함)뿐, 목적지는 걸어서 5칸 안의 빈 칸.
+func _test_rock_sled_aim() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	_check(CombatActionRules.belongs_to(mage, "rock_sled") and not CombatActionRules.belongs_to(warrior, "rock_sled"),
+		"바위 썰매는 마법사 스킬")
+	_check(CombatActionRules.resource_of("rock_sled") == CombatUnit.TurnResource.ACTION
+		and CombatActionRules.uses_left(mage, "rock_sled") == CombatActionRules.SPELL_SLOTS, "행동, 마법 슬롯을 씀")
+	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "rock_sled")
+	_check(cells.size() == 2 and Vector2i(3, 4) in cells and Vector2i(3, 7) in cells, "고를 수 있는 칸은 본인과 아군뿐: " + str(cells))
+	var far: Array[Vector2i] = f.actions.rock_sled_destinations(warrior)
+	_check(Vector2i(8, 7) in far and Vector2i(9, 7) not in far and Vector2i(3, 7) not in far, "걸어서 5칸까지, 제자리는 빠짐")
+	_check(Vector2i(3, 4) not in far and Vector2i(3, 3) not in far, "다른 유닛 칸은 지나가거나 멈출 수 없음")
+	f.actions.grid.heights[Vector2i(4, 7)] = 2
+	var walled: Array[Vector2i] = f.actions.rock_sled_destinations(warrior)
+	_check(Vector2i(4, 7) not in walled and Vector2i(8, 7) not in walled and Vector2i(7, 8) in walled,
+		"높이 차 2인 칸은 오르지 못하고 돌아가는 길로 5칸을 셈")
+	for side: Vector2i in [Vector2i(2, 7), Vector2i(4, 7), Vector2i(3, 6), Vector2i(3, 8)]:
+		f.actions.grid.heights[side] = 2
+	_check(f.actions.rock_sled_destinations(warrior).is_empty()
+		and Vector2i(3, 7) not in f.actions.aim_cells(mage, "rock_sled")
+		and Vector2i(3, 4) in f.actions.aim_cells(mage, "rock_sled"), "갈 칸이 없는 아군은 고를 수 없음")
+	f.actions.grid.heights.clear()
+	var g: Fixture = _fixture()
+	g.units[0].concentration_turns = 1
+	_check(not g.actions.can_use(g.units[0], "rock_sled")
+		and g.actions.unavailable_reason(g.units[0], "rock_sled") == "집중 중에는 쓸 수 없음", "집중 중에는 쓸 수 없음")
+	var h: Fixture = _fixture()
+	h.units[0].spell_slots = 0
+	_check(not h.actions.can_use(h.units[0], "rock_sled")
+		and h.actions.unavailable_reason(h.units[0], "rock_sled") == "마법 슬롯을 모두 씀", "슬롯이 없으면 쓸 수 없음")
+	var w: Fixture = _fixture()
+	w.actions.grid.water_cells.append(w.units[0].cell)
+	_check(w.actions.aim_cells(w.units[0], "rock_sled").is_empty() and not w.actions.can_use(w.units[0], "rock_sled"),
+		"마법사가 물 위에 있으면 쓸 수 없음")
+	_check("거리 제한 없음" in CombatActionRules.range_text(mage, "rock_sled"), "호버 사거리 줄")
+
+
+## 바위 썰매 실행: 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥 탈출 판정 없이 옮기며, 돌갑옷은 남는다.
+## 마법사 본인에게 써도 집중을 시작하지 않는다.
+func _test_rock_sled_cast() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	var enemy: CombatUnit = f.units[2]
+	enemy.cell = Vector2i(2, 7)
+	warrior.stone_armored = true
+	f.actions.grounds.place_antlion(mage, Vector2i(3, 7))
+	var steps: int = warrior.movement_left
+	f.actions.dice = _dice([], [])
+	var command: CombatActions.Command = CombatActions.Command.new()
+	command.kind = CombatActions.Command.Kind.AIM
+	command.action = "rock_sled"
+	command.cell = Vector2i(3, 7)
+	command.destination = Vector2i(6, 8)
+	_check(await f.actions.execute_command(mage, command) and warrior.cell == Vector2i(6, 8), "아군을 목적지로 옮김")
+	_check(warrior.movement_left == steps and warrior.stone_armored, "대상의 이동력은 그대로이고 돌갑옷도 남음")
+	_check(enemy.reaction_left == 1 and warrior.hit_points == warrior.get_max_hit_points(), "인접한 적의 기회 공격 없음")
+	_check(not f.logs.any(func(line: String) -> bool: return "탈출" in line), "개미지옥 탈출 판정 없음")
+	_check(mage.action_left == 0 and mage.spell_slots == CombatActionRules.SPELL_SLOTS - 1 and mage.concentration_turns == 0,
+		"행동 1과 마법 슬롯 1을 쓰고 집중은 시작하지 않음")
+	_check(f.logs.any(func(line: String) -> bool: return "바위 썰매" in line and "마법 슬롯 2칸 남음" in line), "로그에 남은 슬롯")
+	_check(not f.actions.can_use(mage, "rock_sled"), "행동을 써서 이번 턴에는 다시 못 씀")
+	_check(not await f.actions.rock_sled(mage, Vector2i(6, 8), Vector2i(6, 9)), "행동이 없으면 실행하지 않음")
+	var g: Fixture = _fixture()
+	var self_mage: CombatUnit = g.units[0]
+	var walk: int = self_mage.movement_left
+	g.actions.dice = _dice([], [])
+	_check(not await g.actions.rock_sled(self_mage, Vector2i(3, 4), Vector2i(9, 9)), "5칸 밖 목적지는 거부")
+	_check(not await g.actions.rock_sled(self_mage, Vector2i(5, 4), Vector2i(5, 5)), "적은 옮길 수 없음")
+	_check(await g.actions.rock_sled(self_mage, Vector2i(3, 4), Vector2i(1, 3)) and self_mage.cell == Vector2i(1, 3)
+		and self_mage.movement_left == walk and self_mage.concentration_turns == 0,
+		"본인에게 쓰면 이동력 소모·집중 없이 옮겨짐")
+
+
+## 바위 썰매와 기름: 출발 칸·지나는 칸·도착 칸 모두 미끌거림을 굴리지 않는다.
+func _test_rock_sled_grounds() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	_check(f.actions.create_oil(mage, Vector2i(3, 8)) and f.actions.grounds.oil_at(Vector2i(3, 7)) != null
+		and f.actions.grounds.oil_at(Vector2i(3, 9)) != null, "출발 칸과 도착 칸에 기름")
+	f.actions.dice = _dice([], [])
+	_check(await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9)) and warrior.cell == Vector2i(3, 9)
+		and not warrior.fallen and not warrior.oil_slipped, "기름 칸을 떠나고 들어가도 미끌거림 없음")
+	_check(not f.logs.any(func(line: String) -> bool: return "미끌거림" in line), "미끌거림 굴림 로그 없음")
+	# 개발 결정(#954): 도착 칸의 불 장판은 다른 이동처럼 적용하고, 넘어진 대상은 넘어진 채로 옮긴다.
+	f = _fixture()
+	mage = f.units[0]
+	warrior = f.units[1]
+	f.actions.status_clock.apply_fallen(warrior)
+	_check(f.actions.create_ground(mage, Vector2i(3, 9), "burn"), "도착 칸에 불 장판")
+	f.actions.dice = _dice([], []).then_seeded()
+	_check(await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9)) and warrior.cell == Vector2i(3, 9)
+		and warrior.get_status_count("burn") > 0 and warrior.fallen, "불 칸 도착은 화상, 넘어짐은 그대로")
+	# 시전 알림을 받은 쪽이 전투를 다시 시작하면 옛 경로로 대상을 옮기지 않는다.
+	f = _fixture()
+	mage = f.units[0]
+	warrior = f.units[1]
+	var reset: Array[bool] = [false]
+	var callback: Callable = func() -> void:
+		if reset[0]:
+			return
+		reset[0] = true
+		f.actions.initialize(f.units, f.turns)
+		warrior.cell = Vector2i(8, 8)
+	f.actions.changed.connect(callback)
+	f.actions.dice = _dice([], [])
+	await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9))
+	f.actions.changed.disconnect(callback)
+	_check(reset[0] and warrior.cell == Vector2i(8, 8), "새 전투가 시작되면 옛 경로로 옮기지 않음: %s" % warrior.cell)
+
+
+## 바위 썰매 조준 흐름: 아군 칸 → 목적지 칸(길 미리보기) → 같은 목적지를 다시 누르면 명령.
+func _test_rock_sled_preview() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "rock_sled")
+	var idle: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check("옮길 아군" in idle.target_note and Vector2i(3, 7) in idle.action_range_cells, "고르기 전에는 사용법과 아군 칸: " + idle.target_note)
+	_check(selection.choose_aim(mage, f.actions, Vector2i(5, 4)).is_empty(), "적 칸은 미리보기만")
+	_check("옮길 아군" in selection.build_preview(mage, f.actions, f.units).target_note, "적 칸을 눌러도 사용법 그대로")
+	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty(), "아군 클릭은 대상 고르기")
+	var picked: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(Vector2i(6, 8) in picked.movement_cells and Vector2i(9, 7) not in picked.movement_cells
+		and "옮길 칸" in picked.target_note, "갈 수 있는 칸을 이동 색으로 보임: " + picked.target_note)
+	_check(selection.choose_aim(mage, f.actions, Vector2i(6, 8)).is_empty(), "목적지 첫 클릭은 미리보기")
+	var routed: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(routed.origin == Vector2i(3, 7) and routed.path.size() == 4 and routed.path[-1] == Vector2i(6, 8)
+		and "4칸 이동" in routed.target_note, "대상 칸에서 목적지까지 길을 보임: " + routed.target_note)
+	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(6, 8))
+	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "rock_sled"
+		and command.cell == Vector2i(3, 7) and command.destination == Vector2i(6, 8), "같은 목적지 재클릭은 AIM 명령")
+	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty()
+		and selection.choose_aim(mage, f.actions, Vector2i(3, 4)).is_empty()
+		and selection.build_preview(mage, f.actions, f.units).path.is_empty(), "목적지가 아닌 아군 칸을 누르면 대상을 바꿈")

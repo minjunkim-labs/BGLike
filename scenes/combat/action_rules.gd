@@ -5,7 +5,7 @@ extends RefCounted
 ## 비용 자원(행동, 보조 행동, 반응) 순서의 묶음. HUD의 배치 순서이기도 하다.
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
-	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "fissure"],
+	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "fissure", "rock_sled"],
 	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth", "rock_wall_dismiss", "stone_armor"],
 	["opportunity", "counter", "reflex"]
 ]
@@ -38,6 +38,7 @@ static var NAMES: Dictionary[String, String] = {
 	"arrow_barrage": TranslationServer.tr("애기살 퍼붓기"), "keystone": TranslationServer.tr("쐐기돌"),
 	"rock_wall": TranslationServer.tr("바위벽"), "rock_wall_dismiss": TranslationServer.tr("바위벽 해제"),
 	"antlion": TranslationServer.tr("개미지옥"), "fissure": TranslationServer.tr("갈라진 대지"),
+	"rock_sled": TranslationServer.tr("바위 썰매"),
 	"stone_armor": TranslationServer.tr("돌갑옷")
 }
 static var EFFECTS: Dictionary[String, String] = {
@@ -72,6 +73,7 @@ static var EFFECTS: Dictionary[String, String] = {
 	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다. 거리 제한 없음.\n벽을 고르면 열리는 이동 칸과 사선을 보입니다. 집중 중에는 쓸 수 없습니다."),
 	"antlion": TranslationServer.tr("3×3 개미지옥을 깔고 집중합니다(아군도 걸림).\n그 칸의 유닛은 명중굴림 불리, 이동을 시작하면 이동력 절반.\n떠나려면 힘 내성 DC 10, 실패하면 그 턴 이동력을 모두 잃습니다.\n집중 중에는 행동·보조 행동·반응을 못 쓰고, 이동하면 끝납니다."),
 	"fissure": TranslationServer.tr("가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다."),
+	"rock_sled": TranslationServer.tr("아군 한 명(본인 포함)을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 거리 제한 없음.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않으며, 개미지옥·기름의 이탈 판정을 건너뜁니다.\n돌갑옷은 그대로 남습니다. 집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,
 	"stone_armor": TranslationServer.tr("아군 한 명(본인 포함)의 AC +%d. 이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS
 }
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
@@ -152,11 +154,11 @@ const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_sl
 ## 대상 없이 바로 쓰는 동작.
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
-const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor"]
+const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled"]
 ## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 시전자가 땅(발밑이 물 칸이 아닌 칸)에 서 있어야 쓰는 스킬(마법사 문서 땅 디딤). 기본 공격 쐐기돌은 스킬이 아니라 넣지 않는다.
-const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor"]
+const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled"]
 ## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
@@ -277,11 +279,13 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
 	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
 	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots", "fissure": &"spell_slots",
-	"stone_armor": &"stone_armor_left"
+	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
 const SPELL_SLOTS: int = 3
-const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure"]
+const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure", "rock_sled"]
+## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
+const ROCK_SLED_DISTANCE: int = 5
 ## 집중의 최대 시전자 턴. 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계).
 const CONCENTRATION_TURNS: int = 3
 ## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.
@@ -564,6 +568,8 @@ static func range_text(actor: CombatUnit, action: String) -> String:
 			return TranslationServer.tr("사거리: 1~4칸, 높이 차 1 이하")
 		"rock_wall_dismiss":
 			return TranslationServer.tr("사거리: 내 바위벽, 거리 제한 없음")
+		"rock_sled":
+			return TranslationServer.tr("사거리: 아군(본인 포함), 거리 제한 없음")
 		"stone_armor":
 			return TranslationServer.tr("사거리: 아군 0~4칸(본인 포함), 높이 차 1 이하")
 		"antlion":
@@ -644,6 +650,9 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 		"antlion":
 			lines = [range_line, TranslationServer.tr("효과: 개미지옥 3×3, 집중 최대 %d턴") % CONCENTRATION_TURNS,
 				TranslationServer.tr("판정: 떠나는 유닛의 힘 내성 대 DC %d") % CombatGrounds.ESCAPE_DC]
+		"rock_sled":
+			lines = [range_line, TranslationServer.tr("효과: 걸어서 %d칸 안의 빈 칸으로 이동, 이동력 소모 없음") % ROCK_SLED_DISTANCE,
+				TranslationServer.tr("판정: 없음")]
 		"fissure":
 			lines = [range_line, TranslationServer.tr("효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴") % CONCENTRATION_TURNS,
 				TranslationServer.tr("판정: 없음")]

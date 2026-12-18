@@ -1,177 +1,195 @@
 #!/usr/bin/env python3
-"""Draw the 5 combat stat icons as 48x48 RGBA PNGs (#824).
+"""Draw the 5 combat stat icons as 48x48 RGBA PNGs (#824, #1010).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_stat_icons.py <output-directory>
 Writes <output-directory>/{hp,ac,attack,range,movement}.png.
 
-Standard library only (binascii, struct, zlib), matching draw_ability_icons.py.
-Uses the same 64px design grid, 48px canvas, 2px #090B0E dark outline, and upper-left light.
+Drawn with the shared icon kit icon_style.py (Pillow, no generative model, no input image): 1px #090B0E outline plus
+dark inner part lines, upper-left light, 3-4 shades per material from the 32-colour unit palette. The icons show at
+0.25 (12 logical px) beside the unit panel numbers, so each is one big shape. Shading is smooth stepped bands (3-4
+shades per material, no dither), like the unit sprites. Colours (#1010): the stat icons match the game UI, not only the
+unit palette, because the unit palette has no true green or sky blue. HP is a green heart in the on-screen HP bar
+green (HEAL_GREEN: mid #70C76D = CombatUnit.HEAL_COLOR, dark #38843E, light #B2F0AE); AC is a steel shield with a
+sky face and movement a sky boot, both in the existing UI blue AC_SKY (#2280C4, #5CC8FF, #BAECFF). These UI colours
+are allowed per icon only (UI_COLORS below: hp the green, ac and movement the sky); everything else (outline, steel,
+gold, leather) and the attack and range icons stay in the 32-colour unit palette. Attack is an upright steel sword
+with a gold hilt and range a gold target with an arrow in it. Team colours 28/29 are not used.
+
+The module level stays standard library only: draw_status_icons.py imports AC_SKY, ATK_AMBER, OUTLINE and encode_png
+from here, so Pillow is imported only when this script draws.
 """
 
 import argparse
 import binascii
 import json
-import math
 from pathlib import Path
 import struct
+import sys
 import zlib
 
-DESIGN = 64
 SIZE = 48
 OUTLINE = (9, 11, 14)  # #090B0E
 
-# Stat palettes as (dark, mid, light).
-HP_GREEN = ((56, 132, 62), (112, 199, 109), (178, 240, 174))       # #70C76D
+# The pre-#1010 token colours as (dark, mid, light). AC_SKY is also the ac and movement stat icons' sky;
+# draw_status_icons.py imports both.
 AC_SKY = ((34, 128, 196), (92, 200, 255), (186, 236, 255))         # #5CC8FF
 ATK_AMBER = ((176, 98, 12), (245, 158, 11), (255, 218, 118))       # #F59E0B
-ATK_HILT = ((124, 72, 34), (178, 114, 58), (226, 172, 110))
-RANGE_AMBER = ATK_AMBER                                            # #F59E0B attack-range token
-MOVE_BLUE = ((14, 116, 170), (56, 189, 248), (165, 228, 255))      # #38BDF8 move grid
-MOVE_SOLE = ((48, 56, 74), (82, 96, 124), (132, 150, 182))
+# HP bar green: mid is CombatUnit.HEAL_COLOR (#70C76D).
+HEAL_GREEN = ((56, 132, 62), (112, 199, 109), (178, 240, 174))
+# Per-icon UI colour exceptions (same sets as scripts/test_icon_palette.py): each icon may add only its own trio,
+# appended to the kit palette as indexes 32-34 (dark, mid, light). Icons not listed get the plain unit palette.
+UI_COLORS = {"hp": HEAL_GREEN, "ac": AC_SKY, "movement": AC_SKY}
+G_DARK, G_MID, G_LIGHT = SKY_DARK, SKY_MID, SKY_LIGHT = range(32, 35)
 
 
-def dist_segment(px, py, x1, y1, x2, y2):
-    dx, dy = x2 - x1, y2 - y1
-    length_sq = dx * dx + dy * dy
-    if length_sq == 0:
-        return math.hypot(px - x1, py - y1)
-    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / length_sq))
-    return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+def kit(extra=()):
+    """The icon kit with only the given (r, g, b) colours appended, so check_palette accepts no other UI colour."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import icon_style
+    del icon_style.PALETTE[32:], icon_style.colors[32:]
+    icon_style.PALETTE += ["%02x%02x%02x" % c for c in extra]
+    icon_style.colors += ["#%02x%02x%02x" % c for c in extra]
+    return icon_style
 
 
-def inside_polygon(px, py, points):
-    odd = False
-    for index, (x1, y1) in enumerate(points):
-        x2, y2 = points[(index + 1) % len(points)]
-        if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
-            odd = not odd
-    return odd
+def heart(k, c):
+    k.oval(c, 5, 7, 25, 27)
+    k.oval(c, 23, 7, 43, 27)
+    k.poly(c, 6, 21, 42, 21, 24, 43)
 
 
-def shade(palette, value):
-    if value < -0.32:
-        return palette[2]
-    if value > 0.35:
-        return palette[0]
-    return palette[1]
+def hp(k):
+    """Round green heart in the HP bar green, lit like a ball: dark green band along the lower right, light green band
+    and a big light patch on the upper-left lobe with a cream glint, a dark dimple between the lobes. No crease or gem
+    (the ability health heart is purple with a crease and gem; the second wind heart carries teal wind)."""
+    heart(k, G_MID)
+    k.line(0, 24, 8, 24, 11)
+    k.line(G_DARK, 24, 12, 24, 14)
+    k.ramp(G_MID, G_DARK, G_LIGHT, dw=4, lw=2)
+    k.ramp(G_DARK, 1, G_DARK, dw=1, lw=0)
+    k.oval(G_LIGHT, 9, 11, 19, 20)
+    k.oval(G_LIGHT, 28, 11, 33, 15)
+    k.oval(6, 11, 13, 14, 16)
+    k.point(6, 29, 12)
+    return k.finish()
 
 
-def hp(x, y):
-    """Green heart (#70C76D) for HP."""
-    px, py = x + 0.5, y + 0.5
-    left_lobe = math.hypot(px - 22.0, py - 24.5) <= 13.0
-    right_lobe = math.hypot(px - 42.0, py - 24.5) <= 13.0
-    lower = False
-    if 24.5 <= py <= 54.0:
-        t = (py - 24.5) / 29.5
-        half_w = 22.5 * ((1.0 - t) ** 0.88)
-        lower = abs(px - 32.0) <= half_w
-    if not (left_lobe or right_lobe or lower):
-        return None
-    if ((px - 19.5) / 4.2) ** 2 + ((py - 21.5) / 3.4) ** 2 <= 1.0:
-        return HP_GREEN[2]
-    light = ((px - 25.0) * 0.45 + (py - 24.0) * 0.72) / 22.0
-    return shade(HP_GREEN, light)
+def ac(k):
+    """Steel heater shield with a sky-blue face (UI blue AC_SKY) and a centre ridge."""
+    for i, c in enumerate([0, 5, 4, 3, 0]):
+        k.poly(c, 8 + i, 5 + i, 40 - i, 5 + i, 40 - i, 22, 24, 44 - i, 8 + i, 22)
+    for i, c in enumerate([SKY_DARK, SKY_MID]):
+        k.poly(c, 13 + i * 3, 10, 35, 10, 35, 22, 24, 38 - i * 2, 13 + i * 3, 22)
+    k.poly(SKY_LIGHT, 16, 11, 22, 11, 16, 17)
+    k.line(0, 24, 9, 24, 40)
+    k.line(6, 23, 10, 23, 36)
+    k.line(2, 25, 10, 25, 38)
+    for y, c in ((18, 0), (19, 4), (20, 5), (21, 3), (22, 0)):
+        k.line(c, 11, y, 37, y)
+    k.line(6, 12, 19, 22, 19)
+    for x in (14, 34):
+        k.oval(2, x - 1, 19, x + 1, 21)
+        k.point(6, x - 1, 19)
+    k.gem(24, 20, 4)
+    k.line(6, 9, 6, 30, 6)
+    k.line(6, 9, 7, 9, 18)
+    return k.finish()
 
 
-def ac(x, y):
-    """Sky-blue heater shield (#5CC8FF) for AC."""
-    px, py = x + 0.5, y + 0.5
-    if py < 10.5 or py > 54.5:
-        return None
-    if py <= 30.0:
-        half_w = 20.0 - (py - 10.5) * 0.08
-    else:
-        t = (py - 30.0) / 24.5
-        half_w = 18.4 * ((1.0 - t) ** 0.72)
-    if abs(px - 32.0) > half_w:
-        return None
-    # Inner ridge / bevel for readability at 12px.
-    if abs(px - 32.0) <= 2.2 and 16.0 <= py <= 46.0:
-        return AC_SKY[2] if px < 32.0 else AC_SKY[0]
-    if abs(py - 25.0) <= 2.2 and abs(px - 32.0) <= half_w - 5.0:
-        return AC_SKY[2] if py < 25.0 else AC_SKY[0]
-    light = ((px - 26.0) * 0.65 + (py - 22.0) * 0.45) / 22.0
-    return shade(AC_SKY, light)
+def attack(k):
+    """Short upright sword: wide steel blade with a dark fuller, gold crossguard and pommel, leather grip."""
+    k.poly(0, 17, 29, 17, 11, 24, 3, 31, 11, 31, 29)
+    k.poly(4, 18, 29, 18, 11, 24, 4, 30, 11, 30, 29)
+    k.poly(5, 18, 29, 18, 11, 24, 4, 24, 29)
+    k.line(6, 19, 11, 23, 6)
+    k.line(6, 19, 12, 19, 27)
+    k.line(3, 29, 12, 29, 28)
+    k.line(2, 24, 10, 24, 27)
+    k.line(0, 23, 11, 23, 26)
+    k.d.rounded_rectangle((8, 28, 40, 34), 2, k.colors[0])
+    k.d.rounded_rectangle((9, 29, 39, 33), 1, k.colors[7])
+    k.line(8, 10, 30, 38, 30)
+    k.line(30, 11, 30, 17, 30)
+    k.poly(0, 20, 34, 28, 34, 28, 39, 20, 39)
+    k.poly(13, 21, 34, 27, 34, 27, 38, 21, 38)
+    k.line(14, 22, 35, 22, 37)
+    k.line(12, 21, 36, 27, 36)
+    k.gem(24, 40, 3)
+    k.gem(24, 31, 2)
+    # Nicks and a bevel step on the blade.
+    k.line(3, 20, 20, 22, 18)
+    k.line(6, 26, 14, 27, 13)
+    k.line(2, 28, 22, 29, 21)
+    return k.finish(shade=True)
 
 
-def attack(x, y):
-    """Amber diagonal sword (#F59E0B) for attack bonus."""
-    px, py = x + 0.5, y + 0.5
-    blade = inside_polygon(px, py, [
-        (52.0, 11.5), (49.5, 22.0), (27.0, 44.5), (19.5, 37.0), (42.0, 14.5),
-    ])
-    guard = dist_segment(px, py, 16.0, 31.5, 32.5, 48.0) <= 3.6
-    grip = dist_segment(px, py, 22.0, 42.0, 12.5, 51.5) <= 3.3
-    pommel = math.hypot(px - 12.0, py - 52.0) <= 4.6
-    if guard or grip or pommel:
-        light = ((px - 20.0) + (py - 40.0)) / 14.0
-        return shade(ATK_HILT, light)
-    if blade:
-        # Center fuller bright edge on upper-left half of blade.
-        side = (px - 36.0) + (py - 28.0)
-        if abs((px - 35.5) - (51.0 - py - 15.5)) <= 1.6:
-            return ATK_AMBER[2]
-        return ATK_AMBER[2] if side < -2.0 else (ATK_AMBER[0] if side > 6.0 else ATK_AMBER[1])
-    return None
+def range_icon(k):
+    """Gold target of two rings with a steel-headed arrow stuck in the centre from the upper right."""
+    k.oval(0, 4, 8, 40, 44)
+    k.oval(7, 5, 9, 39, 43)
+    k.oval(8, 5, 9, 37, 41)
+    k.oval(0, 10, 14, 34, 38)
+    k.oval(7, 11, 15, 33, 37)
+    k.oval(30, 11, 15, 31, 35)
+    k.oval(8, 12, 16, 31, 35)
+    k.oval(0, 16, 20, 28, 32)
+    k.oval(7, 17, 21, 27, 31)
+    k.oval(8, 17, 21, 25, 29)
+    k.arc(6, (6, 10, 38, 42), 190, 250, 1)
+    # Arrow: wooden shaft from the centre to the upper right, teal fletching.
+    k._band([(22, 26), (40, 8)], 4, 0)
+    k._band([(22, 26), (39, 9)], 2, 13)
+    k.line(14, 25, 22, 37, 10)
+    for i, c in enumerate([0, 25, 26]):
+        k.poly(c, 34 + i, 5 + i, 44 - i, 4 + i, 43 - i, 14 - i)
+    k.line(31, 37, 7, 41, 5)
+    k.line(0, 22, 26, 25, 23)
+    return k.finish(shade=True)
 
 
-def range_icon(x, y):
-    """Amber target/crosshair (#F59E0B attack-range token) for attack range."""
-    px, py = x + 0.5, y + 0.5
-    dx, dy = px - 32.0, py - 32.0
-    r = math.hypot(dx, dy)
-    outer_ring = 16.5 <= r <= 21.5
-    center_dot = r <= 5.5
-    h_tick = abs(dy) <= 2.4 and (11.0 <= abs(dx) <= 25.0)
-    v_tick = abs(dx) <= 2.4 and (11.0 <= abs(dy) <= 25.0)
-    if not (outer_ring or center_dot or h_tick or v_tick):
-        return None
-    if center_dot:
-        return RANGE_AMBER[2] if dx + dy < 0 else RANGE_AMBER[1]
-    light = (dx * 0.55 + dy * 0.55) / 22.0
-    return shade(RANGE_AMBER, light)
-
-
-def movement(x, y):
-    """Blue winged/tactical boot (#38BDF8 move grid) for movement."""
-    px, py = x + 0.5, y + 0.5
-    shaft = inside_polygon(px, py, [
-        (17.0, 12.0), (35.0, 12.0), (34.5, 36.5), (16.5, 36.5),
-    ])
-    foot = inside_polygon(px, py, [
-        (16.5, 34.0), (36.0, 34.0), (50.5, 40.5), (51.5, 48.0), (16.5, 48.0),
-    ])
-    sole = 16.0 <= px <= 51.5 and 47.0 <= py <= 52.5
-    if sole:
-        return MOVE_SOLE[2] if px < 28.0 else (MOVE_SOLE[0] if px > 42.0 else MOVE_SOLE[1])
-    if shaft or foot:
-        # Boot cuff highlight at top.
-        if 12.0 <= py <= 17.5:
-            return MOVE_BLUE[2]
-        light = ((px - 24.0) * 0.5 + (py - 28.0) * 0.65) / 22.0
-        return shade(MOVE_BLUE, light)
-    return None
-
-
-def outlined(draw, size=SIZE):
-    pixels = {}
-    filled = set()
-    step = DESIGN / size
-    for y in range(size):
-        for x in range(size):
-            color = draw((x + 0.5) * step - 0.5, (y + 0.5) * step - 0.5)
-            if color is not None:
-                pixels[(x, y)] = color
-                filled.add((x, y))
-    for y in range(size):
-        for x in range(size):
-            if (x, y) in filled:
-                continue
-            if any((x + dx, y + dy) in filled for dx in range(-2, 3) for dy in range(-2, 3)
-                   if abs(dx) + abs(dy) <= 3):
-                pixels[(x, y)] = OUTLINE
-    return pixels, filled
+def movement(k):
+    """Sky-blue boot (UI blue AC_SKY, same ramp as the AC face so the two read as a set) stepping right with a leather sole and a cream wing at the heel."""
+    k.poly(0, 13, 6, 29, 6, 29, 22, 41, 25, 44, 30, 44, 37, 12, 37)
+    k.poly(SKY_DARK, 14, 7, 28, 7, 28, 23, 40, 26, 43, 30, 43, 36, 13, 36)
+    k.poly(SKY_MID, 15, 8, 22, 8, 22, 34, 15, 34)
+    k.line(SKY_LIGHT, 16, 9, 16, 30)
+    k.line(1, 28, 22, 28, 33)
+    k.line(1, 29, 24, 38, 27)
+    k.line(SKY_MID, 30, 26, 38, 28)
+    for y in (13, 18):
+        k.line(0, 22, y, 27, y)
+        k.line(5, 22, y - 1, 26, y - 1)
+    k.d.rectangle((12, 4, 30, 9), k.colors[0])
+    k.d.rectangle((13, 5, 29, 8), k.colors[4])
+    k.line(5, 14, 5, 27, 5)
+    k.line(6, 15, 5, 19, 5)
+    k.poly(0, 11, 36, 45, 36, 45, 41, 11, 41)
+    k.poly(13, 12, 37, 44, 37, 44, 40, 12, 40)
+    k.line(14, 13, 37, 30, 37)
+    k.line(12, 12, 40, 44, 40)
+    # Strap with a gold buckle across the shaft.
+    k.line(0, 14, 23, 28, 23)
+    k.line(4, 14, 24, 28, 24)
+    k.line(3, 14, 25, 28, 25)
+    k.line(0, 14, 26, 28, 26)
+    k.gem(21, 24, 2)
+    # Toe cap and lacing.
+    k.poly(0, 31, 27, 40, 26, 44, 30, 44, 36, 31, 36)
+    k.poly(SKY_MID, 32, 28, 40, 27, 43, 30, 43, 35, 32, 35)
+    k.line(SKY_LIGHT, 34, 28, 39, 28)
+    # Wing at the heel: three cream feathers, longest on top.
+    for y, n in ((11, 10), (17, 9), (23, 7)):
+        k.poly(0, 14, y - 1, 13 - n, y - 3, 14 - n, y + 2, 14, y + 5)
+        k.poly(5, 13, y, 14 - n, y - 2, 15 - n, y + 2, 13, y + 4)
+        k.line(6, 14 - n, y - 2, 12, y)
+        k.line(3, 15 - n, y + 2, 13, y + 4)
+    # Crease lines on the shaft and toe, then lower-right shade on each blue piece.
+    k.line(1, 18, 28, 21, 31)
+    k.line(1, 24, 9, 24, 12)
+    k.line(1, 35, 29, 36, 33)
+    k.ramp(SKY_DARK, 1, SKY_DARK, dw=1, lw=0)
+    k.ramp(SKY_MID, SKY_DARK, SKY_LIGHT, dw=2, lw=1)
+    return k.finish(shade=True)
 
 
 def png_chunk(kind, data):
@@ -213,14 +231,21 @@ def main():
     args = parser.parse_args()
     args.destination.mkdir(parents=True, exist_ok=True)
     for name, draw in ICONS.items():
-        pixels, filled = outlined(draw)
-        xs = [x for x, _ in pixels]
-        ys = [y for _, y in pixels]
-        bounds = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+        k = kit(UI_COLORS.get(name, ()))
+        k.canvas(SIZE)
+        image = draw(k)
+        assert k.check_palette(image), name
+        bounds = image.getbbox()
         assert min(bounds[:2]) >= 2 and max(bounds[2:]) <= SIZE - 2, (name, bounds)
-        fill_ratio = len(filled) / float(SIZE * SIZE)
+        px = image.load()
+        filled = sum(1 for x in range(SIZE) for y in range(SIZE) if px[x, y][3] and px[x, y][:3] != OUTLINE)
+        fill_ratio = filled / float(SIZE * SIZE)
         assert fill_ratio >= 0.15, (name, fill_ratio)
-        (args.destination / f"{name}.png").write_bytes(encode_png(pixels))
+        if name == "hp":
+            assert HEAL_GREEN[1] in {px[x, y][:3] for x in range(SIZE) for y in range(SIZE)}, "HP bar green"
+        if name in ("ac", "movement"):
+            assert AC_SKY[1] in {px[x, y][:3] for x in range(SIZE) for y in range(SIZE)}, (name, "AC sky")
+        image.save(args.destination / f"{name}.png")
         print(json.dumps({
             "icon": name,
             "canvas": [SIZE, SIZE],

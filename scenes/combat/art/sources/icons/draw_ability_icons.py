@@ -1,296 +1,229 @@
 #!/usr/bin/env python3
-"""Draw the 6 ability icons as 48x48 RGBA PNGs (docs/design/combat/ability.md 3-4, #795).
+"""Draw the 6 ability icons as 48x48 RGBA PNGs (docs/design/combat/ability.md 3-4, #795, #1010).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_ability_icons.py <output-directory>
 Writes <output-directory>/{strength,agility,finesse,intelligence,will,health}.png.
 
-Standard library only (binascii, struct, zlib), so the same command writes identical bytes
-without Pillow. Uses the same 64px design grid, 48px canvas, 2px #090B0E dark outline, and
-upper-left light as draw_item_icons.py. No anti-aliasing and no generative model.
+Drawn with the shared icon kit icon_style.py (Pillow, no generative model, no input image): 1px #090B0E outline plus
+dark inner part lines, upper-left light, 3-4 shades per material from the 32-colour unit palette. Each icon is mainly
+in the ramp of its representative colour and keeps that exact colour (tests/combat_hud_test.gd). The icons show at
+0.25 (12 logical px), so each is one big shape. Settings and briefs are in ability_icon_generation.json.
 """
 
 import argparse
-import binascii
 import json
 import math
 from pathlib import Path
-import struct
-import zlib
+import sys
 
-DESIGN = 64
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icon_style as k  # noqa: E402
+
 SIZE = 48
 OUTLINE = (9, 11, 14)  # #090B0E
-
-# Representative colors from docs/design/combat/ability.md 3-4, each as (dark, mid, light).
-# Midtone matches the exact design hex. Every shade is a color of the shared unit palette
-# (docs/design/pixel-art.md 유닛 팔레트), so the icons sit in the same muted world as the units.
-STRENGTH = ((122, 48, 64), (190, 90, 100), (200, 142, 106))      # #7A3040 #BE5A64 #C88E6A
-AGILITY = ((94, 114, 49), (143, 141, 66), (226, 208, 160))       # #5E7231 #8F8D42 #E2D0A0
-FINESSE = ((160, 106, 48), (229, 169, 82), (255, 229, 154))      # #A06A30 #E5A952 #FFE59A
-SKIN = ((200, 142, 106), (237, 195, 156))                        # #C88E6A #EDC39C exposed fingertips
-INTELLIGENCE = ((72, 128, 132), (111, 176, 168), (158, 240, 230))  # #488084 #6FB0A8 #9EF0E6
-WILL = ((68, 71, 142), (114, 112, 200), (180, 188, 200))         # #44478E #7270C8 #B4BCC8
-HEALTH = ((94, 64, 104), (154, 114, 170), (180, 188, 200))       # #5E4068 #9A72AA #B4BCC8
+# Representative colour per ability as a unit palette index (docs/design/combat/ability.md 3-4).
+COLOR = {"strength": 20, "agility": 22, "finesse": 8, "intelligence": 26, "will": 18, "health": 24}
 
 
-def dist_segment(px, py, x1, y1, x2, y2):
-    dx, dy = x2 - x1, y2 - y1
-    length_sq = dx * dx + dy * dy
-    if length_sq == 0:
-        return math.hypot(px - x1, py - y1)
-    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / length_sq))
-    return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+def strength():
+    """Big flexed arm (bicep curl, fist up) filling the icon, like the flexed-arm emoji: red short sleeve at the
+    shoulder (lower left), skin upper arm along the bottom with a big round bicep bulging up, forearm rising at the
+    right to a red wristband and a big clenched fist at the top right with curled fingers facing left. Skin and red
+    cloth each in clean 3-4 step bands, lit upper left."""
+    # Upper arm with the bicep bulge (skin).
+    k.oval(0, 5, 13, 32, 41)
+    k.d.rounded_rectangle((5, 29, 38, 45), 4, k.colors[0])
+    k.oval(10, 6, 14, 31, 40)
+    k.d.rounded_rectangle((6, 30, 37, 44), 3, k.colors[10])
+    # Forearm rising from the elbow and narrowing to the wrist (skin), split from the bicep by a dark crease.
+    k.poly(0, 30, 45, 44, 45, 45, 31, 43, 19, 33, 19, 31, 30)
+    k.poly(10, 31, 44, 43, 44, 44, 31, 42, 20, 34, 20, 32, 30)
+    k.line(0, 31, 30, 30, 38)
+    k.line(9, 33, 39, 36, 42)
+    # Bicep underside crease and the shading bands.
+    k.arc(0, (8, 17, 30, 40), 40, 110, 1)
+    k.ramp(10, 9, 11, dw=2, lw=2)
+    k.ramp(9, 12, 9, dw=1, lw=0)
+    k.oval(11, 10, 17, 20, 25)
+    k.oval(6, 12, 19, 15, 22)
+    # Red short sleeve at the shoulder.
+    k.d.rounded_rectangle((3, 24, 16, 45), 4, k.colors[0])
+    k.d.rounded_rectangle((4, 25, 15, 44), 3, k.colors[20])
+    k.line(0, 4, 39, 15, 39)
+    k.ramp(20, 19, 11, dw=2, lw=1)
+    k.ramp(19, 12, 19, dw=1, lw=0)
+    # Red wristband.
+    k.d.rectangle((32, 16, 44, 22), k.colors[0])
+    k.d.rectangle((33, 17, 43, 21), k.colors[20])
+    k.ramp(20, 19, 11, dw=1, lw=1)
+    # Big clenched fist: back of the hand on the right, four curled fingers stacked on the left, thumb on top.
+    k.d.rounded_rectangle((28, 2, 45, 17), 4, k.colors[0])
+    k.d.rounded_rectangle((29, 3, 44, 16), 3, k.colors[10])
+    for y in (7, 10, 13):
+        k.line(0, 29, y, 35, y)
+    k.line(0, 36, 5, 36, 15)
+    k.line(0, 30, 5, 41, 5)
+    k.ramp(10, 9, 11, dw=2, lw=1)
+    k.line(11, 31, 4, 40, 4)
+    k.point(6, 32, 4)
+    return k.finish(shade=True)
 
 
-def inside_polygon(px, py, points):
-    odd = False
-    for index, (x1, y1) in enumerate(points):
-        x2, y2 = points[(index + 1) % len(points)]
-        if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
-            odd = not odd
-    return odd
+def limb(pts, w, c):
+    """A limb or body part as a thick band with its own dark edge, so parts drawn later sit on it as pieces."""
+    k._band(pts, w + 2, 0)
+    k._band(pts, w, c)
 
 
-def shade(palette, value):
-    """Map a normalized lighting value (negative = upper-left lit, positive = shaded) to (dark, mid, light)."""
-    if value < -0.32:
-        return palette[2]
-    if value > 0.35:
-        return palette[0]
-    return palette[1]
+def agility():
+    """Big runner in a leaping stride toward the right, filling the icon: skin head with dark hair, olive tunic with
+    a leather belt and gold gem, olive leggings, leather boots, front arm forward and back arm swung behind, front knee
+    high and back leg stretched out, with two olive speed streaks behind. Clean 3-step bands, lit upper left."""
+    for y, x0, x1 in ((21, 5, 12), (29, 5, 12)):
+        k._band([(x0, y), (x1, y)], 4, 0)
+        k._band([(x0 + 1, y), (x1 - 1, y)], 2, 22)
+        k.line(27, x0 + 2, y - 1 + 1, x0 + 5, y)
+    limb([(28, 17), (20, 22), (13, 18)], 5, 21)      # back arm (sleeve)
+    limb([(13, 18), (11, 16)], 4, 10)                # back hand
+    limb([(25, 29), (16, 36), (9, 38)], 7, 21)       # back leg
+    limb([(9, 37), (7, 42)], 5, 12)                  # back boot
+    limb([(33, 13), (25, 28)], 11, 22)               # torso
+    limb([(26, 29), (36, 29), (37, 38)], 7, 22)      # front leg (knee high)
+    limb([(36, 38), (40, 42)], 5, 13)                # front boot
+    limb([(34, 15), (39, 21), (42, 15)], 5, 22)      # front arm (sleeve)
+    limb([(42, 15), (42, 11)], 4, 10)                # front hand
+    k.line(13, 22, 26, 31, 29)                       # belt
+    k.line(12, 22, 27, 31, 30)
+    k.line(21, 30, 13, 26, 22)                       # tunic fold
+    k.line(21, 35, 29, 38, 33)                       # front knee crease
+    k.line(12, 16, 33, 12, 36)                       # back knee crease
+    k.gem(26, 27, 2)
+    k.oval(0, 30, 2, 42, 14)
+    k.oval(10, 31, 3, 41, 13)
+    k.d.chord((30, 2, 42, 14), 190, 350, k.colors[0])
+    k.d.chord((31, 3, 41, 13), 195, 345, k.colors[12])
+    k.point(0, 39, 8)
+    k.ramp(22, 21, 27, dw=2, lw=1)
+    k.ramp(21, 1, 21, dw=1, lw=0)
+    k.ramp(10, 9, 11, dw=1, lw=1)
+    k.point(0, 38, 8)
+    return k.finish(shade=True)
 
 
-def strength(x, y):
-    """Flexed bicep arm (#BE5A64): fist at upper-left, forearm down to elbow, bulging bicep peak."""
-    px, py = x + 0.5, y + 0.5
-    fist = math.hypot(px - 19.0, py - 16.5) <= 7.6
-    forearm = dist_segment(px, py, 18.0, 21.0, 17.5, 44.5) <= 6.2
-    lower_arm = dist_segment(px, py, 18.0, 45.5, 50.5, 44.0) <= 7.8
-    bicep = ((px - 37.5) / 14.5) ** 2 + ((py - 33.5) / 11.5) ** 2 <= 1.0
-    shoulder = ((px - 49.0) / 8.0) ** 2 + ((py - 41.5) / 10.5) ** 2 <= 1.0
-    if not (fist or forearm or lower_arm or bicep or shoulder):
-        return None
-    # Inner crook crease separating forearm and flexed bicep.
-    if dist_segment(px, py, 24.0, 31.0, 26.5, 41.5) <= 1.5:
-        return STRENGTH[0]
-    # Fist thumb/knuckle detail.
-    if fist and dist_segment(px, py, 16.0, 18.5, 22.0, 18.5) <= 1.2:
-        return STRENGTH[0]
-    if bicep and not forearm:
-        light = ((px - 35.0) / 14.5) * 0.45 + ((py - 31.0) / 11.5) * 0.85
-        return shade(STRENGTH, light)
-    if fist:
-        light = ((px - 17.5) + (py - 15.0)) / 10.0
-        return shade(STRENGTH, light)
-    light = ((px - 22.0) * 0.3 + (py - 36.0) * 0.7) / 14.0
-    return shade(STRENGTH, light)
+def finesse():
+    """Upright open hand in a gold fingerless glove; skin fingertips, steel cuff."""
+    fingers = [(13, 9, 19), (19, 4, 25), (25, 5, 31), (31, 9, 37)]
+    for x, top, right in fingers:
+        k.d.rounded_rectangle((x - 1, top - 1, right, 27), 3, k.colors[0])
+        k.d.rounded_rectangle((x, top, right - 1, 26), 2, k.colors[10])
+        k.line(11, x + 1, top + 1, x + 1, top + 4)
+        k.d.rectangle((x, top + 7, right - 1, 26), k.colors[8])
+        k.line(0, x, top + 7, right - 1, top + 7)
+        k.line(30, x + 1, top + 8, x + 1, 24)
+        k.line(7, right - 1, top + 8, right - 1, 26)
+    # Thumb out to the left.
+    k._band([(17, 31), (9, 25), (6, 20)], 8, 0)
+    k._band([(17, 31), (9, 25), (6, 20)], 6, 8)
+    k._band([(9, 25), (6, 20)], 6, 10)
+    k.line(11, 5, 18, 6, 20)
+    k.line(0, 8, 23, 12, 26)
+    # Palm.
+    k.d.rounded_rectangle((12, 24, 37, 40), 3, k.colors[0])
+    k.d.rounded_rectangle((13, 25, 36, 39), 2, k.colors[8])
+    k.poly(7, 30, 26, 36, 26, 36, 39, 26, 39)
+    k.line(30, 14, 26, 24, 26)
+    k.line(7, 19, 33, 27, 30)
+    k.gem(22, 31, 2)
+    # Steel cuff.
+    for j, c in enumerate([0, 3, 4]):
+        k.d.rectangle((13 + j, 38 + j, 36 - j, 45 - j), k.colors[c])
+    k.line(5, 15, 40, 33, 40)
+    k.line(6, 16, 40, 20, 40)
+    # Knuckle seam and stitching across the palm, then light every glove piece upper left.
+    k.line(7, 14, 28, 36, 28)
+    for x in range(15, 36, 3):
+        k.point(12, x, 36)
+    k.ramp(8, 7, 30, dw=2, lw=1)
+    k.ramp(10, 9, 11, dw=1, lw=1)
+    return k.finish(shade=True)
 
 
-def agility(x, y):
-    """Somersaulting acrobat with a curved flip trail (#8F8D42)."""
-    px, py = x + 0.5, y + 0.5
-    # Sweeping flip arc on the bottom-left, clearly separated from the acrobat body.
-    dx, dy = px - 33.0, py - 33.0
-    r = math.hypot(dx, dy)
-    angle = math.degrees(math.atan2(dy, dx))
-    if angle < 0:
-        angle += 360.0
-    in_arc = 20.5 <= r <= 24.5 and 118.0 <= angle <= 232.0
-    arc_tip = inside_polygon(px, py, [(16.5, 10.5), (25.5, 11.5), (20.0, 18.5)])
-    # Upside-down tucked acrobat in the center-right.
-    head = math.hypot(px - 43.0, py - 43.5) <= 5.2
-    torso = (dist_segment(px, py, 39.5, 36.5, 34.0, 26.5) <= 4.6
-             or dist_segment(px, py, 34.0, 26.5, 27.5, 24.5) <= 4.0)
-    legs = (dist_segment(px, py, 27.5, 24.5, 35.5, 15.5) <= 3.6
-            or dist_segment(px, py, 35.5, 15.5, 48.0, 17.5) <= 3.0)
-    arm = dist_segment(px, py, 39.0, 33.5, 50.5, 31.0) <= 2.8
-    if head or torso or legs or arm:
-        if head:
-            light = ((px - 41.5) + (py - 42.0)) / 7.5
-            return shade(AGILITY, light)
-        light = ((px - 33.0) * 0.35 + (py - 25.0) * 0.85) / 18.0
-        return shade(AGILITY, light)
-    if in_arc or arc_tip:
-        return AGILITY[2] if angle > 185.0 or arc_tip else AGILITY[1]
-    return None
+def intelligence():
+    """Teal brain seen from above: two hemispheres split by a dark fissure, each built from rounded gyri parted by
+    dark folds; every gyrus lit upper left (pale teal) and shaded lower right, with a gold spark of thought."""
+    k.oval(26, 4, 9, 42, 43)
+    k.line(1, 23, 11, 23, 41)
+    k.line(0, 23, 9, 23, 13)
+    k.point(0, 22, 9)
+    k.point(0, 24, 9)
+    folds = [
+        ((6, 2, 22, 22), 20, 100), ((9, 16, 29, 36), 190, 260), ((4, 22, 20, 38), 300, 360),
+        ((10, 28, 24, 44), 200, 280), ((13, 4, 27, 18), 100, 170),
+        ((26, 2, 42, 22), 80, 160), ((19, 16, 39, 36), 280, 350), ((28, 22, 44, 38), 180, 240),
+        ((24, 28, 38, 44), 260, 340), ((21, 4, 35, 18), 10, 80),
+    ]
+    for box, start, end in folds:
+        k.arc(1, box, start, end, 1)
+    k.ramp(26, 25, 31, dw=2, lw=2)
+    k.ramp(25, 2, 25, dw=1, lw=0)
+    k.oval(6, 10, 14, 12, 16)
+    k.point(6, 29, 11)
+    k.gem(40, 7, 3)
+    return k.finish(shade=True)
 
 
-def finesse(x, y):
-    """Fingerless gloved hand (#E5A952): gold glove over palm and lower fingers, exposed fingertips."""
-    px, py = x + 0.5 - 3.0, y + 0.5
-    cuff = 21.5 <= px <= 44.5 and 48.0 <= py <= 55.5
-    palm = 19.5 <= px <= 45.5 and 27.5 <= py <= 48.5 and not (
-        abs(px - 32.5) > 10.5 and py > 44.0
-    )
-    thumb = dist_segment(px, py, 21.0, 39.5, 11.5, 28.0) <= 3.7
-    fingers = (
-        dist_segment(px, py, 22.0, 28.5, 21.5, 13.5) <= 2.6
-        or dist_segment(px, py, 29.0, 28.0, 29.0, 9.5) <= 2.7
-        or dist_segment(px, py, 36.0, 28.0, 36.5, 11.5) <= 2.6
-        or dist_segment(px, py, 42.5, 29.0, 43.5, 17.5) <= 2.4
-    )
-    if not (cuff or palm or thumb or fingers):
-        return None
-    if cuff:
-        if py <= 49.6:
-            return FINESSE[0]
-        return FINESSE[0] if px > 36.0 else FINESSE[1]
-    # Exposed fingertips above the fingerless glove hem.
-    thumb_tip = thumb and px < 15.8 and py < 33.2
-    finger_tip = fingers and py < 20.5
-    if thumb_tip or finger_tip:
-        if (thumb and px >= 14.3 and py >= 31.7) or (fingers and py >= 19.0):
-            return FINESSE[0]
-        return SKIN[1] if px < 34.0 else SKIN[0]
-    # Knuckle/finger separation accents on the glove.
-    if fingers and py < 26.5 and any(abs(px - sep) <= 0.85 for sep in (25.3, 32.5, 39.5)):
-        return FINESSE[0]
-    if palm and 36.0 <= py <= 38.0 and 25.0 <= px <= 39.5:
-        return FINESSE[0]
-    light = ((px - 28.0) * 0.55 + (py - 32.0) * 0.65) / 16.0
-    return shade(FINESSE, light)
+def petal(angle, length, width):
+    """Pointed indigo petal from the lotus base (24, 37) at angle degrees (0 = straight up), split by a dark vein."""
+    a = math.radians(angle)
+    ux, uy = math.sin(a), -math.cos(a)
+    bx, by = 24, 37
+    tip = (bx + ux * length, by + uy * length)
+    mid = (bx + ux * length * 0.55, by + uy * length * 0.55)
+    side = (-uy * width, ux * width)
+    left = (mid[0] - side[0], mid[1] - side[1])
+    right = (mid[0] + side[0], mid[1] + side[1])
+    k.poly(0, bx, by + 1, left[0] - 1, left[1], tip[0], tip[1] - 1, right[0] + 1, right[1])
+    k.poly(18, bx, by, left[0], left[1], tip[0], tip[1], right[0], right[1])
+    k.line(1, bx, by, (bx + tip[0]) / 2, (by + tip[1]) / 2)
+    k.line(17, (bx + tip[0]) / 2, (by + tip[1]) / 2, tip[0] - ux * 2, tip[1] - uy * 2)
 
 
-def intelligence(x, y):
-    """Two-hemisphere brain with bold cortical folds (#6FB0A8)."""
-    px, py = x + 0.5, y + 0.5
-    left_top = ((px - 22.5) / 11.2) ** 2 + ((py - 24.5) / 12.8) ** 2 <= 1.0
-    left_bot = ((px - 23.5) / 10.2) ** 2 + ((py - 38.0) / 11.0) ** 2 <= 1.0
-    right_top = ((px - 41.5) / 11.2) ** 2 + ((py - 24.5) / 12.8) ** 2 <= 1.0
-    right_bot = ((px - 40.5) / 10.2) ** 2 + ((py - 38.0) / 11.0) ** 2 <= 1.0
-    stem = ((px - 32.0) / 5.2) ** 2 + ((py - 50.5) / 4.8) ** 2 <= 1.0
-    in_brain = left_top or left_bot or right_top or right_bot
-    if not (in_brain or stem):
-        return None
-    if stem and not in_brain:
-        return INTELLIGENCE[0] if px > 32.0 else INTELLIGENCE[1]
-    # Central fissure dividing the two hemispheres.
-    if abs(px - 32.0) <= 1.5 and 12.5 <= py <= 48.0:
-        return INTELLIGENCE[0]
-    # Symmetric cortical sulci folds so the brain reads clearly at 12 logical px.
-    mx = abs(px - 32.0)
-    folds = (
-        dist_segment(mx, py, 4.0, 21.5, 13.5, 20.5) <= 1.45
-        or dist_segment(mx, py, 13.5, 20.5, 16.0, 26.0) <= 1.45
-        or dist_segment(mx, py, 5.0, 32.0, 14.5, 34.0) <= 1.45
-        or dist_segment(mx, py, 5.5, 42.0, 12.5, 40.5) <= 1.45
-    )
-    if folds:
-        return INTELLIGENCE[0]
-    light = ((px - 30.0) * 0.35 + (py - 28.0) * 0.55) / 22.0
-    if light < -0.22:
-        return INTELLIGENCE[2]
-    if light > 0.52:
-        return INTELLIGENCE[0]
-    return INTELLIGENCE[1]
+def will():
+    """Indigo lotus: five pointed petals in three layers, each split by a vein and lit upper left (pale edge) and
+    shaded lower right (deep indigo to plum), an indigo bowl and a gold gem at the base."""
+    for angle, length, width in ((-68, 19, 6), (68, 19, 6), (-34, 25, 7), (34, 25, 7), (0, 31, 8)):
+        petal(angle, length, width)
+    k.d.chord((8, 27, 40, 44), 0, 180, k.colors[0])
+    k.d.chord((9, 28, 39, 43), 0, 180, k.colors[18])
+    k.line(0, 9, 36, 39, 36)
+    for x in (15, 24, 33):
+        k.line(1, x, 37, x + 2, 41)
+    k.ramp(18, 17, 5, dw=3, lw=1)
+    k.ramp(17, 23, 17, dw=1, lw=0)
+    k.gem(24, 37, 3)
+    k.point(6, 22, 9)
+    return k.finish(shade=True)
 
 
-def _petal(px, py, cx, cy, angle_deg, length, width):
-    """Almond-shaped lotus petal rooted at (cx, cy), pointing along angle_deg (0 = up)."""
-    rad = math.radians(angle_deg)
-    dx, dy = px - cx, py - cy
-    # Local u along petal axis (0 at base, length at tip), v perpendicular.
-    u = dx * math.sin(rad) - dy * math.cos(rad)
-    v = dx * math.cos(rad) + dy * math.sin(rad)
-    if u < 0.0 or u > length:
-        return None
-    t = u / length
-    half_w = width * math.sin(math.pi * (t ** 0.85))
-    if abs(v) <= half_w:
-        return t, v / max(half_w, 0.001)
-    return None
-
-
-def will(x, y):
-    """Symmetrical upright lotus blossom (#7270C8), no leaves or stem."""
-    px, py = x + 0.5, y + 0.5
-    base = ((px - 32.0) / 15.0) ** 2 + ((py - 49.5) / 4.2) ** 2 <= 1.0
-    center = _petal(px, py, 32.0, 49.0, 0.0, 39.5, 9.2)
-    left_mid = _petal(px, py, 31.0, 49.0, -34.0, 35.0, 8.0)
-    right_mid = _petal(px, py, 33.0, 49.0, 34.0, 35.0, 8.0)
-    left_out = _petal(px, py, 30.0, 50.0, -62.0, 26.5, 7.2)
-    right_out = _petal(px, py, 34.0, 50.0, 62.0, 26.5, 7.2)
-    if center is not None:
-        t, side = center
-        if abs(side) > 0.82 and t < 0.88:
-            return WILL[0]
-        return shade(WILL, -0.55 * t + 0.35 * side + 0.15)
-    for petal, flip in ((left_mid, -1.0), (right_mid, 1.0)):
-        if petal is not None:
-            t, side = petal
-            if abs(side) > 0.84 and t < 0.88:
-                return WILL[0]
-            return shade(WILL, -0.45 * t + 0.25 * flip + 0.15)
-    for petal, flip in ((left_out, -1.0), (right_out, 1.0)):
-        if petal is not None:
-            t, side = petal
-            return shade(WILL, -0.35 * t + 0.35 * flip + 0.22)
-    if base:
-        return WILL[0] if py > 50.0 else WILL[1]
-    return None
-
-
-def health(x, y):
-    """Classic bold heart with upper-left specular highlight (#9A72AA)."""
-    px, py = x + 0.5, y + 0.5
-    left_lobe = math.hypot(px - 22.0, py - 24.5) <= 13.2
-    right_lobe = math.hypot(px - 42.0, py - 24.5) <= 13.2
-    lower = False
-    if 24.5 <= py <= 54.5:
-        t = (py - 24.5) / 30.0
-        half_w = 23.0 * ((1.0 - t) ** 0.88)
-        lower = abs(px - 32.0) <= half_w
-    if not (left_lobe or right_lobe or lower):
-        return None
-    # Crisp specular highlight inside the upper-left lobe.
-    if ((px - 19.5) / 4.2) ** 2 + ((py - 21.5) / 3.4) ** 2 <= 1.0:
-        return HEALTH[2]
-    light = ((px - 25.0) * 0.45 + (py - 24.0) * 0.72) / 22.0
-    return shade(HEALTH, light)
-
-
-def outlined(draw, size=SIZE):
-    pixels = {}
-    filled = set()
-    step = DESIGN / size
-    for y in range(size):
-        for x in range(size):
-            color = draw((x + 0.5) * step - 0.5, (y + 0.5) * step - 0.5)
-            if color is not None:
-                pixels[(x, y)] = color
-                filled.add((x, y))
-    for y in range(size):
-        for x in range(size):
-            if (x, y) in filled:
-                continue
-            if any((x + dx, y + dy) in filled for dx in range(-2, 3) for dy in range(-2, 3)
-                   if abs(dx) + abs(dy) <= 3):
-                pixels[(x, y)] = OUTLINE
-    return pixels, filled
-
-
-def png_chunk(kind, data):
-    body = kind + data
-    return struct.pack(">I", len(data)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
-
-
-def encode_png(pixels, width=SIZE, height=SIZE):
-    raw = bytearray()
-    for y in range(height):
-        raw.append(0)
-        for x in range(width):
-            color = pixels.get((x, y))
-            if color is None:
-                raw.extend((0, 0, 0, 0))
-            else:
-                raw.extend((*color, 255))
-    header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + png_chunk(b"IHDR", header)
-        + png_chunk(b"IDAT", zlib.compress(bytes(raw), level=9))
-        + png_chunk(b"IEND", b"")
-    )
+def health():
+    """Round purple heart with a gold heart-gem: purple ramp (indigo-plum lower right, lilac glow upper left),
+    a dark crease down the middle and a curved fold in each lobe."""
+    k.oval(24, 5, 7, 25, 27)
+    k.oval(24, 23, 7, 43, 27)
+    k.poly(24, 6, 21, 42, 21, 24, 43)
+    k.line(0, 24, 8, 24, 11)
+    k.line(1, 24, 12, 24, 40)
+    k.line(5, 23, 13, 23, 22)
+    k.arc(23, (27, 9, 43, 25), 95, 175, 1)
+    k.arc(23, (9, 9, 25, 25), 95, 175, 1)
+    k.ramp(24, 23, 5, dw=5, lw=1)
+    k.ramp(23, 17, 23, dw=1, lw=0)
+    k.glow(24, 5, (8, 10, 22, 22))
+    k.glow(24, 5, (27, 10, 37, 18))
+    k.oval(6, 10, 11, 14, 15)
+    k.point(6, 28, 12)
+    k.gem(24, 27, 4)
+    return k.finish(shade=True)
 
 
 ICONS = {
@@ -311,14 +244,17 @@ def main():
     assert [icon["id"] for icon in record["icons"]] == list(ICONS)
     args.destination.mkdir(parents=True, exist_ok=True)
     for name, draw in ICONS.items():
-        pixels, filled = outlined(draw)
-        xs = [x for x, _ in pixels]
-        ys = [y for _, y in pixels]
-        bounds = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+        k.canvas(SIZE)
+        image = draw()
+        assert k.check_palette(image), name
+        bounds = image.getbbox()
         assert min(bounds[:2]) >= 2 and max(bounds[2:]) <= SIZE - 2, (name, bounds)
-        fill_ratio = len(filled) / float(SIZE * SIZE)
+        px = image.load()
+        body = [px[x, y][:3] for x in range(SIZE) for y in range(SIZE) if px[x, y][3] and px[x, y][:3] != OUTLINE]
+        fill_ratio = len(body) / float(SIZE * SIZE)
         assert fill_ratio >= 0.15, (name, fill_ratio)
-        (args.destination / f"{name}.png").write_bytes(encode_png(pixels))
+        assert tuple(bytes.fromhex(k.PALETTE[COLOR[name]])) in body, (name, "representative colour")
+        image.save(args.destination / f"{name}.png")
         print(json.dumps({
             "icon": name,
             "canvas": [SIZE, SIZE],

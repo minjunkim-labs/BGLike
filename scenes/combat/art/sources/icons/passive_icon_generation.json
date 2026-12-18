@@ -1,26 +1,41 @@
 {
-  "issue": "https://github.com/minjunkim-dev/BGLike/issues/517",
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1010",
   "generator": {
     "tool": "draw_passive_icons.py",
-    "mode": "pixels placed by code from the briefs below with the item icon palette and outline; no generative image model and no input image",
-    "author": "Claude Code (claude-sonnet-5-5) for Issue #517",
-    "date": "2026-11-16",
-    "command": "/usr/bin/python3 scenes/combat/art/sources/icons/draw_passive_icons.py scenes/combat/art/icons/passives"
+    "mode": "pixels placed by code with icon_style.py, no generative model and no input image",
+    "author": "Claude Code for Issue #1010",
+    "date": "2026-12-17",
+    "command": "python3 scenes/combat/art/sources/icons/draw_passive_icons.py scenes/combat/art/icons/passives"
   },
   "spec": {
     "canvas": [32, 32],
-    "design_grid": [64, 64],
     "display_scale": 0.5,
     "logical_size": [16, 16],
-    "outline": "2 source px (1 logical px) of #090B0E, shared with draw_item_icons.py",
-    "palette": "the item icon palette imported from draw_item_icons.py",
+    "outline": "1 px #090B0E on every outer edge plus dark inner part lines",
+    "palette": "32-colour unit palette via icon_style.py",
     "light": "upper left",
+    "shading": "no dither: each material in clean stepped bands of 3-4 shades from its palette ramp (icon_style.ramp() and rim(): dark band along lower-right edges, light band along upper-left edges, solid colour areas, no checker or isolated odd pixels) with one small cream or pale highlight, like the unit sprites",
     "background": "transparent",
-    "filter": "nearest; no resampling after drawing"
+    "filter": "sharp bilinear (pixel_art.tres); no resampling after drawing"
   },
   "icons": [
-    {"id": "phalanx", "name": "팔랑크스", "effect": "인접 아군이 있으면 전사와 그 아군의 AC +1", "brief": "Two overlapping heater shields with steel rims: an indigo one in front and a teal one behind it, shifted up and to the right."},
-    {"id": "brawn", "name": "괴력의 사내", "effect": "기회 공격이 명중하면 대상의 이동력을 0으로", "brief": "Clenched leather fist seen from the front under a brass cuff, with three white impact lines below it."},
-    {"id": "moving_shot", "name": "무빙샷", "effect": "원거리 공격 뒤 1칸 도약", "brief": "Arrow flying to the right with a steel head, wooden shaft and teal fletching, and a white leap arc with an arrow tip under it."}
+    {
+      "id": "phalanx",
+      "name": "팔랑크스",
+      "effect": "인접 아군이 있으면 전사와 그 아군의 AC +1",
+      "brief": "Three steel heater shields side by side with indigo faces and gold gems, a spear point standing above each (icon_style.phalanx())."
+    },
+    {
+      "id": "brawn",
+      "name": "괴력의 사내",
+      "effect": "기회 공격이 명중하면 대상의 이동력을 0으로",
+      "brief": "Clenched leather fist seen from the front with rim-shaded knuckles over a steel cuff with a gold gem (icon_style.brawn())."
+    },
+    {
+      "id": "moving_shot",
+      "name": "무빙샷",
+      "effect": "원거리 공격 뒤 1칸 도약",
+      "brief": "Arrow flying right (wooden shaft, steel head, teal fletching) above a gold leap arc with a cream crest that ends in a down-right arrow tip."
+    }
   ]
 }

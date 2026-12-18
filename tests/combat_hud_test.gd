@@ -63,6 +63,8 @@ func _run() -> void:
 	_check("이니셔티브" not in hud.message_label.text, "전투 시작 로그에 이니셔티브 계산식 없음")
 	_test_square_map()
 	_test_movement_overlay()
+	_test_floor_path_geometry()
+	_test_act_map_art()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
 	_test_threat_overlay_pool()
@@ -225,6 +227,102 @@ func _floor_loot_markers(map: CombatMap) -> Array[Node]:
 	return map.get_children().filter(func(node: Node) -> bool: return node.has_meta("item"))
 
 
+## 경로 띠의 폭과 높이 경사(#1009). 가운데 칸이 한 칸 높고, 네 방향 이웃과 오가는 반 칸 띠를 본다.
+func _test_floor_path_geometry() -> void:
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(3, 3)
+	var center: Vector2i = Vector2i(1, 1)
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	var flat_up: Dictionary[Vector2i, Array] = {}
+	for nb: Vector2i in [Vector2i(0, 1), Vector2i(2, 1), Vector2i(1, 0), Vector2i(1, 2)]:
+		var pixels: Dictionary[Vector2i, bool] = {}
+		map._add_path_segment(nb, center, Vector2.ZERO, 0.0, pixels)
+		flat_up[nb] = pixels.keys()
+		var columns: Dictionary[int, int] = {}
+		for p: Vector2i in pixels:
+			columns[p.x] = columns.get(p.x, 0) + 1
+		var widest: int = 0
+		for x: int in columns:
+			widest = maxi(widest, columns[x])
+		_check(widest >= 2 and widest <= 5, "경로 띠는 세로 2~5논리 px 폭(%s): %d" % [nb, widest])
+	grid.heights[center] = 1
+	var surface: Vector2 = (map.map_to_surface(center) - map.map_to_local(center)).round()
+	var ramps: int = 0
+	for nb: Vector2i in flat_up:
+		var down: Dictionary[Vector2i, bool] = {}
+		map._add_path_segment(center, nb, surface, 0.0, down)
+		var down_flat: Dictionary[Vector2i, bool] = {}
+		map._add_path_segment(center, nb, Vector2.ZERO, 0.0, down_flat)
+		_check(down.size() == down_flat.size(), "높은 칸 조각은 경사를 그리지 않음(%s)" % nb)
+		var up: Dictionary[Vector2i, bool] = {}
+		map._add_path_segment(nb, center, Vector2.ZERO, 0.0, up)
+		var top: int = 999
+		for p: Vector2i in up:
+			top = mini(top, p.y)
+		var flat_top: int = 999
+		for p: Vector2i in flat_up[nb]:
+			flat_top = mini(flat_top, p.y)
+		var u: Vector2 = map.map_to_local(nb) - map.map_to_local(center)
+		if u.y > 0.0:
+			ramps += 1
+			_check(top < flat_top - 4, "앞쪽 낮은 칸 조각이 보이는 벽면을 오르는 경사를 그림(%s)" % nb)
+			var joined: Dictionary[Vector2i, bool] = up.duplicate()
+			var shift: Vector2i = Vector2i(-u)
+			for p: Vector2i in down:
+				joined[p + shift] = true
+			_check(_pixels_connected(joined), "경사 꼭대기가 높은 칸 띠 끝과 끊기지 않고 이어짐(%s)" % nb)
+		else:
+			_check(up.size() == flat_up[nb].size(), "뒤쪽 낮은 칸으로는 높은 칸이 가리므로 경사를 그리지 않음(%s)" % nb)
+	_check(ramps == 2, "아이소 네 방향 중 앞쪽 두 방향에만 경사가 생김: %d" % ramps)
+	map.free()
+
+
+func _pixels_connected(pixels: Dictionary[Vector2i, bool]) -> bool:
+	if pixels.is_empty():
+		return false
+	var seen: Dictionary[Vector2i, bool] = {}
+	var stack: Array[Vector2i] = [pixels.keys()[0]]
+	while not stack.is_empty():
+		var p: Vector2i = stack.pop_back()
+		if seen.has(p) or not pixels.has(p):
+			continue
+		seen[p] = true
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			stack.append(p + d)
+	return seen.size() == pixels.size()
+
+
+## 막마다 지형·소품 색 변형을 쓴다(#1041). 원본 TileSet은 바꾸지 않고, 변형이 없는 소품은 1막 그림을 쓴다.
+func _test_act_map_art() -> void:
+	var floors: TileSet = load("res://scenes/combat/floor_tiles.tres") as TileSet
+	var original: Texture2D = (floors.get_source(0) as TileSetAtlasSource).texture
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(2, 2)
+	grid.heights[Vector2i(1, 0)] = 1
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	for act: int in [1, 2, 3]:
+		map.build_grid(grid, floors, null, act)
+		var floor_texture: Texture2D = (map.tile_set.get_source(0) as TileSetAtlasSource).texture
+		var expected: String = "res://scenes/combat/art/terrain/floor_tiles.png" if act == 1 else (
+			"res://scenes/combat/art/terrain/act%d/floor_tiles.png" % act)
+		_check(floor_texture.resource_path == expected, "막%d 바닥은 그 막의 색 변형을 쓴다" % act)
+		_check(map.art_act == act, "막%d 소품도 그 막의 색을 고른다" % act)
+		var wall: String = "terrain/wall.png" if act == 1 else "terrain/act%d/wall.png" % act
+		var wall_used: bool = false
+		for key: String in CombatMap._height_art:
+			wall_used = wall_used or (key.contains(floor_texture.resource_path) and key.contains("art/" + wall))
+		_check(wall_used, "막%d 높이 옆면은 그 막의 벽 색을 쓴다" % act)
+		for id: String in ["tree", "rock", "rock_wall", "ruin_wall", "crate", "cottage"]:
+			var path: String = CombatMap.act_art_path("props/%s.png" % id, act)
+			_check(ResourceLoader.exists(path) and (act == 1 or id in ["crate", "cottage"]) == not path.contains("/act"),
+				"막%d 소품 경로: %s" % [act, id])
+	_check((floors.get_source(0) as TileSetAtlasSource).texture == original, "막 변형은 원본 TileSet을 바꾸지 않는다")
+	map.free()
+
+
 func _test_movement_overlay() -> void:
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 2)
@@ -232,14 +330,23 @@ func _test_movement_overlay() -> void:
 	var map: CombatMap = CombatMap.new()
 	root.add_child(map)
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
-	map.show_movement([Vector2i.ZERO, Vector2i(1, 0)], [Vector2i(2, 0)], [Vector2i(1, 0)], Vector2i.ZERO)
-	_check(map._overlays.size() == 4, "이동 파랑 면2개·기본 공격 도달 주황 윤곽1개·단일 이동 경로1개를 표시")
-	var path_root: Node2D = map._overlays[3] as Node2D
-	_check(path_root.name == "MovementPath" and path_root.z_index == CombatMap.PATH_Z_INDEX
-		and path_root.get_node_or_null("Outline") is Line2D
-		and path_root.get_node_or_null("Line") is Line2D
-		and path_root.get_node_or_null("ArrowHead") != null,
-		"이동 경로는 y_sort 가림을 피하는 단일 경로(z_index 상향·외곽선·실선·도착 화살표)")
+	var ghost: CombatUnit = CombatUnit.new()
+	ghost.is_ally = true
+	root.add_child(ghost)
+	map.show_movement([Vector2i.ZERO, Vector2i(1, 0)], [Vector2i(2, 0)], [Vector2i(1, 0)], Vector2i.ZERO, [], [], ghost)
+	_check(map._overlays.size() == 5, "이동 파랑 면2개·기본 공격 도달 주황 윤곽1개·경로 조각 2개(출발·도착 칸)를 표시")
+	var start_piece: Node2D = map._overlays[3] as Node2D
+	var path_root: Node2D = map._overlays[4] as Node2D
+	_check(path_root.name == "MovementPath" and path_root.z_index == 0 and start_piece.z_index == 0
+		and path_root.position == map.map_to_local(Vector2i(1, 0)) and start_piece.position == map.map_to_local(Vector2i.ZERO),
+		"이동 경로는 칸마다 바닥 조각으로 유닛과 같이 y 정렬된다(유닛 위를 덮지 않음, #1009)")
+	var ghost_sprite: Sprite2D = path_root.get_node_or_null("Ghost") as Sprite2D
+	_check(ghost_sprite != null and ghost_sprite.texture == ghost.current_frame_texture()
+		and ghost_sprite.material == ghost.art_material() and ghost_sprite.modulate.a < 1.0,
+		"도착 칸에 움직일 유닛의 반투명 잔상을 같은 프레임·재질로 세움")
+	_check(path_root.get_children().all(func(node: Node) -> bool: return not node is Line2D),
+		"경로는 Line2D가 아니라 논리 px 단위로 찍은 바닥 띠")
+	ghost.free()
 	for index: int in range(2):
 		var overlay: Polygon2D = map._overlays[index] as Polygon2D
 		_check(overlay.color.a > 0.0 and overlay.color.a <= 0.16, "이동 면 채움이 바닥 재질을 가리지 않음")
@@ -772,7 +879,7 @@ func _test_skill_icons() -> void:
 	# 새 아군 동작을 NAMES에 추가하면 아이콘도 함께 요구한다.
 	for action: String in CombatActionRules.NAMES:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
-		if action in ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor"]:
+		if action in ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled"]:
 			continue  # 마법사 스킬 아이콘은 별도 요청(dev-request-mage-sheet.md)이라 아직 없다.
 		if action in ["spawn", "pull", "spin", "disengage"]:
 			_check(icon == null, "적 전용 스킬은 아이콘 범위 밖: " + action)

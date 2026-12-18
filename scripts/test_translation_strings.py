@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from check_translation_strings import check, untranslated
+from check_translation_strings import check, scene_texts, stale_template, translated, unquote, untranslated
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,6 +44,53 @@ class UntranslatedTests(unittest.TestCase):
         self.assertEqual(untranslated(source), [(1, '"""첫\n둘"""'), (3, '"셋"')])
 
 
+def write_locale(root, *msgids):
+    entries = "".join(f'\nmsgid "{msgid}"\nmsgstr ""\n' for msgid in msgids)
+    (root / "locale").mkdir()
+    (root / "locale" / "messages.pot").write_text(f'msgid ""\nmsgstr ""\n{entries}', encoding="utf-8")
+    (root / "locale" / "ko.po").write_text(f'msgid ""\nmsgstr ""\n{entries}', encoding="utf-8")
+
+
+class TemplateTests(unittest.TestCase):
+    def test_translated_returns_only_direct_arguments(self):
+        source = 'a = tr("가")\nb = tr_n("%d칸", "%d칸들", n)\nc = "다"  # NO_TRANSLATE\n'
+        self.assertEqual(translated(source), [(1, '"가"'), (2, '"%d칸"'), (2, '"%d칸들"')])
+
+    def test_unquote_reads_escapes(self):
+        self.assertEqual(unquote(r'"줄\n\"인용\" \\ \u00e9"'), '줄\n"인용" \\ é')
+        self.assertEqual(unquote('"""a"b"""'), 'a"b')
+
+    def test_scene_texts_skip_nodes_without_auto_translation(self):
+        scene = ('[gd_scene format=3]\n\n[ext_resource path="x" id="1"]\n\n'
+                 '[node name="Root" type="Control"]\n\n'
+                 '[node name="Label" type="Label" parent="."]\ntext = "보임\\n둘"\ntooltip_text = "도움"\n\n'
+                 '[node name="Legal" type="Label" parent="."]\nauto_translate_mode = 2\ntext = "원문"\n\n'
+                 '[node name="Inner" type="Label" parent="Legal"]\ntext = "원문 안"\n\n'
+                 '[node name="Plain" type="Label" parent="."]\ntext = "Space"\n')
+        self.assertEqual(scene_texts(scene), [(8, '"보임\\n둘"'), (9, '"도움"')])
+
+    def test_missing_msgid_and_ko_mismatch_fail(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_locale(root, "가")
+            (root / "a.gd").write_text('var a := tr("가")\nvar b := tr("새 문구")\n', encoding="utf-8")
+            self.assertEqual(stale_template(root, ["a.gd"]), ['a.gd:2: locale/messages.pot에 없음: "새 문구"'])
+            (root / "locale" / "ko.po").write_text('msgid ""\nmsgstr ""\n', encoding="utf-8")
+            self.assertEqual(stale_template(root, ["a.gd"])[-1], "locale/ko.po: 항목이 locale/messages.pot과 다름")
+
+    def test_item_text_missing_from_template_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_locale(root, "가")
+            data = root / "scenes" / "combat" / "item_data.json"
+            data.parent.mkdir(parents=True)
+            data.write_text('{"items": [{"id": "sword", "name": "가", "effect_description": "새 효과"}]}',
+                            encoding="utf-8")
+            self.assertEqual(stale_template(root, []),
+                             ["scenes/combat/item_data.json: sword.effect_description: "
+                              "locale/messages.pot에 없음: 새 효과"])
+
+
 class RepositoryTests(unittest.TestCase):
     def test_unlisted_game_file_fails(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -52,6 +99,7 @@ class RepositoryTests(unittest.TestCase):
             (root / "project.godot").write_text(
                 'locale/translations_pot_files=PackedStringArray("res://listed.gd")\n', encoding="utf-8")
             (root / "listed.gd").write_text('var a := tr("가")\n', encoding="utf-8")
+            write_locale(root, "가")
             (root / "new.tscn").write_text("[gd_scene]\n", encoding="utf-8")
             (root / "tests").mkdir()
             (root / "tests" / "case_test.gd").write_text('var a := "검사용"\n', encoding="utf-8")
@@ -65,6 +113,7 @@ class RepositoryTests(unittest.TestCase):
             (root / "project.godot").write_text(
                 'locale/translations_pot_files=PackedStringArray("res://listed.gd")\n', encoding="utf-8")
             (root / "listed.gd").write_text('var a := tr("가")\n', encoding="utf-8")
+            write_locale(root, "가")
             subprocess.run(["git", "add", "project.godot", "listed.gd"], cwd=root, check=True)
             (root / "draft.gd").write_text('var b := "미번역"\n', encoding="utf-8")
             self.assertEqual(check(root), [

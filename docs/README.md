@@ -40,15 +40,17 @@
 | [combat-ui.md](design/combat/combat-ui.md) | 현역 |
 | [dice-presentation.md](design/combat/dice-presentation.md) | 현역 |
 | [items-loot.md](design/growth/items-loot.md) | 현역 |
+| [gold-hub.md](design/growth/gold-hub.md) | 현역 (구현 전) |
 | [item-form.md](design/growth/item-form.md) | 현역 |
-| [unique-items.md](design/growth/unique-items.md) | 현역 (구상 중) |
+| [unique-items.md](design/growth/unique-items.md) | 현역 (전사·궁수·공용 구현, 마법사 몫 미정) |
 | [dice-growth.md](design/growth/dice-growth.md) | 현역 |
 | [pixel-art.md](design/pixel-art.md) | 현역 (유닛 이미지 납품 규격 포함) |
 | [terrain-maps.md](design/stages/terrain-maps.md) | 현역 |
 | [stages/README.md](design/stages/README.md) | 현역 |
 | [environment.md](design/combat/environment.md) | 현역 |
+| [cover.md](design/combat/cover.md) | 현역 |
 | [diagonal.md](design/combat/diagonal.md) | 현역 (규칙 확정·구현 전) |
-| [characters/](design/characters/README.md) (README, 전사, 궁수) | 현역 |
+| [characters/](design/characters/README.md) (README, 전사, 궁수, 마법사) | 현역 |
 | [monsters/](design/monsters/README.md) (README, 몬스터 8종) | 현역 |
 
 ### 3-2. 작업 절차 (`process/`)
