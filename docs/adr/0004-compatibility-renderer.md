@@ -1,7 +1,7 @@
 # 0004. 렌더러를 Forward+에서 Compatibility로 바꾼다
 
 - 상태: 채택 (2026-12-01)
-- 구분: 개발 결정. 소유자가 [#839](https://github.com/minjunkim-labs/BGLike/issues/839)의 평가를 보고 전환을 정했다. 배포 방식·웹 빌드·최소 사양은 같은 Issue에서 따로 정한다.
+- 구분: 개발 결정. 소유자가 [#839](https://github.com/minjunkim-labs/BGLike/issues/839)의 평가를 보고 전환을 정했다. 배포 방식·최소 사양은 [0005](0005-release-target.md)에서 정했다.
 - 관련: [평가 기록](https://github.com/minjunkim-labs/BGLike/issues/839#issuecomment-7304691650), [#836](https://github.com/minjunkim-labs/BGLike/issues/836)
 
 ## 맥락

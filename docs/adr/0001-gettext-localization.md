@@ -2,7 +2,7 @@
 
 - 상태: 채택 (2026-10-22)
 - 구분: 개발 결정. 기획자가 나중에 바꿀 수 있다.
-- 관련: [Issue #217](https://github.com/minjunkim-dev/BGLike/issues/217)
+- 관련: [Issue #217](https://github.com/minjunkim-labs/BGLike/issues/217)
 
 ## 맥락
 
@@ -40,7 +40,7 @@
 ## 한계와 후속
 
 - 검사는 한글이 든 리터럴만 찾는다. `"HP %d / %d"`처럼 영문만 있는 화면 문자열은 리뷰로 확인한다.
-- 예외: 이름 뒤 주격 조사 이/가는 화면에 보이지만 한국어 문법 규칙이라 `CombatUnit.with_subject_particle`이 `# NO_TRANSLATE`로 붙인다. 해당 msgid에는 조사를 넣지 않는다. 다른 언어를 추가할 때 이 함수와 조사 없는 msgid를 다시 본다([#415](https://github.com/minjunkim-dev/BGLike/issues/415)).
+- 예외: 이름 뒤 주격 조사 이/가는 화면에 보이지만 한국어 문법 규칙이라 `CombatUnit.with_subject_particle`이 `# NO_TRANSLATE`로 붙인다. 해당 msgid에는 조사를 넣지 않는다. 다른 언어를 추가할 때 이 함수와 조사 없는 msgid를 다시 본다([#415](https://github.com/minjunkim-labs/BGLike/issues/415)).
 - `static var` 표는 클래스를 처음 불러올 때 한 번 번역한다. 실행 중 언어 변경은 범위 밖이다. 언어 선택을 만들 때 다시 본다.
 - 최신 검사는 Godot 없이 Python으로 돈다. `make check`의 Python 검사와 CI policy에 들어가고, 실제 생성은 개발자가 돌린다. 생성까지 CI에서 비교하면 Godot 편집기를 한 번 더 띄워야 하고, `#:` 줄 번호가 코드를 고칠 때마다 바뀌어 문구와 상관없는 변경도 실패하기 때문이다. 그래서 검사는 빠진 문구만 본다. 코드에서 지운 문구가 템플릿에 남거나 `#:` 위치가 낡은 것은 막지 않는다. 화면에는 영향이 없고 다음 생성 때 정리된다.
 - 최신 검사는 한글이 든 문자열만 본다. 장면은 문자열 속성 전부를 보지만 Godot 생성기의 속성 제외 규칙은 따라 하지 않는다.
