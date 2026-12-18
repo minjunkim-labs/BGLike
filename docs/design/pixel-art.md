@@ -538,7 +538,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
   - 1차는 기존 `64×32` 파이프라인(`floor_tiles.png`, `wall.png`, `normalize_terrain.py`)과 소품에 어두운 팔레트를 적용해 텍셀 밀도를 지킨다.
   - 경사·변주 타일이 필요할 때만 `Tiny Tactics - Battle Kit I`(CC0 1.0 Universal, No AI)을 `64×32` 정수 밀도로 정규화해 선별 편입하고 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md)와 게임 안 `출처` 화면에 기록한다.
 - **코드 생성 이펙트·아이콘 팔레트 (#912)**: `draw_*_effects.py`·`draw_*_icons.py`·`draw_dice.py`의 윤곽색은 `#090B0E`, 이펙트 흰색은 `#F2E9D8`, 황동 중간색은 강조 `#E5A952`로 맞췄다. #1010 뒤로 스킬·아이템·패시브·능력치·전투 수치 아이콘은 이 절이 아니라 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)(유닛 팔레트, HP·AC·이동 수치 아이콘만 UI 색)을 따른다. 공격 능력치 `#F59E0B`는 이미 토큰 값이다. 갈라진 대지의 심연은 `#0D0F14`다. 토큰에 없는 색은 색상을 두고, 어두운 바닥(바닥 평균 상대 휘도 약 5~10%)에서 묻히는 가장 어두운 몸체 톤만 올렸다: 흙 어두운 톤 `#8A5C38`, 돌 어두운 톤 `#685E62`, 청록 `#2C545C`·`#488084`, 아이템 남색은 석재 `#3A4354`·`#525E75`로 바꿨다(#1010 전 아이콘). 체력·치유 초록, 방어 하늘색, 불·독 계열은 토큰이 없고 이미 밝아 그대로 둔다. 능력치 6색은 유닛 팔레트 안의 색이다([능력치 아이콘](#능력치-아이콘-795)). 주사위 몸체색 중 성공 `#70C76D`·실패 `#DF6256`·절대성공 `#F4CF69`는 `unit.gd`·`dice_roll_view.gd` 상수와 값을 맞춰 두므로 그 코드가 토큰으로 바뀔 때 함께 바꾼다. 절대실패 보라 `#4A2A5C`는 `draw_dice.py`에만 있는 색이고 그대로 둔다.
-- **유닛 외형 기준 충돌**: 전사·궁수 도트의 외형 정리(`pixel-art.md` 9행과 `warrior.md`·`archer.md`의 어긋남)는 [#913](https://github.com/minjunkim-labs/BGLike/issues/913) 기획자 확인 뒤에 반영한다.
+- **유닛 외형 기준 충돌**: 전사·궁수 도트의 외형 정리(`pixel-art.md` [방향](#방향)과 `warrior.md`·`archer.md`의 어긋남)는 [#913](https://github.com/minjunkim-labs/BGLike/issues/913)에서 최신 캐릭터 기획서 기준으로 정리하기로 정했고, [방향](#방향)의 유닛 설명에 반영했다.
 
 ## 검증과 현재 상태
 

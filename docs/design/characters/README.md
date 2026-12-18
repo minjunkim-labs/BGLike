@@ -160,7 +160,7 @@
 |---|---|---|
 | 탱커 | 적의 공격을 받아 내고 버팀. 아군 딜러를 지킴 | 전사 |
 | 딜러 | 적을 빠르게 전투 불능으로 만듦 | 궁수 |
-| 서포터 | 아군을 회복·강화하거나 적을 약화함 | [마법사](mage.md)(초안, 지형을 고치는 전장 조작형) |
+| 서포터 | 아군을 회복·강화하거나 적을 약화함 | [마법사](mage.md)(지형을 고치는 전장 조작형) |
 
 > 지금 적 AI는 사거리 안에서 HP가 낮은 대상을 노립니다 ([전투 시스템 기획서 7장](../combat/combat.md#7-적-ai)). 그래서 전사가 공격을 끌어 줄 수단이 없습니다. 탱커가 역할을 하려면 도발 같은 스킬이나 AI 조준 규칙이 필요합니다 ([게임 구조 기획서 5장](../game-structure.md#5-캐릭터)). 전사는 2026-10-30 재디자인에서 기회 공격이 명중하면 적의 이동을 멈추는 효과(괴력의 사내)를 얻었습니다. [Issue #201](https://github.com/minjunkim-labs/BGLike/issues/201)이 권장한 "인접 아군 우선" 조준 규칙은 [기획자 답](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479)으로 채택하지 않았습니다. 조준은 기획자가 정할 몬스터별 성향에서 다룹니다.
 
@@ -195,7 +195,7 @@
 |---|---|---|---|
 | [전사](warrior.md) | 탱커 | 든든한 지휘관 (2026-10-30) | 재디자인 확정 · 구현 ([#423](https://github.com/minjunkim-labs/BGLike/issues/423), [#426](https://github.com/minjunkim-labs/BGLike/issues/426), [#434](https://github.com/minjunkim-labs/BGLike/issues/434)~[#438](https://github.com/minjunkim-labs/BGLike/issues/438), 패시브 칸 [#457](https://github.com/minjunkim-labs/BGLike/issues/457)) |
 | [궁수](archer.md) | 딜러 | 활터 담장 밖 숲에서 몰래 마법을 익힌 말괄량이 활잡이 (2026-11-09) | 재디자인 확정 · 구현 (기본 스킬 8개와 기름병, 무빙샷은 유유자적 착용 시 제공, [#528](https://github.com/minjunkim-labs/BGLike/issues/528), [#500](https://github.com/minjunkim-labs/BGLike/issues/500), [#575](https://github.com/minjunkim-labs/BGLike/issues/575)~[#577](https://github.com/minjunkim-labs/BGLike/issues/577), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
-| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 컨셉·스킬 8개·수치 초안(2026-12-08). 요청서 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있음 ([#705](https://github.com/minjunkim-labs/BGLike/issues/705)) |
+| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 기획 확정(2026-12-08) · 일부 구현 (유닛·쐐기돌과 스킬 8개 중 7개, 조합 선택에 열림. [#946](https://github.com/minjunkim-labs/BGLike/issues/946)~[#954](https://github.com/minjunkim-labs/BGLike/issues/954). 돌멩이 요정 [#955](https://github.com/minjunkim-labs/BGLike/issues/955)은 구현 전, [#705](https://github.com/minjunkim-labs/BGLike/issues/705)) |
 
 전사는 2026-10-30에, 궁수는 2026-11-09에 컨셉부터 다시 디자인했습니다.
 

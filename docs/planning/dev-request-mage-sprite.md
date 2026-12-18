@@ -75,7 +75,7 @@ palette restraint, pixel density and proportions, no character copying.
 |---|---|
 | 모습 | 돌과 흙으로 된 작은 생물. 마법사보다 작게(최대 48×42. 처음엔 새끼 거미와 같은 48×30이었으나 #1014 새 그림에 맞춰 높였다) |
 | 색 | 바위벽과 같은 돌색에 마법사의 포인트 색을 한 점 |
-| 상태 | `idle`, `move`, `attack`(약한 근접 박치기·주먹). 좌우 각각 |
+| 상태 | `idle`, `move`, `attack`(약한 근접 박치기·주먹). 좌우 각각(`left`는 반전, 3-6) |
 
 ### 3-3. 바위벽 소품 (1순위)
 
@@ -113,7 +113,7 @@ palette restraint, pixel density and proportions, no character copying.
 | unit_id | `mage`. 돌멩이 요정은 구현 담당이 정함(가칭) |
 | 캔버스 | 64×64px, RGBA8, 투명 배경, 모든 프레임 같은 크기 |
 | 발밑 피벗 | (32,56). 모든 프레임에서 고정 |
-| 상태·방향 | `idle`·`move`·`attack` × `left`·`right`. 좌우를 각각 그림(엔진 좌우 반전으로 대체하지 않음) |
+| 상태·방향 | `idle`·`move`·`attack` × `left`·`right`. `right`만 그리고 `left`는 `right`를 캔버스째 좌우 반전한 원본 PNG로 납품함([#1015](https://github.com/minjunkim-labs/BGLike/issues/1015) 결정, [PR #1017](https://github.com/minjunkim-labs/BGLike/pull/1017) 뒤 기본, [좌우 반전](../design/pixel-art.md#좌우-반전)). 엔진의 `flip_h`는 쓰지 않음 |
 | 시트 | 4열×3행. 열은 right000/right001/left000/left001 |
 | 경로 | `scenes/combat/art/units/<unit_id>/<state>/<direction>/000.png` |
 

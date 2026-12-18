@@ -6,7 +6,7 @@
 > - 규칙 기준: [마법사](../design/characters/mage.md). 이 문서와 충돌하면 마법사 문서가 우선합니다.
 > - 선행: [캐릭터 조합 선택 요청서](dev-request-party-select.md)(세 번째 직업을 고르는 화면과 `party` 저장). 마법사는 이 선택에서 고를 수 있어야 합니다.
 > - 개발 Issue: [#705](https://github.com/minjunkim-labs/BGLike/issues/705). 피해 유형(⑧) 필드는 [#357](https://github.com/minjunkim-labs/BGLike/issues/357)
-> - 상태: **초안.** 전달 전입니다. 유니크 2개는 12/18에 별도 요청서로 나갑니다.
+> - 상태: **일부 구현.** 유닛·쐐기돌([#946](https://github.com/minjunkim-labs/BGLike/issues/946)), 바위벽·해제([#947](https://github.com/minjunkim-labs/BGLike/issues/947)), 적 AI의 바위벽 공격([#948](https://github.com/minjunkim-labs/BGLike/issues/948)), 개미지옥·집중·마법 슬롯([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951)), 조합 선택([#952](https://github.com/minjunkim-labs/BGLike/issues/952)), 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954))를 구현했습니다. 돌멩이 요정([#955](https://github.com/minjunkim-labs/BGLike/issues/955))은 구현 전입니다. 유니크 2개는 12/18에 별도 요청서로 나갑니다.
 > - 배경: [2026년 4분기 일정](schedule-2026-q4.md)의 캐릭터 3종·마법사 · [M7까지 남은 작업 지도](https://github.com/minjunkim-labs/BGLike/issues/200)
 
 ---
