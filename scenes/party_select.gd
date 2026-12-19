@@ -1,7 +1,7 @@
 class_name PartySelect
 extends ColorRect
 ## 새 게임에서 캐릭터 2명을 한 번 고르는 화면(#704, #911). 플레이 가능 직업이 PARTY_SIZE명보다 많을 때만 타이틀이 연다.
-## 파티 순서는 고른 순서와 무관하게 직업 목록 순서다(docs/planning/dev-request-party-select.md).
+## 파티 순서는 고른 순서와 무관하게 직업 목록 순서다(#704).
 
 ## 고른 파티로 새 게임을 시작한다. 저장은 받는 쪽이 지운다.
 signal confirmed(party: Array[CombatUnit.Kind])
