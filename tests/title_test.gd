@@ -11,7 +11,7 @@ const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 108
 const HELP_TOPICS: Array[String] = ["우클릭", "좌클릭", "숫자 키 1~9", "방향키", "D-pad", "Enter", "Tab",
 	"Space 누르고 있기", "Esc", "휠", "가운데 버튼 드래그", "WASD", "C:", "점프", "유리", "불리", "능력치 주사위와 AC", "건강", "반응", "기회 공격", "전사 스킬", "십자 베기", "강철 돌진", "성스러운 장막", "전투의 함성", "팔랑크스", "장난스러운 화살", "폭죽 화살", "은신", "효시", "산만함",
 	"전투 시작 버튼", "정비:", "정비 버튼:", "물약 1개", "설명 보기",
-	"마법사 스킬", "쐐기돌", "바위벽 해제", "개미지옥", "갈라진 대지", "돌갑옷", "두더지 발", "마법 슬롯", "집중"]
+	"마법사 스킬", "쐐기돌", "바위벽 해제", "개미지옥", "갈라진 대지", "바위 썰매", "돌갑옷", "두더지 발", "마법 슬롯", "집중"]
 ## 도움말 탭(#557): 탭 제목과 각 섹션이 담는 본문 노드. 본문 문구는 바꾸지 않고 묶기만 한다.
 const HELP_SECTIONS: Array = [
 	["마우스", ["Mouse1", "MouseJump", "Mouse2", "Mouse3", "Mouse4", "Mouse5", "MouseStart", "MouseTooltip", "MouseCamera"]],
@@ -22,12 +22,12 @@ const HELP_SECTIONS: Array = [
 	["반응", ["Reactions1", "Reactions2", "Reactions3", "Reactions4"]],
 	["전사 스킬", ["Warrior1", "Warrior2"]],
 	["궁수 스킬", ["Archer1", "Archer2", "Archer3"]],
-	["마법사 스킬", ["Mage1", "Mage2", "Mage3"]],
+	["마법사 스킬", ["Mage1", "Mage2", "MageSled", "Mage3"]],
 ]
 ## #209 6번: 이번 도움말에 넣지 않는 메커닉. 점프는 조작만 적고 높이 규칙은 적지 않는다.
 ## 물 칸의 명중굴림 불리는 #532 완료 조건대로 유리/불리 항목에 적는다. 물 칸 화상 규칙은 여전히 넣지 않는다.
-## 아직 없는 마법사 스킬(바위 썰매 #954, 돌멩이 요정 #955)도 넣지 않는다(#1023).
-const HELP_EXCLUDED: Array[String] = ["높이", "낙하", "낭떠러지", "화상", "바위 썰매", "돌멩이 요정"]
+## 아직 없는 마법사 스킬(돌멩이 요정 #955)도 넣지 않는다(#1023).
+const HELP_EXCLUDED: Array[String] = ["높이", "낙하", "낭떠러지", "화상", "돌멩이 요정"]
 ## 출처 화면의 UI 글꼴 고지. THIRD_PARTY_NOTICES.md의 Galmuri 행과 같은 문구다 (ui-theme).
 const FONT_NOTICE: String = "UI 글꼴: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
