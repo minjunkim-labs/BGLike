@@ -2,7 +2,7 @@ class_name CombatUnitDefinitions
 extends RefCounted
 ## 아군 직업과 몬스터의 고정 수치·특성·고유 동작 정의.
 
-## 파티 인원. 직업이 늘어도 2인 체제다(docs/planning/dev-request-party-select.md).
+## 파티 인원. 직업이 늘어도 2인 체제다(#704).
 const PARTY_SIZE: int = 2
 
 static var ALLY_WARRIOR: Dictionary = {

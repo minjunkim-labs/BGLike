@@ -169,6 +169,6 @@ palette restraint, pixel density and proportions, no character copying.
 |---|---|
 | [#705](https://github.com/minjunkim-labs/BGLike/issues/705) | 마법사 컨셉과 도트의 상위 Issue |
 | [마법사](../design/characters/mage.md) | 외형 메모의 근거. 외형이 정해지면 시트를 고침 |
-| [시트 요청서](dev-request-mage-sheet.md) | 바위벽·개미지옥·돌멩이 요정을 이 그림으로 연결 |
+| [#705](https://github.com/minjunkim-labs/BGLike/issues/705), [#955](https://github.com/minjunkim-labs/BGLike/issues/955) | 바위벽·개미지옥·돌멩이 요정을 이 그림으로 연결 |
 | [유닛 이미지 납품 규격](../design/pixel-art.md#유닛-이미지-납품-규격) | `unit_id` 표에 `mage`와 돌멩이 요정 행 추가(수령 시) |
 | [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md) | 생성 도구와 기록 |
