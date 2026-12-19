@@ -77,15 +77,16 @@ static var EFFECTS: Dictionary[String, String] = {
 	"stone_armor": TranslationServer.tr("아군 한 명(본인 포함)의 AC +%d. 이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS
 }
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
-const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot"]
+const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot", "mole_feet"]
 static var PASSIVE_NAMES: Dictionary[String, String] = {
 	"phalanx": TranslationServer.tr("팔랑크스"), "brawn": TranslationServer.tr("괴력의 사내"),
-	"moving_shot": TranslationServer.tr("무빙샷")
+	"moving_shot": TranslationServer.tr("무빙샷"), "mole_feet": TranslationServer.tr("두더지 발")
 }
 static var PASSIVE_EFFECTS: Dictionary[String, String] = {
 	"phalanx": TranslationServer.tr("전사와 인접한 아군이 있으면\n전사와 그 아군의 AC +1. 중첩 없음."),
 	"brawn": TranslationServer.tr("기회 공격이 명중하면\n대상의 이동력을 즉시 0으로 만듭니다."),
-	"moving_shot": TranslationServer.tr("이번 턴 첫 행동 원거리 공격 뒤 인접한 빈 칸으로 1칸 도약.\n이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n빈 칸을 두 번 우클릭해 뜁니다. 다른 일을 하면 사라집니다.")
+	"moving_shot": TranslationServer.tr("이번 턴 첫 행동 원거리 공격 뒤 인접한 빈 칸으로 1칸 도약.\n이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n빈 칸을 두 번 우클릭해 뜁니다. 다른 일을 하면 사라집니다."),
+	"mole_feet": TranslationServer.tr("개미지옥의 이동력 반감·이탈 판정과\n기름 장판의 미끌거림을 받지 않습니다.\n개미지옥의 명중굴림 불리는 받습니다.")
 }
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
 const OVERLOAD_SELF_DAMAGE: int = 2

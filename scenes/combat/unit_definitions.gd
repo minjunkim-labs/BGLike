@@ -60,9 +60,8 @@ static var ALLY_MAGE: Dictionary = {
 	"extra_reward": false,
 	"basic_attack": "keystone",
 	"lob_effect": "keystone",
-	# 두더지 발 패시브: 개미지옥·기름 장판의 이동 제약을 받지 않는다(명중 불리는 받는다).
-	"mole_feet": true,
-	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled"]
+	# 두더지 발(mole_feet) 패시브: 개미지옥·기름 장판의 이동 제약을 받지 않는다(명중 불리는 받는다).
+	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "mole_feet"]
 }
 static var NOVICE_BARBARIAN: Dictionary = {
 	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,

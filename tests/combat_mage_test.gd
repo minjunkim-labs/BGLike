@@ -625,6 +625,10 @@ func _test_mole_feet() -> void:
 	f.units[1].cell = Vector2i(3, 9)
 	enemy.cell = Vector2i(4, 4)
 	_check(mage.has_mole_feet() and not f.units[1].has_mole_feet() and not enemy.has_mole_feet(), "두더지 발은 아군 마법사만")
+	# #1022: 패시브 칸은 belongs_to로 마법사에게만 두더지 발 아이콘을 보인다.
+	_check(CombatActionRules.belongs_to(mage, "mole_feet") and not CombatActionRules.belongs_to(f.units[1], "mole_feet")
+		and not CombatActionRules.belongs_to(enemy, "mole_feet") and CombatActionRules.passive_icon_of("mole_feet") != null,
+		"두더지 발 패시브 칸: 마법사만, 아이콘 있음")
 	f.actions.grounds.place_antlion(f.units[1], Vector2i(3, 7))
 	_check(f.actions.move_budget(mage) == 4 and f.actions.leave_note(mage).is_empty(),
 		"개미지옥 위 마법사: 이동력 그대로, 탈출 안내 없음")

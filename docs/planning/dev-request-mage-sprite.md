@@ -121,7 +121,7 @@ palette restraint, pixel density and proportions, no character copying.
 
 ## 4. 만들지 않을 것
 
-- 스킬·패시브 아이콘(별도 요청)
+- 스킬·패시브 아이콘: [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)에서 코드로 찍어 만들었다([도트 제작 기준](../design/pixel-art.md#스킬-아이콘)). 돌멩이 요정 아이콘은 [#955](https://github.com/minjunkim-labs/BGLike/issues/955)에서 만든다
 - 피격·쓰러짐·상태 이상 전용 프레임(기존 효과 표시를 그대로 씀)
 - 초상화·일러스트
 - 최종 이름과 세계관 반영(M7 뒤 필요하면 새 요청)
