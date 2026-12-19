@@ -2,6 +2,7 @@
 
 [ADR 0005](../../adr/0005-release-target.md)에 따라 itch.io에 Windows·macOS 무료 데스크톱 빌드를 내보내고 버전 태그를 관리하는 절차입니다.
 미공개 PCK 검증용 Draft는 [미공개 PCK 검증 Draft](draft-release.md)를 따릅니다.
+빌드 실행 입력, 업로드 설정과 itch.io 페이지 체크리스트는 [itch.io 출시 빌드와 업로드](itch-release.md)를 따릅니다.
 
 ## 1. 버전 정하기
 

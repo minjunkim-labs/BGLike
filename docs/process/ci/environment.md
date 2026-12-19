@@ -29,7 +29,7 @@ Python 검사와 `git diff --check`도 실행합니다.
 
 ## 새 환경 확인
 
-GitHub Actions의 Godot 워크플로는 Ubuntu 24.04에서 `make godot-install`과 `make godot-check`를 실행합니다.
+GitHub Actions의 Godot 워크플로가 실행하는 명령과 환경은 [CI 구성](ci.md)을 따릅니다.
 수동 실행의 `use-cache=false`는 엔진 캐시 복원과 저장을 끕니다.
 CI는 엔진 버전과 커밋을 로그에 남깁니다.
 저장소의 정책 작업은 Python 검사도 수행합니다.
