@@ -185,9 +185,9 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 지원 수치는 `attack_bonus`·`damage_bonus`·`defense_bonus`·`max_hit_points`와, 능력치 가감 `strength_modifier`·`agility_modifier`·`finesse_modifier`·`intelligence_modifier`·`will_modifier`·`health_modifier`, `max_movement`다. 가감과 `max_movement`는 범위에 음수를 쓸 수 있다. 드랍마다 후보 목록에서 하나를 고르는 인스턴스 수치는 `choice_stats`(예: 명예 회복의 `heal_die`, 유효 면 수 4·6·8·10·12 / 오죽 통아 각궁의 `barrage_cap`, 후보 2·3·4)로 정의한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)).
 `max_hit_points`는 방어구 전용이다. 무기에 넣으면 디버그 실행의 데이터 검증에서 거부한다.
 장비의 두 수치를 독립 추첨한다. 얻은 장비는 다음 막에서도 수치를 유지한다.
-능력치 가감은 주사위 면 수를 바꾸지 않고 굴림값(눈+가감, 최소 1)에 더한다. AC·DC에는 표준값에 더한다. 최대 이동은 최소 1칸이다. 구현은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)이고, `item_data.json`의 기존 일반 아이템은 아직 가감을 쓰지 않으며 유니크 `고사리 갑주`가 `intelligence_modifier`를 처음 사용한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845)). 게임 안 설명은 수치에서 자동으로 만들고, `effect_description`이 있는 유니크는 그 문장을 아래에 붙인다(`CombatLoot.describe`).
-명중 미리보기와 실제 공격·기회 공격은 같은 명중 가산과 대상의 방어 가산을 사용한다. 능력치 주사위 자체의 면 수는 바꾸지 않는다.
-피해 능력치 주사위(기본은 공격 능력치)는 한 번 굴리고 피해 보정을 더한다. 예외로 애기살 급조는 두 번 굴려 높은 값을, 폭죽 화살은 두 번 굴려 합을 쓰고 피해 보정을 더하지 않는다([궁수](../characters/archer.md)). 피해 굴림에는 유리/불리를 적용하지 않는다. 치명타는 현재 없다.
+능력치 가감은 주사위 면 수를 바꾸지 않는다. 일반 능력치 굴림값은 `max(1, 눈 + 레벨 + 해당 능력치 가감)`이다. AC·DC에는 표준값에 더한다. 최대 이동은 최소 1칸이다. 구현은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)이고, `item_data.json`의 기존 일반 아이템은 아직 가감을 쓰지 않으며 유니크 `고사리 갑주`가 `intelligence_modifier`를 처음 사용한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845)). 게임 안 설명은 수치에서 자동으로 만들고, `effect_description`이 있는 유니크는 그 문장을 아래에 붙인다(`CombatLoot.describe`).
+명중 미리보기와 실제 공격·기회 공격은 같은 공격 굴림 식(`공격 능력치 굴림값 + 명중 가산 + 전투의 함성 가산`)과 대상의 AC를 쓴다. 대상의 방어 가산은 AC에 반영한다.
+일반 피해는 피해 능력치 주사위(기본은 공격 능력치)를 새로 한 번 굴려 `max(1, 굴림값 + 피해 보정)`으로 계산한다. [궁수](../characters/archer.md)의 애기살은 솜씨 주사위를 두 번 굴린다. 각 눈에 레벨과 솜씨 가감을 반영한 두 굴림값 중 높은 값에 피해 보정을 한 번 더한다(최소 1). 폭죽 화살은 두 눈의 합에 레벨과 솜씨 가감을 한 번씩 더하고 피해 보정은 더하지 않는다. 민첩 내성으로 피해를 줄이기 전의 값은 `max(1, 솜씨 첫째 눈 + 솜씨 둘째 눈 + 레벨 + 솜씨 가감)`이다. 피해 굴림에는 유리/불리를 적용하지 않는다. 치명타는 현재 없다.
 
 1. `items`에 아이템 종류를 넣는다. `id`는 식별자, `name`은 표시 이름이다.
 2. `kind`를 `weapon`, `armor`, `potion` 중 하나로 넣는다.
