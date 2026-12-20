@@ -167,7 +167,9 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 입력이나 AI 진행 전에 사례의 유닛 구성·초상 수·턴 자원을 검사한다. 조건이 맞지 않으면 사례를 종료한다. 성공 이벤트나 `READY`를 출력하지 않는다. 임시 스크립트도 같은 기준을 따른다. 공통 fixture 검사기는 만들지 않는다.
 
-통제 주사위 fixture는 실제 유닛의 `get_ability_sides()`·공격/방어 가산값·피해 능력치 주사위(`ScriptedDice.damage_sides()`)를 먼저 읽는다. 공격 능력치 → 방어 능력치 → 명중일 때 피해처럼 제품의 소비 순서를 적고 `ScriptedDice`의 값과 면수를 함께 준비한다. 유리/불리·반응·추가 피해·보상 확률도 순서에 포함한다. 의도한 명중·빗나감이 성립하는지 입력 전에 검사하고, 끝에는 기존 `ScriptedDice.finish()`로 면수 불일치·미소비·부족 난수를 확인한다. 통제하려는 분기의 부족한 난수를 `then_seeded()`로 숨기지 않는다. [#339](https://github.com/minjunkim-labs/BGLike/issues/339)의 개발 결정이며, 이동 기회 공격 사례가 이 작성 방식의 예다.
+통제 주사위 fixture는 실제 동작의 주사위 면 수와 소비 순서에 맞춰 `ScriptedDice`에 면 번호와 면 수를 준비한다. 기본 공격에서는 공격자가 명중굴림을 하고, 명중할 때만 피해를 굴린다(`ScriptedDice.attack_sides()` → `ScriptedDice.damage_sides()`). 방어자는 굴리지 않는다. 예상값을 구할 때는 먼저 `CombatChecks.face_value(sides, face)`로 면 번호를 눈으로 바꾼다. 예를 들어 d20의 18번 면은 눈이 20이다. 유리하거나 불리하면 두 눈 중 각각 높은 값이나 낮은 값을 고른다. 그다음 각 능력치의 예상 굴림값은 `max(1, 눈 + get_ability_modifier(ability))`로 계산한다. 이 함수는 주사위 레벨과 장비의 해당 능력치 가감을 합한 값을 반환한다. 명중 여부는 가감 전의 절대면을 먼저 확인한다. 일반면이면 공격 능력치 굴림값에 `get_hit_bonus()`를 더해 대상의 AC와 비교한다.
+
+유리/불리·반응·추가 피해·보상 확률도 순서에 포함한다. 의도한 명중·빗나감이 성립하는지 입력 전에 검사하고, 끝에는 기존 `ScriptedDice.finish()`로 면수 불일치·미소비·부족 난수를 확인한다. 통제하려는 분기의 부족한 난수를 `then_seeded()`로 숨기지 않는다. [#339](https://github.com/minjunkim-labs/BGLike/issues/339)의 개발 결정이며, 이동 기회 공격 사례가 이 작성 방식의 예다.
 
 반복할 사례는 `tests/`의 추적 파일로 유지하고 기존 `manual_qa.py` 또는 아래 `qa_movement.py`로 실행한다. 실행별 SHA·입력 fingerprint·로그·실패 시도는 기존 도우미의 기록을 재사용한다. 구현 PR의 문서 누락 확인은 [PR 양식](../../.github/pull_request_template.md)의 영향 문서 항목과 [Spec 리뷰](../agents/review.md#별도-컨텍스트)에서 기획서·개발 요청서의 구현 상태와 갱신 내용 또는 유지 이유를 대조한다. 별도 검사기나 완료 기준을 중복해 만들지 않는다.
 
