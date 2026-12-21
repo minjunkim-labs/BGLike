@@ -337,6 +337,12 @@ func _test_moving_shot() -> void:
 
 ## 지능 d6 눈 → 속성 구간 (궁수 문서 장난스러운 화살).
 func _test_trick_attribute() -> void:
+	var archer: CombatUnit = _fixture().units[0]
+	archer.dice_level = 2
+	archer.weapon = {"stats": {"finesse_modifier": -1, "intelligence_modifier": 3, "attack_bonus": 4}}
+	var details: String = CombatActionRules.details(archer, "trick_arrow")
+	_check("피해: 지능 d6 눈(명중하면)" in details and "판정: 솜씨 d20-1 +2 +4 대 AC" in details,
+		"장난스러운 화살은 지능 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
 	var got: Array[String] = []
 	for face: int in range(1, 7):
 		got.append(CombatActionRules.trick_attribute(face))
@@ -984,6 +990,8 @@ func _test_firework_details_damage() -> void:
 	archer.weapon = {"stats": {"finesse_modifier": 2, "damage_bonus": 5}}
 	var combined: String = CombatActionRules.details(archer, "firework_arrow")
 	_check("피해: 솜씨 d20 두 번의 합 +3\n" in combined, "레벨과 솜씨 가감을 합쳐 보이고 피해 가산은 제외: " + combined)
+	var effect: String = CombatActionRules.effect(archer, "firework_arrow")
+	_check("솜씨 d20 두 번의 합 +3," in effect, "폭죽 화살의 효과와 피해 줄은 같은 보정 사용: " + effect)
 	archer.dice_level = 0
 	archer.weapon = {"stats": {"finesse_modifier": -2}}
 	var negative: String = CombatActionRules.details(archer, "firework_arrow")

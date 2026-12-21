@@ -753,8 +753,7 @@ func _test_counter() -> void:
 	_check(f.actions.last_attack.face == CombatChecks.Face.NORMAL and not f.actions.last_attack.success,
 		"보통 빗나감에도 반격")
 	_check(prompts.size() == 1 and prompts[0][0] == "counter" and "빗나갔습니다" in prompts[0][1]
-		and "반드시 명중" in prompts[0][1] and "민첩 d8" in prompts[0][1] and "레벨" in prompts[0][1]
-		and "기타 가산치" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
+		and "반드시 명중, 피해 민첩 d8+2)" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
 	_check(barbarian.hit_points == 12 - 5 and warrior.reaction_left == 0,
 		"반격 피해 = 민첩 d8 3 + 레벨 0 + 기타 가산치 2, 반응 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "반격" in line and "피해" in line), "반격 피해 로그: " + str(f.logs))
@@ -776,10 +775,14 @@ func _test_counter() -> void:
 	# 넘기면 반응을 쓰지 않는다. 절대실패(1)도 빗나감이다.
 	prompts.clear()
 	var declined: Fixture = _counter_fixture(false, prompts)
+	declined.units[0].dice_level = 2
+	declined.units[0].weapon = {"stats": {"agility_modifier": -1, "damage_bonus": 3}}
 	declined.actions.dice = _dice([1], ScriptedDice.attack_sides(declined.units[2]))
 	await declined.actions.attack(declined.units[2], declined.units[0])
 	_check(prompts.size() == 1 and declined.units[0].reaction_left == 1 and declined.units[2].hit_points == 12,
 		"절대실패에도 묻고, 넘기면 반응과 피해 없음")
+	_check(prompts.size() == 1 and "피해 민첩 d8-1 +2+3)" in prompts[0][1],
+		"반격 확인 창에 민첩 가감, 레벨, 피해 보정을 한 번씩 표시: " + str(prompts))
 	# 명중, 반응 없음, 기절이면 묻지 않는다.
 	for case: String in ["hit", "no_reaction", "stunned"]:
 		prompts.clear()

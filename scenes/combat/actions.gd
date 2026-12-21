@@ -2035,9 +2035,8 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_adjacent(reactor.cell, attacker.cell)):
 		return
-	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(reactor, "counter")
-	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s d%d + 레벨 + 기타 가산치)") % [
-		attacker.get_display_name(), CombatUnit.ability_name(ability), reactor.get_ability_sides(ability)]
+	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s)") % [
+		attacker.get_display_name(), CombatActionRules.counter_damage_text(reactor)]
 	if not await _ask_reaction(reactor, "counter", prompt):
 		return
 	CombatActionRules.pay(reactor, "counter")

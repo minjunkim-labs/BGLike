@@ -62,8 +62,8 @@ static var EFFECTS: Dictionary[String, String] = {
 	"counter": TranslationServer.tr("나를 노린 인접한 적의 명중굴림이\n빗나가면 반드시 명중하는 반격."),
 	"oil_throw": TranslationServer.tr("목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n아이템을 쓰지 않습니다."),
 	"oil_bottle": TranslationServer.tr("목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n물약 칸의 기름병 1개를 씁니다."),
-	"trick_arrow": TranslationServer.tr("칸을 겨눕니다(아군도 가능). 지능 d6: 1 삐끗, 2~3 물, 4~6 화염.\n속성은 그 칸에 닿습니다. 명중하면 굴림 값만큼 피해.\n화염은 화상 1중첩, 물은 화상을 모두 끕니다."),
-	"firework_arrow": TranslationServer.tr("칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n피해 솜씨 d20 두 번의 합, 성공하면 절반.\n아군과 자신도 맞습니다. 기름은 점화됩니다."),
+	"trick_arrow": TranslationServer.tr("칸을 겨눕니다(아군도 가능). 지능 d6: 1 삐끗, 2~3 물, 4~6 화염.\n속성은 그 칸에 닿습니다. 명중하면 지능 주사위 눈만큼 피해.\n화염은 화상 1중첩, 물은 화상을 모두 끕니다."),
+	"firework_arrow": TranslationServer.tr("칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n피해 %s, 성공하면 절반.\n아군과 자신도 맞습니다. 기름은 점화됩니다."),
 	"reflex": TranslationServer.tr("명중이 확정된 공격을 회피하고\n상하좌우 1칸으로 이동합니다.\n명중굴림 공격에만 쓰고, 넘어지면 쓸 수 없습니다."),
 	"whistle": TranslationServer.tr("상하좌우 한 방향의 세 줄 띠 안의 적이 의지 내성굴림.\n실패하면 산만함 2턴: 내성굴림·명중굴림 불리.\n피해는 없습니다."),
 	"stealth": TranslationServer.tr("다음 내 턴 시작까지 적이 공격·스킬의\n대상으로 지정할 수 없습니다. 범위 효과와\n장판은 맞습니다. 피해를 주는 공격 동작을\n쓰면 풀립니다."),
@@ -620,10 +620,8 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 				CombatUnit.ability_text(actor, damage_ability(actor, action)),
 				"" if keystone_bonus == 0 else " %+d" % keystone_bonus], TranslationServer.tr("판정: %s") % hit]
 		"counter":
-			var counter_bonus: int = damage_bonus(actor, action)
-			lines = [range_line, TranslationServer.tr("피해: %s%s") % [
-				CombatUnit.ability_text(actor, damage_ability(actor, action)),
-				"" if counter_bonus == 0 else "%+d" % counter_bonus], TranslationServer.tr("판정: 없음(반드시 명중)")]
+			lines = [range_line, TranslationServer.tr("피해: %s") % counter_damage_text(actor),
+				TranslationServer.tr("판정: 없음(반드시 명중)")]
 		"bow_bash":
 			var bash_hit: String = TranslationServer.tr("%s %+d 대 AC") % [
 				CombatUnit.ability_text(actor, hit_ability(actor, action)), actor.get_hit_bonus()]
@@ -659,15 +657,10 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 				TranslationServer.tr("판정: 없음")]
 		"trick_arrow":
 			lines = [range_line,
-				TranslationServer.tr("피해: 지능 d%d 굴림 값(명중하면)") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
-				TranslationServer.tr("판정: %s 대 AC, 속성은 명중과 무관") % CombatUnit.ability_name(hit_ability(actor, action))]
+				TranslationServer.tr("피해: 지능 d%d 눈(명중하면)") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
+				TranslationServer.tr("판정: %s, 속성은 명중과 무관") % hit]
 		"firework_arrow":
-			var firework_ability: CombatUnit.Ability = damage_ability(actor, action)
-			var firework_modifier: int = actor.get_ability_modifier(firework_ability)
-			lines = [range_line,
-				TranslationServer.tr("피해: 솜씨 d%d 두 번의 합%s") % [
-					actor.get_ability_sides(firework_ability),
-					"" if firework_modifier == 0 else " %+d" % firework_modifier],
+			lines = [range_line, TranslationServer.tr("피해: %s") % _firework_damage_text(actor),
 				TranslationServer.tr("판정: 대상의 민첩 내성 대 DC %d, 성공하면 피해 절반") % save_dc(actor, action)]
 		"whistle":
 			lines = [range_line,
@@ -760,8 +753,20 @@ static func damage_text(actor: CombatUnit, action: String) -> String:
 	var bonus: String = "" if damage_bonus(actor, action) == 0 else "%+d" % damage_bonus(actor, action)
 	if ability == hit:
 		return TranslationServer.tr("피해: %s%s") % [CombatUnit.ability_text(actor, ability), bonus]
-	return TranslationServer.tr("피해: 명중 %s d%d → 피해 %s%s") % [CombatUnit.ability_name(hit),
-		actor.get_ability_sides(hit), CombatUnit.ability_text(actor, ability), bonus]
+	return TranslationServer.tr("피해: 명중 %s → 피해 %s%s") % [CombatUnit.ability_text(actor, hit),
+		CombatUnit.ability_text(actor, ability), bonus]
+
+
+static func counter_damage_text(actor: CombatUnit) -> String:
+	var bonus: int = damage_bonus(actor, "counter")
+	return CombatUnit.ability_text(actor, damage_ability(actor, "counter")) + ("" if bonus == 0 else "%+d" % bonus)
+
+
+static func _firework_damage_text(actor: CombatUnit) -> String:
+	var ability: CombatUnit.Ability = damage_ability(actor, "firework_arrow")
+	var modifier: int = actor.get_ability_modifier(ability)
+	return TranslationServer.tr("솜씨 d%d 두 번의 합%s") % [
+		actor.get_ability_sides(ability), "" if modifier == 0 else " %+d" % modifier]
 
 
 static func effect(actor: CombatUnit, action: String) -> String:
@@ -771,5 +776,5 @@ static func effect(actor: CombatUnit, action: String) -> String:
 	if action == "opportunity" and belongs_to(actor, "brawn"):
 		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중하면 대상의 이동을 멈춥니다.")
 	if action == "firework_arrow":
-		return EFFECTS[action] % save_dc(actor, action)
+		return EFFECTS[action] % [save_dc(actor, action), _firework_damage_text(actor)]
 	return EFFECTS.get(action, "")
