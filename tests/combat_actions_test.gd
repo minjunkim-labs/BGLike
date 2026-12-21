@@ -2565,7 +2565,7 @@ func _test_pull_contest_and_cooldown() -> void:
 	target.hit_points = 12
 	f.units[3].cell = Vector2i(9, 9)
 	ScriptedDice.arrange_turns(f.turns, f.units, [f.units[2], f.units[1], f.units[0], f.units[3]])
-	_check(CombatActionRules.save_dc(boss, "pull") == 10, "만능팔 DC = 고철로봇 힘 d12 표준값 7 + 주사위 레벨 0 + 장비 힘 가감 0 + 공격 가산 3")
+	_check(CombatActionRules.save_dc(boss, "pull") == 10, "만능팔 DC = 고철로봇 힘 d12 표준값 7 + 주사위 레벨 0 + 장비 힘 가감 0 + 명중 가산 3")
 	f.actions.dice = _dice_for([10], [20])
 	_check(f.actions.pull(boss, target) and target.cell == Vector2i(7, 4) and target.hit_points == 12,
 		"전사는 힘 d20으로 내성굴림하고 DC와 같으면 성공해 위치·HP 유지")
@@ -3822,7 +3822,7 @@ func _test_self_actions() -> void:
 	_check(f.actions.use_self(warrior, "battle_cry"), "전투의 함성 사용")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.battle_cry_left == 0
 		and warrior.battle_cry_bonus == 5 and f.units[1].battle_cry_bonus == 5 and f.units[2].battle_cry_bonus == 0,
-		"전투의 함성은 행동1로 모든 아군 명중굴림에 주사위 레벨과 장비 의지 가감을 반영한 의지 d8 굴림값을 더함")
+		"전투의 함성은 행동 1을 쓰고 모든 아군 명중굴림에 의지 d8 굴림값 5를 더한다(주사위 레벨 0, 장비 의지 가감 0)")
 	ScriptedDice.start_turn(warrior)
 	_check(warrior.battle_cry_left == 0 and not f.actions.can_use(warrior, "battle_cry"),
 		"자기 턴은 전투마다 횟수를 회복하지 않음")
@@ -3868,7 +3868,7 @@ func _test_shove() -> void:
 	var target: CombatUnit = f.units[2]
 	actor.kind = CombatUnit.Kind.ARCHER
 	_check(CombatActionRules.save_dc(actor, "shove") == 4 and target.get_ability_sides(CombatUnit.Ability.STRENGTH) == 10,
-		"밀치기 DC = 시전자 힘 d6 표준값 4 + 주사위 레벨 0 + 장비 힘 가감 0 + 공격 가산 0, 대상은 힘 d10으로 내성")
+		"밀치기 DC = 시전자 힘 d6 표준값 4 + 주사위 레벨 0 + 장비 힘 가감 0 + 명중 가산 0, 대상은 힘 d10으로 내성")
 	f.actions.dice = _dice_for([3], [10])
 	_check(f.actions.shove(actor, target), "밀치기 실행")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0, "대상이 내성에 실패하면 1칸 이동과 자원 소비")
