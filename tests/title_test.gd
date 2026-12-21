@@ -143,6 +143,10 @@ func _check_help(title: TitleScreen) -> void:
 		func(label: Label) -> String: return label.text))
 	for topic: String in HELP_TOPICS:
 		_check(topic in text, "도움말에 %s" % topic)
+	for formula: String in ["공격 능력치 굴림값 + 명중 가산", "주사위 눈 + 주사위 레벨 + 장비의 해당 능력치 가감",
+			"민첩 표준값 + 주사위 레벨 + 장비의 민첩 가감", "내성 능력치 굴림값 + 방어 가산",
+			"피해 능력치 굴림값 + 피해 보정", "민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 가감"]:
+		_check(formula in text, "도움말에 보정을 포함한 식: %s" % formula)
 	for excluded: String in HELP_EXCLUDED:
 		_check(excluded not in text, "도움말에 새 메커닉 %s를 넣지 않음" % excluded)
 	_check_help_tabs(help)
