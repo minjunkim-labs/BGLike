@@ -102,6 +102,7 @@ func _run() -> void:
 	await _test_12_bracken_saves_and_overflow()
 	await _test_13_bracken_forced_movement_rules()
 	await _test_14_bracken_dc_calculation()
+	_test_14_bracken_pull_chance()
 	await _test_15_bracken_per_combat_use()
 	await _test_19_bracken_stunned_incapacitated_and_allies()
 	await _test_20_bracken_manhattan_order_and_occupancy()
@@ -878,6 +879,35 @@ func _test_14_bracken_dc_calculation() -> void:
 	warrior.armor = {"stats": {"intelligence_modifier": -5}}
 	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 1,
 		"14번: 음수 지능 가감이어도 DC 하한 1 유지")
+
+
+## 14번: 지능 가감 +3에서 주사위 레벨과 철검 장착 여부를 조합한다.
+func _test_14_bracken_pull_chance() -> void:
+	var f: Fixture = _fixture()
+	f.units[0].armor = _make_bracken(f.loot)
+	var sword: Dictionary = f.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	_check_bracken_pull(f, 0, {}, 6, 0.5)
+	_check_bracken_pull(f, 0, sword, 7, 0.6)
+	_check_bracken_pull(f, 1, {}, 7, 0.6)
+	_check_bracken_pull(f, 1, sword, 8, 0.7)
+
+
+func _check_bracken_pull(f: Fixture, level: int, weapon: Dictionary, expected_dc: int, expected_chance: float) -> void:
+	var warrior: CombatUnit = f.units[0]
+	var barbarian: CombatUnit = f.units[2]
+	warrior.dice_level = level
+	warrior.weapon = weapon
+	var label: String = "14번: 레벨 %d, %s" % [level, "무기 없음" if weapon.is_empty() else "철검"]
+	var dc: int = CombatActionRules.save_dc(warrior, "vine_pull")
+	_check(dc == expected_dc, "%s → DC %d" % [label, expected_dc])
+	var chance: float = 1.0 - CombatActionRules.save_chance(warrior, barbarian, "vine_pull")
+	_check(is_equal_approx(chance, expected_chance),
+		"%s → 풋내기 야만인이 끌려올 확률 %.0f%%" % [label, expected_chance * 100.0])
+	for face: int in range(1, 11):
+		f.actions.dice = _dice([face], [10])
+		var save: CombatChecks.RollResult = f.actions.resolution.roll_save(barbarian, "vine_pull", dc)
+		_check(save.success == (face >= expected_dc),
+			"%s → 풋내기 야만인 힘 내성 d10 눈 %d, DC %d" % [label, face, expected_dc])
 
 
 ## 15번: 전투마다 1회 — 사용 후 비활성, begin_stage() 후 1회 복구.
