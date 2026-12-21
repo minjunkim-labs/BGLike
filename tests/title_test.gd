@@ -150,7 +150,7 @@ func _check_help(title: TitleScreen) -> void:
 			"민첩 표준값 + 주사위 레벨 + 장비의 민첩 가감", "내성 능력치 굴림값 + 방어 가산",
 			"피해 능력치 굴림값 + 피해 보정", "민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 가감"]:
 		_check(formula in text, "도움말에 보정을 포함한 식: %s" % formula)
-	_check("전투의 함성이 유지되는 동안에는 전사의 의지 굴림값도 더합니다" in text, "전투의 함성은 명중에만 추가")
+	_check("전투의 함성을 쓸 때 살아 있던 같은 편은 효과가 유지되는 동안 전사의 의지 굴림값도 더합니다" in text, "전투의 함성은 명중에만 추가")
 	_check("내성도 절대성공면이면 반드시 성공하고 절대실패면이면 반드시 실패합니다" in text, "내성의 절대면 예외")
 	for excluded: String in HELP_EXCLUDED:
 		_check(excluded not in text, "도움말에 새 메커닉 %s를 넣지 않음" % excluded)

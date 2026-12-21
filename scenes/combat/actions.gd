@@ -1472,7 +1472,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		last_damage_rolls = [face]
 		last_damage = face
 		resolution.damage(target, face)
-		logged.emit(tr("%s 피해 (장난스러운 화살 굴림 값): %d · HP %d") % [target.get_display_name(), face, target.hit_points])
+		logged.emit(tr("%s 피해 (장난스러운 화살 지능 주사위 눈): %d · HP %d") % [target.get_display_name(), face, target.hit_points])
 		feedback.emit(target, str(face))
 		struck.emit(actor, target, target.cell, true)
 		if revision == resolution.revision and target.hit_points > 0:
