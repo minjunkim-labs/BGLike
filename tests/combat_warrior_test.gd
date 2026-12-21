@@ -66,6 +66,7 @@ func _run() -> void:
 	await _test_steel_charge()
 	_test_sweep_shape()
 	await _test_sweep()
+	await _test_modified_roll_logs()
 	await _test_sweep_signal()
 	await _test_holy_veil()
 	await _test_battle_cry()
@@ -285,6 +286,27 @@ func _test_sweep_signal() -> void:
 	blocked.units[0].action_left = 0
 	_check(not await blocked.actions.sweep(blocked.units[0], Vector2i(5, 4)) and blocked_events.is_empty(),
 		"휩쓸 수 없으면 swept를 보내지 않는다")
+
+
+func _test_modified_roll_logs() -> void:
+	var f: Fixture = _fixture()
+	var warrior: CombatUnit = f.units[0]
+	warrior.dice_level = 1
+	warrior.weapon = {"stats": {"strength_modifier": 2, "damage_bonus": 2, "health_modifier": -3, "will_modifier": 1}}
+	f.actions.dice = _dice([15, 4, 1, 5], [20, 20, 12, 8])
+	await f.actions.sweep(warrior, Vector2i(5, 4))
+	_check(f.logs.any(func(line: String) -> bool: return "힘 d20 [15] +3 = 18 / AC" in line),
+		"명중은 눈에 레벨과 장비를 합쳐 한 번 더함")
+	_check(f.logs.any(func(line: String) -> bool: return "힘 d20+2 +1 → [7] → 4 +2 = 6" in line)
+		and f.units[2].hit_points == 6, "휩쓸기는 보정한 굴림값을 절반으로 올린 뒤 피해 가산을 더함")
+	warrior.action_left = 1
+	f.actions.use_self(warrior, "holy_veil")
+	_check(f.logs.any(func(line: String) -> bool: return "건강 d12-3 +1 → [1] · 방어막 1" in line)
+		and warrior.shield_points == 1, "장막은 건강 감산과 레벨을 표시하고 최소 굴림값 1을 적용")
+	warrior.action_left = 1
+	f.actions.use_self(warrior, "battle_cry")
+	_check(f.logs.any(func(line: String) -> bool: return "의지 d8+1 +1 → [7] · 아군 명중 +7" in line)
+		and f.units[1].battle_cry_bonus == 7, "함성은 의지와 레벨을 더한 굴림값만큼 아군 명중에 가산")
 
 
 func _test_sweep() -> void:

@@ -486,8 +486,8 @@ func apply_holy_veil(actor: CombatUnit) -> void:
 		_resolution.logged.emit(tr("%s 성스러운 장막 · 방어막 +%d → 합계 %d") % [actor.get_display_name(),
 			rolled, actor.shield_points])
 	else:
-		_resolution.logged.emit(tr("%s 성스러운 장막: 건강 d%d [%d] · 방어막 %d, %d턴") % [actor.get_display_name(),
-			health_sides, rolled, actor.shield_points, actor.shield_turns])
+		_resolution.logged.emit(tr("%s 성스러운 장막: %s [%d] · 방어막 %d, %d턴") % [actor.get_display_name(),
+			CombatResolution.rolled_die_text(actor, CombatUnit.Ability.HEALTH), rolled, actor.shield_points, actor.shield_turns])
 	_resolution.feedback.emit(actor, tr("방어막 %d") % actor.shield_points)
 
 
@@ -500,8 +500,8 @@ func apply_battle_cry(actor: CombatUnit) -> void:
 			unit.battle_cry_turns = CombatActionRules.BATTLE_CRY_TURNS
 			unit.battle_cry_source = actor
 			_resolution.feedback.emit(unit, tr("명중 +%d") % bonus)
-	_resolution.logged.emit(tr("%s 전투의 함성: 의지 d%d [%d] · 아군 명중 +%d, %d턴") % [actor.get_display_name(),
-		will_sides, bonus, bonus, CombatActionRules.BATTLE_CRY_TURNS])
+	_resolution.logged.emit(tr("%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴") % [actor.get_display_name(),
+		CombatResolution.rolled_die_text(actor, CombatUnit.Ability.WILL), bonus, bonus, CombatActionRules.BATTLE_CRY_TURNS])
 
 
 func apply_distraction(actor: CombatUnit, target: CombatUnit) -> void:
