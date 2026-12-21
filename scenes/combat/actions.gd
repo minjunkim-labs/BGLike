@@ -1473,7 +1473,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		last_damage_rolls = [face]
 		last_damage = face
 		resolution.damage(target, face)
-		logged.emit(tr("%s 피해 (장난스러운 화살 굴림 값): %d · HP %d") % [target.get_display_name(), face, target.hit_points])
+		logged.emit(tr("%s 피해 (장난스러운 화살 지능 주사위 눈): %d · HP %d") % [target.get_display_name(), face, target.hit_points])
 		feedback.emit(target, str(face))
 		struck.emit(actor, target, target.cell, true)
 		if revision == resolution.revision and target.hit_points > 0:
@@ -2038,9 +2038,8 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_adjacent(reactor.cell, attacker.cell)):
 		return
-	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(reactor, "counter")
-	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s d%d + 레벨 + 기타 가산치)") % [
-		attacker.get_display_name(), CombatUnit.ability_name(ability), reactor.get_ability_sides(ability)]
+	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s)") % [
+		attacker.get_display_name(), CombatActionRules.counter_damage_text(reactor)]
 	if not await _ask_reaction(reactor, "counter", prompt):
 		return
 	CombatActionRules.pay(reactor, "counter")

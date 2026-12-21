@@ -1029,11 +1029,13 @@ func _test_damage_table() -> void:
 	CombatActionRules.DAMAGE_ABILITIES["attack"] = CombatUnit.Ability.STRENGTH
 	var override_ability: CombatUnit.Ability = CombatActionRules.damage_ability(archer, "attack")
 	var plain_ability: CombatUnit.Ability = CombatActionRules.damage_ability(archer, "opportunity")
+	archer.dice_level = 2
+	archer.weapon = {"stats": {"finesse_modifier": -1, "strength_modifier": 3}}
 	var override_details: String = CombatActionRules.details(archer, "attack")
 	var plain_details: String = CombatActionRules.details(archer, "opportunity")
 	CombatActionRules.DAMAGE_ABILITIES.erase("attack")
 	_check(override_ability == CombatUnit.Ability.STRENGTH and plain_ability == CombatUnit.Ability.FINESSE
-		and "피해: 명중 솜씨 d20 → 피해 힘 d6\n" in override_details and "피해: 솜씨 d20\n" in plain_details,
+		and "피해: 명중 솜씨 d20-1 +2 → 피해 힘 d6+3 +2\n" in override_details and "피해: 솜씨 d20-1 +2\n" in plain_details,
 		"스킬이 피해 능력치를 따로 지정하면 호버에 명중과 피해 능력치를 함께 보임 " + override_details)
 
 ## 원거리 공격자는 인접 불리가 없게 세 칸 떨어뜨린다.

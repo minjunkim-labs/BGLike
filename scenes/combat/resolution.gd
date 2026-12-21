@@ -206,6 +206,14 @@ func _revive_with_ninth_life(unit: CombatUnit) -> bool:
 	return true
 
 
+## 피해·방어막·함성의 대괄호 안 값은 가감을 적용한 결과다. 눈과 구별하도록 가감이 있으면 화살표를 붙인다.
+static func rolled_die_text(actor: CombatUnit, ability: CombatUnit.Ability) -> String:
+	var die_text: String = CombatUnit.ability_text(actor, ability)
+	if actor.dice_level != 0 or actor.get_equipment_modifier(ability) != 0:
+		return die_text + " →"
+	return die_text
+
+
 ## 피해는 명중·내성 굴림과 무관하게 피해 능력치 주사위를 새로 굴린다 (능력치 기획서 4-9).
 func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, best_of_two: bool = false) -> void:
 	var damage_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
@@ -226,29 +234,30 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 		last_damage = CombatActionRules.halved_damage(actor, action, last_damage_rolls[0])
 	else:
 		last_damage = CombatChecks.halve_damage(rolled_total) if halved else rolled_total
+	var die_text: String = rolled_die_text(actor, damage_ability)
 	damage(target, last_damage)
 	if action == "arrow_barrage":
 		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
 		pass
 	elif action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
-		logged.emit(tr("%s 피해 (%s ÷2 올림): %s d%d %s → %d %+d = %d · HP %d") % [target.get_display_name(),
-			CombatActionRules.NAMES[action], CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
+		logged.emit(tr("%s 피해 (%s ÷2 올림): %s %s → %d %+d = %d · HP %d") % [target.get_display_name(),
+			CombatActionRules.NAMES[action], die_text, str(last_damage_rolls),
 			ceili(last_damage_rolls[0] / 2.0), damage_bonus, last_damage, target.hit_points])
 	elif action == "counter":
-		logged.emit(tr("%s 피해 (반격, 반드시 명중): %s d%d %s %+d = %d · HP %d") % [target.get_display_name(),
-			CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
+		logged.emit(tr("%s 피해 (반격, 반드시 명중): %s %s %+d = %d · HP %d") % [target.get_display_name(),
+			die_text, str(last_damage_rolls),
 			damage_bonus, last_damage, target.hit_points])
 	elif best_of_two:
-		logged.emit(tr("%s 피해 (애기살, 높은 값): %s d%d %s %+d = %d · HP %d") % [target.get_display_name(),
-			CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
+		logged.emit(tr("%s 피해 (애기살, 높은 값): %s %s %+d = %d · HP %d") % [target.get_display_name(),
+			die_text, str(last_damage_rolls),
 			damage_bonus, last_damage, target.hit_points])
 	elif halved:
-		logged.emit(tr("%s 피해 (내성 성공 절반): %s d%d %s %+d = %d → %d · HP %d") % [target.get_display_name(),
-			CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
+		logged.emit(tr("%s 피해 (내성 성공 절반): %s %s %+d = %d → %d · HP %d") % [target.get_display_name(),
+			die_text, str(last_damage_rolls),
 			damage_bonus, rolled_total, last_damage, target.hit_points])
 	else:
-		logged.emit(tr("%s 피해: %s d%d %s %+d = %d · HP %d") % [target.get_display_name(),
-			CombatUnit.ability_name(damage_ability), damage_sides, str(last_damage_rolls),
+		logged.emit(tr("%s 피해: %s %s %+d = %d · HP %d") % [target.get_display_name(),
+			die_text, str(last_damage_rolls),
 			damage_bonus, last_damage, target.hit_points])
 	feedback.emit(target, str(last_damage))
 	if is_instance_valid(target):
