@@ -1265,7 +1265,8 @@ func keystone_target(actor: CombatUnit, cell: Vector2i) -> Object:
 	return null
 
 
-## 쐐기돌(마법사 기본 공격, 행동): 칸을 겨눈 곡사. 유닛은 지능 명중굴림 대 AC와 ⌈지능 굴림값 ÷ 2⌉ 피해, 환경 오브젝트는 기본 공격과 같은 규칙이다.
+## 쐐기돌(마법사 기본 공격, 행동): 칸을 겨눈 곡사. 유닛은 지능 명중굴림 대 AC, 피해는 max(1, ⌈지능 굴림값 ÷ 2⌉ + 피해 보정).
+## 환경 오브젝트는 기본 공격과 같은 규칙이다.
 ## 엄폐를 보지 않고, 옆에 적이 있으면 원거리 불리(grid.attack_preview)다. 사거리가 1이 아니라 기회 공격은 없다.
 func keystone(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "keystone")
@@ -1489,7 +1490,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 폭죽 화살(궁수, 행동, 막당 1): 반경 1의 칸에 화염이 닿아 점화하고, 영역 안의 모든 유닛(아군·자신 포함)이 민첩 내성굴림을 한다.
-## 피해는 솜씨 d20 두 번의 합 + 레벨 항(한 번만)이고 성공하면 절반이다. 화상은 주지 않는다.
+## 피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 가감을 한 번씩 더한다. 내성에 성공하면 절반이다. 화상은 주지 않는다.
 func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "firework_arrow")
 			or not can_aim(actor, "firework_arrow", cell)):
@@ -1528,7 +1529,8 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 폭죽 화살 대상 하나: 민첩 내성굴림 뒤 솜씨 d20 두 번의 합 + 레벨 항(장비의 솜씨 가감, 한 번만). 성공하면 절반(내림, 최소 1).
+## 폭죽 화살 대상 하나: 민첩 내성굴림 뒤 피해 = max(1, 솜씨 d20 두 눈의 합 + 주사위 레벨 + 장비의 솜씨 가감).
+## 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이다.
 func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	last_attack = null
 	last_damage = 0
@@ -1675,7 +1677,8 @@ func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 		and CombatGrid.distance(actor.cell, facing) == 1 and grid.is_inside(facing))
 
 
-## 효시(궁수, 행동, 전투마다 1): 세 줄 띠 안의 적이 의지 내성굴림(DC 11)을 하고, 실패하면 산만함 2턴을 받는다. 피해는 없다.
+## 효시(궁수, 행동, 전투마다 1): 세 줄 띠 안의 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
+## DC는 시전자의 솜씨로 계산한다(주사위 레벨 0·장비 없음 기준 11).
 ## 대상은 시전 때 정하고 전투 유닛 목록 순서로 한 명씩 굴린다. 무빙샷은 켜지 않는다.
 func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	if not can_whistle(actor, facing):

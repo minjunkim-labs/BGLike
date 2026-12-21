@@ -15,7 +15,7 @@ class RollResult extends RefCounted:
 	var face: Face = Face.NORMAL
 	var mode: RollMode = RollMode.NORMAL
 
-	## 눈 위에 더해진 값(능력치 가감의 하한 보정과 가산). 화면과 로그의 "+n"이다.
+	## 합계와 고른 눈의 차이. 주사위 레벨, 장비의 능력치 가감, 굴림값 하한과 가산을 반영한 화면·로그의 "+n"이다.
 	func added() -> int:
 		return total - selected_roll
 
@@ -85,19 +85,20 @@ static func standard_value(sides: int) -> int:
 	return (2 * total + sides) / (2 * sides)
 
 
-## 명중굴림: 공격 굴림이 AC 이상이면 명중. 방어자는 굴리지 않는다.
+## 명중굴림: 절대면 외에는 공격 능력치 굴림값 + 명중 가산 + 전투의 함성 효과가 AC 이상이면 명중. 방어자는 굴리지 않는다.
 static func hit_roll(sides: int, bonus: int, armor_class: int, mode: RollMode, dice: CombatDice,
 		modifier: int = 0) -> RollResult:
 	return _roll_against(sides, bonus, armor_class, mode, dice, modifier)
 
 
-## 내성굴림: 대상의 내성 굴림(내성 능력치 주사위 + 방어 가산)이 DC 이상이면 성공. 시전자는 굴리지 않는다 (4-1).
+## 내성굴림: 절대면 외에는 대상의 내성 능력치 굴림값 + 방어 가산이 DC 이상이면 성공. 시전자는 굴리지 않는다 (4-1).
 static func saving_throw(sides: int, bonus: int, dc: int, mode: RollMode, dice: CombatDice,
 		modifier: int = 0) -> RollResult:
 	return _roll_against(sides, bonus, dc, mode, dice, modifier)
 
 
-## DC = max(1, max(1, 시전 능력치 표준값 + 능력치 가감) + 명중 가산 + 스킬의 DC 보정). 대상의 내성 능력치와 무관하다 (4-3, 아이템 기획 폼 3장).
+## DC = max(1, max(1, 시전 능력치 표준값 + 주사위 레벨 + 장비의 해당 능력치 가감) + 명중 가산 + 스킬의 DC 보정).
+## 대상의 내성 능력치와 무관하다 (4-3, 아이템 기획 폼 3장).
 static func save_dc(sides: int, attack_bonus: int, dc_bonus: int = 0, modifier: int = 0) -> int:
 	return maxi(1, maxi(1, standard_value(sides) + modifier) + attack_bonus + dc_bonus)
 
@@ -117,7 +118,7 @@ static func save_chance(sides: int, bonus: int, dc: int, mode: RollMode, modifie
 	return _chance_against(sides, bonus, dc, mode, modifier)
 
 
-## 명중굴림과 내성굴림은 굴리는 쪽만 다르고 "기준값 이상이면 성공"으로 같다.
+## 명중굴림과 내성굴림 모두 절대면 외에는 합계가 기준값 이상이면 성공한다.
 static func _roll_against(sides: int, bonus: int, target: int, mode: RollMode, dice: CombatDice,
 		modifier: int) -> RollResult:
 	var result: RollResult = attack_roll(sides, bonus, mode, dice, modifier)
@@ -141,7 +142,8 @@ static func _chance_against(sides: int, bonus: int, target: int, mode: RollMode,
 	return hits / float(sides * second_faces)
 
 
-## 피해 굴림: 피해 능력치 주사위를 새로 굴린 숫자 값에 능력치 가감을 더한 굴림값(최소 1). 유리/불리는 적용하지 않는다 (4-9).
+## 일반 피해 굴림값 = max(1, 새로 굴린 눈 + 주사위 레벨 + 장비의 피해 능력치 가감). 유리/불리는 적용하지 않는다 (4-9).
+## 폭죽 화살은 modifier를 0으로 두고 호출자가 두 눈의 합에 레벨과 장비 가감을 한 번씩 더한다.
 static func damage_roll(sides: int, dice: CombatDice, modifier: int = 0) -> int:
 	assert(sides > 0)
 	return maxi(1, face_value(sides, dice.roll(sides)) + modifier)
@@ -153,7 +155,7 @@ static func _hits(face: Face, total: int, target: int) -> bool:
 	return total >= target
 
 
-## 굴리는 쪽의 능력치 주사위(유리/불리면 두 번)로 눈을 고른 뒤 능력치 가감을 더한 굴림값(최소 1) + 가산.
+## 능력치 주사위로 눈을 고른다(유리/불리면 두 번 굴림). 합계 = max(1, 고른 눈 + 주사위 레벨 + 장비의 해당 능력치 가감) + 가산.
 ## 기준값 비교는 호출자가 한다. 절대면은 가감과 무관하게 눈 기준이다.
 static func attack_roll(sides: int, bonus: int, mode: RollMode, dice: CombatDice, modifier: int = 0) -> RollResult:
 	assert(sides > 0)

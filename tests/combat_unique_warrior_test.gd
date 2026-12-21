@@ -848,7 +848,8 @@ func _test_13_bracken_forced_movement_rules() -> void:
 		"13번: 더 높은 칸·낭떠러지·점유 칸을 피하고 (4,3)으로 끌림")
 
 
-## 14번: DC = max(1, max(1, 3 + 지능 가감) + 무기 명중 가산) — 무기 없음·일반 무기·명예 회복·음수 하한.
+## 14번: 덩굴 끌기 DC = max(1, max(1, 지능 표준값 3 + 주사위 레벨 + 장비의 지능 가감) + 무기 명중 가산).
+## 레벨 0에서 무기 없음·일반 무기·명예 회복·음수 하한을 확인한다.
 func _test_14_bracken_dc_calculation() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]

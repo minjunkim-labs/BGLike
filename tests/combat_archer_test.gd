@@ -584,7 +584,8 @@ func _oil_count(f: Fixture) -> int:
 	return f.actions.get_grounds().filter(func(ground: CombatGrounds.Ground) -> bool: return ground.kind == "oil").size()
 
 
-## 폭죽 화살: 막당 1, 반경 1 안의 모두에게 민첩 내성 DC 4, 솜씨 d20 두 번 합(레벨은 한 번), 성공 시 절반, 점화.
+## 폭죽 화살: 막당 1, 반경 1 안의 모두에게 민첩 내성(주사위 레벨 0·장비 없는 궁수의 DC 4), 성공 시 피해 절반, 점화.
+## 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 가감을 한 번씩 더한다(최소 1).
 func _test_firework_arrow() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -608,7 +609,7 @@ func _test_firework_arrow() -> void:
 	archer.action_left = 1
 	_check(not f.actions.can_use(archer, "firework_arrow") and f.actions.unavailable_reason(archer, "firework_arrow") != "",
 		"막당 횟수가 없으면 쓸 수 없음")
-	# 레벨 항(장비 능력치 가감으로 모사)은 두 굴림의 합에 한 번만 더한다. 장비 피해 가산은 더하지 않는다.
+	# 주사위 레벨 0에서 두 눈의 합에 장비의 솜씨 가감 +3만 한 번 더한다. 피해 보정 +5는 더하지 않는다.
 	var g: Fixture = _fixture()
 	var shooter: CombatUnit = g.units[0]
 	shooter.weapon = {"stats": {"finesse_modifier": 3, "damage_bonus": 5}}
@@ -687,7 +688,7 @@ func _test_help_dc_basis() -> void:
 	help.free()
 
 
-## 효시(궁수 문서): 띠 안의 적만 의지 내성(DC 11). 실패하면 산만함 2턴, 피해 없음, 행동과 전투마다 1회를 쓴다.
+## 효시(궁수 문서): 띠 안의 적만 의지 내성(주사위 레벨 0·장비 없는 궁수의 DC 11). 실패하면 산만함 2턴, 피해 없음, 행동과 전투마다 1회를 쓴다.
 func _test_whistle() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -1643,7 +1644,7 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 		and t2.hit_points == 41 and a2.aegisal_left == 0 and a2.arrow_barrage_left == 0,
 		"상한 4·애기살 2이면 매 발 불리를 적용해 2발을 쏘고 0발이 남는다.")
 
-	# 3) 연타 모두 명중 시 발마다 별도 애기살 피해 굴림(2번 굴려 큰 값 + 레벨 + 피해 보정)
+	# 3) 연타 모두 명중 시 발마다 애기살 피해를 따로 계산한다. 두 솜씨 굴림값 중 큰 값에 피해 보정을 더한다(레벨 1, 장비 솜씨 가감 0).
 	var f3: Fixture = _fixture()
 	var a3: CombatUnit = f3.units[0]
 	var t3: CombatUnit = f3.units[3]

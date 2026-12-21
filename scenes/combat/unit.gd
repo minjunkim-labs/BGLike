@@ -335,7 +335,7 @@ static func stat_icon(stat_id: String) -> Texture2D:
 	return _stat_icons[stat_id]
 
 
-## 굴림값과 표준값에 더하는 값. 주사위 레벨(파티 공통)과 장비의 능력치 가감 합이다 (주사위 육성 4장, 아이템 기획 폼 3장).
+## 눈과 표준값에 더하는 값. 주사위 레벨(파티 공통)과 장비의 능력치 가감 합이다 (주사위 육성 4장, 아이템 기획 폼 3장).
 func get_ability_modifier(ability: Ability) -> int:
 	return dice_level + get_equipment_modifier(ability)
 
@@ -389,7 +389,9 @@ func get_defense_bonus() -> int:
 	return _equipment_stat("defense_bonus")
 
 
-## AC = 민첩 표준값 + 방어 가산. 몬스터 정의의 armor_class가 있으면 그 값으로 덮어쓴다 (4-3, 7장).
+## 기본 AC = max(1, max(1, 민첩 표준값 + 주사위 레벨 + 장비의 민첩 가감) + 방어 가산).
+## 몬스터 정의에 armor_class가 있으면 기본 AC를 대체한다. 돌갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
+## 팔랑크스 보너스는 CombatGrid.armor_class에서 별도로 더한다.
 func get_armor_class() -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
 		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
@@ -425,7 +427,7 @@ func get_attack_bonus() -> int:
 	return _equipment_stat("attack_bonus")
 
 
-## 명중굴림의 가산. 명중 가산에 전투의 함성을 더한다. DC는 명중 가산만 쓴다.
+## 명중굴림의 가산. 명중 가산에 전투의 함성을 더한다. DC에는 전투의 함성을 더하지 않는다.
 func get_hit_bonus() -> int:
 	return get_attack_bonus() + battle_cry_bonus
 
@@ -433,7 +435,7 @@ func get_hit_bonus() -> int:
 func get_damage_bonus() -> int:
 	if not is_ally:
 		return int(CombatUnitDefinitions.for_unit(kind, false)["damage_bonus"])
-	# 아군은 기본 피해 보정이 없고 장비로만 더한다. 피해식은 능력치 주사위 + 레벨 + 기타 가산치다 (#407 답 3번, 궁수 문서).
+	# 아군의 피해 보정은 장비에서만 온다. 일반 피해는 레벨과 장비의 능력치 가감을 반영한 피해 굴림값에 피해 보정을 더한다(최소 1, #407 답 3번).
 	return _equipment_stat("damage_bonus")
 
 
@@ -446,7 +448,7 @@ func get_attack_range() -> int:
 	return maxi(1, base + int(CombatLoot.weapon_property(self, "attack_range_bonus", 0)))
 
 
-## 민첩 굴림값. 눈(initiative_roll)에 민첩 가감을 더한다. 0은 아직 굴리지 않은 소환 유닛이라 그대로 둔다.
+## 민첩 굴림값 = max(1, 눈 + 주사위 레벨 + 장비의 민첩 가감). 아직 굴리지 않은 소환 유닛은 initiative_roll이 0이라 그대로 둔다.
 func get_initiative() -> int:
 	return initiative_roll if initiative_roll == 0 else maxi(1, initiative_roll + get_ability_modifier(Ability.AGILITY))
 
