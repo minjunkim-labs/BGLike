@@ -114,6 +114,9 @@ func _run() -> void:
 	title.new_game_button.grab_focus()
 	await _tap(_action("ui_accept"))
 	_check(title.party_select.visible, "새 게임은 캐릭터 선택 화면을 엶")
+	var firework: Control = title.party_select.find_child("Skill_firework_arrow", true, false) as Control
+	_check(firework != null and "주사위 레벨과 솜씨 가감" in firework.tooltip_text and "%" not in firework.tooltip_text,
+		"캐릭터 선택의 폭죽 화살은 수치 자리표시자 없이 피해 보정 원칙을 표시")
 	title.party_select.cards[0].button_pressed = true
 	title.party_select.cards[1].button_pressed = true
 	title.party_select.start_button.pressed.emit()
