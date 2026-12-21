@@ -350,14 +350,14 @@ msgstr ""
 #: scenes/combat/action_rules.gd:65
 msgid ""
 "칸을 겨눕니다(아군도 가능). 지능 d6: 1 삐끗, 2~3 물, 4~6 화염.\n"
-"속성은 그 칸에 닿습니다. 명중하면 굴림 값만큼 피해.\n"
+"속성은 그 칸에 닿습니다. 명중하면 지능 주사위 눈만큼 피해.\n"
 "화염은 화상 1중첩, 물은 화상을 모두 끕니다."
 msgstr ""
 
 #: scenes/combat/action_rules.gd:66
 msgid ""
 "칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n"
-"피해 솜씨 d20 두 번의 합, 성공하면 절반.\n"
+"피해 %s, 성공하면 절반.\n"
 "아군과 자신도 맞습니다. 기름은 점화됩니다."
 msgstr ""
 
@@ -614,7 +614,7 @@ msgid "사거리: 자신"
 msgstr ""
 
 #: scenes/combat/action_rules.gd:604
-#: scenes/combat/action_rules.gd:628
+#: scenes/combat/action_rules.gd:626
 msgid "%s %+d 대 AC"
 msgstr ""
 
@@ -636,182 +636,186 @@ msgstr ""
 msgid "판정: 대상마다 %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:624
-#: scenes/combat/action_rules.gd:762
-msgid "피해: %s%s"
+#: scenes/combat/action_rules.gd:623
+#: scenes/combat/action_rules.gd:663
+msgid "피해: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:626
+#: scenes/combat/action_rules.gd:624
 msgid "판정: 없음(반드시 명중)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:630
+#: scenes/combat/action_rules.gd:628
 msgid "판정: %s, 명중하면 1칸 밀침"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:632
+#: scenes/combat/action_rules.gd:630
 msgid "애기살 %d발 남음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:633
-#: scenes/combat/action_rules.gd:638
+#: scenes/combat/action_rules.gd:631
+#: scenes/combat/action_rules.gd:636
+#: scenes/combat/action_rules.gd:639
 #: scenes/combat/action_rules.gd:641
-#: scenes/combat/action_rules.gd:643
+#: scenes/combat/action_rules.gd:646
 #: scenes/combat/action_rules.gd:648
-#: scenes/combat/action_rules.gd:650
-#: scenes/combat/action_rules.gd:656
-#: scenes/combat/action_rules.gd:659
-#: scenes/combat/action_rules.gd:677
-#: scenes/combat/action_rules.gd:679
-#: scenes/combat/action_rules.gd:682
-#: scenes/combat/action_rules.gd:685
+#: scenes/combat/action_rules.gd:654
+#: scenes/combat/action_rules.gd:657
+#: scenes/combat/action_rules.gd:670
+#: scenes/combat/action_rules.gd:672
+#: scenes/combat/action_rules.gd:675
+#: scenes/combat/action_rules.gd:678
 msgid "판정: 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:635
+#: scenes/combat/action_rules.gd:633
 msgid "판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:640
+#: scenes/combat/action_rules.gd:638
 msgid "효과: AC +%d, 대상이 이동하기 전까지"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:643
+#: scenes/combat/action_rules.gd:641
 msgid "효과: 높이 2, 내구도 10, 동시에 2개"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:645
+#: scenes/combat/action_rules.gd:643
 msgid "판정: 없음(명중이 확정된 공격)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:647
+#: scenes/combat/action_rules.gd:645
 msgid "효과: 다음 내 턴 시작까지 지정 불가"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:650
+#: scenes/combat/action_rules.gd:648
 msgid "효과: 기름 장판 십자 5칸, 3턴"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:652
+#: scenes/combat/action_rules.gd:650
 msgid "효과: 개미지옥 3×3, 집중 최대 %d턴"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:653
+#: scenes/combat/action_rules.gd:651
 msgid "판정: 떠나는 유닛의 힘 내성 대 DC %d"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:655
+#: scenes/combat/action_rules.gd:653
 msgid "효과: 걸어서 %d칸 안의 빈 칸으로 이동, 이동력 소모 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:658
+#: scenes/combat/action_rules.gd:656
 msgid "효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:662
-msgid "피해: 지능 d%d 굴림 값(명중하면)"
+#: scenes/combat/action_rules.gd:660
+msgid "피해: 지능 d%d 눈(명중하면)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:663
-msgid "판정: %s 대 AC, 속성은 명중과 무관"
+#: scenes/combat/action_rules.gd:661
+msgid "판정: %s, 속성은 명중과 무관"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:668
-msgid "피해: 솜씨 d%d 두 번의 합%s"
-msgstr ""
-
-#: scenes/combat/action_rules.gd:671
+#: scenes/combat/action_rules.gd:664
 msgid "판정: 대상의 민첩 내성 대 DC %d, 성공하면 피해 절반"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:674
+#: scenes/combat/action_rules.gd:667
 msgid "효과: 실패하면 산만함 %d턴, 피해 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:675
+#: scenes/combat/action_rules.gd:668
 msgid "판정: 대상의 의지 내성 대 DC %d"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:677
+#: scenes/combat/action_rules.gd:670
 msgid "회복: 1d10+1"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:679
+#: scenes/combat/action_rules.gd:672
 msgid "회복: 2d4+2"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:681
+#: scenes/combat/action_rules.gd:674
 msgid "방어막: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:684
+#: scenes/combat/action_rules.gd:677
 msgid "명중 보너스: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:687
+#: scenes/combat/action_rules.gd:680
 msgid "판정: 대상의 %s 내성 대 DC %d, 성공하면 피해 절반"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:694
+#: scenes/combat/action_rules.gd:687
 msgid "내성 성공률: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:696
+#: scenes/combat/action_rules.gd:689
 msgid "애기살 %d발: 피해 굴림 2번 중 높은 값"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:709
+#: scenes/combat/action_rules.gd:702
 #: scenes/combat/status_clock.gd:388
 #: scenes/combat/status_clock.gd:628
 msgid "넘어짐"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:711
+#: scenes/combat/action_rules.gd:704
 #: scenes/combat/grid.gd:440
 #: scenes/combat/grid.gd:441
 #: scenes/combat/status_clock.gd:511
 msgid "산만함"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:723
+#: scenes/combat/action_rules.gd:716
 #: scenes/combat/turn_hud.gd:1519
 msgid "유리"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:724
+#: scenes/combat/action_rules.gd:717
 #: scenes/combat/turn_hud.gd:1521
 msgid "불리"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:724
+#: scenes/combat/action_rules.gd:717
 #: scenes/combat/turn_hud.gd:1517
 msgid "일반"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:730
-#: scenes/combat/action_rules.gd:732
+#: scenes/combat/action_rules.gd:723
+#: scenes/combat/action_rules.gd:725
 msgid "%s: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:733
+#: scenes/combat/action_rules.gd:726
 msgid "%s · 유리: %s · 불리: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:763
-msgid "피해: 명중 %s d%d → 피해 %s%s"
+#: scenes/combat/action_rules.gd:755
+msgid "피해: %s%s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:769
+#: scenes/combat/action_rules.gd:756
+msgid "피해: 명중 %s → 피해 %s%s"
+msgstr ""
+
+#: scenes/combat/action_rules.gd:768
+msgid "솜씨 d%d 두 번의 합%s"
+msgstr ""
+
+#: scenes/combat/action_rules.gd:774
 msgid "인접한 적을 기본 공격합니다."
 msgstr ""
 
-#: scenes/combat/action_rules.gd:769
+#: scenes/combat/action_rules.gd:774
 msgid ""
 "1~%d칸 원거리 공격.\n"
 "옆에 적이 있으면 불리."
 msgstr ""
 
-#: scenes/combat/action_rules.gd:772
+#: scenes/combat/action_rules.gd:777
 msgid "괴력의 사내: 명중하면 대상의 이동을 멈춥니다."
 msgstr ""
 
@@ -1213,14 +1217,14 @@ msgstr ""
 #: scenes/combat/actions.gd:1945
 #: scenes/combat/actions.gd:1966
 #: scenes/combat/dice_roll_view.gd:299
-#: scenes/combat/resolution.gd:319
+#: scenes/combat/resolution.gd:328
 msgid "성공"
 msgstr ""
 
 #: scenes/combat/actions.gd:1945
 #: scenes/combat/actions.gd:1966
 #: scenes/combat/dice_roll_view.gd:305
-#: scenes/combat/resolution.gd:319
+#: scenes/combat/resolution.gd:328
 msgid "실패"
 msgstr ""
 
@@ -1264,59 +1268,59 @@ msgstr ""
 msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr ""
 
-#: scenes/combat/actions.gd:2039
-msgid "%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s d%d + 레벨 + 기타 가산치)"
+#: scenes/combat/actions.gd:2038
+msgid "%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2072
+#: scenes/combat/actions.gd:2071
 msgid "사용"
 msgstr ""
 
-#: scenes/combat/actions.gd:2072
+#: scenes/combat/actions.gd:2071
 #: scenes/combat/turn_hud.gd:781
 #: scenes/combat/turn_hud.gd:1195
 msgid "넘기기"
 msgstr ""
 
-#: scenes/combat/actions.gd:2084
+#: scenes/combat/actions.gd:2083
 msgid "%s의 공격이 명중했습니다. 피할까요? (이동력 1 사용)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2092
+#: scenes/combat/actions.gd:2091
 msgid "회피"
 msgstr ""
 
-#: scenes/combat/actions.gd:2096
+#: scenes/combat/actions.gd:2095
 msgid "%s 반사신경: 회피, 개미지옥을 벗어나지 못해 제자리"
 msgstr ""
 
-#: scenes/combat/actions.gd:2100
+#: scenes/combat/actions.gd:2099
 msgid "%s 반사신경: 회피, 기름에 미끄러져 제자리에서 넘어짐"
 msgstr ""
 
-#: scenes/combat/actions.gd:2106
+#: scenes/combat/actions.gd:2105
 msgid "%s 반사신경: %d, %d로 회피"
 msgstr ""
 
-#: scenes/combat/actions.gd:2157
+#: scenes/combat/actions.gd:2156
 #: scenes/combat/loot.gd:15
 msgid "명중"
 msgstr ""
 
-#: scenes/combat/actions.gd:2157
-#: scenes/combat/actions.gd:2176
+#: scenes/combat/actions.gd:2156
+#: scenes/combat/actions.gd:2175
 msgid "빗나감"
 msgstr ""
 
-#: scenes/combat/actions.gd:2159
+#: scenes/combat/actions.gd:2158
 msgid "명중(절대성공)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2161
+#: scenes/combat/actions.gd:2160
 msgid "빗나감(절대실패)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2163
+#: scenes/combat/actions.gd:2162
 msgid "%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s"
 msgstr ""
 
@@ -2021,44 +2025,44 @@ msgstr ""
 msgid "아홉 번째 목숨: %s 부활 · HP %d"
 msgstr ""
 
-#: scenes/combat/resolution.gd:234
-msgid "%s 피해 (%s ÷2 올림): %s d%d %s → %d %+d = %d · HP %d"
+#: scenes/combat/resolution.gd:243
+msgid "%s 피해 (%s ÷2 올림): %s %s → %d %+d = %d · HP %d"
 msgstr ""
 
-#: scenes/combat/resolution.gd:238
-msgid "%s 피해 (반격, 반드시 명중): %s d%d %s %+d = %d · HP %d"
+#: scenes/combat/resolution.gd:247
+msgid "%s 피해 (반격, 반드시 명중): %s %s %+d = %d · HP %d"
 msgstr ""
 
-#: scenes/combat/resolution.gd:242
-msgid "%s 피해 (애기살, 높은 값): %s d%d %s %+d = %d · HP %d"
+#: scenes/combat/resolution.gd:251
+msgid "%s 피해 (애기살, 높은 값): %s %s %+d = %d · HP %d"
 msgstr ""
 
-#: scenes/combat/resolution.gd:246
-msgid "%s 피해 (내성 성공 절반): %s d%d %s %+d = %d → %d · HP %d"
+#: scenes/combat/resolution.gd:255
+msgid "%s 피해 (내성 성공 절반): %s %s %+d = %d → %d · HP %d"
 msgstr ""
 
-#: scenes/combat/resolution.gd:250
-msgid "%s 피해: %s d%d %s %+d = %d · HP %d"
+#: scenes/combat/resolution.gd:259
+msgid "%s 피해: %s %s %+d = %d · HP %d"
 msgstr ""
 
-#: scenes/combat/resolution.gd:261
+#: scenes/combat/resolution.gd:270
 msgid "%s %s: HP +%d → %d"
 msgstr ""
 
-#: scenes/combat/resolution.gd:282
-#: scenes/combat/resolution.gd:303
+#: scenes/combat/resolution.gd:291
+#: scenes/combat/resolution.gd:312
 msgid "DC"
 msgstr ""
 
-#: scenes/combat/resolution.gd:292
+#: scenes/combat/resolution.gd:301
 msgid "%s %s 내성(%s): %s d%d %s %+d = %d / DC %d · %s"
 msgstr ""
 
-#: scenes/combat/resolution.gd:316
+#: scenes/combat/resolution.gd:325
 msgid "성공(절대성공)"
 msgstr ""
 
-#: scenes/combat/resolution.gd:318
+#: scenes/combat/resolution.gd:327
 msgid "실패(절대실패)"
 msgstr ""
 
@@ -2459,7 +2463,7 @@ msgid "%s 성스러운 장막 · 방어막 +%d → 합계 %d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd:489
-msgid "%s 성스러운 장막: 건강 d%d [%d] · 방어막 %d, %d턴"
+msgid "%s 성스러운 장막: %s [%d] · 방어막 %d, %d턴"
 msgstr ""
 
 #: scenes/combat/status_clock.gd:491
@@ -2471,7 +2475,7 @@ msgid "명중 +%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd:503
-msgid "%s 전투의 함성: 의지 d%d [%d] · 아군 명중 +%d, %d턴"
+msgid "%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴"
 msgstr ""
 
 #: scenes/combat/status_clock.gd:510
@@ -3084,7 +3088,7 @@ msgid "기절한 대상을 공격하면 유리입니다. 원거리 공격자의 
 msgstr ""
 
 #: scenes/help.tscn
-msgid "공격 굴림(공격 능력치 주사위 + 명중 가산)이 대상의 AC 이상이면 명중합니다. 대상은 굴리지 않습니다. 절대성공면은 AC와 무관하게 명중하고 절대실패면은 가산이 있어도 빗나갑니다. 명중률에는 유리/불리, 절대면과 장비 가산이 반영됩니다."
+msgid "공격 굴림은 공격 능력치 굴림값 + 명중 가산입니다. 전투의 함성이 유지되는 동안에는 전사의 의지 굴림값도 더합니다. 공격 굴림이 대상의 AC 이상이면 명중합니다. 대상은 굴리지 않습니다. 절대성공면은 AC와 무관하게 명중하고 절대실패면은 가산이 있어도 빗나갑니다. 명중률에는 유리/불리, 절대면, 주사위 레벨, 장비 효과가 반영됩니다."
 msgstr ""
 
 #: scenes/help.tscn
@@ -3092,11 +3096,16 @@ msgid "능력치 주사위와 AC"
 msgstr ""
 
 #: scenes/help.tscn
-msgid "힘·민첩·솜씨·지능·의지·건강은 각각 능력치 주사위입니다. 공격 능력치는 무기·스킬이 정합니다(전사 힘, 아군 궁수 솜씨). AC는 민첩 주사위의 표준값(d4 3, d6 4, d8 5, d10 6, d12 7, d20 11)에 방어 가산을 더한 값입니다. 모든 주사위의 첫 면은 절대실패면이고, d12의 가장 높은 면 하나와 d20의 가장 높은 면 셋은 절대성공면입니다."
+msgid ""
+"힘·민첩·솜씨·지능·의지·건강은 각각 능력치 주사위입니다. 공격 능력치는 무기·스킬이 정합니다(전사 힘, 아군 궁수 솜씨). 굴림값은 주사위 눈 + 주사위 레벨 + 장비의 해당 능력치 가감입니다(최소 1).\n"
+"주사위의 표준값은 d4 3, d6 4, d8 5, d10 6, d12 7, d20 11입니다. 기본 AC는 민첩 표준값 + 주사위 레벨 + 장비의 민첩 가감(최소 1)에 방어 가산을 더한 값입니다(최소 1). 모든 주사위의 첫 면은 절대실패면이고, d12의 가장 높은 면 하나와 d20의 가장 높은 면 셋은 절대성공면입니다."
 msgstr ""
 
 #: scenes/help.tscn
-msgid "무기의 명중 가산은 공격 굴림에, 방어구의 방어 가산은 AC와 내성 굴림에 더합니다. 명중하면 공격 능력치 주사위를 새로 굴리고 피해 보정을 더해 피해를 정합니다. 피해에는 유리/불리가 없습니다. 회전회오리는 시전자가 굴리지 않고 맞는 대상마다 민첩 내성굴림을 합니다. 내성 굴림(내성 능력치 주사위 + 방어 가산)이 DC(시전 능력치 표준값 + 능력치 가감 + 명중 가산) 이상이면 성공하고, 피해는 절반(최소 1)입니다. 밀치기·만능팔도 대상의 힘 내성굴림이며, 성공하면 밀리거나 끌려가지 않습니다. 밀치기는 기절한 대상과 아군을 판정 없이 밀어냅니다. 보스는 기절에 면역입니다. 독 제거는 건강 내성 굴림이 독의 DC 이상이면 성공합니다."
+msgid ""
+"명중하면 피해 능력치 주사위를 새로 굴립니다. 일반 피해는 피해 능력치 굴림값 + 피해 보정입니다(최소 1). 피해에는 유리/불리가 없습니다.\n"
+"스킬의 DC를 구할 때는 시전 능력치 표준값 + 주사위 레벨 + 장비의 해당 능력치 가감(최소 1)에 명중 가산과 스킬의 DC 보정을 더합니다. 최종 DC도 최소 1입니다. 내성 굴림(내성 능력치 굴림값 + 방어 가산)이 DC 이상이면 성공합니다. 내성도 절대성공면이면 반드시 성공하고 절대실패면이면 반드시 실패합니다.\n"
+"회전회오리는 시전자가 굴리지 않습니다. 대상마다 민첩 내성굴림을 하고 성공하면 피해가 절반(최소 1)으로 줄어듭니다. 밀치기·만능팔도 대상의 힘 내성굴림이며, 성공하면 밀리거나 끌려가지 않습니다. 밀치기는 기절한 대상과 아군을 판정 없이 밀어냅니다. 보스는 기절에 면역입니다. 독 제거는 건강 내성 굴림이 독의 DC 이상이면 성공합니다."
 msgstr ""
 
 #: scenes/help.tscn
@@ -3108,7 +3117,7 @@ msgid "기회 공격(근접 기본 공격을 가진 모든 유닛): 상대가 �
 msgstr ""
 
 #: scenes/help.tscn
-msgid "반격(전사): 전사를 노린 인접한 적의 명중굴림이 빗나가면 반격할지 묻습니다. 쓰면 명중굴림 없이 반드시 명중하고, 피해는 민첩 d8 + 레벨 + 기타 가산치입니다."
+msgid "반격(전사): 전사를 노린 인접한 적의 명중굴림이 빗나가면 반격할지 묻습니다. 쓰면 명중굴림 없이 반드시 명중하고, 피해는 민첩 굴림값(민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 가감, 최소 1)에 피해 보정을 더한 값입니다(최소 1)."
 msgstr ""
 
 #: scenes/help.tscn
@@ -3140,7 +3149,10 @@ msgid "애기살 급조는 보조 행동으로 애기살 2발을 더합니다(�
 msgstr ""
 
 #: scenes/help.tscn
-msgid "장난스러운 화살은 행동으로 사거리 1~6칸의 칸을 겨눕니다. 칸 위의 유닛(아군도 가능)을 겨누면 솜씨 명중굴림을 하고, 지능 d6 눈이 1이면 삐끗, 2~3이면 물, 4~6이면 화염입니다. 피해는 굴린 눈의 값이고 명중해야 들어갑니다. 화염은 닿은 칸의 기름을 점화하고, 물은 닿은 칸의 기름과 불 장판을 지웁니다. 속성은 빗나가도 그 칸에 닿습니다. 폭죽 화살은 행동으로 사거리 0~6칸의 칸을 겨누며 막마다 1회입니다. 반경 1(상하좌우 5칸) 안의 모든 유닛이 아군과 궁수 자신까지 민첩 내성(DC는 지능 표준값 + 지능 가감 + 명중 가산, 레벨업·장비 전 4)을 하고, 피해는 솜씨 d20 두 번의 합이며 성공하면 절반입니다. 닿은 기름은 점화됩니다. 효시는 행동으로 인접한 칸을 눌러 방향을 정하고 같은 칸을 다시 누르면 씁니다. 그 방향의 세 줄 띠 안의 적이 각자 의지 내성굴림(DC는 솜씨 표준값 + 솜씨 가감 + 명중 가산, 레벨업·장비 전 11)을 하고, 실패하면 산만함 2턴이 걸립니다. 산만함인 유닛은 내성굴림과 명중굴림이 불리입니다. 피해는 없고 전투마다 1회입니다."
+msgid ""
+"장난스러운 화살은 행동으로 사거리 1~6칸의 칸을 겨눕니다. 칸 위의 유닛(아군도 가능)을 겨누면 솜씨 명중굴림을 하고, 지능 d6 눈이 1이면 삐끗, 2~3이면 물, 4~6이면 화염입니다. 명중하면 지능 주사위 눈만큼 피해를 줍니다. 속성과 피해에는 주사위 레벨과 지능 가감을 더하지 않습니다. 화염은 닿은 칸의 기름을 점화하고, 물은 닿은 칸의 기름과 불 장판을 지웁니다. 속성은 빗나가도 그 칸에 닿습니다.\n"
+"폭죽 화살은 행동으로 사거리 0~6칸의 칸을 겨누며 막마다 1회입니다. 반경 1(상하좌우 5칸) 안의 모든 유닛이 아군과 궁수 자신까지 민첩 내성(DC는 지능 표준값 + 주사위 레벨 + 장비의 지능 가감 + 명중 가산, 레벨업·장비 전 4)을 합니다. 피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 가감을 한 번씩 더한 값입니다(최소 1). 내성에 성공하면 절반으로 줄여 내립니다(최소 1). 닿은 기름은 점화됩니다.\n"
+"효시는 행동으로 인접한 칸을 눌러 방향을 정하고 같은 칸을 다시 누르면 씁니다. 그 방향의 세 줄 띠 안의 적이 각자 의지 내성굴림(DC는 솜씨 표준값 + 주사위 레벨 + 장비의 솜씨 가감 + 명중 가산, 레벨업·장비 전 11)을 하고, 실패하면 산만함 2턴이 걸립니다. 산만함인 유닛은 내성굴림과 명중굴림이 불리입니다. 피해는 없고 전투마다 1회입니다."
 msgstr ""
 
 #: scenes/help.tscn
