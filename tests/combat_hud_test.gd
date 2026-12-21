@@ -76,6 +76,7 @@ func _run() -> void:
 	await _test_ability_panel_tooltips()
 	await _test_action_tooltip_lazy()
 	await _test_cost_slot_and_face()
+	_test_spell_slot_tooltip()
 	_test_passive_slot_and_number_colors()
 	await _test_resources()
 	_test_archer_and_enemy()
@@ -1007,6 +1008,22 @@ func _test_passive_icons(passives: Dictionary) -> void:
 					"패시브 칸 좌우 여백 2: %s %s" % [passive, state])
 			_check(button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE),
 				"#910 패시브 칸 크기 28×28 고정: %s %s" % [passive, button.size])
+
+
+func _test_spell_slot_tooltip() -> void:
+	var actor: CombatUnit = units[0]
+	var original_kind := actor.kind
+	var original_slots: int = actor.spell_slots
+	actor.kind = CombatUnit.Kind.MAGE
+	actor.spell_slots = 2
+	hud.refresh_actions(actions, "keystone", actor)
+	var tip: String = hud.spell_slot_label.tooltip_text
+	_check(hud.spell_slot_label.visible and "마법 슬롯 2/3" in tip
+		and "개미지옥" in tip and "갈라진 대지" in tip and "바위 썰매" in tip,
+		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 세 스킬 표시: " + tip)
+	actor.kind = original_kind
+	actor.spell_slots = original_slots
+	hud.refresh_actions(actions, "attack", actor)
 
 
 ## 패시브 칸(#457): 전사에만 보이고 팔랑크스는 인접 아군이 있을 때만 켜진다. 수치 색은 가감 부호만 칠한다.
