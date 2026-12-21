@@ -258,7 +258,7 @@ const DAMAGE_TYPES: Dictionary[String, DamageType] = {
 	"bow_bash": DamageType.PHYSICAL, "counter": DamageType.PHYSICAL,
 	"trick_arrow": DamageType.MAGIC, "firework_arrow": DamageType.MAGIC, "keystone": DamageType.MAGIC
 }
-## 피해 굴림값을 ÷2 올림하는 동작. 굴림값은 눈 + 레벨 + 능력치 가감이라 레벨은 한 번만 더한다(전사 문서 휩쓸기, 마법사 문서 쐐기돌).
+## 피해 굴림값을 2로 나눠 올리는 동작. 굴림값 = max(1, 눈 + 주사위 레벨 + 장비의 피해 능력치 가감). 레벨은 한 번만 더한다(휩쓸기·쐐기돌).
 const HALVED_DAMAGE_ACTIONS: Array[String] = ["sweep", "keystone"]
 
 
@@ -747,7 +747,7 @@ static func shove_saves(actor: CombatUnit, target: CombatUnit) -> bool:
 	return not target.is_stunned and actor.is_ally != target.is_ally
 
 
-## 대상의 실제 내성 성공률. 내성 능력치 주사위, 방어 가산, 유리/불리와 절대면을 반영한다.
+## 대상의 실제 내성 성공률. 내성 능력치 주사위, 주사위 레벨, 장비의 해당 능력치 가감, 방어 가산, 유리/불리와 절대면을 반영한다.
 static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -> float:
 	return CombatChecks.save_chance(target.get_ability_sides(SAVE_ABILITIES[action]), target.get_defense_bonus(),
 		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]))

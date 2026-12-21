@@ -472,7 +472,7 @@ func break_stealth(actor: CombatUnit) -> void:
 
 
 func apply_holy_veil(actor: CombatUnit) -> void:
-	# 굴림값은 눈 + 주사위 레벨 + 능력치 가감이고 기타 가산치를 더하지 않는다.
+	# 건강 굴림값 = max(1, 눈 + 주사위 레벨 + 장비의 건강 가감). 기타 가산치는 더하지 않는다.
 	var health_sides: int = actor.get_ability_sides(CombatUnit.Ability.HEALTH)
 	var rolled: int = CombatChecks.damage_roll(health_sides, _resolution.dice, actor.get_ability_modifier(CombatUnit.Ability.HEALTH))
 	var had_shield: bool = actor.shield_points > 0

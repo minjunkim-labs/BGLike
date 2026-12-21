@@ -221,7 +221,7 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 			rolled_total += rolled
 	rolled_total = maxi(1, rolled_total)
 	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
-		# 휩쓸기·쐐기돌 고유 규칙: ⌈굴림값 ÷ 2⌉ + 기타 가산치. 굴림값은 눈 + 주사위 레벨이라 레벨을 따로 더하지 않는다.
+		# 휩쓸기·쐐기돌: max(1, ⌈굴림값 ÷ 2⌉ + 기타 가산치). 굴림값에 주사위 레벨과 장비의 피해 능력치 가감을 이미 반영했다.
 		# #407 질문 4의 답(레벨은 한 번만, 전사 문서 휩쓸기)과 같은 식이다. 파티 레벨은 #477에서 오른다.
 		last_damage = CombatActionRules.halved_damage(actor, action, last_damage_rolls[0])
 	else:

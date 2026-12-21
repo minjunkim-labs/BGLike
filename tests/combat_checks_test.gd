@@ -248,7 +248,7 @@ func _test_hit_chances() -> void:
 		"불리에서도 두 면이 모두 절대성공이면 명중")
 
 
-## 4-1·4-3: 대상이 내성 능력치 주사위 + 방어 가산을 굴려 시전자의 DC 이상이면 성공한다.
+## 4-1·4-3: 절대면 외에는 대상의 내성 능력치 굴림값 + 방어 가산이 시전자의 DC 이상이면 성공한다.
 func _test_saving_throws() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	_check(CombatChecks.save_dc(12, 3) == 10 and CombatChecks.save_dc(12, 3, 2) == 12 and CombatChecks.save_dc(20, 0) == 11,
@@ -309,7 +309,8 @@ func _test_hit_rolls() -> void:
 			"고른 굴림이 절대면이면 절대면 효과 적용")
 
 
-## 능력치 가감(#456): 굴림값 = max(1, 눈 + 가감)에 가산을 더한다. 절대면은 눈 기준이다 (item-form.md 3장).
+## 능력치 가감(#456): 굴림값 = max(1, 눈 + modifier). modifier는 주사위 레벨과 장비의 능력치 가감 합이다.
+## 가산은 굴림값에 더한다. 절대면은 눈 기준이다 (item-form.md 3장).
 func _test_ability_modifier_math() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	var result: CombatChecks.RollResult = CombatChecks.hit_roll(20, 1, 8, normal, ScriptedDice.new([5], [20]), 2)
@@ -387,7 +388,7 @@ func _test_ability_modifier_attack() -> void:
 		"실제 공격: 명중 굴림값 9+3, 피해 굴림값 5+3")
 
 
-## 파티 주사위 레벨(#477): 레벨은 가감 자리에 더해지고 최대 HP는 (건강 면수 ÷ 2) × (레벨 + 1) + 5다.
+## 파티 주사위 레벨(#477): 레벨과 장비의 능력치 가감을 합한다. 장비 없는 아군의 최대 HP는 (건강 면 수 ÷ 2) × (레벨 + 1) + 5다.
 func _test_party_level_units() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(1, 0))
@@ -986,7 +987,8 @@ func _test_monster_hit_table() -> void:
 
 
 
-## 4-9·7장: 피해 = 공격 능력치 주사위 + 피해 보정. 별도 피해 주사위 데이터는 없다.
+## 4-9·7장: 일반 피해 = max(1, 피해 굴림값 + 피해 보정). 굴림값은 주사위 레벨과 장비의 피해 능력치 가감을 반영한다.
+## 기본 공격은 공격 능력치 주사위를 쓴다. 별도 피해 주사위 데이터는 없다.
 func _test_damage_table() -> void:
 	var strength: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
 	for row: Array in [

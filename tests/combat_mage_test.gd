@@ -180,7 +180,8 @@ func _test_range() -> void:
 
 
 func _test_damage_formula() -> void:
-	# 눈, 레벨, 기대 피해. 굴림값 = max(1, 눈 + 레벨), 피해 = ⌈굴림값 ÷ 2⌉이고 레벨은 한 번만 더한다.
+	# 면 번호, 주사위 레벨, 기대 피해. 장비가 없어 지능 가감과 피해 보정은 0이다.
+	# 절대성공면은 눈 20으로 센다. 굴림값 = max(1, 눈 + 레벨), 피해 = ⌈굴림값 ÷ 2⌉이다.
 	var cases: Array[Array] = [[1, 0, 1], [2, 0, 1], [7, 0, 4], [8, 0, 4], [20, 0, 10], [7, 1, 4], [8, 1, 5], [19, 2, 11]]
 	for case: Array in cases:
 		var f: Fixture = _fixture()
