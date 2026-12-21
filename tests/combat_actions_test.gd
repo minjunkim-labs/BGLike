@@ -573,14 +573,14 @@ func _test_rock_downhill_and_reentry() -> void:
 
 func _test_rock_stun() -> void:
 	var agility: CombatUnit.Ability = CombatUnit.Ability.AGILITY
-	# 실패: 살아남은 전사는 민첩 d8 1로 DC 10에 실패해 기절하고, 시전자는 바위를 굴린 아군이다.
+	# 실패: 살아남은 풋내기 야만인은 민첩 d6의 절대실패면 1로 DC 10에 실패해 기절하고, 시전자는 바위를 굴린 아군이다.
 	var f: Fixture = _fixture()
 	var target: CombatUnit = f.units[2]
 	target.cell = Vector2i(4, 6)
 	var before: int = target.hit_points
 	var rock: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "rock")
 	_check(target.get_ability_modifier(agility) == 0 and target.get_defense_bonus() == 0,
-		"기절 판정 전제: 전사의 민첩 가감과 방어 가산은 0")
+		"기절 판정 전제: 풋내기 야만인의 주사위 레벨과 장비 민첩 가감의 합은 0이고 방어 가산도 0")
 	# 바위는 3칸 굴러 대상을 3번 밀지만 내성굴림은 충돌 때 한 번만 굴린다. 준비값도 한 개뿐이다.
 	f.actions.dice = _dice_for([1], [target.get_ability_sides(agility)])
 	_check(await f.actions.attack_prop(f.units[0], rock) and target.is_stunned and target.stun_source == f.units[0]
@@ -599,21 +599,21 @@ func _test_rock_stun() -> void:
 	_check(target.is_stunned and target.stun_source == f.units[0],
 		"기절 상태와 시전자는 저장 뒤에도 그대로 복원된다")
 
-	# 성공: 궁수는 민첩 d12 10으로 DC 10을 넘어 기절하지 않고, 같은 굴림의 밀기는 계속된다.
+	# 성공: 풋내기 궁수는 민첩 d10의 10이 DC 10과 같아 기절하지 않고, 같은 굴림의 밀기는 계속된다.
 	f = _fixture()
 	var archer: CombatUnit = f.units[3]
 	archer.cell = Vector2i(4, 6)
 	before = archer.hit_points
 	rock = f.actions.create_prop(Vector2i(4, 5), "rock")
 	_check(archer.get_ability_modifier(agility) == 0 and archer.get_defense_bonus() == 0,
-		"성공 판정 전제: 궁수의 민첩 가감과 방어 가산은 0")
+		"성공 판정 전제: 풋내기 궁수의 주사위 레벨과 장비 민첩 가감의 합은 0이고 방어 가산도 0")
 	f.actions.dice = _dice_for([10], [archer.get_ability_sides(agility)])
 	_check(await f.actions.attack_prop(f.units[0], rock) and not archer.is_stunned and archer.hit_points == before - 4
 		and archer.cell == Vector2i(4, 9), "민첩 내성에 성공한 적은 기절하지 않고 충돌 피해 뒤 밀린다")
 	_check(f.logs.find("%s: 버팀" % archer.get_display_name()) >= 0,
 		"민첩 내성 성공은 버팀 결과 줄을 남긴다")
 
-	# 실패: 궁수는 민첩 d12 9로 실패해 기절한다.
+	# 실패: 풋내기 궁수는 민첩 d10의 9로 실패해 기절한다.
 	f = _fixture()
 	archer = f.units[3]
 	archer.cell = Vector2i(4, 6)
@@ -1173,7 +1173,7 @@ func _test_crate_boundaries() -> void:
 	actor.kind = CombatUnit.Kind.ARCHER
 	f.actions.dice = _dice_for([2], [20])
 	_check(await f.actions.attack_prop(actor, target) and target.hit_points == 4,
-		"원거리 공격은 높이 차2에서도 솜씨 d20의2+피해 보정0(#528)을 준다")
+		"원거리 공격은 높이 차2에서도 피해 2를 준다(솜씨 d20 눈 2 + 주사위 레벨 0 + 장비 솜씨 가감 0 + 피해 보정 0)")
 	ScriptedDice.start_turn(actor)
 	f.actions.initialize(f.units, f.turns)
 	var replacement: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
@@ -2565,7 +2565,7 @@ func _test_pull_contest_and_cooldown() -> void:
 	target.hit_points = 12
 	f.units[3].cell = Vector2i(9, 9)
 	ScriptedDice.arrange_turns(f.turns, f.units, [f.units[2], f.units[1], f.units[0], f.units[3]])
-	_check(CombatActionRules.save_dc(boss, "pull") == 10, "만능팔 DC = 고철로봇 힘 d12 표준값 7 + 공격 가산 3")
+	_check(CombatActionRules.save_dc(boss, "pull") == 10, "만능팔 DC = 고철로봇 힘 d12 표준값 7 + 주사위 레벨 0 + 장비 힘 가감 0 + 공격 가산 3")
 	f.actions.dice = _dice_for([10], [20])
 	_check(f.actions.pull(boss, target) and target.cell == Vector2i(7, 4) and target.hit_points == 12,
 		"전사는 힘 d20으로 내성굴림하고 DC와 같으면 성공해 위치·HP 유지")
@@ -3784,6 +3784,11 @@ func _test_archer_balance() -> void:
 				_check(actor.get_ability_sides(actor.get_attack_ability()) == attack_sides
 					and actor.get_attack_bonus() == 0,
 					"아군 솜씨d20·풋내기 민첩d10은 피해 고정값과 별개")
+			var damage_roll: int = 4
+			if actor.is_ally and maximum:
+				actor.dice_level = 1
+				actor.weapon = {"kind": "weapon", "stats": {"finesse_modifier": 2}}
+				damage_roll = 4 + 1 + 2  # 눈 + 주사위 레벨 + 장비 솜씨 가감
 			var logs: Array[String] = []
 			f.actions.logged.connect(func(line: String) -> void: logs.append(line))
 			# 적 궁수가 아군 궁수를 맞히면 반사신경 확인 창이 뜬다(#500). 이 검사는 피해식을 보므로 넘긴다.
@@ -3793,10 +3798,10 @@ func _test_archer_balance() -> void:
 			_check(f.hits.size() == 1, "아군·적 궁수 공격도 타격음 한 번")
 			# 아군 궁수는 기본 피해 보정 0(#528), 풋내기 궁수는 +1 그대로다.
 			var bonus: int = 0 if actor.is_ally else 1
-			var total: int = bonus + 4
-			_check(f.actions.last_damage_rolls == [4] and f.actions.last_damage == total
+			var total: int = damage_roll + bonus
+			_check(f.actions.last_damage_rolls == [damage_roll] and f.actions.last_damage == total
 				and target.hit_points == maxi(0, (14 if actor.is_ally else 9) - total),
-				"궁수 피해는 능력치 주사위에 고정값을 한 번만 더함(아군 0, 풋내기 +1)")
+				"궁수 피해는 레벨과 장비 가감을 반영한 굴림값에 피해 보정을 한 번만 더함(아군 0, 풋내기 +1)")
 			_check(" %+d = %d · HP %d" % [bonus, total, target.hit_points] in "\n".join(logs),
 				"궁수 피해 로그도 고정값과 실제 HP를 표시")
 
@@ -3817,7 +3822,7 @@ func _test_self_actions() -> void:
 	_check(f.actions.use_self(warrior, "battle_cry"), "전투의 함성 사용")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.battle_cry_left == 0
 		and warrior.battle_cry_bonus == 5 and f.units[1].battle_cry_bonus == 5 and f.units[2].battle_cry_bonus == 0,
-		"전투의 함성은 행동1로 모든 아군 명중굴림에 의지 d8을 더함")
+		"전투의 함성은 행동1로 모든 아군 명중굴림에 주사위 레벨과 장비 의지 가감을 반영한 의지 d8 굴림값을 더함")
 	ScriptedDice.start_turn(warrior)
 	_check(warrior.battle_cry_left == 0 and not f.actions.can_use(warrior, "battle_cry"),
 		"자기 턴은 전투마다 횟수를 회복하지 않음")
@@ -3863,7 +3868,7 @@ func _test_shove() -> void:
 	var target: CombatUnit = f.units[2]
 	actor.kind = CombatUnit.Kind.ARCHER
 	_check(CombatActionRules.save_dc(actor, "shove") == 4 and target.get_ability_sides(CombatUnit.Ability.STRENGTH) == 10,
-		"밀치기 DC = 시전자 힘 d6 표준값 4 + 공격 가산 0, 대상은 힘 d10으로 내성")
+		"밀치기 DC = 시전자 힘 d6 표준값 4 + 주사위 레벨 0 + 장비 힘 가감 0 + 공격 가산 0, 대상은 힘 d10으로 내성")
 	f.actions.dice = _dice_for([3], [10])
 	_check(f.actions.shove(actor, target), "밀치기 실행")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0, "대상이 내성에 실패하면 1칸 이동과 자원 소비")

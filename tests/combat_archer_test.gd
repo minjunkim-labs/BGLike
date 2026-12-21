@@ -132,13 +132,15 @@ func _test_range_and_damage() -> void:
 		"기본 공격 호버의 사거리 1~6칸")
 	f.actions.dice = _dice([15, 7], [20, 20])
 	_check(await f.actions.attack(archer, target), "거리 4의 적을 공격")
-	_check(target.hit_points == 14 - 7, "피해 = 솜씨 d20 굴림 7 + 레벨 0 + 기타 가산치 0")
+	_check(target.hit_points == 14 - 7, "솜씨 눈 7에 주사위 레벨·장비 솜씨 가감·피해 보정이 모두 0이면 피해 7")
 	var armed: Fixture = _fixture()
 	armed.units[2].cell = Vector2i(5, 6)
-	armed.units[0].weapon = {"stats": {"damage_bonus": 2}}
+	armed.units[0].dice_level = 1
+	armed.units[0].weapon = {"stats": {"finesse_modifier": -4, "damage_bonus": 2}}
 	armed.actions.dice = _dice([15, 7], [20, 20])
 	await armed.actions.attack(armed.units[0], armed.units[3])
-	_check(armed.units[3].hit_points == 14 - 9, "장비 피해 가산은 더함")
+	_check(armed.actions.last_damage_rolls == [4] and armed.units[3].hit_points == 14 - 6,
+		"솜씨 눈 7 + 주사위 레벨 1 + 장비 솜씨 가감(-4) + 피해 보정 2 = 6")
 
 
 func _test_skill_ownership() -> void:
@@ -353,8 +355,9 @@ func _test_trick_arrow() -> void:
 	var archer: CombatUnit = f.units[0]
 	archer.armor = _wanderer_armor()
 	var target: CombatUnit = f.units[3]
-	archer.weapon = {"stats": {"damage_bonus": 4}}
-	# 화염(눈 5): 마법 굴림 d6, 명중 d20 15. 피해는 눈 5 그대로(장비 피해 가산 없음), 화상 1중첩.
+	archer.dice_level = 1
+	archer.weapon = {"stats": {"intelligence_modifier": 2, "damage_bonus": 4}}
+	# 속성과 피해는 지능 눈 그대로 쓴다. 주사위 레벨 1, 장비 지능 가감 +2, 피해 보정 +4는 제외한다.
 	f.actions.dice = _dice([5, 15], [6, 20])
 	_check(await f.actions.trick_arrow(archer, Vector2i(7, 4)), "장난스러운 화살을 적 칸에 쏨")
 	_check(target.hit_points == 14 - 5 and _burns(target) == 1 and f.actions.last_damage == 5,
@@ -617,13 +620,20 @@ func _test_firework_arrow() -> void:
 	g.actions.dice = _dice([1, 8, 6], [10, 20, 20])
 	await g.actions.firework_arrow(shooter, foe.cell)
 	_check(foe.hit_points == 40 - (8 + 6 + 3) and g.actions.last_damage_rolls == [8, 6],
-		"피해 = 두 굴림의 합 + 레벨 한 번(굴림마다 더하지 않음), 피해 가산 없음: " + str(40 - foe.hit_points))
-	# 최소 피해 1: 내성 성공 절반 내림 최소 1.
+		"두 눈 8과 6의 합에 장비 솜씨 가감 +3만 한 번 더함(주사위 레벨 0, 피해 보정 제외): " + str(40 - foe.hit_points))
+	var combined: Fixture = _fixture()
+	combined.units[0].dice_level = 2
+	combined.units[0].weapon = {"stats": {"finesse_modifier": -3, "damage_bonus": 5}}
+	combined.actions.dice = _dice([1, 8, 6], [10, 20, 20])
+	await combined.actions.firework_arrow(combined.units[0], combined.units[3].cell)
+	_check(combined.actions.last_damage_rolls == [8, 6] and combined.actions.last_damage == 13,
+		"폭죽 화살은 두 눈 8 + 6에 주사위 레벨 2와 장비 솜씨 가감 -3을 한 번씩 더하고 피해 보정 +5는 제외")
+	# 내성 성공 시 절반 내림.
 	var m: Fixture = _fixture()
 	m.units[3].hit_points = 40
 	m.actions.dice = _dice([10, 2, 2], [10, 20, 20])
 	await m.actions.firework_arrow(m.units[0], m.units[3].cell)
-	_check(m.units[3].hit_points == 40 - 2, "성공 절반은 내림 최소 1: 합 4 → 2")
+	_check(m.units[3].hit_points == 40 - 2, "내성 성공으로 피해 절반: 합 4 → 2")
 	# 기름 점화: 영역의 기름이 타고 그 위 유닛은 화상 2중첩. 화염은 피해와 별개다.
 	var h: Fixture = _fixture()
 	var igniter: CombatUnit = h.units[0]
@@ -1655,7 +1665,7 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 	f3.actions.dice = _dice([15, 2, 6, 14, 9, 4], [20, 20, 20, 20, 20, 20])
 	_check(await f3.actions.arrow_barrage(a3, t3)
 		and t3.hit_points == 29 and a3.aegisal_left == 2,
-		"발마다 애기살 피해(2회 중 높은 눈 + 레벨 + 피해 보정)를 따로 계산한다.")
+		"발마다 두 솜씨 굴림값 중 큰 값에 피해 보정 +2를 더한다.")
 	_check(f3.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 9" in entry)
 		and f3.logs.any(func(entry: String) -> bool: return "애기살 2발째: 명중 · 피해 12" in entry),
 		"두 발의 서로 다른 애기살 피해가 각각 로그에 남는다.")

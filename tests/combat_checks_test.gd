@@ -252,7 +252,7 @@ func _test_hit_chances() -> void:
 func _test_saving_throws() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	_check(CombatChecks.save_dc(12, 3) == 10 and CombatChecks.save_dc(12, 3, 2) == 12 and CombatChecks.save_dc(20, 0) == 11,
-		"DC = 시전 능력치 표준값 + 공격 가산 + 스킬의 DC 보정(기본 0)")
+		"레벨 0·능력치 가감 0인 표본의 DC = 시전 능력치 표준값 + 명중 가산 + 스킬의 DC 보정(기본 0)")
 	var result: CombatChecks.RollResult = CombatChecks.saving_throw(20, 1, 10, normal, ScriptedDice.new([9], [20]))
 	_check(result.rolls == [9] and result.total == 10 and result.success
 		and result.face == CombatChecks.Face.NORMAL, "내성 굴림이 DC와 같으면 성공, 시전자는 굴리지 않음")
@@ -313,7 +313,7 @@ func _test_hit_rolls() -> void:
 func _test_ability_modifier_math() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	var result: CombatChecks.RollResult = CombatChecks.hit_roll(20, 1, 8, normal, ScriptedDice.new([5], [20]), 2)
-	_check(result.selected_roll == 5 and result.total == 8 and result.success, "굴림값에 능력치 가감 +2를 더하고 가산을 더함")
+	_check(result.selected_roll == 5 and result.total == 8 and result.success, "눈 5에 능력치 가감 +2를 더한 굴림값 7에 명중 가산 +1")
 	result = CombatChecks.hit_roll(20, 2, 3, normal, ScriptedDice.new([1], [20]), -3)
 	_check(result.total == 3 and result.face == CombatChecks.Face.ABSOLUTE_FAILURE and not result.success,
 		"굴림값은 가감 뒤에도 최소 1이고 가산은 그 밖에 더함, 절대실패는 눈 기준")
@@ -392,7 +392,6 @@ func _test_party_level_units() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(1, 0))
 	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false, Vector2i(2, 0))
-	var base_armor: int = warrior.get_armor_class()
 	var robot_armor: int = robot.get_armor_class()
 	var robot_hit_points: int = robot.get_max_hit_points()
 	_check(warrior.get_max_hit_points() == 11 and archer.get_max_hit_points() == 9, "레벨 0 최대 HP는 전사 11, 궁수 9")
@@ -404,17 +403,19 @@ func _test_party_level_units() -> void:
 	_check(warrior.get_max_hit_points() == 17 and archer.get_max_hit_points() == 13, "레벨 1 최대 HP는 전사 17, 궁수 13")
 	for ability: int in range(6):
 		_check(warrior.get_ability_modifier(ability) == 1, "레벨 1은 6개 능력치 모두 굴림값에 +1")
-	_check(warrior.get_armor_class() == base_armor + 1, "AC = 레벨 0 표준값 + 레벨")
-	_check(CombatActionRules.save_dc(warrior, "spin") == CombatChecks.save_dc(20, 0, CombatActionRules.DC_BONUSES.get("spin", 0), 1),
-		"DC = 레벨 0 표준값 + 레벨")
+	_check(warrior.get_armor_class() == 6, "장비 없는 전사 AC = 민첩 표준값 5 + 레벨 1")
+	_check(CombatActionRules.save_dc(warrior, "spin") == 12, "장비 없는 전사 회전회오리 DC = 힘 표준값 11 + 레벨 1")
 	warrior.initiative_roll = 5
-	_check(warrior.get_initiative() == 6, "이니셔티브 굴림값 = 눈 + 레벨")
+	_check(warrior.get_initiative() == 6, "장비 없는 전사 이니셔티브 = 눈 5 + 레벨 1")
 	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 2}}
 	_check(warrior.get_ability_modifier(CombatUnit.Ability.STRENGTH) == 3, "장비 가감과 레벨을 별개로 더함")
 	_check(CombatUnit.ability_text(warrior, CombatUnit.Ability.STRENGTH) == "힘 d20+2 +1"
 		and CombatUnit.ability_text(warrior, CombatUnit.Ability.AGILITY) == "민첩 d8 +1"
 		and CombatUnit.ability_text(archer, CombatUnit.Ability.FINESSE) == "솜씨 d20 +1",
 		"패널 표기는 기본 주사위 옆에 레벨: " + CombatUnit.ability_text(warrior, CombatUnit.Ability.STRENGTH))
+	warrior.armor = {"kind": "armor", "stats": {"agility_modifier": -2, "defense_bonus": 3}}
+	_check(warrior.get_armor_class() == 7, "전사 AC = 민첩 표준값 5 + 레벨 1 − 민첩 가감 2 + 방어 가산 3")
+	_check(CombatActionRules.save_dc(warrior, "shove") == 14, "밀치기 DC = 힘 표준값 11 + 레벨 1 + 힘 가감 2")
 	_check(robot.dice_level == 2 and robot.get_armor_class() == robot_armor + 2 and robot.get_max_hit_points() == robot_hit_points,
 		"몬스터 최대 HP는 정의 값 그대로")
 	# 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 는다. 쓰러진 유닛은 0 그대로다.
@@ -436,12 +437,13 @@ func _test_party_level_attack() -> void:
 	actions.initialize(units, turns)
 	ScriptedDice.arrange_turns(turns, units, [warrior, robot])
 	warrior.dice_level = 2
+	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 1, "attack_bonus": 2, "damage_bonus": 1}}
 	robot.is_stunned = true
 	actions.dice = ScriptedDice.new([3, 9, 5], ScriptedDice.attack_sides(warrior, 2) + ScriptedDice.damage_sides(warrior))
 	var before: int = robot.hit_points
-	_check(await actions.attack(warrior, robot) and actions.last_attack.total == 11
-		and actions.last_damage_rolls == [7] and robot.hit_points == before - 7 - warrior.get_damage_bonus(),
-		"실제 공격: 명중 굴림값 9+레벨 2, 피해 굴림값 5+레벨 2")
+	_check(await actions.attack(warrior, robot) and actions.last_attack.selected_roll == 9 and actions.last_attack.total == 14
+		and actions.last_damage_rolls == [8] and robot.hit_points == before - 9,
+		"레벨 2와 힘 가감 +1을 각각 한 번 반영: 공격 굴림 9+3+명중 가산 2, 피해 5+3+피해 보정 1")
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	var failure: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 5, normal, ScriptedDice.new([1], [20]), 2)
 	var success: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 2)
@@ -509,18 +511,20 @@ func _test_battle_rolls() -> void:
 	warrior.reaction_left = 1
 	_check(CombatActionRules.save_dc(boss, "spin") == 10, "고철로봇-3000 회전회오리 DC = 힘 d12 표준값 7 + 공격 가산 3")
 	# 소비 순서: 전사 민첩 내성·피해 → 궁수 민첩 내성·피해(#528). 시전자는 굴리지 않는다.
-	actions.dice = ScriptedDice.new([8, 2, 10, 3], [8, 12, 12, 12])
+	archer.dice_level = 1
+	archer.armor = {"kind": "armor", "stats": {"agility_modifier": 2}}
+	actions.dice = ScriptedDice.new([8, 2, 7, 3], [8, 12, 12, 12])
 	var warrior_before: int = warrior.hit_points
 	var archer_before: int = archer.hit_points
 	_check(await actions.spin(boss) and warrior.hit_points == warrior_before - 4
 		and archer.hit_points == archer_before - 2 and actions.last_save.total == 10,
-		"회전회오리는 대상마다 민첩 내성: 전사 8은 실패해 피해 2+2, 궁수 10 ≥ DC 10이면 피해 5의 절반 2")
+		"회전회오리는 대상마다 민첩 내성: 전사 8은 실패해 피해 2+2, 궁수 눈 7 + 레벨 1 + 민첩 가감 2 = DC 10이면 피해 5의 절반 2")
 	_check(actions.replay_answers == [true] and warrior.reaction_left == 1, "내성굴림 피해에는 반응을 묻지 않음")
 	actions.replay_answers.clear()
 	for expected: String in ["고철로봇-3000 회전회오리: 인접 대상 2명 · DC 10",
 			"아군 전사 민첩 내성(일반): 민첩 d8 [8] +0 = 8 / DC 10 · 실패",
 			"아군 전사 피해: 힘 d12 [2] +2 = 4 · HP %d" % warrior.hit_points,
-			"아군 궁수 민첩 내성(일반): 민첩 d12 [10] +0 = 10 / DC 10 · 성공",
+			"아군 궁수 민첩 내성(일반): 민첩 d12 [7] +3 = 10 / DC 10 · 성공",
 			"아군 궁수 피해 (내성 성공 절반): 힘 d12 [3] +2 = 5 → 2 · HP %d" % archer.hit_points]:
 		_check(expected in logs, "회전회오리 로그에 대상마다 내성 굴림과 DC: %s %s" % [expected, logs])
 	_check(not logs.any(func(message: String) -> bool: return "공통 공격" in message),

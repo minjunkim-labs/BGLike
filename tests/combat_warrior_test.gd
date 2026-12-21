@@ -189,10 +189,11 @@ func _test_steel_charge() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
 	var barbarian: CombatUnit = f.units[2]
-	warrior.weapon = {"stats": {"damage_bonus": 2}}
+	warrior.dice_level = 2
+	warrior.weapon = {"stats": {"strength_modifier": -1, "damage_bonus": 2}}
 	f.actions.dice = _dice([15, 6], [20, 20])
 	_check(await f.actions.steel_charge(warrior, barbarian), "인접한 적에게 강철 돌진")
-	_check(barbarian.hit_points == 6, "피해는 힘 d20 + 레벨이고 기타 가산치(장비 +2)를 더하지 않음")
+	_check(barbarian.hit_points == 12 - 7, "힘 눈 6 + 주사위 레벨 2 + 장비 힘 가감(-1) = 피해 7, 피해 보정 +2는 제외")
 	_check(barbarian.cell == Vector2i(6, 4) and warrior.cell == Vector2i(5, 4), "대상을 1칸 밀고 비워진 칸으로 1칸 전진")
 	_check(warrior.movement_left == 3 and warrior.bonus_action_left == 0 and warrior.steel_charge_left == 0
 		and warrior.action_left == 1, "보조 행동과 이동력 1만 소비하고 전진에는 이동력을 더 쓰지 않음")
@@ -734,7 +735,7 @@ func _test_counter() -> void:
 		and "반드시 명중" in prompts[0][1] and "민첩 d8" in prompts[0][1] and "레벨" in prompts[0][1]
 		and "기타 가산치" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
 	_check(barbarian.hit_points == 12 - 5 and warrior.reaction_left == 0,
-		"반격 피해 = 민첩 d8 3 + 레벨 0 + 기타 가산치 2, 반응 소비")
+		"반격 피해 = 민첩 굴림값 3 + 피해 보정 2, 반응 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "반격" in line and "피해" in line), "반격 피해 로그: " + str(f.logs))
 	_check(not f.actions.busy, "반격 뒤 입력 잠금 해제")
 	var hover: String = CombatActionRules.details(warrior, "counter")

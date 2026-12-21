@@ -1140,7 +1140,7 @@ func _test_warrior() -> void:
 	_check(hud.unit_label.text == "아군 전사" and "HP 11 / 11" in hud.vitals_label.text
 		and "AC 6" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
 		and "이동 4/4" in hud.resource_label.get_parsed_text(),
-		"현재 유닛 정보: HP·AC(민첩 d8 표준값 5 + 인접 궁수 팔랑크스 1) 표시, 남은 이동 제거")
+		"현재 유닛 정보: HP·AC(민첩 d8 표준값 5 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
 	_check("자연" not in hud.resource_label.get_parsed_text() and "정신" not in hud.resource_label.get_parsed_text(),
@@ -2234,7 +2234,7 @@ func _test_guidance() -> void:
 		_check(portrait.text.is_empty() and portrait.accessibility_name == unit.get_display_name()
 			and "민첩 d%d" % unit.get_ability_sides(CombatUnit.Ability.AGILITY) in portrait.tooltip_text
 			and str(unit.get_initiative()) == portrait.tooltip_text.get_slice(" = ", 1),
-			"초상 글자 제거, 호버에 실제 민첩 주사위와 원본 값 유지")
+			"초상 글자 제거, 호버에 민첩 주사위와 주사위 레벨·장비 민첩 가감을 반영한 이니셔티브 표시")
 	await battle.call("_select_move_cell", Vector2i(2, 1))
 	var cells: Array[Vector2i] = battle.get("movement_cells")
 	_check(cells.has(Vector2i(2, 1)) and not cells.has(units[2].cell)
