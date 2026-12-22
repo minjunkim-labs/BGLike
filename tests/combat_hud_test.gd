@@ -65,6 +65,7 @@ func _run() -> void:
 	_test_movement_overlay()
 	_test_floor_path_geometry()
 	_test_act_map_art()
+	_test_map_motion()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
 	_test_threat_overlay_pool()
@@ -322,6 +323,38 @@ func _test_act_map_art() -> void:
 			_check(ResourceLoader.exists(path) and (act == 1 or id in ["crate", "cottage"]) == not path.contains("/act"),
 				"막%d 소품 경로: %s" % [act, id])
 	_check((floors.get_source(0) as TileSetAtlasSource).texture == original, "막 변형은 원본 TileSet을 바꾸지 않는다")
+	map.free()
+
+
+## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.
+func _test_map_motion() -> void:
+	var sway: Shader = load("res://scenes/combat/art/tree_sway.gdshader") as Shader
+	var stage: CombatStage = CombatStage.new()
+	stage.scenery[Vector2i(0, 0)] = "tree"
+	stage.scenery[Vector2i(2, 0)] = "ruin_wall"
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(3, 2)
+	grid.water_cells = [Vector2i(0, 1), Vector2i(1, 1)]
+	grid.heights[Vector2i(1, 1)] = -1
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	for act: int in [1, 2, 3]:
+		map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet, stage, act)
+		var trees: int = 0
+		for marker: Node2D in map._blocked_markers:
+			var material: ShaderMaterial = (marker.get_node("Sprite") as Sprite2D).material as ShaderMaterial
+			_check((material.shader == sway) == marker.get_meta("tree"), "막%d 나무만 흔들림 재질을 쓴다" % act)
+			if marker.get_meta("tree"):
+				trees += 1
+				_check(material.get_shader_parameter("reach") == CombatMap.TREE_SWAY[act].x
+					and material.get_shader_parameter("period") == CombatMap.TREE_SWAY[act].y, "막%d 나무의 흔들림 폭과 주기" % act)
+		_check(trees == 1, "막%d 나무 하나를 검사" % act)
+	for cell: Vector2i in grid.water_cells:
+		var ground: ShaderMaterial = map.get_cell_tile_data(cell).material as ShaderMaterial
+		_check(map.get_cell_atlas_coords(cell).x >= ground.get_shader_parameter("water_column"), "물 칸의 그림은 물결이 움직이는 열에 있다: %s" % cell)
+		_check(ground.get_shader_parameter("surface_top") == (16.0 if grid.height_at(cell) < 0 else 0.0), "물결은 윗면 마름모에서 시작한다: %s" % cell)
+	for cell: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]:
+		_check(map.get_cell_atlas_coords(cell).x < CombatMap.WATER_COLUMN, "물이 아닌 칸은 멈춰 있다: %s" % cell)
 	map.free()
 
 
