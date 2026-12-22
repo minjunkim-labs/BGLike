@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import zipfile
 
+from license_notices import project_notices
+
 
 def command(argv, cwd):
     result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=300, check=False)
@@ -71,9 +73,8 @@ func _initialize() -> void:
         if "PCK_CONTENT_VERIFIED" not in verified:
             raise ValueError("Missing PCK content verification")
         command([godot, "--headless", "--main-pack", str(pck), "--quit-after", "3"], temporary)
-        files = {"bglike.pck": pck.read_bytes(), "COPYRIGHT.md": (root / "COPYRIGHT.md").read_bytes(),
-                 "THIRD_PARTY_NOTICES.md": (root / "THIRD_PARTY_NOTICES.md").read_bytes(),
-                 "kenney_license.txt": (root / "scenes/combat/audio/kenney_license.txt").read_bytes()}
+        # The PCK holds the UI font, so its license ships too. No engine binary means no engine notices.
+        files = {"bglike.pck": pck.read_bytes(), **project_notices(root)}
         metadata = {"version": version, "source_sha": source_sha, "engine": engine,
                     "engine_archive_sha256": engine_hash, "preset": "Verification PCK",
                     "preset_sha256": sha256((root / "export_presets.cfg").read_bytes()),

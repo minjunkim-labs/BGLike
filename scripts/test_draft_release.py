@@ -67,7 +67,8 @@ class API:
 
 
 def bundle(directory):
-    files = {"bglike.pck": b"packed game", "COPYRIGHT.md": b"copyright", "THIRD_PARTY_NOTICES.md": b"notices", "kenney_license.txt": b"CC0"}
+    files = {"bglike.pck": b"packed game", "COPYRIGHT.md": b"copyright", "THIRD_PARTY_NOTICES.md": b"notices", "kenney_license.txt": b"CC0",
+             "LICENSE-Galmuri.txt": b"OFL"}
     metadata = {"version": VERSION, "source_sha": SHA, "engine_archive_sha256": ENGINE_HASH,
                 "engine": "4.7.2.stable.official.test", "preset": "Verification PCK",
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
@@ -243,6 +244,27 @@ class DraftTests(unittest.TestCase):
             (directory / "SHA256SUMS").write_text("wrong")
             with self.assertRaises(ValueError):
                 verify_bundle(directory, VERSION, SHA, ENGINE_HASH)
+
+    def test_missing_font_license_is_allowed_only_for_older_bundles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            path = bundle(directory)
+            with zipfile.ZipFile(path) as source:
+                files = {name: source.read(name) for name in source.namelist() if name != "LICENSE-Galmuri.txt"}
+            metadata = json.loads(files["metadata.json"])
+            del metadata["files"]["LICENSE-Galmuri.txt"]
+            files["metadata.json"] = json.dumps(metadata).encode()
+            with zipfile.ZipFile(path, "w") as archive:
+                for name, data in files.items():
+                    archive.writestr(name, data)
+            (directory / "SHA256SUMS").write_text(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
+            with self.assertRaisesRegex(ValueError, "archive members"):
+                verify_bundle(directory, VERSION, SHA, ENGINE_HASH)
+            api = API()
+            with self.assertRaisesRegex(ValueError, "archive members"):
+                create_draft(api, directory, VERSION, SHA, ENGINE_HASH)
+            self.assertEqual(api.calls, [])
+            self.assertEqual(len(verify_bundle(directory, VERSION, SHA, ENGINE_HASH, allow_missing_font_license=True)), 2)
 
     def test_fixed_draft_fields_uploads_and_final_race(self):
         with tempfile.TemporaryDirectory() as temporary:

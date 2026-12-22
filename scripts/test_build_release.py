@@ -9,6 +9,7 @@ from unittest.mock import patch
 import zipfile
 
 from build_release import build_release, command, validate_version, with_project_version
+from license_notices import END_MARKER
 
 
 class BuildReleaseValidationTests(unittest.TestCase):
@@ -79,6 +80,18 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             "export_presets.cfg": b'[preset.1]\nname="Windows Desktop"\n[preset.2]\nname="macOS"\n',
             "scenes/combat/item_data.json": b'{"items": []}\n',
             "project.godot": b'[application]\n\nconfig/name="BGLike"\n',
+            "COPYRIGHT.md": b"copyright",
+            "THIRD_PARTY_NOTICES.md": b"notices",
+            "scenes/combat/audio/kenney_license.txt": b"CC0",
+            "scenes/ui/fonts/LICENSE-Galmuri.txt": b"OFL",
+        }
+        self.engine_licenses = f"FreeType\n  License: FTL\n\n[License text: FTL]\n\ntext\n\n{END_MARKER}\n"
+        self.licenses = {
+            "COPYRIGHT.md": b"copyright",
+            "THIRD_PARTY_NOTICES.md": b"notices",
+            "LICENSE-Galmuri.txt": b"OFL",
+            "kenney_license.txt": b"CC0",
+            "GODOT_LICENSES.txt": self.engine_licenses.encode("utf-8"),
         }
         self.exported_projects = []
         for name, data in self.files.items():
@@ -98,6 +111,10 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         }
         if tuple(argv) in responses:
             return responses[tuple(argv)]
+        if "--script" in argv:
+            self.assertNotEqual(cwd, self.root)
+            Path(argv[-1]).write_text(self.engine_licenses, encoding="utf-8")
+            return ""
         if "--export-release" in argv:
             self.exported_projects.append((self.root / "project.godot").read_text(encoding="utf-8"))
             preset = argv[argv.index("--export-release") + 1]
@@ -141,11 +158,18 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         self.assertTrue(mac_zip.is_file())
         with zipfile.ZipFile(mac_zip) as archive:
             self.assertIsNone(archive.testzip())
-            self.assertIn("BGLike.app/Contents/Info.plist", archive.namelist())
+            self.assertCountEqual(archive.namelist(), [
+                "BGLike.app/Contents/Info.plist", *(f"licenses/{name}" for name in self.licenses)])
+            for name, data in self.licenses.items():
+                self.assertEqual(archive.read(f"licenses/{name}"), data)
+                self.assertEqual(archive.getinfo(f"licenses/{name}").external_attr >> 16, 0o100644)
+        windows_licenses = self.output / "windows" / "licenses"
+        self.assertEqual({path.name: path.read_bytes() for path in windows_licenses.iterdir()}, self.licenses)
 
         expected_files = {
             "windows/BGLike.exe": hashlib.sha256(self.exe_bytes).hexdigest(),
             "windows/BGLike.pck": hashlib.sha256(self.pck_bytes).hexdigest(),
+            **{f"windows/licenses/{name}": hashlib.sha256(data).hexdigest() for name, data in self.licenses.items()},
             "mac/BGLike.zip": hashlib.sha256(mac_zip.read_bytes()).hexdigest(),
         }
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
@@ -177,6 +201,17 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build_release(self.root, self.output, self.version, "godot")
                 self.assertFalse((self.output / "SHA256SUMS").exists())
+
+    def test_missing_license_notices_stop_the_build_before_export(self):
+        font_license = self.root / "scenes/ui/fonts/LICENSE-Galmuri.txt"
+        for case in ["font", "engine"]:
+            with self.subTest(case=case), patch("build_release.command", side_effect=self.fake_command):
+                font_license.write_bytes(b"" if case == "font" else b"OFL")
+                self.engine_licenses = "" if case == "engine" else self.engine_licenses
+                with self.assertRaisesRegex(ValueError, "license notice"):
+                    build_release(self.root, self.output, self.version, "godot")
+                self.assertEqual(self.exported_projects, [])
+                self.assertFalse(self.output.exists())
 
     def test_rejects_wrong_godot_version(self):
         self.engine = "4.6.0.stable.official.old"
