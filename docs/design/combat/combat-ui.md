@@ -559,7 +559,7 @@
 
 ## 전투 HUD 개편 기준 (#907·#909, #910 구현)
 
-[#907](https://github.com/minjunkim-labs/BGLike/issues/907)과 [#909](https://github.com/minjunkim-labs/BGLike/issues/909)에서 확정한 640×360 논리 화면 전투 HUD 개편 기준이다. 실제 코드 반영은 [#910](https://github.com/minjunkim-labs/BGLike/issues/910)(전투 HUD)과 [#911](https://github.com/minjunkim-labs/BGLike/issues/911)(정비·타이틀·캐릭터 선택·공용 메뉴)에서 반영했다. 막대·패널·칸을 도트 그림으로 바꾸는 일은 [#980](https://github.com/minjunkim-labs/BGLike/issues/980)에 남아 있다.
+[#907](https://github.com/minjunkim-labs/BGLike/issues/907)과 [#909](https://github.com/minjunkim-labs/BGLike/issues/909)에서 확정한 640×360 논리 화면 전투 HUD 개편 기준이다. 실제 코드 반영은 [#910](https://github.com/minjunkim-labs/BGLike/issues/910)(전투 HUD)과 [#911](https://github.com/minjunkim-labs/BGLike/issues/911)(정비·타이틀·캐릭터 선택·공용 메뉴)에서 반영했다. 막대·패널·칸을 도트 그림으로 바꾸는 일은 [#980](https://github.com/minjunkim-labs/BGLike/issues/980), 결과 창은 [#1083](https://github.com/minjunkim-labs/BGLike/issues/1083), 캐릭터 선택의 가려진 제목은 [#1082](https://github.com/minjunkim-labs/BGLike/issues/1082)에 남아 있다.
 
 - **기준 우선순위**: `문서·코드 > 640×360 픽셀 예산 > Stitch 시각 시안`. 외부 목업은 배치·질감·톤만 참고하고, 마름모 격자·수치·문구는 문서와 코드를 따른다.
 - **하단 1줄 스킬 독 픽셀 예산 (`640` 논리 px, `#910` 반영 시 [전투 화면 배치 (#555)](#전투-화면-배치-555)의 영역별 자리 표와 `#554` 3줄 스킬 패널 규칙을 대체한다)**:
