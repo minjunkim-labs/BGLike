@@ -78,6 +78,7 @@ func _run() -> void:
 	await _test_floor_loot_ui()
 	_test_height_edges()
 	_test_unit_art()
+	_test_step_depth()
 	_test_warrior()
 	await _test_ability_panel_tooltips()
 	await _test_action_tooltip_lazy()
@@ -1024,8 +1025,9 @@ func _test_square_map() -> void:
 
 
 func _test_unit_art() -> void:
-	for unit_id: String in ["warrior", "archer", "spiderling", "mother_spider", "fog_spider",
+	for unit_id: String in ["warrior", "archer", "mage", "stone_fairy", "spiderling", "mother_spider", "fog_spider",
 		"novice_barbarian", "novice_archer", "scrap_robot_1000", "scrap_robot_2000", "scrap_robot_3000"]:
+		_check_portrait_center(unit_id)
 		for state: String in ["idle", "move", "attack"]:
 			for direction: String in ["left", "right"]:
 				var images: Array[Image] = []
@@ -1056,8 +1058,8 @@ func _test_unit_art() -> void:
 				visible_sprites += 1
 				var current: Texture2D = child.sprite_frames.get_frame_texture(child.animation, child.frame)
 				_check(current.get_size() * child.scale == Vector2(32, 32)
-					and child.offset * child.scale == Vector2(-16, -28),
-					"고밀도 프레임도 기존 표시 크기와 발밑 유지")
+					and child.offset * child.scale == Vector2(-16, -24),
+					"고밀도 프레임도 기존 표시 크기를 유지하고 발끝을 칸 중심 4 논리px 앞에 둔다")
 		_check(visible_sprites == 1, "실제 전투 유닛은 도트 애니메이션1개로 표시: " + unit.get_display_name())
 		var resting_status_y: float = unit.get_status_label_y()
 		unit.body_offset_y = -16.0
@@ -1068,6 +1070,60 @@ func _test_unit_art() -> void:
 		_check(portrait.icon != null and portrait.icon.get_size() == Vector2(64, 64)
 			and portrait.get_theme_constant("icon_max_width") == 32,
 			"고밀도 초상의 논리 표시 폭32 유지: " + unit.get_display_name())
+
+
+## 초상은 그림의 가운데를 칸 중심에 둔다. 발 기준인 전투 그림을 그대로 넣으면 유닛이 옆과 위아래로 치우쳐 보인다.
+func _check_portrait_center(unit_id: String) -> void:
+	for to_left: bool in [false, true]:
+		var portrait: AtlasTexture = CombatUnit.portrait_texture(unit_id, to_left) as AtlasTexture
+		var drawn: Rect2 = Rect2(portrait.margin.position, portrait.region.size)
+		var off: Vector2 = drawn.get_center() - Vector2(32, 32)
+		_check(portrait.get_size() == Vector2(64, 64) and Rect2(0, 0, 64, 64).encloses(drawn),
+			"초상은 64px 칸 안에 잘리지 않음: %s" % unit_id)
+		_check(absf(off.y) <= 1.0 and absf(off.x) <= 4.0, "초상 칸의 가운데: %s %s" % [unit_id, off])
+
+
+## 옮기는 동안 앞 칸의 바닥이 발을 가리지 않게 깊이 기준점은 앞 칸에 있고, 그림은 두 칸 사이를 지난다(CombatMap.slide_unit).
+## 앞쪽에 뒤 칸보다 높은 칸이나 사물이 있으면 그것이 유닛을 가려야 하므로 기준점도 함께 옮긴다.
+func _test_step_depth() -> void:
+	var map: CombatMap = battle.map
+	var grid: CombatGrid = actions.grid
+	var unit: CombatUnit = units[0]
+	var heights: Dictionary[Vector2i, int] = grid.heights.duplicate()
+	var from: Vector2i = Vector2i(4, 4)
+	var none: Array[CombatGrid.Prop] = []
+	# [도착 칸, 바꿀 칸, 그 칸의 높이(-1이면 상자를 놓음), 기준점을 앞 칸에 두는지]
+	for step: Array in [
+		[Vector2i(4, 3), from, 0, true], [Vector2i(4, 5), from, 0, true],
+		[Vector2i(4, 3), Vector2i(4, 3), 1, true], [Vector2i(4, 3), from, 1, false],
+		[Vector2i(4, 5), from, 1, true], [Vector2i(4, 5), Vector2i(4, 5), 1, false],
+		[Vector2i(4, 3), Vector2i(5, 3), 1, false], [Vector2i(4, 5), Vector2i(5, 4), 1, false],
+		[Vector2i(4, 3), Vector2i(5, 3), -1, false], [Vector2i(4, 5), Vector2i(5, 4), -1, false],
+		[Vector2i(4, 3), Vector2i(3, 3), -1, true],
+	]:
+		for y: int in range(2, 7):
+			for x: int in range(2, 7):
+				grid.heights[Vector2i(x, y)] = 0
+		grid.heights[step[1]] = maxi(0, step[2])
+		var crate: Array[CombatGrid.Prop] = [CombatGrid.Prop.new(step[1], "crate")]
+		map.show_props(crate if step[2] == -1 else none)
+		map.place_unit(unit, from)
+		var start: Vector2 = map.map_to_surface(from)
+		var end: Vector2 = map.map_to_surface(step[0])
+		var tween: Tween = create_tween().set_parallel()
+		tween.pause()
+		map.slide_unit(tween, unit, step[0], 1.0)
+		_check(is_equal_approx(unit.position.y + unit.floor_offset_y, start.y), "옮기기 시작할 때 그림이 튀지 않음: %s" % [step])
+		tween.custom_step(0.5)
+		var ground: Vector2 = map.map_to_local(from)
+		var goal: Vector2 = map.map_to_local(step[0])
+		_check(is_equal_approx(unit.position.y, maxf(ground.y, goal.y) if step[3] else (ground.y + goal.y) / 2.0)
+			and (unit.position + Vector2(0, unit.floor_offset_y)).is_equal_approx((start + end) / 2.0),
+			"옮기는 중 깊이 기준점과 그림 자리: %s %s" % [step, unit.position])
+		tween.kill()
+	grid.heights.assign(heights)
+	map.show_props(actions.get_props())
+	map.place_unit(unit, unit.cell)
 
 
 ## 패시브 아이콘(#517): 32px 원본이 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
@@ -5239,10 +5295,10 @@ func _test_action_animations() -> void:
 			and not await actions.attack(actor, target), "공격 연출 중 중복 입력 거부")
 		_check(await _arrow_released(seen, finished) and seen["busy"] and seen["hp"] == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
-		# 두 궁수 모두 공격 그림의 화살 줄(아군 64px 그림 24번째 줄, 풋내기 22번째 줄)에서 쏜다.
-		var arrow_height: float = 16.0 if side else 17.0
+		# 두 궁수 모두 공격 그림에서 시위에 건 화살의 자리(아군 64px 그림 (42, 24), 풋내기 왼쪽 그림 (20, 22))에서 쏜다.
+		var muzzle: Vector2 = Vector2(5, -12) if side else Vector2(-6, -13)
 		_check(seen.get("origin") == actor.position + Vector2(
-			8 if side else -8, actor.floor_offset_y - arrow_height),
+			0, actor.floor_offset_y) + muzzle,
 			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
 		while not finished[0]:
 			await process_frame
