@@ -51,40 +51,40 @@ static var EFFECTS: Dictionary[String, String]:
 		return _effects.value()
 static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다. 대상이 쓰러지면 남은 발은 사라집니다."),
-	"jump": TranslationServer.tr("1~2칸의 빈 바닥으로 점프.\n상승2까지, 낙하 차3부터 피해."),
-	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미1마리를 만듭니다."),
-	"spin": TranslationServer.tr("상하좌우1칸·높이 차이1 이하인 모든 아군이 각자 민첩 내성굴림.\n성공하면 피해 절반. 밀어내지 않습니다. 횟수와 쉬는 턴 제한 없음."),
-	"second_wind": TranslationServer.tr("HP 1d10+1 회복.\n최대 HP를 넘지 않습니다."),
-	"sweep": TranslationServer.tr("인접한 칸을 골라 정면을 정하고\n정면 반달 5칸의 적만 시계방향으로\n각각 공격합니다. 아군은 맞지 않습니다."),
-	"cross_slash": TranslationServer.tr("인접한 적 1명을 기본 공격 2회.\n첫 타격으로 쓰러지면 둘째는 취소."),
-	"steel_charge": TranslationServer.tr("인접한 적을 공격. 명중하면 피해 후\n1칸 밀치고 빈 칸으로 1칸 전진.\n쓰러지면 그 칸으로 전진, 밀 수 없으면\n피해만. 전진은 기회 공격 없음."),
-	"holy_veil": TranslationServer.tr("건강 굴림값만큼 방어막.\nHP보다 먼저 모든 피해를 받습니다.\n3턴. 다시 쓰면 큰 값을 유지합니다."),
-	"battle_cry": TranslationServer.tr("의지 굴림값을 모든 아군의\n명중굴림에 더합니다. 2턴.\n전사가 쓰러져도 유지됩니다."),
-	"aegisal": TranslationServer.tr("애기살 남은 발수 +2(누적).\n기본 공격마다 1발을 쓰고\n피해 굴림을 2번 해 높은 값을 씁니다.\n전투가 끝나면 사라집니다."),
-	"bow_bash": TranslationServer.tr("인접한 적을 활로 후려칩니다.\n명중하면 1칸 밀칩니다(내성 없음).\n밀 수 없으면 피해만."),
-	"pull": TranslationServer.tr("%d~%d칸 대상을 끌어옵니다. 대상이 힘 내성굴림에\n성공하면 버팁니다. 피해와 기회 공격 없음.\n다음 턴에는 쓸 수 없습니다.") % [PULL_MIN_RANGE, PULL_RANGE],
-	"disengage": TranslationServer.tr("이번 턴의 남은 이동에서\n기회 공격을 받지 않습니다.\n공격을 실행하지 않습니다."),
-	"shove": TranslationServer.tr("대상이 힘 내성굴림.\n실패하면 1칸 밀리고, 성공하면 버팁니다.\n기절 대상은 내성 없이 밀림.\n아군은 판정 없이 밀림."),
-	"potion": TranslationServer.tr("HP 2d4+2 회복.\n최대 HP를 넘지 않습니다."),
-	"opportunity": TranslationServer.tr("적이 내 인접 칸을 벗어나면 기본 공격."),
-	"counter": TranslationServer.tr("나를 노린 인접한 적의 명중굴림이\n빗나가면 반드시 명중하는 반격."),
-	"oil_throw": TranslationServer.tr("목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n아이템을 쓰지 않습니다."),
-	"oil_bottle": TranslationServer.tr("목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n물약 칸의 기름병 1개를 씁니다."),
-	"trick_arrow": TranslationServer.tr("칸을 겨눕니다(아군도 가능). 지능 d6: 1 삐끗, 2~3 물, 4~6 화염.\n속성은 그 칸에 닿습니다. 명중하면 지능 주사위 눈만큼 피해.\n화염은 화상 1중첩, 물은 화상을 모두 끕니다."),
-	"firework_arrow": TranslationServer.tr("칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성.\n솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더합니다.\n내성에 성공하면 피해 절반.\n아군과 자신도 맞습니다. 기름은 점화됩니다."),
-	"reflex": TranslationServer.tr("명중이 확정된 공격을 회피하고\n상하좌우 1칸으로 이동합니다.\n명중굴림 공격에만 쓰고, 넘어지면 쓸 수 없습니다."),
-	"whistle": TranslationServer.tr("상하좌우 한 방향의 세 줄 띠 안의 적이 의지 내성굴림.\n실패하면 산만함 2턴: 내성굴림·명중굴림 불리.\n피해는 없습니다."),
-	"stealth": TranslationServer.tr("다음 내 턴 시작까지 적이 공격·스킬의\n대상으로 지정할 수 없습니다. 범위 효과와\n장판은 맞습니다. 피해를 주는 공격 동작을\n쓰면 풀립니다."),
-	"vine_pull": TranslationServer.tr("반경 2칸 안의 비인접 적을 힘 내성굴림으로\n인접한 빈 칸에 끌어당깁니다."),
-	"keystone": TranslationServer.tr("적이나 오브젝트가 있는 칸을 겨눕니다(곡사, 엄폐 무시).\n옆에 적이 있으면 불리. 빈 칸과 아군은 겨눌 수 없습니다."),
-	"rock_wall": TranslationServer.tr("유닛·오브젝트·장판이 없는 빈 땅에 높이 2, 내구도 10의 바위벽을 세웁니다.\n내 바위벽은 동시에 2개까지. 세 번째를 세우면 가장 오래된 벽이 사라집니다."),
-	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다. 거리 제한 없음.\n벽을 고르면 열리는 이동 칸과 사선을 보입니다. 집중 중에는 쓸 수 없습니다."),
-	"antlion": TranslationServer.tr("3×3 개미지옥을 깔고 집중합니다(아군도 걸림).\n그 칸의 유닛은 명중굴림 불리, 이동을 시작하면 이동력 절반.\n떠나려면 힘 내성 DC 10, 실패하면 그 턴 이동력을 모두 잃습니다.\n집중 중에는 행동·보조 행동·반응을 못 쓰고, 이동하면 끝납니다."),
-	"fissure": TranslationServer.tr("가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다."),
-	"rock_sled": TranslationServer.tr("아군 한 명(본인 포함)을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 거리 제한 없음.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않으며, 개미지옥·기름의 이탈 판정을 건너뜁니다.\n돌갑옷은 그대로 남습니다. 집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,
-	"stone_armor": TranslationServer.tr("아군 한 명(본인 포함)의 AC +%d. 이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS,
-	"stone_fairy": TranslationServer.tr("사거리 1~4의 빈 땅 칸에 돌멩이 요정을 부릅니다. 전투마다 1회.\n이동과 근접 기본 공격만 하는 아군 소환수로, 마법사 바로 뒤 순서에서 Tab으로 조종합니다.\nHP 10, AC 5, 이동력 4, 힘 d4. 전투 불능이 되거나 전투가 끝나면 사라집니다.")
+	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다.\n대상이 쓰러지면 남은 발은 사라집니다."),
+	"jump": TranslationServer.tr("1~2칸 떨어진 빈 바닥으로 점프합니다.\n높이 2까지 오를 수 있습니다.\n높이 3 이상을 내려가면 피해를 받습니다."),
+	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
+	"spin": TranslationServer.tr("상하좌우 1칸, 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
+	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
+	"sweep": TranslationServer.tr("인접한 칸을 골라 정면을 정합니다.\n정면 반달 5칸의 적만 시계방향으로 한 명씩 공격합니다.\n아군은 맞지 않습니다."),
+	"cross_slash": TranslationServer.tr("인접한 적 1명을 기본 공격으로 2번 공격합니다.\n첫 타격으로 쓰러지면 둘째 타격은 취소됩니다."),
+	"steel_charge": TranslationServer.tr("인접한 적을 공격합니다.\n명중하면 피해를 준 뒤 1칸 밀치고, 빈 칸으로 1칸 전진합니다.\n대상이 쓰러지면 그 칸으로 전진합니다.\n밀 수 없으면 피해만 줍니다.\n전진할 때는 기회 공격을 받지 않습니다."),
+	"holy_veil": TranslationServer.tr("건강 굴림값만큼 방어막을 얻습니다.\n방어막은 HP보다 먼저 모든 피해를 받습니다.\n다시 쓰면 더 큰 값을 유지합니다."),
+	"battle_cry": TranslationServer.tr("의지 굴림값을 모든 아군의 명중굴림에 더합니다.\n전사가 쓰러져도 유지됩니다."),
+	"aegisal": TranslationServer.tr("애기살을 만들어 남은 발수에 더합니다.\n기본 공격마다 1발을 쓰고, 피해를 2번 굴려 높은 값을 씁니다.\n전투가 끝나면 사라집니다."),
+	"bow_bash": TranslationServer.tr("인접한 적을 활로 후려칩니다.\n명중하면 내성굴림 없이 1칸 밀칩니다.\n밀 수 없으면 피해만 줍니다."),
+	"pull": TranslationServer.tr("%d~%d칸 떨어진 대상을 끌어옵니다.\n대상이 힘 내성굴림에 성공하면 버팁니다.\n피해를 주지 않고, 기회 공격이 일어나지 않습니다.\n다음 턴에는 쓸 수 없습니다.") % [PULL_MIN_RANGE, PULL_RANGE],
+	"disengage": TranslationServer.tr("이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n공격은 하지 않습니다."),
+	"shove": TranslationServer.tr("대상이 힘 내성굴림에 실패하면 1칸 밀려납니다.\n성공하면 버팁니다.\n기절한 대상과 아군은 판정 없이 밀려납니다."),
+	"potion": TranslationServer.tr("HP를 2d4+2 회복합니다.\n최대 HP를 넘지 않습니다."),
+	"opportunity": TranslationServer.tr("적이 내 인접 칸을 벗어나면 기본 공격을 합니다."),
+	"counter": TranslationServer.tr("나를 노린 인접한 적의 명중굴림이 빗나가면 반격합니다.\n반격은 반드시 명중합니다."),
+	"oil_throw": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n아이템을 쓰지 않습니다."),
+	"oil_bottle": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n물약 칸의 기름병 1개를 씁니다."),
+	"trick_arrow": TranslationServer.tr("아군이 있는 칸도 겨눌 수 있습니다.\n지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n물과 화염은 빗나가도 그 칸에 닿습니다.\n명중하면 그 눈만큼 피해를 줍니다.\n화염은 화상을 1중첩 걸고, 물은 화상을 모두 끕니다."),
+	"firework_arrow": TranslationServer.tr("칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n반경 1의 모든 유닛이 민첩 내성굴림을 합니다.\n피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더한 값입니다.\n성공하면 피해가 절반이 됩니다.\n아군과 자신도 맞습니다.\n기름은 점화됩니다."),
+	"reflex": TranslationServer.tr("명중이 확정된 공격을 피하고 상하좌우 1칸으로 이동합니다.\n명중굴림을 하는 공격에만 쓸 수 있습니다.\n넘어지면 쓸 수 없습니다."),
+	"whistle": TranslationServer.tr("상하좌우 한 방향의 세 줄 띠에 있는 적이 의지 내성굴림을 합니다.\n실패하면 산만함에 걸립니다.\n피해는 주지 않습니다."),
+	"stealth": TranslationServer.tr("적이 나를 공격이나 스킬의 대상으로 지정할 수 없습니다.\n범위 효과와 장판은 맞습니다.\n피해를 주는 공격 동작을 쓰면 풀립니다."),
+	"vine_pull": TranslationServer.tr("반경 2칸 안의 적을 인접한 빈 칸으로 끌어당깁니다. 이미 인접한 적은 제외합니다.\n대상이 힘 내성굴림에 성공하면 버팁니다."),
+	"keystone": TranslationServer.tr("적이나 오브젝트가 있는 칸을 겨눕니다. 빈 칸과 아군은 겨눌 수 없습니다.\n곡사라서 엄폐를 무시합니다.\n옆에 적이 있으면 명중굴림이 불리합니다."),
+	"rock_wall": TranslationServer.tr("유닛, 오브젝트, 장판이 없는 빈 땅에 바위벽을 세웁니다.\n내 바위벽은 동시에 2개까지 둘 수 있습니다.\n세 번째를 세우면 가장 오래된 벽이 사라집니다."),
+	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다.\n벽을 고르면 열리는 이동 칸과 사선이 보입니다.\n집중 중에는 쓸 수 없습니다."),
+	"antlion": TranslationServer.tr("3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n그 칸의 유닛은 명중굴림이 불리합니다.\n그 칸에서 이동을 시작하면 이동력이 절반이 됩니다.\n떠나려면 힘 내성굴림을 하고, 실패하면 그 턴의 이동력을 모두 잃습니다."),
+	"fissure": TranslationServer.tr("고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛은 아군도 선 밖의 옆 칸으로 밀려납니다.\n밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n집중이 끝나면 원래 바닥으로 돌아옵니다."),
+	"rock_sled": TranslationServer.tr("아군 한 명을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 자신도 고를 수 있습니다.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않습니다.\n개미지옥과 기름의 이탈 판정을 하지 않습니다.\n돌갑옷은 그대로 남습니다.\n집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,
+	"stone_armor": TranslationServer.tr("아군 한 명의 AC를 %d 올립니다. 자신도 고를 수 있습니다.\n이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다.\n밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS,
+	"stone_fairy": TranslationServer.tr("빈 땅에 아군 소환수인 돌멩이 요정을 부릅니다.\n이동과 근접 기본 공격만 합니다.\n마법사 바로 뒤 순서이고, Tab으로 조종합니다.\n전투 불능이 되거나 전투가 끝나면 사라집니다.")
 })
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot", "mole_feet"]
@@ -101,10 +101,10 @@ static var PASSIVE_EFFECTS: Dictionary[String, String]:
 		return _passive_effects.value()
 static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"phalanx": TranslationServer.tr("전사와 인접한 아군이 있으면\n전사와 그 아군의 AC +1. 중첩 없음."),
-	"brawn": TranslationServer.tr("기회 공격이 명중하면\n대상의 이동력을 즉시 0으로 만듭니다."),
-	"moving_shot": TranslationServer.tr("이번 턴 첫 행동 원거리 공격 뒤 인접한 빈 칸으로 1칸 도약.\n이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n빈 칸을 두 번 우클릭해 뜁니다. 다른 일을 하면 사라집니다."),
-	"mole_feet": TranslationServer.tr("개미지옥의 이동력 반감·이탈 판정과\n기름 장판의 미끌거림을 받지 않습니다.\n개미지옥의 명중굴림 불리는 받습니다.")
+	"phalanx": TranslationServer.tr("전사와 인접한 아군이 있으면 전사와 그 아군의 AC가 1 오릅니다.\n효과는 중첩되지 않습니다."),
+	"brawn": TranslationServer.tr("기회 공격이 명중하면 대상의 이동력이 바로 0이 됩니다."),
+	"moving_shot": TranslationServer.tr("이번 턴의 첫 행동 원거리 공격 뒤에 인접한 빈 칸으로 1칸 도약합니다.\n이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n빈 칸을 두 번 우클릭해 뜁니다.\n다른 일을 하면 사라집니다."),
+	"mole_feet": TranslationServer.tr("개미지옥의 이동력 반감과 이탈 판정을 받지 않습니다.\n기름 장판에서 미끄러지지 않습니다.\n개미지옥의 명중굴림 불리는 받습니다.")
 })
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
 const OVERLOAD_SELF_DAMAGE: int = 2
@@ -129,7 +129,7 @@ static func overload_status(unit: CombatUnit) -> String:
 static func overload_text(unit: CombatUnit) -> String:
 	if not unit.is_boss():
 		return ""
-	return TranslationServer.tr("과부하 (%s): HP %d 이하가 되면 켜짐\n· 턴마다 행동 2\n· 턴 시작에 자기 피해 %d\n· 턴 시작에 반경 1(상하좌우, 높이 차 1 이하)의\n  모든 유닛에게 화상 1, 판정 없음\n물 칸에 선 유닛은 화상이 걸리지 않고 해제됨") % [
+	return TranslationServer.tr("과부하 (%s)\nHP가 %d 이하가 되면 켜집니다.\n턴마다 행동을 2번 합니다.\n턴이 시작될 때 피해를 %d 받습니다.\n턴이 시작될 때 반경 1(상하좌우, 높이 차 1 이하)의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다.") % [
 		TranslationServer.tr("켜짐") if unit.overloaded else TranslationServer.tr("꺼짐"),
 		unit.overload_threshold(), OVERLOAD_SELF_DAMAGE]
 
@@ -344,6 +344,8 @@ const SHIELD_TURNS: int = 3
 const BATTLE_CRY_TURNS: int = 2
 ## 산만함(효시)의 기간. 시전자(궁수) 턴 시작마다 1씩 준다.
 const DISTRACTION_TURNS: int = 2
+## 애기살 급조 한 번에 더하는 발수.
+const AEGISAL_SHOTS: int = 2
 ## 피해 능력치를 명중 능력치와 다르게 지정한 동작 (능력치 기획서 4-9). 반격은 명중굴림 없이 민첩으로 피해를 준다.
 ## 동작 이름으로 찾으므로 기회 공격("opportunity")은 "attack"과 따로 지정한다.
 static var DAMAGE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
@@ -601,148 +603,18 @@ static func passive_icon_of(passive: String) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
-## 호버의 사거리 줄. range_kind·range_bounds·target_mode에서 만든다.
+## 평문 설명의 사거리(또는 대상) 줄. 없으면 빈 글이다.
 static func range_text(actor: CombatUnit, action: String) -> String:
-	match action:
-		"sweep":
-			return TranslationServer.tr("사거리: 정면 반달 5칸")
-		"whistle":
-			return TranslationServer.tr("사거리: 상하좌우 한 방향의 세 줄 띠")
-		"jump":
-			return TranslationServer.tr("사거리: 1~2칸")
-		"reflex":
-			return TranslationServer.tr("사거리: 자신, 이동 상하좌우 1칸")
-		"battle_cry":
-			return TranslationServer.tr("사거리: 모든 아군")
-		"vine_pull":
-			return TranslationServer.tr("사거리: 반경 2칸(비인접 적)")
-		"rock_wall":
-			return TranslationServer.tr("사거리: 1~4칸, 높이 차 1 이하")
-		"rock_wall_dismiss":
-			return TranslationServer.tr("사거리: 내 바위벽, 거리 제한 없음")
-		"rock_sled":
-			return TranslationServer.tr("사거리: 아군(본인 포함), 거리 제한 없음")
-		"stone_armor":
-			return TranslationServer.tr("사거리: 아군 0~4칸(본인 포함), 높이 차 1 이하")
-		"stone_fairy":
-			return TranslationServer.tr("사거리: 1~4칸의 빈 땅, 높이 차 1 이하")
-		"antlion":
-			return TranslationServer.tr("사거리: %d~%d칸 곡사, 범위 3×3") % [aim_min_range(action), aim_range(actor, action)]
-		"fissure":
-			return TranslationServer.tr("사거리: %d~%d칸 곡사, 일직선 3칸") % [aim_min_range(action), aim_range(actor, action)]
-	match range_kind(action):
-		RangeKind.WEAPON:
-			var attack_range: int = range_bounds(actor, action).y
-			return TranslationServer.tr("사거리: 인접1칸") if attack_range == 1 else TranslationServer.tr("사거리: 1~%d칸") % attack_range
-		RangeKind.ADJACENT:
-			return TranslationServer.tr("사거리: 인접1칸")
-		RangeKind.FIXED:
-			var bounds: Vector2i = range_bounds(actor, action)
-			return TranslationServer.tr("사거리: %d~%d칸") % [bounds.x, bounds.y]
-		RangeKind.AIM:
-			var bounds: Vector2i = range_bounds(actor, action)
-			if bounds.x == 0 and AIM_RADII.get(action, 0) == 1:
-				return TranslationServer.tr("사거리: 0~%d칸 곡사, 반경 1") % bounds.y
-			return TranslationServer.tr("사거리: 1~%d칸 곡사") % bounds.y
-	if target_mode(action) == TargetMode.SELF:
-		return TranslationServer.tr("사거리: 자신")
-	return ""
+	var fact: CombatSkillGuide.Fact = CombatSkillGuide.range_fact(actor, action)
+	return "" if fact == null else fact.text()
 
 
-## 호버의 사거리·피해 또는 회복·판정 줄. 현재 장비의 명중·피해 보정을 반영한다.
-## 회전회오리는 units 가운데 살아 있는 반대편 유닛마다 내성 성공률을 더한다.
+## 평문 설명의 수치 줄(CombatSkillGuide.facts)과 복합 비용·횟수 줄.
 static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] = []) -> String:
-	var range_line: String = range_text(actor, action)
-	var weapon: String = damage_text(actor, action)
-	var hit: String = TranslationServer.tr("%s %+d 대 AC") % [CombatUnit.ability_text(actor, actor.get_attack_ability()),
-		actor.get_hit_bonus()]
 	var lines: Array[String] = []
-	match action:
-		"attack", "opportunity", "cross_slash", "steel_charge":
-			lines = [range_line, weapon, TranslationServer.tr("판정: %s") % hit]
-		"arrow_barrage":
-			lines = [range_line, weapon, TranslationServer.tr("판정: 발마다 %s") % hit]
-		"sweep":
-			var bonus: int = damage_bonus(actor, action)
-			lines = [range_line, TranslationServer.tr("피해: %s ÷2 올림%s") % [
-				CombatUnit.ability_text(actor, damage_ability(actor, action)),
-				"" if bonus == 0 else " %+d" % bonus], TranslationServer.tr("판정: 대상마다 %s") % hit]
-		"keystone":
-			var keystone_bonus: int = damage_bonus(actor, action)
-			lines = [range_line, TranslationServer.tr("피해: %s ÷2 올림%s") % [
-				CombatUnit.ability_text(actor, damage_ability(actor, action)),
-				"" if keystone_bonus == 0 else " %+d" % keystone_bonus], TranslationServer.tr("판정: %s") % hit]
-		"counter":
-			lines = [range_line, TranslationServer.tr("피해: %s") % counter_damage_text(actor),
-				TranslationServer.tr("판정: 없음(반드시 명중)")]
-		"bow_bash":
-			var bash_hit: String = TranslationServer.tr("%s %+d 대 AC") % [
-				CombatUnit.ability_text(actor, hit_ability(actor, action)), actor.get_hit_bonus()]
-			lines = [range_line, weapon, TranslationServer.tr("판정: %s, 명중하면 1칸 밀침") % bash_hit]
-		"aegisal":
-			lines = [range_line, TranslationServer.tr("애기살 %d발 남음") % actor.aegisal_left,
-				TranslationServer.tr("판정: 없음")]
-		"shove", "pull", "vine_pull":
-			lines = [range_line, TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀") % [
-				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
-		"jump", "disengage", "rock_wall_dismiss":
-			lines = [range_line, TranslationServer.tr("판정: 없음")]
-		"stone_armor":
-			lines = [range_line, TranslationServer.tr("효과: AC +%d, 대상이 이동하기 전까지") % STONE_ARMOR_BONUS,
-				TranslationServer.tr("판정: 없음")]
-		"stone_fairy":
-			lines = [range_line, TranslationServer.tr("효과: 소환수 1마리(HP 10, AC 5, 이동력 4, 근접 힘 d4)"),
-				TranslationServer.tr("판정: 없음")]
-		"rock_wall":
-			lines = [range_line, TranslationServer.tr("효과: 높이 2, 내구도 10, 동시에 2개"), TranslationServer.tr("판정: 없음")]
-		"reflex":
-			lines = [range_line, TranslationServer.tr("판정: 없음(명중이 확정된 공격)")]
-		"stealth":
-			lines = [range_line, TranslationServer.tr("효과: 다음 내 턴 시작까지 지정 불가"),
-				TranslationServer.tr("판정: 없음")]
-		"oil_throw", "oil_bottle":
-			lines = [range_line, TranslationServer.tr("효과: 기름 장판 십자 5칸, 3턴"), TranslationServer.tr("판정: 없음")]
-		"antlion":
-			lines = [range_line, TranslationServer.tr("효과: 개미지옥 3×3, 집중 최대 %d턴") % CONCENTRATION_TURNS,
-				TranslationServer.tr("판정: 떠나는 유닛의 힘 내성 대 DC %d") % CombatGrounds.ESCAPE_DC]
-		"rock_sled":
-			lines = [range_line, TranslationServer.tr("효과: 걸어서 %d칸 안의 빈 칸으로 이동, 이동력 소모 없음") % ROCK_SLED_DISTANCE,
-				TranslationServer.tr("판정: 없음")]
-		"fissure":
-			lines = [range_line, TranslationServer.tr("효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴") % CONCENTRATION_TURNS,
-				TranslationServer.tr("판정: 없음")]
-		"trick_arrow":
-			lines = [range_line,
-				TranslationServer.tr("피해: 지능 d%d 눈(명중하면)") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
-				TranslationServer.tr("판정: %s, 속성은 명중과 무관") % hit]
-		"firework_arrow":
-			lines = [range_line, TranslationServer.tr("피해: %s") % _firework_damage_text(actor),
-				TranslationServer.tr("판정: 대상의 민첩 내성 대 DC %d, 성공하면 피해 절반") % save_dc(actor, action)]
-		"whistle":
-			lines = [range_line,
-				TranslationServer.tr("효과: 실패하면 산만함 %d턴, 피해 없음") % DISTRACTION_TURNS,
-				TranslationServer.tr("판정: 대상의 의지 내성 대 DC %d") % save_dc(actor, action)]
-		"second_wind":
-			lines = [range_line, TranslationServer.tr("회복: 1d10+1"), TranslationServer.tr("판정: 없음")]
-		"potion":
-			lines = [range_line, TranslationServer.tr("회복: 2d4+2"), TranslationServer.tr("판정: 없음")]
-		"holy_veil":
-			lines = [range_line, TranslationServer.tr("방어막: %s") % CombatUnit.ability_text(actor, CombatUnit.Ability.HEALTH),
-				TranslationServer.tr("판정: 없음")]
-		"battle_cry":
-			lines = [range_line, TranslationServer.tr("명중 보너스: %s") % CombatUnit.ability_text(actor, CombatUnit.Ability.WILL),
-				TranslationServer.tr("판정: 없음")]
-		"spin":
-			lines = [range_line, weapon, TranslationServer.tr("판정: 대상의 %s 내성 대 DC %d, 성공하면 피해 절반") % [
-				CombatUnit.ability_name(SAVE_ABILITIES[action]), save_dc(actor, action)]]
-			var chances: Array[String] = []
-			for unit: CombatUnit in units:
-				if unit.hit_points > 0 and unit.is_ally != actor.is_ally:
-					chances.append(save_chance_text(actor, unit, action))
-			if not chances.is_empty():
-				lines.append(TranslationServer.tr("내성 성공률: %s") % " · ".join(chances))
-	if action in ["attack", "arrow_barrage"] and actor.aegisal_left > 0:
-		lines.append(TranslationServer.tr("애기살 %d발: 피해 굴림 2번 중 높은 값") % actor.aegisal_left)
+	for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(actor, action, units):
+		if not fact.full.is_empty():
+			lines.append(fact.text())
 	for line: String in [cost_text(action), combat_uses_text(actor, action), act_uses_text(actor, action)]:
 		if not line.is_empty():
 			lines.append(line)
@@ -802,23 +674,17 @@ static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -
 		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]))
 
 
-## 호버의 피해 줄. 피해 능력치가 명중 능력치와 다르면 둘을 함께 보인다 (4-9).
-static func damage_text(actor: CombatUnit, action: String) -> String:
-	var hit: CombatUnit.Ability = hit_ability(actor, action)
-	var ability: CombatUnit.Ability = damage_ability(actor, action)
-	var bonus: String = "" if damage_bonus(actor, action) == 0 else "%+d" % damage_bonus(actor, action)
-	if ability == hit:
-		return TranslationServer.tr("피해: %s%s") % [CombatUnit.ability_text(actor, ability), bonus]
-	return TranslationServer.tr("피해: 명중 %s → 피해 %s%s") % [CombatUnit.ability_text(actor, hit),
-		CombatUnit.ability_text(actor, ability), bonus]
+## 피해 수치. 명중 능력치는 명중 수치가 따로 보인다 (4-9).
+static func damage_value(actor: CombatUnit, action: String) -> String:
+	var bonus: int = damage_bonus(actor, action)
+	return CombatUnit.ability_text(actor, damage_ability(actor, action)) + ("" if bonus == 0 else "%+d" % bonus)
 
 
 static func counter_damage_text(actor: CombatUnit) -> String:
-	var bonus: int = damage_bonus(actor, "counter")
-	return CombatUnit.ability_text(actor, damage_ability(actor, "counter")) + ("" if bonus == 0 else "%+d" % bonus)
+	return damage_value(actor, "counter")
 
 
-static func _firework_damage_text(actor: CombatUnit) -> String:
+static func firework_damage_text(actor: CombatUnit) -> String:
 	var ability: CombatUnit.Ability = damage_ability(actor, "firework_arrow")
 	var modifier: int = actor.get_ability_modifier(ability)
 	return TranslationServer.tr("솜씨 d%d 두 번의 합%s") % [
@@ -827,11 +693,8 @@ static func _firework_damage_text(actor: CombatUnit) -> String:
 
 static func effect(actor: CombatUnit, action: String) -> String:
 	if action == "attack":
-		return TranslationServer.tr("인접한 적을 기본 공격합니다.") if actor.get_attack_range() == 1 else TranslationServer.tr("1~%d칸 원거리 공격.\n옆에 적이 있으면 불리.") % actor.get_attack_range()
+		return TranslationServer.tr("인접한 적을 기본 공격합니다.") if actor.get_attack_range() == 1 else TranslationServer.tr("1~%d칸 떨어진 적을 기본 공격합니다.\n옆에 적이 있으면 명중굴림이 불리합니다.") % actor.get_attack_range()
 	# 패시브 칸이 정해지기 전까지 괴력의 사내는 기회 공격 호버로 안내한다 (#434).
 	if action == "opportunity" and belongs_to(actor, "brawn"):
-		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중하면 대상의 이동을 멈춥니다.")
-	if action == "firework_arrow":
-		return TranslationServer.tr("칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n피해 %s, 성공하면 절반.\n아군과 자신도 맞습니다. 기름은 점화됩니다.") % [
-			save_dc(actor, action), _firework_damage_text(actor)]
+		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중하면 대상의 이동력이 바로 0이 됩니다.")
 	return EFFECTS.get(action, "")

@@ -182,9 +182,9 @@ func _test_spin_save() -> void:
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "spin"),
 		CombatChecks.save_chance(8, 0, 10, CombatChecks.RollMode.NORMAL)), "내성 성공률은 대상의 민첩 d8")
 	var details: String = CombatActionRules.details(robot, "spin", f.units)
-	_check("대상의 민첩 내성 대 DC 10" in details and "각자 민첩 내성굴림" in CombatActionRules.effect(robot, "spin"),
+	_check("대상의 민첩 DC 10" in details and "각자 민첩 내성굴림" in CombatActionRules.effect(robot, "spin"),
 		"회전회오리 호버 문구: " + details)
-	_check("대상의 힘 내성" in CombatActionRules.details(robot, "pull"), "만능팔 호버는 힘 내성")
+	_check("대상의 힘 DC" in CombatActionRules.details(robot, "pull"), "만능팔 호버는 힘 내성")
 	# 민첩 d8 8은 DC 10에 실패해 피해 힘 d12 6 + 2를 모두 받는다.
 	f.actions.dice = _dice([8, 6], [8, 12])
 	_check(await f.actions.spin(robot), "회전회오리 사용")
@@ -196,7 +196,7 @@ func _test_aegisal() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
 	var target: CombatUnit = f.units[3]
-	_check(f.actions.can_use(archer, "aegisal") and "애기살 0발 남음" in CombatActionRules.details(archer, "aegisal"),
+	_check(f.actions.can_use(archer, "aegisal") and "애기살: +2발 (지금 0발)" in CombatActionRules.details(archer, "aegisal"),
 		"보조 행동이 있으면 애기살 급조 사용 가능")
 	_check(f.actions.use_self(archer, "aegisal") and archer.aegisal_left == 2 and archer.bonus_action_left == 0
 		and archer.action_left == 1, "애기살 급조는 보조 행동을 쓰고 2발")
@@ -204,7 +204,7 @@ func _test_aegisal() -> void:
 	archer.bonus_action_left = 1
 	f.actions.use_self(archer, "aegisal")
 	_check(archer.aegisal_left == 4, "다시 쓰면 누적해 4발, 상한 없음")
-	_check("애기살 4발" in CombatActionRules.details(archer, "attack"), "기본 공격 호버에 남은 애기살")
+	_check("애기살: 4발" in CombatActionRules.details(archer, "attack"), "기본 공격 호버에 남은 애기살")
 	# 명중 15, 피해 굴림 3과 9 중 높은 9.
 	f.units[2].cell = Vector2i(5, 6)
 	f.actions.dice = _dice([15, 3, 9], [20, 20, 20])
@@ -246,7 +246,7 @@ func _test_bow_bash() -> void:
 		and f.actions.grid.attack_preview(archer, barbarian).mode == CombatChecks.RollMode.DISADVANTAGE,
 		"근접 동작이라 옆에 적 불리가 없고 명중률은 힘 d6 대 AC 4 = 50%")
 	var details: String = CombatActionRules.details(archer, "bow_bash")
-	_check("힘 d6" in details and "사거리: 인접1칸" in details, "호버의 힘 d6 판정 " + details)
+	_check("힘 d6" in details and "사거리: 인접 1칸" in details, "호버의 힘 d6 판정 " + details)
 	f.actions.dice = _dice([4, 3], [6, 6])
 	_check(await f.actions.bow_bash(archer, barbarian), "활 후려치기 실행")
 	_check(barbarian.hit_points == 12 - 3 and barbarian.cell == Vector2i(5, 4), "명중하면 힘 d6 3 + 0 피해 뒤 1칸 밀침")
@@ -343,7 +343,7 @@ func _test_trick_attribute() -> void:
 	archer.dice_level = 2
 	archer.weapon = {"stats": {"finesse_modifier": -1, "intelligence_modifier": 3, "attack_bonus": 4}}
 	var details: String = CombatActionRules.details(archer, "trick_arrow")
-	_check("피해: 지능 d6 눈(명중하면)" in details and "판정: 솜씨 d20-1 +2 +4 대 AC" in details,
+	_check("피해: 지능 d6" in details and "명중: 솜씨 d20-1 +2 +4 대 AC" in details,
 		"장난스러운 화살은 지능 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
 	var got: Array[String] = []
 	for face: int in range(1, 7):
@@ -970,7 +970,7 @@ func _test_arrow_usability() -> void:
 	_check(close.valid_target and close.mode == CombatChecks.RollMode.DISADVANTAGE, "인접한 적이 있으면 불리")
 
 
-## 설명 창 효과 줄의 DC는 레벨을 반영한 실제 DC(save_dc)다. 4로 고정하지 않는다.
+## 설명 창 내성 줄의 DC는 레벨을 반영한 실제 DC(save_dc)다. 4로 고정하지 않는다.
 func _test_firework_effect_dc() -> void:
 	var archer: CombatUnit = CombatUnit.new()
 	_created.append(archer)
@@ -979,10 +979,10 @@ func _test_firework_effect_dc() -> void:
 	for level: int in [0, 5]:
 		archer.dice_level = level
 		var dc: int = CombatActionRules.save_dc(archer, "firework_arrow")
-		var effect: String = CombatActionRules.effect(archer, "firework_arrow")
-		_check("민첩 내성(DC %d)" % dc in effect, "폭죽 화살 효과 줄이 실제 DC %d를 보임(레벨 %d): %s" % [dc, level, effect])
-	_check(CombatActionRules.save_dc(archer, "firework_arrow") != 4 and "DC 4" not in CombatActionRules.effect(archer, "firework_arrow"),
-		"레벨 5 궁수의 효과 줄에 DC 4가 고정으로 남지 않음: " + CombatActionRules.effect(archer, "firework_arrow"))
+		var details: String = CombatActionRules.details(archer, "firework_arrow")
+		_check("민첩 DC %d," % dc in details, "폭죽 화살 내성 줄이 실제 DC %d를 보임(레벨 %d): %s" % [dc, level, details])
+	_check(CombatActionRules.save_dc(archer, "firework_arrow") != 4 and "DC" not in CombatActionRules.effect(archer, "firework_arrow"),
+		"규칙 문장에는 고정된 DC를 적지 않음: " + CombatActionRules.effect(archer, "firework_arrow"))
 
 
 ## 폭죽 화살 호버 피해 줄은 실제 계산과 같이 레벨과 솜씨 가감 합을 한 번 반영한다(장비 피해 가산 제외).
@@ -1001,8 +1001,6 @@ func _test_firework_details_damage() -> void:
 	archer.weapon = {"stats": {"finesse_modifier": 2, "damage_bonus": 5}}
 	var combined: String = CombatActionRules.details(archer, "firework_arrow")
 	_check("피해: 솜씨 d20 두 번의 합 +3\n" in combined, "레벨과 솜씨 가감을 합쳐 보이고 피해 가산은 제외: " + combined)
-	var effect: String = CombatActionRules.effect(archer, "firework_arrow")
-	_check("솜씨 d20 두 번의 합 +3," in effect, "폭죽 화살의 효과와 피해 줄은 같은 보정 사용: " + effect)
 	archer.dice_level = 0
 	archer.weapon = {"stats": {"finesse_modifier": -2}}
 	var negative: String = CombatActionRules.details(archer, "firework_arrow")
