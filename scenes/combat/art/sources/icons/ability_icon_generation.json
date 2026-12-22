@@ -29,7 +29,7 @@
       "id": "agility",
       "name": "민첩",
       "color": "#8F8D42",
-      "brief": "Big runner in a leaping stride toward the right filling the icon: skin head with dark hair, olive (#8F8D42 ramp) tunic with a leather belt and gold gem, olive leggings and sleeves, leather boots, front arm forward and back arm swung behind, front knee high and back leg stretched out, two olive speed streaks behind."
+      "brief": "Runner in a long stride toward the right, read by its silhouette at 0.25 and drawn on a 24x24 grid of 2 px cells: big skin head with dark hair and one eye, olive (#8F8D42 ramp) tunic lit along the left, front arm forward and back arm swung behind, legs wide apart in leather boots, open gaps between the limbs. No belt, seams or speed streaks."
     },
     {
       "id": "finesse",
