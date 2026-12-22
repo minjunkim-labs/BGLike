@@ -51,6 +51,8 @@ var _turn_elapsed: float = 0.0
 var _catching_up: bool = false
 ## 잠깐 비추기(#1044)가 끝날 때까지 남은 시간(초). 0보다 크면 따라가기보다 먼저다.
 var _glance_left: float = 0.0
+## 잠깐 비추기를 시작하기 전의 기준점. 턴이 넘어가 비추기를 멈추면 이 자리로 바로 돌아간다.
+var _glance_home: Vector2
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0
 var _shake_elapsed: float = 0.0
@@ -122,9 +124,12 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 		if unit == null:
 			# 전투가 끝나 행동 유닛이 없어져도 마지막 일격 비추기(#1044)는 그대로 둔다.
 			return
-		# 보스 등장 비추기 중에 턴이 넘어가면 비추기를 멈추고 새 행동 유닛으로 옮긴다.
-		# 비추기 동안 다음 행동의 팝업이 움직이는 화면을 따라 HUD로 밀려 들어가지 않게 한다.
+		# 보스 등장 비추기 중에 턴이 넘어가면 비추기를 멈추고 비추기 전 자리로 바로 돌아간다.
+		# 천천히 되돌아가면 그동안 뜬 다음 턴의 팝업이 움직이는 화면을 따라 HUD로 밀려 들어간다.
 		_glance_left = 0.0
+		_turning = false
+		_focus = _glance_home
+		_apply()
 	_stop_following()
 	if unit != null and _outside_center(_target_point()):
 		_turning = true
@@ -141,6 +146,7 @@ func glance_at(unit: CombatUnit, hold: float) -> void:
 		return
 	var point: Vector2 = (get_parent() as Node2D).to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
 	_catching_up = false
+	_glance_home = _focus
 	_turning = true
 	_turn_elapsed = 0.0
 	_turn_from = _focus

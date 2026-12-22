@@ -688,13 +688,15 @@ func _test_boss_intro() -> void:
 		camera.advance(0.3)
 		slow_steps += 1
 	# 비추기 중에 턴이 넘어가면 비추기를 멈춘다. 행동 유닛이 없어지는 것(전투 끝)으로는 멈추지 않는다.
+	var home_focus: Vector2 = camera.get("_focus")
 	camera.glance_at(bosses[0], 1.0)
+	camera.advance(0.2)
 	camera.follow_turn(null, 0)
-	var kept_on_null: bool = camera.is_glancing()
+	var kept_on_null: bool = camera.is_glancing() and camera.get("_focus") != home_focus
 	var next_ally: CombatUnit = (battle.get("units") as Array[CombatUnit]).filter(func(u: CombatUnit) -> bool: return u.is_ally)[0]
 	camera.follow_turn(next_ally, 99)
-	_check(kept_on_null and not camera.is_glancing(),
-		"보스 비추기 중에 턴이 넘어가면 비추기를 멈추고, 전투가 끝나 행동 유닛이 없어질 때는 그대로 둔다(#1044)")
+	_check(kept_on_null and not camera.is_glancing() and camera.get("_focus") == home_focus,
+		"보스 비추기 중에 턴이 넘어가면 비추기를 멈추고 비추기 전 자리로 바로 돌아가며, 전투가 끝나 행동 유닛이 없어질 때는 그대로 둔다(#1044)")
 	camera.set_process(true)
 	_check(slow_steps == ceili((CombatCamera.TURN_FOCUS_TIME + 1.0) / 0.3),
 		"느린 프레임에서도 비추기는 정한 시간에 끝난다(#1044): %d프레임" % slow_steps)
