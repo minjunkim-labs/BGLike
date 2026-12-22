@@ -23,6 +23,8 @@ const MELEE_ATTACK_TIME: float = 1.0 / 6.0
 const FEEDBACK_RISE: float = 8.0
 ## 팝업 아래쪽 끝과 get_status_label_y() 사이. 상태 아이콘 줄과 그 여백을 비운다. 더 좁으면 기준 자리가 늘 막힌다.
 const FEEDBACK_STATUS_GAP: float = 8.4
+## get_status_label_y()에서 HP 바 아래 끝까지. 머리 위에 자리가 없는 팝업은 여기까지만 떠오른다.
+const FEEDBACK_BODY_GAP: float = 8.0
 const FEEDBACK_NEAR: float = 40.0
 ## 같은 동작에서 뒤이어 상태가 걸리지 않아 빈 상태 줄에 내려와도 새 아이콘과 겹치지 않는 팝업.
 const FEEDBACK_LOW_ICONS: Array[String] = ["heal", "phalanx", "stone_armor", "aegisal"]
@@ -598,6 +600,14 @@ func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2])
 				if _closest_free_spot([spot], spot, popup_size, rise * share, padding, others, INF) != null:
 					popup.set_meta("feedback_rise", FEEDBACK_RISE * share)
 					return canvas.affine_inverse() * spot
+		# 위에 자리가 없으면 옆 유닛의 것처럼 보이지 않게 대상의 몸 위, HP 바 아래에 둔다.
+		var bar_bottom: float = unit.get_status_label_y() + FEEDBACK_BODY_GAP
+		var body_y: float = maxf(bar_bottom, minf(bar_bottom + FEEDBACK_RISE, -popup.size.y))
+		var body: Vector2 = Vector2(origin.x, (canvas * (unit.position + Vector2(0, unit.floor_offset_y + body_y))).y)
+		var body_rise: float = body_y - bar_bottom
+		if _closest_free_spot([body], body, popup_size, body_rise * canvas_scale, padding, all_blocked, INF) != null:
+			popup.set_meta("feedback_rise", body_rise)
+			return canvas.affine_inverse() * body
 	# 1~2: 기준 자리 40px 안. 근처가 차면 다른 유닛의 상태 자리 예약을 풀고 다시 찾는다.
 	# 3: 기준 자리 위쪽 띠(가로 ±40px)로 쌓는다. 4: 위가 막히면 순서를 포기하고 대상 기준점 40px 안에서 찾는다.
 	# 5~6: 그래도 없으면 전처럼 화면 전체에서 대상에 가장 가까운 빈 자리를 쓴다.

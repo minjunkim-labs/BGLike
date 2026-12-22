@@ -542,6 +542,10 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 		if case[2] or float(case[1]) > above:
 			_check(centered and float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) < CombatPresentation.FEEDBACK_RISE,
 				"HUD에 닿으면 옆으로 밀지 않고 덜 떠오른다")
+		else:
+			var bar_bottom: float = head.y + CombatPresentation.FEEDBACK_BODY_GAP * scale
+			var highest: float = rect.position.y - float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) * scale
+			_check(centered and highest >= bar_bottom - 1.0, "머리 위에 자리가 없으면 옆이 아니라 대상의 몸 위에 뜬다: %s" % rect)
 	presentation.clear_feedback()
 	await process_frame
 
