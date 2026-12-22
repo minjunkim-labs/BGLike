@@ -157,6 +157,7 @@ func _run() -> void:
 	await _test_keystone_from_skill_bar()
 	await _test_advice_follows_the_board()
 	await _test_advice_stays_in_sight()
+	await _test_covered_actor_is_not_lit()
 	await _test_summoned_fairy()
 	await _test_second_ally_line()
 	await _test_second_ally_line_after_enemies()
@@ -331,6 +332,27 @@ func _test_summoned_fairy() -> void:
 	var fairy: CombatUnit = _turns.current_unit
 	_check(fairy.is_summon() and _text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % fairy.get_short_name(),
 		"요정 차례 안내: " + _text())
+	await _close()
+
+
+## 화면을 옮겨 차례인 유닛이 HUD 뒤로 가면 그 유닛을 HUD 위에 덧그리지 않는다.
+func _test_covered_actor_is_not_lit() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_check(_tutorial.overlay.spots().size() == 2, "이동할 칸과 유닛을 함께 밝힘")
+	var camera: CombatCamera = _battle.get_node("Camera") as CombatCamera
+	var covered: int = 0
+	for step: int in range(12):
+		camera.pan(Vector2(10, 10))
+		await process_frame
+		for spot: TutorialOverlay.Spot in _tutorial.overlay.spots():
+			if spot.art != null:
+				for panel: Rect2 in _hud.feedback_obstacles():
+					_check(not panel.has_point(spot.rect.get_center()), "HUD 뒤의 유닛을 밝히지 않음 %s" % spot.rect)
+		var actor_rect: Rect2 = _tutorial.call("_cell_rect", _units[0].cell)
+		covered += int(_tutorial.call("_is_covered", Rect2(actor_rect.get_center(), Vector2.ONE)))
+	_check(covered > 0, "유닛이 HUD 뒤로 가는 자리까지 화면을 옮김")
 	await _close()
 
 

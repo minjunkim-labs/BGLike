@@ -425,7 +425,15 @@ func _step_spots(actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 	# 눌러야 할 곳이 화면 밖이거나 HUD에 가렸으면 막 없이 문구만 보인다.
 	if spots[0].diamond and _is_covered(Rect2(spots[0].rect.get_center(), Vector2.ONE)):
 		spots.clear()
-	return spots
+	# 막은 HUD보다 위에 그리므로, HUD에 걸린 유닛은 밝히지 않는다. 밝히면 그 창 위에 유닛 그림이 덧그려진다.
+	return spots.filter(func(spot: TutorialOverlay.Spot) -> bool:
+		return spot.pressed_here or not spot.diamond or not _is_covered(_drawn_rect(spot)))
+
+
+## 칸 위에 선 유닛 몸통의 화면 사각형. 몸통은 칸 폭의 절반쯤이고 키는 칸 폭과 비슷하다.
+func _drawn_rect(spot: TutorialOverlay.Spot) -> Rect2:
+	var width: float = spot.rect.size.x
+	return Rect2(spot.rect.get_center().x - width / 4.0, spot.rect.end.y - width, width / 2.0, width)
 
 
 ## 공격 단계에서 밝힐 대상(유닛이나 오브젝트). 플레이어가 고른 것이 먼저, 그다음 연습 상대, 칠 수 있는 적 순서다.
