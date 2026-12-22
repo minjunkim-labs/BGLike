@@ -1163,7 +1163,7 @@ func _test_prop_impacted_presentation() -> void:
 
 
 func _check_effect_fps(sprite: AnimatedSprite2D, message: String) -> void:
-	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(&"play") - CombatPresentation.fps(CombatHitEffects.EFFECT_FPS)) < 0.001,
+	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(&"play") - CombatPresentation.fps(24.0)) < 0.001,
 		message)
 
 
