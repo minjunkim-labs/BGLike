@@ -395,7 +395,7 @@ python3 scenes/combat/art/sources/effects/draw_hit_effects.py scenes/combat/art/
 python3 scenes/combat/art/sources/effects/draw_skill_effects.py scenes/combat/art/effects
 ```
 
-모양·길이·색이 보기 좋은지, 실제 플레이에서 겹침이 거슬리지 않는지는 사람이 판단한다. 2026-11-18 작업에서는 화면 캡처를 만들지 못했고, #1045 다시 그리기의 비교 캡처는 `docs/design/images/effects_1045_compare.gif`다.
+모양·길이·색이 보기 좋은지, 실제 플레이에서 겹침이 거슬리지 않는지는 사람이 판단한다. 이 작업에서는 원본 화면 캡처를 만들지 못했다.
 
 ## 상태 이상 효과 (#635)
 
