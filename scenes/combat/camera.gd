@@ -119,8 +119,12 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 	_followed_round = round_number
 	_hand_moved = false
 	if _glance_left > 0.0:
-		# 잠깐 비추기(#1044)가 끝나면 advance가 새 행동 유닛을 따라잡는다.
-		return
+		if unit == null:
+			# 전투가 끝나 행동 유닛이 없어져도 마지막 일격 비추기(#1044)는 그대로 둔다.
+			return
+		# 보스 등장 비추기 중에 턴이 넘어가면 비추기를 멈추고 새 행동 유닛으로 옮긴다.
+		# 비추기 동안 다음 행동의 팝업이 움직이는 화면을 따라 HUD로 밀려 들어가지 않게 한다.
+		_glance_left = 0.0
 	_stop_following()
 	if unit != null and _outside_center(_target_point()):
 		_turning = true
