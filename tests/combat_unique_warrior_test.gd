@@ -102,6 +102,7 @@ func _run() -> void:
 	await _test_12_bracken_saves_and_overflow()
 	await _test_13_bracken_forced_movement_rules()
 	await _test_14_bracken_dc_calculation()
+	_test_14_bracken_pull_chance()
 	await _test_15_bracken_per_combat_use()
 	await _test_19_bracken_stunned_incapacitated_and_allies()
 	await _test_20_bracken_manhattan_order_and_occupancy()
@@ -540,7 +541,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	warrior.dice_level = 3
 	var honor: Dictionary = _make_honor(f.loot, 2, 3, 8)
 	warrior.weapon = honor
-	warrior.armor = f.loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4})
+	warrior.armor = f.loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4, "health_modifier": 2})
 	# 레벨 3 전사 최대 HP = (12/2)*(3+1)+5 + 방어구 4 = 33
 	var max_hp: int = warrior.get_max_hit_points()
 	_check(max_hp == 33, "9번: 레벨 3 + 방어구 최대 HP 33")
@@ -549,7 +550,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	f.actions.dice = _dice([15, 2, 15, 2, 5], [20, 20, 20, 20, 8])
 	_check(await f.actions.cross_slash(warrior, f.units[2]), "9번: 레벨·보너스 보유 상태에서 십자 베기")
 	_check(warrior.hit_points == 15,
-		"9번: 회복은 주사위 눈(5)만 사용(레벨 3·피해 보정 3 미가산, 10→15)")
+		"9번: 회복은 주사위 눈(5)만 사용(레벨 3·장비 건강 가감 2·피해 보정 3 제외, 10→15)")
 	_check(f.logs.any(func(line: String) -> bool: return "명예 회복: 회복 d8 [5] → HP +5" in line),
 		"9번: 로그에 '명예 회복: 회복 d8 [5] → HP +5' 기록")
 
@@ -874,11 +875,45 @@ func _test_14_bracken_dc_calculation() -> void:
 	_check(f.logs.any(func(line: String) -> bool: return "힘 내성 DC 10" in line),
 		"14번: 시전 로그에 '힘 내성 DC 10' 표시")
 
+	warrior.dice_level = 2
+	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 12,
+		"14번: 지능 표준값 3 + 주사위 레벨 2 + 장비 지능 가감 4 + 명중 가산 3 = DC 12")
+
 	# 음수 지능 가감 하한 1 확인
+	warrior.dice_level = 0
 	warrior.weapon = {}
 	warrior.armor = {"stats": {"intelligence_modifier": -5}}
 	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 1,
 		"14번: 음수 지능 가감이어도 DC 하한 1 유지")
+
+
+## 14번: 지능 가감 +3에서 주사위 레벨과 철검 장착 여부를 조합한다.
+func _test_14_bracken_pull_chance() -> void:
+	var f: Fixture = _fixture()
+	f.units[0].armor = _make_bracken(f.loot)
+	var sword: Dictionary = f.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	_check_bracken_pull(f, 0, {}, 6, 0.5)
+	_check_bracken_pull(f, 0, sword, 7, 0.6)
+	_check_bracken_pull(f, 1, {}, 7, 0.6)
+	_check_bracken_pull(f, 1, sword, 8, 0.7)
+
+
+func _check_bracken_pull(f: Fixture, level: int, weapon: Dictionary, expected_dc: int, expected_chance: float) -> void:
+	var warrior: CombatUnit = f.units[0]
+	var barbarian: CombatUnit = f.units[2]
+	warrior.dice_level = level
+	warrior.weapon = weapon
+	var label: String = "14번: 레벨 %d, %s" % [level, "무기 없음" if weapon.is_empty() else "철검"]
+	var dc: int = CombatActionRules.save_dc(warrior, "vine_pull")
+	_check(dc == expected_dc, "%s → DC %d" % [label, expected_dc])
+	var chance: float = 1.0 - CombatActionRules.save_chance(warrior, barbarian, "vine_pull")
+	_check(is_equal_approx(chance, expected_chance),
+		"%s → 풋내기 야만인이 끌려올 확률 %.0f%%" % [label, expected_chance * 100.0])
+	for face: int in range(1, 11):
+		f.actions.dice = _dice([face], [10])
+		var save: CombatChecks.RollResult = f.actions.resolution.roll_save(barbarian, "vine_pull", dc)
+		_check(save.success == (face >= expected_dc),
+			"%s → 풋내기 야만인 힘 내성 d10 눈 %d, DC %d" % [label, face, expected_dc])
 
 
 ## 15번: 전투마다 1회 — 사용 후 비활성, begin_stage() 후 1회 복구.

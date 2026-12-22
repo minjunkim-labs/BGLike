@@ -2,18 +2,18 @@
   "issue": "https://github.com/minjunkim-labs/BGLike/issues/636",
   "generator": {
     "tool": "draw_down_effect.py",
-    "mode": "pixels placed by code; no generative model, no input image, no external effect pack. pixelfx (MIT) was compared and not used (docs/design/pixel-art.md, \uc804\ud22c \ubd88\ub2a5 \ud6a8\uacfc \uc808)",
-    "date": "2026-11-20",
+    "mode": "pixels placed by code; no generative model, no input image, no external effect pack. pixelfx (MIT) was compared and not used (docs/design/pixel-art.md, 전투 불능 효과 절)",
+    "date": "2026-11-20; redrawn 2026-12-22 (#1045)",
     "command": "python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/effects"
   },
   "spec": {
     "display_scale": 0.5,
-    "fps": "12 * PRESENTATION_SPEED (CombatPresentation.fps)",
+    "fps": "24 * PRESENTATION_SPEED (CombatPresentation.fps, #1045)",
     "loop": false,
     "margin": 2,
     "alpha": "0 or 255 only",
     "filter": "nearest; no resampling after drawing",
-    "palette_source": "draw_skill_effects.py (outline, white, light, steel)"
+    "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex), dust colours from draw_status_effects.py"
   },
   "effects": {
     "down": {
@@ -28,19 +28,19 @@
           14
         ],
         [
-          133,
-          115,
-          108
+          104,
+          94,
+          98
         ],
         [
-          197,
-          178,
-          159
+          150,
+          140,
+          121
         ],
         [
-          245,
-          205,
-          140
+          226,
+          208,
+          160
         ],
         [
           242,
@@ -51,21 +51,38 @@
       "frames": [
         {
           "file": "down/000.png",
-          "brief": "Small dust puffs and white flecks burst at the feet; first shards appear."
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 1 of 8)."
         },
         {
           "file": "down/001.png",
-          "brief": "Dust ring spreads sideways; shards rise."
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 2 of 8)."
         },
         {
           "file": "down/002.png",
-          "brief": "Dust ring is wide and smaller; shards drift apart."
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 3 of 8)."
         },
         {
           "file": "down/003.png",
-          "brief": "Thin dust puffs; a few shards fade out high."
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 4 of 8)."
+        },
+        {
+          "file": "down/004.png",
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 5 of 8)."
+        },
+        {
+          "file": "down/005.png",
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 6 of 8)."
+        },
+        {
+          "file": "down/006.png",
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 7 of 8)."
+        },
+        {
+          "file": "down/007.png",
+          "brief": "Ring of big dust puffs bursts outward with a rising column and shards (step 8 of 8)."
         }
       ]
     }
-  }
+  },
+  "issue_redraw": "https://github.com/minjunkim-labs/BGLike/issues/1045"
 }

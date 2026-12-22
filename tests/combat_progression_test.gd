@@ -248,9 +248,9 @@ func _test_spiderling_placement_and_turns() -> void:
 	var rolls: Array[int] = [2, 1, 8, 7, 6, 5, 4, 3]
 	turns.start(units, ScriptedDice.new(rolls, [8, 12, 8, 8, 8, 8, 8, 8]))
 	for index: int in range(units.size()):
-		_check(units[index].initiative_roll == rolls[index]
-			and units[index].get_initiative() == rolls[index],
-			"처음 배치한 새끼를 포함해 유닛마다 민첩 주사위을 독립 적용")
+		var unit: CombatUnit = units[index]
+		_check(unit.initiative_roll == rolls[index] and unit.get_initiative() == rolls[index],
+			"1막 1스테이지는 주사위 레벨과 장비 민첩 가감이 모두 0이라 각 유닛의 원래 눈과 이니셔티브가 지정한 눈과 같다")
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	for index: int in range(2, 8):
 		_check(turns.current_unit == units[index] and units[index].action_left == 1,
