@@ -100,6 +100,7 @@
 | [dev-request-shared-unique.md](planning/dev-request-shared-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-mage-unique.md](planning/dev-request-mage-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-mage-sprite.md](planning/dev-request-mage-sprite.md) | 현역 (구현 완료·검수 대기) | 도트 검수가 끝나면 |
+| [tutorial-draft.md](planning/tutorial-draft.md) | 초안 (기획자 답 대기, [#900](https://github.com/minjunkim-labs/BGLike/issues/900)) | 답을 반영해 구현·기획 검수가 끝나면 |
 
 ### 3-5. 이미지
 

@@ -271,6 +271,11 @@ static func halved_damage(actor: CombatUnit, action: String, roll: int) -> int:
 	return maxi(1, ceili(roll / 2.0) + damage_bonus(actor, action))
 
 
+## 환경 오브젝트를 기본 공격으로 한 번 때린 피해: ÷2 동작(쐐기돌)은 halved_damage, 그 밖은 굴림값 + 피해 보정(최소 1).
+static func prop_damage(actor: CombatUnit, action: String, roll: int) -> int:
+	return halved_damage(actor, action, roll) if action in HALVED_DAMAGE_ACTIONS else maxi(1, roll + actor.get_damage_bonus())
+
+
 ## 아군 직업의 고유 동작과 패시브는 CombatUnitDefinitions의 class_actions가 정하고, 몬스터는 actions가 정한다.
 ## 공용 동작(점프·기회 공격)은 belongs_to가 정한다.
 ## 아군이 쓰지 않는 몬스터 동작. 풋내기 야만인의 숨 고르기와 풋내기 궁수의 물러서며 쏘기도 여기 있다.
@@ -375,6 +380,13 @@ static func save_dc(actor: CombatUnit, action: String) -> int:
 		DC_BONUSES.get(action, 0), actor.get_ability_modifier(CAST_ABILITIES[action]))
 
 
+## 유닛의 기본 공격 동작. 공용 공격을 대신하는 직업(마법사 쐐기돌)은 그 동작이다(#1002).
+static func basic_attack(actor: CombatUnit) -> String:
+	if actor == null:
+		return "attack"
+	return CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("basic_attack", "attack")
+
+
 static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	if action == "jump":
 		return true
@@ -425,8 +437,9 @@ static func movement_cost(action: String) -> int:
 
 ## 직업·횟수·턴 자원·고정 추가 비용·쉬는 턴 가운데 처음으로 모자란 것. 모두 갖췄으면 NONE이다.
 ## check_ownership이 false면 직업 소속은 보지 않고 비용·횟수·쉬는 턴만 본다(AI가 직접 시전하는 독안개 등).
-static func shortfall(actor: CombatUnit, action: String, check_ownership: bool = true) -> Shortfall:
-	if actor.concentration_turns > 0:
+## after_move가 true면 이동한 뒤를 본다. 이동하면 집중이 끝나므로 집중은 막지 않는다.
+static func shortfall(actor: CombatUnit, action: String, check_ownership: bool = true, after_move: bool = false) -> Shortfall:
+	if actor.concentration_turns > 0 and not after_move:
 		return Shortfall.CONCENTRATING
 	if uses_left(actor, action) == 0:
 		return Shortfall.USES
@@ -443,8 +456,8 @@ static func shortfall(actor: CombatUnit, action: String, check_ownership: bool =
 
 
 ## 비용 쪽으로 지금 쓸 수 있는지. 대상과 조준은 CombatActions가 따로 본다.
-static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = true) -> bool:
-	return shortfall(actor, action, check_ownership) == Shortfall.NONE
+static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = true, after_move: bool = false) -> bool:
+	return shortfall(actor, action, check_ownership, after_move) == Shortfall.NONE
 
 
 ## 동작의 비용을 낸다: 묶음의 턴 자원, 함께 쓰는 보조 행동·고정 이동력, 횟수(물약은 아이템), 쉬는 턴. 점프의 이동력은 부른 쪽이 낸다.

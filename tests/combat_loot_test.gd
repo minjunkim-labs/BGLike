@@ -1556,10 +1556,11 @@ func _move_mouse(point: Vector2) -> void:
 func _check_pixel_art(scene: Node, classes: Array[String]) -> void:
 	const INCLUDE: String = '#include "res://scenes/combat/art/pixel_art.gdshaderinc"'
 	var allowed: Array[Shader] = [preload("res://scenes/combat/art/pixel_art.gdshader"),
-		preload("res://scenes/combat/art/unit_outline.gdshader")]
+		preload("res://scenes/combat/art/unit_outline.gdshader"),
+		preload("res://scenes/combat/art/tree_sway.gdshader")]
 	var terrain: Shader = preload("res://scenes/combat/art/terrain_detail.gdshader")
 	for shader: Shader in allowed + [terrain]:
-		_check(INCLUDE in shader.code and "SHARP_TEXTURE(" in shader.code,
+		_check(INCLUDE in shader.code and ("SHARP_TEXTURE(" in shader.code or "sharp_mix(" in shader.code),
 			"공용 sharp bilinear 샘플 사용: " + shader.resource_path)
 	var counts: Dictionary[String, int] = {}
 	for item: CanvasItem in scene.find_children("*", "CanvasItem", true, false):
@@ -2118,6 +2119,24 @@ func _test_preparation_badge_and_run_track() -> void:
 	host.add_child(prep)
 	await process_frame
 	prep.open_rewards(loot, party, rewards, false, false)
+	await process_frame
+
+	# #980: 보상 칸은 금색, 고른 칸은 선택 그림, 체력 막대는 30% 이하에서만 빨강이다.
+	var reward_cell: Button = prep.content.find_child("Item0", true, false) as Button
+	var armor_cell: Button = prep.find_child("Armor0", true, false) as Button
+	_check(reward_cell.get_theme_stylebox("normal") == UiFrames.box("slot_gold")
+		and armor_cell.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "보상 칸만 금색 칸")
+	_check(reward_cell.get_theme_stylebox("pressed") == UiFrames.box("slot_selected"), "고른 칸은 선택 그림")
+	var full_hp: int = warrior.get_max_hit_points()
+	for hit_points: int in range(1, full_hp + 1):
+		warrior.hit_points = hit_points
+		prep.refresh()
+		var health: ProgressBar = prep.find_child("Health0", true, false) as ProgressBar
+		var piece: String = "bar_fill_low" if hit_points * 10 <= full_hp * 3 else "bar_fill"
+		_check(health.get_theme_stylebox("fill") == UiFrames.bar(piece), "체력 %d/%d 막대 그림 %s" % [hit_points, full_hp, piece])
+		_check(health.size == health.size.round() and health.position == health.position.round(), "체력 막대는 정수 px 자리와 크기")
+	warrior.hit_points = full_hp
+	prep.refresh()
 	await process_frame
 
 	# 1. 비교 배지: 상승(+3)·하락(-2)·heal_die 상승(+)

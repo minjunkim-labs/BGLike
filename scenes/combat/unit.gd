@@ -51,6 +51,9 @@ const FOOT_FILL_ALPHA: float = 0.35
 ## 아군 그림 재질. 바닥 대비를 맞추려고 밝힐 수 있다(#1003). 지금 lift는 0이라 원본 색 그대로다(#1014). 값은 재질 파일에 있다.
 const ALLY_ART_MATERIAL: Material = preload("res://scenes/combat/art/ally_unit_art.tres")
 const UNIT_ART_MATERIAL: Material = preload("res://scenes/combat/art/pixel_art.tres")
+## 대기 동작의 기본 fps와 유닛마다 다르게 주는 속도 폭(#1042). 0.1이면 기본값의 90~110%다.
+const IDLE_FPS: float = 3.0
+const IDLE_FPS_SPREAD: float = 0.1
 const OUTLINE_COLOR: Color = Color("202b35")
 const WEAPON_COLOR: Color = Color("f4ead1")
 const HEAL_COLOR: Color = Color("70c76d")
@@ -261,6 +264,11 @@ var _sprite: AnimatedSprite2D
 var _status_icon_layer: Node2D
 var _status_text_layer: Node2D
 var _attacking: bool = false
+## 대기 동작을 시작하는 그림 번호와 그 그림 안의 진행(0 이상 1 미만)이다(#1042).
+var _idle_frame: int = 0
+var _idle_progress: float = 0.0
+## 지금까지 만든 유닛 수. 대기 박자만 정하고, 저장하지 않으며 전투 난수를 쓰지 않는다.
+static var _idle_order: int = 0
 var _art_top_y: float = -28.0
 
 
@@ -797,13 +805,19 @@ func _ready() -> void:
 	_sprite.material = art_material()
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
+	# 황금비의 배수는 몇 명이 서 있어도 0~1에 고르게 흩어진다. 눈에 띄는 것은 그림이 바뀌는 순간이라 그림 안의 진행을 흩는다.
+	# 속도는 다른 무리수로 흩어, 바뀌는 순간이 가까운 두 유닛의 속도까지 비슷해지지 않게 한다.
+	_idle_order += 1
+	_idle_frame = _idle_order % 2
+	_idle_progress = fposmod(_idle_order * 0.6180339887, 1.0)
+	var idle_fps: float = IDLE_FPS * (1.0 + IDLE_FPS_SPREAD * (2.0 * fposmod(_idle_order * 1.4142135624, 1.0) - 1.0))
 	var unit_id: String = get_art_id()
 	_art_top_y = 0.0
 	for state: String in ["idle", "move", "attack"]:
 		for direction: String in ["left", "right"]:
 			var animation: StringName = state + "_" + direction
 			_sprite.sprite_frames.add_animation(animation)
-			var speed: float = 3.0 if state == "idle" else CombatPresentation.fps(24.0 if state == "move" else 12.0)
+			var speed: float = idle_fps if state == "idle" else CombatPresentation.fps(24.0 if state == "move" else 12.0)
 			_sprite.sprite_frames.set_animation_speed(animation, speed)
 			_sprite.sprite_frames.set_animation_loop(animation, state != "attack")
 			for frame: int in range(2):
@@ -848,7 +862,18 @@ func _update_animation() -> void:
 	if _sprite == null:
 		return
 	var state: String = "attack" if _attacking else ("move" if is_moving else "idle")
+	var previous: StringName = _sprite.animation
+	var was_idle: bool = _sprite.is_playing() and previous.begins_with("idle")
+	var frame: int = _sprite.frame
+	var progress: float = _sprite.frame_progress
 	_sprite.play(state + ("_left" if facing_left else "_right"))
+	if state == "idle":
+		if not was_idle:
+			# 함께 밀려난 유닛처럼 같은 순간에 대기로 돌아와도 유닛마다 다른 지점에서 시작한다.
+			frame = _idle_frame
+			progress = _idle_progress
+		# 방향만 바꿀 때는 하던 박자를 잇는다.
+		_sprite.set_frame_and_progress(frame, progress)
 	_sync_sprite()
 
 

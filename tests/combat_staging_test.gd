@@ -103,6 +103,13 @@ func _run() -> void:
 	var bag_before: Array[Dictionary] = loot.bag.duplicate(true)
 	await _drag("BagItem0", "Armor0")
 	ck(loot.bag == bag_before and party[0].weapon.is_empty(), "잘못된 장비 칸은 아이템 보존")
+	var weapon_slot: Button = preparation.find_child("Weapon0", true, false)
+	var armor_slot: Button = preparation.find_child("Armor0", true, false)
+	await _begin_drag("BagItem0")
+	ck(weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_drop")
+		and armor_slot.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "끄는 동안 놓을 수 있는 칸만 초록 칸")
+	await _mouse(_point("Armor0"), false)
+	ck(weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "끌기를 끝내면 칸이 원래 그림으로 돌아옴")
 	await _drag("BagItem0", "Weapon0")
 	ck(not party[0].weapon.is_empty() and loot.bag.size() == 2, "가방 무기를 드래그해 장착")
 	GameSave.autosave = true

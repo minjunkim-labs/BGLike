@@ -42,7 +42,6 @@ static var _art_images: Dictionary[Texture2D, Image] = {}
 const ROCK_MOVE_TIME: float = 0.14
 const ROCK_TILT_TIME: float = 0.07
 const ROCK_SHAKE_TIME: float = 0.035
-const IMPACT_FADE_TIME: float = 0.3
 ## 맵 바깥 색(project.godot default_clear_color, #961).
 const OUTER_COLOR: Color = Color("0d0f14")
 ## 발밑 칸 표시의 색·채움 알파와 나타남의 기본 시간(초). 시간은 쓸 때 전체 속도 계수로 늘린다(#516 1절).
@@ -86,6 +85,11 @@ const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"cottage": 6.0,
 }
 const DEFAULT_ART_FOOT: float = 4.0
+## 바닥 아틀라스에서 물 그림이 시작하는 열. 물결 셰이더도 이 열부터 움직인다(#1048).
+const WATER_COLUMN: int = 6
+## 막별 나무 흔들림(#1048): 꼭대기가 움직이는 텍셀 수, 한 번 오가는 시간(초). 3막의 마른 나무는 덜, 더 느리게 흔들린다.
+const TREE_SWAY: Dictionary[int, Vector2] = {1: Vector2(2, 5), 2: Vector2(2, 5), 3: Vector2(1, 7)}
+static var _tree_materials: Dictionary[int, ShaderMaterial] = {}
 const ANTLION_TEXTURE: Texture2D = preload("res://scenes/combat/art/terrain/antlion.png")
 ## 갈라진 대지로 생긴 낭떠러지 칸의 심연 색(pixel-art.md #912).
 const FISSURE_COLOR: Color = Color("0d0f14")
@@ -155,7 +159,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 				if stage.stone_cells.has(cell):
 					material = 4
 			if grid.water_cells.has(cell):
-				material = 6
+				material = WATER_COLUMN
 			set_cell(cell, sources[height], Vector2i(material + (x + y) % 2, 0))
 	_show_height_edges()
 	var occupied: Array[Vector2i] = []
@@ -167,6 +171,8 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 			var marker: Node2D = _art_marker(front, id)
 			marker.set_meta("cell", front)
 			marker.set_meta("tree", id == "tree")
+			if id == "tree":
+				(marker.get_node("Sprite") as Sprite2D).material = _tree_material(act)
 			add_child(marker)
 			_blocked_markers.append(marker)
 			for y: int in range(size.y):
@@ -179,6 +185,18 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 			marker.set_meta("cell", cell)
 			add_child(marker)
 			_blocked_markers.append(marker)
+
+
+static func _tree_material(act: int) -> ShaderMaterial:
+	if not _tree_materials.has(act):
+		var material: ShaderMaterial = ShaderMaterial.new()
+		material.shader = preload("res://scenes/combat/art/tree_sway.gdshader")
+		var sway: Vector2 = TREE_SWAY.get(act, TREE_SWAY[1])
+		material.set_shader_parameter("reach", sway.x)
+		material.set_shader_parameter("period", sway.y)
+		_tree_materials[act] = material
+	return _tree_materials[act]
+
 
 ## 서 있지 않은 나무(탄 나무)의 그림을 지운다. 그 칸의 가림은 일반 바닥과 같아진다(환경요소 5장).
 func show_trees(standing: Array[Vector2i]) -> void:
@@ -364,18 +382,24 @@ func prop_impact(cell: Vector2i, broken: bool) -> void:
 	effect.position = map_to_local(cell)
 	effect.z_index = 2
 	var center: Vector2 = map_to_surface(cell) - effect.position
-	effect.draw.connect(func() -> void:
-		var color: Color = Color("d8bc85") if broken else Color("f4cf69")
-		effect.draw_arc(center, 6.0, 0, TAU, 16, color, 1.0)
-		if broken:
-			for offset: Vector2 in [Vector2(-5, -4), Vector2(5, -3), Vector2(-3, 2), Vector2(4, 3)]:
-				effect.draw_line(center + offset, center + offset * 1.7, color, 1.5))
+	# 상자는 나무, 바위·바위벽은 돌 파편(#1047). 부서진 오브젝트도 표시는 아직 남아 있어 종류를 읽는다.
+	var kind: String = "rock"
+	for marker: Node2D in _prop_markers:
+		var prop: CombatGrid.Prop = marker.get_meta("prop", null) as CombatGrid.Prop
+		if prop != null and prop.cell == cell:
+			kind = prop.kind
+	var folder: String = "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"]
+	var debris: AnimatedSprite2D = AnimatedSprite2D.new()
+	debris.sprite_frames = CombatHitEffects.effect_frames(folder)
+	debris.material = CombatHitEffects.PIXEL_ART
+	debris.scale = Vector2.ONE * CombatHitEffects.EFFECT_SCALE
+	debris.position = center + (CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR) * CombatHitEffects.EFFECT_SCALE
+	effect.add_child(debris)
 	add_child(effect)
 	_prop_effects.append(effect)
 	effect.tree_exiting.connect(func() -> void: _prop_effects.erase(effect))
-	var tween: Tween = effect.create_tween()
-	tween.tween_property(effect, "modulate:a", 0.0, CombatPresentation.duration(IMPACT_FADE_TIME))
-	tween.tween_callback(effect.queue_free)
+	debris.animation_finished.connect(effect.queue_free)
+	debris.play(&"play")
 
 
 ## point가 cell 윗면 마름모 안인지. 바닥 타일이 없는 칸(낭떠러지)도 계산한다.
@@ -910,6 +934,8 @@ static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, s
 	var detail: ShaderMaterial = ShaderMaterial.new()
 	detail.shader = preload("res://scenes/combat/art/terrain_detail.gdshader")
 	detail.set_shader_parameter("detail_texture", ImageTexture.create_from_image(image))
+	detail.set_shader_parameter("water_column", float(WATER_COLUMN))
+	detail.set_shader_parameter("surface_top", float(maxi(-rise, 0)))
 	var proxy: Image = image.duplicate()
 	proxy.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_NEAREST)
 	return [detail, ImageTexture.create_from_image(proxy), image.get_height()]

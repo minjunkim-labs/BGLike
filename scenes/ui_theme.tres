@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=40 format=3]
+[gd_resource type="Theme" load_steps=46 format=3]
 
 [ext_resource type="FontFile" path="res://scenes/ui/fonts/Galmuri11.ttf" id="1_font"]
 [ext_resource type="Texture2D" path="res://scenes/ui/art/frames/panel.png" id="2_panel"]
@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" path="res://scenes/ui/art/frames/button_pressed.png" id="9_button_pressed"]
 [ext_resource type="Texture2D" path="res://scenes/ui/art/frames/button_disabled.png" id="10_button_disabled"]
 [ext_resource type="Texture2D" path="res://scenes/ui/art/frames/slot_inset.png" id="11_slot_inset"]
+[ext_resource type="Texture2D" path="res://scenes/ui/art/frames/focus.png" id="12_focus"]
+[ext_resource type="Texture2D" path="res://scenes/ui/art/frames/button_prompt.png" id="13_button_prompt"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
 texture = ExtResource("2_panel")
@@ -140,21 +142,16 @@ content_margin_top = 1.0
 content_margin_right = 6.0
 content_margin_bottom = 1.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_focus"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_focus"]
+texture = ExtResource("12_focus")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
 content_margin_left = 6.0
 content_margin_top = 1.0
 content_margin_right = 6.0
 content_margin_bottom = 1.0
-draw_center = false
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_check"]
 content_margin_left = 4.0
@@ -162,21 +159,16 @@ content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check_focus"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_check_focus"]
+texture = ExtResource("12_focus")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
-draw_center = false
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_menu_panel"]
 texture = ExtResource("2_panel")
@@ -289,13 +281,57 @@ content_margin_top = 1.0
 content_margin_bottom = 1.0
 bg_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_scroll"]
+texture = ExtResource("11_slot_inset")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_scroll_grabber"]
+texture = ExtResource("3_button")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_scroll_grabber_highlight"]
+texture = ExtResource("8_button_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_scroll_grabber_pressed"]
+texture = ExtResource("13_button_prompt")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 11
 AcceptDialog/styles/panel = SubResource("StyleBoxTexture_panel")
 AccentButton/base_type = &"Button"
 AccentButton/styles/disabled = SubResource("StyleBoxTexture_button_disabled")
-AccentButton/styles/focus = SubResource("StyleBoxFlat_button_focus")
+AccentButton/styles/focus = SubResource("StyleBoxTexture_button_focus")
 AccentButton/styles/hover = SubResource("StyleBoxTexture_accent_button_hover")
 AccentButton/styles/hover_pressed = SubResource("StyleBoxTexture_accent_button_pressed")
 AccentButton/styles/normal = SubResource("StyleBoxTexture_accent_button")
@@ -307,7 +343,7 @@ Button/colors/font_hover_color = Color(0.9490196, 0.9137255, 0.84705883, 1)
 Button/colors/font_hover_pressed_color = Color(0.9490196, 0.9137255, 0.84705883, 1)
 Button/colors/font_pressed_color = Color(0.9490196, 0.9137255, 0.84705883, 1)
 Button/styles/disabled = SubResource("StyleBoxTexture_button_disabled")
-Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
+Button/styles/focus = SubResource("StyleBoxTexture_button_focus")
 Button/styles/hover = SubResource("StyleBoxTexture_button_hover")
 Button/styles/hover_pressed = SubResource("StyleBoxTexture_button_pressed")
 Button/styles/normal = SubResource("StyleBoxTexture_button")
@@ -315,7 +351,7 @@ Button/styles/pressed = SubResource("StyleBoxTexture_button_pressed")
 CheckBox/icons/checked = SubResource("DPITexture_checked")
 CheckBox/icons/unchecked = SubResource("DPITexture_unchecked")
 CheckBox/styles/disabled = SubResource("StyleBoxEmpty_check")
-CheckBox/styles/focus = SubResource("StyleBoxFlat_check_focus")
+CheckBox/styles/focus = SubResource("StyleBoxTexture_check_focus")
 CheckBox/styles/hover = SubResource("StyleBoxEmpty_check")
 CheckBox/styles/hover_pressed = SubResource("StyleBoxEmpty_check")
 CheckBox/styles/normal = SubResource("StyleBoxEmpty_check")
@@ -352,3 +388,8 @@ Window/colors/title_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
 Window/font_sizes/title_font_size = 14
 Window/styles/embedded_border = SubResource("StyleBoxTexture_frame")
 Window/styles/embedded_unfocused_border = SubResource("StyleBoxTexture_frame")
+VScrollBar/styles/grabber = SubResource("StyleBoxTexture_scroll_grabber")
+VScrollBar/styles/grabber_highlight = SubResource("StyleBoxTexture_scroll_grabber_highlight")
+VScrollBar/styles/grabber_pressed = SubResource("StyleBoxTexture_scroll_grabber_pressed")
+VScrollBar/styles/scroll = SubResource("StyleBoxTexture_scroll")
+VScrollBar/styles/scroll_focus = SubResource("StyleBoxTexture_scroll")

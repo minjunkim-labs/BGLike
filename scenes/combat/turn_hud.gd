@@ -67,6 +67,21 @@ class AbilitySlot extends HBoxContainer:
 ## 하단 1줄 스킬 독 위쪽 경계 밖(+9px)에 자원 그룹별 2px 띠 패턴과 7px 도형 기호를 그린다(#910).
 ## 행동: 초록(#4ADE80) ● + 실선, 보조 행동: 호박(#F59E0B) ▲ + 점선, 반응: 보라(#A78BFA) ◆ + 짧은 점선.
 class DockGroupHeader extends Control:
+	## 자원별 [남음, 씀] 7×6 도트 기호. 글자 하나가 1 논리 px이고 아래 띠와 1px 떨어진다(#980).
+	const SYMBOLS: Array[Array] = [
+		[
+			[".####..", "######.", "######.", "######.", "######.", ".####.."],
+			[".####..", "#....#.", "#....#.", "#....#.", "#....#.", ".####.."],
+		],
+		[
+			["...#...", "..###..", "..###..", ".#####.", ".#####.", "#######"],
+			["...#...", "..#.#..", "..#.#..", ".#...#.", ".#...#.", "#######"],
+		],
+		[
+			["...#...", "..###..", ".#####.", ".#####.", "..###..", "...#..."],
+			["...#...", "..#.#..", ".#...#.", ".#...#.", "..#.#..", "...#..."],
+		],
+	]
 	var group_boxes: Array[HBoxContainer] = []
 	var remaining: Array[int] = [1, 1, 1]
 	var capacities: Array[int] = [1, 1, 1]
@@ -106,44 +121,18 @@ class DockGroupHeader extends Control:
 					cx += 4.0
 			var cap: int = maxi(capacities[index], 1)
 			var rem: int = clampi(remaining[index], 0, cap)
-			var total_w: float = float(cap) * 6.0 + float(cap - 1) * 2.0
-			var sx: float = x0 + (w - total_w) * 0.5
+			var sx: float = floorf(x0 + (w - float(cap * 8 - 1)) * 0.5)
 			var sym_color: Color = base_color if ally_turn else Color("888888")
 			for pip: int in range(cap):
-				var filled: bool = pip < rem
-				var center: Vector2 = Vector2(sx + float(pip) * 8.0 + 3.0, 3.0)
-				if index == 0:
-					if filled:
-						draw_circle(center, 3.0, sym_color)
-					else:
-						draw_arc(center, 2.5, 0.0, TAU, 12, sym_color, 1.0)
-				elif index == 1:
-					var tri: PackedVector2Array = PackedVector2Array([
-						center + Vector2(0.0, -3.0),
-						center + Vector2(3.0, 2.5),
-						center + Vector2(-3.0, 2.5),
-					])
-					if filled:
-						draw_colored_polygon(tri, sym_color)
-					else:
-						draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), sym_color, 1.0)
-				else:
-					var dia: PackedVector2Array = PackedVector2Array([
-						center + Vector2(0.0, -3.0),
-						center + Vector2(3.0, 0.0),
-						center + Vector2(0.0, 3.0),
-						center + Vector2(-3.0, 0.0),
-					])
-					if filled:
-						draw_colored_polygon(dia, sym_color)
-					else:
-						draw_polyline(PackedVector2Array([dia[0], dia[1], dia[2], dia[3], dia[0]]), sym_color, 1.0)
+				var rows: Array = SYMBOLS[index][0 if pip < rem else 1]
+				for y: int in range(rows.size()):
+					for x: int in range(7):
+						if rows[y][x] == "#":
+							draw_rect(Rect2(sx + float(pip * 8 + x), float(y), 1.0, 1.0), sym_color)
 
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-const DEFAULT_BUTTON_COLOR: Color = Color("223940")
-const END_BUTTON_COLOR: Color = Color("926725")
 ## 강조·포커스 단일 색(#907·#909).
 const FOCUS_COLOR: Color = Color("e5a952")
 ## 자원 그룹 색: 행동(#4ADE80), 보조 행동(#F59E0B), 반응(#A78BFA).
@@ -158,15 +147,9 @@ const SPELL_SLOT_EMPTY_SYMBOL: String = "☆"
 const SPELL_SLOT_COLOR: Color = Color("67e8f9")
 const HOTKEY_OUTLINE_COLOR: Color = Color("090b0e")
 ## 어두운 석재 슬롯·패널 팔레트 토큰(#907·#909).
-const DOCK_PANEL_BG: Color = Color("161a22")
-const SLOT_FACE_ACTIVE: Color = Color("1f2530")
-const SLOT_FACE_HOVER: Color = Color("2b3444")
-const SLOT_FACE_PRESSED: Color = Color("12161d")
-const SLOT_FACE_IDLE: Color = Color("1b1e26")
 const SLOT_BORDER: Color = Color("3a4354")
 const TEXT_PRIMARY: Color = Color("f2e9d8")
 const TEXT_SECONDARY: Color = Color("9aa3b2")
-const TEAM_ALLY_COLOR: Color = CombatUnit.TEAM_ALLY_COLOR
 const TEAM_ENEMY_COLOR: Color = CombatUnit.TEAM_ENEMY_COLOR
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28
@@ -201,7 +184,6 @@ var _actions: Dictionary[String, Button] = {}
 var _action_slots: Array[Button] = []
 # 숫자 키 1~9에 묶이는 버튼(행동 + 보조 앞 9칸, 패시브·반응 제외).
 var _hotkey_slots: Array[Button] = []
-var _style_cache: Dictionary[String, StyleBox] = {}
 var _badges: Dictionary[String, Label] = {}
 var _hotkeys: Dictionary[String, Label] = {}
 var _costs: Dictionary[String, HBoxContainer] = {}
@@ -351,15 +333,7 @@ func is_threat_active() -> bool:
 func set_threat_active(active: bool) -> void:
 	_threat_active = active
 	threat_button.text = tr("[T] 위협 ON") if active else tr("[T] 위협")
-	var bg: Color = Color("4a1d24") if active else SLOT_FACE_ACTIVE
-	var border: Color = TEAM_ENEMY_COLOR if active else SLOT_BORDER
-	var hover_bg: Color = Color("5e262f") if active else SLOT_FACE_HOVER
-	var normal_style: StyleBoxFlat = _shared_style(bg, border, 4)
-	var hover_style: StyleBoxFlat = _shared_style(hover_bg, border, 4)
-	var pressed_style: StyleBoxFlat = _shared_style(SLOT_FACE_PRESSED, border, 4)
-	_set_style(threat_button, "normal", normal_style)
-	_set_style(threat_button, "hover", hover_style)
-	_set_style(threat_button, "pressed", pressed_style)
+	UiFrames.paint_button(threat_button, "button_danger" if active else "button", 4)
 	threat_button.add_theme_color_override("font_color", TEXT_PRIMARY if active else TEXT_SECONDARY)
 	threat_button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
 	threat_button.add_theme_color_override("font_pressed_color", TEXT_PRIMARY)
@@ -392,12 +366,8 @@ func feedback_obstacles() -> Array[Rect2]:
 
 func _ready() -> void:
 	# 유닛 정보 패널의 HP 바는 초록이다. 맵 위 HP 바는 편 색이다(#1003).
-	var health_fill: StyleBoxFlat = StyleBoxFlat.new()
-	health_fill.bg_color = CombatUnit.HEAL_COLOR
-	var health_back: StyleBoxFlat = StyleBoxFlat.new()
-	health_back.bg_color = CombatUnit.OUTLINE_COLOR
-	health_bar.add_theme_stylebox_override("fill", health_fill)
-	health_bar.add_theme_stylebox_override("background", health_back)
+	health_bar.add_theme_stylebox_override("fill", UiFrames.bar("bar_fill"))
+	health_bar.add_theme_stylebox_override("background", UiFrames.bar("bar_trough"))
 	# 기존 Round·Progress 라벨은 하위 테스트 호환용으로 값을 유지하되 화면 표시는 상단 좌측 런 트랙 배지가 맡는다.
 	round_label.visible = false
 	progress_label.visible = false
@@ -619,9 +589,7 @@ func _configure_unit_card() -> void:
 	stats_toggle_button.text = tr("능력치 ▾")
 	stats_toggle_button.focus_mode = Control.FOCUS_NONE
 	stats_toggle_button.custom_minimum_size = Vector2(0.0, 15.0)
-	_set_style(stats_toggle_button, "normal", _shared_style(SLOT_FACE_ACTIVE, SLOT_BORDER, 3))
-	_set_style(stats_toggle_button, "hover", _shared_style(SLOT_FACE_HOVER, FOCUS_COLOR, 3))
-	_set_style(stats_toggle_button, "pressed", _shared_style(SLOT_FACE_PRESSED, FOCUS_COLOR, 3))
+	UiFrames.paint_button(stats_toggle_button, "button", 4)
 	stats_toggle_button.add_theme_color_override("font_color", TEXT_PRIMARY)
 	stats_toggle_button.pressed.connect(func() -> void: set_stats_expanded(not _stats_expanded))
 	title_row.add_child(stats_toggle_button)
@@ -694,9 +662,7 @@ func _configure_combat_log() -> void:
 	log_toggle_button.custom_minimum_size = Vector2(18.0, 18.0)
 	log_toggle_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	log_toggle_button.focus_mode = Control.FOCUS_NONE
-	_set_style(log_toggle_button, "normal", _shared_style(SLOT_FACE_ACTIVE, SLOT_BORDER, 2))
-	_set_style(log_toggle_button, "hover", _shared_style(SLOT_FACE_HOVER, FOCUS_COLOR, 2))
-	_set_style(log_toggle_button, "pressed", _shared_style(SLOT_FACE_PRESSED, FOCUS_COLOR, 2))
+	UiFrames.paint_button(log_toggle_button, "button", 2)
 	log_toggle_button.add_theme_color_override("font_color", TEXT_PRIMARY)
 	log_toggle_button.pressed.connect(func() -> void: set_log_expanded(not _log_expanded))
 	log_row.add_child(log_toggle_button)
@@ -836,15 +802,7 @@ func _build_skill_dock() -> void:
 	action_bar.add_child(_dock_header)
 	_dock_body = PanelContainer.new()
 	_dock_body.name = "DockBody"
-	var body_style: StyleBoxFlat = StyleBoxFlat.new()
-	body_style.bg_color = DOCK_PANEL_BG
-	body_style.border_color = SLOT_BORDER
-	body_style.set_border_width_all(1)
-	body_style.content_margin_left = DOCK_PAD_X
-	body_style.content_margin_right = DOCK_PAD_X
-	body_style.content_margin_top = DOCK_PAD_Y
-	body_style.content_margin_bottom = DOCK_PAD_Y
-	_dock_body.add_theme_stylebox_override("panel", body_style)
+	_dock_body.add_theme_stylebox_override("panel", UiFrames.box("dock", DOCK_PAD_X, DOCK_PAD_Y))
 	action_bar.add_child(_dock_body)
 	_dock_row = HBoxContainer.new()
 	_dock_row.name = "DockRow"
@@ -944,10 +902,7 @@ func _build_skill_dock() -> void:
 			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			badge.add_theme_font_size_override("font_size", 8)
 			badge.add_theme_color_override("font_color", Color.WHITE)
-			var badge_style: StyleBoxFlat = _button_style(Color("090b0e"), SLOT_BORDER, 1)
-			badge_style.content_margin_top = 0
-			badge_style.content_margin_bottom = 0
-			badge.add_theme_stylebox_override("normal", badge_style)
+			badge.add_theme_stylebox_override("normal", _badge_style())
 			badge.reset_size()
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(badge)
@@ -999,11 +954,8 @@ func _refresh_passives(shown: CombatUnit) -> void:
 		var on: bool = (passive == "phalanx" and grid != null and grid.phalanx_bonus(shown) > 0
 			or passive == "moving_shot" and shown.moving_shot_ready)
 		button.disabled = passive == "moving_shot" and not on
-		var style: StyleBoxFlat = _button_style(Color("2b3444") if on else SLOT_FACE_ACTIVE, FOCUS_COLOR if on else SLOT_BORDER, 2)
-		if on:
-			style.set_border_width_all(2)
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
-			button.add_theme_stylebox_override(state, style)
+			UiFrames.put(button, state, UiFrames.box("slot_selected" if on else "slot", 2, 1))
 		button.add_theme_color_override("font_color", Color.WHITE)
 		_passive_dots[passive].visible = on
 	_passive_group.visible = any_visible
@@ -1074,15 +1026,12 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
 			button.disabled = (not ally_turn or locked) if index == 2 else not active
-			var face: Color = SLOT_FACE_ACTIVE if not button.disabled else SLOT_FACE_IDLE
-			var hover_face: Color = SLOT_FACE_HOVER if not button.disabled else SLOT_FACE_IDLE
-			var pressed_face: Color = SLOT_FACE_PRESSED if not button.disabled else SLOT_FACE_IDLE
-			var border: Color = FOCUS_COLOR if selected == action and active else SLOT_BORDER
-			_set_style(button, "normal", _shared_style(face, border, 2))
-			_set_style(button, "hover", _shared_style(hover_face, border, 2))
-			_set_style(button, "pressed", _shared_style(pressed_face, border, 2))
-			_set_style(button, "disabled", _shared_style(SLOT_FACE_IDLE, SLOT_BORDER, 2))
-			_set_style(button, "focus", _shared_style(face, FOCUS_COLOR, 2, false))
+			var frame: String = "slot_idle" if button.disabled else "slot_gold" if selected == action else "slot"
+			UiFrames.put(button, "normal", UiFrames.box(frame, 2, 1))
+			UiFrames.put(button, "hover", UiFrames.box(frame if button.disabled else frame + "_hover", 2, 1))
+			UiFrames.put(button, "pressed", UiFrames.box(frame if button.disabled else "slot_pressed", 2, 1))
+			UiFrames.put(button, "disabled", UiFrames.box("slot_idle", 2, 1))
+			UiFrames.put(button, "focus", UiFrames.box("focus", 2, 1))
 			var uses: int = CombatActionRules.uses_left(shown, action)
 			_badges[action].visible = uses >= 0
 			_badges[action].text = str(uses)
@@ -1355,29 +1304,16 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		(button.get_node("PendingTurn") as Control).visible = (
 			in_group and not turns.is_turn_started(unit) and not turns.is_turn_finished(unit))
 		button.disabled = false
-		var team_color: Color = TEAM_ALLY_COLOR if unit.is_ally else TEAM_ENEMY_COLOR
-		var bg_color: Color = team_color.darkened(0.65)
-		if turns.is_turn_finished(unit):
-			bg_color = Color("4a4a4a")
-		var border: Color = team_color
-		if in_group:
-			border = TEXT_PRIMARY
-		if unit == current:
-			border = FOCUS_COLOR
-		var border_w: int = 2 if unit == current else 1
+		# 면은 편이나 끝난 턴을, 테두리는 편·현재 묶음·조작 중을 뜻한다.
+		var team: String = "ally" if unit.is_ally else "enemy"
+		var finished: bool = turns.is_turn_finished(unit)
+		var frame: String = "portrait_%s_done" % team if finished else "portrait_%s" % team
+		if unit == current or in_group:
+			frame = "portrait_%s_%s" % ["done" if finished else team, "current" if unit == current else "group"]
 		for state: String in ["normal", "disabled", "hover", "pressed", "focus"]:
-			_set_style(button, state, _shared_style(bg_color, border, 2, true, border_w))
-	var end_color: Color = DEFAULT_BUTTON_COLOR if has_available_action else END_BUTTON_COLOR
-	# 남은 동작이 없으면 테마 버튼 프레임에 강조 색만 입힌다. 있으면 테마 색 그대로다.
-	for state: String in ["normal", "hover", "pressed"]:
-		var key: String = "end:%s:%s" % [state, has_available_action]
-		if not _style_cache.has(key):
-			var end_style: StyleBoxTexture = UI_THEME.get_stylebox(state, "Button").duplicate() as StyleBoxTexture
-			if not has_available_action:
-				end_style.modulate_color = end_color.lightened(0.12) if state == "hover" \
-					else end_color.darkened(0.12) if state == "pressed" else end_color
-			_style_cache[key] = end_style
-		_set_style(end_button, state, _style_cache[key])
+			UiFrames.put(button, state, UiFrames.box(frame, 2, 1))
+	# 남은 동작이 없으면 턴 종료를 누를 차례라 황동색 프레임으로 바꾼다. 있으면 보통 버튼이다.
+	UiFrames.paint_button(end_button, "button" if has_available_action else "button_prompt", 6)
 
 
 ## 유닛 패널 상태 줄의 현재 표시 문자열("상태: 없음" 또는 "상태: ...").
@@ -1398,27 +1334,14 @@ func _clear_status_row() -> void:
 	_status_display_text = ""
 
 
-func _status_button_style(color: Color, border: Color) -> StyleBoxFlat:
-	var style: StyleBoxFlat = _button_style(color, border, 3)
-	style.content_margin_top = 0
-	style.content_margin_bottom = 0
-	return style
-
-
 func _make_status_button(label: String, tooltip: String) -> Button:
 	var button: Button = HoverTooltip.HoverButton.new()
 	button.text = label
 	button.tooltip_text = tooltip
 	button.accessibility_name = label
 	button.focus_mode = Control.FOCUS_ALL
-	var normal: StyleBoxFlat = _status_button_style(SLOT_FACE_ACTIVE, SLOT_BORDER)
-	var hover: StyleBoxFlat = _status_button_style(SLOT_FACE_HOVER, FOCUS_COLOR)
-	var focus: StyleBoxFlat = _status_button_style(SLOT_FACE_ACTIVE, FOCUS_COLOR)
-	focus.draw_center = false
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", hover)
-	button.add_theme_stylebox_override("focus", focus)
+	UiFrames.paint_button(button, "button", 4, 0)
+	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 0))
 	var colored: String = CombatActionRules.colorize(label)
 	if colored != label.replace("[", "[lb]"):
 		# 수치 가감(+/-)이 있는 상태 항목은 초록·빨강 색(#457)을 유지하면서 버튼 크기는 text로 맞춘다.
@@ -1624,29 +1547,14 @@ func _animate_order_rotation(positions: Dictionary[CombatUnit, Vector2], revisio
 			Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
-## 갱신마다 다시 칠하는 버튼 면(#836). 같은 색 조합은 한 상자를 함께 쓰고, 이미 같은 상자면 덮어쓰지 않는다.
-func _shared_style(color: Color, border: Color = SLOT_BORDER, margin: int = 4, draw_center: bool = true,
-		border_width: int = 1) -> StyleBoxFlat:
-	var key: String = "flat:%s:%s:%d:%s:%d" % [color.to_html(), border.to_html(), margin, draw_center, border_width]
-	if not _style_cache.has(key):
-		var style: StyleBoxFlat = _button_style(color, border, margin)
-		style.draw_center = draw_center
-		style.set_border_width_all(border_width)
-		_style_cache[key] = style
-	return _style_cache[key]
-
-
-static func _set_style(control: Control, state: StringName, style: StyleBox) -> void:
-	if control.has_theme_stylebox_override(state) and control.get_theme_stylebox(state) == style:
-		return
-	control.add_theme_stylebox_override(state, style)
-
-
-func _button_style(color: Color, border: Color = SLOT_BORDER, margin: int = 4) -> StyleBoxFlat:
+## 횟수 배지 면. 8px 숫자를 받치는 1px 네모라 이미 도트 격자에 맞아 그림을 쓰지 않는다(#980).
+func _badge_style() -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = border
+	style.bg_color = HOTKEY_OUTLINE_COLOR
+	style.border_color = SLOT_BORDER
 	style.set_border_width_all(1)
-	style.content_margin_left = margin
-	style.content_margin_right = margin
+	style.content_margin_left = 1
+	style.content_margin_right = 1
+	style.content_margin_top = 0
+	style.content_margin_bottom = 0
 	return style

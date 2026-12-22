@@ -2,18 +2,18 @@
   "issue": "https://github.com/minjunkim-labs/BGLike/issues/635",
   "generator": {
     "tool": "draw_status_effects.py",
-    "mode": "pixels placed by code; no generative model, no input image, no external effect pack. pixelfx (MIT) was compared and not used (docs/design/pixel-art.md, \uc0c1\ud0dc \uc774\uc0c1 \ud6a8\uacfc \uc808)",
-    "date": "2026-11-18",
+    "mode": "pixels placed by code; no generative model, no input image, no external effect pack. pixelfx (MIT) was compared and not used (docs/design/pixel-art.md, 상태 이상 효과 절)",
+    "date": "2026-11-18 (stun); 2026-12-22 (burn, poison, fallen, ignite, glows, #1045)",
     "command": "python3 scenes/combat/art/sources/effects/draw_status_effects.py scenes/combat/art/effects"
   },
   "spec": {
     "display_scale": 0.5,
-    "fps": 12,
+    "fps": "12 for stun; 24 for burn, poison, fallen, ignite (#1045)",
     "loop": false,
     "margin": 2,
-    "alpha": "0 or 255 only",
+    "alpha": "0 or 255 only in effect frames; glow frames use one colour with stepped soft alpha and are drawn with additive blending (#1045)",
     "filter": "nearest; no resampling after drawing",
-    "palette_source": "draw_skill_effects.py (outline, white, brass, light, red, steel, green)"
+    "palette_source": "stun: draw_skill_effects.py; burn, poison, fallen, ignite: shared 32-colour unit palette (palettes/unit_palette.hex)"
   },
   "effects": {
     "stun": {
@@ -74,42 +74,63 @@
           14
         ],
         [
-          174,
-          76,
-          46
+          160,
+          106,
+          48
         ],
         [
-          200,
-          110,
-          66
+          190,
+          90,
+          100
         ],
         [
-          245,
-          205,
-          140
+          229,
+          169,
+          82
         ],
         [
           242,
           233,
           216
+        ],
+        [
+          255,
+          229,
+          154
         ]
       ],
       "frames": [
         {
           "file": "burn/000.png",
-          "brief": "Three small flames low on the body."
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 1 of 8); sparks rise."
         },
         {
           "file": "burn/001.png",
-          "brief": "Middle flame drops, side flames rise; a spark lifts."
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 2 of 8); sparks rise."
         },
         {
           "file": "burn/002.png",
-          "brief": "Middle flame is tallest; spark lifts higher."
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 3 of 8); sparks rise."
         },
         {
           "file": "burn/003.png",
-          "brief": "Flames shorten and flicker back down."
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 4 of 8); sparks rise."
+        },
+        {
+          "file": "burn/004.png",
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 5 of 8); sparks rise."
+        },
+        {
+          "file": "burn/005.png",
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 6 of 8); sparks rise."
+        },
+        {
+          "file": "burn/006.png",
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 7 of 8); sparks rise."
+        },
+        {
+          "file": "burn/007.png",
+          "brief": "Five orange-amber flame tongues lick up the body and flicker (step 8 of 8); sparks rise."
         }
       ]
     },
@@ -125,42 +146,63 @@
           14
         ],
         [
-          60,
-          128,
-          72
+          94,
+          64,
+          104
         ],
         [
-          112,
-          199,
-          109
+          94,
+          114,
+          49
         ],
         [
-          176,
-          230,
-          150
+          143,
+          141,
+          66
         ],
         [
-          242,
-          233,
-          216
+          158,
+          240,
+          230
+        ],
+        [
+          226,
+          208,
+          160
         ]
       ],
       "frames": [
         {
           "file": "poison/000.png",
-          "brief": "Dark puddle ring at the feet and four green bubbles."
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 1 of 8), popping over the head."
         },
         {
           "file": "poison/001.png",
-          "brief": "Bubbles rise one step."
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 2 of 8), popping over the head."
         },
         {
           "file": "poison/002.png",
-          "brief": "Bubbles rise higher."
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 3 of 8), popping over the head."
         },
         {
           "file": "poison/003.png",
-          "brief": "Puddle gone; bubbles shrink as they leave the head."
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 4 of 8), popping over the head."
+        },
+        {
+          "file": "poison/004.png",
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 5 of 8), popping over the head."
+        },
+        {
+          "file": "poison/005.png",
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 6 of 8), popping over the head."
+        },
+        {
+          "file": "poison/006.png",
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 7 of 8), popping over the head."
+        },
+        {
+          "file": "poison/007.png",
+          "brief": "Purple-olive puddle at the feet; hollow bubbles rise and sway (step 8 of 8), popping over the head."
         }
       ]
     },
@@ -176,14 +218,19 @@
           14
         ],
         [
-          133,
-          115,
-          108
+          104,
+          94,
+          98
         ],
         [
-          197,
-          178,
-          159
+          150,
+          140,
+          121
+        ],
+        [
+          226,
+          208,
+          160
         ],
         [
           242,
@@ -194,15 +241,35 @@
       "frames": [
         {
           "file": "fallen/000.png",
-          "brief": "Small puffs of dust and white flecks burst at the feet."
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 1 of 8)."
         },
         {
           "file": "fallen/001.png",
-          "brief": "Dust puffs spread sideways."
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 2 of 8)."
         },
         {
           "file": "fallen/002.png",
-          "brief": "Dust spreads wide and thins out."
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 3 of 8)."
+        },
+        {
+          "file": "fallen/003.png",
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 4 of 8)."
+        },
+        {
+          "file": "fallen/004.png",
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 5 of 8)."
+        },
+        {
+          "file": "fallen/005.png",
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 6 of 8)."
+        },
+        {
+          "file": "fallen/006.png",
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 7 of 8)."
+        },
+        {
+          "file": "fallen/007.png",
+          "brief": "Big shaded dust puffs roll sideways from the feet and shrink (step 8 of 8)."
         }
       ]
     },
@@ -218,14 +285,14 @@
           14
         ],
         [
-          174,
-          76,
-          46
+          122,
+          48,
+          64
         ],
         [
-          200,
-          110,
-          66
+          190,
+          90,
+          100
         ],
         [
           229,
@@ -233,33 +300,118 @@
           82
         ],
         [
-          245,
-          205,
-          140
-        ],
-        [
           242,
           233,
           216
+        ],
+        [
+          255,
+          229,
+          154
         ]
       ],
       "frames": [
         {
           "file": "ignite/000.png",
-          "brief": "Low fire base on the oil tile with a white core."
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 1 of 8)."
         },
         {
           "file": "ignite/001.png",
-          "brief": "Fire pillar climbs."
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 2 of 8)."
         },
         {
           "file": "ignite/002.png",
-          "brief": "Tall pillar with sparks rising."
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 3 of 8)."
         },
         {
           "file": "ignite/003.png",
-          "brief": "Pillar breaks into gaps; sparks drift upward."
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 4 of 8)."
+        },
+        {
+          "file": "ignite/004.png",
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 5 of 8)."
+        },
+        {
+          "file": "ignite/005.png",
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 6 of 8)."
+        },
+        {
+          "file": "ignite/006.png",
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 7 of 8)."
+        },
+        {
+          "file": "ignite/007.png",
+          "brief": "Red-orange blaze grows from the oil tile, stands, then breaks into sparks (step 8 of 8)."
         }
+      ]
+    }
+  },
+  "issue_redraw": "https://github.com/minjunkim-labs/BGLike/issues/1045",
+  "glows": {
+    "burn_glow": {
+      "canvas": [
+        64,
+        64
+      ],
+      "colour": [
+        229,
+        169,
+        82
+      ],
+      "blend": "add",
+      "frames": [
+        "burn_glow/000.png",
+        "burn_glow/001.png",
+        "burn_glow/002.png",
+        "burn_glow/003.png",
+        "burn_glow/004.png",
+        "burn_glow/005.png",
+        "burn_glow/006.png",
+        "burn_glow/007.png"
+      ]
+    },
+    "poison_glow": {
+      "canvas": [
+        64,
+        64
+      ],
+      "colour": [
+        111,
+        176,
+        168
+      ],
+      "blend": "add",
+      "frames": [
+        "poison_glow/000.png",
+        "poison_glow/001.png",
+        "poison_glow/002.png",
+        "poison_glow/003.png",
+        "poison_glow/004.png",
+        "poison_glow/005.png",
+        "poison_glow/006.png",
+        "poison_glow/007.png"
+      ]
+    },
+    "ignite_glow": {
+      "canvas": [
+        64,
+        64
+      ],
+      "colour": [
+        229,
+        169,
+        82
+      ],
+      "blend": "add",
+      "frames": [
+        "ignite_glow/000.png",
+        "ignite_glow/001.png",
+        "ignite_glow/002.png",
+        "ignite_glow/003.png",
+        "ignite_glow/004.png",
+        "ignite_glow/005.png",
+        "ignite_glow/006.png",
+        "ignite_glow/007.png"
       ]
     }
   }
