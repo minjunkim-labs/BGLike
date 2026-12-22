@@ -57,7 +57,11 @@ const FACT_ICONS: Dictionary[String, String] = {
 const NO_ROLL: Array[String] = ["aegisal", "holy_veil", "battle_cry", "second_wind", "potion", "reflex", "stealth", "jump",
 	"disengage", "rock_wall", "rock_wall_dismiss", "fissure", "rock_sled", "stone_armor", "stone_fairy"]
 ## 스킬마다 접힌 설명의 첫 문장. 규칙과 수치는 적지 않는다.
-static var INTROS: Dictionary[String, String] = {
+static var INTROS: Dictionary[String, String]:
+	get:
+		return _intros.value()
+static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	"attack": TranslationServer.tr("가까운 적을 검으로 벱니다."),
 	"sweep": TranslationServer.tr("검을 크게 휘둘러 앞의 적을 모두 벱니다."),
 	"cross_slash": TranslationServer.tr("한 적을 연달아 두 번 벱니다."),
@@ -92,23 +96,35 @@ static var INTROS: Dictionary[String, String] = {
 	"brawn": TranslationServer.tr("달아나려는 적의 발을 힘으로 묶습니다."),
 	"moving_shot": TranslationServer.tr("쏘고 나서 한 걸음 가볍게 물러납니다."),
 	"mole_feet": TranslationServer.tr("모래와 기름에 발이 걸리지 않습니다.")
-}
-static var RANGED_ATTACK_INTRO: String = TranslationServer.tr("멀리 있는 적에게 화살을 쏩니다.")
-static var SUMMON_ATTACK_INTRO: String = TranslationServer.tr("가까운 적을 온몸으로 들이받습니다.")
+})
+static var RANGED_ATTACK_INTRO: String:
+	get:
+		return TranslationServer.tr("멀리 있는 적에게 화살을 쏩니다.")
+static var SUMMON_ATTACK_INTRO: String:
+	get:
+		return TranslationServer.tr("가까운 적을 온몸으로 들이받습니다.")
 ## 아군이나 자신까지 휘말리는 스킬의 경고. 접힌 설명에도 보인다.
-static var WARNINGS: Dictionary[String, String] = {
+static var WARNINGS: Dictionary[String, String]:
+	get:
+		return _warnings.value()
+static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	"antlion": TranslationServer.tr("아군도 걸립니다."),
 	"fissure": TranslationServer.tr("아군도 밀려납니다."),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.")
-}
+})
 ## 펼친 설명에서 밑줄을 긋고 아래에 풀이를 붙이는 용어. 앞 용어의 풀이에 나온 뒤 용어도 풀이한다.
-static var TERMS: Dictionary[String, String] = {
+static var TERMS: Dictionary[String, String]:
+	get:
+		return _terms.value()
+static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝납니다."),
 	TranslationServer.tr("산만함"): TranslationServer.tr("내성굴림과 명중굴림이 불리해집니다."),
 	TranslationServer.tr("곡사"): TranslationServer.tr("높이 던져 엄폐와 막힌 길을 넘습니다."),
 	TranslationServer.tr("불리"): TranslationServer.tr("주사위를 두 번 굴려 낮은 값을 씁니다."),
 	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다.")
-}
+})
 
 
 ## 접힌 설명의 소개 문장. 소개가 없는 동작(몬스터 전용)은 빈 글이다.

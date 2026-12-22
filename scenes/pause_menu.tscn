@@ -89,6 +89,7 @@ dialog_autowrap = true
 [node name="SettingsScreen" parent="." instance=ExtResource("3_settings")]
 unique_name_in_owner = true
 layout_mode = 1
+can_change_language = false
 
 [node name="Help" parent="." instance=ExtResource("4_help")]
 unique_name_in_owner = true

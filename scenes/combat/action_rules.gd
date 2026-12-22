@@ -24,7 +24,11 @@ const EXTRA_COSTS: Dictionary[String, ExtraCost] = {
 	"jump": ExtraCost.JUMP_MOVEMENT,
 	"reflex": ExtraCost.MOVEMENT
 }
-static var NAMES: Dictionary[String, String] = {
+static var NAMES: Dictionary[String, String]:
+	get:
+		return _names.value()
+static var _names: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	"attack": TranslationServer.tr("공격"), "second_wind": TranslationServer.tr("숨 고르기"),
 	"sweep": TranslationServer.tr("휩쓸기"), "cross_slash": TranslationServer.tr("십자 베기"), "steel_charge": TranslationServer.tr("강철 돌진"),
 	"holy_veil": TranslationServer.tr("성스러운 장막"), "battle_cry": TranslationServer.tr("전투의 함성"),
@@ -41,8 +45,12 @@ static var NAMES: Dictionary[String, String] = {
 	"rock_sled": TranslationServer.tr("바위 썰매"),
 	"stone_armor": TranslationServer.tr("돌갑옷"),
 	"stone_fairy": TranslationServer.tr("돌멩이 요정")
-}
-static var EFFECTS: Dictionary[String, String] = {
+})
+static var EFFECTS: Dictionary[String, String]:
+	get:
+		return _effects.value()
+static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다.\n대상이 쓰러지면 남은 발은 사라집니다."),
 	"jump": TranslationServer.tr("1~2칸 떨어진 빈 바닥으로 점프합니다.\n높이 2까지 오를 수 있습니다.\n높이 3 이상을 내려가면 피해를 받습니다."),
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
@@ -77,19 +85,27 @@ static var EFFECTS: Dictionary[String, String] = {
 	"rock_sled": TranslationServer.tr("아군 한 명을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 자신도 고를 수 있습니다.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않습니다.\n개미지옥과 기름의 이탈 판정을 하지 않습니다.\n돌갑옷은 그대로 남습니다.\n집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,
 	"stone_armor": TranslationServer.tr("아군 한 명의 AC를 %d 올립니다. 자신도 고를 수 있습니다.\n이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다.\n밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS,
 	"stone_fairy": TranslationServer.tr("빈 땅에 아군 소환수인 돌멩이 요정을 부릅니다.\n이동과 근접 기본 공격만 합니다.\n마법사 바로 뒤 순서이고, Tab으로 조종합니다.\n전투 불능이 되거나 전투가 끝나면 사라집니다.")
-}
+})
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot", "mole_feet"]
-static var PASSIVE_NAMES: Dictionary[String, String] = {
+static var PASSIVE_NAMES: Dictionary[String, String]:
+	get:
+		return _passive_names.value()
+static var _passive_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	"phalanx": TranslationServer.tr("팔랑크스"), "brawn": TranslationServer.tr("괴력의 사내"),
 	"moving_shot": TranslationServer.tr("무빙샷"), "mole_feet": TranslationServer.tr("두더지 발")
-}
-static var PASSIVE_EFFECTS: Dictionary[String, String] = {
+})
+static var PASSIVE_EFFECTS: Dictionary[String, String]:
+	get:
+		return _passive_effects.value()
+static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	"phalanx": TranslationServer.tr("전사와 인접한 아군이 있으면 전사와 그 아군의 AC가 1 오릅니다.\n효과는 중첩되지 않습니다."),
 	"brawn": TranslationServer.tr("기회 공격이 명중하면 대상의 이동력이 바로 0이 됩니다."),
 	"moving_shot": TranslationServer.tr("이번 턴의 첫 행동 원거리 공격 뒤에 인접한 빈 칸으로 1칸 도약합니다.\n이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n빈 칸을 두 번 우클릭해 뜁니다.\n다른 일을 하면 사라집니다."),
 	"mole_feet": TranslationServer.tr("개미지옥의 이동력 반감과 이탈 판정을 받지 않습니다.\n기름 장판에서 미끄러지지 않습니다.\n개미지옥의 명중굴림 불리는 받습니다.")
-}
+})
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
 const OVERLOAD_SELF_DAMAGE: int = 2
 ## 독 중첩 하나가 대상 실제 턴 시작에 주는 피해.
@@ -122,8 +138,14 @@ static func overload_text(unit: CombatUnit) -> String:
 const GOOD_COLOR: Color = Color("70c76d")
 const BAD_COLOR: Color = Color("ff8a80")
 # 앞 글자가 수치 가감일 때만 칠한다. +0은 가감이 아니라 칠하지 않는다.
-static var _GOOD: RegEx = RegEx.create_from_string("(d\\d+ ?|AC |명중 |공격 )(\\+(?!0(?!\\d))\\d+)")  # NO_TRANSLATE: 정규식 패턴
-static var _BAD: RegEx = RegEx.create_from_string("(d\\d+ ?|AC |명중 |공격 )(-\\d+)")  # NO_TRANSLATE: 정규식 패턴
+# `명중`·`공격`은 화면 언어의 말로 찾는다.
+static var _good: LocalizedValue = LocalizedValue.new(_modifier_regex.bind("\\+(?!0(?!\\d))\\d+"))
+static var _bad: LocalizedValue = LocalizedValue.new(_modifier_regex.bind("-\\d+"))
+
+
+static func _modifier_regex(number: String) -> RegEx:
+	return RegEx.create_from_string("(d\\d+ ?|AC |%s |%s )(%s)" % [
+		TranslationServer.tr("명중"), TranslationServer.tr("공격"), number])
 
 
 ## 괄호를 태그가 아닌 글자로 쓰는 BBCode. 짝 없는 "]"도 바꿔 HoverTooltip.join_words가 태그의 끝으로 보지 않게 한다(#986).
@@ -134,8 +156,8 @@ static func escape_bbcode(text: String) -> String:
 ## 수치 가감(`힘 d20+2`, `공격 -1`)을 부호는 그대로 두고 색만 입힌 BBCode로 바꾼다.
 static func colorize(text: String) -> String:
 	var result: String = escape_bbcode(text)
-	result = _GOOD.sub(result, "$1[color=#%s]$2[/color]" % GOOD_COLOR.to_html(false), true)
-	return _BAD.sub(result, "$1[color=#%s]$2[/color]" % BAD_COLOR.to_html(false), true)
+	result = (_good.value() as RegEx).sub(result, "$1[color=#%s]$2[/color]" % GOOD_COLOR.to_html(false), true)
+	return (_bad.value() as RegEx).sub(result, "$1[color=#%s]$2[/color]" % BAD_COLOR.to_html(false), true)
 
 
 ## 동작의 조준·입력 방식. 선택 상태와 미리보기 라우팅의 단일 기준이다.

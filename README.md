@@ -11,7 +11,7 @@ Copyright © 2026 김민준, 정이건. All rights reserved.
 자체 코드와 콘텐츠에는 모든 권리를 유보합니다. 별도의 재사용 라이선스를 제공하지 않습니다.
 소스 공개는 외부의 제품 출시·판매, 수정·재배포를 허락하는 의미가 아닙니다.
 GitHub 약관에서 허용하는 열람·fork와 적용 법률의 예외는 유지됩니다.
-상세 조건은 [COPYRIGHT](COPYRIGHT.md), 외부 구성 요소와 자산의 조건은 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)를 참조합니다.
+영어 안내는 [LICENSE](LICENSE), 상세 조건은 [COPYRIGHT](COPYRIGHT.md), 외부 구성 요소와 자산의 조건은 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)를 참조합니다.
 
 ## 시작
 

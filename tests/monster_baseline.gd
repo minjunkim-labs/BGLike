@@ -7,7 +7,7 @@ extends RefCounted
 static func _novice_barbarian() -> Dictionary:
 	return {
 		"abilities": [10, 6, 4, 4, 4, 4], "defense_bonus": 0,
-		"name": TranslationServer.tr("풋내기 야만인"), "art_id": "novice_barbarian", "max_hit_points": 12,
+		"art_id": "novice_barbarian", "max_hit_points": 12,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack", "second_wind"]
@@ -17,7 +17,7 @@ static func _novice_barbarian() -> Dictionary:
 static func _novice_archer() -> Dictionary:
 	return {
 		"abilities": [4, 10, 4, 4, 4, 4], "defense_bonus": 0,
-		"name": TranslationServer.tr("풋내기 궁수"), "art_id": "novice_archer", "max_hit_points": 14,
+		"art_id": "novice_archer", "max_hit_points": 14,
 		"attack_bonus": 0, "damage_bonus": 1, "attack_range": 8,
 		"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
 		# 능력치가 아닌 연출 값이라 unit_definitions.gd와 같게 둔다(공격 그림의 화살 자리).
@@ -29,7 +29,7 @@ static func _novice_archer() -> Dictionary:
 static func _scrap_robot_1000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 2,
-		"name": TranslationServer.tr("고철로봇-1000"), "art_id": "scrap_robot_1000", "boss": true, "max_hit_points": 40,
+		"art_id": "scrap_robot_1000", "boss": true, "max_hit_points": 40,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -40,7 +40,7 @@ static func _scrap_robot_1000() -> Dictionary:
 static func _scrap_robot_2000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
-		"name": TranslationServer.tr("고철로봇-2000"), "art_id": "scrap_robot_2000", "boss": true, "max_hit_points": 45,
+		"art_id": "scrap_robot_2000", "boss": true, "max_hit_points": 45,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -51,7 +51,7 @@ static func _scrap_robot_2000() -> Dictionary:
 static func _scrap_robot_3000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
-		"name": TranslationServer.tr("고철로봇-3000"), "art_id": "scrap_robot_3000", "boss": true, "max_hit_points": 50,
+		"art_id": "scrap_robot_3000", "boss": true, "max_hit_points": 50,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -62,7 +62,7 @@ static func _scrap_robot_3000() -> Dictionary:
 static func _spiderling() -> Dictionary:
 	return {
 		"abilities": [4, 8, 4, 4, 4, 4], "defense_bonus": 0,
-		"name": TranslationServer.tr("새끼 거미"), "art_id": "spiderling", "max_hit_points": 1,
+		"art_id": "spiderling", "max_hit_points": 1,
 		"poison_immune": true, "extra_reward": false,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -73,7 +73,7 @@ static func _spiderling() -> Dictionary:
 static func _mother_spider() -> Dictionary:
 	return {
 		"abilities": [8, 6, 4, 4, 6, 8], "defense_bonus": 1,
-		"name": TranslationServer.tr("엄마 거미"), "art_id": "mother_spider", "max_hit_points": 20, "poison_immune": true,
+		"art_id": "mother_spider", "max_hit_points": 20, "poison_immune": true,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -84,7 +84,7 @@ static func _mother_spider() -> Dictionary:
 static func _fog_spider() -> Dictionary:
 	return {
 		"abilities": [6, 6, 4, 4, 4, 8], "defense_bonus": 0,
-		"name": TranslationServer.tr("독안개 거미"), "art_id": "fog_spider", "max_hit_points": 12, "poison_immune": true,
+		"art_id": "fog_spider", "max_hit_points": 12, "poison_immune": true,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,

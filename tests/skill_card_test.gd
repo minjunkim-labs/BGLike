@@ -74,6 +74,7 @@ func _run() -> void:
 		_test_cards(kind)
 	_test_values()
 	_test_party_select()
+	_test_language()
 	await _test_toggle()
 	HoverTooltip.expanded = false
 	_screen.free()
@@ -204,6 +205,41 @@ func _test_party_select() -> void:
 		icon.mouse_exited.emit()
 	HoverTooltip.expanded = false
 	party.free()
+
+
+## 언어(#900): 이미 읽은 소개·경고·용어 표도 바꾼 언어로 나오고, 되돌리면 한국어로 돌아온다.
+func _test_language() -> void:
+	var locale_before: String = TranslationServer.get_locale()
+	# 실행 환경의 언어가 이미 en이면 번역을 더하기 전에 만든 표가 남으므로 한국어에서 시작한다.
+	TranslationServer.set_locale("ko")
+	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
+	var korean: Array[String] = _antlion_texts()
+	var english: Translation = Translation.new()
+	english.locale = "en"
+	for pair: Array in [[korean[0], "Antlion Pit"], [korean[1], "Digs a sand trap."], [korean[2], "Allies are caught too."],
+			["집중", "Concentration"], [korean[3], "No other actions."], [CombatActionRules.EFFECTS["antlion"], "Starts Concentration."],
+			[CombatSkillGuide.RANGED_ATTACK_INTRO, "Shoots an arrow."]]:
+		english.add_message(pair[0], pair[1])
+	TranslationServer.add_translation(english)
+	TranslationServer.set_locale("en")
+	var shut: CombatSkillCard = _card("antlion", mage, false)
+	for words: String in ["Antlion Pit", "Digs a sand trap.", "! Allies are caught too."]:
+		_check(words in shut.shown_text(), "영어 접힌 창에 '%s'가 있음: %s" % [words, shut.shown_text()])
+	var open: CombatSkillCard = _card("antlion", mage, true)
+	_check("Starts Concentration." in open.shown_text() and "Concentration: No other actions." in open.shown_text(),
+		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())
+	_check(CombatSkillGuide.intro(archer, "attack") == "Shoots an arrow.", "원거리 기본 공격 소개도 영어")
+	TranslationServer.set_locale("ko")
+	_check(_antlion_texts() == korean and korean[0] == "개미지옥", "다시 한국어")
+	TranslationServer.remove_translation(english)
+	TranslationServer.set_locale(locale_before)
+	for node: Node in [shut, open, mage, archer]:
+		node.free()
+
+
+func _antlion_texts() -> Array[String]:
+	return [CombatActionRules.NAMES["antlion"], CombatSkillGuide.INTROS["antlion"], CombatSkillGuide.WARNINGS["antlion"], CombatSkillGuide.TERMS["집중"]]
 
 
 ## F·대상 우클릭·컨트롤러 위쪽 버튼으로 여닫고, 접을 때까지 다른 스킬에도 이어진다.
