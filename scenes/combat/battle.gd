@@ -1129,8 +1129,7 @@ func _update_turn_ui() -> void:
 		not waiting_for_start and not preparation.visible and not actions.is_over())
 	for unit: CombatUnit in units:
 		if not unit.is_moving:
-			unit.position = map.map_to_local(unit.cell)
-			unit.floor_offset_y = map.map_to_surface(unit.cell).y - unit.position.y
+			map.place_unit(unit, unit.cell)
 		unit.visible = unit.hit_points > 0
 		unit.is_selected = unit == turns.current_unit
 		unit.is_previewed = unit in preview.previewed_units

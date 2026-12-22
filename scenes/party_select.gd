@@ -14,7 +14,6 @@ const VOID_COLOR: Color = Color("0d0f14")
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOLD_COLOR: Color = Color("e5a952")
 const MAX_SHOWN_SKILLS: int = 5
-## 정비 화면 초상과 같은 대기 도트 첫 장.
 
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []

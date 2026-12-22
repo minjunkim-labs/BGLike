@@ -270,12 +270,11 @@ func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
 	unit.is_moving = true
 	var tween: Tween = create_tween().set_parallel()
 	var step_time: float = duration(MOVE_STEP_TIME)
-	var offset: float = _map.map_to_surface(cell).y - destination.y
-	unit.slide_to(tween, destination, offset, step_time)
+	_map.slide_unit(tween, unit, cell, step_time)
 	tween.tween_property(unit, "body_offset_y", -3.0, step_time / 2.0)
 	tween.tween_property(unit, "body_offset_y", 0.0, step_time / 2.0).from(-3.0).set_delay(step_time / 2.0)
 	await tween.finished
-	unit.settle(destination, offset)
+	_map.place_unit(unit, cell)
 	unit.body_offset_y = 0.0
 	unit.is_moving = false
 	if _callbacks.follow_turn_tile.is_valid():
@@ -295,12 +294,11 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	_sounds.play(&"jump")
 	unit.is_moving = true
 	var tween: Tween = create_tween().set_parallel()
-	var offset: float = _map.map_to_surface(cell).y - destination.y
-	unit.slide_to(tween, destination, offset, step_duration)
+	_map.slide_unit(tween, unit, cell, step_duration)
 	tween.tween_property(unit, "body_offset_y", apex, step_duration / 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_property(unit, "body_offset_y", 0.0, step_duration / 2.0).from(apex).set_delay(step_duration / 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await tween.finished
-	unit.settle(destination, offset)
+	_map.place_unit(unit, cell)
 	unit.body_offset_y = 0.0
 	unit.is_moving = false
 	if _callbacks.follow_turn_tile.is_valid():

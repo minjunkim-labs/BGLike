@@ -944,26 +944,6 @@ func play_attack() -> void:
 	_update_animation()
 
 
-## 한 칸을 옮기는 연출을 tween에 더한다. destination은 도착 칸의 바닥, offset은 그 칸의 floor_offset_y다.
-## 뒤 칸이 앞 칸보다 낮지 않으면 옮기는 동안 깊이 정렬 기준점을 앞 칸에 두고 그림만 옮긴다. 그래야 앞 칸의 바닥이 발을
-## 가리지 않는다. 뒤 칸이 더 낮으면 앞 칸의 벽이 유닛을 가려야 하므로 기준점도 함께 옮긴다.
-## 도착하면 부른 쪽이 settle()로 기준점을 도착 칸에 맞춘다.
-func slide_to(tween: Tween, destination: Vector2, offset: float, time: float) -> void:
-	var depth: float = destination.y
-	var to_back: bool = destination.y < position.y
-	if offset <= floor_offset_y if to_back else floor_offset_y <= offset:
-		depth = maxf(position.y, destination.y)
-		floor_offset_y += position.y - depth
-		position.y = depth
-	tween.tween_property(self, "position", Vector2(destination.x, depth), time)
-	tween.tween_property(self, "floor_offset_y", destination.y + offset - depth, time)
-
-
-func settle(destination: Vector2, offset: float) -> void:
-	position = destination
-	floor_offset_y = offset
-
-
 func face_toward(destination: Vector2) -> void:
 	if absf(destination.x - position.x) > 0.5:
 		facing_left = destination.x < position.x

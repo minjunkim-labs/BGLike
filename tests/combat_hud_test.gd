@@ -1035,26 +1035,41 @@ func _check_portrait_center(unit_id: String) -> void:
 		_check(absf(off.y) <= 1.0 and absf(off.x) <= 4.0, "초상 칸의 가운데: %s %s" % [unit_id, off])
 
 
-## 옮기는 동안 앞 칸의 바닥이 발을 가리지 않게 깊이 기준점은 앞 칸에 있고, 그림은 두 칸 사이를 지난다.
-## 뒤 칸이 더 낮으면 앞 칸의 벽이 유닛을 가려야 하므로 기준점도 함께 옮긴다.
+## 옮기는 동안 앞 칸의 바닥이 발을 가리지 않게 깊이 기준점은 앞 칸에 있고, 그림은 두 칸 사이를 지난다(CombatMap.slide_unit).
+## 앞쪽에 뒤 칸보다 높은 칸이나 사물이 있으면 그것이 유닛을 가려야 하므로 기준점도 함께 옮긴다.
 func _test_step_depth() -> void:
+	var map: CombatMap = battle.map
+	var grid: CombatGrid = actions.grid
 	var unit: CombatUnit = units[0]
-	var home: Vector2 = unit.position
-	var offset: float = unit.floor_offset_y
-	for step: Array in [[-8.0, 0.0, true], [8.0, 0.0, true], [-8.0, -8.0, true], [-8.0, 8.0, false],
-		[8.0, 8.0, true], [8.0, -8.0, false]]:
-		unit.settle(Vector2(100, 100), 0.0)
-		var destination: Vector2 = Vector2(116, 100.0 + (step[0] as float))
+	var heights: Dictionary[Vector2i, int] = grid.heights.duplicate()
+	var from: Vector2i = Vector2i(4, 4)
+	# [도착 칸, 높이를 바꿀 칸, 높이, 기준점을 앞 칸에 두는지]
+	for step: Array in [
+		[Vector2i(4, 3), from, 0, true], [Vector2i(4, 5), from, 0, true],
+		[Vector2i(4, 3), Vector2i(4, 3), 1, true], [Vector2i(4, 3), from, 1, false],
+		[Vector2i(4, 5), from, 1, true], [Vector2i(4, 5), Vector2i(4, 5), 1, false],
+		[Vector2i(4, 3), Vector2i(5, 3), 1, false], [Vector2i(4, 5), Vector2i(5, 4), 1, false],
+	]:
+		for y: int in range(2, 7):
+			for x: int in range(2, 7):
+				grid.heights[Vector2i(x, y)] = 0
+		grid.heights[step[1]] = step[2]
+		map.place_unit(unit, from)
+		var start: Vector2 = map.map_to_surface(from)
+		var end: Vector2 = map.map_to_surface(step[0])
 		var tween: Tween = create_tween().set_parallel()
 		tween.pause()
-		unit.slide_to(tween, destination, step[1], 1.0)
-		_check(is_equal_approx(unit.position.y + unit.floor_offset_y, 100.0), "옮기기 시작할 때 그림이 튀지 않음: %s" % [step])
+		map.slide_unit(tween, unit, step[0], 1.0)
+		_check(is_equal_approx(unit.position.y + unit.floor_offset_y, start.y), "옮기기 시작할 때 그림이 튀지 않음: %s" % [step])
 		tween.custom_step(0.5)
-		_check(unit.position.is_equal_approx(Vector2(108, maxf(100.0, destination.y) if step[2] else 100.0 + (step[0] as float) / 2.0))
-			and is_equal_approx(unit.position.y + unit.floor_offset_y, 100.0 + ((step[0] as float) + (step[1] as float)) / 2.0),
-			"옮기는 중 깊이 기준점과 그림 자리: %s" % [step])
+		var ground: Vector2 = map.map_to_local(from)
+		var goal: Vector2 = map.map_to_local(step[0])
+		_check(is_equal_approx(unit.position.y, maxf(ground.y, goal.y) if step[3] else (ground.y + goal.y) / 2.0)
+			and (unit.position + Vector2(0, unit.floor_offset_y)).is_equal_approx((start + end) / 2.0),
+			"옮기는 중 깊이 기준점과 그림 자리: %s %s" % [step, unit.position])
 		tween.kill()
-	unit.settle(home, offset)
+	grid.heights.assign(heights)
+	map.place_unit(unit, unit.cell)
 
 
 ## 패시브 아이콘(#517): 32px 원본이 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
@@ -5687,7 +5702,7 @@ func _test_skills_panel_clear_of_units() -> void:
 				if stage_index == 7 and not unit.is_ally and unit.cell == Vector2i(10, 10):
 					saw_3_2_barbarian = true
 				var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
-				var unit_rect: Rect2 = Rect2(foot - Vector2(16, 28) * camera.zoom, Vector2(32, 32) * camera.zoom)
+				var unit_rect: Rect2 = Rect2(foot - CombatUnit.SPRITE_PIVOT * CombatUnit.SPRITE_SCALE * camera.zoom, Vector2(32, 32) * camera.zoom)
 				_check(not skills_rect.intersects(unit_rect),
 					"%s 스테이지 %d: 스킬 패널 %s가 %s %s(%s)를 가리지 않음" % [
 						size, stage_index, skills_rect, unit.get_display_name(), unit.cell, unit_rect])

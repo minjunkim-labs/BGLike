@@ -560,7 +560,7 @@
 
 ### 그래픽 높이·크기별 타일 위 기준점
 
-깊이 정렬 원점(`position`)은 높이를 빼기 전 바닥 칸 중심(`map_to_local(cell)`)에 두고, 그림만 칸 윗면 높이(`map_to_surface(cell)` / `floor_offset_y`)와 아래 발 오프셋(`CombatMap.ART_FOOT_OFFSETS`)만큼 옮긴다. 모든 요소의 그림 아래 끝이 자기 점유 마름모의 앞쪽 변을 넘지 않도록 값을 정해 뒤 요소가 앞 요소를 덮지 않게 한다.
+깊이 정렬 원점(`position`)은 높이를 빼기 전 바닥 칸 중심(`map_to_local(cell)`)에 두고(옮기는 동안의 예외는 [프레임과 피벗](../pixel-art.md#프레임과-피벗)), 그림만 칸 윗면 높이(`map_to_surface(cell)` / `floor_offset_y`)와 아래 발 오프셋(`CombatMap.ART_FOOT_OFFSETS`)만큼 옮긴다. 모든 요소의 그림 아래 끝이 자기 점유 마름모의 앞쪽 변을 넘지 않도록 값을 정해 뒤 요소가 앞 요소를 덮지 않게 한다.
 
 | 종류 | 원본 크기 (논리 크기) | 바닥 점유 | 타일 윗면 중심 기준 `foot` (논리 px) | 비고 |
 | --- | --- | --- | --- | --- |
