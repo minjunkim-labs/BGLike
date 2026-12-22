@@ -62,7 +62,7 @@ func build(map: CombatMap, size: Vector2i, act: int) -> void:
 			var outside: Vector2i = Vector2i(maxi(-x, x - size.x + 1), maxi(-y, y - size.y + 1))
 			var away: int = maxi(outside.x, outside.y)
 			var wet: bool = away > 1 and noise.get_noise_2d(x, y) > WATER_LEVELS[act - 1]
-			ground.set_cell(cell, 0, Vector2i((CombatMap.WATER_COLUMN if wet else 0) + posmod(x + y, 2), 0))
+			ground.set_cell(cell, 0, Vector2i(CombatMap.ground_column(CombatMap.WATER_COLUMN if wet else CombatMap.GRASS_COLUMN, cell), 0))
 			var front: bool = x >= size.x or y >= size.y
 			if wet or away < (CLEAR_FRONT if front else CLEAR_BEHIND):
 				continue

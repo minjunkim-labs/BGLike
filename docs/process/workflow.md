@@ -140,7 +140,7 @@ ChatGPT·Codex Cloud 계정 설정과 서비스의 저장소 목록 탐색은 �
 PR과 미해결 리뷰 대화 해결을 요구합니다. 기준선 기대값은 최신 기준 브랜치 요구(`strict`)를 끕니다. 머지 큐가 최신 main과 합친 결과로 필수 CI를 다시 돌립니다.
 2026-10-04 사용자 요청으로 필수 승인 수를 1명에서 0명으로 변경하고 GitHub API로 확인했습니다. 동료 승인과 코드 소유자 승인은 필수가 아닙니다.
 필수 상태 검사는 판정 job `ci` 하나입니다. 문서 전용 smoke skipped는 정상입니다.
-`ci`는 policy·scope·baseline·smoke의 결과를 모아 판정합니다([CI 구성](ci/ci.md)). 서버 적용 여부는 repo-baseline의 `apply_github_settings.py` 읽기 결과로 확인합니다.
+`ci`는 policy·scope·baseline·smoke·export의 결과를 모아 판정합니다([CI 구성](ci/ci.md)). 서버 적용 여부는 repo-baseline의 `apply_github_settings.py` 읽기 결과로 확인합니다.
 `.github/repository-settings.json`의 필수 체크 기대값은 `ci`입니다(App 15368, `strict` false). 그 파일은 GitHub branch protection을 바꾸지 않습니다.
 서버의 필수 승인 수는 0입니다. 병합은 머지 큐(`merge-queue` ruleset, SQUASH)로 하고 `Allow auto-merge`는 끕니다(기대값 `false`).
 관리자에게도 규칙을 적용합니다. 선형 이력을 요구하며 강제 push와 main 삭제를 금지합니다.

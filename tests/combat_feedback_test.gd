@@ -328,6 +328,8 @@ func _test_crowded_feedback() -> void:
 	battle.call("_update_turn_ui")
 	_check(turns.current_unit == attacker and attacker.kind == CombatUnit.Kind.SPIDERLING
 		and archer.kind == CombatUnit.Kind.ARCHER, "밀집 팝업 전제조건: 새끼 거미 차례, 궁수 대상")
+	# 2배 화면(#1119)에서도 위쪽 HUD와 떨어지게 화면을 위로 옮겨 유닛을 아래에 둔다.
+	(battle.get("camera") as CombatCamera).pan(Vector2(0, -60))
 	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
 	var placed: Array[Dictionary] = []
 	var recorded: Array[int] = []
@@ -1258,8 +1260,10 @@ func _monitor() -> void:
 				var status_pair: String = "%s / %s 상태 아이콘" % [popup.text, unit.get_display_name()]
 				if rect.grow(2).intersects(status_rect) and status_pair not in collisions:
 					collisions.append(status_pair)
-			for panel: String in ["Round", "Progress", "OrderScroll", "UnitDetails", "Skills", "CombatLog", "EndTurn"]:
+			for panel: String in ["Round", "Progress", "OrderScroll", "UnitDetails/UnitPanel", "UnitDetails/AttackPreview", "Skills", "CombatLog", "EndTurn"]:
 				var control: Control = hud.get_node(panel) as Control
+				if control is Label and (not control.is_visible_in_tree() or (control as Label).text.is_empty()):
+					continue
 				var blocked: String = "%s / HUD %s" % [popup.text, panel]
 				if rect.grow(2).intersects(control.get_global_rect()) and blocked not in collisions:
 					collisions.append(blocked)

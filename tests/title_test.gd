@@ -363,11 +363,11 @@ func _check_settings(title: TitleScreen) -> void:
 	await _tap(_joypad(JOY_BUTTON_A))
 	_check(settings.fullscreen_box.button_pressed and GameSettings.fullscreen(), "컨트롤러 A로 전체 화면을 켜고 파일에 씀")
 	await _tap(_action("ui_down"))
-	_check(settings.fill_box.has_focus() and not settings.fill_box.button_pressed, "아래로 화면 맞춤 칸, 처음은 끔")
+	_check(settings.fill_box.has_focus() and settings.fill_box.button_pressed, "아래로 화면 맞춤 칸, 처음은 켬")
 	await _tap(_action("ui_accept"))
-	_check(settings.fill_box.button_pressed and GameSettings.fill_screen()
-		and root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL,
-		"Enter로 꽉 채우기를 켜고 파일에 쓰고 적용")
+	_check(not settings.fill_box.button_pressed and not GameSettings.fill_screen()
+		and root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_INTEGER,
+		"Enter로 꽉 채우기를 끄고 파일에 쓰고 적용")
 	await _tap(_action("ui_down"))
 	_check(settings.shake_box.has_focus() and settings.shake_box.button_pressed, "아래로 화면 흔들림 칸, 처음은 켬")
 	await _tap(_action("ui_accept"))
@@ -382,7 +382,7 @@ func _check_settings(title: TitleScreen) -> void:
 	# 다시 열면 저장한 값을 보이고, Esc로 닫는다.
 	await _tap(_action("ui_accept"))
 	_check(settings.visible and settings.volume_slider.value == 10 and settings.fullscreen_box.button_pressed
-		and settings.fill_box.button_pressed and not settings.shake_box.button_pressed, "다시 열면 저장한 값")
+		and not settings.fill_box.button_pressed and not settings.shake_box.button_pressed, "다시 열면 저장한 값")
 	_check(settings.bgm_slider.value == 70 and settings.sfx_slider.value == 10
 		and settings.bgm_label.text == "70%" and settings.sfx_label.text == "10%", "다시 열면 저장한 배경음·효과음 음량")
 	await _tap(_action("ui_cancel"))
@@ -480,13 +480,13 @@ func _check_language() -> void:
 
 ## 새 게임은 설정 파일을 지우지 않는다. 게임을 다시 켠 것처럼 타이틀을 새로 열면 저장한 설정을 적용한다.
 func _check_settings_kept() -> void:
-	_check(GameSettings.volume() == 10 and GameSettings.fullscreen() and GameSettings.fill_screen()
+	_check(GameSettings.volume() == 10 and GameSettings.fullscreen() and not GameSettings.fill_screen()
 		and GameSettings.volume(GameSettings.BUS_BGM) == 70 and GameSettings.volume(GameSettings.BUS_SFX) == 10,
 		"새 게임 뒤에도 설정 유지")
 	AudioServer.set_bus_volume_linear(0, 1.0)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(GameSettings.BUS_BGM), 1.0)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(GameSettings.BUS_SFX), 1.0)
-	GameSettings.apply_screen_fit(root, false)  # 저장한 값(켬)을 새 타이틀이 적용하는지 보려고 되돌린다.
+	GameSettings.apply_screen_fit(root, true)  # 저장한 값(끔)을 새 타이틀이 적용하는지 보려고 되돌린다.
 	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
 	root.add_child(title)
 	await process_frame
@@ -494,14 +494,14 @@ func _check_settings_kept() -> void:
 	_check(is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(GameSettings.BUS_BGM)), 0.7)
 		and is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(GameSettings.BUS_SFX)), 0.1),
 		"다시 시작하면 저장한 배경음 70%·효과음 10%를 적용")
-	_check(root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL, "다시 시작하면 저장한 화면 맞춤을 적용")
+	_check(root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_INTEGER, "다시 시작하면 저장한 화면 맞춤을 적용")
 	_check(title.settings_button.visible, "다시 시작한 타이틀에서도 설정을 엶")
 	title.queue_free()
 	# 화면이 있는 실행(화면 밖 Docker 등)에서 창이 전체 화면으로 남지 않게 되돌린다.
 	GameSettings.write("fullscreen", false)
 	GameSettings.apply_window_mode(false)
-	GameSettings.write("fill_screen", false)
-	GameSettings.apply_screen_fit(root, false)
+	GameSettings.write("fill_screen", true)
+	GameSettings.apply_screen_fit(root, true)
 	GameSettings.write("screen_shake", true)
 	GameSettings.shake_enabled = true
 	await process_frame

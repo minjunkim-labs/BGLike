@@ -20,9 +20,14 @@ MASTER_PALETTE_CAP = 64
 SOURCES = ART / "sources"
 OUTLINE = (9, 11, 14)
 TILE_ASSETS = ("terrain/floor_tiles", "terrain/wall", "terrain/antlion")
+# Overlays that code draws: checked for colour and regeneration, but they have open edges on purpose.
+OVERLAY_ASSETS = ("terrain/grass_fringe", "terrain/grass_lip")
 NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
-# A tiling ground texture is speckled; one colour on most of a tile reads as a flat field (#959 grass).
+# One colour on nearly all of a tile reads as a flat field (#959 grass).
 MAX_FLOOR_COLOUR_SHARE = 0.70
+# Drawn grass keeps a calm base on purpose: its shapes sit on the edges, so a quiet tile lies beside busy ones.
+# The 16 tiles are judged together, as the map lays them.
+MAX_GRASS_COLOUR_SHARE = 0.75
 # Neighbouring tones of one material in the master palette sit about 10-20 RGB apart, so a mean that moved
 # more than about one tone step means the palette changed the material's hue, not just its speckle.
 MAX_FLOOR_MEAN_SHIFT = 10.0
@@ -137,6 +142,12 @@ def opaque_pixels(rows: list[list[tuple[int, int, int, int]]], x0: int = 0, x1: 
     return pixels
 
 
+def first_column(variants: dict[str, int], material: str) -> int:
+    """Where a material starts in the floor atlas: the materials stand in manifest order."""
+    names = list(variants)
+    return sum(variants[name] for name in names[:names.index(material)])
+
+
 class NormalizeTerrainTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -155,17 +166,17 @@ class NormalizeTerrainTest(unittest.TestCase):
 
     def test_floor_tiles_dimensions_luma_and_distinctness(self) -> None:
         width, height, rows = read_rgba_png(ART / "terrain/floor_tiles.png")
-        self.assertEqual((width, height), (512, 32))
+        self.assertEqual((width, height), (sum(self.manifest["normalization"]["variants"].values()) * 64, 32))
         material_order = self.manifest["normalization"]["material_order"]
         variants = self.manifest["normalization"]["variants"]
         self.assertEqual(material_order, ["grass", "path", "stone", "water"])
-        self.assertEqual(variants, 2)
+        self.assertEqual(list(variants), material_order)
         max_luma = self.manifest["normalization"]["dark_tone"]["max_terrain_mean_luma"]
         mean_rgb_by_kind: dict[str, tuple[float, float, float]] = {}
-        for kind_index, name in enumerate(material_order):
+        for name in material_order:
             kind_pixels = []
-            for variant in range(variants):
-                x0 = (kind_index * variants + variant) * 64
+            for variant in range(variants[name]):
+                x0 = (first_column(variants, name) + variant) * 64
                 tile_pixels = opaque_pixels(rows, x0, x0 + 64)
                 self.assertGreater(len(tile_pixels), 0, f"{name}[{variant}] has no opaque pixels")
                 mean_luma = sum(rec601_luma(r, g, b) for r, g, b, _ in tile_pixels) / len(tile_pixels)
@@ -238,9 +249,9 @@ class NormalizeTerrainTest(unittest.TestCase):
             sum(b for _, _, b, _ in pixels) / (len(pixels) * 255.0),
         )
         _, _, floor_rows = read_rgba_png(ART / "terrain/floor_tiles.png")
-        path_index = self.manifest["normalization"]["material_order"].index("path")
         variants = self.manifest["normalization"]["variants"]
-        path_pixels = opaque_pixels(floor_rows, path_index * variants * 64, (path_index + 1) * variants * 64)
+        path_column = first_column(variants, "path")
+        path_pixels = opaque_pixels(floor_rows, path_column * 64, (path_column + variants["path"]) * 64)
         path_rgb = (
             sum(r for r, _, _, _ in path_pixels) / (len(path_pixels) * 255.0),
             sum(g for _, g, _, _ in path_pixels) / (len(path_pixels) * 255.0),
@@ -270,7 +281,7 @@ class TerrainPixelRulesTest(unittest.TestCase):
         cls.rules = cls.manifest["normalization"]["resampling"]
         cls.palette = {tuple(int(value[i:i + 2], 16) for i in (1, 3, 5)) for value in cls.rules["master_palette"]}
         cls.assets = {name: read_rgba_png(ART / f"{name}.png")[2]
-                      for name in TILE_ASSETS + tuple(f"props/{item['id']}" for item in cls.manifest["props"])}
+                      for name in TILE_ASSETS + OVERLAY_ASSETS + tuple(f"props/{item['id']}" for item in cls.manifest["props"])}
 
     def test_master_palette_stays_under_the_cap_with_the_outline(self) -> None:
         self.assertEqual(len(self.rules["master_palette"]), len(self.palette))
@@ -291,13 +302,16 @@ class TerrainPixelRulesTest(unittest.TestCase):
             for x, y in silhouette_edge(rows):
                 self.assertEqual(rows[y][x][:3], OUTLINE, f"silhouette edge ({x},{y}) of {name}")
 
-    def test_floor_tiles_keep_their_speckle(self) -> None:
+    def test_no_floor_material_is_a_flat_field(self) -> None:
+        def share(first: int, count: int) -> float:
+            pixels = [pixel[:3] for pixel in opaque_pixels(rows, first * 64, (first + count) * 64)]
+            return max(pixels.count(colour) for colour in set(pixels)) / len(pixels)
+
         rows = self.assets["terrain/floor_tiles"]
-        for tile, x0 in enumerate(range(0, len(rows[0]), 64)):
-            pixels = [pixel[:3] for pixel in opaque_pixels(rows, x0, x0 + 64)]
-            share = max(pixels.count(colour) for colour in set(pixels)) / len(pixels)
-            name = self.manifest["normalization"]["material_order"][tile // 2]
-            self.assertLessEqual(share, MAX_FLOOR_COLOUR_SHARE, f"{name}[{tile % 2}] is {share:.0%} one colour")
+        variants = self.manifest["normalization"]["variants"]
+        self.assertLessEqual(share(0, variants["grass"]), MAX_GRASS_COLOUR_SHARE, "grass")
+        for tile in range(variants["grass"], sum(variants.values())):
+            self.assertLessEqual(share(tile, 1), MAX_FLOOR_COLOUR_SHARE, f"floor tile {tile}")
 
     def test_tiles_have_no_outline_on_their_edges(self) -> None:
         width = 64
@@ -312,7 +326,7 @@ class TerrainPixelRulesTest(unittest.TestCase):
 @unittest.skipUnless(importlib.util.find_spec("PIL"), "The asset generator requires Pillow")
 class NormalizeTerrainGeneratorTest(unittest.TestCase):
     def test_regeneration_matches_the_committed_assets(self) -> None:
-        outputs = [f"{name}.png" for name in TILE_ASSETS] + [
+        outputs = [f"{name}.png" for name in TILE_ASSETS + OVERLAY_ASSETS] + [
             f"props/{item['id']}.png" for item in json.loads(MANIFEST.read_text(encoding="utf-8"))["props"]]
         with tempfile.TemporaryDirectory() as directory:
             for run in ("first", "second"):
@@ -325,20 +339,21 @@ class NormalizeTerrainGeneratorTest(unittest.TestCase):
                 self.assertEqual(first, (ART / name).read_bytes(), f"committed asset differs from regeneration: {name}")
 
     def test_floor_materials_keep_their_mean_colour(self) -> None:
-        """Each floor tile stays near the same tile made by the plain Nearest shrink and dark tone, without a palette."""
+        """A floor tile from a source picture stays near the plain Nearest shrink and dark tone, without a palette."""
         sys.path.insert(0, str(SOURCES))
         try:
             from normalize_terrain import apply_dark_tone, diamond, resample_texture
         finally:
             sys.path.remove(str(SOURCES))
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        sources = {item["id"]: item["source_path"] for item in manifest["materials"]}
+        sources = {item["id"]: item["source_path"] for item in manifest["materials"] if "source_path" in item}
         tone = manifest["normalization"]["dark_tone"]["terrain"]
         _, _, rows = read_rgba_png(ART / "terrain/floor_tiles.png")
-        for kind, name in enumerate(manifest["normalization"]["material_order"]):
+        variants = manifest["normalization"]["variants"]
+        for name in [name for name in variants if name in sources]:
             plain = apply_dark_tone(resample_texture(SOURCES / sources[name]), tone)
-            for variant in range(manifest["normalization"]["variants"]):
-                x0 = (kind * 2 + variant) * 64
+            for variant in range(variants[name]):
+                x0 = (first_column(variants, name) + variant) * 64
                 final = opaque_pixels(rows, x0, x0 + 64)
                 reference = [pixel for pixel in diamond(plain, variant * 16).getdata() if pixel[3]]
                 means = [[sum(pixel[i] for pixel in group) / len(group) for i in range(3)] for group in (final, reference)]
