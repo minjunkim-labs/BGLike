@@ -5,8 +5,8 @@ extends Camera2D
 
 ## 확대 단계. 1.5배에서도 칸 끝이 화면 픽셀 경계에 남는다. 칸 끝의 맵 좌표가 모두 짝수라 1.5를 곱해도 정수다(docs/adr/0002, #1102).
 const ZOOMS: Array[float] = [1.0, 1.5, 2.0, 3.0, 4.0]
-## 전투를 열 때와 C로 되돌릴 때의 배율(#1102).
-const START_ZOOM: float = 1.5
+## 전투를 열 때와 C로 되돌릴 때의 배율(#1119).
+const START_ZOOM: float = 2.0
 ## 맵 기준점 F를 화면 가운데에서 위로 20 논리px에 둔다(#555, #618). 확대해도 화면에서 같은 거리다.
 const FOCUS_OFFSET: Vector2 = Vector2(0, 20)
 ## WASD 이동 속도(논리 화면 px/초).
@@ -22,8 +22,15 @@ const SAFE_TOP: float = 75.0
 const SAFE_TOP_ZOOMED: float = 28.0
 const SAFE_BOTTOM: float = 55.0
 const SAFE_BOTTOM_ZOOMED: float = 12.0
-## 유닛이 이미 안전 영역 안이고 옮길 거리가 이보다 짧으면 그대로 둔다(논리 화면 px). 턴마다 화면이 조금씩 흔들리지 않게 한다.
-const FRAME_SLACK: float = 24.0
+## 상대편 유닛이 보이는 영역(#1119)이 화면 끝에서 떨어진 거리. 뜻은 SAFE_*와 같고, 몸이 HUD 밖에 보이는 만큼만 잡아 더 넓다.
+const SEEN_SIDE_ZOOMED: float = 24.0
+const SEEN_TOP: float = 62.0
+const SEEN_TOP_ZOOMED: float = 24.0
+const SEEN_BOTTOM: float = 44.0
+const SEEN_BOTTOM_ZOOMED: float = 8.0
+## 유닛이 이미 안전 영역 안이고 옮길 거리가 이보다 짧으면 그대로 둔다(논리 화면 px, 2배에서 칸 하나 반).
+## 턴마다 화면이 조금씩 흔들리지 않게 한다. 옮기면 상대편이 더 보일 때는 옮긴다(#1119).
+const FRAME_SLACK: float = 96.0
 ## 턴이 넘어올 때 행동 유닛이 보이는 자리로 옮기는 게임 시간(초). 전체 속도 계수(`PRESENTATION_SPEED`)를 적용하지 않는다(#516 2절).
 const TURN_FOCUS_TIME: float = 0.4
 ## 잠깐 비추기(#1044)가 한 프레임에 줄이는 최대 시간(초).
@@ -48,6 +55,8 @@ var _magnify: float = 1.0
 var _followed: CombatUnit
 ## 따라가는 턴의 순환 번호. 혼자인 유닛은 다음 순환에도 같은 유닛으로 턴을 받으므로 유닛과 함께 본다.
 var _followed_round: int = 0
+## 턴이 시작될 때 상대편 유닛이 선 자리(맵 좌표). 그 턴 동안 바꾸지 않아 상대가 움직여도 화면이 다시 흔들리지 않는다(#1119).
+var _rivals: Array[Vector2] = []
 ## 플레이어가 화면을 직접 움직였다. 그 유닛의 턴이 끝날 때까지 따라잡기(2)를 끈다.
 var _hand_moved: bool = false
 ## 턴 이동(1)의 진행. 시작 화면 기준점·끝 목표·처음 목표 점(바뀌면 유닛이 움직이기 시작한 것)·지난 시간.
@@ -74,6 +83,7 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 	_last_cell = Vector2(map_size - Vector2i.ONE)
 	_dragging = false
 	_followed = null
+	_rivals.clear()
 	_hand_moved = false
 	_stop_following()
 	_glance_left = 0.0
@@ -123,11 +133,16 @@ func zoom_at(screen_point: Vector2, step: int) -> void:
 ## 따라갈 행동 유닛과 그 턴의 순환 번호(`CombatTurns.round_number`)를 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 새로 시작한다:
 ## 손 조작 표시를 지우고, 화면이 유닛을 담는 자리(`_framed_focus`)와 다르면 턴 이동(1)을 연다.
 ## null(전투 시작 전·전투 끝·전투 불능)이면 따라가지 않고 진행 중인 따라가기도 멈춘다.
-func follow_turn(unit: CombatUnit, round_number: int) -> void:
+## units에서 살아 있는 상대편을 골라 가까운 순서로 화면에 함께 담는다(#1119).
+func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] = []) -> void:
 	if unit == _followed and round_number == _followed_round:
 		return
 	_followed = unit
 	_followed_round = round_number
+	_rivals.clear()
+	for other: CombatUnit in units:
+		if unit != null and other.is_ally != unit.is_ally and other.hit_points > 0:
+			_rivals.append(_surface_point(other))
 	_hand_moved = false
 	if _glance_left > 0.0:
 		if unit == null:
@@ -190,6 +205,11 @@ func shake_offset() -> Vector2i:
 ## 턴 이동(1)이 진행 중인지. 적 턴의 첫 행동 전 멈춤이 이것을 기다린다.
 func is_turning() -> bool:
 	return _turning
+
+
+## 진행 중인 턴 이동(1)이 끝날 때까지 화면 속 맵이 옮겨 갈 거리(논리 화면 px). 없으면 0이다.
+func turn_shift() -> Vector2:
+	return (_focus - _turn_to) * zoom.x if _turning else Vector2.ZERO
 
 
 ## 따라가기를 delta(게임 시간 초)만큼 진행한다. 4배속에서는 delta가 4배라 같은 규칙이 실제로 더 빨리 돈다.
@@ -260,20 +280,27 @@ func _stop_following() -> void:
 
 ## 행동 유닛 칸 윗면 가운데 점(카메라와 같은 맵 좌표). 점프로 그림이 뜨는 높이(`body_offset_y`)는 넣지 않는다.
 func _target_point() -> Vector2:
-	return (get_parent() as Node2D).to_local(_followed.to_global(Vector2(0, _followed.floor_offset_y)))
+	return _surface_point(_followed)
+
+
+func _surface_point(unit: CombatUnit) -> Vector2:
+	return (get_parent() as Node2D).to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
 
 
 ## 지금 화면이 행동 유닛을 담는 자리에서 벗어났는지.
 func _off_frame() -> bool:
 	var point: Vector2 = _target_point()
-	var remaining: float = (_framed_focus(point) - _focus).length() * zoom.x
-	if remaining <= FRAME_SLACK and _outside_safe(point, _focus) == Vector2.ZERO:
+	var target: Vector2 = _framed_focus(point)
+	var remaining: float = (target - _focus).length() * zoom.x
+	if remaining <= FRAME_SLACK and _outside_safe(point, _focus) == Vector2.ZERO \
+			and _seen_rivals(_focus) >= _seen_rivals(target):
 		return false
 	return remaining >= FOLLOW_SNAP
 
 
-## 행동 유닛의 칸(point)을 담는 기준점(#1102). 유닛을 F에 두되 맵이 화면보다 큰 만큼만 맵 가운데에서 벗어난다.
-## 맵이 화면에 다 들어오면(1.5배의 14×14) 맵 가운데 그대로다. 그 화면에서 칸이 안전 영역을 벗어나면 벗어난 만큼 더 옮긴다.
+## 행동 유닛의 칸(point)을 담는 기준점(#1102, #1119). 유닛을 F에 두되 맵이 화면보다 큰 만큼만 맵 가운데에서 벗어난다.
+## 거기서 유닛이 안전 영역에 들 만큼 옮기고, 가까운 상대편부터 보이는 영역에 함께 들 만큼만 더 옮긴다.
+## 상대편을 담으려고 유닛이 안전 영역을 벗어나도 보이는 영역에는 남긴다. 함께 담을 수 없는 상대는 건너뛴다.
 ## 유닛을 늘 F에 두면 맵 끝의 유닛에서 화면 절반이 맵 바깥이 되고 반대쪽 적이 화면 밖으로 나간다.
 func _framed_focus(point: Vector2) -> Vector2:
 	var center: Vector2 = _map_center()
@@ -281,19 +308,53 @@ func _framed_focus(point: Vector2) -> Vector2:
 	var reach: Vector2 = (_grid.x.abs() * _last_cell.x + _grid.y.abs() * _last_cell.y) / 2.0
 	var spare: Vector2 = (reach - get_viewport_rect().size / 2.0 / zoom.x).max(Vector2.ZERO)
 	var focus: Vector2 = center + (point - center).clamp(-spare, spare)
-	return _clamp_focus(focus + _outside_safe(point, focus) / zoom.x)
+	focus += _outside_safe(point, focus) / zoom.x
+	# 행동 유닛이 보이는 영역에 드는 기준점의 범위. 상대편을 하나씩 더할 때마다 좁아진다.
+	var seen: Rect2 = _seen_area()
+	var low: Vector2 = point - seen.end / zoom.x
+	var high: Vector2 = point - seen.position / zoom.x
+	var rivals: Array[Vector2] = _rivals.duplicate()
+	rivals.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(point) < b.distance_squared_to(point))
+	for rival: Vector2 in rivals:
+		var rival_low: Vector2 = low.max(rival - seen.end / zoom.x)
+		var rival_high: Vector2 = high.min(rival - seen.position / zoom.x)
+		if rival_low.x <= rival_high.x and rival_low.y <= rival_high.y:
+			low = rival_low
+			high = rival_high
+	return _clamp_focus(focus.clamp(low, high))
+
+
+## 기준점이 focus일 때 보이는 영역에 드는 상대편 수. 경계의 반올림 오차는 1 논리 px까지 받는다.
+func _seen_rivals(focus: Vector2) -> int:
+	var seen: Rect2 = _seen_area().grow(1.0)
+	return _rivals.filter(func(rival: Vector2) -> bool: return seen.has_point((rival - focus) * zoom.x)).size()
 
 
 ## 기준점이 focus일 때 point가 안전 영역을 벗어난 거리(논리 화면 px). 안이면 0이다.
 func _outside_safe(point: Vector2, focus: Vector2) -> Vector2:
+	var safe: Rect2 = _safe_area()
+	var from_anchor: Vector2 = (point - focus) * zoom.x
+	return from_anchor - from_anchor.clamp(safe.position, safe.end)
+
+
+## 행동 유닛의 칸을 두는 안전 영역. 기준점 F가 원점인 논리 화면 px다.
+func _safe_area() -> Rect2:
+	return _area(SAFE_SIDE_ZOOMED, SAFE_TOP + SAFE_TOP_ZOOMED * zoom.x, SAFE_BOTTOM + SAFE_BOTTOM_ZOOMED * zoom.x)
+
+
+## 상대편의 칸을 담으려는 보이는 영역. 기준점 F가 원점인 논리 화면 px다.
+func _seen_area() -> Rect2:
+	return _area(SEEN_SIDE_ZOOMED, SEEN_TOP + SEEN_TOP_ZOOMED * zoom.x, SEEN_BOTTOM + SEEN_BOTTOM_ZOOMED * zoom.x)
+
+
+## 크게 확대해 영역이 뒤집히면 F에 붙인다.
+func _area(side_zoomed: float, top: float, bottom: float) -> Rect2:
 	var view: Vector2 = get_viewport_rect().size
 	var anchor: Vector2 = view / 2.0 - FOCUS_OFFSET
-	# 크게 확대해 안전 영역이 뒤집히면 F에 둔다.
-	var low: Vector2 = Vector2(SAFE_SIDE_ZOOMED * zoom.x, SAFE_TOP + SAFE_TOP_ZOOMED * zoom.x).min(anchor) - anchor
-	var high: Vector2 = Vector2(view.x - SAFE_SIDE_ZOOMED * zoom.x,
-			view.y - SAFE_BOTTOM - SAFE_BOTTOM_ZOOMED * zoom.x).max(anchor) - anchor
-	var from_anchor: Vector2 = (point - focus) * zoom.x
-	return from_anchor - from_anchor.clamp(low, high)
+	var low: Vector2 = Vector2(side_zoomed * zoom.x, top).min(anchor)
+	var high: Vector2 = Vector2(view.x - side_zoomed * zoom.x, view.y - bottom).max(anchor)
+	return Rect2(low - anchor, high - low)
 
 
 func _map_center() -> Vector2:
@@ -309,11 +370,19 @@ func _apply() -> void:
 	# 기준점이 맵 칸 범위를 벗어나지 않아 화면에 늘 맵이 남는다.
 	_focus = _clamp_focus(_focus)
 	offset = FOCUS_OFFSET / zoom.x
-	# 화면 원점을 정수 논리 px에 맞춘다. 정수 창 배율과 ZOOMS의 확대에서 칸 경계가 화면 픽셀 경계에 놓인다.
+	# 화면 원점을 화면 픽셀에 맞춘다. 정수 창 배율과 ZOOMS의 확대에서 칸 경계가 화면 픽셀 경계에 놓인다.
 	var center: Vector2 = get_viewport_rect().size / 2.0
-	# 흔들림은 정수 논리 px라 원점 정렬을 깨지 않는다.
-	position = (center - (center - (_focus + offset) * zoom.x).round() - Vector2(shake_offset())) / zoom.x - offset
+	var step: float = _origin_step()
+	var origin: Vector2 = center - (_focus + offset) * zoom.x + Vector2(shake_offset())
+	position = (center - (origin / step).round() * step) / zoom.x - offset
 	force_update_scroll()
+
+
+## 화면 원점을 맞추는 간격(논리 px). 정수 창 배율에서는 1이고, 꽉 채우기의 소수 배율에서는 실제 화면 픽셀 하나다(#1119).
+## 원점이 화면 픽셀 사이에 놓이면 맵을 옮길 때마다 도트 경계가 다르게 섞여 떨린다.
+func _origin_step() -> float:
+	var window_scale: float = get_viewport().get_stretch_transform().x.x
+	return 1.0 if is_equal_approx(window_scale, roundf(window_scale)) else 1.0 / window_scale
 
 
 func _process(delta: float) -> void:

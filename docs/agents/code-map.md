@@ -47,7 +47,8 @@
 | `scenes/combat/tutorial_overlay.gd` | `TutorialOverlay` | 튜토리얼 막·밝은 구멍·안내 창·`건너뛰기` |
 | `scenes/combat/turn_order_scroll.gd` | (컨테이너) | 턴 순서 스크롤 영역 입력 필터 |
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명 |
-| `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀·행동 유닛 따라가기 카메라 |
+| `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀·행동 유닛과 상대편 담기 카메라 |
+| `scenes/combat/edge_marks.gd` | `CombatEdgeMarks` | 화면 밖·HUD 뒤의 적을 가장자리에 알리는 표시 |
 | `scenes/combat/unit.gd` | `CombatUnit` | 유닛 종류·능력치·자원·상태·도트 애니메이션 |
 | `scenes/combat/unit_definitions.gd` | `CombatUnitDefinitions` | 아군 직업·몬스터 고정 수치·동작 |
 | `scenes/combat/enemy_ai.gd` | `CombatEnemyAi` | 적 행동 우선순위·전술 선택 |

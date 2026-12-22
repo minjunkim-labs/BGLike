@@ -84,6 +84,7 @@ var presentation: CombatPresentation
 @onready var camera: CombatCamera = $Camera
 @onready var backdrop: CombatBackdrop = $Backdrop
 @onready var hud: CombatTurnHud = $UI/TurnHud
+@onready var edge_marks: CombatEdgeMarks = $UI/EdgeMarks
 @onready var pause_menu: PauseMenu = $Pause/PauseMenu
 @onready var dice_view: CombatDiceRollView = $UI/DiceRollView
 
@@ -109,6 +110,7 @@ func _ready() -> void:
 	preparation.finished.connect(_finish_preparation)
 	preparation.changed.connect(func() -> void: _save_pending = true)
 
+	edge_marks.hud = hud
 	hud.unit_selected.connect(_on_unit_selected)
 	hud.unit_hovered.connect(_on_unit_hovered)
 	hud.end_turn_requested.connect(_end_turn)
@@ -137,6 +139,7 @@ func _ready() -> void:
 	presentation_callbacks.get_stage = func() -> CombatStage: return stages[progress.stage_index]
 	presentation_callbacks.show_enemy_action = _show_enemy_action
 	presentation_callbacks.follow_turn_tile = _follow_turn_tile
+	presentation_callbacks.camera_shift = _camera_shift
 	presentation_callbacks.on_victory_downed = _on_victory_downed
 	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, presentation_callbacks)
 	actions.reaction_requested.connect(_on_reaction_requested)
@@ -1126,7 +1129,14 @@ func _refresh_turn_tile() -> void:
 
 ## 카메라가 따라갈 행동 유닛을 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 카메라가 새로 시작한다.
 func _refresh_camera_follow() -> void:
-	camera.follow_turn(_acting_unit(), turns.round_number)
+	camera.follow_turn(_acting_unit(), turns.round_number, units)
+
+
+## 팝업 자리를 정하기 전에 남은 턴 이동을 잰다. 턴 시작 화상·독 팝업은 화면 갱신보다 먼저 떠서 여기서 먼저 따라가기를 알린다.
+func _camera_shift() -> Vector2:
+	if _acting_unit() != null:
+		_refresh_camera_follow()
+	return camera.turn_shift()
 
 
 ## 이동·점프 한 칸이 도착하면 행동 유닛의 표시를 도착한 칸으로 옮긴다. 나타남은 다시 돌리지 않는다.
@@ -1188,6 +1198,10 @@ func _update_turn_ui() -> void:
 		presentation.refresh_phalanx()
 	_refresh_turn_tile()
 	_refresh_camera_follow()
+	var marked: Array[CombatUnit] = []
+	if not actions.is_over():
+		marked = units
+	edge_marks.units = marked
 	map.reveal_units(units)
 	# 가림 판정은 방금 그린 사물 위치를 사용한다.
 	for unit: CombatUnit in units:

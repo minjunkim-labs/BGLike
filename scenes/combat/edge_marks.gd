@@ -1,0 +1,103 @@
+class_name CombatEdgeMarks
+extends Control
+## 화면 밖이나 HUD 뒤에 있는 적을 화면 가장자리의 초상과 화살표로 알린다(#1119). 그림만 그리고 입력은 받지 않는다.
+
+## 초상 칸의 한 변과 화살표가 칸 끝에서 나온 길이(논리 px).
+const BOX: float = 22.0
+const ARROW_GAP: float = 2.0
+const ARROW: float = 6.0
+## 표시를 두는 사각형이 화면 끝에서 떨어진 거리(논리 px). 위아래 HUD와 화살표 자리를 비운다.
+const MARGIN_SIDE: float = 21.0
+const MARGIN_TOP: float = 84.0
+const MARGIN_BOTTOM: float = 74.0
+## 이보다 가까운 표시는 하나로 묶고 수를 적는다(논리 px).
+const MERGE: float = 28.0
+## 초상은 도트 밀도를 지켜 원본 64 px 그림을 0.5배로 그린다. 칸보다 큰 그림은 머리부터 보인다.
+const ART_SCALE: float = 0.5
+const COLOR: Color = Color("ef4444")
+
+## 전투가 화면을 갱신할 때마다 채운다. 전투가 끝나면 빈 목록이다.
+var units: Array[CombatUnit] = []
+var hud: CombatTurnHud
+## 지금 그린 표시. 테스트도 읽는다. at은 논리 화면 px, side는 화살표 방향, count는 묶은 적의 수다.
+var marks: Array[Dictionary] = []
+## 그림 종류별로 그림이 있는 영역. 처음 쓸 때 한 번만 잰다.
+var _used: Dictionary[String, Rect2] = {}
+
+
+func _process(_delta: float) -> void:
+	var found: Array[Dictionary] = _find_marks()
+	if found == marks:
+		return
+	marks = found
+	queue_redraw()
+
+
+func _find_marks() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var view: Rect2 = get_viewport_rect()
+	var free: Rect2 = Rect2(MARGIN_SIDE, MARGIN_TOP,
+		view.size.x - MARGIN_SIDE * 2.0, view.size.y - MARGIN_TOP - MARGIN_BOTTOM)
+	var center: Vector2 = free.get_center()
+	for unit: CombatUnit in units:
+		if unit.is_ally or unit.hit_points <= 0 or not unit.visible:
+			continue
+		# 발밑 칸 가운데가 가려지면 머리가 조금 보여도 알린다. 그 칸은 눌러서 고를 수 없다.
+		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
+		if view.has_point(foot) and not _behind_hud(foot):
+			continue
+		# 화면 가운데에서 적 쪽으로 그은 선이 사각형 둘레와 만나는 자리.
+		var way: Vector2 = foot - center
+		var reach: Vector2 = way.abs() / (free.size / 2.0)
+		var at: Vector2 = (center + way / maxf(maxf(reach.x, reach.y), 0.001)).round()
+		var side: Vector2 = Vector2(signf(way.x), 0) if reach.x > reach.y else Vector2(0, signf(way.y))
+		var merged: bool = false
+		for mark: Dictionary in found:
+			if (mark["at"] as Vector2).distance_to(at) < MERGE:
+				mark["count"] += 1
+				merged = true
+				break
+		if not merged:
+			found.append({"art": unit.get_art_id(), "at": at, "side": side, "count": 1})
+	return found
+
+
+func _behind_hud(point: Vector2) -> bool:
+	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "EndTurn"]:
+		var panel: Control = hud.get_node(path) as Control
+		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
+			return true
+	return false
+
+
+func _draw() -> void:
+	for mark: Dictionary in marks:
+		var box: Rect2 = Rect2((mark["at"] as Vector2) - Vector2.ONE * BOX / 2.0, Vector2.ONE * BOX)
+		draw_style_box(UiFrames.box("portrait_enemy"), box)
+		_draw_art(mark["art"], box.grow(-2.0))
+		var side: Vector2 = mark["side"]
+		var base: Vector2 = box.get_center() + side * (BOX / 2.0 + ARROW_GAP)
+		var across: Vector2 = Vector2(side.y, side.x) * ARROW
+		draw_colored_polygon(PackedVector2Array([base + side * ARROW, base + across, base - across]), COLOR)
+		if mark["count"] > 1:
+			var text: String = str(mark["count"])
+			var font: Font = get_theme_default_font()
+			var font_size: int = get_theme_default_font_size()
+			var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			var badge: Rect2 = Rect2(box.end - Vector2(width + 2.0, 12.0), Vector2(width + 3.0, 13.0))
+			draw_rect(badge, CombatMap.OUTER_COLOR)
+			draw_string(font, badge.position + Vector2(2.0, 11.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+
+
+## 그림이 있는 영역의 가운데를 칸 가운데에 맞춘다. 칸보다 큰 쪽은 가로는 가운데, 세로는 위를 남긴다.
+func _draw_art(art_id: String, box: Rect2) -> void:
+	var art: Texture2D = load("res://scenes/combat/art/units/%s/idle/left/000.png" % art_id) as Texture2D
+	if not _used.has(art_id):
+		_used[art_id] = Rect2(art.get_image().get_used_rect())
+	var used: Rect2 = _used[art_id]
+	var size_in_art: Vector2 = box.size / ART_SCALE
+	var from: Vector2 = (used.get_center() - size_in_art / 2.0).round()
+	if used.size.y > size_in_art.y:
+		from.y = used.position.y
+	var region: Rect2 = Rect2(from, size_in_art).intersection(Rect2(Vector2.ZERO, art.get_size()))
+	draw_texture_rect_region(art, Rect2(box.position + (region.position - from) * ART_SCALE, region.size * ART_SCALE), region)
