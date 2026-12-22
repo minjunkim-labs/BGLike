@@ -78,6 +78,7 @@ func place_wall(caster: CombatUnit, cell: Vector2i) -> CombatGrid.Prop:
 	if wall == null:
 		return null
 	wall.caster = caster
+	_resolution.prop_raised.emit(wall)
 	var walls: Array[CombatGrid.Prop] = walls_of(caster)
 	while walls.size() > MAX_WALLS:
 		remove(walls.pop_front())

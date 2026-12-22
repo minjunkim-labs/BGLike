@@ -8,6 +8,7 @@ extends SceneTree
 ## 돌갑옷 유지, 본인에게 써도 집중 없음, 대상·목적지 두 단계 조준.
 ## 돌멩이 요정(#955): 보조 행동·전투마다 1회, 칸 조건, 마법사 바로 뒤 같은 묶음, 고정 수치·근접 공격만, 승패 제외,
 ## 전투가 끝나거나 쓰러지면 사라짐, 마법사가 쓰러져도 남음, 저장. 기회 공격이 여럿이면 이니셔티브 순서로 하나씩(#1025).
+## 바닥 그림: 개미지옥 구덩이의 가운데 되짚기, 갈라진 대지의 구멍·테두리·가림 점선(입력과 타일은 그대로).
 ## 4단계(#950): 두더지 발(개미지옥·기름 장판의 이동 제약 면제, 명중 불리는 받음).
 
 class Fixture extends RefCounted:
@@ -107,6 +108,8 @@ func _run() -> void:
 	await _test_fissure_revert()
 	_test_fissure_save()
 	_test_fissure_snapshot_round_trip()
+	_test_antlion_art_center()
+	_test_ground_art_markers()
 	_test_rock_sled_aim()
 	await _test_rock_sled_cast()
 	await _test_rock_sled_grounds()
@@ -1193,6 +1196,88 @@ func _test_fissure_revert() -> void:
 	other.actions.antlion(other.units[0], Vector2i(5, 5))
 	_check(not other.actions.fissure(other.units[0], Vector2i(5, 6), Vector2i.RIGHT) and other.actions.grid.pits.is_empty()
 		and other.actions.unavailable_reason(other.units[0], "fissure") == "집중 중에는 쓸 수 없음", "개미지옥 집중 중에는 갈라진 대지를 쓸 수 없음")
+
+
+## 개미지옥 그림: 저장에는 칸만 있으므로 칸에서 가운데를 되짚는다. 모서리·낭떠러지·벽·높이 차로 칸이 빠져도 원래 가운데여야 한 구덩이로 이어진다.
+func _test_antlion_art_center() -> void:
+	var f: Fixture = _fixture()
+	var grid: CombatGrid = f.actions.grid
+	grid.pits.append(Vector2i(6, 6))
+	grid.blocked_cells.append(Vector2i(2, 2))
+	# 맵 모서리에서 옆 두 칸이 막혀 두 칸만 깔린 곳. 막힌 칸을 가운데로 잘못 고르면 안 된다.
+	grid.blocked_cells.append_array([Vector2i(7, 0), Vector2i(7, 1), Vector2i(7, 2), Vector2i(8, 0), Vector2i(8, 1)])
+	grid.heights[Vector2i(8, 3)] = 2
+	var wrong: Array[Vector2i] = []
+	for y: int in range(grid.map_size.y):
+		for x: int in range(grid.map_size.x):
+			var center: Vector2i = Vector2i(x, y)
+			var sites: Array[Vector2i] = f.actions.grounds.antlion_sites(center) if grid.is_aimable(center) else ([] as Array[Vector2i])
+			if not sites.is_empty() and CombatGroundArt.antlion_center(sites, grid) != center:
+				wrong.append(center)
+	_check(wrong.is_empty(), "칸에서 되짚은 개미지옥 가운데가 다름: %s" % [wrong])
+	_check(CombatGroundArt.antlion_region(Vector2i(4, 4), Vector2i(5, 5)) == Rect2(0, 0, 64, 32)
+		and CombatGroundArt.antlion_region(Vector2i(6, 5), Vector2i(5, 5)) == Rect2(5 * 64, 0, 64, 32), "칸마다 구덩이의 제 조각을 씀")
+
+
+func _alpha(image: Image, x: int, y: int) -> float:
+	return image.get_pixel(x, y).a
+
+
+## 갈라진 대지 그림: 윗면에 구멍을 내고 부서진 테두리로 바닥을 남긴다. 이어진 칸 사이에는 테두리가 없고, 앞 칸이 높으면 가려진 가장자리를 비춘다.
+func _test_ground_art_markers() -> void:
+	var f: Fixture = _fixture()
+	var grid: CombatGrid = f.actions.grid
+	var line: Array[Vector2i] = [Vector2i(4, 6), Vector2i(5, 6), Vector2i(6, 6)]
+	grid.heights[Vector2i(5, 7)] = 2
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	var before: Array[Vector2i] = map.get_used_cells()
+	f.actions.fissure(f.units[0], Vector2i(5, 6), Vector2i.RIGHT)
+	map.show_grounds(f.actions.get_grounds())
+	var holes: Array[Node] = map.find_children("*", "Sprite2D", true, false).filter(
+		func(sprite: Sprite2D) -> bool: return sprite.texture in map._fissure_art.values())
+	_check(holes.size() == 3 and map.has_node("FissureOutline"), "구멍 3칸과 높은 앞 칸의 점선: %d" % holes.size())
+	var dots: Dictionary[Vector2i, Array] = map._hidden_fissure_dots(Vector2i(5, 6), line)
+	var shared: Vector2 = map.map_to_surface(Vector2i(5, 6)) + Vector2(-8, -4)
+	_check(dots.keys() == [Vector2i(5, 7)] and dots[Vector2i(5, 7)].all(func(dot: Vector2) -> bool: return dot.distance_to(shared) > 1.0),
+		"점선은 가린 칸에만 있고 갈라진 칸끼리 맞닿은 변에는 없음: %s" % [dots.keys()])
+	grid.heights[Vector2i(7, 8)] = 3
+	grid.heights[Vector2i(6, 7)] = 1
+	var far: Dictionary[Vector2i, Array] = map._hidden_fissure_dots(Vector2i(6, 6), line)
+	_check(far.keys() == [Vector2i(7, 8)], "두 칸 앞의 높은 땅이 가려도 비추고, 점은 맨 앞에서 가리는 칸에만 있음: %s" % [far.keys()])
+	grid.heights.erase(Vector2i(6, 7))
+	grid.heights.erase(Vector2i(7, 8))
+	_check(map.get_used_cells() == before and map.surface_to_map(map.map_to_surface(Vector2i(6, 6))) == Vector2i(6, 6),
+		"바닥 타일과 입력 판정은 그대로")
+	var art: Dictionary[Vector2i, Texture2D] = map._fissure_art.duplicate()
+	map.show_grounds(f.actions.get_grounds())
+	_check(art.size() == 3 and map._fissure_art == art, "갈라진 칸이 그대로면 그림을 다시 만들지 않음")
+	var middle: Image = CombatGroundArt.fissure_image(Vector2i(5, 6), line, grid, 1)
+	var last: Image = CombatGroundArt.fissure_image(Vector2i(6, 6), line, grid, 1)
+	_check(middle.get_pixel(32, 30) == CombatGroundArt.ABYSS and _alpha(middle, 32, 15) == 1.0, "가운데는 불투명한 구멍")
+	# 줄은 (1, 0) 방향이라 오른쪽 아래 변이 다음 칸과 맞닿는다. x 48의 앞 변은 y 23에서 끝난다.
+	_check(_alpha(middle, 48, 22) == 1.0 and _alpha(last, 48, 22) < 1.0, "이어진 변은 구멍이 이어지고 끝 칸의 변은 부서진 테두리")
+	_check(_alpha(middle, 0, 0) == 0.0 and _alpha(middle, 63, 0) == 0.0, "마름모 밖은 투명")
+	grid.heights[Vector2i(6, 6)] = 2
+	var raised: Image = CombatGroundArt.fissure_image(Vector2i(6, 6), [Vector2i(6, 6)] as Array[Vector2i], grid, 3)
+	var cracks: int = 0
+	for y: int in range(CombatGroundArt.TILE.y, raised.get_height()):
+		for x: int in range(CombatGroundArt.TILE.x):
+			cracks += 1 if raised.get_pixel(x, y) == CombatGroundArt.CRACK else 0
+	_check(raised.get_height() == 32 + 3 * CombatGroundArt.STEP and cracks > 8 and cracks < 64, "높은 칸은 앞면을 남기고 금만 그음: %d" % cracks)
+	# 맵 끝 칸이라 앞이 바닥이 아니다.
+	grid.heights[Vector2i(9, 9)] = -1
+	var sunken: Image = CombatGroundArt.fissure_image(Vector2i(9, 9), [Vector2i(9, 9)] as Array[Vector2i], grid, 1)
+	var bare: bool = true
+	for y: int in range(sunken.get_height()):
+		for x: int in range(CombatGroundArt.TILE.x):
+			bare = bare and sunken.get_pixel(x, y) != CombatGroundArt.CRACK
+	_check(bare, "바닥보다 낮은 칸은 앞면이 없어 금도 없음")
+	f.actions.status_clock.end_concentration(f.units[0], "test")
+	map.show_grounds(f.actions.get_grounds())
+	_check(map._fissure_art.is_empty() and not map.has_node("Fissure") and not map.has_node("FissureOutline"), "집중이 끝나면 구멍 표식이 사라짐")
+	map.free()
 
 
 ## 장판 기록에 갈라진 대지 칸을 저장하고, 되돌리면 낭떠러지가 같다. 잘못된 기록은 거부한다.

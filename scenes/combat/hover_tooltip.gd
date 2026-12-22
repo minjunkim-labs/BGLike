@@ -177,14 +177,14 @@ func _update() -> void:
 	show()
 
 
-# 글자는 BBCode다. 꺼진 경우도 [를 태그가 아닌 글자로 쓴다.
+# 글자는 BBCode다. 꺼진 경우도 괄호를 태그가 아닌 글자로 쓴다.
 func _text_of(target: Control) -> String:
 	if target is Label:
 		var label: Label = target
-		return label.text.replace("[", "[lb]") if is_trimmed(label) else ""
+		return CombatActionRules.escape_bbcode(label.text) if is_trimmed(label) else ""
 	if target.tooltip_text.is_empty():
 		return ""
-	return format.call(target) if format.is_valid() else target.tooltip_text.replace("[", "[lb]")
+	return format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
 
 
 # 줄바꿈 없는 글 폭이 남는 폭을 넘을 때만 그 폭에서 줄바꿈하고, 그래도 남는 높이를 넘으면 그 높이에서 스크롤한다.
