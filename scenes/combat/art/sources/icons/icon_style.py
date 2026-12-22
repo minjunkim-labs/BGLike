@@ -195,11 +195,6 @@ def streaks():
         line(6,x+w//2,y,x+w-2,y)
 
 
-def charge():
-    streaks()
-    shield(29,5,14,37)
-
-
 def fist(x,y,w):
     # Four curled fingers, bound wrist and thumb.
     h=w*2
