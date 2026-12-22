@@ -222,7 +222,9 @@ func _click_action(actor: CombatUnit) -> String:
 func _can_hit_unit(actor: CombatUnit, actions: CombatActions, unit: CombatUnit, action: String,
 		from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
 	if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
-		return CombatActionRules.is_ready(actor, action) and actions.can_aim(actor, action, unit.cell, from_cell)
+		var after_move: bool = from_cell != Vector2i(-1, -1)
+		return (CombatActionRules.is_ready(actor, action, true, after_move)
+			and actions.can_aim(actor, action, unit.cell, from_cell))
 	return actions.can_target(actor, unit, action, from_cell)
 
 
