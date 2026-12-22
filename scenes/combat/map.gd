@@ -86,6 +86,9 @@ const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"cottage": 6.0,
 }
 const DEFAULT_ART_FOOT: float = 4.0
+## 막별 나무 흔들림(#1048): 꼭대기가 움직이는 텍셀 수, 한 번 오가는 시간(초). 3막의 마른 나무는 덜, 더 느리게 흔들린다.
+const TREE_SWAY: Dictionary[int, Vector2] = {1: Vector2(2, 5), 2: Vector2(2, 5), 3: Vector2(1, 7)}
+static var _tree_materials: Dictionary[int, ShaderMaterial] = {}
 const ANTLION_TEXTURE: Texture2D = preload("res://scenes/combat/art/terrain/antlion.png")
 ## 갈라진 대지로 생긴 낭떠러지 칸의 심연 색(pixel-art.md #912).
 const FISSURE_COLOR: Color = Color("0d0f14")
@@ -167,6 +170,8 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 			var marker: Node2D = _art_marker(front, id)
 			marker.set_meta("cell", front)
 			marker.set_meta("tree", id == "tree")
+			if id == "tree":
+				(marker.get_node("Sprite") as Sprite2D).material = _tree_material(act)
 			add_child(marker)
 			_blocked_markers.append(marker)
 			for y: int in range(size.y):
@@ -179,6 +184,18 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 			marker.set_meta("cell", cell)
 			add_child(marker)
 			_blocked_markers.append(marker)
+
+
+static func _tree_material(act: int) -> ShaderMaterial:
+	if not _tree_materials.has(act):
+		var material: ShaderMaterial = ShaderMaterial.new()
+		material.shader = preload("res://scenes/combat/art/tree_sway.gdshader")
+		var sway: Vector2 = TREE_SWAY.get(act, TREE_SWAY[1])
+		material.set_shader_parameter("reach", sway.x)
+		material.set_shader_parameter("period", sway.y)
+		_tree_materials[act] = material
+	return _tree_materials[act]
+
 
 ## 서 있지 않은 나무(탄 나무)의 그림을 지운다. 그 칸의 가림은 일반 바닥과 같아진다(환경요소 5장).
 func show_trees(standing: Array[Vector2i]) -> void:
@@ -910,6 +927,7 @@ static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, s
 	var detail: ShaderMaterial = ShaderMaterial.new()
 	detail.shader = preload("res://scenes/combat/art/terrain_detail.gdshader")
 	detail.set_shader_parameter("detail_texture", ImageTexture.create_from_image(image))
+	detail.set_shader_parameter("surface_top", float(maxi(-rise, 0)))
 	var proxy: Image = image.duplicate()
 	proxy.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_NEAREST)
 	return [detail, ImageTexture.create_from_image(proxy), image.get_height()]
