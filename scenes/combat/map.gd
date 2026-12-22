@@ -371,8 +371,7 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 				var landing: Vector2 = map_to_local(step.push_cell)
 				unit.is_moving = true
 				pushed.append(unit)
-				tween.tween_property(unit, "position", landing, CombatPresentation.duration(ROCK_MOVE_TIME))
-				tween.tween_property(unit, "floor_offset_y", map_to_surface(step.push_cell).y - landing.y, CombatPresentation.duration(ROCK_MOVE_TIME))
+				unit.slide_to(tween, landing, map_to_surface(step.push_cell).y - landing.y, CombatPresentation.duration(ROCK_MOVE_TIME))
 			await tween.finished
 			if generation != revision or not can_continue.call():
 				break
@@ -1046,8 +1045,8 @@ func _path_ghost(unit: CombatUnit, surface: Vector2) -> Sprite2D:
 	sprite.texture = unit.current_frame_texture()
 	sprite.material = unit.art_material()
 	sprite.centered = false
-	sprite.offset = Vector2(-32, -56)
-	sprite.scale = Vector2.ONE * 0.5
+	sprite.offset = -CombatUnit.SPRITE_PIVOT
+	sprite.scale = Vector2.ONE * CombatUnit.SPRITE_SCALE
 	sprite.position = surface
 	sprite.modulate = Color(1, 1, 1, PATH_GHOST_ALPHA)
 	return sprite

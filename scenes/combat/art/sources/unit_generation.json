@@ -127,7 +127,7 @@
         "prompt": "not kept: the v1 description was overwritten when the prompt file moved to v2; v1 asked for a young human warrior in steel plate with a short grey cape and a one-handed sword, cute chibi proportions",
         "post": "restored from the floor comparison (4x) because the raw file stayed on the generating machine: shrunk to 1x on the grid, kept only pixels that matched on two floors and are in the 32-colour palette, mirrored to face right, cape recoloured to #20222E/#44478E/#7270C8 with the silhouette unchanged",
         "base_source": "units/warrior-base.png",
-        "frames": "expand_unit_base.py units/warrior-base.png warrior <units> --frame move/0=units/warrior-move0.png --frame move/1=units/warrior-move1.png --frame attack/0=units/warrior-attack0.png --frame attack/1=units/warrior-attack1.png; idle is a script transform, move and attack are the drawn frames, left is the mirror of right",
+        "frames": "expand_unit_base.py units/warrior-base.png warrior <units> --keep-x --drawn-dx -5 --frame move/0=units/warrior-move0.png --frame move/1=units/warrior-move1.png --frame attack/0=units/warrior-attack0.png --frame attack/1=units/warrior-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-16",
@@ -189,7 +189,7 @@
         "prompt": "Same art style and proportions as the reference unit. A cheerful young woman archer with a brown ponytail and a short teal scarf, slate-grey sleeves, brown leather vest, leather boots, holding a curved recurve bow in her forward hand. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
         "post": "browns raised one step (4a2e26->8a5c38 except the right and bottom outer shadow, 8c5a48->b07848), face orange to skin edc39c with c88e6a jaw line, grey eyes to 20222e, slate cloth raised one step (3a4354->525e75->7f8a9c->b4bcc8); alpha unchanged",
         "base_source": "units/archer-base.png",
-        "frames": "expand_unit_base.py units/archer-base.png archer <units> --frame move/0=units/archer-move0.png --frame move/1=units/archer-move1.png --frame attack/0=units/archer-attack0.png --frame attack/1=units/archer-attack1.png; idle is a script transform, move and attack are the drawn frames, left is the mirror of right",
+        "frames": "expand_unit_base.py units/archer-base.png archer <units> --keep-x --drawn-dx -6 --frame move/0=units/archer-move0.png --frame move/1=units/archer-move1.png --frame attack/0=units/archer-attack0.png --frame attack/1=units/archer-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-16",
@@ -238,7 +238,7 @@
         "prompt": "not kept word for word: a small round spider in the shared spider look (purple body, brown legs, amber eyes, ivory fangs and top rim), cute chibi proportions in the style of the warrior base",
         "post": "brightened one step inside the unit palette for the stone floor (contrast 1.22 to 1.98)",
         "base_source": "units/spiderling-base.png",
-        "frames": "expand_unit_base.py units/spiderling-base.png spiderling <units> --keep-x --frame move/0=units/spiderling-move0.png --frame move/1=units/spiderling-move1.png --frame attack/0=units/spiderling-attack0.png --frame attack/1=units/spiderling-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py units/spiderling-base.png spiderling <units> --keep-x --drawn-dx -4 --frame move/0=units/spiderling-move0.png --frame move/1=units/spiderling-move1.png --frame attack/0=units/spiderling-attack0.png --frame attack/1=units/spiderling-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -281,7 +281,7 @@
         "prompt": "not kept word for word: a broad matriarch spider in the shared spider look with a wine-red abdomen and three ochre marks, cute chibi proportions in the style of the warrior base",
         "post": "top squashed from 48 to 46 px high, lower body unchanged",
         "base_source": "units/mother_spider-base.png",
-        "frames": "expand_unit_base.py --bob 0 units/mother_spider-base.png mother_spider <units> --keep-x --frame move/0=units/mother_spider-move0.png --frame move/1=units/mother_spider-move1.png --frame attack/0=units/mother_spider-attack0.png --frame attack/1=units/mother_spider-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --bob 0 units/mother_spider-base.png mother_spider <units> --keep-x --drawn-dx -3 --frame move/0=units/mother_spider-move0.png --frame move/1=units/mother_spider-move1.png --frame attack/0=units/mother_spider-attack0.png --frame attack/1=units/mother_spider-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -324,7 +324,7 @@
         "prompt": "not kept word for word: a young barbarian with bare arms, fur and an axe in red-brown cloth and tan leather, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/novice_barbarian-base.png",
-        "frames": "expand_unit_base.py --strike 0 --lunge 0 --lean 0 units/novice_barbarian-base.png novice_barbarian <units> --keep-x --frame move/0=units/novice_barbarian-move0.png --frame move/1=units/novice_barbarian-move1.png --frame attack/0=units/novice_barbarian-attack0.png --frame attack/1=units/novice_barbarian-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 0 --lunge 0 --lean 0 units/novice_barbarian-base.png novice_barbarian <units> --keep-x --drawn-dx -5 --frame move/0=units/novice_barbarian-move0.png --frame move/1=units/novice_barbarian-move1.png --frame attack/0=units/novice_barbarian-attack0.png --frame attack/1=units/novice_barbarian-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -367,7 +367,7 @@
         "prompt": "not kept word for word: a slim young hooded archer with a small bow in red-brown cloth and ochre leather, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/novice_archer-base.png",
-        "frames": "expand_unit_base.py units/novice_archer-base.png novice_archer <units> --keep-x --frame move/0=units/novice_archer-move0.png --frame move/1=units/novice_archer-move1.png --frame attack/0=units/novice_archer-attack0.png --frame attack/1=units/novice_archer-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py units/novice_archer-base.png novice_archer <units> --keep-x --drawn-dx -4 --frame move/0=units/novice_archer-move0.png --frame move/1=units/novice_archer-move1.png --frame attack/0=units/novice_archer-attack0.png --frame attack/1=units/novice_archer-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -410,7 +410,7 @@
         "prompt": "not kept word for word: a smallest scrap robot in light steel and brass with short claws, a teal chest plate and yellow eyes, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/scrap_robot_1000-base.png",
-        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_1000-base.png scrap_robot_1000 <units> --keep-x --frame move/0=units/scrap_robot_1000-move0.png --frame move/1=units/scrap_robot_1000-move1.png --frame attack/0=units/scrap_robot_1000-attack0.png --frame attack/1=units/scrap_robot_1000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_1000-base.png scrap_robot_1000 <units> --keep-x --drawn-dx -6 --frame move/0=units/scrap_robot_1000-move0.png --frame move/1=units/scrap_robot_1000-move1.png --frame attack/0=units/scrap_robot_1000-attack0.png --frame attack/1=units/scrap_robot_1000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -453,7 +453,7 @@
         "prompt": "not kept word for word: a tallest scrap robot in light steel and brass with long utility arms, a brass chest and yellow eyes (second draw; the first had thin realistic human proportions), cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/scrap_robot_2000-base.png",
-        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_2000-base.png scrap_robot_2000 <units> --keep-x --frame move/0=units/scrap_robot_2000-move0.png --frame move/1=units/scrap_robot_2000-move1.png --frame attack/0=units/scrap_robot_2000-attack0.png --frame attack/1=units/scrap_robot_2000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 3 --lunge 0 units/scrap_robot_2000-base.png scrap_robot_2000 <units> --keep-x --drawn-dx -3 --frame move/0=units/scrap_robot_2000-move0.png --frame move/1=units/scrap_robot_2000-move1.png --frame attack/0=units/scrap_robot_2000-attack0.png --frame attack/1=units/scrap_robot_2000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -496,7 +496,7 @@
         "prompt": "not kept word for word: a widest scrap robot in light steel and brass with saw arms, a rusty copper turbine and yellow eyes, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/scrap_robot_3000-base.png",
-        "frames": "expand_unit_base.py --strike 1 --lunge 0 --windup 2 --bob 0 units/scrap_robot_3000-base.png scrap_robot_3000 <units> --keep-x --frame move/0=units/scrap_robot_3000-move0.png --frame move/1=units/scrap_robot_3000-move1.png --frame attack/0=units/scrap_robot_3000-attack0.png --frame attack/1=units/scrap_robot_3000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 1 --lunge 0 --windup 2 --bob 0 units/scrap_robot_3000-base.png scrap_robot_3000 <units> --keep-x --drawn-dx -3 --frame move/0=units/scrap_robot_3000-move0.png --frame move/1=units/scrap_robot_3000-move1.png --frame attack/0=units/scrap_robot_3000-attack0.png --frame attack/1=units/scrap_robot_3000-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -540,7 +540,7 @@
         "prompt": "Same art style and proportions as the reference unit, but a smaller and rounder character. A cute small mole-folk surveyor engineer with a round furry face and a pink snout, light tan work coat with a small hood, big brass-rimmed goggles pushed up on the hood, thick leather gloves, dark work boots, holding a short surveying rod with a glowing amber brass head in the forward hand. Bright readable colours. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
         "post": "feet moved onto the pivot only",
         "base_source": "units/mage-base.png",
-        "frames": "expand_unit_base.py --strike 4 --lunge 2 units/mage-base.png mage <units> --keep-x --frame move/0=units/mage-move0.png --frame move/1=units/mage-move1.png --frame attack/0=units/mage-attack0.png --frame attack/1=units/mage-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 4 --lunge 2 units/mage-base.png mage <units> --keep-x --drawn-dx -7 --frame move/0=units/mage-move0.png --frame move/1=units/mage-move1.png --frame attack/0=units/mage-attack0.png --frame attack/1=units/mage-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -588,7 +588,7 @@
         "prompt": "not kept word for word: a tiny squat stone-and-earth summoned creature with a light grey boulder body, small earthen limbs, moss on top and one amber core, in the same style as the reference unit",
         "post": "none: the generated image is used as it is (its amber glow dots are the eyes)",
         "base_source": "units/stone_fairy-base.png",
-        "frames": "expand_unit_base.py units/stone_fairy-base.png stone_fairy <units> --keep-x --frame move/0=units/stone_fairy-move0.png --frame move/1=units/stone_fairy-move1.png --frame attack/0=units/stone_fairy-attack0.png --frame attack/1=units/stone_fairy-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py units/stone_fairy-base.png stone_fairy <units> --keep-x --drawn-dx -4 --frame move/0=units/stone_fairy-move0.png --frame move/1=units/stone_fairy-move1.png --frame attack/0=units/stone_fairy-attack0.png --frame attack/1=units/stone_fairy-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -634,7 +634,7 @@
         "prompt": "not kept word for word: a long-legged grey spider in the shared spider look with lime poison marks, cute chibi proportions in the style of the warrior base",
         "post": "brightened one step inside the unit palette for the stone floor (contrast 1.06 to 1.55)",
         "base_source": "units/fog_spider-base.png",
-        "frames": "expand_unit_base.py --strike 3 --lunge 1 units/fog_spider-base.png fog_spider <units> --keep-x --frame move/0=units/fog_spider-move0.png --frame move/1=units/fog_spider-move1.png --frame attack/0=units/fog_spider-attack0.png --frame attack/1=units/fog_spider-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 3 --lunge 1 units/fog_spider-base.png fog_spider <units> --keep-x --drawn-dx -4 --frame move/0=units/fog_spider-move0.png --frame move/1=units/fog_spider-move1.png --frame attack/0=units/fog_spider-attack0.png --frame attack/1=units/fog_spider-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",

@@ -1,6 +1,6 @@
 """Expand one right-facing unit base image into the 12 BGLike unit frames. Requires Pillow.
 
-usage: python3 expand_unit_base.py BASE.png UNIT_ID OUT_DIR [--frame STATE/INDEX=PNG ...] [--keep-x]
+usage: python3 expand_unit_base.py BASE.png UNIT_ID OUT_DIR [--frame STATE/INDEX=PNG ...] [--keep-x [--drawn-dx N]]
        [--breath N] [--bob N] [--lean N] [--windup N] [--strike N] [--lunge N]
 
 BASE.png is one standing pose that faces right (east or south-east), drawn on a 64x64 pixel grid with the
@@ -17,11 +17,13 @@ The legs never move: walking legs and a real sword swing need new drawings (Pixe
 Give such drawings with --frame move/0=walk_a.png (right-facing, same pixel grid); they replace the made-up
 frame, get the same feet placement and checks, and are mirrored to the left like the rest. With --keep-x a
 drawing made on the in-game idle frame keeps its columns, so a step or a lunge stays where it was drawn;
-only its lowest row moves to the feet row.
+only its lowest row moves to the feet row. If the idle frame has moved N px since the drawing was made, --drawn-dx N
+moves every drawn frame by the same amount, so the body does not jump between idle, move and attack.
 Spider units (unit_rim.py RIM_UNITS) get the 1px ivory top rim on every frame, as normalize_units.py does.
-The base is placed with its feet pivot on (32, 56): the lowest opaque row becomes row 55 and the middle of the
-bottom rows becomes x = 32, unless a long weapon would then leave the canvas; the figure is then pushed back
-until the weapon touches the edge. Every frame is checked (64x64, alpha 0 or 255, content size, feet row, at
+The base is placed on the ground line y = 56 and the axis x = 32: the lowest opaque row becomes row 55 and the
+middle between both feet becomes x = 32. The front foot of a 3/4 figure stands lower than the back foot, so the feet
+are read from the lowest FEET_ROWS rows; spiders have legs on every side, so their whole width counts. If a weapon or
+a drawn frame would then leave the canvas, every frame is pushed back until it touches the edge. Every frame is checked (64x64, alpha 0 or 255, content size, feet row, at
 most 16 colours over the 12 frames, every colour in the unit palette, outline colour present). Nothing is
 written if a check fails.
 """
@@ -40,7 +42,7 @@ from unit_rim import RIM_COLOR, RIM_UNITS, rim_pixels  # noqa: E402
 
 CANVAS = 64
 PIVOT = (32, 56)
-FEET_ROWS = 3
+FEET_ROWS = 6  # reaches the back foot, which stands about 4 px above the front foot
 HIP = 0.6  # rows in the top 60 % of the content height count as the upper body
 RULES = json.loads((HERE / "unit_generation.json").read_text(encoding="utf-8"))["normalization"]
 # Widest and tallest frame of each unit's committed 12 frames (#1014); the rest use RULES["max_content"].
@@ -70,8 +72,15 @@ def binary_alpha(image):
     return image
 
 
-def place_on_pivot(image, keep_x=False):
-    """Crop to the opaque pixels and put the feet on the pivot: bottom row on 55, bottom-rows middle on x = 32.
+def feet_middle(alpha, whole_width):
+    """Middle column of the ground contact of a content-cropped alpha channel."""
+    top = 0 if whole_width else max(0, alpha.height - FEET_ROWS)
+    box = alpha.crop((0, top, alpha.width, alpha.height)).getbbox()
+    return (box[0] + box[2]) / 2
+
+
+def place_on_pivot(image, keep_x=False, whole_width=False):
+    """Crop to the opaque pixels and put the feet on the pivot: bottom row on 55, middle between the feet on x = 32.
 
     keep_x leaves every column where it is and only moves the bottom row to 55: for drawn frames made on the
     in-game idle frame's 64x64 grid, whose steps and lunges would otherwise be pulled back under the pivot."""
@@ -85,11 +94,8 @@ def place_on_pivot(image, keep_x=False):
         frame.alpha_composite(image.crop(box), (box[0], PIVOT[1] - (box[3] - box[1])))
         return frame
     content = image.crop(box)
-    alpha = content.getchannel("A")
-    columns = [x for y in range(max(0, content.height - FEET_ROWS), content.height)
-               for x in range(content.width) if alpha.getpixel((x, y))]
-    feet_middle = (min(columns) + max(columns) + 1) / 2
-    left = math.floor(PIVOT[0] - feet_middle)  # odd widths: extra pixel left of x = 32 in right frames, right of it in left frames
+    # odd widths: extra pixel left of x = 32 in right frames, right of it in left frames
+    left = math.floor(PIVOT[0] - feet_middle(content.getchannel("A"), whole_width))
     # A weapon wider than the room beside the feet would leave the canvas; push the figure back in so the
     # weapon touches the edge and the feet sit that many px off the pivot (#1014 barbarian, scrap robots 2000 and 3000).
     left = min(max(left, 0), CANVAS - content.width)
@@ -180,7 +186,15 @@ def right_frames(base, args):
     }
     frames = {("idle", 0): base}
     for key, path in args.frame.items():
-        frames[key] = place_on_pivot(binary_alpha(Image.open(path)), args.keep_x)
+        frames[key] = place_on_pivot(binary_alpha(Image.open(path)), args.keep_x, args.unit_id in RIM_UNITS)
+    if args.drawn_dx:
+        # A drawn frame that would leave the canvas pushes every frame back, the base too, so all keep one place.
+        boxes = [frames[key].getchannel("A").getbbox() for key in args.frame]
+        push = max(0, -args.drawn_dx - min(box[0] for box in boxes))
+        push -= max(0, args.drawn_dx + max(box[2] for box in boxes) - CANVAS)
+        base = frames["idle", 0] = translate(base, push)
+        for key in args.frame:
+            frames[key] = translate(frames[key], args.drawn_dx + push)
     for key, make in made_up.items():
         if key not in frames:  # a drawn frame skips the transform, which may not fit the canvas
             frames[key] = make()
@@ -239,6 +253,8 @@ def main():
                         help="a drawn right-facing frame that replaces a made-up one, as STATE/INDEX=PNG")
     parser.add_argument("--keep-x", action="store_true",
                         help="drawn frames keep their columns (drawn on the in-game idle frame); only the feet row moves")
+    parser.add_argument("--drawn-dx", type=int, default=0,
+                        help="with --keep-x: px the in-game idle frame has moved along x since the frames were drawn on it")
     parser.add_argument("--breath", type=int, default=1, help="breathing drop of the idle frame in px")
     parser.add_argument("--bob", type=int, default=2, help="step height of the move frames in px")
     parser.add_argument("--lean", type=int, default=1, help="forward lean of the step frame in px")
@@ -249,7 +265,9 @@ def main():
     args.frame = dict(args.frame)
     if not args.unit_id.replace("_", "").isalnum() or not args.unit_id.islower():
         parser.error(f"invalid unit id {args.unit_id!r}")
-    base = place_on_pivot(binary_alpha(Image.open(args.base)))
+    if args.drawn_dx and not (args.keep_x and args.frame):
+        parser.error("--drawn-dx needs --keep-x and at least one --frame")
+    base = place_on_pivot(binary_alpha(Image.open(args.base)), whole_width=args.unit_id in RIM_UNITS)
     frames = {}
     for (state, index), frame in right_frames(base, args).items():
         frames[f"{state}/right/{index:03}"] = frame
@@ -264,7 +282,7 @@ def main():
         frame.save(path)
     print(json.dumps({"unit_id": args.unit_id, "frames": len(frames), "colours": colour_count,
                       "canvas": [CANVAS, CANVAS], "pivot": list(PIVOT),
-                      "drawn": sorted(f"{state}/{index}" for state, index in args.frame), "keep_x": args.keep_x,
+                      "drawn": sorted(f"{state}/{index}" for state, index in args.frame), "keep_x": args.keep_x, "drawn_dx": args.drawn_dx,
                       "moves": {key: getattr(args, key) for key in ("breath", "bob", "lean", "windup", "strike", "lunge")}}))
     return 0
 

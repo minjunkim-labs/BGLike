@@ -1386,8 +1386,7 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 
 func show_unit(unit: CombatUnit) -> void:
 	unit_label.text = unit.get_display_name()
-	unit_portrait.texture = load("res://scenes/combat/art/units/%s/idle/%s/000.png" % [
-		unit.get_art_id(), "right" if unit.is_ally else "left"]) as Texture2D
+	unit_portrait.texture = CombatUnit.portrait_texture(unit.get_art_id(), not unit.is_ally)
 	health_bar.max_value = unit.get_max_hit_points()
 	health_bar.value = unit.hit_points
 	var phalanx: int = grid.phalanx_bonus(unit) if grid != null else 0
@@ -1477,8 +1476,7 @@ func _build_portraits(turns: CombatTurns) -> void:
 			# 이동 중에도 초상이 다른 묶음의 배경 위에 보이게 한다.
 			button.z_index = 1
 			button.custom_minimum_size = Vector2(36, 36)
-			button.icon = load("res://scenes/combat/art/units/%s/idle/%s/000.png" % [
-				unit.get_art_id(), "right" if unit.is_ally else "left"]) as Texture2D
+			button.icon = CombatUnit.portrait_texture(unit.get_art_id(), not unit.is_ally)
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			button.add_theme_constant_override("icon_max_width", 32)
