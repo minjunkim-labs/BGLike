@@ -23,7 +23,7 @@ ACTS = (1, 2, 3)
 TILE = 64
 GRASS = range(draw_terrain.GRASS_COLUMN, draw_terrain.GRASS_COLUMN + draw_terrain.GRASS_COUNT)
 PATH = range(draw_terrain.PATH_COLUMN, draw_terrain.PATH_COLUMN + draw_terrain.PATH_COUNT)
-# Act 1 path is 0.068 lighter than grass. Every act keeps at least this lightness gap, either way round.
+# Path and grass differ in lightness. Every act keeps at least this lightness gap, either way round.
 MIN_PATH_CONTRAST = 0.05
 
 

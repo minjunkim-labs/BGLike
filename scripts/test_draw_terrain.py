@@ -1,4 +1,4 @@
-"""Ground and stone art that draw_terrain.py makes (docs/design/pixel-art.md, 땅과 돌 다시 그리기)."""
+"""Ground and stone art that draw_terrain.py makes (docs/design/pixel-art.md, 땅과 돌)."""
 
 from pathlib import Path
 import sys
@@ -53,6 +53,23 @@ class DrawTerrainTest(unittest.TestCase):
                 for row in values[kind][1:]:
                     self.assertLess(max(abs(p - q) for p, q in zip(row, values[kind][0])), .02)
             self.assertGreater(max(abs(p - q) for p, q in zip(values[0][0], values[1][0])), .05)
+
+    def test_laid_grass_changes_no_more_across_an_edge_than_inside_a_tile(self) -> None:
+        tiles = [terrain.grass(edges) for edges in range(16)]
+        ground = {}
+        for x in range(12):
+            for y in range(12):
+                for (px, py), colour in tiles[terrain.grass_edges(x, y)].items():
+                    ground[(x - y) * 32 + px, (x + y) * 16 + py] = colour, (x, y)
+        for tone in (terrain.GRASS[0], terrain.GRASS[2]):
+            inside, across = [], []
+            for (x, y), (colour, cell) in ground.items():
+                for beside in (ground.get((x + 1, y)), ground.get((x, y + 1))):
+                    if beside:
+                        (inside if beside[1] == cell else across).append((colour == tone) != (beside[0] == tone))
+            self.assertGreater(len(across), 5000)
+            # A seam shows as three times the change inside a tile or more.
+            self.assertLess(sum(across) / len(across), 2 * sum(inside) / len(inside), tone)
 
     def test_neighbouring_cells_agree_on_their_edge(self) -> None:
         for y in range(-20, 20):

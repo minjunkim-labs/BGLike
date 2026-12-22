@@ -1,4 +1,4 @@
-"""Draw the ground tiles, the wall side, the rock and the ruin wall (docs/design/pixel-art.md, 땅과 돌 다시 그리기).
+"""Draw the ground tiles, the wall side, the rock and the ruin wall (docs/design/pixel-art.md, 땅과 돌).
 
 Standard library only. `python3 draw_terrain.py <output-directory>` writes terrain/{floor_tiles,wall,grass_fringe,
 grass_lip}.png and props/{rock,ruin_wall}.png; without an argument it writes the committed assets. The two water tiles

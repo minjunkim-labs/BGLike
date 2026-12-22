@@ -422,6 +422,9 @@ func _test_grass_fringes() -> void:
 			sides[cell].sort()
 		# 길 칸: 오른쪽 아래 이웃은 높이가 달라 빠지고, 왼쪽 아래 이웃은 석재라 빠진다. 석재 칸: 오른쪽 위 이웃이 길이라 빠진다.
 		_check(sides == ({Vector2i(1, 1): [0, 1], Vector2i(1, 2): [0, 2, 3]} as Dictionary[Vector2i, Array]), "막%d 풀이 덮는 변: %s" % [act, sides])
+	map.show_grounds([CombatGrounds.Ground.new(units[0], Vector2i(1, 1), "antlion")] as Array[CombatGrounds.Ground])
+	_check(map._ground_markers.size() == 1 and map._ground_markers[0].get_index() >= map._grass_fringes.size(),
+		"개미지옥은 가장자리 풀을 덮는다")
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
 	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
 	map.free()
