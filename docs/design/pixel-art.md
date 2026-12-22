@@ -50,7 +50,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 [#959](https://github.com/minjunkim-labs/BGLike/issues/959)에서 정했다. 유닛 12종과 지형(바닥 4종·벽·개미지옥)·사물 6종에 적용한다.
 
-- 밀도: 64px 원본을 0.5배로 그린다. 1280×720의 1배 맵에서 그림 1텍셀이 창 1px이고, 전투를 시작하는 1.5배에서는 1.5px이다([#1102](https://github.com/minjunkim-labs/BGLike/issues/1102)). UI 프레임과 Galmuri 글꼴은 1배(창 2×2px)로 그리는 의도한 예외다.
+- 밀도: 64px 원본을 0.5배로 그린다. 1280×720의 1배 맵에서 그림 1텍셀이 창 1px이고, 전투를 시작하는 2배에서는 2px이다([#1119](https://github.com/minjunkim-labs/BGLike/issues/1119)). UI 프레임과 Galmuri 글꼴은 1배(창 2×2px)로 그리는 의도한 예외다.
 - 팔레트: 유닛마다 16색 이하다. 외곽선색과 고정 강조색도 16색에 든다. 거미 림색은 따로 센다.
 - 마스터 팔레트: [#981](https://github.com/minjunkim-labs/BGLike/issues/981)에서 정했다. 게임 그림 전체가 쓰는 63색이고 상한은 64색이다. `scenes/combat/art/sources/palettes/make_master_palette.py`가 만들고, 결과는 같은 폴더의 `master_palette.hex`·`master_palette.gpl`이다. 앞 32색은 [유닛 팔레트](#유닛-팔레트) 그대로이고, 맵 바깥·배경색 `#0D0F14` 1색과 땅 램프 22색, 2·3막 전용 땅 램프 8색([막별 지형 색](#막별-지형-색))을 더했다.
   - 램프: 재질마다 어두운 색에서 밝은 색으로 늘어선 묶음이다. OKLCH 밝기(L)는 한 칸마다 올라간다. 땅 램프는 4칸이고, 나무 잎 그늘만 2칸이다. 땅 램프는 채도(C)를 0.06 이하로 둔다. 유닛 램프는 금속 5칸, 금장·피부·가죽·청록 3칸, 돌·회색 천·남색 천·포도주 천·녹색 천·자주 몸 2칸이다(`make_master_palette.py`의 `UNIT_RAMPS`).

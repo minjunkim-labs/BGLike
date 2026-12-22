@@ -56,9 +56,9 @@ static func fullscreen() -> bool:
 	return read("fullscreen", false)
 
 
-## 꽉 채우기를 끄면(기본) 정수 배율이라 창 크기에 따라 남는 자리가 검은 테두리가 된다 (docs/adr/0002).
+## 꽉 채우기. 처음은 켬이다(#1119). 끄면 정수 배율이라 창 크기에 따라 남는 자리가 검은 테두리가 된다 (docs/adr/0002).
 static func fill_screen() -> bool:
-	return read("fill_screen", false)
+	return read("fill_screen", true)
 
 
 ## 강한 타격의 화면 흔들림(#982). 처음은 켬이다.
@@ -116,7 +116,7 @@ static func apply_window_mode(full_screen: bool) -> void:
 			else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
-## 켜면 소수 배율로 창을 빈틈없이 채운다. 맵 카메라의 정수 px 정렬과 1px 선은 이 배율에서 확인하지 않았다 (docs/adr/0002).
+## 켜면 소수 배율로 창을 빈틈없이 채운다. 맵 카메라는 원점을 실제 화면 픽셀에 맞춘다 (docs/adr/0002).
 static func apply_screen_fit(window: Window, fill: bool) -> void:
 	window.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL if fill \
 		else Window.CONTENT_SCALE_STRETCH_INTEGER
