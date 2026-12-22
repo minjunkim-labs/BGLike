@@ -33,6 +33,8 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# 버튼 아래 띠에 두 줄짜리 카드 설명이 들어갈 자리를 남긴다. 영어 스킬 이름은 한 줄을 넘는다.
+	center.offset_bottom = -20
 	add_child(center)
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 8)

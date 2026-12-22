@@ -332,7 +332,7 @@ func _render_card(index: int) -> void:
 	area.add_child(portrait)
 	# 글자 줄은 카드 위 테두리와 아래 줄에 닿지 않게 13 논리px 간격으로 둔다(#964).
 	var name_line: Label = _label(area, tr("%s  AC %d · 이동 %d") % [
-		unit.get_display_name(), unit.get_armor_class(), unit.get_movement()], TEXT_COLOR, false)
+		_short_name(unit), unit.get_armor_class(), unit.get_movement()], TEXT_COLOR, false)
 	name_line.name = "Name%d" % index
 	name_line.position = Vector2(76, 3)
 	_fit_card_text(name_line)
@@ -359,7 +359,7 @@ func _render_card(index: int) -> void:
 	stats.position = Vector2(76, 38)
 	_fit_card_text(stats)
 	for slot: int in range(2):
-		var x: float = 214.0 + slot * 42.0
+		var x: float = 213.0 + slot * 44.0
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
 		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index,
 			false, unit)
@@ -400,8 +400,8 @@ func _render_card(index: int) -> void:
 	abilities_row.autowrap_mode = TextServer.AUTOWRAP_OFF
 	abilities_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	abilities_row.add_theme_constant_override("line_spacing", -2)
-	abilities_row.position = Vector2(128, 68)
-	abilities_row.size = Vector2(168, 28)
+	abilities_row.position = Vector2(146, 68)
+	abilities_row.size = Vector2(150, 28)
 	var row1: PackedStringArray = []
 	var row2: PackedStringArray = []
 	for ab_idx: int in range(CombatUnit.ABILITY_IDS.size()):
