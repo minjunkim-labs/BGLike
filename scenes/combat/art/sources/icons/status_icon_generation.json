@@ -1,8 +1,9 @@
 {
   "issue": "https://github.com/minjunkim-labs/BGLike/issues/963",
+  "redrawn": {"issue": "https://github.com/minjunkim-labs/BGLike/issues/1040", "date": "2026-12-22"},
   "generator": {
     "tool": "draw_status_icons.py",
-    "mode": "hand-placed 16x16 pixel maps stamped by code with palettes from the existing effect and icon generators; no generative image model, no input image, no external icon pack",
+    "mode": "hand-placed 16x16 pixel maps stamped by code with 32-colour unit palette ramps (poison keeps the UI green and shield the UI sky); no generative image model, no input image, no external icon pack",
     "date": "2026-12-13",
     "command": "python3 scenes/combat/art/sources/icons/draw_status_icons.py scenes/combat/art/icons/statuses"
   },
@@ -17,13 +18,13 @@
     "filter": "nearest; drawn at the final size, no resampling"
   },
   "icons": [
-    {"id": "stun", "harmful": true, "shape": "five-point star", "palette": [[9, 11, 14], [229, 169, 82], [245, 205, 140], [242, 233, 216]]},
-    {"id": "fallen", "harmful": true, "shape": "arrow pointing down", "palette": [[9, 11, 14], [133, 115, 108], [197, 178, 159], [242, 233, 216]]},
-    {"id": "burn", "harmful": true, "shape": "flame", "palette": [[9, 11, 14], [174, 76, 46], [200, 110, 66], [245, 205, 140]]},
-    {"id": "poison", "harmful": true, "shape": "droplet", "palette": [[9, 11, 14], [60, 128, 72], [112, 199, 109], [176, 230, 150]]},
-    {"id": "distracted", "harmful": true, "shape": "spiral", "palette": [[9, 11, 14], [86, 48, 174], [139, 92, 246], [200, 172, 255]]},
-    {"id": "stealth", "harmful": false, "shape": "eye crossed out", "palette": [[9, 11, 14], [8, 112, 138], [6, 182, 212], [122, 236, 250]]},
-    {"id": "shield", "harmful": false, "shape": "heater shield with a ridge", "palette": [[9, 11, 14], [34, 128, 196], [92, 200, 255], [186, 236, 255]]},
-    {"id": "battle_cry", "harmful": false, "shape": "two chevrons pointing up", "palette": [[9, 11, 14], [176, 98, 12], [245, 158, 11], [255, 218, 118]]}
+    {"id": "stun", "harmful": true, "shape": "five-point star", "palette": [[9, 11, 14], [160, 106, 48], [229, 169, 82], [255, 229, 154], [242, 233, 216]]},
+    {"id": "fallen", "harmful": true, "shape": "arrow pointing down", "palette": [[9, 11, 14], [82, 94, 117], [127, 138, 156], [180, 188, 200], [242, 233, 216]]},
+    {"id": "burn", "harmful": true, "shape": "flame with a hot core", "palette": [[9, 11, 14], [122, 48, 64], [190, 90, 100], [229, 169, 82], [255, 229, 154]]},
+    {"id": "poison", "harmful": true, "shape": "droplet", "palette": [[9, 11, 14], [56, 132, 62], [112, 199, 109], [178, 240, 174], [242, 233, 216]]},
+    {"id": "distracted", "harmful": true, "shape": "thick spiral", "palette": [[9, 11, 14], [68, 71, 142], [114, 112, 200], [180, 188, 200]]},
+    {"id": "stealth", "harmful": false, "shape": "eye crossed out", "palette": [[9, 11, 14], [72, 128, 132], [111, 176, 168], [158, 240, 230], [242, 233, 216]]},
+    {"id": "shield", "harmful": false, "shape": "shield with a steel rim and a ridge", "palette": [[9, 11, 14], [34, 128, 196], [92, 200, 255], [180, 188, 200], [186, 236, 255]]},
+    {"id": "battle_cry", "harmful": false, "shape": "two chevrons pointing up", "palette": [[9, 11, 14], [160, 106, 48], [229, 169, 82], [255, 229, 154]]}
   ]
 }
