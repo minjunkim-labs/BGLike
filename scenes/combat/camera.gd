@@ -26,6 +26,8 @@ const SAFE_BOTTOM_ZOOMED: float = 12.0
 const FRAME_SLACK: float = 24.0
 ## 턴이 넘어올 때 행동 유닛이 보이는 자리로 옮기는 게임 시간(초). 전체 속도 계수(`PRESENTATION_SPEED`)를 적용하지 않는다(#516 2절).
 const TURN_FOCUS_TIME: float = 0.4
+## 잠깐 비추기(#1044)가 한 프레임에 줄이는 최대 시간(초).
+const GLANCE_MAX_STEP: float = 0.1
 ## 이동 중 따라잡기: 남은 거리의 비율이 초당 이 값의 지수 감쇠로 줄어든다(게임 시간). 플레이로 조정하는 시작값이다(#516 2절).
 const FOLLOW_RATE: float = 10.0
 ## 남은 화면 거리가 이보다 작으면 목표로 맞추고 멈춘다(논리 px).
@@ -56,6 +58,10 @@ var _turn_goal: Vector2
 var _turn_elapsed: float = 0.0
 ## 이동 중 따라잡기(2)가 목표 자리에 닿기 전이다.
 var _catching_up: bool = false
+## 잠깐 비추기(#1044)가 끝날 때까지 남은 시간(초). 0보다 크면 따라가기보다 먼저다.
+var _glance_left: float = 0.0
+## 잠깐 비추기를 시작하기 전의 기준점. 턴이 넘어가 비추기를 멈추면 이 자리로 바로 돌아간다.
+var _glance_home: Vector2
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0
 var _shake_elapsed: float = 0.0
@@ -70,6 +76,7 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 	_followed = null
 	_hand_moved = false
 	_stop_following()
+	_glance_left = 0.0
 	_shake_strength = 0
 	# 창 크기가 바뀌면 화면 가운데가 0.5 논리 px 움직일 수 있어 원점을 다시 맞춘다.
 	if not get_viewport().size_changed.is_connected(_apply):
@@ -81,6 +88,7 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 func reset() -> void:
 	_hand_moved = true
 	_stop_following()
+	_glance_left = 0.0
 	_home()
 
 
@@ -94,6 +102,7 @@ func _home() -> void:
 func pan(screen_delta: Vector2) -> void:
 	_hand_moved = true
 	_stop_following()
+	_glance_left = 0.0
 	_focus += screen_delta / zoom.x
 	_apply()
 
@@ -102,6 +111,7 @@ func pan(screen_delta: Vector2) -> void:
 func zoom_at(screen_point: Vector2, step: int) -> void:
 	_hand_moved = true
 	_stop_following()
+	_glance_left = 0.0
 	var index: int = clampi(ZOOMS.find(zoom.x) + step, 0, ZOOMS.size() - 1)
 	var from_focus: Vector2 = screen_point - (get_viewport_rect().size / 2.0 - FOCUS_OFFSET)
 	var world: Vector2 = _focus + from_focus / zoom.x
@@ -119,6 +129,16 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 	_followed = unit
 	_followed_round = round_number
 	_hand_moved = false
+	if _glance_left > 0.0:
+		if unit == null:
+			# 전투가 끝나 행동 유닛이 없어져도 마지막 일격 비추기(#1044)는 그대로 둔다.
+			return
+		# 보스 등장 비추기 중에 턴이 넘어가면 비추기를 멈추고 비추기 전 자리로 바로 돌아간다.
+		# 천천히 되돌아가면 그동안 뜬 다음 턴의 팝업이 움직이는 화면을 따라 HUD로 밀려 들어간다.
+		_glance_left = 0.0
+		_turning = false
+		_focus = _glance_home
+		_apply()
 	_stop_following()
 	if unit != null and _off_frame():
 		_turning = true
@@ -126,6 +146,27 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 		_turn_from = _focus
 		_turn_goal = _target_point()
 		_turn_to = _framed_focus(_turn_goal)
+
+
+## 유닛을 잠깐 비춘다(#1044 마지막 일격·보스 등장). 턴 이동과 같은 곡선으로 옮긴 뒤 hold초 머문다.
+## 그동안 행동 유닛 따라가기는 쉰다. 픽셀 격자를 지키려고 확대는 바꾸지 않고 기준점만 옮긴다.
+func glance_at(unit: CombatUnit, hold: float) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var point: Vector2 = (get_parent() as Node2D).to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
+	_catching_up = false
+	_glance_home = _focus
+	_turning = true
+	_turn_elapsed = 0.0
+	_turn_from = _focus
+	_turn_goal = point
+	_turn_to = _clamp_focus(point)
+	_glance_left = TURN_FOCUS_TIME + hold
+
+
+## 잠깐 비추기가 진행 중인지.
+func is_glancing() -> bool:
+	return _glance_left > 0.0
 
 
 ## 화면을 strength 정수 논리 px로 짧게 흔든다(#982). 표시만 하고 전투 진행은 기다리지 않는다.
@@ -154,6 +195,22 @@ func is_turning() -> bool:
 ## 따라가기를 delta(게임 시간 초)만큼 진행한다. 4배속에서는 delta가 4배라 같은 규칙이 실제로 더 빨리 돈다.
 func advance(delta: float) -> void:
 	_advance_shake(delta)
+	if _glance_left > 0.0:
+		# 마지막 일격의 느린 화면(Engine.time_scale < 1)에서도 실제 시간으로 옮긴다.
+		var glance_delta: float = delta / Engine.time_scale if Engine.time_scale > 0.0 and Engine.time_scale < 1.0 else delta
+		# 남은 시간은 실제로 흐른 만큼 줄여서, 느린 프레임에서도 함께 뜨는 이름표(게임 시간)와 같이 끝난다.
+		_glance_left = maxf(0.0, _glance_left - glance_delta)
+		if _turning:
+			# 카메라 이동만 한 프레임 상한을 둔다. 프레임이 튀어도 비추기를 한 번에 건너뛰지 않는다(#799와 같은 값).
+			_turn_elapsed += minf(glance_delta, GLANCE_MAX_STEP)
+			var glance_ratio: float = clampf(_turn_elapsed / TURN_FOCUS_TIME, 0.0, 1.0)
+			_focus = _turn_from.lerp(_turn_to, sin(glance_ratio * PI / 2.0))
+			_turning = glance_ratio < 1.0
+			_apply()
+		if _glance_left > 0.0:
+			return
+		# 다 비췄으면 행동 유닛이 화면 밖일 때 다시 따라잡는다.
+		_catching_up = is_instance_valid(_followed)
 	if not is_instance_valid(_followed):
 		_followed = null
 		_stop_following()
