@@ -475,6 +475,17 @@ func _test_preparation_state() -> void:
 	panel.hide()
 	panel.open_rewards(model, allies, [], false, false)
 	ck(panel.visible and panel.state.active, "hide로 닫은 뒤 open_rewards 재오픈 호환")
+	# 주사위 레벨이 오르면 능력치 줄이 가장 길다(`d20 +2`). 칸을 넘으면 오른쪽 끝이 잘린다.
+	for ally: CombatUnit in allies:
+		ally.dice_level = 2
+	panel.open_rewards(model, allies, [], false, false)
+	for index: int in range(allies.size()):
+		var dice_row: RichTextLabel = panel.find_child("Abilities%d" % index, true, false)
+		var potion_row: Control = panel.find_child("Potions%d" % index, true, false)
+		ck(dice_row.get_content_width() > 0 and dice_row.get_content_width() <= dice_row.size.x,
+			"주사위 레벨 2의 능력치 줄이 카드 칸에 다 들어감: %d / %d" % [dice_row.get_content_width(), dice_row.size.x])
+		ck(potion_row.position.x + potion_row.get_combined_minimum_size().x <= dice_row.position.x,
+			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
 	panel.queue_free()
 	warrior.free()
 	archer.free()

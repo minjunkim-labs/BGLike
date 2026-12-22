@@ -26,14 +26,14 @@
 | 안내·튜토리얼 | `~합니다`. `밝은 칸을 우클릭합니다.` | 바로 시키는 말. `Right-click a bright tile.` |
 | 확인 질문 | `~하시겠습니까?` `게임을 종료하시겠습니까?` | 짧은 질문. `Quit the game?` |
 | 쓸 수 없는 이유 | 짧은 `~없음`·`~함`. 마침표 없음. `집중 중에는 쓸 수 없음` | 짧은 구. 마침표 없음. `Can't use while concentrating` |
-| 오류 알림 | `~합니다`. 무슨 일인지 먼저, 할 일을 뒤에. | 같은 순서. `This save file can't be read.` |
+| 오류 알림 | `~합니다`. 무슨 일인지 먼저, 할 일을 뒤에. | 같은 순서. `This save can't be read.` |
 | 상태 이름·팝업 | 명사. `산만함`, `빗나감` | 한두 낱말. `Distracted`, `Miss` |
 | 전투 기록 | `누가 무엇: 결과`. 명사로 끝내고 마침표 없음. `전사 휩쓸기: 대상 3명` | 한국어와 같은 순서, 마침표 없음. `Warrior Sweep: 3 targets` |
 
 ### 한국어에서 쓰지 않는 것
 
 - `~한다`: 아이템 설명도 `~합니다`로 적습니다.
-- `~하세요`, `~해 주세요`, `~할까요?`: 안내는 `~합니다`, 질문은 `~하시겠습니까?`입니다.
+- `~하세요`, `~해 주세요`, `~할까요?`: 안내는 `~합니다`, 질문은 `~하시겠습니까?`입니다. 플레이어에게 부탁하는 버그 제보 문구 하나만 `~주세요`를 씁니다.
 - 설명 문장을 `공격.`, `밀림.`처럼 명사로 끊는 것. 짧게 적으려면 수치 줄로 옮깁니다.
 - `행동1`, `최대3칸`처럼 낱말과 숫자를 붙이는 것. `행동 1`, `최대 3칸`으로 띄웁니다.
 
@@ -62,7 +62,7 @@
 | 확인 | 이 저장을 지우고 새 게임을 시작하시겠습니까? | Delete this save and start a new game? |
 | 이유 | 이동력을 이미 씀 | Movement already spent |
 | 오류 | 저장 파일을 읽을 수 없어 게임을 이어서 할 수 없습니다. | This save can't be read, so there's no game to continue. |
-| 기록 | 궁수 은신 해제 | Archer leaves stealth |
+| 기록 | 궁수 은신 해제 | Archer leaves Stealth |
 
 ## 영어 용어
 
@@ -91,6 +91,9 @@
 | 큰 성공 / 간신히 성공 | Great Success / Narrow Success | 아깝게 실패 / 큰 실패 | Narrow Failure / Bad Failure |
 | 나무 상자 / 바위 | wooden crate / boulder | 위협 범위 | threat range |
 | 삐끗(장난스러운 화살) | Fizzle | 발수 | arrows |
+| 턴 묶음 | turn group | 명중 가산 | hit bonus (칸에는 `Hit +1`) |
+| 방어 가산 / 피해 보정 | defense bonus / damage bonus | 가감 | modifier |
+| 부여 / 해제 / 만료 | added / removed / ended | 인접 | adjacent |
 
 ### 상태
 
@@ -98,7 +101,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 화상 | Burn | 독 | Poison | 기절 | Stunned |
 | 넘어짐 | Toppled | 산만함 | Distracted | 은신 | Stealth |
-| 과부하 | Overload | 기절 면역 | Stun immune | 돌갑옷 | Stone Armor |
+| 과부하 | Overload | 기절 면역 | Stun Immune | 돌갑옷 | Stone Armor |
 
 ### 유닛
 

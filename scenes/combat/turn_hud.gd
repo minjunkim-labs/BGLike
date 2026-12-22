@@ -1431,9 +1431,8 @@ func show_unit(unit: CombatUnit) -> void:
 ## 상세 창을 내용 크기로 줄인다. 왼쪽 끝은 늘 같은 자리이고, 긴 언어로 화면 오른쪽 여백을 넘을 때만 넘친 만큼 왼쪽으로 민다.
 func _fit_details() -> void:
 	var details: Control = $UnitDetails
-	details.position.x = size.x - DETAILS_LEFT
 	details.reset_size()
-	details.position.x -= maxf(details.position.x + details.size.x - (size.x - DETAILS_MARGIN), 0.0)
+	details.position.x = minf(size.x - DETAILS_LEFT, size.x - DETAILS_MARGIN - details.size.x)
 
 
 func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview) -> void:

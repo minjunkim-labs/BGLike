@@ -506,7 +506,7 @@ msgstr "Overload"
 
 #: scenes/combat/action_rules.gd
 msgid "과부하 대기(HP %d 이하)"
-msgstr "Overload ready (HP %d or less)"
+msgstr "Overload at HP %d or less"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -988,7 +988,7 @@ msgstr "No uses left this act"
 
 #: scenes/combat/actions.gd
 msgid "자원을 이미 씀"
-msgstr "Already spent this turn"
+msgstr "Already spent"
 
 #: scenes/combat/actions.gd
 msgid "이동력을 이미 씀"
@@ -1121,7 +1121,7 @@ msgstr "Fire"
 
 #: scenes/combat/actions.gd
 msgid "%s 피해 (장난스러운 화살 지능 주사위 눈): %d · HP %d"
-msgstr "%s damage (Trick Arrow, Intelligence die face): %d · HP %d"
+msgstr "%s takes damage (Trick Arrow, Intelligence die face): %d · HP %d"
 
 #: scenes/combat/actions.gd
 msgid "%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d"
@@ -1131,11 +1131,11 @@ msgstr[1] "%s Firework Arrow: %d, %d · %d targets · DC %d"
 
 #: scenes/combat/actions.gd
 msgid "%s 피해 (폭죽 화살%s): %s d%d %s %+d = %d%s · HP %d"
-msgstr "%s damage (Firework Arrow%s): %s d%d %s %+d = %d%s · HP %d"
+msgstr "%s takes damage (Firework Arrow%s): %s d%d %s %+d = %d%s · HP %d"
 
 #: scenes/combat/actions.gd
 msgid " 내성 성공 절반"
-msgstr ", half on save"
+msgstr ", saved, halved"
 
 #: scenes/combat/actions.gd
 msgid "%s 활 후려치기: %s 1칸 밀침"
@@ -1157,11 +1157,11 @@ msgstr "%s Spawn: %s"
 
 #: scenes/combat/actions.gd
 msgid "%s 은신: 다음 턴 시작까지 적이 지정할 수 없음"
-msgstr "%s Stealth: enemies can't target them until their next turn"
+msgstr "%s Stealth: can't be targeted by enemies until next turn starts"
 
 #: scenes/combat/actions.gd
 msgid "%s 애기살 급조: 애기살 %d발"
-msgstr "%s Whittle Arrows: baby arrows: %d"
+msgstr "%s Whittle Arrows · baby arrows: %d"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/status_clock.gd
@@ -1170,7 +1170,7 @@ msgstr "Baby arrows: %d"
 
 #: scenes/combat/actions.gd
 msgid "%s 물러서며 쏘기: 이번 턴 이동은 기회 공격 제외"
-msgstr "%s Fighting Retreat: no opportunity attacks this turn"
+msgstr "%s Fighting Retreat: safe from opportunity attacks this turn"
 
 #: scenes/combat/actions.gd
 msgid "물약"
@@ -1219,7 +1219,7 @@ msgstr "%s Vine Pull (targets: %d · Strength save DC %d)"
 
 #: scenes/combat/actions.gd
 msgid "%s 기절 — 내성 판정 없음"
-msgstr "%s is stunned — no save"
+msgstr "%s already stunned: no save"
 
 #: scenes/combat/actions.gd
 msgid "%s 버팀"
@@ -1444,7 +1444,7 @@ msgstr "high ground"
 
 #: scenes/combat/grid.gd
 msgid "옆에 적"
-msgstr "enemy nearby"
+msgstr "adjacent enemy"
 
 #: scenes/combat/grid.gd
 msgid "물 위: 불리"
@@ -1460,11 +1460,11 @@ msgstr "Antlion Pit: disadvantage"
 
 #: scenes/combat/grounds.gd
 msgid "%s 기름 장판: %d, %d · %d칸"
-msgstr "%s oil: %d, %d · tiles: %d"
+msgstr "%s Oil: %d, %d · tiles: %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s %s 장판 %s: %d, %d"
-msgstr "%s %s on the ground %s: %d, %d"
+msgstr "%s %s ground effect %s: %d, %d"
 
 #: scenes/combat/grounds.gd
 msgid "불"
@@ -1484,7 +1484,7 @@ msgstr "Tree burns down: %d, %d"
 
 #: scenes/combat/grounds.gd
 msgid "속성: 장판 삭제 %d, %d"
-msgstr "Element clears the ground: %d, %d"
+msgstr "Element removes ground effect: %d, %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s 점화: 기름 %d칸"
@@ -1496,11 +1496,11 @@ msgstr "%s caught in the blaze: 2 stacks of Burn"
 
 #: scenes/combat/grounds.gd
 msgid "%s 미끌거림(솜씨 내성%s): 솜씨 d%d %s %+d = %d / DC %d · %s"
-msgstr "%s slippery oil (Finesse save%s): Finesse d%d %s %+d = %d / DC %d · %s"
+msgstr "%s on slippery oil (Finesse save%s): Finesse d%d %s %+d = %d / DC %d · %s"
 
 #: scenes/combat/grounds.gd
 msgid "%s %s 장판: %s 부여"
-msgstr "%s %s on the ground: %s added"
+msgstr "%s in %s: %s added"
 
 #: scenes/combat/grounds.gd
 #: scenes/combat/status_clock.gd
@@ -1517,7 +1517,7 @@ msgstr "%s casts Poison Fog: %d, %d · DC %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s %s 장판 만료: %d, %d"
-msgstr "%s %s on the ground ended: %d, %d"
+msgstr "%s %s ground effect ended: %d, %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s %s 만료: %d, %d"
@@ -1545,15 +1545,15 @@ msgstr "%s Antlion Pit gone"
 
 #: scenes/combat/grounds.gd
 msgid "%s 개미지옥 탈출(힘 내성%s): 힘 d%d %s %+d = %d / DC %d · %s"
-msgstr "%s leaves Antlion Pit (Strength save%s): Strength d%d %s %+d = %d / DC %d · %s"
+msgstr "%s Antlion Pit escape (Strength save%s): Strength d%d %s %+d = %d / DC %d · %s"
 
 #: scenes/combat/grounds.gd
 msgid "탈출 실패"
-msgstr "Can't escape"
+msgstr "Escape failed"
 
 #: scenes/combat/grounds.gd
 msgid "%s 밀려날 칸이 없어 %d, %d는 그대로"
-msgstr "%s has no tile to be pushed to, so %d, %d stays"
+msgstr "%s can't be pushed, so %d, %d doesn't become a pit"
 
 #: scenes/combat/grounds.gd
 msgid "%s 갈라진 대지: %d, %d로 밀려남"
@@ -1647,7 +1647,7 @@ msgstr "None"
 
 #: scenes/combat/preparation.gd
 msgid "정비 종료 확인 다시 켜기"
-msgstr "Ask Before Leaving"
+msgstr "Ask Before Finishing"
 
 #: scenes/combat/preparation.gd
 msgid "정비 종료 확인"
@@ -1691,7 +1691,7 @@ msgid ""
 "1개를 버립니다. 되돌릴 수 없습니다."
 msgstr ""
 "%s\n"
-"Discards 1. This can't be undone."
+"Discard 1? This can't be undone."
 
 #: scenes/combat/preparation.gd
 msgid ""
@@ -1701,10 +1701,10 @@ msgid_plural ""
 "가방 공간이 %d칸 부족합니다.\n"
 "장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다."
 msgstr[0] ""
-"The bag is short %d slot.\n"
+"The bag is %d slot short.\n"
 "Equip gear, hand out potions, or discard bag items to make room."
 msgstr[1] ""
-"The bag is short %d slots.\n"
+"The bag is %d slots short.\n"
 "Equip gear, hand out potions, or discard bag items to make room."
 
 #: scenes/combat/preparation.gd
@@ -1788,10 +1788,6 @@ msgid "빈 물약 칸"
 msgstr "Empty Potion Slot"
 
 #: scenes/combat/preparation.gd
-msgid "물약 %d/%d"
-msgstr "Potions %d/%d"
-
-#: scenes/combat/preparation.gd
 msgid "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
 msgstr "Click a slot to see its item and actions here. Move with the arrow keys and press Enter to select."
 
@@ -1817,15 +1813,15 @@ msgstr "Fills when you take a potion from the rewards or bag."
 
 #: scenes/combat/preparation.gd
 msgid "%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다."
-msgstr "Potion slot of %s · A handed potion goes to the next empty slot."
+msgstr "%s's potion slot · A handed potion goes to the next empty slot."
 
 #: scenes/combat/preparation.gd
 msgid "%s의 무기 · 무기는 해제할 수 없습니다."
-msgstr "Weapon of %s · Weapons can't be unequipped."
+msgstr "%s's weapon · Weapons can't be unequipped."
 
 #: scenes/combat/preparation.gd
 msgid "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다."
-msgstr "Armor of %s · Unequipped armor goes to an empty bag slot."
+msgstr "%s's armor · Unequipped armor goes to an empty bag slot."
 
 #: scenes/combat/preparation.gd
 msgid "가방으로 해제"
@@ -1838,6 +1834,10 @@ msgstr "Give to %s"
 #: scenes/combat/preparation.gd
 msgid "받는 캐릭터의 물약이 가득 찼습니다."
 msgstr "That character's potion slots are full."
+
+#: scenes/combat/preparation.gd
+msgid "물약 %d/%d"
+msgstr "Potions %d/%d"
 
 #: scenes/combat/preparation.gd
 msgid "물약을 더 가질 수 없습니다."
@@ -1964,7 +1964,7 @@ msgstr "Boulder stops: battle over"
 
 #: scenes/combat/props.gd
 msgid "바위 %s: %d, %d"
-msgstr "Boulder %s: %d, %d"
+msgstr "Boulder: %s · %d, %d"
 
 #: scenes/combat/props.gd
 msgid "바위 정지: 최대 3칸"
@@ -2001,7 +2001,7 @@ msgstr "Got %s"
 
 #: scenes/combat/resolution.gd
 msgid "줍기: %s"
-msgstr "Picked up: %s"
+msgstr "Picks up: %s"
 
 #: scenes/combat/resolution.gd
 msgid "%s 낙사: 전투 불능"
@@ -2025,23 +2025,23 @@ msgstr "Ninth Life: %s revives · HP %d"
 
 #: scenes/combat/resolution.gd
 msgid "%s 피해 (%s ÷2 올림): %s %s → %d %+d = %d · HP %d"
-msgstr "%s damage (%s ÷2, rounded up): %s %s → %d %+d = %d · HP %d"
+msgstr "%s takes damage (%s ÷2, rounded up): %s %s → %d %+d = %d · HP %d"
 
 #: scenes/combat/resolution.gd
 msgid "%s 피해 (반격, 반드시 명중): %s %s %+d = %d · HP %d"
-msgstr "%s damage (counter, always hits): %s %s %+d = %d · HP %d"
+msgstr "%s takes damage (counter, always hits): %s %s %+d = %d · HP %d"
 
 #: scenes/combat/resolution.gd
 msgid "%s 피해 (애기살, 높은 값): %s %s %+d = %d · HP %d"
-msgstr "%s damage (baby arrow, higher roll): %s %s %+d = %d · HP %d"
+msgstr "%s takes damage (baby arrow, higher roll): %s %s %+d = %d · HP %d"
 
 #: scenes/combat/resolution.gd
 msgid "%s 피해 (내성 성공 절반): %s %s %+d = %d → %d · HP %d"
-msgstr "%s damage (half on save): %s %s %+d = %d → %d · HP %d"
+msgstr "%s takes damage (saved, halved): %s %s %+d = %d → %d · HP %d"
 
 #: scenes/combat/resolution.gd
 msgid "%s 피해: %s %s %+d = %d · HP %d"
-msgstr "%s damage: %s %s %+d = %d · HP %d"
+msgstr "%s takes damage: %s %s %+d = %d · HP %d"
 
 #: scenes/combat/resolution.gd
 msgid "%s %s: HP +%d → %d"
@@ -2112,7 +2112,7 @@ msgid ""
 "바위벽 해제 · 보조 행동 1 · 열리는 이동 칸 %d · 사선이 열리는 유닛 %d\n"
 "같은 벽을 다시 좌클릭하면 해제합니다."
 msgstr ""
-"Drop Wall · 1 bonus action · Tiles opened: %d · Units back in line of sight: %d\n"
+"Drop Wall · 1 bonus action · Tiles opened: %d · Units exposed: %d\n"
 "Left-click the same wall again to drop it."
 
 #: scenes/combat/selection.gd
@@ -2145,7 +2145,7 @@ msgstr "Can't use Steel Charge"
 
 #: scenes/combat/selection.gd
 msgid "명중하면 밀려날 칸: %d, %d"
-msgstr "Pushed on a hit to: %d, %d"
+msgstr "On a hit, pushed to: %d, %d"
 
 #: scenes/combat/selection.gd
 msgid "밀려날 칸이 막힘 · 명중하면 피해만, 쓰러뜨리면 그 칸으로 전진"
@@ -2225,7 +2225,7 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid "행동 없음"
-msgstr "No action"
+msgstr "No action left"
 
 #: scenes/combat/selection.gd
 msgid "사거리 또는 높이 조건을 확인"
@@ -2303,7 +2303,7 @@ msgid ""
 "%s\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
-"Whistling Arrow · 1 action · 1 per battle · Will save chance\n"
+"Whistling Arrow · 1 action · Once per battle · Will save chance\n"
 "%s\n"
 "Left-click the same tile again to use."
 
@@ -2374,7 +2374,7 @@ msgid ""
 "돌멩이 요정 · 보조 행동 1 · 전투마다 1회 · 사거리 1~4의 빈 땅을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 부릅니다."
 msgstr ""
-"Pebble Fairy · 1 bonus action · 1 per battle · Left-click empty ground 1–4 tiles away.\n"
+"Pebble Fairy · 1 bonus action · Once per battle · Left-click empty ground 1–4 tiles away.\n"
 "Left-click it again to summon."
 
 #: scenes/combat/selection.gd
@@ -2382,7 +2382,7 @@ msgid ""
 "%s · 행동 1 · 마법 슬롯 1 · 옮길 아군(본인 포함)을 좌클릭합니다.\n"
 "갈 수 있는 칸이 없는 아군은 고를 수 없습니다."
 msgstr ""
-"%s · 1 action · 1 spell slot · Left-click an ally or yourself to move.\n"
+"%s · 1 action · 1 spell slot · Left-click the ally to move, or yourself.\n"
 "Allies with nowhere to go can't be chosen."
 
 #: scenes/combat/selection.gd
@@ -2391,7 +2391,7 @@ msgid ""
 "기회 공격·장판 이탈 판정 없음 · 대상 이동력 소모 없음"
 msgstr ""
 "%s · 1 action · 1 spell slot · Target: %s · Left-click a tile within %d tiles.\n"
-"No opportunity attacks or saves to leave · Costs the target no movement"
+"No opportunity attacks or ground effect saves · Costs the target no movement"
 
 #: scenes/combat/selection.gd
 msgid ""
@@ -2449,7 +2449,7 @@ msgid ""
 "민첩 내성 성공률: %s\n"
 "같은 칸을 다시 좌클릭하면 쏩니다."
 msgstr ""
-"Firework Arrow · 1 action · 1 per act · Also hits allies and you\n"
+"Firework Arrow · 1 action · Once per act · Hits allies and you too\n"
 "Agility save chance: %s\n"
 "Left-click the same tile again to shoot."
 
@@ -2479,7 +2479,7 @@ msgstr "Poison"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 독 제거(건강 내성%s): 건강 d%d %s %+d = %d / DC %d · %s"
-msgstr "%s shakes off Poison (Health save%s): Health d%d %s %+d = %d / DC %d · %s"
+msgstr "%s Poison removal (Health save%s): Health d%d %s %+d = %d / DC %d · %s"
 
 #: scenes/combat/status_clock.gd
 msgid "독 제거"
@@ -2515,7 +2515,7 @@ msgstr "%s Poison Fog: Poison added"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 집중 끝: %s"
-msgstr "%s concentration ended: %s"
+msgstr "%s concentration ended (%s)"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 물: 화상 해제"
@@ -2523,7 +2523,7 @@ msgstr "%s water: Burn removed"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 일어남: 이동력 %d"
-msgstr "%s gets up: %d movement"
+msgstr "%s gets up: %d movement spent"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 돌갑옷 해제: 이동"
@@ -2551,7 +2551,7 @@ msgstr "Hit +%d"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴"
-msgstr "%s Battle Cry: %s [%d] · allies hit +%d, turns: %d"
+msgstr "%s Battle Cry: %s [%d] · allies' Hit +%d, turns: %d"
 
 #: scenes/combat/status_clock.gd
 msgid "%s: 산만함 %d턴"
@@ -2563,7 +2563,7 @@ msgstr "Honor Restored: healing d%d [%d] → HP +%d"
 
 #: scenes/combat/status_clock.gd
 msgid "화상 %d중첩 (최대 %d턴)"
-msgstr "Burn, stacks: %d (up to %d turns)"
+msgstr "Burn, stacks: %d (turns left: up to %d)"
 
 #: scenes/combat/status_clock.gd
 msgid "화상 %d중첩"
@@ -2585,7 +2585,7 @@ msgstr "Poison, stacks: %d (no time limit)"
 
 #: scenes/combat/status_clock.gd
 msgid "독 %d중첩 (최대 %d턴)"
-msgstr "Poison, stacks: %d (up to %d turns)"
+msgstr "Poison, stacks: %d (turns left: up to %d)"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -2792,7 +2792,7 @@ msgstr "Reaction"
 
 #: scenes/combat/turn_hud.gd
 msgid "준비"
-msgstr "Ready"
+msgstr "Prepare"
 
 #: scenes/combat/turn_hud.gd
 msgid "≡"
@@ -2970,7 +2970,7 @@ msgstr "Right-click again to move."
 
 #: scenes/combat/tutorial_content.gd
 msgid "고른 동작을 먼저 써도 됩니다."
-msgstr "Or use the action you picked first."
+msgstr "Or use your chosen action first."
 
 #: scenes/combat/tutorial_content.gd
 msgid "나무 상자를 좌클릭합니다."
@@ -3006,7 +3006,7 @@ msgstr "When you're done, end the turn."
 
 #: scenes/combat/tutorial_content.gd
 msgid "이번에는 %s 차례입니다. 같은 방법으로 움직입니다."
-msgstr "Now it's %s. They move the same way."
+msgstr "Now it's %s's turn. Move them the same way."
 
 #: scenes/combat/tutorial_content.gd
 msgid "T를 누르면 적이 닿는 칸이 보입니다."
@@ -3193,7 +3193,7 @@ msgstr "Start Battle button: check the terrain and enemies, then press it to sta
 
 #: scenes/help.tscn
 msgid "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
-msgstr "Descriptions: hover over a skill bar button, a gear slot or button, or a portrait, and a description appears after a moment. On the skill bar and the gear screen, moving focus with a keyboard or controller shows it too. If an action button or an Equip, Take, Give or Unequip button is off, the description says why."
+msgstr "Descriptions: hover over a skill bar button, a Gear Up slot or button, or a portrait, and a description appears after a moment. On the skill bar and the Gear Up screen, moving focus with a keyboard or controller shows it too. If an action button or an Equip, Take, Give or Unequip button is off, the description says why."
 
 #: scenes/help.tscn
 msgid "휠: 위로 돌리면 포인터 자리를 중심으로 맵을 한 단계 확대하고(1·1.5·2·3·4배), 아래로 돌리면 한 단계 줄입니다. 가운데 버튼 드래그로 맵을 옮깁니다. 트랙패드는 두 손가락으로 옮기고 집기로 확대합니다."
@@ -3217,7 +3217,7 @@ msgstr "Enter, controller A: press the focused button."
 
 #: scenes/help.tscn
 msgid "Tab: 같은 묶음의 다음 아군으로 바꿉니다. Shift+Tab은 이전 아군입니다. 바꿔도 자원은 회복하지 않습니다."
-msgstr "Tab: switch to the next ally in the same group. Shift+Tab goes to the previous ally. Switching doesn't restore anything already spent."
+msgstr "Tab: switch to the next ally in the same turn group. Shift+Tab goes to the previous ally. Switching doesn't restore anything already spent."
 
 #: scenes/help.tscn
 msgid "Space 누르고 있기: 적 턴을 4배로 빠르게 봅니다. 손을 떼면 보통 속도로 돌아옵니다."
@@ -3229,7 +3229,7 @@ msgstr "Esc, controller Start: open and close the pause menu in battle or while 
 
 #: scenes/help.tscn
 msgid "WASD: 맵을 옮깁니다. C: 맵을 처음 크기와 가운데로 되돌립니다. 맵이 화면 밖으로 나가지 않고, 적 턴에도 움직일 수 있습니다."
-msgstr "WASD: move the map. C: return the map to its first size and position. The map stays on screen, and you can move it during enemy turns too."
+msgstr "WASD: move the map. C: reset the map's zoom and position. The map stays on screen, and you can move it during enemy turns too."
 
 #: scenes/help.tscn
 msgid "T: 적 위협 범위(이동력+기본 공격 사거리)를 켜고 끕니다. 기본은 꺼짐입니다. 적이나 턴 순서 초상에 마우스를 올리면 그 적의 범위만 보입니다. 엄폐·시야는 아직 계산하지 않습니다."
@@ -3257,7 +3257,7 @@ msgstr "Attacks against a stunned target have advantage. A ranged attacker has d
 
 #: scenes/help.tscn
 msgid "공격 굴림은 공격 능력치 굴림값 + 명중 가산입니다. 전투의 함성을 쓸 때 살아 있던 같은 편은 효과가 유지되는 동안 전사의 의지 굴림값도 더합니다. 공격 굴림이 대상의 AC 이상이면 명중합니다. 대상은 굴리지 않습니다. 절대성공면은 AC와 무관하게 명중하고 절대실패면은 가산이 있어도 빗나갑니다. 명중률에는 유리/불리, 절대면, 주사위 레벨, 장비 효과가 반영됩니다."
-msgstr "An attack roll is the attack ability roll + hit bonus. Allies who were standing when Battle Cry was used also add the Warrior's Will roll while it lasts. If the attack roll equals or beats the target's AC, it hits. The target doesn't roll. An absolute success face hits whatever the AC, and an absolute failure face misses whatever the bonus. Hit chance already counts advantage and disadvantage, absolute faces, die level and gear."
+msgstr "An attack roll is the attack ability roll + hit bonus. Allies who weren't downed when Battle Cry was used also add the Warrior's Will roll while it lasts. If the attack roll equals or beats the target's AC, it hits. The target doesn't roll. An absolute success face hits whatever the AC, and an absolute failure face misses whatever the bonus. Hit chance already counts advantage and disadvantage, absolute faces, die level and gear."
 
 #: scenes/help.tscn
 msgid "능력치 주사위와 AC"
@@ -3283,11 +3283,11 @@ msgstr ""
 
 #: scenes/help.tscn
 msgid "반응은 조건이 맞으면 누구의 턴이든 쓰는 실행 기회입니다. 하나뿐이고 자기 턴 묶음이 확정될 때 회복합니다. 기회 공격, 전사의 반격, 궁수의 반사신경이 함께 씁니다."
-msgstr "A reaction is a chance to act on anyone's turn when its condition is met. Each unit has one, and it comes back when its own group's turn is settled. Opportunity attacks, the Warrior's Counter and the Archer's Quick Reflexes all share it."
+msgstr "A reaction is a chance to act on anyone's turn when its condition is met. Each unit has one, and it comes back when its turn group ends. Opportunity attacks, the Warrior's Counter and the Archer's Quick Reflexes all share it."
 
 #: scenes/help.tscn
 msgid "기회 공격(근접 기본 공격을 가진 모든 유닛): 상대가 스스로 인접 칸을 벗어날 때 기본 공격을 합니다. 점프도 포함하고, 밀치기, 풋내기 궁수의 물러서며 쏘기, 궁수의 무빙샷 도약은 기회 공격을 받지 않습니다. 전사의 괴력의 사내: 기회 공격이 명중하고 대상이 살아 있으면 그 칸에서 이동을 멈춥니다. 점프였다면 비용을 모두 씁니다."
-msgstr "Opportunity attack (any unit with a melee basic attack): makes a basic attack when an enemy leaves an adjacent tile on its own. Jumping counts. Shove, the Rookie Archer's Fighting Retreat and the Archer's Moving Shot leap don't draw one. The Warrior's Brute Strength: if the opportunity attack hits and the target is still standing, it stops on that tile. A stopped jump still costs its full price."
+msgstr "Opportunity attack (any unit with a melee basic attack): makes a basic attack when an enemy leaves an adjacent tile on its own. Jumping counts. Shove, the Rookie Archer's Fighting Retreat and the Archer's Moving Shot leap don't draw one. The Warrior's Brute Strength: if the opportunity attack hits and doesn't down the target, the target stops on that tile. A stopped jump still costs its full price."
 
 #: scenes/help.tscn
 msgid "반격(전사): 전사를 노린 인접한 적의 명중굴림이 빗나가면 반격할지 묻습니다. 쓰면 명중굴림 없이 반드시 명중하고, 피해는 민첩 굴림값(민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 가감, 최소 1)에 피해 보정을 더한 값입니다(최소 1)."

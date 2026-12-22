@@ -118,6 +118,18 @@ class OtherLanguageTests(unittest.TestCase):
         self.assertEqual(self.problems(english, 'locale/translations=PackedStringArray("res://locale/en.po")\n'),
                          ["locale/en.po: 번역 없음: %s 피해 %d"])
 
+    def test_literal_percent_and_missing_plural(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_locale(root, "확률 50%")
+            plural = '\nmsgid "%d칸"\nmsgid_plural "%d칸"\nmsgstr[0] "{}"\n'
+            pot = root / "locale" / "messages.pot"
+            pot.write_text(pot.read_text(encoding="utf-8") + plural.format(""), encoding="utf-8")
+            (root / "locale" / "en.po").write_text(
+                'msgid ""\nmsgstr ""\n"Plural-Forms: nplurals=2; plural=(n != 1);\\n"\n'
+                '\nmsgid "확률 50%"\nmsgstr "50% chance"\n' + plural.format("%d tile"), encoding="utf-8")
+            self.assertEqual(translation_problems(root, ""), ["locale/en.po: 복수형 개수가 nplurals와 다름: %d칸"])
+
     def test_missing_entry_fails(self):
         self.assertEqual(self.problems(""), ["locale/en.po: 항목이 locale/messages.pot과 다름"])
 

@@ -392,7 +392,8 @@ func _render_card(index: int) -> void:
 			cell.tooltip_text = loot.describe(loot.make_item(id))
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
-	_label(potions, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 옆 능력치 줄까지 56px뿐이라 이름 없이 개수만 적는다. 긴 언어의 이름은 능력치 줄을 덮는다.
+	_label(potions, "%d/%d" % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var abilities_row: RichTextLabel = RichTextLabel.new()
 	abilities_row.name = "Abilities%d" % index
 	abilities_row.bbcode_enabled = true
@@ -400,8 +401,8 @@ func _render_card(index: int) -> void:
 	abilities_row.autowrap_mode = TextServer.AUTOWRAP_OFF
 	abilities_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	abilities_row.add_theme_constant_override("line_spacing", -2)
-	abilities_row.position = Vector2(146, 68)
-	abilities_row.size = Vector2(150, 28)
+	abilities_row.position = Vector2(128, 68)
+	abilities_row.size = Vector2(168, 28)
 	var row1: PackedStringArray = []
 	var row2: PackedStringArray = []
 	for ab_idx: int in range(CombatUnit.ABILITY_IDS.size()):

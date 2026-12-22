@@ -1182,6 +1182,15 @@ func _test_ability_panel_tooltips() -> void:
 		and unit_panel.size.x <= 204.0,
 		"능력치 아이콘 적용 뒤에도 유닛 패널 폭(204 이하)과 로그 비겹침을 유지한다: size=%s" % unit_panel.size)
 	units[0].weapon = saved_weapon
+	# 내용 폭이 달라져도 왼쪽 끝은 그대로이고, 오른쪽 여백을 넘지 않는다.
+	var details: Control = hud.get_node("UnitDetails") as Control
+	var edges: Array[Vector2] = []
+	for unit: CombatUnit in units + units:
+		hud.show_unit(unit)
+		edges.append(Vector2(details.position.x, details.position.x + details.size.x))
+	_check(edges.all(func(edge: Vector2) -> bool: return (edge.x == hud.size.x - CombatTurnHud.DETAILS_LEFT
+			and edge.y <= hud.size.x - CombatTurnHud.DETAILS_MARGIN)),
+		"유닛을 바꿔도 정보 패널의 왼쪽 끝이 움직이지 않고 화면 여백 안에 있음: %s" % [edges])
 	hud.show_unit(units[0])
 	hud.set_stats_expanded(false)
 	await process_frame
