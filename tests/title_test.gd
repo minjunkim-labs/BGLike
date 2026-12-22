@@ -203,47 +203,50 @@ func _check_logo(title: TitleScreen) -> void:
 	_check(logo.accessibility_name == "BGLike", "Logo의 접근성 이름은 임시 이름 BGLike")
 
 
-## 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 정지 그림이다.
+## 배경: 밤의 모닥불가에 전사·궁수·마법사가 모인 장면. 전투와 같은 유닛 그림을 쓰고 시간에 따라 움직인다.
 func _check_backdrop(title: TitleScreen) -> void:
 	var backdrop: TitleBackdrop = title.get_child(0) as TitleBackdrop
 	_check(backdrop != null and title.menu.get_index() > 0, "배경은 타이틀의 첫 자식이라 메뉴 뒤에 그려짐")
 	if backdrop == null:
 		return
-	var stage: CombatStage = load("res://scenes/combat/stages/act1_stage1.tres") as CombatStage
-	var expected: Array[Vector2i] = []
-	for y: int in range(stage.map_size.y):
-		for x: int in range(stage.map_size.x):
-			if not stage.pits.has(Vector2i(x, y)):
-				expected.append(Vector2i(x, y))
-	var used: Array[Vector2i] = backdrop.map.get_used_cells()
-	used.sort()
-	expected.sort()
-	_check(used == expected, "배경 맵의 칸은 1-1의 바닥 칸과 같음: %d/%d" % [used.size(), expected.size()])
-	var sprites: Array[Sprite2D] = backdrop.unit_sprites
-	_check(sprites.size() == 2 and "/units/warrior/idle/right/000.png" in sprites[0].texture.resource_path
-		and "/units/archer/idle/right/000.png" in sprites[1].texture.resource_path, "전사·궁수의 오른쪽 대기 그림 한 장씩")
-	for index: int in range(mini(sprites.size(), 2)):
-		var surface: Vector2 = backdrop.map.to_global(backdrop.map.map_to_surface(stage.ally_cells[index]))
-		_check(sprites[index].global_position.is_equal_approx(surface),
-			"아군 %d은 1-1 시작 칸 %s" % [index, stage.ally_cells[index]])
-	_check(backdrop.find_children("*", "AnimatedSprite2D", true, false).is_empty() and not backdrop.is_processing(),
-		"배경은 애니메이션도 매 프레임 처리도 없는 정지 그림")
-	_check(backdrop.modulate.r < 1.0 and backdrop.modulate.g < 1.0 and backdrop.modulate.b < 1.0, "배경은 어둡게 깔림")
+	var units: Array = backdrop.heroes.map(func(hero: AnimatedSprite2D) -> String:
+		return hero.sprite_frames.get_frame_texture("default", 0).resource_path.get_slice("/units/", 1))
+	units.sort()
+	_check(units == ["archer/idle/left/000.png", "mage/idle/left/000.png", "warrior/idle/right/000.png"],
+		"전사는 오른쪽, 궁수·마법사는 왼쪽의 불을 봄: %s" % [units])
+	var before: Dictionary[String, int] = _backdrop_frames(backdrop)
+	var moved: Dictionary[String, bool] = {}
+	backdrop.set_process(false)
+	for step: int in range(10):
+		backdrop._process(0.1)
+		var now: Dictionary[String, int] = _backdrop_frames(backdrop)
+		for id: String in now:
+			if now[id] != before[id]:
+				moved[id] = true
+	backdrop.set_process(true)
+	_check(moved.size() == 4, "1초 안에 불꽃과 세 영웅의 그림이 바뀜: %s" % [moved.keys()])
 
 
-## 맵 바닥 칸 표면의 가운데가 논리 화면 가운데에서 1 논리 px 안에 있다.
-func _check_backdrop_centered(title: TitleScreen, size: Vector2i, screen: Rect2) -> void:
+func _backdrop_frames(backdrop: TitleBackdrop) -> Dictionary[String, int]:
+	var frames: Dictionary[String, int] = {"Flame": (backdrop.get_node("Flame") as Sprite2D).frame}
+	for hero: AnimatedSprite2D in backdrop.heroes:
+		frames[String(hero.name)] = hero.frame
+	return frames
+
+
+## 장면이 빈 곳 없이 화면을 덮고, 세 영웅이 화면 안에서 메뉴와 겹치지 않는다.
+func _check_backdrop_fits(title: TitleScreen, size: Vector2i, screen: Rect2) -> void:
 	var backdrop: TitleBackdrop = title.get_child(0) as TitleBackdrop
 	if backdrop == null:
 		return
-	var low: Vector2 = Vector2(INF, INF)
-	var high: Vector2 = Vector2(-INF, -INF)
-	for cell: Vector2i in backdrop.map.get_used_cells():
-		var point: Vector2 = backdrop.map.to_global(backdrop.map.map_to_surface(cell))
-		low = low.min(point)
-		high = high.max(point)
-	var center: Vector2 = (low + high) / 2.0
-	_check(center.distance_to(screen.get_center()) <= 1.0, "%s: 배경 맵의 가운데가 화면 가운데: %s / %s" % [size, center, screen.get_center()])
+	var scene: Rect2 = backdrop.get_global_transform() * Rect2(Vector2.ZERO, TitleBackdrop.SIZE)
+	_check(scene.encloses(screen), "%s: 배경이 화면을 모두 덮음: %s / %s" % [size, scene, screen])
+	for hero: AnimatedSprite2D in backdrop.heroes:
+		var image: Rect2 = Rect2(hero.sprite_frames.get_frame_texture("default", 0).get_image().get_used_rect())
+		image.position += hero.offset
+		var area: Rect2 = hero.get_global_transform() * image
+		_check(screen.encloses(area), "%s: %s가 화면 안: %s" % [size, hero.name, area])
+		_check(not area.intersects(title.menu.get_global_rect()), "%s: %s가 메뉴와 겹치지 않음: %s" % [size, hero.name, area])
 
 
 ## 도움말 탭(#557): 제목 순서, 섹션이 담는 본문 노드, 한 번에 한 섹션만 보임.
@@ -570,7 +573,7 @@ func _check_layout(title: TitleScreen) -> void:
 			areas = [title.settings.find_child("Heading") as Control, title.settings.back_button]
 			areas.append_array(grid.get_children())
 		elif title.menu.visible:
-			_check_backdrop_centered(title, size, screen)
+			_check_backdrop_fits(title, size, screen)
 			for node: Node in title.menu.get_children():
 				if (node as Control).visible:
 					areas.append(node as Control)
