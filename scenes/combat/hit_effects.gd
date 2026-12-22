@@ -207,6 +207,7 @@ func _spawn(folder: String, at: Vector2, flip: bool) -> void:
 		glow.name = "Glow"
 		glow.sprite_frames = _skill_effect_frames(folder + "_glow")
 		glow.material = _additive()
+		glow.flip_h = flip
 		sprite.add_child(glow)
 		glow.play(&"play")
 	if folder in DUST_EFFECTS:
