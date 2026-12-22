@@ -1256,6 +1256,11 @@ func hide_status_tip() -> void:
 		_status_tip_anchor.tooltip_text = ""
 
 
+## 반응 안내나 결과 창이 상태 아이콘 설명을 가리는지.
+func is_status_tip_blocked() -> bool:
+	return _status_tooltip.hidden_when.call()
+
+
 ## 지금 띄웠거나 띄우려고 기다리는 상태 아이콘 설명. 없으면 빈 글이다.
 func status_tip_text() -> String:
 	return _status_tip_anchor.tooltip_text

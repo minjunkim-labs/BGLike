@@ -3165,6 +3165,30 @@ func _test_status_hover_refresh() -> void:
 	await _hover_point(point + Vector2.ONE)
 	await _hover_point(point)
 	_check(hud.status_tip_text().begins_with("방어막"), "전제: 상태가 풀리기 전 설명")
+	# 창이 떠 있는 동안 상태가 바뀌고 마우스를 움직이지 않은 채 닫혀도 설명이 새로 뜬다.
+	var result: Control = hud.get_node("Result") as Control
+	result.visible = true
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty(), "결과 창이 가리면 설명을 비움")
+	unit.shield_points = 1
+	result.visible = false
+	battle._process(0.0)
+	await create_timer(0.6).timeout
+	_check(tip.visible and hud.status_tip_text() == unit.get_status_icons()[0]["tooltip"],
+		"창이 닫히면 마우스를 움직이지 않아도 지금 상태의 설명이 뜸")
+	# 일시정지 중에 옮긴 마우스는 받지 못하므로 옛 자리의 설명을 지운다.
+	var pause: InputEventAction = InputEventAction.new()
+	pause.action = "pause"
+	pause.pressed = true
+	battle._input(pause)
+	var pause_menu: Node = battle.get("pause_menu")
+	_check(paused and hud.status_tip_text().is_empty(), "일시정지를 열면 설명이 사라짐")
+	pause_menu.call("close")
+	battle._process(0.0)
+	_check(not paused and hud.status_tip_text().is_empty(), "다시 시작해도 옛 마우스 자리의 설명을 띄우지 않음")
+	await _hover_point(point + Vector2.ONE)
+	await _hover_point(point)
+	_check(hud.status_tip_text().begins_with("방어막"), "전제: 상태가 풀리기 전 설명 다시")
 	unit.shield_points = 0
 	battle._process(0.0)
 	_check(hud.status_tip_text().is_empty(), "상태가 풀리면 설명이 사라짐")

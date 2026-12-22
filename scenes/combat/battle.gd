@@ -648,7 +648,8 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 	# 정비 화면에서는 마우스 이동을 받지 않으므로 옛 자리를 잊는다.
 	if not in_place or preparation.visible:
 		_status_hover_screen = Vector2.INF
-	if get_viewport().gui_get_hovered_control() == null and not preparation.visible:
+	# 창이 설명을 가린 동안에는 글도 비워, 창이 닫히면 설명을 새로 띄운다.
+	if get_viewport().gui_get_hovered_control() == null and not preparation.visible and not hud.is_status_tip_blocked():
 		var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
 		var front: CombatUnit = null
 		var front_slot: Dictionary = {}
@@ -674,6 +675,12 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 func _refresh_status_hover() -> void:
 	if _status_hover_screen != Vector2.INF and camera.shake_offset() == Vector2i.ZERO:
 		_hover_status_icons(_status_hover_screen, true)
+
+
+## 마우스가 움직여도 알 수 없는 동안 옛 자리의 상태 설명을 남기지 않는다.
+func _forget_status_hover() -> void:
+	_status_hover_screen = Vector2.INF
+	hud.hide_status_tip()
 
 
 func _direct_fire_active() -> bool:
@@ -758,8 +765,7 @@ func _toggle_threat() -> void:
 func _input(event: InputEvent) -> void:
 	if actions.pending_kind == "reflex" and hud.reflex_banner.visible:
 		if event is InputEventMouseMotion:
-			_status_hover_screen = Vector2.INF
-			hud.hide_status_tip()
+			_forget_status_hover()
 			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
 			var hovered: Vector2i = map.surface_to_map(map.to_local(world_pos))
 			_reflex_index = actions.pending_cells.find(hovered)
@@ -815,6 +821,8 @@ func _input(event: InputEvent) -> void:
 		# 멈추면 _process가 돌지 않는다. 메뉴에서 바로 타이틀로·종료해도 끝난 행동이 남게 먼저 쓴다.
 		if _save_pending and GameSave.autosave and _can_save():
 			_autosave(combat_state())
+		# 멈춘 동안 옮긴 마우스는 받지 못한다. 다시 시작할 때 옛 자리의 설명이 남지 않게 한다.
+		_forget_status_hover()
 		pause_menu.open(not actions.is_over() and not waiting_for_start)
 		return
 	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over():
