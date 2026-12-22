@@ -202,7 +202,7 @@ func _unit_anchor(unit: CombatUnit) -> Vector2:
 	return unit.position + Vector2(0, unit.floor_offset_y + unit.body_offset_y)
 
 
-func _spawn(folder: String, at: Vector2, flip: bool) -> AnimatedSprite2D:
+func _spawn(folder: String, at: Vector2, flip: bool) -> void:
 	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
 	sprite.sprite_frames = effect_frames(folder)
 	sprite.material = PIXEL_ART
@@ -226,7 +226,6 @@ func _spawn(folder: String, at: Vector2, flip: bool) -> AnimatedSprite2D:
 		tween.tween_interval(length * DUST_FADE_START)
 		tween.tween_property(sprite, "modulate:a", DUST_FADE_ALPHA, length * (1.0 - DUST_FADE_START))
 	sprite.play(&"play")
-	return sprite
 
 
 func _additive() -> CanvasItemMaterial:
