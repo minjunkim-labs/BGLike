@@ -203,7 +203,7 @@ func _check_logo(title: TitleScreen) -> void:
 	_check(logo.accessibility_name == "BGLike", "Logo의 접근성 이름은 임시 이름 BGLike")
 
 
-## 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 정지 그림이다.
+## 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 그림이다. 두 유닛의 대기 동작은 엇박이다(#1042).
 func _check_backdrop(title: TitleScreen) -> void:
 	var backdrop: TitleBackdrop = title.get_child(0) as TitleBackdrop
 	_check(backdrop != null and title.menu.get_index() > 0, "배경은 타이틀의 첫 자식이라 메뉴 뒤에 그려짐")
@@ -219,15 +219,21 @@ func _check_backdrop(title: TitleScreen) -> void:
 	used.sort()
 	expected.sort()
 	_check(used == expected, "배경 맵의 칸은 1-1의 바닥 칸과 같음: %d/%d" % [used.size(), expected.size()])
-	var sprites: Array[Sprite2D] = backdrop.unit_sprites
-	_check(sprites.size() == 2 and "/units/warrior/idle/right/000.png" in sprites[0].texture.resource_path
-		and "/units/archer/idle/right/000.png" in sprites[1].texture.resource_path, "전사·궁수의 오른쪽 대기 그림 한 장씩")
+	var sprites: Array[AnimatedSprite2D] = backdrop.unit_sprites
+	_check(sprites.size() == 2, "전사·궁수 두 명")
+	for index: int in range(mini(sprites.size(), 2)):
+		for frame: int in range(2):
+			_check("/units/%s/idle/right/%03d.png" % [["warrior", "archer"][index], frame]
+				in sprites[index].sprite_frames.get_frame_texture(sprites[index].animation, frame).resource_path, "전사·궁수의 오른쪽 대기 그림 두 장")
+		_check(sprites[index].is_playing(), "대기 동작을 틂")
+	if sprites.size() == 2:
+		_check(not is_equal_approx(sprites[0].frame + sprites[0].frame_progress, sprites[1].frame + sprites[1].frame_progress),
+			"두 유닛의 대기 동작은 엇박")
 	for index: int in range(mini(sprites.size(), 2)):
 		var surface: Vector2 = backdrop.map.to_global(backdrop.map.map_to_surface(stage.ally_cells[index]))
 		_check(sprites[index].global_position.is_equal_approx(surface),
 			"아군 %d은 1-1 시작 칸 %s" % [index, stage.ally_cells[index]])
-	_check(backdrop.find_children("*", "AnimatedSprite2D", true, false).is_empty() and not backdrop.is_processing(),
-		"배경은 애니메이션도 매 프레임 처리도 없는 정지 그림")
+	_check(not backdrop.is_processing(), "배경은 스크립트의 매 프레임 처리가 없음")
 	_check(backdrop.modulate.r < 1.0 and backdrop.modulate.g < 1.0 and backdrop.modulate.b < 1.0, "배경은 어둡게 깔림")
 
 
