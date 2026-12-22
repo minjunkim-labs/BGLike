@@ -232,14 +232,14 @@ func _update() -> void:
 	show()
 
 
-# 글자는 BBCode다. 꺼진 경우도 [를 태그가 아닌 글자로 쓴다.
+# 글자는 BBCode다. 꺼진 경우도 괄호를 태그가 아닌 글자로 쓴다.
 func _text_of(target: Control) -> String:
 	if target is Label:
 		var label: Label = target
-		return label.text.replace("[", "[lb]") if is_trimmed(label) else ""
+		return CombatActionRules.escape_bbcode(label.text) if is_trimmed(label) else ""
 	if target.tooltip_text.is_empty():
 		return ""
-	return format.call(target) if format.is_valid() else target.tooltip_text.replace("[", "[lb]")
+	return format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
 
 
 # 대상에 내용(card)이 있으면 글 대신 보이고 true를 돌려준다. 남는 높이를 넘으면 막대 폭만큼 좁혀 다시 만들고 스크롤한다.

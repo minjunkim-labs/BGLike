@@ -161,7 +161,8 @@ def read_request(api, directory, run_id, attempt):
     return record["version"], record["source_sha"]
 
 
-def verify_bundle(directory, version, sha, engine_hash):
+def verify_bundle(directory, version, sha, engine_hash, allow_missing_font_license=False):
+    """Check a downloaded bundle. Drafts built before the font license shipped need allow_missing_font_license."""
     inputs(version, sha)
     name = f"bglike-{version}-pck.zip"
     if {p.name for p in directory.iterdir()} != {name, "SHA256SUMS"}:
@@ -171,7 +172,10 @@ def verify_bundle(directory, version, sha, engine_hash):
     if (directory / "SHA256SUMS").read_text() != f"{digest}  {name}\n":
         raise ValueError("Artifact checksum mismatch")
     with zipfile.ZipFile(archive) as bundle:
-        expected = {"bglike.pck", "metadata.json", "RUN.txt", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "kenney_license.txt"}
+        expected = {"bglike.pck", "metadata.json", "RUN.txt", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "kenney_license.txt",
+                    "LICENSE-Galmuri.txt"}
+        if allow_missing_font_license and "LICENSE-Galmuri.txt" not in bundle.namelist():
+            expected.remove("LICENSE-Galmuri.txt")
         if set(bundle.namelist()) != expected or len(bundle.namelist()) != len(expected) or bundle.testzip() is not None:
             raise ValueError("Unexpected or corrupt archive members")
         metadata = json.loads(bundle.read("metadata.json"))

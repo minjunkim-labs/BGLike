@@ -17,7 +17,7 @@ Godot 워크플로는 main push, main 대상 PR, 머지 큐(`merge_group`)와 �
 먼저 `git fetch origin main`으로 기준을 갱신합니다. 다른 기준은
 `python3 scripts/check_whitespace.py --base <ref>`로 지정합니다. 기준 ref를 찾지 못하면 실패합니다.
 
-policy와 `make repository-check`는 전체 scripts 탐색으로 Python 테스트를 실행합니다. 이 테스트에 `scripts/check_doc_links.py`가 있어서, 마크다운 링크·이미지·앵커와 코드·자동화 파일이 적은 `docs/` 파일 경로가 실제로 있는지 함께 검사합니다. 문서를 옮기거나 지우면 이 검사가 끊어진 곳을 알려 줍니다. 리뷰 기준은 [REVIEW.md](../../../REVIEW.md), 리뷰의 자료 선택과 사용자 요청 회고는 `docs/agents/review.md`를 따릅니다. PR 본문 형식과 리뷰는 CI가 검사하지 않습니다.
+policy와 `make repository-check`는 전체 scripts 탐색으로 Python 테스트를 실행합니다. 이 테스트에 `scripts/check_doc_links.py`가 있어서, 마크다운 링크·이미지·앵커와 코드·자동화 파일이 적은 `docs/` 파일 경로가 실제로 있는지 함께 검사합니다. 문서를 옮기거나 지우면 이 검사가 끊어진 곳을 알려 줍니다. Pillow가 필요한 그림 검사(다시 만든 결과와 커밋한 PNG 비교 등)는 Pillow가 없으면 건너뜁니다. policy는 `scripts/requirements-ci.txt`에 해시로 고정한 Pillow를 설치해 이 검사를 항상 돌립니다([#986](https://github.com/minjunkim-labs/BGLike/issues/986)). 로컬에서는 검사를 돌리는 Python에 같은 판을 설치하면 켜집니다. `baseline.py run check`는 mise의 Python을 쓰므로 `mise exec -- python3 -m pip install pillow==13.0.0`입니다. Pillow 판을 올리면 그림도 다시 만듭니다. 리뷰 기준은 [REVIEW.md](../../../REVIEW.md), 리뷰의 자료 선택과 사용자 요청 회고는 `docs/agents/review.md`를 따릅니다. PR 본문 형식과 리뷰는 CI가 검사하지 않습니다.
 
 - Markdown, `docs/` 자료와 `scripts/ci_scope.py`에 명시된 관리 파일만 바뀌면 Godot 작업을 선택하지 않습니다.
 - 게임 코드·장면·자산·프로젝트 설정, CI 선택기와 게임 검사 워크플로 변경은 모든 기존 Godot 검사를 선택합니다.
@@ -54,7 +54,7 @@ bash scripts/check_godot.sh tests/combat_ai_test.gd
 Ubuntu 24.04에서 로컬과 같은 `make godot-install`, `make godot-check`를 호출합니다.
 엔진 버전·해시는 `scripts/godot.env`를 따릅니다. [공통 환경](environment.md)에 새 환경 설치와 캐시 없는 실행을 기록합니다.
 검사 실패를 통과로 처리하지 않습니다. PR 병합 전에 판정 job `ci`를 확인합니다.
-`ci` 작업은 `always()`로 policy·scope·baseline·smoke의 결과를 확인합니다. 먼저 policy와 scope가 성공인지 workflow 안에서 보고, 그다음 `scripts/ci_gate.py`가 smoke를 판정합니다. 그래서 PR이 `ci_gate.py`를 고쳐도 policy·scope 실패를 통과시키지 못합니다.
+`ci` 작업은 `always()`로 policy·scope·baseline·smoke·export의 결과를 확인합니다. 먼저 policy와 scope가 성공인지 workflow 안에서 보고, 그다음 `scripts/ci_gate.py`가 smoke와 export를 판정합니다. 그래서 PR이 `ci_gate.py`를 고쳐도 policy·scope 실패를 통과시키지 못합니다.
 policy·scope 성공과 `game=true`·smoke 성공 조합만 게임 검사를 통과합니다.
 policy·scope 성공과 `game=false`·smoke skipped 조합만 문서 검사 생략을 허용합니다. scope는 `game`을 먼저 쓰고 공백 검사를 하므로, 공백 검사가 실패해도 `game=false`가 남습니다. 그래서 `ci`는 scope 결과도 성공이어야 통과시킵니다.
 실패·취소·누락·알 수 없는 scope 또는 결과는 `ci`를 실패 처리합니다.
@@ -66,6 +66,15 @@ Ubuntu runner의 ShellCheck로 workflow shell과 `scripts/*.sh`를 검사합니�
 로컬 정적 검사 명령은 `actionlint -shellcheck=shellcheck`와 `shellcheck -x scripts/*.sh`입니다.
 CI는 출시 OS 지원을 검증하지 않습니다. 검증용 PCK의 수동 미공개 Draft 절차는 [Draft CD](draft-release.md), itch.io 출시 빌드와 업로드는 [itch.io 출시](itch-release.md)를 따릅니다.
 외부 Action은 전체 커밋 SHA로 고정합니다. Dependabot이 매주 수요일 Action 업데이트 PR을 엽니다.
+
+## 출시 빌드 확인
+
+`export` job(`Windows and macOS export`)은 [출시 빌드](itch-release.md)와 같은 `scripts/build_release.py`로 Windows와 macOS 빌드를 만들어 봅니다. 만든 파일은 올리지 않습니다. 설정 하나가 빠져 macOS 내보내기가 멈췄는데 PR 검사가 몰랐던 일([#1123](https://github.com/minjunkim-labs/BGLike/pull/1123))을 막습니다.
+빌드가 되는지만 봅니다. 만든 앱을 Windows나 macOS에서 실행하지 않습니다.
+
+`scope`가 고른 `export` 값이 `true`일 때만 돕니다. `project.godot`, `export_presets.cfg`, 빌드·설치 스크립트, 이 workflow처럼 빌드 여부를 정하는 파일이 바뀌면 고릅니다. 목록은 `scripts/ci_scope.py`의 `EXPORT_FILES`입니다. 비교할 기준을 모르거나 수동으로 실행하면 돌립니다. 기준 선택기가 이 검사를 더하기 전 판이라 `export`에 답하지 않아도 돌립니다.
+smoke와 동시에 돌아서 smoke보다 빨리 끝나면 PR을 기다리는 시간은 늘지 않습니다. `ci`는 `export=true`면 성공을, `export=false`면 skipped를 요구합니다.
+내보내기 템플릿(약 1.2GB)은 매번 받아 SHA-256을 확인합니다. PR마다 캐시에 넣으면 작은 캐시들이 밀려나기 때문입니다.
 
 ## 알림과 권한
 

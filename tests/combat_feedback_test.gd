@@ -386,7 +386,8 @@ func _test_hit_effects() -> void:
 			flash = child
 	_check(flash != null and flash.material == shader and absf(flash.scale.x - 0.5) < 0.001,
 		"명중하면 pixel_art 재질의 0.5배 섬광이 생긴다")
-	_check_effect_fps(flash, &"flash", "타격 섬광 속도는 전체 속도 계수를 따른다(#811)")
+	_check_effect_fps(flash, "타격 섬광 속도는 전체 속도 계수를 따른다(#811)")
+	_check(flash != null and flash.get_node_or_null("Glow") is AnimatedSprite2D, "타격 섬광은 가산 빛 층을 함께 띄운다(#967)")
 	var paused_seen: bool = false
 	var recoil_seen: float = 0.0
 	var deadline: int = Time.get_ticks_msec() + 2000
@@ -470,8 +471,8 @@ func _test_status_effects() -> void:
 		var path: String = found[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if found.size() == 1 else ""
 		_check(found.size() == 1 and ("/%s/" % entry[0]) in path and found[0].material == shader and absf(found[0].scale.x - 0.5) < 0.001,
 			"상태 효과 %s는 pixel_art 재질의 0.5배 효과 하나: %s" % [entry[0], path])
-		_check_effect_fps(found[0] as AnimatedSprite2D if found.size() == 1 else null, &"play",
-			"상태 효과 %s 속도는 전체 속도 계수를 따른다(#811)" % entry[0], 12.0 if entry[0] == "stun" else 24.0)
+		_check_effect_fps(found[0] as AnimatedSprite2D if found.size() == 1 else null,
+			"상태 효과 %s 속도는 전체 속도 계수를 따른다(#811)" % entry[0])
 		if entry[0] in CombatHitEffects.GLOW_EFFECTS:
 			var glow: AnimatedSprite2D = found[0].get_node_or_null("Glow") as AnimatedSprite2D if found.size() == 1 else null
 			_check(glow != null and glow.material is CanvasItemMaterial
@@ -1023,7 +1024,7 @@ func _test_skill_effects() -> void:
 	var shield: Array[Node] = _sprites(effects)
 	_check(shield.size() == 1 and shield[0].material == shader and absf(shield[0].scale.x - 0.5) < 0.001,
 		"성스러운 장막은 pixel_art 재질의 0.5배 효과 하나를 만든다")
-	_check_effect_fps(shield[0] as AnimatedSprite2D if shield.size() == 1 else null, &"play",
+	_check_effect_fps(shield[0] as AnimatedSprite2D if shield.size() == 1 else null,
 		"스킬 효과 속도는 전체 속도 계수를 따른다(#811)")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
 	_check(effects.get_child_count() == 0, "방어막 효과는 한 번 재생하고 사라진다")
@@ -1083,6 +1084,12 @@ func _test_skill_effects() -> void:
 	var back: Array[Node] = _sprites(effects)
 	var back_path: String = back[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if back.size() == 1 else ""
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
+	var cell_center: Vector2 = Vector2(100, 60)
+	(effects as CombatHitEffects).play_fissure(cell_center, true)
+	var fissure: Array[Node] = _sprites(effects)
+	_check(fissure.size() == 1 and fissure[0].position == cell_center - Vector2(0, 6),
+		"갈라진 대지는 그림의 칸 중심 (32, 44)가 칸 표면 중앙에 온다(#967)")
+	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
 	_check("sweep_front" in front_path and "sweep_back" in back_path, "화면 아래쪽 정면은 앞 궤적, 위쪽 정면은 뒤 궤적: %s / %s" % [front_path, back_path])
 	Engine.time_scale = 4.0
 	var started: int = Time.get_ticks_msec()
@@ -1112,6 +1119,35 @@ func _test_skill_effects() -> void:
 	temporary.free()
 	var skill_cleared: bool = await _wait_effects_clear(effects)
 	_check(skill_cleared, "효과 도중 유닛이 해제되어도 정리된다")
+
+
+## 바위벽은 땅에서 솟고, 무너지면 기둥 색의 큰 돌 조각이 흩어진다. 판정은 세운 순간부터 완성된 벽을 쓴다.
+func _check_wall_rise_and_break(actions: CombatActions, actor: CombatUnit, cell: Vector2i, map: CombatMap) -> void:
+	var pixel_art: Material = load("res://scenes/combat/art/pixel_art.tres")
+	var wall: CombatGrid.Prop = actions.props.place_wall(actor, cell)
+	var sprite: Sprite2D = map.prop_marker(wall).get_node("Sprite") as Sprite2D
+	var buried: float = map._prop_sinks.get(wall, 0.0)
+	_check(buried > 0.0 and sprite.material != pixel_art and actions.grid.is_blocked(cell), "세운 바위벽은 땅에 묻힌 채 시작하고 칸은 바로 막힌다")
+	_check(map._prop_effects.size() == 1 and "/wall_rise/" in _effect_path(map._prop_effects[0]), "바위벽이 솟을 때 흙이 튄다")
+	actions.changed.emit()
+	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
+	_check(sprite.material != pixel_art, "솟는 중에 표시를 다시 그려도 이어서 솟는다")
+	await _wait_for(func() -> bool: return not map._prop_sinks.has(wall) and map._prop_effects.is_empty(), 2.0)
+	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
+	_check(map._prop_sinks.is_empty() and sprite.material == pixel_art, "다 솟으면 다른 소품과 같은 재질로 돌아온다")
+	map.fade_in_front_of(cell - Vector2i.ONE)
+	var faded: float = map.prop_marker(wall).modulate.a
+	map.restore_faded()
+	_check(faded > CombatMap.OCCLUDER_ALPHA and faded < 1.0, "뒤 칸을 가린 바위벽은 다른 장식보다 덜 흐려져 막힌 칸으로 읽힌다")
+	actions.props.remove(wall)
+	_check(map._prop_effects.size() == 1 and "/wall_break/" in _effect_path(map._prop_effects[0]) and map.prop_marker(wall) == null,
+		"무너진 바위벽은 사라지고 큰 돌 조각이 흩어진다")
+	await _wait_for(func() -> bool: return map._prop_effects.is_empty(), 2.0)
+	_check(map._prop_effects.is_empty(), "바위벽 파편은 한 번 재생하고 사라진다")
+
+
+func _effect_path(effect: Node) -> String:
+	return (effect.get_child(0) as AnimatedSprite2D).sprite_frames.get_frame_texture(&"play", 0).resource_path
 
 
 func _test_prop_impacted_presentation() -> void:
@@ -1149,14 +1185,19 @@ func _test_prop_impacted_presentation() -> void:
 	var replayed: bool = await actions.attack_prop(actor, crate)
 	await process_frame
 	_check(replayed and prop_effects.is_empty(), "이어하기 재실행 중에는 prop_impacted 충돌 효과를 만들지 않는다")
+	var wall_cell: Vector2i = actions.grid.empty_neighbors(actor.cell)[0]
+	var replayed_wall: CombatGrid.Prop = actions.props.place_wall(actor, wall_cell)
+	_check(prop_effects.is_empty() and prop_map._prop_sinks.is_empty(), "이어하기 재실행 중에 세운 바위벽은 솟는 연출 없이 바로 선다")
+	actions.grid.props.erase(replayed_wall)
 	battle.set("_replay_actions", 0)
 	battle.set("_turn_actions", turn_actions)
+	await _check_wall_rise_and_break(actions, actor, wall_cell, prop_map)
 	actions.grid.props.clear()
 	actions.floor_loot.clear()
 
 
-func _check_effect_fps(sprite: AnimatedSprite2D, animation: StringName, message: String, base_fps: float = 12.0) -> void:
-	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(animation) - CombatPresentation.fps(base_fps)) < 0.001,
+func _check_effect_fps(sprite: AnimatedSprite2D, message: String) -> void:
+	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(&"play") - CombatPresentation.fps(24.0)) < 0.001,
 		message)
 
 

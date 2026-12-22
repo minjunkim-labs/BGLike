@@ -4,9 +4,8 @@
 Usage: python3 scenes/combat/art/sources/effects/draw_down_effect.py <output-directory>
 Writes <output-directory>/down/000.png ... 007.png (64x64, 8 frames).
 
-Standard library only. The PNG encoder is the one in draw_hit_effects.py and the Canvas and palette come from
-draw_skill_effects.py and the dust colours from draw_status_effects.py, so the same command writes the same
-bytes without Pillow. No anti-aliasing: every pixel is
+Standard library only. The canvas and PNG encoder come from effect_canvas.py and the dust colours from
+draw_status_effects.py, so the same command writes the same bytes without Pillow. No anti-aliasing: every pixel is
 fully opaque or fully transparent. Settings are recorded in down_effect_generation.json.
 """
 
@@ -15,10 +14,10 @@ import math
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from draw_skill_effects import Canvas  # noqa: E402
-from draw_status_effects import DUST_LIGHT, DUST_MID, DUST_WHITE, Rng, dust_puff  # noqa: E402
+from draw_status_effects import DUST_LIGHT, DUST_MID, DUST_WHITE, dust_puff  # noqa: E402
+from effect_canvas import Canvas, Rng  # noqa: E402
 
-# Feet anchor is (32, 56) like every unit effect. 2026-12-22 #1045: redrawn with the unit palette dust puffs
+# (32, 56) is the cell centre, like every ground effect. 2026-12-22 #1045: redrawn with the unit palette dust puffs
 # of draw_status_effects.py, 8 frames at 24 fps, bigger and brighter so it reads over dark ground and purple units.
 FEET_X, FEET_Y = 32, 54
 FRAMES = 8

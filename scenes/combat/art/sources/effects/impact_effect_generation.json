@@ -14,7 +14,7 @@
     "alpha": "0 or 255 only; land fades with modulate like other dust",
     "filter": "nearest; no resampling after drawing",
     "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex)",
-    "anchors": "land: unit feet (32, 56); debris: cell surface centre (32, 48)"
+    "anchors": "land: cell surface centre (32, 56); debris: cell surface centre (32, 48)"
   },
   "effects": {
     "land": {

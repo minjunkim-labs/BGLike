@@ -17,7 +17,6 @@ const LINE_COLOR: Color = Color("3a4354")
 const POSITIVE_COLOR: Color = Color("4ade80")
 const DOWN_COLOR: Color = Color("ef4444")
 const VOID_COLOR: Color = Color("0d0f14")
-const UNIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/right/000.png"
 
 var state: CombatPreparationState = CombatPreparationState.new()
 var loot: CombatLoot:
@@ -323,7 +322,7 @@ func _render_card(index: int) -> void:
 	area.add_child(portrait_well)
 	var portrait: TextureRect = TextureRect.new()
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.texture = load(UNIT_FRAME % unit.get_art_id()) as Texture2D
+	portrait.texture = CombatUnit.portrait_texture(unit.get_art_id())
 	portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
 	portrait.position = Vector2(6, 4)
 	portrait.size = Vector2(64, 64)
