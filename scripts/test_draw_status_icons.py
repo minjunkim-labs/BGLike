@@ -16,6 +16,12 @@ RECORD = ROOT / "scenes/combat/art/sources/icons/status_icon_generation.json"
 COMMITTED = ROOT / "scenes/combat/art/icons/statuses"
 OUTLINE = (9, 11, 14)
 SIZE = 16
+UNIT_PALETTE = ROOT / "scenes/combat/art/sources/palettes/unit_palette.hex"
+# The unit palette has no true green or sky, so these two keep the UI colors of the hp and ac stat icons (#1040).
+UI_COLORS = {
+    "poison": {(56, 132, 62), (112, 199, 109), (178, 240, 174)},
+    "shield": {(34, 128, 196), (92, 200, 255), (186, 236, 255)},
+}
 # Two icons must differ in at least this many shape pixels, so no pair is told apart by color alone.
 MIN_SHAPE_DIFFERENCE = 24
 
@@ -74,6 +80,14 @@ class DrawStatusIconsTest(unittest.TestCase):
             _, _, rows = self.images[icon["id"]]
             used = {pixel[:3] for row in rows for pixel in row if pixel[3]}
             self.assertEqual(used, palette, icon["id"])
+
+    def test_colors_come_from_the_unit_palette(self):
+        lines = UNIT_PALETTE.read_text().split()
+        unit = {tuple(bytes.fromhex(line)) for line in lines}
+        self.assertEqual(len(unit), 32)
+        for icon in record()["icons"]:
+            extra = {tuple(color) for color in icon["palette"]} - unit
+            self.assertEqual(extra, UI_COLORS.get(icon["id"], set()), icon["id"])
 
     def test_every_silhouette_edge_pixel_is_the_outline(self):
         for name, (_, _, rows) in self.images.items():

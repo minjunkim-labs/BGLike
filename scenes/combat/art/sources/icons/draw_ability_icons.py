@@ -26,47 +26,26 @@ COLOR = {"strength": 20, "agility": 22, "finesse": 8, "intelligence": 26, "will"
 
 
 def strength():
-    """Big flexed arm (bicep curl, fist up) filling the icon, like the flexed-arm emoji: red short sleeve at the
-    shoulder (lower left), skin upper arm along the bottom with a big round bicep bulging up, forearm rising at the
-    right to a red wristband and a big clenched fist at the top right with curled fingers facing left. Skin and red
-    cloth each in clean 3-4 step bands, lit upper left."""
-    # Upper arm with the bicep bulge (skin).
-    k.oval(0, 5, 13, 32, 41)
-    k.d.rounded_rectangle((5, 29, 38, 45), 4, k.colors[0])
-    k.oval(10, 6, 14, 31, 40)
-    k.d.rounded_rectangle((6, 30, 37, 44), 3, k.colors[10])
-    # Forearm rising from the elbow and narrowing to the wrist (skin), split from the bicep by a dark crease.
-    k.poly(0, 30, 45, 44, 45, 45, 31, 43, 19, 33, 19, 31, 30)
-    k.poly(10, 31, 44, 43, 44, 44, 31, 42, 20, 34, 20, 32, 30)
-    k.line(0, 31, 30, 30, 38)
-    k.line(9, 33, 39, 36, 42)
-    # Bicep underside crease and the shading bands.
-    k.arc(0, (8, 17, 30, 40), 40, 110, 1)
-    k.ramp(10, 9, 11, dw=2, lw=2)
-    k.ramp(9, 12, 9, dw=1, lw=0)
-    k.oval(11, 10, 17, 20, 25)
-    k.oval(6, 12, 19, 15, 22)
-    # Red short sleeve at the shoulder.
-    k.d.rounded_rectangle((3, 24, 16, 45), 4, k.colors[0])
-    k.d.rounded_rectangle((4, 25, 15, 44), 3, k.colors[20])
-    k.line(0, 4, 39, 15, 39)
-    k.ramp(20, 19, 11, dw=2, lw=1)
-    k.ramp(19, 12, 19, dw=1, lw=0)
-    # Red wristband.
-    k.d.rectangle((32, 16, 44, 22), k.colors[0])
-    k.d.rectangle((33, 17, 43, 21), k.colors[20])
-    k.ramp(20, 19, 11, dw=1, lw=1)
-    # Big clenched fist: back of the hand on the right, four curled fingers stacked on the left, thumb on top.
-    k.d.rounded_rectangle((28, 2, 45, 17), 4, k.colors[0])
-    k.d.rounded_rectangle((29, 3, 44, 16), 3, k.colors[10])
-    for y in (7, 10, 13):
-        k.line(0, 29, y, 35, y)
-    k.line(0, 36, 5, 36, 15)
-    k.line(0, 30, 5, 41, 5)
-    k.ramp(10, 9, 11, dw=2, lw=1)
-    k.line(11, 31, 4, 40, 4)
-    k.point(6, 32, 4)
-    return k.finish(shade=True)
+    """Flexed arm that reads by its silhouette at 0.25 (#1037): rose sleeve at the lower left, a round bicep, and the
+    forearm with a square fist at the right, split from the bicep by an open notch. Every inner band is 2px or more."""
+    # Skin: upper arm and bicep, forearm, fist. The notch between them stays empty.
+    k.oval(10, 9, 17, 29, 42)
+    k.d.rounded_rectangle((8, 30, 42, 44), 5, k.colors[10])
+    k.poly(10, 33, 15, 42, 15, 42, 36, 33, 36)
+    k.d.rounded_rectangle((25, 4, 43, 17), 4, k.colors[10])
+    # One shaded band along the underside and the outer forearm, one lit band on the bicep, forearm and fist.
+    k.poly(9, 12, 40, 34, 40, 39, 34, 39, 18, 42, 18, 42, 39, 38, 44, 12, 44)
+    k.oval(11, 14, 19, 24, 27)
+    k.d.rectangle((33, 19, 35, 31), k.colors[11])
+    k.d.rounded_rectangle((28, 5, 40, 8), 1, k.colors[11])
+    # Curled fingers: two notches facing the bicep.
+    k.d.rectangle((25, 10, 32, 11), k.colors[12])
+    k.d.rectangle((25, 14, 32, 15), k.colors[12])
+    # Rose sleeve.
+    k.d.rounded_rectangle((4, 27, 14, 44), 3, k.colors[20])
+    k.d.rectangle((13, 27, 14, 44), k.colors[19])
+    k.d.rectangle((5, 41, 14, 44), k.colors[19])
+    return k.finish()
 
 
 def limb(pts, w, c):

@@ -205,12 +205,13 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 ## 아이콘 공통 규칙 (#1010)
 
-[#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 2026-12-17: 스킬 20개, 아이템 15개(유니크 전용 8개와 물약류 작은 아이콘 포함), 패시브 3개, 능력치 6개, 전투 수치 5개, 모두 49개를 유닛 도트와 같은 그림체로 다시 그렸다. 예전 아이콘의 모양과 색은 따르지 않고 유닛 그림체에서 새로 시작했다. 상태 아이콘(16px, [상태 아이콘](#상태-아이콘-963))은 바꾸지 않았다.
+[#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 2026-12-17: 스킬 20개, 아이템 15개(유니크 전용 8개와 물약류 작은 아이콘 포함), 패시브 3개, 능력치 6개, 전투 수치 5개, 모두 49개를 유닛 도트와 같은 그림체로 다시 그렸다. 예전 아이콘의 모양과 색은 따르지 않고 유닛 그림체에서 새로 시작했다. 상태 아이콘(16px, [상태 아이콘](#상태-아이콘-963))은 2026-12-22 [#1040](https://github.com/minjunkim-labs/BGLike/issues/1040)에서 같은 규칙으로 옮겼다.
 
 - 도구: `draw_skill_icons.py`·`draw_item_icons.py`·`draw_passive_icons.py`·`draw_ability_icons.py`·`draw_stat_icons.py`(모두 `scenes/combat/art/sources/icons/`)가 공용 그리기 도구 `icon_style.py`로 픽셀을 찍는다. Pillow가 필요하다. 생성 모델과 입력 이미지는 쓰지 않는다. 같은 명령은 같은 바이트를 만든다(Pillow 13.0.0에서 커밋한 PNG와 같은 바이트를 확인했다. 판이 다르면 픽셀이 같아도 PNG 바이트가 다를 수 있다). 명령과 아이콘별 설명은 각 `*_icon_generation.json`에 있다. `draw_stat_icons.py`는 기록 파일이 없고 명령은 [능력치 아이콘](#능력치-아이콘-795)에 있다.
 - 윤곽: 그림의 모든 바깥 가장자리에 1px `#090B0E` 윤곽을 두고, 부품 사이(검날과 손잡이, 방패 테와 면 등)에 어두운 안쪽 선을 넣는다. 예전 2px 윤곽은 쓰지 않는다.
 - 팔레트: [유닛 팔레트](#유닛-팔레트) 32색(`scenes/combat/art/sources/palettes/unit_palette.hex`)만 쓴다. 알파는 0 또는 255이고 안티앨리어싱이 없다. 팀 색은 쓰지 않는다.
 - 광원과 음영: 빛은 왼쪽 위에서 온다. 재질마다 팔레트 램프의 3~4단계를 매끈한 띠로 칠한다(왼쪽 위 가장자리를 따라 밝은 띠, 오른쪽 아래 가장자리를 따라 어두운 띠). 디더링·체크무늬·외톨이 점은 쓰지 않는다. 작고 옅은 하이라이트는 하나만 둔다.
+- 작게 보이는 아이콘([#1037](https://github.com/minjunkim-labs/BGLike/issues/1037)): 능력치와 전투 수치 아이콘은 0.25배(12 논리px)로 보인다. 원본 1px 선은 이 크기에서 뭉개지므로 윤곽만으로 알아보게 그리고, 안쪽 무늬는 원본 2px 이상으로 몇 개만 둔다. `strength.png`와 `stats/attack.png`를 이 기준으로 다시 그렸다.
 - 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서 아이콘마다 따로 허용한다(`hp`는 초록만, `ac`·`movement`는 하늘색만, `attack`·`range`는 유닛 팔레트만). 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
 - 검사: 생성기는 저장 전에 `icon_style.check_palette`로 팔레트를 확인한다. `scripts/test_icon_palette.py`는 `scenes/combat/art/icons/`의 다섯 폴더(`skills`, `items`, `passives`, `stats`, `abilities`)에서 모든 불투명 픽셀이 유닛 팔레트 색(위 세 수치 아이콘은 각자의 UI 색 포함)이고 알파가 255인지, 캔버스가 48×48(패시브와 `*_pip`는 32×32)인지, `skills/attack.png`와 `items/sword.png`가 같은 바이트인지 본다.
 
@@ -292,7 +293,7 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 
 | 능력치 | 파일 | 대표 색 | 그림 |
 |---|---|---|---|
-| 힘 | `strength.png` | `#BE5A64` | 굽힌 팔 근육 |
+| 힘 | `strength.png` | `#BE5A64` | 굽힌 팔 근육(장밋빛 소매, [#1037](https://github.com/minjunkim-labs/BGLike/issues/1037)에서 단순하게) |
 | 민첩 | `agility.png` | `#8F8D42` | 달리는 사람 |
 | 솜씨 | `finesse.png` | `#E5A952` | 반장갑을 낀 손 |
 | 지능 | `intelligence.png` | `#6FB0A8` | 뇌 |
@@ -323,22 +324,22 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 
 - 밀도: 16×16 RGBA 원본을 최종 크기로 찍고 0.5배(8 논리px)로 표시한다. [도트 규칙](#도트-규칙)의 밀도와 같아 1280×720에서 텍셀 1개가 창 1px이다. 축소·재표본화를 하지 않는다. 표시는 `pixel_art.tres`를 쓰는 자식 노드(`StatusIcons`)가 맡아 배율 3에서도 텍셀 폭이 고르다.
 - 외곽선: 모양의 비어 있는 4방향 이웃 1px을 `#090B0E`로 칠한다. [상태 이상 효과](#상태-이상-효과-635)와 같은 방식이다. 16px에서는 2px 윤곽이 모양을 덮으므로 쓰지 않는다.
-- 광원: 왼쪽 위. 밝음·중간·어두움 세 단계에 외곽선을 더해 아이콘마다 4색이다.
-- 팔레트: 효과가 있는 상태는 그 효과와 같은 색(`draw_skill_effects.py`), 나머지는 #1010 전 아이콘 색(`draw_stat_icons.py`에 남긴 예전 AC·공격 색 `AC_SKY`·`ATK_AMBER`, `draw_status_icons.py`에 남긴 예전 능력치 아이콘의 의지·지능 색)이다. [마스터 팔레트](#도트-규칙)와 #1010 아이콘 규칙으로 옮기는 일은 [#1040](https://github.com/minjunkim-labs/BGLike/issues/1040)에서 한다.
+- 광원: 왼쪽 위. 어두움·중간·밝음 세 단계에 가장 밝은 점과 외곽선을 더해 아이콘마다 4~5색이다. 디더링은 쓰지 않는다.
+- 팔레트([#1040](https://github.com/minjunkim-labs/BGLike/issues/1040), 2026-12-22): [유닛 팔레트](#유닛-팔레트) 32색을 쓴다. 예외는 둘이다. 독은 `hp` 아이콘과 같은 UI 초록(`#38843E`·`#70C76D`·`#B2F0AE`), 방어막은 `ac` 아이콘과 같은 UI 하늘색(`#2280C4`·`#5CC8FF`·`#BAECFF`)이다. 유닛 팔레트에 진짜 초록과 하늘색이 없고, 방어막은 AC 표시와 같은 뜻으로 읽혀야 해서다. 전투의 함성은 예외 없이 유닛 팔레트의 금색으로 옮겼다.
 - 모양: 색만으로 구분하지 않는다. 그림 검사가 아이콘 두 개의 불투명 영역이 24px 이상 다른지 확인한다.
 
 | 상태 | 파일 | 분류 | 모양 | 색 |
 |---|---|---|---|---|
-| 기절 | `stun.png` | 해로움 | 별 | 기절 효과의 황동·밝은 노랑·흰색 |
-| 넘어짐 | `fallen.png` | 해로움 | 아래 화살표 | 넘어짐 효과의 강철·흰색 |
-| 화상 | `burn.png` | 해로움 | 불꽃 | 화상 효과의 빨강 |
-| 독 | `poison.png` | 해로움 | 물방울 | 독 효과의 초록 |
-| 산만함 | `distracted.png` | 해로움 | 소용돌이 | 보라 `#8B5CF6` (예전 의지 색) |
-| 은신 | `stealth.png` | 이로움 | 사선으로 가린 눈 | 청록 `#06B6D4` (예전 지능 색) |
-| 방어막 | `shield.png` | 이로움 | 능선 있는 방패 | AC 하늘색 `#5CC8FF` |
-| 전투의 함성 | `battle_cry.png` | 이로움 | 위 꺾쇠 둘 | 공격 호박색 `#F59E0B` |
+| 기절 | `stun.png` | 해로움 | 별 | 금색 `#E5A952` |
+| 넘어짐 | `fallen.png` | 해로움 | 아래 화살표 | 강철 `#7F8A9C` |
+| 화상 | `burn.png` | 해로움 | 속이 밝은 불꽃 | 장밋빛 빨강 `#BE5A64`, 속은 금색 |
+| 독 | `poison.png` | 해로움 | 물방울 | UI 초록 `#70C76D` |
+| 산만함 | `distracted.png` | 해로움 | 굵은 소용돌이 | 남보라 `#7270C8` |
+| 은신 | `stealth.png` | 이로움 | 사선으로 가린 눈 | 청록 `#6FB0A8` |
+| 방어막 | `shield.png` | 이로움 | 강철 테를 두른 방패 | UI 하늘색 `#5CC8FF` |
+| 전투의 함성 | `battle_cry.png` | 이로움 | 위 꺾쇠 둘 | 금색 `#E5A952` |
 
-`scenes/combat/art/sources/icons/draw_status_icons.py`가 아이콘마다 16×16 문자 지도를 표준 라이브러리 Python으로 찍는다. 같은 명령은 같은 바이트를 만든다. 모양·팔레트·규격은 `status_icon_generation.json`에 기록한다. `scripts/test_draw_status_icons.py`가 캔버스·알파 0/255·기록한 팔레트·가장자리 외곽선·모양 차이·커밋한 PNG와의 바이트 일치, 그리고 기록 순서와 `CombatUnit.STATUS_ICON_ORDER`(해로운 상태 먼저)가 같은지 검사한다.
+`scenes/combat/art/sources/icons/draw_status_icons.py`가 아이콘마다 16×16 문자 지도를 표준 라이브러리 Python으로 찍는다. 같은 명령은 같은 바이트를 만든다. 모양·팔레트·규격은 `status_icon_generation.json`에 기록한다. `scripts/test_draw_status_icons.py`가 캔버스·알파 0/255·기록한 팔레트·유닛 팔레트(독·방어막은 위 UI 색 포함)·가장자리 외곽선·모양 차이·커밋한 PNG와의 바이트 일치, 그리고 기록 순서와 `CombatUnit.STATUS_ICON_ORDER`(해로운 상태 먼저)가 같은지 검사한다.
 
 ```sh
 python3 scenes/combat/art/sources/icons/draw_status_icons.py scenes/combat/art/icons/statuses
@@ -348,7 +349,7 @@ python3 scenes/combat/art/sources/icons/draw_status_icons.py scenes/combat/art/i
 
 확대 시트는 생성한 PNG를 세 바탕 위에 최근접 확대로 붙인 검수용 그림이다. 생성기가 만들지 않으므로 아이콘을 바꾸면 다시 만든다.
 
-1280×720과 1920×1080 화면 밖 캡처로 체력 바 위 배치·`+1`·호버 설명을 확인했다. [1280×720 캡처](images/status_icons_capture_1280x720.png)는 실제 1-1 전투에 상태를 걸어 저장한 원본 Viewport다. 실제 플레이에서 읽기 쉬운지, 뒤 칸 유닛의 HP 막대와 겹침이 거슬리지 않는지는 사람이 판단한다.
+1280×720과 1920×1080 화면 밖 캡처로 체력 바 위 배치·`+1`·호버 설명을 확인했다. [1280×720 캡처](images/status_icons_capture_1280x720.png)는 실제 1-1 전투에 상태를 걸어 저장한 원본 Viewport다. #1040에서 다시 그린 아이콘은 같은 장면의 [전](images/status_icons_1040_before_1280x720.png)과 [후](images/status_icons_1040_after_1280x720.png) 캡처로 비교했다(#1037의 힘·공격 아이콘 포함). 실제 플레이에서 읽기 쉬운지, 뒤 칸 유닛의 HP 막대와 겹침이 거슬리지 않는지는 사람이 판단한다.
 
 ## 타격 이펙트 (#559)
 
