@@ -339,16 +339,29 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		_check(concept != null and not _splits_word(concept),
 			"파티 선택 컨셉 글이 단어 중간에서 줄을 바꾸지 않음: %s" % (concept.text if concept else ""))
 	var tooltip: HoverTooltip = select.get("_tooltip") as HoverTooltip
-	for size: Vector2i in TEXT_WINDOWS:
-		root.size = size
-		for card: Button in select.cards:
-			card.grab_focus()
-			await create_timer(0.6).timeout
-			_check(tooltip != null and tooltip.visible, "파티 선택 카드 키보드 포커스 시 스킬 툴팁 표시: %s %s" % [size, card.name])
-			for covered: Control in [select.heading, select.hint, select.cancel_button, select.start_button]:
-				_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
-					"파티 선택 카드 설명이 %s 가리지 않음: %s %s" % [covered.name, size, card.name])
-			card.release_focus()
+	# 영어 스킬 이름은 길어 카드 설명이 두 줄이 된다. 두 언어 모두 버튼 아래 띠에 들어야 한다.
+	var english: Translation = load("res://locale/en.po") as Translation
+	var locale: String = TranslationServer.get_locale()
+	TranslationServer.add_translation(english)
+	for language: String in [locale, "en_GB"]:
+		TranslationServer.set_locale(language)
+		select.open()
+		await process_frame
+		_check((select.heading.text == "Choose Your Party") == (language == "en_GB"), "파티 선택을 %s로 잼: %s" % [language, select.heading.text])
+		for size: Vector2i in TEXT_WINDOWS:
+			root.size = size
+			for card: Button in select.cards:
+				card.grab_focus()
+				await create_timer(0.6).timeout
+				_check(tooltip != null and tooltip.visible, "파티 선택 카드 키보드 포커스 시 스킬 툴팁 표시: %s %s %s" % [language, size, card.name])
+				for covered: Control in [select.heading, select.hint, select.cancel_button, select.start_button]:
+					_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
+						"파티 선택 카드 설명이 %s 가리지 않음: %s %s %s" % [covered.name, language, size, card.name])
+				card.release_focus()
+	TranslationServer.set_locale(locale)
+	TranslationServer.remove_translation(english)
+	select.open()
+	await process_frame
 	var skill_icon: Control = select.cards[0].find_child("Skill_*", true, false) as Control
 	_check(skill_icon != null, "파티 선택 카드에 스킬 아이콘 존재")
 	if skill_icon != null:

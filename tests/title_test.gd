@@ -449,7 +449,8 @@ func _check_language() -> void:
 		and CombatUnit.ABILITY_NAMES[0] == "Strength"
 		and CombatUnitDefinitions.text_of(CombatUnitDefinitions.ALLY_WARRIOR, "short_name") == "Warrior", "이미 불러온 표도 영어")
 	_check(CombatUnit.with_subject_particle(barbarian) == barbarian, "영어에서는 조사를 붙이지 않음")
-	_check("[img" in CombatUnit.decorate_abilities("Strength save") and "[color" in CombatActionRules.colorize("Hit +1"),
+	_check("[img" in CombatUnit.decorate_abilities("Strength save") and "[color" in CombatActionRules.colorize("Hit +1")
+		and "[color" in CombatActionRules.colorize("each hit +1"),
 		"영어 능력치·가감 표기에도 아이콘과 색")
 	title.party_select.open()
 	_check(title.party_select.heading.text == "Choose Your Party" and title.party_select.cancel_button.text == "Cancel",
