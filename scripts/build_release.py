@@ -6,7 +6,10 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import zipfile
+
+from license_notices import ENGINE_FILE, engine_notices, project_notices
 
 LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1\n"
 
@@ -57,6 +60,31 @@ def sha256_file(path):
         for chunk in iter(lambda: handle.read(65536), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _ship_windows_notices(win_dir, notices):
+    """Put the license files next to the game, so every itch.io download has them."""
+    folder = win_dir / "licenses"
+    folder.mkdir()
+    paths = []
+    for name, data in notices.items():
+        path = folder / name
+        path.write_bytes(data)
+        paths.append(path)
+    return paths
+
+
+def _ship_macos_notices(mac_zip, notices):
+    """Add the license files beside BGLike.app. Files inside the app would break its ad-hoc signature."""
+    with zipfile.ZipFile(mac_zip, "a") as archive:
+        for name, data in notices.items():
+            entry = zipfile.ZipInfo(f"licenses/{name}", time.localtime()[:6])
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, data)
+    with zipfile.ZipFile(mac_zip) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("macOS export zip is invalid after adding license notices")
 
 
 def _verify_windows_export(win_dir):
@@ -111,6 +139,8 @@ def build_release(root, output, version, godot):
         or (mac_dir.exists() and any(mac_dir.iterdir()))
     ):
         raise ValueError("Release output already exists")
+    notices = project_notices(root)
+    notices[ENGINE_FILE] = engine_notices(godot, command)
 
     command([godot, "--headless", "--path", str(root), "--import"], root)
 
@@ -131,7 +161,11 @@ def build_release(root, output, version, godot):
         with project_path.open("w", encoding="utf-8", newline="") as handle:
             handle.write(original)
 
-    artifacts = _verify_windows_export(win_dir) + _verify_macos_export(mac_dir)
+    windows_files = _verify_windows_export(win_dir)
+    mac_files = _verify_macos_export(mac_dir)
+    windows_files += _ship_windows_notices(win_dir, notices)
+    _ship_macos_notices(mac_files[0], notices)
+    artifacts = windows_files + mac_files
     file_hashes = {path.relative_to(output).as_posix(): sha256_file(path) for path in artifacts}
 
     metadata = {

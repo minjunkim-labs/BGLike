@@ -2,8 +2,8 @@
   "issue": "https://github.com/minjunkim-dev/BGLike/issues/559",
   "generator": {
     "tool": "draw_hit_effects.py",
-    "mode": "pixels placed by code; no generative model, no input image, no external effect pack (#193)",
-    "date": "2026-11-16",
+    "mode": "pixels placed by code; no generative model, no input image, no external effect pack. pixelfx (MIT) was compared and not used (#1045, #967)",
+    "date": "2026-11-16; redrawn 2026-12-22 (#967)",
     "command": "python3 scenes/combat/art/sources/effects/draw_hit_effects.py scenes/combat/art/effects"
   },
   "spec": {
@@ -11,16 +11,58 @@
     "max_content": [44, 44],
     "display_scale": 0.5,
     "logical_size": [24, 24],
-    "fps": 12,
+    "fps": 24,
     "loop": false,
-    "palette": [[9, 11, 14], [242, 233, 216], [245, 205, 140], [229, 169, 82], [155, 99, 51]],
-    "palette_source": "draw_item_icons.py (outline, steel highlight, brass)",
-    "alpha": "0 or 255 only",
+    "palette": [
+      [9, 11, 14],
+      [160, 106, 48],
+      [229, 169, 82],
+      [242, 233, 216],
+      [255, 229, 154]
+    ],
+    "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex)",
+    "alpha": "0 or 255 only in effect frames; glow frames use one colour with stepped soft alpha and are drawn with additive blending (#1045, #967)",
     "filter": "nearest; no resampling after drawing"
   },
   "frames": [
-    {"file": "hit_flash/000.png", "brief": "Small white four-point star with a dark outline."},
-    {"file": "hit_flash/001.png", "brief": "Large eight-ray flash: white core, light-brass ring, brass ray tips, dark outline."},
-    {"file": "hit_flash/002.png", "brief": "Scattered 2px fragments in brass and white around the center."}
-  ]
+    {
+      "file": "hit_flash/000.png",
+      "brief": "Four-point ivory and gold spark."
+    },
+    {
+      "file": "hit_flash/001.png",
+      "brief": "Largest burst: long gold rays, short diagonal rays, ivory core."
+    },
+    {
+      "file": "hit_flash/002.png",
+      "brief": "Burst shrinks, eight embers leave the rim."
+    },
+    {
+      "file": "hit_flash/003.png",
+      "brief": "Small spark inside a ring of embers."
+    },
+    {
+      "file": "hit_flash/004.png",
+      "brief": "Embers only, flying outward."
+    },
+    {
+      "file": "hit_flash/005.png",
+      "brief": "Single dark gold embers, fading out."
+    }
+  ],
+  "glows": {
+    "hit_flash_glow": {
+      "colour": [229, 169, 82],
+      "frames": [
+        "hit_flash_glow/000.png",
+        "hit_flash_glow/001.png",
+        "hit_flash_glow/002.png",
+        "hit_flash_glow/003.png",
+        "hit_flash_glow/004.png",
+        "hit_flash_glow/005.png"
+      ],
+      "canvas": [48, 48],
+      "brief": "Round gold light, strongest on the second frame."
+    }
+  }
 }

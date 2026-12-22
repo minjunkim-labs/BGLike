@@ -67,6 +67,7 @@ class PackageIntegrationTests(unittest.TestCase):
         self.verification = "PCK_CONTENT_VERIFIED"
         self.files = {"COPYRIGHT.md": b"copyright", "THIRD_PARTY_NOTICES.md": b"notices",
                       "scenes/combat/audio/kenney_license.txt": b"CC0",
+                      "scenes/ui/fonts/LICENSE-Galmuri.txt": b"OFL",
                       "scenes/combat/item_data.json": b'{"items": []}\n',
                       "export_presets.cfg": b'[preset.0]\nname="Verification PCK"\n'}
         for name, data in self.files.items():
@@ -102,7 +103,8 @@ class PackageIntegrationTests(unittest.TestCase):
         self.assertEqual(archive, self.output / f"bglike-{self.version}-pck.zip")
         payloads = {"bglike.pck": self.pck, "COPYRIGHT.md": self.files["COPYRIGHT.md"],
                     "THIRD_PARTY_NOTICES.md": self.files["THIRD_PARTY_NOTICES.md"],
-                    "kenney_license.txt": self.files["scenes/combat/audio/kenney_license.txt"]}
+                    "kenney_license.txt": self.files["scenes/combat/audio/kenney_license.txt"],
+                    "LICENSE-Galmuri.txt": self.files["scenes/ui/fonts/LICENSE-Galmuri.txt"]}
         with zipfile.ZipFile(archive) as bundle:
             self.assertCountEqual(bundle.namelist(), [*payloads, "metadata.json", "RUN.txt"])
             self.assertIsNone(bundle.testzip())
@@ -129,6 +131,13 @@ class PackageIntegrationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Export did not create a PCK"):
                     package(self.root, self.output, self.version, self.source_sha, "godot", self.engine_hash)
                 self.assertFalse(self.output.exists())
+
+    def test_missing_font_license_is_rejected_without_artifacts(self):
+        (self.root / "scenes/ui/fonts/LICENSE-Galmuri.txt").unlink()
+        with patch("package_pck.command", side_effect=self.fake_command):
+            with self.assertRaisesRegex(ValueError, "LICENSE-Galmuri"):
+                package(self.root, self.output, self.version, self.source_sha, "godot", self.engine_hash)
+        self.assertFalse(self.output.exists())
 
     def test_missing_content_verification_is_rejected_without_artifacts(self):
         self.verification = "Godot exited successfully"

@@ -15,7 +15,7 @@ RECORD = ROOT / "scenes/combat/art/sources/effects/status_effect_generation.json
 COMMITTED = ROOT / "scenes/combat/art/effects"
 # folder -> (frame count, (width, height))
 EFFECTS = {
-    "stun": (4, (64, 64)),
+    "stun": (8, (64, 64)),
     "burn": (8, (64, 64)),
     "poison": (8, (64, 64)),
     "fallen": (8, (64, 64)),
