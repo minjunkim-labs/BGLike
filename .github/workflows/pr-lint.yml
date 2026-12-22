@@ -35,17 +35,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # TEMPORARY: print the wheel hashes to pin, then this step goes away.
-      - name: Print Pillow wheel hashes
-        if: github.event.action != 'edited'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/pillow"
-          for version in 3.14 3.15; do
-            "$RUNNER_TEMP/pillow/bin/pip" download --no-deps --only-binary=:all: --python-version "$version" \
-              --platform manylinux_2_28_x86_64 --platform manylinux_2_27_x86_64 --platform manylinux2014_x86_64 \
-              --dest "$RUNNER_TEMP/wheels" pillow==13.0.0
-          done
-          "$RUNNER_TEMP/pillow/bin/pip" hash "$RUNNER_TEMP"/wheels/*.whl
       # The art tests skip themselves without Pillow. The version is the one that made the committed PNGs:
       # another version can write the same pixels as different bytes (docs/design/pixel-art.md).
       - name: Install Pillow for the art tests
