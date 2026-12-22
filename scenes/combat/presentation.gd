@@ -261,6 +261,7 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	if _callbacks.follow_turn_tile.is_valid():
 		_callbacks.follow_turn_tile.call(unit, cell)
 	_sounds.play(&"land")
+	_hit_effects.play_land(_map.map_to_surface(cell))
 
 
 func animate_attack(actor: CombatUnit, target: CombatUnit) -> void:

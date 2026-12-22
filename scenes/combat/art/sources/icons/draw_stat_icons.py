@@ -12,10 +12,10 @@ unit palette, because the unit palette has no true green or sky blue. HP is a gr
 green (HEAL_GREEN: mid #70C76D = CombatUnit.HEAL_COLOR, dark #38843E, light #B2F0AE); AC is a steel shield with a
 sky face and movement a sky boot, both in the existing UI blue AC_SKY (#2280C4, #5CC8FF, #BAECFF). These UI colours
 are allowed per icon only (UI_COLORS below: hp the green, ac and movement the sky); everything else (outline, steel,
-gold, leather) and the attack and range icons stay in the 32-colour unit palette. Attack is an upright steel sword
+gold, leather) and the attack and range icons stay in the 32-colour unit palette. Attack is a bold diagonal steel sword
 with a gold hilt and range a gold target with an arrow in it. Team colours 28/29 are not used.
 
-The module level stays standard library only: draw_status_icons.py imports AC_SKY, ATK_AMBER, OUTLINE and encode_png
+The module level stays standard library only: draw_status_icons.py imports AC_SKY, HEAL_GREEN, OUTLINE and encode_png
 from here, so Pillow is imported only when this script draws.
 """
 
@@ -30,10 +30,9 @@ import zlib
 SIZE = 48
 OUTLINE = (9, 11, 14)  # #090B0E
 
-# The pre-#1010 token colours as (dark, mid, light). AC_SKY is also the ac and movement stat icons' sky;
+# UI colours as (dark, mid, light). AC_SKY is the sky of the ac and movement stat icons;
 # draw_status_icons.py imports both.
 AC_SKY = ((34, 128, 196), (92, 200, 255), (186, 236, 255))         # #5CC8FF
-ATK_AMBER = ((176, 98, 12), (245, 158, 11), (255, 218, 118))       # #F59E0B
 # HP bar green: mid is CombatUnit.HEAL_COLOR (#70C76D).
 HEAL_GREEN = ((56, 132, 62), (112, 199, 109), (178, 240, 174))
 # Per-icon UI colour exceptions (same sets as scripts/test_icon_palette.py): each icon may add only its own trio,
@@ -97,30 +96,25 @@ def ac(k):
 
 
 def attack(k):
-    """Short upright sword: wide steel blade with a dark fuller, gold crossguard and pommel, leather grip."""
-    k.poly(0, 17, 29, 17, 11, 24, 3, 31, 11, 31, 29)
-    k.poly(4, 18, 29, 18, 11, 24, 4, 30, 11, 30, 29)
-    k.poly(5, 18, 29, 18, 11, 24, 4, 24, 29)
-    k.line(6, 19, 11, 23, 6)
-    k.line(6, 19, 12, 19, 27)
-    k.line(3, 29, 12, 29, 28)
-    k.line(2, 24, 10, 24, 27)
-    k.line(0, 23, 11, 23, 26)
-    k.d.rounded_rectangle((8, 28, 40, 34), 2, k.colors[0])
-    k.d.rounded_rectangle((9, 29, 39, 33), 1, k.colors[7])
-    k.line(8, 10, 30, 38, 30)
-    k.line(30, 11, 30, 17, 30)
-    k.poly(0, 20, 34, 28, 34, 28, 39, 20, 39)
-    k.poly(13, 21, 34, 27, 34, 27, 38, 21, 38)
-    k.line(14, 22, 35, 22, 37)
-    k.line(12, 21, 36, 27, 36)
-    k.gem(24, 40, 3)
-    k.gem(24, 31, 2)
-    # Nicks and a bevel step on the blade.
-    k.line(3, 20, 20, 22, 18)
-    k.line(6, 26, 14, 27, 13)
-    k.line(2, 28, 22, 29, 21)
-    return k.finish(shade=True)
+    """Bold diagonal sword filling the canvas. Shown at 0.25, so every part is at least 2px and the blade has only a
+    lit half and a shaded half (#1037)."""
+    # Blade: a straight band with a square-cut point, split along its middle.
+    k.poly(0, 13, 26, 35, 4, 44, 3, 43, 12, 21, 34)
+    k.poly(4, 18, 31, 42, 6, 42, 12, 21, 33)
+    k.poly(6, 14, 26, 35, 5, 43, 4, 42, 6, 18, 30)
+    k.poly(3, 20, 32, 42, 10, 42, 12, 21, 33)
+    # Crossguard: one gold bar across the blade.
+    k.poly(0, 5, 24, 10, 19, 28, 37, 23, 42)
+    k.poly(8, 7, 24, 10, 21, 26, 37, 23, 40)
+    k.poly(30, 7, 24, 9, 22, 14, 27, 12, 29)
+    k.poly(7, 18, 35, 20, 33, 26, 38, 23, 40)
+    # Grip and pommel.
+    k.poly(0, 12, 31, 17, 36, 11, 42, 6, 37)
+    k.poly(14, 12, 33, 15, 36, 11, 40, 8, 37)
+    k.oval(0, 3, 35, 13, 45)
+    k.oval(8, 4, 36, 12, 44)
+    k.oval(30, 5, 37, 8, 40)
+    return k.finish()
 
 
 def range_icon(k):
