@@ -159,7 +159,7 @@ func _test_bus_volumes() -> void:
 	DirAccess.remove_absolute(GameSettings.path)
 
 
-## 버스 배치(default_bus_layout.tres): Master ← BGM, Master ← SFX ← UI.
+## 버스 배치(default_bus_layout.tres): Master ← BGM, Master ← SFX ← UI. Master의 리미터가 겹친 소리의 넘침을 막는다(#1046).
 func _test_bus_layout() -> void:
 	for bus_name: String in [GameSettings.BUS_MASTER, GameSettings.BUS_BGM, GameSettings.BUS_SFX, GameSettings.BUS_UI]:
 		_check(AudioServer.get_bus_index(bus_name) != -1, "오디오 버스 %s가 있음" % bus_name)
@@ -174,7 +174,10 @@ func _test_bus_layout() -> void:
 		and (duck as AudioEffectAmplify).volume_db == 0.0, "BGM 버스 0번 효과는 켜진 Amplify이고 쉬는 값이 0dB")
 	_check(AudioServer.get_bus_effect_count(bgm) == 1 and AudioServer.get_bus_effect_count(AudioServer.get_bus_index(GameSettings.BUS_SFX)) == 0
 		and AudioServer.get_bus_effect_count(AudioServer.get_bus_index(GameSettings.BUS_UI)) == 0,
-		"효과는 BGM 버스에만 하나 있음")
+		"보내는 버스 가운데 효과는 BGM 버스에만 하나 있음")
+	var limiter: AudioEffectHardLimiter = (AudioServer.get_bus_effect(0, 0) if AudioServer.get_bus_effect_count(0) == 1 else null) as AudioEffectHardLimiter
+	_check(limiter != null and AudioServer.is_bus_effect_enabled(0, 0) and limiter.ceiling_db < 0.0,
+		"Master 버스에는 켜진 리미터 하나만 있고 상한이 0dB보다 낮음")
 
 
 func _write_raw(target: String, bytes: PackedByteArray) -> void:

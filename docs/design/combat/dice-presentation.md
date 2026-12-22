@@ -92,7 +92,7 @@
 
 ### 명중
 
-공격 모션 → 주사위 굴림(굴림음) → 결과 확정(결과음) → 명중이면 피해와 재질별 타격음(`hit_*.ogg`, #628) 순서다. 명중 성공 시 결과음과 타격음이 연달아 난다. 빗나가면 실패 결과음과 빗나감 휘두름 소리(`miss.ogg`)가 난다. 명중굴림은 연출이 끝난 뒤 피해를 내므로, 절대면이 나오면 결과를 더 오래 보인 만큼(0.3초) 뒤따르는 처리가 늦는다. 절대성공은 피해와 타격음이, 절대실패는 빗나감 표시와 반격이 늦다.
+공격 모션 → 주사위 굴림(굴림음) → 결과 확정(결과음) → 명중이면 피해와 재질별 타격음(`hit_*.ogg`, #628) 순서다. 명중 성공 시 결과음과 타격음이 연달아 난다. 절대성공이면 타격음에 치명타 소리(`critical.ogg`, [#1049](https://github.com/minjunkim-labs/BGLike/issues/1049))가 겹쳐 난다. 빗나가면 실패 결과음과 빗나감 휘두름 소리(`miss.ogg`)가 난다. 명중굴림은 연출이 끝난 뒤 피해를 내므로, 절대면이 나오면 결과를 더 오래 보인 만큼(0.3초) 뒤따르는 처리가 늦는다. 절대성공은 피해와 타격음이, 절대실패는 빗나감 표시와 반격이 늦다.
 
 ### 절대면 연출
 
@@ -140,7 +140,7 @@
 | 이어지는 굴림 | 먼저 온 굴림부터 결과가 닫힐 때까지 하나씩 보인다. 기다리지 않는 굴림이 짧은 간격으로 이어져도 앞 결과의 숫자·색·결과음이 모두 나온다. 기다리는 굴림(명중·회전회오리·폭죽 화살·효시)이 보이던 굴림 뒤에 오면 그 결과가 닫힌 뒤 굴리고, 자기 연출을 마친 뒤 돌아온다([#420](https://github.com/minjunkim-labs/BGLike/issues/420)). |
 | 화면 | `CombatDiceRollView`(HUD 위, 입력을 막지 않음). 굴리는 유닛 머리 위에 [도트 그림](#도트-디자인-519) 주사위를 두고, 기준값은 왼쪽 가로선 높이, 합계 식은 오른쪽 액체 표면 높이, 판정 단어와 여유는 아래에 두며 주사위·글자 전체를 어두운 반투명 배경 패널로 감싼다([#727](https://github.com/minjunkim-labs/BGLike/issues/727)). 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다([#625](https://github.com/minjunkim-labs/BGLike/issues/625), 아래 [유닛 위 표시](#유닛-위-표시-625)). |
 | 시간 | 굴림 0.45초(회전 프레임 4장이 도는 동안) + 결과 0.8초(`TUMBLE_TIME`, `HOLD_TIME`, [#727](https://github.com/minjunkim-labs/BGLike/issues/727)). 결과 효과는 0.25초 안에 끝난다(`EFFECT_TIME`, [#626](https://github.com/minjunkim-labs/BGLike/issues/626)). 명중굴림의 절대성공·절대실패면은 결과를 1.1초 보인다(`ABSOLUTE_HIT_HOLD_TIME`, [#488](https://github.com/minjunkim-labs/BGLike/issues/488) 결정, [#491](https://github.com/minjunkim-labs/BGLike/issues/491)·[#727](https://github.com/minjunkim-labs/BGLike/issues/727)). 내성굴림의 절대면은 강조만 두고 시간은 그대로다. 결과 표시가 끝나면 0.3초 동안 페이드아웃하며 2 논리px 떠오르고 숨는다(`FADE_TIME`, [#514](https://github.com/minjunkim-labs/BGLike/issues/514), 2026-11-11 플레이 피드백). 차례는 페이드를 기다리지 않고 넘겨, 다음 굴림과 피해 표시가 늦어지지 않는다. 페이드 중에 다음 굴림이 오면 페이드를 끊고 새 굴림을 보인다. 기본값(위 [속도](#속도))이며 플레이 피드백으로 조정한다. |
-| 소리 | 칩튠풍 자체 합성음 3종(`dice_roll`은 갈래 3개, `roll_success`, `roll_fail`, [#627](https://github.com/minjunkim-labs/BGLike/issues/627), `make_sfx.py`). 세 소리는 SFX 버스로 나간다. 같은 소리가 앞 소리가 끝나기 전에 다시 나도(4배속 등) 끊지 않고 겹쳐 재생한다(최대 4개, [#631](https://github.com/minjunkim-labs/BGLike/issues/631)). |
+| 소리 | 나무와 종 느낌의 자체 합성음 3종(`dice_roll`은 갈래 3개, `roll_success`, `roll_fail`, [#627](https://github.com/minjunkim-labs/BGLike/issues/627), [#1046](https://github.com/minjunkim-labs/BGLike/issues/1046), `make_sfx.py`). 세 소리는 SFX 버스로 나간다. 같은 소리가 앞 소리가 끝나기 전에 다시 나도(4배속 등) 끊지 않고 겹쳐 재생한다(최대 4개, [#631](https://github.com/minjunkim-labs/BGLike/issues/631)). |
 | 이어하기 재실행 | 연출하지 않는다. |
 | 굴림·결과·사라짐 애니메이션 | 구현([#626](https://github.com/minjunkim-labs/BGLike/issues/626)). 아래 [굴림·결과·사라짐](#굴림결과사라짐-626). |
 | 건너뛰기 | 건너뛰기 기능이 없어 아직 연결하지 않았다. 나중에 붙일 때 굴림 프레임·튀기를 생략하고 결과 효과는 짧게 남기도록 효과는 `_settle`에서 시작한다. |

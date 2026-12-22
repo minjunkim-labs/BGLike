@@ -557,9 +557,13 @@ func _check_notices(title: TitleScreen) -> void:
 	var music: String = (notices.get_node("Music") as Label).text
 	_check(notices.get_node("MusicHeading") != null and notices.get_node("MusicHeading").get_index() == notices.get_node("Sound").get_index() + 1
 		and notices.get_node("Music").get_index() == notices.get_node("MusicHeading").get_index() + 1, "배경음 절은 효과음 절 다음")
-	for author: String in ["Juhani Junkala", "celestialghost8", "Kosmo The Cat"]:
-		_check(author in music, "배경음 작가 표기: %s" % author)
-	_check(music.count("CC0") == 4, "배경음 네 곡 모두 CC0 표기")
+	var authors: Dictionary[String, int] = {"Juhani Junkala": 0, "BGLike": 0, "Kosmo The Cat": 0}
+	for line: String in music.split("\n", false):
+		for author: String in authors:
+			if author in line:
+				authors[author] += 1
+				_check(("CC0" in line) == (author != "BGLike"), "외부 배경음만 곡 줄에 CC0 표기: %s" % line)
+	_check(authors.values().min() == 1 and music.count("CC0") == 3, "배경음 작가 표기와 외부 세 곡의 CC0 표기")
 	_check((notices.get_node("Font") as Label).text == FONT_NOTICE, "UI 글꼴 Galmuri11 고지 문구")
 	var bug_report: String = (notices.get_node("BugReport") as Label).text
 	_check(notices.get_node("BugReport").get_index() == notices.get_node("BugReportHeading").get_index() + 1
