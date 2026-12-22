@@ -53,13 +53,13 @@ func is_same_combat(unit: CombatUnit, expected_revision: int) -> bool:
 	return expected_revision == revision and is_instance_valid(unit) and unit in units
 
 
-## 남은 적이 없거나 남은 아군이 없으면 전투가 끝난 상태다.
+## 남은 적이 없거나 남은 아군이 없으면 전투가 끝난 상태다. 아군 소환수(돌멩이 요정)는 승패 판정에서 빠진다(마법사 문서).
 func is_over() -> bool:
 	var ally: bool = false
 	var enemy: bool = false
 	for unit: CombatUnit in units:
 		if unit.hit_points > 0:
-			ally = ally or unit.is_ally
+			ally = ally or unit.is_ally and not unit.is_summon()
 			enemy = enemy or not unit.is_ally
 	return not ally or not enemy
 
@@ -78,6 +78,20 @@ func incapacitate(target: CombatUnit) -> void:
 	if not is_same_combat(target, start_revision):
 		return
 	target.visible = false
+	if is_over():
+		dismiss_summons()
+
+
+## 전투가 끝나면 아군 소환수가 사라진다(마법사 문서 돌멩이 요정). 전투 불능 연출과 기록 없이 판에서 뺀다.
+func dismiss_summons() -> void:
+	for unit: CombatUnit in units:
+		if unit.is_summon() and unit.hit_points > 0:
+			unit.hit_points = 0
+			if on_incapacitated.is_valid():
+				on_incapacitated.call(unit)
+			if turns != null:
+				turns.remove_unit(unit)
+			unit.visible = false
 
 
 func fall_damage(actor: CombatUnit, destination: Vector2i) -> int:
@@ -91,7 +105,7 @@ func fall_damage_from(actor: CombatUnit, origin: Vector2i, destination: Vector2i
 
 ## 부서진 상자 칸에 기존 드랍 풀의 아이템 1개를 떨어뜨린다. 보장·몬스터 드랍과 별도다 (환경요소 3-1).
 func drop_crate_item(cell: Vector2i) -> void:
-	var allies: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally)
+	var allies: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally and not unit.is_summon())
 	var item: Dictionary = loot.roll_item(dice, act_number, allies)
 	floor_loot.drop(cell, item)
 	logged.emit(tr("나무 상자 파괴: %s 떨어짐") % CombatUnit.with_subject_particle(loot.name_of(item)))
@@ -99,7 +113,8 @@ func drop_crate_item(cell: Vector2i) -> void:
 
 ## 살아서 도착한 아군이 그 칸의 아이템을 줍는다. 비용이 없고, 전투가 끝난 뒤에는 줍지 않는다 (환경요소 3-2).
 func pick_up(unit: CombatUnit) -> void:
-	if not is_instance_valid(unit) or not unit.is_ally or unit.hit_points <= 0 or is_over():
+	# 아군 소환수는 줍지 않는다(개발 결정, #955).
+	if not is_instance_valid(unit) or not unit.is_ally or unit.is_summon() or unit.hit_points <= 0 or is_over():
 		return
 	var item: Dictionary = floor_loot.pick_up(unit.cell)
 	if item.is_empty():
@@ -112,7 +127,7 @@ func pick_up(unit: CombatUnit) -> void:
 
 ## 아군이 cells에 도착하며 줍게 될 아이템 안내. 줍을 것이 없으면 빈 문자열이다 (환경요소 3-4).
 func pickup_note(unit: CombatUnit, cells: Array[Vector2i]) -> String:
-	if unit == null or not unit.is_ally:
+	if unit == null or not unit.is_ally or unit.is_summon():
 		return ""
 	var names: Array[String] = []
 	for cell: Vector2i in cells:

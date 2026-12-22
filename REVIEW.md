@@ -36,7 +36,15 @@
 
 ## 민감한 파일
 
-관리 블록의 기본 민감한 파일에 더해: `.github/repository-settings.json`, 에이전트 설정 폴더(`.claude/`·`.agents/`·`.codex/`·`.cursor/` 같은 폴더와 그 안의 모든 파일, 하위 폴더에 있는 것 포함. `.gemini/config.yaml`은 GitHub 리뷰 앱 설정이라 여기에 들지 않는다), `scripts/godot.env`(엔진 버전·해시), `scripts/draft_release.py`(Draft의 `contents: write` 흐름). 인증·결제·권한 검사·migration 경로는 아직 없다.
+관리 블록의 기본 민감한 파일에 더해: `.github/repository-settings.json`, 에이전트 설정 폴더(`.claude/`·`.agents/`·`.codex/`·`.cursor/` 같은 폴더와 그 안의 모든 파일, 하위 폴더에 있는 것 포함. .gemini/config.yaml은 GitHub 리뷰 앱 설정이라 여기에 들지 않는다), `scripts/godot.env`(엔진 버전·해시), `scripts/draft_release.py`(Draft의 `contents: write` 흐름). 인증·결제·권한 검사·migration 경로는 아직 없다.
+
+- 저장 형식과 복원: `scenes/save/**`, `scenes/combat/snapshot.gd`(전투·정비 저장 데이터의 조립·검증·복원), 저장 필드를 가진 `scenes/combat/act_progress.gd`, `scenes/combat/actions.gd`, `scenes/combat/floor_loot.gd`, `scenes/combat/grounds.gd`, `scenes/combat/status_clock.gd`, `scenes/combat/turns.gd`
+  - unit.gd, battle.gd, title.gd도 저장을 다루지만 전투 PR 대부분이 바꾸므로 목록에서 뺀다. 이 파일의 저장 필드, 저장 데이터 검증, 저장·삭제 호출이 바뀌면 리뷰어가 등급을 어려움으로 올린다.
+- 검사를 부르거나 통과를 정하는 파일: `Makefile`, `scripts/*.sh`, `scripts/check_*`, `scripts/ci_*`, `scripts/reviewed_head.py`
+- 위 검사를 부르는 테스트(CI는 검사 여러 개를 테스트로만 부른다): `scripts/test_branch_name.py`, `scripts/test_check_doc_links.py`, `scripts/test_ci_*.py`, `scripts/test_deprecated_terms.py`, `scripts/test_godot_*.py`, `scripts/test_naming.py`, `scripts/test_pr_title.py`, `scripts/test_pre_push.py`, `scripts/test_reviewed_head.py`, `scripts/test_save_version.py`, `scripts/test_translation_strings.py`, `scripts/test_uid_files.py`, `scripts/test_whitespace.py`
+- 배포 파일을 만드는 스크립트: `scripts/package_pck.py`, `scripts/build_release.py`
+
+등급 도구는 이 절에서 백틱 안의 글자만 경로로 읽는다. 경로를 더할 때는 백틱으로 감싼다. CI가 새 스크립트를 부르게 하면 그 경로도 여기에 더한다.
 
 ## 배운 규칙
 

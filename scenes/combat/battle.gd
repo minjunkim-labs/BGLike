@@ -284,8 +284,9 @@ func _build_stage() -> CombatStage:
 	assert(stage != null, "스테이지 데이터가 비어 있습니다: %d" % (progress.stage_index + 1))
 	assert(stage.ally_cells.size() == party.size(),
 		"아군 시작 칸 수가 파티 크기와 다릅니다: " + stage.resource_path)
+	# 적과 아군 소환수는 스테이지마다 새로 만든다. 파티만 다음 전투로 넘어간다.
 	for unit: CombatUnit in units:
-		if not unit.is_ally:
+		if unit not in party:
 			unit.free()
 	presentation.clear_feedback()
 	units = party.duplicate()
@@ -387,7 +388,8 @@ func _stage_meta(index: int) -> CombatSnapshot.StageMeta:
 func _spawn_saved_enemy(saved: Dictionary) -> CombatUnit:
 	var child: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
 	child.kind = saved.kind
-	child.is_ally = false
+	# 파티 뒤의 저장 유닛은 적 새끼 거미이거나 아군 소환수(돌멩이 요정)다.
+	child.is_ally = saved.ally
 	$Units.add_child(child)
 	return child
 
@@ -1085,7 +1087,8 @@ func _update_turn_ui() -> void:
 		unit.is_selected = unit == turns.current_unit
 		unit.is_previewed = unit in preview.previewed_units
 		unit.queue_redraw()
-	if turns.current_unit != null and turns.current_unit.is_ally:
+	# 마지막 아군은 파티 유닛이다. 소환수는 사라질 수 있어 적 턴의 스킬 칸 표시에 쓰지 않는다.
+	if turns.current_unit != null and turns.current_unit.is_ally and not turns.current_unit.is_summon():
 		_last_ally = turns.current_unit
 	var can_act: bool = actions.has_available_action(turns.current_unit)
 	hud.refresh(turns, can_act)

@@ -6,7 +6,7 @@ extends RefCounted
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
 	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "fissure", "rock_sled"],
-	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth", "rock_wall_dismiss", "stone_armor"],
+	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth", "rock_wall_dismiss", "stone_armor", "stone_fairy"],
 	["opportunity", "counter", "reflex"]
 ]
 ## 묶음의 자원과 함께 모두 소비하는 추가 비용 종류.
@@ -39,7 +39,8 @@ static var NAMES: Dictionary[String, String] = {
 	"rock_wall": TranslationServer.tr("바위벽"), "rock_wall_dismiss": TranslationServer.tr("바위벽 해제"),
 	"antlion": TranslationServer.tr("개미지옥"), "fissure": TranslationServer.tr("갈라진 대지"),
 	"rock_sled": TranslationServer.tr("바위 썰매"),
-	"stone_armor": TranslationServer.tr("돌갑옷")
+	"stone_armor": TranslationServer.tr("돌갑옷"),
+	"stone_fairy": TranslationServer.tr("돌멩이 요정")
 }
 static var EFFECTS: Dictionary[String, String] = {
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다. 대상이 쓰러지면 남은 발은 사라집니다."),
@@ -74,7 +75,8 @@ static var EFFECTS: Dictionary[String, String] = {
 	"antlion": TranslationServer.tr("3×3 개미지옥을 깔고 집중합니다(아군도 걸림).\n그 칸의 유닛은 명중굴림 불리, 이동을 시작하면 이동력 절반.\n떠나려면 힘 내성 DC 10, 실패하면 그 턴 이동력을 모두 잃습니다.\n집중 중에는 행동·보조 행동·반응을 못 쓰고, 이동하면 끝납니다."),
 	"fissure": TranslationServer.tr("가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다."),
 	"rock_sled": TranslationServer.tr("아군 한 명(본인 포함)을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 거리 제한 없음.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않으며, 개미지옥·기름의 이탈 판정을 건너뜁니다.\n돌갑옷은 그대로 남습니다. 집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,
-	"stone_armor": TranslationServer.tr("아군 한 명(본인 포함)의 AC +%d. 이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS
+	"stone_armor": TranslationServer.tr("아군 한 명(본인 포함)의 AC +%d. 이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS,
+	"stone_fairy": TranslationServer.tr("사거리 1~4의 빈 땅 칸에 돌멩이 요정을 부릅니다. 전투마다 1회.\n이동과 근접 기본 공격만 하는 아군 소환수로, 마법사 바로 뒤 순서에서 Tab으로 조종합니다.\nHP 10, AC 5, 이동력 4, 힘 d4. 전투 불능이 되거나 전투가 끝나면 사라집니다.")
 }
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot", "mole_feet"]
@@ -155,11 +157,11 @@ const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_sl
 ## 대상 없이 바로 쓰는 동작.
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
-const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled"]
+const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy"]
 ## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 시전자가 땅(발밑이 물 칸이 아닌 칸)에 서 있어야 쓰는 스킬(마법사 문서 땅 디딤). 기본 공격 쐐기돌은 스킬이 아니라 넣지 않는다.
-const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled"]
+const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy"]
 ## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
@@ -218,7 +220,7 @@ const STEALTH_BREAKERS: Array[String] = ["attack", "arrow_barrage", "trick_arrow
 ## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 곡사·기준점(목표 칸)은 기본값이라 필드가 없다.
 ## 화염 속성 동작. 나무 칸을 목표로 고를 수 있고 닿으면 나무가 탄다(환경요소 5장).
 const FIRE_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow"]
-const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firework_arrow": 6, "keystone": 4, "rock_wall": 4, "antlion": 4, "fissure": 4, "stone_armor": 4}
+const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firework_arrow": 6, "keystone": 4, "rock_wall": 4, "antlion": 4, "fissure": 4, "stone_armor": 4, "stone_fairy": 4}
 ## 만능팔의 사거리 (몬스터 문서). 인접한 대상은 끌어올 필요가 없어 최소 2다.
 const PULL_MIN_RANGE: int = 2
 const PULL_RANGE: int = 4
@@ -226,7 +228,7 @@ const PULL_RANGE: int = 4
 const FIXED_RANGES: Dictionary[String, Vector2i] = {
 	"pull": Vector2i(PULL_MIN_RANGE, PULL_RANGE)
 }
-const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "fissure": 2}
+const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "fissure": 2, "stone_fairy": 1}
 const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
 ## 사거리가 시전자의 힘 주사위 면 수 × 0.7 반올림인 칸 조준 동작 (궁수 문서, 기름병 던지기. #616에서 ÷ 2의 1.4배로 바꿈).
 const AIM_BY_STRENGTH: Array[String] = ["oil_throw", "oil_bottle"]
@@ -285,7 +287,7 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
 	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
 	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots", "fissure": &"spell_slots",
-	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left"
+	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
 ## 장비가 없는 기본 칸 수다. 장비를 더한 최대치는 max_spell_slots()다.
@@ -306,7 +308,7 @@ const USES_PER_ACT: Dictionary[String, int] = {
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "vine_pull": 1, "stone_armor": 2
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1
 }
 ## 돌갑옷의 AC 보너스(마법사 문서). 중첩하지 않는다.
 const STONE_ARMOR_BONUS: int = 2
@@ -389,11 +391,14 @@ static func basic_attack(actor: CombatUnit) -> String:
 
 static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	if action == "jump":
-		return true
+		return not actor.is_summon()
 	# 기회 공격은 근접 기본 공격을 가진 모든 유닛의 공용 동작이다 (5-2).
 	if action == "opportunity":
 		return actor.get_attack_range() == 1
 	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
+	# 아군 소환수는 몬스터처럼 정의의 동작(근접 기본 공격)만 쓴다. 점프·밀치기·물약 같은 공용 동작도 없다(마법사 문서).
+	if actor.is_summon():
+		return action in definition.get("actions", [])
 	if not actor.is_ally:
 		return action in definition.get("actions", [])
 	# 기본 공격을 자기 동작으로 대신하는 직업(마법사 쐐기돌)은 공용 공격을 갖지 않는다.
@@ -592,6 +597,8 @@ static func range_text(actor: CombatUnit, action: String) -> String:
 			return TranslationServer.tr("사거리: 아군(본인 포함), 거리 제한 없음")
 		"stone_armor":
 			return TranslationServer.tr("사거리: 아군 0~4칸(본인 포함), 높이 차 1 이하")
+		"stone_fairy":
+			return TranslationServer.tr("사거리: 1~4칸의 빈 땅, 높이 차 1 이하")
 		"antlion":
 			return TranslationServer.tr("사거리: %d~%d칸 곡사, 범위 3×3") % [aim_min_range(action), aim_range(actor, action)]
 		"fissure":
@@ -655,6 +662,9 @@ static func details(actor: CombatUnit, action: String, units: Array[CombatUnit] 
 			lines = [range_line, TranslationServer.tr("판정: 없음")]
 		"stone_armor":
 			lines = [range_line, TranslationServer.tr("효과: AC +%d, 대상이 이동하기 전까지") % STONE_ARMOR_BONUS,
+				TranslationServer.tr("판정: 없음")]
+		"stone_fairy":
+			lines = [range_line, TranslationServer.tr("효과: 소환수 1마리(HP 10, AC 5, 이동력 4, 근접 힘 d4)"),
 				TranslationServer.tr("판정: 없음")]
 		"rock_wall":
 			lines = [range_line, TranslationServer.tr("효과: 높이 2, 내구도 10, 동시에 2개"), TranslationServer.tr("판정: 없음")]

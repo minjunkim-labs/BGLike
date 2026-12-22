@@ -6,6 +6,8 @@ extends SceneTree
 ## 갈라진 대지(#953): 조준·방향, 슬롯, 낭떠러지 칸(오브젝트 제외), 선 위 유닛 밀어내기·선 끊김, 집중 끝 복구, 개미지옥과 배타, 저장.
 ## 바위 썰매(#954): 행동·마법 슬롯 1, 아군(본인 포함)·거리 제한 없음, 걸어서 5칸 안의 빈 칸, 이동력·기회 공격·장판 이탈 판정 없음,
 ## 돌갑옷 유지, 본인에게 써도 집중 없음, 대상·목적지 두 단계 조준.
+## 돌멩이 요정(#955): 보조 행동·전투마다 1회, 칸 조건, 마법사 바로 뒤 같은 묶음, 고정 수치·근접 공격만, 승패 제외,
+## 전투가 끝나거나 쓰러지면 사라짐, 마법사가 쓰러져도 남음, 저장. 기회 공격이 여럿이면 이니셔티브 순서로 하나씩(#1025).
 ## 4단계(#950): 두더지 발(개미지옥·기름 장판의 이동 제약 면제, 명중 불리는 받음).
 
 class Fixture extends RefCounted:
@@ -109,6 +111,16 @@ func _run() -> void:
 	await _test_rock_sled_cast()
 	await _test_rock_sled_grounds()
 	_test_rock_sled_preview()
+	_test_stone_fairy_summon()
+	_test_stone_fairy_aim()
+	_test_stone_fairy_stats()
+	_test_stone_fairy_preview_note()
+	await _test_stone_fairy_turns()
+	_test_stone_fairy_outcome()
+	_test_stone_fairy_save()
+	await _test_opportunity_order()
+	await _test_opportunity_toward_summon()
+	await _test_opportunity_after_stop()
 	for unit: CombatUnit in _created:
 		unit.free()
 	var dice_problems: Array[String] = ScriptedDice.finish()
@@ -1381,3 +1393,306 @@ func _test_rock_sled_preview() -> void:
 	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty()
 		and selection.choose_aim(mage, f.actions, Vector2i(3, 4)).is_empty()
 		and selection.build_preview(mage, f.actions, f.units).path.is_empty(), "목적지가 아닌 아군 칸을 누르면 대상을 바꿈")
+
+
+## 마법사가 (4, 6)에 돌멩이 요정을 부른 fixture. 부른 요정을 돌려준다.
+func _summon(f: Fixture, cell: Vector2i = Vector2i(4, 6)) -> CombatUnit:
+	var before: int = f.units.size()
+	_check(f.actions.summon_stone_fairy(f.units[0], cell), "돌멩이 요정 소환: %s" % cell)
+	_check(f.units.size() == before + 1, "소환하면 전투 유닛이 하나 늘어남")
+	var fairy: CombatUnit = f.units.back()
+	_created.append(fairy)
+	return fairy
+
+
+## 돌멩이 요정: 보조 행동·슬롯 0·전투마다 1회, 마법사 스킬, 같은 턴에 행동과 함께 쓸 수 있음, 동시에 1마리.
+func _test_stone_fairy_summon() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	_check(CombatActionRules.belongs_to(mage, "stone_fairy") and not CombatActionRules.belongs_to(warrior, "stone_fairy"),
+		"돌멩이 요정은 마법사 스킬")
+	_check(CombatActionRules.resource_of("stone_fairy") == CombatUnit.TurnResource.BONUS_ACTION
+		and CombatActionRules.uses_left(mage, "stone_fairy") == 1, "보조 행동, 전투마다 1회")
+	var fairy: CombatUnit = _summon(f)
+	_check(fairy.kind == CombatUnit.Kind.STONE_FAIRY and fairy.is_ally and fairy.is_summon() and fairy.cell == Vector2i(4, 6)
+		and fairy.hit_points == 10, "빈 땅 칸에 HP 10의 아군 소환수")
+	_check(mage.bonus_action_left == 0 and mage.action_left == 1 and mage.spell_slots == 3 and mage.stone_fairy_left == 0,
+		"보조 행동 1과 횟수 1을 쓰고 행동·마법 슬롯은 그대로")
+	mage.bonus_action_left = 1
+	_check(not f.actions.can_use(mage, "stone_fairy")
+		and f.actions.unavailable_reason(mage, "stone_fairy") == "이번 전투의 횟수를 모두 씀", "전투마다 1회")
+	mage.stone_fairy_left = 1
+	_check(f.actions.stone_fairy_reason(mage, Vector2i(2, 4)) == "돌멩이 요정은 동시에 1마리"
+		and f.actions.aim_cells(mage, "stone_fairy").is_empty(), "살아 있는 요정이 있으면 더 부를 수 없음")
+	mage.begin_stage(false)
+	_check(mage.stone_fairy_left == 1, "다음 전투에 1회로 회복")
+	var g: Fixture = _fixture()
+	g.units[0].concentration_turns = 1
+	_check(not g.actions.can_use(g.units[0], "stone_fairy"), "집중 중에는 쓸 수 없음")
+	var h: Fixture = _fixture()
+	h.actions.grid.water_cells.append(h.units[0].cell)
+	_check(h.actions.aim_cells(h.units[0], "stone_fairy").is_empty()
+		and h.actions.stone_fairy_reason(h.units[0], Vector2i(4, 6)) == "물 위에서는 쓸 수 없음", "물 위에서는 쓸 수 없음")
+	var w: Fixture = _fixture()
+	_summon(w, Vector2i(2, 6))
+	_check(w.actions.antlion(w.units[0], Vector2i(5, 5)) and w.units[0].concentration_turns > 0,
+		"같은 턴에 부른 뒤 집중 스킬(행동)을 쓸 수 있음")
+
+
+## 칸: 사거리 1~4, 시전자와 높이 차 1 이하, 빈 땅(유닛·벽·오브젝트·낭떠러지·물 칸 불가).
+func _test_stone_fairy_aim() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "stone_fairy")
+	_check(Vector2i(3, 5) in cells and Vector2i(3, 8) in cells and Vector2i(3, 4) not in cells and Vector2i(3, 9) not in cells,
+		"사거리 1~4: 발밑과 5칸은 제외")
+	_check(Vector2i(5, 4) not in cells and f.actions.stone_fairy_reason(mage, Vector2i(5, 4)) == "빈 땅 칸이 아님",
+		"유닛이 있는 칸은 불가")
+	f.actions.grid.heights[Vector2i(3, 6)] = 2
+	f.actions.grid.pits.append(Vector2i(2, 5))
+	f.actions.grid.water_cells.append(Vector2i(4, 5))
+	f.actions.create_prop(Vector2i(2, 4), "crate")
+	_check(f.actions.stone_fairy_reason(mage, Vector2i(3, 6)) == "시전자 칸과 높이 차가 1보다 큼", "높이 차 2는 불가")
+	for cell: Vector2i in [Vector2i(2, 5), Vector2i(4, 5), Vector2i(2, 4)]:
+		_check(cell not in f.actions.aim_cells(mage, "stone_fairy"), "낭떠러지·물·오브젝트 칸은 불가: %s" % cell)
+	_check(not f.actions.summon_stone_fairy(mage, Vector2i(3, 6)) and mage.stone_fairy_left == 1, "고를 수 없는 칸이면 쓰지 않음")
+
+
+## 수치: HP 10, AC 5, 이동력 4, 근접 힘 d4, 기회 공격 가능. 레벨·장비와 무관하고 동작은 이동·기본 공격·기회 공격뿐이다.
+func _test_stone_fairy_stats() -> void:
+	var f: Fixture = _fixture()
+	var fairy: CombatUnit = _summon(f)
+	fairy.dice_level = 3
+	_check(fairy.get_max_hit_points() == 10 and fairy.get_armor_class() == 5 and fairy.get_movement() == 4
+		and fairy.get_attack_range() == 1 and fairy.get_ability_sides(CombatUnit.Ability.STRENGTH) == 4
+		and fairy.get_attack_ability() == CombatUnit.Ability.STRENGTH and fairy.get_attack_bonus() == 0
+		and fairy.get_damage_bonus() == 0 and fairy.hit_points == 10, "HP 10·AC 5·이동력 4·근접 힘 d4, 레벨 무관")
+	fairy.dice_level = 0
+	_check(fairy.get_display_name() == "돌멩이 요정" and fairy.get_art_id() == "stone_fairy", "이름과 그림")
+	for action: String in ["attack", "opportunity"]:
+		_check(CombatActionRules.belongs_to(fairy, action), "요정의 동작: %s" % action)
+	for action: String in ["jump", "shove", "potion", "oil_bottle", "counter", "stone_fairy", "keystone", "sweep"]:
+		_check(not CombatActionRules.belongs_to(fairy, action), "요정에게 없는 동작: %s" % action)
+	_check(f.actions.can_target(fairy, f.units[2], "attack") == false, "인접하지 않은 적은 공격할 수 없음")
+	f.units[2].cell = Vector2i(5, 6)
+	_check(f.actions.can_target(fairy, f.units[2], "attack"), "인접한 적을 근접 공격")
+
+
+func _test_stone_fairy_preview_note() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "stone_fairy")
+	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
+	_check("돌멩이 요정 · 보조 행동1" in idle, "고르기 전에는 사용법: " + idle)
+	_check(selection.choose_aim(mage, f.actions, Vector2i(4, 6)).is_empty(), "첫 클릭은 미리보기")
+	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 6))
+	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "stone_fairy", "같은 칸 재클릭은 AIM 명령")
+	var details: String = CombatActionRules.details(mage, "stone_fairy")
+	_check("사거리: 1~4칸의 빈 땅" in details and "HP 10" in details, "호버 설명: " + details)
+
+
+## 턴 순서: 마법사 바로 뒤에 들어가 같은 묶음이 되고, 부른 라운드에도 조종한다. 마법사가 집중 중이어도 움직인다.
+func _test_stone_fairy_turns() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var fairy: CombatUnit = _summon(f)
+	_check(f.turns.ordered_units.find(fairy) == f.turns.ordered_units.find(mage) + 1
+		and fairy in f.turns.get_current_group(), "마법사 바로 뒤, 같은 턴 묶음")
+	_check(not f.turns.is_turn_finished(fairy) and f.turns.select_unit(fairy) and f.turns.current_unit == fairy,
+		"부른 라운드에 Tab으로 고를 수 있음")
+	_check(fairy.movement_left == 4 and fairy.action_left == 1 and fairy.reaction_left == 1, "부른 라운드의 턴 자원")
+	mage.concentration_turns = 2
+	f.actions.dice = _dice([], [])
+	_check(await f.actions.move_to(fairy, Vector2i(4, 8)) and fairy.cell == Vector2i(4, 8) and fairy.movement_left == 2,
+		"마법사가 집중 중이어도 요정은 움직임")
+	var g: Fixture = _fixture()
+	g.units[0].action_left = 0
+	var second: CombatUnit = _summon(g)
+	g.turns.end_turn()
+	_check(g.turns.current_unit in [g.units[1], second] and not g.turns.is_turn_finished(second), "마법사가 턴을 끝내도 요정 차례가 남음")
+
+
+## 승패 판정에서 빠지고, 전투가 끝나면 사라진다. 요정이 쓰러지면 사라지고, 마법사가 쓰러져도 요정은 남는다.
+func _test_stone_fairy_outcome() -> void:
+	var f: Fixture = _fixture()
+	var fairy: CombatUnit = _summon(f)
+	f.actions.incapacitate(f.units[0])
+	_check(fairy.hit_points == 10 and fairy in f.turns.ordered_units, "마법사가 쓰러져도 요정은 남음")
+	f.actions.incapacitate(f.units[1])
+	_check(f.actions.is_over() and not f.actions.is_victory(), "파티가 모두 쓰러지면 요정이 남아도 패배")
+	_check(fairy.hit_points == 0 and not fairy.visible and fairy not in f.turns.ordered_units, "전투가 끝나면 요정이 사라짐")
+	var g: Fixture = _fixture()
+	var won: CombatUnit = _summon(g)
+	g.actions.incapacitate(g.units[2])
+	g.actions.incapacitate(g.units[3])
+	_check(g.actions.is_over() and g.actions.is_victory() and won.hit_points == 0 and not won.visible, "승리해도 요정은 사라짐")
+	var q: Fixture = _fixture()
+	var quitter: CombatUnit = _summon(q)
+	var knocked: Array[CombatUnit] = []
+	q.actions.resolution.downed.connect(knocked.append)
+	q.actions.give_up()
+	_check(q.actions.is_over() and quitter.hit_points == 0 and not quitter.visible and quitter not in knocked,
+		"전투 포기: 요정은 전투 불능 연출 없이 사라짐")
+	var h: Fixture = _fixture()
+	var downed: CombatUnit = _summon(h)
+	h.actions.incapacitate(downed)
+	_check(not h.actions.is_over() and downed not in h.turns.ordered_units, "요정이 쓰러지면 판에서 빠지고 전투는 이어짐")
+	h.units[0].bonus_action_left = 1
+	_check(not h.actions.can_use(h.units[0], "stone_fairy"), "사라진 뒤에도 그 전투에서 다시 부를 수 없음")
+	var item: Dictionary = {"id": "healing_potion"}
+	h.actions.floor_loot.drop(Vector2i(5, 6), item)
+	var picker: CombatUnit = _summon(_fixture())
+	picker.cell = Vector2i(5, 6)
+	h.actions.resolution.pick_up(picker)
+	_check(not h.actions.floor_loot.item_at(Vector2i(5, 6)).is_empty(), "요정은 바닥 아이템을 줍지 않음")
+
+
+## 저장: 요정은 파티 뒤의 유닛으로 저장되고 마법사의 남은 횟수와 함께 되돌린다. 잘못된 저장은 거부한다.
+func _test_stone_fairy_save() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var fairy: CombatUnit = _summon(f)
+	fairy.hit_points = 7
+	var progress: CombatActProgress = CombatActProgress.new(9)
+	var meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.new()
+	meta.map_size = Vector2i(10, 10)
+	meta.identities = f.units.slice(0, 4).map(func(unit: CombatUnit) -> Array: return [unit.kind, unit.is_ally])
+	var lookup: Callable = func(_index: int) -> CombatSnapshot.StageMeta: return meta
+	var state: Dictionary = CombatSnapshot.capture_combat(progress, false, f.actions, loot, f.units, f.turns, mage)
+	_check(CombatSnapshot.is_valid_combat(state, 9, lookup, loot), "요정이 든 스냅샷 검증 통과")
+	var r: Fixture = _fixture()
+	var spawned: Array[CombatUnit] = []
+	CombatSnapshot.apply_combat(state, CombatActProgress.new(9), CombatLoot.new(), r.units, r.actions, r.turns,
+		func(saved: Dictionary) -> CombatUnit:
+			var unit: CombatUnit = CombatUnit.new()
+			unit.kind = saved.kind
+			unit.is_ally = saved.ally
+			spawned.append(unit)
+			_created.append(unit)
+			return unit,
+		func() -> void: pass)
+	var restored: CombatUnit = r.units.back()
+	_check(spawned.size() == 1 and restored.is_summon() and restored.hit_points == 7 and restored.cell == Vector2i(4, 6)
+		and r.units[0].stone_fairy_left == 0 and r.turns.ordered_units.find(restored) == r.turns.ordered_units.find(r.units[0]) + 1,
+		"이어하기 복원 뒤 요정·HP·순서·남은 횟수가 같음")
+	var no_mage: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.new()
+	no_mage.map_size = meta.map_size
+	no_mage.identities = [[CombatUnit.Kind.WARRIOR, true], [CombatUnit.Kind.WARRIOR, true]] + meta.identities.slice(2)
+	var swapped: Dictionary = state.duplicate(true)
+	swapped.units[0].kind = CombatUnit.Kind.WARRIOR
+	_check(not CombatSnapshot.is_valid_combat(swapped, 9, func(_index: int) -> CombatSnapshot.StageMeta: return no_mage, loot),
+		"마법사가 없는 파티의 요정은 거부")
+	var refunded: Dictionary = state.duplicate(true)
+	refunded.units[0].stone_fairy_left = 1
+	_check(not CombatSnapshot.is_valid_combat(refunded, 9, lookup, loot), "요정이 있는데 마법사의 남은 횟수가 1이면 거부")
+	var two: Dictionary = state.duplicate(true)
+	var copy: Dictionary = two.units[4].duplicate(true)
+	copy.cell = Vector2i(6, 6)
+	copy.start_cell = Vector2i(6, 6)
+	two.units.append(copy)
+	two.turns.order.append(5)
+	_check(not CombatSnapshot.is_valid_combat(two, 9, lookup, loot), "요정 두 마리는 거부")
+	var armed: Dictionary = state.duplicate(true)
+	armed.units[4].potions = ["healing_potion"]
+	_check(not CombatSnapshot.is_valid_combat(armed, 9, lookup, loot), "요정의 물약 칸은 거부")
+	var enemy: Dictionary = state.duplicate(true)
+	enemy.units[4].ally = false
+	_check(not CombatSnapshot.is_valid_combat(enemy, 9, lookup, loot), "적 편 요정은 거부")
+	var shown: Dictionary = state.duplicate(true)
+	shown.last_ally = 4
+	_check(not CombatSnapshot.is_valid_combat(shown, 9, lookup, loot), "마지막 아군이 요정이면 거부")
+	var too_many: Dictionary = mage.save_state(f.units)
+	too_many.stone_fairy_left = 2
+	_check(not CombatUnit.is_valid_state(too_many, 5, Vector2i(10, 10)), "남은 횟수 2는 거부")
+
+
+## 기회 공격 순서 fixture: 전사(3,7)와 요정(4,6) 사이 (4,7)의 적 야만인이 (4,9)로 걸어 둘의 인접 칸을 함께 벗어난다.
+func _opportunity_fixture(mage_initiative: int, warrior_initiative: int) -> Fixture:
+	var f: Fixture = _fixture()
+	f.units[0].initiative_roll = mage_initiative
+	f.units[1].initiative_roll = warrior_initiative
+	_summon(f)
+	f.units[2].cell = Vector2i(4, 7)
+	f.turns.current_unit = f.units[2]
+	return f
+
+
+func _opportunity_logs(f: Fixture) -> Array[String]:
+	var lines: Array[String] = []
+	for line: String in f.logs:
+		if "기회 공격: " in line:
+			lines.append(line)
+	return lines
+
+
+## #1025: 한 이동에서 둘이 함께 조건을 맞으면 이니셔티브 순서로 하나씩 묻고 각자 1번씩 기회 공격한다. 요정은 마법사 자리를 따른다.
+func _test_opportunity_order() -> void:
+	var f: Fixture = _opportunity_fixture(6, 3)
+	var fairy: CombatUnit = f.units[4]
+	var enemy: CombatUnit = f.units[2]
+	f.actions.replay_answers = [true, true]
+	# 요정(마법사 이니셔티브 6) 먼저: 힘 d4 명중 4·피해 2, 다음 전사: 힘 d20 빗나감 1.
+	f.actions.dice = _dice([4, 2, 1], [4, 4, 20])
+	_check(await f.actions.move_to(enemy, Vector2i(4, 9)) and enemy.cell == Vector2i(4, 9), "기회 공격을 버티고 이동을 마침")
+	_check(_opportunity_logs(f) == ["돌멩이 요정 기회 공격: 사용", "아군 전사 기회 공격: 사용"],
+		"마법사가 빠르면 요정이 먼저: " + str(_opportunity_logs(f)))
+	_check(fairy.reaction_left == 0 and f.units[1].reaction_left == 0, "둘 다 각자의 반응을 씀")
+	var g: Fixture = _opportunity_fixture(2, 7)
+	g.actions.replay_answers = [false, true]
+	# 전사(7)가 먼저 묻고 넘김, 요정은 명중 4·피해 3.
+	g.actions.dice = _dice([4, 3], [4, 4])
+	_check(await g.actions.move_to(g.units[2], Vector2i(4, 9)), "이동")
+	_check(_opportunity_logs(g) == ["아군 전사 기회 공격: 넘기기", "돌멩이 요정 기회 공격: 사용"],
+		"전사가 빠르면 전사부터 묻고, 넘겨도 다음 유닛에게 묻는다: " + str(_opportunity_logs(g)))
+	_check(g.units[1].reaction_left == 1 and g.units[4].reaction_left == 0, "넘긴 유닛의 반응은 남음")
+	_check(g.units[2].hit_points == g.units[2].get_max_hit_points() - 3, "요정의 피해는 힘 d4 눈")
+	var tie: Fixture = _opportunity_fixture(5, 5)
+	var trio: Array[CombatUnit] = [tie.units[1], tie.units[4], tie.units[0]]
+	_check(tie.actions.initiative_order(trio) == [tie.units[0], tie.units[4], tie.units[1]],
+		"이니셔티브가 같으면 요정은 마법사 바로 뒤")
+	var prompts: Array[String] = []
+	var h: Fixture = _opportunity_fixture(6, 3)
+	var answer: Callable = func(_kind: String, prompt: String) -> void:
+		prompts.append(prompt)
+		h.actions.resolve_reaction.call_deferred(false)
+	h.actions.reaction_requested.connect(answer)
+	h.actions.dice = _dice([], [])
+	_check(await h.actions.move_to(h.units[2], Vector2i(4, 9)) and prompts.size() == 2, "확인 창이 유닛마다 하나씩 뜸")
+	h.actions.reaction_requested.disconnect(answer)
+	_check(prompts.size() == 2 and prompts[0].begins_with("돌멩이 요정의 기회 공격") and prompts[1].begins_with("아군 전사의 기회 공격"),
+		"창마다 누구의 기회 공격인지 적음: " + str(prompts))
+
+
+## #1025: 적이 소환수를 향해 이동하면 요정은 반응하지 않고, 떠나는 전사만 기회 공격한다. 요정 곁을 떠날 때 요정이 공격한다.
+func _test_opportunity_toward_summon() -> void:
+	var f: Fixture = _fixture()
+	var fairy: CombatUnit = _summon(f, Vector2i(5, 6))
+	var enemy: CombatUnit = f.units[2]
+	enemy.cell = Vector2i(3, 6)
+	f.turns.current_unit = enemy
+	f.actions.replay_answers = [true]
+	f.actions.dice = _dice([1], [20])
+	_check(await f.actions.move_to(enemy, Vector2i(4, 6)) and enemy.cell == Vector2i(4, 6), "적이 요정 쪽으로 이동")
+	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and fairy.reaction_left == 1,
+		"다가오는 적에게 요정은 반응하지 않음: " + str(_opportunity_logs(f)))
+	enemy.movement_left = 4
+	f.actions.replay_answers = [true]
+	f.actions.dice = _dice([4, 1], [4, 4])
+	_check(await f.actions.move_to(enemy, Vector2i(6, 5)), "적이 요정 곁을 떠남")
+	_check(_opportunity_logs(f).size() == 2 and _opportunity_logs(f)[1] == "돌멩이 요정 기회 공격: 사용"
+		and fairy.reaction_left == 0, "떠날 때 요정이 기회 공격")
+
+
+## #1025: 앞선 기회 공격이 명중해 이동 정지(괴력의 사내)로 멈추면 남은 유닛은 묻지 않고 반응도 쓰지 않는다.
+func _test_opportunity_after_stop() -> void:
+	var f: Fixture = _opportunity_fixture(2, 7)
+	f.actions.replay_answers = [true]
+	# 전사 명중 19·피해 1 → 괴력의 사내로 이동 정지.
+	f.actions.dice = _dice([19, 1], [20, 20])
+	_check(await f.actions.move_to(f.units[2], Vector2i(4, 9)), "이동 시도")
+	_check(f.units[2].cell == Vector2i(4, 7) and f.units[2].movement_left == 0, "명중하면 이동 정지")
+	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and f.units[4].reaction_left == 1
+		and f.actions.replay_answers.is_empty(), "요정은 묻지 않고 반응을 쓰지 않음: " + str(_opportunity_logs(f)))

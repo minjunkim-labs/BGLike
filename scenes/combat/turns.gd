@@ -166,6 +166,21 @@ func insert_before(unit: CombatUnit, anchor: CombatUnit) -> bool:
 	return true
 
 
+## 현재 유닛(시전자)이 부른 아군 소환수를 바로 뒤에 넣는다. 같은 묶음이라 이번 라운드에도 조종할 수 있다(돌멩이 요정).
+func insert_after(unit: CombatUnit, anchor: CombatUnit) -> bool:
+	if (unit == null or anchor == null or anchor != current_unit
+		or unit in ordered_units or unit.is_ally != anchor.is_ally
+		or unit.hit_points <= 0 or anchor.hit_points <= 0):
+		return false
+	var index: int = ordered_units.find(anchor)
+	if index < _group_start or index > _group_end:
+		return false
+	ordered_units.insert(index + 1, unit)
+	_group_end += 1
+	changed.emit()
+	return true
+
+
 func select_unit(unit: CombatUnit) -> bool:
 	if (not unit.is_ally or unit.is_stunned or unit not in get_current_group()
 		or (is_turn_finished(unit) and unit not in _pending_finished_units)):
