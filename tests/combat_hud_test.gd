@@ -1859,17 +1859,20 @@ func _test_log_and_status() -> void:
 	battle.call("_update_turn_ui")
 	await create_timer(0.6).timeout
 	var button_tip_kept: bool = hud_tooltip.visible and not hud_tooltip.is_active(hud._unit_tip_anchor)
+	var toggle: InputEventKey = InputEventKey.new()
+	toggle.physical_keycode = KEY_F
+	toggle.pressed = true
+	root.push_input(toggle, true)
+	var card_opened: bool = HoverTooltip.expanded and "접기" in hud_tooltip.shown_text()
 	hud._action_slots[0].release_focus()
 	battle.call("_update_turn_ui")
 	await create_timer(0.6).timeout
 	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
 	# 스킬 설명 창(#1115)을 펼친 뒤에도 유닛 안내는 글로 보이고, F를 받지 않는다.
-	var toggle: InputEventKey = InputEventKey.new()
-	toggle.physical_keycode = KEY_F
-	toggle.pressed = true
 	root.push_input(toggle, true)
-	_check(not HoverTooltip.expanded and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
+	_check(card_opened and HoverTooltip.expanded and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
 		"스킬 설명 창 다음의 개미지옥 안내는 글만 보임: " + hud_tooltip.shown_text())
+	HoverTooltip.expanded = false
 	# 유닛을 벗어나면 사라진다.
 	await _hover_point(antlion_point + Vector2(0, 40))
 	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
