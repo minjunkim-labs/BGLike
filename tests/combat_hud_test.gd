@@ -70,6 +70,8 @@ func _run() -> void:
 	_test_floor_path_geometry()
 	_test_act_map_art()
 	_test_map_surroundings()
+	_test_ground_columns()
+	_test_grass_fringes()
 	_test_map_motion()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
@@ -125,6 +127,9 @@ func _run() -> void:
 	await _test_camera_follow_takeover()
 	await _test_camera_follow_zoomed()
 	await _test_camera_follow_idle()
+	await _test_camera_follow_rivals()
+	await _test_camera_fractional_origin()
+	await _test_edge_marks()
 	_test_backdrop()
 	await _test_camera_follow_enemy_turn(false)
 	await _test_camera_follow_enemy_turn(true)
@@ -358,8 +363,9 @@ func _test_map_surroundings() -> void:
 	# 기초면은 아래로 갈수록 바깥 색에 가까워지고 마지막 줄에서 같아진다.
 	var floors: Texture2D = ((load("res://scenes/combat/floor_tiles.tres") as TileSet).get_source(0) as TileSetAtlasSource).texture
 	var wall: Texture2D = load("res://scenes/combat/art/terrain/wall.png") as Texture2D
+	var lip: Texture2D = load("res://scenes/combat/art/terrain/grass_lip.png") as Texture2D
 	var foundation: int = 16
-	var art: Array = CombatMap._height_art_for(floors, wall, Vector2i(128, 64), 0, foundation)
+	var art: Array = CombatMap._height_art_for(floors, wall, lip, Vector2i(128, 64), 0, foundation)
 	var image: Image = ((art[0] as ShaderMaterial).get_shader_parameter("detail_texture") as Texture2D).get_image()
 	var ends: int = 0
 	var fades: int = 0
@@ -375,6 +381,56 @@ func _test_map_surroundings() -> void:
 		ends += int(distances[2] < 0.008)
 		fades += int(distances[1] < distances[0])
 	_check(ends == 128 and fades == 128, "기초면 마지막 줄은 바깥 색이고 위로 갈수록 멀어짐: %d, %d열" % [ends, fades])
+
+
+## 풀은 맞닿은 두 칸이 같은 변 무늬를 쓰고, 다른 재질은 제 열 안에서만 고른다. 음수 칸(맵 바깥 풍경)도 같다.
+func _test_ground_columns() -> void:
+	var grass: Dictionary[int, bool] = {}
+	for y: int in range(-20, 20):
+		for x: int in range(-20, 20):
+			var cell: Vector2i = Vector2i(x, y)
+			var column: int = CombatMap.ground_column(CombatMap.GRASS_COLUMN, cell)
+			grass[column] = true
+			var right: int = CombatMap.ground_column(CombatMap.GRASS_COLUMN, cell + Vector2i.RIGHT)
+			var down: int = CombatMap.ground_column(CombatMap.GRASS_COLUMN, cell + Vector2i.DOWN)
+			_check(column >> 3 & 1 == right & 1 and column >> 2 & 1 == down >> 1 & 1, "이웃한 풀 칸은 맞닿은 변의 무늬가 같다: %s" % cell)
+			for span: Vector2i in [Vector2i(CombatMap.PATH_COLUMN, CombatMap.STONE_COLUMN),
+					Vector2i(CombatMap.STONE_COLUMN, CombatMap.WATER_COLUMN), Vector2i(CombatMap.WATER_COLUMN, CombatMap.FLOOR_COLUMNS)]:
+				var other: int = CombatMap.ground_column(span.x, cell)
+				_check(other >= span.x and other < span.y, "재질마다 제 열의 그림을 쓴다: %s" % cell)
+	_check(grass.size() == CombatMap.PATH_COLUMN and grass.keys().max() < CombatMap.PATH_COLUMN, "풀 그림 16장을 모두 쓴다")
+	var atlas: Texture2D = load("res://scenes/combat/art/terrain/floor_tiles.png") as Texture2D
+	_check(atlas.get_width() == CombatMap.FLOOR_COLUMNS * 64, "바닥 아틀라스 폭과 열 수가 같다")
+
+
+## 가장자리 풀은 높이가 같은 풀 이웃과 맞닿은 변에만 놓이고, 다른 바닥 표시보다 아래에 있다.
+func _test_grass_fringes() -> void:
+	var stage: CombatStage = CombatStage.new()
+	stage.path_cells = [Vector2i(1, 1)]
+	stage.stone_cells = [Vector2i(1, 2)]
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(3, 4)
+	grid.heights[Vector2i(2, 1)] = 1
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	for act: int in [1, 2, 3]:
+		map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet, stage, act)
+		var sides: Dictionary[Vector2i, Array] = {}
+		for marker: Node2D in map._grass_fringes:
+			var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+			_check(marker.get_index() < map._grass_fringes.size(), "가장자리 풀은 바닥의 다른 표시보다 먼저 그린다")
+			_check(sprite.texture.resource_path == CombatMap.act_art_path("terrain/grass_fringe.png", act), "막%d 가장자리 풀은 그 막의 색이다" % act)
+			sides.get_or_add(map.local_to_map(marker.position), []).append(int(sprite.region_rect.position.x / 64) % 4)
+		for cell: Vector2i in sides:
+			sides[cell].sort()
+		# 길 칸: 오른쪽 아래 이웃은 높이가 달라 빠지고, 왼쪽 아래 이웃은 석재라 빠진다. 석재 칸: 오른쪽 위 이웃이 길이라 빠진다.
+		_check(sides == ({Vector2i(1, 1): [0, 1], Vector2i(1, 2): [0, 2, 3]} as Dictionary[Vector2i, Array]), "막%d 풀이 덮는 변: %s" % [act, sides])
+	map.show_grounds([CombatGrounds.Ground.new(units[0], Vector2i(1, 1), "antlion")] as Array[CombatGrounds.Ground])
+	_check(map._ground_markers.size() == 1 and map._ground_markers[0].get_index() >= map._grass_fringes.size(),
+		"개미지옥은 가장자리 풀을 덮는다")
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
+	map.free()
 
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.
@@ -1837,6 +1893,47 @@ func _test_log_and_status() -> void:
 		"상태 아이콘 호버 설명은 아이콘 위에서만 보임: %s" % stealth_tip)
 	units[2].stealthed = false
 	await _test_status_hover_refresh()
+	# 개미지옥에 선 유닛의 칸에 마우스를 올리면 능력치를 펼치지 않아도 제약을 안내한다(마법사 문서 「개미지옥」 표시).
+	var antlion_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + 6)
+	actions.grid.antlion_cells.assign([units[2].cell])
+	await _hover_point(antlion_point)
+	await create_timer(0.6).timeout
+	var hud_tooltip: HoverTooltip = hud._tooltip
+	_check(hud_tooltip.visible and "이동력이 절반(올림)" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
+		and "명중굴림이 불리" in hud_tooltip.shown_text(),
+		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
+	# 반응 안내에 가렸다가 닫히면 마우스가 그대로여도 다음 화면 갱신에서 다시 뜬다.
+	hud.reflex_banner.show()
+	await create_timer(0.1).timeout
+	var tip_covered: bool = not hud_tooltip.visible
+	hud.reflex_banner.hide()
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	_check(tip_covered and hud_tooltip.visible, "창에 가렸던 개미지옥 안내는 창이 닫히면 다시 뜸")
+	# 키보드로 연 버튼 설명은 빼앗지 않고, 포커스가 떠나면 다시 뜬다.
+	hud.focus_action_slot(0, false)
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	var button_tip_kept: bool = hud_tooltip.visible and not hud_tooltip.is_active(hud._unit_tip_anchor)
+	hud._action_slots[0].release_focus()
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
+	# 유닛을 벗어나면 사라진다.
+	await _hover_point(antlion_point + Vector2(0, 40))
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
+	# 상태 아이콘 설명이 있으면 그것만 보인다.
+	units[2].stealthed = true
+	battle.call("_update_turn_ui")
+	await _hover_point(stealth_point)
+	await _hover_point(stealth_point)
+	_check(hud.status_tip_text().begins_with("은신") and hud.unit_tip_text().is_empty(), "상태 아이콘 위에서는 아이콘 설명만 보임")
+	units[2].stealthed = false
+	await _hover_point(antlion_point)
+	# 마우스를 멈춘 채 장판이 사라지면 안내도 사라진다.
+	actions.grid.antlion_cells.clear()
+	battle.call("_update_turn_ui")
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥이 사라지면 유닛 호버 안내도 사라짐")
 	# 넘어진 아군은 턴 종료 위의 일어나기 버튼으로 이동력 절반을 내고 일어난다(#500 2a 설계 결정 5).
 	var standing: CombatUnit = actions.turns.current_unit
 	_check(standing != null and standing.is_ally, "일어나기 검사 전제: 지금 턴은 아군")
@@ -3838,13 +3935,15 @@ func _test_transparent_order_input() -> void:
 		units[3].cell = Vector2i(9, 9)
 		units[2].reaction_left = 0
 		battle.call("_update_turn_ui")
+		# 처음 배율 2배(#1119)에서는 맵 위 끝이 화면 밖이라, 유닛이 투명한 턴 순서 바 옆 자리에 오게 화면을 올린다.
+		(battle.get_node("Camera") as CombatCamera).pan(Vector2(0, -60))
 		await process_frame
 		await process_frame
 		var enemy_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
 		await _click(enemy_point)
 		_check((battle.get("selection") as CombatSelection).preview_target == units[2]
 			and units[0].action_left == 1, "상단 유닛 몸통 클릭은 공격 미리보기: %s" % window_size)
-		await _click(enemy_point + Vector2(30, 0))
+		await _click(enemy_point + Vector2(40, 0))
 		_check((battle.get("selection") as CombatSelection).preview_target == null,
 			"빈 영역 좌클릭은 공격 선택 취소: %s" % window_size)
 		await _click(enemy_point)
@@ -3892,21 +3991,18 @@ func _test_camera() -> void:
 		var portraits: Dictionary = hud.get("_portraits")
 		await _wheel((portraits[units[0]] as Button).get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
 		await _wheel((hud.get_node("CombatLog") as Control).get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
-		_check(camera.zoom == Vector2(1.5, 1.5), "턴 순서 바 초상·전투 로그 위의 휠은 맵을 확대하지 않음: %s" % window_size)
+		_check(camera.zoom == Vector2(2, 2), "턴 순서 바 초상·전투 로그 위의 휠은 맵을 확대하지 않음: %s" % window_size)
 		# 전투 로그는 마우스를 올리면 펼쳐지므로(#962) 포인터를 맵으로 옮긴 뒤 자리를 잰다.
 		await _hover_point(anchor)
 		var hud_rects: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "Skills", "EndTurn"].map(
 			func(path: String) -> Rect2: return (hud.get_node(path) as Control).get_global_rect())
 		_check(_camera_snapped(camera), "처음 화면의 원점은 정수 논리 px: %s" % window_size)
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_UP)
-		_check(camera.zoom == Vector2(2, 2) and (cell_point.call(Vector2i(5, 4)) as Vector2).distance_to(anchor) <= 1.0
-			and _camera_snapped(camera), "휠 위는 포인터 아래 칸을 그대로 둔 채 2배: %s" % window_size)
-		await _wheel(anchor, MOUSE_BUTTON_WHEEL_UP)
 		_check(camera.zoom == Vector2(3, 3) and (cell_point.call(Vector2i(5, 4)) as Vector2).distance_to(anchor) <= 1.0
-			and _camera_snapped(camera), "휠 위 두 번째는 포인터 아래 칸을 그대로 둔 채 3배: %s" % window_size)
+			and _camera_snapped(camera), "휠 위는 포인터 아래 칸을 그대로 둔 채 3배: %s" % window_size)
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_UP)
 		_check(camera.zoom == Vector2(4, 4) and (cell_point.call(Vector2i(5, 4)) as Vector2).distance_to(anchor) <= 1.0
-			and _camera_snapped(camera), "휠 위 세 번째는 포인터 아래 칸을 그대로 둔 채 4배: %s" % window_size)
+			and _camera_snapped(camera), "휠 위 두 번째는 포인터 아래 칸을 그대로 둔 채 4배: %s" % window_size)
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_UP)
 		_check(camera.zoom == Vector2(4, 4), "4배보다 더 확대하지 않음: %s" % window_size)
 		var delta: Vector2 = Vector2(13.5, -7.25)
@@ -3966,9 +4062,11 @@ func _test_camera() -> void:
 		_check(_camera_snapped(camera) and map.get_used_cells().any(func(cell: Vector2i) -> bool:
 			return visible.has_point(cell_point.call(cell))), "맵을 멀리 끌어도 칸이 화면에 남음: %s" % window_size)
 		await _key(KEY_C)
-		_check(camera.zoom == Vector2(1.5, 1.5) and camera.position == home, "C는 처음 배율(1.5배) 가운데로 되돌림: %s" % window_size)
+		_check(camera.zoom == Vector2(2, 2) and camera.position == home, "C는 처음 배율(2배) 가운데로 되돌림: %s" % window_size)
 		_check((map_center.call() as Vector2).distance_to(focus) <= 1.0,
 			"C로 되돌린 맵 가운데는 기준점 F에 옴: %s" % window_size)
+		await _wheel(anchor, MOUSE_BUTTON_WHEEL_DOWN)
+		_check(camera.zoom == Vector2(1.5, 1.5) and _camera_snapped(camera), "휠 아래로 2배에서 1.5배로 축소: %s" % window_size)
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_DOWN)
 		_check(camera.zoom == Vector2.ONE and _camera_snapped(camera), "휠 아래로 1.5배에서 1배로 축소: %s" % window_size)
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_DOWN)
@@ -3988,10 +4086,10 @@ func _test_camera() -> void:
 		magnify.factor = 1.15
 		root.push_input(magnify)
 		await process_frame
-		_check(camera.zoom == Vector2(1.5, 1.5), "집기 배율이 덜 쌓이면 그대로: %s" % window_size)
+		_check(camera.zoom == Vector2(2, 2), "집기 배율이 덜 쌓이면 그대로: %s" % window_size)
 		root.push_input(magnify)
 		await process_frame
-		_check(camera.zoom == Vector2(2, 2), "집기 배율이 1.25배 쌓이면 2배: %s" % window_size)
+		_check(camera.zoom == Vector2(3, 3), "집기 배율이 1.25배 쌓이면 3배: %s" % window_size)
 		var over_hud: InputEventPanGesture = gesture.duplicate() as InputEventPanGesture
 		over_hud.position = root.get_final_transform() * (hud.get_node("CombatLog") as Control).get_global_rect().get_center()
 		var zoomed: Vector2 = camera.position
@@ -4031,8 +4129,8 @@ func _test_camera() -> void:
 	await process_frame
 
 
-## #393: 2배로 확대·이동해도 가린 유닛의 윤곽은 유닛 그림과 같은 맵 자리에 2배로 그리고, 윤곽 클릭은 앞 바위가 아닌 그 유닛을 고른다.
-## HP 막대는 유닛 _draw가 유닛 캔버스에 그리므로 유닛 캔버스가 2배인지로 확인한다(headless에서는 픽셀을 읽지 않는다).
+## #393: 3배로 확대·이동해도 가린 유닛의 윤곽은 유닛 그림과 같은 맵 자리에 3배로 그리고, 윤곽 클릭은 앞 바위가 아닌 그 유닛을 고른다.
+## HP 막대는 유닛 _draw가 유닛 캔버스에 그리므로 유닛 캔버스가 3배인지로 확인한다(headless에서는 픽셀을 읽지 않는다).
 func _test_zoomed_occlusion() -> void:
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var map: CombatMap = battle.get_node("Map") as CombatMap
@@ -4066,15 +4164,15 @@ func _test_zoomed_occlusion() -> void:
 	battle.call("_update_turn_ui")
 	await process_frame
 	var body: Vector2 = map.get_global_transform_with_canvas() * hidden_local
-	_check(camera.zoom == Vector2(2, 2) and enemy.is_occluded and silhouette.visible
+	_check(camera.zoom == Vector2(3, 3) and enemy.is_occluded and silhouette.visible
 		and silhouette.get_global_transform_with_canvas().is_equal_approx(sprite.get_global_transform_with_canvas())
-		and silhouette.get_global_transform_with_canvas().get_scale().is_equal_approx(sprite.scale * 2.0),
-		"2배 확대·이동 뒤에도 가린 유닛 윤곽은 유닛 그림과 같은 자리·같은 2배 크기")
-	_check(enemy.get_global_transform_with_canvas().get_scale().is_equal_approx(Vector2(2, 2)),
-		"HP 막대를 그리는 유닛 캔버스도 맵과 함께 2배")
+		and silhouette.get_global_transform_with_canvas().get_scale().is_equal_approx(sprite.scale * 3.0),
+		"3배 확대·이동 뒤에도 가린 유닛 윤곽은 유닛 그림과 같은 자리·같은 3배 크기")
+	_check(enemy.get_global_transform_with_canvas().get_scale().is_equal_approx(Vector2(3, 3)),
+		"HP 막대를 그리는 유닛 캔버스도 맵과 함께 3배")
 	await _click(body)
 	_check(selection.preview_target == enemy and selection.preview_prop == null,
-		"2배 확대·이동 뒤 가린 유닛 칸 좌클릭은 바위가 아닌 유닛의 공격 미리보기")
+		"3배 확대·이동 뒤 가린 유닛 칸 좌클릭은 바위가 아닌 유닛의 공격 미리보기")
 	selection.clear_preview()
 	actions.grid.props.assign(saved_props)
 	actions.grid.heights = saved_heights
@@ -4349,23 +4447,48 @@ func _camera_focus_screen() -> Vector2:
 	return root.get_visible_rect().size / 2.0 - Vector2(0, 20)
 
 
-## #1102: 처음 배치에서 어느 유닛의 차례가 되어도 모든 유닛의 몸 가운데가 화면 안에 있고 HUD에 가리지 않는다.
-func _check_all_units_in_view(stage_hud: CombatTurnHud, camera: CombatCamera, stage_units: Array[CombatUnit], label: String) -> void:
-	var panels: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "EndTurn"].map(
-		func(path: String) -> Rect2: return (stage_hud.get_node(path) as Control).get_global_rect())
+## #1119: 어느 유닛의 차례가 되어도 행동 유닛은 화면 안에 있고 HUD에 가리지 않는다. 상대편은 가까운 순서로 함께 담고,
+## 다 담지 못해 가려진 적은 가장자리 표시가 빠짐없이 센다. 가려진 상대편 수를 돌려준다.
+## 플레이어가 능력치를 펼친 패널(stats_expanded)은 행동 유닛을 가릴 수 있고, 표시만 그 패널을 비킨다.
+func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = false) -> int:
+	var stage_hud: CombatTurnHud = stage_battle.get_node("UI/TurnHud") as CombatTurnHud
+	var edge_marks: CombatEdgeMarks = stage_battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
+	var camera: CombatCamera = stage_battle.get_node("Camera") as CombatCamera
+	var stage_units: Array[CombatUnit] = stage_battle.get("units")
+	var stage_turns: CombatTurns = stage_battle.get("turns") as CombatTurns
+	# 앞 검사의 전투 화면이 아직 살아 있어 이 전투의 카메라를 현재 카메라로 바꾼다.
+	camera.make_current()
 	camera.set_process(false)
-	var hidden: Array[String] = []
+	stage_hud.set_stats_expanded(stats_expanded)
+	var total: int = 0
 	for acting: CombatUnit in stage_units:
+		ScriptedDice.arrange_turns(stage_turns, stage_units, [acting])
 		camera.follow_turn(null, 0)
-		camera.follow_turn(acting, 1)
+		stage_battle.call("_update_turn_ui")
 		camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
-		for unit: CombatUnit in stage_units:
-			var body: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y - 10)
-			if (not root.get_visible_rect().has_point(body)
-				or panels.any(func(panel: Rect2) -> bool: return panel.has_point(body))):
-				hidden.append("%s 차례의 %s %s" % [acting.cell, unit.get_display_name(), unit.cell])
+		await process_frame
+		await process_frame
+		var panels: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "CombatLog", "EndTurn"].map(
+			func(path: String) -> Control: return stage_hud.get_node(path) as Control)
+		panels = panels.filter(func(panel: Control) -> bool: return panel.is_visible_in_tree())
+		var hidden: Array[CombatUnit] = stage_units.filter(func(unit: CombatUnit) -> bool:
+			var foot: Vector2 = _unit_screen_point(unit)
+			return (not root.get_visible_rect().has_point(foot)
+				or panels.any(func(panel: Control) -> bool: return panel.get_global_rect().has_point(foot))))
+		_check(stats_expanded or acting not in hidden, "%s: 행동 유닛 %s %s이 HUD 밖에 보임" % [label, acting.get_display_name(), acting.cell])
+		total += hidden.filter(func(unit: CombatUnit) -> bool: return unit.is_ally != acting.is_ally).size()
+		var marked: int = 0
+		for mark: Dictionary in edge_marks.marks:
+			marked += mark["count"]
+		_check(marked == hidden.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally).size(),
+			"%s: %s 차례에 가려진 적을 가장자리 표시가 모두 셈: %d" % [label, acting.cell, marked])
+		_check(edge_marks.marks.all(func(mark: Dictionary) -> bool:
+			var box: Rect2 = Rect2(mark["at"], Vector2.ZERO).grow(CombatEdgeMarks.BOX / 2.0)
+			return not panels.any(func(panel: Control) -> bool: return panel.get_global_rect().intersects(box))),
+			"%s: %s 차례의 가장자리 표시가 HUD와 겹치지 않음: %s" % [label, acting.cell, str(edge_marks.marks)])
 	camera.set_process(true)
-	_check(hidden.is_empty(), "%s: 모든 유닛이 HUD 밖에 보임: %s" % [label, hidden])
+	stage_hud.set_stats_expanded(false)
+	return total
 
 
 ## 행동 유닛의 칸이 안전 영역(#1102)을 벗어난 화면 거리. 위는 턴 순서 바와 유닛 키, 아래는 스킬 패널을 비운 자리다.
@@ -4408,7 +4531,7 @@ func _end_follow_fixture() -> void:
 
 ## #624·#1102: 턴이 시작될 때 행동 유닛이 안전 영역 밖이면 카메라가 0.4초 동안 그만큼만 옮긴다. 안이면 맵 가운데에 머문다.
 func _test_camera_follow_turn() -> void:
-	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(0, 9), Vector2i(8, 8), Vector2i(9, 9)])
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(2, 7), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	battle.set("waiting_for_start", false)
 	battle.call("_update_turn_ui")
@@ -4422,13 +4545,13 @@ func _test_camera_follow_turn() -> void:
 		"0.4초 뒤 행동 유닛 칸이 안전 영역에 들어옴: %s" % _unit_screen_point(units[0]))
 	_check(absf((home.y - camera.position.y) * camera.zoom.y - start) <= 1.0 and camera.position.x == home.x,
 		"벗어난 만큼만 옮겨 맵을 되도록 가운데 둠: %s" % ((home - camera.position) * camera.zoom))
-	_check(camera.zoom == Vector2(1.5, 1.5) and _camera_snapped(camera), "배율은 그대로이고 화면 원점은 정수 논리 px")
-	# 맵 왼쪽 끝의 유닛도 맵이 가운데 있는 화면에서 보이므로 카메라가 가운데로 돌아가 머문다.
+	_check(camera.zoom == Vector2(2, 2) and _camera_snapped(camera), "배율은 그대로이고 화면 원점은 정수 논리 px")
+	# 맵 왼쪽의 유닛은 맵이 가운데 있는 화면에서 보이므로 카메라가 가운데로 돌아가 머문다.
 	_check(turns.select_unit(units[1]), "같은 묶음의 다른 아군을 고를 수 있음")
 	battle.call("_update_turn_ui")
 	camera.advance(0.4)
-	_check(units[1].cell == Vector2i(0, 9) and camera.position.is_equal_approx(home) and not camera.is_turning(),
-		"가운데 화면에서 보이는 맵 끝 유닛의 턴에는 맵 가운데로 돌아옴")
+	_check(units[1].cell == Vector2i(2, 7) and camera.position.is_equal_approx(home) and not camera.is_turning(),
+		"가운데 화면에서 보이는 유닛의 턴에는 맵 가운데로 돌아옴")
 	camera.pan(Vector2(0, 12))
 	var nudged: Vector2 = camera.position
 	turns.round_number += 1
@@ -4464,7 +4587,7 @@ func _stop_walking(unit: CombatUnit) -> void:
 
 ## #624: 같은 아군 묶음에서 Tab·초상으로 유닛을 바꾸면 턴 이동이 돈다. 손으로 옮긴 화면에서도 돈다.
 func _test_camera_follow_switch() -> void:
-	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(8, 8), Vector2i(9, 9)])
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	_start_follow(camera)
 	camera.advance(0.5)
@@ -4474,7 +4597,7 @@ func _test_camera_follow_switch() -> void:
 	camera.advance(0.4)
 	var framed: Vector2 = camera.position
 	_check(_outside_safe(units[1]) <= 1.0 and framed != home, "고른 유닛 칸이 안전 영역에 들어옴")
-	camera.pan(Vector2(10, 30))
+	camera.pan(Vector2(40, -30))
 	_check(camera.position.distance_to(framed) > 5.0, "화면을 손으로 옮김")
 	hud.unit_selected.emit(units[0])
 	_check(turns.current_unit == units[0] and camera.is_turning(), "손으로 옮긴 화면에서도 유닛을 바꾸면 턴 이동이 돎")
@@ -4488,7 +4611,7 @@ func _test_camera_follow_switch() -> void:
 func _test_camera_follow_hand() -> void:
 	var focus: Vector2 = _camera_focus_screen()
 	for kind: String in ["drag", "wheel", "key"]:
-		var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(1, 0), Vector2i(8, 8), Vector2i(9, 9)])
+		var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(1, 0), Vector2i(5, 4), Vector2i(4, 5)])
 		_start_follow(camera)
 		camera.advance(0.1)
 		_check(camera.is_turning(), "손 조작 전에는 턴 이동이 진행 중: " + kind)
@@ -4516,7 +4639,7 @@ func _test_camera_follow_hand() -> void:
 		_walk_to(units[0], Vector2i(0, 9))
 		for step: int in range(3):
 			camera.advance(0.5)
-		_check(_outside_safe(units[0]) <= 1.0 and camera.position != stopped,
+		_check(_seen(units[0]) and camera.position != stopped,
 			"같은 유닛이 다음 순환에 턴을 받으면 걸을 때 다시 따라잡음: " + kind)
 		_stop_walking(units[0])
 		turns.round_number -= 1
@@ -4530,11 +4653,11 @@ func _test_camera_follow_hand() -> void:
 
 ## #624: 걸어서 안전 영역 밖으로 나가면 카메라가 따라잡고, 이동이 끝난 뒤 곧 안전 영역에 들어온다. 점프 높이는 목표에 넣지 않는다.
 func _test_camera_follow_walk() -> void:
-	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 9), Vector2i(8, 0), Vector2i(9, 0)])
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 9), Vector2i(7, 0), Vector2i(8, 0)])
 	_start_follow(camera)
 	var home: Vector2 = camera.position
 	# 점프 높이처럼 그림만 뜬 채 걷는다. 카메라 목표는 칸 윗면 가운데 점이다.
-	for cell: Vector2i in [Vector2i(5, 5), Vector2i(3, 3)]:
+	for cell: Vector2i in [Vector2i(5, 5), Vector2i(4, 4)]:
 		_walk_to(units[0], cell, -6.0)
 		camera.advance(0.129)
 		_check(camera.position == home, "안전 영역 안을 걷는 동안 카메라가 가만히 있음: %s" % cell)
@@ -4553,7 +4676,7 @@ func _test_camera_follow_walk() -> void:
 		steps += 1
 	_check(_outside_safe(units[0]) <= 1.0 and steps < 5,
 		"이동이 끝난 뒤 0.5초 안에 칸 윗면 가운데가 안전 영역에 들어옴(점프 높이는 목표에 넣지 않음): %d" % steps)
-	_check(camera.zoom == Vector2(1.5, 1.5) and _camera_snapped(camera), "따라가는 동안 배율은 그대로이고 화면 원점은 정수 논리 px")
+	_check(camera.zoom == Vector2(2, 2) and _camera_snapped(camera), "따라가는 동안 배율은 그대로이고 화면 원점은 정수 논리 px")
 	camera.advance(0.5)
 	var settled: Vector2 = camera.position
 	camera.advance(0.5)
@@ -4565,7 +4688,7 @@ func _test_camera_follow_walk() -> void:
 
 ## #624: 턴 이동 도중 행동 유닛이 움직이기 시작하면 턴 이동을 그 자리에서 멈추고 지금 위치에서 유닛을 따라간다.
 func _test_camera_follow_takeover() -> void:
-	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(8, 8), Vector2i(9, 9)])
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	_start_follow(camera)
 	camera.advance(0.1)
@@ -4584,22 +4707,22 @@ func _test_camera_follow_takeover() -> void:
 	await process_frame
 
 
-## #624: 2배 확대에서도 배율은 그대로이고 유닛이 안전 영역에 들어온다.
+## #624: 3배 확대에서도 배율은 그대로이고 유닛이 안전 영역에 들어온다.
 func _test_camera_follow_zoomed() -> void:
 	root.size = Vector2i(1920, 1080)
 	await process_frame
-	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(8, 8), Vector2i(9, 9)])
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	camera.zoom_at(_camera_focus_screen(), 1)
-	_check(camera.zoom == Vector2(2, 2), "검사 fixture: 2배 확대")
+	_check(camera.zoom == Vector2(3, 3), "검사 fixture: 3배 확대")
 	_start_follow(camera)
-	_check(camera.is_turning(), "2배에서도 안전 영역 밖 유닛이면 턴 이동이 시작됨")
+	_check(camera.is_turning(), "3배에서도 안전 영역 밖 유닛이면 턴 이동이 시작됨")
 	camera.advance(0.4)
-	_check(camera.zoom == Vector2(2, 2) and _outside_safe(units[0]) <= 1.0
-		and _camera_snapped(camera), "2배 확대 그대로 유닛이 안전 영역에 들어옴")
+	_check(camera.zoom == Vector2(3, 3) and _outside_safe(units[0]) <= 1.0
+		and _camera_snapped(camera), "3배 확대 그대로 유닛이 안전 영역에 들어옴")
 	# 안전 영역 안의 유닛도 맵이 화면보다 커진 만큼 F 쪽으로 데려온다. 3배에서 화면 반 너비는 맵 320/3 논리 px이고
 	# 10×10 맵의 첫 칸~마지막 칸 반 너비는 144라 37⅓만큼이다. 가운데에서 48 떨어진 칸 (6, 3)은 10⅔, 화면에서 32 px 옆에 온다.
 	camera.reset()
-	camera.zoom_at(_camera_focus_screen(), 2)
+	camera.zoom_at(_camera_focus_screen(), 1)
 	units[0].cell = Vector2i(6, 3)
 	turns.round_number += 1
 	battle.call("_update_turn_ui")
@@ -4619,6 +4742,120 @@ func _test_camera_follow_zoomed() -> void:
 	turns.round_number -= 2
 	_end_follow_fixture()
 	root.size = Vector2i(1280, 720)
+	await process_frame
+
+
+## #1119: 턴이 시작될 때 상대편도 함께 담는다. 행동 유닛은 보이는 영역에 남기고, 함께 못 담는 먼 상대는 건너뛴다.
+## 턴 도중에 상대가 움직여도 화면은 그대로다.
+func _test_camera_follow_rivals() -> void:
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(3, 4), Vector2i(9, 9), Vector2i(5, 4)])
+	camera.pan(Vector2(0, -40))
+	var panned: Vector2 = camera.position
+	_check(not _seen(units[2]) and _outside_safe(units[0]) == 0.0,
+		"검사 fixture: 행동 유닛은 안전 영역 안이고 아래 끝의 적은 보이는 영역 밖")
+	_start_follow(camera)
+	_check(camera.is_turning(), "행동 유닛이 잘 보여도 가려진 적이 있으면 화면을 옮김")
+	camera.advance(0.4)
+	_check(_seen(units[2]) and _seen(units[3]) and _seen(units[0]) and camera.position.y > panned.y
+		and camera.position.x == panned.x, "적이 모두 보일 만큼만 아래로 옮김: %s" % _unit_screen_point(units[2]))
+	var framed: Vector2 = camera.position
+	units[2].cell = Vector2i(0, 9)
+	battle.call("_update_turn_ui")
+	camera.advance(0.4)
+	_check(camera.position == framed, "그 턴 동안 적이 옮겨 가도 화면은 그대로")
+	_end_follow_fixture()
+	# 위 끝의 유닛과 아래 끝의 적은 한 화면에 들지 않는다. 가까운 적만 담고 먼 적은 건너뛴다.
+	camera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(1, 0), Vector2i(9, 9), Vector2i(5, 5)])
+	_start_follow(camera)
+	camera.advance(0.4)
+	_check(_seen(units[0]) and _seen(units[3]) and not _seen(units[2]), "함께 못 담는 먼 적은 건너뛰고 가까운 적을 담음")
+	_end_follow_fixture()
+	await process_frame
+
+
+## 유닛 칸이 상대편을 담는 보이는 영역(#1119) 안인지. 반올림 1 논리 px까지 받는다.
+func _seen(unit: CombatUnit) -> bool:
+	var zoom: float = (battle.get_node("Camera") as CombatCamera).zoom.x
+	var view: Vector2 = root.get_visible_rect().size
+	var top: float = CombatCamera.SEEN_TOP + CombatCamera.SEEN_TOP_ZOOMED * zoom
+	var bottom: float = view.y - CombatCamera.SEEN_BOTTOM - CombatCamera.SEEN_BOTTOM_ZOOMED * zoom
+	var side: float = CombatCamera.SEEN_SIDE_ZOOMED * zoom
+	return Rect2(side, top, view.x - side * 2.0, bottom - top).grow(1.0).has_point(_unit_screen_point(unit))
+
+
+## #1119: 꽉 채우기의 소수 창 배율에서는 화면 원점을 실제 화면 픽셀에 맞춘다. 맵을 옮겨도 도트 경계가 떨리지 않는다.
+func _test_camera_fractional_origin() -> void:
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	var saved_stretch: Window.ContentScaleStretch = root.content_scale_stretch
+	GameSettings.apply_screen_fit(root, true)
+	for window_size: Vector2i in [Vector2i(1440, 900), Vector2i(1512, 982), Vector2i(1366, 768)]:
+		root.size = window_size
+		await process_frame
+		await process_frame
+		var window_scale: Vector2 = root.get_final_transform().get_scale()
+		_check(not is_equal_approx(window_scale.x, roundf(window_scale.x)), "검사 fixture: 소수 창 배율 %s" % window_scale)
+		camera.reset()
+		for delta: Vector2 in [Vector2.ZERO, Vector2(0.3, 0), Vector2(7.7, -5.2), Vector2(-11, 2), Vector2(0, 37.3)]:
+			camera.pan(delta)
+			var pixel: Vector2 = root.get_final_transform() * camera.get_canvas_transform().origin
+			_check(pixel.distance_to(pixel.round()) < 0.02, "%s: 화면 원점이 화면 픽셀에 맞음: %s" % [window_size, pixel])
+	root.content_scale_stretch = saved_stretch
+	root.size = Vector2i(1280, 720)
+	camera.reset()
+	await process_frame
+
+
+## #1119: 화면 밖이나 HUD 뒤의 적만 가장자리에 알린다. 가까운 표시는 하나로 묶고 수를 센다.
+func _test_edge_marks() -> void:
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(0, 9), Vector2i(1, 9)])
+	var edge_marks: CombatEdgeMarks = battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
+	_start_follow(camera)
+	camera.reset()
+	await process_frame
+	await process_frame
+	_check(edge_marks.mouse_filter == Control.MOUSE_FILTER_IGNORE and edge_marks.marks.is_empty(),
+		"적이 모두 보이면 표시가 없고, 화면 밖 아군(0, 0)은 표시하지 않음: %s" % str(edge_marks.marks))
+	camera.pan(Vector2(100, 0))
+	await process_frame
+	await process_frame
+	var marks: Array[Dictionary] = edge_marks.marks
+	_check(marks.size() == 1 and marks[0]["count"] == 2 and marks[0]["side"] == Vector2.LEFT
+		and marks[0]["art"] == units[2].get_art_id(), "왼쪽 화면 밖의 두 적은 왼쪽 가장자리의 표시 하나로 묶음: %s" % str(marks))
+	units[3].hit_points = 0
+	await process_frame
+	await process_frame
+	_check(edge_marks.marks.size() == 1 and edge_marks.marks[0]["count"] == 1, "쓰러진 적은 세지 않음")
+	units[3].hit_points = units[3].get_max_hit_points()
+	# 스킬 패널 뒤의 적. 몸이 화면 안이어도 발밑 칸을 누를 수 없으면 아래로 알린다.
+	units[2].cell = Vector2i(6, 8)
+	battle.call("_update_turn_ui")
+	camera.reset()
+	var skills: Rect2 = (hud.get_node("Skills") as Control).get_global_rect()
+	camera.pan(_unit_screen_point(units[2]) - skills.get_center())
+	await process_frame
+	await process_frame
+	_check(edge_marks.marks.any(func(mark: Dictionary) -> bool: return mark["side"] == Vector2.DOWN)
+		and edge_marks.marks.all(func(mark: Dictionary) -> bool:
+			return not skills.has_point(mark["at"]) and root.get_visible_rect().has_point(mark["at"])),
+		"스킬 패널 뒤의 적은 패널 위에 아래 화살표로 알림: %s" % str(edge_marks.marks))
+	# 전투 로그 뒤의 적. 로그가 마우스를 막으므로 로그 위로 올려 알린다.
+	camera.reset()
+	var log_rect: Rect2 = (hud.get_node("CombatLog") as Control).get_global_rect()
+	units[2].cell = Vector2i(8, 6)
+	battle.call("_update_turn_ui")
+	camera.pan(_unit_screen_point(units[2]) - log_rect.get_center())
+	await process_frame
+	await process_frame
+	_check(log_rect.has_point(_unit_screen_point(units[2])) and edge_marks.marks.any(func(mark: Dictionary) -> bool:
+		return mark["art"] == units[2].get_art_id() and mark["at"].y < log_rect.position.y - CombatEdgeMarks.BOX / 2.0),
+		"전투 로그 뒤의 적은 로그 위에 알림: %s" % str(edge_marks.marks))
+	units[2].hit_points = 0
+	units[3].hit_points = 0
+	battle.call("_update_turn_ui")
+	await process_frame
+	await process_frame
+	_check(actions.is_over() and edge_marks.marks.is_empty(), "전투가 끝나면 표시를 지움")
+	_end_follow_fixture()
 	await process_frame
 
 
@@ -4646,7 +4883,7 @@ func _test_backdrop() -> void:
 
 ## #624: 전투 시작 전, 전투가 끝난 뒤, 행동 유닛이 전투 불능일 때는 따라가지 않고 진행 중인 따라가기도 멈춘다.
 func _test_camera_follow_idle() -> void:
-	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(8, 8), Vector2i(9, 9)])
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	battle.call("_update_turn_ui")
 	camera.advance(0.5)
@@ -5851,7 +6088,8 @@ func _test_presentation_move_time() -> void:
 	_check(Engine.time_scale == 1.0, "전체 속도는 Engine.time_scale을 바꾸지 않음")
 
 
-## #744: 9개 전투의 아군 전사 첫 턴 화면에서 스킬 패널이 맵 위 유닛(2-1 새끼 거미, 3-2 야만인 등)을 가리지 않는다.
+## #744·#1119: 9개 전투에서 어느 유닛의 차례에도 스킬 패널 같은 HUD가 상대편을 가리지 않게 카메라가 옮긴다.
+## 못 담은 적은 가장자리 표시로 알린다. 세로가 짧은 16:9 창에서 더 많다.
 func _test_skills_panel_clear_of_units() -> void:
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -5860,42 +6098,22 @@ func _test_skills_panel_clear_of_units() -> void:
 	_check(not stage_battle.is_processing(), "스킬 패널 검사 중 Battle._process 비활성")
 	stage_battle.call("start_battle")
 	await process_frame
-	var stage_hud: CombatTurnHud = stage_battle.get_node("UI/TurnHud") as CombatTurnHud
-	var camera: CombatCamera = stage_battle.get_node("Camera") as CombatCamera
-	var skills: Control = stage_hud.get_node("Skills") as Control
-	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+	var saved_stretch: Window.ContentScaleStretch = root.content_scale_stretch
+	GameSettings.apply_screen_fit(root, true)
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(1512, 982)]:
 		root.size = size
 		await process_frame
 		await process_frame
-		var saw_2_1_spider: bool = false
-		var saw_3_2_barbarian: bool = false
+		var hidden: int = 0
 		for stage_index: int in range(9):
 			(stage_battle.get("progress") as CombatActProgress).stage_index = stage_index
 			stage_battle.call("_start_stage", true)
 			stage_battle.call("start_battle")
-			var stage_units: Array[CombatUnit] = stage_battle.get("units")
-			var party: Array[CombatUnit] = stage_battle.get("party")
-			var stage_turns: CombatTurns = stage_battle.get("turns") as CombatTurns
-			ScriptedDice.arrange_turns(stage_turns, stage_units, party)
-			stage_battle.call("_update_turn_ui")
-			camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
-			await process_frame
-			await process_frame
-			_check(not camera.is_turning(), "%s 스테이지 %d: 턴 카메라 이동 완료" % [size, stage_index])
-			var skills_rect: Rect2 = skills.get_global_rect()
-			for unit: CombatUnit in stage_units:
-				if stage_index == 3 and not unit.is_ally and unit.cell == Vector2i(9, 11):
-					saw_2_1_spider = true
-				if stage_index == 7 and not unit.is_ally and unit.cell == Vector2i(10, 10):
-					saw_3_2_barbarian = true
-				var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
-				var unit_rect: Rect2 = Rect2(foot - CombatUnit.SPRITE_PIVOT * CombatUnit.SPRITE_SCALE * camera.zoom, Vector2(32, 32) * camera.zoom)
-				_check(not skills_rect.intersects(unit_rect),
-					"%s 스테이지 %d: 스킬 패널 %s가 %s %s(%s)를 가리지 않음" % [
-						size, stage_index, skills_rect, unit.get_display_name(), unit.cell, unit_rect])
-			_check_all_units_in_view(stage_hud, camera, stage_units, "%s 스테이지 %d" % [size, stage_index])
-		_check(saw_2_1_spider and saw_3_2_barbarian,
-			"%s: 2-1 새끼 거미(9,11)와 3-2 야만인(10,10) 확인" % size)
+			hidden += await _hidden_rivals(stage_battle, "%s 스테이지 %d" % [size, stage_index])
+			await _hidden_rivals(stage_battle, "%s 스테이지 %d, 능력치 펼침" % [size, stage_index], true)
+		# 9개 전투의 모든 차례에서 상대편은 모두 136번 센다. 남는 수는 적이 맵 아래 끝에 선 아군 차례다.
+		_check(hidden <= (9 if size.x * 9 == size.y * 16 else 2), "%s: 처음 배치에서 가려진 상대편 수: %d" % [size, hidden])
+	root.content_scale_stretch = saved_stretch
 	root.size = Vector2i(1280, 720)
 	(stage_battle.get("sounds") as CombatSounds).stop_all()
 	await create_timer(0.08).timeout

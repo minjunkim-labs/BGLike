@@ -117,8 +117,8 @@ func _test_interrupted_write() -> void:
 
 func _test_settings_survive_delete() -> void:
 	_check(GameSettings.volume() == GameSettings.VOLUME_DEFAULT and not GameSettings.fullscreen()
-		and not GameSettings.fill_screen() and GameSettings.tutorial_seen().is_empty(),
-		"설정이 없으면 기본값: 음량 %d%%, 창, 화면 맞춤 끔, 본 튜토리얼 없음" % GameSettings.VOLUME_DEFAULT)
+		and GameSettings.fill_screen() and GameSettings.tutorial_seen().is_empty(),
+		"설정이 없으면 기본값: 음량 %d%%, 창, 꽉 채우기, 본 튜토리얼 없음" % GameSettings.VOLUME_DEFAULT)
 	_check(GameSettings.write("master_volume", 30) == OK, "설정 쓰기 성공")
 	GameSettings.write("fullscreen", true)
 	_check(GameSettings.mark_tutorial_seen("move") == OK and GameSettings.mark_tutorial_seen("move") == OK
@@ -138,7 +138,7 @@ func _test_settings_survive_delete() -> void:
 		_check(GameSettings.volume() == case[1], "음량 %s → %d: %d" % [case[0], case[1], GameSettings.volume()])
 	_write_raw(GameSettings.path, "[settings\nmaster_volume=".to_utf8_buffer())
 	_check(GameSettings.volume() == GameSettings.VOLUME_DEFAULT and not GameSettings.fullscreen()
-		and not GameSettings.fill_screen() and GameSettings.tutorial_seen().is_empty(), "깨진 설정 파일은 기본값")
+		and GameSettings.fill_screen() and GameSettings.tutorial_seen().is_empty(), "깨진 설정 파일은 기본값")
 	_test_bus_volumes()
 	_test_bus_layout()
 

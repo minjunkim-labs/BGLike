@@ -90,6 +90,7 @@ func _run() -> void:
 	_test_antlion_aim()
 	_test_antlion_preview_note()
 	await _test_antlion_movement()
+	await _test_antlion_enemy_detour()
 	_test_antlion_attack_disadvantage()
 	await _test_mole_feet()
 	await _test_concentration_blocks()
@@ -710,6 +711,21 @@ func _test_antlion_movement() -> void:
 	_check(h.actions.move_budget(walker) == 1 and h.actions.can_move(walker, Vector2i(2, 6)), "다음 이동은 남은 1의 절반 올림 1")
 
 
+## 적은 장판을 피해 돌아 걷지만, 개미지옥에서 줄어든 이동력을 넘는 우회로 고른 칸 앞에서 멈추지 않는다.
+func _test_antlion_enemy_detour() -> void:
+	var f: Fixture = _fixture(2)
+	var enemy: CombatUnit = f.units[2]
+	f.units[0].cell = Vector2i(0, 9)
+	f.units[1].cell = Vector2i(9, 9)
+	enemy.cell = Vector2i(2, 5)
+	enemy.movement_left = 6
+	f.actions.grounds.place_antlion(f.units[0], Vector2i(3, 6))
+	f.actions.dice = _dice([10], [10])
+	_check(f.actions.can_move(enemy, Vector2i(5, 5)) and await f.actions.move_to(enemy, Vector2i(5, 5))
+		and enemy.cell == Vector2i(5, 5) and enemy.movement_left == 0,
+		"개미지옥 가장자리의 적은 절반 이동력 안의 길로 고른 칸에 닿음: %s, 남은 이동 %d" % [enemy.cell, enemy.movement_left])
+
+
 ## 개미지옥 칸 위의 유닛은 명중굴림 불리. 상태 호버가 효과를 안내한다.
 func _test_antlion_attack_disadvantage() -> void:
 	var f: Fixture = _fixture(1)
@@ -725,7 +741,7 @@ func _test_antlion_attack_disadvantage() -> void:
 		"개미지옥 칸의 공격자만 불리(대상의 칸은 보지 않음)")
 	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, warrior.cell in f.actions.grid.antlion_cells)
 	var tip: String = entries.filter(func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중굴림 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
+	_check("명중굴림이 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
 	f.actions.grounds.remove_antlion(f.units[0])
 	_check(f.actions.grid.antlion_cells.is_empty() and f.actions.grid.attack_preview(warrior, enemy).mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥이 사라지면 불리도 사라짐")
@@ -749,7 +765,7 @@ func _test_mole_feet() -> void:
 		"개미지옥 위 마법사: 이동력 그대로, 탈출 안내 없음")
 	var tip: String = CombatStatusClock.status_entries(mage, 0, true).filter(
 		func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중굴림 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
+	_check("명중굴림이 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
 	_check(f.actions.grid.attack_preview(mage, enemy).mode == CombatChecks.RollMode.DISADVANTAGE, "명중굴림 불리는 받음")
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.move_to(mage, Vector2i(3, 5)) and mage.cell == Vector2i(3, 5) and mage.movement_left == 2

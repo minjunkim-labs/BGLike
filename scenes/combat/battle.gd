@@ -84,6 +84,7 @@ var presentation: CombatPresentation
 @onready var camera: CombatCamera = $Camera
 @onready var backdrop: CombatBackdrop = $Backdrop
 @onready var hud: CombatTurnHud = $UI/TurnHud
+@onready var edge_marks: CombatEdgeMarks = $UI/EdgeMarks
 @onready var pause_menu: PauseMenu = $Pause/PauseMenu
 @onready var dice_view: CombatDiceRollView = $UI/DiceRollView
 
@@ -109,6 +110,7 @@ func _ready() -> void:
 	preparation.finished.connect(_finish_preparation)
 	preparation.changed.connect(func() -> void: _save_pending = true)
 
+	edge_marks.hud = hud
 	hud.unit_selected.connect(_on_unit_selected)
 	hud.unit_hovered.connect(_on_unit_hovered)
 	hud.end_turn_requested.connect(_end_turn)
@@ -137,6 +139,7 @@ func _ready() -> void:
 	presentation_callbacks.get_stage = func() -> CombatStage: return stages[progress.stage_index]
 	presentation_callbacks.show_enemy_action = _show_enemy_action
 	presentation_callbacks.follow_turn_tile = _follow_turn_tile
+	presentation_callbacks.camera_shift = _camera_shift
 	presentation_callbacks.on_victory_downed = _on_victory_downed
 	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, presentation_callbacks)
 	actions.reaction_requested.connect(_on_reaction_requested)
@@ -675,6 +678,22 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 func _refresh_status_hover() -> void:
 	if _status_hovering and camera.shake_offset() == Vector2i.ZERO:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
+		# 아이콘 설명이 뜨거나 사라지면 아래의 개미지옥 안내가 그 자리를 비우거나 잇는다.
+		_hover_antlion()
+
+
+## 개미지옥에 선 유닛의 칸(#735의 호버 판정)에 마우스를 올리면 그 칸의 제약을 띄운다(마법사 문서 「개미지옥」 표시).
+## 마우스가 멈춘 채 장판이나 유닛이 바뀌어도 맞도록 화면 갱신에서도 부른다. 상태 아이콘 설명이 있으면 그것을 먼저 보인다.
+func _hover_antlion() -> void:
+	var unit: CombatUnit = null
+	if (_cover_hover_screen != Vector2.INF and not preparation.visible and not actions.grid.antlion_cells.is_empty()
+			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
+		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
+		unit = _hovered_unit_at(get_global_mouse_position())
+	if unit == null or unit.cell not in actions.grid.antlion_cells:
+		hud.hide_unit_tip()
+		return
+	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String)
 
 
 func _direct_fire_active() -> bool:
@@ -796,6 +815,7 @@ func _input(event: InputEvent) -> void:
 		_hover_floor_loot(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)
+		_hover_antlion()
 	if (event is InputEventKey and event.physical_keycode == KEY_T and not preparation.visible
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()
@@ -1126,7 +1146,14 @@ func _refresh_turn_tile() -> void:
 
 ## 카메라가 따라갈 행동 유닛을 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 카메라가 새로 시작한다.
 func _refresh_camera_follow() -> void:
-	camera.follow_turn(_acting_unit(), turns.round_number)
+	camera.follow_turn(_acting_unit(), turns.round_number, units)
+
+
+## 팝업 자리를 정하기 전에 남은 턴 이동을 잰다. 턴 시작 화상·독 팝업은 화면 갱신보다 먼저 떠서 여기서 먼저 따라가기를 알린다.
+func _camera_shift() -> Vector2:
+	if _acting_unit() != null:
+		_refresh_camera_follow()
+	return camera.turn_shift()
 
 
 ## 이동·점프 한 칸이 도착하면 행동 유닛의 표시를 도착한 칸으로 옮긴다. 나타남은 다시 돌리지 않는다.
@@ -1187,12 +1214,17 @@ func _update_turn_ui() -> void:
 		presentation.refresh_phalanx()
 	_refresh_turn_tile()
 	_refresh_camera_follow()
+	var marked: Array[CombatUnit] = []
+	if not actions.is_over():
+		marked = units
+	edge_marks.units = marked
 	map.reveal_units(units)
 	# 가림 판정은 방금 그린 사물 위치를 사용한다.
 	for unit: CombatUnit in units:
 		unit.is_occluded = map.body_occluded(unit)
 		unit.is_cover_blocked = unit in preview.blocked_units
 	_refresh_cover_hover()
+	_hover_antlion()
 	if preview.preview_target != null:
 		hud.show_attack_preview(preview.preview_target, preview.attack_preview)
 	elif preview.rock_roll != null:
