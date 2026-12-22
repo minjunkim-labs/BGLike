@@ -599,8 +599,8 @@ var _threat_unit: CombatUnit
 var _body_hover_unit: CombatUnit
 var _portrait_hover_unit: CombatUnit
 var _cover_hover_screen: Vector2 = Vector2.INF
-## 마지막으로 상태 아이콘을 가리킨 마우스 자리. 아이콘 밖으로 움직이면 INF다.
-var _status_hover_screen: Vector2 = Vector2.INF
+## 마지막 마우스 이동이 상태 아이콘을 가리켰는지. 참인 동안 `_refresh_status_hover`가 다시 찾는다.
+var _status_hovering: bool = false
 var _cover_hover_unit: CombatUnit
 var _cover_hover_prop: CombatGrid.Prop
 
@@ -645,9 +645,8 @@ func _hover_enemy_body(screen_position: Vector2) -> void:
 ## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
 ## 아이콘이 겹치면 앞에 그려진 유닛의 것을 고른다(#986).
 func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> void:
-	# 정비 화면에서는 마우스 이동을 받지 않으므로 옛 자리를 잊는다.
-	if not in_place or preparation.visible:
-		_status_hover_screen = Vector2.INF
+	if not in_place:
+		_status_hovering = false
 	# 창이 설명을 가린 동안에는 글도 비워, 창이 닫히면 설명을 새로 띄운다.
 	if get_viewport().gui_get_hovered_control() == null and not preparation.visible and not hud.is_status_tip_blocked():
 		var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
@@ -660,7 +659,7 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 					front = unit
 					front_slot = slot
 		if front != null:
-			_status_hover_screen = screen_position
+			_status_hovering = true
 			var tips: PackedStringArray = []
 			for entry: Dictionary in front_slot["entries"]:
 				tips.append(entry["tooltip"] as String)
@@ -672,15 +671,10 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 ## 마우스가 멈춘 채 상태가 바뀌거나 유닛이 쓰러지거나 카메라가 움직여도 설명이 지금 화면과 맞게 한다(#986).
 ## 마우스가 아이콘 위에서 멈춘 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
 ## 화면이 흔들리는 순간(#982)에는 아이콘이 몇 px 밀렸다 돌아오므로 설명을 그대로 둔다.
+## 반응 창·정비 화면·일시정지는 마우스 이동을 가로채므로 마지막 이동 입력이 아니라 지금 마우스 자리를 본다.
 func _refresh_status_hover() -> void:
-	if _status_hover_screen != Vector2.INF and camera.shake_offset() == Vector2i.ZERO:
-		_hover_status_icons(_status_hover_screen, true)
-
-
-## 마우스가 움직여도 알 수 없는 동안 옛 자리의 상태 설명을 남기지 않는다.
-func _forget_status_hover() -> void:
-	_status_hover_screen = Vector2.INF
-	hud.hide_status_tip()
+	if _status_hovering and camera.shake_offset() == Vector2i.ZERO:
+		_hover_status_icons(get_viewport().get_mouse_position(), true)
 
 
 func _direct_fire_active() -> bool:
@@ -765,7 +759,6 @@ func _toggle_threat() -> void:
 func _input(event: InputEvent) -> void:
 	if actions.pending_kind == "reflex" and hud.reflex_banner.visible:
 		if event is InputEventMouseMotion:
-			_forget_status_hover()
 			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
 			var hovered: Vector2i = map.surface_to_map(map.to_local(world_pos))
 			_reflex_index = actions.pending_cells.find(hovered)
@@ -821,8 +814,6 @@ func _input(event: InputEvent) -> void:
 		# 멈추면 _process가 돌지 않는다. 메뉴에서 바로 타이틀로·종료해도 끝난 행동이 남게 먼저 쓴다.
 		if _save_pending and GameSave.autosave and _can_save():
 			_autosave(combat_state())
-		# 멈춘 동안 옮긴 마우스는 받지 못한다. 다시 시작할 때 옛 자리의 설명이 남지 않게 한다.
-		_forget_status_hover()
 		pause_menu.open(not actions.is_over() and not waiting_for_start)
 		return
 	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over():
