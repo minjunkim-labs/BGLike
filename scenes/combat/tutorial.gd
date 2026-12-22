@@ -24,7 +24,7 @@ var _seen: Dictionary[String, bool] = {}
 var _step: String = ""
 ## 마지막으로 단계를 보인 유닛 턴. 그 턴에는 `second_ally` 안내가 필요 없다.
 var _guided_turn: String = ""
-## 이번에 연 전투에서 아군이 `턴 종료`를 눌렀는지. 그 아군이 쓰러지거나 순서가 바뀌어도 남는다.
+## 1라운드에 턴을 마친 아군을 보았는지. 그 아군이 쓰러지거나 순서가 바뀌면 턴 순서에서 사라지므로 따로 적는다.
 var _ally_turn_ended: bool = false
 ## 유닛 턴마다 고른 한 줄 안내. 키는 라운드와 유닛이다. 한 턴에 하나만 보이고 그 턴이 끝날 때까지 남는다.
 var _turn_hints: Dictionary[String, String] = {}
@@ -69,6 +69,9 @@ func is_seen(id: String) -> bool:
 
 ## 화면 갱신(`_update_turn_ui`)마다 지금 보일 안내를 다시 고른다.
 func sync() -> void:
+	if _turns.round_number == 1 and _actions.units.any(func(unit: CombatUnit) -> bool:
+			return unit.is_ally and _turns.is_turn_finished(unit)):
+		_ally_turn_ended = true
 	var actor: CombatUnit = _turns.current_unit
 	if not _input_open.call():
 		_step = ""
@@ -105,7 +108,6 @@ func command_done(actor: CombatUnit, command: CombatSelection.Command) -> void:
 
 ## 아군이 `턴 종료`를 누를 때, 턴이 넘어가기 전에 부른다.
 func turn_ending() -> void:
-	_ally_turn_ended = true
 	_finish_step(TutorialContent.END_TURN)
 
 
@@ -227,7 +229,8 @@ func _is_basic_selected(actor: CombatUnit) -> bool:
 ## 이동 단계에서 권하는 칸. 연습 상대를 칠 수 있고, 가려지지 않고, 가까운 칸이 먼저다.
 ## 물 칸과 기회 공격을 받는 길은 권하지 않는다.
 func _advised_cell(actor: CombatUnit) -> Vector2i:
-	var key: Array = [actor, actor.movement_left, _turns.round_number]
+	var key: Array = [actor, actor.movement_left, actor.action_left, _turns.round_number,
+		CombatActionRules.is_ready(actor, CombatActionRules.basic_attack(actor))]
 	for unit: CombatUnit in _actions.units:
 		key.append([unit.cell, unit.hit_points > 0, unit.reaction_left])
 	for prop: CombatGrid.Prop in _actions.get_props():
@@ -386,16 +389,6 @@ func _pick_hint(actor: CombatUnit) -> String:
 func _hint_applies(id: String, actor: CombatUnit) -> bool:
 	match id:
 		TutorialContent.SECOND_ALLY:
-			return (_first_stage and _turns.round_number == 1 and _guided_turn != _turn_key(actor)
-				and (_ally_turn_ended or _other_ally_went(actor)))
-	return false
-
-
-## 턴 순서로 본, 이번 라운드에 다른 아군이 이미 턴을 마쳤는지. 저장을 불러온 뒤에 쓴다.
-func _other_ally_went(actor: CombatUnit) -> bool:
-	for group: Array in _turns.get_turn_groups():
-		if actor in group:
-			return group.any(func(unit: CombatUnit) -> bool: return unit != actor and _turns.is_turn_finished(unit))
-		if (group[0] as CombatUnit).is_ally:
-			return true
+			return (_first_stage and _turns.round_number == 1 and _ally_turn_ended
+				and _guided_turn != _turn_key(actor))
 	return false

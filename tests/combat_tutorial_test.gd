@@ -299,9 +299,9 @@ func _test_second_ally_line() -> void:
 	await _close()
 
 
-## 두 아군 사이에 적 턴이 끼거나 먼저 한 아군이 쓰러져도 다음 아군에게 차례 안내가 나온다.
+## 두 아군 사이에 적 턴이 끼어도 다음 아군에게 차례 안내가 나온다. 그사이 먼저 한 아군이 쓰러지거나 이어해도 같다.
 func _test_second_ally_line_after_enemies() -> void:
-	for downed: bool in [false, true]:
+	for between: String in ["", "쓰러짐", "이어하기"]:
 		_reset_settings()
 		await _open(WARRIOR, MAGE)
 		var order: Array[CombatUnit] = _units.duplicate()
@@ -313,15 +313,18 @@ func _test_second_ally_line_after_enemies() -> void:
 		for step: String in TutorialContent.STEPS:
 			await _follow_step()
 		_check(not _turns.current_unit.is_ally and _text().is_empty(), "사이의 적 턴에는 안내 없음")
-		if downed:
+		if between == "쓰러짐":
 			_units[0].hit_points = 0
 			_actions.incapacitate(_units[0])
+		elif between == "이어하기":
+			_check(_battle.call("restore_combat", _battle.call("combat_state")), "적 턴의 저장을 복원")
+			_units = _battle.get("units")
 		while not _turns.current_unit.is_ally:
 			_turns.end_turn()
 		await process_frame
 		_check(_turns.round_number == 1 and _turns.current_unit == _units[1]
 			and _text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % _units[1].get_short_name(),
-			"적 턴 뒤 다음 아군에게 차례 안내(먼저 한 아군 쓰러짐 %s): %s" % [downed, _text()])
+			"적 턴 뒤 다음 아군에게 차례 안내(%s): %s" % [between, _text()])
 		await _close()
 
 
