@@ -51,6 +51,9 @@ const FOOT_FILL_ALPHA: float = 0.35
 ## 아군 그림 재질. 바닥 대비를 맞추려고 밝힐 수 있다(#1003). 지금 lift는 0이라 원본 색 그대로다(#1014). 값은 재질 파일에 있다.
 const ALLY_ART_MATERIAL: Material = preload("res://scenes/combat/art/ally_unit_art.tres")
 const UNIT_ART_MATERIAL: Material = preload("res://scenes/combat/art/pixel_art.tres")
+## 대기 동작의 기본 fps와 유닛마다 다르게 주는 속도 폭(#1042). 0.1이면 기본값의 90~110%다.
+const IDLE_FPS: float = 3.0
+const IDLE_FPS_SPREAD: float = 0.1
 const OUTLINE_COLOR: Color = Color("202b35")
 const WEAPON_COLOR: Color = Color("f4ead1")
 const HEAL_COLOR: Color = Color("70c76d")
@@ -89,7 +92,7 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1,
-	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
+	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "spell_slot_gain_ready": true, "concentration_turns": 0,
 	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
@@ -207,6 +210,8 @@ var honor_recovery_hits: int = 0
 var vine_pull_uses: int = 1
 ## 마법사의 막당 마법 슬롯(마법사 문서 「마법 슬롯」). 막 시작에 막당 횟수와 함께 가득 찬다.
 var spell_slots: int = 3
+## 슬롯을 늘리는 무기를 끼면 이 막에서 남은 슬롯도 늘어나는지. 이미 받은 칸은 다시 끼워도 또 늘지 않는다(#1026).
+var spell_slot_gain_ready: bool = true
 ## 집중의 남은 시전자 턴(마법사 문서 「개미지옥」). 0이면 집중하지 않는다. 자기 턴 시작마다 1씩 줄고 0이 되면 끝난다.
 var concentration_turns: int = 0
 ## 돌갑옷(마법사 문서): AC +2. 이 유닛이 이동력을 써서 이동하면 풀린다. 강제 이동으로는 풀리지 않는다.
@@ -215,7 +220,8 @@ var stone_armored: bool = false
 var stone_armor_left: int = 2
 ## 마법사 돌멩이 요정(소환)의 전투마다 남은 횟수.
 var stone_fairy_left: int = 1
-## 성스러운 장막의 방어막. 피해를 HP보다 먼저 받고, 자기 턴 시작마다 shield_turns가 준다.
+## 방어막. 피해를 HP보다 먼저 받는다. 성스러운 장막은 자기 턴 시작마다 shield_turns가 줄고,
+## 흑요석 로브는 기간이 없어 shield_turns가 0이며 전투가 끝나면 사라진다.
 var shield_points: int = 0:
 	set(value):
 		shield_points = value
@@ -229,7 +235,9 @@ var battle_cry_source: CombatUnit
 var weapon: Dictionary = {}:
 	set(value):
 		var lost: int = _current_lost_hit_points()
+		var max_slots: int = CombatActionRules.max_spell_slots(self)
 		weapon = value
+		_adjust_spell_slots(max_slots)
 		_restore_lost_hit_points(lost)
 var armor: Dictionary = {}:
 	set(value):
@@ -258,6 +266,11 @@ var _sprite: AnimatedSprite2D
 var _status_icon_layer: Node2D
 var _status_text_layer: Node2D
 var _attacking: bool = false
+## 대기 동작을 시작하는 그림 번호와 그 그림 안의 진행(0 이상 1 미만)이다(#1042).
+var _idle_frame: int = 0
+var _idle_progress: float = 0.0
+## 지금까지 만든 유닛 수. 대기 박자만 정하고, 저장하지 않으며 전투 난수를 쓰지 않는다.
+static var _idle_order: int = 0
 var _art_top_y: float = -28.0
 
 
@@ -421,6 +434,24 @@ func _restore_lost_hit_points(lost: int) -> void:
 		# 최소 1 보정 전의 손실을 다음 장비 교체에도 보존한다.
 		_lost_hit_points = lost
 	queue_redraw()
+
+
+## 막 시작의 마법 슬롯 회복. 장착 상태의 최대치로 가득 찬다.
+func refill_spell_slots() -> void:
+	spell_slots = CombatActionRules.max_spell_slots(self)
+	spell_slot_gain_ready = spell_slots == CombatActionRules.SPELL_SLOTS
+
+
+## 무기를 바꾼 뒤 남은 마법 슬롯을 맞춘다(유니크 아이템 3-5 규칙 3). 최대치가 늘면 남은 슬롯도 늘고, 줄면 새 최대치까지 깎는다.
+## 다시 끼워 쓴 슬롯을 되찾지 못하게, 늘어난 칸은 막마다 한 번만 받고 깎였을 때만 다시 받는다.
+func _adjust_spell_slots(previous_max: int) -> void:
+	var gained: int = CombatActionRules.max_spell_slots(self) - previous_max
+	if gained > 0 and spell_slot_gain_ready:
+		spell_slots += gained
+		spell_slot_gain_ready = false
+	elif gained < 0 and spell_slots > previous_max + gained:
+		spell_slots = previous_max + gained
+		spell_slot_gain_ready = true
 
 
 func get_attack_bonus() -> int:
@@ -707,7 +738,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 		var optional: Variant = data[field]
 		if typeof(optional) != typeof(OPTIONAL_FIELDS[field]) or optional is int and (optional < 0 or optional > SAVED_INT_LIMIT):
 			return false
-	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS
+	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS + CombatLoot.spell_slot_bonus(data.weapon)
 			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
 			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
 			or data.get("stone_armor_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_armor"]
@@ -718,7 +749,11 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
 		return false
 	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
-	if (data.shield_turns > CombatActionRules.SHIELD_TURNS or (data.shield_turns == 0) != (data.shield_points == 0)
+	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
+	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
+		and data.shield_points <= int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE]))
+	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
+			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)
 			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
 			or (data.battle_cry_turns == 0) != (data.battle_cry_bonus == 0)):
 		return false
@@ -783,13 +818,19 @@ func _ready() -> void:
 	_sprite.material = art_material()
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
+	# 황금비의 배수는 몇 명이 서 있어도 0~1에 고르게 흩어진다. 눈에 띄는 것은 그림이 바뀌는 순간이라 그림 안의 진행을 흩는다.
+	# 속도는 다른 무리수로 흩어, 바뀌는 순간이 가까운 두 유닛의 속도까지 비슷해지지 않게 한다.
+	_idle_order += 1
+	_idle_frame = _idle_order % 2
+	_idle_progress = fposmod(_idle_order * 0.6180339887, 1.0)
+	var idle_fps: float = IDLE_FPS * (1.0 + IDLE_FPS_SPREAD * (2.0 * fposmod(_idle_order * 1.4142135624, 1.0) - 1.0))
 	var unit_id: String = get_art_id()
 	_art_top_y = 0.0
 	for state: String in ["idle", "move", "attack"]:
 		for direction: String in ["left", "right"]:
 			var animation: StringName = state + "_" + direction
 			_sprite.sprite_frames.add_animation(animation)
-			var speed: float = 3.0 if state == "idle" else CombatPresentation.fps(24.0 if state == "move" else 12.0)
+			var speed: float = idle_fps if state == "idle" else CombatPresentation.fps(24.0 if state == "move" else 12.0)
 			_sprite.sprite_frames.set_animation_speed(animation, speed)
 			_sprite.sprite_frames.set_animation_loop(animation, state != "attack")
 			for frame: int in range(2):
@@ -834,7 +875,18 @@ func _update_animation() -> void:
 	if _sprite == null:
 		return
 	var state: String = "attack" if _attacking else ("move" if is_moving else "idle")
+	var previous: StringName = _sprite.animation
+	var was_idle: bool = _sprite.is_playing() and previous.begins_with("idle")
+	var frame: int = _sprite.frame
+	var progress: float = _sprite.frame_progress
 	_sprite.play(state + ("_left" if facing_left else "_right"))
+	if state == "idle":
+		if not was_idle:
+			# 함께 밀려난 유닛처럼 같은 순간에 대기로 돌아와도 유닛마다 다른 지점에서 시작한다.
+			frame = _idle_frame
+			progress = _idle_progress
+		# 방향만 바꿀 때는 하던 박자를 잇는다.
+		_sprite.set_frame_and_progress(frame, progress)
 	_sync_sprite()
 
 

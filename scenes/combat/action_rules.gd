@@ -273,6 +273,11 @@ static func halved_damage(actor: CombatUnit, action: String, roll: int) -> int:
 	return maxi(1, ceili(roll / 2.0) + damage_bonus(actor, action))
 
 
+## 환경 오브젝트를 기본 공격으로 한 번 때린 피해: ÷2 동작(쐐기돌)은 halved_damage, 그 밖은 굴림값 + 피해 보정(최소 1).
+static func prop_damage(actor: CombatUnit, action: String, roll: int) -> int:
+	return halved_damage(actor, action, roll) if action in HALVED_DAMAGE_ACTIONS else maxi(1, roll + actor.get_damage_bonus())
+
+
 ## 아군 직업의 고유 동작과 패시브는 CombatUnitDefinitions의 class_actions가 정하고, 몬스터는 actions가 정한다.
 ## 공용 동작(점프·기회 공격)은 belongs_to가 정한다.
 ## 아군이 쓰지 않는 몬스터 동작. 풋내기 야만인의 숨 고르기와 풋내기 궁수의 물러서며 쏘기도 여기 있다.
@@ -285,6 +290,7 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
+## 장비가 없는 기본 칸 수다. 장비를 더한 최대치는 max_spell_slots()다.
 const SPELL_SLOTS: int = 3
 const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure", "rock_sled"]
 ## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
@@ -376,6 +382,13 @@ static func save_dc(actor: CombatUnit, action: String) -> int:
 		DC_BONUSES.get(action, 0), actor.get_ability_modifier(CAST_ABILITIES[action]))
 
 
+## 유닛의 기본 공격 동작. 공용 공격을 대신하는 직업(마법사 쐐기돌)은 그 동작이다(#1002).
+static func basic_attack(actor: CombatUnit) -> String:
+	if actor == null:
+		return "attack"
+	return CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("basic_attack", "attack")
+
+
 static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	if action == "jump":
 		return not actor.is_summon()
@@ -429,8 +442,9 @@ static func movement_cost(action: String) -> int:
 
 ## 직업·횟수·턴 자원·고정 추가 비용·쉬는 턴 가운데 처음으로 모자란 것. 모두 갖췄으면 NONE이다.
 ## check_ownership이 false면 직업 소속은 보지 않고 비용·횟수·쉬는 턴만 본다(AI가 직접 시전하는 독안개 등).
-static func shortfall(actor: CombatUnit, action: String, check_ownership: bool = true) -> Shortfall:
-	if actor.concentration_turns > 0:
+## after_move가 true면 이동한 뒤를 본다. 이동하면 집중이 끝나므로 집중은 막지 않는다.
+static func shortfall(actor: CombatUnit, action: String, check_ownership: bool = true, after_move: bool = false) -> Shortfall:
+	if actor.concentration_turns > 0 and not after_move:
 		return Shortfall.CONCENTRATING
 	if uses_left(actor, action) == 0:
 		return Shortfall.USES
@@ -447,8 +461,8 @@ static func shortfall(actor: CombatUnit, action: String, check_ownership: bool =
 
 
 ## 비용 쪽으로 지금 쓸 수 있는지. 대상과 조준은 CombatActions가 따로 본다.
-static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = true) -> bool:
-	return shortfall(actor, action, check_ownership) == Shortfall.NONE
+static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = true, after_move: bool = false) -> bool:
+	return shortfall(actor, action, check_ownership, after_move) == Shortfall.NONE
 
 
 ## 동작의 비용을 낸다: 묶음의 턴 자원, 함께 쓰는 보조 행동·고정 이동력, 횟수(물약은 아이템), 쉬는 턴. 점프의 이동력은 부른 쪽이 낸다.
@@ -480,10 +494,15 @@ static func spend_use(actor: CombatUnit, action: String) -> void:
 		actor.set(USE_COUNTERS[action], uses_left(actor, action) - 1)
 
 
+## 막당 마법 슬롯 최대치. 지하수의 인도자를 끼면 한 칸 는다(유니크 아이템 3-5).
+static func max_spell_slots(unit: CombatUnit) -> int:
+	return SPELL_SLOTS + (CombatLoot.spell_slot_bonus(unit.weapon) if unit.is_ally else 0)
+
+
 static func restore_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_ACT:
 		unit.set(USE_COUNTERS[action], USES_PER_ACT[action])
-	unit.spell_slots = SPELL_SLOTS
+	unit.refill_spell_slots()
 
 
 static func restore_combat_uses(unit: CombatUnit) -> void:
@@ -507,7 +526,7 @@ static func cost_text(action: String) -> String:
 ## 막당 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다.
 static func act_uses_text(actor: CombatUnit, action: String) -> String:
 	if action in SPELL_SLOT_ACTIONS:
-		return TranslationServer.tr("마법 슬롯 1 · 막당 %d칸 · %d칸 남음") % [SPELL_SLOTS, actor.spell_slots]
+		return TranslationServer.tr("마법 슬롯 1 · 막당 %d칸 · %d칸 남음") % [max_spell_slots(actor), actor.spell_slots]
 	if action not in ["firework_arrow", "arrow_barrage"]:
 		return ""
 	return TranslationServer.tr("막당 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]

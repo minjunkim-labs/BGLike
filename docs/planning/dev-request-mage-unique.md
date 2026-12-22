@@ -6,7 +6,7 @@
 > - 규칙 기준: [유니크 아이템](../design/growth/unique-items.md)의 3-5(지하수의 인도자)·3-6(흑요석 로브). 이 문서와 충돌하면 유니크 아이템 문서가 우선합니다.
 > - 선행: 전사·궁수·공용 유니크의 공통 구조(유니크 표시, 착용 조건, 효과 설명, 인스턴스 값 저장)와 마법사 구현([#705](https://github.com/minjunkim-labs/BGLike/issues/705))의 마법 슬롯.
 > - 개발 Issue: [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)
-> - 상태: **전달.** 구현 전입니다.
+> - 상태: **구현함.** 7장의 기획 검수가 남았습니다.
 > - 배경: [2026년 4분기 일정](schedule-2026-q4.md)의 유니크 아이템, [마법사](../design/characters/mage.md)
 
 ---

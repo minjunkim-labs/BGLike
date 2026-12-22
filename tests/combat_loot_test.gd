@@ -107,9 +107,10 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
 	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
-			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]
-		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow"]
-		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "ninth_life"]
+			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor",
+			"groundwater_guide", "obsidian_robe", "ninth_life"]
+		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow", "groundwater_guide"]
+		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "obsidian_robe", "ninth_life"]
 		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
@@ -636,6 +637,7 @@ func _test_icons(loot: CombatLoot) -> void:
 		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "wind_bow",
 		"oji_bow": "oji_bow", "wanderer_armor": "wanderer_armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
 		"nolbu_granary": "nolbu_granary", "honor_recovery": "honor_recovery", "bracken_armor": "bracken_armor", "ninth_life": "ninth_life",
+		"groundwater_guide": "groundwater_guide", "obsidian_robe": "obsidian_robe",
 	}
 	for id: String in loot.item_ids():
 		var item: Dictionary = loot.make_item(id)
@@ -747,6 +749,7 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 			"trial_weapon": 2, "shortbow": 2, "wind_bow": 1,
 			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
 			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1, "ninth_life": 1,
+			"groundwater_guide": 1, "obsidian_robe": 1,
 		}
 		and is_equal_approx(loot.extra_drop_chance(), 0.35),
 		"실제 데이터 비중과 몬스터당35%")
@@ -1553,10 +1556,11 @@ func _move_mouse(point: Vector2) -> void:
 func _check_pixel_art(scene: Node, classes: Array[String]) -> void:
 	const INCLUDE: String = '#include "res://scenes/combat/art/pixel_art.gdshaderinc"'
 	var allowed: Array[Shader] = [preload("res://scenes/combat/art/pixel_art.gdshader"),
-		preload("res://scenes/combat/art/unit_outline.gdshader")]
+		preload("res://scenes/combat/art/unit_outline.gdshader"),
+		preload("res://scenes/combat/art/tree_sway.gdshader")]
 	var terrain: Shader = preload("res://scenes/combat/art/terrain_detail.gdshader")
 	for shader: Shader in allowed + [terrain]:
-		_check(INCLUDE in shader.code and "SHARP_TEXTURE(" in shader.code,
+		_check(INCLUDE in shader.code and ("SHARP_TEXTURE(" in shader.code or "sharp_mix(" in shader.code),
 			"공용 sharp bilinear 샘플 사용: " + shader.resource_path)
 	var counts: Dictionary[String, int] = {}
 	for item: CanvasItem in scene.find_children("*", "CanvasItem", true, false):
@@ -1926,7 +1930,7 @@ func _test_two_stage_drop(loot: CombatLoot) -> void:
 			seen.append(loot.roll_item(ScriptedDice.new([ticket], [4], [0.0]).then_seeded(), 2, case[0]).get("id"))
 		_check(seen == case[1], "2막 파티 필터 유니크 후보: " + str(seen))
 	_check(loot.roll_item(ScriptedDice.new([7], [7], [0.0]), 2, both).get("id") == "ninth_life", "전사+궁수 2막 후보 7개")
-	_check(loot.roll_item(ScriptedDice.new([7], [7], [0.0]), 2, empty).get("id") == "ninth_life", "빈 파티는 필터 없이 후보 7개")
+	_check(loot.roll_item(ScriptedDice.new([9], [9], [0.0]), 2, empty).get("id") == "ninth_life", "빈 파티는 필터 없이 후보 9개")
 	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2], [0.5]).then_seeded(), 2, empty).get("id") == "shortbow",
 		"빈 파티의 일반 무기 선택은 두 무기 중 균등")
 	# 빈 유니크 풀이면 일반 풀로 대체 추첨한다.
@@ -2115,6 +2119,24 @@ func _test_preparation_badge_and_run_track() -> void:
 	host.add_child(prep)
 	await process_frame
 	prep.open_rewards(loot, party, rewards, false, false)
+	await process_frame
+
+	# #980: 보상 칸은 금색, 고른 칸은 선택 그림, 체력 막대는 30% 이하에서만 빨강이다.
+	var reward_cell: Button = prep.content.find_child("Item0", true, false) as Button
+	var armor_cell: Button = prep.find_child("Armor0", true, false) as Button
+	_check(reward_cell.get_theme_stylebox("normal") == UiFrames.box("slot_gold")
+		and armor_cell.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "보상 칸만 금색 칸")
+	_check(reward_cell.get_theme_stylebox("pressed") == UiFrames.box("slot_selected"), "고른 칸은 선택 그림")
+	var full_hp: int = warrior.get_max_hit_points()
+	for hit_points: int in range(1, full_hp + 1):
+		warrior.hit_points = hit_points
+		prep.refresh()
+		var health: ProgressBar = prep.find_child("Health0", true, false) as ProgressBar
+		var piece: String = "bar_fill_low" if hit_points * 10 <= full_hp * 3 else "bar_fill"
+		_check(health.get_theme_stylebox("fill") == UiFrames.bar(piece), "체력 %d/%d 막대 그림 %s" % [hit_points, full_hp, piece])
+		_check(health.size == health.size.round() and health.position == health.position.round(), "체력 막대는 정수 px 자리와 크기")
+	warrior.hit_points = full_hp
+	prep.refresh()
 	await process_frame
 
 	# 1. 비교 배지: 상승(+3)·하락(-2)·heal_die 상승(+)

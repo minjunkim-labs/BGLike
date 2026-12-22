@@ -270,6 +270,7 @@ func start_battle() -> void:
 	get_viewport().gui_release_focus()
 	sounds.start_ambient(actions.grid)
 	presentation.on_turn_started(turns.current_unit)
+	actions.apply_battle_start_effects()
 	_update_turn_ui()
 
 

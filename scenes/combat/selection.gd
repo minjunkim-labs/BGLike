@@ -213,6 +213,29 @@ func choose_move(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> C
 	return Command.new()
 
 
+## 지금 선택으로 대상을 눌렀을 때 쓰는 동작. 공용 `attack`은 직업의 기본 공격(마법사는 쐐기돌)으로 바꾼다(#1002).
+func _click_action(actor: CombatUnit) -> String:
+	return CombatActionRules.basic_attack(actor) if _selected_action == "attack" else _selected_action
+
+
+## from_cell(기본은 지금 칸)에서 action으로 unit을 칠 수 있는지. 쐐기돌처럼 칸을 겨누는 기본 공격은 유닛이 선 칸을 본다(#1002).
+func _can_hit_unit(actor: CombatUnit, actions: CombatActions, unit: CombatUnit, action: String,
+		from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
+	if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
+		var after_move: bool = from_cell != Vector2i(-1, -1)
+		return (CombatActionRules.is_ready(actor, action, true, after_move)
+			and actions.can_aim(actor, action, unit.cell, from_cell))
+	return actions.can_target(actor, unit, action, from_cell)
+
+
+func _aim_command(action: String, cell: Vector2i) -> Command:
+	var command: Command = Command.new()
+	command.kind = Command.Kind.AIM
+	command.action = action
+	command.cell = cell
+	return command
+
+
 ## 칸 조준 동작(기름병 던지기, 장난스러운 화살, 폭죽 화살). 같은 유효 칸을 다시 누르면 실행 명령을 돌려준다.
 func choose_aim(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
 	var action: String = _selected_action
@@ -222,11 +245,7 @@ func choose_aim(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Co
 		return _choose_rock_sled(actor, actions, cell)
 	if _select_cell(cell, actions.can_aim(actor, action, cell)):
 		clear_preview()
-		var command: Command = Command.new()
-		command.kind = Command.Kind.AIM
-		command.action = action
-		command.cell = cell
-		return command
+		return _aim_command(action, cell)
 	return Command.new()
 
 
@@ -299,10 +318,14 @@ func choose_prop(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Pro
 	if _selected_action == "attack" and actions.cover_for_prop(actor, prop, "attack").blocked:
 		clear_preview()
 		return Command.new()
-	var can_execute: bool = _selected_action == "attack" and actions.can_attack_prop(actor, prop)
+	var action: String = _click_action(actor)
+	var aims_cell: bool = CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL
+	var can_execute: bool = (_selected_action == "attack" and actions.can_attack_prop(actor, prop, action)
+		and (not aims_cell or actions.can_aim(actor, action, prop.cell)))
 	if prop == _preview_prop and can_execute:
-		var action: String = _selected_action
 		clear_preview()
+		if aims_cell:
+			return _aim_command(action, prop.cell)
 		var command: Command = Command.new()
 		command.kind = Command.Kind.PROP
 		command.action = action
@@ -321,10 +344,11 @@ func choose_unit(actor: CombatUnit, actions: CombatActions, unit: CombatUnit) ->
 	if actions.cover_for_unit(actor, unit, _selected_action).blocked:
 		clear_preview()
 		return Command.new()
-	var can_execute: bool = actions.can_target(actor, unit, _selected_action)
-	if unit == _preview_target and can_execute:
-		var action: String = _selected_action
+	var action: String = _click_action(actor)
+	if unit == _preview_target and _can_hit_unit(actor, actions, unit, action):
 		clear_preview()
+		if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
+			return _aim_command(action, unit.cell)
 		var command: Command = Command.new()
 		command.kind = Command.Kind.TARGET
 		command.action = action
@@ -382,7 +406,7 @@ func build_preview(actor: CombatUnit, actions: CombatActions, units: Array[Comba
 		vine_targets = actions.vine_pull_targets(actor)
 	for unit: CombatUnit in units:
 		if (unit == _preview_target
-				or (not _preview_path.is_empty() and actions.can_target(actor, unit, "attack", _preview_cell))
+				or (not _preview_path.is_empty() and _can_hit_unit(actor, actions, unit, CombatActionRules.basic_attack(actor), _preview_cell))
 				or unit in sweep_targets or unit in vine_targets):
 			snapshot.previewed_units.append(unit)
 	_fill_highlights(snapshot, actor, actions, mode, facing_preview, direct_fire_open)
@@ -499,7 +523,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 	if _preview_target != null:
 		snapshot.preview_target = _preview_target
 		# 고른 동작의 명중 능력치·근접 여부를 따른다(활 후려치기는 힘 d6, 원거리 불리 없음).
-		snapshot.attack_preview = actions.grid.attack_preview(actor, _preview_target, _selected_action)
+		snapshot.attack_preview = actions.grid.attack_preview(actor, _preview_target, _click_action(actor))
 		if _selected_action == "shove":
 			snapshot.target_note = _shove_note(actor, actions, _preview_target)
 		elif _selected_action == "steel_charge":
@@ -611,6 +635,7 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 	var title: String = tr("바위") if prop.kind == "rock" else (tr("바위벽 · 내구도 %d/10") % prop.hit_points
 		if prop.kind == "rock_wall" else tr("나무 상자 · 내구도 %d/6") % prop.hit_points)
 	if _selected_action == "attack" and actor != null:
+		var action: String = CombatActionRules.basic_attack(actor)
 		if prop.kind == "rock":
 			var direction: String = {
 				Vector2i.RIGHT: tr("오른쪽 아래"), Vector2i.DOWN: tr("왼쪽 아래"),
@@ -625,19 +650,19 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 				direction, roll.cells.size(), roll.reason,
 				", ".join(collisions) if not collisions.is_empty() else tr("충돌 없음")]
 		else:
-			var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, "attack")
+			var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
 			var modifier: int = actor.get_ability_modifier(ability)
-			var minimum: int = maxi(1, actor.get_damage_bonus() + maxi(1, 1 + modifier))
-			var maximum: int = maxi(1, actor.get_damage_bonus() + maxi(1, actor.get_ability_sides(ability) + modifier))
+			var minimum: int = CombatActionRules.prop_damage(actor, action, maxi(1, 1 + modifier))
+			var maximum: int = CombatActionRules.prop_damage(actor, action, maxi(1, actor.get_ability_sides(ability) + modifier))
 			note = (tr("피해 %d~%d · 행동1 · 자동 명중\n같은 바위벽을 다시 좌클릭하면 공격합니다.") if prop.kind == "rock_wall"
 				else tr("피해 %d~%d · 행동1 · 자동 명중\n같은 상자를 다시 좌클릭하면 공격합니다.")) % [minimum, maximum]
-		if not actions.can_attack_prop(actor, prop):
+		if not actions.can_attack_prop(actor, prop, action):
 			if actor.action_left <= 0:
 				note = tr("행동 없음")
 			elif actor.is_stunned:
 				note = tr("기절하여 공격 불가")
 			else:
-				note = actions.unavailable_reason(actor, "attack")
+				note = actions.unavailable_reason(actor, action)
 				if note.is_empty():
 					note = tr("사거리 또는 높이 조건을 확인")
 	return title + "\n" + note

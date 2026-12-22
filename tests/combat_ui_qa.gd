@@ -1,4 +1,5 @@
 extends SceneTree
+const FramePixels = preload("res://tests/frame_pixels.gd")
 
 ## #457: 패시브 칸·방어막 HP 바·이로움/해로움 수치 색을 실제 게임 장면(game.tscn)에서 에이전트가 조작해 확인한다.
 ## 적 AI를 끈 채 HUD 갱신 API와 실제 동작(use_self, 피해 처리)을 호출한다. 주사위는 고정 seed다.
@@ -140,8 +141,7 @@ func _passive_slot(warrior: CombatUnit, archer: CombatUnit) -> void:
 		"패시브 버튼에는 비용 기호·횟수 배지 없이 점 하나만 있음")
 	_check(actions.grid.phalanx_bonus(warrior) > 0 and (dots["phalanx"] as Label).visible,
 		"인접 아군 있음: 팔랑크스 강조 점 켜짐")
-	var on_style: StyleBoxFlat = phalanx.get_theme_stylebox("normal") as StyleBoxFlat
-	_check(on_style.border_width_left == 2, "인접 아군 있음: 팔랑크스 테두리 두꺼움")
+	_check(FramePixels.ring(phalanx.get_theme_stylebox("normal")) == CombatTurnHud.FOCUS_COLOR, "인접 아군 있음: 팔랑크스 테두리 두꺼움")
 	_check(not (dots["brawn"] as Label).visible, "괴력의 사내는 강조 없음")
 	await _capture("passive-phalanx-on")
 	archer.cell = Vector2i(9, 1)  # 인접하지 않음
@@ -149,8 +149,7 @@ func _passive_slot(warrior: CombatUnit, archer: CombatUnit) -> void:
 	await create_timer(0.2).timeout
 	_check(actions.grid.phalanx_bonus(warrior) == 0 and phalanx.visible and not (dots["phalanx"] as Label).visible,
 		"인접 아군 없음: 칸은 보이지만 강조 점 꺼짐")
-	var off_style: StyleBoxFlat = phalanx.get_theme_stylebox("normal") as StyleBoxFlat
-	_check(off_style.border_width_left != 2, "인접 아군 없음: 테두리 평범")
+	_check(FramePixels.ring(phalanx.get_theme_stylebox("normal")) != CombatTurnHud.FOCUS_COLOR, "인접 아군 없음: 테두리 평범")
 	await _capture("passive-phalanx-off")
 	var turns: CombatTurns = battle.get("turns") as CombatTurns
 	ScriptedDice.arrange_turns(turns, units, [archer, warrior, units[2]])
@@ -185,10 +184,10 @@ func _skill_slots(warrior: CombatUnit) -> void:
 	hud.refresh_actions(actions, "attack", warrior)
 	await create_timer(0.2).timeout
 	var spent: Button = buttons["steel_charge"]
-	_check(spent.disabled and (spent.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == Color("242a30")
+	_check(spent.disabled and FramePixels.face(spent.get_theme_stylebox("normal")) == Color("1b1e26")
 		and spent.get_theme_color("icon_disabled_color").a == 1.0, "보조 행동을 쓴 뒤: 강철 돌진은 어두운 면과 불투명 아이콘")
-	_check(not (buttons["attack"] as Button).disabled and (buttons["attack"] as Button).get_theme_stylebox("normal").bg_color == Color("365d61"),
-		"보조 행동을 쓴 뒤에도 공격 칸은 청록 면")
+	_check(not (buttons["attack"] as Button).disabled and FramePixels.face((buttons["attack"] as Button).get_theme_stylebox("normal")) == Color("1f2530"),
+		"보조 행동을 쓴 뒤에도 공격 칸은 활성 면")
 	await _capture("skill-slots-spent-%dx%d" % [root.size.x, root.size.y])
 	warrior.bonus_action_left = capacity
 	boss.cell = boss_cell

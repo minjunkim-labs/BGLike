@@ -1,0 +1,396 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1047",
+  "generator": {
+    "tool": "draw_impact_effects.py",
+    "mode": "pixels placed by code; no generative model, no input image, no external effect pack",
+    "date": "2026-12-22",
+    "command": "python3 scenes/combat/art/sources/effects/draw_impact_effects.py scenes/combat/art/effects"
+  },
+  "spec": {
+    "display_scale": 0.5,
+    "fps": "24 * PRESENTATION_SPEED (CombatPresentation.fps, #1045 effect rule)",
+    "loop": false,
+    "margin": 2,
+    "alpha": "0 or 255 only; land fades with modulate like other dust",
+    "filter": "nearest; no resampling after drawing",
+    "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex)",
+    "anchors": "land: unit feet (32, 56); debris: cell surface centre (32, 48)"
+  },
+  "effects": {
+    "land": {
+      "canvas": [
+        64,
+        64
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          104,
+          94,
+          98
+        ],
+        [
+          150,
+          140,
+          121
+        ],
+        [
+          226,
+          208,
+          160
+        ],
+        [
+          242,
+          233,
+          216
+        ]
+      ],
+      "frames": [
+        {
+          "file": "land/000.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 1 of 8)."
+        },
+        {
+          "file": "land/001.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 2 of 8)."
+        },
+        {
+          "file": "land/002.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 3 of 8)."
+        },
+        {
+          "file": "land/003.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 4 of 8)."
+        },
+        {
+          "file": "land/004.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 5 of 8)."
+        },
+        {
+          "file": "land/005.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 6 of 8)."
+        },
+        {
+          "file": "land/006.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 7 of 8)."
+        },
+        {
+          "file": "land/007.png",
+          "brief": "Small dust puffs squash out from the feet after a jump landing (step 8 of 8)."
+        }
+      ]
+    },
+    "wood_chip": {
+      "canvas": [
+        64,
+        64
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          74,
+          46,
+          38
+        ],
+        [
+          138,
+          92,
+          56
+        ],
+        [
+          176,
+          120,
+          72
+        ],
+        [
+          229,
+          169,
+          82
+        ]
+      ],
+      "frames": [
+        {
+          "file": "wood_chip/000.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 1 of 8)."
+        },
+        {
+          "file": "wood_chip/001.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 2 of 8)."
+        },
+        {
+          "file": "wood_chip/002.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 3 of 8)."
+        },
+        {
+          "file": "wood_chip/003.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 4 of 8)."
+        },
+        {
+          "file": "wood_chip/004.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 5 of 8)."
+        },
+        {
+          "file": "wood_chip/005.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 6 of 8)."
+        },
+        {
+          "file": "wood_chip/006.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 7 of 8)."
+        },
+        {
+          "file": "wood_chip/007.png",
+          "brief": "A few wood chips pop up from the crate and fall (step 8 of 8)."
+        }
+      ]
+    },
+    "wood_break": {
+      "canvas": [
+        64,
+        64
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          74,
+          46,
+          38
+        ],
+        [
+          104,
+          94,
+          98
+        ],
+        [
+          138,
+          92,
+          56
+        ],
+        [
+          150,
+          140,
+          121
+        ],
+        [
+          176,
+          120,
+          72
+        ],
+        [
+          226,
+          208,
+          160
+        ],
+        [
+          229,
+          169,
+          82
+        ],
+        [
+          242,
+          233,
+          216
+        ]
+      ],
+      "frames": [
+        {
+          "file": "wood_break/000.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 1 of 8)."
+        },
+        {
+          "file": "wood_break/001.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 2 of 8)."
+        },
+        {
+          "file": "wood_break/002.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 3 of 8)."
+        },
+        {
+          "file": "wood_break/003.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 4 of 8)."
+        },
+        {
+          "file": "wood_break/004.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 5 of 8)."
+        },
+        {
+          "file": "wood_break/005.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 6 of 8)."
+        },
+        {
+          "file": "wood_break/006.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 7 of 8)."
+        },
+        {
+          "file": "wood_break/007.png",
+          "brief": "Many wood chunks burst from the crate with a dust puff, arc out and bounce (step 8 of 8)."
+        }
+      ]
+    },
+    "stone_chip": {
+      "canvas": [
+        64,
+        64
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          58,
+          67,
+          84
+        ],
+        [
+          82,
+          94,
+          117
+        ],
+        [
+          127,
+          138,
+          156
+        ],
+        [
+          180,
+          188,
+          200
+        ]
+      ],
+      "frames": [
+        {
+          "file": "stone_chip/000.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 1 of 8)."
+        },
+        {
+          "file": "stone_chip/001.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 2 of 8)."
+        },
+        {
+          "file": "stone_chip/002.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 3 of 8)."
+        },
+        {
+          "file": "stone_chip/003.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 4 of 8)."
+        },
+        {
+          "file": "stone_chip/004.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 5 of 8)."
+        },
+        {
+          "file": "stone_chip/005.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 6 of 8)."
+        },
+        {
+          "file": "stone_chip/006.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 7 of 8)."
+        },
+        {
+          "file": "stone_chip/007.png",
+          "brief": "A few stone chips pop up from the rock and fall (step 8 of 8)."
+        }
+      ]
+    },
+    "stone_break": {
+      "canvas": [
+        64,
+        64
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          58,
+          67,
+          84
+        ],
+        [
+          82,
+          94,
+          117
+        ],
+        [
+          104,
+          94,
+          98
+        ],
+        [
+          127,
+          138,
+          156
+        ],
+        [
+          150,
+          140,
+          121
+        ],
+        [
+          180,
+          188,
+          200
+        ],
+        [
+          226,
+          208,
+          160
+        ],
+        [
+          242,
+          233,
+          216
+        ]
+      ],
+      "frames": [
+        {
+          "file": "stone_break/000.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 1 of 8)."
+        },
+        {
+          "file": "stone_break/001.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 2 of 8)."
+        },
+        {
+          "file": "stone_break/002.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 3 of 8)."
+        },
+        {
+          "file": "stone_break/003.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 4 of 8)."
+        },
+        {
+          "file": "stone_break/004.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 5 of 8)."
+        },
+        {
+          "file": "stone_break/005.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 6 of 8)."
+        },
+        {
+          "file": "stone_break/006.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 7 of 8)."
+        },
+        {
+          "file": "stone_break/007.png",
+          "brief": "Many stone chunks burst from the rock with a dust puff, arc out and bounce (step 8 of 8)."
+        }
+      ]
+    }
+  }
+}

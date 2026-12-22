@@ -19,6 +19,7 @@ const UNIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/right/000.png"
 
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []
+var heading: Label = Label.new()
 var hint: Label
 var start_button: Button
 var cancel_button: Button
@@ -36,7 +37,7 @@ func _init() -> void:
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 8)
 	center.add_child(layout)
-	var heading: Label = Label.new()
+	heading.name = "Heading"
 	heading.text = tr("캐릭터 선택")
 	heading.add_theme_font_size_override("font_size", 16)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -62,6 +63,10 @@ func _init() -> void:
 	start_button.pressed.connect(func() -> void: confirmed.emit(selected()))
 	buttons.add_child(start_button)
 	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
+	_tooltip.place = _tooltip_place
+	# 카드 설명은 낮은 띠에 들도록 한 줄로 길게, 스킬 설명은 기본 폭으로 편다.
+	_tooltip.prepare = func(target: Control) -> void:
+		_tooltip.max_width = INF if target.has_meta("kind") else HoverTooltip.MAX_WIDTH
 	add_child(_tooltip)
 
 
@@ -87,6 +92,17 @@ func selected() -> Array[CombatUnit.Kind]:
 		if card.button_pressed:
 			party.append(card.get_meta("kind"))
 	return party
+
+
+## 카드 설명은 버튼 아래 빈 띠 가운데에 둔다. 카드 위에 두면 제목과 안내를 가린다(#1082).
+## 스킬 아이콘 설명은 아이콘 바로 위에 둔다.
+func _tooltip_place(target: Control, tooltip_size: Vector2) -> Vector2:
+	if target.has_meta("kind"):
+		return Vector2(
+			get_global_rect().get_center().x - tooltip_size.x / 2.0,
+			start_button.get_global_rect().end.y + 4)
+	var rect: Rect2 = target.get_global_rect()
+	return rect.position - Vector2(0, tooltip_size.y + 4)
 
 
 func cancel() -> void:
@@ -134,7 +150,7 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	var role_label: Label = _label("Role", str(definition.get("role", "")), 10)
 	role_label.add_theme_color_override("font_color", GOLD_COLOR)
 	content.add_child(role_label)
-	var concept_label: Label = _label("Concept", str(definition.get("concept", "")), 10, Vector2(132, 30))
+	var concept_label: Label = _label("Concept", HoverTooltip.join_words(str(definition.get("concept", ""))), 10, Vector2(132, 30))
 	concept_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	concept_label.add_theme_color_override("font_color", DIM_COLOR)
 	content.add_child(concept_label)
