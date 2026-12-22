@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Draw the 16x16 dark-stone UI 9-slice frames as color-baked RGBA PNGs (docs/design/pixel-art.md, #911).
+"""Draw the dark-stone UI 9-slice frames and HP bar pieces as color-baked RGBA PNGs (docs/design/pixel-art.md, #911, #980).
 
 Usage: python3 scenes/ui/art/sources/draw_ui_frames.py <output-directory>
 
 Standard library only (zlib, struct, binascii), so the same command writes the same bytes
 without Pillow. Colors are baked directly into the PNGs so outer outline, stone border,
 top-left bevel, bottom-right shadow, and gold corner rivets keep distinct hues at runtime.
+Frames are 16x16; the HP bar pieces are 8x5 because the bar is 5 logical px tall.
 Settings are recorded in ui_frame_generation.json next to this script.
 """
 
@@ -44,6 +45,29 @@ SLOT_STONE = rgb("#252C38")
 GOLD = rgb("#E5A952")
 GOLD_BRIGHT = rgb("#F2E9D8")
 GOLD_SHADOW = rgb("#8C6226")
+
+DROP = rgb("#4ADE80")
+DROP_SHADOW = rgb("#38843E")
+TEXT = rgb("#F2E9D8")
+
+# Team rings and faces of the turn order portraits: (face, top-left ring, bottom-right ring).
+ALLY = (rgb("#152E56"), rgb("#3B82F6"), rgb("#2A5CAE"))
+ENEMY = (rgb("#541818"), rgb("#EF4444"), rgb("#A93030"))
+DONE_FACE = rgb("#4A4A4A")
+
+DANGER_FACE = rgb("#4A1D24")
+DANGER_HOVER = rgb("#5E262F")
+DANGER = rgb("#EF4444")
+DANGER_SHADOW = rgb("#7A3040")
+PROMPT_FACE = rgb("#533D29")
+PROMPT_HOVER = rgb("#6E5638")
+PROMPT_PRESSED = rgb("#37281D")
+
+# HP bar rows from top to bottom. The trough is a well (dark above, lit below); the fills are lit from above.
+TROUGH = (OUTLINE, SHADOW, SHADOW, SHADOW, STONE)
+HEAL = (rgb("#B2F0AE"),) + (rgb("#70C76D"),) * 3 + (rgb("#38843E"),)
+LOW = (rgb("#C88E6A"),) + (rgb("#EF4444"),) * 3 + (rgb("#7A3040"),)
+BAR_SIZE = (8, 5)
 
 # 2x2 corner cuts, as (y, x) pixels that become transparent.
 CORNER_CUTS = {
@@ -87,6 +111,41 @@ def stone_frame_pixels(face, top_left, bottom_right, stone, accent_rivets=False)
     return rows
 
 
+def thin_frame_pixels(face, top_left, bottom_right):
+    """A frame with the outline and one lit ring, for slots whose icon needs the room inside."""
+    return stone_frame_pixels(face, top_left, bottom_right, face)
+
+
+def ring_frame_pixels(face, ring, inner_ring, rivets=False):
+    """A frame with a 2px colored ring that marks a state."""
+    return stone_frame_pixels(face, ring, ring, inner_ring, accent_rivets=rivets)
+
+
+def focus_pixels():
+    """Only the outermost pixels, in gold, so the ring stays visible around an accent frame too."""
+    rows = stone_frame_pixels(CLEAR, CLEAR, CLEAR, CLEAR)
+    return [[GOLD if pixel == OUTLINE else CLEAR for pixel in row] for row in rows]
+
+
+def bar_pixels(rows_of_shades, clear_ends=False):
+    """One color per row over the full 5px height; the fill leaves the trough's 1px ends visible."""
+    width, _ = BAR_SIZE
+    return [[CLEAR if clear_ends and x in (0, width - 1) else OUTLINE if x in (0, width - 1) else shade
+             for x in range(width)] for shade in rows_of_shades]
+
+
+def portrait_specs():
+    """Turn order cells: the face tells the team or a finished turn, the ring tells the turn state."""
+    specs = {}
+    for name, (face, light, dark) in (("ally", ALLY), ("enemy", ENEMY)):
+        specs[f"portrait_{name}"] = lambda f=face, a=light, b=dark: thin_frame_pixels(f, a, b)
+        specs[f"portrait_{name}_done"] = lambda a=light, b=dark: thin_frame_pixels(DONE_FACE, a, b)
+    for name, face in (("ally", ALLY[0]), ("enemy", ENEMY[0]), ("done", DONE_FACE)):
+        specs[f"portrait_{name}_group"] = lambda f=face: thin_frame_pixels(f, TEXT, TEXT)
+        specs[f"portrait_{name}_current"] = lambda f=face: ring_frame_pixels(f, GOLD, GOLD, rivets=True)
+    return specs
+
+
 FRAME_SPECS = {
     "panel": lambda: stone_frame_pixels(PANEL_FACE, BEVEL, SHADOW, STONE),
     "accent_panel": lambda: stone_frame_pixels(PANEL_FACE, GOLD, GOLD_SHADOW, STONE, accent_rivets=True),
@@ -95,6 +154,26 @@ FRAME_SPECS = {
     "button_pressed": lambda: stone_frame_pixels(BUTTON_PRESSED, SHADOW, STONE, BUTTON_PRESSED_STONE),
     "button_disabled": lambda: stone_frame_pixels(BUTTON_DISABLED, BUTTON_DISABLED_BEVEL, SHADOW, BUTTON_DISABLED_STONE),
     "slot_inset": lambda: stone_frame_pixels(SLOT_FACE, SHADOW, BEVEL, SLOT_STONE),
+    "slot": lambda: thin_frame_pixels(BUTTON_NORMAL, SHADOW, BEVEL),
+    "slot_hover": lambda: thin_frame_pixels(BUTTON_HOVER, SHADOW, BUTTON_HOVER_BEVEL),
+    "slot_pressed": lambda: thin_frame_pixels(BUTTON_PRESSED, SHADOW, STONE),
+    "slot_idle": lambda: thin_frame_pixels(BUTTON_DISABLED, SHADOW, BUTTON_DISABLED_BEVEL),
+    "slot_gold": lambda: thin_frame_pixels(BUTTON_NORMAL, GOLD, GOLD),
+    "slot_gold_hover": lambda: thin_frame_pixels(BUTTON_HOVER, GOLD, GOLD),
+    "slot_selected": lambda: ring_frame_pixels(BUTTON_HOVER, GOLD, GOLD_SHADOW),
+    "slot_drop": lambda: ring_frame_pixels(BUTTON_HOVER, DROP, DROP_SHADOW),
+    "focus": focus_pixels,
+    "dock": lambda: thin_frame_pixels(PANEL_FACE, BEVEL, SHADOW),
+    "button_danger": lambda: thin_frame_pixels(DANGER_FACE, DANGER, DANGER_SHADOW),
+    "button_danger_hover": lambda: thin_frame_pixels(DANGER_HOVER, DANGER, DANGER),
+    "button_danger_pressed": lambda: thin_frame_pixels(BUTTON_PRESSED, DANGER_SHADOW, DANGER),
+    "button_prompt": lambda: thin_frame_pixels(PROMPT_FACE, GOLD, GOLD_SHADOW),
+    "button_prompt_hover": lambda: thin_frame_pixels(PROMPT_HOVER, GOLD, GOLD),
+    "button_prompt_pressed": lambda: thin_frame_pixels(PROMPT_PRESSED, GOLD_SHADOW, GOLD),
+    **portrait_specs(),
+    "bar_trough": lambda: bar_pixels(TROUGH),
+    "bar_fill": lambda: bar_pixels(HEAL, clear_ends=True),
+    "bar_fill_low": lambda: bar_pixels(LOW, clear_ends=True),
 }
 FRAMES = tuple(FRAME_SPECS.keys())
 

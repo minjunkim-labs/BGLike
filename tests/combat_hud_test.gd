@@ -2,7 +2,11 @@ extends SceneTree
 ## 실제 장면의 화면 상태, 입력 연결, 전투 종료와 재시작을 검사한다.
 
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
+const FramePixels = preload("res://tests/frame_pixels.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
+
+## 남은 동작이 없을 때 턴 종료 버튼의 황동색 면(#980).
+const PROMPT_FACE: Color = Color("533d29")
 
 var checks: int = 0
 var failures: int = 0
@@ -782,11 +786,10 @@ func _test_cost_slot_and_face() -> void:
 		"단축키 배지는 8px + 1px #090B0E 외곽선")
 	_check(not (hotkeys["opportunity"] as Label).visible and not (hotkeys["counter"] as Label).visible,
 		"반응 칸에는 숫자 단축키 배지 없음")
-	var active_face: Color = CombatTurnHud.SLOT_FACE_ACTIVE
-	var idle_face: Color = CombatTurnHud.SLOT_FACE_IDLE
-	_check((buttons["attack"] as Button).get_theme_stylebox("normal") is StyleBoxFlat
-		and ((buttons["attack"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color == active_face
-		and ((buttons["potion"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color == idle_face,
+	var active_face: Color = Color("1f2530")
+	var idle_face: Color = Color("1b1e26")
+	_check(FramePixels.face((buttons["attack"] as Button).get_theme_stylebox("normal")) == active_face
+		and FramePixels.face((buttons["potion"] as Button).get_theme_stylebox("normal")) == idle_face,
 		"아군 턴: 쓸 수 있는 칸은 활성 면, 쓸 수 없는 칸은 비활성 면")
 	# 이동 한 칸마다 다시 칠한다. 같은 상태면 면을 새로 만들어 바꾸지 않는다(#836 끊김).
 	hud.refresh_actions(actions, "attack", units[0])
@@ -795,7 +798,7 @@ func _test_cost_slot_and_face() -> void:
 	hud.refresh_actions(actions, "attack", units[0])
 	_check((buttons["attack"] as Button).get_theme_stylebox("normal") == attack_face
 		and (buttons["attack"] as Button).get_theme_stylebox("focus") == attack_focus
-		and not (attack_focus as StyleBoxFlat).draw_center and (attack_face as StyleBoxFlat).draw_center,
+		and FramePixels.face(attack_focus).a == 0.0 and FramePixels.face(attack_face).a == 1.0,
 		"같은 상태로 다시 칠하면 스킬 칸 면을 그대로 둔다")
 	var first_portrait: Button = (hud.get("_portraits") as Dictionary).values()[0]
 	hud.refresh(turns, true)
@@ -814,7 +817,7 @@ func _test_cost_slot_and_face() -> void:
 		var slot_button: Button = buttons[action]
 		if slot_button.visible and slot_button.disabled:
 			visible_disabled += 1
-			_check((slot_button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == idle_face,
+			_check(FramePixels.face(slot_button.get_theme_stylebox("normal")) == idle_face,
 				"아군 턴: 보이는 비활성 칸은 어두운 면: " + action)
 	_check(visible_disabled > 0, "보조 행동을 다 쓰면 보이는 비활성 칸이 있다")
 	units[0].bonus_action_left = bonus_left
@@ -828,7 +831,7 @@ func _test_cost_slot_and_face() -> void:
 	for action: String in buttons:
 		var face: StyleBox = (buttons[action] as Button).get_theme_stylebox("normal")
 		if (buttons[action] as Button).visible:
-			_check(face is StyleBoxFlat and (face as StyleBoxFlat).bg_color == idle_face, "적 턴에는 모든 스킬 칸이 어두운 면: " + action)
+			_check(FramePixels.face(face) == idle_face, "적 턴에는 모든 스킬 칸이 어두운 면: " + action)
 	turns.current_unit = ally_turn_unit
 	hud.refresh_actions(actions, "attack", units[0])
 	await process_frame
@@ -1003,7 +1006,7 @@ func _test_passive_icons(passives: Dictionary) -> void:
 		if button.visible:
 			# 숨은 칸은 갱신 때 건너뛰므로 스타일은 보이는 칸만 본다.
 			for state: String in ["normal", "hover", "pressed", "disabled"]:
-				var style: StyleBoxFlat = button.get_theme_stylebox(state) as StyleBoxFlat
+				var style: StyleBoxTexture = button.get_theme_stylebox(state) as StyleBoxTexture
 				_check(style != null and style.content_margin_left == 2 and style.content_margin_right == 2,
 					"패시브 칸 좌우 여백 2: %s %s" % [passive, state])
 			_check(button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE),
@@ -1242,8 +1245,7 @@ func _test_resources() -> void:
 	units[0].movement_left = 0
 	units[0].action_left = 0
 	battle.call("_update_turn_ui")
-	var style: StyleBoxTexture = hud.end_button.get_theme_stylebox("normal") as StyleBoxTexture
-	_check(style.modulate_color == CombatTurnHud.END_BUTTON_COLOR and turns.current_unit == units[0],
+	_check(FramePixels.face(hud.end_button.get_theme_stylebox("normal")) == PROMPT_FACE and turns.current_unit == units[0],
 		"할 일이 없으면 색만 변경하고 턴 유지")
 	await process_frame
 
@@ -1702,13 +1704,11 @@ func _test_log_and_status() -> void:
 		and hud.stand_button.text == "일어나기 · 이동력 %d" % stand_cost
 		and not hud.stand_button.get_global_rect().intersects(hud.end_button.get_global_rect()),
 		"넘어진 아군의 턴에는 비용을 적은 일어나기 버튼이 턴 종료 위에 보임")
-	var prone_end_style: StyleBoxTexture = hud.end_button.get_theme_stylebox("normal") as StyleBoxTexture
-	_check(prone_end_style.modulate_color != CombatTurnHud.END_BUTTON_COLOR,
+	_check(FramePixels.face(hud.end_button.get_theme_stylebox("normal")) != PROMPT_FACE,
 		"넘어진 아군의 이동력이 일어서기 비용 이상이면 턴 종료를 강조하지 않음(#560)")
 	standing.movement_left = stand_cost - 1
 	battle.call("_update_turn_ui")
-	prone_end_style = hud.end_button.get_theme_stylebox("normal") as StyleBoxTexture
-	_check(prone_end_style.modulate_color == CombatTurnHud.END_BUTTON_COLOR,
+	_check(FramePixels.face(hud.end_button.get_theme_stylebox("normal")) == PROMPT_FACE,
 		"이동력이 비용보다 적으면 턴 종료를 강조함(#560)")
 	standing.movement_left = stand_cost
 	battle.call("_update_turn_ui")
@@ -3106,19 +3106,19 @@ func _test_group_keyboard() -> void:
 	units[0].spend_movement(2)
 	units[0].spend_resource(CombatUnit.TurnResource.ACTION)
 	hud.end_button.pressed.emit()
-	var ended: StyleBoxFlat = (portraits[units[0]] as Button).get_theme_stylebox("normal")
-	_check(is_equal_approx(ended.bg_color.r, ended.bg_color.g)
-		and is_equal_approx(ended.bg_color.g, ended.bg_color.b), "턴 종료한 초상은 회색")
+	var ended: Color = FramePixels.face((portraits[units[0]] as Button).get_theme_stylebox("normal"))
+	_check(is_equal_approx(ended.r, ended.g) and is_equal_approx(ended.g, ended.b), "턴 종료한 초상은 회색")
 	await _tab()
 	_check(turns.current_unit == units[0] and not turns.is_turn_finished(units[0])
 		and units[0].movement_left == 2 and units[0].action_left == 0,
 		"Tab은 종료한 아군도 포함하며 자원 회복 없이 종료를 해제")
-	var selected: StyleBoxFlat = (portraits[units[0]] as Button).get_theme_stylebox("normal")
-	var grouped: StyleBoxFlat = (portraits[units[1]] as Button).get_theme_stylebox("normal")
-	var outside: StyleBoxFlat = (portraits[units[2]] as Button).get_theme_stylebox("normal")
-	_check(selected.border_color == CombatTurnHud.FOCUS_COLOR and grouped.border_color == CombatTurnHud.TEXT_PRIMARY,
+	var selected: StyleBox = (portraits[units[0]] as Button).get_theme_stylebox("normal")
+	var grouped: StyleBox = (portraits[units[1]] as Button).get_theme_stylebox("normal")
+	var outside: StyleBox = (portraits[units[2]] as Button).get_theme_stylebox("normal")
+	_check(FramePixels.ring(selected) == CombatTurnHud.FOCUS_COLOR and FramePixels.ring(grouped) == CombatTurnHud.TEXT_PRIMARY,
 		"조작 중 초상은 금색, 현재 묶음의 다른 초상은 밝은 테두리")
-	_check(outside.bg_color == CombatTurnHud.TEAM_ENEMY_COLOR.darkened(0.65), "묶음 밖 초상도 팀색 유지")
+	_check(FramePixels.ring(outside) == CombatTurnHud.TEAM_ENEMY_COLOR
+		and FramePixels.face(outside).r > FramePixels.face(outside).b, "묶음 밖 초상도 팀색 유지")
 	units[1].is_stunned = true
 	await _tab()
 	_check(turns.current_unit == units[0], "Tab은 기절한 아군을 건너뜀")
