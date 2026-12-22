@@ -5,7 +5,7 @@ shader_type canvas_item;
 uniform sampler2D detail_texture : source_color, filter_nearest, repeat_disable;
 // 물 칸의 잔물결과 반짝임(#1048). 아틀라스의 water_column 열부터가 물이고, surface_top은 윗면 마름모가 시작하는 텍셀 줄이다.
 // 텍셀 하나를 통째로 다른 마스터 팔레트 색으로 바꾸므로 도트 격자를 벗어나지 않는다.
-uniform float water_column = 6.0;
+uniform float water_column = 24.0;
 uniform float surface_top = 0.0;
 uniform vec4 water_dark : source_color = vec4(0.0666667, 0.2235294, 0.254902, 1.0);
 uniform vec4 water_base : source_color = vec4(0.0901961, 0.2666667, 0.2901961, 1.0);

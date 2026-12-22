@@ -5,31 +5,59 @@
   "materials": [
     {
       "id": "grass",
-      "subject": "lush muted olive and sage grass, tiny irregular warm-green tufts and occasional earth flecks, no flowers or objects",
-      "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: lush muted olive and sage grass, tiny irregular warm-green tufts and occasional earth flecks, no flowers or objects. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
-      "source_path": "terrain/grass.png",
-      "generation_file": "exec-1de5717a-0810-4c7a-9b58-0609c0511d6f.png"
+      "drawn_by": "draw_terrain.py",
+      "date": "2026-12-22",
+      "mode": "pixels placed by code; no generative model, no input image",
+      "subject": "16 Wang tiles: flat dark olive ground, lighter patches that end in blades, sparse tufts; each edge has one of two patterns shared with the neighbour, so any map tiles without seams or a visible repeat",
+      "command": "python3 scenes/combat/art/sources/draw_terrain.py",
+      "previous": {
+        "subject": "lush muted olive and sage grass, tiny irregular warm-green tufts and occasional earth flecks, no flowers or objects",
+        "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: lush muted olive and sage grass, tiny irregular warm-green tufts and occasional earth flecks, no flowers or objects. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
+        "source_path": "terrain/grass.png",
+        "generation_file": "exec-1de5717a-0810-4c7a-9b58-0609c0511d6f.png"
+      }
     },
     {
       "id": "path",
-      "subject": "warm ochre compacted earth footpath, tiny sand grains and sparse pebble clusters, no grass edge or road border",
-      "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: warm ochre compacted earth footpath, tiny sand grains and sparse pebble clusters, no grass edge or road border. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
-      "source_path": "terrain/path.png",
-      "generation_file": "exec-5ddcc91a-c79d-436b-bd95-c876a2324847.png"
+      "drawn_by": "draw_terrain.py",
+      "date": "2026-12-22",
+      "mode": "pixels placed by code; no generative model, no input image",
+      "subject": "4 variants of trodden earth: broad light and dark patches and a few pebbles, all with the same edge",
+      "command": "python3 scenes/combat/art/sources/draw_terrain.py",
+      "previous": {
+        "subject": "warm ochre compacted earth footpath, tiny sand grains and sparse pebble clusters, no grass edge or road border",
+        "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: warm ochre compacted earth footpath, tiny sand grains and sparse pebble clusters, no grass edge or road border. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
+        "source_path": "terrain/path.png",
+        "generation_file": "exec-5ddcc91a-c79d-436b-bd95-c876a2324847.png"
+      }
     },
     {
       "id": "stone",
-      "subject": "weathered warm pale limestone paving, irregular hand-set cobbles with thin dark mossy joints, no giant cracks or standalone objects",
-      "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: weathered warm pale limestone paving, irregular hand-set cobbles with thin dark mossy joints, no giant cracks or standalone objects. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
-      "source_path": "terrain/stone.png",
-      "generation_file": "exec-3de06d0f-e4bd-45ac-bf39-ccba06bf1677.png"
+      "drawn_by": "draw_terrain.py",
+      "date": "2026-12-22",
+      "mode": "pixels placed by code; no generative model, no input image",
+      "subject": "4 variants of large flagstones with dark joints and lit upper-left edges; the tile edge is a joint",
+      "command": "python3 scenes/combat/art/sources/draw_terrain.py",
+      "previous": {
+        "subject": "weathered warm pale limestone paving, irregular hand-set cobbles with thin dark mossy joints, no giant cracks or standalone objects",
+        "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: weathered warm pale limestone paving, irregular hand-set cobbles with thin dark mossy joints, no giant cracks or standalone objects. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
+        "source_path": "terrain/stone.png",
+        "generation_file": "exec-3de06d0f-e4bd-45ac-bf39-ccba06bf1677.png"
+      }
     },
     {
       "id": "wall",
-      "subject": "warm ochre limestone retaining-wall masonry, horizontal courses of irregular chunky stones, thin mossy mortar joints, a few dark weathered cracks",
-      "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: warm ochre limestone retaining-wall masonry, horizontal courses of irregular chunky stones, thin mossy mortar joints, a few dark weathered cracks. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
-      "source_path": "terrain/wall.png",
-      "generation_file": "exec-d3955ada-938f-49a2-b0bf-ceff76ab0948.png"
+      "drawn_by": "draw_terrain.py",
+      "date": "2026-12-22",
+      "mode": "pixels placed by code; no generative model, no input image",
+      "subject": "courses of cut stone with lit top edges and dark joints, one tall and one low course per height level; read along the depth so courses follow the slanted side",
+      "command": "python3 scenes/combat/art/sources/draw_terrain.py",
+      "previous": {
+        "subject": "warm ochre limestone retaining-wall masonry, horizontal courses of irregular chunky stones, thin mossy mortar joints, a few dark weathered cracks",
+        "prompt": "Create ONE original production pixel-art terrain texture for a warm isometric tactical JRPG. Subject: warm ochre limestone retaining-wall masonry, horizontal courses of irregular chunky stones, thin mossy mortar joints, a few dark weathered cracks. This is a seamless flat SQUARE material swatch, viewed straight on with NO perspective, filling the ENTIRE square edge to edge, no transparent margins. It will be sampled by an isometric tile renderer. Restrained palette, hand-placed crisp square pixel clusters at a logical 32x32-pixel texture resolution, rendered up with large uniform square pixels. Each smallest pixel cluster must survive nearest-neighbor reduction to 32x32. No smooth painting, no anti-aliasing, no lighting gradients, no bevelled border, no cast shadow, no text, no labels, no scenery, no UI, no decorative frame. Subtle texture contrast so character sprites remain readable. Light comes from upper left. Tileable in both horizontal and vertical directions. Original art, no existing game image copying.",
+        "source_path": "terrain/wall.png",
+        "generation_file": "exec-d3955ada-938f-49a2-b0bf-ceff76ab0948.png"
+      }
     },
     {
       "id": "water",
@@ -64,11 +92,18 @@
     },
     {
       "id": "rock",
-      "subject": "one compact rolling boulder, irregular round gray-blue stone with warm ochre planes, a few large readable chipped facets; occupies ONE isometric tile, no moss that confuses its movable silhouette",
+      "drawn_by": "draw_terrain.py",
+      "date": "2026-12-22",
+      "mode": "pixels placed by code; no generative model, no input image",
+      "subject": "one round boulder cut into flat facets, lit from the upper left, with short cracks",
       "frame_size": "32x32",
-      "prompt": "Create ONE original production pixel-art environment sprite: one compact rolling boulder, irregular round gray-blue stone with warm ochre planes, a few large readable chipped facets; occupies ONE isometric tile, no moss that confuses its movable silhouette. Fully transparent background, entire object visible with generous margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 32x32-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
-      "source_path": "terrain/rock.png",
-      "generation_file": "exec-80b8a248-530c-44db-b962-d0bfcc1bf8af.png"
+      "command": "python3 scenes/combat/art/sources/draw_terrain.py",
+      "previous": {
+        "subject": "one compact rolling boulder, irregular round gray-blue stone with warm ochre planes, a few large readable chipped facets; occupies ONE isometric tile, no moss that confuses its movable silhouette",
+        "prompt": "Create ONE original production pixel-art environment sprite: one compact rolling boulder, irregular round gray-blue stone with warm ochre planes, a few large readable chipped facets; occupies ONE isometric tile, no moss that confuses its movable silhouette. Fully transparent background, entire object visible with generous margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 32x32-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
+        "source_path": "terrain/rock.png",
+        "generation_file": "exec-80b8a248-530c-44db-b962-d0bfcc1bf8af.png"
+      }
     },
     {
       "id": "tree",
@@ -83,11 +118,18 @@
     },
     {
       "id": "ruin_wall",
-      "subject": "one low broken limestone wall segment with warm ochre masonry, cracked uneven top and a few tiny moss tufts; compact chunky isometric one-tile footprint; no archway, no opening, clearly solid and impassable",
+      "drawn_by": "draw_terrain.py",
+      "date": "2026-12-22",
+      "mode": "pixels placed by code; no generative model, no input image",
+      "subject": "one broken wall of big stones, high at the back left and fallen toward the front right, with a little moss",
       "frame_size": "32x32",
-      "prompt": "Create ONE original production pixel-art environment sprite: one low broken limestone wall segment with warm ochre masonry, cracked uneven top and a few tiny moss tufts; compact chunky isometric one-tile footprint; no archway, no opening, clearly solid and impassable. Fully transparent background, entire object visible with generous margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 32x32-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
-      "source_path": "terrain/ruin_wall.png",
-      "generation_file": "exec-f7978332-b0b7-4293-901f-be1aa6cbe0bf.png"
+      "command": "python3 scenes/combat/art/sources/draw_terrain.py",
+      "previous": {
+        "subject": "one low broken limestone wall segment with warm ochre masonry, cracked uneven top and a few tiny moss tufts; compact chunky isometric one-tile footprint; no archway, no opening, clearly solid and impassable",
+        "prompt": "Create ONE original production pixel-art environment sprite: one low broken limestone wall segment with warm ochre masonry, cracked uneven top and a few tiny moss tufts; compact chunky isometric one-tile footprint; no archway, no opening, clearly solid and impassable. Fully transparent background, entire object visible with generous margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 32x32-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
+        "source_path": "terrain/ruin_wall.png",
+        "generation_file": "exec-f7978332-b0b7-4293-901f-be1aa6cbe0bf.png"
+      }
     },
     {
       "id": "cottage",
@@ -124,7 +166,7 @@
   ],
   "normalization": {
     "atlas": [
-      512,
+      1664,
       32
     ],
     "logical_tile": [
@@ -133,7 +175,7 @@
     ],
     "physical_to_logical": 0.5,
     "resampling": {
-      "method": "materials: one Nearest sample per cell (keeps the speckle of tiling ground textures), dark tone, master palette. Props: majority colour per output cell (pixel_rules.py, same as units), dark tone, master palette, orphan cleanup, outline (#959)",
+      "method": "materials with a source picture (water, antlion): one Nearest sample per cell (keeps the speckle of tiling ground textures), dark tone, master palette. Props: majority colour per output cell (pixel_rules.py, same as units), dark tone, master palette, orphan cleanup, outline (#959)",
       "cell_span": "content size / output size per axis; texture and prop sizes, placement and pivots are unchanged from the old nearest shrink",
       "sample_grid": 6,
       "colour_bin": 16,
@@ -200,7 +242,7 @@
         14
       ],
       "outline_rule": "props only: the silhouette edge (transparent 4-neighbour or canvas edge) becomes #090B0E and the silhouette does not grow. Floor tiles, the wall texture and the antlion overlay tile against each other, so they get no outline.",
-      "sampling_rule": "floor materials, the wall texture and the antlion overlay are tiling ground textures, so they keep one Nearest sample per cell and get no orphan cleanup; majority voting and cleanup flattened grass to one colour. Props are silhouettes and use the majority resample."
+      "sampling_rule": "water and the antlion overlay are tiling ground textures from a source picture, so they keep one Nearest sample per cell and get no orphan cleanup. Grass, path, stone and the wall texture are drawn at their final size by draw_terrain.py. Props with a source picture are silhouettes and use the majority resample."
     },
     "alpha_threshold": 128,
     "pivot": "bottom center at height - 8 physical pixels",
@@ -210,7 +252,12 @@
       "stone",
       "water"
     ],
-    "variants": 2,
+    "variants": {
+      "grass": 16,
+      "path": 4,
+      "stone": 4,
+      "water": 2
+    },
     "dark_tone": {
       "luma_model": "rec601",
       "max_terrain_mean_luma": 0.35,
