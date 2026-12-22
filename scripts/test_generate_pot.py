@@ -1,4 +1,4 @@
-"""ko.po follows messages.pot the way msgmerge would (docs/adr/0001)."""
+"""ko.po and en.po follow messages.pot the way msgmerge would (docs/adr/0001)."""
 
 import unittest
 
@@ -50,6 +50,13 @@ msgstr "사라짐"
 
 
 class MergeTests(unittest.TestCase):
+    def test_other_language_keeps_both_plurals_and_leaves_new_text_empty(self):
+        english = PO.replace("Language: ko\\n", "Plural-Forms: nplurals=2; plural=(n != 1);\\n") + \
+            '\nmsgid "%d칸"\nmsgid_plural "%d칸들"\nmsgstr[0] "%d tile"\nmsgstr[1] "%d tiles"\n'
+        merged = merge(POT, english, source_language=False)
+        self.assertIn('msgid ""\n"새\\n"\n"문구"\nmsgstr ""\n', merged)
+        self.assertIn('msgstr[0] "%d tile"\nmsgstr[1] "%d tiles"\n', merged)
+
     def test_keeps_translations_adds_source_text_and_drops_obsolete(self):
         self.assertEqual(merge(POT, PO), """# LANGUAGE translation for BGLike for the following files:
 # res://a.gd

@@ -5,7 +5,8 @@ import subprocess
 import tempfile
 import unittest
 
-from check_translation_strings import check, scene_texts, stale_template, translated, unquote, untranslated
+from check_translation_strings import (check, scene_texts, stale_template, translated, translation_problems, unquote,
+                                       untranslated)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -89,6 +90,36 @@ class TemplateTests(unittest.TestCase):
             self.assertEqual(stale_template(root, []),
                              ["scenes/combat/item_data.json: sword.effect_description: "
                               "locale/messages.pot에 없음: 새 효과"])
+
+
+class OtherLanguageTests(unittest.TestCase):
+    def problems(self, english, settings=""):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_locale(root, "%s 피해 %d", "언어 (Language)")
+            (root / "locale" / "en.po").write_text(f'msgid ""\nmsgstr ""\n{english}', encoding="utf-8")
+            return translation_problems(root, settings)
+
+    def test_matching_placeholders_pass(self):
+        self.assertEqual(self.problems('\nmsgid "%s 피해 %d"\nmsgstr "%s takes %d"\n'
+                                       '\nmsgid "언어 (Language)"\nmsgstr "Language (언어)"\n'), [])
+
+    def test_reordered_placeholders_and_hangul_fail(self):
+        language = '\nmsgid "언어 (Language)"\nmsgstr "Language"\n'
+        self.assertEqual(self.problems('\nmsgid "%s 피해 %d"\nmsgstr "%d to %s"\n' + language),
+                         ["locale/en.po: % 자리의 종류나 순서가 원문과 다름: %s 피해 %d"])
+        self.assertEqual(self.problems('\nmsgid "%s 피해 %d"\nmsgstr "%s 피해 %d"\n' + language),
+                         ["locale/en.po: 번역문에 한글이 있음: %s 피해 %d"])
+
+    def test_empty_text_fails_only_for_a_language_on_offer(self):
+        english = ('\nmsgid "%s 피해 %d"\nmsgstr ""\n'
+                   '\nmsgid "언어 (Language)"\nmsgstr "Language"\n')
+        self.assertEqual(self.problems(english), [])
+        self.assertEqual(self.problems(english, 'locale/translations=PackedStringArray("res://locale/en.po")\n'),
+                         ["locale/en.po: 번역 없음: %s 피해 %d"])
+
+    def test_missing_entry_fails(self):
+        self.assertEqual(self.problems(""), ["locale/en.po: 항목이 locale/messages.pot과 다름"])
 
 
 class RepositoryTests(unittest.TestCase):
