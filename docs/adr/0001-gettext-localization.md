@@ -17,7 +17,7 @@
 - `locale/ko.po`: 템플릿에서 만든 한국어 메시지 파일이다. msgstr은 msgid와 같다. `internationalization/locale/translations`에 등록한다. 같은 스크립트가 msgmerge처럼 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 msgid로 채우고, 템플릿에 없는 항목은 지운다.
 - 두 파일의 `#:` 위치에는 파일 경로만 남긴다. Godot이 붙이는 줄 번호는 같은 스크립트가 뺀다. 줄 번호는 코드를 고칠 때마다 바뀌어, 문구가 겹치지 않는 PR끼리도 충돌하기 때문이다.
 - 스크립트의 화면 문자열은 `tr()`로 감싼다. 개수에 따라 말이 바뀌는 문장은 `tr_n()`을 쓴다. 형식 문자열은 `tr("...") % 값`으로 쓴다. 템플릿 생성기는 상수 문자열 인자만 읽기 때문이다.
-- 정적 함수와 이름·설명 표는 인스턴스가 없으므로 `TranslationServer.tr()`을 쓴다. 템플릿 생성기는 `const` 초기값을 읽지 않는다. 그래서 화면 문자열이 든 표(`CombatActionRules.NAMES`·`EFFECTS`, `CombatLoot.STAT_NAMES`, `CombatUnitDefinitions`의 이름·소개, `TutorialContent`)는 `static var`로 두고 `LocalizedValue`로 감싼다. 언어가 바뀐 뒤 처음 읽을 때 새 언어로 다시 만든다. 정의의 수치는 언어와 무관하므로 이름·소개만 따로 둔다.
+- 정적 함수와 이름·설명 표는 인스턴스가 없으므로 `TranslationServer.tr()`을 쓴다. 템플릿 생성기는 `const` 초기값을 읽지 않는다. 그래서 화면 문자열이 든 표(`CombatActionRules.NAMES`·`EFFECTS`, `CombatLoot.STAT_NAMES`, `CombatUnitDefinitions`의 이름·소개, `TutorialContent`, `CombatSkillGuide`의 소개·경고·용어)는 `static var`로 두고 `LocalizedValue`로 감싼다. 언어가 바뀐 뒤 처음 읽을 때 새 언어로 다시 만든다. 정의의 수치는 언어와 무관하므로 이름·소개만 따로 둔다.
 - 장면의 Control 문구(`text`, `tooltip_text`, 대화상자 제목·버튼)는 Godot가 자동 번역한다. 장면은 `auto_translate_mode` 기본값(상속)을 쓴다. 예외: 타이틀 `출처` 화면의 법적 고지 원문(SRD 5.1 표기, Godot 라이선스 전문)은 어느 언어에서도 원문 그대로 보이도록 `auto_translate_mode`를 끈다(#283).
 
 ### 언어 바꾸기 (#900)

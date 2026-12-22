@@ -403,8 +403,8 @@ func _ready() -> void:
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
 		_build_stale_tooltip(target)
-		return target.get_meta(&"tooltip_bbcode") as String if target.has_meta(&"tooltip_bbcode") \
-			else HoverTooltip.headed(target.tooltip_text)
+		return HoverTooltip.headed(target.tooltip_text)
+	_tooltip.card = _skill_card
 	add_child(_tooltip)
 	_unit_tip_anchor.name = "UnitTipAnchor"
 	_unit_tip_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -846,6 +846,7 @@ func _build_skill_dock() -> void:
 				button.mouse_entered.connect(func() -> void: action_hovered.emit(action))
 				button.mouse_exited.connect(func() -> void: action_hovered.emit(""))
 			group_box.add_child(button)
+			button.set_meta(HoverTooltip.SKILL_META, action)
 			_tooltip.attach(button)
 			_actions[action] = button
 			# 단축키 배지(1~9): 8px 글자에 1px #090B0E 외곽선(#910).
@@ -922,6 +923,7 @@ func _build_passives() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.accessibility_name = CombatActionRules.PASSIVE_NAMES[passive]
 		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatActionRules.PASSIVE_EFFECTS[passive]
+		button.set_meta(HoverTooltip.SKILL_META, passive)
 		if passive == "moving_shot":
 			button.pressed.connect(func() -> void: action_selected.emit("moving_shot"))
 		_passive_group.add_child(button)
@@ -1018,7 +1020,6 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 					_hotkeys[action].modulate = Color.WHITE if ally_turn else Color("888888")
 				button.tooltip_text = CombatActionRules.NAMES[action]
 				button.set_meta(&"tooltip_stale_action", action)
-				button.remove_meta(&"tooltip_bbcode")
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
 			button.disabled = (not ally_turn or locked) if index == 2 else not active
@@ -1062,15 +1063,7 @@ func focus_action_slot(slot: int, press: bool) -> void:
 		button.pressed.emit()
 
 
-## 호버 설명의 이름 뒤 세 부분. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부 순서다(#620).
-func _detail_parts(actions: CombatActions, actor: CombatUnit, action: String) -> Array[String]:
-	var reason: String = actions.unavailable_reason(actor, action)
-	return [CombatActionRules.effect(actor, action),
-		"" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
-		CombatActionRules.details(actor, action, actions.units)]
-
-
-## 스킬 버튼의 호버 설명 평문. 갱신 뒤 처음 읽을 때 만들고, 다음 갱신까지 그대로 쓴다.
+## 스킬 버튼의 설명 평문. 화면에는 같은 내용을 CombatSkillCard로 보이고, 이 글은 접근성과 설명을 다시 만들 때를 아는 데 쓴다. 갱신 뒤 처음 읽을 때 만들고, 다음 갱신까지 그대로 쓴다.
 func action_tooltip_text(action: String) -> String:
 	var button: Button = _actions[action]
 	_build_stale_tooltip(button)
@@ -1084,38 +1077,29 @@ func _build_stale_tooltip(target: Control) -> void:
 	target.remove_meta(&"tooltip_stale_action")
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return
-	var parts: Array[String] = _detail_parts(_tip_actions, _tip_actor, action)
-	target.tooltip_text = CombatActionRules.NAMES[action] + "\n" + _details_text(parts)
-	target.set_meta(&"tooltip_bbcode", _tooltip_text(action, parts))
+	target.tooltip_text = CombatActionRules.NAMES[action] + "\n" + action_details(_tip_actions, _tip_actor, action)
 
 
+## 스킬·패시브 칸의 설명 창 내용(HoverTooltip.card).
+func _skill_card(skill: String, expanded: bool, room: float) -> CombatSkillCard:
+	if _tip_actions == null or not is_instance_valid(_tip_actor):
+		return null
+	var reason: String = "" if skill in CombatActionRules.PASSIVES else _tip_actions.unavailable_reason(_tip_actor, skill)
+	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units)
+
+
+## 이름 뒤의 설명 평문. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부, 용어 풀이 순서다(#620, #1115).
 func action_details(actions: CombatActions, actor: CombatUnit, action: String) -> String:
 	if actor == null:
 		return ""
-	return _details_text(_detail_parts(actions, actor, action))
-
-
-static func _details_text(parts: Array[String]) -> String:
+	var reason: String = actions.unavailable_reason(actor, action)
 	var lines: Array[String] = []
-	for part: String in parts:
+	for part: String in [CombatActionRules.effect(actor, action), "" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
+			CombatActionRules.details(actor, action, actions.units)]:
 		if not part.is_empty():
 			lines.append(part)
-	return "\n".join(lines)
-
-
-## action_details에 이름을 붙이고 줄 역할별로 칠한 BBCode. 태그를 뺀 글은 이름 + action_details와 같다.
-func action_tooltip(actions: CombatActions, actor: CombatUnit, action: String) -> String:
-	if actor == null:
-		return ""
-	return _tooltip_text(action, _detail_parts(actions, actor, action))
-
-
-static func _tooltip_text(action: String, parts: Array[String]) -> String:
-	var colors: Array[Color] = [HoverTooltip.BODY_COLOR, CombatActionRules.BAD_COLOR, HoverTooltip.DETAIL_COLOR]
-	var lines: Array[String] = [HoverTooltip.paint(CombatActionRules.NAMES[action], HoverTooltip.TITLE_COLOR)]
-	for index: int in range(parts.size()):
-		if not parts[index].is_empty():
-			lines.append(HoverTooltip.paint(parts[index], colors[index]))
+	for term: String in CombatSkillGuide.terms_in("\n".join(lines)):
+		lines.append("%s: %s" % [term, CombatSkillGuide.TERMS[term]])
 	return "\n".join(lines)
 
 
