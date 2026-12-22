@@ -49,6 +49,17 @@ class EngineNoticesTests(unittest.TestCase):
                 f"\n[License text: Unlicense]\n\nd\n\n{END_MARKER}\n")
         self.assertEqual(self.notices(text), text.encode("utf-8"))
 
+    def test_relative_engine_path_is_resolved_before_changing_folder(self):
+        for godot, expected in [("godot", "godot"), ("./bin/godot", str(Path("bin/godot").resolve()))]:
+            used = []
+
+            def engine(argv, _cwd):
+                used.append(argv[0])
+                return ""
+            with self.subTest(godot=godot), self.assertRaisesRegex(ValueError, "Incomplete"):
+                engine_notices(godot, engine)
+            self.assertEqual(used, [expected])
+
     def test_missing_truncated_or_incomplete_output_is_rejected(self):
         component = "Brotli\n  License: Expat and Zlib\n"
         for text, message in [

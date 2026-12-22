@@ -55,12 +55,14 @@ def project_notices(root):
 
 def engine_notices(godot, command):
     """Ask the pinned engine for its license, its third-party components and their license texts."""
+    # The engine runs in a temporary folder, so a relative path must be resolved first.
+    engine = godot if Path(godot).name == godot else str(Path(godot).resolve())
     with tempfile.TemporaryDirectory(prefix="bglike-licenses-") as folder:
         temporary = Path(folder)
         script = temporary / "licenses.gd"
         script.write_text(ENGINE_SCRIPT, encoding="utf-8")
         output = temporary / ENGINE_FILE
-        command([godot, "--headless", "--script", str(script), "--", str(output)], temporary)
+        command([engine, "--headless", "--script", str(script), "--", str(output)], temporary)
         text = output.read_text(encoding="utf-8") if output.is_file() else ""
     if not text.endswith(END_MARKER + "\n"):
         raise ValueError("Incomplete Godot license notices")
