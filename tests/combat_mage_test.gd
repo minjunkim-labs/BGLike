@@ -107,6 +107,8 @@ func _run() -> void:
 	_test_fissure_cast()
 	_test_fissure_push()
 	await _test_fissure_revert()
+	_test_fissure_order()
+	await _test_fissure_shift()
 	_test_fissure_save()
 	_test_fissure_snapshot_round_trip()
 	_test_antlion_art_center()
@@ -1293,6 +1295,99 @@ func _test_ground_art_markers() -> void:
 	f.actions.status_clock.end_concentration(f.units[0], "test")
 	map.show_grounds(f.actions.get_grounds())
 	_check(map._fissure_art.is_empty() and not map.has_node("Fissure") and not map.has_node("FissureOutline"), "집중이 끝나면 구멍 표식이 사라짐")
+	map.free()
+
+
+## 칸 윗면 한 점(칸 단위, 가운데가 0)이 열리는 차례 0..255.
+func _turn_at(order: Image, right: float, down: float) -> int:
+	return order.get_pixel(clampi(int(32 + (right - down) * 32), 0, 63), clampi(int(16 + (right + down) * 16), 0, 31)).r8
+
+
+## 이어진 칸들은 가운데에서 끝으로 갈라지는 틈 하나다. 방향과 높이가 달라도 칸 경계에서 끊기지 않는다.
+func _test_fissure_order() -> void:
+	var f: Fixture = _fixture()
+	var grid: CombatGrid = f.actions.grid
+	grid.heights[Vector2i(6, 6)] = 2
+	for axis: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var center: Vector2i = Vector2i(5, 6)
+		var line: Array[Vector2i] = CombatGrounds.fissure_line(center, axis)
+		var orders: Array[Image] = []
+		for cell: Vector2i in line:
+			orders.append(CombatGroundArt.fissure_order(cell, line, grid))
+			_check(orders[-1].get_size() == CombatGroundArt.fissure_image(cell, line, grid, 1).get_size(), "차례 그림은 구멍 그림과 크기가 같음")
+			var hole: Image = CombatGroundArt.fissure_image(cell, line, grid, 1)
+			var early: int = 0
+			for y: int in range(hole.get_height()):
+				for x: int in range(hole.get_width()):
+					# 균열에서 먼 옆 꼭짓점의 테두리가 처음부터 떠 있으면 안 된다.
+					if hole.get_pixel(x, y).a > 0.0 and (x < 8 or x > 55) and orders[-1].get_pixel(x, y).r8 < CombatGroundArt.OPENING[0] * 255 - 1:
+						var end: Vector2 = Vector2((x + 0.5) / 64.0 + (y + 0.5) / 32.0 - 1.0, (y + 0.5) / 32.0 - (x + 0.5) / 64.0)
+						early += 1 if absf(end.dot(Vector2(axis.y, axis.x))) > 0.2 else 0
+			_check(early == 0, "%s 방향의 %s 칸에서 끝 테두리가 먼저 보이는 텍셀: %d" % [axis, cell, early])
+		var gap: int = 0
+		var outward: bool = true
+		for step: int in range(-4, 5):
+			var across: float = step / 10.0
+			var near: Vector2 = Vector2(axis) * 0.47 + Vector2(axis.y, axis.x) * across
+			var far: Vector2 = -Vector2(axis) * 0.47 + Vector2(axis.y, axis.x) * across
+			for index: int in range(2):
+				gap = maxi(gap, absi(_turn_at(orders[index], near.x, near.y) - _turn_at(orders[index + 1], far.x, far.y)))
+			outward = (outward and _turn_at(orders[0], far.x, far.y) > _turn_at(orders[0], near.x, near.y) - 26
+				and _turn_at(orders[2], near.x, near.y) > _turn_at(orders[2], far.x, far.y) - 26)
+		_check(gap <= 30, "%s 방향의 틈이 칸 경계에서 이어짐: %d" % [axis, gap])
+		var middle: int = 255
+		var ends: int = 255
+		for step: int in range(-20, 21):
+			var side: Vector2 = Vector2(axis.y, axis.x) * step / 50.0
+			middle = mini(middle, _turn_at(orders[1], side.x, side.y))
+			var tip: Vector2 = Vector2(axis) * 0.45 + side
+			ends = mini(ends, _turn_at(orders[2], tip.x, tip.y))
+		_check(outward and middle < CombatGroundArt.OPENING[0] * 255 and ends > middle + 30, "%s 방향은 가운데가 먼저 열림: %d, %d" % [axis, middle, ends])
+	# 가운데 칸이 막혀 끊어진 줄은 칸마다 따로 갈라진다.
+	var broken: Array[Vector2i] = [Vector2i(4, 6), Vector2i(6, 6)]
+	_check(CombatGroundArt.fissure_order(broken[0], broken, grid).get_data()
+		== CombatGroundArt.fissure_order(broken[0], [broken[0]] as Array[Vector2i], grid).get_data(), "끊어진 줄은 이어진 칸끼리만 틈 하나")
+	_check(CombatGroundArt.OPENING[-1] == 1.0 and CombatGroundArt.OPENING.size() == CombatHitEffects.SKILL_FRAME_COUNTS["fissure_open"]
+		and CombatGroundArt.CLOSING.size() == CombatHitEffects.SKILL_FRAME_COUNTS["fissure_close"], "다 열리면 바닥 그림과 같고, 단계 수는 효과 프레임 수와 같음")
+
+
+func _fissure_materials(nodes: Array[Node2D]) -> Array:
+	return nodes.filter(func(node: Node2D) -> bool: return node.has_node("Sprite")).map(
+		func(node: Node2D) -> Material: return (node.get_node("Sprite") as Sprite2D).material)
+
+
+## 열리는 동안 표식이 다시 만들어져도 이어지고, 닫힐 때는 규칙이 먼저 끝나고 그림이 잠깐 남았다가 사라진다.
+func _test_fissure_shift() -> void:
+	var f: Fixture = _fixture()
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	map.build_grid(f.actions.grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	f.actions.fissure_shifted.connect(map.shift_fissure)
+	f.actions.fissure(f.units[0], Vector2i(5, 6), Vector2i.RIGHT)
+	map.show_grounds(f.actions.get_grounds())
+	var opening: Array = _fissure_materials(map._ground_markers)
+	map.show_grounds(f.actions.get_grounds())
+	_check(opening.size() == 3 and _fissure_materials(map._ground_markers) == opening
+		and opening.all(func(material: ShaderMaterial) -> bool: return material.get_shader_parameter("progress") == CombatGroundArt.OPENING[0]),
+		"열리는 칸은 표식을 다시 만들어도 같은 재질로 이어짐")
+	var length: float = CombatGroundArt.OPENING.size() / CombatPresentation.fps(CombatHitEffects.EFFECT_FPS)
+	await create_timer(length + 0.1).timeout
+	_check(map._fissure_opening.is_empty() and opening.all(func(material: ShaderMaterial) -> bool:
+		return material.get_shader_parameter("progress") == 1.0), "다 열리면 구멍 그림 그대로")
+	map.show_grounds(f.actions.get_grounds())
+	_check(_fissure_materials(map._ground_markers).all(func(material: ShaderMaterial) -> bool:
+		return material.shader != CombatGroundArt.SHIFT), "다 열린 뒤의 표식은 보통 재질")
+	f.actions.status_clock.end_concentration(f.units[0], "test")
+	map.show_grounds(f.actions.get_grounds())
+	_check(f.actions.grid.pits.is_empty() and _fissure_materials(map._ground_markers).is_empty()
+		and _fissure_materials(map._fissure_closing).size() == 3, "규칙은 바로 닫히고 닫히는 그림만 남음")
+	await create_timer(length + 0.1).timeout
+	_check(map._fissure_closing.is_empty(), "닫히는 그림도 사라짐")
+	map.shift_fissure([Vector2i(5, 6)] as Array[Vector2i], true)
+	map._fissure_art[Vector2i(5, 6)] = CombatGroundArt.ANTLION_PIT
+	map.shift_fissure([Vector2i(5, 6)] as Array[Vector2i], false)
+	map.build_grid(f.actions.grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	_check(map._fissure_opening.is_empty() and map._fissure_closing.is_empty(), "맵을 새로 만들면 움직이던 그림을 치움")
 	map.free()
 
 

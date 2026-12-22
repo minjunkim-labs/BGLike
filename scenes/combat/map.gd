@@ -36,6 +36,10 @@ var _height_edges: Array[Node2D] = []
 var _grass_fringes: Array[Node2D] = []
 ## 갈라진 칸의 구멍 그림. 갈라진 칸이 그대로면 갱신마다 다시 그리지 않는다.
 var _fissure_art: Dictionary[Vector2i, Texture2D] = {}
+## 지금 열리고 있는 칸의 재질. 다 열리면 비운다. 표식이 다시 만들어져도 열리던 데서 이어진다.
+var _fissure_opening: Dictionary[Vector2i, ShaderMaterial] = {}
+## 규칙에서는 이미 닫혔고 그림만 닫히는 중인 구멍.
+var _fissure_closing: Array[Node2D] = []
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
@@ -163,6 +167,9 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	_threat_pool.clear()
 	show_threat([])
 	show_grounds([])
+	_fissure_opening.clear()
+	for marker: Node2D in _fissure_closing.duplicate():
+		marker.free()
 	show_floor_loot({})
 	show_props([])
 	clear_cover_line()
@@ -911,10 +918,45 @@ func _show_fissures(grounds: Array[CombatGrounds.Ground]) -> void:
 		for cell: Vector2i in cells:
 			_fissure_art[cell] = ImageTexture.create_from_image(CombatGroundArt.fissure_image(cell, cells, grid, art_act))
 	for cell: Vector2i in cells:
-		var sprite: Sprite2D = _add_ground_sprite("Fissure", cell, _fissure_art[cell])
-		sprite.centered = false
-		sprite.position -= Vector2(tile_set.tile_size) / 2.0
+		var sprite: Sprite2D = _add_fissure_sprite(cell, _fissure_art[cell])
+		if _fissure_opening.has(cell):
+			sprite.material = _fissure_opening[cell]
 		_outline_hidden_fissure(cell, cells)
+
+
+## 갈라진 대지가 열리거나 닫히는 모습. 이어진 칸들이 틈 하나로 움직인다. 표시만 하고 전투 진행은 기다리지 않는다.
+## 장판 표시를 고치기 전에 부른다. 열릴 때는 그 뒤에 만들 표식에 재질을 씌우고, 닫힐 때는 곧 사라질 그림을 이어받는다.
+func shift_fissure(cells: Array[Vector2i], opened: bool) -> void:
+	for cell: Vector2i in cells:
+		var material: ShaderMaterial = CombatGroundArt.fissure_shift(cell, cells, grid)
+		if opened:
+			_fissure_opening[cell] = material
+			_play_fissure(self, material, CombatGroundArt.OPENING).tween_callback(func() -> void:
+				if _fissure_opening.get(cell) == material:
+					_fissure_opening.erase(cell))
+		elif _fissure_art.has(cell):
+			_add_fissure_sprite(cell, _fissure_art[cell]).material = material
+			var marker: Node2D = _ground_markers.pop_back()
+			_fissure_closing.append(marker)
+			marker.tree_exiting.connect(func() -> void: _fissure_closing.erase(marker))
+			_play_fissure(marker, material, CombatGroundArt.CLOSING).tween_callback(marker.queue_free)
+
+
+## 단계마다 벌어진 정도를 바꾼다. 스킬 효과와 같은 프레임 수와 빠르기라 흙덩이·빛과 함께 움직인다.
+func _play_fissure(owner_node: Node, material: ShaderMaterial, steps: Array[float]) -> Tween:
+	var show_step: Callable = func(at: float) -> void:
+		material.set_shader_parameter("progress", steps[mini(int(at), steps.size() - 1)])
+	show_step.call(0.0)
+	var tween: Tween = owner_node.create_tween()
+	tween.tween_method(show_step, 0.0, float(steps.size()), steps.size() / CombatPresentation.fps(CombatHitEffects.EFFECT_FPS))
+	return tween
+
+
+func _add_fissure_sprite(cell: Vector2i, texture: Texture2D) -> Sprite2D:
+	var sprite: Sprite2D = _add_ground_sprite("Fissure", cell, texture)
+	sprite.centered = false
+	sprite.position -= Vector2(tile_set.tile_size) / 2.0
+	return sprite
 
 
 ## 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.

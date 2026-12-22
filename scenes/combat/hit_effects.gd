@@ -166,9 +166,10 @@ func play_land(at: Vector2) -> void:
 	_spawn("land", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
-## 갈라진 대지가 열리거나 닫히는 칸 하나. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출).
-func play_fissure(at: Vector2, opened: bool) -> void:
-	_spawn("fissure_open" if opened else "fissure_close", at + (UNIT_EFFECT_CENTER - FISSURE_ANCHOR) * EFFECT_SCALE, false)
+## 갈라진 대지가 열리거나 닫히는 칸 하나의 빛과 흙덩이. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출). 틈은 CombatMap.shift_fissure가 그린다.
+## 그림은 화면 오른쪽 아래로 이어지는 줄 기준이고, 왼쪽 아래로 이어지면 뒤집는다.
+func play_fissure(at: Vector2, opened: bool, flip: bool = false) -> void:
+	_spawn("fissure_open" if opened else "fissure_close", at + (UNIT_EFFECT_CENTER - FISSURE_ANCHOR) * EFFECT_SCALE, flip)
 
 
 ## 전투 불능. 유닛 그림을 복제한 잔상이 번쩍인 뒤 가라앉으며 사라지고, 발치에서 down 폭발이 한 번 재생된다.
