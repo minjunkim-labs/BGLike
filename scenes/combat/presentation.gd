@@ -597,3 +597,4 @@ func show_reaction(unit: CombatUnit, kind: String) -> void:
 		duration(REACTION_TIME - REACTION_POP_TIME - REACTION_FADE_TIME))
 	tween.tween_property(icon, "modulate:a", 0.0, duration(REACTION_FADE_TIME))
 	tween.tween_callback(icon.queue_free)
+	icon.set_meta("reaction_tween", tween)

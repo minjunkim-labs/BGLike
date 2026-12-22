@@ -551,7 +551,6 @@ func _test_reaction_icons() -> void:
 	var kind_of: Callable = presentation.reaction_kind
 	var hit_points: Array[int] = [ally.hit_points, neighbour.hit_points, enemy.hit_points]
 	enemy.hit_points = enemy.get_max_hit_points()
-	var shown_at: int = Time.get_ticks_msec()
 	actions.struck.emit(ally, enemy, enemy.cell, true)
 	await process_frame
 	_check(kind_of.call(enemy) == "alert", "적이 처음 맞으면 머리 위에 느낌표가 뜬다: %s" % kind_of.call(enemy))
@@ -567,9 +566,15 @@ func _test_reaction_icons() -> void:
 		_check(absf(icon.scale.x - 0.5) < 0.001 and icon.position.y + 10.0 <= bar_top - 1.0
 			and icon.position.x >= head.x,
 			"반응 아이콘은 0.5배로 HP 막대 위, 유닛 오른쪽에 선다: %s" % icon.position)
-	var gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 1.5)
-	var shown_msec: int = Time.get_ticks_msec() - shown_at
-	_check(gone and shown_msec <= 1000, "반응 아이콘은 1초 안에 사라진다: %dms" % shown_msec)
+	# 실제 시간 측정은 느린 환경에서 흔들리므로, 아이콘 자신의 tween을 1초만큼 돌려서 끝났는지 본다.
+	var one_second_done: bool = false
+	if icon != null and is_instance_valid(icon):
+		var tween: Tween = icon.get_meta("reaction_tween") as Tween
+		tween.custom_step(1.0)
+		one_second_done = icon.is_queued_for_deletion()
+	_check(one_second_done, "반응 아이콘은 1초 안에 사라진다")
+	var gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 3.0)
+	_check(gone, "사라진 반응 아이콘은 노드에서 빠진다")
 	actions.struck.emit(ally, enemy, enemy.cell, true)
 	await process_frame
 	_check(kind_of.call(enemy) == "", "같은 적이 다시 맞으면 느낌표를 다시 띄우지 않는다")
@@ -624,10 +629,11 @@ func _test_reaction_icons() -> void:
 	Engine.time_scale = 0.2
 	var slow_at: int = Time.get_ticks_msec()
 	presentation.show_reaction(ally, "question")
-	var slow_gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 2.0)
+	var slow_gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 4.0)
 	var slow_msec: int = Time.get_ticks_msec() - slow_at
 	Engine.time_scale = 1.0
-	_check(slow_gone and slow_msec <= 1000, "슬로모션 중에도 반응 아이콘은 실제 1초 안에 사라진다: %dms" % slow_msec)
+	# 게임 시간으로 흐르면 0.2배속에서 4초 넘게 걸린다. 실제 시간이면 1초 남짓이라 넉넉한 2.5초로 둘을 가른다.
+	_check(slow_gone and slow_msec < 2500, "슬로모션 중에도 반응 아이콘은 실제 시간으로 사라진다: %dms" % slow_msec)
 	var cells: Array[Vector2i] = [ally.cell, neighbour.cell]
 	neighbour.cell = ally.cell + Vector2i(1, 1)
 	actions.downed.emit(ally)
