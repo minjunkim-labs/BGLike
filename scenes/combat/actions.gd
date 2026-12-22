@@ -1119,11 +1119,12 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	var ground_cells: Array[Vector2i] = []
 	if not actor.is_ally:
 		ground_cells = grounds.hazard_cells_for(actor)
-	var path: Array[Vector2i] = grid.path_to(actor, destination, ground_cells)
 	busy = true
 	actor.moving_shot_ready = false
 	changed.emit()
+	# 장판을 피하는 우회는 남은 이동력까지 길어질 수 있어, 개미지옥이 이동력을 줄인 뒤에 경로를 정한다.
 	_sink_in_antlion(actor)
+	var path: Array[Vector2i] = grid.path_to(actor, destination, ground_cells)
 	var moved: int = 0
 	for index: int in range(path.size()):
 		var step: Vector2i = path[index]
