@@ -241,7 +241,8 @@ func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: b
 		return
 	if not hit and attacker != null:
 		show_reaction(attacker, "question")
-	elif first_strike and target.hit_points > 0:
+	elif first_strike and target.hit_points > 0 and reaction_kind(target) != "sweat":
+		# 같은 일격으로 HP가 낮아져 방금 땀방울이 떴으면 그쪽을 남긴다.
 		show_reaction(target, "alert")
 	if not hit:
 		_sounds.play(&"miss")
@@ -547,6 +548,14 @@ static func reaction_texture(kind: String) -> Texture2D:
 	return _reaction_textures[kind]
 
 
+## unit 위에 지금 떠 있는 반응 아이콘 종류. 없으면 빈 문자열이다.
+func reaction_kind(unit: CombatUnit) -> String:
+	for icon: Sprite2D in reaction_icons():
+		if icon.get_meta("reaction_unit") == unit.get_instance_id():
+			return str(icon.get_meta("reaction_kind"))
+	return ""
+
+
 func reaction_icons() -> Array[Sprite2D]:
 	var icons: Array[Sprite2D] = []
 	for child: Node in get_children():
@@ -563,7 +572,7 @@ func show_reaction(unit: CombatUnit, kind: String) -> void:
 	for old: Sprite2D in reaction_icons():
 		if old.get_meta("reaction_unit") == unit.get_instance_id():
 			old.free()
-	var icon := Sprite2D.new()
+	var icon: Sprite2D = Sprite2D.new()
 	icon.name = "Reaction"
 	icon.texture = reaction_texture(kind)
 	icon.centered = false
@@ -580,7 +589,8 @@ func show_reaction(unit: CombatUnit, kind: String) -> void:
 	# 꼬리 끝(왼쪽 아래)을 기준으로 작게 시작해 커지고, 살짝 떠오른 뒤 사라진다.
 	icon.scale = Vector2.ONE * 0.25
 	icon.position = corner - Vector2(0, size.y * 0.5)
-	var tween: Tween = icon.create_tween()
+	# 실제 시간으로 흐르게 해서 마지막 일격 슬로모션 중에도 1초 안에 사라진다.
+	var tween: Tween = icon.create_tween().set_ignore_time_scale(true)
 	tween.tween_property(icon, "scale", Vector2.ONE * 0.5, duration(REACTION_POP_TIME))
 	tween.parallel().tween_property(icon, "position", rest, duration(REACTION_POP_TIME))
 	tween.tween_property(icon, "position", rest - Vector2(0, REACTION_RISE),

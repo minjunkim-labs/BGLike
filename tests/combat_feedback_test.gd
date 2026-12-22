@@ -33,7 +33,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	create_timer(180.0 if manual else 45.0, true, false, true).timeout.connect(func() -> void:
+	create_timer(180.0 if manual else 90.0, true, false, true).timeout.connect(func() -> void:
 		if not finished:
 			push_error("Combat feedback watchdog expired")
 			quit(1))
@@ -548,13 +548,10 @@ func _test_reaction_icons() -> void:
 	var neighbour: CombatUnit = units[1]
 	var enemy: CombatUnit = units[2]
 	presentation.clear_feedback()
-	var kind_of: Callable = func(unit: CombatUnit) -> String:
-		for icon: Sprite2D in presentation.reaction_icons():
-			if icon.get_meta("reaction_unit") == unit.get_instance_id():
-				return str(icon.get_meta("reaction_kind"))
-		return ""
+	var kind_of: Callable = presentation.reaction_kind
 	var hit_points: Array[int] = [ally.hit_points, neighbour.hit_points, enemy.hit_points]
 	enemy.hit_points = enemy.get_max_hit_points()
+	var shown_at: int = Time.get_ticks_msec()
 	actions.struck.emit(ally, enemy, enemy.cell, true)
 	await process_frame
 	_check(kind_of.call(enemy) == "alert", "적이 처음 맞으면 머리 위에 느낌표가 뜬다: %s" % kind_of.call(enemy))
@@ -571,7 +568,8 @@ func _test_reaction_icons() -> void:
 			and icon.position.x >= head.x,
 			"반응 아이콘은 0.5배로 HP 막대 위, 유닛 오른쪽에 선다: %s" % icon.position)
 	var gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 1.5)
-	_check(gone and CombatPresentation.duration(CombatPresentation.REACTION_TIME) < 1.0, "반응 아이콘은 1초 안에 사라진다")
+	var shown_msec: int = Time.get_ticks_msec() - shown_at
+	_check(gone and shown_msec <= 1000, "반응 아이콘은 1초 안에 사라진다: %dms" % shown_msec)
 	actions.struck.emit(ally, enemy, enemy.cell, true)
 	await process_frame
 	_check(kind_of.call(enemy) == "", "같은 적이 다시 맞으면 느낌표를 다시 띄우지 않는다")
@@ -595,6 +593,41 @@ func _test_reaction_icons() -> void:
 	_check(kind_of.call(neighbour) == "sweat", "회복으로 올라갔다가 다시 낮아지면 땀방울이 다시 뜬다")
 	for old: Sprite2D in presentation.reaction_icons():
 		old.free()
+	# 처음 맞은 일격으로 HP가 낮아지면 느낌표 대신 땀방울을 남긴다(damaged가 struck보다 먼저 온다).
+	presentation.clear_feedback()
+	enemy.hit_points = 1
+	var fresh: CombatUnit = neighbour
+	fresh.is_ally = false
+	fresh.hit_points = 1
+	actions.damaged.emit(fresh)
+	actions.struck.emit(ally, fresh, fresh.cell, true)
+	await process_frame
+	_check(kind_of.call(fresh) == "sweat", "첫 일격으로 HP가 낮아지면 땀방울이 남는다: %s" % kind_of.call(fresh))
+	fresh.is_ally = true
+	presentation.clear_feedback()
+	# 상태 아이콘이 있으면 그 줄 위로 올린다.
+	# 아이콘은 꼬리 모서리(corner)에서 세로 절반 위(position = corner - (0, 5))에서 커지기 시작한다.
+	presentation.show_reaction(ally, "alert")
+	var plain_corner: float = presentation.reaction_icons()[0].position.y + 5.0
+	var effects_before: Array[CombatUnit.StatusEffect] = ally.status_effects.duplicate()
+	ally.status_effects.append(CombatUnit.StatusEffect.new("burn", enemy, 2, 10))
+	presentation.show_reaction(ally, "alert")
+	var raised: Sprite2D = presentation.reaction_icons()[0]
+	var raised_corner: Vector2 = presentation.get_global_transform_with_canvas() * (raised.position + Vector2(0, 5))
+	var status_top: float = ally.get_status_area(0.0).position.y
+	ally.status_effects = effects_before
+	_check(presentation.reaction_icons().size() == 1 and raised.position.y + 5.0 < plain_corner
+		and raised_corner.y <= status_top,
+		"상태 아이콘이 있으면 반응 아이콘을 그 줄 위로 올린다: %s / %s" % [raised_corner.y, status_top])
+	presentation.clear_feedback()
+	# 마지막 일격 슬로모션 중에도 실제 1초 안에 사라진다.
+	Engine.time_scale = 0.2
+	var slow_at: int = Time.get_ticks_msec()
+	presentation.show_reaction(ally, "question")
+	var slow_gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 2.0)
+	var slow_msec: int = Time.get_ticks_msec() - slow_at
+	Engine.time_scale = 1.0
+	_check(slow_gone and slow_msec <= 1000, "슬로모션 중에도 반응 아이콘은 실제 1초 안에 사라진다: %dms" % slow_msec)
 	var cells: Array[Vector2i] = [ally.cell, neighbour.cell]
 	neighbour.cell = ally.cell + Vector2i(1, 1)
 	actions.downed.emit(ally)
