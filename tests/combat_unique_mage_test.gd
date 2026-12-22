@@ -325,6 +325,9 @@ func _test_44_49_52_battle_flow() -> void:
 	battle._give_up()
 	battle._restart()
 	_check(mage.shield_points == 0 and battle.waiting_for_start, "전멸 재시작 직후에는 방어막이 없다")
+	# 재시작은 턴 순서를 새로 굴린다. 마지막에 쓰러지는 적이 첫 턴 묶음에 있으면 턴이 넘어가며
+	# 승리 보상까지 굴려 준비한 주사위가 모자란다.
+	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
 	battle.actions.dice = ScriptedDice.new([20], [20])
 	battle.start_battle()
 	_check(mage.shield_points == 20, "다시 시작한 전투는 다시 굴린다")
