@@ -42,7 +42,6 @@ static var _art_images: Dictionary[Texture2D, Image] = {}
 const ROCK_MOVE_TIME: float = 0.14
 const ROCK_TILT_TIME: float = 0.07
 const ROCK_SHAKE_TIME: float = 0.035
-const IMPACT_FADE_TIME: float = 0.3
 ## 맵 바깥 색(project.godot default_clear_color, #961).
 const OUTER_COLOR: Color = Color("0d0f14")
 ## 발밑 칸 표시의 색·채움 알파와 나타남의 기본 시간(초). 시간은 쓸 때 전체 속도 계수로 늘린다(#516 1절).
@@ -364,18 +363,24 @@ func prop_impact(cell: Vector2i, broken: bool) -> void:
 	effect.position = map_to_local(cell)
 	effect.z_index = 2
 	var center: Vector2 = map_to_surface(cell) - effect.position
-	effect.draw.connect(func() -> void:
-		var color: Color = Color("d8bc85") if broken else Color("f4cf69")
-		effect.draw_arc(center, 6.0, 0, TAU, 16, color, 1.0)
-		if broken:
-			for offset: Vector2 in [Vector2(-5, -4), Vector2(5, -3), Vector2(-3, 2), Vector2(4, 3)]:
-				effect.draw_line(center + offset, center + offset * 1.7, color, 1.5))
+	# 상자는 나무, 바위·바위벽은 돌 파편(#1047). 부서진 오브젝트도 표시는 아직 남아 있어 종류를 읽는다.
+	var kind: String = "rock"
+	for marker: Node2D in _prop_markers:
+		var prop: CombatGrid.Prop = marker.get_meta("prop", null) as CombatGrid.Prop
+		if prop != null and prop.cell == cell:
+			kind = prop.kind
+	var folder: String = "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"]
+	var debris: AnimatedSprite2D = AnimatedSprite2D.new()
+	debris.sprite_frames = CombatHitEffects.effect_frames(folder)
+	debris.material = CombatHitEffects.PIXEL_ART
+	debris.scale = Vector2.ONE * CombatHitEffects.EFFECT_SCALE
+	debris.position = center + (CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR) * CombatHitEffects.EFFECT_SCALE
+	effect.add_child(debris)
 	add_child(effect)
 	_prop_effects.append(effect)
 	effect.tree_exiting.connect(func() -> void: _prop_effects.erase(effect))
-	var tween: Tween = effect.create_tween()
-	tween.tween_property(effect, "modulate:a", 0.0, CombatPresentation.duration(IMPACT_FADE_TIME))
-	tween.tween_callback(effect.queue_free)
+	debris.animation_finished.connect(effect.queue_free)
+	debris.play(&"play")
 
 
 ## point가 cell 윗면 마름모 안인지. 바닥 타일이 없는 칸(낭떠러지)도 계산한다.
