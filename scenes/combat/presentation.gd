@@ -20,6 +20,21 @@ const LOB_FLIGHT_TIME: float = 0.3
 const MELEE_ATTACK_TIME: float = 1.0 / 6.0
 const FEEDBACK_RISE: float = 12.0
 const FEEDBACK_NEAR: float = 40.0
+## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
+const REACTION_ICON_DIR: String = "res://scenes/combat/art/icons/reactions/"
+const REACTION_ICONS: Array[String] = ["alert", "shock", "question", "sweat"]
+## 기본 시간(초). 전체 속도 계수로 늘어나도 1초 안에 사라진다.
+const REACTION_TIME: float = 0.6
+const REACTION_POP_TIME: float = 0.06
+const REACTION_FADE_TIME: float = 0.15
+const REACTION_RISE: float = 2.0
+## 아이콘 왼쪽 아래 모서리(말풍선 꼬리 쪽)는 유닛 중심 오른쪽에 둔다. 높이는 HP 막대(get_status_label_y() + 4) 위 1px이고,
+## 상태 아이콘이 있으면 그 줄(get_status_label_y() - 5) 위 1px이다. 머리에 붙여야 뒤 칸 유닛과 덜 겹친다.
+const REACTION_ANCHOR_X: float = 4.0
+const REACTION_BAR_GAP_Y: float = -3.0
+const REACTION_STATUS_GAP_Y: float = 6.0
+## HP가 최대의 이 비율 이하로 처음 내려가면 땀방울을 띄운다.
+const LOW_HIT_POINT_RATIO: float = 0.3
 ## 보스 이름표 색(#1044). 유닛 팔레트의 밝은 노랑 #FFE59A.
 const NAMEPLATE_COLOR: Color = Color("ffe59a")
 
@@ -45,6 +60,11 @@ var _callbacks: HostCallbacks = HostCallbacks.new()
 var _phalanx_on: Dictionary[int, bool] = {}
 ## false면 다음 refresh_phalanx()가 팝업 없이 지금 상태만 기록한다. 스테이지를 새로 만들 때 false가 된다.
 var _phalanx_seeded: bool = false
+## 이번 스테이지에서 이미 처음 맞은 적, 지금 HP가 낮아 땀방울을 띄운 유닛의 instance id(#1043).
+## 이어하기 재실행에서도 기록해서 재실행이 끝난 뒤 같은 반응을 다시 띄우지 않는다.
+var _struck_enemies: Dictionary[int, bool] = {}
+var _low_units: Dictionary[int, bool] = {}
+static var _reaction_textures: Dictionary[String, Texture2D] = {}
 
 
 ## 기본 시간(초)을 전체 속도로 늘린 값.
@@ -117,6 +137,8 @@ func _on_feedback(unit: CombatUnit, text: String) -> void:
 
 
 func _on_healed(unit: CombatUnit, amount: int) -> void:
+	if not _is_low(unit):
+		_low_units.erase(unit.get_instance_id())
 	if _is_muted():
 		return
 	show_feedback(unit, str(amount), _hud.feedback_obstacles(), CombatUnit.HEAL_COLOR)
@@ -125,9 +147,16 @@ func _on_healed(unit: CombatUnit, amount: int) -> void:
 
 
 func _on_damaged(target: Object) -> void:
+	var unit: CombatUnit = target as CombatUnit
+	var newly_low: bool = (unit != null and unit.hit_points > 0 and _is_low(unit)
+		and not _low_units.has(unit.get_instance_id()))
+	if newly_low:
+		_low_units[unit.get_instance_id()] = true
 	if _is_muted():
 		return
 	_sounds.play_hit(target)
+	if newly_low:
+		show_reaction(unit, "sweat")
 
 
 func _on_critical_hit(_target: CombatUnit) -> void:
@@ -140,6 +169,11 @@ func _on_critical_hit(_target: CombatUnit) -> void:
 func _on_downed(unit: CombatUnit) -> void:
 	if _is_muted():
 		return
+	# 바로 옆(8칸)에 선 같은 편 유닛이 놀란다.
+	for other: CombatUnit in _units():
+		if (other != unit and other.is_ally == unit.is_ally and other.hit_points > 0
+				and maxi(absi(other.cell.x - unit.cell.x), absi(other.cell.y - unit.cell.y)) == 1):
+			show_reaction(other, "shock")
 	_sounds.play(&"downed")
 	_hit_effects.play_down(unit, _map.map_to_surface(unit.cell))
 	_hit_effects.shake(CombatHitEffects.SHAKE_DOWN)
@@ -201,8 +235,17 @@ func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
 
 ## 타격 섬광·히트스톱·빗나감 잔상(#559). 이어하기 재실행에서는 피해 팝업·피격음처럼 생략한다.
 func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: bool) -> void:
+	var first_strike: bool = (hit and target != null and not target.is_ally
+		and not _struck_enemies.has(target.get_instance_id()))
+	if first_strike:
+		_struck_enemies[target.get_instance_id()] = true
 	if _is_muted():
 		return
+	if not hit and attacker != null:
+		show_reaction(attacker, "question")
+	elif first_strike and target.hit_points > 0 and reaction_kind(target) != "sweat":
+		# 같은 일격으로 HP가 낮아져 방금 땀방울이 떴으면 그쪽을 남긴다.
+		show_reaction(target, "alert")
 	if not hit:
 		_sounds.play(&"miss")
 		_hit_effects.play_miss(attacker, target)
@@ -350,6 +393,10 @@ func feedback_popups() -> Array[Label]:
 func clear_feedback() -> void:
 	for popup: Label in feedback_popups():
 		popup.free()
+	for icon: Sprite2D in reaction_icons():
+		icon.free()
+	_struck_enemies.clear()
+	_low_units.clear()
 	var plate: Node = get_node_or_null("Nameplate")
 	if plate != null:
 		plate.free()
@@ -520,3 +567,65 @@ func _closest_free_spot(candidates: Array[Vector2], target: Vector2, popup_size:
 			best = candidate
 			distance = candidate_distance
 	return best
+
+
+func _is_low(unit: CombatUnit) -> bool:
+	return unit.hit_points <= floori(unit.get_max_hit_points() * LOW_HIT_POINT_RATIO)
+
+
+static func reaction_texture(kind: String) -> Texture2D:
+	if not _reaction_textures.has(kind):
+		_reaction_textures[kind] = load("%s%s.png" % [REACTION_ICON_DIR, kind]) as Texture2D
+	return _reaction_textures[kind]
+
+
+## unit 위에 지금 떠 있는 반응 아이콘 종류. 없으면 빈 문자열이다.
+func reaction_kind(unit: CombatUnit) -> String:
+	for icon: Sprite2D in reaction_icons():
+		if icon.get_meta("reaction_unit") == unit.get_instance_id():
+			return str(icon.get_meta("reaction_kind"))
+	return ""
+
+
+func reaction_icons() -> Array[Sprite2D]:
+	var icons: Array[Sprite2D] = []
+	for child: Node in get_children():
+		if child is Sprite2D and child.has_meta("reaction_unit"):
+			icons.append(child as Sprite2D)
+	return icons
+
+
+## 유닛 머리 위 오른쪽에 반응 아이콘(REACTION_ICONS)을 잠깐 띄운다(#1043). 한 유닛에는 하나만 두고 새것으로 바꾼다.
+## 이어하기 재실행과 적 턴 빠르게 보기(Engine.time_scale > 1)에서는 띄우지 않는다.
+func show_reaction(unit: CombatUnit, kind: String) -> void:
+	if _is_muted() or Engine.time_scale > 1.0 or not is_instance_valid(unit):
+		return
+	for old: Sprite2D in reaction_icons():
+		if old.get_meta("reaction_unit") == unit.get_instance_id():
+			old.free()
+	var icon: Sprite2D = Sprite2D.new()
+	icon.name = "Reaction"
+	icon.texture = reaction_texture(kind)
+	icon.centered = false
+	icon.material = CombatHitEffects.PIXEL_ART
+	icon.z_index = 9
+	icon.set_meta("reaction_unit", unit.get_instance_id())
+	icon.set_meta("reaction_kind", kind)
+	add_child(icon)
+	var size: Vector2 = icon.texture.get_size() * 0.5
+	var gap: float = REACTION_BAR_GAP_Y if unit.get_status_icons().is_empty() else REACTION_STATUS_GAP_Y
+	var corner: Vector2 = to_local(unit.to_global(
+		Vector2(REACTION_ANCHOR_X, unit.floor_offset_y + unit.get_status_label_y() - gap)))
+	var rest: Vector2 = (corner - Vector2(0, size.y)).round()
+	# 꼬리 끝(왼쪽 아래)을 기준으로 작게 시작해 커지고, 살짝 떠오른 뒤 사라진다.
+	icon.scale = Vector2.ONE * 0.25
+	icon.position = corner - Vector2(0, size.y * 0.5)
+	# 실제 시간으로 흐르게 해서 마지막 일격 슬로모션 중에도 1초 안에 사라진다.
+	var tween: Tween = icon.create_tween().set_ignore_time_scale(true)
+	tween.tween_property(icon, "scale", Vector2.ONE * 0.5, duration(REACTION_POP_TIME))
+	tween.parallel().tween_property(icon, "position", rest, duration(REACTION_POP_TIME))
+	tween.tween_property(icon, "position", rest - Vector2(0, REACTION_RISE),
+		duration(REACTION_TIME - REACTION_POP_TIME - REACTION_FADE_TIME))
+	tween.tween_property(icon, "modulate:a", 0.0, duration(REACTION_FADE_TIME))
+	tween.tween_callback(icon.queue_free)
+	icon.set_meta("reaction_tween", tween)

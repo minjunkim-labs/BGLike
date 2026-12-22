@@ -1,0 +1,25 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1043",
+  "generator": {
+    "tool": "draw_reaction_icons.py",
+    "mode": "hand-placed pixel maps stamped by code with colors from the 32-colour unit palette; no generative image model, no input image, no external icon pack",
+    "date": "2026-12-22",
+    "command": "python3 scenes/combat/art/sources/icons/draw_reaction_icons.py scenes/combat/art/icons/reactions"
+  },
+  "spec": {
+    "canvas": [20, 20],
+    "display_scale": 0.5,
+    "logical_size": [10, 10],
+    "outline": "1 px of #090B0E on every empty 4-neighbour of the shape",
+    "light": "upper left",
+    "alpha": "0 or 255 only",
+    "background": "transparent",
+    "filter": "nearest; drawn at the final size, no resampling"
+  },
+  "icons": [
+    {"id": "alert", "shape": "exclamation mark in a speech bubble", "shown_when": "an enemy is hit for the first time in the stage", "palette": ["090b0e", "f2e9d8", "e2d0a0", "7a3040", "be5a64"]},
+    {"id": "shock", "shape": "two exclamation marks in a speech bubble", "shown_when": "a unit on the same side next to it (8 neighbours) is downed", "palette": ["090b0e", "f2e9d8", "e2d0a0", "7a3040", "be5a64"]},
+    {"id": "question", "shape": "question mark in a speech bubble", "shown_when": "over the attacker when an attack misses", "palette": ["090b0e", "f2e9d8", "e2d0a0", "44478e", "7270c8"]},
+    {"id": "sweat", "shape": "bare sweat drop", "shown_when": "hit points first fall to 30% of the maximum or lower (again after healing above it)", "palette": ["090b0e", "488084", "6fb0a8", "9ef0e6"]}
+  ]
+}
