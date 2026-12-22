@@ -156,6 +156,7 @@ func _run() -> void:
 	await _test_keystone_from_skill_bar()
 	await _test_advice_follows_the_board()
 	await _test_second_ally_line()
+	await _test_second_ally_line_after_enemies()
 	await _test_step_that_cannot_be_done_waits()
 	await _test_skip()
 	await _test_enemy_first()
@@ -296,6 +297,32 @@ func _test_second_ally_line() -> void:
 	_check(_text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % _units[1].get_short_name(),
 		"다음 아군 턴의 저장을 이어하면 차례 안내가 나옴: " + _text())
 	await _close()
+
+
+## 두 아군 사이에 적 턴이 끼거나 먼저 한 아군이 쓰러져도 다음 아군에게 차례 안내가 나온다.
+func _test_second_ally_line_after_enemies() -> void:
+	for downed: bool in [false, true]:
+		_reset_settings()
+		await _open(WARRIOR, MAGE)
+		var order: Array[CombatUnit] = _units.duplicate()
+		order.erase(_units[1])
+		order.append(_units[1])
+		ScriptedDice.arrange_turns(_turns, _units, order)
+		_battle.call("_update_turn_ui")
+		await _start()
+		for step: String in TutorialContent.STEPS:
+			await _follow_step()
+		_check(not _turns.current_unit.is_ally and _text().is_empty(), "사이의 적 턴에는 안내 없음")
+		if downed:
+			_units[0].hit_points = 0
+			_actions.incapacitate(_units[0])
+		while not _turns.current_unit.is_ally:
+			_turns.end_turn()
+		await process_frame
+		_check(_turns.round_number == 1 and _turns.current_unit == _units[1]
+			and _text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % _units[1].get_short_name(),
+			"적 턴 뒤 다음 아군에게 차례 안내(먼저 한 아군 쓰러짐 %s): %s" % [downed, _text()])
+		await _close()
 
 
 ## 지금 할 수 없는 단계는 건너뛰고, 할 수 있는 턴에 다시 보인다.
