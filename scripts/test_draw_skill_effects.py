@@ -15,12 +15,14 @@ RECORD = ROOT / "scenes/combat/art/sources/effects/skill_effect_generation.json"
 COMMITTED = ROOT / "scenes/combat/art/effects"
 # folder -> (frame count, (width, height))
 EFFECTS = {
-    "shield": (4, (64, 64)),
-    "heal": (4, (64, 64)),
-    "buff": (4, (64, 64)),
-    "sweep_front": (3, (128, 64)),
-    "sweep_back": (3, (128, 64)),
+    "shield": (8, (64, 64)),
+    "heal": (8, (64, 64)),
+    "buff": (8, (64, 64)),
+    "sweep_front": (6, (128, 64)),
+    "sweep_back": (6, (128, 64)),
 }
+# glow folder -> frame count (#967): one colour, soft alpha, drawn with additive blending
+GLOWS = {"%s_glow" % folder: count for folder, (count, _) in EFFECTS.items()}
 MARGIN = 2
 
 
@@ -33,11 +35,11 @@ def names(count):
 
 
 class DrawSkillEffectsTest(unittest.TestCase):
-    def test_writes_exactly_the_five_effect_folders_with_their_frames(self):
+    def test_writes_exactly_the_effect_and_glow_folders_with_their_frames(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
-            self.assertEqual(sorted(path.name for path in Path(output).iterdir()), sorted(EFFECTS))
-            for folder, (count, _) in EFFECTS.items():
+            self.assertEqual(sorted(path.name for path in Path(output).iterdir()), sorted([*EFFECTS, *GLOWS]))
+            for folder, count in [*((folder, count) for folder, (count, _) in EFFECTS.items()), *GLOWS.items()]:
                 found = sorted(path.name for path in (Path(output) / folder).iterdir())
                 self.assertEqual(found, names(count), folder)
 
@@ -90,7 +92,7 @@ class DrawSkillEffectsTest(unittest.TestCase):
     def test_committed_pngs_equal_the_script_output(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
-            for folder, (count, _) in EFFECTS.items():
+            for folder, count in [*((folder, count) for folder, (count, _) in EFFECTS.items()), *GLOWS.items()]:
                 for name in names(count):
                     committed = COMMITTED / folder / name
                     self.assertTrue(committed.exists(), (folder, name))
