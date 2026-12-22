@@ -361,6 +361,46 @@ func restore_faded() -> void:
 	_faded.clear()
 
 
+## 유닛을 cell까지 옮기는 연출을 tween에 더한다. 도착하면 부른 쪽이 place_unit()으로 도착 칸에 맞춘다.
+## 옮기는 동안 깊이 정렬 기준점을 앞 칸에 두고 그림만 옮겨서, 앞 칸의 바닥이 발을 가리지 않게 한다.
+func slide_unit(tween: Tween, unit: CombatUnit, cell: Vector2i, time: float) -> void:
+	var destination: Vector2 = map_to_local(cell)
+	var offset: float = map_to_surface(cell).y - destination.y
+	var depth: float = destination.y
+	if _is_path_open(unit, destination, offset):
+		depth = maxf(unit.position.y, destination.y)
+		unit.floor_offset_y += unit.position.y - depth
+		unit.position.y = depth
+	tween.tween_property(unit, "position", Vector2(destination.x, depth), time)
+	tween.tween_property(unit, "floor_offset_y", destination.y + offset - depth, time)
+
+
+func place_unit(unit: CombatUnit, cell: Vector2i) -> void:
+	unit.position = map_to_local(cell)
+	unit.floor_offset_y = map_to_surface(cell).y - unit.position.y
+
+
+## 두 칸 가운데 뒤 칸에 선 유닛을 앞에서 가리는 높은 칸이나 사물·장식이 없는지. 있으면 옮기는 동안에도 그것이 유닛을 가려야 한다.
+func _is_path_open(unit: CombatUnit, destination: Vector2, offset: float) -> bool:
+	var from: Vector2 = unit.position
+	var back: Vector2 = destination if destination.y < from.y else from
+	var back_offset: float = offset if destination.y < from.y else unit.floor_offset_y
+	var front_y: float = maxf(from.y, destination.y)
+	# 유닛 그림과 칸은 폭이 같아서, 지나는 길에서 가로로 한 칸 폭 안에 있는 것만 겹친다.
+	var reach: Rect2 = Rect2(minf(from.x, destination.x), back.y, absf(from.x - destination.x), front_y - back.y).grow_individual(
+		tile_set.tile_size.x - 1.0, -1.0, tile_set.tile_size.x - 1.0, 1.0)
+	for marker: Node2D in _blocked_markers + _prop_markers:
+		if marker.visible and reach.has_point(marker.position):
+			return false
+	var near: Rect2i = Rect2i(local_to_map(from), Vector2i.ZERO).expand(local_to_map(destination)).grow(1)
+	for y: int in range(near.position.y, near.end.y + 1):
+		for x: int in range(near.position.x, near.end.x + 1):
+			var beside: Vector2 = map_to_local(Vector2i(x, y))
+			if reach.has_point(beside) and map_to_surface(Vector2i(x, y)).y - beside.y < back_offset:
+				return false
+	return true
+
+
 ## 판정 직전의 경로만 표시한다. 호출자가 입력을 잠그고 끝난 뒤 기존 판정을 실행한다.
 func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continue: Callable) -> void:
 	var generation: int = revision
@@ -394,14 +434,14 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 			# 밀리는 유닛은 바위와 같은 트윈으로 옮긴다. 칸·피해 판정은 연출 뒤 attack_prop이 한다.
 			if step.push and is_instance_valid(step.target):
 				var unit: CombatUnit = step.target
-				var landing: Vector2 = map_to_local(step.push_cell)
 				unit.is_moving = true
 				pushed.append(unit)
-				tween.tween_property(unit, "position", landing, CombatPresentation.duration(ROCK_MOVE_TIME))
-				tween.tween_property(unit, "floor_offset_y", map_to_surface(step.push_cell).y - landing.y, CombatPresentation.duration(ROCK_MOVE_TIME))
+				slide_unit(tween, unit, step.push_cell, CombatPresentation.duration(ROCK_MOVE_TIME))
 			await tween.finished
 			if generation != revision or not can_continue.call():
 				break
+			if step.push and is_instance_valid(step.target):
+				place_unit(step.target, step.push_cell)
 			sprite.skew = 0.0
 			if step.target != null:
 				prop_impact(step.cell, false)
@@ -414,8 +454,7 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 				unit.is_moving = false
 				# 판정 없이 끝난 연출은 유닛을 아직 바뀌지 않은 칸으로 되돌린다.
 				if interrupted:
-					unit.position = map_to_local(unit.cell)
-					unit.floor_offset_y = map_to_surface(unit.cell).y - unit.position.y
+					place_unit(unit, unit.cell)
 	if _animation_marker == marker:
 		_animation_marker = null
 		_animating_prop = null
@@ -1218,8 +1257,8 @@ func _path_ghost(unit: CombatUnit, surface: Vector2) -> Sprite2D:
 	sprite.texture = unit.current_frame_texture()
 	sprite.material = unit.art_material()
 	sprite.centered = false
-	sprite.offset = Vector2(-32, -56)
-	sprite.scale = Vector2.ONE * 0.5
+	sprite.offset = -CombatUnit.SPRITE_PIVOT
+	sprite.scale = Vector2.ONE * CombatUnit.SPRITE_SCALE
 	sprite.position = surface
 	sprite.modulate = Color(1, 1, 1, PATH_GHOST_ALPHA)
 	return sprite

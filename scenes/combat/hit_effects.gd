@@ -50,7 +50,8 @@ static func down_duration() -> float:
 	return maxf(ghost_time, burst_time)
 
 
-## 효과 그림 안에서 유닛 발 기준점과 캔버스 중심(그림 px). 유닛 프레임과 같은 기준이다.
+## 땅에 까는 효과 그림에서 칸 윗면 중심에 놓는 점과 캔버스 중심(그림 px). 몸에 붙는 효과와 잔상은 유닛 그림과
+## 겹쳐 그렸으므로 유닛 그림의 기준점(CombatUnit.SPRITE_PIVOT)을 쓴다.
 const UNIT_EFFECT_ANCHOR: Vector2 = Vector2(32, 56)
 ## 효과·잔상 그림은 유닛 프레임과 같은 0.5배로 그린다.
 const EFFECT_SCALE: float = 0.5
@@ -85,7 +86,7 @@ func play_miss(attacker: CombatUnit, target: CombatUnit) -> void:
 	ghost.texture = target.current_frame_texture()
 	ghost.material = target.art_material()
 	ghost.centered = false
-	ghost.offset = -UNIT_EFFECT_ANCHOR
+	ghost.offset = -CombatUnit.SPRITE_PIVOT
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
 	ghost.modulate = AFTERIMAGE_COLOR
 	ghost.position = (target.position + Vector2(0, target.floor_offset_y + target.body_offset_y)
@@ -111,11 +112,12 @@ func play_buff(unit: CombatUnit) -> void:
 	_play_on_unit("buff", unit)
 
 
-## 휩쓸기 궤적. direction은 시전자에서 고른 정면 칸으로 가는 화면 방향이다. 아래쪽이면 앞, 위쪽이면 뒤 그림이고 왼쪽이면 뒤집는다.
+## 휩쓸기 궤적. 시전자의 발끝을 기준으로 놓는다. direction은 시전자에서 고른 정면 칸으로 가는 화면 방향이다. 아래쪽이면 앞, 위쪽이면 뒤 그림이고 왼쪽이면 뒤집는다.
 func play_sweep(actor: CombatUnit, direction: Vector2) -> void:
 	var front: bool = direction.y >= 0.0
 	var anchor: Vector2 = SWEEP_FRONT_ANCHOR if front else SWEEP_BACK_ANCHOR
-	_spawn("sweep_front" if front else "sweep_back", _unit_anchor(actor) + (SWEEP_CENTER - anchor) * EFFECT_SCALE, direction.x < 0.0)
+	_spawn("sweep_front" if front else "sweep_back", _unit_anchor(actor) + CombatUnit.frame_offset(UNIT_EFFECT_ANCHOR)
+		+ (SWEEP_CENTER - anchor) * EFFECT_SCALE, direction.x < 0.0)
 
 
 ## 곡사 투사체(쐐기돌). from에서 to까지 포물선으로 날아가고 끝나면 사라진다. 비행이 끝날 때까지 기다린다.
@@ -139,7 +141,7 @@ func lob(from: Vector2, to: Vector2, folder: String, flight: float) -> void:
 ## at은 대상이 지금 선 칸의 표면이다. 밀려난 직후에는 unit.position이 아직 떠난 칸에 있어서 칸으로 놓는다.
 func play_status(at: Vector2, kind: String) -> void:
 	if STATUS_FRAME_COUNTS.has(kind) and kind != "ignite":
-		_spawn(kind, at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
+		_spawn(kind, at + (UNIT_EFFECT_CENTER - CombatUnit.SPRITE_PIVOT) * EFFECT_SCALE, false)
 
 
 ## 기름이 탄 칸 하나의 불기둥. at은 칸 표면이다.
@@ -147,7 +149,7 @@ func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
-## 점프 착지 먼지(#1047). at은 착지한 칸의 표면(유닛 발 기준)이다.
+## 점프 착지 먼지(#1047). at은 착지한 칸의 표면이다.
 func play_land(at: Vector2) -> void:
 	_spawn("land", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
@@ -167,7 +169,7 @@ func play_down(unit: CombatUnit, at: Vector2) -> void:
 	ghost.texture = unit.current_frame_texture()
 	ghost.material = unit.art_material()
 	ghost.centered = false
-	ghost.offset = -UNIT_EFFECT_ANCHOR
+	ghost.offset = -CombatUnit.SPRITE_PIVOT
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
 	ghost.position = anchor
 	ghost.modulate = DOWN_FLASH_COLOR
@@ -181,7 +183,7 @@ func play_down(unit: CombatUnit, at: Vector2) -> void:
 
 
 func _play_on_unit(folder: String, unit: CombatUnit) -> void:
-	_spawn(folder, _unit_anchor(unit) + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
+	_spawn(folder, _unit_anchor(unit) + (UNIT_EFFECT_CENTER - CombatUnit.SPRITE_PIVOT) * EFFECT_SCALE, false)
 
 
 func _unit_anchor(unit: CombatUnit) -> Vector2:

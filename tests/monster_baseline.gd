@@ -20,8 +20,8 @@ static func _novice_archer() -> Dictionary:
 		"name": TranslationServer.tr("풋내기 궁수"), "art_id": "novice_archer", "max_hit_points": 14,
 		"attack_bonus": 0, "damage_bonus": 1, "attack_range": 8,
 		"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
-		# 능력치가 아닌 연출 값이라 unit_definitions.gd와 같게 둔다(공격 그림의 화살 줄).
-		"arrow_height": 17,
+		# 능력치가 아닌 연출 값이라 unit_definitions.gd와 같게 둔다(공격 그림의 화살 자리).
+		"arrow_point": Vector2(44, 22),
 		"actions": ["attack", "disengage"]
 	}
 
