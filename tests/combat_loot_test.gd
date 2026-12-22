@@ -1557,9 +1557,11 @@ func _check_pixel_art(scene: Node, classes: Array[String]) -> void:
 	const INCLUDE: String = '#include "res://scenes/combat/art/pixel_art.gdshaderinc"'
 	var allowed: Array[Shader] = [preload("res://scenes/combat/art/pixel_art.gdshader"),
 		preload("res://scenes/combat/art/unit_outline.gdshader"),
-		preload("res://scenes/combat/art/tree_sway.gdshader")]
-	var terrain: Shader = preload("res://scenes/combat/art/terrain_detail.gdshader")
-	for shader: Shader in allowed + [terrain]:
+		preload("res://scenes/combat/art/tree_sway.gdshader"),
+		preload("res://scenes/combat/art/backdrop_prop.gdshader")]
+	var terrain: Array[Shader] = [preload("res://scenes/combat/art/terrain_detail.gdshader"),
+		preload("res://scenes/combat/art/backdrop_ground.gdshader")]
+	for shader: Shader in allowed + terrain:
 		_check(INCLUDE in shader.code and ("SHARP_TEXTURE(" in shader.code or "sharp_mix(" in shader.code),
 			"공용 sharp bilinear 샘플 사용: " + shader.resource_path)
 	var counts: Dictionary[String, int] = {}
@@ -1586,7 +1588,7 @@ func _check_pixel_art(scene: Node, classes: Array[String]) -> void:
 	for map: TileMapLayer in scene.find_children("*", "TileMapLayer", true, false):
 		for cell: Vector2i in map.get_used_cells():
 			var material: ShaderMaterial = map.get_cell_tile_data(cell).material as ShaderMaterial
-			_check(material != null and material.shader == terrain, "지형 칸 셰이더 적용: %s" % cell)
+			_check(material != null and material.shader in terrain, "지형 칸 셰이더 적용: %s" % cell)
 			tiles += 1
 	_check(tiles > 0, "지형 칸을 검사")
 

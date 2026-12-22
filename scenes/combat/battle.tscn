@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat/battle.gd" id="1_battle"]
 [ext_resource type="TileSet" path="res://scenes/combat/floor_tiles.tres" id="3_floor"]
@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scenes/combat/camera.gd" id="18_camera"]
 [ext_resource type="Theme" path="res://scenes/ui_theme.tres" id="20_theme"]
 [ext_resource type="Shader" path="res://scenes/combat/art/vignette.gdshader" id="21_vignette"]
+[ext_resource type="Script" path="res://scenes/combat/backdrop.gd" id="22_backdrop"]
 
 [sub_resource type="Gradient" id="Gradient_order_fade"]
 colors = PackedColorArray(0.050980393, 0.05882353, 0.078431375, 1, 0.050980393, 0.05882353, 0.078431375, 0)
@@ -37,6 +38,10 @@ shader = ExtResource("21_vignette")
 y_sort_enabled = true
 script = ExtResource("1_battle")
 stages = Array[ExtResource("6_stage_script")]([ExtResource("11_stage1"), ExtResource("8_stage2"), ExtResource("11_stage3"), ExtResource("12_stage1"), ExtResource("9_stage2"), ExtResource("12_stage3"), ExtResource("13_stage1"), ExtResource("10_stage2"), ExtResource("14_stage3")])
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -1
+script = ExtResource("22_backdrop")
 
 [node name="Map" type="TileMapLayer" parent="."]
 y_sort_enabled = true

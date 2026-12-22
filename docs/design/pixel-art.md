@@ -38,7 +38,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 [#256](https://github.com/minjunkim-labs/BGLike/issues/256): 유닛 윤곽 셰이더(`unit_outline.gdshader`)는 이웃 픽셀을 1텍셀과 1화면 픽셀 중 큰 간격으로 샘플한다. 640×360에서는 1텍셀이 0.5화면 픽셀이라 1텍셀 윤곽이 픽셀 사이로 빠져 끊긴 점으로 보였다. 이제 윤곽은 2텍셀(1화면 픽셀) 두께로 이어진다. 1280×720 이상에서는 1텍셀이 1화면 픽셀 이상이라 모양이 그대로다. 가림·선택·미리보기 윤곽과 사물 미리보기 윤곽이 같은 셰이더를 쓴다. 팀색과 윤곽 클릭 규칙은 바꾸지 않는다. 표시 두께만 화면 배율에 맞춘다.
 
-[#264](https://github.com/minjunkim-labs/BGLike/issues/264): 유닛·지형·사물·아이콘은 sharp bilinear 셰이더로 그린다. 원본을 0.5배로 쓰므로(유닛·지형·사물 64px, 아이콘 48px) 1920×1080(정수 배율3)에서는 1텍셀이 1.5화면 px이다. Nearest만 쓰면 1px과 2px 도트가 섞인다. 셰이더는 텍셀 안쪽을 Nearest처럼 한 색으로 칠하고, 텍셀 경계만 화면 1픽셀(`fwidth`) 폭으로 섞는다. 1텍셀이 1화면 픽셀 이하면 섞지 않는다. 그래서 1280×720과 2560×1440의 모양은 그대로다. 공용 샘플은 `scenes/combat/art/pixel_art.gdshaderinc`의 `SHARP_TEXTURE`다. `pixel_art.tres`(유닛·사물 Sprite, 초상·스킬·아이템 아이콘), `unit_outline.gdshader`(#256 윤곽), `terrain_detail.gdshader`(지형 칸), `tree_sway.gdshader`(나무, #1048)가 함께 쓴다. 윤곽도 같은 샘플의 알파를 읽어 그림 가장자리와 맞는다. 두께(1텍셀과 1화면 픽셀 중 큰 쪽)와 팀색은 그대로다. `tests/combat_loot_test.gd`가 실제 전투·정비 화면에서 도트 아트를 그리는 노드와 지형 칸의 셰이더를 검사한다. 측정과 캡처는 [해상도 ADR](../adr/0002-resolution.md#1080p-도트-표시-264)에 있다. 도트 경계가 조금 부드러워지므로
+[#264](https://github.com/minjunkim-labs/BGLike/issues/264): 유닛·지형·사물·아이콘은 sharp bilinear 셰이더로 그린다. 원본을 0.5배로 쓰므로(유닛·지형·사물 64px, 아이콘 48px) 1920×1080(정수 배율3)에서는 1텍셀이 1.5화면 px이다. Nearest만 쓰면 1px과 2px 도트가 섞인다. 셰이더는 텍셀 안쪽을 Nearest처럼 한 색으로 칠하고, 텍셀 경계만 화면 1픽셀(`fwidth`) 폭으로 섞는다. 1텍셀이 1화면 픽셀 이하면 섞지 않는다. 그래서 1280×720과 2560×1440의 모양은 그대로다. 공용 샘플은 `scenes/combat/art/pixel_art.gdshaderinc`의 `SHARP_TEXTURE`다. `pixel_art.tres`(유닛·사물 Sprite, 초상·스킬·아이템 아이콘), `unit_outline.gdshader`(#256 윤곽), `terrain_detail.gdshader`(지형 칸), `tree_sway.gdshader`(나무, #1048), `backdrop_ground.gdshader`·`backdrop_prop.gdshader`(맵 바깥 풍경, #1102)가 함께 쓴다. 윤곽도 같은 샘플의 알파를 읽어 그림 가장자리와 맞는다. 두께(1텍셀과 1화면 픽셀 중 큰 쪽)와 팀색은 그대로다. `tests/combat_loot_test.gd`가 실제 전투·정비 화면에서 도트 아트를 그리는 노드와 지형 칸의 셰이더를 검사한다. 측정과 캡처는 [해상도 ADR](../adr/0002-resolution.md#1080p-도트-표시-264)에 있다. 도트 경계가 조금 부드러워지므로
 
 1920×1080 원본 Viewport의 4배 확대: [변경 전(Nearest)](images/pixel_art_1080p_before.png), [변경 후](images/pixel_art_1080p_after.png).
 
@@ -50,7 +50,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 [#959](https://github.com/minjunkim-labs/BGLike/issues/959)에서 정했다. 유닛 12종과 지형(바닥 4종·벽·개미지옥)·사물 6종에 적용한다.
 
-- 밀도: 64px 원본을 0.5배로 그린다. 1280×720에서 그림 1텍셀이 창 1px이다. UI 프레임과 Galmuri 글꼴은 1배(창 2×2px)로 그리는 의도한 예외다.
+- 밀도: 64px 원본을 0.5배로 그린다. 1280×720의 1배 맵에서 그림 1텍셀이 창 1px이고, 전투를 시작하는 1.5배에서는 1.5px이다([#1102](https://github.com/minjunkim-labs/BGLike/issues/1102)). UI 프레임과 Galmuri 글꼴은 1배(창 2×2px)로 그리는 의도한 예외다.
 - 팔레트: 유닛마다 16색 이하다. 외곽선색과 고정 강조색도 16색에 든다. 거미 림색은 따로 센다.
 - 마스터 팔레트: [#981](https://github.com/minjunkim-labs/BGLike/issues/981)에서 정했다. 게임 그림 전체가 쓰는 63색이고 상한은 64색이다. `scenes/combat/art/sources/palettes/make_master_palette.py`가 만들고, 결과는 같은 폴더의 `master_palette.hex`·`master_palette.gpl`이다. 앞 32색은 [유닛 팔레트](#유닛-팔레트) 그대로이고, 맵 바깥·배경색 `#0D0F14` 1색과 땅 램프 22색, 2·3막 전용 땅 램프 8색([막별 지형 색](#막별-지형-색))을 더했다.
   - 램프: 재질마다 어두운 색에서 밝은 색으로 늘어선 묶음이다. OKLCH 밝기(L)는 한 칸마다 올라간다. 땅 램프는 4칸이고, 나무 잎 그늘만 2칸이다. 땅 램프는 채도(C)를 0.06 이하로 둔다. 유닛 램프는 금속 5칸, 금장·피부·가죽·청록 3칸, 돌·회색 천·남색 천·포도주 천·녹색 천·자주 몸 2칸이다(`make_master_palette.py`의 `UNIT_RAMPS`).
@@ -599,7 +599,8 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
   - 초상은 턴 순서 `32 논리 px`(0.5배), 정비·캐릭터 선택 `64 논리 px`(1텍셀 = 1 논리 px)로 고정한다.
   - 현재 예외: 능력치·판정 아이콘은 48px 원본을 12 논리 px로 써서 1 논리 px에 4텍셀이다. 바닥 전리품 표시 아이콘은 배율 0.22(`scenes/combat/map.gd`)다. 전투 HUD 초상은 64px 프레임을 24 논리 px로 줄여 쓴다(`scenes/combat/turn_hud.gd`). 정비·캐릭터 선택 초상은 64 논리 px 1:1이다. 이 항목은 [도트 규칙](#도트-규칙)([#959](https://github.com/minjunkim-labs/BGLike/issues/959))의 밀도 예외로 남긴다.
 - **맵 바깥 어둠과 비네트 (#961)**:
-  - 맵 바깥은 외곽·배경 토큰 `#0D0F14`다(`project.godot` `default_clear_color`, 부트 화면 배경, 앱 아이콘 배경, 턴 순서 스크롤 끝 그라데이션).
+  - 맵 둘레에는 막의 바닥·물·나무·바위 그림을 이어 그린다([#1102](https://github.com/minjunkim-labs/BGLike/issues/1102), `scenes/combat/backdrop.gd`). 채도를 25% 낮추고 막별 색(`SHADES`)을 곱해 맵보다 어둡게 한다. 맵보다 8 논리 px 낮게 두고 맵 바로 옆에 그림자를 넣어, 솟아 있는 맵과 갈 수 없는 바깥이 구분된다. 1막은 숲, 2막은 물가, 3막은 드문 마른 나무다. 멀어질수록 `#0D0F14`로 사라진다. 움직이지 않고, 격자·판정에 쓰지 않는다. 낭떠러지 칸 아래에는 그리지 않아 지금처럼 `#0D0F14`가 보인다. 새 그림 파일은 없다.
+  - 풍경 너머의 맵 바깥은 외곽·배경 토큰 `#0D0F14`다(`project.godot` `default_clear_color`, 부트 화면 배경, 앱 아이콘 배경, 턴 순서 스크롤 끝 그라데이션).
   - 전투 화면 가장자리를 `#0D0F14`로 살짝 어둡게 한다(`scenes/combat/art/vignette.gdshader`). 화면 가운데에서 모서리까지를 `1.414`로 본 거리 `0.6`부터 어두워져 모서리 불투명도 `0.55`에 이른다. 층은 맵·유닛 위, HUD 아래(`UI` CanvasLayer의 첫 자식)라 HUD 글자 대비는 바뀌지 않는다. 맵 위에 뜨는 피해 숫자·체력 막대는 화면 가장자리에서 함께 어두워진다.
   - 맵 아래 기초면(높이 0 이상 칸의 아래 8 논리 px)은 아래로 갈수록 `#0D0F14`로 섞여 마지막 줄이 바깥 색과 같다(`map.gd` `_height_art_for`). 안쪽 칸의 기초면은 앞 칸이 덮으므로 맵 가장자리와 구덩이 둘레에서만 보인다. 높이 차 벽면은 그대로다.
 - **흑백 명도 게이트와 어두운 적 보강**:

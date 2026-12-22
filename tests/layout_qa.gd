@@ -56,7 +56,7 @@ func _run() -> void:
 	ScriptedDice.arrange_turns(turns, units, party)
 	battle.call("_update_turn_ui")
 	await _settle()
-	# 턴이 시작되면 카메라가 행동 유닛을 F로 옮긴다(#516, 0.4초). 끝난 뒤 처음 화면으로 잰다.
+	# 턴이 시작되면 카메라가 행동 유닛을 안전 영역 안으로 옮긴다(#516·#1102, 0.4초). 끝난 뒤 처음 화면으로 잰다.
 	var camera: CombatCamera = battle.get("camera") as CombatCamera
 	for frame: int in range(600):
 		if not camera.is_turning():

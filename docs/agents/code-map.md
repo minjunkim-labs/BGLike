@@ -23,6 +23,7 @@
 | `scenes/combat/turns.gd` | `CombatTurns` | 라운드 이니셔티브·턴 묶음 |
 | `scenes/combat/grid.gd` | `CombatGrid` | 사각 높이 격자·경로 탐색·사거리·이동 비용 |
 | `scenes/combat/map.gd` | `CombatMap` | 바닥 높이 타일·마름모 좌표 변환 |
+| `scenes/combat/backdrop.gd` | `CombatBackdrop` | 맵 바깥 풍경 그림(판정 없음) |
 | `scenes/combat/cover.gd` | `CombatCover` | 3차원 중심 선분 전엄폐 판정 |
 | `scenes/combat/checks.gd` | `CombatChecks` | 명중·내성·유리/불리·절대면 판정 |
 | `scenes/combat/dice.gd` | `CombatDice` | 주사위 RNG seam |
@@ -43,7 +44,7 @@
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
 | `scenes/combat/turn_order_scroll.gd` | (컨테이너) | 턴 순서 스크롤 영역 입력 필터 |
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명 |
-| `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀 카메라 |
+| `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀·행동 유닛 따라가기 카메라 |
 | `scenes/combat/unit.gd` | `CombatUnit` | 유닛 종류·능력치·자원·상태·도트 애니메이션 |
 | `scenes/combat/unit_definitions.gd` | `CombatUnitDefinitions` | 아군 직업·몬스터 고정 수치·동작 |
 | `scenes/combat/enemy_ai.gd` | `CombatEnemyAi` | 적 행동 우선순위·전술 선택 |
