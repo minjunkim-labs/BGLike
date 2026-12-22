@@ -5,7 +5,7 @@ Usage: python3 scenes/combat/art/sources/icons/draw_status_icons.py <output-dire
 Writes <output-directory>/<status id>.png for stun, fallen, burn, poison, distracted, stealth, shield, battle_cry.
 
 Standard library only. The PNG encoder is the one in draw_stat_icons.py. Each icon is a hand-placed 16x16 pixel map
-drawn at its final size (shown at 0.5 scale, 8 logical px), so nothing is resampled. Shades are light (3), mid (2) and
+drawn at its final size (shown at 0.5 scale, 8 logical px), so nothing is resampled. Shades are glint (4), light (3), mid (2) and
 dark (1) with the light from the upper left; every empty 4-neighbour of the shape becomes the #090B0E outline.
 Colours are 32-colour unit palette ramps; poison and shield keep the UI green and sky of the hp and ac icons (#1040).
 Settings are recorded in status_icon_generation.json.
