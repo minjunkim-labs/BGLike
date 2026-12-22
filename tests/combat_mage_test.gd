@@ -1431,6 +1431,13 @@ func _test_stone_fairy_outcome() -> void:
 	g.actions.incapacitate(g.units[2])
 	g.actions.incapacitate(g.units[3])
 	_check(g.actions.is_over() and g.actions.is_victory() and won.hit_points == 0 and not won.visible, "승리해도 요정은 사라짐")
+	var q: Fixture = _fixture()
+	var quitter: CombatUnit = _summon(q)
+	var knocked: Array[CombatUnit] = []
+	q.actions.resolution.downed.connect(knocked.append)
+	q.actions.give_up()
+	_check(q.actions.is_over() and quitter.hit_points == 0 and not quitter.visible and quitter not in knocked,
+		"전투 포기: 요정은 전투 불능 연출 없이 사라짐")
 	var h: Fixture = _fixture()
 	var downed: CombatUnit = _summon(h)
 	h.actions.incapacitate(downed)
@@ -1497,6 +1504,9 @@ func _test_stone_fairy_save() -> void:
 	var enemy: Dictionary = state.duplicate(true)
 	enemy.units[4].ally = false
 	_check(not CombatSnapshot.is_valid_combat(enemy, 9, lookup, loot), "적 편 요정은 거부")
+	var shown: Dictionary = state.duplicate(true)
+	shown.last_ally = 4
+	_check(not CombatSnapshot.is_valid_combat(shown, 9, lookup, loot), "마지막 아군이 요정이면 거부")
 	var too_many: Dictionary = mage.save_state(f.units)
 	too_many.stone_fairy_left = 2
 	_check(not CombatUnit.is_valid_state(too_many, 5, Vector2i(10, 10)), "남은 횟수 2는 거부")
@@ -1542,13 +1552,19 @@ func _test_opportunity_order() -> void:
 		"전사가 빠르면 전사부터 묻고, 넘겨도 다음 유닛에게 묻는다: " + str(_opportunity_logs(g)))
 	_check(g.units[1].reaction_left == 1 and g.units[4].reaction_left == 0, "넘긴 유닛의 반응은 남음")
 	_check(g.units[2].hit_points == g.units[2].get_max_hit_points() - 3, "요정의 피해는 힘 d4 눈")
+	var tie: Fixture = _opportunity_fixture(5, 5)
+	var trio: Array[CombatUnit] = [tie.units[1], tie.units[4], tie.units[0]]
+	_check(tie.actions.initiative_order(trio) == [tie.units[0], tie.units[4], tie.units[1]],
+		"이니셔티브가 같으면 요정은 마법사 바로 뒤")
 	var prompts: Array[String] = []
 	var h: Fixture = _opportunity_fixture(6, 3)
-	h.actions.reaction_requested.connect(func(_kind: String, prompt: String) -> void:
+	var answer: Callable = func(_kind: String, prompt: String) -> void:
 		prompts.append(prompt)
-		h.actions.resolve_reaction.call_deferred(false))
+		h.actions.resolve_reaction.call_deferred(false)
+	h.actions.reaction_requested.connect(answer)
 	h.actions.dice = _dice([], [])
 	_check(await h.actions.move_to(h.units[2], Vector2i(4, 9)) and prompts.size() == 2, "확인 창이 유닛마다 하나씩 뜸")
+	h.actions.reaction_requested.disconnect(answer)
 	_check(prompts.size() == 2 and prompts[0].begins_with("돌멩이 요정의 기회 공격") and prompts[1].begins_with("아군 전사의 기회 공격"),
 		"창마다 누구의 기회 공격인지 적음: " + str(prompts))
 

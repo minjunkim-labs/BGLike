@@ -428,8 +428,9 @@ func incapacitate(target: CombatUnit) -> void:
 func give_up() -> void:
 	if is_over():
 		return
+	# 아군 소환수는 전투가 끝날 때 전투 불능 연출 없이 사라진다(dismiss_summons).
 	var allies: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool:
-		return unit.is_ally and unit.hit_points > 0)
+		return unit.is_ally and not unit.is_summon() and unit.hit_points > 0)
 	# 먼저 모두 0으로 두어 전투를 끝낸다. 하나씩 빼다 시작된 다음 적 묶음의 턴 시작 효과(과부하·화상)가 들지 않는다.
 	for unit: CombatUnit in allies:
 		unit.hit_points = 0
@@ -2065,30 +2066,33 @@ func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
 ## 턴 순서 목록은 묶음이 끝을 넘으면 앞 묶음을 뒤로 옮기므로 쓰지 않는다. 굴리지 않은 아군 소환수는 부른 마법사 바로 뒤다.
 func initiative_order(candidates: Array[CombatUnit]) -> Array[CombatUnit]:
 	var ordered: Array[CombatUnit] = candidates.duplicate()
-	var keys: Dictionary[CombatUnit, int] = {}
+	# 소환수는 부른 마법사의 자리로 비교하고, 같은 자리면 마법사 바로 뒤다.
+	var seats: Dictionary[CombatUnit, CombatUnit] = {}
 	for unit: CombatUnit in ordered:
-		keys[unit] = _initiative_key(unit)
+		seats[unit] = _summoner_of(unit) if unit.is_summon() else unit
 	ordered.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool:
-		if keys[a] != keys[b]:
-			return keys[a] > keys[b]
-		if a.is_summon() != b.is_summon():
+		var sa: CombatUnit = seats[a]
+		var sb: CombatUnit = seats[b]
+		if sa == sb:
 			return b.is_summon()
-		var a_sides: int = a.get_ability_sides(CombatUnit.Ability.AGILITY)
-		var b_sides: int = b.get_ability_sides(CombatUnit.Ability.AGILITY)
+		if sa.get_initiative() != sb.get_initiative():
+			return sa.get_initiative() > sb.get_initiative()
+		var a_sides: int = sa.get_ability_sides(CombatUnit.Ability.AGILITY)
+		var b_sides: int = sb.get_ability_sides(CombatUnit.Ability.AGILITY)
 		if a_sides != b_sides:
 			return a_sides > b_sides
-		if a.is_ally != b.is_ally:
-			return a.is_ally
-		return units.find(a) < units.find(b))
+		if sa.is_ally != sb.is_ally:
+			return sa.is_ally
+		return units.find(sa) < units.find(sb))
 	return ordered
 
 
-func _initiative_key(unit: CombatUnit) -> int:
-	if unit.is_summon():
-		for summoner: CombatUnit in units:
-			if summoner.is_ally == unit.is_ally and not summoner.is_summon() and summoner.kind == CombatUnit.Kind.MAGE:
-				return summoner.get_initiative()
-	return unit.get_initiative()
+## 아군 소환수를 부른 마법사. 마법사가 없으면(옛 데이터 등) 소환수 자신이다.
+func _summoner_of(summon: CombatUnit) -> CombatUnit:
+	for unit: CombatUnit in units:
+		if unit.is_ally == summon.is_ally and not unit.is_summon() and unit.kind == CombatUnit.Kind.MAGE:
+			return unit
+	return summon
 
 
 func _can_opportunity(reactor: CombatUnit, actor: CombatUnit) -> bool:

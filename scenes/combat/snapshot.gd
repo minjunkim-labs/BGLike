@@ -109,6 +109,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 			return saved.kind == CombatUnit.Kind.MAGE and saved.ally and saved.get("stone_fairy_left", 1) > 0):
 		return false
 	if not (state.last_ally >= 0 and state.last_ally < count and saved_units[state.last_ally].ally
+			and [saved_units[state.last_ally].kind, true] != fairy
 			and CombatTurns.is_valid_state(state.get("turns"), count)
 			and CombatActions.is_valid_state(state, count, meta.map_size, meta.tree_cells)):
 		return false
