@@ -179,11 +179,11 @@ func advance(delta: float) -> void:
 	if _glance_left > 0.0:
 		# 마지막 일격의 느린 화면(Engine.time_scale < 1)에서도 실제 시간으로 옮긴다.
 		var glance_delta: float = delta / Engine.time_scale if Engine.time_scale > 0.0 and Engine.time_scale < 1.0 else delta
-		# 프레임이 튀어도 비추기를 한 번에 건너뛰지 않는다(#799의 슬로우모션 한 프레임 상한과 같은 값).
-		glance_delta = minf(glance_delta, GLANCE_MAX_STEP)
+		# 남은 시간은 실제로 흐른 만큼 줄여서, 느린 프레임에서도 함께 뜨는 이름표(게임 시간)와 같이 끝난다.
 		_glance_left = maxf(0.0, _glance_left - glance_delta)
 		if _turning:
-			_turn_elapsed += glance_delta
+			# 카메라 이동만 한 프레임 상한을 둔다. 프레임이 튀어도 비추기를 한 번에 건너뛰지 않는다(#799와 같은 값).
+			_turn_elapsed += minf(glance_delta, GLANCE_MAX_STEP)
 			var glance_ratio: float = clampf(_turn_elapsed / TURN_FOCUS_TIME, 0.0, 1.0)
 			_focus = _turn_from.lerp(_turn_to, sin(glance_ratio * PI / 2.0))
 			_turning = glance_ratio < 1.0

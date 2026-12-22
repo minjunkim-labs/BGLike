@@ -675,8 +675,21 @@ func _test_boss_intro() -> void:
 	var plate: Label = presentation.get_node_or_null("Nameplate") as Label
 	_check(bosses.size() == 1 and plate != null and plate.text == bosses[0].get_display_name() and camera.is_glancing(),
 		"보스 전투를 시작하면 카메라가 보스를 비추고 보스 표시 이름 이름표가 뜬다(#1044): %s" % (plate.text if plate != null else ""))
-	var gone: bool = await _wait_for(func() -> bool: return presentation.get_node_or_null("Nameplate") == null, 3.0)
-	_check(gone and not camera.is_glancing(), "보스 이름표와 비추기는 잠깐 뒤 끝난다(#1044)")
+	# 이름표와 비추기는 따로 끝나므로 둘 다 끝날 때까지 기다린다.
+	var gone: bool = await _wait_for(func() -> bool:
+		return presentation.get_node_or_null("Nameplate") == null and not camera.is_glancing(), 3.0)
+	_check(gone, "보스 이름표와 비추기는 잠깐 뒤 끝난다(#1044): 이름표 %s, 비추기 %s"
+		% [presentation.get_node_or_null("Nameplate") != null, camera.is_glancing()])
+	# 느린 프레임(한 프레임 0.3초)에서도 비추기는 실제로 흐른 시간만큼 줄어, 함께 뜬 이름표보다 늦게 끝나지 않는다.
+	camera.set_process(false)
+	camera.glance_at(bosses[0], 1.0)
+	var slow_steps: int = 0
+	while camera.is_glancing() and slow_steps < 100:
+		camera.advance(0.3)
+		slow_steps += 1
+	camera.set_process(true)
+	_check(slow_steps == ceili((CombatCamera.TURN_FOCUS_TIME + 1.0) / 0.3),
+		"느린 프레임에서도 비추기는 정한 시간에 끝난다(#1044): %d프레임" % slow_steps)
 	# 화면 흔들림을 끄면 카메라는 옮기지 않고 이름표만 띄운다. 스테이지를 다시 만들면 이름표가 바로 지워진다.
 	var shake_before: bool = GameSettings.shake_enabled
 	GameSettings.shake_enabled = false
