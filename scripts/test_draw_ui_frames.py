@@ -11,7 +11,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/ui/art/sources/draw_ui_frames.py"
-FRAMES = ("panel", "accent_panel", "button", "button_hover", "button_pressed", "button_disabled", "slot_inset")
+FRAMES = ("panel", "accent_panel", "defeat_panel", "button", "button_hover", "button_pressed", "button_disabled", "slot_inset")
 SLOTS = ("slot", "slot_hover", "slot_pressed", "slot_idle", "slot_gold", "slot_gold_hover", "slot_selected", "slot_drop",
          "dock", "button_danger", "button_danger_hover", "button_danger_pressed",
          "button_prompt", "button_prompt_hover", "button_prompt_pressed")

@@ -76,6 +76,7 @@
     "scenes/ui/art/frames/button_hover.png": "석재 버튼 호버 상태(면 #2B3444)",
     "scenes/ui/art/frames/button_pressed.png": "석재 버튼 눌림 상태(면 #12161D, 오목 베벨)",
     "scenes/ui/art/frames/button_disabled.png": "석재 버튼 비활성 상태(면 #1B1E26)",
+    "scenes/ui/art/frames/defeat_panel.png": "패배 결과 창(패널 면, 장밋빛 #BE5A64·#7A3040 테두리, 리벳 없음)",
     "scenes/ui/art/frames/slot_inset.png": "오목한 슬롯 홈(면 #171B24, 위·왼쪽 그림자, 아래·오른쪽 밝은 테두리)",
     "scenes/ui/art/frames/slot.png": "스킬·패시브 칸(면 #1F2530, 오목)",
     "scenes/ui/art/frames/slot_hover.png": "칸 호버(면 #2B3444)",

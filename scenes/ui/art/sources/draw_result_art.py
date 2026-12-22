@@ -171,7 +171,6 @@ def defeat():
     grey(k.im)
     whole = k.im
     new_canvas()
-    base = k.im
     # Broken sword behind, leaning; its tip lies in front.
     layer(lambda: sword((34, 74), math.radians(-46), False, 62, (4, 5, 3), (12, 13, 14), True))
     for side in (-1, 1):
@@ -190,7 +189,6 @@ def defeat():
         base = k.im
         k.restore(shifted)
         paste_outlined(base)
-    layer(lambda: k.poly(5, 88, 76, 104, 68, 108, 73, 92, 81))
     layer(lambda: (k.poly(5, 84, 77, 100, 70, 106, 74, 99, 78, 86, 82), k.poly(6, 84, 77, 100, 70, 103, 72, 86, 79)))
     return k.im
 

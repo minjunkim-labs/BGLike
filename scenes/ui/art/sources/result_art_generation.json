@@ -1,0 +1,30 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1083",
+  "generator": "scenes/ui/art/sources/draw_result_art.py",
+  "command": "python3 scenes/ui/art/sources/draw_result_art.py scenes/ui/art/result",
+  "date": "2026-12-22",
+  "method": "코드로 픽셀을 찍는다. 아이콘 공용 도구 icon_style.py와 Pillow를 쓴다. 생성 모델과 입력 이미지는 쓰지 않는다.",
+  "spec": {
+    "emblem_size": [
+      128,
+      92
+    ],
+    "glow_size": [
+      256,
+      184
+    ],
+    "display_scale": 0.5,
+    "palette": "문장은 유닛 팔레트 32색, 알파 0 또는 255",
+    "outline": "부품마다 바깥 1px #090B0E",
+    "light": "왼쪽 위",
+    "glow": "한 색의 타원. 알파는 가운데에서 7단계로 줄어든다"
+  },
+  "files": {
+    "victory.png": "승리. 엇갈린 검 두 자루 위의 온전한 방패와 금색 월계수",
+    "defeat.png": "패배. 두 쪽으로 갈라진 회색 방패와 부러진 검",
+    "graduated.png": "3막 졸업. 승리 문장 위에 금색 왕관",
+    "victory_glow.png": "금색 #E5A952 빛",
+    "defeat_glow.png": "장밋빛 #BE5A64 빛",
+    "graduated_glow.png": "밝은 노랑 #FFE59A 빛"
+  }
+}
