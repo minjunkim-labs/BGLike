@@ -57,7 +57,7 @@ func _run() -> void:
 		battle.call("_update_turn_ui")
 		await _settle_camera()
 		if not ck(units.size() >= 3 and (battle.get("turns") as CombatTurns).current_unit == actor
-			and actions.grid.props.size() == 2 and actor.action_left == 1, "실제 로스터·아군 턴·물체2개·행동1"):
+			and actions.grid.props.size() == 2 and actor.action_left == 1, "실제 로스터·아군 턴·물체2개·행동 1"):
 			break
 		var row: Dictionary = {"stage": label, "window": str(root.size), "viewport": str(root.get_visible_rect()),
 			"crate": str(actions.grid.props[0].cell), "rock": str(actions.grid.props[1].cell)}

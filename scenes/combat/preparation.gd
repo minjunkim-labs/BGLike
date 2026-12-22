@@ -177,7 +177,7 @@ func advance() -> void:
 			var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
 			var unassigned_potions: int = state.unassigned_bag_potion_count()
 			if unassigned_potions > 0:
-				lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요.") % unassigned_potions)
+				lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.") % unassigned_potions)
 			lines.append(tr("마치시겠습니까?"))
 			discard_dialog.title = tr("정비 종료 확인")
 			discard_dialog.ok_button_text = tr("마치기")
@@ -298,7 +298,7 @@ func refresh() -> void:
 	var unassigned_potions: int = state.unassigned_bag_potion_count()
 	if unassigned_potions > 0:
 		var notice: Label = _label(content,
-			tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요.") % unassigned_potions,
+			tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.") % unassigned_potions,
 			GOLD_COLOR)
 		notice.name = "UnassignedPotionNotice"
 	_render_detail()

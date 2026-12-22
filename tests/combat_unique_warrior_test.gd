@@ -569,7 +569,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 
 	# 아이템 설명에 '회복 d8' 포함
 	var desc: String = f.loot.describe(honor, warrior)
-	_check("회복 d8" in desc and "d8만큼 HP를 회복한다" in desc,
+	_check("회복 d8" in desc and "HP를 d8만큼 회복합니다." in desc,
 		"9번: 명예 회복 아이템 설명에 '회복 d8' 표시: " + desc)
 
 

@@ -4634,7 +4634,7 @@ func _test_overload_and_water_guidance() -> void:
 	hud.action_selected.emit("jump")
 	await _click(water_point, MOUSE_BUTTON_RIGHT)
 	_check(selection.preview_cell == water and units[0].cell == Vector2i(3, 8) and hud.preview_label.visible
-		and hud.preview_label.text.begins_with("점프 · 이동 2 · 보조 행동1\n")
+		and hud.preview_label.text.begins_with("점프 · 이동 2 · 보조 행동 1\n")
 		and hud.preview_label.text.ends_with("\n" + note),
 		"물 칸 점프 첫 우클릭은 기존 점프 안내 끝에 물 칸 화상 규칙: " + hud.preview_label.text)
 	await _click(dry_point, MOUSE_BUTTON_RIGHT)
@@ -5032,8 +5032,8 @@ func _test_rock_preview_guidance() -> void:
 		await _click(battle.map.get_global_transform_with_canvas() * (battle.map.map_to_surface(origin) + Vector2(0, -8)))
 		_check(labels[index] in hud.preview_label.text and "방향 " not in hud.preview_label.text,
 			"바위 미리보기는 화면 방향을 표시: " + labels[index])
-		_check("3칸 · 최대3칸" in hud.preview_label.text and "적 피해4: " + units[2].get_display_name() in hud.preview_label.text
-			and "행동1" in hud.preview_label.text and "피해 굴림 없음" in hud.preview_label.text,
+		_check("3칸 · 최대 3칸" in hud.preview_label.text and "적 피해 4: " + units[2].get_display_name() in hud.preview_label.text
+			and "행동 1" in hud.preview_label.text and "피해 굴림 없음" in hud.preview_label.text,
 			"네 방향에서 기존 거리·충돌 대상·피해·비용·판정 정보 유지")
 		_check(actor.action_left == 1 and rock.cell == origin and units[2].hit_points == units[2].get_max_hit_points(),
 			"첫 클릭은 바위·HP·행동을 변경하지 않음")
