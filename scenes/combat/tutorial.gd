@@ -22,13 +22,13 @@ var _first_stage: bool = false
 var _seen: Dictionary[String, bool] = {}
 ## 지금 보이는 단계. 없으면 빈 문자열이다.
 var _step: String = ""
-## 이번 스테이지에서 처음 턴을 마친 아군. 그다음 아군에게만 `second_ally` 안내를 보인다.
-var _lead: CombatUnit
+## 마지막으로 단계를 보인 유닛 턴. 그 턴에는 `second_ally` 안내가 필요 없다.
+var _guided_turn: String = ""
 ## 유닛 턴마다 고른 한 줄 안내. 키는 라운드와 유닛이다. 한 턴에 하나만 보이고 그 턴이 끝날 때까지 남는다.
 var _turn_hints: Dictionary[String, String] = {}
-## 이동 단계에서 권하는 칸과 그 칸을 고른 상태.
+## 이동 단계에서 권하는 칸. 화면을 갱신할 때마다 다시 고르고 그 사이에는 다시 계산하지 않는다.
 var _advice: Vector2i = NO_CELL
-var _advice_key: Array = []
+var _advice_ready: bool = false
 
 
 func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection, map: CombatMap,
@@ -50,9 +50,9 @@ func begin_stage(first_stage: bool) -> void:
 	for id: String in GameSettings.tutorial_seen():
 		_seen[id] = true
 	_step = ""
-	_lead = null
+	_guided_turn = ""
 	_turn_hints.clear()
-	_advice_key = []
+	_advice_ready = false
 	overlay.hide_all()
 
 
@@ -66,6 +66,7 @@ func is_seen(id: String) -> bool:
 
 ## 화면 갱신(`_update_turn_ui`)마다 지금 보일 안내를 다시 고른다.
 func sync() -> void:
+	_advice_ready = false
 	var actor: CombatUnit = _turns.current_unit
 	if not _input_open.call():
 		_step = ""
@@ -73,6 +74,7 @@ func sync() -> void:
 		return
 	_step = _pick_step(actor)
 	if not _step.is_empty():
+		_guided_turn = _turn_key(actor)
 		var number: int = TutorialContent.STEPS.find(_step) + 1
 		overlay.show_step("%d/%d %s" % [number, TutorialContent.STEPS.size(), TutorialContent.STEP_TITLES[_step]],
 			_step_text(actor))
@@ -100,11 +102,8 @@ func command_done(actor: CombatUnit, command: CombatSelection.Command) -> void:
 
 
 ## 아군이 `턴 종료`를 누를 때, 턴이 넘어가기 전에 부른다.
-func turn_ending(actor: CombatUnit) -> void:
-	if _first_stage:
-		if _lead == null:
-			_lead = actor
-		_finish_step(TutorialContent.END_TURN)
+func turn_ending() -> void:
+	_finish_step(TutorialContent.END_TURN)
 
 
 ## 1-1을 이기면 남은 단계도 끝난 것으로 본다. 지면 못 끝낸 단계를 다시 할 때 보인다.
@@ -175,32 +174,59 @@ func _aims_self(skill: String) -> bool:
 
 ## from에서 기본 공격으로 칠 수 있는 연습 상대. 없으면 null이다.
 func _practice_prop(actor: CombatUnit, from: Vector2i) -> CombatGrid.Prop:
-	var action: String = CombatActionRules.basic_attack(actor)
 	for prop: CombatGrid.Prop in _actions.get_props():
-		if (prop.kind == TutorialContent.PRACTICE_PROP and _actions.props.can_attack(actor, prop, action, from)
-				and (not _aims_self(action) or _actions.can_aim(actor, action, prop.cell, from))):
+		if prop.kind == TutorialContent.PRACTICE_PROP and _can_hit_prop(actor, prop, from):
 			return prop
 	return null
 
 
 func _practice_enemy(actor: CombatUnit) -> CombatUnit:
-	var action: String = CombatActionRules.basic_attack(actor)
 	for unit: CombatUnit in _actions.units:
-		if unit.is_ally or unit.hit_points <= 0 or unit.stealthed:
-			continue
-		if (_actions.can_aim(actor, action, unit.cell) and CombatActionRules.is_ready(actor, action)
-				if _aims_self(action) else _actions.can_target(actor, unit, action)):
+		if _can_hit_unit(actor, unit):
 			return unit
 	return null
+
+
+func _can_hit_prop(actor: CombatUnit, prop: CombatGrid.Prop, from: Vector2i) -> bool:
+	var action: String = CombatActionRules.basic_attack(actor)
+	return (_actions.props.can_attack(actor, prop, action, from)
+		and (not _aims_self(action) or _actions.can_aim(actor, action, prop.cell, from)))
+
+
+func _can_hit_unit(actor: CombatUnit, unit: CombatUnit) -> bool:
+	if unit.is_ally or unit.hit_points <= 0 or unit.stealthed:
+		return false
+	var action: String = CombatActionRules.basic_attack(actor)
+	if _aims_self(action):
+		return _actions.can_aim(actor, action, unit.cell) and CombatActionRules.is_ready(actor, action)
+	return _actions.can_target(actor, unit, action)
+
+
+## 플레이어가 기본 공격으로 고른 대상(유닛이나 오브젝트). 한 번 더 눌러도 공격할 수 없는 대상이면 null이다.
+func _picked_target(actor: CombatUnit) -> Object:
+	if not _is_basic_selected(actor):
+		return null
+	for unit: CombatUnit in _actions.units:
+		if (unit == _selection.preview_target or unit.cell == _selection.preview_cell) and _can_hit_unit(actor, unit):
+			return unit
+	for prop: CombatGrid.Prop in _actions.get_props():
+		if ((prop == _selection.preview_prop or prop.cell == _selection.preview_cell)
+				and _can_hit_prop(actor, prop, actor.cell)):
+			return prop
+	return null
+
+
+## 기본 공격을 고른 상태인지. 마법사는 스킬 바의 쐐기돌도 기본 공격이다.
+func _is_basic_selected(actor: CombatUnit) -> bool:
+	return _selection.selected_action in ["attack", CombatActionRules.basic_attack(actor)]
 
 
 ## 이동 단계에서 권하는 칸. 연습 상대를 칠 수 있고, 가려지지 않고, 가까운 칸이 먼저다.
 ## 물 칸과 기회 공격을 받는 길은 권하지 않는다.
 func _advised_cell(actor: CombatUnit) -> Vector2i:
-	var key: Array = [actor.get_instance_id(), actor.cell, actor.movement_left, _actions.get_props().size()]
-	if key == _advice_key:
+	if _advice_ready:
 		return _advice
-	_advice_key = key
+	_advice_ready = true
 	_advice = NO_CELL
 	var best: int = -1000000
 	var costs: Dictionary[Vector2i, int] = _actions.reachable_cells(actor)
@@ -235,7 +261,7 @@ func _step_text(actor: CombatUnit) -> String:
 		TutorialContent.MOVE:
 			return TutorialContent.MOVE_FIRST if _selection.preview_path.is_empty() else TutorialContent.MOVE_AGAIN
 		TutorialContent.ATTACK:
-			if _selection.preview_prop != null or _selection.preview_target != null:
+			if _picked_target(actor) != null:
 				return TutorialContent.ATTACK_AGAIN
 			return TutorialContent.CRATE_FIRST if _practice_prop(actor, actor.cell) != null else TutorialContent.ENEMY_FIRST
 		TutorialContent.SKILL:
@@ -255,7 +281,7 @@ func _step_spots(actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 		return spots
 	var skill: String = _practice_skill(actor)
 	# 다른 동작을 고른 동안에는 그 조작이 보이게 막을 걷는다.
-	if _selection.action_explicit and not (_selection.selected_action == "attack"
+	if _selection.action_explicit and not (_is_basic_selected(actor)
 			or (_step == TutorialContent.SKILL and _selection.selected_action == skill)):
 		return spots
 	match _step:
@@ -288,10 +314,9 @@ func _step_spots(actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 
 ## 공격 단계에서 밝힐 대상(유닛이나 오브젝트). 플레이어가 고른 것이 먼저, 그다음 연습 상대, 칠 수 있는 적 순서다.
 func _attack_target(actor: CombatUnit) -> Object:
-	if _selection.preview_target != null:
-		return _selection.preview_target
-	if _selection.preview_prop != null:
-		return _selection.preview_prop
+	var picked: Object = _picked_target(actor)
+	if picked != null:
+		return picked
 	var prop: CombatGrid.Prop = _practice_prop(actor, actor.cell)
 	return prop if prop != null else _practice_enemy(actor)
 
@@ -334,8 +359,12 @@ func _control_spot(control: Control, pressed_here: bool = true) -> TutorialOverl
 	return spot
 
 
+func _turn_key(actor: CombatUnit) -> String:
+	return "%d:%d" % [_turns.round_number, actor.get_instance_id()]
+
+
 func _pick_hint(actor: CombatUnit) -> String:
-	var key: String = "%d:%d" % [_turns.round_number, actor.get_instance_id()]
+	var key: String = _turn_key(actor)
 	if not _turn_hints.has(key):
 		for id: String in TutorialContent.HINT_ORDER:
 			if not is_seen(id) and _hint_applies(id, actor):
@@ -349,5 +378,16 @@ func _pick_hint(actor: CombatUnit) -> String:
 func _hint_applies(id: String, actor: CombatUnit) -> bool:
 	match id:
 		TutorialContent.SECOND_ALLY:
-			return _first_stage and _turns.round_number == 1 and _lead != null and actor != _lead
+			return (_first_stage and _turns.round_number == 1 and _guided_turn != _turn_key(actor)
+				and _other_ally_went(actor))
+	return false
+
+
+## 이번 라운드에 다른 아군이 이미 턴을 마쳤는지. 저장을 불러와도 턴 순서에서 다시 알 수 있다.
+func _other_ally_went(actor: CombatUnit) -> bool:
+	for group: Array in _turns.get_turn_groups():
+		if actor in group:
+			return group.any(func(unit: CombatUnit) -> bool: return unit != actor and _turns.is_turn_finished(unit))
+		if (group[0] as CombatUnit).is_ally:
+			return true
 	return false

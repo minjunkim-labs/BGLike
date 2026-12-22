@@ -547,7 +547,7 @@ func _on_unit_selected(unit: CombatUnit) -> void:
 func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
-		tutorial.turn_ending(turns.current_unit)
+		tutorial.turn_ending()
 		_batch_turn_ui(turns.end_turn)
 
 

@@ -51,6 +51,7 @@ var _spots: Array[Spot] = []
 var _ghosts: Array[Sprite2D] = []
 var _pointer: Control = Control.new()
 var _pointer_time: float = 0.0
+var _panel_top: float = PANEL_TOP
 
 
 func _init() -> void:
@@ -97,6 +98,7 @@ func _init() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiFrames.paint_button(skip_button, "button", 6, 2)
+	resized.connect(_place_panel)
 
 
 ## 단계 안내. 제목 줄에 진행 번호와 `건너뛰기`가 붙는다.
@@ -124,8 +126,14 @@ func _show_panel(message: String, width: float, top: float, color: Color) -> voi
 	panel.custom_minimum_size.x = width
 	panel.visible = true
 	panel.reset_size()
+	_panel_top = top
+	_place_panel()
+
+
+## 창 크기가 바뀌면 화면 가운데를 따라 옮긴다.
+func _place_panel() -> void:
 	var right: float = minf(PANEL_CENTER + panel.size.x / 2.0, PANEL_RIGHT_LIMIT)
-	panel.position = Vector2(size.x / 2.0 + right - panel.size.x, top).round()
+	panel.position = Vector2(size.x / 2.0 + right - panel.size.x, _panel_top).round()
 
 
 func spots() -> Array[Spot]:

@@ -152,6 +152,10 @@ func _run() -> void:
 	await _test_follow_every_step(ARCHER, WARRIOR)
 	await _test_follow_every_step(MAGE, ARCHER)
 	await _test_steps_out_of_order()
+	await _test_out_of_reach_target_keeps_pointing()
+	await _test_keystone_from_skill_bar()
+	await _test_advice_follows_the_board()
+	await _test_second_ally_line()
 	await _test_step_that_cannot_be_done_waits()
 	await _test_skip()
 	await _test_enemy_first()
@@ -215,6 +219,85 @@ func _test_steps_out_of_order() -> void:
 	await _close()
 
 
+## 닿지 않는 적을 눌러도 "한 번 더"라고 하지 않고 칠 수 있는 상자를 계속 가리킨다.
+func _test_out_of_reach_target_keeps_pointing() -> void:
+	for first: CombatUnit.Kind in [WARRIOR, MAGE]:
+		_reset_settings()
+		await _open(first, ARCHER)
+		await _start()
+		await _follow_step()
+		var crate: Vector2 = _tutorial.overlay.spots()[0].rect.get_center()
+		for unit: CombatUnit in _units:
+			if unit.is_ally:
+				continue
+			_battle.call("preview_enemy", unit)
+			_check((_battle.get("selection") as CombatSelection).preview_target == unit, "닿지 않는 적을 미리보기로 고름")
+			_check(_text() == TutorialContent.CRATE_FIRST and _tutorial.overlay.spots()[0].rect.get_center() == crate,
+				"닿지 않는 적을 골라도 상자를 가리킴: " + _text())
+		await _follow_step()
+		_check(_seen(TutorialContent.ATTACK), "그 뒤에도 안내대로 상자를 공격할 수 있음")
+		await _close()
+
+
+## 마법사가 스킬 바에서 쐐기돌을 골라 상자를 겨눠도 같은 안내가 이어진다.
+func _test_keystone_from_skill_bar() -> void:
+	_reset_settings()
+	await _open(MAGE, WARRIOR)
+	await _start()
+	await _follow_step()
+	await _battle.call("_on_action_selected", "keystone")
+	_check(_text() == TutorialContent.CRATE_FIRST and not _tutorial.overlay.spots().is_empty(), "쐐기돌을 골라도 상자를 밝힘")
+	await _press_spot(MOUSE_BUTTON_LEFT)
+	_check(_text() == TutorialContent.ATTACK_AGAIN, "상자를 한 번 겨누면 한 번 더 안내: " + _text())
+	await _press_spot(MOUSE_BUTTON_LEFT)
+	_check(_seen(TutorialContent.ATTACK), "쐐기돌로 공격 단계를 끝냄")
+	await _close()
+
+
+## 권하던 칸에 다른 유닛이 서면 갈 수 있는 다른 칸을 권한다.
+func _test_advice_follows_the_board() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	var before: Vector2i = _tutorial.call("_advised_cell", _units[0])
+	_units[2].cell = before
+	_battle.call("_update_turn_ui")
+	var after: Vector2i = _tutorial.call("_advised_cell", _units[0])
+	_check(after != before and after in _actions.reachable_cells(_units[0]), "막힌 칸 대신 갈 수 있는 칸을 권함 %s → %s" % [before, after])
+	await _close()
+
+
+## 다음 아군 안내는 단계가 남지 않은 아군의 턴이 시작될 때만 나오고, 이어하기에서도 나온다.
+func _test_second_ally_line() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_battle.call("_end_turn")
+	await process_frame
+	for step: String in [TutorialContent.MOVE, TutorialContent.ATTACK, TutorialContent.SKILL]:
+		_check(_tutorial.current_step() == step, "먼저 턴을 끝내면 다음 아군이 남은 단계를 함: " + _tutorial.current_step())
+		await _follow_step()
+	_check(_text().is_empty(), "단계를 직접 한 아군에게는 뒤늦게 차례 안내를 하지 않음: " + _text())
+	await _close()
+
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	for step: String in TutorialContent.STEPS:
+		await _follow_step()
+	var state: Dictionary = _battle.call("combat_state")
+	await _close()
+	_reset_settings()
+	for step: String in TutorialContent.STEPS:
+		GameSettings.mark_tutorial_seen(step)
+	await _open(WARRIOR, MAGE)
+	_battle.call("restore_combat", state)
+	await process_frame
+	_check(_text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % _units[1].get_short_name(),
+		"다음 아군 턴의 저장을 이어하면 차례 안내가 나옴: " + _text())
+	await _close()
+
+
 ## 지금 할 수 없는 단계는 건너뛰고, 할 수 있는 턴에 다시 보인다.
 func _test_step_that_cannot_be_done_waits() -> void:
 	_reset_settings()
@@ -241,6 +324,12 @@ func _test_skip() -> void:
 	_reset_settings()
 	await _open(ARCHER, MAGE)
 	await _start()
+	await process_frame
+	var centered: float = _tutorial.overlay.panel.position.x
+	root.size = Vector2i(700, 360)
+	await process_frame
+	_check(_tutorial.overlay.panel.position.x == centered + 30.0, "창 폭이 바뀌면 안내 창이 화면 가운데를 따라감")
+	root.size = Vector2i(640, 360)
 	await process_frame
 	await _click(_tutorial.overlay.skip_button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "건너뛰기를 누르면 안내와 막이 사라짐")
