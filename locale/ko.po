@@ -18,6 +18,7 @@
 # res://scenes/combat/enemy_ai.gd
 # res://scenes/combat/floor_loot.gd
 # res://scenes/combat/grid.gd
+# res://scenes/combat/ground_art.gd
 # res://scenes/combat/grounds.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd

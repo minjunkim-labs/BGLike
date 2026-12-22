@@ -148,9 +148,14 @@ static func _modifier_regex(number: String) -> RegEx:
 		TranslationServer.tr("명중"), TranslationServer.tr("공격"), number])
 
 
+## 괄호를 태그가 아닌 글자로 쓰는 BBCode. 짝 없는 "]"도 바꿔 HoverTooltip.join_words가 태그의 끝으로 보지 않게 한다(#986).
+static func escape_bbcode(text: String) -> String:
+	return "[lb]".join(Array(text.split("[")).map(func(part: String) -> String: return part.replace("]", "[rb]")))
+
+
 ## 수치 가감(`힘 d20+2`, `공격 -1`)을 부호는 그대로 두고 색만 입힌 BBCode로 바꾼다.
 static func colorize(text: String) -> String:
-	var result: String = text.replace("[", "[lb]")
+	var result: String = escape_bbcode(text)
 	result = (_good.value() as RegEx).sub(result, "$1[color=#%s]$2[/color]" % GOOD_COLOR.to_html(false), true)
 	return (_bad.value() as RegEx).sub(result, "$1[color=#%s]$2[/color]" % BAD_COLOR.to_html(false), true)
 

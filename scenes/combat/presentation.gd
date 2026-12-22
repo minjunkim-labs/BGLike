@@ -101,6 +101,7 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.fissure_shifted.connect(_on_fissure_shifted)
 	actions.struck.connect(_on_struck)
 	actions.prop_impacted.connect(_on_prop_impacted)
+	actions.prop_raised.connect(_on_prop_raised)
 	actions.movement_animation = animate_movement
 	actions.jump_animation = animate_jump
 	actions.attack_animation = animate_attack
@@ -231,6 +232,12 @@ func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
 	if _is_muted():
 		return
 	_map.prop_impact(cell, broken)
+
+
+func _on_prop_raised(prop: CombatGrid.Prop) -> void:
+	if _is_muted():
+		return
+	_map.raise_prop(prop)
 
 
 ## 타격 섬광·히트스톱·빗나감 잔상(#559). 이어하기 재실행에서는 피해 팝업·피격음처럼 생략한다.
