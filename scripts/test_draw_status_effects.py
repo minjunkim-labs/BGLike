@@ -16,11 +16,13 @@ COMMITTED = ROOT / "scenes/combat/art/effects"
 # folder -> (frame count, (width, height))
 EFFECTS = {
     "stun": (4, (64, 64)),
-    "burn": (4, (64, 64)),
-    "poison": (4, (64, 64)),
-    "fallen": (3, (64, 64)),
-    "ignite": (4, (64, 64)),
+    "burn": (8, (64, 64)),
+    "poison": (8, (64, 64)),
+    "fallen": (8, (64, 64)),
+    "ignite": (8, (64, 64)),
 }
+# glow folder -> frame count (#1045): one colour, soft alpha, drawn with additive blending
+GLOWS = {"burn_glow": 8, "poison_glow": 8, "ignite_glow": 8}
 MARGIN = 2
 
 
@@ -33,10 +35,13 @@ def names(count):
 
 
 class DrawStatusEffectsTest(unittest.TestCase):
-    def test_writes_exactly_the_five_status_folders_with_their_frames(self):
+    def test_writes_exactly_the_status_and_glow_folders_with_their_frames(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
-            self.assertEqual(sorted(path.name for path in Path(output).iterdir()), sorted(EFFECTS))
+            self.assertEqual(sorted(path.name for path in Path(output).iterdir()), sorted([*EFFECTS, *GLOWS]))
+            for folder, count in GLOWS.items():
+                found = sorted(path.name for path in (Path(output) / folder).iterdir())
+                self.assertEqual(found, names(count), folder)
             for folder, (count, _) in EFFECTS.items():
                 found = sorted(path.name for path in (Path(output) / folder).iterdir())
                 self.assertEqual(found, names(count), folder)
@@ -79,6 +84,24 @@ class DrawStatusEffectsTest(unittest.TestCase):
                             if alpha:
                                 self.assertIn((red, green, blue), palette, (folder, name))
 
+    def test_glows_use_one_recorded_colour_inside_the_margin(self):
+        record = json.loads(RECORD.read_text())
+        self.assertEqual(sorted(record["glows"]), sorted(GLOWS))
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(Path(output))
+            for folder, count in GLOWS.items():
+                colour = tuple(record["glows"][folder]["colour"])
+                self.assertEqual(len(record["glows"][folder]["frames"]), count, folder)
+                for name in names(count):
+                    width, height, rows = read_rgba(Path(output) / folder / name)
+                    self.assertEqual((width, height), (64, 64), (folder, name))
+                    for y, row in enumerate(rows):
+                        for x, (red, green, blue, alpha) in enumerate(row):
+                            if alpha:
+                                self.assertEqual((red, green, blue), colour, (folder, name))
+                                self.assertTrue(MARGIN <= x < width - MARGIN and MARGIN <= y < height - MARGIN,
+                                                (folder, name, x, y))
+
     def test_record_matches_folders_and_frame_counts(self):
         record = json.loads(RECORD.read_text())
         self.assertEqual(sorted(record["effects"]), sorted(EFFECTS))
@@ -97,7 +120,7 @@ class DrawStatusEffectsTest(unittest.TestCase):
     def test_committed_pngs_equal_the_script_output(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
-            for folder, (count, _) in EFFECTS.items():
+            for folder, count in [*((folder, count) for folder, (count, _) in EFFECTS.items()), *GLOWS.items()]:
                 for name in names(count):
                     committed = COMMITTED / folder / name
                     self.assertTrue(committed.exists(), (folder, name))
