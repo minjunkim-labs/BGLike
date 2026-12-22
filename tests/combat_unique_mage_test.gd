@@ -286,6 +286,7 @@ func _test_robe_stops_on_restart() -> void:
 		actions.initialize(units, turns))
 	var feedbacks: Array[String] = []
 	actions.feedback.connect(func(_unit_shown: CombatUnit, text: String) -> void: feedbacks.append(text))
+	actions.icon_feedback.connect(func(_unit_shown: CombatUnit, icon: String, text: String) -> void: feedbacks.append(icon + text))
 	actions.dice = ScriptedDice.new([5], [20])
 	actions.apply_battle_start_effects()
 	_check(first.shield_points == 0 and second.shield_points == 0, "다시 시작한 전투에 이전 방어막이 남지 않는다")

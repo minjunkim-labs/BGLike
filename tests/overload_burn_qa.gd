@@ -79,8 +79,10 @@ func _open_stage(stage: int) -> void:
 	log_lines.clear()
 	popups.clear()
 	actions.logged.connect(func(line: String) -> void: log_lines.append(line))
-	actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
-		popups.append("%s|%s" % [unit.get_display_name(), text]))
+	actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void:
+		popups.append("%s|%s %s" % [unit.get_display_name(), icon, text]))
+	actions.resolution.status_applied.connect(func(unit: CombatUnit, kind: String) -> void:
+		popups.append("%s|%s" % [unit.get_display_name(), kind]))
 	await create_timer(0.2).timeout
 
 
@@ -148,8 +150,8 @@ func _core_flow(kind: CombatUnit.Kind) -> void:
 	_check(boss.hit_points == hp_before - 2, "%s 과부하 자기 피해 2" % tag)
 	_check(_has_log("과부하: 자기 피해 2") and _has_log("과부하: ") and _has_log("화상 부여"),
 		"%s 과부하 자해·화상 부여 로그: %s" % [tag, str(log_lines)])
-	_check(popups.any(func(p: String) -> bool: return p.ends_with("|화상")) and popups.any(func(p: String) -> bool: return p.ends_with("|과부하 2")),
-		"%s '화상' 팝업과 '과부하 2' 팝업 발생: %s" % [tag, str(popups)])
+	_check(popups.any(func(p: String) -> bool: return p.ends_with("|burn")) and popups.any(func(p: String) -> bool: return p.ends_with("|overload 2")),
+		"%s 화상 표시와 '과부하 2' 팝업 발생: %s" % [tag, str(popups)])
 	var own: int = log_lines.find_custom(func(l: String) -> bool: return "자기 피해" in l)
 	var burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상 부여" in l)
 	_check(own >= 0 and burn > own, "%s 로그 순서: 자기 피해 다음 화상 부여" % tag)
@@ -278,5 +280,5 @@ func _real_ai_flow() -> void:
 	var spin: int = log_lines.find_custom(func(l: String) -> bool: return "회전회오리" in l)
 	_check(own == 0 and first_burn > own and spin > first_burn, "AI 턴 로그 순서: 자기 피해 → 화상 부여 → 회전회오리")
 	_check(_has_log("과부하: 아군 전사 화상 부여") and _has_log("과부하: 아군 궁수 화상 부여"), "인접한 두 아군 모두 방출 로그")
-	_check(popups.count("아군 전사|화상") == 1 and popups.count("아군 궁수|화상") == 1, "인접한 두 아군 모두 '화상' 팝업 1번씩")
+	_check(popups.count("아군 전사|burn") == 1 and popups.count("아군 궁수|burn") == 1, "인접한 두 아군 모두 화상 표시 1번씩")
 	battle.set_process(false)

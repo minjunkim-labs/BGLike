@@ -522,7 +522,7 @@ func try_leave_antlion(unit: CombatUnit) -> bool:
 	if saved.success:
 		return true
 	unit.movement_left = 0
-	_resolution.feedback.emit(unit, tr("탈출 실패"))
+	_resolution.icon_feedback.emit(unit, "halt", "")
 	_resolution.changed.emit()
 	return false
 

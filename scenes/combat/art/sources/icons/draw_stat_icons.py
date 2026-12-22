@@ -238,7 +238,7 @@ def encode_png(pixels, width=SIZE, height=SIZE):
             if color is None:
                 raw.extend((0, 0, 0, 0))
             else:
-                raw.extend((*color, 255))
+                raw.extend(color if len(color) == 4 else (*color, 255))
     header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     return (
         b"\x89PNG\r\n\x1a\n"

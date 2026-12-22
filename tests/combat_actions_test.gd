@@ -622,18 +622,18 @@ func _test_rock_stun() -> void:
 	_check(await f.actions.attack_prop(f.units[0], rock) and archer.is_stunned and archer.stun_source == f.units[0],
 		"민첩 내성에 실패한 궁수는 굴린 아군을 시전자로 기절한다")
 
-	# 아군: 굴린 유닛 옆의 아군도 똑같이 내성굴림을 하고, 실패하면 굴린 유닛을 시전자로 기절하며 기절 팝업이 뜬다.
+	# 아군: 굴린 유닛 옆의 아군도 똑같이 내성굴림을 하고, 실패하면 굴린 유닛을 시전자로 기절하며 기절 표시가 뜬다.
 	f = _fixture()
 	var ally: CombatUnit = f.units[1]
 	ally.cell = Vector2i(4, 6)
 	rock = f.actions.create_prop(Vector2i(4, 5), "rock")
-	var popups: Array[String] = []
-	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
+	var shown: Array[String] = []
+	f.actions.resolution.status_applied.connect(func(unit: CombatUnit, kind: String) -> void:
 		if unit == ally:
-			popups.append(text))
+			shown.append(kind))
 	f.actions.dice = _dice_for([1], [ally.get_ability_sides(agility)])
 	_check(await f.actions.attack_prop(f.units[0], rock) and ally.is_stunned and ally.stun_source == f.units[0]
-		and "기절" in popups, "민첩 내성에 실패한 아군도 굴린 유닛을 시전자로 기절하고 기절 팝업을 받는다")
+		and shown == ["stun"], "민첩 내성에 실패한 아군도 굴린 유닛을 시전자로 기절하고 기절 표시를 한 번 받는다")
 
 	# 보스: 고철로봇은 기절 면역이라 내성굴림을 하지 않는다. 준비값이 없어 굴리면 실패로 남는다.
 	f = _fixture()
@@ -1963,6 +1963,8 @@ func _run() -> void:
 			f.actions.reaction_requested.disconnect(connection["callable"] as Callable)
 		for connection: Dictionary in f.actions.feedback.get_connections():
 			f.actions.feedback.disconnect(connection["callable"] as Callable)
+		for connection: Dictionary in f.actions.icon_feedback.get_connections():
+			f.actions.icon_feedback.disconnect(connection["callable"] as Callable)
 	_fixtures.clear()
 	for unit: CombatUnit in _created:
 		unit.free()
@@ -4083,14 +4085,14 @@ func _test_burn_stack_limit() -> void:
 	_check(f.actions.apply_status(f.units[1], target, "burn"), "세 번째 화상 중첩")
 	_check(not f.actions.apply_status(f.units[0], target, "burn"), "화상 상한3 이후 부여 거부")
 	var messages: Array[String] = []
-	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void:
 		if unit == target:
-			messages.append(text)
+			messages.append((icon + " " + text).strip_edges())
 	)
 	f.actions.dice = _dice_for([1, 2, 3], [4, 4, 4])
 	f.turns.end_turn()
 	f.turns.end_turn()
-	_check(target.hit_points == 6 and messages == ["화상 1", "화상 2", "화상 3"],
+	_check(target.hit_points == 6 and messages == ["burn 1", "burn 2", "burn 3"],
 		"서로 다른 시전자의 화상3중첩은 각각 한 번씩 부여 순서로 피해")
 
 
@@ -4114,14 +4116,14 @@ func _test_status_fifo() -> void:
 	f.actions.apply_status(f.units[0], target, "burn")
 	f.actions.apply_status(f.units[3], target, "poison")
 	var messages: Array[String] = []
-	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void:
 		if unit == target:
-			messages.append(text)
+			messages.append((icon + " " + text).strip_edges())
 	)
 	f.actions.dice = _dice_for([2, 3, 3], [4, 4, 4])
 	f.turns.end_turn()
 	f.turns.end_turn()
-	_check(target.hit_points == 5 and messages == ["화상 2", "독 1", "화상 3", "독 1"],
+	_check(target.hit_points == 5 and messages == ["burn 2", "poison 1", "burn 3", "poison 1"],
 		"다른 상태도 전체 FIFO: 첫 독 DC 4로 건강 내성 한 번만 굴리고 각 중첩 피해")
 
 
@@ -4136,15 +4138,15 @@ func _test_poison_save_oldest() -> void:
 	f.units[3].kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	f.actions.dice = _dice_for([4], [4])
 	var messages: Array[String] = []
-	var record: Callable = func(unit: CombatUnit, text: String) -> void:
+	var record: Callable = func(unit: CombatUnit, icon: String, text: String) -> void:
 		if unit == target:
-			messages.append(text)
-	f.actions.feedback.connect(record)
+			messages.append((icon + " " + text).strip_edges())
+	f.actions.icon_feedback.connect(record)
 	f.turns.end_turn()
 	f.turns.end_turn()
-	f.actions.feedback.disconnect(record)
+	f.actions.icon_feedback.disconnect(record)
 	_check(target.hit_points == 10, "건강4는 DC 4와 같아 성공: 가장 오래된 하나만 제거 후 두 틱")
-	_check(messages == ["독 제거", "독 1", "독 1"], "제거 성공은 이름만, 남은 틱은 원인과 피해: %s" % str(messages))
+	_check(messages == ["poison_cleared", "poison 1", "poison 1"], "제거 성공은 아이콘만, 남은 틱은 독 아이콘과 피해: %s" % str(messages))
 	# 내성으로 없어진 시전자를 제거해도 남은 두 독은 그대로다.
 	f.actions.incapacitate(f.units[3])
 	f.actions.dice = _dice_for([3], [4])
@@ -4529,12 +4531,12 @@ func _test_ground_fifo() -> void:
 	f.actions.create_ground(f.units[1], target.cell, "burn")
 	f.actions.dice = _dice_for([1, 1, 2], [4, 4, 4])
 	var messages: Array[String] = []
-	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void:
 		if unit == target:
-			messages.append(text))
+			messages.append((icon + " " + text).strip_edges()))
 	f.turns.end_turn()
 	f.turns.end_turn()
-	_check(messages == ["독", "독 1", "화상 2"] and target.hit_points == 9,
+	_check(messages == ["poison 1", "burn 2"] and target.hit_points == 9,
 		"겹친 독안개와 불 장판은 독안개 부여 후 불 장판 순서로 FIFO 처리")
 
 
@@ -4666,13 +4668,13 @@ func _test_water_turn_start() -> void:
 	f.actions.apply_status(f.units[3], target, "poison")
 	f.actions.dice = _dice_for([1], [4])
 	var messages: Array[String] = []
-	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void:
 		if unit == target:
-			messages.append(text)
+			messages.append((icon + " " + text).strip_edges())
 	)
 	f.turns.end_turn()
 	f.turns.end_turn()
-	_check(target.hit_points == 11 and messages == ["물: 화상 해제", "독 1"],
+	_check(target.hit_points == 11 and messages == ["burn_cleared", "poison 1"],
 		"물 위 실제 시작은 화상 틱 전에 해제하고 독만 유지")
 
 
@@ -4746,8 +4748,8 @@ func _test_status_removed_during_tick() -> void:
 	f.turns.select_unit(f.units[1])
 	f.actions.apply_status(f.units[1], target, "burn")
 	f.actions.apply_status(f.units[3], target, "poison")
-	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
-		if unit == target and text == "화상 2":
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, _text: String) -> void:
+		if unit == target and icon == "burn":
 			# 시전자 탈락은 독을 지우지 않지만, 콜백이 직접 제거한 뒤 효과는 실행하지 않는다.
 			f.actions.incapacitate(f.units[3])
 			target.status_effects = target.status_effects.filter(
@@ -4779,19 +4781,19 @@ func _test_poison_removed_during_save() -> void:
 				f.actions.incapacitate(f.units[1])
 			else:
 				target.status_effects.clear()
-		var record: Callable = func(unit: CombatUnit, text: String) -> void:
-			if unit == target and text.begins_with("독 "):
+		var record: Callable = func(unit: CombatUnit, icon: String, text: String) -> void:
+			if unit == target and icon == "poison":
 				damage_messages.append(text)
 		f.actions.logged.connect(interrupt)
-		f.actions.feedback.connect(record)
+		f.actions.icon_feedback.connect(record)
 		f.actions.dice = _dice_for([1], [4])
 		f.turns.end_turn()
 		f.turns.end_turn()
 		# 픽스처를 잡은 콜백이 순환 참조로 남지 않게 끊는다.
 		f.actions.logged.disconnect(interrupt)
-		f.actions.feedback.disconnect(record)
+		f.actions.icon_feedback.disconnect(record)
 		if boundary == 0:
-			_check(target.hit_points == 11 and damage_messages == ["독 1"],
+			_check(target.hit_points == 11 and damage_messages == ["1"],
 				"독 제거 로그 중 시전자가 탈락해도 독이 시계 슬롯으로 남아 피해를 줌")
 		else:
 			_check(target.hit_points == (0 if boundary == 1 else 12) and damage_messages.is_empty(),

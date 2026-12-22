@@ -29,6 +29,7 @@ const HONOR_RECOVERY_ACTIONS: Array[String] = CombatStatusClock.HONOR_RECOVERY_A
 signal changed
 signal logged(message: String)
 signal feedback(unit: CombatUnit, text: String)
+signal icon_feedback(unit: CombatUnit, icon: String, text: String)
 signal healed(unit: CombatUnit, amount: int)
 signal hit_landed
 ## 공격이 닿은 쪽(유닛, 나무 상자, 바위)의 소리용 신호(#628). 유닛·상자는 피해를 받을 때 hit_landed와 함께 낸다.
@@ -40,6 +41,8 @@ signal critical_hit(target: CombatUnit)
 signal downed(unit: CombatUnit)
 ## 자기 대상 동작을 썼다(#628, 방어막·함성 소리용).
 signal self_used(actor: CombatUnit, action: String)
+## 소환수가 맵에 나타났을 때.
+signal summoned(unit: CombatUnit)
 ## 공격이 대상에 닿았거나(hit) 빗나갔다. 표시용이다. 나무 상자는 target이 null이고 cell이 상자 칸이다.
 signal struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: bool)
 ## 휩쓸기를 시작한 순간(#634). 표시용이며 첫 대상 공격보다 먼저 한 번 나온다.
@@ -155,6 +158,7 @@ func _init() -> void:
 	resolution.changed.connect(changed.emit)
 	resolution.logged.connect(logged.emit)
 	resolution.feedback.connect(feedback.emit)
+	resolution.icon_feedback.connect(icon_feedback.emit)
 	resolution.healed.connect(healed.emit)
 	resolution.hit_landed.connect(hit_landed.emit)
 	resolution.damaged.connect(damaged.emit)
@@ -1391,7 +1395,7 @@ func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 	target.stone_armored = true
 	logged.emit(tr("%s 돌갑옷: %s AC +%d · %d회 남음") % [actor.get_display_name(), target.get_display_name(),
 		CombatActionRules.STONE_ARMOR_BONUS, actor.stone_armor_left])
-	feedback.emit(target, tr("돌갑옷"))
+	icon_feedback.emit(target, "stone_armor", "+%d" % CombatActionRules.STONE_ARMOR_BONUS)
 	changed.emit()
 	return true
 
@@ -1444,7 +1448,7 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 		return false
 	CombatActionRules.pay(actor, "stone_fairy")
 	logged.emit(tr("%s 돌멩이 요정: %d, %d에 소환") % [actor.get_display_name(), cell.x, cell.y])
-	feedback.emit(fairy, tr("소환"))
+	summoned.emit(fairy)
 	changed.emit()
 	return true
 
@@ -1719,12 +1723,12 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 		"stealth":
 			actor.stealthed = true
 			logged.emit(tr("%s 은신: 다음 턴 시작까지 적이 지정할 수 없음") % actor.get_display_name())
-			feedback.emit(actor, tr("은신"))
+			resolution.status_applied.emit(actor, "stealth")
 		"aegisal":
 			# 상한 없이 누적한다(궁수 문서). 기본 공격마다 1발을 쓴다.
 			actor.aegisal_left += CombatActionRules.AEGISAL_SHOTS
 			logged.emit(tr("%s 애기살 급조: 애기살 %d발") % [actor.get_display_name(), actor.aegisal_left])
-			feedback.emit(actor, tr("애기살 %d발") % actor.aegisal_left)
+			icon_feedback.emit(actor, "aegisal", str(actor.aegisal_left))
 		"disengage":
 			actor.disengaged = true
 			logged.emit(tr("%s 물러서며 쏘기: 이번 턴 이동은 기회 공격 제외") % actor.get_display_name())
@@ -1994,11 +1998,6 @@ func vine_pull(actor: CombatUnit) -> bool:
 				return true
 			if is_over():
 				break
-			feedback.emit(target, tr("끌려옴"))
-			if revision != resolution.revision:
-				return true
-			if is_over():
-				break
 			changed.emit()
 	if revision != resolution.revision:
 		return true
@@ -2020,7 +2019,8 @@ func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 		var cells: Array[Vector2i] = grid.pull_cells(actor, target)
 		resolution.land(target, cells[0] if cells.size() == 1 else cells[dice.roll(cells.size()) - 1])
 	logged.emit(tr("만능팔 %s") % (tr("성공") if pulled else tr("실패")))
-	feedback.emit(target, tr("끌어옴") if pulled else tr("만능팔 저항"))
+	if not pulled:
+		feedback.emit(target, tr("버팀"))
 	changed.emit()
 	return true
 
@@ -2037,7 +2037,8 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 		var dc: int = CombatActionRules.save_dc(actor, "shove")
 		logged.emit(tr("%s 밀치기: %s · DC %d") % [actor.get_display_name(), target.get_display_name(), dc])
 		won = not resolution.roll_save(target, "shove", dc).success
-	feedback.emit(target, tr("밀치기 성공") if won else tr("밀치기 실패"))
+	if not won:
+		feedback.emit(target, tr("버팀"))
 	if won:
 		resolution.land(target, grid.push_destination(actor.cell, target.cell))
 	logged.emit(tr("밀치기 %s") % (tr("성공") if won else tr("실패")))
@@ -2140,7 +2141,7 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	if await _perform_attack(reactor, actor, "opportunity") and brawn and actor.hit_points > 0:
 		actor.movement_left = 0
 		logged.emit(tr("%s 괴력의 사내: %s 이동 정지") % [reactor.get_display_name(), actor.get_display_name()])
-		feedback.emit(actor, tr("이동 정지"))
+		icon_feedback.emit(actor, "halt", "")
 
 
 ## 반격: reactor를 겨눈 인접한 attacker의 명중굴림이 빗나가면 반응을 써서 명중굴림 없이 피해를 준다 (전사 문서).
