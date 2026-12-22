@@ -2,8 +2,8 @@
   "generator": "scenes/ui/art/sources/draw_ui_frames.py",
   "command": "python3 scenes/ui/art/sources/draw_ui_frames.py scenes/ui/art/frames",
   "method": "코드로 픽셀을 찍는다. 생성 모델·외부 이미지·Pillow를 쓰지 않는다. 표준 라이브러리(zlib, struct, binascii)로 PNG를 쓰므로 같은 명령은 같은 바이트를 낸다.",
-  "size": "16x16 RGBA, 8비트",
-  "margin": "9-slice 여백 4px. 텍셀과 논리 px가 1:1이라 정수 배율(2·3)에서 축척 없이 찍힌다(docs/design/pixel-art.md UI 절의 1배 예외).",
+  "size": "16x16 RGBA, 8비트. 체력 막대 조각(bar_*)만 8x5",
+  "margin": "9-slice 여백 4px. 텍셀과 논리 px가 1:1이라 정수 배율(2·3)에서 축척 없이 찍힌다(docs/design/pixel-art.md UI 절의 1배 예외). 체력 막대 조각은 여백 1px이고 채움이 정수 논리 px 단위로 줄어든다.",
   "palette": {
     "outline": "#090B0E",
     "stone": "#3A4354",
@@ -18,6 +18,45 @@
     "accent_gold": "#E5A952",
     "accent_bright": "#F2E9D8",
     "accent_shadow": "#8C6226",
+    "drop": "#4ADE80",
+    "drop_shadow": "#38843E",
+    "ally": [
+      "#152E56",
+      "#3B82F6",
+      "#44478E"
+    ],
+    "enemy": [
+      "#541818",
+      "#EF4444",
+      "#7A3040"
+    ],
+    "done_face": "#4A4A4A",
+    "danger": [
+      "#4A1D24",
+      "#5E262F",
+      "#EF4444",
+      "#7A3040"
+    ],
+    "prompt": [
+      "#533D29",
+      "#6E5638",
+      "#37281D"
+    ],
+    "bar_trough": [
+      "#090B0E",
+      "#10131A",
+      "#3A4354"
+    ],
+    "bar_fill": [
+      "#B2F0AE",
+      "#70C76D",
+      "#38843E"
+    ],
+    "bar_fill_low": [
+      "#C88E6A",
+      "#EF4444",
+      "#7A3040"
+    ],
     "note": "외곽선·베벨·그림자·금색 코너 리벳의 색이 다르므로 원본 PNG에 색을 직접 찍고 StyleBoxTexture.modulate_color는 흰색(#FFFFFF)을 유지한다(#911)."
   },
   "geometry": {
@@ -25,7 +64,10 @@
     "ring_1": "안쪽 1px 링의 왼쪽·위 베벨(#525E75)과 오른쪽·아래 그림자(#10131A). 슬롯 홈(slot_inset)과 눌림 버튼(button_pressed)은 광원을 반전해 오목하게 표현한다.",
     "ring_2": "안쪽 2px 석재 테두리(#3A4354)",
     "corner_cut": "네 모서리마다 2×2 블록의 바깥 3픽셀을 투명하게 깎는다.",
-    "accent_rivets": "accent_panel은 네 모서리 3×3px 영역(모서리 외곽 1px 제외)에 금색(#E5A952) 리벳과 중앙 1px 하이라이트(#F2E9D8)를 찍는다."
+    "accent_rivets": "accent_panel은 네 모서리 3×3px 영역(모서리 외곽 1px 제외)에 금색(#E5A952) 리벳과 중앙 1px 하이라이트(#F2E9D8)를 찍는다.",
+    "thin_ring": "slot*·dock·button_danger*·button_prompt*·portrait_*는 외곽선 안쪽 1px 테두리만 둔다. 28 논리 px 칸에 24 논리 px 아이콘이 들어가기 때문이다.",
+    "state_ring": "slot_selected·slot_drop·portrait_*_current는 상태 색 테두리를 2px로 찍는다.",
+    "focus": "맨 바깥 1px만 금색이고 나머지는 투명하다. 금색 리벳 프레임 위에서도 겹치지 않고 보인다."
   },
   "files": {
     "scenes/ui/art/frames/panel.png": "어두운 석재 기본 패널(면 #161A22)",
@@ -34,6 +76,35 @@
     "scenes/ui/art/frames/button_hover.png": "석재 버튼 호버 상태(면 #2B3444)",
     "scenes/ui/art/frames/button_pressed.png": "석재 버튼 눌림 상태(면 #12161D, 오목 베벨)",
     "scenes/ui/art/frames/button_disabled.png": "석재 버튼 비활성 상태(면 #1B1E26)",
-    "scenes/ui/art/frames/slot_inset.png": "오목한 슬롯 홈(면 #171B24, 위·왼쪽 그림자, 아래·오른쪽 밝은 테두리)"
+    "scenes/ui/art/frames/slot_inset.png": "오목한 슬롯 홈(면 #171B24, 위·왼쪽 그림자, 아래·오른쪽 밝은 테두리)",
+    "scenes/ui/art/frames/slot.png": "스킬·패시브 칸(면 #1F2530, 오목)",
+    "scenes/ui/art/frames/slot_hover.png": "칸 호버(면 #2B3444)",
+    "scenes/ui/art/frames/slot_pressed.png": "칸 눌림(면 #12161D)",
+    "scenes/ui/art/frames/slot_idle.png": "쓸 수 없는 스킬 칸(면 #1B1E26, 어두운 테두리)",
+    "scenes/ui/art/frames/slot_gold.png": "고른 스킬 칸과 받지 않은 보상 칸(금색 테두리)",
+    "scenes/ui/art/frames/slot_gold_hover.png": "slot_gold의 호버",
+    "scenes/ui/art/frames/slot_selected.png": "고른 정비 칸과 켜진 패시브 칸(2px 금색 테두리)",
+    "scenes/ui/art/frames/slot_drop.png": "끌어 놓을 수 있는 칸(2px 초록 테두리)",
+    "scenes/ui/art/frames/focus.png": "키보드·컨트롤러 포커스 테두리(가운데 투명)",
+    "scenes/ui/art/frames/dock.png": "스킬 독 본체(면 #161A22)",
+    "scenes/ui/art/frames/button_danger.png": "켜진 위협 표시·버리기 버튼",
+    "scenes/ui/art/frames/button_danger_hover.png": "button_danger의 호버",
+    "scenes/ui/art/frames/button_danger_pressed.png": "button_danger의 눌림",
+    "scenes/ui/art/frames/button_prompt.png": "남은 동작이 없을 때의 턴 종료 버튼(황동색 면)",
+    "scenes/ui/art/frames/button_prompt_hover.png": "button_prompt의 호버",
+    "scenes/ui/art/frames/button_prompt_pressed.png": "button_prompt의 눌림",
+    "scenes/ui/art/frames/portrait_ally.png": "턴 순서 초상 칸: 아군",
+    "scenes/ui/art/frames/portrait_enemy.png": "턴 순서 초상 칸: 적",
+    "scenes/ui/art/frames/portrait_ally_done.png": "턴을 끝낸 아군(회색 면)",
+    "scenes/ui/art/frames/portrait_enemy_done.png": "턴을 끝낸 적(회색 면)",
+    "scenes/ui/art/frames/portrait_ally_group.png": "현재 묶음의 아군(밝은 테두리)",
+    "scenes/ui/art/frames/portrait_enemy_group.png": "현재 묶음의 적(밝은 테두리)",
+    "scenes/ui/art/frames/portrait_done_group.png": "현재 묶음에서 턴을 끝낸 유닛",
+    "scenes/ui/art/frames/portrait_ally_current.png": "조작 중인 아군(2px 금색 테두리와 리벳)",
+    "scenes/ui/art/frames/portrait_enemy_current.png": "행동 중인 적(2px 금색 테두리와 리벳)",
+    "scenes/ui/art/frames/portrait_done_current.png": "조작 중이며 턴을 끝낸 유닛",
+    "scenes/ui/art/frames/bar_trough.png": "체력 막대 바탕(8x5)",
+    "scenes/ui/art/frames/bar_fill.png": "체력 막대 채움(초록)",
+    "scenes/ui/art/frames/bar_fill_low.png": "체력 30% 이하의 채움(빨강, 정비 화면)"
   }
 }
