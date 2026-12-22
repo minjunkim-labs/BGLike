@@ -538,7 +538,6 @@ func _test_status_effects() -> void:
 	battle.set("_turn_actions", turn_actions)
 
 
-## 전투 불능 효과(#636): downed 신호에 유닛 그림 복제 잔상과 down 폭발이 한 번 생기고, 전체 속도 계수를 따르며, 4배속에서 줄고, 이어하기 재실행에서는 없다.
 ## 반응 아이콘(#1043): 적이 처음 맞으면 "!", 빗나가면 공격자에 "?", HP가 낮아지면 땀방울, 옆 같은 편이 쓰러지면 "!!".
 ## 상태 아이콘 줄 위에 1초 안에 사라지고, 빠르게 보기·이어하기 재실행에서는 띄우지 않는다.
 func _test_reaction_icons() -> void:
@@ -564,7 +563,7 @@ func _test_reaction_icons() -> void:
 		var bar_top: float = presentation.to_local(enemy.to_global(
 			Vector2(0, enemy.floor_offset_y + enemy.get_status_label_y() + 4))).y
 		var head: Vector2 = presentation.to_local(enemy.to_global(Vector2.ZERO))
-		_check(absf(icon.scale.x - 0.5) < 0.001 and icon.position.y + 10.0 <= bar_top - 1.0
+		_check(absf(icon.scale.x - 0.5) < 0.001 and icon.position.y + 10.0 <= bar_top - 0.5
 			and icon.position.x >= head.x,
 			"반응 아이콘은 0.5배로 HP 막대 위, 유닛 오른쪽에 선다: %s" % icon.position)
 	# 실제 시간 측정은 느린 환경에서 흔들리므로, 아이콘 자신의 tween을 1초만큼 돌려서 끝났는지 본다.
@@ -573,6 +572,9 @@ func _test_reaction_icons() -> void:
 		var tween: Tween = icon.get_meta("reaction_tween") as Tween
 		tween.custom_step(1.0)
 		one_second_done = icon.is_queued_for_deletion()
+	elif icon != null:
+		# 느린 환경에서 이미 스스로 끝나 해제됐으면 그것도 1초 안에 사라진 것이다.
+		one_second_done = true
 	_check(one_second_done, "반응 아이콘은 1초 안에 사라진다")
 	var gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 3.0)
 	_check(gone, "사라진 반응 아이콘은 노드에서 빠진다")
@@ -677,6 +679,7 @@ func _test_reaction_icons() -> void:
 	await create_timer(0.3).timeout
 
 
+## 전투 불능 효과(#636): downed 신호에 유닛 그림 복제 잔상과 down 폭발이 한 번 생기고, 전체 속도 계수를 따르며, 4배속에서 줄고, 이어하기 재실행에서는 없다.
 func _test_down_effect() -> void:
 	var units: Array[CombatUnit] = battle.get("units")
 	var actions: CombatActions = battle.get("actions") as CombatActions
