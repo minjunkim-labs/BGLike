@@ -469,7 +469,14 @@ func _test_status_effects() -> void:
 		_check(found.size() == 1 and ("/%s/" % entry[0]) in path and found[0].material == shader and absf(found[0].scale.x - 0.5) < 0.001,
 			"상태 효과 %s는 pixel_art 재질의 0.5배 효과 하나: %s" % [entry[0], path])
 		_check_effect_fps(found[0] as AnimatedSprite2D if found.size() == 1 else null, &"play",
-			"상태 효과 %s 속도는 전체 속도 계수를 따른다(#811)" % entry[0])
+			"상태 효과 %s 속도는 전체 속도 계수를 따른다(#811)" % entry[0], 12.0 if entry[0] == "stun" else 24.0)
+		if entry[0] in CombatHitEffects.GLOW_EFFECTS:
+			var glow: AnimatedSprite2D = found[0].get_node_or_null("Glow") as AnimatedSprite2D if found.size() == 1 else null
+			_check(glow != null and glow.material is CanvasItemMaterial
+				and (glow.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD
+				and ("/%s_glow/" % entry[0]) in glow.sprite_frames.get_frame_texture(&"play", 0).resource_path
+				and glow.sprite_frames.get_frame_count(&"play") == found[0].sprite_frames.get_frame_count(&"play"),
+				"상태 효과 %s 위에 같은 길이의 가산 빛 층이 하나 붙는다(#1045)" % entry[0])
 		var finished: bool = await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
 		_check(finished, "상태 효과 %s는 한 번 재생하고 사라진다" % entry[0])
 	var map: TileMapLayer = battle.get("map")
@@ -480,6 +487,8 @@ func _test_status_effects() -> void:
 	var fire_path: String = fires[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if fires.size() > 0 else ""
 	_check(fires.size() == cells.size() and "/ignite/" in fire_path and fires[0].material == shader,
 		"점화는 탄 칸마다 ignite 효과를 만든다: %d/%d" % [fires.size(), cells.size()])
+	_check(fires.size() > 0 and fires[0].get_node_or_null("Glow") is AnimatedSprite2D,
+		"점화 효과에도 가산 빛 층이 붙는다(#1045)")
 	_check(fires.size() > 0 and fires[0].position.distance_to(map.map_to_surface(cells[0])) < 20.0,
 		"점화 효과는 칸 표면 근처에 놓인다")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
@@ -536,7 +545,7 @@ func _test_down_effect() -> void:
 	var path: String = bursts[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if bursts.size() == 1 else ""
 	_check(bursts.size() == 1 and "/down/" in path and bursts[0].material == shader and absf(bursts[0].scale.x - 0.5) < 0.001,
 		"전투 불능은 pixel_art 재질의 0.5배 down 폭발 하나: %s" % path)
-	_check(bursts.size() == 1 and absf(bursts[0].sprite_frames.get_animation_speed(&"play") - CombatPresentation.fps(12.0)) < 0.001
+	_check(bursts.size() == 1 and absf(bursts[0].sprite_frames.get_animation_speed(&"play") - CombatPresentation.fps(24.0)) < 0.001
 		and not bursts[0].sprite_frames.get_animation_loop(&"play"),
 		"down 폭발 속도는 전체 속도 계수를 따르고 반복하지 않는다")
 	_check(ghosts.size() == 1 and (ghosts[0] as Sprite2D).texture == frame and (ghosts[0] as Sprite2D).material == unit.art_material()
@@ -925,8 +934,8 @@ func _test_prop_impacted_presentation() -> void:
 	actions.floor_loot.clear()
 
 
-func _check_effect_fps(sprite: AnimatedSprite2D, animation: StringName, message: String) -> void:
-	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(animation) - CombatPresentation.fps(12.0)) < 0.001,
+func _check_effect_fps(sprite: AnimatedSprite2D, animation: StringName, message: String, base_fps: float = 12.0) -> void:
+	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(animation) - CombatPresentation.fps(base_fps)) < 0.001,
 		message)
 
 

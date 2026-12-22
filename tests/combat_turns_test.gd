@@ -90,7 +90,7 @@ func _test_initiative() -> void:
 		for unit: CombatUnit in units:
 			var sides: int = unit.get_ability_sides(CombatUnit.Ability.AGILITY)
 			_check(unit.initiative_roll == expected_dice.roll(sides)
-				and unit.get_initiative() == unit.initiative_roll, "유닛마다 민첩 주사위 한 번, 가산 없는 원본 값")
+				and unit.get_initiative() == unit.initiative_roll, "유닛마다 민첩 주사위 한 번, 레벨 0·장비 없음이면 눈과 이니셔티브가 같음")
 			_check(unit.initiative_roll >= 1 and unit.initiative_roll <= sides, "민첩 주사위 면 범위")
 		for index: int in range(3):
 			var first: CombatUnit = turns.ordered_units[index]
@@ -108,6 +108,11 @@ func _test_initiative() -> void:
 	turns.start(units, ScriptedDice.new([4, 4, 4, 4, 4], [8, 12, 8, 10, 8]))
 	_check(turns.ordered_units == [units[1], units[3], units[0], another_ally, units[2]],
 		"같은 굴림은 민첩 면 수, 아군, 같은 편의 배치 순으로 정렬")
+	units[0].dice_level = 1
+	units[0].armor = {"kind": "armor", "stats": {"agility_modifier": 2}}
+	turns.start(units, ScriptedDice.new([2, 4, 4, 4, 4], [8, 12, 8, 10, 8]))
+	_check(units[0].initiative_roll == 2 and units[0].get_initiative() == 5 and turns.ordered_units[0] == units[0],
+		"전사는 눈 2를 보존하고 이니셔티브 5(눈 2 + 레벨 1 + 민첩 가감 2)로 4보다 먼저 행동")
 	var empty: CombatTurns = CombatTurns.new()
 	empty.start([], dice)
 	_check(empty.current_unit == null and not empty.end_turn(), "빈 전투에서 턴 종료 불가")

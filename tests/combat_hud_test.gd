@@ -69,6 +69,7 @@ func _run() -> void:
 	_test_movement_overlay()
 	_test_floor_path_geometry()
 	_test_act_map_art()
+	_test_map_motion()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
 	_test_threat_overlay_pool()
@@ -127,6 +128,7 @@ func _run() -> void:
 	await _test_reaction_flow()
 	await _test_reaction_focus()
 	_test_presentation_speed()
+	_test_idle_offbeat()
 	await _test_presentation_move_time()
 	await _test_turn_tile_battle()
 	await _test_turn_tile_steps()
@@ -325,6 +327,38 @@ func _test_act_map_art() -> void:
 			_check(ResourceLoader.exists(path) and (act == 1 or id in ["crate", "cottage"]) == not path.contains("/act"),
 				"막%d 소품 경로: %s" % [act, id])
 	_check((floors.get_source(0) as TileSetAtlasSource).texture == original, "막 변형은 원본 TileSet을 바꾸지 않는다")
+	map.free()
+
+
+## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.
+func _test_map_motion() -> void:
+	var sway: Shader = load("res://scenes/combat/art/tree_sway.gdshader") as Shader
+	var stage: CombatStage = CombatStage.new()
+	stage.scenery[Vector2i(0, 0)] = "tree"
+	stage.scenery[Vector2i(2, 0)] = "ruin_wall"
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(3, 2)
+	grid.water_cells = [Vector2i(0, 1), Vector2i(1, 1)]
+	grid.heights[Vector2i(1, 1)] = -1
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	for act: int in [1, 2, 3]:
+		map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet, stage, act)
+		var trees: int = 0
+		for marker: Node2D in map._blocked_markers:
+			var material: ShaderMaterial = (marker.get_node("Sprite") as Sprite2D).material as ShaderMaterial
+			_check((material.shader == sway) == marker.get_meta("tree"), "막%d 나무만 흔들림 재질을 쓴다" % act)
+			if marker.get_meta("tree"):
+				trees += 1
+				_check(material.get_shader_parameter("reach") == CombatMap.TREE_SWAY[act].x
+					and material.get_shader_parameter("period") == CombatMap.TREE_SWAY[act].y, "막%d 나무의 흔들림 폭과 주기" % act)
+		_check(trees == 1, "막%d 나무 하나를 검사" % act)
+	for cell: Vector2i in grid.water_cells:
+		var ground: ShaderMaterial = map.get_cell_tile_data(cell).material as ShaderMaterial
+		_check(map.get_cell_atlas_coords(cell).x >= ground.get_shader_parameter("water_column"), "물 칸의 그림은 물결이 움직이는 열에 있다: %s" % cell)
+		_check(ground.get_shader_parameter("surface_top") == (16.0 if grid.height_at(cell) < 0 else 0.0), "물결은 윗면 마름모에서 시작한다: %s" % cell)
+	for cell: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]:
+		_check(map.get_cell_atlas_coords(cell).x < CombatMap.WATER_COLUMN, "물이 아닌 칸은 멈춰 있다: %s" % cell)
 	map.free()
 
 
@@ -1160,7 +1194,7 @@ func _test_warrior() -> void:
 	_check(hud.unit_label.text == "아군 전사" and "HP 11 / 11" in hud.vitals_label.text
 		and "AC 6" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
 		and "이동 4/4" in hud.resource_label.get_parsed_text(),
-		"현재 유닛 정보: HP·AC(민첩 d8 표준값 5 + 인접 궁수 팔랑크스 1) 표시, 남은 이동 제거")
+		"현재 유닛 정보: HP·AC(민첩 d8 표준값 5 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
 	_check("자연" not in hud.resource_label.get_parsed_text() and "정신" not in hud.resource_label.get_parsed_text(),
@@ -2251,7 +2285,7 @@ func _test_guidance() -> void:
 		_check(portrait.text.is_empty() and portrait.accessibility_name == unit.get_display_name()
 			and "민첩 d%d" % unit.get_ability_sides(CombatUnit.Ability.AGILITY) in portrait.tooltip_text
 			and str(unit.get_initiative()) == portrait.tooltip_text.get_slice(" = ", 1),
-			"초상 글자 제거, 호버에 실제 민첩 주사위와 원본 값 유지")
+			"초상 글자 제거, 호버에 민첩 주사위와 주사위 레벨·장비 민첩 가감을 반영한 이니셔티브 표시")
 	await battle.call("_select_move_cell", Vector2i(2, 1))
 	var cells: Array[Vector2i] = battle.get("movement_cells")
 	_check(cells.has(Vector2i(2, 1)) and not cells.has(units[2].cell)
@@ -5304,8 +5338,41 @@ func _test_presentation_speed() -> void:
 			"move 애니메이션 fps에 계수 적용: " + direction)
 		_check(is_equal_approx(frames.get_animation_speed("attack_" + direction), CombatPresentation.fps(12.0)),
 			"attack 애니메이션 fps에 계수 적용: " + direction)
-		_check(is_equal_approx(frames.get_animation_speed("idle_" + direction), 3.0),
-			"idle 애니메이션 fps는 그대로: " + direction)
+		_check(absf(frames.get_animation_speed("idle_" + direction) / CombatUnit.IDLE_FPS - 1.0) <= CombatUnit.IDLE_FPS_SPREAD + 0.001,
+			"idle 애니메이션은 계수와 무관하게 기본 fps의 ±10%% 안: %s" % direction)
+
+
+## 대기 동작은 유닛마다 박자가 다르다(#1042). 같은 순간에 대기로 돌아와도 그림이 함께 바뀌지 않고, 방향만 바꾸면 이어진다.
+func _test_idle_offbeat() -> void:
+	var group: Array[CombatUnit] = []
+	for index: int in range(9):
+		var unit: CombatUnit = CombatUnit.new()
+		unit.kind = CombatUnit.Kind.SPIDERLING
+		unit.is_ally = false
+		root.add_child(unit)
+		group.append(unit)
+		unit.is_moving = true
+	var beats: Array[float] = []
+	var speeds: Dictionary[float, bool] = {}
+	for unit: CombatUnit in group:
+		unit.is_moving = false
+		var sprite: AnimatedSprite2D = unit.get_node("Sprite")
+		beats.append(sprite.frame + sprite.frame_progress)
+		speeds[sprite.sprite_frames.get_animation_speed(sprite.animation)] = true
+	var closest: float = 1.0
+	for i: int in range(beats.size()):
+		for j: int in range(i):
+			# 그림이 바뀌는 순간의 차이다. 한 장만큼 어긋난 두 유닛은 같은 순간에 바뀐다.
+			var gap: float = fposmod(beats[i] - beats[j], 1.0)
+			closest = minf(closest, minf(gap, 1.0 - gap))
+	_check(closest > 0.05, "동시에 대기로 돌아온 유닛의 그림이 서로 다른 순간에 바뀜: %.3f %s" % [closest, beats])
+	_check(speeds.size() == group.size(), "대기 속도도 유닛마다 다름")
+	for index: int in range(group.size()):
+		var sprite: AnimatedSprite2D = group[index].get_node("Sprite")
+		group[index].facing_left = false
+		_check(is_equal_approx(sprite.frame + sprite.frame_progress, beats[index]) and sprite.animation == "idle_right",
+			"방향만 바꾸면 대기 박자를 이음")
+		group[index].free()
 
 
 func _turn_tile_center(map: CombatMap) -> Vector2:
