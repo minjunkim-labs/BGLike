@@ -527,12 +527,15 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 	unit.clear_unit_effects()
 	unit.status_effects.clear()
 	_check(unit.get_status_icons().is_empty(), "HUD 아래 팝업 전제조건: 상태 없음")
-	var head: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y + unit.get_status_label_y())
+	var floor_offset: float = unit.floor_offset_y
 	var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
 	var above: float = (CombatPresentation.FEEDBACK_STATUS_GAP + 14.0) * scale
-	var slot: Rect2 = unit.get_status_area(0.0, true)
-	# 기준 자리에서 떠오르지 못할 만큼만, 그리고 기준 자리까지 덮도록 가짜 HUD를 놓는다.
-	for case: Array in [["", above + 4.0, false], ["", above - 4.0, false], ["stone_armor", above - 4.0, true]]:
+	# 기준 자리에서 떠오르지 못할 만큼만, 그리고 기준 자리까지 덮도록 가짜 HUD를 놓는다. 마지막 값은 높은 칸에 선 만큼의 높이다.
+	for case: Array in [["", above + 4.0, false, 0.0], ["", above - 4.0, false, 0.0], ["", above - 4.0, false, -8.0], ["stone_armor", above - 4.0, true, 0.0]]:
+		unit.floor_offset_y = floor_offset + float(case[3])
+		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
+		var head: Vector2 = foot + Vector2(0, unit.get_status_label_y() * scale)
+		var slot: Rect2 = unit.get_status_area(0.0, true)
 		var panel: Rect2 = Rect2(0, 0, root.get_visible_rect().size.x, head.y - float(case[1]))
 		presentation.clear_feedback()
 		await process_frame
@@ -547,7 +550,8 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 		else:
 			var bar_bottom: float = head.y + CombatPresentation.FEEDBACK_BODY_GAP * scale
 			var highest: float = rect.position.y - float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) * scale
-			_check(centered and highest >= bar_bottom - 1.0, "머리 위에 자리가 없으면 옆이 아니라 대상의 몸 위에 뜬다: %s" % rect)
+			_check(centered and highest >= bar_bottom - 1.0 and rect.end.y <= foot.y + 1.0, "머리 위에 자리가 없으면 옆이 아니라 대상의 몸 위에 뜬다: %s" % rect)
+	unit.floor_offset_y = floor_offset
 	presentation.clear_feedback()
 	await process_frame
 
