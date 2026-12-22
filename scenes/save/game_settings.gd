@@ -66,13 +66,32 @@ static func screen_shake() -> bool:
 	return read("screen_shake", true)
 
 
-## 1-1 첫 아군 턴 경량 온보딩을 이미 마쳤는지(#900). 게임 저장 삭제와 무관하게 유지한다.
-static func onboarding_seen() -> bool:
-	return read("onboarding_seen", false)
+## 이미 본 튜토리얼 단계와 한 줄 안내의 이름(#1095). 게임 저장 삭제와 무관하게 유지한다.
+static func tutorial_seen() -> PackedStringArray:
+	return read("tutorial_seen", PackedStringArray())
 
 
-static func set_onboarding_seen(seen: bool) -> Error:
-	return write("onboarding_seen", seen)
+static func mark_tutorial_seen(id: String) -> Error:
+	var seen: PackedStringArray = tutorial_seen()
+	if id in seen:
+		return OK
+	seen.append(id)
+	return write("tutorial_seen", seen)
+
+
+## `튜토리얼 다시 보기`를 눌러 두었는지. 진행 중인 판이 본 것을 계속 적으므로 지우는 일은 다음 1-1에 미룬다.
+static func tutorial_replay() -> bool:
+	return read("tutorial_replay", false)
+
+
+static func request_tutorial_replay() -> Error:
+	return write("tutorial_replay", true)
+
+
+## 본 것을 모두 지우고 다시 보기 예약을 푼다.
+static func reset_tutorial() -> Error:
+	var error: Error = write("tutorial_seen", PackedStringArray())
+	return error if error != OK else write("tutorial_replay", false)
 
 
 ## 저장한 값을 음량 버스와 창에 적용한다. 게임을 시작할 때(타이틀) 부른다.

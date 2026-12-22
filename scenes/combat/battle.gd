@@ -73,11 +73,9 @@ var _victory_waiting: bool = false
 ## 마지막 적 처치 슬로우모션이 진행 중인지(#799).
 var _last_kill_slowmo: bool = false
 var _last_kill_slowmo_left: float = 0.0
-enum _OnboardingState { INACTIVE, STEP_MOVE, STEP_ACTION, STEP_END_TURN, DONE }
-
 var _victory_revision: int = 0
-## 1-1 첫 아군 턴 3단계 경량 온보딩 상태(#900).
-var _onboarding_state: _OnboardingState = _OnboardingState.INACTIVE
+## 첫 전투 따라 하기 안내와 처음 만날 때 한 줄 안내(#1095).
+var tutorial: CombatTutorial = CombatTutorial.new()
 
 var hit_effects: CombatHitEffects
 var sounds: CombatSounds
@@ -143,8 +141,14 @@ func _ready() -> void:
 	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, presentation_callbacks)
 	actions.reaction_requested.connect(_on_reaction_requested)
 	# UI 밖(검사 스크립트 등)에서 반응을 결정해도 열린 반응 창을 닫는다. 이미 닫혔으면 아무 일도 없다.
-	actions.reaction_decided.connect(func(_use_reaction: bool) -> void: hud.hide_reaction())
+	actions.reaction_decided.connect(func(_use_reaction: bool) -> void:
+		hud.hide_reaction()
+		tutorial.reaction_closed())
 	hud.grid = actions.grid
+	tutorial.name = "Tutorial"
+	add_child(tutorial)
+	tutorial.bind(turns, actions, selection, map, hud, _ally_input_open)
+	tutorial.skipped.connect(_update_turn_ui)
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
 	if _entry_plan != null:
@@ -201,6 +205,7 @@ var _reflex_index: int = -1
 func _on_reaction_requested(kind: String, prompt: String) -> void:
 	_reflex_index = -1
 	hud.show_reaction(kind, prompt, actions.pending_cells)
+	tutorial.reaction_opened()
 	if kind == "reflex":
 		_update_turn_ui()
 
@@ -241,6 +246,8 @@ func _start_stage(restore_act: bool) -> void:
 	actions.replay_answers.clear()
 	for unit: CombatUnit in party:
 		unit.begin_stage(restore_act)
+	if _is_first_stage():
+		tutorial.apply_replay()
 	var stage: CombatStage = _build_stage()
 	for index: int in range(party.size()):
 		party[index].cell = stage.ally_cells[index]
@@ -281,6 +288,10 @@ func start_battle() -> void:
 	_show_boss_intro()
 
 
+func _is_first_stage() -> bool:
+	return progress.act_number() == 1 and progress.stage_in_act() == 1
+
+
 ## 지금 스테이지의 지도와 처음 배치의 적을 새로 만든다. 아군 상태와 턴 순서는 건드리지 않는다.
 func _build_stage() -> CombatStage:
 	_cancel_victory_wait()
@@ -315,8 +326,7 @@ func _build_stage() -> CombatStage:
 	enemies.free()
 	camera.frame(map, map_size)
 	selection.reset()
-	_onboarding_state = _OnboardingState.INACTIVE
-	hud.set_onboarding_hint("")
+	tutorial.begin_stage(_is_first_stage())
 	hud.begin_stage(progress.act_number(), progress.stage_in_act())
 	actions.loot = loot
 	actions.act_number = progress.act_number()
@@ -379,6 +389,7 @@ func _apply_combat(state: Dictionary) -> void:
 func _apply_save_plan(plan: CombatSnapshot.SavePlan) -> void:
 	_apply_combat(plan.combat)
 	if plan.open_preparation:
+		preparation.first_hint = tutorial.take_preparation_hint()
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
 			progress.is_last_in_act(), actions.floor_loot.cells().size())
 		hud.hide_result()
@@ -410,6 +421,7 @@ func _restart() -> void:
 			return
 		if preparation.visible:
 			return
+		preparation.first_hint = tutorial.take_preparation_hint()
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
 			progress.is_last_in_act(), actions.floor_loot.cells().size())
 		hud.hide_result()
@@ -557,8 +569,7 @@ func _on_unit_selected(unit: CombatUnit) -> void:
 func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
-		if _is_onboarding_active():
-			_complete_onboarding()
+		tutorial.turn_ending()
 		_batch_turn_ui(turns.end_turn)
 
 
@@ -715,6 +726,7 @@ func _toggle_threat() -> void:
 	if preparation.visible:
 		return
 	threat_visible = not threat_visible
+	tutorial.threat_used()
 	_refresh_threat()
 
 
@@ -762,8 +774,7 @@ func _input(event: InputEvent) -> void:
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
-			threat_visible = not threat_visible
-			_refresh_threat()
+			_toggle_threat()
 		return
 	# 반응·정비 확인 창이 떠 있으면 그 창이 Esc·Start를 먼저 받는다. Esc는 지금처럼 반응을 넘긴다.
 	if event.is_action_pressed("pause"):
@@ -956,7 +967,7 @@ func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> vo
 		CombatSelection.Command.Kind.STAND_UP:
 			pass
 	if executed and actor.is_ally:
-		_advance_onboarding_for_command(command.kind)
+		tutorial.command_done(actor, command)
 	_update_turn_ui()
 
 
@@ -974,6 +985,7 @@ func _on_actions_changed() -> void:
 	if actions.is_over():
 		sounds.stop_ambient()
 	if actions.is_over() and actions.is_victory():
+		tutorial.battle_won()
 		var monster_count: int = 0
 		for unit: CombatUnit in units:
 			if unit.can_drop_extra_reward():
@@ -1171,89 +1183,8 @@ func _update_turn_ui() -> void:
 		hud.show_outcome(actions.is_victory())
 		if not preparation.visible:
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy)
-	_sync_onboarding()
+	tutorial.sync(preview)
 	# 이어하기는 장면을 연 뒤에 정비 화면을 다시 열므로, 그 프레임이 끝난 마지막 상태로 곡을 고른다.
 	_sync_music.call_deferred()
 	queue_redraw()
 	turn_ui_updated.emit()
-
-
-func _is_onboarding_active() -> bool:
-	return _onboarding_state in [
-		_OnboardingState.STEP_MOVE,
-		_OnboardingState.STEP_ACTION,
-		_OnboardingState.STEP_END_TURN,
-	]
-
-
-func _can_show_onboarding() -> bool:
-	return (progress.act_number() == 1 and progress.stage_in_act() == 1
-		and not waiting_for_start and not preparation.visible and not actions.is_over()
-		and turns.round_number == 1 and turns.current_unit != null and turns.current_unit.is_ally)
-
-
-func _has_onboarding_attack_or_skill() -> bool:
-	for unit: CombatUnit in turns.get_current_group():
-		if not unit.is_ally or unit.hit_points <= 0 or turns.is_turn_finished(unit):
-			continue
-		if not actions.status_clock.can_act(unit):
-			continue
-		for group: Array in CombatActionRules.GROUPS.slice(0, 2):
-			for action: String in group:
-				if action != "jump" and actions.can_use(unit, action):
-					return true
-	return false
-
-
-func _advance_onboarding_for_command(kind: CombatSelection.Command.Kind) -> void:
-	if not _is_onboarding_active():
-		return
-	if actions.is_over():
-		_complete_onboarding()
-		return
-	match kind:
-		CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT:
-			if _onboarding_state == _OnboardingState.STEP_MOVE:
-				_onboarding_state = _OnboardingState.STEP_ACTION if _has_onboarding_attack_or_skill() \
-					else _OnboardingState.STEP_END_TURN
-		CombatSelection.Command.Kind.SELF, CombatSelection.Command.Kind.AIM, CombatSelection.Command.Kind.FACING, CombatSelection.Command.Kind.PROP, CombatSelection.Command.Kind.TARGET:
-			if _onboarding_state in [_OnboardingState.STEP_MOVE, _OnboardingState.STEP_ACTION]:
-				_onboarding_state = _OnboardingState.STEP_END_TURN
-
-
-func _complete_onboarding() -> void:
-	_onboarding_state = _OnboardingState.DONE
-	hud.set_onboarding_hint("")
-	if GameSave.autosave:
-		GameSettings.set_onboarding_seen(true)
-
-
-func _sync_onboarding() -> void:
-	if _is_onboarding_active():
-		if not _can_show_onboarding():
-			_complete_onboarding()
-			return
-		if _onboarding_state == _OnboardingState.STEP_ACTION and not actions.busy and not _has_onboarding_attack_or_skill():
-			_onboarding_state = _OnboardingState.STEP_END_TURN
-		hud.set_onboarding_hint(_onboarding_text())
-		return
-	if _onboarding_state == _OnboardingState.INACTIVE and _can_show_onboarding():
-		if GameSettings.onboarding_seen():
-			_onboarding_state = _OnboardingState.DONE
-		else:
-			_onboarding_state = _OnboardingState.STEP_MOVE
-			hud.set_onboarding_hint(_onboarding_text())
-			return
-	hud.set_onboarding_hint("")
-
-
-func _onboarding_text() -> String:
-	match _onboarding_state:
-		_OnboardingState.STEP_MOVE:
-			return tr("빈 칸 우클릭: 이동 미리보기 · 한 번 더 우클릭: 이동")
-		_OnboardingState.STEP_ACTION:
-			return tr("적 좌클릭: 명중률 확인 · 다시 좌클릭: 공격 (스킬 1~9)")
-		_OnboardingState.STEP_END_TURN:
-			return tr("[T] 적 위협 범위 보기 · 마치면 [턴 종료] (Esc: 메뉴·도움말)")
-		_:
-			return ""

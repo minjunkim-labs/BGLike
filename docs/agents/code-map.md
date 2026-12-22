@@ -42,6 +42,9 @@
 | `scenes/combat/hit_effects.gd` | `CombatHitEffects` | 타격 섬광·히트스톱·빗나감 잔상·상태 효과 |
 | `scenes/combat/combat_sounds.gd` | `CombatSounds` | 전투 사건별 SFX 재생·4배속 간격 억제 |
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
+| `scenes/combat/tutorial.gd` | `CombatTutorial` | 첫 전투 네 단계 안내와 한 줄 안내의 진행·대상 찾기 |
+| `scenes/combat/tutorial_content.gd` | `TutorialContent` | 튜토리얼 문구·순서·조건 값(기획이 고치는 곳) |
+| `scenes/combat/tutorial_overlay.gd` | `TutorialOverlay` | 튜토리얼 막·밝은 구멍·안내 창·`건너뛰기` |
 | `scenes/combat/turn_order_scroll.gd` | (컨테이너) | 턴 순서 스크롤 영역 입력 필터 |
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명 |
 | `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀·행동 유닛 따라가기 카메라 |
@@ -60,7 +63,7 @@
 | --- | --- |
 | 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
-| 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
+| 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`, `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
 | 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `save_test.gd`, `continue_test.gd` |
 | 화면·메뉴·테마·배경음 | `title_test.gd`, `pause_test.gd`, `ui_theme_test.gd`, `music_test.gd` |
 

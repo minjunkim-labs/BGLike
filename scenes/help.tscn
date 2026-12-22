@@ -337,9 +337,19 @@ layout_mode = 2
 text = "돌갑옷은 보조 행동으로 사거리 0~4칸의 아군 한 명(마법사 포함)의 AC를 2 올리며, 전투마다 2회입니다. 이미 돌갑옷이 걸린 대상에게는 쓸 수 없습니다. 대상이 이동력을 써서 움직이면(걷기·점프·강철 돌진의 전진·반사신경 회피) 사라지고, 밀침 같은 강제 이동으로는 사라지지 않습니다. 두더지 발(패시브): 마법사는 개미지옥의 이동력 절반·탈출 판정과 기름 칸의 솜씨 내성(넘어짐)을 받지 않지만, 개미지옥의 명중굴림 불리는 받습니다. 쐐기돌을 뺀 마법사 스킬은 마법사가 물 칸에 서 있으면 쓸 수 없습니다."
 autowrap_mode = 3
 
-[node name="HelpBack" type="Button" parent="Margin/Layout"]
+[node name="Buttons" type="HBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HelpReplay" type="Button" parent="Margin/Layout/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 20)
+layout_mode = 2
+text = "튜토리얼 다시 보기"
+
+[node name="HelpBack" type="Button" parent="Margin/Layout/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 20)
 layout_mode = 2
-size_flags_horizontal = 4
 text = "뒤로"
