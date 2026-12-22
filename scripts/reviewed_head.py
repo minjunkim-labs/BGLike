@@ -66,14 +66,14 @@ def reviewed_head(body):
 
 
 # What authors write when a documentation PR needs no review. PR 1079 was removed from the queue for 「해당 없음」.
-NOT_APPLICABLE = {"", "해당 없음", "없음"}
+NOT_APPLICABLE = {"", "해당 없음", "없음", "`해당 없음`", "`없음`"}
 
 
 def has_recorded_review(body):
     """True if any v2 or v1 review-head line has a value other than 「해당 없음」 or 「없음」 (whole value only)."""
     body = (body or "").replace("\r\n", "\n")
     lines = re.findall(r"^리뷰한 head:(.*)$", body, re.M) + re.findall(r"^리뷰한 head와 되돌리기:(.*)$", body, re.M)
-    return any(line.strip().strip("`") not in NOT_APPLICABLE for line in lines)
+    return any(line.strip() not in NOT_APPLICABLE for line in lines)
 
 
 def managed_paths(manifest_text):
