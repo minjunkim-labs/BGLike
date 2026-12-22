@@ -464,6 +464,7 @@ func _process(delta: float) -> void:
 	if _save_pending and GameSave.autosave and _can_save():
 		_autosave(combat_state())
 	_sync_time_scale()
+	_refresh_status_hover()
 	var actor: CombatUnit = turns.current_unit
 	if (not waiting_for_start and actor != null and not actor.is_ally and not actions.busy
 		and not actions.is_over() and not _enemy_turn_running):
@@ -598,6 +599,8 @@ var _threat_unit: CombatUnit
 var _body_hover_unit: CombatUnit
 var _portrait_hover_unit: CombatUnit
 var _cover_hover_screen: Vector2 = Vector2.INF
+## 마지막 마우스 이동이 상태 아이콘을 가리켰는지. 참인 동안 `_refresh_status_hover`가 다시 찾는다.
+var _status_hovering: bool = false
 var _cover_hover_unit: CombatUnit
 var _cover_hover_prop: CombatGrid.Prop
 
@@ -613,11 +616,15 @@ func _units_at_point(local_point: Vector2, visible_only: bool = false) -> Array[
 	for unit: CombatUnit in units:
 		if unit.hit_points > 0 and (not visible_only or unit.visible) and map.contains_surface(unit.cell, local_point):
 			found.append(unit)
-	found.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool:
-		if a.position.y != b.position.y:
-			return a.position.y > b.position.y
-		return a.get_index() > b.get_index())
+	found.sort_custom(_drawn_in_front)
 	return found
+
+
+## a가 b보다 화면 앞(나중)에 그려지는지. Units의 y 정렬과 같은 순서다.
+static func _drawn_in_front(a: CombatUnit, b: CombatUnit) -> bool:
+	if a.position.y != b.position.y:
+		return a.position.y > b.position.y
+	return a.get_index() > b.get_index()
 
 
 func _hovered_unit_at(world_position: Vector2) -> CombatUnit:
@@ -636,19 +643,38 @@ func _hover_enemy_body(screen_position: Vector2) -> void:
 
 
 ## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
-func _hover_status_icons(screen_position: Vector2) -> void:
-	if get_viewport().gui_get_hovered_control() == null:
+## 아이콘이 겹치면 앞에 그려진 유닛의 것을 고른다(#986).
+func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> void:
+	if not in_place:
+		_status_hovering = false
+	# 창이 설명을 가린 동안에는 글도 비워, 창이 닫히면 설명을 새로 띄운다.
+	if get_viewport().gui_get_hovered_control() == null and not preparation.visible and not hud.is_status_tip_blocked():
 		var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
+		var front: CombatUnit = null
+		var front_slot: Dictionary = {}
 		for unit: CombatUnit in units:
-			if unit.hit_points > 0 and unit.is_visible_in_tree():
+			if unit.hit_points > 0 and unit.is_visible_in_tree() and (front == null or _drawn_in_front(unit, front)):
 				var slot: Dictionary = unit.status_slot_at(unit.to_local(world_position))
 				if not slot.is_empty():
-					var tips: PackedStringArray = []
-					for entry: Dictionary in slot["entries"]:
-						tips.append(entry["tooltip"] as String)
-					hud.show_status_tip(tips, unit.get_global_transform_with_canvas() * (slot["rect"] as Rect2))
-					return
+					front = unit
+					front_slot = slot
+		if front != null:
+			_status_hovering = true
+			var tips: PackedStringArray = []
+			for entry: Dictionary in front_slot["entries"]:
+				tips.append(entry["tooltip"] as String)
+			hud.show_status_tip(tips, front.get_global_transform_with_canvas() * (front_slot["rect"] as Rect2), in_place)
+			return
 	hud.hide_status_tip()
+
+
+## 마우스가 멈춘 채 상태가 바뀌거나 유닛이 쓰러지거나 카메라가 움직여도 설명이 지금 화면과 맞게 한다(#986).
+## 마우스가 아이콘 위에서 멈춘 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
+## 화면이 흔들리는 순간(#982)에는 아이콘이 몇 px 밀렸다 돌아오므로 설명을 그대로 둔다.
+## 반응 창·정비 화면·일시정지는 마우스 이동을 가로채므로 마지막 이동 입력이 아니라 지금 마우스 자리를 본다.
+func _refresh_status_hover() -> void:
+	if _status_hovering and camera.shake_offset() == Vector2i.ZERO:
+		_hover_status_icons(get_viewport().get_mouse_position(), true)
 
 
 func _direct_fire_active() -> bool:
