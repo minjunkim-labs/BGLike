@@ -36,7 +36,7 @@
 - 텍셀 경계 `seam`에서 화면 픽셀 중심까지의 거리를 `fwidth`로 나눠 섞는 비율을 정한다. 텍셀 안쪽 픽셀은 한 텍셀만 읽어 Nearest와 같다. 네 텍셀을 Nearest로 읽고 알파를 곱한 색으로 섞는다. 그래서 투명 가장자리가 어둡게 번지지 않는다.
 - 1텍셀이 1화면 픽셀 이하면(`fwidth` 0.9 이상) 섞지 않고 원래 샘플을 쓴다. 버튼의 글꼴 글리프도 같은 재질로 그리지만 1:1이라 바뀌지 않는다.
 - 내장 `TEXTURE`를 함수 인자로 넘기면 headless 셰이더 컴파일이 `custom_samplers` 오류를 낸다. 그래서 텍셀 읽기는 매크로다.
-- 적용 대상: 유닛 `AnimatedSprite2D`, 사물·풍경 `Sprite2D`, 초상·스킬·아이템 아이콘 `Button`·`TextureRect`(`pixel_art.tres`), 가림·선택 윤곽(`unit_outline.gdshader`), 지형 칸(`terrain_detail.gdshader`). `tests/combat_loot_test.gd`의 `_check_pixel_art`가 실제 1-1 전투와 정비 화면에서 누락을 검사한다.
+- 적용 대상: 유닛 `AnimatedSprite2D`, 사물·풍경 `Sprite2D`, 초상·스킬·아이템 아이콘 `Button`·`TextureRect`(`pixel_art.tres`), 나무(`tree_sway.gdshader`, #1048), 가림·선택 윤곽(`unit_outline.gdshader`), 지형 칸(`terrain_detail.gdshader`). `tests/combat_loot_test.gd`의 `_check_pixel_art`가 실제 1-1 전투와 정비 화면에서 누락을 검사한다.
 
 원본 Viewport 측정(Godot 4.7.2 Forward+, 같은 1-1 장면, 애니메이션 첫 프레임 고정):
 

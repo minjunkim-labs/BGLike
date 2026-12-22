@@ -31,7 +31,7 @@ func _check(condition: bool, message: String) -> void:
 		push_error(message)
 
 
-## 만능팔은 대상(아군 궁수)의 힘 d6 내성굴림 하나다. 고철로봇의 DC 10은 넘지 못해 항상 끌린다.
+## 만능팔은 대상인 아군 궁수가 힘 d6으로 한 번 내성굴림한다. 여기서는 레벨·장비 가감·방어 가산이 0이라 DC 10에 못 미친다.
 func _pull_sides() -> Array[int]:
 	return [6]
 

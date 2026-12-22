@@ -99,7 +99,8 @@ func _test_slip_chances() -> void:
 			[CombatUnit.Kind.ARCHER, 0.625], [CombatUnit.Kind.FOG_SPIDER, 0.625], [CombatUnit.Kind.MOTHER_SPIDER, 0.75]]:
 		var unit: CombatUnit = _enemy(pair[0])
 		var chance: float = CombatChecks.save_chance(unit.get_ability_sides(CombatUnit.Ability.FINESSE),
-			unit.get_defense_bonus(), CombatGrounds.SLIP_DC, CombatChecks.RollMode.NORMAL)
+			unit.get_defense_bonus(), CombatGrounds.SLIP_DC, CombatChecks.RollMode.NORMAL,
+			unit.get_ability_modifier(CombatUnit.Ability.FINESSE))
 		_check(is_equal_approx(chance, pair[1]), "%s 미끌거림 버팀 %.3f (실제 %.3f)" % [unit.get_display_name(), pair[1], chance])
 
 
@@ -108,7 +109,8 @@ func _test_spiderling_hit_chances() -> void:
 	var spiderling: CombatUnit = _enemy(CombatUnit.Kind.SPIDERLING)
 	for pair: Array in [[5, 0.75], [6, 0.75], [7, 0.75], [8, 0.5], [9, 0.25], [10, 0.0]]:
 		var chance: float = CombatChecks.hit_chance(spiderling.get_ability_sides(CombatUnit.Ability.STRENGTH),
-			spiderling.get_attack_bonus(), pair[0], CombatChecks.RollMode.NORMAL)
+			spiderling.get_hit_bonus(), pair[0], CombatChecks.RollMode.NORMAL,
+			spiderling.get_ability_modifier(CombatUnit.Ability.STRENGTH))
 		_check(is_equal_approx(chance, pair[1]), "새끼 거미 → AC %d 명중률 %.3f (실제 %.3f)" % [pair[0], pair[1], chance])
 
 
