@@ -32,37 +32,71 @@ const HINT_ORDER: Array[String] = [OPPORTUNITY, ROLL_MODE, SECOND_ALLY, THREAT]
 ## 위협 범위 안내를 보이기 시작하는 라운드.
 const THREAT_ROUND: int = 2
 
-static var STEP_TITLES: Dictionary[String, String] = {
+static var STEP_TITLES: Dictionary[String, String]:
+	get:
+		return _step_titles.value()
+static var _step_titles: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	MOVE: TranslationServer.tr("이동"),
 	ATTACK: TranslationServer.tr("공격"),
 	SKILL: TranslationServer.tr("스킬"),
 	END_TURN: TranslationServer.tr("턴 종료"),
-}
-static var SKIP: String = TranslationServer.tr("건너뛰기")
+})
+static var SKIP: String:
+	get:
+		return TranslationServer.tr("건너뛰기")
 
 ## 단계 문구. first는 처음, again은 미리보기가 뜬 뒤다.
-static var MOVE_FIRST: String = TranslationServer.tr("밝은 칸을 우클릭합니다.")
+static var MOVE_FIRST: String:
+	get:
+		return TranslationServer.tr("밝은 칸을 우클릭합니다.")
 ## 밝힌 칸이 없을 때. 권할 칸이 모두 화면 밖이거나 가렸거나, 다른 동작을 고른 때다.
-static var MOVE_ANYWHERE: String = TranslationServer.tr("가고 싶은 칸을 우클릭합니다.")
-static var MOVE_AGAIN: String = TranslationServer.tr("한 번 더 우클릭하면 이동합니다.")
+static var MOVE_ANYWHERE: String:
+	get:
+		return TranslationServer.tr("가고 싶은 칸을 우클릭합니다.")
+static var MOVE_AGAIN: String:
+	get:
+		return TranslationServer.tr("한 번 더 우클릭하면 이동합니다.")
 ## 공격·스킬 단계에서 안내와 다른 동작을 골랐을 때.
-static var OTHER_ACTION: String = TranslationServer.tr("고른 동작을 먼저 써도 됩니다.")
-static var CRATE_FIRST: String = TranslationServer.tr("나무 상자를 좌클릭합니다.")
-static var ENEMY_FIRST: String = TranslationServer.tr("밝은 적을 좌클릭합니다.")
-static var ATTACK_AGAIN: String = TranslationServer.tr("한 번 더 좌클릭하면 공격합니다.")
-static var SKILL_FIRST: String = TranslationServer.tr("밝은 버튼을 누릅니다.")
-static var SKILL_AGAIN: String = TranslationServer.tr("한 번 더 누르면 씁니다.")
+static var OTHER_ACTION: String:
+	get:
+		return TranslationServer.tr("고른 동작을 먼저 써도 됩니다.")
+static var CRATE_FIRST: String:
+	get:
+		return TranslationServer.tr("나무 상자를 좌클릭합니다.")
+static var ENEMY_FIRST: String:
+	get:
+		return TranslationServer.tr("밝은 적을 좌클릭합니다.")
+static var ATTACK_AGAIN: String:
+	get:
+		return TranslationServer.tr("한 번 더 좌클릭하면 공격합니다.")
+static var SKILL_FIRST: String:
+	get:
+		return TranslationServer.tr("밝은 버튼을 누릅니다.")
+static var SKILL_AGAIN: String:
+	get:
+		return TranslationServer.tr("한 번 더 누르면 씁니다.")
 ## 자신을 눌러 쓰는 스킬(돌갑옷)의 문구. %s는 유닛 이름이다.
-static var SKILL_ON_SELF: String = TranslationServer.tr("%s 자신을 좌클릭합니다.")
-static var SKILL_ON_SELF_AGAIN: String = TranslationServer.tr("한 번 더 좌클릭하면 씁니다.")
-static var END_TURN_TEXT: String = TranslationServer.tr("할 일을 마쳤으면 턴을 끝냅니다.")
+static var SKILL_ON_SELF: String:
+	get:
+		return TranslationServer.tr("%s 자신을 좌클릭합니다.")
+static var SKILL_ON_SELF_AGAIN: String:
+	get:
+		return TranslationServer.tr("한 번 더 좌클릭하면 씁니다.")
+static var END_TURN_TEXT: String:
+	get:
+		return TranslationServer.tr("할 일을 마쳤으면 턴을 끝냅니다.")
 
 ## 한 줄 안내. SECOND_ALLY의 %s는 유닛 이름이다.
-static var HINTS: Dictionary[String, String] = {
+static var HINTS: Dictionary[String, String]:
+	get:
+		return _hints.value()
+static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
 	SECOND_ALLY: TranslationServer.tr("이번에는 %s 차례입니다. 같은 방법으로 움직입니다."),
 	THREAT: TranslationServer.tr("T를 누르면 적이 닿는 칸이 보입니다."),
 	ROLL_MODE: TranslationServer.tr("불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"),
 	REACTION: TranslationServer.tr("반응은 한 번 쓰면 내 턴이 끝날 때 다시 찹니다."),
 	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸에서 벗어나면 적의 기회 공격을 받습니다."),
 	PREPARATION: TranslationServer.tr("아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."),
-}
+})

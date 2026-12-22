@@ -174,7 +174,7 @@ func _test_subject_particle() -> void:
 		[CombatUnitDefinitions.MOTHER_SPIDER, "엄마 거미가"],
 	]
 	for pair: Array in expected:
-		_check(CombatUnit.with_subject_particle(pair[0]["name"]) == pair[1], "적 이름 주격 조사: " + pair[1])
+		_check(CombatUnit.with_subject_particle(CombatUnitDefinitions.text_of(pair[0], "name")) == pair[1], "적 이름 주격 조사: " + pair[1])
 	_check(CombatUnit.with_subject_particle("아군 전사") == "아군 전사가"
 		and CombatUnit.with_subject_particle("아군 궁수") == "아군 궁수가", "아군 이름 주격 조사")
 	for pair: Array in [["로봇-12", "로봇-12가"], ["로봇-5", "로봇-5가"], ["로봇-7", "로봇-7이"], ["Robot", "Robot(이)가"], ["", ""]]:

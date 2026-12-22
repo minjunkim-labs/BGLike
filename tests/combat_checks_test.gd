@@ -116,15 +116,13 @@ func _test_unit_definitions() -> void:
 	_check(ally_warrior == CombatUnitDefinitions.ALLY_WARRIOR
 		and ally_archer == CombatUnitDefinitions.ALLY_ARCHER,
 		"아군 종류 조회는 ALLY_WARRIOR·ALLY_ARCHER 정의를 돌려줌")
-	_check(ally_warrior["name"] == "아군 전사" and ally_warrior["short_name"] == "전사"
-		and ally_warrior["art_id"] == "warrior"
+	_check(ally_warrior["art_id"] == "warrior"
 		and ally_warrior["attack_ability"] == CombatUnit.Ability.STRENGTH
 		and not ally_warrior["is_ranged"] and not ally_warrior["direct_fire"]
 		and ally_warrior["attack_range"] == 1 and ally_warrior["movement"] == 4
 		and ally_warrior["abilities"] == [20, 8, 6, 4, 8, 12],
 		"ALLY_WARRIOR 정의 필드 일치")
-	_check(ally_archer["name"] == "아군 궁수" and ally_archer["short_name"] == "궁수"
-		and ally_archer["art_id"] == "archer"
+	_check(ally_archer["art_id"] == "archer"
 		and ally_archer["attack_ability"] == CombatUnit.Ability.FINESSE
 		and ally_archer["is_ranged"] and ally_archer["direct_fire"]
 		and ally_archer["attack_range"] == 6 and ally_archer["movement"] == 6
