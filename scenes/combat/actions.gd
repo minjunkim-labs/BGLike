@@ -260,8 +260,8 @@ func cover_for_prop(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "
 	return CombatCover.check_prop(grid, actor, prop, from_cell)
 
 
-func can_attack_prop(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
-	return props.can_attack(actor, prop)
+func can_attack_prop(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "attack") -> bool:
+	return props.can_attack(actor, prop, action)
 
 
 func attack_prop(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
