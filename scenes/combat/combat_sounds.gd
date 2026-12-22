@@ -5,23 +5,22 @@ extends Node
 ## 재생은 전투 진행을 기다리지 않는다. 무엇이 났는지는 played 신호로 알 수 있다(headless는 Dummy 오디오).
 
 const AUDIO_DIR: String = "res://scenes/combat/audio/"
-const HIT_VOLUME_DB: float = -12.0
 const DEFAULT_VOLUME_DB: float = -9.0
 const AMBIENT_VOLUME_DB: float = -20.0
 const MAX_POLYPHONY: int = 4
-## 갈래 3개(#630). 높낮이 폭은 배율 1/p~p. 실제 소리와 잡음 합성은 ±7~8%, 칩튠 음은 ±6%.
+## 갈래 3개(#630). 높낮이 폭은 배율 1/p~p. 전투 소리는 ±7~8%, 주사위 굴림과 UI는 ±6%.
 const VARIANTS: int = 3
 const PITCH: float = 1.08
 ## 4배속에서 같은 갈래 소리 사이의 최소 간격(실제 초). 1배속 한 칸 이동 시간(약 0.129초)이다. 처음 값은 임시이며 사람이 듣고 조정한다.
 const FAST_MIN_INTERVAL: float = 0.13
 ## cue → 파일과 음량. "variants"가 있으면 `<파일>_2.ogg`… 갈래를 더해 반복 없이 고르고 "pitch"만큼 높낮이를 흔든다.
-## 처음 음량은 임시이며 사람이 듣고 조정한다.
+## 타격 네 종의 dB가 다른 것은 파일마다 피크 여유가 달라서다. 들리는 크기(K 가중)는 넷이 같고, 치명타는 2dB 크다(#1046).
 const CUES: Dictionary = {
-	&"hit_flesh": {"file": "hit_flesh.ogg", "db": HIT_VOLUME_DB, "variants": VARIANTS, "pitch": PITCH},
-	&"hit_metal": {"file": "hit_metal.ogg", "db": HIT_VOLUME_DB, "variants": VARIANTS, "pitch": PITCH},
-	&"hit_wood": {"file": "hit_wood.ogg", "db": HIT_VOLUME_DB, "variants": VARIANTS, "pitch": PITCH},
-	&"hit_stone": {"file": "hit_stone.ogg", "db": HIT_VOLUME_DB, "variants": VARIANTS, "pitch": PITCH},
-	&"critical": {"file": "critical.ogg", "db": HIT_VOLUME_DB},
+	&"hit_flesh": {"file": "hit_flesh.ogg", "db": -5.0, "variants": VARIANTS, "pitch": PITCH},
+	&"hit_metal": {"file": "hit_metal.ogg", "db": -2.0, "variants": VARIANTS, "pitch": PITCH},
+	&"hit_wood": {"file": "hit_wood.ogg", "db": 1.5, "variants": VARIANTS, "pitch": PITCH},
+	&"hit_stone": {"file": "hit_stone.ogg", "db": -2.5, "variants": VARIANTS, "pitch": PITCH},
+	&"critical": {"file": "critical.ogg", "db": -3.0},
 	&"miss": {"file": "miss.ogg", "db": DEFAULT_VOLUME_DB, "variants": VARIANTS, "pitch": PITCH},
 	&"downed": {"file": "downed.ogg", "db": DEFAULT_VOLUME_DB},
 	&"shield": {"file": "shield.ogg", "db": DEFAULT_VOLUME_DB},
@@ -43,9 +42,6 @@ const ROBOT_KINDS: Array[CombatUnit.Kind] = [
 ]
 
 signal played(cue: StringName)
-
-## 치명타(명중 절대성공) 소리는 만들어 두되 꺼 둔다. 켜는 것은 사람이 듣고 정한다.
-var critical_enabled: bool = false
 
 var _players: Dictionary[StringName, AudioStreamPlayer] = {}
 ## 마지막에 신호를 낸 진영. -1 없음, 0 적, 1 아군.
@@ -103,10 +99,9 @@ func play_hit(target: Object) -> void:
 	play(hit_cue(target))
 
 
-## 명중 절대성공. 꺼져 있으면 아무것도 내지 않는다.
+## 명중 절대성공. 재질 타격음과 겹쳐 난다(#1049).
 func play_critical() -> void:
-	if critical_enabled:
-		play(&"critical")
+	play(&"critical")
 
 
 ## 진영이 바뀔 때만 턴 신호를 낸다(유닛마다 내면 적 턴이 이어질 때 겹친다).

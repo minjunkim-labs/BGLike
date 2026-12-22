@@ -2,7 +2,7 @@ class_name CombatUnit
 extends Node2D
 ## 팀과 직업, 격자 위치와 유닛별 턴 자원·도트 애니메이션.
 
-enum Kind { WARRIOR = 0, ARCHER = 1, SPIDERLING = 2, MOTHER_SPIDER = 3, SCRAP_ROBOT_1000 = 4, SCRAP_ROBOT_2000 = 5, SCRAP_ROBOT_3000 = 6, FOG_SPIDER = 7, MAGE = 8 }
+enum Kind { WARRIOR = 0, ARCHER = 1, SPIDERLING = 2, MOTHER_SPIDER = 3, SCRAP_ROBOT_1000 = 4, SCRAP_ROBOT_2000 = 5, SCRAP_ROBOT_3000 = 6, FOG_SPIDER = 7, MAGE = 8, STONE_FAIRY = 9 }
 enum TurnResource { ACTION, BONUS_ACTION, REACTION }
 enum Ability { STRENGTH, AGILITY, FINESSE, INTELLIGENCE, WILL, HEALTH }
 
@@ -92,8 +92,8 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1,
-	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
-	"stone_armored": false, "stone_armor_left": 2}
+	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "spell_slot_gain_ready": true, "concentration_turns": 0,
+	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -210,13 +210,18 @@ var honor_recovery_hits: int = 0
 var vine_pull_uses: int = 1
 ## 마법사의 막당 마법 슬롯(마법사 문서 「마법 슬롯」). 막 시작에 막당 횟수와 함께 가득 찬다.
 var spell_slots: int = 3
+## 슬롯을 늘리는 무기를 끼면 이 막에서 남은 슬롯도 늘어나는지. 이미 받은 칸은 다시 끼워도 또 늘지 않는다(#1026).
+var spell_slot_gain_ready: bool = true
 ## 집중의 남은 시전자 턴(마법사 문서 「개미지옥」). 0이면 집중하지 않는다. 자기 턴 시작마다 1씩 줄고 0이 되면 끝난다.
 var concentration_turns: int = 0
 ## 돌갑옷(마법사 문서): AC +2. 이 유닛이 이동력을 써서 이동하면 풀린다. 강제 이동으로는 풀리지 않는다.
 var stone_armored: bool = false
 ## 마법사 돌갑옷의 전투마다 남은 횟수.
 var stone_armor_left: int = 2
-## 성스러운 장막의 방어막. 피해를 HP보다 먼저 받고, 자기 턴 시작마다 shield_turns가 준다.
+## 마법사 돌멩이 요정(소환)의 전투마다 남은 횟수.
+var stone_fairy_left: int = 1
+## 방어막. 피해를 HP보다 먼저 받는다. 성스러운 장막은 자기 턴 시작마다 shield_turns가 줄고,
+## 흑요석 로브는 기간이 없어 shield_turns가 0이며 전투가 끝나면 사라진다.
 var shield_points: int = 0:
 	set(value):
 		shield_points = value
@@ -230,7 +235,9 @@ var battle_cry_source: CombatUnit
 var weapon: Dictionary = {}:
 	set(value):
 		var lost: int = _current_lost_hit_points()
+		var max_slots: int = CombatActionRules.max_spell_slots(self)
 		weapon = value
+		_adjust_spell_slots(max_slots)
 		_restore_lost_hit_points(lost)
 var armor: Dictionary = {}:
 	set(value):
@@ -392,8 +399,8 @@ func is_ranged_attack() -> bool:
 
 
 func get_defense_bonus() -> int:
-	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false)["defense_bonus"])
+	if has_fixed_stats():
+		return int(CombatUnitDefinitions.for_unit(kind, is_ally).get("defense_bonus", 0))
 	return _equipment_stat("defense_bonus")
 
 
@@ -403,15 +410,15 @@ func get_defense_bonus() -> int:
 func get_armor_class() -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
 		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
-	if not is_ally:
-		armor_class = int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
+	if has_fixed_stats():
+		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally).get("armor_class", armor_class))
 	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
 
 
 ## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 5에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
 func get_max_hit_points() -> int:
-	if not is_ally:
-		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, false)["max_hit_points"]))
+	if has_fixed_stats():
+		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, is_ally)["max_hit_points"]))
 	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1) + 5 + _equipment_stat("max_hit_points"))
 
 
@@ -429,9 +436,27 @@ func _restore_lost_hit_points(lost: int) -> void:
 	queue_redraw()
 
 
+## 막 시작의 마법 슬롯 회복. 장착 상태의 최대치로 가득 찬다.
+func refill_spell_slots() -> void:
+	spell_slots = CombatActionRules.max_spell_slots(self)
+	spell_slot_gain_ready = spell_slots == CombatActionRules.SPELL_SLOTS
+
+
+## 무기를 바꾼 뒤 남은 마법 슬롯을 맞춘다(유니크 아이템 3-5 규칙 3). 최대치가 늘면 남은 슬롯도 늘고, 줄면 새 최대치까지 깎는다.
+## 다시 끼워 쓴 슬롯을 되찾지 못하게, 늘어난 칸은 막마다 한 번만 받고 깎였을 때만 다시 받는다.
+func _adjust_spell_slots(previous_max: int) -> void:
+	var gained: int = CombatActionRules.max_spell_slots(self) - previous_max
+	if gained > 0 and spell_slot_gain_ready:
+		spell_slots += gained
+		spell_slot_gain_ready = false
+	elif gained < 0 and spell_slots > previous_max + gained:
+		spell_slots = previous_max + gained
+		spell_slot_gain_ready = true
+
+
 func get_attack_bonus() -> int:
-	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false)["attack_bonus"])
+	if has_fixed_stats():
+		return int(CombatUnitDefinitions.for_unit(kind, is_ally)["attack_bonus"])
 	return _equipment_stat("attack_bonus")
 
 
@@ -441,8 +466,8 @@ func get_hit_bonus() -> int:
 
 
 func get_damage_bonus() -> int:
-	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false)["damage_bonus"])
+	if has_fixed_stats():
+		return int(CombatUnitDefinitions.for_unit(kind, is_ally)["damage_bonus"])
 	# 아군의 피해 보정은 장비에서만 온다. 일반 피해는 레벨과 장비의 능력치 가감을 반영한 피해 굴림값에 피해 보정을 더한다(최소 1, #407 답 3번).
 	return _equipment_stat("damage_bonus")
 
@@ -549,6 +574,16 @@ func get_status_count(kind_name: String) -> int:
 		if effect.kind == kind_name:
 			count += 1
 	return count
+
+
+## 아군 소환수(돌멩이 요정)인지. 파티가 아니라 전투 안에서만 있고 승패 판정에서 빠진다(마법사 문서).
+func is_summon() -> bool:
+	return is_ally and CombatUnitDefinitions.is_summon(kind)
+
+
+## 정의의 고정 수치(최대 HP·AC·명중·피해 가산)를 쓰는지. 몬스터와 아군 소환수는 레벨·장비와 무관하다.
+func has_fixed_stats() -> bool:
+	return not is_ally or is_summon()
 
 
 func is_boss() -> bool:
@@ -703,17 +738,22 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 		var optional: Variant = data[field]
 		if typeof(optional) != typeof(OPTIONAL_FIELDS[field]) or optional is int and (optional < 0 or optional > SAVED_INT_LIMIT):
 			return false
-	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS
+	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS + CombatLoot.spell_slot_bonus(data.weapon)
 			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
 			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
 			or data.get("stone_armor_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_armor"]
+			or data.get("stone_fairy_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_fairy"]
 			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
 		return false
 	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
-	if (data.shield_turns > CombatActionRules.SHIELD_TURNS or (data.shield_turns == 0) != (data.shield_points == 0)
+	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
+	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
+		and data.shield_points <= int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE]))
+	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
+			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)
 			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
 			or (data.battle_cry_turns == 0) != (data.battle_cry_bonus == 0)):
 		return false

@@ -189,6 +189,15 @@ func initialize(combat_units: Array[CombatUnit], combat_turns: CombatTurns) -> v
 	dice.randomize()
 
 
+## 전투 시작 버튼을 누른 순간의 장비 효과. 첫 턴 묶음이 움직이기 전에 한 번만 부르고, 이어하기에서는 부르지 않는다.
+func apply_battle_start_effects() -> void:
+	var start_revision: int = resolution.revision
+	for unit: CombatUnit in units.duplicate():
+		if not resolution.is_same_combat(unit, start_revision) or is_over():
+			return
+		status_clock.apply_obsidian_robe(unit)
+
+
 ## 이어하기용 상자·바위·바위벽, 장판, 난수 상태. 유닛은 전투 유닛 목록의 번호로 적는다.
 ## 오브젝트는 세운 순서대로 [종류, 칸, 내구도]이고, 바위벽은 시전자 번호를 넷째 값으로 더한다(가장 오래된 벽 규칙).
 func save_state() -> Dictionary:
@@ -288,6 +297,8 @@ func rock_collision_note(roll: CombatProps.RockRoll, target: CombatUnit) -> Stri
 func _on_resolution_incapacitated(target: CombatUnit) -> void:
 	status_clock.on_incapacitated(target)
 	grounds.on_caster_incapacitated(target)
+	if is_victory():
+		status_clock.clear_lasting_shields()
 
 
 func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
@@ -361,6 +372,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return antlion(actor, command.cell)
 				"stone_armor":
 					return stone_armor(actor, command.cell)
+				"stone_fairy":
+					return summon_stone_fairy(actor, command.cell)
 				"fissure":
 					return fissure(actor, command.cell, command.direction)
 				"rock_sled":
@@ -426,8 +439,9 @@ func incapacitate(target: CombatUnit) -> void:
 func give_up() -> void:
 	if is_over():
 		return
+	# 아군 소환수는 전투가 끝날 때 전투 불능 연출 없이 사라진다(dismiss_summons).
 	var allies: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool:
-		return unit.is_ally and unit.hit_points > 0)
+		return unit.is_ally and not unit.is_summon() and unit.hit_points > 0)
 	# 먼저 모두 0으로 두어 전투를 끝낸다. 하나씩 빼다 시작된 다음 적 묶음의 턴 시작 효과(과부하·화상)가 들지 않는다.
 	for unit: CombatUnit in allies:
 		unit.hit_points = 0
@@ -694,7 +708,7 @@ func jump_reactors(actor: CombatUnit, destination: Vector2i) -> Array[CombatUnit
 	var reactors: Array[CombatUnit] = []
 	if actor == null or actor.disengaged or actor.stealthed:
 		return reactors
-	for reactor: CombatUnit in units:
+	for reactor: CombatUnit in initiative_order(units):
 		if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, destination):
 			reactors.append(reactor)
 	return reactors
@@ -846,6 +860,8 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 		cells = cells.filter(func(cell: Vector2i) -> bool: return fissure_reason(actor, cell, Vector2i.ZERO, from_cell).is_empty())
 	elif action == "stone_armor":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return stone_armor_reason(actor, cell, from_cell).is_empty())
+	elif action == "stone_fairy":
+		cells = cells.filter(func(cell: Vector2i) -> bool: return stone_fairy_reason(actor, cell, from_cell).is_empty())
 	return cells
 
 
@@ -1118,7 +1134,8 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 			break
 		var origin: Vector2i = actor.cell
 		if not actor.disengaged and not actor.stealthed:
-			for reactor: CombatUnit in units:
+			# 여럿이면 이니셔티브 순서로 하나씩 묻는다. 앞선 기회 공격으로 이동이 멈추면 남은 유닛은 묻지 않는다(#1025).
+			for reactor: CombatUnit in initiative_order(units):
 				if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, step):
 					await _opportunity_attack(reactor, actor)
 					if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
@@ -1371,6 +1388,59 @@ func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 	logged.emit(tr("%s 돌갑옷: %s AC +%d · %d회 남음") % [actor.get_display_name(), target.get_display_name(),
 		CombatActionRules.STONE_ARMOR_BONUS, actor.stone_armor_left])
 	feedback.emit(target, tr("돌갑옷"))
+	changed.emit()
+	return true
+
+
+## 돌멩이 요정을 부를 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 1~4의 빈 땅 칸,
+## 시전자 칸과 높이 차 1 이하, 새끼 거미와 같은 기준으로 낭떠러지·막힌 칸·환경 오브젝트 칸은 불가). 물 칸은 땅이 아니라 고르지 않는다.
+func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
+	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
+	if origin in grid.water_cells:
+		return tr("물 위에서는 쓸 수 없음")
+	if living_stone_fairy(actor) != null:
+		return tr("돌멩이 요정은 동시에 1마리")
+	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_fairy"),
+			CombatActionRules.aim_min_range("stone_fairy"))):
+		return tr("사거리 1~4칸 밖")
+	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
+		return tr("시전자 칸과 높이 차가 1보다 큼")
+	if not grid.is_floor(cell) or grid.is_blocked(cell) or grid.unit_at(cell) != null or cell in grid.water_cells:
+		return tr("빈 땅 칸이 아님")
+	return ""
+
+
+## 시전자 편에 살아 있는 돌멩이 요정. 없으면 null이다.
+func living_stone_fairy(caster: CombatUnit) -> CombatUnit:
+	for unit: CombatUnit in units:
+		if unit.kind == CombatUnit.Kind.STONE_FAIRY and unit.is_summon() and unit.is_ally == caster.is_ally and unit.hit_points > 0:
+			return unit
+	return null
+
+
+## 돌멩이 요정(마법사, 보조 행동·슬롯 0·전투마다 1회): 빈 땅 칸에 소환수를 부른다. 소환수는 마법사 바로 뒤 순서의
+## 같은 턴 묶음에 들어가고, 부른 라운드에도 바로 조종할 수 있다(개발 결정, #955). 이니셔티브는 굴리지 않는다.
+func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
+	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "stone_fairy")
+			or not can_aim(actor, "stone_fairy", cell)):
+		return false
+	var fairy: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
+	fairy.kind = CombatUnit.Kind.STONE_FAIRY
+	fairy.is_ally = actor.is_ally
+	fairy.start_cell = cell
+	fairy.cell = cell
+	fairy.hit_points = fairy.get_max_hit_points()
+	fairy.refill_turn_resources()
+	if actor.get_parent() != null:
+		actor.get_parent().add_child(fairy)
+	units.append(fairy)
+	if not turns.insert_after(fairy, actor):
+		units.erase(fairy)
+		fairy.free()
+		return false
+	CombatActionRules.pay(actor, "stone_fairy")
+	logged.emit(tr("%s 돌멩이 요정: %d, %d에 소환") % [actor.get_display_name(), cell.x, cell.y])
+	feedback.emit(fairy, tr("소환"))
 	changed.emit()
 	return true
 
@@ -2003,6 +2073,40 @@ func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
 
 
 ## reactor가 actor의 이동·점프에 기회 공격으로 반응할 수 있는지.
+## 유닛을 전투 시작 때 정한 이니셔티브 순서로 돌려준다(#1025: 한 이동에 기회 공격이 여럿이면 이 순서로 묻는다).
+## 턴 순서 목록은 묶음이 끝을 넘으면 앞 묶음을 뒤로 옮기므로 쓰지 않는다. 굴리지 않은 아군 소환수는 부른 마법사 바로 뒤다.
+func initiative_order(candidates: Array[CombatUnit]) -> Array[CombatUnit]:
+	var ordered: Array[CombatUnit] = candidates.duplicate()
+	# 소환수는 부른 마법사의 자리로 비교하고, 같은 자리면 마법사 바로 뒤다.
+	var seats: Dictionary[CombatUnit, CombatUnit] = {}
+	for unit: CombatUnit in ordered:
+		seats[unit] = _summoner_of(unit) if unit.is_summon() else unit
+	ordered.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool:
+		var sa: CombatUnit = seats[a]
+		var sb: CombatUnit = seats[b]
+		# 같은 유닛끼리는 false여야 정렬 규칙(strict weak ordering)이 지켜진다.
+		if sa == sb:
+			return a != b and b.is_summon()
+		if sa.get_initiative() != sb.get_initiative():
+			return sa.get_initiative() > sb.get_initiative()
+		var a_sides: int = sa.get_ability_sides(CombatUnit.Ability.AGILITY)
+		var b_sides: int = sb.get_ability_sides(CombatUnit.Ability.AGILITY)
+		if a_sides != b_sides:
+			return a_sides > b_sides
+		if sa.is_ally != sb.is_ally:
+			return sa.is_ally
+		return units.find(sa) < units.find(sb))
+	return ordered
+
+
+## 아군 소환수를 부른 마법사. 마법사가 없으면(옛 데이터 등) 소환수 자신이다.
+func _summoner_of(summon: CombatUnit) -> CombatUnit:
+	for unit: CombatUnit in units:
+		if unit.is_ally == summon.is_ally and not unit.is_summon() and unit.kind == CombatUnit.Kind.MAGE:
+			return unit
+	return summon
+
+
 func _can_opportunity(reactor: CombatUnit, actor: CombatUnit) -> bool:
 	return (status_clock.can_react(reactor) and reactor.is_ally != actor.is_ally
 		and CombatActionRules.is_ready(reactor, "opportunity"))
@@ -2021,6 +2125,9 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 		CombatUnit.with_subject_particle(actor.get_display_name()), grid.attack_preview(reactor, actor).chance * 100.0]
 	if brawn:
 		prompt += "\n" + tr("명중하면 이동을 멈춥니다.")
+	# 근접 아군이 둘 이상(소환수가 있을 때)이면 창이 차례로 뜨므로 누구의 기회 공격인지 앞에 적는다(#1025).
+	if reactor.is_ally and living_stone_fairy(reactor) != null:
+		prompt = tr("%s의 기회 공격") % reactor.get_display_name() + "\n" + prompt
 	if not await _ask_reaction(reactor, "opportunity", prompt):
 		return
 	CombatActionRules.pay(reactor, "opportunity")

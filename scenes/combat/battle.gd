@@ -12,6 +12,11 @@ const LAST_KILL_SLOWMO_MAX_STEP: float = 0.1
 const LAST_KILL_SLOWMO_SCALE: float = 0.2
 ## 마지막 적 처치 시 전투 불능(사라짐) 애니메이션이 끝난 뒤 승리 화면을 띄우기 전 기다리는 게임 시간(초, #728).
 const VICTORY_DELAY: float = 0.4
+## 승리할 때 남은 아군이 뛰는 높이(논리 px)와 오르내림 한쪽 게임 시간(초, #1044).
+const VICTORY_HOP_HEIGHT: float = 6.0
+const VICTORY_HOP_TIME: float = 0.12
+## 보스 등장 때 보스를 비추고 이름표를 띄워 두는 시간(게임 초, #1044).
+const BOSS_INTRO_HOLD: float = 1.2
 
 ## 자동 저장을 마친 뒤. 검사가 저장한 순간의 상태를 비교한다.
 signal autosaved
@@ -79,6 +84,7 @@ var sounds: CombatSounds
 var presentation: CombatPresentation
 @onready var map: CombatMap = $Map
 @onready var camera: CombatCamera = $Camera
+@onready var backdrop: CombatBackdrop = $Backdrop
 @onready var hud: CombatTurnHud = $UI/TurnHud
 @onready var pause_menu: PauseMenu = $Pause/PauseMenu
 @onready var dice_view: CombatDiceRollView = $UI/DiceRollView
@@ -184,7 +190,7 @@ func configure_restore(sections: Variant) -> bool:
 func _on_victory_downed(unit: CombatUnit) -> void:
 	if (is_processing() and not _victory_waiting and not unit.is_ally
 			and actions.is_over() and actions.is_victory()):
-		_begin_victory_wait()
+		_begin_victory_wait(unit)
 
 
 ## 반사신경 키보드·컨트롤러 선택 후보 인덱스(#824). -1이면 미선택.
@@ -270,7 +276,9 @@ func start_battle() -> void:
 	get_viewport().gui_release_focus()
 	sounds.start_ambient(actions.grid)
 	presentation.on_turn_started(turns.current_unit)
+	actions.apply_battle_start_effects()
 	_update_turn_ui()
+	_show_boss_intro()
 
 
 ## 지금 스테이지의 지도와 처음 배치의 적을 새로 만든다. 아군 상태와 턴 순서는 건드리지 않는다.
@@ -282,8 +290,9 @@ func _build_stage() -> CombatStage:
 	assert(stage != null, "스테이지 데이터가 비어 있습니다: %d" % (progress.stage_index + 1))
 	assert(stage.ally_cells.size() == party.size(),
 		"아군 시작 칸 수가 파티 크기와 다릅니다: " + stage.resource_path)
+	# 적과 아군 소환수는 스테이지마다 새로 만든다. 파티만 다음 전투로 넘어간다.
 	for unit: CombatUnit in units:
-		if not unit.is_ally:
+		if unit not in party:
 			unit.free()
 	presentation.clear_feedback()
 	units = party.duplicate()
@@ -296,6 +305,7 @@ func _build_stage() -> CombatStage:
 	actions.grid.scenery_kinds = stage.scenery_cell_kinds()
 	actions.grid.water_cells = stage.water_cells.duplicate()
 	map.build_grid(actions.grid, stage.tile_set, stage, progress.act_number())
+	backdrop.build(map, map_size, progress.act_number())
 	var enemies: Node = stage.enemies.instantiate()
 	$Units.add_child(enemies)
 	for child: Node in enemies.get_children():
@@ -384,7 +394,8 @@ func _stage_meta(index: int) -> CombatSnapshot.StageMeta:
 func _spawn_saved_enemy(saved: Dictionary) -> CombatUnit:
 	var child: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
 	child.kind = saved.kind
-	child.is_ally = false
+	# 파티 뒤의 저장 유닛은 적 새끼 거미이거나 아군 소환수(돌멩이 요정)다.
+	child.is_ally = saved.ally
 	$Units.add_child(child)
 	return child
 
@@ -508,7 +519,7 @@ func _show_enemy_action() -> void:
 		_enemy_shown = true
 		await get_tree().create_timer(CombatPresentation.duration(ENEMY_PAUSE_TIME), false).timeout
 		# 턴 이동(#516 2절)이 멈춤보다 길면 카메라가 닿을 때까지 더 기다린다. 일시정지 중에는 게임 시간이 멈춘다.
-		while camera.is_turning():
+		while camera.is_turning() or camera.is_glancing():
 			await get_tree().process_frame
 
 
@@ -980,13 +991,16 @@ func _sync_party_level() -> void:
 
 
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.
-func _begin_victory_wait() -> void:
+func _begin_victory_wait(last_enemy: CombatUnit = null) -> void:
 	_victory_revision += 1
 	var revision: int = _victory_revision
 	_victory_waiting = true
 	_last_kill_slowmo = true
 	_last_kill_slowmo_left = LAST_KILL_SLOWMO_DURATION
 	_sync_time_scale()
+	# 마지막 일격을 카메라가 잠깐 비춘다(#1044). 화면 흔들림을 끈 설정과 이어하기 재실행에서는 하지 않는다.
+	if last_enemy != null and GameSettings.shake_enabled and not _replaying():
+		camera.glance_at(last_enemy, maxf(0.0, LAST_KILL_SLOWMO_DURATION - CombatCamera.TURN_FOCUS_TIME))
 	var victory_timer: SceneTreeTimer = get_tree().create_timer(
 		CombatHitEffects.down_duration() + VICTORY_DELAY, false)
 	while _last_kill_slowmo and is_inside_tree() and revision == _victory_revision:
@@ -994,12 +1008,39 @@ func _begin_victory_wait() -> void:
 	if not is_inside_tree() or revision != _victory_revision:
 		return
 	_sync_time_scale()
+	if not _replaying():
+		_victory_hop()
 	if victory_timer.time_left > 0.0:
 		await victory_timer.timeout
 	if not is_inside_tree() or revision != _victory_revision:
 		return
 	_victory_waiting = false
 	_update_turn_ui()
+
+
+## 남은 아군이 제자리에서 작게 한 번 뛴다(#1044). 기존 프레임과 그림 높이만 쓴다. 판정과 칸은 바꾸지 않는다.
+func _victory_hop() -> void:
+	var rise: float = CombatPresentation.duration(VICTORY_HOP_TIME)
+	for unit: CombatUnit in units:
+		if not unit.is_ally or unit.hit_points <= 0 or not unit.visible:
+			continue
+		var tween: Tween = unit.create_tween()
+		tween.tween_property(unit, "body_offset_y", -VICTORY_HOP_HEIGHT, rise).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.tween_property(unit, "body_offset_y", 0.0, rise).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+## 보스가 있는 전투를 시작할 때 카메라가 보스를 비추고 지금 쓰는 표시 이름으로 이름표를 잠깐 띄운다(#1044).
+## 아군 입력은 막지 않는다. 적이 먼저 행동하면 첫 행동 전 멈춤이 비추기가 끝날 때까지 기다린다. 이어하기 재실행에서는 하지 않는다.
+func _show_boss_intro() -> void:
+	if _replaying():
+		return
+	for unit: CombatUnit in units:
+		if unit.is_boss() and unit.hit_points > 0:
+			# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표만 띄운다.
+			if GameSettings.shake_enabled:
+				camera.glance_at(unit, BOSS_INTRO_HOLD)
+			presentation.show_nameplate(unit, unit.get_display_name(), BOSS_INTRO_HOLD)
+			return
 
 
 func _cancel_victory_wait() -> void:
@@ -1082,7 +1123,8 @@ func _update_turn_ui() -> void:
 		unit.is_selected = unit == turns.current_unit
 		unit.is_previewed = unit in preview.previewed_units
 		unit.queue_redraw()
-	if turns.current_unit != null and turns.current_unit.is_ally:
+	# 마지막 아군은 파티 유닛이다. 소환수는 사라질 수 있어 적 턴의 스킬 칸 표시에 쓰지 않는다.
+	if turns.current_unit != null and turns.current_unit.is_ally and not turns.current_unit.is_summon():
 		_last_ally = turns.current_unit
 	var can_act: bool = actions.has_available_action(turns.current_unit)
 	hud.refresh(turns, can_act)

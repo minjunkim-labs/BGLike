@@ -115,7 +115,8 @@ class DrawMenuArtTest(unittest.TestCase):
                 self.assertTrue(all(p[3] in (0, 255) for row in rows for p in row), name)
 
     def test_logo_uses_only_palette_colors(self):
-        palette = {hex_rgb(v) for v in SPEC["logo"]["palette"].values()}
+        colors = SPEC["logo"]["palette"]
+        palette = {hex_rgb(v) for v in [*colors["face_rows"], colors["bright_edge"], colors["outline"], colors["shadow"]]}
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
             _, _, rows = read_pixels(Path(output) / "title/logo.png")
@@ -128,7 +129,7 @@ class DrawMenuArtTest(unittest.TestCase):
         cell = logo["cell"]
         cols, cell_rows = logo["glyph_cells"]
         pitch = (cols + logo["gap_cells"]) * cell
-        face = hex_rgb(logo["palette"]["face"])
+        faces = [hex_rgb(value) for value in logo["palette"]["face_rows"]]
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
             _, _, rows = read_pixels(Path(output) / "title/logo.png")
@@ -138,7 +139,7 @@ class DrawMenuArtTest(unittest.TestCase):
                     x = logo["origin"][0] + index * pitch + cx * cell + cell // 2
                     y = logo["origin"][1] + cy * cell + cell // 2
                     pixel = rows[y][x]
-                    filled = pixel[3] == 255 and pixel[:3] == face
+                    filled = pixel[3] == 255 and pixel[:3] == faces[cy]
                     wanted = logo["glyphs"][letter][cy][cx] == "X"
                     self.assertEqual(filled, wanted, f"{letter} cell ({cx},{cy})")
 

@@ -554,6 +554,39 @@ def rock_sled():
     dust(16, 42, 2)
 
 
+def stone_fairy():
+    # The summoned stone fairy climbing out of an earth heap (summon): grey stone dome head with moss and a sprout,
+    # brown earth face with the two amber eyes of the unit sprite, gold chest gem, gold sparks of the summoning.
+    mound(4, 36, 44, 44)
+    # Earth body and face.
+    oval(0, 11, 16, 37, 42)
+    oval(13, 12, 17, 36, 41)
+    S.ramp(13, 12, 14, dw=3, lw=2)
+    # Stone dome head over the face.
+    poly(0, 8, 23, 10, 13, 16, 8, 24, 6, 32, 8, 38, 13, 40, 23, 34, 21, 24, 22, 14, 21)
+    poly(4, 9, 22, 11, 13, 17, 9, 24, 7, 31, 9, 37, 13, 39, 22, 34, 20, 24, 21, 14, 20)
+    S.ramp(4, 3, 5, dw=2, lw=2)
+    line(0, 23, 8, 21, 13)
+    line(0, 30, 10, 33, 16)
+    # Moss on the dome and a two-leaf sprout.
+    poly(21, 14, 11, 20, 8, 22, 11, 18, 13, 13, 13)
+    line(22, 15, 11, 19, 9)
+    poly(21, 30, 13, 35, 12, 37, 16, 32, 17)
+    line(0, 24, 6, 24, 4)
+    poly(22, 24, 5, 20, 3, 21, 6)
+    poly(22, 25, 5, 29, 3, 28, 6)
+    # Amber eyes and chest gem.
+    for x in (19, 27):
+        poly(0, x - 2, 25, x + 2, 25, x + 2, 29, x - 2, 29)
+        poly(8, x - 1, 26, x + 1, 26, x + 1, 28, x - 1, 28)
+        point(30, x - 1, 26)
+    gem(24, 34, 3)
+    # Front lip of the heap over the feet.
+    poly(13, 9, 40, 18, 38, 30, 38, 39, 40, 36, 43, 12, 43)
+    line(14, 12, 40, 18, 39)
+    spark(7, 14, 3)
+    spark(41, 27, 2)
+
 ICONS = {
     "attack": (attack, False),
     "second_wind": (second_wind, True),
@@ -582,6 +615,7 @@ ICONS = {
     "fissure": (fissure, False),
     "stone_armor": (stone_armor, False),
     "rock_sled": (rock_sled, False),
+    "stone_fairy": (stone_fairy, False),
 }
 
 
