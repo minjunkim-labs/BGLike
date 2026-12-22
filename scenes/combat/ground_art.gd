@@ -19,6 +19,7 @@ static var _walls: Dictionary[int, Image] = {}
 
 
 ## 한 시전자의 개미지옥 칸들이 어느 3×3에서 왔는지 가운데 칸을 되짚는다. 저장에는 칸만 있어, 있어야 하는데 빠진 칸이 가장 적은 자리를 고른다.
+## 같으면 장판이 깔린 칸이 먼저다. 벽이나 상자가 선 칸은 가운데로 고를 일이 드물다.
 static func antlion_center(cells: Array[Vector2i], grid: CombatGrid) -> Vector2i:
 	var low: Vector2i = cells[0]
 	var high: Vector2i = cells[0]
@@ -26,19 +27,20 @@ static func antlion_center(cells: Array[Vector2i], grid: CombatGrid) -> Vector2i
 		low = low.min(cell)
 		high = high.max(cell)
 	var best: Vector2i = low + Vector2i.ONE
-	var fewest: int = 10
+	var fewest: int = 20
 	for y: int in range(high.y - 1, low.y + 2):
 		for x: int in range(high.x - 1, low.x + 2):
 			var center: Vector2i = Vector2i(x, y)
 			if not grid.is_floor(center):
 				continue
-			var missing: int = 0
+			# 빠진 칸 하나가 2점, 장판이 없는 가운데가 1점이다.
+			var missing: int = 0 if center in cells else 1
 			for dy: int in range(-1, 2):
 				for dx: int in range(-1, 2):
 					var cell: Vector2i = center + Vector2i(dx, dy)
 					if (cell not in cells and grid.is_floor(cell) and not grid.is_blocked(cell)
 							and absi(grid.height_at(cell) - grid.height_at(center)) <= 1):
-						missing += 1
+						missing += 2
 			if missing < fewest:
 				fewest = missing
 				best = center
@@ -79,7 +81,7 @@ static func fissure_image(cell: Vector2i, cells: Array[Vector2i], grid: CombatGr
 			var edge: bool = y == bottom - rim
 			image.set_pixel(x, y, Color(GLOW, 0.7) if edge and _noise(cell, x / 5, 5) > 0.4
 				else Color(Color.WHITE, 0.22) if edge else Color(GLOW, 0.1))
-		if not grid.is_floor(front) or grid.height_at(front) < grid.height_at(cell):
+		if grid.height_at(cell) >= 0 and (not grid.is_floor(front) or grid.height_at(front) < grid.height_at(cell)):
 			_crack_front(image, cell, x, bottom)
 	return image
 
