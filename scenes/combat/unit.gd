@@ -259,8 +259,9 @@ var _sprite: AnimatedSprite2D
 var _status_icon_layer: Node2D
 var _status_text_layer: Node2D
 var _attacking: bool = false
-## 대기 동작을 시작하는 지점. 한 주기에서의 비율(0 이상 1 미만)이다(#1042).
-var _idle_phase: float = 0.0
+## 대기 동작을 시작하는 그림 번호와 그 그림 안의 진행(0 이상 1 미만)이다(#1042).
+var _idle_frame: int = 0
+var _idle_progress: float = 0.0
 ## 지금까지 만든 유닛 수. 대기 박자만 정하고, 저장하지 않으며 전투 난수를 쓰지 않는다.
 static var _idle_order: int = 0
 var _art_top_y: float = -28.0
@@ -777,10 +778,12 @@ func _ready() -> void:
 	_sprite.material = art_material()
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
-	# 황금비와 플라스틱 수의 배수는 몇 명이 서 있어도 0~1에 고르게 흩어진다. 잇달아 만든 유닛끼리 박자가 겹치지 않는다.
+	# 황금비의 배수는 몇 명이 서 있어도 0~1에 고르게 흩어진다. 눈에 띄는 것은 그림이 바뀌는 순간이라 그림 안의 진행을 흩는다.
+	# 속도는 다른 무리수로 흩어, 바뀌는 순간이 가까운 두 유닛의 속도까지 비슷해지지 않게 한다.
 	_idle_order += 1
-	_idle_phase = fposmod(_idle_order * 0.6180339887, 1.0)
-	var idle_fps: float = IDLE_FPS * (1.0 + IDLE_FPS_SPREAD * (2.0 * fposmod(_idle_order * 0.7548776662, 1.0) - 1.0))
+	_idle_frame = _idle_order % 2
+	_idle_progress = fposmod(_idle_order * 0.6180339887, 1.0)
+	var idle_fps: float = IDLE_FPS * (1.0 + IDLE_FPS_SPREAD * (2.0 * fposmod(_idle_order * 1.4142135624, 1.0) - 1.0))
 	var unit_id: String = get_art_id()
 	_art_top_y = 0.0
 	for state: String in ["idle", "move", "attack"]:
@@ -840,9 +843,8 @@ func _update_animation() -> void:
 	if state == "idle":
 		if not was_idle:
 			# 함께 밀려난 유닛처럼 같은 순간에 대기로 돌아와도 유닛마다 다른 지점에서 시작한다.
-			var beat: float = _idle_phase * _sprite.sprite_frames.get_frame_count(_sprite.animation)
-			frame = int(beat)
-			progress = beat - frame
+			frame = _idle_frame
+			progress = _idle_progress
 		# 방향만 바꿀 때는 하던 박자를 잇는다.
 		_sprite.set_frame_and_progress(frame, progress)
 	_sync_sprite()

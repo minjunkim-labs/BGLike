@@ -5305,33 +5305,37 @@ func _test_presentation_speed() -> void:
 			"idle 애니메이션은 계수와 무관하게 기본 fps의 ±10%% 안: %s" % direction)
 
 
-## 대기 동작은 유닛마다 박자가 다르다(#1042). 같은 순간에 대기로 돌아와도 겹치지 않고, 방향만 바꾸면 이어진다.
+## 대기 동작은 유닛마다 박자가 다르다(#1042). 같은 순간에 대기로 돌아와도 그림이 함께 바뀌지 않고, 방향만 바꾸면 이어진다.
 func _test_idle_offbeat() -> void:
-	var live: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool: return is_instance_valid(unit) and unit.hit_points > 0)
-	var facings: Array[bool] = []
-	for unit: CombatUnit in live:
-		facings.append(unit.facing_left)
+	var group: Array[CombatUnit] = []
+	for index: int in range(9):
+		var unit: CombatUnit = CombatUnit.new()
+		unit.kind = CombatUnit.Kind.SPIDERLING
+		unit.is_ally = false
+		root.add_child(unit)
+		group.append(unit)
 		unit.is_moving = true
 	var beats: Array[float] = []
 	var speeds: Dictionary[float, bool] = {}
-	for unit: CombatUnit in live:
+	for unit: CombatUnit in group:
 		unit.is_moving = false
 		var sprite: AnimatedSprite2D = unit.get_node("Sprite")
-		beats.append((sprite.frame + sprite.frame_progress) / 2.0)
+		beats.append(sprite.frame + sprite.frame_progress)
 		speeds[sprite.sprite_frames.get_animation_speed(sprite.animation)] = true
 	var closest: float = 1.0
 	for i: int in range(beats.size()):
 		for j: int in range(i):
-			var gap: float = absf(beats[i] - beats[j])
+			# 그림이 바뀌는 순간의 차이다. 한 장만큼 어긋난 두 유닛은 같은 순간에 바뀐다.
+			var gap: float = fposmod(beats[i] - beats[j], 1.0)
 			closest = minf(closest, minf(gap, 1.0 - gap))
-	_check(live.size() >= 4 and closest > 0.2 / live.size(), "동시에 대기로 돌아온 유닛의 박자가 서로 다름: %s" % str(beats))
-	_check(speeds.size() == live.size(), "대기 속도도 유닛마다 다름")
-	for index: int in range(live.size()):
-		var sprite: AnimatedSprite2D = live[index].get_node("Sprite")
-		live[index].facing_left = not facings[index]
-		_check(is_equal_approx((sprite.frame + sprite.frame_progress) / 2.0, beats[index])
-			and sprite.animation == ("idle_right" if facings[index] else "idle_left"), "방향만 바꾸면 대기 박자를 이음")
-		live[index].facing_left = facings[index]
+	_check(closest > 0.05, "동시에 대기로 돌아온 유닛의 그림이 서로 다른 순간에 바뀜: %.3f %s" % [closest, beats])
+	_check(speeds.size() == group.size(), "대기 속도도 유닛마다 다름")
+	for index: int in range(group.size()):
+		var sprite: AnimatedSprite2D = group[index].get_node("Sprite")
+		group[index].facing_left = false
+		_check(is_equal_approx(sprite.frame + sprite.frame_progress, beats[index]) and sprite.animation == "idle_right",
+			"방향만 바꾸면 대기 박자를 이음")
+		group[index].free()
 
 
 func _turn_tile_center(map: CombatMap) -> Vector2:

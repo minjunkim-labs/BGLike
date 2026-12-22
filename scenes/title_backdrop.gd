@@ -1,7 +1,7 @@
 class_name TitleBackdrop
 extends Node2D
 ## 타이틀 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 그림이다.
-## 새 그림 파일 없이 전투와 같은 자산을 런타임에 조합한다. 전사·궁수는 대기 동작을 엇박으로 튼다(#1042). 입력은 없다.
+## 새 그림 파일 없이 전투와 같은 자산을 런타임에 조합한다. 입력도 스크립트의 매 프레임 처리도 없다.
 
 const STAGE_PATH: String = "res://scenes/combat/stages/act1_stage1.tres"
 const UNIT_IDS: Array[String] = ["warrior", "archer"]
@@ -45,6 +45,7 @@ func _ready() -> void:
 		sprite.position = map.map_to_surface(stage.ally_cells[index])
 		map.add_child(sprite)
 		unit_sprites.append(sprite)
+		# 전사·궁수도 대기 동작을 튼다(#1042).
 		sprite.play(&"default")
 		# 한 장의 절반만큼 어긋나게 시작한다. 반 주기를 어긋내면 두 유닛이 늘 같은 순간에 그림을 바꾼다.
 		sprite.set_frame_and_progress(0, index * 0.5)
