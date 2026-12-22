@@ -111,6 +111,24 @@ def entries(text):
     return blocks[0], found
 
 
+def drop_line_numbers(pot):
+    """Keep the file in each "#: file:line" comment but not the line, once per entry.
+
+    Line numbers move with every code edit, so branches that share no text conflicted in the PO files.
+    """
+    blocks = []
+    for block in pot.split("\n\n"):
+        lines = []
+        for line in block.split("\n"):
+            if line.startswith("#: "):
+                line = re.sub(r":\d+$", "", line)
+                if line in lines:
+                    continue
+            lines.append(line)
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
 def merge(pot, po):
     """Rebuild ko.po from the template like msgmerge: keep translations, Korean source text for new entries."""
     pot_header, pot_entries = entries(pot)
@@ -147,7 +165,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         output = Path(folder) / "messages.pot"
         generate(godot_binary(), output)
-        pot = output.read_text(encoding="utf-8")
+        pot = drop_line_numbers(output.read_text(encoding="utf-8"))
     POT.write_text(pot, encoding="utf-8")
     PO.write_text(merge(pot, PO.read_text(encoding="utf-8")), encoding="utf-8")
     print(f"Wrote {POT.relative_to(ROOT)} and {PO.relative_to(ROOT)}.")

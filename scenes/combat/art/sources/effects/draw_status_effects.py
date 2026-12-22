@@ -2,39 +2,46 @@
 """Draw the status effects (stun, burn, poison, fallen, ignite) as RGBA PNGs (docs/design/pixel-art.md, 상태 이상 효과 절).
 
 Usage: python3 scenes/combat/art/sources/effects/draw_status_effects.py <output-directory>
-Writes <output-directory>/<effect>/000.png ... for stun (64x64, 4 frames), burn, poison, fallen, ignite (64x64,
-8 frames each, #1045) and the glow layers burn_glow, poison_glow, ignite_glow (64x64, 8 frames each).
+Writes <output-directory>/<effect>/000.png ... for stun, burn, poison, fallen, ignite (64x64, 8 frames each) and the glow layers burn_glow, poison_glow, ignite_glow (64x64, 8 frames each).
 
-Standard library only. The PNG encoder is the one in draw_hit_effects.py and the Canvas comes from
-draw_skill_effects.py, so the same command writes the same bytes without Pillow. Effect frames have no
+Standard library only. The canvas, palette and PNG encoder come from effect_canvas.py, so the same command writes the
+same bytes without Pillow. Effect frames have no
 anti-aliasing: every pixel is fully opaque or fully transparent. Glow frames are the one exception: one palette colour
 with stepped soft alpha, which the game adds on top of the scene. Settings are recorded in status_effect_generation.json.
 """
 
 from pathlib import Path
 import math
-import struct
 import sys
-import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from draw_hit_effects import png_chunk  # noqa: E402
-from draw_skill_effects import BRASS, LIGHT, MARGIN, WHITE, Canvas  # noqa: E402
+from effect_canvas import (FRAMES, GOLD, GOLD_DARK, GOLD_LIGHT, IVORY, Canvas, Rng, glow_ellipse,  # noqa: E402
+                           shaded_ball, write_frames)
+
+# The gold star of the stun status icon, 9 px wide in front of the head and a small one behind it.
+STAR_FRONT = ("....#....", "...###...", "...###...", "#########", ".#######.", "..#####..", ".#######.", ".###.###.",
+              ".#.....#.")
+STAR_BACK = ("..#..", "#####", ".###.", "#...#")
 
 
-def star(canvas, x, y, color):
-    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-        canvas.put(x + dx, y + dy, color)
+def star(canvas, cx, cy, rows, bright):
+    height, width = len(rows), len(rows[0])
+    for y, row in enumerate(rows):
+        for x, cell in enumerate(row):
+            if cell == "#":
+                lit = (x - width // 2) + (y - height // 2)
+                color = GOLD_LIGHT if lit < -1 else (GOLD if lit < 3 else GOLD_DARK)
+                canvas.put(cx - width // 2 + x, cy - height // 2 + y, IVORY if bright and lit < 0 else color)
 
 
 def stun_frame(index):
     canvas = Canvas(64, 64)
-    # Three stars circle over the head (unit frames put the head at about y=14).
-    for number in range(3):
-        angle = (index * 0.5 + number * 2.0 / 3.0) * math.pi
-        x = 32 + round(math.cos(angle) * 14)
-        y = 12 + round(math.sin(angle) * 4)
-        star(canvas, x, y, WHITE if number == index % 3 else (LIGHT if number % 2 else BRASS))
+    # Three stars circle over the head once (unit frames put the head at about y=14): big in front, small behind.
+    turns = sorted(((index / FRAMES + number / 3.0) * 2 * math.pi for number in range(3)), key=math.sin)
+    for angle in turns:  # back to front, so the last one is the nearest
+        front = math.sin(angle) > -0.3
+        star(canvas, 32 + round(math.cos(angle) * 15), 11 + round(math.sin(angle) * 4),
+             STAR_FRONT if front else STAR_BACK, angle == turns[-1])
     canvas.outline()
     return canvas
 
@@ -59,30 +66,6 @@ DUST_LIGHT = (226, 208, 160)  # #E2D0A0
 DUST_WHITE = (242, 233, 216)  # #F2E9D8
 FIRE_GLOW = FIRE_AMBER
 POISON_GLOW = (111, 176, 168)  # #6FB0A8
-FRAMES = 8
-GLOW_LEVELS = 6
-
-
-class Rng:
-    """Small LCG so frames do not depend on Python's random module version."""
-
-    def __init__(self, seed):
-        self.state = seed
-
-    def uniform(self, low, high):
-        self.state = (self.state * 1103515245 + 12345) & 0x7FFFFFFF
-        return low + (high - low) * self.state / 0x7FFFFFFF
-
-
-def shaded_ball(canvas, cx, cy, radius, dark, mid, light, shine):
-    """Ball lit from the top left: shadow, base, light and one shine pixel."""
-    for dy in range(-radius, radius + 1):
-        for dx in range(-radius, radius + 1):
-            if dx * dx + dy * dy <= radius * radius + radius * 0.6:
-                side = -(dx + dy) / max(1, radius)
-                canvas.put(cx + dx, cy + dy, light if side > 0.35 else (mid if side > -0.45 else dark))
-    if radius >= 2:
-        canvas.put(cx - radius // 2, cy - radius // 2, shine)
 
 
 def flame(canvas, cx, base, height, width, phase, edge, mid, core, tip):
@@ -230,22 +213,6 @@ def ignite_frame(index):
     return canvas
 
 
-def glow_ellipse(cx, cy, rx, ry, color, strength):
-    """Soft glow as {(x, y): (r, g, b, a)}, alpha stepped in GLOW_LEVELS bands so it stays pixel-like."""
-    pixels = {}
-    if strength <= 0:
-        return pixels
-    for y in range(MARGIN, 64 - MARGIN):
-        for x in range(MARGIN, 64 - MARGIN):
-            d = math.sqrt(((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2)
-            if d < 1.0:
-                level = math.ceil((1.0 - d) ** 1.5 * GLOW_LEVELS) / GLOW_LEVELS
-                alpha = round(255 * strength * level)
-                if alpha:
-                    pixels[(x, y)] = (*color, alpha)
-    return pixels
-
-
 def burn_glow(index):
     t = index / FRAMES
     return glow_ellipse(32, 46, 20, 18, FIRE_GLOW, 0.55 + 0.15 * math.sin(t * 4 * math.pi))
@@ -261,51 +228,19 @@ def ignite_glow(index):
     return glow_ellipse(32, 36, 22, 26, FIRE_GLOW, 0.9 * strength)
 
 
-def encode_glow_png(pixels, width=64, height=64):
-    raw = bytearray()
-    for y in range(height):
-        raw.append(0)
-        for x in range(width):
-            raw.extend(pixels.get((x, y), (0, 0, 0, 0)))
-    header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    return (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", header)
-            + png_chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + png_chunk(b"IEND", b""))
-
-
 EFFECTS = (
-    ("stun", 4, stun_frame),
+    ("stun", FRAMES, stun_frame),
     ("burn", FRAMES, burn_frame),
     ("poison", FRAMES, poison_frame),
     ("fallen", FRAMES, fallen_frame),
     ("ignite", FRAMES, ignite_frame),
 )
 GLOWS = (
-    ("burn_glow", FRAMES, burn_glow),
-    ("poison_glow", FRAMES, poison_glow),
-    ("ignite_glow", FRAMES, ignite_glow),
+    ("burn_glow", FRAMES, burn_glow, (64, 64)),
+    ("poison_glow", FRAMES, poison_glow, (64, 64)),
+    ("ignite_glow", FRAMES, ignite_glow, (64, 64)),
 )
 
 
-def main(argv):
-    if len(argv) != 2:
-        print("usage: draw_status_effects.py <output-directory>", file=sys.stderr)
-        return 2
-    for folder, count, draw in EFFECTS:
-        output = Path(argv[1]) / folder
-        output.mkdir(parents=True, exist_ok=True)
-        for index in range(count):
-            path = output / ("%03d.png" % index)
-            path.write_bytes(draw(index).png())
-            print(path)
-    for folder, count, draw in GLOWS:
-        output = Path(argv[1]) / folder
-        output.mkdir(parents=True, exist_ok=True)
-        for index in range(count):
-            path = output / ("%03d.png" % index)
-            path.write_bytes(encode_glow_png(draw(index)))
-            print(path)
-    return 0
-
-
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(write_frames(sys.argv, "draw_status_effects.py", EFFECTS, GLOWS))
