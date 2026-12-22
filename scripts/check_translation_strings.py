@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when game text bypasses tr() or POT template generation (docs/adr/0001)."""
+"""Fail when game text bypasses tr(), the POT template or a language on offer (docs/adr/0001)."""
 
 from pathlib import Path
 import json
@@ -19,6 +19,10 @@ ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{6}|.)", re.DOTALL)
 SECTION = re.compile(r"^\[.*?(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
 NODE = re.compile(r'\[node name="(?P<name>[^"]+)"(?:[^\]\n]* parent="(?P<parent>[^"]*)")?')
 PROPERTY = re.compile(r'^\w+ = ("(?:[^"\\]|\\.)*")', re.MULTILINE | re.DOTALL)
+# GDScript's % fills these in order, so a translation must keep the same ones in the same order.
+PLACEHOLDER = re.compile(r"%[-+ 0]*\d*(?:\.\d+)?[a-zA-Z%]")
+# The language row names each language in its own words, so its label keeps Hangul in every language.
+KEEPS_HANGUL = {"언어 (Language)"}
 # Messages for developers only; they never reach the screen.
 DEBUG = {"assert", "push_error", "push_warning", "print", "printerr", "prints", "print_debug"}
 
@@ -117,7 +121,12 @@ def scene_texts(source):
 
 def template_ids(text):
     """Return the msgid and msgid_plural texts of a PO file, keyed with msgctxt."""
-    found = set()
+    return set(translations(text))
+
+
+def translations(text):
+    """Return {(msgctxt, msgid, msgid_plural): [msgstr, ...]} of a PO file without its header."""
+    found = {}
     for block in text.split("\n\n"):
         fields = {}
         for line in block.split("\n"):
@@ -127,8 +136,37 @@ def template_ids(text):
                 continue
             fields[name] = fields.get(name, "") + json.loads(line)
         if fields.get("msgid"):
-            found.add((fields.get("msgctxt"), fields["msgid"], fields.get("msgid_plural")))
+            found[(fields.get("msgctxt"), fields["msgid"], fields.get("msgid_plural"))] = [
+                value for name, value in fields.items() if name.startswith("msgstr")]
     return found
+
+
+def translation_problems(root, settings):
+    """Name entries of the other languages that would break or show Korean on screen.
+
+    An empty msgstr falls back to Korean, so it is only allowed until project.godot offers the language.
+    """
+    pot = template_ids((root / "locale" / "messages.pot").read_text(encoding="utf-8"))
+    registered = re.search(r"^locale/translations=(.*)$", settings, re.MULTILINE)
+    problems = []
+    for path in sorted((root / "locale").glob("*.po")):
+        if path.name == "ko.po":
+            continue
+        name = f"locale/{path.name}"
+        found = translations(path.read_text(encoding="utf-8"))
+        if set(found) != pot:
+            problems.append(f"{name}: 항목이 locale/messages.pot과 다름")
+        offered = bool(registered) and f'"res://{name}"' in registered[1]
+        for (_, msgid, _), texts in found.items():
+            for text in texts:
+                if not text:
+                    if offered:
+                        problems.append(f"{name}: 번역 없음: {msgid}")
+                elif PLACEHOLDER.findall(text) != PLACEHOLDER.findall(msgid):
+                    problems.append(f"{name}: % 자리의 종류나 순서가 원문과 다름: {msgid}")
+                elif HANGUL.search(text) and msgid not in KEEPS_HANGUL:
+                    problems.append(f"{name}: 번역문에 한글이 있음: {msgid}")
+    return problems
 
 
 def stale_template(root, files):
@@ -170,7 +208,7 @@ def check(root):
                 for name in files if name not in listed]
     return problems + [f"{name}:{line}: {text}" for name in files if name.endswith(".gd")
                        for line, text in untranslated((root / name).read_text(encoding="utf-8"))] + \
-        stale_template(root, [name for name in files if name in listed])
+        stale_template(root, [name for name in files if name in listed]) + translation_problems(root, settings)
 
 
 def main():
@@ -180,7 +218,7 @@ def main():
     if problems:
         print("화면 문자열은 tr()/tr_n()으로 감싸고 새 장면·스크립트는 템플릿 생성 대상에 넣습니다."
               " 로그·디버그 전용이면 assert/push_error를 쓰거나 같은 줄에 # NO_TRANSLATE를 붙입니다."
-              " 문구를 바꿨으면 python3 -I scripts/generate_pot.py로 템플릿과 ko.po를 다시 만듭니다"
+              " 문구를 바꿨으면 python3 -I scripts/generate_pot.py로 템플릿과 ko.po·en.po를 다시 만들고 en.po의 빈 칸을 번역합니다"
               " (docs/adr/0001-gettext-localization.md).", file=sys.stderr)
         return 1
     return 0

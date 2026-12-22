@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate locale/messages.pot with Godot's own template generator, then merge locale/ko.po.
+"""Regenerate locale/messages.pot with Godot's own template generator, then merge locale/ko.po and en.po.
 
 Godot 4.7 has no command-line option for Project Settings > Localization > Template Generation,
 so a throwaway editor plugin in a temporary copy of the project presses it headless (docs/adr/0001).
@@ -18,6 +18,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 POT = ROOT / "locale" / "messages.pot"
 PO = ROOT / "locale" / "ko.po"
+EN = ROOT / "locale" / "en.po"
 # Item names and effect texts are translated when shown but live in JSON, which Godot does not parse.
 ITEM_DATA = "res://scenes/combat/item_data.json"
 PLUGIN = """@tool
@@ -129,29 +130,38 @@ def drop_line_numbers(pot):
     return "\n\n".join(blocks)
 
 
-def merge(pot, po):
-    """Rebuild ko.po from the template like msgmerge: keep translations, Korean source text for new entries."""
+def merge(pot, po, source_language=True):
+    """Rebuild a PO file from the template like msgmerge: keep translations, drop entries the template lost.
+
+    New entries get the Korean source text, or stay empty for the translator when it is another language.
+    """
     pot_header, pot_entries = entries(pot)
     po_header, po_entries = entries(po)
     if "\n#\n" not in po_header:
-        sys.exit("locale/ko.po header has no '#' line; restore it from git before regenerating.")
+        sys.exit("A PO file header has no '#' line; restore it from git before regenerating.")
+    plural_forms = re.search(r"nplurals=(\d+)", po_header)
+    plurals = int(plural_forms[1]) if plural_forms else 1
     blocks = [pot_header.split("\n#\n")[0] + "\n#\n" + po_header.split("\n#\n", 1)[1]]
     for key, lines in pot_entries.items():
         start = next(index for index, line in enumerate(lines) if line.startswith("msgstr"))
-        old = po_entries.get(key)
-        if old:
-            # Korean has one plural form, so only the first msgstr (msgstr or msgstr[0]) is kept.
-            first = next(i for i, line in enumerate(old) if line.startswith("msgstr"))
-            text = json.loads(old[first].partition(" ")[2])
-            for line in old[first + 1:]:
-                if not line.startswith('"'):
-                    break
-                text += json.loads(line)
-        else:
-            text = key[1]
-        name = "msgstr[0]" if key[2] is not None else "msgstr"
-        blocks.append("\n".join(lines[:start] + [f"{name} {quote(text)}"]))
+        old = messages(po_entries.get(key, []))
+        names = [f"msgstr[{index}]" for index in range(plurals)] if key[2] is not None else ["msgstr"]
+        new = key[1] if source_language else ""
+        blocks.append("\n".join(lines[:start] + [f"{name} {quote(old.get(name, new))}" for name in names]))
     return "\n\n".join(blocks) + "\n"
+
+
+def messages(lines):
+    """Return {"msgstr" or "msgstr[n]": text} of one PO entry."""
+    found = {}
+    name = None
+    for line in lines:
+        if line.startswith("msgstr"):
+            name, _, line = line.partition(" ")
+        elif name is None or not line.startswith('"'):
+            continue
+        found[name] = found.get(name, "") + json.loads(line)
+    return found
 
 
 def quote(text):
@@ -168,7 +178,8 @@ def main():
         pot = drop_line_numbers(output.read_text(encoding="utf-8"))
     POT.write_text(pot, encoding="utf-8")
     PO.write_text(merge(pot, PO.read_text(encoding="utf-8")), encoding="utf-8")
-    print(f"Wrote {POT.relative_to(ROOT)} and {PO.relative_to(ROOT)}.")
+    EN.write_text(merge(pot, EN.read_text(encoding="utf-8"), source_language=False), encoding="utf-8")
+    print(f"Wrote {', '.join(str(path.relative_to(ROOT)) for path in (POT, PO, EN))}.")
 
 
 if __name__ == "__main__":
