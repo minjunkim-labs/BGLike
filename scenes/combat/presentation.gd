@@ -10,8 +10,10 @@ const MOVE_STEP_TIME: float = 0.09
 const ARROW_FLIGHT_TIME: float = 0.16
 ## 화살을 놓는 시점. 공격 그림 000(시위를 당김)이 12fps로 한 장 보인 뒤 001(쏜 뒤)로 바뀔 때다.
 const ARROW_RELEASE_TIME: float = 1.0 / 12.0
-## 정의에 arrow_height가 없는 직사 유닛의 화살 출발 높이(발 기준 화면 px).
-const DEFAULT_ARROW_HEIGHT: float = 12.0
+## 정의에 arrow_point가 없는 직사 유닛의 화살 출발점(오른쪽을 보는 유닛 그림의 px).
+const DEFAULT_ARROW_POINT: Vector2 = Vector2(48, 32)
+## 곡사 투사체가 떠나는 점(유닛 그림의 px).
+const LOB_POINT: Vector2 = Vector2(32, 24)
 ## 궁수 화살 도트(공용 팔레트, 손으로 찍음, #1014).
 const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
@@ -259,7 +261,7 @@ func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: b
 	elif target == null:
 		_hit_effects.play_hit(attacker, null, _map.map_to_surface(cell) + Vector2(0, -8))
 	else:
-		_hit_effects.play_hit(attacker, target, target.position + Vector2(0, target.floor_offset_y - 14))
+		_hit_effects.play_hit(attacker, target, target.position + Vector2(0, target.floor_offset_y) + CombatUnit.frame_offset(CombatUnit.BODY_POINT))
 
 
 func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
@@ -275,12 +277,11 @@ func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
 	unit.is_moving = true
 	var tween: Tween = create_tween().set_parallel()
 	var step_time: float = duration(MOVE_STEP_TIME)
-	tween.tween_property(unit, "position", destination, step_time)
-	tween.tween_property(unit, "floor_offset_y", _map.map_to_surface(cell).y - destination.y, step_time)
+	_map.slide_unit(tween, unit, cell, step_time)
 	tween.tween_property(unit, "body_offset_y", -3.0, step_time / 2.0)
 	tween.tween_property(unit, "body_offset_y", 0.0, step_time / 2.0).from(-3.0).set_delay(step_time / 2.0)
 	await tween.finished
-	unit.position = destination
+	_map.place_unit(unit, cell)
 	unit.body_offset_y = 0.0
 	unit.is_moving = false
 	if _callbacks.follow_turn_tile.is_valid():
@@ -300,12 +301,11 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	_sounds.play(&"jump")
 	unit.is_moving = true
 	var tween: Tween = create_tween().set_parallel()
-	tween.tween_property(unit, "position", destination, step_duration)
-	tween.tween_property(unit, "floor_offset_y", _map.map_to_surface(cell).y - destination.y, step_duration)
+	_map.slide_unit(tween, unit, cell, step_duration)
 	tween.tween_property(unit, "body_offset_y", apex, step_duration / 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_property(unit, "body_offset_y", 0.0, step_duration / 2.0).from(apex).set_delay(step_duration / 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await tween.finished
-	unit.position = destination
+	_map.place_unit(unit, cell)
 	unit.body_offset_y = 0.0
 	unit.is_moving = false
 	if _callbacks.follow_turn_tile.is_valid():
@@ -315,7 +315,7 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 
 
 func animate_attack(actor: CombatUnit, target: CombatUnit) -> void:
-	var destination: Vector2 = target.position + Vector2(0, target.floor_offset_y - 14)
+	var destination: Vector2 = target.position + Vector2(0, target.floor_offset_y) + CombatUnit.frame_offset(CombatUnit.BODY_POINT)
 	if _is_muted():
 		actor.face_toward(destination)
 		return
@@ -361,7 +361,7 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	actor.play_attack()
 	var lob_effect: String = str(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("lob_effect", ""))
 	if not lob_effect.is_empty():
-		await _hit_effects.lob(actor.position + Vector2(0, actor.floor_offset_y - 16), destination, lob_effect, duration(LOB_FLIGHT_TIME))
+		await _hit_effects.lob(actor.position + Vector2(0, actor.floor_offset_y) + CombatUnit.frame_offset(LOB_POINT), destination, lob_effect, duration(LOB_FLIGHT_TIME))
 		return
 	if not bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)):
 		await get_tree().create_timer(duration(MELEE_ATTACK_TIME), false).timeout
@@ -375,8 +375,8 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	arrow.scale = Vector2(0.5, 0.5)
 	arrow.material = CombatUnit.UNIT_ART_MATERIAL
 	arrow.z_index = 1
-	var arrow_height: float = float(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("arrow_height", DEFAULT_ARROW_HEIGHT))
-	arrow.position = actor.position + Vector2(-8 if actor.facing_left else 8, actor.floor_offset_y - arrow_height)
+	var arrow_point: Vector2 = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("arrow_point", DEFAULT_ARROW_POINT)
+	arrow.position = actor.position + Vector2(0, actor.floor_offset_y) + CombatUnit.frame_offset(arrow_point, actor.facing_left)
 	arrow.rotation = (destination - arrow.position).angle()
 	arrow.set_meta("origin", arrow.position)
 	var arrow_host: Node = get_parent() if get_parent() != null else self

@@ -105,6 +105,44 @@ class ExpandUnitBaseTest(unittest.TestCase):
             self.assertNotEqual(run(base, "warrior", Path(directory) / "w", "--keep-x", "--frame",
                                     f"move/0={wrong}").returncode, 0)
 
+    def test_the_middle_between_both_feet_stands_on_the_axis(self) -> None:
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, output = Path(directory) / "base.png", Path(directory) / "out"
+            image = Image.new("RGBA", (70, 70))
+            draw = ImageDraw.Draw(image)
+            for box in ((10, 20, 29, 49), (10, 50, 17, 59), (22, 50, 29, 55)):  # body, front foot, higher back foot
+                draw.rectangle(box, fill=OUTLINE)
+            draw.rectangle((11, 21, 28, 48), fill=STEEL)
+            image.save(base)
+            result = run(base, "warrior", output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with Image.open(output / "warrior/idle/right/000.png") as frame:
+                box = frame.getchannel("A").getbbox()
+                self.assertEqual((box[0], box[2]), (22, 42))
+
+    def test_drawn_dx_moves_drawn_frames_with_the_idle_frame(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, drawn = Path(directory) / "base.png", Path(directory) / "step.png"
+            figure().save(base)
+            step = Image.new("RGBA", (64, 64))
+            step.alpha_composite(figure().crop((0, 0, 64, 64)), (-6, -10))  # columns 4 to 27
+            step.save(drawn)
+            boxes = {}
+            for moved in (-3, -6):  # the second one would leave the canvas by 2 px
+                output = Path(directory) / f"out{moved}"
+                result = run(base, "warrior", output, "--keep-x", "--drawn-dx", moved, "--frame", f"move/0={drawn}")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for name in ("idle", "move"):
+                    with Image.open(output / f"warrior/{name}/right/000.png") as frame:
+                        boxes[name, moved] = frame.getchannel("A").getbbox()[0]
+            self.assertEqual((boxes["move", -3], boxes["move", -6]), (1, 0))
+            self.assertEqual(boxes["idle", -6], boxes["idle", -3] + 2, "every frame is pushed back together")
+            self.assertNotEqual(run(base, "warrior", Path(directory) / "w", "--drawn-dx", "2").returncode, 0)
+
     def test_base_without_a_full_outline_gets_one_in_every_frame(self) -> None:
         from PIL import Image, ImageDraw
 

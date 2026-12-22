@@ -35,6 +35,7 @@ const STATUS_ICON_SIZE: float = 8.0
 const STATUS_FONT_SIZE: int = 8
 const STATUS_COUNT_FONT_SIZE: int = 6
 static var _status_icons: Dictionary[String, Texture2D] = {}
+static var _portraits: Dictionary[String, Texture2D] = {}
 static var _ability_mention_regex: RegEx
 
 const MOVEMENT_PER_TURN: int = 8
@@ -54,6 +55,13 @@ const UNIT_ART_MATERIAL: Material = preload("res://scenes/combat/art/pixel_art.t
 ## 대기 동작의 기본 fps와 유닛마다 다르게 주는 속도 폭(#1042). 0.1이면 기본값의 90~110%다.
 const IDLE_FPS: float = 3.0
 const IDLE_FPS_SPREAD: float = 0.1
+## 유닛 그림(64×64)에서 칸 윗면 중심에 놓는 점과 표시 배율. 가로 32는 두 발의 가운데다. 가장 낮은 발끝(그림 px 56)이
+## 칸 중심보다 4 논리px 앞에 와서 두 발이 칸 중심을 감싼다. 소품의 발 위치(CombatMap.ART_FOOT_OFFSETS)와 같은 높이다.
+const SPRITE_PIVOT: Vector2 = Vector2(32, 48)
+const SPRITE_SCALE: float = 0.5
+## 유닛 그림에서 맞는 자리로 쓰는 몸통 가운데(그림 px).
+const BODY_POINT: Vector2 = Vector2(32, 28)
+const PORTRAIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/%s/000.png"
 const OUTLINE_COLOR: Color = Color("202b35")
 const WEAPON_COLOR: Color = Color("f4ead1")
 const HEAL_COLOR: Color = Color("70c76d")
@@ -348,6 +356,30 @@ static func stat_icon(stat_id: String) -> Texture2D:
 	if not _stat_icons.has(stat_id):
 		_stat_icons[stat_id] = load(stat_icon_path(stat_id)) as Texture2D
 	return _stat_icons[stat_id]
+
+
+## 유닛 그림의 한 점(그림 px, 오른쪽을 볼 때)을 칸 표면 기준 논리 px로 바꾼다.
+static func frame_offset(point: Vector2, to_left: bool = false) -> Vector2:
+	var offset: Vector2 = (point - SPRITE_PIVOT) * SPRITE_SCALE
+	return Vector2(-offset.x, offset.y) if to_left else offset
+
+
+## 초상 칸에 넣는 대기 그림. 전투 그림은 발 기준이라 그대로 넣으면 치우쳐 보인다. 세로는 그려진 부분의 가운데,
+## 가로는 두 발의 가운데와 무기까지 넣은 그림의 가운데의 중간을 64×64의 중심에 둔다. 크기와 배율은 그대로다.
+static func portrait_texture(art_id: String, to_left: bool = false) -> Texture2D:
+	var path: String = PORTRAIT_FRAME % [art_id, "left" if to_left else "right"]
+	if not _portraits.has(path):
+		var frame: Texture2D = load(path) as Texture2D
+		var used: Rect2i = frame.get_image().get_used_rect()
+		var half: Vector2 = frame.get_size() / 2.0
+		var middle: Vector2 = Vector2(used.position) + Vector2(used.size) / 2.0
+		var focus: Vector2 = Vector2((middle.x + SPRITE_PIVOT.x) / 2.0, middle.y).floor()
+		var portrait: AtlasTexture = AtlasTexture.new()
+		portrait.atlas = frame
+		portrait.region = used
+		portrait.margin = Rect2(Vector2(used.position) + half - focus, frame.get_size() - Vector2(used.size))
+		_portraits[path] = portrait
+	return _portraits[path]
 
 
 ## 눈과 표준값에 더하는 값. 주사위 레벨(파티 공통)과 장비의 능력치 가감 합이다 (주사위 육성 4장, 아이템 기획 폼 3장).
@@ -813,8 +845,8 @@ func _ready() -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "Sprite"
 	_sprite.centered = false
-	_sprite.offset = Vector2(-32, -56)
-	_sprite.scale = Vector2.ONE * 0.5
+	_sprite.offset = -SPRITE_PIVOT
+	_sprite.scale = Vector2.ONE * SPRITE_SCALE
 	_sprite.material = art_material()
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
@@ -837,7 +869,7 @@ func _ready() -> void:
 				var texture: Texture2D = load("res://scenes/combat/art/units/%s/%s/%s/%03d.png" % [
 					unit_id, state, direction, frame]) as Texture2D
 				_sprite.sprite_frames.add_frame(animation, texture)
-				_art_top_y = minf(_art_top_y, (texture.get_image().get_used_rect().position.y - 56.0) * 0.5)
+				_art_top_y = minf(_art_top_y, (texture.get_image().get_used_rect().position.y - SPRITE_PIVOT.y) * SPRITE_SCALE)
 	add_child(_sprite)
 	_silhouette = Sprite2D.new()
 	_silhouette.centered = false
