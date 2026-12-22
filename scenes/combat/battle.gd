@@ -657,7 +657,8 @@ func _hover_antlion() -> void:
 	var unit: CombatUnit = null
 	if (_cover_hover_screen != Vector2.INF and not preparation.visible and not actions.grid.antlion_cells.is_empty()
 			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
-		unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * _cover_hover_screen)
+		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
+		unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * get_viewport().get_mouse_position())
 	if unit == null or unit.cell not in actions.grid.antlion_cells:
 		hud.hide_unit_tip()
 		return
