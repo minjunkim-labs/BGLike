@@ -22,11 +22,12 @@ from draw_stat_icons import AC_SKY, HEAL_GREEN, OUTLINE, encode_png  # noqa: E40
 SIZE = 16
 
 # (dark, mid, light, glint) per icon. The ramps are unit palette colours (palettes/unit_palette.hex), the same ones
-# the skill and stat icons use for that material. Only the shield keeps the UI sky of the ac stat icon.
+# the skill and stat icons use for that material. Poison keeps the UI
+# green of the hp stat icon and the shield the UI sky of the ac stat icon.
 GOLD = ((160, 106, 48), (229, 169, 82), (255, 229, 154), (242, 233, 216))      # A06A30 E5A952 FFE59A F2E9D8
 STEEL = ((82, 94, 117), (127, 138, 156), (180, 188, 200), (242, 233, 216))     # 525E75 7F8A9C B4BCC8 F2E9D8
 FLAME = ((122, 48, 64), (190, 90, 100), (229, 169, 82), (255, 229, 154))       # 7A3040 BE5A64 E5A952 FFE59A
-VENOM = (*HEAL_GREEN, (242, 233, 216))                                         # UI green, as the poison effect
+VENOM = (*HEAL_GREEN, (242, 233, 216))                                         # the hp stat icon
 VIOLET = ((68, 71, 142), (114, 112, 200), (180, 188, 200), (242, 233, 216))    # 44478E 7270C8 B4BCC8 F2E9D8
 TEAL = ((72, 128, 132), (111, 176, 168), (158, 240, 230), (242, 233, 216))     # 488084 6FB0A8 9EF0E6 F2E9D8
 SHIELD = (*AC_SKY, (180, 188, 200))                                            # the ac stat icon, steel rim
@@ -109,19 +110,18 @@ ICONS = {
         "....2221111...",
     ]),
     "stealth": (TEAL, [  # eye crossed out
-        "............33",
-        "...........33.",
-        "....3333..33..",
-        "..333333333...",
-        ".33322 1332...".replace(" ", "1"),
-        "3332211332222.",
-        "33322133222222",
-        ".332133112222.",
-        "..2331122222..",
-        "..33.222222...",
-        ".33...1111....",
-        "33............",
-        "3.............",
+        "............44",
+        "...........44.",
+        ".....3333.44..",
+        "...33333.44...",
+        ".333111.44.33.",
+        "333311.44.3333",
+        ".2221.44.1222.",
+        "...2.44.222...",
+        "....44.22.....",
+        "...44.........",
+        "..44..........",
+        ".44...........",
     ]),
     "shield": (SHIELD, [  # steel-rimmed heater shield with a lit sky face
         "44444444444444",

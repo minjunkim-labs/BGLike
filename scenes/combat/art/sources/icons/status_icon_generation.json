@@ -23,7 +23,7 @@
     {"id": "burn", "harmful": true, "shape": "flame with a hot core", "palette": [[9, 11, 14], [122, 48, 64], [190, 90, 100], [229, 169, 82], [255, 229, 154]]},
     {"id": "poison", "harmful": true, "shape": "droplet", "palette": [[9, 11, 14], [56, 132, 62], [112, 199, 109], [178, 240, 174], [242, 233, 216]]},
     {"id": "distracted", "harmful": true, "shape": "thick spiral", "palette": [[9, 11, 14], [68, 71, 142], [114, 112, 200], [180, 188, 200]]},
-    {"id": "stealth", "harmful": false, "shape": "eye crossed out", "palette": [[9, 11, 14], [72, 128, 132], [111, 176, 168], [158, 240, 230]]},
+    {"id": "stealth", "harmful": false, "shape": "eye crossed out", "palette": [[9, 11, 14], [72, 128, 132], [111, 176, 168], [158, 240, 230], [242, 233, 216]]},
     {"id": "shield", "harmful": false, "shape": "shield with a steel rim and a ridge", "palette": [[9, 11, 14], [34, 128, 196], [92, 200, 255], [180, 188, 200], [186, 236, 255]]},
     {"id": "battle_cry", "harmful": false, "shape": "two chevrons pointing up", "palette": [[9, 11, 14], [160, 106, 48], [229, 169, 82], [255, 229, 154]]}
   ]
