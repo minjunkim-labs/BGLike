@@ -22,13 +22,18 @@ const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "swee
 const STATUS_FRAME_COUNTS: Dictionary = {"stun": 4, "burn": 8, "poison": 8, "fallen": 8, "ignite": 8}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
 const DOWN_FRAME_COUNTS: Dictionary = {"down": 8}
+## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가 찍는다.
+const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break": 8, "stone_chip": 8, "stone_break": 8}
+## 파편 그림 안에서 칸 표면 기준점(그림 px). 파편은 표면 중앙에서 튀어 오른다(CombatMap.prop_impact).
+const IMPACT_SURFACE_ANCHOR: Vector2 = Vector2(32, 48)
 ## #1045: 화상·독·넘어짐·점화·쓰러짐 폭발은 효과만 더 빠른 프레임(24fps)으로 돈다. 유닛 그림은 12fps 그대로다.
 const FAST_EFFECT_FPS: float = 24.0
-const FAST_EFFECTS: Array[String] = ["burn", "poison", "fallen", "ignite", "down"]
+const FAST_EFFECTS: Array[String] = ["burn", "poison", "fallen", "ignite", "down", "land", "wood_chip", "wood_break",
+	"stone_chip", "stone_break"]
 ## #1045: 불·독 효과 위에 더하는(가산) 부드러운 빛 층. 폴더 `<효과>_glow`, 프레임 수는 효과와 같다.
 const GLOW_EFFECTS: Array[String] = ["burn", "poison", "ignite"]
 ## #1045: 먼지 효과는 재생 후반에 반투명으로 옅어진다. 시작 비율과 끝 알파.
-const DUST_EFFECTS: Array[String] = ["fallen", "down"]
+const DUST_EFFECTS: Array[String] = ["fallen", "down", "land"]
 const DUST_FADE_START: float = 0.5
 const DUST_FADE_ALPHA: float = 0.3
 const DOWN_FADE_TIME: float = 0.35
@@ -65,7 +70,7 @@ const SWEEP_BACK_ANCHOR: Vector2 = Vector2(64, 37)
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 
 var _flash_frames: SpriteFrames
-var _skill_frames: Dictionary = {}
+static var _skill_frames: Dictionary = {}
 var _glow_material: CanvasItemMaterial
 
 
@@ -131,7 +136,7 @@ func play_sweep(actor: CombatUnit, direction: Vector2) -> void:
 ## 곡사 투사체(쐐기돌). from에서 to까지 포물선으로 날아가고 끝나면 사라진다. 비행이 끝날 때까지 기다린다.
 func lob(from: Vector2, to: Vector2, folder: String, flight: float) -> void:
 	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
-	sprite.sprite_frames = _skill_effect_frames(folder)
+	sprite.sprite_frames = effect_frames(folder)
 	sprite.material = PIXEL_ART
 	sprite.scale = Vector2.ONE * EFFECT_SCALE
 	sprite.position = from
@@ -155,6 +160,11 @@ func play_status(at: Vector2, kind: String) -> void:
 ## 기름이 탄 칸 하나의 불기둥. at은 칸 표면이다.
 func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
+
+
+## 점프 착지 먼지(#1047). at은 착지한 칸의 표면(유닛 발 기준)이다.
+func play_land(at: Vector2) -> void:
+	_spawn("land", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
 ## 갈라진 대지가 열리거나 닫히는 칸 하나. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출).
@@ -194,7 +204,7 @@ func _unit_anchor(unit: CombatUnit) -> Vector2:
 
 func _spawn(folder: String, at: Vector2, flip: bool) -> void:
 	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
-	sprite.sprite_frames = _skill_effect_frames(folder)
+	sprite.sprite_frames = effect_frames(folder)
 	sprite.material = PIXEL_ART
 	sprite.scale = Vector2.ONE * EFFECT_SCALE
 	sprite.position = at
@@ -205,7 +215,7 @@ func _spawn(folder: String, at: Vector2, flip: bool) -> void:
 	if folder in GLOW_EFFECTS:
 		var glow: AnimatedSprite2D = AnimatedSprite2D.new()
 		glow.name = "Glow"
-		glow.sprite_frames = _skill_effect_frames(folder + "_glow")
+		glow.sprite_frames = effect_frames(folder + "_glow")
 		glow.material = _additive()
 		glow.flip_h = flip
 		sprite.add_child(glow)
@@ -225,7 +235,8 @@ func _additive() -> CanvasItemMaterial:
 	return _glow_material
 
 
-func _skill_effect_frames(folder: String) -> SpriteFrames:
+## 효과 폴더의 재생용 프레임. 맵의 파편(#1047)도 같은 캐시를 쓴다.
+static func effect_frames(folder: String) -> SpriteFrames:
 	if not _skill_frames.has(folder):
 		var frames: SpriteFrames = SpriteFrames.new()
 		frames.remove_animation("default")
@@ -234,6 +245,7 @@ func _skill_effect_frames(folder: String) -> SpriteFrames:
 		frames.set_animation_speed(&"play", CombatPresentation.fps(effect_fps(base)))
 		frames.set_animation_loop(&"play", false)
 		var count: int = (DOWN_FRAME_COUNTS[base] if DOWN_FRAME_COUNTS.has(base)
+				else IMPACT_FRAME_COUNTS[base] if IMPACT_FRAME_COUNTS.has(base)
 				else SKILL_FRAME_COUNTS[base] if SKILL_FRAME_COUNTS.has(base) else STATUS_FRAME_COUNTS[base])
 		for index: int in range(count):
 			frames.add_frame(&"play", load(SKILL_FRAME_PATH % [folder, index]) as Texture2D)

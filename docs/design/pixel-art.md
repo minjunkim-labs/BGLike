@@ -474,6 +474,27 @@ python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/
 
 모양·길이·색이 보기 좋은지, 0.7 계수에서 답답하지 않은지는 사람이 판단한다. 이 작업에서는 원본 화면 캡처를 만들지 못했다.
 
+## 착지 먼지와 파편 (#1047)
+
+2026-12-22, [#1047](https://github.com/minjunkim-labs/BGLike/issues/1047): 점프 착지에 먼지, 상자·바위 타격과 부서짐에 파편을 더했다. [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045) 규칙(유닛 32색 팔레트, 3단 음영, 24fps)을 따른다. 빛 층은 없다. 판정과 신호는 바꾸지 않는다.
+
+| 효과 | 언제 | 캔버스·프레임 | 놓는 곳 |
+|---|---|---|---|
+| 착지 `land` | `CombatPresentation.animate_jump`가 착지음을 낼 때 | 64×64, 8, 옅어짐 | 착지한 칸 표면, 유닛 발 기준점 (32, 56). 양옆으로 눌려 퍼지는 작은 먼지 |
+| 나무 파편 `wood_chip`·`wood_break` | 상자가 맞을 때(`prop_impacted`, 부서지면 `break`) | 64×64, 8 | 칸 표면 중앙이 그림 (32, 48). 나무색 조각이 튀어 올라 떨어지고, 부서지면 조각이 많아지고 먼지가 핀다 |
+| 돌 파편 `stone_chip`·`stone_break` | 바위·바위벽이 맞거나 부서지거나 바위 썰매에 부딪힐 때 | 64×64, 8 | 위와 같음. 강철·회색 조각 |
+
+- 예전 충돌 효과(선으로 그린 원과 짧은 선)를 대신한다. `CombatMap.prop_impact`가 아직 남은 오브젝트 표시에서 종류를 읽어 폴더를 고른다. 표시가 없으면 돌 파편이다.
+- 시간은 다른 효과처럼 전체 속도 계수와 게임 시간을 따르고(4배속에서 1/4), 이어하기 재실행에서는 만들지 않는다. 전투 진행은 기다리지 않는다.
+- 파편은 막과 상관없이 유닛 팔레트의 나무·돌 색을 쓴다. 2·3막 오브젝트 색과 조금 다를 수 있다.
+- 확인 그림: `docs/design/images/impact_1047.gif`(1-1 실제 화면 1280×720에서 전사 점프 착지, 상자·바위 타격과 부서짐).
+
+규격은 `impact_effect_generation.json`에 기록한다.
+
+```sh
+python3 scenes/combat/art/sources/effects/draw_impact_effects.py scenes/combat/art/effects
+```
+
 ## 마법사 연출 (#705)
 
 [#705](https://github.com/minjunkim-labs/BGLike/issues/705), 2026-12-08([도트 작업 지시서](../planning/dev-request-mage-sprite.md) 3-5절): 마법사 기본 공격 투사체(쐐기돌)와 갈라진 대지 열림·닫힘 연출은 [스킬 효과](#스킬-효과-634)와 같이 표준 라이브러리 Python(`draw_mage_effects.py`)으로 직접 찍어 만든다. 알파 0/255·2px 여백·`encode_png` 재사용으로 같은 명령이 같은 바이트를 만든다.
