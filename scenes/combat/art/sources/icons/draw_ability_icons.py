@@ -48,45 +48,44 @@ def strength():
     return k.finish()
 
 
-def limb(pts, w, c):
-    """A limb or body part as a thick band with its own dark edge, so parts drawn later sit on it as pieces."""
-    k._band(pts, w + 2, 0)
-    k._band(pts, w, c)
+# Runner on a 24x24 grid, one cell per 2x2 px, so nothing inside it is lost at 0.25 (12 logical px).
+# h hair, S lit skin, s skin, l lit tunic, o tunic (the representative colour), d shaded tunic, b boot, B shaded boot,
+# k dark gap.
+RUNNER_COLORS = {"h": 12, "S": 11, "s": 10, "l": 27, "o": 22, "d": 21, "b": 14, "B": 13, "k": 0}
+RUNNER = """
+........................
+........................
+.............hhhh.......
+............hhhhhh......
+............hhSSss......
+............hSSsks......
+............hSSsss......
+.............ssss.......
+.......llllllloo........
+......lloooooooookss....
+.....lo.kloooooookoss...
+....sso.kloooook.ooos...
+....ss..kloooodk........
+........lloooodk........
+........looooddddd......
+.......kloodkkdddd......
+.......lookk..kddd......
+......looo......dd......
+..bbooo.........dbbb....
+..Bbb...........BBBB....
+..BB....................
+""".split()
 
 
 def agility():
-    """Big runner in a leaping stride toward the right, filling the icon: skin head with dark hair, olive tunic with
-    a leather belt and gold gem, olive leggings, leather boots, front arm forward and back arm swung behind, front knee
-    high and back leg stretched out, with two olive speed streaks behind. Clean 3-step bands, lit upper left."""
-    for y, x0, x1 in ((21, 5, 12), (29, 5, 12)):
-        k._band([(x0, y), (x1, y)], 4, 0)
-        k._band([(x0 + 1, y), (x1 - 1, y)], 2, 22)
-        k.line(27, x0 + 2, y - 1 + 1, x0 + 5, y)
-    limb([(28, 17), (20, 22), (13, 18)], 5, 21)      # back arm (sleeve)
-    limb([(13, 18), (11, 16)], 4, 10)                # back hand
-    limb([(25, 29), (16, 36), (9, 38)], 7, 21)       # back leg
-    limb([(9, 37), (7, 42)], 5, 12)                  # back boot
-    limb([(33, 13), (25, 28)], 11, 22)               # torso
-    limb([(26, 29), (36, 29), (37, 38)], 7, 22)      # front leg (knee high)
-    limb([(36, 38), (40, 42)], 5, 13)                # front boot
-    limb([(34, 15), (39, 21), (42, 15)], 5, 22)      # front arm (sleeve)
-    limb([(42, 15), (42, 11)], 4, 10)                # front hand
-    k.line(13, 22, 26, 31, 29)                       # belt
-    k.line(12, 22, 27, 31, 30)
-    k.line(21, 30, 13, 26, 22)                       # tunic fold
-    k.line(21, 35, 29, 38, 33)                       # front knee crease
-    k.line(12, 16, 33, 12, 36)                       # back knee crease
-    k.gem(26, 27, 2)
-    k.oval(0, 30, 2, 42, 14)
-    k.oval(10, 31, 3, 41, 13)
-    k.d.chord((30, 2, 42, 14), 190, 350, k.colors[0])
-    k.d.chord((31, 3, 41, 13), 195, 345, k.colors[12])
-    k.point(0, 39, 8)
-    k.ramp(22, 21, 27, dw=2, lw=1)
-    k.ramp(21, 1, 21, dw=1, lw=0)
-    k.ramp(10, 9, 11, dw=1, lw=1)
-    k.point(0, 38, 8)
-    return k.finish(shade=True)
+    """Runner in a long stride toward the right that reads by its silhouette at 0.25: big head, olive tunic lit along
+    the left, arms and legs wide apart with open gaps between them. No belt, seams or streaks: every part is 2px or
+    more."""
+    for y, row in enumerate(RUNNER):
+        for x, cell in enumerate(row):
+            if cell != ".":
+                k.d.rectangle((x * 2, y * 2, x * 2 + 1, y * 2 + 1), k.colors[RUNNER_COLORS[cell]])
+    return k.finish()
 
 
 def finesse():
