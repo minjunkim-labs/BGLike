@@ -313,6 +313,8 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 | 의지 | `will.png` | `#7270C8` | 연꽃 |
 | 건강 | `health.png` | `#9A72AA` | 하트 |
 
+![민첩 아이콘을 바꾸기 전·후: 주사위 옆, 유닛 패널 1280×720(2배 확대), 1920×1080](images/agility_icon_before_after.png)
+
 대표 색과 그림자·밝은 면 모두 유닛 팔레트 32색 안의 색이다. 힘은 적 팀 색 `#EF4444`와 겹치지 않게 장밋빛 `#BE5A64`를 쓴다.
 
 ## 아이템 아이콘
