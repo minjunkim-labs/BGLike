@@ -1419,7 +1419,7 @@ msgstr "Narrow Success"
 
 #: scenes/combat/dice_roll_view.gd
 msgid "아깝게 실패"
-msgstr "Near Miss"
+msgstr "Narrow Failure"
 
 #: scenes/combat/dice_roll_view.gd
 msgid "큰 실패"

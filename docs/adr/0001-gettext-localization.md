@@ -15,7 +15,8 @@
 - `locale/messages.pot`: Godot 편집기의 Template Generation(Project Settings > Localization)이 만든 템플릿이다. 대상은 `project.godot`의 `internationalization/locale/translations_pot_files`에 적은 게임 장면과 스크립트 전부와 `scenes/combat/item_data.json`의 아이템 `name`·`effect_description`이다.
 - 템플릿은 `make translation-template`(`python3 -I scripts/generate_pot.py`)으로 만든다. Godot 4.7.2에는 템플릿 생성 명령줄 옵션도 스크립트 API도 없다. 그래서 이 스크립트가 프로젝트를 임시 폴더에 복사하고, 그 복사본에서만 켜는 편집기 플러그인으로 Localization 탭의 생성기를 headless로 부른다. 같은 플러그인이 JSON 파서를 등록해 아이템 문구도 넣는다. 편집기 화면에서 직접 생성하면 아이템 문구가 빠지므로 쓰지 않는다.
 - `locale/ko.po`: 템플릿에서 만든 한국어 메시지 파일이다. msgstr은 msgid와 같다. `internationalization/locale/translations`에 등록한다. 같은 스크립트가 msgmerge처럼 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 msgid로 채우고, 템플릿에 없는 항목은 지운다.
-- 두 파일의 `#:` 위치에는 파일 경로만 남긴다. Godot이 붙이는 줄 번호는 같은 스크립트가 뺀다. 줄 번호는 코드를 고칠 때마다 바뀌어, 문구가 겹치지 않는 PR끼리도 충돌하기 때문이다.
+- `locale/en.po`: 영어 메시지 파일이다. 같은 스크립트가 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 비워 둔다. 한국어 문구를 고치면 msgid가 바뀌어 그 번역도 비워지므로 같은 PR에서 다시 번역한다. 빈 항목은 화면에 한국어 원문으로 나온다. 말투와 용어는 [화면 문구 말투와 영어 용어](../design/text-style.md)를 따른다.
+- 세 파일의 `#:` 위치에는 파일 경로만 남긴다. Godot이 붙이는 줄 번호는 같은 스크립트가 뺀다. 줄 번호는 코드를 고칠 때마다 바뀌어, 문구가 겹치지 않는 PR끼리도 충돌하기 때문이다.
 - 스크립트의 화면 문자열은 `tr()`로 감싼다. 개수에 따라 말이 바뀌는 문장은 `tr_n()`을 쓴다. 형식 문자열은 `tr("...") % 값`으로 쓴다. 템플릿 생성기는 상수 문자열 인자만 읽기 때문이다.
 - 정적 함수와 이름·설명 표는 인스턴스가 없으므로 `TranslationServer.tr()`을 쓴다. 템플릿 생성기는 `const` 초기값을 읽지 않는다. 그래서 화면 문자열이 든 표(`CombatActionRules.NAMES`·`EFFECTS`, `CombatLoot.STAT_NAMES`, `CombatUnitDefinitions`의 이름·소개, `TutorialContent`)는 `static var`로 두고 `LocalizedValue`로 감싼다. 언어가 바뀐 뒤 처음 읽을 때 새 언어로 다시 만든다. 정의의 수치는 언어와 무관하므로 이름·소개만 따로 둔다.
 - 장면의 Control 문구(`text`, `tooltip_text`, 대화상자 제목·버튼)는 Godot가 자동 번역한다. 장면은 `auto_translate_mode` 기본값(상속)을 쓴다. 예외: 타이틀 `출처` 화면의 법적 고지 원문(SRD 5.1 표기, Godot 라이선스 전문)은 어느 언어에서도 원문 그대로 보이도록 `auto_translate_mode`를 끈다(#283).
@@ -45,6 +46,8 @@
 - `tests/` 밖의 GDScript에서 `tr()`·`tr_n()`의 직접 인자가 아닌 한글 문자열 리터럴. 위 디버그 호출 안의 문자열은 제외한다. 화면에 보이지 않는 한글 값이 꼭 필요하면 같은 줄에 Godot 규약인 `# NO_TRANSLATE`를 붙인다.
 - 템플릿 생성 대상에 없는 게임 장면·스크립트.
 - 템플릿이 코드보다 뒤처진 경우. 생성 대상 스크립트의 `tr()`·`tr_n()`·`TranslationServer.tr()` 직접 인자 중 한글 문자열과, 생성 대상 장면에서 자동 번역을 끄지 않은 노드의 한글 문자열 속성, `item_data.json`의 한글 아이템 `name`·`effect_description`이 `messages.pot`에 없으면 실패한다. `ko.po`의 항목이 `messages.pot`과 다르면 실패한다. 실패하면 `make translation-template`을 돌린다.
+- 다른 언어 파일(`en.po`)의 항목이 `messages.pot`과 다르거나, 번역문의 `%` 자리 종류나 순서가 원문과 다르거나, 번역문에 한글이 있는 경우. 언어 칸의 이름 `언어 (Language)`만 한글을 함께 쓴다.
+- `internationalization/locale/translations`에 등록한 언어에 빈 번역이 있는 경우. 등록하기 전에는 빈 번역을 허용한다.
 
 ## 한계와 후속
 
