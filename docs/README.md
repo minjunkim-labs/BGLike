@@ -38,6 +38,7 @@
 | [ability.md](design/combat/ability.md) | 현역 |
 | [skill-types.md](design/combat/skill-types.md) | 현역 |
 | [combat-ui.md](design/combat/combat-ui.md) | 현역 |
+| [text-style.md](design/text-style.md) (화면 문구 말투와 영어 용어) | 현역 |
 | [dice-presentation.md](design/combat/dice-presentation.md) | 현역 |
 | [items-loot.md](design/growth/items-loot.md) | 현역 |
 | [gold-hub.md](design/growth/gold-hub.md) | 현역 (구현 전) |

@@ -47,6 +47,8 @@
 
 개수 뒤 명사는 하나일 때와 여럿일 때를 맞춥니다(`1 turn`, `2 turns`). 코드가 `tr_n()`을 쓰지 않는 문구는 `Turns: 2`처럼 개수와 상관없는 모양으로 씁니다.
 
+좁은 칸에서는 뜻이 분명한 짧은 낱말을 씁니다. 능력치 창과 정비 카드의 이동력은 `Move 4/4`, 도움말 탭은 `Dice & AC`처럼 적습니다.
+
 ## 대표 문구
 
 | 자리 | 한국어 | 영어 |
@@ -85,6 +87,10 @@
 | 낭떠러지 | pit | 장판 | ground effect |
 | 정비 | gear up | 공용 가방 | shared bag |
 | 착용 조건 | requires | 내구도 | durability |
+| 낙사 | fatal fall | 버팀 | resisted |
+| 큰 성공 / 간신히 성공 | Great Success / Narrow Success | 아깝게 실패 / 큰 실패 | Narrow Failure / Bad Failure |
+| 나무 상자 / 바위 | wooden crate / boulder | 위협 범위 | threat range |
+| 삐끗(장난스러운 화살) | Fizzle | 발수 | arrows |
 
 ### 상태
 
