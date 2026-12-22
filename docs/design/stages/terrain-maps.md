@@ -1,6 +1,6 @@
 # 실제 도트 지형과9개 맵
 
-[#193](https://github.com/minjunkim-labs/BGLike/issues/193)의 사용자 위임과 [#195](https://github.com/minjunkim-labs/BGLike/issues/195)에 따른 첫 실제 지형 배치다. 아래 이름은 배치를 구분하는 작업명이다. 새 세계관 설정이나 최종 밸런스를 확정하지 않는다. 기존9개 로스터·아군/적 시작 칸·수치·보상·진행 순서를 유지한다. 배치의 정본은 `scenes/combat/stages/act*_stage*.tres`다. [좌표 지도](README.md)는 이 자원의 현재 배치를 함께 표시한다.
+[#193](https://github.com/minjunkim-labs/BGLike/issues/193)의 사용자 위임과 [#195](https://github.com/minjunkim-labs/BGLike/issues/195)에 따른 첫 실제 지형 배치다. 아래 이름은 배치를 구분하는 작업명이다. 새 세계관 설정이나 최종 밸런스를 확정하지 않는다. #195 당시에는 기존9개 로스터·아군/적 시작 칸·수치·보상·진행 순서를 유지했다. 이후 #612~#615에서 14×14로 재배치하고 #702에서 증원했다. 배치의 정본은 `scenes/combat/stages/act*_stage*.tres`다. [좌표 지도](README.md)는 이 자원의 현재 배치를 함께 표시한다.
 
 ## 맵 구성
 

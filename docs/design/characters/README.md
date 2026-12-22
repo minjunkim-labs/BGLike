@@ -183,7 +183,7 @@
 | 플레이 감각 | 이 캐릭터로 플레이어가 하는 판단. 예: "언제 버티고 언제 되받아칠까" |
 | 짝 | 다른 캐릭터와 함께 쓸 때 생기는 연계 |
 | 약한 상대 | 이 캐릭터가 혼자서는 상대하기 어려운 몬스터 |
-| 외형 메모 | 실루엣과 색만. 에셋 출처는 #193에서 정함: 내장 image_gen의 독자적 생성 이미지 ([#193](https://github.com/minjunkim-labs/BGLike/issues/193), [제작 기준](../pixel-art.md)) |
+| 외형 메모 | 실루엣과 색만. 에셋 출처: PixelLab으로 만든 독자 생성 이미지 ([#1014](https://github.com/minjunkim-labs/BGLike/issues/1014), [제작 기준](../pixel-art.md)) |
 
 ---
 

@@ -42,7 +42,7 @@ git push origin v0.x.y
 
 - **공식 대상**: Windows x86_64와 macOS universal(Apple Silicon·Intel)만 올립니다. Linux와 모바일, GitHub Releases, Steam은 대상이 아닙니다. 웹 빌드는 첫 출시에 내지 않으며 [#853](https://github.com/minjunkim-labs/BGLike/issues/853)에서 다시 정합니다.
 - **서명**: 유료 코드 서명과 Apple 공증은 하지 않습니다. macOS 빌드는 Apple Silicon에서 실행되도록 ad-hoc 서명만 적용합니다.
-- **업로드 채널**: itch.io의 `windows`와 `mac` 채널에 `butler`로 올립니다. 내보내기 프리셋과 CI 자동 패키징·업로드 구성은 [#850](https://github.com/minjunkim-labs/BGLike/issues/850)에서 추가합니다.
+- **업로드 채널**: itch.io의 `windows`와 `mac` 채널에 `butler`로 올립니다. 내보내기 프리셋(`export_presets.cfg`)과 패키징·업로드 workflow(`release.yml`)는 있고, 실제 첫 업로드 확인은 [#850](https://github.com/minjunkim-labs/BGLike/issues/850)에 남아 있습니다.
 - **공개 범위**: 첫 출시는 itch.io 페이지를 Restricted(비밀 링크를 받은 사람만 접근)로 올립니다. [#851](https://github.com/minjunkim-labs/BGLike/issues/851)의 대리 사양 Windows·macOS 실기 검증과 프레임 예산 측정을 통과한 뒤 Public으로 전환합니다.
 
 ## 4. itch.io 공지

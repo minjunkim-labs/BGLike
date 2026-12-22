@@ -28,7 +28,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 아군은 오른쪽, 적은 왼쪽을 보며 시작한다. 실제 이동·공격 때는 목적지의 화면 방향을 본다.
 
-원본은 생성 모델로 제작한다. 11개 유닛은 Antigravity 이미지 생성기(Nano Banana Pro)로, 독안개 거미(`fog_spider`)는 Codex CLI 이미지 생성으로 만들었다(유닛별 기록은 `scenes/combat/art/sources/unit_generation.json`). 기준 시안을 고른 뒤 같은 유닛의 전체 상태·방향 시트를 한 번에 생성한다. 왼쪽 프레임은 [좌우 반전 규칙](#좌우-반전)을 따른다. 전사(`warrior`)는 [#978](https://github.com/minjunkim-labs/BGLike/issues/978)에서 기준 시안과 동작 5장을 따로 생성해 시트로 묶었고, 왼쪽 열은 오른쪽 프레임을 좌우 반전한 원본 그림이다. 시트는4열×3행이다. 행은 idle/move/attack이다. 열은 right000/right001/left000/left001이다.
+원본은 생성 모델로 제작한다. 지금 게임의 유닛 12종은 모두 PixelLab으로 만들었다([#1014](https://github.com/minjunkim-labs/BGLike/issues/1014), 유닛별 기록은 `scenes/combat/art/sources/unit_generation.json`). 이 문단의 나머지는 그 전 시트 방식의 기록이다. 11개 유닛은 Antigravity 이미지 생성기(Nano Banana Pro)로, 독안개 거미(`fog_spider`)는 Codex CLI 이미지 생성으로 만들었다. 기준 시안을 고른 뒤 같은 유닛의 전체 상태·방향 시트를 한 번에 생성한다. 왼쪽 프레임은 [좌우 반전 규칙](#좌우-반전)을 따른다. 전사(`warrior`)는 [#978](https://github.com/minjunkim-labs/BGLike/issues/978)에서 기준 시안과 동작 5장을 따로 생성해 시트로 묶었고, 왼쪽 열은 오른쪽 프레임을 좌우 반전한 원본 그림이다. 시트는4열×3행이다. 행은 idle/move/attack이다. 열은 right000/right001/left000/left001이다.
 
 유닛 12종 모두(아군 4종 `warrior`·`archer`·`mage`·`stone_fairy`, 그다음 적 8종)의 게임 프레임은 [#1014](https://github.com/minjunkim-labs/BGLike/issues/1014)부터 시트가 아니라 PixelLab으로 만든 오른쪽 기준 그림 1장(`sources/units/<id>-base.png`)에서 나온다. `expand_unit_base.py`가 그 그림에서 12프레임을 만든다. 이동·공격은 스크립트 변형이고, 왼쪽은 오른쪽의 좌우 반전이다. 12종 모두 이동·공격은 스크립트 변형 대신 PixelLab 애니메이션에서 고른 손그림 프레임(`sources/units/<id>-move0.png`·`move1`·`attack0`·`attack1`)을 `--frame`으로 넣는다. 스크립트가 피벗에 맞추고 외곽선을 칠하며, 왼쪽은 여전히 좌우 반전이다. 전사·궁수 다음 10종은 게임 속 idle 그림을 기준으로 그린 프레임이라 `--keep-x`로 그린 자리의 열을 그대로 두고 가장 낮은 줄만 발밑(55번째 줄)에 맞춰, 걸음·공격 중에 몸이 옆으로 튀지 않는다. 넣기 전에 알파를 0·255로 나누고, 몸과 떨어진 5px 이하 조각을 지우고, 팔레트 밖 색을 `unit_palette`의 가장 가까운 색으로 바꿨다(유닛별 고른 프레임은 `unit_generation.json`의 `base.motion`). 유닛마다 쓴 동작 옵션(`--strike`·`--lunge` 등)은 `unit_generation.json`의 `base.frames`에 있다. 무기가 길어 발을 피벗에 두면 캔버스 밖으로 나가는 유닛(풋내기 야만인·고철로봇2000·3000)은 무기가 캔버스 끝에 닿게 안으로 밀어 넣어, 발이 피벗에서 그만큼(3px) 비킨다. 이 유닛들은 `unit_generation.json`에 `"frames_from": "base"`로 적혀 있고, `normalize_units.py`는 예전 시트로 이 프레임을 덮어쓰지 않도록 거절한다. 예전 시안·시트와 아래 시트 정규화 규칙(고정색 포함)은 기록으로 남는다.
 
@@ -65,7 +65,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
   - 쇠(3막 전용) `#23262E` `#323842` `#414B57` `#525F6C`
   - 1막 지형·사물은 이 가운데 51색을 쓴다(2·3막 변형은 전용 8색을 더 쓴다). `world_generation.json`의 `normalization.resampling.master_palette`가 그 목록이다. 유닛에만 쓰는 4색(팀 색 `#3B82F6`·`#EF4444`, 스킬 빛 `#FFE59A`·`#9EF0E6`)과 2·3막 전용 8색은 뺀다. 전용 색이 이 목록에 들어가면 1막 정규화가 원본 점을 그 색으로 옮겨 1막 그림이 바뀌기 때문이다. 전술 의미색(`#F59E0B`·`#38BDF8`·`#EF4444`)은 지형이 의미색처럼 보이지 않게 넣지 않는다.
   - 배경과 유닛: 유닛은 어두운 바닥 위의 밝은 그림이다. 유닛 프레임마다 외곽선을 뺀 평균 밝기(OKLCH L)가 가장 밝은 바닥 타일의 평균보다 0.08 이상 높아야 한다. 지금 가장 밝은 바닥은 3막 쇠 돌 0.408(1막 돌 0.406)이고 가장 어두운 유닛 프레임(고철로봇-3000)은 0.491이다. 여유가 0.003뿐이라 더 어두운 유닛을 넣으면 검사가 실패한다.
-  - 유닛 12종의 모든 프레임은 유닛 팔레트 32색 안이다. 그래서 유닛은 다시 처리하지 않았다. 아이콘은 [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 이 팔레트로 옮긴다. 이펙트 교체([#967](https://github.com/minjunkim-labs/BGLike/issues/967))도 이 팔레트를 써야 한다. 그 Issue 본문은 아직 #959 팔레트를 가리킨다. 주사위·UI 프레임과 코드의 UI 색은 아직 팔레트 밖 색을 쓴다.
+  - 유닛 12종의 모든 프레임은 유닛 팔레트 32색 안이다. 그래서 유닛은 다시 처리하지 않았다. 아이콘은 [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 이 팔레트로 옮겼다. 이펙트 교체([#967](https://github.com/minjunkim-labs/BGLike/issues/967))도 이 팔레트를 써야 한다. 그 Issue 본문은 아직 #959 팔레트를 가리킨다. 주사위·UI 프레임과 코드의 UI 색은 아직 팔레트 밖 색을 쓴다.
   - 1280×720 비교 화면: [1-1 전](images/master_palette_before_1-1.png), [1-1 후](images/master_palette_after_1-1.png), [3-3 전](images/master_palette_before_3-3.png), [3-3 후](images/master_palette_after_3-3.png).
 - 축소: 그림의 종류마다 다르게 줄인다.
   - 유닛과 사물은 실루엣 그림이다. 6×6 점의 색 구간 다수결로 줄이고 외톨이 점을 정리한다.
@@ -188,7 +188,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 | `scrap_robot_3000` | 고철로봇-3000 | [몬스터](monsters/scrap-robot-3000.md) |
 | `fog_spider` | 독안개 거미 | [몬스터](monsters/fog-spider.md) |
 
-이 표는 이 열 유닛의 대응표다. 최종 세계관 이름을 승인한 표가 아니다.
+이 표는 이 열두 유닛의 대응표다. 최종 세계관 이름을 승인한 표가 아니다.
 독안개 거미는 [#462](https://github.com/minjunkim-labs/BGLike/issues/462)에서 더한 열 번째 유닛이다. 새 유닛을 추가할 때는 문서·식별자 대응·실제 프레임을 함께 연결한다.
 
 ### 납품 확인
@@ -471,7 +471,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 
 ## 주사위
 
-[#519](https://github.com/minjunkim-labs/BGLike/issues/519): 판정 주사위 그림은 48×48 RGBA 원본을 0.5배로 쓴다(24 논리px). 2px 어두운 윤곽과 왼쪽 위 광원을 쓰고 그림 안에는 숫자를 넣지 않는다. 면 수(d4~d20)×다섯 상태 그림과 액체 마스크를 `scenes/combat/art/dice/`에 둔다. `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 같은 파일을 만들고, 규격은 `sources/dice/dice_generation.json`에 있다. 상태·게이지·숫자 배치의 결정은 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
+[#519](https://github.com/minjunkim-labs/BGLike/issues/519): 판정 주사위 그림은 48×48 RGBA 원본을 0.5배로 쓴다(24 논리px). 2px 어두운 윤곽과 왼쪽 위 광원을 쓰고 그림 안에는 숫자를 넣지 않는다. 면 수(d4~d20)×다섯 상태 그림, 굴림 회전 프레임(`rolling_1`~`rolling_3`)과 액체 마스크를 `scenes/combat/art/dice/`에 둔다. `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 같은 파일을 만들고, 규격은 `sources/dice/dice_generation.json`에 있다. 상태·게이지·숫자 배치의 결정은 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
 
 ## 표시 크기 (#362)
 
@@ -506,15 +506,15 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 화면 UI도 도트 기준을 따른다. 테마 값의 원본은 `scenes/ui_theme.tres`다.
 
 - 글꼴: Galmuri11 하나(`scenes/ui/fonts/Galmuri11.ttf`, OFL-1.1). 테마 기본 크기 11. 11px 격자라 창 배율 2·3에서 정수 배율이 된다. 코드가 실제로 쓰는 크기는 6·8·10·11·13·14·16·20이다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 단축키·비용 기호·횟수 배지와 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`, 10은 메인 화면 안내·버전 글자, 캐릭터 선택 화면의 보조 글자, 피해 팝업, 11은 기본과 패시브 칸 첫 글자, 13·16은 주사위 판정 요약(능력치 판정·절대 판정), 14는 창 제목(`Window/font_sizes/title_font_size`), 출처·도움말 소제목, 전투 시작 버튼, 16은 메인·도움말·설정·일시정지·캐릭터 선택·정비 제목, 20은 전투 결과 글자다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
-- UI 색: 아이템 팔레트(`draw_item_icons.py`)에서 고른다. 패널 면 `#21223D`, 강조 외곽선 `#CC8E4D`, 버튼 기본 `#223940`·호버 `#365D61`·눌림 `#18292D`·비활성 `#464254`, 본문 글자 `#F5EBDB`, 보조 글자 `#C5B29F`, 강조 글자 `#EBBA84`, 비활성 글자 `#85736C`, 포커스 테두리 `#EBBA84`(#910 개편 뒤 지금은 `#E5A952`, 아래 [UI·아트 개편 기준](#ui아트-개편-기준-907909-910911912-지형-반영)). 본문 글자와 패널 면은 약 13:1이다.
-- 9-slice 프레임: 16×16 RGBA 3종(`scenes/ui/art/frames/panel.png`, `accent_panel.png`, `button.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. #911부터 색을 PNG에 직접 찍는다(`draw_ui_frames.py`). 지금 `modulate_color`는 강조 버튼의 호버(1.1)·눌림(0.85) 밝기와 슬라이더 막대(`slider_track.png`)에만 쓴다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
+- UI 색: #911부터 [어두운 석재 팔레트](#ui아트-개편-기준-907909-910911912-지형-반영)를 쓴다. 패널 면 `#161A22`, 슬롯 홈 면 `#171B24`, 강조·포커스 `#E5A952`, 버튼 기본 `#1F2530`·호버 `#2B3444`·눌림 `#12161D`·비활성 `#1B1E26`, 본문 글자 `#F2E9D8`, 보조 글자 `#9AA3B2`, 비활성 글자 `#6E7787`. 본문 글자와 패널 면은 약 14.5:1이다.
+- 9-slice 프레임: 16×16 RGBA 7종(`scenes/ui/art/frames/`의 `panel.png`, `accent_panel.png`, `button.png`, `button_hover.png`, `button_pressed.png`, `button_disabled.png`, `slot_inset.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. #911부터 색을 PNG에 직접 찍는다(`draw_ui_frames.py`). 지금 `modulate_color`는 강조 버튼의 호버(1.1)·눌림(0.85) 밝기와 슬라이더 막대(`slider_track.png`)에만 쓴다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
 - 1배 예외: `StyleBoxTexture`에는 0.5배 축척이 없어 프레임은 텍셀과 논리 px가 1:1이다. 배율 2·3에서 정수로 찍혀 셰이더가 필요 없다. 유닛·지형의 0.5배 규칙(#264)과 다른 예외다.
-- HUD 패널 변형: 공용 테마에 `HudPanel`(`panel.png`, 면 #21223D, 여백 4/3)과 `HudAccentFrame`(`accent_panel.png`, #CC8E4D, 면을 칠하지 않는 선택 표시)이 있다. 전투 HUD(로그·스킬 묶음·순서 묶음·유닛 정보·결과)·호버 설명·정비 패널이 쓴다. 체크박스는 UI 팔레트 색이다. 전투 HUD는 `scenes/ui_theme.tres`를 직접 지정하고, `CanvasLayer` 아래의 정비 화면도 `theme`을 직접 준다.
+- HUD 패널 변형: 공용 테마에 `HudPanel`(`panel.png`, 면 #161A22, 여백 4/3)과 `HudAccentFrame`(`accent_panel.png`, #E5A952, 면을 칠하지 않는 선택 표시)이 있다. 전투 HUD(로그·스킬 묶음·순서 묶음·유닛 정보·결과)·호버 설명·정비 패널이 쓴다. 체크박스는 UI 팔레트 색이다. 전투 HUD는 `scenes/ui_theme.tres`를 직접 지정하고, `CanvasLayer` 아래의 정비 화면도 `theme`을 직접 준다.
 - `StyleBoxFlat`로 남긴 것: 초상·스킬·패시브 칸·횟수 배지(테두리 색이 차례·선택·켜짐을 뜻한다), 정비 아이템 칸·빈 가방 칸·드래그 강조(보상·선택·놓을 수 있음), 5px 높이의 HP 바, 포커스 테두리. 9-slice 한 장은 면과 테두리를 따로 칠하지 못한다. 스킬 칸의 모양은 #517이 정했다. 칸 안 비용 기호와 횟수 배지의 글자 크기는 #517이 정했고 지금 코드는 둘 다 8이다. 패시브 칸의 6(점)은 그대로 둔다([스킬 바](combat/combat.md)). 패시브 칸은 그림이 있으면 글자 대신 [아이콘](#패시브-아이콘)을 쓰고, 그림이 없을 때의 첫 글자는 11이다. 정비 제목 16과 결과 글자 20도 14 예외와 같이 남긴다.
-- 메뉴 화면(#557): 설정은 `MenuPanel`(`PanelContainer` 변형, `panel.png`, 면 #21223D, 여백 좌우 12·위아래 10)이 내용 전체를 감싼다. 볼륨 슬라이더(`HSlider`)는 막대(`slider_track.png`, 8×8 회색조 9-slice 여백 2, 안쪽 윗줄 밝은 가장자리)와 손잡이(`slider_grabber.png`·`slider_grabber_highlight.png`, 8×12 색 포함)를 쓴다. 막대 면 #18292D, 채운 부분 #365D61, 포커스·호버로 강조한 채운 부분 #CC8E4D이고 색은 `StyleBoxTexture.modulate_color`다. 손잡이는 아이콘이라 modulate가 없어 색을 원본에 넣는다(외곽선 #18292D, 면 #C5B29F, 밝은 가장자리 #F5EBDB, 강조 손잡이 면 #EBBA84). 도움말 탭(`TabBar`)은 버튼 규칙을 따른다. 고르지 않은 탭은 버튼 기본색, 호버와 고른 탭은 버튼 호버색이고 고른 탭 글자만 강조 글자색 #EBBA84다. 모두 텍셀이 논리 px와 1:1이다.
-- 타이틀(#557): 로고는 `scenes/ui/art/title/logo.png`(108×24)다. 5×7 칸 글자 `BGLike`를 칸당 3×3 px로 찍고 1px 외곽선과 오른쪽 아래 1px 그림자를 둔다. 면 #EBBA84, 윗변 #F5EBDB, 외곽선 #18292D, 그림자 #0B1215다. 임시 이름이라 정식 이름이 정해지면 바꾼다. 배경은 새 그림 없이 `scenes/title_backdrop.gd`가 1막 1스테이지의 실제 맵(`CombatMap`)과 전사·궁수 오른쪽 대기 그림 한 장씩을 2배로 키워 어둡게(`modulate` `Color(0.38, 0.38, 0.48)`) 깐 정지 그림이다. 지형·유닛 원본이 0.5배라 2배면 텍셀이 논리 px와 1:1이다. 맵 칸 표면의 가운데를 논리 화면 가운데에 두고 정수 논리 px로 반올림한다.
+- 메뉴 화면(#557): 설정은 `MenuPanel`(`PanelContainer` 변형, `panel.png`, 면 #161A22, 여백 좌우 12·위아래 10)이 내용 전체를 감싼다. 볼륨 슬라이더(`HSlider`)는 막대(`slider_track.png`, 8×8 회색조 9-slice 여백 2, 안쪽 윗줄 밝은 가장자리)와 손잡이(`slider_grabber.png`·`slider_grabber_highlight.png`, 8×12 색 포함)를 쓴다. 막대 면 #12161D, 채운 부분 #3A4354, 포커스·호버로 강조한 채운 부분 #E5A952이고 색은 `StyleBoxTexture.modulate_color`다. 손잡이는 아이콘이라 modulate가 없어 색을 원본에 넣는다(외곽선 #18292D, 면 #C5B29F, 밝은 가장자리 #F5EBDB, 강조 손잡이 면 #EBBA84). 도움말 탭(`TabBar`)은 버튼 규칙을 따른다. 고르지 않은 탭은 버튼 기본색, 호버와 고른 탭은 버튼 호버색이고 고른 탭 글자만 강조색 #E5A952다. 손잡이와 아래 로고 그림은 #911 전 색을 그대로 쓴다. 모두 텍셀이 논리 px와 1:1이다.
+- 타이틀(#557): 로고는 `scenes/ui/art/title/logo.png`(108×24)다. 5×7 칸 글자 `BGLike`를 칸당 3×3 px로 찍고 1px 외곽선과 오른쪽 아래 1px 그림자를 둔다. 면 #EBBA84, 윗변 #F5EBDB, 외곽선 #18292D, 그림자 #0B1215다. 임시 이름이라 정식 이름이 정해지면 바꾼다. 배경은 새 그림 없이 `scenes/title_backdrop.gd`가 1막 1스테이지의 실제 맵(`CombatMap`)과 전사·궁수 오른쪽 대기 그림 한 장씩을 2배로 키워 어둡게(`modulate` `Color(0.24, 0.26, 0.34)`) 깐 정지 그림이다. 지형·유닛 원본이 0.5배라 2배면 텍셀이 논리 px와 1:1이다. 맵 칸 표면의 가운데를 논리 화면 가운데에 두고 정수 논리 px로 반올림한다.
 - 생성: `python3 scenes/ui/art/sources/draw_menu_art.py scenes/ui/art`가 슬라이더 그림 셋과 로고를 만든다(표준 라이브러리만, 같은 명령은 같은 파일). 규격은 `scenes/ui/art/sources/menu_art_generation.json`에 있다.
-- 버튼 상태: 기본·호버·눌림·비활성은 같은 `button.png`를 쓰고 색만 바꾼다. 눌림은 면만 어둡게 하고 내용물을 밀지 않는다. 선택은 강조 프레임으로 나타내고 버튼 테두리에 색을 더하지 않는다. 포커스는 빈 중앙의 테두리(`StyleBoxFlat`)다.
+- 버튼 상태: 기본·호버·눌림·비활성은 상태별 PNG 4장을 쓴다(#911). 눌림은 면을 어둡게 하고 베벨을 뒤집으며 내용물을 밀지 않는다. 선택은 강조 프레임으로 나타내고 버튼 테두리에 색을 더하지 않는다. 포커스는 빈 중앙의 테두리(`StyleBoxFlat`)다.
 
 ## UI·아트 개편 기준 (#907·#909, #910·#911·#912 지형 반영)
 
@@ -529,7 +529,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 - **글꼴 토큰**: 본문은 `Galmuri11` `11px`을 유지한다(제목은 `11px` 또는 그 2배인 `22px`, 또는 기존 예외를 실창 캡처로 확인한다). 스킬 칸 안 단축키 숫자(`1~9`)는 위 `## UI` 절의 횟수 배지(`8px`, `#517`)와 같은 예외 근거로 `8px`을 쓰되 `1px` `#090B0E` 외곽선을 필수로 둘러 아이콘과 섞이지 않게 한다.
 - **도트 9-slice 물성 (`draw_ui_frames.py`, `1텍셀 = 1 논리 px`)**:
   - 패널·버튼: 네 모서리 `2×2px` 깎기, 바깥 1px `#090B0E` 외곽선, 왼쪽·위 1px 밝은 베벨(`#525E75`)과 오른쪽·아래 1px 어두운 그림자(`#10131A`).
-  - 오목한 슬롯 홈(Inset Well): 스킬·장비·가방·초상 칸은 왼쪽·위에 어두운 그림자, 오른쪽·아래에 밝은 테두리를 두어 안으로 파인 홈으로 표현한다.
+  - 오목한 슬롯 홈(Inset Well): 스킬·장비·가방·초상 칸은 왼쪽·위에 어두운 그림자, 오른쪽·아래에 밝은 테두리를 두어 안으로 파인 홈으로 표현한다. 지금 전투·정비의 칸은 대부분 `StyleBoxFlat`이고, 도트 그림으로 바꾸는 일은 [#980](https://github.com/minjunkim-labs/BGLike/issues/980)에 있다.
   - 강조 코너: 활성 유닛 카드, 선택된 카드, 보상·유니크 칸, `턴 종료`·`다음 스테이지`·`시작` 버튼에는 네 모서리 `3×3px` 금색(`#E5A952`) 코너 리벳을 찍는다. 구현 시 4배 확대 모서리 크롭으로 물성을 확인한다.
 - **초상·주사위 도트 밀도 규칙**:
   - `scenes/combat/art/dice/`의 `48×48` 원본은 `0.5배(24 논리 px)` 그대로 쓴다. `16 논리 px` 자리가 필요하면 `draw_dice.py`에 `32×32`(0.5배 = `16 논리 px`) 전용 미니 주사위 세트를 추가한다(`48×48`을 `0.33배`로 임의 축소하지 않는다).

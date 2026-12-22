@@ -95,7 +95,7 @@
 | AI | 우선 대상, 이동 방식, 스킬 쓰는 조건 |
 | 등장 막 | 1 / 2 / 3. 수치는 막과 관계없이 같음 (2장) |
 | 드랍 | 기본은 몬스터당 추가 드랍 35% ([게임 구조 기획서 4-5](../game-structure.md#4-5-드랍-확률)) |
-| 외형 메모 | 실루엣과 색만. 에셋 출처는 #193에서 정함: 내장 image_gen의 독자적 생성 이미지 ([#193](https://github.com/minjunkim-labs/BGLike/issues/193), [제작 기준](../pixel-art.md)) |
+| 외형 메모 | 실루엣과 색만. 에셋 출처: PixelLab으로 만든 독자 생성 이미지 ([#1014](https://github.com/minjunkim-labs/BGLike/issues/1014), [제작 기준](../pixel-art.md)) |
 
 ---
 

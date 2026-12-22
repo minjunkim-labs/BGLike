@@ -63,7 +63,7 @@ flowchart TD
     B -- 전멸·전투 포기 --> H[런 종료<br/>결과 화면 → 저장 삭제 → 타이틀]
 ```
 
-- 전멸하면 **런이 끝납니다**. 결과 화면을 한 번 보인 뒤 저장을 삭제하고 타이틀로 돌아갑니다. 막 재시작은 없습니다.
+- 전멸하면 **런이 끝납니다**(구현 전, [#1084](https://github.com/minjunkim-labs/BGLike/issues/1084)). 결과 화면을 한 번 보인 뒤 저장을 삭제하고 타이틀로 돌아갑니다. 막 재시작은 없습니다. 지금 코드는 저장을 지우지 않고 그 막의 첫 스테이지부터 다시 시작하며 장비·가방·물약·파티 레벨을 유지합니다.
 - 런을 넘겨 남는 것은 없습니다. 해금·기록·통계도 두지 않습니다. 부활 같은 보험, 시작 장비도 없습니다.
 - 막의 마지막 스테이지를 깨면 보상 뒤에 **거점 시설 하나**(상점·조개 수집 동아리·재련소 중 무작위)가 열리고, 이어서 정비를 합니다. 1막 뒤와 2막 뒤에만 있습니다 ([골드와 거점](growth/gold-hub.md#2-거점)).
 - 물약은 일회성 소모품입니다. 쓴 물약은 돌아오지 않습니다 (3-1).
@@ -77,7 +77,7 @@ flowchart TD
 
 ### 2-4. 저장과 이어하기
 
-> **결정됨, 구현됨.** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 7~9번(7·8번은 개정 후 채택)입니다. 구현은 [저장 기반 #280](https://github.com/minjunkim-labs/BGLike/issues/280), [전투 상태 저장 #281](https://github.com/minjunkim-labs/BGLike/issues/281), [정비·보상 중 저장 #282](https://github.com/minjunkim-labs/BGLike/issues/282), [새 게임·이어하기·졸업 #284](https://github.com/minjunkim-labs/BGLike/issues/284)에서 했습니다.
+> **결정됨, 구현됨(아래 런 종료 행만 구현 전).** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 7~9번(7·8번은 개정 후 채택)입니다. 구현은 [저장 기반 #280](https://github.com/minjunkim-labs/BGLike/issues/280), [전투 상태 저장 #281](https://github.com/minjunkim-labs/BGLike/issues/281), [정비·보상 중 저장 #282](https://github.com/minjunkim-labs/BGLike/issues/282), [새 게임·이어하기·졸업 #284](https://github.com/minjunkim-labs/BGLike/issues/284)에서 했습니다.
 
 | 항목 | 결정 |
 |---|---|
@@ -88,7 +88,7 @@ flowchart TD
 | 저장하지 않는 것 | 확정 전 입력(이동 경로 미리보기, 대상 선택 중, 확인 창이 떠 있는 순간). 이 경우 직전 행동이 끝난 상태로 돌아감 |
 | 이어하기 | **마지막으로 끝난 행동 직후의 그 자리에서** 이어함 |
 | 새 게임 | 저장이 있으면 덮어쓰기 확인 창을 거침. 창에 저장 내용(예: "3막 2스테이지 진행 중")을 보여 줌. 처음 상태(가방 비어 있음, 물약 0개)로 시작. 플레이 가능 직업이 3명 이상이면 덮어쓰기 확인 뒤 캐릭터 2명을 고르는 화면을 거침. 지금은 전사·궁수·마법사 셋이라 늘 이 화면을 거침([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 선택 화면의 `취소`는 저장을 지우지 않고 타이틀로 돌아가며, `시작`을 확정할 때만 저장을 지움([#704](https://github.com/minjunkim-labs/BGLike/issues/704)) |
-| 런 종료(전멸·포기) | 결과 화면(저장하지 않음)을 보인 뒤 **저장을 삭제**하고 타이틀로 감. 이어하기로 되돌릴 수 없음 |
+| 런 종료(전멸·포기, 구현 전) | 지금 코드는 저장을 지우지 않고 그 막의 첫 스테이지부터 다시 시작. 구현 뒤에는 결과 화면(저장하지 않음)을 보인 뒤 **저장을 삭제**하고 타이틀로 감. 이어하기로 되돌릴 수 없음 |
 | 3막 졸업 | `3막 졸업` 화면은 `타이틀로`만. 졸업 화면이 뜨는 순간 **저장을 삭제**(보관하지 않음) |
 
 - 저장 기능 개발에 큰 애로사항이 생기면 기획자와 논의합니다. 그렇지 않으면 위 규칙으로 진행합니다.
@@ -100,7 +100,7 @@ flowchart TD
 
 ### 2-5. 전투 밖 화면
 
-> **결정됨, 구현됨.** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 2~6번, [#209 3번 정정](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6331003204), [#220 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/220#issuecomment-6331002448) 3번입니다. 구현은 [타이틀 #283](https://github.com/minjunkim-labs/BGLike/issues/283), [설정 #285](https://github.com/minjunkim-labs/BGLike/issues/285), [일시정지·전투 포기 #286](https://github.com/minjunkim-labs/BGLike/issues/286), [도움말 #287](https://github.com/minjunkim-labs/BGLike/issues/287)에서 했습니다.
+> **결정됨, 구현됨(전투 포기의 런 종료 규칙만 구현 전).** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 2~6번, [#209 3번 정정](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6331003204), [#220 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/220#issuecomment-6331002448) 3번입니다. 구현은 [타이틀 #283](https://github.com/minjunkim-labs/BGLike/issues/283), [설정 #285](https://github.com/minjunkim-labs/BGLike/issues/285), [일시정지·전투 포기 #286](https://github.com/minjunkim-labs/BGLike/issues/286), [도움말 #287](https://github.com/minjunkim-labs/BGLike/issues/287)에서 했습니다.
 
 | 화면 | 결정 |
 |---|---|
@@ -108,13 +108,13 @@ flowchart TD
 | 일시정지 메뉴 | 전투·정비 중 `Esc`. `계속`, `설정`, `도움말`, `전투 포기`, `타이틀로`, `종료`. `전투 포기`는 전투 중에만 표시. `타이틀로`·`종료`는 확인 창. 자동 저장(2-4)이 있으므로 이 확인 창에 "진행이 저장되지 않습니다" 안내는 필요 없음 |
 | 설정 | 마스터·배경음(BGM)·효과음(SFX) 음량(#558), 창 모드(창/전체 화면), 화면 맞춤(정수 배율/꽉 채우기, [전투 UI/UX](combat/combat-ui.md)), 강한 타격의 화면 흔들림 켜기/끄기(#982). 껐다 켜도 유지. 키 변경·언어 선택 없음. 음소거 버튼 없음(슬라이더 0으로 갈음). 설정은 게임 저장과 따로 보관하며 새 게임·졸업이 지우지 않음 |
 | 난이도 | 옵션 없음 |
-| 도움말 | 정적 `도움말` 화면 하나(타이틀·일시정지 메뉴). 조작은 지금 있는 것을 모두 적음. 내용은 조작, 능력치 주사위와 AC(명중굴림), 유리/불리, 반응. 본문은 주제별 탭 9개(마우스, 키보드·컨트롤러, 정비, 유리 / 불리, 능력치 주사위와 AC, 반응, 전사 스킬, 궁수 스킬, 마법사 스킬)로 나뉘고 한 번에 한 섹션만 보임([#557](https://github.com/minjunkim-labs/BGLike/issues/557), 마법사 스킬 탭은 [#1023](https://github.com/minjunkim-labs/BGLike/issues/1023)). 높이·낙하·화상·물 같은 새 메커닉은 이번에 넣지 않음. 처음 실행할 때 자동으로 띄우지 않음 |
+| 도움말 | 정적 `도움말` 화면 하나(타이틀·일시정지 메뉴). 조작은 지금 있는 것을 모두 적음. 내용은 조작, 능력치 주사위와 AC(명중굴림), 유리/불리, 반응. 본문은 주제별 탭 9개(마우스, 키보드·컨트롤러, 정비, 유리 / 불리, 능력치 주사위와 AC, 반응, 전사 스킬, 궁수 스킬, 마법사 스킬)로 나뉘고 한 번에 한 섹션만 보임([#557](https://github.com/minjunkim-labs/BGLike/issues/557), 마법사 스킬 탭은 [#1023](https://github.com/minjunkim-labs/BGLike/issues/1023)). 높이·낙하·화상·독의 자세한 규칙은 넣지 않음. 물 위의 명중 불리, 바위 기절, 기름과 넘어짐은 적음. 처음 실행할 때 자동으로 띄우지 않음 |
 
 `Esc`를 눌러 메뉴를 열 수 있는 순간(적 턴 진행 중, 반응 확인 창 중)과 확인 창 문구는 [일시정지 메뉴](combat/combat-ui.md#일시정지-메뉴)가, 음량 기본값과 단계(처음 80%, 10% 단계)는 [설정 화면](combat/combat-ui.md#설정-화면)이 기준입니다. `전투 포기` 확인 창은 아래 문구를 씁니다.
 
 #### 전투 포기
 
-플레이어가 즉시 패배를 인정하는 것입니다. 게임에서 진 것과 같습니다.
+플레이어가 즉시 패배를 인정하는 것입니다. 게임에서 진 것과 같습니다. 아래 확인 창 문구와 효과는 구현 전입니다. 지금 코드는 "전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."를 보이고 막을 다시 시작합니다.
 
 | 항목 | 결정 |
 |---|---|
@@ -132,7 +132,7 @@ flowchart TD
 
 ### 3-1. 자원표
 
-| 자원 | 같은 막의 스테이지 사이 | 막 시작 | 런 종료 (전멸·전투 포기) |
+| 자원 | 같은 막의 스테이지 사이 | 막 시작 | 런 종료 (전멸·전투 포기, 구현 전) |
 |---|---|---|---|
 | HP | **이어짐** (회복 없음) | 전원 최대 HP | 사라짐 |
 | 전투 불능 | **이어짐**. 남은 스테이지에 나오지 않음 | 부활 | 사라짐 |
@@ -142,7 +142,7 @@ flowchart TD
 | 골드·재련석 | 유지 | 유지 | 사라짐 |
 
 - 스킬 사용 횟수의 **값은 지금 그대로**입니다(숨 고르기 1 등). 단위는 전투당에서 막당으로 바뀌었고, 2026-10-30 전사 재디자인부터 스킬마다 **무제한 / 막당 / 전투마다**를 고릅니다. 전투마다는 새 전투(스테이지)가 시작될 때 회복하므로, 위 표의 "이어짐"은 막당 횟수에 해당합니다. 횟수 조정은 스킬 디자인 때 정합니다 (5장).
-- 물약은 **몬스터 드랍, 상점, 조개 수집 동아리**로 얻습니다. 시작할 때는 없습니다.
+- 물약은 **몬스터 드랍과 나무 상자**로 얻습니다. 상점과 조개 수집 동아리는 구현 전입니다([골드와 거점](growth/gold-hub.md)). 시작할 때는 없습니다.
 - 물약류(회복 물약, 기름병)는 **캐릭터별로, 3칸을 공유해서** 가집니다. 어떤 물약이든 하나가 한 칸을 차지합니다. 전투에서는 자기 물약만 씁니다. 스테이지 사이 정비 단계에서 캐릭터끼리 주고받을 수 있습니다 (4-3).
 
 ### 3-2. 막 안에서 전투 불능
@@ -162,7 +162,7 @@ flowchart TD
 | 장착 칸 | 캐릭터마다 **무기 1, 방어구 1** |
 | 무작위 수치 | 드랍될 때 성능 수치가 무작위로 정해짐. 같은 아이템도 수치가 달라 다시 얻을 이유가 됨 |
 | 교체 시점 | 스테이지 승리 뒤 정비에서만 (#395) |
-| 런 종료 | 장비는 사라짐 |
+| 런 종료 | 장비는 사라짐(구현 전. 지금 막 재시작은 장비를 유지) |
 
 ### 4-2. 드랍
 
@@ -214,7 +214,7 @@ flowchart TD
 - **막끼리 범위가 겹치지 않습니다.** 낮은 막에서 높은 막보다 좋은 수치가 나오지 않고, 높은 막에서 낮은 막의 수치가 나오지 않습니다.
 - 같은 막 안에서도 두 수치가 따로 정해지므로 명중이 높은 무기와 피해가 높은 무기를 비교할 이유가 생깁니다.
 - 위 표의 수치(가산과 최대 HP)는 능력치를 바꾸지 않고 공격 굴림·DC·피해·AC·내성 굴림·최대 HP에 더합니다.
-- 능력치 가감(능력치 주사위의 굴림값과 표준값에 더함)과 최대 이동은 위 표에 없는 수치입니다. 마이너스 가감을 허용하고 계산된 값은 최소 1입니다. 규칙은 [아이템 기획 폼](growth/item-form.md#3-수치-가감)을 따르며, 기능은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)에서 구현했으나 M7에서는 해당 아이템을 추가하지 않고 막별 범위는 최종 튜닝에서 정합니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)).
+- 능력치 가감(능력치 주사위의 굴림값과 표준값에 더함)과 최대 이동은 위 표에 없는 수치입니다. 마이너스 가감을 허용하고 계산된 값은 최소 1입니다. 규칙은 [아이템 기획 폼](growth/item-form.md#3-수치-가감)을 따르며, 기능은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)에서 구현했습니다. 지금은 유니크 고사리 갑주만 지능 가감을 쓰고([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 일반 아이템의 막별 범위는 최종 튜닝에서 정합니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)).
 - 현재 구현된 아이템 카탈로그(`item_data.json`)는 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병)과 유니크 7종(전사 3종, 궁수 3종, 공용 방어구 `아홉 번째 목숨` 1종)의 총 12종입니다. `아홉 번째 목숨`은 가산 수치 없이 런당 1회 부활 효과를 가집니다([유니크 문서](growth/unique-items.md)).
 
 ### 4-5. 드랍 확률
@@ -269,7 +269,7 @@ flowchart TD
 | 타일 픽셀 크기 | 구현용 V1: 바닥32×16px·높이당8px·viewport640×360. 사용자 선택 위임과 실제 렌더 검수로 채택. [#136 검수 결정](https://github.com/minjunkim-labs/BGLike/issues/136#issuecomment-6304104028). 이후 그래픽 정밀도에 따라 바꿀 수 있음 |
 | 맵 크기 | 14열 × 14행([#515](https://github.com/minjunkim-labs/BGLike/issues/515) 명세, [terrain-maps.md](stages/terrain-maps.md#14x14와-북고남저-배치-515)). 9개 맵 모두 14×14로 재배치했다([#612](https://github.com/minjunkim-labs/BGLike/issues/612), [#613](https://github.com/minjunkim-labs/BGLike/issues/613), [#614](https://github.com/minjunkim-labs/BGLike/issues/614), [#615](https://github.com/minjunkim-labs/BGLike/issues/615)) |
 | 맵 가장자리 | 벽 ([Issue #137](https://github.com/minjunkim-labs/BGLike/issues/137)) |
-| 기존 9개 스테이지 | 기존 로스터·스폰·수치·보상을 유지. #189 대표 배치를 보존하고 #195에서9개 맵에 높이1~3·계단·실제 도트 지형을 추가. 현재 정본은 [맵 기준](stages/terrain-maps.md)과 스테이지 자원. 아래 궁수 검수는 기록한 과거 SHA의 근거 |
+| 기존 9개 스테이지 | #195 당시에는 로스터·스폰·수치·보상을 유지했고, 이후 [#612](https://github.com/minjunkim-labs/BGLike/issues/612)~[#615](https://github.com/minjunkim-labs/BGLike/issues/615)에서 14×14로 재배치하고 [#702](https://github.com/minjunkim-labs/BGLike/issues/702)에서 증원함. #189 대표 배치를 보존하고 #195에서9개 맵에 높이1~3·계단·실제 도트 지형을 추가. 현재 정본은 [맵 기준](stages/terrain-maps.md)과 스테이지 자원. 아래 궁수 검수는 기록한 과거 SHA의 근거 |
 
 사각 격자는 이동·거리의 논리 구조입니다. 정면 사각형으로 그려야 한다는 뜻이 아닙니다. 아트·UI 레퍼런스는 소드 오브 콘발라리아이며, 2026-10-20 사용자가 제시한 두 번째 이미지의 마름모 바닥·입체 지형을 화면 방향으로 삼습니다. 레퍼런스의 자산은 복제하지 않습니다.
 
@@ -403,13 +403,13 @@ flowchart TD
 | 중단과 초기화 | 전투 종료/reset/물체·대상 제거 callback 뒤 남은 굴림을 중단. 같은칸의 새 물체를 지난 대상으로 사용하지 않음. 전투 재시작은 초기 바위를 새로 생성 |
 | 미리보기와 표시 | 실제 굴림과 같은 순수 충돌 계산으로 방향·경로·정지·소멸/파괴·충돌을 예측. 바위 PNG/선택테두리, 주황 경로화살표·붉은 충돌/정지 표시와 대상 안내로 아군 피해4까지 경고. 이동·충돌피해·정지·파괴 로그를 기록. 기본공격 몸통 선택/재클릭 확정과 기존 취소를 재사용 |
 
-실제1막1스테이지에는 상자 하나와 바위 하나를 둡니다([#347](https://github.com/minjunkim-labs/BGLike/issues/347)의 사용자 승인 재배치). 14×14 재배치([#612](https://github.com/minjunkim-labs/BGLike/issues/612)) 뒤의 좌표는 상자(4,9), 바위(9,8), 물(7,2)·(8,2), 낭떠러지(9,2)이고 고지는 서쪽 가장자리에 있습니다. 전체 높이는 [현재 맵 기준](stages/terrain-maps.md)과 스테이지 자원을 따릅니다. 기존 파티·적 스폰·적수·보상·9전투 진행은 유지합니다. 시험 전투 자원의 기본 배치는 비어 있습니다. 실제9개 스테이지의 물체는 #347의 [접근로 배치](stages/terrain-maps.md#접근로와-물체-배치-347)를 따릅니다. [스테이지 배치](stages/README.md)의 좌표와 같습니다. 물체는 물·장판 효과를 받지 않습니다. 적AI 물체공격·다른종류/스킬·연쇄밀기·시야/엄폐는 제외합니다. #195는 실제 생성 PNG와 텍스처를 표시합니다. 자산·화풍과 직접 검수 기준은 [제작 문서](pixel-art.md)를 따릅니다. 초기 수치·배치·접점·티켓 분할은 사용자 선택 위임으로 채택했으며 별도 사람의 최종 밸런스 검수를 뜻하지 않습니다.
+실제1막1스테이지에는 상자 하나와 바위 하나를 둡니다([#347](https://github.com/minjunkim-labs/BGLike/issues/347)의 사용자 승인 재배치). 14×14 재배치([#612](https://github.com/minjunkim-labs/BGLike/issues/612)) 뒤의 좌표는 상자(4,9), 바위(9,8), 물(7,2)·(8,2), 낭떠러지(9,2)이고 고지는 서쪽 가장자리에 있습니다. 전체 높이는 [현재 맵 기준](stages/terrain-maps.md)과 스테이지 자원을 따릅니다. 기존 파티·적 스폰·적수·보상·9전투 진행은 유지합니다. 시험 전투 자원의 기본 배치는 비어 있습니다. 실제9개 스테이지의 물체는 #347의 [접근로 배치](stages/terrain-maps.md#접근로와-물체-배치-347)를 따릅니다. [스테이지 배치](stages/README.md)의 좌표와 같습니다. 물체는 물·장판 효과를 받지 않습니다. 적AI 물체공격(길이 완전히 막혔을 때의 바위벽은 예외, [#948](https://github.com/minjunkim-labs/BGLike/issues/948))·다른종류/스킬·연쇄밀기는 제외합니다. 직사 엄폐는 [#358](https://github.com/minjunkim-labs/BGLike/issues/358)에서 더했습니다. #195는 실제 생성 PNG와 텍스처를 표시합니다. 자산·화풍과 직접 검수 기준은 [제작 문서](pixel-art.md)를 따릅니다. 초기 수치·배치·접점·티켓 분할은 사용자 선택 위임으로 채택했으며 별도 사람의 최종 밸런스 검수를 뜻하지 않습니다.
 
 ---
 
 ## 7. 전투 시스템 기획서에서 바뀌는 규칙
 
-[#321](https://github.com/minjunkim-labs/BGLike/issues/321)에서 능력치 주사위를 도입했고, [#377](https://github.com/minjunkim-labs/BGLike/issues/377)의 개정부터 판정은 [명중굴림과 내성굴림](combat/ability.md#4-1-판정의-두-종류)을 따른다. 여섯 능력치, 민첩 굴림값(`max(1, 눈 + 레벨 + 민첩 가감)`)으로 정하는 이니셔티브, 대상마다 굴리는 광역 내성굴림, 공격·방어 장비 가산을 사용한다. HP·행동·사거리는 유지한다. [#388](https://github.com/minjunkim-labs/BGLike/issues/388)부터 기본 공격의 일반 피해는 피해 능력치 주사위를 새로 굴려 `max(1, max(1, 눈 + 레벨 + 해당 능력치 가감) + 피해 보정)`으로 계산한다([능력치 기획서 4-9](combat/ability.md#4-9-피해와-회복)). 마법사의 기본 공격인 쐐기돌은 물체를 공격할 때도 레벨과 지능 가감을 반영한 굴림값을 절반으로 줄여 올린 뒤 피해 보정을 더한다(최소 1). 지금 형식이 아닌 저장은 보존하며 읽지 않는다. 지금 형식 번호와 바뀐 기록은 [ADR 0003](../adr/0003-save-files.md)을 따른다. 막 최초 클리어 레벨업은 [#322 답](https://github.com/minjunkim-labs/BGLike/issues/322#issuecomment-6714895396)에 따라 구현 범위가 됐고 [#477](https://github.com/minjunkim-labs/BGLike/issues/477)에서 구현했다(저장 형식 8). 절대성공면 획득·치명타 재도입은 #322 확정 전까지 범위 밖이다.
+[#321](https://github.com/minjunkim-labs/BGLike/issues/321)에서 능력치 주사위를 도입했고, [#377](https://github.com/minjunkim-labs/BGLike/issues/377)의 개정부터 판정은 [명중굴림과 내성굴림](combat/ability.md#4-1-판정의-두-종류)을 따른다. 여섯 능력치, 민첩 굴림값(`max(1, 눈 + 레벨 + 민첩 가감)`)으로 정하는 이니셔티브, 대상마다 굴리는 광역 내성굴림, 공격·방어 장비 가산을 사용한다. HP·행동·사거리는 유지한다. [#388](https://github.com/minjunkim-labs/BGLike/issues/388)부터 기본 공격의 일반 피해는 피해 능력치 주사위를 새로 굴려 `max(1, max(1, 눈 + 레벨 + 해당 능력치 가감) + 피해 보정)`으로 계산한다([능력치 기획서 4-9](combat/ability.md#4-9-피해와-회복)). 마법사의 기본 공격인 쐐기돌은 물체를 공격할 때도 레벨과 지능 가감을 반영한 굴림값을 절반으로 줄여 올린 뒤 피해 보정을 더한다(최소 1). 지금 형식이 아닌 저장은 보존하며 읽지 않는다. 지금 형식 번호와 바뀐 기록은 [ADR 0003](../adr/0003-save-files.md)을 따른다. 막 최초 클리어 레벨업은 [#322 답](https://github.com/minjunkim-labs/BGLike/issues/322#issuecomment-6714895396)에 따라 구현 범위가 됐고 [#477](https://github.com/minjunkim-labs/BGLike/issues/477)에서 구현했다(저장 형식 8). 절대성공면 획득은 #322 확정 전까지 범위 밖이고, 치명타는 전역 규칙 없이 스킬마다 정하는 것이다.
 
 [전투 시스템 기획서](combat/combat.md)의 아래 내용을 이 문서로 대체합니다. 나머지 규칙은 그대로입니다.
 
@@ -440,7 +440,7 @@ flowchart TD
 |---|---|---|
 | 아이템 등급 | 등급 없음. 막별 수치 상승이 등급 역할을 일부 대신함 | M5 몬스터 기획과 함께 다시 봄 |
 | 직업 제한 | 일반 방어구와 공용 유니크(`아홉 번째 목숨`)는 제한 없음. 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착하며, 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한함([유니크 문서](growth/unique-items.md)) | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846)·[#848](https://github.com/minjunkim-labs/BGLike/issues/848) 구현 |
-| 능력치 가감·최대 이동의 막별 범위 | M7에서는 해당 아이템을 추가하지 않음. 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
+| 능력치 가감·최대 이동의 막별 범위 | 일반 아이템에는 아직 없음(유니크 고사리 갑주만 지능 가감을 씀). 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 판매·재련·재화 | [골드와 거점](growth/gold-hub.md)에서 정함(구현 전). 수치는 임시 | 최종 튜닝 |
 | 조합·추가 아이템 효과 | 없음 | 별도 기획 |
