@@ -132,6 +132,7 @@ func _run() -> void:
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 		_check((hud.get_node("Progress") as Label).text == "1막 · 1스테이지", "1-1 전투 화면")
 	await _check_settings_kept()
+	await _check_language()
 	await _check_screen_fit()
 	_finish()
 
@@ -406,6 +407,77 @@ func _check_settings_panel(settings: SettingsScreen) -> void:
 			"포커스 이웃: %s ↔ %s" % [order[index - 1].name, order[index].name])
 
 
+## 언어(#900): 번역이 둘이면 칸이 나오고, 누르면 장면·코드·표의 문구가 함께 바뀌고 설정 파일에 남는다.
+func _check_language() -> void:
+	var locale_before: String = TranslationServer.get_locale()
+	var english: Translation = Translation.new()
+	english.locale = "en"
+	for pair: Array in [["설정", "Settings"], ["음소거", "Muted"], ["마우스", "Mouse"], ["취소", "Cancel"], ["힘", "Strength"],
+			["내성", "save"], ["명중", "Hit"], ["공격", "Attack"], ["피해", "Damage"], ["휩쓸기", "Sweep"], ["전사", "Warrior"],
+			["아군 전사", "Allied Warrior"], ["건너뛰기", "Skip"], ["이동", "Move"], ["캐릭터 선택", "Choose Your Party"]]:
+		english.add_message(pair[0], pair[1])
+	GameSettings.write("language", "")
+	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
+	root.add_child(title)
+	await process_frame
+	var settings: SettingsScreen = title.settings
+	settings.open()
+	_check(not settings.language_button.visible and not settings.language_name.visible
+		and TranslationServer.get_locale() == "ko", "번역이 한국어뿐이면 언어 칸을 숨기고 한국어로 시작")
+	settings.close()
+	TranslationServer.add_translation(english)
+	for wanted: Array in [["ko_KR", "ko"], ["en_US", "en"], ["ja_JP", "en"]]:
+		TranslationServer.set_locale(wanted[0])
+		_check(GameSettings.language() == wanted[1], "고른 적이 없으면 %s에서 %s로 시작" % wanted)
+	GameSettings.write("language", "fr")
+	TranslationServer.set_locale("ko")
+	_check(GameSettings.language() == "ko", "모르는 언어가 저장돼 있으면 무시")
+	settings.open()
+	_check(settings.language_button.visible and settings.language_button.text == "한국어", "번역이 둘이면 언어 칸이 나오고 지금 언어를 보임")
+	settings.shake_box.grab_focus()
+	await _tap(_action("ui_down"))
+	_check(settings.language_button.has_focus(), "화면 흔들림 아래가 언어 칸")
+	settings.volume_slider.value = 0
+	await _tap(_action("ui_accept"))
+	var barbarian: String = "풋내기 야만인"
+	_check(settings.language_button.text == "English" and TranslationServer.get_locale() == "en" and GameSettings.language() == "en",
+		"Enter로 영어로 바꾸고 파일에 씀")
+	_check(settings.volume_label.text == "Muted" and title.overwrite.cancel_button_text == "Cancel"
+		and title.help.tabs.atr(title.help.tabs.get_tab_title(0)) == "Mouse", "코드로 넣은 문구와 도움말 탭도 바뀜")
+	_check(CombatActionRules.NAMES["sweep"] == "Sweep" and CombatLoot.STAT_NAMES["damage_bonus"] == "Damage"
+		and TutorialContent.SKIP == "Skip" and TutorialContent.STEP_TITLES[TutorialContent.MOVE] == "Move"
+		and CombatUnit.ABILITY_NAMES[0] == "Strength"
+		and CombatUnitDefinitions.text_of(CombatUnitDefinitions.ALLY_WARRIOR, "short_name") == "Warrior", "이미 불러온 표도 영어")
+	_check(CombatUnit.with_subject_particle(barbarian) == barbarian, "영어에서는 조사를 붙이지 않음")
+	_check("[img" in CombatUnit.decorate_abilities("Strength save") and "[color" in CombatActionRules.colorize("Hit +1"),
+		"영어 능력치·가감 표기에도 아이콘과 색")
+	title.party_select.open()
+	_check(title.party_select.heading.text == "Choose Your Party" and title.party_select.cancel_button.text == "Cancel",
+		"캐릭터 선택도 영어")
+	title.party_select.cancel()
+	title.menu.hide()
+	await _check_layout(title)
+	settings.language_button.grab_focus()
+	await _tap(_action("ui_down"))
+	_check(settings.back_button.has_focus(), "언어 아래가 뒤로 버튼")
+	var paused: SettingsScreen = (load("res://scenes/pause_menu.tscn") as PackedScene).instantiate().get_node("SettingsScreen")
+	paused.get_parent().hide()
+	root.add_child(paused.get_parent())
+	paused.open()
+	_check(paused.language_button.visible and paused.language_button.disabled and not paused.language_button.tooltip_text.is_empty()
+		and paused.shake_box.get_node(paused.shake_box.focus_neighbor_bottom) == paused.back_button,
+		"일시정지 메뉴에서는 언어를 바꿀 수 없고 이유를 보임")
+	paused.get_parent().queue_free()
+	settings.language_button.grab_focus()
+	await _tap(_action("ui_accept"))
+	_check(TranslationServer.get_locale() == "ko" and CombatActionRules.NAMES["sweep"] == "휩쓸기"
+		and CombatUnit.with_subject_particle(barbarian) == barbarian + "이", "다시 누르면 한국어")
+	title.queue_free()
+	await process_frame
+	TranslationServer.remove_translation(english)
+	TranslationServer.set_locale(locale_before)
+
+
 ## 새 게임은 설정 파일을 지우지 않는다. 게임을 다시 켠 것처럼 타이틀을 새로 열면 저장한 설정을 적용한다.
 func _check_settings_kept() -> void:
 	_check(GameSettings.volume() == 10 and GameSettings.fullscreen() and GameSettings.fill_screen()
@@ -585,7 +657,7 @@ func _check_layout(title: TitleScreen) -> void:
 			_check(title.settings.get_global_rect() == screen, "%s: 설정 화면이 논리 화면 전체를 채움" % size)
 			var grid: Node = title.settings.find_child("Grid")
 			areas = [title.settings.find_child("Heading") as Control, title.settings.back_button]
-			areas.append_array(grid.get_children())
+			areas.append_array(grid.get_children().filter(func(cell: Control) -> bool: return cell.visible))
 		elif title.menu.visible:
 			_check_backdrop_fits(title, size, screen)
 			for node: Node in title.menu.get_children():
