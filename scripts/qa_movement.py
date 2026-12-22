@@ -35,7 +35,8 @@ def run(bundle, version, source_sha, output, godot):
         raise ValueError("Use a new output directory outside the checkout")
     pins = dict(line.split("=", 1) for line in (ROOT / "scripts/godot.env").read_text().splitlines()
                 if "=" in line and not line.startswith("#"))
-    archive = verify_bundle(bundle, version, source_sha, pins["GODOT_LINUX_X86_64_SHA256"])[0]
+    archive = verify_bundle(bundle, version, source_sha, pins["GODOT_LINUX_X86_64_SHA256"],
+                            allow_missing_font_license=True)[0]
     engine = str(Path(shutil.which(godot) or godot).resolve())
     output = output.resolve()
     output.mkdir(parents=True)

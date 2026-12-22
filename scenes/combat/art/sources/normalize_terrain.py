@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from PIL import Image
+import draw_rock_wall
 from pixel_rules import apply_palette, clean_orphans, majority_resample, outline
 
 
@@ -112,6 +113,9 @@ def main() -> None:
     props = args.destination / "props"
     props.mkdir(parents=True, exist_ok=True)
     for item in manifest["props"]:
+        if item.get("drawn_by") == "draw_rock_wall.py":
+            draw_rock_wall.main(args.destination)
+            continue
         frame = apply_dark_tone(resample_prop(args.source / item["source_path"], item["frame_size"], rules),
                                 dark_tone["props"])
         apply_palette(frame, palette)

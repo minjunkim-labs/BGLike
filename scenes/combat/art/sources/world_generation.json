@@ -99,19 +99,27 @@
     },
     {
       "id": "rock_wall",
-      "generator": {
-        "tool": "Antigravity (image-generator)",
-        "mode": "built-in subagent",
-        "date": "2026-12-08",
-        "model": "Nano Banana Pro (gemini-3.1-flash-image)",
-        "watermark": "invisible SynthID watermark"
-      },
-      "subject": "one upright angular slab-shaped stone barrier wall erupting straight out of cracked earth at its base, tall flat-faced cut stone pillar clearly more angular and vertical than a natural rolling boulder; occupies ONE 32x16 isometric tile",
-      "frame_size": "32x32",
-      "prompt": "Create ONE original production pixel-art environment sprite on a clean solid pure white (#FFFFFF) background: one upright angular slab-shaped stone barrier wall erupting straight out of cracked dark earth at its base, tall flat-faced stone barrier clearly more angular and vertical than a natural rolling boulder, occupies ONE 32x16 isometric tile. Entire object visible with generous pure-white margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 32x32-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
-      "source_path": "terrain/rock_wall.png",
-      "generation_file": "stone_wall_barrier_prop_v2_1796748121032.jpg",
-      "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), enclosed white-hole removal (RGB >= 240), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 150, max-min <= 35) before normalize_terrain.py."
+      "drawn_by": "draw_rock_wall.py",
+      "date": "2026-12-22",
+      "mode": "pixels placed by code; no generative model, no input image",
+      "subject": "one thick square stone pillar with a broken top and chipped corners that fills its tile, two clearly different side faces (left lit, right dark), pushed up through broken earth with loose stones; occupies ONE 32x16 isometric tile",
+      "frame_size": "32x40",
+      "command": "python3 scenes/combat/art/sources/draw_rock_wall.py",
+      "previous": {
+        "generator": {
+          "tool": "Antigravity (image-generator)",
+          "mode": "built-in subagent",
+          "date": "2026-12-08",
+          "model": "Nano Banana Pro (gemini-3.1-flash-image)",
+          "watermark": "invisible SynthID watermark"
+        },
+        "subject": "one upright angular slab-shaped stone barrier wall erupting straight out of cracked earth at its base, tall flat-faced cut stone pillar clearly more angular and vertical than a natural rolling boulder; occupies ONE 32x16 isometric tile",
+        "frame_size": "32x32",
+        "prompt": "Create ONE original production pixel-art environment sprite on a clean solid pure white (#FFFFFF) background: one upright angular slab-shaped stone barrier wall erupting straight out of cracked dark earth at its base, tall flat-faced stone barrier clearly more angular and vertical than a natural rolling boulder, occupies ONE 32x16 isometric tile. Entire object visible with generous pure-white margin, no cut-off edges. Tactical JRPG 3/4 isometric view, 2:1 diamond ground projection, left face softly lit and right face darker, light from upper left. Match the references only for warm pixel-art palette and deliberate large square pixel clusters, no character or terrain copying. Design for actual normalization into a 32x32-pixel transparent game frame. Strong readable silhouette at native size, hand-placed chunky pixel details, clean dark outlines, no anti-aliasing, no smooth painting, no glow. One object only centered in the image, no separate objects, no ground plane, no cast shadow outside the object, no scenery, no text, no labels, no grid, no UI. Original game asset, not concept illustration.",
+        "source_path": "terrain/rock_wall.png",
+        "generation_file": "stone_wall_barrier_prop_v2_1796748121032.jpg",
+        "background_removal": "generate_image outputs opaque JPEG on #FFFFFF; converted to RGBA PNG with Pillow border flood-fill (RGB >= 230), enclosed white-hole removal (RGB >= 240), and 2-pass neutral-gray JPEG fringe cleanup adjacent to alpha=0 (min(RGB) >= 150, max-min <= 35) before normalize_terrain.py."
+      }
     }
   ],
   "normalization": {

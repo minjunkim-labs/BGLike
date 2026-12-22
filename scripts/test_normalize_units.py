@@ -31,9 +31,9 @@ UNIT_MAX_CONTENT = {
     "scrap_robot_3000": (55, 56),
 }
 OUTLINE = (9, 11, 14)
-FEET_ROWS = 3  # expand_unit_base.FEET_ROWS
-MAX_LUNGE = 3  # expand_unit_base.py default; larger lunges need a drawn strike frame
-MAX_EDGE_PUSH = 3  # #1014 barbarian and scrap robots 2000 and 3000: their weapons push the feet 3 px in
+FEET_ROWS = 6  # expand_unit_base.FEET_ROWS
+EDGE_PUSH = {"fog_spider": 1}  # its attack leg would leave the canvas (expand_unit_base.right_frames)
+MAX_BODY_SHIFT = {"idle": 1, "move": 2, "attack": 6}  # px the mass centre may leave idle/000: breath, step, lunge
 RIM_COLOR = (226, 208, 160)
 RIM_UNITS = {"spiderling", "mother_spider", "fog_spider"}
 FRAME_PATHS = {
@@ -60,7 +60,12 @@ class NormalizeUnitsTest(unittest.TestCase):
         cls.unit_ids = [unit["id"] for unit in manifest["units"]]
         cls.base_units = {unit["id"] for unit in manifest["units"] if unit.get("frames_from") == "base"}
         # Drawn move/attack frames placed with --keep-x keep their columns, so the feet follow the drawing.
-        cls.keep_x_units = {unit["id"] for unit in manifest["units"] if "--keep-x" in unit.get("base", {}).get("frames", "")}
+        cls.keep_x_units = {}
+        for unit in manifest["units"]:
+            command = unit.get("base", {}).get("frames", "")
+            if "--keep-x" in command:
+                moved = re.search(r"--drawn-dx (-?\d+)", command)
+                cls.keep_x_units[unit["id"]] = int(moved.group(1)) if moved else 0
         cls.frames = {}
         for unit_id in cls.unit_ids:
             if not re.fullmatch(r"[a-z0-9_]+", unit_id):
@@ -75,6 +80,21 @@ class NormalizeUnitsTest(unittest.TestCase):
         self.assertEqual(len(self.frames), 12)
         for unit_id, paths in self.frames.items():
             self.assertEqual({path.relative_to(UNITS / unit_id) for path in paths}, FRAME_PATHS, unit_id)
+
+    def test_body_keeps_its_place_in_every_frame(self) -> None:
+        """Frames placed one by one on their own lowest foot made the walking warrior and archer sway up to 8 px."""
+        def middle(path: Path) -> float:
+            _, _, rows = read_rgba_png(path, expected_size=CANVAS)
+            xs = [x + 0.5 for row in rows for x, pixel in enumerate(row) if pixel[3]]
+            return sum(xs) / len(xs)
+
+        for unit_id in self.unit_ids:
+            for direction in ("left", "right"):
+                idle = middle(UNITS / unit_id / "idle" / direction / "000.png")
+                for state, limit in MAX_BODY_SHIFT.items():
+                    for index in range(2):
+                        path = UNITS / unit_id / state / direction / f"{index:03}.png"
+                        self.assertLessEqual(abs(middle(path) - idle), limit, str(path.relative_to(UNITS)))
 
     def test_frames_follow_canvas_palette_and_outline_rules(self) -> None:
         self.assertEqual(tuple(self.normalization["canvas"]), CANVAS)
@@ -103,22 +123,21 @@ class NormalizeUnitsTest(unittest.TestCase):
                 state = path.parent.parent.name
                 if unit_id in self.keep_x_units and state in ("move", "attack"):
                     index = int(path.stem)
+                    drawn_dx = self.keep_x_units[unit_id] + EDGE_PUSH.get(unit_id, 0)
                     source = SOURCES / "units" / f"{unit_id}-{state}{index}.png"
                     _, _, source_rows = read_rgba_png(source, expected_size=CANVAS)
                     source_xs = [x for row in source_rows for x, pixel in enumerate(row) if pixel[3] >= 128]
-                    left, right = min(source_xs), max(source_xs)
+                    left, right = min(source_xs) + drawn_dx, max(source_xs) + drawn_dx
                     if path.parent.name == "left":
                         left, right = CANVAS[0] - 1 - right, CANVAS[0] - 1 - left
                     self.assertEqual((min(xs), max(xs)), (left, right), f"drawn columns kept: {name}")
                 elif unit_id in self.base_units:
                     # expand_unit_base.py puts the feet, not the bounds, on the pivot (#1016); capes and weapons
                     # stick out to one side. The strike frame moves the whole body forward by its lunge.
-                    feet = [x for x, y in opaque if y >= PIVOT[1] - FEET_ROWS]
+                    # Both feet count, not only the lower front foot. Spiders have legs on every side.
+                    feet = xs if unit_id in RIM_UNITS else [x for x, y in opaque if y >= PIVOT[1] - FEET_ROWS]
                     center = (min(feet) + max(feet) + 1) / 2
-                    lunge = MAX_LUNGE if path.parent.parent.name == "attack" and path.name == "001.png" else 0
-                    # A weapon at the canvas edge pushes the feet off the pivot (expand_unit_base.place_on_pivot).
-                    push = MAX_EDGE_PUSH if min(xs) == 0 or max(xs) == CANVAS[0] - 1 else 0
-                    self.assertLessEqual(abs(center - PIVOT[0]), 1 + lunge + push, f"feet center: {name}")
+                    self.assertLessEqual(abs(center - PIVOT[0]), 1, f"feet center: {name}")
                 else:
                     center = (min(xs) + max(xs) + 1) / 2
                     # Odd widths and asymmetric edge cleanup can shift the opaque bounds by one pixel.

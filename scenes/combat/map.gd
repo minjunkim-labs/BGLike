@@ -16,6 +16,8 @@ var _threat_pool: Dictionary[Vector2i, Polygon2D] = {}
 var _blocked_markers: Array[Node2D] = []
 ## `fade_in_front_of`가 비쳐 보이게 한 장식과 그 전 투명도.
 var _faded: Array[Array] = []
+## 솟는 중인 바위벽이 아직 땅에 묻힌 깊이(그림 px).
+var _prop_sinks: Dictionary[CombatGrid.Prop, float] = {}
 var _ground_markers: Array[Node2D] = []
 var _prop_markers: Array[Node2D] = []
 var _loot_markers: Array[Node2D] = []
@@ -29,6 +31,8 @@ var _body_occluded: Dictionary[int, bool] = {}
 var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
+## 갈라진 칸의 구멍 그림. 갈라진 칸이 그대로면 갱신마다 다시 그리지 않는다.
+var _fissure_art: Dictionary[Vector2i, Texture2D] = {}
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
@@ -46,6 +50,14 @@ const ROCK_TILT_TIME: float = 0.07
 const ROCK_SHAKE_TIME: float = 0.035
 ## 유닛이나 눌러야 할 칸을 가리는 장식의 투명도.
 const OCCLUDER_ALPHA: float = 0.32
+## 바위벽은 칸을 꽉 막는 기둥이라, 뒤 유닛이 비칠 때도 막힌 칸으로 읽히게 덜 흐리게 한다.
+const WALL_OCCLUDER_ALPHA: float = 0.6
+## 바위벽이 땅에서 솟는 시간(초)과 처음에 묻힌 깊이(그림 px).
+const WALL_RISE_TIME: float = 0.28
+const WALL_RISE_DEPTH: float = 44.0
+## 바위벽 연출은 96×96 그림이고 칸 표면 중앙이 (48, 68)이다. 그림은 draw_rock_wall_effects.py가 찍는다.
+const WALL_EFFECT_OFFSET: Vector2 = Vector2(48, 48) - Vector2(48, 68)
+const WALL_RISE_SHADER: Shader = preload("res://scenes/combat/art/rock_wall_rise.gdshader")
 ## 맵 바깥 색(project.godot default_clear_color, #961).
 const OUTER_COLOR: Color = Color("0d0f14")
 ## 발밑 칸 표시의 색·채움 알파와 나타남의 기본 시간(초). 시간은 쓸 때 전체 속도 계수로 늘린다(#516 1절).
@@ -84,6 +96,7 @@ const OPPORTUNITY_WARNING_MARK: Color = Color("ffd29d")
 const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"crate": 4.0,
 	"rock": 4.0,
+	"rock_wall": 8.0,
 	"ruin_wall": 4.0,
 	"tree": 4.0,
 	"cottage": 6.0,
@@ -94,9 +107,9 @@ const WATER_COLUMN: int = 6
 ## 막별 나무 흔들림(#1048): 꼭대기가 움직이는 텍셀 수, 한 번 오가는 시간(초). 3막의 마른 나무는 덜, 더 느리게 흔들린다.
 const TREE_SWAY: Dictionary[int, Vector2] = {1: Vector2(2, 5), 2: Vector2(2, 5), 3: Vector2(1, 7)}
 static var _tree_materials: Dictionary[int, ShaderMaterial] = {}
-const ANTLION_TEXTURE: Texture2D = preload("res://scenes/combat/art/terrain/antlion.png")
-## 갈라진 대지로 생긴 낭떠러지 칸의 심연 색(pixel-art.md #912).
-const FISSURE_COLOR: Color = Color("0d0f14")
+## 앞 칸이 갈라진 대지를 가릴 때 그 위에 비추는 점선의 간격(논리 px)과 알파.
+const HIDDEN_FISSURE_DASH: int = 2
+const HIDDEN_FISSURE_ALPHA: float = 0.9
 
 
 static func art_foot_offset(id: String) -> float:
@@ -315,7 +328,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 				continue
 			var foot: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
 			if _art_contains(marker, foot) or _art_contains(marker, foot + Vector2(0, -10)):
-				marker.modulate.a = OCCLUDER_ALPHA
+				marker.modulate.a = _occluder_alpha(marker)
 				break
 
 
@@ -325,7 +338,13 @@ func fade_in_front_of(cell: Vector2i) -> void:
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		if marker.position.y > map_to_local(cell).y and _art_contains(marker, map_to_surface(cell)):
 			_faded.append([marker, marker.modulate.a])
-			marker.modulate.a = OCCLUDER_ALPHA
+			marker.modulate.a = _occluder_alpha(marker)
+
+
+func _occluder_alpha(marker: Node2D) -> float:
+	# 나무·집 같은 고정 장식에는 prop이 없다.
+	var wall: bool = marker.has_meta("prop") and (marker.get_meta("prop") as CombatGrid.Prop).kind == "rock_wall"
+	return WALL_OCCLUDER_ALPHA if wall else OCCLUDER_ALPHA
 
 
 func restore_faded() -> void:
@@ -333,6 +352,46 @@ func restore_faded() -> void:
 		if is_instance_valid(entry[0]):
 			(entry[0] as Node2D).modulate.a = entry[1]
 	_faded.clear()
+
+
+## 유닛을 cell까지 옮기는 연출을 tween에 더한다. 도착하면 부른 쪽이 place_unit()으로 도착 칸에 맞춘다.
+## 옮기는 동안 깊이 정렬 기준점을 앞 칸에 두고 그림만 옮겨서, 앞 칸의 바닥이 발을 가리지 않게 한다.
+func slide_unit(tween: Tween, unit: CombatUnit, cell: Vector2i, time: float) -> void:
+	var destination: Vector2 = map_to_local(cell)
+	var offset: float = map_to_surface(cell).y - destination.y
+	var depth: float = destination.y
+	if _is_path_open(unit, destination, offset):
+		depth = maxf(unit.position.y, destination.y)
+		unit.floor_offset_y += unit.position.y - depth
+		unit.position.y = depth
+	tween.tween_property(unit, "position", Vector2(destination.x, depth), time)
+	tween.tween_property(unit, "floor_offset_y", destination.y + offset - depth, time)
+
+
+func place_unit(unit: CombatUnit, cell: Vector2i) -> void:
+	unit.position = map_to_local(cell)
+	unit.floor_offset_y = map_to_surface(cell).y - unit.position.y
+
+
+## 두 칸 가운데 뒤 칸에 선 유닛을 앞에서 가리는 높은 칸이나 사물·장식이 없는지. 있으면 옮기는 동안에도 그것이 유닛을 가려야 한다.
+func _is_path_open(unit: CombatUnit, destination: Vector2, offset: float) -> bool:
+	var from: Vector2 = unit.position
+	var back: Vector2 = destination if destination.y < from.y else from
+	var back_offset: float = offset if destination.y < from.y else unit.floor_offset_y
+	var front_y: float = maxf(from.y, destination.y)
+	# 유닛 그림과 칸은 폭이 같아서, 지나는 길에서 가로로 한 칸 폭 안에 있는 것만 겹친다.
+	var reach: Rect2 = Rect2(minf(from.x, destination.x), back.y, absf(from.x - destination.x), front_y - back.y).grow_individual(
+		tile_set.tile_size.x - 1.0, -1.0, tile_set.tile_size.x - 1.0, 1.0)
+	for marker: Node2D in _blocked_markers + _prop_markers:
+		if marker.visible and reach.has_point(marker.position):
+			return false
+	var near: Rect2i = Rect2i(local_to_map(from), Vector2i.ZERO).expand(local_to_map(destination)).grow(1)
+	for y: int in range(near.position.y, near.end.y + 1):
+		for x: int in range(near.position.x, near.end.x + 1):
+			var beside: Vector2 = map_to_local(Vector2i(x, y))
+			if reach.has_point(beside) and map_to_surface(Vector2i(x, y)).y - beside.y < back_offset:
+				return false
+	return true
 
 
 ## 판정 직전의 경로만 표시한다. 호출자가 입력을 잠그고 끝난 뒤 기존 판정을 실행한다.
@@ -368,14 +427,14 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 			# 밀리는 유닛은 바위와 같은 트윈으로 옮긴다. 칸·피해 판정은 연출 뒤 attack_prop이 한다.
 			if step.push and is_instance_valid(step.target):
 				var unit: CombatUnit = step.target
-				var landing: Vector2 = map_to_local(step.push_cell)
 				unit.is_moving = true
 				pushed.append(unit)
-				tween.tween_property(unit, "position", landing, CombatPresentation.duration(ROCK_MOVE_TIME))
-				tween.tween_property(unit, "floor_offset_y", map_to_surface(step.push_cell).y - landing.y, CombatPresentation.duration(ROCK_MOVE_TIME))
+				slide_unit(tween, unit, step.push_cell, CombatPresentation.duration(ROCK_MOVE_TIME))
 			await tween.finished
 			if generation != revision or not can_continue.call():
 				break
+			if step.push and is_instance_valid(step.target):
+				place_unit(step.target, step.push_cell)
 			sprite.skew = 0.0
 			if step.target != null:
 				prop_impact(step.cell, false)
@@ -388,8 +447,7 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 				unit.is_moving = false
 				# 판정 없이 끝난 연출은 유닛을 아직 바뀌지 않은 칸으로 되돌린다.
 				if interrupted:
-					unit.position = map_to_local(unit.cell)
-					unit.floor_offset_y = map_to_surface(unit.cell).y - unit.position.y
+					place_unit(unit, unit.cell)
 	if _animation_marker == marker:
 		_animation_marker = null
 		_animating_prop = null
@@ -398,23 +456,65 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 	marker.free()
 
 
+## 바위벽이 땅에서 솟는 연출(표시용). 판정과 입력은 세운 순간부터 완성된 벽을 쓴다.
+## 표시는 바뀔 때마다 새로 만들어지므로 묻힌 깊이를 prop에 적어 두고 새 표시에도 입힌다. 내구도 막대는 다 솟은 뒤에 그린다.
+func raise_prop(prop: CombatGrid.Prop) -> void:
+	_play_prop_effect(prop.cell, "wall_rise", WALL_EFFECT_OFFSET)
+	_set_prop_sink(WALL_RISE_DEPTH, prop)
+	var tween: Tween = create_tween()
+	tween.tween_method(_set_prop_sink.bind(prop), WALL_RISE_DEPTH, 0.0, CombatPresentation.duration(WALL_RISE_TIME)
+		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _set_prop_sink(sink: float, prop: CombatGrid.Prop) -> void:
+	if sink > 0.0:
+		_prop_sinks[prop] = sink
+	else:
+		_prop_sinks.erase(prop)
+	var marker: Node2D = prop_marker(prop)
+	if marker != null:
+		_apply_prop_sink(marker, prop)
+		marker.queue_redraw()
+
+
+func _apply_prop_sink(marker: Node2D, prop: CombatGrid.Prop) -> void:
+	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+	if not _prop_sinks.has(prop):
+		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+		return
+	var material: ShaderMaterial = sprite.material as ShaderMaterial
+	if material.shader != WALL_RISE_SHADER:
+		material = ShaderMaterial.new()
+		material.shader = WALL_RISE_SHADER
+		sprite.material = material
+	material.set_shader_parameter("sink", roundf(_prop_sinks[prop]))
+
+
 func prop_impact(cell: Vector2i, broken: bool) -> void:
-	var effect: Node2D = Node2D.new()
-	effect.position = map_to_local(cell)
-	effect.z_index = 2
-	var center: Vector2 = map_to_surface(cell) - effect.position
 	# 상자는 나무, 바위·바위벽은 돌 파편(#1047). 부서진 오브젝트도 표시는 아직 남아 있어 종류를 읽는다.
 	var kind: String = "rock"
 	for marker: Node2D in _prop_markers:
 		var prop: CombatGrid.Prop = marker.get_meta("prop", null) as CombatGrid.Prop
 		if prop != null and prop.cell == cell:
 			kind = prop.kind
-	var folder: String = "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"]
+	if kind == "rock_wall" and broken:
+		_play_prop_effect(cell, "wall_break", WALL_EFFECT_OFFSET)
+		return
+	_play_prop_effect(cell, "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"],
+		CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR)
+
+
+## 칸 표면 중앙에서 효과를 한 번 재생한다. offset은 칸 표면 기준점에서 그림 중심까지(그림 px)다.
+func _play_prop_effect(cell: Vector2i, folder: String, offset: Vector2) -> void:
+	var effect: Node2D = Node2D.new()
+	effect.position = map_to_local(cell)
+	effect.z_index = 2
+	var center: Vector2 = map_to_surface(cell) - effect.position
 	var debris: AnimatedSprite2D = AnimatedSprite2D.new()
 	debris.sprite_frames = CombatHitEffects.effect_frames(folder)
 	debris.material = CombatHitEffects.PIXEL_ART
 	debris.scale = Vector2.ONE * CombatHitEffects.EFFECT_SCALE
-	debris.position = center + (CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR) * CombatHitEffects.EFFECT_SCALE
+	debris.position = center + offset * CombatHitEffects.EFFECT_SCALE
 	effect.add_child(debris)
 	add_child(effect)
 	_prop_effects.append(effect)
@@ -641,36 +741,8 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 		marker.free()
 	_ground_markers.clear()
 	var fog_cells: Array[Vector2i] = []
-	# 개미지옥은 칸 전체를 덮는 바닥 그림이라 다른 장판 표식보다 먼저(아래에) 그린다.
-	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind != "antlion":
-			continue
-		var pit: Node2D = Node2D.new()
-		pit.name = "Antlion"
-		pit.position = map_to_local(ground.cell)
-		var sprite: Sprite2D = Sprite2D.new()
-		sprite.texture = ANTLION_TEXTURE
-		sprite.position = map_to_surface(ground.cell) - pit.position
-		# 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
-		sprite.scale = Vector2.ONE * 0.5
-		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
-		pit.add_child(sprite)
-		add_child(pit)
-		_ground_markers.append(pit)
-	# 갈라진 대지 칸은 바닥 타일을 그대로 두고 윗면을 심연 색으로 덮는다. 집중이 끝나면 표식만 사라진다.
-	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind != "fissure":
-			continue
-		var chasm: Polygon2D = Polygon2D.new()
-		chasm.name = "Fissure"
-		chasm.position = map_to_local(ground.cell)
-		var middle: Vector2 = map_to_surface(ground.cell) - chasm.position
-		var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
-		chasm.polygon = PackedVector2Array([middle + Vector2(0, -half.y), middle + Vector2(half.x, 0),
-			middle + Vector2(0, half.y), middle + Vector2(-half.x, 0)])
-		chasm.color = FISSURE_COLOR
-		add_child(chasm)
-		_ground_markers.append(chasm)
+	_show_antlions(grounds)
+	_show_fissures(grounds)
 	for entry: CombatGrounds.Ground in grounds:
 		var ground: CombatGrounds.Ground = entry
 		if ground.kind in ["antlion", "fissure"]:
@@ -703,6 +775,99 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 				marker.draw_circle(center + Vector2(-3 + index * 2, 6), 0.75, color))
 		add_child(marker)
 		_ground_markers.append(marker)
+
+
+## 개미지옥은 칸 전체를 덮는 바닥 그림이다. 시전자마다 3×3 전체가 구덩이 하나로 이어진다.
+func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
+	var pits: Dictionary[CombatUnit, Array] = {}
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "antlion":
+			if not pits.has(ground.source):
+				pits[ground.source] = [] as Array[Vector2i]
+			pits[ground.source].append(ground.cell)
+	for source: CombatUnit in pits:
+		var cells: Array[Vector2i] = pits[source]
+		var center: Vector2i = CombatGroundArt.antlion_center(cells, grid)
+		for cell: Vector2i in cells:
+			var sprite: Sprite2D = _add_ground_sprite("Antlion", cell, CombatGroundArt.ANTLION_PIT)
+			sprite.region_enabled = true
+			sprite.region_filter_clip_enabled = true
+			sprite.region_rect = CombatGroundArt.antlion_region(cell, center)
+			# 바닥 그림이므로 같은 칸의 높이 선·이동·사거리·위협 표시가 그 위에 보이게 맨 아래로 보낸다.
+			move_child(sprite.get_parent(), 0)
+
+
+## 갈라진 대지 칸은 바닥 타일을 그대로 두고 그 위에 구멍을 그린다. 집중이 끝나면 표식만 사라진다.
+func _show_fissures(grounds: Array[CombatGrounds.Ground]) -> void:
+	var cells: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "fissure":
+			cells.append(ground.cell)
+	if cells != _fissure_art.keys():
+		_fissure_art.clear()
+		for cell: Vector2i in cells:
+			_fissure_art[cell] = ImageTexture.create_from_image(CombatGroundArt.fissure_image(cell, cells, grid, art_act))
+	for cell: Vector2i in cells:
+		var sprite: Sprite2D = _add_ground_sprite("Fissure", cell, _fissure_art[cell])
+		sprite.centered = false
+		sprite.position -= Vector2(tile_set.tile_size) / 2.0
+		_outline_hidden_fissure(cell, cells)
+
+
+## 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
+func _add_ground_sprite(marker_name: String, cell: Vector2i, texture: Texture2D) -> Sprite2D:
+	var marker: Node2D = Node2D.new()
+	marker.name = marker_name
+	marker.position = map_to_local(cell)
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.name = "Sprite"
+	sprite.texture = texture
+	sprite.position = map_to_surface(cell) - marker.position
+	sprite.scale = Vector2.ONE * 0.5
+	sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+	marker.add_child(sprite)
+	add_child(marker)
+	_ground_markers.append(marker)
+	return sprite
+
+
+## 앞 칸이 더 높아 구멍을 가리면, 가린 칸 위에 숨은 가장자리를 점선으로 비춘다.
+func _outline_hidden_fissure(cell: Vector2i, cells: Array[Vector2i]) -> void:
+	var dots: Dictionary[Vector2i, Array] = _hidden_fissure_dots(cell, cells)
+	for cover: Vector2i in dots:
+		var marker: Node2D = Node2D.new()
+		marker.name = "FissureOutline"
+		marker.position = map_to_local(cover)
+		marker.draw.connect(func() -> void:
+			for dot: Vector2 in dots[cover]:
+				marker.draw_rect(Rect2((dot - marker.position).floor(), Vector2(1, 0.5)), Color(CombatGroundArt.GLOW_HOT, HIDDEN_FISSURE_ALPHA)))
+		add_child(marker)
+		_ground_markers.append(marker)
+
+
+## 가린 칸 → 그 칸 위에 비출 점(맵 좌표). 갈라진 칸끼리 맞닿은 변은 구멍 안이라 빼고, 점마다 맨 앞에서 가리는 칸 하나에만 둔다.
+func _hidden_fissure_dots(cell: Vector2i, cells: Array[Vector2i]) -> Dictionary[Vector2i, Array]:
+	var covers: Array[Vector2i] = []
+	for offset: Vector2i in [Vector2i(2, 2), Vector2i(2, 1), Vector2i(1, 2), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 1)]:
+		if grid.is_floor(cell + offset) and grid.height_at(cell + offset) > grid.height_at(cell):
+			covers.append(cell + offset)
+	var dots: Dictionary[Vector2i, Array] = {}
+	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+	var center: Vector2 = map_to_surface(cell)
+	var corners: Array[Vector2] = [Vector2(-half.x, 0), Vector2(0, half.y), Vector2(half.x, 0), Vector2(0, -half.y)]
+	var beyond: Array[Vector2i] = [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT]
+	for side: int in range(4):
+		if cell + beyond[side] in cells:
+			continue
+		for step: int in range(int(half.x)):
+			if (step / HIDDEN_FISSURE_DASH) % 2 != 0:
+				continue
+			var point: Vector2 = center + corners[side].lerp(corners[(side + 1) % 4], (step + 0.5) / half.x)
+			for cover: Vector2i in covers:
+				if contains_surface(cover, point) or _contains_sides(cover, point):
+					dots.get_or_add(cover, []).append(point)
+					break
+	return dots
 
 
 ## 상자에서 떨어진 아이템을 칸 위에 종류별 아이콘으로 보인다. 물체가 아니라 판정에 쓰지 않는다 (환경요소 3-4).
@@ -839,10 +1004,14 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 				_art_tops[sprite.texture] = sprite.texture.get_image().get_used_rect().position.y
 			var top: float = sprite.position.y + (_art_tops[sprite.texture] + sprite.offset.y) * 0.5 - 3.0
 			marker.draw.connect(func() -> void:
+				if _prop_sinks.has(prop):
+					return
 				marker.draw_line(Vector2(-6, top), Vector2(6, top), Color("382c21"), 2.0)
 				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
 		add_child(marker)
 		_prop_markers.append(marker)
+		if _prop_sinks.has(prop):
+			_apply_prop_sink(marker, prop)
 		if prop == _animating_prop:
 			marker.hide()
 
@@ -1046,8 +1215,8 @@ func _path_ghost(unit: CombatUnit, surface: Vector2) -> Sprite2D:
 	sprite.texture = unit.current_frame_texture()
 	sprite.material = unit.art_material()
 	sprite.centered = false
-	sprite.offset = Vector2(-32, -56)
-	sprite.scale = Vector2.ONE * 0.5
+	sprite.offset = -CombatUnit.SPRITE_PIVOT
+	sprite.scale = Vector2.ONE * CombatUnit.SPRITE_SCALE
 	sprite.position = surface
 	sprite.modulate = Color(1, 1, 1, PATH_GHOST_ALPHA)
 	return sprite
