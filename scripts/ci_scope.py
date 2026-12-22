@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Skip engine jobs only for known documentation and repository maintenance."""
+"""Skip engine jobs only for known documentation and repository maintenance.
+
+The release export runs only when a file that decides whether the export works has changed."""
 
 import json
 import os
@@ -13,10 +15,21 @@ MAINTENANCE = {
     ".github/repo-baseline.json",
 }
 
+EXPORT_FILES = {
+    "project.godot", "export_presets.cfg", "scripts/build_release.py", "scripts/license_notices.py",
+    "scripts/godot.env", "scripts/godot_environment.sh", "scripts/install_godot.sh",
+    "scripts/install_export_templates.sh", "scripts/ci_scope.py", "scripts/ci_gate.py",
+    ".github/workflows/godot.yml", ".github/workflows/release.yml",
+}
+
 
 def select_game(paths):
     return any(not (path.endswith(".md") or path.startswith("docs/") or path in MAINTENANCE)
                for path in paths)
+
+
+def select_export(paths):
+    return any(path in EXPORT_FILES for path in paths)
 
 
 def base_sha(event):
@@ -36,33 +49,45 @@ def diff_base(event):
     return base
 
 
-def game_required(event):
+def changed_paths(event):
+    """The files the event changed, or None when git cannot tell. Unknown changes select every check."""
     base = diff_base(event)
     if not base:
-        return True
+        return None
     try:
-        paths = subprocess.check_output(
+        return subprocess.check_output(
             ["git", "diff", "--no-renames", "--name-only", base, "HEAD"],
             text=True, stderr=subprocess.DEVNULL,
         ).splitlines()
     except subprocess.CalledProcessError:
-        return True
-    return select_game(paths)
+        return None
+
+
+def game_required(event):
+    paths = changed_paths(event)
+    return paths is None or select_game(paths)
+
+
+def export_required(event):
+    paths = changed_paths(event)
+    return paths is None or select_export(paths)
 
 
 def main():
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    # A dispatch requests an engine check even if its selected commit changed only docs.
-    game = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch" or game_required(event)
+    # A dispatch requests every engine check even if its selected commit changed only docs.
+    dispatched = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+    game = dispatched or game_required(event)
+    export = dispatched or export_required(event)
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-        output.write(f"game={str(game).lower()}\n")
+        output.write(f"game={str(game).lower()}\nexport={str(export).lower()}\n")
     base = diff_base(event)
     if base and subprocess.run(["git", "cat-file", "-e", base], stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL).returncode == 0:
         subprocess.run(["git", "diff", "--check", "--no-renames", base, "HEAD"], check=True)
     else:
         subprocess.run(["git", "show", "--check", "--format=", "--diff-merges=first-parent", "HEAD"], check=True)
-    print("Game checks selected: " + str(game).lower())
+    print(f"Game checks selected: {str(game).lower()}; release export selected: {str(export).lower()}")
 
 
 if __name__ == "__main__":

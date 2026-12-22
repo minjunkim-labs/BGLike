@@ -20,15 +20,27 @@ class CIGateTests(unittest.TestCase):
         accepted = {("success", "success", "true", "success"), ("success", "success", "false", "skipped")}
         for policy, selector, scope, smoke in itertools.product(outcomes, outcomes, scopes, outcomes):
             with self.subTest(policy=policy, selector=selector, scope=scope, smoke=smoke):
-                self.assertEqual(ci_passed(policy, selector, scope, smoke),
+                self.assertEqual(ci_passed(policy, selector, scope, smoke, "false", "skipped"),
                                  (policy, selector, scope, smoke) in accepted)
+
+    def test_export_must_match_the_selected_scope_too(self):
+        outcomes = ["success", "failure", "cancelled", "skipped", "unknown", "", None]
+        scopes = ["true", "false", "unknown", "", None, True, False]
+        for selected, export in itertools.product(scopes, outcomes):
+            with self.subTest(selected=selected, export=export):
+                self.assertEqual(ci_passed("success", "success", "true", "success", selected, export),
+                                 (selected, export) in {("true", "success"), ("false", "skipped")})
 
     def test_cli_exit_status_handles_success_failure_and_missing_results(self):
         cases = [
             ({"POLICY_RESULT": "success", "SCOPE_RESULT": "success", "GAME_REQUIRED": "true",
-              "SMOKE_RESULT": "success"}, 0),
+              "SMOKE_RESULT": "success", "EXPORT_REQUIRED": "true", "EXPORT_RESULT": "success"}, 0),
             ({"POLICY_RESULT": "success", "SCOPE_RESULT": "success", "GAME_REQUIRED": "false",
-              "SMOKE_RESULT": "skipped"}, 0),
+              "SMOKE_RESULT": "skipped", "EXPORT_REQUIRED": "false", "EXPORT_RESULT": "skipped"}, 0),
+            ({"POLICY_RESULT": "success", "SCOPE_RESULT": "success", "GAME_REQUIRED": "true",
+              "SMOKE_RESULT": "success", "EXPORT_REQUIRED": "true", "EXPORT_RESULT": "failure"}, 1),
+            ({"POLICY_RESULT": "success", "SCOPE_RESULT": "success", "GAME_REQUIRED": "true",
+              "SMOKE_RESULT": "success"}, 1),
             ({"POLICY_RESULT": "success", "SCOPE_RESULT": "success", "GAME_REQUIRED": "true",
               "SMOKE_RESULT": "cancelled"}, 1),
             ({"POLICY_RESULT": "failure", "SCOPE_RESULT": "success", "GAME_REQUIRED": "false",
@@ -39,7 +51,8 @@ class CIGateTests(unittest.TestCase):
             ({}, 1),
         ]
         env = {key: value for key, value in os.environ.items()
-               if key not in {"POLICY_RESULT", "SCOPE_RESULT", "GAME_REQUIRED", "SMOKE_RESULT"}}
+               if key not in {"POLICY_RESULT", "SCOPE_RESULT", "GAME_REQUIRED", "SMOKE_RESULT",
+                              "EXPORT_REQUIRED", "EXPORT_RESULT"}}
         for inputs, expected in cases:
             with self.subTest(inputs=inputs):
                 result = subprocess.run([sys.executable, "scripts/ci_gate.py"],
