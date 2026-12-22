@@ -1260,8 +1260,10 @@ func _monitor() -> void:
 				var status_pair: String = "%s / %s 상태 아이콘" % [popup.text, unit.get_display_name()]
 				if rect.grow(2).intersects(status_rect) and status_pair not in collisions:
 					collisions.append(status_pair)
-			for panel: String in ["Round", "Progress", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "CombatLog", "EndTurn"]:
+			for panel: String in ["Round", "Progress", "OrderScroll", "UnitDetails/UnitPanel", "UnitDetails/AttackPreview", "Skills", "CombatLog", "EndTurn"]:
 				var control: Control = hud.get_node(panel) as Control
+				if control is Label and (not control.is_visible_in_tree() or (control as Label).text.is_empty()):
+					continue
 				var blocked: String = "%s / HUD %s" % [popup.text, panel]
 				if rect.grow(2).intersects(control.get_global_rect()) and blocked not in collisions:
 					collisions.append(blocked)

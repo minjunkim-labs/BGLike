@@ -39,6 +39,8 @@ func _find_marks() -> Array[Dictionary]:
 	var free: Rect2 = Rect2(MARGIN_SIDE, MARGIN_TOP,
 		view.size.x - MARGIN_SIDE * 2.0, view.size.y - MARGIN_TOP - MARGIN_BOTTOM)
 	var center: Vector2 = free.get_center()
+	var log_panel: Control = hud.get_node("CombatLog") as Control
+	var log_rect: Rect2 = log_panel.get_global_rect() if log_panel.is_visible_in_tree() else Rect2()
 	for unit: CombatUnit in units:
 		if unit.is_ally or unit.hit_points <= 0 or not unit.visible:
 			continue
@@ -51,6 +53,9 @@ func _find_marks() -> Array[Dictionary]:
 		var reach: Vector2 = way.abs() / (free.size / 2.0)
 		var at: Vector2 = (center + way / maxf(maxf(reach.x, reach.y), 0.001)).round()
 		var side: Vector2 = Vector2(signf(way.x), 0) if reach.x > reach.y else Vector2(0, signf(way.y))
+		# 전투 로그와 겹치는 표시는 화살표까지 로그 위로 올린다.
+		if Rect2(at, Vector2.ZERO).grow(BOX / 2.0 + ARROW_GAP + ARROW).intersects(log_rect):
+			at.y = floorf(log_rect.position.y - BOX / 2.0 - ARROW_GAP - ARROW)
 		var merged: bool = false
 		for mark: Dictionary in found:
 			if (mark["at"] as Vector2).distance_to(at) < MERGE:
@@ -63,7 +68,7 @@ func _find_marks() -> Array[Dictionary]:
 
 
 func _behind_hud(point: Vector2) -> bool:
-	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "EndTurn"]:
+	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "CombatLog", "EndTurn"]:
 		var panel: Control = hud.get_node(path) as Control
 		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
 			return true

@@ -485,16 +485,20 @@ func show_nameplate(unit: CombatUnit, text: String, hold: float) -> Label:
 
 
 func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2]) -> Vector2:
+	# 화면이 곧 옮겨 가면 팝업도 맵과 함께 움직인다. 이 콜백이 화면을 바로 옮길 수도 있어 맵 변환보다 먼저 부른다(#1119).
+	var shift: Vector2 = _callbacks.camera_shift.call() if _callbacks.camera_shift.is_valid() else Vector2.ZERO
 	var canvas: Transform2D = get_global_transform_with_canvas()
 	var popup_size: Vector2 = (canvas * Rect2(Vector2.ZERO, popup.size)).size
 	var rise: float = absf(canvas.basis_xform(Vector2(0, -FEEDBACK_RISE)).y)
 	var canvas_scale: float = maxf(absf(canvas.get_scale().x), absf(canvas.get_scale().y))
 	var padding: float = 2.0 * canvas_scale
-	# 화면이 곧 옮겨 가면 팝업도 맵과 함께 움직인다. 가는 길의 HUD 자리를 모두 피하고 도착한 화면 안에도 든다(#1119).
-	var shift: Vector2 = _callbacks.camera_shift.call() if _callbacks.camera_shift.is_valid() else Vector2.ZERO
+	# 떠나는 화면과 도착한 화면 양쪽에 드는 자리를 찾는다. 겹치는 곳이 팝업보다 좁으면 도착한 화면만 본다.
 	var viewport: Rect2 = get_viewport().get_visible_rect()
 	if shift != Vector2.ZERO:
-		viewport = viewport.intersection(Rect2(viewport.position - shift, viewport.size))
+		var arrived: Rect2 = Rect2(viewport.position - shift, viewport.size)
+		var shared: Rect2 = viewport.intersection(arrived)
+		var needed: Vector2 = popup_size + Vector2(padding, rise + padding) * 2.0
+		viewport = shared if shared.size.x >= needed.x and shared.size.y >= needed.y else arrived
 	var origin: Vector2 = canvas * (unit.position + Vector2(-16, unit.floor_offset_y + unit.get_status_label_y() - 5))
 	var first: Vector2 = viewport.position + Vector2(padding, rise + padding)
 	var center: Vector2 = origin.clamp(first, viewport.end - popup_size - Vector2.ONE * padding)

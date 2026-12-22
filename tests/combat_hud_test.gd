@@ -4316,7 +4316,7 @@ func _hidden_rivals(stage_battle: Node2D, label: String) -> int:
 		camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
 		await process_frame
 		await process_frame
-		var panels: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "EndTurn"].map(
+		var panels: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "CombatLog", "EndTurn"].map(
 			func(path: String) -> Control: return stage_hud.get_node(path) as Control)
 		panels = panels.filter(func(panel: Control) -> bool: return panel.is_visible_in_tree())
 		var hidden: Array[CombatUnit] = stage_units.filter(func(unit: CombatUnit) -> bool:
@@ -4330,6 +4330,10 @@ func _hidden_rivals(stage_battle: Node2D, label: String) -> int:
 			marked += mark["count"]
 		_check(marked == hidden.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally).size(),
 			"%s: %s 차례에 가려진 적을 가장자리 표시가 모두 셈: %d" % [label, acting.cell, marked])
+		_check(edge_marks.marks.all(func(mark: Dictionary) -> bool:
+			var box: Rect2 = Rect2(mark["at"], Vector2.ZERO).grow(CombatEdgeMarks.BOX / 2.0)
+			return not panels.any(func(panel: Control) -> bool: return panel.get_global_rect().intersects(box))),
+			"%s: %s 차례의 가장자리 표시가 HUD와 겹치지 않음: %s" % [label, acting.cell, str(edge_marks.marks)])
 	camera.set_process(true)
 	return total
 
@@ -4681,6 +4685,17 @@ func _test_edge_marks() -> void:
 		and edge_marks.marks.all(func(mark: Dictionary) -> bool:
 			return not skills.has_point(mark["at"]) and root.get_visible_rect().has_point(mark["at"])),
 		"스킬 패널 뒤의 적은 패널 위에 아래 화살표로 알림: %s" % str(edge_marks.marks))
+	# 전투 로그 뒤의 적. 로그가 마우스를 막으므로 로그 위로 올려 알린다.
+	camera.reset()
+	var log_rect: Rect2 = (hud.get_node("CombatLog") as Control).get_global_rect()
+	units[2].cell = Vector2i(8, 6)
+	battle.call("_update_turn_ui")
+	camera.pan(_unit_screen_point(units[2]) - log_rect.get_center())
+	await process_frame
+	await process_frame
+	_check(log_rect.has_point(_unit_screen_point(units[2])) and edge_marks.marks.any(func(mark: Dictionary) -> bool:
+		return mark["art"] == units[2].get_art_id() and mark["at"].y < log_rect.position.y - CombatEdgeMarks.BOX / 2.0),
+		"전투 로그 뒤의 적은 로그 위에 알림: %s" % str(edge_marks.marks))
 	units[2].hit_points = 0
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
@@ -5921,7 +5936,7 @@ func _test_presentation_move_time() -> void:
 
 
 ## #744·#1119: 9개 전투에서 어느 유닛의 차례에도 스킬 패널 같은 HUD가 상대편을 가리지 않게 카메라가 옮긴다.
-## 16:10 창에서는 상대편이 모두 보이고, 세로가 짧은 16:9 창에서는 못 담은 적을 가장자리 표시로 알린다.
+## 못 담은 적은 가장자리 표시로 알린다. 세로가 짧은 16:9 창에서 더 많다.
 func _test_skills_panel_clear_of_units() -> void:
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -5942,8 +5957,8 @@ func _test_skills_panel_clear_of_units() -> void:
 			stage_battle.call("_start_stage", true)
 			stage_battle.call("start_battle")
 			hidden += await _hidden_rivals(stage_battle, "%s 스테이지 %d" % [size, stage_index])
-		# 9개 전투의 모든 차례에서 상대편은 모두 136번 센다. 16:9의 7은 3-1처럼 적이 맵 아래 끝에 선 아군 차례다.
-		_check(hidden <= (7 if size.x * 9 == size.y * 16 else 0), "%s: 처음 배치에서 가려진 상대편 수: %d" % [size, hidden])
+		# 9개 전투의 모든 차례에서 상대편은 모두 136번 센다. 남는 수는 적이 맵 아래 끝에 선 아군 차례다.
+		_check(hidden <= (9 if size.x * 9 == size.y * 16 else 2), "%s: 처음 배치에서 가려진 상대편 수: %d" % [size, hidden])
 	root.content_scale_stretch = saved_stretch
 	root.size = Vector2i(1280, 720)
 	(stage_battle.get("sounds") as CombatSounds).stop_all()
