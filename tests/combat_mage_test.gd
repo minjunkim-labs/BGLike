@@ -89,6 +89,7 @@ func _run() -> void:
 	_test_antlion_aim()
 	_test_antlion_preview_note()
 	await _test_antlion_movement()
+	await _test_antlion_enemy_detour()
 	_test_antlion_attack_disadvantage()
 	await _test_mole_feet()
 	await _test_concentration_blocks()
@@ -705,6 +706,21 @@ func _test_antlion_movement() -> void:
 	_check(await h.actions.move_to(walker, Vector2i(3, 6)) and walker.cell == Vector2i(3, 6) and walker.movement_left == 1,
 		"걸어 들어올 때는 이동력이 줄지 않고 판정도 없음")
 	_check(h.actions.move_budget(walker) == 1 and h.actions.can_move(walker, Vector2i(2, 6)), "다음 이동은 남은 1의 절반 올림 1")
+
+
+## 적은 장판을 피해 돌아 걷지만, 개미지옥에서 줄어든 이동력을 넘는 우회로 고른 칸 앞에서 멈추지 않는다.
+func _test_antlion_enemy_detour() -> void:
+	var f: Fixture = _fixture(2)
+	var enemy: CombatUnit = f.units[2]
+	f.units[0].cell = Vector2i(0, 9)
+	f.units[1].cell = Vector2i(9, 9)
+	enemy.cell = Vector2i(2, 5)
+	enemy.movement_left = 6
+	f.actions.grounds.place_antlion(f.units[0], Vector2i(3, 6))
+	f.actions.dice = _dice([10], [10])
+	_check(f.actions.can_move(enemy, Vector2i(5, 5)) and await f.actions.move_to(enemy, Vector2i(5, 5))
+		and enemy.cell == Vector2i(5, 5) and enemy.movement_left == 0,
+		"개미지옥 가장자리의 적은 절반 이동력 안의 길로 고른 칸에 닿음: %s, 남은 이동 %d" % [enemy.cell, enemy.movement_left])
 
 
 ## 개미지옥 칸 위의 유닛은 명중굴림 불리. 상태 호버가 효과를 안내한다.
