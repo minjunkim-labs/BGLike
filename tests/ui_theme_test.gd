@@ -608,7 +608,7 @@ func _check_tooltip_and_result(hud: Control, battle: Node) -> void:
 			await process_frame
 			var texts: Array[Control] = []
 			_collect_text(tooltip, texts)
-			_check(texts.size() == 1, "%s 호버 설명 글자 컨트롤" % size)
+			_check(texts.size() > 1, "%s 스킬 설명 창 글자 컨트롤" % size)
 			for control: Control in texts:
 				var reason: String = _clip_reason(control, _drawn_text_rect(control))
 				_check(reason.is_empty(), "%s 호버 설명: 글자가 잘리지 않음 %s" % [size, reason])

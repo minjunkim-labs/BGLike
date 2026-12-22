@@ -291,7 +291,7 @@ static func ability_text_color(ability: Ability) -> Color:
 	return ABILITY_TEXT_COLORS[ability]
 
 
-## 툴팁·전투 로그 본문의 능력치 판정 표기(예: "힘 d20", "민첩 내성")에 12px 아이콘과 고대비 색을 인라인으로 붙인다(#824).
+## 툴팁·전투 로그 본문의 능력치 판정 표기(예: "힘 d20", "힘 DC 10", "민첩 내성")에 12px 아이콘과 고대비 색을 인라인으로 붙인다(#824).
 static func decorate_abilities(text: String) -> String:
 	if text.is_empty():
 		return text
@@ -300,6 +300,7 @@ static func decorate_abilities(text: String) -> String:
 		var names: String = "|".join(ABILITY_NAMES)
 		var suffixes: String = "|".join([
 			"d\\d+",
+			"DC",
 			TranslationServer.tr("내성"),
 			TranslationServer.tr("굴림"),
 			TranslationServer.tr("가감"),

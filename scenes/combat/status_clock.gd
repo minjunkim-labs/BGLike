@@ -599,7 +599,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 			"id": kind_name,
 			"count": count,
 			"label": burn_label,
-			"tooltip": burn_heading + "\n" + TranslationServer.tr("내 턴 시작마다 중첩당 1d4 피해.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")
+			"tooltip": burn_heading + "\n" + TranslationServer.tr("내 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")
 		}
 	var label: String = "%s%d" % [TranslationServer.tr("독"), count]
 	var heading: String
@@ -612,7 +612,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 		"id": kind_name,
 		"count": count,
 		"label": label,
-		"tooltip": heading + "\n" + TranslationServer.tr("내 턴 시작마다 중첩당 피해 %d.\n턴 시작 건강 내성(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다.") % [CombatActionRules.poison_tick_damage, save_dc]
+		"tooltip": heading + "\n" + TranslationServer.tr("내 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n내 턴이 시작될 때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다.") % [CombatActionRules.poison_tick_damage, save_dc]
 	}
 
 
@@ -636,7 +636,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 		entries.append({
 			"id": "stone_armor",
 			"label": TranslationServer.tr("돌갑옷"),
-			"tooltip": TranslationServer.tr("돌갑옷\nAC +%d.\n이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % CombatActionRules.STONE_ARMOR_BONUS
+			"tooltip": TranslationServer.tr("돌갑옷\nAC가 %d 오릅니다.\n이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % CombatActionRules.STONE_ARMOR_BONUS
 		})
 	if unit.is_stunned:
 		entries.append({
@@ -666,7 +666,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 	if not overload.is_empty():
 		var overload_tip: String = CombatActionRules.overload_text(unit)
 		if overload_tip.is_empty():
-			overload_tip = TranslationServer.tr("과부하\n턴마다 행동 2.\n턴 시작에 자기 피해 %d.") % CombatActionRules.OVERLOAD_SELF_DAMAGE
+			overload_tip = TranslationServer.tr("과부하\n턴마다 행동을 2번 합니다.\n턴이 시작될 때 피해를 %d 받습니다.") % CombatActionRules.OVERLOAD_SELF_DAMAGE
 		entries.append({"label": overload, "tooltip": overload_tip})
 	if unit.is_boss():
 		entries.append({
@@ -720,13 +720,13 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 		entries.append({
 			"id": "distracted",
 			"label": TranslationServer.tr("산만함 %d턴") % unit.distracted_turns,
-			"tooltip": TranslationServer.tr("산만함 %d턴\n내성굴림·명중굴림 불리.\n시전자 턴 시작마다 1턴 줄어듭니다.") % unit.distracted_turns
+			"tooltip": TranslationServer.tr("산만함 %d턴\n내성굴림과 명중굴림이 불리합니다.\n시전자의 턴이 시작될 때마다 1턴 줄어듭니다.") % unit.distracted_turns
 		})
 	if phalanx > 0:
 		var phalanx_detail: String = (
-			TranslationServer.tr("인접한 아군이 있어 AC +%d. 중첩 없음.") % phalanx
+			TranslationServer.tr("인접한 아군이 있어 AC가 %d 오릅니다. 효과는 중첩되지 않습니다.") % phalanx
 			if (CombatActionRules.belongs_to(unit, "phalanx") and not unit.is_stunned)
-			else TranslationServer.tr("인접한 전사 효과로 AC +%d. 중첩 없음.") % phalanx
+			else TranslationServer.tr("인접한 전사 덕분에 AC가 %d 오릅니다. 효과는 중첩되지 않습니다.") % phalanx
 		)
 		entries.append({
 			"label": TranslationServer.tr("팔랑크스 AC +%d") % phalanx,

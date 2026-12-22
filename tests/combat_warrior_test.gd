@@ -323,7 +323,7 @@ func _test_sweep() -> void:
 	_check(CombatActionRules.resource_of("sweep") == CombatUnit.TurnResource.ACTION
 		and CombatActionRules.uses_left(warrior, "sweep") == -1, "행동 자원, 무제한")
 	var details: String = CombatActionRules.details(warrior, "sweep")
-	_check("사거리: 정면 반달 5칸" in details and "피해: 힘 d20 ÷2 올림" in details and "판정: 대상마다 힘 d20" in details,
+	_check("사거리: 정면 반달 5칸" in details and "피해: 힘 d20 ÷2 올림" in details and "명중: 대상마다 힘 d20" in details,
 		"호버에 범위·피해식·판정 " + details)
 	_check(f.actions.sweep_targets(warrior, Vector2i(5, 4)) == [enemy_archer, barbarian], "영향 칸의 적만 시계방향 순서로, 아군은 제외")
 	_check(f.actions.can_sweep(warrior, Vector2i(4, 5)), "빈 칸을 정면으로 골라도 반달 안에 적이 있으면 쓸 수 있음")
@@ -760,7 +760,7 @@ func _test_counter() -> void:
 	_check(f.logs.any(func(line: String) -> bool: return "반격" in line and "피해" in line), "반격 피해 로그: " + str(f.logs))
 	_check(not f.actions.busy, "반격 뒤 입력 잠금 해제")
 	var hover: String = CombatActionRules.details(warrior, "counter")
-	_check("사거리: 인접1칸" in hover and "피해: 민첩 d8+2" in hover and "판정: 없음(반드시 명중)" in hover
+	_check("사거리: 인접 1칸" in hover and "피해: 민첩 d8+2" in hover and "판정: 없음(반드시 명중)" in hover
 		and "명중굴림" in CombatActionRules.effect(warrior, "counter"), "반격 호버: 사거리, 민첩 피해식, 판정 없음: " + hover)
 	# 반격 연출 중 전투를 포기하면 반격 피해를 주지 않고 입력 잠금을 푼다.
 	prompts.clear()

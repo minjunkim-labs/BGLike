@@ -1718,7 +1718,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			feedback.emit(actor, tr("은신"))
 		"aegisal":
 			# 상한 없이 누적한다(궁수 문서). 기본 공격마다 1발을 쓴다.
-			actor.aegisal_left += 2
+			actor.aegisal_left += CombatActionRules.AEGISAL_SHOTS
 			logged.emit(tr("%s 애기살 급조: 애기살 %d발") % [actor.get_display_name(), actor.aegisal_left])
 			feedback.emit(actor, tr("애기살 %d발") % actor.aegisal_left)
 		"disengage":

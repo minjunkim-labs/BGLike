@@ -64,6 +64,8 @@ func _init() -> void:
 	buttons.add_child(start_button)
 	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
 	_tooltip.place = _tooltip_place
+	_tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(skill, null, expanded, room)
 	# 카드 설명은 낮은 띠에 들도록 한 줄로 길게, 스킬 설명은 기본 폭으로 편다.
 	_tooltip.prepare = func(target: Control) -> void:
 		_tooltip.max_width = INF if target.has_meta("kind") else HoverTooltip.MAX_WIDTH
@@ -189,6 +191,7 @@ func _skills_row(definition: Dictionary) -> HBoxContainer:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
 		icon.tooltip_text = _skill_tooltip(action_id)
+		icon.set_meta(HoverTooltip.SKILL_META, action_id)
 		_tooltip.attach(icon)
 		row.add_child(icon)
 		shown += 1

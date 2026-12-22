@@ -224,7 +224,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 - 팔레트: [유닛 팔레트](#유닛-팔레트) 32색(`scenes/combat/art/sources/palettes/unit_palette.hex`)만 쓴다. 알파는 0 또는 255이고 안티앨리어싱이 없다. 팀 색은 쓰지 않는다.
 - 광원과 음영: 빛은 왼쪽 위에서 온다. 재질마다 팔레트 램프의 3~4단계를 매끈한 띠로 칠한다(왼쪽 위 가장자리를 따라 밝은 띠, 오른쪽 아래 가장자리를 따라 어두운 띠). 디더링·체크무늬·외톨이 점은 쓰지 않는다. 작고 옅은 하이라이트는 하나만 둔다.
 - 작게 보이는 아이콘([#1037](https://github.com/minjunkim-labs/BGLike/issues/1037)): 능력치와 전투 수치 아이콘은 0.25배(12 논리px)로 보인다. 원본 1px 선은 이 크기에서 뭉개지므로 윤곽만으로 알아보게 그리고, 안쪽 무늬는 원본 2px 이상으로 몇 개만 둔다. `strength.png`와 `stats/attack.png`를 이 기준으로 다시 그렸다.
-- 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서 아이콘마다 따로 허용한다(`hp`는 초록만, `ac`·`movement`는 하늘색만, `attack`·`range`는 유닛 팔레트만). 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
+- 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서 아이콘마다 따로 허용한다(`hp`는 초록만, `ac`·`movement`는 하늘색만, 나머지는 유닛 팔레트만). 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
 - 검사: 생성기는 저장 전에 `icon_style.check_palette`로 팔레트를 확인한다. `scripts/test_icon_palette.py`는 `scenes/combat/art/icons/`의 다섯 폴더(`skills`, `items`, `passives`, `stats`, `abilities`)에서 모든 불투명 픽셀이 유닛 팔레트 색(위 세 수치 아이콘은 각자의 UI 색 포함)이고 알파가 255인지, 캔버스가 48×48(패시브와 `*_pip`는 32×32)인지, `skills/attack.png`와 `items/sword.png`가 같은 바이트인지 본다.
 
 ## 스킬 아이콘
@@ -290,7 +290,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 ## 능력치 아이콘 (#795)
 
-[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. 유닛 패널 능력치 줄(2열 3줄, `[아이콘] 이름 d20` + 고대비 능력치 색), 주사위 굴림 연출(`CombatDiceRollView`, 주사위 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 5종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
+[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. 유닛 패널 능력치 줄(2열 3줄, `[아이콘] 이름 d20` + 고대비 능력치 색), 주사위 굴림 연출(`CombatDiceRollView`, 주사위 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
 
 `scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다.
 
@@ -298,7 +298,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/icons/abilities
 ```
 
-전투 수치 5종은 같은 규칙으로 `draw_stat_icons.py`가 그리며, `hp`·`ac`·`movement`만 UI 색 예외를 쓴다. 기록 파일은 없고 명령은 아래와 같다.
+전투 수치 8종은 같은 규칙으로 `draw_stat_icons.py`가 그리며, `hp`·`ac`·`movement`만 UI 색 예외를 쓴다. 기록 파일은 없고 명령은 아래와 같다.
 
 ```sh
 python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/icons/stats
@@ -579,7 +579,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 
 화면 UI도 도트 기준을 따른다. 테마 값의 원본은 `scenes/ui_theme.tres`다.
 
-- 글꼴: Galmuri11 하나(`scenes/ui/fonts/Galmuri11.ttf`, OFL-1.1). 테마 기본 크기 11. 11px 격자라 창 배율 2·3에서 정수 배율이 된다. 코드가 실제로 쓰는 크기는 6·8·10·11·13·14·16·22다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 단축키·비용 기호·횟수 배지와 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`, 10은 메인 화면 안내·버전 글자, 캐릭터 선택 화면의 보조 글자, 피해 팝업, 11은 기본과 패시브 칸 첫 글자, 13·16은 주사위 판정 요약(능력치 판정·절대 판정), 14는 창 제목(`Window/font_sizes/title_font_size`), 출처·도움말 소제목, 전투 시작 버튼, 16은 메인·도움말·설정·일시정지·캐릭터 선택·정비 제목, 22는 전투 결과 글자다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
+- 글꼴: Galmuri11 하나(`scenes/ui/fonts/Galmuri11.ttf`, OFL-1.1). 테마 기본 크기 11. 11px 격자라 창 배율 2·3에서 정수 배율이 된다. 코드가 실제로 쓰는 크기는 6·8·10·11·13·14·16·22다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 단축키·비용 기호·횟수 배지와 스킬 설명 창의 키 표시(#1115), 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`, 10은 메인 화면 안내·버전 글자, 캐릭터 선택 화면의 보조 글자, 피해 팝업, 11은 기본과 패시브 칸 첫 글자, 13·16은 주사위 판정 요약(능력치 판정·절대 판정), 14는 창 제목(`Window/font_sizes/title_font_size`), 출처·도움말 소제목, 전투 시작 버튼, 16은 메인·도움말·설정·일시정지·캐릭터 선택·정비 제목과 스킬 설명 창의 이름(#1115), 22는 전투 결과 글자다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
 - UI 색: #911부터 [어두운 석재 팔레트](#ui아트-개편-기준-907909-910911912-지형-반영)를 쓴다. 패널 면 `#161A22`, 슬롯 홈 면 `#171B24`, 강조·포커스 `#E5A952`, 버튼 기본 `#1F2530`·호버 `#2B3444`·눌림 `#12161D`·비활성 `#1B1E26`, 본문 글자 `#F2E9D8`, 보조 글자 `#9AA3B2`, 비활성 글자 `#6E7787`. 본문 글자와 패널 면은 약 14.5:1이다.
 - 9-slice 프레임: 기본 16×16 RGBA 7종(`scenes/ui/art/frames/`의 `panel.png`, `accent_panel.png`, `button.png`, `button_hover.png`, `button_pressed.png`, `button_disabled.png`, `slot_inset.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. #911부터 색을 PNG에 직접 찍는다(`draw_ui_frames.py`). 지금 `modulate_color`는 강조 버튼의 호버(1.1)·눌림(0.85) 밝기와 슬라이더 막대(`slider_track.png`)에만 쓴다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
 - 1배 예외: `StyleBoxTexture`에는 0.5배 축척이 없어 프레임은 텍셀과 논리 px가 1:1이다. 배율 2·3에서 정수로 찍혀 셰이더가 필요 없다. 유닛·지형의 0.5배 규칙(#264)과 다른 예외다.

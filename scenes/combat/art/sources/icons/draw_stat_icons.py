@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw the 5 combat stat icons as 48x48 RGBA PNGs (#824, #1010).
+"""Draw the 8 combat stat icons as 48x48 RGBA PNGs (#824, #1010).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_stat_icons.py <output-directory>
-Writes <output-directory>/{hp,ac,attack,range,movement}.png.
+Writes <output-directory>/{hp,ac,attack,range,movement,damage,time,area}.png.
 
 Drawn with the shared icon kit icon_style.py (Pillow, no generative model, no input image): 1px #090B0E outline plus
 dark inner part lines, upper-left light, 3-4 shades per material from the 32-colour unit palette. The icons show at
@@ -13,7 +13,8 @@ green (HEAL_GREEN: mid #70C76D = CombatUnit.HEAL_COLOR, dark #38843E, light #B2F
 sky face and movement a sky boot, both in the existing UI blue AC_SKY (#2280C4, #5CC8FF, #BAECFF). These UI colours
 are allowed per icon only (UI_COLORS below: hp the green, ac and movement the sky); everything else (outline, steel,
 gold, leather) and the attack and range icons stay in the 32-colour unit palette. Attack is a bold diagonal steel sword
-with a gold hilt and range a gold target with an arrow in it. Team colours 28/29 are not used.
+with a gold hilt and range a gold target with an arrow in it. The skill card adds damage (a red impact star with a
+bright core), time (a gold hourglass) and area (a gold floor tile over a teal one). Team colours 28/29 are not used.
 
 The module level stays standard library only: draw_status_icons.py imports AC_SKY, HEAL_GREEN, OUTLINE and encode_png
 from here, so Pillow is imported only when this script draws.
@@ -186,6 +187,43 @@ def movement(k):
     return k.finish(shade=True)
 
 
+def damage(k):
+    """Red impact star with a bright core. Eight thick points, so it still reads as a hit at 12 logical px."""
+    star = (24, 3, 29, 14, 39, 8, 34, 19, 45, 24, 34, 29, 39, 40, 29, 34, 24, 45, 19, 34, 9, 40, 14, 29, 3, 24, 14, 19, 9, 8, 19, 14)
+    for c, scale in ((0, 1.0), (19, 0.9), (20, 0.8), (8, 0.55), (30, 0.42), (6, 0.24)):
+        k.poly(c, *(round(24 + (v - 24) * scale) for v in star))
+    return k.finish()
+
+
+def time(k):
+    """Gold hourglass with cream sand: two wide caps, two glass bulbs and the sand in both."""
+    k.poly(0, 10, 9, 38, 9, 38, 14, 27, 24, 38, 34, 38, 39, 10, 39, 10, 34, 21, 24, 10, 14)
+    k.poly(5, 13, 10, 35, 10, 35, 13, 24, 23, 13, 13)
+    k.poly(5, 24, 25, 35, 35, 35, 38, 13, 38, 13, 35)
+    k.poly(30, 17, 14, 31, 14, 24, 21)
+    k.poly(8, 24, 14, 31, 14, 24, 21)
+    k.line(30, 24, 21, 24, 32)
+    k.poly(30, 16, 37, 24, 29, 32, 37)
+    k.poly(8, 24, 30, 32, 37, 24, 37)
+    k.line(6, 14, 11, 14, 13)
+    for y in (4, 38):
+        k.d.rectangle((6, y, 41, y + 6), k.colors[0])
+        k.d.rectangle((7, y + 1, 40, y + 5), k.colors[7])
+        k.d.rectangle((7, y + 1, 40, y + 3), k.colors[8])
+        k.line(30, 8, y + 1, 26, y + 1)
+    return k.finish()
+
+
+def area(k):
+    """Two stacked floor tiles: the gold one is the affected cell above the teal ground."""
+    for y, rim, face, light in ((31, 25, 26, 31), (16, 7, 8, 30)):
+        k.poly(0, 3, y, 24, y - 12, 45, y, 45, y + 3, 24, y + 14, 3, y + 3)
+        k.poly(rim, 5, y, 24, y - 10, 43, y, 43, y + 2, 24, y + 12, 5, y + 2)
+        k.poly(face, 5, y, 24, y - 10, 43, y, 24, y + 9)
+        k.poly(light, 11, y - 1, 24, y - 8, 28, y - 6, 15, y + 1)
+    return k.finish()
+
+
 def png_chunk(kind, data):
     body = kind + data
     return struct.pack(">I", len(data)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
@@ -216,6 +254,9 @@ ICONS = {
     "attack": attack,
     "range": range_icon,
     "movement": movement,
+    "damage": damage,
+    "time": time,
+    "area": area,
 }
 
 

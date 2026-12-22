@@ -3,17 +3,20 @@ extends PanelContainer
 ## 마우스 호버와 키보드·컨트롤러 포커스에 대상의 tooltip_text를 0.5초 뒤 띄운다(#226, #248, #274).
 ## 스킬 바와 정비 화면이 같은 모양·시점·크기 규칙을 쓴다. 화면을 채우는 부모 Control 안에 두고, 설명은 부모 밖으로 나가지 않는다.
 ## 설명이 부모보다 크면 먼저 크기를 줄이고(줄바꿈·스크롤) 그다음 부모 안으로 민다(#964).
+## 스킬처럼 글 대신 그림이 섞인 내용(card)을 보일 수 있고, 그 내용은 F·대상 우클릭·컨트롤러 위쪽 버튼으로 펼치고 접는다.
 
 ## 줄 역할별 글자 색(#620). 값은 도트 아트 기준 UI 팔레트다.
 const TITLE_COLOR: Color = Color("ebba84")
 const BODY_COLOR: Color = Color("f5ebdb")
-const DETAIL_COLOR: Color = Color("c5b29f")
 ## 설명 패널의 바깥 최대 폭·높이(#619, #964). 부모 영역이 더 작으면 그 영역까지 줄인다.
 const MAX_WIDTH: float = 240.0
 const MAX_HEIGHT: float = 240.0
 ## 한글 앞뒤에 끼워 어절 가운데서 줄을 나누지 않게 하는 폭 0 글자(U+2060). 한 어절이 한 줄보다 길 때만 그 안에서 나눈다.
 ## 줄마다 마지막 두 어절 사이에도 끼워, 마지막 어절 하나만 다음 줄로 넘어가지 않게 한다("…조건을 / 확인" 대신 "… / 조건을 확인").
 const WORD_JOINER: String = "\u2060"
+
+## 스킬 설명을 card로 보일 대상에 스킬 이름을 담는 메타.
+const SKILL_META: StringName = &"skill"
 
 ## 기본 툴팁 창 대신 이 설명을 쓰는 버튼.
 class HoverButton extends Button:
@@ -32,8 +35,16 @@ var format: Callable = Callable()
 var prepare: Callable = Callable()
 ## 설명 패널의 바깥 최대 폭. prepare에서 대상마다 바꿀 수 있다. 캐릭터 선택의 카드 설명만 넓힌다(#1082).
 var max_width: float = MAX_WIDTH
+## SKILL_META가 있는 대상에 글 대신 보일 내용을 만든다. (스킬 이름, 펼쳤는지, 내용 폭)을 받아 CombatSkillCard를 돌려준다.
+## 글(tooltip_text·format)이 바뀌면 내용도 다시 만들므로, 내용에만 있고 글에는 없는 값을 넣지 않는다.
+var card: Callable = Callable()
+## 내용을 펼쳤는지. 접을 때까지 다른 대상과 다른 화면에서도 이어진다. 저장하지 않는다.
+static var expanded: bool = false
 
 var _owner: Control
+var _card: CombatSkillCard
+var _card_scroll: ScrollContainer = ScrollContainer.new()
+var _shown_expanded: bool = false
 var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
 var _shown_text: String = ""
@@ -57,6 +68,10 @@ func _init() -> void:
 	_label.scroll_active = false
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	add_child(_label)
+	_card_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_card_scroll.hide()
+	add_child(_card_scroll)
 	hide()
 	_timer.one_shot = true
 	_timer.wait_time = 0.5
@@ -104,7 +119,7 @@ func attach(control: Control) -> void:
 		if _owner == control and (visible or not _timer.is_stopped()):
 			return
 		_owner = control
-		_label.get_v_scroll_bar().value = 0.0
+		_scroll_bar().value = 0.0
 		if prepare.is_valid():
 			prepare.call(control)
 		hide()
@@ -124,15 +139,49 @@ func attach(control: Control) -> void:
 ## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
 ## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 휠을 지도 확대·전투 로그 등에 넘긴다.
 func _input(event: InputEvent) -> void:
-	if not visible or not _label.scroll_active or not event is InputEventMouseButton or not event.pressed:
+	if _is_toggle(event) and _toggle_card():
+		get_viewport().set_input_as_handled()
 		return
-	if _owner == null or not Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position):
+	if not visible or not _is_scrolling() or not event is InputEventMouseButton or not event.pressed or not _is_over_owner(event):
 		return
 	var direction: float = {MOUSE_BUTTON_WHEEL_UP: -1.0, MOUSE_BUTTON_WHEEL_DOWN: 1.0}.get(event.button_index, 0.0)
 	if direction != 0.0:
-		var bar: VScrollBar = _label.get_v_scroll_bar()
+		var bar: VScrollBar = _scroll_bar()
 		bar.value += direction * bar.page / 4.0
 		get_viewport().set_input_as_handled()
+
+
+func _is_over_owner(event: InputEventMouse) -> bool:
+	return _owner != null and Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position)
+
+
+func _is_toggle(event: InputEvent) -> bool:
+	if _owner == null or not _owner.has_meta(SKILL_META) or not card.is_valid() or not event.is_pressed() or event.is_echo():
+		return false
+	if event is InputEventKey:
+		return event.physical_keycode == KEY_F
+	if event is InputEventJoypadButton:
+		return event.button_index == JOY_BUTTON_Y
+	return event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and _is_over_owner(event)
+
+
+## 내용을 펼치거나 접는다. 아직 0.5초를 기다리는 중이면 바로 띄운다. 설명을 숨기는 창이 열려 있으면 false다.
+func _toggle_card() -> bool:
+	if hidden_when.call():
+		return false
+	_timer.stop()
+	expanded = not expanded
+	_scroll_bar().value = 0.0
+	_update()
+	return true
+
+
+func _scroll_bar() -> VScrollBar:
+	return _card_scroll.get_v_scroll_bar() if _card != null else _label.get_v_scroll_bar()
+
+
+func _is_scrolling() -> bool:
+	return _card_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED if _card != null else _label.scroll_active
 
 
 ## 어절을 잇는 폭 0 글자를 끼운 BBCode. 태그 안은 그대로 둔다.
@@ -142,6 +191,8 @@ static func join_words(text: String) -> String:
 
 ## 지금 보이는 설명 글. 어절을 잇는 폭 0 글자는 뺀다. bbcode가 참이면 태그를 남긴 글이다.
 func shown_text(bbcode: bool = false) -> String:
+	if _card != null:
+		return _card.shown_text()
 	return (_label.text if bbcode else _label.get_parsed_text()).replace(WORD_JOINER, "")
 
 
@@ -156,11 +207,13 @@ func _update() -> void:
 		hide()
 		return
 	var bounds: Rect2 = get_parent_control().get_global_rect().grow(-4)
-	if text != _shown_text or bounds.size != _shown_room:
+	if text != _shown_text or bounds.size != _shown_room or expanded != _shown_expanded:
 		_shown_text = text
 		_shown_room = bounds.size
-		_label.text = join_words(text)
-		_fit(bounds.size)
+		_shown_expanded = expanded
+		if not _fit_card(bounds.size):
+			_label.text = join_words(text)
+			_fit(bounds.size)
 	size = get_combined_minimum_size()
 	var rect: Rect2 = _owner.get_global_rect()
 	var at: Vector2
@@ -185,6 +238,30 @@ func _text_of(target: Control) -> String:
 	if target.tooltip_text.is_empty():
 		return ""
 	return format.call(target) if format.is_valid() else target.tooltip_text.replace("[", "[lb]")
+
+
+# 대상에 내용(card)이 있으면 글 대신 보이고 true를 돌려준다. 남는 높이를 넘으면 막대 폭만큼 좁혀 다시 만들고 스크롤한다.
+func _fit_card(room: Vector2) -> bool:
+	if _card != null:
+		_card.free()
+		_card = null
+	var available: Vector2 = Vector2(minf(MAX_WIDTH, room.x), minf(MAX_HEIGHT, room.y)) - get_theme_stylebox("panel").get_minimum_size()
+	if card.is_valid() and _owner.has_meta(SKILL_META):
+		_card = card.call(_owner.get_meta(SKILL_META), expanded, available.x)
+	_label.visible = _card == null
+	_card_scroll.visible = _card != null
+	if _card == null:
+		return false
+	_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_card_scroll.custom_minimum_size = Vector2(available.x, 0.0)
+	_card_scroll.add_child(_card)
+	if _card.get_combined_minimum_size().y > available.y:
+		_card.free()
+		_card = card.call(_owner.get_meta(SKILL_META), expanded, available.x - _card_scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+		_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_card_scroll.custom_minimum_size.y = available.y
+		_card_scroll.add_child(_card)
+	return true
 
 
 # 줄바꿈 없는 글 폭이 남는 폭을 넘을 때만 그 폭에서 줄바꿈하고, 그래도 남는 높이를 넘으면 그 높이에서 스크롤한다.
