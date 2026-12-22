@@ -17,6 +17,8 @@ const MAGNIFY_STEP: float = 1.25
 const CENTER_SIZE: Vector2 = Vector2(128, 64)
 ## 턴이 넘어올 때 행동 유닛을 F로 옮기는 게임 시간(초). 전체 속도 계수(`PRESENTATION_SPEED`)를 적용하지 않는다(#516 2절).
 const TURN_FOCUS_TIME: float = 0.4
+## 잠깐 비추기(#1044)가 한 프레임에 줄이는 최대 시간(초).
+const GLANCE_MAX_STEP: float = 0.1
 ## 이동 중 따라잡기: 남은 거리의 비율이 초당 이 값의 지수 감쇠로 줄어든다(게임 시간). 플레이로 조정하는 시작값이다(#516 2절).
 const FOLLOW_RATE: float = 10.0
 ## 남은 화면 거리가 이보다 작으면 목표로 맞추고 멈춘다(논리 px).
@@ -177,6 +179,8 @@ func advance(delta: float) -> void:
 	if _glance_left > 0.0:
 		# 마지막 일격의 느린 화면(Engine.time_scale < 1)에서도 실제 시간으로 옮긴다.
 		var glance_delta: float = delta / Engine.time_scale if Engine.time_scale > 0.0 and Engine.time_scale < 1.0 else delta
+		# 프레임이 튀어도 비추기를 한 번에 건너뛰지 않는다(#799의 슬로우모션 한 프레임 상한과 같은 값).
+		glance_delta = minf(glance_delta, GLANCE_MAX_STEP)
 		_glance_left = maxf(0.0, _glance_left - glance_delta)
 		if _turning:
 			_turn_elapsed += glance_delta

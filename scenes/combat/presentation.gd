@@ -349,6 +349,9 @@ func feedback_popups() -> Array[Label]:
 func clear_feedback() -> void:
 	for popup: Label in feedback_popups():
 		popup.free()
+	var plate: Node = get_node_or_null("Nameplate")
+	if plate != null:
+		plate.free()
 	_phalanx_on.clear()
 	_phalanx_seeded = false
 

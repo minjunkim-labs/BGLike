@@ -514,7 +514,7 @@ func _show_enemy_action() -> void:
 		_enemy_shown = true
 		await get_tree().create_timer(CombatPresentation.duration(ENEMY_PAUSE_TIME), false).timeout
 		# 턴 이동(#516 2절)이 멈춤보다 길면 카메라가 닿을 때까지 더 기다린다. 일시정지 중에는 게임 시간이 멈춘다.
-		while camera.is_turning():
+		while camera.is_turning() or camera.is_glancing():
 			await get_tree().process_frame
 
 
@@ -995,7 +995,7 @@ func _begin_victory_wait(last_enemy: CombatUnit = null) -> void:
 	_sync_time_scale()
 	# 마지막 일격을 카메라가 잠깐 비춘다(#1044). 화면 흔들림을 끈 설정과 이어하기 재실행에서는 하지 않는다.
 	if last_enemy != null and GameSettings.shake_enabled and not _replaying():
-		camera.glance_at(last_enemy, LAST_KILL_SLOWMO_DURATION)
+		camera.glance_at(last_enemy, maxf(0.0, LAST_KILL_SLOWMO_DURATION - CombatCamera.TURN_FOCUS_TIME))
 	var victory_timer: SceneTreeTimer = get_tree().create_timer(
 		CombatHitEffects.down_duration() + VICTORY_DELAY, false)
 	while _last_kill_slowmo and is_inside_tree() and revision == _victory_revision:
@@ -1025,13 +1025,15 @@ func _victory_hop() -> void:
 
 
 ## 보스가 있는 전투를 시작할 때 카메라가 보스를 비추고 지금 쓰는 표시 이름으로 이름표를 잠깐 띄운다(#1044).
-## 표시만 하고 전투 진행은 기다리지 않는다. 이어하기 재실행에서는 하지 않는다.
+## 아군 입력은 막지 않는다. 적이 먼저 행동하면 첫 행동 전 멈춤이 비추기가 끝날 때까지 기다린다. 이어하기 재실행에서는 하지 않는다.
 func _show_boss_intro() -> void:
 	if _replaying():
 		return
 	for unit: CombatUnit in units:
 		if unit.is_boss() and unit.hit_points > 0:
-			camera.glance_at(unit, BOSS_INTRO_HOLD)
+			# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표만 띄운다.
+			if GameSettings.shake_enabled:
+				camera.glance_at(unit, BOSS_INTRO_HOLD)
 			presentation.show_nameplate(unit, unit.get_display_name(), BOSS_INTRO_HOLD)
 			return
 
