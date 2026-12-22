@@ -106,6 +106,8 @@ def mix(seconds, *parts):
     out = np.zeros(samples(seconds))
     for start, x, gain in parts:
         s = samples(start)
+        if s >= len(out):
+            raise ValueError(f"{start}초에 시작하는 소리는 {seconds}초 안에 들어가지 않는다")
         e = min(len(out), s + len(x))
         y = np.array(x[:e - s]) * gain
         k = min(len(y) // 3, samples(0.012))
@@ -244,6 +246,8 @@ def loudness(x):
 def finish(x, level, longest=1.15, release=0.25):
     """조용한 꼬리를 자르고(-62dB) 크게 들리는 정도를 level로 맞춘다. longest초를 넘으면 release초 동안 줄이며 자른다."""
     loud = np.abs(x)
+    if not loud.max() > 0:
+        raise ValueError("빈 소리는 크기를 맞출 수 없다")
     x = x[:np.nonzero(loud > loud.max() * 10 ** (-62 / 20))[0][-1] + 1].copy()
     fade_out = 0.03
     if len(x) > samples(longest):
