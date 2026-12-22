@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scenes/combat/camera.gd" id="18_camera"]
 [ext_resource type="Theme" path="res://scenes/ui_theme.tres" id="20_theme"]
 [ext_resource type="Shader" path="res://scenes/combat/art/vignette.gdshader" id="21_vignette"]
+[ext_resource type="Material" path="res://scenes/combat/art/pixel_art.tres" id="22_pixel_art"]
 
 [sub_resource type="Gradient" id="Gradient_order_fade"]
 colors = PackedColorArray(0.050980393, 0.05882353, 0.078431375, 1, 0.050980393, 0.05882353, 0.078431375, 0)
@@ -242,29 +243,64 @@ color = Color(0.04, 0.06, 0.08, 0.8)
 
 [node name="Panel" type="PanelContainer" parent="UI/TurnHud/Result"]
 layout_mode = 0
-theme_type_variation = &"HudPanel"
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -90.0
-offset_top = -48.0
-offset_right = 90.0
-offset_bottom = 48.0
+offset_left = -100.0
+offset_top = -34.0
+offset_right = 100.0
+offset_bottom = 78.0
 
 [node name="Contents" type="VBoxContainer" parent="UI/TurnHud/Result/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
+theme_override_constants/separation = 4
 
 [node name="Outcome" type="Label" parent="UI/TurnHud/Result/Panel/Contents"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Stage" type="Label" parent="UI/TurnHud/Result/Panel/Contents"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
 horizontal_alignment = 1
 
 [node name="Restart" type="Button" parent="UI/TurnHud/Result/Panel/Contents"]
+custom_minimum_size = Vector2(144, 24)
 layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 10
+theme_type_variation = &"AccentButton"
 text = "재시작"
+
+[node name="Glow" type="TextureRect" parent="UI/TurnHud/Result"]
+material = ExtResource("22_pixel_art")
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -64.0
+offset_top = -92.0
+offset_right = 64.0
+offset_bottom = 0.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Emblem" type="TextureRect" parent="UI/TurnHud/Result"]
+material = ExtResource("22_pixel_art")
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -32.0
+offset_top = -69.0
+offset_right = 32.0
+offset_bottom = -23.0
+mouse_filter = 2
+expand_mode = 1
 
 [node name="DiceRollView" type="Control" parent="UI"]
 layout_mode = 3

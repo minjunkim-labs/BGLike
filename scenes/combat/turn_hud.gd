@@ -151,6 +151,12 @@ const SLOT_BORDER: Color = Color("3a4354")
 const TEXT_PRIMARY: Color = Color("f2e9d8")
 const TEXT_SECONDARY: Color = Color("9aa3b2")
 const TEAM_ENEMY_COLOR: Color = CombatUnit.TEAM_ENEMY_COLOR
+## 결과 창(#1083): 문장 그림·빛·글자 색·테두리를 결과마다 바꾼다. 그림은 `draw_result_art.py`가 찍는다.
+const RESULT_ART: String = "res://scenes/ui/art/result/%s.png"
+const RESULT_COLORS: Dictionary[String, Color] = {
+	"victory": Color("e5a952"), "defeat": Color("be5a64"), "graduated": Color("ffe59a"),
+}
+const RESULT_MARGIN: Vector2 = Vector2(12, 14)
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28
 const SLOT_GAP: int = 2
@@ -431,6 +437,8 @@ func _ready() -> void:
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
 	reaction_dialog.canceled.connect(_finish_reaction.bind(false))
 	_build_reflex_banner()
+	# 결과 창의 어두운 막이 코드로 붙인 배지·안내까지 모두 덮는다(#1083).
+	move_child($Result, -1)
 
 
 ## 상단 좌측: 미니 3막 런 트랙 + 라운드 배지와 클릭 가능한 [T] 위협 토글(#910).
@@ -1186,7 +1194,14 @@ func begin_stage(act: int, stage: int) -> void:
 func show_result(victory: bool, graduated: bool = false, locked: bool = false) -> void:
 	hide_reaction()
 	var complete: bool = victory and graduated
+	var outcome: String = "graduated" if complete else "victory" if victory else "defeat"
 	result_label.text = tr("3막 졸업") if complete else tr("승리") if victory else tr("패배")
+	result_label.add_theme_color_override("font_color", RESULT_COLORS[outcome])
+	($Result/Panel/Contents/Stage as Label).text = progress_label.text
+	($Result/Panel as PanelContainer).add_theme_stylebox_override("panel",
+		UiFrames.box("accent_panel" if victory else "defeat_panel", RESULT_MARGIN.x, RESULT_MARGIN.y))
+	($Result/Emblem as TextureRect).texture = load(RESULT_ART % outcome) as Texture2D
+	($Result/Glow as TextureRect).texture = load(RESULT_ART % (outcome + "_glow")) as Texture2D
 	restart_button.text = tr("타이틀로") if complete else tr("보상 확인") if victory else tr("이 막 다시 시작")
 	$Result.show()
 	restart_button.grab_focus()
