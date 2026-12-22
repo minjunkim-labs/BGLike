@@ -1,0 +1,352 @@
+extends SceneTree
+## 첫 전투 네 단계 안내를 실제 1-1 배치에서 검사한다(#1095).
+
+const MonsterBaseline = preload("res://tests/monster_baseline.gd")
+const ScriptedDice = preload("res://tests/scripted_dice.gd")
+const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
+const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
+const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
+
+var checks: int = 0
+var failures: int = 0
+var _main: Node
+var _battle: Node2D
+var _units: Array[CombatUnit] = []
+var _turns: CombatTurns
+var _actions: CombatActions
+var _hud: CombatTurnHud
+var _tutorial: CombatTutorial
+
+
+func _initialize() -> void:
+	MonsterBaseline.apply()
+	_run.call_deferred()
+
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func _reset_settings() -> void:
+	for file: String in [GameSettings.path, GameSettings.path + ".tmp"]:
+		DirAccess.remove_absolute(file)
+
+
+## 두 직업으로 실제 스테이지를 연다. enemies_first면 적이 먼저 턴을 갖는다.
+func _open(first: CombatUnit.Kind, second: CombatUnit.Kind, stage_index: int = 0, enemies_first: bool = false) -> void:
+	_main = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	_battle = _main.get_node("Battle") as Node2D
+	var kinds: Array[CombatUnit.Kind] = [first, second]
+	_battle.set("party_kinds", kinds)
+	_battle.call("configure_new_run", stage_index)
+	root.add_child(_main)
+	current_scene = _main
+	_battle.set_process(false)
+	await process_frame
+	_turns = _battle.get("turns")
+	_actions = _battle.get("actions")
+	_hud = _battle.get_node("UI/TurnHud") as CombatTurnHud
+	_tutorial = _battle.get("tutorial")
+	_actions.movement_animation = Callable()
+	_actions.attack_animation = Callable()
+	_actions.roll_animation = Callable()
+	_actions.prop_animation = Callable()
+	_units = _battle.get("units")
+	_arrange(enemies_first)
+
+
+func _arrange(enemies_first: bool) -> void:
+	var order: Array[CombatUnit] = []
+	for wants_ally: bool in [not enemies_first, enemies_first]:
+		for unit: CombatUnit in _units:
+			if unit.is_ally == wants_ally:
+				order.append(unit)
+	ScriptedDice.arrange_turns(_turns, _units, order)
+	_battle.call("_update_turn_ui")
+
+
+func _start() -> void:
+	_battle.call("start_battle")
+	await process_frame
+
+
+func _close() -> void:
+	(_battle.get("sounds") as CombatSounds).stop_all()
+	await create_timer(0.05).timeout
+	_main.queue_free()
+	await process_frame
+
+
+func _text() -> String:
+	return _tutorial.overlay.text.text if _tutorial.overlay.panel.visible else ""
+
+
+func _seen(id: String) -> bool:
+	return id in GameSettings.tutorial_seen()
+
+
+## 밝힌 첫 자리를 실제 마우스 입력으로 누른다. 막이나 창이 입력을 가로채면 아무 일도 일어나지 않는다.
+func _press_spot(button: MouseButton) -> void:
+	await process_frame
+	var spots: Array[TutorialOverlay.Spot] = _tutorial.overlay.spots()
+	_check(not spots.is_empty() and spots[0].pressed_here, "누를 곳을 밝힘: " + _tutorial.current_step())
+	if spots.is_empty():
+		return
+	await _click(spots[0].rect.get_center(), button)
+
+
+func _click(point: Vector2, button: MouseButton) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.position = point
+		event.global_position = point
+		root.push_input(event, true)
+	for frame: int in range(3):
+		await process_frame
+	while _actions.busy:
+		await process_frame
+
+
+## 단계를 밝힌 곳만 눌러 끝낸다. 플레이어가 안내만 따라 할 때와 같다.
+func _follow_step() -> void:
+	match _tutorial.current_step():
+		TutorialContent.MOVE:
+			await _press_spot(MOUSE_BUTTON_RIGHT)
+			await _press_spot(MOUSE_BUTTON_RIGHT)
+		TutorialContent.ATTACK:
+			await _press_spot(MOUSE_BUTTON_LEFT)
+			await _press_spot(MOUSE_BUTTON_LEFT)
+		TutorialContent.SKILL:
+			await _press_spot(MOUSE_BUTTON_LEFT)
+			await _press_spot(MOUSE_BUTTON_LEFT)
+			if _tutorial.current_step() == TutorialContent.SKILL:
+				await _press_spot(MOUSE_BUTTON_LEFT)
+		TutorialContent.END_TURN:
+			await _press_spot(MOUSE_BUTTON_LEFT)
+
+
+func _check_layout(label: String) -> void:
+	await process_frame
+	var panel: Rect2 = _tutorial.overlay.panel.get_global_rect()
+	_check(Rect2(0.0, 0.0, 640.0, 360.0).encloses(panel), "%s: 안내 창이 화면 안에 있음 %s" % [label, panel])
+	for obstacle: Control in [_hud.get_node("OrderScroll"), _hud.top_left_badge, _hud.get_node("UnitDetails/UnitPanel")]:
+		_check(not panel.intersects(obstacle.get_global_rect()),
+			"%s: 안내 창이 %s와 겹치지 않음 %s vs %s" % [label, obstacle.name, panel, obstacle.get_global_rect()])
+
+
+func _run() -> void:
+	root.size = Vector2i(640, 360)
+	var saved: Array = [GameSettings.path, GameSave.path, GameSave.autosave]
+	var dir: String = "user://tests/combat_tutorial_%d" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(dir)
+	GameSettings.path = dir + "/settings.cfg"
+	GameSave.path = dir + "/save.bin"
+	GameSave.autosave = true
+
+	await _test_follow_every_step(WARRIOR, MAGE)
+	await _test_follow_every_step(ARCHER, WARRIOR)
+	await _test_follow_every_step(MAGE, ARCHER)
+	await _test_steps_out_of_order()
+	await _test_step_that_cannot_be_done_waits()
+	await _test_skip()
+	await _test_enemy_first()
+	await _test_defeat_resumes()
+	await _test_win_finishes()
+	await _test_continue_resumes()
+	await _test_last_round()
+	await _test_hidden_when_seen_or_later_stage()
+	await _test_autosave_off_does_not_write_settings()
+
+	for file: String in [GameSettings.path, GameSettings.path + ".tmp", GameSave.path, GameSave.path + ".tmp"]:
+		DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(dir)
+	GameSettings.path = saved[0]
+	GameSave.path = saved[1]
+	GameSave.autosave = saved[2]
+	var dice_problems: Array[String] = ScriptedDice.finish()
+	_check(dice_problems.is_empty(), "준비한 주사위 값을 요청대로 모두 굴림 " + str(dice_problems))
+	print("Combat tutorial: %d checks, %d failures" % [checks, failures])
+	quit(0 if failures == 0 else 1)
+
+
+## 밝힌 곳만 눌러 네 단계를 끝까지 간다. 직업마다 공격 거리와 스킬 조작이 다르다.
+func _test_follow_every_step(first: CombatUnit.Kind, second: CombatUnit.Kind) -> void:
+	_reset_settings()
+	await _open(first, second)
+	var who: String = _units[0].get_short_name()
+	_check(_text().is_empty(), who + ": 전투 시작 전에는 안내 숨김")
+	await _start()
+	var crates: int = _actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "crate").size()
+	for step: String in TutorialContent.STEPS:
+		_check(_tutorial.current_step() == step, "%s: %s 단계 차례 (실제 %s)" % [who, step, _tutorial.current_step()])
+		_check(not _seen(step), "%s: 하기 전에는 %s를 끝낸 것으로 적지 않음" % [who, step])
+		await _check_layout("%s %s" % [who, step])
+		if step == TutorialContent.ATTACK:
+			_check(_text() == TutorialContent.CRATE_FIRST, who + ": 이동한 칸에서 나무 상자를 칠 수 있음: " + _text())
+		await _follow_step()
+		_check(_seen(step), "%s: 따라 하면 %s를 끝낸 것으로 적음" % [who, step])
+	_check(_actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "crate").size() < crates
+		or _units[0].action_left == 0, who + ": 나무 상자를 실제로 공격함")
+	_check(_turns.current_unit == _units[1] and _text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % _units[1].get_short_name(),
+		who + ": 다음 아군 턴에 한 줄 안내: " + _text())
+	_check(_tutorial.overlay.spots().is_empty(), who + ": 한 줄 안내는 화면을 어둡게 하지 않음")
+	await _close()
+
+
+## 순서와 다르게 해도 막지 않고, 한 일은 다시 시키지 않는다.
+func _test_steps_out_of_order() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	await _battle.call("_on_action_selected", "holy_veil")
+	_check(_tutorial.overlay.spots().is_empty() and _tutorial.current_step() == TutorialContent.MOVE,
+		"다른 동작을 고르면 어두운 막을 걷음")
+	await _battle.call("_on_action_selected", "holy_veil")
+	_check(_seen(TutorialContent.SKILL) and _tutorial.current_step() == TutorialContent.MOVE,
+		"스킬을 먼저 써도 이동 단계가 그대로 남음")
+	await _follow_step()
+	await _follow_step()
+	_check(_tutorial.current_step() == TutorialContent.END_TURN, "먼저 쓴 스킬 단계는 건너뜀: " + _tutorial.current_step())
+	await _close()
+
+
+## 지금 할 수 없는 단계는 건너뛰고, 할 수 있는 턴에 다시 보인다.
+func _test_step_that_cannot_be_done_waits() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_units[0].action_left = 0
+	await _follow_step()
+	_check(_tutorial.current_step() == TutorialContent.SKILL, "행동이 없으면 공격 단계를 건너뜀: " + _tutorial.current_step())
+	await _follow_step()
+	await _follow_step()
+	_check(_turns.current_unit == _units[1] and not _seen(TutorialContent.ATTACK), "안 한 공격은 끝낸 것으로 적지 않음")
+	# 마법사를 상자 곁에 두면 못 한 공격 단계가 돌아온다.
+	for prop: CombatGrid.Prop in _actions.get_props():
+		if prop.kind == "crate":
+			for offset: Vector2i in [Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN, Vector2i.RIGHT]:
+				if not _actions.grid.is_blocked(prop.cell + offset) and _tutorial.current_step().is_empty():
+					_units[1].cell = prop.cell + offset
+					_battle.call("_update_turn_ui")
+	_check(_tutorial.current_step() == TutorialContent.ATTACK, "할 수 있는 턴에 공격 단계가 다시 나옴: " + _tutorial.current_step())
+	await _close()
+
+
+func _test_skip() -> void:
+	_reset_settings()
+	await _open(ARCHER, MAGE)
+	await _start()
+	await process_frame
+	await _click(_tutorial.overlay.skip_button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "건너뛰기를 누르면 안내와 막이 사라짐")
+	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
+		_check(_seen(id), "건너뛰면 다시 나오지 않음: " + id)
+	_battle.call("_end_turn")
+	await process_frame
+	_check(_turns.current_unit == _units[1] and _text().is_empty(), "건너뛴 뒤 다음 아군 턴에도 안내 없음")
+	await _close()
+
+
+func _test_enemy_first() -> void:
+	_reset_settings()
+	await _open(WARRIOR, ARCHER, 0, true)
+	await _start()
+	_check(not _turns.current_unit.is_ally and _text().is_empty(), "적이 먼저면 적 턴에는 안내 숨김")
+	while not _turns.current_unit.is_ally:
+		_turns.end_turn()
+	await process_frame
+	_check(_tutorial.current_step() == TutorialContent.MOVE and not _tutorial.overlay.spots().is_empty(),
+		"첫 아군 턴에 이동 단계부터 시작")
+	await _close()
+
+
+## 지면 끝낸 단계는 그대로 두고 못 끝낸 단계부터 다시 보인다.
+func _test_defeat_resumes() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	await _follow_step()
+	_battle.call("_give_up")
+	await process_frame
+	_check(_text().is_empty() and not _seen(TutorialContent.ATTACK), "포기하면 안내를 숨기고 남은 단계는 그대로 둠")
+	await _close()
+	await _open(ARCHER, MAGE)
+	await _start()
+	_check(_tutorial.current_step() not in ["", TutorialContent.MOVE], "다시 하면 이동 다음 단계부터: " + _tutorial.current_step())
+	await _close()
+
+
+func _test_win_finishes() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	for unit: CombatUnit in _units:
+		if not unit.is_ally:
+			unit.hit_points = 0
+	_actions.changed.emit()
+	await process_frame
+	_check(_actions.is_victory(), "1-1 승리 준비")
+	for step: String in TutorialContent.STEPS:
+		_check(_seen(step), "1-1을 이기면 남은 단계도 끝남: " + step)
+	await _close()
+
+
+func _test_continue_resumes() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	await _follow_step()
+	var state: Dictionary = _battle.call("combat_state")
+	await _close()
+	await _open(WARRIOR, MAGE)
+	_check(_battle.call("restore_combat", state), "이동한 뒤의 저장을 복원")
+	await process_frame
+	_check(_tutorial.current_step() == TutorialContent.ATTACK, "이어하면 다음 단계부터: " + _tutorial.current_step())
+	await _close()
+
+
+func _test_last_round() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_turns.round_number = TutorialContent.LAST_ROUND
+	_battle.call("_update_turn_ui")
+	_check(_tutorial.current_step() == TutorialContent.MOVE, "%d라운드까지는 못 끝낸 단계를 보임" % TutorialContent.LAST_ROUND)
+	_turns.round_number = TutorialContent.LAST_ROUND + 1
+	_battle.call("_update_turn_ui")
+	_check(_tutorial.current_step().is_empty(), "그 뒤 라운드에는 단계를 보이지 않음")
+	await _close()
+
+
+func _test_hidden_when_seen_or_later_stage() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE, 1)
+	await _start()
+	_check(_text().is_empty(), "1-2에서는 단계를 보이지 않음")
+	_battle.call("_end_turn")
+	await process_frame
+	_check(_text().is_empty() and GameSettings.tutorial_seen().is_empty(), "1-2에서 턴을 끝내도 단계를 끝낸 것으로 적지 않음")
+	await _close()
+	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
+		GameSettings.mark_tutorial_seen(id)
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_check(_text().is_empty(), "이미 본 사람에게는 1-1에서도 보이지 않음")
+	await _close()
+
+
+func _test_autosave_off_does_not_write_settings() -> void:
+	_reset_settings()
+	GameSave.autosave = false
+	await _open(WARRIOR, MAGE)
+	await _start()
+	await _follow_step()
+	_check(_tutorial.current_step() == TutorialContent.ATTACK, "자동 저장이 꺼져도 안내는 진행됨")
+	_check(not FileAccess.file_exists(GameSettings.path), "자동 저장이 꺼지면 설정 파일을 만들지 않음")
+	await _close()
+	GameSave.autosave = true

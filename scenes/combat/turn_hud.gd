@@ -239,9 +239,6 @@ var stand_button: Button = Button.new()
 var top_left_badge: PanelContainer = PanelContainer.new()
 var run_track_label: Label = Label.new()
 var threat_button: Button = Button.new()
-## 상단 중앙 턴 순서 아래의 꺼진 온보딩 힌트 슬롯(#900 대기 훅).
-var onboarding_hint: PanelContainer = PanelContainer.new()
-var onboarding_hint_label: Label = Label.new()
 ## 상단 우측 축소 유닛 카드의 초상·능력치 펼침 버튼·상세 블록(#910).
 var unit_portrait: TextureRect = TextureRect.new()
 var stats_toggle_button: Button = Button.new()
@@ -292,6 +289,11 @@ static func dock_body_width(group_counts: Array[int]) -> int:
 		width += count * SLOT_SIZE + maxi(count - 1, 0) * SLOT_GAP
 		non_empty += 1
 	return width
+
+
+## 스킬 바에서 action을 고르는 버튼. 자리 번호가 아니라 동작 이름으로 찾는다.
+func action_button(action: String) -> Button:
+	return _actions[action]
 
 
 func is_reaction_open() -> bool:
@@ -373,7 +375,6 @@ func _ready() -> void:
 	progress_label.visible = false
 	_build_top_left_badge()
 	_configure_order_strip()
-	_build_onboarding_hint()
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
@@ -512,36 +513,6 @@ func _order_strip_width(limit: float) -> float:
 			edge = end + style.get_margin(SIDE_RIGHT)
 			x = end + box.get_theme_constant("separation")
 	return limit
-
-
-## 상단 중앙 턴 순서 아래의 비차단 1줄 온보딩 힌트(#900).
-func _build_onboarding_hint() -> void:
-	onboarding_hint.name = "OnboardingHint"
-	onboarding_hint.theme_type_variation = &"HudPanel"
-	onboarding_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	onboarding_hint.offset_left = -138.0
-	onboarding_hint.offset_right = 114.0
-	onboarding_hint.offset_top = 54.0
-	onboarding_hint.offset_bottom = 72.0
-	onboarding_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	onboarding_hint.visible = false
-	onboarding_hint.focus_mode = Control.FOCUS_NONE
-	onboarding_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	onboarding_hint_label.name = "HintLabel"
-	onboarding_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	onboarding_hint_label.focus_mode = Control.FOCUS_NONE
-	onboarding_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	onboarding_hint_label.add_theme_color_override("font_color", TEXT_SECONDARY)
-	onboarding_hint.add_child(onboarding_hint_label)
-	add_child(onboarding_hint)
-
-
-## 비차단 1줄 온보딩 힌트를 표시하거나 빈 문자열로 숨긴다(#900).
-func set_onboarding_hint(text: String) -> void:
-	onboarding_hint_label.text = text
-	onboarding_hint.visible = not text.is_empty()
-	if onboarding_hint.visible:
-		onboarding_hint.reset_size()
 
 
 ## 상단 우측: 축소 유닛 카드(초상·이름·HP 바·AC·이동력 + 능력치 ▾ 펼침, #910).

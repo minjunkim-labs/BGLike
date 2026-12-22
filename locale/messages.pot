@@ -43,6 +43,9 @@
 # res://scenes/combat/turn_hud.gd
 # res://scenes/combat/turn_order_scroll.gd
 # res://scenes/combat/turns.gd
+# res://scenes/combat/tutorial.gd
+# res://scenes/combat/tutorial_content.gd
+# res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
 # res://scenes/combat/unit.tscn
 # res://scenes/combat/unit_definitions.gd
@@ -74,7 +77,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8-bit\n"
 
 #: scenes/combat/action_rules.gd:28
-#: scenes/combat/turn_hud.gd:1142
+#: scenes/combat/turn_hud.gd:1113
+#: scenes/combat/tutorial_content.gd:30
 msgid "공격"
 msgstr ""
 
@@ -150,7 +154,7 @@ msgid "점프"
 msgstr ""
 
 #: scenes/combat/action_rules.gd:34
-#: scenes/combat/turn_hud.gd:1142
+#: scenes/combat/turn_hud.gd:1113
 msgid "반격"
 msgstr ""
 
@@ -505,323 +509,323 @@ msgstr ""
 msgid "꺼짐"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:493
+#: scenes/combat/action_rules.gd:506
 msgid "행동 1"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:493
-#: scenes/combat/action_rules.gd:495
+#: scenes/combat/action_rules.gd:506
+#: scenes/combat/action_rules.gd:508
 msgid "보조 행동 1"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:493
+#: scenes/combat/action_rules.gd:506
 msgid "반응 1"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:496
+#: scenes/combat/action_rules.gd:509
 msgid "이동력 1"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:497
+#: scenes/combat/action_rules.gd:510
 msgid "이동력(칸 수와 오르는 높이)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:499
+#: scenes/combat/action_rules.gd:512
 msgid "비용: %s + %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:505
+#: scenes/combat/action_rules.gd:518
 msgid "마법 슬롯 1 · 막당 %d칸 · %d칸 남음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:508
+#: scenes/combat/action_rules.gd:521
 msgid "막당 %d회 · %d회 남음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:515
+#: scenes/combat/action_rules.gd:528
 msgid "전투마다 %d회 · %d회 남음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:557
+#: scenes/combat/action_rules.gd:570
 msgid "사거리: 정면 반달 5칸"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:559
+#: scenes/combat/action_rules.gd:572
 msgid "사거리: 상하좌우 한 방향의 세 줄 띠"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:561
+#: scenes/combat/action_rules.gd:574
 msgid "사거리: 1~2칸"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:563
+#: scenes/combat/action_rules.gd:576
 msgid "사거리: 자신, 이동 상하좌우 1칸"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:565
+#: scenes/combat/action_rules.gd:578
 msgid "사거리: 모든 아군"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:567
+#: scenes/combat/action_rules.gd:580
 msgid "사거리: 반경 2칸(비인접 적)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:569
+#: scenes/combat/action_rules.gd:582
 msgid "사거리: 1~4칸, 높이 차 1 이하"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:571
+#: scenes/combat/action_rules.gd:584
 msgid "사거리: 내 바위벽, 거리 제한 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:573
+#: scenes/combat/action_rules.gd:586
 msgid "사거리: 아군(본인 포함), 거리 제한 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:575
+#: scenes/combat/action_rules.gd:588
 msgid "사거리: 아군 0~4칸(본인 포함), 높이 차 1 이하"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:577
+#: scenes/combat/action_rules.gd:590
 msgid "사거리: %d~%d칸 곡사, 범위 3×3"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:579
+#: scenes/combat/action_rules.gd:592
 msgid "사거리: %d~%d칸 곡사, 일직선 3칸"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:583
-#: scenes/combat/action_rules.gd:585
+#: scenes/combat/action_rules.gd:596
+#: scenes/combat/action_rules.gd:598
 msgid "사거리: 인접1칸"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:583
+#: scenes/combat/action_rules.gd:596
 msgid "사거리: 1~%d칸"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:588
+#: scenes/combat/action_rules.gd:601
 msgid "사거리: %d~%d칸"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:592
+#: scenes/combat/action_rules.gd:605
 msgid "사거리: 0~%d칸 곡사, 반경 1"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:593
+#: scenes/combat/action_rules.gd:606
 msgid "사거리: 1~%d칸 곡사"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:595
+#: scenes/combat/action_rules.gd:608
 msgid "사거리: 자신"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:604
-#: scenes/combat/action_rules.gd:626
+#: scenes/combat/action_rules.gd:617
+#: scenes/combat/action_rules.gd:639
 msgid "%s %+d 대 AC"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:609
-#: scenes/combat/action_rules.gd:621
+#: scenes/combat/action_rules.gd:622
+#: scenes/combat/action_rules.gd:634
 msgid "판정: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:611
+#: scenes/combat/action_rules.gd:624
 msgid "판정: 발마다 %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:614
-#: scenes/combat/action_rules.gd:619
+#: scenes/combat/action_rules.gd:627
+#: scenes/combat/action_rules.gd:632
 msgid "피해: %s ÷2 올림%s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:616
+#: scenes/combat/action_rules.gd:629
 msgid "판정: 대상마다 %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:623
-#: scenes/combat/action_rules.gd:663
+#: scenes/combat/action_rules.gd:636
+#: scenes/combat/action_rules.gd:676
 msgid "피해: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:624
+#: scenes/combat/action_rules.gd:637
 msgid "판정: 없음(반드시 명중)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:628
+#: scenes/combat/action_rules.gd:641
 msgid "판정: %s, 명중하면 1칸 밀침"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:630
+#: scenes/combat/action_rules.gd:643
 msgid "애기살 %d발 남음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:631
-#: scenes/combat/action_rules.gd:636
-#: scenes/combat/action_rules.gd:639
-#: scenes/combat/action_rules.gd:641
-#: scenes/combat/action_rules.gd:646
-#: scenes/combat/action_rules.gd:648
+#: scenes/combat/action_rules.gd:644
+#: scenes/combat/action_rules.gd:649
+#: scenes/combat/action_rules.gd:652
 #: scenes/combat/action_rules.gd:654
-#: scenes/combat/action_rules.gd:657
+#: scenes/combat/action_rules.gd:659
+#: scenes/combat/action_rules.gd:661
+#: scenes/combat/action_rules.gd:667
 #: scenes/combat/action_rules.gd:670
-#: scenes/combat/action_rules.gd:672
-#: scenes/combat/action_rules.gd:675
-#: scenes/combat/action_rules.gd:678
+#: scenes/combat/action_rules.gd:683
+#: scenes/combat/action_rules.gd:685
+#: scenes/combat/action_rules.gd:688
+#: scenes/combat/action_rules.gd:691
 msgid "판정: 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:633
+#: scenes/combat/action_rules.gd:646
 msgid "판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:638
+#: scenes/combat/action_rules.gd:651
 msgid "효과: AC +%d, 대상이 이동하기 전까지"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:641
+#: scenes/combat/action_rules.gd:654
 msgid "효과: 높이 2, 내구도 10, 동시에 2개"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:643
+#: scenes/combat/action_rules.gd:656
 msgid "판정: 없음(명중이 확정된 공격)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:645
+#: scenes/combat/action_rules.gd:658
 msgid "효과: 다음 내 턴 시작까지 지정 불가"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:648
+#: scenes/combat/action_rules.gd:661
 msgid "효과: 기름 장판 십자 5칸, 3턴"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:650
+#: scenes/combat/action_rules.gd:663
 msgid "효과: 개미지옥 3×3, 집중 최대 %d턴"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:651
+#: scenes/combat/action_rules.gd:664
 msgid "판정: 떠나는 유닛의 힘 내성 대 DC %d"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:653
+#: scenes/combat/action_rules.gd:666
 msgid "효과: 걸어서 %d칸 안의 빈 칸으로 이동, 이동력 소모 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:656
+#: scenes/combat/action_rules.gd:669
 msgid "효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:660
+#: scenes/combat/action_rules.gd:673
 msgid "피해: 지능 d%d 눈(명중하면)"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:661
+#: scenes/combat/action_rules.gd:674
 msgid "판정: %s, 속성은 명중과 무관"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:664
+#: scenes/combat/action_rules.gd:677
 msgid "판정: 대상의 민첩 내성 대 DC %d, 성공하면 피해 절반"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:667
+#: scenes/combat/action_rules.gd:680
 msgid "효과: 실패하면 산만함 %d턴, 피해 없음"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:668
+#: scenes/combat/action_rules.gd:681
 msgid "판정: 대상의 의지 내성 대 DC %d"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:670
+#: scenes/combat/action_rules.gd:683
 msgid "회복: 1d10+1"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:672
+#: scenes/combat/action_rules.gd:685
 msgid "회복: 2d4+2"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:674
+#: scenes/combat/action_rules.gd:687
 msgid "방어막: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:677
+#: scenes/combat/action_rules.gd:690
 msgid "명중 보너스: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:680
+#: scenes/combat/action_rules.gd:693
 msgid "판정: 대상의 %s 내성 대 DC %d, 성공하면 피해 절반"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:687
+#: scenes/combat/action_rules.gd:700
 msgid "내성 성공률: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:689
+#: scenes/combat/action_rules.gd:702
 msgid "애기살 %d발: 피해 굴림 2번 중 높은 값"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:702
+#: scenes/combat/action_rules.gd:715
 #: scenes/combat/status_clock.gd:388
 #: scenes/combat/status_clock.gd:628
 msgid "넘어짐"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:704
+#: scenes/combat/action_rules.gd:717
 #: scenes/combat/grid.gd:440
 #: scenes/combat/grid.gd:441
 #: scenes/combat/status_clock.gd:511
 msgid "산만함"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:716
-#: scenes/combat/turn_hud.gd:1442
+#: scenes/combat/action_rules.gd:729
+#: scenes/combat/turn_hud.gd:1413
 msgid "유리"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:717
-#: scenes/combat/turn_hud.gd:1444
+#: scenes/combat/action_rules.gd:730
+#: scenes/combat/turn_hud.gd:1415
 msgid "불리"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:717
-#: scenes/combat/turn_hud.gd:1440
+#: scenes/combat/action_rules.gd:730
+#: scenes/combat/turn_hud.gd:1411
 msgid "일반"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:723
-#: scenes/combat/action_rules.gd:725
+#: scenes/combat/action_rules.gd:736
+#: scenes/combat/action_rules.gd:738
 msgid "%s: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:726
+#: scenes/combat/action_rules.gd:739
 msgid "%s · 유리: %s · 불리: %s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:755
+#: scenes/combat/action_rules.gd:768
 msgid "피해: %s%s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:756
+#: scenes/combat/action_rules.gd:769
 msgid "피해: 명중 %s → 피해 %s%s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:768
+#: scenes/combat/action_rules.gd:781
 msgid "솜씨 d%d 두 번의 합%s"
 msgstr ""
 
-#: scenes/combat/action_rules.gd:774
+#: scenes/combat/action_rules.gd:787
 msgid "인접한 적을 기본 공격합니다."
 msgstr ""
 
-#: scenes/combat/action_rules.gd:774
+#: scenes/combat/action_rules.gd:787
 msgid ""
 "1~%d칸 원거리 공격.\n"
 "옆에 적이 있으면 불리."
 msgstr ""
 
-#: scenes/combat/action_rules.gd:777
+#: scenes/combat/action_rules.gd:790
 msgid "괴력의 사내: 명중하면 대상의 이동을 멈춥니다."
 msgstr ""
 
-#: scenes/combat/action_rules.gd:779
+#: scenes/combat/action_rules.gd:792
 msgid ""
 "칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n"
 "피해 %s, 성공하면 절반.\n"
@@ -878,7 +882,7 @@ msgstr ""
 
 #: scenes/combat/actions.gd:767
 #: scenes/combat/props.gd:406
-#: scenes/combat/selection.gd:653
+#: scenes/combat/selection.gd:678
 msgid "낙하 피해 %d"
 msgstr ""
 
@@ -910,7 +914,7 @@ msgid "물 위에서는 쓸 수 없음"
 msgstr ""
 
 #: scenes/combat/actions.gd:880
-#: scenes/combat/selection.gd:730
+#: scenes/combat/selection.gd:755
 msgid "사거리 0~4칸 안의 아군이 아님"
 msgstr ""
 
@@ -926,8 +930,8 @@ msgstr ""
 
 #: scenes/combat/actions.gd:897
 #: scenes/combat/actions.gd:922
-#: scenes/combat/selection.gd:714
-#: scenes/combat/selection.gd:757
+#: scenes/combat/selection.gd:739
+#: scenes/combat/selection.gd:782
 msgid "사거리 2~4칸 밖"
 msgstr ""
 
@@ -1031,6 +1035,7 @@ msgstr ""
 
 #: scenes/combat/actions.gd:1095
 #: scenes/combat/props.gd:350
+#: scenes/combat/tutorial_content.gd:29
 msgid "이동"
 msgstr ""
 
@@ -1286,8 +1291,8 @@ msgid "사용"
 msgstr ""
 
 #: scenes/combat/actions.gd:2074
-#: scenes/combat/turn_hud.gd:747
-#: scenes/combat/turn_hud.gd:1144
+#: scenes/combat/turn_hud.gd:718
+#: scenes/combat/turn_hud.gd:1115
 msgid "넘기기"
 msgstr ""
 
@@ -1333,29 +1338,18 @@ msgstr ""
 msgid "%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s"
 msgstr ""
 
-#: scenes/combat/battle.gd:1211
-msgid "빈 칸 우클릭: 이동 미리보기 · 한 번 더 우클릭: 이동"
-msgstr ""
-
-#: scenes/combat/battle.gd:1213
-msgid "적 좌클릭: 명중률 확인 · 다시 좌클릭: 공격 (스킬 1~9)"
-msgstr ""
-
-#: scenes/combat/battle.gd:1215
-msgid "[T] 적 위협 범위 보기 · 마치면 [턴 종료] (Esc: 메뉴·도움말)"
-msgstr ""
-
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr ""
 
 #: scenes/combat/battle.tscn
-#: scenes/combat/turn_hud.gd:772
+#: scenes/combat/turn_hud.gd:743
 msgid "전투 시작"
 msgstr ""
 
 #: scenes/combat/battle.tscn
-#: scenes/combat/turn_hud.gd:1271
+#: scenes/combat/turn_hud.gd:1242
+#: scenes/combat/tutorial_content.gd:32
 msgid "턴 종료"
 msgstr ""
 
@@ -1425,7 +1419,7 @@ msgid "절대실패"
 msgstr ""
 
 #: scenes/combat/grid.gd:406
-#: scenes/combat/selection.gd:636
+#: scenes/combat/selection.gd:661
 msgid "기절하여 공격 불가"
 msgstr ""
 
@@ -1643,10 +1637,10 @@ msgstr ""
 
 #: scenes/combat/loot.gd:672
 #: scenes/combat/loot.gd:675
-#: scenes/combat/selection.gd:722
-#: scenes/combat/selection.gd:771
-#: scenes/combat/turn_hud.gd:1374
-#: scenes/combat/turn_hud.gd:1387
+#: scenes/combat/selection.gd:747
+#: scenes/combat/selection.gd:796
+#: scenes/combat/turn_hud.gd:1345
+#: scenes/combat/turn_hud.gd:1358
 msgid "없음"
 msgstr ""
 
@@ -1720,7 +1714,7 @@ msgid "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd:260
-#: scenes/combat/turn_hud.gd:1189
+#: scenes/combat/turn_hud.gd:1160
 msgid "3막 졸업"
 msgstr ""
 
@@ -1761,7 +1755,7 @@ msgid "%s  AC %d · 이동 %d"
 msgstr ""
 
 #: scenes/combat/preparation.gd:336
-#: scenes/combat/turn_hud.gd:1407
+#: scenes/combat/turn_hud.gd:1378
 msgid "HP %d / %d"
 msgstr ""
 
@@ -1914,12 +1908,12 @@ msgid " · 파괴"
 msgstr ""
 
 #: scenes/combat/props.gd:196
-#: scenes/combat/selection.gd:796
+#: scenes/combat/selection.gd:821
 msgid "대상 없음"
 msgstr ""
 
 #: scenes/combat/props.gd:202
-#: scenes/combat/selection.gd:616
+#: scenes/combat/selection.gd:641
 msgid "방향 없음"
 msgstr ""
 
@@ -2075,121 +2069,121 @@ msgstr ""
 msgid "실패(절대실패)"
 msgstr ""
 
-#: scenes/combat/selection.gd:540
+#: scenes/combat/selection.gd:564
 msgid ""
 "%s · 보조 행동1 · 기름을 깔 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:542
+#: scenes/combat/selection.gd:566
 msgid ""
 "%s · 보조 행동1 · 십자 5칸 기름 3턴\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:549
+#: scenes/combat/selection.gd:573
 msgid ""
 "바위벽 · 행동1 · 세울 빈 땅을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 세웁니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:551
+#: scenes/combat/selection.gd:575
 msgid ""
 "바위벽 · 행동1 · 높이 2 · 내구도 10 · 내 벽 %d/%d%s\n"
 "같은 칸을 다시 좌클릭하면 세웁니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:553
+#: scenes/combat/selection.gd:577
 msgid " · 가장 오래된 벽이 사라짐"
 msgstr ""
 
-#: scenes/combat/selection.gd:555
+#: scenes/combat/selection.gd:579
 msgid ""
 "바위벽 해제 · 보조 행동1 · 무너뜨릴 내 바위벽을 좌클릭합니다.\n"
 "같은 벽을 다시 좌클릭하면 해제합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:557
+#: scenes/combat/selection.gd:581
 msgid ""
 "바위벽 해제 · 보조 행동1 · 열리는 이동 칸 %d · 사선이 열리는 유닛 %d\n"
 "같은 벽을 다시 좌클릭하면 해제합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:569
+#: scenes/combat/selection.gd:593
 msgid ""
 "덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n"
 "다시 누르면 실행합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:577
+#: scenes/combat/selection.gd:601
 msgid "바닥 아이템 · %s"
 msgstr ""
 
-#: scenes/combat/selection.gd:582
+#: scenes/combat/selection.gd:606
 msgid "밀치기를 사용할 수 없음"
 msgstr ""
 
-#: scenes/combat/selection.gd:588
+#: scenes/combat/selection.gd:612
 msgid "밀려날 칸: %d, %d"
 msgstr ""
 
-#: scenes/combat/selection.gd:589
+#: scenes/combat/selection.gd:613
 msgid "밀칠 확률 %.1f%%"
 msgstr ""
 
-#: scenes/combat/selection.gd:594
+#: scenes/combat/selection.gd:618
 msgid "강철 돌진을 사용할 수 없음"
 msgstr ""
 
-#: scenes/combat/selection.gd:600
+#: scenes/combat/selection.gd:624
 msgid "명중하면 밀려날 칸: %d, %d"
 msgstr ""
 
-#: scenes/combat/selection.gd:602
+#: scenes/combat/selection.gd:626
 msgid "밀려날 칸이 막힘 · 명중하면 피해만, 쓰러뜨리면 그 칸으로 전진"
 msgstr ""
 
-#: scenes/combat/selection.gd:608
+#: scenes/combat/selection.gd:632
 msgid "기본 공격만 가능"
 msgstr ""
 
-#: scenes/combat/selection.gd:609
+#: scenes/combat/selection.gd:633
 msgid "바위"
 msgstr ""
 
-#: scenes/combat/selection.gd:609
+#: scenes/combat/selection.gd:633
 msgid "바위벽 · 내구도 %d/10"
 msgstr ""
 
-#: scenes/combat/selection.gd:610
+#: scenes/combat/selection.gd:634
 msgid "나무 상자 · 내구도 %d/6"
 msgstr ""
 
-#: scenes/combat/selection.gd:614
+#: scenes/combat/selection.gd:639
 msgid "오른쪽 아래"
 msgstr ""
 
-#: scenes/combat/selection.gd:614
+#: scenes/combat/selection.gd:639
 msgid "왼쪽 아래"
 msgstr ""
 
-#: scenes/combat/selection.gd:615
+#: scenes/combat/selection.gd:640
 msgid "왼쪽 위"
 msgstr ""
 
-#: scenes/combat/selection.gd:615
+#: scenes/combat/selection.gd:640
 msgid "오른쪽 위"
 msgstr ""
 
-#: scenes/combat/selection.gd:620
+#: scenes/combat/selection.gd:645
 msgid "아군 피해4: %s"
 msgstr ""
 
-#: scenes/combat/selection.gd:620
+#: scenes/combat/selection.gd:645
 msgid "적 피해4: %s"
 msgstr ""
 
-#: scenes/combat/selection.gd:622
+#: scenes/combat/selection.gd:647
 msgid ""
 "행동1 · 피해 굴림 없음\n"
 "%s · %d칸 · %s\n"
@@ -2197,198 +2191,198 @@ msgid ""
 "같은 바위를 다시 좌클릭하면 굴립니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:624
+#: scenes/combat/selection.gd:649
 msgid "충돌 없음"
 msgstr ""
 
-#: scenes/combat/selection.gd:630
+#: scenes/combat/selection.gd:655
 msgid ""
 "피해 %d~%d · 행동1 · 자동 명중\n"
 "같은 바위벽을 다시 좌클릭하면 공격합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:631
+#: scenes/combat/selection.gd:656
 msgid ""
 "피해 %d~%d · 행동1 · 자동 명중\n"
 "같은 상자를 다시 좌클릭하면 공격합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:634
+#: scenes/combat/selection.gd:659
 msgid "행동 없음"
 msgstr ""
 
-#: scenes/combat/selection.gd:640
+#: scenes/combat/selection.gd:665
 msgid "사거리 또는 높이 조건을 확인"
 msgstr ""
 
-#: scenes/combat/selection.gd:645
+#: scenes/combat/selection.gd:670
 msgid ""
 "점프 · 착지할 칸을 우클릭합니다.\n"
 "같은 칸을 다시 우클릭하면 확정합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:651
+#: scenes/combat/selection.gd:676
 msgid ""
 "점프 · 이동 %d · 보조 행동1\n"
 "%s · %s"
 msgstr ""
 
-#: scenes/combat/selection.gd:652
+#: scenes/combat/selection.gd:677
 msgid "기회 공격 없음"
 msgstr ""
 
-#: scenes/combat/selection.gd:653
+#: scenes/combat/selection.gd:678
 msgid "낙하 없음"
 msgstr ""
 
-#: scenes/combat/selection.gd:673
+#: scenes/combat/selection.gd:698
 msgid ""
 "휩쓸기 · 정면으로 삼을 인접한 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:675
+#: scenes/combat/selection.gd:700
 msgid ""
 "휩쓸기 · 행동1 · 영향 칸에 적이 없음\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:679
+#: scenes/combat/selection.gd:704
 msgid ""
 "휩쓸기 · 행동1 · 시계방향 명중률\n"
 "%s\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:684
+#: scenes/combat/selection.gd:709
 msgid ""
 "효시 · 방향으로 삼을 인접한 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:686
+#: scenes/combat/selection.gd:711
 msgid ""
 "효시 · 행동1 · 영향 칸에 적이 없음\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:690
+#: scenes/combat/selection.gd:715
 msgid ""
 "효시 · 행동1 · 전투마다 1 · 의지 내성 성공률\n"
 "%s\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:697
+#: scenes/combat/selection.gd:722
 msgid ""
 "%s · 행동1 · 적이나 오브젝트가 있는 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:701
+#: scenes/combat/selection.gd:726
 msgid ""
 "%s · 행동1 · %s 명중률 %.1f%% · %s\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:704
+#: scenes/combat/selection.gd:729
 msgid ""
 "%s · 행동1 · 오브젝트는 명중굴림 없음\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:712
+#: scenes/combat/selection.gd:737
 msgid ""
 "%s · 행동1 · 마법 슬롯1 · 가운데 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 펼칩니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:719
-#: scenes/combat/selection.gd:768
-#: scenes/combat/selection.gd:787
+#: scenes/combat/selection.gd:744
+#: scenes/combat/selection.gd:793
+#: scenes/combat/selection.gd:812
 msgid "아군"
 msgstr ""
 
-#: scenes/combat/selection.gd:720
+#: scenes/combat/selection.gd:745
 msgid ""
 "%s · 행동1 · 마법 슬롯1 · %d칸 · 집중 최대 %d턴\n"
 "걸리는 유닛: %s\n"
 "같은 칸을 다시 좌클릭하면 펼칩니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:727
+#: scenes/combat/selection.gd:752
 msgid ""
 "돌갑옷 · 보조 행동1 · 아군(본인 포함)을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 겁니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:732
+#: scenes/combat/selection.gd:757
 msgid ""
 "돌갑옷 · 보조 행동1 · %s AC %d → %d · 이동하면 사라짐\n"
 "같은 칸을 다시 좌클릭하면 겁니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:742
+#: scenes/combat/selection.gd:767
 msgid ""
 "%s · 행동1 · 마법 슬롯1 · 옮길 아군(본인 포함)을 좌클릭합니다.\n"
 "갈 수 있는 칸이 없는 아군은 고를 수 없습니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:744
+#: scenes/combat/selection.gd:769
 msgid ""
 "%s · 행동1 · 마법 슬롯1 · %s을(를) 옮길 칸을 좌클릭합니다(%d칸 이내).\n"
 "기회 공격·장판 이탈 판정 없음 · 대상 이동력 소모 없음"
 msgstr ""
 
-#: scenes/combat/selection.gd:746
+#: scenes/combat/selection.gd:771
 msgid ""
 "%s · 행동1 · 마법 슬롯1 · %s %d칸 이동\n"
 "같은 칸을 다시 좌클릭하면 옮깁니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:753
+#: scenes/combat/selection.gd:778
 msgid ""
 "%s · 행동1 · 마법 슬롯1 · 가운데 칸을 좌클릭한 뒤 옆 칸을 눌러 방향을 정합니다.\n"
 "같은 옆 칸을 다시 좌클릭하면 가릅니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:769
+#: scenes/combat/selection.gd:794
 msgid ""
 "%s · 행동1 · 마법 슬롯1 · 낭떠러지 %d칸 · 집중 최대 %d턴\n"
 "밀려나는 유닛: %s\n"
 "같은 옆 칸을 다시 좌클릭하면 가릅니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:779
+#: scenes/combat/selection.gd:804
 msgid ""
 "%s · 행동1 · 겨눌 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 쏩니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:781
+#: scenes/combat/selection.gd:806
 msgid "장난스러운 화살 · 행동1 · 삐끗 16.7% · 물 33.3% · 화염 50%"
 msgstr ""
 
-#: scenes/combat/selection.gd:785
+#: scenes/combat/selection.gd:810
 msgid "%s 명중률 %.1f%%"
 msgstr ""
 
-#: scenes/combat/selection.gd:789
+#: scenes/combat/selection.gd:814
 msgid "화염이 나오면 나무가 타서 길이 열림"
 msgstr ""
 
-#: scenes/combat/selection.gd:790
+#: scenes/combat/selection.gd:815
 msgid "같은 칸을 다시 좌클릭하면 쏩니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:795
+#: scenes/combat/selection.gd:820
 msgid ""
 "폭죽 화살 · 행동1 · 막당 1 · 아군과 자신도 맞음\n"
 "민첩 내성 성공률: %s\n"
 "같은 칸을 다시 좌클릭하면 쏩니다."
 msgstr ""
 
-#: scenes/combat/selection.gd:798
+#: scenes/combat/selection.gd:823
 msgid "나무가 타서 길이 열림"
 msgstr ""
 
@@ -2688,194 +2682,246 @@ msgid ""
 "인접에서 벗어나면 바로 사라집니다."
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:280
+#: scenes/combat/turn_hud.gd:277
 msgid "%d막 %s-%s-%s"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:312
+#: scenes/combat/turn_hud.gd:314
 msgid "능력치 ▴"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:312
-#: scenes/combat/turn_hud.gd:589
+#: scenes/combat/turn_hud.gd:314
+#: scenes/combat/turn_hud.gd:560
 msgid "능력치 ▾"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:335
+#: scenes/combat/turn_hud.gd:337
 msgid "[T] 위협 ON"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:335
+#: scenes/combat/turn_hud.gd:337
 msgid "[T] 위협"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:346
+#: scenes/combat/turn_hud.gd:348
 msgid "전투 준비"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:428
-#: scenes/combat/turn_hud.gd:980
+#: scenes/combat/turn_hud.gd:429
+#: scenes/combat/turn_hud.gd:951
 #: scenes/help.tscn
 msgid "반응"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:467
+#: scenes/combat/turn_hud.gd:468
 msgid "준비"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:660
+#: scenes/combat/turn_hud.gd:631
 msgid "≡"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:661
+#: scenes/combat/turn_hud.gd:632
 msgid "전투 로그 펼치기"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:742
+#: scenes/combat/turn_hud.gd:713
 msgid "이동할 칸을 클릭하거나 Esc로 넘깁니다."
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:767
+#: scenes/combat/turn_hud.gd:738
 msgid "전투 준비 · 지형과 적을 확인하고 전투를 시작합니다."
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:935
+#: scenes/combat/turn_hud.gd:906
 msgid "●"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:971
+#: scenes/combat/turn_hud.gd:942
 msgid ""
 "마법 슬롯 %d/%d\n"
 "개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:980
+#: scenes/combat/turn_hud.gd:951
 msgid "행동"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:980
+#: scenes/combat/turn_hud.gd:951
 msgid "보조 행동"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:990
+#: scenes/combat/turn_hud.gd:961
 msgid "일어나기 · 이동력 %d"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1072
+#: scenes/combat/turn_hud.gd:1043
 msgid "지금 사용 불가: %s"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1175
+#: scenes/combat/turn_hud.gd:1146
 msgid "%d막 · %d스테이지"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1189
-#: scenes/combat/turn_hud.gd:1201
-#: scenes/combat/turn_hud.gd:1202
+#: scenes/combat/turn_hud.gd:1160
+#: scenes/combat/turn_hud.gd:1172
+#: scenes/combat/turn_hud.gd:1173
 msgid "승리"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1189
-#: scenes/combat/turn_hud.gd:1201
-#: scenes/combat/turn_hud.gd:1202
+#: scenes/combat/turn_hud.gd:1160
+#: scenes/combat/turn_hud.gd:1172
+#: scenes/combat/turn_hud.gd:1173
 msgid "패배"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1190
+#: scenes/combat/turn_hud.gd:1161
 #: scenes/pause_menu.gd:40
 #: scenes/pause_menu.gd:41
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1190
+#: scenes/combat/turn_hud.gd:1161
 msgid "보상 확인"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1190
+#: scenes/combat/turn_hud.gd:1161
 msgid "이 막 다시 시작"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1272
+#: scenes/combat/turn_hud.gd:1243
 msgid "유닛 없음"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1285
+#: scenes/combat/turn_hud.gd:1256
 msgid "라운드 %d · %s"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1285
+#: scenes/combat/turn_hud.gd:1256
 msgid "아군 턴 묶음"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1285
+#: scenes/combat/turn_hud.gd:1256
 msgid "적 턴 묶음 · Space: 빠르게"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1287
+#: scenes/combat/turn_hud.gd:1258
 msgid "조작: %s"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1287
+#: scenes/combat/turn_hud.gd:1258
 msgid "진행: %s"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1294
+#: scenes/combat/turn_hud.gd:1265
 msgid ""
 "%s: 엄마 거미 바로 앞 순서\n"
 "생성한 라운드에는 행동하지 않습니다."
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1296
+#: scenes/combat/turn_hud.gd:1267
 msgid "%s: %s = %d"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1374
+#: scenes/combat/turn_hud.gd:1345
 msgid "상태: %s"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1382
+#: scenes/combat/turn_hud.gd:1353
 msgid "상태:"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1409
+#: scenes/combat/turn_hud.gd:1380
 msgid "AC %d"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1428
+#: scenes/combat/turn_hud.gd:1399
 msgid "공격 %+d"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1430
+#: scenes/combat/turn_hud.gd:1401
 msgid "사거리 %d칸"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1432
+#: scenes/combat/turn_hud.gd:1403
 msgid "이동 %d/%d"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1446
+#: scenes/combat/turn_hud.gd:1417
 msgid "유리/불리 상쇄"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1447
+#: scenes/combat/turn_hud.gd:1418
 msgid "명중률 %.1f%% · %s"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1449
+#: scenes/combat/turn_hud.gd:1420
 msgid "공격할 수 없는 대상"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1453
+#: scenes/combat/turn_hud.gd:1424
 msgid "사거리 밖"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1505
+#: scenes/combat/turn_hud.gd:1476
 msgid "◆"
 msgstr ""
 
-#: scenes/combat/turn_hud.gd:1518
+#: scenes/combat/turn_hud.gd:1489
 msgid "⌛"
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:31
+msgid "스킬"
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:34
+msgid "건너뛰기"
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:37
+msgid "밝은 칸을 우클릭합니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:38
+msgid "한 번 더 우클릭하면 이동합니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:39
+msgid "나무 상자를 좌클릭합니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:40
+msgid "밝은 적을 좌클릭합니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:41
+msgid "한 번 더 좌클릭하면 공격합니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:42
+msgid "밝은 버튼을 누릅니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:43
+msgid "한 번 더 누르면 씁니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:45
+msgid "%s 자신을 좌클릭합니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:46
+msgid "한 번 더 좌클릭하면 씁니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:47
+msgid "할 일을 마쳤으면 턴을 끝냅니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd:51
+msgid "이번에는 %s 차례입니다. 같은 방법으로 움직입니다."
 msgstr ""
 
 #: scenes/combat/unit.gd:25
@@ -2902,15 +2948,15 @@ msgstr ""
 msgid "건강"
 msgstr ""
 
-#: scenes/combat/unit.gd:288
+#: scenes/combat/unit.gd:296
 msgid "내성"
 msgstr ""
 
-#: scenes/combat/unit.gd:289
+#: scenes/combat/unit.gd:297
 msgid "굴림"
 msgstr ""
 
-#: scenes/combat/unit.gd:290
+#: scenes/combat/unit.gd:298
 msgid "가감"
 msgstr ""
 
@@ -3278,33 +3324,33 @@ msgstr ""
 msgid "버그를 찾으면 게임의 itch.io 페이지 댓글에 알려 주세요. 게임 버전, 운영체제, 재현 방법을 함께 적어 주세요."
 msgstr ""
 
-#: scenes/party_select.gd:40
+#: scenes/party_select.gd:41
 msgid "캐릭터 선택"
 msgstr ""
 
-#: scenes/party_select.gd:57
+#: scenes/party_select.gd:58
 #: scenes/pause_menu.gd:44
 #: scenes/title.gd:59
 msgid "취소"
 msgstr ""
 
-#: scenes/party_select.gd:60
+#: scenes/party_select.gd:61
 msgid "시작"
 msgstr ""
 
-#: scenes/party_select.gd:204
+#: scenes/party_select.gd:220
 msgid "스킬: %s"
 msgstr ""
 
-#: scenes/party_select.gd:211
+#: scenes/party_select.gd:227
 msgid "선택됨"
 msgstr ""
 
-#: scenes/party_select.gd:233
+#: scenes/party_select.gd:249
 msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요."
 msgstr ""
 
-#: scenes/party_select.gd:234
+#: scenes/party_select.gd:250
 msgid "함께할 캐릭터 2명을 고르세요."
 msgstr ""
 

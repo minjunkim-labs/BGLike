@@ -42,6 +42,8 @@ static var _art_images: Dictionary[Texture2D, Image] = {}
 const ROCK_MOVE_TIME: float = 0.14
 const ROCK_TILT_TIME: float = 0.07
 const ROCK_SHAKE_TIME: float = 0.035
+## 유닛이나 눌러야 할 칸을 가리는 장식의 투명도.
+const OCCLUDER_ALPHA: float = 0.32
 const IMPACT_FADE_TIME: float = 0.3
 ## 맵 바깥 색(project.godot default_clear_color, #961).
 const OUTER_COLOR: Color = Color("0d0f14")
@@ -311,8 +313,15 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 				continue
 			var foot: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
 			if _art_contains(marker, foot) or _art_contains(marker, foot + Vector2(0, -10)):
-				marker.modulate.a = 0.32
+				marker.modulate.a = OCCLUDER_ALPHA
 				break
+
+
+## cell을 가리는 앞쪽 장식을 유닛을 가릴 때처럼 비쳐 보이게 한다(#1095). 다음 `reveal_units`가 되돌린다.
+func fade_in_front_of(cell: Vector2i) -> void:
+	for marker: Node2D in _blocked_markers + _prop_markers:
+		if marker.position.y > map_to_local(cell).y and _art_contains(marker, map_to_surface(cell)):
+			marker.modulate.a = OCCLUDER_ALPHA
 
 
 ## 판정 직전의 경로만 표시한다. 호출자가 입력을 잠그고 끝난 뒤 기존 판정을 실행한다.
@@ -717,6 +726,14 @@ func prop_at_point(point: Vector2) -> CombatGrid.Prop:
 		var prop: CombatGrid.Prop = marker.get_meta("prop") as CombatGrid.Prop
 		if prop.cell == cell:
 			return prop
+	return null
+
+
+## prop을 그린 노드(자식 `Sprite`가 그림). 다시 그릴 때마다 새로 만들어지므로 보관하지 않는다.
+func prop_marker(prop: CombatGrid.Prop) -> Node2D:
+	for marker: Node2D in _prop_markers:
+		if marker.get_meta("prop") == prop:
+			return marker
 	return null
 
 

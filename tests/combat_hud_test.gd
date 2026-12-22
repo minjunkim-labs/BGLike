@@ -1216,9 +1216,6 @@ func _test_warrior() -> void:
 		and CombatTurnHud.format_run_track(2, 2) == "2막 ●-●-◇"
 		and CombatTurnHud.format_run_track(3, 3) == "3막 ●-●-◆",
 		"#910: 3막 미니 런 트랙(1·2 원, 3 보스 마름모)")
-	_check(hud.onboarding_hint.visible and hud.onboarding_hint.focus_mode == Control.FOCUS_NONE
-		and "빈 칸 우클릭" in hud.onboarding_hint_label.text,
-		"#910/#900: 1-1 첫 아군 턴 온보딩 1단계 힌트 표시·포커스 없음")
 	hud.stats_toggle_button.pressed.emit()
 	_check(hud.is_stats_expanded() and hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▴",
 		"#910: 능력치 ▾ 클릭 시 6종 능력치·공격·사거리·상태 블록 펼침")
