@@ -616,13 +616,20 @@ func _check_tooltip_and_result(hud: Control, battle: Node) -> void:
 			await process_frame
 			var texts: Array[Control] = []
 			_collect_text(tooltip, texts)
-			_check(texts.size() == 1, "%s 호버 설명 글자 컨트롤" % size)
+			_check(texts.size() > 1, "%s 스킬 설명 창 글자 컨트롤" % size)
 			for control: Control in texts:
 				var reason: String = _clip_reason(control, _drawn_text_rect(control))
 				_check(reason.is_empty(), "%s 호버 설명: 글자가 잘리지 않음 %s" % [size, reason])
-				var font: Font = control.get_theme_font("normal_font")
-				_check(font.resource_path == FONT_PATH and control.get_theme_font_size("normal_font_size") == 11,
-					"호버 설명은 Galmuri11 11")
+				# 이름은 16, 키 표시는 8, 나머지는 11이다(#1115).
+				var is_label: bool = control is Label
+				var font: Font = control.get_theme_font("font" if is_label else "normal_font")
+				var font_size: int = control.get_theme_font_size("font_size" if is_label else "normal_font_size")
+				var expected: int = 11
+				if is_label and (control as Label).text == CombatSkillCard.TOGGLE_KEY_LABEL:
+					expected = 8
+				elif is_label and (control as Label).text in CombatActionRules.NAMES.values():
+					expected = 16
+				_check(font.resource_path == FONT_PATH and font_size == expected, "호버 설명은 Galmuri11 %d: %d" % [expected, font_size])
 		target.release_focus()
 	await _check_result_window(hud)
 

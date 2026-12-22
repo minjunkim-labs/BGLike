@@ -22,8 +22,12 @@ const STAT_ICON_DIR: String = "res://scenes/combat/art/icons/stats/"
 const STAT_IDS: Array[String] = ["hp", "ac", "attack", "range", "movement"]
 ## 능력치 아이콘 표시 크기(48×48 원본의 0.25배 = 12 논리px, #795).
 const ABILITY_ICON_SIZE: int = 12
-static var ABILITY_NAMES: Array[String] = [TranslationServer.tr("힘"), TranslationServer.tr("민첩"),
-	TranslationServer.tr("솜씨"), TranslationServer.tr("지능"), TranslationServer.tr("의지"), TranslationServer.tr("건강")]
+static var ABILITY_NAMES: Array[String]:
+	get:
+		return _ability_names.value()
+static var _ability_names: LocalizedValue = LocalizedValue.new(func() -> Array[String]:
+	return [TranslationServer.tr("힘"), TranslationServer.tr("민첩"), TranslationServer.tr("솜씨"),
+		TranslationServer.tr("지능"), TranslationServer.tr("의지"), TranslationServer.tr("건강")])
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 static var _stat_icons: Dictionary[String, Texture2D] = {}
 ## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 최대 STATUS_ICON_LIMIT개 보이고 나머지는 "+n"이다.
@@ -42,7 +46,7 @@ const STATUS_FONT_SIZE: int = 8
 const STATUS_COUNT_FONT_SIZE: int = 6
 static var _status_icons: Dictionary[String, Texture2D] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
-static var _ability_mention_regex: RegEx
+static var _ability_mention: LocalizedValue = LocalizedValue.new(_build_ability_mention)
 
 const MOVEMENT_PER_TURN: int = 8
 
@@ -309,21 +313,23 @@ static func ability_text_color(ability: Ability) -> Color:
 	return ABILITY_TEXT_COLORS[ability]
 
 
-## 툴팁·전투 로그 본문의 능력치 판정 표기(예: "힘 d20", "민첩 내성")에 12px 아이콘과 고대비 색을 인라인으로 붙인다(#824).
+## 능력치 이름 뒤에 주사위·내성·굴림·가감이 오는 자리를 찾는 정규식.
+static func _build_ability_mention() -> RegEx:
+	var suffixes: String = "|".join([
+		"d\\d+",
+		"DC",
+		TranslationServer.tr("내성"),
+		TranslationServer.tr("굴림"),
+		TranslationServer.tr("가감"),
+	])
+	return RegEx.create_from_string("(^|[\\s(:·\\]])(%s)(?=\\s+(?:%s))" % ["|".join(ABILITY_NAMES), suffixes])
+
+
+## 툴팁·전투 로그 본문의 능력치 판정 표기(예: "힘 d20", "힘 DC 10", "민첩 내성")에 12px 아이콘과 고대비 색을 인라인으로 붙인다(#824).
 static func decorate_abilities(text: String) -> String:
 	if text.is_empty():
 		return text
-	if _ability_mention_regex == null:
-		_ability_mention_regex = RegEx.new()
-		var names: String = "|".join(ABILITY_NAMES)
-		var suffixes: String = "|".join([
-			"d\\d+",
-			TranslationServer.tr("내성"),
-			TranslationServer.tr("굴림"),
-			TranslationServer.tr("가감"),
-		])
-		_ability_mention_regex.compile("(^|[\\s(:·\\]])(%s)(?=\\s+(?:%s))" % [names, suffixes])
-	var matches: Array[RegExMatch] = _ability_mention_regex.search_all(text)
+	var matches: Array[RegExMatch] = (_ability_mention.value() as RegEx).search_all(text)
 	if matches.is_empty():
 		return text
 	var result: String = ""
@@ -415,8 +421,9 @@ static func ability_text(unit: CombatUnit, ability: Ability) -> String:
 
 
 ## 이름 뒤에 주격 조사 이/가를 붙인다. 숫자로 끝나면 읽은 소리를 따른다(1000 → 천 → 이, #415).
+## 한국어가 아닌 화면에서는 이름만 돌려준다.
 static func with_subject_particle(display_name: String) -> String:
-	if display_name.is_empty():
+	if display_name.is_empty() or not LocalizedValue.is_source_language():
 		return display_name
 	var last: int = display_name.unicode_at(display_name.length() - 1)
 	var has_final: bool
@@ -529,12 +536,11 @@ func get_initiative() -> int:
 
 
 func get_display_name() -> String:
-	return str(CombatUnitDefinitions.for_unit(kind, is_ally)["name"])
+	return CombatUnitDefinitions.text_of(CombatUnitDefinitions.for_unit(kind, is_ally), "name")
 
 
 func get_short_name() -> String:
-	var definition: Dictionary = CombatUnitDefinitions.for_unit(kind, is_ally)
-	return str(definition.get("short_name", definition["name"]))
+	return CombatUnitDefinitions.text_of(CombatUnitDefinitions.for_unit(kind, is_ally), "short_name")
 
 
 func get_art_id() -> String:

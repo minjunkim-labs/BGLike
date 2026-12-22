@@ -1,0 +1,382 @@
+class_name CombatSkillCard
+extends VBoxContainer
+## 스킬 설명 창의 내용. 접으면 이름·비용·소개·수치·효과 모양만, 펼치면 규칙 문장과 용어 풀이까지 보인다.
+## 글과 수치는 CombatSkillGuide와 CombatActionRules에서 온다. HoverTooltip이 창 테두리와 자리를 맡는다.
+## 트리에 들어가는 순간 room 폭에 맞춰 만들므로 그 프레임에 최종 크기를 잴 수 있다.
+
+## 트리에 넣기 전에 글 폭을 재므로 글마다 테마를 직접 준다.
+const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
+const NAME_SIZE: int = 16
+const KEYCAP_SIZE: int = 8
+const FACT_ICON_SIZE: float = 12.0
+const FACT_GAP: int = 10
+const NAME_COLOR: Color = Color("e5a952")
+const INTRO_COLOR: Color = Color("f2e9d8")
+const LABEL_COLOR: Color = Color("9aa3b2")
+const RULE_COLOR: Color = Color("d4cbbb")
+const TERM_COLOR: Color = Color("9ef0e6")
+const WARNING_COLOR: Color = Color("ffb454")
+const REASON_COLOR: Color = Color("ffb3ab")
+const MOVEMENT_COLOR: Color = Color("5cc8ff")
+const LINE_COLOR: Color = Color("3a4354")
+const ICON_FRAME_MARGIN: float = 2.0
+## 여닫는 키의 이름표. 컨트롤러는 위쪽 버튼(Y·△)이다.
+const TOGGLE_KEY_LABEL: String = "F"
+
+var _actor: CombatUnit
+var _skill: String
+var _reason: String
+var _units: Array[CombatUnit]
+var _expanded: bool
+var _room: float
+
+
+## reason은 지금 쓸 수 없는 이유다.
+func _init(skill: String, actor: CombatUnit, expanded: bool, room: float, reason: String = "", units: Array[CombatUnit] = []) -> void:
+	_skill = skill
+	_actor = actor
+	_expanded = expanded
+	_room = room
+	_reason = reason
+	_units = units
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override("separation", 3)
+	custom_minimum_size.x = room
+
+
+func _ready() -> void:
+	_build_header()
+	if not _reason.is_empty():
+		_build_reason()
+	if _expanded:
+		_build_facts(null)
+		_build_rules()
+		return
+	var intro: String = CombatSkillGuide.intro(_actor, _skill)
+	if not intro.is_empty():
+		add_child(_paragraph(intro, INTRO_COLOR, _room))
+	_build_facts(CombatSkillGuide.shape(_skill))
+	if CombatSkillGuide.WARNINGS.has(_skill):
+		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
+
+
+## 지금 보이는 글. 글 안의 능력치 그림과 어절을 잇는 폭 0 글자는 뺀다. HoverTooltip.shown_text가 쓴다.
+func shown_text() -> String:
+	var lines: PackedStringArray = []
+	for node: Node in find_children("*", "", true, false):
+		if node is RichTextLabel:
+			lines.append(node.get_meta(&"plain_text") as String)
+		elif node is Label:
+			lines.append((node as Label).text)
+	return "\n".join(lines)
+
+
+func _is_passive() -> bool:
+	return _skill in CombatActionRules.PASSIVES
+
+
+func _build_header() -> void:
+	var header: HBoxContainer = _row(5)
+	add_child(header)
+	var icon: Texture2D = CombatActionRules.passive_icon_of(_skill) if _is_passive() else CombatActionRules.icon_of(_skill)
+	if icon != null:
+		var frame: PanelContainer = PanelContainer.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		frame.add_theme_stylebox_override("panel",
+			UiFrames.box("slot" if _reason.is_empty() else "slot_idle", ICON_FRAME_MARGIN, ICON_FRAME_MARGIN))
+		var picture: TextureRect = _picture(icon, CombatActionRules.ICON_SIZE)
+		if not _reason.is_empty():
+			picture.modulate = Color("8c8c99")
+		frame.add_child(picture)
+		header.add_child(frame)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 0)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(column)
+	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
+	var title_label: Label = _label(title, NAME_COLOR, NAME_SIZE)
+	# 이름이 칸보다 길면(번역) 본문 크기로 줄인다.
+	if title_label.get_theme_font("font").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x > _room - 40.0:
+		title_label.add_theme_font_size_override("font_size", get_theme_default_font_size())
+	column.add_child(title_label)
+	var cost: HBoxContainer = _row(3)
+	column.add_child(cost)
+	_build_cost(cost)
+	var gap: Control = Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cost.add_child(gap)
+	cost.add_child(_keycap())
+	cost.add_child(_label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR))
+
+
+func _build_cost(row: HBoxContainer) -> void:
+	if _is_passive():
+		row.add_child(_label(tr("패시브 · 늘 적용"), LABEL_COLOR))
+		return
+	var marks: Array[int] = CombatActionRules.cost_marks(_skill)
+	# 함께 적을 것이 많으면 한 줄에 들도록 짧게 적는다.
+	var movement: String = {CombatActionRules.ExtraCost.MOVEMENT: "1",
+		CombatActionRules.ExtraCost.JUMP_MOVEMENT: tr("칸 수만큼")}.get(
+			CombatActionRules.EXTRA_COSTS.get(_skill, CombatActionRules.ExtraCost.NONE), "")
+	var uses: String = _uses_text()
+	var crowded: bool = marks.size() > 1 or not movement.is_empty() and not uses.is_empty()
+	var names: Array[String] = [tr("행동"), tr("보조") if crowded else tr("보조 행동"), tr("반응")]
+	for mark: int in marks:
+		row.add_child(CostSymbol.new(mark))
+		row.add_child(_label(names[mark], CombatTurnHud.RESOURCE_COLORS[mark]))
+	if not movement.is_empty():
+		row.add_child(_picture(load(CombatSkillGuide.FACT_ICONS["movement"]) as Texture2D, FACT_ICON_SIZE))
+		row.add_child(_label(movement, MOVEMENT_COLOR))
+	if not uses.is_empty():
+		var empty: bool = CombatActionRules.uses_left(_actor, _skill) == 0
+		var tone: Color = CombatActionRules.BAD_COLOR if empty else INTRO_COLOR
+		if _skill in CombatActionRules.SPELL_SLOT_ACTIONS and not empty:
+			tone = CombatTurnHud.SPELL_SLOT_COLOR
+		row.add_child(_label(" " + uses, tone))
+
+
+## 남은 횟수와 전체 횟수. 물약 개수는 칸의 숫자 배지가 보인다.
+func _uses_text() -> String:
+	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
+		return "%s %s %s" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("마법 슬롯"),
+			"%d/%d" % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)]]
+	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
+	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
+		return ""
+	var total: int = CombatActionRules.USES_PER_COMBAT[_skill] if per_combat else CombatActionRules.USES_PER_ACT[_skill]
+	var amount: String = "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), total]
+	return (tr("전투마다 %s") if per_combat else tr("막당 %s")) % amount
+
+
+func _build_reason() -> void:
+	var strip: PanelContainer = PanelContainer.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color("4a1f26")
+	style.border_color = Color("be5a64")
+	style.border_width_left = 2
+	style.content_margin_left = 6.0
+	style.content_margin_right = 4.0
+	style.content_margin_top = 1.0
+	style.content_margin_bottom = 1.0
+	strip.add_theme_stylebox_override("panel", style)
+	strip.add_child(_paragraph(tr("지금 사용 불가: %s") % _reason, REASON_COLOR, _room - 10.0, false))
+	add_child(strip)
+
+
+## 수치를 폭에 맞춰 여러 줄로 놓는다. 효과 모양이 있으면 오른쪽에 둔다. 수치가 없는 패시브는 아무것도 놓지 않는다.
+func _build_facts(shape: CombatSkillGuide.Shape) -> void:
+	var facts: Array[CombatSkillGuide.Fact] = CombatSkillGuide.facts(_actor, _skill, _units).filter(func(fact: CombatSkillGuide.Fact) -> bool: return not (fact.full if _expanded else fact.value).is_empty())
+	if facts.is_empty():
+		return
+	var both: HBoxContainer = _row(6)
+	add_child(both)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", 1)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	both.add_child(lines)
+	var width: float = _room
+	if shape != null:
+		var picture: ShapeView = ShapeView.new(shape)
+		both.add_child(picture)
+		width -= picture.custom_minimum_size.x + 6.0
+	var line: HBoxContainer = null
+	var used: float = 0.0
+	for fact: CombatSkillGuide.Fact in facts:
+		var entry: HBoxContainer = _row(3)
+		if line == null:
+			line = _row(FACT_GAP)
+			lines.add_child(line)
+		line.add_child(entry)
+		_fill_fact(entry, fact, fact.full if _expanded else fact.value, width)
+		var needed: float = entry.get_combined_minimum_size().x
+		if used > 0.0 and used + FACT_GAP + needed > width:
+			line = _row(FACT_GAP)
+			lines.add_child(line)
+			entry.reparent(line, false)
+			used = 0.0
+		used += needed + (FACT_GAP if used > 0.0 else 0.0)
+
+
+func _fill_fact(entry: HBoxContainer, fact: CombatSkillGuide.Fact, value: String, width: float) -> void:
+	if not fact.icon.is_empty():
+		var picture: TextureRect = _picture(load(CombatSkillGuide.FACT_ICONS[fact.icon]) as Texture2D, FACT_ICON_SIZE)
+		picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		entry.add_child(picture)
+	var label: Label = _label(fact.label, LABEL_COLOR)
+	label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	entry.add_child(label)
+	var room: float = width - entry.get_combined_minimum_size().x - 3.0
+	var text: RichTextLabel = _paragraph(value, INTRO_COLOR, room)
+	entry.add_child(text)
+	# 남는 폭보다 짧은 값은 글 폭만큼만 차지해 다음 수치가 옆에 붙는다.
+	var natural: float = ceilf(float(text.get_content_width()))
+	if text.get_line_count() == 1 and natural < room:
+		text.custom_minimum_size.x = natural + 1.0
+		text.size.x = natural + 1.0
+
+
+## 펼친 설명: 구분선, 규칙 문장, 용어 풀이.
+func _build_rules() -> void:
+	var divider: ColorRect = ColorRect.new()
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	divider.color = LINE_COLOR
+	divider.custom_minimum_size.y = 1.0
+	add_child(divider)
+	var rules: PackedStringArray = CombatSkillGuide.rules(_actor, _skill)
+	if not _is_passive():
+		# 두 자원을 함께 쓰는 동작만 비용을 풀어 적는다. 점프는 오르는 높이만큼 이동력이 더 든다.
+		var cost: String = CombatActionRules.cost_text(_skill)
+		if not cost.is_empty():
+			rules.append(cost)
+		if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
+			rules.append(tr("막마다 차는 마법 슬롯을 1칸 씁니다."))
+	var list: VBoxContainer = VBoxContainer.new()
+	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list.add_theme_constant_override("separation", 1)
+	add_child(list)
+	for rule: String in rules:
+		var row: HBoxContainer = _row(3)
+		list.add_child(row)
+		var dot: Label = _label("·", NAME_COLOR)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(dot)
+		row.add_child(_paragraph(rule, RULE_COLOR, _room - dot.get_combined_minimum_size().x - 3.0))
+	var seen: String = "\n".join(rules)
+	if not _is_passive():
+		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
+			seen += "\n" + fact.full
+	for term: String in CombatSkillGuide.terms_in(seen):
+		add_child(_paragraph("%s: %s" % [term, CombatSkillGuide.TERMS[term]], LABEL_COLOR, _room))
+
+
+static func _row(separation: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", separation)
+	return row
+
+
+static func _label(text: String, color: Color, font_size: int = 0) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.theme = UI_THEME
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_color", color)
+	if font_size > 0:
+		label.add_theme_font_size_override("font_size", font_size)
+	return label
+
+
+static func _picture(texture: Texture2D, side: float) -> TextureRect:
+	var picture: TextureRect = TextureRect.new()
+	picture.texture = texture
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.custom_minimum_size = Vector2(side, side)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.material = preload("res://scenes/combat/art/pixel_art.tres")
+	return picture
+
+
+## width에서 줄바꿈하는 글. 수치 가감 색(#457)과 능력치 아이콘·색(#824)을 입히고, 펼친 설명은 mark_terms가 참이면 용어에 밑줄을 긋는다.
+func _paragraph(text: String, color: Color, width: float, mark_terms: bool = true) -> RichTextLabel:
+	var painted: String = CombatUnit.decorate_abilities(CombatActionRules.colorize(text))
+	if _expanded and mark_terms:
+		for term: String in CombatSkillGuide.TERMS:
+			painted = painted.replace(term, "[u][color=#%s]%s[/color][/u]" % [TERM_COLOR.to_html(false), term])
+	var label: RichTextLabel = RichTextLabel.new()
+	label.theme = UI_THEME
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	label.add_theme_color_override("default_color", color)
+	label.text = HoverTooltip.join_words(painted)
+	label.set_meta(&"plain_text", text)
+	label.custom_minimum_size.x = width
+	# 컨테이너가 배치하기 전에 이 폭에서 높이를 잰다.
+	label.size.x = width
+	return label
+
+
+static func _keycap() -> PanelContainer:
+	var cap: PanelContainer = PanelContainer.new()
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color("2b3444")
+	style.border_color = Color("525e75")
+	style.set_border_width_all(1)
+	style.border_width_bottom = 2
+	style.content_margin_left = 3.0
+	style.content_margin_right = 2.0
+	style.content_margin_bottom = 1.0
+	cap.add_theme_stylebox_override("panel", style)
+	cap.add_child(_label(TOGGLE_KEY_LABEL, INTRO_COLOR, KEYCAP_SIZE))
+	return cap
+
+
+## 비용 자원의 7×6 도트 기호. 스킬 독 위쪽 띠의 기호와 같다.
+class CostSymbol extends Control:
+	var _resource: int
+
+	func _init(resource: int) -> void:
+		_resource = resource
+		custom_minimum_size = Vector2(7, 6)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func _draw() -> void:
+		var rows: Array = CombatTurnHud.DockGroupHeader.SYMBOLS[_resource][0]
+		for y: int in range(rows.size()):
+			for x: int in range(7):
+				if rows[y][x] == "#":
+					draw_rect(Rect2(x, y, 1, 1), CombatTurnHud.RESOURCE_COLORS[_resource])
+
+
+## 효과 모양. 맵과 같은 마름모 칸으로, 파랑은 시전자, 주황은 맞는 칸, 초록은 이로운 칸, 어두운 칸은 둘레 바닥이다.
+class ShapeView extends Control:
+	const HALF: Vector2 = Vector2(7.0, 3.5)
+	const HIT_COLOR: Color = Color("f0803c")
+	const GOOD_COLOR: Color = Color("4ade80")
+	const CASTER_COLOR: Color = Color("3b82f6")
+	const FLOOR_COLOR: Color = Color("2b3444")
+	## 마름모 한 칸의 줄 폭. 줄 높이는 0.5 논리px라 두 배 화면에서 한 픽셀이다.
+	const ROWS: Array[float] = [1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 11.0, 9.0, 7.0, 5.0, 3.0, 1.0]
+
+	var _colors: Dictionary[Vector2i, Color] = {}
+	var _origin: Vector2
+
+	func _init(shape: CombatSkillGuide.Shape) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var painted: Dictionary[Vector2i, Color] = {}
+		for cell: Vector2i in shape.cells:
+			painted[cell] = GOOD_COLOR if shape.good else HIT_COLOR
+		if shape.caster:
+			painted[Vector2i.ZERO] = CASTER_COLOR
+		var bounds: Rect2 = Rect2(_at(painted.keys()[0]), HALF * 2.0)
+		for cell: Vector2i in painted:
+			for near: Vector2i in CombatGrounds.cross_cells(cell):
+				_colors[near] = painted.get(near, FLOOR_COLOR)
+				bounds = bounds.merge(Rect2(_at(near), HALF * 2.0))
+		_origin = -bounds.position
+		custom_minimum_size = bounds.size.ceil()
+
+	func _draw() -> void:
+		for cell: Vector2i in _colors:
+			var at: Vector2 = _at(cell) + _origin
+			for row: int in range(ROWS.size()):
+				draw_rect(Rect2(at.x + HALF.x - ROWS[row] / 2.0, at.y + 0.5 + row * 0.5, ROWS[row], 0.5), _colors[cell])
+
+	static func _at(cell: Vector2i) -> Vector2:
+		return Vector2(cell.x - cell.y, cell.x + cell.y) * HALF

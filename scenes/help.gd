@@ -26,7 +26,8 @@ func _ready() -> void:
 	replay_button.pressed.connect(_replay_tutorial)
 	for section: Node in scroll.get_child(0).get_children():
 		sections.append(section as Control)
-		tabs.add_tab(tr((section.get_child(0) as Label).text))
+		# 탭은 원문을 갖고 있다가 보일 때 번역한다. 언어를 바꾸면 따라 바뀐다.
+		tabs.add_tab((section.get_child(0) as Label).text)
 	tabs.tab_changed.connect(show_section)
 	show_section(0)
 

@@ -86,6 +86,20 @@ class ReviewedHeadTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(verdict(REF, HEAD, "x", text, ["docs/design/combat/environment.md", "README.md"], ""))
 
+    def test_doc_only_pr_passes_when_the_review_head_says_not_applicable(self):
+        doc = ["docs/guide.md"]
+        for value in ("해당 없음", " 해당 없음 ", "`해당 없음`", "없음", "`없음`"):
+            text = f"## Review\n리뷰한 head: {value}\n등급: 문서\n"
+            with self.subTest(value=value):
+                self.assertIsNone(verdict(REF, HEAD, "x", text, doc, ""))
+                # The word excuses documentation only: code and a higher grade still need a review.
+                self.assertIn("없습니다", verdict(REF, HEAD, "x", text, ["scripts/ci_scope.py"], ""))
+                for grade in ("쉬움", "어려움"):
+                    self.assertIn("없습니다", verdict(REF, HEAD, "x", text.replace("문서", grade), doc, ""))
+        for value in ("해당 없음 (문서)", "`", "``", f"{OTHER}\n리뷰한 head: 해당 없음"):
+            with self.subTest(refused=value):
+                self.assertIn("없습니다", verdict(REF, HEAD, "x", f"리뷰한 head: {value}\n등급: 문서\n", doc, ""))
+
     def test_doc_only_pr_still_checks_recorded_sha_and_escalated_grade(self):
         self.assertIsNone(verdict(REF, HEAD, "x", f"리뷰한 head: {HEAD}\n등급: 문서\n", ["docs/a.md"], ""))
         self.assertIn("다릅니다", verdict(REF, HEAD, "x", f"리뷰한 head: {OTHER}\n등급: 문서\n", ["docs/a.md"], ""))

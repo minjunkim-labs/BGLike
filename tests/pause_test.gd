@@ -393,7 +393,9 @@ func _check_layout(menu: PauseMenu) -> void:
 		if menu.settings.visible:
 			_check(menu.settings.get_global_rect() == screen, "%s: 설정이 화면 전체" % size)
 			areas = [menu.settings.find_child("Heading") as Control, menu.settings.back_button]
-			areas.append_array(menu.settings.find_child("Grid").get_children())
+			# 언어 칸은 고를 언어가 둘 이상일 때만 보인다 (#900).
+			areas.append_array(menu.settings.find_child("Grid").get_children().filter(
+				func(cell: Control) -> bool: return cell.visible))
 		elif menu.help.visible:
 			_check(menu.help.get_global_rect() == screen, "%s: 도움말이 화면 전체" % size)
 			areas = [menu.help.find_child("Heading") as Control, menu.help.tabs, menu.help.scroll, menu.help.back_button]

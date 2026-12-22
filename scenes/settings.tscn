@@ -163,6 +163,24 @@ focus_next = NodePath("../../Back")
 focus_previous = NodePath("../FillScreen")
 text = "강한 타격"
 
+[node name="LanguageName" type="Label" parent="Center/Panel/Layout/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "언어 (Language)"
+
+[node name="Language" type="Button" parent="Center/Panel/Layout/Grid"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(80, 20)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../ScreenShake")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../../Back")
+focus_next = NodePath("../../Back")
+focus_previous = NodePath("../ScreenShake")
+
 [node name="Gap" type="Control" parent="Center/Panel/Layout"]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2

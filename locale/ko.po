@@ -31,6 +31,8 @@
 # res://scenes/combat/props.gd
 # res://scenes/combat/resolution.gd
 # res://scenes/combat/selection.gd
+# res://scenes/combat/skill_card.gd
+# res://scenes/combat/skill_guide.gd
 # res://scenes/combat/snapshot.gd
 # res://scenes/combat/stage.gd
 # res://scenes/combat/stages/act1_stage1_enemies.tscn
@@ -65,6 +67,7 @@
 # res://scenes/settings.tscn
 # res://scenes/title.gd
 # res://scenes/title_backdrop.gd
+# res://scenes/ui/localized_value.gd
 # res://scenes/ui/ui_frames.gd
 # res://scenes/ui/ui_sounds.gd
 # res://scenes/combat/item_data.json
@@ -234,316 +237,346 @@ msgid "돌멩이 요정"
 msgstr "돌멩이 요정"
 
 #: scenes/combat/action_rules.gd
-msgid "모은 애기살을 한 대상에게 쏩니다. 대상이 쓰러지면 남은 발은 사라집니다."
-msgstr "모은 애기살을 한 대상에게 쏩니다. 대상이 쓰러지면 남은 발은 사라집니다."
-
-#: scenes/combat/action_rules.gd
 msgid ""
-"1~2칸의 빈 바닥으로 점프.\n"
-"상승2까지, 낙하 차3부터 피해."
+"모은 애기살을 한 대상에게 쏩니다.\n"
+"대상이 쓰러지면 남은 발은 사라집니다."
 msgstr ""
-"1~2칸의 빈 바닥으로 점프.\n"
-"상승2까지, 낙하 차3부터 피해."
-
-#: scenes/combat/action_rules.gd
-msgid "인접한 빈 칸에 새끼 거미1마리를 만듭니다."
-msgstr "인접한 빈 칸에 새끼 거미1마리를 만듭니다."
+"모은 애기살을 한 대상에게 쏩니다.\n"
+"대상이 쓰러지면 남은 발은 사라집니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"상하좌우1칸·높이 차이1 이하인 모든 아군이 각자 민첩 내성굴림.\n"
-"성공하면 피해 절반. 밀어내지 않습니다. 횟수와 쉬는 턴 제한 없음."
+"1~2칸 떨어진 빈 바닥으로 점프합니다.\n"
+"높이 2까지 오를 수 있습니다.\n"
+"높이 3 이상을 내려가면 피해를 받습니다."
 msgstr ""
-"상하좌우1칸·높이 차이1 이하인 모든 아군이 각자 민첩 내성굴림.\n"
-"성공하면 피해 절반. 밀어내지 않습니다. 횟수와 쉬는 턴 제한 없음."
+"1~2칸 떨어진 빈 바닥으로 점프합니다.\n"
+"높이 2까지 오를 수 있습니다.\n"
+"높이 3 이상을 내려가면 피해를 받습니다."
+
+#: scenes/combat/action_rules.gd
+msgid "인접한 빈 칸에 새끼 거미 1마리를 만듭니다."
+msgstr "인접한 빈 칸에 새끼 거미 1마리를 만듭니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"HP 1d10+1 회복.\n"
+"상하좌우 1칸, 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n"
+"성공하면 피해가 절반이 됩니다.\n"
+"밀어내지 않습니다.\n"
+"횟수와 쉬는 턴의 제한이 없습니다."
+msgstr ""
+"상하좌우 1칸, 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n"
+"성공하면 피해가 절반이 됩니다.\n"
+"밀어내지 않습니다.\n"
+"횟수와 쉬는 턴의 제한이 없습니다."
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"HP를 1d10+1 회복합니다.\n"
 "최대 HP를 넘지 않습니다."
 msgstr ""
-"HP 1d10+1 회복.\n"
+"HP를 1d10+1 회복합니다.\n"
 "최대 HP를 넘지 않습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"인접한 칸을 골라 정면을 정하고\n"
-"정면 반달 5칸의 적만 시계방향으로\n"
-"각각 공격합니다. 아군은 맞지 않습니다."
+"인접한 칸을 골라 정면을 정합니다.\n"
+"정면 반달 5칸의 적만 시계방향으로 한 명씩 공격합니다.\n"
+"아군은 맞지 않습니다."
 msgstr ""
-"인접한 칸을 골라 정면을 정하고\n"
-"정면 반달 5칸의 적만 시계방향으로\n"
-"각각 공격합니다. 아군은 맞지 않습니다."
+"인접한 칸을 골라 정면을 정합니다.\n"
+"정면 반달 5칸의 적만 시계방향으로 한 명씩 공격합니다.\n"
+"아군은 맞지 않습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"인접한 적 1명을 기본 공격 2회.\n"
-"첫 타격으로 쓰러지면 둘째는 취소."
+"인접한 적 1명을 기본 공격으로 2번 공격합니다.\n"
+"첫 타격으로 쓰러지면 둘째 타격은 취소됩니다."
 msgstr ""
-"인접한 적 1명을 기본 공격 2회.\n"
-"첫 타격으로 쓰러지면 둘째는 취소."
+"인접한 적 1명을 기본 공격으로 2번 공격합니다.\n"
+"첫 타격으로 쓰러지면 둘째 타격은 취소됩니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"인접한 적을 공격. 명중하면 피해 후\n"
-"1칸 밀치고 빈 칸으로 1칸 전진.\n"
-"쓰러지면 그 칸으로 전진, 밀 수 없으면\n"
-"피해만. 전진은 기회 공격 없음."
+"인접한 적을 공격합니다.\n"
+"명중하면 피해를 준 뒤 1칸 밀치고, 빈 칸으로 1칸 전진합니다.\n"
+"대상이 쓰러지면 그 칸으로 전진합니다.\n"
+"밀 수 없으면 피해만 줍니다.\n"
+"전진할 때는 기회 공격을 받지 않습니다."
 msgstr ""
-"인접한 적을 공격. 명중하면 피해 후\n"
-"1칸 밀치고 빈 칸으로 1칸 전진.\n"
-"쓰러지면 그 칸으로 전진, 밀 수 없으면\n"
-"피해만. 전진은 기회 공격 없음."
+"인접한 적을 공격합니다.\n"
+"명중하면 피해를 준 뒤 1칸 밀치고, 빈 칸으로 1칸 전진합니다.\n"
+"대상이 쓰러지면 그 칸으로 전진합니다.\n"
+"밀 수 없으면 피해만 줍니다.\n"
+"전진할 때는 기회 공격을 받지 않습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"건강 굴림값만큼 방어막.\n"
-"HP보다 먼저 모든 피해를 받습니다.\n"
-"3턴. 다시 쓰면 큰 값을 유지합니다."
+"건강 굴림값만큼 방어막을 얻습니다.\n"
+"방어막은 HP보다 먼저 모든 피해를 받습니다.\n"
+"다시 쓰면 더 큰 값을 유지합니다."
 msgstr ""
-"건강 굴림값만큼 방어막.\n"
-"HP보다 먼저 모든 피해를 받습니다.\n"
-"3턴. 다시 쓰면 큰 값을 유지합니다."
+"건강 굴림값만큼 방어막을 얻습니다.\n"
+"방어막은 HP보다 먼저 모든 피해를 받습니다.\n"
+"다시 쓰면 더 큰 값을 유지합니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"의지 굴림값을 모든 아군의\n"
-"명중굴림에 더합니다. 2턴.\n"
+"의지 굴림값을 모든 아군의 명중굴림에 더합니다.\n"
 "전사가 쓰러져도 유지됩니다."
 msgstr ""
-"의지 굴림값을 모든 아군의\n"
-"명중굴림에 더합니다. 2턴.\n"
+"의지 굴림값을 모든 아군의 명중굴림에 더합니다.\n"
 "전사가 쓰러져도 유지됩니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"애기살 남은 발수 +2(누적).\n"
-"기본 공격마다 1발을 쓰고\n"
-"피해 굴림을 2번 해 높은 값을 씁니다.\n"
+"애기살을 만들어 남은 발수에 더합니다.\n"
+"기본 공격마다 1발을 쓰고, 피해를 2번 굴려 높은 값을 씁니다.\n"
 "전투가 끝나면 사라집니다."
 msgstr ""
-"애기살 남은 발수 +2(누적).\n"
-"기본 공격마다 1발을 쓰고\n"
-"피해 굴림을 2번 해 높은 값을 씁니다.\n"
+"애기살을 만들어 남은 발수에 더합니다.\n"
+"기본 공격마다 1발을 쓰고, 피해를 2번 굴려 높은 값을 씁니다.\n"
 "전투가 끝나면 사라집니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
 "인접한 적을 활로 후려칩니다.\n"
-"명중하면 1칸 밀칩니다(내성 없음).\n"
-"밀 수 없으면 피해만."
+"명중하면 내성굴림 없이 1칸 밀칩니다.\n"
+"밀 수 없으면 피해만 줍니다."
 msgstr ""
 "인접한 적을 활로 후려칩니다.\n"
-"명중하면 1칸 밀칩니다(내성 없음).\n"
-"밀 수 없으면 피해만."
+"명중하면 내성굴림 없이 1칸 밀칩니다.\n"
+"밀 수 없으면 피해만 줍니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"%d~%d칸 대상을 끌어옵니다. 대상이 힘 내성굴림에\n"
-"성공하면 버팁니다. 피해와 기회 공격 없음.\n"
+"%d~%d칸 떨어진 대상을 끌어옵니다.\n"
+"대상이 힘 내성굴림에 성공하면 버팁니다.\n"
+"피해를 주지 않고, 기회 공격이 일어나지 않습니다.\n"
 "다음 턴에는 쓸 수 없습니다."
 msgstr ""
-"%d~%d칸 대상을 끌어옵니다. 대상이 힘 내성굴림에\n"
-"성공하면 버팁니다. 피해와 기회 공격 없음.\n"
+"%d~%d칸 떨어진 대상을 끌어옵니다.\n"
+"대상이 힘 내성굴림에 성공하면 버팁니다.\n"
+"피해를 주지 않고, 기회 공격이 일어나지 않습니다.\n"
 "다음 턴에는 쓸 수 없습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"이번 턴의 남은 이동에서\n"
-"기회 공격을 받지 않습니다.\n"
-"공격을 실행하지 않습니다."
+"이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n"
+"공격은 하지 않습니다."
 msgstr ""
-"이번 턴의 남은 이동에서\n"
-"기회 공격을 받지 않습니다.\n"
-"공격을 실행하지 않습니다."
+"이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n"
+"공격은 하지 않습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"대상이 힘 내성굴림.\n"
-"실패하면 1칸 밀리고, 성공하면 버팁니다.\n"
-"기절 대상은 내성 없이 밀림.\n"
-"아군은 판정 없이 밀림."
+"대상이 힘 내성굴림에 실패하면 1칸 밀려납니다.\n"
+"성공하면 버팁니다.\n"
+"기절한 대상과 아군은 판정 없이 밀려납니다."
 msgstr ""
-"대상이 힘 내성굴림.\n"
-"실패하면 1칸 밀리고, 성공하면 버팁니다.\n"
-"기절 대상은 내성 없이 밀림.\n"
-"아군은 판정 없이 밀림."
+"대상이 힘 내성굴림에 실패하면 1칸 밀려납니다.\n"
+"성공하면 버팁니다.\n"
+"기절한 대상과 아군은 판정 없이 밀려납니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"HP 2d4+2 회복.\n"
+"HP를 2d4+2 회복합니다.\n"
 "최대 HP를 넘지 않습니다."
 msgstr ""
-"HP 2d4+2 회복.\n"
+"HP를 2d4+2 회복합니다.\n"
 "최대 HP를 넘지 않습니다."
 
 #: scenes/combat/action_rules.gd
-msgid "적이 내 인접 칸을 벗어나면 기본 공격."
-msgstr "적이 내 인접 칸을 벗어나면 기본 공격."
+msgid "적이 내 인접 칸을 벗어나면 기본 공격을 합니다."
+msgstr "적이 내 인접 칸을 벗어나면 기본 공격을 합니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"나를 노린 인접한 적의 명중굴림이\n"
-"빗나가면 반드시 명중하는 반격."
+"나를 노린 인접한 적의 명중굴림이 빗나가면 반격합니다.\n"
+"반격은 반드시 명중합니다."
 msgstr ""
-"나를 노린 인접한 적의 명중굴림이\n"
-"빗나가면 반드시 명중하는 반격."
+"나를 노린 인접한 적의 명중굴림이 빗나가면 반격합니다.\n"
+"반격은 반드시 명중합니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n"
-"기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n"
+"목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n"
+"기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n"
 "아이템을 쓰지 않습니다."
 msgstr ""
-"목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n"
-"기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n"
+"목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n"
+"기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n"
 "아이템을 쓰지 않습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n"
-"기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n"
+"목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n"
+"기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n"
 "물약 칸의 기름병 1개를 씁니다."
 msgstr ""
-"목표 칸 십자 5칸에 기름 장판을 깝니다(3턴).\n"
-"기름 칸에 서면 솜씨 내성(DC 4)을 하고, 실패하면 넘어집니다.\n"
+"목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n"
+"기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n"
 "물약 칸의 기름병 1개를 씁니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"칸을 겨눕니다(아군도 가능). 지능 d6: 1 삐끗, 2~3 물, 4~6 화염.\n"
-"속성은 그 칸에 닿습니다. 명중하면 지능 주사위 눈만큼 피해.\n"
-"화염은 화상 1중첩, 물은 화상을 모두 끕니다."
+"아군이 있는 칸도 겨눌 수 있습니다.\n"
+"지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n"
+"물과 화염은 빗나가도 그 칸에 닿습니다.\n"
+"명중하면 그 눈만큼 피해를 줍니다.\n"
+"화염은 화상을 1중첩 걸고, 물은 화상을 모두 끕니다."
 msgstr ""
-"칸을 겨눕니다(아군도 가능). 지능 d6: 1 삐끗, 2~3 물, 4~6 화염.\n"
-"속성은 그 칸에 닿습니다. 명중하면 지능 주사위 눈만큼 피해.\n"
-"화염은 화상 1중첩, 물은 화상을 모두 끕니다."
+"아군이 있는 칸도 겨눌 수 있습니다.\n"
+"지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n"
+"물과 화염은 빗나가도 그 칸에 닿습니다.\n"
+"명중하면 그 눈만큼 피해를 줍니다.\n"
+"화염은 화상을 1중첩 걸고, 물은 화상을 모두 끕니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성.\n"
-"솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더합니다.\n"
-"내성에 성공하면 피해 절반.\n"
-"아군과 자신도 맞습니다. 기름은 점화됩니다."
+"칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n"
+"반경 1의 모든 유닛이 민첩 내성굴림을 합니다.\n"
+"피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더한 값입니다.\n"
+"성공하면 피해가 절반이 됩니다.\n"
+"아군과 자신도 맞습니다.\n"
+"기름은 점화됩니다."
 msgstr ""
-"칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성.\n"
-"솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더합니다.\n"
-"내성에 성공하면 피해 절반.\n"
-"아군과 자신도 맞습니다. 기름은 점화됩니다."
+"칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n"
+"반경 1의 모든 유닛이 민첩 내성굴림을 합니다.\n"
+"피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더한 값입니다.\n"
+"성공하면 피해가 절반이 됩니다.\n"
+"아군과 자신도 맞습니다.\n"
+"기름은 점화됩니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"명중이 확정된 공격을 회피하고\n"
-"상하좌우 1칸으로 이동합니다.\n"
-"명중굴림 공격에만 쓰고, 넘어지면 쓸 수 없습니다."
+"명중이 확정된 공격을 피하고 상하좌우 1칸으로 이동합니다.\n"
+"명중굴림을 하는 공격에만 쓸 수 있습니다.\n"
+"넘어지면 쓸 수 없습니다."
 msgstr ""
-"명중이 확정된 공격을 회피하고\n"
-"상하좌우 1칸으로 이동합니다.\n"
-"명중굴림 공격에만 쓰고, 넘어지면 쓸 수 없습니다."
+"명중이 확정된 공격을 피하고 상하좌우 1칸으로 이동합니다.\n"
+"명중굴림을 하는 공격에만 쓸 수 있습니다.\n"
+"넘어지면 쓸 수 없습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"상하좌우 한 방향의 세 줄 띠 안의 적이 의지 내성굴림.\n"
-"실패하면 산만함 2턴: 내성굴림·명중굴림 불리.\n"
-"피해는 없습니다."
+"상하좌우 한 방향의 세 줄 띠에 있는 적이 의지 내성굴림을 합니다.\n"
+"실패하면 산만함에 걸립니다.\n"
+"피해는 주지 않습니다."
 msgstr ""
-"상하좌우 한 방향의 세 줄 띠 안의 적이 의지 내성굴림.\n"
-"실패하면 산만함 2턴: 내성굴림·명중굴림 불리.\n"
-"피해는 없습니다."
+"상하좌우 한 방향의 세 줄 띠에 있는 적이 의지 내성굴림을 합니다.\n"
+"실패하면 산만함에 걸립니다.\n"
+"피해는 주지 않습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"다음 내 턴 시작까지 적이 공격·스킬의\n"
-"대상으로 지정할 수 없습니다. 범위 효과와\n"
-"장판은 맞습니다. 피해를 주는 공격 동작을\n"
-"쓰면 풀립니다."
+"적이 나를 공격이나 스킬의 대상으로 지정할 수 없습니다.\n"
+"범위 효과와 장판은 맞습니다.\n"
+"피해를 주는 공격 동작을 쓰면 풀립니다."
 msgstr ""
-"다음 내 턴 시작까지 적이 공격·스킬의\n"
-"대상으로 지정할 수 없습니다. 범위 효과와\n"
-"장판은 맞습니다. 피해를 주는 공격 동작을\n"
-"쓰면 풀립니다."
+"적이 나를 공격이나 스킬의 대상으로 지정할 수 없습니다.\n"
+"범위 효과와 장판은 맞습니다.\n"
+"피해를 주는 공격 동작을 쓰면 풀립니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"반경 2칸 안의 비인접 적을 힘 내성굴림으로\n"
-"인접한 빈 칸에 끌어당깁니다."
+"반경 2칸 안의 적을 인접한 빈 칸으로 끌어당깁니다. 이미 인접한 적은 제외합니다.\n"
+"대상이 힘 내성굴림에 성공하면 버팁니다."
 msgstr ""
-"반경 2칸 안의 비인접 적을 힘 내성굴림으로\n"
-"인접한 빈 칸에 끌어당깁니다."
+"반경 2칸 안의 적을 인접한 빈 칸으로 끌어당깁니다. 이미 인접한 적은 제외합니다.\n"
+"대상이 힘 내성굴림에 성공하면 버팁니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"적이나 오브젝트가 있는 칸을 겨눕니다(곡사, 엄폐 무시).\n"
-"옆에 적이 있으면 불리. 빈 칸과 아군은 겨눌 수 없습니다."
+"적이나 오브젝트가 있는 칸을 겨눕니다. 빈 칸과 아군은 겨눌 수 없습니다.\n"
+"곡사라서 엄폐를 무시합니다.\n"
+"옆에 적이 있으면 명중굴림이 불리합니다."
 msgstr ""
-"적이나 오브젝트가 있는 칸을 겨눕니다(곡사, 엄폐 무시).\n"
-"옆에 적이 있으면 불리. 빈 칸과 아군은 겨눌 수 없습니다."
+"적이나 오브젝트가 있는 칸을 겨눕니다. 빈 칸과 아군은 겨눌 수 없습니다.\n"
+"곡사라서 엄폐를 무시합니다.\n"
+"옆에 적이 있으면 명중굴림이 불리합니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"유닛·오브젝트·장판이 없는 빈 땅에 높이 2, 내구도 10의 바위벽을 세웁니다.\n"
-"내 바위벽은 동시에 2개까지. 세 번째를 세우면 가장 오래된 벽이 사라집니다."
+"유닛, 오브젝트, 장판이 없는 빈 땅에 바위벽을 세웁니다.\n"
+"내 바위벽은 동시에 2개까지 둘 수 있습니다.\n"
+"세 번째를 세우면 가장 오래된 벽이 사라집니다."
 msgstr ""
-"유닛·오브젝트·장판이 없는 빈 땅에 높이 2, 내구도 10의 바위벽을 세웁니다.\n"
-"내 바위벽은 동시에 2개까지. 세 번째를 세우면 가장 오래된 벽이 사라집니다."
+"유닛, 오브젝트, 장판이 없는 빈 땅에 바위벽을 세웁니다.\n"
+"내 바위벽은 동시에 2개까지 둘 수 있습니다.\n"
+"세 번째를 세우면 가장 오래된 벽이 사라집니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"내 바위벽 하나를 무너뜨립니다. 거리 제한 없음.\n"
-"벽을 고르면 열리는 이동 칸과 사선을 보입니다. 집중 중에는 쓸 수 없습니다."
+"내 바위벽 하나를 무너뜨립니다.\n"
+"벽을 고르면 열리는 이동 칸과 사선이 보입니다.\n"
+"집중 중에는 쓸 수 없습니다."
 msgstr ""
-"내 바위벽 하나를 무너뜨립니다. 거리 제한 없음.\n"
-"벽을 고르면 열리는 이동 칸과 사선을 보입니다. 집중 중에는 쓸 수 없습니다."
+"내 바위벽 하나를 무너뜨립니다.\n"
+"벽을 고르면 열리는 이동 칸과 사선이 보입니다.\n"
+"집중 중에는 쓸 수 없습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"3×3 개미지옥을 깔고 집중합니다(아군도 걸림).\n"
-"그 칸의 유닛은 명중굴림 불리, 이동을 시작하면 이동력 절반.\n"
-"떠나려면 힘 내성 DC 10, 실패하면 그 턴 이동력을 모두 잃습니다.\n"
-"집중 중에는 행동·보조 행동·반응을 못 쓰고, 이동하면 끝납니다."
+"3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n"
+"그 칸의 유닛은 명중굴림이 불리합니다.\n"
+"그 칸에서 이동을 시작하면 이동력이 절반이 됩니다.\n"
+"떠나려면 힘 내성굴림을 하고, 실패하면 그 턴의 이동력을 모두 잃습니다."
 msgstr ""
-"3×3 개미지옥을 깔고 집중합니다(아군도 걸림).\n"
-"그 칸의 유닛은 명중굴림 불리, 이동을 시작하면 이동력 절반.\n"
-"떠나려면 힘 내성 DC 10, 실패하면 그 턴 이동력을 모두 잃습니다.\n"
-"집중 중에는 행동·보조 행동·반응을 못 쓰고, 이동하면 끝납니다."
+"3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n"
+"그 칸의 유닛은 명중굴림이 불리합니다.\n"
+"그 칸에서 이동을 시작하면 이동력이 절반이 됩니다.\n"
+"떠나려면 힘 내성굴림을 하고, 실패하면 그 턴의 이동력을 모두 잃습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n"
-"그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n"
-"상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다."
+"고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n"
+"그 칸의 유닛은 아군도 선 밖의 옆 칸으로 밀려납니다.\n"
+"밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n"
+"집중이 끝나면 원래 바닥으로 돌아옵니다."
 msgstr ""
-"가운데 칸과 가로·세로 한 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n"
-"그 칸의 유닛(아군 포함)은 선 밖 옆 칸으로 밀려나고, 밀 칸이 없으면 그 칸은 그대로입니다.\n"
-"상자·바위·바위벽 칸은 바뀌지 않습니다. 집중이 끝나면 원래 바닥으로 돌아옵니다."
+"고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n"
+"그 칸의 유닛은 아군도 선 밖의 옆 칸으로 밀려납니다.\n"
+"밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n"
+"집중이 끝나면 원래 바닥으로 돌아옵니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"아군 한 명(본인 포함)을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 거리 제한 없음.\n"
-"대상의 이동력을 쓰지 않고, 기회 공격을 받지 않으며, 개미지옥·기름의 이탈 판정을 건너뜁니다.\n"
-"돌갑옷은 그대로 남습니다. 집중 중에는 쓸 수 없습니다."
+"아군 한 명을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 자신도 고를 수 있습니다.\n"
+"대상의 이동력을 쓰지 않고, 기회 공격을 받지 않습니다.\n"
+"개미지옥과 기름의 이탈 판정을 하지 않습니다.\n"
+"돌갑옷은 그대로 남습니다.\n"
+"집중 중에는 쓸 수 없습니다."
 msgstr ""
-"아군 한 명(본인 포함)을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 거리 제한 없음.\n"
-"대상의 이동력을 쓰지 않고, 기회 공격을 받지 않으며, 개미지옥·기름의 이탈 판정을 건너뜁니다.\n"
-"돌갑옷은 그대로 남습니다. 집중 중에는 쓸 수 없습니다."
+"아군 한 명을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 자신도 고를 수 있습니다.\n"
+"대상의 이동력을 쓰지 않고, 기회 공격을 받지 않습니다.\n"
+"개미지옥과 기름의 이탈 판정을 하지 않습니다.\n"
+"돌갑옷은 그대로 남습니다.\n"
+"집중 중에는 쓸 수 없습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"아군 한 명(본인 포함)의 AC +%d. 이미 걸린 대상에게는 쓸 수 없습니다.\n"
-"대상이 이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다."
+"아군 한 명의 AC를 %d 올립니다. 자신도 고를 수 있습니다.\n"
+"이미 걸린 대상에게는 쓸 수 없습니다.\n"
+"대상이 이동력을 써서 이동하면 사라집니다.\n"
+"밀침 같은 강제 이동으로는 사라지지 않습니다."
 msgstr ""
-"아군 한 명(본인 포함)의 AC +%d. 이미 걸린 대상에게는 쓸 수 없습니다.\n"
-"대상이 이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다."
+"아군 한 명의 AC를 %d 올립니다. 자신도 고를 수 있습니다.\n"
+"이미 걸린 대상에게는 쓸 수 없습니다.\n"
+"대상이 이동력을 써서 이동하면 사라집니다.\n"
+"밀침 같은 강제 이동으로는 사라지지 않습니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"사거리 1~4의 빈 땅 칸에 돌멩이 요정을 부릅니다. 전투마다 1회.\n"
-"이동과 근접 기본 공격만 하는 아군 소환수로, 마법사 바로 뒤 순서에서 Tab으로 조종합니다.\n"
-"HP 10, AC 5, 이동력 4, 힘 d4. 전투 불능이 되거나 전투가 끝나면 사라집니다."
+"빈 땅에 아군 소환수인 돌멩이 요정을 부릅니다.\n"
+"이동과 근접 기본 공격만 합니다.\n"
+"마법사 바로 뒤 순서이고, Tab으로 조종합니다.\n"
+"전투 불능이 되거나 전투가 끝나면 사라집니다."
 msgstr ""
-"사거리 1~4의 빈 땅 칸에 돌멩이 요정을 부릅니다. 전투마다 1회.\n"
-"이동과 근접 기본 공격만 하는 아군 소환수로, 마법사 바로 뒤 순서에서 Tab으로 조종합니다.\n"
-"HP 10, AC 5, 이동력 4, 힘 d4. 전투 불능이 되거나 전투가 끝나면 사라집니다."
+"빈 땅에 아군 소환수인 돌멩이 요정을 부릅니다.\n"
+"이동과 근접 기본 공격만 합니다.\n"
+"마법사 바로 뒤 순서이고, Tab으로 조종합니다.\n"
+"전투 불능이 되거나 전투가 끝나면 사라집니다."
 
 #: scenes/combat/action_rules.gd
 msgid "팔랑크스"
@@ -563,38 +596,36 @@ msgstr "두더지 발"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"전사와 인접한 아군이 있으면\n"
-"전사와 그 아군의 AC +1. 중첩 없음."
+"전사와 인접한 아군이 있으면 전사와 그 아군의 AC가 1 오릅니다.\n"
+"효과는 중첩되지 않습니다."
 msgstr ""
-"전사와 인접한 아군이 있으면\n"
-"전사와 그 아군의 AC +1. 중첩 없음."
+"전사와 인접한 아군이 있으면 전사와 그 아군의 AC가 1 오릅니다.\n"
+"효과는 중첩되지 않습니다."
+
+#: scenes/combat/action_rules.gd
+msgid "기회 공격이 명중하면 대상의 이동력이 바로 0이 됩니다."
+msgstr "기회 공격이 명중하면 대상의 이동력이 바로 0이 됩니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"기회 공격이 명중하면\n"
-"대상의 이동력을 즉시 0으로 만듭니다."
-msgstr ""
-"기회 공격이 명중하면\n"
-"대상의 이동력을 즉시 0으로 만듭니다."
-
-#: scenes/combat/action_rules.gd
-msgid ""
-"이번 턴 첫 행동 원거리 공격 뒤 인접한 빈 칸으로 1칸 도약.\n"
+"이번 턴의 첫 행동 원거리 공격 뒤에 인접한 빈 칸으로 1칸 도약합니다.\n"
 "이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n"
-"빈 칸을 두 번 우클릭해 뜁니다. 다른 일을 하면 사라집니다."
+"빈 칸을 두 번 우클릭해 뜁니다.\n"
+"다른 일을 하면 사라집니다."
 msgstr ""
-"이번 턴 첫 행동 원거리 공격 뒤 인접한 빈 칸으로 1칸 도약.\n"
+"이번 턴의 첫 행동 원거리 공격 뒤에 인접한 빈 칸으로 1칸 도약합니다.\n"
 "이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n"
-"빈 칸을 두 번 우클릭해 뜁니다. 다른 일을 하면 사라집니다."
+"빈 칸을 두 번 우클릭해 뜁니다.\n"
+"다른 일을 하면 사라집니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"개미지옥의 이동력 반감·이탈 판정과\n"
-"기름 장판의 미끌거림을 받지 않습니다.\n"
+"개미지옥의 이동력 반감과 이탈 판정을 받지 않습니다.\n"
+"기름 장판에서 미끄러지지 않습니다.\n"
 "개미지옥의 명중굴림 불리는 받습니다."
 msgstr ""
-"개미지옥의 이동력 반감·이탈 판정과\n"
-"기름 장판의 미끌거림을 받지 않습니다.\n"
+"개미지옥의 이동력 반감과 이탈 판정을 받지 않습니다.\n"
+"기름 장판에서 미끄러지지 않습니다.\n"
 "개미지옥의 명중굴림 불리는 받습니다."
 
 #: scenes/combat/action_rules.gd
@@ -607,19 +638,19 @@ msgstr "과부하 대기(HP %d 이하)"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"과부하 (%s): HP %d 이하가 되면 켜짐\n"
-"· 턴마다 행동 2\n"
-"· 턴 시작에 자기 피해 %d\n"
-"· 턴 시작에 반경 1(상하좌우, 높이 차 1 이하)의\n"
-"  모든 유닛에게 화상 1, 판정 없음\n"
-"물 칸에 선 유닛은 화상이 걸리지 않고 해제됨"
+"과부하 (%s)\n"
+"HP가 %d 이하가 되면 켜집니다.\n"
+"턴마다 행동을 2번 합니다.\n"
+"턴이 시작될 때 피해를 %d 받습니다.\n"
+"턴이 시작될 때 반경 1(상하좌우, 높이 차 1 이하)의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n"
+"물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다."
 msgstr ""
-"과부하 (%s): HP %d 이하가 되면 켜짐\n"
-"· 턴마다 행동 2\n"
-"· 턴 시작에 자기 피해 %d\n"
-"· 턴 시작에 반경 1(상하좌우, 높이 차 1 이하)의\n"
-"  모든 유닛에게 화상 1, 판정 없음\n"
-"물 칸에 선 유닛은 화상이 걸리지 않고 해제됨"
+"과부하 (%s)\n"
+"HP가 %d 이하가 되면 켜집니다.\n"
+"턴마다 행동을 2번 합니다.\n"
+"턴이 시작될 때 피해를 %d 받습니다.\n"
+"턴이 시작될 때 반경 1(상하좌우, 높이 차 1 이하)의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n"
+"물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다."
 
 #: scenes/combat/action_rules.gd
 msgid "켜짐"
@@ -628,6 +659,13 @@ msgstr "켜짐"
 #: scenes/combat/action_rules.gd
 msgid "꺼짐"
 msgstr "꺼짐"
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/actions.gd
+#: scenes/combat/loot.gd
+#: scenes/combat/skill_guide.gd
+msgid "명중"
+msgstr "명중"
 
 #: scenes/combat/action_rules.gd
 msgid "행동 1"
@@ -666,220 +704,13 @@ msgid "전투마다 %d회 · %d회 남음"
 msgstr "전투마다 %d회 · %d회 남음"
 
 #: scenes/combat/action_rules.gd
-msgid "사거리: 정면 반달 5칸"
-msgstr "사거리: 정면 반달 5칸"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 상하좌우 한 방향의 세 줄 띠"
-msgstr "사거리: 상하좌우 한 방향의 세 줄 띠"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 1~2칸"
-msgstr "사거리: 1~2칸"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 자신, 이동 상하좌우 1칸"
-msgstr "사거리: 자신, 이동 상하좌우 1칸"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 모든 아군"
-msgstr "사거리: 모든 아군"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 반경 2칸(비인접 적)"
-msgstr "사거리: 반경 2칸(비인접 적)"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 1~4칸, 높이 차 1 이하"
-msgstr "사거리: 1~4칸, 높이 차 1 이하"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 내 바위벽, 거리 제한 없음"
-msgstr "사거리: 내 바위벽, 거리 제한 없음"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 아군(본인 포함), 거리 제한 없음"
-msgstr "사거리: 아군(본인 포함), 거리 제한 없음"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 아군 0~4칸(본인 포함), 높이 차 1 이하"
-msgstr "사거리: 아군 0~4칸(본인 포함), 높이 차 1 이하"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 1~4칸의 빈 땅, 높이 차 1 이하"
-msgstr "사거리: 1~4칸의 빈 땅, 높이 차 1 이하"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: %d~%d칸 곡사, 범위 3×3"
-msgstr "사거리: %d~%d칸 곡사, 범위 3×3"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: %d~%d칸 곡사, 일직선 3칸"
-msgstr "사거리: %d~%d칸 곡사, 일직선 3칸"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 인접1칸"
-msgstr "사거리: 인접1칸"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 1~%d칸"
-msgstr "사거리: 1~%d칸"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: %d~%d칸"
-msgstr "사거리: %d~%d칸"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 0~%d칸 곡사, 반경 1"
-msgstr "사거리: 0~%d칸 곡사, 반경 1"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 1~%d칸 곡사"
-msgstr "사거리: 1~%d칸 곡사"
-
-#: scenes/combat/action_rules.gd
-msgid "사거리: 자신"
-msgstr "사거리: 자신"
-
-#: scenes/combat/action_rules.gd
-msgid "%s %+d 대 AC"
-msgstr "%s %+d 대 AC"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: %s"
-msgstr "판정: %s"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 발마다 %s"
-msgstr "판정: 발마다 %s"
-
-#: scenes/combat/action_rules.gd
-msgid "피해: %s ÷2 올림%s"
-msgstr "피해: %s ÷2 올림%s"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 대상마다 %s"
-msgstr "판정: 대상마다 %s"
-
-#: scenes/combat/action_rules.gd
-msgid "피해: %s"
-msgstr "피해: %s"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 없음(반드시 명중)"
-msgstr "판정: 없음(반드시 명중)"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: %s, 명중하면 1칸 밀침"
-msgstr "판정: %s, 명중하면 1칸 밀침"
-
-#: scenes/combat/action_rules.gd
-msgid "애기살 %d발 남음"
-msgstr "애기살 %d발 남음"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 없음"
-msgstr "판정: 없음"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀"
-msgstr "판정: 대상의 %s 내성 대 DC %d, 성공하면 버팀"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: AC +%d, 대상이 이동하기 전까지"
-msgstr "효과: AC +%d, 대상이 이동하기 전까지"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 소환수 1마리(HP 10, AC 5, 이동력 4, 근접 힘 d4)"
-msgstr "효과: 소환수 1마리(HP 10, AC 5, 이동력 4, 근접 힘 d4)"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 높이 2, 내구도 10, 동시에 2개"
-msgstr "효과: 높이 2, 내구도 10, 동시에 2개"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 없음(명중이 확정된 공격)"
-msgstr "판정: 없음(명중이 확정된 공격)"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 다음 내 턴 시작까지 지정 불가"
-msgstr "효과: 다음 내 턴 시작까지 지정 불가"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 기름 장판 십자 5칸, 3턴"
-msgstr "효과: 기름 장판 십자 5칸, 3턴"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 개미지옥 3×3, 집중 최대 %d턴"
-msgstr "효과: 개미지옥 3×3, 집중 최대 %d턴"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 떠나는 유닛의 힘 내성 대 DC %d"
-msgstr "판정: 떠나는 유닛의 힘 내성 대 DC %d"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 걸어서 %d칸 안의 빈 칸으로 이동, 이동력 소모 없음"
-msgstr "효과: 걸어서 %d칸 안의 빈 칸으로 이동, 이동력 소모 없음"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴"
-msgstr "효과: 일직선 3칸 낭떠러지, 집중 최대 %d턴"
-
-#: scenes/combat/action_rules.gd
-msgid "피해: 지능 d%d 눈(명중하면)"
-msgstr "피해: 지능 d%d 눈(명중하면)"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: %s, 속성은 명중과 무관"
-msgstr "판정: %s, 속성은 명중과 무관"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 대상의 민첩 내성 대 DC %d, 성공하면 피해 절반"
-msgstr "판정: 대상의 민첩 내성 대 DC %d, 성공하면 피해 절반"
-
-#: scenes/combat/action_rules.gd
-msgid "효과: 실패하면 산만함 %d턴, 피해 없음"
-msgstr "효과: 실패하면 산만함 %d턴, 피해 없음"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 대상의 의지 내성 대 DC %d"
-msgstr "판정: 대상의 의지 내성 대 DC %d"
-
-#: scenes/combat/action_rules.gd
-msgid "회복: 1d10+1"
-msgstr "회복: 1d10+1"
-
-#: scenes/combat/action_rules.gd
-msgid "회복: 2d4+2"
-msgstr "회복: 2d4+2"
-
-#: scenes/combat/action_rules.gd
-msgid "방어막: %s"
-msgstr "방어막: %s"
-
-#: scenes/combat/action_rules.gd
-msgid "명중 보너스: %s"
-msgstr "명중 보너스: %s"
-
-#: scenes/combat/action_rules.gd
-msgid "판정: 대상의 %s 내성 대 DC %d, 성공하면 피해 절반"
-msgstr "판정: 대상의 %s 내성 대 DC %d, 성공하면 피해 절반"
-
-#: scenes/combat/action_rules.gd
-msgid "내성 성공률: %s"
-msgstr "내성 성공률: %s"
-
-#: scenes/combat/action_rules.gd
-msgid "애기살 %d발: 피해 굴림 2번 중 높은 값"
-msgstr "애기살 %d발: 피해 굴림 2번 중 높은 값"
-
-#: scenes/combat/action_rules.gd
 #: scenes/combat/status_clock.gd
 msgid "넘어짐"
 msgstr "넘어짐"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/grid.gd
+#: scenes/combat/skill_guide.gd
 msgid "산만함"
 msgstr "산만함"
 
@@ -889,6 +720,7 @@ msgid "유리"
 msgstr "유리"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
 msgid "불리"
 msgstr "불리"
@@ -899,20 +731,13 @@ msgid "일반"
 msgstr "일반"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/skill_guide.gd
 msgid "%s: %s"
 msgstr "%s: %s"
 
 #: scenes/combat/action_rules.gd
 msgid "%s · 유리: %s · 불리: %s"
 msgstr "%s · 유리: %s · 불리: %s"
-
-#: scenes/combat/action_rules.gd
-msgid "피해: %s%s"
-msgstr "피해: %s%s"
-
-#: scenes/combat/action_rules.gd
-msgid "피해: 명중 %s → 피해 %s%s"
-msgstr "피해: 명중 %s → 피해 %s%s"
 
 #: scenes/combat/action_rules.gd
 msgid "솜씨 d%d 두 번의 합%s"
@@ -924,25 +749,15 @@ msgstr "인접한 적을 기본 공격합니다."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"1~%d칸 원거리 공격.\n"
-"옆에 적이 있으면 불리."
+"1~%d칸 떨어진 적을 기본 공격합니다.\n"
+"옆에 적이 있으면 명중굴림이 불리합니다."
 msgstr ""
-"1~%d칸 원거리 공격.\n"
-"옆에 적이 있으면 불리."
+"1~%d칸 떨어진 적을 기본 공격합니다.\n"
+"옆에 적이 있으면 명중굴림이 불리합니다."
 
 #: scenes/combat/action_rules.gd
-msgid "괴력의 사내: 명중하면 대상의 이동을 멈춥니다."
-msgstr "괴력의 사내: 명중하면 대상의 이동을 멈춥니다."
-
-#: scenes/combat/action_rules.gd
-msgid ""
-"칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n"
-"피해 %s, 성공하면 절반.\n"
-"아군과 자신도 맞습니다. 기름은 점화됩니다."
-msgstr ""
-"칸을 겨눕니다(발밑도 가능). 반경 1의 모든 유닛이 민첩 내성(DC %d).\n"
-"피해 %s, 성공하면 절반.\n"
-"아군과 자신도 맞습니다. 기름은 점화됩니다."
+msgid "괴력의 사내: 명중하면 대상의 이동력이 바로 0이 됩니다."
+msgstr "괴력의 사내: 명중하면 대상의 이동력이 바로 0이 됩니다."
 
 #: scenes/combat/actions.gd
 msgid "%s 기름병 사용"
@@ -1132,6 +947,7 @@ msgstr "이동이 없거나 이미 효과 적용 중"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/props.gd
+#: scenes/combat/skill_guide.gd
 #: scenes/combat/tutorial_content.gd
 msgid "이동"
 msgstr "이동"
@@ -1404,11 +1220,6 @@ msgid "%s 반사신경: %d, %d로 회피"
 msgstr "%s 반사신경: %d, %d로 회피"
 
 #: scenes/combat/actions.gd
-#: scenes/combat/loot.gd
-msgid "명중"
-msgstr "명중"
-
-#: scenes/combat/actions.gd
 msgid "빗나감"
 msgstr "빗나감"
 
@@ -1577,6 +1388,7 @@ msgid "%s %s 장판: %s 부여"
 msgstr "%s %s 장판: %s 부여"
 
 #: scenes/combat/grounds.gd
+#: scenes/combat/skill_guide.gd
 #: scenes/combat/status_clock.gd
 msgid "화상"
 msgstr "화상"
@@ -1638,6 +1450,7 @@ msgid "%s 갈라진 대지 닫힘"
 msgstr "%s 갈라진 대지 닫힘"
 
 #: scenes/combat/loot.gd
+#: scenes/combat/skill_guide.gd
 msgid "피해"
 msgstr "피해"
 
@@ -1702,6 +1515,7 @@ msgid "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
 msgstr "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
 
 #: scenes/combat/loot.gd
+#: scenes/combat/skill_guide.gd
 msgid "회복"
 msgstr "회복"
 
@@ -1711,6 +1525,7 @@ msgstr "발수 상한"
 
 #: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
+#: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
 msgid "없음"
 msgstr "없음"
@@ -2508,6 +2323,525 @@ msgstr ""
 msgid "나무가 타서 길이 열림"
 msgstr "나무가 타서 길이 열림"
 
+#: scenes/combat/skill_card.gd
+msgid "접기"
+msgstr "접기"
+
+#: scenes/combat/skill_card.gd
+msgid "자세히"
+msgstr "자세히"
+
+#: scenes/combat/skill_card.gd
+msgid "패시브 · 늘 적용"
+msgstr "패시브 · 늘 적용"
+
+#: scenes/combat/skill_card.gd
+msgid "칸 수만큼"
+msgstr "칸 수만큼"
+
+#: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
+msgid "행동"
+msgstr "행동"
+
+#: scenes/combat/skill_card.gd
+msgid "보조"
+msgstr "보조"
+
+#: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
+msgid "보조 행동"
+msgstr "보조 행동"
+
+#: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
+#: scenes/help.tscn
+msgid "반응"
+msgstr "반응"
+
+#: scenes/combat/skill_card.gd
+msgid "마법 슬롯"
+msgstr "마법 슬롯"
+
+#: scenes/combat/skill_card.gd
+msgid "전투마다 %s"
+msgstr "전투마다 %s"
+
+#: scenes/combat/skill_card.gd
+msgid "막당 %s"
+msgstr "막당 %s"
+
+#: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
+msgid "지금 사용 불가: %s"
+msgstr "지금 사용 불가: %s"
+
+#: scenes/combat/skill_card.gd
+msgid "막마다 차는 마법 슬롯을 1칸 씁니다."
+msgstr "막마다 차는 마법 슬롯을 1칸 씁니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "가까운 적을 검으로 벱니다."
+msgstr "가까운 적을 검으로 벱니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "검을 크게 휘둘러 앞의 적을 모두 벱니다."
+msgstr "검을 크게 휘둘러 앞의 적을 모두 벱니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "한 적을 연달아 두 번 벱니다."
+msgstr "한 적을 연달아 두 번 벱니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "들이받아 밀어내고 앞으로 나아갑니다."
+msgstr "들이받아 밀어내고 앞으로 나아갑니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "빛의 장막을 둘러 피해를 대신 받습니다."
+msgstr "빛의 장막을 둘러 피해를 대신 받습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "함성으로 모든 아군의 명중을 높입니다."
+msgstr "함성으로 모든 아군의 명중을 높입니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "상대를 한 칸 밀어냅니다."
+msgstr "상대를 한 칸 밀어냅니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "빈 바닥으로 뛰어오르거나 뛰어내립니다."
+msgstr "빈 바닥으로 뛰어오르거나 뛰어내립니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "곁을 떠나는 적을 놓치지 않고 칩니다."
+msgstr "곁을 떠나는 적을 놓치지 않고 칩니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "빗나간 적의 빈틈을 곧바로 되받아칩니다."
+msgstr "빗나간 적의 빈틈을 곧바로 되받아칩니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "물일지 불일지, 쏴 봐야 아는 화살입니다."
+msgstr "물일지 불일지, 쏴 봐야 아는 화살입니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "터지는 화살로 주변을 휩씁니다."
+msgstr "터지는 화살로 주변을 휩씁니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "소리 나는 화살로 적의 정신을 흩트립니다."
+msgstr "소리 나는 화살로 적의 정신을 흩트립니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "짧은 화살로 다음 공격을 더 아프게 합니다."
+msgstr "짧은 화살로 다음 공격을 더 아프게 합니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "다가온 적을 활로 후려쳐 밀어냅니다."
+msgstr "다가온 적을 활로 후려쳐 밀어냅니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "기름을 쏟아 미끄러운 바닥을 만듭니다."
+msgstr "기름을 쏟아 미끄러운 바닥을 만듭니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "몸을 숨겨 적의 눈에서 벗어납니다."
+msgstr "몸을 숨겨 적의 눈에서 벗어납니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "맞기 직전에 옆 칸으로 몸을 뺍니다."
+msgstr "맞기 직전에 옆 칸으로 몸을 뺍니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "쐐기돌을 높이 던져 엄폐 너머를 때립니다."
+msgstr "쐐기돌을 높이 던져 엄폐 너머를 때립니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "땅을 밀어 올려 길과 시야를 막습니다."
+msgstr "땅을 밀어 올려 길과 시야를 막습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "세워 둔 벽을 무너뜨려 길을 엽니다."
+msgstr "세워 둔 벽을 무너뜨려 길을 엽니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "들어온 자를 붙잡는 모래 함정을 팝니다."
+msgstr "들어온 자를 붙잡는 모래 함정을 팝니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "땅을 일직선으로 갈라 낭떠러지를 만듭니다."
+msgstr "땅을 일직선으로 갈라 낭떠러지를 만듭니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "발밑의 땅째로 아군을 실어 나릅니다."
+msgstr "발밑의 땅째로 아군을 실어 나릅니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "제자리를 지키는 아군을 돌로 감쌉니다."
+msgstr "제자리를 지키는 아군을 돌로 감쌉니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "땅속의 돌멩이 요정을 불러 함께 싸웁니다."
+msgstr "땅속의 돌멩이 요정을 불러 함께 싸웁니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "물약을 마셔 상처를 치료합니다."
+msgstr "물약을 마셔 상처를 치료합니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "덩굴로 주변의 적을 곁으로 끌어옵니다."
+msgstr "덩굴로 주변의 적을 곁으로 끌어옵니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "모아 둔 애기살을 한 적에게 쏟아붓습니다."
+msgstr "모아 둔 애기살을 한 적에게 쏟아붓습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "곁에 선 아군과 함께 서로를 지킵니다."
+msgstr "곁에 선 아군과 함께 서로를 지킵니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "달아나려는 적의 발을 힘으로 묶습니다."
+msgstr "달아나려는 적의 발을 힘으로 묶습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "쏘고 나서 한 걸음 가볍게 물러납니다."
+msgstr "쏘고 나서 한 걸음 가볍게 물러납니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "모래와 기름에 발이 걸리지 않습니다."
+msgstr "모래와 기름에 발이 걸리지 않습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "멀리 있는 적에게 화살을 쏩니다."
+msgstr "멀리 있는 적에게 화살을 쏩니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "가까운 적을 온몸으로 들이받습니다."
+msgstr "가까운 적을 온몸으로 들이받습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "아군도 걸립니다."
+msgstr "아군도 걸립니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "아군도 밀려납니다."
+msgstr "아군도 밀려납니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "아군과 자신도 맞습니다."
+msgstr "아군과 자신도 맞습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "집중"
+msgstr "집중"
+
+#: scenes/combat/skill_guide.gd
+msgid "행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝납니다."
+msgstr "행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝납니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "내성굴림과 명중굴림이 불리해집니다."
+msgstr "내성굴림과 명중굴림이 불리해집니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "곡사"
+msgstr "곡사"
+
+#: scenes/combat/skill_guide.gd
+msgid "높이 던져 엄폐와 막힌 길을 넘습니다."
+msgstr "높이 던져 엄폐와 막힌 길을 넘습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "주사위를 두 번 굴려 낮은 값을 씁니다."
+msgstr "주사위를 두 번 굴려 낮은 값을 씁니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."
+msgstr "자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "%s × 2회"
+msgstr "%s × 2회"
+
+#: scenes/combat/skill_guide.gd
+msgid "1칸 밀침"
+msgstr "1칸 밀침"
+
+#: scenes/combat/skill_guide.gd
+msgid "발마다 %s"
+msgstr "발마다 %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "대상마다 %s"
+msgstr "대상마다 %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "판정"
+msgstr "판정"
+
+#: scenes/combat/skill_guide.gd
+msgid "반드시 명중"
+msgstr "반드시 명중"
+
+#: scenes/combat/skill_guide.gd
+msgid "없음(반드시 명중)"
+msgstr "없음(반드시 명중)"
+
+#: scenes/combat/skill_guide.gd
+msgid "지능 d%d"
+msgstr "지능 d%d"
+
+#: scenes/combat/skill_guide.gd
+msgid "물 또는 화염"
+msgstr "물 또는 화염"
+
+#: scenes/combat/skill_guide.gd
+msgid "성공하면 피해 절반"
+msgstr "성공하면 피해 절반"
+
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
+msgid "산만함 %d턴"
+msgstr "산만함 %d턴"
+
+#: scenes/combat/skill_guide.gd
+msgid "효과"
+msgstr "효과"
+
+#: scenes/combat/skill_guide.gd
+msgid "실패하면 %s, 피해 없음"
+msgstr "실패하면 %s, 피해 없음"
+
+#: scenes/combat/skill_guide.gd
+msgid "내성 성공률"
+msgstr "내성 성공률"
+
+#: scenes/combat/skill_guide.gd
+msgid "성공하면 버팀"
+msgstr "성공하면 버팀"
+
+#: scenes/combat/skill_guide.gd
+msgid "애기살"
+msgstr "애기살"
+
+#: scenes/combat/skill_guide.gd
+msgid "+%d발 (지금 %d발)"
+msgstr "+%d발 (지금 %d발)"
+
+#: scenes/combat/skill_guide.gd
+msgid "방어막"
+msgstr "방어막"
+
+#: scenes/combat/skill_guide.gd
+msgid "명중 보너스"
+msgstr "명중 보너스"
+
+#: scenes/combat/skill_guide.gd
+msgid "상하좌우 1칸"
+msgstr "상하좌우 1칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "지속"
+msgstr "지속"
+
+#: scenes/combat/skill_guide.gd
+msgid "다음 내 턴까지"
+msgstr "다음 내 턴까지"
+
+#: scenes/combat/skill_guide.gd
+msgid "다음 내 턴 시작까지"
+msgstr "다음 내 턴 시작까지"
+
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/unit.gd
+msgid "내성"
+msgstr "내성"
+
+#: scenes/combat/skill_guide.gd
+msgid "솜씨 DC %d"
+msgstr "솜씨 DC %d"
+
+#: scenes/combat/skill_guide.gd
+msgid "솜씨 DC %d, 실패하면 넘어짐"
+msgstr "솜씨 DC %d, 실패하면 넘어짐"
+
+#: scenes/combat/skill_guide.gd
+msgid "내구도"
+msgstr "내구도"
+
+#: scenes/combat/skill_guide.gd
+msgid "높이"
+msgstr "높이"
+
+#: scenes/combat/skill_guide.gd
+msgid "명중 불리 · 이동 절반"
+msgstr "명중 불리 · 이동 절반"
+
+#: scenes/combat/skill_guide.gd
+msgid "탈출"
+msgstr "탈출"
+
+#: scenes/combat/skill_guide.gd
+msgid "힘 DC %d"
+msgstr "힘 DC %d"
+
+#: scenes/combat/skill_guide.gd
+msgid "옆 칸으로 밀어냄"
+msgstr "옆 칸으로 밀어냄"
+
+#: scenes/combat/skill_guide.gd
+msgid "걸어서 %d칸 안"
+msgstr "걸어서 %d칸 안"
+
+#: scenes/combat/skill_guide.gd
+msgid "대상이 이동할 때까지"
+msgstr "대상이 이동할 때까지"
+
+#: scenes/combat/skill_guide.gd
+msgid "소환수"
+msgstr "소환수"
+
+#: scenes/combat/skill_guide.gd
+msgid "HP 10 · AC 5 · 이동력 4"
+msgstr "HP 10 · AC 5 · 이동력 4"
+
+#: scenes/combat/skill_guide.gd
+msgid "힘 d4"
+msgstr "힘 d4"
+
+#: scenes/combat/skill_guide.gd
+msgid "%d발"
+msgstr "%d발"
+
+#: scenes/combat/skill_guide.gd
+msgid "%d발, 피해 굴림 2번 중 높은 값"
+msgstr "%d발, 피해 굴림 2번 중 높은 값"
+
+#: scenes/combat/skill_guide.gd
+msgid "%d~%d칸"
+msgstr "%d~%d칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "정면 반달 5칸"
+msgstr "정면 반달 5칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "한 방향 세 줄"
+msgstr "한 방향 세 줄"
+
+#: scenes/combat/skill_guide.gd
+msgid "상하좌우 한 방향의 세 줄 띠"
+msgstr "상하좌우 한 방향의 세 줄 띠"
+
+#: scenes/combat/skill_guide.gd
+msgid "대상"
+msgstr "대상"
+
+#: scenes/combat/skill_guide.gd
+msgid "모든 아군"
+msgstr "모든 아군"
+
+#: scenes/combat/skill_guide.gd
+msgid "반경 2칸"
+msgstr "반경 2칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "반경 2칸(인접한 적 제외)"
+msgstr "반경 2칸(인접한 적 제외)"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s, 높이 차 1 이하"
+msgstr "%s, 높이 차 1 이하"
+
+#: scenes/combat/skill_guide.gd
+msgid "내 바위벽"
+msgstr "내 바위벽"
+
+#: scenes/combat/skill_guide.gd
+msgid "내 바위벽, 거리 제한 없음"
+msgstr "내 바위벽, 거리 제한 없음"
+
+#: scenes/combat/skill_guide.gd
+msgid "아군 1명"
+msgstr "아군 1명"
+
+#: scenes/combat/skill_guide.gd
+msgid "아군 1명(본인 포함), 거리 제한 없음"
+msgstr "아군 1명(본인 포함), 거리 제한 없음"
+
+#: scenes/combat/skill_guide.gd
+msgid "아군 %s"
+msgstr "아군 %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s(본인 포함), 높이 차 1 이하"
+msgstr "%s(본인 포함), 높이 차 1 이하"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s의 빈 땅, 높이 차 1 이하"
+msgstr "%s의 빈 땅, 높이 차 1 이하"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s 곡사, 범위 3×3"
+msgstr "%s 곡사, 범위 3×3"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s 곡사, 일직선 3칸"
+msgstr "%s 곡사, 일직선 3칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "인접 1칸"
+msgstr "인접 1칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s 곡사, 반경 1"
+msgstr "%s 곡사, 반경 1"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s 곡사"
+msgstr "%s 곡사"
+
+#: scenes/combat/skill_guide.gd
+msgid "자신"
+msgstr "자신"
+
+#: scenes/combat/skill_guide.gd
+msgid "이동력 0"
+msgstr "이동력 0"
+
+#: scenes/combat/skill_guide.gd
+msgid "도약"
+msgstr "도약"
+
+#: scenes/combat/skill_guide.gd
+msgid "%d칸"
+msgstr "%d칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "사거리"
+msgstr "사거리"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s %+d 대 AC"
+msgstr "%s %+d 대 AC"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s ÷2 올림%s"
+msgstr "%s ÷2 올림%s"
+
+#: scenes/combat/skill_guide.gd
+msgid "대상의 %s"
+msgstr "대상의 %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "%d턴"
+msgstr "%d턴"
+
+#: scenes/combat/skill_guide.gd
+msgid "집중 최대 %d턴"
+msgstr "집중 최대 %d턴"
+
 #: scenes/combat/status_clock.gd
 msgid "%s 은신 해제"
 msgstr "%s 은신 해제"
@@ -2610,10 +2944,10 @@ msgstr "화상 %d중첩"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"내 턴 시작마다 중첩당 1d4 피해.\n"
+"내 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n"
 "물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다."
 msgstr ""
-"내 턴 시작마다 중첩당 1d4 피해.\n"
+"내 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n"
 "물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다."
 
 #: scenes/combat/status_clock.gd
@@ -2630,11 +2964,11 @@ msgstr "독 %d중첩 (최대 %d턴)"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"내 턴 시작마다 중첩당 피해 %d.\n"
-"턴 시작 건강 내성(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다."
+"내 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n"
+"내 턴이 시작될 때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다."
 msgstr ""
-"내 턴 시작마다 중첩당 피해 %d.\n"
-"턴 시작 건강 내성(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다."
+"내 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n"
+"내 턴이 시작될 때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다."
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -2677,11 +3011,11 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "돌갑옷\n"
-"AC +%d.\n"
+"AC가 %d 오릅니다.\n"
 "이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다."
 msgstr ""
 "돌갑옷\n"
-"AC +%d.\n"
+"AC가 %d 오릅니다.\n"
 "이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다."
 
 #: scenes/combat/status_clock.gd
@@ -2717,12 +3051,12 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "과부하\n"
-"턴마다 행동 2.\n"
-"턴 시작에 자기 피해 %d."
+"턴마다 행동을 2번 합니다.\n"
+"턴이 시작될 때 피해를 %d 받습니다."
 msgstr ""
 "과부하\n"
-"턴마다 행동 2.\n"
-"턴 시작에 자기 피해 %d."
+"턴마다 행동을 2번 합니다.\n"
+"턴이 시작될 때 피해를 %d 받습니다."
 
 #: scenes/combat/status_clock.gd
 msgid "기절 면역"
@@ -2837,26 +3171,22 @@ msgstr ""
 "%d턴이 지나면 사라집니다."
 
 #: scenes/combat/status_clock.gd
-msgid "산만함 %d턴"
-msgstr "산만함 %d턴"
-
-#: scenes/combat/status_clock.gd
 msgid ""
 "산만함 %d턴\n"
-"내성굴림·명중굴림 불리.\n"
-"시전자 턴 시작마다 1턴 줄어듭니다."
+"내성굴림과 명중굴림이 불리합니다.\n"
+"시전자의 턴이 시작될 때마다 1턴 줄어듭니다."
 msgstr ""
 "산만함 %d턴\n"
-"내성굴림·명중굴림 불리.\n"
-"시전자 턴 시작마다 1턴 줄어듭니다."
+"내성굴림과 명중굴림이 불리합니다.\n"
+"시전자의 턴이 시작될 때마다 1턴 줄어듭니다."
 
 #: scenes/combat/status_clock.gd
-msgid "인접한 아군이 있어 AC +%d. 중첩 없음."
-msgstr "인접한 아군이 있어 AC +%d. 중첩 없음."
+msgid "인접한 아군이 있어 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
+msgstr "인접한 아군이 있어 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
 
 #: scenes/combat/status_clock.gd
-msgid "인접한 전사 효과로 AC +%d. 중첩 없음."
-msgstr "인접한 전사 효과로 AC +%d. 중첩 없음."
+msgid "인접한 전사 덕분에 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
+msgstr "인접한 전사 덕분에 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
 
 #: scenes/combat/status_clock.gd
 msgid "팔랑크스 AC +%d"
@@ -2897,11 +3227,6 @@ msgid "전투 준비"
 msgstr "전투 준비"
 
 #: scenes/combat/turn_hud.gd
-#: scenes/help.tscn
-msgid "반응"
-msgstr "반응"
-
-#: scenes/combat/turn_hud.gd
 msgid "준비"
 msgstr "준비"
 
@@ -2934,20 +3259,8 @@ msgstr ""
 "개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
 
 #: scenes/combat/turn_hud.gd
-msgid "행동"
-msgstr "행동"
-
-#: scenes/combat/turn_hud.gd
-msgid "보조 행동"
-msgstr "보조 행동"
-
-#: scenes/combat/turn_hud.gd
 msgid "일어나기 · 이동력 %d"
 msgstr "일어나기 · 이동력 %d"
-
-#: scenes/combat/turn_hud.gd
-msgid "지금 사용 불가: %s"
-msgstr "지금 사용 불가: %s"
 
 #: scenes/combat/turn_hud.gd
 msgid "%d막 · %d스테이지"
@@ -3164,10 +3477,6 @@ msgid "건강"
 msgstr "건강"
 
 #: scenes/combat/unit.gd
-msgid "내성"
-msgstr "내성"
-
-#: scenes/combat/unit.gd
 msgid "굴림"
 msgstr "굴림"
 
@@ -3303,8 +3612,8 @@ msgid "전투 시작 버튼: 전투 전에 지형과 적을 확인한 뒤 눌러
 msgstr "전투 시작 버튼: 전투 전에 지형과 적을 확인한 뒤 눌러 전투를 시작합니다. 처음에는 이 버튼에 포커스가 있어 Enter·컨트롤러 A로도 누릅니다."
 
 #: scenes/help.tscn
-msgid "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
-msgstr "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
+msgid "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 설명은 F(우클릭, 컨트롤러는 Y·△)로 자세한 규칙을 펼치고 접습니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
+msgstr "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 설명은 F(우클릭, 컨트롤러는 Y·△)로 자세한 규칙을 펼치고 접습니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
 
 #: scenes/help.tscn
 msgid "휠: 위로 돌리면 포인터 자리를 중심으로 맵을 한 단계 확대하고(1·1.5·2·3·4배), 아래로 돌리면 한 단계 줄입니다. 가운데 버튼 드래그로 맵을 옮깁니다. 트랙패드는 두 손가락으로 옮기고 집기로 확대합니다."
@@ -3627,6 +3936,10 @@ msgstr "%d막 %d스테이지 진행 중"
 msgid "음소거"
 msgstr "음소거"
 
+#: scenes/settings.gd
+msgid "언어는 타이틀 화면의 설정에서 바꿉니다."
+msgstr "언어는 타이틀 화면의 설정에서 바꿉니다."
+
 #: scenes/settings.tscn
 msgid "마스터 음량"
 msgstr "마스터 음량"
@@ -3662,6 +3975,10 @@ msgstr "화면 흔들림"
 #: scenes/settings.tscn
 msgid "강한 타격"
 msgstr "강한 타격"
+
+#: scenes/settings.tscn
+msgid "언어 (Language)"
+msgstr "언어 (Language)"
 
 #: scenes/title.gd
 msgid "이 게임은 Godot Engine %d.%d.%d를 사용합니다. Godot Engine은 다음 MIT 라이선스를 따릅니다."

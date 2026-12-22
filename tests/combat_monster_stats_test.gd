@@ -225,7 +225,7 @@ func _test_poison_tooltip() -> void:
 	await process_frame
 	var poison_buttons: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.text == "독1")
-	_check(poison_buttons.size() == 1 and "중첩당 피해 3." in poison_buttons[0].tooltip_text,
+	_check(poison_buttons.size() == 1 and "중첩마다 피해를 3 받습니다." in poison_buttons[0].tooltip_text,
 		"독 상태 호버 툴팁은 상향된 틱 피해 3을 표시한다: %s" % ["" if poison_buttons.is_empty() else poison_buttons[0].tooltip_text])
 	main.queue_free()
 	await process_frame

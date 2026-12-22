@@ -116,15 +116,13 @@ func _test_unit_definitions() -> void:
 	_check(ally_warrior == CombatUnitDefinitions.ALLY_WARRIOR
 		and ally_archer == CombatUnitDefinitions.ALLY_ARCHER,
 		"아군 종류 조회는 ALLY_WARRIOR·ALLY_ARCHER 정의를 돌려줌")
-	_check(ally_warrior["name"] == "아군 전사" and ally_warrior["short_name"] == "전사"
-		and ally_warrior["art_id"] == "warrior"
+	_check(ally_warrior["art_id"] == "warrior"
 		and ally_warrior["attack_ability"] == CombatUnit.Ability.STRENGTH
 		and not ally_warrior["is_ranged"] and not ally_warrior["direct_fire"]
 		and ally_warrior["attack_range"] == 1 and ally_warrior["movement"] == 4
 		and ally_warrior["abilities"] == [20, 8, 6, 4, 8, 12],
 		"ALLY_WARRIOR 정의 필드 일치")
-	_check(ally_archer["name"] == "아군 궁수" and ally_archer["short_name"] == "궁수"
-		and ally_archer["art_id"] == "archer"
+	_check(ally_archer["art_id"] == "archer"
 		and ally_archer["attack_ability"] == CombatUnit.Ability.FINESSE
 		and ally_archer["is_ranged"] and ally_archer["direct_fire"]
 		and ally_archer["attack_range"] == 6 and ally_archer["movement"] == 6
@@ -360,7 +358,7 @@ func _test_ability_modifier_units() -> void:
 	_check(CombatActionRules.save_dc(warrior, "spin") == CombatChecks.save_dc(20, 0, CombatActionRules.DC_BONUSES.get("spin", 0)),
 		"가감 없는 DC는 그대로")
 	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 2, "attack_bonus": 1}}
-	_check(CombatActionRules.damage_text(warrior, "attack") == "피해: 힘 d20+2", "호버 피해 줄에 가감: " + CombatActionRules.damage_text(warrior, "attack"))
+	_check(CombatActionRules.damage_value(warrior, "attack") == "힘 d20+2", "호버 피해 수치에 가감: " + CombatActionRules.damage_value(warrior, "attack"))
 	_check("힘 d20+2 +1 대 AC" in CombatActionRules.details(warrior, "attack"), "호버 판정 줄에 가감과 가산을 더해 표기: " + CombatActionRules.details(warrior, "attack"))
 	_check(CombatUnit.ability_text(warrior, CombatUnit.Ability.STRENGTH) == "힘 d20+2"
 		and CombatUnit.ability_text(warrior, CombatUnit.Ability.AGILITY) == "민첩 d8"
@@ -654,7 +652,7 @@ func _test_spin_preview() -> void:
 	var other: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 5))
 	var units: Array[CombatUnit] = [boss, warrior, archer, fallen, other]
 	_check(CombatActionRules.details(boss, "spin", units) == "\n".join([
-			"사거리: 인접1칸", "피해: 힘 d12+2", "판정: 대상의 민첩 내성 대 DC 10, 성공하면 피해 절반",
+			"사거리: 인접 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 DC 10, 성공하면 피해 절반",
 			"내성 성공률: 아군 전사 0.0% · 아군 궁수 25.0%"]),
 		"회전회오리 호버의 DC와 장비 없는 전사(민첩 d8) 0%, 궁수(민첩 d12) 25% " + CombatActionRules.details(boss, "spin", units))
 	_check(not CombatActionRules.details(boss, "spin").contains("내성 성공률"), "대상 목록이 없으면 성공률 줄 생략")
@@ -667,7 +665,7 @@ func _test_shove_pull_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 7))
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 7))
 	_check(CombatActionRules.details(robot, "pull") == "\n".join([
-			"사거리: 2~4칸", "판정: 대상의 힘 내성 대 DC 10, 성공하면 버팀"]),
+			"사거리: 2~4칸", "내성: 대상의 힘 DC 10, 성공하면 버팀"]),
 		"만능팔 호버는 DC 10(힘 d12 표준값 7 + 공격 가산 3) " + CombatActionRules.details(robot, "pull"))
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "pull"), 0.55)
 		and CombatActionRules.save_chance(robot, archer, "pull") == 0.0,
@@ -1026,7 +1024,7 @@ func _test_damage_table() -> void:
 		values.append(CombatChecks.damage_roll(sides, dice))
 	_check(values == [20, 1, 17, 12, 11, 4], "피해 굴림은 절대성공면을 최댓값, 절대실패면을 1, 일반면은 그대로 센다 " + str(values))
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i.ZERO)
-	_check("피해: 솜씨 d20\n" in CombatActionRules.details(archer, "attack")
+	_check(CombatActionRules.details(archer, "attack").ends_with("\n피해: 솜씨 d20")
 		and "→" not in CombatActionRules.details(archer, "attack"),
 		"같은 능력치면 호버에 피해 능력치 주사위 하나만 보임")
 	# 정적 지정은 확인 전에 되돌려 다른 검사에 남기지 않는다. 기본 공격에 잠시 힘을 지정하고 기회 공격과 비교한다.
@@ -1039,8 +1037,8 @@ func _test_damage_table() -> void:
 	var plain_details: String = CombatActionRules.details(archer, "opportunity")
 	CombatActionRules.DAMAGE_ABILITIES.erase("attack")
 	_check(override_ability == CombatUnit.Ability.STRENGTH and plain_ability == CombatUnit.Ability.FINESSE
-		and "피해: 명중 솜씨 d20-1 +2 → 피해 힘 d6+3 +2\n" in override_details and "피해: 솜씨 d20-1 +2\n" in plain_details,
-		"스킬이 피해 능력치를 따로 지정하면 호버에 명중과 피해 능력치를 함께 보임 " + override_details)
+		and "\n명중: 솜씨 d20-1 " in override_details and override_details.ends_with("\n피해: 힘 d6+3 +2") and plain_details.ends_with("\n피해: 솜씨 d20-1 +2"),
+		"스킬이 피해 능력치를 따로 지정하면 호버의 명중 줄과 피해 줄이 각자 제 능력치를 보임 " + override_details)
 
 ## 원거리 공격자는 인접 불리가 없게 세 칸 떨어뜨린다.
 func _preview_percent(attacker: CombatUnit, target: CombatUnit) -> float:

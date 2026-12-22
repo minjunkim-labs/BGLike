@@ -23,6 +23,9 @@ var start_button: Button
 var cancel_button: Button
 var _card_row: HBoxContainer
 var _tooltip: HoverTooltip = HoverTooltip.new()
+## 스킬 설명의 수치를 읽을 직업별 새 유닛. 트리에 넣지 않는다.
+var _samples: Dictionary[CombatUnit.Kind, CombatUnit] = {}
+var _sample: CombatUnit
 
 
 func _init() -> void:
@@ -36,7 +39,6 @@ func _init() -> void:
 	layout.add_theme_constant_override("separation", 8)
 	center.add_child(layout)
 	heading.name = "Heading"
-	heading.text = tr("캐릭터 선택")
 	heading.add_theme_font_size_override("font_size", 16)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(heading)
@@ -53,17 +55,21 @@ func _init() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 8)
 	layout.add_child(buttons)
-	cancel_button = _button("Cancel", tr("취소"))
+	cancel_button = _button("Cancel", "")
 	cancel_button.pressed.connect(cancel)
 	buttons.add_child(cancel_button)
-	start_button = _button("Start", tr("시작"))
+	start_button = _button("Start", "")
 	start_button.theme_type_variation = &"AccentButton"
 	start_button.pressed.connect(func() -> void: confirmed.emit(selected()))
 	buttons.add_child(start_button)
 	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
 	_tooltip.place = _tooltip_place
+	_tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(skill, _sample, expanded, room)
 	# 카드 설명은 낮은 띠에 들도록 한 줄로 길게, 스킬 설명은 기본 폭으로 편다.
 	_tooltip.prepare = func(target: Control) -> void:
+		if target.has_meta(HoverTooltip.SKILL_META):
+			_sample = _sample_of(target.get_meta(&"owner_kind"))
 		_tooltip.max_width = INF if target.has_meta("kind") else HoverTooltip.MAX_WIDTH
 	add_child(_tooltip)
 
@@ -71,6 +77,9 @@ func _init() -> void:
 ## 아무것도 고르지 않은 채 연다. 카드는 열 때마다 지금의 직업 정의로 다시 만든다.
 func open() -> void:
 	_tooltip.hide()
+	heading.text = tr("캐릭터 선택")
+	cancel_button.text = tr("취소")
+	start_button.text = tr("시작")
 	for card: Button in cards:
 		card.free()
 	cards.clear()
@@ -144,15 +153,15 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(portrait)
 	# 정의의 문구는 이미 번역했다.
-	content.add_child(_label("Name", str(definition.get("short_name", definition.get("name", ""))), 0))
-	var role_label: Label = _label("Role", str(definition.get("role", "")), 10)
+	content.add_child(_label("Name", CombatUnitDefinitions.text_of(definition, "short_name"), 0))
+	var role_label: Label = _label("Role", CombatUnitDefinitions.text_of(definition, "role"), 10)
 	role_label.add_theme_color_override("font_color", GOLD_COLOR)
 	content.add_child(role_label)
-	var concept_label: Label = _label("Concept", HoverTooltip.join_words(str(definition.get("concept", ""))), 10, Vector2(132, 30))
+	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 10, Vector2(132, 30))
 	concept_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	concept_label.add_theme_color_override("font_color", DIM_COLOR)
 	content.add_child(concept_label)
-	var skills_row: HBoxContainer = _skills_row(definition)
+	var skills_row: HBoxContainer = _skills_row(kind, definition)
 	if skills_row.get_child_count() > 0:
 		content.add_child(skills_row)
 	else:
@@ -161,7 +170,7 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	return card
 
 
-func _skills_row(definition: Dictionary) -> HBoxContainer:
+func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "Skills"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -187,10 +196,29 @@ func _skills_row(definition: Dictionary) -> HBoxContainer:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
 		icon.tooltip_text = _skill_tooltip(action_id)
+		icon.set_meta(HoverTooltip.SKILL_META, action_id)
+		icon.set_meta(&"owner_kind", kind)
 		_tooltip.attach(icon)
 		row.add_child(icon)
 		shown += 1
 	return row
+
+
+## 장비가 없는 새 유닛. 새 게임을 시작했을 때의 수치와 같다.
+func _sample_of(kind: CombatUnit.Kind) -> CombatUnit:
+	if not _samples.has(kind):
+		var unit: CombatUnit = CombatUnit.new()
+		unit.kind = kind
+		unit.is_ally = true
+		unit.hit_points = unit.get_max_hit_points()
+		_samples[kind] = unit
+	return _samples[kind]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for unit: CombatUnit in _samples.values():
+			unit.free()
 
 
 func _skill_tooltip(action_id: String) -> String:
@@ -206,7 +234,7 @@ func _skill_tooltip(action_id: String) -> String:
 
 
 func _class_skills_tooltip(definition: Dictionary) -> String:
-	var lines: PackedStringArray = [str(definition.get("short_name", definition.get("name", "")))]
+	var lines: PackedStringArray = [CombatUnitDefinitions.text_of(definition, "short_name")]
 	var names: PackedStringArray = []
 	for action: Variant in definition.get("class_actions", []):
 		var action_id: String = str(action)

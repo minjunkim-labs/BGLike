@@ -23,6 +23,12 @@ const VOLUME_DEFAULTS: Dictionary = {
 	BUS_SFX: 100,
 }
 
+## 고를 수 있는 화면 언어와 그 언어로 적은 이름. 이 순서로 보인다 (docs/adr/0001).
+const LANGUAGE_NAMES: Dictionary[String, String] = {
+	"ko": "한국어",  # NO_TRANSLATE: 언어 이름은 그 언어로 적는다
+	"en": "English",
+}
+
 ## 테스트는 다른 경로로 바꾼다.
 static var path: String = "user://settings.cfg"
 ## 적용한 화면 흔들림(#982). apply()와 설정 칸이 바꾸고, 파일 쓰기에 실패해도 이 값을 따른다.
@@ -94,8 +100,31 @@ static func reset_tutorial() -> Error:
 	return error if error != OK else write("tutorial_replay", false)
 
 
-## 저장한 값을 음량 버스와 창에 적용한다. 게임을 시작할 때(타이틀) 부른다.
+## 번역 파일이 등록된 언어. 하나뿐이면 설정 화면이 언어 칸을 숨긴다.
+static func languages() -> Array[String]:
+	var loaded: PackedStringArray = TranslationServer.get_loaded_locales()
+	var found: Array[String] = []
+	found.assign(LANGUAGE_NAMES.keys().filter(func(locale: String) -> bool: return locale in loaded))
+	return found
+
+
+## 화면 언어. 고른 적이 없으면 지금 언어(처음에는 OS 언어)를 따르고, 그 번역이 없으면 영어, 영어도 없으면 한국어다.
+static func language() -> String:
+	var available: Array[String] = languages()
+	for locale: String in [read("language", ""), TranslationServer.get_locale().get_slice("_", 0), "en"]:
+		if locale in available:
+			return locale
+	return "ko"
+
+
+static func apply_language(locale: String) -> void:
+	if TranslationServer.get_locale() != locale:
+		TranslationServer.set_locale(locale)
+
+
+## 저장한 값을 언어와 음량 버스, 창에 적용한다. 게임을 시작할 때(타이틀) 부른다.
 static func apply(window: Window) -> void:
+	apply_language(language())
 	for bus: StringName in VOLUME_KEYS:
 		apply_volume(volume(bus), bus)
 	apply_window_mode(fullscreen())

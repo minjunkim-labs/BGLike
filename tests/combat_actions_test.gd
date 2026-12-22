@@ -174,7 +174,7 @@ func _test_subject_particle() -> void:
 		[CombatUnitDefinitions.MOTHER_SPIDER, "엄마 거미가"],
 	]
 	for pair: Array in expected:
-		_check(CombatUnit.with_subject_particle(pair[0]["name"]) == pair[1], "적 이름 주격 조사: " + pair[1])
+		_check(CombatUnit.with_subject_particle(CombatUnitDefinitions.text_of(pair[0], "name")) == pair[1], "적 이름 주격 조사: " + pair[1])
 	_check(CombatUnit.with_subject_particle("아군 전사") == "아군 전사가"
 		and CombatUnit.with_subject_particle("아군 궁수") == "아군 궁수가", "아군 이름 주격 조사")
 	for pair: Array in [["로봇-12", "로봇-12가"], ["로봇-5", "로봇-5가"], ["로봇-7", "로봇-7이"], ["Robot", "Robot(이)가"], ["", ""]]:
@@ -2659,21 +2659,21 @@ func _test_scrap_robot_overload_text() -> void:
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	boss.hit_points = boss.get_max_hit_points()
 	_check(CombatActionRules.overload_status(boss) == "과부하 대기(HP 20 이하)", "켜지기 전 상태 줄에 과부하 조건")
-	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐): HP 20 이하가 되면 켜짐\n· 턴마다 행동 2\n"
-		+ "· 턴 시작에 자기 피해 2\n· 턴 시작에 반경 1(상하좌우, 높이 차 1 이하)의\n  모든 유닛에게 화상 1, 판정 없음\n"
-		+ "물 칸에 선 유닛은 화상이 걸리지 않고 해제됨", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
+	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP가 20 이하가 되면 켜집니다.\n턴마다 행동을 2번 합니다.\n"
+		+ "턴이 시작될 때 피해를 2 받습니다.\n턴이 시작될 때 반경 1(상하좌우, 높이 차 1 이하)의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n"
+		+ "물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다.", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
 	boss.hit_points = 20
 	_check(CombatActionRules.overload_status(boss) == "과부하", "켜진 뒤 상태 줄은 과부하")
-	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐): HP 20 이하가 되면 켜짐\n"),
+	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP가 20 이하가 되면 켜집니다.\n"),
 		"켜진 뒤 호버는 켜짐 표시")
-	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, "HP 22 이하"], [CombatUnit.Kind.SCRAP_ROBOT_3000, "HP 25 이하"]]:
+	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, 22], [CombatUnit.Kind.SCRAP_ROBOT_3000, 25]]:
 		var robot: CombatUnit = f.units[3]
 		robot.kind = pair[0]
 		robot.overloaded = false
 		robot.hit_points = robot.get_max_hit_points()
-		_check(CombatActionRules.overload_status(robot) == "과부하 대기(%s)" % pair[1]
-			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐): %s가 되면 켜짐\n" % pair[1]),
-			"모델마다 과부하 조건 숫자: " + pair[1])
+		_check(CombatActionRules.overload_status(robot) == "과부하 대기(HP %d 이하)" % pair[1]
+			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐)\nHP가 %d 이하가 되면 켜집니다.\n" % pair[1]),
+			"모델마다 과부하 조건 숫자: %d" % pair[1])
 	for unit: CombatUnit in [f.units[0], f.units[1]]:
 		_check(CombatActionRules.overload_status(unit).is_empty() and CombatActionRules.overload_text(unit).is_empty(),
 			"고철로봇이 아니면 과부하 문구 없음")
