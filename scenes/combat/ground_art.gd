@@ -120,7 +120,8 @@ static func fissure_order(cell: Vector2i, cells: Array[Vector2i], grid: CombatGr
 		var top: int = _back_edge(x)
 		var bottom: int = _front_edge(x)
 		var turn: int = 0
-		for y: int in range(maxi(top - 1, 0), size.y):
+		# 끝 칸의 부서진 테두리는 마름모 위로도 조금 나오므로 맨 윗줄부터 정한다.
+		for y: int in range(size.y):
 			# 앞면의 금과 낮은 앞 칸으로 내려온 안벽은 그 위의 앞 가장자리와 함께 열린다.
 			if y < bottom:
 				var right: float = (x + 0.5) / TILE.x + (y + 0.5) / TILE.y - 1.0

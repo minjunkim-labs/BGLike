@@ -1299,6 +1299,15 @@ func _test_fissure_order() -> void:
 		for cell: Vector2i in line:
 			orders.append(CombatGroundArt.fissure_order(cell, line, grid))
 			_check(orders[-1].get_size() == CombatGroundArt.fissure_image(cell, line, grid, 1).get_size(), "차례 그림은 구멍 그림과 크기가 같음")
+			var hole: Image = CombatGroundArt.fissure_image(cell, line, grid, 1)
+			var early: int = 0
+			for y: int in range(hole.get_height()):
+				for x: int in range(hole.get_width()):
+					# 균열에서 먼 옆 꼭짓점의 테두리가 처음부터 떠 있으면 안 된다.
+					if hole.get_pixel(x, y).a > 0.0 and (x < 8 or x > 55) and orders[-1].get_pixel(x, y).r8 < CombatGroundArt.OPENING[0] * 255 - 1:
+						var end: Vector2 = Vector2((x + 0.5) / 64.0 + (y + 0.5) / 32.0 - 1.0, (y + 0.5) / 32.0 - (x + 0.5) / 64.0)
+						early += 1 if absf(end.dot(Vector2(axis.y, axis.x))) > 0.2 else 0
+			_check(early == 0, "%s 방향의 %s 칸에서 끝 테두리가 먼저 보이는 텍셀: %d" % [axis, cell, early])
 		var gap: int = 0
 		var outward: bool = true
 		for step: int in range(-4, 5):

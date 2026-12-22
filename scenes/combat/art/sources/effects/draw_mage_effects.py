@@ -73,7 +73,6 @@ def clods(canvas, t, count, seed, reach):
         ground = SURFACE_Y + start * SEAM_Y
         speed = rng.uniform(44, 70)
         x = SURFACE_X + start * SEAM_X + rng.uniform(-14, 14) * t
-        # The crack opens from its middle, so the lumps do not all leave at once.
         y = ground - 2 - speed * t + 100 * t * t
         if y > ground or t <= 0:
             continue
