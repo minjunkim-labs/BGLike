@@ -2461,6 +2461,14 @@ func _test_focus_tooltips(buttons: Dictionary) -> void:
 				_check(_in_left_column(rect, screen.size) and is_equal_approx(rect.end.y,
 					(hud.get_node("Skills") as Control).get_global_rect().position.y - 4.0),
 					"%s 포커스 호버는 중앙 영역과 겹치지 않는 왼쪽 열, 아래 끝은 스킬 패널 위 -4: %s %s" % [size, action, rect])
+				HoverTooltip.expanded = true
+				tooltip.call("_update")
+				rect = tooltip.get_global_rect()
+				_check(screen.encloses(rect) and _in_left_column(rect, screen.size)
+					and is_equal_approx(rect.end.y, (hud.get_node("Skills") as Control).get_global_rect().position.y - 4.0)
+					and not tooltip.call("_is_scrolling"),
+					"%s 펼친 설명도 왼쪽 열 안이고 스크롤이 없음: %s %s" % [size, action, rect])
+				HoverTooltip.expanded = false
 				button.release_focus()
 				_check(not tooltip.visible, "포커스를 잃으면 설명 숨김: " + action)
 	root.size = Vector2i(1280, 720)
@@ -5113,7 +5121,8 @@ func _test_whistle_input() -> void:
 	battle.call("_update_turn_ui")
 	var button: Button = (hud.get("_actions") as Dictionary)["whistle"] as Button
 	_check(button.icon != null and "DC 11" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
-		and "산만함 2턴" in hud.action_tooltip_text("whistle"),
+		and "산만함 2턴" in hud.action_tooltip_text("whistle")
+		and "산만함: 내성굴림과 명중굴림이 불리해집니다." in hud.action_tooltip_text("whistle"),
 		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))
 	battle.call("_on_action_selected", "whistle")
 	var overlays: Array = map.get("_overlays")

@@ -31,13 +31,13 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 효과와 장판은 맞", "공격 동작을 쓰면 풀", "전투마다 1/1"],
 	"vine_pull": ["반경 2칸", "인접한 빈 칸", "인접한 적은 제외", "힘", "버팁니다"],
 	"keystone": ["적이나 오브젝트", "빈 칸과 아군은 겨눌 수 없", "엄폐를 무시", "옆에 적이 있으면", "불리", "÷2"],
-	"rock_wall": ["유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽"],
+	"rock_wall": ["1~4칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽"],
 	"rock_wall_dismiss": ["거리 제한 없음", "이동 칸과 사선", "집중 중에는 쓸 수 없"],
 	"antlion": ["3×3", "2~4칸", "아군도", "명중굴림이 불리", "이동력이 절반", "힘 DC 10", "그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "이동하거나 기절하면 끝", "마법 슬롯 3/3", "슬롯을 1칸", "막마다 차는"],
 	"fissure": ["일직선 3칸", "2~4칸", "아군도", "밀려날 칸이 없거나", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
 	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 5칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "이탈 판정을 하지 않", "돌갑옷은 그대로", "집중 중에는 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
-	"stone_armor": ["본인 포함", "AC를 2 올", "이미 걸린 대상", "이동력을 써서 이동하면", "강제 이동으로는 사라지지 않", "전투마다 2/2"],
-	"stone_fairy": ["1~4칸", "빈 땅", "HP 10", "AC 5", "이동력 4", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "전투가 끝나면 사라"],
+	"stone_armor": ["아군 0~4칸(본인 포함), 높이 차 1 이하", "AC를 2 올", "이미 걸린 대상", "이동력을 써서 이동하면", "강제 이동으로는 사라지지 않", "전투마다 2/2"],
+	"stone_fairy": ["1~4칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 4", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "전투가 끝나면 사라"],
 	"phalanx": ["인접한 아군", "전사와 그 아군의 AC가 1 오릅니다", "중첩되지 않"],
 	"brawn": ["기회 공격이 명중하면", "이동력이 바로 0"],
 	"moving_shot": ["첫 행동 원거리 공격", "인접한 빈 칸으로 1칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "두 번 우클릭", "다른 일을 하면"],
@@ -187,6 +187,14 @@ func _test_party_select() -> void:
 	party.open()
 	var tooltip: HoverTooltip = party.get("_tooltip")
 	HoverTooltip.expanded = true
+	# 직업마다 다른 수치. 다른 직업의 유닛을 쓰면 걸린다.
+	var own: Dictionary[String, String] = {"sweep": "힘 d20 ", "trick_arrow": "솜씨 d20 ", "keystone": "지능 d20 "}
+	for skill: String in own:
+		var icon: Control = party.find_child("Skill_" + skill, true, false)
+		icon.mouse_entered.emit()
+		tooltip.call("_update")
+		_check(own[skill] in tooltip.shown_text(), "캐릭터 선택 %s은 제 직업의 수치: %s" % [skill, tooltip.shown_text()])
+		icon.mouse_exited.emit()
 	for skill: String in ["holy_veil", "battle_cry", "aegisal", "firework_arrow", "oil_throw", "rock_wall", "antlion"]:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()

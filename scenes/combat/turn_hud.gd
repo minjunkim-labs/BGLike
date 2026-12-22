@@ -1071,7 +1071,7 @@ func _skill_card(skill: String, expanded: bool, room: float) -> CombatSkillCard:
 	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units)
 
 
-## 이름 뒤의 설명 평문. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부 순서다(#620).
+## 이름 뒤의 설명 평문. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부, 용어 풀이 순서다(#620, #1115).
 func action_details(actions: CombatActions, actor: CombatUnit, action: String) -> String:
 	if actor == null:
 		return ""
@@ -1081,6 +1081,8 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 			CombatActionRules.details(actor, action, actions.units)]:
 		if not part.is_empty():
 			lines.append(part)
+	for term: String in CombatSkillGuide.terms_in("\n".join(lines)):
+		lines.append("%s: %s" % [term, CombatSkillGuide.TERMS[term]])
 	return "\n".join(lines)
 
 
