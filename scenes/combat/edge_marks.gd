@@ -39,23 +39,24 @@ func _find_marks() -> Array[Dictionary]:
 	var free: Rect2 = Rect2(MARGIN_SIDE, MARGIN_TOP,
 		view.size.x - MARGIN_SIDE * 2.0, view.size.y - MARGIN_TOP - MARGIN_BOTTOM)
 	var center: Vector2 = free.get_center()
-	var log_panel: Control = hud.get_node("CombatLog") as Control
-	var log_rect: Rect2 = log_panel.get_global_rect() if log_panel.is_visible_in_tree() else Rect2()
+	var panels: Array[Rect2] = _hud_panels()
 	for unit: CombatUnit in units:
 		if unit.is_ally or unit.hit_points <= 0 or not unit.visible:
 			continue
 		# 발밑 칸 가운데가 가려지면 머리가 조금 보여도 알린다. 그 칸은 눌러서 고를 수 없다.
 		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
-		if view.has_point(foot) and not _behind_hud(foot):
+		if view.has_point(foot) and not panels.any(func(panel: Rect2) -> bool: return panel.has_point(foot)):
 			continue
 		# 화면 가운데에서 적 쪽으로 그은 선이 사각형 둘레와 만나는 자리.
 		var way: Vector2 = foot - center
 		var reach: Vector2 = way.abs() / (free.size / 2.0)
 		var at: Vector2 = (center + way / maxf(maxf(reach.x, reach.y), 0.001)).round()
 		var side: Vector2 = Vector2(signf(way.x), 0) if reach.x > reach.y else Vector2(0, signf(way.y))
-		# 전투 로그와 겹치는 표시는 화살표까지 로그 위로 올린다.
-		if Rect2(at, Vector2.ZERO).grow(BOX / 2.0 + ARROW_GAP + ARROW).intersects(log_rect):
-			at.y = floorf(log_rect.position.y - BOX / 2.0 - ARROW_GAP - ARROW)
+		# 전투 로그·펼친 유닛 정보처럼 여백보다 큰 패널과 겹치면 화살표까지 맵 쪽으로 비켜 놓는다.
+		var room: float = BOX / 2.0 + ARROW_GAP + ARROW
+		for panel: Rect2 in panels:
+			if Rect2(at, Vector2.ZERO).grow(room).intersects(panel):
+				at.y = ceilf(panel.end.y + room) if panel.get_center().y < center.y else floorf(panel.position.y - room)
 		var merged: bool = false
 		for mark: Dictionary in found:
 			if (mark["at"] as Vector2).distance_to(at) < MERGE:
@@ -67,12 +68,16 @@ func _find_marks() -> Array[Dictionary]:
 	return found
 
 
-func _behind_hud(point: Vector2) -> bool:
+## 지금 보이고 마우스를 막는 HUD의 자리.
+func _hud_panels() -> Array[Rect2]:
+	var panels: Array[Control] = [hud.stand_button]
 	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "CombatLog", "EndTurn"]:
-		var panel: Control = hud.get_node(path) as Control
-		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
-			return true
-	return false
+		panels.append(hud.get_node(path) as Control)
+	var rects: Array[Rect2] = []
+	for panel: Control in panels:
+		if panel.is_visible_in_tree():
+			rects.append(panel.get_global_rect())
+	return rects
 
 
 func _draw() -> void:

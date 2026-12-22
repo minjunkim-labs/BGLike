@@ -372,7 +372,7 @@ func _apply() -> void:
 	offset = FOCUS_OFFSET / zoom.x
 	# 화면 원점을 화면 픽셀에 맞춘다. 정수 창 배율과 ZOOMS의 확대에서 칸 경계가 화면 픽셀 경계에 놓인다.
 	var center: Vector2 = get_viewport_rect().size / 2.0
-	var step: float = _origin_step()
+	var step: Vector2 = _origin_step()
 	var origin: Vector2 = center - (_focus + offset) * zoom.x + Vector2(shake_offset())
 	position = (center - (origin / step).round() * step) / zoom.x - offset
 	force_update_scroll()
@@ -380,9 +380,12 @@ func _apply() -> void:
 
 ## 화면 원점을 맞추는 간격(논리 px). 정수 창 배율에서는 1이고, 꽉 채우기의 소수 배율에서는 실제 화면 픽셀 하나다(#1119).
 ## 원점이 화면 픽셀 사이에 놓이면 맵을 옮길 때마다 도트 경계가 다르게 섞여 떨린다.
-func _origin_step() -> float:
-	var window_scale: float = get_viewport().get_stretch_transform().x.x
-	return 1.0 if is_equal_approx(window_scale, roundf(window_scale)) else 1.0 / window_scale
+## 논리 화면 크기가 정수라 가로와 세로의 창 배율이 조금 다를 수 있어 축마다 잰다.
+func _origin_step() -> Vector2:
+	var window_scale: Vector2 = get_viewport().get_stretch_transform().get_scale()
+	return Vector2(
+		1.0 if is_equal_approx(window_scale.x, roundf(window_scale.x)) else 1.0 / window_scale.x,
+		1.0 if is_equal_approx(window_scale.y, roundf(window_scale.y)) else 1.0 / window_scale.y)
 
 
 func _process(delta: float) -> void:
