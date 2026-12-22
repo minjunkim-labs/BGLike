@@ -13,6 +13,7 @@
 | Git LFS | 바이너리 원본 자산 관리 도구 | MIT. 도구 바이너리를 저장소에 포함하지 않습니다. [Git LFS LICENSE](https://github.com/git-lfs/git-lfs/blob/main/LICENSE.md) |
 | `.claude/skills/`, `.claude/agents/`의 pstack 스킬 | 에이전트 개발 도구. repo-baseline이 배포한 사본이며 게임 빌드에 넣지 않음 | MIT, Copyright (c) 2026 Lauren Tan. 각 스킬 폴더의 `LICENSE` |
 | `.claude/skills/`의 Matt Pocock 스킬 | 위와 같음 | MIT, Copyright (c) 2026 Matt Pocock. 각 스킬 폴더의 `LICENSE`. `pr` 스킬의 외부 출처는 `.claude/skills/pr/CREDITS.md` |
+| `docs/agents/`의 `domain.md`, `issue-tracker.md`, `triage-labels.md` | 위 Matt Pocock 스킬의 양식을 BGLike에 맞게 고친 스킬 설정 문서 | 원래 양식은 MIT, Copyright (c) 2026 Matt Pocock. `docs/agents/LICENSE` |
 
 Godot의 MIT 조건은 BGLike 자체 코드에 MIT를 부여하는 의미가 아닙니다.
 엔진과 엔진의 외부 라이브러리를 포함한 게임 배포물에는 원래 요구되는 고지를 포함합니다. 출시 빌드는 `licenses/GODOT_LICENSES.txt`에 엔진 라이선스와 외부 부품 고지를, `licenses/LICENSE-Galmuri.txt`에 글꼴 라이선스 전문을 넣습니다([출시 빌드의 라이선스 고지](docs/process/ci/itch-release.md#라이선스-고지)).

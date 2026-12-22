@@ -17,16 +17,17 @@ modify, redistribute or sell any of it, or use it in another product.
 These stay as they are:
 
 - What GitHub's Terms of Service allow, such as viewing and forking this
-  repository on GitHub.
+  repository.
 - The limitations and exceptions to copyright that applicable law allows.
 - The terms of any separate agreement or permission.
 
 Third-party code, engines, tools and assets are not covered by this notice.
-They stay under their own terms, listed in THIRD_PARTY_NOTICES.md. License
-files in subfolders, such as the MIT licenses in .claude/skills/, belong to
-those third-party parts and do not apply to BGLike's own work.
+They stay under their own terms. See THIRD_PARTY_NOTICES.md for the list.
+License files in subfolders, such as the MIT licenses in .claude/skills/,
+belong to those third-party parts and do not apply to BGLike's own work.
 
-See COPYRIGHT.md for the full conditions.
+See COPYRIGHT.md (in Korean) for the full conditions. To ask for permission,
+contact the repository maintainers.
 
 
 한국어
@@ -49,4 +50,5 @@ See COPYRIGHT.md for the full conditions.
 라이선스처럼 하위 폴더에 있는 라이선스 파일은 그 외부 구성 요소의 것이며
 BGLike의 자체 저작물에는 적용되지 않습니다.
 
-상세 조건은 COPYRIGHT.md를 참조합니다.
+상세 조건은 COPYRIGHT.md를 참조합니다. 별도의 사용 허락을 원하면 저장소
+관리자에게 문의합니다.
