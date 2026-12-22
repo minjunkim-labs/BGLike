@@ -450,7 +450,7 @@ func _test_threat_overlay_pool() -> void:
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
 	map.show_movement([Vector2i(0, 0)], [], [], Vector2i(2, 1))
 	map.show_threat([Vector2i(0, 0), Vector2i(1, 0)])
-	var first: Array[Node2D] = map._threat_overlays.duplicate()
+	var first: Array[CombatMap.ThreatCell] = map._threat_overlays.duplicate()
 	map.show_threat([Vector2i(1, 0), Vector2i(2, 1)])
 	_check(map._threat_overlays.size() == 2 and map._threat_overlays[0] == first[1],
 		"같은 칸의 위협 노드를 다시 만들지 않고 재사용")
@@ -668,6 +668,13 @@ func _test_turn_tile_map() -> void:
 	await process_frame
 
 
+func _edge_count(border: int) -> int:
+	var count: int = 0
+	for bit: int in range(4):
+		count += border >> bit & 1
+	return count
+
+
 func _test_threat_overlay() -> void:
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
@@ -677,12 +684,27 @@ func _test_threat_overlay() -> void:
 	map.show_threat([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 1)])
 	_check(map._threat_overlays.size() == 3, "위협 칸 수만큼 표시를 그림")
 	var reddish: bool = true
-	var plain: bool = true
 	for overlay: Polygon2D in map._threat_overlays:
-		reddish = reddish and overlay.color.r > overlay.color.b and overlay.color.r > overlay.color.g and overlay.color.a <= 0.16
-		plain = plain and overlay.get_child_count() == 1 and overlay.get_child(0) is Line2D
-	_check(reddish, "위협 면은 붉은 계열이고 바닥 재질을 가리지 않음")
-	_check(plain, "위협 표시에는 꼭짓점 표시 없이 윤곽만 둠(이동 범위와 모양으로도 구분)")
+		reddish = reddish and overlay.color.r > overlay.color.b and overlay.color.r > overlay.color.g and overlay.color.a <= 0.1
+	_check(reddish, "위협 면은 붉은 계열이고 아주 옅어 바닥 재질을 가리지 않음")
+	# 선은 범위의 바깥 가장자리에만 긋는다. (0, 0)·(1, 0)은 맞닿은 변이 없고, (2, 1)은 둘과 변을 맞대지 않아 네 변이 모두 바깥이다.
+	_check(map._threat_overlays.map(func(overlay: CombatMap.ThreatCell) -> int: return _edge_count(overlay.border)) == [3, 3, 4],
+		"위협 선은 안쪽 변을 빼고 바깥 변에만 긋는다")
+	map.show_threat([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)])
+	_check(map._threat_overlays.map(func(overlay: CombatMap.ThreatCell) -> int: return _edge_count(overlay.border)) == [2, 1, 2, 2, 1, 2],
+		"맵을 다 덮는 범위는 맵 둘레에만 선이 남는다")
+	# 설 수 없는 칸: 옆 바닥이 모두 범위 안이면 안으로 쳐 둘레를 잇고, 아니면 그 앞에서 선을 긋는다.
+	grid.blocked_cells = [Vector2i(1, 0)]
+	map.show_threat([Vector2i(0, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)])
+	_check(map._threat_overlays.size() == 5 and map._threat_gaps.size() == 1 and is_zero_approx(map._threat_gaps[0].color.a)
+		and (map._threat_overlays + map._threat_gaps).map(func(overlay: CombatMap.ThreatCell) -> int: return _edge_count(overlay.border)) == [2, 2, 2, 1, 2, 1],
+		"범위에 둘러싸인 바위 칸은 면 없이 둘레 선만 이어 준다")
+	map.show_threat([Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)])
+	_check(map._threat_gaps.is_empty()
+		and map._threat_overlays.map(func(overlay: CombatMap.ThreatCell) -> int: return _edge_count(overlay.border)) == [3, 2, 3],
+		"일부만 닿은 바위 칸은 범위 밖으로 친다")
+	grid.blocked_cells = []
+	map.show_threat([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 1)])
 	map.show_movement([Vector2i(0, 0)], [], [], Vector2i(2, 1))
 	_check(map._threat_overlays.size() == 3 and map._overlays.size() == 1, "이동 표시를 바꿔도 위협 표시는 그대로")
 	var movement_index: int = map._overlays[0].get_index()
@@ -1842,6 +1864,14 @@ func _test_hit_sound_mix() -> void:
 	AudioServer.remove_bus_effect(0, effect_index)
 
 
+func _feedback_texts(unit: CombatUnit) -> Array[String]:
+	var texts: Array[String] = []
+	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
+		if child.get_meta("feedback_unit", 0) == unit.get_instance_id():
+			texts.append("%s %s" % [child.get_meta("feedback_icon", ""), child.text])
+	return texts
+
+
 func _has_feedback(unit: CombatUnit, text: String) -> bool:
 	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
 		if child.text == text and child.get_meta("feedback_unit", 0) == unit.get_instance_id():
@@ -1858,19 +1888,32 @@ func _test_roll_popups() -> void:
 	target.hit_points = target.get_max_hit_points()
 	target.is_stunned = false
 	warrior.bonus_action_left = 1
-	actions.dice = ScriptedDice.new([5, 2, 3], [10, 4, 4])
-	actions.shove(warrior, target)
-	_check(_has_feedback(target, "밀치기 성공")
-		and not _has_feedback(target, "밀치기 5"),
-		"밀치기는 대상 위에 결과만 표시")
-	warrior.bonus_action_left = 1
-	target.cell = Vector2i(5, 4)
-	target.is_stunned = true
+	actions.dice = ScriptedDice.new([5], [10])
 	var emitted: Array[String] = []
 	var capture: Callable = func(_unit: CombatUnit, text: String) -> void: emitted.append(text)
 	actions.feedback.connect(capture)
 	actions.shove(warrior, target)
-	_check(emitted == ["밀치기 성공"], "기절 대상의 자동 밀치기도 결과만 표시: %s" % str(emitted))
+	_check(target.cell != Vector2i(5, 4) and emitted.is_empty(), "밀치기에 성공하면 밀려난 자리로 알 수 있어 팝업이 없음: %s" % str(emitted))
+	warrior.bonus_action_left = 1
+	target.cell = Vector2i(5, 4)
+	target.is_stunned = true
+	actions.shove(warrior, target)
+	_check(emitted.is_empty() and "밀치기 성공" in "\n".join(hud.log_lines()),
+		"기절 대상의 자동 밀치기도 팝업 없이 로그에만 남음: %s" % str(emitted))
+	# 버틴 대상은 제자리라 결과가 안 보이므로 `버팀`을 띄운다. 전사의 DC 11은 d10으로 못 넘어 궁수가 민다.
+	var archer: CombatUnit = units[1]
+	var archer_cell: Vector2i = archer.cell
+	turns.select_unit(archer)
+	archer.cell = Vector2i(5, 5)
+	archer.bonus_action_left = 1
+	target.cell = Vector2i(5, 4)
+	target.is_stunned = false
+	# 뒤의 두 값은 아래 회복 물약이 쓴다.
+	actions.dice = ScriptedDice.new([10, 2, 3], [target.get_ability_sides(CombatUnit.Ability.STRENGTH), 4, 4])
+	_check(actions.shove(archer, target) and target.cell == Vector2i(5, 4) and emitted == ["버팀"],
+		"버틴 대상 위에는 `버팀`만 표시: %s" % str(emitted))
+	archer.cell = archer_cell
+	turns.select_unit(warrior)
 	var potions: Array[String] = warrior.potions.duplicate()
 	var hit_points: int = warrior.hit_points
 	warrior.bonus_action_left = 1
@@ -1882,8 +1925,9 @@ func _test_roll_popups() -> void:
 	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
 		if child.text == healed and child.get_meta("feedback_unit", 0) == warrior.get_instance_id():
 			heal_popup = child
-	_check(heal_popup != null and heal_popup.get_theme_color("font_color") == CombatUnit.HEAL_COLOR,
-		"회복 팝업은 + 없는 수치를 초록색으로 표시")
+	_check(heal_popup != null and heal_popup.get_theme_color("font_color") == CombatUnit.HEAL_COLOR
+		and heal_popup.get_meta("feedback_icon", "") == "heal" and heal_popup.has_node("Icon"),
+		"회복 팝업은 하트 아이콘과 + 없는 수치를 초록색으로 표시")
 	warrior.potions.assign(potions)
 	warrior.hit_points = hit_points
 	# 아군 전사의 방어막은 피해를 HP보다 먼저 받고 흡수량을 로그에 남긴다.
@@ -3029,6 +3073,11 @@ func _hover_point(point: Vector2) -> void:
 	await process_frame
 
 
+## 적 위에 마우스가 머무는 시간을 채운다.
+func _threat_dwell() -> void:
+	await create_timer(battle.THREAT_HOVER_DELAY + 0.1, true, false, true).timeout
+
+
 func _test_threat_range_input() -> void:
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
@@ -3065,20 +3114,26 @@ func _test_threat_range_input() -> void:
 	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty(), "T를 다시 누르면 꺼짐")
 	await _hover_point(units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y))
 	var only_first: Dictionary[Vector2, bool] = _expected_threat([units[2]])
+	_check(battle.map._threat_overlays.is_empty(), "적 위를 스치기만 하면 범위를 띄우지 않음")
+	await _threat_dwell()
 	_check(not battle.threat_visible and _threat_marks() == only_first and only_first.size() < both.size(),
-		"꺼진 상태에서도 적 칸에 마우스를 올리면 그 적의 범위만 보임")
+		"꺼진 상태에서도 적 칸에 마우스가 머물면 그 적의 범위만 보임")
 	await _key(KEY_T)
 	_check(_threat_marks() == only_first, "켠 채로 적에 올리면 그 적의 범위만 보임")
 	await _hover_point(Vector2(-4000, -4000))
 	_check(_threat_marks() == both, "마우스가 적에서 떠나면 전체 범위로 돌아감")
 	hud.unit_hovered.emit(units[3])
-	_check(_threat_marks() == _expected_threat([units[3]]), "턴 순서 초상 위에 올리면 그 적의 범위만 보임")
+	_check(_threat_marks() == both, "초상도 스치기만 하면 전체 범위 그대로")
+	await _threat_dwell()
+	_check(_threat_marks() == _expected_threat([units[3]]), "턴 순서 초상 위에 머물면 그 적의 범위만 보임")
 	hud.unit_hovered.emit(null)
 	_check(_threat_marks() == both, "초상에서 떠나면 전체 범위로 돌아감")
 	hud.unit_hovered.emit(units[3])
+	await _threat_dwell()
 	hud.call("_build_portraits", turns)
 	_check(_threat_marks() == both, "초상 버튼을 다시 만들면 낡은 초상 호버는 풀림")
 	hud.unit_hovered.emit(units[0])
+	await _threat_dwell()
 	_check(_threat_marks() == both, "아군 초상을 올려도 위협 표시는 바뀌지 않음")
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
@@ -3715,7 +3770,7 @@ func _test_camera() -> void:
 		await _click(enemy_point)
 		var popup: Label = (battle.get("presentation") as CombatPresentation).show_feedback(units[2], "-3", hud.feedback_obstacles())
 		var popup_rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
-		var popup_anchor: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y - 10)
+		var popup_anchor: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + units[2].get_status_label_y())
 		_check(popup_rect.size.y >= 2.0 * popup.size.y - 1.0 and popup_rect.get_center().distance_to(popup_anchor) <= 64.0,
 			"피해 팝업은 확대한 맵의 대상 위에 2배로 뜸: %s" % window_size)
 		popup.free()

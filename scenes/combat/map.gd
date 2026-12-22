@@ -10,9 +10,11 @@ var _animation_marker: Node2D
 var _prop_effects: Array[Node2D] = []
 var grid: CombatGrid
 var _overlays: Array[Node2D] = []
-var _threat_overlays: Array[Node2D] = []
-## 칸별 위협 면. 다시 만들지 않고 보이기만 바꾼다. _threat_overlays에는 그중 보이는 것만 담는다(#840).
-var _threat_pool: Dictionary[Vector2i, Polygon2D] = {}
+var _threat_overlays: Array[ThreatCell] = []
+## 범위에 둘러싸여 둘레를 함께 그리는 설 수 없는 칸(집·벽·낭떠러지). 면은 없다.
+var _threat_gaps: Array[ThreatCell] = []
+## 칸별 위협 면. 다시 만들지 않고 보이기와 둘레만 바꾼다. _threat_overlays에는 그중 보이는 것만 담는다(#840).
+var _threat_pool: Dictionary[Vector2i, ThreatCell] = {}
 var _blocked_markers: Array[Node2D] = []
 ## `fade_in_front_of`가 비쳐 보이게 한 장식과 그 전 투명도.
 var _faded: Array[Array] = []
@@ -44,6 +46,9 @@ static var _art_images: Dictionary[Texture2D, Image] = {}
 const ROCK_MOVE_TIME: float = 0.14
 const ROCK_TILT_TIME: float = 0.07
 const ROCK_SHAKE_TIME: float = 0.035
+## 적의 위협 범위(#556): 칸마다 까는 면의 알파와, 칸 윗면 마름모의 변 순서(위→오른쪽→아래→왼쪽 꼭짓점)에 맞춘 이웃 방향.
+const THREAT_FILL_ALPHA: float = 0.07
+const THREAT_SIDES: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 ## 유닛이나 눌러야 할 칸을 가리는 장식의 투명도.
 const OCCLUDER_ALPHA: float = 0.32
 ## 맵 바깥 색(project.godot default_clear_color, #961).
@@ -131,7 +136,8 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	show_movement([], [], [], Vector2i.ZERO)
 	# 칸 높이가 바뀔 수 있어 위협 면 풀은 비운다.
 	_threat_overlays.clear()
-	for pooled: Polygon2D in _threat_pool.values():
+	_threat_gaps.clear()
+	for pooled: ThreatCell in _threat_pool.values():
 		pooled.free()
 	_threat_pool.clear()
 	show_threat([])
@@ -567,41 +573,97 @@ func show_turn_tile(cell: Vector2i, appear: bool) -> void:
 		_turn_tile.modulate.a = 1.0
 
 
-## 적의 위협 범위(#556). 이동 범위 아래에 붉은 면과 윤곽만 그린다. 꼭짓점 표시가 없어 모양으로도 이동 범위와 구분된다.
+## 적의 위협 범위(#556). 이동 범위 아래에 옅은 붉은 면을 깔고, 범위의 바깥 둘레에만 선과 안쪽 톱니를 그린다.
+## 칸 사이 선과 꼭짓점 표시가 없어 모양으로도 이동 범위와 구분된다.
 func show_threat(cells: Array[Vector2i]) -> void:
-	for pooled: Polygon2D in _threat_overlays:
+	for pooled: ThreatCell in _threat_overlays + _threat_gaps:
 		pooled.visible = false
 	_threat_overlays.clear()
-	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0 if tile_set != null else Vector2.ZERO
-	var first_movement: int = _overlays[0].get_index() if not _overlays.is_empty() else -1
+	_threat_gaps.clear()
+	var inside: Dictionary[Vector2i, bool] = {}
 	for cell: Vector2i in cells:
-		if _threat_pool.has(cell):
-			_threat_pool[cell].visible = true
-			_threat_overlays.append(_threat_pool[cell])
-			continue
-		var overlay: Polygon2D = Polygon2D.new()
-		_threat_pool[cell] = overlay
-		overlay.position = map_to_local(cell)
-		var center: Vector2 = map_to_surface(cell) - overlay.position
-		overlay.polygon = PackedVector2Array([
-			center + Vector2(0, -half.y), center + Vector2(half.x, 0),
-			center + Vector2(0, half.y), center + Vector2(-half.x, 0)
-		])
-		overlay.color = Color(CombatUnit.ENEMY_COLOR.r, CombatUnit.ENEMY_COLOR.g, CombatUnit.ENEMY_COLOR.b, 0.12)
-		var edge: Line2D = Line2D.new()
-		edge.points = overlay.polygon
-		edge.closed = true
-		edge.width = 1.0
-		edge.default_color = Color(overlay.color.r, overlay.color.g, overlay.color.b, 0.75)
-		overlay.add_child(edge)
-		add_child(overlay)
-		if first_movement >= 0:
-			move_child(overlay, first_movement)
-			first_movement += 1
-		_threat_overlays.append(overlay)
+		inside[cell] = true
+	var gaps: Array[Vector2i] = _fill_threat_gaps(inside)
+	var first_movement: int = _overlays[0].get_index() if not _overlays.is_empty() else -1
+	for cell: Vector2i in cells + gaps:
+		var overlay: ThreatCell = _threat_pool.get(cell)
+		if overlay == null:
+			overlay = _new_threat_cell(cell)
+			if first_movement >= 0:
+				move_child(overlay, first_movement)
+				first_movement += 1
+		overlay.visible = true
+		var fill: Color = Color(CombatUnit.ENEMY_COLOR, 0.0 if cell in gaps else THREAT_FILL_ALPHA)
+		if overlay.color != fill:
+			overlay.color = fill
+		overlay.set_border(_threat_border(cell, inside))
+		(_threat_gaps if cell in gaps else _threat_overlays).append(overlay)
 	# 이동 면이 없으면 위협 면이 맨 뒤에 붙으므로 발밑 칸을 다시 위로 올린다.
 	if _turn_tile != null:
 		move_child(_turn_tile, -1)
+
+
+func _new_threat_cell(cell: Vector2i) -> ThreatCell:
+	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0 if tile_set != null else Vector2.ZERO
+	var overlay: ThreatCell = ThreatCell.new()
+	_threat_pool[cell] = overlay
+	overlay.position = map_to_local(cell)
+	var center: Vector2 = map_to_surface(cell) - overlay.position
+	overlay.polygon = PackedVector2Array([
+		center + Vector2(0, -half.y), center + Vector2(half.x, 0),
+		center + Vector2(0, half.y), center + Vector2(-half.x, 0)
+	])
+	add_child(overlay)
+	return overlay
+
+
+## 둘레를 따질 범위(inside)에서 설 수 없는 칸(집·벽·낭떠러지)을 정리한다. 맞닿은 덩어리마다, 옆의 바닥이 모두 범위 안이면
+## 덩어리도 안으로 치고 아니면 밖으로 친다. 그래서 범위 안의 바위나 맵 가장자리의 나무 둘레에 토막 선이 생기지 않는다.
+## 원래 범위에 없었지만 안으로 친 칸을 돌려준다. 그 칸도 바깥 변의 선을 그려야 둘레가 이어진다.
+func _fill_threat_gaps(inside: Dictionary[Vector2i, bool]) -> Array[Vector2i]:
+	var added: Array[Vector2i] = []
+	var left: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in grid.blocked_cells + grid.pits:
+		left[cell] = true
+	while not left.is_empty():
+		var group: Array[Vector2i] = [left.keys()[0]]
+		left.erase(group[0])
+		var enclosed: bool = true
+		var touches: bool = false
+		var index: int = 0
+		while index < group.size():
+			for step: Vector2i in THREAT_SIDES:
+				var near: Vector2i = group[index] + step
+				if left.erase(near):
+					group.append(near)
+				elif grid.is_inside(near) and near not in group:
+					touches = touches or inside.has(near)
+					enclosed = enclosed and inside.has(near)
+			index += 1
+		for cell: Vector2i in group:
+			if not (enclosed and touches):
+				inside.erase(cell)
+			elif not inside.has(cell):
+				inside[cell] = true
+				added.append(cell)
+	return added
+
+
+## cell의 네 변 중 범위의 바깥 둘레인 변의 비트. 비트 순서는 THREAT_SIDES다.
+## 북쪽·서쪽 이웃이 이 칸의 높은 윗면에 가려 안 보이면 그 너머 칸과 비교해, 높은 땅의 뒤쪽 둘레가 끊기지 않게 한다.
+func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool]) -> int:
+	var border: int = 0
+	if not inside.has(cell):
+		return border
+	for side: int in range(THREAT_SIDES.size()):
+		var step: Vector2i = THREAT_SIDES[side]
+		var distance: int = 1
+		while (step.x + step.y < 0 and inside.has(cell + step * distance)
+				and grid.height_at(cell) - grid.height_at(cell + step * distance) >= distance):
+			distance += 1
+		if not inside.has(cell + step * distance):
+			border |= 1 << side
+	return border
 
 
 func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
@@ -1087,3 +1149,35 @@ static func _raster_polygon(poly: PackedVector2Array, pixels: Dictionary[Vector2
 		for x: int in range(floori(r.position.x), ceili(r.end.x) + 1):
 			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), poly):
 				pixels[Vector2i(x, y)] = true
+
+
+## 위협 범위 한 칸(#556): 옅은 면과, 범위의 바깥 둘레인 변의 선·안쪽 띠·톱니.
+class ThreatCell extends Polygon2D:
+	const LINE_WIDTH: float = 1.5
+	const LINE_ALPHA: float = 0.95
+	const BAND_ALPHA: float = 0.22
+	const BAND_DEPTH: float = 0.2
+	const TOOTH_DEPTH: float = 0.34
+	const TOOTH_HALF_WIDTH: float = 2.0
+	var border: int = 0
+
+	func set_border(sides: int) -> void:
+		if sides != border:
+			border = sides
+			queue_redraw()
+
+	func _draw() -> void:
+		var center: Vector2 = (polygon[0] + polygon[2]) / 2.0
+		var line_color: Color = Color(color, LINE_ALPHA)
+		for side: int in range(4):
+			if not border & (1 << side):
+				continue
+			var from: Vector2 = polygon[side]
+			var to: Vector2 = polygon[(side + 1) % 4]
+			draw_colored_polygon(PackedVector2Array([from, to, to.lerp(center, BAND_DEPTH), from.lerp(center, BAND_DEPTH)]),
+				Color(color, BAND_ALPHA))
+			draw_line(from, to, line_color, LINE_WIDTH)
+			# 색에만 기대지 않게 변마다 범위 안쪽을 가리키는 톱니를 하나 둔다.
+			var middle: Vector2 = from.lerp(to, 0.5)
+			var along: Vector2 = (to - from).normalized() * TOOTH_HALF_WIDTH
+			draw_colored_polygon(PackedVector2Array([middle - along, middle + along, middle.lerp(center, TOOTH_DEPTH)]), line_color)

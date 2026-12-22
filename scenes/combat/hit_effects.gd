@@ -162,6 +162,18 @@ func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
+## 돌갑옷: 흩어진 돌 조각이 몸으로 모여든다. 바위 파편 그림을 거꾸로 재생한다.
+func play_stone_armor(unit: CombatUnit) -> void:
+	var stones: AnimatedSprite2D = AnimatedSprite2D.new()
+	stones.sprite_frames = effect_frames("stone_break")
+	stones.material = PIXEL_ART
+	stones.scale = Vector2.ONE * EFFECT_SCALE
+	stones.position = _unit_anchor(unit) + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE
+	add_child(stones)
+	stones.animation_finished.connect(stones.queue_free)
+	stones.play_backwards(&"play")
+
+
 ## 점프 착지 먼지(#1047). at은 착지한 칸의 표면(유닛 발 기준)이다.
 func play_land(at: Vector2) -> void:
 	_spawn("land", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)

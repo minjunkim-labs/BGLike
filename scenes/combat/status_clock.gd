@@ -162,7 +162,7 @@ func on_turn_started(unit: CombatUnit) -> void:
 	if unit.overloaded and unit.hit_points > 0 and not _resolution.is_over():
 		_resolution.damage(unit, CombatActionRules.OVERLOAD_SELF_DAMAGE)
 		_resolution.logged.emit(tr("%s 과부하: 자기 피해 %d · HP %d") % [unit.get_display_name(), CombatActionRules.OVERLOAD_SELF_DAMAGE, unit.hit_points])
-		_resolution.feedback.emit(unit, tr("과부하 %d") % CombatActionRules.OVERLOAD_SELF_DAMAGE)
+		_resolution.icon_feedback.emit(unit, "overload", str(CombatActionRules.OVERLOAD_SELF_DAMAGE))
 	if _apply_ground_to_unit.is_valid():
 		_apply_ground_to_unit.call(unit, false)
 	var poison_checked: bool = false
@@ -180,9 +180,9 @@ func on_turn_started(unit: CombatUnit) -> void:
 			var poison_reason: String = _resolution.save_reason(unit, CombatUnit.Ability.HEALTH)
 			_resolution.logged.emit(tr("%s 독 제거(건강 내성%s): 건강 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
 				"" if poison_reason.is_empty() else " · " + poison_reason, health_sides, str(saved.rolls), saved.added(), saved.total, effect.dc, _resolution.save_outcome(saved)])
-			# 실패는 뒤따르는 독 틱 팝업이 효과 이름을 보인다.
+			# 실패는 뒤따르는 독 틱 팝업이 독 아이콘과 피해를 보인다.
 			if saved.success:
-				_resolution.feedback.emit(unit, tr("독 제거"))
+				_resolution.icon_feedback.emit(unit, "poison_cleared", "")
 			if unit.hit_points <= 0 or _resolution.is_over():
 				break
 			if effect not in unit.status_effects:
@@ -193,7 +193,7 @@ func on_turn_started(unit: CombatUnit) -> void:
 		var amount: int = _resolution.dice.roll(4) if effect.kind == "burn" else CombatActionRules.poison_tick_damage
 		_resolution.damage(unit, amount)
 		_resolution.logged.emit(tr("%s %s: %d · HP %d") % [unit.get_display_name(), status_name, amount, unit.hit_points])
-		_resolution.feedback.emit(unit, "%s %d" % [status_name, amount])
+		_resolution.icon_feedback.emit(unit, effect.kind, str(amount))
 		if start_revision == _resolution.revision and is_instance_valid(unit):
 			_resolution.status_ticked.emit(unit, effect.kind, amount)
 	_pending_decrease = null
@@ -219,9 +219,6 @@ func _emit_overload_burn(robot: CombatUnit, start_revision: int) -> void:
 			if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
 				return
 			_resolution.logged.emit(tr("%s 과부하: %s 화상 부여") % [robot.get_display_name(), target.get_display_name()])
-			if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
-				return
-			_resolution.feedback.emit(target, tr("화상"))
 
 
 ## unit이 시전자인 유닛 효과·상태 이상·장판의 기간을 1 줄이고 0이면 해제한다.
@@ -385,7 +382,6 @@ func apply_fallen(unit: CombatUnit) -> void:
 	unit.fallen = true
 	_resolution.status_applied.emit(unit, "fallen")
 	_resolution.logged.emit(tr("%s 넘어짐") % unit.get_display_name())
-	_resolution.feedback.emit(unit, tr("넘어짐"))
 	_resolution.changed.emit()
 
 
@@ -394,7 +390,6 @@ func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int) -> void:
 	target.status_effects.append(CombatUnit.StatusEffect.new("poison", source, 0, dc))
 	_resolution.status_applied.emit(target, "poison")
 	_resolution.logged.emit(tr("%s 독안개: 독 부여") % target.get_display_name())
-	_resolution.feedback.emit(target, tr("독"))
 	_resolution.changed.emit()
 
 
@@ -437,7 +432,7 @@ func clear_burn_in_water(unit: CombatUnit) -> void:
 	_resolution.logged.emit(tr("%s 물: 화상 해제") % unit.get_display_name())
 	if not _resolution.is_same_combat(unit, start_revision):
 		return
-	_resolution.feedback.emit(unit, tr("물: 화상 해제"))
+	_resolution.icon_feedback.emit(unit, "burn_cleared", "")
 
 
 ## 넘어진 유닛이 지금 일어날 수 있는지. 자기 턴에 남은 이동력이 일어서기 비용 이상이어야 한다.
@@ -488,7 +483,7 @@ func apply_holy_veil(actor: CombatUnit) -> void:
 	else:
 		_resolution.logged.emit(tr("%s 성스러운 장막: %s [%d] · 방어막 %d, %d턴") % [actor.get_display_name(),
 			CombatResolution.rolled_die_text(actor, CombatUnit.Ability.HEALTH), rolled, actor.shield_points, actor.shield_turns])
-	_resolution.feedback.emit(actor, tr("방어막 %d") % actor.shield_points)
+	_resolution.icon_feedback.emit(actor, "shield", str(actor.shield_points))
 
 
 ## 흑요석 로브(유니크 아이템 3-6): 전투가 시작될 때 착용자가 지능 주사위를 한 번 굴려 눈만큼 방어막을 얻는다.
@@ -504,7 +499,7 @@ func apply_obsidian_robe(unit: CombatUnit) -> void:
 	_resolution.logged.emit(tr("흑요석 로브: 방어막 d%d [%d] → +%d") % [sides, rolled, rolled])
 	if not _resolution.is_same_combat(unit, start_revision):
 		return
-	_resolution.feedback.emit(unit, tr("방어막 %d") % rolled)
+	_resolution.icon_feedback.emit(unit, "shield", str(rolled))
 
 
 ## 전투가 끝나면 기간 없는 방어막(흑요석 로브)이 사라진다. 정비에서 로브를 벗어도 남지 않는다.
@@ -522,7 +517,7 @@ func apply_battle_cry(actor: CombatUnit) -> void:
 			unit.battle_cry_bonus = bonus
 			unit.battle_cry_turns = CombatActionRules.BATTLE_CRY_TURNS
 			unit.battle_cry_source = actor
-			_resolution.feedback.emit(unit, tr("명중 +%d") % bonus)
+			_resolution.icon_feedback.emit(unit, "battle_cry", "+%d" % bonus)
 	_resolution.logged.emit(tr("%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴") % [actor.get_display_name(),
 		CombatResolution.rolled_die_text(actor, CombatUnit.Ability.WILL), bonus, bonus, CombatActionRules.BATTLE_CRY_TURNS])
 
@@ -531,7 +526,7 @@ func apply_distraction(actor: CombatUnit, target: CombatUnit) -> void:
 	target.distracted_turns = CombatActionRules.DISTRACTION_TURNS
 	target.distracted_source = actor
 	_resolution.logged.emit(tr("%s: 산만함 %d턴") % [target.get_display_name(), CombatActionRules.DISTRACTION_TURNS])
-	_resolution.feedback.emit(target, tr("산만함"))
+	_resolution.status_applied.emit(target, "distracted")
 	_resolution.changed.emit()
 
 

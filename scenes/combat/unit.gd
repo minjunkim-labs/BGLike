@@ -32,6 +32,12 @@ const STATUS_ICON_DIR: String = "res://scenes/combat/art/icons/statuses/"
 const STATUS_ICON_ORDER: Array[String] = ["stun", "fallen", "burn", "poison", "distracted", "stealth", "shield", "battle_cry"]
 const STATUS_ICON_LIMIT: int = 3
 const STATUS_ICON_SIZE: float = 8.0
+## 상태가 새로 걸리면 그 아이콘이 STATUS_FLASH_LIFT만큼 떠서 빛나다가 제자리로 내려온다. 시간은 초.
+const STATUS_FLASH_GLOW: Texture2D = preload("res://scenes/combat/art/icons/popups/status_glow.png")
+const STATUS_FLASH_LIFT: float = 3.0
+const STATUS_FLASH_HOLD: float = 0.32
+const STATUS_FLASH_DROP: float = 0.12
+const STATUS_FLASH_FADE: float = 0.25
 const STATUS_FONT_SIZE: int = 8
 const STATUS_COUNT_FONT_SIZE: int = 6
 static var _status_icons: Dictionary[String, Texture2D] = {}
@@ -263,6 +269,10 @@ var is_occluded: bool = false
 var _silhouette: Sprite2D
 var _sprite: AnimatedSprite2D
 ## 상태 아이콘은 pixel_art 셰이더를 쓰는 자식에, 그 위의 "+n"과 중첩 수는 셰이더 없는 자식에 그린다.
+var _status_glow_layer: Node2D
+## 반짝이는 상태 id별 경과 시간(초)과 그 Tween.
+var _status_flashes: Dictionary[String, float] = {}
+var _status_flash_tweens: Dictionary[String, Tween] = {}
 var _status_icon_layer: Node2D
 var _status_text_layer: Node2D
 var _attacking: bool = false
@@ -849,6 +859,13 @@ func _ready() -> void:
 	outline.shader = preload("res://scenes/combat/art/unit_outline.gdshader")
 	_silhouette.material = outline
 	add_child(_silhouette)
+	_status_glow_layer = Node2D.new()
+	_status_glow_layer.name = "StatusGlow"
+	var additive: CanvasItemMaterial = CanvasItemMaterial.new()
+	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_status_glow_layer.material = additive
+	_status_glow_layer.draw.connect(_draw_status_glow)
+	add_child(_status_glow_layer)
 	_status_icon_layer = Node2D.new()
 	_status_icon_layer.name = "StatusIcons"
 	_status_icon_layer.material = UNIT_ART_MATERIAL
@@ -951,8 +968,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-8, status_y + 5, 16.0 * fractions.x, 2), get_team_color())
 	if shield_points > 0:
 		draw_rect(Rect2(-8 + 16.0 * fractions.x, status_y + 5, 16.0 * fractions.y, 2), SHIELD_COLOR)
-	_status_icon_layer.queue_redraw()
-	_status_text_layer.queue_redraw()
+	_redraw_status()
 	var team: Color = get_team_color()
 	var diamond: PackedVector2Array = foot_diamond()
 	draw_colored_polygon(diamond, Color(team, FOOT_FILL_ALPHA))
@@ -960,17 +976,72 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## 새로 걸린 상태의 머리 위 아이콘을 잠깐 띄워 빛나게 한다. 아이콘이 `+n` 안에 숨어 있으면 `+n`이 빛난다.
+func flash_status(status_id: String) -> void:
+	if not is_inside_tree() or status_id not in STATUS_ICON_ORDER:
+		return
+	if _status_flash_tweens.has(status_id):
+		_status_flash_tweens[status_id].kill()
+	var tween: Tween = create_tween()
+	_status_flash_tweens[status_id] = tween
+	var length: float = STATUS_FLASH_HOLD + STATUS_FLASH_DROP + STATUS_FLASH_FADE
+	tween.tween_method(func(elapsed: float) -> void:
+		_status_flashes[status_id] = elapsed
+		_redraw_status(), 0.0, length, length)
+	tween.tween_callback(func() -> void:
+		_status_flashes.erase(status_id)
+		_status_flash_tweens.erase(status_id)
+		_redraw_status())
+
+
+func is_status_flashing(status_id: String) -> bool:
+	return _status_flashes.has(status_id)
+
+
+func _redraw_status() -> void:
+	_status_glow_layer.queue_redraw()
+	_status_icon_layer.queue_redraw()
+	_status_text_layer.queue_redraw()
+
+
+## 칸의 상태 중 가장 늦게 걸린 것의 반짝임 경과 시간. 반짝이지 않으면 INF다.
+func _slot_flash(slot: Dictionary) -> float:
+	var elapsed: float = INF
+	for entry: Dictionary in slot["entries"]:
+		elapsed = minf(elapsed, _status_flashes.get(entry["id"], INF))
+	return elapsed
+
+
+## 반짝임으로 떠오른 만큼 올린 그리기 자리. 호버·팝업 배치는 움직이지 않는 원래 칸(rect)을 쓴다.
+func _slot_draw_rect(slot: Dictionary) -> Rect2:
+	var rect: Rect2 = slot["rect"]
+	rect.position.y -= STATUS_FLASH_LIFT * clampf((STATUS_FLASH_HOLD + STATUS_FLASH_DROP - _slot_flash(slot)) / STATUS_FLASH_DROP, 0.0, 1.0)
+	return rect
+
+
+func _draw_status_glow() -> void:
+	if _status_flashes.is_empty():
+		return
+	for slot: Dictionary in get_status_layout(get_status_icons()):
+		var left: float = STATUS_FLASH_HOLD + STATUS_FLASH_DROP + STATUS_FLASH_FADE - _slot_flash(slot)
+		if left <= 0.0:
+			continue
+		var size: Vector2 = STATUS_FLASH_GLOW.get_size() * 0.5
+		_status_glow_layer.draw_texture_rect(STATUS_FLASH_GLOW, Rect2(_slot_draw_rect(slot).get_center() - size / 2.0, size),
+			false, Color(1, 1, 1, minf(left / STATUS_FLASH_FADE, 1.0)))
+
+
 func _draw_status_icons() -> void:
 	for slot: Dictionary in get_status_layout(get_status_icons()):
 		if not slot.has("text"):
-			_status_icon_layer.draw_texture_rect(status_icon(slot["entries"][0]["id"]), slot["rect"], false)
+			_status_icon_layer.draw_texture_rect(status_icon(slot["entries"][0]["id"]), _slot_draw_rect(slot), false)
 
 
 ## 화상·독 중첩 수(2 이상)는 아이콘 오른쪽 아래에, 숨은 상태 수는 "+n"으로 그린다.
 func _draw_status_text() -> void:
 	var font: Font = ThemeDB.fallback_font
 	for slot: Dictionary in get_status_layout(get_status_icons()):
-		var rect: Rect2 = slot["rect"]
+		var rect: Rect2 = _slot_draw_rect(slot)
 		var text: String = slot.get("text", "")
 		var size: int = STATUS_FONT_SIZE
 		var at: Vector2 = Vector2(rect.position.x, rect.end.y - 1.0)
