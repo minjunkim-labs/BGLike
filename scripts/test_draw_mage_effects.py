@@ -50,15 +50,18 @@ class DrawMageEffectsTest(unittest.TestCase):
                                      (Path(second) / folder / name).read_bytes(), (folder, name))
 
     def test_frames_have_the_recorded_size_rgba_hard_alpha_and_margin(self):
+        record = json.loads(RECORD.read_text())
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
             for folder, (count, size) in EFFECTS.items():
-                for name in names(count):
+                for index, name in enumerate(names(count)):
+                    # The crack itself is drawn by the game, so a fissure frame without debris is empty.
+                    empty = record["effects"][folder]["frames"][index]["brief"].startswith("Empty")
                     width, height, rows = read_rgba(Path(output) / folder / name)
                     self.assertEqual((width, height), size, (folder, name))
                     alphas = {pixel[3] for row in rows for pixel in row}
                     self.assertTrue(alphas <= {0, 255}, (folder, name))
-                    self.assertIn(255, alphas, (folder, name))
+                    self.assertEqual(255 in alphas, not empty, (folder, name))
                     for y, row in enumerate(rows):
                         for x, pixel in enumerate(row):
                             if pixel[3] and not (MARGIN <= x < width - MARGIN and MARGIN <= y < height - MARGIN):
@@ -77,6 +80,17 @@ class DrawMageEffectsTest(unittest.TestCase):
                         for red, green, blue, alpha in row:
                             if alpha:
                                 self.assertIn((red, green, blue), palette, (folder, name))
+
+    def test_glows_of_neighbouring_cells_add_up_to_one_even_beam(self):
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(Path(output))
+            for folder, count in GLOWS.items():
+                for name in names(count):
+                    _, _, rows = read_rgba(Path(output) / folder / name)
+                    # The next cell of the crack is 32 pixels right and 16 down. Follow the seam from one middle to the next.
+                    beam = [rows[44 + step][32 + step * 2][3] + rows[28 + step][step * 2][3] for step in range(1, 16)]
+                    self.assertGreater(min(beam), 0, (folder, name))
+                    self.assertLessEqual(max(beam) - min(beam), 2, (folder, name))
 
     def test_record_matches_folders_and_frame_counts(self):
         record = json.loads(RECORD.read_text())

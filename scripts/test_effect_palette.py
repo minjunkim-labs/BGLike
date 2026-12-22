@@ -21,6 +21,10 @@ MARGIN = 2
 # Debris and dust of #1045 and #1047 fly out of the canvas in their last frame.
 LEAVES_CANVAS = {("down", "007.png"), ("stone_break", "007.png"), ("wood_break", "007.png")}
 
+# The game draws the crack of the fissure itself, so frames without debris hold no pixels (mage_effect_generation.json).
+EMPTY = {("fissure_open", "000.png"), ("fissure_open", "006.png"), ("fissure_open", "007.png"),
+         *(("fissure_close", "%03d.png" % index) for index in range(4))}
+
 
 def unit_palette():
     return {tuple(bytes.fromhex(line.strip().lstrip("#"))) for line in UNIT_PALETTE.read_text().splitlines() if line.strip()}
@@ -55,7 +59,7 @@ class EffectPaletteTest(unittest.TestCase):
             for path in frames(folder):
                 _, _, rows = read_rgba(path)
                 pixels = {pixel for row in rows for pixel in row if pixel[3]}
-                self.assertEqual({pixel[3] for pixel in pixels}, {255}, path)
+                self.assertEqual({pixel[3] for pixel in pixels}, set() if (folder, path.name) in EMPTY else {255}, path)
                 self.assertEqual({pixel[:3] for pixel in pixels} - palette, set(), path)
 
     def test_shapes_and_their_outline_fit_inside_the_canvas_margin(self):
