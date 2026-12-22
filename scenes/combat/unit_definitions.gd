@@ -61,7 +61,19 @@ static var ALLY_MAGE: Dictionary = {
 	"basic_attack": "keystone",
 	"lob_effect": "keystone",
 	# 두더지 발(mole_feet) 패시브: 개미지옥·기름 장판의 이동 제약을 받지 않는다(명중 불리는 받는다).
-	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "mole_feet"]
+	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy", "mole_feet"]
+}
+## 마법사가 부르는 소환수 돌멩이 요정(마법사 문서 「돌멩이 요정 (소환)」). 아군 편이지만 파티가 아니라서
+## 몬스터처럼 고정 수치를 쓰고 레벨·장비와 무관하다. 동작은 이동과 근접 기본 공격(과 공용 기회 공격)뿐이다.
+## 힘 d4 말고 다른 능력치는 기획이 정하지 않아 가장 작은 d4로 둔다(개발 결정, #955).
+static var STONE_FAIRY: Dictionary = {
+	"abilities": [4, 4, 4, 4, 4, 4], "defense_bonus": 0,
+	"name": TranslationServer.tr("돌멩이 요정"), "art_id": "stone_fairy",
+	"max_hit_points": 10, "armor_class": 5,
+	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 1, "movement": 4,
+	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
+	"extra_reward": false,
+	"actions": ["attack"]
 }
 static var NOVICE_BARBARIAN: Dictionary = {
 	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
@@ -154,6 +166,17 @@ static var ENEMY_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
 }
 
 
+## 아군 소환수 정의. 파티 명단에는 들어가지 않는다.
+static var SUMMON_DEFINITIONS: Dictionary[CombatUnit.Kind, Dictionary] = {
+	CombatUnit.Kind.STONE_FAIRY: STONE_FAIRY,
+}
+
+
+## 아군 소환수 종류인지 돌려준다.
+static func is_summon(kind: CombatUnit.Kind) -> bool:
+	return SUMMON_DEFINITIONS.has(kind)
+
+
 ## 플레이 가능한 아군 직업인지 돌려준다.
 static func is_playable_ally(kind: CombatUnit.Kind) -> bool:
 	return ALLY_DEFINITIONS.has(kind)
@@ -187,6 +210,8 @@ static func for_kind(kind: CombatUnit.Kind) -> Dictionary:
 static func for_unit(kind: CombatUnit.Kind, is_ally: bool) -> Dictionary:
 	if is_ally and is_playable_ally(kind):
 		return ALLY_DEFINITIONS[kind]
+	if is_ally and is_summon(kind):
+		return SUMMON_DEFINITIONS[kind]
 	return for_kind(kind)
 
 

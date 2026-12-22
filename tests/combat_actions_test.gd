@@ -1540,6 +1540,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
 		"rock_wall_dismiss": ActionCost.new(0, 1, 0, 0, false),
 		"stone_armor": ActionCost.new(0, 1, 0, 0, true),
+		"stone_fairy": ActionCost.new(0, 1, 0, 0, true),
 		"second_wind": ActionCost.new(0, 1, 0, 0, true),
 		"aegisal": ActionCost.new(0, 1, 0, 0, false),
 		"bow_bash": ActionCost.new(0, 1, 0, 0, false),

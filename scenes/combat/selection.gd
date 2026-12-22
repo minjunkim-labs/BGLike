@@ -479,7 +479,7 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				snapshot.action_range_cells.assign([_preview_cell])
 				snapshot.movement_cells.assign(openings.paths)
 				snapshot.attack_reach_cells.assign(openings.sights)
-			elif aimed and _selected_action in ["trick_arrow", "keystone", "rock_wall", "stone_armor"]:
+			elif aimed and _selected_action in ["trick_arrow", "keystone", "rock_wall", "stone_armor", "stone_fairy"]:
 				snapshot.action_range_cells.assign([_preview_cell])
 			elif aimed:
 				snapshot.action_range_cells.assign(actions.aim_area(actor, _selected_action, _preview_cell))
@@ -586,6 +586,8 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		snapshot.target_note = _stone_armor_note(actor, actions, _preview_cell)
 	elif _selected_action == "fissure" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _fissure_note(actor, actions, _preview_cell)
+	elif _selected_action == "stone_fairy" and actor != null and actor.is_ally and not actions.busy:
+		snapshot.target_note = _stone_fairy_note(actor, actions, _preview_cell)
 	elif _selected_action == "rock_sled" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _rock_sled_note(actor, actions)
 	elif _selected_action == "vine_pull" and actor != null and actor.is_ally and not actions.busy:
@@ -757,6 +759,15 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 	return tr("돌갑옷 · 보조 행동1 · %s AC %d → %d · 이동하면 사라짐\n같은 칸을 다시 좌클릭하면 겁니다.") % [
 		target.get_display_name(), actions.grid.armor_class(target),
 		actions.grid.armor_class(target) + CombatActionRules.STONE_ARMOR_BONUS]
+
+
+## 돌멩이 요정 안내. 고를 수 없는 칸이면 그 이유(높이 차, 빈 땅 아님)를 보인다.
+func _stone_fairy_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> String:
+	var usage: String = tr("돌멩이 요정 · 보조 행동1 · 전투마다 1회 · 사거리 1~4의 빈 땅을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 부릅니다.")
+	if cell == Vector2i(-1, -1):
+		return usage
+	var reason: String = actions.stone_fairy_reason(actor, cell)
+	return usage if reason.is_empty() else usage + "\n" + reason
 
 
 ## 바위 썰매 안내. 대상과 목적지를 고르는 순서를 보이고, 목적지를 고르면 옮겨 가는 걸음 수를 보인다(마법사 문서).
