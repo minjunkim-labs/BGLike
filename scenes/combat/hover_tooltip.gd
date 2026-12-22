@@ -121,6 +121,11 @@ func attach(control: Control) -> void:
 	control.focus_exited.connect(stop)
 
 
+## 설명이 떠 있거나 뜨기를 기다리는지. 창에 가려 숨은 설명은 아니다. control을 주면 그 대상의 설명일 때만 참이다.
+func is_active(control: Control = null) -> bool:
+	return is_instance_valid(_owner) and (visible or not _timer.is_stopped()) and (control == null or _owner == control)
+
+
 ## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
 ## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 휠을 지도 확대·전투 로그 등에 넘긴다.
 func _input(event: InputEvent) -> void:
@@ -177,14 +182,14 @@ func _update() -> void:
 	show()
 
 
-# 글자는 BBCode다. 꺼진 경우도 [를 태그가 아닌 글자로 쓴다.
+# 글자는 BBCode다. 꺼진 경우도 괄호를 태그가 아닌 글자로 쓴다.
 func _text_of(target: Control) -> String:
 	if target is Label:
 		var label: Label = target
-		return label.text.replace("[", "[lb]") if is_trimmed(label) else ""
+		return CombatActionRules.escape_bbcode(label.text) if is_trimmed(label) else ""
 	if target.tooltip_text.is_empty():
 		return ""
-	return format.call(target) if format.is_valid() else target.tooltip_text.replace("[", "[lb]")
+	return format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
 
 
 # 줄바꿈 없는 글 폭이 남는 폭을 넘을 때만 그 폭에서 줄바꿈하고, 그래도 남는 높이를 넘으면 그 높이에서 스크롤한다.

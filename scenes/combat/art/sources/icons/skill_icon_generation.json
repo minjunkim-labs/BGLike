@@ -51,7 +51,7 @@
       "id": "steel_charge",
       "name": "강철 돌진",
       "effect": "공격 뒤 1칸 밀치고 전진",
-      "brief": "Kit charge(): heater shield driving right with gold speed streaks behind it.",
+      "brief": "Closed steel helmet with an indigo plume and a gold crest band, facing right and ramming into a gold impact burst, three gold speed streaks behind it. No shield, so it stays apart from Holy Veil.",
       "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
     },
     {
@@ -159,7 +159,7 @@
       "id": "keystone",
       "name": "쐐기돌",
       "effect": "기본 공격. 적이나 오브젝트가 있는 칸을 겨누는 곡사",
-      "brief": "Wedge-shaped warm grey keystone (wide top, narrow foot) tilted 18 degrees, lit top and dark right face, thrown in a high arc: a gold dashed trail with a cream crest climbs from the lower left.",
+      "brief": "Rough wedge of warm grey rock (wide top, narrow foot, lit top facet, dark right facet) with a glowing gold crack, lobbed in a high arc: three gold dashes growing toward the stone climb from the lower left.",
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
     },
     {
@@ -180,14 +180,14 @@
       "id": "antlion",
       "name": "개미지옥",
       "effect": "3×3 개미지옥을 깔고 집중",
-      "brief": "Sand funnel seen from above: light and dark brown rings sloping to a black hole, with two dark curved mandibles snapping out of it, tips crossing over the hole.",
+      "brief": "Sand funnel with a wide black hole and two bright toothed sickle jaws reaching out of it, like the pit on the floor. The jaws sit in the upper part because the cost marks cover the lower part of the slot.",
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
     },
     {
       "id": "fissure",
       "name": "갈라진 대지",
       "effect": "일직선 3칸을 낭떠러지로 바꾸고 집중",
-      "brief": "Wide brown ground slab seen from above at an angle with stones on top, split end to end by a black jagged crack with gold light inside, side cracks and chips flying up.",
+      "brief": "Block of grassy ground torn in two from corner to corner by a wide black chasm with a grey rock wall inside and a glowing gold rim on both edges, like the hole on the floor.",
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
     },
     {

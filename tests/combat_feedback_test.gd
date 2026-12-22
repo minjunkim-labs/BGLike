@@ -1221,6 +1221,35 @@ func _test_skill_effects() -> void:
 	_check(skill_cleared, "효과 도중 유닛이 해제되어도 정리된다")
 
 
+## 바위벽은 땅에서 솟고, 무너지면 기둥 색의 큰 돌 조각이 흩어진다. 판정은 세운 순간부터 완성된 벽을 쓴다.
+func _check_wall_rise_and_break(actions: CombatActions, actor: CombatUnit, cell: Vector2i, map: CombatMap) -> void:
+	var pixel_art: Material = load("res://scenes/combat/art/pixel_art.tres")
+	var wall: CombatGrid.Prop = actions.props.place_wall(actor, cell)
+	var sprite: Sprite2D = map.prop_marker(wall).get_node("Sprite") as Sprite2D
+	var buried: float = map._prop_sinks.get(wall, 0.0)
+	_check(buried > 0.0 and sprite.material != pixel_art and actions.grid.is_blocked(cell), "세운 바위벽은 땅에 묻힌 채 시작하고 칸은 바로 막힌다")
+	_check(map._prop_effects.size() == 1 and "/wall_rise/" in _effect_path(map._prop_effects[0]), "바위벽이 솟을 때 흙이 튄다")
+	actions.changed.emit()
+	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
+	_check(sprite.material != pixel_art, "솟는 중에 표시를 다시 그려도 이어서 솟는다")
+	await _wait_for(func() -> bool: return not map._prop_sinks.has(wall) and map._prop_effects.is_empty(), 2.0)
+	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
+	_check(map._prop_sinks.is_empty() and sprite.material == pixel_art, "다 솟으면 다른 소품과 같은 재질로 돌아온다")
+	map.fade_in_front_of(cell - Vector2i.ONE)
+	var faded: float = map.prop_marker(wall).modulate.a
+	map.restore_faded()
+	_check(faded > CombatMap.OCCLUDER_ALPHA and faded < 1.0, "뒤 칸을 가린 바위벽은 다른 장식보다 덜 흐려져 막힌 칸으로 읽힌다")
+	actions.props.remove(wall)
+	_check(map._prop_effects.size() == 1 and "/wall_break/" in _effect_path(map._prop_effects[0]) and map.prop_marker(wall) == null,
+		"무너진 바위벽은 사라지고 큰 돌 조각이 흩어진다")
+	await _wait_for(func() -> bool: return map._prop_effects.is_empty(), 2.0)
+	_check(map._prop_effects.is_empty(), "바위벽 파편은 한 번 재생하고 사라진다")
+
+
+func _effect_path(effect: Node) -> String:
+	return (effect.get_child(0) as AnimatedSprite2D).sprite_frames.get_frame_texture(&"play", 0).resource_path
+
+
 func _test_prop_impacted_presentation() -> void:
 	battle.set_process(false)
 	battle.call("_start_stage", true)
@@ -1256,8 +1285,13 @@ func _test_prop_impacted_presentation() -> void:
 	var replayed: bool = await actions.attack_prop(actor, crate)
 	await process_frame
 	_check(replayed and prop_effects.is_empty(), "이어하기 재실행 중에는 prop_impacted 충돌 효과를 만들지 않는다")
+	var wall_cell: Vector2i = actions.grid.empty_neighbors(actor.cell)[0]
+	var replayed_wall: CombatGrid.Prop = actions.props.place_wall(actor, wall_cell)
+	_check(prop_effects.is_empty() and prop_map._prop_sinks.is_empty(), "이어하기 재실행 중에 세운 바위벽은 솟는 연출 없이 바로 선다")
+	actions.grid.props.erase(replayed_wall)
 	battle.set("_replay_actions", 0)
 	battle.set("_turn_actions", turn_actions)
+	await _check_wall_rise_and_break(actions, actor, wall_cell, prop_map)
 	actions.grid.props.clear()
 	actions.floor_loot.clear()
 

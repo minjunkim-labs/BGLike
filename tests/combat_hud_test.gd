@@ -69,6 +69,7 @@ func _run() -> void:
 	_test_movement_overlay()
 	_test_floor_path_geometry()
 	_test_act_map_art()
+	_test_map_surroundings()
 	_test_map_motion()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
@@ -78,6 +79,7 @@ func _run() -> void:
 	await _test_floor_loot_ui()
 	_test_height_edges()
 	_test_unit_art()
+	_test_step_depth()
 	_test_warrior()
 	await _test_ability_panel_tooltips()
 	await _test_action_tooltip_lazy()
@@ -330,6 +332,50 @@ func _test_act_map_art() -> void:
 				"막%d 소품 경로: %s" % [act, id])
 	_check((floors.get_source(0) as TileSetAtlasSource).texture == original, "막 변형은 원본 TileSet을 바꾸지 않는다")
 	map.free()
+
+
+## 비네트는 맵 위·HUD 아래에 놓여 클릭을 막지 않고, 맵 바깥 색을 쓰는 곳이 모두 같다(#961, #986).
+## 부트 화면·앱 아이콘 배경은 scripts/test_draw_app_icon.py가 배경색과 맞춘다.
+func _test_map_surroundings() -> void:
+	var ui: CanvasLayer = battle.get_node("UI") as CanvasLayer
+	var vignette: ColorRect = ui.get_node("Vignette") as ColorRect
+	_check(vignette.get_index() == 0 and vignette.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and vignette.get_global_rect().is_equal_approx(root.get_visible_rect()),
+		"비네트는 HUD보다 먼저 그려지고 화면 전체를 덮으며 마우스를 받지 않음")
+	var outer: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
+	var shade: RegExMatch = RegEx.create_from_string("uniform vec4 shade[^=]*= vec4\\(([^)]*)\\)").search(
+		(vignette.material as ShaderMaterial).shader.code)
+	var shade_rgb: PackedFloat64Array = shade.get_string(1).split_floats(",")
+	var fade: GradientTexture2D = (ui.get_node("TurnHud/OrderScroll") as ScrollContainer).get_theme_icon(
+		"scroll_hint_horizontal") as GradientTexture2D
+	var colors: Dictionary[String, Color] = {
+		"비네트": Color(shade_rgb[0], shade_rgb[1], shade_rgb[2]),
+		"턴 순서 끝 흐림": Color(fade.gradient.get_color(0), 1.0),
+		"맵 기초면": CombatMap.OUTER_COLOR,
+	}
+	for place: String in colors:
+		_check(colors[place].to_html(false) == outer.to_html(false),
+			"%s 색은 맵 바깥 색과 같음: %s != %s" % [place, colors[place].to_html(false), outer.to_html(false)])
+	# 기초면은 아래로 갈수록 바깥 색에 가까워지고 마지막 줄에서 같아진다.
+	var floors: Texture2D = ((load("res://scenes/combat/floor_tiles.tres") as TileSet).get_source(0) as TileSetAtlasSource).texture
+	var wall: Texture2D = load("res://scenes/combat/art/terrain/wall.png") as Texture2D
+	var foundation: int = 16
+	var art: Array = CombatMap._height_art_for(floors, wall, Vector2i(128, 64), 0, foundation)
+	var image: Image = ((art[0] as ShaderMaterial).get_shader_parameter("detail_texture") as Texture2D).get_image()
+	var ends: int = 0
+	var fades: int = 0
+	for x: int in range(128):
+		var bottom: int = image.get_height() - 1
+		while bottom > 0 and image.get_pixel(x, bottom).a == 0.0:
+			bottom -= 1
+		var distances: Array[float] = []
+		for y: int in [bottom - foundation + 3, bottom - 1, bottom]:
+			var color: Color = image.get_pixel(x, y)
+			distances.append(Vector3(color.r - outer.r, color.g - outer.g, color.b - outer.b).length())
+		# 8비트로 저장하며 채널마다 1단계까지 어긋난다.
+		ends += int(distances[2] < 0.008)
+		fades += int(distances[1] < distances[0])
+	_check(ends == 128 and fades == 128, "기초면 마지막 줄은 바깥 색이고 위로 갈수록 멀어짐: %d, %d열" % [ends, fades])
 
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.
@@ -1036,8 +1082,9 @@ func _test_square_map() -> void:
 
 
 func _test_unit_art() -> void:
-	for unit_id: String in ["warrior", "archer", "spiderling", "mother_spider", "fog_spider",
+	for unit_id: String in ["warrior", "archer", "mage", "stone_fairy", "spiderling", "mother_spider", "fog_spider",
 		"novice_barbarian", "novice_archer", "scrap_robot_1000", "scrap_robot_2000", "scrap_robot_3000"]:
+		_check_portrait_center(unit_id)
 		for state: String in ["idle", "move", "attack"]:
 			for direction: String in ["left", "right"]:
 				var images: Array[Image] = []
@@ -1068,8 +1115,8 @@ func _test_unit_art() -> void:
 				visible_sprites += 1
 				var current: Texture2D = child.sprite_frames.get_frame_texture(child.animation, child.frame)
 				_check(current.get_size() * child.scale == Vector2(32, 32)
-					and child.offset * child.scale == Vector2(-16, -28),
-					"고밀도 프레임도 기존 표시 크기와 발밑 유지")
+					and child.offset * child.scale == Vector2(-16, -24),
+					"고밀도 프레임도 기존 표시 크기를 유지하고 발끝을 칸 중심 4 논리px 앞에 둔다")
 		_check(visible_sprites == 1, "실제 전투 유닛은 도트 애니메이션1개로 표시: " + unit.get_display_name())
 		var resting_status_y: float = unit.get_status_label_y()
 		unit.body_offset_y = -16.0
@@ -1080,6 +1127,60 @@ func _test_unit_art() -> void:
 		_check(portrait.icon != null and portrait.icon.get_size() == Vector2(64, 64)
 			and portrait.get_theme_constant("icon_max_width") == 32,
 			"고밀도 초상의 논리 표시 폭32 유지: " + unit.get_display_name())
+
+
+## 초상은 그림의 가운데를 칸 중심에 둔다. 발 기준인 전투 그림을 그대로 넣으면 유닛이 옆과 위아래로 치우쳐 보인다.
+func _check_portrait_center(unit_id: String) -> void:
+	for to_left: bool in [false, true]:
+		var portrait: AtlasTexture = CombatUnit.portrait_texture(unit_id, to_left) as AtlasTexture
+		var drawn: Rect2 = Rect2(portrait.margin.position, portrait.region.size)
+		var off: Vector2 = drawn.get_center() - Vector2(32, 32)
+		_check(portrait.get_size() == Vector2(64, 64) and Rect2(0, 0, 64, 64).encloses(drawn),
+			"초상은 64px 칸 안에 잘리지 않음: %s" % unit_id)
+		_check(absf(off.y) <= 1.0 and absf(off.x) <= 4.0, "초상 칸의 가운데: %s %s" % [unit_id, off])
+
+
+## 옮기는 동안 앞 칸의 바닥이 발을 가리지 않게 깊이 기준점은 앞 칸에 있고, 그림은 두 칸 사이를 지난다(CombatMap.slide_unit).
+## 앞쪽에 뒤 칸보다 높은 칸이나 사물이 있으면 그것이 유닛을 가려야 하므로 기준점도 함께 옮긴다.
+func _test_step_depth() -> void:
+	var map: CombatMap = battle.map
+	var grid: CombatGrid = actions.grid
+	var unit: CombatUnit = units[0]
+	var heights: Dictionary[Vector2i, int] = grid.heights.duplicate()
+	var from: Vector2i = Vector2i(4, 4)
+	var none: Array[CombatGrid.Prop] = []
+	# [도착 칸, 바꿀 칸, 그 칸의 높이(-1이면 상자를 놓음), 기준점을 앞 칸에 두는지]
+	for step: Array in [
+		[Vector2i(4, 3), from, 0, true], [Vector2i(4, 5), from, 0, true],
+		[Vector2i(4, 3), Vector2i(4, 3), 1, true], [Vector2i(4, 3), from, 1, false],
+		[Vector2i(4, 5), from, 1, true], [Vector2i(4, 5), Vector2i(4, 5), 1, false],
+		[Vector2i(4, 3), Vector2i(5, 3), 1, false], [Vector2i(4, 5), Vector2i(5, 4), 1, false],
+		[Vector2i(4, 3), Vector2i(5, 3), -1, false], [Vector2i(4, 5), Vector2i(5, 4), -1, false],
+		[Vector2i(4, 3), Vector2i(3, 3), -1, true],
+	]:
+		for y: int in range(2, 7):
+			for x: int in range(2, 7):
+				grid.heights[Vector2i(x, y)] = 0
+		grid.heights[step[1]] = maxi(0, step[2])
+		var crate: Array[CombatGrid.Prop] = [CombatGrid.Prop.new(step[1], "crate")]
+		map.show_props(crate if step[2] == -1 else none)
+		map.place_unit(unit, from)
+		var start: Vector2 = map.map_to_surface(from)
+		var end: Vector2 = map.map_to_surface(step[0])
+		var tween: Tween = create_tween().set_parallel()
+		tween.pause()
+		map.slide_unit(tween, unit, step[0], 1.0)
+		_check(is_equal_approx(unit.position.y + unit.floor_offset_y, start.y), "옮기기 시작할 때 그림이 튀지 않음: %s" % [step])
+		tween.custom_step(0.5)
+		var ground: Vector2 = map.map_to_local(from)
+		var goal: Vector2 = map.map_to_local(step[0])
+		_check(is_equal_approx(unit.position.y, maxf(ground.y, goal.y) if step[3] else (ground.y + goal.y) / 2.0)
+			and (unit.position + Vector2(0, unit.floor_offset_y)).is_equal_approx((start + end) / 2.0),
+			"옮기는 중 깊이 기준점과 그림 자리: %s %s" % [step, unit.position])
+		tween.kill()
+	grid.heights.assign(heights)
+	map.show_props(actions.get_props())
+	map.place_unit(unit, unit.cell)
 
 
 ## 패시브 아이콘(#517): 32px 원본이 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
@@ -1742,6 +1843,16 @@ func _test_log_and_status() -> void:
 	_check(hud.message_label.get_line_count() > hud.message_label.get_parsed_text().count("\n") + 1
 		and hud.message_label.scroll_active,
 		"#962: 긴 줄은 잘리지 않고 여러 줄로 줄바꿈되고 넘치면 스크롤함")
+	# 접힌 칸이 넘쳐도 숨긴 스크롤 막대가 글자 칸 폭을 차지하지 않고, 마지막 줄을 계속 따라간다(#986).
+	var bar: VScrollBar = hud.message_label.get_v_scroll_bar()
+	await process_frame
+	_check(bar.visible and bar.modulate.a == 0.0 and bar.get_combined_minimum_size().x == 0.0
+		and is_equal_approx(bar.value + bar.page, bar.max_value),
+		"#986: 접힌 기록의 숨긴 막대는 폭이 0이고 마지막 줄이 보임: %s" % bar.get_combined_minimum_size())
+	hud.set_log_expanded(true)
+	await process_frame
+	_check(bar.modulate.a == 1.0 and bar.get_combined_minimum_size().x > 0.0, "#986: 펼치면 스크롤 막대가 다시 보임")
+	hud.set_log_expanded(false)
 	# 판 없이 글자와 1px 어두운 그림자만 보인다.
 	_check(log_panel.get_theme_stylebox("panel") is StyleBoxEmpty
 		and hud.message_label.get_theme_color("font_shadow_color").a > 0.5
@@ -1785,6 +1896,48 @@ func _test_log_and_status() -> void:
 		and not (hud.get_node("StatusTooltip") as Control).visible,
 		"상태 아이콘 호버 설명은 아이콘 위에서만 보임: %s" % stealth_tip)
 	units[2].stealthed = false
+	await _test_status_hover_refresh()
+	# 개미지옥에 선 유닛의 칸에 마우스를 올리면 능력치를 펼치지 않아도 제약을 안내한다(마법사 문서 「개미지옥」 표시).
+	var antlion_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + 6)
+	actions.grid.antlion_cells.assign([units[2].cell])
+	await _hover_point(antlion_point)
+	await create_timer(0.6).timeout
+	var hud_tooltip: HoverTooltip = hud._tooltip
+	_check(hud_tooltip.visible and "이동력이 절반(올림)" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
+		and "명중굴림이 불리" in hud_tooltip.shown_text(),
+		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
+	# 반응 안내에 가렸다가 닫히면 마우스가 그대로여도 다음 화면 갱신에서 다시 뜬다.
+	hud.reflex_banner.show()
+	await create_timer(0.1).timeout
+	var tip_covered: bool = not hud_tooltip.visible
+	hud.reflex_banner.hide()
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	_check(tip_covered and hud_tooltip.visible, "창에 가렸던 개미지옥 안내는 창이 닫히면 다시 뜸")
+	# 키보드로 연 버튼 설명은 빼앗지 않고, 포커스가 떠나면 다시 뜬다.
+	hud.focus_action_slot(0, false)
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	var button_tip_kept: bool = hud_tooltip.visible and not hud_tooltip.is_active(hud._unit_tip_anchor)
+	hud._action_slots[0].release_focus()
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
+	# 유닛을 벗어나면 사라진다.
+	await _hover_point(antlion_point + Vector2(0, 40))
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
+	# 상태 아이콘 설명이 있으면 그것만 보인다.
+	units[2].stealthed = true
+	battle.call("_update_turn_ui")
+	await _hover_point(stealth_point)
+	await _hover_point(stealth_point)
+	_check(hud.status_tip_text().begins_with("은신") and hud.unit_tip_text().is_empty(), "상태 아이콘 위에서는 아이콘 설명만 보임")
+	units[2].stealthed = false
+	await _hover_point(antlion_point)
+	# 마우스를 멈춘 채 장판이 사라지면 안내도 사라진다.
+	actions.grid.antlion_cells.clear()
+	battle.call("_update_turn_ui")
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥이 사라지면 유닛 호버 안내도 사라짐")
 	# 넘어진 아군은 턴 종료 위의 일어나기 버튼으로 이동력 절반을 내고 일어난다(#500 2a 설계 결정 5).
 	var standing: CombatUnit = actions.turns.current_unit
 	_check(standing != null and standing.is_ally, "일어나기 검사 전제: 지금 턴은 아군")
@@ -2564,8 +2717,8 @@ func _test_hover_order_and_colors(buttons: Dictionary) -> void:
 		"세부 색 안에서도 수치 가감 색(#457)은 남는다")
 	units[0].weapon = {}
 	var headed: String = HoverTooltip.headed("이름[줄]\n본문 하나\n본문 [둘]")
-	_check(headed == "[color=#ebba84]이름[lb]줄][/color]\n[color=#f5ebdb]본문 하나\n본문 [lb]둘][/color]",
-		"초상·패시브 설명은 첫 줄 강조·나머지 본문 색, [는 이스케이프: " + headed)
+	_check(headed == "[color=#ebba84]이름[lb]줄[rb][/color]\n[color=#f5ebdb]본문 하나\n본문 [lb]둘[rb][/color]",
+		"초상·패시브 설명은 첫 줄 강조·나머지 본문 색, 괄호는 이스케이프: " + headed)
 
 
 func _hover(control: Control) -> void:
@@ -3092,6 +3245,131 @@ func _expected_threat(enemies: Array[CombatUnit]) -> Dictionary[Vector2, bool]:
 		for cell: Vector2i in actions.threat_cells(enemy):
 			marks[battle.map.map_to_local(cell)] = true
 	return marks
+
+
+## 마우스를 멈춘 채 상태·카메라·유닛이 바뀌면 상태 아이콘 설명도 따라 바뀐다. 겹치면 앞에 그려진 유닛의 것이다(#986).
+func _test_status_hover_refresh() -> void:
+	var tip: Control = hud.get_node("StatusTooltip") as Control
+	var unit: CombatUnit = units[2]
+	var was_stunned: bool = unit.is_stunned
+	unit.is_stunned = false
+	unit.shield_points = 4
+	unit.shield_turns = 3
+	_check(unit.get_status_icons().size() == 1 and unit.get_status_icons()[0]["id"] == "shield", "전제: 방어막 아이콘 하나")
+	var icon: Rect2 = unit.get_status_layout(unit.get_status_icons())[0]["rect"]
+	var point: Vector2 = unit.get_global_transform_with_canvas() * icon.get_center()
+	await _hover_point(point)
+	await _hover_point(point)
+	await create_timer(0.6).timeout
+	var before: String = hud.status_tip_text()
+	_check(tip.visible and before.begins_with("방어막"), "전제: 방어막 설명이 뜸: %s" % before)
+	unit.shield_points = 2
+	battle._process(0.0)
+	_check(tip.visible and hud.status_tip_text() != before
+		and hud.status_tip_text() == unit.get_status_icons()[0]["tooltip"],
+		"마우스를 멈춰도 바뀐 상태를 다시 기다리지 않고 보임: %s" % hud.status_tip_text())
+	# 같은 자리에 겹친 두 유닛은 units 순서와 상관없이 나중에 그려진 유닛을 고른다.
+	var other: CombatUnit = units[3]
+	var saved_position: Vector2 = other.position
+	var saved_offset: float = other.floor_offset_y
+	other.stealthed = true
+	for offset: int in [-1, 1]:
+		other.position = unit.position + Vector2(0, offset)
+		other.floor_offset_y = unit.floor_offset_y + unit.get_status_label_y() - other.get_status_label_y() - offset
+		battle._process(0.0)
+		_check(hud.status_tip_text().begins_with("은신" if offset > 0 else "방어막"),
+			"겹친 아이콘은 앞에 그려진 유닛의 설명(%d): %s" % [offset, hud.status_tip_text()])
+	other.stealthed = false
+	other.position = saved_position
+	other.floor_offset_y = saved_offset
+	battle._process(0.0)
+	_check(hud.status_tip_text().begins_with("방어막"), "겹친 유닛이 비키면 남은 유닛의 설명")
+	unit.position.x += 64.0
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty() and not tip.visible, "아이콘이 마우스 밑을 떠나면 설명이 사라짐")
+	unit.position.x -= 64.0
+	battle._process(0.0)
+	_check(hud.status_tip_text().begins_with("방어막") and not tip.visible, "아이콘이 돌아오면 설명을 새로 기다림")
+	await create_timer(0.6).timeout
+	_check(tip.visible, "돌아온 아이콘의 설명이 다시 뜸")
+	# 화면이 흔들려 아이콘이 잠깐 밀려도 설명은 그대로다(#982).
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	GameSettings.shake_enabled = true
+	camera.shake(2)
+	GameSettings.shake_enabled = false
+	unit.position.x += 64.0
+	_check(camera.shake_offset() != Vector2i.ZERO, "전제: 화면이 흔들리는 중")
+	battle._process(0.0)
+	_check(tip.visible and hud.status_tip_text().begins_with("방어막"), "흔들리는 동안 설명이 사라지지 않음")
+	unit.position.x -= 64.0
+	camera._shake_strength = 0
+	# HUD나 정비 화면이 마우스를 가리면 설명을 숨긴다.
+	var cover: Control = Control.new()
+	hud.add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await _hover_point(point + Vector2.ONE)
+	await _hover_point(point)
+	_check(hud.status_tip_text().is_empty(), "HUD가 가린 아이콘은 설명을 띄우지 않음")
+	cover.free()
+	await _hover_point(point + Vector2.ONE)
+	await _hover_point(point)
+	_check(hud.status_tip_text().begins_with("방어막"), "전제: 정비 화면을 열기 전 설명")
+	var preparation: CanvasItem = battle.get("preparation") as CanvasItem
+	preparation.visible = true
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty(), "정비 화면이 열리면 설명이 사라짐")
+	preparation.visible = false
+	battle._process(0.0)
+	_check(hud.status_tip_text().begins_with("방어막"), "마우스가 그대로면 정비 화면이 닫힌 뒤 설명이 돌아옴")
+	# 전투가 마우스 이동을 받지 못하는 창에서 마우스를 옮기면, 창이 닫힌 뒤 옛 자리의 설명을 띄우지 않는다.
+	var away: Vector2 = point + Vector2(0, 60)
+	var saved_kind: String = actions.pending_kind
+	var pause: InputEventAction = InputEventAction.new()
+	pause.action = "pause"
+	pause.pressed = true
+	var windows: Dictionary[String, Array] = {
+		"정비 화면": [func() -> void: preparation.visible = true, func() -> void: preparation.visible = false],
+		"반응 창": [func() -> void: hud.show_reaction("counter", "반격?"), func() -> void: hud.hide_reaction()],
+		"반사신경 안내": [
+			func() -> void:
+				actions.pending_kind = "reflex"
+				hud.show_reaction("reflex", "칸 선택"),
+			func() -> void:
+				actions.pending_kind = saved_kind
+				hud.hide_reaction()],
+		"일시정지": [func() -> void: battle._input(pause), func() -> void: battle.pause_menu.close()],
+	}
+	for window: String in windows:
+		await _hover_point(point + Vector2.ONE)
+		await _hover_point(point)
+		_check(hud.status_tip_text().begins_with("방어막"), "전제: %s 전 설명" % window)
+		windows[window][0].call()
+		battle._process(0.0)
+		await _hover_point(away)
+		windows[window][1].call()
+		await process_frame
+		battle._process(0.0)
+		_check(hud.status_tip_text().is_empty() and not paused, "%s에서 옮긴 마우스의 옛 자리에 설명이 뜨지 않음: %s" % [
+			window, hud.status_tip_text()])
+	# 창이 떠 있는 동안 상태가 바뀌고 마우스를 움직이지 않은 채 닫혀도 지금 상태의 설명이 새로 뜬다.
+	await _hover_point(point + Vector2.ONE)
+	await _hover_point(point)
+	hud.show_reaction("counter", "반격?")
+	await process_frame
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty(), "반응 창이 가리면 설명을 비움")
+	unit.shield_points = 1
+	hud.hide_reaction()
+	await process_frame
+	battle._process(0.0)
+	await create_timer(0.6).timeout
+	_check(tip.visible and hud.status_tip_text() == unit.get_status_icons()[0]["tooltip"],
+		"창이 닫히면 마우스를 움직이지 않아도 지금 상태의 설명이 뜸: %s" % hud.status_tip_text())
+	unit.shield_points = 0
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty(), "상태가 풀리면 설명이 사라짐")
+	unit.shield_turns = 0
+	unit.is_stunned = was_stunned
 
 
 func _hover_point(point: Vector2) -> void:
@@ -5003,10 +5281,10 @@ func _test_action_animations() -> void:
 			and not await actions.attack(actor, target), "공격 연출 중 중복 입력 거부")
 		_check(await _arrow_released(seen, finished) and seen["busy"] and seen["hp"] == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
-		# 두 궁수 모두 공격 그림의 화살 줄(아군 64px 그림 24번째 줄, 풋내기 22번째 줄)에서 쏜다.
-		var arrow_height: float = 16.0 if side else 17.0
+		# 두 궁수 모두 공격 그림에서 시위에 건 화살의 자리(아군 64px 그림 (42, 24), 풋내기 왼쪽 그림 (20, 22))에서 쏜다.
+		var muzzle: Vector2 = Vector2(5, -12) if side else Vector2(-6, -13)
 		_check(seen.get("origin") == actor.position + Vector2(
-			8 if side else -8, actor.floor_offset_y - arrow_height),
+			0, actor.floor_offset_y) + muzzle,
 			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)
 		while not finished[0]:
 			await process_frame
@@ -5737,7 +6015,7 @@ func _test_skills_panel_clear_of_units() -> void:
 				if stage_index == 7 and not unit.is_ally and unit.cell == Vector2i(10, 10):
 					saw_3_2_barbarian = true
 				var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
-				var unit_rect: Rect2 = Rect2(foot - Vector2(16, 28) * camera.zoom, Vector2(32, 32) * camera.zoom)
+				var unit_rect: Rect2 = Rect2(foot - CombatUnit.SPRITE_PIVOT * CombatUnit.SPRITE_SCALE * camera.zoom, Vector2(32, 32) * camera.zoom)
 				_check(not skills_rect.intersects(unit_rect),
 					"%s 스테이지 %d: 스킬 패널 %s가 %s %s(%s)를 가리지 않음" % [
 						size, stage_index, skills_rect, unit.get_display_name(), unit.cell, unit_rect])

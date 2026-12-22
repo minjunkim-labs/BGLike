@@ -355,6 +355,8 @@ class NormalizeTerrainGeneratorTest(unittest.TestCase):
             sys.path.remove(str(SOURCES))
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         for item in manifest["props"]:
+            if "drawn_by" in item:
+                continue  # drawn by code at its final size: there is no larger source to shrink
             plain = resample_prop(SOURCES / item["source_path"], item["frame_size"], manifest["normalization"]["resampling"])
             with Image.open(ART / "props" / f"{item['id']}.png") as final:
                 alpha = final.getchannel("A")
