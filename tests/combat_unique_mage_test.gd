@@ -284,9 +284,12 @@ func _test_robe_stops_on_restart() -> void:
 	actions.logged.connect(func(_line: String) -> void:
 		first.shield_points = 0
 		actions.initialize(units, turns))
+	var feedbacks: Array[String] = []
+	actions.feedback.connect(func(_unit_shown: CombatUnit, text: String) -> void: feedbacks.append(text))
 	actions.dice = ScriptedDice.new([5], [20])
 	actions.apply_battle_start_effects()
 	_check(first.shield_points == 0 and second.shield_points == 0, "다시 시작한 전투에 이전 방어막이 남지 않는다")
+	_check(feedbacks.is_empty(), "다시 시작한 전투에 이전 방어막 표시를 띄우지 않는다: " + str(feedbacks))
 
 
 ## 실제 전투 장면: 전투 시작, 저장·이어하기, 승리, 전멸 재시작, 전투 불능.
