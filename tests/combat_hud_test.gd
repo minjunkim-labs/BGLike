@@ -70,6 +70,8 @@ func _run() -> void:
 	_test_floor_path_geometry()
 	_test_act_map_art()
 	_test_map_surroundings()
+	_test_ground_columns()
+	_test_grass_fringes()
 	_test_map_motion()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
@@ -358,8 +360,9 @@ func _test_map_surroundings() -> void:
 	# 기초면은 아래로 갈수록 바깥 색에 가까워지고 마지막 줄에서 같아진다.
 	var floors: Texture2D = ((load("res://scenes/combat/floor_tiles.tres") as TileSet).get_source(0) as TileSetAtlasSource).texture
 	var wall: Texture2D = load("res://scenes/combat/art/terrain/wall.png") as Texture2D
+	var lip: Texture2D = load("res://scenes/combat/art/terrain/grass_lip.png") as Texture2D
 	var foundation: int = 16
-	var art: Array = CombatMap._height_art_for(floors, wall, Vector2i(128, 64), 0, foundation)
+	var art: Array = CombatMap._height_art_for(floors, wall, lip, Vector2i(128, 64), 0, foundation)
 	var image: Image = ((art[0] as ShaderMaterial).get_shader_parameter("detail_texture") as Texture2D).get_image()
 	var ends: int = 0
 	var fades: int = 0
@@ -375,6 +378,53 @@ func _test_map_surroundings() -> void:
 		ends += int(distances[2] < 0.008)
 		fades += int(distances[1] < distances[0])
 	_check(ends == 128 and fades == 128, "기초면 마지막 줄은 바깥 색이고 위로 갈수록 멀어짐: %d, %d열" % [ends, fades])
+
+
+## 풀은 맞닿은 두 칸이 같은 변 무늬를 쓰고, 다른 재질은 제 열 안에서만 고른다. 음수 칸(맵 바깥 풍경)도 같다.
+func _test_ground_columns() -> void:
+	var grass: Dictionary[int, bool] = {}
+	for y: int in range(-20, 20):
+		for x: int in range(-20, 20):
+			var cell: Vector2i = Vector2i(x, y)
+			var column: int = CombatMap.ground_column(CombatMap.GRASS_COLUMN, cell)
+			grass[column] = true
+			var right: int = CombatMap.ground_column(CombatMap.GRASS_COLUMN, cell + Vector2i.RIGHT)
+			var down: int = CombatMap.ground_column(CombatMap.GRASS_COLUMN, cell + Vector2i.DOWN)
+			_check(column >> 3 & 1 == right & 1 and column >> 2 & 1 == down >> 1 & 1, "이웃한 풀 칸은 맞닿은 변의 무늬가 같다: %s" % cell)
+			for span: Vector2i in [Vector2i(CombatMap.PATH_COLUMN, CombatMap.STONE_COLUMN),
+					Vector2i(CombatMap.STONE_COLUMN, CombatMap.WATER_COLUMN), Vector2i(CombatMap.WATER_COLUMN, CombatMap.FLOOR_COLUMNS)]:
+				var other: int = CombatMap.ground_column(span.x, cell)
+				_check(other >= span.x and other < span.y, "재질마다 제 열의 그림을 쓴다: %s" % cell)
+	_check(grass.size() == CombatMap.PATH_COLUMN and grass.keys().max() < CombatMap.PATH_COLUMN, "풀 그림 16장을 모두 쓴다")
+	var atlas: Texture2D = load("res://scenes/combat/art/terrain/floor_tiles.png") as Texture2D
+	_check(atlas.get_width() == CombatMap.FLOOR_COLUMNS * 64, "바닥 아틀라스 폭과 열 수가 같다")
+
+
+## 가장자리 풀은 높이가 같은 풀 이웃과 맞닿은 변에만 놓이고, 다른 바닥 표시보다 아래에 있다.
+func _test_grass_fringes() -> void:
+	var stage: CombatStage = CombatStage.new()
+	stage.path_cells = [Vector2i(1, 1)]
+	stage.stone_cells = [Vector2i(1, 2)]
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(3, 4)
+	grid.heights[Vector2i(2, 1)] = 1
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	for act: int in [1, 2, 3]:
+		map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet, stage, act)
+		var sides: Dictionary[Vector2i, Array] = {}
+		for marker: Node2D in map._grass_fringes:
+			var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+			_check(marker.get_index() < map._grass_fringes.size(), "가장자리 풀은 바닥의 다른 표시보다 먼저 그린다")
+			_check(sprite.texture.resource_path == CombatMap.act_art_path("terrain/grass_fringe.png", act), "막%d 가장자리 풀은 그 막의 색이다" % act)
+			sides.get_or_add(map.local_to_map(marker.position), []).append(int(sprite.region_rect.position.x / 64) % 4)
+		for cell: Vector2i in sides:
+			sides[cell].sort()
+		# 길 칸: 오른쪽 아래 이웃은 높이가 달라 빠지고, 왼쪽 아래 이웃은 석재라 빠진다. 석재 칸: 오른쪽 위 이웃이 길이라 빠진다.
+		_check(sides == ({Vector2i(1, 1): [0, 1], Vector2i(1, 2): [0, 2, 3]} as Dictionary[Vector2i, Array]), "막%d 풀이 덮는 변: %s" % [act, sides])
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
+	map.free()
 
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.

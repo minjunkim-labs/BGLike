@@ -18,6 +18,9 @@ import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "scenes/combat/art/sources"))
+import draw_terrain  # noqa: E402
+
 WIDTH, HEIGHT = 640, 340
 NEAR = 216  # rows below this are only seen in windows taller than 16:10
 HORIZON = 118  # first ground row behind the camp
@@ -194,12 +197,16 @@ def ground():
     tiles = Image.open(ROOT / "scenes/combat/art/terrain/floor_tiles.png").convert("RGBA")
     height = HEIGHT - HORIZON
     fields = []
-    for base in (0, 2):
+    for kind in ("grass", "path"):
         field = Image.new("RGBA", (WIDTH, height + 40), CLEAR)
-        rng = random.Random(base)
+        rng = random.Random(2)
         for row in range(-1, (height + 40) // 16 + 1):
             for column in range(-1, WIDTH // 64 + 1):
-                source = base + rng.randint(0, 1)
+                # Row and column on screen to the map cell, so that neighbouring grass tiles share their edges.
+                across = 2 * column + row % 2
+                cell = (row + across) // 2, (row - across) // 2
+                source = (draw_terrain.grass_edges(*cell) if kind == "grass"
+                          else draw_terrain.PATH_COLUMN + rng.randrange(draw_terrain.PATH_COUNT))
                 tile = tiles.crop((source * 64, 0, source * 64 + 64, 32))
                 field.paste(tile, (column * 64 + (32 if row % 2 else 0), row * 16), tile)
         fields.append(field.load())

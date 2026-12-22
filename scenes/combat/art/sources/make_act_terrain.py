@@ -4,7 +4,7 @@ Standard library only. `python3 make_act_terrain.py` reads the act 1 PNGs, swaps
 below and writes terrain/actN/ and props/actN/. Same command, same bytes. Shapes and pixels stay where they
 are: only colours change, and every new colour is a master palette colour (#981).
 
-- 2막 물가: grass becomes 이끼 (moss green), stone and walls take the olive grass ramp (mossy stone).
+- 2막 물가: grass becomes 이끼 (moss green), stone takes the olive grass ramp (mossy stone), walls the dirt ramp.
 - 3막 잿빛: grass becomes ash (the stone ramp), stone becomes 쇠 (blue-grey iron), trees wither, and the
   path turns to dark rust (the wood ramp) so it stays clearly darker and warmer than the ash ground.
 """
@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE / "palettes"))
 import make_master_palette as master  # noqa: E402
 
 # Act 1 files that get act variants. Water, cottage and crate keep their colours, so they have none.
-TERRAIN = ("floor_tiles", "wall")
+TERRAIN = ("floor_tiles", "wall", "grass_fringe", "grass_lip")
 PROPS = ("tree", "rock", "rock_wall", "ruin_wall")
 RAMPS = master.GROUND_RAMPS
 
@@ -47,6 +47,14 @@ ACT_MAPS: dict[int, dict[str, str]] = {
         "#685E62": "#525E75",
     },
 }
+# Files that change the act map. 2막 벽은 흙빛이라 올리브 윗면과 구분된다.
+FILE_MAPS: dict[tuple[int, str], dict[str, str]] = {
+    (2, "terrain/wall.png"): _ramp_map("돌·벽", "흙·길", (0, 1, 2, 3)),
+}
+
+
+def colours_for(act: int, relative: str) -> dict[str, str]:
+    return {**ACT_MAPS[act], **FILE_MAPS.get((act, relative), {})}
 
 
 def read_png(path: Path) -> tuple[int, int, bytes]:
@@ -118,10 +126,10 @@ def act_path(relative: str, act: int) -> str:
 
 
 def main(out: Path = ART) -> None:
-    for act, colours in ACT_MAPS.items():
+    for act in ACT_MAPS:
         for relative in sources():
             width, height, rgba = read_png(ART / relative)
-            write_png(out / act_path(relative, act), width, height, recolour(rgba, colours))
+            write_png(out / act_path(relative, act), width, height, recolour(rgba, colours_for(act, relative)))
     print(len(ACT_MAPS) * len(sources()), "act variants written")
 
 
