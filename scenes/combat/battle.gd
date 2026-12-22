@@ -651,7 +651,7 @@ func _hover_status_icons(screen_position: Vector2) -> void:
 	hud.hide_status_tip()
 
 
-## 개미지옥에 선 유닛 위에 마우스를 올리면 그 칸의 제약을 띄운다(마법사 문서 「개미지옥」 표시).
+## 개미지옥에 선 유닛의 칸(#735의 호버 판정)에 마우스를 올리면 그 칸의 제약을 띄운다(마법사 문서 「개미지옥」 표시).
 ## 마우스가 멈춘 채 장판이나 유닛이 바뀌어도 맞도록 화면 갱신에서도 부른다. 상태 아이콘 설명이 있으면 그것을 먼저 보인다.
 func _hover_antlion() -> void:
 	var unit: CombatUnit = null

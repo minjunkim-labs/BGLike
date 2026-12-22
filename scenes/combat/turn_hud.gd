@@ -1254,8 +1254,9 @@ func status_tip_text() -> String:
 
 
 ## 맵 위 유닛에 마우스를 올렸을 때의 설명. 조준할 칸을 가리지 않게 초상 설명과 같은 왼쪽 열에 띄운다.
+## 키보드·컨트롤러로 연 버튼 설명은 빼앗지 않는다. 창이나 버튼 설명에 가려 사라졌으면 다시 부를 때 새로 띄운다.
 func show_unit_tip(text: String) -> void:
-	if _unit_tip_anchor.tooltip_text == text:
+	if _tooltip.is_active() and (_unit_tip_anchor.tooltip_text == text or not _tooltip.is_active(_unit_tip_anchor)):
 		return
 	hide_unit_tip()
 	_unit_tip_anchor.tooltip_text = text

@@ -1725,7 +1725,7 @@ func _test_log_and_status() -> void:
 		and not (hud.get_node("StatusTooltip") as Control).visible,
 		"상태 아이콘 호버 설명은 아이콘 위에서만 보임: %s" % stealth_tip)
 	units[2].stealthed = false
-	# 개미지옥에 선 유닛의 몸통에 마우스를 올리면 능력치를 펼치지 않아도 제약을 안내한다(마법사 문서 「개미지옥」 표시).
+	# 개미지옥에 선 유닛의 칸에 마우스를 올리면 능력치를 펼치지 않아도 제약을 안내한다(마법사 문서 「개미지옥」 표시).
 	var antlion_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + 6)
 	actions.grid.antlion_cells.assign([units[2].cell])
 	await _hover_point(antlion_point)
@@ -1734,6 +1734,34 @@ func _test_log_and_status() -> void:
 	_check(hud_tooltip.visible and "이동력이 절반(올림)" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
 		and "명중굴림이 불리" in hud_tooltip.shown_text(),
 		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
+	# 반응 안내에 가렸다가 닫히면 마우스가 그대로여도 다음 화면 갱신에서 다시 뜬다.
+	hud.reflex_banner.show()
+	await create_timer(0.1).timeout
+	var tip_covered: bool = not hud_tooltip.visible
+	hud.reflex_banner.hide()
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	_check(tip_covered and hud_tooltip.visible, "창에 가렸던 개미지옥 안내는 창이 닫히면 다시 뜸")
+	# 키보드로 연 버튼 설명은 빼앗지 않고, 포커스가 떠나면 다시 뜬다.
+	hud.focus_action_slot(0, false)
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	var button_tip_kept: bool = hud_tooltip.visible and not hud_tooltip.is_active(hud._unit_tip_anchor)
+	hud._action_slots[0].release_focus()
+	battle.call("_update_turn_ui")
+	await create_timer(0.6).timeout
+	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
+	# 유닛을 벗어나면 사라진다.
+	await _hover_point(antlion_point + Vector2(0, 40))
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
+	# 상태 아이콘 설명이 있으면 그것만 보인다.
+	units[2].stealthed = true
+	battle.call("_update_turn_ui")
+	await _hover_point(stealth_point)
+	await _hover_point(stealth_point)
+	_check(hud.status_tip_text().begins_with("은신") and hud.unit_tip_text().is_empty(), "상태 아이콘 위에서는 아이콘 설명만 보임")
+	units[2].stealthed = false
+	await _hover_point(antlion_point)
 	# 마우스를 멈춘 채 장판이 사라지면 안내도 사라진다.
 	actions.grid.antlion_cells.clear()
 	battle.call("_update_turn_ui")
