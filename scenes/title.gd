@@ -163,7 +163,8 @@ func _add_debug_stage() -> void:
 	debug_stage = OptionButton.new()
 	debug_stage.name = "DebugStage"
 	debug_stage.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	debug_stage.custom_minimum_size = Vector2(0, 20)
+	debug_stage.custom_minimum_size = Vector2(144, 20)
+	debug_stage.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	debug_stage.add_item("테스트 진입 (디버그)")  # NO_TRANSLATE
 	debug_stage.set_item_disabled(0, true)
 	for index: int in range(DEBUG_STAGE_COUNT):

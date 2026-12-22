@@ -28,9 +28,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -70.0
+offset_left = -276.0
 offset_top = -80.0
-offset_right = 70.0
+offset_right = -60.0
 offset_bottom = 80.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -39,11 +39,12 @@ alignment = 1
 
 [node name="Logo" type="TextureRect" parent="Menu"]
 auto_translate_mode = 2
-custom_minimum_size = Vector2(108, 24)
+custom_minimum_size = Vector2(216, 48)
 layout_mode = 2
+size_flags_horizontal = 0
 accessibility_name = "BGLike"
 texture = ExtResource("6_logo")
-stretch_mode = 3
+expand_mode = 1
 
 [node name="Gap" type="Control" parent="Menu"]
 custom_minimum_size = Vector2(0, 12)
@@ -51,39 +52,45 @@ layout_mode = 2
 
 [node name="NewGame" type="Button" parent="Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
+size_flags_horizontal = 0
 text = "새 게임"
 
 [node name="Continue" type="Button" parent="Menu"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
+size_flags_horizontal = 0
 text = "이어하기"
 
 [node name="Settings" type="Button" parent="Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
+size_flags_horizontal = 0
 text = "설정"
 
 [node name="HelpButton" type="Button" parent="Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
+size_flags_horizontal = 0
 text = "도움말"
 
 [node name="CreditsButton" type="Button" parent="Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
+size_flags_horizontal = 0
 text = "출처"
 
 [node name="Quit" type="Button" parent="Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
+size_flags_horizontal = 0
 text = "종료"
 
 [node name="Notice" type="Label" parent="Menu"]
@@ -93,7 +100,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "저장 파일을 읽을 수 없어
 게임을 이어서 할 수 없습니다."
-horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Version" type="Label" parent="."]
