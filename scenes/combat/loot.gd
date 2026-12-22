@@ -12,13 +12,17 @@ const ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 const VALID_DIE_SIDES: Array[int] = [4, 6, 8, 10, 12]
 const VALID_REQUIREMENT_SIDES: Array[int] = [4, 6, 8, 10, 12, 20]
 const VALID_RANGE_TYPES: Array[String] = ["melee", "ranged"]
-static var STAT_NAMES: Dictionary = {
+static var STAT_NAMES: Dictionary:
+	get:
+		return _stat_names.value()
+static var _stat_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary:
+	return {
 	"attack_bonus": TranslationServer.tr("명중"), "damage_bonus": TranslationServer.tr("피해"), "defense_bonus": TranslationServer.tr("방어"),
 	"max_hit_points": TranslationServer.tr("최대 HP"), "max_movement": TranslationServer.tr("최대 이동"),
 	"strength_modifier": TranslationServer.tr("힘 가감"), "agility_modifier": TranslationServer.tr("민첩 가감"),
 	"finesse_modifier": TranslationServer.tr("솜씨 가감"), "intelligence_modifier": TranslationServer.tr("지능 가감"),
 	"will_modifier": TranslationServer.tr("의지 가감"), "health_modifier": TranslationServer.tr("건강 가감")
-}
+})
 ## 음수 범위를 허용하는 장비 수치: 수치 가감 전체 (아이템 기획 폼 3장).
 const SIGNED_STATS: Array[String] = ["attack_bonus", "damage_bonus", "defense_bonus",
 	"max_hit_points", "max_movement"] + CombatUnit.ABILITY_MODIFIER_KEYS

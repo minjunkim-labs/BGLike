@@ -63,6 +63,7 @@
 # res://scenes/settings.tscn
 # res://scenes/title.gd
 # res://scenes/title_backdrop.gd
+# res://scenes/ui/localized_value.gd
 # res://scenes/ui/ui_frames.gd
 # res://scenes/ui/ui_sounds.gd
 # res://scenes/combat/item_data.json
@@ -628,6 +629,12 @@ msgstr "켜짐"
 #: scenes/combat/action_rules.gd
 msgid "꺼짐"
 msgstr "꺼짐"
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/actions.gd
+#: scenes/combat/loot.gd
+msgid "명중"
+msgstr "명중"
 
 #: scenes/combat/action_rules.gd
 msgid "행동 1"
@@ -1429,11 +1436,6 @@ msgstr "%s 반사신경: 회피, 기름에 미끄러져 제자리에서 넘어�
 #: scenes/combat/actions.gd
 msgid "%s 반사신경: %d, %d로 회피"
 msgstr "%s 반사신경: %d, %d로 회피"
-
-#: scenes/combat/actions.gd
-#: scenes/combat/loot.gd
-msgid "명중"
-msgstr "명중"
 
 #: scenes/combat/actions.gd
 msgid "빗나감"
@@ -3672,6 +3674,10 @@ msgstr "%d막 %d스테이지 진행 중"
 msgid "음소거"
 msgstr "음소거"
 
+#: scenes/settings.gd
+msgid "언어는 타이틀 화면의 설정에서 바꿉니다."
+msgstr "언어는 타이틀 화면의 설정에서 바꿉니다."
+
 #: scenes/settings.tscn
 msgid "마스터 음량"
 msgstr "마스터 음량"
@@ -3707,6 +3713,10 @@ msgstr "화면 흔들림"
 #: scenes/settings.tscn
 msgid "강한 타격"
 msgstr "강한 타격"
+
+#: scenes/settings.tscn
+msgid "언어 (Language)"
+msgstr "언어 (Language)"
 
 #: scenes/title.gd
 msgid "이 게임은 Godot Engine %d.%d.%d를 사용합니다. Godot Engine은 다음 MIT 라이선스를 따릅니다."

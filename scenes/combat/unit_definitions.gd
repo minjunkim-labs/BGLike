@@ -5,12 +5,40 @@ extends RefCounted
 ## 파티 인원. 직업이 늘어도 2인 체제다(#704).
 const PARTY_SIZE: int = 2
 
+## 정의의 art_id마다 화면에 보이는 이름과 소개. short_name이 없으면 name을 쓴다. 언어를 바꾸면 다시 번역하므로 정의와 따로 둔다.
+static var _texts: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, Dictionary]:
+	return {
+	"warrior": {
+		"name": TranslationServer.tr("아군 전사"),
+		"short_name": TranslationServer.tr("전사"),
+		"role": TranslationServer.tr("탱커"),
+		"concept": TranslationServer.tr("정식 검술을 익힌 명예로운 귀족 지휘관"),
+	},
+	"archer": {
+		"name": TranslationServer.tr("아군 궁수"),
+		"short_name": TranslationServer.tr("궁수"),
+		"role": TranslationServer.tr("딜러"),
+		"concept": TranslationServer.tr("서툰 마법 화살을 쏘는 말괄량이 활잡이"),
+	},
+	"mage": {
+		"name": TranslationServer.tr("아군 마법사"),
+		"short_name": TranslationServer.tr("마법사"),
+		"role": TranslationServer.tr("서포터"),
+		"concept": TranslationServer.tr("지하 굴착 도시에서 쫓겨난 두더지 인간 측량사"),
+	},
+	"stone_fairy": {"name": TranslationServer.tr("돌멩이 요정")},
+	"novice_barbarian": {"name": TranslationServer.tr("풋내기 야만인")},
+	"novice_archer": {"name": TranslationServer.tr("풋내기 궁수")},
+	"scrap_robot_1000": {"name": TranslationServer.tr("고철로봇-1000")},
+	"scrap_robot_2000": {"name": TranslationServer.tr("고철로봇-2000")},
+	"scrap_robot_3000": {"name": TranslationServer.tr("고철로봇-3000")},
+	"spiderling": {"name": TranslationServer.tr("새끼 거미")},
+	"mother_spider": {"name": TranslationServer.tr("엄마 거미")},
+	"fog_spider": {"name": TranslationServer.tr("독안개 거미")},
+})
+
 static var ALLY_WARRIOR: Dictionary = {
 	"abilities": [20, 8, 6, 4, 8, 12],
-	"name": TranslationServer.tr("아군 전사"),
-	"short_name": TranslationServer.tr("전사"),
-	"role": TranslationServer.tr("탱커"),
-	"concept": TranslationServer.tr("정식 검술을 익힌 명예로운 귀족 지휘관"),
 	"art_id": "warrior",
 	"attack_ability": CombatUnit.Ability.STRENGTH,
 	"is_ranged": false,
@@ -25,10 +53,6 @@ static var ALLY_WARRIOR: Dictionary = {
 }
 static var ALLY_ARCHER: Dictionary = {
 	"abilities": [6, 12, 20, 6, 4, 8],
-	"name": TranslationServer.tr("아군 궁수"),
-	"short_name": TranslationServer.tr("궁수"),
-	"role": TranslationServer.tr("딜러"),
-	"concept": TranslationServer.tr("서툰 마법 화살을 쏘는 말괄량이 활잡이"),
 	"art_id": "archer",
 	"attack_ability": CombatUnit.Ability.FINESSE,
 	"is_ranged": true,
@@ -47,10 +71,6 @@ static var ALLY_ARCHER: Dictionary = {
 ## attack_range는 쐐기돌의 최대 사거리와 같아 기회 공격(사거리 1 전용)을 못 쓰게 한다. lob_effect는 곡사 투사체 그림 폴더다.
 static var ALLY_MAGE: Dictionary = {
 	"abilities": [4, 8, 10, 20, 8, 6],
-	"name": TranslationServer.tr("아군 마법사"),
-	"short_name": TranslationServer.tr("마법사"),
-	"role": TranslationServer.tr("서포터"),
-	"concept": TranslationServer.tr("지하 굴착 도시에서 쫓겨난 두더지 인간 측량사"),
 	"art_id": "mage",
 	"attack_ability": CombatUnit.Ability.INTELLIGENCE,
 	"is_ranged": true,
@@ -68,7 +88,7 @@ static var ALLY_MAGE: Dictionary = {
 ## 힘 d4 말고 다른 능력치는 기획이 정하지 않아 가장 작은 d4로 둔다(개발 결정, #955).
 static var STONE_FAIRY: Dictionary = {
 	"abilities": [4, 4, 4, 4, 4, 4], "defense_bonus": 0,
-	"name": TranslationServer.tr("돌멩이 요정"), "art_id": "stone_fairy",
+	"art_id": "stone_fairy",
 	"max_hit_points": 10, "armor_class": 5,
 	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 1, "movement": 4,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -77,7 +97,7 @@ static var STONE_FAIRY: Dictionary = {
 }
 static var NOVICE_BARBARIAN: Dictionary = {
 	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
-	"name": TranslationServer.tr("풋내기 야만인"), "art_id": "novice_barbarian",
+	"art_id": "novice_barbarian",
 	"max_hit_points": 44, "armor_class": 7,
 	"attack_bonus": 3, "damage_bonus": 6, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -85,7 +105,7 @@ static var NOVICE_BARBARIAN: Dictionary = {
 }
 static var NOVICE_ARCHER: Dictionary = {
 	"abilities": [4, 10, 8, 4, 4, 4], "defense_bonus": 0,
-	"name": TranslationServer.tr("풋내기 궁수"), "art_id": "novice_archer",
+	"art_id": "novice_archer",
 	"max_hit_points": 28, "armor_class": 7,
 	"attack_bonus": 2, "damage_bonus": 6, "attack_range": 8,
 	"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
@@ -95,7 +115,7 @@ static var NOVICE_ARCHER: Dictionary = {
 }
 static var SCRAP_ROBOT_1000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
-	"name": TranslationServer.tr("고철로봇-1000"), "art_id": "scrap_robot_1000",
+	"art_id": "scrap_robot_1000",
 	"boss": true, "max_hit_points": 160,
 	"movement": 6,
 	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
@@ -104,7 +124,7 @@ static var SCRAP_ROBOT_1000: Dictionary = {
 }
 static var SCRAP_ROBOT_2000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
-	"name": TranslationServer.tr("고철로봇-2000"), "art_id": "scrap_robot_2000",
+	"art_id": "scrap_robot_2000",
 	"boss": true, "max_hit_points": 180,
 	"movement": 6,
 	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
@@ -113,7 +133,7 @@ static var SCRAP_ROBOT_2000: Dictionary = {
 }
 static var SCRAP_ROBOT_3000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 5,
-	"name": TranslationServer.tr("고철로봇-3000"), "art_id": "scrap_robot_3000",
+	"art_id": "scrap_robot_3000",
 	"boss": true, "max_hit_points": 200,
 	"movement": 6,
 	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
@@ -122,7 +142,7 @@ static var SCRAP_ROBOT_3000: Dictionary = {
 }
 static var SPIDERLING: Dictionary = {
 	"abilities": [4, 4, 8, 4, 4, 4], "defense_bonus": 0,
-	"name": TranslationServer.tr("새끼 거미"), "art_id": "spiderling",
+	"art_id": "spiderling",
 	"max_hit_points": 1, "poison_immune": true, "extra_reward": false,
 	"movement": 12, "armor_class": 4,
 	"attack_bonus": 5, "damage_bonus": 3, "attack_range": 1,
@@ -131,7 +151,7 @@ static var SPIDERLING: Dictionary = {
 }
 static var MOTHER_SPIDER: Dictionary = {
 	"abilities": [8, 6, 8, 4, 6, 8], "defense_bonus": 1,
-	"name": TranslationServer.tr("엄마 거미"), "art_id": "mother_spider",
+	"art_id": "mother_spider",
 	"max_hit_points": 40, "armor_class": 6, "poison_immune": true,
 	"movement": 6,
 	"attack_bonus": 3, "damage_bonus": 7, "attack_range": 1,
@@ -140,7 +160,7 @@ static var MOTHER_SPIDER: Dictionary = {
 }
 static var FOG_SPIDER: Dictionary = {
 	"abilities": [6, 6, 8, 4, 4, 8], "defense_bonus": 0,
-	"name": TranslationServer.tr("독안개 거미"), "art_id": "fog_spider",
+	"art_id": "fog_spider",
 	"max_hit_points": 24, "armor_class": 5, "poison_immune": true,
 	"movement": 6,
 	"attack_bonus": 3, "damage_bonus": 6, "attack_range": 1,
@@ -199,6 +219,12 @@ static func is_valid_party(kinds: Variant) -> bool:
 	# 배열 비교는 타입까지 같아야 참이라 실수·bool 값도 거른다.
 	return kinds is Array and kinds.size() == PARTY_SIZE and kinds == playable_allies().filter(
 		func(kind: CombatUnit.Kind) -> bool: return kind in kinds)
+
+
+## 정의의 화면 문구. key는 name·short_name·role·concept이고, 없으면 빈 글이다.
+static func text_of(definition: Dictionary, key: String) -> String:
+	var texts: Dictionary = _texts.value()[definition["art_id"]]
+	return texts.get(key, texts["name"] if key == "short_name" else "")
 
 
 ## 적 종류에 해당하는 몬스터 정의를 돌려준다.
