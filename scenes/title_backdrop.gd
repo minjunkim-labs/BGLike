@@ -1,7 +1,7 @@
 class_name TitleBackdrop
 extends Node2D
-## 타이틀 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 정지 그림이다.
-## 새 그림 파일 없이 전투와 같은 자산을 런타임에 조합한다. 입력도 매 프레임 처리도 없다.
+## 타이틀 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 그림이다.
+## 새 그림 파일 없이 전투와 같은 자산을 런타임에 조합한다. 입력도 스크립트의 매 프레임 처리도 없다.
 
 const STAGE_PATH: String = "res://scenes/combat/stages/act1_stage1.tres"
 const UNIT_IDS: Array[String] = ["warrior", "archer"]

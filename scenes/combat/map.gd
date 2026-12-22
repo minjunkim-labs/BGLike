@@ -86,6 +86,8 @@ const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"cottage": 6.0,
 }
 const DEFAULT_ART_FOOT: float = 4.0
+## 바닥 아틀라스에서 물 그림이 시작하는 열. 물결 셰이더도 이 열부터 움직인다(#1048).
+const WATER_COLUMN: int = 6
 ## 막별 나무 흔들림(#1048): 꼭대기가 움직이는 텍셀 수, 한 번 오가는 시간(초). 3막의 마른 나무는 덜, 더 느리게 흔들린다.
 const TREE_SWAY: Dictionary[int, Vector2] = {1: Vector2(2, 5), 2: Vector2(2, 5), 3: Vector2(1, 7)}
 static var _tree_materials: Dictionary[int, ShaderMaterial] = {}
@@ -158,7 +160,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 				if stage.stone_cells.has(cell):
 					material = 4
 			if grid.water_cells.has(cell):
-				material = 6
+				material = WATER_COLUMN
 			set_cell(cell, sources[height], Vector2i(material + (x + y) % 2, 0))
 	_show_height_edges()
 	var occupied: Array[Vector2i] = []
@@ -927,6 +929,7 @@ static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, s
 	var detail: ShaderMaterial = ShaderMaterial.new()
 	detail.shader = preload("res://scenes/combat/art/terrain_detail.gdshader")
 	detail.set_shader_parameter("detail_texture", ImageTexture.create_from_image(image))
+	detail.set_shader_parameter("water_column", float(WATER_COLUMN))
 	detail.set_shader_parameter("surface_top", float(maxi(-rise, 0)))
 	var proxy: Image = image.duplicate()
 	proxy.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_NEAREST)

@@ -25,7 +25,7 @@ class MapMotionTest(unittest.TestCase):
             channels = [round(float(part) * 255) for part in value.split(",")]
             self.assertIn("#%02X%02X%02X" % tuple(channels[:3]), palette, name)
 
-    def test_tree_sway_stays_inside_the_canvas_and_leaves_the_roots_still(self) -> None:
+    def test_tree_sway_stays_inside_the_canvas_and_above_the_trunk_base(self) -> None:
         shader = (ART / "tree_sway.gdshader").read_text(encoding="utf-8")
         rows = {name: float(value) for name, value in re.findall(r"const float (\w+_ROW) = ([\d.]+);", shader)}
         sway = re.search(r"const TREE_SWAY[^\n]*", (ART.parent / "map.gd").read_text(encoding="utf-8"))
@@ -36,7 +36,8 @@ class MapMotionTest(unittest.TestCase):
             self.assertGreaterEqual(min(x for x, _ in opaque), reach, relative)
             self.assertLess(max(x for x, _ in opaque) + reach, width, relative)
             self.assertEqual(min(y for _, y in opaque), rows["TOP_ROW"], relative)
-            self.assertGreater(max(y for _, y in opaque), rows["ROOT_ROW"], relative)
+            # The lowest trunk rows and the roots never move, so the tree stays planted on its tile.
+            self.assertGreaterEqual(max(y for _, y in opaque) - rows["ROOT_ROW"], 12, relative)
 
 
 if __name__ == "__main__":

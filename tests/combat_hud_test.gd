@@ -349,9 +349,11 @@ func _test_map_motion() -> void:
 					and material.get_shader_parameter("period") == CombatMap.TREE_SWAY[act].y, "막%d 나무의 흔들림 폭과 주기" % act)
 		_check(trees == 1, "막%d 나무 하나를 검사" % act)
 	for cell: Vector2i in grid.water_cells:
-		_check(map.get_cell_atlas_coords(cell).x >= 6, "물 칸은 물결 열(6번째부터)의 그림을 쓴다")
 		var ground: ShaderMaterial = map.get_cell_tile_data(cell).material as ShaderMaterial
+		_check(map.get_cell_atlas_coords(cell).x >= ground.get_shader_parameter("water_column"), "물 칸의 그림은 물결이 움직이는 열에 있다: %s" % cell)
 		_check(ground.get_shader_parameter("surface_top") == (16.0 if grid.height_at(cell) < 0 else 0.0), "물결은 윗면 마름모에서 시작한다: %s" % cell)
+	for cell: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]:
+		_check(map.get_cell_atlas_coords(cell).x < CombatMap.WATER_COLUMN, "물이 아닌 칸은 멈춰 있다: %s" % cell)
 	map.free()
 
 
