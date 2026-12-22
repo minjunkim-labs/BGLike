@@ -29,6 +29,8 @@ var _body_occluded: Dictionary[int, bool] = {}
 var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
+## 갈라진 칸의 구멍 그림. 갈라진 칸이 그대로면 갱신마다 다시 그리지 않는다.
+var _fissure_art: Dictionary[Vector2i, Texture2D] = {}
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
@@ -94,9 +96,9 @@ const WATER_COLUMN: int = 6
 ## 막별 나무 흔들림(#1048): 꼭대기가 움직이는 텍셀 수, 한 번 오가는 시간(초). 3막의 마른 나무는 덜, 더 느리게 흔들린다.
 const TREE_SWAY: Dictionary[int, Vector2] = {1: Vector2(2, 5), 2: Vector2(2, 5), 3: Vector2(1, 7)}
 static var _tree_materials: Dictionary[int, ShaderMaterial] = {}
-const ANTLION_TEXTURE: Texture2D = preload("res://scenes/combat/art/terrain/antlion.png")
-## 갈라진 대지로 생긴 낭떠러지 칸의 심연 색(pixel-art.md #912).
-const FISSURE_COLOR: Color = Color("0d0f14")
+## 앞 칸이 갈라진 대지를 가릴 때 그 위에 비추는 점선의 간격(논리 px)과 알파.
+const HIDDEN_FISSURE_DASH: int = 2
+const HIDDEN_FISSURE_ALPHA: float = 0.9
 
 
 static func art_foot_offset(id: String) -> float:
@@ -641,36 +643,8 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 		marker.free()
 	_ground_markers.clear()
 	var fog_cells: Array[Vector2i] = []
-	# 개미지옥은 칸 전체를 덮는 바닥 그림이라 다른 장판 표식보다 먼저(아래에) 그린다.
-	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind != "antlion":
-			continue
-		var pit: Node2D = Node2D.new()
-		pit.name = "Antlion"
-		pit.position = map_to_local(ground.cell)
-		var sprite: Sprite2D = Sprite2D.new()
-		sprite.texture = ANTLION_TEXTURE
-		sprite.position = map_to_surface(ground.cell) - pit.position
-		# 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
-		sprite.scale = Vector2.ONE * 0.5
-		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
-		pit.add_child(sprite)
-		add_child(pit)
-		_ground_markers.append(pit)
-	# 갈라진 대지 칸은 바닥 타일을 그대로 두고 윗면을 심연 색으로 덮는다. 집중이 끝나면 표식만 사라진다.
-	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind != "fissure":
-			continue
-		var chasm: Polygon2D = Polygon2D.new()
-		chasm.name = "Fissure"
-		chasm.position = map_to_local(ground.cell)
-		var middle: Vector2 = map_to_surface(ground.cell) - chasm.position
-		var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
-		chasm.polygon = PackedVector2Array([middle + Vector2(0, -half.y), middle + Vector2(half.x, 0),
-			middle + Vector2(0, half.y), middle + Vector2(-half.x, 0)])
-		chasm.color = FISSURE_COLOR
-		add_child(chasm)
-		_ground_markers.append(chasm)
+	_show_antlions(grounds)
+	_show_fissures(grounds)
 	for entry: CombatGrounds.Ground in grounds:
 		var ground: CombatGrounds.Ground = entry
 		if ground.kind in ["antlion", "fissure"]:
@@ -701,6 +675,84 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 					center + Vector2(2, -5), center + Vector2(4, 2), center + Vector2(0, 4)]), color)
 			for index: int in range(ground.turns_left):
 				marker.draw_circle(center + Vector2(-3 + index * 2, 6), 0.75, color))
+		add_child(marker)
+		_ground_markers.append(marker)
+
+
+## 개미지옥은 칸 전체를 덮는 바닥 그림이다. 시전자마다 3×3 전체가 구덩이 하나로 이어진다.
+func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
+	var pits: Dictionary[CombatUnit, Array] = {}
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "antlion":
+			if not pits.has(ground.source):
+				pits[ground.source] = [] as Array[Vector2i]
+			pits[ground.source].append(ground.cell)
+	for source: CombatUnit in pits:
+		var cells: Array[Vector2i] = pits[source]
+		var center: Vector2i = CombatGroundArt.antlion_center(cells, grid)
+		for cell: Vector2i in cells:
+			var sprite: Sprite2D = _add_ground_sprite("Antlion", cell, CombatGroundArt.ANTLION_PIT)
+			sprite.region_enabled = true
+			sprite.region_filter_clip_enabled = true
+			sprite.region_rect = CombatGroundArt.antlion_region(cell, center)
+			# 바닥 그림이므로 같은 칸의 높이 선·이동·사거리·위협 표시가 그 위에 보이게 맨 아래로 보낸다.
+			move_child(sprite.get_parent(), 0)
+
+
+## 갈라진 대지 칸은 바닥 타일을 그대로 두고 그 위에 구멍을 그린다. 집중이 끝나면 표식만 사라진다.
+func _show_fissures(grounds: Array[CombatGrounds.Ground]) -> void:
+	var cells: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "fissure":
+			cells.append(ground.cell)
+	if cells != _fissure_art.keys():
+		_fissure_art.clear()
+		for cell: Vector2i in cells:
+			_fissure_art[cell] = ImageTexture.create_from_image(CombatGroundArt.fissure_image(cell, cells, grid, art_act))
+	for cell: Vector2i in cells:
+		var sprite: Sprite2D = _add_ground_sprite("Fissure", cell, _fissure_art[cell])
+		sprite.centered = false
+		sprite.position -= Vector2(tile_set.tile_size) / 2.0
+		_outline_hidden_fissure(cell, cells)
+
+
+## 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
+func _add_ground_sprite(marker_name: String, cell: Vector2i, texture: Texture2D) -> Sprite2D:
+	var marker: Node2D = Node2D.new()
+	marker.name = marker_name
+	marker.position = map_to_local(cell)
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.name = "Sprite"
+	sprite.texture = texture
+	sprite.position = map_to_surface(cell) - marker.position
+	sprite.scale = Vector2.ONE * 0.5
+	sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+	marker.add_child(sprite)
+	add_child(marker)
+	_ground_markers.append(marker)
+	return sprite
+
+
+## 앞 칸이 더 높아 구멍을 가리면, 가린 칸 위에 숨은 가장자리를 점선으로 비춘다.
+func _outline_hidden_fissure(cell: Vector2i, cells: Array[Vector2i]) -> void:
+	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+	var center: Vector2 = map_to_surface(cell)
+	var corners: Array[Vector2] = [Vector2(-half.x, 0), Vector2(0, half.y), Vector2(half.x, 0), Vector2(0, -half.y)]
+	for cover: Vector2i in [cell + Vector2i.RIGHT, cell + Vector2i.DOWN, cell + Vector2i.ONE]:
+		if not grid.is_floor(cover) or cover in cells or grid.height_at(cover) <= grid.height_at(cell):
+			continue
+		var marker: Node2D = Node2D.new()
+		marker.name = "FissureOutline"
+		marker.position = map_to_local(cover)
+		var dots: Array[Vector2] = []
+		for side: int in range(4):
+			for step: int in range(int(half.x)):
+				var point: Vector2 = center + corners[side].lerp(corners[(side + 1) % 4], (step + 0.5) / half.x)
+				if (step / HIDDEN_FISSURE_DASH) % 2 == 0 and (contains_surface(cover, point) or _contains_sides(cover, point)):
+					dots.append((point - marker.position).floor())
+		marker.draw.connect(func() -> void:
+			for dot: Vector2 in dots:
+				marker.draw_rect(Rect2(dot, Vector2(1, 0.5)), Color(CombatGroundArt.GLOW_HOT, HIDDEN_FISSURE_ALPHA)))
 		add_child(marker)
 		_ground_markers.append(marker)
 
