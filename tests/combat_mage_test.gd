@@ -1205,7 +1205,7 @@ func _test_antlion_art_center() -> void:
 	grid.pits.append(Vector2i(6, 6))
 	grid.blocked_cells.append(Vector2i(2, 2))
 	# 맵 모서리에서 옆 두 칸이 막혀 두 칸만 깔린 곳. 막힌 칸을 가운데로 잘못 고르면 안 된다.
-	grid.blocked_cells.append_array([Vector2i(8, 0), Vector2i(8, 1)])
+	grid.blocked_cells.append_array([Vector2i(7, 0), Vector2i(7, 1), Vector2i(7, 2), Vector2i(8, 0), Vector2i(8, 1)])
 	grid.heights[Vector2i(8, 3)] = 2
 	var wrong: Array[Vector2i] = []
 	for y: int in range(grid.map_size.y):
@@ -1239,11 +1239,14 @@ func _test_ground_art_markers() -> void:
 		func(sprite: Sprite2D) -> bool: return sprite.texture in map._fissure_art.values())
 	_check(holes.size() == 3 and map.has_node("FissureOutline"), "구멍 3칸과 높은 앞 칸의 점선: %d" % holes.size())
 	var dots: Dictionary[Vector2i, Array] = map._hidden_fissure_dots(Vector2i(5, 6), line)
-	var shared: Vector2 = map.map_to_surface(Vector2i(5, 6)) + Vector2(8, 4)
+	var shared: Vector2 = map.map_to_surface(Vector2i(5, 6)) + Vector2(-8, -4)
 	_check(dots.keys() == [Vector2i(5, 7)] and dots[Vector2i(5, 7)].all(func(dot: Vector2) -> bool: return dot.distance_to(shared) > 1.0),
 		"점선은 가린 칸에만 있고 갈라진 칸끼리 맞닿은 변에는 없음: %s" % [dots.keys()])
 	grid.heights[Vector2i(7, 8)] = 3
-	_check(map._hidden_fissure_dots(Vector2i(6, 6), line).has(Vector2i(7, 8)), "두 칸 앞의 높은 땅이 가려도 비춤")
+	grid.heights[Vector2i(6, 7)] = 1
+	var far: Dictionary[Vector2i, Array] = map._hidden_fissure_dots(Vector2i(6, 6), line)
+	_check(far.keys() == [Vector2i(7, 8)], "두 칸 앞의 높은 땅이 가려도 비추고, 점은 맨 앞에서 가리는 칸에만 있음: %s" % [far.keys()])
+	grid.heights.erase(Vector2i(6, 7))
 	grid.heights.erase(Vector2i(7, 8))
 	_check(map.get_used_cells() == before and map.surface_to_map(map.map_to_surface(Vector2i(6, 6))) == Vector2i(6, 6),
 		"바닥 타일과 입력 판정은 그대로")
@@ -1263,6 +1266,14 @@ func _test_ground_art_markers() -> void:
 		for x: int in range(CombatGroundArt.TILE.x):
 			cracks += 1 if raised.get_pixel(x, y) == CombatGroundArt.CRACK else 0
 	_check(raised.get_height() == 32 + 3 * CombatGroundArt.STEP and cracks > 8 and cracks < 64, "높은 칸은 앞면을 남기고 금만 그음: %d" % cracks)
+	# 맵 끝 칸이라 앞이 바닥이 아니다.
+	grid.heights[Vector2i(9, 9)] = -1
+	var sunken: Image = CombatGroundArt.fissure_image(Vector2i(9, 9), [Vector2i(9, 9)] as Array[Vector2i], grid, 1)
+	var bare: bool = true
+	for y: int in range(sunken.get_height()):
+		for x: int in range(CombatGroundArt.TILE.x):
+			bare = bare and sunken.get_pixel(x, y) != CombatGroundArt.CRACK
+	_check(bare, "바닥보다 낮은 칸은 앞면이 없어 금도 없음")
 	f.actions.status_clock.end_concentration(f.units[0], "test")
 	map.show_grounds(f.actions.get_grounds())
 	_check(map._fissure_art.is_empty() and not map.has_node("Fissure") and not map.has_node("FissureOutline"), "집중이 끝나면 구멍 표식이 사라짐")

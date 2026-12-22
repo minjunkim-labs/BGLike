@@ -767,9 +767,7 @@ func _hidden_fissure_dots(cell: Vector2i, cells: Array[Vector2i]) -> Dictionary[
 			var point: Vector2 = center + corners[side].lerp(corners[(side + 1) % 4], (step + 0.5) / half.x)
 			for cover: Vector2i in covers:
 				if contains_surface(cover, point) or _contains_sides(cover, point):
-					# 맨 앞에서 가리는 칸도 갈라졌으면 그 칸의 구멍 그림이 보이므로 비추지 않는다.
-					if cover not in cells:
-						dots.get_or_add(cover, []).append(point)
+					dots.get_or_add(cover, []).append(point)
 					break
 	return dots
 
