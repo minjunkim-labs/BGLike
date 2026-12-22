@@ -111,6 +111,11 @@ class OtherLanguageTests(unittest.TestCase):
         self.assertEqual(self.problems('\nmsgid "%s 피해 %d"\nmsgstr "%s 피해 %d"\n' + language),
                          ["locale/en.po: 번역문에 한글이 있음: %s 피해 %d"])
 
+    def test_bare_percent_in_a_format_string_fails(self):
+        self.assertEqual(self.problems('\nmsgid "%s 피해 %d"\nmsgstr "%s takes %d, 50% done"\n'
+                                       '\nmsgid "언어 (Language)"\nmsgstr "Language"\n'),
+                         ["locale/en.po: % 자리의 종류나 순서가 원문과 다름: %s 피해 %d"])
+
     def test_empty_text_fails_only_for_a_language_on_offer(self):
         english = ('\nmsgid "%s 피해 %d"\nmsgstr ""\n'
                    '\nmsgid "언어 (Language)"\nmsgstr "Language"\n')

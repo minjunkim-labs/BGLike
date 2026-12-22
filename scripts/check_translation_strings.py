@@ -165,7 +165,8 @@ def translation_problems(root, settings):
                 if not text:
                     if offered:
                         problems.append(f"{name}: 번역 없음: {msgid}")
-                elif PLACEHOLDER.findall(text) != PLACEHOLDER.findall(msgid):
+                elif (PLACEHOLDER.findall(text) != PLACEHOLDER.findall(msgid)
+                      or PLACEHOLDER.search(msgid) and "%" in PLACEHOLDER.sub("", text)):
                     problems.append(f"{name}: % 자리의 종류나 순서가 원문과 다름: {msgid}")
                 elif HANGUL.search(text) and msgid not in KEEPS_HANGUL:
                     problems.append(f"{name}: 번역문에 한글이 있음: {msgid}")

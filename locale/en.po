@@ -3531,7 +3531,7 @@ msgstr "Effects Volume"
 
 #: scenes/settings.tscn
 msgid "창 모드"
-msgstr "Windowed"
+msgstr "Window Mode"
 
 #: scenes/settings.tscn
 msgid "전체 화면"
