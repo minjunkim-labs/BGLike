@@ -2,7 +2,7 @@
 
 import unittest
 
-from generate_pot import merge
+from generate_pot import drop_line_numbers, merge
 
 POT = """# LANGUAGE translation for BGLike for the following files:
 # res://a.gd
@@ -81,6 +81,26 @@ msgstr[0] "%d칸"
     def test_merging_twice_changes_nothing(self):
         once = merge(POT, PO)
         self.assertEqual(merge(POT, once), once)
+
+    def test_code_moving_down_leaves_the_template_alone(self):
+        template = """msgid ""
+msgstr ""
+
+#: a.gd:{}
+#: a.gd:{}
+#: b.tscn
+msgid "두 번 쓴 문구 #: a.gd:1"
+msgstr ""
+"""
+        self.assertEqual(drop_line_numbers(template.format(3, 40)), """msgid ""
+msgstr ""
+
+#: a.gd
+#: b.tscn
+msgid "두 번 쓴 문구 #: a.gd:1"
+msgstr ""
+""")
+        self.assertEqual(drop_line_numbers(template.format(3, 40)), drop_line_numbers(template.format(9, 46)))
 
 
 if __name__ == "__main__":
