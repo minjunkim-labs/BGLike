@@ -224,8 +224,9 @@ func _on_oil_ignited(cells: Array[Vector2i]) -> void:
 func _on_fissure_shifted(cells: Array[Vector2i], opened: bool) -> void:
 	if _is_muted():
 		return
+	_map.shift_fissure(cells, opened)
 	for cell: Vector2i in cells:
-		_hit_effects.play_fissure(_map.map_to_surface(cell), opened)
+		_hit_effects.play_fissure(_map.map_to_surface(cell), opened, CombatGroundArt.fissure_axis(cells) == Vector2i.DOWN)
 
 
 func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:

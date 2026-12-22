@@ -15,6 +15,13 @@ const CRACK: Color = Color("090b0e")
 const GLOW_HOT: Color = Color("ffe59a")
 const GLOW: Color = Color("e5a952")
 
+## 열리고 닫힐 때의 단계별 벌어진 정도. 프레임 수와 빠르기는 효과 `fissure_open`·`fissure_close`와 같다.
+const OPENING: Array[float] = [0.14, 0.3, 0.5, 0.68, 0.82, 0.92, 0.98, 1.0]
+const CLOSING: Array[float] = [0.92, 0.76, 0.56, 0.36, 0.2, 0.12, 0.06, 0.03]
+## 가운데에서 끝으로 번지는 몫. 나머지는 균열에서 옆으로 벌어지는 몫이다.
+const SPREAD: float = 0.2
+const SHIFT: Shader = preload("res://scenes/combat/art/fissure_shift.gdshader")
+
 static var _walls: Dictionary[int, Image] = {}
 
 
@@ -52,10 +59,15 @@ static func antlion_region(cell: Vector2i, center: Vector2i) -> Rect2:
 	return Rect2(Vector2((part.y * 3 + part.x) * TILE.x, 0), TILE)
 
 
+static func fissure_size(cell: Vector2i, grid: CombatGrid) -> Vector2i:
+	return Vector2i(TILE.x, TILE.y + maxi(grid.height_at(cell), 0) * STEP + STEP)
+
+
 ## 칸 하나의 구멍 그림. 왼쪽 위가 칸 윗면 마름모를 감싼 사각형의 왼쪽 위와 같다. 윗면 가장자리는 투명하게 두어 원래 바닥이 부서진 테두리로 남는다.
 ## 앞면이 보이는 칸은 앞면을 그대로 두고 금만 긋는다. 그래서 어느 높이에서나 윗면에 뚫린 구멍으로 보인다.
 static func fissure_image(cell: Vector2i, cells: Array[Vector2i], grid: CombatGrid, act: int) -> Image:
-	var image: Image = Image.create(TILE.x, TILE.y + maxi(grid.height_at(cell), 0) * STEP + STEP, false, Image.FORMAT_RGBA8)
+	var size: Vector2i = fissure_size(cell, grid)
+	var image: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	var wall: Image = _wall(act)
 	for x: int in range(TILE.x):
 		var right: bool = x >= TILE.x / 2
@@ -84,6 +96,61 @@ static func fissure_image(cell: Vector2i, cells: Array[Vector2i], grid: CombatGr
 		if grid.height_at(cell) >= 0 and (not grid.is_floor(front) or grid.height_at(front) < grid.height_at(cell)):
 			_crack_front(image, cell, x, bottom)
 	return image
+
+
+## 갈라진 줄의 방향. 한 칸뿐이면 오른쪽 아래로 본다.
+static func fissure_axis(cells: Array[Vector2i]) -> Vector2i:
+	return Vector2i.DOWN if cells.any(func(cell: Vector2i) -> bool: return cell.y != cells[0].y) else Vector2i.RIGHT
+
+
+## 구멍 그림과 크기가 같은, 텍셀이 열리는 차례(r)와 윗면 마름모(g). 이어진 칸들은 가운데에서 갈라지는 틈 하나로 이어진다.
+static func fissure_order(cell: Vector2i, cells: Array[Vector2i], grid: CombatGrid) -> Image:
+	var size: Vector2i = fissure_size(cell, grid)
+	var axis: Vector2i = fissure_axis(cells)
+	var before: int = 0
+	while cell - axis * (before + 1) in cells:
+		before += 1
+	var count: int = before + 1
+	while cell + axis * (count - before) in cells:
+		count += 1
+	var middle: float = (count - 1) / 2.0 - before
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(size.x * size.y * 2)
+	for x: int in range(size.x):
+		var top: int = _back_edge(x)
+		var bottom: int = _front_edge(x)
+		var turn: int = 0
+		for y: int in range(maxi(top - 1, 0), size.y):
+			# 앞면의 금과 낮은 앞 칸으로 내려온 안벽은 그 위의 앞 가장자리와 함께 열린다.
+			if y < bottom:
+				var right: float = (x + 0.5) / TILE.x + (y + 0.5) / TILE.y - 1.0
+				var down: float = (y + 0.5) / TILE.y - (x + 0.5) / TILE.x
+				var along: float = right if axis == Vector2i.RIGHT else down
+				var across: float = down if axis == Vector2i.RIGHT else right
+				var end: float = absf(along - middle) / (count / 2.0)
+				var side: float = absf(across + _seam(cell, axis, along)) / 0.6
+				turn = int(clampf(end * SPREAD + side * (1.0 - SPREAD), 0.0, 1.0) * 255.0)
+			var at: int = (y * size.x + x) * 2
+			bytes[at] = turn
+			bytes[at + 1] = 255 if y >= top and y < bottom else 0
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RG8, bytes)
+
+
+## 구멍 그림에 씌우면 progress만큼 벌어진 모습이 되는 재질.
+static func fissure_shift(cell: Vector2i, cells: Array[Vector2i], grid: CombatGrid) -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = SHIFT
+	material.set_shader_parameter("order", ImageTexture.create_from_image(fissure_order(cell, cells, grid)))
+	material.set_shader_parameter("hot", GLOW_HOT)
+	material.set_shader_parameter("glow", GLOW)
+	return material
+
+
+## 균열이 줄 한가운데에서 비껴난 정도(칸). 칸 경계에서도 이어지게 두 꺾임 사이를 잇는다.
+static func _seam(cell: Vector2i, axis: Vector2i, along: float) -> float:
+	var at: float = ((cell.x * axis.x + cell.y * axis.y) + along + 0.5) * 7.0
+	var lane: Vector2i = cell * (Vector2i.ONE - axis)
+	return lerpf(_noise(lane, floori(at), 30), _noise(lane, floori(at) + 1, 30), at - floorf(at)) * 0.2 - 0.1
 
 
 ## 앞면 반쪽마다 금 하나가 구멍에서 내려와 옆으로 조금씩 꺾이며 사라진다.

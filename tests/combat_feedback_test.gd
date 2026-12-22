@@ -1090,6 +1090,12 @@ func _test_skill_effects() -> void:
 	_check(fissure.size() == 1 and fissure[0].position == cell_center - Vector2(0, 6),
 		"갈라진 대지는 그림의 칸 중심 (32, 44)가 칸 표면 중앙에 온다(#967)")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
+	for axis: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		actions.fissure_shifted.emit([Vector2i(5, 5), Vector2i(5, 5) + axis] as Array[Vector2i], true)
+		var halves: Array[Node] = _sprites(effects)
+		_check(halves.size() == 2 and halves.all(func(sprite: Node) -> bool: return sprite.flip_h == (axis == Vector2i.DOWN))
+			and (map as CombatMap)._fissure_opening.size() == 2, "갈라진 대지의 빛과 흙덩이는 줄 방향을 따르고 틈은 맵이 그린다: %s" % axis)
+		await _wait_for(func() -> bool: return effects.get_child_count() == 0 and (map as CombatMap)._fissure_opening.is_empty(), 1.0)
 	_check("sweep_front" in front_path and "sweep_back" in back_path, "화면 아래쪽 정면은 앞 궤적, 위쪽 정면은 뒤 궤적: %s / %s" % [front_path, back_path])
 	Engine.time_scale = 4.0
 	var started: int = Time.get_ticks_msec()
@@ -1108,8 +1114,9 @@ func _test_skill_effects() -> void:
 	actions.self_used.emit(caster, "battle_cry")
 	actions.healed.emit(caster, 2)
 	actions.swept.emit(caster, caster.cell + rightmost)
+	actions.fissure_shifted.emit([Vector2i(5, 5)] as Array[Vector2i], true)
 	await process_frame
-	_check(effects.get_child_count() == 0, "이어하기 재실행 중에는 스킬 효과를 만들지 않는다")
+	_check(effects.get_child_count() == 0 and (map as CombatMap)._fissure_opening.is_empty(), "이어하기 재실행 중에는 스킬 효과를 만들지 않는다")
 	battle.set("_replay_actions", 0)
 	battle.set("_turn_actions", turn_actions)
 	var temporary: CombatUnit = CombatUnit.new()
