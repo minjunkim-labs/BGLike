@@ -72,7 +72,7 @@ CI는 출시 OS 지원을 검증하지 않습니다. 검증용 PCK의 수동 미
 `export` job(`Windows and macOS export`)은 [출시 빌드](itch-release.md)와 같은 `scripts/build_release.py`로 Windows와 macOS 빌드를 만들어 봅니다. 만든 파일은 올리지 않습니다. 설정 하나가 빠져 macOS 내보내기가 멈췄는데 PR 검사가 몰랐던 일([#1123](https://github.com/minjunkim-labs/BGLike/pull/1123))을 막습니다.
 빌드가 되는지만 봅니다. 만든 앱을 Windows나 macOS에서 실행하지 않습니다.
 
-`scope`가 고른 `export` 값이 `true`일 때만 돕니다. `project.godot`, `export_presets.cfg`, 빌드·설치 스크립트, 이 workflow처럼 빌드 여부를 정하는 파일이 바뀌면 고릅니다. 목록은 `scripts/ci_scope.py`의 `EXPORT_FILES`입니다. 비교할 기준을 모르거나 수동으로 실행하면 돌립니다.
+`scope`가 고른 `export` 값이 `true`일 때만 돕니다. `project.godot`, `export_presets.cfg`, 빌드·설치 스크립트, 이 workflow처럼 빌드 여부를 정하는 파일이 바뀌면 고릅니다. 목록은 `scripts/ci_scope.py`의 `EXPORT_FILES`입니다. 비교할 기준을 모르거나 수동으로 실행하면 돌립니다. 기준 선택기가 이 검사를 더하기 전 판이라 `export`에 답하지 않아도 돌립니다.
 smoke와 동시에 돌아서 smoke보다 빨리 끝나면 PR을 기다리는 시간은 늘지 않습니다. `ci`는 `export=true`면 성공을, `export=false`면 skipped를 요구합니다.
 내보내기 템플릿(약 1.2GB)은 매번 받아 SHA-256을 확인합니다. PR마다 캐시에 넣으면 작은 캐시들이 밀려나기 때문입니다.
 

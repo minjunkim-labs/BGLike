@@ -19,7 +19,7 @@ EXPORT_FILES = {
     "project.godot", "export_presets.cfg", "scripts/build_release.py", "scripts/license_notices.py",
     "scripts/godot.env", "scripts/godot_environment.sh", "scripts/install_godot.sh",
     "scripts/install_export_templates.sh", "scripts/ci_scope.py", "scripts/ci_gate.py",
-    ".github/workflows/godot.yml", ".github/workflows/release.yml",
+    ".github/workflows/godot.yml", ".github/workflows/release.yml", ".mise.toml",
 }
 
 
