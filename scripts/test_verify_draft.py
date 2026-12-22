@@ -15,12 +15,15 @@ import verify_draft as verifier
 
 class DraftVerificationTests(unittest.TestCase):
     def setUp(self):
+        self.make_draft()
+
+    def make_draft(self, font_license=True):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         source = self.root / "source"
         source.mkdir()
-        archive = bundle(source)
+        archive = bundle(source, font_license)
         with zipfile.ZipFile(archive) as zipped:
             contents = {name: zipped.read(name) for name in zipped.namelist()}
         notices = b"System Reference Document 5.1 https://creativecommons.org/licenses/by/4.0/"
@@ -86,6 +89,10 @@ class DraftVerificationTests(unittest.TestCase):
         self.assertEqual(len(self.downloads), 2)
         self.assertIn("smoke-passed", (self.output / "runtime.log").read_text())
         self.assertTrue(all(call[0] == "GET" for call in self.api.calls))
+
+    def test_draft_made_before_the_font_license_still_verifies(self):
+        self.make_draft(font_license=False)
+        self.assertEqual(self.verify()["status"], "passed")
 
     def test_wrong_identity_public_release_and_path_names_fail_before_download(self):
         original = copy.deepcopy(self.release)

@@ -168,7 +168,7 @@ def verify(api, release_id, version, source_sha, output, godot, request_id=None,
         if len(data) != asset["size"] or (asset.get("digest") and digest != asset["digest"]):
             raise ValueError("Asset size or GitHub digest mismatch; preserve evidence and use a new folder")
     pins = dict(line.split("=", 1) for line in Path(__file__).with_name("godot.env").read_text().splitlines() if "=" in line and not line.startswith("#"))
-    files = verify_bundle(directory, version, source_sha, pins["GODOT_LINUX_X86_64_SHA256"])
+    files = verify_bundle(directory, version, source_sha, pins["GODOT_LINUX_X86_64_SHA256"], allow_missing_font_license=True)
     if (output / "runtime.log").is_symlink():
         raise ValueError("Unexpected runtime log symlink")
     engine = smoke(files[0], godot, output)
