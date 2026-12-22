@@ -199,7 +199,7 @@
 | 타이틀(설정·도움말·출처 포함) | 차분한 판타지 모험(반복 약 1분 43초) |
 | 정비 | 차분한 곡(타이틀과 같은 곡, 이어서 나옴) |
 | 전투 준비(지도 보기)와 전투 | 긴장감 있는 중간 템포(반복 약 1분 54초) |
-| 승리 결과(졸업 포함) | 짧은 승리 곡(4.9초, 한 번) |
+| 승리 결과(졸업 포함) | 짧은 승리 곡(3.3초, 한 번) |
 | 패배 결과(전멸·전투 포기) | 짧은 패배 곡(7.7초, 한 번) |
 
 - 전투 준비(지도 보기)는 전투 곡이다. 정비는 승리 뒤에만 열리고([#395](https://github.com/minjunkim-labs/BGLike/issues/395)) 지도 준비는 적을 보는 전투 화면이기 때문이다. 대안은 `전투 시작`까지 차분한 곡이다.
@@ -212,7 +212,7 @@
 중요한 순간에 배경음을 잠깐 낮춰 효과음이 들리게 한다. 구현은 `GameMusic.duck`(`scenes/audio/game_music.gd`)이다.
 
 - 순간: 명중굴림이 절대성공 또는 절대실패로 멈춰 결과를 보이고 성공·실패음을 내는 때 한 번이다(`CombatDiceRollView.ducks_music`). 결과를 오래 보이는 규칙(`hold_time`, #488)과 같은 조건이다. 보통 굴림, 내성굴림(절대면 포함), 턴·전투 불능·회복·방어막·함성 신호음, 타격·발소리, 승리·패배, UI 소리는 낮추지 않는다. 적 턴 4배속에서도 같은 조건이면 낮춘다.
-- 정도: −8dB(`GameMusic.DUCK_DB`)다. 0.05초에 내려가(`DUCK_ATTACK`) 1.5초 머물고(`DUCK_HOLD`) 0.5초에 돌아온다(`DUCK_RELEASE`). 모두 dB 직선이고 실제 시간이라 4배속에서도 같다. 1.5초는 멈춘 순간의 성공·실패음(약 0.3초), 절대면 명중 결과 표시(1.1초, `ABSOLUTE_HIT_HOLD_TIME`, 일반 결과 `HOLD_TIME`은 0.8초, [#727](https://github.com/minjunkim-labs/BGLike/issues/727)), 곧바로 나는 타격음을 덮는 길이다. 값은 임시이며 사람이 듣고 조정한다.
+- 정도: −8dB(`GameMusic.DUCK_DB`)다. 0.05초에 내려가(`DUCK_ATTACK`) 1.5초 머물고(`DUCK_HOLD`) 0.5초에 돌아온다(`DUCK_RELEASE`). 모두 dB 직선이고 실제 시간이라 4배속에서도 같다. 1.5초는 멈춘 순간의 성공·실패음(성공 약 1초, 실패 약 0.6초), 절대면 명중 결과 표시(1.1초, `ABSOLUTE_HIT_HOLD_TIME`, 일반 결과 `HOLD_TIME`은 0.8초, [#727](https://github.com/minjunkim-labs/BGLike/issues/727)), 곧바로 나는 타격음을 덮는 길이다. 값은 임시이며 사람이 듣고 조정한다.
 - 낮추는 중에 다시 오면 −8dB보다 깊어지지 않고 머물기를 새로 시작한다. 이미 −8dB면 그대로 머물고, 내려가는 중이나 돌아오는 중이면 지금 깊이에서 −8dB까지 이어 내려간 뒤 머문다.
 - 방식: BGM 버스의 0번 `AudioEffectAmplify`(`default_bus_layout.tres`, 쉬는 값 0dB)의 음량만 움직인다. 버스 음량은 배경음 슬라이더가, 재생기 음량은 곡별 음량이 쓰므로 쓰지 않았다. 낮추는 동안 곡이 바뀌어도(마지막 적을 절대성공으로 쓰러뜨려 승리곡이 나올 때) 낮춘 값이 이어지다 돌아온다.
 - 대안: 전투 불능 같은 다른 순간도 낮출 수 있다. 적을 쓰러뜨릴 때마다 나서 배경음이 자주 오르내려 이번에는 넣지 않았다. 사람이 듣고 정한다.
@@ -223,7 +223,7 @@
 전투 동안 한 가지 소리가 반복된다. 배경음(BGM)과 따로, SFX 버스로 나간다(`scenes/combat/combat_sounds.gd`).
 
 - 고르는 기준: 전투 지도에 물 칸(`water_cells`)이 하나라도 있으면 물소리(`ambient_water`), 없으면 바람소리(`ambient_wind`)다(`CombatSounds.ambient_cue`). 지도가 없으면 바람소리다. 전투 중에 물 칸이 바뀌어도 다시 고르지 않는다.
-- 음량: −20dB(`AMBIENT_VOLUME_DB`)다. 다른 전투 효과음(타격 −12dB, 발소리 −14dB, 그 밖 −9dB)보다 작다. 값은 임시이며 사람이 듣고 조정한다.
+- 음량: −20dB(`AMBIENT_VOLUME_DB`)다. 다른 전투 효과음([9-6](#9-6-전투-효과음과-환경음))보다 작다. 값은 임시이며 사람이 듣고 조정한다.
 - 반복: 8초짜리 자체 합성 순환 잡음이다(음원 `scenes/combat/audio/ambient_water.ogg`·`ambient_wind.ogg`, 출처는 [외부 자산 기록](../../../THIRD_PARTY_NOTICES.md)에 있다). 끝없이 반복하고 갈래·높낮이 흔들기는 없다.
 - 시작: `전투 시작`을 누를 때 한 번 난다(`battle.gd` `start_battle`). 첫 턴 신호음보다 먼저 난다. 전투 준비(지도 보기) 중에는 나지 않는다. 진행 중인 전투를 이어하면(`restore_combat`) 시작하지 않아, 이어한 전투에서는 환경음이 나지 않는다. 다음 스테이지의 `전투 시작`부터 다시 난다. 코드의 현재 동작이며 바꿀지는 사람이 정한다.
 - 멈춤: 전투가 끝나는 순간(승리·패배), 다음 스테이지 준비를 시작할 때(`_start_stage`), 전투 장면이 트리에서 빠질 때(전투 포기·나가기 포함, `_exit_tree`)다. 환경음은 배경음 재생기와 따로 멈추므로 환경음을 멈춘다고 배경음이 멈추지는 않는다. 다만 전투 결과가 나오면 배경음이 위 「배경음」 표대로 승리곡이나 패배곡으로 바뀐다(`_sync_music`). 마지막 적을 처치해 승리했을 때는 마지막 적의 전투 불능 사라짐 애니메이션(`CombatHitEffects.down_duration()`)과 추가 대기 시간(`VICTORY_DELAY = 0.4`초)이 끝난 뒤에 승리 결과 화면과 승리곡을 연다([#728](https://github.com/minjunkim-labs/BGLike/issues/728)).
@@ -771,8 +771,9 @@
 
 [Issue #62](https://github.com/minjunkim-labs/BGLike/issues/62)에서 추가한 단일 임시 타격음(`impactWood_heavy_000.ogg`)은 [#628](https://github.com/minjunkim-labs/BGLike/issues/628)에서 `CombatSounds`(`scenes/combat/combat_sounds.gd`)의 19종 큐 체계로 확장했습니다. 모든 전투 효과음과 환경음은 `SFX` 버스로 나가며 큐별 최대 동시 재생은 4개(`MAX_POLYPHONY = 4`, [#631](https://github.com/minjunkim-labs/BGLike/issues/631))입니다.
 
-- **재질별 타격음 4종**(`-12 dB`): 피해를 받은 대상에 따라 `hit_flesh`(고철로봇 외 유닛), `hit_metal`(고철로봇-1000/2000/3000), `hit_wood`(나무 상자 등 `rock` 외 프롭), `hit_stone`(바위 프롭)을 재생합니다. 공격 피해뿐 아니라 화상·독 틱, 낙하, 바위 충돌, 과부하 자기 피해, 나무 상자 공격에도 해당 재질의 타격음을 재생합니다.
-- **전투 사건 효과음**: `miss`(빗나감, `-9 dB`), `heal`(회복, `-9 dB`), `downed`(전투 불능, `-9 dB`), `shield`(방어막, `-9 dB`), `shout`(전투의 함성, `-9 dB`), `critical`(치명타/절대성공, `-12 dB`, 기본 비활성 `critical_enabled = false`). 공격 미리보기에는 효과음을 재생하지 않습니다.
+- **재질별 타격음 4종**(살 `-5 dB`, 금속 `-2 dB`, 나무 `+1.5 dB`, 돌 `-2.5 dB`): 피해를 받은 대상에 따라 `hit_flesh`(고철로봇 외 유닛), `hit_metal`(고철로봇-1000/2000/3000), `hit_wood`(나무 상자 등 `rock` 외 프롭), `hit_stone`(바위 프롭)을 재생합니다. 공격 피해뿐 아니라 화상·독 틱, 낙하, 바위 충돌, 과부하 자기 피해, 나무 상자 공격에도 해당 재질의 타격음을 재생합니다.
+- **전투 사건 효과음**: `miss`(빗나감, `-9 dB`), `heal`(회복, `-9 dB`), `downed`(전투 불능, `-9 dB`), `shield`(방어막, `-9 dB`), `shout`(전투의 함성, `-9 dB`), `critical`(치명타/절대성공, `-3 dB`, 재질 타격음과 겹쳐 남, [#1049](https://github.com/minjunkim-labs/BGLike/issues/1049)). 공격 미리보기에는 효과음을 재생하지 않습니다.
+- **소리의 결·들리는 크기**([#1046](https://github.com/minjunkim-labs/BGLike/issues/1046)): 몸에 닿는 소리는 실제 소리 느낌, 신호·마법·주사위·UI는 나무와 종 느낌의 부드러운 합성음입니다. 들리는 크기(K 가중 뒤 100ms 창의 가장 큰 RMS에 큐 음량을 더한 값)는 치명타 −17dB, 타격 −19dB, 함성 −20dB, 턴·회복 −21dB, 방어막 −22dB, 빗나감 −23dB 순서로 맞췄습니다. 타격음 넷의 큐 음량이 다른 것은 파일마다 피크 여유가 달라서이고 들리는 크기는 같습니다. 그 전에는 타격(약 −26dB)이 턴 신호(약 −17dB)보다 작았습니다.
 - **이동·턴·환경음**: 발소리 3종(`step_dirt`, `step_stone`, `step_water`, 각 `-14 dB`), 도약(`jump`, `land`, 각 `-9 dB`), 진영이 바뀔 때의 턴 전환음(`turn_ally`, `turn_enemy`, 각 `-9 dB`), 전투 중 반복 환경음(`ambient_water`, `ambient_wind`, 각 `-20 dB`, [전투 환경음](#전투-환경음-628)).
 - **갈래와 4배속 억제**: 자주 나는 10종(타격 4종, `miss`, 발소리 3종, `jump`, `land`)은 3개 갈래(`VARIANTS = 3`) 중 연속 반복 없이 고르고 높낮이를 흔듭니다(`PITCH = 1.08`, [#630](https://github.com/minjunkim-labs/BGLike/issues/630)). 적 턴 4배속에서는 갈래가 있는 같은 큐가 실제 시간 `FAST_MIN_INTERVAL`(0.13초) 안에 다시 오면 건너뜁니다([#633](https://github.com/minjunkim-labs/BGLike/issues/633)).
 - 출처와 라이선스는 [외부 자산 고지](../../../THIRD_PARTY_NOTICES.md)에 기록합니다. 세부 음량·갈래·4배속 규칙은 [전투 화면 정보 정리](#설정-화면)를 따릅니다.

@@ -2,48 +2,47 @@
   "issue": "https://github.com/minjunkim-dev/BGLike/issues/628",
   "generator": "make_sfx.py",
   "seed": "cue마다 고정",
-  "encoder": "ffmpeg 내장 vorbis(스테레오, 96kbps)",
+  "encoder": "ffmpeg libvorbis(스테레오, 품질 6). #1046에서 다시 만들지 않은 downed·step_dirt·step_stone·jump·land·ambient_*는 옛 내장 vorbis 96kbps 파일이다",
   "license": "합성 cue는 BGLike 자체 합성(외부 샘플 없음). external의 cue는 Kenney CC0 원본 가공",
   "external": {
-    "hit_wood": "Kenney Impact Sounds 1.0 impactWood_heavy_000.ogg, CC0, 원본 그대로 (kenney_license.txt)",
-    "hit_flesh": "Kenney CC0 impactPunch_medium_000.ogg, 0.3초. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
-    "hit_metal": "Kenney CC0 impactMetal_medium_000.ogg, 0.27초. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
-    "hit_stone": "Kenney CC0 impactMining_000.ogg, 0.45초. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
-    "critical": "Kenney CC0 impactPunch_heavy_000.ogg(0.6초)에 impactMetal_heavy_000.ogg를 0.03초 늦춰 0.7배로 겹침. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
+    "hit_wood": "#1046. Kenney CC0 impactWood_heavy_000.ogg에 나무 울림(410·690Hz)과 파열음을 겹침(sources/kenney)",
+    "hit_flesh": "#1046. Kenney CC0 impactPunch_medium_000.ogg 0.3초. 같은 원본의 중간 음역을 더하고 짧은 파열음을 겹침(sources/kenney)",
+    "hit_metal": "#1046. Kenney CC0 impactMetal_medium_000.ogg 0.27초. 같은 원본의 중간 음역을 더하고 금속 울림(1180Hz)을 겹침(sources/kenney)",
+    "hit_stone": "#1046. Kenney CC0 impactMining_000.ogg 0.45초. 같은 원본의 중간 음역을 더하고 짧은 파열음을 겹침(sources/kenney). 파편은 작은 파열음 9개",
+    "critical": "#1046. Kenney CC0 impactPunch_heavy_000.ogg(0.45초, 70Hz 아래를 덜고 중간 음역을 더함), impactMetal_medium_000.ogg(1.12배 빠르기), impactMetal_heavy_000.ogg에 파열음과 A5 종 울림을 겹침(sources/kenney)",
     "downed": "Kenney CC0 impactSoft_heavy_000.ogg, 0.5초. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
     "step_dirt": "Kenney CC0 RPG Audio footstep00.ogg, 0.2초, 피크 0.7. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
     "step_stone": "Kenney CC0 footstep_concrete_000.ogg, 0.11초, 피크 0.7. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
     "jump": "Kenney CC0 RPG Audio cloth1.ogg, 0.3초, 피크 0.6. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
-    "land": "Kenney CC0 impactSoft_medium_000.ogg, 0.12초, 피크 0.75. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)"
+    "land": "Kenney CC0 impactSoft_medium_000.ogg, 0.12초, 피크 0.75. 모노 44.1kHz로 바꾸고 자른 뒤 끝 40ms를 줄이고 정규화(sources/kenney)",
+    "miss": "#1046. 자체 합성 바람(중심 600→2100→600Hz로 휘는 대역 잡음, 0.3초)에 Kenney CC0 RPG Audio cloth1.ogg를 0.35배로 섞음(sources/kenney)",
+    "step_water": "#1046. 자체 합성 물 튐과 방울 9개(450~1500Hz)에 Kenney CC0 RPG Audio footstep00.ogg를 0.5배로 섞음(sources/kenney)"
   },
   "cues": {
-    "miss": "600Hz~3.5kHz 대역 잡음에 사인 제곱 포락선, 0.28초",
-    "shield": "사인 523·784·1046Hz + 400→1600Hz 스윕, 0.7초",
-    "heal": "사인 660·880·1320Hz 세 음 아르페지오, 0.3초",
-    "shout": "사각파 196·294·392Hz(듀티 0.3) 저역 통과 + 120→60Hz 북 세 번, 0.9초",
-    "step_water": "사인 스윕 세 번(700·1100·520Hz, 1.8배 상승) + 저역 잡음, 0.22초",
-    "turn_ally": "사각파 523Hz → 784Hz, 0.25초",
-    "turn_enemy": "사각파 262Hz → 196Hz, 0.3초",
+    "shield": "#1046. 종 A4·E5·A5·E6 화음과 옅은 3~9kHz 잡음, 방 울림, 1.15초",
+    "heal": "#1046. 하프 A4·D5·E5·A5(0.06초 간격)와 종 E6, 방 울림, 1.15초",
+    "shout": "#1046. 뿔피리 D3·A3·D4 화음과 북 세 번(0.28초 간격), 방 울림, 1.15초",
+    "turn_ally": "#1046. 하프와 종 D5 → A5, 1.05초",
+    "turn_enemy": "#1046. 북과 뿔피리 D3 → A2, 0.93초",
     "ambient_water": "1.2kHz 저역 순환 잡음 + 900Hz 대역 잡음 거품, 8초 반복",
     "ambient_wind": "500Hz 저역 순환 잡음에 느린 진폭 변화, 8초 반복",
-    "ui_hover": "사각파 1320Hz, 0.03초",
-    "ui_click": "사각파 880→1175Hz, 0.085초",
-    "ui_cancel": "사각파 660→440Hz, 0.11초",
-    "ui_disabled": "사각파 110Hz(듀티 0.25) 900Hz 저역 통과, 0.1초",
-    "dice_roll": "#627. 사각파(듀티 0.25) 틱 8개(각 0.03초, 간격 0.05초, 음높이 587·659·740·880·988Hz 중 씨앗 627로 선택) + 틱마다 고역 통과 잡음 클릭 0.3배, 0.43초",
-    "roll_success": "#627. 사각파 784→988→1175Hz(각 0.05초) 뒤 1568Hz 0.15초, 0.3초",
-    "roll_fail": "#627. 사각파(듀티 0.25) 392→330Hz(각 0.07초) 뒤 247→185Hz 스윕 1.2kHz 저역 통과 0.18초, 0.32초"
+    "ui_hover": "#1046. 나무 톡 1250Hz, 0.05초",
+    "ui_click": "#1046. 나무 900Hz와 마림바 A4, 0.29초",
+    "ui_cancel": "#1046. 마림바 A4 → E4, 0.33초",
+    "ui_disabled": "#1046. 막힌 나무 330·300Hz 두 번, 0.15초",
+    "dice_roll": "#1046. 나무 틱 8개(간격 0.05초, 1050~1750Hz 중 씨앗 627로 선택)와 멈추는 틱 하나, 0.54초",
+    "roll_success": "#1046. 종 A5·D6·E6·A6(0.055초 간격)과 하프 A4, 0.95초",
+    "roll_fail": "#1046. 마림바 D4·C4·A3(0.1초 간격), 0.61초",
+    "victory": "#1046. scenes/audio/music/victory.ogg. 가장조, 한 박 0.155초. 금관 A4 세 번 → E5·D5·E5·A5, 현 화음, 북, 하프, 3.3초"
   },
   "variants": {
     "issue": "https://github.com/minjunkim-labs/BGLike/issues/630",
-    "note": "#630. 자주 나는 13개 cue는 원본(1번)에 갈래 _2·_3을 더한다. 원본 파일은 바꾸지 않았다. 재생 때 AudioStreamRandomizer가 갈래를 반복 없이 고르고 높낮이를 1/p~p배로 흔든다(실제 소리·잡음 합성 p=1.08, 칩튠 p=1.06).",
-    "kenney_cues": "hit_flesh·hit_metal·hit_stone·hit_wood·step_dirt·step_stone·jump·land. 같은 원본에서 결정적으로 만들었다(원본 zip을 받지 못해 sources/kenney의 _000 원본을 썼다). 2번은 앞 8ms를 잘라 내고 2.5kHz 저역 통과, 3번은 앞 16ms를 잘라 내고 1.03배로 다시 샘플링. hit_wood는 hit_wood.ogg(원본 그대로)를 원본으로 읽어 그 피크를 정규화 목표로 쓴다. 길이 상한은 두지 않지만 앞을 잘라 내므로 갈래는 원본보다 짧다(3번은 다시 샘플링해 더 짧다). 외부 원본이 늘지 않아 출처는 위 Kenney 행과 같다",
+    "note": "#630. 자주 나는 13개 cue는 1번에 갈래 _2·_3을 더한다. 재생 때 AudioStreamRandomizer가 갈래를 반복 없이 고르고 높낮이를 1/p~p배로 흔든다(전투 p=1.08, 주사위·UI p=1.06).",
+    "kenney_cues": "step_dirt·step_stone·jump·land. 같은 원본에서 결정적으로 만들었다. 2번은 앞 8ms를 잘라 내고 2.5kHz 저역 통과, 3번은 앞 16ms를 잘라 내고 1.03배로 다시 샘플링",
     "synth_cues": {
-      "miss": "잡음 씨앗 6, 7(원본 5)",
-      "step_water": "스윕 시작 주파수 순서 (1100,520,700)·(520,700,1100)(원본 700,1100,520), 잡음 씨앗 14, 15(원본 13)",
-      "dice_roll": "틱 음높이 씨앗 628, 629(원본 627)",
-      "ui_hover": "사각파 듀티 0.25, 0.125(원본 0.5)",
-      "ui_click": "사각파 듀티 0.25, 0.125(원본 0.5)"
+      "speed": "#1046. hit_*·miss·ui_*의 2번은 0.96배, 3번은 1.05배 빠르기(높낮이)",
+      "seed": "#1046. hit_*(파열음)·miss·step_water·dice_roll·ui_*는 갈래마다 씨앗을 바꾼다. dice_roll은 628, 629(1번 627)"
     }
-  }
+  },
+  "level": "#1046. 다시 만든 효과음은 K 가중 뒤 100ms 창의 가장 큰 RMS를 cue마다 정한 값으로 맞춘다(make_sfx.py의 finish). 갈래도 1번과 같다"
 }

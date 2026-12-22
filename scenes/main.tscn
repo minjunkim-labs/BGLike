@@ -208,7 +208,7 @@ text = "효과음"
 
 [node name="Sound" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
 layout_mode = 2
-text = "타격·전투 불능·발소리·점프·착지: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 그 밖의 효과음: BGLike 자체 합성음"
+text = "타격·치명타·빗나감·전투 불능·발소리·점프·착지: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 그 밖의 효과음: BGLike 자체 합성음"
 autowrap_mode = 3
 
 [node name="MusicHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
@@ -218,7 +218,7 @@ text = "배경음"
 
 [node name="Music" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
 layout_mode = 2
-text = "타이틀·정비: Childhood Friends, Juhani Junkala (CC0 1.0 Universal)\n전투: Encounter With The Witches, Juhani Junkala (CC0 1.0 Universal)\n승리: Victory, celestialghost8 (CC0 1.0 Universal)\n패배: Game over short jingle, Kosmo The Cat (CC0 1.0 Universal)"
+text = "타이틀·정비: Childhood Friends, Juhani Junkala (CC0 1.0 Universal)\n전투: Encounter With The Witches, Juhani Junkala (CC0 1.0 Universal)\n승리: BGLike 자체 합성곡\n패배: Game over short jingle, Kosmo The Cat (CC0 1.0 Universal)"
 autowrap_mode = 3
 
 [node name="FontHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]

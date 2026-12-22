@@ -1,9 +1,9 @@
 extends SceneTree
-## 전투·UI 효과음(#628): cue 표, 재질·지형 판정, 사건 연결, 치명타 끄기, 재실행 무음, UI 소리를 검사한다.
+## 전투·UI 효과음(#628): cue 표, 재질·지형 판정, 사건 연결, 치명타, 재실행 무음, UI 소리를 검사한다.
 ## headless는 Dummy 오디오라 들리는 것은 확인하지 못한다. 무엇이 났는지는 played 신호로 본다.
 
 const MAX_SHORT_SECONDS: float = 1.2
-## 갈래를 두는 전투 cue(#630). 실제 소리를 가공한 것과 잡음 합성은 1.08, 칩튠 음은 1.06.
+## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, UI의 나무 소리는 1.06.
 const VARIANT_CUES: Array[StringName] = [
 	&"hit_flesh", &"hit_metal", &"hit_wood", &"hit_stone", &"miss",
 	&"step_dirt", &"step_stone", &"step_water", &"jump", &"land",
@@ -124,9 +124,7 @@ func _test_cue_table() -> void:
 			_check(stream.loop and stream.get_length() >= 4.0, "환경음은 4초 이상 반복: %s" % cue)
 		elif stream != null:
 			_check(not stream.loop and stream.get_length() < MAX_SHORT_SECONDS, "짧고 반복 없음: %s" % cue)
-	_check(sounds.player(&"hit_flesh").volume_db == -12.0 and sounds.player(&"hit_flesh").max_polyphony == 4,
-		"타격음 음량 -12dB·동시 4개")
-	_check(not sounds.critical_enabled, "치명타 소리는 처음에 꺼져 있음")
+	_check(sounds.player(&"hit_flesh").max_polyphony == 4, "타격음 동시 4개")
 	_check(AudioServer.get_bus_index(GameSettings.BUS_SFX) >= 0, "SFX 버스가 있음")
 	_check(AudioServer.get_bus_send(AudioServer.get_bus_index(GameSettings.BUS_UI)) == GameSettings.BUS_SFX,
 		"UI 버스는 SFX로 나감")
@@ -168,7 +166,7 @@ func _test_fast_play() -> void:
 	sounds.stop_all()
 
 
-## seam 3: UI cue(호버·클릭만 갈래, 칩튠이라 1.06).
+## seam 3: UI cue(호버·클릭만 갈래, 1.06).
 func _test_ui_cue_table() -> void:
 	# UiSounds.MAX_POLYPHONY는 스크립트 상수라 상수 표로 읽는다(없으면 null이라 검사가 실패한다).
 	var ui_polyphony: Variant = ui_sounds.get_script().get_script_constant_map().get("MAX_POLYPHONY")
@@ -266,11 +264,7 @@ func _test_battle_events() -> void:
 	actions.struck.emit(ally, enemy, enemy.cell, true)
 	_expect("명중 섬광만으로는 소리가 나지 않음", [])
 	actions.critical_hit.emit(enemy)
-	_expect("치명타 소리는 꺼져 있으면 없음", [])
-	sounds.critical_enabled = true
-	actions.critical_hit.emit(enemy)
-	_expect("치명타 소리를 켜면 남", [&"critical"])
-	sounds.critical_enabled = false
+	_expect("명중 절대성공이면 치명타 소리가 남", [&"critical"])
 	# 회복, 방어막, 함성, 전투 불능.
 	actions.healed.emit(ally, 3)
 	actions.self_used.emit(ally, "holy_veil")
