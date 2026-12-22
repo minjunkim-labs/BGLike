@@ -1043,17 +1043,22 @@ func _test_step_depth() -> void:
 	var unit: CombatUnit = units[0]
 	var heights: Dictionary[Vector2i, int] = grid.heights.duplicate()
 	var from: Vector2i = Vector2i(4, 4)
-	# [도착 칸, 높이를 바꿀 칸, 높이, 기준점을 앞 칸에 두는지]
+	var none: Array[CombatGrid.Prop] = []
+	# [도착 칸, 바꿀 칸, 그 칸의 높이(-1이면 상자를 놓음), 기준점을 앞 칸에 두는지]
 	for step: Array in [
 		[Vector2i(4, 3), from, 0, true], [Vector2i(4, 5), from, 0, true],
 		[Vector2i(4, 3), Vector2i(4, 3), 1, true], [Vector2i(4, 3), from, 1, false],
 		[Vector2i(4, 5), from, 1, true], [Vector2i(4, 5), Vector2i(4, 5), 1, false],
 		[Vector2i(4, 3), Vector2i(5, 3), 1, false], [Vector2i(4, 5), Vector2i(5, 4), 1, false],
+		[Vector2i(4, 3), Vector2i(5, 3), -1, false], [Vector2i(4, 5), Vector2i(5, 4), -1, false],
+		[Vector2i(4, 3), Vector2i(3, 3), -1, true],
 	]:
 		for y: int in range(2, 7):
 			for x: int in range(2, 7):
 				grid.heights[Vector2i(x, y)] = 0
-		grid.heights[step[1]] = step[2]
+		grid.heights[step[1]] = maxi(0, step[2])
+		var crate: Array[CombatGrid.Prop] = [CombatGrid.Prop.new(step[1], "crate")]
+		map.show_props(crate if step[2] == -1 else none)
 		map.place_unit(unit, from)
 		var start: Vector2 = map.map_to_surface(from)
 		var end: Vector2 = map.map_to_surface(step[0])
@@ -1069,6 +1074,7 @@ func _test_step_depth() -> void:
 			"옮기는 중 깊이 기준점과 그림 자리: %s %s" % [step, unit.position])
 		tween.kill()
 	grid.heights.assign(heights)
+	map.show_props(actions.get_props())
 	map.place_unit(unit, unit.cell)
 
 

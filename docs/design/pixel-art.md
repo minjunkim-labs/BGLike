@@ -435,7 +435,7 @@ python3 scenes/combat/art/sources/effects/draw_hit_effects.py scenes/combat/art/
 | 방어막 `shield` | 성스러운 장막 | 64×64, 8, 빛 층 | 시전자. 땅에서 올라와 닫히는 금색 테와 테 쪽이 밝은 빛 막, 끝에는 여덟 조각으로 흩어진다. 유닛 프레임과 겹쳐 그림(`CombatUnit.SPRITE_PIVOT`) |
 | 회복 `heal` | 숨 고르기·물약(`healed`) | 64×64, 8, 빛 층 | 회복한 유닛, 위와 같음. 물약 아이콘의 상아색 십자가가 청록 빛과 함께 오른다 |
 | 버프 `buff` | 전투의 함성 | 64×64, 8, 빛 층 | `battle_cry_source`가 시전자인 살아 있는 유닛마다. 상태 아이콘과 같은 금색 겹화살표와 발밑에서 퍼지는 붉은 고리 |
-| 궤적 `sweep_front`·`sweep_back` | 휩쓸기 시작(`CombatActions.swept`) | 128×64, 6, 빛 층 | 시전자 발 기준. 정면 칸이 화면 아래면 앞, 위면 뒤 그림이고 왼쪽이면 좌우를 뒤집는다. 회전하지 않는다(최근접 샘플링에서 깨진다) |
+| 궤적 `sweep_front`·`sweep_back` | 휩쓸기 시작(`CombatActions.swept`) | 128×64, 6, 빛 층 | 시전자의 발끝(그림 px (32, 56)) 기준. 정면 칸이 화면 아래면 앞, 위면 뒤 그림이고 왼쪽이면 좌우를 뒤집는다. 회전하지 않는다(최근접 샘플링에서 깨진다) |
 
 팔레트는 [유닛 32색 팔레트](#유닛-팔레트)다. 유닛 팔레트에 밝은 초록이 없고 올리브색은 독 거품과 헷갈려서, 회복은 초록 대신 스킬 빛 청록(`#9EF0E6`·`#6FB0A8`)을 쓴다. 회복 숫자의 초록(`CombatUnit.HEAL_COLOR`)은 UI 색이라 그대로다. 규격은 `skill_effect_generation.json`에 기록한다.
 
@@ -494,7 +494,7 @@ python3 scenes/combat/art/sources/effects/draw_status_effects.py scenes/combat/a
 
 | 효과 | 내용 | 놓는 곳 |
 |---|---|---|
-| 쓰러짐 잔상 | 유닛의 현재 프레임을 복제한 `Sprite2D`. 0.06초 흰빛으로 번쩍인 뒤 4 논리px 가라앉으며 알파 0으로 사라진다(`DOWN_FADE_TIME` 0.35초) | 유닛이 선 칸의 표면(밀림·낙하·낙사 뒤에는 착지 칸) 발 기준. 유닛과 따로 서므로 유닛이 숨거나 해제돼도 혼자 끝난다 |
+| 쓰러짐 잔상 | 유닛의 현재 프레임을 복제한 `Sprite2D`. 0.06초 흰빛으로 번쩍인 뒤 4 논리px 가라앉으며 알파 0으로 사라진다(`DOWN_FADE_TIME` 0.35초) | 유닛이 선 칸의 표면(밀림·낙하·낙사 뒤에는 착지 칸)에 유닛처럼 놓음(`CombatUnit.SPRITE_PIVOT`). 유닛과 따로 서므로 유닛이 숨거나 해제돼도 혼자 끝난다 |
 | 폭발 `down` | 64×64, 8프레임([#1045](https://github.com/minjunkim-labs/BGLike/issues/1045), [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045)). 발치에서 퍼지는 큰 먼지 덩이 고리, 위로 솟는 먼지 기둥, 흩어지는 조각. 후반에 옅어진다 | 땅에 까는 효과라 효과 그림의 (32, 56)을 칸 중심에 둔다. 잔상과 같은 칸 표면 |
 
 - 시간: 쓰러짐은 유닛 자신의 연출이라 유닛 공격 fps와 같이 [전체 속도 계수](combat/combat-ui.md#5-전체-속도)(`CombatPresentation.PRESENTATION_SPEED`)를 곱한다. 폭발은 `CombatPresentation.fps(24.0)`(0.7에서 16.8fps, 8프레임 약 0.48초, #1045), 잔상 사라짐은 `CombatPresentation.duration(DOWN_FADE_TIME)`(0.5초)이다. 플레이로 고칠 곳은 계수와 `DOWN_FADE_TIME`이다. 타격 섬광·히트스톱·피격 밀림·빗나감 잔상·스킬·상태 효과도 같은 계수를 따른다([#811](https://github.com/minjunkim-labs/BGLike/issues/811), 흰빛 번쩍임 `DOWN_FLASH_TIME` 0.06초만 고정).

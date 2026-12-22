@@ -111,11 +111,12 @@ func play_buff(unit: CombatUnit) -> void:
 	_play_on_unit("buff", unit)
 
 
-## 휩쓸기 궤적. direction은 시전자에서 고른 정면 칸으로 가는 화면 방향이다. 아래쪽이면 앞, 위쪽이면 뒤 그림이고 왼쪽이면 뒤집는다.
+## 휩쓸기 궤적. 시전자의 발끝을 기준으로 놓는다. direction은 시전자에서 고른 정면 칸으로 가는 화면 방향이다. 아래쪽이면 앞, 위쪽이면 뒤 그림이고 왼쪽이면 뒤집는다.
 func play_sweep(actor: CombatUnit, direction: Vector2) -> void:
 	var front: bool = direction.y >= 0.0
 	var anchor: Vector2 = SWEEP_FRONT_ANCHOR if front else SWEEP_BACK_ANCHOR
-	_spawn("sweep_front" if front else "sweep_back", _unit_anchor(actor) + (SWEEP_CENTER - anchor) * EFFECT_SCALE, direction.x < 0.0)
+	_spawn("sweep_front" if front else "sweep_back", _unit_anchor(actor) + CombatUnit.frame_offset(UNIT_EFFECT_ANCHOR)
+		+ (SWEEP_CENTER - anchor) * EFFECT_SCALE, direction.x < 0.0)
 
 
 ## 곡사 투사체(쐐기돌). from에서 to까지 포물선으로 날아가고 끝나면 사라진다. 비행이 끝날 때까지 기다린다.
@@ -147,7 +148,7 @@ func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
-## 점프 착지 먼지(#1047). at은 착지한 칸의 표면(유닛 발 기준)이다.
+## 점프 착지 먼지(#1047). at은 착지한 칸의 표면이다.
 func play_land(at: Vector2) -> void:
 	_spawn("land", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
