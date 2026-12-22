@@ -82,7 +82,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd:28
 #: scenes/combat/turn_hud.gd:1122
-#: scenes/combat/tutorial_content.gd:30
+#: scenes/combat/tutorial_content.gd:37
 msgid "공격"
 msgstr "공격"
 
@@ -1170,7 +1170,7 @@ msgstr "이동이 없거나 이미 효과 적용 중"
 
 #: scenes/combat/actions.gd:1111
 #: scenes/combat/props.gd:350
-#: scenes/combat/tutorial_content.gd:29
+#: scenes/combat/tutorial_content.gd:36
 msgid "이동"
 msgstr "이동"
 
@@ -1503,7 +1503,7 @@ msgstr "전투 시작"
 
 #: scenes/combat/battle.tscn
 #: scenes/combat/turn_hud.gd:1260
-#: scenes/combat/tutorial_content.gd:32
+#: scenes/combat/tutorial_content.gd:39
 msgid "턴 종료"
 msgstr "턴 종료"
 
@@ -1798,51 +1798,51 @@ msgstr "발수 상한"
 msgid "없음"
 msgstr "없음"
 
-#: scenes/combat/preparation.gd:89
+#: scenes/combat/preparation.gd:91
 msgid "정비 종료 확인 다시 켜기"
 msgstr "정비 종료 확인 다시 켜기"
 
-#: scenes/combat/preparation.gd:139
-#: scenes/combat/preparation.gd:180
+#: scenes/combat/preparation.gd:141
+#: scenes/combat/preparation.gd:182
 msgid "정비 종료 확인"
 msgstr "정비 종료 확인"
 
-#: scenes/combat/preparation.gd:140
-#: scenes/combat/preparation.gd:181
+#: scenes/combat/preparation.gd:142
+#: scenes/combat/preparation.gd:183
 msgid "마치기"
 msgstr "마치기"
 
-#: scenes/combat/preparation.gd:141
+#: scenes/combat/preparation.gd:143
 msgid "돌아가기"
 msgstr "돌아가기"
 
-#: scenes/combat/preparation.gd:151
+#: scenes/combat/preparation.gd:153
 msgid "더 이상 이 메시지를 띄우지 않음"
 msgstr "더 이상 이 메시지를 띄우지 않음"
 
-#: scenes/combat/preparation.gd:175
+#: scenes/combat/preparation.gd:177
 msgid "받지 않은 아이템이 있습니다."
 msgstr "받지 않은 아이템이 있습니다."
 
-#: scenes/combat/preparation.gd:178
-#: scenes/combat/preparation.gd:298
+#: scenes/combat/preparation.gd:180
+#: scenes/combat/preparation.gd:301
 msgid "공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요."
 msgstr "공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요."
 
-#: scenes/combat/preparation.gd:179
+#: scenes/combat/preparation.gd:181
 msgid "마치시겠습니까?"
 msgstr "마치시겠습니까?"
 
-#: scenes/combat/preparation.gd:206
+#: scenes/combat/preparation.gd:208
 msgid "가방 아이템 버리기"
 msgstr "가방 아이템 버리기"
 
-#: scenes/combat/preparation.gd:207
-#: scenes/combat/preparation.gd:472
+#: scenes/combat/preparation.gd:209
+#: scenes/combat/preparation.gd:475
 msgid "버리기"
 msgstr "버리기"
 
-#: scenes/combat/preparation.gd:208
+#: scenes/combat/preparation.gd:210
 msgid ""
 "%s\n"
 "1개를 버립니다. 되돌릴 수 없습니다."
@@ -1850,7 +1850,7 @@ msgstr ""
 "%s\n"
 "1개를 버립니다. 되돌릴 수 없습니다."
 
-#: scenes/combat/preparation.gd:241
+#: scenes/combat/preparation.gd:243
 msgid ""
 "가방 공간이 %d칸 부족합니다.\n"
 "장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다."
@@ -1861,183 +1861,183 @@ msgstr[0] ""
 "가방 공간이 %d칸 부족합니다.\n"
 "장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다."
 
-#: scenes/combat/preparation.gd:257
+#: scenes/combat/preparation.gd:259
 #: scenes/help.tscn
 msgid "정비"
 msgstr "정비"
 
-#: scenes/combat/preparation.gd:259
+#: scenes/combat/preparation.gd:261
 msgid "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
 msgstr "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
 
-#: scenes/combat/preparation.gd:260
+#: scenes/combat/preparation.gd:263
 #: scenes/combat/turn_hud.gd:1170
 msgid "3막 졸업"
 msgstr "3막 졸업"
 
-#: scenes/combat/preparation.gd:260
+#: scenes/combat/preparation.gd:263
 msgid "다음 막 시작"
 msgstr "다음 막 시작"
 
-#: scenes/combat/preparation.gd:261
+#: scenes/combat/preparation.gd:264
 msgid "다음 스테이지"
 msgstr "다음 스테이지"
 
-#: scenes/combat/preparation.gd:266
+#: scenes/combat/preparation.gd:269
 msgid "줍지 않은 아이템 %d개가 사라졌습니다"
 msgid_plural "줍지 않은 아이템 %d개가 사라졌습니다"
 msgstr[0] "줍지 않은 아이템 %d개가 사라졌습니다"
 
-#: scenes/combat/preparation.gd:268
+#: scenes/combat/preparation.gd:271
 msgid "받지 않은 보상 %d개"
 msgid_plural "받지 않은 보상 %d개"
 msgstr[0] "받지 않은 보상 %d개"
 
-#: scenes/combat/preparation.gd:270
+#: scenes/combat/preparation.gd:273
 msgid "남은 보상 없음"
 msgstr "남은 보상 없음"
 
-#: scenes/combat/preparation.gd:278
+#: scenes/combat/preparation.gd:281
 msgid "공용 가방 · %d/%d칸"
 msgstr "공용 가방 · %d/%d칸"
 
-#: scenes/combat/preparation.gd:294
+#: scenes/combat/preparation.gd:297
 msgid "남은 보상은 정비를 마칠 때 공용 가방에 보관합니다."
 msgstr "남은 보상은 정비를 마칠 때 공용 가방에 보관합니다."
 
-#: scenes/combat/preparation.gd:331
+#: scenes/combat/preparation.gd:334
 msgid "%s  AC %d · 이동 %d"
 msgstr "%s  AC %d · 이동 %d"
 
-#: scenes/combat/preparation.gd:336
+#: scenes/combat/preparation.gd:339
 #: scenes/combat/turn_hud.gd:1396
 msgid "HP %d / %d"
 msgstr "HP %d / %d"
 
-#: scenes/combat/preparation.gd:339
+#: scenes/combat/preparation.gd:342
 msgid "HP %d / %d · 전투 불능"
 msgstr "HP %d / %d · 전투 불능"
 
-#: scenes/combat/preparation.gd:353
-#: scenes/combat/preparation.gd:456
+#: scenes/combat/preparation.gd:356
+#: scenes/combat/preparation.gd:459
 msgid "무기 없음"
 msgstr "무기 없음"
 
-#: scenes/combat/preparation.gd:354
-#: scenes/combat/preparation.gd:456
+#: scenes/combat/preparation.gd:357
+#: scenes/combat/preparation.gd:459
 msgid "방어구 없음"
 msgstr "방어구 없음"
 
-#: scenes/combat/preparation.gd:366
+#: scenes/combat/preparation.gd:369
 #: scenes/combat/item_data.json
 msgid "방어구"
 msgstr "방어구"
 
-#: scenes/combat/preparation.gd:366
+#: scenes/combat/preparation.gd:369
 msgid "무기"
 msgstr "무기"
 
-#: scenes/combat/preparation.gd:386
-#: scenes/combat/preparation.gd:455
+#: scenes/combat/preparation.gd:389
+#: scenes/combat/preparation.gd:458
 msgid "빈 물약 칸"
 msgstr "빈 물약 칸"
 
-#: scenes/combat/preparation.gd:392
-#: scenes/combat/preparation.gd:538
-#: scenes/combat/preparation.gd:560
+#: scenes/combat/preparation.gd:395
+#: scenes/combat/preparation.gd:541
+#: scenes/combat/preparation.gd:563
 msgid "물약 %d/%d"
 msgstr "물약 %d/%d"
 
-#: scenes/combat/preparation.gd:430
+#: scenes/combat/preparation.gd:433
 msgid "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
 msgstr "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
 
-#: scenes/combat/preparation.gd:467
+#: scenes/combat/preparation.gd:470
 msgid "공용 가방 · 물약은 한 개씩 받습니다."
 msgstr "공용 가방 · 물약은 한 개씩 받습니다."
 
-#: scenes/combat/preparation.gd:467
+#: scenes/combat/preparation.gd:470
 msgid "공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다."
 msgstr "공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다."
 
-#: scenes/combat/preparation.gd:468
+#: scenes/combat/preparation.gd:471
 msgid "받지 않은 보상 · 교체한 장비는 가방에 보관합니다."
 msgstr "받지 않은 보상 · 교체한 장비는 가방에 보관합니다."
 
-#: scenes/combat/preparation.gd:475
+#: scenes/combat/preparation.gd:478
 msgid "가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다."
 msgstr "가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다."
 
-#: scenes/combat/preparation.gd:480
+#: scenes/combat/preparation.gd:483
 msgid "보상·가방의 물약을 받으면 채워집니다."
 msgstr "보상·가방의 물약을 받으면 채워집니다."
 
-#: scenes/combat/preparation.gd:482
+#: scenes/combat/preparation.gd:485
 msgid "%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다."
 msgstr "%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다."
 
-#: scenes/combat/preparation.gd:487
+#: scenes/combat/preparation.gd:490
 msgid "%s의 무기 · 무기는 해제할 수 없습니다."
 msgstr "%s의 무기 · 무기는 해제할 수 없습니다."
 
-#: scenes/combat/preparation.gd:489
+#: scenes/combat/preparation.gd:492
 msgid "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다."
 msgstr "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다."
 
-#: scenes/combat/preparation.gd:491
-#: scenes/combat/preparation.gd:655
+#: scenes/combat/preparation.gd:494
+#: scenes/combat/preparation.gd:658
 msgid "가방으로 해제"
 msgstr "가방으로 해제"
 
-#: scenes/combat/preparation.gd:532
+#: scenes/combat/preparation.gd:535
 msgid "%s에게 넘기기"
 msgstr "%s에게 넘기기"
 
-#: scenes/combat/preparation.gd:534
+#: scenes/combat/preparation.gd:537
 msgid "받는 캐릭터의 물약이 가득 찼습니다."
 msgstr "받는 캐릭터의 물약이 가득 찼습니다."
 
-#: scenes/combat/preparation.gd:555
+#: scenes/combat/preparation.gd:558
 msgid "물약을 더 가질 수 없습니다."
 msgstr "물약을 더 가질 수 없습니다."
 
-#: scenes/combat/preparation.gd:556
+#: scenes/combat/preparation.gd:559
 msgid "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
 msgstr "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
 
-#: scenes/combat/preparation.gd:600
+#: scenes/combat/preparation.gd:603
 msgid "변화 없음"
 msgstr "변화 없음"
 
-#: scenes/combat/preparation.gd:620
+#: scenes/combat/preparation.gd:623
 msgid "%d막"
 msgstr "%d막"
 
-#: scenes/combat/preparation.gd:633
+#: scenes/combat/preparation.gd:636
 msgid "%s: %s 받기"
 msgstr "%s: %s 받기"
 
-#: scenes/combat/preparation.gd:635
+#: scenes/combat/preparation.gd:638
 msgid "%s: 장착"
 msgstr "%s: 장착"
 
-#: scenes/combat/preparation.gd:635
+#: scenes/combat/preparation.gd:638
 msgid "%s: 교체"
 msgstr "%s: 교체"
 
-#: scenes/combat/preparation.gd:644
+#: scenes/combat/preparation.gd:647
 msgid "놓을 수 없는 위치 · Esc: 취소"
 msgstr "놓을 수 없는 위치 · Esc: 취소"
 
-#: scenes/combat/preparation.gd:655
+#: scenes/combat/preparation.gd:658
 msgid "가방에 보관"
 msgstr "가방에 보관"
 
-#: scenes/combat/preparation.gd:657
+#: scenes/combat/preparation.gd:660
 msgid "%s에게 %s 넘기기"
 msgstr "%s에게 %s 넘기기"
 
-#: scenes/combat/preparation.gd:664
+#: scenes/combat/preparation.gd:667
 msgid " · 기존 장비는 가방으로"
 msgstr " · 기존 장비는 가방으로"
 
@@ -3183,61 +3183,85 @@ msgstr "◆"
 msgid "⌛"
 msgstr "⌛"
 
-#: scenes/combat/tutorial_content.gd:31
+#: scenes/combat/tutorial_content.gd:38
 msgid "스킬"
 msgstr "스킬"
 
-#: scenes/combat/tutorial_content.gd:34
+#: scenes/combat/tutorial_content.gd:41
 msgid "건너뛰기"
 msgstr "건너뛰기"
 
-#: scenes/combat/tutorial_content.gd:37
+#: scenes/combat/tutorial_content.gd:44
 msgid "밝은 칸을 우클릭합니다."
 msgstr "밝은 칸을 우클릭합니다."
 
-#: scenes/combat/tutorial_content.gd:39
-msgid "파란 칸을 우클릭합니다."
-msgstr "파란 칸을 우클릭합니다."
+#: scenes/combat/tutorial_content.gd:46
+msgid "가고 싶은 칸을 우클릭합니다."
+msgstr "가고 싶은 칸을 우클릭합니다."
 
-#: scenes/combat/tutorial_content.gd:40
+#: scenes/combat/tutorial_content.gd:47
 msgid "한 번 더 우클릭하면 이동합니다."
 msgstr "한 번 더 우클릭하면 이동합니다."
 
-#: scenes/combat/tutorial_content.gd:41
+#: scenes/combat/tutorial_content.gd:49
+msgid "고른 동작을 먼저 써도 됩니다."
+msgstr "고른 동작을 먼저 써도 됩니다."
+
+#: scenes/combat/tutorial_content.gd:50
 msgid "나무 상자를 좌클릭합니다."
 msgstr "나무 상자를 좌클릭합니다."
 
-#: scenes/combat/tutorial_content.gd:42
+#: scenes/combat/tutorial_content.gd:51
 msgid "밝은 적을 좌클릭합니다."
 msgstr "밝은 적을 좌클릭합니다."
 
-#: scenes/combat/tutorial_content.gd:43
+#: scenes/combat/tutorial_content.gd:52
 msgid "한 번 더 좌클릭하면 공격합니다."
 msgstr "한 번 더 좌클릭하면 공격합니다."
 
-#: scenes/combat/tutorial_content.gd:44
+#: scenes/combat/tutorial_content.gd:53
 msgid "밝은 버튼을 누릅니다."
 msgstr "밝은 버튼을 누릅니다."
 
-#: scenes/combat/tutorial_content.gd:45
+#: scenes/combat/tutorial_content.gd:54
 msgid "한 번 더 누르면 씁니다."
 msgstr "한 번 더 누르면 씁니다."
 
-#: scenes/combat/tutorial_content.gd:47
+#: scenes/combat/tutorial_content.gd:56
 msgid "%s 자신을 좌클릭합니다."
 msgstr "%s 자신을 좌클릭합니다."
 
-#: scenes/combat/tutorial_content.gd:48
+#: scenes/combat/tutorial_content.gd:57
 msgid "한 번 더 좌클릭하면 씁니다."
 msgstr "한 번 더 좌클릭하면 씁니다."
 
-#: scenes/combat/tutorial_content.gd:49
+#: scenes/combat/tutorial_content.gd:58
 msgid "할 일을 마쳤으면 턴을 끝냅니다."
 msgstr "할 일을 마쳤으면 턴을 끝냅니다."
 
-#: scenes/combat/tutorial_content.gd:53
+#: scenes/combat/tutorial_content.gd:62
 msgid "이번에는 %s 차례입니다. 같은 방법으로 움직입니다."
 msgstr "이번에는 %s 차례입니다. 같은 방법으로 움직입니다."
+
+#: scenes/combat/tutorial_content.gd:63
+msgid "T를 누르면 적이 닿는 칸이 보입니다."
+msgstr "T를 누르면 적이 닿는 칸이 보입니다."
+
+#: scenes/combat/tutorial_content.gd:64
+msgid "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
+msgstr "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
+
+#: scenes/combat/tutorial_content.gd:65
+msgid "반응은 한 번 쓰면 내 턴이 끝날 때 다시 찹니다."
+msgstr "반응은 한 번 쓰면 내 턴이 끝날 때 다시 찹니다."
+
+#: scenes/combat/tutorial_content.gd:66
+msgid "빨간 ! 칸에서 벗어나면 적의 기회 공격을 받습니다."
+msgstr "빨간 ! 칸에서 벗어나면 적의 기회 공격을 받습니다."
+
+#: scenes/combat/tutorial_content.gd:67
+msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
+msgstr "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
 
 #: scenes/combat/unit.gd:25
 msgid "힘"
@@ -3354,6 +3378,15 @@ msgstr "엄마 거미"
 #: scenes/combat/unit_definitions.gd:143
 msgid "독안개 거미"
 msgstr "독안개 거미"
+
+#: scenes/help.gd:64
+msgid "다음 1-1부터 다시 보입니다"
+msgstr "다음 1-1부터 다시 보입니다"
+
+#: scenes/help.gd:64
+#: scenes/help.tscn
+msgid "튜토리얼 다시 보기"
+msgstr "튜토리얼 다시 보기"
 
 #: scenes/help.tscn
 #: scenes/main.tscn

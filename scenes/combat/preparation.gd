@@ -39,6 +39,8 @@ var final_stage: bool:
 var last_in_act: bool:
 	get: return state.last_in_act
 	set(value): state.last_in_act = value
+## 처음 여는 정비 화면에서 기본 안내 대신 보일 문구(#1095). 비었으면 기본 안내를 보인다.
+var first_hint: String = ""
 var title_label: Label
 var run_track_label: Label
 var hint_label: Label
@@ -256,7 +258,8 @@ func refresh() -> void:
 	state.clear_selection()
 	title_label.text = tr("정비")
 	run_track_label.text = _run_track_text()
-	hint_label.text = tr("아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다.")
+	hint_label.text = tr("아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다.") if first_hint.is_empty() else first_hint
+	hint_label.add_theme_color_override("font_color", DIM_COLOR if first_hint.is_empty() else GOLD_COLOR)
 	continue_button.text = (tr("3막 졸업") if final_stage else tr("다음 막 시작") if last_in_act
 		else tr("다음 스테이지"))
 	enable_button.disabled = state.confirm_finish

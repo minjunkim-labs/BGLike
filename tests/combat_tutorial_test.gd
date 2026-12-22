@@ -1,5 +1,5 @@
 extends SceneTree
-## 첫 전투 네 단계 안내를 실제 1-1 배치에서 검사한다(#1095).
+## 첫 전투 네 단계 안내, 처음 만날 때 한 줄 안내, `튜토리얼 다시 보기`를 실제 1-1 배치에서 검사한다(#1095).
 
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
@@ -153,6 +153,7 @@ func _run() -> void:
 	await _test_follow_every_step(MAGE, ARCHER)
 	await _test_steps_out_of_order()
 	await _test_out_of_reach_target_keeps_pointing()
+	await _test_guide_while_busy_or_other_action()
 	await _test_keystone_from_skill_bar()
 	await _test_advice_follows_the_board()
 	await _test_advice_stays_in_sight()
@@ -168,6 +169,10 @@ func _run() -> void:
 	await _test_last_round()
 	await _test_hidden_when_seen_or_later_stage()
 	await _test_autosave_off_does_not_write_settings()
+	await _test_hints()
+	await _test_roll_hint_for_keystone()
+	await _test_reaction_and_preparation_hints()
+	await _test_replay()
 
 	for file: String in [GameSettings.path, GameSettings.path + ".tmp", GameSave.path, GameSave.path + ".tmp"]:
 		DirAccess.remove_absolute(file)
@@ -240,6 +245,35 @@ func _test_out_of_reach_target_keeps_pointing() -> void:
 		await _follow_step()
 		_check(_seen(TutorialContent.ATTACK), "그 뒤에도 안내대로 상자를 공격할 수 있음")
 		await _close()
+
+
+## 명령을 실행하는 동안에는 안내를 감추고, 다른 동작을 고르면 화면에 없는 것을 말하지 않는다.
+func _test_guide_while_busy_or_other_action() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_battle.call("_on_action_selected", "sweep")
+	await process_frame
+	_check(_text() == TutorialContent.MOVE_ANYWHERE and _tutorial.overlay.spots().is_empty(),
+		"이동 단계에서 다른 동작을 고르면 밝은 칸을 말하지 않음: " + _text())
+	(_battle.get("selection") as CombatSelection).reset()
+	_battle.call("_update_turn_ui")
+	await _follow_step()
+	_battle.call("_on_action_selected", "sweep")
+	await process_frame
+	_check(_text() == TutorialContent.OTHER_ACTION and _tutorial.overlay.spots().is_empty(),
+		"공격 단계에서 다른 동작을 고르면 상자를 말하지 않음: " + _text())
+	(_battle.get("selection") as CombatSelection).reset()
+	_battle.call("_update_turn_ui")
+	_actions.busy = true
+	await process_frame
+	await process_frame
+	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "명령을 실행하는 동안 안내를 감춤: " + _text())
+	_actions.busy = false
+	await process_frame
+	await process_frame
+	_check(_text() == TutorialContent.CRATE_FIRST and _tutorial.overlay.spots()[0].pressed_here, "실행이 끝나면 다시 안내함: " + _text())
+	await _close()
 
 
 ## 마법사가 스킬 바에서 쐐기돌을 골라 상자를 겨눠도 같은 안내가 이어진다.
@@ -420,6 +454,7 @@ func _test_skip() -> void:
 	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "건너뛰기를 누르면 안내와 막이 사라짐")
 	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
 		_check(_seen(id), "건너뛰면 다시 나오지 않음: " + id)
+	_check(not _seen(TutorialContent.THREAT), "건너뛰어도 처음 만날 때 한 줄 안내는 남음")
 	_battle.call("_end_turn")
 	await process_frame
 	_check(_turns.current_unit == _units[1] and _text().is_empty(), "건너뛴 뒤 다음 아군 턴에도 안내 없음")
@@ -524,3 +559,131 @@ func _test_autosave_off_does_not_write_settings() -> void:
 	_check(not FileAccess.file_exists(GameSettings.path), "자동 저장이 꺼지면 설정 파일을 만들지 않음")
 	await _close()
 	GameSave.autosave = true
+
+
+## 이동·공격 미리보기와 라운드로 뜨는 한 줄 안내. 한 턴에 하나만, 한 번만 보인다.
+func _test_hints() -> void:
+	_reset_settings()
+	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
+		GameSettings.mark_tutorial_seen(id)
+	await _open(ARCHER, WARRIOR)
+	await _start()
+	_check(_text().is_empty(), "조건이 없으면 한 줄 안내 없음")
+	var enemy: CombatUnit = _units[2]
+	enemy.cell = _units[0].cell + Vector2i.RIGHT
+	_battle.call("_update_turn_ui")
+	_battle.call("_select_move_cell", Vector2i(0, 9))
+	_check(_text() == TutorialContent.HINTS[TutorialContent.OPPORTUNITY], "기회 공격을 받는 길을 고르면 안내: " + _text())
+	await _check_layout("기회 공격 안내")
+	(_battle.get("selection") as CombatSelection).clear_preview()
+	_battle.call("preview_enemy", enemy)
+	_check(_text() == TutorialContent.HINTS[TutorialContent.OPPORTUNITY] and not _seen(TutorialContent.ROLL_MODE),
+		"한 턴에는 안내 하나만 보이고 다음 안내를 본 것으로 적지 않음")
+	_battle.call("_end_turn")
+	await process_frame
+	_check(_text().is_empty(), "턴이 끝나면 안내가 사라짐: " + _text())
+	# 다음 라운드의 궁수 턴.
+	while _turns.current_unit != _units[0]:
+		_turns.end_turn()
+	enemy.cell = _units[0].cell + Vector2i.RIGHT
+	_battle.call("_update_turn_ui")
+	_check(_turns.round_number == TutorialContent.THREAT_ROUND and _text() == TutorialContent.HINTS[TutorialContent.THREAT],
+		"%d라운드에 위협 범위 안내: %s" % [_turns.round_number, _text()])
+	_battle.call("_toggle_threat")
+	_check(_text().is_empty() and _seen(TutorialContent.THREAT), "위협 범위를 켜면 안내가 사라짐")
+	_battle.call("_toggle_threat")
+	_turns.round_number += 1
+	_battle.call("preview_enemy", enemy)
+	_check(_text() == TutorialContent.HINTS[TutorialContent.ROLL_MODE], "붙은 적에게 활을 겨누면 불리 안내: " + _text())
+	_turns.round_number += 1
+	_battle.call("_update_turn_ui")
+	_check(_text().is_empty(), "본 안내는 다시 나오지 않음: " + _text())
+	await _close()
+
+
+## 칸을 겨누는 쐐기돌도 미리보기에 불리가 보이면 안내한다.
+func _test_roll_hint_for_keystone() -> void:
+	_reset_settings()
+	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
+		GameSettings.mark_tutorial_seen(id)
+	await _open(MAGE, WARRIOR)
+	await _start()
+	_units[2].cell = _units[0].cell + Vector2i.RIGHT
+	_battle.call("_update_turn_ui")
+	await _battle.call("_on_action_selected", "keystone")
+	_check(_text().is_empty(), "겨누기 전에는 안내 없음: " + _text())
+	await process_frame
+	var spot: TutorialOverlay.Spot = _tutorial.call("_cell_spot", _units[2].cell, true)
+	await _click(spot.rect.get_center(), MOUSE_BUTTON_LEFT)
+	_check(_text() == TutorialContent.HINTS[TutorialContent.ROLL_MODE], "쐐기돌로 붙은 적을 겨누면 불리 안내: " + _text())
+	await _close()
+
+
+func _test_reaction_and_preparation_hints() -> void:
+	_reset_settings()
+	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
+		GameSettings.mark_tutorial_seen(id)
+	await _open(WARRIOR, MAGE)
+	await _start()
+	var hint: String = TutorialContent.HINTS[TutorialContent.REACTION]
+	_battle.call("_on_reaction_requested", "opportunity", "기회 공격을 사용하시겠습니까?")
+	await process_frame
+	_check(_text() == hint and _seen(TutorialContent.REACTION), "첫 반응 창과 함께 안내")
+	_check(not _tutorial.overlay.panel.get_global_rect().intersects(
+		Rect2(_hud.reaction_dialog.position, _hud.reaction_dialog.size)), "반응 창을 가리지 않음")
+	_actions.reaction_decided.emit(false)
+	await process_frame
+	_check(_text().is_empty(), "반응을 정하면 안내가 사라짐")
+	_battle.call("_on_reaction_requested", "opportunity", "기회 공격을 사용하시겠습니까?")
+	_check(_text().is_empty(), "두 번째 반응 창에는 안내 없음")
+	_actions.reaction_decided.emit(false)
+	var preparation: CombatPreparation = _battle.get("preparation")
+	var rewards: Array[Dictionary] = []
+	for expected: bool in [true, false]:
+		preparation.first_hint = _tutorial.take_preparation_hint()
+		preparation.open_rewards(_battle.get("loot"), _battle.get("party"), rewards, false, false)
+		_check((preparation.hint_label.text == TutorialContent.HINTS[TutorialContent.PREPARATION]) == expected,
+			"정비 안내는 첫 정비 화면에만: " + preparation.hint_label.text)
+		preparation.hide()
+	await _close()
+
+
+func _test_replay() -> void:
+	_reset_settings()
+	var help: HelpScreen = (load("res://scenes/help.tscn") as PackedScene).instantiate() as HelpScreen
+	root.add_child(help)
+	help.open()
+	_check(help.replay_button.disabled, "본 안내가 없으면 다시 보기를 누를 수 없음")
+	for id: String in TutorialContent.STEPS + [TutorialContent.THREAT]:
+		GameSettings.mark_tutorial_seen(id)
+	help.open()
+	_check(not help.replay_button.disabled, "본 안내가 있으면 다시 보기를 누를 수 있음")
+	help.replay_button.pressed.emit()
+	_check(GameSettings.tutorial_replay() and help.replay_button.disabled, "다시 보기를 누르면 예약하고 잠김")
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_check(_tutorial.current_step() == TutorialContent.MOVE and GameSettings.tutorial_seen().is_empty()
+		and not GameSettings.tutorial_replay(), "다음 1-1은 이동 단계부터이고 예약이 풀림")
+	# 1-1 도중에 누르면 이번 판은 이어지고 그다음 1-1이 처음부터 다시 나온다.
+	await _follow_step()
+	help.open()
+	help.replay_button.pressed.emit()
+	for step: int in range(3):
+		await _follow_step()
+	_check(_seen(TutorialContent.END_TURN), "눌러 둔 뒤에도 이번 판의 단계는 이어짐")
+	var state: Dictionary = _battle.call("combat_state")
+	_battle.call("restore_combat", state)
+	_check(GameSettings.tutorial_replay() and _seen(TutorialContent.END_TURN), "이어하기는 예약을 쓰지 않음")
+	await _close()
+	# 1-2에서는 예약을 쓰지 않고, 그사이 본 안내도 다음 1-1에서 함께 지운다.
+	await _open(WARRIOR, MAGE, 1)
+	await _start()
+	_battle.call("_toggle_threat")
+	_check(_seen(TutorialContent.THREAT) and GameSettings.tutorial_replay(), "1-2에서는 예약이 남음")
+	await _close()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_check(_tutorial.current_step() == TutorialContent.MOVE and GameSettings.tutorial_seen().is_empty(),
+		"그다음 1-1은 모든 안내가 다시 나옴")
+	await _close()
+	help.queue_free()

@@ -12,6 +12,8 @@ const SCROLL_STEP: int = 24
 
 @onready var scroll: ScrollContainer = %HelpScroll
 @onready var back_button: Button = %HelpBack
+## 본 튜토리얼 안내를 다음 1-1부터 다시 보이게 한다(#1095). 튜토리얼처럼 마우스나 Tab으로 고른다.
+@onready var replay_button: Button = %HelpReplay
 @onready var tabs: TabBar = %HelpTabs
 ## 탭과 같은 순서의 섹션. 각 섹션의 첫 자식이 탭 제목이 되는 숨은 소제목이다.
 var sections: Array[Control] = []
@@ -21,6 +23,7 @@ func _ready() -> void:
 	theme = preload("res://scenes/ui_theme.tres")
 	color = Color("0d0f14")
 	back_button.pressed.connect(close)
+	replay_button.pressed.connect(_replay_tutorial)
 	for section: Node in scroll.get_child(0).get_children():
 		sections.append(section as Control)
 		tabs.add_tab(tr((section.get_child(0) as Label).text))
@@ -31,6 +34,7 @@ func _ready() -> void:
 func open() -> void:
 	show()
 	show_section(0)
+	_sync_replay()
 	back_button.grab_focus()
 
 
@@ -49,12 +53,25 @@ func show_section(index: int) -> void:
 	scroll.scroll_vertical = 0
 
 
+func _replay_tutorial() -> void:
+	if GameSettings.request_tutorial_replay() == OK:
+		_sync_replay()
+		back_button.grab_focus()
+
+
+func _sync_replay() -> void:
+	var waiting: bool = GameSettings.tutorial_replay()
+	replay_button.text = tr("다음 1-1부터 다시 보입니다") if waiting else tr("튜토리얼 다시 보기")
+	# 아직 본 안내가 없으면 다시 볼 것도 없다.
+	replay_button.disabled = waiting or GameSettings.tutorial_seen().is_empty()
+
+
 func close() -> void:
 	hide()
 	closed.emit()
 
 
-## 포커스는 `뒤로` 하나라 키보드·컨트롤러의 위아래 입력은 글을 스크롤하고, 좌우 입력은 탭을 옮긴다.
+## 처음 포커스는 `뒤로`다. 키보드·컨트롤러의 위아래 입력은 글을 스크롤하고, 좌우 입력은 탭을 옮긴다.
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return

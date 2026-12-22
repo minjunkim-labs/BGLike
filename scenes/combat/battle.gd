@@ -74,7 +74,7 @@ var _victory_waiting: bool = false
 var _last_kill_slowmo: bool = false
 var _last_kill_slowmo_left: float = 0.0
 var _victory_revision: int = 0
-## 첫 전투 따라 하기 안내(#1095).
+## 첫 전투 따라 하기 안내와 처음 만날 때 한 줄 안내(#1095).
 var tutorial: CombatTutorial = CombatTutorial.new()
 
 var hit_effects: CombatHitEffects
@@ -141,7 +141,9 @@ func _ready() -> void:
 	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, presentation_callbacks)
 	actions.reaction_requested.connect(_on_reaction_requested)
 	# UI 밖(검사 스크립트 등)에서 반응을 결정해도 열린 반응 창을 닫는다. 이미 닫혔으면 아무 일도 없다.
-	actions.reaction_decided.connect(func(_use_reaction: bool) -> void: hud.hide_reaction())
+	actions.reaction_decided.connect(func(_use_reaction: bool) -> void:
+		hud.hide_reaction()
+		tutorial.reaction_closed())
 	hud.grid = actions.grid
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
@@ -203,6 +205,7 @@ var _reflex_index: int = -1
 func _on_reaction_requested(kind: String, prompt: String) -> void:
 	_reflex_index = -1
 	hud.show_reaction(kind, prompt, actions.pending_cells)
+	tutorial.reaction_opened()
 	if kind == "reflex":
 		_update_turn_ui()
 
@@ -243,6 +246,8 @@ func _start_stage(restore_act: bool) -> void:
 	actions.replay_answers.clear()
 	for unit: CombatUnit in party:
 		unit.begin_stage(restore_act)
+	if _is_first_stage():
+		tutorial.apply_replay()
 	var stage: CombatStage = _build_stage()
 	for index: int in range(party.size()):
 		party[index].cell = stage.ally_cells[index]
@@ -283,6 +288,10 @@ func start_battle() -> void:
 	_show_boss_intro()
 
 
+func _is_first_stage() -> bool:
+	return progress.act_number() == 1 and progress.stage_in_act() == 1
+
+
 ## 지금 스테이지의 지도와 처음 배치의 적을 새로 만든다. 아군 상태와 턴 순서는 건드리지 않는다.
 func _build_stage() -> CombatStage:
 	_cancel_victory_wait()
@@ -317,7 +326,7 @@ func _build_stage() -> CombatStage:
 	enemies.free()
 	camera.frame(map, map_size)
 	selection.reset()
-	tutorial.begin_stage(progress.act_number() == 1 and progress.stage_in_act() == 1)
+	tutorial.begin_stage(_is_first_stage())
 	hud.begin_stage(progress.act_number(), progress.stage_in_act())
 	actions.loot = loot
 	actions.act_number = progress.act_number()
@@ -380,6 +389,7 @@ func _apply_combat(state: Dictionary) -> void:
 func _apply_save_plan(plan: CombatSnapshot.SavePlan) -> void:
 	_apply_combat(plan.combat)
 	if plan.open_preparation:
+		preparation.first_hint = tutorial.take_preparation_hint()
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
 			progress.is_last_in_act(), actions.floor_loot.cells().size())
 		hud.hide_result()
@@ -411,6 +421,7 @@ func _restart() -> void:
 			return
 		if preparation.visible:
 			return
+		preparation.first_hint = tutorial.take_preparation_hint()
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
 			progress.is_last_in_act(), actions.floor_loot.cells().size())
 		hud.hide_result()
@@ -715,6 +726,7 @@ func _toggle_threat() -> void:
 	if preparation.visible:
 		return
 	threat_visible = not threat_visible
+	tutorial.threat_used()
 	_refresh_threat()
 
 
@@ -762,8 +774,7 @@ func _input(event: InputEvent) -> void:
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
-			threat_visible = not threat_visible
-			_refresh_threat()
+			_toggle_threat()
 		return
 	# 반응·정비 확인 창이 떠 있으면 그 창이 Esc·Start를 먼저 받는다. Esc는 지금처럼 반응을 넘긴다.
 	if event.is_action_pressed("pause"):
@@ -1172,7 +1183,7 @@ func _update_turn_ui() -> void:
 		hud.show_outcome(actions.is_victory())
 		if not preparation.visible:
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy)
-	tutorial.sync()
+	tutorial.sync(preview)
 	# 이어하기는 장면을 연 뒤에 정비 화면을 다시 열므로, 그 프레임이 끝난 마지막 상태로 곡을 고른다.
 	_sync_music.call_deferred()
 	queue_redraw()
