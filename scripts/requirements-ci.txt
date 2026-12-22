@@ -1,0 +1,5 @@
+# Python packages CI installs for scripts/test_*.py (.github/workflows/pr-lint.yml). Local runs may skip them.
+# Pillow stays at the version that made the committed PNGs. Raising it means regenerating them.
+# Hashes: Linux x86_64 wheels for the runner's Python 3.14 and the next one, 3.15.
+pillow==13.0.0 \
+    --hash=sha256:0000000000000000000000000000000000000000000000000000000000000000

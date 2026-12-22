@@ -1,6 +1,6 @@
 """The committed result window art (docs/design/pixel-art.md UI, #1083).
 
-draw_result_art.py needs Pillow, which CI does not install, so this checks the committed PNGs instead of running it.
+draw_result_art.py needs Pillow, so this checks the committed PNGs instead of running it and works without Pillow.
 """
 
 from pathlib import Path
