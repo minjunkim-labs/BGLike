@@ -1233,18 +1233,20 @@ func hide_cover_reason() -> void:
 
 ## 상태 아이콘 칸(screen_rect, 화면 좌표)의 설명들을 띄운다. 설명마다 첫 줄을 강조한다(HUD 툴팁과 같은 색).
 ## in_place면 이미 떴거나 기다리는 설명을 숨기지 않고 글과 자리만 바꾼다. 마우스는 그대로인데 상태나 화면이 바뀐 경우다(#986).
+## 그런 설명이 없으면 새로 띄운다.
 func show_status_tip(tips: PackedStringArray, screen_rect: Rect2, in_place: bool = false) -> void:
 	var text: String = "\n".join(tips)
 	if _status_tip_anchor.tooltip_text == text and _status_tip_anchor.get_global_rect() == screen_rect:
 		return
-	if not in_place:
+	var keep: bool = in_place and not _status_tip_anchor.tooltip_text.is_empty()
+	if not keep:
 		hide_status_tip()
 	_status_tip_anchor.global_position = screen_rect.position
 	_status_tip_anchor.size = screen_rect.size
 	_status_tip_anchor.tooltip_text = text
 	_status_tip_anchor.set_meta(&"tooltip_bbcode", "\n".join(Array(tips).map(
 		func(tip: String) -> String: return HoverTooltip.headed(tip))))
-	if not in_place:
+	if not keep:
 		_status_tip_anchor.mouse_entered.emit()
 
 

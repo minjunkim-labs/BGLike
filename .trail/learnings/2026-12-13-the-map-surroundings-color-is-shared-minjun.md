@@ -21,7 +21,7 @@ touches:
 ---
 
 ## Decided
-- The outer dark color #0D0F14 lives in six places that must match: the project clear color, the boot splash background, the app icon background, the turn order scroll end gradient, the vignette shader's `shade` default, and `OUTER_COLOR` in map.gd. A Python test ties the first three together, so changing one means regenerating the icon. `tests/combat_hud_test.gd` ties the clear color to the other three.
+- The outer dark color #0D0F14 lives in six places that must match: the project clear color, the boot splash background, the app icon background, the turn order scroll end gradient, the vignette shader's `shade` default, and `OUTER_COLOR` in map.gd. A Python test ties the first three together, so changing one means regenerating the icon. `tests/combat_hud_test.gd` ties the clear color to the other three. Menu and preparation screens use the same hex as their own background token, not as the map surroundings.
 - The vignette is a full-screen ColorRect placed as the first child of the battle UI CanvasLayer, not a new CanvasLayer. Same-layer ordering is ambiguous; the first child is guaranteed above the map and below every HUD control. It must ignore the mouse or it blocks map clicks.
 - The cliff fade is painted into the per-height wall image (cached once per height), so it has no per-frame cost. Only the foundation strip below each tile fades; inner tiles' foundations are hidden by the tile in front, so the fade shows only at map edges and pit rims.
 

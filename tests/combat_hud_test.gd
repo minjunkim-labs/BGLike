@@ -3117,8 +3117,54 @@ func _test_status_hover_refresh() -> void:
 	battle._process(0.0)
 	_check(hud.status_tip_text().is_empty() and not tip.visible, "아이콘이 마우스 밑을 떠나면 설명이 사라짐")
 	unit.position.x -= 64.0
+	battle._process(0.0)
+	_check(hud.status_tip_text().begins_with("방어막") and not tip.visible, "아이콘이 돌아오면 설명을 새로 기다림")
+	await create_timer(0.6).timeout
+	_check(tip.visible, "돌아온 아이콘의 설명이 다시 뜸")
+	# 화면이 흔들려 아이콘이 잠깐 밀려도 설명은 그대로다(#982).
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	GameSettings.shake_enabled = true
+	camera.shake(2)
+	GameSettings.shake_enabled = false
+	unit.position.x += 64.0
+	_check(camera.shake_offset() != Vector2i.ZERO, "전제: 화면이 흔들리는 중")
+	battle._process(0.0)
+	_check(tip.visible and hud.status_tip_text().begins_with("방어막"), "흔들리는 동안 설명이 사라지지 않음")
+	unit.position.x -= 64.0
+	camera._shake_strength = 0
+	# HUD나 정비 화면이 마우스를 가리면 설명을 숨긴다.
+	var cover: Control = Control.new()
+	hud.add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await _hover_point(point + Vector2.ONE)
 	await _hover_point(point)
-	_check(hud.status_tip_text().begins_with("방어막"), "마우스를 움직이면 다시 찾음")
+	_check(hud.status_tip_text().is_empty(), "HUD가 가린 아이콘은 설명을 띄우지 않음")
+	cover.free()
+	await _hover_point(point + Vector2.ONE)
+	await _hover_point(point)
+	_check(hud.status_tip_text().begins_with("방어막"), "전제: 정비 화면을 열기 전 설명")
+	var preparation: CanvasItem = battle.get("preparation") as CanvasItem
+	preparation.visible = true
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty(), "정비 화면이 열리면 설명이 사라짐")
+	preparation.visible = false
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty(), "정비 화면 전의 마우스 자리로 설명을 다시 띄우지 않음")
+	# 반사신경 칸을 고르는 동안 마우스를 옮기면 옛 자리의 설명을 숨긴다.
+	await _hover_point(point + Vector2.ONE)
+	await _hover_point(point)
+	_check(hud.status_tip_text().begins_with("방어막"), "전제: 반사신경 안내 전 설명")
+	var saved_kind: String = actions.pending_kind
+	actions.pending_kind = "reflex"
+	hud.reflex_banner.visible = true
+	await _hover_point(point + Vector2(0, 60))
+	battle._process(0.0)
+	_check(hud.status_tip_text().is_empty(), "반사신경 안내 중 마우스를 옮기면 설명이 사라짐")
+	hud.reflex_banner.visible = false
+	actions.pending_kind = saved_kind
+	await _hover_point(point + Vector2.ONE)
+	await _hover_point(point)
+	_check(hud.status_tip_text().begins_with("방어막"), "전제: 상태가 풀리기 전 설명")
 	unit.shield_points = 0
 	battle._process(0.0)
 	_check(hud.status_tip_text().is_empty(), "상태가 풀리면 설명이 사라짐")

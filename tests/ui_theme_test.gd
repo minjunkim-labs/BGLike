@@ -490,7 +490,7 @@ func _check_tooltip_bounds(theme: Theme) -> void:
 	stray.bbcode_enabled = true
 	stray.text = HoverTooltip.join_words(CombatActionRules.colorize("공격 [반응]] 가운데 [나"))
 	_check(stray.get_parsed_text().replace(joiner, "") == "공격 [반응]] 가운데 [나"
-		and ("공%s격" % joiner) in stray.get_parsed_text() and ("가%s운%s데" % [joiner, joiner]) in stray.get_parsed_text(),
+		and ("반%s응" % joiner) in stray.get_parsed_text() and ("가%s운%s데" % [joiner, joiner]) in stray.get_parsed_text(),
 		"짝 없는 괄호가 있어도 어절 안에서 줄을 나누지 않음: " + stray.get_parsed_text().uri_encode())
 	stray.free()
 	for window: Vector2i in TEXT_WINDOWS:
