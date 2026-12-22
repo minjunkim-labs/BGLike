@@ -14,8 +14,8 @@ can write any SHA there. Three kinds of PR pass without a review:
   (POLICY §5 lets those go to the queue without review).
 - Documentation-only PRs (POLICY §3): every changed path is a regular doc file (not instruction, agent,
   config, dependency manifest, symlink/submodule, or non-printable paths), the ## Review section does not
-  report a non-doc grade (쉬움/어려움), and no 「리뷰한 head:」 value was recorded (if any value was
-  recorded, it must be a valid 40-char SHA matching the queued head).
+  report a non-doc grade (쉬움/어려움), and no 「리뷰한 head:」 value was recorded (empty, 「해당 없음」 or 「없음」;
+  any other value must be a valid 40-char SHA matching the queued head).
 
 A hard PR (등급: 어려움) whose queued head moved after review passes when the reviewed head is an ancestor of the
 queued head and every commit between them has a 「재리뷰 예외: <sha> <까닭>」 line in ## Review, read as
@@ -65,11 +65,15 @@ def reviewed_head(body):
     return match.group(1) if match else None
 
 
+# What authors write when a documentation PR needs no review. PR 1079 was removed from the queue for 「해당 없음」.
+NOT_APPLICABLE = {"", "해당 없음", "없음"}
+
+
 def has_recorded_review(body):
-    """True if any v2 or v1 review-head line contains non-whitespace text."""
+    """True if any v2 or v1 review-head line has a value other than 「해당 없음」 or 「없음」 (whole value only)."""
     body = (body or "").replace("\r\n", "\n")
     lines = re.findall(r"^리뷰한 head:(.*)$", body, re.M) + re.findall(r"^리뷰한 head와 되돌리기:(.*)$", body, re.M)
-    return any(line.strip() for line in lines)
+    return any(line.strip().strip("`") not in NOT_APPLICABLE for line in lines)
 
 
 def managed_paths(manifest_text):
