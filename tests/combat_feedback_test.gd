@@ -1135,6 +1135,10 @@ func _check_wall_rise_and_break(actions: CombatActions, actor: CombatUnit, cell:
 	await _wait_for(func() -> bool: return not map._prop_sinks.has(wall) and map._prop_effects.is_empty(), 2.0)
 	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
 	_check(map._prop_sinks.is_empty() and sprite.material == pixel_art, "다 솟으면 다른 소품과 같은 재질로 돌아온다")
+	map.fade_in_front_of(cell - Vector2i.ONE)
+	var faded: float = map.prop_marker(wall).modulate.a
+	map.restore_faded()
+	_check(faded > CombatMap.OCCLUDER_ALPHA and faded < 1.0, "뒤 칸을 가린 바위벽은 다른 장식보다 덜 흐려져 막힌 칸으로 읽힌다")
 	actions.props.remove(wall)
 	_check(map._prop_effects.size() == 1 and "/wall_break/" in _effect_path(map._prop_effects[0]) and map.prop_marker(wall) == null,
 		"무너진 바위벽은 사라지고 큰 돌 조각이 흩어진다")

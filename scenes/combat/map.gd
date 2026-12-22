@@ -416,7 +416,7 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 
 
 ## 바위벽이 땅에서 솟는 연출(표시용). 판정과 입력은 세운 순간부터 완성된 벽을 쓴다.
-## 표시는 바뀔 때마다 새로 만들어지므로 묻힌 깊이를 prop에 적어 두고 새 표시에도 입힌다.
+## 표시는 바뀔 때마다 새로 만들어지므로 묻힌 깊이를 prop에 적어 두고 새 표시에도 입힌다. 내구도 막대는 다 솟은 뒤에 그린다.
 func raise_prop(prop: CombatGrid.Prop) -> void:
 	_play_prop_effect(prop.cell, "wall_rise", WALL_EFFECT_OFFSET)
 	_set_prop_sink(WALL_RISE_DEPTH, prop)
@@ -433,6 +433,7 @@ func _set_prop_sink(sink: float, prop: CombatGrid.Prop) -> void:
 	var marker: Node2D = prop_marker(prop)
 	if marker != null:
 		_apply_prop_sink(marker, prop)
+		marker.queue_redraw()
 
 
 func _apply_prop_sink(marker: Node2D, prop: CombatGrid.Prop) -> void:
@@ -897,6 +898,8 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 				_art_tops[sprite.texture] = sprite.texture.get_image().get_used_rect().position.y
 			var top: float = sprite.position.y + (_art_tops[sprite.texture] + sprite.offset.y) * 0.5 - 3.0
 			marker.draw.connect(func() -> void:
+				if _prop_sinks.has(prop):
+					return
 				marker.draw_line(Vector2(-6, top), Vector2(6, top), Color("382c21"), 2.0)
 				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
 		add_child(marker)
