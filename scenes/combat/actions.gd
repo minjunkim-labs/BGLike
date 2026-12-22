@@ -191,7 +191,10 @@ func initialize(combat_units: Array[CombatUnit], combat_turns: CombatTurns) -> v
 
 ## 전투 시작 버튼을 누른 순간의 장비 효과. 첫 턴 묶음이 움직이기 전에 한 번만 부르고, 이어하기에서는 부르지 않는다.
 func apply_battle_start_effects() -> void:
-	for unit: CombatUnit in units:
+	var start_revision: int = resolution.revision
+	for unit: CombatUnit in units.duplicate():
+		if not resolution.is_same_combat(unit, start_revision) or is_over():
+			return
 		status_clock.apply_obsidian_robe(unit)
 
 

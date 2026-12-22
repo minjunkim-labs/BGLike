@@ -497,10 +497,13 @@ func apply_obsidian_robe(unit: CombatUnit) -> void:
 	if unit.hit_points <= 0 or not _resolution.loot.has_effect(unit, CombatLoot.OBSIDIAN_ROBE):
 		return
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
+	var start_revision: int = _resolution.revision
 	var rolled: int = _resolution.dice.roll(sides)
 	unit.shield_points = rolled
 	unit.shield_turns = 0
 	_resolution.logged.emit(tr("흑요석 로브: 방어막 d%d [%d] → +%d") % [sides, rolled, rolled])
+	if not _resolution.is_same_combat(unit, start_revision):
+		return
 	_resolution.feedback.emit(unit, tr("방어막 %d") % rolled)
 
 

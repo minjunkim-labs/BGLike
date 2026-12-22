@@ -37,6 +37,7 @@ func _run() -> void:
 	_test_47_attack_bonus_on_intelligence()
 	_test_50_shield_absorbs_and_label()
 	_test_51_shield_save_limits()
+	_test_robe_stops_on_restart()
 	_test_44_49_52_battle_flow()
 	GameSave.delete()
 	DirAccess.remove_absolute(directory)
@@ -264,8 +265,28 @@ func _test_51_shield_save_limits() -> void:
 	data["shield_points"] = 5
 	data["armor"] = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	_check(not CombatUnit.is_valid_state(data, 1, MAP_SIZE), "로브 없는 기간 없는 방어막 거부")
-	data["armor"] = {}
-	_check(not CombatUnit.is_valid_state(data, 1, MAP_SIZE), "맨몸의 기간 없는 방어막 거부")
+	for armor: Dictionary in [{}, {"id": 3, "stats": {}}, {"id": ["obsidian_robe"], "stats": {}}]:
+		data["armor"] = armor
+		_check(not CombatUnit.is_valid_state(data, 1, MAP_SIZE), "맨몸이나 깨진 방어구의 기간 없는 방어막 거부: " + str(armor))
+
+
+## 첫 로그를 받은 쪽이 전투를 다시 시작하면 남은 착용자는 굴리지 않는다. 실제 파티에는 마법사가 하나뿐이라 fixture로만 만든다.
+func _test_robe_stops_on_restart() -> void:
+	var first: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	var second: CombatUnit = _unit(CombatUnit.Kind.MAGE, true, Vector2i(3, 6))
+	for unit: CombatUnit in [first, second]:
+		unit.armor = _robe(CombatLoot.new())
+	var units: Array[CombatUnit] = [first, second, _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 4))]
+	var turns: CombatTurns = CombatTurns.new()
+	ScriptedDice.arrange_turns(turns, units, [first])
+	var actions: CombatActions = CombatActions.new()
+	actions.initialize(units, turns)
+	actions.logged.connect(func(_line: String) -> void:
+		first.shield_points = 0
+		actions.initialize(units, turns))
+	actions.dice = ScriptedDice.new([5], [20])
+	actions.apply_battle_start_effects()
+	_check(first.shield_points == 0 and second.shield_points == 0, "다시 시작한 전투에 이전 방어막이 남지 않는다")
 
 
 ## 실제 전투 장면: 전투 시작, 저장·이어하기, 승리, 전멸 재시작, 전투 불능.
@@ -278,6 +299,7 @@ func _test_44_49_52_battle_flow() -> void:
 	mage.weapon = _staff(battle.loot)
 	mage.armor = _robe(battle.loot)
 	_check(mage.shield_points == 0, "전투 시작 전에는 방어막이 없다")
+	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
 	actions.dice = ScriptedDice.new([13], [20])
 	battle.start_battle()
 	battle.start_battle()

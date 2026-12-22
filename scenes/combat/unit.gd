@@ -729,7 +729,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 		return false
 	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
 	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
-	var robe_shield: bool = (data.shield_turns == 0 and data.armor.get("id") == CombatLoot.OBSIDIAN_ROBE
+	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
 		and data.shield_points <= int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE]))
 	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
 			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)

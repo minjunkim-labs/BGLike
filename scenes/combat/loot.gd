@@ -256,6 +256,11 @@ static func spell_slot_bonus(weapon: Dictionary) -> int:
 	return int(_shared_catalog()._catalog_entry(weapon).get("spell_slot_bonus", 0))
 
 
+## 저장 검사용: 이 방어구가 흑요석 로브인지. id가 문자열이 아닌 깨진 값도 받는다.
+static func is_obsidian_robe(armor: Dictionary) -> bool:
+	return str(_shared_catalog()._catalog_entry(armor).get("effect_id", "")) == OBSIDIAN_ROBE
+
+
 static func has_effect_for_unit(unit: CombatUnit, effect_id: String) -> bool:
 	return _shared_catalog().has_effect(unit, effect_id)
 
