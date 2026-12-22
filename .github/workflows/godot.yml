@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       game: ${{ steps.scope.outputs.game }}
+      export: ${{ steps.scope.outputs.export }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,8 +51,10 @@ jobs:
              [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] &&
              git show "$BASE_SHA:scripts/ci_scope.py" > "$RUNNER_TEMP/trusted-ci-scope.py"; then
             python3 "$RUNNER_TEMP/trusted-ci-scope.py"
+            # A base from before the export check does not answer for it, so run it.
+            grep -q '^export=' "$GITHUB_OUTPUT" || echo 'export=true' >> "$GITHUB_OUTPUT"
           else
-            echo 'game=true' >> "$GITHUB_OUTPUT"
+            printf 'game=true\nexport=true\n' >> "$GITHUB_OUTPUT"
             if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE_SHA" 2>/dev/null; then
               git diff --check --no-renames "$BASE_SHA" HEAD
             else
@@ -149,11 +152,37 @@ jobs:
             "${ENGINE_VERSION:-unknown}" "${CACHE_RESULT:-unknown}" "$cache_hit" \
             "${ARCHIVE_SOURCE:-unknown}" "${INSTALL_RESULT:-unknown}" >> "$GITHUB_STEP_SUMMARY"
 
+  # Builds what release.yml ships, so a setting that stops an export fails here and not on release day (#1123).
+  # The 1.2 GB templates are downloaded and checked each time: a cache per PR would push the small caches out.
+  export:
+    name: Windows and macOS export
+    needs: scope
+    if: needs.scope.outputs.export == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - name: Resolve pinned engine
+        id: engine
+        run: source scripts/godot_environment.sh
+      - name: Install pinned Godot
+        run: bash scripts/install_godot.sh
+      - name: Install pinned export templates
+        run: bash scripts/install_export_templates.sh
+      - name: Build and verify Windows and macOS exports
+        env:
+          GODOT: ${{ steps.engine.outputs.binary }}
+        run: python3 scripts/build_release.py --output "$RUNNER_TEMP/release" --version v0.0.0 --godot "$GODOT"
+
   # The one required check (repo-baseline contract). policy, scope and baseline must succeed before the gate script runs,
-  # so a broken ci_gate.py cannot pass them; the script then judges smoke against the selected scope.
+  # so a broken ci_gate.py cannot pass them; the script then judges smoke and export against the selected scope.
   ci:
     name: ci
-    needs: [policy, scope, baseline, smoke]
+    needs: [policy, scope, baseline, smoke, export]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -163,6 +192,8 @@ jobs:
       BASELINE_RESULT: ${{ needs.baseline.result }}
       GAME_REQUIRED: ${{ needs.scope.outputs.game }}
       SMOKE_RESULT: ${{ needs.smoke.result }}
+      EXPORT_REQUIRED: ${{ needs.scope.outputs.export }}
+      EXPORT_RESULT: ${{ needs.export.result }}
     steps:
       - name: policy, scope and baseline succeeded
         run: '[ "$POLICY_RESULT" = success ] && [ "$SCOPE_RESULT" = success ] && [ "$BASELINE_RESULT" = success ] || { echo "policy=$POLICY_RESULT scope=$SCOPE_RESULT baseline=$BASELINE_RESULT"; exit 1; }'
