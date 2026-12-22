@@ -306,8 +306,8 @@ func _test_crowded_feedback() -> void:
 	var archer: CombatUnit = units[1]
 	var attacker: CombatUnit = units[2]
 	# 위쪽 HUD와 떨어진 자리라 같은 대상의 팝업을 위로 쌓을 공간이 있다.
-	var cells: Array[Vector2i] = [Vector2i(7, 8), Vector2i(8, 7), Vector2i(8, 6), Vector2i(9, 7), Vector2i(7, 7),
-		Vector2i(8, 8), Vector2i(9, 6)]
+	var cells: Array[Vector2i] = [Vector2i(8, 9), Vector2i(9, 8), Vector2i(9, 7), Vector2i(10, 8), Vector2i(8, 8),
+		Vector2i(9, 9), Vector2i(10, 7)]
 	for index: int in range(cells.size()):
 		units[index].cell = cells[index]
 		units[index].reaction_left = 0
