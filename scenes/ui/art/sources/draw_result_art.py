@@ -24,6 +24,7 @@ from PIL import Image, ImageDraw  # noqa: E402
 SIZE = (128, 92)
 GLOW_SIZE = (256, 184)
 CENTER = (64, 46)
+# The canvas has an even size, so no pixel sits at the exact centre and the top level never appears: 6 visible steps.
 GLOW_LEVELS = 7
 # Unit palette indexes: (dark, mid, light) of each material.
 GOLD = (7, 8, 30)

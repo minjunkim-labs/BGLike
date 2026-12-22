@@ -15,7 +15,6 @@ RECORD = ROOT / "scenes/ui/art/sources/result_art_generation.json"
 UNIT_PALETTE = ROOT / "scenes/combat/art/sources/palettes/unit_palette.hex"
 OUTLINE = (9, 11, 14)
 OUTCOMES = ("victory", "defeat", "graduated")
-GLOW_LEVELS = 7
 # Two emblems must differ in at least this many shape pixels, so no pair is told apart by color alone.
 MIN_SHAPE_DIFFERENCE = 300
 
@@ -57,7 +56,7 @@ class ResultArtTest(unittest.TestCase):
         for name, (width, height, rows) in self.glows.items():
             seen = {pixel for row in rows for pixel in row if pixel[3]}
             self.assertEqual(len({pixel[:3] for pixel in seen}), 1, name)
-            self.assertLessEqual(len({pixel[3] for pixel in seen}), GLOW_LEVELS, name)
+            self.assertEqual(len({pixel[3] for pixel in seen}), self.record["spec"]["glow_steps"], name)
             self.assertTrue(all(row[0][3] == 0 and row[width - 1][3] == 0 for row in rows), name)
             self.assertGreater(rows[height // 2][width // 2][3], 0, name)
 

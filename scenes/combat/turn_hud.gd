@@ -1196,9 +1196,11 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false) -
 	var complete: bool = victory and graduated
 	var outcome: String = "graduated" if complete else "victory" if victory else "defeat"
 	result_label.text = tr("3막 졸업") if complete else tr("승리") if victory else tr("패배")
-	result_label.add_theme_color_override("font_color", RESULT_COLORS[outcome])
+	# 전투가 끝난 뒤 갱신마다 불리므로 같은 색이면 덮어쓰지 않는다(#836).
+	if result_label.get_theme_color("font_color") != RESULT_COLORS[outcome]:
+		result_label.add_theme_color_override("font_color", RESULT_COLORS[outcome])
 	($Result/Panel/Contents/Stage as Label).text = progress_label.text
-	($Result/Panel as PanelContainer).add_theme_stylebox_override("panel",
+	UiFrames.put($Result/Panel as PanelContainer, "panel",
 		UiFrames.box("accent_panel" if victory else "defeat_panel", RESULT_MARGIN.x, RESULT_MARGIN.y))
 	($Result/Emblem as TextureRect).texture = load(RESULT_ART % outcome) as Texture2D
 	($Result/Glow as TextureRect).texture = load(RESULT_ART % (outcome + "_glow")) as Texture2D

@@ -625,7 +625,8 @@ func _check_result_window(hud: Control) -> void:
 	var panel: PanelContainer = result.get_node("Panel")
 	var emblem: TextureRect = result.get_node("Emblem")
 	var button: Button = hud.get("restart_button")
-	var looks: Dictionary[String, bool] = {}
+	var emblems: Dictionary[String, bool] = {}
+	var colors: Dictionary[Color, bool] = {}
 	for outcome: Array in [["승리", true, false, "victory", "accent_panel"], ["패배", false, false, "defeat", "defeat_panel"],
 			["3막 졸업", true, true, "graduated", "accent_panel"]]:
 		hud.call("show_result", outcome[1], outcome[2])
@@ -635,7 +636,10 @@ func _check_result_window(hud: Control) -> void:
 			"결과 창 글자와 문장: %s" % outcome[0])
 		_check((panel.get_theme_stylebox("panel") as StyleBoxTexture).texture.resource_path.get_file() == outcome[4] + ".png",
 			"결과 창 테두리: %s" % outcome[0])
-		looks["%s %s" % [emblem.texture.resource_path, title.get_theme_color("font_color")]] = true
+		_check((result.get_node("Panel/Contents/Stage") as Label).text == (hud.get("progress_label") as Label).text
+			and not (hud.get("progress_label") as Label).text.is_empty(), "결과 창에 막과 스테이지 표시: %s" % outcome[0])
+		emblems[emblem.texture.resource_path] = true
+		colors[title.get_theme_color("font_color")] = true
 		for size: Vector2i in TEXT_WINDOWS:
 			root.size = size
 			await process_frame
@@ -647,7 +651,7 @@ func _check_result_window(hud: Control) -> void:
 				and is_equal_approx(frame.get_center().x, button.get_global_rect().get_center().x)
 				and art.end.y <= title.get_global_rect().position.y + 1.0 and frame.encloses(button.get_global_rect()),
 				"%s 결과 창 %s: 문장·버튼이 창 가운데에 있고 글자와 겹치지 않음" % [size, outcome[0]])
-	_check(looks.size() == 3, "세 결과의 문장과 글자 색이 모두 다름")
+	_check(emblems.size() == 3 and colors.size() == 3, "세 결과의 문장이 모두 다르고 글자 색도 모두 다름")
 	_check_font_audit(result, "결과 창")
 	_check(result.get_global_rect().encloses(hud.get_global_rect()) and result.get_index() == hud.get_child_count() - 1,
 		"어두운 막이 HUD 전체를 덮고 맨 위에 있음")
