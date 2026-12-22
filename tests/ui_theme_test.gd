@@ -347,7 +347,7 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		TranslationServer.set_locale(language)
 		select.open()
 		await process_frame
-		_check((select.heading.text == "Choose Your Party") == (language == "en_GB"), "파티 선택을 %s로 잼: %s" % [language, select.heading.text])
+		_check((select.heading.text == "Choose Characters") == (language == "en_GB"), "파티 선택을 %s로 잼: %s" % [language, select.heading.text])
 		for size: Vector2i in TEXT_WINDOWS:
 			root.size = size
 			for card: Button in select.cards:
