@@ -6,7 +6,8 @@ extends Node2D
 ## 움직임은 모두 `clock` 하나를 따르는 장식이고 입력을 받지 않는다.
 
 const SCENE_SCALE: float = 2.0
-const SIZE: Vector2 = Vector2(640, 216)
+## 그림이 덮는 범위. 하늘 그림 위쪽(음수 y)은 하늘의 맨 위 색 한 가지로 잇는다.
+const AREA: Rect2 = Rect2(0, -80, 640, 372)
 ## 화면 가운데에 놓는 장면의 점. 16:9 화면에는 가로 160~480, 세로 18~198이 보인다.
 const CENTER: Vector2 = Vector2(320, 108)
 const GROUND_TOP: float = 118.0
@@ -36,6 +37,7 @@ var heroes: Array[AnimatedSprite2D] = []
 ## 장면이 시작된 뒤의 시간(초). 모든 움직임이 이 값만 따른다.
 var clock: float = 0.0
 
+var _beat: float = -1.0
 var _clouds: Sprite2D
 var _flame: Sprite2D
 var _stars: Node2D
@@ -46,6 +48,8 @@ var _lit: Array[ShaderMaterial] = []
 
 func _ready() -> void:
 	scale = Vector2.ONE * SCENE_SCALE
+	_drawn(func(node: Node2D) -> void: node.draw_rect(Rect2(AREA.position, Vector2(AREA.size.x, -AREA.position.y)),
+		Color("0d0f14") * SKY_TINT))
 	_picture("sky", Vector2.ZERO).modulate = SKY_TINT
 	_stars = _drawn(_draw_stars)
 	_picture("moon", MOON - Vector2(15, 15))
@@ -88,19 +92,22 @@ func _center() -> void:
 
 func _show_clock() -> void:
 	_flame.frame = int(clock * FLAME_FPS) % FLAME_FRAMES
-	# 셋이 한 박자로 움직이지 않게 시작 자리를 어긋나게 한다.
+	# 전투 유닛처럼 엇박으로 숨 쉰다(#1042). 그림 한 장 시간의 1/3씩 어긋나 셋이 같은 순간에 바뀌지 않는다.
 	for index: int in range(heroes.size()):
-		heroes[index].frame = int(clock * IDLE_FPS + index * 0.33) % heroes[index].sprite_frames.get_frame_count("default")
-	_clouds.region_rect = Rect2(floorf(-clock * CLOUD_SPEED), 0, SIZE.x, _clouds.texture.get_height())
-	# 불빛도 도트처럼 초당 12번만 바뀐다.
+		heroes[index].frame = int(clock * IDLE_FPS + index / 3.0) % heroes[index].sprite_frames.get_frame_count("default")
+	_clouds.region_rect = Rect2(floorf(-clock * CLOUD_SPEED), 0, AREA.size.x, _clouds.texture.get_height())
+	_sparks.queue_redraw()
+	# 불빛과 별은 도트처럼 초당 12번만 바뀐다.
 	var beat: float = floorf(clock * 12.0) / 12.0
+	if beat == _beat:
+		return
+	_beat = beat
 	var energy: float = 1.0 + 0.03 * sin(beat * 4.1) + 0.02 * sin(beat * 7.3 + 1.0) + 0.01 * sin(beat * 13.0)
 	for lit: ShaderMaterial in _lit:
 		lit.set_shader_parameter("energy", energy)
 	for glow: Sprite2D in _glows:
 		glow.self_modulate.a = 1.0 + (energy - 1.0) * 3.0
 	_stars.queue_redraw()
-	_sparks.queue_redraw()
 
 
 func _picture(id: String, at: Vector2) -> Sprite2D:
@@ -195,12 +202,13 @@ func _shade() -> void:
 	gradient.colors = PackedColorArray([Color("0d0f14cc"), Color("0d0f1499"), Color("0d0f1400")])
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient = gradient
-	texture.width = 640
+	texture.width = int(AREA.size.x)
 	texture.height = 1
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = texture
 	sprite.centered = false
-	sprite.scale = Vector2(1, SIZE.y)
+	sprite.position = AREA.position
+	sprite.scale = Vector2(1, AREA.size.y)
 	add_child(sprite)
 
 

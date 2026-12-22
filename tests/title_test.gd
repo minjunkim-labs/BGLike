@@ -5,8 +5,8 @@ const WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vec
 ## 창별 논리 화면. headless 기본 창이 아니라 이 크기의 실제 창에서 배치를 본다 (#272).
 const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640, 360),
 	Vector2i(1920, 1080): Vector2(640, 360), Vector2i(1440, 900): Vector2(640, 400)}
-## ADR 0002의 레이아웃 자동 검사 창: 16:10 4배, 넓은 비율, 비정수 배율.
-const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]
+## ADR 0002의 레이아웃 자동 검사 창(16:10 4배, 넓은 비율, 비정수 배율)과 세로로 긴 창.
+const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768), Vector2i(1280, 1440)]
 ## 도움말에 적을 조작과 규칙. README·전투 기획서의 이름을 쓴다.
 const HELP_TOPICS: Array[String] = ["우클릭", "좌클릭", "숫자 키 1~9", "방향키", "D-pad", "Enter", "Tab",
 	"Space 누르고 있기", "Esc", "휠", "가운데 버튼 드래그", "WASD", "C:", "점프", "유리", "불리", "능력치 주사위와 AC", "건강", "반응", "기회 공격", "전사 스킬", "십자 베기", "강철 돌진", "성스러운 장막", "전투의 함성", "팔랑크스", "장난스러운 화살", "폭죽 화살", "은신", "효시", "산만함",
@@ -224,6 +224,16 @@ func _check_backdrop(title: TitleScreen) -> void:
 			if now[id] != before[id]:
 				moved[id] = true
 	backdrop.set_process(true)
+	var frames: Array[int] = [-1, -1, -1]
+	var together: int = 0
+	for step: int in range(60):
+		backdrop._process(1.0 / 60.0)
+		var changed: int = 0
+		for index: int in range(backdrop.heroes.size()):
+			changed += int(frames[index] >= 0 and backdrop.heroes[index].frame != frames[index])
+			frames[index] = backdrop.heroes[index].frame
+		together = maxi(together, changed)
+	_check(together == 1, "세 영웅의 대기 그림은 엇박으로 바뀜: 한 번에 %d명" % together)
 	_check(moved.size() == 4, "1초 안에 불꽃과 세 영웅의 그림이 바뀜: %s" % [moved.keys()])
 
 
@@ -239,7 +249,7 @@ func _check_backdrop_fits(title: TitleScreen, size: Vector2i, screen: Rect2) -> 
 	var backdrop: TitleBackdrop = title.get_child(0) as TitleBackdrop
 	if backdrop == null:
 		return
-	var scene: Rect2 = backdrop.get_global_transform() * Rect2(Vector2.ZERO, TitleBackdrop.SIZE)
+	var scene: Rect2 = backdrop.get_global_transform() * TitleBackdrop.AREA
 	_check(scene.encloses(screen), "%s: 배경이 화면을 모두 덮음: %s / %s" % [size, scene, screen])
 	for hero: AnimatedSprite2D in backdrop.heroes:
 		var image: Rect2 = Rect2(hero.sprite_frames.get_frame_texture("default", 0).get_image().get_used_rect())

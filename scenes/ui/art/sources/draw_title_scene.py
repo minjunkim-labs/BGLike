@@ -5,7 +5,7 @@ Usage: python3 scenes/ui/art/sources/draw_title_scene.py <output-directory>
 
 Writes sky.png, moon.png, clouds.png, land.png, ground.png, tent.png, log.png, pit_back.png, pit_front.png and flame.png.
 Heroes and trees are not drawn here: the title screen uses the combat sprites.
-The scene is 640x216 texels. The middle 320x180 is a 16:9 screen; the rest is for wider windows.
+The scene is 640x292 texels. A 16:9 screen shows 320x180 of it; the rest is for wider and taller windows.
 Every color is in the master palette except the two ember reds of the flame and log ends. Alpha is 0 or 255.
 Needs Pillow. The same command writes the same pixels.
 """
@@ -18,7 +18,8 @@ import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[4]
-WIDTH, HEIGHT = 640, 216
+WIDTH, HEIGHT = 640, 292
+NEAR = 216  # rows below this are only seen in windows taller than 16:10
 HORIZON = 118  # first ground row behind the camp
 FIRE = (372, 158)  # middle of the camp fire on the ground
 
@@ -215,8 +216,10 @@ def ground():
                 color = GRASS[0]
             put[x, y] = color if color[3] else GRASS[1]
     # Grass tufts and pebbles, thinner on the worn ground.
-    for _ in range(420):
-        x, y = rng.randrange(3, WIDTH - 3), rng.randrange(3, height - 2)
+    near = NEAR - HORIZON
+    for index in range(760):
+        low, high = (3, near - 2) if index < 420 else (near, height - 2)
+        x, y = rng.randrange(3, WIDTH - 3), rng.randrange(low, high)
         worn = math.hypot((x - FIRE[0]) / 92, (y + HORIZON - FIRE[1]) / 33)
         if worn < 0.95:
             if rng.random() < 0.35:
