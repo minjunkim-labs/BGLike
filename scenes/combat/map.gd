@@ -33,6 +33,7 @@ var _body_occluded: Dictionary[int, bool] = {}
 var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
+var _grass_fringes: Array[Node2D] = []
 ## 갈라진 칸의 구멍 그림. 갈라진 칸이 그대로면 갱신마다 다시 그리지 않는다.
 var _fissure_art: Dictionary[Vector2i, Texture2D] = {}
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
@@ -107,8 +108,15 @@ const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"cottage": 6.0,
 }
 const DEFAULT_ART_FOOT: float = 4.0
-## 바닥 아틀라스에서 물 그림이 시작하는 열. 물결 셰이더도 이 열부터 움직인다(#1048).
-const WATER_COLUMN: int = 6
+## 바닥 아틀라스에서 재질마다 그림이 시작하는 열(draw_terrain.py와 같다). 물결 셰이더도 WATER_COLUMN부터 움직인다(#1048).
+const GRASS_COLUMN: int = 0
+const PATH_COLUMN: int = 16
+const STONE_COLUMN: int = 20
+const WATER_COLUMN: int = 24
+const FLOOR_COLUMNS: int = 26
+## 벽 옆면을 어둡게 하는 정도: 빛을 받는 왼쪽 면과 그늘진 오른쪽 면.
+const SIDE_SHADE_LEFT: float = 0.20
+const SIDE_SHADE_RIGHT: float = 0.42
 ## 막별 나무 흔들림(#1048): 꼭대기가 움직이는 텍셀 수, 한 번 오가는 시간(초). 3막의 마른 나무는 덜, 더 느리게 흔들린다.
 const TREE_SWAY: Dictionary[int, Vector2] = {1: Vector2(2, 5), 2: Vector2(2, 5), 3: Vector2(1, 7)}
 static var _tree_materials: Dictionary[int, ShaderMaterial] = {}
@@ -158,10 +166,11 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	show_floor_loot({})
 	show_props([])
 	clear_cover_line()
-	for marker: Node2D in _blocked_markers + _height_edges:
+	for marker: Node2D in _blocked_markers + _height_edges + _grass_fringes:
 		marker.free()
 	_blocked_markers.clear()
 	_height_edges.clear()
+	_grass_fringes.clear()
 	tile_set = floors.duplicate(true) as TileSet
 	if act > 1:
 		var floor_source: TileSetAtlasSource = tile_set.get_source(0) as TileSetAtlasSource
@@ -175,16 +184,9 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 			var height: int = grid.height_at(cell)
 			if not sources.has(height):
 				sources[height] = _add_height_source(height)
-			var material: int = 0
-			if stage != null:
-				if stage.path_cells.has(cell):
-					material = 2
-				if stage.stone_cells.has(cell):
-					material = 4
-			if grid.water_cells.has(cell):
-				material = WATER_COLUMN
-			set_cell(cell, sources[height], Vector2i(material + (x + y) % 2, 0))
+			set_cell(cell, sources[height], Vector2i(ground_column(_material_of(cell, stage), cell), 0))
 	_show_height_edges()
+	_show_grass_fringes(stage)
 	var occupied: Array[Vector2i] = []
 	if stage != null:
 		for anchor: Vector2i in stage.scenery:
@@ -208,6 +210,33 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 			marker.set_meta("cell", cell)
 			add_child(marker)
 			_blocked_markers.append(marker)
+
+
+## 칸의 바닥 재질(그 재질이 시작하는 열). 겹치면 물 > 석재 > 길 순이다.
+func _material_of(cell: Vector2i, stage: CombatStage) -> int:
+	if grid.water_cells.has(cell):
+		return WATER_COLUMN
+	if stage != null and stage.stone_cells.has(cell):
+		return STONE_COLUMN
+	if stage != null and stage.path_cells.has(cell):
+		return PATH_COLUMN
+	return GRASS_COLUMN
+
+
+## 재질의 여러 그림 가운데 칸 자리로 정해지는 열. 저장하지 않아도 같은 칸은 늘 같은 그림이다.
+## 풀은 변마다 무늬가 둘이고(draw_terrain.py의 grass) 맞닿은 두 칸이 같은 변의 값을 읽어 무늬가 이어진다.
+static func ground_column(material: int, cell: Vector2i) -> int:
+	if material == GRASS_COLUMN:
+		return GRASS_COLUMN + _cell_bit(cell, 0) + 2 * _cell_bit(cell, 1) \
+			+ 4 * _cell_bit(cell + Vector2i.DOWN, 1) + 8 * _cell_bit(cell + Vector2i.RIGHT, 0)
+	var checker: int = posmod(cell.x + cell.y, 2)
+	return material + checker + (0 if material == WATER_COLUMN else 2 * _cell_bit(cell, 2))
+
+
+static func _cell_bit(cell: Vector2i, salt: int) -> int:
+	var n: int = (cell.x * 73856093) ^ (cell.y * 19349663) ^ (salt * 83492791)
+	n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
+	return ((n ^ (n >> 16)) >> 3) & 1
 
 
 static func _tree_material(act: int) -> ShaderMaterial:
@@ -867,8 +896,8 @@ func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
 			sprite.region_enabled = true
 			sprite.region_filter_clip_enabled = true
 			sprite.region_rect = CombatGroundArt.antlion_region(cell, center)
-			# 바닥 그림이므로 같은 칸의 높이 선·이동·사거리·위협 표시가 그 위에 보이게 맨 아래로 보낸다.
-			move_child(sprite.get_parent(), 0)
+			# 바닥 그림이므로 같은 칸의 높이 선·이동·사거리·위협 표시가 그 위에 보이게 맨 아래로 보낸다. 가장자리 풀만 덮는다.
+			move_child(sprite.get_parent(), _grass_fringes.size())
 
 
 ## 갈라진 대지 칸은 바닥 타일을 그대로 두고 그 위에 구멍을 그린다. 집중이 끝나면 표식만 사라진다.
@@ -1125,6 +1154,39 @@ func _show_height_edges() -> void:
 		_height_edges.append(marker)
 
 
+## 길·석재·물 칸의 가장자리에 옆 풀 칸의 풀을 조금 덮어 경계를 들쭉날쭉하게 한다. 높이가 같은 이웃만 잇는다.
+## 바닥에 붙은 그림이라 다른 표시보다 먼저(아래에) 그린다. 판정·좌표에는 쓰지 않는다.
+func _show_grass_fringes(stage: CombatStage) -> void:
+	var sheet: Texture2D = load(act_art_path("terrain/grass_fringe.png", art_act)) as Texture2D
+	for cell: Vector2i in get_used_cells():
+		if _material_of(cell, stage) == GRASS_COLUMN:
+			continue
+		for direction: Vector2i in CombatGrid.neighbors(Vector2i.ZERO):
+			var neighbor: Vector2i = cell + direction
+			if not grid.is_floor(neighbor) or _material_of(neighbor, stage) != GRASS_COLUMN \
+					or grid.height_at(neighbor) != grid.height_at(cell):
+				continue
+			var delta: Vector2 = map_to_local(neighbor) - map_to_local(cell)
+			var edge: int = (EDGE_FRONT if delta.y > 0 else 0) + (1 if delta.x > 0 else 0)
+			var marker: Node2D = Node2D.new()
+			marker.name = "GrassFringe"
+			marker.position = map_to_local(cell)
+			var sprite: Sprite2D = Sprite2D.new()
+			sprite.name = "Sprite"
+			sprite.texture = sheet
+			sprite.region_enabled = true
+			sprite.region_filter_clip_enabled = true
+			var size: Vector2 = tile_set.tile_size * 2
+			sprite.region_rect = Rect2(Vector2((_cell_bit(cell, 3) * 4 + edge) * size.x, 0), size)
+			sprite.scale = Vector2.ONE * 0.5
+			sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+			sprite.position = map_to_surface(cell) - marker.position
+			marker.add_child(sprite)
+			add_child(marker)
+			move_child(marker, 0)
+			_grass_fringes.append(marker)
+
+
 ## edges는 왼쪽 위·오른쪽 위·왼쪽 아래·오른쪽 아래 가장자리의 높이 차(-2..2)다.
 ## 바닥 원본과 같은 두 배 밀도 마름모에 그려 정수 배율과 sharp bilinear에서 도트 격자를 따른다.
 func _height_edge_texture(edges: Array[int]) -> Texture2D:
@@ -1160,13 +1222,14 @@ func _add_height_source(height: int) -> int:
 	var key: String = str(floor_texture.resource_path if floor_texture.resource_path else floor_texture.get_instance_id(),
 			wall_texture.resource_path, size, height)
 	if not _height_art.has(key):
-		_height_art[key] = _height_art_for(floor_texture, wall_texture, size, rise, foundation)
+		var lip_texture: Texture2D = load(act_art_path("terrain/grass_lip.png", art_act)) as Texture2D
+		_height_art[key] = _height_art_for(floor_texture, wall_texture, lip_texture, size, rise, foundation)
 	var art: Array = _height_art[key]
 	var source: TileSetAtlasSource = TileSetAtlasSource.new()
 	source.use_texture_padding = false
 	source.texture_region_size = Vector2i(size.x, art[2]) / 2
 	source.texture = art[1]
-	for index: int in range(8):
+	for index: int in range(FLOOR_COLUMNS):
 		source.create_tile(Vector2i(index, 0))
 		source.get_tile_data(Vector2i(index, 0), 0).material = art[0]
 		source.get_tile_data(Vector2i(index, 0), 0).texture_origin = Vector2i(0, roundi((rise - foundation) / 4.0))
@@ -1175,34 +1238,17 @@ func _add_height_source(height: int) -> int:
 
 
 ## 높이 하나의 벽 옆면을 칠한 그림에서 타일 재질과 축소 텍스처를 만든다. [재질, 텍스처, 그림 높이]를 돌려준다.
-static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, size: Vector2i, rise: int,
+static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, lip_texture: Texture2D, size: Vector2i, rise: int,
 		foundation: int) -> Array:
 	var floor_image: Image = floor_texture.get_image()
 	floor_image.convert(Image.FORMAT_RGBA8)
-	var wall: Image = wall_texture.get_image()
-	var image: Image = Image.create(size.x * 8, size.y + absi(rise) + foundation, false, Image.FORMAT_RGBA8)
-	for index: int in range(8):
-		var left: int = index * size.x
-		var center: Vector2 = Vector2(size.x / 2.0, size.y / 2.0 + maxi(-rise, 0))
-		var bottom: Vector2 = center + Vector2(0, rise + foundation)
-		for direction: int in [-1, 1]:
-			var side: PackedVector2Array = [
-				center + Vector2(direction * size.x / 2.0, 0), center + Vector2(0, size.y / 2.0),
-				bottom + Vector2(0, size.y / 2.0), bottom + Vector2(direction * size.x / 2.0, 0)]
-			for y: int in range(image.get_height()):
-				for x: int in range(size.x):
-					if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), side):
-						var color: Color = wall.get_pixel(x % wall.get_width(), y % wall.get_height())
-						var top: float = center.y + size.y / 2.0 - absf(x + 0.5 - center.x) * 0.5
-						var depth: int = maxi(0, int(y + 0.5 - top))
-						color = color.darkened((0.44 if direction > 0 else 0.22) + minf(depth * 0.003, 0.12))
-						if depth % (size.y / 2) == 0:
-							color = color.darkened(0.25)
-						# 맵 아래 기초면은 바깥 색으로 사라진다(#961). 안쪽 칸의 기초면은 앞 칸이 덮는다.
-						if foundation > 0 and depth >= rise:
-							color = color.lerp(OUTER_COLOR, float(depth - rise + 1) / foundation)
-						image.set_pixel(left + x, y, color)
-	image.blend_rect(floor_image, Rect2i(Vector2i.ZERO, Vector2i(size.x * 8, size.y)), Vector2i(0, maxi(-rise, 0)))
+	# 옆면은 재질과 상관없이 같으므로 한 번만 칠해 열마다 옮긴다. 풀 칸만 풀이 옆면 위로 늘어진다.
+	var bare: Image = _side_art(wall_texture.get_image(), null, size, rise, foundation)
+	var grassy: Image = _side_art(wall_texture.get_image(), lip_texture.get_image(), size, rise, foundation)
+	var image: Image = Image.create(size.x * FLOOR_COLUMNS, bare.get_height(), false, Image.FORMAT_RGBA8)
+	for index: int in range(FLOOR_COLUMNS):
+		image.blit_rect(grassy if index < PATH_COLUMN else bare, Rect2i(Vector2i.ZERO, bare.get_size()), Vector2i(index * size.x, 0))
+	image.blend_rect(floor_image, Rect2i(Vector2i.ZERO, Vector2i(size.x * FLOOR_COLUMNS, size.y)), Vector2i(0, maxi(-rise, 0)))
 	var detail: ShaderMaterial = ShaderMaterial.new()
 	detail.shader = preload("res://scenes/combat/art/terrain_detail.gdshader")
 	detail.set_shader_parameter("detail_texture", ImageTexture.create_from_image(image))
@@ -1211,6 +1257,32 @@ static func _height_art_for(floor_texture: Texture2D, wall_texture: Texture2D, s
 	var proxy: Image = image.duplicate()
 	proxy.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_NEAREST)
 	return [detail, ImageTexture.create_from_image(proxy), image.get_height()]
+
+
+## 칸 하나의 두 옆면. 벽 그림을 윗변에서 내려온 깊이로 읽어 돌 줄이 기운 윗변과 나란하다.
+static func _side_art(wall: Image, lip: Image, size: Vector2i, rise: int, foundation: int) -> Image:
+	var image: Image = Image.create(size.x, size.y + absi(rise) + foundation, false, Image.FORMAT_RGBA8)
+	var center: Vector2 = Vector2(size.x / 2.0, size.y / 2.0 + maxi(-rise, 0))
+	var bottom: Vector2 = center + Vector2(0, rise + foundation)
+	for direction: int in [-1, 1]:
+		var side: PackedVector2Array = [
+			center + Vector2(direction * size.x / 2.0, 0), center + Vector2(0, size.y / 2.0),
+			bottom + Vector2(0, size.y / 2.0), bottom + Vector2(direction * size.x / 2.0, 0)]
+		for y: int in range(image.get_height()):
+			for x: int in range(size.x):
+				if not Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), side):
+					continue
+				var top: float = center.y + size.y / 2.0 - absf(x + 0.5 - center.x) * 0.5
+				var depth: int = maxi(0, int(y + 0.5 - top))
+				var color: Color = wall.get_pixel(x % wall.get_width(), depth % wall.get_height())
+				color = color.darkened((SIDE_SHADE_RIGHT if direction > 0 else SIDE_SHADE_LEFT) + minf(depth * 0.003, 0.12))
+				if lip != null and depth < lip.get_height() and lip.get_pixel(x % lip.get_width(), depth).a > 0.0:
+					color = lip.get_pixel(x % lip.get_width(), depth).darkened(SIDE_SHADE_LEFT if direction > 0 else 0.0)
+				# 맵 아래 기초면은 바깥 색으로 사라진다(#961). 안쪽 칸의 기초면은 앞 칸이 덮는다.
+				if foundation > 0 and depth >= rise:
+					color = color.lerp(OUTER_COLOR, float(depth - rise + 1) / foundation)
+				image.set_pixel(x, y, color)
+	return image
 
 
 ## 경로를 칸마다 조각 하나로 바닥에 그린다. 조각은 그 칸 위치에 두어 유닛과 함께 y 정렬된다.

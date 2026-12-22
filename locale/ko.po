@@ -14,6 +14,7 @@
 # res://scenes/combat/dice.gd
 # res://scenes/combat/dice_roll.gd
 # res://scenes/combat/dice_roll_view.gd
+# res://scenes/combat/edge_marks.gd
 # res://scenes/combat/enemies.tscn
 # res://scenes/combat/enemy_ai.gd
 # res://scenes/combat/floor_loot.gd

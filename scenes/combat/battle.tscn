@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat/battle.gd" id="1_battle"]
 [ext_resource type="TileSet" path="res://scenes/combat/floor_tiles.tres" id="3_floor"]
@@ -23,6 +23,7 @@
 [ext_resource type="Shader" path="res://scenes/combat/art/vignette.gdshader" id="21_vignette"]
 [ext_resource type="Material" path="res://scenes/combat/art/pixel_art.tres" id="22_pixel_art"]
 [ext_resource type="Script" path="res://scenes/combat/backdrop.gd" id="22_backdrop"]
+[ext_resource type="Script" path="res://scenes/combat/edge_marks.gd" id="23_edge_marks"]
 
 [sub_resource type="Gradient" id="Gradient_order_fade"]
 colors = PackedColorArray(0.050980393, 0.05882353, 0.078431375, 1, 0.050980393, 0.05882353, 0.078431375, 0)
@@ -67,6 +68,18 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="EdgeMarks" type="Control" parent="UI"]
+material = ExtResource("22_pixel_art")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("20_theme")
+script = ExtResource("23_edge_marks")
 
 [node name="TurnHud" type="Control" parent="UI"]
 layout_mode = 3
