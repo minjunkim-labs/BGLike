@@ -113,7 +113,7 @@ static var TERMS: Dictionary[String, String] = {
 
 ## 접힌 설명의 소개 문장. 소개가 없는 동작(몬스터 전용)은 빈 글이다.
 static func intro(actor: CombatUnit, skill: String) -> String:
-	if skill == "attack" and actor != null:
+	if skill == "attack":
 		if actor.get_attack_range() > 1:
 			return RANGED_ATTACK_INTRO
 		if actor.is_summon():
@@ -125,7 +125,7 @@ static func intro(actor: CombatUnit, skill: String) -> String:
 static func rules(actor: CombatUnit, skill: String) -> PackedStringArray:
 	var text: String = CombatActionRules.PASSIVE_EFFECTS.get(skill, "")
 	if skill not in CombatActionRules.PASSIVES:
-		text = str(CombatActionRules.EFFECTS.get(skill, "")) if actor == null else CombatActionRules.effect(actor, skill)
+		text = CombatActionRules.effect(actor, skill)
 	return text.split("\n", false)
 
 

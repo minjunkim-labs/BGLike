@@ -1039,8 +1039,8 @@ func _test_damage_table() -> void:
 	var plain_details: String = CombatActionRules.details(archer, "opportunity")
 	CombatActionRules.DAMAGE_ABILITIES.erase("attack")
 	_check(override_ability == CombatUnit.Ability.STRENGTH and plain_ability == CombatUnit.Ability.FINESSE
-		and override_details.ends_with("\n피해: 명중 솜씨 d20-1 +2 → 피해 힘 d6+3 +2") and plain_details.ends_with("\n피해: 솜씨 d20-1 +2"),
-		"스킬이 피해 능력치를 따로 지정하면 호버에 명중과 피해 능력치를 함께 보임 " + override_details)
+		and "\n명중: 솜씨 d20-1 " in override_details and override_details.ends_with("\n피해: 힘 d6+3 +2") and plain_details.ends_with("\n피해: 솜씨 d20-1 +2"),
+		"스킬이 피해 능력치를 따로 지정하면 호버의 명중 줄과 피해 줄이 각자 제 능력치를 보임 " + override_details)
 
 ## 원거리 공격자는 인접 불리가 없게 세 칸 떨어뜨린다.
 func _preview_percent(attacker: CombatUnit, target: CombatUnit) -> float:

@@ -647,20 +647,14 @@ static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -
 		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]))
 
 
-## 피해 수치. 피해 능력치가 명중 능력치와 다르면 둘을 함께 보인다 (4-9).
+## 피해 수치. 명중 능력치는 명중 수치가 따로 보인다 (4-9).
 static func damage_value(actor: CombatUnit, action: String) -> String:
-	var hit: CombatUnit.Ability = hit_ability(actor, action)
-	var ability: CombatUnit.Ability = damage_ability(actor, action)
-	var bonus: String = "" if damage_bonus(actor, action) == 0 else "%+d" % damage_bonus(actor, action)
-	if ability == hit:
-		return CombatUnit.ability_text(actor, ability) + bonus
-	return TranslationServer.tr("명중 %s → 피해 %s%s") % [CombatUnit.ability_text(actor, hit),
-		CombatUnit.ability_text(actor, ability), bonus]
+	var bonus: int = damage_bonus(actor, action)
+	return CombatUnit.ability_text(actor, damage_ability(actor, action)) + ("" if bonus == 0 else "%+d" % bonus)
 
 
 static func counter_damage_text(actor: CombatUnit) -> String:
-	var bonus: int = damage_bonus(actor, "counter")
-	return CombatUnit.ability_text(actor, damage_ability(actor, "counter")) + ("" if bonus == 0 else "%+d" % bonus)
+	return damage_value(actor, "counter")
 
 
 static func firework_damage_text(actor: CombatUnit) -> String:

@@ -612,10 +612,6 @@ msgid "%s · 유리: %s · 불리: %s"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-msgid "명중 %s → 피해 %s%s"
-msgstr ""
-
-#: scenes/combat/action_rules.gd
 msgid "솜씨 d%d 두 번의 합%s"
 msgstr ""
 
@@ -2232,6 +2228,10 @@ msgstr ""
 msgid "지금 사용 불가: %s"
 msgstr ""
 
+#: scenes/combat/skill_card.gd
+msgid "막마다 차는 마법 슬롯을 1칸 씁니다."
+msgstr ""
+
 #: scenes/combat/skill_guide.gd
 msgid "가까운 적을 검으로 벱니다."
 msgstr ""
@@ -3400,7 +3400,7 @@ msgid "전투 시작 버튼: 전투 전에 지형과 적을 확인한 뒤 눌러
 msgstr ""
 
 #: scenes/help.tscn
-msgid "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
+msgid "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 설명은 F(우클릭, 컨트롤러는 Y·△)로 자세한 규칙을 펼치고 접습니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
 msgstr ""
 
 #: scenes/help.tscn

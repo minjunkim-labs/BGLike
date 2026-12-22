@@ -31,7 +31,7 @@ var _expanded: bool
 var _room: float
 
 
-## actor가 null이면(캐릭터 선택) 수치 없이 소개와 규칙만 보인다. reason은 지금 쓸 수 없는 이유다.
+## reason은 지금 쓸 수 없는 이유다.
 func _init(skill: String, actor: CombatUnit, expanded: bool, room: float, reason: String = "", units: Array[CombatUnit] = []) -> void:
 	_skill = skill
 	_actor = actor
@@ -131,23 +131,23 @@ func _build_cost(row: HBoxContainer) -> void:
 		row.add_child(_picture(load(CombatSkillGuide.FACT_ICONS["movement"]) as Texture2D, FACT_ICON_SIZE))
 		row.add_child(_label(movement, MOVEMENT_COLOR))
 	if not uses.is_empty():
-		var empty: bool = _actor != null and CombatActionRules.uses_left(_actor, _skill) == 0
+		var empty: bool = CombatActionRules.uses_left(_actor, _skill) == 0
 		var tone: Color = CombatActionRules.BAD_COLOR if empty else INTRO_COLOR
 		if _skill in CombatActionRules.SPELL_SLOT_ACTIONS and not empty:
 			tone = CombatTurnHud.SPELL_SLOT_COLOR
 		row.add_child(_label(" " + uses, tone))
 
 
-## 남은 횟수와 전체 횟수. actor가 없으면 전체 횟수만 적는다. 물약 개수는 칸의 숫자 배지가 보인다.
+## 남은 횟수와 전체 횟수. 물약 개수는 칸의 숫자 배지가 보인다.
 func _uses_text() -> String:
 	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
-		return "%s %s %s" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("마법 슬롯"), "1" if _actor == null
-			else "%d/%d" % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)]]
+		return "%s %s %s" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("마법 슬롯"),
+			"%d/%d" % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)]]
 	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
 	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
 		return ""
 	var total: int = CombatActionRules.USES_PER_COMBAT[_skill] if per_combat else CombatActionRules.USES_PER_ACT[_skill]
-	var amount: String = str(total) if _actor == null else "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), total]
+	var amount: String = "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), total]
 	return (tr("전투마다 %s") if per_combat else tr("막당 %s")) % amount
 
 
@@ -163,16 +163,13 @@ func _build_reason() -> void:
 	style.content_margin_top = 1.0
 	style.content_margin_bottom = 1.0
 	strip.add_theme_stylebox_override("panel", style)
-	strip.add_child(_paragraph(tr("지금 사용 불가: %s") % _reason, REASON_COLOR, _room - 10.0))
+	strip.add_child(_paragraph(tr("지금 사용 불가: %s") % _reason, REASON_COLOR, _room - 10.0, false))
 	add_child(strip)
 
 
-## 수치를 폭에 맞춰 여러 줄로 놓는다. 효과 모양이 있으면 오른쪽에 둔다. 수치가 없으면(캐릭터 선택) 아무것도 놓지 않는다.
+## 수치를 폭에 맞춰 여러 줄로 놓는다. 효과 모양이 있으면 오른쪽에 둔다. 수치가 없는 패시브는 아무것도 놓지 않는다.
 func _build_facts(shape: CombatSkillGuide.Shape) -> void:
-	var facts: Array[CombatSkillGuide.Fact] = []
-	if _actor != null or _is_passive():
-		facts = CombatSkillGuide.facts(_actor, _skill, _units)
-	facts = facts.filter(func(fact: CombatSkillGuide.Fact) -> bool: return not (fact.full if _expanded else fact.value).is_empty())
+	var facts: Array[CombatSkillGuide.Fact] = CombatSkillGuide.facts(_actor, _skill, _units).filter(func(fact: CombatSkillGuide.Fact) -> bool: return not (fact.full if _expanded else fact.value).is_empty())
 	if facts.is_empty():
 		return
 	var both: HBoxContainer = _row(6)
@@ -237,6 +234,8 @@ func _build_rules() -> void:
 		var cost: String = CombatActionRules.cost_text(_skill)
 		if not cost.is_empty():
 			rules.append(cost)
+		if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
+			rules.append(tr("막마다 차는 마법 슬롯을 1칸 씁니다."))
 	var list: VBoxContainer = VBoxContainer.new()
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	list.add_theme_constant_override("separation", 1)
@@ -249,7 +248,7 @@ func _build_rules() -> void:
 		row.add_child(dot)
 		row.add_child(_paragraph(rule, RULE_COLOR, _room - dot.get_combined_minimum_size().x - 3.0))
 	var seen: String = "\n".join(rules)
-	if _actor != null and not _is_passive():
+	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
 			seen += "\n" + fact.full
 	for term: String in CombatSkillGuide.terms_in(seen):
@@ -286,10 +285,10 @@ static func _picture(texture: Texture2D, side: float) -> TextureRect:
 	return picture
 
 
-## width에서 줄바꿈하는 글. 수치 가감 색(#457)과 능력치 아이콘·색(#824)을 입히고, 펼친 설명은 용어에 밑줄을 긋는다.
-func _paragraph(text: String, color: Color, width: float) -> RichTextLabel:
+## width에서 줄바꿈하는 글. 수치 가감 색(#457)과 능력치 아이콘·색(#824)을 입히고, 펼친 설명은 mark_terms가 참이면 용어에 밑줄을 긋는다.
+func _paragraph(text: String, color: Color, width: float, mark_terms: bool = true) -> RichTextLabel:
 	var painted: String = CombatUnit.decorate_abilities(CombatActionRules.colorize(text))
-	if _expanded:
+	if _expanded and mark_terms:
 		for term: String in CombatSkillGuide.TERMS:
 			painted = painted.replace(term, "[u][color=#%s]%s[/color][/u]" % [TERM_COLOR.to_html(false), term])
 	var label: RichTextLabel = RichTextLabel.new()
