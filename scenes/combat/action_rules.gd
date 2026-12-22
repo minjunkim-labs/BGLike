@@ -271,6 +271,11 @@ static func halved_damage(actor: CombatUnit, action: String, roll: int) -> int:
 	return maxi(1, ceili(roll / 2.0) + damage_bonus(actor, action))
 
 
+## 환경 오브젝트를 기본 공격으로 한 번 때린 피해: ÷2 동작(쐐기돌)은 halved_damage, 그 밖은 굴림값 + 피해 보정(최소 1).
+static func prop_damage(actor: CombatUnit, action: String, roll: int) -> int:
+	return halved_damage(actor, action, roll) if action in HALVED_DAMAGE_ACTIONS else maxi(1, roll + actor.get_damage_bonus())
+
+
 ## 아군 직업의 고유 동작과 패시브는 CombatUnitDefinitions의 class_actions가 정하고, 몬스터는 actions가 정한다.
 ## 공용 동작(점프·기회 공격)은 belongs_to가 정한다.
 ## 아군이 쓰지 않는 몬스터 동작. 풋내기 야만인의 숨 고르기와 풋내기 궁수의 물러서며 쏘기도 여기 있다.
@@ -372,6 +377,13 @@ static func damage_ability(actor: CombatUnit, action: String) -> CombatUnit.Abil
 static func save_dc(actor: CombatUnit, action: String) -> int:
 	return CombatChecks.save_dc(actor.get_ability_sides(CAST_ABILITIES[action]), actor.get_attack_bonus(),
 		DC_BONUSES.get(action, 0), actor.get_ability_modifier(CAST_ABILITIES[action]))
+
+
+## 유닛의 기본 공격 동작. 공용 공격을 대신하는 직업(마법사 쐐기돌)은 그 동작이다(#1002).
+static func basic_attack(actor: CombatUnit) -> String:
+	if actor == null:
+		return "attack"
+	return CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("basic_attack", "attack")
 
 
 static func belongs_to(actor: CombatUnit, action: String) -> bool:

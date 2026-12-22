@@ -71,6 +71,9 @@ func _run() -> void:
 	await _test_damage_formula()
 	await _test_adjacent_disadvantage()
 	_test_preview_note()
+	await _test_default_click_attack()
+	_test_default_click_limits()
+	_test_default_click_props()
 	await _test_target_limits()
 	await _test_props()
 	_test_no_opportunity_attack()
@@ -249,6 +252,95 @@ func _test_preview_note() -> void:
 		"겨눈 적의 명중률과 불리 요인을 확정 전에 보임: " + note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, target.cell)
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "keystone", "같은 칸 재클릭은 AIM 명령")
+
+
+## 기본 선택(동작을 고르지 않은 상태)에서 적을 두 번 누르면 쐐기돌을 쏜다(#1002).
+func _test_default_click_attack() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var target: CombatUnit = f.units[2]
+	var selection: CombatSelection = CombatSelection.new()
+	# 기본 선택으로 돌아오는 길마다 같은 기본값을 쓴다: 처음, 초기화, 이동 모드 조사, 필드 입력 취소, 실행 뒤.
+	var returns: Dictionary[String, Callable] = {
+		"처음": func() -> void: pass,
+		"초기화": func() -> void:
+			selection.choose_action(mage, f.actions, "rock_wall")
+			selection.reset(),
+		"이동 모드 조사": func() -> void:
+			selection.choose_move(mage, f.actions, Vector2i(2, 4))
+			selection.inspect(target),
+		"이동 모드 좌클릭": func() -> void:
+			selection.choose_move(mage, f.actions, Vector2i(2, 4))
+			selection.begin_field_input(true),
+		"필드 입력 취소": func() -> void:
+			selection.choose_unit(mage, f.actions, target)
+			selection.cancel_field_selection(),
+		"실행 뒤": func() -> void:
+			selection.choose_action(mage, f.actions, "keystone")
+			selection.finish_execution(),
+	}
+	for path: String in returns:
+		returns[path].call()
+		_check(selection.is_default_mode(), "%s: 기본 선택 상태" % path)
+		_check(selection.choose_unit(mage, f.actions, target).is_empty() and selection.preview_target == target
+			and selection.is_default_mode(), "%s: 적 첫 클릭은 대상 미리보기" % path)
+		var command: CombatSelection.Command = selection.choose_unit(mage, f.actions, target)
+		_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "keystone" and command.cell == target.cell,
+			"%s: 같은 적 재클릭은 그 칸에 쐐기돌" % path)
+	target.cell = Vector2i(4, 4)
+	selection.choose_unit(mage, f.actions, target)
+	var preview: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(preview.preview_target == target and preview.attack_preview.in_range
+		and is_equal_approx(preview.attack_preview.chance, f.actions.grid.attack_preview(mage, target, "keystone").chance)
+		and preview.attack_preview.mode == CombatChecks.RollMode.DISADVANTAGE,
+		"첫 클릭 미리보기는 쐐기돌의 명중률과 옆에 적 불리를 보임")
+	var shot: CombatSelection.Command = selection.choose_unit(mage, f.actions, target)
+	f.actions.dice = _dice([15, 12, 9], [20, 20, 20])
+	_check(await f.actions.execute_command(mage, shot) and mage.action_left == 0
+		and target.hit_points == target.get_max_hit_points() - 5, "명령을 실행하면 ⌈9 ÷ 2⌉ = 5 피해, 행동 1 소비")
+
+
+func _test_default_click_limits() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var near: CombatUnit = f.units[2]
+	var far: CombatUnit = f.units[3]
+	var selection: CombatSelection = CombatSelection.new()
+	_check(selection.choose_unit(mage, f.actions, f.units[1]).is_empty() and selection.preview_target == null,
+		"아군을 누르면 미리보기 대상이 없음")
+	far.cell = Vector2i(8, 4)
+	selection.choose_unit(mage, f.actions, far)
+	_check(selection.choose_unit(mage, f.actions, far).is_empty() and selection.preview_target == far,
+		"사거리 4 밖의 적은 다시 눌러도 확정하지 않음")
+	selection.choose_unit(mage, f.actions, near)
+	mage.action_left = 0
+	_check(selection.choose_unit(mage, f.actions, near).is_empty(), "행동이 없으면 다시 눌러도 확정하지 않음")
+	mage.action_left = 1
+	mage.concentration_turns = 1
+	_check(selection.choose_unit(mage, f.actions, near).is_empty(), "집중 중에는 다시 눌러도 확정하지 않음")
+	mage.concentration_turns = 0
+	# 이동 경로 미리보기는 도착 칸에서 쐐기돌이 닿는 적을 강조한다. (4,4)에서 (8,4)는 4칸이다.
+	selection.choose_move(mage, f.actions, Vector2i(4, 4))
+	_check(far in selection.build_preview(mage, f.actions, f.units).previewed_units, "도착 칸에서 닿게 되는 적을 강조")
+	selection.choose_move(mage, f.actions, Vector2i(3, 5))
+	_check(far not in selection.build_preview(mage, f.actions, f.units).previewed_units, "도착 칸에서도 닿지 않는 적은 강조하지 않음")
+
+
+func _test_default_click_props() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var crate: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
+	var selection: CombatSelection = CombatSelection.new()
+	_check(selection.choose_prop(mage, f.actions, crate).is_empty() and selection.preview_prop == crate, "상자 첫 클릭은 미리보기")
+	var note: String = selection.build_preview(mage, f.actions, f.units).target_note
+	_check("피해 1~10" in note, "상자 안내는 쐐기돌 피해 ⌈지능 d20 ÷ 2⌉ 범위: " + note)
+	var command: CombatSelection.Command = selection.choose_prop(mage, f.actions, crate)
+	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "keystone" and command.cell == crate.cell,
+		"같은 상자 재클릭은 그 칸에 쐐기돌")
+	var far: CombatGrid.Prop = f.actions.create_prop(Vector2i(8, 4), "crate")
+	selection.choose_prop(mage, f.actions, far)
+	_check(selection.choose_prop(mage, f.actions, far).is_empty(), "사거리 밖 상자는 다시 눌러도 확정하지 않음")
+	_check("사거리 또는 높이 조건을 확인" in selection.build_preview(mage, f.actions, f.units).target_note, "사거리 밖 상자는 이유를 안내")
 
 
 func _test_target_limits() -> void:
