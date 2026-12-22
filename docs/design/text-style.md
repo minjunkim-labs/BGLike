@@ -91,7 +91,7 @@
 | 큰 성공 / 간신히 성공 | Great Success / Narrow Success | 아깝게 실패 / 큰 실패 | Narrow Failure / Bad Failure |
 | 나무 상자 / 바위 | wooden crate / boulder | 위협 범위 | threat range |
 | 삐끗(장난스러운 화살) | Fizzle | 발수 | arrows |
-| 턴 묶음 | turn group | 명중 가산 | hit bonus (칸에는 `Hit +1`) |
+| 턴 묶음 | turn group | 명중 가산, 명중 보너스(전투의 함성) | hit bonus (칸에는 `Hit +1`) |
 | 방어 가산 / 피해 보정 | defense bonus / damage bonus | 가감 | modifier |
 | 부여 / 해제 / 만료 | added / removed / ended | 인접 | adjacent |
 

@@ -113,7 +113,7 @@
       "equip_requirements": {"finesse": 20, "agility": 12},
       "granted_action": "arrow_barrage",
       "choice_stats": {"barrage_cap": [[2, 3, 4], [2, 3, 4], [2, 3, 4]]},
-      "effect_description": "행동으로 모은 애기살을 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
+      "effect_description": "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
     },
     {
       "id": "wanderer_armor",

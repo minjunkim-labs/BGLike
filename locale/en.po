@@ -3912,7 +3912,7 @@ msgid "오죽 통아 각궁"
 msgstr "Black Bamboo Horn Bow"
 
 #: scenes/combat/item_data.json
-msgid "행동으로 모은 애기살을 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
+msgid "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
 msgstr "As an action, fire up to %d stored baby arrows at one target. If the target goes down, the remaining arrows are lost. Once per act."
 
 #: scenes/combat/item_data.json
