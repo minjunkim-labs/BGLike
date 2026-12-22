@@ -189,6 +189,12 @@ func initialize(combat_units: Array[CombatUnit], combat_turns: CombatTurns) -> v
 	dice.randomize()
 
 
+## 전투 시작 버튼을 누른 순간의 장비 효과. 첫 턴 묶음이 움직이기 전에 한 번만 부르고, 이어하기에서는 부르지 않는다.
+func apply_battle_start_effects() -> void:
+	for unit: CombatUnit in units:
+		status_clock.apply_obsidian_robe(unit)
+
+
 ## 이어하기용 상자·바위·바위벽, 장판, 난수 상태. 유닛은 전투 유닛 목록의 번호로 적는다.
 ## 오브젝트는 세운 순서대로 [종류, 칸, 내구도]이고, 바위벽은 시전자 번호를 넷째 값으로 더한다(가장 오래된 벽 규칙).
 func save_state() -> Dictionary:
@@ -288,6 +294,8 @@ func rock_collision_note(roll: CombatProps.RockRoll, target: CombatUnit) -> Stri
 func _on_resolution_incapacitated(target: CombatUnit) -> void:
 	status_clock.on_incapacitated(target)
 	grounds.on_caster_incapacitated(target)
+	if is_victory():
+		status_clock.clear_lasting_shields()
 
 
 func apply_status(source: CombatUnit, target: CombatUnit, kind: String,

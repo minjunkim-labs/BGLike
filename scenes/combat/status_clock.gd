@@ -491,6 +491,26 @@ func apply_holy_veil(actor: CombatUnit) -> void:
 	_resolution.feedback.emit(actor, tr("방어막 %d") % actor.shield_points)
 
 
+## 흑요석 로브(유니크 아이템 3-6): 전투가 시작될 때 착용자가 지능 주사위를 한 번 굴려 눈만큼 방어막을 얻는다.
+## 판정이 아니라 레벨·가감·절대면을 적용하지 않는다. 기간이 없어 shield_turns는 0이다.
+func apply_obsidian_robe(unit: CombatUnit) -> void:
+	if unit.hit_points <= 0 or not _resolution.loot.has_effect(unit, CombatLoot.OBSIDIAN_ROBE):
+		return
+	var sides: int = unit.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
+	var rolled: int = _resolution.dice.roll(sides)
+	unit.shield_points = rolled
+	unit.shield_turns = 0
+	_resolution.logged.emit(tr("흑요석 로브: 방어막 d%d [%d] → +%d") % [sides, rolled, rolled])
+	_resolution.feedback.emit(unit, tr("방어막 %d") % rolled)
+
+
+## 전투가 끝나면 기간 없는 방어막(흑요석 로브)이 사라진다. 정비에서 로브를 벗어도 남지 않는다.
+func clear_lasting_shields() -> void:
+	for unit: CombatUnit in _resolution.units:
+		if unit.shield_turns == 0:
+			unit.shield_points = 0
+
+
 func apply_battle_cry(actor: CombatUnit) -> void:
 	var will_sides: int = actor.get_ability_sides(CombatUnit.Ability.WILL)
 	var bonus: int = CombatChecks.damage_roll(will_sides, _resolution.dice, actor.get_ability_modifier(CombatUnit.Ability.WILL))
@@ -677,6 +697,10 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 			if nolbu_shield
 			else TranslationServer.tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 모두 흡수하거나 %d턴이 지나면 사라집니다.")
 		) % [unit.shield_points, unit.shield_turns, unit.shield_points, unit.shield_turns]
+		if unit.shield_turns == 0:
+			shield_label = TranslationServer.tr("방어막 %d") % unit.shield_points
+			shield_tip = TranslationServer.tr("방어막 %d\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 모두 흡수하거나 전투가 끝나면 사라집니다.") % [
+				unit.shield_points, unit.shield_points]
 		entries.append({
 			"id": "shield",
 			"label": shield_label,

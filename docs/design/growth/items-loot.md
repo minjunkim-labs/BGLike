@@ -169,7 +169,7 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 
 | 항목 | 확정값 |
 |---|---|
-| 종류와 이름 | 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병) + 전사 유니크 3종(놀부네 곳간, 명예 회복, 고사리 갑주, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)) + 궁수 유니크 3종(바람 활, 오죽 통아 각궁, 유유자적, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) + 공용 유니크 1종(아홉 번째 목숨, [#848](https://github.com/minjunkim-labs/BGLike/issues/848)) |
+| 종류와 이름 | 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병) + 전사 유니크 3종(놀부네 곳간, 명예 회복, 고사리 갑주, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)) + 궁수 유니크 3종(바람 활, 오죽 통아 각궁, 유유자적, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) + 마법사 유니크 2종(지하수의 인도자, 흑요석 로브, [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)) + 공용 유니크 1종(아홉 번째 목숨, [#848](https://github.com/minjunkim-labs/BGLike/issues/848)) |
 | 무기 명중 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~6 (2026-12-01 개정, 일반·유니크 무기 공통, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 반영) |
 | 무기 피해 | 1막 +1~3, 2막 +4~6, 3막 +7~9 (2026-12-01 개정, 일반·유니크 무기 공통, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 반영) |
 | 방어구 방어 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~7 |

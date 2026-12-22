@@ -1,6 +1,6 @@
 """Draw the item icons with the shared icon kit (#1010). Requires Pillow; no generative model and no input image.
 
-Common items (sword, bow, armor, potion, oil bottle) and the 8 unique item icons on a 48px canvas, plus the potion
+Common items (sword, bow, armor, potion, oil bottle) and the 10 unique item icons on a 48px canvas, plus the potion
 and oil bottle counters on a 32px canvas for the 16 logical px slots (#577), drawn for that size, not shrunk.
 Style rules live in icon_style.py; directions for the uniques come from docs/design/growth/unique-items.md.
 """
@@ -378,6 +378,89 @@ def ninth_life_used():
     S.rim({16: (15, 5), 15: (2, 16)})  # grey has no rim in the kit; faded leather still needs its edges
 
 
+def groundwater_guide():
+    """Mage's staff on the diagonal: earthy root wood, a groundwater orb in the crook, a stream winding down the shaft."""
+    shaft = [(7, 41), (15, 33), (22, 26), (29, 18)]
+    S._band(shaft, 7, 0)
+    # Crook: the root forks at the top and closes round the orb.
+    arc(0, (21, 3, 44, 26), 100, 400, 7)
+    S._band(shaft, 5, 12)
+    arc(12, (22, 4, 43, 25), 104, 396, 5)
+    S._band(shaft, 3, 13)
+    arc(13, (23, 5, 42, 24), 108, 392, 3)
+    S._band([(6, 39), (14, 31), (21, 24)], 1, 14)
+    arc(14, (23, 5, 42, 24), 150, 300, 1)
+    # Orb of groundwater, lit upper left.
+    layers([0, 17, 25], (26, 8, 39, 21))
+    oval(26, 28, 10, 35, 17)
+    oval(31, 29, 11, 32, 14)
+    point(6, 30, 12)
+    # The stream leaves the orb, crosses the shaft twice and drips from the end.
+    stream = [(32, 20), (33, 26), (29, 30), (22, 29), (17, 30), (17, 35), (21, 39), (19, 43)]
+    S._band(stream, 6, 0)
+    S._band(stream, 4, 25)
+    S._band(stream, 2, 26)
+    for x, y in ((32, 24), (26, 29), (17, 32), (20, 39)):
+        point(31, x, y)
+        point(31, x + 1, y)
+    # Shaft passes over the stream once, so it reads as wound round the wood.
+    S._band([(20, 28), (24, 24)], 5, 0)
+    S._band([(20, 28), (24, 24)], 3, 13)
+    line(14, 19, 27, 23, 23)
+    for x, y in ((30, 40), (36, 33)):
+        poly(0, x, y - 4, x + 3, y, x, y + 3, x - 3, y)
+        poly(26, x, y - 2, x + 2, y, x, y + 2, x - 2, y)
+        point(31, x - 1, y)
+
+
+def obsidian_robe():
+    """Small hooded mage robe of volcanic glass: near-black facets with sharp pale edges, tan hood lining, amber clasp."""
+    # Sleeves behind the body.
+    for s in (-1, 1):
+        def x(v):
+            return 24 + s * v
+        poly(0, x(6), 15, x(13), 18, x(20), 33, x(15), 37, x(7), 30)
+        poly(1, x(7), 17, x(12), 19, x(18), 32, x(15), 35, x(8), 28)
+        poly(23, x(11), 19, x(12), 19, x(18), 31, x(16), 32)
+        poly(12, x(19), 32, x(15), 36, x(13), 34, x(17), 30)
+        line(14, x(18), 31, x(14), 34)
+    # Body: flared skirt cut into facets.
+    poly(0, 16, 15, 32, 15, 36, 43, 24, 45, 12, 43)
+    poly(1, 17, 16, 31, 16, 35, 42, 24, 44, 13, 42)
+    poly(2, 17, 17, 23, 18, 20, 30, 14, 41)
+    poly(1, 23, 18, 23, 43, 18, 42, 20, 30)
+    poly(23, 25, 24, 30, 30, 28, 42, 25, 43)
+    poly(24, 18, 19, 21, 19, 18, 29)
+    line(5, 17, 19, 14, 39)
+    line(6, 21, 20, 19, 28)
+    line(24, 30, 31, 28, 41)
+    line(5, 33, 33, 34, 40)
+    line(0, 24, 18, 24, 43)
+    # Hood with a tan lining, open and empty.
+    poly(0, 24, 2, 33, 8, 35, 17, 29, 21, 19, 21, 13, 17, 15, 8)
+    poly(2, 24, 3, 32, 9, 34, 16, 29, 20, 19, 20, 14, 16, 16, 9)
+    poly(1, 27, 5, 32, 9, 34, 16, 29, 20, 28, 12)
+    poly(23, 23, 4, 17, 9, 15, 15, 18, 13, 20, 8)
+    line(24, 30, 7, 33, 15)
+    line(6, 22, 5, 18, 9)
+    oval(0, 17, 8, 31, 21)
+    oval(13, 18, 9, 30, 20)
+    line(27, 19, 12, 21, 10)
+    oval(0, 20, 11, 28, 20)
+    # Shoulder shards.
+    for s in (-1, 1):
+        def x(v):
+            return 24 + s * v
+        poly(0, x(8), 21, x(12), 11, x(17), 20, x(14), 25)
+        poly(2 if s < 0 else 1, x(9), 21, x(12), 13, x(16), 20, x(13), 23)
+        line(5 if s < 0 else 24, x(12), 13, x(9), 20)
+    # Belt with an amber clasp.
+    poly(0, 15, 28, 33, 28, 34, 33, 14, 33)
+    poly(13, 16, 29, 32, 29, 33, 32, 15, 32)
+    line(14, 16, 29, 22, 29)
+    gem(24, 30, 3)
+
+
 def shift(dx=2, dy=2):
     """Move the picture; the kit bow geometry sits 1px from the top-left edge, short of the 2px margin."""
     S.restore(ImageChops.offset(S.im, dx, dy))
@@ -449,6 +532,8 @@ ICONS = {
     "wanderer_armor": (SIZE, wanderer_armor, True),
     "ninth_life": (SIZE, ninth_life, True),
     "ninth_life_used": (SIZE, ninth_life_used, True),
+    "groundwater_guide": (SIZE, groundwater_guide, False),
+    "obsidian_robe": (SIZE, obsidian_robe, False),
     "potion_pip": (PIP_SIZE, potion_pip, False),
     "oil_bottle_pip": (PIP_SIZE, oil_bottle_pip, False),
 }

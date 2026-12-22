@@ -283,6 +283,7 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
+## 장비가 없는 기본 칸 수다. 장비를 더한 최대치는 max_spell_slots()다.
 const SPELL_SLOTS: int = 3
 const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure", "rock_sled"]
 ## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
@@ -475,10 +476,15 @@ static func spend_use(actor: CombatUnit, action: String) -> void:
 		actor.set(USE_COUNTERS[action], uses_left(actor, action) - 1)
 
 
+## 막당 마법 슬롯 최대치. 지하수의 인도자를 끼면 한 칸 는다(유니크 아이템 3-5).
+static func max_spell_slots(unit: CombatUnit) -> int:
+	return SPELL_SLOTS + (CombatLoot.spell_slot_bonus(unit.weapon) if unit.is_ally else 0)
+
+
 static func restore_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_ACT:
 		unit.set(USE_COUNTERS[action], USES_PER_ACT[action])
-	unit.spell_slots = SPELL_SLOTS
+	unit.refill_spell_slots()
 
 
 static func restore_combat_uses(unit: CombatUnit) -> void:
@@ -502,7 +508,7 @@ static func cost_text(action: String) -> String:
 ## 막당 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다.
 static func act_uses_text(actor: CombatUnit, action: String) -> String:
 	if action in SPELL_SLOT_ACTIONS:
-		return TranslationServer.tr("마법 슬롯 1 · 막당 %d칸 · %d칸 남음") % [SPELL_SLOTS, actor.spell_slots]
+		return TranslationServer.tr("마법 슬롯 1 · 막당 %d칸 · %d칸 남음") % [max_spell_slots(actor), actor.spell_slots]
 	if action not in ["firework_arrow", "arrow_barrage"]:
 		return ""
 	return TranslationServer.tr("막당 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]
