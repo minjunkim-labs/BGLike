@@ -16,6 +16,8 @@ var _threat_pool: Dictionary[Vector2i, Polygon2D] = {}
 var _blocked_markers: Array[Node2D] = []
 ## `fade_in_front_of`가 비쳐 보이게 한 장식과 그 전 투명도.
 var _faded: Array[Array] = []
+## 솟는 중인 바위벽이 아직 땅에 묻힌 깊이(그림 px).
+var _prop_sinks: Dictionary[CombatGrid.Prop, float] = {}
 var _ground_markers: Array[Node2D] = []
 var _prop_markers: Array[Node2D] = []
 var _loot_markers: Array[Node2D] = []
@@ -46,6 +48,14 @@ const ROCK_TILT_TIME: float = 0.07
 const ROCK_SHAKE_TIME: float = 0.035
 ## 유닛이나 눌러야 할 칸을 가리는 장식의 투명도.
 const OCCLUDER_ALPHA: float = 0.32
+## 바위벽은 칸을 꽉 막는 기둥이라, 뒤 유닛이 비칠 때도 막힌 칸으로 읽히게 덜 흐리게 한다.
+const WALL_OCCLUDER_ALPHA: float = 0.6
+## 바위벽이 땅에서 솟는 시간(초)과 처음에 묻힌 깊이(그림 px).
+const WALL_RISE_TIME: float = 0.28
+const WALL_RISE_DEPTH: float = 44.0
+## 바위벽 연출은 96×96 그림이고 칸 표면 중앙이 (48, 68)이다. 그림은 draw_rock_wall_effects.py가 찍는다.
+const WALL_EFFECT_OFFSET: Vector2 = Vector2(48, 48) - Vector2(48, 68)
+const WALL_RISE_SHADER: Shader = preload("res://scenes/combat/art/rock_wall_rise.gdshader")
 ## 맵 바깥 색(project.godot default_clear_color, #961).
 const OUTER_COLOR: Color = Color("0d0f14")
 ## 발밑 칸 표시의 색·채움 알파와 나타남의 기본 시간(초). 시간은 쓸 때 전체 속도 계수로 늘린다(#516 1절).
@@ -84,6 +94,7 @@ const OPPORTUNITY_WARNING_MARK: Color = Color("ffd29d")
 const ART_FOOT_OFFSETS: Dictionary[String, float] = {
 	"crate": 4.0,
 	"rock": 4.0,
+	"rock_wall": 8.0,
 	"ruin_wall": 4.0,
 	"tree": 4.0,
 	"cottage": 6.0,
@@ -315,7 +326,7 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 				continue
 			var foot: Vector2 = to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
 			if _art_contains(marker, foot) or _art_contains(marker, foot + Vector2(0, -10)):
-				marker.modulate.a = OCCLUDER_ALPHA
+				marker.modulate.a = _occluder_alpha(marker)
 				break
 
 
@@ -325,7 +336,13 @@ func fade_in_front_of(cell: Vector2i) -> void:
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		if marker.position.y > map_to_local(cell).y and _art_contains(marker, map_to_surface(cell)):
 			_faded.append([marker, marker.modulate.a])
-			marker.modulate.a = OCCLUDER_ALPHA
+			marker.modulate.a = _occluder_alpha(marker)
+
+
+func _occluder_alpha(marker: Node2D) -> float:
+	# 나무·집 같은 고정 장식에는 prop이 없다.
+	var wall: bool = marker.has_meta("prop") and (marker.get_meta("prop") as CombatGrid.Prop).kind == "rock_wall"
+	return WALL_OCCLUDER_ALPHA if wall else OCCLUDER_ALPHA
 
 
 func restore_faded() -> void:
@@ -398,23 +415,64 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 	marker.free()
 
 
+## 바위벽이 땅에서 솟는 연출(표시용). 판정과 입력은 세운 순간부터 완성된 벽을 쓴다.
+## 표시는 바뀔 때마다 새로 만들어지므로 묻힌 깊이를 prop에 적어 두고 새 표시에도 입힌다.
+func raise_prop(prop: CombatGrid.Prop) -> void:
+	_play_prop_effect(prop.cell, "wall_rise", WALL_EFFECT_OFFSET)
+	_set_prop_sink(WALL_RISE_DEPTH, prop)
+	var tween: Tween = create_tween()
+	tween.tween_method(_set_prop_sink.bind(prop), WALL_RISE_DEPTH, 0.0, CombatPresentation.duration(WALL_RISE_TIME)
+		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _set_prop_sink(sink: float, prop: CombatGrid.Prop) -> void:
+	if sink > 0.0:
+		_prop_sinks[prop] = sink
+	else:
+		_prop_sinks.erase(prop)
+	var marker: Node2D = prop_marker(prop)
+	if marker != null:
+		_apply_prop_sink(marker, prop)
+
+
+func _apply_prop_sink(marker: Node2D, prop: CombatGrid.Prop) -> void:
+	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+	if not _prop_sinks.has(prop):
+		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
+		return
+	var material: ShaderMaterial = sprite.material as ShaderMaterial
+	if material.shader != WALL_RISE_SHADER:
+		material = ShaderMaterial.new()
+		material.shader = WALL_RISE_SHADER
+		sprite.material = material
+	material.set_shader_parameter("sink", roundf(_prop_sinks[prop]))
+
+
 func prop_impact(cell: Vector2i, broken: bool) -> void:
-	var effect: Node2D = Node2D.new()
-	effect.position = map_to_local(cell)
-	effect.z_index = 2
-	var center: Vector2 = map_to_surface(cell) - effect.position
 	# 상자는 나무, 바위·바위벽은 돌 파편(#1047). 부서진 오브젝트도 표시는 아직 남아 있어 종류를 읽는다.
 	var kind: String = "rock"
 	for marker: Node2D in _prop_markers:
 		var prop: CombatGrid.Prop = marker.get_meta("prop", null) as CombatGrid.Prop
 		if prop != null and prop.cell == cell:
 			kind = prop.kind
-	var folder: String = "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"]
+	if kind == "rock_wall" and broken:
+		_play_prop_effect(cell, "wall_break", WALL_EFFECT_OFFSET)
+		return
+	_play_prop_effect(cell, "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"],
+		CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR)
+
+
+## 칸 표면 중앙에서 효과를 한 번 재생한다. offset은 칸 표면 기준점에서 그림 중심까지(그림 px)다.
+func _play_prop_effect(cell: Vector2i, folder: String, offset: Vector2) -> void:
+	var effect: Node2D = Node2D.new()
+	effect.position = map_to_local(cell)
+	effect.z_index = 2
+	var center: Vector2 = map_to_surface(cell) - effect.position
 	var debris: AnimatedSprite2D = AnimatedSprite2D.new()
 	debris.sprite_frames = CombatHitEffects.effect_frames(folder)
 	debris.material = CombatHitEffects.PIXEL_ART
 	debris.scale = Vector2.ONE * CombatHitEffects.EFFECT_SCALE
-	debris.position = center + (CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR) * CombatHitEffects.EFFECT_SCALE
+	debris.position = center + offset * CombatHitEffects.EFFECT_SCALE
 	effect.add_child(debris)
 	add_child(effect)
 	_prop_effects.append(effect)
@@ -843,6 +901,8 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
 		add_child(marker)
 		_prop_markers.append(marker)
+		if _prop_sinks.has(prop):
+			_apply_prop_sink(marker, prop)
 		if prop == _animating_prop:
 			marker.hide()
 

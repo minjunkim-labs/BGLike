@@ -23,7 +23,8 @@ const STATUS_FRAME_COUNTS: Dictionary = {"stun": 4, "burn": 8, "poison": 8, "fal
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
 const DOWN_FRAME_COUNTS: Dictionary = {"down": 8}
 ## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가 찍는다.
-const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break": 8, "stone_chip": 8, "stone_break": 8}
+const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break": 8, "stone_chip": 8, "stone_break": 8,
+	"wall_rise": 8, "wall_break": 8}
 ## 파편 그림 안에서 칸 표면 기준점(그림 px). 파편은 표면 중앙에서 튀어 오른다(CombatMap.prop_impact).
 const IMPACT_SURFACE_ANCHOR: Vector2 = Vector2(32, 48)
 ## #1045: 화상·독·넘어짐·점화·쓰러짐 폭발은 효과만 더 빠른 프레임(24fps)으로 돈다. 유닛 그림은 12fps 그대로다.

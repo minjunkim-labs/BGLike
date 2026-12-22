@@ -52,6 +52,8 @@ signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
 ## 환경 오브젝트(나무 상자·바위)에 타격·이동·파괴 충격이 발생했다. 표시용이다.
 signal prop_impacted(cell: Vector2i, broken: bool)
+## 바위벽이 땅에서 솟았다. 표시용이다.
+signal prop_raised(prop: CombatGrid.Prop)
 ## 갈라진 대지가 열리거나(opened) 닫혔다(표시용). cells는 바뀐 칸이다.
 signal fissure_shifted(cells: Array[Vector2i], opened: bool)
 signal reaction_requested(kind: String, prompt: String)
@@ -162,6 +164,7 @@ func _init() -> void:
 	resolution.status_ticked.connect(status_ticked.emit)
 	resolution.oil_ignited.connect(oil_ignited.emit)
 	resolution.prop_impacted.connect(prop_impacted.emit)
+	resolution.prop_raised.connect(prop_raised.emit)
 	resolution.fissure_shifted.connect(fissure_shifted.emit)
 	resolution.on_incapacitated = _on_resolution_incapacitated
 	resolution.on_revived = status_clock.on_revived
