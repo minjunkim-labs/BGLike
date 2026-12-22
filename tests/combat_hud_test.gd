@@ -688,6 +688,12 @@ func _test_threat_behind_height() -> void:
 		map.show_threat([Vector2i(0, 1), Vector2i(0, 2)])
 		_check((map._threat_overlays[0].border & 1) == 1 and (map._threat_overlays[1].border & 1) == drop - 1,
 			"뒤 칸이 %d단 낮을 때 뒤쪽 선" % drop)
+		# 범위 밖의 높은 땅이 앞을 막으면 낮은 칸의 선이 가리므로 높은 땅의 모서리에 긋는다.
+		map.show_threat([Vector2i(0, 0), Vector2i(0, 1)])
+		_check((map._threat_overlays[1].border & 4) == 0 and map._threat_gaps.size() == 1
+			and map._threat_gaps[0].position == map.map_to_local(Vector2i(0, 2)) and map._threat_gaps[0].ledge == 1
+			and map._threat_gaps[0].border == 0 and is_zero_approx(map._threat_gaps[0].color.a),
+			"앞을 막은 %d단 높은 땅의 모서리에 선" % drop)
 		map.free()
 
 
@@ -1881,14 +1887,6 @@ func _test_hit_sound_mix() -> void:
 		"연속 타격의 실제 믹서 출력은 무음·클리핑이 없음")
 	_check(not sound.playing, "연속 타격음은 반복 없이 종료")
 	AudioServer.remove_bus_effect(0, effect_index)
-
-
-func _feedback_texts(unit: CombatUnit) -> Array[String]:
-	var texts: Array[String] = []
-	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
-		if child.get_meta("feedback_unit", 0) == unit.get_instance_id():
-			texts.append("%s %s" % [child.get_meta("feedback_icon", ""), child.text])
-	return texts
 
 
 func _has_feedback(unit: CombatUnit, text: String) -> bool:

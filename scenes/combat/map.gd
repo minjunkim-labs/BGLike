@@ -11,7 +11,7 @@ var _prop_effects: Array[Node2D] = []
 var grid: CombatGrid
 var _overlays: Array[Node2D] = []
 var _threat_overlays: Array[ThreatCell] = []
-## 범위에 둘러싸여 둘레를 함께 그리는 설 수 없는 칸(집·벽·낭떠러지). 면은 없다.
+## 면 없이 둘레만 그리는 범위 밖 칸: 둘러싸인 집·벽·낭떠러지, 범위 앞을 막은 높은 땅.
 var _threat_gaps: Array[ThreatCell] = []
 ## 칸별 위협 면. 다시 만들지 않고 보이기와 둘레만 바꾼다. _threat_overlays에는 그중 보이는 것만 담는다(#840).
 var _threat_pool: Dictionary[Vector2i, ThreatCell] = {}
@@ -585,6 +585,14 @@ func show_threat(cells: Array[Vector2i]) -> void:
 		inside[cell] = true
 	var gaps: Array[Vector2i] = _fill_threat_gaps(inside)
 	var first_movement: int = _overlays[0].get_index() if not _overlays.is_empty() else -1
+	var ledges: Dictionary[Vector2i, int] = {}
+	var borders: Dictionary[Vector2i, int] = {}
+	for cell: Vector2i in inside:
+		borders[cell] = _threat_border(cell, inside, ledges)
+	# 면 없이 선만 그리는 칸: 안으로 친 벽 칸과, 범위 앞을 막은 높은 땅의 모서리.
+	for cell: Vector2i in ledges:
+		if cell not in cells:
+			gaps.append(cell)
 	for cell: Vector2i in cells + gaps:
 		var overlay: ThreatCell = _threat_pool.get(cell)
 		if overlay == null:
@@ -596,7 +604,7 @@ func show_threat(cells: Array[Vector2i]) -> void:
 		var fill: Color = Color(CombatUnit.ENEMY_COLOR, 0.0 if cell in gaps or not inside.has(cell) else THREAT_FILL_ALPHA)
 		if overlay.color != fill:
 			overlay.color = fill
-		overlay.set_border(_threat_border(cell, inside))
+		overlay.set_border(borders.get(cell, 0), ledges.get(cell, 0))
 		(_threat_gaps if cell in gaps else _threat_overlays).append(overlay)
 	# 이동 면이 없으면 위협 면이 맨 뒤에 붙으므로 발밑 칸을 다시 위로 올린다.
 	if _turn_tile != null:
@@ -651,17 +659,21 @@ func _fill_threat_gaps(inside: Dictionary[Vector2i, bool]) -> Array[Vector2i]:
 
 ## cell의 네 변 중 범위의 바깥 둘레인 변의 비트. 비트 순서는 THREAT_SIDES다.
 ## 북쪽·서쪽 이웃이 이 칸의 높은 윗면에 가려 안 보이면(한 칸 뒤마다 높이 2) 그 너머 칸과 비교해, 높은 땅의 뒤쪽 둘레가 끊기지 않게 한다.
-func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool]) -> int:
+## 남쪽·동쪽에 범위 밖의 더 높은 땅이 있으면 이 칸 높이의 선은 그 땅에 가린다. 그 변은 ledges에 높은 칸의 변으로 옮겨 적는다.
+func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool], ledges: Dictionary[Vector2i, int]) -> int:
 	var border: int = 0
-	if not inside.has(cell):
-		return border
 	for side: int in range(THREAT_SIDES.size()):
 		var step: Vector2i = THREAT_SIDES[side]
 		var distance: int = 1
 		while (step.x + step.y < 0 and inside.has(cell + step * distance)
 				and grid.height_at(cell) - grid.height_at(cell + step * distance) >= distance * 2):
 			distance += 1
-		if not inside.has(cell + step * distance):
+		var near: Vector2i = cell + step * distance
+		if inside.has(near):
+			continue
+		if step.x + step.y > 0 and grid.is_inside(near) and grid.height_at(near) > grid.height_at(cell):
+			ledges[near] = ledges.get(near, 0) | 1 << (side + 2) % 4
+		else:
 			border |= 1 << side
 	return border
 
@@ -1160,20 +1172,25 @@ class ThreatCell extends Polygon2D:
 	const TOOTH_DEPTH: float = 0.34
 	const TOOTH_HALF_WIDTH: float = 2.0
 	var border: int = 0
+	## 이 칸은 범위 밖이고, 뒤의 낮은 칸이 범위 안인 변. 선만 긋는다.
+	var ledge: int = 0
 
-	func set_border(sides: int) -> void:
-		if sides != border:
+	func set_border(sides: int, ledge_sides: int) -> void:
+		if sides != border or ledge_sides != ledge:
 			border = sides
+			ledge = ledge_sides
 			queue_redraw()
 
 	func _draw() -> void:
 		var center: Vector2 = (polygon[0] + polygon[2]) / 2.0
 		var line_color: Color = Color(color, LINE_ALPHA)
 		for side: int in range(4):
-			if not border & (1 << side):
-				continue
 			var from: Vector2 = polygon[side]
 			var to: Vector2 = polygon[(side + 1) % 4]
+			if ledge & (1 << side):
+				draw_line(from, to, line_color, LINE_WIDTH)
+			if not border & (1 << side):
+				continue
 			draw_colored_polygon(PackedVector2Array([from, to, to.lerp(center, BAND_DEPTH), from.lerp(center, BAND_DEPTH)]),
 				Color(color, BAND_ALPHA))
 			draw_line(from, to, line_color, LINE_WIDTH)

@@ -515,6 +515,34 @@ func _test_icon_popups() -> void:
 	_check(_popups().is_empty() and dust.size() == 1 and "/land/" in dust[0].sprite_frames.get_frame_texture(&"play", 0).resource_path,
 		"소환은 글자 없이 발밑 먼지로 보인다")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 2.0)
+	await _test_popup_under_hud(unit)
+
+
+## 위쪽 HUD 바로 아래: 피해 팝업은 뒤이어 걸릴 상태의 자리를 비우고, 이로운 팝업만 그 빈 줄까지 내려온다.
+func _test_popup_under_hud(unit: CombatUnit) -> void:
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	unit.clear_unit_effects()
+	unit.status_effects.clear()
+	_check(unit.get_status_icons().is_empty(), "HUD 아래 팝업 전제조건: 상태 없음")
+	var head: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y + unit.get_status_label_y())
+	var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
+	var above: float = (CombatPresentation.FEEDBACK_STATUS_GAP + 14.0) * scale
+	var slot: Rect2 = unit.get_status_area(0.0, true)
+	# 기준 자리에서 떠오르지 못할 만큼만, 그리고 기준 자리까지 덮도록 가짜 HUD를 놓는다.
+	for case: Array in [["", above + 4.0, false], ["", above - 4.0, false], ["stone_armor", above - 4.0, true]]:
+		var panel: Rect2 = Rect2(0, 0, root.get_visible_rect().size.x, head.y - float(case[1]))
+		presentation.clear_feedback()
+		await process_frame
+		var popup: Label = presentation.show_feedback(unit, "5", [panel], CombatUnit.WEAPON_COLOR, case[0])
+		var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
+		var centered: bool = absf(rect.get_center().x - head.x) <= scale
+		_check(not rect.intersects(panel) and rect.intersects(slot) == case[2],
+			"HUD 아래 %s 팝업은 HUD를 피하고 상태 자리는 %s: %s" % [case[0], "쓴다" if case[2] else "비운다", rect])
+		if case[2] or float(case[1]) > above:
+			_check(centered and float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) < CombatPresentation.FEEDBACK_RISE,
+				"HUD에 닿으면 옆으로 밀지 않고 덜 떠오른다")
+	presentation.clear_feedback()
+	await process_frame
 
 
 ## 상태 이상 효과(#635): 신호마다 맞는 폴더의 효과가 한 번 재생되고, 4배속에서 줄며, 이어하기 재실행에서는 없다.
