@@ -1,0 +1,170 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/705",
+  "generator": {
+    "tool": "draw_rock_wall_effects.py",
+    "mode": "pixels placed by code; no generative model, no input image, no external effect pack",
+    "date": "2026-12-22",
+    "command": "python3 scenes/combat/art/sources/effects/draw_rock_wall_effects.py scenes/combat/art/effects"
+  },
+  "spec": {
+    "display_scale": 0.5,
+    "fps": "24 * PRESENTATION_SPEED (CombatPresentation.fps, #1045 effect rule)",
+    "loop": false,
+    "margin": 2,
+    "alpha": "0 or 255 only",
+    "filter": "nearest; no resampling after drawing",
+    "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex)",
+    "anchors": "cell surface centre (48, 68)"
+  },
+  "effects": {
+    "wall_rise": {
+      "canvas": [
+        96,
+        96
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          74,
+          46,
+          38
+        ],
+        [
+          104,
+          94,
+          98
+        ],
+        [
+          138,
+          92,
+          56
+        ],
+        [
+          150,
+          140,
+          121
+        ],
+        [
+          176,
+          120,
+          72
+        ],
+        [
+          226,
+          208,
+          160
+        ],
+        [
+          229,
+          169,
+          82
+        ]
+      ],
+      "frames": [
+        {
+          "file": "wall_rise/000.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 1 of 8)."
+        },
+        {
+          "file": "wall_rise/001.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 2 of 8)."
+        },
+        {
+          "file": "wall_rise/002.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 3 of 8)."
+        },
+        {
+          "file": "wall_rise/003.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 4 of 8)."
+        },
+        {
+          "file": "wall_rise/004.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 5 of 8)."
+        },
+        {
+          "file": "wall_rise/005.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 6 of 8)."
+        },
+        {
+          "file": "wall_rise/006.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 7 of 8)."
+        },
+        {
+          "file": "wall_rise/007.png",
+          "brief": "Earth clods jump up along the two front edges of the cell and low dust rolls away while the pillar pushes out of the ground (step 8 of 8)."
+        }
+      ]
+    },
+    "wall_break": {
+      "canvas": [
+        96,
+        96
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          58,
+          67,
+          84
+        ],
+        [
+          104,
+          94,
+          98
+        ],
+        [
+          150,
+          140,
+          121
+        ],
+        [
+          226,
+          208,
+          160
+        ]
+      ],
+      "frames": [
+        {
+          "file": "wall_break/000.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 1 of 8)."
+        },
+        {
+          "file": "wall_break/001.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 2 of 8)."
+        },
+        {
+          "file": "wall_break/002.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 3 of 8)."
+        },
+        {
+          "file": "wall_break/003.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 4 of 8)."
+        },
+        {
+          "file": "wall_break/004.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 5 of 8)."
+        },
+        {
+          "file": "wall_break/005.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 6 of 8)."
+        },
+        {
+          "file": "wall_break/006.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 7 of 8)."
+        },
+        {
+          "file": "wall_break/007.png",
+          "brief": "The pillar comes apart into nine square stones that slide outward, fall, land on the cell and crumble in low dust (step 8 of 8)."
+        }
+      ]
+    }
+  }
+}

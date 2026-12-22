@@ -511,7 +511,7 @@ python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/
 |---|---|---|---|
 | 착지 `land` | `CombatPresentation.animate_jump`가 착지음을 낼 때 | 64×64, 8, 옅어짐 | 착지한 칸 표면, 유닛 발 기준점 (32, 56). 양옆으로 눌려 퍼지는 작은 먼지 |
 | 나무 파편 `wood_chip`·`wood_break` | 상자가 맞을 때(`prop_impacted`, 부서지면 `break`) | 64×64, 8 | 칸 표면 중앙이 그림 (32, 48). 나무색 조각이 튀어 올라 떨어지고, 부서지면 조각이 많아지고 먼지가 핀다 |
-| 돌 파편 `stone_chip`·`stone_break` | 바위·바위벽이 맞거나 부서지거나 바위 썰매에 부딪힐 때 | 64×64, 8 | 위와 같음. 강철·회색 조각 |
+| 돌 파편 `stone_chip`·`stone_break` | 바위·바위벽이 맞거나 바위가 부서지거나 바위 썰매에 부딪힐 때. 바위벽이 부서질 때는 [`wall_break`](#바위벽-기둥-705) | 64×64, 8 | 위와 같음. 강철·회색 조각 |
 
 - 예전 충돌 효과(선으로 그린 원과 짧은 선)를 대신한다. `CombatMap.prop_impact`가 아직 남은 오브젝트 표시에서 종류를 읽어 폴더를 고른다. 표시가 없으면 돌 파편이다.
 - 시간은 다른 효과처럼 전체 속도 계수와 게임 시간을 따르고(4배속에서 1/4), 이어하기 재실행에서는 만들지 않는다. 전투 진행은 기다리지 않는다.
@@ -522,6 +522,31 @@ python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/
 
 ```sh
 python3 scenes/combat/art/sources/effects/draw_impact_effects.py scenes/combat/art/effects
+```
+
+## 바위벽 기둥 (#705)
+
+2026-12-22 소유자 결정([#705](https://github.com/minjunkim-labs/BGLike/issues/705)): 얇은 판 모양이던 바위벽을 칸을 꽉 채우는 정사각 돌기둥으로 바꿨다. 판은 묘비처럼 보여 칸이 막혔는지 바로 읽히지 않았다. 규칙(높이 2, 내구도 10, 엄폐)은 그대로다.
+
+- 그림: 64×80 RGBA(논리 32×40), 발밑 여백 8px. 화면 폭 48px인 정사각 기둥이 칸 중앙에 선다. 윗면과 모서리 셋이 깨져 있고, 왼쪽 면은 밝고 오른쪽 면은 어둡다. 밑에는 솟을 때 갈라진 흙과 돌 조각이 있다. 흙과 돌까지 칸 앞쪽 변을 넘지 않는다.
+- `scenes/combat/art/sources/draw_rock_wall.py`가 코드로 찍는다. 표준 라이브러리만 쓰고, 색은 마스터 팔레트의 어두운 돌·흙 색이라 어두운 톤을 다시 입히지 않는다. `normalize_terrain.py`도 이 스크립트를 부른다. 2막·3막 색은 다른 사물처럼 `make_act_terrain.py`가 만든다.
+- 비침: 바로 뒤에 유닛이 서면 다른 앞 사물처럼 비친다. 다만 막힌 칸으로 계속 읽히게 알파 `0.6`을 쓴다(`map.gd`의 `WALL_OCCLUDER_ALPHA`, 다른 사물은 `0.32`).
+
+| 효과 | 언제 | 캔버스·프레임 | 놓는 곳 |
+|---|---|---|---|
+| 솟음 `wall_rise` | 바위벽을 세울 때(`prop_raised`) | 96×96, 8 | 칸 표면 중앙이 그림 (48, 68). 앞쪽 두 변에서 흙덩이가 튀고 낮은 먼지가 퍼진다 |
+| 무너짐 `wall_break` | 바위벽이 부서지거나 해제될 때, 세 번째 벽 때문에 가장 오래된 벽이 없어질 때(`prop_impacted`) | 96×96, 8 | 위와 같음. 네모난 큰 돌 아홉 개가 바깥으로 떨어져 잘게 부서진다 |
+
+- 솟는 동안 기둥은 `rock_wall_rise.gdshader`가 정수 텍셀만큼 내려 그리고 땅에 묻힌 부분을 가린다. 기본 0.28초(0.7 기준 0.4초)이고 끝나면 다른 소품과 같은 재질로 돌아온다. 내구도 막대는 다 솟은 뒤에 나타난다. 칸은 세운 순간부터 막힌다. 연출은 전투 진행을 기다리게 하지 않고, 이어하기 재실행에서는 만들지 않는다.
+- 두 효과는 [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045) 규칙(유닛 32색 팔레트, 24fps)을 따르고 빛 층은 없다. 색은 막과 상관없이 같다. 바위벽이 맞기만 했을 때는 작은 돌 파편 `stone_chip`을 그대로 쓴다.
+- 확인 그림: [솟고 무너지는 모습](images/rock_wall_705.gif), [세 막의 전후](images/rock_wall_705.png)(실제 전투 화면 1280×720의 일부).
+
+규격은 `world_generation.json`의 `rock_wall`과 `rock_wall_effect_generation.json`에 기록한다. `scripts/test_draw_rock_wall.py`가 커밋한 그림이 스크립트 결과와 같은지, 기둥이 칸 중앙에 있고 앞쪽 변을 넘지 않는지, 두 옆면의 밝기 차이와 효과의 팔레트·여백을 검사한다.
+
+```sh
+python3 scenes/combat/art/sources/draw_rock_wall.py
+python3 scenes/combat/art/sources/make_act_terrain.py
+python3 scenes/combat/art/sources/effects/draw_rock_wall_effects.py scenes/combat/art/effects
 ```
 
 ## 마법사 연출 (#705)
@@ -540,10 +565,28 @@ python3 scenes/combat/art/sources/effects/draw_impact_effects.py scenes/combat/a
 python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art/effects
 ```
 
-같은 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)에서 마법사 스킬용 지형·소품 자산 두 종을 `world_generation.json`과 `normalize_terrain.py` 파이프라인에 추가했다([도트 작업 지시서](../planning/dev-request-mage-sprite.md) 3-3·3-4절).
+같은 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)에서 마법사 스킬용 지형·소품 자산 두 종을 `world_generation.json`과 `normalize_terrain.py` 파이프라인에 추가했다([도트 작업 지시서](../planning/dev-request-mage-sprite.md) 3-3·3-4절). 바위벽 그림은 2026-12-22에 [사각 돌기둥](#바위벽-기둥-705)으로 바뀌었다. 아래 바위벽 줄은 처음 그림의 기록이고, 그 원본은 `sources/terrain/rock_wall.png`에 남아 있다.
 
 - `scenes/combat/art/props/rock_wall.png`: 바위벽 소품(64×64 RGBA, 논리 32×32, 발밑 여백 8px). 기존 `rock.png`와 구분되는 각진 세운 돌벽으로, `props` 어두운 톤을 적용한다.
-- `scenes/combat/art/terrain/antlion.png`: 개미지옥 바닥 덮개(64×32 RGBA 아이소메트릭 마름모, 바깥 투명). `floor_tiles.png`와 같은 마름모 투영과 `terrain` 어두운 톤(평균 명도 `< 0.35`)을 적용해 임의의 바닥 칸 위에 바로 겹쳐 그릴 수 있다.
+- `scenes/combat/art/terrain/antlion.png`: 개미지옥 바닥 덮개(64×32 RGBA 아이소메트릭 마름모, 바깥 투명). `floor_tiles.png`와 같은 마름모 투영과 `terrain` 어두운 톤(평균 명도 `< 0.35`)을 적용해 임의의 바닥 칸 위에 바로 겹쳐 그릴 수 있다. 지금 게임은 이 그림 대신 아래 `antlion_pit.png`를 쓴다.
+
+## 마법사 바닥
+
+2026-12-22, 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949))과 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953))의 바닥 그림을 다시 그렸다. 전에는 개미지옥이 같은 소용돌이 9개로 반복됐고, 갈라진 대지는 검은 마름모라 원래 낭떠러지와 구분되지 않았다. 규칙·입력 판정·저장 형식은 그대로다.
+
+- 개미지옥 `terrain/antlion_pit.png`(576×32, 64×32 칸 9개): 3×3 전체가 모래 깔때기 하나이고 가운데에 큰턱이 있다. 스킬 아이콘과 같은 모양이다. 칸이 빠지거나 높이가 달라도 각 칸은 3×3에서 제자리의 조각을 쓴다. 저장에는 칸만 있어 가운데 칸은 `CombatGroundArt.antlion_center`가 되짚는다. 맵 가장자리에서 깐 뒤에 바로 옆에 바위벽을 세우면 드물게 가운데를 다르게 되짚어 그림이 한 칸 어긋날 수 있다. 규칙에는 영향이 없다. 같은 칸의 높이 선과 이동·사거리·위협 표시는 이 그림 위에 보인다.
+- 갈라진 대지 `terrain/fissure_wall.png`(128×48, 3막은 `act3/`): 구멍 안벽의 흙과 바위다. 위 24줄은 밝은 오른쪽 벽, 아래 24줄은 왼쪽 벽이고 깊을수록 다섯 단으로 어두워져 심연 색 `#0D0F14`가 된다. `CombatGroundArt.fissure_image`가 칸마다 구멍 모양을 만든다.
+  - 원래 낭떠러지와 구분: 부서진 가장자리 안쪽에 금빛(`#E5A952`, 밝은 점 `#FFE59A`)이 돈다. 마법사 지팡이와 스킬 아이콘의 빛이다. 행동 유닛 발밑 표시(`#F4CF69`)도 노랗지만 그쪽은 곧은 마름모 테두리와 채움이고, 구멍의 금빛은 울퉁불퉁하고 끊어져 있다.
+  - 높이: 바닥 타일과 앞면을 그대로 두고 윗면에만 구멍을 낸다. 보이는 앞면에는 금만 긋는다. 그래서 어느 높이에서나 똑같이 구멍으로 보인다.
+  - 가림: 앞쪽의 더 높은 칸이 구멍을 가리면 가려진 바깥 가장자리를 그 칸 위에 금빛 점선으로 비춘다.
+
+두 그림은 표준 라이브러리 Python으로 찍고 색은 마스터 팔레트에서만 고른다. 같은 명령은 같은 바이트를 만든다.
+
+```sh
+python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art/terrain
+```
+
+![갈라진 대지와 개미지옥의 1280×720 화면 일부. 왼쪽은 바꾸기 전, 오른쪽은 바꾼 뒤](images/mage_grounds.png)
 
 ## 주사위
 
