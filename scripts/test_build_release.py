@@ -71,7 +71,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         self.output = Path(temporary.name) / "output"
         self.version = "v0.1.0"
         self.source_sha = "a" * 40
-        self.engine = "4.7.2.stable.official.test"
+        self.engine = "4.8.stable.official.test"
         self.lfs_files = "c" * 64 + " * scenes/combat/audio/hit_wood.ogg"
         self.exe_bytes = b"MZ-windows-exe"
         self.pck_bytes = b"GDPC-windows-pck"
@@ -216,7 +216,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
     def test_rejects_wrong_godot_version(self):
         self.engine = "4.6.0.stable.official.old"
         with patch("build_release.command", side_effect=self.fake_command):
-            with self.assertRaisesRegex(ValueError, "4.7.2"):
+            with self.assertRaisesRegex(ValueError, "4.8"):
                 build_release(self.root, self.output, self.version, "godot")
 
     def test_restores_project_godot_bytes_when_export_fails(self):

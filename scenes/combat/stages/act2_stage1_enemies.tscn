@@ -1,40 +1,40 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://d3gs6l45p7ydl"]
 
-[ext_resource type="PackedScene" path="res://scenes/combat/unit.tscn" id="1_unit"]
+[ext_resource type="PackedScene" uid="uid://234srx02682l" path="res://scenes/combat/unit.tscn" id="1_unit"]
 
-[node name="Enemies" type="Node2D"]
+[node name="Enemies" type="Node2D" unique_id=509972386]
 
-[node name="Spiderling1" parent="." instance=ExtResource("1_unit")]
+[node name="Spiderling1" parent="." unique_id=1036346472 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
 start_cell = Vector2i(12, 3)
 
-[node name="Spiderling2" parent="." instance=ExtResource("1_unit")]
+[node name="Spiderling2" parent="." unique_id=483605572 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
 start_cell = Vector2i(10, 5)
 
-[node name="Spiderling3" parent="." instance=ExtResource("1_unit")]
+[node name="Spiderling3" parent="." unique_id=510056188 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
 start_cell = Vector2i(11, 8)
 
-[node name="Spiderling4" parent="." instance=ExtResource("1_unit")]
+[node name="Spiderling4" parent="." unique_id=951675846 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
 start_cell = Vector2i(9, 11)
 
-[node name="MotherSpider" parent="." instance=ExtResource("1_unit")]
+[node name="MotherSpider" parent="." unique_id=2144569785 instance=ExtResource("1_unit")]
 kind = 3
 is_ally = false
 start_cell = Vector2i(11, 1)
 
-[node name="Spiderling5" parent="." instance=ExtResource("1_unit")]
+[node name="Spiderling5" parent="." unique_id=2117931474 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
 start_cell = Vector2i(9, 2)
 
-[node name="Spiderling6" parent="." instance=ExtResource("1_unit")]
+[node name="Spiderling6" parent="." unique_id=985518895 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
 start_cell = Vector2i(12, 10)

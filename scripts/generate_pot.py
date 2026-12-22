@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate locale/messages.pot with Godot's own template generator, then merge locale/ko.po and en.po.
 
-Godot 4.7 has no command-line option for Project Settings > Localization > Template Generation,
+Godot 4.8 still has no command-line option for Project Settings > Localization > Template Generation,
 so a throwaway editor plugin in a temporary copy of the project presses it headless (docs/adr/0001).
 Run from anywhere: python3 -I scripts/generate_pot.py
 """

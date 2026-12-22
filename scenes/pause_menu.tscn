@@ -1,11 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://c2yh47xjergsw"]
 
-[ext_resource type="Theme" path="res://scenes/ui_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scenes/pause_menu.gd" id="2_pause"]
-[ext_resource type="PackedScene" path="res://scenes/settings.tscn" id="3_settings"]
-[ext_resource type="PackedScene" path="res://scenes/help.tscn" id="4_help"]
+[ext_resource type="Theme" uid="uid://bwtbk221sxkce" path="res://scenes/ui_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://dgqk5ara7q8sd" path="res://scenes/pause_menu.gd" id="2_pause"]
+[ext_resource type="PackedScene" uid="uid://758nscxh5hm3" path="res://scenes/settings.tscn" id="3_settings"]
+[ext_resource type="PackedScene" uid="uid://1nj860att7ae" path="res://scenes/help.tscn" id="4_help"]
 
-[node name="PauseMenu" type="ColorRect"]
+[node name="PauseMenu" type="ColorRect" unique_id=1588789026]
 process_mode = 3
 visible = false
 anchors_preset = 15
@@ -17,7 +17,7 @@ theme = ExtResource("1_theme")
 color = Color(0.04, 0.06, 0.08, 0.85)
 script = ExtResource("2_pause")
 
-[node name="Menu" type="VBoxContainer" parent="."]
+[node name="Menu" type="VBoxContainer" parent="." unique_id=1516886210]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -34,63 +34,63 @@ grow_vertical = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Heading" type="Label" parent="Menu"]
+[node name="Heading" type="Label" parent="Menu" unique_id=2062162411]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "일시정지"
 horizontal_alignment = 1
 
-[node name="Gap" type="Control" parent="Menu"]
+[node name="Gap" type="Control" parent="Menu" unique_id=961489569]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="Resume" type="Button" parent="Menu"]
+[node name="Resume" type="Button" parent="Menu" unique_id=573401221]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 text = "계속"
 
-[node name="SettingsButton" type="Button" parent="Menu"]
+[node name="SettingsButton" type="Button" parent="Menu" unique_id=1837195549]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 text = "설정"
 
-[node name="HelpButton" type="Button" parent="Menu"]
+[node name="HelpButton" type="Button" parent="Menu" unique_id=531973895]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 text = "도움말"
 
-[node name="GiveUp" type="Button" parent="Menu"]
+[node name="GiveUp" type="Button" parent="Menu" unique_id=1037071229]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 text = "전투 포기"
 
-[node name="ToTitle" type="Button" parent="Menu"]
+[node name="ToTitle" type="Button" parent="Menu" unique_id=465331650]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 text = "타이틀로"
 
-[node name="Quit" type="Button" parent="Menu"]
+[node name="Quit" type="Button" parent="Menu" unique_id=176702645]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 text = "종료"
 
-[node name="Confirm" type="ConfirmationDialog" parent="."]
+[node name="Confirm" type="ConfirmationDialog" parent="." unique_id=1118822924]
 unique_name_in_owner = true
 theme = ExtResource("1_theme")
 dialog_hide_on_ok = false
 dialog_autowrap = true
 
-[node name="SettingsScreen" parent="." instance=ExtResource("3_settings")]
+[node name="SettingsScreen" parent="." unique_id=1625101315 instance=ExtResource("3_settings")]
 unique_name_in_owner = true
 layout_mode = 1
 can_change_language = false
 
-[node name="Help" parent="." instance=ExtResource("4_help")]
+[node name="Help" parent="." unique_id=1483950878 instance=ExtResource("4_help")]
 unique_name_in_owner = true
 layout_mode = 1

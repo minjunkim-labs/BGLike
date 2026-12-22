@@ -72,7 +72,7 @@ def bundle(directory, font_license=True):
     if not font_license:  # Drafts made before the font license shipped.
         del files["LICENSE-Galmuri.txt"]
     metadata = {"version": VERSION, "source_sha": SHA, "engine_archive_sha256": ENGINE_HASH,
-                "engine": "4.7.2.stable.official.test", "preset": "Verification PCK",
+                "engine": "4.8.stable.official.test", "preset": "Verification PCK",
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
     files["metadata.json"] = json.dumps(metadata).encode()
     files["RUN.txt"] = b"instructions"

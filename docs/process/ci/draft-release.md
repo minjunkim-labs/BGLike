@@ -44,7 +44,7 @@ main 밖 SHA와 실패한 CI는 source 실행 전에 차단합니다.
 
 1. 원래 버전과 승인된 새 source SHA로 `draft-release.yml`을 `main`에서 한 번 실행합니다. 요청이 성공하면 연결된 `Verification Draft Build`의 `build`·`draft` 완료를 기다립니다. 실행 중이면 같은 요청을 더 보내지 않고 기존 실행을 이어 확인합니다.
 2. 새 Draft를 목록에서 찾고 새 release ID로 조회합니다. 원래 버전의 Draft가 한 건인지, 미공개 상태와 `target_commitish`가 맞는지 확인합니다.
-3. 새 ZIP과 `SHA256SUMS`를 별도 폴더에 내려받습니다. source SHA·엔진 pin·내부 파일 hash와 asset 크기·제공된 GitHub digest를 다시 확인합니다. 저장소 밖의 임시 폴더에서 Godot 4.7.2 Standard `--headless --main-pack <PCK> --quit-after 3`으로 실행하고 종료 코드와 오류·경고 로그를 확인합니다.
+3. 새 ZIP과 `SHA256SUMS`를 별도 폴더에 내려받습니다. source SHA·엔진 pin·내부 파일 hash와 asset 크기·제공된 GitHub digest를 다시 확인합니다. 저장소 밖의 임시 폴더에서 Godot 4.8 Standard `--headless --main-pack <PCK> --quit-after 3`으로 실행하고 종료 코드와 오류·경고 로그를 확인합니다.
 4. 검수 Issue에 새 Draft 링크·source SHA·체크섬·요청/Build 실행과 백업 위치를 기록합니다. 사람의 직접 플레이·청취·가독성 확인은 기존 체크리스트에서 따로 확인합니다. headless 성공으로 사람 확인을 완료 표시하지 않습니다.
 
 ### 실패와 재시도
@@ -57,7 +57,7 @@ main 밖 SHA와 실패한 CI는 source 실행 전에 차단합니다.
 ### 읽기 전용 로컬 검증 명령
 
 백업 다운로드와 새 Draft 완료 확인에는 `scripts/verify_draft.py`를 사용합니다.
-인증된 `gh`와 공식 Godot 4.7.2 Standard 실행 파일이 필요합니다. 저장소 밖의 새 폴더를 지정합니다.
+인증된 `gh`와 공식 Godot 4.8 Standard 실행 파일이 필요합니다. 저장소 밖의 새 폴더를 지정합니다.
 release ID·버전·source SHA는 상세 조회한 값을 명시합니다. 최신 실행이나 Draft를 자동 선택하지 않습니다.
 
 ```sh
@@ -102,7 +102,7 @@ GitHub는 이 문맥에 기본 브랜치 캐시의 읽기 권한만 부여합니
 캐시 읽기와 artifact 접근은 남습니다. token·Secret 전체 격리를 제공한다고 보고하지 않습니다.
 tracked 변경이나 untracked 파일이 있으면 패키지를 만들지 않습니다.
 Git LFS를 가져오고 `git lfs fsck`와 미해결 pointer 검사를 수행합니다.
-기존 고정 Godot 4.7.2 설치 스크립트가 엔진 archive SHA-256을 확인합니다.
+기존 고정 Godot 4.8 설치 스크립트가 엔진 archive SHA-256을 확인합니다.
 `Verification PCK` preset은 `--export-pack`에 필요한 exporter를 고릅니다.
 `Verification PCK` preset은 기능 태그 `verification_draft`를 가집니다. 묶음은 공식 Godot 편집기 실행 파일로 열어 `OS.is_debug_build()`가 true이므로, 이 태그가 타이틀의 디버그 테스트 진입 메뉴(`TitleScreen.debug_entry`)를 끕니다([#557](https://github.com/minjunkim-labs/BGLike/issues/557)).
 `Linux` preset은 제품의 Linux 지원 선언이 아닙니다.
@@ -142,7 +142,7 @@ GitHub는 태그 조회·Draft 생성·asset 업로드를 하나의 transaction�
 
 Draft 생성이 성공하면 사람이 asset을 내려받아 `SHA256SUMS`를 확인합니다.
 ZIP metadata의 source SHA와 GitHub asset digest도 대조합니다.
-Godot 4.7.2 Standard로 `Godot --main-pack bglike.pck`을 실행합니다.
+Godot 4.8 Standard로 `Godot --main-pack bglike.pck`을 실행합니다.
 headless smoke는 조작감·화면 가독성·OS 지원·출시 준비·공개 배포를 검증하지 않습니다.
 
 Action pin은 [upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)와 [download-artifact v8.0.2](https://github.com/actions/download-artifact/releases/tag/v8.0.2)의 공식 tag commit입니다.

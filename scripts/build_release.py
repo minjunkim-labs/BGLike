@@ -117,8 +117,8 @@ def build_release(root, output, version, godot):
         raise ValueError("Build checkout has uncommitted files")
     source_sha = command(["git", "rev-parse", "HEAD"], root)
     engine = command([godot, "--version"], root)
-    if not engine.startswith("4.7.2.stable.official."):
-        raise ValueError("Expected official Godot 4.7.2")
+    if not engine.startswith("4.8.stable.official."):
+        raise ValueError("Expected official Godot 4.8")
     lfs_files = command(["git", "lfs", "ls-files", "--long"], root)
     command(["git", "lfs", "fsck"], root)
     for name in command(["git", "ls-files"], root).splitlines():

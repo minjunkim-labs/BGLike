@@ -33,8 +33,8 @@ def package(root, output, version, source_sha, godot, engine_hash):
     if not re.fullmatch(r"[0-9a-f]{64}", engine_hash):
         raise ValueError("Invalid engine archive checksum")
     engine = command([godot, "--version"], root)
-    if not engine.startswith("4.7.2.stable.official."):
-        raise ValueError("Expected official Godot 4.7.2")
+    if not engine.startswith("4.8.stable.official."):
+        raise ValueError("Expected official Godot 4.8")
     lfs_files = command(["git", "lfs", "ls-files", "--long"], root)
     command(["git", "lfs", "fsck"], root)
     for name in command(["git", "ls-files"], root).splitlines():
@@ -82,7 +82,7 @@ func _initialize() -> void:
                     "smoke": "headless isolated main-pack and resource verification passed",
                     "files": {name: sha256(data) for name, data in files.items()}}
         files["metadata.json"] = (json.dumps(metadata, indent=2, sort_keys=True) + "\n").encode()
-        files["RUN.txt"] = b"Verification package. Install official Godot 4.7.2 Standard separately.\nRun: Godot --main-pack bglike.pck\nNo OS support or release readiness is declared. No engine binary is included.\n"
+        files["RUN.txt"] = b"Verification package. Install official Godot 4.8 Standard separately.\nRun: Godot --main-pack bglike.pck\nNo OS support or release readiness is declared. No engine binary is included.\n"
         output.mkdir(parents=True, exist_ok=True)
         archive = output / f"bglike-{version}-pck.zip"
         if archive.exists() or (output / "SHA256SUMS").exists():

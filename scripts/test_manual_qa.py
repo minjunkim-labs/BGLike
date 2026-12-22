@@ -27,7 +27,7 @@ class ManualQATests(unittest.TestCase):
         self.app = self.root / "Godot.app"
         self.binary = self.app / "Contents/MacOS/Godot"
         self.binary.parent.mkdir(parents=True)
-        self.binary.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.7.2.stable.official.fixture; fi\n")
+        self.binary.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.8.stable.official.fixture; fi\n")
         self.binary.chmod(0o755)
         self.case = {"id": "compact", "script": "res://tests/combat_capture_test.gd",
                      "resolution": [1280, 720], "acceptance": "Native input and original PNG reviewed",
@@ -68,7 +68,7 @@ class ManualQATests(unittest.TestCase):
     def test_parse_error_with_zero_exit_blocks_native_launch(self):
         for error in ("SCRIPT ERROR: Parse Error", "ERROR: Failed to load script"):
             with self.subTest(error=error):
-                self.binary.write_text(f"#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.7.2.stable.official.fixture; else echo '{error}'; fi\n")
+                self.binary.write_text(f"#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.8.stable.official.fixture; else echo '{error}'; fi\n")
                 with patch.object(qa, "launch") as launch:
                     with self.assertRaisesRegex(ValueError, "Preflight failed"):
                         qa.run_case(self.app, self.case, self.directory, self.state)
@@ -77,7 +77,7 @@ class ManualQATests(unittest.TestCase):
 
     def test_fixture_runtime_error_with_zero_exit_blocks_native_launch(self):
         self.case.update(preflight_args=["--fixture-precheck"], preflight_success_marker="FIXTURE_SETUP_PASS")
-        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.7.2.stable.official.fixture; '
+        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.8.stable.official.fixture; '
                                'else case "$*" in *--check-only*) ;; *) echo "SCRIPT ERROR: Invalid assignment"; '
                                'echo FIXTURE_SETUP_PASS ;; esac; fi\n')
         with patch.object(qa, "launch", side_effect=self.native_fixture("Compatibility\n[CAPTURE_CHECK] PASS:\n")) as launch, \
@@ -91,7 +91,7 @@ class ManualQATests(unittest.TestCase):
         self.case.update(preflight_args=["--fixture-precheck"], preflight_success_marker="FIXTURE_SETUP_PASS")
         for output, code in (("NO_SETUP_MARKER", 0), ("FIXTURE_SETUP_PASS", 7)):
             with self.subTest(output=output, code=code):
-                self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.7.2.stable.official.fixture; '
+                self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.8.stable.official.fixture; '
                                        f'else case "$*" in *--check-only*) ;; *) echo {output}; exit {code} ;; esac; fi\n')
                 with patch.object(qa, "launch") as launch:
                     with self.assertRaisesRegex(ValueError, "Preflight failed"):
@@ -101,7 +101,7 @@ class ManualQATests(unittest.TestCase):
 
     def test_fixture_success_still_needs_native_visual_review(self):
         self.case.update(preflight_args=["--fixture-precheck"], preflight_success_marker="FIXTURE_SETUP_PASS")
-        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.7.2.stable.official.fixture; '
+        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.8.stable.official.fixture; '
                                'else case "$*" in *--check-only*) echo PARSE_OK ;; '
                                '*--fixture-precheck*) echo FIXTURE_SETUP_PASS ;; *) exit 9 ;; esac; fi\n')
         self.prepare_plan()
@@ -119,7 +119,7 @@ class ManualQATests(unittest.TestCase):
         parse.wait.return_value, parse.poll.return_value = 0, 0
         runtime.wait.side_effect = [subprocess.TimeoutExpired("Godot", 30), 0]
         runtime.poll.return_value = None
-        with patch.object(qa.subprocess, "check_output", return_value="4.7.2.stable.official.fixture"), \
+        with patch.object(qa.subprocess, "check_output", return_value="4.8.stable.official.fixture"), \
                 patch.object(qa.subprocess, "Popen", side_effect=[parse, runtime]), \
                 patch.object(qa.os, "killpg") as kill, patch.object(qa, "launch") as launch:
             with self.assertRaisesRegex(ValueError, r"timed out after 30 seconds; game launch blocked: .*fixture-preflight\.log$"):
@@ -140,12 +140,12 @@ class ManualQATests(unittest.TestCase):
             process = next(processes)
             if process is runtime:
                 # Godot keeps running after a runtime script error, so only the log shows the cause.
-                stdout.write("Godot Engine v4.7.2\nSCRIPT ERROR: Trying to assign an array of type \"Array\" "
+                stdout.write("Godot Engine v4.8\nSCRIPT ERROR: Trying to assign an array of type \"Array\" "
                              "to a variable of type \"Array[int]\".\n   at: _run (res://tests/fixture.gd:49)\n")
                 stdout.flush()
             return process
 
-        with patch.object(qa.subprocess, "check_output", return_value="4.7.2.stable.official.fixture"), \
+        with patch.object(qa.subprocess, "check_output", return_value="4.8.stable.official.fixture"), \
                 patch.object(qa.subprocess, "Popen", side_effect=popen), \
                 patch.object(qa.os, "killpg") as kill, patch.object(qa, "launch") as launch:
             with self.assertRaises(ValueError) as raised:
@@ -387,7 +387,7 @@ class ManualQATests(unittest.TestCase):
     def test_offscreen_runs_godot_in_container_and_removes_it(self):
         with patch.object(qa, "start_container", return_value="sha256:image") as start, \
                 patch.object(qa, "import_offscreen"), \
-                patch.object(qa.subprocess, "check_output", return_value="4.7.2.stable.official.fixture"), \
+                patch.object(qa.subprocess, "check_output", return_value="4.8.stable.official.fixture"), \
                 patch.object(qa, "preflight") as preflight, \
                 patch.object(qa, "launch_offscreen", side_effect=self.offscreen_fixture(
                     "OpenGL API 4.5 Mesa - Compatibility - llvmpipe\nCombat capture: 9 checks, 0 failures\n")), \
@@ -636,7 +636,7 @@ class ManualQATests(unittest.TestCase):
                 self.assertEqual(run.call_count, 1)
 
     def test_preflight_failure_includes_first_error_or_missing_marker(self):
-        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.7.2.stable.official.fixture; '
+        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.8.stable.official.fixture; '
                                'else echo "SCRIPT ERROR: Parse Error: bad token"; fi\n')
         with patch.object(qa, "launch") as launch:
             with self.assertRaisesRegex(ValueError, r"Preflight failed; game launch blocked: .*first error: SCRIPT ERROR: Parse Error"):
@@ -644,7 +644,7 @@ class ManualQATests(unittest.TestCase):
             launch.assert_not_called()
 
         self.case.update(preflight_args=["--fixture-precheck"], preflight_success_marker="FIXTURE_SETUP_PASS")
-        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.7.2.stable.official.fixture; '
+        self.binary.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo 4.8.stable.official.fixture; '
                                'else case "$*" in *--check-only*) ;; *) echo "NO_MARKER" ;; esac; fi\n')
         with patch.object(qa, "launch") as launch:
             with self.assertRaisesRegex(ValueError, r"Preflight failed; game launch blocked: .*missing marker: FIXTURE_SETUP_PASS"):

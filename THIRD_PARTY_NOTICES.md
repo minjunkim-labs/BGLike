@@ -9,7 +9,7 @@
 
 | 구성 요소 | 버전·용도 | 조건과 출처 |
 | --- | --- | --- |
-| Godot Engine | 4.7.2 Standard, 편집·검사·향후 게임 실행 | MIT. 엔진 바이너리를 저장소에 포함하지 않습니다. [엔진 LICENSE](https://github.com/godotengine/godot/blob/4.7.2-stable/LICENSE.txt), [엔진의 외부 구성 요소](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt), [고지 안내](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html) |
+| Godot Engine | 4.8 Standard, 편집·검사·향후 게임 실행 | MIT. 엔진 바이너리를 저장소에 포함하지 않습니다. [엔진 LICENSE](https://github.com/godotengine/godot/blob/4.8-stable/LICENSE.txt), [엔진의 외부 구성 요소](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt), [고지 안내](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html) |
 | Git LFS | 바이너리 원본 자산 관리 도구 | MIT. 도구 바이너리를 저장소에 포함하지 않습니다. [Git LFS LICENSE](https://github.com/git-lfs/git-lfs/blob/main/LICENSE.md) |
 | `.claude/skills/`, `.claude/agents/`의 pstack 스킬 | 에이전트 개발 도구. repo-baseline이 배포한 사본이며 게임 빌드에 넣지 않음 | MIT, Copyright (c) 2026 Lauren Tan. 각 스킬 폴더의 `LICENSE` |
 | `.claude/skills/`의 Matt Pocock 스킬 | 위와 같음 | MIT, Copyright (c) 2026 Matt Pocock. 각 스킬 폴더의 `LICENSE`. `pr` 스킬의 외부 출처는 `.claude/skills/pr/CREDITS.md` |

@@ -1,7 +1,7 @@
 # 코딩 규칙
 
 리뷰 에이전트가 읽는 기준 문서입니다. 구현 에이전트는 관련 Issue·기획 문서와 [협업 규칙](workflow.md)을 읽습니다. 코딩 규칙 전체를 구현 컨텍스트에 일괄 주입하지 않습니다.
-엔진 기준은 Godot 4.7.2 Standard와 GDScript입니다. 엔진 업그레이드와 외부 애드온은 별도 Issue에서 합의합니다.
+엔진 기준은 Godot 4.8 Standard와 GDScript입니다. 엔진 업그레이드와 외부 애드온은 별도 Issue에서 합의합니다.
 제품 사양은 Issue가 연결한 기획 문서와 [문서 길잡이](../agents/domain.md), 실행·검증은 [협업 규칙](workflow.md)과 [CI 구성](ci/ci.md)을 따릅니다. 권리·외부 자산은 [COPYRIGHT](../../COPYRIGHT.md)와 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md)를 따릅니다.
 
 ## Godot 파일과 코드

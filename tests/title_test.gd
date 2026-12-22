@@ -314,6 +314,8 @@ func _check_settings(title: TitleScreen) -> void:
 		and is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(GameSettings.BUS_SFX)), 1.0),
 		"시작할 때 배경음·효과음 버스에도 처음 음량을 적용")
 	_check(not settings.fullscreen_box.button_pressed, "처음 창 모드는 창")
+	_check(not ProjectSettings.get_setting("display/window/size/enable_toggle_fullscreen_shortcut"),
+		"엔진의 전체 화면 단축키는 저장한 창 모드와 어긋나므로 끔")
 	_check(is_equal_approx(AudioServer.get_bus_volume_linear(0), 0.8), "시작할 때 처음 음량을 Master 버스에 적용")
 	await _check_layout(title)
 	_check_settings_panel(settings)

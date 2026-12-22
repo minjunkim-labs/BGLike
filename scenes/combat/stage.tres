@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="CombatStage" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="CombatStage" format=3 uid="uid://v3ni2xtalljd"]
 
-[ext_resource type="Script" path="res://scenes/combat/stage.gd" id="1_stage"]
-[ext_resource type="TileSet" path="res://scenes/combat/floor_tiles.tres" id="2_tiles"]
-[ext_resource type="PackedScene" path="res://scenes/combat/enemies.tscn" id="3_enemies"]
+[ext_resource type="Script" uid="uid://dlnebmgehmhsb" path="res://scenes/combat/stage.gd" id="1_stage"]
+[ext_resource type="TileSet" uid="uid://d0pwu6p3wx0mv" path="res://scenes/combat/floor_tiles.tres" id="2_tiles"]
+[ext_resource type="PackedScene" uid="uid://cdin4bcx61pap" path="res://scenes/combat/enemies.tscn" id="3_enemies"]
 
 [resource]
 script = ExtResource("1_stage")

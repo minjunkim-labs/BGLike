@@ -1,10 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cp4ky0rpco5fj"]
 
-[ext_resource type="PackedScene" path="res://scenes/combat/unit.tscn" id="1_unit"]
+[ext_resource type="PackedScene" uid="uid://234srx02682l" path="res://scenes/combat/unit.tscn" id="1_unit"]
 
-[node name="Enemies" type="Node2D"]
+[node name="Enemies" type="Node2D" unique_id=2005413144]
 
-[node name="ScrapRobot3000" parent="." instance=ExtResource("1_unit")]
+[node name="ScrapRobot3000" parent="." unique_id=957396035 instance=ExtResource("1_unit")]
 kind = 6
 is_ally = false
 start_cell = Vector2i(12, 5)

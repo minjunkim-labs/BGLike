@@ -78,7 +78,7 @@ class GodotInstallTests(unittest.TestCase):
             digest = hashlib.sha256(ARCHIVE).hexdigest()
             config.write_text("GODOT_VERSION=fixture\n" + "\n".join(
                 f"{key}={digest}" for key in ("GODOT_LINUX_X86_64_SHA256",
-                                             "GODOT_LINUX_ARM64_SHA256", "GODOT_MACOS_SHA256")) + "\n")
+                                             "GODOT_LINUX_ARM64_SHA256", "GODOT_MACOS_ARM64_SHA256", "GODOT_MACOS_X86_64_SHA256")) + "\n")
             if platform.system() == "Darwin":
                 binary = root / "Godot.app/Contents/MacOS/Godot"
             else:

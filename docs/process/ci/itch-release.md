@@ -9,7 +9,7 @@
 2. `version`에 SemVer 형식(`vX.Y.Z` 또는 `vX.Y.Z-alpha.N`·`beta.N`·`rc.N`)을 입력합니다.
 3. `upload_to_itch`는 기본값이 `false`입니다. `false`로 실행하면 비밀값 없이 Windows·macOS 내보내기와 `SHA256SUMS`·`metadata.json` 검증만 수행하고 Actions artifact(`release-builds`)로 남깁니다. `true`로 실행하면 `build` 성공 뒤 `upload` 작업이 `butler push`를 수행합니다.
 
-빌드 단계는 `scripts/godot.env`에 고정한 Godot 4.7.2와 내보내기 템플릿(`GODOT_TEMPLATES_SHA256`)의 SHA-256을 검증해 설치한 뒤 `scripts/build_release.py`로 `export_presets.cfg`의 `"Windows Desktop"`·`"macOS"` 프리셋을 내보냅니다.
+빌드 단계는 `scripts/godot.env`에 고정한 Godot 4.8과 내보내기 템플릿(`GODOT_TEMPLATES_SHA256`)의 SHA-256을 검증해 설치한 뒤 `scripts/build_release.py`로 `export_presets.cfg`의 `"Windows Desktop"`·`"macOS"` 프리셋을 내보냅니다.
 
 ### 라이선스 고지
 

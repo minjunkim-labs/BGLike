@@ -1,9 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://1x3qvtdgvg2x"]
 
-[ext_resource type="PackedScene" path="res://scenes/combat/unit.tscn" id="1_unit"]
+[ext_resource type="PackedScene" uid="uid://234srx02682l" path="res://scenes/combat/unit.tscn" id="1_unit"]
 
-[node name="Enemies" type="Node2D"]
+[node name="Enemies" type="Node2D" unique_id=140057036]
 
-[node name="NoviceBarbarian" parent="." instance=ExtResource("1_unit")]
+[node name="NoviceBarbarian" parent="." unique_id=986897060 instance=ExtResource("1_unit")]
 is_ally = false
 start_cell = Vector2i(10, 2)

@@ -5,7 +5,7 @@
     "repository-check"
   ],
   "doctor_versions": {
-    "godot": "4.7.2"
+    "godot": "4.8"
   },
   "setup": [
     "make",

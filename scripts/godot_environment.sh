@@ -5,14 +5,15 @@ source "${GODOT_CONFIG:-scripts/godot.env}"
 case "$(uname -s)/$(uname -m)" in
   Linux/x86_64) GODOT_PLATFORM=linux.x86_64; GODOT_SHA256=$GODOT_LINUX_X86_64_SHA256 ;;
   Linux/aarch64|Linux/arm64) GODOT_PLATFORM=linux.arm64; GODOT_SHA256=$GODOT_LINUX_ARM64_SHA256 ;;
-  Darwin/*) GODOT_PLATFORM=macos.universal; GODOT_SHA256=$GODOT_MACOS_SHA256 ;;
+  Darwin/arm64) GODOT_PLATFORM=macos.arm64; GODOT_SHA256=$GODOT_MACOS_ARM64_SHA256 ;;
+  Darwin/x86_64) GODOT_PLATFORM=macos.x86_64; GODOT_SHA256=$GODOT_MACOS_X86_64_SHA256 ;;
   *) echo 'Supported installation platforms: Linux x86_64/arm64 and macOS.' >&2; return 1 ;;
 esac
 GODOT_FILE="Godot_v${GODOT_VERSION}-stable_${GODOT_PLATFORM}"
 godot_dir_override="${GODOT_DIR:-${RUNNER_TEMP:-}}"
 GODOT_DIR="${godot_dir_override:-$PWD/.cache/godot/$GODOT_VERSION/$GODOT_PLATFORM}"
 godot_binary_rel="$GODOT_FILE"
-if [ "$GODOT_PLATFORM" = macos.universal ]; then
+if [[ "$GODOT_PLATFORM" == macos.* ]]; then
   godot_binary_rel="Godot.app/Contents/MacOS/Godot"
 fi
 GODOT_BINARY="$GODOT_DIR/$godot_binary_rel"
