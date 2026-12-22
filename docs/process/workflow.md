@@ -51,7 +51,7 @@ GitHub 품질 운영은 1인 개발 기준입니다. 필수 승인 인원은 0�
 1. 최신 `main`에서 `feat/4-combat-prototype`처럼 짧은 브랜치를 만듭니다. 브랜치 이름, 커밋 메시지, PR 제목은 [브랜치와 커밋 규칙](git-conventions.md)을 따릅니다.
 2. 한 PR은 한 목표에 집중합니다. 가능하면 하루 안에 검토할 수 있는 크기로 나눕니다.
 3. 작성자는 PR 양식에 관련 Issue, 변경 내용, 검증 결과를 기록합니다. 필요하면 상대방에게 검토를 요청합니다.
-4. 필수 CI를 확인하고 지적을 처리합니다. 구현과 다른 컨텍스트의 리뷰어가 [REVIEW.md](../../REVIEW.md)로 변경분을 봅니다([리뷰 절차](../agents/review.md)). 필수 CI와 Issue 합격 기준을 충족하면 리뷰한 head를 머지 큐에 넣고, 큐가 squash merge합니다. 에이전트는 [AGENTS.md](../../AGENTS.md#하지-않는-것)의 병합 줄(되돌리기 쉬움, 소유자의 직접 지시 등)을 모두 만족할 때만 큐에 넣고 자동 병합은 쓰지 않습니다. 절차는 [병합 실행](../agents/review.md#병합-실행)입니다. PR 브랜치에 `main`을 합치지 않습니다. 되돌리기 어려움이거나 민감한 파일을 건드리면 사람이 diff를 읽고 그 head에서 병합합니다. 동료 승인(GitHub 승인 리뷰)은 필수가 아닙니다. 병합한 브랜치는 삭제합니다.
+4. 필수 CI를 확인하고 지적을 처리합니다. 구현과 다른 컨텍스트의 리뷰어가 [REVIEW.md](../../REVIEW.md)로 변경분을 봅니다([리뷰 절차](../agents/review.md)). 필수 CI와 Issue 합격 기준을 충족하면 리뷰한 head를 머지 큐에 넣고, 큐가 squash merge합니다. 에이전트는 [AGENTS.md](../../AGENTS.md#병합)의 상시 지시(리뷰가 끝난 문서·쉬움 PR)나 소유자의 직접 지시가 있을 때만 큐에 넣고 자동 병합은 쓰지 않습니다. 절차는 [병합 실행](../agents/review.md#병합-실행)입니다. PR 브랜치에 `main`을 합치지 않습니다. 되돌리기 어려움이거나 민감한 파일을 건드리면 사람이 diff를 읽고 그 head에서 병합합니다. 동료 승인(GitHub 승인 리뷰)은 필수가 아닙니다. 병합한 브랜치는 삭제합니다.
 5. `main`이 깨지면 다음 기능보다 복구를 우선합니다. 문제가 있는 변경은 작은 수정 PR 또는 revert로 되돌립니다.
 
 ### PR 생성과 CI 대기
@@ -140,7 +140,7 @@ ChatGPT·Codex Cloud 계정 설정과 서비스의 저장소 목록 탐색은 �
 PR과 미해결 리뷰 대화 해결을 요구합니다. 기준선 기대값은 최신 기준 브랜치 요구(`strict`)를 끕니다. 머지 큐가 최신 main과 합친 결과로 필수 CI를 다시 돌립니다.
 2026-10-04 사용자 요청으로 필수 승인 수를 1명에서 0명으로 변경하고 GitHub API로 확인했습니다. 동료 승인과 코드 소유자 승인은 필수가 아닙니다.
 필수 상태 검사는 판정 job `ci` 하나입니다. 문서 전용 smoke skipped는 정상입니다.
-`ci`는 policy·scope·smoke의 결과를 모아 판정합니다([CI 구성](ci/ci.md)). 서버 적용 여부는 repo-baseline의 `apply_github_settings.py` 읽기 결과로 확인합니다.
+`ci`는 policy·scope·baseline·smoke의 결과를 모아 판정합니다([CI 구성](ci/ci.md)). 서버 적용 여부는 repo-baseline의 `apply_github_settings.py` 읽기 결과로 확인합니다.
 `.github/repository-settings.json`의 필수 체크 기대값은 `ci`입니다(App 15368, `strict` false). 그 파일은 GitHub branch protection을 바꾸지 않습니다.
 서버의 필수 승인 수는 0입니다. 병합은 머지 큐(`merge-queue` ruleset, SQUASH)로 하고 `Allow auto-merge`는 끕니다(기대값 `false`).
 관리자에게도 규칙을 적용합니다. 선형 이력을 요구하며 강제 push와 main 삭제를 금지합니다.
