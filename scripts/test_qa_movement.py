@@ -51,6 +51,19 @@ class MovementQATests(unittest.TestCase):
                 qa.run(Path(folder), "v0.1.0-alpha.3", "a" * 40, Path(folder) / "new", "godot")
             launch.assert_not_called()
 
+    def test_bundle_made_before_the_font_license_reaches_the_engine(self):
+        from test_draft_release import bundle, VERSION, SHA
+        pins = {line.split("=")[0]: line.split("=")[1] for line in (qa.ROOT / "scripts/godot.env").read_text().splitlines()
+                if "=" in line and not line.startswith("#")}
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("test_draft_release.ENGINE_HASH", pins["GODOT_LINUX_X86_64_SHA256"]), \
+                patch.object(qa.shutil, "which", side_effect=RuntimeError("bundle accepted")):
+            assets = Path(folder) / "assets"
+            assets.mkdir()
+            bundle(assets, font_license=False)
+            with self.assertRaisesRegex(RuntimeError, "bundle accepted"):
+                qa.run(assets, VERSION, SHA, Path(folder) / "new", "godot")
+
     def test_zero_exit_with_partial_cases_never_writes_success(self):
         # Reuse the real bundle validator fixture instead of duplicating its checksum tests.
         from test_draft_release import bundle, VERSION, SHA
