@@ -14,8 +14,6 @@ const VOID_COLOR: Color = Color("0d0f14")
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOLD_COLOR: Color = Color("e5a952")
 const MAX_SHOWN_SKILLS: int = 5
-## 정비 화면 초상과 같은 대기 도트 첫 장.
-const UNIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/right/000.png"
 
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []
@@ -140,7 +138,7 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	content.add_child(badge)
 	var portrait: TextureRect = TextureRect.new()
 	portrait.name = "Portrait"
-	portrait.texture = load(UNIT_FRAME % definition.get("art_id", "")) as Texture2D
+	portrait.texture = CombatUnit.portrait_texture(str(definition.get("art_id", "")))
 	portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
 	portrait.custom_minimum_size = Vector2(64, 64)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
