@@ -1,7 +1,7 @@
 class_name TitleBackdrop
 extends Node2D
-## 타이틀 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 정지 그림이다.
-## 새 그림 파일 없이 전투와 같은 자산을 런타임에 조합한다. 입력도 매 프레임 처리도 없다.
+## 타이틀 배경(#557): 1막 1스테이지의 실제 맵과 전사·궁수 대기 도트를 어둡게 깐 그림이다.
+## 새 그림 파일 없이 전투와 같은 자산을 런타임에 조합한다. 전사·궁수는 대기 동작을 엇박으로 튼다(#1042). 입력은 없다.
 
 const STAGE_PATH: String = "res://scenes/combat/stages/act1_stage1.tres"
 const UNIT_IDS: Array[String] = ["warrior", "archer"]
@@ -12,7 +12,7 @@ const DIM: Color = Color(0.24, 0.26, 0.34)
 
 var stage: CombatStage
 var map: CombatMap
-var unit_sprites: Array[Sprite2D] = []
+var unit_sprites: Array[AnimatedSprite2D] = []
 
 
 func _ready() -> void:
@@ -31,9 +31,13 @@ func _ready() -> void:
 	add_child(map)
 	map.build_grid(grid, stage.tile_set, stage)
 	for index: int in range(UNIT_IDS.size()):
-		var sprite: Sprite2D = Sprite2D.new()
+		var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
 		sprite.name = UNIT_IDS[index].capitalize()
-		sprite.texture = load("res://scenes/combat/art/units/%s/idle/right/000.png" % UNIT_IDS[index]) as Texture2D
+		sprite.sprite_frames = SpriteFrames.new()
+		sprite.sprite_frames.set_animation_speed(&"default", CombatUnit.IDLE_FPS)
+		for frame: int in range(2):
+			sprite.sprite_frames.add_frame(&"default", load("res://scenes/combat/art/units/%s/idle/right/%03d.png" % [
+				UNIT_IDS[index], frame]) as Texture2D)
 		sprite.centered = false
 		sprite.offset = Vector2(-32, -56)
 		sprite.scale = Vector2.ONE * 0.5
@@ -41,6 +45,9 @@ func _ready() -> void:
 		sprite.position = map.map_to_surface(stage.ally_cells[index])
 		map.add_child(sprite)
 		unit_sprites.append(sprite)
+		sprite.play(&"default")
+		# 한 장의 절반만큼 어긋나게 시작한다. 반 주기를 어긋내면 두 유닛이 늘 같은 순간에 그림을 바꾼다.
+		sprite.set_frame_and_progress(0, index * 0.5)
 	get_viewport().size_changed.connect(_center)
 	_center()
 

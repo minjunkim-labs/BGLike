@@ -123,6 +123,7 @@ func _run() -> void:
 	await _test_reaction_flow()
 	await _test_reaction_focus()
 	_test_presentation_speed()
+	_test_idle_offbeat()
 	await _test_presentation_move_time()
 	await _test_turn_tile_battle()
 	await _test_turn_tile_steps()
@@ -5300,8 +5301,37 @@ func _test_presentation_speed() -> void:
 			"move 애니메이션 fps에 계수 적용: " + direction)
 		_check(is_equal_approx(frames.get_animation_speed("attack_" + direction), CombatPresentation.fps(12.0)),
 			"attack 애니메이션 fps에 계수 적용: " + direction)
-		_check(is_equal_approx(frames.get_animation_speed("idle_" + direction), 3.0),
-			"idle 애니메이션 fps는 그대로: " + direction)
+		_check(absf(frames.get_animation_speed("idle_" + direction) / CombatUnit.IDLE_FPS - 1.0) <= CombatUnit.IDLE_FPS_SPREAD + 0.001,
+			"idle 애니메이션은 계수와 무관하게 기본 fps의 ±10%% 안: %s" % direction)
+
+
+## 대기 동작은 유닛마다 박자가 다르다(#1042). 같은 순간에 대기로 돌아와도 겹치지 않고, 방향만 바꾸면 이어진다.
+func _test_idle_offbeat() -> void:
+	var live: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool: return is_instance_valid(unit) and unit.hit_points > 0)
+	var facings: Array[bool] = []
+	for unit: CombatUnit in live:
+		facings.append(unit.facing_left)
+		unit.is_moving = true
+	var beats: Array[float] = []
+	var speeds: Dictionary[float, bool] = {}
+	for unit: CombatUnit in live:
+		unit.is_moving = false
+		var sprite: AnimatedSprite2D = unit.get_node("Sprite")
+		beats.append((sprite.frame + sprite.frame_progress) / 2.0)
+		speeds[sprite.sprite_frames.get_animation_speed(sprite.animation)] = true
+	var closest: float = 1.0
+	for i: int in range(beats.size()):
+		for j: int in range(i):
+			var gap: float = absf(beats[i] - beats[j])
+			closest = minf(closest, minf(gap, 1.0 - gap))
+	_check(live.size() >= 4 and closest > 0.2 / live.size(), "동시에 대기로 돌아온 유닛의 박자가 서로 다름: %s" % str(beats))
+	_check(speeds.size() == live.size(), "대기 속도도 유닛마다 다름")
+	for index: int in range(live.size()):
+		var sprite: AnimatedSprite2D = live[index].get_node("Sprite")
+		live[index].facing_left = not facings[index]
+		_check(is_equal_approx((sprite.frame + sprite.frame_progress) / 2.0, beats[index])
+			and sprite.animation == ("idle_right" if facings[index] else "idle_left"), "방향만 바꾸면 대기 박자를 이음")
+		live[index].facing_left = facings[index]
 
 
 func _turn_tile_center(map: CombatMap) -> Vector2:
