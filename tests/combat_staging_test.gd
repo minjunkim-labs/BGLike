@@ -479,7 +479,8 @@ func _test_preparation_state() -> void:
 	var english: Translation = load("res://locale/en.po") as Translation
 	var locale: String = TranslationServer.get_locale()
 	TranslationServer.add_translation(english)
-	TranslationServer.set_locale("en")
+	# 검사 환경의 처음 언어가 번역 없는 "en"일 수 있어 다른 지역 코드로 이름표를 다시 읽게 한다.
+	TranslationServer.set_locale("en_GB")
 	for ally: CombatUnit in allies:
 		ally.dice_level = 2
 	panel.refresh()
@@ -492,7 +493,7 @@ func _test_preparation_state() -> void:
 		ck(potion_row.position.x + potion_row.get_combined_minimum_size().x <= dice_row.position.x,
 			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
 		var name_line: Label = panel.find_child("Name%d" % index, true, false)
-		ck("Move" in name_line.text and not HoverTooltip.is_trimmed(name_line), "영어 이름 줄이 잘리지 않음: " + name_line.text)
+		ck(["Warrior", "Archer"][index] + "  AC" in name_line.text and "Move" in name_line.text and not HoverTooltip.is_trimmed(name_line), "영어 이름 줄이 잘리지 않음: " + name_line.text)
 	TranslationServer.set_locale(locale)
 	TranslationServer.remove_translation(english)
 	panel.queue_free()
