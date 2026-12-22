@@ -110,7 +110,7 @@ def fissure_open_frame(index):
     canvas = Canvas(64, 64)
     clods(canvas, index / FRAMES, 6, 23, True)
     if 1 <= index <= 5:
-        seam_dust(canvas, 5 + index * 2, (2, 2, 2, 1, 1)[index - 1])
+        seam_dust(canvas, 5 + index + min(index, 3), (2, 2, 2, 1, 1)[index - 1])
     canvas.outline()
     return canvas
 
