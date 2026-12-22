@@ -1755,7 +1755,7 @@ msgstr "Unclaimed rewards go to the shared bag when you finish."
 
 #: scenes/combat/preparation.gd
 msgid "%s  AC %d · 이동 %d"
-msgstr "%s  AC %d · Movement %d"
+msgstr "%s  AC %d · Move %d"
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
@@ -2922,7 +2922,7 @@ msgstr "Range %d"
 
 #: scenes/combat/turn_hud.gd
 msgid "이동 %d/%d"
-msgstr "Movement %d/%d"
+msgstr "Move %d/%d"
 
 #: scenes/combat/turn_hud.gd
 msgid "유리/불리 상쇄"
@@ -3201,7 +3201,7 @@ msgstr "Wheel: scroll up to zoom in one step at the pointer (1, 1.5, 2, 3, 4×) 
 
 #: scenes/help.tscn
 msgid "키보드·컨트롤러"
-msgstr "Keyboard & Controller"
+msgstr "Keys & Controller"
 
 #: scenes/help.tscn
 msgid "숫자 키 1~9: 아군 턴에 스킬 바의 버튼을 왼쪽부터 고릅니다."
@@ -3245,7 +3245,7 @@ msgstr "Gear Up buttons: pick a slot, then equip, take potions, unequip or disca
 
 #: scenes/help.tscn
 msgid "유리 / 불리"
-msgstr "Advantage / Disadvantage"
+msgstr "Advantage"
 
 #: scenes/help.tscn
 msgid "유리는 공격 능력치 주사위를 두 번 굴려 높은 값을, 불리는 낮은 값을 씁니다. 유리 요인과 불리 요인의 수를 비교해 많은 쪽을 따르고, 같으면 한 번만 굴립니다. 요인이 여러 개여도 두 번만 굴립니다."
@@ -3261,7 +3261,7 @@ msgstr "An attack roll is the attack ability roll + hit bonus. Allies who were s
 
 #: scenes/help.tscn
 msgid "능력치 주사위와 AC"
-msgstr "Ability Dice & AC"
+msgstr "Dice & AC"
 
 #: scenes/help.tscn
 msgid ""
@@ -3299,7 +3299,7 @@ msgstr "You choose whether allies use their reactions. Enemies react automatical
 
 #: scenes/help.tscn
 msgid "전사 스킬"
-msgstr "Warrior Skills"
+msgstr "Warrior"
 
 #: scenes/help.tscn
 msgid "휩쓸기는 인접한 칸을 눌러 정면을 정하고, 같은 칸을 다시 누르면 정면 반달 5칸의 적만 시계방향으로 각각 공격합니다. 반달에 적이 없어도 쓸 수 있고 행동을 소비합니다. 피해는 굴림값의 절반(올림)에 기타 가산치를 더합니다. 십자 베기는 행동과 보조 행동, 강철 돌진은 보조 행동과 이동력 1을 모두 써야 쓸 수 있습니다. 두 스킬과 전투의 함성은 전투마다 1회이고 새 전투에서 회복합니다. 강철 돌진은 명중하면 대상을 1칸 밀고 빈 칸으로 1칸 전진합니다. 대상이 쓰러지면 밀지 않고 그 칸으로 전진합니다. 대상이 살아 있는데 밀려날 칸이 막혔으면 피해만 줍니다."
@@ -3311,7 +3311,7 @@ msgstr ""
 
 #: scenes/help.tscn
 msgid "궁수 스킬"
-msgstr "Archer Skills"
+msgstr "Archer"
 
 #: scenes/help.tscn
 msgid "무빙샷(유유자적 장착): 이번 턴의 첫 행동 원거리 공격(기본 공격, 장난스러운 화살, 폭죽 화살, 애기살 퍼붓기) 뒤 상하좌우의 빈 칸으로 1칸 도약할 수 있습니다. 공격이 끝나면 도약할 칸이 보이고, 빈 칸을 우클릭해 착지 칸을 본 뒤 같은 칸을 다시 우클릭하면 뜁니다. 이동력을 쓰지 않고 기회 공격을 받지 않습니다. 다른 버튼을 골랐다면 왼쪽 패시브 칸의 무빙샷을 눌러 돌아옵니다. 다른 동작을 하거나 턴을 끝내면 사라집니다."
@@ -3330,7 +3330,7 @@ msgstr ""
 
 #: scenes/help.tscn
 msgid "마법사 스킬"
-msgstr "Mage Skills"
+msgstr "Mage"
 
 #: scenes/help.tscn
 msgid "쐐기돌은 마법사의 기본 공격(행동)입니다. 사거리 1~4칸에서 적이나 오브젝트(상자·바위벽 등)가 있는 칸을 겨누는 곡사라 엄폐를 무시하고, 빈 칸과 아군은 겨눌 수 없습니다. 지능 명중굴림이 AC 이상이면 명중하고, 피해는 지능 굴림값의 절반(올림)에 기타 가산치를 더합니다. 원거리 공격이라 옆에 기절하지 않은 적이 있으면 불리이고, 기회 공격은 하지 않습니다. 바위벽은 행동으로 사거리 1~4칸의 빈 땅(유닛·오브젝트·장판이 없고 물이 아닌 칸)에 내구도 10의 바위벽을 세웁니다. 바위벽은 길과 사선을 막고 기본 공격으로 부술 수 있습니다. 내 바위벽은 동시에 2개까지이고, 세 번째를 세우면 가장 오래된 벽이 사라집니다. 적은 바위벽 때문에 대상에게 가는 길과 사선이 모두 막혔을 때만 가장 가까운 벽을 공격합니다. 바위벽 해제는 보조 행동으로 거리 제한 없이 내 바위벽 하나를 무너뜨립니다. 벽을 좌클릭하면 벽이 사라질 때 열리는 이동 칸과 사선을 보이고, 같은 벽을 다시 좌클릭하면 무너뜨립니다."
