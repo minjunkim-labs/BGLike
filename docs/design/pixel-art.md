@@ -515,7 +515,7 @@ python3 scenes/combat/art/sources/effects/draw_down_effect.py scenes/combat/art/
 
 | 효과 | 언제 | 캔버스·프레임 | 놓는 곳 |
 |---|---|---|---|
-| 착지 `land` | `CombatPresentation.animate_jump`가 착지음을 낼 때 | 64×64, 8, 옅어짐 | 착지한 칸 표면, 유닛 발 기준점 (32, 56). 양옆으로 눌려 퍼지는 작은 먼지 |
+| 착지 `land` | `CombatPresentation.animate_jump`가 착지음을 낼 때 | 64×64, 8, 옅어짐 | 착지한 칸 표면. 효과 그림의 (32, 56)을 칸 중심에 둔다. 양옆으로 눌려 퍼지는 작은 먼지 |
 | 나무 파편 `wood_chip`·`wood_break` | 상자가 맞을 때(`prop_impacted`, 부서지면 `break`) | 64×64, 8 | 칸 표면 중앙이 그림 (32, 48). 나무색 조각이 튀어 올라 떨어지고, 부서지면 조각이 많아지고 먼지가 핀다 |
 | 돌 파편 `stone_chip`·`stone_break` | 바위·바위벽이 맞거나 부서지거나 바위 썰매에 부딪힐 때 | 64×64, 8 | 위와 같음. 강철·회색 조각 |
 
