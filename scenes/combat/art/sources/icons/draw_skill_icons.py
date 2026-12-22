@@ -413,8 +413,8 @@ def mound(x0, y0, x1, y1):
 
 
 def keystone():
-    # Basic attack: a rough wedge of rock (wide top, narrow foot) with a glowing gold crack, like the projectile, lobbed
-    # in a high arc (곡사). Three gold dashes, growing toward the stone, follow the arc from the lower left.
+    # Basic attack: a rough wedge of rock (wide top, narrow foot) with a glowing gold crack, lobbed in a high arc (곡사).
+    # Three gold dashes, growing toward the stone, follow the arc from the lower left.
     def on_arc(a):
         return (34 + 30 * math.cos(math.radians(a)), 42 + 30 * math.sin(math.radians(a)))
 

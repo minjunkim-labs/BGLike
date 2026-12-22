@@ -159,7 +159,7 @@
       "id": "keystone",
       "name": "쐐기돌",
       "effect": "기본 공격. 적이나 오브젝트가 있는 칸을 겨누는 곡사",
-      "brief": "Rough wedge of warm grey rock (wide top, narrow foot, lit top facet, dark right facet) with a glowing gold crack like the projectile, lobbed in a high arc: three gold dashes growing toward the stone climb from the lower left.",
+      "brief": "Rough wedge of warm grey rock (wide top, narrow foot, lit top facet, dark right facet) with a glowing gold crack, lobbed in a high arc: three gold dashes growing toward the stone climb from the lower left.",
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
     },
     {
