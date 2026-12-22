@@ -20,6 +20,8 @@ const LOB_FLIGHT_TIME: float = 0.3
 const MELEE_ATTACK_TIME: float = 1.0 / 6.0
 const FEEDBACK_RISE: float = 12.0
 const FEEDBACK_NEAR: float = 40.0
+## 보스 이름표 색(#1044). 유닛 팔레트의 밝은 노랑 #FFE59A.
+const NAMEPLATE_COLOR: Color = Color("ffe59a")
 
 ## 호스트(Battle)로부터 연출 어댑터가 조회·위임하는 콜백 묶음.
 class HostCallbacks extends RefCounted:
@@ -392,6 +394,32 @@ func show_feedback(unit: CombatUnit, text: String, obstacles: Array[Rect2] = [],
 	tween.parallel().tween_property(popup, "modulate:a", 0.0, 0.8)
 	tween.tween_callback(popup.queue_free)
 	return popup
+
+
+## 유닛 머리 위에 이름표를 hold초(게임 시간, 4배속에서 짧아진다) 띄운 뒤 사라지게 한다(#1044 보스 등장).
+func show_nameplate(unit: CombatUnit, text: String, hold: float) -> Label:
+	var plate: Label = Label.new()
+	plate.name = "Nameplate"
+	plate.z_index = 10
+	plate.text = text
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_font_size_override("font_size", 12)
+	plate.add_theme_color_override("font_color", NAMEPLATE_COLOR)
+	plate.add_theme_color_override("font_outline_color", CombatUnit.OUTLINE_COLOR)
+	plate.add_theme_constant_override("outline_size", 3)
+	add_child(plate)
+	plate.size = plate.get_combined_minimum_size()
+	# HP 막대와 상태 아이콘 줄 위, 머리 위 가운데에 둔다.
+	var head: Vector2 = to_local(unit.get_parent().to_global(
+		unit.position + Vector2(0, unit.floor_offset_y + unit.get_status_label_y() - 8)))
+	plate.position = (head - Vector2(plate.size.x / 2.0, plate.size.y)).round()
+	plate.modulate.a = 0.0
+	var tween: Tween = plate.create_tween()
+	tween.tween_property(plate, "modulate:a", 1.0, 0.15)
+	tween.tween_interval(hold)
+	tween.tween_property(plate, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(plate.queue_free)
+	return plate
 
 
 func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2]) -> Vector2:

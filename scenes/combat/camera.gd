@@ -47,6 +47,8 @@ var _turn_goal: Vector2
 var _turn_elapsed: float = 0.0
 ## 이동 중 따라잡기(2)가 F에 닿기 전이다.
 var _catching_up: bool = false
+## 잠깐 비추기(#1044)가 끝날 때까지 남은 시간(초). 0보다 크면 따라가기보다 먼저다.
+var _glance_left: float = 0.0
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0
 var _shake_elapsed: float = 0.0
@@ -61,6 +63,7 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 	_followed = null
 	_hand_moved = false
 	_stop_following()
+	_glance_left = 0.0
 	_shake_strength = 0
 	# 창 크기가 바뀌면 화면 가운데가 0.5 논리 px 움직일 수 있어 원점을 다시 맞춘다.
 	if not get_viewport().size_changed.is_connected(_apply):
@@ -72,6 +75,7 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 func reset() -> void:
 	_hand_moved = true
 	_stop_following()
+	_glance_left = 0.0
 	_home()
 
 
@@ -85,6 +89,7 @@ func _home() -> void:
 func pan(screen_delta: Vector2) -> void:
 	_hand_moved = true
 	_stop_following()
+	_glance_left = 0.0
 	_focus += screen_delta / zoom.x
 	_apply()
 
@@ -93,6 +98,7 @@ func pan(screen_delta: Vector2) -> void:
 func zoom_at(screen_point: Vector2, step: int) -> void:
 	_hand_moved = true
 	_stop_following()
+	_glance_left = 0.0
 	var index: int = clampi(ZOOMS.find(zoom.x) + step, 0, ZOOMS.size() - 1)
 	var from_focus: Vector2 = screen_point - (get_viewport_rect().size / 2.0 - FOCUS_OFFSET)
 	var world: Vector2 = _focus + from_focus / zoom.x
@@ -110,6 +116,9 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 	_followed = unit
 	_followed_round = round_number
 	_hand_moved = false
+	if _glance_left > 0.0:
+		# 잠깐 비추기(#1044)가 끝나면 advance가 새 행동 유닛을 따라잡는다.
+		return
 	_stop_following()
 	if unit != null and _outside_center(_target_point()):
 		_turning = true
@@ -117,6 +126,26 @@ func follow_turn(unit: CombatUnit, round_number: int) -> void:
 		_turn_from = _focus
 		_turn_goal = _target_point()
 		_turn_to = _clamp_focus(_turn_goal)
+
+
+## 유닛을 잠깐 비춘다(#1044 마지막 일격·보스 등장). 턴 이동과 같은 곡선으로 옮긴 뒤 hold초 머문다.
+## 그동안 행동 유닛 따라가기는 쉰다. 픽셀 격자를 지키려고 확대는 바꾸지 않고 기준점만 옮긴다.
+func glance_at(unit: CombatUnit, hold: float) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var point: Vector2 = (get_parent() as Node2D).to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
+	_catching_up = false
+	_turning = true
+	_turn_elapsed = 0.0
+	_turn_from = _focus
+	_turn_goal = point
+	_turn_to = _clamp_focus(point)
+	_glance_left = TURN_FOCUS_TIME + hold
+
+
+## 잠깐 비추기가 진행 중인지.
+func is_glancing() -> bool:
+	return _glance_left > 0.0
 
 
 ## 화면을 strength 정수 논리 px로 짧게 흔든다(#982). 표시만 하고 전투 진행은 기다리지 않는다.
@@ -145,6 +174,20 @@ func is_turning() -> bool:
 ## 따라가기를 delta(게임 시간 초)만큼 진행한다. 4배속에서는 delta가 4배라 같은 규칙이 실제로 더 빨리 돈다.
 func advance(delta: float) -> void:
 	_advance_shake(delta)
+	if _glance_left > 0.0:
+		# 마지막 일격의 느린 화면(Engine.time_scale < 1)에서도 실제 시간으로 옮긴다.
+		var glance_delta: float = delta / Engine.time_scale if Engine.time_scale > 0.0 and Engine.time_scale < 1.0 else delta
+		_glance_left = maxf(0.0, _glance_left - glance_delta)
+		if _turning:
+			_turn_elapsed += glance_delta
+			var glance_ratio: float = clampf(_turn_elapsed / TURN_FOCUS_TIME, 0.0, 1.0)
+			_focus = _turn_from.lerp(_turn_to, sin(glance_ratio * PI / 2.0))
+			_turning = glance_ratio < 1.0
+			_apply()
+		if _glance_left > 0.0:
+			return
+		# 다 비췄으면 행동 유닛이 화면 밖일 때 다시 따라잡는다.
+		_catching_up = is_instance_valid(_followed)
 	if not is_instance_valid(_followed):
 		_followed = null
 		_stop_following()

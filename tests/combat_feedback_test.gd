@@ -116,6 +116,7 @@ func _run() -> void:
 	await _test_status_effects()
 	await _test_down_effect()
 	await _test_last_kill_slowmo()
+	await _test_boss_intro()
 	await _test_prop_impacted_presentation()
 	monitoring = false
 	if observer != null:
@@ -616,6 +617,12 @@ func _test_down_effect() -> void:
 		and battle.get("_last_kill_slowmo") and absf(Engine.time_scale - 0.2) < 0.001
 		and not hud.get_node("Result").visible and hud.end_button.disabled,
 		"마지막 적 처치 직후에는 슬로우모션(0.2배속)과 사라짐 애니메이션·여운 동안 승리 결과 창을 열지 않고 입력을 잠근다(#728, #799)")
+	var victory_camera: CombatCamera = battle.get("camera") as CombatCamera
+	_check(victory_camera.is_glancing() == GameSettings.shake_enabled,
+		"마지막 일격은 화면 흔들림 설정이 켜져 있을 때만 카메라가 잠깐 비춘다(#1044)")
+	var hopped: bool = await _wait_for(func() -> bool:
+		return units.any(func(u: CombatUnit) -> bool: return u.is_ally and u.hit_points > 0 and u.body_offset_y < -1.0), 2.5)
+	_check(hopped, "승리 대기 중 남은 아군이 제자리에서 작게 뛴다(#1044)")
 	var down_finished: bool = await _wait_for(func() -> bool: return effects.get_child_count() == 0, 2.5)
 	_check(down_finished and battle.get("_victory_waiting") and not battle.get("_last_kill_slowmo")
 		and absf(Engine.time_scale - 1.0) < 0.001 and not hud.get_node("Result").visible,
@@ -626,6 +633,29 @@ func _test_down_effect() -> void:
 		"사라짐 애니메이션과 승리 여운이 끝난 뒤 승리 결과 창이 열리고 보상은 한 번만 기록된다(#728)")
 	battle.set_process(false)
 	actions.dice = saved_dice
+
+
+## #1044: 보스가 있는 전투를 시작하면 카메라가 보스를 비추고 표시 이름 이름표가 잠깐 뜬다. 보스가 없으면 없다.
+func _test_boss_intro() -> void:
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	var camera: CombatCamera = battle.get("camera") as CombatCamera
+	battle.set_process(false)
+	(battle.get("progress") as CombatActProgress).stage_index = 0
+	battle.call("_start_stage", true)
+	battle.call("start_battle")
+	await process_frame
+	_check(presentation.get_node_or_null("Nameplate") == null, "보스가 없는 전투는 이름표를 띄우지 않는다(#1044)")
+	(battle.get("progress") as CombatActProgress).stage_index = 2
+	battle.call("_start_stage", true)
+	var bosses: Array[CombatUnit] = (battle.get("units") as Array[CombatUnit]).filter(func(u: CombatUnit) -> bool: return u.is_boss())
+	battle.call("start_battle")
+	await process_frame
+	var plate: Label = presentation.get_node_or_null("Nameplate") as Label
+	_check(bosses.size() == 1 and plate != null and plate.text == bosses[0].get_display_name() and camera.is_glancing(),
+		"보스 전투를 시작하면 카메라가 보스를 비추고 보스 표시 이름 이름표가 뜬다(#1044): %s" % (plate.text if plate != null else ""))
+	var gone: bool = await _wait_for(func() -> bool: return presentation.get_node_or_null("Nameplate") == null, 3.0)
+	_check(gone and not camera.is_glancing(), "보스 이름표와 비추기는 잠깐 뒤 끝난다(#1044)")
+	(battle.get("progress") as CombatActProgress).stage_index = 0
 
 
 ## #799: 마지막 적 처치 슬로우모션. 나오는 경우(화상 틱·절대성공 공격·동시 처치·적 턴 4배속 우선)와 나오지 않는 경우를 검증한다.
