@@ -21,7 +21,7 @@ from effect_canvas import FRAMES, Canvas, Rng  # noqa: E402
 
 # The cell surface sits at (32, 48): debris flies up from the prop and falls back past the surface line.
 SURFACE_X, SURFACE_Y = 32, 48
-LAND_FEET_Y = 54  # landing dust uses the unit feet anchor (32, 56) like every unit effect
+LAND_FEET_Y = 54  # landing dust lies on the ground: (32, 56) is the cell centre, like every ground effect
 WOOD = ((74, 46, 38), (138, 92, 56), (176, 120, 72), (229, 169, 82))  # #4A2E26 #8A5C38 #B07848 #E5A952
 STONE = ((58, 67, 84), (82, 94, 117), (127, 138, 156), (180, 188, 200))  # #3A4354 #525E75 #7F8A9C #B4BCC8
 

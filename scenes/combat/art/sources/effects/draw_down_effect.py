@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from draw_status_effects import DUST_LIGHT, DUST_MID, DUST_WHITE, dust_puff  # noqa: E402
 from effect_canvas import Canvas, Rng  # noqa: E402
 
-# Feet anchor is (32, 56) like every unit effect. 2026-12-22 #1045: redrawn with the unit palette dust puffs
+# (32, 56) is the cell centre, like every ground effect. 2026-12-22 #1045: redrawn with the unit palette dust puffs
 # of draw_status_effects.py, 8 frames at 24 fps, bigger and brighter so it reads over dark ground and purple units.
 FEET_X, FEET_Y = 32, 54
 FRAMES = 8
