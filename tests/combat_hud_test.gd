@@ -72,6 +72,7 @@ func _run() -> void:
 	_test_map_motion()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
+	_test_threat_behind_height()
 	_test_threat_overlay_pool()
 	_test_opportunity_attack_warning()
 	await _test_floor_loot_ui()
@@ -675,6 +676,21 @@ func _edge_count(border: int) -> int:
 	return count
 
 
+## 높은 땅 뒤: 한 단 낮은 뒤 칸은 보이므로 그 칸이 둘레를 긋고, 두 단 낮은 뒤 칸은 가리므로 높은 칸의 모서리에도 긋는다.
+func _test_threat_behind_height() -> void:
+	for drop: int in [1, 2]:
+		var grid: CombatGrid = CombatGrid.new()
+		grid.map_size = Vector2i(1, 3)
+		grid.heights = {Vector2i(0, 2): drop}
+		var map: CombatMap = CombatMap.new()
+		root.add_child(map)
+		map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+		map.show_threat([Vector2i(0, 1), Vector2i(0, 2)])
+		_check((map._threat_overlays[0].border & 1) == 1 and (map._threat_overlays[1].border & 1) == drop - 1,
+			"뒤 칸이 %d단 낮을 때 뒤쪽 선" % drop)
+		map.free()
+
+
 func _test_threat_overlay() -> void:
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
@@ -703,6 +719,9 @@ func _test_threat_overlay() -> void:
 	_check(map._threat_gaps.is_empty()
 		and map._threat_overlays.map(func(overlay: CombatMap.ThreatCell) -> int: return _edge_count(overlay.border)) == [3, 2, 3],
 		"일부만 닿은 바위 칸은 범위 밖으로 친다")
+	map.show_threat([Vector2i(1, 0), Vector2i(1, 1)])
+	_check(is_zero_approx(map._threat_overlays[0].color.a) and map._threat_overlays[0].border == 0,
+		"범위에 들어온 벽 칸도 밖으로 치면 면과 선이 없다")
 	grid.blocked_cells = []
 	map.show_threat([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 1)])
 	map.show_movement([Vector2i(0, 0)], [], [], Vector2i(2, 1))

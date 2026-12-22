@@ -22,6 +22,8 @@ const FEEDBACK_RISE: float = 8.0
 ## 팝업 아래쪽 끝과 get_status_label_y() 사이. 상태 아이콘 줄과 그 여백을 비운다. 더 좁으면 기준 자리가 늘 막힌다.
 const FEEDBACK_STATUS_GAP: float = 8.4
 const FEEDBACK_NEAR: float = 40.0
+## 같은 동작에서 뒤이어 상태가 걸리지 않아 빈 상태 줄에 내려와도 새 아이콘과 겹치지 않는 팝업.
+const FEEDBACK_LOW_ICONS: Array[String] = ["heal", "phalanx", "stone_armor", "aegisal"]
 ## 팝업은 FEEDBACK_HOLD초 동안 또렷하고 FEEDBACK_FADE초 동안 흐려진다.
 const FEEDBACK_HOLD: float = 0.45
 const FEEDBACK_FADE: float = 0.35
@@ -575,11 +577,11 @@ func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2])
 		for column: int in range(ceili(viewport.size.x / step.x)):
 			screen.append(first + Vector2(column, row) * step)
 	var all_blocked: Array[Rect2] = blocked + reserved
-	# 위쪽 HUD 바로 아래의 유닛은 옆으로 밀지 않고 기준 자리에서 덜 떠오르게 한다. 그래도 닿으면 비어 있는 자기 상태 줄까지 내린다.
+	# 위쪽 HUD 바로 아래의 유닛은 옆으로 밀지 않고 기준 자리에서 덜 떠오르게 한다. 그래도 닿으면 이로운 팝업만 비어 있는 자기 상태 줄까지 내린다.
 	# 같은 대상의 팝업이 이미 있으면 떠오르는 속도가 어긋나 겹치므로 줄이지 않는다.
 	if ceiling == INF:
 		var spots: Array[Vector2] = [anchor]
-		if unit.get_status_icons().is_empty():
+		if popup.get_meta("feedback_icon", "") in FEEDBACK_LOW_ICONS and unit.get_status_icons().is_empty():
 			spots.append(anchor + Vector2(0, CombatUnit.STATUS_ICON_SIZE * canvas_scale))
 		for spot: Vector2 in spots:
 			var others: Array[Rect2] = all_blocked

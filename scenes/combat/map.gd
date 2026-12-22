@@ -593,7 +593,7 @@ func show_threat(cells: Array[Vector2i]) -> void:
 				move_child(overlay, first_movement)
 				first_movement += 1
 		overlay.visible = true
-		var fill: Color = Color(CombatUnit.ENEMY_COLOR, 0.0 if cell in gaps else THREAT_FILL_ALPHA)
+		var fill: Color = Color(CombatUnit.ENEMY_COLOR, 0.0 if cell in gaps or not inside.has(cell) else THREAT_FILL_ALPHA)
 		if overlay.color != fill:
 			overlay.color = fill
 		overlay.set_border(_threat_border(cell, inside))
@@ -650,7 +650,7 @@ func _fill_threat_gaps(inside: Dictionary[Vector2i, bool]) -> Array[Vector2i]:
 
 
 ## cell의 네 변 중 범위의 바깥 둘레인 변의 비트. 비트 순서는 THREAT_SIDES다.
-## 북쪽·서쪽 이웃이 이 칸의 높은 윗면에 가려 안 보이면 그 너머 칸과 비교해, 높은 땅의 뒤쪽 둘레가 끊기지 않게 한다.
+## 북쪽·서쪽 이웃이 이 칸의 높은 윗면에 가려 안 보이면(한 칸 뒤마다 높이 2) 그 너머 칸과 비교해, 높은 땅의 뒤쪽 둘레가 끊기지 않게 한다.
 func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool]) -> int:
 	var border: int = 0
 	if not inside.has(cell):
@@ -659,7 +659,7 @@ func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool]) -> int:
 		var step: Vector2i = THREAT_SIDES[side]
 		var distance: int = 1
 		while (step.x + step.y < 0 and inside.has(cell + step * distance)
-				and grid.height_at(cell) - grid.height_at(cell + step * distance) >= distance):
+				and grid.height_at(cell) - grid.height_at(cell + step * distance) >= distance * 2):
 			distance += 1
 		if not inside.has(cell + step * distance):
 			border |= 1 << side
