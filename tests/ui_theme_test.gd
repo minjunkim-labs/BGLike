@@ -1,4 +1,5 @@
 extends SceneTree
+const FramePixels = preload("res://tests/frame_pixels.gd")
 ## 공용 테마(scenes/ui_theme.tres)의 글꼴·크기·버튼 상태 색(seam B), 화면 글자의 잘림·겹침(seam C),
 ## 글꼴 고지 파일(seam D)을 검사한다 (ui-theme, docs/design/pixel-art.md UI 절).
 
@@ -110,8 +111,8 @@ func _check_button_states(theme: Theme) -> void:
 			_check(tex_style.modulate_color.is_equal_approx(Color.WHITE),
 				"Button %s는 원본 PNG 색을 그대로 씀" % state)
 	var focus: StyleBox = theme.get_stylebox("focus", "Button")
-	_check(focus is StyleBoxFlat and (focus as StyleBoxFlat).border_color.is_equal_approx(Color.html("e5a952")),
-		"포커스는 #E5A952 StyleBoxFlat 테두리")
+	_check(FramePixels.edge(focus).is_equal_approx(Color.html("e5a952")) and FramePixels.face(focus).a == 0.0,
+		"포커스는 가운데가 빈 #E5A952 도트 테두리")
 	_check(theme.get_color("font_color", "Button").is_equal_approx(Color.html("f2e9d8")),
 		"버튼 본문 글자 #F2E9D8")
 	_check(theme.get_color("font_disabled_color", "Button").is_equal_approx(Color.html("6e7787")),
@@ -388,8 +389,8 @@ func _theme() -> Theme:
 
 ## #1003: 맵 위 HP 막대·발밑 마름모는 초상 띠와 같은 편 색이다. #1014부터 아군 그림도 밝히지 않고 원본 색으로 그린다.
 func _check_team_colors(battle: Node) -> void:
-	_check(CombatTurnHud.TEAM_ALLY_COLOR == CombatUnit.TEAM_ALLY_COLOR
-		and CombatTurnHud.TEAM_ENEMY_COLOR == CombatUnit.TEAM_ENEMY_COLOR, "초상 띠와 맵 편 색이 같음")
+	_check(FramePixels.ring(UiFrames.box("portrait_ally")) == CombatUnit.TEAM_ALLY_COLOR
+		and FramePixels.ring(UiFrames.box("portrait_enemy")) == CombatUnit.TEAM_ENEMY_COLOR, "초상 띠와 맵 편 색이 같음")
 	var seen: Dictionary[bool, bool] = {}
 	for unit: CombatUnit in battle.get("units"):
 		seen[unit.is_ally] = true
@@ -415,22 +416,21 @@ func _check_hud_theme(hud: Control) -> void:
 		_check(_panel_is(hud.get_node(path), "HudPanel"), "HudPanel 배경: %s" % path)
 	_check((hud.get_node("CombatLog") as Control).get_theme_stylebox("panel") is StyleBoxEmpty, "전투 기록은 판 없음(#962)")
 	var dock_body: PanelContainer = hud.get("_dock_body") as PanelContainer
-	var dock_style: StyleBoxFlat = dock_body.get_theme_stylebox("panel") as StyleBoxFlat if dock_body != null else null
-	_check(dock_style != null and dock_style.bg_color == CombatTurnHud.DOCK_PANEL_BG, "1줄 스킬 독 본체는 석재 배경")
+	_check(dock_body != null and FramePixels.face(dock_body.get_theme_stylebox("panel")) == Color.html("161a22"),
+		"1줄 스킬 독 본체는 석재 배경")
 	var order_panel: PanelContainer = hud.get_node("OrderScroll/OrderBar").get_child(0) as PanelContainer
 	_check(order_panel != null and _panel_is(order_panel, "HudPanel"), "순서 묶음 패널은 HudPanel")
 	var bar: ProgressBar = hud.get("health_bar")
-	var fill: StyleBoxFlat = bar.get_theme_stylebox("fill") as StyleBoxFlat
-	var back: StyleBoxFlat = bar.get_theme_stylebox("background") as StyleBoxFlat
-	_check(fill != null and fill.bg_color == CombatUnit.HEAL_COLOR, "HP 바 채움은 초록(HEAL_COLOR)")
-	_check(back != null and back.bg_color == CombatUnit.OUTLINE_COLOR, "HP 바 바탕은 맵 HP 바 바탕")
+	_check(FramePixels.face(bar.get_theme_stylebox("fill")) == CombatUnit.HEAL_COLOR, "HP 바 채움은 초록(HEAL_COLOR)")
+	_check(FramePixels.face(bar.get_theme_stylebox("background")) == Color.html("10131a"), "HP 바 바탕은 어두운 홈")
+	_check(bar.size.y == 5.0 and bar.get_theme_stylebox("fill").get_minimum_size().y <= 5.0, "HP 바는 5 논리 px")
 	var checked: int = 0
 	for button: Button in (hud.get("_actions") as Dictionary).values():
-		var focus: StyleBoxFlat = button.get_theme_stylebox("focus") as StyleBoxFlat
-		if focus == null:
+		if not button.has_theme_stylebox_override("focus"):
 			continue
 		checked += 1
-		_check(focus.border_color.is_equal_approx(CombatTurnHud.FOCUS_COLOR), "스킬 포커스 테두리 #E5A952")
+		_check(FramePixels.edge(button.get_theme_stylebox("focus")).is_equal_approx(CombatTurnHud.FOCUS_COLOR),
+			"스킬 포커스 테두리 #E5A952")
 	_check(checked > 0, "포커스 테두리를 확인한 스킬 버튼이 있음")
 	var end_style: StyleBox = (hud.get("end_button") as Button).get_theme_stylebox("normal")
 	_check(end_style is StyleBoxTexture, "턴 종료 버튼은 StyleBoxTexture")
@@ -458,8 +458,8 @@ func _check_prep_focus(preparation: CombatPreparation) -> void:
 	var cell: Button = preparation.find_child("Weapon0", true, false) as Button
 	_check(cell != null, "정비 무기 칸")
 	if cell != null:
-		var focus: StyleBoxFlat = cell.get_theme_stylebox("focus") as StyleBoxFlat
-		_check(focus != null and focus.border_color.is_equal_approx(Color.html("e5a952")), "정비 칸 포커스 테두리 #E5A952")
+		_check(FramePixels.edge(cell.get_theme_stylebox("focus")).is_equal_approx(Color.html("e5a952")),
+			"정비 칸 포커스 테두리 #E5A952")
 	_check(preparation.continue_button.get_theme_stylebox("focus") == _theme().get_stylebox("focus", "Button"),
 		"정비 일반 버튼은 테마 포커스")
 	_check(preparation.continue_button.theme_type_variation == &"AccentButton",

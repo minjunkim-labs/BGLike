@@ -11,16 +11,11 @@ const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
 const USED_ICON_TINT: Color = Color(0.6, 0.6, 0.6)
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
-## 포커스·강조 단일 색(docs/design/pixel-art.md UI·아트 개편 기준 #911).
-const FOCUS_COLOR: Color = Color("e5a952")
+## 강조 단일 색(docs/design/pixel-art.md UI·아트 개편 기준 #911).
 const GOLD_COLOR: Color = Color("e5a952")
-const SELECT_COLOR: Color = Color("e5a952")
 const LINE_COLOR: Color = Color("3a4354")
 const POSITIVE_COLOR: Color = Color("4ade80")
 const DOWN_COLOR: Color = Color("ef4444")
-const PANEL_COLOR: Color = Color("161a22")
-const CELL_COLOR: Color = Color("171b24")
-const HOVER_COLOR: Color = Color("2b3444")
 const VOID_COLOR: Color = Color("0d0f14")
 const UNIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/right/000.png"
 
@@ -275,7 +270,7 @@ func refresh() -> void:
 		if not rewards.is_empty() else tr("남은 보상 없음"), GOLD_COLOR, false)
 	var reward_grid: GridContainer = _grid(content, 7)
 	for index: int in range(rewards.size()):
-		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, GOLD_COLOR)
+		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
 		_drag_slot(reward, "reward", index)
 		reward.pressed.connect(func() -> void: select_cell("reward", index))
 		if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
@@ -284,7 +279,7 @@ func refresh() -> void:
 	var bag_grid: GridContainer = _grid(content, 6)
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
-			var bag_cell: Button = _cell(bag_grid, loot.bag[index], "", "BagItem%d" % index, LINE_COLOR)
+			var bag_cell: Button = _cell(bag_grid, loot.bag[index], "", "BagItem%d" % index)
 			_drag_slot(bag_cell, "bag", index)
 			bag_cell.pressed.connect(func() -> void: select_cell("bag", index))
 			if index + bag_grid.columns >= loot.bag.size():
@@ -344,18 +339,17 @@ func _render_card(index: int) -> void:
 		hit_points.text = tr("HP %d / %d · 전투 불능") % [unit.hit_points, unit.get_max_hit_points()]
 		hit_points.add_theme_color_override("font_color", DOWN_COLOR)
 	hit_points.position = Vector2(76, 17)
-	var bar: ColorRect = ColorRect.new()
+	var bar: ProgressBar = ProgressBar.new()
+	bar.name = "Health%d" % index
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.color = Color("10131a")
+	bar.show_percentage = false
+	bar.max_value = unit.get_max_hit_points()
+	bar.value = unit.hit_points
+	bar.add_theme_stylebox_override("background", UiFrames.bar("bar_trough"))
+	bar.add_theme_stylebox_override("fill", UiFrames.bar("bar_fill_low" if bar.ratio <= 0.3 else "bar_fill"))
 	bar.position = Vector2(76, 32)
-	bar.size = Vector2(120, 4)
+	bar.size = Vector2(120, 5)
 	area.add_child(bar)
-	var hp_ratio: float = clampf(float(unit.hit_points) / unit.get_max_hit_points(), 0.0, 1.0)
-	var fill: ColorRect = ColorRect.new()
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fill.color = DOWN_COLOR if hp_ratio <= 0.3 else POSITIVE_COLOR
-	fill.size = Vector2(120.0 * hp_ratio, 4)
-	bar.add_child(fill)
 	var stats: Label = _label(area, _equipment_text(unit.weapon, tr("무기 없음"), unit, true) + "\n"
 		+ _equipment_text(unit.armor, tr("방어구 없음"), unit, true), DIM_COLOR, false)
 	stats.name = "Equipment%d" % index
@@ -365,7 +359,7 @@ func _render_card(index: int) -> void:
 		var x: float = 214.0 + slot * 42.0
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
 		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index,
-			LINE_COLOR, unit)
+			false, unit)
 		cell.position = Vector2(x, 2)
 		_drag_slot(cell, "armor" if slot == 1 else "weapon", index)
 		cell.pressed.connect(func() -> void: select_cell("armor" if slot == 1 else "weapon", index))
@@ -384,7 +378,7 @@ func _render_card(index: int) -> void:
 	# 입력 20 논리px 칸에 16 논리px 그림. 같은 0.5배 규칙의 32px 원본을 쓴다(#362).
 	for slot: int in range(loot.potion_limit()):
 		var id: String = unit.potions[slot] if slot < unit.potions.size() else ""
-		var cell: Button = _cell(potions, {}, "", "PotionSlot%d_%d" % [index, slot], LINE_COLOR)
+		var cell: Button = _cell(potions, {}, "", "PotionSlot%d_%d" % [index, slot])
 		cell.custom_minimum_size = Vector2(20, 20)
 		cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cell.add_theme_constant_override("icon_max_width", 16)
@@ -477,7 +471,7 @@ func _render_detail() -> void:
 			if from_bag:
 				discard = _button(action_bar, tr("버리기"), "DiscardItem")
 				discard.size_flags_vertical = Control.SIZE_SHRINK_END
-				_style_button(discard, DOWN_COLOR)
+				UiFrames.paint_button(discard, "button_danger", 6)
 				discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
 				var index: int = selected_index
 				discard.pressed.connect(func() -> void: request_discard(index))
@@ -751,7 +745,7 @@ func _notification(what: int) -> void:
 			if what == NOTIFICATION_DRAG_BEGIN:
 				control.set_meta("drag_style", control.get_theme_stylebox(key))
 				if can_drop_item(get_viewport().gui_get_drag_data(), control.get_meta("drop_kind"), control.get_meta("drop_index")):
-					control.add_theme_stylebox_override(key, _style(POSITIVE_COLOR, 0, 2, HOVER_COLOR))
+					control.add_theme_stylebox_override(key, UiFrames.box("slot_drop"))
 			elif control.has_meta("drag_style"):
 				control.add_theme_stylebox_override(key, control.get_meta("drag_style"))
 
@@ -774,8 +768,8 @@ func _icon(item: Dictionary, unit_id: String) -> Texture2D:
 	return null if path.is_empty() else load(path) as Texture2D
 
 
-## 아이템 칸. 고르면 파란 테두리가 남는다.
-func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, border: Color, owner: CombatUnit = null) -> Button:
+## 아이템 칸. 받지 않은 보상(is_reward)은 금색 테두리고, 고르면 두꺼운 금색 테두리가 남는다.
+func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, is_reward: bool = false, owner: CombatUnit = null) -> Button:
 	var cell: Button = HoverTooltip.HoverButton.new()
 	_tooltip.attach(cell)
 	cell.name = node_name
@@ -791,15 +785,12 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, b
 	cell.material = preload("res://scenes/combat/art/pixel_art.tres")
 	if not item.is_empty() and loot != null:
 		cell.tooltip_text = loot.describe(item, owner)
-	for state: String in ["normal", "hover", "disabled"]:
-		cell.add_theme_stylebox_override(state,
-			_style(border.lightened(0.25) if state == "hover" else border, 0, 1,
-				HOVER_COLOR if state == "hover" else CELL_COLOR))
+	for state: String in ["normal", "disabled"]:
+		cell.add_theme_stylebox_override(state, UiFrames.box("slot_gold" if is_reward else "slot_inset"))
+	cell.add_theme_stylebox_override("hover", UiFrames.box("slot_gold_hover" if is_reward else "slot_hover"))
 	for state: String in ["pressed", "hover_pressed"]:
-		cell.add_theme_stylebox_override(state, _style(SELECT_COLOR, 0, 2, HOVER_COLOR))
-	var focus: StyleBoxFlat = _style(FOCUS_COLOR, 0)
-	focus.draw_center = false
-	cell.add_theme_stylebox_override("focus", focus)
+		cell.add_theme_stylebox_override(state, UiFrames.box("slot_selected"))
+	cell.add_theme_stylebox_override("focus", UiFrames.box("focus"))
 	parent.add_child(cell)
 	return cell
 
@@ -823,16 +814,6 @@ func _panel(parent: Node, _border: Color, padding: int = 6) -> PanelContainer:
 ## 공용 테마의 패널 프레임(`HudPanel`·`HudAccentFrame`)에 이 칸의 안쪽 여백만 바꾼 것.
 func _themed_panel_style(variation: String, padding: int) -> StyleBoxTexture:
 	var style: StyleBoxTexture = UI_THEME.get_stylebox("panel", variation).duplicate() as StyleBoxTexture
-	style.set_content_margin_all(padding)
-	return style
-
-
-func _style(border: Color, padding: int, width: int = 1, background: Color = PANEL_COLOR) -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = background
-	style.border_color = border
-	style.set_border_width_all(width)
-	style.set_corner_radius_all(3)
 	style.set_content_margin_all(padding)
 	return style
 
@@ -863,21 +844,3 @@ func _button(parent: Node, text: String, node_name: String) -> Button:
 	button.text = text
 	parent.add_child(button)
 	return button
-
-
-## 목업의 낮은 버튼. 기본 테마보다 위아래 여백이 작아 캐릭터 카드 한 줄에 들어간다.
-func _style_button(button: Button, border: Color) -> void:
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		var style: StyleBoxFlat = _style(border.lightened(0.3) if state.begins_with("hover") else border, 0, 1,
-			HOVER_COLOR if state.begins_with("hover") else Color("1f2530") if state != "disabled" else Color("1b1e26"))
-		style.content_margin_left = 6
-		style.content_margin_right = 6
-		style.content_margin_top = 1
-		style.content_margin_bottom = 1
-		if state == "focus":
-			style.draw_center = false
-			style.border_color = FOCUS_COLOR
-		elif state == "disabled":
-			style.border_color = LINE_COLOR
-		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_disabled_color", Color("6e7787"))

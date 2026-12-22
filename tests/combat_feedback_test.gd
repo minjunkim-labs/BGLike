@@ -220,6 +220,8 @@ func _test_phalanx_popup() -> void:
 	_check(grid.is_floor(warrior.cell) and not grid.is_blocked(warrior.cell), "팔랑크스 팝업 전제조건: 전사 칸은 바닥")
 	_check(grid.is_floor(far) and not grid.is_blocked(far) and grid.unit_at(far) in [null, archer]
 		and not grid.are_adjacent(warrior.cell, far), "팔랑크스 팝업 전제조건: 먼 칸은 전사와 떨어진 빈 바닥")
+	# 아군 선공으로 고정한다. 적이 먼저면 적 AI가 움직여 배치와 팝업이 달라진다.
+	ScriptedDice.arrange_turns(battle.get("turns"), units, [warrior, archer])
 	# 시작 전에 붙어 선 전사와 궁수는 이미 켜진 상태라 전투를 시작해도 팝업이 없다.
 	# 시작 전 화면 갱신 없이 바로 시작해 start_battle의 기록만으로 막는지 본다.
 	archer.cell = near
@@ -500,6 +502,17 @@ func _test_status_effects() -> void:
 	_check(dust.size() == 1 and dust[0].position.distance_to(map.map_to_surface(unit.cell)) < dust[0].position.distance_to(map.map_to_surface(departure)),
 		"상태 효과는 떠난 칸이 아니라 대상이 지금 선 칸에 놓인다")
 	unit.cell = departure
+	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
+	# 점프 착지 먼지(#1047): 착지한 칸에 land 효과 하나가 생기고 후반에 옅어진다.
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	await presentation.animate_jump(unit, unit.cell)
+	var lands: Array[Node] = _sprites(effects)
+	var land_path: String = lands[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if lands.size() == 1 else ""
+	_check(lands.size() == 1 and "/land/" in land_path and lands[0].position.distance_to(map.map_to_surface(unit.cell)) < 20.0,
+		"점프 착지는 착지 칸에 land 먼지 하나를 만든다(#1047): %s" % land_path)
+	var faded: bool = await _wait_for(func() -> bool:
+		return lands.size() == 1 and is_instance_valid(lands[0]) and lands[0].modulate.a < 0.9, 1.0)
+	_check(faded, "착지 먼지는 재생 후반에 옅어진다(#1045 먼지 규칙)")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
 	Engine.time_scale = 4.0
 	var started: int = Time.get_ticks_msec()
@@ -1015,7 +1028,11 @@ func _test_prop_impacted_presentation() -> void:
 	actions.dice.seed = 42
 	var ok: bool = await actions.attack_prop(actor, crate)
 	_check(ok and prop_effects.size() == 1, "평소 상자 타격은 prop_impacted를 통해 맵 충돌 효과를 만든다")
-	await _wait_for(func() -> bool: return prop_effects.is_empty(), CombatPresentation.duration(CombatMap.IMPACT_FADE_TIME) + 0.5)
+	var debris: AnimatedSprite2D = prop_effects[0].get_child(0) as AnimatedSprite2D if prop_effects.size() == 1 else null
+	var debris_path: String = debris.sprite_frames.get_frame_texture(&"play", 0).resource_path if debris != null else ""
+	_check("/wood_" in debris_path and debris.material == load("res://scenes/combat/art/pixel_art.tres"),
+		"상자 타격 파편은 나무 파편 그림이다(#1047): %s" % debris_path)
+	await _wait_for(func() -> bool: return prop_effects.is_empty(), CombatPresentation.duration(0.4) + 0.5)
 	if crate.hit_points == 0:
 		actions.floor_loot.clear()
 		crate = actions.create_prop(prop_cell, "crate")
