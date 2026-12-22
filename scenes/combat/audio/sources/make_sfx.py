@@ -406,7 +406,7 @@ def shout():
 def dice_roll(v=1):
     """면이 8번 바뀌는 굴림(0.45초)에 맞춘 나무 틱 8개와 멈추는 틱 하나. 갈래는 씨앗 628·629다.
 
-    화면의 굴림 시간(TUMBLE_TIME) 안에 끝난다."""
+    원래 높낮이에서 화면의 굴림 시간(TUMBLE_TIME) 안에 끝난다. 가장 낮은 높낮이(1/1.06배)에서는 줄어드는 끝 0.02초가 결과음과 겹친다."""
     rng = np.random.default_rng(626 + v)
     parts = []
     for k in range(8):
