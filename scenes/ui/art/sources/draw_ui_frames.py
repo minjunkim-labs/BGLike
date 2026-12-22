@@ -59,6 +59,7 @@ DANGER_FACE = rgb("#4A1D24")
 DANGER_HOVER = rgb("#5E262F")
 DANGER = rgb("#EF4444")
 DANGER_SHADOW = rgb("#7A3040")
+DEFEAT = rgb("#BE5A64")
 PROMPT_FACE = rgb("#533D29")
 PROMPT_HOVER = rgb("#6E5638")
 PROMPT_PRESSED = rgb("#37281D")
@@ -149,6 +150,7 @@ def portrait_specs():
 FRAME_SPECS = {
     "panel": lambda: stone_frame_pixels(PANEL_FACE, BEVEL, SHADOW, STONE),
     "accent_panel": lambda: stone_frame_pixels(PANEL_FACE, GOLD, GOLD_SHADOW, STONE, accent_rivets=True),
+    "defeat_panel": lambda: stone_frame_pixels(PANEL_FACE, DEFEAT, DANGER_SHADOW, STONE),
     "button": lambda: stone_frame_pixels(BUTTON_NORMAL, BEVEL, SHADOW, STONE),
     "button_hover": lambda: stone_frame_pixels(BUTTON_HOVER, BUTTON_HOVER_BEVEL, SHADOW, BUTTON_HOVER_STONE),
     "button_pressed": lambda: stone_frame_pixels(BUTTON_PRESSED, SHADOW, STONE, BUTTON_PRESSED_STONE),
