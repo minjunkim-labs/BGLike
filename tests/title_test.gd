@@ -6,7 +6,7 @@ const WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vec
 const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640, 360),
 	Vector2i(1920, 1080): Vector2(640, 360), Vector2i(1440, 900): Vector2(640, 400)}
 ## ADR 0002의 레이아웃 자동 검사 창(16:10 4배, 넓은 비율, 비정수 배율)과 세로로 긴 창.
-const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768), Vector2i(1280, 1440)]
+const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768), Vector2i(1280, 1440), Vector2i(1512, 1964)]
 ## 도움말에 적을 조작과 규칙. README·전투 기획서의 이름을 쓴다.
 const HELP_TOPICS: Array[String] = ["우클릭", "좌클릭", "숫자 키 1~9", "방향키", "D-pad", "Enter", "Tab",
 	"Space 누르고 있기", "Esc", "휠", "가운데 버튼 드래그", "WASD", "C:", "점프", "유리", "불리", "능력치 주사위와 AC", "건강", "반응", "기회 공격", "전사 스킬", "십자 베기", "강철 돌진", "성스러운 장막", "전투의 함성", "팔랑크스", "장난스러운 화살", "폭죽 화살", "은신", "효시", "산만함",

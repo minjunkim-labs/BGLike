@@ -10,7 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/ui/art/sources/draw_title_scene.py"
 ART = ROOT / "scenes/ui/art/title"
-SIZES = {"sky": (640, 126), "moon": (30, 30), "clouds": (640, 100), "land": (640, 128), "ground": (640, 174),
+SIZES = {"sky": (640, 126), "moon": (30, 30), "clouds": (640, 100), "land": (640, 128), "ground": (640, 222),
          "tent": (100, 72), "log": (52, 22), "pit_back": (48, 30), "pit_front": (48, 30), "flame": (480, 56)}
 # The flame and the glowing log ends are the documented exception to the master palette.
 EMBER = {tuple(bytes.fromhex(c)) for c in ("a8321f", "e0662a")}

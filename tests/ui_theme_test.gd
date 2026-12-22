@@ -335,11 +335,19 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		var concept: Label = card.find_child("Concept", true, false) as Label
 		_check(concept != null and _clip_reason(concept, _drawn_text_rect(concept)).is_empty(),
 			"파티 선택 컨셉 글자가 잘리지 않음: %s" % (concept.text if concept else ""))
-	select.cards[0].grab_focus()
-	await create_timer(0.6).timeout
+		_check(concept != null and not _splits_word(concept),
+			"파티 선택 컨셉 글이 단어 중간에서 줄을 바꾸지 않음: %s" % (concept.text if concept else ""))
 	var tooltip: HoverTooltip = select.get("_tooltip") as HoverTooltip
-	_check(tooltip != null and tooltip.visible, "파티 선택 카드 키보드 포커스 시 스킬 툴팁 표시")
-	select.cards[0].release_focus()
+	for size: Vector2i in TEXT_WINDOWS:
+		root.size = size
+		for card: Button in select.cards:
+			card.grab_focus()
+			await create_timer(0.6).timeout
+			_check(tooltip != null and tooltip.visible, "파티 선택 카드 키보드 포커스 시 스킬 툴팁 표시: %s %s" % [size, card.name])
+			for covered: Control in [select.heading, select.hint, select.cancel_button, select.start_button]:
+				_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
+					"파티 선택 카드 설명이 %s 가리지 않음: %s %s" % [covered.name, size, card.name])
+			card.release_focus()
 	var skill_icon: Control = select.cards[0].find_child("Skill_*", true, false) as Control
 	_check(skill_icon != null, "파티 선택 카드에 스킬 아이콘 존재")
 	if skill_icon != null:
@@ -348,6 +356,23 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		_check(tooltip != null and tooltip.visible, "파티 선택 스킬 아이콘 마우스 호버 시 툴팁 표시")
 		skill_icon.mouse_exited.emit()
 	select.cancel()
+
+
+## 공백 없이 이어진 두 한글이 다른 줄에 놓였는가.
+func _splits_word(label: Label) -> bool:
+	var previous: int = -1
+	for index: int in label.text.length():
+		var code: int = label.text.unicode_at(index)
+		if code == HoverTooltip.WORD_JOINER.unicode_at(0):
+			continue
+		if code < 0xAC00 or code > 0xD7A3:
+			previous = -1
+			continue
+		if previous >= 0 and not is_equal_approx(label.get_character_bounds(previous).position.y,
+				label.get_character_bounds(index).position.y):
+			return true
+		previous = index
+	return false
 
 
 func _panel_is(panel: Control, variation: String) -> bool:

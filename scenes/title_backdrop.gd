@@ -7,7 +7,7 @@ extends Node2D
 
 const SCENE_SCALE: float = 2.0
 ## 그림이 덮는 범위. 하늘 그림 위쪽(음수 y)은 하늘의 맨 위 색 한 가지로 잇는다.
-const AREA: Rect2 = Rect2(0, -80, 640, 372)
+const AREA: Rect2 = Rect2(0, -140, 640, 480)
 ## 화면 가운데에 놓는 장면의 점. 16:9 화면에는 가로 160~480, 세로 18~198이 보인다.
 const CENTER: Vector2 = Vector2(320, 108)
 const GROUND_TOP: float = 118.0
@@ -21,7 +21,6 @@ const LIT: Shader = preload("res://scenes/title_lit.gdshader")
 ## 영웅: [유닛 id, 보는 쪽, 발밑 위치, 불빛 세기]. 마법사는 외투가 밝아 빛을 덜 받아야 명암이 남는다.
 const HEROES: Array = [["mage", "left", Vector2(402, 139), 0.86], ["warrior", "right", Vector2(320, 162), 1.0], ["archer", "left", Vector2(438, 168), 1.0]]
 const TREES: Array[Vector2] = [Vector2(488, 132), Vector2(566, 150), Vector2(96, 146)]
-const IDLE_FPS: float = 3.0
 const FLAME_FRAMES: int = 12
 const FLAME_FPS: float = 14.0
 const CLOUD_SPEED: float = 1.6
@@ -94,7 +93,7 @@ func _show_clock() -> void:
 	_flame.frame = int(clock * FLAME_FPS) % FLAME_FRAMES
 	# 전투 유닛처럼 엇박으로 숨 쉰다(#1042). 그림 한 장 시간의 1/3씩 어긋나 셋이 같은 순간에 바뀌지 않는다.
 	for index: int in range(heroes.size()):
-		heroes[index].frame = int(clock * IDLE_FPS + index / 3.0) % heroes[index].sprite_frames.get_frame_count("default")
+		heroes[index].frame = int(clock * CombatUnit.IDLE_FPS + index / 3.0) % heroes[index].sprite_frames.get_frame_count("default")
 	_clouds.region_rect = Rect2(floorf(-clock * CLOUD_SPEED), 0, AREA.size.x, _clouds.texture.get_height())
 	_sparks.queue_redraw()
 	# 불빛과 별은 도트처럼 초당 12번만 바뀐다.

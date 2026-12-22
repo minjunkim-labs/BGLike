@@ -5,7 +5,7 @@ Usage: python3 scenes/ui/art/sources/draw_title_scene.py <output-directory>
 
 Writes sky.png, moon.png, clouds.png, land.png, ground.png, tent.png, log.png, pit_back.png, pit_front.png and flame.png.
 Heroes and trees are not drawn here: the title screen uses the combat sprites.
-The scene is 640x292 texels. A 16:9 screen shows 320x180 of it; the rest is for wider and taller windows.
+The scene is 640x340 texels. A 16:9 screen shows 320x180 of it; the rest is for wider and taller windows.
 Every color is in the master palette except the two ember reds of the flame and log ends. Alpha is 0 or 255.
 Needs Pillow. The same command writes the same pixels.
 """
@@ -18,7 +18,7 @@ import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[4]
-WIDTH, HEIGHT = 640, 292
+WIDTH, HEIGHT = 640, 340
 NEAR = 216  # rows below this are only seen in windows taller than 16:10
 HORIZON = 118  # first ground row behind the camp
 FIRE = (372, 158)  # middle of the camp fire on the ground
@@ -49,7 +49,7 @@ BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 
 class Noise:
-    """Smooth value noise, optionally periodic in x."""
+    """Smooth value noise, optionally periodic in y."""
 
     def __init__(self, seed):
         self.seed = seed
@@ -217,7 +217,7 @@ def ground():
             put[x, y] = color if color[3] else GRASS[1]
     # Grass tufts and pebbles, thinner on the worn ground.
     near = NEAR - HORIZON
-    for index in range(760):
+    for index in range(980):
         low, high = (3, near - 2) if index < 420 else (near, height - 2)
         x, y = rng.randrange(3, WIDTH - 3), rng.randrange(low, high)
         worn = math.hypot((x - FIRE[0]) / 92, (y + HORIZON - FIRE[1]) / 33)

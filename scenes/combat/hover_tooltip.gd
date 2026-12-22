@@ -30,6 +30,8 @@ var place: Callable = Callable()
 var format: Callable = Callable()
 ## 대상을 호버·포커스하는 순간 한 번 부른다. 대상의 설명을 이때까지 미뤄 만드는 쪽(전투 HUD)이 쓴다(#840).
 var prepare: Callable = Callable()
+## 설명 패널의 바깥 최대 폭. prepare에서 대상마다 바꿀 수 있다. 캐릭터 선택의 카드 설명만 넓힌다(#1082).
+var max_width: float = MAX_WIDTH
 
 var _owner: Control
 var _label: RichTextLabel = RichTextLabel.new()
@@ -189,7 +191,7 @@ func _text_of(target: Control) -> String:
 # 남는 폭·높이는 최대 폭·높이와 부모 영역 중 작은 쪽이다. 글이나 부모 크기가 바뀔 때만 다시 잰다.
 func _fit(room: Vector2) -> void:
 	var padding: Vector2 = get_theme_stylebox("panel").get_minimum_size()
-	var available: Vector2 = Vector2(minf(MAX_WIDTH, room.x), minf(MAX_HEIGHT, room.y)) - padding
+	var available: Vector2 = Vector2(minf(max_width, room.x), minf(MAX_HEIGHT, room.y)) - padding
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.fit_content = true
 	_label.scroll_active = false

@@ -20,7 +20,7 @@
 
 ## 제작과 납품
 
-런타임 파일은 아래 [유닛 이미지 납품 규격](#유닛-이미지-납품-규격)을 따른다. 각 유닛은 idle/move/attack과 left/right의 여섯 조합을 가진다. 첫 납품은 조합마다2프레임이다. idle은3fps, move는24fps, attack은12fps가 기본값이다. 전체 속도 0.7([#516](https://github.com/minjunkim-labs/BGLike/issues/516))에서는 move 16.8fps, attack 8.4fps로 재생하고 idle은 그대로다. 이동 한 칸의 기본 0.09초(0.7 기준 약 0.129초) 안에 두 보행 자세를 표시한다. 공격은 한 번 재생하고 대기로 돌아간다. 실제 이동은 기존 이동 연출의 위치와 높이를 따른다. 턴 순서의 초상은 같은64×64 대기 이미지를32 논리px 폭으로 표시한다.
+런타임 파일은 아래 [유닛 이미지 납품 규격](#유닛-이미지-납품-규격)을 따른다. 각 유닛은 idle/move/attack과 left/right의 여섯 조합을 가진다. 첫 납품은 조합마다2프레임이다. idle은3fps, move는24fps, attack은12fps가 기본값이다. idle은 유닛마다 시작 지점이 다르고 속도도 3fps의 90~110% 안에서 조금씩 달라, 판 위 유닛이 한꺼번에 숨 쉬지 않는다([#1042](https://github.com/minjunkim-labs/BGLike/issues/1042)). 이 값은 유닛을 만든 순서로만 정한다. 전투 난수를 쓰지 않고 저장하지 않는다. 타이틀 배경의 전사·궁수·마법사도 대기 동작을 서로 엇박으로 튼다. 전체 속도 0.7([#516](https://github.com/minjunkim-labs/BGLike/issues/516))에서는 move 16.8fps, attack 8.4fps로 재생하고 idle은 그대로다. 이동 한 칸의 기본 0.09초(0.7 기준 약 0.129초) 안에 두 보행 자세를 표시한다. 공격은 한 번 재생하고 대기로 돌아간다. 실제 이동은 기존 이동 연출의 위치와 높이를 따른다. 턴 순서의 초상은 같은64×64 대기 이미지를32 논리px 폭으로 표시한다.
 
 아군 궁수의 화살 출발점은 발밑에서 화면 방향8 논리px·위16 논리px다. 64px 원본의 오른쪽 프레임(48,24), 왼쪽 프레임(16,24)에 해당하며, 손으로 그린 공격 프레임에서 시위에 건 화살의 높이다(`unit_definitions.gd`의 `arrow_height`). 풋내기 궁수는 같은 방식으로 위17 논리px, 64px 원본의 (48,22)·(16,22)에서 쏜다. `arrow_height`가 없는 직사 유닛은 위12 논리px에서 쏜다. 높이를 더한 뒤 실제 활 위치에서 발사한다. 날아가는 화살은 공격 그림 000(시위를 당김)이 한 장(12fps) 보인 뒤, 001(쏜 뒤)로 바뀔 때 생긴다. 유닛의 깊이 정렬 원점은 바닥에 유지한다. 기본 공격은 유닛뿐 아니라 상자·바위에도 같은 방향·공격 자세와 궁수 화살을 표시한다. 날아가는 화살은 `effects/arrow/arrow.png`(16×5, 오른쪽을 향함, 위아래 대칭)를 유닛처럼 0.5배로 그린다. 공용 팔레트로 손으로 찍었고(나무 화살대·회색 촉·밝은 깃·검은 외곽선), 왼쪽은 비행 방향 회전으로 뒤집힌다(#1014).
 
@@ -401,15 +401,17 @@ python3 scenes/combat/art/sources/effects/draw_skill_effects.py scenes/combat/ar
 
 [#635](https://github.com/minjunkim-labs/BGLike/issues/635), 2026-11-18: 상태 이상 효과(불꽃·거품·별)는 [스킬 효과](#스킬-효과-634)와 같이 직접 찍어 만든다. 12fps·64px 캔버스·알파 0/255·게임 팔레트를 쓰고, 표준 라이브러리 Python 하나로 같은 바이트를 다시 만든다. 외부 자산을 쓰지 않으므로 `THIRD_PARTY_NOTICES.md`, Credits, 번역 파일은 바꾸지 않았다.
 
-모든 효과는 `pixel_art.tres`로 0.5배, `CombatPresentation.fps(12.0)`(기본 12fps, 0.7 기준 8.4fps, [#811](https://github.com/minjunkim-labs/BGLike/issues/811))로 한 번 재생한다. 시간이 `PRESENTATION_SPEED`와 게임 시간을 따라 4배속에서 1/4로 줄고, 이어하기 재실행(`_replaying()`)에서는 만들지 않는다. 전투 진행은 기다리지 않는다. 표시용 신호 셋을 `CombatActions`에 더했다. 판정은 바꾸지 않는다.
+2026-12-22, [#1045](https://github.com/minjunkim-labs/BGLike/issues/1045): 화상·독·넘어짐·점화와 [전투 불능](#전투-불능-효과-636) 폭발을 새 유닛 도트에 맞춰 다시 그렸다. 소유자가 세 안(pixelfx, 다시 그린 도트, 빛 허용)을 실제 전투 화면에서 비교하고 빛 허용 안을 크게 키운 것으로 골랐다. 이 다섯 효과의 규칙은 아래 [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045)이고, 기절은 예전 규칙 그대로다. pixelfx는 이번에도 쓰지 않았다. 캔버스가 72~300px, 길이가 1.2~5초라 64px 유닛 옆에서 2~4배 커 보였고, 화상·독은 캐릭터 그림을 받아 몸을 칠하는 방식이라 유닛마다 그 순간 프레임을 넘기는 런타임 처리가 필요했다.
+
+모든 효과는 `pixel_art.tres`로 0.5배, `CombatPresentation.fps(CombatHitEffects.effect_fps(폴더))`(기절은 12fps, 나머지 넷은 24fps. 0.7 기준 8.4·16.8fps, [#811](https://github.com/minjunkim-labs/BGLike/issues/811))로 한 번 재생한다. 시간이 `PRESENTATION_SPEED`와 게임 시간을 따라 4배속에서 1/4로 줄고, 이어하기 재실행(`_replaying()`)에서는 만들지 않는다. 전투 진행은 기다리지 않는다. 표시용 신호 셋을 `CombatActions`에 더했다. 판정은 바꾸지 않는다.
 
 | 효과 | 언제(신호) | 캔버스·프레임 | 놓는 곳 |
 |---|---|---|---|
 | 기절 `stun` | 기절이 걸릴 때(`status_applied`) | 64×64, 4 | 대상 유닛, 머리 위에서 도는 별 세 개. 스킬 효과와 같은 기준(발 기준점 (32, 56)) |
-| 화상 `burn` | 화상이 걸릴 때(`status_applied`)와 화상 틱(`status_ticked`) | 64×64, 4 | 대상 유닛, 몸에서 오르는 불꽃 |
-| 독 `poison` | 독이 걸릴 때(독안개 내성 실패 포함)와 독 틱 | 64×64, 4 | 대상 유닛, 발치 웅덩이와 오르는 거품 |
-| 넘어짐 `fallen` | 기름 미끌거림에 실패해 넘어질 때(`status_applied`) | 64×64, 3 | 대상 유닛, 발치에서 퍼지는 먼지 |
-| 점화 `ignite` | 기름이 점화될 때(`oil_ignited`) | 64×64, 4 | 탄 기름 칸마다 칸 표면에 불기둥 |
+| 화상 `burn` | 화상이 걸릴 때(`status_applied`)와 화상 틱(`status_ticked`) | 64×64, 8, 빛 층 | 대상 유닛, 몸을 타고 오르는 불꽃 다섯 갈래와 불티 |
+| 독 `poison` | 독이 걸릴 때(독안개 내성 실패 포함)와 독 틱 | 64×64, 8, 빛 층 | 대상 유닛, 보라·올리브 웅덩이와 오르다 터지는 속 빈 거품 |
+| 넘어짐 `fallen` | 기름 미끌거림에 실패해 넘어질 때(`status_applied`) | 64×64, 8, 옅어짐 | 대상 유닛, 발치에서 양옆으로 구르는 큰 먼지 덩이 |
+| 점화 `ignite` | 기름이 점화될 때(`oil_ignited`) | 64×64, 8, 빛 층 | 탄 기름 칸마다 칸 표면에서 솟는 붉은 주황 불길과 불티. 캔버스 64px 안이라 옆 칸 유닛과 HP 막대를 덮지 않는다 |
 
 - `status_applied(target, kind)`: kind는 `stun`·`burn`·`poison`·`fallen`. 거부된 부여(보스 기절, 물 칸 화상, 3중첩 초과)에서는 나오지 않는다.
 - `status_ticked(unit, kind, amount)`: 턴 시작 화상·독 틱마다 한 번. 대상과 굴린 피해량이 있다. 독 내성에 성공해 지워진 독에는 나오지 않는다. 기존 `hit_landed`·`damaged`·`feedback`은 그대로다.
@@ -417,13 +419,24 @@ python3 scenes/combat/art/sources/effects/draw_skill_effects.py scenes/combat/ar
 - 점화는 유닛마다 화상을 두 번 부여하므로 `burn` 효과가 같은 자리에 두 개 겹쳐 하나처럼 보인다. 판정을 건드리지 않으려고 그대로 둔다.
 - 상태가 풀릴 때, 기름 장판이 깔릴 때의 효과는 만들지 않았다.
 
-팔레트는 `draw_skill_effects.py`의 값이다. 규격은 `status_effect_generation.json`에 기록한다.
+팔레트는 기절이 `draw_skill_effects.py`의 값, 나머지 넷이 [유닛 32색 팔레트](#유닛-팔레트)다. 규격은 `status_effect_generation.json`에 기록한다.
+
+### 효과 빛과 빠른 프레임 (#1045)
+
+2026-12-22 소유자 결정([#1045](https://github.com/minjunkim-labs/BGLike/issues/1045)). 유닛 그림 규칙(64px, 12fps, 알파 0/255)은 그대로 두고, 효과에만 아래를 허용한다. 지금 적용한 효과는 화상·독·넘어짐·점화·전투 불능 폭발이다. 다른 효과에 넓힐 때도 이 규칙을 쓴다.
+
+- 그림: 유닛 32색 팔레트, 빛이 왼쪽 위에서 오는 3단 음영(그늘·바탕·밝음)과 반짝임 1px, `#090B0E` 1px 외곽선. 효과 그림 자체는 알파 0/255다.
+- 프레임: 효과만 24fps까지 쓴다(`CombatHitEffects.FAST_EFFECT_FPS`, 0.7 기준 16.8fps). 길이는 예전 4프레임 12fps와 같은 약 0.48초다.
+- 빛 층: 불·독은 같은 폴더 이름 뒤에 `_glow`를 붙인 폴더(`burn_glow`, `poison_glow`, `ignite_glow`)에 같은 수의 프레임을 둔다. 한 가지 팔레트 색에 6단계로 끊은 부드러운 알파를 쓰고, 게임은 효과 그림의 자식 `Glow`로 붙여 가산(`CanvasItemMaterial.BLEND_MODE_ADD`)으로 그린다. 불은 `#E5A952`, 독은 `#6FB0A8`이다.
+- 먼지: 넘어짐·전투 불능 폭발은 재생 절반이 지나면 `modulate` 알파를 0.3까지 낮춰 옅어진다(`DUST_FADE_START`, `DUST_FADE_ALPHA`).
+- 크기: 지속 효과(화상·독)는 턴 내내 보이므로 유닛을 가리지 않는 크기로 둔다. 한 번 터지는 효과(점화·먼지)는 캔버스 64px 안에서 크게 그려 어두운 바닥과 보라색 거미 위에서도 읽히게 한다.
+- 확인 그림: `docs/design/images/effects_1045_compare.gif`(1-1 실제 화면 1280×720에서 위부터 예전 효과, 처음 비교한 빛 허용 안, 이번에 키워 넣은 효과).
 
 ```sh
 python3 scenes/combat/art/sources/effects/draw_status_effects.py scenes/combat/art/effects
 ```
 
-모양·길이·색이 보기 좋은지, 실제 플레이에서 겹침이 거슬리지 않는지는 사람이 판단한다. 이 작업에서는 원본 화면 캡처를 만들지 못했다.
+모양·길이·색이 보기 좋은지, 실제 플레이에서 겹침이 거슬리지 않는지는 사람이 판단한다. 2026-11-18 작업에서는 화면 캡처를 만들지 못했고, #1045 다시 그리기의 비교 캡처는 `docs/design/images/effects_1045_compare.gif`다.
 
 ## 전투 불능 효과 (#636)
 
@@ -434,9 +447,9 @@ python3 scenes/combat/art/sources/effects/draw_status_effects.py scenes/combat/a
 | 효과 | 내용 | 놓는 곳 |
 |---|---|---|
 | 쓰러짐 잔상 | 유닛의 현재 프레임을 복제한 `Sprite2D`. 0.06초 흰빛으로 번쩍인 뒤 4 논리px 가라앉으며 알파 0으로 사라진다(`DOWN_FADE_TIME` 0.35초) | 유닛이 선 칸의 표면(밀림·낙하·낙사 뒤에는 착지 칸) 발 기준. 유닛과 따로 서므로 유닛이 숨거나 해제돼도 혼자 끝난다 |
-| 폭발 `down` | 64×64, 4프레임. 발치에서 퍼지는 먼지 고리와 위로 흩어지는 조각 | 스킬·상태 효과와 같은 발 기준점 (32, 56). 잔상과 같은 칸 표면 |
+| 폭발 `down` | 64×64, 8프레임([#1045](https://github.com/minjunkim-labs/BGLike/issues/1045), [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045)). 발치에서 퍼지는 큰 먼지 덩이 고리, 위로 솟는 먼지 기둥, 흩어지는 조각. 후반에 옅어진다 | 스킬·상태 효과와 같은 발 기준점 (32, 56). 잔상과 같은 칸 표면 |
 
-- 시간: 쓰러짐은 유닛 자신의 연출이라 유닛 공격 fps와 같이 [전체 속도 계수](combat/combat-ui.md#5-전체-속도)(`CombatPresentation.PRESENTATION_SPEED`)를 곱한다. 폭발은 `CombatPresentation.fps(12.0)`(0.7에서 8.4fps, 4프레임 약 0.48초), 잔상 사라짐은 `CombatPresentation.duration(DOWN_FADE_TIME)`(0.5초)이다. 플레이로 고칠 곳은 계수와 `DOWN_FADE_TIME`이다. 타격 섬광·히트스톱·피격 밀림·빗나감 잔상·스킬·상태 효과도 같은 계수를 따른다([#811](https://github.com/minjunkim-labs/BGLike/issues/811), 흰빛 번쩍임 `DOWN_FLASH_TIME` 0.06초만 고정).
+- 시간: 쓰러짐은 유닛 자신의 연출이라 유닛 공격 fps와 같이 [전체 속도 계수](combat/combat-ui.md#5-전체-속도)(`CombatPresentation.PRESENTATION_SPEED`)를 곱한다. 폭발은 `CombatPresentation.fps(24.0)`(0.7에서 16.8fps, 8프레임 약 0.48초, #1045), 잔상 사라짐은 `CombatPresentation.duration(DOWN_FADE_TIME)`(0.5초)이다. 플레이로 고칠 곳은 계수와 `DOWN_FADE_TIME`이다. 타격 섬광·히트스톱·피격 밀림·빗나감 잔상·스킬·상태 효과도 같은 계수를 따른다([#811](https://github.com/minjunkim-labs/BGLike/issues/811), 흰빛 번쩍임 `DOWN_FLASH_TIME` 0.06초만 고정).
 - 게임 시간이라 4배속에서는 그 위에 1/4로 준다. 이어하기 재실행(`_replaying()`)에서는 만들지 않는다. 일반 적 처치 때는 전투 진행을 기다리지 않으며, 마지막 적을 처치해 승리할 때만 사라짐 연출(`CombatHitEffects.down_duration()`)이 끝나고 추가 여운(`VICTORY_DELAY = 0.4`초)이 지난 뒤에 승리 결과 창과 승리곡을 연다([#728](https://github.com/minjunkim-labs/BGLike/issues/728)).
 - 같은 순간 틱으로 쓰러진 유닛에 화상·독 효과가 겹칠 수 있다([상태 이상 효과](#상태-이상-효과-635)의 남은 지적). 정리하지 않았다.
 
@@ -516,7 +529,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 - 타이틀 배경: 밤의 모닥불가에 전사·궁수·마법사가 모인 장면이다(2026-12-22 프로젝트 소유자 결정. #557의 어두운 1-1 맵 배경을 대신한다). `scenes/title_backdrop.gd`가 조합한다.
   - 재료: 유닛(대기 2프레임, 3fps, 셋이 엇박)과 나무는 전투와 같은 그림을 쓴다. 하늘·달·구름·산과 숲·땅·천막·통나무·모닥불은 `scenes/ui/art/sources/draw_title_scene.py`가 [마스터 팔레트](#도트-규칙) 색으로 찍는다. 땅은 `terrain/floor_tiles.png`의 풀·길 타일을 깔아 만들므로 바닥 타일이 바뀌면 다시 생성한다. 불꽃 바깥과 타는 장작 끝의 붉은색 2색(`#A8321F`·`#E0662A`)만 팔레트 밖이다.
   - 배율: 장면의 1텍셀이 2 논리 px다. 영웅이 화면 높이의 약 30%로 크게 보인다. 장면 안의 유닛·소품·배경·로고는 텍셀 크기가 모두 같고, 메뉴 버튼과 글꼴은 UI의 1배 그대로다. [도트 규칙](#도트-규칙)의 밀도와 다른 타이틀 전용 예외다.
-  - 크기: 장면은 가로 640, 세로 372 텍셀(하늘 위 단색 80 포함)이고 16:9 화면에는 320×180이 보인다. 나머지는 32:9까지의 넓은 창과 1280×1440 같은 세로로 긴 창을 채운다.
+  - 크기: 장면은 가로 640, 세로 480 텍셀(하늘 위 단색 140 포함)이고 16:9 화면에는 320×180이 보인다. 나머지는 32:9까지의 넓은 창과 가로세로 비율 0.67까지의 세로로 긴 창(1280×1440 등)을 채운다.
   - 빛: `scenes/title_lit.gdshader`가 원본 색에 밤 색을 곱하고 불에 가까운 땅과 불 쪽 면·가장자리를 따뜻하게 밝힌다. 원본 PNG는 바꾸지 않는다. 불과 달에는 부드러운 가산 빛을 더한다([#1045](https://github.com/minjunkim-labs/BGLike/issues/1045)에서 고른 효과 화풍). 불의 가산 빛은 영웅보다 뒤에 그리고, 외투가 밝은 마법사는 불빛 세기를 0.86으로 낮춰 옷의 명암을 남긴다.
   - 움직임: 불꽃 12프레임 14fps, 불티, 불빛의 약한 흔들림(초당 12번), 별의 깜빡임(초당 12번), 초당 1.6텍셀로 흐르는 구름이다.
   - 배치: 메뉴는 화면 가운데에서 왼쪽으로 옮겨 영웅과 겹치지 않는다. 메뉴 뒤는 `#0D0F14`로 어둡게 깐다.

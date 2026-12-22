@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/combat/art/sources/effects/draw_down_effect.py"
 RECORD = ROOT / "scenes/combat/art/sources/effects/down_effect_generation.json"
 COMMITTED = ROOT / "scenes/combat/art/effects"
-FRAMES = 4
+FRAMES = 8
 SIZE = (64, 64)
 MARGIN = 2
 NAMES = ["%03d.png" % index for index in range(FRAMES)]
@@ -24,7 +24,7 @@ def run_generator(output):
 
 
 class DrawDownEffectTest(unittest.TestCase):
-    def test_writes_only_the_down_folder_with_four_frames(self):
+    def test_writes_only_the_down_folder_with_eight_frames(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
             self.assertEqual([path.name for path in Path(output).iterdir()], ["down"])
