@@ -2,13 +2,13 @@
 """Draw the skill effects (shield, heal, buff, sweep trail) as RGBA PNGs (docs/design/pixel-art.md, 스킬 효과 절).
 
 Usage: python3 scenes/combat/art/sources/effects/draw_skill_effects.py <output-directory>
-Writes <output-directory>/<effect>/000.png ... for shield, heal, buff (64x64, 4 frames each) and
-sweep_front, sweep_back (128x64, 3 frames each).
+Writes <output-directory>/<effect>/000.png ... for shield, heal, buff (64x64, 8 frames each) and
+sweep_front, sweep_back (128x64, 6 frames each), and a glow layer <effect>_glow with as many frames for each.
 
-Standard library only. The PNG encoder is the one in draw_hit_effects.py, so the same command writes the same
-bytes without Pillow. Palettes come from draw_hit_effects.py and draw_item_icons.py plus the heal green of
-CombatUnit.HEAL_COLOR. No anti-aliasing: every pixel is fully opaque or fully transparent. Settings are recorded in
-skill_effect_generation.json.
+Standard library only. The canvas, palette and PNG encoder come from effect_canvas.py, so the same command writes the
+same bytes without Pillow. Effect frames have no anti-aliasing: every pixel is fully opaque or fully transparent.
+Colours follow the skill and status icons: gold for the holy veil and the battle cry, a mint and ivory cross for
+healing, an ivory and gold blade trail for the sweep. Settings are recorded in skill_effect_generation.json.
 """
 
 from pathlib import Path
@@ -16,156 +16,174 @@ import math
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from draw_hit_effects import encode_png  # noqa: E402
+from effect_canvas import (FRAMES, GOLD, GOLD_DARK, GOLD_LIGHT, IVORY, MINT, MINT_DARK, MINT_LIGHT, RED,  # noqa: E402
+                           RED_DARK, Canvas, glow_around, glow_ellipse, ring_value, spark, write_frames)
 
-MARGIN = 2
-OUTLINE = (9, 11, 14)  # #090B0E
-WHITE = (242, 233, 216)  # #F2E9D8
-LIGHT = (245, 205, 140)
-BRASS = (229, 169, 82)  # #E5A952
-GREEN = (112, 199, 109)
-GREEN_DARK = (60, 128, 72)
-GREEN_LIGHT = (176, 230, 150)
-RED = (174, 76, 46)
-RED_LIGHT = (200, 110, 66)
-STEEL = (197, 178, 159)
-STEEL_MID = (133, 115, 108)
+DOME_X, DOME_Y, DOME_RADIUS = 32, 33, 26
+FEET_X, FEET_Y = 32, 54
+SWEEP_FRAMES = 6
 
 
-class Canvas:
-    def __init__(self, width, height):
-        self.width = width
-        self.height = height
-        self.pixels = {}
-
-    def put(self, x, y, color):
-        if MARGIN <= x < self.width - MARGIN and MARGIN <= y < self.height - MARGIN:
-            self.pixels[(x, y)] = color
-
-    def outline(self):
-        """Dark outline on every empty 4-neighbour of a filled pixel."""
-        edge = set()
-        for x, y in self.pixels:
-            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if (nx, ny) not in self.pixels:
-                    edge.add((nx, ny))
-        for x, y in edge:
-            self.put(x, y, OUTLINE)
-
-    def flipped_vertically(self):
-        flipped = Canvas(self.width, self.height)
-        for (x, y), color in self.pixels.items():
-            flipped.put(x, self.height - 1 - y, color)
-        return flipped
-
-    def png(self):
-        return encode_png(self.pixels, self.width, self.height)
-
-
-def ring_value(x, y, cx, cy, rx, ry):
-    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+def dome_color(x, y, distance):
+    """Three-step gold rim lit from the top left."""
+    lit = -((x - DOME_X) + (y - DOME_Y)) / DOME_RADIUS
+    if distance > 24.4:
+        return GOLD if lit > -0.6 else GOLD_DARK
+    if distance > 23.0:
+        return IVORY if lit > 0.9 else GOLD_LIGHT
+    return GOLD if lit > 0.2 else GOLD_DARK
 
 
 def shield_frame(index):
     canvas = Canvas(64, 64)
-    cx, cy, rx, ry = 32, 34, 24, 24
+    # The rim rises from the ground in three frames, holds with a glint, then breaks into eight drifting shards.
+    top = (40, 20, 0)[index] if index < 3 else 0
+    breaking = max(0, index - 4)
     for y in range(64):
         for x in range(64):
-            d = ring_value(x + 0.5, y + 0.5, cx, cy, rx, ry)
-            angle = math.atan2(y + 0.5 - cy, x + 0.5 - cx)
-            if index == 0:
-                # The dome rises from the ground: only the lower half, thin brass rim.
-                if 0.80 <= d <= 1.0 and y >= cy + 4:
-                    canvas.put(x, y, BRASS)
-            elif index == 1:
-                if 0.78 <= d <= 1.0:
-                    canvas.put(x, y, LIGHT)
-                if 0.80 <= d <= 1.0 and angle < -1.9 and angle > -2.9:
-                    canvas.put(x, y, WHITE)
-            elif index == 2:
-                if 0.74 <= d <= 1.0:
-                    canvas.put(x, y, WHITE if d >= 0.88 else LIGHT)
-                elif d < 0.74 and (x + y) % 6 == 0:
-                    canvas.put(x, y, BRASS)
+            dx, dy = x + 0.5 - DOME_X, y + 0.5 - DOME_Y
+            distance = math.hypot(dx, dy)
+            if y < top or not 21.8 <= distance <= 26.0:
+                continue
+            if breaking:
+                share = (math.atan2(dy, dx) / (2 * math.pi) * 8) % 1.0
+                if abs(share - 0.5) > 0.40 - breaking * 0.09 or distance < 21.8 + breaking * 0.7:
+                    continue
+                push = breaking * 0.8
+                canvas.put(round(x + dx / distance * push), round(y + dy / distance * push), dome_color(x, y, distance))
             else:
-                # The rim breaks into dashes that drift outward and fade.
-                if 0.86 <= d <= 1.12 and int((angle + math.pi) / (2 * math.pi) * 16) % 2 == 0:
-                    canvas.put(x, y, LIGHT if d < 1.0 else BRASS)
-    if index == 3:
-        for x, y in ((10, 16), (52, 20), (14, 50), (50, 46), (32, 6)):
-            canvas.put(x, y, WHITE)
-            canvas.put(x + 1, y, WHITE)
+                canvas.put(x, y, dome_color(x, y, distance))
+    if index in (2, 3, 4):
+        # The glint runs along the upper left of the finished dome.
+        angle = math.radians((200, 225, 250)[index - 2])
+        spark(canvas, round(DOME_X + math.cos(angle) * 24), round(DOME_Y + math.sin(angle) * 24),
+              (5, 7, 5)[index - 2], (IVORY, IVORY, GOLD_LIGHT))
     canvas.outline()
     return canvas
 
 
-def plus(canvas, x, y, color):
-    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-        canvas.put(x + dx, y + dy, color)
+def shield_glow(index):
+    """A film of light over the caster: faint in the middle, brighter toward the rim."""
+    strength = (0.15, 0.35, 0.55, 0.6, 0.5, 0.32, 0.18, 0.08)[index]
+    pixels = {}
+    for y in range(2, 62):
+        for x in range(2, 62):
+            distance = math.hypot(x + 0.5 - DOME_X, y + 0.5 - DOME_Y) / DOME_RADIUS
+            if distance < 1.0:
+                level = math.ceil((0.25 + 0.75 * distance ** 3) * 6) / 6
+                pixels[(x, y)] = (*GOLD, round(255 * strength * level))
+    return pixels
+
+
+def cross(canvas, cx, cy, arm):
+    """Thick healing cross: ivory lit from the top left, mint in the shade."""
+    wide = 1 if arm > 2 else 0
+    for dy in range(-arm, arm + 1):
+        for dx in range(-arm, arm + 1):
+            if abs(dx) <= wide or abs(dy) <= wide:
+                lit = dx + dy
+                canvas.put(cx + dx, cy + dy, IVORY if lit <= 0 else (MINT_LIGHT if lit <= arm - 1 else MINT))
 
 
 def heal_frame(index):
     canvas = Canvas(64, 64)
-    # Ground glow: an ellipse ring at the feet that grows and then thins out.
-    radius = (10, 14, 18, 20)[index]
-    for y in range(64):
-        for x in range(64):
-            d = ring_value(x + 0.5, y + 0.5, 32, 54, radius, radius / 3.0)
-            if 0.72 <= d <= 1.0:
-                canvas.put(x, y, GREEN_DARK if index == 3 else GREEN)
-    # Crosses rise past the body; later frames have fewer and smaller ones.
-    crosses = ((22, 48), (42, 44), (32, 40), (26, 36))
-    lift = index * 7
-    for number, (x, y) in enumerate(crosses):
-        if index == 3 and number % 2:
+    t = index / FRAMES
+    # A mint ring opens at the feet and thins out while crosses and motes rise past the body.
+    radius = 8 + 14 * (1 - (1 - t) ** 2)
+    inner = 0.55 + 0.35 * t
+    for y in range(44, 62):
+        for x in range(4, 60):
+            d = ring_value(x + 0.5, y + 0.5, FEET_X, FEET_Y, radius, radius / 3.0)
+            if inner <= d <= 1.0:
+                canvas.put(x, y, MINT_DARK if d > 0.92 or t > 0.8 else (MINT_LIGHT if x + y < 84 else MINT))
+    for x, start, delay, arm, speed in ((20, 50, 0.0, 3, 40), (43, 48, 0.1, 3, 32), (32, 44, 0.25, 4, 46),
+                                        (12, 42, 0.3, 2, 28), (51, 38, 0.2, 2, 38)):
+        rise = t - delay
+        if rise < 0:
             continue
-        top = y - lift
-        if top >= 6:
-            plus(canvas, x, top, WHITE if (number + index) % 2 == 0 else GREEN_LIGHT)
-    for x, y in ((18, 40), (46, 36), (36, 28)):
-        canvas.put(x, y - lift, GREEN_LIGHT)
+        size = arm if rise < 0.5 else max(1, arm - 1)
+        cross(canvas, x + round(math.sin(rise * 6 + x) * 1.2), round(start - rise * speed), size)
+    for number in range(5):
+        rise = (t + number * 0.2) % 1.0
+        canvas.put(16 + number * 8, round(50 - rise * 40), MINT_LIGHT if rise < 0.6 else MINT)
     canvas.outline()
     return canvas
 
 
-def chevron(canvas, top, color):
-    for step in range(-7, 8):
-        for thick in (0, 1):
+def heal_glow(index):
+    strength = (0.25, 0.45, 0.6, 0.6, 0.5, 0.38, 0.24, 0.1)[index]
+    return glow_ellipse(32, 38, 23, 23, MINT, strength)
+
+
+def chevron(canvas, top, bright):
+    """Thick gold chevron, the same mark as the battle cry status icon."""
+    for step in range(-9, 10):
+        for thick in range(5):
+            if thick == 0:
+                color = IVORY if bright or step < 0 else GOLD_LIGHT
+            elif thick < 3:
+                color = GOLD_LIGHT if step < 0 or bright else GOLD
+            else:
+                color = GOLD if step < 0 else GOLD_DARK
             canvas.put(32 + step, top + abs(step) + thick, color)
 
 
 def buff_frame(index):
     canvas = Canvas(64, 64)
-    # Two red chevrons climb over the head; the colors blink from frame to frame.
-    colors = (RED, RED_LIGHT) if index % 2 == 0 else (RED_LIGHT, WHITE if index == 3 else RED)
-    tops = ((24, 12), (18, 24), (12, 18), (8, 12))[index]
-    chevron(canvas, tops[0], colors[0])
+    t = index / FRAMES
+    # The shout: a red ring bursts from the feet. Two gold chevrons climb from the body to above the head.
+    if index < 5:
+        radius = 9 + index * 4.5
+        for y in range(40, 62):
+            for x in range(2, 62):
+                d = ring_value(x + 0.5, y + 0.5, FEET_X, FEET_Y, radius, radius / 3.4)
+                if 0.62 + index * 0.06 <= d <= 1.0:
+                    canvas.put(x, y, RED if x + y < 86 and d < 0.93 else RED_DARK)
+    lift = round(26 * (1 - (1 - t) ** 2))
+    if index < 7:
+        chevron(canvas, 40 - lift, False)
     if index >= 1:
-        chevron(canvas, tops[1], colors[1])
+        chevron(canvas, 30 - lift, index in (3, 4))
     canvas.outline()
     return canvas
 
 
+def buff_glow(index):
+    t = index / FRAMES
+    lift = round(26 * (1 - (1 - t) ** 2))
+    strength = (0.3, 0.5, 0.65, 0.7, 0.6, 0.45, 0.28, 0.12)[index]
+    return glow_ellipse(32, 42 - lift, 22, 20, GOLD, strength)
+
+
 def sweep_front_frame(index):
     canvas = Canvas(128, 64)
-    cx, rx, ry = 64, 58, 28
-    outer_cy, inner_cy = 26, 17
-    for y in range(64):
-        for x in range(128):
-            if y < outer_cy:
-                continue
-            outer = ring_value(x + 0.5, y + 0.5, cx, outer_cy, rx, ry)
-            inner = ring_value(x + 0.5, y + 0.5, cx, inner_cy, rx, ry)
-            if outer > 1.0 or inner <= 1.0:
-                continue
-            u = (x - (cx - rx)) / (2.0 * rx)
-            if index == 0:
-                if u < 0.4:
-                    canvas.put(x, y, WHITE if inner > 1.12 else STEEL)
-            elif index == 1:
-                canvas.put(x, y, WHITE if inner > 1.12 else STEEL)
-            elif u > 0.3 and (x // 3 + y // 3) % 2 == 0:
-                canvas.put(x, y, STEEL if inner > 1.12 else STEEL_MID)
+    cx, rx, ry = 64, 57, 29
+    outer_cy, inner_cy = 26, 15
+    # The blade runs from left to right in three frames; the tail catches up and the trail thins from the inside.
+    head = (0.42, 0.82, 1.0, 1.0, 1.0, 1.0)[index]
+    tail = (0.0, 0.0, 0.05, 0.28, 0.52, 0.74)[index]
+    thin = (1.0, 1.0, 1.0, 0.75, 0.5, 0.3)[index]
+    for x in range(cx - rx, cx + rx):
+        u = (x + 0.5 - (cx - rx)) / (2.0 * rx)
+        if not tail <= u <= head:
+            continue
+        bow = math.sqrt(max(0.0, 1.0 - ((x + 0.5 - cx) / rx) ** 2))
+        outer = outer_cy + ry * bow
+        # Pointed at the head, long taper toward the tail.
+        width = min(1.0, (u - tail) / 0.45) ** 0.8 * min(1.0, (head - u) / 0.10 + 0.1)
+        thick = max(1.0, (outer - max(outer_cy, inner_cy + ry * bow)) * width * thin)
+        for y in range(round(outer - thick), round(outer)):
+            depth = (outer - y) / thick
+            canvas.put(x, y, IVORY if depth < 0.45 else (GOLD_LIGHT if depth < 0.7 else (
+                GOLD if depth < 0.9 else GOLD_DARK)))
+    # Sparks fly off the outer edge once the blade has passed.
+    if index >= 2:
+        for number in range(7):
+            u = 0.2 + number * 0.12
+            bow = math.sqrt(1.0 - (2 * u - 1) ** 2)
+            drift = 2 + (index - 2) * 2 + number % 3
+            canvas.put(round(cx - rx + 2 * rx * u + drift), round(outer_cy + ry * bow + drift * 0.6),
+                       GOLD_LIGHT if index < 4 else GOLD)
     canvas.outline()
     return canvas
 
@@ -174,28 +192,25 @@ def sweep_back_frame(index):
     return sweep_front_frame(index).flipped_vertically()
 
 
+def sweep_glow(draw):
+    return lambda index: glow_around(draw(index), GOLD, 5, (0.7, 0.8, 0.8, 0.6, 0.4, 0.2)[index])
+
+
 EFFECTS = (
-    ("shield", 4, shield_frame),
-    ("heal", 4, heal_frame),
-    ("buff", 4, buff_frame),
-    ("sweep_front", 3, sweep_front_frame),
-    ("sweep_back", 3, sweep_back_frame),
+    ("shield", FRAMES, shield_frame),
+    ("heal", FRAMES, heal_frame),
+    ("buff", FRAMES, buff_frame),
+    ("sweep_front", SWEEP_FRAMES, sweep_front_frame),
+    ("sweep_back", SWEEP_FRAMES, sweep_back_frame),
+)
+GLOWS = (
+    ("shield_glow", FRAMES, shield_glow, (64, 64)),
+    ("heal_glow", FRAMES, heal_glow, (64, 64)),
+    ("buff_glow", FRAMES, buff_glow, (64, 64)),
+    ("sweep_front_glow", SWEEP_FRAMES, sweep_glow(sweep_front_frame), (128, 64)),
+    ("sweep_back_glow", SWEEP_FRAMES, sweep_glow(sweep_back_frame), (128, 64)),
 )
 
 
-def main(argv):
-    if len(argv) != 2:
-        print("usage: draw_skill_effects.py <output-directory>", file=sys.stderr)
-        return 2
-    for folder, count, draw in EFFECTS:
-        output = Path(argv[1]) / folder
-        output.mkdir(parents=True, exist_ok=True)
-        for index in range(count):
-            path = output / ("%03d.png" % index)
-            path.write_bytes(draw(index).png())
-            print(path)
-    return 0
-
-
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(write_frames(sys.argv, "draw_skill_effects.py", EFFECTS, GLOWS))

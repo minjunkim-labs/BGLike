@@ -5,8 +5,8 @@ Usage: python3 scenes/combat/art/sources/effects/draw_impact_effects.py <output-
 Writes <output-directory>/<effect>/000.png ... 007.png (64x64, 8 frames each) for land, wood_chip, wood_break,
 stone_chip and stone_break (#1047).
 
-Standard library only. The PNG encoder is the one in draw_hit_effects.py, the Canvas comes from draw_skill_effects.py
-and the dust puff from draw_status_effects.py, so the same command writes the same bytes without Pillow. Colours come
+Standard library only. The canvas and PNG encoder come from effect_canvas.py and the dust puff from
+draw_status_effects.py, so the same command writes the same bytes without Pillow. Colours come
 from the shared 32-colour unit palette. No anti-aliasing: every pixel is fully opaque or fully transparent. Settings
 are recorded in impact_effect_generation.json.
 """
@@ -16,8 +16,8 @@ import math
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from draw_skill_effects import Canvas  # noqa: E402
-from draw_status_effects import DUST_WHITE, FRAMES, Rng, dust_puff, shaded_ball  # noqa: E402
+from draw_status_effects import DUST_WHITE, dust_puff  # noqa: E402
+from effect_canvas import FRAMES, Canvas, Rng  # noqa: E402
 
 # The cell surface sits at (32, 48): debris flies up from the prop and falls back past the surface line.
 SURFACE_X, SURFACE_Y = 32, 48
