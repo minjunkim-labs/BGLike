@@ -73,8 +73,8 @@ def smoke(archive, godot, output):
     with tempfile.TemporaryDirectory(prefix="bglike-draft-") as folder:
         temporary = Path(folder)
         engine = command([godot, "--version"], temporary)
-        if not engine.startswith("4.7.2.stable.official."):
-            raise ValueError("Expected official Godot 4.7.2")
+        if not engine.startswith("4.8.stable.official."):
+            raise ValueError("Expected official Godot 4.8")
         with zipfile.ZipFile(archive) as bundle:
             notices = bundle.read("THIRD_PARTY_NOTICES.md").decode("utf-8")
             if "System Reference Document 5.1" not in notices or "creativecommons.org/licenses/by/4.0" not in notices:

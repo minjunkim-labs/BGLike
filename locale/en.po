@@ -3899,6 +3899,3 @@ msgstr "Ninth Life"
 #: scenes/combat/item_data.json
 msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아납니다. 이번 도전에서 한 번만 작동하고, 낭떠러지로 떨어지면 작동하지 않습니다."
 msgstr "When you are downed, revive with half your max HP, rounded up. Works once per run, and not if you fall into a pit."
-
-msgid "BGLike"
-msgstr "BGLike"

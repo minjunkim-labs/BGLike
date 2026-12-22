@@ -1,7 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://duf0skri7b48j"]
 
-[ext_resource type="PackedScene" path="res://scenes/combat/battle.tscn" id="1_battle"]
+[ext_resource type="PackedScene" uid="uid://cu1kwtd5xp6js" path="res://scenes/combat/battle.tscn" id="1_battle"]
 
-[node name="Game" type="Node2D"]
+[node name="Game" type="Node2D" unique_id=1209761820]
 
-[node name="Battle" parent="." instance=ExtResource("1_battle")]
+[node name="Battle" parent="." unique_id=1242150136 instance=ExtResource("1_battle")]

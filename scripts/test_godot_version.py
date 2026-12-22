@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def expected_cache_paths(repo_root: Path, version: str):
     if platform.system() == "Darwin":
-        plat = "macos.universal"
+        plat = f"macos.{platform.machine()}"
         rel = Path("Godot.app/Contents/MacOS/Godot")
     else:
         plat = "linux.x86_64" if platform.machine() == "x86_64" else "linux.arm64"
@@ -32,7 +32,7 @@ class GodotVersionTests(unittest.TestCase):
             root = Path(directory)
             binary = root / "godot"
             log = root / "calls"
-            binary.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALL_LOG"\necho 4.8.stable.official.fixture\n')
+            binary.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALL_LOG"\necho 4.7.2.stable.official.fixture\n')
             binary.chmod(0o755)
             result = subprocess.run(["bash", "scripts/check_godot.sh"], cwd=ROOT,
                                     env=dict(os.environ, GODOT=str(binary), CALL_LOG=str(log)),

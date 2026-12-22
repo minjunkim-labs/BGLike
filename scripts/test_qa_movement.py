@@ -76,7 +76,7 @@ class MovementQATests(unittest.TestCase):
             def launch(command, **kwargs):
                 stream = kwargs["stdout"]
                 if "--version" in command:
-                    stream.write("4.7.2.stable.official.fixture\n")
+                    stream.write("4.8.stable.official.fixture\n")
                 if any(arg.startswith("--out=") for arg in command):
                     partial = fixture_result()
                     partial["cases"].pop()

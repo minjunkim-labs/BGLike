@@ -61,7 +61,7 @@ class PackageIntegrationTests(unittest.TestCase):
         self.version = "v0.1.0-alpha.1"
         self.source_sha = "a" * 40
         self.engine_hash = "b" * 64
-        self.engine = "4.7.2.stable.official.test"
+        self.engine = "4.8.stable.official.test"
         self.lfs_files = "c" * 64 + " * scenes/combat/audio/hit_wood.ogg"
         self.pck = b"packed game"
         self.verification = "PCK_CONTENT_VERIFIED"

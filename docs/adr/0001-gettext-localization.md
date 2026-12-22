@@ -10,10 +10,10 @@
 
 ## 결정
 
-[Godot 4.7 gettext 문서](https://docs.godotengine.org/en/4.7/tutorials/i18n/localization_using_gettext.html)의 PO 방식을 쓴다. 한국어 원문을 그대로 msgid로 쓴다.
+[Godot 4.8 gettext 문서](https://docs.godotengine.org/en/4.8/tutorials/i18n/localization_using_gettext.html)의 PO 방식을 쓴다. 한국어 원문을 그대로 msgid로 쓴다.
 
 - `locale/messages.pot`: Godot 편집기의 Template Generation(Project Settings > Localization)이 만든 템플릿이다. 대상은 `project.godot`의 `internationalization/locale/translations_pot_files`에 적은 게임 장면과 스크립트 전부와 `scenes/combat/item_data.json`의 아이템 `name`·`effect_description`이다.
-- 템플릿은 `make translation-template`(`python3 -I scripts/generate_pot.py`)으로 만든다. Godot 4.7.2에는 템플릿 생성 명령줄 옵션도 스크립트 API도 없다. 그래서 이 스크립트가 프로젝트를 임시 폴더에 복사하고, 그 복사본에서만 켜는 편집기 플러그인으로 Localization 탭의 생성기를 headless로 부른다. 같은 플러그인이 JSON 파서를 등록해 아이템 문구도 넣는다. 편집기 화면에서 직접 생성하면 아이템 문구가 빠지므로 쓰지 않는다.
+- 템플릿은 `make translation-template`(`python3 -I scripts/generate_pot.py`)으로 만든다. Godot 4.8에도 템플릿 생성 명령줄 옵션이나 스크립트 API가 없다. 그래서 이 스크립트가 프로젝트를 임시 폴더에 복사하고, 그 복사본에서만 켜는 편집기 플러그인으로 Localization 탭의 생성기를 headless로 부른다. 같은 플러그인이 JSON 파서를 등록해 아이템 문구도 넣는다. 편집기 화면에서 직접 생성하면 아이템 문구가 빠지므로 쓰지 않는다.
 - `locale/ko.po`: 템플릿에서 만든 한국어 메시지 파일이다. msgstr은 msgid와 같다. `internationalization/locale/translations`에 등록한다. 같은 스크립트가 msgmerge처럼 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 msgid로 채우고, 템플릿에 없는 항목은 지운다.
 - `locale/en.po`: 영어 메시지 파일이다. 같은 스크립트가 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 비워 둔다. 한국어 문구를 고치면 msgid가 바뀌어 그 번역도 비워지므로 같은 PR에서 다시 번역한다. 빈 항목은 화면에 한국어 원문으로 나온다. 말투와 용어는 [화면 문구 말투와 영어 용어](../design/text-style.md)를 따른다.
 - 세 파일의 `#:` 위치에는 파일 경로만 남긴다. Godot이 붙이는 줄 번호는 같은 스크립트가 뺀다. 줄 번호는 코드를 고칠 때마다 바뀌어, 문구가 겹치지 않는 PR끼리도 충돌하기 때문이다.

@@ -1,6 +1,6 @@
-[gd_resource type="TileSet" load_steps=3 format=3]
+[gd_resource type="TileSet" format=3 uid="uid://d0pwu6p3wx0mv"]
 
-[ext_resource type="Texture2D" path="res://scenes/combat/art/terrain/floor_tiles.png" id="1_floor"]
+[ext_resource type="Texture2D" uid="uid://duphmwvuspui2" path="res://scenes/combat/art/terrain/floor_tiles.png" id="1_floor"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_floor"]
 texture = ExtResource("1_floor")
@@ -25,6 +25,5 @@ texture_region_size = Vector2i(64, 32)
 [resource]
 tile_shape = 1
 tile_layout = 5
-tile_offset_axis = 0
 tile_size = Vector2i(32, 16)
 sources/0 = SubResource("TileSetAtlasSource_floor")

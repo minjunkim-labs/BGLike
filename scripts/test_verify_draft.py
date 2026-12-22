@@ -54,7 +54,7 @@ class DraftVerificationTests(unittest.TestCase):
         self.api.asset = asset
         self.output = self.root / "evidence"
         self.godot = self.root / "godot"
-        self.godot.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.7.2.stable.official.test; else echo smoke-passed; fi\n")
+        self.godot.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.8.stable.official.test; else echo smoke-passed; fi\n")
         self.godot.chmod(0o755)
 
     def verify(self, request_id=None, build_id=None):
@@ -121,7 +121,7 @@ class DraftVerificationTests(unittest.TestCase):
 
     def test_timeout_retains_failure_log_and_no_success(self):
         self.verify()
-        with patch.object(verifier, "command", return_value="4.7.2.stable.official.test"), patch.object(
+        with patch.object(verifier, "command", return_value="4.8.stable.official.test"), patch.object(
                 verifier.subprocess, "run", side_effect=subprocess.TimeoutExpired("godot", 30, output=b"starting\n")):
             with self.assertRaisesRegex(ValueError, "timed out"):
                 self.verify()
@@ -181,7 +181,7 @@ class DraftVerificationTests(unittest.TestCase):
 
     def test_runtime_warning_invalidates_previous_success_and_isolates_home(self):
         self.verify()
-        self.godot.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.7.2.stable.official.test; else echo WARNING:bad; echo $HOME; fi\n")
+        self.godot.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 4.8.stable.official.test; else echo WARNING:bad; echo $HOME; fi\n")
         with self.assertRaisesRegex(ValueError, "smoke failed"):
             self.verify()
         self.assertFalse((self.output / "result.json").exists())
@@ -191,12 +191,12 @@ class DraftVerificationTests(unittest.TestCase):
 
     def test_wrong_engine_and_missing_rights_fail(self):
         self.godot.write_text("#!/bin/sh\necho 4.6.0.stable.official.test\n")
-        with self.assertRaisesRegex(ValueError, "Godot 4.7.2"):
+        with self.assertRaisesRegex(ValueError, "Godot 4.8"):
             self.verify()
         archive = self.root / "missing-rights.zip"
         with zipfile.ZipFile(archive, "w") as zipped:
             zipped.writestr("THIRD_PARTY_NOTICES.md", "missing")
-        with patch.object(verifier, "command", return_value="4.7.2.stable.official.test"):
+        with patch.object(verifier, "command", return_value="4.8.stable.official.test"):
             with self.assertRaisesRegex(ValueError, "attribution"):
                 verifier.smoke(archive, str(self.godot), self.output)
 

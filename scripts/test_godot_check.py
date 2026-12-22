@@ -10,13 +10,13 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-# Godot 4.7.2 prints these lines for a parse error and still exits 0.
+# Godot 4.8 prints these lines for a parse error and still exits 0.
 SCRIPT_ERROR = 'SCRIPT ERROR: Parse Error: Identifier "x" not declared in the current scope.'
 LOAD_ERROR = 'ERROR: Failed to load script "res://broken.gd" with error "Parse error".'
 FAKE_GODOT = """#!/bin/sh
 printf '%s\\n' "$*" >> "$CALL_LOG"
 case "$*" in
-  --version) echo 4.7.2.stable.official.fixture ;;
+  --version) echo 4.8.stable.official.fixture ;;
   *"$BROKEN"*) echo "$ERROR_LINE" >&2; exit "$BROKEN_EXIT" ;;
   *--script*) echo 'Fixture: 1 checks, 0 failures' ;;
 esac

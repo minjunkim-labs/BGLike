@@ -15,7 +15,7 @@ GitHub 약관에서 허용하는 열람·fork와 적용 법률의 예외는 유�
 
 ## 시작
 
-- Godot 4.7.2 Standard와 Git LFS가 필요합니다. 이미 설치돼 있으면 그대로 씁니다.
+- Godot 4.8 Standard와 Git LFS가 필요합니다. 이미 설치돼 있으면 그대로 씁니다.
 - `git lfs install`을 한 번 실행하고 저장소를 복제합니다.
 - 저장소 안에서 `git config core.hooksPath .githooks`를 한 번 실행합니다. 커밋 제목 검사·push 대상 브랜치 이름 검사·Git LFS hook이 함께 켜집니다.
 - `project.godot`을 Godot에서 엽니다.
@@ -29,7 +29,7 @@ make godot-install
 make check
 ```
 
-`make check`는 `.cache/godot`, macOS `/Applications/Godot.app`, `PATH`의 `godot` 순서로 설치된 4.7.2 편집기를 자동 탐색합니다. 다른 위치에 둔 실행 파일은 `GODOT=<실행 파일 경로> make check`로 지정합니다.
+`make check`는 `.cache/godot`, macOS `/Applications/Godot.app`, `PATH`의 `godot` 순서로 설치된 4.8 편집기를 자동 탐색합니다. 다른 위치에 둔 실행 파일은 `GODOT=<실행 파일 경로> make check`로 지정합니다.
 플랫폼별 설치, 버전 검사와 캐시 없는 실행은 [공통 환경](docs/process/ci/environment.md)을 따릅니다.
 전투 캡처의 차례 복귀 검사와 에이전트의 화면 직접 확인(기본은 Docker 화면 밖 실행)은 [캡처 검증](docs/process/capture-verification.md)을 따릅니다.
 
@@ -39,7 +39,7 @@ make check
 godot --path . --script res://tests/large_map_battle.gd
 ```
 
-`godot`은 설치한 Godot 4.7.2 실행 파일입니다. 이 세션만 1-1 자리에 큰 맵을 넣고 자동 저장을 끕니다. 규칙과 배치는 [맵 기준](docs/design/stages/terrain-maps.md#기능-테스트용-큰-맵-394)을 따릅니다.
+`godot`은 설치한 Godot 4.8 실행 파일입니다. 이 세션만 1-1 자리에 큰 맵을 넣고 자동 저장을 끕니다. 규칙과 배치는 [맵 기준](docs/design/stages/terrain-maps.md#기능-테스트용-큰-맵-394)을 따릅니다.
 
 실제 9개 스테이지 중 하나로 바로 들어가려면 디버그 빌드(편집기 실행, 또는 검증용 PCK를 편집기 실행 파일로 연 경우)의 타이틀에서 맨 아래 `테스트 진입 (디버그)`를 열고 `1-1`~`3-3`을 고릅니다([#512](https://github.com/minjunkim-labs/BGLike/issues/512)). 파티는 새 게임 상태(빈 가방, 첫 레벨, 가득 찬 HP)로 시작합니다. 이 전투는 자동 저장을 꺼서 사용자의 저장 파일을 읽거나 쓰지 않으므로 `이어하기`로 돌아올 수 없습니다. 출시(release) 빌드에서는 이 메뉴를 만들지 않습니다.
 

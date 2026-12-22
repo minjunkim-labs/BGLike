@@ -1,13 +1,13 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://cotqxshlvrykr"]
 
-[ext_resource type="Theme" path="res://scenes/ui_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scenes/title.gd" id="2_title"]
-[ext_resource type="PackedScene" path="res://scenes/settings.tscn" id="3_settings"]
-[ext_resource type="PackedScene" path="res://scenes/help.tscn" id="4_help"]
-[ext_resource type="Script" path="res://scenes/title_backdrop.gd" id="5_backdrop"]
-[ext_resource type="Texture2D" path="res://scenes/ui/art/title/logo.png" id="6_logo"]
+[ext_resource type="Theme" uid="uid://bwtbk221sxkce" path="res://scenes/ui_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://hce1dbnr6nqe" path="res://scenes/title.gd" id="2_title"]
+[ext_resource type="PackedScene" uid="uid://758nscxh5hm3" path="res://scenes/settings.tscn" id="3_settings"]
+[ext_resource type="PackedScene" uid="uid://1nj860att7ae" path="res://scenes/help.tscn" id="4_help"]
+[ext_resource type="Script" uid="uid://dg7hly74n6r4" path="res://scenes/title_backdrop.gd" id="5_backdrop"]
+[ext_resource type="Texture2D" uid="uid://bjdxo8ebofi04" path="res://scenes/ui/art/title/logo.png" id="6_logo"]
 
-[node name="Title" type="Control"]
+[node name="Title" type="Control" unique_id=1147493665]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,10 +17,10 @@ grow_vertical = 2
 theme = ExtResource("1_theme")
 script = ExtResource("2_title")
 
-[node name="Backdrop" type="Node2D" parent="."]
+[node name="Backdrop" type="Node2D" parent="." unique_id=1787717417]
 script = ExtResource("5_backdrop")
 
-[node name="Menu" type="VBoxContainer" parent="."]
+[node name="Menu" type="VBoxContainer" parent="." unique_id=1006902991]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -37,7 +37,7 @@ grow_vertical = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Logo" type="TextureRect" parent="Menu"]
+[node name="Logo" type="TextureRect" parent="Menu" unique_id=108524965]
 auto_translate_mode = 2
 custom_minimum_size = Vector2(216, 48)
 layout_mode = 2
@@ -46,18 +46,18 @@ accessibility_name = "BGLike"
 texture = ExtResource("6_logo")
 expand_mode = 1
 
-[node name="Gap" type="Control" parent="Menu"]
+[node name="Gap" type="Control" parent="Menu" unique_id=1171400683]
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 
-[node name="NewGame" type="Button" parent="Menu"]
+[node name="NewGame" type="Button" parent="Menu" unique_id=353365114]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "새 게임"
 
-[node name="Continue" type="Button" parent="Menu"]
+[node name="Continue" type="Button" parent="Menu" unique_id=849151415]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(144, 20)
@@ -65,35 +65,35 @@ layout_mode = 2
 size_flags_horizontal = 0
 text = "이어하기"
 
-[node name="Settings" type="Button" parent="Menu"]
+[node name="Settings" type="Button" parent="Menu" unique_id=1550957741]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "설정"
 
-[node name="HelpButton" type="Button" parent="Menu"]
+[node name="HelpButton" type="Button" parent="Menu" unique_id=2133225445]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "도움말"
 
-[node name="CreditsButton" type="Button" parent="Menu"]
+[node name="CreditsButton" type="Button" parent="Menu" unique_id=788412943]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "출처"
 
-[node name="Quit" type="Button" parent="Menu"]
+[node name="Quit" type="Button" parent="Menu" unique_id=1541955821]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(144, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "종료"
 
-[node name="Notice" type="Label" parent="Menu"]
+[node name="Notice" type="Label" parent="Menu" unique_id=1182631195]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -102,9 +102,9 @@ text = "저장 파일을 읽을 수 없어
 게임을 이어서 할 수 없습니다."
 autowrap_mode = 3
 
-[node name="Version" type="Label" parent="."]
-auto_translate_mode = 2
+[node name="Version" type="Label" parent="." unique_id=1874700940]
 unique_name_in_owner = true
+auto_translate_mode = 2
 modulate = Color(1, 1, 1, 0.6)
 layout_mode = 1
 anchors_preset = 3
@@ -118,11 +118,10 @@ offset_right = -4.0
 offset_bottom = -2.0
 grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
 theme_override_font_sizes/font_size = 10
 horizontal_alignment = 2
 
-[node name="Credits" type="ColorRect" parent="."]
+[node name="Credits" type="ColorRect" parent="." unique_id=1366368924]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -133,7 +132,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.050980393, 0.05882353, 0.078431375, 1)
 
-[node name="Margin" type="MarginContainer" parent="Credits"]
+[node name="Margin" type="MarginContainer" parent="Credits" unique_id=425277318]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -145,127 +144,130 @@ theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 10
 
-[node name="Layout" type="VBoxContainer" parent="Credits/Margin"]
+[node name="Layout" type="VBoxContainer" parent="Credits/Margin" unique_id=765757784]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Heading" type="Label" parent="Credits/Margin/Layout"]
+[node name="Heading" type="Label" parent="Credits/Margin/Layout" unique_id=692154426]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "출처"
 
-[node name="CreditsScroll" type="ScrollContainer" parent="Credits/Margin/Layout"]
+[node name="CreditsScroll" type="ScrollContainer" parent="Credits/Margin/Layout" unique_id=1956523048]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Notices" type="VBoxContainer" parent="Credits/Margin/Layout/CreditsScroll"]
+[node name="Notices" type="VBoxContainer" parent="Credits/Margin/Layout/CreditsScroll" unique_id=1060488428]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="RulesHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="RulesHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1041006273]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "게임 규칙"
 
-[node name="Rules" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="Rules" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1236450547]
 layout_mode = 2
 text = "전투 규칙은 SRD 5.1을 근거로 하며 게임에 맞게 수정해 사용합니다."
 autowrap_mode = 3
 
-[node name="SrdNotice" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="SrdNotice" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=777692062]
 auto_translate_mode = 2
 layout_mode = 2
 text = "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
 autowrap_mode = 3
 
-[node name="EngineHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="EngineHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1797700179]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "엔진"
 
-[node name="Engine" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="Engine" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=664584910]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="EngineLicense" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="EngineLicense" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=321637246]
+unique_name_in_owner = true
 auto_translate_mode = 2
-unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="ArtHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="ArtHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1976172019]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "그림"
 
-[node name="Art" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="Art" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1171054177]
 layout_mode = 2
 text = "유닛·지형·사물 그림은 이미지 생성 도구로 독자 생성했습니다. 스킬·아이템 아이콘은 코드로 그렸습니다."
 autowrap_mode = 3
 
-[node name="SoundHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="SoundHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=370744003]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "효과음"
 
-[node name="Sound" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="Sound" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=822658742]
 layout_mode = 2
 text = "타격·치명타·빗나감·전투 불능·발소리·점프·착지: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 그 밖의 효과음: BGLike 자체 합성음"
 autowrap_mode = 3
 
-[node name="MusicHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="MusicHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=590763452]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "배경음"
 
-[node name="Music" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="Music" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=214631613]
 layout_mode = 2
-text = "타이틀·정비: Childhood Friends, Juhani Junkala (CC0 1.0 Universal)\n전투: Encounter With The Witches, Juhani Junkala (CC0 1.0 Universal)\n승리: BGLike 자체 합성곡\n패배: Game over short jingle, Kosmo The Cat (CC0 1.0 Universal)"
+text = "타이틀·정비: Childhood Friends, Juhani Junkala (CC0 1.0 Universal)
+전투: Encounter With The Witches, Juhani Junkala (CC0 1.0 Universal)
+승리: BGLike 자체 합성곡
+패배: Game over short jingle, Kosmo The Cat (CC0 1.0 Universal)"
 autowrap_mode = 3
 
-[node name="FontHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="FontHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1358572939]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "글꼴"
 
-[node name="Font" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="Font" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1784181497]
 unique_name_in_owner = true
 layout_mode = 2
 text = "UI 글꼴: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 autowrap_mode = 3
 
-[node name="BugReportHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="BugReportHeading" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1312086499]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "버그 제보"
 
-[node name="BugReport" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices"]
+[node name="BugReport" type="Label" parent="Credits/Margin/Layout/CreditsScroll/Notices" unique_id=1388276930]
 layout_mode = 2
 text = "버그를 찾으면 게임의 itch.io 페이지 댓글에 알려 주세요. 게임 버전, 운영체제, 재현 방법을 함께 적어 주세요."
 autowrap_mode = 3
 
-[node name="Back" type="Button" parent="Credits/Margin/Layout"]
+[node name="Back" type="Button" parent="Credits/Margin/Layout" unique_id=2059356165]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 20)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "뒤로"
 
-[node name="Overwrite" type="ConfirmationDialog" parent="."]
+[node name="Overwrite" type="ConfirmationDialog" parent="." unique_id=1486180816]
 unique_name_in_owner = true
-theme = ExtResource("1_theme")
 title = "새 게임"
+theme = ExtResource("1_theme")
 dialog_hide_on_ok = false
 dialog_autowrap = true
 
-[node name="SettingsScreen" parent="." instance=ExtResource("3_settings")]
+[node name="SettingsScreen" parent="." unique_id=147762990 instance=ExtResource("3_settings")]
 unique_name_in_owner = true
 layout_mode = 1
 
-[node name="Help" parent="." instance=ExtResource("4_help")]
+[node name="Help" parent="." unique_id=459379076 instance=ExtResource("4_help")]
 unique_name_in_owner = true
 layout_mode = 1

@@ -1,6 +1,7 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ca7ah8c55bg4a"]
 
-[ext_resource type="Shader" path="res://scenes/combat/art/pixel_art.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://cmiapqxv35dne" path="res://scenes/combat/art/pixel_art.gdshader" id="1_shader"]
 
 [resource]
 shader = ExtResource("1_shader")
+shader_parameter/lift = 0.0

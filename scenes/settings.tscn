@@ -1,9 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://758nscxh5hm3"]
 
-[ext_resource type="Theme" path="res://scenes/ui_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scenes/settings.gd" id="2_settings"]
+[ext_resource type="Theme" uid="uid://bwtbk221sxkce" path="res://scenes/ui_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://cn4a8k1gysdb4" path="res://scenes/settings.gd" id="2_settings"]
 
-[node name="Settings" type="ColorRect"]
+[node name="Settings" type="ColorRect" unique_id=269115297]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,7 +14,7 @@ theme = ExtResource("1_theme")
 color = Color(0.04, 0.06, 0.08, 1)
 script = ExtResource("2_settings")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=392831377]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,36 +22,36 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1466016205]
 layout_mode = 2
 theme_type_variation = &"MenuPanel"
 
-[node name="Layout" type="VBoxContainer" parent="Center/Panel"]
+[node name="Layout" type="VBoxContainer" parent="Center/Panel" unique_id=432963193]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Heading" type="Label" parent="Center/Panel/Layout"]
+[node name="Heading" type="Label" parent="Center/Panel/Layout" unique_id=787380212]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "설정"
 horizontal_alignment = 1
 
-[node name="Grid" type="GridContainer" parent="Center/Panel/Layout"]
+[node name="Grid" type="GridContainer" parent="Center/Panel/Layout" unique_id=633847618]
 layout_mode = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="VolumeName" type="Label" parent="Center/Panel/Layout/Grid"]
+[node name="VolumeName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1298250284]
 layout_mode = 2
 text = "마스터 음량"
 
-[node name="VolumeRow" type="HBoxContainer" parent="Center/Panel/Layout/Grid"]
+[node name="VolumeRow" type="HBoxContainer" parent="Center/Panel/Layout/Grid" unique_id=1548583433]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Volume" type="HSlider" parent="Center/Panel/Layout/Grid/VolumeRow"]
+[node name="Volume" type="HSlider" parent="Center/Panel/Layout/Grid/VolumeRow" unique_id=746197403]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
@@ -62,21 +62,21 @@ focus_neighbor_bottom = NodePath("../../BgmVolumeRow/BgmVolume")
 focus_next = NodePath("../../BgmVolumeRow/BgmVolume")
 focus_previous = NodePath(".")
 
-[node name="VolumeValue" type="Label" parent="Center/Panel/Layout/Grid/VolumeRow"]
+[node name="VolumeValue" type="Label" parent="Center/Panel/Layout/Grid/VolumeRow" unique_id=1036527647]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
 horizontal_alignment = 2
 
-[node name="BgmVolumeName" type="Label" parent="Center/Panel/Layout/Grid"]
+[node name="BgmVolumeName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1387714519]
 layout_mode = 2
 text = "배경음 음량"
 
-[node name="BgmVolumeRow" type="HBoxContainer" parent="Center/Panel/Layout/Grid"]
+[node name="BgmVolumeRow" type="HBoxContainer" parent="Center/Panel/Layout/Grid" unique_id=580752080]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BgmVolume" type="HSlider" parent="Center/Panel/Layout/Grid/BgmVolumeRow"]
+[node name="BgmVolume" type="HSlider" parent="Center/Panel/Layout/Grid/BgmVolumeRow" unique_id=974310916]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
@@ -87,21 +87,21 @@ focus_neighbor_bottom = NodePath("../../SfxVolumeRow/SfxVolume")
 focus_next = NodePath("../../SfxVolumeRow/SfxVolume")
 focus_previous = NodePath("../../VolumeRow/Volume")
 
-[node name="BgmVolumeValue" type="Label" parent="Center/Panel/Layout/Grid/BgmVolumeRow"]
+[node name="BgmVolumeValue" type="Label" parent="Center/Panel/Layout/Grid/BgmVolumeRow" unique_id=2022953944]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
 horizontal_alignment = 2
 
-[node name="SfxVolumeName" type="Label" parent="Center/Panel/Layout/Grid"]
+[node name="SfxVolumeName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1951083952]
 layout_mode = 2
 text = "효과음 음량"
 
-[node name="SfxVolumeRow" type="HBoxContainer" parent="Center/Panel/Layout/Grid"]
+[node name="SfxVolumeRow" type="HBoxContainer" parent="Center/Panel/Layout/Grid" unique_id=2093932]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SfxVolume" type="HSlider" parent="Center/Panel/Layout/Grid/SfxVolumeRow"]
+[node name="SfxVolume" type="HSlider" parent="Center/Panel/Layout/Grid/SfxVolumeRow" unique_id=1823209162]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
@@ -112,17 +112,17 @@ focus_neighbor_bottom = NodePath("../../Fullscreen")
 focus_next = NodePath("../../Fullscreen")
 focus_previous = NodePath("../../BgmVolumeRow/BgmVolume")
 
-[node name="SfxVolumeValue" type="Label" parent="Center/Panel/Layout/Grid/SfxVolumeRow"]
+[node name="SfxVolumeValue" type="Label" parent="Center/Panel/Layout/Grid/SfxVolumeRow" unique_id=497072407]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
 horizontal_alignment = 2
 
-[node name="WindowName" type="Label" parent="Center/Panel/Layout/Grid"]
+[node name="WindowName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1999739751]
 layout_mode = 2
 text = "창 모드"
 
-[node name="Fullscreen" type="CheckBox" parent="Center/Panel/Layout/Grid"]
+[node name="Fullscreen" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=337711751]
 unique_name_in_owner = true
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
@@ -133,11 +133,11 @@ focus_next = NodePath("../FillScreen")
 focus_previous = NodePath("../SfxVolumeRow/SfxVolume")
 text = "전체 화면"
 
-[node name="FitName" type="Label" parent="Center/Panel/Layout/Grid"]
+[node name="FitName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=925824952]
 layout_mode = 2
 text = "화면 맞춤"
 
-[node name="FillScreen" type="CheckBox" parent="Center/Panel/Layout/Grid"]
+[node name="FillScreen" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=1244035939]
 unique_name_in_owner = true
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
@@ -148,11 +148,11 @@ focus_next = NodePath("../ScreenShake")
 focus_previous = NodePath("../Fullscreen")
 text = "꽉 채우기"
 
-[node name="ShakeName" type="Label" parent="Center/Panel/Layout/Grid"]
+[node name="ShakeName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1162670356]
 layout_mode = 2
 text = "화면 흔들림"
 
-[node name="ScreenShake" type="CheckBox" parent="Center/Panel/Layout/Grid"]
+[node name="ScreenShake" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=1860661164]
 unique_name_in_owner = true
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
@@ -163,12 +163,12 @@ focus_next = NodePath("../../Back")
 focus_previous = NodePath("../FillScreen")
 text = "강한 타격"
 
-[node name="LanguageName" type="Label" parent="Center/Panel/Layout/Grid"]
+[node name="LanguageName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=327305703]
 unique_name_in_owner = true
 layout_mode = 2
 text = "언어 (Language)"
 
-[node name="Language" type="Button" parent="Center/Panel/Layout/Grid"]
+[node name="Language" type="Button" parent="Center/Panel/Layout/Grid" unique_id=793073022]
 unique_name_in_owner = true
 auto_translate_mode = 2
 custom_minimum_size = Vector2(80, 20)
@@ -181,11 +181,11 @@ focus_neighbor_bottom = NodePath("../../Back")
 focus_next = NodePath("../../Back")
 focus_previous = NodePath("../ScreenShake")
 
-[node name="Gap" type="Control" parent="Center/Panel/Layout"]
+[node name="Gap" type="Control" parent="Center/Panel/Layout" unique_id=2091123219]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="Back" type="Button" parent="Center/Panel/Layout"]
+[node name="Back" type="Button" parent="Center/Panel/Layout" unique_id=1267669235]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 20)
 layout_mode = 2

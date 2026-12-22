@@ -39,7 +39,7 @@ if [ "$#" -gt 0 ]; then
 fi
 source scripts/godot_environment.sh
 godot="${GODOT:-$GODOT_BINARY}"
-if [ -z "${GODOT:-}" ] && [ ! -x "$godot" ] && [ "$GODOT_PLATFORM" = macos.universal ]; then
+if [ -z "${GODOT:-}" ] && [ ! -x "$godot" ] && [[ "$GODOT_PLATFORM" == macos.* ]]; then
   macos_app_godot="${GODOT_MACOS_APP_BINARY:-/Applications/Godot.app/Contents/MacOS/Godot}"
   if [ -x "$macos_app_godot" ]; then
     godot="$macos_app_godot"

@@ -7,7 +7,7 @@ Godot 4 싱글 플레이 PC 게임입니다. 여러 사람이 함께 개발합�
 
 ## 명령
 
-`python3 -I .baseline/baseline.py run test`처럼 부릅니다. 이 칸은 `.baseline/commands.json`과 같아야 합니다. 엔진 경로는 `GODOT=<Godot 4.7.2 실행 파일>`로 지정합니다.
+`python3 -I .baseline/baseline.py run test`처럼 부릅니다. 이 칸은 `.baseline/commands.json`과 같아야 합니다. 엔진 경로는 `GODOT=<Godot 4.8 실행 파일>`로 지정합니다.
 
 - setup: `make godot-install`
 - check: `make repository-check`
@@ -26,7 +26,7 @@ setup은 고정한 Godot을 받아 해시를 확인합니다. Git LFS와 `git co
 | `docs/` | 기획·ADR·작업 규칙. [전체 문서 색인](docs/README.md), [문서 길잡이](docs/agents/domain.md) |
 | `docs/agents/ops.md` | ops 규칙. 배포·SDK·비밀값을 다룰 때 읽는다 |
 | `.mise.toml` | 툴체인 판(Python). `run`이 이 판으로 돈다 |
-| `scripts/godot.env` | mise가 다루지 못하는 Godot의 판(4.7.2 Standard)과 공식 archive 해시. `make godot-install`이 받아 확인한다. 이미 설치한 Godot은 `GODOT`로 가리킨다 |
+| `scripts/godot.env` | mise가 다루지 못하는 Godot의 판(4.8 Standard)과 공식 archive 해시. `make godot-install`이 받아 확인한다. 이미 설치한 Godot은 `GODOT`로 가리킨다 |
 | `REVIEW.md` | 리뷰 기준. 리뷰할 때만 읽는다 |
 
 - 작업 시작: [협업 규칙](docs/process/workflow.md)과 [브랜치·커밋 규칙](docs/process/git-conventions.md)을 읽습니다. 다른 작업자의 변경을 보존합니다.

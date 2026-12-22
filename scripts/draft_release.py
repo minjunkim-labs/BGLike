@@ -181,7 +181,7 @@ def verify_bundle(directory, version, sha, engine_hash, allow_missing_font_licen
         metadata = json.loads(bundle.read("metadata.json"))
         if metadata.get("version") != version or metadata.get("source_sha") != sha or metadata.get("engine_archive_sha256") != engine_hash:
             raise ValueError("Package provenance mismatch")
-        if not metadata.get("engine", "").startswith("4.7.2.stable.official.") or metadata.get("preset") != "Verification PCK":
+        if not metadata.get("engine", "").startswith("4.8.stable.official.") or metadata.get("preset") != "Verification PCK":
             raise ValueError("Package engine or preset mismatch")
         names = expected - {"metadata.json", "RUN.txt"}
         if set(metadata.get("files", {})) != names:
@@ -197,7 +197,7 @@ def create_draft(api, directory, version, sha, engine_hash):
     run_id = eligibility(api, version, sha)
     release = api.request("POST", "releases", {"tag_name": version, "target_commitish": sha,
         "name": version, "draft": True, "prerelease": True, "generate_release_notes": False,
-        "body": f"Verification PCK only. Godot 4.7.2 Standard is required separately.\nSource: `{sha}`\nCI run: {run_id}\nNo OS support or release readiness is declared."})
+        "body": f"Verification PCK only. Godot 4.8 Standard is required separately.\nSource: `{sha}`\nCI run: {run_id}\nNo OS support or release readiness is declared."})
     release_id = release.get("id")
     if type(release_id) is not int or release.get("draft") is not True or release.get("prerelease") is not True or release.get("target_commitish") != sha or release.get("tag_name") != version or release.get("assets"):
         raise ValueError("Created Draft state mismatch; inspect GitHub manually")
