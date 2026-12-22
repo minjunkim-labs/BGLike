@@ -546,8 +546,9 @@ func _test_reaction_icons() -> void:
 	await process_frame
 	_check(kind_of.call(enemy) == "alert", "적이 처음 맞으면 머리 위에 느낌표가 뜬다: %s" % kind_of.call(enemy))
 	var icon: Sprite2D = presentation.reaction_icons()[0] if presentation.reaction_icons().size() == 1 else null
-	_check(icon != null and icon.texture.get_size() == Vector2(20, 20) and icon.z_index < 10,
-		"반응 아이콘은 20px 그림 하나이고 피해 팝업 아래에 그린다")
+	_check(icon != null and icon.texture.get_size() == Vector2(20, 20) and icon.z_index < 10
+		and icon.material == CombatHitEffects.PIXEL_ART,
+		"반응 아이콘은 pixel_art 재질의 20px 그림 하나이고 피해 팝업 아래에 그린다")
 	await create_timer(CombatPresentation.duration(CombatPresentation.REACTION_POP_TIME) + 0.05).timeout
 	if icon != null and is_instance_valid(icon):
 		var bar_top: float = presentation.to_local(enemy.to_global(

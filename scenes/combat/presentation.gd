@@ -566,7 +566,7 @@ func show_reaction(unit: CombatUnit, kind: String) -> void:
 	icon.name = "Reaction"
 	icon.texture = reaction_texture(kind)
 	icon.centered = false
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.material = CombatHitEffects.PIXEL_ART
 	icon.z_index = 9
 	icon.set_meta("reaction_unit", unit.get_instance_id())
 	icon.set_meta("reaction_kind", kind)
