@@ -23,7 +23,7 @@
       "id": "strength",
       "name": "힘",
       "color": "#BE5A64",
-      "brief": "Big flexed arm (bicep curl, fist up) filling the icon: red short sleeve (#BE5A64 ramp) at the shoulder lower left, skin upper arm along the bottom with a big round bicep bulging up (light band and cream glint upper left, dark crease under it), forearm rising at the right to a red wristband and a big clenched fist at the top right with curled fingers facing left."
+      "brief": "Flexed arm read by its silhouette at 0.25 (#1037): short rose sleeve (#BE5A64 ramp) at the lower left, a round bicep with one light patch, and a forearm with a square fist at the right, split from the bicep by an open notch. One shaded band along the underside and outer forearm; inner details are 2 px or more."
     },
     {
       "id": "agility",
