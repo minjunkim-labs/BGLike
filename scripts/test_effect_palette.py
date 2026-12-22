@@ -16,6 +16,10 @@ GAME = ROOT / "scenes/combat/hit_effects.gd"
 UNIT_PALETTE = ROOT / "scenes/combat/art/sources/palettes/unit_palette.hex"
 # The arrow is a single hand-placed picture, not an animated effect.
 STILLS = {"arrow"}
+OUTLINE = (9, 11, 14)
+MARGIN = 2
+# Debris and dust of #1045 and #1047 that fly out of the canvas in their last frame, by design of their arc.
+LEAVES_CANVAS = {"down", "stone_break", "wood_break"}
 
 
 def unit_palette():
@@ -53,6 +57,18 @@ class EffectPaletteTest(unittest.TestCase):
                 pixels = {pixel for row in rows for pixel in row if pixel[3]}
                 self.assertEqual({pixel[3] for pixel in pixels}, {255}, path)
                 self.assertEqual({pixel[:3] for pixel in pixels} - palette, set(), path)
+
+    def test_shapes_and_their_outline_fit_inside_the_canvas_margin(self):
+        # Canvas.put drops pixels outside the 2 px margin. A cut shape shows as a coloured pixel on the last kept line.
+        for folder in folders():
+            if folder.endswith("_glow") or folder in LEAVES_CANVAS:
+                continue
+            for path in frames(folder):
+                width, height, rows = read_rgba(path)
+                cut = [(x, y) for y, row in enumerate(rows) for x, pixel in enumerate(row)
+                       if pixel[3] and pixel[:3] != OUTLINE
+                       and (x in (MARGIN, width - 1 - MARGIN) or y in (MARGIN, height - 1 - MARGIN))]
+                self.assertEqual(cut, [], path)
 
     def test_glow_layers_use_one_palette_colour_and_the_canvas_of_their_effect(self):
         palette = unit_palette()

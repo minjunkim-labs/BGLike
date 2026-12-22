@@ -32,31 +32,31 @@
         },
         {
           "file": "stun/001.png",
-          "brief": "Stars turn 45 degrees; the front one is brightest."
+          "brief": "Stars turn 45 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/002.png",
-          "brief": "Stars turn 90 degrees; the front one is brightest."
+          "brief": "Stars turn 90 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/003.png",
-          "brief": "Stars turn 135 degrees; the front one is brightest."
+          "brief": "Stars turn 135 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/004.png",
-          "brief": "Stars turn 180 degrees; the front one is brightest."
+          "brief": "Stars turn 180 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/005.png",
-          "brief": "Stars turn 225 degrees; the front one is brightest."
+          "brief": "Stars turn 225 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/006.png",
-          "brief": "Stars turn 270 degrees; the front one is brightest."
+          "brief": "Stars turn 270 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/007.png",
-          "brief": "Stars turn 315 degrees; the front one is brightest."
+          "brief": "Stars turn 315 degrees; the nearest one is brightest."
         }
       ]
     },

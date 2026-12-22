@@ -1087,8 +1087,8 @@ func _test_skill_effects() -> void:
 	var cell_center: Vector2 = Vector2(100, 60)
 	(effects as CombatHitEffects).play_fissure(cell_center, true)
 	var fissure: Array[Node] = _sprites(effects)
-	_check(fissure.size() == 1 and fissure[0].position == cell_center - Vector2(0, 8),
-		"갈라진 대지는 그림의 칸 중심 (32, 48)이 칸 표면 중앙에 온다(#967)")
+	_check(fissure.size() == 1 and fissure[0].position == cell_center - Vector2(0, 6),
+		"갈라진 대지는 그림의 칸 중심 (32, 44)가 칸 표면 중앙에 온다(#967)")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
 	_check("sweep_front" in front_path and "sweep_back" in back_path, "화면 아래쪽 정면은 앞 궤적, 위쪽 정면은 뒤 궤적: %s / %s" % [front_path, back_path])
 	Engine.time_scale = 4.0

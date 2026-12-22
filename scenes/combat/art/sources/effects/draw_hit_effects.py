@@ -22,7 +22,7 @@ CENTER = 24
 FLASH_FRAMES = 6
 FLASH_COLORS = (IVORY, IVORY, GOLD_LIGHT, GOLD_LIGHT, GOLD, GOLD_DARK)
 # The hit pops at once and spends the rest of its time falling apart: (long spark, short diagonal spark) radius.
-SPARKS = ((13, 6), (21, 13), (17, 10), (9, 0), (0, 0), (0, 0))
+SPARKS = ((13, 6), (20, 13), (17, 10), (9, 0), (0, 0), (0, 0))
 CORES = (2, 5, 3, 0, 0, 0)
 GLOW = (0.5, 0.9, 0.7, 0.45, 0.25, 0.1)
 

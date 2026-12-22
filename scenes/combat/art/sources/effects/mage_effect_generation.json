@@ -96,7 +96,7 @@
         },
         {
           "file": "fissure_open/007.png",
-          "brief": "Settled hole with an earth rim."
+          "brief": "Settled hole with an earth rim, no clods left."
         }
       ],
       "palette": [
@@ -146,7 +146,7 @@
         },
         {
           "file": "fissure_close/007.png",
-          "brief": "Last bit of the seam and scattered clods."
+          "brief": "Last bit of the seam and small dust."
         }
       ],
       "palette": [

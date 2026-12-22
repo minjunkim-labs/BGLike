@@ -19,15 +19,17 @@ import math
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from draw_impact_effects import SURFACE_X, SURFACE_Y, chunk  # noqa: E402
+from draw_impact_effects import chunk  # noqa: E402
 from draw_status_effects import dust_puff  # noqa: E402
 from effect_canvas import (BONE, EARTH, EARTH_DARK, EARTH_LIGHT, FRAMES, GOLD, GOLD_LIGHT, IVORY, OUTLINE,  # noqa: E402
                            STONE_DARK, STONE_MID, Canvas, Rng, glow_ellipse, write_frames)
 
 EARTH_RAMP = (EARTH_DARK, EARTH, EARTH_LIGHT, GOLD)
 STONE_RAMP = (STONE_DARK, STONE_MID, BONE, IVORY)
-# Half size of the chasm mouth on the 64x32 cell diamond.
-MOUTH_X, MOUTH_Y = 27, 13
+# The cell surface sits at (32, 44) so the whole hole, its rim and the outline fit above the canvas margin
+# (CombatHitEffects.FISSURE_ANCHOR). The mouth is the half size of the hole on the 64x32 cell diamond.
+SURFACE_X, SURFACE_Y = 32, 44
+MOUTH_X, MOUTH_Y = 23, 11.5
 
 
 def keystone_frame(index):
@@ -68,9 +70,9 @@ def chasm(canvas, size):
     for y in range(64):
         for x in range(64):
             dx, dy = x + 0.5 - SURFACE_X, y + 0.5 - SURFACE_Y
-            jag = (0.10, -0.06, 0.03, -0.10, 0.07)[(x // 3 + (y // 2) * 2) % 5]
+            jag = (0.08, -0.04, 0.03, -0.05, 0.06)[(x // 3 + (y // 2) * 2) % 5]
             reach = abs(dx) / half_x + abs(dy) / half_y + jag
-            if reach > 1.0 + 3.0 / half_y:
+            if reach > 1.0 + 2.0 / half_y:
                 continue
             if reach > 1.0:
                 color = EARTH_LIGHT if dx + dy * 2 < 0 else EARTH
@@ -92,13 +94,15 @@ def crack(canvas, reach, core, edge):
 
 
 def clods(canvas, t, count, seed):
-    """Earth and stone lumps thrown up from the mouth, falling back under gravity."""
+    """Earth and stone lumps thrown up from the mouth; each one is gone once it lands."""
     rng = Rng(seed)
     for number in range(count):
         angle = rng.uniform(-2.5, -0.65)
         speed = rng.uniform(48, 74)
         x = SURFACE_X + math.cos(angle) * speed * t * 0.75
-        y = SURFACE_Y - 4 + math.sin(angle) * speed * t + 66 * t * t
+        y = SURFACE_Y - 4 + math.sin(angle) * speed * t + 100 * t * t
+        if y > SURFACE_Y:
+            continue
         size = 5 if number % 4 == 0 else (4 if number % 2 else 3)
         chunk(canvas, round(x) - size // 2, round(y) - size // 2, size,
               STONE_RAMP if number % 3 == 0 else EARTH_RAMP, number)
@@ -111,11 +115,11 @@ def fissure_open_frame(index):
     else:
         chasm(canvas, (0.0, 0.45, 0.75, 0.95, 1.0, 1.0, 1.0, 1.0)[index])
         if index == 1:
-            crack(canvas, 24, GOLD_LIGHT, GOLD)
+            crack(canvas, 22, GOLD_LIGHT, GOLD)
         clods(canvas, index / FRAMES, 9, 23)
         if 2 <= index <= 6:
             for side in (-1, 1):
-                dust_puff(canvas, SURFACE_X + side * (18 + index), SURFACE_Y - 1 - index // 2, (4, 4, 3, 2, 1)[index - 2])
+                dust_puff(canvas, SURFACE_X + side * (15 + index), SURFACE_Y - 1 - index // 2, (4, 4, 3, 2, 1)[index - 2])
     canvas.outline()
     return canvas
 
@@ -131,12 +135,12 @@ def fissure_close_frame(index):
     if index >= 3:
         # The seam flashes as the edges meet, then cools down and shortens.
         core, edge = ((IVORY, GOLD), (IVORY, GOLD), (GOLD_LIGHT, EARTH_LIGHT), (GOLD, EARTH), (EARTH_LIGHT, EARTH))[index - 3]
-        crack(canvas, (24, 22, 18, 13, 7)[index - 3], core, edge)
+        crack(canvas, (22, 20, 17, 12, 7)[index - 3], core, edge)
     if index >= 4:
         clods(canvas, (index - 3) * 0.2, 5, 31)
         for side in (-1, 1):
             for step in range(2):
-                dust_puff(canvas, SURFACE_X + side * (6 + (index - 4) * 4 + step * 6), SURFACE_Y - 3 + step * 2,
+                dust_puff(canvas, SURFACE_X + side * (6 + (index - 4) * 4 + step * 5), SURFACE_Y - 3 + step * 2,
                           max(1, (4, 4, 3, 2)[index - 4] - step))
     canvas.outline()
     return canvas

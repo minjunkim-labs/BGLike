@@ -18,8 +18,10 @@ const STATUS_FRAME_COUNTS: Dictionary = {"stun": 8, "burn": 8, "poison": 8, "fal
 const DOWN_FRAME_COUNTS: Dictionary = {"down": 8}
 ## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가 찍는다.
 const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break": 8, "stone_chip": 8, "stone_break": 8}
-## 파편·갈라진 대지 그림 안에서 칸 표면 중앙의 자리(그림 px). 파편은 CombatMap.prop_impact가, 갈라진 대지는 play_fissure가 쓴다.
+## 파편 그림 안에서 칸 표면 기준점(그림 px). 파편은 표면 중앙에서 튀어 오른다(CombatMap.prop_impact).
 const IMPACT_SURFACE_ANCHOR: Vector2 = Vector2(32, 48)
+## 갈라진 대지 그림 안에서 칸 표면 중앙의 자리(그림 px, #967).
+const FISSURE_ANCHOR: Vector2 = Vector2(32, 44)
 ## #1045·#967: 효과는 유닛 그림(12fps)보다 빠른 프레임으로 돈다.
 const EFFECT_FPS: float = 24.0
 ## #1045·#967: 효과 위에 더하는(가산) 부드러운 빛 층. 폴더 `<효과>_glow`, 프레임 수는 효과와 같다.
@@ -151,7 +153,7 @@ func play_land(at: Vector2) -> void:
 
 ## 갈라진 대지가 열리거나 닫히는 칸 하나. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출).
 func play_fissure(at: Vector2, opened: bool) -> void:
-	_spawn("fissure_open" if opened else "fissure_close", at + (UNIT_EFFECT_CENTER - IMPACT_SURFACE_ANCHOR) * EFFECT_SCALE, false)
+	_spawn("fissure_open" if opened else "fissure_close", at + (UNIT_EFFECT_CENTER - FISSURE_ANCHOR) * EFFECT_SCALE, false)
 
 
 ## 전투 불능. 유닛 그림을 복제한 잔상이 번쩍인 뒤 가라앉으며 사라지고, 발치에서 down 폭발이 한 번 재생된다.

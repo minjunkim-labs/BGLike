@@ -133,10 +133,10 @@ def buff_frame(index):
     t = index / FRAMES
     # The shout: a red ring bursts from the feet. Two gold chevrons climb from the body to above the head.
     if index < 5:
-        radius = 9 + index * 4.5
+        radius = 9 + index * 4
         for y in range(40, 62):
             for x in range(2, 62):
-                d = ring_value(x + 0.5, y + 0.5, FEET_X, FEET_Y, radius, radius / 3.4)
+                d = ring_value(x + 0.5, y + 0.5, FEET_X, FEET_Y, radius, radius / 3.6)
                 if 0.62 + index * 0.06 <= d <= 1.0:
                     canvas.put(x, y, RED if x + y < 86 and d < 0.93 else RED_DARK)
     lift = round(26 * (1 - (1 - t) ** 2))
@@ -182,7 +182,7 @@ def sweep_front_frame(index):
             u = 0.2 + number * 0.12
             bow = math.sqrt(1.0 - (2 * u - 1) ** 2)
             drift = 2 + (index - 2) * 2 + number % 3
-            canvas.put(round(cx - rx + 2 * rx * u + drift), round(outer_cy + ry * bow + drift * 0.6),
+            canvas.put(round(cx - rx + 2 * rx * u + drift), round(outer_cy + ry * bow + drift * 0.4),
                        GOLD_LIGHT if index < 4 else GOLD)
     canvas.outline()
     return canvas

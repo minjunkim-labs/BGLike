@@ -38,10 +38,10 @@ def stun_frame(index):
     canvas = Canvas(64, 64)
     # Three stars circle over the head once (unit frames put the head at about y=14): big in front, small behind.
     turns = sorted(((index / FRAMES + number / 3.0) * 2 * math.pi for number in range(3)), key=math.sin)
-    for angle in turns:
+    for angle in turns:  # back to front, so the last one is the nearest
         front = math.sin(angle) > -0.3
         star(canvas, 32 + round(math.cos(angle) * 15), 11 + round(math.sin(angle) * 4),
-             STAR_FRONT if front else STAR_BACK, math.sin(angle) > 0.8)
+             STAR_FRONT if front else STAR_BACK, angle == turns[-1])
     canvas.outline()
     return canvas
 
