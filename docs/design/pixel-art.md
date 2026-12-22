@@ -543,7 +543,25 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
 같은 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)에서 마법사 스킬용 지형·소품 자산 두 종을 `world_generation.json`과 `normalize_terrain.py` 파이프라인에 추가했다([도트 작업 지시서](../planning/dev-request-mage-sprite.md) 3-3·3-4절).
 
 - `scenes/combat/art/props/rock_wall.png`: 바위벽 소품(64×64 RGBA, 논리 32×32, 발밑 여백 8px). 기존 `rock.png`와 구분되는 각진 세운 돌벽으로, `props` 어두운 톤을 적용한다.
-- `scenes/combat/art/terrain/antlion.png`: 개미지옥 바닥 덮개(64×32 RGBA 아이소메트릭 마름모, 바깥 투명). `floor_tiles.png`와 같은 마름모 투영과 `terrain` 어두운 톤(평균 명도 `< 0.35`)을 적용해 임의의 바닥 칸 위에 바로 겹쳐 그릴 수 있다.
+- `scenes/combat/art/terrain/antlion.png`: 개미지옥 바닥 덮개(64×32 RGBA 아이소메트릭 마름모, 바깥 투명). `floor_tiles.png`와 같은 마름모 투영과 `terrain` 어두운 톤(평균 명도 `< 0.35`)을 적용해 임의의 바닥 칸 위에 바로 겹쳐 그릴 수 있다. 지금 게임은 이 그림 대신 아래 `antlion_pit.png`를 쓴다.
+
+## 마법사 바닥
+
+2026-12-22, 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949))과 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953))의 바닥 그림을 다시 그렸다. 전에는 개미지옥이 같은 소용돌이 9개로 반복됐고, 갈라진 대지는 검은 마름모라 원래 낭떠러지와 구분되지 않았다. 규칙·입력 판정·저장 형식은 그대로다.
+
+- 개미지옥 `terrain/antlion_pit.png`(576×32, 64×32 칸 9개): 3×3 전체가 모래 깔때기 하나이고 가운데에 큰턱이 있다. 스킬 아이콘과 같은 모양이다. 칸이 빠지거나 높이가 달라도 각 칸은 3×3에서 제자리의 조각을 쓴다. 저장에는 칸만 있어 가운데 칸은 `CombatGroundArt.antlion_center`가 되짚는다. 맵 가장자리에서 깐 뒤에 바로 옆에 바위벽을 세우면 드물게 가운데를 다르게 되짚어 그림이 한 칸 어긋날 수 있다. 규칙에는 영향이 없다. 같은 칸의 높이 선과 이동·사거리·위협 표시는 이 그림 위에 보인다.
+- 갈라진 대지 `terrain/fissure_wall.png`(128×48, 3막은 `act3/`): 구멍 안벽의 흙과 바위다. 위 24줄은 밝은 오른쪽 벽, 아래 24줄은 왼쪽 벽이고 깊을수록 다섯 단으로 어두워져 심연 색 `#0D0F14`가 된다. `CombatGroundArt.fissure_image`가 칸마다 구멍 모양을 만든다.
+  - 원래 낭떠러지와 구분: 부서진 가장자리 안쪽에 금빛(`#E5A952`, 밝은 점 `#FFE59A`)이 돈다. 마법사 지팡이와 스킬 아이콘의 빛이다. 행동 유닛 발밑 표시(`#F4CF69`)도 노랗지만 그쪽은 곧은 마름모 테두리와 채움이고, 구멍의 금빛은 울퉁불퉁하고 끊어져 있다.
+  - 높이: 바닥 타일과 앞면을 그대로 두고 윗면에만 구멍을 낸다. 보이는 앞면에는 금만 긋는다. 그래서 어느 높이에서나 똑같이 구멍으로 보인다.
+  - 가림: 앞쪽의 더 높은 칸이 구멍을 가리면 가려진 바깥 가장자리를 그 칸 위에 금빛 점선으로 비춘다.
+
+두 그림은 표준 라이브러리 Python으로 찍고 색은 마스터 팔레트에서만 고른다. 같은 명령은 같은 바이트를 만든다.
+
+```sh
+python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art/terrain
+```
+
+![갈라진 대지와 개미지옥의 1280×720 화면 일부. 왼쪽은 바꾸기 전, 오른쪽은 바꾼 뒤](images/mage_grounds.png)
 
 ## 주사위
 
