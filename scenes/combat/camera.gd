@@ -252,7 +252,7 @@ func _apply() -> void:
 	# 기준점이 맵 칸 범위를 벗어나지 않아 화면에 늘 맵이 남는다.
 	_focus = _clamp_focus(_focus)
 	offset = FOCUS_OFFSET / zoom.x
-	# 화면 원점을 정수 논리 px에 맞춘다. 정수 창 배율과 ZOOMS의 확대에서 텍셀 경계가 화면 픽셀 경계에 놓인다.
+	# 화면 원점을 정수 논리 px에 맞춘다. 정수 창 배율과 ZOOMS의 확대에서 칸 경계가 화면 픽셀 경계에 놓인다.
 	var center: Vector2 = get_viewport_rect().size / 2.0
 	# 흔들림은 정수 논리 px라 원점 정렬을 깨지 않는다.
 	position = (center - (center - (_focus + offset) * zoom.x).round() - Vector2(shake_offset())) / zoom.x - offset
