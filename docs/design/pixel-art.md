@@ -317,11 +317,13 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 | 능력치 | 파일 | 대표 색 | 그림 |
 |---|---|---|---|
 | 힘 | `strength.png` | `#BE5A64` | 굽힌 팔 근육(장밋빛 소매, [#1037](https://github.com/minjunkim-labs/BGLike/issues/1037)에서 단순하게) |
-| 민첩 | `agility.png` | `#8F8D42` | 달리는 사람 |
+| 민첩 | `agility.png` | `#8F8D42` | 달리는 사람(큰 머리와 넓게 벌린 팔다리). 허리띠·옷 주름·속도선이 작은 크기에서 뭉개져 2026-12-22에 2px 칸으로 단순하게 다시 그렸다 |
 | 솜씨 | `finesse.png` | `#E5A952` | 반장갑을 낀 손 |
 | 지능 | `intelligence.png` | `#6FB0A8` | 뇌 |
 | 의지 | `will.png` | `#7270C8` | 연꽃 |
 | 건강 | `health.png` | `#9A72AA` | 하트 |
+
+![민첩 아이콘을 바꾸기 전·후: 주사위 옆, 유닛 패널 1280×720(2배 확대), 1920×1080](images/agility_icon_before_after.png)
 
 대표 색과 그림자·밝은 면 모두 유닛 팔레트 32색 안의 색이다. 힘은 적 팀 색 `#EF4444`와 겹치지 않게 장밋빛 `#BE5A64`를 쓴다.
 
