@@ -241,14 +241,14 @@ def loudness(x):
     return 10 * np.log10((total[k:] - total[:-k]).max() / k)
 
 
-def finish(x, level, longest=1.15):
-    """조용한 꼬리를 자르고(-62dB, 최대 longest초) 크게 들리는 정도를 level로 맞춘다."""
+def finish(x, level, longest=1.15, release=0.25):
+    """조용한 꼬리를 자르고(-62dB) 크게 들리는 정도를 level로 맞춘다. longest초를 넘으면 release초 동안 줄이며 자른다."""
     loud = np.abs(x)
     x = x[:np.nonzero(loud > loud.max() * 10 ** (-62 / 20))[0][-1] + 1].copy()
     fade_out = 0.03
     if len(x) > samples(longest):
         x = x[:samples(longest)]
-        fade_out = 0.25
+        fade_out = release
     k = min(len(x) // 4, samples(fade_out))
     x[-k:] *= np.linspace(1, 0, k)
     x = rise(x, 0.0008)
@@ -258,7 +258,7 @@ def finish(x, level, longest=1.15):
     return x
 
 
-def write(path, x, quality=6):
+def write(path, x):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "a.wav"
@@ -268,7 +268,7 @@ def write(path, x, quality=6):
             w.setframerate(RATE)
             w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-ac", "2", "-c:a", "libvorbis",
-                        "-q:a", str(quality), "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+                        "-q:a", "6", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
                         str(path)], check=True)
 
 
@@ -400,7 +400,9 @@ def shout():
 
 
 def dice_roll(v=1):
-    """면이 8번 바뀌는 굴림(0.45초)에 맞춘 나무 틱 8개와 멈추는 틱 하나. 갈래는 씨앗 628·629다."""
+    """면이 8번 바뀌는 굴림(0.45초)에 맞춘 나무 틱 8개와 멈추는 틱 하나. 갈래는 씨앗 628·629다.
+
+    화면의 굴림 시간(TUMBLE_TIME) 안에 끝난다."""
     rng = np.random.default_rng(626 + v)
     parts = []
     for k in range(8):
@@ -408,13 +410,14 @@ def dice_roll(v=1):
         parts.append((0.05 * k, wood(freq, 0.07, 60 + k, 0.55), 0.6 + 0.05 * k + rng.uniform(-0.1, 0.1)))
         parts.append((0.05 * k + 0.011, wood(freq * 0.71, 0.05, 80 + k, 0.3), 0.28))
     parts.append((0.40, wood(620, 0.1, 90, 0.5), 1.05))
-    return finish(room(mix(0.5, *parts), 0.10, 0.18), -16.0)
+    return finish(room(mix(0.5, *parts), 0.10, 0.18), -16.0, 0.445, 0.03)
 
 
 def roll_success():
+    """화면의 결과 표시 시간(HOLD_TIME) 안에 끝난다."""
     bells = [(0.055 * i, bell(note(k), 0.5 if i < 3 else 0.58, 0.6), g)
              for i, (k, g) in enumerate((("A5", 0.7), ("D6", 0.7), ("E6", 0.75), ("A6", 0.85)))]
-    return finish(room(mix(0.75, *bells, (0.165, harp(note("A4"), 0.55), 0.5)), 0.16, 0.5), -11.5)
+    return finish(room(mix(0.75, *bells, (0.165, harp(note("A4"), 0.55), 0.5)), 0.16, 0.5), -11.5, 0.79)
 
 
 def roll_fail():

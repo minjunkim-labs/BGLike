@@ -3,7 +3,7 @@ extends SceneTree
 ## headless는 Dummy 오디오라 들리는 것은 확인하지 못한다. 무엇이 났는지는 played 신호로 본다.
 
 const MAX_SHORT_SECONDS: float = 1.2
-## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, UI의 나무 소리는 1.06.
+## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, 주사위 굴림과 UI는 1.06.
 const VARIANT_CUES: Array[StringName] = [
 	&"hit_flesh", &"hit_metal", &"hit_wood", &"hit_stone", &"miss",
 	&"step_dirt", &"step_stone", &"step_water", &"jump", &"land",

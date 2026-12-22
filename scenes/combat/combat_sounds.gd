@@ -8,7 +8,7 @@ const AUDIO_DIR: String = "res://scenes/combat/audio/"
 const DEFAULT_VOLUME_DB: float = -9.0
 const AMBIENT_VOLUME_DB: float = -20.0
 const MAX_POLYPHONY: int = 4
-## 갈래 3개(#630). 높낮이 폭은 배율 1/p~p. 전투 소리는 ±7~8%, UI의 나무 소리는 ±6%.
+## 갈래 3개(#630). 높낮이 폭은 배율 1/p~p. 전투 소리는 ±7~8%, 주사위 굴림과 UI는 ±6%.
 const VARIANTS: int = 3
 const PITCH: float = 1.08
 ## 4배속에서 같은 갈래 소리 사이의 최소 간격(실제 초). 1배속 한 칸 이동 시간(약 0.129초)이다. 처음 값은 임시이며 사람이 듣고 조정한다.
