@@ -11,6 +11,20 @@
 
 빌드 단계는 `scripts/godot.env`에 고정한 Godot 4.7.2와 내보내기 템플릿(`GODOT_TEMPLATES_SHA256`)의 SHA-256을 검증해 설치한 뒤 `scripts/build_release.py`로 `export_presets.cfg`의 `"Windows Desktop"`·`"macOS"` 프리셋을 내보냅니다.
 
+### 라이선스 고지
+
+빌드는 아래 고지 파일을 함께 넣습니다. 하나라도 없거나 비었으면 내보내기 전에 실패합니다(`scripts/license_notices.py`).
+
+| 파일 | 내용 |
+|---|---|
+| `COPYRIGHT.md`, `THIRD_PARTY_NOTICES.md` | 저장소의 권리 고지 |
+| `LICENSE-Galmuri.txt` | 글꼴 Galmuri11의 SIL Open Font License 1.1 전문 |
+| `kenney_license.txt` | Kenney 효과음의 CC0 고지 |
+| `GODOT_LICENSES.txt` | Godot의 MIT 라이선스, 엔진에 든 외부 부품의 저작권과 라이선스 전문 |
+
+`GODOT_LICENSES.txt`는 저장소에 두지 않습니다. 빌드할 때 고정한 Godot이 자기 안의 고지를 출력하므로 엔진 판을 올리면 내용도 따라 바뀝니다.
+Windows는 `BGLike.exe` 옆 `licenses/` 폴더에, macOS는 `BGLike.zip` 안의 `BGLike.app` 옆 `licenses/` 폴더에 둡니다. 앱 안에 넣으면 서명이 깨지므로 밖에 둡니다.
+
 ## 저장소 설정 (`BUTLER_API_KEY`, `ITCH_TARGET`)
 
 `upload_to_itch: true`를 쓰기 전에 GitHub 저장소 설정(`Settings` → `Secrets and variables` → `Actions`)에 두 값을 등록합니다.

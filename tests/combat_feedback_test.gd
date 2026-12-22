@@ -388,7 +388,8 @@ func _test_hit_effects() -> void:
 			flash = child
 	_check(flash != null and flash.material == shader and absf(flash.scale.x - 0.5) < 0.001,
 		"명중하면 pixel_art 재질의 0.5배 섬광이 생긴다")
-	_check_effect_fps(flash, &"flash", "타격 섬광 속도는 전체 속도 계수를 따른다(#811)")
+	_check_effect_fps(flash, "타격 섬광 속도는 전체 속도 계수를 따른다(#811)")
+	_check(flash != null and flash.get_node_or_null("Glow") is AnimatedSprite2D, "타격 섬광은 가산 빛 층을 함께 띄운다(#967)")
 	var paused_seen: bool = false
 	var recoil_seen: float = 0.0
 	var deadline: int = Time.get_ticks_msec() + 2000
@@ -570,8 +571,8 @@ func _test_status_effects() -> void:
 		var path: String = found[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if found.size() == 1 else ""
 		_check(found.size() == 1 and ("/%s/" % entry[0]) in path and found[0].material == shader and absf(found[0].scale.x - 0.5) < 0.001,
 			"상태 효과 %s는 pixel_art 재질의 0.5배 효과 하나: %s" % [entry[0], path])
-		_check_effect_fps(found[0] as AnimatedSprite2D if found.size() == 1 else null, &"play",
-			"상태 효과 %s 속도는 전체 속도 계수를 따른다(#811)" % entry[0], 12.0 if entry[0] == "stun" else 24.0)
+		_check_effect_fps(found[0] as AnimatedSprite2D if found.size() == 1 else null,
+			"상태 효과 %s 속도는 전체 속도 계수를 따른다(#811)" % entry[0])
 		if entry[0] in CombatHitEffects.GLOW_EFFECTS:
 			var glow: AnimatedSprite2D = found[0].get_node_or_null("Glow") as AnimatedSprite2D if found.size() == 1 else null
 			_check(glow != null and glow.material is CanvasItemMaterial
@@ -1123,7 +1124,7 @@ func _test_skill_effects() -> void:
 	var shield: Array[Node] = _sprites(effects)
 	_check(shield.size() == 1 and shield[0].material == shader and absf(shield[0].scale.x - 0.5) < 0.001,
 		"성스러운 장막은 pixel_art 재질의 0.5배 효과 하나를 만든다")
-	_check_effect_fps(shield[0] as AnimatedSprite2D if shield.size() == 1 else null, &"play",
+	_check_effect_fps(shield[0] as AnimatedSprite2D if shield.size() == 1 else null,
 		"스킬 효과 속도는 전체 속도 계수를 따른다(#811)")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
 	_check(effects.get_child_count() == 0, "방어막 효과는 한 번 재생하고 사라진다")
@@ -1182,6 +1183,12 @@ func _test_skill_effects() -> void:
 	await process_frame
 	var back: Array[Node] = _sprites(effects)
 	var back_path: String = back[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if back.size() == 1 else ""
+	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
+	var cell_center: Vector2 = Vector2(100, 60)
+	(effects as CombatHitEffects).play_fissure(cell_center, true)
+	var fissure: Array[Node] = _sprites(effects)
+	_check(fissure.size() == 1 and fissure[0].position == cell_center - Vector2(0, 6),
+		"갈라진 대지는 그림의 칸 중심 (32, 44)가 칸 표면 중앙에 온다(#967)")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
 	_check("sweep_front" in front_path and "sweep_back" in back_path, "화면 아래쪽 정면은 앞 궤적, 위쪽 정면은 뒤 궤적: %s / %s" % [front_path, back_path])
 	Engine.time_scale = 4.0
@@ -1255,8 +1262,8 @@ func _test_prop_impacted_presentation() -> void:
 	actions.floor_loot.clear()
 
 
-func _check_effect_fps(sprite: AnimatedSprite2D, animation: StringName, message: String, base_fps: float = 12.0) -> void:
-	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(animation) - CombatPresentation.fps(base_fps)) < 0.001,
+func _check_effect_fps(sprite: AnimatedSprite2D, message: String) -> void:
+	_check(sprite != null and absf(sprite.sprite_frames.get_animation_speed(&"play") - CombatPresentation.fps(24.0)) < 0.001,
 		message)
 
 

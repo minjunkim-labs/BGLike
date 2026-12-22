@@ -4,34 +4,29 @@ extends Node2D
 ## 모든 시간은 전체 속도 계수(CombatPresentation.PRESENTATION_SPEED)와 게임 시간(Engine.time_scale)을 따른다.
 
 const HITSTOP_TIME: float = 0.05
-const FLASH_FPS: float = 12.0
 const RECOIL_DISTANCE: float = 2.0
 const RECOIL_TIME: float = 0.04
 const AFTERIMAGE_OFFSET: float = 3.0
 const AFTERIMAGE_TIME: float = 0.25
 const AFTERIMAGE_COLOR: Color = Color(0.6, 0.75, 1.0, 0.55)
-const FLASH_FRAMES: Array[String] = [
-	"res://scenes/combat/art/effects/hit_flash/000.png",
-	"res://scenes/combat/art/effects/hit_flash/001.png",
-	"res://scenes/combat/art/effects/hit_flash/002.png",
-]
-## 스킬 효과(#634): 폴더별 프레임 수. 그림은 draw_skill_effects.py가 찍는다.
-const SKILL_FRAME_COUNTS: Dictionary = {"shield": 4, "heal": 4, "buff": 4, "sweep_front": 3, "sweep_back": 3, "keystone": 4,
-	"fissure_open": 4, "fissure_close": 4}
+## 타격 섬광(#559)과 스킬 효과(#634·#705): 폴더별 프레임 수. 그림은 draw_hit_effects.py·draw_skill_effects.py·draw_mage_effects.py가 찍는다.
+const SKILL_FRAME_COUNTS: Dictionary = {"hit_flash": 6, "shield": 8, "heal": 8, "buff": 8, "sweep_front": 6, "sweep_back": 6,
+	"keystone": 8, "fissure_open": 8, "fissure_close": 8}
 ## 상태 이상 효과(#635): 폴더별 프레임 수. 그림은 draw_status_effects.py가 찍는다. 재생 규칙은 스킬 효과와 같다.
-const STATUS_FRAME_COUNTS: Dictionary = {"stun": 4, "burn": 8, "poison": 8, "fallen": 8, "ignite": 8}
+const STATUS_FRAME_COUNTS: Dictionary = {"stun": 8, "burn": 8, "poison": 8, "fallen": 8, "ignite": 8}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
 const DOWN_FRAME_COUNTS: Dictionary = {"down": 8}
 ## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가 찍는다.
 const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break": 8, "stone_chip": 8, "stone_break": 8}
 ## 파편 그림 안에서 칸 표면 기준점(그림 px). 파편은 표면 중앙에서 튀어 오른다(CombatMap.prop_impact).
 const IMPACT_SURFACE_ANCHOR: Vector2 = Vector2(32, 48)
-## #1045: 화상·독·넘어짐·점화·쓰러짐 폭발은 효과만 더 빠른 프레임(24fps)으로 돈다. 유닛 그림은 12fps 그대로다.
-const FAST_EFFECT_FPS: float = 24.0
-const FAST_EFFECTS: Array[String] = ["burn", "poison", "fallen", "ignite", "down", "land", "wood_chip", "wood_break",
-	"stone_chip", "stone_break"]
-## #1045: 불·독 효과 위에 더하는(가산) 부드러운 빛 층. 폴더 `<효과>_glow`, 프레임 수는 효과와 같다.
-const GLOW_EFFECTS: Array[String] = ["burn", "poison", "ignite"]
+## 갈라진 대지 그림 안에서 칸 표면 중앙의 자리(그림 px, #967).
+const FISSURE_ANCHOR: Vector2 = Vector2(32, 44)
+## #1045·#967: 효과는 유닛 그림(12fps)보다 빠른 프레임으로 돈다.
+const EFFECT_FPS: float = 24.0
+## #1045·#967: 효과 위에 더하는(가산) 부드러운 빛 층. 폴더 `<효과>_glow`, 프레임 수는 효과와 같다.
+const GLOW_EFFECTS: Array[String] = ["burn", "poison", "ignite", "hit_flash", "shield", "heal", "buff", "sweep_front", "sweep_back",
+	"fissure_open", "fissure_close"]
 ## #1045: 먼지 효과는 재생 후반에 반투명으로 옅어진다. 시작 비율과 끝 알파.
 const DUST_EFFECTS: Array[String] = ["fallen", "down", "land"]
 const DUST_FADE_START: float = 0.5
@@ -50,11 +45,8 @@ const SKILL_FRAME_PATH: String = "res://scenes/combat/art/effects/%s/%03d.png"
 ## 전투 불능(사라짐) 애니메이션의 전체 게임 시간(초, #728). 잔상 번쩍임 뒤 가라앉는 페이드와 down 폭발 중 긴 쪽이다.
 static func down_duration() -> float:
 	var ghost_time: float = DOWN_FLASH_TIME + CombatPresentation.duration(DOWN_FADE_TIME)
-	var burst_time: float = float(DOWN_FRAME_COUNTS["down"]) / CombatPresentation.fps(effect_fps("down"))
+	var burst_time: float = float(DOWN_FRAME_COUNTS["down"]) / CombatPresentation.fps(EFFECT_FPS)
 	return maxf(ghost_time, burst_time)
-## 효과 폴더의 기본 재생 속도(전체 속도 계수를 곱하기 전, #1045).
-static func effect_fps(folder: String) -> float:
-	return FAST_EFFECT_FPS if folder in FAST_EFFECTS else FLASH_FPS
 
 
 ## 효과 그림 안에서 유닛 발 기준점과 캔버스 중심(그림 px). 유닛 프레임과 같은 기준이다.
@@ -69,21 +61,13 @@ const SWEEP_FRONT_ANCHOR: Vector2 = Vector2(64, 26)
 const SWEEP_BACK_ANCHOR: Vector2 = Vector2(64, 37)
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 
-var _flash_frames: SpriteFrames
 static var _skill_frames: Dictionary = {}
 var _glow_material: CanvasItemMaterial
 
 
 ## at 자리에 섬광을 한 번 재생한다. target이 유닛이면 히트스톱과 밀림도 한다(상자는 null).
 func play_hit(attacker: CombatUnit, target: CombatUnit, at: Vector2) -> void:
-	var flash: AnimatedSprite2D = AnimatedSprite2D.new()
-	flash.sprite_frames = _frames()
-	flash.material = PIXEL_ART
-	flash.scale = Vector2.ONE * EFFECT_SCALE
-	flash.position = at
-	add_child(flash)
-	flash.animation_finished.connect(flash.queue_free)
-	flash.play(&"flash")
+	_spawn("hit_flash", at, false)
 	if target != null:
 		_hitstop(attacker, target)
 
@@ -181,7 +165,7 @@ func play_land(at: Vector2) -> void:
 
 ## 갈라진 대지가 열리거나 닫히는 칸 하나. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출).
 func play_fissure(at: Vector2, opened: bool) -> void:
-	_spawn("fissure_open" if opened else "fissure_close", at, false)
+	_spawn("fissure_open" if opened else "fissure_close", at + (UNIT_EFFECT_CENTER - FISSURE_ANCHOR) * EFFECT_SCALE, false)
 
 
 ## 전투 불능. 유닛 그림을 복제한 잔상이 번쩍인 뒤 가라앉으며 사라지고, 발치에서 down 폭발이 한 번 재생된다.
@@ -254,7 +238,7 @@ static func effect_frames(folder: String) -> SpriteFrames:
 		frames.remove_animation("default")
 		frames.add_animation(&"play")
 		var base: String = folder.trim_suffix("_glow")
-		frames.set_animation_speed(&"play", CombatPresentation.fps(effect_fps(base)))
+		frames.set_animation_speed(&"play", CombatPresentation.fps(EFFECT_FPS))
 		frames.set_animation_loop(&"play", false)
 		var count: int = (DOWN_FRAME_COUNTS[base] if DOWN_FRAME_COUNTS.has(base)
 				else IMPACT_FRAME_COUNTS[base] if IMPACT_FRAME_COUNTS.has(base)
@@ -263,18 +247,6 @@ static func effect_frames(folder: String) -> SpriteFrames:
 			frames.add_frame(&"play", load(SKILL_FRAME_PATH % [folder, index]) as Texture2D)
 		_skill_frames[folder] = frames
 	return _skill_frames[folder]
-
-
-func _frames() -> SpriteFrames:
-	if _flash_frames == null:
-		_flash_frames = SpriteFrames.new()
-		_flash_frames.remove_animation("default")
-		_flash_frames.add_animation(&"flash")
-		_flash_frames.set_animation_speed(&"flash", CombatPresentation.fps(FLASH_FPS))
-		_flash_frames.set_animation_loop(&"flash", false)
-		for path: String in FLASH_FRAMES:
-			_flash_frames.add_frame(&"flash", load(path) as Texture2D)
-	return _flash_frames
 
 
 ## 공격자 반대쪽의 수평 방향(-1 또는 1).

@@ -12,7 +12,8 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/combat/art/sources/effects/draw_hit_effects.py"
 RECORD = ROOT / "scenes/combat/art/sources/effects/hit_effect_generation.json"
-FRAMES = ("000.png", "001.png", "002.png")
+FOLDERS = ("hit_flash", "hit_flash_glow")
+FRAMES = tuple("%03d.png" % index for index in range(6))
 
 
 def run_generator(output):
@@ -51,11 +52,12 @@ def read_rgba(path):
 
 
 class DrawHitEffectsTest(unittest.TestCase):
-    def test_writes_exactly_the_three_flash_frames(self):
+    def test_writes_exactly_the_flash_and_glow_frames(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
-            names = sorted(path.name for path in (Path(output) / "hit_flash").iterdir())
-            self.assertEqual(names, list(FRAMES))
+            self.assertEqual(sorted(path.name for path in Path(output).iterdir()), sorted(FOLDERS))
+            for folder in FOLDERS:
+                self.assertEqual(sorted(path.name for path in (Path(output) / folder).iterdir()), list(FRAMES), folder)
 
     def test_same_command_writes_same_bytes(self):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
@@ -89,11 +91,13 @@ class DrawHitEffectsTest(unittest.TestCase):
                         self.assertIn((red, green, blue), palette, (name, x, y))
 
     def test_committed_flash_pngs_equal_the_script_output(self):
-        committed = ROOT / "scenes/combat/art/effects/hit_flash"
+        committed = ROOT / "scenes/combat/art/effects"
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
-            for name in FRAMES:
-                self.assertEqual((committed / name).read_bytes(), (Path(output) / "hit_flash" / name).read_bytes(), name)
+            for folder in FOLDERS:
+                for name in FRAMES:
+                    self.assertEqual((committed / folder / name).read_bytes(),
+                                     (Path(output) / folder / name).read_bytes(), (folder, name))
 
 
 if __name__ == "__main__":

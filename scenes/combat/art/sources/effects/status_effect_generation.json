@@ -3,101 +3,72 @@
   "generator": {
     "tool": "draw_status_effects.py",
     "mode": "pixels placed by code; no generative model, no input image, no external effect pack. pixelfx (MIT) was compared and not used (docs/design/pixel-art.md, 상태 이상 효과 절)",
-    "date": "2026-11-18 (stun); 2026-12-22 (burn, poison, fallen, ignite, glows, #1045)",
+    "date": "2026-11-18; redrawn 2026-12-22 (burn, poison, fallen, ignite, glows #1045; stun #967)",
     "command": "python3 scenes/combat/art/sources/effects/draw_status_effects.py scenes/combat/art/effects"
   },
   "spec": {
     "display_scale": 0.5,
-    "fps": "12 for stun; 24 for burn, poison, fallen, ignite (#1045)",
+    "fps": 24,
     "loop": false,
     "margin": 2,
     "alpha": "0 or 255 only in effect frames; glow frames use one colour with stepped soft alpha and are drawn with additive blending (#1045)",
     "filter": "nearest; no resampling after drawing",
-    "palette_source": "stun: draw_skill_effects.py; burn, poison, fallen, ignite: shared 32-colour unit palette (palettes/unit_palette.hex)"
+    "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex)"
   },
   "effects": {
     "stun": {
-      "canvas": [
-        64,
-        64
-      ],
+      "canvas": [64, 64],
       "palette": [
-        [
-          9,
-          11,
-          14
-        ],
-        [
-          229,
-          169,
-          82
-        ],
-        [
-          245,
-          205,
-          140
-        ],
-        [
-          242,
-          233,
-          216
-        ]
+        [9, 11, 14],
+        [160, 106, 48],
+        [229, 169, 82],
+        [242, 233, 216],
+        [255, 229, 154]
       ],
       "frames": [
         {
           "file": "stun/000.png",
-          "brief": "Three stars circle over the head, first star white."
+          "brief": "Three gold stars circle the head, one behind and small."
         },
         {
           "file": "stun/001.png",
-          "brief": "Stars move a quarter turn, second star white."
+          "brief": "Stars turn 45 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/002.png",
-          "brief": "Stars move another quarter turn, third star white."
+          "brief": "Stars turn 90 degrees; the nearest one is brightest."
         },
         {
           "file": "stun/003.png",
-          "brief": "Stars complete the turn, first star white again."
+          "brief": "Stars turn 135 degrees; the nearest one is brightest."
+        },
+        {
+          "file": "stun/004.png",
+          "brief": "Stars turn 180 degrees; the nearest one is brightest."
+        },
+        {
+          "file": "stun/005.png",
+          "brief": "Stars turn 225 degrees; the nearest one is brightest."
+        },
+        {
+          "file": "stun/006.png",
+          "brief": "Stars turn 270 degrees; the nearest one is brightest."
+        },
+        {
+          "file": "stun/007.png",
+          "brief": "Stars turn 315 degrees; the nearest one is brightest."
         }
       ]
     },
     "burn": {
-      "canvas": [
-        64,
-        64
-      ],
+      "canvas": [64, 64],
       "palette": [
-        [
-          9,
-          11,
-          14
-        ],
-        [
-          160,
-          106,
-          48
-        ],
-        [
-          190,
-          90,
-          100
-        ],
-        [
-          229,
-          169,
-          82
-        ],
-        [
-          242,
-          233,
-          216
-        ],
-        [
-          255,
-          229,
-          154
-        ]
+        [9, 11, 14],
+        [160, 106, 48],
+        [190, 90, 100],
+        [229, 169, 82],
+        [242, 233, 216],
+        [255, 229, 154]
       ],
       "frames": [
         {
@@ -135,41 +106,14 @@
       ]
     },
     "poison": {
-      "canvas": [
-        64,
-        64
-      ],
+      "canvas": [64, 64],
       "palette": [
-        [
-          9,
-          11,
-          14
-        ],
-        [
-          94,
-          64,
-          104
-        ],
-        [
-          94,
-          114,
-          49
-        ],
-        [
-          143,
-          141,
-          66
-        ],
-        [
-          158,
-          240,
-          230
-        ],
-        [
-          226,
-          208,
-          160
-        ]
+        [9, 11, 14],
+        [94, 64, 104],
+        [94, 114, 49],
+        [143, 141, 66],
+        [158, 240, 230],
+        [226, 208, 160]
       ],
       "frames": [
         {
@@ -207,36 +151,13 @@
       ]
     },
     "fallen": {
-      "canvas": [
-        64,
-        64
-      ],
+      "canvas": [64, 64],
       "palette": [
-        [
-          9,
-          11,
-          14
-        ],
-        [
-          104,
-          94,
-          98
-        ],
-        [
-          150,
-          140,
-          121
-        ],
-        [
-          226,
-          208,
-          160
-        ],
-        [
-          242,
-          233,
-          216
-        ]
+        [9, 11, 14],
+        [104, 94, 98],
+        [150, 140, 121],
+        [226, 208, 160],
+        [242, 233, 216]
       ],
       "frames": [
         {
@@ -274,41 +195,14 @@
       ]
     },
     "ignite": {
-      "canvas": [
-        64,
-        64
-      ],
+      "canvas": [64, 64],
       "palette": [
-        [
-          9,
-          11,
-          14
-        ],
-        [
-          122,
-          48,
-          64
-        ],
-        [
-          190,
-          90,
-          100
-        ],
-        [
-          229,
-          169,
-          82
-        ],
-        [
-          242,
-          233,
-          216
-        ],
-        [
-          255,
-          229,
-          154
-        ]
+        [9, 11, 14],
+        [122, 48, 64],
+        [190, 90, 100],
+        [229, 169, 82],
+        [242, 233, 216],
+        [255, 229, 154]
       ],
       "frames": [
         {
@@ -349,15 +243,8 @@
   "issue_redraw": "https://github.com/minjunkim-labs/BGLike/issues/1045",
   "glows": {
     "burn_glow": {
-      "canvas": [
-        64,
-        64
-      ],
-      "colour": [
-        229,
-        169,
-        82
-      ],
+      "canvas": [64, 64],
+      "colour": [229, 169, 82],
       "blend": "add",
       "frames": [
         "burn_glow/000.png",
@@ -371,15 +258,8 @@
       ]
     },
     "poison_glow": {
-      "canvas": [
-        64,
-        64
-      ],
-      "colour": [
-        111,
-        176,
-        168
-      ],
+      "canvas": [64, 64],
+      "colour": [111, 176, 168],
       "blend": "add",
       "frames": [
         "poison_glow/000.png",
@@ -393,15 +273,8 @@
       ]
     },
     "ignite_glow": {
-      "canvas": [
-        64,
-        64
-      ],
-      "colour": [
-        229,
-        169,
-        82
-      ],
+      "canvas": [64, 64],
+      "colour": [229, 169, 82],
       "blend": "add",
       "frames": [
         "ignite_glow/000.png",
