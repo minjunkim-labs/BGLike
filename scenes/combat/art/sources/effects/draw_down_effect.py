@@ -2,47 +2,53 @@
 """Draw the knockout burst (down) as RGBA PNGs (docs/design/pixel-art.md, 전투 불능 효과 절).
 
 Usage: python3 scenes/combat/art/sources/effects/draw_down_effect.py <output-directory>
-Writes <output-directory>/down/000.png ... 003.png (64x64, 4 frames).
+Writes <output-directory>/down/000.png ... 007.png (64x64, 8 frames).
 
 Standard library only. The PNG encoder is the one in draw_hit_effects.py and the Canvas and palette come from
-draw_skill_effects.py, so the same command writes the same bytes without Pillow. No anti-aliasing: every pixel is
+draw_skill_effects.py and the dust colours from draw_status_effects.py, so the same command writes the same
+bytes without Pillow. No anti-aliasing: every pixel is
 fully opaque or fully transparent. Settings are recorded in down_effect_generation.json.
 """
 
 from pathlib import Path
+import math
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from draw_skill_effects import LIGHT, STEEL, STEEL_MID, WHITE, Canvas  # noqa: E402
-from draw_status_effects import bubble  # noqa: E402
+from draw_skill_effects import Canvas  # noqa: E402
+from draw_status_effects import DUST_LIGHT, DUST_MID, DUST_WHITE, Rng, dust_puff  # noqa: E402
 
-# Feet anchor is (32, 56) like every unit effect; the ring is drawn 2px above it (FEET_Y).
+# Feet anchor is (32, 56) like every unit effect. 2026-12-22 #1045: redrawn with the unit palette dust puffs
+# of draw_status_effects.py, 8 frames at 24 fps, bigger and brighter so it reads over dark ground and purple units.
 FEET_X, FEET_Y = 32, 54
-RING_RADIUS = (5, 11, 17, 22)
-SHARD_RISE = (4, 12, 20, 28)
-SHARDS = ((-10, 0), (-3, -3), (5, -1), (12, 2), (0, 3))
+FRAMES = 8
 
 
 def down_frame(index):
     canvas = Canvas(64, 64)
-    # A dust ring bursts outward along the ground and thins into a few puffs.
-    radius = RING_RADIUS[index]
+    t = index / FRAMES
+    # A ring of big dust puffs bursts outward along the ground and shrinks.
+    radius = round(6 + 20 * (1 - (1 - t) ** 2))
+    size = 5 if t < 0.5 else (4 if t < 0.75 else 3)
     for side in (-1, 1):
-        for step in range(3 if index < 3 else 2):
-            x = FEET_X + side * (radius - step * 3)
-            y = FEET_Y - step
-            size = 3 - (1 if index >= 2 else 0) - (1 if step == 2 else 0)
-            bubble(canvas, x, y, max(1, size), STEEL if step % 2 == 0 else STEEL_MID, WHITE)
-    # Small shards scatter upward and drift apart.
-    for number, (dx, dy) in enumerate(SHARDS):
-        x = FEET_X + dx * (1 + index // 2)
-        y = FEET_Y - 8 + dy - SHARD_RISE[index]
-        if index < 3 or number % 2 == 0:
-            canvas.put(x, y, WHITE if index == 0 else LIGHT)
-            canvas.put(x + 1, y, STEEL)
-    if index == 0:
-        for dx in (-3, 0, 3):
-            canvas.put(FEET_X + dx, FEET_Y - 4, WHITE)
+        for step in range(3 if t < 0.7 else 2):
+            dust_puff(canvas, FEET_X + side * (radius - step * 5), FEET_Y - step * 2, max(1, size - (step == 2)))
+    # A taller puff column rises over the spot where the unit stood.
+    if t < 0.75:
+        dust_puff(canvas, FEET_X, FEET_Y - 6 - round(14 * t), max(2, 5 - round(4 * t)))
+    # Shards scatter upward and fall back.
+    rng = Rng(9)
+    for number in range(8):
+        angle = rng.uniform(-2.8, -0.35)
+        speed = rng.uniform(18, 32)
+        x = round(FEET_X + math.cos(angle) * speed * t)
+        y = round(FEET_Y - 6 + math.sin(angle) * speed * t + 18 * t * t)
+        if t < 0.85 or number % 2 == 0:
+            canvas.put(x, y, DUST_WHITE if t < 0.3 else DUST_LIGHT)
+            canvas.put(x + 1, y, DUST_MID)
+    if t < 0.2:
+        for dx in (-5, 0, 5):
+            canvas.put(FEET_X + dx, FEET_Y - 8, DUST_WHITE)
     canvas.outline()
     return canvas
 
@@ -53,7 +59,7 @@ def main(argv):
         return 2
     output = Path(argv[1]) / "down"
     output.mkdir(parents=True, exist_ok=True)
-    for index in range(4):
+    for index in range(FRAMES):
         path = output / ("%03d.png" % index)
         path.write_bytes(down_frame(index).png())
         print(path)
