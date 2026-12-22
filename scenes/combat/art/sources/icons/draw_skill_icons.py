@@ -92,6 +92,23 @@ def heart(x, y, r):
     line(0, x, y - r + 3, x, y - 1)
 
 
+def flat(points):
+    """[(x, y), ...] as the flat x, y, x, y arguments poly() and line() take."""
+    return [v for point_xy in points for v in point_xy]
+
+
+def burst(cx, cy, r1, r2):
+    """Eight-point gold impact star with a cream core: points at r1, notches at r2."""
+    for inset, c in ((0, 0), (1.6, 8), (3.4, 30)):
+        star = []
+        for i in range(16):
+            a = math.pi * i / 8 + 0.39
+            r = r1 - inset if i % 2 == 0 else r2 - inset * 0.7
+            star.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        poly(c, *flat(star))
+    oval(6, cx - 2, cy - 2, cx + 1, cy + 1)
+
+
 def attack():
     S.sword()
 
@@ -125,8 +142,40 @@ def cross_slash():
     gem(24, 23, 3)
 
 
+def helmet():
+    """Closed steel helmet facing right: indigo plume, gold crest band and hinge, dark eye slit and breaths."""
+    poly(18, 4, 14, 10, 5, 20, 3, 27, 5, 25, 10, 14, 12, 9, 20, 3, 23)
+    poly(17, 4, 17, 9, 20, 3, 23)
+    poly(17, 14, 12, 25, 10, 24, 8, 13, 9, 8, 14, 6, 19)
+    line(5, 9, 8, 18, 5)
+    # Skull: base, light upper left, shade along the bottom, glint.
+    poly(4, 10, 22, 13, 13, 20, 8, 28, 8, 35, 12, 38, 20, 38, 24, 43, 29, 38, 39, 30, 43, 16, 41, 12, 34)
+    poly(5, 13, 21, 15, 14, 21, 10, 28, 10, 33, 13, 20, 17, 16, 25)
+    poly(3, 30, 43, 16, 41, 12, 34, 11, 28, 20, 35, 30, 36, 40, 34, 38, 39)
+    poly(6, 16, 17, 19, 12, 25, 11, 20, 14)
+    # Visor.
+    poly(4, 22, 20, 38, 20, 43, 29, 38, 37, 25, 34)
+    poly(5, 23, 21, 37, 21, 39, 24, 24, 24)
+    poly(3, 25, 33, 41, 31, 38, 37)
+    line(0, 21, 19, 38, 19)
+    line(0, 21, 19, 24, 35, 38, 38)
+    poly(0, 26, 24, 40, 24, 41, 27, 27, 27)
+    for x in (30, 34, 38):
+        line(0, x, 30, x, 33)
+    poly(7, 17, 9, 21, 8, 23, 19, 20, 20)
+    line(30, 19, 10, 21, 18)
+    oval(7, 20, 20, 24, 24)
+    point(30, 21, 21)
+
+
 def steel_charge():
-    S.charge()
+    # A helmet rams into an impact burst on the right, gold speed streaks behind it. No shield: that is Holy Veil.
+    for x, y, w in ((4, 21, 8), (3, 27, 10), (5, 33, 8)):
+        poly(7, x, y, x + w, y - 1, x + w, y + 3)
+        line(8, x + 3, y, x + w - 1, y)
+        line(6, x + w // 2, y, x + w - 2, y)
+    burst(35, 29, 10.5, 5)
+    part(helmet, 38, 2, 3)
 
 
 def holy_veil():
@@ -364,28 +413,37 @@ def mound(x0, y0, x1, y1):
 
 
 def keystone():
-    # Basic attack: a wedge-shaped keystone (wide top, narrow foot) lobbed in a high arc (곡사). A gold arc trail
-    # climbs from the lower left over to the stone, which drops toward the lower right.
-    arc_pts = [(6 + t, 43 - 0.075 * t * (38 - t)) for t in range(0, 20)]
-    for i, j, w in ((0, 3, 3), (5, 9, 5), (11, 17, 5)):
-        seg = arc_pts[i:j]
-        _band(seg, w + 2, 0)
-        _band(seg, w, 7)
-        if w > 3:
-            _band([(x + 1, y - 1) for x, y in seg[:-1]], 1, 30)
-    a = math.radians(18)
-    face = [(19, 14), (39, 14), (32, 37), (26, 37)]
-    side = [(39, 14), (43, 17), (36, 39), (32, 37)]
-    top = [(19, 14), (23, 10), (43, 10), (43, 17), (39, 14)]
-    for shape, c in ((top, 27), (side, 15), (face, 16)):
-        pts = rot(shape, a, 32, 24)
-        poly(0, *pts)
-    for shape, c in ((top, 27), (side, 15), (face, 16)):
-        poly(c, *rot(shape, a, 32, 24))
-    S.ramp(16, 15, 27, dw=2, lw=1)
-    for seg, c in (([(19, 14), (39, 14)], 0), ([(39, 14), (32, 37)], 0), ([(21, 16), (37, 16)], 6),
-                   ([(29, 19), (32, 25), (29, 30)], 0), ([(24, 12), (40, 12)], 6)):
-        line(c, *map(round, rot(seg, a, 32, 24)))
+    # Basic attack: a rough wedge of rock (wide top, narrow foot) with a glowing gold crack, like the projectile, lobbed
+    # in a high arc (곡사). Three gold dashes, growing toward the stone, follow the arc from the lower left.
+    def on_arc(a):
+        return (34 + 30 * math.cos(math.radians(a)), 42 + 30 * math.sin(math.radians(a)))
+
+    for a0, a1, w in ((178, 186, 2), (193, 207, 3), (214, 236, 4)):
+        dash = [on_arc(a) for a in range(a0, a1 + 1, 2)]
+        _band(dash, w + 2, 0)
+        _band(dash, w, 7)
+        _band([(x - 0.4, y - 0.4) for x, y in dash[1:]], max(1, w - 2), 8 if w < 4 else 30)
+
+    # The rock is laid out on the full canvas, then scaled 0.88x into the lower right corner.
+    def m(*v):
+        return [44 - (45 - a) * 0.88 if i % 2 == 0 else 45 - (43 - a) * 0.88 for i, a in enumerate(v)]
+
+    def edge(c, *v):
+        line(c, *map(round, m(*v)))
+
+    poly(16, *m(15, 16, 21, 8, 33, 6, 43, 12, 45, 22, 40, 33, 33, 43, 27, 42, 20, 32, 15, 24))
+    poly(27, *m(15, 16, 21, 8, 33, 6, 36, 11, 27, 17, 18, 19))
+    poly(15, *m(36, 11, 43, 12, 45, 22, 40, 33, 33, 43, 31, 33, 37, 22))
+    poly(15, *m(20, 32, 31, 33, 33, 43, 27, 42))
+    edge(0, 36, 11, 27, 17, 18, 19)
+    edge(0, 36, 11, 37, 22, 31, 33, 33, 42)
+    edge(6, 17, 15, 22, 9, 32, 7)
+    edge(6, 19, 20, 27, 18)
+    edge(27, 17, 21, 21, 31)
+    edge(16, 40, 14, 42, 21)
+    crack = m(29, 20, 25, 25, 29, 27, 26, 32)
+    _band(list(zip(crack[::2], crack[1::2])), 3, 7)
+    line(30, *map(round, crack))
 
 
 def rock_wall():
@@ -440,60 +498,62 @@ def rock_wall_dismiss():
 
 
 def antlion():
-    # Sand funnel from above: light and dark rings sloping to a black hole, dark curved mandibles snapping out of it.
-    for k, c in enumerate((0, 14, 13, 11, 14, 13, 12, 0)):
-        oval(c, 3 + 3 * k, 14 + 2 * k, 45 - 3 * k, 46 - 2 * k)
-    S.ramp(14, 13, 11, dw=1, lw=1)
-    line(12, 8, 26, 13, 31)
-    line(12, 40, 33, 35, 37)
-    line(11, 30, 17, 36, 19)
-    # Sickle mandibles with an inner tooth, tips crossing over the hole.
-    for s in (-1, 1):
-        pts = [(24 + s * 4, 33), (24 + s * 11, 26), (24 + s * 11, 17), (24 + s * 6, 11), (24 - s * 1, 12)]
-        _band(pts, 6, 0)
-        _band(pts[:-1], 4, 12)
-        _band([(x - 1, y - 1) for x, y in pts[1:-1]], 1, 13)
-        poly(0, 24 + s * 9, 22, 24 + s * 5, 21, 24 + s * 9, 19)
-        point(27, 24 + s * 6, 21)
-        point(27, 24 + s * 2, 12)
+    # Sand funnel with a wide black hole and two bright sickle jaws with inner teeth reaching out of it, like the pit on
+    # the floor. The jaws sit high: the cost marks cover the lower part of the slot.
+    for c, box in ((0, (2, 13, 45, 45)), (14, (3, 14, 44, 44)), (13, (5, 15, 42, 41)), (12, (7, 16, 40, 38)),
+                   (0, (9, 17, 38, 35))):
+        oval(c, *box)
+    arc(11, (3, 14, 44, 44), 20, 160)
+    arc(11, (3, 14, 44, 44), 200, 340)
+    arc(14, (6, 15, 41, 40), 30, 150)
+
+    for side in (-1, 1):
+        # x is the distance from the middle, y is squeezed so the jaws end above the cost marks.
+        def m(*v):
+            return [24 + side * a if i % 2 == 0 else round(3 + (a - 3) * 0.8) for i, a in enumerate(v)]
+
+        poly(0, *m(3, 36, 13, 34, 20, 26, 21, 16, 16, 7, 4, 3, 8, 8, 11, 13, 4, 15, 5, 17, 11, 20, 10, 22, 4, 23, 5, 25,
+                   8, 27, 3, 29))
+        poly(10, *m(3, 35, 12, 33, 18, 26, 19, 17, 15, 9, 7, 5, 11, 11, 13, 15, 7, 16, 13, 19, 12, 23, 7, 24, 10, 27,
+                    8, 30, 3, 31))
+        # The light comes from the upper left: outer edge of the left jaw, inner edge of the right jaw.
+        if side < 0:
+            line(11, *m(12, 33, 18, 26, 19, 17, 15, 9, 9, 5))
+            line(11, *m(17, 25, 18, 17, 14, 10))
+            line(9, *m(10, 28, 13, 23, 14, 18))
+            line(9, *m(8, 24, 12, 23))
+            line(9, *m(3, 35, 9, 33))
+        else:
+            line(9, *m(4, 35, 12, 33, 18, 26, 19, 17, 17, 12))
+            line(9, *m(5, 34, 12, 32, 17, 25, 18, 17))
+            line(11, *m(8, 5, 12, 10, 14, 15))
+            line(11, *m(10, 27, 13, 23, 14, 19))
+            line(11, *m(8, 16, 13, 16))
+        line(6, *m(8, 5, 10, 7))
 
 
 def fissure():
-    # A wide ground slab seen from above at an angle, split end to end by a dark jagged crack with gold light inside.
-    top = [3, 22, 22, 11, 45, 20, 26, 33]
-    # slab thickness (front faces), then the top face
-    poly(0, 3, 22, 3, 30, 26, 42, 45, 28, 45, 20, 26, 33)
-    poly(12, 4, 24, 4, 29, 26, 41, 26, 34)
-    poly(13, 26, 34, 26, 41, 44, 28, 44, 22)
-    poly(0, *top)
-    poly(14, 5, 22, 22, 12, 43, 20, 26, 31)
-    S.ramp(14, 13, 11, dw=1, lw=1)
-    S.ramp(13, 12, 14, dw=1, lw=0)
-    # stones on the top face
-    for x, y in ((11, 24), (38, 21), (20, 27)):
-        oval(0, x - 2, y - 1, x + 2, y + 2)
-        oval(16, x - 1, y, x + 1, y + 1)
-        point(27, x - 1, y)
-    # strata line on the front faces
-    line(13, 5, 26, 25, 37)
-    line(12, 28, 36, 43, 25)
-    # the crack: jagged, wide in the middle, running across the top and down the front corner
-    crack = [(9, 18), (13, 20), (16, 17), (20, 21), (24, 19), (27, 24), (31, 22), (34, 27), (30, 31), (27, 36), (26, 40)]
-    _band(crack, 6, 0)
-    _band(crack[1:-1], 3, 1)
-    _band(crack[2:-3], 1, 8)
-    _band(crack[4:-5], 1, 30)
-    # side cracks branching off
-    line(0, 16, 17, 17, 13)
-    line(0, 31, 22, 35, 18)
-    line(0, 13, 21, 10, 25)
-    # chips flying up out of the crack
-    for x, y in ((19, 8), (31, 10)):
-        poly(0, x - 2, y, x, y - 2, x + 2, y, x, y + 2)
-        point(14, x, y)
-        point(11, x - 1, y)
-    point(30, 25, 13)
-    point(8, 25, 14)
+    # A block of grassy ground torn in two by a wide black chasm, like the hole on the floor: grey rock wall inside,
+    # glowing gold rim on both edges. Green tells it apart from the other brown earth icons.
+    poly(0, 3, 17, 24, 6, 45, 17, 45, 29, 24, 41, 3, 29)
+    poly(13, 4, 18, 24, 29, 24, 40, 4, 29)
+    poly(12, 24, 29, 44, 18, 44, 29, 24, 40)
+    poly(21, 5, 17, 24, 7, 43, 17, 24, 27)
+    line(22, 5, 17, 24, 7)
+    line(22, 6, 17, 24, 8)
+    line(21, 25, 27, 43, 17)
+    line(0, 4, 18, 24, 29, 44, 18)
+    left = [(26, 5), (20, 10), (24, 14), (15, 19), (20, 23), (17, 26), (20, 32), (19, 36), (23, 43)]
+    right = [(25, 43), (30, 36), (28, 32), (32, 28), (29, 23), (34, 17), (28, 13), (30, 6)]
+    poly(0, *flat(left + right))
+    poly(15, 24, 14, 15, 19, 20, 23, 17, 26, 20, 31, 22, 27, 24, 23, 20, 20, 26, 16)
+    line(16, 24, 15, 16, 19, 20, 23)
+    line(8, *flat(left[:6]))
+    line(30, 20, 10, 24, 14, 15, 19)
+    line(8, *flat(right[3:-1]))
+    line(30, 29, 23, 34, 17, 28, 13)
+    line(7, 17, 27, 20, 32, 19, 36)
+    line(7, 32, 29, 28, 32, 30, 36)
 
 
 def stone_armor():
