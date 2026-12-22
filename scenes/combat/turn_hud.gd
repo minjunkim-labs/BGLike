@@ -667,8 +667,6 @@ func _refresh_log_position() -> void:
 	var lines: float = max_lines if open else clampf(
 		ceilf(message_label.get_content_height() / _log_line_height), float(LOG_COLLAPSED_LINES), max_lines)
 	var height: float = lines * _log_line_height
-	# 접힌 기록은 판 없이 글자만 보이도록 스크롤 막대를 숨긴다.
-	message_label.get_v_scroll_bar().modulate.a = 1.0 if open else 0.0
 	# 최소 크기를 먼저 바꿔야 접을 때 이전 높이로 늘어난 채 남지 않는다.
 	# 빈 패널은 여백이 없으므로 글자 칸과 ≡ 버튼(18, 간격 4)이 폭 226을 채운다.
 	message_label.custom_minimum_size = Vector2(204.0, height)
@@ -679,9 +677,21 @@ func _refresh_log_position() -> void:
 	log_panel.reset_size()
 
 
+## 접힌 기록은 판 없이 글자만 보이도록 스크롤 막대를 숨긴다. 투명하게만 하면 두 라운드가 넘칠 때 막대가 글자 칸 폭을 차지하므로
+## 폭도 없앤다(#986). scroll_active를 끄면 마지막 줄을 따라가지 않아 막대 자체는 둔다.
+func _show_log_scroll_bar(shown: bool) -> void:
+	var bar: VScrollBar = message_label.get_v_scroll_bar()
+	bar.modulate.a = 1.0 if shown else 0.0
+	if shown:
+		bar.remove_theme_stylebox_override("scroll")
+	elif not bar.has_theme_stylebox_override("scroll"):
+		bar.add_theme_stylebox_override("scroll", StyleBoxEmpty.new())
+
+
 ## 접히면 지난·이번 라운드, 펼치면 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
 func _refresh_log_view() -> void:
 	var open: bool = _log_expanded or _log_hovered
+	_show_log_scroll_bar(open)
 	var current: int = _log_round()
 	var text: PackedStringArray = []
 	var shown_round: int = -1
@@ -1222,17 +1232,20 @@ func hide_cover_reason() -> void:
 
 
 ## 상태 아이콘 칸(screen_rect, 화면 좌표)의 설명들을 띄운다. 설명마다 첫 줄을 강조한다(HUD 툴팁과 같은 색).
-func show_status_tip(tips: PackedStringArray, screen_rect: Rect2) -> void:
+## in_place면 이미 떴거나 기다리는 설명을 숨기지 않고 글과 자리만 바꾼다. 마우스는 그대로인데 상태나 화면이 바뀐 경우다(#986).
+func show_status_tip(tips: PackedStringArray, screen_rect: Rect2, in_place: bool = false) -> void:
 	var text: String = "\n".join(tips)
 	if _status_tip_anchor.tooltip_text == text and _status_tip_anchor.get_global_rect() == screen_rect:
 		return
-	hide_status_tip()
+	if not in_place:
+		hide_status_tip()
 	_status_tip_anchor.global_position = screen_rect.position
 	_status_tip_anchor.size = screen_rect.size
 	_status_tip_anchor.tooltip_text = text
 	_status_tip_anchor.set_meta(&"tooltip_bbcode", "\n".join(Array(tips).map(
 		func(tip: String) -> String: return HoverTooltip.headed(tip))))
-	_status_tip_anchor.mouse_entered.emit()
+	if not in_place:
+		_status_tip_anchor.mouse_entered.emit()
 
 
 func hide_status_tip() -> void:
@@ -1331,7 +1344,7 @@ func _make_status_button(label: String, tooltip: String) -> Button:
 	UiFrames.paint_button(button, "button", 4, 0)
 	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 0))
 	var colored: String = CombatActionRules.colorize(label)
-	if colored != label.replace("[", "[lb]"):
+	if colored != CombatActionRules.escape_bbcode(label):
 		# 수치 가감(+/-)이 있는 상태 항목은 초록·빨강 색(#457)을 유지하면서 버튼 크기는 text로 맞춘다.
 		var transparent: Color = Color(0.0, 0.0, 0.0, 0.0)
 		for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:

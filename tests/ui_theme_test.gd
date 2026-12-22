@@ -485,6 +485,14 @@ func _check_tooltip_bounds(theme: Theme) -> void:
 		_check(intact, "태그 안에는 폭 0 글자 없음: " + joined.uri_encode())
 	_check(HoverTooltip.join_words("가 나[font s=1]다[/font]").begins_with("가 " + joiner),
 		"태그 안 공백을 빼고 줄의 마지막 공백 뒤를 잇는다")
+	# 짝 없는 괄호가 든 글도 어절을 잇고, 보이는 글은 그대로다(#986).
+	var stray: RichTextLabel = RichTextLabel.new()
+	stray.bbcode_enabled = true
+	stray.text = HoverTooltip.join_words(CombatActionRules.colorize("공격 [반응]] 가운데 [나"))
+	_check(stray.get_parsed_text().replace(joiner, "") == "공격 [반응]] 가운데 [나"
+		and ("공%s격" % joiner) in stray.get_parsed_text() and ("가%s운%s데" % [joiner, joiner]) in stray.get_parsed_text(),
+		"짝 없는 괄호가 있어도 어절 안에서 줄을 나누지 않음: " + stray.get_parsed_text().uri_encode())
+	stray.free()
 	for window: Vector2i in TEXT_WINDOWS:
 		root.size = window
 		var screen: Control = Control.new()

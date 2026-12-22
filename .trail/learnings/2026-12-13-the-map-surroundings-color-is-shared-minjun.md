@@ -1,5 +1,5 @@
 ---
-title: The map surroundings color is shared by four places and the cliff fade is baked into the wall art
+title: The map surroundings color is shared by six places and the cliff fade is baked into the wall art
 author: MINJUN
 date: 2026-12-13
 branch: feat/961-outer-dark-vignette
@@ -17,12 +17,11 @@ touches:
   - scenes/combat/art/vignette.gdshader.uid
   - scenes/combat/battle.tscn
   - scenes/combat/map.gd
-  - tests/vignette_qa.gd
   - scripts/test_draw_app_icon.py
 ---
 
 ## Decided
-- The outer dark color #0D0F14 lives in four places that must match: the project clear color, the boot splash background, the app icon background, and the turn order scroll end gradient. A Python test ties the first three together, so changing one means regenerating the icon.
+- The outer dark color #0D0F14 lives in six places that must match: the project clear color, the boot splash background, the app icon background, the turn order scroll end gradient, the vignette shader's `shade` default, and `OUTER_COLOR` in map.gd. A Python test ties the first three together, so changing one means regenerating the icon. `tests/combat_hud_test.gd` ties the clear color to the other three.
 - The vignette is a full-screen ColorRect placed as the first child of the battle UI CanvasLayer, not a new CanvasLayer. Same-layer ordering is ambiguous; the first child is guaranteed above the map and below every HUD control. It must ignore the mouse or it blocks map clicks.
 - The cliff fade is painted into the per-height wall image (cached once per height), so it has no per-frame cost. Only the foundation strip below each tile fades; inner tiles' foundations are hidden by the tile in front, so the fade shows only at map edges and pit rims.
 
