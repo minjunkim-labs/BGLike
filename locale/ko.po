@@ -77,7 +77,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: scenes/combat/action_rules.gd:28
-#: scenes/combat/turn_hud.gd:1143
+#: scenes/combat/turn_hud.gd:1142
 msgid "공격"
 msgstr "공격"
 
@@ -153,7 +153,7 @@ msgid "점프"
 msgstr "점프"
 
 #: scenes/combat/action_rules.gd:34
-#: scenes/combat/turn_hud.gd:1143
+#: scenes/combat/turn_hud.gd:1142
 msgid "반격"
 msgstr "반격"
 
@@ -876,17 +876,17 @@ msgid "산만함"
 msgstr "산만함"
 
 #: scenes/combat/action_rules.gd:716
-#: scenes/combat/turn_hud.gd:1443
+#: scenes/combat/turn_hud.gd:1442
 msgid "유리"
 msgstr "유리"
 
 #: scenes/combat/action_rules.gd:717
-#: scenes/combat/turn_hud.gd:1445
+#: scenes/combat/turn_hud.gd:1444
 msgid "불리"
 msgstr "불리"
 
 #: scenes/combat/action_rules.gd:717
-#: scenes/combat/turn_hud.gd:1441
+#: scenes/combat/turn_hud.gd:1440
 msgid "일반"
 msgstr "일반"
 
@@ -1389,8 +1389,8 @@ msgid "사용"
 msgstr "사용"
 
 #: scenes/combat/actions.gd:2074
-#: scenes/combat/turn_hud.gd:748
-#: scenes/combat/turn_hud.gd:1145
+#: scenes/combat/turn_hud.gd:747
+#: scenes/combat/turn_hud.gd:1144
 msgid "넘기기"
 msgstr "넘기기"
 
@@ -1453,12 +1453,12 @@ msgid "1막 · 1스테이지"
 msgstr "1막 · 1스테이지"
 
 #: scenes/combat/battle.tscn
-#: scenes/combat/turn_hud.gd:773
+#: scenes/combat/turn_hud.gd:772
 msgid "전투 시작"
 msgstr "전투 시작"
 
 #: scenes/combat/battle.tscn
-#: scenes/combat/turn_hud.gd:1272
+#: scenes/combat/turn_hud.gd:1271
 msgid "턴 종료"
 msgstr "턴 종료"
 
@@ -1748,8 +1748,8 @@ msgstr "발수 상한"
 #: scenes/combat/loot.gd:675
 #: scenes/combat/selection.gd:722
 #: scenes/combat/selection.gd:771
-#: scenes/combat/turn_hud.gd:1375
-#: scenes/combat/turn_hud.gd:1388
+#: scenes/combat/turn_hud.gd:1374
+#: scenes/combat/turn_hud.gd:1387
 msgid "없음"
 msgstr "없음"
 
@@ -1826,7 +1826,7 @@ msgid "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
 msgstr "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
 
 #: scenes/combat/preparation.gd:260
-#: scenes/combat/turn_hud.gd:1190
+#: scenes/combat/turn_hud.gd:1189
 msgid "3막 졸업"
 msgstr "3막 졸업"
 
@@ -1865,7 +1865,7 @@ msgid "%s  AC %d · 이동 %d"
 msgstr "%s  AC %d · 이동 %d"
 
 #: scenes/combat/preparation.gd:336
-#: scenes/combat/turn_hud.gd:1408
+#: scenes/combat/turn_hud.gd:1407
 msgid "HP %d / %d"
 msgstr "HP %d / %d"
 
@@ -2920,62 +2920,62 @@ msgstr ""
 "%s\n"
 "인접에서 벗어나면 바로 사라집니다."
 
-#: scenes/combat/turn_hud.gd:281
+#: scenes/combat/turn_hud.gd:280
 msgid "%d막 %s-%s-%s"
 msgstr "%d막 %s-%s-%s"
 
-#: scenes/combat/turn_hud.gd:313
+#: scenes/combat/turn_hud.gd:312
 msgid "능력치 ▴"
 msgstr "능력치 ▴"
 
-#: scenes/combat/turn_hud.gd:313
-#: scenes/combat/turn_hud.gd:590
+#: scenes/combat/turn_hud.gd:312
+#: scenes/combat/turn_hud.gd:589
 msgid "능력치 ▾"
 msgstr "능력치 ▾"
 
-#: scenes/combat/turn_hud.gd:336
+#: scenes/combat/turn_hud.gd:335
 msgid "[T] 위협 ON"
 msgstr "[T] 위협 ON"
 
-#: scenes/combat/turn_hud.gd:336
+#: scenes/combat/turn_hud.gd:335
 msgid "[T] 위협"
 msgstr "[T] 위협"
 
-#: scenes/combat/turn_hud.gd:347
+#: scenes/combat/turn_hud.gd:346
 msgid "전투 준비"
 msgstr "전투 준비"
 
-#: scenes/combat/turn_hud.gd:429
-#: scenes/combat/turn_hud.gd:981
+#: scenes/combat/turn_hud.gd:428
+#: scenes/combat/turn_hud.gd:980
 #: scenes/help.tscn
 msgid "반응"
 msgstr "반응"
 
-#: scenes/combat/turn_hud.gd:468
+#: scenes/combat/turn_hud.gd:467
 msgid "준비"
 msgstr "준비"
 
-#: scenes/combat/turn_hud.gd:661
+#: scenes/combat/turn_hud.gd:660
 msgid "≡"
 msgstr "≡"
 
-#: scenes/combat/turn_hud.gd:662
+#: scenes/combat/turn_hud.gd:661
 msgid "전투 로그 펼치기"
 msgstr "전투 로그 펼치기"
 
-#: scenes/combat/turn_hud.gd:743
+#: scenes/combat/turn_hud.gd:742
 msgid "이동할 칸을 클릭하거나 Esc로 넘깁니다."
 msgstr "이동할 칸을 클릭하거나 Esc로 넘깁니다."
 
-#: scenes/combat/turn_hud.gd:768
+#: scenes/combat/turn_hud.gd:767
 msgid "전투 준비 · 지형과 적을 확인하고 전투를 시작합니다."
 msgstr "전투 준비 · 지형과 적을 확인하고 전투를 시작합니다."
 
-#: scenes/combat/turn_hud.gd:936
+#: scenes/combat/turn_hud.gd:935
 msgid "●"
 msgstr "●"
 
-#: scenes/combat/turn_hud.gd:972
+#: scenes/combat/turn_hud.gd:971
 msgid ""
 "마법 슬롯 %d/%d\n"
 "개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
@@ -2983,78 +2983,78 @@ msgstr ""
 "마법 슬롯 %d/%d\n"
 "개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
 
-#: scenes/combat/turn_hud.gd:981
+#: scenes/combat/turn_hud.gd:980
 msgid "행동"
 msgstr "행동"
 
-#: scenes/combat/turn_hud.gd:981
+#: scenes/combat/turn_hud.gd:980
 msgid "보조 행동"
 msgstr "보조 행동"
 
-#: scenes/combat/turn_hud.gd:991
+#: scenes/combat/turn_hud.gd:990
 msgid "일어나기 · 이동력 %d"
 msgstr "일어나기 · 이동력 %d"
 
-#: scenes/combat/turn_hud.gd:1073
+#: scenes/combat/turn_hud.gd:1072
 msgid "지금 사용 불가: %s"
 msgstr "지금 사용 불가: %s"
 
-#: scenes/combat/turn_hud.gd:1176
+#: scenes/combat/turn_hud.gd:1175
 msgid "%d막 · %d스테이지"
 msgstr "%d막 · %d스테이지"
 
-#: scenes/combat/turn_hud.gd:1190
+#: scenes/combat/turn_hud.gd:1189
+#: scenes/combat/turn_hud.gd:1201
 #: scenes/combat/turn_hud.gd:1202
-#: scenes/combat/turn_hud.gd:1203
 msgid "승리"
 msgstr "승리"
 
-#: scenes/combat/turn_hud.gd:1190
+#: scenes/combat/turn_hud.gd:1189
+#: scenes/combat/turn_hud.gd:1201
 #: scenes/combat/turn_hud.gd:1202
-#: scenes/combat/turn_hud.gd:1203
 msgid "패배"
 msgstr "패배"
 
-#: scenes/combat/turn_hud.gd:1191
+#: scenes/combat/turn_hud.gd:1190
 #: scenes/pause_menu.gd:40
 #: scenes/pause_menu.gd:41
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
 msgstr "타이틀로"
 
-#: scenes/combat/turn_hud.gd:1191
+#: scenes/combat/turn_hud.gd:1190
 msgid "보상 확인"
 msgstr "보상 확인"
 
-#: scenes/combat/turn_hud.gd:1191
+#: scenes/combat/turn_hud.gd:1190
 msgid "이 막 다시 시작"
 msgstr "이 막 다시 시작"
 
-#: scenes/combat/turn_hud.gd:1273
+#: scenes/combat/turn_hud.gd:1272
 msgid "유닛 없음"
 msgstr "유닛 없음"
 
-#: scenes/combat/turn_hud.gd:1286
+#: scenes/combat/turn_hud.gd:1285
 msgid "라운드 %d · %s"
 msgstr "라운드 %d · %s"
 
-#: scenes/combat/turn_hud.gd:1286
+#: scenes/combat/turn_hud.gd:1285
 msgid "아군 턴 묶음"
 msgstr "아군 턴 묶음"
 
-#: scenes/combat/turn_hud.gd:1286
+#: scenes/combat/turn_hud.gd:1285
 msgid "적 턴 묶음 · Space: 빠르게"
 msgstr "적 턴 묶음 · Space: 빠르게"
 
-#: scenes/combat/turn_hud.gd:1288
+#: scenes/combat/turn_hud.gd:1287
 msgid "조작: %s"
 msgstr "조작: %s"
 
-#: scenes/combat/turn_hud.gd:1288
+#: scenes/combat/turn_hud.gd:1287
 msgid "진행: %s"
 msgstr "진행: %s"
 
-#: scenes/combat/turn_hud.gd:1295
+#: scenes/combat/turn_hud.gd:1294
 msgid ""
 "%s: 엄마 거미 바로 앞 순서\n"
 "생성한 라운드에는 행동하지 않습니다."
@@ -3062,55 +3062,55 @@ msgstr ""
 "%s: 엄마 거미 바로 앞 순서\n"
 "생성한 라운드에는 행동하지 않습니다."
 
-#: scenes/combat/turn_hud.gd:1297
+#: scenes/combat/turn_hud.gd:1296
 msgid "%s: %s = %d"
 msgstr "%s: %s = %d"
 
-#: scenes/combat/turn_hud.gd:1375
+#: scenes/combat/turn_hud.gd:1374
 msgid "상태: %s"
 msgstr "상태: %s"
 
-#: scenes/combat/turn_hud.gd:1383
+#: scenes/combat/turn_hud.gd:1382
 msgid "상태:"
 msgstr "상태:"
 
-#: scenes/combat/turn_hud.gd:1410
+#: scenes/combat/turn_hud.gd:1409
 msgid "AC %d"
 msgstr "AC %d"
 
-#: scenes/combat/turn_hud.gd:1429
+#: scenes/combat/turn_hud.gd:1428
 msgid "공격 %+d"
 msgstr "공격 %+d"
 
-#: scenes/combat/turn_hud.gd:1431
+#: scenes/combat/turn_hud.gd:1430
 msgid "사거리 %d칸"
 msgstr "사거리 %d칸"
 
-#: scenes/combat/turn_hud.gd:1433
+#: scenes/combat/turn_hud.gd:1432
 msgid "이동 %d/%d"
 msgstr "이동 %d/%d"
 
-#: scenes/combat/turn_hud.gd:1447
+#: scenes/combat/turn_hud.gd:1446
 msgid "유리/불리 상쇄"
 msgstr "유리/불리 상쇄"
 
-#: scenes/combat/turn_hud.gd:1448
+#: scenes/combat/turn_hud.gd:1447
 msgid "명중률 %.1f%% · %s"
 msgstr "명중률 %.1f%% · %s"
 
-#: scenes/combat/turn_hud.gd:1450
+#: scenes/combat/turn_hud.gd:1449
 msgid "공격할 수 없는 대상"
 msgstr "공격할 수 없는 대상"
 
-#: scenes/combat/turn_hud.gd:1454
+#: scenes/combat/turn_hud.gd:1453
 msgid "사거리 밖"
 msgstr "사거리 밖"
 
-#: scenes/combat/turn_hud.gd:1506
+#: scenes/combat/turn_hud.gd:1505
 msgid "◆"
 msgstr "◆"
 
-#: scenes/combat/turn_hud.gd:1519
+#: scenes/combat/turn_hud.gd:1518
 msgid "⌛"
 msgstr "⌛"
 

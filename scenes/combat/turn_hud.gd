@@ -78,8 +78,8 @@ class DockGroupHeader extends Control:
 			["...#...", "..#.#..", "..#.#..", ".#...#.", ".#...#.", "#######"],
 		],
 		[
-			[".......", "...#...", "..###..", ".#####.", "..###..", "...#..."],
-			[".......", "...#...", "..#.#..", ".#...#.", "..#.#..", "...#..."],
+			["...#...", "..###..", ".#####.", ".#####.", "..###..", "...#..."],
+			["...#...", "..#.#..", ".#...#.", ".#...#.", "..#.#..", "...#..."],
 		],
 	]
 	var group_boxes: Array[HBoxContainer] = []
@@ -150,7 +150,6 @@ const HOTKEY_OUTLINE_COLOR: Color = Color("090b0e")
 const SLOT_BORDER: Color = Color("3a4354")
 const TEXT_PRIMARY: Color = Color("f2e9d8")
 const TEXT_SECONDARY: Color = Color("9aa3b2")
-const TEAM_ALLY_COLOR: Color = CombatUnit.TEAM_ALLY_COLOR
 const TEAM_ENEMY_COLOR: Color = CombatUnit.TEAM_ENEMY_COLOR
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28

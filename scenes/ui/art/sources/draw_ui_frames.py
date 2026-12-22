@@ -51,8 +51,8 @@ DROP_SHADOW = rgb("#38843E")
 TEXT = rgb("#F2E9D8")
 
 # Team rings and faces of the turn order portraits: (face, top-left ring, bottom-right ring).
-ALLY = (rgb("#152E56"), rgb("#3B82F6"), rgb("#2A5CAE"))
-ENEMY = (rgb("#541818"), rgb("#EF4444"), rgb("#A93030"))
+ALLY = (rgb("#152E56"), rgb("#3B82F6"), rgb("#44478E"))
+ENEMY = (rgb("#541818"), rgb("#EF4444"), rgb("#7A3040"))
 DONE_FACE = rgb("#4A4A4A")
 
 DANGER_FACE = rgb("#4A1D24")

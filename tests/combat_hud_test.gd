@@ -3014,9 +3014,13 @@ func _test_threat_range_input() -> void:
 	hud.threat_button.pressed.emit()
 	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 위협 ON",
 		"#910: [T] 위협 버튼 클릭으로 켜고 ON 텍스트 표시")
+	_check(FramePixels.ring(hud.threat_button.get_theme_stylebox("normal")) == CombatTurnHud.TEAM_ENEMY_COLOR,
+		"#980: 켜진 위협 버튼은 빨간 테두리")
 	hud.threat_button.pressed.emit()
 	_check(not battle.threat_visible and not hud.is_threat_active() and hud.threat_button.text == "[T] 위협",
 		"#910: [T] 위협 버튼 재클릭으로 끔")
+	_check(FramePixels.ring(hud.threat_button.get_theme_stylebox("normal")) != CombatTurnHud.TEAM_ENEMY_COLOR,
+		"#980: 끈 위협 버튼은 빨간 테두리 없음")
 	var action_before: String = (battle.get("selection") as CombatSelection).selected_action
 	var current_before: CombatUnit = turns.current_unit
 	await _key(KEY_T)

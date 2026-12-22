@@ -219,6 +219,8 @@ func _test_phalanx_popup() -> void:
 	_check(grid.is_floor(warrior.cell) and not grid.is_blocked(warrior.cell), "팔랑크스 팝업 전제조건: 전사 칸은 바닥")
 	_check(grid.is_floor(far) and not grid.is_blocked(far) and grid.unit_at(far) in [null, archer]
 		and not grid.are_adjacent(warrior.cell, far), "팔랑크스 팝업 전제조건: 먼 칸은 전사와 떨어진 빈 바닥")
+	# 아군 선공으로 고정한다. 적이 먼저면 적 AI가 움직여 배치와 팝업이 달라진다.
+	ScriptedDice.arrange_turns(battle.get("turns"), units, [warrior, archer])
 	# 시작 전에 붙어 선 전사와 궁수는 이미 켜진 상태라 전투를 시작해도 팝업이 없다.
 	# 시작 전 화면 갱신 없이 바로 시작해 start_battle의 기록만으로 막는지 본다.
 	archer.cell = near

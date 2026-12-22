@@ -364,8 +364,8 @@ func _theme() -> Theme:
 
 ## #1003: 맵 위 HP 막대·발밑 마름모는 초상 띠와 같은 편 색이다. #1014부터 아군 그림도 밝히지 않고 원본 색으로 그린다.
 func _check_team_colors(battle: Node) -> void:
-	_check(CombatTurnHud.TEAM_ALLY_COLOR == CombatUnit.TEAM_ALLY_COLOR
-		and CombatTurnHud.TEAM_ENEMY_COLOR == CombatUnit.TEAM_ENEMY_COLOR, "초상 띠와 맵 편 색이 같음")
+	_check(FramePixels.ring(UiFrames.box("portrait_ally")) == CombatUnit.TEAM_ALLY_COLOR
+		and FramePixels.ring(UiFrames.box("portrait_enemy")) == CombatUnit.TEAM_ENEMY_COLOR, "초상 띠와 맵 편 색이 같음")
 	var seen: Dictionary[bool, bool] = {}
 	for unit: CombatUnit in battle.get("units"):
 		seen[unit.is_ally] = true
