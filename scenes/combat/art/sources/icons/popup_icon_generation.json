@@ -1,0 +1,30 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/289",
+  "generator": {
+    "tool": "draw_popup_icons.py",
+    "mode": "hand-placed 16x16 pixel maps stamped by code with 32-colour unit palette ramps (heal and poison_cleared keep the UI green); no generative image model, no input image, no external icon pack",
+    "date": "2026-12-22",
+    "command": "python3 scenes/combat/art/sources/icons/draw_popup_icons.py scenes/combat/art/icons/popups"
+  },
+  "spec": {
+    "canvas": [16, 16],
+    "display_scale": 0.5,
+    "logical_size": [8, 8],
+    "outline": "1 px of #090B0E on every empty 4-neighbour of the shape, as in draw_status_icons.py",
+    "light": "upper left",
+    "alpha": "0 or 255 only",
+    "background": "transparent",
+    "filter": "nearest; drawn at the final size, no resampling"
+  },
+  "glow": {"id": "status_glow", "canvas": [32, 32], "color": [255, 229, 154], "alphas": [34, 72, 120], "blend": "additive, behind the status icon that was just applied"},
+  "icons": [
+    {"id": "heal", "shape": "heart", "shown_for": "healing amount (green number)", "palette": [[9, 11, 14], [56, 132, 62], [112, 199, 109], [178, 240, 174], [242, 233, 216]]},
+    {"id": "overload", "shape": "lightning bolt", "shown_for": "damage a scrap robot takes from its own overload", "palette": [[9, 11, 14], [229, 169, 82], [255, 229, 154]]},
+    {"id": "phalanx", "shape": "two tall steel shields side by side", "shown_for": "AC gained when Phalanx switches on", "palette": [[9, 11, 14], [82, 94, 117], [127, 138, 156], [180, 188, 200], [242, 233, 216]]},
+    {"id": "stone_armor", "shape": "stone breastplate", "shown_for": "AC gained from Stone Armor", "palette": [[9, 11, 14], [104, 94, 98], [150, 140, 121], [226, 208, 160]]},
+    {"id": "aegisal", "shape": "short arrow pointing up right", "shown_for": "aegisal arrows left after crafting", "palette": [[9, 11, 14], [127, 138, 156], [180, 188, 200], [242, 233, 216]]},
+    {"id": "halt", "shape": "boot crossed out", "shown_for": "movement stopped by Brawn, or a failed escape from an antlion pit", "palette": [[9, 11, 14], [74, 46, 38], [138, 92, 56], [176, 120, 72], [242, 233, 216]]},
+    {"id": "poison_cleared", "shape": "poison status icon with a cream slash", "shown_for": "poison removed by the health save", "palette": [[9, 11, 14], [56, 132, 62], [112, 199, 109], [178, 240, 174], [242, 233, 216]]},
+    {"id": "burn_cleared", "shape": "burn status icon with a cream slash", "shown_for": "burn removed by water", "palette": [[9, 11, 14], [122, 48, 64], [190, 90, 100], [229, 169, 82], [242, 233, 216], [255, 229, 154]]}
+  ]
+}

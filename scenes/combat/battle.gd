@@ -122,6 +122,11 @@ func _ready() -> void:
 	hud.restart_requested.connect(_restart)
 	hud.start_battle_requested.connect(start_battle)
 	hud.threat_toggled.connect(_toggle_threat)
+	_threat_hover_timer.name = "ThreatHoverTimer"
+	_threat_hover_timer.one_shot = true
+	_threat_hover_timer.ignore_time_scale = true
+	_threat_hover_timer.timeout.connect(_show_threat_hover)
+	add_child(_threat_hover_timer)
 	pause_menu.give_up_confirmed.connect(_give_up)
 	actions.changed.connect(_on_actions_changed)
 	actions.logged.connect(hud.add_log)
@@ -599,6 +604,10 @@ func _hover_floor_loot(screen_position: Vector2) -> void:
 var threat_visible: bool = false
 ## 마우스가 올라간 적(몸통 또는 턴 순서 초상). 있으면 그 적의 범위만 보인다.
 var _threat_unit: CombatUnit
+## 마우스가 지금 올라간 적. THREAT_HOVER_DELAY초 머물면 _threat_unit이 된다.
+var _threat_candidate: CombatUnit
+const THREAT_HOVER_DELAY: float = 0.25
+var _threat_hover_timer: Timer = Timer.new()
 var _body_hover_unit: CombatUnit
 var _portrait_hover_unit: CombatUnit
 var _cover_hover_screen: Vector2 = Vector2.INF
@@ -733,13 +742,25 @@ func _refresh_cover_hover(recompute: bool = true) -> void:
 	hud.hide_cover_reason()
 
 
+## 마우스가 스칠 때 범위가 번쩍이지 않게, 적 위에 THREAT_HOVER_DELAY초 머물러야 그 적의 범위를 보인다. 떠나면 바로 지운다.
 func _sync_threat_hover() -> void:
 	var picked: CombatUnit = _portrait_hover_unit if _portrait_hover_unit != null else _body_hover_unit
 	if picked != null and (picked.is_ally or picked.hit_points <= 0 or picked not in units):
 		picked = null
-	if picked == _threat_unit:
+	if picked == _threat_candidate:
 		return
-	_threat_unit = picked
+	_threat_candidate = picked
+	if _threat_unit != null:
+		_threat_unit = null
+		_refresh_threat()
+	if picked == null:
+		_threat_hover_timer.stop()
+	else:
+		_threat_hover_timer.start(THREAT_HOVER_DELAY)
+
+
+func _show_threat_hover() -> void:
+	_threat_unit = _threat_candidate if is_instance_valid(_threat_candidate) else null
 	_refresh_threat()
 
 

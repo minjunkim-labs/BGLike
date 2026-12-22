@@ -5,6 +5,8 @@ extends RefCounted
 signal changed
 signal logged(message: String)
 signal feedback(unit: CombatUnit, text: String)
+## 글자 대신 아이콘(와 짧은 수치)으로 뜨는 팝업. icon은 CombatPresentation.popup_texture가 읽는 이름이나 그림 경로다.
+signal icon_feedback(unit: CombatUnit, icon: String, text: String)
 signal healed(unit: CombatUnit, amount: int)
 signal hit_landed
 signal damaged(target: Object)
@@ -122,7 +124,7 @@ func pick_up(unit: CombatUnit) -> void:
 		return
 	var item_name: String = loot.name_of(item)
 	logged.emit(tr("%s: %s 획득") % [unit.get_display_name(), item_name])
-	feedback.emit(unit, tr("%s 획득") % item_name)
+	icon_feedback.emit(unit, loot.icon_path(item), "")
 	changed.emit()
 
 

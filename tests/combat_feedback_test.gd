@@ -114,6 +114,8 @@ func _run() -> void:
 	await _test_hit_effects()
 	await _test_skill_effects()
 	await _test_status_effects()
+	await _test_status_flash()
+	await _test_icon_popups()
 	await _test_down_effect()
 	await _test_reaction_icons()
 	await _test_last_kill_slowmo()
@@ -194,7 +196,7 @@ func _test_stunned_target_feedback() -> void:
 	_check(_popups().is_empty(), "피해 팝업 제거")
 
 
-## #1024: 팔랑크스가 꺼져 있다가 켜지는 순간 전사와 그 아군 머리 위에 `팔랑크스 AC +1`이 한 번 뜬다.
+## #1024: 팔랑크스가 꺼져 있다가 켜지는 순간 전사와 그 아군 머리 위에 방패 아이콘과 `+1`이 한 번 뜬다.
 ## 켜져 있는 동안은 다시 띄우지 않고, 떨어졌다 다시 붙거나 전사의 기절이 풀리면 다시 띄운다.
 func _test_phalanx_popup() -> void:
 	(battle.get("progress") as CombatActProgress).stage_index = 1
@@ -271,7 +273,7 @@ func _test_phalanx_popup() -> void:
 func _phalanx_popups() -> Array[Label]:
 	var popups: Array[Label] = []
 	for popup: Label in _popups():
-		if popup.text.begins_with("팔랑크스"):
+		if popup.get_meta("feedback_icon", "") == "phalanx":
 			popups.append(popup)
 	return popups
 
@@ -283,14 +285,14 @@ func _phalanx_texts() -> Array[String]:
 	return texts
 
 
-## 주어진 유닛마다 `팔랑크스 AC +1` 팝업이 정확히 하나씩 있고 다른 유닛에는 없다.
+## 주어진 유닛마다 방패 아이콘과 `+1` 팝업이 정확히 하나씩 있고 다른 유닛에는 없다.
 func _phalanx_popups_on(expected: Array[CombatUnit]) -> bool:
 	var popups: Array[Label] = _phalanx_popups()
 	if popups.size() != expected.size():
 		return false
 	for unit: CombatUnit in expected:
 		var mine: int = popups.filter(func(popup: Label) -> bool:
-			return int(popup.get_meta("feedback_unit")) == unit.get_instance_id() and popup.text == "팔랑크스 AC +1").size()
+			return int(popup.get_meta("feedback_unit")) == unit.get_instance_id() and popup.text == "+1").size()
 		if mine != 1:
 			return false
 	return true
@@ -446,6 +448,112 @@ func _test_hit_effects() -> void:
 	temporary.free()
 	var temporary_cleared: bool = await _wait_effects_clear(effects)
 	_check(temporary_cleared, "이펙트 도중 대상이 해제되어도 정리된다")
+
+
+## 상태가 걸리면 글자 대신 머리 위 아이콘이 잠깐 빛난다. `+n` 안에 숨은 상태도 `+n`이 빛난다.
+func _test_status_flash() -> void:
+	var units: Array[CombatUnit] = battle.get("units")
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var unit: CombatUnit = units[0]
+	unit.clear_unit_effects()
+	unit.status_effects.clear()
+	unit.fallen = true
+	var before: int = _popups().size()
+	actions.status_applied.emit(unit, "fallen")
+	_check(_popups().size() == before, "상태 부여는 글자 팝업을 띄우지 않는다")
+	await process_frame
+	await process_frame
+	_check(unit.is_status_flashing("fallen") and not unit.is_status_flashing("burn"), "새로 걸린 상태의 아이콘만 빛난다")
+	var slot: Dictionary = unit.get_status_layout(unit.get_status_icons())[0]
+	var lifted: float = (unit.call("_slot_draw_rect", slot) as Rect2).position.y
+	_check(is_equal_approx(lifted, (slot["rect"] as Rect2).position.y - CombatUnit.STATUS_FLASH_LIFT), "빛나는 아이콘은 제자리보다 떠 있다")
+	_check(await _wait_for(func() -> bool: return not unit.is_status_flashing("fallen"), CombatPresentation.duration(1.0) + 0.5)
+		and (unit.call("_slot_draw_rect", slot) as Rect2) == slot["rect"], "잠시 뒤 빛이 꺼지고 제자리로 내려온다")
+	actions.status_applied.emit(unit, "slip")
+	_check(not unit.is_status_flashing("slip"), "아이콘이 없는 이름은 빛나지 않는다")
+	unit.fallen = false
+	unit.queue_redraw()
+
+
+## 뜻이 분명한 효과는 글자 없이 아이콘과 숫자로 뜬다. 돌갑옷은 돌 조각이 모이고 소환은 먼지가 인다.
+func _test_icon_popups() -> void:
+	var units: Array[CombatUnit] = battle.get("units")
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var effects: Node = battle.get_node("HitEffects")
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	var unit: CombatUnit = units[0]
+	presentation.clear_feedback()
+	await process_frame
+	for icon: String in CombatPresentation.POPUP_ICONS + CombatUnit.STATUS_ICON_ORDER:
+		_check(CombatPresentation.popup_texture(icon) != null and CombatPresentation.popup_texture(icon).get_size() == Vector2(16, 16),
+			"팝업 아이콘 %s는 16×16 그림이 있다" % icon)
+	actions.icon_feedback.emit(unit, "stone_armor", "+2")
+	await process_frame
+	var popup: Label = _popups()[0] if _popups().size() == 1 else null
+	var icon_node: Sprite2D = popup.get_node_or_null("Icon") as Sprite2D if popup != null else null
+	_check(popup != null and popup.text == "+2" and icon_node != null
+		and icon_node.texture == CombatPresentation.popup_texture("stone_armor") and icon_node.scale == Vector2(0.5, 0.5),
+		"돌갑옷 팝업은 돌갑옷 아이콘과 +2다")
+	if popup != null and icon_node != null:
+		var head: float = unit.position.x
+		_check(absf(popup.position.x + popup.size.x / 2.0 - head) <= 1.0, "팝업은 대상 머리 위 가운데에 뜬다")
+		_check(icon_node.position.x + 4.0 <= popup.get_theme_stylebox("normal").content_margin_left, "아이콘과 숫자는 겹치지 않는다")
+	var stones: Array[Node] = _sprites(effects)
+	_check(stones.size() == 1 and "/stone_break/" in stones[0].sprite_frames.get_frame_texture(&"play", 0).resource_path
+		and stones[0].get_playing_speed() < 0.0, "돌갑옷은 돌 조각이 몸으로 모이는 효과를 한 번 재생한다")
+	_check(await _wait_for(func() -> bool: return effects.get_child_count() == 0, 2.0), "돌갑옷 효과는 끝나면 사라진다")
+	presentation.clear_feedback()
+	await process_frame
+	var item: String = "res://scenes/combat/art/icons/items/potion.png"
+	actions.icon_feedback.emit(unit, item, "")
+	await process_frame
+	popup = _popups()[0] if _popups().size() == 1 else null
+	_check(popup != null and popup.text.is_empty() and (popup.get_node("Icon") as Sprite2D).texture.resource_path == item,
+		"주운 아이템은 이름 대신 아이템 그림으로 뜬다: %s" % item)
+	presentation.clear_feedback()
+	await process_frame
+	actions.summoned.emit(unit)
+	await process_frame
+	var dust: Array[Node] = _sprites(effects)
+	_check(_popups().is_empty() and dust.size() == 1 and "/land/" in dust[0].sprite_frames.get_frame_texture(&"play", 0).resource_path,
+		"소환은 글자 없이 발밑 먼지로 보인다")
+	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 2.0)
+	await _test_popup_under_hud(unit)
+
+
+## 위쪽 HUD 바로 아래: 피해 팝업은 뒤이어 걸릴 상태의 자리를 비우고, 이로운 팝업만 그 빈 줄까지 내려온다.
+func _test_popup_under_hud(unit: CombatUnit) -> void:
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	unit.clear_unit_effects()
+	unit.status_effects.clear()
+	_check(unit.get_status_icons().is_empty(), "HUD 아래 팝업 전제조건: 상태 없음")
+	var floor_offset: float = unit.floor_offset_y
+	var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
+	var above: float = (CombatPresentation.FEEDBACK_STATUS_GAP + 14.0) * scale
+	# 기준 자리에서 떠오르지 못할 만큼만, 그리고 기준 자리까지 덮도록 가짜 HUD를 놓는다. 마지막 값은 높은 칸에 선 만큼의 높이다.
+	for case: Array in [["", above + 4.0, false, 0.0], ["", above - 4.0, false, 0.0], ["", above - 4.0, false, -8.0], ["stone_armor", above - 4.0, true, 0.0]]:
+		unit.floor_offset_y = floor_offset + float(case[3])
+		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
+		var head: Vector2 = foot + Vector2(0, unit.get_status_label_y() * scale)
+		var slot: Rect2 = unit.get_status_area(0.0, true)
+		var panel: Rect2 = Rect2(0, 0, root.get_visible_rect().size.x, head.y - float(case[1]))
+		presentation.clear_feedback()
+		await process_frame
+		var popup: Label = presentation.show_feedback(unit, "5", [panel], CombatUnit.WEAPON_COLOR, case[0])
+		var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
+		var centered: bool = absf(rect.get_center().x - head.x) <= scale
+		_check(not rect.intersects(panel) and rect.intersects(slot) == case[2],
+			"HUD 아래 %s 팝업은 HUD를 피하고 상태 자리는 %s: %s" % [case[0], "쓴다" if case[2] else "비운다", rect])
+		if case[2] or float(case[1]) > above:
+			_check(centered and float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) < CombatPresentation.FEEDBACK_RISE,
+				"HUD에 닿으면 옆으로 밀지 않고 덜 떠오른다")
+		else:
+			var bar_bottom: float = head.y + CombatPresentation.FEEDBACK_BODY_GAP * scale
+			var highest: float = rect.position.y - float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) * scale
+			_check(centered and highest >= bar_bottom - 1.0 and rect.end.y <= foot.y + 1.0, "머리 위에 자리가 없으면 옆이 아니라 대상의 몸 위에 뜬다: %s" % rect)
+	unit.floor_offset_y = floor_offset
+	presentation.clear_feedback()
+	await process_frame
 
 
 ## 상태 이상 효과(#635): 신호마다 맞는 폴더의 효과가 한 번 재생되고, 4배속에서 줄며, 이어하기 재실행에서는 없다.
