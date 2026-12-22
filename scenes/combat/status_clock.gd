@@ -616,6 +616,16 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 	}
 
 
+## 개미지옥 칸에 선 유닛의 상태 항목. 유닛 정보 상태 줄과 유닛 위 호버 설명이 함께 쓴다(마법사 문서 「개미지옥」 표시).
+static func antlion_entry(unit: CombatUnit) -> Dictionary:
+	return {
+		"id": "antlion",
+		"label": TranslationServer.tr("개미지옥"),
+		"tooltip": TranslationServer.tr("개미지옥\n명중굴림이 불리합니다.\n두더지 발이 있어 이동 제약은 받지 않습니다.") if unit.has_mole_feet()
+			else TranslationServer.tr("개미지옥\n명중굴림이 불리합니다.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다.") % CombatGrounds.ESCAPE_DC
+	}
+
+
 ## in_antlion은 유닛이 개미지옥 칸에 서 있는지다. 장판 위의 효과라 유닛에 저장하지 않으므로 부르는 쪽이 격자에서 알려 준다.
 static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = false) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
@@ -626,12 +636,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 			"tooltip": TranslationServer.tr("집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n피해를 받아도 풀리지 않습니다.") % unit.concentration_turns
 		})
 	if in_antlion:
-		entries.append({
-			"id": "antlion",
-			"label": TranslationServer.tr("개미지옥"),
-			"tooltip": TranslationServer.tr("개미지옥\n명중굴림 불리.\n두더지 발: 이동 제약은 받지 않습니다.") if unit.has_mole_feet()
-				else TranslationServer.tr("개미지옥\n명중굴림 불리.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다.") % CombatGrounds.ESCAPE_DC
-		})
+		entries.append(antlion_entry(unit))
 	if unit.stone_armored:
 		entries.append({
 			"id": "stone_armor",

@@ -233,6 +233,8 @@ var _cover_tooltip_label: Label
 ## 유닛 위 상태 아이콘 호버 설명(#963). 아이콘은 전장에 그리므로 battle이 그 화면 영역에 이 빈 Control을 옮기고,
 ## HUD 툴팁(HoverTooltip)과 같은 지연·모양으로 띄운다.
 var _status_tip_anchor: Control = Control.new()
+## 맵 위 유닛의 호버 설명을 HUD 설명(_tooltip)으로 띄우는 보이지 않는 대상.
+var _unit_tip_anchor: Control = Control.new()
 var _status_tooltip: HoverTooltip = HoverTooltip.new()
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
 ## 반사신경 비모달 안내 배너(#824). 맵 클릭을 막지 않고 후보 칸 선택과 넘기기를 안내한다.
@@ -388,7 +390,7 @@ func _ready() -> void:
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
-		if order_bar.is_ancestor_of(target) or status_row.is_ancestor_of(target):
+		if order_bar.is_ancestor_of(target) or status_row.is_ancestor_of(target) or target == _unit_tip_anchor:
 			var top_end: float = maxf(
 				($OrderScroll as Control).get_global_rect().end.y,
 				top_left_badge.get_global_rect().end.y)
@@ -404,6 +406,11 @@ func _ready() -> void:
 		return target.get_meta(&"tooltip_bbcode") as String if target.has_meta(&"tooltip_bbcode") \
 			else HoverTooltip.headed(target.tooltip_text)
 	add_child(_tooltip)
+	_unit_tip_anchor.name = "UnitTipAnchor"
+	_unit_tip_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unit_tip_anchor.focus_mode = Control.FOCUS_NONE
+	add_child(_unit_tip_anchor)
+	_tooltip.attach(_unit_tip_anchor)
 	_cover_tooltip = PanelContainer.new()
 	_cover_tooltip.name = "CoverTooltip"
 	_cover_tooltip.theme_type_variation = &"HudPanel"
@@ -1244,6 +1251,26 @@ func hide_status_tip() -> void:
 ## 지금 띄웠거나 띄우려고 기다리는 상태 아이콘 설명. 없으면 빈 글이다.
 func status_tip_text() -> String:
 	return _status_tip_anchor.tooltip_text
+
+
+## 맵 위 유닛에 마우스를 올렸을 때의 설명. 조준할 칸을 가리지 않게 초상 설명과 같은 왼쪽 열에 띄운다.
+func show_unit_tip(text: String) -> void:
+	if _unit_tip_anchor.tooltip_text == text:
+		return
+	hide_unit_tip()
+	_unit_tip_anchor.tooltip_text = text
+	_unit_tip_anchor.mouse_entered.emit()
+
+
+func hide_unit_tip() -> void:
+	if not _unit_tip_anchor.tooltip_text.is_empty():
+		_unit_tip_anchor.mouse_exited.emit()
+		_unit_tip_anchor.tooltip_text = ""
+
+
+## 지금 띄웠거나 띄우려고 기다리는 유닛 호버 설명. 없으면 빈 글이다.
+func unit_tip_text() -> String:
+	return _unit_tip_anchor.tooltip_text
 
 
 func refresh(turns: CombatTurns, has_available_action: bool) -> void:

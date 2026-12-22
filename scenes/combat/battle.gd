@@ -651,6 +651,19 @@ func _hover_status_icons(screen_position: Vector2) -> void:
 	hud.hide_status_tip()
 
 
+## 개미지옥에 선 유닛 위에 마우스를 올리면 그 칸의 제약을 띄운다(마법사 문서 「개미지옥」 표시).
+## 마우스가 멈춘 채 장판이나 유닛이 바뀌어도 맞도록 화면 갱신에서도 부른다. 상태 아이콘 설명이 있으면 그것을 먼저 보인다.
+func _hover_antlion() -> void:
+	var unit: CombatUnit = null
+	if (_cover_hover_screen != Vector2.INF and not preparation.visible and not actions.grid.antlion_cells.is_empty()
+			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
+		unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * _cover_hover_screen)
+	if unit == null or unit.cell not in actions.grid.antlion_cells:
+		hud.hide_unit_tip()
+		return
+	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String)
+
+
 func _direct_fire_active() -> bool:
 	return (not waiting_for_start and not preparation.visible and not actions.is_over()
 		and selection.is_direct_fire_active(turns.current_unit))
@@ -770,6 +783,7 @@ func _input(event: InputEvent) -> void:
 		_hover_floor_loot(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)
+		_hover_antlion()
 	if (event is InputEventKey and event.physical_keycode == KEY_T and not preparation.visible
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()
@@ -1168,6 +1182,7 @@ func _update_turn_ui() -> void:
 		unit.is_occluded = map.body_occluded(unit)
 		unit.is_cover_blocked = unit in preview.blocked_units
 	_refresh_cover_hover()
+	_hover_antlion()
 	if preview.preview_target != null:
 		hud.show_attack_preview(preview.preview_target, preview.attack_preview)
 	elif preview.rock_roll != null:

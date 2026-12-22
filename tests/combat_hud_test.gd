@@ -1725,6 +1725,19 @@ func _test_log_and_status() -> void:
 		and not (hud.get_node("StatusTooltip") as Control).visible,
 		"상태 아이콘 호버 설명은 아이콘 위에서만 보임: %s" % stealth_tip)
 	units[2].stealthed = false
+	# 개미지옥에 선 유닛의 몸통에 마우스를 올리면 능력치를 펼치지 않아도 제약을 안내한다(마법사 문서 「개미지옥」 표시).
+	var antlion_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + 6)
+	actions.grid.antlion_cells.assign([units[2].cell])
+	await _hover_point(antlion_point)
+	await create_timer(0.6).timeout
+	var hud_tooltip: HoverTooltip = hud._tooltip
+	_check(hud_tooltip.visible and "이동력이 절반(올림)" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
+		and "명중굴림이 불리" in hud_tooltip.shown_text(),
+		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
+	# 마우스를 멈춘 채 장판이 사라지면 안내도 사라진다.
+	actions.grid.antlion_cells.clear()
+	battle.call("_update_turn_ui")
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥이 사라지면 유닛 호버 안내도 사라짐")
 	# 넘어진 아군은 턴 종료 위의 일어나기 버튼으로 이동력 절반을 내고 일어난다(#500 2a 설계 결정 5).
 	var standing: CombatUnit = actions.turns.current_unit
 	_check(standing != null and standing.is_ally, "일어나기 검사 전제: 지금 턴은 아군")
