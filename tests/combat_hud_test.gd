@@ -123,6 +123,7 @@ func _run() -> void:
 	await _test_camera_follow_takeover()
 	await _test_camera_follow_zoomed()
 	await _test_camera_follow_idle()
+	_test_backdrop()
 	await _test_camera_follow_enemy_turn(false)
 	await _test_camera_follow_enemy_turn(true)
 	await _test_reaction_flow()
@@ -4362,6 +4363,18 @@ func _test_camera_follow_zoomed() -> void:
 	camera.advance(0.4)
 	_check(camera.zoom == Vector2(2, 2) and _outside_safe(units[0]) <= 1.0
 		and _camera_snapped(camera), "2배 확대 그대로 유닛이 안전 영역에 들어옴")
+	# 안전 영역 안의 유닛도 맵이 화면보다 커진 만큼 F 쪽으로 데려온다. 3배에서 화면 반 너비는 맵 320/3 논리 px이고
+	# 10×10 맵의 첫 칸~마지막 칸 반 너비는 144라 37⅓만큼이다. 가운데에서 48 떨어진 칸 (6, 3)은 10⅔, 화면에서 32 px 옆에 온다.
+	camera.reset()
+	camera.zoom_at(_camera_focus_screen(), 2)
+	units[0].cell = Vector2i(6, 3)
+	turns.round_number += 1
+	battle.call("_update_turn_ui")
+	_check(battle.get("map_size") == Vector2i(10, 10) and camera.zoom == Vector2(3, 3) and _outside_safe(units[0]) == 0.0,
+		"검사 fixture: 3배에서 안전 영역 안의 유닛")
+	camera.advance(0.4)
+	var aside: float = _unit_screen_point(units[0]).x - _camera_focus_screen().x
+	_check(absf(aside - 32.0) <= 1.0, "맵이 화면보다 커진 만큼만 유닛을 가운데로 데려옴: %s" % aside)
 	# 크게 확대해 맵이 화면보다 크면 둘레가 고르게 보이도록 유닛을 기준점 F에 둔다.
 	camera.zoom_at(Vector2.ZERO, 2)
 	units[0].cell = Vector2i(3, 3)
@@ -4370,10 +4383,32 @@ func _test_camera_follow_zoomed() -> void:
 	camera.advance(0.4)
 	_check(camera.zoom == Vector2(4, 4) and _unit_screen_point(units[0]).distance_to(_camera_focus_screen()) <= 1.0,
 		"4배에서는 맵 끝이 아닌 유닛이 기준점 F에 옴: %s" % _unit_screen_point(units[0]))
-	turns.round_number -= 1
+	turns.round_number -= 2
 	_end_follow_fixture()
 	root.size = Vector2i(1280, 720)
 	await process_frame
+
+
+## #1102: 맵 바깥 풍경은 맵 칸을 비우고, 막이 바뀌면 옛 그림을 지우고 다시 그린다.
+func _test_backdrop() -> void:
+	var backdrop: CombatBackdrop = battle.get_node("Backdrop") as CombatBackdrop
+	var map: CombatMap = battle.get("map")
+	var size: Vector2i = battle.get("map_size")
+	var act: int = (battle.get("progress") as CombatActProgress).act_number()
+	var first: Node = backdrop.get_child(0)
+	backdrop.build(map, size, act)
+	_check(backdrop.get_child(0) == first, "같은 막과 맵 크기면 풍경을 다시 만들지 않음")
+	var arts: Array[Texture2D] = []
+	for other: int in [act % 3 + 1, act]:
+		backdrop.build(map, size, other)
+		_check(backdrop.get_child_count() == 2 and not is_instance_valid(first), "막이 바뀌면 옛 풍경을 지우고 다시 그림")
+		var ground: TileMapLayer = backdrop.get_node("Ground") as TileMapLayer
+		var cells: Array[Vector2i] = ground.get_used_cells()
+		_check(not cells.is_empty() and cells.all(func(cell: Vector2i) -> bool:
+			return not Rect2i(Vector2i.ZERO, size).has_point(cell)), "풍경은 맵 바깥 칸에만 그림")
+		_check(backdrop.get_node("Props").get_child_count() > 0, "풍경에 나무·바위가 있음")
+		arts.append((backdrop.get_node("Props").get_child(0) as Sprite2D).texture)
+	_check(arts[0] != arts[1], "막마다 다른 그림을 씀")
 
 
 ## #624: 전투 시작 전, 전투가 끝난 뒤, 행동 유닛이 전투 불능일 때는 따라가지 않고 진행 중인 따라가기도 멈춘다.
@@ -4410,7 +4445,7 @@ func _test_camera_follow_idle() -> void:
 	await process_frame
 
 
-## #624: 실제 적 턴. 적의 첫 이동 전에 카메라가 F에 닿아 있다(4배속도 같다). 적 턴은 끝까지 진행한다.
+## #624: 실제 적 턴. 적의 첫 이동 전에 카메라가 목표 자리에 닿아 있다(4배속도 같다). 적 턴은 끝까지 진행한다.
 func _test_camera_follow_enemy_turn(fast: bool) -> void:
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var saved_dice: CombatDice = actions.dice

@@ -54,7 +54,7 @@ var _turn_from: Vector2
 var _turn_to: Vector2
 var _turn_goal: Vector2
 var _turn_elapsed: float = 0.0
-## 이동 중 따라잡기(2)가 F에 닿기 전이다.
+## 이동 중 따라잡기(2)가 목표 자리에 닿기 전이다.
 var _catching_up: bool = false
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0

@@ -38,7 +38,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 [#256](https://github.com/minjunkim-labs/BGLike/issues/256): 유닛 윤곽 셰이더(`unit_outline.gdshader`)는 이웃 픽셀을 1텍셀과 1화면 픽셀 중 큰 간격으로 샘플한다. 640×360에서는 1텍셀이 0.5화면 픽셀이라 1텍셀 윤곽이 픽셀 사이로 빠져 끊긴 점으로 보였다. 이제 윤곽은 2텍셀(1화면 픽셀) 두께로 이어진다. 1280×720 이상에서는 1텍셀이 1화면 픽셀 이상이라 모양이 그대로다. 가림·선택·미리보기 윤곽과 사물 미리보기 윤곽이 같은 셰이더를 쓴다. 팀색과 윤곽 클릭 규칙은 바꾸지 않는다. 표시 두께만 화면 배율에 맞춘다.
 
-[#264](https://github.com/minjunkim-labs/BGLike/issues/264): 유닛·지형·사물·아이콘은 sharp bilinear 셰이더로 그린다. 원본을 0.5배로 쓰므로(유닛·지형·사물 64px, 아이콘 48px) 1920×1080(정수 배율3)에서는 1텍셀이 1.5화면 px이다. Nearest만 쓰면 1px과 2px 도트가 섞인다. 셰이더는 텍셀 안쪽을 Nearest처럼 한 색으로 칠하고, 텍셀 경계만 화면 1픽셀(`fwidth`) 폭으로 섞는다. 1텍셀이 1화면 픽셀 이하면 섞지 않는다. 그래서 1280×720과 2560×1440의 모양은 그대로다. 공용 샘플은 `scenes/combat/art/pixel_art.gdshaderinc`의 `SHARP_TEXTURE`다. `pixel_art.tres`(유닛·사물 Sprite, 초상·스킬·아이템 아이콘), `unit_outline.gdshader`(#256 윤곽), `terrain_detail.gdshader`(지형 칸), `tree_sway.gdshader`(나무, #1048)가 함께 쓴다. 윤곽도 같은 샘플의 알파를 읽어 그림 가장자리와 맞는다. 두께(1텍셀과 1화면 픽셀 중 큰 쪽)와 팀색은 그대로다. `tests/combat_loot_test.gd`가 실제 전투·정비 화면에서 도트 아트를 그리는 노드와 지형 칸의 셰이더를 검사한다. 측정과 캡처는 [해상도 ADR](../adr/0002-resolution.md#1080p-도트-표시-264)에 있다. 도트 경계가 조금 부드러워지므로
+[#264](https://github.com/minjunkim-labs/BGLike/issues/264): 유닛·지형·사물·아이콘은 sharp bilinear 셰이더로 그린다. 원본을 0.5배로 쓰므로(유닛·지형·사물 64px, 아이콘 48px) 1920×1080(정수 배율3)에서는 1텍셀이 1.5화면 px이다. Nearest만 쓰면 1px과 2px 도트가 섞인다. 셰이더는 텍셀 안쪽을 Nearest처럼 한 색으로 칠하고, 텍셀 경계만 화면 1픽셀(`fwidth`) 폭으로 섞는다. 1텍셀이 1화면 픽셀 이하면 섞지 않는다. 그래서 1280×720과 2560×1440의 모양은 그대로다. 공용 샘플은 `scenes/combat/art/pixel_art.gdshaderinc`의 `SHARP_TEXTURE`다. `pixel_art.tres`(유닛·사물 Sprite, 초상·스킬·아이템 아이콘), `unit_outline.gdshader`(#256 윤곽), `terrain_detail.gdshader`(지형 칸), `tree_sway.gdshader`(나무, #1048), `backdrop_ground.gdshader`·`backdrop_prop.gdshader`(맵 바깥 풍경, #1102)가 함께 쓴다. 윤곽도 같은 샘플의 알파를 읽어 그림 가장자리와 맞는다. 두께(1텍셀과 1화면 픽셀 중 큰 쪽)와 팀색은 그대로다. `tests/combat_loot_test.gd`가 실제 전투·정비 화면에서 도트 아트를 그리는 노드와 지형 칸의 셰이더를 검사한다. 측정과 캡처는 [해상도 ADR](../adr/0002-resolution.md#1080p-도트-표시-264)에 있다. 도트 경계가 조금 부드러워지므로
 
 1920×1080 원본 Viewport의 4배 확대: [변경 전(Nearest)](images/pixel_art_1080p_before.png), [변경 후](images/pixel_art_1080p_after.png).
 
@@ -50,7 +50,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
 
 [#959](https://github.com/minjunkim-labs/BGLike/issues/959)에서 정했다. 유닛 12종과 지형(바닥 4종·벽·개미지옥)·사물 6종에 적용한다.
 
-- 밀도: 64px 원본을 0.5배로 그린다. 1280×720에서 그림 1텍셀이 창 1px이다. UI 프레임과 Galmuri 글꼴은 1배(창 2×2px)로 그리는 의도한 예외다.
+- 밀도: 64px 원본을 0.5배로 그린다. 1280×720의 1배 맵에서 그림 1텍셀이 창 1px이고, 전투를 시작하는 1.5배에서는 1.5px이다([#1102](https://github.com/minjunkim-labs/BGLike/issues/1102)). UI 프레임과 Galmuri 글꼴은 1배(창 2×2px)로 그리는 의도한 예외다.
 - 팔레트: 유닛마다 16색 이하다. 외곽선색과 고정 강조색도 16색에 든다. 거미 림색은 따로 센다.
 - 마스터 팔레트: [#981](https://github.com/minjunkim-labs/BGLike/issues/981)에서 정했다. 게임 그림 전체가 쓰는 63색이고 상한은 64색이다. `scenes/combat/art/sources/palettes/make_master_palette.py`가 만들고, 결과는 같은 폴더의 `master_palette.hex`·`master_palette.gpl`이다. 앞 32색은 [유닛 팔레트](#유닛-팔레트) 그대로이고, 맵 바깥·배경색 `#0D0F14` 1색과 땅 램프 22색, 2·3막 전용 땅 램프 8색([막별 지형 색](#막별-지형-색))을 더했다.
   - 램프: 재질마다 어두운 색에서 밝은 색으로 늘어선 묶음이다. OKLCH 밝기(L)는 한 칸마다 올라간다. 땅 램프는 4칸이고, 나무 잎 그늘만 2칸이다. 땅 램프는 채도(C)를 0.06 이하로 둔다. 유닛 램프는 금속 5칸, 금장·피부·가죽·청록 3칸, 돌·회색 천·남색 천·포도주 천·녹색 천·자주 몸 2칸이다(`make_master_palette.py`의 `UNIT_RAMPS`).
