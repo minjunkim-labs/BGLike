@@ -81,22 +81,33 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 	var identities: Array = meta.identities
 	var saved_units: Array = state.units
 	var count: int = saved_units.size()
-	# 늘어나는 유닛은 새끼 거미뿐이고 한 칸에 하나다.
+	# 늘어나는 유닛은 새끼 거미와, 파티에 마법사가 있을 때의 돌멩이 요정 한 마리뿐이고 한 칸에 하나다.
 	if count < identities.size() or count > identities.size() + meta.map_size.x * meta.map_size.y:
 		return false
+	var fairy: Array = [CombatUnit.Kind.STONE_FAIRY, true]
+	var fairies: int = 0
 	for index: int in range(count):
 		var saved: Variant = saved_units[index]
 		var identity: Array = identities[index] if index < identities.size() else [CombatUnit.Kind.SPIDERLING, false]
+		if (index >= identities.size() and saved is Dictionary and [saved.get("kind"), saved.get("ally")] == fairy
+				and [CombatUnit.Kind.MAGE, true] in identities):
+			identity = fairy
+			fairies += 1
 		if (not CombatUnit.is_valid_state(saved, count, meta.map_size) or [saved.kind, saved.ally] != identity
 				or not loot.is_valid_equipment_for_unit(saved.weapon, "weapon", saved.kind, saved.ally)
 				or not loot.is_valid_equipment_for_unit(saved.armor, "armor", saved.kind, saved.ally)
-				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())):
+				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())
+				or identity == fairy and not (saved.weapon.is_empty() and saved.armor.is_empty() and saved.potions.is_empty())):
 			return false
 		var agility_sides: int = int(
 			CombatUnitDefinitions.for_unit(saved.kind, saved.ally)["abilities"][CombatUnit.Ability.AGILITY])
 		# 생성한 새끼는 굴리지 않고 엄마 앞에 삽입되므로 원본 값 0을 보존한다.
 		if saved.initiative_roll < (1 if index < identities.size() else 0) or saved.initiative_roll > agility_sides:
 			return false
+	# 돌멩이 요정은 전투마다 한 번이라 부른 마법사의 남은 횟수가 0이다.
+	if fairies > 1 or fairies == 1 and saved_units.slice(0, identities.size()).any(func(saved: Dictionary) -> bool:
+			return saved.kind == CombatUnit.Kind.MAGE and saved.ally and saved.get("stone_fairy_left", 1) > 0):
+		return false
 	if not (state.last_ally >= 0 and state.last_ally < count and saved_units[state.last_ally].ally
 			and CombatTurns.is_valid_state(state.get("turns"), count)
 			and CombatActions.is_valid_state(state, count, meta.map_size, meta.tree_cells)):

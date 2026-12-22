@@ -3,7 +3,7 @@
 > 플레이어 캐릭터입니다. 2026-12-07에 컨셉부터 디자인했습니다. 능력치와 판정은 [능력치 기획서](../combat/ability.md), 동작의 정의는 [동작 유형 기획서](../combat/skill-types.md), 스킬 규칙은 [전투 시스템 기획서 5장](../combat/combat.md#5-동작)을 따릅니다. 만드는 순서는 [캐릭터 디자인 기획서 3장](README.md#3-디자인-순서)입니다.
 >
 > - 기준일: 2026-12-07
-> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식은 돌멩이 요정 1건만 구현 담당 몫으로 남았습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954))를 구현했고, 마법사는 새 게임의 캐릭터 선택 화면에 나옵니다([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 적 AI의 바위벽 공격도 구현했습니다([#948](https://github.com/minjunkim-labs/BGLike/issues/948)). 나머지 스킬 1종(돌멩이 요정 [#955](https://github.com/minjunkim-labs/BGLike/issues/955))은 구현하지 않았습니다. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다.
+> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식은 모두 구현했습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954))를 구현했고, 마법사는 새 게임의 캐릭터 선택 화면에 나옵니다([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 적 AI의 바위벽 공격도 구현했습니다([#948](https://github.com/minjunkim-labs/BGLike/issues/948)). 돌멩이 요정([#955](https://github.com/minjunkim-labs/BGLike/issues/955))도 구현해 스킬 8개를 모두 구현했습니다. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다.
 > - **표시**: "결정"은 기획자가 직접 정한 것이고 "제안"은 기획자 확인 전입니다. "작업값"은 제안안을 채택한 수치입니다.
 > - 관련 문서: [캐릭터 디자인 기획서](README.md) · [전사](warrior.md) · [궁수](archer.md) · [은/엄폐](../combat/cover.md) · [환경요소](../combat/environment.md)
 
@@ -231,8 +231,15 @@
 | 수치 | 최대 HP **10**, AC **5**, 이동력 **4**. 기본 공격은 근접(인접), 힘 d4, 평균 2.5, **기회 공격 가능**. 레벨 연동 없이 모든 레벨에서 같은 수치 |
 | 사라지는 때 | 전투 불능이 되거나 전투가 끝나면 사라짐. **마법사가 전투 불능이 되어도 남음**. 전투마다 1회라 사라진 뒤 다시 부를 수 없음 |
 
-- 구현 담당이 정할 것: 소환수 유닛 종류, 파티 복원 검증(`party_kinds`)과의 관계, 턴 순서 삽입과 이니셔티브 UI 표시, 소환수 저장(유닛 목록, 남은 횟수), 이어하기에서의 처리(전투 포기는 런을 끝냄).
-- 이 스킬은 새 규칙이 가장 큰 항목입니다. 플레이어 쪽 소환은 이 저장소에 처음이라, 요청서 단계에서 일정 위험을 따로 정리합니다.
+- 구현([#955](https://github.com/minjunkim-labs/BGLike/issues/955), 개발 결정. 기획자가 바꿀 수 있음):
+  - 유닛 종류: 아군 편의 새 유닛 종류 `STONE_FAIRY`(그림 `stone_fairy`)입니다. 파티가 아니라 몬스터처럼 정의의 고정 수치를 쓰고 레벨·장비와 무관합니다. 힘 말고 기획이 정하지 않은 능력치는 가장 작은 d4입니다(AC가 5로 고정이라 민첩은 민첩 내성에만 쓰임).
+  - 동작: 이동, 근접 기본 공격, 공용 기회 공격만 있습니다. 점프·밀치기·물약 같은 공용 동작도 없고, 바닥 아이템을 줍지 않습니다.
+  - 턴 순서: 이니셔티브를 굴리지 않고 턴 순서에서 마법사 바로 뒤에 들어갑니다. 턴 순서 바에는 마법사 다음 칸에 보입니다. 부른 라운드에도 바로 움직이고 공격할 수 있습니다(새끼 거미와 달리 기다리지 않음).
+  - 소환 칸: 물 칸은 땅이 아니라 고르지 않습니다. 장판 칸은 고를 수 있고, 부를 때 장판의 진입 판정은 하지 않습니다(새끼 거미와 같음).
+  - 사라짐: 승리·패배·포기로 전투가 끝나는 순간 전투 불능 연출 없이 사라집니다. 쓰러지면 다른 유닛처럼 사라지고, 다음 전투로 넘어가지 않습니다.
+  - 승패와 파티 복원: 승패 판정과 파티 복원 검증(`party_kinds`)에서 빠집니다. 파티가 모두 쓰러지면 요정이 남아 있어도 패배합니다.
+  - 저장(형식 26): 요정은 전투 유닛 목록의 파티·첫 배치 적 뒤에 저장되고, 마법사의 남은 횟수 `stone_fairy_left`(0~1)를 함께 저장합니다. 이어하기는 마법사가 파티에 있을 때 한 마리만 받고, 요정이 있는데 남은 횟수가 1이면 거부합니다.
+- 이 스킬은 새 규칙이 가장 큰 항목입니다. 플레이어 쪽 소환은 이 저장소에 처음입니다.
 
 ### 돌갑옷
 
@@ -318,6 +325,6 @@
 | 약한 상대 | 정하지 않음 | 통합 플레이 |
 | 바위벽을 굴릴 수 있게 할지 | 굴리지 않음(바위 굴리기는 바위만) | 후속 |
 | 발판, 지름길, 땅굴, 턴 밖 해제 | 보류 | 오프라인 논의 |
-| 저장 방식 1건(돌멩이 요정. 마법 슬롯·갈라진 대지·돌갑옷은 구현됨) | 각 표의 "저장(구현 담당)" 행 | 구현 담당 |
+| 돌멩이 요정의 개발 결정(능력치 d4, 부른 라운드 행동, 물 칸 불가 등) | [돌멩이 요정](#돌멩이-요정-소환)의 "구현" 목록 | 기획자 검수([#955](https://github.com/minjunkim-labs/BGLike/issues/955)) |
 | 마법사 연계 유니크 2개 | 효과를 정함(2026-12-21): 무기는 마법 슬롯 +1, 방어구는 전투 시작 때 지능 주사위 눈만큼 방어막. 이름과 대가는 [유니크 3-5·3-6](../growth/unique-items.md#3-5-지하수의-인도자-마법사) | [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026), [요청서](../../planning/dev-request-mage-unique.md) |
 | 이름·외형·성격과 말투 | 가칭 | 세계관(M7) 뒤 |

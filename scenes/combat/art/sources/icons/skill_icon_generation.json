@@ -203,6 +203,13 @@
       "effect": "아군 한 명(본인 포함)을 이동력 소모와 기회 공격 없이 5칸 안의 빈 칸으로 옮김",
       "brief": "Block of ground lifted out and sliding right: grey stone top and faces over a brown earth underside torn off in jagged points, three gold speed streaks behind it and grey dust where it left the ground.",
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
+    },
+    {
+      "id": "stone_fairy",
+      "name": "돌멩이 요정",
+      "effect": "사거리 1~4의 빈 땅 칸에 소환수 돌멩이 요정 한 마리를 부름(전투마다 1회)",
+      "brief": "The summoned stone fairy climbing out of a brown earth heap: grey stone dome head with green moss and a two-leaf sprout, brown earth face with the two amber eyes of the unit sprite, a gold chest gem, and two gold summoning sparks.",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/955"
     }
   ]
 }

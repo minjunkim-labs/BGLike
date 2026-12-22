@@ -3455,3 +3455,53 @@ msgstr ""
 
 msgid "BGLike"
 msgstr ""
+
+#: scenes/combat/action_rules.gd:43
+#: scenes/combat/unit_definitions.gd:71
+msgid "돌멩이 요정"
+msgstr ""
+
+#: scenes/combat/action_rules.gd:79
+msgid ""
+"사거리 1~4의 빈 땅 칸에 돌멩이 요정을 부릅니다. 전투마다 1회.\n"
+"이동과 근접 기본 공격만 하는 아군 소환수로, 마법사 바로 뒤 순서에서 Tab으로 조종합니다.\n"
+"HP 10, AC 5, 이동력 4, 힘 d4. 전투 불능이 되거나 전투가 끝나면 사라집니다."
+msgstr ""
+
+#: scenes/combat/action_rules.gd:582
+msgid "사거리: 1~4칸의 빈 땅, 높이 차 1 이하"
+msgstr ""
+
+#: scenes/combat/action_rules.gd:648
+msgid "효과: 소환수 1마리(HP 10, AC 5, 이동력 4, 근접 힘 d4)"
+msgstr ""
+
+#: scenes/combat/actions.gd:1390
+msgid "돌멩이 요정은 동시에 1마리"
+msgstr ""
+
+#: scenes/combat/actions.gd:1393
+msgid "사거리 1~4칸 밖"
+msgstr ""
+
+#: scenes/combat/actions.gd:1397
+msgid "빈 땅 칸이 아님"
+msgstr ""
+
+#: scenes/combat/actions.gd:1430
+msgid "%s 돌멩이 요정: %d, %d에 소환"
+msgstr ""
+
+#: scenes/combat/actions.gd:1431
+msgid "소환"
+msgstr ""
+
+#: scenes/combat/actions.gd:2114
+msgid "%s의 기회 공격"
+msgstr ""
+
+#: scenes/combat/selection.gd:741
+msgid ""
+"돌멩이 요정 · 보조 행동1 · 전투마다 1회 · 사거리 1~4의 빈 땅을 좌클릭합니다.\n"
+"같은 칸을 다시 좌클릭하면 부릅니다."
+msgstr ""

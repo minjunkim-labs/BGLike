@@ -2,7 +2,7 @@ class_name CombatUnit
 extends Node2D
 ## 팀과 직업, 격자 위치와 유닛별 턴 자원·도트 애니메이션.
 
-enum Kind { WARRIOR = 0, ARCHER = 1, SPIDERLING = 2, MOTHER_SPIDER = 3, SCRAP_ROBOT_1000 = 4, SCRAP_ROBOT_2000 = 5, SCRAP_ROBOT_3000 = 6, FOG_SPIDER = 7, MAGE = 8 }
+enum Kind { WARRIOR = 0, ARCHER = 1, SPIDERLING = 2, MOTHER_SPIDER = 3, SCRAP_ROBOT_1000 = 4, SCRAP_ROBOT_2000 = 5, SCRAP_ROBOT_3000 = 6, FOG_SPIDER = 7, MAGE = 8, STONE_FAIRY = 9 }
 enum TurnResource { ACTION, BONUS_ACTION, REACTION }
 enum Ability { STRENGTH, AGILITY, FINESSE, INTELLIGENCE, WILL, HEALTH }
 
@@ -90,7 +90,7 @@ const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
-	"stone_armored": false, "stone_armor_left": 2}
+	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -213,6 +213,8 @@ var concentration_turns: int = 0
 var stone_armored: bool = false
 ## 마법사 돌갑옷의 전투마다 남은 횟수.
 var stone_armor_left: int = 2
+## 마법사 돌멩이 요정(소환)의 전투마다 남은 횟수.
+var stone_fairy_left: int = 1
 ## 성스러운 장막의 방어막. 피해를 HP보다 먼저 받고, 자기 턴 시작마다 shield_turns가 준다.
 var shield_points: int = 0:
 	set(value):
@@ -384,8 +386,8 @@ func is_ranged_attack() -> bool:
 
 
 func get_defense_bonus() -> int:
-	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false)["defense_bonus"])
+	if has_fixed_stats():
+		return int(CombatUnitDefinitions.for_unit(kind, is_ally).get("defense_bonus", 0))
 	return _equipment_stat("defense_bonus")
 
 
@@ -395,15 +397,15 @@ func get_defense_bonus() -> int:
 func get_armor_class() -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
 		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
-	if not is_ally:
-		armor_class = int(CombatUnitDefinitions.for_unit(kind, false).get("armor_class", armor_class))
+	if has_fixed_stats():
+		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally).get("armor_class", armor_class))
 	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
 
 
 ## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 5에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
 func get_max_hit_points() -> int:
-	if not is_ally:
-		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, false)["max_hit_points"]))
+	if has_fixed_stats():
+		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, is_ally)["max_hit_points"]))
 	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1) + 5 + _equipment_stat("max_hit_points"))
 
 
@@ -422,8 +424,8 @@ func _restore_lost_hit_points(lost: int) -> void:
 
 
 func get_attack_bonus() -> int:
-	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false)["attack_bonus"])
+	if has_fixed_stats():
+		return int(CombatUnitDefinitions.for_unit(kind, is_ally)["attack_bonus"])
 	return _equipment_stat("attack_bonus")
 
 
@@ -433,8 +435,8 @@ func get_hit_bonus() -> int:
 
 
 func get_damage_bonus() -> int:
-	if not is_ally:
-		return int(CombatUnitDefinitions.for_unit(kind, false)["damage_bonus"])
+	if has_fixed_stats():
+		return int(CombatUnitDefinitions.for_unit(kind, is_ally)["damage_bonus"])
 	# 아군의 피해 보정은 장비에서만 온다. 일반 피해는 레벨과 장비의 능력치 가감을 반영한 피해 굴림값에 피해 보정을 더한다(최소 1, #407 답 3번).
 	return _equipment_stat("damage_bonus")
 
@@ -541,6 +543,16 @@ func get_status_count(kind_name: String) -> int:
 		if effect.kind == kind_name:
 			count += 1
 	return count
+
+
+## 아군 소환수(돌멩이 요정)인지. 파티가 아니라 전투 안에서만 있고 승패 판정에서 빠진다(마법사 문서).
+func is_summon() -> bool:
+	return is_ally and CombatUnitDefinitions.is_summon(kind)
+
+
+## 정의의 고정 수치(최대 HP·AC·명중·피해 가산)를 쓰는지. 몬스터와 아군 소환수는 레벨·장비와 무관하다.
+func has_fixed_stats() -> bool:
+	return not is_ally or is_summon()
 
 
 func is_boss() -> bool:
@@ -699,6 +711,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
 			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
 			or data.get("stone_armor_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_armor"]
+			or data.get("stone_fairy_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_fairy"]
 			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
