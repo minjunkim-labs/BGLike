@@ -86,6 +86,18 @@
       "brief": "Original pixel-art item icon, transparent background: light fairy boot in side view: tan leather lit upper left and shaded lower right with ankle and instep creases and a stitched seam, toe curling up into a spiral, thin silver lace wraps round the ankle, a scalloped silver cuff, a silver sole welt and a small leaf on the cuff."
     },
     {
+      "id": "groundwater_guide",
+      "used_by": "groundwater_guide (지하수의 인도자)",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1026",
+      "brief": "Original pixel-art item icon, transparent background: earthy root-wood staff on the diagonal whose crook closes round a teal groundwater orb; one teal stream leaves the orb, winds round the shaft and runs off its lower end, with two drops beside it. Earth tones with one accent colour, like the mage."
+    },
+    {
+      "id": "obsidian_robe",
+      "used_by": "obsidian_robe (흑요석 로브)",
+      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1026",
+      "brief": "Original pixel-art item icon, transparent background: small empty hooded mage robe of volcanic glass: near-black facets with a few dark purple ones and sharp pale edges, two glass shards on the shoulders, tan hood lining, cuffs and belt, and an amber clasp."
+    },
+    {
       "id": "ninth_life",
       "used_by": "ninth_life (아홉 번째 목숨)",
       "brief": "Original pixel-art item icon, transparent background: cosy leather chestpiece with cat ears on the shoulders, indigo collar with a small gold cat bell, stitched seams, and nine dark studs in a 3 x 3 grid where only the ninth (lower right) is lit gold."

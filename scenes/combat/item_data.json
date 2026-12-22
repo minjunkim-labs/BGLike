@@ -129,6 +129,32 @@
       "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },
     {
+      "id": "groundwater_guide",
+      "name": "지하수의 인도자",
+      "kind": "weapon",
+      "icon": "groundwater_guide",
+      "weight": 1,
+      "unique": true,
+      "effect_id": "groundwater_guide",
+      "range_type": "ranged",
+      "equip_requirements": {"intelligence": 20, "health": 6},
+      "spell_slot_bonus": 1,
+      "effect_description": "마법 슬롯이 막당 4칸이 된다",
+      "stats": {"attack_bonus": [[1, 2], [3, 4], [5, 6]]}
+    },
+    {
+      "id": "obsidian_robe",
+      "name": "흑요석 로브",
+      "kind": "armor",
+      "icon": "obsidian_robe",
+      "weight": 1,
+      "unique": true,
+      "effect_id": "obsidian_robe",
+      "equip_requirements": {"intelligence": 20, "health": 6},
+      "effect_description": "전투가 시작될 때 지능 주사위를 한 번 굴려 눈만큼 방어막을 얻는다. 전투마다 한 번이다",
+      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
+    },
+    {
       "id": "ninth_life",
       "name": "아홉 번째 목숨",
       "kind": "armor",

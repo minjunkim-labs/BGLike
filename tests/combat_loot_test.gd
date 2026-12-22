@@ -107,9 +107,10 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
 	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
-			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]
-		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow"]
-		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "ninth_life"]
+			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor",
+			"groundwater_guide", "obsidian_robe", "ninth_life"]
+		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow", "groundwater_guide"]
+		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "obsidian_robe", "ninth_life"]
 		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
@@ -636,6 +637,7 @@ func _test_icons(loot: CombatLoot) -> void:
 		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "wind_bow",
 		"oji_bow": "oji_bow", "wanderer_armor": "wanderer_armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
 		"nolbu_granary": "nolbu_granary", "honor_recovery": "honor_recovery", "bracken_armor": "bracken_armor", "ninth_life": "ninth_life",
+		"groundwater_guide": "groundwater_guide", "obsidian_robe": "obsidian_robe",
 	}
 	for id: String in loot.item_ids():
 		var item: Dictionary = loot.make_item(id)
@@ -747,6 +749,7 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 			"trial_weapon": 2, "shortbow": 2, "wind_bow": 1,
 			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
 			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1, "ninth_life": 1,
+			"groundwater_guide": 1, "obsidian_robe": 1,
 		}
 		and is_equal_approx(loot.extra_drop_chance(), 0.35),
 		"실제 데이터 비중과 몬스터당35%")
@@ -1927,7 +1930,7 @@ func _test_two_stage_drop(loot: CombatLoot) -> void:
 			seen.append(loot.roll_item(ScriptedDice.new([ticket], [4], [0.0]).then_seeded(), 2, case[0]).get("id"))
 		_check(seen == case[1], "2막 파티 필터 유니크 후보: " + str(seen))
 	_check(loot.roll_item(ScriptedDice.new([7], [7], [0.0]), 2, both).get("id") == "ninth_life", "전사+궁수 2막 후보 7개")
-	_check(loot.roll_item(ScriptedDice.new([7], [7], [0.0]), 2, empty).get("id") == "ninth_life", "빈 파티는 필터 없이 후보 7개")
+	_check(loot.roll_item(ScriptedDice.new([9], [9], [0.0]), 2, empty).get("id") == "ninth_life", "빈 파티는 필터 없이 후보 9개")
 	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2], [0.5]).then_seeded(), 2, empty).get("id") == "shortbow",
 		"빈 파티의 일반 무기 선택은 두 무기 중 균등")
 	# 빈 유니크 풀이면 일반 풀로 대체 추첨한다.
