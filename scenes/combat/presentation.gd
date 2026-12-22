@@ -413,8 +413,8 @@ func show_nameplate(unit: CombatUnit, text: String, hold: float) -> Label:
 	add_child(plate)
 	plate.size = plate.get_combined_minimum_size()
 	# HP 막대와 상태 아이콘 줄 위, 머리 위 가운데에 둔다.
-	var head: Vector2 = to_local(unit.get_parent().to_global(
-		unit.position + Vector2(0, unit.floor_offset_y + unit.get_status_label_y() - 8)))
+	var head: Vector2 = to_local(unit.to_global(
+		Vector2(0, unit.floor_offset_y + unit.get_status_label_y() - 8)))
 	plate.position = (head - Vector2(plate.size.x / 2.0, plate.size.y)).round()
 	plate.modulate.a = 0.0
 	var tween: Tween = plate.create_tween()

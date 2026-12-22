@@ -656,13 +656,14 @@ func _test_boss_intro() -> void:
 	var gone: bool = await _wait_for(func() -> bool: return presentation.get_node_or_null("Nameplate") == null, 3.0)
 	_check(gone and not camera.is_glancing(), "보스 이름표와 비추기는 잠깐 뒤 끝난다(#1044)")
 	# 화면 흔들림을 끄면 카메라는 옮기지 않고 이름표만 띄운다. 스테이지를 다시 만들면 이름표가 바로 지워진다.
+	var shake_before: bool = GameSettings.shake_enabled
 	GameSettings.shake_enabled = false
 	battle.call("_start_stage", true)
 	battle.call("start_battle")
 	await process_frame
 	_check(presentation.get_node_or_null("Nameplate") != null and not camera.is_glancing(),
 		"화면 흔들림을 끄면 보스 비추기 없이 이름표만 뜬다(#1044)")
-	GameSettings.shake_enabled = true
+	GameSettings.shake_enabled = shake_before
 	battle.call("_start_stage", true)
 	_check(presentation.get_node_or_null("Nameplate") == null, "스테이지를 다시 만들면 남은 보스 이름표를 지운다(#1044)")
 	(battle.get("progress") as CombatActProgress).stage_index = 0
