@@ -1,9 +1,13 @@
-"""Normalize generated terrain art with Pillow; no replacement art is drawn. Same Pillow, same bytes (#959)."""
+"""Normalize generated terrain art with Pillow and rebuild the art that code draws. Same Pillow, same bytes (#959).
+
+Assets with "drawn_by" in world_generation.json come from draw_terrain.py and draw_rock_wall.py, not from a source picture.
+"""
 import argparse
 import json
 from pathlib import Path
 from PIL import Image
 import draw_rock_wall
+import draw_terrain
 from pixel_rules import apply_palette, clean_orphans, majority_resample, outline
 
 
@@ -63,6 +67,12 @@ def diamond(texture: Image.Image, offset: int = 0) -> Image.Image:
     return tile
 
 
+def picture(image: Image.Image) -> draw_terrain.Picture:
+    """A tile as draw_terrain.py keeps it: opaque texels by position."""
+    pixels = image.load()
+    return {(x, y): pixels[x, y][:3] for y in range(image.height) for x in range(image.width) if pixels[x, y][3]}
+
+
 def resample_prop(path: Path, frame_size: str, rules: dict) -> Image.Image:
     """Crop to the binary-alpha bounds, shrink with the majority rule and place on the frame (pivot unchanged)."""
     image = Image.open(path).convert("RGBA")
@@ -96,18 +106,15 @@ def main() -> None:
     palette = master_palette(rules)
     materials = {}
     for item in manifest["materials"]:
+        if "drawn_by" in item:
+            continue
         # Textures tile seamlessly: no outline and no orphan cleanup, which would erase the speckle.
         texture = apply_dark_tone(resample_texture(args.source / item["source_path"]), dark_tone["terrain"])
         apply_palette(texture, palette)
         materials[item["id"]] = texture
-    atlas = Image.new("RGBA", (64 * 8, 32))
-    for kind, name in enumerate(["grass", "path", "stone", "water"]):
-        for variant in range(2):
-            atlas.paste(diamond(materials[name], variant * 16), ((kind * 2 + variant) * 64, 0))
+    water = [picture(diamond(materials["water"], variant * 16)) for variant in range(draw_terrain.WATER_COUNT)]
+    draw_terrain.main(args.destination, water)
     terrain = args.destination / "terrain"
-    terrain.mkdir(parents=True, exist_ok=True)
-    atlas.save(terrain / "floor_tiles.png")
-    materials["wall"].save(terrain / "wall.png")
     if "antlion" in materials:
         diamond(materials["antlion"]).save(terrain / "antlion.png")
     props = args.destination / "props"
@@ -115,6 +122,7 @@ def main() -> None:
     for item in manifest["props"]:
         if item.get("drawn_by") == "draw_rock_wall.py":
             draw_rock_wall.main(args.destination)
+        if "drawn_by" in item:
             continue
         frame = apply_dark_tone(resample_prop(args.source / item["source_path"], item["frame_size"], rules),
                                 dark_tone["props"])
@@ -123,7 +131,7 @@ def main() -> None:
         outline(frame, rules)
         frame.save(props / (item["id"] + ".png"))
         assert frame.getbbox() and frame.getbbox()[3] <= frame.height - 8
-    print(json.dumps({"atlas": [512, 32], "logical_tile": [32, 16], "props": len(manifest["props"]),
+    print(json.dumps({"atlas": [draw_terrain.COLUMNS * 64, 32], "logical_tile": [32, 16], "props": len(manifest["props"]),
                       "resampling": "nearest textures, majority props", "palette": len(palette), "alpha_threshold": 128,
                       "dark_tone": dark_tone}))
 
