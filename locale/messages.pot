@@ -78,7 +78,7 @@ msgid "공격"
 msgstr ""
 
 #: scenes/combat/action_rules.gd:28
-#: scenes/combat/actions.gd:1648
+#: scenes/combat/actions.gd:1651
 msgid "숨 고르기"
 msgstr ""
 
@@ -174,8 +174,8 @@ msgid "효시"
 msgstr ""
 
 #: scenes/combat/action_rules.gd:36
-#: scenes/combat/actions.gd:1656
-#: scenes/combat/status_clock.gd:654
+#: scenes/combat/actions.gd:1659
+#: scenes/combat/status_clock.gd:657
 msgid "은신"
 msgstr ""
 
@@ -201,7 +201,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd:40
 #: scenes/combat/grid.gd:436
-#: scenes/combat/status_clock.gd:628
+#: scenes/combat/status_clock.gd:631
 msgid "개미지옥"
 msgstr ""
 
@@ -214,8 +214,8 @@ msgid "바위 썰매"
 msgstr ""
 
 #: scenes/combat/action_rules.gd:42
-#: scenes/combat/actions.gd:1381
-#: scenes/combat/status_clock.gd:635
+#: scenes/combat/actions.gd:1384
+#: scenes/combat/status_clock.gd:638
 msgid "돌갑옷"
 msgstr ""
 
@@ -759,14 +759,14 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd:708
 #: scenes/combat/status_clock.gd:388
-#: scenes/combat/status_clock.gd:648
+#: scenes/combat/status_clock.gd:651
 msgid "넘어짐"
 msgstr ""
 
 #: scenes/combat/action_rules.gd:710
 #: scenes/combat/grid.gd:440
 #: scenes/combat/grid.gd:441
-#: scenes/combat/status_clock.gd:531
+#: scenes/combat/status_clock.gd:534
 msgid "산만함"
 msgstr ""
 
@@ -827,508 +827,508 @@ msgid ""
 "아군과 자신도 맞습니다. 기름은 점화됩니다."
 msgstr ""
 
-#: scenes/combat/actions.gd:321
+#: scenes/combat/actions.gd:324
 msgid "%s 기름병 사용"
 msgstr ""
 
-#: scenes/combat/actions.gd:444
+#: scenes/combat/actions.gd:447
 #: scenes/pause_menu.gd:37
 #: scenes/pause_menu.tscn
 msgid "전투 포기"
 msgstr ""
 
-#: scenes/combat/actions.gd:474
+#: scenes/combat/actions.gd:477
 msgid "%s 개미지옥: 이동력 %d → %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:679
+#: scenes/combat/actions.gd:682
 msgid "%s 점프: 회피로 취소, 보조 행동1 소비"
 msgstr ""
 
-#: scenes/combat/actions.gd:685
+#: scenes/combat/actions.gd:688
 msgid "%s 점프: 이동 정지, 보조 행동1 소비"
 msgstr ""
 
-#: scenes/combat/actions.gd:695
+#: scenes/combat/actions.gd:698
 msgid "%s 점프: 이동 %d, 보조 행동1 · 남은 이동 %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:756
+#: scenes/combat/actions.gd:759
 msgid "기회 공격 %d명"
 msgid_plural "기회 공격 %d명"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scenes/combat/actions.gd:758
-#: scenes/combat/actions.gd:2040
+#: scenes/combat/actions.gd:761
+#: scenes/combat/actions.gd:2043
 msgid "이동 정지"
 msgstr ""
 
-#: scenes/combat/actions.gd:769
+#: scenes/combat/actions.gd:772
 #: scenes/combat/props.gd:401
 #: scenes/combat/resolution.gd:137
 msgid "낙사"
 msgstr ""
 
-#: scenes/combat/actions.gd:772
+#: scenes/combat/actions.gd:775
 #: scenes/combat/status_clock.gd:440
 msgid "물: 화상 해제"
 msgstr ""
 
-#: scenes/combat/actions.gd:775
+#: scenes/combat/actions.gd:778
 #: scenes/combat/props.gd:406
 #: scenes/combat/selection.gd:653
 msgid "낙하 피해 %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:792
+#: scenes/combat/actions.gd:795
 msgid "이동하면 집중이 끝나고 갈라진 대지가 닫힘"
 msgstr ""
 
-#: scenes/combat/actions.gd:793
+#: scenes/combat/actions.gd:796
 msgid "이동하면 집중이 끝나고 개미지옥이 사라짐"
 msgstr ""
 
-#: scenes/combat/actions.gd:795
+#: scenes/combat/actions.gd:798
 msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:803
+#: scenes/combat/actions.gd:806
 msgid "물 칸: 화상 해제 · 새 화상 걸리지 않음"
 msgstr ""
 
-#: scenes/combat/actions.gd:803
+#: scenes/combat/actions.gd:806
 msgid "물: 명중굴림 불리"
 msgstr ""
 
-#: scenes/combat/actions.gd:884
-#: scenes/combat/actions.gd:902
-#: scenes/combat/actions.gd:927
-#: scenes/combat/actions.gd:1088
+#: scenes/combat/actions.gd:887
+#: scenes/combat/actions.gd:905
+#: scenes/combat/actions.gd:930
+#: scenes/combat/actions.gd:1091
 msgid "물 위에서는 쓸 수 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:888
+#: scenes/combat/actions.gd:891
 #: scenes/combat/selection.gd:730
 msgid "사거리 0~4칸 안의 아군이 아님"
 msgstr ""
 
-#: scenes/combat/actions.gd:890
-#: scenes/combat/actions.gd:907
-#: scenes/combat/actions.gd:932
+#: scenes/combat/actions.gd:893
+#: scenes/combat/actions.gd:910
+#: scenes/combat/actions.gd:935
 msgid "시전자 칸과 높이 차가 1보다 큼"
 msgstr ""
 
-#: scenes/combat/actions.gd:892
+#: scenes/combat/actions.gd:895
 msgid "이미 돌갑옷이 걸려 있음"
 msgstr ""
 
-#: scenes/combat/actions.gd:905
-#: scenes/combat/actions.gd:930
+#: scenes/combat/actions.gd:908
+#: scenes/combat/actions.gd:933
 #: scenes/combat/selection.gd:714
 #: scenes/combat/selection.gd:757
 msgid "사거리 2~4칸 밖"
 msgstr ""
 
-#: scenes/combat/actions.gd:911
-#: scenes/combat/actions.gd:919
+#: scenes/combat/actions.gd:914
+#: scenes/combat/actions.gd:922
 msgid "낭떠러지가 될 칸이 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:914
+#: scenes/combat/actions.gd:917
 msgid "방향을 고르지 않음"
 msgstr ""
 
-#: scenes/combat/actions.gd:917
+#: scenes/combat/actions.gd:920
 msgid "선에 시전자 칸이 들어가 지정할 수 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:934
+#: scenes/combat/actions.gd:937
 msgid "3×3에 시전자 칸이 들어가 지정할 수 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:936
+#: scenes/combat/actions.gd:939
 msgid "깔 수 있는 칸이 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1052
+#: scenes/combat/actions.gd:1055
 msgid "전투 입력 잠금"
 msgstr ""
 
-#: scenes/combat/actions.gd:1054
+#: scenes/combat/actions.gd:1057
 msgid "아군의 자기 턴에만 사용"
 msgstr ""
 
-#: scenes/combat/actions.gd:1057
+#: scenes/combat/actions.gd:1060
 msgid "집중 중에는 쓸 수 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1060
+#: scenes/combat/actions.gd:1063
 msgid "보유 물약 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1062
+#: scenes/combat/actions.gd:1065
 msgid "마법 슬롯을 모두 씀"
 msgstr ""
 
-#: scenes/combat/actions.gd:1063
+#: scenes/combat/actions.gd:1066
 msgid "이번 전투의 횟수를 모두 씀"
 msgstr ""
 
-#: scenes/combat/actions.gd:1063
+#: scenes/combat/actions.gd:1066
 msgid "이번 막의 횟수를 모두 씀"
 msgstr ""
 
-#: scenes/combat/actions.gd:1065
+#: scenes/combat/actions.gd:1068
 msgid "자원을 이미 씀"
 msgstr ""
 
-#: scenes/combat/actions.gd:1068
-#: scenes/combat/actions.gd:1077
+#: scenes/combat/actions.gd:1071
+#: scenes/combat/actions.gd:1080
 msgid "이동력을 이미 씀"
 msgstr ""
 
-#: scenes/combat/actions.gd:1071
+#: scenes/combat/actions.gd:1074
 #: scenes/combat/status_clock.gd:96
 msgid "전투 불능"
 msgstr ""
 
-#: scenes/combat/actions.gd:1073
+#: scenes/combat/actions.gd:1076
 msgid "기절 상태"
 msgstr ""
 
-#: scenes/combat/actions.gd:1075
-#: scenes/combat/actions.gd:1082
-#: scenes/combat/actions.gd:1086
+#: scenes/combat/actions.gd:1078
+#: scenes/combat/actions.gd:1085
+#: scenes/combat/actions.gd:1089
 msgid "넘어짐: 일어난 뒤에 쓸 수 있음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1081
+#: scenes/combat/actions.gd:1084
 msgid "애기살 2발 필요"
 msgstr ""
 
-#: scenes/combat/actions.gd:1082
-#: scenes/combat/actions.gd:1095
+#: scenes/combat/actions.gd:1085
+#: scenes/combat/actions.gd:1098
 msgid "사거리 또는 대상 조건을 확인"
 msgstr ""
 
-#: scenes/combat/actions.gd:1084
+#: scenes/combat/actions.gd:1087
 msgid "HP가 이미 최대"
 msgstr ""
 
-#: scenes/combat/actions.gd:1092
+#: scenes/combat/actions.gd:1095
 msgid "반경 2칸 안에 끌려올 적이 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1094
+#: scenes/combat/actions.gd:1097
 msgid "인접한 빈 칸이 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1095
+#: scenes/combat/actions.gd:1098
 msgid "이동이 없거나 이미 효과 적용 중"
 msgstr ""
 
-#: scenes/combat/actions.gd:1103
+#: scenes/combat/actions.gd:1106
 #: scenes/combat/props.gd:350
 msgid "이동"
 msgstr ""
 
-#: scenes/combat/actions.gd:1151
+#: scenes/combat/actions.gd:1154
 msgid "%s 이동: %d칸, 남은 이동 %d"
 msgid_plural "%s 이동: %d칸, 남은 이동 %d"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scenes/combat/actions.gd:1181
+#: scenes/combat/actions.gd:1184
 msgid "애기살 퍼붓기: %s → %s · %d발"
 msgstr ""
 
-#: scenes/combat/actions.gd:1215
+#: scenes/combat/actions.gd:1218
 msgid "애기살 %d발째: 명중 · 피해 %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:1217
+#: scenes/combat/actions.gd:1220
 msgid "애기살 %d발째: 피해 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1221
+#: scenes/combat/actions.gd:1224
 msgid "애기살 퍼붓기 종료: %d발 발사 · %d발 소모"
 msgstr ""
 
-#: scenes/combat/actions.gd:1260
+#: scenes/combat/actions.gd:1263
 msgid "%s 무빙샷: %d, %d로 도약"
 msgstr ""
 
-#: scenes/combat/actions.gd:1310
+#: scenes/combat/actions.gd:1313
 msgid "%s 바위벽: %d, %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:1323
+#: scenes/combat/actions.gd:1326
 msgid "%s 바위벽 해제: %d, %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:1365
-#: scenes/combat/actions.gd:1398
+#: scenes/combat/actions.gd:1368
+#: scenes/combat/actions.gd:1401
 msgid "%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1379
+#: scenes/combat/actions.gd:1382
 msgid "%s 돌갑옷: %s AC +%d · %d회 남음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1425
+#: scenes/combat/actions.gd:1428
 msgid "%s 바위 썰매: %s → %d, %d · 마법 슬롯 %d칸 남음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1461
+#: scenes/combat/actions.gd:1464
 msgid "%s 장난스러운 화살: 지능 d%d = %d · %s"
 msgstr ""
 
-#: scenes/combat/actions.gd:1462
+#: scenes/combat/actions.gd:1465
 msgid "삐끗"
 msgstr ""
 
-#: scenes/combat/actions.gd:1462
+#: scenes/combat/actions.gd:1465
 msgid "물"
 msgstr ""
 
-#: scenes/combat/actions.gd:1462
+#: scenes/combat/actions.gd:1465
 msgid "화염"
 msgstr ""
 
-#: scenes/combat/actions.gd:1484
+#: scenes/combat/actions.gd:1487
 msgid "%s 피해 (장난스러운 화살 지능 주사위 눈): %d · HP %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:1518
+#: scenes/combat/actions.gd:1521
 msgid "%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d"
 msgid_plural "%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scenes/combat/actions.gd:1558
+#: scenes/combat/actions.gd:1561
 msgid "%s 피해 (폭죽 화살%s): %s d%d %s %+d = %d%s · HP %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:1559
+#: scenes/combat/actions.gd:1562
 msgid " 내성 성공 절반"
 msgstr ""
 
-#: scenes/combat/actions.gd:1578
+#: scenes/combat/actions.gd:1581
 msgid "%s 활 후려치기: %s 1칸 밀침"
 msgstr ""
 
-#: scenes/combat/actions.gd:1580
+#: scenes/combat/actions.gd:1583
 msgid "%s 활 후려치기: 밀려날 칸이 막혀 피해만"
 msgstr ""
 
-#: scenes/combat/actions.gd:1593
+#: scenes/combat/actions.gd:1596
 msgid "%s 회전회오리: 인접 대상 %d명 · DC %d"
 msgid_plural "%s 회전회오리: 인접 대상 %d명 · DC %d"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scenes/combat/actions.gd:1636
+#: scenes/combat/actions.gd:1639
 msgid "%s 새끼 낳기: %s"
 msgstr ""
 
-#: scenes/combat/actions.gd:1655
+#: scenes/combat/actions.gd:1658
 msgid "%s 은신: 다음 턴 시작까지 적이 지정할 수 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1660
+#: scenes/combat/actions.gd:1663
 msgid "%s 애기살 급조: 애기살 %d발"
 msgstr ""
 
-#: scenes/combat/actions.gd:1661
-#: scenes/combat/status_clock.gd:680
+#: scenes/combat/actions.gd:1664
+#: scenes/combat/status_clock.gd:683
 msgid "애기살 %d발"
 msgstr ""
 
-#: scenes/combat/actions.gd:1664
+#: scenes/combat/actions.gd:1667
 msgid "%s 물러서며 쏘기: 이번 턴 이동은 기회 공격 제외"
 msgstr ""
 
-#: scenes/combat/actions.gd:1666
+#: scenes/combat/actions.gd:1669
 msgid "물약"
 msgstr ""
 
-#: scenes/combat/actions.gd:1699
+#: scenes/combat/actions.gd:1702
 msgid "%s 효시: %d, %d 방향 · 대상 %d명 · DC %d"
 msgid_plural "%s 효시: %d, %d 방향 · 대상 %d명 · DC %d"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scenes/combat/actions.gd:1718
+#: scenes/combat/actions.gd:1721
 #: scenes/combat/props.gd:374
 msgid "%s: 버팀"
 msgstr ""
 
-#: scenes/combat/actions.gd:1734
+#: scenes/combat/actions.gd:1737
 msgid "%s 휩쓸기: 대상 %d명"
 msgid_plural "%s 휩쓸기: 대상 %d명"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scenes/combat/actions.gd:1751
+#: scenes/combat/actions.gd:1754
 msgid "%s 십자 베기: %s"
 msgstr ""
 
-#: scenes/combat/actions.gd:1757
+#: scenes/combat/actions.gd:1760
 msgid "십자 베기: 대상이 쓰러져 둘째 타격 취소"
 msgstr ""
 
-#: scenes/combat/actions.gd:1779
+#: scenes/combat/actions.gd:1782
 msgid "%s 강철 돌진: 쓰러진 대상의 칸으로 전진"
 msgstr ""
 
-#: scenes/combat/actions.gd:1786
+#: scenes/combat/actions.gd:1789
 msgid "%s 강철 돌진: 밀치고 전진"
 msgstr ""
 
-#: scenes/combat/actions.gd:1788
+#: scenes/combat/actions.gd:1791
 msgid "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
 msgstr ""
 
-#: scenes/combat/actions.gd:1882
+#: scenes/combat/actions.gd:1885
 msgid "%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)"
 msgstr ""
 
-#: scenes/combat/actions.gd:1894
+#: scenes/combat/actions.gd:1897
 msgid "%s 기절 — 내성 판정 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1914
+#: scenes/combat/actions.gd:1917
 msgid "%s 버팀"
 msgstr ""
 
-#: scenes/combat/actions.gd:1918
+#: scenes/combat/actions.gd:1921
 msgid "%s 끌려올 칸 없음"
 msgstr ""
 
-#: scenes/combat/actions.gd:1926
+#: scenes/combat/actions.gd:1929
 msgid "%s 끌려옴"
 msgstr ""
 
-#: scenes/combat/actions.gd:1931
+#: scenes/combat/actions.gd:1934
 msgid "끌려옴"
 msgstr ""
 
-#: scenes/combat/actions.gd:1950
+#: scenes/combat/actions.gd:1953
 msgid "%s 만능팔: %s · DC %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:1956
+#: scenes/combat/actions.gd:1959
 msgid "만능팔 %s"
 msgstr ""
 
-#: scenes/combat/actions.gd:1956
-#: scenes/combat/actions.gd:1977
+#: scenes/combat/actions.gd:1959
+#: scenes/combat/actions.gd:1980
 #: scenes/combat/dice_roll_view.gd:299
 #: scenes/combat/resolution.gd:328
 msgid "성공"
 msgstr ""
 
-#: scenes/combat/actions.gd:1956
-#: scenes/combat/actions.gd:1977
+#: scenes/combat/actions.gd:1959
+#: scenes/combat/actions.gd:1980
 #: scenes/combat/dice_roll_view.gd:305
 #: scenes/combat/resolution.gd:328
 msgid "실패"
 msgstr ""
 
-#: scenes/combat/actions.gd:1957
+#: scenes/combat/actions.gd:1960
 msgid "끌어옴"
 msgstr ""
 
-#: scenes/combat/actions.gd:1957
+#: scenes/combat/actions.gd:1960
 msgid "만능팔 저항"
 msgstr ""
 
-#: scenes/combat/actions.gd:1972
+#: scenes/combat/actions.gd:1975
 msgid "%s 밀치기: %s · DC %d"
 msgstr ""
 
-#: scenes/combat/actions.gd:1974
+#: scenes/combat/actions.gd:1977
 msgid "밀치기 성공"
 msgstr ""
 
-#: scenes/combat/actions.gd:1974
+#: scenes/combat/actions.gd:1977
 msgid "밀치기 실패"
 msgstr ""
 
-#: scenes/combat/actions.gd:1977
+#: scenes/combat/actions.gd:1980
 msgid "밀치기 %s"
 msgstr ""
 
-#: scenes/combat/actions.gd:2028
+#: scenes/combat/actions.gd:2031
 msgid "%s 벗어납니다. 기회 공격할까요? (명중률 %.1f%%)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2031
+#: scenes/combat/actions.gd:2034
 msgid "명중하면 이동을 멈춥니다."
 msgstr ""
 
-#: scenes/combat/actions.gd:2036
+#: scenes/combat/actions.gd:2039
 msgid "%s 기회 공격: 반응 사용"
 msgstr ""
 
-#: scenes/combat/actions.gd:2039
+#: scenes/combat/actions.gd:2042
 msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr ""
 
-#: scenes/combat/actions.gd:2049
+#: scenes/combat/actions.gd:2052
 msgid "%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2082
+#: scenes/combat/actions.gd:2085
 msgid "사용"
 msgstr ""
 
-#: scenes/combat/actions.gd:2082
+#: scenes/combat/actions.gd:2085
 #: scenes/combat/turn_hud.gd:781
 #: scenes/combat/turn_hud.gd:1196
 msgid "넘기기"
 msgstr ""
 
-#: scenes/combat/actions.gd:2094
+#: scenes/combat/actions.gd:2097
 msgid "%s의 공격이 명중했습니다. 피할까요? (이동력 1 사용)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2102
+#: scenes/combat/actions.gd:2105
 msgid "회피"
 msgstr ""
 
-#: scenes/combat/actions.gd:2106
+#: scenes/combat/actions.gd:2109
 msgid "%s 반사신경: 회피, 개미지옥을 벗어나지 못해 제자리"
 msgstr ""
 
-#: scenes/combat/actions.gd:2110
+#: scenes/combat/actions.gd:2113
 msgid "%s 반사신경: 회피, 기름에 미끄러져 제자리에서 넘어짐"
 msgstr ""
 
-#: scenes/combat/actions.gd:2116
+#: scenes/combat/actions.gd:2119
 msgid "%s 반사신경: %d, %d로 회피"
 msgstr ""
 
-#: scenes/combat/actions.gd:2167
+#: scenes/combat/actions.gd:2170
 #: scenes/combat/loot.gd:16
 msgid "명중"
 msgstr ""
 
-#: scenes/combat/actions.gd:2167
-#: scenes/combat/actions.gd:2186
+#: scenes/combat/actions.gd:2170
+#: scenes/combat/actions.gd:2189
 msgid "빗나감"
 msgstr ""
 
-#: scenes/combat/actions.gd:2169
+#: scenes/combat/actions.gd:2172
 msgid "명중(절대성공)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2171
+#: scenes/combat/actions.gd:2174
 msgid "빗나감(절대실패)"
 msgstr ""
 
-#: scenes/combat/actions.gd:2173
+#: scenes/combat/actions.gd:2176
 msgid "%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s"
 msgstr ""
 
@@ -1504,7 +1504,7 @@ msgstr ""
 #: scenes/combat/grounds.gd:352
 #: scenes/combat/status_clock.gd:174
 #: scenes/combat/status_clock.gd:224
-#: scenes/combat/status_clock.gd:589
+#: scenes/combat/status_clock.gd:592
 msgid "화상"
 msgstr ""
 
@@ -1612,36 +1612,36 @@ msgstr ""
 msgid "사용됨"
 msgstr ""
 
-#: scenes/combat/loot.gd:400
+#: scenes/combat/loot.gd:405
 msgid "착용 조건: %s"
 msgstr ""
 
-#: scenes/combat/loot.gd:403
+#: scenes/combat/loot.gd:408
 msgid "착용 조건: 근접 무기"
 msgstr ""
 
-#: scenes/combat/loot.gd:405
+#: scenes/combat/loot.gd:410
 msgid "착용 조건: 원거리 무기"
 msgstr ""
 
-#: scenes/combat/loot.gd:537
+#: scenes/combat/loot.gd:542
 msgid "장착한 방어구가 없습니다."
 msgstr ""
 
-#: scenes/combat/loot.gd:539
+#: scenes/combat/loot.gd:544
 msgid "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
 msgstr ""
 
-#: scenes/combat/loot.gd:650
+#: scenes/combat/loot.gd:655
 msgid "회복"
 msgstr ""
 
-#: scenes/combat/loot.gd:652
+#: scenes/combat/loot.gd:657
 msgid "발수 상한"
 msgstr ""
 
-#: scenes/combat/loot.gd:678
-#: scenes/combat/loot.gd:681
+#: scenes/combat/loot.gd:683
+#: scenes/combat/loot.gd:686
 #: scenes/combat/selection.gd:722
 #: scenes/combat/selection.gd:771
 #: scenes/combat/turn_hud.gd:1452
@@ -1892,7 +1892,7 @@ msgid " · 기존 장비는 가방으로"
 msgstr ""
 
 #: scenes/combat/presentation.gd:370
-#: scenes/combat/status_clock.gd:729
+#: scenes/combat/status_clock.gd:732
 msgid "팔랑크스 AC +%d"
 msgstr ""
 
@@ -1989,7 +1989,7 @@ msgstr ""
 
 #: scenes/combat/props.gd:376
 #: scenes/combat/status_clock.gd:374
-#: scenes/combat/status_clock.gd:641
+#: scenes/combat/status_clock.gd:644
 msgid "기절"
 msgstr ""
 
@@ -2410,7 +2410,7 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd:174
 #: scenes/combat/status_clock.gd:397
-#: scenes/combat/status_clock.gd:601
+#: scenes/combat/status_clock.gd:604
 msgid "독"
 msgstr ""
 
@@ -2475,68 +2475,68 @@ msgid "%s 성스러운 장막: %s [%d] · 방어막 %d, %d턴"
 msgstr ""
 
 #: scenes/combat/status_clock.gd:491
-#: scenes/combat/status_clock.gd:504
-#: scenes/combat/status_clock.gd:701
+#: scenes/combat/status_clock.gd:507
+#: scenes/combat/status_clock.gd:704
 msgid "방어막 %d"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:503
+#: scenes/combat/status_clock.gd:504
 msgid "흑요석 로브: 방어막 d%d [%d] → +%d"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:522
+#: scenes/combat/status_clock.gd:525
 msgid "명중 +%d"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:523
+#: scenes/combat/status_clock.gd:526
 msgid "%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:530
+#: scenes/combat/status_clock.gd:533
 msgid "%s: 산만함 %d턴"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:551
+#: scenes/combat/status_clock.gd:554
 msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:591
+#: scenes/combat/status_clock.gd:594
 msgid "화상 %d중첩 (최대 %d턴)"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:593
+#: scenes/combat/status_clock.gd:596
 msgid "화상 %d중첩"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:599
+#: scenes/combat/status_clock.gd:602
 msgid ""
 "내 턴 시작마다 중첩당 1d4 피해.\n"
 "물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:604
+#: scenes/combat/status_clock.gd:607
 msgid "기간 없음"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:605
+#: scenes/combat/status_clock.gd:608
 msgid "독 %d중첩 (기간 없음)"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:607
+#: scenes/combat/status_clock.gd:610
 msgid "독 %d중첩 (최대 %d턴)"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:612
+#: scenes/combat/status_clock.gd:615
 msgid ""
 "내 턴 시작마다 중첩당 피해 %d.\n"
 "턴 시작 건강 내성(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:622
+#: scenes/combat/status_clock.gd:625
 msgid "집중 %d턴"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:623
+#: scenes/combat/status_clock.gd:626
 msgid ""
 "집중 %d턴\n"
 "행동·보조 행동·반응을 쓸 수 없습니다.\n"
@@ -2544,14 +2544,14 @@ msgid ""
 "피해를 받아도 풀리지 않습니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:629
+#: scenes/combat/status_clock.gd:632
 msgid ""
 "개미지옥\n"
 "명중굴림 불리.\n"
 "두더지 발: 이동 제약은 받지 않습니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:630
+#: scenes/combat/status_clock.gd:633
 msgid ""
 "개미지옥\n"
 "명중굴림 불리.\n"
@@ -2559,89 +2559,89 @@ msgid ""
 "떠나려면 힘 내성(DC %d), 실패하면 그 턴 이동력을 모두 잃습니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:636
+#: scenes/combat/status_clock.gd:639
 msgid ""
 "돌갑옷\n"
 "AC +%d.\n"
 "이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:642
+#: scenes/combat/status_clock.gd:645
 msgid ""
 "기절\n"
 "행동·이동·반응을 쓸 수 없고 나를 겨눈 공격이 유리합니다.\n"
 "시전자의 다음 턴 시작에 풀립니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:649
+#: scenes/combat/status_clock.gd:652
 msgid ""
 "넘어짐\n"
 "행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n"
 "이동력 %d로 일어서거나 다음 내 턴 시작에 풀립니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:655
+#: scenes/combat/status_clock.gd:658
 msgid ""
 "은신\n"
 "적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n"
 "피해를 주는 공격을 쓰거나 다음 내 턴 시작에 풀립니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:666
+#: scenes/combat/status_clock.gd:669
 msgid ""
 "과부하\n"
 "턴마다 행동 2.\n"
 "턴 시작에 자기 피해 %d."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:670
+#: scenes/combat/status_clock.gd:673
 msgid "기절 면역"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:671
+#: scenes/combat/status_clock.gd:674
 msgid ""
 "기절 면역\n"
 "기절 상태에 걸리지 않습니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:675
+#: scenes/combat/status_clock.gd:678
 msgid "만능팔 대기"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:676
+#: scenes/combat/status_clock.gd:679
 msgid ""
 "만능팔 대기\n"
 "대기 중이라 만능팔을 쓸 수 없습니다.\n"
 "다음 내 턴 시작마다 대기가 줄어듭니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:681
+#: scenes/combat/status_clock.gd:684
 msgid ""
 "애기살 %d발\n"
 "기본 공격마다 1발을 쓰고 피해 주사위를 2번 굴려 높은 값을 씁니다.\n"
 "전투가 끝나면 사라집니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:685
+#: scenes/combat/status_clock.gd:688
 msgid "기회 공격 면제"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:686
+#: scenes/combat/status_clock.gd:689
 msgid ""
 "기회 공격 면제\n"
 "이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n"
 "이번 턴 묶음이 끝나면 풀립니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:691
+#: scenes/combat/status_clock.gd:694
 msgid "방어막 %d (%d턴 · 피격 소멸)"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:693
+#: scenes/combat/status_clock.gd:696
 msgid "방어막 %d (%d턴)"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:696
+#: scenes/combat/status_clock.gd:699
 msgid ""
 "방어막 %d (%d턴)\n"
 "HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
@@ -2649,51 +2649,51 @@ msgid ""
 "%d턴이 지나면 사라집니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:698
+#: scenes/combat/status_clock.gd:701
 msgid ""
 "방어막 %d (%d턴)\n"
 "HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
 "피해를 모두 흡수하거나 %d턴이 지나면 사라집니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:702
+#: scenes/combat/status_clock.gd:705
 msgid ""
 "방어막 %d\n"
 "HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
 "피해를 모두 흡수하거나 전투가 끝나면 사라집니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:712
+#: scenes/combat/status_clock.gd:715
 msgid "전투의 함성 명중 +%d (%d턴)"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:713
+#: scenes/combat/status_clock.gd:716
 msgid ""
 "전투의 함성 명중 +%d (%d턴)\n"
 "모든 명중굴림에 +%d를 더합니다.\n"
 "%d턴이 지나면 사라집니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:719
+#: scenes/combat/status_clock.gd:722
 msgid "산만함 %d턴"
 msgstr ""
 
-#: scenes/combat/status_clock.gd:720
+#: scenes/combat/status_clock.gd:723
 msgid ""
 "산만함 %d턴\n"
 "내성굴림·명중굴림 불리.\n"
 "시전자 턴 시작마다 1턴 줄어듭니다."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:724
+#: scenes/combat/status_clock.gd:727
 msgid "인접한 아군이 있어 AC +%d. 중첩 없음."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:726
+#: scenes/combat/status_clock.gd:729
 msgid "인접한 전사 효과로 AC +%d. 중첩 없음."
 msgstr ""
 
-#: scenes/combat/status_clock.gd:730
+#: scenes/combat/status_clock.gd:733
 msgid ""
 "팔랑크스 AC +%d\n"
 "%s\n"
