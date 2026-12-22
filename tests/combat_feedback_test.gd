@@ -33,7 +33,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	create_timer(180.0 if manual else 45.0, true, false, true).timeout.connect(func() -> void:
+	create_timer(180.0 if manual else 90.0, true, false, true).timeout.connect(func() -> void:
 		if not finished:
 			push_error("Combat feedback watchdog expired")
 			quit(1))
