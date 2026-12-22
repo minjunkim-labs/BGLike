@@ -20,7 +20,7 @@ SECTION = re.compile(r"^\[.*?(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
 NODE = re.compile(r'\[node name="(?P<name>[^"]+)"(?:[^\]\n]* parent="(?P<parent>[^"]*)")?')
 PROPERTY = re.compile(r'^\w+ = ("(?:[^"\\]|\\.)*")', re.MULTILINE | re.DOTALL)
 # GDScript's % fills these in order, so a translation must keep the same ones in the same order.
-PLACEHOLDER = re.compile(r"%[-+ 0]*\d*(?:\.\d+)?[a-zA-Z%]")
+PLACEHOLDER = re.compile(r"%[-+0]*\d*(?:\.\d+)?[a-zA-Z%]")
 # The language row names each language in its own words, so its label keeps Hangul in every language.
 KEEPS_HANGUL = {"언어 (Language)"}
 # Messages for developers only; they never reach the screen.
@@ -157,7 +157,10 @@ def translation_problems(root, settings):
         if set(found) != pot:
             problems.append(f"{name}: 항목이 locale/messages.pot과 다름")
         offered = bool(registered) and f'"res://{name}"' in registered[1]
-        for (_, msgid, _), texts in found.items():
+        plural_forms = re.search(r"nplurals=(\d+)", path.read_text(encoding="utf-8"))
+        for (_, msgid, plural), texts in found.items():
+            if plural is not None and plural_forms and len(texts) != int(plural_forms[1]):
+                problems.append(f"{name}: 복수형 개수가 nplurals와 다름: {msgid}")
             for text in texts:
                 if not text:
                     if offered:
