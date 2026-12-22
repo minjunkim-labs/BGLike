@@ -147,9 +147,9 @@ func _test_format_state() -> void:
 	_check(state.units[1].armor.stats == {"defense_bonus": 1, "max_hit_points": 3}, "방어 장비는 방어 가산으로 저장")
 	for index: int in range(actions.units.size()):
 		var unit: CombatUnit = actions.units[index]
-		_check(state.units[index].initiative_roll == unit.get_initiative()
+		_check(state.units[index].initiative_roll == unit.initiative_roll
 			and unit.initiative_roll >= 1 and unit.initiative_roll <= unit.get_ability_sides(CombatUnit.Ability.AGILITY),
-			"민첩 주사위의 원본 결과를 저장: %d" % index)
+			"주사위 레벨과 장비의 민첩 가감을 더하기 전 눈을 저장: %d" % index)
 	var restored: Node2D = _battle(-1)
 	_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
 		"형식 3의 DC·장비·이니셔티브를 포함한 상태 왕복")
@@ -235,6 +235,9 @@ func _test_party_level_state() -> void:
 		and restored_party.all(func(unit: CombatUnit) -> bool: return unit.dice_level == 1)
 		and restored_party[0].hit_points == 9 and restored_party[0].get_max_hit_points() == 17,
 		"복원은 모든 아군에 레벨 1을 맞추고 저장한 HP를 그대로 둠(다시 늘리지 않음)")
+	_check(state.units[0].initiative_roll == party[0].initiative_roll
+		and restored_party[0].get_initiative() == party[0].initiative_roll + 1,
+		"민첩 가감이 없는 전사는 저장한 눈에 주사위 레벨 1을 한 번만 더한다")
 	var lower: Dictionary = state.duplicate(true)
 	lower.level = 0
 	lower.units[0].hit_points = 4

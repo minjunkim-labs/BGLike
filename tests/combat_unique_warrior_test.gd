@@ -541,7 +541,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	warrior.dice_level = 3
 	var honor: Dictionary = _make_honor(f.loot, 2, 3, 8)
 	warrior.weapon = honor
-	warrior.armor = f.loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4})
+	warrior.armor = f.loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4, "health_modifier": 2})
 	# 레벨 3 전사 최대 HP = (12/2)*(3+1)+5 + 방어구 4 = 33
 	var max_hp: int = warrior.get_max_hit_points()
 	_check(max_hp == 33, "9번: 레벨 3 + 방어구 최대 HP 33")
@@ -550,7 +550,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	f.actions.dice = _dice([15, 2, 15, 2, 5], [20, 20, 20, 20, 8])
 	_check(await f.actions.cross_slash(warrior, f.units[2]), "9번: 레벨·보너스 보유 상태에서 십자 베기")
 	_check(warrior.hit_points == 15,
-		"9번: 회복은 주사위 눈(5)만 사용(레벨 3·피해 보정 3 미가산, 10→15)")
+		"9번: 회복은 주사위 눈(5)만 사용(레벨 3·장비 건강 가감 2·피해 보정 3 제외, 10→15)")
 	_check(f.logs.any(func(line: String) -> bool: return "명예 회복: 회복 d8 [5] → HP +5" in line),
 		"9번: 로그에 '명예 회복: 회복 d8 [5] → HP +5' 기록")
 
@@ -875,7 +875,12 @@ func _test_14_bracken_dc_calculation() -> void:
 	_check(f.logs.any(func(line: String) -> bool: return "힘 내성 DC 10" in line),
 		"14번: 시전 로그에 '힘 내성 DC 10' 표시")
 
+	warrior.dice_level = 2
+	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 12,
+		"14번: 지능 표준값 3 + 주사위 레벨 2 + 장비 지능 가감 4 + 명중 가산 3 = DC 12")
+
 	# 음수 지능 가감 하한 1 확인
+	warrior.dice_level = 0
 	warrior.weapon = {}
 	warrior.armor = {"stats": {"intelligence_modifier": -5}}
 	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 1,

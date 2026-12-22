@@ -189,9 +189,9 @@ func _test_damage_formula() -> void:
 		var target: CombatUnit = f.units[2]
 		mage.dice_level = case[1]
 		f.actions.dice = _dice([15, case[0]], [20, 20])
-		_check(await f.actions.keystone(mage, target.cell), "눈 %d 레벨 %d 쐐기돌 실행" % [case[0], case[1]])
+		_check(await f.actions.keystone(mage, target.cell), "면 번호 %d 레벨 %d 쐐기돌 실행" % [case[0], case[1]])
 		_check(target.hit_points == target.get_max_hit_points() - case[2] and f.actions.last_damage == case[2],
-			"눈 %d 레벨 %d 피해 %d: %d" % [case[0], case[1], case[2], f.actions.last_damage])
+			"면 번호 %d 레벨 %d 피해 %d: %d" % [case[0], case[1], case[2], f.actions.last_damage])
 		_check(mage.action_left == 0, "쐐기돌은 행동 1을 씀")
 	var logged: Fixture = _fixture()
 	logged.actions.dice = _dice([15, 7], [20, 20])
@@ -199,10 +199,12 @@ func _test_damage_formula() -> void:
 	_check(logged.logs.any(func(line: String) -> bool: return "(쐐기돌 ÷2 올림): 지능 d20 [7] → 4 +0 = 4" in line),
 		"피해식을 로그에 기록")
 	var armed: Fixture = _fixture()
-	armed.units[0].weapon = {"stats": {"damage_bonus": 2}}
-	armed.actions.dice = _dice([15, 7], [20, 20])
+	armed.units[0].dice_level = 2
+	armed.units[0].weapon = {"stats": {"intelligence_modifier": 3, "damage_bonus": 2}}
+	armed.actions.dice = _dice([15, 8], [20, 20])
 	await armed.actions.keystone(armed.units[0], armed.units[2].cell)
-	_check(armed.actions.last_damage == 6, "기타 가산치는 ÷2 올림 뒤에 더함: %d" % armed.actions.last_damage)
+	_check(armed.actions.last_damage_rolls == [13] and armed.actions.last_damage == 9,
+		"지능 눈 8 + 주사위 레벨 2 + 장비 지능 가감 3 = 13을 절반으로 올린 뒤 피해 보정 +2를 더함: %d" % armed.actions.last_damage)
 	var miss: Fixture = _fixture()
 	miss.actions.dice = _dice([2], [20])
 	await miss.actions.keystone(miss.units[0], miss.units[2].cell)
