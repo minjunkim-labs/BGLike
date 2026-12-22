@@ -327,7 +327,9 @@
 
 ![상태 아이콘 1280×720 화면 밖 캡처: 아군 궁수의 방어막·전투의 함성, 은신한 전사의 기절·넘어짐·화상2·+1과 +1 호버 설명, 거미의 산만함](../images/status_icons_capture_1280x720.png)
 
-자동 검사: `tests/combat_actions_test.gd`가 기절·넘어짐·화상·은신에서 `[기절, 넘어짐, 화상]`과 `+1`(은신), 칸별 호버 대상을 확인한다. `tests/combat_hud_test.gd`가 아이콘 위 호버 설명이 뜨고 벗어나면 사라지는지, `tests/combat_feedback_test.gd`가 피해 팝업이 상태 아이콘을 가리지 않는지 확인한다.
+![개미지옥 칸에 선 전사에 마우스를 올린 1280×720 화면 일부. 왼쪽 열에 명중 불리, 이동력 절반, 탈출 판정 안내가 뜬다](../images/antlion_hover_949.png)
+
+자동 검사: `tests/combat_actions_test.gd`가 기절·넘어짐·화상·은신에서 `[기절, 넘어짐, 화상]`과 `+1`(은신), 칸별 호버 대상을 확인한다. `tests/combat_hud_test.gd`가 아이콘 위 호버 설명이 뜨고 벗어나면 사라지는지, `tests/combat_feedback_test.gd`가 피해 팝업이 상태 아이콘을 가리지 않는지 확인한다. 개미지옥 호버 안내가 뜨고 장판이 사라지면 없어지는지도 `tests/combat_hud_test.gd`가 확인한다.
 
 ### 카메라 (#516 결정 반영)
 
