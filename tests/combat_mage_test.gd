@@ -324,6 +324,11 @@ func _test_default_click_limits() -> void:
 	_check(far in selection.build_preview(mage, f.actions, f.units).previewed_units, "도착 칸에서 닿게 되는 적을 강조")
 	selection.choose_move(mage, f.actions, Vector2i(3, 5))
 	_check(far not in selection.build_preview(mage, f.actions, f.units).previewed_units, "도착 칸에서도 닿지 않는 적은 강조하지 않음")
+	mage.concentration_turns = 1
+	selection.choose_move(mage, f.actions, Vector2i(4, 4))
+	_check(far in selection.build_preview(mage, f.actions, f.units).previewed_units, "집중 중에도 이동하면 집중이 끝나므로 닿게 되는 적을 강조")
+	mage.action_left = 0
+	_check(far not in selection.build_preview(mage, f.actions, f.units).previewed_units, "행동이 없으면 이동 뒤에도 강조하지 않음")
 
 
 func _test_default_click_props() -> void:

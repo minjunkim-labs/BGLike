@@ -436,8 +436,9 @@ static func movement_cost(action: String) -> int:
 
 ## 직업·횟수·턴 자원·고정 추가 비용·쉬는 턴 가운데 처음으로 모자란 것. 모두 갖췄으면 NONE이다.
 ## check_ownership이 false면 직업 소속은 보지 않고 비용·횟수·쉬는 턴만 본다(AI가 직접 시전하는 독안개 등).
-static func shortfall(actor: CombatUnit, action: String, check_ownership: bool = true) -> Shortfall:
-	if actor.concentration_turns > 0:
+## after_move가 true면 이동한 뒤를 본다. 이동하면 집중이 끝나므로 집중은 막지 않는다.
+static func shortfall(actor: CombatUnit, action: String, check_ownership: bool = true, after_move: bool = false) -> Shortfall:
+	if actor.concentration_turns > 0 and not after_move:
 		return Shortfall.CONCENTRATING
 	if uses_left(actor, action) == 0:
 		return Shortfall.USES
@@ -454,8 +455,8 @@ static func shortfall(actor: CombatUnit, action: String, check_ownership: bool =
 
 
 ## 비용 쪽으로 지금 쓸 수 있는지. 대상과 조준은 CombatActions가 따로 본다.
-static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = true) -> bool:
-	return shortfall(actor, action, check_ownership) == Shortfall.NONE
+static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = true, after_move: bool = false) -> bool:
+	return shortfall(actor, action, check_ownership, after_move) == Shortfall.NONE
 
 
 ## 동작의 비용을 낸다: 묶음의 턴 자원, 함께 쓰는 보조 행동·고정 이동력, 횟수(물약은 아이템), 쉬는 턴. 점프의 이동력은 부른 쪽이 낸다.
