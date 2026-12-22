@@ -95,8 +95,8 @@ func _test_43_48_requirements_and_drops() -> void:
 				and loot.equip_requirement_blocker(other, item) == "착용 조건: 지능 d20 · 건강 d6", "다른 직업은 이유와 함께 거부: " + id)
 	_check(loot.range_type_of("groundwater_guide") == "ranged"
 		and loot.definition("groundwater_guide")["stats"].keys() == ["attack_bonus"], "지하수의 인도자는 원거리이고 피해 보정이 없다")
-	_check("마법 슬롯이 막당 4칸이 된다" in loot.describe(_staff(loot))
-		and "전투가 시작될 때 지능 주사위를 한 번 굴려 눈만큼 방어막을 얻는다" in loot.describe(_robe(loot)), "효과 설명 문장")
+	_check("마법 슬롯이 막마다 4칸으로 늘어납니다." in loot.describe(_staff(loot))
+		and "전투가 시작될 때 지능 주사위를 한 번 굴려 나온 눈만큼 방어막을 얻습니다." in loot.describe(_robe(loot)), "효과 설명 문장")
 	var expected: Array = [
 		[[warrior, archer] as Array[CombatUnit], 7, []],
 		[[warrior, mage] as Array[CombatUnit], 6, ["groundwater_guide", "obsidian_robe"]],

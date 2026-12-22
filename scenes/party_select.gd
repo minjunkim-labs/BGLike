@@ -248,8 +248,8 @@ func _on_card_toggled(pressed: bool, card: Button) -> void:
 func _update(over: bool) -> void:
 	for card: Button in cards:
 		_apply_card_style(card, card.button_pressed)
-	hint.text = (tr("이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요.") if over
-		else tr("함께할 캐릭터 2명을 고르세요."))
+	hint.text = (tr("이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다.") if over
+		else tr("함께할 캐릭터 2명을 고릅니다."))
 	start_button.disabled = selected().size() != CombatUnitDefinitions.PARTY_SIZE
 
 
