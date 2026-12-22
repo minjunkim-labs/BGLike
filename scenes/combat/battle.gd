@@ -79,6 +79,7 @@ var sounds: CombatSounds
 var presentation: CombatPresentation
 @onready var map: CombatMap = $Map
 @onready var camera: CombatCamera = $Camera
+@onready var backdrop: CombatBackdrop = $Backdrop
 @onready var hud: CombatTurnHud = $UI/TurnHud
 @onready var pause_menu: PauseMenu = $Pause/PauseMenu
 @onready var dice_view: CombatDiceRollView = $UI/DiceRollView
@@ -270,6 +271,7 @@ func start_battle() -> void:
 	get_viewport().gui_release_focus()
 	sounds.start_ambient(actions.grid)
 	presentation.on_turn_started(turns.current_unit)
+	actions.apply_battle_start_effects()
 	_update_turn_ui()
 
 
@@ -296,6 +298,7 @@ func _build_stage() -> CombatStage:
 	actions.grid.scenery_kinds = stage.scenery_cell_kinds()
 	actions.grid.water_cells = stage.water_cells.duplicate()
 	map.build_grid(actions.grid, stage.tile_set, stage, progress.act_number())
+	backdrop.build(map, map_size, progress.act_number())
 	var enemies: Node = stage.enemies.instantiate()
 	$Units.add_child(enemies)
 	for child: Node in enemies.get_children():

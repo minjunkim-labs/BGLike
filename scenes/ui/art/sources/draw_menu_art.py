@@ -37,10 +37,11 @@ CELL = 3
 GLYPH_COLS, GLYPH_ROWS = 5, 7
 GAP_CELLS = 1
 ORIGIN = (1, 1)
-LOGO_FACE = rgb("#EBBA84")
-LOGO_BRIGHT = rgb("#F5EBDB")
-LOGO_OUTLINE = rgb("#18292D")
-LOGO_SHADOW = rgb("#0B1215")
+# One color per glyph cell row, from ivory to fire gold to bronze.
+LOGO_ROWS = [rgb(c) for c in ("#F2E9D8", "#FFE59A", "#FFE59A", "#E5A952", "#E5A952", "#B07848", "#A06A30")]
+LOGO_BRIGHT = rgb("#F2E9D8")
+LOGO_OUTLINE = rgb("#090B0E")
+LOGO_SHADOW = rgb("#4A2E26")
 GLYPHS = {
     "B": ["XXXX.", "X...X", "X...X", "XXXX.", "X...X", "X...X", "XXXX."],
     "G": [".XXX.", "X...X", "X....", "X.XXX", "X...X", "X...X", ".XXX."],
@@ -106,7 +107,7 @@ def logo_pixels():
         row = []
         for x in range(width):
             if face[y][x]:
-                row.append(LOGO_FACE if around(y - 1, x) else LOGO_BRIGHT)
+                row.append(LOGO_ROWS[(y - ORIGIN[1]) // CELL] if around(y - 1, x) else LOGO_BRIGHT)
             elif outline[y][x]:
                 row.append(LOGO_OUTLINE)
             elif y > 0 and x > 0 and silhouette[y - 1][x - 1]:

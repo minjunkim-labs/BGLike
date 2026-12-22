@@ -169,7 +169,7 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 
 | 항목 | 확정값 |
 |---|---|
-| 종류와 이름 | 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병) + 전사 유니크 3종(놀부네 곳간, 명예 회복, 고사리 갑주, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)) + 궁수 유니크 3종(바람 활, 오죽 통아 각궁, 유유자적, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) + 공용 유니크 1종(아홉 번째 목숨, [#848](https://github.com/minjunkim-labs/BGLike/issues/848)) |
+| 종류와 이름 | 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병) + 전사 유니크 3종(놀부네 곳간, 명예 회복, 고사리 갑주, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)) + 궁수 유니크 3종(바람 활, 오죽 통아 각궁, 유유자적, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) + 마법사 유니크 2종(지하수의 인도자, 흑요석 로브, [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)) + 공용 유니크 1종(아홉 번째 목숨, [#848](https://github.com/minjunkim-labs/BGLike/issues/848)) |
 | 무기 명중 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~6 (2026-12-01 개정, 일반·유니크 무기 공통, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 반영) |
 | 무기 피해 | 1막 +1~3, 2막 +4~6, 3막 +7~9 (2026-12-01 개정, 일반·유니크 무기 공통, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 반영) |
 | 방어구 방어 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~7 |
@@ -193,7 +193,7 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 1. `items`에 아이템 종류를 넣는다. `id`는 식별자, `name`은 표시 이름이다.
 2. `kind`를 `weapon`, `armor`, `potion` 중 하나로 넣는다.
 3. `weight`에 양의 정수 추첨 비중을 넣는다. 일반 무기(`unique`가 아닌 무기)의 `weight`는 모두 같아야 하고, 그 값이 무기 카테고리 비중이다. 유니크의 `weight`는 추첨에 쓰지 않는다. `stats`의 각 수치는 `[[1막 최소, 최대], [2막 최소, 최대], [3막 최소, 최대]]`다. 물약과 수치가 없는 공용 방어구(아홉 번째 목숨)의 `stats`는 비운다. 유니크·착용 조건·무기 특성 아이템은 선택 필드로 `unique`, `effect_id`, `effect_description`, `equip_requirements`(`{"능력치": 면 수}`), `choice_stats`(막별 후보 배열 3개), `granted_action`, `range_type`(`melee`·`ranged`, 무기 전용), `attack_range_bonus`, `direct_fire`, `used_icon`을 쓸 수 있다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#848](https://github.com/minjunkim-labs/BGLike/issues/848)).
-4. `icon`에 `scenes/combat/art/icons/items/`의 파일 이름(확장자 제외)을 넣는다. 일반 무기는 근접 `철검`(`trial_weapon`)에 `sword`, 원거리 `단궁`(`shortbow`)에 `bow`를 직접 지정해 `unit_icons`를 쓰지 않는다(선택 필드 `unit_icons` 재정의 기능은 유지). 파일이 없으면 디버그 실행의 데이터 검증에서 거부한다. [아이콘 규격](../pixel-art.md#아이템-아이콘)을 따른다. 유니크 7종은 아이템 id와 같은 이름의 전용 아이콘을 쓰고, 아홉 번째 목숨의 `used_icon`은 `ninth_life_used`다([#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)).
+4. `icon`에 `scenes/combat/art/icons/items/`의 파일 이름(확장자 제외)을 넣는다. 일반 무기는 근접 `철검`(`trial_weapon`)에 `sword`, 원거리 `단궁`(`shortbow`)에 `bow`를 직접 지정해 `unit_icons`를 쓰지 않는다(선택 필드 `unit_icons` 재정의 기능은 유지). 파일이 없으면 디버그 실행의 데이터 검증에서 거부한다. [아이콘 규격](../pixel-art.md#아이템-아이콘)을 따른다. 유니크 9종은 아이템 id와 같은 이름의 전용 아이콘을 쓰고, 아홉 번째 목숨의 `used_icon`은 `ninth_life_used`다([#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 마법사 몫 2종은 [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)).
 5. `extra_drop_chance`와 `unique_drop_chance`에 0~1 확률을 넣는다(`unique_drop_chance`를 생략하면 0이다). `potion_limit`과 `bag_limit`에 양의 정수 한도를 넣는다.
 6. 메인 장면을 다시 실행한다. 변경한 값은 새 실행에서 읽는다.
 

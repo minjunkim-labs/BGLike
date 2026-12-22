@@ -974,10 +974,11 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 		func(action: String) -> bool: return CombatActionRules.belongs_to(shown, action))
 	if not spell_slot_label.visible:
 		return
-	var left: int = clampi(shown.spell_slots, 0, CombatActionRules.SPELL_SLOTS)
-	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(CombatActionRules.SPELL_SLOTS - left)
+	var slots: int = CombatActionRules.max_spell_slots(shown)
+	var left: int = clampi(shown.spell_slots, 0, slots)
+	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
-		left, CombatActionRules.SPELL_SLOTS]
+		left, slots]
 
 
 func refresh_actions(actions: CombatActions, selected: String, last_ally: CombatUnit) -> void:

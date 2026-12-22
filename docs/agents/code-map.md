@@ -7,7 +7,7 @@
 | 경로 | 클래스 | 맡은 일 |
 | --- | --- | --- |
 | `scenes/title.gd` | `TitleScreen` | 타이틀 화면, 새 게임·이어하기·테스트 진입 |
-| `scenes/title_backdrop.gd` | `TitleBackdrop` | 타이틀 1-1 배경 조합 |
+| `scenes/title_backdrop.gd` | `TitleBackdrop` | 타이틀 모닥불 장면 조합과 움직임 |
 | `scenes/party_select.gd` | `PartySelect` | 새 게임 캐릭터 2명 선택 화면(직업 3명 이상일 때만, #704) |
 | `scenes/pause_menu.gd` | `PauseMenu` | 전투·정비 중 Esc·Start 일시정지 메뉴 |
 | `scenes/settings.gd` | `SettingsScreen` | 음량·창 모드·화면 맞춤 설정 UI |
@@ -23,6 +23,7 @@
 | `scenes/combat/turns.gd` | `CombatTurns` | 라운드 이니셔티브·턴 묶음 |
 | `scenes/combat/grid.gd` | `CombatGrid` | 사각 높이 격자·경로 탐색·사거리·이동 비용 |
 | `scenes/combat/map.gd` | `CombatMap` | 바닥 높이 타일·마름모 좌표 변환 |
+| `scenes/combat/backdrop.gd` | `CombatBackdrop` | 맵 바깥 풍경 그림(판정 없음) |
 | `scenes/combat/cover.gd` | `CombatCover` | 3차원 중심 선분 전엄폐 판정 |
 | `scenes/combat/checks.gd` | `CombatChecks` | 명중·내성·유리/불리·절대면 판정 |
 | `scenes/combat/dice.gd` | `CombatDice` | 주사위 RNG seam |
@@ -43,7 +44,7 @@
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
 | `scenes/combat/turn_order_scroll.gd` | (컨테이너) | 턴 순서 스크롤 영역 입력 필터 |
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명 |
-| `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀 카메라 |
+| `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀·행동 유닛 따라가기 카메라 |
 | `scenes/combat/unit.gd` | `CombatUnit` | 유닛 종류·능력치·자원·상태·도트 애니메이션 |
 | `scenes/combat/unit_definitions.gd` | `CombatUnitDefinitions` | 아군 직업·몬스터 고정 수치·동작 |
 | `scenes/combat/enemy_ai.gd` | `CombatEnemyAi` | 적 행동 우선순위·전술 선택 |
@@ -57,7 +58,7 @@
 
 | 영역 | 스크립트 |
 | --- | --- |
-| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
+| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
 | 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `save_test.gd`, `continue_test.gd` |
