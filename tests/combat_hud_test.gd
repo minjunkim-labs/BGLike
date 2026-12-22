@@ -694,7 +694,20 @@ func _test_threat_behind_height() -> void:
 			and map._threat_gaps[0].position == map.map_to_local(Vector2i(0, 2)) and map._threat_gaps[0].ledge == 1
 			and map._threat_gaps[0].border == 0 and is_zero_approx(map._threat_gaps[0].color.a),
 			"앞을 막은 %d단 높은 땅의 모서리에 선" % drop)
+		map.show_threat([Vector2i(0, 1), Vector2i(0, 2)])
+		_check(map._threat_gaps.is_empty() and map._threat_overlays[1].ledge == 0, "높은 땅이 범위에 들면 옮긴 선은 지워짐")
 		map.free()
+	# 동쪽을 막은 높은 땅은 그 땅의 서쪽 모서리에 긋는다.
+	var side_grid: CombatGrid = CombatGrid.new()
+	side_grid.map_size = Vector2i(2, 1)
+	side_grid.heights = {Vector2i(1, 0): 1}
+	var side_map: CombatMap = CombatMap.new()
+	root.add_child(side_map)
+	side_map.build_grid(side_grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	side_map.show_threat([Vector2i(0, 0)])
+	_check((side_map._threat_overlays[0].border & 2) == 0 and side_map._threat_gaps.size() == 1 and side_map._threat_gaps[0].ledge == 8,
+		"동쪽을 막은 높은 땅의 서쪽 모서리에 선")
+	side_map.free()
 
 
 func _test_threat_overlay() -> void:
