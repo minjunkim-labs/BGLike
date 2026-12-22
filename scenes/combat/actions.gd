@@ -689,13 +689,13 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	# 반사신경으로 회피한 점프는 취소된다. 보조 행동은 쓰고 점프의 이동력은 쓰지 않는다(회피의 이동력 1만 쓴 상태).
 	if _dodged(actor, origin):
 		CombatActionRules.pay(actor, "jump")
-		logged.emit(tr("%s 점프: 회피로 취소, 보조 행동1 소비") % actor.get_display_name())
+		logged.emit(tr("%s 점프: 회피로 취소, 보조 행동 1 소비") % actor.get_display_name())
 		_finish()
 		return true
 	# 괴력의 사내로 멈춘 점프는 비용을 돌려주지 않고 출발 칸에 남는다 (전사 문서).
 	if actor.movement_left == 0:
 		CombatActionRules.pay(actor, "jump")
-		logged.emit(tr("%s 점프: 이동 정지, 보조 행동1 소비") % actor.get_display_name())
+		logged.emit(tr("%s 점프: 이동 정지, 보조 행동 1 소비") % actor.get_display_name())
 		_finish()
 		return true
 	actor.spend_movement(cells[destination])
@@ -705,7 +705,7 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		if jump_animation.is_valid():
 			await jump_animation.call(actor, destination)
 		resolution.land(actor, destination)
-	logged.emit(tr("%s 점프: 이동 %d, 보조 행동1 · 남은 이동 %d") % [
+	logged.emit(tr("%s 점프: 이동 %d, 보조 행동 1 · 남은 이동 %d") % [
 		actor.get_display_name(), cells[destination], actor.movement_left])
 	_finish()
 	return true
@@ -2126,7 +2126,7 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 ## 괴력의 사내: 전사의 기회 공격이 명중하면 actor의 이동력을 즉시 0으로 만든다. 묶음 확정의 자원 회복으로 돌아온다.
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
-	var prompt: String = tr("%s 벗어납니다. 기회 공격할까요? (명중률 %.1f%%)") % [
+	var prompt: String = tr("%s 벗어납니다. 기회 공격하시겠습니까? (명중률 %.1f%%)") % [
 		CombatUnit.with_subject_particle(actor.get_display_name()), grid.attack_preview(reactor, actor).chance * 100.0]
 	if brawn:
 		prompt += "\n" + tr("명중하면 이동을 멈춥니다.")
@@ -2150,7 +2150,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_adjacent(reactor.cell, attacker.cell)):
 		return
-	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s)") % [
+	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격하시겠습니까? (반드시 명중, 피해 %s)") % [
 		attacker.get_display_name(), CombatActionRules.counter_damage_text(reactor)]
 	if not await _ask_reaction(reactor, "counter", prompt):
 		return
@@ -2195,7 +2195,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	var cells: Array[Vector2i] = reflex_cells(target)
 	if cells.is_empty() or target.is_ally == attacker.is_ally:
 		return false
-	var prompt: String = tr("%s의 공격이 명중했습니다. 피할까요? (이동력 1 사용)") % attacker.get_display_name()
+	var prompt: String = tr("%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 사용)") % attacker.get_display_name()
 	if not await _ask_reaction(target, "reflex", prompt, cells):
 		return false
 	var cell: Vector2i = _reflex_cell

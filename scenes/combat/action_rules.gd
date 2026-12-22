@@ -138,13 +138,13 @@ static func overload_text(unit: CombatUnit) -> String:
 const GOOD_COLOR: Color = Color("70c76d")
 const BAD_COLOR: Color = Color("ff8a80")
 # 앞 글자가 수치 가감일 때만 칠한다. +0은 가감이 아니라 칠하지 않는다.
-# `명중`·`공격`은 화면 언어의 말로 찾는다.
+# `명중`·`공격`은 화면 언어의 말로 찾는다. 영어는 문장 안에서 소문자로 쓰므로 대소문자를 가리지 않는다.
 static var _good: LocalizedValue = LocalizedValue.new(_modifier_regex.bind("\\+(?!0(?!\\d))\\d+"))
 static var _bad: LocalizedValue = LocalizedValue.new(_modifier_regex.bind("-\\d+"))
 
 
 static func _modifier_regex(number: String) -> RegEx:
-	return RegEx.create_from_string("(d\\d+ ?|AC |%s |%s )(%s)" % [
+	return RegEx.create_from_string("(?i)(d\\d+ ?|AC |%s |%s )(%s)" % [
 		TranslationServer.tr("명중"), TranslationServer.tr("공격"), number])
 
 

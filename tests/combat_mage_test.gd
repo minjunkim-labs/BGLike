@@ -670,7 +670,7 @@ func _test_antlion_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "antlion")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("개미지옥" in idle and "마법 슬롯1" in idle, "고르기 전에는 사용법: " + idle)
+	_check("개미지옥" in idle and "마법 슬롯 1" in idle, "고르기 전에는 사용법: " + idle)
 	selection.choose_aim(mage, f.actions, Vector2i(4, 5))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
 	_check("3×3에 시전자 칸이 들어가 지정할 수 없음" in blocked, "시전자 칸이 드는 칸은 이유를 보임: " + blocked)
@@ -968,7 +968,7 @@ func _test_stone_armor_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "stone_armor")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("돌갑옷 · 보조 행동1" in idle, "고르기 전에는 사용법: " + idle)
+	_check("돌갑옷 · 보조 행동 1" in idle, "고르기 전에는 사용법: " + idle)
 	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty(), "첫 클릭은 미리보기")
 	var preview: String = selection.build_preview(mage, f.actions, f.units).target_note
 	var ac: int = f.actions.grid.armor_class(f.units[1])
@@ -1089,7 +1089,7 @@ func _test_fissure_preview() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "fissure")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("갈라진 대지" in idle and "마법 슬롯1" in idle, "고르기 전에는 사용법: " + idle)
+	_check("갈라진 대지" in idle and "마법 슬롯 1" in idle, "고르기 전에는 사용법: " + idle)
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
 	selection.choose_aim(mage, f.actions, Vector2i(3, 6))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
@@ -1578,7 +1578,7 @@ func _test_rock_sled_preview() -> void:
 	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty(), "아군 클릭은 대상 고르기")
 	var picked: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
 	_check(Vector2i(6, 8) in picked.movement_cells and Vector2i(9, 7) not in picked.movement_cells
-		and "옮길 칸" in picked.target_note, "갈 수 있는 칸을 이동 색으로 보임: " + picked.target_note)
+		and "대상: " in picked.target_note, "갈 수 있는 칸을 이동 색으로 보임: " + picked.target_note)
 	_check(selection.choose_aim(mage, f.actions, Vector2i(6, 8)).is_empty(), "목적지 첫 클릭은 미리보기")
 	var routed: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
 	_check(routed.origin == Vector2i(3, 7) and routed.path.size() == 4 and routed.path[-1] == Vector2i(6, 8)
@@ -1681,7 +1681,7 @@ func _test_stone_fairy_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "stone_fairy")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("돌멩이 요정 · 보조 행동1" in idle, "고르기 전에는 사용법: " + idle)
+	_check("돌멩이 요정 · 보조 행동 1" in idle, "고르기 전에는 사용법: " + idle)
 	_check(selection.choose_aim(mage, f.actions, Vector2i(4, 6)).is_empty(), "첫 클릭은 미리보기")
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "stone_fairy", "같은 칸 재클릭은 AIM 명령")

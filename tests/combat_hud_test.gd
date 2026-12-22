@@ -1399,6 +1399,28 @@ func _test_ability_panel_tooltips() -> void:
 		and unit_panel.size.x <= 204.0,
 		"능력치 아이콘 적용 뒤에도 유닛 패널 폭(204 이하)과 로그 비겹침을 유지한다: size=%s" % unit_panel.size)
 	units[0].weapon = saved_weapon
+	# 내용 폭이 달라져도 왼쪽 끝은 그대로이다. 영어처럼 긴 언어는 넘친 만큼만 왼쪽으로 밀려 오른쪽 여백을 지킨다.
+	var details: Control = hud.get_node("UnitDetails") as Control
+	var edges: Array[Vector2] = []
+	for unit: CombatUnit in units + units:
+		hud.show_unit(unit)
+		edges.append(Vector2(details.position.x, details.position.x + details.size.x))
+	_check(edges.all(func(edge: Vector2) -> bool: return (edge.x == hud.size.x - CombatTurnHud.DETAILS_LEFT
+			and edge.y <= hud.size.x - CombatTurnHud.DETAILS_MARGIN)),
+		"유닛을 바꿔도 정보 패널의 왼쪽 끝이 움직이지 않고 화면 여백 안에 있음: %s" % [edges])
+	var english: Translation = load("res://locale/en.po") as Translation
+	var locale: String = TranslationServer.get_locale()
+	TranslationServer.add_translation(english)
+	# 검사 환경의 처음 언어가 번역 없는 "en"일 수 있다. 다른 지역 코드를 써야 LocalizedValue가 이름표를 다시 읽는다.
+	TranslationServer.set_locale("en_GB")
+	var right_edges: Array[float] = []
+	for unit: CombatUnit in units:
+		hud.show_unit(unit)
+		right_edges.append(details.position.x + details.size.x)
+	_check("Intelligence" in slots[3].die_label.get_parsed_text() and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
+		"영어 정보 패널도 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
+	TranslationServer.set_locale(locale)
+	TranslationServer.remove_translation(english)
 	hud.show_unit(units[0])
 	hud.set_stats_expanded(false)
 	await process_frame
@@ -5197,7 +5219,7 @@ func _test_overload_and_water_guidance() -> void:
 	hud.action_selected.emit("jump")
 	await _click(water_point, MOUSE_BUTTON_RIGHT)
 	_check(selection.preview_cell == water and units[0].cell == Vector2i(3, 8) and hud.preview_label.visible
-		and hud.preview_label.text.begins_with("점프 · 이동 2 · 보조 행동1\n")
+		and hud.preview_label.text.begins_with("점프 · 이동 2 · 보조 행동 1\n")
 		and hud.preview_label.text.ends_with("\n" + note),
 		"물 칸 점프 첫 우클릭은 기존 점프 안내 끝에 물 칸 화상 규칙: " + hud.preview_label.text)
 	await _click(dry_point, MOUSE_BUTTON_RIGHT)
@@ -5595,8 +5617,8 @@ func _test_rock_preview_guidance() -> void:
 		await _click(battle.map.get_global_transform_with_canvas() * (battle.map.map_to_surface(origin) + Vector2(0, -8)))
 		_check(labels[index] in hud.preview_label.text and "방향 " not in hud.preview_label.text,
 			"바위 미리보기는 화면 방향을 표시: " + labels[index])
-		_check("3칸 · 최대3칸" in hud.preview_label.text and "적 피해4: " + units[2].get_display_name() in hud.preview_label.text
-			and "행동1" in hud.preview_label.text and "피해 굴림 없음" in hud.preview_label.text,
+		_check("3칸 · 최대 3칸" in hud.preview_label.text and "적 피해 4: " + units[2].get_display_name() in hud.preview_label.text
+			and "행동 1" in hud.preview_label.text and "피해 굴림 없음" in hud.preview_label.text,
 			"네 방향에서 기존 거리·충돌 대상·피해·비용·판정 정보 유지")
 		_check(actor.action_left == 1 and rock.cell == origin and units[2].hit_points == units[2].get_max_hit_points(),
 			"첫 클릭은 바위·HP·행동을 변경하지 않음")

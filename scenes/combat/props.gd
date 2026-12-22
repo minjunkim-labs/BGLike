@@ -28,7 +28,7 @@ class RockRoll extends RefCounted:
 	var collisions: Array[CombatUnit] = []
 	var stop_cell: Vector2i
 	var destroyed: bool = false
-	var reason: String = TranslationServer.tr("최대3칸")
+	var reason: String = TranslationServer.tr("최대 3칸")
 
 
 var _resolution: CombatResolution
@@ -237,7 +237,7 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 			step.reason = tr("오르막")
 		elif grid.pits.has(next) or grid.height_at(cell) - grid.height_at(next) >= 2:
 			step.destroyed = true
-			step.reason = tr("낭떠러지 소멸") if grid.pits.has(next) else tr("높이 차2 파괴")
+			step.reason = tr("낭떠러지 소멸") if grid.pits.has(next) else tr("높이 차 2 파괴")
 		else:
 			for target: CombatUnit in positions:
 				if positions[target] == next and health[target] > 0:
@@ -315,8 +315,8 @@ func _roll_rock(actor: CombatUnit, prop: CombatGrid.Prop) -> void:
 			stun_target = target
 			if not _can_continue_rock(actor, prop, origin) or not is_instance_valid(target) or target not in _resolution.units:
 				return
-			impact_summary += (tr(" · 충돌: %s 피해4") if impact_summary.is_empty() else tr(", %s 피해4")) % target.get_display_name()
-			_resolution.logged.emit(tr("%s 바위 충돌: 피해4 · HP %d") % [target.get_display_name(), target.hit_points])
+			impact_summary += (tr(" · 충돌: %s 피해 4") if impact_summary.is_empty() else tr(", %s 피해 4")) % target.get_display_name()
+			_resolution.logged.emit(tr("%s 바위 충돌: 피해 4 · HP %d") % [target.get_display_name(), target.hit_points])
 			if not _can_continue_rock(actor, prop, origin) or not is_instance_valid(target) or target not in _resolution.units:
 				return
 			if _resolution.is_over():
@@ -354,7 +354,7 @@ func _roll_rock(actor: CombatUnit, prop: CombatGrid.Prop) -> void:
 			return
 		if not _can_continue_rock(actor, prop, step.cell) or _resolution.is_over():
 			return
-	_resolution.logged.emit(tr("바위 정지: 최대3칸") + impact_summary)
+	_resolution.logged.emit(tr("바위 정지: 최대 3칸") + impact_summary)
 
 
 func _can_continue_rock(actor: CombatUnit, prop: CombatGrid.Prop, cell: Vector2i) -> bool:

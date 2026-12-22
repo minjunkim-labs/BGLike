@@ -239,7 +239,7 @@ func _run() -> void:
 	before.erase("waiting_for_start")
 	ck(battle.call("restore_combat", before) and not battle.get("waiting_for_start"), "기존 전투 저장 호환")
 	await _transitions()
-	_test_preparation_state()
+	await _test_preparation_state()
 	ck(ScriptedDice.finish().is_empty(), "이니셔티브 fixture 소비 일치")
 	main.queue_free()
 	await process_frame
@@ -475,6 +475,27 @@ func _test_preparation_state() -> void:
 	panel.hide()
 	panel.open_rewards(model, allies, [], false, false)
 	ck(panel.visible and panel.state.active, "hide로 닫은 뒤 open_rewards 재오픈 호환")
+	# 주사위 레벨이 오르면 능력치 줄이 가장 길고(`d20 +2`), 낱말은 영어가 길다. 칸을 넘으면 오른쪽 끝이 잘린다.
+	var english: Translation = load("res://locale/en.po") as Translation
+	var locale: String = TranslationServer.get_locale()
+	TranslationServer.add_translation(english)
+	# 검사 환경의 처음 언어가 번역 없는 "en"일 수 있어 다른 지역 코드로 이름표를 다시 읽게 한다.
+	TranslationServer.set_locale("en_GB")
+	for ally: CombatUnit in allies:
+		ally.dice_level = 2
+	panel.refresh()
+	await process_frame  # 지운 카드가 트리에서 빠진 뒤 새 카드를 잰다.
+	for index: int in range(allies.size()):
+		var dice_row: RichTextLabel = panel.find_child("Abilities%d" % index, true, false)
+		var potion_row: Control = panel.find_child("Potions%d" % index, true, false)
+		ck(dice_row.get_content_width() > 0 and dice_row.get_content_width() <= dice_row.size.x,
+			"주사위 레벨 2의 능력치 줄이 카드 칸에 다 들어감: %d / %d" % [dice_row.get_content_width(), dice_row.size.x])
+		ck(potion_row.position.x + potion_row.get_combined_minimum_size().x <= dice_row.position.x,
+			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
+		var name_line: Label = panel.find_child("Name%d" % index, true, false)
+		ck(["Warrior", "Archer"][index] + "  AC" in name_line.text and "Move" in name_line.text and not HoverTooltip.is_trimmed(name_line), "영어 이름 줄이 잘리지 않음: " + name_line.text)
+	TranslationServer.set_locale(locale)
+	TranslationServer.remove_translation(english)
 	panel.queue_free()
 	warrior.free()
 	archer.free()

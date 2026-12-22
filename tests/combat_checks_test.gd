@@ -1151,7 +1151,7 @@ func _test_scene_spin() -> void:
 	var damage: int = 1 + boss.get_damage_bonus()
 	var ready: bool = (boss.action_left == 1 and actions.grid.opponents_in_area(boss, 1).size() == 2
 		and damage_sides >= 1 and units[0].hit_points > damage and units[1].hit_points > damage)
-	_check(ready, "행동1개·인접 아군2명, 실제 능력치·가산값에서 생존하는 통제 장면")
+	_check(ready, "행동 1개·인접 아군2명, 실제 능력치·가산값에서 생존하는 통제 장면")
 	if not ready:
 		battle.queue_free()
 		await process_frame

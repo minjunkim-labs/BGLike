@@ -176,6 +176,9 @@ const LOG_COLLAPSED_LINES: int = 3
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 218)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -140.0
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
+## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
+const DETAILS_LEFT: float = 200.0
+const DETAILS_MARGIN: float = 6.0
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
@@ -320,7 +323,7 @@ func set_stats_expanded(expanded: bool) -> void:
 	_stats_expanded = expanded
 	stats_details_box.visible = expanded
 	stats_toggle_button.text = tr("능력치 ▴") if expanded else tr("능력치 ▾")
-	($UnitDetails as Control).reset_size()
+	_fit_details()
 
 
 func is_log_expanded() -> bool:
@@ -537,8 +540,8 @@ func _configure_unit_card() -> void:
 	details.anchor_right = 1.0
 	details.anchor_top = 0.0
 	details.anchor_bottom = 0.0
-	details.offset_left = -200.0
-	details.offset_right = -6.0
+	details.offset_left = -DETAILS_LEFT
+	details.offset_right = -DETAILS_MARGIN
 	details.offset_top = 6.0
 	details.offset_bottom = 6.0
 	details.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1443,7 +1446,8 @@ func show_unit(unit: CombatUnit) -> void:
 		]
 		slot.tooltip_text = "%s · %s" % [CombatUnit.ability_name(ability), die]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
-	resource_label.text = "[img=12x12]%s[/img] %s · [img=12x12]%s[/img] %s · [img=12x12]%s[/img] %s" % [
+	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다.
+	resource_label.text = "[img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s" % [
 		CombatUnit.stat_icon_path("attack"),
 		CombatActionRules.colorize(tr("공격 %+d") % unit.get_attack_bonus()),
 		CombatUnit.stat_icon_path("range"),
@@ -1452,7 +1456,14 @@ func show_unit(unit: CombatUnit) -> void:
 		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
 	]
 	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
-	($UnitDetails as Control).reset_size()
+	_fit_details()
+
+
+## 상세 창을 내용 크기로 줄인다. 왼쪽 끝은 늘 같은 자리이고, 긴 언어로 화면 오른쪽 여백을 넘을 때만 넘친 만큼 왼쪽으로 민다.
+func _fit_details() -> void:
+	var details: Control = $UnitDetails
+	details.reset_size()
+	details.position.x = minf(size.x - DETAILS_LEFT, size.x - DETAILS_MARGIN - details.size.x)
 
 
 func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview) -> void:

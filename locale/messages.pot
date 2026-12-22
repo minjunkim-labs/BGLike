@@ -651,15 +651,15 @@ msgid "%s 개미지옥: 이동력 %d → %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 점프: 회피로 취소, 보조 행동1 소비"
+msgid "%s 점프: 회피로 취소, 보조 행동 1 소비"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 점프: 이동 정지, 보조 행동1 소비"
+msgid "%s 점프: 이동 정지, 보조 행동 1 소비"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 점프: 이동 %d, 보조 행동1 · 남은 이동 %d"
+msgid "%s 점프: 이동 %d, 보조 행동 1 · 남은 이동 %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1050,7 +1050,7 @@ msgid "밀치기 %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 벗어납니다. 기회 공격할까요? (명중률 %.1f%%)"
+msgid "%s 벗어납니다. 기회 공격하시겠습니까? (명중률 %.1f%%)"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1070,7 +1070,7 @@ msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 빗나갔습니다. 반격할까요? (반드시 명중, 피해 %s)"
+msgid "%s의 공격이 빗나갔습니다. 반격하시겠습니까? (반드시 명중, 피해 %s)"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1083,7 +1083,7 @@ msgid "넘기기"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 명중했습니다. 피할까요? (이동력 1 사용)"
+msgid "%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 사용)"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1438,7 +1438,7 @@ msgid "받지 않은 아이템이 있습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요."
+msgid "공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1550,10 +1550,6 @@ msgid "빈 물약 칸"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "물약 %d/%d"
-msgstr ""
-
-#: scenes/combat/preparation.gd
 msgid "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
 msgstr ""
 
@@ -1602,6 +1598,10 @@ msgid "받는 캐릭터의 물약이 가득 찼습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
+msgid "물약 %d/%d"
+msgstr ""
+
+#: scenes/combat/preparation.gd
 msgid "물약을 더 가질 수 없습니다."
 msgstr ""
 
@@ -1646,7 +1646,7 @@ msgid " · 기존 장비는 가방으로"
 msgstr ""
 
 #: scenes/combat/props.gd
-msgid "최대3칸"
+msgid "최대 3칸"
 msgstr ""
 
 #: scenes/combat/props.gd
@@ -1692,7 +1692,7 @@ msgid "낭떠러지 소멸"
 msgstr ""
 
 #: scenes/combat/props.gd
-msgid "높이 차2 파괴"
+msgid "높이 차 2 파괴"
 msgstr ""
 
 #: scenes/combat/props.gd
@@ -1704,15 +1704,15 @@ msgid "전투 종료"
 msgstr ""
 
 #: scenes/combat/props.gd
-msgid " · 충돌: %s 피해4"
+msgid " · 충돌: %s 피해 4"
 msgstr ""
 
 #: scenes/combat/props.gd
-msgid ", %s 피해4"
+msgid ", %s 피해 4"
 msgstr ""
 
 #: scenes/combat/props.gd
-msgid "%s 바위 충돌: 피해4 · HP %d"
+msgid "%s 바위 충돌: 피해 4 · HP %d"
 msgstr ""
 
 #: scenes/combat/props.gd
@@ -1724,7 +1724,7 @@ msgid "바위 %s: %d, %d"
 msgstr ""
 
 #: scenes/combat/props.gd
-msgid "바위 정지: 최대3칸"
+msgid "바위 정지: 최대 3칸"
 msgstr ""
 
 #: scenes/combat/props.gd
@@ -1813,25 +1813,25 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 보조 행동1 · 기름을 깔 칸을 좌클릭합니다.\n"
+"%s · 보조 행동 1 · 기름을 깔 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 보조 행동1 · 십자 5칸 기름 3턴\n"
+"%s · 보조 행동 1 · 십자 5칸 기름 3턴\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"바위벽 · 행동1 · 세울 빈 땅을 좌클릭합니다.\n"
+"바위벽 · 행동 1 · 세울 빈 땅을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 세웁니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"바위벽 · 행동1 · 높이 2 · 내구도 10 · 내 벽 %d/%d%s\n"
+"바위벽 · 행동 1 · 높이 2 · 내구도 10 · 내 벽 %d/%d%s\n"
 "같은 칸을 다시 좌클릭하면 세웁니다."
 msgstr ""
 
@@ -1841,19 +1841,19 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"바위벽 해제 · 보조 행동1 · 무너뜨릴 내 바위벽을 좌클릭합니다.\n"
+"바위벽 해제 · 보조 행동 1 · 무너뜨릴 내 바위벽을 좌클릭합니다.\n"
 "같은 벽을 다시 좌클릭하면 해제합니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"바위벽 해제 · 보조 행동1 · 열리는 이동 칸 %d · 사선이 열리는 유닛 %d\n"
+"바위벽 해제 · 보조 행동 1 · 열리는 이동 칸 %d · 사선이 열리는 유닛 %d\n"
 "같은 벽을 다시 좌클릭하면 해제합니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"덩굴 끌기 · 보조 행동1 · 대상 %d명 · 힘 내성 DC %d\n"
+"덩굴 끌기 · 보조 행동 1 · 대상 %d명 · 힘 내성 DC %d\n"
 "다시 누르면 실행합니다."
 msgstr ""
 
@@ -1918,16 +1918,16 @@ msgid "오른쪽 위"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "아군 피해4: %s"
+msgid "아군 피해 4: %s"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "적 피해4: %s"
+msgid "적 피해 4: %s"
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"행동1 · 피해 굴림 없음\n"
+"행동 1 · 피해 굴림 없음\n"
 "%s · %d칸 · %s\n"
 "%s\n"
 "같은 바위를 다시 좌클릭하면 굴립니다."
@@ -1939,13 +1939,13 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"피해 %d~%d · 행동1 · 자동 명중\n"
+"피해 %d~%d · 행동 1 · 자동 명중\n"
 "같은 바위벽을 다시 좌클릭하면 공격합니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"피해 %d~%d · 행동1 · 자동 명중\n"
+"피해 %d~%d · 행동 1 · 자동 명중\n"
 "같은 상자를 다시 좌클릭하면 공격합니다."
 msgstr ""
 
@@ -1965,7 +1965,7 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"점프 · 이동 %d · 보조 행동1\n"
+"점프 · 이동 %d · 보조 행동 1\n"
 "%s · %s"
 msgstr ""
 
@@ -1985,13 +1985,13 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"휩쓸기 · 행동1 · 영향 칸에 적이 없음\n"
+"휩쓸기 · 행동 1 · 영향 칸에 적이 없음\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"휩쓸기 · 행동1 · 시계방향 명중률\n"
+"휩쓸기 · 행동 1 · 시계방향 명중률\n"
 "%s\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
@@ -2004,38 +2004,38 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"효시 · 행동1 · 영향 칸에 적이 없음\n"
+"효시 · 행동 1 · 영향 칸에 적이 없음\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"효시 · 행동1 · 전투마다 1 · 의지 내성 성공률\n"
+"효시 · 행동 1 · 전투마다 1 · 의지 내성 성공률\n"
 "%s\n"
 "같은 칸을 다시 좌클릭하면 실행합니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 적이나 오브젝트가 있는 칸을 좌클릭합니다.\n"
+"%s · 행동 1 · 적이나 오브젝트가 있는 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · %s 명중률 %.1f%% · %s\n"
+"%s · 행동 1 · %s 명중률 %.1f%% · %s\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 오브젝트는 명중굴림 없음\n"
+"%s · 행동 1 · 오브젝트는 명중굴림 없음\n"
 "같은 칸을 다시 좌클릭하면 던집니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 마법 슬롯1 · 가운데 칸을 좌클릭합니다.\n"
+"%s · 행동 1 · 마법 슬롯 1 · 가운데 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 펼칩니다."
 msgstr ""
 
@@ -2045,68 +2045,68 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 마법 슬롯1 · %d칸 · 집중 최대 %d턴\n"
+"%s · 행동 1 · 마법 슬롯 1 · %d칸 · 집중 최대 %d턴\n"
 "걸리는 유닛: %s\n"
 "같은 칸을 다시 좌클릭하면 펼칩니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"돌갑옷 · 보조 행동1 · 아군(본인 포함)을 좌클릭합니다.\n"
+"돌갑옷 · 보조 행동 1 · 아군(본인 포함)을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 겁니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"돌갑옷 · 보조 행동1 · %s AC %d → %d · 이동하면 사라짐\n"
+"돌갑옷 · 보조 행동 1 · %s AC %d → %d · 이동하면 사라짐\n"
 "같은 칸을 다시 좌클릭하면 겁니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"돌멩이 요정 · 보조 행동1 · 전투마다 1회 · 사거리 1~4의 빈 땅을 좌클릭합니다.\n"
+"돌멩이 요정 · 보조 행동 1 · 전투마다 1회 · 사거리 1~4의 빈 땅을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 부릅니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 마법 슬롯1 · 옮길 아군(본인 포함)을 좌클릭합니다.\n"
+"%s · 행동 1 · 마법 슬롯 1 · 옮길 아군(본인 포함)을 좌클릭합니다.\n"
 "갈 수 있는 칸이 없는 아군은 고를 수 없습니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 마법 슬롯1 · %s을(를) 옮길 칸을 좌클릭합니다(%d칸 이내).\n"
+"%s · 행동 1 · 마법 슬롯 1 · 대상: %s · %d칸 이내의 칸을 좌클릭합니다.\n"
 "기회 공격·장판 이탈 판정 없음 · 대상 이동력 소모 없음"
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 마법 슬롯1 · %s %d칸 이동\n"
+"%s · 행동 1 · 마법 슬롯 1 · %s %d칸 이동\n"
 "같은 칸을 다시 좌클릭하면 옮깁니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 마법 슬롯1 · 가운데 칸을 좌클릭한 뒤 옆 칸을 눌러 방향을 정합니다.\n"
+"%s · 행동 1 · 마법 슬롯 1 · 가운데 칸을 좌클릭한 뒤 옆 칸을 눌러 방향을 정합니다.\n"
 "같은 옆 칸을 다시 좌클릭하면 가릅니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 마법 슬롯1 · 낭떠러지 %d칸 · 집중 최대 %d턴\n"
+"%s · 행동 1 · 마법 슬롯 1 · 낭떠러지 %d칸 · 집중 최대 %d턴\n"
 "밀려나는 유닛: %s\n"
 "같은 옆 칸을 다시 좌클릭하면 가릅니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"%s · 행동1 · 겨눌 칸을 좌클릭합니다.\n"
+"%s · 행동 1 · 겨눌 칸을 좌클릭합니다.\n"
 "같은 칸을 다시 좌클릭하면 쏩니다."
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "장난스러운 화살 · 행동1 · 삐끗 16.7% · 물 33.3% · 화염 50%"
+msgid "장난스러운 화살 · 행동 1 · 삐끗 16.7% · 물 33.3% · 화염 50%"
 msgstr ""
 
 #: scenes/combat/selection.gd
@@ -2123,7 +2123,7 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"폭죽 화살 · 행동1 · 막당 1 · 아군과 자신도 맞음\n"
+"폭죽 화살 · 행동 1 · 막당 1 · 아군과 자신도 맞음\n"
 "민첩 내성 성공률: %s\n"
 "같은 칸을 다시 좌클릭하면 쏩니다."
 msgstr ""
@@ -3624,11 +3624,11 @@ msgid "선택됨"
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요."
+msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다."
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "함께할 캐릭터 2명을 고르세요."
+msgid "함께할 캐릭터 2명을 고릅니다."
 msgstr ""
 
 #: scenes/pause_menu.gd
@@ -3730,7 +3730,7 @@ msgid "놀부네 곳간"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "성스러운 장막을 다시 켜면 방어막이 더해진다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라진다"
+msgid "성스러운 장막을 다시 켜면 방어막이 더해집니다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 모두 사라집니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3738,7 +3738,7 @@ msgid "명예 회복"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "내 턴에 공격을 두 번째로 맞히면 d%d만큼 HP를 회복한다. 턴당 한 번"
+msgid "내 턴에 공격을 두 번째로 맞히면 HP를 d%d만큼 회복합니다. 턴마다 한 번 작동합니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3746,7 +3746,7 @@ msgid "고사리 갑주"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "보조 행동. 반경 2칸 안의 적을 끌어당긴다. 대상은 힘 내성굴림으로 버티고, 실패하면 전사 곁으로 끌려온다. 전투마다 한 번"
+msgid "보조 행동으로 반경 2칸 안의 적을 끌어당깁니다. 대상은 힘 내성굴림에 실패하면 전사 곁으로 끌려옵니다. 전투마다 한 번 쓸 수 있습니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3758,7 +3758,7 @@ msgid "바람 활"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "기본 공격이 곡사가 된다. 엄폐와 경로의 막힘을 받지 않는다. 기본 공격 사거리 −1"
+msgid "기본 공격이 곡사가 되어 엄폐와 막힌 경로를 무시합니다. 기본 공격 사거리가 1 줄어듭니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3766,7 +3766,7 @@ msgid "오죽 통아 각궁"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "행동. 모은 애기살을 최대 %d발까지 한 대상에게 쏟아붓는다. 대상이 쓰러지면 남은 발은 사라진다. 막마다 한 번"
+msgid "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3774,7 +3774,7 @@ msgid "유유자적"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "행동으로 하는 원거리 공격을 마친 뒤, 이번 턴 첫 번째 행동 원거리 공격이면 1칸 도약한다. 이동력을 쓰지 않고 기회 공격을 받지 않는다"
+msgid "턴마다 행동으로 하는 첫 원거리 공격을 마치면 1칸 도약할 수 있습니다. 이동력을 쓰지 않고 기회 공격을 받지 않습니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3782,7 +3782,7 @@ msgid "지하수의 인도자"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "마법 슬롯이 막당 4칸이 된다"
+msgid "마법 슬롯이 막마다 4칸으로 늘어납니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3790,7 +3790,7 @@ msgid "흑요석 로브"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "전투가 시작될 때 지능 주사위를 한 번 굴려 눈만큼 방어막을 얻는다. 전투마다 한 번이다"
+msgid "전투가 시작될 때 지능 주사위를 한 번 굴려 나온 눈만큼 방어막을 얻습니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -3798,7 +3798,7 @@ msgid "아홉 번째 목숨"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아난다. 런마다 한 번만 작동하고, 쓰고 나면 사용됨으로 표시된다. 낭떠러지 낙사에는 발동하지 않는다"
+msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아납니다. 이번 도전에서 한 번만 작동하고, 낭떠러지로 떨어지면 작동하지 않습니다."
 msgstr ""
 
 msgid "BGLike"

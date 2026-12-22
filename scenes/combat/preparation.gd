@@ -176,7 +176,7 @@ func advance() -> void:
 			var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
 			var unassigned_potions: int = state.unassigned_bag_potion_count()
 			if unassigned_potions > 0:
-				lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요.") % unassigned_potions)
+				lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.") % unassigned_potions)
 			lines.append(tr("마치시겠습니까?"))
 			discard_dialog.title = tr("정비 종료 확인")
 			discard_dialog.ok_button_text = tr("마치기")
@@ -297,7 +297,7 @@ func refresh() -> void:
 	var unassigned_potions: int = state.unassigned_bag_potion_count()
 	if unassigned_potions > 0:
 		var notice: Label = _label(content,
-			tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어 두세요.") % unassigned_potions,
+			tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.") % unassigned_potions,
 			GOLD_COLOR)
 		notice.name = "UnassignedPotionNotice"
 	_render_detail()
@@ -331,7 +331,7 @@ func _render_card(index: int) -> void:
 	area.add_child(portrait)
 	# 글자 줄은 카드 위 테두리와 아래 줄에 닿지 않게 13 논리px 간격으로 둔다(#964).
 	var name_line: Label = _label(area, tr("%s  AC %d · 이동 %d") % [
-		unit.get_display_name(), unit.get_armor_class(), unit.get_movement()], TEXT_COLOR, false)
+		_short_name(unit), unit.get_armor_class(), unit.get_movement()], TEXT_COLOR, false)
 	name_line.name = "Name%d" % index
 	name_line.position = Vector2(76, 3)
 	_fit_card_text(name_line)
@@ -358,7 +358,7 @@ func _render_card(index: int) -> void:
 	stats.position = Vector2(76, 38)
 	_fit_card_text(stats)
 	for slot: int in range(2):
-		var x: float = 214.0 + slot * 42.0
+		var x: float = 213.0 + slot * 44.0
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
 		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index,
 			false, unit)
@@ -391,7 +391,8 @@ func _render_card(index: int) -> void:
 			cell.tooltip_text = loot.describe(loot.make_item(id))
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
-	_label(potions, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 옆 능력치 줄까지 56px뿐이라 이름 없이 개수만 적는다. 긴 언어의 이름은 능력치 줄을 덮는다.
+	_label(potions, "%d/%d" % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var abilities_row: RichTextLabel = RichTextLabel.new()
 	abilities_row.name = "Abilities%d" % index
 	abilities_row.bbcode_enabled = true

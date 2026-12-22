@@ -218,7 +218,7 @@ func _test_rock_roll() -> void:
 	f.actions.dice = _dice_for([], [])
 	_check(await f.actions.attack_prop(f.units[0], rock) and rock.cell == Vector2i(4, 8)
 		and f.units[0].action_left == 0 and f.actions.last_damage == 0,
-		"기본 공격 행동1로 바위를 공격자 반대 방향3칸 굴리며 주사위와 무기 피해를 쓰지 않는다")
+		"기본 공격 행동 1로 바위를 공격자 반대 방향3칸 굴리며 주사위와 무기 피해를 쓰지 않는다")
 	_check(not await f.actions.attack_prop(f.units[0], rock) and rock.cell == Vector2i(4, 8),
 		"행동을 쓴 뒤 반복 바위 공격은 실행하지 않는다")
 
@@ -268,7 +268,7 @@ func _test_rock_geometry() -> void:
 	rock.cell = Vector2i(9, 5)
 	f.units[0].cell = Vector2i(8, 5)
 	_check(await f.actions.attack_prop(f.units[0], rock) and rock.cell == Vector2i(9, 5),
-		"맵 경계 앞의 유효한 바위 공격은 행동1을 쓰고 제자리에 멈춘다")
+		"맵 경계 앞의 유효한 바위 공격은 행동 1을 쓰고 제자리에 멈춘다")
 	ScriptedDice.start_turn(f.units[0])
 	f.units[0].cell = rock.cell
 	_check(not await f.actions.attack_prop(f.units[0], rock) and f.units[0].action_left == 1,
@@ -434,9 +434,9 @@ func _test_rock_logs() -> void:
 	f.actions.logged.connect(record)
 	f.actions.dice = _dice_for([], [])
 	await f.actions.attack_prop(f.units[0], rock)
-	_check("바위 충돌: 피해4" in "\n".join(messages) and "전투 종료" in messages[-1]
-		and "피해4" in messages[-1],
-		"마지막 적을 쓰러뜨린 최종 정지 로그에도 충돌 피해4를 남긴다")
+	_check("바위 충돌: 피해 4" in "\n".join(messages) and "전투 종료" in messages[-1]
+		and "피해 4" in messages[-1],
+		"마지막 적을 쓰러뜨린 최종 정지 로그에도 충돌 피해 4를 남긴다")
 	f.actions.logged.disconnect(record)
 	f = _fixture()
 	rock = f.actions.create_prop(Vector2i(4, 5), "rock")
@@ -448,7 +448,7 @@ func _test_rock_logs() -> void:
 			if moves[0] == 3:
 				f.actions.initialize(f.units, f.turns)
 				f.actions.create_prop(Vector2i(1, 1), "rock")
-		elif moves[0] == 3 and "최대3칸" in message:
+		elif moves[0] == 3 and "최대 3칸" in message:
 			stale[0] = true
 	f.actions.logged.connect(callback)
 	f.actions.dice = _dice_for([], [])
@@ -587,7 +587,7 @@ func _test_rock_stun() -> void:
 		and target.hit_points == before - 4 and target.cell == Vector2i(4, 9),
 		"살아남은 적은 민첩 내성에 실패하면 굴린 아군을 시전자로 기절하고 충돌 피해 뒤 밀린다")
 	var name: String = target.get_display_name()
-	var hit_index: int = f.logs.find("%s 바위 충돌: 피해4 · HP %d" % [name, target.hit_points])
+	var hit_index: int = f.logs.find("%s 바위 충돌: 피해 4 · HP %d" % [name, target.hit_points])
 	var save_index: int = f.logs.find("%s 민첩 내성 1 대 DC 10" % name)
 	_check(hit_index >= 0 and save_index == hit_index + 1 and f.logs.find("%s: 기절" % name) == save_index + 1,
 		"로그는 기존 충돌 줄 뒤에 민첩 내성 줄과 기절 결과 줄을 남긴다")
@@ -717,13 +717,13 @@ func _test_rock_scene_input() -> void:
 	await _click(point)
 	_check(selection.preview_prop == rock and units[0].action_left == 1 and units[1].hit_points == 9,
 		"실제 바위 몸통 첫 클릭은 비용/충돌 피해 없이 미리보기를 연다")
-	_check("바위" in hud.preview_label.text and "아군 피해4" in hud.preview_label.text
+	_check("바위" in hud.preview_label.text and "아군 피해 4" in hud.preview_label.text
 		and "피해 굴림 없음" in hud.preview_label.text and "오른쪽 위" in hud.preview_label.text
 		and "밀기 막힘" in hud.preview_label.text,
-		"바위 안내는 같은 충돌규칙의 방향/경로/정지와 아군 피해4/무굴림을 표시한다")
+		"바위 안내는 같은 충돌규칙의 방향/경로/정지와 아군 피해 4/무굴림을 표시한다")
 	actions.grid.pits.append(Vector2i(1, 1))
 	battle.call("_update_turn_ui")
-	_check("아군 피해4: %s · 낙사" % units[1].get_display_name() in hud.preview_label.text,
+	_check("아군 피해 4: %s · 낙사" % units[1].get_display_name() in hud.preview_label.text,
 		"바위 안내의 충돌 대상 뒤에 밀려서 받는 낙사를 붙인다")
 	actions.grid.pits.erase(Vector2i(1, 1))
 	battle.call("_update_turn_ui")
@@ -741,8 +741,8 @@ func _test_rock_scene_input() -> void:
 	_check(units[0].action_left == 0 and units[1].hit_points == 5
 		and units[1].cell == Vector2i(1, 0) and rock.cell == Vector2i(1, 1)
 		and selection.preview_prop == null and "바위" in hud.message_label.text
-		and "피해4" in hud.message_label.text,
-		"실제 바위 두번 클릭은 아군을 두번 밀고 경계 앞에 멈추며 최종HUD로그에 피해4를 보존한다")
+		and "피해 4" in hud.message_label.text,
+		"실제 바위 두번 클릭은 아군을 두번 밀고 경계 앞에 멈추며 최종HUD로그에 피해 4를 보존한다")
 	point = map.get_global_transform_with_canvas() * (map.map_to_surface(rock.cell) + Vector2(0, -7))
 	await _click(point)
 	await _click(point)
@@ -796,7 +796,7 @@ func _test_crate_attack() -> void:
 		"기본 공격으로 인접 나무 상자를 자동 명중한다")
 	_check(crate.hit_points == 2 and actor.action_left == 0 and actor.bonus_action_left == 1
 		and actor.reaction_left == 1 and actor.movement_left == 4 and f.hits.size() == 1,
-		"상자는 힘 d20의4 피해를 받고 행동1만 소비한다")
+		"상자는 힘 d20의4 피해를 받고 행동 1만 소비한다")
 	_check(not await f.actions.attack_prop(actor, crate) and crate.hit_points == 2,
 		"행동이 없으면 상자를 다시 공격하거나 주사위를 굴리지 않는다")
 	ScriptedDice.start_turn(actor)
@@ -2358,7 +2358,7 @@ func _test_spin_attacks() -> void:
 		and f.units[0].cell == Vector2i(4, 4) and f.units[1].cell == Vector2i(5, 3),
 		"회전회오리는 명중굴림 없이 대상만 굴리고 대상을 밀어내지 않음")
 	_check(boss.action_left == 0 and boss.bonus_action_left == 1 and boss.reaction_left == 1
-		and boss.movement_left == 6 and not f.actions.busy, "여러 대상이어도 행동1개만 소비하고 입력 잠금을 해제")
+		and boss.movement_left == 6 and not f.actions.busy, "여러 대상이어도 행동 1개만 소비하고 입력 잠금을 해제")
 
 
 func _test_spin_height_availability() -> void:
@@ -2390,7 +2390,7 @@ func _test_spin_height_targets() -> void:
 	f.actions.dice = _dice_for([1, 1], [12, 12])
 	_check(await f.actions.spin(boss) and attacked == [f.units[1]] and f.units[1].hit_points == 6
 		and f.units[0].hit_points == 11 and boss.action_left == 0,
-		"회전회오리는 높이1 대상만 실제 판정하고 높이2 대상·기존 유닛 순서·행동1 소비를 보존")
+		"회전회오리는 높이1 대상만 실제 판정하고 높이2 대상·기존 유닛 순서·행동 1 소비를 보존")
 	f.actions.attack_animation = Callable()
 
 
@@ -3157,7 +3157,7 @@ func _test_jump_cost_and_landing() -> void:
 		_check(actor.cell == (destination if scenario[3] else origin)
 			and actor.movement_left == (scenario[2] - expected_cost if scenario[3] else scenario[2])
 			and actor.bonus_action_left == (0 if scenario[3] else 1) and actor.action_left == 1,
-			"점프 성공만 이동과 보조 행동1을 쓰고 행동은 보존")
+			"점프 성공만 이동과 보조 행동 1을 쓰고 행동은 보존")
 		_check(actor.hit_points == before - scenario[5] and not f.actions.busy,
 			"착지 차3부터 기존 고정 낙하 피해를 주사위 없이 적용하고 잠금 해제")
 		_check(not await f.actions.jump_to(actor, origin) and actor.bonus_action_left == (0 if scenario[3] else 1),
@@ -3287,7 +3287,7 @@ func _test_high_ground() -> void:
 	await f.actions.attack(archer, target)
 	_check(f.actions.last_attack.mode == CombatChecks.RollMode.ADVANTAGE
 		and f.actions.last_attack.rolls == [3, 15] and archer.action_left == 0,
-		"실제 고지대 원거리 공격은 두d20중큰값을 쓰고 행동1 소비")
+		"실제 고지대 원거리 공격은 두d20중큰값을 쓰고 행동 1 소비")
 	f.units[3].cell = Vector2i(4, 5)
 	f.actions.grid.heights[f.units[3].cell] = 1
 	_check(f.actions.grid.attack_preview(archer, target).mode == CombatChecks.RollMode.NORMAL,
@@ -5354,7 +5354,7 @@ func _test_isometric_unit_occlusion() -> void:
 	(battle.get("actions") as CombatActions).dice = _dice_for([1], ScriptedDice.attack_sides(units[1]))
 	await _click(point)
 	_check(units[1].action_left == 0 and units[2].hit_points == 12,
-		"가린 적의 두 번째 클릭도 원거리 공격을 실행하고 행동1 소비")
+		"가린 적의 두 번째 클릭도 원거리 공격을 실행하고 행동 1 소비")
 	(battle.get("actions") as CombatActions).grid.heights.clear()
 	map.build_grid((battle.get("actions") as CombatActions).grid, stage.tile_set)
 	ScriptedDice.arrange_turns(turns, units, units)
@@ -5594,7 +5594,7 @@ func _test_jump_scene_input() -> void:
 		and jumper.cell == Vector2i(1, 4) and jumper.movement_left == 6,
 		"첫 우클릭은 낭떠러지를 넘는 선택 경로와 상승2 착지를 미리보기")
 	_check(hud.preview_label.visible and "이동 4" in hud.preview_label.text
-		and "보조 행동1" in hud.preview_label.text and "기회 공격 없음" in hud.preview_label.text
+		and "보조 행동 1" in hud.preview_label.text and "기회 공격 없음" in hud.preview_label.text
 		and "낙하 없음" in hud.preview_label.text, "점프 미리보기는 비용과 기회 공격·낙하 위험 표시")
 	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i.ZERO))
 	_check(selection.selected_action == "attack" and selection.preview_path.is_empty()

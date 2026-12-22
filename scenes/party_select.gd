@@ -34,6 +34,8 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# 버튼 아래 띠에 두 줄짜리 카드 설명이 들어갈 자리를 남긴다. 영어 스킬 이름은 한 줄을 넘는다.
+	center.offset_bottom = -20
 	add_child(center)
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 8)
@@ -272,8 +274,8 @@ func _on_card_toggled(pressed: bool, card: Button) -> void:
 func _update(over: bool) -> void:
 	for card: Button in cards:
 		_apply_card_style(card, card.button_pressed)
-	hint.text = (tr("이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제하세요.") if over
-		else tr("함께할 캐릭터 2명을 고르세요."))
+	hint.text = (tr("이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다.") if over
+		else tr("함께할 캐릭터 2명을 고릅니다."))
 	start_button.disabled = selected().size() != CombatUnitDefinitions.PARTY_SIZE
 
 
