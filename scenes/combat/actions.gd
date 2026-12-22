@@ -2073,8 +2073,9 @@ func initiative_order(candidates: Array[CombatUnit]) -> Array[CombatUnit]:
 	ordered.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool:
 		var sa: CombatUnit = seats[a]
 		var sb: CombatUnit = seats[b]
+		# 같은 유닛끼리는 false여야 정렬 규칙(strict weak ordering)이 지켜진다.
 		if sa == sb:
-			return b.is_summon()
+			return a != b and b.is_summon()
 		if sa.get_initiative() != sb.get_initiative():
 			return sa.get_initiative() > sb.get_initiative()
 		var a_sides: int = sa.get_ability_sides(CombatUnit.Ability.AGILITY)
