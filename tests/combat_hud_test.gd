@@ -4212,36 +4212,24 @@ func _test_camera() -> void:
 		await _wheel(anchor, MOUSE_BUTTON_WHEEL_DOWN)
 		_check(camera.zoom == Vector2.ONE, "1배보다 축소하지 않음: %s" % window_size)
 		await _key(KEY_C)
-		var gesture: InputEventPanGesture = InputEventPanGesture.new()
-		gesture.position = root.get_final_transform() * anchor
-		gesture.delta = Vector2(1, 0)
-		# Godot 4.7.2의 Input.parse_input_event는 제스처를 두 번 보낸다. 창 입력 경로(push_input)로 한 번만 넣는다.
-		root.push_input(gesture)
-		await process_frame
-		_check(((camera.position - home) * camera.zoom.x).distance_to(Vector2(CombatCamera.PAN_GESTURE_SPEED, 0)) <= 1.0
-			and _camera_snapped(camera),
-			"트랙패드 두 손가락 이동: %s" % window_size)
-		var magnify: InputEventMagnifyGesture = InputEventMagnifyGesture.new()
-		magnify.position = gesture.position
-		magnify.factor = 1.15
-		root.push_input(magnify)
-		await process_frame
-		_check(camera.zoom == Vector2(2, 2), "집기 배율이 덜 쌓이면 그대로: %s" % window_size)
-		root.push_input(magnify)
-		await process_frame
-		_check(camera.zoom == Vector2(3, 3), "집기 배율이 1.25배 쌓이면 3배: %s" % window_size)
-		var over_hud: InputEventPanGesture = gesture.duplicate() as InputEventPanGesture
-		over_hud.position = root.get_final_transform() * (hud.get_node("CombatLog") as Control).get_global_rect().get_center()
-		var zoomed: Vector2 = camera.position
-		# 제스처에는 포인터 이동이 없다. HUD 판정은 마지막 포인터 위치를 따르므로 먼저 로그 위로 옮긴다.
-		var hover: InputEventMouseMotion = InputEventMouseMotion.new()
-		hover.position = over_hud.position
-		hover.global_position = over_hud.position
-		root.push_input(hover)
-		root.push_input(over_hud)
-		await process_frame
-		_check(camera.position == zoomed, "전투 로그 위의 트랙패드 이동은 맵을 옮기지 않음: %s" % window_size)
+		# 실제 기기처럼 창 입력(Input.parse_input_event)으로 넣는다. 엔진이 두 번 보내도 한 번만 움직인다.
+		var points: Vector2 = root.get_final_transform().get_scale()
+		var travelled: Vector2 = Vector2.ZERO
+		# 두 손가락으로 민 뒤 관성이 잦아든다. 1포인트보다 작은 이동도 잃지 않는다.
+		for amount: float in [3.0, 11.0, 24.0, 24.0, 24.0, 17.0, 9.0, 4.0, 2.0, 1.0, 0.5, 0.5]:
+			await _pan_gesture(anchor, Vector2(amount, 0.0))
+			travelled.x += amount / points.x
+		_check(((camera.position - home) * camera.zoom.x).distance_to(travelled) <= 1.0 and _camera_snapped(camera),
+			"트랙패드 두 손가락은 맵을 손가락과 같은 거리만큼 옮김: %s / %s, %s" % [
+				(camera.position - home) * camera.zoom.x, travelled, window_size])
+		var panned: Vector2 = camera.position
+		await _hover_point((hud.get_node("CombatLog") as Control).get_global_rect().get_center())
+		await _pan_gesture((hud.get_node("CombatLog") as Control).get_global_rect().get_center(), Vector2(40.0, 0.0))
+		_check(camera.position == panned, "전투 로그 위의 트랙패드 이동은 맵을 옮기지 않음: %s" % window_size)
+		await _hover_point(anchor)
 		await _key(KEY_C)
+	await _test_camera_zoom_input(camera)
+	await _test_map_left_drag(camera, map, selection)
 	var start: Vector2 = camera.position
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_D
@@ -4500,6 +4488,117 @@ func _test_action_tooltip_lazy() -> void:
 	await process_frame
 
 
+## 집기는 손가락을 따라 부드럽게 확대하고, 멈추면 확대 단계에 맞춘다. 휠은 기기가 값을 어떻게 나눠 주든 한 칸에 한 단계다.
+func _test_camera_zoom_input(camera: CombatCamera) -> void:
+	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
+	camera.set_process(false)
+	camera.reset()
+	await process_frame
+	var cell: Vector2i = Vector2i(5, 4)
+	var anchor: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(cell)
+	await _hover_point(anchor)
+	for step: int in range(10):
+		await _magnify_gesture(anchor, 1.03)
+	var pinched: float = pow(1.03, 10)
+	_check(is_equal_approx(camera.zoom.x, 2.0 * pinched), "집는 동안 손가락 배율 그대로 확대: %s / %s" % [camera.zoom.x, 2.0 * pinched])
+	_check((map.get_global_transform_with_canvas() * map.map_to_local(cell)).distance_to(anchor) <= 1.5,
+		"집는 동안 포인터 아래 칸을 그대로 둠")
+	camera.call("_advance_zoom", CombatCamera.PINCH_END / 2.0)
+	_check(is_equal_approx(camera.zoom.x, 2.0 * pinched), "손을 떼기 전에는 단계로 끌려가지 않음")
+	var last: float = camera.zoom.x
+	var steady: bool = true
+	for frame: int in range(60):
+		camera.call("_advance_zoom", 1.0 / 60.0)
+		steady = steady and camera.zoom.x >= last
+		last = camera.zoom.x
+	_check(steady and camera.zoom == Vector2(3, 3) and _camera_snapped(camera), "손을 떼면 3배로 이어서 맞춤: %s" % camera.zoom)
+	_check((map.get_global_transform_with_canvas() * map.map_to_local(cell)).distance_to(anchor) <= 1.5,
+		"단계에 맞춘 뒤에도 포인터 아래 칸을 그대로 둠")
+	for sample: Array in [[1.03, 3.0, "살짝 집은 것은 제자리"], [1.12, 4.0, "짧게 벌려도 한 단계 확대"], [1.0 / 1.12, 3.0, "짧게 오므려도 한 단계 축소"],
+			[3.0, 4.0, "4배를 넘지 않음"], [0.05, 1.0, "1배보다 줄지 않음"]]:
+		await _magnify_gesture(anchor, sample[0])
+		for frame: int in range(60):
+			camera.call("_advance_zoom", 1.0 / 60.0)
+		_check(camera.zoom == Vector2.ONE * sample[1], "%s: %s" % [sample[2], camera.zoom])
+	camera.reset()
+	# 집기가 없는 매직 마우스: Cmd나 Ctrl을 누르고 쓸면 확대한다.
+	await _pan_gesture(anchor, Vector2(0.0, -30.0) * root.get_final_transform().get_scale(), KEY_META)
+	_check(camera.zoom.x > 2.0, "Cmd를 누른 두 손가락 위로 확대: %s" % camera.zoom)
+	camera.finish_zoom()
+	_check(camera.zoom == Vector2(3, 3), "Cmd 스크롤도 멈추면 단계에 맞춤: %s" % camera.zoom)
+	# 휠: [이벤트마다의 factor, 확대 뒤 배율]. macOS의 느린 한 칸은 0.1줄이고, 부드러운 휠은 작은 값이 잇달아 온다.
+	for sample: Array in [[[0.1], 3.0, "느리게 돌린 한 칸"], [[1.0], 3.0, "보통 한 칸"], [[1.0, 1.0], 4.0, "빠르게 돌린 두 칸"],
+			[[0.05, 0.1, 0.2, 0.3, 0.3, 0.2, 0.1, 0.1, 0.05, 0.05], 3.0, "부드러운 스크롤 한 번"]]:
+		camera.reset()
+		OS.delay_msec(60)
+		for factor: float in sample[0]:
+			var wheel: InputEventMouseButton = InputEventMouseButton.new()
+			wheel.position = root.get_final_transform() * anchor
+			wheel.global_position = wheel.position
+			wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+			wheel.factor = factor
+			wheel.pressed = true
+			Input.parse_input_event(wheel)
+		await process_frame
+		_check(camera.zoom.x < sample[1], "휠은 한 번에 튀지 않고 다가감: " + sample[2])
+		camera.finish_zoom()
+		_check(camera.zoom == Vector2.ONE * sample[1], "%s: %s" % [sample[2], camera.zoom])
+	camera.reset()
+	# 확대하는 도중에 턴이 넘어가면 단계에 맞춘 뒤 따라간다.
+	camera.zoom_at(anchor, 1)
+	turns.round_number += 1
+	camera.follow_turn(units[0], turns.round_number, units)
+	_check(camera.zoom == Vector2(3, 3), "턴이 넘어가면 확대 단계부터 맞춤")
+	turns.round_number -= 1
+	camera.follow_turn(null, turns.round_number)
+	camera.reset()
+	camera.set_process(true)
+
+
+## 맵 위에서 왼쪽 버튼을 누른 채 끌면 맵이 움직이고 아무것도 고르지 않는다. 조금 흔들린 누름은 클릭이다.
+func _test_map_left_drag(camera: CombatCamera, map: TileMapLayer, selection: CombatSelection) -> void:
+	selection.clear_preview()
+	battle.call("_on_action_selected", "attack")
+	var enemy_point: Callable = func() -> Vector2:
+		return units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
+	var from: Vector2 = enemy_point.call()
+	var delta: Vector2 = Vector2(37.5, -22.0)
+	await _drag(from, delta, MOUSE_BUTTON_LEFT)
+	# 끌기 전과 뒤에 화면 원점을 한 번씩 반올림한다.
+	_check((enemy_point.call() as Vector2).distance_to(from + delta) <= 1.5 and _camera_snapped(camera),
+		"왼쪽 버튼으로 끌면 맵이 포인터와 함께 움직임: %s / %s" % [enemy_point.call(), from + delta])
+	_check(selection.preview_target == null and units[0].action_left == 1, "적 위에서 끌기 시작해도 고르거나 공격하지 않음")
+	from = enemy_point.call()
+	await _drag(from, Vector2(2.0, 1.5), MOUSE_BUTTON_LEFT)
+	_check(selection.preview_target == units[2] and enemy_point.call() == from, "누르다 조금 흔들려도 클릭으로 받아 공격 미리보기")
+	selection.clear_preview()
+	battle.call("_on_action_selected", "attack")
+	var press: InputEventMouseButton = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = root.get_final_transform() * from
+	press.global_position = press.position
+	press.pressed = true
+	Input.parse_input_event(press)
+	await process_frame
+	_check(selection.preview_target == null, "누르기만 해서는 고르지 않음")
+	# 일시정지 중이나 창 밖에서 뗀 버튼은 오지 않는다. 버튼 없이 움직이면 누름을 버린다.
+	await _hover_point(from + Vector2(1, 0))
+	press = press.duplicate() as InputEventMouseButton
+	press.pressed = false
+	Input.parse_input_event(press)
+	await process_frame
+	_check(selection.preview_target == null, "떼는 것을 놓친 누름은 클릭으로 남지 않음")
+	var log_point: Vector2 = (hud.get_node("CombatLog") as Control).get_global_rect().get_center()
+	var before: Vector2 = camera.position
+	await _hover_point(log_point)
+	await _drag(log_point, Vector2(60, -60), MOUSE_BUTTON_LEFT)
+	_check(camera.position == before, "전투 로그에서 시작한 왼쪽 끌기는 맵을 옮기지 않음")
+	selection.clear_preview()
+	battle.call("_update_turn_ui")
+	camera.reset()
+	await process_frame
+
+
 func _camera_snapped(camera: Camera2D) -> bool:
 	var origin: Vector2 = camera.get_canvas_transform().origin
 	return origin.is_equal_approx(origin.round())
@@ -4511,13 +4610,33 @@ func _wheel(point: Vector2, button_index: MouseButton) -> void:
 	event.global_position = event.position
 	event.button_index = button_index
 	await _press(event)
+	# 확대는 약 0.2초에 걸쳐 다가간다. 검사는 다 확대한 화면을 본다.
+	(battle.get_node("Camera") as CombatCamera).finish_zoom()
 
 
-func _drag(point: Vector2, delta: Vector2) -> void:
+## 트랙패드 두 손가락 이동. delta는 기기가 주는 포인트다.
+func _pan_gesture(point: Vector2, delta: Vector2, modifier: Key = KEY_NONE) -> void:
+	var gesture: InputEventPanGesture = InputEventPanGesture.new()
+	gesture.position = root.get_final_transform() * point
+	gesture.delta = delta
+	gesture.meta_pressed = modifier == KEY_META
+	Input.parse_input_event(gesture)
+	await process_frame
+
+
+func _magnify_gesture(point: Vector2, factor: float) -> void:
+	var gesture: InputEventMagnifyGesture = InputEventMagnifyGesture.new()
+	gesture.position = root.get_final_transform() * point
+	gesture.factor = factor
+	Input.parse_input_event(gesture)
+	await process_frame
+
+
+func _drag(point: Vector2, delta: Vector2, button_index: MouseButton = MOUSE_BUTTON_MIDDLE) -> void:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.position = root.get_final_transform() * point
 	event.global_position = event.position
-	event.button_index = MOUSE_BUTTON_MIDDLE
+	event.button_index = button_index
 	event.pressed = true
 	Input.parse_input_event(event)
 	await process_frame
@@ -4525,7 +4644,7 @@ func _drag(point: Vector2, delta: Vector2) -> void:
 	motion.position = root.get_final_transform() * (point + delta)
 	motion.global_position = motion.position
 	motion.relative = root.get_final_transform().basis_xform(delta)
-	motion.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+	motion.button_mask = 1 << (button_index - 1)
 	Input.parse_input_event(motion)
 	await process_frame
 	event = event.duplicate() as InputEventMouseButton
@@ -4851,6 +4970,7 @@ func _test_camera_follow_zoomed() -> void:
 	await process_frame
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	camera.zoom_at(_camera_focus_screen(), 1)
+	camera.finish_zoom()
 	_check(camera.zoom == Vector2(3, 3), "검사 fixture: 3배 확대")
 	_start_follow(camera)
 	_check(camera.is_turning(), "3배에서도 안전 영역 밖 유닛이면 턴 이동이 시작됨")
@@ -4861,6 +4981,7 @@ func _test_camera_follow_zoomed() -> void:
 	# 10×10 맵의 첫 칸~마지막 칸 반 너비는 144라 37⅓만큼이다. 가운데에서 48 떨어진 칸 (6, 3)은 10⅔, 화면에서 32 px 옆에 온다.
 	camera.reset()
 	camera.zoom_at(_camera_focus_screen(), 1)
+	camera.finish_zoom()
 	units[0].cell = Vector2i(6, 3)
 	turns.round_number += 1
 	battle.call("_update_turn_ui")
@@ -4871,6 +4992,7 @@ func _test_camera_follow_zoomed() -> void:
 	_check(absf(aside - 32.0) <= 1.0, "맵이 화면보다 커진 만큼만 유닛을 가운데로 데려옴: %s" % aside)
 	# 크게 확대해 맵이 화면보다 크면 둘레가 고르게 보이도록 유닛을 기준점 F에 둔다.
 	camera.zoom_at(Vector2.ZERO, 2)
+	camera.finish_zoom()
 	units[0].cell = Vector2i(3, 3)
 	turns.round_number += 1
 	battle.call("_update_turn_ui")

@@ -1,6 +1,6 @@
 class_name CombatCamera
 extends Camera2D
-## 전투 맵 카메라(#393). 휠·트랙패드 집기로 확대/축소, 가운데 버튼 드래그·트랙패드 두 손가락·WASD로 이동, C로 되돌린다.
+## 전투 맵 카메라(#393). 휠·트랙패드 집기로 확대/축소, 왼쪽·가운데 버튼 드래그·트랙패드 두 손가락·WASD로 이동, C로 되돌린다.
 ## 화면 위치는 저장하지 않는다. 스테이지를 만들거나 이어하기로 다시 열면 처음 배율의 맵 가운데로 돌아간다(docs/adr/0002).
 
 ## 확대 단계. 1.5배에서도 칸 끝이 화면 픽셀 경계에 남는다. 칸 끝의 맵 좌표가 모두 짝수라 1.5를 곱해도 정수다(docs/adr/0002, #1102).
@@ -11,10 +11,18 @@ const START_ZOOM: float = 2.0
 const FOCUS_OFFSET: Vector2 = Vector2(0, 20)
 ## WASD 이동 속도(논리 화면 px/초).
 const PAN_SPEED: float = 240.0
-## 트랙패드 두 손가락 이동 1단위의 논리 화면 px.
-const PAN_GESTURE_SPEED: float = 40.0
-## 트랙패드 집기 배율이 이만큼 쌓이면 한 단계 바꾼다.
-const MAGNIFY_STEP: float = 1.25
+## 왼쪽 버튼을 누른 채 이보다 멀리(논리 화면 px) 움직이면 클릭이 아니라 맵 끌기다. 트랙패드로 누를 때의 흔들림은 클릭으로 둔다.
+const DRAG_THRESHOLD: float = 4.0
+## 확대 단계로 다가가는 빠르기. 남은 배율이 초당 이 값의 지수 감쇠로 줄어 약 0.2초에 닿는다(실제 시간).
+const ZOOM_RATE: float = 24.0
+## 집기가 이 시간(초) 동안 멈추면 손을 뗀 것으로 보고 가까운 확대 단계에 맞춘다. 엔진은 집기의 끝을 알려 주지 않는다.
+const PINCH_END: float = 0.15
+## 이 배율만큼만 집어도 그 방향의 다음 단계로 간다. 가까운 단계로만 맞추면 짧게 집었을 때 제자리로 돌아간다.
+const PINCH_NUDGE: float = 1.1
+## Cmd·Ctrl을 누른 두 손가락 이동 1 논리 px의 확대 비율(자연로그). 집기가 없는 매직 마우스로도 확대한다.
+const SCROLL_ZOOM: float = 0.01
+## 촘촘한 휠(부드러운 스크롤, Windows 트랙패드)은 이만큼 쌓일 때마다 한 단계 바꾼다.
+const WHEEL_RUN_LINES: float = 2.0
 ## 행동 유닛의 칸을 두는 안전 영역(#1102)이 화면 끝에서 떨어진 거리(논리 화면 px). 유닛이 이 안에 들 만큼만 옮긴다.
 ## 앞의 값은 위아래 HUD가 덮는 높이고, _ZOOMED는 배율을 곱하는 맵 거리다(옆 칸 1.5개 폭, 유닛 키, 칸 반 높이 남짓).
 const SAFE_SIDE_ZOOMED: float = 48.0
@@ -44,13 +52,27 @@ const SHAKE_STEP_TIME: float = 0.03
 ## 흔들림 칸마다 화면을 옮기는 방향. 세기(정수 논리 px)를 곱하고, 마지막 칸은 0이라 제자리로 돌아온다.
 const SHAKE_PATTERN: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i.ZERO]
 
+## 맵 위에서 왼쪽 버튼을 끌지 않고 떼었다. 누를 때의 이벤트를 그대로 준다. battle.tscn이 Battle의 클릭 처리로 잇는다.
+signal map_clicked(event: InputEventMouseButton)
+
 ## 맵 칸 좌표(소수)에서 맵 좌표로. 기준점을 맵 칸 범위 안에 묶을 때 쓴다.
 var _grid: Transform2D
 var _last_cell: Vector2
 ## 화면 기준점에 둘 맵 좌표. 반올림 전 값이라 느린 드래그도 잃지 않는다.
 var _focus: Vector2
-var _dragging: bool = false
-var _magnify: float = 1.0
+## 맵을 끌고 있는 버튼. 끌지 않으면 NONE이다.
+var _drag_button: MouseButton = MOUSE_BUTTON_NONE
+## 왼쪽 버튼을 누르고 아직 끌지 않은 동안의 누름 이벤트.
+var _pressed: InputEventMouseButton
+## 다가가는 확대 단계(ZOOMS의 값). 움직이는 동안만 zoom과 다르다.
+var _zoom_target: float = START_ZOOM
+## 확대하는 동안 제자리에 두는 화면 자리(뷰포트 좌표).
+var _zoom_point: Vector2
+## 집기가 끝났다고 볼 때까지 남은 시간(초)과 집기를 시작한 단계.
+var _pinch_left: float = 0.0
+var _pinch_from: float = START_ZOOM
+## 촘촘한 휠이 쌓인 양.
+var _wheel_lines: float = 0.0
 ## 따라가는 행동 유닛(#516). null이면 따라가지 않는다.
 var _followed: CombatUnit
 ## 따라가는 턴의 순환 번호. 혼자인 유닛은 다음 순환에도 같은 유닛으로 턴을 받으므로 유닛과 함께 본다.
@@ -81,7 +103,8 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 	var origin: Vector2 = map.map_to_local(Vector2i.ZERO)
 	_grid = Transform2D(map.map_to_local(Vector2i.RIGHT) - origin, map.map_to_local(Vector2i.DOWN) - origin, origin)
 	_last_cell = Vector2(map_size - Vector2i.ONE)
-	_dragging = false
+	_drag_button = MOUSE_BUTTON_NONE
+	_pressed = null
 	_followed = null
 	_rivals.clear()
 	_hand_moved = false
@@ -96,38 +119,87 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 
 ## C 키: 처음 배율과 맵 가운데로 되돌린다. 플레이어의 손 조작이라 따라가기를 멈춘다.
 func reset() -> void:
-	_hand_moved = true
-	_stop_following()
-	_glance_left = 0.0
+	_take_over()
 	_home()
 
 
 func _home() -> void:
 	zoom = Vector2.ONE * START_ZOOM
-	_magnify = 1.0
+	_zoom_target = START_ZOOM
+	_pinch_left = 0.0
+	_wheel_lines = 0.0
 	_focus = _map_center()
 	_apply()
 
 
-func pan(screen_delta: Vector2) -> void:
+## 플레이어가 화면을 직접 움직이기 시작했다. 진행 중인 따라가기와 비추기를 멈춘다.
+func _take_over() -> void:
 	_hand_moved = true
 	_stop_following()
 	_glance_left = 0.0
+
+
+func pan(screen_delta: Vector2) -> void:
+	_take_over()
 	_focus += screen_delta / zoom.x
 	_apply()
 
 
-## screen_point(뷰포트 좌표) 아래의 맵 위치를 그대로 둔 채 확대 단계를 step만큼 바꾼다.
+## screen_point(뷰포트 좌표) 아래의 맵 위치를 그대로 둔 채 확대 단계를 step만큼 바꾼다. 약 0.2초에 걸쳐 다가간다.
 func zoom_at(screen_point: Vector2, step: int) -> void:
-	_hand_moved = true
-	_stop_following()
-	_glance_left = 0.0
-	var index: int = clampi(ZOOMS.find(zoom.x) + step, 0, ZOOMS.size() - 1)
-	var from_focus: Vector2 = screen_point - (get_viewport_rect().size / 2.0 - FOCUS_OFFSET)
+	_take_over()
+	_zoom_target = ZOOMS[clampi(ZOOMS.find(_zoom_target) + step, 0, ZOOMS.size() - 1)]
+	_zoom_point = screen_point
+	_pinch_left = 0.0
+
+
+## 집기: 손가락을 따라 factor만큼 바로 확대한다. 손을 떼면 확대 단계로 맞춘다.
+func pinch(screen_point: Vector2, factor: float) -> void:
+	_take_over()
+	if _pinch_left <= 0.0:
+		_pinch_from = _zoom_target
+	_pinch_left = PINCH_END
+	_zoom_point = screen_point
+	_set_zoom(clampf(zoom.x * factor, ZOOMS[0], ZOOMS[-1]))
+	_zoom_target = _settled_zoom()
+
+
+## 다가가던 확대 단계에 바로 맞춘다. 멈춘 화면은 언제나 ZOOMS의 배율이다(docs/adr/0002).
+func finish_zoom() -> void:
+	_pinch_left = 0.0
+	if zoom.x != _zoom_target:
+		_set_zoom(_zoom_target)
+
+
+## 집기를 멈춘 배율에서 갈 단계. 가장 가까운 단계이되, PINCH_NUDGE만큼 집었으면 적어도 한 단계는 바꾼다.
+func _settled_zoom() -> float:
+	var nearest: float = ZOOMS[0]
+	for level: float in ZOOMS:
+		if absf(log(zoom.x / level)) < absf(log(zoom.x / nearest)):
+			nearest = level
+	var moved: float = log(zoom.x / _pinch_from)
+	if nearest == _pinch_from and absf(moved) >= log(PINCH_NUDGE):
+		nearest = ZOOMS[clampi(ZOOMS.find(_pinch_from) + int(signf(moved)), 0, ZOOMS.size() - 1)]
+	return nearest
+
+
+func _set_zoom(value: float) -> void:
+	var from_focus: Vector2 = _zoom_point - (get_viewport_rect().size / 2.0 - FOCUS_OFFSET)
 	var world: Vector2 = _focus + from_focus / zoom.x
-	zoom = Vector2.ONE * ZOOMS[index]
-	_focus = world - from_focus / zoom.x
+	zoom = Vector2.ONE * value
+	_focus = world - from_focus / value
 	_apply()
+
+
+## 확대를 실제 시간 delta초만큼 진행한다.
+func _advance_zoom(delta: float) -> void:
+	if _pinch_left > 0.0:
+		_pinch_left -= delta
+		return
+	if zoom.x == _zoom_target:
+		return
+	var rest: float = log(zoom.x / _zoom_target) * exp(-ZOOM_RATE * delta)
+	_set_zoom(_zoom_target if absf(rest) < 0.01 else _zoom_target * exp(rest))
 
 
 ## 따라갈 행동 유닛과 그 턴의 순환 번호(`CombatTurns.round_number`)를 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 새로 시작한다:
@@ -137,6 +209,7 @@ func zoom_at(screen_point: Vector2, step: int) -> void:
 func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] = []) -> void:
 	if unit == _followed and round_number == _followed_round:
 		return
+	finish_zoom()
 	_followed = unit
 	_followed_round = round_number
 	_rivals.clear()
@@ -169,6 +242,7 @@ func glance_at(unit: CombatUnit, hold: float) -> void:
 	if unit == null or not is_instance_valid(unit):
 		return
 	var point: Vector2 = (get_parent() as Node2D).to_local(unit.to_global(Vector2(0, unit.floor_offset_y)))
+	finish_zoom()
 	_catching_up = false
 	_glance_home = _focus
 	_turning = true
@@ -395,20 +469,33 @@ func _process(delta: float) -> void:
 	if direction != Vector2.ZERO:
 		# 적 턴 가속(Engine.time_scale)과 관계없이 같은 속도로 움직인다.
 		pan(direction.normalized() * PAN_SPEED * delta / Engine.time_scale)
+	_advance_zoom(delta / Engine.time_scale)
 	advance(delta)
 
 
 func _input(event: InputEvent) -> void:
 	# 드래그는 HUD 위를 지나거나 HUD 위에서 놓아도 이어서 받는다.
-	if not _dragging:
+	var button: MouseButton = MOUSE_BUTTON_LEFT if _pressed != null else _drag_button
+	if button == MOUSE_BUTTON_NONE:
 		return
-	# 일시정지 중이나 창 밖에서 버튼을 떼면 그 이벤트가 오지 않는다. 이동 이벤트의 버튼 상태로 끝낸다.
-	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE == 0:
-		_dragging = false
-	elif event is InputEventMouseMotion:
-		pan(-event.relative)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and not event.pressed:
-		_dragging = false
+	if event is InputEventMouseMotion:
+		# 일시정지 중이나 창 밖에서 버튼을 떼면 그 이벤트가 오지 않는다. 이동 이벤트의 버튼 상태로 끝낸다.
+		if event.button_mask & (1 << (button - 1)) == 0:
+			_pressed = null
+			_drag_button = MOUSE_BUTTON_NONE
+		elif _pressed == null:
+			pan(-event.relative)
+		elif event.position.distance_to(_pressed.position) > DRAG_THRESHOLD:
+			# 누른 자리부터 옮겨 맵이 포인터에서 뒤처지지 않는다.
+			pan(_pressed.position - event.position)
+			_pressed = null
+			_drag_button = MOUSE_BUTTON_LEFT
+	elif event is InputEventMouseButton and event.button_index == button and not event.pressed:
+		var click: InputEventMouseButton = _pressed
+		_pressed = null
+		_drag_button = MOUSE_BUTTON_NONE
+		if click != null:
+			map_clicked.emit(click)
 
 
 ## HUD가 받지 않은 입력만 쓴다. 패널은 휠·제스처를 소비하지 않으므로 HUD 위의 입력은 직접 거른다.
@@ -418,24 +505,39 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
-			MOUSE_BUTTON_WHEEL_UP:
-				zoom_at(event.position, 1)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_at(event.position, -1)
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				_wheel(event)
 			MOUSE_BUTTON_MIDDLE:
-				_dragging = true
+				_pressed = null
+				_drag_button = MOUSE_BUTTON_MIDDLE
+			MOUSE_BUTTON_LEFT:
+				# 맵 클릭은 끌기와 가르려고 뗄 때 알린다.
+				_drag_button = MOUSE_BUTTON_NONE
+				_pressed = event.duplicate() as InputEventMouseButton
 			_:
 				return
 	elif event is InputEventPanGesture:
-		pan(event.delta * PAN_GESTURE_SPEED)
+		# 두 번째로 온 같은 제스처는 PointerInput이 0으로 만든다.
+		if event.delta != Vector2.ZERO:
+			if event.ctrl_pressed or event.meta_pressed:
+				pinch(event.position, exp(-event.delta.y * SCROLL_ZOOM))
+			else:
+				pan(event.delta)
 	elif event is InputEventMagnifyGesture:
-		_magnify *= event.factor
-		if _magnify >= MAGNIFY_STEP or _magnify <= 1.0 / MAGNIFY_STEP:
-			zoom_at(event.position, 1 if _magnify > 1.0 else -1)
-			_magnify = 1.0
+		if event.factor > 0.0 and event.factor != 1.0:
+			pinch(event.position, event.factor)
 	elif event is InputEventKey and event.physical_keycode == KEY_C and event.pressed and not event.echo \
 			and not event.is_command_or_control_pressed():
 		reset()
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## 휠 한 칸은 한 단계다. 한 칸보다 작은 값이 촘촘히 오면 첫 이벤트 뒤로는 쌓인 만큼만 바꾼다.
+func _wheel(event: InputEventMouseButton) -> void:
+	_wheel_lines += event.factor
+	if event.factor < 1.0 and _wheel_lines < WHEEL_RUN_LINES:
+		return
+	_wheel_lines = 0.0
+	zoom_at(event.position, 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)

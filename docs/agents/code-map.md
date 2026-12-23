@@ -15,6 +15,7 @@
 | `scenes/audio/game_music.gd` | `GameMusic` | 화면별 배경음 재생·전환 유지 |
 | `scenes/audio/sound_variants.gd` | `SoundVariants` | 효과음 갈래 묶음·피치 흔들기 |
 | `scenes/ui/ui_sounds.gd` | (Autoload `UiSounds`) | 버튼 호버·클릭·취소·사용 불가 UI 소리 |
+| `scenes/ui/pointer_input.gd` | (Autoload `PointerInput`) | 트랙패드 제스처·휠 값을 창 입력에서 한 번 고침 |
 | `scenes/save/game_save.gd` | `GameSave` | 단일 슬롯 자동 저장(`BGLS`, `FORMAT_VERSION`) |
 | `scenes/save/game_settings.gd` | `GameSettings` | `user://settings.cfg` 설정 저장·복원 |
 | `scenes/combat/battle.gd` | (장면 루트) | 전투 화면·3막 루프·연출/입력 연결 |

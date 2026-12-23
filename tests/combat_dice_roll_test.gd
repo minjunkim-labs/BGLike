@@ -609,6 +609,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		and view.get("_origin") == CombatDiceRollView.panel_origin(head, panel, screen),
 		"아군 굴림은 그 유닛의 머리 위 점에 패널을 둔다: " + str(head))
 	camera.zoom_at(Vector2(100, 100), 1)
+	camera.finish_zoom()
 	await process_frame
 	await process_frame
 	var zoomed: Vector2 = view.get("_head")
