@@ -19,7 +19,7 @@
 | 게임 저장 | `user://save.bin` | 새 게임, 졸업(`GameSave.delete()`) |
 | 설정 | `user://settings.cfg` | 지우지 않음 |
 
-`user://`는 `application/config/use_custom_user_dir=true`와 `custom_user_dir_name="com.minjunkim.dice"`를 쓴다. 게임 이름이 바뀌어도 저장이 남도록 이름과 상관없는 값을 쓴다([ADR 0005](0005-release-target.md)). macOS는 `~/Library/Application Support/com.minjunkim.dice/`, Windows는 `%APPDATA%\com.minjunkim.dice\`, Linux는 `~/.local/share/com.minjunkim.dice/`다. 편집기 실행과 내보낸 게임이 같은 폴더를 쓴다. 자동 검사는 `user://tests/save/<프로세스 ID>/`로 경로를 바꿔 개발자의 저장을 건드리지 않는다.
+`user://`는 `application/config/use_custom_user_dir=true`와 `custom_user_dir_name="game.dice.tactics"`를 쓴다. 게임 이름이 바뀌어도 저장이 남도록 이름과 상관없는 값을 쓴다([ADR 0005](0005-release-target.md)). macOS는 `~/Library/Application Support/game.dice.tactics/`, Windows는 `%APPDATA%\game.dice.tactics\`, Linux는 `~/.local/share/game.dice.tactics/`다. 편집기 실행과 내보낸 게임이 같은 폴더를 쓴다. 자동 검사는 `user://tests/save/<프로세스 ID>/`로 경로를 바꿔 개발자의 저장을 건드리지 않는다.
 
 ### 형식
 
@@ -158,7 +158,7 @@
 - 비트 하나가 바뀐 손상처럼 해석은 되는 본문은 거르지 않는다. 체크섬은 실제로 그런 손상을 겪으면 더한다.
 - 설정 파일의 `ConfigFile` 텍스트 파서는 `Object(...)` 값을 만든다. `read()`는 타입이 다른 값을 버리지만 만들어지는 것 자체는 막지 않는다. 사용자 폴더의 파일을 고칠 수 있는 사람은 이미 사용자 권한을 가진 것으로 보고 신뢰 경계 밖으로 둔다.
 - `sections` 안의 값은 이 모듈이 검사하지 않는다. 채우는 쪽(#281·#282)이 복원할 때 타입과 범위를 검사하고, 맞지 않으면 읽을 수 없는 저장으로 처리한다.
-- `user://` 위치를 첫 출시 전에 두 번 바꿨다([ADR 0005](0005-release-target.md)). `Godot/app_userdata/BGLike/`에서 `BGLike/`로, 다시 `com.minjunkim.dice/`로 옮겼다. 옛 폴더에 있던 개발자 저장·설정은 새 폴더로 자동 이동하지 않고, 지우지도 않는다. 음량 같은 설정을 이어 쓰려면 게임을 끄고 옛 폴더의 `settings.cfg`를 새 폴더에 복사한다.
+- `user://` 위치를 첫 출시 전에 두 번 바꿨다([ADR 0005](0005-release-target.md)). `Godot/app_userdata/BGLike/`에서 `BGLike/`로, 다시 `game.dice.tactics/`로 옮겼다. 옛 폴더에 있던 개발자 저장·설정은 새 폴더로 자동 이동하지 않고, 지우지도 않는다. 음량 같은 설정을 이어 쓰려면 게임을 끄고 옛 폴더의 `settings.cfg`를 새 폴더에 복사한다.
 
 ## 대안
 
