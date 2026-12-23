@@ -160,7 +160,8 @@ func _ready() -> void:
 	hud.grid = actions.grid
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
-	tutorial.bind(turns, actions, selection, map, hud, _ally_input_open)
+	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
+		func() -> bool: return waiting_for_start and not preparation.visible)
 	tutorial.skipped.connect(_update_turn_ui)
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
@@ -309,6 +310,7 @@ func start_battle() -> void:
 	# 시작 전에 붙어 선 전사와 아군은 이미 켜진 상태로 기록해, 시작할 때 팔랑크스 팝업을 띄우지 않는다.
 	presentation.refresh_phalanx()
 	waiting_for_start = false
+	tutorial.battle_started()
 	_save_pending = true
 	get_viewport().gui_release_focus()
 	sounds.start_ambient(actions.grid)
@@ -1214,6 +1216,7 @@ func _refresh_turn_tile() -> void:
 
 ## 카메라가 따라갈 행동 유닛을 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 카메라가 새로 시작한다.
 func _refresh_camera_follow() -> void:
+	camera.top_covered = tutorial.covered_top()
 	camera.follow_turn(_acting_unit(), turns.round_number, units)
 
 

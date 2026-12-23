@@ -444,7 +444,7 @@ func _check_language() -> void:
 	_check(settings.volume_label.text == "Muted" and title.overwrite.cancel_button_text == "Cancel"
 		and title.help.tabs.atr(title.help.tabs.get_tab_title(0)) == "Mouse", "코드로 넣은 문구와 도움말 탭도 바뀜")
 	_check(CombatActionRules.NAMES["sweep"] == "Sweep" and CombatLoot.STAT_NAMES["damage_bonus"] == "Damage"
-		and TutorialContent.SKIP == "Skip" and TutorialContent.STEP_TITLES[TutorialContent.MOVE] == "Move"
+		and TutorialContent.SKIP == "Skip" and TutorialContent.MOVE_NAME == "Move"
 		and CombatUnit.ABILITY_NAMES[0] == "Strength"
 		and CombatUnitDefinitions.text_of(CombatUnitDefinitions.ALLY_WARRIOR, "short_name") == "Warrior", "이미 불러온 표도 영어")
 	_check(CombatUnit.with_subject_particle(barbarian) == barbarian, "영어에서는 조사를 붙이지 않음")
