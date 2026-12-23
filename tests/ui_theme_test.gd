@@ -602,6 +602,17 @@ func _check_tooltip_bounds(theme: Theme) -> void:
 		wheel.position = target.get_global_transform_with_canvas() * (target.size / 2.0)
 		root.push_input(wheel, true)
 		_check(tooltip.visible and bar.value > 0.0, "%s: 넘친 설명은 휠로 스크롤: %s / %s" % [window, bar.value, bar.max_value])
+		# 트랙패드 두 손가락도 같다. 1px보다 작은 이동도 모아서 움직인다.
+		bar.value = 0.0
+		var pan: InputEventPanGesture = InputEventPanGesture.new()
+		pan.delta = Vector2(0.0, 0.25)
+		pan.position = target.get_global_transform_with_canvas() * (target.size + Vector2(8.0, 8.0))
+		root.push_input(pan, true)
+		_check(bar.value == 0.0, "%s: 대상 밖 두 손가락 이동은 설명이 받지 않음" % window)
+		pan.position = wheel.position
+		for step: int in range(40):
+			root.push_input(pan, true)
+		_check(absf(bar.value - 10.0) <= 1.0, "%s: 넘친 설명은 두 손가락으로 같은 거리만큼 스크롤: %s" % [window, bar.value])
 		target.mouse_exited.emit()
 		target.mouse_entered.emit()
 		_check(bar.value == 0.0, "%s: 다시 호버하면 설명 처음부터" % window)

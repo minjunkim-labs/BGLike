@@ -221,6 +221,7 @@ var _reflex_index: int = -1
 ## 반응 확인 창을 띄운다. 반사신경이면 후보 칸을 맵에 보인다.
 func _on_reaction_requested(kind: String, prompt: String) -> void:
 	_reflex_index = -1
+	camera.drop_press()
 	hud.show_reaction(kind, prompt, actions.pending_cells)
 	tutorial.reaction_opened()
 	if kind == "reflex":
