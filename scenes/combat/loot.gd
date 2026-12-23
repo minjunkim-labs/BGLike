@@ -476,6 +476,15 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 	return {}
 
 
+## 유니크를 카탈로그 순서로 하나씩 act_number막의 수치로 굴린다. 파티가 못 끼는 것도 넣는다(디버그 테스트 진입).
+func roll_uniques(dice: CombatDice, act_number: int) -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	for entry: Dictionary in _data["items"]:
+		if bool(entry.get("unique", false)):
+			items.append(_roll_values(entry, dice, act_number))
+	return items
+
+
 func _roll_values(entry: Dictionary, dice: CombatDice, act_number: int) -> Dictionary:
 	var stats: Dictionary = {}
 	for stat: String in entry["stats"]:

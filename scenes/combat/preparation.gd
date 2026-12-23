@@ -40,6 +40,8 @@ var last_in_act: bool:
 	set(value): state.last_in_act = value
 ## 처음 여는 정비 화면에서 기본 안내 대신 보일 문구(#1095). 비었으면 기본 안내를 보인다.
 var first_hint: String = ""
+## 첫 전투 전에 연 정비인지(디버그 테스트 진입). 마치면 다음 스테이지가 아니라 이 스테이지의 전투 준비로 간다.
+var before_battle: bool = false
 var title_label: Label
 var run_track_label: Label
 var hint_label: Label
@@ -177,6 +179,13 @@ func open_rewards(
 	continue_button.grab_focus()
 
 
+## 보상 없이 가방의 장비만 끼는 정비를 연다. `before_battle`은 마친 뒤 전투가 끈다.
+func open_before_battle(model: CombatLoot, allies: Array[CombatUnit]) -> void:
+	before_battle = true
+	var no_rewards: Array[Dictionary] = []
+	open_rewards(model, allies, no_rewards, false, false)
+
+
 func advance() -> void:
 	if not visible or discard_dialog.visible:
 		return
@@ -268,7 +277,8 @@ func refresh() -> void:
 	run_track_label.text = _run_track_text()
 	hint_label.text = tr("아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다.") if first_hint.is_empty() else first_hint
 	hint_label.add_theme_color_override("font_color", DIM_COLOR if first_hint.is_empty() else GOLD_COLOR)
-	continue_button.text = (tr("3막 졸업") if final_stage else tr("다음 막 시작") if last_in_act
+	continue_button.text = (tr("전투 준비") if before_battle
+		else tr("3막 졸업") if final_stage else tr("다음 막 시작") if last_in_act
 		else tr("다음 스테이지"))
 	enable_button.disabled = state.confirm_finish
 	for index: int in range(party.size()):

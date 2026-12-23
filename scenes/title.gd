@@ -34,6 +34,10 @@ static var debug_entry: bool = OS.is_debug_build() and not OS.has_feature("verif
 var party_select: PartySelect = PartySelect.new()
 ## 디버그 빌드에서만 메뉴 끝에 만든다. 출시 빌드에서는 null이다.
 var debug_stage: OptionButton
+## 선택 화면에서 고른 파티로 할 일과, 취소하면 포커스를 돌려줄 버튼. `_open_party_select()`가 열 때마다 정한다.
+## 새 게임은 저장을 지우고 테스트 진입은 저장을 건드리지 않으므로 둘을 섞지 않는다.
+var _start_with_party: Callable = start_new_game
+@onready var _party_opener: Control = new_game_button
 
 
 ## 화면에 보일 게임 버전. 출시 빌드는 build_release.py가 `application/config/version`을 채운다. 개발 실행은 비어 있어 `dev`다 (#902).
@@ -64,10 +68,10 @@ func _ready() -> void:
 	party_select.name = "PartySelect"
 	party_select.hide()
 	add_child(party_select)
-	party_select.confirmed.connect(start_new_game)
+	party_select.confirmed.connect(func(party: Array[CombatUnit.Kind]) -> void: _start_with_party.call(party))
 	party_select.canceled.connect(func() -> void:
 		menu.show()
-		new_game_button.grab_focus())
+		_party_opener.grab_focus())
 	settings_button.pressed.connect(show_settings.bind(true))
 	settings.closed.connect(show_settings.bind(false))
 	help_button.pressed.connect(show_help.bind(true))
@@ -123,6 +127,12 @@ func _choose_party() -> void:
 	if CombatUnitDefinitions.playable_allies().size() <= CombatUnitDefinitions.PARTY_SIZE:
 		start_new_game()
 		return
+	_open_party_select(start_new_game, new_game_button)
+
+
+func _open_party_select(start: Callable, opener: Control) -> void:
+	_start_with_party = start
+	_party_opener = opener
 	menu.hide()
 	party_select.open()
 
@@ -162,9 +172,10 @@ func _enter_game(configure: Callable, autosave: bool) -> bool:
 
 
 ## 새 런 진입. 전투를 party로 stage_index 스테이지의 전투 준비부터 시작한다.
-func _new_run(battle: Node, stage_index: int, party: Array[CombatUnit.Kind]) -> bool:
+## test_loadout이면 유니크 장비가 든 가방으로 정비부터 연다.
+func _new_run(battle: Node, stage_index: int, party: Array[CombatUnit.Kind], test_loadout: bool = false) -> bool:
 	battle.set("party_kinds", party)
-	battle.call("configure_new_run", stage_index)
+	battle.call("configure_new_run", stage_index, test_loadout)
 	return true
 
 
@@ -182,16 +193,22 @@ func _add_debug_stage() -> void:
 		debug_stage.add_item("%d-%d" % [act, index % CombatActProgress.STAGES_PER_ACT + 1])
 	debug_stage.select(0)
 	# 항목 번호에서 안내문 한 칸을 빼면 스테이지 번호다.
-	debug_stage.item_selected.connect(func(item: int) -> void: start_debug_stage(item - 1))
+	debug_stage.item_selected.connect(func(item: int) -> void: _choose_debug_party(item - 1))
 	menu.add_child(debug_stage)
 
 
-## 고른 스테이지의 전투를 바로 연다. 자동 저장을 꺼서 사용자의 저장 파일을 읽지도 쓰지도 않는다.
-## 파티는 새 게임 상태(빈 가방, 첫 레벨)다. 출시 빌드에서는 아무것도 하지 않는다.
-func start_debug_stage(index: int) -> void:
+## 스테이지를 고르면 캐릭터 선택 화면을 연다. 취소하면 같은 스테이지를 다시 고를 수 있게 안내문으로 되돌린다.
+func _choose_debug_party(index: int) -> void:
+	debug_stage.select(0)
+	_open_party_select(func(party: Array[CombatUnit.Kind]) -> void: start_debug_stage(index, party), debug_stage)
+
+
+## 고른 스테이지를 유니크 장비가 든 가방의 정비 화면부터 연다. 정비를 마치면 그 스테이지의 전투 준비로 간다.
+## 자동 저장을 꺼서 사용자의 저장 파일을 읽지도 쓰지도 않는다. 파티는 첫 레벨이다. 출시 빌드에서는 아무것도 하지 않는다.
+func start_debug_stage(index: int, party: Array[CombatUnit.Kind]) -> void:
 	if not debug_entry or index < 0 or index >= DEBUG_STAGE_COUNT:
 		return
-	_enter_game(_new_run.bind(index, CombatUnitDefinitions.default_party()), false)
+	_enter_game(_new_run.bind(index, party, true), false)
 
 
 ## 파일은 있는데 이어할 수 없으면 그 이유를 한 줄로 보인다. 새 게임은 덮어쓰기를 묻는다.

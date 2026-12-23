@@ -1601,6 +1601,11 @@ msgstr "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
+msgid "전투 준비"
+msgstr "전투 준비"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
 msgid "3막 졸업"
 msgstr "3막 졸업"
 
@@ -3230,10 +3235,6 @@ msgstr "[T] 위협 ON"
 #: scenes/combat/turn_hud.gd
 msgid "[T] 위협"
 msgstr "[T] 위협"
-
-#: scenes/combat/turn_hud.gd
-msgid "전투 준비"
-msgstr "전투 준비"
 
 #: scenes/combat/turn_hud.gd
 msgid "준비"
