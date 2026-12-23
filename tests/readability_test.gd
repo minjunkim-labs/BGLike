@@ -25,9 +25,9 @@ const PARTIES: Array[Array] = [
 ]
 ## 글이 아닌 작은 기호. 이 글자로만 된 글은 크기를 재지 않는다. 단축키·횟수(도트 숫자)는 작은 창에서 12px이라 아직 기준에 못 미친다.
 const SMALL_SYMBOLS: String = "0123456789×●▲◆★F"
-## 판 없이 맵이나 어두운 막 위에 놓인 글자나 그 부모: 전투 로그, 일시정지 제목, 전투 준비 안내, 타이틀의 판 번호.
+## 판 없이 맵이나 어두운 막 위에 놓인 글자나 그 부모: 전투 로그, 적 차례의 배속 안내, 일시정지 제목, 전투 준비 안내, 타이틀의 판 번호.
 ## 뒤의 색이 화면마다 달라 명암을 셈하지 않는다.
-const NO_PANEL: Array[String] = ["Message", "Heading", "Staging", "Version"]
+const NO_PANEL: Array[String] = ["Message", "SpeedHint", "Heading", "Staging", "Version"]
 ## 단축키·횟수 글꼴은 그림에 외곽선이 찍혀 있다 (docs/design/pixel-art.md의 UI).
 const DIGIT_OUTLINE: Color = Color("090b0e")
 ## 알고 있는 미달과 지금 값. 이보다 나빠지면 실패한다. 고치면 줄을 지우고, 새로 더하지 않는다.
