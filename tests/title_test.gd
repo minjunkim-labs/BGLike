@@ -594,7 +594,7 @@ func _check_debug_entry() -> void:
 	title.party_select.cancel()
 	_check(title.menu.visible and picker.has_focus() and picker.selected == 0
 		and FileAccess.get_file_as_bytes(GameSave.path) == before, "테스트 진입을 취소하면 메뉴로 돌아가고 저장은 그대로")
-	# 취소한 뒤의 새 게임은 테스트 진입으로 이어지지 않고, 반대도 같다. 시작하기 전에는 저장을 지우지 않는다.
+	# 새 게임도 시작하기 전에는 저장을 지우지 않는다.
 	title.new_game_button.pressed.emit()
 	title.overwrite.get_ok_button().pressed.emit()
 	title.party_select.cancel()
@@ -605,6 +605,7 @@ func _check_debug_entry() -> void:
 	# 세 직업의 모든 조합을 막마다 하나씩 연다. 카드 번호는 직업 목록 순서다.
 	for run: Array in [[0, [0, 1]], [4, [0, 2]], [8, [1, 2]]]:
 		await _check_debug_run(run[0], run[1], before)
+	await _check_new_game_after_debug_cancel()
 	GameSave.delete()
 	TitleScreen.debug_entry = original
 
@@ -663,8 +664,12 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 			_check((worn.get("id", "") == id) == wearable, "%s: %s 착용 조건대로 장착" % [place, id])
 		_check(loot.is_unique(party[index].weapon) and loot.is_unique(party[index].armor), "%s: 유니크 무기와 방어구를 낌" % place)
 	var gear: Array = party.map(func(unit: CombatUnit) -> Array: return [unit.weapon, unit.armor])
-	prep.continue_button.pressed.emit()
-	await process_frame
+	# 승리 뒤 정비처럼 Space로도 버튼을 누른다. 전투의 적 턴 가속 키가 가로채지 않는다.
+	prep.continue_button.grab_focus()
+	var space: InputEventKey = InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.physical_keycode = KEY_SPACE
+	await _tap(space)
 	_check(not prep.visible and hud.visible and battle.get("waiting_for_start") and hud.start_button.has_focus()
 		and progress.stage_index == stage_index
 		and (hud.get_node("Progress") as Label).text == "%d막 · %d스테이지" % [act, progress.stage_in_act()],
@@ -682,6 +687,30 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	_check(not prep.before_battle, "%s: 전투 전 정비 표시는 한 번만" % place)
 	game.queue_free()
 	await process_frame
+
+
+## 테스트 진입을 취소한 뒤의 새 게임은 1-1 전투를 빈 가방으로 열고 자동 저장을 켠다.
+func _check_new_game_after_debug_cancel() -> void:
+	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
+	root.add_child(title)
+	await process_frame
+	title.debug_stage.select(9)
+	title.debug_stage.item_selected.emit(9)
+	title.party_select.cancel()
+	title.new_game_button.pressed.emit()
+	title.overwrite.get_ok_button().pressed.emit()
+	title.party_select.cards[0].button_pressed = true
+	title.party_select.cards[1].button_pressed = true
+	title.party_select.start_button.pressed.emit()
+	await process_frame
+	var game: Node = current_scene
+	var battle: Node2D = game.get_node("Battle") as Node2D
+	_check((battle.get("progress") as CombatActProgress).stage_index == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
+		and not (battle.get("preparation") as CombatPreparation).visible and GameSave.autosave,
+		"테스트 진입을 취소한 뒤의 새 게임은 평소처럼 1-1부터 시작")
+	game.queue_free()
+	await process_frame
+	GameSave.autosave = false
 
 
 ## 수치가 모두 그 막의 범위(`stats`)와 후보(`choice_stats`) 안인지. 아홉 번째 목숨의 사용 표시는 0이다.

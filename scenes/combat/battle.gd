@@ -883,8 +883,8 @@ func _input(event: InputEvent) -> void:
 			_autosave(combat_state())
 		pause_menu.open(not actions.is_over() and not waiting_for_start)
 		return
-	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over():
-		# Space는 적 턴 가속 키다. 포커스된 버튼(턴 종료 등)을 누르지 않게 소비한다.
+	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over() and not preparation.visible:
+		# Space는 적 턴 가속 키다. 포커스된 버튼(턴 종료 등)을 누르지 않게 소비한다. 정비 화면에서는 버튼을 누른다.
 		get_viewport().set_input_as_handled()
 		return
 	# 숫자 키 1~9는 스킬 바의 버튼을 왼쪽부터 고른다. 자판 배열과 관계없이 윗줄 숫자 자리를 쓴다.

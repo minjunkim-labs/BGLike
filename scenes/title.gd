@@ -30,7 +30,7 @@ static var debug_entry: bool = OS.is_debug_build() and not OS.has_feature("verif
 @onready var notice: Label = %Notice
 @onready var version_label: Label = %Version
 @onready var overwrite: ConfirmationDialog = %Overwrite
-## 캐릭터 선택 화면. 플레이 가능 직업이 PARTY_SIZE보다 많을 때 새 게임에서 연다(#704, #952).
+## 캐릭터 선택 화면. 새 게임(플레이 가능 직업이 PARTY_SIZE보다 많을 때, #704, #952)과 테스트 진입이 연다.
 var party_select: PartySelect = PartySelect.new()
 ## 디버그 빌드에서만 메뉴 끝에 만든다. 출시 빌드에서는 null이다.
 var debug_stage: OptionButton
