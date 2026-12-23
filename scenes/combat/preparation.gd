@@ -613,7 +613,9 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 	var parts: PackedStringArray = []
 	var stats_changed: bool = false
 	for stat: String in current_stats.merged(next_stats):
-		if stat not in CombatLoot.STAT_NAMES and stat != "heal_die":
+		# 발수 상한은 각궁끼리 바꿀 때만 견준다. 다른 활에서 바꾸면 효과 설명이 발수를 알려 준다.
+		var is_cap: bool = stat == "barrage_cap" and current_stats.has(stat) and next_stats.has(stat)
+		if stat not in CombatLoot.STAT_NAMES and stat != "heal_die" and not is_cap:
 			continue
 		var label_text: String = CombatLoot.stat_label(stat, unit)
 		if stat == "heal_die":
@@ -633,7 +635,7 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 			var delta: int = next_val - prev_val
 			stats_changed = stats_changed or delta != 0
 			var delta_suffix: String = " (%+d)" % delta if delta != 0 else ""
-			var entry: String = "%s %+d→%+d%s" % [label_text, prev_val, next_val, delta_suffix]
+			var entry: String = ("%s %d→%d%s" if is_cap else "%s %+d→%+d%s") % [label_text, prev_val, next_val, delta_suffix]
 			var tone: Color = POSITIVE_COLOR if delta > 0 else DOWN_COLOR if delta < 0 else DIM_COLOR
 			parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
 	var badge: RichTextLabel = RichTextLabel.new()

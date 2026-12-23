@@ -2231,13 +2231,21 @@ func _test_preparation_badge_and_run_track() -> void:
 	# 3. 수치가 같아도 효과가 다르면 "변화 없음"이라 하지 않는다.
 	var ninth: Dictionary = {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {}}
 	var spent: Dictionary = {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {"used": 1}}
-	var trial: Dictionary = {"id": "trial_armor", "kind": "armor", "rarity": "common", "stats": {"defense_bonus": 1, "max_hp_bonus": 2}}
-	var granary: Dictionary = {"id": "nolbu_granary", "kind": "armor", "rarity": "unique", "stats": {"defense_bonus": 1, "max_hp_bonus": 2}}
+	var trial: Dictionary = {"id": "trial_armor", "kind": "armor", "rarity": "common", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
+	var granary: Dictionary = {"id": "nolbu_granary", "kind": "armor", "rarity": "unique", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
 	for pair: Array in [[{}, ninth, true], [trial, granary, true], [ninth, ninth, false], [trial, trial, false], [{}, spent, false]]:
 		var pair_badge: RichTextLabel = prep.call("_comparison_badge", warrior, pair[0], pair[1], 0) as RichTextLabel
 		_check(pair_badge.text == ("수치는 그대로, 효과만 바뀜" if pair[2] else "변화 없음"),
 			"수치가 같은 장비의 비교 문구: %s → %s = %s" % [pair[0], pair[1], pair_badge.text])
 		pair_badge.free()
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+	var better_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4}}
+	var worse_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2}}
+	var cap_badge: RichTextLabel = prep.call("_comparison_badge", archer, better_bow, worse_bow, 0) as RichTextLabel
+	_check("발수 상한 4→2 (-2)" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
+	cap_badge.free()
+	archer.free()
 
 	# 4. 진행 트랙: 1·2스테이지는 미클리어 보스 ◇, 3스테이지 보스 클리어는 ◆
 	var expected_tracks: Array[Dictionary] = [
