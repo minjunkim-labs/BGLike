@@ -37,7 +37,7 @@ static func bar(piece: String) -> StyleBoxTexture:
 
 
 ## 버튼 네 상태를 frame, frame_hover, frame_pressed 그림으로 칠한다. 비활성은 공용 `button_disabled`다.
-static func paint_button(button: Button, frame: String, margin_x: float, margin_y: float = 1.0) -> void:
+static func paint_button(button: Button, frame: String, margin_x: float, margin_y: float = 2.0) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var piece: String = {"normal": frame, "hover": frame + "_hover", "disabled": "button_disabled"}.get(
 			state, frame + "_pressed")

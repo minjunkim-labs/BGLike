@@ -384,6 +384,8 @@ func _render_card(index: int) -> void:
 	stats.name = "Equipment%d" % index
 	stats.position = Vector2(76, 38)
 	_fit_card_text(stats)
+	# 오른쪽의 칸 이름(x 209)과 붙지 않게 다른 줄보다 짧게 자른다.
+	stats.size.x = 128.0
 	for slot: int in range(2):
 		var x: float = 213.0 + slot * 44.0
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
@@ -501,7 +503,8 @@ func _render_detail() -> void:
 				_receive_button(actions, item, selected_index, ally, from_bag)
 			if from_bag:
 				discard = _button(action_bar, tr("버리기"), "DiscardItem")
-				discard.size_flags_vertical = Control.SIZE_SHRINK_END
+				# 긴 비교 글로 장착 버튼이 두 줄이 되어도 첫 줄에 두어 스크롤 밑에 숨지 않게 한다.
+				discard.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 				UiFrames.paint_button(discard, "button_danger", 6)
 				discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
 				var index: int = selected_index

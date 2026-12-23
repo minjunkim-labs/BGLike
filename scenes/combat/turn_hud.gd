@@ -1376,8 +1376,8 @@ func _make_status_button(label: String, tooltip: String) -> Button:
 	button.tooltip_text = tooltip
 	button.accessibility_name = label
 	button.focus_mode = Control.FOCUS_ALL
-	UiFrames.paint_button(button, "button", 4, 0)
-	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 0))
+	UiFrames.paint_button(button, "button", 4)
+	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 2))
 	var colored: String = CombatActionRules.colorize(label)
 	if colored != CombatActionRules.escape_bbcode(label):
 		# 수치 가감(+/-)이 있는 상태 항목은 초록·빨강 색(#457)을 유지하면서 버튼 크기는 text로 맞춘다.
@@ -1459,8 +1459,8 @@ func show_unit(unit: CombatUnit) -> void:
 		]
 		slot.tooltip_text = "%s · %s" % [CombatUnit.ability_name(ability), die]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
-	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다.
-	resource_label.text = "[img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s" % [
+	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
+	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
 		CombatUnit.stat_icon_path("attack"),
 		CombatActionRules.colorize(tr("공격 %+d") % unit.get_attack_bonus()),
 		CombatUnit.stat_icon_path("range"),

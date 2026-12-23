@@ -16,9 +16,9 @@
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("10_button_disabled")
 texture_margin_left = 4.0
 texture_margin_top = 4.0
@@ -27,9 +27,9 @@ texture_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_focus"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("12_focus")
 texture_margin_left = 4.0
 texture_margin_top = 4.0
@@ -38,9 +38,9 @@ texture_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_button_hover"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("4_accent")
 texture_margin_left = 4.0
 texture_margin_top = 4.0
@@ -50,9 +50,9 @@ modulate_color = Color(1.1, 1.1, 1.1, 1)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_button_pressed"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("4_accent")
 texture_margin_left = 4.0
 texture_margin_top = 4.0
@@ -62,9 +62,9 @@ modulate_color = Color(0.85, 0.85, 0.85, 1)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_button"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("4_accent")
 texture_margin_left = 4.0
 texture_margin_top = 4.0
@@ -84,9 +84,9 @@ texture_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_hover"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("8_button_hover")
 texture_margin_left = 4.0
 texture_margin_top = 4.0
@@ -95,9 +95,9 @@ texture_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_pressed"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("9_button_pressed")
 texture_margin_left = 4.0
 texture_margin_top = 4.0
@@ -106,9 +106,9 @@ texture_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button"]
 content_margin_left = 6.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_bottom = 2.0
 texture = ExtResource("3_button")
 texture_margin_left = 4.0
 texture_margin_top = 4.0

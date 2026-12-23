@@ -72,6 +72,7 @@
 # res://scenes/ui/localized_value.gd
 # res://scenes/ui/ui_frames.gd
 # res://scenes/ui/ui_sounds.gd
+# res://scenes/ui/ui_text.gd
 # res://scenes/combat/item_data.json
 #
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
