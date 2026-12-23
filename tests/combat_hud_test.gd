@@ -6590,8 +6590,10 @@ func _test_skills_panel_clear_of_units() -> void:
 		for stage_index: int in range(9):
 			(stage_battle.get("progress") as CombatActProgress).stage_index = stage_index
 			stage_battle.call("_start_stage", true)
-			# 1-1의 단계 안내 창은 행동 유닛을 아래로 내려 적이 더 가린다. 여기서는 안내를 끝낸 화면을 잰다. 안내 창과 유닛은 튜토리얼 검사가 본다.
-			(stage_battle.get("tutorial") as CombatTutorial).skip()
+			# 단계 안내와 위협 범위 안내는 행동 유닛을 아래로 내려 적이 더 가린다. 여기서는 안내를 끝낸 화면을 잰다. 안내 창과 유닛은 튜토리얼 검사가 본다.
+			var guide: CombatTutorial = stage_battle.get("tutorial") as CombatTutorial
+			guide.skip()
+			guide.threat_used()
 			stage_battle.call("start_battle")
 			hidden += await _hidden_rivals(stage_battle, "%s 스테이지 %d" % [size, stage_index])
 			await _hidden_rivals(stage_battle, "%s 스테이지 %d, 능력치 펼침" % [size, stage_index], true)

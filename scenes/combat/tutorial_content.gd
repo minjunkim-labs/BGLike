@@ -107,7 +107,7 @@ static var SKILL_ON_SELF_AGAIN: String:
 		return TranslationServer.tr("한 번 더 좌클릭하면 씁니다.\n보조 행동은 행동과 따로 한 번 더 씁니다.")
 static var END_TURN_TEXT: String:
 	get:
-		return TranslationServer.tr("턴 종료를 누릅니다.\n쓴 행동과 보조 행동이 다시 찹니다.")
+		return TranslationServer.tr("턴 종료를 누릅니다.\n다음 내 턴에 행동과 보조 행동이 다시 찹니다.")
 ## 원거리 공격자 옆에 적이 있어 불리할 때. 다른 까닭이면 HINTS의 ROLL_MODE를 보인다.
 static var ROLL_NEAR: String:
 	get:

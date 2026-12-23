@@ -196,7 +196,7 @@ func show_step(heading: String, chips: Array[Chip], message: String) -> void:
 	chip_row.show_chips(chips)
 	skip_button.visible = true
 	_header.visible = true
-	_dimmed = true
+	_set_dimmed(true)
 	_show_panel(message, STEP_PANEL_WIDTH, PANEL_TOP)
 
 
@@ -206,9 +206,16 @@ func show_hint(message: String, top: float = PANEL_TOP, marks: Array[Spot] = [],
 	chip_row.show_chips(chips)
 	skip_button.visible = false
 	_header.visible = not chips.is_empty()
-	_dimmed = false
+	_set_dimmed(false)
 	set_spots(marks)
 	_show_panel(message, 0.0, top)
+
+
+## 밝힌 자리가 그대로여도 막을 다시 그린다.
+func _set_dimmed(dimmed: bool) -> void:
+	if _dimmed != dimmed:
+		_dimmed = dimmed
+		queue_redraw()
 
 
 func hide_all() -> void:

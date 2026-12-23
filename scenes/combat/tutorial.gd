@@ -10,6 +10,8 @@ signal skipped
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 ## 카메라가 행동 유닛을 두지 않을 위쪽 높이(논리 px). 두 줄짜리 단계 안내 창의 아래 끝 109에 HP 바가 들 자리를 더했다.
 const COVERED_TOP: float = 117.0
+## 두 줄짜리 한 줄 안내 창은 윗줄이 없어 아래 끝이 90이다.
+const HINT_COVERED_TOP: float = 98.0
 
 var overlay: TutorialOverlay = TutorialOverlay.new()
 var _turns: CombatTurns
@@ -106,9 +108,11 @@ func sync(preview: CombatSelection.Preview) -> void:
 func covered_top() -> float:
 	if _turns.current_unit == null or not _turns.current_unit.is_ally:
 		return 0.0
-	var pending: bool = (_turns.round_number <= TutorialContent.LAST_ROUND and not TutorialContent.STEPS.all(is_seen)
-		if _first_stage else not is_seen(TutorialContent.THREAT))
-	return COVERED_TOP if pending else 0.0
+	if _first_stage:
+		var left: bool = _turns.round_number <= TutorialContent.LAST_ROUND and not TutorialContent.STEPS.all(is_seen)
+		return COVERED_TOP if left else 0.0
+	var shown: bool = _turn_hints.get(_turn_key(_turns.current_unit), "") == TutorialContent.THREAT
+	return HINT_COVERED_TOP if shown or not is_seen(TutorialContent.THREAT) else 0.0
 
 
 ## `전투 시작`을 눌렀다.
@@ -286,6 +290,9 @@ func _light_spots(actor: CombatUnit) -> void:
 	overlay.set_spots(_step_spots(actor))
 	if _step == TutorialContent.MOVE and _selection.preview_path.is_empty():
 		overlay.set_message(TutorialContent.MOVE_ANYWHERE if overlay.spots().is_empty() else _move_text(actor))
+	elif _step == TutorialContent.ATTACK:
+		# 화면을 옮기면 보이는 상대가 거미에서 상자로 바뀔 수 있다. 문구도 밝힌 상대를 따라간다.
+		overlay.set_message(_step_text(actor))
 	var on_map: bool = not overlay.spots().is_empty() and overlay.spots()[0].diamond
 	var cell: Vector2i = _target_cell(actor) if on_map else NO_CELL
 	if cell == _revealed_cell:

@@ -3448,7 +3448,7 @@ msgid ""
 "거기서 거미에게 공격이 닿습니다."
 msgstr ""
 "Right-click the bright tile.\n"
-"You can hit the spiderling from there."
+"The spiderling is in reach from there."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
@@ -3456,7 +3456,7 @@ msgid ""
 "거기서 나무 상자에 공격이 닿습니다."
 msgstr ""
 "Right-click the bright tile.\n"
-"You can hit the wooden crate from there."
+"The wooden crate is in reach from there."
 
 #: scenes/combat/tutorial_content.gd
 msgid "가고 싶은 칸을 우클릭합니다."
@@ -3468,7 +3468,7 @@ msgid ""
 "한 턴에 %d칸까지 움직입니다."
 msgstr ""
 "Right-click again to move.\n"
-"You can move up to %d tiles a turn."
+"Move up to %d tiles a turn."
 
 #: scenes/combat/tutorial_content.gd
 msgid "고른 동작을 먼저 써도 됩니다."
@@ -3504,7 +3504,7 @@ msgid ""
 "상자는 반드시 맞습니다."
 msgstr ""
 "Left-click again to attack.\n"
-"You can't miss a crate."
+"Attacks on crates always hit."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
@@ -3541,10 +3541,10 @@ msgstr ""
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "턴 종료를 누릅니다.\n"
-"쓴 행동과 보조 행동이 다시 찹니다."
+"다음 내 턴에 행동과 보조 행동이 다시 찹니다."
 msgstr ""
 "Press End Turn.\n"
-"Your action and bonus action refill."
+"Your action and bonus action refill for your next turn."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
@@ -3576,7 +3576,9 @@ msgstr ""
 
 #: scenes/combat/tutorial_content.gd
 msgid "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
-msgstr "Disadvantage rolls twice and keeps the lower result. (Advantage keeps the higher.)"
+msgstr ""
+"Disadvantage rolls twice and keeps the lower result.\n"
+"(Advantage keeps the higher.)"
 
 #: scenes/combat/tutorial_content.gd
 msgid "적의 턴에 한 번 끼어드는 기회입니다."

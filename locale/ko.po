@@ -3529,10 +3529,10 @@ msgstr ""
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "턴 종료를 누릅니다.\n"
-"쓴 행동과 보조 행동이 다시 찹니다."
+"다음 내 턴에 행동과 보조 행동이 다시 찹니다."
 msgstr ""
 "턴 종료를 누릅니다.\n"
-"쓴 행동과 보조 행동이 다시 찹니다."
+"다음 내 턴에 행동과 보조 행동이 다시 찹니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
