@@ -460,7 +460,7 @@ func _target_cell(actor: CombatUnit) -> Vector2i:
 func _is_covered(area: Rect2) -> bool:
 	if not Rect2(Vector2.ZERO, overlay.size).encloses(area) or overlay.panel.get_rect().intersects(area):
 		return true
-	return _hud.feedback_obstacles().any(func(panel: Rect2) -> bool: return panel.intersects(area))
+	return _hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(area))
 
 
 ## 칸 윗면을 둘러싼 화면 사각형.

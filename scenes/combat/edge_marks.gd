@@ -33,7 +33,16 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-func _find_marks() -> Array[Dictionary]:
+## 표시가 차지하는 자리(칸과 화살표, 논리 화면 px). 팝업이 피한다. shift는 맵이 화면에서 더 옮겨 갈 거리다.
+func mark_rects(shift: Vector2 = Vector2.ZERO) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for mark: Dictionary in _find_marks(shift):
+		var box: Rect2 = Rect2(mark["at"], Vector2.ZERO).grow(BOX / 2.0 + 1.0)
+		rects.append(box.expand((mark["at"] as Vector2) + (mark["side"] as Vector2) * (BOX / 2.0 + ARROW_GAP + ARROW)))
+	return rects
+
+
+func _find_marks(shift: Vector2 = Vector2.ZERO) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var view: Rect2 = get_viewport_rect()
 	var free: Rect2 = Rect2(MARGIN_SIDE, MARGIN_TOP,
@@ -44,7 +53,7 @@ func _find_marks() -> Array[Dictionary]:
 		if unit.is_ally or unit.hit_points <= 0 or not unit.visible:
 			continue
 		# 발밑 칸 가운데가 가려지면 머리가 조금 보여도 알린다. 그 칸은 눌러서 고를 수 없다.
-		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
+		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y) + shift
 		if view.has_point(foot) and not panels.any(func(panel: Rect2) -> bool: return panel.has_point(foot)):
 			continue
 		# 화면 가운데에서 적 쪽으로 그은 선이 사각형 둘레와 만나는 자리.

@@ -348,7 +348,7 @@ func _test_covered_actor_is_not_lit() -> void:
 		await process_frame
 		for spot: TutorialOverlay.Spot in _tutorial.overlay.spots():
 			if spot.art != null:
-				for panel: Rect2 in _hud.feedback_obstacles():
+				for panel: Rect2 in _hud.panel_rects():
 					_check(not panel.has_point(spot.rect.get_center()), "HUD 뒤의 유닛을 밝히지 않음 %s" % spot.rect)
 		var actor_rect: Rect2 = _tutorial.call("_cell_rect", _units[0].cell)
 		covered += int(_tutorial.call("_is_covered", Rect2(actor_rect.get_center(), Vector2.ONE)))

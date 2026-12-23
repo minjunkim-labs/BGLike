@@ -145,6 +145,7 @@ func _ready() -> void:
 	presentation_callbacks.show_enemy_action = _show_enemy_action
 	presentation_callbacks.follow_turn_tile = _follow_turn_tile
 	presentation_callbacks.camera_shift = _camera_shift
+	presentation_callbacks.edge_mark_rects = edge_marks.mark_rects
 	presentation_callbacks.on_victory_downed = _on_victory_downed
 	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, presentation_callbacks)
 	actions.reaction_requested.connect(_on_reaction_requested)

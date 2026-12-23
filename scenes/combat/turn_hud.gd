@@ -367,7 +367,17 @@ func focus_start_battle() -> void:
 	start_button.grab_focus()
 
 
+## 전투 팝업이 피하는 자리. 고정 패널과 지금 떠 있는 호버 설명이다. 둘 다 맵 위에 그려져 팝업을 가린다.
 func feedback_obstacles() -> Array[Rect2]:
+	var result: Array[Rect2] = panel_rects()
+	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip]:
+		if tip.is_visible_in_tree():
+			result.append(tip.get_global_rect())
+	return result
+
+
+## 지금 보이는 고정 패널의 자리. 잠깐 뜨는 호버 설명은 넣지 않는다.
+func panel_rects() -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	for panel: Control in [top_left_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree():
