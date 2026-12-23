@@ -41,6 +41,7 @@
 | `scenes/combat/preparation_state.gd` | `CombatPreparationState` | 보상·정비 도메인 상태·아이템 이동/폐기 |
 | `scenes/combat/selection.gd` | `CombatSelection` | 2클릭 선택·취소·확정·미리보기 스냅샷 |
 | `scenes/combat/presentation.gd` | `CombatPresentation` | `PRESENTATION_SPEED`·SFX/VFX 라우팅·팝업 배치 |
+| `scenes/combat/popup.gd` | `CombatPopup` | 결과 팝업의 도트 숫자·글자와 움직임 |
 | `scenes/combat/hit_effects.gd` | `CombatHitEffects` | 타격 섬광·히트스톱·빗나감 잔상·상태 효과 |
 | `scenes/combat/combat_sounds.gd` | `CombatSounds` | 전투 사건별 SFX 재생·4배속 간격 억제 |
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
