@@ -106,6 +106,8 @@ func _draw() -> void:
 				if now >= start:
 					_draw_tile(_cells[index], HIT_COLOR if now < start + 0.16 else HIT_COLOR.darkened(0.35), HIT_COLOR)
 			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
+		_:
+			assert(false, "움직이는 그림이 없는 스킬: " + _skill)
 
 
 ## start에서 시작해 duration 동안 0에서 1로 가는 값.

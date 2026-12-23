@@ -247,7 +247,11 @@ func _test_english_width() -> void:
 	# 표를 한국어로 한 번 읽어, 실행 환경의 언어가 en이어도 번역을 더한 뒤 다시 만들게 한다.
 	TranslationServer.set_locale("ko")
 	_antlion_texts()
-	var english: Translation = load("res://locale/en.po")
+	var english: Translation = (load("res://locale/en.po") as Translation).duplicate()
+	# 번역이 빈 동안에도 긴 비용 줄을 잰다. 채워지면 그 문구로 잰다.
+	for pair: Array in [["전투마다 %s", "Per battle: %s"], ["막당 %s", "Per act: %s"], ["자세히", "Details"], ["접기", "Collapse"], ["마법 슬롯", "Spell Slots"]]:
+		if String(english.get_message(pair[0])).is_empty():
+			english.add_message(pair[0], pair[1])
 	TranslationServer.add_translation(english)
 	TranslationServer.set_locale("en")
 	for kind: CombatUnit.Kind in ALLIES:
@@ -277,14 +281,15 @@ func _test_type() -> void:
 		_check((label.get_theme_font("font") == CombatSkillCard.BOLD_FONT) == (label.text == CombatActionRules.NAMES["antlion"]),
 			"라벨은 이름만 굵음: " + label.text)
 	var bold: Array[String] = []
+	var plain_tails: Array[String] = []
 	for node: Node in open.find_children("*", "RichTextLabel", true, false):
 		var text: RichTextLabel = node
 		_check(text.get_theme_font_size("normal_font_size") == 12 and text.get_theme_font_size("bold_font_size") == 12, "글 크기 12")
 		if text.text.begins_with("[b]"):
 			bold.append(text.get_meta(&"plain_text"))
-			if "범위 3×3" in text.text:
-				_check(text.text.find("[/b]") < text.text.find("범위 3×3"), "덧붙인 조건은 굵지 않음: " + text.text)
+			plain_tails.append(text.text.replace(HoverTooltip.WORD_JOINER, "").get_slice("[/b]", 1))
 	_check(bold.size() == 3 and "2~4칸 곡사, 범위 3×3" in bold and "힘 DC 10" in bold, "굵은 글은 수치의 값뿐: " + str(bold))
+	_check(plain_tails == ([", 범위 3×3", "", ""] as Array[String]), "덧붙인 조건은 굵지 않음: " + str(plain_tails))
 	open.free()
 	mage.free()
 
@@ -303,6 +308,8 @@ func _test_motion() -> void:
 			var motion: CombatSkillMotion = node
 			var drawn: Array[int] = [0]
 			motion.draw.connect(func() -> void: drawn[0] += 1)
+			await create_timer(0.5).timeout
+			_check(drawn[0] >= 2, "%s: 켜 두면 스스로 움직임: %d" % [skill, drawn[0]])
 			motion.set_process(false)
 			await process_frame
 			drawn[0] = 0

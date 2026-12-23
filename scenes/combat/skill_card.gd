@@ -35,6 +35,8 @@ var _reason: String
 var _units: Array[CombatUnit]
 var _expanded: bool
 var _room: float
+## 비용 줄이 넘칠 때 앞에서부터 빼는 글자. 뜻은 키와 자원 기호가 남아 전한다.
+var _spare: Array[Label] = []
 
 
 ## reason은 지금 쓸 수 없는 이유다.
@@ -123,9 +125,11 @@ func _build_header() -> void:
 	cost.add_child(_keycap())
 	var hint: Label = _label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
 	cost.add_child(hint)
-	# 비용과 횟수가 길면(영어) 키만 남겨 창이 넓어지지 않게 한다.
-	if header.get_combined_minimum_size().x > _room:
-		hint.free()
+	_spare.push_front(hint)
+	# 비용과 횟수가 길어도(영어) 창이 넓어지지 않게 한다.
+	while header.get_combined_minimum_size().x > _room and not _spare.is_empty():
+		_spare.pop_front().free()
+	_spare.clear()
 
 
 func _build_cost(row: HBoxContainer) -> void:
@@ -142,7 +146,9 @@ func _build_cost(row: HBoxContainer) -> void:
 	var names: Array[String] = [tr("행동"), tr("보조") if crowded else tr("보조 행동"), tr("반응")]
 	for mark: int in marks:
 		row.add_child(CostSymbol.new(mark))
-		row.add_child(_label(names[mark], CombatTurnHud.RESOURCE_COLORS[mark]))
+		var resource: Label = _label(names[mark], CombatTurnHud.RESOURCE_COLORS[mark])
+		row.add_child(resource)
+		_spare.append(resource)
 	if not movement.is_empty():
 		row.add_child(_picture(load(CombatSkillGuide.FACT_ICONS["movement"]) as Texture2D, FACT_ICON_SIZE))
 		row.add_child(_label(movement, MOVEMENT_COLOR))
