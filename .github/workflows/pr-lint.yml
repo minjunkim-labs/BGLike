@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   lint:
-    name: PR conventions and lint
+    name: Conventions and script tests
     if: github.event.action != 'edited' || github.event.changes.title
     runs-on: ubuntu-latest
     timeout-minutes: 5
