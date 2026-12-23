@@ -1481,6 +1481,11 @@ msgstr ""
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
+msgid "전투 준비"
+msgstr ""
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
 msgid "3막 졸업"
 msgstr ""
 
@@ -2978,10 +2983,6 @@ msgstr ""
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 위협"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "전투 준비"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

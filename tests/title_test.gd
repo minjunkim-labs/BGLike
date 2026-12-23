@@ -568,7 +568,7 @@ func _check_debug_entry() -> void:
 	await process_frame
 	_check(title.debug_stage == null and title.menu.find_child("DebugStage", false, false) == null,
 		"출시 빌드는 테스트 진입 메뉴를 만들지 않음")
-	title.start_debug_stage(6)
+	title.start_debug_stage(6, CombatUnitDefinitions.default_party())
 	await process_frame
 	_check(is_instance_valid(title) and title.is_inside_tree() and root.get_children().all(func(node: Node) -> bool:
 		return node.scene_file_path != TitleScreen.GAME_SCENE), "출시 빌드는 테스트 진입 호출을 무시")
@@ -586,27 +586,147 @@ func _check_debug_entry() -> void:
 	_check(picker != null and picker.get_parent() == title.menu and picker.item_count == 10
 		and picker.is_item_disabled(0) and picker.get_item_text(1) == "1-1" and picker.get_item_text(9) == "3-3",
 		"디버그 빌드는 메뉴 끝에 1-1~3-3 테스트 진입")
+	# 스테이지를 고르면 캐릭터를 고른다. 취소하면 저장과 메뉴가 그대로고 같은 스테이지를 다시 고를 수 있다.
 	picker.select(7)
 	picker.item_selected.emit(7)
+	_check(title.party_select.visible and not title.menu.visible and is_instance_valid(title),
+		"테스트 진입은 캐릭터 선택 화면을 엶")
+	title.party_select.cancel()
+	_check(title.menu.visible and picker.has_focus() and picker.selected == 0
+		and FileAccess.get_file_as_bytes(GameSave.path) == before, "테스트 진입을 취소하면 메뉴로 돌아가고 저장은 그대로")
+	# 새 게임도 시작하기 전에는 저장을 지우지 않는다.
+	title.new_game_button.pressed.emit()
+	title.overwrite.get_ok_button().pressed.emit()
+	title.party_select.cancel()
+	_check(title.new_game_button.has_focus() and FileAccess.get_file_as_bytes(GameSave.path) == before,
+		"새 게임의 캐릭터 선택을 취소하면 새 게임 버튼으로 돌아가고 저장은 그대로")
+	title.queue_free()
+	await process_frame
+	# 세 직업의 모든 조합을 막마다 하나씩 연다. 카드 번호는 직업 목록 순서다.
+	for run: Array in [[0, [0, 1]], [4, [0, 2]], [8, [1, 2]]]:
+		await _check_debug_run(run[0], run[1], before)
+	await _check_new_game_after_debug_cancel()
+	GameSave.delete()
+	TitleScreen.debug_entry = original
+
+
+## 테스트 진입으로 stage_index 스테이지를 연다. 유니크 가방의 정비 → 장착 → 같은 스테이지의 전투 순서와 저장 보존을 본다.
+func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -> void:
+	var act: int = stage_index / CombatActProgress.STAGES_PER_ACT + 1
+	var place: String = "%d-%d %s" % [act, stage_index % CombatActProgress.STAGES_PER_ACT + 1, picks]
+	GameSave.autosave = true
+	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
+	root.add_child(title)
+	await process_frame
+	title.debug_stage.select(stage_index + 1)
+	title.debug_stage.item_selected.emit(stage_index + 1)
+	var kinds: Array[CombatUnit.Kind] = []
+	for pick: int in picks:
+		title.party_select.cards[pick].button_pressed = true
+		kinds.append(CombatUnitDefinitions.playable_allies()[pick])
+	title.party_select.start_button.pressed.emit()
 	await process_frame
 	var game: Node = current_scene
 	_check(game != null and game.scene_file_path == TitleScreen.GAME_SCENE and not is_instance_valid(title),
-		"테스트 진입은 타이틀을 닫고 게임 장면으로 바꿈")
-	if game != null and game.has_node("Battle"):
-		var battle: Node2D = game.get_node("Battle") as Node2D
-		var progress: CombatActProgress = battle.get("progress") as CombatActProgress
-		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-		_check(progress.stage_index == 6 and (hud.get_node("Progress") as Label).text == "3막 · 1스테이지",
-			"3-1을 고르면 3막 1스테이지 전투")
-		_check(not GameSave.autosave, "테스트 진입은 자동 저장을 끔")
-		battle.call("start_battle")
-		for frame: int in range(5):
-			await process_frame
-		_check(FileAccess.get_file_as_bytes(GameSave.path) == before, "테스트 진입 전투는 사용자 저장을 바꾸지 않음")
-		game.queue_free()
+		"%s: 테스트 진입은 타이틀을 닫고 게임 장면으로 바꿈" % place)
+	if game == null or not game.has_node("Battle"):
+		return
+	var battle: Node2D = game.get_node("Battle") as Node2D
+	var progress: CombatActProgress = battle.get("progress") as CombatActProgress
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var prep: CombatPreparation = battle.get("preparation") as CombatPreparation
+	var loot: CombatLoot = battle.get("loot") as CombatLoot
+	var party: Array[CombatUnit] = battle.get("party")
+	_check(progress.stage_index == stage_index and battle.get("party_kinds") == kinds, "%s: 고른 스테이지와 파티" % place)
+	_check(not GameSave.autosave, "%s: 자동 저장을 끔" % place)
+	_check(prep.visible and prep.continue_button.has_focus() and prep.continue_button.text == "전투 준비" and not hud.visible,
+		"%s: 전투보다 정비 화면이 먼저 열림" % place)
+	var bag_ids: Array = loot.bag.map(func(item: Dictionary) -> String: return item["id"])
+	var unique_ids: Array = loot.item_ids().filter(loot.is_unique)
+	_check(bag_ids == unique_ids and bag_ids.size() <= loot.bag_limit(), "%s: 유니크를 하나씩 모두 가방에 넣음: %s" % [place, bag_ids])
+	for item: Dictionary in loot.bag:
+		_check(loot.is_valid_item(item) and _is_rolled_in_act(loot.definition(item["id"]), item["stats"], act),
+			"%s: %s 수치가 %d막 범위: %s" % [place, item["id"], act, item["stats"]])
+	battle.call("start_battle")
+	_check(battle.get("waiting_for_start"), "%s: 정비 중에는 전투를 시작하지 않음" % place)
+	# 낄 수 있는 유니크를 칸마다 차례로 낀다. 못 끼는 직업의 버튼은 꺼져 있다.
+	for index: int in range(party.size()):
+		for id: String in unique_ids:
+			var at: int = loot.bag.find_custom(func(item: Dictionary) -> bool: return item["id"] == id)
+			if at < 0:
+				continue
+			var wearable: bool = loot.can_equip(party[index], id)
+			prep.select_cell("bag", at)
+			var button: Button = prep.find_child("Ally%d" % index, true, false) as Button
+			_check(button != null and button.disabled != wearable, "%s: %s 장착 버튼은 착용 조건대로" % [place, id])
+			prep.receive_from_bag(at, index)
+			var worn: Dictionary = party[index].weapon if loot.kind_of({"id": id}) == "weapon" else party[index].armor
+			_check((worn.get("id", "") == id) == wearable, "%s: %s 착용 조건대로 장착" % [place, id])
+		_check(loot.is_unique(party[index].weapon) and loot.is_unique(party[index].armor), "%s: 유니크 무기와 방어구를 낌" % place)
+	var gear: Array = party.map(func(unit: CombatUnit) -> Array: return [unit.weapon, unit.armor])
+	# 승리 뒤 정비처럼 Space로도 버튼을 누른다. 전투의 적 턴 가속 키가 가로채지 않는다.
+	prep.continue_button.grab_focus()
+	var space: InputEventKey = InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.physical_keycode = KEY_SPACE
+	await _tap(space)
+	_check(not prep.visible and hud.visible and battle.get("waiting_for_start") and hud.start_button.has_focus()
+		and progress.stage_index == stage_index
+		and (hud.get_node("Progress") as Label).text == "%d막 · %d스테이지" % [act, progress.stage_in_act()],
+		"%s: 정비를 마치면 같은 스테이지의 전투 준비" % place)
+	_check(party.map(func(unit: CombatUnit) -> Array: return [unit.weapon, unit.armor]) == gear, "%s: 낀 장비를 유지" % place)
+	for unit: CombatUnit in party:
+		_check(unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit)
+			and unit.movement_left == unit.get_movement(), "%s: 낀 장비의 HP·마법 슬롯·이동으로 시작" % place)
+	hud.start_button.pressed.emit()
+	for frame: int in range(5):
 		await process_frame
-	GameSave.delete()
-	TitleScreen.debug_entry = original
+	_check(not battle.get("waiting_for_start"), "%s: 전투를 시작함" % place)
+	_check(FileAccess.get_file_as_bytes(GameSave.path) == before, "%s: 사용자 저장을 바꾸지 않음" % place)
+	# 이긴 뒤의 정비는 평소처럼 다음 스테이지로 간다.
+	_check(not prep.before_battle, "%s: 전투 전 정비 표시는 한 번만" % place)
+	game.queue_free()
+	await process_frame
+
+
+## 테스트 진입을 취소한 뒤의 새 게임은 1-1 전투를 빈 가방으로 열고 자동 저장을 켠다.
+func _check_new_game_after_debug_cancel() -> void:
+	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
+	root.add_child(title)
+	await process_frame
+	title.debug_stage.select(9)
+	title.debug_stage.item_selected.emit(9)
+	title.party_select.cancel()
+	title.new_game_button.pressed.emit()
+	title.overwrite.get_ok_button().pressed.emit()
+	title.party_select.cards[0].button_pressed = true
+	title.party_select.cards[1].button_pressed = true
+	title.party_select.start_button.pressed.emit()
+	await process_frame
+	var game: Node = current_scene
+	var battle: Node2D = game.get_node("Battle") as Node2D
+	_check((battle.get("progress") as CombatActProgress).stage_index == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
+		and not (battle.get("preparation") as CombatPreparation).visible and GameSave.autosave,
+		"테스트 진입을 취소한 뒤의 새 게임은 평소처럼 1-1부터 시작")
+	game.queue_free()
+	await process_frame
+	GameSave.autosave = false
+
+
+## 수치가 모두 그 막의 범위(`stats`)와 후보(`choice_stats`) 안인지. 아홉 번째 목숨의 사용 표시는 0이다.
+func _is_rolled_in_act(definition: Dictionary, stats: Dictionary, act: int) -> bool:
+	for stat: String in stats:
+		var value: int = stats[stat]
+		if definition["stats"].has(stat):
+			var bounds: Array = definition["stats"][stat][act - 1]
+			if value < int(bounds[0]) or value > int(bounds[1]):
+				return false
+		elif definition.get("choice_stats", {}).has(stat):
+			if not (definition["choice_stats"][stat][act - 1] as Array).any(func(choice: Variant) -> bool: return int(choice) == value):
+				return false
+		elif stat != "used" or value != 0:
+			return false
+	return true
 
 
 ## 출처 화면은 SRD 5.1 표기를 THIRD_PARTY_NOTICES.md의 원문 그대로 보이고 엔진 라이선스 전문을 싣는다.

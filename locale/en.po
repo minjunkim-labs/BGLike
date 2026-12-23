@@ -1610,6 +1610,11 @@ msgstr "Drag an item, or select it and use the buttons below."
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
+msgid "전투 준비"
+msgstr "Prepare"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
 msgid "3막 졸업"
 msgstr "Finish Act 3"
 
@@ -3241,10 +3246,6 @@ msgstr "[T] Threat ON"
 #: scenes/combat/turn_hud.gd
 msgid "[T] 위협"
 msgstr "[T] Threat"
-
-#: scenes/combat/turn_hud.gd
-msgid "전투 준비"
-msgstr "Prepare"
 
 #: scenes/combat/turn_hud.gd
 msgid "준비"

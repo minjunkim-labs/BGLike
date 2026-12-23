@@ -31,6 +31,8 @@ signal turn_ui_updated
 var progress: CombatActProgress
 ## 처음 열 스테이지 번호(0부터). 장면을 트리에 넣기 전에 configure_new_run()으로 정한다.
 var start_stage: int = 0
+## 첫 전투 전에 유니크 장비가 든 가방으로 정비를 여는지. 타이틀의 디버그 테스트 진입만 configure_new_run()으로 켠다.
+var _test_loadout: bool = false
 ## configure_restore()가 검증한 이어하기 계획. 있으면 `_ready()`가 첫 스테이지를 만들지 않고 이 저장으로 바로 들어간다.
 var _entry_plan: CombatSnapshot.SavePlan
 var map_size: Vector2i
@@ -169,12 +171,16 @@ func _ready() -> void:
 			hud.focus_start_battle()
 	else:
 		_start_stage(true)
+		if _test_loadout:
+			_open_test_loadout()
 
 
 ## 첫 진입을 새 런(start_index 스테이지의 전투 준비)으로 정한다. 장면을 트리에 넣기 전(`_ready()` 전)에 부른다.
-func configure_new_run(start_index: int = 0) -> void:
+## test_loadout이면 유니크 장비를 가방에 넣고 정비부터 연다.
+func configure_new_run(start_index: int = 0, test_loadout: bool = false) -> void:
 	assert(not is_node_ready(), "첫 진입은 장면을 트리에 넣기 전에 정합니다.")
 	start_stage = start_index
+	_test_loadout = test_loadout
 	_entry_plan = null
 
 
@@ -279,8 +285,18 @@ func _start_stage(restore_act: bool) -> void:
 	hud.focus_start_battle()
 
 
+## 유니크를 모두 지금 막의 수치로 굴려 가방에 넣고 정비를 연다. 마치면 `_finish_preparation()`이 이 스테이지를 새로 시작한다.
+func _open_test_loadout() -> void:
+	var dice: CombatDice = CombatDice.new()
+	dice.randomize()
+	loot.bag = loot.roll_uniques(dice, progress.act_number())
+	# 뒤에 가려진 `전투 시작` 버튼으로 방향키 포커스가 넘어가지 않게 한다.
+	hud.hide()
+	preparation.open_before_battle(loot, party)
+
+
 func start_battle() -> void:
-	if not waiting_for_start:
+	if not waiting_for_start or preparation.visible:
 		return
 	# 시작 전 정비 화면에서 장비가 바뀌면 최대 이동이 달라진다. 아직 아무 행동도 없었으므로 다시 채운다(3-3).
 	for unit: CombatUnit in party:
@@ -451,6 +467,12 @@ func _give_up() -> void:
 
 
 func _finish_preparation() -> void:
+	if preparation.before_battle:
+		# 다음 스테이지로 넘기지 않는다. 막을 시작할 때처럼 낀 장비의 HP·스킬 횟수·마법 슬롯까지 채운다.
+		preparation.before_battle = false
+		hud.show()
+		_start_stage(true)
+		return
 	if not actions.is_over() or actions.busy or _enemy_turn_running or _victory_waiting or not actions.is_victory():
 		return
 	progress.advance()
@@ -861,8 +883,8 @@ func _input(event: InputEvent) -> void:
 			_autosave(combat_state())
 		pause_menu.open(not actions.is_over() and not waiting_for_start)
 		return
-	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over():
-		# Space는 적 턴 가속 키다. 포커스된 버튼(턴 종료 등)을 누르지 않게 소비한다.
+	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over() and not preparation.visible:
+		# Space는 적 턴 가속 키다. 포커스된 버튼(턴 종료 등)을 누르지 않게 소비한다. 정비 화면에서는 버튼을 누른다.
 		get_viewport().set_input_as_handled()
 		return
 	# 숫자 키 1~9는 스킬 바의 버튼을 왼쪽부터 고른다. 자판 배열과 관계없이 윗줄 숫자 자리를 쓴다.
