@@ -466,7 +466,7 @@ func _test_modifier_items(loot: CombatLoot) -> void:
 	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 음수 가감은 무효")
 	rolled["stats"] = {"agility_modifier": 2, "max_movement": -1}
 	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 양수 가감은 무효")
-	_check(mod_loot.describe(rolled).contains("민첩 가감 +2") and mod_loot.describe(rolled).contains("최대 이동 -1"),
+	_check(mod_loot.describe(rolled).contains("민첩 +2") and mod_loot.describe(rolled).contains("최대 이동 -1"),
 		"설명은 수치에서 자동 생성: " + mod_loot.describe(rolled))
 
 
@@ -2243,7 +2243,7 @@ func _test_preparation_badge_and_run_track() -> void:
 	var better_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4}}
 	var worse_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2}}
 	var cap_badge: RichTextLabel = prep.call("_comparison_badge", archer, better_bow, worse_bow, 0) as RichTextLabel
-	_check("발수 상한 4→2 (-2)" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
+	_check("애기살 최대 4발→2발 (-2)" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
 	cap_badge.free()
 	archer.free()
 

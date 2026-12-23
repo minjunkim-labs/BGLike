@@ -115,7 +115,7 @@ func _run() -> void:
 	await _tap(_action("ui_accept"))
 	_check(title.party_select.visible, "새 게임은 캐릭터 선택 화면을 엶")
 	var firework: Control = title.party_select.find_child("Skill_firework_arrow", true, false) as Control
-	_check(firework != null and "주사위 레벨과 솜씨 가감" in firework.tooltip_text and "%" not in firework.tooltip_text,
+	_check(firework != null and "주사위 레벨과 솜씨 보너스" in firework.tooltip_text and "%" not in firework.tooltip_text,
 		"캐릭터 선택의 폭죽 화살은 수치 자리표시자 없이 피해 보정 원칙을 표시")
 	title.party_select.cards[0].button_pressed = true
 	title.party_select.cards[1].button_pressed = true
@@ -147,9 +147,9 @@ func _check_help(title: TitleScreen) -> void:
 		func(label: Label) -> String: return label.text))
 	for topic: String in HELP_TOPICS:
 		_check(topic in text, "도움말에 %s" % topic)
-	for formula: String in ["공격 능력치 굴림값 + 명중 가산", "주사위 눈 + 주사위 레벨 + 장비의 해당 능력치 가감",
-			"민첩 표준값 + 주사위 레벨 + 장비의 민첩 가감", "내성 능력치 굴림값 + 방어 가산",
-			"피해 능력치 굴림값 + 피해 보정", "민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 가감"]:
+	for formula: String in ["공격 능력치 굴림값 + 명중 가산", "주사위 눈 + 주사위 레벨 + 장비의 해당 능력치 보너스",
+			"민첩 표준값 + 주사위 레벨 + 장비의 민첩 보너스", "내성 능력치 굴림값 + 방어 가산",
+			"피해 능력치 굴림값 + 피해 보정", "민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 보너스"]:
 		_check(formula in text, "도움말에 보정을 포함한 식: %s" % formula)
 	_check("전투의 함성을 쓸 때 살아 있던 같은 편은 효과가 유지되는 동안 전사의 의지 굴림값도 더합니다" in text, "전투의 함성은 명중에만 추가")
 	_check("내성도 절대성공면이면 반드시 성공하고 절대실패면이면 반드시 실패합니다" in text, "내성의 절대면 예외")

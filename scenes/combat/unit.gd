@@ -313,14 +313,15 @@ static func ability_text_color(ability: Ability) -> Color:
 	return ABILITY_TEXT_COLORS[ability]
 
 
-## 능력치 이름 뒤에 주사위·내성·굴림·가감이 오는 자리를 찾는 정규식.
+## 능력치 이름 뒤에 주사위·내성·굴림·보너스나 부호 붙은 수가 오는 자리를 찾는 정규식.
 static func _build_ability_mention() -> RegEx:
 	var suffixes: String = "|".join([
 		"d\\d+",
 		"DC",
 		"(?i:%s)" % TranslationServer.tr("내성"),  # 영어는 문장 안에서 소문자로 쓴다.
 		TranslationServer.tr("굴림"),
-		TranslationServer.tr("가감"),
+		TranslationServer.tr("보너스"),
+		"[+-]\\d",  # 장비 수치(예: "힘 +2").
 	])
 	return RegEx.create_from_string("(^|[\\s(:·\\]])(%s)(?=\\s+(?:%s))" % ["|".join(ABILITY_NAMES), suffixes])
 

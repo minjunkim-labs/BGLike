@@ -34,6 +34,7 @@ var _skill: String
 var _reason: String
 var _units: Array[CombatUnit]
 var _reach_note: String
+var _basic_terms: Array[RichTextLabel] = []
 var _expanded: bool
 var _room: float
 ## 비용 줄의 자원 이름. 줄이 넘치면 모두 빼고 기호만 남긴다.
@@ -75,6 +76,13 @@ func _ready() -> void:
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
 	_build_reach_note()
+
+
+## 창이 넘칠 때 HoverTooltip이 부른다. 스크롤보다 기초 용어 풀이를 빼는 쪽이 읽기 낫다.
+func trim() -> void:
+	for line: RichTextLabel in _basic_terms:
+		line.free()
+	_basic_terms.clear()
 
 
 ## 지금 보이는 글. 글 안의 능력치 그림과 어절을 잇는 폭 0 글자는 뺀다. HoverTooltip.shown_text가 쓴다.
@@ -289,7 +297,10 @@ func _build_rules() -> void:
 	terms.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	terms.add_theme_constant_override("separation", 1)
 	for term: String in CombatSkillGuide.terms_in(seen):
-		terms.add_child(_paragraph("%s %s" % [term, CombatSkillGuide.TERMS[term]], LABEL_COLOR, _room))
+		var line: RichTextLabel = _paragraph("%s %s" % [term, CombatSkillGuide.TERMS[term]], LABEL_COLOR, _room)
+		terms.add_child(line)
+		if term in CombatSkillGuide.BASIC_TERMS:
+			_basic_terms.append(line)
 	if terms.get_child_count() > 0:
 		add_child(terms)
 	else:
@@ -331,8 +342,7 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 	var painted: String = CombatUnit.decorate_abilities(CombatActionRules.colorize(text))
 	if _expanded and mark_terms:
 		for term: String in CombatSkillGuide.TERMS:
-			# 영어 용어는 문장 안에서 소문자로 쓴다.
-			painted = RegEx.create_from_string("(?i)" + term).sub(painted, "[u][color=#%s]$0[/color][/u]" % TERM_COLOR.to_html(false), true)
+			painted = CombatSkillGuide.term_pattern(term).sub(painted, "[u][color=#%s]$0[/color][/u]" % TERM_COLOR.to_html(false), true)
 	if strong:
 		var end: int = painted.length()
 		for stop: String in [", ", "("]:

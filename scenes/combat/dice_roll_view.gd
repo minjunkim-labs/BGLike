@@ -321,7 +321,7 @@ static func total_text(result: CombatChecks.RollResult) -> String:
 	if result.face != CombatChecks.Face.NORMAL:
 		return str(result.selected_roll)
 	var added: int = result.added()
-	return "%d = %d%s%d" % [result.total, result.selected_roll, "-" if added < 0 else "+", absi(added)]
+	return "%d %s %d = %d" % [result.selected_roll, "-" if added < 0 else "+", absi(added), result.total]
 
 
 ## 면 수와 상태의 주사위 그림. 그림이 없으면 null이다.
@@ -531,7 +531,9 @@ func _result_text(absolute: bool) -> String:
 	if absolute:
 		return word
 	var gap: int = margin(_roll.result, _roll.target_value)
-	return "%s  %s" % [word, "±0" if gap == 0 else "%+d" % gap]
+	if gap == 0:
+		return "%s · %s" % [word, tr("딱 맞음")]
+	return "%s · %s" % [word, (tr("%d 높음") if gap > 0 else tr("%d 낮음")) % absi(gap)]
 
 
 ## 굴리는 유닛 머리 위 점(화면 논리 좌표). 유닛이 없거나 장면 밖이면 INF다.

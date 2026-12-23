@@ -528,8 +528,19 @@ func _test_scene() -> void:
 	hud.refresh(turns, false)
 	_check(archer_button.text.is_empty() and archer_button.accessibility_name == "아군 궁수",
 		"같은 순서에서도 초상에 이니셔티브 숫자·팀 글자 없음")
-	_check(archer_button.tooltip_text.ends_with(str(scene_units[1].get_initiative())), "같은 순서의 이니셔티브 툴팁 갱신")
+	_check(" · 순서 굴림 %d (" % scene_units[1].get_initiative() in archer_button.tooltip_text, "같은 순서의 이니셔티브 툴팁 갱신")
 	_check(not archer_button.disabled, "같은 묶음의 아군 초상 활성")
+	# 순서를 굴리지 않는 두 소환물은 이웃과 움직이는 때가 다르다(돌멩이 요정은 부른 라운드에도 움직인다).
+	var kind: CombatUnit.Kind = scene_units[1].kind
+	var roll: int = scene_units[1].initiative_roll
+	scene_units[1].kind = CombatUnit.Kind.STONE_FAIRY
+	scene_units[1].initiative_roll = 0
+	hud.refresh(turns, false)
+	_check("마법사 바로 뒤" in archer_button.tooltip_text and "부른 라운드에도" in archer_button.tooltip_text
+		and "엄마 거미" not in archer_button.tooltip_text, "돌멩이 요정 초상은 거미 규칙이 아닌 자기 순서 규칙: " + archer_button.tooltip_text)
+	scene_units[1].kind = kind
+	scene_units[1].initiative_roll = roll
+	hud.refresh(turns, false)
 	archer_button.pressed.emit()
 	_check(turns.current_unit == scene_units[1] and hud.unit_label.text == "아군 궁수",
 		"초상 클릭 신호의 대상과 정보 표시가 일치")

@@ -365,7 +365,7 @@ func _test_ability_modifier_units() -> void:
 		and CombatUnit.ability_text(_unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO), CombatUnit.Ability.STRENGTH) == "힘 d20",
 		"유닛 패널의 능력치 표기는 가감이 0이 아닐 때만 +n")
 	var described: String = CombatLoot.new().describe({"id": "trial_weapon", "stats": {"strength_modifier": 2, "agility_modifier": -1, "max_movement": -1}})
-	_check(described == "철검 · 힘 가감 +2 · 민첩 가감 -1 · 최대 이동 -1", "설명은 수치에서 자동 생성: " + described)
+	_check(described == "철검 · 힘 +2 · 민첩 -1 · 최대 이동 -1", "설명은 수치에서 자동 생성: " + described)
 
 
 func _test_ability_modifier_attack() -> void:
@@ -470,7 +470,7 @@ func _test_battle_rolls() -> void:
 	_check(await actions.attack(warrior, barbarian) and barbarian.hit_points == before - 2 - warrior.get_damage_bonus()
 		and actions.last_attack.rolls == [4] and actions.last_attack.total == 4
 		and actions.last_damage_rolls == [2], "전사 힘 4가 야만인 AC 4와 같으면 명중, 야만인은 굴리지 않음")
-	_check(logs.any(func(message: String) -> bool: return "힘 d20 [4] +0 = 4 / AC 4 · 명중" in message),
+	_check(logs.any(func(message: String) -> bool: return "명중 · 힘 d20 4 + 0 = 4 (필요 AC 4)" in message),
 		"로그에 전사의 힘 d20 굴림 하나와 AC " + str(logs))
 	barbarian.cell = Vector2i(3, 7)
 	turns.select_unit(archer)
@@ -493,7 +493,7 @@ func _test_battle_rolls() -> void:
 	_check(warrior.get_status_count("poison") == 0 and warrior.hit_points == before,
 		"턴 시작 건강 d12의 4가 독 DC 4와 같으면 제거하고 독 피해 없음")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "아군 전사 독 제거(건강 내성): 건강 d12 [4] +0 = 4 / DC 4 · 성공"),
+			return message == "아군 전사 독 제거 건강 내성굴림: 성공 · 건강 d12 4 + 0 = 4 (필요 DC 4)"),
 		"독 제거 로그에 건강 내성 굴림과 DC " + str(logs))
 	actions.logged.disconnect(observe)
 	logs.clear()
@@ -521,10 +521,10 @@ func _test_battle_rolls() -> void:
 	_check(actions.replay_answers == [true] and warrior.reaction_left == 1, "내성굴림 피해에는 반응을 묻지 않음")
 	actions.replay_answers.clear()
 	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · DC 10",
-			"아군 전사 민첩 내성(일반): 민첩 d8 [8] +0 = 8 / DC 10 · 실패",
-			"아군 전사 피해: 힘 d12 [2] +2 = 4 · HP %d" % warrior.hit_points,
-			"아군 궁수 민첩 내성(일반): 민첩 d12 [7] +3 = 10 / DC 10 · 성공",
-			"아군 궁수 피해 (내성 성공 절반): 힘 d12 [3] +2 = 5 → 2 · HP %d" % archer.hit_points]:
+			"아군 전사 민첩 내성굴림: 실패 · 민첩 d8 8 + 0 = 8 (필요 DC 10)",
+			"아군 전사: 받은 피해 4 (힘 d12 2 + 2) · 남은 HP %d" % warrior.hit_points,
+			"아군 궁수 민첩 내성굴림: 성공 · 민첩 d12 7 + 3 = 10 (필요 DC 10)",
+			"아군 궁수: 받은 피해 2 (내성 성공으로 절반 · 힘 d12 3 + 2) · 남은 HP %d" % archer.hit_points]:
 		_check(expected in logs, "회전회오리 로그에 대상마다 내성 굴림과 DC: %s %s" % [expected, logs])
 	_check(not logs.any(func(message: String) -> bool: return "공통 공격" in message),
 		"개정 전 공통 공격 로그가 남지 않음")
@@ -558,7 +558,7 @@ func _test_damage_rolls() -> void:
 		and robot.hit_points == before - 20 - warrior.get_damage_bonus(),
 		"유리 명중굴림 뒤 피해는 힘 d20을 한 번 새로 굴리고 절대성공면은 최댓값")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "고철로봇-1000 피해: 힘 d20 [20] +0 = 20 · HP %d" % robot.hit_points),
+			return message == "고철로봇-1000: 받은 피해 20 (힘 d20 20 + 0) · 남은 HP %d" % robot.hit_points),
 		"피해 로그에 능력치 주사위·굴림·피해 보정 " + str(logs))
 	robot.is_stunned = false
 	turns.select_unit(archer)
@@ -577,7 +577,7 @@ func _test_damage_rolls() -> void:
 		and actions.last_damage_rolls == [6] and robot.hit_points == before - 6 - archer.get_damage_bonus(),
 		"스킬이 지정한 피해 능력치(힘 d6)로 피해를 굴림")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "고철로봇-1000 피해: 힘 d6 [6] +0 = 6 · HP %d" % robot.hit_points),
+			return message == "고철로봇-1000: 받은 피해 6 (힘 d6 6 + 0) · 남은 HP %d" % robot.hit_points),
 		"지정한 피해 능력치가 로그에 보임 " + str(logs))
 	CombatActionRules.DAMAGE_ABILITIES.erase("attack")
 	actions.logged.disconnect(observe)
@@ -613,7 +613,7 @@ func _test_spin_saves() -> void:
 			actions.dice = ScriptedDice.new(values, sides)
 			var saves: Array[Dictionary] = []
 			var observe: Callable = func(message: String) -> void:
-				if " 민첩 내성(" in message:
+				if " 민첩 내성굴림: " in message:
 					saves.append({"rolls": actions.last_save.rolls.duplicate(), "mode": actions.last_save.mode,
 						"face": actions.last_save.face})
 			actions.logged.connect(observe)
@@ -1209,7 +1209,7 @@ func _test_scene_spin() -> void:
 	actions.logged.connect(observe)
 	await CombatEnemyAi.new().play_turn(boss, actions)
 	_check(logs.filter(func(message: String) -> bool: return "회전회오리:" in message).size() == 1
-		and logs.filter(func(message: String) -> bool: return " 민첩 내성(일반):" in message and "/ DC 10 · 실패" in message).size() == 2
+		and logs.filter(func(message: String) -> bool: return " 민첩 내성굴림: 실패" in message and "(필요 DC 10)" in message).size() == 2
 		and not logs.any(func(message: String) -> bool: return "공통 공격" in message),
 		"실제 장면의 직접 AI 호출이 회전회오리를 한 번 실행하고 대상마다 내성 " + str(logs))
 	_check(units[0].hit_points == units[0].get_max_hit_points() - damage
