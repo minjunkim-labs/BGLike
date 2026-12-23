@@ -518,10 +518,12 @@ func _set_prop_sink(sink: float, prop: CombatGrid.Prop) -> void:
 	var marker: Node2D = prop_marker(prop)
 	if marker != null:
 		_apply_prop_sink(marker, prop)
-		marker.queue_redraw()
 
 
 func _apply_prop_sink(marker: Node2D, prop: CombatGrid.Prop) -> void:
+	var bar: Node2D = marker.get_node_or_null("Durability") as Node2D
+	if bar != null:
+		bar.visible = not _prop_sinks.has(prop)
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 	if not _prop_sinks.has(prop):
 		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
@@ -1214,6 +1216,8 @@ func _add_cover_segment(from_point: Vector2, to_point: Vector2, color: Color, li
 	_cover_lines.append(line)
 
 
+## 환경 오브젝트를 다시 그린다. preview는 겨눈 물체이고 금색 윤곽을 두른다.
+## 내구도 막대(자식 `Durability`)는 겨눴거나 이미 깎인 상자·바위벽에만 둔다. 늘 그리면 앞 장식에 가려진 물체의 막대만 떠 보인다.
 func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 		blocked_props: Array[CombatGrid.Prop] = []) -> void:
 	for marker: Node2D in _prop_markers:
@@ -1234,15 +1238,16 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 			material.set_shader_parameter("outline_color", Color("f4cf69"))
 			outline.material = material
 			marker.add_child(outline)
-		if prop.kind in ["crate", "rock_wall"]:
+		if prop.kind in ["crate", "rock_wall"] and (prop == preview or prop.hit_points < CombatProps.max_hit_points(prop.kind)):
 			if not _art_tops.has(sprite.texture):
 				_art_tops[sprite.texture] = sprite.texture.get_image().get_used_rect().position.y
 			var top: float = sprite.position.y + (_art_tops[sprite.texture] + sprite.offset.y) * 0.5 - 3.0
-			marker.draw.connect(func() -> void:
-				if _prop_sinks.has(prop):
-					return
-				marker.draw_line(Vector2(-6, top), Vector2(6, top), Color("382c21"), 2.0)
-				marker.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
+			var bar: Node2D = Node2D.new()
+			bar.name = "Durability"
+			bar.draw.connect(func() -> void:
+				bar.draw_line(Vector2(-6, top), Vector2(6, top), Color("382c21"), 2.0)
+				bar.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
+			marker.add_child(bar)
 		add_child(marker)
 		_prop_markers.append(marker)
 		if _prop_sinks.has(prop):

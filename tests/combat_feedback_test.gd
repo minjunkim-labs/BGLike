@@ -759,7 +759,7 @@ func _test_status_effects() -> void:
 	battle.set("_turn_actions", turn_actions)
 
 
-## 반응 아이콘(#1043): 적이 처음 맞으면 "!", 빗나가면 공격자에 "?", HP가 낮아지면 땀방울, 옆 같은 편이 쓰러지면 "!!".
+## 반응 아이콘(#1043): 적이 처음 맞으면 "!", HP가 낮아지면 땀방울, 옆 같은 편이 쓰러지면 "!!".
 ## 상태 아이콘 줄 위에 1초 안에 사라지고, 빠르게 보기·이어하기 재실행에서는 띄우지 않는다.
 func _test_reaction_icons() -> void:
 	var units: Array[CombatUnit] = battle.get("units")
@@ -804,7 +804,7 @@ func _test_reaction_icons() -> void:
 	_check(kind_of.call(enemy) == "", "같은 적이 다시 맞으면 느낌표를 다시 띄우지 않는다")
 	actions.struck.emit(ally, enemy, enemy.cell, false)
 	await process_frame
-	_check(kind_of.call(ally) == "question" and kind_of.call(enemy) == "", "빗나가면 공격자 머리 위에 물음표가 뜬다")
+	_check(presentation.reaction_icons().is_empty(), "빗나가도 머리 위 반응 아이콘은 뜨지 않는다")
 	neighbour.hit_points = floori(neighbour.get_max_hit_points() * CombatPresentation.LOW_HIT_POINT_RATIO)
 	actions.damaged.emit(neighbour)
 	await process_frame
@@ -852,7 +852,7 @@ func _test_reaction_icons() -> void:
 	# 마지막 일격 슬로모션 중에도 실제 1초 안에 사라진다.
 	Engine.time_scale = 0.2
 	var slow_at: int = Time.get_ticks_msec()
-	presentation.show_reaction(ally, "question")
+	presentation.show_reaction(ally, "alert")
 	var slow_gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 4.0)
 	var slow_msec: int = Time.get_ticks_msec() - slow_at
 	Engine.time_scale = 1.0
@@ -872,8 +872,9 @@ func _test_reaction_icons() -> void:
 	_check(kind_of.call(neighbour) == "", "두 칸 떨어진 같은 편에는 뜨지 않는다")
 	# 빠르게 보기와 이어하기 재실행에서는 띄우지 않는다.
 	presentation.clear_feedback()
+	neighbour.cell = ally.cell + Vector2i(1, 1)
 	Engine.time_scale = 4.0
-	actions.struck.emit(ally, enemy, enemy.cell, false)
+	actions.downed.emit(ally)
 	await process_frame
 	Engine.time_scale = 1.0
 	_check(presentation.reaction_icons().is_empty(), "적 턴 빠르게 보기에서는 반응 아이콘을 띄우지 않는다")
@@ -888,8 +889,9 @@ func _test_reaction_icons() -> void:
 	actions.struck.emit(ally, enemy, enemy.cell, true)
 	await process_frame
 	_check(kind_of.call(enemy) == "", "재실행에서 맞은 적은 재실행 뒤에 처음 맞은 것으로 보지 않는다")
-	actions.struck.emit(ally, enemy, enemy.cell, false)
+	actions.downed.emit(ally)
 	await process_frame
+	_check(kind_of.call(neighbour) == "shock", "보통 속도로 돌아오면 같은 상황에 다시 뜬다")
 	presentation.clear_feedback()
 	_check(presentation.reaction_icons().is_empty(), "스테이지를 정리하면 반응 아이콘도 지운다")
 	ally.cell = cells[0]
@@ -1359,9 +1361,17 @@ func _check_wall_rise_and_break(actions: CombatActions, actor: CombatUnit, cell:
 	actions.changed.emit()
 	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
 	_check(sprite.material != pixel_art, "솟는 중에 표시를 다시 그려도 이어서 솟는다")
+	map.show_props(actions.get_props(), wall)
+	_check(not (map.prop_marker(wall).get_node("Durability") as Node2D).visible, "솟는 중에는 겨눈 바위벽에도 내구도 막대를 그리지 않는다")
 	await _wait_for(func() -> bool: return not map._prop_sinks.has(wall) and map._prop_effects.is_empty(), 2.0)
 	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
 	_check(map._prop_sinks.is_empty() and sprite.material == pixel_art, "다 솟으면 다른 소품과 같은 재질로 돌아온다")
+	_check((map.prop_marker(wall).get_node("Durability") as Node2D).visible, "겨눈 바위벽의 내구도 막대는 다 솟은 뒤에 나타난다")
+	actions.changed.emit()
+	_check(not map.prop_marker(wall).has_node("Durability"), "겨누지 않은 온전한 바위벽에는 내구도 막대가 없다")
+	wall.hit_points -= 1
+	actions.changed.emit()
+	_check(map.prop_marker(wall).has_node("Durability"), "깎인 바위벽에는 겨누지 않아도 내구도 막대가 있다")
 	map.fade_in_front_of(cell - Vector2i.ONE)
 	var faded: float = map.prop_marker(wall).modulate.a
 	map.restore_faded()

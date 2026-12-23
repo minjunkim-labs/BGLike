@@ -35,6 +35,7 @@ const POPUP_ICONS: Array[String] = ["heal", "overload", "phalanx", "stone_armor"
 const SHIFT_PARTS: int = 6
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
 const REACTION_ICON_DIR: String = "res://scenes/combat/art/icons/reactions/"
+## question은 지금 띄우는 때가 없다(빗나감은 `빗나감` 글자와 잔상, 소리로 알린다).
 const REACTION_ICONS: Array[String] = ["alert", "shock", "question", "sweat"]
 ## 기본 시간(초). 전체 속도 계수로 늘어나도 1초 안에 사라진다.
 const REACTION_TIME: float = 0.6
@@ -285,9 +286,7 @@ func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: b
 		_struck_enemies[target.get_instance_id()] = true
 	if _is_muted():
 		return
-	if not hit and attacker != null:
-		show_reaction(attacker, "question")
-	elif first_strike and target.hit_points > 0 and reaction_kind(target) != "sweat":
+	if first_strike and target.hit_points > 0 and reaction_kind(target) != "sweat":
 		# 같은 일격으로 HP가 낮아져 방금 땀방울이 떴으면 그쪽을 남긴다.
 		show_reaction(target, "alert")
 	if not hit:

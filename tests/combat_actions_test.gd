@@ -1102,14 +1102,33 @@ func _test_crate_scene_input() -> void:
 	ScriptedDice.arrange_turns(turns, units, units)
 	var crate: CombatGrid.Prop = actions.grid.prop_at(Vector2i(1, 3))
 	var point: Vector2 = map.get_global_transform_with_canvas() * (map.map_to_surface(crate.cell) + Vector2(0, -7))
+	var has_bar: Callable = func() -> bool: return map.prop_marker(crate).has_node("Durability")
+	_check(not has_bar.call(), "겨누지 않은 온전한 상자에는 내구도 막대가 없다")
 	await _click(point)
 	_check(selection.preview_prop == crate and crate.hit_points == 6 and units[0].action_left == 1,
 		"상자 몸통의 첫 좌클릭은 기본 공격 미리보기이며 피해와 비용이 없다")
+	_check(has_bar.call(), "겨눈 상자에는 내구도 막대가 나타난다")
 	_check("내구도 6/6" in hud.preview_label.text and "1~20" in hud.preview_label.text,
 		"상자 안내는 내구도와 현재 피해 범위(힘 d20)를 표시한다")
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	_check(selection.preview_prop == null and crate.hit_points == 6,
 		"우클릭으로 상자 미리보기를 취소하며 막힌 칸으로 이동하지 않는다")
+	_check(not has_bar.call(), "우클릭으로 겨눔을 풀면 온전한 상자의 내구도 막대가 사라진다")
+	hud.action_selected.emit("attack")
+	await _click(point)
+	var aimed_bar: bool = has_bar.call()
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_1
+	key.physical_keycode = KEY_1
+	key.pressed = true
+	Input.parse_input_event(key)
+	await process_frame
+	key = key.duplicate() as InputEventKey
+	key.pressed = false
+	Input.parse_input_event(key)
+	await process_frame
+	_check(aimed_bar and selection.preview_prop == null and not has_bar.call(),
+		"숫자 키로 동작을 다시 골라 겨눔을 풀어도 내구도 막대가 사라진다")
 	units[2].cell = Vector2i(1, 5)
 	actions.changed.emit()
 	hud.action_selected.emit("shove")
@@ -1123,6 +1142,7 @@ func _test_crate_scene_input() -> void:
 	await _click(point)
 	_check(crate.hit_points == 2 and units[0].action_left == 0 and "내구도 2/6" in hud.message_label.text,
 		"실제 상자 두번 클릭은 피해와 행동 소비를 로그에 반영한다")
+	_check(selection.preview_prop == null and has_bar.call(), "깎인 상자에는 겨누지 않아도 내구도 막대가 남는다")
 	await _click(point)
 	await _click(point)
 	_check(crate.hit_points == 2 and "행동 없음" in hud.preview_label.text,
