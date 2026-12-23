@@ -376,7 +376,7 @@ static func _keycap() -> PanelContainer:
 	return cap
 
 
-## 비용 자원의 7×6 도트 기호. 스킬 독 위쪽 띠의 기호와 같다.
+## 비용 자원의 7×6 도트 기호. 스킬 독 이름표의 기호와 모양과 색이 같다.
 class CostSymbol extends Control:
 	var _resource: int
 
@@ -387,7 +387,7 @@ class CostSymbol extends Control:
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	func _draw() -> void:
-		var rows: Array = CombatTurnHud.DockGroupHeader.SYMBOLS[_resource][0]
+		var rows: Array = CombatTurnHud.DockGroupHeader.SYMBOLS[_resource]
 		for y: int in range(rows.size()):
 			for x: int in range(7):
 				if rows[y][x] == "#":

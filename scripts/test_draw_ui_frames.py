@@ -20,6 +20,8 @@ PORTRAITS = tuple(f"portrait_{name}" for name in (
     "done_group", "done_current"))
 OUTLINED = FRAMES + SLOTS + PORTRAITS
 BARS = ("bar_trough", "bar_fill", "bar_fill_low")
+DIGITS = "slot_digits"
+ICONS = {"check_on": 12, "check_off": 12, "close": 9}
 COMMITTED = ROOT / "scenes/ui/art/frames"
 OUTLINE_RGBA = (0x09, 0x0B, 0x0E, 255)
 GOLD_RGBA = (0xE5, 0xA9, 0x52, 255)
@@ -71,7 +73,7 @@ class DrawUiFramesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
             run_generator(Path(first))
             run_generator(Path(second))
-            for name in (*OUTLINED, "focus", *BARS):
+            for name in (*OUTLINED, "focus", "focus_light", *BARS, DIGITS, *ICONS):
                 digest_first = hashlib.sha256((Path(first) / f"{name}.png").read_bytes()).hexdigest()
                 digest_second = hashlib.sha256((Path(second) / f"{name}.png").read_bytes()).hexdigest()
                 self.assertEqual(digest_first, digest_second, name)
@@ -80,7 +82,7 @@ class DrawUiFramesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
             written = sorted(path.name for path in Path(output).glob("*.png"))
-            self.assertEqual(written, sorted(f"{name}.png" for name in (*OUTLINED, "focus", *BARS)))
+            self.assertEqual(written, sorted(f"{name}.png" for name in (*OUTLINED, "focus", "focus_light", *BARS, DIGITS, *ICONS)))
             for name in written:
                 self.assertEqual(read_pixels(COMMITTED / name), read_pixels(Path(output) / name), name)
 
@@ -123,14 +125,15 @@ class DrawUiFramesTest(unittest.TestCase):
             self.assertEqual(slot_rows[1][8], SHADOW_RGBA)
             self.assertEqual(slot_rows[14][8], BEVEL_RGBA)
 
-    def test_focus_is_only_the_gold_outer_ring(self):
+    def test_focus_is_only_the_outer_ring(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
-            _, _, focus = read_pixels(Path(output) / "focus.png")
             _, _, slot = read_pixels(Path(output) / "slot.png")
-            for focus_row, slot_row in zip(focus, slot):
-                for ring, frame in zip(focus_row, slot_row):
-                    self.assertEqual(ring, GOLD_RGBA if frame == OUTLINE_RGBA else (0, 0, 0, 0))
+            for name, color in (("focus", GOLD_RGBA), ("focus_light", GOLD_BRIGHT_RGBA)):
+                _, _, focus = read_pixels(Path(output) / f"{name}.png")
+                for focus_row, slot_row in zip(focus, slot):
+                    for ring, frame in zip(focus_row, slot_row):
+                        self.assertEqual(ring, color if frame == OUTLINE_RGBA else (0, 0, 0, 0), name)
 
     def test_turn_states_differ_by_ring_and_team_or_done_by_face(self):
         with tempfile.TemporaryDirectory() as output:
@@ -154,6 +157,28 @@ class DrawUiFramesTest(unittest.TestCase):
                     self.assertEqual((row[0][3], row[7][3]), (0, 0), name)
                     self.assertEqual((back[0], back[7]), (OUTLINE_RGBA, OUTLINE_RGBA))
                     self.assertTrue(all(pixel[3] == 255 for pixel in row[1:7]), name)
+
+    def test_slot_digits_are_outlined_white_glyphs(self):
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(Path(output))
+            width, height, rows = read_pixels(Path(output) / f"{DIGITS}.png")
+            self.assertEqual((width, height), (11 * 6, 8))
+            glyphs = [tuple(tuple(row[x:x + 6]) for row in rows) for x in range(0, width, 6)]
+            self.assertEqual(len(set(glyphs)), 11)
+            for y, row in enumerate(rows):
+                for x, pixel in enumerate(row):
+                    self.assertIn(pixel, ((255, 255, 255, 255), OUTLINE_RGBA, (0, 0, 0, 0)))
+                    if pixel == (255, 255, 255, 255):
+                        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                            self.assertNotEqual(rows[y + dy][x + dx][3], 0, (x, y))
+
+    def test_icons_have_their_size_and_hard_pixels(self):
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(Path(output))
+            for name, size in ICONS.items():
+                width, height, rows = read_pixels(Path(output) / f"{name}.png")
+                self.assertEqual((width, height), (size, size), name)
+                self.assertTrue(all(pixel[3] in (0, 255) for row in rows for pixel in row), name)
 
 
 if __name__ == "__main__":

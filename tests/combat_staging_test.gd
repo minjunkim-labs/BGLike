@@ -489,9 +489,21 @@ func _test_preparation_state() -> void:
 			"주사위 레벨 2의 능력치 줄이 카드 칸에 다 들어감: %d / %d" % [dice_row.get_content_width(), dice_row.size.x])
 		ck(potion_row.position.x + potion_row.get_combined_minimum_size().x <= dice_row.position.x,
 			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
+		ck(dice_row.position.x + dice_row.get_content_width() <= (dice_row.get_parent() as Control).size.x,
+			"능력치 줄이 카드 안에서 끝남: %s + %d" % [dice_row.position, dice_row.get_content_width()])
+		var vitals: RichTextLabel = panel.find_child("Vitals%d" % index, true, false)
+		ck(vitals.position.x + vitals.get_content_width() <= CombatPreparation.CARD_SLOT_X, "HP·AC·이동 줄이 장비 칸 앞에서 끝남")
 		var name_line: Label = panel.find_child("Name%d" % index, true, false)
-		ck(["Warrior", "Archer"][index] + "  AC" in name_line.text and "Move" in name_line.text and not HoverTooltip.is_trimmed(name_line), "영어 이름 줄이 잘리지 않음: " + name_line.text)
+		ck(name_line.text == ["Warrior", "Archer"][index] and not HoverTooltip.is_trimmed(name_line), "영어 이름 줄이 잘리지 않음: " + name_line.text)
 	TranslationServer.set_locale(locale)
+	panel.loot.bag.clear()
+	panel.refresh()
+	ck(not panel.potion_notice.visible, "가방에 물약이 없으면 물약 안내가 없음")
+	panel.loot.bag.append(panel.loot.make_item(panel.loot.item_ids("potion")[0]))
+	panel.refresh()
+	await process_frame
+	ck(panel.potion_notice.visible and "물약 1개" in panel.potion_notice.text and not panel.enable_button.visible,
+		"가방에 물약이 있으면 진행 버튼 옆에 안내를 보임: " + panel.potion_notice.text)
 	panel.queue_free()
 	warrior.free()
 	archer.free()

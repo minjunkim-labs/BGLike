@@ -29,12 +29,14 @@ class Spot extends RefCounted:
 	var pressed_here: bool = false
 	## 누를 곳 위에 화살표를 띄울지. 읽기만 할 곳은 테두리만 두른다.
 	var arrow: bool = true
+	## 화살표를 rect보다 더 올릴 높이. 스킬 버튼 위의 자원 이름표를 가리지 않는다.
+	var arrow_rise: float = 0.0
 	## 막 위에 다시 그릴 그림(유닛·오브젝트의 `Sprite`). 앞 건물에 가린 상자도 온전히 보인다.
 	var art: Node2D
 
 	func same_as(other: Spot) -> bool:
 		return rect == other.rect and diamond == other.diamond and pressed_here == other.pressed_here \
-			and arrow == other.arrow and art == other.art
+			and arrow == other.arrow and arrow_rise == other.arrow_rise and art == other.art
 
 	## 화면 가로줄 y에서 밝힐 x 구간. 없으면 길이가 0이다.
 	func span_at(y: int) -> Vector2i:
@@ -68,7 +70,7 @@ class ChipRow extends Control:
 	const HEIGHT: float = 15.0
 	const PAD: float = 3.0
 	const GAP: float = 6.0
-	const SYMBOL_SPACE: float = 10.0
+	const SYMBOL_SPACE: float = 12.0
 	const ICON_SPACE: float = 14.0
 	const MOVE_COLOR: Color = Color("6fb4f2")
 	const IDLE_COLOR: Color = Color("b9b3a6")
@@ -110,7 +112,7 @@ class ChipRow extends Control:
 					Color.WHITE if chip.left else Color(1.0, 1.0, 1.0, 0.4))
 				text_x += ICON_SPACE
 			else:
-				CombatTurnHud.DockGroupHeader.draw_symbol(self, chip.resource, chip.left, Vector2(text_x, 4.0), color)
+				CombatTurnHud.DockGroupHeader.draw_symbol(self, chip.resource, chip.left, Vector2(text_x, 3.0), color if chip.left else CombatTurnHud.DockGroupHeader.SPENT_COLOR)
 				text_x += SYMBOL_SPACE
 			draw_string(font, Vector2(text_x, 12.0), chip.label, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(),
 				TEXT_COLOR if chip.current else (IDLE_COLOR if chip.left else SPENT_COLOR))
@@ -273,7 +275,7 @@ func set_spots(next: Array[Spot]) -> void:
 			if spot.art != null:
 				# 칸보다 키 큰 그림은 그림 위에 화살표를 둔다.
 				top = minf(top, spot.rect.end.y - spot.rect.size.x)
-			_pointer.position = Vector2(spot.rect.get_center().x, top - 3.0).round()
+			_pointer.position = Vector2(spot.rect.get_center().x, top - spot.arrow_rise - 3.0).round()
 			_pointer.visible = true
 
 

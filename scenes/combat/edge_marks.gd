@@ -80,9 +80,9 @@ func _find_marks(shift: Vector2 = Vector2.ZERO) -> Array[Dictionary]:
 ## 지금 보이고 마우스를 막는 HUD의 자리.
 func _hud_panels() -> Array[Rect2]:
 	var panels: Array[Control] = [hud.stand_button]
-	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "CombatLog", "EndTurn"]:
+	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "EndTurn"]:
 		panels.append(hud.get_node(path) as Control)
-	var rects: Array[Rect2] = []
+	var rects: Array[Rect2] = hud.dock_rects()
 	for panel: Control in panels:
 		if panel.is_visible_in_tree():
 			rects.append(panel.get_global_rect())

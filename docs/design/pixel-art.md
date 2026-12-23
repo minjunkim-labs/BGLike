@@ -418,7 +418,7 @@ python3 scenes/combat/art/sources/icons/draw_reaction_icons.py scenes/combat/art
 | `poison_cleared`, `burn_cleared` | 빗금 그은 독·화상 상태 아이콘 | 독 제거 성공, 물의 화상 해제 |
 
 - 규격은 상태 아이콘과 같다: 16×16을 0.5배(8 논리px)로, `#090B0E` 1px 외곽선, 왼쪽 위 빛. 색은 [유닛 팔레트](#유닛-팔레트) 안에서만 쓰고, `heal`과 `poison_cleared`만 HP 아이콘의 UI 초록을 쓴다. 주운 아이템은 48×48 그림을 0.25배(12 논리px)로 보인다.
-- 자리: 글자 왼쪽에 1 논리px 띄우고 세로 가운데에 둔다. 글자가 없으면 아이콘만 뜬다.
+- 자리: 숫자 왼쪽에 1 논리px 띄우고 세로 가운데에 둔다. 글자가 없으면 아이콘만 뜬다.
 - 상태 빛 `status_glow`(32×32, 0.5배): 새로 걸린 상태의 머리 위 아이콘 뒤에 까는 둥근 빛이다. `#FFE59A` 한 색을 알파 34·72·120 세 단계로 끊어 칠하고 가산 합성한다. 움직임은 [유닛 위 상태 아이콘](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 적었다.
 - 돌갑옷은 바위 파편 효과(`stone_break`, [착지 먼지와 파편](#착지-먼지와-파편-1047))를 거꾸로 재생해 돌 조각이 몸으로 모이게 한다. 돌멩이 요정 소환은 착지 먼지(`land`)를 쓴다. 새 그림은 없다.
 
@@ -431,6 +431,37 @@ python3 scenes/combat/art/sources/icons/draw_popup_icons.py scenes/combat/art/ic
 ![떠오르는 표시 전(글자)과 후(아이콘과 수치), 1-1 전투 1280×720 화면 밖 캡처](images/popup_icons_before_after.png)
 
 위 캡처는 확인용으로 여러 표시를 한꺼번에 띄운 장면이다. 실제 전투에서는 한 번에 한두 개가 뜬다.
+
+## 팝업 숫자와 글자
+
+2026-12-23 소유자 결정: 유닛 위 결과 팝업을 도트 숫자와 글자로 바꾼다. 전에는 팝업에 게임 글꼴이 걸리지 않아 숫자는 엔진 기본 글꼴, 한글은 컴퓨터마다 다른 시스템 글꼴로 나왔고, 모든 팝업의 크기와 움직임이 같았다. 세 안(묵직하게·통통 튀기·베기 자국)을 실제 전투 화면에서 비교하고 `묵직하게`를 골랐다. 띄우는 상황, 네 낱말과 아이콘은 [팝업 문구 규칙](combat/combat-ui.md#팝업-문구-규칙) 그대로고 자리와 0.8초도 그대로다.
+
+| 종류 | 그림 | 움직임 |
+| --- | --- | --- |
+| 피해 | 10×15 숫자, 크림에서 금색 | 하얗게 번쩍이며 최대 1.5배로 찍히고 톡 튀었다가 내려앉는다 |
+| 큰 피해(10 이상, `CombatPopup.BIG_DAMAGE`) | 14×21 숫자, 노랑에서 빨강. 뒤에 붉은 별빛 5프레임(24fps) | 최대 약 1.6배로 찍히고 0.24초 동안 좌우 1px 떤다 |
+| 회복 | 10×15 숫자, 초록 | 부드럽게 떠오른다 |
+| 독·화상 | 8×11 숫자, 끝이 보라·붉은색 | 독은 천천히 가라앉고 화상은 흔들리며 오른다 |
+| 그 밖의 아이콘 옆 숫자 | 8×11 숫자, 크림에서 은색 | 피해와 같다 |
+| `빗나감`·`회피` | 15px 글자, 회색·청록 | 옆으로 3 논리px씩 미끄러진다. `빗나감`은 잔상과 같은 쪽(공격자 반대쪽)이다 |
+| `버팀`·`낙사` | 15px 글자, 모래색·노랑에서 빨강 | 제자리에 찍힌다. `낙사`는 사라지며 2 논리px 떨어진다 |
+
+- 규격: 유닛 그림과 같은 0.5배, `#090B0E` 1px 외곽선과 아래 1px 그림자, 색은 [유닛 팔레트](#유닛-팔레트). 회복만 HP 아이콘의 UI 초록을 쓴다.
+- 움직임은 팝업이 비워 둔 높이(`FEEDBACK_RISE`, 자리가 좁으면 줄어든 값)를 넘지 않는다. 커지는 순간의 배율도 그 높이와 양옆 여백(2 논리px, 큰 피해는 3을 더 비움)에 맞춰 줄이므로 붙어 선 유닛의 숫자나 위에 쌓인 숫자와 겹치지 않는다. 별빛만 약 0.2초 동안 자리 밖으로 나간다.
+- 글자표(`letters.png`)에는 네 낱말의 한글 9자와 로마자 대문자가 있다. 영어 낱말은 대문자로 그린다. 글자표에 없는 문구는 Galmuri11 Bold 12로 나온다. 번역이나 낱말을 더하면 `draw_popup_glyphs.py`에 글자를 더한다.
+- 큰 피해 기준 10은 눈으로 고른 값이고 규칙이 아니다. 피해 계산은 바뀌지 않는다.
+
+`scenes/combat/art/sources/popups/draw_popup_glyphs.py`가 획을 표준 라이브러리 Python으로 찍고, 게임이 읽는 칸 크기와 글자 폭을 `glyphs.json`에 쓴다. 같은 명령은 같은 바이트를 만든다. 규격은 `popup_glyph_generation.json`에 기록한다. `scripts/test_draw_popup_glyphs.py`가 커밋한 파일과의 바이트 일치, 팔레트, 외곽선을 검사하고, `tests/combat_feedback_test.gd`가 종류별 크기·움직임 범위와 한국어·영어 낱말을 검사한다.
+
+```sh
+python3 scenes/combat/art/sources/popups/draw_popup_glyphs.py scenes/combat/art/popups
+```
+
+![팝업 숫자와 글자 전후, 2-2 전투 1280×720 화면 밖 캡처를 실제 크기로 자름](images/popup_glyphs_before_after.png)
+
+![피해, 큰 피해, 빗나감, 회복, 화상, 연속 타격의 움직임](images/popup_glyphs.gif)
+
+위 두 그림은 확인용으로 피해 값과 유닛 자리를 정해 놓고 찍었다.
 
 ## 타격 이펙트 (#559)
 
@@ -697,7 +728,7 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
 
 화면 UI도 도트 기준을 따른다. 테마 값의 원본은 `scenes/ui_theme.tres`다.
 
-- 글꼴: Galmuri11(`scenes/ui/fonts/Galmuri11.ttf`)과 스킬 설명 창의 이름·핵심 수치에만 쓰는 Galmuri11 Bold(`Galmuri11-Bold.ttf`). 둘 다 OFL-1.1이다. 테마 기본 크기 11. **이 글꼴은 12px 격자로 그려져 있어**(글자 칸 1200단위, 1px = 100단위) 12의 배수에서만 획 굵기가 고르다. 11에서는 획마다 굵기가 다르게 나온다. 스킬 설명 창(#1115)부터 12를 쓰고, 다른 화면은 아직 11이다. 코드가 실제로 쓰는 크기는 6·8·10·11·12·13·14·16·22다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 단축키·비용 기호·횟수 배지와 스킬 설명 창의 키 표시(#1115), 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`, 10은 메인 화면 안내·버전 글자, 캐릭터 선택 화면의 보조 글자, 피해 팝업, 11은 기본과 패시브 칸 첫 글자, 12는 스킬 설명 창(#1115), 13·16은 주사위 판정 요약(능력치 판정·절대 판정), 14는 창 제목(`Window/font_sizes/title_font_size`), 출처·도움말 소제목, 전투 시작 버튼, 16은 메인·도움말·설정·일시정지·캐릭터 선택·정비 제목, 22는 전투 결과 글자다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
+- 글꼴: Galmuri11(`scenes/ui/fonts/Galmuri11.ttf`)과 스킬 설명 창의 이름·핵심 수치와 도트 글자표에 없는 팝업 문구에만 쓰는 Galmuri11 Bold(`Galmuri11-Bold.ttf`). 둘 다 OFL-1.1이다. **이 글꼴은 12px 격자로 그려져 있어**(글자 칸 1200단위, 1px = 100단위) 12의 배수에서만 획 굵기가 고르다. 다른 크기에서는 획마다 굵기가 다르게 나온다. 그래서 모든 글은 12이고, 화면 제목·전투 결과·절대 판정 글자는 24다(소유자 결정, 2026-12-23. 그 전에는 11이 기본이었다). 예외는 글이 아닌 기호뿐이다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 비용 기호, 스킬 설명 창의 키 표시(#1115), 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`이다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
 - UI 색: #911부터 [어두운 석재 팔레트](#ui아트-개편-기준-907909-910911912-지형-반영)를 쓴다. 패널 면 `#161A22`, 슬롯 홈 면 `#171B24`, 강조·포커스 `#E5A952`, 버튼 기본 `#1F2530`·호버 `#2B3444`·눌림 `#12161D`·비활성 `#1B1E26`, 본문 글자 `#F2E9D8`, 보조 글자 `#9AA3B2`, 비활성 글자 `#6E7787`. 본문 글자와 패널 면은 약 14.5:1이다.
 - 9-slice 프레임: 기본 16×16 RGBA 7종(`scenes/ui/art/frames/`의 `panel.png`, `accent_panel.png`, `button.png`, `button_hover.png`, `button_pressed.png`, `button_disabled.png`, `slot_inset.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. #911부터 색을 PNG에 직접 찍는다(`draw_ui_frames.py`). 지금 `modulate_color`는 강조 버튼의 호버(1.1)·눌림(0.85) 밝기와 슬라이더 막대(`slider_track.png`)에만 쓴다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
 - 1배 예외: `StyleBoxTexture`에는 0.5배 축척이 없어 프레임은 텍셀과 논리 px가 1:1이다. 배율 2·3에서 정수로 찍혀 셰이더가 필요 없다. 유닛·지형의 0.5배 규칙(#264)과 다른 예외다.
@@ -709,10 +740,13 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
   - 체력 막대: `bar_trough` 안에서 `bar_fill`(초록)·`bar_fill_low`(정비에서 30% 이하, 빨강)가 정수 논리 px 단위로 줄어든다. 높이는 5 논리 px다.
   - 버튼: 켜진 위협 표시와 `버리기`는 `button_danger`, 남은 동작이 없을 때의 `턴 종료`는 `button_prompt`(황동색 면)다. 색을 곱하지 않는다(#911에서 면이 어두워진 뒤로 곱한 색이 검게 보였다).
   - 포커스: `focus`는 가운데가 빈 금색 테두리로 맨 바깥 1px에 그린다. 세로 스크롤 막대(`VScrollBar`)는 `slot_inset` 홈에 `button`·`button_hover`·`button_prompt` 손잡이다.
-  - 독 위 자원 기호(●▲◆)는 7×6 논리 px 점 무늬로 찍는다(`DockGroupHeader.SYMBOLS`).
-- `StyleBoxFlat`로 남긴 것: 횟수 배지(8px 숫자를 받치는 1px 네모), 턴 순서 가로 스크롤 막대(3px 띠). 모서리가 직각인 정수 px 네모라 이미 도트 격자에 맞는다. 스킬 칸의 모양은 #517이 정했다. 칸 안 비용 기호와 횟수 배지의 글자 크기는 #517이 정했고 지금 코드는 둘 다 8이다. 패시브 칸의 6(점)은 그대로 둔다([스킬 바](combat/combat.md)). 패시브 칸은 그림이 있으면 글자 대신 [아이콘](#패시브-아이콘)을 쓰고, 그림이 없을 때의 첫 글자는 11이다. 정비 제목 16도 14 예외와 같이 남긴다.
+  - 자원 기호(●▲◆)는 점 무늬로 찍는다. 독 위 이름표는 9×9 논리 px(`DockGroupHeader.TAB_SYMBOLS`), 스킬 설명 창은 7×6 논리 px(`DockGroupHeader.SYMBOLS`)다.
+- 스킬 칸 숫자: 단축키와 남은 횟수는 글꼴 대신 `scenes/ui/art/frames/slot_digits.png`를 쓴다. 0~9와 ×를 6×8 칸에 찍은 흰 숫자와 `#090B0E` 외곽선이고, 이미지 글꼴로 불러와 글자색을 곱한다. Galmuri11은 12px 격자라 칸 안에 들어가는 8px로 줄이면 획이 빠진다.
+- 체크 칸과 닫기 단추: `check_on.png`·`check_off.png`(12×12)와 `close.png`(9×9)도 `draw_ui_frames.py`가 찍는다. 엔진 기본 그림은 둥글고 부드러워 다른 화면과 어울리지 않았다.
+- 포커스: 버튼과 칸은 금색 `focus.png`다. 고른 카드가 이미 금색인 캐릭터 선택은 밝은 `focus_light.png`를 카드 3 논리 px 바깥에 두른다.
+- `StyleBoxFlat`로 남긴 것: 턴 순서 가로 스크롤 막대(3px 띠). 모서리가 직각인 정수 px 네모라 이미 도트 격자에 맞는다. 스킬 칸의 모양은 #517이 정했다. 칸 안 비용 기호의 글자 크기는 #517이 정한 8이다. 패시브 칸의 6(점)은 그대로 둔다([스킬 바](combat/combat.md)). 패시브 칸은 그림이 있으면 글자 대신 [아이콘](#패시브-아이콘)을 쓰고, 그림이 없을 때의 첫 글자는 12다.
 - 메뉴 화면(#557): 설정은 `MenuPanel`(`PanelContainer` 변형, `panel.png`, 면 #161A22, 여백 좌우 12·위아래 10)이 내용 전체를 감싼다. 볼륨 슬라이더(`HSlider`)는 막대(`slider_track.png`, 8×8 회색조 9-slice 여백 2, 안쪽 윗줄 밝은 가장자리)와 손잡이(`slider_grabber.png`·`slider_grabber_highlight.png`, 8×12 색 포함)를 쓴다. 막대 면 #12161D, 채운 부분 #3A4354, 포커스·호버로 강조한 채운 부분 #E5A952이고 색은 `StyleBoxTexture.modulate_color`다. 손잡이는 아이콘이라 modulate가 없어 색을 원본에 넣는다(외곽선 #18292D, 면 #C5B29F, 밝은 가장자리 #F5EBDB, 강조 손잡이 면 #EBBA84). 도움말 탭(`TabBar`)은 버튼 규칙을 따른다. 고르지 않은 탭은 버튼 기본색, 호버와 고른 탭은 버튼 호버색이고 고른 탭 글자만 강조색 #E5A952다. 손잡이는 #911 전 색을 그대로 쓴다. 모두 텍셀이 논리 px와 1:1이다.
-- 결과 창([#1083](https://github.com/minjunkim-labs/BGLike/issues/1083)): 승리·패배·3막 졸업을 문장 모양, 글자 색, 테두리로 구분한다. 승리는 방패·엇갈린 검·월계수(`victory.png`)에 금색 글자 `#E5A952`, 패배는 갈라진 회색 방패와 부러진 검(`defeat.png`)에 장밋빛 글자 `#BE5A64`, 3막 졸업은 승리 문장에 왕관(`graduated.png`)과 밝은 노랑 글자 `#FFE59A`다. 테두리는 승리·졸업이 `accent_panel`(금색, 리벳), 패배가 `defeat_panel`(장밋빛, 리벳 없음)이다. 제목은 Galmuri11 22(11의 2배)다. 문장은 128×92 원본을 0.5배(64×46 논리 px)로 창 위 가장자리에 걸치고, 뒤에 같은 이름의 `_glow.png` 빛을 깐다. 빛은 [#1045](https://github.com/minjunkim-labs/BGLike/issues/1045) 효과처럼 한 색의 알파가 몇 단계로 줄어드는 그림이다. 어두운 막은 HUD의 맨 마지막 자식이라 왼쪽 위 배지까지 모두 덮는다. 생성은 `python3 scenes/ui/art/sources/draw_result_art.py scenes/ui/art/result`(Pillow 필요), 기록은 `scenes/ui/art/sources/result_art_generation.json`이다. [승리](images/result_window_after_victory_1280x720.png), [패배](images/result_window_after_defeat_1280x720.png), [3막 졸업](images/result_window_after_graduated_1280x720.png)
+- 결과 창([#1083](https://github.com/minjunkim-labs/BGLike/issues/1083)): 승리·패배·3막 졸업을 문장 모양, 글자 색, 테두리로 구분한다. 승리는 방패·엇갈린 검·월계수(`victory.png`)에 금색 글자 `#E5A952`, 패배는 갈라진 회색 방패와 부러진 검(`defeat.png`)에 장밋빛 글자 `#BE5A64`, 3막 졸업은 승리 문장에 왕관(`graduated.png`)과 밝은 노랑 글자 `#FFE59A`다. 테두리는 승리·졸업이 `accent_panel`(금색, 리벳), 패배가 `defeat_panel`(장밋빛, 리벳 없음)이다. 제목은 Galmuri11 24(12의 2배)다. 문장은 128×92 원본을 0.5배(64×46 논리 px)로 창 위 가장자리에 걸치고, 뒤에 같은 이름의 `_glow.png` 빛을 깐다. 빛은 [#1045](https://github.com/minjunkim-labs/BGLike/issues/1045) 효과처럼 한 색의 알파가 몇 단계로 줄어드는 그림이다. 어두운 막은 HUD의 맨 마지막 자식이라 왼쪽 위 배지까지 모두 덮는다. 생성은 `python3 scenes/ui/art/sources/draw_result_art.py scenes/ui/art/result`(Pillow 필요), 기록은 `scenes/ui/art/sources/result_art_generation.json`이다. [승리](images/result_window_after_victory_1280x720.png), [패배](images/result_window_after_defeat_1280x720.png), [3막 졸업](images/result_window_after_graduated_1280x720.png)
 - 타이틀 로고: `scenes/ui/art/title/logo.png`(108×24)를 2배(216×48 논리 px)로 표시한다. 5×7 칸 글자 `BGLike`를 칸당 3×3 px로 찍고 1px 외곽선(`#090B0E`)과 오른쪽 아래 1px 그림자(`#4A2E26`)를 둔다. 면은 칸 줄마다 위에서 아래로 상아색 `#F2E9D8`, 불빛 금색 `#FFE59A`·`#E5A952`, 청동색 `#B07848`·`#A06A30`이다. 임시 이름이라 정식 이름이 정해지면 바꾼다.
 - 타이틀 배경: 밤의 모닥불가에 전사·궁수·마법사가 모인 장면이다(2026-12-22 프로젝트 소유자 결정. #557의 어두운 1-1 맵 배경을 대신한다). `scenes/title_backdrop.gd`가 조합한다.
   - 재료: 유닛(대기 2프레임, 3fps, 셋이 엇박)과 나무는 전투와 같은 그림을 쓴다. 하늘·달·구름·산과 숲·땅·천막·통나무·모닥불은 `scenes/ui/art/sources/draw_title_scene.py`가 [마스터 팔레트](#도트-규칙) 색으로 찍는다. 땅은 `terrain/floor_tiles.png`의 풀·길 타일을 깔아 만들므로 바닥 타일이 바뀌면 다시 생성한다. 불꽃 바깥과 타는 장작 끝의 붉은색 2색(`#A8321F`·`#E0662A`)만 팔레트 밖이다.
@@ -735,7 +769,7 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
   - 경계: 바깥 1px 외곽선 `#090B0E`, 석재 테두리 `#3A4354`, 왼쪽 위 1px 베벨 `#525E75`, 오른쪽 아래 1px 그림자 `#10131A`. 외곽선·베벨·그림자가 서로 다른 색이므로 회색조 한 장에 단일 `modulate_color`를 곱하지 않고 `draw_ui_frames.py`가 색을 원본 PNG에 직접 찍는다.
   - 강조·글자: 강조·포커스 단일 색 `#E5A952`(포커스에 아군 팀색 파랑을 혼용하지 않는다), 주 글자 `#F2E9D8`(패널 대비비 12:1 이상), 보조 글자 `#9AA3B2`(패널 대비비 4.5:1 이상).
   - 전술 의미: 아군 `#3B82F6`, 적·위험 `#EF4444`, 행동 `#4ADE80`, 보조 행동 `#F59E0B`, 반응 `#A78BFA`, 이동 격자 `#38BDF8`, 공격 사거리 `#F59E0B`(보조 행동과 같은 호박색을 쓰되 화면 위치와 모양으로 구분한다). 모든 의미 색은 모양 또는 부호(`+`/`-`)와 함께 쓴다.
-- **글꼴 토큰**: 본문은 `Galmuri11` `11px`을 유지한다(제목은 `11px` 또는 그 2배인 `22px`, 또는 기존 예외를 실창 캡처로 확인한다). 이것은 아직 바꾸지 않은 다른 화면의 값이다. 스킬 설명 창은 글꼴 격자에 맞는 `12px`이고 이름과 핵심 수치를 크기 대신 굵기(`Galmuri11 Bold`)로 구분한다. 이탤릭은 쓰지 않는다. 글꼴에 없고, 작은 한글 도트를 기울이면 획이 뭉개진다. 스킬 칸 안 단축키 숫자(`1~9`)는 위 `## UI` 절의 횟수 배지(`8px`, `#517`)와 같은 예외 근거로 `8px`을 쓰되 `1px` `#090B0E` 외곽선을 필수로 둘러 아이콘과 섞이지 않게 한다.
+- **글꼴 토큰**: 본문은 글꼴 격자에 맞는 `Galmuri11` `12px`, 화면 제목은 그 2배인 `24px`이다. 스킬 설명 창은 이름과 핵심 수치를 크기 대신 굵기(`Galmuri11 Bold`)로 구분한다. 이탤릭은 쓰지 않는다. 글꼴에 없고, 작은 한글 도트를 기울이면 획이 뭉개진다. 스킬 칸 안 단축키 숫자(`1~9`)와 남은 횟수(`×n`)는 위 `## UI` 절의 도트 숫자를 쓰고, `1px` `#090B0E` 외곽선으로 아이콘과 섞이지 않게 한다.
 - **도트 9-slice 물성 (`draw_ui_frames.py`, `1텍셀 = 1 논리 px`)**:
   - 패널·버튼: 네 모서리 `2×2px` 깎기, 바깥 1px `#090B0E` 외곽선, 왼쪽·위 1px 밝은 베벨(`#525E75`)과 오른쪽·아래 1px 어두운 그림자(`#10131A`).
   - 오목한 슬롯 홈(Inset Well): 스킬·장비·가방·초상 칸은 왼쪽·위에 어두운 그림자, 오른쪽·아래에 밝은 테두리를 두어 안으로 파인 홈으로 표현한다. 전투·정비의 칸은 [#980](https://github.com/minjunkim-labs/BGLike/issues/980)부터 모두 도트 그림이다.

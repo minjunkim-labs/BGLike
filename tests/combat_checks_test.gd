@@ -1101,6 +1101,7 @@ func _test_scene_input() -> void:
 	await _click_point(Vector2(4, 120))
 	_check((battle.get("selection") as CombatSelection).preview_target == null and hud.unit_label.text == "아군 전사",
 		"빈 곳 클릭은 미리보기를 해제하고 현재 유닛을 표시")
+	_check(not hud.aim_tag.visible and hud.preview_label.visible, "미리보기를 해제하면 명중률 표도 사라지고 안내 줄 자리로 돌아감")
 	await _click_unit(units[2])
 	turns.select_unit(units[1])
 	_check((battle.get("selection") as CombatSelection).preview_target == null and hud.preview_label.text.is_empty()
@@ -1116,6 +1117,31 @@ func _test_scene_input() -> void:
 	units[3].is_stunned = true
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
+	await process_frame
+	var tag: Rect2 = hud.aim_tag.get_global_rect()
+	var tag_text: String = (hud.aim_tag.get_child(0) as RichTextLabel).get_parsed_text()
+	var foot: Vector2 = units[3].get_global_transform_with_canvas() * Vector2(0, units[3].floor_offset_y)
+	_check(hud.aim_tag.visible and not hud.preview_label.visible, "적을 겨누면 명중률은 적 옆 표에만 보임")
+	_check("명중 94%  유리" in tag_text and "기절한 대상" in tag_text, "표에 명중률·유리와 이유: " + tag_text)
+	_check(absf(tag.get_center().x - foot.x) < tag.size.x and absf(tag.get_center().y - foot.y) < 80.0
+		and hud.get_viewport_rect().encloses(tag), "표는 화면 안에서 겨눈 적 가까이에 있음: %s / %s" % [tag, foot])
+	_check(hud.panel_rects().all(func(panel: Rect2) -> bool: return not panel.intersects(tag)), "표는 고정 패널과 겹치지 않음: %s" % tag)
+	# 이유가 길거나 적이 화면 위쪽 끝에 있어도 표가 화면과 패널 밖에 온전히 남는다.
+	var long_preview: CombatChecks.AttackPreview = CombatChecks.AttackPreview.new()
+	hud.aim_tag.show_for(units[3], long_preview, ", ".join(PackedStringArray(range(9).map(func(_index: int) -> String: return "Target is stunned"))))
+	await process_frame
+	await process_frame
+	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "이유가 길면 표 안에서 줄을 바꿈: %s" % hud.aim_tag.get_global_rect())
+	var unit_position: Vector2 = units[3].position
+	for x: float in [320.0, 560.0]:
+		var edge: Vector2 = Vector2(x, 4.0) - units[3].get_global_transform_with_canvas() * Vector2(0, units[3].floor_offset_y)
+		units[3].position += edge / units[3].get_global_transform_with_canvas().get_scale()
+		hud.aim_tag.show_for(units[3], long_preview, "")
+		var at: Rect2 = hud.aim_tag.get_global_rect()
+		_check(hud.get_viewport_rect().encloses(at) and hud.panel_rects().all(func(panel: Rect2) -> bool: return not panel.intersects(at)),
+			"화면 위쪽 끝의 적을 겨눠도 표가 패널과 겹치지 않음: %s" % at)
+		_check(at.position.y > 4.0 and not hud.aim_tag.get("_above"), "적보다 아래로 내린 표의 꼬리는 위의 적을 가리킴: %s" % at)
+	units[3].position = unit_position
 	_check("93.8% · 유리" in hud.preview_label.text and "기절한 대상" in hud.preview_label.text,
 		"기절 대상의 유리 확률과 이유 표시")
 	units[2].cell = Vector2i(6, 9)

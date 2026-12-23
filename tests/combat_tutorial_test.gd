@@ -230,6 +230,13 @@ func _test_follow_every_step(first: CombatUnit.Kind, second: CombatUnit.Kind, wo
 		_check(not _seen(step), "%s: 하기 전에는 %s를 끝낸 것으로 적지 않음" % [who, step])
 		await _check_layout("%s %s" % [who, step])
 		_check_chips(step, who)
+		if step == TutorialContent.SKILL:
+			var tab: Rect2 = _hud.dock_tab_rect(1)
+			var lit: Array[TutorialOverlay.Spot] = _tutorial.overlay.spots()
+			_check(tab.has_area() and lit.any(func(spot: TutorialOverlay.Spot) -> bool: return spot.rect == tab and not spot.pressed_here),
+				who + ": 보조 행동 이름표도 밝힘")
+			var pointer: Control = _tutorial.overlay.get("_pointer") as Control
+			_check(pointer.visible and pointer.position.y <= tab.position.y, who + ": 화살표가 이름표를 가리지 않음 %s vs %s" % [pointer.position, tab])
 		if step == TutorialContent.ATTACK:
 			target = _tutorial.call("_attack_target", _units[0])
 			_check(target is CombatUnit or won_before, who + ": 첫 판에서는 이동한 칸에서 거미를 칠 수 있음: " + _text())
@@ -885,6 +892,14 @@ func _test_hints() -> void:
 	_check(_tutorial.overlay.spots().size() == 1 and _tutorial.overlay.spots()[0].rect.intersects(
 		_hud.action_button("aegisal").get_global_rect()), "설명을 볼 스킬 버튼을 가리킴")
 	await _check_layout("스킬 설명 안내")
+	var stood: Vector2i = _units[0].cell
+	var camera: CombatCamera = _battle.get_node("Camera") as CombatCamera
+	for cell: Vector2i in [Vector2i(1, 8), Vector2i(3, 6), Vector2i(4, 5), Vector2i(5, 4)]:
+		_units[0].cell = cell
+		camera.follow_turn(null, 0)
+		_battle.call("_update_turn_ui")
+		await _check_layout("맵 위쪽 %s의 스킬 설명 안내" % cell)
+	_units[0].cell = stood
 	_turns.round_number += 1
 	_battle.call("preview_enemy", enemy)
 	_check(_text() == TutorialContent.ROLL_NEAR, "붙은 적에게 활을 겨누면 불리 안내: " + _text())

@@ -8,10 +8,12 @@ extends Node
 signal skipped
 
 const NO_CELL: Vector2i = Vector2i(-1, -1)
-## 카메라가 행동 유닛을 두지 않을 위쪽 높이(논리 px). 두 줄짜리 단계 안내 창의 아래 끝 109에 HP 바가 들 자리를 더했다.
-const COVERED_TOP: float = 117.0
-## 두 줄짜리 한 줄 안내 창은 윗줄이 없어 아래 끝이 90이다.
-const HINT_COVERED_TOP: float = 98.0
+## 카메라가 행동 유닛을 두지 않을 위쪽 높이(논리 px). 두 줄짜리 단계 안내 창의 아래 끝 112에 HP 바가 들 자리를 더했다.
+const COVERED_TOP: float = 120.0
+## 두 줄짜리 한 줄 안내 창은 윗줄이 없어 아래 끝이 92다.
+const HINT_COVERED_TOP: float = 100.0
+## CombatTurnHud.RESOURCE_COLORS에서 보조 행동의 순서. 연습 스킬은 모두 보조 행동이다.
+const BONUS_RESOURCE: int = 1
 
 var overlay: TutorialOverlay = TutorialOverlay.new()
 var _turns: CombatTurns
@@ -106,13 +108,13 @@ func sync(preview: CombatSelection.Preview) -> void:
 
 ## 안내 창이 덮을 위쪽 높이(논리 px). 카메라가 행동 유닛을 그 아래에 두어 창에 가리지 않게 한다. 안내가 없으면 0이다.
 func covered_top() -> float:
-	if _turns.current_unit == null or not _turns.current_unit.is_ally:
+	var actor: CombatUnit = _turns.current_unit
+	if actor == null or not actor.is_ally:
 		return 0.0
-	if _first_stage:
-		var left: bool = _turns.round_number <= TutorialContent.LAST_ROUND and not TutorialContent.STEPS.all(is_seen)
-		return COVERED_TOP if left else 0.0
-	var shown: bool = _turn_hints.get(_turn_key(_turns.current_unit), "") == TutorialContent.THREAT
-	return HINT_COVERED_TOP if shown or not is_seen(TutorialContent.THREAT) else 0.0
+	if _first_stage and _turns.round_number <= TutorialContent.LAST_ROUND and not TutorialContent.STEPS.all(is_seen):
+		return COVERED_TOP
+	# 겨누는 도중에 뜨는 안내는 화면을 움직이면 누르려던 칸이 달아나므로 뺀다.
+	return HINT_COVERED_TOP if _due_hint(actor) in [TutorialContent.THREAT, TutorialContent.SKILL_INFO] else 0.0
 
 
 ## `전투 시작`을 눌렀다.
@@ -281,7 +283,7 @@ func _turn_chips(actor: CombatUnit) -> Array[TutorialOverlay.Chip]:
 		TutorialOverlay.Chip.new("%s %d" % [TutorialContent.MOVE_NAME, actor.movement_left], TutorialOverlay.MOVE_CHIP,
 			actor.movement_left > 0, _step == TutorialContent.MOVE),
 		TutorialOverlay.Chip.new(TutorialContent.ACTION_NAME, 0, actor.action_left > 0, _step == TutorialContent.ATTACK),
-		TutorialOverlay.Chip.new(TutorialContent.BONUS_NAME, 1, actor.bonus_action_left > 0, _step == TutorialContent.SKILL),
+		TutorialOverlay.Chip.new(TutorialContent.BONUS_NAME, BONUS_RESOURCE, actor.bonus_action_left > 0, _step == TutorialContent.SKILL),
 	]
 
 
@@ -513,16 +515,26 @@ func _step_spots(actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 				var prop: CombatGrid.Prop = target as CombatGrid.Prop
 				spots.append(_cell_spot(prop.cell, true, _map.prop_marker(prop)))
 			spots.append(_cell_spot(actor.cell, false, actor))
-			# 고른 대상의 명중률과 AC가 적힌 곳도 함께 밝힌다.
-			if _hud.preview_label.is_visible_in_tree() and not _hud.preview_label.text.is_empty():
-				spots.append(_control_spot(_hud.preview_label, false))
+			# 고른 적의 명중률이 적힌 이름표와 AC가 적힌 칸도 함께 밝힌다.
+			if _hud.aim_tag.visible:
+				spots.append(_control_spot(_hud.aim_tag, false))
 				if _picked_target(actor) is CombatUnit:
 					spots.append(_control_spot(_hud.get_node("UnitDetails/UnitPanel") as Control, false))
+			elif _hud.preview_label.is_visible_in_tree() and not _hud.preview_label.text.is_empty():
+				spots.append(_control_spot(_hud.preview_label, false))
 		TutorialContent.SKILL:
 			if _selection.selected_action == skill and _aims_self(skill):
 				spots.append(_cell_spot(actor.cell, true, actor))
 			else:
-				spots.append(_control_spot(_hud.action_button(skill)))
+				var button: TutorialOverlay.Spot = _skill_spot(skill)
+				# 한 번 누르면 스킬 설명이 이름표 바로 위까지 내려와 화살표와 겹친다.
+				button.arrow = _selection.selected_action != skill
+				spots.append(button)
+				# 안내 창의 `보조 행동` 칸과 같은 이름표도 밝혀, 이 버튼이 무엇을 쓰는지 보인다.
+				var tab: TutorialOverlay.Spot = TutorialOverlay.Spot.new()
+				tab.rect = _hud.dock_tab_rect(BONUS_RESOURCE)
+				if tab.rect.has_area():
+					spots.append(tab)
 		TutorialContent.END_TURN:
 			spots.append(_control_spot(_hud.end_button))
 	# 눌러야 할 곳이 화면 밖이거나 HUD에 가렸으면 막 없이 문구만 보인다.
@@ -592,20 +604,35 @@ func _control_spot(control: Control, pressed_here: bool = true) -> TutorialOverl
 	return spot
 
 
+## 스킬 버튼. 화살표는 버튼 위의 자원 이름표보다 위에 둔다.
+func _skill_spot(skill: String) -> TutorialOverlay.Spot:
+	var spot: TutorialOverlay.Spot = _control_spot(_hud.action_button(skill))
+	spot.arrow_rise = float(CombatTurnHud.DOCK_HEADER_HEIGHT)
+	return spot
+
+
 func _turn_key(actor: CombatUnit) -> String:
 	return "%d:%d" % [_turns.round_number, actor.get_instance_id()]
 
 
 ## 이 턴에 보일 한 줄 안내의 이름. 없으면 빈 문자열이다.
 func _pick_hint(actor: CombatUnit) -> String:
+	var id: String = _due_hint(actor)
+	if not id.is_empty():
+		_mark(id)
+		_turn_hints[_turn_key(actor)] = id
+	return id
+
+
+## 이 턴에 이미 보였거나 지금 보일 한 줄 안내. 본 것으로 적지 않는다.
+func _due_hint(actor: CombatUnit) -> String:
 	var key: String = _turn_key(actor)
-	if not _turn_hints.has(key):
-		for id: String in TutorialContent.HINT_ORDER:
-			if not is_seen(id) and _hint_applies(id, actor):
-				_mark(id)
-				_turn_hints[key] = id
-				break
-	return _turn_hints.get(key, "")
+	if _turn_hints.has(key):
+		return _turn_hints[key]
+	for id: String in TutorialContent.HINT_ORDER:
+		if not is_seen(id) and _hint_applies(id, actor):
+			return id
+	return ""
 
 
 func _hint_text(id: String, actor: CombatUnit) -> String:
@@ -633,7 +660,7 @@ func _hint_marks(id: String, actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 		TutorialContent.SKILL_INFO:
 			var skill: String = _practice_skill(actor)
 			if not skill.is_empty() and _hud.action_button(skill).visible:
-				marks.append(_control_spot(_hud.action_button(skill)))
+				marks.append(_skill_spot(skill))
 	for mark: TutorialOverlay.Spot in marks:
 		mark.pressed_here = true
 		mark.arrow = id == TutorialContent.SKILL_INFO

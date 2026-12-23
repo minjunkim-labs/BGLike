@@ -13,6 +13,9 @@
 [ext_resource type="Texture2D" uid="uid://dt0tuxlrfdglu" path="res://scenes/ui/art/frames/slot_inset.png" id="11_slot_inset"]
 [ext_resource type="Texture2D" uid="uid://db32sbq80p38t" path="res://scenes/ui/art/frames/focus.png" id="12_focus"]
 [ext_resource type="Texture2D" uid="uid://byotpidvlfgw7" path="res://scenes/ui/art/frames/button_prompt.png" id="13_button_prompt"]
+[ext_resource type="Texture2D" uid="uid://cw1ucl1n2reec" path="res://scenes/ui/art/frames/check_on.png" id="check_on"]
+[ext_resource type="Texture2D" uid="uid://c5ono3aa0uejd" path="res://scenes/ui/art/frames/check_off.png" id="check_off"]
+[ext_resource type="Texture2D" uid="uid://bbqun5ngsg2os" path="res://scenes/ui/art/frames/close.png" id="close"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 6.0
@@ -115,14 +118,8 @@ texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
 
-[sub_resource type="DPITexture" id="DPITexture_checked"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\" rx=\"2\" fill=\"#171b24\" stroke=\"#e5a952\"/><path d=\"M5 8.5l2 2 4-5\" fill=\"none\" stroke=\"#f2e9d8\" stroke-width=\"1.5\"/></svg>"
-
-[sub_resource type="DPITexture" id="DPITexture_unchecked"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\" rx=\"2\" fill=\"#171b24\" stroke=\"#9aa3b2\"/></svg>"
-
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_check"]
-content_margin_left = 4.0
+content_margin_left = 0.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
@@ -327,7 +324,7 @@ expand_margin_bottom = 6.0
 
 [resource]
 default_font = ExtResource("1_font")
-default_font_size = 11
+default_font_size = 12
 AccentButton/base_type = &"Button"
 AccentButton/styles/disabled = SubResource("StyleBoxTexture_button_disabled")
 AccentButton/styles/focus = SubResource("StyleBoxTexture_button_focus")
@@ -348,8 +345,8 @@ Button/styles/hover = SubResource("StyleBoxTexture_button_hover")
 Button/styles/hover_pressed = SubResource("StyleBoxTexture_button_pressed")
 Button/styles/normal = SubResource("StyleBoxTexture_button")
 Button/styles/pressed = SubResource("StyleBoxTexture_button_pressed")
-CheckBox/icons/checked = SubResource("DPITexture_checked")
-CheckBox/icons/unchecked = SubResource("DPITexture_unchecked")
+CheckBox/icons/checked = ExtResource("check_on")
+CheckBox/icons/unchecked = ExtResource("check_off")
 CheckBox/styles/disabled = SubResource("StyleBoxEmpty_check")
 CheckBox/styles/focus = SubResource("StyleBoxTexture_check_focus")
 CheckBox/styles/hover = SubResource("StyleBoxEmpty_check")
@@ -389,7 +386,11 @@ VScrollBar/styles/grabber_highlight = SubResource("StyleBoxTexture_scroll_grabbe
 VScrollBar/styles/grabber_pressed = SubResource("StyleBoxTexture_scroll_grabber_pressed")
 VScrollBar/styles/scroll = SubResource("StyleBoxTexture_scroll")
 VScrollBar/styles/scroll_focus = SubResource("StyleBoxTexture_scroll")
+Window/constants/close_h_offset = 22
+Window/constants/close_v_offset = 21
+Window/icons/close = ExtResource("close")
+Window/icons/close_pressed = ExtResource("close")
 Window/colors/title_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-Window/font_sizes/title_font_size = 14
+Window/font_sizes/title_font_size = 12
 Window/styles/embedded_border = SubResource("StyleBoxTexture_frame")
 Window/styles/embedded_unfocused_border = SubResource("StyleBoxTexture_frame")

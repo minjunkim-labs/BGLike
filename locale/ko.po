@@ -4,6 +4,7 @@
 # res://scenes/combat/act_progress.gd
 # res://scenes/combat/action_rules.gd
 # res://scenes/combat/actions.gd
+# res://scenes/combat/aim_tag.gd
 # res://scenes/combat/backdrop.gd
 # res://scenes/combat/battle.gd
 # res://scenes/combat/battle.tscn
@@ -25,6 +26,7 @@
 # res://scenes/combat/hover_tooltip.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
+# res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
 # res://scenes/combat/preparation_state.gd
 # res://scenes/combat/presentation.gd
@@ -724,11 +726,13 @@ msgid "산만함"
 msgstr "산만함"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "유리"
 msgstr "유리"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
 msgid "불리"
@@ -804,6 +808,7 @@ msgid "이동 정지"
 msgstr "이동 정지"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 #: scenes/combat/props.gd
 #: scenes/combat/resolution.gd
 msgid "낙사"
@@ -913,6 +918,7 @@ msgid "이동력을 이미 씀"
 msgstr "이동력을 이미 씀"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
 msgid "전투 불능"
 msgstr "전투 불능"
@@ -1155,6 +1161,7 @@ msgid "실패"
 msgstr "실패"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 msgid "버팀"
 msgstr "버팀"
 
@@ -1204,6 +1211,7 @@ msgid "%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 �
 msgstr "%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 사용)"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 msgid "회피"
 msgstr "회피"
 
@@ -1220,6 +1228,7 @@ msgid "%s 반사신경: %d, %d로 회피"
 msgstr "%s 반사신경: %d, %d로 회피"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 msgid "빗나감"
 msgstr "빗나감"
 
@@ -1234,6 +1243,15 @@ msgstr "빗나감(절대실패)"
 #: scenes/combat/actions.gd
 msgid "%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s"
 msgstr "%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s"
+
+#: scenes/combat/aim_tag.gd
+msgid "명중 %s"
+msgstr "명중 %s"
+
+#: scenes/combat/aim_tag.gd
+#: scenes/combat/turn_hud.gd
+msgid "유리/불리 상쇄"
+msgstr "유리/불리 상쇄"
 
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
@@ -1600,10 +1618,6 @@ msgid "정비"
 msgstr "정비"
 
 #: scenes/combat/preparation.gd
-msgid "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
-msgstr "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
-
-#: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
 msgid "전투 준비"
 msgstr "전투 준비"
@@ -1632,66 +1646,24 @@ msgid_plural "받지 않은 보상 %d개"
 msgstr[0] "받지 않은 보상 %d개"
 
 #: scenes/combat/preparation.gd
-msgid "남은 보상 없음"
-msgstr "남은 보상 없음"
-
-#: scenes/combat/preparation.gd
 msgid "공용 가방 · %d/%d칸"
 msgstr "공용 가방 · %d/%d칸"
-
-#: scenes/combat/preparation.gd
-msgid "남은 보상은 정비를 마칠 때 공용 가방에 보관합니다."
-msgstr "남은 보상은 정비를 마칠 때 공용 가방에 보관합니다."
-
-#: scenes/combat/preparation.gd
-msgid "%s  AC %d · 이동 %d"
-msgstr "%s  AC %d · 이동 %d"
-
-#: scenes/combat/preparation.gd
-#: scenes/combat/turn_hud.gd
-msgid "HP %d / %d"
-msgstr "HP %d / %d"
-
-#: scenes/combat/preparation.gd
-msgid "HP %d / %d · 전투 불능"
-msgstr "HP %d / %d · 전투 불능"
-
-#: scenes/combat/preparation.gd
-msgid "무기 없음"
-msgstr "무기 없음"
 
 #: scenes/combat/preparation.gd
 msgid "방어구 없음"
 msgstr "방어구 없음"
 
 #: scenes/combat/preparation.gd
-#: scenes/combat/item_data.json
-msgid "방어구"
-msgstr "방어구"
-
-#: scenes/combat/preparation.gd
-msgid "무기"
-msgstr "무기"
+msgid "무기 없음"
+msgstr "무기 없음"
 
 #: scenes/combat/preparation.gd
 msgid "빈 물약 칸"
 msgstr "빈 물약 칸"
 
 #: scenes/combat/preparation.gd
-msgid "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
-msgstr "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
-
-#: scenes/combat/preparation.gd
-msgid "공용 가방 · 물약은 한 개씩 받습니다."
-msgstr "공용 가방 · 물약은 한 개씩 받습니다."
-
-#: scenes/combat/preparation.gd
-msgid "공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다."
-msgstr "공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다."
-
-#: scenes/combat/preparation.gd
-msgid "받지 않은 보상 · 교체한 장비는 가방에 보관합니다."
-msgstr "받지 않은 보상 · 교체한 장비는 가방에 보관합니다."
+msgid "아이템을 끌어다 놓거나, 눌러서 고릅니다."
+msgstr "아이템을 끌어다 놓거나, 눌러서 고릅니다."
 
 #: scenes/combat/preparation.gd
 msgid "가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다."
@@ -3241,6 +3213,10 @@ msgstr ""
 "인접에서 벗어나면 바로 사라집니다."
 
 #: scenes/combat/turn_hud.gd
+msgid "마법"
+msgstr "마법"
+
+#: scenes/combat/turn_hud.gd
 msgid "%d막 %s-%s-%s"
 msgstr "%d막 %s-%s-%s"
 
@@ -3261,12 +3237,12 @@ msgid "[T] 위협"
 msgstr "[T] 위협"
 
 #: scenes/combat/turn_hud.gd
-msgid "준비"
-msgstr "준비"
+msgid "Space 4x"
+msgstr "Space 4x"
 
 #: scenes/combat/turn_hud.gd
-msgid "%s · R%d · Space 4x"
-msgstr "%s · R%d · Space 4x"
+msgid "준비"
+msgstr "준비"
 
 #: scenes/combat/turn_hud.gd
 msgid "≡"
@@ -3375,6 +3351,10 @@ msgid "상태:"
 msgstr "상태:"
 
 #: scenes/combat/turn_hud.gd
+msgid "HP %d / %d"
+msgstr "HP %d / %d"
+
+#: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
 
@@ -3391,20 +3371,16 @@ msgid "이동 %d/%d"
 msgstr "이동 %d/%d"
 
 #: scenes/combat/turn_hud.gd
-msgid "유리/불리 상쇄"
-msgstr "유리/불리 상쇄"
-
-#: scenes/combat/turn_hud.gd
-msgid "명중률 %.1f%% · %s"
-msgstr "명중률 %.1f%% · %s"
-
-#: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"
 msgstr "공격할 수 없는 대상"
 
 #: scenes/combat/turn_hud.gd
 msgid "사거리 밖"
 msgstr "사거리 밖"
+
+#: scenes/combat/turn_hud.gd
+msgid "명중률 %.1f%% · %s"
+msgstr "명중률 %.1f%% · %s"
 
 #: scenes/combat/turn_hud.gd
 msgid "◆"
@@ -4125,6 +4101,10 @@ msgstr ""
 #: scenes/combat/item_data.json
 msgid "철검"
 msgstr "철검"
+
+#: scenes/combat/item_data.json
+msgid "방어구"
+msgstr "방어구"
 
 #: scenes/combat/item_data.json
 msgid "놀부네 곳간"

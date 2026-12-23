@@ -10,11 +10,14 @@ signal confirmed(party: Array[CombatUnit.Kind])
 signal canceled
 
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-const CARD_SIZE: Vector2 = Vector2(148, 200)
+const CARD_SIZE: Vector2 = Vector2(164, 200)
 const VOID_COLOR: Color = Color("0d0f14")
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOLD_COLOR: Color = Color("e5a952")
 const MAX_SHOWN_SKILLS: int = 5
+## 포커스 고리와 카드 사이의 틈(논리 px).
+const FOCUS_GAP: float = 3.0
+const LOCKED_TINT: Color = Color(0.6, 0.6, 0.65)
 
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []
@@ -36,13 +39,13 @@ func _init() -> void:
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# 버튼 아래 띠에 두 줄짜리 카드 설명이 들어갈 자리를 남긴다. 영어 스킬 이름은 한 줄을 넘는다.
-	center.offset_bottom = -20
+	center.offset_bottom = -32
 	add_child(center)
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 8)
 	center.add_child(layout)
 	heading.name = "Heading"
-	heading.add_theme_font_size_override("font_size", 16)
+	heading.add_theme_font_size_override("font_size", 24)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(heading)
 	hint = Label.new()
@@ -143,7 +146,7 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	content.add_theme_constant_override("separation", 3)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(content)
-	var badge: Label = _label("Badge", "", 10, Vector2(0, 13))
+	var badge: Label = _label("Badge", "", 0, Vector2(0, 13))
 	badge.add_theme_color_override("font_color", GOLD_COLOR)
 	content.add_child(badge)
 	var portrait: TextureRect = TextureRect.new()
@@ -157,10 +160,10 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	content.add_child(portrait)
 	# 정의의 문구는 이미 번역했다.
 	content.add_child(_label("Name", CombatUnitDefinitions.text_of(definition, "short_name"), 0))
-	var role_label: Label = _label("Role", CombatUnitDefinitions.text_of(definition, "role"), 10)
+	var role_label: Label = _label("Role", CombatUnitDefinitions.text_of(definition, "role"), 0)
 	role_label.add_theme_color_override("font_color", GOLD_COLOR)
 	content.add_child(role_label)
-	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 10, Vector2(132, 30))
+	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 0, Vector2(148, 30))
 	concept_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	concept_label.add_theme_color_override("font_color", DIM_COLOR)
 	content.add_child(concept_label)
@@ -169,8 +172,16 @@ func _card(kind: CombatUnit.Kind) -> Button:
 		content.add_child(skills_row)
 	else:
 		skills_row.free()
+	# 키보드·컨트롤러 포커스는 카드 바깥의 밝은 고리다. 금색 테두리는 고른 카드에만 쓴다.
+	card.add_theme_stylebox_override("focus", _focus_ring())
 	_apply_card_style(card, false)
 	return card
+
+
+func _focus_ring() -> StyleBoxTexture:
+	var ring: StyleBoxTexture = UiFrames.box("focus_light").duplicate() as StyleBoxTexture
+	ring.set_expand_margin_all(FOCUS_GAP)
+	return ring
 
 
 func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HBoxContainer:
@@ -253,7 +264,7 @@ func _class_skills_tooltip(definition: Dictionary) -> String:
 func _apply_card_style(card: Button, is_selected: bool) -> void:
 	var badge: Label = card.find_child("Badge", true, false) as Label
 	if badge != null:
-		badge.text = tr("선택됨") if is_selected else ""
+		badge.text = "✓ " + tr("선택됨") if is_selected else ""
 	if is_selected:
 		var selected_style: StyleBoxTexture = UI_THEME.get_stylebox("normal", "AccentButton").duplicate() as StyleBoxTexture
 		selected_style.modulate_color = Color(1.12, 1.12, 1.12, 1.0)
@@ -262,6 +273,9 @@ func _apply_card_style(card: Button, is_selected: bool) -> void:
 	else:
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			card.remove_theme_stylebox_override(state)
+	# 두 명을 다 고르면 남은 카드를 어둡게 해 더 고를 수 없음을 보인다.
+	var full: bool = selected().size() >= CombatUnitDefinitions.PARTY_SIZE
+	card.modulate = LOCKED_TINT if full and not is_selected else Color.WHITE
 
 
 ## 정확히 PARTY_SIZE명일 때만 시작한다. 한 명 더 누르면 바꾸지 않고 이유를 안내한다.

@@ -7,6 +7,8 @@ Standard library only (zlib, struct, binascii), so the same command writes the s
 without Pillow. Colors are baked directly into the PNGs so outer outline, stone border,
 top-left bevel, bottom-right shadow, and gold corner rivets keep distinct hues at runtime.
 Frames are 16x16; the HP bar pieces are 8x5 because the bar is 5 logical px tall.
+The slot digits are one 66x8 strip used as an image font.
+The checkbox is 12x12 and the close cross is 9x9.
 Settings are recorded in ui_frame_generation.json next to this script.
 """
 
@@ -122,10 +124,10 @@ def ring_frame_pixels(face, ring, inner_ring, rivets=False):
     return stone_frame_pixels(face, ring, ring, inner_ring, accent_rivets=rivets)
 
 
-def focus_pixels():
+def focus_pixels(ring=GOLD):
     """Only the outermost pixels, in gold, so the ring stays visible around an accent frame too."""
     rows = stone_frame_pixels(CLEAR, CLEAR, CLEAR, CLEAR)
-    return [[GOLD if pixel == OUTLINE else CLEAR for pixel in row] for row in rows]
+    return [[ring if pixel == OUTLINE else CLEAR for pixel in row] for row in rows]
 
 
 def bar_pixels(rows_of_shades, clear_ends=False):
@@ -133,6 +135,70 @@ def bar_pixels(rows_of_shades, clear_ends=False):
     width, _ = BAR_SIZE
     return [[CLEAR if clear_ends and x in (0, width - 1) else OUTLINE if x in (0, width - 1) else shade
              for x in range(width)] for shade in rows_of_shades]
+
+
+# Slot digits: 4x6 glyphs in 6x8 cells. The outline is part of the picture, so tinting the text keeps it dark.
+DIGIT_ROWS = {
+    "0": (".##.", "#..#", "#..#", "#..#", "#..#", ".##."),
+    "1": (".#..", "##..", ".#..", ".#..", ".#..", "###."),
+    "2": ("###.", "...#", ".##.", "#...", "#...", "####"),
+    "3": ("###.", "...#", ".##.", "...#", "...#", "###."),
+    "4": ("#..#", "#..#", "####", "...#", "...#", "...#"),
+    "5": ("####", "#...", "###.", "...#", "...#", "###."),
+    "6": (".##.", "#...", "###.", "#..#", "#..#", ".##."),
+    "7": ("####", "...#", "..#.", "..#.", ".#..", ".#.."),
+    "8": (".##.", "#..#", ".##.", "#..#", "#..#", ".##."),
+    "9": (".##.", "#..#", ".###", "...#", "...#", ".##."),
+    "×": ("....", "....", "#.#.", ".#..", "#.#.", "...."),
+}
+DIGIT_CELL = (6, 8)
+DIGIT_INK = rgb("#FFFFFF")
+
+
+def digit_pixels():
+    """One row of outlined white glyphs, imported as an image font (`font_data_image`)."""
+    width, height = DIGIT_CELL
+    rows = [[CLEAR] * (width * len(DIGIT_ROWS)) for _ in range(height)]
+    for index, glyph in enumerate(DIGIT_ROWS.values()):
+        ink = {(y + 1, x + 1) for y, line in enumerate(glyph) for x, mark in enumerate(line) if mark == "#"}
+        for y in range(height):
+            for x in range(width):
+                if (y, x) in ink:
+                    rows[y][index * width + x] = DIGIT_INK
+                elif any((y + dy, x + dx) in ink for dy in (-1, 0, 1) for dx in (-1, 0, 1)):
+                    rows[y][index * width + x] = OUTLINE
+    return rows
+
+
+CHECK_SIZE = 12
+CHECK_MARK = {(3, 5), (3, 6), (4, 6), (4, 7), (5, 7), (5, 8), (6, 6), (6, 7), (7, 5), (7, 6), (8, 4), (8, 5)}
+CLOSE_SIZE = 9
+
+
+def check_pixels(edge, checked):
+    """A checkbox with the outline, one colored ring, and a 2px mark when it is on."""
+    last = CHECK_SIZE - 1
+    rows = []
+    for y in range(CHECK_SIZE):
+        row = []
+        for x in range(CHECK_SIZE):
+            if x in (0, last) and y in (0, last):
+                row.append(CLEAR)
+            elif x in (0, last) or y in (0, last):
+                row.append(OUTLINE)
+            elif x in (1, last - 1) or y in (1, last - 1):
+                row.append(edge)
+            else:
+                row.append(TEXT if checked and (x, y) in CHECK_MARK else SLOT_FACE)
+        rows.append(row)
+    return rows
+
+
+def close_pixels():
+    """The cross of a dialog's close button: two diagonals, 2px wide."""
+    last = CLOSE_SIZE - 1
+    return [[TEXT if x in (y, y + 1, last - y, last - y - 1) else CLEAR for x in range(CLOSE_SIZE)]
+            for y in range(CLOSE_SIZE)]
 
 
 def portrait_specs():
@@ -165,6 +231,7 @@ FRAME_SPECS = {
     "slot_selected": lambda: ring_frame_pixels(BUTTON_HOVER, GOLD, GOLD_SHADOW),
     "slot_drop": lambda: ring_frame_pixels(BUTTON_HOVER, DROP, DROP_SHADOW),
     "focus": focus_pixels,
+    "focus_light": lambda: focus_pixels(TEXT),
     "dock": lambda: thin_frame_pixels(PANEL_FACE, BEVEL, SHADOW),
     "button_danger": lambda: thin_frame_pixels(DANGER_FACE, DANGER, DANGER_SHADOW),
     "button_danger_hover": lambda: thin_frame_pixels(DANGER_HOVER, DANGER, DANGER),
@@ -176,6 +243,10 @@ FRAME_SPECS = {
     "bar_trough": lambda: bar_pixels(TROUGH),
     "bar_fill": lambda: bar_pixels(HEAL, clear_ends=True),
     "bar_fill_low": lambda: bar_pixels(LOW, clear_ends=True),
+    "slot_digits": digit_pixels,
+    "check_on": lambda: check_pixels(GOLD, True),
+    "check_off": lambda: check_pixels(BEVEL, False),
+    "close": close_pixels,
 }
 FRAMES = tuple(FRAME_SPECS.keys())
 
