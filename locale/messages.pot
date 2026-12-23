@@ -2988,6 +2988,10 @@ msgid "준비"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "%s · R%d · Space 4x"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "≡"
 msgstr ""
 

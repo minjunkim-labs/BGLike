@@ -1416,7 +1416,15 @@ func _test_ability_panel_tooltips() -> void:
 		right_edges.append(details.position.x + details.size.x)
 	_check("Intelligence" in slots[3].die_label.get_parsed_text() and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
 		"영어 정보 패널도 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
+	var enemy_turn: bool = hud.get("_current_enemy_turn")
+	hud.set("_current_enemy_turn", true)
+	hud.call("_refresh_run_track")
+	_check("Space 4x" in hud.run_track_label.text
+		and hud.top_left_badge.get_global_rect().end.x <= (hud.get_node("OrderScroll") as Control).get_global_rect().position.x,
+		"영어 적 턴의 왼쪽 위 칸도 턴 순서 띠와 겹치지 않음: %s" % hud.top_left_badge.get_global_rect())
+	hud.set("_current_enemy_turn", enemy_turn)
 	TranslationServer.set_locale(locale)
+	hud.call("_refresh_run_track")
 	hud.show_unit(units[0])
 	hud.set_stats_expanded(false)
 	await process_frame

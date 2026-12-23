@@ -65,6 +65,14 @@ class ManualQATests(unittest.TestCase):
             qa.run_case(self.app, self.case, self.directory, self.state)
         return launch
 
+    def test_both_launches_ask_for_korean(self):
+        case = {"script": "res://tests/x.gd", "resolution": [1280, 720]}
+        with patch.object(qa.subprocess, "Popen") as run:
+            qa.launch(Path("Godot.app"), case, Path("game.log"), Path("frames"))
+            qa.launch_offscreen("name", case)
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual([command[command.index("--language") + 1] for command in commands], ["ko", "ko"])
+
     def test_parse_error_with_zero_exit_blocks_native_launch(self):
         for error in ("SCRIPT ERROR: Parse Error", "ERROR: Failed to load script"):
             with self.subTest(error=error):

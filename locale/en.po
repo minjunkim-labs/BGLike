@@ -268,7 +268,7 @@ msgstr ""
 "Every ally up, down, left or right within 1 tile and 1 height makes its own Agility save.\n"
 "On a success, the damage is halved.\n"
 "No one is pushed.\n"
-"There's no limit on uses and no turn of rest."
+"It can be used any number of times, on every turn."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -356,7 +356,7 @@ msgid ""
 "다음 턴에는 쓸 수 없습니다."
 msgstr ""
 "Pull in a target %d–%d tiles away.\n"
-"The target resists with a Strength save.\n"
+"The target resists if it succeeds on a Strength save.\n"
 "This deals no damage and draws no opportunity attacks.\n"
 "It can't be used next turn."
 
@@ -376,7 +376,7 @@ msgid ""
 msgstr ""
 "The target is pushed 1 tile if it fails a Strength save.\n"
 "On a success, it resists.\n"
-"Stunned targets and allies are pushed with no save."
+"Allies and stunned targets are pushed with no save."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -484,7 +484,7 @@ msgid ""
 "대상이 힘 내성굴림에 성공하면 버팁니다."
 msgstr ""
 "Pull enemies within 2 tiles to an empty adjacent tile. Enemies already adjacent aren't affected.\n"
-"The target resists with a Strength save."
+"The target resists if it succeeds on a Strength save."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -504,7 +504,7 @@ msgid ""
 msgstr ""
 "Raise a rock wall on open ground with no unit, object or ground effect.\n"
 "You can have up to 2 rock walls at once.\n"
-"A third one makes the oldest wall crumble."
+"A third one makes the oldest wall disappear."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -685,7 +685,7 @@ msgstr "1 movement"
 
 #: scenes/combat/action_rules.gd
 msgid "이동력(칸 수와 오르는 높이)"
-msgstr "Movement (tiles plus height climbed)"
+msgstr "movement (tiles plus height climbed)"
 
 #: scenes/combat/action_rules.gd
 msgid "비용: %s + %s"
@@ -741,7 +741,7 @@ msgstr "%s · Advantage: %s · Disadvantage: %s"
 
 #: scenes/combat/action_rules.gd
 msgid "솜씨 d%d 두 번의 합%s"
-msgstr "Finesse d%d twice, added%s"
+msgstr "Total of two Finesse d%d%s"
 
 #: scenes/combat/action_rules.gd
 msgid "인접한 적을 기본 공격합니다."
@@ -2573,7 +2573,7 @@ msgstr "Each stack deals damage at the start of the unit's turn. Entering water 
 
 #: scenes/combat/skill_guide.gd
 msgid "%s × 2회"
-msgstr "%s × 2"
+msgstr "%s × 2 hits"
 
 #: scenes/combat/skill_guide.gd
 msgid "1칸 밀침"
@@ -2622,7 +2622,7 @@ msgstr "Effect"
 
 #: scenes/combat/skill_guide.gd
 msgid "실패하면 %s, 피해 없음"
-msgstr "%s on a failure, no damage"
+msgstr "If failed: %s · no damage"
 
 #: scenes/combat/skill_guide.gd
 msgid "내성 성공률"
@@ -3099,7 +3099,7 @@ msgid ""
 "대기 중이라 만능팔을 쓸 수 없습니다.\n"
 "다음 내 턴 시작마다 대기가 줄어듭니다."
 msgstr ""
-"Utility Arm recharging\n"
+"Utility Arm Recharging\n"
 "It can't be used while it recharges.\n"
 "The wait gets shorter at the start of each of your turns."
 
@@ -3127,7 +3127,7 @@ msgid ""
 "이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n"
 "이번 턴 묶음이 끝나면 풀립니다."
 msgstr ""
-"No opportunity attacks\n"
+"Safe from Opportunity Attacks\n"
 "Your movement draws no opportunity attacks for the rest of this turn.\n"
 "It ends with this turn group."
 
@@ -3149,7 +3149,7 @@ msgstr ""
 "Shield %d (turns: %d)\n"
 "Takes up to %d damage before HP does.\n"
 "When hit, the shield absorbs what it can, then the rest of it disappears.\n"
-"It ends after %d turns."
+"Turns until it ends: %d."
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3159,7 +3159,7 @@ msgid ""
 msgstr ""
 "Shield %d (turns: %d)\n"
 "Takes up to %d damage before HP does.\n"
-"It ends once it's used up, or after %d turns."
+"It ends once it's used up. Turns until it ends: %d."
 
 #: scenes/combat/status_clock.gd
 msgid "방어막 %d"
@@ -3187,7 +3187,7 @@ msgid ""
 msgstr ""
 "Battle Cry hit +%d (turns: %d)\n"
 "Adds +%d to every attack roll.\n"
-"It ends after %d turns."
+"Turns until it ends: %d."
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3197,7 +3197,7 @@ msgid ""
 msgstr ""
 "Distracted, turns: %d\n"
 "Saves and attack rolls have disadvantage.\n"
-"It drops by 1 at the start of each of the caster's turns."
+"Turns left drop by 1 at the start of each of the caster's turns."
 
 #: scenes/combat/status_clock.gd
 msgid "인접한 아군이 있어 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
@@ -3248,6 +3248,10 @@ msgstr "Prepare"
 #: scenes/combat/turn_hud.gd
 msgid "준비"
 msgstr "Prepare"
+
+#: scenes/combat/turn_hud.gd
+msgid "%s · R%d · Space 4x"
+msgstr "%s · R%d Space 4x"
 
 #: scenes/combat/turn_hud.gd
 msgid "≡"
@@ -3469,7 +3473,7 @@ msgstr "Leaving a red ! tile draws an opportunity attack."
 
 #: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
-msgstr "Drag items onto a character. HP refills fully in the next act."
+msgstr "Drag items onto a character. HP refills fully next act."
 
 #: scenes/combat/unit.gd
 msgid "힘"
@@ -3718,7 +3722,7 @@ msgid ""
 msgstr ""
 "On a hit, roll the damage ability die anew. Normal damage is the damage ability roll + damage bonus (at least 1). Damage has no advantage or disadvantage.\n"
 "A skill's DC is the standard value of the casting ability + die level + the gear modifier for that ability (at least 1), plus the hit bonus and the skill's own DC bonus. The final DC is also at least 1. A save (save ability roll + defense bonus) succeeds if it equals or beats the DC. An absolute success face always saves, and an absolute failure face always fails.\n"
-"For Whirlwind Spin, the attacker doesn't roll. Each target makes an Agility save, and a success halves the damage (at least 1). Shove and Utility Arm also use the target's Strength save, and a success means the target isn't pushed or pulled. Shove moves stunned targets and allies without a save. Bosses are immune to stun. Poison is removed when a Health save equals or beats its DC."
+"For Whirlwind Spin, the attacker doesn't roll. Each target makes an Agility save, and a success halves the damage (at least 1). Shove and Utility Arm also use the target's Strength save, and a success means the target isn't pushed or pulled. Shove moves allies and stunned targets without a save. Bosses are immune to stun. Poison is removed when a Health save equals or beats its DC."
 
 #: scenes/help.tscn
 msgid "반응은 조건이 맞으면 누구의 턴이든 쓰는 실행 기회입니다. 하나뿐이고 자기 턴 묶음이 확정될 때 회복합니다. 기회 공격, 전사의 반격, 궁수의 반사신경이 함께 씁니다."
@@ -3758,7 +3762,7 @@ msgstr "Moving Shot (with Wanderer's Ease equipped): after your first ranged att
 
 #: scenes/help.tscn
 msgid "애기살 급조는 보조 행동으로 애기살 2발을 더합니다(누적). 기본 공격마다 1발을 쓰고, 그 공격의 피해 굴림을 두 번 해서 높은 값을 씁니다. 남은 애기살은 전투가 끝나면 사라집니다. 활 후려치기는 보조 행동으로 인접한 적을 힘 주사위로 공격하고, 명중하면 내성 없이 1칸 밀칩니다. 밀려날 칸이 막혔으면 피해만 줍니다. 기름병 던지기는 보조 행동으로 목표 칸 십자 5칸에 기름 장판을 깔며, 전투마다 1회입니다. 사거리는 힘 주사위 면 수의 0.7배(반올림)입니다. 기름병 아이템은 전사와 궁수 모두 물약 칸 1개를 써서 같은 효과를 내며(보조 행동), 사거리는 쓰는 사람의 힘 주사위 면 수의 0.7배(반올림)입니다(전사 14). 기름 칸에 들어가거나 벗어날 때 솜씨 내성(DC 4)을 하며, 실패하면 넘어집니다. 넘어진 동안에는 행동·보조 행동·반응을 쓸 수 없고 민첩 내성에 불리가 붙습니다. 자기 턴이 시작되면 풀리고, 이동을 시도하면 최대 이동력의 절반을 내고 일어납니다. 반사신경은 반응과 이동력 1을 써서, 적의 명중굴림 공격이 명중으로 확정된 직후 확인 창에서 피하고 상하좌우 1칸으로 이동합니다. 피하면 그 공격의 피해와 효과가 없고, 넘기면 반응을 쓰지 않습니다. 내성굴림 범위 효과에는 쓸 수 없고, 넘어진 동안에는 쓸 수 없습니다. 은신은 보조 행동으로, 전투마다 1회이며 다음 내 턴 시작까지 적이 공격과 스킬의 대상으로 지정할 수 없습니다. 범위 효과와 장판은 여전히 맞습니다. 피해를 주는 공격 동작을 쓰면 풀리고, 이동·기름병 던지기·애기살 급조는 풀지 않습니다. 은신한 유닛은 기회 공격도 받지 않습니다."
-msgstr "Whittle Arrows is a bonus action that adds 2 baby arrows to the ones you have. Each basic attack uses 1, rolls that attack's damage twice and keeps the higher result. Leftover baby arrows are gone when the battle ends. Bow Bash is a bonus action that attacks an adjacent enemy with your Strength die and, on a hit, pushes them 1 tile with no save. If there's nowhere to push them, they only take damage. Oil Toss is a bonus action that covers 5 tiles in a cross around the target tile with oil, once per battle. Its range is 0.7 times the number of faces on your Strength die (rounded). The Warrior and the Archer can both use an Oil Flask from a potion slot for the same effect (bonus action). Its range is 0.7 times the faces on the user's Strength die (rounded), which is 14 for the Warrior. Entering or leaving an oil tile calls for a Finesse save (DC 4), and failing topples the unit. A toppled unit can't use actions, bonus actions or reactions, and has disadvantage on Agility saves. It ends at the start of its turn, or it can spend half its maximum movement to stand up by trying to move. Quick Reflexes uses a reaction and 1 movement: right after an enemy's attack roll is confirmed as a hit, a prompt lets you dodge and move 1 tile up, down, left or right. If you dodge, the attack deals no damage and has no effect. If you skip, the reaction isn't used. It doesn't work on area effects that call for a save, or while toppled. Stealth is a bonus action, once per battle. Until the start of your next turn, enemies can't target you with attacks or skills. Area and ground effects still hit you. Using an attack that deals damage ends it, but moving, Oil Toss and Whittle Arrows don't. A unit in Stealth doesn't draw opportunity attacks either."
+msgstr "Whittle Arrows is a bonus action that adds 2 baby arrows to the ones you have. Each basic attack uses 1, rolls that attack's damage twice and keeps the higher result. Leftover baby arrows are gone when the battle ends. Bow Bash is a bonus action that attacks an adjacent enemy with your Strength die and, on a hit, pushes them 1 tile with no save. If there's nowhere to push them, they only take damage. Oil Toss is a bonus action that covers 5 tiles in a cross around the target tile with oil, once per battle. Its range is 0.7 times the number of faces on your Strength die (rounded). The Warrior and the Archer can both use an Oil Flask from a potion slot for the same effect (bonus action). Its range is 0.7 times the faces on the user's Strength die (rounded), which is 14 for the Warrior. Entering or leaving an oil tile calls for a Finesse save (DC 4), and failing topples the unit. A toppled unit can't use actions, bonus actions or reactions, and has disadvantage on Agility saves. Toppled ends at the start of the unit's turn, or the unit can spend half its maximum movement to stand up by trying to move. Quick Reflexes uses a reaction and 1 movement: right after an enemy's attack roll is confirmed as a hit, a prompt lets you dodge and move 1 tile up, down, left or right. If you dodge, the attack deals no damage and has no effect. If you skip, the reaction isn't used. It doesn't work on area effects that call for a save, or while toppled. Stealth is a bonus action, once per battle. Until the start of your next turn, enemies can't target you with attacks or skills. Area and ground effects still hit you. Using an attack that deals damage ends it, but moving, Oil Toss and Whittle Arrows don't. A unit in Stealth doesn't draw opportunity attacks either."
 
 #: scenes/help.tscn
 msgid ""
@@ -3780,7 +3784,7 @@ msgstr "Keystone is the Mage's basic attack (action). It's an arcing shot at a t
 
 #: scenes/help.tscn
 msgid "마법 슬롯은 마법사만 쓰는 자원으로 막마다 3칸이고(지하수의 인도자를 끼면 4칸) 막이 시작될 때 가득 찹니다. 개미지옥·갈라진 대지·바위 썰매가 각각 1칸을 쓰고, 남은 칸은 스킬 바에 보입니다. 개미지옥과 갈라진 대지를 쓸 때만 집중합니다. 집중하는 동안 마법사는 행동·보조 행동·반응을 쓸 수 없어 바위벽 해제도 못 씁니다. 집중은 이동을 시도할 때, 시전한 뒤 마법사의 턴이 세 번 시작될 때, 기절하거나 전투 불능이 될 때 끝나고, 그 즉시 효과가 사라집니다. 피해를 받아도 집중은 풀리지 않습니다. 집중은 하나라 개미지옥과 갈라진 대지를 함께 유지할 수 없습니다. 개미지옥은 행동으로 사거리 2~4칸의 가운데 칸을 골라 3×3 장판을 깝니다. 3×3에 마법사 칸이 들어가는 가운데 칸은 고를 수 없고, 상자·바위·바위벽 칸에는 깔리지 않습니다. 개미지옥 칸의 유닛은 아군도 명중굴림이 불리이고, 그 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다. 들어올 때는 판정이 없고, 떠나려면 힘 내성(DC 10)을 하며 실패하면 이동이 취소되고 그 턴의 이동력을 모두 잃습니다. 갈라진 대지는 행동으로 사거리 2~4칸의 가운데 칸을 좌클릭한 뒤 옆 칸을 눌러 가로·세로 방향을 정하고, 같은 옆 칸을 다시 좌클릭하면 일직선 3칸의 땅을 걷거나 설 수 없는 틈으로 가릅니다. 그 칸의 유닛(아군 포함)은 선 밖 옆 빈 칸으로 무작위로 밀려나며 피해는 없습니다. 밀려날 칸이 없는 유닛의 칸과 상자·바위·바위벽 칸은 그대로입니다. 집중이 끝나면 원래 땅으로 돌아옵니다."
-msgstr "Spell slots are used only by the Mage. There are 3 per act (4 with Groundwater Guide equipped), and they're full at the start of each act. Antlion Pit, Split Earth and Rock Sled each use 1, and the skill bar shows how many are left. Only Antlion Pit and Split Earth need concentration. While concentrating, the Mage can't use actions, bonus actions or reactions, so Drop Wall is out too. Concentration ends when the Mage tries to move, at the start of the Mage's third turn after casting, or when the Mage is stunned or goes down, and the effect disappears at once. Taking damage doesn't end it. You can only concentrate on one thing, so Antlion Pit and Split Earth can't be held together. Antlion Pit is an action: pick a center tile 2–4 tiles away to lay a 3×3 pit. You can't pick a center that would put the Mage's tile inside, and crates, boulders and rock walls keep their tiles clear. Units on the pit, allies included, have disadvantage on attack rolls, and starting to move from it halves movement (rounded up). There's no save to enter. Leaving calls for a Strength save (DC 10). On a failure, the move is canceled and the unit loses all of its movement for that turn. Split Earth is an action: left-click a center tile 2–4 tiles away, click a tile beside it to choose a row or column, then left-click that same tile again to split 3 tiles in a line into a gap no one can walk or stand on. Units on those tiles, allies included, are pushed at random to an empty side tile off the line and take no damage. Tiles stay as they are if the unit has nowhere to go, or if they hold a crate, boulder or rock wall. The ground returns when concentration ends."
+msgstr "Spell slots are used only by the Mage. There are 3 per act (4 with Groundwater Guide equipped), and they're full at the start of each act. Antlion Pit, Split Earth and Rock Sled each use 1, and the skill bar shows how many are left. Only Antlion Pit and Split Earth need concentration. While concentrating, the Mage can't use actions, bonus actions or reactions, so Drop Wall is out too. Concentration ends when the Mage tries to move, at the start of the Mage's third turn after casting, or when the Mage is stunned or goes down, and the effect disappears at once. Taking damage doesn't end it. You can only concentrate on one thing, so Antlion Pit and Split Earth can't be held together. Antlion Pit is an action: pick a center tile 2–4 tiles away to lay a 3×3 antlion pit. You can't pick a center that would put the Mage's tile inside, and crates, boulders and rock walls keep their tiles clear. Units on it, allies included, have disadvantage on attack rolls, and starting to move from it halves movement (rounded up). There's no save to enter. Leaving calls for a Strength save (DC 10). On a failure, the move is canceled and the unit loses all of its movement for that turn. Split Earth is an action: left-click a center tile 2–4 tiles away, click a tile beside it to choose a row or column, then left-click that same tile again to split 3 tiles in a line into a gap no one can walk or stand on. Units on those tiles, allies included, are pushed at random to an empty side tile off the line and take no damage. Tiles stay as they are if the unit has nowhere to go, or if they hold a crate, boulder or rock wall. The ground returns when concentration ends."
 
 #: scenes/help.tscn
 msgid "바위 썰매는 행동과 마법 슬롯 1칸을 씁니다. 집중을 시작하지 않으며, 이미 집중 중이거나 물 칸에 있으면 쓸 수 없습니다. 거리 제한 없이 아군 한 명(마법사 포함)을 좌클릭합니다. 대상이 걸어서 5칸 안에 갈 수 있는 빈 칸을 좌클릭한 뒤 같은 칸을 다시 좌클릭하면 옮깁니다. 갈 수 있는 칸이 없는 아군은 고를 수 없습니다. 대상은 이동력을 쓰지 않고 기회 공격도 받지 않습니다. 장판의 이탈 판정과 이동 제약을 무시하고 돌갑옷도 유지합니다."
@@ -4037,7 +4041,7 @@ msgstr "Bracken Armor"
 
 #: scenes/combat/item_data.json
 msgid "보조 행동으로 반경 2칸 안의 적을 끌어당깁니다. 대상은 힘 내성굴림에 실패하면 전사 곁으로 끌려옵니다. 전투마다 한 번 쓸 수 있습니다."
-msgstr "As a bonus action, pull in enemies within 2 tiles. A target that fails a Strength save is dragged next to the Warrior. Once per battle."
+msgstr "As a bonus action once per battle, drag in enemies within 2 tiles who fail a Strength save."
 
 #: scenes/combat/item_data.json
 msgid "단궁"
