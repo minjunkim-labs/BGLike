@@ -7,40 +7,40 @@ const ALLIES: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind
 ## 펼친 창에서 빠지면 안 되는 말. 옛 설명(#1115 전)과 캐릭터 기획 문서의 규칙과 수치를 손으로 옮겨, 문장을 다듬다 규칙이 사라지면 걸린다.
 const KEY_RULES: Dictionary[String, Array] = {
 	"attack": ["사거리", "명중", "피해", "대 AC"],
-	"sweep": ["정면 반달 5칸", "인접한 칸", "시계방향", "아군은 맞지 않", "÷2"],
-	"cross_slash": ["인접한 적 1명", "2번", "둘째 타격은 취소", "전투마다 1/1", "비용: 행동 1 + 보조 행동 1"],
+	"sweep": ["정면 반달 5칸", "주변 칸", "대각선도", "시계방향", "아군은 맞지 않", "÷2"],
+	"cross_slash": ["주변의 적 1명", "2번", "둘째 타격은 취소", "전투마다 1/1", "비용: 행동 1 + 보조 행동 1"],
 	"steel_charge": ["1칸 밀치고", "1칸 전진", "쓰러지면 그 칸으로 전진", "밀 수 없으면 피해만", "기회 공격을 받지 않", "전투마다 1/1", "비용: 보조 행동 1 + 이동력 1"],
 	"holy_veil": ["건강 굴림값", "HP보다 먼저", "3턴", "더 큰 값"],
 	"battle_cry": ["의지 굴림값", "모든 아군", "명중굴림에 더", "2턴", "전사가 쓰러져도", "전투마다 1/1"],
-	"shove": ["대상의 힘 DC", "1칸 밀려", "버팁니다", "기절한 대상과 아군은 판정 없이", "인접 1칸"],
+	"shove": ["대상의 힘 DC", "1칸 밀려", "버팁니다", "기절한 대상과 아군은 판정 없이", "주변 1칸", "대각선으로도"],
 	"jump": ["1~2칸", "높이 2까지", "높이 3 이상", "피해를 받", "비용: 보조 행동 1 + 이동력"],
-	"opportunity": ["인접 칸을 벗어나면", "기본 공격"],
-	"counter": ["인접한 적", "빗나가면", "반드시 명중"],
+	"opportunity": ["주변 칸에서 스스로 움직이면", "아직 내 주변이어도", "기본 공격"],
+	"counter": ["주변 적", "빗나가면", "반드시 명중"],
 	"potion": ["2d4+2", "최대 HP를 넘지"],
 	"second_wind": ["1d10+1", "최대 HP를 넘지"],
 	"disengage": ["이번 턴", "기회 공격을 받지 않"],
-	"trick_arrow": ["아군이 있는 칸도", "지능 d6", "1이면 삐끗", "2~3이면 물", "4~6이면 화염", "빗나가도", "그 눈만큼 피해", "화상을 1중첩", "화상을 모두 끕", "1~6칸"],
-	"firework_arrow": ["발밑도", "반경 1", "민첩", "두 눈의 합", "주사위 레벨과 솜씨 가감을 한 번씩", "절반", "아군과 자신도", "기름은 점화", "막당 1/1"],
-	"whistle": ["세 줄 띠", "의지", "산만함 2턴", "피해는 주지 않", "불리", "전투마다 1/1"],
+	"trick_arrow": ["아군이 있는 칸도", "지능 d6", "1이면 삐끗", "2~3이면 물", "4~6이면 화염", "빗나가도", "그 눈만큼 피해", "화상을 1중첩", "화상을 모두 끕", "1~4칸"],
+	"firework_arrow": ["발밑도", "0~4칸", "3×3", "민첩", "두 눈의 합", "주사위 레벨과 솜씨 가감을 한 번씩", "절반", "아군과 자신도", "기름은 점화", "막당 1/1"],
+	"whistle": ["세 줄 띠", "아무 칸이나", "방향만", "맵 끝까지", "의지", "산만함 2턴", "피해는 주지 않", "불리", "전투마다 1/1"],
 	"aegisal": ["+2발", "1발을 쓰고", "2번 굴려 높은 값", "전투가 끝나면 사라"],
 	"arrow_barrage": ["애기살", "한 대상", "남은 발은 사라", "막당 1/1"],
 	"bow_bash": ["내성굴림 없이 1칸 밀", "밀 수 없으면 피해만"],
 	"oil_throw": ["십자 5칸", "3턴", "솜씨 DC 4", "넘어짐", "아이템을 쓰지 않"],
 	"oil_bottle": ["십자 5칸", "3턴", "솜씨 DC 4", "넘어짐", "기름병 1개"],
-	"reflex": ["명중이 확정된", "상하좌우 1칸", "명중굴림을 하는 공격에만", "넘어지면 쓸 수 없", "비용: 반응 1 + 이동력 1"],
+	"reflex": ["명중이 확정된", "주변의 빈 칸으로 1칸", "명중굴림을 하는 공격에만", "넘어지면 쓸 수 없", "비용: 반응 1 + 이동력 1"],
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 효과와 장판은 맞", "공격 동작을 쓰면 풀", "전투마다 1/1"],
-	"vine_pull": ["반경 2칸", "인접한 빈 칸", "인접한 적은 제외", "힘", "버팁니다"],
-	"keystone": ["적이나 오브젝트", "빈 칸과 아군은 겨눌 수 없", "엄폐를 무시", "옆에 적이 있으면", "불리", "÷2"],
-	"rock_wall": ["1~4칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽"],
+	"vine_pull": ["2칸 떨어진 적", "주변의 빈 칸", "이미 주변에 있는 적은 제외", "힘", "버팁니다"],
+	"keystone": ["1~3칸", "적이나 오브젝트", "빈 칸과 아군은 겨눌 수 없", "엄폐를 무시", "주변에 적이 있으면", "불리", "÷2"],
+	"rock_wall": ["1~3칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽"],
 	"rock_wall_dismiss": ["거리 제한 없음", "이동 칸과 사선", "집중 중에는 쓸 수 없"],
-	"antlion": ["3×3", "2~4칸", "아군도", "명중굴림이 불리", "이동력이 절반", "힘 DC 10", "그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "이동하거나 기절하면 끝", "마법 슬롯 3/3", "슬롯을 1칸", "막마다 차는"],
-	"fissure": ["일직선 3칸", "2~4칸", "아군도", "밀려날 칸이 없거나", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
-	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 5칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "이탈 판정을 하지 않", "돌갑옷은 그대로", "집중 중에는 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
-	"stone_armor": ["아군 0~4칸(본인 포함), 높이 차 1 이하", "AC를 2 올", "이미 걸린 대상", "이동력을 써서 이동하면", "강제 이동으로는 사라지지 않", "전투마다 2/2"],
-	"stone_fairy": ["1~4칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 4", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "전투가 끝나면 사라"],
+	"antlion": ["3×3", "2~3칸", "아군도", "명중굴림이 불리", "이동력이 절반", "힘 DC 10", "그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "이동하거나 기절하면 끝", "마법 슬롯 3/3", "슬롯을 1칸", "막마다 차는"],
+	"fissure": ["일직선 3칸", "2~3칸", "아군도", "밀려날 칸이 없거나", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
+	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "이탈 판정을 하지 않", "돌갑옷은 그대로", "집중 중에는 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
+	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC를 2 올", "이미 걸린 대상", "이동력을 써서 이동하면", "강제 이동으로는 사라지지 않", "전투마다 2/2"],
+	"stone_fairy": ["1~3칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "전투가 끝나면 사라"],
 	"phalanx": ["인접한 아군", "전사와 그 아군의 AC가 1 오릅니다", "중첩되지 않"],
 	"brawn": ["기회 공격이 명중하면", "이동력이 바로 0"],
-	"moving_shot": ["첫 행동 원거리 공격", "인접한 빈 칸으로 1칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "두 번 우클릭", "다른 일을 하면"],
+	"moving_shot": ["첫 행동 원거리 공격", "주변의 빈 칸으로 1칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "두 번 우클릭", "다른 일을 하면"],
 	"mole_feet": ["이동력 반감", "이탈 판정", "기름 장판", "불리는 받"]
 }
 ## 사용 불가 이유 가운데 가장 긴 문구. 붙어도 펼친 창이 잘리지 않아야 한다.
@@ -73,6 +73,8 @@ func _run() -> void:
 	for kind: CombatUnit.Kind in ALLIES:
 		_test_cards(kind)
 	_test_values()
+	_test_reach_note()
+	_test_near_terms()
 	_test_party_select()
 	_test_language()
 	_test_english_width()
@@ -185,6 +187,40 @@ func _test_values() -> void:
 	mage.free()
 
 
+## 맵에 외곽선이 함께 보일 때만 그 뜻을 접힌 창과 펼친 창에 알린다(대각 이동 문서 1-7).
+func _test_reach_note() -> void:
+	var note: String = "맵의 주황 선은 이동한 뒤에 닿는 거리입니다."
+	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
+	var padding: Vector2 = UI_THEME.get_stylebox("panel", "HudPanel").get_minimum_size()
+	for expanded: bool in [false, true]:
+		var plain: CombatSkillCard = _card("attack", archer, expanded)
+		_check(note not in plain.shown_text(), "외곽선 글을 넘기지 않으면 없음(펼침 %s): %s" % [expanded, plain.shown_text()])
+		plain.free()
+		var noted: CombatSkillCard = CombatSkillCard.new("attack", archer, expanded, HoverTooltip.CARD_MAX_WIDTH - padding.x, "", [], note)
+		_screen.add_child(noted)
+		_check(note in noted.shown_text(), "외곽선 글을 넘기면 보임(펼침 %s): %s" % [expanded, noted.shown_text()])
+		_check(noted.get_combined_minimum_size().y <= HoverTooltip.CARD_MAX_HEIGHT - padding.y
+			and noted.get_combined_minimum_size().x <= noted.custom_minimum_size.x,
+			"외곽선 글이 붙어도 최대 폭·높이 안(펼침 %s): %s" % [expanded, noted.get_combined_minimum_size()])
+		noted.free()
+	archer.free()
+
+
+## 주변(8칸)과 인접(4칸)은 뜻이 달라, 그 말을 쓰는 스킬의 펼친 창이 각각 풀이한다(대각 이동 문서 1-1).
+func _test_near_terms() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
+	var around: String = "주변 대각선을 포함한 옆 8칸입니다."
+	var beside: String = "인접 상하좌우 4칸입니다."
+	for skill: String in ["attack", "sweep", "shove", "opportunity"]:
+		var card: CombatSkillCard = _card(skill, warrior, true)
+		_check(around in card.shown_text() and beside not in card.shown_text(), "%s: 주변만 풀이함: %s" % [skill, card.shown_text()])
+		card.free()
+	var phalanx: CombatSkillCard = _card("phalanx", warrior, true)
+	_check(beside in phalanx.shown_text() and around not in phalanx.shown_text(), "phalanx: 인접만 풀이함: " + phalanx.shown_text())
+	phalanx.free()
+	warrior.free()
+
+
 ## 캐릭터 선택은 직업마다 제 새 유닛의 수치를 보인다.
 func _test_party_select() -> void:
 	var party: PartySelect = PartySelect.new()
@@ -273,7 +309,7 @@ func _test_type() -> void:
 		if text.text.begins_with("[b]"):
 			bold.append(text.get_meta(&"plain_text"))
 			plain_tails.append(text.text.replace(HoverTooltip.WORD_JOINER, "").get_slice("[/b]", 1))
-	_check(bold.size() == 3 and "2~4칸 곡사, 범위 3×3" in bold and "힘 DC 10" in bold, "굵은 글은 수치의 값뿐: " + str(bold))
+	_check(bold.size() == 3 and "2~3칸 곡사, 범위 3×3" in bold and "힘 DC 10" in bold, "굵은 글은 수치의 값뿐: " + str(bold))
 	_check(plain_tails == ([", 범위 3×3", "", ""] as Array[String]), "덧붙인 조건은 굵지 않음: " + str(plain_tails))
 	open.free()
 	mage.free()

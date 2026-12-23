@@ -147,8 +147,8 @@ func _test_stats() -> void:
 		hit_points.append(mage.get_max_hit_points())
 	_check(hit_points == [8, 11, 14], "최대 HP 3 × (레벨 + 1) + 5: %s" % [hit_points])
 	mage.dice_level = 0
-	_check(mage.get_armor_class() == 5 and mage.get_movement() == 4 and mage.get_attack_range() == 4,
-		"AC 5, 이동력 4, 쐐기돌 사거리 4")
+	_check(mage.get_armor_class() == 5 and mage.get_movement() == 3 and mage.get_attack_range() == 3,
+		"AC 5, 이동력 3, 쐐기돌 사거리 3")
 	_check(mage.get_attack_ability() == CombatUnit.Ability.INTELLIGENCE and mage.is_ranged_attack()
 		and mage.get_art_id() == "mage", "지능으로 굴리는 원거리 공격, 도트는 mage")
 	for art_state: String in ["idle", "move", "attack"]:
@@ -184,19 +184,21 @@ func _test_ownership_and_damage_type() -> void:
 		and CombatActionRules.damage_type("no_such_action") == CombatActionRules.DamageType.NONE,
 		"피해 유형 필드: 쐐기돌 마법, 기본 공격 물리, 피해 없는 동작은 없음")
 	_check(CombatActionRules.target_mode("keystone") == CombatActionRules.TargetMode.AIM_CELL
-		and CombatActionRules.range_text(mage, "keystone") == "사거리: 1~4칸 곡사", "칸 지정 곡사 1~4칸")
+		and CombatActionRules.range_text(mage, "keystone") == "사거리: 1~3칸 곡사", "칸 지정 곡사 1~3칸")
 
 
 func _test_range() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	var target: CombatUnit = f.units[2]
-	for distance: int in range(1, 6):
+	for distance: int in range(1, 5):
 		target.cell = Vector2i(3 + distance, 4)
-		_check(f.actions.can_aim(mage, "keystone", target.cell) == (distance <= 4),
-			"거리 %d의 적을 겨눌 수 있는지는 사거리 1~4" % distance)
+		_check(f.actions.can_aim(mage, "keystone", target.cell) == (distance <= 3),
+			"거리 %d의 적을 겨눌 수 있는지는 사거리 1~3" % distance)
 	target.cell = Vector2i(3, 4 - 2)
 	_check(f.actions.can_aim(mage, "keystone", target.cell), "위쪽 거리 2도 겨눔")
+	target.cell = Vector2i(6, 1)
+	_check(f.actions.can_aim(mage, "keystone", target.cell), "대각선 3칸도 체비쇼프 거리 3이라 겨눔")
 	_check(not f.actions.can_aim(mage, "keystone", mage.cell), "자기 칸은 겨눌 수 없음")
 
 
@@ -242,15 +244,15 @@ func _test_adjacent_disadvantage() -> void:
 	target.cell = Vector2i(4, 4)
 	var near: CombatChecks.AttackPreview = f.actions.grid.attack_preview(mage, target, "keystone")
 	_check(near.in_range and near.mode == CombatChecks.RollMode.DISADVANTAGE and Array(near.factors.disadvantages) == ["옆에 적"],
-		"인접한 적이 있으면 불리(거리 1은 사거리 안)")
+		"주변에 적이 있으면 불리(거리 1은 사거리 안)")
 	f.actions.dice = _dice([18, 2], ScriptedDice.attack_sides(mage, 2))
-	_check(await f.actions.keystone(mage, target.cell), "인접한 적에게 쐐기돌")
+	_check(await f.actions.keystone(mage, target.cell), "주변의 적에게 쐐기돌")
 	_check(target.hit_points == target.get_max_hit_points(), "불리 굴림은 낮은 눈 2를 써 빗나감")
-	# 다른 적이 옆에 있으면 먼 적을 겨눠도 불리다(원거리 공통 규칙).
+	# 다른 적이 주변에 있으면 먼 적을 겨눠도 불리다(원거리 공통 규칙).
 	var other: Fixture = _fixture()
 	other.units[3].cell = Vector2i(3, 5)
 	_check(other.actions.grid.attack_preview(other.units[0], other.units[2], "keystone").mode
-		== CombatChecks.RollMode.DISADVANTAGE, "옆의 다른 적도 불리 요인")
+		== CombatChecks.RollMode.DISADVANTAGE, "주변의 다른 적도 불리 요인")
 
 
 ## 확정 전 미리보기에 기본 공격처럼 명중률과 유리·불리 요인이 보인다(전투 기획서 4-2).
@@ -326,10 +328,10 @@ func _test_default_click_limits() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	_check(selection.choose_unit(mage, f.actions, f.units[1]).is_empty() and selection.preview_target == null,
 		"아군을 누르면 미리보기 대상이 없음")
-	far.cell = Vector2i(8, 4)
+	far.cell = Vector2i(7, 4)
 	selection.choose_unit(mage, f.actions, far)
 	_check(selection.choose_unit(mage, f.actions, far).is_empty() and selection.preview_target == far,
-		"사거리 4 밖의 적은 다시 눌러도 확정하지 않음")
+		"사거리 3 밖의 적은 다시 눌러도 확정하지 않음")
 	selection.choose_unit(mage, f.actions, near)
 	mage.action_left = 0
 	_check(selection.choose_unit(mage, f.actions, near).is_empty(), "행동이 없으면 다시 눌러도 확정하지 않음")
@@ -337,7 +339,7 @@ func _test_default_click_limits() -> void:
 	mage.concentration_turns = 1
 	_check(selection.choose_unit(mage, f.actions, near).is_empty(), "집중 중에는 다시 눌러도 확정하지 않음")
 	mage.concentration_turns = 0
-	# 이동 경로 미리보기는 도착 칸에서 쐐기돌이 닿는 적을 강조한다. (4,4)에서 (8,4)는 4칸이다.
+	# 이동 경로 미리보기는 도착 칸에서 쐐기돌이 닿는 적을 강조한다. (4,4)에서 (7,4)는 3칸이다.
 	selection.choose_move(mage, f.actions, Vector2i(4, 4))
 	_check(far in selection.build_preview(mage, f.actions, f.units).previewed_units, "도착 칸에서 닿게 되는 적을 강조")
 	selection.choose_move(mage, f.actions, Vector2i(3, 5))
@@ -371,8 +373,9 @@ func _test_target_limits() -> void:
 	var mage: CombatUnit = f.units[0]
 	var ally: CombatUnit = f.units[1]
 	ally.cell = Vector2i(4, 4)
+	f.units[3].cell = Vector2i(6, 4)
 	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "keystone")
-	_check(cells == [Vector2i(5, 4), Vector2i(7, 4)], "고를 수 있는 칸은 적이 선 칸뿐: %s" % [cells])
+	_check(cells == [Vector2i(5, 4), Vector2i(6, 4)], "고를 수 있는 칸은 적이 선 칸뿐: %s" % [cells])
 	_check(not await f.actions.keystone(mage, Vector2i(4, 5)) and mage.action_left == 1, "빈 칸은 지정할 수 없고 행동을 쓰지 않음")
 	_check(not await f.actions.keystone(mage, ally.cell) and mage.action_left == 1 and ally.hit_points == ally.get_max_hit_points(),
 		"아군 칸은 지정할 수 없고 행동을 쓰지 않음")
@@ -439,7 +442,7 @@ func _test_rock_wall_rules() -> void:
 		"바위벽은 높이 2(바위와 같음), 내구도 10")
 
 
-## 사거리 1~4, 시전자와 높이 차 1 이하, 유닛·오브젝트·장판·물·낭떠러지·벽이 없는 칸.
+## 사거리 1~3, 시전자와 높이 차 1 이하, 유닛·오브젝트·장판·물·낭떠러지·벽이 없는 칸.
 func _test_rock_wall_cells() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
@@ -453,9 +456,9 @@ func _test_rock_wall_cells() -> void:
 	f.actions.grounds.add(mage, Vector2i(3, 5), "oil")
 	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "rock_wall")
 	for blocked: Vector2i in [Vector2i(3, 2), Vector2i(4, 3), Vector2i(2, 4), Vector2i(3, 3), Vector2i(4, 5), Vector2i(3, 5),
-			Vector2i(5, 4), Vector2i(3, 7), mage.cell, Vector2i(8, 4)]:
+			Vector2i(5, 4), Vector2i(3, 7), mage.cell, Vector2i(3, 8), Vector2i(7, 5)]:
 		_check(blocked not in cells, "바위벽을 세울 수 없는 칸 %s" % [blocked])
-	for open: Vector2i in [Vector2i(2, 3), Vector2i(4, 4), Vector2i(5, 5), Vector2i(3, 8)]:
+	for open: Vector2i in [Vector2i(2, 3), Vector2i(4, 4), Vector2i(5, 5), Vector2i(6, 5), Vector2i(6, 7)]:
 		_check(open in cells, "바위벽을 세울 수 있는 칸 %s" % [open])
 	_check(not f.actions.rock_wall(mage, Vector2i(5, 4)) and mage.action_left == 1, "유닛 칸에는 세우지 못하고 행동을 쓰지 않음")
 	_check(f.actions.rock_wall(mage, Vector2i(2, 3)), "높이 차 1 칸에 바위벽")
@@ -616,17 +619,17 @@ func _test_spell_slots() -> void:
 		_check(not CombatUnit.is_valid_state(broken, 4, Vector2i(10, 10)), "잘못된 슬롯 값 %s 거부" % str(bad))
 
 
-## 조준: 가운데 칸 사거리 2~4, 시전자 칸과 높이 차 1 이하, 3×3에 시전자 칸이 들어가면 불가. 범위는 가운데와 높이 차 1 이하, 막힌 칸 제외.
+## 조준: 가운데 칸 사거리 2~3(3×3에 시전자 칸이 들어가지 않음), 시전자 칸과 높이 차 1 이하. 범위는 가운데와 높이 차 1 이하, 막힌 칸 제외.
 func _test_antlion_aim() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	_check(CombatActionRules.target_mode("antlion") == CombatActionRules.TargetMode.AIM_CELL
-		and CombatActionRules.range_text(mage, "antlion") == "사거리: 2~4칸 곡사, 범위 3×3", "칸 조준, 사거리 2~4")
-	for case: Array in [[Vector2i(3, 5), false], [Vector2i(3, 6), true], [Vector2i(3, 8), true], [Vector2i(3, 9), false],
-			[Vector2i(4, 5), false], [Vector2i(5, 5), true], [Vector2i(2, 3), false], [mage.cell, false]]:
+		and CombatActionRules.range_text(mage, "antlion") == "사거리: 2~3칸 곡사, 범위 3×3", "칸 조준, 사거리 2~3")
+	for case: Array in [[Vector2i(3, 5), false], [Vector2i(3, 6), true], [Vector2i(3, 7), true], [Vector2i(3, 8), false],
+			[Vector2i(4, 5), false], [Vector2i(5, 5), true], [Vector2i(6, 7), true], [Vector2i(2, 3), false], [mage.cell, false]]:
 		_check(f.actions.can_aim(mage, "antlion", case[0]) == case[1], "가운데 칸 %s 지정 가능 %s" % [case[0], case[1]])
-	_check(f.actions.antlion_reason(mage, Vector2i(4, 5)) == "3×3에 시전자 칸이 들어가 지정할 수 없음",
-		"대각선 옆 칸은 3×3에 시전자 칸이 들어가 거부")
+	_check(f.actions.antlion_reason(mage, Vector2i(4, 5)) == "사거리 2~3칸 밖",
+		"대각선 옆 칸은 거리 1이라 사거리 밖(3×3에 시전자 칸이 드는 칸은 모두 여기 해당)")
 	_check(not f.actions.antlion(mage, Vector2i(4, 5)) and mage.action_left == 1 and mage.spell_slots == 3,
 		"지정할 수 없는 칸은 자원을 쓰지 않음")
 	f.actions.grid.water_cells.append(mage.cell)
@@ -671,9 +674,11 @@ func _test_antlion_preview_note() -> void:
 	selection.choose_action(mage, f.actions, "antlion")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
 	_check("개미지옥" in idle and "마법 슬롯 1" in idle, "고르기 전에는 사용법: " + idle)
-	selection.choose_aim(mage, f.actions, Vector2i(4, 5))
+	f.actions.grid.heights[Vector2i(4, 6)] = 2
+	selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("3×3에 시전자 칸이 들어가 지정할 수 없음" in blocked, "시전자 칸이 드는 칸은 이유를 보임: " + blocked)
+	_check("시전자 칸과 높이 차가 1보다 큼" in blocked, "높이 때문에 고를 수 없는 칸은 이유를 보임: " + blocked)
+	f.actions.grid.heights.clear()
 	_check(selection.choose_aim(mage, f.actions, Vector2i(5, 5)).is_empty(), "첫 클릭은 미리보기")
 	var preview: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
 	_check(preview.action_range_cells.size() == 9 and "걸리는 유닛: 풋내기 야만인" in preview.target_note,
@@ -688,7 +693,7 @@ func _test_antlion_movement() -> void:
 	var warrior: CombatUnit = f.units[1]
 	f.actions.grounds.place_antlion(f.units[0], Vector2i(3, 7))
 	_check(f.actions.move_budget(warrior) == 2 and f.actions.can_move(warrior, Vector2i(3, 5))
-		and not f.actions.can_move(warrior, Vector2i(6, 7)), "이동력 4는 개미지옥에서 2(올림)로 줄어 보임")
+		and not f.actions.can_move(warrior, Vector2i(6, 7)), "이동력 3은 개미지옥에서 2(올림)로 줄어 보임")
 	_check("힘 내성 DC 10" in f.actions.leave_note(warrior), "걷기 미리보기에 탈출 판정 안내")
 	f.actions.dice = _dice([15], [20])
 	_check(await f.actions.move_to(warrior, Vector2i(3, 5)) and warrior.cell == Vector2i(3, 5) and warrior.movement_left == 0,
@@ -708,7 +713,7 @@ func _test_antlion_movement() -> void:
 	walker.cell = Vector2i(3, 9)
 	h.actions.grounds.place_antlion(h.units[0], Vector2i(3, 7))
 	h.actions.dice = _dice([], [])
-	_check(await h.actions.move_to(walker, Vector2i(3, 6)) and walker.cell == Vector2i(3, 6) and walker.movement_left == 1,
+	_check(await h.actions.move_to(walker, Vector2i(3, 7)) and walker.cell == Vector2i(3, 7) and walker.movement_left == 1,
 		"걸어 들어올 때는 이동력이 줄지 않고 판정도 없음")
 	_check(h.actions.move_budget(walker) == 1 and h.actions.can_move(walker, Vector2i(2, 6)), "다음 이동은 남은 1의 절반 올림 1")
 
@@ -721,6 +726,8 @@ func _test_antlion_enemy_detour() -> void:
 	f.units[1].cell = Vector2i(9, 9)
 	enemy.cell = Vector2i(2, 5)
 	enemy.movement_left = 6
+	# 장판 위쪽 줄을 막아 피해 가는 우회는 5걸음, 장판을 지나는 길은 3걸음이다.
+	f.actions.grid.blocked_cells = [Vector2i(3, 4), Vector2i(4, 4)]
 	f.actions.grounds.place_antlion(f.units[0], Vector2i(3, 6))
 	f.actions.dice = _dice([10], [10])
 	_check(f.actions.can_move(enemy, Vector2i(5, 5)) and await f.actions.move_to(enemy, Vector2i(5, 5))
@@ -763,14 +770,14 @@ func _test_mole_feet() -> void:
 		and not CombatActionRules.belongs_to(enemy, "mole_feet") and CombatActionRules.passive_icon_of("mole_feet") != null,
 		"두더지 발 패시브 칸: 마법사만, 아이콘 있음")
 	f.actions.grounds.place_antlion(f.units[1], Vector2i(3, 7))
-	_check(f.actions.move_budget(mage) == 4 and f.actions.leave_note(mage).is_empty(),
+	_check(f.actions.move_budget(mage) == 3 and f.actions.leave_note(mage).is_empty(),
 		"개미지옥 위 마법사: 이동력 그대로, 탈출 안내 없음")
 	var tip: String = CombatStatusClock.status_entries(mage, 0, true).filter(
 		func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
 	_check("명중굴림이 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
 	_check(f.actions.grid.attack_preview(mage, enemy).mode == CombatChecks.RollMode.DISADVANTAGE, "명중굴림 불리는 받음")
 	f.actions.dice = _dice([], [])
-	_check(await f.actions.move_to(mage, Vector2i(3, 5)) and mage.cell == Vector2i(3, 5) and mage.movement_left == 2
+	_check(await f.actions.move_to(mage, Vector2i(3, 5)) and mage.cell == Vector2i(3, 5) and mage.movement_left == 1
 		and not f.logs.any(func(line: String) -> bool: return "개미지옥" in line and "이동력" in line or "탈출" in line),
 		"탈출 굴림·이동력 반감 없이 걸어 나감")
 	var g: Fixture = _fixture()
@@ -924,7 +931,7 @@ func _test_antlion_snapshot_round_trip() -> void:
 		and r.actions.grid.antlion_cells.size() == 9, "이어하기 복원 뒤 집중·슬롯·개미지옥이 같음")
 
 
-## 돌갑옷: 보조 행동·슬롯 0·전투마다 2회, 사거리 0~4의 아군(본인 포함), AC +2, 이미 걸린 대상에게는 못 씀.
+## 돌갑옷: 보조 행동·슬롯 0·전투마다 2회, 사거리 0~3의 아군(본인 포함), AC +2, 이미 걸린 대상에게는 못 씀.
 func _test_stone_armor_cast() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
@@ -935,7 +942,7 @@ func _test_stone_armor_cast() -> void:
 		and CombatActionRules.uses_left(mage, "stone_armor") == 2, "보조 행동, 전투마다 2회")
 	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "stone_armor")
 	_check(cells.size() == 2 and Vector2i(3, 4) in cells and Vector2i(3, 7) in cells, "고를 수 있는 칸은 본인과 아군뿐: " + str(cells))
-	_check(f.actions.stone_armor_reason(mage, Vector2i(5, 4)) == "사거리 0~4칸 안의 아군이 아님", "적은 고를 수 없음")
+	_check(f.actions.stone_armor_reason(mage, Vector2i(5, 4)) == "사거리 0~3칸 안의 아군이 아님", "적은 고를 수 없음")
 	var before: int = f.actions.grid.armor_class(warrior)
 	_check(f.actions.stone_armor(mage, Vector2i(3, 7)), "아군에게 돌갑옷")
 	_check(warrior.stone_armored and f.actions.grid.armor_class(warrior) == before + 2, "대상 AC +2")
@@ -1044,18 +1051,18 @@ func _fissures(f: Fixture) -> Array[Vector2i]:
 	return cells
 
 
-## 조준: 가운데 칸 사거리 2~4, 시전자 칸과 높이 차 1 이하, 물 위 불가, 방향은 상하좌우, 선에 시전자 칸이 들어가는 조합 없음.
+## 조준: 가운데 칸 사거리 2~3, 시전자 칸과 높이 차 1 이하, 물 위 불가, 방향은 상하좌우, 선에 시전자 칸이 들어가는 조합 없음.
 func _test_fissure_aim() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	_check(CombatActionRules.belongs_to(mage, "fissure") and not CombatActionRules.belongs_to(f.units[1], "fissure"),
 		"갈라진 대지는 마법사 스킬")
 	_check(CombatActionRules.target_mode("fissure") == CombatActionRules.TargetMode.AIM_CELL
-		and CombatActionRules.range_text(mage, "fissure") == "사거리: 2~4칸 곡사, 일직선 3칸", "칸 조준, 사거리 2~4")
-	for case: Array in [[Vector2i(3, 5), false], [Vector2i(3, 6), true], [Vector2i(3, 8), true], [Vector2i(3, 9), false],
-			[Vector2i(4, 5), true], [Vector2i(5, 5), true], [mage.cell, false]]:
+		and CombatActionRules.range_text(mage, "fissure") == "사거리: 2~3칸 곡사, 일직선 3칸", "칸 조준, 사거리 2~3")
+	for case: Array in [[Vector2i(3, 5), false], [Vector2i(3, 6), true], [Vector2i(3, 7), true], [Vector2i(3, 8), false],
+			[Vector2i(4, 5), false], [Vector2i(5, 5), true], [Vector2i(6, 7), true], [mage.cell, false]]:
 		_check(f.actions.can_aim(mage, "fissure", case[0]) == case[1], "가운데 칸 %s 지정 가능 %s" % [case[0], case[1]])
-	_check(f.actions.fissure_reason(mage, Vector2i(3, 5)) == "사거리 2~4칸 밖", "옆 칸은 사거리 밖")
+	_check(f.actions.fissure_reason(mage, Vector2i(3, 5)) == "사거리 2~3칸 밖", "옆 칸은 사거리 밖")
 	var lines: int = 0
 	for center: Vector2i in f.actions.aim_cells(mage, "fissure"):
 		for direction: Vector2i in CombatGrid.DIRECTIONS:
@@ -1451,7 +1458,7 @@ func _test_fissure_snapshot_round_trip() -> void:
 		and r.actions.grid.pits.size() == 3, "이어하기 복원 뒤 집중·슬롯·낭떠러지가 같음")
 
 
-## 바위 썰매 조준: 행동·마법 슬롯 1, 고를 수 있는 칸은 살아 있는 아군(본인 포함)뿐, 목적지는 걸어서 5칸 안의 빈 칸.
+## 바위 썰매 조준: 행동·마법 슬롯 1, 고를 수 있는 칸은 살아 있는 아군(본인 포함)뿐, 목적지는 걸어서 4칸 안의 빈 칸.
 func _test_rock_sled_aim() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
@@ -1463,13 +1470,24 @@ func _test_rock_sled_aim() -> void:
 	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "rock_sled")
 	_check(cells.size() == 2 and Vector2i(3, 4) in cells and Vector2i(3, 7) in cells, "고를 수 있는 칸은 본인과 아군뿐: " + str(cells))
 	var far: Array[Vector2i] = f.actions.rock_sled_destinations(warrior)
-	_check(Vector2i(8, 7) in far and Vector2i(9, 7) not in far and Vector2i(3, 7) not in far, "걸어서 5칸까지, 제자리는 빠짐")
-	_check(Vector2i(3, 4) not in far and Vector2i(3, 3) not in far, "다른 유닛 칸은 지나가거나 멈출 수 없음")
-	f.actions.grid.heights[Vector2i(4, 7)] = 2
+	_check(Vector2i(7, 7) in far and Vector2i(8, 7) not in far and Vector2i(3, 7) not in far, "걸어서 4칸까지, 제자리는 빠짐")
+	# 마법사(3,4)가 선 칸만 남기고 그 줄을 막으면, 지나갈 수 없어 너머의 (3,3)에 닿지 못한다.
+	for x: int in range(10):
+		if x != 3:
+			f.actions.grid.blocked_cells.append(Vector2i(x, 4))
+	var behind: Array[Vector2i] = f.actions.rock_sled_destinations(warrior)
+	_check(Vector2i(3, 4) not in behind and Vector2i(3, 3) not in behind and Vector2i(3, 5) in behind,
+		"다른 유닛 칸은 지나가거나 멈출 수 없음")
+	mage.cell = Vector2i(0, 9)
+	_check(Vector2i(3, 3) in f.actions.rock_sled_destinations(warrior), "유닛이 비키면 그 칸을 지나 4칸째에 닿음")
+	mage.cell = Vector2i(3, 4)
+	f.actions.grid.blocked_cells.clear()
+	for ridge: Vector2i in [Vector2i(4, 6), Vector2i(4, 7), Vector2i(4, 8)]:
+		f.actions.grid.heights[ridge] = 2
 	var walled: Array[Vector2i] = f.actions.rock_sled_destinations(warrior)
-	_check(Vector2i(4, 7) not in walled and Vector2i(8, 7) not in walled and Vector2i(7, 8) in walled,
-		"높이 차 2인 칸은 오르지 못하고 돌아가는 길로 5칸을 셈")
-	for side: Vector2i in [Vector2i(2, 7), Vector2i(4, 7), Vector2i(3, 6), Vector2i(3, 8)]:
+	_check(Vector2i(4, 7) not in walled and Vector2i(7, 7) not in walled and Vector2i(6, 7) in walled,
+		"높이 차 2인 칸은 오르지 못하고 돌아가는 길로 4칸을 셈")
+	for side: Vector2i in CombatGrid.surrounding_cells(warrior.cell):
 		f.actions.grid.heights[side] = 2
 	_check(f.actions.rock_sled_destinations(warrior).is_empty()
 		and Vector2i(3, 7) not in f.actions.aim_cells(mage, "rock_sled")
@@ -1509,7 +1527,7 @@ func _test_rock_sled_cast() -> void:
 	command.destination = Vector2i(6, 8)
 	_check(await f.actions.execute_command(mage, command) and warrior.cell == Vector2i(6, 8), "아군을 목적지로 옮김")
 	_check(warrior.movement_left == steps and warrior.stone_armored, "대상의 이동력은 그대로이고 돌갑옷도 남음")
-	_check(enemy.reaction_left == 1 and warrior.hit_points == warrior.get_max_hit_points(), "인접한 적의 기회 공격 없음")
+	_check(enemy.reaction_left == 1 and warrior.hit_points == warrior.get_max_hit_points(), "주변 적의 기회 공격 없음")
 	_check(not f.logs.any(func(line: String) -> bool: return "탈출" in line), "개미지옥 탈출 판정 없음")
 	_check(mage.action_left == 0 and mage.spell_slots == CombatActionRules.SPELL_SLOTS - 1 and mage.concentration_turns == 0,
 		"행동 1과 마법 슬롯 1을 쓰고 집중은 시작하지 않음")
@@ -1520,7 +1538,7 @@ func _test_rock_sled_cast() -> void:
 	var self_mage: CombatUnit = g.units[0]
 	var walk: int = self_mage.movement_left
 	g.actions.dice = _dice([], [])
-	_check(not await g.actions.rock_sled(self_mage, Vector2i(3, 4), Vector2i(9, 9)), "5칸 밖 목적지는 거부")
+	_check(not await g.actions.rock_sled(self_mage, Vector2i(3, 4), Vector2i(9, 9)), "4칸 밖 목적지는 거부")
 	_check(not await g.actions.rock_sled(self_mage, Vector2i(5, 4), Vector2i(5, 5)), "적은 옮길 수 없음")
 	_check(await g.actions.rock_sled(self_mage, Vector2i(3, 4), Vector2i(1, 3)) and self_mage.cell == Vector2i(1, 3)
 		and self_mage.movement_left == walk and self_mage.concentration_turns == 0,
@@ -1577,12 +1595,12 @@ func _test_rock_sled_preview() -> void:
 	_check("옮길 아군" in selection.build_preview(mage, f.actions, f.units).target_note, "적 칸을 눌러도 사용법 그대로")
 	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty(), "아군 클릭은 대상 고르기")
 	var picked: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
-	_check(Vector2i(6, 8) in picked.movement_cells and Vector2i(9, 7) not in picked.movement_cells
+	_check(Vector2i(6, 8) in picked.movement_cells and Vector2i(8, 7) not in picked.movement_cells
 		and "대상: " in picked.target_note, "갈 수 있는 칸을 이동 색으로 보임: " + picked.target_note)
 	_check(selection.choose_aim(mage, f.actions, Vector2i(6, 8)).is_empty(), "목적지 첫 클릭은 미리보기")
 	var routed: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
-	_check(routed.origin == Vector2i(3, 7) and routed.path.size() == 4 and routed.path[-1] == Vector2i(6, 8)
-		and "4칸 이동" in routed.target_note, "대상 칸에서 목적지까지 길을 보임: " + routed.target_note)
+	_check(routed.origin == Vector2i(3, 7) and routed.path.size() == 3 and routed.path[-1] == Vector2i(6, 8)
+		and "3칸 이동" in routed.target_note, "대상 칸에서 목적지까지 길을 보임: " + routed.target_note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(6, 8))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "rock_sled"
 		and command.cell == Vector2i(3, 7) and command.destination == Vector2i(6, 8), "같은 목적지 재클릭은 AIM 명령")
@@ -1636,13 +1654,13 @@ func _test_stone_fairy_summon() -> void:
 		"같은 턴에 부른 뒤 집중 스킬(행동)을 쓸 수 있음")
 
 
-## 칸: 사거리 1~4, 시전자와 높이 차 1 이하, 빈 땅(유닛·벽·오브젝트·낭떠러지·물 칸 불가).
+## 칸: 사거리 1~3, 시전자와 높이 차 1 이하, 빈 땅(유닛·벽·오브젝트·낭떠러지·물 칸 불가).
 func _test_stone_fairy_aim() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "stone_fairy")
-	_check(Vector2i(3, 5) in cells and Vector2i(3, 8) in cells and Vector2i(3, 4) not in cells and Vector2i(3, 9) not in cells,
-		"사거리 1~4: 발밑과 5칸은 제외")
+	_check(Vector2i(3, 5) in cells and Vector2i(6, 7) in cells and Vector2i(3, 4) not in cells and Vector2i(3, 8) not in cells,
+		"사거리 1~3(대각선 포함): 발밑과 4칸은 제외")
 	_check(Vector2i(5, 4) not in cells and f.actions.stone_fairy_reason(mage, Vector2i(5, 4)) == "빈 땅 칸이 아님",
 		"유닛이 있는 칸은 불가")
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
@@ -1655,24 +1673,26 @@ func _test_stone_fairy_aim() -> void:
 	_check(not f.actions.summon_stone_fairy(mage, Vector2i(3, 6)) and mage.stone_fairy_left == 1, "고를 수 없는 칸이면 쓰지 않음")
 
 
-## 수치: HP 10, AC 5, 이동력 4, 근접 힘 d4, 기회 공격 가능. 레벨·장비와 무관하고 동작은 이동·기본 공격·기회 공격뿐이다.
+## 수치: HP 10, AC 5, 이동력 3, 근접 힘 d4, 기회 공격 가능. 레벨·장비와 무관하고 동작은 이동·기본 공격·기회 공격뿐이다.
 func _test_stone_fairy_stats() -> void:
 	var f: Fixture = _fixture()
 	var fairy: CombatUnit = _summon(f)
 	fairy.dice_level = 3
-	_check(fairy.get_max_hit_points() == 10 and fairy.get_armor_class() == 5 and fairy.get_movement() == 4
+	_check(fairy.get_max_hit_points() == 10 and fairy.get_armor_class() == 5 and fairy.get_movement() == 3
 		and fairy.get_attack_range() == 1 and fairy.get_ability_sides(CombatUnit.Ability.STRENGTH) == 4
 		and fairy.get_attack_ability() == CombatUnit.Ability.STRENGTH and fairy.get_attack_bonus() == 0
-		and fairy.get_damage_bonus() == 0 and fairy.hit_points == 10, "HP 10·AC 5·이동력 4·근접 힘 d4, 레벨 무관")
+		and fairy.get_damage_bonus() == 0 and fairy.hit_points == 10, "HP 10·AC 5·이동력 3·근접 힘 d4, 레벨 무관")
 	fairy.dice_level = 0
 	_check(fairy.get_display_name() == "돌멩이 요정" and fairy.get_art_id() == "stone_fairy", "이름과 그림")
 	for action: String in ["attack", "opportunity"]:
 		_check(CombatActionRules.belongs_to(fairy, action), "요정의 동작: %s" % action)
 	for action: String in ["jump", "shove", "potion", "oil_bottle", "counter", "stone_fairy", "keystone", "sweep"]:
 		_check(not CombatActionRules.belongs_to(fairy, action), "요정에게 없는 동작: %s" % action)
-	_check(f.actions.can_target(fairy, f.units[2], "attack") == false, "인접하지 않은 적은 공격할 수 없음")
+	_check(f.actions.can_target(fairy, f.units[2], "attack") == false, "주변이 아닌 적은 공격할 수 없음")
 	f.units[2].cell = Vector2i(5, 6)
-	_check(f.actions.can_target(fairy, f.units[2], "attack"), "인접한 적을 근접 공격")
+	_check(f.actions.can_target(fairy, f.units[2], "attack"), "주변의 적을 근접 공격")
+	f.units[2].cell = Vector2i(5, 7)
+	_check(f.actions.can_target(fairy, f.units[2], "attack"), "대각선 적도 근접 공격(주변 8칸)")
 
 
 func _test_stone_fairy_preview_note() -> void:
@@ -1686,7 +1706,7 @@ func _test_stone_fairy_preview_note() -> void:
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "stone_fairy", "같은 칸 재클릭은 AIM 명령")
 	var details: String = CombatActionRules.details(mage, "stone_fairy")
-	_check("사거리: 1~4칸의 빈 땅" in details and "HP 10" in details, "호버 설명: " + details)
+	_check("사거리: 1~3칸의 빈 땅" in details and "HP 10" in details, "호버 설명: " + details)
 
 
 ## 턴 순서: 마법사 바로 뒤에 들어가 같은 묶음이 되고, 부른 라운드에도 조종한다. 마법사가 집중 중이어도 움직인다.
@@ -1698,10 +1718,10 @@ func _test_stone_fairy_turns() -> void:
 		and fairy in f.turns.get_current_group(), "마법사 바로 뒤, 같은 턴 묶음")
 	_check(not f.turns.is_turn_finished(fairy) and f.turns.select_unit(fairy) and f.turns.current_unit == fairy,
 		"부른 라운드에 Tab으로 고를 수 있음")
-	_check(fairy.movement_left == 4 and fairy.action_left == 1 and fairy.reaction_left == 1, "부른 라운드의 턴 자원")
+	_check(fairy.movement_left == 3 and fairy.action_left == 1 and fairy.reaction_left == 1, "부른 라운드의 턴 자원")
 	mage.concentration_turns = 2
 	f.actions.dice = _dice([], [])
-	_check(await f.actions.move_to(fairy, Vector2i(4, 8)) and fairy.cell == Vector2i(4, 8) and fairy.movement_left == 2,
+	_check(await f.actions.move_to(fairy, Vector2i(4, 8)) and fairy.cell == Vector2i(4, 8) and fairy.movement_left == 1,
 		"마법사가 집중 중이어도 요정은 움직임")
 	var g: Fixture = _fixture()
 	g.units[0].action_left = 0
@@ -1805,7 +1825,8 @@ func _test_stone_fairy_save() -> void:
 	_check(not CombatUnit.is_valid_state(too_many, 5, Vector2i(10, 10)), "남은 횟수 2는 거부")
 
 
-## 기회 공격 순서 fixture: 전사(3,7)와 요정(4,6) 사이 (4,7)의 적 야만인이 (4,9)로 걸어 둘의 인접 칸을 함께 벗어난다.
+## 기회 공격 순서 fixture: 전사(3,7)와 요정(4,6) 사이 (4,7)의 적 야만인이 (5,8)로 한 칸 걸어 둘의 주변에서 함께 출발한다.
+## 한 걸음이라 넘긴 유닛에게 다음 걸음에서 다시 묻지 않는다.
 func _opportunity_fixture(mage_initiative: int, warrior_initiative: int) -> Fixture:
 	var f: Fixture = _fixture()
 	f.units[0].initiative_roll = mage_initiative
@@ -1832,7 +1853,7 @@ func _test_opportunity_order() -> void:
 	f.actions.replay_answers = [true, true]
 	# 요정(마법사 이니셔티브 6) 먼저: 힘 d4 명중 4·피해 2, 다음 전사: 힘 d20 빗나감 1.
 	f.actions.dice = _dice([4, 2, 1], [4, 4, 20])
-	_check(await f.actions.move_to(enemy, Vector2i(4, 9)) and enemy.cell == Vector2i(4, 9), "기회 공격을 버티고 이동을 마침")
+	_check(await f.actions.move_to(enemy, Vector2i(5, 8)) and enemy.cell == Vector2i(5, 8), "기회 공격을 버티고 이동을 마침")
 	_check(_opportunity_logs(f) == ["돌멩이 요정 기회 공격: 사용", "아군 전사 기회 공격: 사용"],
 		"마법사가 빠르면 요정이 먼저: " + str(_opportunity_logs(f)))
 	_check(fairy.reaction_left == 0 and f.units[1].reaction_left == 0, "둘 다 각자의 반응을 씀")
@@ -1840,7 +1861,7 @@ func _test_opportunity_order() -> void:
 	g.actions.replay_answers = [false, true]
 	# 전사(7)가 먼저 묻고 넘김, 요정은 명중 4·피해 3.
 	g.actions.dice = _dice([4, 3], [4, 4])
-	_check(await g.actions.move_to(g.units[2], Vector2i(4, 9)), "이동")
+	_check(await g.actions.move_to(g.units[2], Vector2i(5, 8)), "이동")
 	_check(_opportunity_logs(g) == ["아군 전사 기회 공격: 넘기기", "돌멩이 요정 기회 공격: 사용"],
 		"전사가 빠르면 전사부터 묻고, 넘겨도 다음 유닛에게 묻는다: " + str(_opportunity_logs(g)))
 	_check(g.units[1].reaction_left == 1 and g.units[4].reaction_left == 0, "넘긴 유닛의 반응은 남음")
@@ -1856,7 +1877,7 @@ func _test_opportunity_order() -> void:
 		h.actions.resolve_reaction.call_deferred(false)
 	h.actions.reaction_requested.connect(answer)
 	h.actions.dice = _dice([], [])
-	_check(await h.actions.move_to(h.units[2], Vector2i(4, 9)) and prompts.size() == 2, "확인 창이 유닛마다 하나씩 뜸")
+	_check(await h.actions.move_to(h.units[2], Vector2i(5, 8)) and prompts.size() == 2, "확인 창이 유닛마다 하나씩 뜸")
 	h.actions.reaction_requested.disconnect(answer)
 	_check(prompts.size() == 2 and prompts[0].begins_with("돌멩이 요정의 기회 공격") and prompts[1].begins_with("아군 전사의 기회 공격"),
 		"창마다 누구의 기회 공격인지 적음: " + str(prompts))
@@ -1888,7 +1909,7 @@ func _test_opportunity_after_stop() -> void:
 	f.actions.replay_answers = [true]
 	# 전사 명중 19·피해 1 → 괴력의 사내로 이동 정지.
 	f.actions.dice = _dice([19, 1], [20, 20])
-	_check(await f.actions.move_to(f.units[2], Vector2i(4, 9)), "이동 시도")
+	_check(await f.actions.move_to(f.units[2], Vector2i(5, 8)), "이동 시도")
 	_check(f.units[2].cell == Vector2i(4, 7) and f.units[2].movement_left == 0, "명중하면 이동 정지")
 	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and f.units[4].reaction_left == 1
 		and f.actions.replay_answers.is_empty(), "요정은 묻지 않고 반응을 쓰지 않음: " + str(_opportunity_logs(f)))

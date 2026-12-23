@@ -120,16 +120,16 @@ func _test_range_and_damage() -> void:
 	var archer: CombatUnit = f.units[0]
 	var target: CombatUnit = f.units[3]
 	f.units[2].cell = Vector2i(5, 6)
-	_check(archer.get_attack_range() == 6 and target.get_attack_range() == 8, "아군 궁수 사거리 6, 풋내기 궁수는 8(#616, 약 1.4배)")
+	_check(archer.get_attack_range() == 4 and target.get_attack_range() == 8, "아군 궁수 사거리 4, 풋내기 궁수는 이 검사의 기준값 8")
 	_check(f.actions.can_target(archer, target, "attack"), "거리 4의 적은 기본 공격 대상")
-	target.cell = Vector2i(9, 4)
-	_check(f.actions.can_target(archer, target, "attack"), "거리 6의 적은 사거리 경계(#616)")
-	target.cell = Vector2i(9, 5)
-	_check(not f.actions.can_target(archer, target, "attack"), "거리 7의 적은 사거리 밖")
+	target.cell = Vector2i(7, 1)
+	_check(f.actions.can_target(archer, target, "attack"), "가로 4·세로 3인 적도 체비쇼프 거리 4라 사거리 경계")
+	target.cell = Vector2i(8, 4)
+	_check(not f.actions.can_target(archer, target, "attack"), "거리 5의 적은 사거리 밖")
 	target.cell = Vector2i(7, 4)
 	_check(archer.get_damage_bonus() == 0 and target.get_damage_bonus() == 1, "아군 궁수 피해 보정 0, 풋내기 궁수 +1 유지")
-	_check("1~6칸" in CombatActionRules.effect(archer, "attack") and "1~6칸" in CombatActionRules.details(archer, "attack"),
-		"기본 공격 호버의 사거리 1~6칸")
+	_check("1~4칸" in CombatActionRules.effect(archer, "attack") and "1~4칸" in CombatActionRules.details(archer, "attack"),
+		"기본 공격 호버의 사거리 1~4칸")
 	f.actions.dice = _dice([15, 7], [20, 20])
 	_check(await f.actions.attack(archer, target), "거리 4의 적을 공격")
 	_check(target.hit_points == 14 - 7, "솜씨 눈 7에 주사위 레벨·장비 솜씨 가감·피해 보정이 모두 0이면 피해 7")
@@ -166,7 +166,7 @@ func _test_skill_ownership() -> void:
 		"풋내기 궁수의 물러서며 쏘기 2회 유지")
 
 
-## 고철로봇-3000(5,4)과 인접한 전사(4,4)가 민첩 d8로 내성굴림한다. DC는 힘 d12 표준값 7 + 명중 가산 3 = 10 그대로다.
+## 고철로봇-3000(5,4) 주변의 전사(4,4)가 민첩 d8로 내성굴림한다. DC는 힘 d12 표준값 7 + 명중 가산 3 = 10 그대로다.
 func _test_spin_save() -> void:
 	var f: Fixture = _fixture([2, 0, 1, 3])
 	var robot: CombatUnit = f.units[2]
@@ -232,7 +232,7 @@ func _test_aegisal() -> void:
 	_check(plain.actions.last_damage_rolls == [7] and plain.units[0].aegisal_left == 0, "애기살이 없으면 한 번 굴림")
 
 
-## 활 후려치기: 보조 행동, 인접한 적에게 힘 d6 명중·피해, 명중하면 1칸 밀침(내성 없음).
+## 활 후려치기: 보조 행동, 주변의 적에게 힘 d6 명중·피해, 명중하면 1칸 밀침(내성 없음).
 func _test_bow_bash() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -240,13 +240,13 @@ func _test_bow_bash() -> void:
 	barbarian.cell = Vector2i(4, 4)
 	archer.aegisal_left = 2
 	_check(f.actions.can_target(archer, barbarian, "bow_bash") and not f.actions.can_target(archer, f.units[3], "bow_bash"),
-		"인접한 적만 대상")
+		"주변의 적만 대상")
 	var preview: CombatChecks.AttackPreview = f.actions.grid.attack_preview(archer, barbarian, "bow_bash")
 	_check(preview.mode == CombatChecks.RollMode.NORMAL and is_equal_approx(preview.chance, 0.5)
 		and f.actions.grid.attack_preview(archer, barbarian).mode == CombatChecks.RollMode.DISADVANTAGE,
 		"근접 동작이라 옆에 적 불리가 없고 명중률은 힘 d6 대 AC 4 = 50%")
 	var details: String = CombatActionRules.details(archer, "bow_bash")
-	_check("힘 d6" in details and "사거리: 인접 1칸" in details, "호버의 힘 d6 판정 " + details)
+	_check("힘 d6" in details and "사거리: 주변 1칸" in details, "호버의 힘 d6 판정 " + details)
 	f.actions.dice = _dice([4, 3], [6, 6])
 	_check(await f.actions.bow_bash(archer, barbarian), "활 후려치기 실행")
 	_check(barbarian.hit_points == 12 - 3 and barbarian.cell == Vector2i(5, 4), "명중하면 힘 d6 3 + 0 피해 뒤 1칸 밀침")
@@ -258,6 +258,17 @@ func _test_bow_bash() -> void:
 	blocked.actions.dice = _dice([4, 3], [6, 6])
 	await blocked.actions.bow_bash(blocked.units[0], blocked.units[2])
 	_check(blocked.units[2].hit_points == 9 and blocked.units[2].cell == Vector2i(4, 4), "밀려날 칸이 막히면 피해만")
+	# 대각선 대상은 대각선으로 밀리고, 밀려나는 길의 두 옆 칸이 모두 막히면 피해만 준다(diagonal.md 1-5).
+	for corner: bool in [false, true]:
+		var diagonal: Fixture = _fixture()
+		diagonal.units[2].cell = Vector2i(4, 5)
+		if corner:
+			diagonal.actions.create_prop(Vector2i(5, 5), "crate")
+			diagonal.actions.create_prop(Vector2i(4, 6), "crate")
+		diagonal.actions.dice = _dice([4, 3], [6, 6])
+		await diagonal.actions.bow_bash(diagonal.units[0], diagonal.units[2])
+		_check(diagonal.units[2].hit_points == 9 and diagonal.units[2].cell == (Vector2i(4, 5) if corner else Vector2i(5, 6)),
+			"벽 모서리에 막힌 대각선 밀침은 피해만" if corner else "대각선 적은 대각선으로 1칸 밀침")
 	var killed: Fixture = _fixture()
 	killed.units[2].cell = Vector2i(4, 4)
 	killed.units[2].hit_points = 2
@@ -280,7 +291,7 @@ func _test_bow_bash() -> void:
 		"높이 차 3 아래로 밀리면 낙하 피해 2")
 
 
-## 무빙샷: 이번 턴 첫 행동 원거리 공격 뒤 인접 빈 칸으로 1칸 도약. 이동력·기회 공격 없음.
+## 무빙샷: 이번 턴 첫 행동 원거리 공격 뒤 주변 빈 칸으로 1칸 도약. 이동력·기회 공격 없음.
 func _test_moving_shot() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -290,18 +301,18 @@ func _test_moving_shot() -> void:
 	barbarian.cell = Vector2i(3, 3)
 	barbarian.reaction_left = 1
 	_check(f.actions.moving_shot_cells(archer).is_empty(), "공격 전에는 도약할 칸이 없음")
-	# 인접한 야만인 때문에 불리라 명중굴림을 두 번 굴린다.
+	# 주변의 야만인 때문에 불리라 명중굴림을 두 번 굴린다.
 	f.actions.dice = _dice([15, 15, 2], [20, 20, 20])
 	await f.actions.attack(archer, f.units[3])
 	var cells: Array[Vector2i] = f.actions.moving_shot_cells(archer)
-	_check(archer.moving_shot_ready and cells.size() == 3 and Vector2i(2, 4) in cells and Vector2i(4, 4) in cells
-		and Vector2i(3, 5) in cells and Vector2i(3, 3) not in cells, "첫 기본 공격 뒤 인접 빈 칸만 " + str(cells))
-	_check(not await f.actions.moving_shot(archer, Vector2i(5, 4)), "인접하지 않은 칸은 거부")
-	_check(await f.actions.moving_shot(archer, Vector2i(2, 4)), "무빙샷 도약")
-	_check(archer.cell == Vector2i(2, 4) and archer.movement_left == 6 and archer.bonus_action_left == 1,
+	_check(archer.moving_shot_ready and cells.size() == 7 and Vector2i(2, 4) in cells and Vector2i(4, 4) in cells
+		and Vector2i(3, 5) in cells and Vector2i(2, 5) in cells and Vector2i(3, 3) not in cells, "첫 기본 공격 뒤 주변 빈 칸만(대각선 포함) " + str(cells))
+	_check(not await f.actions.moving_shot(archer, Vector2i(5, 4)), "주변이 아닌 칸은 거부")
+	_check(await f.actions.moving_shot(archer, Vector2i(2, 5)), "무빙샷 도약(대각선)")
+	_check(archer.cell == Vector2i(2, 5) and archer.movement_left == 4 and archer.bonus_action_left == 1,
 		"이동력과 보조 행동을 쓰지 않음")
 	_check(barbarian.reaction_left == 1 and archer.hit_points == archer.get_max_hit_points()
-		and f.actions.pending_reactor == null, "인접 적을 벗어나도 기회 공격 없음")
+		and f.actions.pending_reactor == null, "주변 적의 곁을 떠나도 기회 공격 없음")
 	_check(not archer.moving_shot_ready and f.actions.moving_shot_cells(archer).is_empty()
 		and not await f.actions.moving_shot(archer, Vector2i(1, 4)), "한 번 쓰면 끝")
 	archer.action_left = 1
@@ -593,7 +604,7 @@ func _oil_count(f: Fixture) -> int:
 	return f.actions.get_grounds().filter(func(ground: CombatGrounds.Ground) -> bool: return ground.kind == "oil").size()
 
 
-## 폭죽 화살: 막당 1, 반경 1 안의 모두에게 민첩 내성(주사위 레벨 0·장비 없는 궁수의 DC 4), 성공 시 피해 절반, 점화.
+## 폭죽 화살: 막당 1, 3×3칸 안의 모두에게 민첩 내성(주사위 레벨 0·장비 없는 궁수의 DC 4), 성공 시 피해 절반, 점화.
 ## 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 가감을 한 번씩 더한다(최소 1).
 func _test_firework_arrow() -> void:
 	var f: Fixture = _fixture()
@@ -604,9 +615,9 @@ func _test_firework_arrow() -> void:
 	ally.cell = Vector2i(4, 5)
 	for unit: CombatUnit in f.units:
 		unit.hit_points = 40
-	_check(f.actions.can_aim(archer, "firework_arrow", archer.cell) and f.actions.can_aim(archer, "firework_arrow", Vector2i(9, 4))
-		and not f.actions.can_aim(archer, "firework_arrow", Vector2i(9, 5)), "사거리 0~6, 자기 발밑도 고름")
-	_check(f.actions.aim_area(archer, "firework_arrow", Vector2i(4, 4)).size() == 5, "반경 1은 십자 5칸")
+	_check(f.actions.can_aim(archer, "firework_arrow", archer.cell) and f.actions.can_aim(archer, "firework_arrow", Vector2i(7, 4))
+		and not f.actions.can_aim(archer, "firework_arrow", Vector2i(8, 4)), "사거리 0~4, 자기 발밑도 고름")
+	_check(f.actions.aim_area(archer, "firework_arrow", Vector2i(4, 4)).size() == 9, "반경 1은 3×3 9칸")
 	# 중심 (4,4): 궁수 자신, 아군 전사 (4,5), 적 (5,4)가 모두 맞는다. 유닛 순서대로 내성(민첩 d12, d8, d6)과 d20 두 번.
 	# 궁수 내성 12(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 5(성공) 피해 4,4 → 8 절반 4 / 적 내성 1(절대실패) 피해 3,2 → 5.
 	f.actions.dice = _dice([12, 8, 6, 5, 4, 4, 1, 3, 2], [12, 20, 20, 8, 20, 20, 6, 20, 20])
@@ -660,7 +671,7 @@ func _test_firework_arrow() -> void:
 	_check(k.units[0].hit_points <= 0 and k.units[1].hit_points == 40 - 10, "시전자가 쓰러져도 남은 대상은 내성과 피해를 받음")
 
 
-## 효시의 세 줄 띠: 고른 방향의 모든 칸과 그 양옆 칸. 궁수 줄의 양옆은 뺀다. 높이·벽은 보지 않는다.
+## 효시의 띠: 겨눈 선에서 중심까지 1칸 이하인 앞쪽 칸 전부(diagonal.md 2장). 누른 칸은 방향만 정한다. 높이·벽은 보지 않는다.
 func _test_whistle_band() -> void:
 	var f: Fixture = _fixture()
 	var grid: CombatGrid = f.actions.grid
@@ -678,8 +689,17 @@ func _test_whistle_band() -> void:
 	grid.pits = [Vector2i(7, 5)]
 	grid.blocked_cells = [Vector2i(5, 4)]
 	_check(grid.band_cells(Vector2i(4, 4), Vector2i(5, 4)).size() == 15, "높이·낭떠러지·막힌 칸도 범위에 포함")
-	_check(grid.band_cells(Vector2i(4, 4), Vector2i(6, 4)).is_empty() and grid.band_cells(Vector2i(0, 4), Vector2i(-1, 4)).is_empty(),
-		"인접하지 않거나 맵 밖인 방향은 빈 목록")
+	_check(grid.band_cells(Vector2i(4, 4), Vector2i(9, 4)) == right, "먼 칸을 눌러도 같은 방향이면 같은 띠")
+	_check(grid.band_cells(Vector2i(4, 4), Vector2i(4, 4)).is_empty() and grid.band_cells(Vector2i(0, 4), Vector2i(-1, 4)).is_empty(),
+		"궁수 자신의 칸이거나 맵 밖인 방향은 빈 목록")
+	# 방향 (2,1): c·d > 0이고 (c×d)² ≤ 5인 칸. (4,5)는 c×d = −2라 들고, (5,3)은 3, (4,3)은 뒤쪽이라 빠진다.
+	var slanted: Array[Vector2i] = grid.band_cells(Vector2i(4, 4), Vector2i(6, 5))
+	_check(Vector2i(5, 4) in slanted and Vector2i(5, 5) in slanted and Vector2i(4, 5) in slanted and Vector2i(8, 6) in slanted
+		and Vector2i(5, 3) not in slanted and Vector2i(4, 3) not in slanted and Vector2i(3, 4) not in slanted,
+		"8방향이 아닌 각도도 겨눈 선에서 1칸 안의 앞쪽 칸만: " + str(slanted))
+	_check(grid.band_cells(Vector2i(4, 4), Vector2i(8, 6)) == slanted, "같은 각도의 먼 칸은 같은 띠")
+	grid.map_size = Vector2i(8, 8)
+	_check(grid.band_cells(Vector2i(2, 2), Vector2i(3, 3)).size() == 15, "8×8 맵 (2,2)에서 대각선 (1,1) 방향은 15칸")
 
 
 func _logged(f: Fixture, text: String) -> bool:
@@ -720,6 +740,10 @@ func _test_whistle() -> void:
 	var facing: Vector2i = Vector2i(4, 4)
 	_check(f.actions.whistle_targets(archer, facing) == [barbarian], "띠 안의 적만 대상: 아군과 띠 밖의 적은 제외")
 	_check(f.actions.can_whistle(archer, facing) and f.actions.can_use(archer, "whistle"), "효시를 쓸 수 있음")
+	_check(f.actions.can_whistle(archer, Vector2i(9, 4)) and f.actions.whistle_targets(archer, Vector2i(9, 4)) == [barbarian]
+		and f.actions.can_whistle(archer, Vector2i(8, 1)), "멀리 떨어진 칸도 방향으로 고를 수 있음(8방향이 아닌 각도 포함)")
+	_check(not f.actions.can_whistle(archer, archer.cell) and not await f.actions.whistle(archer, archer.cell)
+		and archer.action_left == 1 and archer.whistle_left == 1, "궁수 자신의 칸은 방향이 아니라 거부하고 자원을 쓰지 않음")
 	_check(CombatActionRules.save_dc(archer, "whistle") == 11, "DC는 솜씨 표준값 11")
 	archer.moving_shot_ready = true
 	var will: int = barbarian.get_ability_sides(CombatUnit.Ability.WILL)
@@ -741,7 +765,7 @@ func _test_whistle() -> void:
 	target.weapon = {"stats": {"will_modifier": 20}}
 	g.units[3].cell = Vector2i(7, 8)
 	g.actions.dice = _dice([3], [target.get_ability_sides(CombatUnit.Ability.WILL)])
-	await g.actions.whistle(g.units[0], Vector2i(4, 4))
+	await g.actions.whistle(g.units[0], Vector2i(9, 4))
 	_check(target.distracted_turns == 0 and _logged(g, "버팀"), "내성에 성공하면 걸리지 않고 로그는 버팀")
 	# 이미 산만함인 대상이 다시 실패하면 기간만 되돌린다.
 	var h: Fixture = _fixture()
@@ -892,7 +916,7 @@ func _test_tree_burn() -> void:
 		"기름병·독안개는 나무 칸을 고르지 못함")
 	# 영역: 폭죽은 나무 칸을 중심으로 계산하고 이웃 나무를 넣으며 벽은 뺀다. 독안개 영역은 나무를 뺀다.
 	var area: Array[Vector2i] = f.actions.aim_area(archer, "firework_arrow", tree)
-	_check(area.size() == 4 and tree in area and Vector2i(6, 3) in area and Vector2i(4, 3) not in area,
+	_check(area.size() == 8 and tree in area and Vector2i(6, 3) in area and Vector2i(4, 3) not in area,
 		"폭죽 영역은 나무 칸을 중심으로 이웃 나무를 넣고 벽을 뺌 " + str(area))
 	_check(f.actions.aim_area(archer, "fog", Vector2i(5, 2)).has(tree) == false, "독안개 영역은 나무를 계속 뺌")
 	# 장난스러운 화살: 화염 면이면 탄다. 불 장판·피해 없음.
@@ -919,7 +943,7 @@ func _test_tree_burn() -> void:
 		_check(g.actions.grid.is_tree(tree) and g.actions.grid.is_blocked(tree), "삐끗·물은 나무를 태우지 않음: %d" % face)
 	_check(not g.actions.touch_attribute(tree, "water", shooter) and g.actions.grid.is_tree(tree), "물이 닿아도 나무는 그대로")
 	g.actions.create_ground(shooter, Vector2i(5, 4), "burn")
-	_check(g.actions.grid.is_tree(tree) and g.actions.grid.is_tree(Vector2i(6, 3)), "인접 칸의 불 장판은 나무를 태우지 않음")
+	_check(g.actions.grid.is_tree(tree) and g.actions.grid.is_tree(Vector2i(6, 3)), "옆 칸의 불 장판은 나무를 태우지 않음")
 	shooter.cell = Vector2i(6, 5)
 	_check(g.actions.grid.jump_path(shooter, Vector2i(6, 3)).is_empty(), "서 있는 나무 칸으로는 못 뜀")
 	g.actions.touch_attribute(Vector2i(6, 3), "fire", shooter)
@@ -937,9 +961,9 @@ func _test_tree_burn() -> void:
 	var k: Fixture = _tree_fixture()
 	k.units[0].cell = Vector2i(5, 6)
 	k.actions.dice = _dice([1, 3, 2], [6, 20, 20])
-	await k.actions.firework_arrow(k.units[0], Vector2i(5, 4))
+	await k.actions.firework_arrow(k.units[0], Vector2i(4, 4))
 	_check(not k.actions.grid.is_tree(Vector2i(5, 3)) and k.actions.grid.is_tree(Vector2i(6, 3)),
-		"목표가 나무가 아니어도 영역 안 나무가 탐")
+		"목표가 나무가 아니어도 영역(3×3) 안 나무가 타고 밖의 나무는 그대로")
 
 
 func _test_arrow_usability() -> void:
@@ -948,9 +972,9 @@ func _test_arrow_usability() -> void:
 	_check(CombatActionRules.belongs_to(archer, "trick_arrow") and CombatActionRules.belongs_to(archer, "firework_arrow")
 		and not CombatActionRules.belongs_to(f.units[1], "trick_arrow") and not CombatActionRules.belongs_to(f.units[1], "firework_arrow")
 		and not CombatActionRules.belongs_to(f.units[3], "firework_arrow"), "두 화살은 아군 궁수만의 동작")
-	_check(f.actions.can_aim(archer, "trick_arrow", Vector2i(9, 4)) and not f.actions.can_aim(archer, "trick_arrow", Vector2i(9, 5))
+	_check(f.actions.can_aim(archer, "trick_arrow", Vector2i(7, 4)) and not f.actions.can_aim(archer, "trick_arrow", Vector2i(8, 4))
 		and not f.actions.can_aim(archer, "trick_arrow", archer.cell) and f.actions.can_aim(archer, "trick_arrow", f.units[1].cell),
-		"장난스러운 화살 사거리 1~6")
+		"장난스러운 화살 사거리 1~4")
 	_check(f.actions.can_use(archer, "trick_arrow") and f.actions.can_use(archer, "firework_arrow"), "행동이 있으면 사용 가능")
 	archer.fallen = true
 	_check(not f.actions.can_use(archer, "trick_arrow") and not f.actions.can_use(archer, "firework_arrow")
@@ -967,7 +991,7 @@ func _test_arrow_usability() -> void:
 	var near: Fixture = _fixture()
 	near.units[2].cell = Vector2i(3, 3)
 	var close: CombatChecks.AttackPreview = near.actions.grid.attack_preview(near.units[0], near.units[1], "trick_arrow")
-	_check(close.valid_target and close.mode == CombatChecks.RollMode.DISADVANTAGE, "인접한 적이 있으면 불리")
+	_check(close.valid_target and close.mode == CombatChecks.RollMode.DISADVANTAGE, "주변에 적이 있으면 불리")
 
 
 ## 설명 창 내성 줄의 DC는 레벨을 반영한 실제 DC(save_dc)다. 4로 고정하지 않는다.
@@ -1112,7 +1136,7 @@ func _test_reflex_dodge() -> void:
 	_check(f.actions.last_attack.success and prompts.size() == 1 and prompts[0][0] == "reflex"
 		and "명중했습니다" in prompts[0][1] and "이동력 1" in prompts[0][1], "명중 확정 뒤 반사신경 창: " + str(prompts))
 	_check(archer.cell == Vector2i(2, 4) and archer.hit_points == archer.get_max_hit_points()
-		and archer.reaction_left == 0 and archer.movement_left == 5 and f.actions.last_damage == 0,
+		and archer.reaction_left == 0 and archer.movement_left == 3 and f.actions.last_damage == 0,
 		"고른 칸으로 회피하고 피해 없음, 반응·이동력 1 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "반사신경" in line and "회피" in line), "회피 로그: " + str(f.logs))
 	_check(not f.actions.busy and f.actions.pending_reactor == null, "회피 뒤 잠금·대기 해제")
@@ -1122,7 +1146,7 @@ func _test_reflex_dodge() -> void:
 	declined.actions.dice = _hit_dice(declined)
 	await declined.actions.attack(declined.units[2], declined.units[0])
 	_check(prompts.size() == 1 and declined.units[0].cell == Vector2i(3, 4) and declined.units[0].hit_points < 9
-		and declined.units[0].reaction_left == 1 and declined.units[0].movement_left == 6, "넘기면 피해, 반응·이동력 그대로")
+		and declined.units[0].reaction_left == 1 and declined.units[0].movement_left == 4, "넘기면 피해, 반응·이동력 그대로")
 	# 참으로만 답하면 첫 후보 칸으로 회피한다.
 	prompts.clear()
 	var first: Fixture = _reflex_fixture(true, prompts)
@@ -1135,7 +1159,7 @@ func _test_reflex_dodge() -> void:
 ## 창이 뜨지 않는 경우: 빗나감, 넘어짐, 기절, 반응·이동력 0, 빈 칸 없음, 내성굴림 동작, 반사신경이 없는 유닛.
 func _test_reflex_conditions() -> void:
 	var rolled: int = ScriptedDice.attack_sides(_fixture().units[2])[0]
-	for case: String in ["miss", "fallen", "stunned", "no_reaction", "no_movement", "surrounded", "wall_height"]:
+	for case: String in ["miss", "fallen", "stunned", "no_reaction", "no_movement", "surrounded", "wall_height", "corner"]:
 		var prompts: Array[Array] = []
 		var f: Fixture = _reflex_fixture(true, prompts)
 		var archer: CombatUnit = f.units[0]
@@ -1158,11 +1182,15 @@ func _test_reflex_conditions() -> void:
 			"surrounded":
 				f.units[1].cell = Vector2i(2, 4)
 				f.units[3].cell = Vector2i(4, 4)
-				f.actions.grid.blocked_cells.append(Vector2i(3, 5))
+				f.actions.grid.blocked_cells.append_array([Vector2i(3, 5), Vector2i(2, 3), Vector2i(4, 3), Vector2i(2, 5), Vector2i(4, 5)])
 			"wall_height":
 				f.actions.grid.blocked_cells.append(Vector2i(2, 4))
 				f.actions.grid.blocked_cells.append(Vector2i(4, 4))
-				f.actions.grid.heights[Vector2i(3, 5)] = 2
+				for high: Vector2i in [Vector2i(3, 5), Vector2i(2, 3), Vector2i(4, 3), Vector2i(2, 5), Vector2i(4, 5)]:
+					f.actions.grid.heights[high] = 2
+			"corner":
+				# (2,5)·(4,5)는 비어 있지만 두 옆 칸이 모두 막혀 벽 모서리를 지나지 못한다.
+				f.actions.grid.blocked_cells.append_array([Vector2i(2, 3), Vector2i(4, 3), Vector2i(2, 4), Vector2i(4, 4), Vector2i(3, 5)])
 		var sides: Array[int] = ScriptedDice.attack_sides(f.units[2], count)
 		if case != "miss":
 			sides += ScriptedDice.damage_sides(f.units[2])
@@ -1180,7 +1208,7 @@ func _test_reflex_conditions() -> void:
 	_check(spin_prompts.is_empty() and spin.units[0].reaction_left == 1, "내성굴림 동작에는 반사신경 창 없음")
 	var warrior_side: Fixture = _fixture()
 	_check(warrior_side.actions.reflex_cells(warrior_side.units[1]).is_empty(), "전사는 반사신경 없음")
-	_check(warrior_side.actions.reflex_cells(warrior_side.units[0]).size() == 4, "궁수는 후보 칸 4개")
+	_check(warrior_side.actions.reflex_cells(warrior_side.units[0]).size() == 8, "궁수는 후보 칸 8개")
 
 
 ## 자기 턴 걷기·점프 중 적의 기회 공격을 회피하면 걷기는 회피 칸에서 멈추고, 점프는 취소된다.
@@ -1191,21 +1219,21 @@ func _test_reflex_movement() -> void:
 	var archer: CombatUnit = walk.units[0]
 	archer.cell = Vector2i(4, 4)
 	walk.units[2].cell = Vector2i(4, 6)
-	walk.actions.grid.blocked_cells.append(Vector2i(5, 4))
+	walk.actions.grid.blocked_cells.append(Vector2i(5, 5))
 	walk.actions.dice = _dice([rolled], ScriptedDice.attack_sides(walk.units[2]))
-	_check(await walk.actions.move_to(archer, Vector2i(5, 5)), "기회 공격을 받는 걷기")
+	_check(await walk.actions.move_to(archer, Vector2i(5, 6)), "(4,5)로 들어갔다가 거기서 출발하며 기회 공격을 받는 걷기")
 	_check(prompts.size() == 1 and prompts[0][0] == "reflex" and archer.cell == Vector2i(3, 5)
 		and archer.hit_points == archer.get_max_hit_points() and archer.reaction_left == 0
-		and archer.movement_left == 6 - 1 - 1 and walk.units[2].reaction_left == 0,
+		and archer.movement_left == 4 - 1 - 1 and walk.units[2].reaction_left == 0,
 		"한 칸 걷고 회피하면 회피 칸에서 멈춤, 이동력은 걸은 1 + 회피 1: " + str(archer.cell) + " " + str(archer.movement_left))
 	# 넘기면 피해를 받고 걷기를 이어 간다.
 	prompts.clear()
 	var declined: Fixture = _reflex_fixture(false, prompts, [0, 1, 2, 3])
 	declined.units[0].cell = Vector2i(4, 4)
 	declined.units[2].cell = Vector2i(4, 6)
-	declined.actions.grid.blocked_cells.append(Vector2i(5, 4))
+	declined.actions.grid.blocked_cells.append(Vector2i(5, 5))
 	declined.actions.dice = _hit_dice(declined)
-	_check(await declined.actions.move_to(declined.units[0], Vector2i(5, 5)) and declined.units[0].cell == Vector2i(5, 5)
+	_check(await declined.actions.move_to(declined.units[0], Vector2i(5, 6)) and declined.units[0].cell == Vector2i(5, 6)
 		and declined.units[0].hit_points < 9 and declined.units[0].reaction_left == 1, "넘기면 피해를 받고 계속 걸음")
 	# 점프: 이륙 전 회피하면 점프가 취소된다. 보조 행동은 쓰고 점프의 이동력은 쓰지 않는다.
 	prompts.clear()
@@ -1213,7 +1241,7 @@ func _test_reflex_movement() -> void:
 	jump.actions.dice = _dice([rolled], ScriptedDice.attack_sides(jump.units[2]))
 	_check(await jump.actions.jump_to(jump.units[0], Vector2i(1, 4)), "기회 공격을 받는 점프")
 	_check(jump.units[0].cell == Vector2i(3, 5) and jump.units[0].bonus_action_left == 0
-		and jump.units[0].movement_left == 5 and jump.units[0].hit_points == 9 and not jump.actions.busy,
+		and jump.units[0].movement_left == 3 and jump.units[0].hit_points == 9 and not jump.actions.busy,
 		"회피하면 점프 취소, 보조 행동 소비, 이동력은 회피 1만: " + str(jump.units[0].cell) + " " + str(jump.units[0].movement_left))
 
 
@@ -1235,7 +1263,7 @@ func _test_reflex_oil() -> void:
 	await leave.actions.attack(leave.units[2], leave.units[0])
 	var archer: CombatUnit = leave.units[0]
 	_check(archer.cell == Vector2i(3, 4) and archer.fallen and archer.hit_points == archer.get_max_hit_points()
-		and archer.reaction_left == 0 and archer.movement_left == 5, "이탈 실패: 제자리에서 넘어지고 피해 없음, 반응·이동력 소비")
+		and archer.reaction_left == 0 and archer.movement_left == 3, "이탈 실패: 제자리에서 넘어지고 피해 없음, 반응·이동력 소비")
 	# 이탈에 성공하면 회피 칸으로 간다.
 	prompts.clear()
 	var pass_leave: Fixture = _reflex_fixture(Vector2i(3, 5), prompts)
@@ -1465,11 +1493,12 @@ func _test_unique_items() -> void:
 	warrior.weapon = wind
 	_check(warrior.get_attack_range() == 1, "사거리 가감 적용 후 하한 1 보장(base 1 + bonus -1 → 1).")
 	warrior.weapon = {}
-	_check(archer.get_movement() == 6 and not CombatActionRules.belongs_to(archer, "moving_shot"),
-		"아군 궁수 이동력 6. 무빙샷은 장착하기 전에는 없다.")
+	_check(archer.get_movement() == 4 and not CombatActionRules.belongs_to(archer, "moving_shot"),
+		"아군 궁수 이동력 4. 무빙샷은 장착하기 전에는 없다.")
 	# 기준 25번: 사선 위의 중간 적 유닛이 바람 활 곡사 기본 공격을 대신 맞지 않음.
 	var mid_enemy: CombatUnit = f.units[2]
 	mid_enemy.cell = Vector2i(5, 4)
+	target.cell = Vector2i(6, 4)
 	_check(not f.actions.can_target(archer, target, "attack")
 		and f.actions.cover_for_unit(archer, target).reason == "적에게 가려짐",
 		"직사 공격은 사선 위 중간 적에게 가려진다.")
@@ -1495,12 +1524,12 @@ func _test_unique_items() -> void:
 	_check(f.actions.can_target(archer, target, "attack")
 		and not f.actions.cover_for_unit(archer, target).blocked
 		and f.actions.grid.attack_preview(archer, target).mode == CombatChecks.RollMode.DISADVANTAGE,
-		"바람 활은 엄폐를 무시한다. 인접한 적에 따른 불리는 적용한다.")
-	_check(archer.get_attack_range() == 5 and CombatActionRules.aim_range(archer, "trick_arrow") == 6
-		and CombatActionRules.aim_range(archer, "firework_arrow") == 6, "기본 공격만 사거리가 5다.")
-	target.cell = Vector2i(9, 4)
-	_check(not f.actions.can_target(archer, target, "attack"), "6칸 떨어진 적을 바람 활로 고르지 못한다.")
+		"바람 활은 엄폐를 무시한다. 주변의 적에 따른 불리는 적용한다.")
+	_check(archer.get_attack_range() == 3 and CombatActionRules.aim_range(archer, "trick_arrow") == 4
+		and CombatActionRules.aim_range(archer, "firework_arrow") == 4, "바람 활은 기본 공격만 사거리가 4에서 3이 된다.")
 	target.cell = Vector2i(7, 4)
+	_check(not f.actions.can_target(archer, target, "attack"), "4칸 떨어진 적을 바람 활로 고르지 못한다.")
+	target.cell = Vector2i(6, 4)
 	archer.aegisal_left = 1
 	f.actions.dice = _dice([15, 15, 2, 4], [20, 20, 20, 20])
 	await f.actions.attack(archer, target)
@@ -1646,7 +1675,7 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 		and f1.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 종료: 2발 발사 · 2발 소모" in entry),
 		"명중·빗나감 각 발 결과와 종료 요약 로그를 남긴다.")
 
-	# 2) cap=4, aegisal=2, 인접 적 불리 매 발 적용 -> 2발 발사, 0발 잔여
+	# 2) cap=4, aegisal=2, 주변 적 불리 매 발 적용 -> 2발 발사, 0발 잔여
 	var f2: Fixture = _fixture()
 	var a2: CombatUnit = f2.units[0]
 	var adj: CombatUnit = f2.units[2]
@@ -1656,7 +1685,7 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 	a2.weapon = f2.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 4})
 	a2.aegisal_left = 2
 	_check(f2.actions.grid.attack_preview(a2, t2, "arrow_barrage").mode == CombatChecks.RollMode.DISADVANTAGE,
-		"인접 적이 있으면 애기살 퍼붓기에 원거리 불리가 붙는다.")
+		"주변에 적이 있으면 애기살 퍼붓기에 원거리 불리가 붙는다.")
 	f2.actions.dice = _dice([18, 4, 17, 10, 3, 7], [20, 20, 20, 20, 20, 20])
 	_check(await f2.actions.arrow_barrage(a2, t2)
 		and t2.hit_points == 41 and a2.aegisal_left == 0 and a2.arrow_barrage_left == 0,

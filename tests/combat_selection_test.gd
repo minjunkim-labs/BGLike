@@ -57,6 +57,9 @@ func _run() -> void:
 	_test_move_and_jump_preview_and_confirm()
 	_test_target_unit_and_shove_preview()
 	_test_aim_and_facing_commands()
+	_test_whistle_hover_and_lock()
+	_test_sweep_front_candidates()
+	_test_corner_blocked_notes()
 	_test_cover_blocking_and_hover()
 	_test_floor_loot_hover_priority()
 	_test_prop_preview_and_confirm()
@@ -163,7 +166,7 @@ func _test_aim_and_facing_commands() -> void:
 	var before_face: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
 	_check(before_face.movement_cells.is_empty() and not before_face.action_range_cells.is_empty()
 		and "휩쓸기" in before_face.target_note,
-		"휩쓸기 방향 선택 전에는 이동 칸을 걷어내고 인접 칸과 안내를 보인다")
+		"휩쓸기 방향 선택 전에는 이동 칸을 걷어내고 주변 칸과 안내를 보인다")
 	var face_cell: Vector2i = Vector2i(4, 4)
 	var face_first: CombatSelection.Command = f.selection.choose_facing(warrior, f.actions, face_cell)
 	_check(face_first.is_empty() and f.selection.preview_cell == face_cell, "휩쓸기 첫 좌클릭은 방향 미리보기")
@@ -198,6 +201,103 @@ func _test_aim_and_facing_commands() -> void:
 	var leaked_path: Array[Vector2i] = f.selection.preview_path
 	leaked_path.clear()
 	_check(not f.selection.preview_path.is_empty(), "preview_path getter는 내부 배열을 노출하지 않는다")
+
+
+## 효시는 누르기 전에도 마우스가 가리키는 쪽의 띠와 적 수를 보이고, 누르면 방향을 고정한다(대각 이동 문서 2장).
+func _test_whistle_hover_and_lock() -> void:
+	var f: Fixture = _fixture()
+	var archer: CombatUnit = f.units[1]
+	f.turns.select_unit(archer)
+	f.selection.choose_action(archer, f.actions, "whistle")
+	var idle: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
+	_check(idle.action_range_cells.is_empty() and idle.aim_line == Vector2i(-1, -1) and "방향만 정합니다" in idle.target_note,
+		"겨누기 전에는 띠와 선 없이 방향만 정한다는 안내를 보인다: " + idle.target_note)
+	# 궁수 (3, 6)에서 (9, 6)으로 겨누면 동쪽 세 줄이라 y 5~7, x 4~9의 18칸이다. (7, 6)의 적만 걸리고 (4, 4)의 적은 벗어난다.
+	var east: Vector2i = Vector2i(9, 6)
+	var east_band: Array[Vector2i] = []
+	for y: int in range(5, 8):
+		for x: int in range(4, 10):
+			east_band.append(Vector2i(x, y))
+	_check(f.selection.set_hover_cell(east, f.actions), "효시를 겨누는 중에는 빈 칸 호버도 갱신이 필요하다고 알린다")
+	var hover: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
+	_check(f.selection.preview_cell == Vector2i(-1, -1) and hover.aim_line == east and hover.action_range_cells == east_band,
+		"먼 칸에 올리기만 해도 겨눈 선과 띠를 보인다: %s" % str(hover.action_range_cells))
+	_check("띠 안의 적 1명" in hover.target_note and "방향만 정합니다" in hover.target_note
+		and hover.previewed_units == [f.units[3]], "호버 안내에 띠에 걸리는 적 수가 담긴다: " + hover.target_note)
+	# (4, 4)는 방향 (1, -2)다. 두 적 가운데 그 칸의 적만 걸린다.
+	f.selection.set_hover_cell(Vector2i(4, 4), f.actions)
+	hover = f.selection.build_preview(archer, f.actions, f.units)
+	_check(hover.aim_line == Vector2i(4, 4) and hover.previewed_units == [f.units[2]] and "띠 안의 적 1명" in hover.target_note,
+		"8방향이 아닌 각도로도 겨눈다: " + hover.target_note)
+	f.selection.set_hover_cell(Vector2i(0, 0), f.actions)
+	hover = f.selection.build_preview(archer, f.actions, f.units)
+	_check("띠 안의 적 0명" in hover.target_note and not hover.action_range_cells.is_empty(), "적이 없는 쪽은 0명으로 알린다: " + hover.target_note)
+	f.selection.set_hover_cell(archer.cell, f.actions)
+	hover = f.selection.build_preview(archer, f.actions, f.units)
+	_check(hover.aim_line == Vector2i(-1, -1) and hover.action_range_cells.is_empty(), "궁수 자신의 칸은 방향이 되지 않는다")
+	f.selection.set_hover_cell(east, f.actions)
+	_check(f.selection.choose_facing(archer, f.actions, east).is_empty() and f.selection.preview_cell == east, "첫 좌클릭은 방향만 고정한다")
+	_check(not f.selection.set_hover_cell(Vector2i(4, 4), f.actions), "고정한 뒤의 호버는 갱신을 부르지 않는다")
+	var locked: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
+	_check(locked.aim_line == east and locked.action_range_cells == east_band and locked.previewed_units == [f.units[3]],
+		"고정한 뒤에는 마우스를 옮겨도 방향이 그대로다")
+	var command: CombatSelection.Command = f.selection.choose_facing(archer, f.actions, east)
+	_check(command.kind == CombatSelection.Command.Kind.FACING and command.action == "whistle" and command.cell == east,
+		"같은 칸을 다시 누르면 FACING 명령을 돌려준다")
+
+
+## 휩쓸기의 정면 후보는 주변 8칸이고 대각선도 정면이 된다(대각 이동 문서 1-5).
+func _test_sweep_front_candidates() -> void:
+	var f: Fixture = _fixture()
+	var warrior: CombatUnit = f.units[0]
+	f.selection.choose_action(warrior, f.actions, "sweep")
+	var cells: Array[Vector2i] = f.selection.build_preview(warrior, f.actions, f.units).action_range_cells
+	var around: Array[Vector2i] = []
+	for y: int in range(3, 6):
+		for x: int in range(2, 5):
+			if Vector2i(x, y) != warrior.cell:
+				around.append(Vector2i(x, y))
+	_check(cells.size() == 8 and around.all(func(cell: Vector2i) -> bool: return cell in cells),
+		"휩쓸기 정면 후보는 주변 8칸: " + str(cells))
+	var front: Vector2i = Vector2i(4, 3)
+	_check(f.selection.choose_facing(warrior, f.actions, front).is_empty(), "대각선 정면의 첫 좌클릭은 미리보기")
+	var preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
+	# 북동 정면은 고리에서 좌우 2칸씩 이어 북서, 북, 북동, 동, 남동이다.
+	_check(preview.action_range_cells == [Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(4, 4), Vector2i(4, 5)]
+		and f.units[2] in preview.previewed_units, "대각선 정면의 반달 5칸: " + str(preview.action_range_cells))
+	var command: CombatSelection.Command = f.selection.choose_facing(warrior, f.actions, front)
+	_check(command.kind == CombatSelection.Command.Kind.FACING and command.action == "sweep" and command.cell == front,
+		"대각선 정면을 다시 누르면 FACING 명령을 돌려준다")
+	f.selection.choose_facing(warrior, f.actions, Vector2i(5, 4))
+	_check(f.selection.preview_cell == Vector2i(-1, -1), "휩쓸기는 주변이 아닌 칸을 정면으로 받지 않는다")
+
+
+## 두 옆 칸이 모두 벽인 대각선은 갈 수도 칠 수도 없고, 눌렀을 때 그 이유를 알린다(대각 이동 문서 1-7).
+func _test_corner_blocked_notes() -> void:
+	var f: Fixture = _fixture()
+	var warrior: CombatUnit = f.units[0]
+	var enemy: CombatUnit = f.units[2]
+	enemy.cell = Vector2i(9, 0)
+	var corner: Vector2i = Vector2i(4, 5)
+	warrior.movement_left = 1
+	f.actions.grid.blocked_cells = [Vector2i(4, 4)]
+	_check(not f.actions.grid.path_to(warrior, corner).is_empty(), "한쪽만 벽이면 대각선으로 지나간다")
+	f.actions.grid.blocked_cells.append(Vector2i(3, 5))
+	_check(f.selection.choose_move(warrior, f.actions, corner).is_empty() and f.selection.preview_path.is_empty(), "모서리에 막힌 대각선은 경로가 없다")
+	var preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
+	_check(preview.target_note == "벽 모서리가 막힘" and not preview.show_move_mode, "우클릭하면 막힌 이유를 알린다: " + preview.target_note)
+	f.selection.choose_move(warrior, f.actions, Vector2i(9, 9))
+	preview = f.selection.build_preview(warrior, f.actions, f.units)
+	_check("벽 모서리" not in preview.target_note, "그냥 먼 칸에는 모서리 안내를 하지 않는다: " + preview.target_note)
+	f.selection.reset()
+	enemy.cell = corner
+	f.selection.choose_unit(warrior, f.actions, enemy)
+	preview = f.selection.build_preview(warrior, f.actions, f.units)
+	_check(preview.attack_preview != null and not preview.attack_preview.in_range and preview.attack_preview.range_reason == "벽 모서리가 막힘",
+		"모서리에 막힌 대각선의 적은 공격 미리보기가 같은 이유를 담는다")
+	f.actions.grid.blocked_cells.erase(Vector2i(3, 5))
+	preview = f.selection.build_preview(warrior, f.actions, f.units)
+	_check(preview.attack_preview.in_range and preview.attack_preview.range_reason.is_empty(), "한쪽 벽이 없어지면 대각선의 적을 칠 수 있다")
 
 
 func _test_cover_blocking_and_hover() -> void:

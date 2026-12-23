@@ -119,13 +119,13 @@ func _test_unit_definitions() -> void:
 	_check(ally_warrior["art_id"] == "warrior"
 		and ally_warrior["attack_ability"] == CombatUnit.Ability.STRENGTH
 		and not ally_warrior["is_ranged"] and not ally_warrior["direct_fire"]
-		and ally_warrior["attack_range"] == 1 and ally_warrior["movement"] == 4
+		and ally_warrior["attack_range"] == 1 and ally_warrior["movement"] == 3
 		and ally_warrior["abilities"] == [20, 8, 6, 4, 8, 12],
 		"ALLY_WARRIOR 정의 필드 일치")
 	_check(ally_archer["art_id"] == "archer"
 		and ally_archer["attack_ability"] == CombatUnit.Ability.FINESSE
 		and ally_archer["is_ranged"] and ally_archer["direct_fire"]
-		and ally_archer["attack_range"] == 6 and ally_archer["movement"] == 6
+		and ally_archer["attack_range"] == 4 and ally_archer["movement"] == 4
 		and ally_archer["abilities"] == [6, 12, 20, 6, 4, 8],
 		"ALLY_ARCHER 정의 필드 일치")
 	_check(CombatUnitDefinitions.for_unit(CombatUnit.Kind.WARRIOR, false) == CombatUnitDefinitions.NOVICE_BARBARIAN
@@ -151,13 +151,13 @@ func _test_unit_definitions() -> void:
 		and unit_warrior.get_art_id() == "warrior"
 		and unit_warrior.get_attack_ability() == CombatUnit.Ability.STRENGTH
 		and not unit_warrior.is_ranged_attack() and unit_warrior.get_attack_range() == 1
-		and unit_warrior.get_movement() == 4 and not unit_warrior.can_drop_extra_reward(),
+		and unit_warrior.get_movement() == 3 and not unit_warrior.can_drop_extra_reward(),
 		"아군 전사 CombatUnit 조회가 정의와 일치")
 	_check(unit_archer.get_display_name() == "아군 궁수" and unit_archer.get_short_name() == "궁수"
 		and unit_archer.get_art_id() == "archer"
 		and unit_archer.get_attack_ability() == CombatUnit.Ability.FINESSE
-		and unit_archer.is_ranged_attack() and unit_archer.get_attack_range() == 6
-		and unit_archer.get_movement() == 6 and not unit_archer.can_drop_extra_reward(),
+		and unit_archer.is_ranged_attack() and unit_archer.get_attack_range() == 4
+		and unit_archer.get_movement() == 4 and not unit_archer.can_drop_extra_reward(),
 		"아군 궁수 CombatUnit 조회가 정의와 일치")
 	_check(unit_barbarian.get_display_name() == "풋내기 야만인" and unit_barbarian.get_art_id() == "novice_barbarian"
 		and unit_barbarian.get_attack_ability() == CombatUnit.Ability.STRENGTH
@@ -340,7 +340,7 @@ func _test_ability_modifier_units() -> void:
 		and warrior.get_ability_modifier(CombatUnit.Ability.AGILITY) == -1
 		and warrior.get_ability_modifier(CombatUnit.Ability.WILL) == 0, "장비의 능력치 가감을 합침")
 	_check(warrior.get_armor_class() == CombatChecks.standard_value(8) - 1 + 3, "AC에 민첩 가감과 방어 가산")
-	_check(warrior.get_movement() == 3, "최대 이동 가감 −1: 전사 4 → 3")
+	_check(warrior.get_movement() == 2, "최대 이동 가감 −1: 전사 3 → 2")
 	warrior.armor["stats"]["max_movement"] = -9
 	warrior.armor["stats"]["agility_modifier"] = -20
 	_check(warrior.get_movement() == 1, "최대 이동은 최소 1칸")
@@ -351,7 +351,7 @@ func _test_ability_modifier_units() -> void:
 	_check(warrior.get_initiative() == 7, "이니셔티브에 민첩 가감")
 	warrior.armor = {}
 	warrior.weapon = {}
-	_check(warrior.get_ability_modifier(CombatUnit.Ability.STRENGTH) == 0 and warrior.get_movement() == 4,
+	_check(warrior.get_ability_modifier(CombatUnit.Ability.STRENGTH) == 0 and warrior.get_movement() == 3,
 		"장비 없으면 가감 0")
 	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false, Vector2i.ONE)
 	_check(robot.get_ability_modifier(CombatUnit.Ability.STRENGTH) == 0, "몬스터는 장비가 없어 가감 0")
@@ -520,7 +520,7 @@ func _test_battle_rolls() -> void:
 		"회전회오리는 대상마다 민첩 내성: 전사 8은 실패해 피해 2+2, 궁수 눈 7 + 레벨 1 + 민첩 가감 2 = DC 10이면 피해 5의 절반 2")
 	_check(actions.replay_answers == [true] and warrior.reaction_left == 1, "내성굴림 피해에는 반응을 묻지 않음")
 	actions.replay_answers.clear()
-	for expected: String in ["고철로봇-3000 회전회오리: 인접 대상 2명 · DC 10",
+	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · DC 10",
 			"아군 전사 민첩 내성(일반): 민첩 d8 [8] +0 = 8 / DC 10 · 실패",
 			"아군 전사 피해: 힘 d12 [2] +2 = 4 · HP %d" % warrior.hit_points,
 			"아군 궁수 민첩 내성(일반): 민첩 d12 [7] +3 = 10 / DC 10 · 성공",
@@ -652,7 +652,7 @@ func _test_spin_preview() -> void:
 	var other: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 5))
 	var units: Array[CombatUnit] = [boss, warrior, archer, fallen, other]
 	_check(CombatActionRules.details(boss, "spin", units) == "\n".join([
-			"사거리: 인접 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 DC 10, 성공하면 피해 절반",
+			"사거리: 주변 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 DC 10, 성공하면 피해 절반",
 			"내성 성공률: 아군 전사 0.0% · 아군 궁수 25.0%"]),
 		"회전회오리 호버의 DC와 장비 없는 전사(민첩 d8) 0%, 궁수(민첩 d12) 25% " + CombatActionRules.details(boss, "spin", units))
 	_check(not CombatActionRules.details(boss, "spin").contains("내성 성공률"), "대상 목록이 없으면 성공률 줄 생략")
@@ -665,7 +665,7 @@ func _test_shove_pull_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 7))
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 7))
 	_check(CombatActionRules.details(robot, "pull") == "\n".join([
-			"사거리: 2~4칸", "내성: 대상의 힘 DC 10, 성공하면 버팀"]),
+			"사거리: 2~3칸", "내성: 대상의 힘 DC 10, 성공하면 버팀"]),
 		"만능팔 호버는 DC 10(힘 d12 표준값 7 + 공격 가산 3) " + CombatActionRules.details(robot, "pull"))
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "pull"), 0.55)
 		and CombatActionRules.save_chance(robot, archer, "pull") == 0.0,
@@ -710,47 +710,66 @@ func _test_preview_conditions() -> void:
 	grid.units = units
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(archer, target)
 	_check(preview.in_range and preview.mode == CombatChecks.RollMode.DISADVANTAGE
-		and is_equal_approx(preview.chance, 0.5625) and "옆에 적" in preview.reasons, "헥사 인접 적도 원거리 불리 (75% → 56.25%)")
+		and is_equal_approx(preview.chance, 0.5625) and "옆에 적" in preview.reasons, "주변의 적은 원거리 불리 (75% → 56.25%)")
 	nearby.cell = Vector2i(5, 5)
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.NORMAL, "사각 대각선의 헥사 거리2는 불리를 주지 않음")
+	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and "옆에 적" in preview.reasons, "대각선에 선 주변 적도 원거리 불리")
+	nearby.cell = Vector2i(5, 6)
+	preview = grid.attack_preview(archer, target)
+	_check(preview.mode == CombatChecks.RollMode.NORMAL, "체비쇼프 거리 2인 적은 불리를 주지 않음")
+	# 모서리 규칙: 두 옆 칸 중 하나만 막히면 주변이고, 벽과 물체로 둘 다 막히면 주변이 아니다.
+	nearby.cell = Vector2i(3, 5)
+	grid.blocked_cells = [Vector2i(3, 4)]
+	preview = grid.attack_preview(archer, target)
+	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE, "옆 칸 하나만 막힌 대각선 적은 원거리 불리")
+	grid.props = [CombatGrid.Prop.new(Vector2i(4, 5), "crate")]
+	preview = grid.attack_preview(archer, target)
+	_check(preview.in_range and preview.mode == CombatChecks.RollMode.NORMAL, "벽 모서리에 막힌 대각선 적은 불리를 주지 않음")
+	grid.blocked_cells = []
+	grid.props = []
 	nearby.cell = Vector2i(4, 5)
 	nearby.is_stunned = true
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.NORMAL, "기절한 인접 적은 불리를 주지 않음")
+	_check(preview.mode == CombatChecks.RollMode.NORMAL, "기절한 주변 적은 불리를 주지 않음")
 	nearby.is_stunned = false
 	nearby.hit_points = 0
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.NORMAL, "전투 불능인 인접 적도 제외")
+	_check(preview.mode == CombatChecks.RollMode.NORMAL, "전투 불능인 주변 적도 제외")
 	nearby.hit_points = 12
 	nearby.is_ally = true
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.NORMAL, "인접한 아군은 불리 아님")
+	_check(preview.mode == CombatChecks.RollMode.NORMAL, "주변의 아군은 불리 아님")
 	target.is_stunned = true
 	preview = grid.attack_preview(archer, target)
 	_check(preview.mode == CombatChecks.RollMode.ADVANTAGE and is_equal_approx(preview.chance, 0.9375), "기절 대상은 유리 (75% → 93.75%)")
 	nearby.is_ally = false
 	preview = grid.attack_preview(archer, target)
 	_check(preview.mode == CombatChecks.RollMode.NORMAL and is_equal_approx(preview.chance, 0.75)
-		and preview.reasons.size() == 2, "솜씨 d20 대 풋내기 궁수 AC6은 75%, 기절 대상과 인접 적 하나씩이면 상쇄")
+		and preview.reasons.size() == 2, "솜씨 d20 대 풋내기 궁수 AC6은 75%, 기절 대상과 주변 적 하나씩이면 상쇄")
 	archer.is_stunned = true
 	preview = grid.attack_preview(archer, target)
 	_check(preview.chance == 0.0 and not preview.blocked_reason.is_empty(), "기절한 공격자는 공격 불가")
 	archer.is_stunned = false
 	target.is_stunned = false
 	nearby.cell = Vector2i(0, 0)
-	target.cell = Vector2i(4, 10)
+	target.cell = Vector2i(4, 8)
 	preview = grid.attack_preview(archer, target)
-	_check(preview.in_range, "아군 궁수 사거리6 경계 포함(#528)")
-	target.cell = Vector2i(4, 11)
+	_check(preview.in_range, "아군 궁수 사거리 4 경계 포함")
+	target.cell = Vector2i(4, 9)
 	preview = grid.attack_preview(archer, target)
-	_check(not preview.in_range and preview.chance == 0.0, "아군 궁수 사거리7 밖이면0%")
+	_check(not preview.in_range and preview.chance == 0.0, "아군 궁수 사거리 밖(5칸)이면 0%")
 	archer.kind = CombatUnit.Kind.WARRIOR
 	target.cell = Vector2i(4, 5)
 	preview = grid.attack_preview(archer, target)
-	_check(preview.in_range and preview.mode == CombatChecks.RollMode.NORMAL, "근접은 헥사 인접1 가능, 옆 적 때문에 불리 없음")
+	_check(preview.in_range and preview.mode == CombatChecks.RollMode.NORMAL, "근접은 주변 1칸 가능, 옆 적 때문에 불리 없음")
 	target.cell = Vector2i(5, 5)
-	_check(not grid.attack_preview(archer, target).in_range, "근접은 헥사 거리2 공격 불가")
+	_check(grid.attack_preview(archer, target).in_range, "근접은 대각선 1칸도 공격 가능")
+	grid.blocked_cells = [Vector2i(5, 4), Vector2i(4, 5)]
+	preview = grid.attack_preview(archer, target)
+	_check(not preview.in_range and preview.range_reason == "벽 모서리가 막힘", "벽 모서리에 막힌 대각선은 근접 공격 불가, 이유 안내")
+	grid.blocked_cells = []
+	target.cell = Vector2i(6, 5)
+	_check(not grid.attack_preview(archer, target).in_range, "근접은 체비쇼프 거리 2 공격 불가")
 	target.cell = archer.cell
 	_check(not grid.attack_preview(archer, target).in_range, "같은 칸은 공격 사거리가 아님")
 	target.is_ally = true
@@ -1040,7 +1059,7 @@ func _test_damage_table() -> void:
 		and "\n명중: 솜씨 d20-1 " in override_details and override_details.ends_with("\n피해: 힘 d6+3 +2") and plain_details.ends_with("\n피해: 솜씨 d20-1 +2"),
 		"스킬이 피해 능력치를 따로 지정하면 호버의 명중 줄과 피해 줄이 각자 제 능력치를 보임 " + override_details)
 
-## 원거리 공격자는 인접 불리가 없게 세 칸 떨어뜨린다.
+## 원거리 공격자는 주변 적 불리가 없게 세 칸 떨어뜨린다.
 func _preview_percent(attacker: CombatUnit, target: CombatUnit) -> float:
 	var grid: CombatGrid = CombatGrid.new()
 	grid.units = [attacker, target]
@@ -1109,7 +1128,7 @@ func _test_scene_input() -> void:
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
 	_check("56.2% · 불리" in hud.preview_label.text and "옆에 적" in hud.preview_label.text,
-		"인접 적에 따른 불리 확률과 이유 표시")
+		"주변 적에 따른 불리 확률과 이유 표시")
 	hud.end_button.pressed.emit()
 	_check((battle.get("selection") as CombatSelection).preview_target == null and hud.unit_label.text == "아군 전사", "턴 종료 후 미리보기 해제")
 	await _click_unit(units[0])
@@ -1151,7 +1170,7 @@ func _test_scene_spin() -> void:
 	var damage: int = 1 + boss.get_damage_bonus()
 	var ready: bool = (boss.action_left == 1 and actions.grid.opponents_in_area(boss, 1).size() == 2
 		and damage_sides >= 1 and units[0].hit_points > damage and units[1].hit_points > damage)
-	_check(ready, "행동 1개·인접 아군2명, 실제 능력치·가산값에서 생존하는 통제 장면")
+	_check(ready, "행동 1개·주변 아군2명, 실제 능력치·가산값에서 생존하는 통제 장면")
 	if not ready:
 		battle.queue_free()
 		await process_frame

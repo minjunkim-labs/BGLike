@@ -67,6 +67,7 @@ func _run() -> void:
 	_check("이니셔티브" not in hud.message_label.text, "전투 시작 로그에 이니셔티브 계산식 없음")
 	_test_square_map()
 	_test_movement_overlay()
+	_test_reach_outline()
 	_test_floor_path_geometry()
 	_test_act_map_art()
 	_test_map_surroundings()
@@ -526,10 +527,12 @@ func _test_movement_overlay() -> void:
 		_check((overlay.position + center).is_equal_approx(map.map_to_surface(Vector2i(index, 0))),
 			"높이 있는 바닥 위에도 같은 좌표로 표시")
 	var reach_overlay: Polygon2D = map._overlays[2] as Polygon2D
-	var reach_edge: Line2D = reach_overlay.get_child(0) as Line2D if reach_overlay.get_child_count() == 1 else null
-	_check(is_zero_approx(reach_overlay.color.a) and reach_edge != null and reach_edge.closed
-		and is_equal_approx(reach_edge.width, 1.5) and reach_edge.default_color.r > reach_edge.default_color.b,
-		"이동 가능 영역 너머 기본 공격 도달 칸은 면 채움 없는 빨간 윤곽으로 표시")
+	_check(reach_overlay.has_meta("reach_outline") and is_zero_approx(reach_overlay.color.a) and reach_overlay.get_child_count() == 0
+		and (reach_overlay as CombatMap.ThreatCell).line_only and reach_overlay.color.r > reach_overlay.color.b,
+		"이동한 뒤 닿는 범위는 면 채움·꺾쇠 없는 주황 외곽선으로 표시")
+	# 북쪽은 맵 가장자리라 긋지 않고, 범위 밖 바닥과 닿는 동·남·서 세 변만 긋는다.
+	_check(_reach_edges(map) == [[Vector2i(2, 0), Vector2i.RIGHT], [Vector2i(2, 0), Vector2i.DOWN], [Vector2i(2, 0), Vector2i.LEFT]],
+		"외곽선은 맵 가장자리 변을 뺀 바깥 변: " + str(_reach_edges(map)))
 	# 이동 가능 칸이 없어도 기본 공격 도달 윤곽만 표시할 수 있다.
 	map.show_movement([], [Vector2i(2, 0)], [], Vector2i.ZERO)
 	_check(map._overlays.size() == 1, "이동 가능 칸 없이 기본 공격 도달 윤곽만 표시")
@@ -541,6 +544,47 @@ func _test_movement_overlay() -> void:
 		"선택한 동작 사거리 칸은 붉은 계열 면·윤곽·꼭짓점 꺾쇠로 표시")
 	map.show_movement([], [], [], Vector2i.ZERO)
 	_check(map._overlays.is_empty(), "이동 표시를 닫으면 면·윤곽·경로를 함께 제거")
+	map.free()
+
+
+## 맵이 그린 도달 외곽선의 변 [칸, 바깥 방향] 목록. 칸은 위에서 아래, 왼쪽에서 오른쪽 순서다.
+func _reach_edges(map: CombatMap) -> Array:
+	var edges: Array = []
+	for overlay: Node2D in map._overlays:
+		if overlay.has_meta("reach_outline"):
+			for side: int in range(CombatMap.THREAT_SIDES.size()):
+				if (overlay as CombatMap.ThreatCell).border & (1 << side):
+					edges.append([overlay.get_meta("cell"), CombatMap.THREAT_SIDES[side]])
+	edges.sort_custom(func(a: Array, b: Array) -> bool:
+		if a[0] != b[0]:
+			return a[0].y < b[0].y or (a[0].y == b[0].y and a[0].x < b[0].x)
+		return CombatMap.THREAT_SIDES.find(a[1]) < CombatMap.THREAT_SIDES.find(b[1]))
+	return edges
+
+
+## 도달 외곽선은 범위의 바깥 둘레 한 줄이다. 안쪽 칸·벽·낭떠러지 둘레와 맵 가장자리에는 긋지 않는다(대각 이동 문서 1-7).
+func _test_reach_outline() -> void:
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(6, 6)
+	grid.pits = [Vector2i(1, 1)]
+	grid.blocked_cells = [Vector2i(2, 2)]
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	# 왼쪽 위 4×4칸에서 낭떠러지와 벽을 뺀 근접 도달 범위. 왼쪽과 위쪽은 맵 가장자리다.
+	var region: Array[Vector2i] = []
+	for y: int in range(4):
+		for x: int in range(4):
+			if Vector2i(x, y) not in [Vector2i(1, 1), Vector2i(2, 2)]:
+				region.append(Vector2i(x, y))
+	map.show_movement([], region, [], Vector2i.ZERO)
+	var expected: Array = [[Vector2i(3, 0), Vector2i.RIGHT], [Vector2i(3, 1), Vector2i.RIGHT], [Vector2i(3, 2), Vector2i.RIGHT],
+		[Vector2i(0, 3), Vector2i.DOWN], [Vector2i(1, 3), Vector2i.DOWN], [Vector2i(2, 3), Vector2i.DOWN],
+		[Vector2i(3, 3), Vector2i.RIGHT], [Vector2i(3, 3), Vector2i.DOWN]]
+	_check(_reach_edges(map) == expected, "도달 외곽선은 오른쪽과 아래쪽 바깥 변 8개뿐: " + str(_reach_edges(map)))
+	_check(map._overlays.size() == 7, "바깥 변이 없는 안쪽 칸에는 노드를 만들지 않음: %d" % map._overlays.size())
+	map.show_movement([], [], [], Vector2i.ZERO)
+	_check(map._overlays.is_empty(), "범위가 비면 외곽선도 사라짐")
 	map.free()
 
 
@@ -590,7 +634,7 @@ func _test_opportunity_attack_warning() -> void:
 	test_map.show_movement([Vector2i(1, 0), Vector2i(2, 0)], [], [Vector2i(1, 0), Vector2i(2, 0)],
 		Vector2i.ZERO, [Vector2i.ZERO, Vector2i(2, 0)])
 	_check(test_map.opportunity_warning_cells() == [Vector2i.ZERO, Vector2i(2, 0)],
-		"경고 칸 목록이 이탈 칸과 도착 칸에 표시됨: " + str(test_map.opportunity_warning_cells()))
+		"경고 아이콘이 넘긴 경고 칸마다 표시됨: " + str(test_map.opportunity_warning_cells()))
 	test_map.show_movement([Vector2i(1, 0)], [], [], Vector2i.ZERO)
 	_check(test_map.opportunity_warning_cells().is_empty(), "show_movement 갱신 시 이전 경고 아이콘이 정리됨")
 	test_map.show_movement([], [], [], Vector2i.ZERO)
@@ -612,20 +656,28 @@ func _test_opportunity_attack_warning() -> void:
 	var reactors: Array[CombatUnit] = actions.move_reactors(ally, walk_path)
 	var depart_cells: Array[Vector2i] = actions.move_opportunity_cells(ally, walk_path)
 	_check(reactors == [enemy] and depart_cells == [Vector2i(4, 9)],
-		"인접 근접 적을 벗어나면 반응 적과 이탈 칸 반환 (원거리 적은 제외): " + str(reactors) + " " + str(depart_cells))
+		"근접 적의 주변 칸에서 걸음을 떼면 반응 적과 출발 칸 반환 (원거리 적은 제외): " + str(reactors) + " " + str(depart_cells))
 	_check(actions.opportunity_note(reactors) == "기회 공격 1명",
 		"기회 공격 안내 문구는 기존 점프 표기와 일관: " + actions.opportunity_note(reactors))
-	# 같은 적의 반응은 경로 중 한 번만 소모된다(다시 인접했다 벗어나도 중복 계산하지 않음).
+	# 같은 적의 반응은 경로 중 한 번만 소모된다(주변 칸에서 여러 번 걸어도 중복 계산하지 않음).
 	var loop_path: Array[Vector2i] = [Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9)]
 	_check(actions.move_reactors(ally, loop_path) == [enemy]
 		and actions.move_opportunity_cells(ally, loop_path) == [Vector2i(4, 9)],
 		"한 경로에서 같은 적의 반응이 소모되면 중복 계산하지 않음")
-	# 중간 칸을 지나며 인접했다 벗어나는 경로는 중간 이탈 칸을 기록한다.
+	# 도착 칸이 여전히 그 적의 주변이어도 걸음을 떼면 발동한다(대각 이동 문서 1-2).
+	var around_path: Array[Vector2i] = [Vector2i(3, 9)]
+	_check(CombatGrid.distance(around_path[0], enemy.cell) == 1 and actions.move_reactors(ally, around_path) == [enemy]
+		and actions.move_opportunity_cells(ally, around_path) == [Vector2i(4, 9)],
+		"적 둘레를 돌아 주변 칸에 남는 걸음도 기회 공격을 부름")
+	# 주변이 아닌 칸에서 들어오는 걸음은 발동하지 않고, 들어온 주변 칸 (3, 9)에서 다음 걸음을 뗄 때 발동한다.
 	ally.cell = Vector2i(2, 9)
 	var pass_path: Array[Vector2i] = [Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9)]
 	_check(actions.move_reactors(ally, pass_path) == [enemy]
-		and actions.move_opportunity_cells(ally, pass_path) == [Vector2i(4, 9)],
-		"경로 중간 이탈 칸을 정확히 계산")
+		and actions.move_opportunity_cells(ally, pass_path) == [Vector2i(3, 9)],
+		"경로 중간에 주변 칸에서 떼는 첫 걸음의 출발 칸을 정확히 계산")
+	var enter_path: Array[Vector2i] = [Vector2i(3, 9)]
+	_check(actions.move_reactors(ally, enter_path).is_empty() and actions.move_opportunity_cells(ally, enter_path).is_empty(),
+		"주변 칸으로 들어오기만 하는 걸음은 기회 공격을 부르지 않음")
 	# 괴력의 사내(전사)가 반응하면 이동 정지 안내를 함께 표시한다.
 	_check(actions.opportunity_note([ally]) == "기회 공격 1명 · 이동 정지",
 		"이동 정지 패시브 보유 반응자는 안내에 이동 정지 포함: " + actions.opportunity_note([ally]))
@@ -657,7 +709,7 @@ func _test_opportunity_attack_warning() -> void:
 	selection.choose_move(ally, actions, Vector2i(2, 9))
 	battle.call("_update_turn_ui")
 	_check(map.opportunity_warning_cells() == [Vector2i(4, 9)],
-		"걷기 미리보기에서 실제 기회 공격이 발생하는 이탈 칸에만 경고 아이콘 표시: " + str(map.opportunity_warning_cells()))
+		"걷기 미리보기에서 실제 기회 공격이 발생하는 출발 칸에만 경고 아이콘 표시: " + str(map.opportunity_warning_cells()))
 	_check(hud.preview_label.visible and "기회 공격 1명" in hud.preview_label.text,
 		"걷기 미리보기 우측 안내에 기회 공격 N명 표시: " + hud.preview_label.text)
 	# 면제 상태면 아이콘과 문구 모두 표시하지 않는다.
@@ -1441,7 +1493,7 @@ func _test_warrior() -> void:
 	var titles: Array = hud.get("_titles")
 	_check(hud.unit_label.text == "아군 전사" and "HP 11 / 11" in hud.vitals_label.text
 		and "AC 6" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
-		and "이동 4/4" in hud.resource_label.get_parsed_text(),
+		and "이동 3/3" in hud.resource_label.get_parsed_text(),
 		"현재 유닛 정보: HP·AC(민첩 d8 표준값 5 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
@@ -1458,7 +1510,7 @@ func _test_warrior() -> void:
 	_check(not buttons.has("mark") and not buttons.has("shock"), "옛 궁수 스킬 버튼 없음(#528)")
 	_check(not (buttons["second_wind"] as Button).visible, "아군 전사는 몬스터 전용 숨 고르기 숨김")
 	_check(not hud.is_stats_expanded() and hud.stats_toggle_button.text == "능력치 ▾"
-		and hud.unit_portrait.texture != null and "4/4" in hud.vitals_label.get_parsed_text(),
+		and hud.unit_portrait.texture != null and "3/3" in hud.vitals_label.get_parsed_text(),
 		"#910: 유닛 카드는 기본 접힘(초상·이름·HP·AC·이동·능력치 ▾)")
 	_check(hud.run_track_label.text == "1막 ●-○-◇ · R1"
 		and CombatTurnHud.format_run_track(2, 2) == "2막 ●-●-◇"
@@ -1808,7 +1860,7 @@ func _test_archer_moving_shot_input() -> void:
 		and not (dots["moving_shot"] as Label).visible and (passives["moving_shot"] as Button).disabled,
 		"궁수 패시브 칸의 무빙샷은 도약할 수 없는 동안 꺼짐")
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
-	# 활 후려치기를 고르고 인접한 적을 처음 누르면, 필드 미리보기가 힘 d6 근접 판정(원거리 불리 없음)을 보인다.
+	# 활 후려치기를 고르고 주변의 적을 처음 누르면, 필드 미리보기가 힘 d6 근접 판정(원거리 불리 없음)을 보인다.
 	target.cell = Vector2i(4, 5)
 	battle.call("_update_turn_ui")
 	await process_frame
@@ -1830,7 +1882,8 @@ func _test_archer_moving_shot_input() -> void:
 	_check(archer.action_left == 0 and archer.moving_shot_ready and selection.selected_action == "moving_shot",
 		"공격 뒤 선택이 무빙샷으로 바뀜")
 	var cells: Array[Vector2i] = battle.get("movement_cells")
-	_check(cells.size() == 4 and Vector2i(5, 4) in cells and Vector2i(4, 3) in cells, "도약할 인접 빈 칸을 표시: " + str(cells))
+	_check(cells.size() == 8 and CombatGrid.surrounding_cells(archer.cell).all(func(cell: Vector2i) -> bool: return cell in cells),
+		"도약할 주변 빈 칸 8개를 표시: " + str(cells))
 	_check((dots["moving_shot"] as Label).visible and not (passives["moving_shot"] as Button).disabled,
 		"도약할 수 있는 동안 무빙샷 켜짐 점")
 	(buttons["aegisal"] as Button).pressed.emit()
@@ -2511,7 +2564,7 @@ func _test_high_ground_guidance() -> void:
 	battle.call("preview_enemy", units[2])
 	_check(" · 유리\n" in hud.preview_label.text and "기절한 대상" in hud.preview_label.text
 		and "고지대" in hud.preview_label.text and "옆에 적" in hud.preview_label.text,
-		"고지대·기절 유리 둘이 인접 불리 하나보다 많아 실제 HUD에서 유리와 세 원인을 표시")
+		"고지대·기절 유리 둘이 주변 적 불리 하나보다 많아 실제 HUD에서 유리와 세 원인을 표시")
 	units[3].is_stunned = true
 	battle.call("preview_enemy", units[2])
 	_check(" · 유리\n" in hud.preview_label.text and "상쇄" not in hud.preview_label.text,
@@ -2551,7 +2604,7 @@ func _test_guidance() -> void:
 	var buttons: Dictionary = hud.get("_actions")
 	_check(not hud.has_node("ActionHelp") and not hud.has_node("InputHint"),
 		"좌측 고정 설명과 우측 조작 안내 제거")
-	_check("인접한 적을 기본 공격합니다." in hud.action_tooltip_text("attack")
+	_check("주변의 적을 기본 공격합니다." in hud.action_tooltip_text("attack")
 		and "지금 사용 불가" in hud.action_tooltip_text("attack"),
 		"공격 버튼 호버에 효과와 사용 불가 이유 유지")
 	_check("아군은 판정 없이 밀려납니다" in hud.action_tooltip_text("shove"),
@@ -2574,7 +2627,7 @@ func _test_guidance() -> void:
 			and icon_button.icon == CombatActionRules.icon_of(action)
 			and icon_button.accessibility_name == CombatActionRules.NAMES[action],
 			"스킬 버튼은 이름 대신 아이콘 표시: " + action)
-	_check("사거리: 인접 1칸\n명중: 힘 d20 +0 대 AC\n피해: 힘 d20" in hud.action_tooltip_text("attack"),
+	_check("사거리: 주변 1칸\n명중: 힘 d20 +0 대 AC\n피해: 힘 d20" in hud.action_tooltip_text("attack"),
 		"전사 공격 호버에 사거리·힘 d20 피해·명중굴림 표시")
 	units[0].weapon = {"stats": {"attack_bonus": 1, "damage_bonus": 2}}
 	battle.call("_update_turn_ui")
@@ -2711,10 +2764,10 @@ func _test_guidance() -> void:
 				_check(removed not in hud.action_tooltip_text(action), "호버에서 안내 제거: %s / %s" % [action, removed])
 			_check(unit.hit_points == hp and [unit.action_left, unit.bonus_action_left, unit.shield_points] == uses,
 				"호버는 동작 실행·자원 소비 없음: " + action)
-	_check("사거리: 인접 1칸\n명중: 힘 d6 +0 대 AC\n피해: 힘 d6" in hud.action_tooltip_text("bow_bash")
-		and "사거리: 1~6칸\n명중: 솜씨 d20 +0 대 AC\n피해: 솜씨 d20" in hud.action_tooltip_text("attack")
+	_check("사거리: 주변 1칸\n명중: 힘 d6 +0 대 AC\n피해: 힘 d6" in hud.action_tooltip_text("bow_bash")
+		and "사거리: 1~4칸\n명중: 솜씨 d20 +0 대 AC\n피해: 솜씨 d20" in hud.action_tooltip_text("attack")
 		and "내성: 대상의 힘 DC 4, 성공하면 버팀" in hud.action_tooltip_text("shove"),
-		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~6, 밀치기 호버에 대상의 힘 내성과 DC 표시")
+		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~4, 밀치기 호버에 대상의 힘 내성과 DC 표시")
 	await _test_focus_tooltips(buttons)
 	await _test_tooltip_column(buttons)
 	# 비활성 버튼은 비용 소진·횟수 소진·효과 없음의 이유를 호버에 유지한다.
@@ -3166,7 +3219,7 @@ func _test_mouse_controls_and_inspection() -> void:
 	_check(units[0].cell == Vector2i(4, 4) and ((battle.get("selection") as CombatSelection).preview_path as Array).is_empty(),
 		"빈 칸 좌클릭은 이동을 준비하거나 실행하지 않음")
 	await _click(point, MOUSE_BUTTON_RIGHT)
-	_check((battle.get("selection") as CombatSelection).preview_cell == destination and units[0].movement_left == 4
+	_check((battle.get("selection") as CombatSelection).preview_cell == destination and units[0].movement_left == 3
 		and not (battle.get("movement_cells") as Array).is_empty(), "첫 우클릭만으로 이동 범위·경로 표시")
 	var other: Vector2i = Vector2i(4, 3)
 	var other_point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(other)
@@ -3174,11 +3227,11 @@ func _test_mouse_controls_and_inspection() -> void:
 	_check((battle.get("selection") as CombatSelection).preview_cell == other and units[0].cell == Vector2i(4, 4),
 		"다른 칸 우클릭은 이동하지 않고 목적지 변경")
 	await _click(other_point)
-	_check(units[0].movement_left == 4 and ((battle.get("selection") as CombatSelection).preview_path as Array).is_empty(),
+	_check(units[0].movement_left == 3 and ((battle.get("selection") as CombatSelection).preview_path as Array).is_empty(),
 		"이동 미리보기의 좌클릭은 이동 확정으로 처리하지 않음")
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	await _click(point, MOUSE_BUTTON_RIGHT)
-	_check(units[0].cell == destination and units[0].movement_left == 3 and units[0].action_left == 1,
+	_check(units[0].cell == destination and units[0].movement_left == 2 and units[0].action_left == 1,
 		"같은 칸 두 번째 우클릭은 이동력만 소비")
 	units[0].cell = Vector2i(4, 4)
 	battle.call("_update_turn_ui")
@@ -3215,7 +3268,7 @@ func _test_mouse_controls_and_inspection() -> void:
 	await _click((portraits[units[1]] as Button).get_global_rect().get_center())
 	_check(turns.current_unit == units[1] and units[0].action_left == 0
 		and (hud.get("_ability_slots")[0] as CombatTurnHud.AbilitySlot).die_label.get_parsed_text() == "힘 d6"
-		and "사거리 6칸" in hud.resource_label.get_parsed_text(),
+		and "사거리 4칸" in hud.resource_label.get_parsed_text(),
 		"조작 가능한 아군 초상은 정보와 조작 전환, 기존 자원 유지")
 	turns.select_unit(units[0])
 	turns.end_turn()
@@ -3282,8 +3335,13 @@ func _test_ally_range_and_action_display() -> void:
 	_check(selection.is_default_mode()
 		and (battle.get("attack_reach_cells") as Array) == actions.attack_reach_cells(warrior)
 		and not (battle.get("attack_reach_cells") as Array).is_empty()
-		and map._overlays.size() == move_cells.size() + (battle.get("attack_reach_cells") as Array).size(),
-		"#976 기본 공격 칸 호버 시 파랑 이동 칸과 주황 기본 공격 도달 윤곽을 함께 표시")
+		and map._overlays.filter(func(overlay: Node2D) -> bool: return not overlay.has_meta("reach_outline")).size() == move_cells.size(),
+		"#976 기본 공격 칸 호버 시 파랑 이동 칸과 주황 기본 공격 도달 외곽선을 함께 표시")
+	var hovered: Array = battle.get("attack_reach_cells")
+	var edges: Array = _reach_edges(map)
+	_check(not edges.is_empty() and edges.all(func(edge: Array) -> bool:
+		return edge[0] in hovered and actions.grid.is_inside(edge[0] + edge[1]) and edge[0] + edge[1] not in hovered),
+		"도달 외곽선은 범위 안 칸과 범위 밖 맵 칸 사이의 변에만 그림: " + str(edges))
 	(dock["attack"] as Button).mouse_exited.emit()
 	(dock["cross_slash"] as Button).mouse_entered.emit()
 	_check((battle.get("attack_reach_cells") as Array) == actions.attack_reach_cells(warrior, "cross_slash"),
@@ -3501,7 +3559,8 @@ func _test_threat_range_input() -> void:
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
-	units[2].cell = Vector2i(4, 2)
+	# 야만인은 이동력 6 + 근접 1이라 7칸까지 닿는다. 맵 맨 아랫줄이 남도록 (4, 1)에 둔다. 궁수는 맵 전체에 닿는다.
+	units[2].cell = Vector2i(4, 1)
 	units[3].cell = Vector2i(8, 2)
 	turns.select_unit(units[0])
 	battle.call("_update_turn_ui")
@@ -3572,7 +3631,8 @@ func _test_threat_skipped_while_busy() -> void:
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
-	units[2].cell = Vector2i(4, 2)
+	# 야만인은 이동력 6 + 근접 1이라 7칸까지 닿는다. 맵 맨 아랫줄이 남도록 (4, 1)에 둔다. 궁수는 맵 전체에 닿는다.
+	units[2].cell = Vector2i(4, 1)
 	units[3].cell = Vector2i(8, 2)
 	turns.select_unit(units[0])
 	battle.call("_update_turn_ui")
@@ -3619,7 +3679,7 @@ func _test_group_keyboard() -> void:
 	_check(is_equal_approx(ended.r, ended.g) and is_equal_approx(ended.g, ended.b), "턴 종료한 초상은 회색")
 	await _tab()
 	_check(turns.current_unit == units[0] and not turns.is_turn_finished(units[0])
-		and units[0].movement_left == 2 and units[0].action_left == 0,
+		and units[0].movement_left == 1 and units[0].action_left == 0,
 		"Tab은 종료한 아군도 포함하며 자원 회복 없이 종료를 해제")
 	var selected: StyleBox = (portraits[units[0]] as Button).get_theme_stylebox("normal")
 	var grouped: StyleBox = (portraits[units[1]] as Button).get_theme_stylebox("normal")
@@ -3676,7 +3736,7 @@ func _test_joined_group_hud() -> void:
 		and not warrior.get_global_rect().intersects(archer.get_global_rect()),
 		"1초 미만에 경계 초상이 묶음 뒤로 이동하고 겹침 없이 종료")
 	await _tab()
-	_check(turns.current_unit == units[0] and units[0].movement_left == 4
+	_check(turns.current_unit == units[0] and units[0].movement_left == 3
 		and units[0].action_left == 1 and pending != null and not pending.visible,
 		"Tab 첫 조작에서 턴을 시작하고 모래시계 제거")
 	units[0].spend_resource(CombatUnit.TurnResource.ACTION)
@@ -3727,7 +3787,7 @@ func _test_incapacitated_portrait_join() -> void:
 	_check(root.gui_get_hovered_control() == archer, "묶음 사이를 지나는 초상의 표시 영역이 포인터 입력을 받음")
 	await _click(point)
 	_check(turns.current_unit == units[1] and turns.is_turn_started(units[1])
-		and units[0].movement_left == 2 and units[0].action_left == 0,
+		and units[0].movement_left == 1 and units[0].action_left == 0,
 		"합류 이동 중 초상을 선택해도 첫 턴만 시작하고 동료 자원을 회복하지 않음")
 	if tween != null and tween.is_valid():
 		tween.custom_step(0.2)
@@ -4044,7 +4104,7 @@ func _test_order_bar_input() -> void:
 		"턴 순서 바의 빈 영역 우클릭은 이동 미리보기·확정으로 통과")
 	var portraits: Dictionary = hud.get("_portraits")
 	await _click((portraits[units[1]] as Button).get_global_rect().get_center())
-	_check(turns.current_unit == units[1] and units[0].movement_left == 3,
+	_check(turns.current_unit == units[1] and units[0].movement_left == 2,
 		"빈 영역을 통과시켜도 자식 초상 클릭은 조작 전환만 수행")
 	destination = Vector2i(1, 0)
 	point = Vector2(80, 140)
@@ -4475,9 +4535,11 @@ func _test_action_tooltip_lazy() -> void:
 	var attack: Button = buttons["attack"] as Button
 	_check(attack.visible and attack.tooltip_text == CombatActionRules.NAMES["attack"],
 		"갱신 직후 스킬 버튼 설명은 이름만 두고 본문을 만들지 않음: " + attack.tooltip_text)
-	var expected: String = CombatActionRules.NAMES["attack"] + "\n" + hud.action_details(actions, units[0], "attack")
+	# 고른 동작이 없을 때는 호버가 맵에 외곽선을 그리므로 그 뜻을 끝에 덧붙인다(대각 이동 문서 1-7).
+	var expected: String = (CombatActionRules.NAMES["attack"] + "\n" + hud.action_details(actions, units[0], "attack")
+		+ "\n맵의 주황 선은 이동한 뒤에 닿는 거리입니다.")
 	_check(hud.action_tooltip_text("attack") == expected and attack.tooltip_text == expected,
-		"action_tooltip_text는 이름 + action_details를 만들어 둠: " + hud.action_tooltip_text("attack"))
+		"action_tooltip_text는 이름 + action_details + 외곽선 안내를 만들어 둠: " + hud.action_tooltip_text("attack"))
 	_check(hud.action_tooltip_text("attack") == expected and (buttons["shove"] as Button).tooltip_text == CombatActionRules.NAMES["shove"],
 		"한 번 만든 설명은 그대로 쓰고 읽지 않은 버튼은 만들지 않음")
 	await _hover(attack)
@@ -5554,7 +5616,7 @@ func _test_action_animations() -> void:
 	var finished: Array[bool] = [false]
 	_animated_move(units[0], Vector2i(4, 2), finished)
 	_check(actions.busy and units[0].is_moving and units[0].cell == Vector2i(4, 4)
-		and units[0].movement_left == 4, "이동 연출 시작은 입력 잠금, 논리 칸·이동력 유지")
+		and units[0].movement_left == 3, "이동 연출 시작은 입력 잠금, 논리 칸·이동력 유지")
 	hud.end_button.pressed.emit()
 	hud.unit_selected.emit(units[1])
 	hud.restart_button.pressed.emit()
@@ -5569,7 +5631,7 @@ func _test_action_animations() -> void:
 		"이동 중 UI 갱신은 실제 중간 위치를 되돌리지 않음")
 	while not finished[0]:
 		await process_frame
-	_check(units[0].cell == Vector2i(4, 2) and units[0].movement_left == 2
+	_check(units[0].cell == Vector2i(4, 2) and units[0].movement_left == 1
 		and units[0].position == (battle.get_node("Map") as TileMapLayer).map_to_local(units[0].cell)
 		and not units[0].is_moving and units[0].body_offset_y == 0.0 and not actions.busy,
 		"두 사각 칸 이동은 도착 후 자원 갱신과 몸통·입력 복구")
@@ -5727,7 +5789,7 @@ func _test_rock_preview_guidance() -> void:
 	_reset_units()
 
 
-## 휩쓸기(#426): 인접한 칸을 좌클릭하면 영향 칸과 대상별 명중률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
+## 휩쓸기(#426): 주변 칸을 좌클릭하면 영향 칸과 대상별 명중률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_sweep_input() -> void:
 	_reset_units()
 	actions.grid.props.clear()
@@ -5741,18 +5803,18 @@ func _test_sweep_input() -> void:
 	battle.call("_update_turn_ui")
 	battle.call("_on_action_selected", "sweep")
 	var overlays: Array = map.get("_overlays")
-	_check(selection.selected_action == "sweep" and "정면으로 삼을 인접한 칸" in hud.preview_label.text
-		and overlays.size() == 4, "휩쓸기를 고르면 안내와 고를 수 있는 인접 칸을 보임")
+	_check(selection.selected_action == "sweep" and "정면으로 삼을 주변 칸" in hud.preview_label.text
+		and overlays.size() == 8, "휩쓸기를 고르면 안내와 고를 수 있는 주변 8칸을 보임")
 	_check(overlays.all(func(overlay: Polygon2D) -> bool: return overlay.color == (overlays[0] as Polygon2D).color),
-		"고를 수 있는 인접 칸은 기본 공격 대상과 관계없이 같은 색")
+		"고를 수 있는 주변 칸은 기본 공격 대상과 관계없이 같은 색")
 	await _click(units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y))
 	_check(selection.preview_cell == units[2].cell and units[2].is_previewed and units[3].is_previewed
 		and actor.action_left == 1, "적 칸을 눌러도 그 칸을 정면으로 미리보기")
-	# 전사 자신의 스프라이트가 인접 칸 바닥에 걸쳐도 마름모 칸 위치로 그 칸을 고른다(#735).
+	# 전사 자신의 스프라이트가 주변 칸 바닥에 걸쳐도 마름모 칸 위치로 그 칸을 고른다(#735).
 	var covered_cell: Vector2i = actor.cell - Vector2i(1, 0)
 	var covered: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(covered_cell)
 	await _click(covered)
-	_check(selection.preview_cell == covered_cell, "자기 스프라이트가 걸친 인접 칸도 마름모 클릭으로 정면 미리보기")
+	_check(selection.preview_cell == covered_cell, "자기 스프라이트가 걸친 주변 칸도 마름모 클릭으로 정면 미리보기")
 	# 빈 칸 (4, 5)를 정면으로 두면 왼쪽 옆 (5, 4)의 적만 맞고 앞오른쪽 (3, 5)의 아군은 맞지 않는다.
 	var facing: Vector2i = Vector2i(4, 5)
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(facing)
@@ -5793,7 +5855,7 @@ func _test_sweep_input() -> void:
 	_reset_units()
 
 
-## 효시(#500): 인접한 칸을 좌클릭해 방향을 고르면 띠와 대상별 의지 내성 성공률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
+## 효시(#500): 아무 칸이나 좌클릭해 방향을 고르면 겨눈 선과 띠, 대상별 의지 내성 성공률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_whistle_input() -> void:
 	_reset_units()
 	actions.grid.props.clear()
@@ -5811,19 +5873,34 @@ func _test_whistle_input() -> void:
 		and "산만함 2턴" in hud.action_tooltip_text("whistle")
 		and "산만함: 내성굴림과 명중굴림이 불리해집니다." in hud.action_tooltip_text("whistle"),
 		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))
+	await _hover_point(Vector2(-4000, -4000))
 	battle.call("_on_action_selected", "whistle")
 	var overlays: Array = map.get("_overlays")
-	_check(selection.selected_action == "whistle" and "방향으로 삼을 인접한 칸" in hud.preview_label.text and overlays.size() == 4,
-		"효시를 고르면 안내와 고를 수 있는 인접 칸을 보임: " + hud.preview_label.text)
+	_check(selection.selected_action == "whistle" and "누른 칸은 방향만 정합니다" in hud.preview_label.text and overlays.is_empty(),
+		"효시를 고르면 안내만 보이고 아무 칸이나 되므로 칸을 표시하지 않음: " + hud.preview_label.text)
+	# 누르기 전에도 마우스가 올라간 먼 칸 쪽으로 겨눈 선과 띠, 적 수를 보인다. 동쪽 세 줄에는 (6, 4)의 적만 있다.
+	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(7, 4)))
+	_check(selection.preview_cell == Vector2i(-1, -1) and "띠 안의 적 1명" in hud.preview_label.text and map.has_node("AimLine")
+		and overlays.size() == actions.grid.band_cells(actor.cell, Vector2i(7, 4)).size() + 1,
+		"마우스만 올려도 겨눈 선과 띠, 적 수를 표시: " + hud.preview_label.text)
 	var facing: Vector2i = Vector2i(5, 4)
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(facing)
 	await _click(point)
 	overlays = map.get("_overlays")
 	var chance: String = CombatActionRules.save_chance_text(actor, units[2], "whistle")
 	_check(selection.preview_cell == facing and chance in hud.preview_label.text and "의지 내성 성공률" in hud.preview_label.text
-		and overlays.size() == actions.grid.band_cells(actor.cell, facing).size() and units[2].is_previewed
+		and overlays.size() == actions.grid.band_cells(actor.cell, facing).size() + 1 and units[2].is_previewed
 		and not units[0].is_previewed and not units[3].is_previewed and actor.action_left == 1,
 		"첫 좌클릭은 띠와 대상별 의지 내성 성공률 미리보기: " + hud.preview_label.text)
+	var aim_line: Line2D = map.get_node_or_null("AimLine") as Line2D
+	var toward: Vector2 = map.map_to_local(facing) - map.map_to_local(actor.cell)
+	_check(aim_line != null and aim_line in overlays and aim_line.points.size() >= 2
+		and (aim_line.points[-1] - aim_line.points[0]).normalized().is_equal_approx(toward.normalized()),
+		"고정한 방향으로 겨눈 선을 그림")
+	var aim_line_points: PackedVector2Array = aim_line.points if aim_line != null else PackedVector2Array()
+	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(4, 2)))
+	_check(selection.preview_cell == facing and chance in hud.preview_label.text and map.has_node("AimLine")
+		and (map.get_node("AimLine") as Line2D).points == aim_line_points, "고정한 뒤에는 마우스를 옮겨도 겨눈 선이 그대로임")
 	var saved_dice: CombatDice = actions.dice
 	actions.dice = ScriptedDice.new([2], [units[2].get_ability_sides(CombatUnit.Ability.WILL)])
 	await _click(point)
@@ -5832,14 +5909,17 @@ func _test_whistle_input() -> void:
 	hud.show_unit(units[2])
 	_check("산만함 2턴" in hud.status_text(), "유닛 패널 상태 줄에 산만함 2턴: " + hud.status_text())
 	actions.dice = saved_dice
-	# 인접하지 않은 칸을 누르면 미리보기만 지운다. 적이 없는 방향도 안내와 함께 고를 수 있다.
+	# 먼 칸도 방향이 된다. 궁수 자신의 칸을 누르면 미리보기만 지운다. 적이 없는 방향도 안내와 함께 고를 수 있다.
 	actor.action_left = 1
 	actor.whistle_left = 1
 	units[2].distracted_turns = 0
 	units[2].distracted_source = null
 	battle.call("_on_action_selected", "whistle")
 	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(7, 4)))
-	_check(selection.preview_cell == Vector2i(-1, -1) and actor.action_left == 1, "인접하지 않은 칸은 방향이 될 수 없음")
+	_check(selection.preview_cell == Vector2i(7, 4) and chance in hud.preview_label.text and actor.action_left == 1,
+		"주변이 아닌 먼 칸도 방향이 됨: " + hud.preview_label.text)
+	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(actor.cell))
+	_check(selection.preview_cell == Vector2i(-1, -1) and actor.action_left == 1, "궁수 자신의 칸은 방향이 될 수 없음")
 	units[2].cell = Vector2i(8, 8)
 	units[0].cell = Vector2i(0, 0)
 	battle.call("_update_turn_ui")

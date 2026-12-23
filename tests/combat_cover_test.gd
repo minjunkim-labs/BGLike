@@ -458,12 +458,11 @@ func _test_all_nine_stages_opening_cover() -> void:
 						break
 			if clear_any:
 				break
-		# #846은 이동력을 6으로 줄이고 스테이지 배치는 보존한다. 1막 3스테이지의 첫 턴 엄폐를 기록한다.
+		_check(not in_range_any or clear_any,
+			"스테이지 %s: 1턴 이동 범위 안 사거리 내 적이 엄폐로 전원 차단되지 않음" % path.get_file())
+		# 1막 3스테이지는 4방향·이동력 6에서 첫 턴 사선이 모두 막혔다. 대각 이동 4칸과 사거리 4칸이면 바위를 비켜 쏠 자리가 있다.
 		if path.get_file() == "act1_stage3.tres":
-			_check(in_range_any and not clear_any, "1막 3스테이지: 이동력 6에서 사거리 내 적이 첫 턴 엄폐로 차단됨")
-		else:
-			_check(not in_range_any or clear_any,
-				"스테이지 %s: 1턴 이동 범위 안 사거리 내 적이 엄폐로 전원 차단되지 않음" % path.get_file())
+			_check(in_range_any and clear_any, "1막 3스테이지: 이동력 4·사거리 4에서 바위를 비켜 첫 턴에 쏠 자리가 있음")
 		warrior.free()
 		archer.free()
 		enemy_root.free()

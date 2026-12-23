@@ -105,7 +105,7 @@ func _run() -> void:
 	_test_14_bracken_pull_chance()
 	await _test_15_bracken_per_combat_use()
 	await _test_19_bracken_stunned_incapacitated_and_allies()
-	await _test_20_bracken_manhattan_order_and_occupancy()
+	await _test_20_bracken_distance_order_and_occupancy()
 	await process_frame
 	for unit: CombatUnit in _created:
 		if is_instance_valid(unit):
@@ -725,36 +725,36 @@ func _test_11_bracken_grant_availability_and_preview() -> void:
 	_check(not CombatActionRules.belongs_to(warrior, "vine_pull"), "11번: 고사리 갑주 해제 시 덩굴 끌기 제거")
 	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
 
-	# 반경 2칸 안 비인접 적이 없음 (units[2]는 인접(5,4), units[3]은 거리 3(7,4))
+	# 거리 2인 적이 없음 (units[2]는 주변(5,4), units[3]은 거리 3(7,4))
 	_check(not f.actions.can_use(warrior, "vine_pull")
-		and f.actions.unavailable_reason(warrior, "vine_pull") == "반경 2칸 안에 끌려올 적이 없음",
-		"11번: 비인접 적 없으면 비활성 + 이유 문구")
+		and f.actions.unavailable_reason(warrior, "vine_pull") == "2칸 떨어진 곳에 끌려올 적이 없음",
+		"11번: 거리 2인 적이 없으면 비활성 + 이유 문구")
 
-	# 비인접 적을 거리 2(6,4)에 배치하되 전사 인접 4칸을 모두 막음
+	# 적을 거리 2(6,4)에 배치하되 전사 주변 8칸을 모두 막음
 	f.units[3].cell = Vector2i(6, 4)
 	f.units[1].cell = Vector2i(3, 4)
 	f.units[2].cell = Vector2i(5, 4)
 	f.actions.create_prop(Vector2i(4, 3), "crate")
-	f.actions.grid.blocked_cells.append(Vector2i(4, 5))
+	f.actions.grid.blocked_cells.append_array([Vector2i(4, 5), Vector2i(3, 3), Vector2i(5, 3), Vector2i(3, 5), Vector2i(5, 5)])
 	_check(not f.actions.can_use(warrior, "vine_pull")
-		and f.actions.unavailable_reason(warrior, "vine_pull") == "인접한 빈 칸이 없음",
-		"11번: 전사 인접 4칸이 모두 막히면 비활성 + 이유 문구")
+		and f.actions.unavailable_reason(warrior, "vine_pull") == "주변에 빈 칸이 없음",
+		"11번: 전사 주변 8칸이 모두 막히면 비활성 + 이유 문구")
 
-	# 인접 칸 하나 열면 사용 가능 + action_range_cells + CombatSelection 미리보기
+	# 주변 칸 하나 열면 사용 가능 + action_range_cells + CombatSelection 미리보기
 	f.actions.grid.blocked_cells.erase(Vector2i(4, 5))
 	_check(f.actions.can_use(warrior, "vine_pull")
 		and f.actions.unavailable_reason(warrior, "vine_pull").is_empty(),
-		"11번: 비인접 적과 인접 빈 칸이 있으면 사용 가능")
+		"11번: 거리 2인 적과 주변 빈 칸이 있으면 사용 가능")
 	var range_cells: Array[Vector2i] = f.actions.action_range_cells(warrior, "vine_pull")
-	_check(range_cells.size() == 13 and Vector2i(6, 4) in range_cells and Vector2i(5, 5) in range_cells
+	_check(range_cells.size() == 25 and Vector2i(6, 4) in range_cells and Vector2i(6, 6) in range_cells
 		and Vector2i(7, 4) not in range_cells,
-		"11번: action_range_cells는 맨해튼 반경 2 이하 13칸")
+		"11번: action_range_cells는 체비쇼프 거리 2 이하 5×5 25칸")
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(warrior, f.actions, "vine_pull")
 	var preview: CombatSelection.Preview = selection.build_preview(warrior, f.actions, f.units)
 	_check(f.units[3] in preview.previewed_units and f.units[2] not in preview.previewed_units
 		and f.units[1] not in preview.previewed_units,
-		"11번: build_preview의 previewed_units에 비인접 적만 포함")
+		"11번: build_preview의 previewed_units에 거리 2인 적만 포함")
 	_check("덩굴 끌기" in preview.target_note and "대상 1명" in preview.target_note,
 		"11번: 미리보기 안내 문구에 대상 수·DC 포함: " + preview.target_note)
 
@@ -765,37 +765,39 @@ func _test_12_bracken_saves_and_overflow() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
 	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
-	var enemy_diag: CombatUnit = f.units[2]
+	var enemy_near: CombatUnit = f.units[2]
 	var enemy_far: CombatUnit = f.units[3]
-	enemy_diag.kind = CombatUnit.Kind.WARRIOR
+	enemy_near.kind = CombatUnit.Kind.WARRIOR
 	enemy_far.kind = CombatUnit.Kind.WARRIOR
-	enemy_diag.cell = Vector2i(5, 5) # dist^2 = 2, 1번째 처리
-	enemy_far.cell = Vector2i(6, 4)  # dist^2 = 4, 2번째 처리
-	# enemy_diag는 힘 d10 눈 6(동점 ≥ DC 6 → 버팀), enemy_far는 힘 d10 눈 5(< DC 6 → (5,4)로 끌림)
+	enemy_near.cell = Vector2i(6, 4) # dist^2 = 4, 1번째 처리
+	enemy_far.cell = Vector2i(6, 6)  # dist^2 = 8, 2번째 처리
+	# enemy_near는 힘 d10 눈 6(동점 ≥ DC 6 → 버팀), enemy_far는 힘 d10 눈 5(< DC 6 → (5,5)로 끌림)
 	f.actions.dice = _dice([6, 5], [10, 10])
 	_check(await f.actions.vine_pull(warrior), "12번: 덩굴 끌기 실행")
-	_check(enemy_diag.cell == Vector2i(5, 5) and enemy_far.cell == Vector2i(5, 4),
-		"12번: 동점(6==6)은 버티고 미만(5<6)은 가장 가까운 인접 빈 칸(5,4)으로 끌림")
+	_check(enemy_near.cell == Vector2i(6, 4) and enemy_far.cell == Vector2i(5, 5),
+		"12번: 동점(6==6)은 버티고 미만(5<6)은 가장 가까운 주변 빈 칸(5,5)으로 끌림")
 	_check(f.logs.any(func(line: String) -> bool: return "버팀" in line)
 		and f.logs.any(func(line: String) -> bool: return "끌려옴" in line),
 		"12번: 버팀·끌려옴 로그 기록")
 
-	# 빈 칸 부족: 인접 빈 칸 1개((5,4))만 남기고 2명 모두 실패 → 가까운 적이 차지, 먼 적은 제자리 + '끌려올 칸 없음'
+	# 빈 칸 부족: 주변 빈 칸 1개((5,4))만 남기고 2명 모두 실패 → 가까운 적이 차지, 먼 적은 제자리 + '끌려올 칸 없음'
 	var ov_f: Fixture = _fixture()
 	var ov_w: CombatUnit = ov_f.units[0]
 	ov_w.armor = _make_bracken(ov_f.loot, 2, 4, 3)
 	ov_f.units[1].cell = Vector2i(3, 4) # 서쪽 점유
 	ov_f.actions.create_prop(Vector2i(4, 3), "crate") # 북쪽 막힘
-	ov_f.actions.create_prop(Vector2i(4, 5), "crate") # 남쪽 막힘 → 빈 칸은 (5,4) 하나뿐
+	ov_f.actions.create_prop(Vector2i(4, 5), "crate") # 남쪽 막힘
+	for diagonal: Vector2i in [Vector2i(3, 3), Vector2i(5, 3), Vector2i(3, 5), Vector2i(5, 5)]:
+		ov_f.actions.create_prop(diagonal, "crate") # 대각선 4칸도 막힘 → 빈 칸은 (5,4) 하나뿐
 	var closer: CombatUnit = ov_f.units[2]
 	var farther: CombatUnit = ov_f.units[3]
 	closer.kind = CombatUnit.Kind.WARRIOR
 	farther.kind = CombatUnit.Kind.WARRIOR
-	closer.cell = Vector2i(5, 5)  # dist^2 = 2
-	farther.cell = Vector2i(6, 4) # dist^2 = 4
+	closer.cell = Vector2i(6, 4)  # dist^2 = 4
+	farther.cell = Vector2i(6, 6) # dist^2 = 8
 	ov_f.actions.dice = _dice([2, 2], [10, 10])
 	_check(await ov_f.actions.vine_pull(ov_w), "12번: 빈 칸 부족 상황 덩굴 끌기")
-	_check(closer.cell == Vector2i(5, 4) and farther.cell == Vector2i(6, 4),
+	_check(closer.cell == Vector2i(5, 4) and farther.cell == Vector2i(6, 6),
 		"12번: 가까운 적이 유일한 빈 칸(5,4)을 차지하고 먼 적은 제자리에 남음")
 	_check(ov_f.logs.any(func(line: String) -> bool: return "끌려올 칸 없음" in line),
 		"12번: 로그에 '끌려올 칸 없음' 기록")
@@ -807,7 +809,7 @@ func _test_13_bracken_forced_movement_rules() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
 	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
-	# 아군 근접 감시자를 적(6,4) 인접 칸(6,3)에 배치해도 끌려올 때 기회 공격 없음
+	# 아군 근접 감시자를 적(6,4) 주변 칸(6,3)에 배치해도 끌려올 때 기회 공격 없음
 	var watcher: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(6, 3))
 	watcher.reaction_left = 1
 	f.units.append(watcher)
@@ -820,7 +822,7 @@ func _test_13_bracken_forced_movement_rules() -> void:
 		reactions_asked.append(kind)
 		f.actions.resolve_reaction(true))
 	f.actions.dice = _dice([1], [10])
-	_check(await f.actions.vine_pull(warrior), "13번: 불 장판 위 인접 칸으로 덩굴 끌기")
+	_check(await f.actions.vine_pull(warrior), "13번: 불 장판 위 주변 칸으로 덩굴 끌기")
 	_check(f.units[2].cell == Vector2i(5, 4), "13번: 적이 불 장판 칸(5,4)으로 끌려옴")
 	_check(reactions_asked.is_empty() and watcher.reaction_left == 1,
 		"13번: 끌려오는 이동은 기회 공격을 일으키지 않음")
@@ -836,17 +838,31 @@ func _test_13_bracken_forced_movement_rules() -> void:
 	ex_f.units[3].cell = Vector2i(9, 9)
 	ex_f.units[1].cell = Vector2i(3, 4)              # 점유 칸
 	ex_f.actions.grid.heights[Vector2i(5, 4)] = 1    # 더 높은 칸 (가장 가깝지만 제외)
-	ex_f.actions.grid.blocked_cells.append(Vector2i(4, 3)) # 막힌 칸
-	ex_f.actions.grid.pits.append(Vector2i(4, 5))    # 낭떠러지
+	ex_f.actions.grid.heights[Vector2i(5, 3)] = 1
+	ex_f.actions.grid.blocked_cells.append_array([Vector2i(4, 3), Vector2i(3, 3), Vector2i(3, 5)]) # 막힌 칸
+	ex_f.actions.grid.pits.append_array([Vector2i(4, 5), Vector2i(5, 5)])    # 낭떠러지
 	_check(ex_f.actions.vine_pull_destinations(ex_w, target).is_empty(),
 		"13번: 더 높은 칸·막힌 칸·낭떠러지·점유 칸은 모두 끌림 목적지에서 제외")
 	# (4,3) 막힘 해제 → 더 높은 (5,4) 대신 같은 높이의 (4,3)으로 끌림
 	ex_f.actions.grid.blocked_cells.erase(Vector2i(4, 3))
 	_check(ex_f.actions.vine_pull_destinations(ex_w, target) == [Vector2i(4, 3)],
-		"13번: 유일한 유효 인접 칸 (4,3)만 목적지로 선택")
+		"13번: 유일한 유효 주변 칸 (4,3)만 목적지로 선택")
 	ex_f.actions.dice = _dice([1], [10])
 	_check(await ex_f.actions.vine_pull(ex_w) and target.cell == Vector2i(4, 3),
 		"13번: 더 높은 칸·낭떠러지·점유 칸을 피하고 (4,3)으로 끌림")
+
+	# 모서리 규칙: 두 옆 칸이 모두 막힌 대각선 칸으로는 끌려오지 않는다. 하나만 막혔으면 끌려온다.
+	var corner: Fixture = _fixture()
+	var corner_w: CombatUnit = corner.units[0]
+	var corner_target: CombatUnit = corner.units[2]
+	corner_target.cell = Vector2i(6, 6)
+	corner.units[3].cell = Vector2i(9, 9)
+	corner.actions.create_prop(Vector2i(5, 4), "crate")
+	_check(corner.actions.vine_pull_destinations(corner_w, corner_target) == [Vector2i(5, 5)],
+		"13번: 옆 칸 하나만 막힌 대각선 칸(5,5)은 끌림 목적지")
+	corner.actions.create_prop(Vector2i(4, 5), "crate")
+	_check(Vector2i(5, 5) not in corner.actions.vine_pull_destinations(corner_w, corner_target),
+		"13번: 벽 모서리에 막힌 대각선 칸(5,5)은 끌림 목적지에서 제외")
 
 
 ## 14번: 덩굴 끌기 DC = max(1, max(1, 지능 표준값 3 + 주사위 레벨 + 장비의 지능 가감) + 무기 명중 가산).
@@ -963,25 +979,25 @@ func _test_19_bracken_stunned_incapacitated_and_allies() -> void:
 		"19번: 기절 무판정 로그 기록")
 
 
-## 20번: 맨해튼 거리 <= 2 영향 칸, 대각선(1,1)이 일직선(2,0)보다 먼저 처리, 먼저 차지한 칸은 점유 칸으로 취급.
-func _test_20_bracken_manhattan_order_and_occupancy() -> void:
+## 20번: 체비쇼프 거리 <= 2 영향 칸, 직선 거리가 가까운 일직선(2,0)이 대각선(2,2)보다 먼저 처리, 먼저 차지한 칸은 점유 칸으로 취급.
+func _test_20_bracken_distance_order_and_occupancy() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
 	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
 	var area: Array[Vector2i] = f.actions.vine_pull_area_cells(warrior)
-	_check(Vector2i(5, 5) in area and Vector2i(6, 4) in area and Vector2i(5, 4) in area and Vector2i(4, 4) in area
-		and Vector2i(6, 5) not in area and Vector2i(6, 6) not in area,
-		"20번: 영향 칸은 맨해튼 거리 2 이하(대각선 (1,1)·직선 (2,0) 포함, 거리 3+ 제외)")
+	_check(Vector2i(5, 5) in area and Vector2i(6, 4) in area and Vector2i(6, 5) in area and Vector2i(6, 6) in area
+		and Vector2i(4, 4) in area and Vector2i(7, 4) not in area and Vector2i(7, 5) not in area,
+		"20번: 영향 칸은 체비쇼프 거리 2 이하(직선 (2,0)·대각선 (2,2) 포함, 거리 3+ 제외)")
 
-	# 인접(5,4)과 거리 3(6,5) 적은 대상 아님
-	f.units[2].cell = Vector2i(5, 4)
-	f.units[3].cell = Vector2i(6, 5)
+	# 주변(대각선 (5,5))과 거리 3(7,5) 적은 대상 아님
+	f.units[2].cell = Vector2i(5, 5)
+	f.units[3].cell = Vector2i(7, 5)
 	_check(f.actions.vine_pull_targets(warrior).is_empty(),
-		"20번: 인접(거리 1)과 맨해튼 거리 3 적은 대상 제외")
+		"20번: 주변(거리 1, 대각선 포함)과 거리 3 적은 대상 제외")
 
-	# 대각선 (5,5)(유클리드 sqrt(2))과 일직선 (6,4)(유클리드 2) 배치.
-	# (4,3)과 (4,5)를 막아 빈 인접 칸을 (5,4)와 (3,4) 두 개만 남긴다.
-	# 대각선 적이 먼저 처리되어 (5,4)를 차지하므로 일직선 적은 (5,4) 대신 (3,4)로 끌린다.
+	# 대각선 (6,6)(유클리드 sqrt(8))과 일직선 (6,4)(유클리드 2) 배치.
+	# 나머지를 막아 빈 주변 칸을 (5,4)와 (3,4) 두 개만 남긴다.
+	# 일직선 적이 먼저 처리되어 (5,4)를 차지하므로 대각선 적은 (5,4) 대신 (3,4)로 끌린다.
 	f.units[1].cell = Vector2i(0, 0)
 	f.actions.create_prop(Vector2i(4, 3), "crate")
 	f.actions.create_prop(Vector2i(4, 5), "crate")
@@ -989,10 +1005,12 @@ func _test_20_bracken_manhattan_order_and_occupancy() -> void:
 	var ortho_enemy: CombatUnit = f.units[3]
 	diag_enemy.kind = CombatUnit.Kind.WARRIOR
 	ortho_enemy.kind = CombatUnit.Kind.ARCHER
-	diag_enemy.cell = Vector2i(5, 5)
+	diag_enemy.cell = Vector2i(6, 6)
 	ortho_enemy.cell = Vector2i(6, 4)
-	# 대각선(힘 d10=1) 먼저, 일직선(힘 d4=1) 나중 → 주사위 면 수 [10, 4]로 처리 순서까지 엄격 검증
-	f.actions.dice = _dice([1, 1], [10, 4])
+	for diagonal: Vector2i in [Vector2i(3, 3), Vector2i(5, 3), Vector2i(3, 5), Vector2i(5, 5)]:
+		f.actions.create_prop(diagonal, "crate")
+	# 일직선(힘 d4=1) 먼저, 대각선(힘 d10=1) 나중 → 주사위 면 수 [4, 10]으로 처리 순서까지 엄격 검증
+	f.actions.dice = _dice([1, 1], [4, 10])
 	_check(await f.actions.vine_pull(warrior), "20번: 대각선·일직선 동시 덩굴 끌기")
-	_check(diag_enemy.cell == Vector2i(5, 4) and ortho_enemy.cell == Vector2i(3, 4),
-		"20번: 대각선(5,5)이 먼저 (5,4)를 차지하고, 점유된 (5,4) 대신 일직선(6,4)이 (3,4)로 끌림")
+	_check(ortho_enemy.cell == Vector2i(5, 4) and diag_enemy.cell == Vector2i(3, 4),
+		"20번: 일직선(6,4)이 먼저 (5,4)를 차지하고, 점유된 (5,4) 대신 대각선(6,6)이 (3,4)로 끌림")

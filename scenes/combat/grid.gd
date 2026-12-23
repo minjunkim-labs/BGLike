@@ -394,14 +394,14 @@ func pull_cells(actor: CombatUnit, target: CombatUnit,
 	from_cell: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 	var cells: Array[Vector2i] = []
-	var nearest: int = map_size.x + map_size.y
+	var nearest: int = map_size.length_squared()
 	for cell: Vector2i in surrounding_cells(origin):
 		var occupant: CombatUnit = unit_at(cell)
 		if is_blocked(cell) or is_corner_blocked(origin, cell) or (occupant != null and occupant != actor):
 			continue
 		if not pits.has(cell) and (not are_surrounding(origin, cell) or height_at(cell) > height_at(target.cell)):
 			continue
-		var separation: int = distance(cell, target.cell)
+		var separation: int = straight_distance_squared(cell, target.cell)
 		if separation < nearest:
 			nearest = separation
 			cells.clear()
