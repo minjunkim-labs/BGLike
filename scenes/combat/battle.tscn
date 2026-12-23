@@ -335,3 +335,5 @@ script = ExtResource("19_dice_view")
 layer = 2
 
 [node name="PauseMenu" parent="Pause" unique_id=1892760097 instance=ExtResource("17_pause")]
+
+[connection signal="map_clicked" from="Camera" to="." method="_unhandled_input"]

@@ -55,7 +55,7 @@ var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
 var _shown_text: String = ""
 var _shown_room: Vector2 = Vector2.ZERO
-## 스크롤 막대는 1px 단위라, 프레임마다 남는 소수를 모아 둔다.
+## 스크롤 막대는 1px 단위라, 움직일 때마다 남는 소수를 모아 둔다.
 var _scroll_rest: float = 0.0
 # BBCode 태그 안과 [img] 경로 안에는 끼우지 않는다. 다음 괄호가 "]"이거나 다음 "["가 "[/img]"이면 그 안이다.
 const _OUTSIDE_TAGS: String = "(?![^\\[\\]]*\\])(?![^\\[]*\\[/img\\])"
@@ -149,22 +149,32 @@ func is_active(control: Control = null) -> bool:
 	return is_instance_valid(_owner) and (visible or not _timer.is_stopped()) and (control == null or _owner == control)
 
 
-## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
-## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 휠을 지도 확대·전투 로그 등에 넘긴다.
+## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠과 트랙패드 두 손가락으로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
+## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 지도 확대·전투 로그 등에 넘긴다.
 func _input(event: InputEvent) -> void:
 	if _is_toggle(event) and _toggle_card():
 		get_viewport().set_input_as_handled()
 		return
-	if not visible or not _is_scrolling() or not event is InputEventMouseButton or not event.pressed or not _is_over_owner(event):
+	if not visible or not _is_scrolling():
 		return
-	var direction: float = {MOUSE_BUTTON_WHEEL_UP: -1.0, MOUSE_BUTTON_WHEEL_DOWN: 1.0}.get(event.button_index, 0.0)
-	if direction != 0.0:
-		var bar: VScrollBar = _scroll_bar()
-		bar.value += direction * bar.page / 4.0
+	if event is InputEventPanGesture and _is_over_owner(event):
+		_scroll_by(event.delta.y)
 		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and _is_over_owner(event):
+		var direction: float = {MOUSE_BUTTON_WHEEL_UP: -1.0, MOUSE_BUTTON_WHEEL_DOWN: 1.0}.get(event.button_index, 0.0)
+		if direction != 0.0:
+			_scroll_by(direction * event.factor * _scroll_bar().page / 4.0)
+			get_viewport().set_input_as_handled()
 
 
-func _is_over_owner(event: InputEventMouse) -> bool:
+func _scroll_by(distance: float) -> void:
+	_scroll_rest += distance
+	_scroll_bar().value += int(_scroll_rest)
+	_scroll_rest -= int(_scroll_rest)
+
+
+# event는 마우스나 제스처 이벤트다. 둘 다 position이 있지만 공통 부모에는 없다.
+func _is_over_owner(event: InputEvent) -> bool:
 	return _owner != null and Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position)
 
 
@@ -214,9 +224,7 @@ func _process(delta: float) -> void:
 		_update()
 	if visible and _is_scrolling():
 		# 적 턴 가속(Engine.time_scale)과 관계없이 같은 속도로 움직인다.
-		_scroll_rest += Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta / Engine.time_scale
-		_scroll_bar().value += int(_scroll_rest)
-		_scroll_rest -= int(_scroll_rest)
+		_scroll_by(Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta / Engine.time_scale)
 
 
 func _update() -> void:
