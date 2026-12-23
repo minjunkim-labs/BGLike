@@ -2011,6 +2011,25 @@ func _test_log_and_status() -> void:
 	_check(card_opened and HoverTooltip.expanded and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
 		"스킬 설명 창 다음의 개미지옥 안내는 글만 보임: " + hud_tooltip.shown_text())
 	HoverTooltip.expanded = false
+	# 마우스를 멈춘 채 카메라만 움직여도 지금 마우스 아래와 맞춘다. 흔들리는 동안에는 그대로 둔다.
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	var saved_camera: Vector2 = camera.position
+	GameSettings.shake_enabled = true
+	camera.shake(2)
+	GameSettings.shake_enabled = false
+	camera.position += Vector2(200, 0)
+	camera.force_update_scroll()
+	battle._process(0.0)
+	_check(not hud.unit_tip_text().is_empty(), "흔들리는 동안 개미지옥 안내가 사라지지 않음")
+	camera._shake_strength = 0
+	battle._process(0.0)
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "카메라가 움직여 유닛이 마우스 밑을 떠나면 안내가 사라짐")
+	camera.position = saved_camera
+	camera.force_update_scroll()
+	battle._process(0.0)
+	_check(not hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "유닛이 마우스 밑으로 돌아오면 안내를 새로 기다림")
+	await create_timer(0.6).timeout
+	_check(hud_tooltip.visible, "돌아온 유닛의 안내가 다시 뜸")
 	# 유닛을 벗어나면 사라진다.
 	await _hover_point(antlion_point + Vector2(0, 40))
 	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
