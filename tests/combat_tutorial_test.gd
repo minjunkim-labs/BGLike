@@ -151,6 +151,14 @@ func _run() -> void:
 	await _test_follow_every_step(WARRIOR, MAGE)
 	await _test_follow_every_step(ARCHER, WARRIOR)
 	await _test_follow_every_step(MAGE, ARCHER)
+	# `튜토리얼 다시 보기`는 1-1을 이긴 뒤라 지금 배치에서 나온다.
+	await _test_follow_every_step(WARRIOR, MAGE, true)
+	await _test_follow_every_step(ARCHER, WARRIOR, true)
+	await _test_follow_every_step(MAGE, ARCHER, true)
+	await _test_first_layout_until_won()
+	await _test_first_layout_continue()
+	await _test_first_layout_crate_in_reach()
+	await _test_first_layout_after_earlier_win()
 	await _test_steps_out_of_order()
 	await _test_out_of_reach_target_keeps_pointing()
 	await _test_guide_while_busy_or_other_action()
@@ -188,10 +196,12 @@ func _run() -> void:
 
 
 ## 밝힌 곳만 눌러 네 단계를 끝까지 간다. 직업마다 공격 거리와 스킬 조작이 다르다.
-func _test_follow_every_step(first: CombatUnit.Kind, second: CombatUnit.Kind) -> void:
+func _test_follow_every_step(first: CombatUnit.Kind, second: CombatUnit.Kind, won_before: bool = false) -> void:
 	_reset_settings()
+	if won_before:
+		GameSettings.mark_first_stage_won()
 	await _open(first, second)
-	var who: String = _units[0].get_short_name()
+	var who: String = _units[0].get_short_name() + (" 지금 배치" if won_before else " 첫 판")
 	_check(_text().is_empty(), who + ": 전투 시작 전에는 안내 숨김")
 	await _start()
 	var crates: int = _actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "crate").size()
@@ -208,6 +218,142 @@ func _test_follow_every_step(first: CombatUnit.Kind, second: CombatUnit.Kind) ->
 	_check(_turns.current_unit == _units[1] and _text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % _units[1].get_short_name(),
 		who + ": 다음 아군 턴에 한 줄 안내: " + _text())
 	_check(_tutorial.overlay.spots().is_empty(), who + ": 한 줄 안내는 화면을 어둡게 하지 않음")
+	await _close()
+
+
+const FIRST_CRATE: Vector2i = Vector2i(3, 11)
+const USUAL_CRATE: Vector2i = Vector2i(4, 9)
+
+
+## 열린 1-1이 첫 판용 배치(거미 3마리, 앞쪽 상자)인지 지금 배치(6마리, 집 뒤 상자)인지 유닛과 물체로 본다.
+func _check_layout_kind(first: bool, label: String) -> void:
+	_units = _battle.get("units")
+	var spiders: int = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally).size()
+	var crates: Array = _actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "crate").map(
+		func(prop: CombatGrid.Prop) -> Vector2i: return prop.cell)
+	_check(spiders == (3 if first else 6) and crates == [FIRST_CRATE if first else USUAL_CRATE],
+		"%s: %s 배치 (거미 %d, 상자 %s)" % [label, "첫 판용" if first else "지금", spiders, crates])
+
+
+func _win() -> void:
+	for unit: CombatUnit in _units:
+		if not unit.is_ally:
+			_actions.incapacitate(unit)
+	_actions.changed.emit()
+	await process_frame
+	_check(_actions.is_victory(), "승리 준비")
+
+
+## 이길 때까지는 건너뛰기·전투 포기·전멸 뒤에도 첫 판용 배치이고, 이긴 뒤에는 안내를 다시 봐도 지금 배치다(#900).
+func _test_first_layout_until_won() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	_check_layout_kind(true, "처음 여는 1-1")
+	await _start()
+	_tutorial.skip()
+	_battle.call("_give_up")
+	await process_frame
+	_battle.call("_restart")
+	await process_frame
+	_check_layout_kind(true, "건너뛰고 포기한 뒤 막 재시작")
+	await _start()
+	for unit: CombatUnit in _battle.get("party"):
+		unit.hit_points = 0
+	_actions.changed.emit()
+	await process_frame
+	_check(_actions.is_over() and not _actions.is_victory(), "전멸 준비")
+	_battle.call("_restart")
+	await process_frame
+	_check_layout_kind(true, "전멸한 뒤 막 재시작")
+	await _start()
+	_check(not GameSettings.first_stage_won(), "이기기 전에는 기록 없음")
+	await _win()
+	_check(GameSettings.first_stage_won(), "1-1을 이기면 기록")
+	await _close()
+	await _open(WARRIOR, MAGE, 1)
+	await _start()
+	_battle.call("_give_up")
+	await process_frame
+	_battle.call("_restart")
+	await process_frame
+	_check_layout_kind(false, "1-2에서 지고 막 재시작한 1-1")
+	await _close()
+	GameSettings.request_tutorial_replay()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_check(_tutorial.current_step() == TutorialContent.MOVE and GameSettings.first_stage_won(), "다시 보기로 이동 단계부터")
+	_check_layout_kind(false, "이긴 뒤 튜토리얼 다시 보기")
+	await _close()
+
+
+## 저장은 어느 배치인지 함께 적는다. 이긴 기록과 관계없이 저장한 배치로 이어하고, 표시가 없는 옛 저장은 지금 배치다.
+func _test_first_layout_continue() -> void:
+	_reset_settings()
+	await _open(WARRIOR, ARCHER)
+	await _start()
+	await _follow_step()
+	var first: Dictionary = _battle.call("combat_state")
+	await _win()
+	var won: Dictionary = _battle.call("combat_state")
+	await _close()
+	_check(GameSettings.first_stage_won(), "이긴 기록이 있는 채로 이어하기")
+	await _open(WARRIOR, ARCHER)
+	_check_layout_kind(false, "이긴 뒤 새 1-1")
+	var usual: Dictionary = _battle.call("combat_state")
+	_check(_battle.call("restore_combat", first) and _battle.call("combat_state") == first, "첫 판용 저장을 그대로 복원")
+	_check_layout_kind(true, "첫 판용 저장 이어하기")
+	_check(_battle.call("restore_combat", won) and _battle.call("combat_state") == won, "첫 판용에서 이긴 저장을 그대로 복원")
+	var legacy: Dictionary = usual.duplicate(true)
+	legacy.erase("first_layout")
+	_check(_battle.call("restore_combat", legacy) and _battle.call("combat_state") == usual, "표시가 없는 옛 저장을 복원")
+	_check_layout_kind(false, "표시가 없는 옛 저장")
+	# 배치 표시와 적의 수가 어긋나거나, 1-1이 아니거나, 타입이 다르면 거부한다.
+	for case: Array in [[first, false, 0], [first, 1, 0], [first, true, 1]]:
+		var broken: Dictionary = (case[0] as Dictionary).duplicate(true)
+		broken.first_layout = case[1]
+		broken.stage = case[2]
+		_check(not _battle.call("restore_combat", broken), "맞지 않는 배치 표시 거부: %s, 스테이지 %d" % [case[1], case[2]])
+	_check(_battle.call("combat_state") == usual, "거부하면 아무것도 바꾸지 않음")
+	await _close()
+
+
+## 어느 두 명을 골라도 두 아군 모두 첫 턴에 이동해서 상자를 칠 수 있다(튜토리얼 초안 1장).
+func _test_first_layout_crate_in_reach() -> void:
+	for kinds: Array in [[WARRIOR, ARCHER], [WARRIOR, MAGE], [ARCHER, MAGE]]:
+		_reset_settings()
+		await _open(kinds[0], kinds[1])
+		await _start()
+		for ally: CombatUnit in _battle.get("party"):
+			_turns.select_unit(ally)
+			var crate: CombatGrid.Prop = _actions.grid.prop_at(FIRST_CRATE)
+			var from: Array = _actions.reachable_cells(ally).keys().filter(func(cell: Vector2i) -> bool:
+				return _tutorial.call("_can_hit_prop", ally, crate, cell))
+			_check(_turns.current_unit == ally and not from.is_empty(), "%s: 첫 턴에 상자를 칠 수 있는 칸이 있음" % ally.get_short_name())
+		_check(not (_battle.get_node("Map") as CombatMap).occludes(FIRST_CRATE,
+			(_battle.get_node("Map") as CombatMap).map_to_surface(FIRST_CRATE)), "앞쪽 상자는 장식에 가리지 않음")
+		await _close()
+
+
+## 기록이 생기기 전에 1-1을 이긴 사람은 첫 정비 안내로 알아본다. 자동 저장을 끈 테스트 진입은 늘 지금 배치다.
+func _test_first_layout_after_earlier_win() -> void:
+	_reset_settings()
+	GameSettings.mark_tutorial_seen(TutorialContent.PREPARATION)
+	await _open(WARRIOR, MAGE)
+	_check_layout_kind(false, "전에 이긴 사람")
+	await _close()
+	GameSettings.request_tutorial_replay()
+	await _open(WARRIOR, MAGE)
+	_check(GameSettings.tutorial_seen().is_empty(), "본 안내를 지움")
+	_check_layout_kind(false, "전에 이긴 사람의 튜토리얼 다시 보기")
+	await _close()
+	_reset_settings()
+	GameSave.autosave = false
+	await _open(WARRIOR, MAGE)
+	_check_layout_kind(false, "자동 저장을 끈 진입")
+	await _start()
+	await _win()
+	_check(not GameSettings.first_stage_won(), "자동 저장이 꺼지면 이겨도 기록하지 않음")
+	GameSave.autosave = true
 	await _close()
 
 

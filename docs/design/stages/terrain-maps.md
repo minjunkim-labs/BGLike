@@ -54,7 +54,7 @@
 
 ### 본보기: 1-1 (#612)
 
-정본은 `scenes/combat/stages/act1_stage1.tres`와 `act1_stage1_enemies.tscn`이다. 아래 지도는 설명용이다.
+정본은 `scenes/combat/stages/act1_stage1.tres`와 `act1_stage1_enemies.tscn`이다. 아래 지도는 설명용이다. 1-1을 처음 이길 때까지는 같은 지형에서 상자와 적만 바꾼 [첫 판용 배치](README.md#3-4-첫-판용-1-1)를 쓴다.
 
 ```text
 x→           1111

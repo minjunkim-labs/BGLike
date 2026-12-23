@@ -56,6 +56,8 @@ func _run() -> void:
 	GameSave.path = directory + "/save.bin"
 	GameSettings.path = directory + "/settings.cfg"
 	DirAccess.remove_absolute(GameSettings.path)
+	# 1-1은 적이 많은 지금 배치로 돌린다. 첫 판용 배치의 저장은 combat_tutorial_test와 continue_test가 본다(#900).
+	GameSettings.mark_first_stage_won()
 	if shard == 0:
 		await _test_autosave_switch()
 	GameSave.autosave = true

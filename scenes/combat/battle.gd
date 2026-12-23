@@ -29,6 +29,8 @@ signal turn_ui_updated
 @export var party_kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
 
 var progress: CombatActProgress
+## 지금 전투의 스테이지 데이터. 첫 판용 1-1이면 상자와 적을 바꾼 것이다(#900).
+var _stage: CombatStage
 ## 처음 열 스테이지 번호(0부터). 장면을 트리에 넣기 전에 configure_new_run()으로 정한다.
 var start_stage: int = 0
 ## configure_restore()가 검증한 이어하기 계획. 있으면 `_ready()`가 첫 스테이지를 만들지 않고 이 저장으로 바로 들어간다.
@@ -141,7 +143,7 @@ func _ready() -> void:
 	presentation_callbacks.is_replaying = _replaying
 	presentation_callbacks.is_waiting_for_start = func() -> bool: return waiting_for_start
 	presentation_callbacks.get_units = func() -> Array[CombatUnit]: return units
-	presentation_callbacks.get_stage = func() -> CombatStage: return stages[progress.stage_index]
+	presentation_callbacks.get_stage = func() -> CombatStage: return _stage
 	presentation_callbacks.show_enemy_action = _show_enemy_action
 	presentation_callbacks.follow_turn_tile = _follow_turn_tile
 	presentation_callbacks.camera_shift = _camera_shift
@@ -257,6 +259,8 @@ func _start_stage(restore_act: bool) -> void:
 		unit.begin_stage(restore_act)
 	if _is_first_stage():
 		tutorial.apply_replay()
+	# 1-1을 이긴 적이 없으면 첫 판용 배치로 연다(#900). 자동 저장이 꺼진 검사·테스트 진입은 늘 지금 배치다.
+	progress.first_layout = _is_first_stage() and GameSave.autosave and not GameSettings.first_stage_won()
 	var stage: CombatStage = _build_stage()
 	for index: int in range(party.size()):
 		party[index].cell = stage.ally_cells[index]
@@ -306,7 +310,8 @@ func _build_stage() -> CombatStage:
 	_cancel_victory_wait()
 	progress.begin_stage()
 	_threat_cache.clear()
-	var stage: CombatStage = stages[progress.stage_index]
+	_stage = _stage_data(progress.stage_index, progress.first_layout)
+	var stage: CombatStage = _stage
 	assert(stage != null, "스테이지 데이터가 비어 있습니다: %d" % (progress.stage_index + 1))
 	assert(stage.ally_cells.size() == party.size(),
 		"아군 시작 칸 수가 파티 크기와 다릅니다: " + stage.resource_path)
@@ -382,6 +387,7 @@ func _can_restore() -> bool:
 ## 적 턴 중간의 저장이면 그 적 턴이 시작한 상태로 되돌리고, 다음 프레임에 끝낸 적 행동까지 연출 없이 다시 실행한다.
 func _apply_combat(state: Dictionary) -> void:
 	progress.stage_index = state.stage
+	progress.first_layout = CombatActProgress.is_first_layout(state)
 	_build_stage()
 	var applied: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(state, progress, loot, units, actions,
 		turns, _spawn_saved_enemy, _sync_party_level)
@@ -407,8 +413,12 @@ func _apply_save_plan(plan: CombatSnapshot.SavePlan) -> void:
 		_save_pending = false
 
 
-func _stage_meta(index: int) -> CombatSnapshot.StageMeta:
-	return CombatSnapshot.StageMeta.from_stage(stages[index], party_kinds)
+func _stage_data(index: int, first_layout: bool) -> CombatStage:
+	return stages[index].first_layout() if first_layout else stages[index]
+
+
+func _stage_meta(index: int, first_layout: bool = false) -> CombatSnapshot.StageMeta:
+	return CombatSnapshot.StageMeta.from_stage(_stage_data(index, first_layout), party_kinds)
 
 
 func _spawn_saved_enemy(saved: Dictionary) -> CombatUnit:

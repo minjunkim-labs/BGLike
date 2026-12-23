@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_north_high_rule()
 	_test_act_progress()
 	_test_terrain_layouts()
+	_test_first_layout_terrain()
 	_test_large_map_layout()
 	await _test_large_map_battle()
 	await _test_spiderling_placement_and_turns()
@@ -176,6 +177,44 @@ func _test_terrain_layouts() -> void:
 			var signature: String = var_to_str([stage.heights, paths, stones, scenery])
 			_check(not layouts.has(signature), label + " 독립적으로 배치한 지형")
 			layouts[signature] = true
+
+
+## 첫 판용 1-1(#900)은 지형을 그대로 쓰고 상자와 적만 바꾼다. 바꾼 자리도 배치 규칙을 지키고 바위 굴림에 닿는 적이 있다.
+func _test_first_layout_terrain() -> void:
+	var usual: CombatStage = load("res://scenes/combat/stages/act1_stage1.tres") as CombatStage
+	var stage: CombatStage = usual.first_layout()
+	var label: String = "첫 판용 1-1"
+	for property: Dictionary in stage.get_script().get_script_property_list():
+		if property.name not in ["crate_cells", "enemies"] and property.usage & PROPERTY_USAGE_STORAGE:
+			_check(stage.get(property.name) == usual.get(property.name), "%s: 지금 배치와 같은 값 %s" % [label, property.name])
+	_check(usual.crate_cells == [Vector2i(4, 9)] and usual.enemies != stage.enemies, label + ": 지금 배치를 바꾸지 않음")
+	_check_behind_props_clear(stage, label)
+	var actor: CombatUnit = CombatUnit.new()
+	actor.cell = stage.ally_cells[0]
+	var actions: CombatActions = CombatActions.new()
+	var grid: CombatGrid = actions.grid
+	grid.map_size = stage.map_size
+	grid.heights = stage.heights.duplicate()
+	grid.pits = stage.pits.duplicate()
+	grid.blocked_cells = stage.get_blocked_cells()
+	grid.props.append(CombatGrid.Prop.new(stage.crate_cells[0], "crate"))
+	var rock: CombatGrid.Prop = CombatGrid.Prop.new(stage.rock_cells[0], "rock")
+	grid.props.append(rock)
+	_check(grid.is_floor(stage.crate_cells[0]) and stage.crate_cells[0] not in grid.blocked_cells, label + ": 상자는 빈 바닥")
+	var enemies: Node = stage.enemies.instantiate()
+	_check(enemies.get_child_count() == 3, label + ": 적 3마리")
+	for unit: CombatUnit in enemies.get_children():
+		_check(unit.kind == CombatUnit.Kind.SPIDERLING and not unit.is_ally and not grid.is_blocked(unit.start_cell)
+			and not grid.path_to(actor, unit.start_cell).is_empty(), label + ": 새끼 거미의 보행 교전 경로 " + str(unit.start_cell))
+		unit.cell = unit.start_cell
+		grid.units.append(unit)
+	actor.cell = rock.cell + Vector2i.LEFT
+	_check(not actions.preview_rock(actor, rock).collisions.is_empty(), label + ": 바위를 굴리면 적에게 닿음")
+	enemies.free()
+	actor.free()
+	for number: int in range(2, 4):
+		var other: CombatStage = load("res://scenes/combat/stages/act1_stage%d.tres" % number) as CombatStage
+		_check(other.first_layout() == other, "1-%d에는 첫 판용 배치가 없음" % number)
 
 
 ## 바위·상자의 (x-1, y-1) 칸에는 스폰, 다른 바위·상자, 장식을 두지 않는다(#515 5번).

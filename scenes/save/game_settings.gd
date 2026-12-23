@@ -94,8 +94,20 @@ static func request_tutorial_replay() -> Error:
 	return write("tutorial_replay", true)
 
 
+## 1-1을 이긴 적이 있는지. 없으면 새 1-1이 첫 판용 배치다(#900). 안내를 다시 봐도 이 기록은 지우지 않는다.
+## 이 기록을 만들기 전에 이긴 사람은 승리 뒤에만 열리는 첫 정비 안내를 본 것으로 알아본다.
+static func first_stage_won() -> bool:
+	return read("first_stage_won", false) or TutorialContent.PREPARATION in tutorial_seen()
+
+
+static func mark_first_stage_won() -> Error:
+	return OK if read("first_stage_won", false) else write("first_stage_won", true)
+
+
 ## 본 것을 모두 지우고 다시 보기 예약을 푼다.
 static func reset_tutorial() -> Error:
+	if first_stage_won():
+		mark_first_stage_won()
 	var error: Error = write("tutorial_seen", PackedStringArray())
 	return error if error != OK else write("tutorial_replay", false)
 

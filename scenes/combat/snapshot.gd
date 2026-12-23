@@ -71,7 +71,9 @@ static func is_valid_combat(state: Variant, stage_count: int, stage_meta_lookup:
 		return false
 	if state.get("waiting_for_start", false) and state.rewarded:
 		return false
-	var meta: StageMeta = stage_meta_lookup.call(state.stage) as StageMeta
+	# 첫 판용 1-1은 적의 수가 달라 그 배치의 명단과 맞춰 본다(#900).
+	var meta: StageMeta = (stage_meta_lookup.call(state.stage, true) if CombatActProgress.is_first_layout(state)
+		else stage_meta_lookup.call(state.stage)) as StageMeta
 	if meta == null:
 		return false
 	return _validate_combat_with_meta(state, meta, loot)
