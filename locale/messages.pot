@@ -1801,7 +1801,7 @@ msgid "%s 중 %d"
 msgstr ""
 
 #: scenes/combat/resolution.gd
-msgid "%s: 받은 피해 %d (%s) · 남은 HP %d"
+msgid "%s에게 피해 %d (%s) · 남은 HP %d"
 msgstr ""
 
 #: scenes/combat/resolution.gd

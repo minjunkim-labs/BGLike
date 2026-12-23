@@ -219,7 +219,7 @@ func _test_damage_formula() -> void:
 	var logged: Fixture = _fixture()
 	logged.actions.dice = _dice([15, 7], [20, 20])
 	await logged.actions.keystone(logged.units[0], logged.units[2].cell)
-	_check(logged.logs.any(func(line: String) -> bool: return "받은 피해 4 (쐐기돌 · 지능 d20 7 ÷ 2 → 4 + 0)" in line),
+	_check(logged.logs.any(func(line: String) -> bool: return "에게 피해 4 (쐐기돌 · 지능 d20 7 ÷ 2 → 4 + 0)" in line),
 		"피해식을 로그에 기록")
 	var armed: Fixture = _fixture()
 	armed.units[0].dice_level = 2
