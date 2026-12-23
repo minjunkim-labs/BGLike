@@ -15,13 +15,20 @@ const ICON_SIZE: float = 8.0
 const ITEM_SIZE: float = 12.0
 ## 낱말이 옆으로 비켜나는 거리. 자리를 잡을 때 양옆에 미리 비워 둔다.
 const SLIDE: float = 3.0
+## 큰 숫자가 찍히며 옆으로 커지는 자리. 양옆에 미리 비워 둔다.
+const BIG_MARGIN: float = 3.0
+## 배치가 팝업 둘레에 늘 비워 두는 여백(CombatPresentation._feedback_position의 padding). 커지는 그림은 여기까지만 나간다.
+const PADDING: float = 2.0
 const FPS: float = 24.0
+## 떠오르는 높이의 비율: 피해가 톡 튀는 높이와 회복이 떠오르는 높이.
+const HOP: float = 0.6
+const HEAL_RISE: float = 0.8
+const FALL_DROP: float = 2.0
 const SPACE_WIDTH: int = 5
 const ART_DIR: String = "res://scenes/combat/art/popups/"
-## 글자표: 시트마다 칸 크기(cell), 줄마다 색 종류(rows), 글자(chars)와 그림 폭(widths, 외곽선 포함). draw_popup_glyphs.py가 그림과 함께 쓴다.
+## 글자표(sheets): 시트마다 칸 크기(cell), 줄마다 색 종류(rows), 글자(chars)와 그림 폭(widths, 외곽선 포함). burst는 별빛의 칸 크기와 프레임 수다.
+## draw_popup_glyphs.py가 그림과 함께 쓴다.
 const GLYPHS: JSON = preload("res://scenes/combat/art/popups/glyphs.json")
-const BURST_CELL: Vector2i = Vector2i(64, 48)
-const BURST_FRAMES: int = 5
 ## 글자표에 없는 문구는 게임 글꼴로 보인다.
 const FALLBACK_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
 
@@ -36,6 +43,7 @@ var side: float = 1.0
 var _time: float = 0.0
 var _art: Node2D = Node2D.new()
 var _art_size: Vector2 = Vector2.ZERO
+var _margin: float = 0.0
 var _glyphs: Array[Sprite2D] = []
 var _burst: Sprite2D
 
@@ -53,15 +61,15 @@ static func kind_of(value: String, icon: String, words: Dictionary[String, Strin
 
 ## value_kind 색의 글자가 든 시트 이름.
 static func sheet_of(value_kind: String) -> String:
-	for sheet: String in GLYPHS.data:
-		if value_kind in GLYPHS.data[sheet]["rows"]:
+	for sheet: String in GLYPHS.data["sheets"]:
+		if value_kind in GLYPHS.data["sheets"][sheet]["rows"]:
 			return sheet
 	return ""
 
 
 ## 모든 글자가 글자표에 있으면 true다. 영어 낱말은 대문자로 그린다.
 static func has_glyphs(value: String, value_kind: String) -> bool:
-	var chars: String = GLYPHS.data[sheet_of(value_kind)]["chars"]
+	var chars: String = GLYPHS.data["sheets"][sheet_of(value_kind)]["chars"]
 	for index: int in range(value.length()):
 		if value[index] != " " and not chars.contains(value[index].to_upper()):
 			return false
@@ -105,7 +113,18 @@ func setup(value: String, value_kind: String, icon: Texture2D = null) -> void:
 		_burst.centered = true
 		_burst.position = _art_size / 2.0
 		_art.move_child(_burst, 0)
-	size = _art_size + (Vector2(SLIDE * 2.0, 0) if kind in ["miss", "dodge"] else Vector2.ZERO)
+	_margin = SLIDE if kind in ["miss", "dodge"] else (BIG_MARGIN if kind == "big" else 0.0)
+	size = _art_size + Vector2(_margin * 2.0, 0)
+
+
+## 그림이 자기 자리 위로 가장 높이 올라가는 거리. 같은 대상의 다음 팝업은 이만큼 띄워 쌓는다.
+func reach() -> float:
+	return rise if kind == "big" else (rise * HEAL_RISE if kind == "heal" else rise * HOP)
+
+
+## 지금 그림이 차지하는 자리(팝업 좌표). 별빛은 넣지 않는다.
+func art_rect() -> Rect2:
+	return Rect2(_art.position, _art_size * _art.scale)
 
 
 func _process(delta: float) -> void:
@@ -129,7 +148,7 @@ func _sprite(texture: Texture2D) -> Sprite2D:
 ## 글자 그림을 left부터 놓고 오른쪽 끝을 돌려준다. 숫자는 이웃 외곽선 1px을 겹친다.
 func _add_glyphs(left: float) -> float:
 	var sheet: String = sheet_of(kind)
-	var table: Dictionary = GLYPHS.data[sheet]
+	var table: Dictionary = GLYPHS.data["sheets"][sheet]
 	var texture: Texture2D = load("%s%s.png" % [ART_DIR, sheet]) as Texture2D
 	var cell: Vector2 = Vector2(table["cell"][0], table["cell"][1])
 	var row: int = (table["rows"] as Array).find(kind)
@@ -179,7 +198,7 @@ func pose() -> void:
 			# 하얗게 번쩍이며 크게 찍히고, 톡 튀어 올랐다가 내려앉는다.
 			zoom = 1.5 if _time < 0.034 else (1.25 if _time < 0.067 else 1.0)
 			flash = _time < 0.05
-			offset.y = -sin(clampf(_time / 0.2, 0.0, 1.0) * PI) * rise * 0.6 - fade * fade * rise * 0.4
+			offset.y = -sin(clampf(_time / 0.2, 0.0, 1.0) * PI) * rise * HOP - fade * fade * rise * 0.4
 		"big":
 			zoom = 1.7 if _time < 0.034 else (1.35 if _time < 0.067 else (1.1 if _time < 0.1 else 1.0))
 			flash = _time < 0.067
@@ -187,26 +206,29 @@ func pose() -> void:
 		"miss", "dodge":
 			# 피한 몸의 잔상과 같은 쪽으로 미끄러진다.
 			var slide: float = 1.0 - pow(1.0 - clampf(_time / 0.3, 0.0, 1.0), 3.0)
-			offset.x = SLIDE + side * SLIDE * (slide * 1.7 - 1.0 + fade * 0.3)
+			offset.x = side * SLIDE * (slide * 1.7 - 1.0 + fade * 0.3)
 		"resist", "fall":
 			zoom = 1.25 if _time < 0.05 else 1.0
-			offset.y = fade * fade * 3.0 if kind == "fall" else 0.0
+			offset.y = fade * fade * FALL_DROP if kind == "fall" else 0.0
 		"heal":
-			offset.y = -rise * 0.8 * (1.0 - pow(1.0 - _time / (HOLD + FADE), 2.0))
+			offset.y = -rise * HEAL_RISE * (1.0 - pow(1.0 - _time / (HOLD + FADE), 2.0))
 		"poison":
 			offset.y = -minf(rise, 2.0) * (1.0 - clampf(_time / 0.6, 0.0, 1.0))
 		"burn":
 			offset = Vector2(0.5 if int(_time * 12.0) % 2 == 0 and _time < 0.4 else 0.0, -rise * 0.6 * _time / (HOLD + FADE))
-	# 커지는 순간에도 비워 둔 높이를 넘지 않는다.
+	# 커지는 순간에도 비워 둔 높이와 폭을 넘지 않는다.
 	zoom = minf(zoom, 1.0 + maxf(0.0, rise + offset.y) / maxf(1.0, _art_size.y))
+	zoom = minf(zoom, 1.0 + maxf(0.0, _margin + PADDING - absf(offset.x)) * 2.0 / maxf(1.0, _art_size.x))
 	# 아래 가운데를 붙잡고 커진다.
 	var foot: Vector2 = Vector2(_art_size.x / 2.0, _art_size.y)
 	_art.scale = Vector2.ONE * zoom
-	_art.position = foot - foot * zoom + Vector2(_snap(offset.x), _snap(offset.y))
+	_art.position = foot - foot * zoom + Vector2(_snap(_margin + offset.x), _snap(offset.y))
 	modulate.a = 1.0 - clampf((fade - 0.35) / 0.65, 0.0, 1.0)
 	for glyph: Sprite2D in _glyphs:
 		glyph.modulate = Color(4, 4, 4) if flash else Color.WHITE
 	if _burst != null:
+		var burst: Dictionary = GLYPHS.data["burst"]
+		var cell: Vector2 = Vector2(burst["cell"][0], burst["cell"][1])
 		var frame: int = int(_time * FPS)
-		_burst.visible = frame < BURST_FRAMES
-		_burst.region_rect = Rect2(Vector2(BURST_CELL.x * mini(frame, BURST_FRAMES - 1), 0), BURST_CELL)
+		_burst.visible = frame < int(burst["frames"])
+		_burst.region_rect = Rect2(Vector2(cell.x * mini(frame, int(burst["frames"]) - 1), 0), cell)

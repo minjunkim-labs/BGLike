@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/combat/art/sources/popups/draw_popup_glyphs.py"
 RECORD = ROOT / "scenes/combat/art/sources/popups/popup_glyph_generation.json"
 COMMITTED = ROOT / "scenes/combat/art/popups"
-GAME = ROOT / "scenes/combat/popup.gd"
 OUTLINE = (9, 11, 14)
 PALETTE = {tuple(bytes.fromhex(line)) for line in (ROOT / "scenes/combat/art/sources/palettes/unit_palette.hex").read_text().split()}
 # The unit palette has no true green, so healing keeps the UI green of the hp stat icon.
@@ -26,7 +25,8 @@ class DrawPopupGlyphsTest(unittest.TestCase):
         cls._output = tempfile.TemporaryDirectory()
         cls.output = Path(cls._output.name)
         subprocess.run([sys.executable, str(GENERATOR), str(cls.output)], check=True, capture_output=True)
-        cls.table = json.loads((cls.output / "glyphs.json").read_text(encoding="utf-8"))
+        cls.glyphs = json.loads((cls.output / "glyphs.json").read_text(encoding="utf-8"))
+        cls.table = cls.glyphs["sheets"]
         cls.sheets = json.loads(RECORD.read_text(encoding="utf-8"))["sheets"]
         cls.images = {name: read_rgba(cls.output / f"{name}.png") for name in cls.sheets}
 
@@ -59,6 +59,9 @@ class DrawPopupGlyphsTest(unittest.TestCase):
         for name, entry in self.table.items():
             for key in ("cell", "rows", "chars"):
                 self.assertEqual(entry[key], self.sheets[name][key], (name, key))
+        burst = self.sheets["burst"]
+        self.assertEqual(self.glyphs["burst"], {"cell": burst["cell"], "frames": burst["frames"]})
+        self.assertEqual(burst["canvas"], [burst["cell"][0] * burst["frames"], burst["cell"][1]])
 
     def test_colors_are_hard_and_from_the_palette(self):
         for name, (_, _, rows) in self.images.items():
@@ -84,12 +87,6 @@ class DrawPopupGlyphsTest(unittest.TestCase):
             shapes = [frozenset(at for at, color in pixels.items() if color != OUTLINE)
                       for row, _, pixels in self.cells(name) if row == 0]
             self.assertEqual(len(set(shapes)), len(shapes), name)
-
-    def test_game_plays_every_burst_frame(self):
-        source = GAME.read_text(encoding="utf-8")
-        cell = self.sheets["burst"]["cell"]
-        self.assertIn(f"const BURST_CELL: Vector2i = Vector2i({cell[0]}, {cell[1]})", source)
-        self.assertIn(f"const BURST_FRAMES: int = {self.sheets['burst']['frames']}", source)
 
 
 if __name__ == "__main__":

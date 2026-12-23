@@ -1,6 +1,9 @@
 {
-  "numbers_large": {"cell": [17, 25], "rows": ["big"], "chars": "0123456789+-", "widths": [16, 14, 16, 16, 16, 16, 16, 16, 16, 16, 14, 14]},
-  "numbers": {"cell": [13, 19], "rows": ["damage", "heal"], "chars": "0123456789+-", "widths": [12, 10, 12, 12, 12, 12, 12, 12, 12, 12, 10, 10]},
-  "numbers_small": {"cell": [11, 15], "rows": ["poison", "burn", "plain"], "chars": "0123456789+-", "widths": [10, 8, 10, 10, 10, 10, 10, 10, 10, 10, 8, 8]},
-  "letters": {"cell": [18, 19], "rows": ["miss", "dodge", "resist", "fall"], "chars": "빗나감회피버팀낙사ABCDEFGHIJKLMNOPQRSTUVWXYZ", "widths": [14, 16, 16, 16, 16, 15, 14, 16, 17, 10, 10, 10, 10, 10, 10, 10, 10, 8, 10, 10, 10, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 10, 10, 10]}
+  "sheets": {
+    "numbers_large": {"cell": [17, 25], "rows": ["big"], "chars": "0123456789+-", "widths": [16, 14, 16, 16, 16, 16, 16, 16, 16, 16, 14, 14]},
+    "numbers": {"cell": [13, 19], "rows": ["damage", "heal"], "chars": "0123456789+-", "widths": [12, 10, 12, 12, 12, 12, 12, 12, 12, 12, 10, 10]},
+    "numbers_small": {"cell": [11, 15], "rows": ["poison", "burn", "plain"], "chars": "0123456789+-", "widths": [10, 8, 10, 10, 10, 10, 10, 10, 10, 10, 8, 8]},
+    "letters": {"cell": [18, 19], "rows": ["miss", "dodge", "resist", "fall"], "chars": "빗나감회피버팀낙사ABCDEFGHIJKLMNOPQRSTUVWXYZ", "widths": [14, 16, 16, 16, 16, 15, 14, 16, 17, 10, 10, 10, 10, 10, 10, 10, 10, 8, 10, 10, 10, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 10, 10, 10]}
+  },
+  "burst": {"cell": [64, 48], "frames": 5}
 }

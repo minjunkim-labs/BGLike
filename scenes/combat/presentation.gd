@@ -526,7 +526,7 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 	var popup_size: Vector2 = (canvas * Rect2(Vector2.ZERO, popup.size)).size
 	var rise: float = absf(canvas.basis_xform(Vector2(0, -FEEDBACK_RISE)).y)
 	var canvas_scale: float = maxf(absf(canvas.get_scale().x), absf(canvas.get_scale().y))
-	var padding: float = 2.0 * canvas_scale
+	var padding: float = CombatPopup.PADDING * canvas_scale
 	# 떠나는 화면과 도착한 화면 양쪽에 드는 자리를 찾는다. 겹치는 곳이 팝업보다 좁으면 도착한 화면만 본다.
 	var viewport: Rect2 = get_viewport().get_visible_rect()
 	if shift != Vector2.ZERO:
@@ -568,8 +568,8 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 			continue
 		var area: Rect2 = canvas * existing.get_rect()
 		if existing.get_meta("feedback_unit") == unit.get_instance_id():
-			# 같은 대상의 팝업은 상승 경로를 비우지 않고 바로 위에 쌓는다. 사이의 빈칸(6 논리px)이 튀고 떠오르는 움직임을 받아 준다.
-			ceiling = minf(ceiling, area.position.y - 2.0 * padding)
+			# 같은 대상의 팝업은 아래 팝업이 움직이는 높이만큼 띄워 바로 위에 쌓는다.
+			ceiling = minf(ceiling, area.position.y - maxf(2.0 * padding, existing.reach() * canvas_scale))
 			blocked.append(area.grow(padding))
 			continue
 		area.position.y -= rise

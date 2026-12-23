@@ -3,7 +3,7 @@
 
 Usage: python3 scenes/combat/art/sources/popups/draw_popup_glyphs.py <output-directory>
 Writes numbers_large.png, numbers.png, numbers_small.png, letters.png (one glyph per column, one colour style per row) and
-burst.png (the star behind a big hit, one frame per column), and glyphs.json, the cell sizes and glyph widths that CombatPopup reads.
+burst.png (the star behind a big hit, one frame per column), and glyphs.json, the cell sizes, glyph widths and frame count that CombatPopup reads.
 
 Standard library only: strokes are placed by code, no font, no generative model, no input image. Shown at 0.5 scale like
 the unit sprites. Settings are recorded in popup_glyph_generation.json.
@@ -299,8 +299,10 @@ def main():
         (args.destination / f"{name}.png").write_bytes(encode_png(pixels, *size))
         table[name] = {"cell": list(cell_size(width, height)), "rows": rows, "chars": chars, "widths": widths}
         print(json.dumps({"sheet": name, "canvas": size}))
-    lines = [f"  {json.dumps(name)}: {json.dumps(entry, ensure_ascii=False)}" for name, entry in table.items()]
-    (args.destination / "glyphs.json").write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
+    lines = [f"    {json.dumps(name)}: {json.dumps(entry, ensure_ascii=False)}" for name, entry in table.items()]
+    star = json.dumps({"cell": list(BURST_SIZE), "frames": len(BURST_FRAMES)})
+    (args.destination / "glyphs.json").write_text(
+        '{\n  "sheets": {\n' + ",\n".join(lines) + '\n  },\n  "burst": ' + star + "\n}\n", encoding="utf-8")
     pixels = {(x + frame * BURST_SIZE[0], y): color for frame in range(len(BURST_FRAMES)) for (x, y), color in burst(frame).items()}
     size = (BURST_SIZE[0] * len(BURST_FRAMES), BURST_SIZE[1])
     (args.destination / "burst.png").write_bytes(encode_png(pixels, *size))

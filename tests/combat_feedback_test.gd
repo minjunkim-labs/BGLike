@@ -545,14 +545,15 @@ func _test_popup_looks() -> void:
 			var art: Node2D = popup.get_node("Art") as Node2D
 			top = minf(top, art.position.y)
 			bottom = maxf(bottom, art.position.y + popup.size.y * art.scale.y - popup.size.y)
-			side = maxf(side, art.position.x)
+			side = maxf(side, maxf(-popup.art_rect().position.x, popup.art_rect().end.x - popup.size.x))
 			popup.call("_process", 1.0 / 60.0)
 		_check(top >= -popup.rise - 0.5, "%s 팝업은 비워 둔 높이 안에서만 떠오른다: %.1f" % [case[0], top])
-		_check(bottom <= (3.0 if case[2] == "fall" else 0.5), "%s 팝업은 상태 줄로 내려오지 않는다: %.1f" % [case[0], bottom])
-		_check(side <= CombatPopup.SLIDE * 2.0, "%s 팝업은 비워 둔 폭 안에서만 비켜난다: %.1f" % [case[0], side])
+		_check(bottom <= (CombatPopup.FALL_DROP if case[2] == "fall" else 0.5), "%s 팝업은 상태 줄로 내려오지 않는다: %.1f" % [case[0], bottom])
+		_check(side <= CombatPopup.PADDING + 0.5, "%s 팝업은 커지거나 비켜나도 비워 둔 여백을 넘지 않는다: %.1f" % [case[0], side])
 		_check(popup.is_queued_for_deletion() or popup.modulate.a < 0.1, "%s 팝업은 0.8초에 사라진다" % case[0])
 		presentation.clear_feedback()
 		await process_frame
+	await _test_popups_apart(presentation, units)
 	_check(heights["big"] > heights["damage"] and heights["damage"] > heights["poison"],
 		"큰 피해 > 피해 > 지속 피해 순서로 크다: %s" % str(heights))
 	# 자리가 좁아 떠오르지 못하는 팝업은 커지지도 않는다.
@@ -593,6 +594,33 @@ func _test_popup_looks() -> void:
 	_check(label != null and label.text == "새 문구" and label.get_theme_font("font") == CombatPopup.FALLBACK_FONT, "글자표에 없는 문구는 게임 글꼴로 뜬다")
 	presentation.clear_feedback()
 	await _wait_for(func() -> bool: return battle.get_node("HitEffects").get_child_count() == 0, 2.0)
+
+
+## 같은 순간 뜬 팝업 둘은 찍히고 튀고 사라지는 내내 겹치지 않는다: 바로 옆 유닛 둘, 그리고 한 유닛에 이어 뜬 둘.
+func _test_popups_apart(presentation: CombatPresentation, units: Array[CombatUnit]) -> void:
+	var saved: Vector2 = units[1].position
+	for distance: float in [16.0, 20.0, 24.0, 32.0]:
+		units[1].position = units[0].position + Vector2(distance, 0)
+		await _check_apart(presentation, [[units[0], "12", ""], [units[1], "14", ""]], "옆 유닛 %.0f" % distance)
+		await _check_apart(presentation, [[units[0], "+2", "stone_armor"], [units[1], "9", ""]], "옆 유닛 %.0f 아이콘" % distance)
+	units[1].position = saved
+	for pair: Array in [["12", "", "12", ""], ["5", "", "낙사", ""], ["8", "heal", "5", ""], ["8", "heal", "낙사", ""], ["12", "", "3", "burn"]]:
+		await _check_apart(presentation, [[units[0], pair[0], pair[1]], [units[0], pair[2], pair[3]]], "한 유닛 %s" % str(pair))
+
+
+func _check_apart(presentation: CombatPresentation, cases: Array, message: String) -> void:
+	var popups: Array[CombatPopup] = []
+	for case: Array in cases:
+		popups.append(presentation.show_feedback(case[0], case[1], [], case[2]))
+	var worst: float = 0.0
+	for step: int in range(47):
+		var shared: Rect2 = _drawn_rect(popups[0]).intersection(_drawn_rect(popups[1]))
+		worst = maxf(worst, minf(shared.size.x, shared.size.y))
+		for popup: CombatPopup in popups:
+			popup.call("_process", 1.0 / 60.0)
+	_check(worst <= 0.01, "팝업 그림끼리 겹치지 않는다: %s, %.1f" % [message, worst])
+	presentation.clear_feedback()
+	await process_frame
 
 
 ## 위쪽 HUD 바로 아래: 피해 팝업은 뒤이어 걸릴 상태의 자리를 비우고, 이로운 팝업만 그 빈 줄까지 내려온다.
@@ -1426,6 +1454,11 @@ func _popups() -> Array[CombatPopup]:
 	return (battle.get("presentation") as CombatPresentation).feedback_popups()
 
 
+## 지금 그림이 실제로 차지하는 화면 자리(움직임과 커짐 포함, 별빛 제외).
+func _drawn_rect(popup: CombatPopup) -> Rect2:
+	return popup.get_global_transform_with_canvas() * popup.art_rect()
+
+
 func _monitor() -> void:
 	while monitoring:
 		await process_frame
@@ -1438,7 +1471,7 @@ func _monitor() -> void:
 			popup_styles[popup.text] = [popup.kind]
 			if popup.modulate.a < 0.1:
 				continue
-			var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
+			var rect: Rect2 = _drawn_rect(popup)
 			var outside: String = "화면 밖: %s" % popup.text
 			if not root.get_visible_rect().encloses(rect.grow(2)) and outside not in collisions:
 				collisions.append(outside)
@@ -1459,8 +1492,8 @@ func _monitor() -> void:
 					collisions.append(blocked)
 			for other_index: int in range(index):
 				var other: CombatPopup = popups[other_index]
-				var other_rect: Rect2 = other.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, other.size)
+				var other_rect: Rect2 = _drawn_rect(other)
 				var pair: String = "%s / %s" % [other.text, popup.text]
-				if (other.modulate.a >= 0.1 and rect.grow(2).intersects(other_rect.grow(2))
+				if (other.modulate.a >= 0.1 and rect.intersects(other_rect)
 					and pair not in collisions):
 					collisions.append(pair)
