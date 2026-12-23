@@ -4982,17 +4982,27 @@ func _test_popups_clear_of_overlays() -> void:
 	camera.pan(Vector2(100, 0))
 	await process_frame
 	await process_frame
-	for shift: Vector2 in [Vector2.ZERO, Vector2(0, 60)]:
-		var marks: Array[Rect2] = edge_marks.mark_rects(shift)
-		_check(marks.size() == 1, "초상 팝업 전제조건: 표시 하나: %s" % str(marks))
-		if shift == Vector2.ZERO:
-			_check(marks[0].has_point(edge_marks.marks[0]["at"]), "팝업이 피하는 자리는 그려진 초상의 자리")
+	# 앞 검사가 남긴 팝업은 자리 찾기를 바꾸므로 지운다.
+	(battle.get("presentation") as CombatPresentation).clear_feedback()
+	# 두 번째는 화면이 왼쪽으로 60 옮겨 가는 중이다. 지금 초상과 도착한 뒤의 초상은 팝업이 볼 때 서로 떨어진 자리다.
+	for shift: Vector2 in [Vector2.ZERO, Vector2(-60, 0)]:
+		var spot: Vector2 = edge_marks.mark_rects(shift)[0].get_center() - shift
 		callbacks.camera_shift = func() -> Vector2: return shift
 		# 머리 위 자리의 팝업이 (도착한 뒤의) 초상과 겹치게 유닛 그림을 옮긴다.
-		var spot: Vector2 = marks[0].get_center() - shift
 		var rect: Rect2 = _popup_rect_near(units[0], spot)
-		_check(not Rect2(rect.position + shift, rect.size).intersects(marks[0]) and rect.get_center().distance_to(spot) < 80.0,
-			"팝업이 화면 끝 초상을 비켜 가까이에 뜸(이동 %s): %s, 초상 %s" % [shift, rect, marks[0]])
+		var predicted: Rect2 = edge_marks.mark_rects(shift)[0]
+		# 화면을 실제로 옮긴 뒤 그려진 칸과 화살표 끝을 잰다.
+		camera.pan(-shift)
+		await process_frame
+		await process_frame
+		_check(edge_marks.marks.size() == 1, "초상 팝업 전제조건: 표시 하나: %s" % str(edge_marks.marks))
+		var at: Vector2 = edge_marks.marks[0]["at"]
+		var drawn: Rect2 = Rect2(at, Vector2.ZERO).grow(CombatEdgeMarks.BOX / 2.0).expand(
+			at + (edge_marks.marks[0]["side"] as Vector2) * (CombatEdgeMarks.BOX / 2.0 + CombatEdgeMarks.ARROW_GAP + CombatEdgeMarks.ARROW))
+		_check(predicted.encloses(drawn) and drawn.grow(2.0).encloses(predicted), "팝업이 피하는 자리는 그려진 초상과 화살표의 자리(이동 %s): %s, %s" % [shift, predicted, drawn])
+		_check(not Rect2(rect.position + shift, rect.size).intersects(drawn) and rect.get_center().distance_to(spot) < 100.0,
+			"팝업이 화면 끝 초상을 비켜 가까이에 뜸(이동 %s): %s, 초상 %s" % [shift, rect, drawn])
+		camera.pan(shift)
 	callbacks.camera_shift = camera_shift
 	battle.call("_update_turn_ui")
 	# 펼친 스킬 설명 창 한가운데의 유닛.
@@ -5010,6 +5020,11 @@ func _test_popups_clear_of_overlays() -> void:
 	_check(not beside.intersects(tip) and root.get_visible_rect().encloses(beside), "팝업이 스킬 설명 창 밖에 뜸: %s, 창 %s" % [beside, tip])
 	HoverTooltip.expanded = expanded
 	button.release_focus()
+	for path: String in ["_status_tooltip", "_cover_tooltip"]:
+		var small: Control = hud.get(path) as Control
+		small.show()
+		_check(small.get_global_rect() in hud.feedback_obstacles(), "팝업은 다른 호버 설명도 피함: %s" % path)
+		small.hide()
 	_end_follow_fixture()
 	await process_frame
 
