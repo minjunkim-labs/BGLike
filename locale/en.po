@@ -267,7 +267,7 @@ msgid ""
 "횟수와 쉬는 턴의 제한이 없습니다."
 msgstr ""
 "Every ally up, down, left or right within 1 tile and 1 height makes its own Agility save.\n"
-"On a success, the damage is halved.\n"
+"A success halves the damage.\n"
 "No one is pushed.\n"
 "It has no use limit and can be used every turn."
 
@@ -445,7 +445,7 @@ msgstr ""
 "Aim at a tile. Your own tile works too.\n"
 "Every unit within radius 1 makes an Agility save.\n"
 "Damage is the total of two Finesse d20s, plus die level and the Finesse modifier once each.\n"
-"On a success, the damage is halved.\n"
+"A success halves the damage.\n"
 "Allies and you are hit too.\n"
 "Oil catches fire."
 
@@ -549,9 +549,9 @@ msgid ""
 "돌갑옷은 그대로 남습니다.\n"
 "집중 중에는 쓸 수 없습니다."
 msgstr ""
-"Carry one ally, or yourself, to an empty tile within %d tiles on foot.\n"
+"Carry an ally or yourself to an empty tile within %d tiles on foot.\n"
 "This uses no movement and draws no opportunity attacks.\n"
-"Leaving an antlion pit or oil needs no save.\n"
+"No save to leave an antlion pit or oil.\n"
 "Stone Armor stays on.\n"
 "It can't be used during concentration."
 
@@ -4042,7 +4042,7 @@ msgstr "Bracken Armor"
 
 #: scenes/combat/item_data.json
 msgid "보조 행동으로 반경 2칸 안의 적을 끌어당깁니다. 대상은 힘 내성굴림에 실패하면 전사 곁으로 끌려옵니다. 전투마다 한 번 쓸 수 있습니다."
-msgstr "As a bonus action once per battle, enemies within 2 tiles are dragged next to you if they fail a Strength save."
+msgstr "Once per battle, as a bonus action, drag enemies within 2 tiles to you. A Strength save resists it."
 
 #: scenes/combat/item_data.json
 msgid "단궁"
