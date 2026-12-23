@@ -5,6 +5,8 @@ extends RefCounted
 
 const PATH: String = "res://scenes/ui/art/frames/%s.png"
 const TEXTURE_MARGIN: float = 4.0
+## 메뉴 화면이 뒤의 장면(타이틀의 모닥불, 멈춘 전투)을 어둡게 비추는 막. 뒤가 흰색이어도 본문 글자가 4.5:1을 넘는 가장 옅은 값에 가깝다.
+const SCREEN_DIM: Color = Color("0d0f14a8")
 
 static var _boxes: Dictionary[String, StyleBoxTexture] = {}
 

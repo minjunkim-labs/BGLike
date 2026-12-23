@@ -2977,6 +2977,11 @@ msgstr ""
 msgid "능력치 ▾"
 msgstr ""
 
+#: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
+msgid "[Esc] 메뉴"
+msgstr ""
+
 #: scenes/combat/turn_hud.gd
 msgid "[T] 위협 ON"
 msgstr ""
@@ -3465,7 +3470,7 @@ msgid "Space 누르고 있기: 적 턴을 4배로 빠르게 봅니다. 손을 �
 msgstr ""
 
 #: scenes/help.tscn
-msgid "Esc·컨트롤러 Start: 전투·정비 중에 일시정지 메뉴를 열고 닫습니다. 메뉴가 열려 있는 동안 전투가 멈춥니다. 반응 확인 창에서 Esc는 반응을 넘깁니다. 다른 확인 창과 설정·도움말·출처 화면은 Esc로 닫습니다."
+msgid "Esc·컨트롤러 Start: 전투·정비 중에 일시정지 메뉴를 열고 닫습니다. 메뉴가 열려 있는 동안 전투가 멈춥니다. 반응 확인 창에서 Esc는 반응을 넘깁니다. 다른 확인 창과 설정·도움말·출처 화면은 Esc로 닫습니다. 마우스로는 [Esc] 메뉴 버튼을 눌러 엽니다."
 msgstr ""
 
 #: scenes/help.tscn

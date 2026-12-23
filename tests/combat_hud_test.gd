@@ -2012,7 +2012,7 @@ func _test_log_and_status() -> void:
 	_check(hud.is_log_expanded() and hud.message_label.get_parsed_text() == "R1\n첫째\n둘째\nR2\n셋째\nR3\n넷째",
 		"#962: ≡ 클릭 시 그 전투의 전체 기록을 보임: " + hud.message_label.get_parsed_text())
 	var oldest: Color = CombatTurnHud.TEXT_PRIMARY
-	oldest.a = 0.5
+	oldest.a = 0.6
 	_check(hud.message_label.text.contains("[color=#%s]첫째" % oldest.to_html())
 		and hud.message_label.text.contains("[color=#%s]셋째" % Color(CombatTurnHud.TEXT_PRIMARY, 0.75).to_html())
 		and hud.message_label.text.contains("[color=#%s]넷째" % CombatTurnHud.TEXT_PRIMARY.to_html()),
@@ -2022,7 +2022,7 @@ func _test_log_and_status() -> void:
 	_check(expanded_height >= hud._log_line_height * 5.0, "#962: 펼친 기록 높이 %.1f" % expanded_height)
 	hud.log_toggle_button.pressed.emit()
 	_check(not hud.is_log_expanded() and hud.message_label.get_parsed_text() == "R2\n셋째\nR3\n넷째"
-		and is_equal_approx(log_panel.size.y, hud._log_line_height * 4.0),
+		and is_equal_approx(log_panel.size.y, hud._log_line_height * 4.0 + CombatTurnHud.LOG_PADDING.y * 2.0),
 		"#962: ≡ 재클릭 시 지난·이번 라운드로 접히고, 접힌 칸은 두 라운드 4줄에 맞춤: %.1f" % log_panel.size.y)
 	log_panel.mouse_entered.emit()
 	_check(hud.message_label.get_parsed_text().begins_with("R1\n첫째")
@@ -2050,12 +2050,13 @@ func _test_log_and_status() -> void:
 	await process_frame
 	_check(bar.modulate.a == 1.0 and bar.get_combined_minimum_size().x > 0.0, "#986: 펼치면 스크롤 막대가 다시 보임")
 	hud.set_log_expanded(false)
-	# 판 없이 글자와 1px 어두운 그림자만 보인다.
-	_check(log_panel.get_theme_stylebox("panel") is StyleBoxEmpty
+	# 틀 없이 어두운 판과 글자, 1px 어두운 그림자만 보인다.
+	var log_face: StyleBoxFlat = log_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	_check(log_face.draw_center and log_face.bg_color == CombatTurnHud.LOG_FACE_COLOR and log_face.get_border_width_min() == 0
 		and hud.message_label.get_theme_color("font_shadow_color").a > 0.5
 		and hud.message_label.get_theme_constant("shadow_offset_x") == 1
 		and hud.message_label.get_theme_constant("shadow_offset_y") == 1,
-		"#962: 전투 기록은 테두리·판 없이 1px 어두운 그림자")
+		"#962: 전투 기록은 테두리 없이 어두운 판과 1px 그림자")
 	hud.add_log("아군 전사 공격: 힘 d20 [11] +0 = 11")
 	_check(hud.message_label.text.contains("[img=12x12]") and hud.message_label.text.contains("strength.png")
 		and "힘 d20 [11]" in hud.message_label.get_parsed_text(),

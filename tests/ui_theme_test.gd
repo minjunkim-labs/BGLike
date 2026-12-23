@@ -463,7 +463,8 @@ func _check_hud_theme(hud: Control) -> void:
 	_check_font_audit(hud, "전투 HUD")
 	for path: String in ["TopLeftBadge", "UnitDetails/UnitPanel"]:
 		_check(_panel_is(hud.get_node(path), "HudPanel"), "HudPanel 배경: %s" % path)
-	_check((hud.get_node("CombatLog") as Control).get_theme_stylebox("panel") is StyleBoxEmpty, "전투 기록은 판 없음(#962)")
+	var log_face: StyleBoxFlat = (hud.get_node("CombatLog") as Control).get_theme_stylebox("panel") as StyleBoxFlat
+	_check(log_face.bg_color.a > 0.8 and log_face.corner_radius_top_left == 0, "전투 기록은 각진 어두운 판")
 	var dock_body: PanelContainer = hud.get("_dock_body") as PanelContainer
 	_check(dock_body != null and FramePixels.face(dock_body.get_theme_stylebox("panel")) == Color.html("161a22"),
 		"1줄 스킬 독 본체는 석재 배경")

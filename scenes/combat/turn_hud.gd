@@ -14,6 +14,8 @@ signal restart_requested
 signal start_battle_requested
 ## 상단 좌측 [T] 위협 토글 버튼을 누를 때 낸다(#910).
 signal threat_toggled
+## `[Esc] 메뉴`를 눌렀을 때. 전투 화면이 Esc와 같은 규칙으로 일시정지 메뉴를 연다.
+signal menu_requested
 
 # Space는 적 턴 가속 키다. 반응 확인 창의 포커스된 버튼을 누르지 않는다.
 class SpaceBlocker extends Node:
@@ -208,12 +210,16 @@ const DOCK_MAX_SLOTS: int = 16
 const HOTKEY_MAX: int = 9
 ## 한 전투의 기록 상한(#962). 넘으면 오래된 줄부터 버린다.
 const LOG_MAX_LINES: int = 200
-## 접힌 기록(지난·이번 라운드)의 가장 낮은 줄 수. 두 라운드가 더 길면 펼친 높이까지 늘어난다.
-const LOG_COLLAPSED_LINES: int = 3
+## 접힌 기록(지난·이번 라운드)의 가장 낮은 줄 수. 줄이 늘면 펼친 높이까지 위로 늘어난다.
+const LOG_COLLAPSED_LINES: int = 1
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 226)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -134.0
 const ENEMY_TURN_COLOR: Color = Color("ff8a80")
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
+## 기록 뒤의 어두운 판과 안쪽 여백. 밝은 지형이나 유닛 위에서도 글자가 4.5:1을 넘는다.
+const LOG_FACE_COLOR: Color = Color("0d0f14e0")
+const LOG_WIDTH: float = 226.0
+const LOG_PADDING: Vector2 = Vector2(4.0, 2.0)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 202.0
 const DETAILS_MARGIN: float = 6.0
@@ -251,6 +257,7 @@ var _log_lines: Array[String] = []
 var _log_rounds: Array[int] = []
 var _log_expanded: bool = false
 var _log_hovered: bool = false
+var _log_face: StyleBoxFlat = StyleBoxFlat.new()
 ## 기록 높이를 줄 높이의 배수로 맞춰 맨 윗줄이 반쯤 잘리지 않게 한다.
 var _log_line_height: float = 13.0
 var _turns: CombatTurns
@@ -293,6 +300,9 @@ var stand_button: Button = Button.new()
 var top_left_badge: PanelContainer = PanelContainer.new()
 var run_track_label: Label = Label.new()
 var threat_button: Button = Button.new()
+var menu_button: Button = Button.new()
+## 결과 창의 어두운 막이 `menu_button`을 덮으므로, 막 위 같은 자리에 하나 더 둔다.
+var result_menu_button: Button = Button.new()
 var speed_hint: Label = Label.new()
 ## 상단 우측 축소 유닛 카드의 초상·능력치 펼침 버튼·상세 블록(#910).
 var unit_portrait: TextureRect = TextureRect.new()
@@ -390,7 +400,7 @@ func is_threat_active() -> bool:
 func set_threat_active(active: bool) -> void:
 	_threat_active = active
 	threat_button.text = tr("[T] 위협 ON") if active else tr("[T] 위협")
-	UiFrames.paint_button(threat_button, "button_danger" if active else "button", 4)
+	UiFrames.paint_button(threat_button, "button_danger" if active else "button", 2)
 	threat_button.add_theme_color_override("font_color", TEXT_PRIMARY if active else TEXT_SECONDARY)
 	threat_button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
 	threat_button.add_theme_color_override("font_pressed_color", TEXT_PRIMARY)
@@ -549,10 +559,32 @@ func _build_top_left_badge() -> void:
 	threat_button.focus_mode = Control.FOCUS_NONE
 	threat_button.custom_minimum_size = Vector2(0.0, 16.0)
 	threat_button.pressed.connect(func() -> void: threat_toggled.emit())
-	box.add_child(threat_button)
+	for button: Button in [menu_button, result_menu_button]:
+		button.name = "MenuButton"
+		button.text = tr("[Esc] 메뉴")
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(0.0, 16.0)
+		UiFrames.paint_button(button, "button", 2)
+		button.add_theme_color_override("font_color", TEXT_SECONDARY)
+		button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
+		button.pressed.connect(menu_requested.emit)
+	$Result.add_child(result_menu_button)
+	var tools: HBoxContainer = HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 2)
+	threat_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_child(threat_button)
+	tools.add_child(menu_button)
+	box.add_child(tools)
+	tools.sort_children.connect(_place_result_menu)
 	add_child(top_left_badge)
 	set_threat_active(false)
 	_refresh_run_track()
+
+
+func _place_result_menu() -> void:
+	result_menu_button.global_position = menu_button.global_position
+	result_menu_button.size = menu_button.size
 
 
 func _refresh_run_track() -> void:
@@ -588,6 +620,8 @@ func _configure_order_strip() -> void:
 	scroll.offset_right = 114.0
 	scroll.offset_top = 6.0
 	scroll.offset_bottom = 50.0
+	# 방향키로 가려진 초상에 가면 따라가서 포커스 표시가 보이게 한다.
+	scroll.follow_focus = true
 	order_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	order_bar.add_theme_constant_override("separation", 4)
 	($OrderDivider as Control).visible = false
@@ -720,7 +754,7 @@ func _configure_end_and_stand() -> void:
 	add_child(stand_button)
 
 
-## 우측 하단 턴 종료 위 테두리 없는 기록과 ≡ 펼침(#910, #962).
+## 우측 하단 턴 종료 위의 기록과 ≡ 펼침(#910, #962). 맵을 덜 가리게 틀 없이 어두운 판만 깐다.
 func _configure_combat_log() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
 	# 능력치를 펼치고 상태가 많으면 유닛 카드가 기록까지 내려온다. 카드가 위에 있어야 상태 설명을 볼 수 있다.
@@ -728,7 +762,12 @@ func _configure_combat_log() -> void:
 	log_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	log_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	log_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	log_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_log_face.bg_color = LOG_FACE_COLOR
+	_log_face.content_margin_left = LOG_PADDING.x
+	_log_face.content_margin_right = LOG_PADDING.x
+	_log_face.content_margin_top = LOG_PADDING.y
+	_log_face.content_margin_bottom = LOG_PADDING.y
+	log_panel.add_theme_stylebox_override("panel", _log_face)
 	log_panel.mouse_entered.connect(_set_log_hovered.bind(true))
 	log_panel.mouse_exited.connect(_set_log_hovered.bind(false))
 	var log_row: HBoxContainer = HBoxContainer.new()
@@ -784,16 +823,18 @@ func _refresh_log_position() -> void:
 		ceilf(message_label.get_content_height() / _log_line_height), float(LOG_COLLAPSED_LINES), max_lines)
 	var height: float = lines * _log_line_height
 	# 최소 크기를 먼저 바꿔야 접을 때 이전 높이로 늘어난 채 남지 않는다.
-	# 빈 패널은 여백이 없으므로 글자 칸과 ≡ 버튼(18, 간격 4)이 폭 226을 채운다.
-	message_label.custom_minimum_size = Vector2(204.0, height)
-	log_panel.offset_left = -232.0
+	# 판의 여백과 ≡ 버튼(18, 간격 4)을 뺀 폭을 글자 칸이 쓴다.
+	message_label.custom_minimum_size = Vector2(LOG_WIDTH - LOG_PADDING.x * 2.0 - 22.0, height)
+	# 기록이 없으면 판도 그리지 않는다.
+	_log_face.draw_center = not _log_lines.is_empty()
+	log_panel.offset_left = -LOG_WIDTH - 6.0
 	log_panel.offset_right = -6.0
 	log_panel.offset_bottom = bottom
-	log_panel.offset_top = bottom - height
+	log_panel.offset_top = bottom - height - LOG_PADDING.y * 2.0
 	log_panel.reset_size()
 
 
-## 접힌 기록은 판 없이 글자만 보이도록 스크롤 막대를 숨긴다. 투명하게만 하면 두 라운드가 넘칠 때 막대가 글자 칸 폭을 차지하므로
+## 접힌 기록은 글자만 보이도록 스크롤 막대를 숨긴다. 투명하게만 하면 두 라운드가 넘칠 때 막대가 글자 칸 폭을 차지하므로
 ## 폭도 없앤다(#986). scroll_active를 끄면 마지막 줄을 따라가지 않아 막대 자체는 둔다.
 func _show_log_scroll_bar(shown: bool) -> void:
 	var bar: VScrollBar = message_label.get_v_scroll_bar()
@@ -816,7 +857,7 @@ func _refresh_log_view() -> void:
 		if not open and line_round < current - 1:
 			continue
 		var faded: Color = TEXT_PRIMARY
-		faded.a = maxf(0.5, 1.0 - 0.25 * float(current - line_round))
+		faded.a = maxf(0.6, 1.0 - 0.25 * float(current - line_round))
 		if line_round != shown_round:
 			shown_round = line_round
 			text.append("[color=#%s]R%d[/color]" % [TEXT_SECONDARY.to_html(false), line_round])
@@ -1245,6 +1286,8 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -
 		hide_reaction()
 		_reflex_prompt_label.text = prompt
 		reflex_banner.visible = true
+		# 반응을 고르는 동안에는 컨트롤러 Start처럼 메뉴를 열지 않는다. Esc는 반응을 넘긴다.
+		menu_button.disabled = true
 		return
 	reflex_banner.visible = false
 	reaction_dialog.dialog_text = prompt
@@ -1260,6 +1303,7 @@ func hide_reaction() -> void:
 	reaction_dialog.exclusive = false
 	reaction_dialog.hide()
 	reflex_banner.visible = false
+	menu_button.disabled = false
 
 
 func _hide_reaction() -> void:
@@ -1306,6 +1350,9 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false) -
 	($Result/Emblem as TextureRect).texture = load(RESULT_ART % outcome) as Texture2D
 	($Result/Glow as TextureRect).texture = load(RESULT_ART % (outcome + "_glow")) as Texture2D
 	restart_button.text = tr("타이틀로") if complete else tr("보상 확인") if victory else tr("이 막 다시 시작")
+	# 졸업 화면에는 `타이틀로`만 둔다.
+	result_menu_button.visible = not complete
+	_place_result_menu()
 	$Result.show()
 	restart_button.grab_focus()
 	restart_button.disabled = locked
@@ -1469,7 +1516,7 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		var frame: String = "portrait_%s_done" % team if finished else "portrait_%s" % team
 		if unit == current or in_group:
 			frame = "portrait_%s_%s" % ["done" if finished else team, "current" if unit == current else "group"]
-		for state: String in ["normal", "disabled", "hover", "pressed", "focus"]:
+		for state: String in ["normal", "disabled", "hover", "pressed"]:
 			UiFrames.put(button, state, UiFrames.box(frame, 2, 1))
 	# 남은 동작이 없으면 턴 종료를 누를 차례라 황동색 프레임으로 바꾼다. 있으면 보통 버튼이다.
 	UiFrames.paint_button(end_button, "button" if has_available_action else "button_prompt", 6)
@@ -1663,6 +1710,7 @@ func _build_portraits(turns: CombatTurns) -> void:
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			button.add_theme_constant_override("icon_max_width", 32)
+			button.add_theme_stylebox_override("focus", _portrait_focus())
 			button.add_theme_color_override("font_disabled_color", Color("b5bdc4"))
 			button.accessibility_name = unit.get_display_name()
 			button.pressed.connect(func() -> void: unit_selected.emit(unit))
@@ -1698,6 +1746,13 @@ func _build_portraits(turns: CombatTurns) -> void:
 	if not _order_moves.is_empty():
 		var positions: Dictionary[CombatUnit, Vector2] = _order_moves.duplicate()
 		_animate_order_rotation(positions, _order_revision)
+
+
+## 초상의 금색 테두리는 지금 조작 중을 뜻해서, 포커스는 캐릭터 선택처럼 밝은 테두리를 초상 바깥에 두른다.
+func _portrait_focus() -> StyleBoxTexture:
+	var ring: StyleBoxTexture = UiFrames.box("focus_light", 2, 1).duplicate() as StyleBoxTexture
+	ring.set_expand_margin_all(2.0)
+	return ring
 
 
 func _animate_order_rotation(positions: Dictionary[CombatUnit, Vector2], revision: int) -> void:

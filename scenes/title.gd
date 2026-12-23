@@ -49,6 +49,9 @@ static func version_text() -> String:
 
 func _ready() -> void:
 	version_label.text = version_text()
+	# 다른 화면은 모닥불만 비추고, 메뉴에 딸린 글은 메뉴와 함께 숨긴다.
+	menu.visibility_changed.connect(func() -> void: version_label.visible = menu.visible)
+	credits.color = UiFrames.SCREEN_DIM
 	(%EngineLicense as Label).text = Engine.get_license_text()
 	_show_continue(has_save())
 	GameMusic.play(get_tree(), GameMusic.CALM)
