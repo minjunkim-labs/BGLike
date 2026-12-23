@@ -6,11 +6,15 @@ extends VBoxContainer
 
 ## 트리에 넣기 전에 글 폭을 재므로 글마다 테마를 직접 준다.
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-const NAME_SIZE: int = 16
+## 이름과 핵심 수치의 굵은 글꼴. 크기 대신 굵기로 먼저 읽히게 한다.
+const BOLD_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
+## Galmuri11은 12px 격자로 그린 글꼴이라 12의 배수에서만 획 굵기가 고르다. 테마의 11은 다른 화면이 쓴다.
+const FONT_SIZE: int = 12
 const KEYCAP_SIZE: int = 8
 const FACT_ICON_SIZE: float = 12.0
 const FACT_GAP: int = 10
 const NAME_COLOR: Color = Color("e5a952")
+const VALUE_COLOR: Color = Color.WHITE
 const INTRO_COLOR: Color = Color("f2e9d8")
 const LABEL_COLOR: Color = Color("9aa3b2")
 const RULE_COLOR: Color = Color("d4cbbb")
@@ -20,6 +24,8 @@ const REASON_COLOR: Color = Color("ffb3ab")
 const MOVEMENT_COLOR: Color = Color("5cc8ff")
 const LINE_COLOR: Color = Color("3a4354")
 const ICON_FRAME_MARGIN: float = 2.0
+## 이름이 창 위 테두리에 붙어 보이지 않게 두는 틈.
+const NAME_TOP_GAP: float = 3.0
 ## 여닫는 키의 이름표. 컨트롤러는 위쪽 버튼(Y·△)이다.
 const TOGGLE_KEY_LABEL: String = "F"
 
@@ -55,7 +61,11 @@ func _ready() -> void:
 	var intro: String = CombatSkillGuide.intro(_actor, _skill)
 	if not intro.is_empty():
 		add_child(_paragraph(intro, INTRO_COLOR, _room))
-	_build_facts(CombatSkillGuide.shape(_skill))
+	var shape: CombatSkillGuide.Shape = CombatSkillGuide.shape(_skill)
+	if _skill in CombatSkillMotion.SKILLS:
+		_build_facts(CombatSkillMotion.new(_skill))
+	else:
+		_build_facts(null if shape == null else ShapeView.new(shape))
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
 
@@ -95,11 +105,13 @@ func _build_header() -> void:
 	column.add_theme_constant_override("separation", 0)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(column)
+	var top_gap: Control = Control.new()
+	top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_gap.custom_minimum_size.y = NAME_TOP_GAP
+	column.add_child(top_gap)
 	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
-	var title_label: Label = _label(title, NAME_COLOR, NAME_SIZE)
-	# 이름이 칸보다 길면(번역) 본문 크기로 줄인다.
-	if title_label.get_theme_font("font").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x > _room - 40.0:
-		title_label.add_theme_font_size_override("font_size", get_theme_default_font_size())
+	var title_label: Label = _label(title, NAME_COLOR)
+	title_label.add_theme_font_override("font", BOLD_FONT)
 	column.add_child(title_label)
 	var cost: HBoxContainer = _row(3)
 	column.add_child(cost)
@@ -109,7 +121,11 @@ func _build_header() -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cost.add_child(gap)
 	cost.add_child(_keycap())
-	cost.add_child(_label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR))
+	var hint: Label = _label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
+	cost.add_child(hint)
+	# 비용과 횟수가 길면(영어) 키만 남겨 창이 넓어지지 않게 한다.
+	if header.get_combined_minimum_size().x > _room:
+		hint.free()
 
 
 func _build_cost(row: HBoxContainer) -> void:
@@ -167,8 +183,8 @@ func _build_reason() -> void:
 	add_child(strip)
 
 
-## 수치를 폭에 맞춰 여러 줄로 놓는다. 효과 모양이 있으면 오른쪽에 둔다. 수치가 없는 패시브는 아무것도 놓지 않는다.
-func _build_facts(shape: CombatSkillGuide.Shape) -> void:
+## 수치를 폭에 맞춰 여러 줄로 놓는다. 효과 그림(모양 또는 움직이는 그림)이 있으면 오른쪽에 둔다. 수치가 없는 패시브는 아무것도 놓지 않는다.
+func _build_facts(picture: Control) -> void:
 	var facts: Array[CombatSkillGuide.Fact] = CombatSkillGuide.facts(_actor, _skill, _units).filter(func(fact: CombatSkillGuide.Fact) -> bool: return not (fact.full if _expanded else fact.value).is_empty())
 	if facts.is_empty():
 		return
@@ -181,8 +197,7 @@ func _build_facts(shape: CombatSkillGuide.Shape) -> void:
 	lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	both.add_child(lines)
 	var width: float = _room
-	if shape != null:
-		var picture: ShapeView = ShapeView.new(shape)
+	if picture != null:
 		both.add_child(picture)
 		width -= picture.custom_minimum_size.x + 6.0
 	var line: HBoxContainer = null
@@ -212,7 +227,7 @@ func _fill_fact(entry: HBoxContainer, fact: CombatSkillGuide.Fact, value: String
 	label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	entry.add_child(label)
 	var room: float = width - entry.get_combined_minimum_size().x - 3.0
-	var text: RichTextLabel = _paragraph(value, INTRO_COLOR, room)
+	var text: RichTextLabel = _paragraph(value, VALUE_COLOR, room, true, true)
 	entry.add_child(text)
 	# 남는 폭보다 짧은 값은 글 폭만큼만 차지해 다음 수치가 옆에 붙는다.
 	var natural: float = ceilf(float(text.get_content_width()))
@@ -251,8 +266,16 @@ func _build_rules() -> void:
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
 			seen += "\n" + fact.full
+	# 용어는 밑줄과 색으로 풀이와 구분되므로 쌍점을 쓰지 않는다.
+	var terms: VBoxContainer = VBoxContainer.new()
+	terms.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	terms.add_theme_constant_override("separation", 1)
 	for term: String in CombatSkillGuide.terms_in(seen):
-		add_child(_paragraph("%s: %s" % [term, CombatSkillGuide.TERMS[term]], LABEL_COLOR, _room))
+		terms.add_child(_paragraph("%s %s" % [term, CombatSkillGuide.TERMS[term]], LABEL_COLOR, _room))
+	if terms.get_child_count() > 0:
+		add_child(terms)
+	else:
+		terms.free()
 
 
 static func _row(separation: int) -> HBoxContainer:
@@ -262,14 +285,13 @@ static func _row(separation: int) -> HBoxContainer:
 	return row
 
 
-static func _label(text: String, color: Color, font_size: int = 0) -> Label:
+static func _label(text: String, color: Color, font_size: int = FONT_SIZE) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.theme = UI_THEME
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_color_override("font_color", color)
-	if font_size > 0:
-		label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", font_size)
 	return label
 
 
@@ -286,14 +308,24 @@ static func _picture(texture: Texture2D, side: float) -> TextureRect:
 
 
 ## width에서 줄바꿈하는 글. 수치 가감 색(#457)과 능력치 아이콘·색(#824)을 입히고, 펼친 설명은 mark_terms가 참이면 용어에 밑줄을 긋는다.
-func _paragraph(text: String, color: Color, width: float, mark_terms: bool = true) -> RichTextLabel:
+## strong이면 첫 쉼표나 괄호 앞(값)만 굵게 쓴다. 뒤는 조건을 덧붙인 말이다.
+func _paragraph(text: String, color: Color, width: float, mark_terms: bool = true, strong: bool = false) -> RichTextLabel:
 	var painted: String = CombatUnit.decorate_abilities(CombatActionRules.colorize(text))
 	if _expanded and mark_terms:
 		for term: String in CombatSkillGuide.TERMS:
 			painted = painted.replace(term, "[u][color=#%s]%s[/color][/u]" % [TERM_COLOR.to_html(false), term])
+	if strong:
+		var end: int = painted.length()
+		for stop: String in [", ", "("]:
+			if stop in painted:
+				end = mini(end, painted.find(stop))
+		painted = "[b]%s[/b]%s" % [painted.left(end), painted.substr(end)]
 	var label: RichTextLabel = RichTextLabel.new()
 	label.theme = UI_THEME
 	label.bbcode_enabled = true
+	label.add_theme_font_size_override("normal_font_size", FONT_SIZE)
+	label.add_theme_font_size_override("bold_font_size", FONT_SIZE)
+	label.add_theme_font_override("bold_font", BOLD_FONT)
 	label.fit_content = true
 	label.scroll_active = false
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

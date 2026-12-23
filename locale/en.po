@@ -3687,8 +3687,8 @@ msgid "글꼴"
 msgstr "Fonts"
 
 #: scenes/main.tscn
-msgid "UI 글꼴: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
-msgstr "UI font: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgid "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgstr "UI font: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 
 #: scenes/main.tscn
 msgid "버그 제보"

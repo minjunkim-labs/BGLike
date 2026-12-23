@@ -2663,7 +2663,7 @@ func _test_guidance() -> void:
 				and tooltip.z_index > (hud.get_node("Skills") as Control).z_index,
 				"호버 전체 설명은 화면 안에서 스킬 패널·전투 로그를 가리지 않음: " + action)
 			_check(_in_left_column(tooltip.get_global_rect(), hud.get_global_rect().size),
-				"마우스 호버 설명도 왼쪽 열(최대 폭 240)이고 중앙 영역과 겹치지 않음: %s %s" % [action, tooltip.get_global_rect()])
+				"마우스 호버 설명도 왼쪽 열(최대 폭 248)이고 중앙 영역과 겹치지 않음: %s %s" % [action, tooltip.get_global_rect()])
 			_check(hud.action_tooltip_text(action).begins_with(CombatActionRules.NAMES[action] + "\n"),
 				"호버에 동작 이름 유지: " + action)
 			var removed_hints: Array[String] = ["비용", "막당 ", "횟수 제한", "\n보유 물약", "오른쪽 기호",
@@ -2811,7 +2811,7 @@ func _hover(control: Control) -> void:
 	await create_timer(0.8).timeout
 
 
-# 초상·패시브 호버도 왼쪽 열에 뜬다(#619). 스킬 설명 창은 폭이 240으로 늘 같고 높이만 내용에 따라 다르다.
+# 초상·패시브 호버도 왼쪽 열에 뜬다(#619). 스킬 설명 창은 폭이 248로 늘 같고 높이만 내용에 따라 다르다.
 func _test_tooltip_column(buttons: Dictionary) -> void:
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var screen: Vector2 = hud.get_global_rect().size
@@ -2860,10 +2860,10 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 			shortest_text = text
 	await _hover(longest)
 	var long_rect: Rect2 = tooltip.get_global_rect()
-	_check(tooltip.visible and long_rect.size.x == 240.0, "긴 스킬 설명 창의 폭은 240: " + str(long_rect))
+	_check(tooltip.visible and long_rect.size.x == HoverTooltip.CARD_MAX_WIDTH, "긴 스킬 설명 창의 폭은 248: " + str(long_rect))
 	await _hover(shortest)
 	var short_rect: Rect2 = tooltip.get_global_rect()
-	_check(tooltip.visible and short_rect.size.x == 240.0, "짧은 스킬 설명 창도 폭은 240: " + str(short_rect))
+	_check(tooltip.visible and short_rect.size.x == HoverTooltip.CARD_MAX_WIDTH, "짧은 스킬 설명 창도 폭은 248: " + str(short_rect))
 	await _hover(hud.end_button)
 
 
@@ -3035,9 +3035,9 @@ func _center_area(screen: Vector2) -> Rect2:
 	return Rect2(Vector2(screen.x / 2.0 - 64.0, screen.y / 2.0 - 20.0 - 32.0), Vector2(128, 64))
 
 
-# 호버 설명이 왼쪽 열(x 8, 폭 240 이하)에 있고 중앙 영역과 겹치지 않는지.
+# 호버 설명이 왼쪽 열(x 8, 폭 248 이하)에 있고 중앙 영역과 겹치지 않는지.
 func _in_left_column(rect: Rect2, screen: Vector2) -> bool:
-	return is_equal_approx(rect.position.x, 8.0) and rect.size.x <= 240.0 \
+	return is_equal_approx(rect.position.x, 8.0) and rect.size.x <= HoverTooltip.CARD_MAX_WIDTH \
 		and not rect.intersects(_center_area(screen))
 
 
