@@ -681,13 +681,16 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 
 
 ## 마우스가 멈춘 채 상태가 바뀌거나 유닛이 쓰러지거나 카메라가 움직여도 설명이 지금 화면과 맞게 한다(#986).
-## 마우스가 아이콘 위에서 멈춘 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
+## 마우스가 아이콘 위에서 멈춘 동안이나 개미지옥이 깔린 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
 ## 화면이 흔들리는 순간(#982)에는 아이콘이 몇 px 밀렸다 돌아오므로 설명을 그대로 둔다.
 ## 반응 창·정비 화면·일시정지는 마우스 이동을 가로채므로 마지막 이동 입력이 아니라 지금 마우스 자리를 본다.
 func _refresh_status_hover() -> void:
-	if _status_hovering and camera.shake_offset() == Vector2i.ZERO:
+	if camera.shake_offset() != Vector2i.ZERO:
+		return
+	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
-		# 아이콘 설명이 뜨거나 사라지면 아래의 개미지옥 안내가 그 자리를 비우거나 잇는다.
+	# 개미지옥 안내도 지금 마우스 아래 유닛과 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 장판이 없으면 찾지 않는다.
+	if not actions.grid.antlion_cells.is_empty():
 		_hover_antlion()
 
 
