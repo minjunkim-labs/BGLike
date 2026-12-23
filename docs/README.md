@@ -50,7 +50,7 @@
 | [stages/README.md](design/stages/README.md) | 현역 |
 | [environment.md](design/combat/environment.md) | 현역 |
 | [cover.md](design/combat/cover.md) | 현역 |
-| [diagonal.md](design/combat/diagonal.md) | 현역 (규칙 확정·구현 전) |
+| [diagonal.md](design/combat/diagonal.md) | 현역 |
 | [characters/](design/characters/README.md) (README, 전사, 궁수, 마법사) | 현역 |
 | [monsters/](design/monsters/README.md) (README, 몬스터 8종) | 현역 |
 
