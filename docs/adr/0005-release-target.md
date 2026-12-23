@@ -18,7 +18,7 @@
 6. 프레임 예산: 최소 사양 기기의 1920×1080에서 60fps를 목표로 한다. `tests/frame_time_qa.gd`(창 실행 `--disable-vsync`, 1-1, 40칸, 3회)로 재고 합격선은 다음과 같다.
    - `step_spike_median_ms` ≤ 16.7ms: 칸 도착 프레임의 중앙값이 한 프레임 안에 든다.
    - `spike_max_ms` ≤ 33.3ms: 가장 긴 프레임도 두 프레임을 넘지 않는다.
-7. 저장 폴더: 첫 출시 전에 `application/config/use_custom_user_dir`를 켜고 `custom_user_dir_name`을 `BGLike`로 둔다. 기본값은 `Godot/app_userdata/BGLike` 아래에 저장한다.
+7. 저장 폴더: 첫 출시 전에 `application/config/use_custom_user_dir`를 켜고 `custom_user_dir_name`을 `io.itch.minjunkim.game1`로 둔다. macOS 앱 ID(`application/bundle_identifier`)도 같은 값이다. 게임 이름을 바꿔도, 출시한 뒤에도 이 값은 바꾸지 않는다([#900](https://github.com/minjunkim-labs/BGLike/issues/900)). 끄면 Godot은 `Godot/app_userdata/<게임 이름>` 아래에 저장한다.
 8. 버전: 0.x SemVer를 쓰고 `v0.1.0`부터 시작한다. 태그는 출시한 `main` 커밋에 붙인다. 0.x 동안에는 저장 호환을 약속하지 않는다. 형식이 바뀌면 [ADR 0003](0003-save-files.md)에 따라 이전 저장은 "읽을 수 없음"이 된다.
 9. 공개 범위: itch.io 페이지를 처음에는 Restricted(비밀 링크를 받은 사람만)로 연다. 실기 검증을 통과하면 Public으로 바꾼다.
 
@@ -30,7 +30,7 @@
   - 웹의 `user://`는 브라우저 저장소(IndexedDB)다. 캐시를 지우면 사라지고, ADR 0003의 원자적 바꿔치기는 웹에서 검증하지 않았다.
   - 최소 창 1280×720([ADR 0002](0002-resolution.md))이 itch.io 임베드보다 크다.
 - 실제 최약 기기를 아직 모른다. 그래서 흔한 구형 노트북급 내장 GPU를 대리 사양으로 둔다. ADR 0004에서 Apple M4 Pro로 잰 1080p 값은 칸 도착 중앙값 6.1–9.5ms, 최대 18.4–21.9ms였다. 합격선은 그보다 약한 기기에서 여유가 있는지를 본다.
-- 저장 폴더 이름은 출시 뒤에 바꾸면 기존 플레이어의 저장이 사라진 것처럼 보인다. 첫 출시 전에만 비용 없이 바꿀 수 있다.
+- 저장 폴더 이름은 출시 뒤에 바꾸면 기존 플레이어의 저장이 사라진 것처럼 보인다. 첫 출시 전에만 비용 없이 바꿀 수 있다. 정식 이름은 공개 전까지 정하므로 이름이 들어가지 않는 값을 먼저 고정한다. 앱 ID와 값을 하나로 맞추면 관리할 값이 하나이고, 다른 게임의 폴더와 겹치지 않는다. `game1`은 첫 번째 게임이라는 뜻이다.
 
 ## 결과
 
