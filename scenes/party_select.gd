@@ -296,6 +296,7 @@ func _label(node_name: String, text: String, font_size: int, minimum: Vector2 = 
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiText.keep_words(label)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if font_size > 0:
 		label.add_theme_font_size_override("font_size", font_size)

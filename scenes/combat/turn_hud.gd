@@ -399,6 +399,7 @@ func _ready() -> void:
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
+	UiText.keep_words(preview_label)
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
@@ -455,6 +456,7 @@ func _ready() -> void:
 	reaction_dialog.title = tr("반응")
 	reaction_dialog.dialog_autowrap = true
 	reaction_dialog.dialog_hide_on_ok = false
+	UiText.prepare_dialog(reaction_dialog)
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
 	reaction_dialog.canceled.connect(_finish_reaction.bind(false))
 	_build_reflex_banner()
@@ -649,6 +651,7 @@ func _configure_combat_log() -> void:
 	message_label.scroll_active = true
 	message_label.scroll_following = true
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiText.keep_words(message_label)
 	message_label.clip_contents = true
 	message_label.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
 	message_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -1373,8 +1376,8 @@ func _make_status_button(label: String, tooltip: String) -> Button:
 	button.tooltip_text = tooltip
 	button.accessibility_name = label
 	button.focus_mode = Control.FOCUS_ALL
-	UiFrames.paint_button(button, "button", 4, 0)
-	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 0))
+	UiFrames.paint_button(button, "button", 4)
+	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 2))
 	var colored: String = CombatActionRules.colorize(label)
 	if colored != CombatActionRules.escape_bbcode(label):
 		# 수치 가감(+/-)이 있는 상태 항목은 초록·빨강 색(#457)을 유지하면서 버튼 크기는 text로 맞춘다.
@@ -1456,8 +1459,8 @@ func show_unit(unit: CombatUnit) -> void:
 		]
 		slot.tooltip_text = "%s · %s" % [CombatUnit.ability_name(ability), die]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
-	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다.
-	resource_label.text = "[img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s" % [
+	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
+	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
 		CombatUnit.stat_icon_path("attack"),
 		CombatActionRules.colorize(tr("공격 %+d") % unit.get_attack_bonus()),
 		CombatUnit.stat_icon_path("range"),

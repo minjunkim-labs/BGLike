@@ -17,6 +17,8 @@ const LINE_COLOR: Color = Color("3a4354")
 const POSITIVE_COLOR: Color = Color("4ade80")
 const DOWN_COLOR: Color = Color("ef4444")
 const VOID_COLOR: Color = Color("0d0f14")
+## 확인 창 글의 폭(논리 px). 640 화면 안에 들고, 가장 긴 유니크 설명도 몇 줄로 접힌다.
+const CONFIRMATION_TEXT_WIDTH: float = 336.0
 
 var state: CombatPreparationState = CombatPreparationState.new()
 var loot: CombatLoot:
@@ -154,14 +156,18 @@ func _ready() -> void:
 	discard_dialog.dialog_hide_on_ok = false
 	discard_dialog.confirmed.connect(confirm_action)
 	discard_dialog.canceled.connect(_hide_discard)
+	# 숨긴 기본 글도 창 폭을 정하므로 긴 장비 설명이 창을 화면 밖으로 밀지 않게 줄바꿈한다.
+	discard_dialog.dialog_autowrap = true
 	discard_dialog.get_label().hide()
 	var confirmation_content: VBoxContainer = VBoxContainer.new()
 	discard_dialog.add_child(confirmation_content)
-	confirmation_text = _label(confirmation_content, "", TEXT_COLOR, false)
+	confirmation_text = _label(confirmation_content, "")
+	confirmation_text.custom_minimum_size.x = CONFIRMATION_TEXT_WIDTH
 	skip_confirmation = CheckBox.new()
 	skip_confirmation.name = "SkipConfirmation"
 	skip_confirmation.text = tr("더 이상 이 메시지를 띄우지 않음")
 	confirmation_content.add_child(skip_confirmation)
+	UiText.prepare_dialog(discard_dialog)
 	add_child(discard_dialog)
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
 	add_child(_tooltip)
@@ -213,6 +219,8 @@ func advance() -> void:
 
 func _show_confirmation() -> void:
 	confirmation_text.text = discard_dialog.dialog_text
+	# 창 크기를 정하기 전에 이 폭에서 줄바꿈한 높이를 잰다.
+	confirmation_text.size.x = CONFIRMATION_TEXT_WIDTH
 	discard_dialog.exclusive = true
 	discard_dialog.popup_centered(Vector2i(360, 120))
 	# 연속 Enter 입력으로도 파괴적 결정을 확정하지 않게 돌아가기를 기본 선택한다.
@@ -376,6 +384,8 @@ func _render_card(index: int) -> void:
 	stats.name = "Equipment%d" % index
 	stats.position = Vector2(76, 38)
 	_fit_card_text(stats)
+	# 오른쪽의 칸 이름(x 209)과 붙지 않게 다른 줄보다 짧게 자른다.
+	stats.size.x = 128.0
 	for slot: int in range(2):
 		var x: float = 213.0 + slot * 44.0
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
@@ -493,7 +503,8 @@ func _render_detail() -> void:
 				_receive_button(actions, item, selected_index, ally, from_bag)
 			if from_bag:
 				discard = _button(action_bar, tr("버리기"), "DiscardItem")
-				discard.size_flags_vertical = Control.SIZE_SHRINK_END
+				# 긴 비교 글로 장착 버튼이 두 줄이 되어도 첫 줄에 두어 스크롤 밑에 숨지 않게 한다.
+				discard.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 				UiFrames.paint_button(discard, "button_danger", 6)
 				discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
 				var index: int = selected_index
@@ -847,6 +858,7 @@ func _label(parent: Node, text: String, font_color: Color = TEXT_COLOR, wrap: bo
 	label.text = text
 	if wrap:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		UiText.keep_words(label)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.add_theme_color_override("font_color", font_color)
 	parent.add_child(label)

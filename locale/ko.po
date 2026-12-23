@@ -73,6 +73,7 @@
 # res://scenes/ui/ui_frames.gd
 # res://scenes/ui/pointer_input.gd
 # res://scenes/ui/ui_sounds.gd
+# res://scenes/ui/ui_text.gd
 # res://scenes/combat/item_data.json
 #
 # Automatically generated, 2026.
