@@ -258,6 +258,9 @@ func _test_language() -> void:
 	var shut: CombatSkillCard = _card("antlion", mage, false)
 	for words: String in ["Antlion Pit", "Dig a sand trap that holds whoever steps in.", "! Allies are caught too."]:
 		_check(words in shut.shown_text(), "영어 접힌 창에 '%s'가 있음: %s" % [words, shut.shown_text()])
+	# 칸 수에 맞는 단수·복수와, 대각선을 빼는 반사신경의 칸.
+	_check("Range 2 tiles" in _card("vine_pull", _unit(CombatUnit.Kind.WARRIOR), false).shown_text().replace("\n", " "), "덩굴 끌기의 영어 사거리는 복수형")
+	_check("1 tile, 4 directions" in _card("reflex", archer, false).shown_text(), "반사신경의 접힌 창은 상하좌우 1칸")
 	var open: CombatSkillCard = _card("antlion", mage, true)
 	_check("and hold it with concentration." in open.shown_text() and "Concentration No actions" in open.shown_text(),
 		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())

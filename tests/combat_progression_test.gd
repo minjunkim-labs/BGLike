@@ -626,7 +626,7 @@ func _play_three_one_rounds(fast: bool) -> Dictionary:
 		if actor != null and actor.is_ally and not battle.get("_enemy_turn_running"):
 			# 반응 선택 창 대기 없이 같은 적 행동을 비교한다.
 			turns.end_turn()
-			# 묶음을 넘길 때 되찾는 반응까지 없앤다. 대각선도 주변이라 기회 공격·반사신경 창이 자주 열린다.
+			# 묶음을 넘길 때 되찾는 반응까지 없앤다. 대각선도 주변이라 기회 공격 창이 자주 열린다.
 			for ally: CombatUnit in battle.get("party"):
 				ally.reaction_left = 0
 		elif fast and not result.reaction_waits and battle.get("_enemy_turn_running"):

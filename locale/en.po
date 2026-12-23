@@ -2682,8 +2682,8 @@ msgid "명중 보너스"
 msgstr "Hit bonus"
 
 #: scenes/combat/skill_guide.gd
-msgid "주변 1칸"
-msgstr "Surrounding tiles"
+msgid "상하좌우 1칸"
+msgstr "1 tile, 4 directions"
 
 #: scenes/combat/skill_guide.gd
 msgid "지속"
@@ -2835,6 +2835,10 @@ msgstr "%s, arcing, 3×3 area"
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사, 일직선 3칸"
 msgstr "%s, arcing, 3 tiles in a line"
+
+#: scenes/combat/skill_guide.gd
+msgid "주변 1칸"
+msgstr "Surrounding tiles"
 
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사"
@@ -3788,8 +3792,8 @@ msgid "무빙샷(유유자적 장착): 이번 턴의 첫 행동 원거리 공격
 msgstr "Moving Shot (with Wanderer's Ease equipped): after your first ranged attack with an action this turn (basic attack, Trick Arrow, Firework Arrow or Baby Arrow Barrage), you can leap 1 tile to a surrounding empty tile. The tiles you can reach light up after the attack. Right-click an empty tile to see where you land, then right-click it again to leap. It uses no movement and draws no opportunity attacks. If you picked another button, press Moving Shot in the passive slot on the left to come back. Taking any other action or ending the turn loses it."
 
 #: scenes/help.tscn
-msgid "애기살 급조는 보조 행동으로 애기살 2발을 더합니다(누적). 기본 공격마다 1발을 쓰고, 그 공격의 피해 굴림을 두 번 해서 높은 값을 씁니다. 남은 애기살은 전투가 끝나면 사라집니다. 활 후려치기는 보조 행동으로 주변의 적을 힘 주사위로 공격하고, 명중하면 내성 없이 1칸 밀칩니다. 밀려날 칸이 막혔으면 피해만 줍니다. 기름병 던지기는 보조 행동으로 목표 칸 십자 5칸에 기름 장판을 깔며, 전투마다 1회입니다. 사거리는 힘 주사위 면 수의 절반입니다. 기름병 아이템은 전사와 궁수 모두 물약 칸 1개를 써서 같은 효과를 내며(보조 행동), 사거리는 쓰는 사람의 힘 주사위 면 수의 절반입니다(전사 10). 기름 칸에 들어가거나 벗어날 때 솜씨 내성(DC 4)을 하며, 실패하면 넘어집니다. 넘어진 동안에는 행동·보조 행동·반응을 쓸 수 없고 민첩 내성에 불리가 붙습니다. 자기 턴이 시작되면 풀리고, 이동을 시도하면 최대 이동력의 절반을 내고 일어납니다. 반사신경은 반응과 이동력 1을 써서, 적의 명중굴림 공격이 명중으로 확정된 직후 확인 창에서 피하고 주변의 빈 칸으로 1칸 이동합니다. 피하면 그 공격의 피해와 효과가 없고, 넘기면 반응을 쓰지 않습니다. 내성굴림 범위 효과에는 쓸 수 없고, 넘어진 동안에는 쓸 수 없습니다. 은신은 보조 행동으로, 전투마다 1회이며 다음 내 턴 시작까지 적이 공격과 스킬의 대상으로 지정할 수 없습니다. 범위 효과와 장판은 여전히 맞습니다. 피해를 주는 공격 동작을 쓰면 풀리고, 이동·기름병 던지기·애기살 급조는 풀지 않습니다. 은신한 유닛은 기회 공격도 받지 않습니다."
-msgstr "Whittle Arrows is a bonus action that adds 2 baby arrows to the ones you have. Each basic attack uses 1, rolls that attack's damage twice and keeps the higher result. Leftover baby arrows are gone when the battle ends. Bow Bash is a bonus action that attacks a surrounding enemy with your Strength die and, on a hit, pushes them 1 tile with no save. If there's nowhere to push them, they only take damage. Oil Toss is a bonus action that covers 5 tiles in a cross around the target tile with oil, once per battle. Its range is half the number of faces on your Strength die. The Warrior and the Archer can both use an Oil Flask from a potion slot for the same effect (bonus action). Its range is half the faces on the user's Strength die, which is 10 for the Warrior. Entering or leaving an oil tile calls for a Finesse save (DC 4), and failing topples the unit. A toppled unit can't use actions, bonus actions or reactions, and has disadvantage on Agility saves. Toppled ends at the start of the unit's turn, or the unit can spend half its maximum movement to stand up by trying to move. Quick Reflexes uses a reaction and 1 movement: right after an enemy's attack roll is confirmed as a hit, a prompt lets you dodge and move to a surrounding empty tile. If you dodge, the attack deals no damage and has no effect. If you skip, the reaction isn't used. It doesn't work on area effects that call for a save, or while toppled. Stealth is a bonus action, once per battle. Until the start of your next turn, enemies can't target you with attacks or skills. Area and ground effects still hit you. Using an attack that deals damage ends it, but moving, Oil Toss and Whittle Arrows don't. A unit in Stealth doesn't draw opportunity attacks either."
+msgid "애기살 급조는 보조 행동으로 애기살 2발을 더합니다(누적). 기본 공격마다 1발을 쓰고, 그 공격의 피해 굴림을 두 번 해서 높은 값을 씁니다. 남은 애기살은 전투가 끝나면 사라집니다. 활 후려치기는 보조 행동으로 주변의 적을 힘 주사위로 공격하고, 명중하면 내성 없이 1칸 밀칩니다. 밀려날 칸이 막혔으면 피해만 줍니다. 기름병 던지기는 보조 행동으로 목표 칸 십자 5칸에 기름 장판을 깔며, 전투마다 1회입니다. 사거리는 힘 주사위 면 수의 절반입니다. 기름병 아이템은 전사와 궁수 모두 물약 칸 1개를 써서 같은 효과를 내며(보조 행동), 사거리는 쓰는 사람의 힘 주사위 면 수의 절반입니다(전사 10). 기름 칸에 들어가거나 벗어날 때 솜씨 내성(DC 4)을 하며, 실패하면 넘어집니다. 넘어진 동안에는 행동·보조 행동·반응을 쓸 수 없고 민첩 내성에 불리가 붙습니다. 자기 턴이 시작되면 풀리고, 이동을 시도하면 최대 이동력의 절반을 내고 일어납니다. 반사신경은 반응과 이동력 1을 써서, 적의 명중굴림 공격이 명중으로 확정된 직후 확인 창에서 피하고 상하좌우 1칸으로 이동합니다. 피하면 그 공격의 피해와 효과가 없고, 넘기면 반응을 쓰지 않습니다. 내성굴림 범위 효과에는 쓸 수 없고, 넘어진 동안에는 쓸 수 없습니다. 은신은 보조 행동으로, 전투마다 1회이며 다음 내 턴 시작까지 적이 공격과 스킬의 대상으로 지정할 수 없습니다. 범위 효과와 장판은 여전히 맞습니다. 피해를 주는 공격 동작을 쓰면 풀리고, 이동·기름병 던지기·애기살 급조는 풀지 않습니다. 은신한 유닛은 기회 공격도 받지 않습니다."
+msgstr "Whittle Arrows is a bonus action that adds 2 baby arrows to the ones you have. Each basic attack uses 1, rolls that attack's damage twice and keeps the higher result. Leftover baby arrows are gone when the battle ends. Bow Bash is a bonus action that attacks a surrounding enemy with your Strength die and, on a hit, pushes them 1 tile with no save. If there's nowhere to push them, they only take damage. Oil Toss is a bonus action that covers 5 tiles in a cross around the target tile with oil, once per battle. Its range is half the number of faces on your Strength die. The Warrior and the Archer can both use an Oil Flask from a potion slot for the same effect (bonus action). Its range is half the faces on the user's Strength die, which is 10 for the Warrior. Entering or leaving an oil tile calls for a Finesse save (DC 4), and failing topples the unit. A toppled unit can't use actions, bonus actions or reactions, and has disadvantage on Agility saves. Toppled ends at the start of the unit's turn, or the unit can spend half its maximum movement to stand up by trying to move. Quick Reflexes uses a reaction and 1 movement: right after an enemy's attack roll is confirmed as a hit, a prompt lets you dodge and move 1 tile up, down, left or right. If you dodge, the attack deals no damage and has no effect. If you skip, the reaction isn't used. It doesn't work on area effects that call for a save, or while toppled. Stealth is a bonus action, once per battle. Until the start of your next turn, enemies can't target you with attacks or skills. Area and ground effects still hit you. Using an attack that deals damage ends it, but moving, Oil Toss and Whittle Arrows don't. A unit in Stealth doesn't draw opportunity attacks either."
 
 #: scenes/help.tscn
 msgid ""

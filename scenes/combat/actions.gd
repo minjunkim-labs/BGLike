@@ -2072,7 +2072,7 @@ func resolve_reflex(cell: Vector2i) -> bool:
 	return true
 
 
-## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수 주변의 빈 칸. 쓸 수 없으면 빈 목록이다.
+## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수의 상하좌우 빈 칸. 쓸 수 없으면 빈 목록이다.
 func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
 	if (unit == null or not CombatActionRules.is_ready(unit, "reflex") or not status_clock.can_react(unit) or is_over()):
 		return []
