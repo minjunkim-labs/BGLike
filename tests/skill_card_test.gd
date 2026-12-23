@@ -249,7 +249,7 @@ func _test_english_width() -> void:
 	_antlion_texts()
 	var english: Translation = (load("res://locale/en.po") as Translation).duplicate()
 	# 번역이 빈 동안에도 긴 비용 줄을 잰다. 채워지면 그 문구로 잰다.
-	for pair: Array in [["전투마다 %s", "Per battle: %s"], ["막당 %s", "Per act: %s"], ["자세히", "Details"], ["접기", "Collapse"], ["마법 슬롯", "Spell Slots"]]:
+	for pair: Array in [["전투마다 %s", "Per battle: %s"], ["막당 %s", "Per act: %s"], ["보조", "Bonus"], ["자세히", "Details"], ["접기", "Collapse"], ["마법 슬롯", "Spell Slots"]]:
 		if String(english.get_message(pair[0])).is_empty():
 			english.add_message(pair[0], pair[1])
 	TranslationServer.add_translation(english)
@@ -261,7 +261,10 @@ func _test_english_width() -> void:
 				var card: CombatSkillCard = _card(skill, unit, expanded)
 				_check(card.get_combined_minimum_size().x <= card.custom_minimum_size.x,
 					"영어 %s 창의 폭(펼침 %s): %s" % [skill, expanded, card.get_combined_minimum_size()])
-				_check(CombatSkillCard.TOGGLE_KEY_LABEL in card.shown_text().split("\n"), "영어 %s 창에 여닫는 키가 남음" % skill)
+				var lines: PackedStringArray = card.shown_text().split("\n")
+				_check(CombatSkillCard.TOGGLE_KEY_LABEL in lines, "영어 %s 창에 여닫는 키가 남음" % skill)
+				if skill == "cross_slash":
+					_check((tr("행동") in lines) == (tr("보조") in lines), "두 자원의 이름은 함께 남거나 함께 빠짐: " + str(lines))
 				card.free()
 		unit.free()
 	TranslationServer.set_locale("ko")
