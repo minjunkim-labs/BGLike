@@ -3259,8 +3259,8 @@ msgid "적 턴"
 msgstr "Enemy Turn"
 
 #: scenes/combat/turn_hud.gd
-msgid "Space 4x"
-msgstr "Space 4x"
+msgid "[Space] 빨리 보기"
+msgstr "[Space] Faster"
 
 #: scenes/combat/turn_hud.gd
 msgid "≡"

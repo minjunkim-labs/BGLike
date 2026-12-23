@@ -2992,7 +2992,7 @@ msgid "적 턴"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "Space 4x"
+msgid "[Space] 빨리 보기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

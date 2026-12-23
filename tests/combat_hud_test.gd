@@ -1522,10 +1522,11 @@ func _test_ability_panel_tooltips() -> void:
 		and hud.get_viewport_rect().encloses(ally_button),
 		"적 턴에는 턴 종료 버튼이 누구의 턴인지 글로 알림: %s" % hud.end_button.get_global_rect())
 	_check(hud.top_left_badge.get_global_rect() == ally_badge, "적 턴에도 왼쪽 위 칸의 크기가 그대로라 머리 위 상태를 더 가리지 않음")
-	_check(hud.speed_hint.visible and not hud.speed_hint.get_global_rect().intersects(hud.end_button.get_global_rect())
+	_check(hud.speed_hint.visible and hud.speed_hint.get_global_rect().end.x == hud.end_button.get_global_rect().end.x
+		and not hud.speed_hint.get_global_rect().intersects(hud.end_button.get_global_rect())
 		and not hud.speed_hint.get_global_rect().intersects((hud.get_node("Skills") as Control).get_global_rect()),
 		"빨리 보기 안내는 턴 종료 버튼 위 빈자리에 있음: %s" % hud.speed_hint.get_global_rect())
-	_check(hud.speed_hint.visible and hud.speed_hint.text == "Space 4x"
+	_check(hud.speed_hint.visible and hud.speed_hint.text == "[Space] Faster"
 		and hud.top_left_badge.get_global_rect().end.x <= (hud.get_node("OrderScroll") as Control).get_global_rect().position.x,
 		"영어 적 턴의 왼쪽 위 칸도 턴 순서 띠와 겹치지 않음: %s" % hud.top_left_badge.get_global_rect())
 	hud.set("_current_enemy_turn", enemy_turn)

@@ -684,9 +684,10 @@ func _configure_end_and_stand() -> void:
 	end_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	# 일어나기 버튼은 아군 턴에만 나오므로 적 턴에는 그 자리가 빈다.
 	speed_hint.name = "SpeedHint"
-	speed_hint.text = "Space 4x"
-	speed_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	speed_hint.text = tr("[Space] 빨리 보기")
+	speed_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	speed_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	speed_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	speed_hint.offset_left = end_button.offset_left
 	speed_hint.offset_right = end_button.offset_right
 	speed_hint.offset_top = -56.0
