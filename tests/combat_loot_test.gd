@@ -1408,16 +1408,19 @@ func _test_english_preparation_layout() -> void:
 			if entry["id"] == "bracken_armor":
 				party[0].armor = item
 			if entry["id"] == "ninth_life" and from_bag:
-				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 넘친 버튼은 포커스하면 보이고, 다른 칸을 고르면 처음부터 보인다.
+				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 버리기는 첫 줄이라 처음부터 보이고, 넘친 버튼은 포커스하면 보인다.
 				root.size = Vector2i(1280, 720)
 				await process_frame
 				await process_frame
 				var scroll: ScrollContainer = prep.detail.get_parent() as ScrollContainer
 				var discard: Button = prep.find_child("DiscardItem", true, false) as Button
-				discard.grab_focus()
+				_check(scroll.scroll_vertical == 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
+					"영어 버리기는 스크롤하지 않아도 다 보임: %s %s" % [scroll.get_global_rect(), discard.get_global_rect()])
+				var wrapped: Button = prep.find_child("Ally%d" % (party.size() - 1), true, false) as Button
+				wrapped.grab_focus()
 				await process_frame
-				_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
-					"영어 버리기에 포커스하면 상세 패널이 따라가 다 보임: %s %s %s" % [scroll.scroll_vertical, scroll.get_global_rect(), discard.get_global_rect()])
+				_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(wrapped.get_global_rect()),
+					"영어 마지막 장착 버튼에 포커스하면 상세 패널이 따라가 다 보임: %s %s %s" % [scroll.scroll_vertical, scroll.get_global_rect(), wrapped.get_global_rect()])
 				prep.select_cell("armor", 0)
 				await process_frame
 				_check(scroll.scroll_vertical == 0, "다른 칸을 고르면 상세 패널이 처음부터 보임")

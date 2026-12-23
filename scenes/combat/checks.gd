@@ -46,6 +46,8 @@ class AttackPreview extends RefCounted:
 	## 이유 문구(reasons)와 별개로 요인의 이름을 유리·불리로 나눠 가진다. 로그가 쓴다.
 	var factors: RollFactors = RollFactors.new()
 	var blocked_reason: String = ""
+	## 사거리 안처럼 보이는데 닿지 않는 이유(벽 모서리). 비어 있으면 화면이 `사거리 밖`으로 안내한다.
+	var range_reason: String = ""
 
 
 ## 굴림 하나에 붙은 유리·불리 요인 수를 비교한다. 같으면 일반이다 (4-7).

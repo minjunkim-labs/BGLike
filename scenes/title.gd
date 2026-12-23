@@ -64,6 +64,8 @@ func _ready() -> void:
 		_hide_overwrite()
 		new_game_button.grab_focus())
 	overwrite.theme = theme
+	UiText.prepare_dialog(overwrite)
+	UiText.keep_words(self)
 	party_select.theme = theme
 	party_select.name = "PartySelect"
 	party_select.hide()

@@ -96,8 +96,8 @@ func _test_stats() -> void:
 	warrior.begin_turn()
 	archer.begin_turn()
 	barbarian.begin_turn()
-	_check(warrior.movement_left == 4 and archer.movement_left == 6 and barbarian.movement_left == 8,
-		"이동력: 전사 4, 궁수 6, 풋내기 야만인 8")
+	_check(warrior.movement_left == 3 and archer.movement_left == 4 and barbarian.movement_left == 6,
+		"이동력: 전사 3, 궁수 4, 풋내기 야만인 6")
 	_check(warrior.get_damage_bonus() == 0 and archer.get_damage_bonus() == 0,
 		"전사와 궁수(#528)의 기본 피해 보정 0")
 	warrior.armor = {"stats": {"max_hit_points": 2}}
@@ -171,7 +171,7 @@ func _test_cross_slash() -> void:
 	var warrior: CombatUnit = f.units[0]
 	var barbarian: CombatUnit = f.units[2]
 	f.actions.dice = _dice([15, 5, 15, 4], [20, 20, 20, 20])
-	_check(await f.actions.cross_slash(warrior, barbarian), "인접한 적에게 십자 베기")
+	_check(await f.actions.cross_slash(warrior, barbarian), "주변의 적에게 십자 베기")
 	_check(barbarian.hit_points == 12 - 5 - 4, "기본 공격 2회가 각각 명중굴림과 피해(힘 d20 + 0)를 굴림")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 0 and warrior.cross_slash_left == 0,
 		"행동과 보조 행동, 전투마다 횟수를 모두 소비")
@@ -183,7 +183,7 @@ func _test_cross_slash() -> void:
 		"첫 타격으로 쓰러지면 둘째 타격 취소")
 	_check(killed.units[0].cross_slash_left == 0 and killed.units[0].bonus_action_left == 0, "취소돼도 자원과 횟수는 소비")
 	var far: Fixture = _fixture()
-	_check(not far.actions.can_target(far.units[0], far.units[3], "cross_slash"), "인접하지 않은 적은 대상 아님")
+	_check(not far.actions.can_target(far.units[0], far.units[3], "cross_slash"), "주변이 아닌 적은 대상 아님")
 
 
 func _test_steel_charge() -> void:
@@ -193,10 +193,10 @@ func _test_steel_charge() -> void:
 	warrior.dice_level = 2
 	warrior.weapon = {"stats": {"strength_modifier": -1, "damage_bonus": 2}}
 	f.actions.dice = _dice([15, 6], [20, 20])
-	_check(await f.actions.steel_charge(warrior, barbarian), "인접한 적에게 강철 돌진")
+	_check(await f.actions.steel_charge(warrior, barbarian), "주변의 적에게 강철 돌진")
 	_check(barbarian.hit_points == 12 - 7, "힘 눈 6 + 주사위 레벨 2 + 장비 힘 가감(-1) = 피해 7, 피해 보정 +2는 제외")
 	_check(barbarian.cell == Vector2i(6, 4) and warrior.cell == Vector2i(5, 4), "대상을 1칸 밀고 비워진 칸으로 1칸 전진")
-	_check(warrior.movement_left == 3 and warrior.bonus_action_left == 0 and warrior.steel_charge_left == 0
+	_check(warrior.movement_left == 2 and warrior.bonus_action_left == 0 and warrior.steel_charge_left == 0
 		and warrior.action_left == 1, "보조 행동과 이동력 1만 소비하고 전진에는 이동력을 더 쓰지 않음")
 	for blocker: String in ["crate", "unit", "higher", "edge"]:
 		var blocked: Fixture = _fixture()
@@ -217,7 +217,7 @@ func _test_steel_charge() -> void:
 		await blocked.actions.steel_charge(blocked.units[0], target)
 		_check(target.hit_points == 6 and blocked.units[0].cell == origin and target.cell == origin + Vector2i(1, 0),
 			"밀려날 칸이 막히면 피해만: " + blocker)
-	# #407 1단계 답 1: 피해로 쓰러지면 밀침 없이 대상 칸으로 전진하고, 떠나는 칸의 인접 적에게 기회 공격을 받지 않는다.
+	# #407 1단계 답 1: 피해로 쓰러지면 밀침 없이 대상 칸으로 전진하고, 떠나는 칸 주변의 적에게 기회 공격을 받지 않는다.
 	var downed: Fixture = _fixture()
 	var charger: CombatUnit = downed.units[0]
 	var watcher: CombatUnit = downed.units[3]
@@ -229,7 +229,7 @@ func _test_steel_charge() -> void:
 	_check(downed.units[2].hit_points == 0 and charger.cell == Vector2i(5, 4), "대상이 쓰러지면 대상이 있던 칸으로 1칸 전진")
 	_check(charger.hit_points == charger.get_max_hit_points() and watcher.reaction_left == 1
 		and downed.actions.pending_reactor == null, "전진은 기회 공격을 받지 않음")
-	_check(charger.movement_left == 3 and charger.bonus_action_left == 0, "전진에 이동력을 더 쓰지 않음")
+	_check(charger.movement_left == 2 and charger.bonus_action_left == 0, "전진에 이동력을 더 쓰지 않음")
 	var walled: Fixture = _fixture()
 	walled.actions.create_prop(Vector2i(6, 4), "crate")
 	walled.units[2].hit_points = 6
@@ -240,7 +240,7 @@ func _test_steel_charge() -> void:
 	missed.actions.dice = _dice([1], [20])
 	await missed.actions.steel_charge(missed.units[0], missed.units[2])
 	_check(missed.units[2].cell == Vector2i(5, 4) and missed.units[0].cell == Vector2i(4, 4)
-		and missed.units[0].steel_charge_left == 0 and missed.units[0].movement_left == 3,
+		and missed.units[0].steel_charge_left == 0 and missed.units[0].movement_left == 2,
 		"빗나가면 밀치거나 전진하지 않고 비용은 소비")
 
 
@@ -253,8 +253,10 @@ func _test_sweep_shape() -> void:
 		"정면 반달 5칸: 왼쪽 옆 → 앞왼쪽 → 앞 → 앞오른쪽 → 오른쪽 옆")
 	_check(grid.sweep_cells(origin, Vector2i(4, 3)) == [Vector2i(3, 4), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3), Vector2i(5, 4)],
 		"다른 방향을 조준하면 모양과 순서가 함께 돎")
+	_check(grid.sweep_cells(origin, Vector2i(5, 5)) == [Vector2i(5, 3), Vector2i(5, 4), Vector2i(5, 5), Vector2i(4, 5), Vector2i(3, 5)],
+		"대각선 정면도 고리에서 정면과 좌우 2칸씩 이어진 5칸")
 	_check(grid.sweep_cells(origin, Vector2i(6, 4)).is_empty() and grid.sweep_cells(origin, origin).is_empty(),
-		"인접하지 않은 칸은 정면이 될 수 없음")
+		"주변이 아닌 칸은 정면이 될 수 없음")
 	grid.heights[Vector2i(5, 3)] = 2
 	grid.heights[Vector2i(5, 5)] = 1
 	grid.pits = [Vector2i(4, 3)]
@@ -337,7 +339,7 @@ func _test_sweep() -> void:
 	_check(archer_hp - enemy_archer.hit_points == 4 and barbarian.hit_points == 12 - 5,
 		"대상마다 명중굴림 뒤 피해 ⌈힘 d20 ÷ 2⌉ + 0을 왼쪽 옆부터 차례로 굴림")
 	_check(archer.hit_points == archer.get_max_hit_points(), "반달 안의 아군은 맞지 않음")
-	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.movement_left == 4, "행동만 소비")
+	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.movement_left == 3, "행동만 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "휩쓸기: 대상 2명" in line)
 		and f.logs.any(func(line: String) -> bool: return "(휩쓸기 ÷2 올림): 힘 d20 [7] → 4 +0 = 4" in line), "대상 수와 피해식을 로그에 기록")
 	_check(not f.actions.can_use(warrior, "sweep") and f.actions.unavailable_reason(warrior, "sweep") == "자원을 이미 씀",
@@ -360,7 +362,7 @@ func _test_sweep() -> void:
 	_check(lone.actions.can_use(alone, "sweep") and lone.actions.can_sweep(alone, Vector2i(5, 4))
 		and lone.actions.can_sweep(alone, Vector2i(4, 3)), "적이 없는 방향과 막힌 칸도 정면으로 고를 수 있어 버튼이 켜져 있음")
 	_check(not lone.actions.can_sweep(alone, Vector2i(6, 4)) and not lone.actions.can_sweep(alone, alone.cell),
-		"인접하지 않은 칸은 정면이 될 수 없음")
+		"주변이 아닌 칸은 정면이 될 수 없음")
 	var edge: Fixture = _fixture()
 	edge.units[0].cell = Vector2i(0, 4)
 	_check(not edge.actions.can_sweep(edge.units[0], Vector2i(-1, 4)), "맵 밖 칸은 정면이 될 수 없음")
@@ -583,7 +585,7 @@ func _give_battle_cry(caster: CombatUnit, archer: CombatUnit) -> void:
 
 ## 엄마 거미가 자기 턴에 새끼를 낳는다. 새끼는 units의 끝에 붙는다.
 func _spawn(f: Fixture, mother: CombatUnit) -> CombatUnit:
-	f.actions.dice = _dice([1], [f.actions.grid.empty_neighbors(mother.cell).size()])
+	f.actions.dice = _dice([1], [f.actions.grid.empty_bordering_cells(mother.cell).size()])
 	_check(f.actions.spawn_spiderling(mother), "엄마 거미가 새끼를 낳음")
 	_created.append(f.units.back())
 	return f.units.back()
@@ -675,6 +677,11 @@ func _test_phalanx() -> void:
 	f.actions.status_clock.on_turn_started(f.units[3])
 	_check(not warrior.is_stunned and grid.phalanx_bonus(archer) == 1 and grid.phalanx_bonus(warrior) == 1,
 		"기절을 건 적의 턴 시작에 기절이 풀리면 인접 아군이 있는 동안 다시 켜짐 (#407 답 5b)")
+	# 팔랑크스만 인접(상하좌우 4칸)을 쓴다. 대각선은 주변이지만 인접이 아니다(diagonal.md 1-1).
+	for diagonal: Vector2i in [Vector2i(3, 3), Vector2i(5, 3), Vector2i(5, 5), Vector2i(3, 5)]:
+		archer.cell = diagonal
+		_check(grid.are_surrounding(warrior.cell, archer.cell) and grid.phalanx_bonus(archer) == 0 and grid.phalanx_bonus(warrior) == 0,
+			"대각선에 선 아군은 주변이어도 팔랑크스가 발동하지 않음: " + str(diagonal))
 	archer.cell = Vector2i(2, 4)
 	_check(grid.phalanx_bonus(archer) == 0 and grid.phalanx_bonus(warrior) == 0, "떨어지면 바로 꺼지는 상시 효과")
 	archer.cell = Vector2i(3, 4)
@@ -717,14 +724,14 @@ func _test_brawn() -> void:
 	downed.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void: downed.actions.resolve_reaction(true))
 	downed.actions.dice = _dice([20, 1], ScriptedDice.attack_sides(downed.units[0]) + ScriptedDice.damage_sides(downed.units[0]))
 	_check(await downed.actions.jump_to(downed.units[2], Vector2i(5, 6)) and downed.units[2].hit_points == 0
-		and downed.units[2].cell == Vector2i(5, 4) and downed.units[2].movement_left < 8
+		and downed.units[2].cell == Vector2i(5, 4) and downed.units[2].movement_left < downed.units[2].get_movement()
 		and downed.units[2].bonus_action_left == 0, "기회 공격으로 쓰러진 점프도 이동력·보조 행동을 소비")
 	# 적 풋내기 야만인은 전사와 같은 Kind이지만 괴력의 사내가 없다.
 	var enemy: Fixture = _fixture()
 	enemy.units[2].reaction_left = 1
 	enemy.actions.dice = _dice([10, 1], ScriptedDice.attack_sides(enemy.units[2]) + ScriptedDice.damage_sides(enemy.units[2]))
 	_check(await enemy.actions.move_to(enemy.units[0], Vector2i(4, 6)) and enemy.units[2].reaction_left == 0
-		and enemy.units[0].hit_points == 9 and enemy.units[0].cell == Vector2i(4, 6) and enemy.units[0].movement_left == 2,
+		and enemy.units[0].hit_points == 9 and enemy.units[0].cell == Vector2i(4, 6) and enemy.units[0].movement_left == 1,
 		"적의 기회 공격은 명중해도 이동을 멈추지 않음")
 	_check("괴력의 사내" in CombatActionRules.effect(enemy.units[0], "opportunity")
 		and "괴력의 사내" not in CombatActionRules.effect(enemy.units[2], "opportunity"),
@@ -760,7 +767,7 @@ func _test_counter() -> void:
 	_check(f.logs.any(func(line: String) -> bool: return "반격" in line and "피해" in line), "반격 피해 로그: " + str(f.logs))
 	_check(not f.actions.busy, "반격 뒤 입력 잠금 해제")
 	var hover: String = CombatActionRules.details(warrior, "counter")
-	_check("사거리: 인접 1칸" in hover and "피해: 민첩 d8+2" in hover and "판정: 없음(반드시 명중)" in hover
+	_check("사거리: 주변 1칸" in hover and "피해: 민첩 d8+2" in hover and "판정: 없음(반드시 명중)" in hover
 		and "명중굴림" in CombatActionRules.effect(warrior, "counter"), "반격 호버: 사거리, 민첩 피해식, 판정 없음: " + hover)
 	# 반격 연출 중 전투를 포기하면 반격 피해를 주지 않고 입력 잠금을 푼다.
 	prompts.clear()
@@ -799,14 +806,14 @@ func _test_counter() -> void:
 		quiet.actions.dice = _dice(rolls, sides)
 		await quiet.actions.attack(quiet.units[2], quiet.units[0])
 		_check(prompts.is_empty() and quiet.units[2].hit_points == 12, "반격 확인 창 없음: " + case)
-	# 인접 아군을 겨눈 공격과 인접하지 않은 공격자에게는 발동하지 않는다.
+	# 다른 아군을 겨눈 공격과 주변이 아닌 공격자에게는 발동하지 않는다.
 	prompts.clear()
 	var ally: Fixture = _counter_fixture(true, prompts)
-	# 야만인(5,4)은 전사와 인접한 채로 (5,5)의 궁수를 노린다.
+	# 야만인(5,4)은 전사 주변에 선 채로 (5,5)의 궁수를 노린다.
 	ally.units[1].cell = Vector2i(5, 5)
 	ally.actions.dice = _dice([1], ScriptedDice.attack_sides(ally.units[2]))
 	await ally.actions.attack(ally.units[2], ally.units[1])
-	_check(prompts.is_empty(), "인접 아군을 겨눈 빗나감에는 반격 없음")
+	_check(prompts.is_empty(), "다른 아군을 겨눈 빗나감에는 반격 없음")
 	var ranged: Fixture = _fixture([3, 0, 1, 2])
 	ranged.units[0].reaction_left = 1
 	ranged.units[2].cell = Vector2i(5, 6)
@@ -818,20 +825,20 @@ func _test_counter() -> void:
 	ranged.actions.dice = _dice([1], ScriptedDice.attack_sides(ranged.units[3]))
 	await ranged.actions.attack(ranged.units[3], ranged.units[0])
 	_check(ranged_prompts.is_empty() and ranged.units[3].hit_points == 14, "3칸 밖 궁수의 빗나감에는 반격 없음")
-	# 인접해서 쏜 원거리 공격자에게는 반격한다. 옆에 적이 있어 불리(2개)다.
+	# 주변에서 쏜 원거리 공격자에게는 반격한다. 주변에 적이 있어 불리(2개)다.
 	ranged.units[3].cell = Vector2i(4, 5)
 	ranged.units[3].action_left = 1
 	ranged.actions.dice = _dice([1, 1, 4], ScriptedDice.attack_sides(ranged.units[3], 2)
 		+ ScriptedDice.damage_sides(ranged.units[0], "counter"))
 	await ranged.actions.attack(ranged.units[3], ranged.units[0])
-	_check(ranged_prompts.size() == 1 and ranged.units[3].hit_points == 10, "인접 원거리 공격자에게 반격")
+	_check(ranged_prompts.size() == 1 and ranged.units[3].hit_points == 10, "주변의 원거리 공격자에게 반격")
 	# 적의 기회 공격이 빗나가도 반격한다. 반응은 기회 공격과 나눠 쓴다.
 	prompts.clear()
 	var moving: Fixture = _counter_fixture(true, prompts, [0, 1, 2, 3])
 	moving.units[2].reaction_left = 1
 	moving.actions.dice = _dice([2, 6], ScriptedDice.attack_sides(moving.units[2])
 		+ ScriptedDice.damage_sides(moving.units[0], "counter"))
-	_check(await moving.actions.move_to(moving.units[0], Vector2i(4, 6)), "전사가 야만인 곁을 벗어남")
+	_check(await moving.actions.move_to(moving.units[0], Vector2i(4, 6)), "전사가 야만인 주변에서 걷기 시작")
 	_check(prompts.size() == 1 and prompts[0][0] == "counter" and moving.units[2].hit_points == 6
 		and moving.units[0].reaction_left == 0 and moving.units[0].cell == Vector2i(4, 6),
 		"빗나간 기회 공격에 반격하고 이동은 이어 감")
@@ -845,7 +852,7 @@ func _test_counter() -> void:
 		+ ScriptedDice.damage_sides(walking.units[0], "counter"))
 	_check(await walking.actions.move_to(walking.units[0], Vector2i(4, 6)), "전사가 야만인 곁에서 걷기")
 	_check(prompts.size() == 1 and walking.actions.is_victory() and walking.units[0].cell == Vector2i(4, 4)
-		and walking.units[0].movement_left == 4 and not walking.actions.busy, "반격으로 이긴 뒤 더 걷지 않음")
+		and walking.units[0].movement_left == 3 and not walking.actions.busy, "반격으로 이긴 뒤 더 걷지 않음")
 	# 점프를 노린 마지막 적이 반격으로 쓰러지면 점프는 멈추고 비용은 소비한다. 착지하지 않아 낙하 피해도 없다 (#407 답 7번).
 	prompts.clear()
 	var jumping: Fixture = _counter_fixture(true, prompts, [0, 1, 2, 3])

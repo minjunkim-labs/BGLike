@@ -264,7 +264,7 @@ func _free_cell_near(actions: CombatActions, actor: CombatUnit, target: CombatUn
 	var best: Vector2i = actor.cell
 	var best_distance: int = 1 << 30
 	for cell: Vector2i in cells:
-		var distance: int = absi(cell.x - target.cell.x) + absi(cell.y - target.cell.y)
+		var distance: int = CombatGrid.distance(cell, target.cell)
 		if distance < best_distance and actions.grid.unit_at(cell) == null and actions.can_target(actor, target, "attack", cell):
 			best = cell
 			best_distance = distance

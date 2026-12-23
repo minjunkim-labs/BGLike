@@ -81,10 +81,12 @@ const EDGE_CONTACT_ALPHA: float = 0.55
 ## 이동 범위 칸 윤곽의 폭(#556, 0.5에서 1px 굵게)과 꼭짓점 꺾쇠가 변을 따라 가는 비율.
 const EDGE_WIDTH: float = 1.5
 const CORNER_LENGTH: float = 0.25
-## 아군 이동 가능(파랑), 기본 공격 도달 바깥 칸(주황·호박색 윤곽), 선택 동작 사거리(주황·호박색 면·윤곽·꺾쇠) 색(#761, #824).
+## 아군 이동 가능(파랑), 이동한 뒤 닿는 범위의 바깥 외곽선(주황·호박색 선), 선택 동작 사거리(주황·호박색 면·윤곽·꺾쇠) 색(#761, #824).
 const MOVE_OVERLAY_COLOR: Color = Color(0.22, 0.56, 0.92, 0.1)
 const ACTION_RANGE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.12)
 const REACH_OUTLINE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.85)
+## 효시로 겨눈 방향의 선.
+const AIM_LINE_COLOR: Color = Color(1.0, 0.86, 0.5, 0.9)
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
 ## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
 const PATH_COLOR: Color = Color("f2e9d8")
@@ -586,7 +588,7 @@ func _contains_sides(cell: Vector2i, point: Vector2) -> bool:
 
 func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		path: Array[Vector2i], origin: Vector2i, warning_cells: Array[Vector2i] = [],
-		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null) -> void:
+		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null, aim_line: Vector2i = Vector2i(-1, -1)) -> void:
 	for overlay: Node2D in _overlays:
 		overlay.free()
 	_overlays.clear()
@@ -595,13 +597,13 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
 	var move_edge: Color = Color(MOVE_OVERLAY_COLOR.r, MOVE_OVERLAY_COLOR.g, MOVE_OVERLAY_COLOR.b, 0.75)
 	for cell: Vector2i in cells:
-		_add_tile_overlay(cell, half, MOVE_OVERLAY_COLOR, move_edge, true)
-	var reach_fill: Color = Color(REACH_OUTLINE_COLOR.r, REACH_OUTLINE_COLOR.g, REACH_OUTLINE_COLOR.b, 0.0)
-	for cell: Vector2i in reach_cells:
-		_add_tile_overlay(cell, half, reach_fill, REACH_OUTLINE_COLOR, false)
+		_add_tile_overlay(cell, half, MOVE_OVERLAY_COLOR, move_edge)
+	_add_reach_outline(reach_cells)
 	var action_edge: Color = Color(ACTION_RANGE_COLOR.r, ACTION_RANGE_COLOR.g, ACTION_RANGE_COLOR.b, 0.75)
 	for cell: Vector2i in action_cells:
-		_add_tile_overlay(cell, half, ACTION_RANGE_COLOR, action_edge, true)
+		_add_tile_overlay(cell, half, ACTION_RANGE_COLOR, action_edge)
+	if aim_line != Vector2i(-1, -1):
+		_add_aim_line(origin, aim_line)
 	if not path.is_empty():
 		_add_floor_path(origin, path, ghost)
 	var warned: Array[Vector2i] = []
@@ -626,6 +628,88 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		_overlays.append(warning)
 
 
+## 스킬 버튼에 마우스를 올렸을 때 이동한 뒤 닿는 범위를 바깥 외곽선 한 줄로 그린다(대각 이동 문서 1-7).
+## 범위 안의 벽·낭떠러지·빈 칸 둘레와 맵 가장자리에는 긋지 않는다. 높은 땅에 가리는 변은 위협 범위처럼 높은 칸의 모서리로 옮긴다.
+func _add_reach_outline(cells: Array[Vector2i]) -> void:
+	if cells.is_empty():
+		return
+	var inside: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in cells:
+		inside[cell] = true
+	_fill_reach_holes(inside)
+	var ledges: Dictionary[Vector2i, int] = {}
+	var borders: Dictionary[Vector2i, int] = {}
+	for cell: Vector2i in inside:
+		var border: int = _threat_border(cell, inside, ledges, false)
+		if border != 0:
+			borders[cell] = border
+	for cell: Vector2i in ledges:
+		borders[cell] = borders.get(cell, 0)
+	for cell: Vector2i in borders:
+		var overlay: ThreatCell = _new_edge_cell(cell)
+		overlay.name = "ReachOutline"
+		overlay.color = Color(REACH_OUTLINE_COLOR, 0.0)
+		overlay.line_only = true
+		overlay.set_border(borders[cell], ledges.get(cell, 0))
+		overlay.set_meta("reach_outline", true)
+		overlay.set_meta("cell", cell)
+		_overlays.append(overlay)
+
+
+## 맵 가장자리와 이어지지 않은 범위 밖 칸, 그리고 벽·낭떠러지로만 이어진 덩어리를 범위 안으로 친다.
+func _fill_reach_holes(inside: Dictionary[Vector2i, bool]) -> void:
+	var left: Dictionary[Vector2i, bool] = {}
+	for y: int in range(grid.map_size.y):
+		for x: int in range(grid.map_size.x):
+			if not inside.has(Vector2i(x, y)):
+				left[Vector2i(x, y)] = true
+	while not left.is_empty():
+		var group: Array[Vector2i] = [left.keys()[0]]
+		left.erase(group[0])
+		var enclosed: bool = true
+		var standable: bool = false
+		var index: int = 0
+		while index < group.size():
+			standable = standable or (grid.is_floor(group[index]) and not grid.is_wall(group[index]))
+			for step: Vector2i in THREAT_SIDES:
+				var near: Vector2i = group[index] + step
+				enclosed = enclosed and grid.is_inside(near)
+				if left.erase(near):
+					group.append(near)
+			index += 1
+		if enclosed or not standable:
+			for cell: Vector2i in group:
+				inside[cell] = true
+
+
+## 효시의 겨눈 선. 궁수 칸에서 고른 칸 쪽으로 맵 끝까지, 지나는 칸의 높이를 따라 긋는다.
+func _add_aim_line(origin: Vector2i, aim: Vector2i) -> void:
+	var direction: Vector2 = Vector2(aim - origin).normalized()
+	var base: Vector2 = map_to_local(Vector2i.ZERO)
+	var right: Vector2 = map_to_local(Vector2i.RIGHT) - base
+	var down: Vector2 = map_to_local(Vector2i.DOWN) - base
+	var points: PackedVector2Array = []
+	var travelled: float = 0.5
+	while true:
+		var point: Vector2 = Vector2(origin) + direction * travelled
+		var cell: Vector2i = Vector2i(point.round())
+		if not grid.is_inside(cell):
+			break
+		points.append(base + right * point.x + down * point.y
+			- Vector2(0, grid.height_at(cell) * tile_set.tile_size.y / 2.0))
+		travelled += 0.25
+	if points.size() < 2:
+		return
+	var line: Line2D = Line2D.new()
+	line.name = "AimLine"
+	line.z_index = 4
+	line.width = 1.5
+	line.default_color = AIM_LINE_COLOR
+	line.points = points
+	add_child(line)
+	_overlays.append(line)
+
+
 ## 현재 표시 중인 기회 공격 사전 경고 아이콘의 칸 목록(#733).
 func opportunity_warning_cells() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -636,7 +720,7 @@ func opportunity_warning_cells() -> Array[Vector2i]:
 
 
 func _add_tile_overlay(cell: Vector2i, half: Vector2, fill_color: Color,
-		edge_color: Color, with_corners: bool) -> void:
+		edge_color: Color) -> void:
 	var overlay: Polygon2D = Polygon2D.new()
 	overlay.position = map_to_local(cell)
 	var center: Vector2 = map_to_surface(cell) - overlay.position
@@ -651,19 +735,18 @@ func _add_tile_overlay(cell: Vector2i, half: Vector2, fill_color: Color,
 	edge.width = EDGE_WIDTH
 	edge.default_color = edge_color
 	overlay.add_child(edge)
-	if with_corners:
-		# 색에만 기대지 않게 네 꼭짓점에 짧은 꺾쇠를 더한다(#556). 바닥 마름모 안쪽에만 그린다.
-		var corner_color: Color = edge_color.lightened(0.45)
-		corner_color.a = 1.0
-		for index: int in range(4):
-			var vertex: Vector2 = overlay.polygon[index]
-			var mark: Line2D = Line2D.new()
-			mark.points = PackedVector2Array([
-				vertex.lerp(overlay.polygon[(index + 3) % 4], CORNER_LENGTH), vertex,
-				vertex.lerp(overlay.polygon[(index + 1) % 4], CORNER_LENGTH)])
-			mark.width = 1.0
-			mark.default_color = corner_color
-			overlay.add_child(mark)
+	# 색에만 기대지 않게 네 꼭짓점에 짧은 꺾쇠를 더한다(#556). 바닥 마름모 안쪽에만 그린다.
+	var corner_color: Color = edge_color.lightened(0.45)
+	corner_color.a = 1.0
+	for index: int in range(4):
+		var vertex: Vector2 = overlay.polygon[index]
+		var mark: Line2D = Line2D.new()
+		mark.points = PackedVector2Array([
+			vertex.lerp(overlay.polygon[(index + 3) % 4], CORNER_LENGTH), vertex,
+			vertex.lerp(overlay.polygon[(index + 1) % 4], CORNER_LENGTH)])
+		mark.width = 1.0
+		mark.default_color = corner_color
+		overlay.add_child(mark)
 	add_child(overlay)
 	_overlays.append(overlay)
 
@@ -748,9 +831,14 @@ func show_threat(cells: Array[Vector2i]) -> void:
 
 
 func _new_threat_cell(cell: Vector2i) -> ThreatCell:
+	var overlay: ThreatCell = _new_edge_cell(cell)
+	_threat_pool[cell] = overlay
+	return overlay
+
+
+func _new_edge_cell(cell: Vector2i) -> ThreatCell:
 	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0 if tile_set != null else Vector2.ZERO
 	var overlay: ThreatCell = ThreatCell.new()
-	_threat_pool[cell] = overlay
 	overlay.position = map_to_local(cell)
 	var center: Vector2 = map_to_surface(cell) - overlay.position
 	overlay.polygon = PackedVector2Array([
@@ -796,7 +884,9 @@ func _fill_threat_gaps(inside: Dictionary[Vector2i, bool]) -> Array[Vector2i]:
 ## cell의 네 변 중 범위의 바깥 둘레인 변의 비트. 비트 순서는 THREAT_SIDES다.
 ## 북쪽·서쪽 이웃이 이 칸의 높은 윗면에 가려 안 보이면(한 칸 뒤마다 높이 2) 그 너머 칸과 비교해, 높은 땅의 뒤쪽 둘레가 끊기지 않게 한다.
 ## 남쪽·동쪽에 범위 밖의 더 높은 땅이 있으면 이 칸 높이의 선은 그 땅에 가린다. 그 변은 ledges에 높은 칸의 변으로 옮겨 적는다.
-func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool], ledges: Dictionary[Vector2i, int]) -> int:
+## map_edge가 거짓이면 맵 가장자리 변은 뺀다.
+func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool], ledges: Dictionary[Vector2i, int],
+		map_edge: bool = true) -> int:
 	var border: int = 0
 	for side: int in range(THREAT_SIDES.size()):
 		var step: Vector2i = THREAT_SIDES[side]
@@ -805,7 +895,7 @@ func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool], ledges: 
 				and grid.height_at(cell) - grid.height_at(cell + step * distance) >= distance * 2):
 			distance += 1
 		var near: Vector2i = cell + step * distance
-		if inside.has(near):
+		if inside.has(near) or (not map_edge and not grid.is_inside(near)):
 			continue
 		if step.x + step.y > 0 and grid.is_inside(near) and grid.height_at(near) > grid.height_at(cell):
 			ledges[near] = ledges.get(near, 0) | 1 << (side + 2) % 4
@@ -1167,7 +1257,7 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 func _show_height_edges() -> void:
 	for cell: Vector2i in get_used_cells():
 		var edges: Array[int] = [0, 0, 0, 0]
-		for direction: Vector2i in CombatGrid.neighbors(Vector2i.ZERO):
+		for direction: Vector2i in CombatGrid.bordering_cells(Vector2i.ZERO):
 			var neighbor: Vector2i = cell + direction
 			if not grid.is_floor(neighbor):
 				continue
@@ -1203,7 +1293,7 @@ func _show_grass_fringes(stage: CombatStage) -> void:
 	for cell: Vector2i in get_used_cells():
 		if _material_of(cell, stage) == GRASS_COLUMN:
 			continue
-		for direction: Vector2i in CombatGrid.neighbors(Vector2i.ZERO):
+		for direction: Vector2i in CombatGrid.bordering_cells(Vector2i.ZERO):
 			var neighbor: Vector2i = cell + direction
 			if not grid.is_floor(neighbor) or _material_of(neighbor, stage) != GRASS_COLUMN \
 					or grid.height_at(neighbor) != grid.height_at(cell):
@@ -1367,17 +1457,19 @@ func _add_floor_path(origin: Vector2i, path: Array[Vector2i], ghost: CombatUnit)
 func _add_path_segment(cell: Vector2i, nb: Vector2i, surface: Vector2, start: float,
 		pixels: Dictionary[Vector2i, bool]) -> void:
 	var u: Vector2 = map_to_local(nb) - map_to_local(cell)
-	var v: Vector2 = Vector2(u.x, -u.y) if signf(u.x) == signf(u.y) else Vector2(-u.x, u.y)
+	# 격자에서 걷는 방향과 직각인 벡터를 화면으로 옮긴 것. 대각선 걸음도 띠의 굵기가 같게 길이를 1칸으로 맞춘다.
+	var side: Vector2i = Vector2i(cell.y - nb.y, nb.x - cell.x)
+	var v: Vector2 = (map_to_local(cell + side) - map_to_local(cell)) / Vector2(side).length()
 	var w: float = PATH_HALF_WIDTH
 	var here_h: int = _height_of(cell)
 	var there_h: int = _height_of(nb)
 	var end: float = 0.5
-	if there_h > here_h and u.y < 0.0:
+	if there_h > here_h and u.y <= 0.0:
 		end = 0.5 - PATH_RAMP
 	_raster_polygon(PackedVector2Array([
 		surface + u * start + v * w, surface + u * end + v * w,
 		surface + u * end - v * w, surface + u * start - v * w]), pixels)
-	if there_h > here_h and u.y < 0.0:
+	if there_h > here_h and u.y <= 0.0:
 		# 경사는 앞쪽 낮은 칸 조각이 그린다. 뒤쪽 높은 칸 조각은 앞 칸 바닥보다 먼저 그려져 경사 끝이 가려진다.
 		var top: Vector2 = (map_to_surface(nb) - map_to_local(cell)).round() - u * 0.5
 		var bottom: Vector2 = surface + u * end
@@ -1457,6 +1549,8 @@ class ThreatCell extends Polygon2D:
 	var border: int = 0
 	## 이 칸은 범위 밖이고, 뒤의 낮은 칸이 범위 안인 변. 선만 긋는다.
 	var ledge: int = 0
+	## 참이면 바깥 변에 선만 긋고 안쪽 띠와 톱니는 그리지 않는다(이동한 뒤 닿는 범위의 외곽선).
+	var line_only: bool = false
 
 	func set_border(sides: int, ledge_sides: int) -> void:
 		if sides != border or ledge_sides != ledge:
@@ -1470,9 +1564,9 @@ class ThreatCell extends Polygon2D:
 		for side: int in range(4):
 			var from: Vector2 = polygon[side]
 			var to: Vector2 = polygon[(side + 1) % 4]
-			if ledge & (1 << side):
+			if ledge & (1 << side) or (line_only and border & (1 << side)):
 				draw_line(from, to, line_color, LINE_WIDTH)
-			if not border & (1 << side):
+			if line_only or not border & (1 << side):
 				continue
 			draw_colored_polygon(PackedVector2Array([from, to, to.lerp(center, BAND_DEPTH), from.lerp(center, BAND_DEPTH)]),
 				Color(color, BAND_ALPHA))

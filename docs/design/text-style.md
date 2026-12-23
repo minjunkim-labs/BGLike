@@ -94,6 +94,7 @@
 | 턴 묶음 | turn group | 명중 가산, 명중 보너스(전투의 함성) | hit bonus (칸에는 `Hit +1`) |
 | 방어 가산 / 피해 보정 | defense bonus / damage bonus | 가감 | modifier |
 | 부여 / 해제 / 만료 | added / removed / ended | 인접 | adjacent |
+| 주변 | surrounding | 벽 모서리 | wall corner |
 
 ### 상태
 

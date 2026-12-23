@@ -543,9 +543,9 @@ static func fissure_line(center: Vector2i, direction: Vector2i) -> Array[Vector2
 ## 선 칸 cell 위의 유닛이 밀려날 수 있는 칸: 선 밖 인접 4칸 중 높이 차 1 이하의 빈 바닥 칸(마법사 문서).
 func fissure_push_cells(cell: Vector2i, line: Array[Vector2i]) -> Array[Vector2i]:
 	var grid: CombatGrid = _resolution.grid
-	return CombatGrid.neighbors(cell).filter(func(next: Vector2i) -> bool:
+	return CombatGrid.bordering_cells(cell).filter(func(next: Vector2i) -> bool:
 		return (next not in line and grid.is_floor(next) and not grid.is_blocked(next) and grid.unit_at(next) == null
-			and grid.are_adjacent(cell, next)))
+			and grid.are_bordering(cell, next)))
 
 
 ## 선에서 낭떠러지가 되는 칸: 맵 안의 바닥(이미 낭떠러지가 아님), 벽·상자·바위·바위벽이 없는 칸.

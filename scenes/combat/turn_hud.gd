@@ -231,6 +231,8 @@ var _tooltip: HoverTooltip = HoverTooltip.new()
 ## 스킬 버튼 설명을 지연 생성할 때 쓰는 마지막 refresh_actions의 상태(#840).
 var _tip_actions: CombatActions
 var _tip_actor: CombatUnit
+## 고른 동작이 없는 기본 상태인지. 이때만 버튼 호버가 이동한 뒤 닿는 거리의 외곽선을 그린다(#976).
+var _tip_default: bool = false
 var _cover_tooltip: PanelContainer
 var _cover_tooltip_label: Label
 ## 유닛 위 상태 아이콘 호버 설명(#963). 아이콘은 전장에 그리므로 battle이 그 화면 영역에 이 빈 Control을 옮기고,
@@ -399,6 +401,7 @@ func _ready() -> void:
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
+	UiText.keep_words(preview_label)
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
@@ -455,6 +458,7 @@ func _ready() -> void:
 	reaction_dialog.title = tr("반응")
 	reaction_dialog.dialog_autowrap = true
 	reaction_dialog.dialog_hide_on_ok = false
+	UiText.prepare_dialog(reaction_dialog)
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
 	reaction_dialog.canceled.connect(_finish_reaction.bind(false))
 	_build_reflex_banner()
@@ -649,6 +653,7 @@ func _configure_combat_log() -> void:
 	message_label.scroll_active = true
 	message_label.scroll_following = true
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiText.keep_words(message_label)
 	message_label.clip_contents = true
 	message_label.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
 	message_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -994,6 +999,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	_hotkey_slots.clear()
 	_tip_actions = actions
 	_tip_actor = shown
+	_tip_default = selected.is_empty()
 	_refresh_passives(shown)
 	_refresh_spell_slots(shown)
 	stand_button.visible = ally_turn and actor.fallen and not locked
@@ -1091,6 +1097,9 @@ func _build_stale_tooltip(target: Control) -> void:
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return
 	target.tooltip_text = CombatActionRules.NAMES[action] + "\n" + action_details(_tip_actions, _tip_actor, action)
+	var reach_note: String = _reach_note(action)
+	if not reach_note.is_empty():
+		target.tooltip_text += "\n" + reach_note
 
 
 ## 스킬·패시브 칸의 설명 창 내용(HoverTooltip.card).
@@ -1098,7 +1107,14 @@ func _skill_card(skill: String, expanded: bool, room: float) -> CombatSkillCard:
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return null
 	var reason: String = "" if skill in CombatActionRules.PASSIVES else _tip_actions.unavailable_reason(_tip_actor, skill)
-	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units)
+	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units, _reach_note(skill))
+
+
+## 버튼에 마우스를 올린 동안 맵에 그리는 외곽선이 지금 자리가 아니라 이동한 뒤의 거리임을 알리는 글. 외곽선이 없는 동작이면 비어 있다.
+func _reach_note(skill: String) -> String:
+	if not _tip_default or skill in CombatActionRules.PASSIVES or _tip_actions.attack_reach_cells(_tip_actor, skill).is_empty():
+		return ""
+	return tr("맵의 주황 선은 이동한 뒤에 닿는 거리입니다.")
 
 
 ## 이름 뒤의 설명 평문. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부, 용어 풀이 순서다(#620, #1115).
@@ -1373,8 +1389,8 @@ func _make_status_button(label: String, tooltip: String) -> Button:
 	button.tooltip_text = tooltip
 	button.accessibility_name = label
 	button.focus_mode = Control.FOCUS_ALL
-	UiFrames.paint_button(button, "button", 4, 0)
-	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 0))
+	UiFrames.paint_button(button, "button", 4)
+	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 2))
 	var colored: String = CombatActionRules.colorize(label)
 	if colored != CombatActionRules.escape_bbcode(label):
 		# 수치 가감(+/-)이 있는 상태 항목은 초록·빨강 색(#457)을 유지하면서 버튼 크기는 text로 맞춘다.
@@ -1456,8 +1472,8 @@ func show_unit(unit: CombatUnit) -> void:
 		]
 		slot.tooltip_text = "%s · %s" % [CombatUnit.ability_name(ability), die]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
-	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다.
-	resource_label.text = "[img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s · [img=12x12]%s[/img]\u00a0%s" % [
+	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
+	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
 		CombatUnit.stat_icon_path("attack"),
 		CombatActionRules.colorize(tr("공격 %+d") % unit.get_attack_bonus()),
 		CombatUnit.stat_icon_path("range"),
@@ -1491,7 +1507,7 @@ func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview
 	elif not preview.blocked_reason.is_empty():
 		preview_label.text += "\n" + preview.blocked_reason
 	elif not preview.in_range:
-		preview_label.text += "\n" + tr("사거리 밖")
+		preview_label.text += "\n" + (tr("사거리 밖") if preview.range_reason.is_empty() else preview.range_reason)
 	elif not preview.reasons.is_empty():
 		preview_label.text += "\n" + ", ".join(preview.reasons)
 

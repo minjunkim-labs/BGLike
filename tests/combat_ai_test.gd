@@ -120,7 +120,9 @@ func _test_ground_paths() -> void:
 		f.units[0].cell = Vector2i(3, 1)
 		f.units[1].cell = Vector2i(9, 9)
 		f.units[3].cell = Vector2i(9, 8)
-		f.actions.grid.map_size = Vector2i(4, 3)
+		f.actions.grid.map_size = Vector2i(4, 4)
+		# (2,1)로 가는 길은 (1,1)을 지나는 2걸음과 (1,3)으로 도는 4걸음뿐이다.
+		f.actions.grid.blocked_cells = [Vector2i(1, 0), Vector2i(1, 2), Vector2i(2, 0), Vector2i(3, 2)]
 		var destination: Vector2i = ai.approach_cell(actor, f.actions)
 		_check(destination == Vector2i(2, 1), "장판 생성 전 기존 접근 목적지")
 		_check(f.actions.create_ground(f.units[0], Vector2i(1, 1), "burn")
@@ -132,7 +134,7 @@ func _test_ground_paths() -> void:
 		await ai.play_turn(actor, f.actions)
 		var expected: Array[Vector2i] = [Vector2i(1, 1), destination]
 		if budget == 6:
-			expected = [Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), destination]
+			expected = [Vector2i(0, 2), Vector2i(1, 3), Vector2i(2, 2), destination]
 		_check(walked == expected and actor.cell == destination and actor.movement_left == budget - expected.size(),
 			"실제 AI는 목적지를 유지하고 이동력이 허용하면 우회, 불가능하면 장판 통과")
 		_check(actor.get_status_count("burn") == (1 if budget == 2 else 0) and actor.action_left == 0,
@@ -143,20 +145,24 @@ func _test_ground_paths() -> void:
 	f.units[0].cell = Vector2i(9, 9)
 	f.units[1].cell = Vector2i(9, 8)
 	f.units[3].cell = Vector2i(9, 7)
-	f.actions.grid.map_size = Vector2i(5, 2)
+	f.actions.grid.map_size = Vector2i(5, 3)
+	# (1,1)이 막혀 (1,0)을 피하려면 (0,1)·(1,2)로 한 걸음 더 돌아야 한다.
+	f.actions.grid.blocked_cells = [Vector2i(1, 1)]
 	var grounds: Array[Vector2i] = [Vector2i(1, 0), Vector2i(4, 0)]
 	actor.movement_left = 4
-	_check(f.actions.grid.path_to(actor, Vector2i(4, 0), grounds).size() == 4,
+	var hurried: Array[Vector2i] = f.actions.grid.path_to(actor, Vector2i(4, 0), grounds)
+	_check(hurried.size() == 4 and Vector2i(1, 0) in hurried,
 		"합류점까지 짧지만 위험한 경로도 보존하여 이동력 안에 목적지에 도착")
 	actor.movement_left = 6
 	var detour: Array[Vector2i] = f.actions.grid.path_to(actor, Vector2i(4, 0), grounds)
-	_check(detour.size() == 6 and Vector2i(1, 0) not in detour and detour.back() == Vector2i(4, 0),
+	_check(detour.size() == 5 and Vector2i(1, 0) not in detour and detour.back() == Vector2i(4, 0),
 		"목적지 장판이 불가피해도 중간 장판을 덜 밟는 경로 선택")
-	f.actions.grid.blocked_cells = [Vector2i(2, 1)]
-	f.actions.grid.pits = [Vector2i(0, 1)]
-	f.actions.grid.heights = {Vector2i(1, 1): 2}
-	_check(f.actions.grid.path_to(actor, Vector2i(4, 0), grounds).size() == 4,
-		"장판을 피하려고 낭떠러지·막힌 칸·오를 수 없는 높이를 통과하지 않음")
+	for obstacle: String in ["낭떠러지", "막힌 칸", "오를 수 없는 높이"]:
+		f.actions.grid.pits.assign([Vector2i(0, 1)] if obstacle == "낭떠러지" else [])
+		f.actions.grid.blocked_cells.assign([Vector2i(1, 1), Vector2i(0, 1)] if obstacle == "막힌 칸" else [Vector2i(1, 1)])
+		f.actions.grid.heights[Vector2i(0, 1)] = 2 if obstacle == "오를 수 없는 높이" else 0
+		_check(f.actions.grid.path_to(actor, Vector2i(4, 0), grounds).size() == 4,
+			"장판을 피하려고 %s을(를) 통과하지 않음" % obstacle)
 	actor.is_ally = true
 	_check(f.actions.create_ground(f.units[3], Vector2i(1, 0), "burn"), "아군 이동 검사용 장판")
 	var walked: Array[Vector2i] = []
@@ -172,7 +178,7 @@ func _test_ground_paths() -> void:
 	_check(stationary.actions.create_ground(stationary.units[0], actor.cell, "burn"), "제자리 공격 검사용 장판")
 	stationary.actions.dice = ScriptedDice.new([1], ScriptedDice.attack_sides(actor))
 	await ai.play_turn(actor, stationary.actions)
-	_check(actor.cell == Vector2i(4, 4) and actor.movement_left == 8 and actor.action_left == 0,
+	_check(actor.cell == Vector2i(4, 4) and actor.movement_left == 6 and actor.action_left == 0,
 		"장판 위에서도 이미 공격할 수 있으면 별도 이탈 없이 공격")
 
 
@@ -204,8 +210,8 @@ func _test_poison_immunity() -> void:
 	actor.movement_left = 6
 	walked.clear()
 	await f.actions.move_to(actor, Vector2i(4, 0))
-	_check(walked.size() == 6 and Vector2i(3, 0) not in walked and actor.get_status_count("burn") == 0,
-		"독 면역도 불 장판은 기존대로 피함")
+	_check(walked.size() == 4 and Vector2i(3, 0) not in walked and actor.get_status_count("burn") == 0,
+		"독 면역도 불 장판은 기존대로 피함(걸음 수가 같은 대각선 길로 비켜 감)")
 	_check(f.actions.apply_status(f.units[0], actor, "burn") and not f.actions.apply_status(f.units[0], actor, "poison"),
 		"화상은 면역이 아니고 독만 면역")
 	actor.kind = CombatUnit.Kind.SPIDERLING
@@ -239,7 +245,7 @@ func _test_jump_attack() -> void:
 	_check(ai.approach_cell(actor, f.actions) == Vector2i(1, 0),
 		"걸어서 오를 수 없는 높이2 공격 위치를 점프 접근 후보로 선택")
 	await ai.play_turn(actor, f.actions)
-	_check(actor.cell == Vector2i(1, 0) and actor.movement_left == 5
+	_check(actor.cell == Vector2i(1, 0) and actor.movement_left == 3
 		and actor.bonus_action_left == 0 and actor.action_left == 0,
 		"적 AI는 공용 점프 비용을 쓰고 착지 후 같은 높이 대상을 공격")
 	_check(f.logs.any(func(message: String) -> bool: return "점프:" in message),
@@ -261,7 +267,7 @@ func _test_jump_priorities() -> void:
 		f.actions.dice = ScriptedDice.new([10], [10]) if heal else ScriptedDice.new([], [])
 		await ai.play_turn(actor, f.actions)
 		_check(actor.cell == Vector2i.ZERO and actor.bonus_action_left == 0
-			and actor.action_left == 1 and actor.movement_left == 8 and actor.hit_points == 12,
+			and actor.action_left == 1 and actor.movement_left == 6 and actor.hit_points == 12,
 			"회복을 우선하거나 보조 행동이 이미 소진됐으면 점프하지 않음")
 		_check(actor.second_wind_left == (0 if heal else 1)
 			and not f.logs.any(func(message: String) -> bool: return "점프:" in message),
@@ -273,11 +279,12 @@ func _test_jump_priorities() -> void:
 	walking.units[1].cell = Vector2i(6, 0)
 	walking.units[3].cell = Vector2i(9, 9)
 	walking.actions.grid.map_size = Vector2i(7, 2)
-	walking.actions.grid.heights = {Vector2i(1, 0): 2, Vector2i(2, 0): 2,
+	# 대상(높이 3)을 칠 수 있는 칸은 높이 2인 (1,0)뿐이다. 점프하거나 높이 1인 칸을 거쳐 2걸음으로 간다.
+	walking.actions.grid.heights = {Vector2i(1, 0): 2, Vector2i(2, 0): 3,
 		Vector2i(0, 1): 1, Vector2i(1, 1): 1}
 	walking.actions.dice = ScriptedDice.new([1], ScriptedDice.attack_sides(actor))
 	await ai.play_turn(actor, walking.actions)
-	_check(actor.cell == Vector2i(1, 0) and actor.movement_left == 5 and actor.bonus_action_left == 1
+	_check(actor.cell == Vector2i(1, 0) and actor.movement_left == 4 and actor.bonus_action_left == 1
 		and not walking.logs.any(func(message: String) -> bool: return "점프:" in message),
 		"같은 목적지로 이번 턴에 걸어서 갈 수 있으면 우회 경로로 걷고 보조 행동 보존")
 	var danger: Fixture = _fixture()
@@ -308,10 +315,12 @@ func _test_jump_retreat_and_pull() -> void:
 	retreat.actions.grid.map_size = Vector2i(4, 1)
 	retreat.actions.grid.heights = {Vector2i(2, 0): 2, Vector2i(3, 0): 2}
 	retreat.actions.dice = ScriptedDice.new([1, 1], ScriptedDice.attack_sides(archer, 2))
+	_check(retreat.actions.jump_cells(archer).has(Vector2i(2, 0)), "걸어서 못 오르는 뒤 칸도 점프로는 갈 수 있음")
 	await ai.play_turn(archer, retreat.actions)
-	_check(archer.cell == Vector2i(2, 0) and archer.movement_left == 5 and archer.bonus_action_left == 0
-		and archer.action_left == 0 and archer.disengage_left == 2 and not archer.disengaged,
-		"걸어서 후퇴할 칸이 없으면 점프로 후퇴·공격하고 이탈 보조 행동을 중복 소비하지 않음")
+	_check(archer.cell == Vector2i(1, 0) and archer.movement_left == 6 and archer.bonus_action_left == 1
+		and archer.action_left == 0 and archer.disengage_left == 2 and not archer.disengaged
+		and retreat.actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE,
+		"걸어서 후퇴할 칸이 없으면 뛸 수 있는 칸이 있어도 점프하지 않고 제자리에서 불리로 쏨")
 	var pulled: Fixture = _fixture()
 	var boss: CombatUnit = pulled.units[2]
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_2000
@@ -340,7 +349,7 @@ func _test_scrap_robot() -> void:
 	await ai.play_turn(boss, normal.actions)
 	_check(normal.units[0].hit_points == 1 and boss.action_left == 0
 		and boss.bonus_action_left == 1 and boss.movement_left == 6,
-		"일반 보스는 인접 아군에게 힘 d12+2 기본 공격 한 번")
+		"일반 보스는 주변 아군에게 힘 d12+2 기본 공격 한 번")
 	var overloaded: Fixture = _fixture()
 	boss = overloaded.units[2]
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
@@ -352,9 +361,9 @@ func _test_scrap_robot() -> void:
 	await ai.play_turn(boss, overloaded.actions)
 	_check(overloaded.units[0].hit_points == 0 and overloaded.units[1].hit_points == 4,
 		"과부하 첫 행동으로 전투 불능 뒤 두 번째 행동 대상을 다시 선택")
-	_check(boss.cell == Vector2i(5, 4) and boss.movement_left == 5
+	_check(boss.cell == Vector2i(5, 3) and boss.movement_left == 5
 		and boss.action_left == 0 and boss.bonus_action_left == 1,
-		"두 번째 행동에 인접 대상이 없으면 남은 이동으로 접근 후 공격")
+		"두 번째 행동에 주변 대상이 없으면 남은 이동으로 접근 후 공격")
 	var distant: Fixture = _fixture()
 	boss = distant.units[2]
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
@@ -379,11 +388,11 @@ func _test_scrap_robot_pull_priority() -> void:
 		ScriptedDice.start_turn(boss)
 		f.units[0].cell = nearby
 		f.units[1].cell = Vector2i(7, 4)
-		f.actions.dice = ScriptedDice.new([6], [6])
+		f.actions.dice = ScriptedDice.new([6], _pull_sides())
 		await ai.play_turn(boss, f.actions)
 		_check(f.units[1].cell == Vector2i(5, 4) and f.units[0].cell == nearby
 			and f.units[0].hit_points == 11 and f.units[1].hit_points == 9,
-			"2000은 인접 아군 공격과 거리2 대상보다 거리3 대상 만능팔을 우선")
+			"2000은 주변 아군 공격과 거리2 대상보다 거리3 대상 만능팔을 우선")
 		_check(boss.action_left == 0 and boss.movement_left == 6,
 			"사거리 안 만능팔에 이동과 추가 공격을 쓰지 않음")
 
@@ -403,8 +412,8 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 	# 기회 공격이 명중하면 괴력의 사내로 멈추므로(#434) 빗나가게 한다.
 	moving.actions.dice = ScriptedDice.new([1, 6], ScriptedDice.attack_sides(moving.units[0]) + _pull_sides())
 	await ai.play_turn(boss, moving.actions)
-	_check(boss.cell == Vector2i(5, 4) and boss.movement_left == 5
-		and moving.units[1].cell == Vector2i(6, 4), "인접 아군이 있어도 이동해서 사거리4의 만능팔 실행")
+	_check(boss.cell == Vector2i(6, 4) and boss.movement_left == 4
+		and moving.units[1].cell == Vector2i(7, 4), "주변 아군이 있어도 이동해서 사거리 3의 만능팔 실행")
 	_check(boss.hit_points == 45 and moving.units[0].reaction_left == 0
 		and moving.units[0].hit_points == 11, "만능팔을 위한 로봇 일반 이동은 아군 기회 공격을 받음")
 	var stopped: Fixture = _fixture()
@@ -418,14 +427,14 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 	stopped.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		stopped.actions.resolve_reaction(true)
 	)
-	# 명중하면 괴력의 사내로 멈춘 로봇은 만능팔 대신 인접한 전사를 공격한다(절대실패 1로 빗나감).
+	# 명중하면 괴력의 사내로 멈춘 로봇은 만능팔 대신 주변의 전사를 공격한다(절대실패 1로 빗나감).
 	stopped.actions.dice = ScriptedDice.new([12, 4, 1], ScriptedDice.attack_sides(stopped.units[0])
 		+ ScriptedDice.damage_sides(stopped.units[0]) + ScriptedDice.attack_sides(boss))
 	await ai.play_turn(boss, stopped.actions)
 	_check(boss.cell == Vector2i(4, 4) and boss.movement_left == 0 and boss.hit_points == 41
 		and stopped.units[1].cell == Vector2i(9, 4) and boss.pull_cooldown == 0
 		and boss.action_left == 0 and not stopped.actions.busy,
-		"괴력의 사내로 멈춘 로봇은 그 칸에서 만능팔 없이 인접 아군을 공격하고 턴을 마침")
+		"괴력의 사내로 멈춘 로봇은 그 칸에서 만능팔 없이 주변 아군을 공격하고 턴을 마침")
 	var combo: Fixture = _fixture()
 	boss = combo.units[2]
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_2000
@@ -438,11 +447,13 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 	_check(combo.units[1].cell == Vector2i(5, 4) and combo.units[1].hit_points == 4
 		and boss.action_left == 0, "과부하 첫 행동 만능팔 뒤 두 번째 행동으로 끌려온 아군 기본 공격")
 	ScriptedDice.start_turn(boss)
-	combo.units[0].cell = Vector2i(9, 9)
+	# 이동 6칸을 다 써도 치지 못하는 거리 8에 둔다.
+	combo.units[0].cell = Vector2i(12, 12)
+	combo.actions.grid.map_size = Vector2i(13, 13)
 	combo.actions.dice = ScriptedDice.new([10, 2], ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, combo.actions)
 	_check(combo.units[1].hit_points == 0 and combo.units[0].hit_points == 11
-		and boss.pull_cooldown == 1, "만능팔 쉬는 턴에는 기본 공격과 접근을 수행")
+		and boss.pull_cooldown == 1 and CombatGrid.distance(boss.cell, combo.units[0].cell) == 2, "만능팔 쉬는 턴에는 기본 공격과 접근을 수행")
 	var unreachable: Fixture = _fixture()
 	boss = unreachable.units[2]
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_2000
@@ -451,12 +462,14 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 	boss.cell = Vector2i(0, 0)
 	unreachable.units[3].cell = Vector2i(9, 0)
 	unreachable.units[0].cell = Vector2i(1, 0)
-	unreachable.units[1].cell = Vector2i(9, 9)
+	# 이동 6칸 + 사거리 3칸보다 먼 거리 11에 둔다.
+	unreachable.units[1].cell = Vector2i(11, 11)
+	unreachable.actions.grid.map_size = Vector2i(12, 12)
 	unreachable.actions.dice = ScriptedDice.new([12, 1], ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, unreachable.actions)
 	_check(boss.cell == Vector2i(0, 0) and boss.movement_left == 6
 		and unreachable.units[0].hit_points == 8,
-		"이번 턴 이동으로 만능팔 사거리에 못 들면 인접 아군을 기본 공격")
+		"이번 턴 이동으로 만능팔 사거리에 못 들면 주변 아군을 기본 공격")
 
 
 func _test_scrap_robot_spin_combos() -> void:
@@ -470,7 +483,7 @@ func _test_scrap_robot_spin_combos() -> void:
 	pull_basic.actions.dice = ScriptedDice.new([6, 10, 3], _pull_sides() + ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, pull_basic.actions)
 	_check(pull_basic.units[1].cell == Vector2i(5, 4) and pull_basic.units[1].hit_points == 4
-		and boss.action_left == 0, "3000 비인접 과부하는 만능팔 뒤 끌려온 대상 기본 공격")
+		and boss.action_left == 0, "3000 주변에 아무도 없는 과부하는 만능팔 뒤 끌려온 대상 기본 공격")
 	var pull_spin: Fixture = _fixture()
 	boss = pull_spin.units[2]
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_3000
@@ -482,7 +495,7 @@ func _test_scrap_robot_spin_combos() -> void:
 	await ai.play_turn(boss, pull_spin.actions)
 	_check(pull_spin.units[0].hit_points == 8 and pull_spin.units[1].hit_points == 5
 		and pull_spin.units[1].cell == Vector2i(5, 4) and boss.action_left == 0,
-		"3000 한 명 인접 과부하는 만능팔 뒤 두 명에게 회전회오리")
+		"3000 한 명이 주변에 있는 과부하는 만능팔 뒤 두 명에게 회전회오리")
 	var spin_twice: Fixture = _fixture()
 	boss = spin_twice.units[2]
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_3000
@@ -494,7 +507,7 @@ func _test_scrap_robot_spin_combos() -> void:
 	await ai.play_turn(boss, spin_twice.actions)
 	_check(spin_twice.units[0].hit_points == 5 and spin_twice.units[1].hit_points == 3
 		and boss.action_left == 0 and boss.pull_cooldown == 0,
-		"3000 두 명 인접 과부하는 만능팔 대신 회전회오리 두 번")
+		"3000 두 명이 주변에 있는 과부하는 만능팔 대신 회전회오리 두 번")
 	_check(spin_twice.logs.filter(func(line: String) -> bool: return "회전회오리:" in line).size() == 2
 		and boss.cell == Vector2i(4, 4) and boss.movement_left == 6,
 		"회전회오리 두 번에 이동과 만능팔 쉬는 턴을 쓰지 않음")
@@ -515,7 +528,7 @@ func _test_scrap_robot_spin_height() -> void:
 		and boss.action_left == 0 and boss.movement_left == 6,
 		"높이2 대상을 제외한 로봇AI는 유효 대상 하나를 기본 공격하고 이동·제외 대상HP를 보존")
 	_check(f.logs.filter(func(line: String) -> bool: return "회전회오리:" in line).is_empty(),
-		"평면 인접2명이어도 높이 제한 뒤 대상1명이면 AI는 회전회오리를 고르지 않음")
+		"평면 주변 2명이어도 높이 제한 뒤 대상1명이면 AI는 회전회오리를 고르지 않음")
 
 
 func _test_scrap_robot_spin_reevaluation() -> void:
@@ -538,7 +551,7 @@ func _test_scrap_robot_spin_reevaluation() -> void:
 			"첫 회전회오리 전투 불능 후 살아 있는 대상을 기준으로 다음 행동 선택")
 		_check(f.logs.filter(func(line: String) -> bool: return "회전회오리:" in line).size() == 1
 			and boss.action_left == (0 if survivors == 1 else 1),
-			"인접 한 명이면 기본 공격, 아군이 없으면 두 번째 행동을 중단")
+			"주변에 한 명이면 기본 공격, 아군이 없으면 두 번째 행동을 중단")
 		_check(f.actions.is_over() == (survivors == 0) and not f.actions.busy,
 			"다중 대상 처리 후 전투 종료와 대기 상태를 갱신")
 
@@ -554,7 +567,7 @@ func _test_mother() -> void:
 	_check(spawning.units.size() == 5 and mother.cell == Vector2i(4, 4)
 		and mother.movement_left == 6 and mother.action_left == 0
 		and mother.bonus_action_left == 1 and spawning.units[0].hit_points == 11,
-		"아군이 인접해도 빈 칸이 있는 엄마는 이동·공격 없이 새끼 낳기 우선")
+		"아군이 주변에 있어도 빈 칸이 있는 엄마는 이동·공격 없이 새끼 낳기 우선")
 	_check(spawning.turns.current_unit == mother
 		and spawning.turns.is_turn_finished(spawning.units.back()), "새끼를 낳은 엄마 턴에 새끼가 끼어들지 않음")
 	var blocked: Fixture = _fixture()
@@ -643,20 +656,19 @@ func _ability_sides(unit: CombatUnit) -> Array[int]:
 
 ## 두 곳 엇갈려 유지: 시전, 시전, 기본 공격, 기본 공격, 다시 시전 (지속 4 시전자 턴).
 func _test_fog_spider_cycle() -> void:
-	var f: Fixture = _fog_fixture(Vector2i(4, 4), Vector2i(5, 4), Vector2i(8, 8))
+	var f: Fixture = _fog_fixture(Vector2i(4, 4), Vector2i(5, 4), Vector2i(9, 9))
 	var spider: CombatUnit = f.units[2]
 	await ai.play_turn(spider, f.actions)
-	_check(f.actions.fog_cast_count(spider) == 1 and f.actions.fog_cells(spider).size() == 5
+	_check(f.actions.fog_cast_count(spider) == 1 and f.actions.fog_cells(spider).size() == 9
 		and spider.cell == Vector2i(4, 4) and spider.movement_left == 6 and spider.action_left == 0
 		and _fog_logs(f).size() == 1 and "5, 4" in _fog_logs(f)[0],
 		"첫 턴: 가장 가까운 아군 칸에 이동 없이 시전하고 시전 후 이동하지 않음, 전투 기록에 시전 줄")
 	_next_turn(f, spider)
 	await ai.play_turn(spider, f.actions)
 	var casts: Array[String] = _fog_logs(f)
-	_check(f.actions.fog_cast_count(spider) == 2 and casts.size() == 2 and "8, 8" in casts[1]
-		and spider.cell != Vector2i(4, 4) and CombatGrid.distance(spider.cell, Vector2i(8, 8)) <= 6
-		and spider.movement_left == 6 - CombatGrid.distance(Vector2i(4, 4), spider.cell) and spider.action_left == 0,
-		"둘째 턴: 장판 없는 아군(궁수)에게 사거리까지 이동한 뒤 시전하고 정지")
+	_check(f.actions.fog_cast_count(spider) == 2 and casts.size() == 2 and "9, 9" in casts[1]
+		and spider.cell == Vector2i(5, 5) and spider.movement_left == 5 and spider.action_left == 0,
+		"둘째 턴: 장판 없는 아군(궁수)에게 사거리(4칸)까지 대각선으로 1칸 이동한 뒤 시전하고 정지")
 	for hold: int in range(2):
 		_next_turn(f, spider)
 		var seen: int = f.logs.size()
@@ -671,15 +683,16 @@ func _test_fog_spider_cycle() -> void:
 
 
 func _test_fog_spider_aim() -> void:
-	# 아군 칸 기준 영역이 자기 장판과 겹치면, 겹침이 가장 적은 인접 칸을 고른다.
+	# 아군 칸 기준 영역이 자기 장판과 겹치면, 겹침이 가장 적은 주변 칸을 고른다. 후보에는 대각선 칸도 든다.
+	# 아군 칸 (6,4)의 3×3은 3칸, 상하좌우 칸은 1칸 이상 겹치고 대각선 (7,3)만 0칸이다.
 	var overlap: Fixture = _fog_fixture(Vector2i(0, 2), Vector2i(6, 4), Vector2i(9, 9))
 	var spider: CombatUnit = overlap.units[2]
 	for cell: Vector2i in [Vector2i(5, 5), Vector2i(4, 5), Vector2i(6, 5), Vector2i(5, 4), Vector2i(5, 6)]:
 		overlap.actions.grounds.add(spider, cell, "fog", 6).turns_left = 2
 	await ai.play_turn(spider, overlap.actions)
-	_check(overlap.actions.fog_cast_count(spider) == 2 and "6, 3" in _fog_logs(overlap)[0]
-		and spider.cell in [Vector2i(1, 2), Vector2i(0, 3)] and spider.movement_left == 5,
-		"아군 칸(겹침 2)보다 겹침 0인 칸(6, 3)을 고르고, 사거리 밖이라 가장 짧은 1칸 이동 뒤 시전")
+	_check(overlap.actions.fog_cast_count(spider) == 2 and "7, 3" in _fog_logs(overlap)[0]
+		and spider.cell == Vector2i(3, 0) and spider.movement_left == 3,
+		"아군 칸(겹침 3)보다 겹침 0인 대각선 칸(7, 3)을 고르고, 사거리 밖이라 가장 짧은 3칸 이동(같으면 아군에게서 먼 칸) 뒤 시전")
 	# 겹침을 피할 수 없으면 최소 겹침으로 시전한다.
 	var forced: Fixture = _fog_fixture(Vector2i(4, 4), Vector2i(5, 4), Vector2i(9, 9))
 	spider = forced.units[2]
@@ -700,7 +713,7 @@ func _test_fog_spider_aim() -> void:
 	var covered: Fixture = _fog_fixture(Vector2i(0, 4), Vector2i(5, 4), Vector2i(8, 8))
 	spider = covered.units[2]
 	for center: Vector2i in [Vector2i(5, 4), Vector2i(8, 8)]:
-		for cell: Vector2i in [center] + CombatGrid.neighbors(center):
+		for cell: Vector2i in [center] + CombatGrid.surrounding_cells(center):
 			covered.actions.grounds.add(spider, cell, "fog", 6).turns_left = 3
 	await ai.play_turn(spider, covered.actions)
 	_check("2, 4" in _fog_logs(covered)[0] and spider.cell == Vector2i(0, 4),
@@ -716,8 +729,10 @@ func _test_fog_spider_aim() -> void:
 
 
 func _test_fog_spider_fallbacks() -> void:
-	var far: Fixture = _fog_fixture(Vector2i(0, 0), Vector2i(9, 9), Vector2i(9, 8))
+	var far: Fixture = _fog_fixture(Vector2i(0, 0), Vector2i(12, 12), Vector2i(12, 11))
 	var spider: CombatUnit = far.units[2]
+	# 이동 6칸 + 사거리 4칸으로도 아군을 덮는 가장 가까운 칸(거리 11)에 닿지 않는다.
+	far.actions.grid.map_size = Vector2i(13, 13)
 	await ai.play_turn(spider, far.actions)
 	_check(far.actions.fog_cast_count(spider) == 0 and _fog_logs(far).is_empty() and spider.cell != Vector2i(0, 0),
 		"지정할 칸이 없으면 시전하지 않고 기본 공격 쪽으로 이동")
@@ -728,7 +743,7 @@ func _test_fog_spider_fallbacks() -> void:
 	held.actions.dice = ScriptedDice.new([4, 1], ScriptedDice.attack_sides(spider) + ScriptedDice.damage_sides(spider))
 	await ai.play_turn(spider, held.actions)
 	_check(held.actions.fog_cast_count(spider) == 2 and _fog_logs(held).is_empty() and held.units[0].hit_points < 12
-		and spider.cell == Vector2i(4, 4), "유효한 시전이 2건이면 독안개 대신 인접한 아군을 기본 공격")
+		and spider.cell == Vector2i(4, 4), "유효한 시전이 2건이면 독안개 대신 주변의 아군을 기본 공격")
 	# 기본 공격으로 접근할 때도 걷기 거리로 가장 가까운 아군을 향한다.
 	var detour: Fixture = _fog_fixture(Vector2i(0, 2), Vector2i(2, 2), Vector2i(0, 6))
 	spider = detour.units[2]
@@ -738,7 +753,7 @@ func _test_fog_spider_fallbacks() -> void:
 		detour.actions.grounds.add(spider, Vector2i(9, turns_left), "fog", 6).turns_left = turns_left
 	await ai.play_turn(spider, detour.actions)
 	_check(spider.cell.x == 0 and spider.cell.y > 2, "유지 중에는 벽 너머 전사가 아니라 걸어서 가까운 궁수 쪽으로 접근")
-	# 벽 때문에 이번 턴의 모든 이동이 맨해튼 거리를 늘려도 걷는 경로를 따라 나아간다.
+	# 벽 때문에 이번 턴의 모든 이동이 평면 거리를 늘려도 걷는 경로를 따라 나아간다.
 	var wall: Fixture = _fog_fixture(Vector2i(0, 2), Vector2i(2, 2), Vector2i(9, 9))
 	spider = wall.units[2]
 	wall.units[1].hit_points = 0
@@ -748,12 +763,12 @@ func _test_fog_spider_fallbacks() -> void:
 		wall.actions.grounds.add(spider, Vector2i(9, turns_left), "fog", 6).turns_left = turns_left
 	await ai.play_turn(spider, wall.actions)
 	_check(spider.cell.y > 2 and spider.cell.x == 0, "벽 너머 아군에게는 걷는 경로를 따라 이동")
-	# 높이 차가 2인 이웃은 걸어서 인접하지 않으므로 접근 칸 선택에서 가까운 칸으로 세지 않는다.
+	# 높이 차가 2인 이웃은 주변이 아니므로 접근 칸 선택에서 가까운 칸으로 세지 않는다.
 	var cliff: Fixture = _fog_fixture(Vector2i(0, 1), Vector2i(1, 0), Vector2i(9, 9))
 	spider = cliff.units[2]
 	cliff.units[1].hit_points = 0
 	cliff.actions.grid.heights[Vector2i(1, 0)] = 2
-	_check(ai.approach_cell(spider, cliff.actions, cliff.units[0]) == spider.cell, "높이 차 2 이웃은 인접으로 세지 않음")
+	_check(ai.approach_cell(spider, cliff.actions, cliff.units[0]) == spider.cell, "높이 차 2 이웃은 주변으로 세지 않음")
 	var stunned: Fixture = _fog_fixture(Vector2i(4, 4), Vector2i(5, 4), Vector2i(8, 8))
 	spider = stunned.units[2]
 	spider.is_stunned = true
@@ -768,9 +783,9 @@ func _test_spiderling() -> void:
 	spiderling.hit_points = 1
 	close.actions.dice = ScriptedDice.new([4, 1], ScriptedDice.attack_sides(spiderling) + ScriptedDice.damage_sides(spiderling))
 	await ai.play_turn(spiderling, close.actions)
-	_check(spiderling.cell == Vector2i(4, 4) and spiderling.movement_left == 8
+	_check(spiderling.cell == Vector2i(4, 4) and spiderling.movement_left == 6
 		and spiderling.action_left == 0 and close.units[0].hit_points == 9,
-		"인접한 새끼 거미는 후퇴 없이 기본 공격만 실행")
+		"아군 주변의 새끼 거미는 후퇴 없이 기본 공격만 실행")
 	var approach: Fixture = _fixture()
 	spiderling = approach.units[2]
 	spiderling.kind = CombatUnit.Kind.SPIDERLING
@@ -782,7 +797,7 @@ func _test_spiderling() -> void:
 	approach.actions.dice = ScriptedDice.new([4, 1], ScriptedDice.attack_sides(spiderling) + ScriptedDice.damage_sides(spiderling))
 	await ai.play_turn(spiderling, approach.actions)
 	_check(CombatGrid.distance(spiderling.cell, approach.units[0].cell) == 1
-		and spiderling.movement_left == 3 and approach.units[0].hit_points == 9,
+		and spiderling.movement_left == 4 and approach.units[0].hit_points == 9,
 		"새끼 거미는 낮은 HP의 먼 아군보다 가장 가까운 아군에 접근해 공격")
 	var opportunity: Fixture = _fixture()
 	spiderling = opportunity.units[2]
@@ -795,7 +810,7 @@ func _test_spiderling() -> void:
 	opportunity.actions.dice = ScriptedDice.new([20, 1], ScriptedDice.attack_sides(opportunity.units[0]) + ScriptedDice.damage_sides(opportunity.units[0]))
 	_check(await opportunity.actions.move_to(spiderling, Vector2i(3, 4))
 		and spiderling.hit_points == 0 and spiderling.cell == Vector2i(4, 4)
-		and spiderling.movement_left == 8 and opportunity.units[0].reaction_left == 0,
+		and spiderling.movement_left == 6 and opportunity.units[0].reaction_left == 0,
 		"이동하는 새끼 거미는 아군 기회 공격을 받고 벗어나기 전에 전투 불능")
 	var reacting: Fixture = _fixture()
 	reacting.units[2].kind = CombatUnit.Kind.SPIDERLING
@@ -831,17 +846,39 @@ func _test_warrior() -> void:
 	approach.units[0].cell = Vector2i(3, 3)
 	approach.units[1].cell = Vector2i(9, 9)
 	approach.units[1].hit_points = 1
+	var walked: Array[Vector2i] = []
+	approach.actions.movement_animation = func(_unit: CombatUnit, cell: Vector2i) -> void: walked.append(cell)
 	await ai.play_turn(approach.units[2], approach.actions)
 	_check(CombatGrid.distance(approach.units[2].cell, approach.units[0].cell) == 1,
 		"사거리 밖에서는 낮은 HP의 먼 대상보다 가장 가까운 대상에게 접근")
-	_check(approach.units[2].movement_left == 3 and approach.units[2].action_left == 0,
-		"평면 거리6에서5칸 접근 후 공격, 이동과 행동 별도 소비")
+	_check(approach.units[2].movement_left == 4 and approach.units[2].action_left == 0,
+		"체비쇼프 거리 3에서 2칸 접근 후 공격, 이동과 행동 별도 소비")
+	_check(walked == [Vector2i(1, 1), Vector2i(2, 2)] and approach.actions.last_attack != null,
+		"근접 적은 대각선으로 걸어 대각선 자리에서 공격: " + str(walked))
+	var diagonal: Fixture = _fixture()
+	diagonal.units[0].cell = Vector2i(5, 5)
+	diagonal.actions.dice = ScriptedDice.new([10, 1], ScriptedDice.attack_sides(diagonal.units[2]) + ScriptedDice.damage_sides(diagonal.units[2]))
+	await ai.play_turn(diagonal.units[2], diagonal.actions)
+	_check(diagonal.units[2].cell == Vector2i(4, 4) and diagonal.units[2].movement_left == 6
+		and diagonal.units[2].action_left == 0 and diagonal.units[0].hit_points < 11,
+		"대각선에 선 아군은 움직이지 않고 공격")
+	# 벽 모서리에 막힌 대각선에서는 칠 수 없어 돌아가서 친다. 가장 짧은 자리는 2걸음인 (4,6)·(6,4)이고 맵 순서로 (4,6)이다.
+	var corner: Fixture = _fixture()
+	corner.units[0].cell = Vector2i(5, 5)
+	corner.actions.create_prop(Vector2i(5, 4), "crate")
+	corner.actions.create_prop(Vector2i(4, 5), "crate")
+	corner.actions.dice = ScriptedDice.new([10, 1], ScriptedDice.attack_sides(corner.units[2]) + ScriptedDice.damage_sides(corner.units[2]))
+	_check(not corner.actions.can_target(corner.units[2], corner.units[0], "attack"), "벽 모서리에 막힌 대각선은 공격 불가")
+	await ai.play_turn(corner.units[2], corner.actions)
+	_check(corner.units[2].cell == Vector2i(4, 6) and corner.units[2].movement_left == 4
+		and corner.units[2].action_left == 0 and corner.units[0].hit_points < 11,
+		"벽 모서리에 막힌 대각선의 아군은 돌아가서 공격: " + str(corner.units[2].cell))
 	var retarget: Fixture = _fixture()
 	retarget.units[1].cell = Vector2i(4, 5)
 	retarget.units[1].hit_points = 1
 	retarget.actions.dice = ScriptedDice.new([10, 1], ScriptedDice.attack_sides(retarget.units[2]) + ScriptedDice.damage_sides(retarget.units[2]))
 	await ai.play_turn(retarget.units[2], retarget.actions)
-	_check(retarget.units[1].hit_points == 0, "인접한 대상 중 낮은 HP부터 공격")
+	_check(retarget.units[1].hit_points == 0, "주변의 대상 중 낮은 HP부터 공격")
 	_check(retarget.units[2].action_left == 0 and retarget.units[0].hit_points == 11,
 		"첫 대상 탈락 뒤 두 번째 대상을 추가 공격하지 않음")
 	var last: Fixture = _fixture()
@@ -876,20 +913,20 @@ func _test_archer() -> void:
 	await ai.play_turn(ranged.units[3], ranged.actions)
 	_check(ranged.units[3].bonus_action_left == 1, "풋내기 궁수는 보조 행동 스킬 없이 공격")
 	_check("공격" in ranged.logs[0] and not ranged.units[1].is_stunned, "풋내기 궁수는 기절 없이 기본 공격")
-	_check(ranged.units[3].movement_left == 8 and ranged.units[3].disengage_left == 2,
-		"인접 위협이 없으면 불필요한 후퇴 없음")
+	_check(ranged.units[3].movement_left == 6 and ranged.units[3].disengage_left == 2,
+		"주변 위협이 없으면 불필요한 후퇴 없음")
 	var separated: Fixture = _fixture(true)
 	var archer: CombatUnit = separated.units[3]
 	archer.cell = Vector2i(4, 4)
 	separated.units[2].cell = Vector2i(9, 0)
 	separated.actions.grid.heights[separated.units[0].cell] = 2
 	await ai.play_turn(archer, separated.actions)
-	_check(archer.cell == Vector2i(4, 4) and archer.movement_left == 8
+	_check(archer.cell == Vector2i(4, 4) and archer.movement_left == 6
 		and archer.bonus_action_left == 1 and archer.disengage_left == 2,
-		"평면 옆 칸이어도 높이 차2면 인접 위협이 없어 후퇴 자원을 보존")
+		"평면 옆 칸이어도 높이 차2면 주변 위협이 없어 후퇴 자원을 보존")
 	_check(archer.action_left == 0
 		and separated.actions.last_attack.mode == CombatChecks.RollMode.NORMAL,
-		"높이 차2인 옆 칸에 인접 불리 없이 원거리 기본 공격")
+		"높이 차2인 옆 칸에 주변 적 불리 없이 원거리 기본 공격")
 	var retreat: Fixture = _fixture(true)
 	retreat.units[3].cell = Vector2i(4, 4)
 	retreat.units[2].cell = Vector2i(9, 0)
@@ -902,22 +939,54 @@ func _test_archer() -> void:
 	)
 	await ai.play_turn(retreat.units[3], retreat.actions)
 	_check(retreat.units[3].disengage_left == 1 and retreat.units[3].disengaged,
-		"인접 적이 있으면 물러서며 쏘기를 먼저 사용")
+		"주변 적이 있으면 물러서며 쏘기를 먼저 사용")
 	_check(CombatGrid.distance(retreat.units[3].cell, retreat.units[0].cell) > 1
-		and retreat.units[3].movement_left == 7, "인접 위협에서 벗어나는 최단 후퇴")
+		and retreat.units[3].movement_left == 5, "주변 위협에서 벗어나는 최단 후퇴")
 	_check(prompts[0] == 0 and retreat.units[0].reaction_left == 1,
 		"물러서며 쏘기 이동은 아군 기회 공격을 일으키지 않음")
 	_check(retreat.units[3].action_left == 0 and retreat.logs.any(func(line: String) -> bool: return "공격(" in line),
 		"후퇴 뒤 기본 공격")
 	_check(retreat.actions.last_attack.mode == CombatChecks.RollMode.NORMAL,
-		"후퇴 후 공격의 인접 불리 제거")
+		"후퇴 후 공격의 주변 적 불리 제거")
 	var approach: Fixture = _fixture(true)
 	approach.units[3].cell = Vector2i(0, 0)
-	approach.units[0].cell = Vector2i(6, 6)
-	approach.units[1].cell = Vector2i(9, 9)
+	approach.units[2].cell = Vector2i(9, 0)
+	approach.units[0].cell = Vector2i(12, 12)
+	approach.units[1].cell = Vector2i(13, 13)
+	approach.actions.grid.map_size = Vector2i(14, 14)
 	await ai.play_turn(approach.units[3], approach.actions)
-	_check(approach.units[3].movement_left == 4 and approach.units[3].action_left == 0,
-		"평면 거리12에서 사거리8까지4칸 이동 후 공격")
+	_check(approach.units[3].cell == Vector2i(4, 4) and approach.units[3].movement_left == 2 and approach.units[3].action_left == 0,
+		"체비쇼프 거리 12에서 사거리 8까지 대각선으로 4칸 이동 후 공격")
+	# 대각선 주변 적도 위협이라 걸어서 물러난다.
+	var diagonal: Fixture = _fixture(true)
+	diagonal.units[3].cell = Vector2i(4, 4)
+	diagonal.units[2].cell = Vector2i(9, 0)
+	diagonal.units[0].cell = Vector2i(5, 5)
+	await ai.play_turn(diagonal.units[3], diagonal.actions)
+	_check(diagonal.units[3].disengaged and diagonal.units[3].disengage_left == 1 and diagonal.units[3].movement_left == 5
+		and not diagonal.actions.grid.are_surrounding(diagonal.units[3].cell, Vector2i(5, 5)) and diagonal.units[3].action_left == 0,
+		"대각선 주변의 적에게서도 물러서며 쏘기로 걸어서 물러남")
+	# 이탈을 쓸 수 없으면(횟수 소진, 보조 행동 소진) 걷지도 뛰지도 않고 제자리에서 쏜다.
+	for spent: String in ["횟수", "보조 행동"]:
+		var pinned: Fixture = _fixture(true)
+		var shooter: CombatUnit = pinned.units[3]
+		shooter.cell = Vector2i(4, 4)
+		pinned.units[2].cell = Vector2i(9, 0)
+		pinned.units[0].reaction_left = 1
+		if spent == "횟수":
+			shooter.disengage_left = 0
+		else:
+			shooter.bonus_action_left = 0
+		var bonus: int = shooter.bonus_action_left
+		pinned.actions.reaction_requested.connect(func(kind: String, _prompt: String) -> void:
+			_check(kind != "opportunity", "제자리에서 쏘면 기회 공격 창이 뜨지 않음")
+			pinned.actions.resolve_reaction(false))
+		await ai.play_turn(shooter, pinned.actions)
+		_check(shooter.cell == Vector2i(4, 4) and shooter.movement_left == 6 and shooter.bonus_action_left == bonus
+			and not shooter.disengaged and shooter.action_left == 0
+			and pinned.actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE
+			and not pinned.logs.any(func(line: String) -> bool: return "점프:" in line),
+			"이탈의 %s이(가) 없으면 물러나거나 점프하지 않고 제자리에서 불리로 쏨" % spent)
 	var exhausted: Fixture = _fixture(true)
 	exhausted.units[3].cell = Vector2i(2, 2)
 	exhausted.units[3].disengage_left = 0
@@ -929,10 +998,10 @@ func _test_archer() -> void:
 	edge.units[3].cell = Vector2i(0, 0)
 	edge.units[0].cell = Vector2i(1, 0)
 	await ai.play_turn(edge.units[3], edge.actions)
-	_check(edge.units[3].movement_left == 8 and edge.units[3].disengage_left == 2
+	_check(edge.units[3].movement_left == 6 and edge.units[3].disengage_left == 2
 		and edge.units[3].action_left == 0, "후퇴 칸이 없으면 헛이동·후퇴 스킬 없이 공격")
 	_check(edge.actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE,
-		"후퇴할 수 없는 풋내기 궁수는 인접 위협의 불리 유지")
+		"후퇴할 수 없는 풋내기 궁수는 주변 위협의 불리 유지")
 
 
 func _rock_wall_fixture(archer: bool, size: Vector2i, target_cell: Vector2i) -> Fixture:
@@ -954,7 +1023,7 @@ func _test_rock_walls() -> void:
 	await ai.play_turn(actor, corridor.actions)
 	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < 10
 		and corridor.logs.any(func(line: String) -> bool: return "바위벽 공격" in line),
-		"길이 바위벽에 완전히 막힌 근접 적은 벽에 인접해 기본 공격")
+		"길이 바위벽에 완전히 막힌 근접 적은 벽 주변에서 기본 공격")
 	var detour: Fixture = _rock_wall_fixture(false, Vector2i(7, 3), Vector2i(6, 1))
 	actor = detour.units[2]
 	actor.cell = Vector2i(0, 1)
@@ -981,6 +1050,17 @@ func _test_rock_walls() -> void:
 	await ai.play_turn(actor, nearest.actions)
 	_check(aside.hit_points == 10 and wall.hit_points < 10 and actor.cell == Vector2i(2, 0),
 		"길을 막지 않는 더 가까운 바위벽보다 길을 막는 벽을 침")
+	# 벽을 칠 자리는 둘레 8곳이다. 높은 길에서 내려오면 대각선 자리 (2,0)이 2걸음, 옆자리 (2,1)이 3걸음이다.
+	var slanted: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 1))
+	actor = slanted.units[2]
+	slanted.actions.grid.heights = {Vector2i(0, 0): 2, Vector2i(1, 0): 2, Vector2i(2, 0): 1}
+	slanted.actions.grid.blocked_cells = [Vector2i(3, 0)]
+	wall = slanted.actions.create_prop(Vector2i(3, 1), "rock_wall")
+	var slanted_costs: Dictionary[Vector2i, int] = slanted.actions.grid.walk_costs(actor.cell)
+	_check(slanted_costs.get(Vector2i(2, 0)) == 2 and slanted_costs.get(Vector2i(2, 1)) == 3, "대각선 자리가 옆자리보다 가까운 지형")
+	await ai.play_turn(actor, slanted.actions)
+	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < 10,
+		"벽 둘레 8곳 중 대각선 자리가 가장 가까우면 거기서 벽을 침: " + str(actor.cell))
 	var far: Fixture = _rock_wall_fixture(false, Vector2i(15, 1), Vector2i(14, 0))
 	actor = far.units[2]
 	wall = far.actions.create_prop(Vector2i(12, 0), "rock_wall")
@@ -1038,7 +1118,7 @@ func _test_stealth_targets() -> void:
 	await ai.play_turn(enemy, only.actions)
 	_check(only.units[1].hit_points == only.units[1].get_max_hit_points() and enemy.action_left == 1
 		and CombatGrid.distance(enemy.cell, only.units[1].cell) < before, "후보가 은신뿐이면 이동만 하고 은신 쪽으로 다가감")
-	# 인접해 있어도 공격하지 않는다.
+	# 주변에 있어도 공격하지 않는다.
 	var adjacent: Fixture = _fixture()
 	enemy = adjacent.units[2]
 	adjacent.actions.incapacitate(adjacent.units[0])
@@ -1046,8 +1126,8 @@ func _test_stealth_targets() -> void:
 	adjacent.units[1].stealthed = true
 	await ai.play_turn(enemy, adjacent.actions)
 	_check(adjacent.units[1].hit_points == adjacent.units[1].get_max_hit_points() and enemy.action_left == 1,
-		"인접한 은신 유닛도 공격하지 않음")
-	# 풋내기 궁수는 인접한 은신 유닛을 위협으로 세지 않아 물러나지 않는다.
+		"주변의 은신 유닛도 공격하지 않음")
+	# 풋내기 궁수는 주변의 은신 유닛을 위협으로 세지 않아 물러나지 않는다.
 	var ranged: Fixture = _fixture(true)
 	ranged.units[3].cell = Vector2i(4, 4)
 	ranged.units[2].cell = Vector2i(9, 0)
@@ -1074,7 +1154,7 @@ func _test_stealth_area_skills() -> void:
 	await ai.play_turn(boss, f.actions)
 	_check(f.logs.filter(func(line: String) -> bool: return "회전회오리:" in line).is_empty()
 		and f.units[1].hit_points == f.units[1].get_max_hit_points() and f.units[0].hit_points < 11 and boss.action_left == 0,
-		"인접 상대가 은신 한 명 포함 둘이어도 회전회오리 대신 보이는 대상 기본 공격")
+		"주변 상대가 은신 한 명 포함 둘이어도 회전회오리 대신 보이는 대상 기본 공격")
 	var fog: Fixture = _fog_fixture(Vector2i(4, 4), Vector2i(5, 4), Vector2i(8, 8))
 	fog.actions.incapacitate(fog.units[0])
 	fog.units[1].stealthed = true
@@ -1086,10 +1166,10 @@ func _test_stealth_area_skills() -> void:
 
 ## 환경요소 6장: 공격 위치를 고를 때 다른 조건이 같으면 물이 아닌 칸. 화상을 끄려고 물을 찾아가지는 않는다.
 func _test_water_positions() -> void:
-	for case: Array in [[[], Vector2i(0, 0), Vector2i(2, 1), "물이 없으면 지금처럼 맵 순서상 앞 칸"],
-			[[Vector2i(2, 1)], Vector2i(0, 0), Vector2i(3, 0), "같은 이동 비용이면 물이 아닌 공격 칸"],
-			[[Vector2i(3, 0)], Vector2i(0, 0), Vector2i(2, 1), "뒤 칸이 물이어도 앞의 뭍 칸 그대로"],
-			[[Vector2i(2, 1)], Vector2i(0, 1), Vector2i(2, 1), "물 칸이 더 가까우면 이동 비용이 먼저"]]:
+	for case: Array in [[[], Vector2i(0, 0), Vector2i(2, 0), "물이 없으면 지금처럼 맵 순서상 앞 칸"],
+			[[Vector2i(2, 0)], Vector2i(0, 0), Vector2i(2, 1), "같은 이동 비용이면 물이 아닌 공격 칸"],
+			[[Vector2i(2, 1)], Vector2i(0, 0), Vector2i(2, 0), "뒤 칸이 물이어도 앞의 뭍 칸 그대로"],
+			[[Vector2i(2, 0), Vector2i(2, 1), Vector2i(2, 2)], Vector2i(0, 1), Vector2i(2, 0), "물 칸이 더 가까우면 이동 비용이 먼저"]]:
 		for burning: bool in [false, true]:
 			var f: Fixture = _fixture()
 			var actor: CombatUnit = f.units[2]
@@ -1104,14 +1184,31 @@ func _test_water_positions() -> void:
 				actor.status_effects.append(CombatUnit.StatusEffect.new("burn", f.units[0], 2, 0))
 			_check(ai.approach_cell(actor, f.actions) == case[2],
 				"%s%s: %s" % [case[3], " (화상이어도 같음)" if burning else "", ai.approach_cell(actor, f.actions)])
-	for water: Array in [[], [Vector2i(3, 4)]]:
+	# 비용이 같고 물도 없으면 지금 자리에서 가까운 칸이 맵 순서보다 먼저다(diagonal.md 1-6). 물이 아닌 칸은 그보다 먼저다.
+	# (5,3)은 높이 2라 높이 1인 (5,2)·(6,3)으로만 내려온다. 3걸음으로 닿는 공격 자리는 (3,2)(거리 2)와 (4,4)(거리 1)다.
+	for water: Array in [[], [Vector2i(4, 4)]]:
+		var f: Fixture = _fixture()
+		var actor: CombatUnit = f.units[2]
+		actor.cell = Vector2i(5, 3)
+		f.units[0].cell = Vector2i(3, 3)
+		f.units[1].cell = Vector2i(9, 9)
+		f.units[3].cell = Vector2i(9, 8)
+		f.actions.grid.heights = {Vector2i(5, 3): 2, Vector2i(5, 2): 1, Vector2i(6, 3): 1}
+		f.actions.grid.blocked_cells = [Vector2i(4, 2), Vector2i(4, 3)]
+		f.actions.grid.water_cells.assign(water)
+		var costs: Dictionary[Vector2i, int] = f.actions.reachable_cells(actor)
+		_check(costs.get(Vector2i(3, 2)) == 3 and costs.get(Vector2i(4, 4)) == 3, "두 공격 자리의 이동 비용이 같음")
+		var chosen: Vector2i = ai.approach_cell(actor, f.actions)
+		_check(chosen == (Vector2i(4, 4) if water.is_empty() else Vector2i(3, 2)),
+			"같은 비용이면 %s: %s" % ["맵 순서보다 지금 자리에서 가까운 칸" if water.is_empty() else "가까운 물 칸보다 먼 뭍 칸", chosen])
+	for water: Array in [[], [Vector2i(3, 3)]]:
 		var f: Fixture = _fixture(true)
 		var archer: CombatUnit = f.units[3]
 		archer.cell = Vector2i(4, 4)
 		f.units[2].cell = Vector2i(9, 0)
 		f.actions.grid.water_cells.assign(water)
 		await ai.play_turn(archer, f.actions)
-		var expected: Vector2i = Vector2i(4, 3) if not water.is_empty() else Vector2i(3, 4)
+		var expected: Vector2i = Vector2i(3, 4) if not water.is_empty() else Vector2i(3, 3)
 		_check(archer.cell == expected and archer.action_left == 0
 			and f.actions.last_attack.mode == CombatChecks.RollMode.NORMAL,
 			"풋내기 궁수는 같은 비용의 후퇴 칸 중 %s 칸에서 쏨: %s" % ["물이 아닌" if not water.is_empty() else "맵 순서상 앞", archer.cell])
@@ -1127,7 +1224,7 @@ func _oil_dice(unit: CombatUnit, values: Array[int], include_attack: bool = fals
 
 
 func _test_oil_stand_up() -> void:
-	# 전사: 기름 칸 진입 시 넘어지면 남은 이동력이 절반(4) 이상일 때 일어나서 사거리 안 대상을 공격한다.
+	# 전사: 기름 칸 진입 시 넘어지면 남은 이동력이 절반(3) 이상일 때 일어나서 사거리 안 대상을 공격한다.
 	var stand_warrior: Fixture = _fixture()
 	var warrior: CombatUnit = stand_warrior.units[2]
 	warrior.cell = Vector2i.ZERO
@@ -1138,9 +1235,9 @@ func _test_oil_stand_up() -> void:
 	stand_warrior.actions.grounds.add(stand_warrior.units[0], Vector2i(1, 0), "oil")
 	stand_warrior.actions.dice = _oil_dice(warrior, [1, 10, 1], true)
 	await ai.play_turn(warrior, stand_warrior.actions)
-	_check(warrior.cell == Vector2i(1, 0) and not warrior.fallen and warrior.movement_left == 3
+	_check(warrior.cell == Vector2i(1, 0) and not warrior.fallen and warrior.movement_left == 2
 		and warrior.action_left == 0 and stand_warrior.units[0].hit_points < stand_warrior.units[0].get_max_hit_points()
-		and stand_warrior.logs.any(func(line: String) -> bool: return "일어남: 이동력 4" in line),
+		and stand_warrior.logs.any(func(line: String) -> bool: return "일어남: 이동력 3" in line),
 		"기름에서 넘어진 전사는 남은 이동력이 충분하면 일어나서 사거리 안 대상을 공격")
 
 	# 기름 칸 이탈 실패로 제자리에서 넘어져도 남은 이동력이 충분하면 일어나서 사거리 안 대상을 공격한다.
@@ -1155,15 +1252,15 @@ func _test_oil_stand_up() -> void:
 	leave_oil.actions.grounds.add(leave_oil.units[0], Vector2i.ZERO, "oil")
 	leave_oil.actions.dice = _oil_dice(leaver, [1, 10, 10, 1], true, 2)
 	await ai.play_turn(leaver, leave_oil.actions)
-	_check(leaver.cell == Vector2i.ZERO and not leaver.fallen and leaver.movement_left == 4
+	_check(leaver.cell == Vector2i.ZERO and not leaver.fallen and leaver.movement_left == 3
 		and leaver.action_left == 0 and leave_oil.units[0].hit_points < 5,
 		"기름 칸을 떠나다 넘어진 적도 남은 이동력이 충분하면 일어나서 사거리 안 대상을 공격")
 
-	# 전사: 남은 이동력이 일어서기 비용(4)과 정확히 같아도 일어나서 사거리 안 대상을 공격한다.
+	# 전사: 남은 이동력이 일어서기 비용(3)과 정확히 같아도 일어나서 사거리 안 대상을 공격한다.
 	var exact_move: Fixture = _fixture()
 	var exact_warrior: CombatUnit = exact_move.units[2]
 	exact_warrior.cell = Vector2i.ZERO
-	exact_warrior.movement_left = 5
+	exact_warrior.movement_left = 4
 	exact_move.units[0].cell = Vector2i(2, 0)
 	exact_move.units[1].cell = Vector2i(3, 0)
 	exact_move.units[3].cell = Vector2i(4, 0)
@@ -1173,14 +1270,14 @@ func _test_oil_stand_up() -> void:
 	await ai.play_turn(exact_warrior, exact_move.actions)
 	_check(exact_warrior.cell == Vector2i(1, 0) and not exact_warrior.fallen and exact_warrior.movement_left == 0
 		and exact_warrior.action_left == 0 and exact_move.units[0].hit_points < exact_move.units[0].get_max_hit_points()
-		and exact_move.logs.any(func(line: String) -> bool: return "일어남: 이동력 4" in line),
+		and exact_move.logs.any(func(line: String) -> bool: return "일어남: 이동력 3" in line),
 		"남은 이동력이 일어서기 비용과 정확히 같으면 일어나서 사거리 안 대상을 공격")
 
-	# 전사: 남은 이동력이 일어서기 비용(4)보다 적으면 일어나지 못하고 턴을 끝낸다.
+	# 전사: 남은 이동력이 일어서기 비용(3)보다 적으면 일어나지 못하고 턴을 끝낸다.
 	var low_move: Fixture = _fixture()
 	var slow: CombatUnit = low_move.units[2]
 	slow.cell = Vector2i.ZERO
-	slow.movement_left = 4
+	slow.movement_left = 3
 	low_move.units[0].cell = Vector2i(2, 0)
 	low_move.units[1].cell = Vector2i(3, 0)
 	low_move.units[3].cell = Vector2i(4, 0)
@@ -1188,7 +1285,7 @@ func _test_oil_stand_up() -> void:
 	low_move.actions.grounds.add(low_move.units[0], Vector2i(1, 0), "oil")
 	low_move.actions.dice = _oil_dice(slow, [1])
 	await ai.play_turn(slow, low_move.actions)
-	_check(slow.cell == Vector2i(1, 0) and slow.fallen and slow.movement_left == 3
+	_check(slow.cell == Vector2i(1, 0) and slow.fallen and slow.movement_left == 2
 		and slow.action_left == 1 and low_move.units[0].hit_points == low_move.units[0].get_max_hit_points()
 		and not low_move.logs.any(func(line: String) -> bool: return "일어남" in line),
 		"남은 이동력이 일어서기 비용보다 적으면 일어나지 못하고 공격 없이 턴 종료")
@@ -1204,7 +1301,7 @@ func _test_oil_stand_up() -> void:
 	stand_archer.actions.grounds.add(stand_archer.units[0], Vector2i(2, 0), "oil")
 	stand_archer.actions.dice = _oil_dice(archer, [1, 10, 1], true)
 	await ai.play_turn(archer, stand_archer.actions)
-	_check(archer.cell == Vector2i(2, 0) and not archer.fallen and archer.movement_left == 2
+	_check(archer.cell == Vector2i(2, 0) and not archer.fallen and archer.movement_left == 1
 		and archer.action_left == 0 and stand_archer.units[0].hit_points < stand_archer.units[0].get_max_hit_points(),
 		"기름에서 넘어진 궁수는 남은 이동력이 충분하면 일어나서 사거리 안 대상을 공격")
 
@@ -1212,7 +1309,7 @@ func _test_oil_stand_up() -> void:
 	var low_archer: Fixture = _fixture(true)
 	var fallen_archer: CombatUnit = low_archer.units[3]
 	fallen_archer.cell = Vector2i.ZERO
-	fallen_archer.movement_left = 4
+	fallen_archer.movement_left = 3
 	low_archer.units[0].cell = Vector2i(9, 0)
 	low_archer.units[1].cell = Vector2i(10, 0)
 	low_archer.units[2].cell = Vector2i(10, 1)
@@ -1220,7 +1317,7 @@ func _test_oil_stand_up() -> void:
 	low_archer.actions.grounds.add(low_archer.units[0], Vector2i(1, 0), "oil")
 	low_archer.actions.dice = _oil_dice(fallen_archer, [1])
 	await ai.play_turn(fallen_archer, low_archer.actions)
-	_check(fallen_archer.cell == Vector2i(1, 0) and fallen_archer.fallen and fallen_archer.movement_left == 3
+	_check(fallen_archer.cell == Vector2i(1, 0) and fallen_archer.fallen and fallen_archer.movement_left == 2
 		and fallen_archer.action_left == 1 and low_archer.units[0].hit_points == low_archer.units[0].get_max_hit_points(),
 		"일어서기 비용이 모자란 궁수는 사거리 안에 적이 있어도 공격 없이 턴 종료")
 
@@ -1264,19 +1361,19 @@ func _test_oil_stand_up() -> void:
 
 	# seam 2: 일어난 뒤 다시 이동하지 않는다 (궁수 후퇴, 독안개 거미).
 	var retreat_archer: Fixture = _fixture(true)
-	var jumper: CombatUnit = retreat_archer.units[3]
-	jumper.cell = Vector2i.ZERO
-	retreat_archer.units[0].cell = Vector2i(0, 1)
+	var retreater: CombatUnit = retreat_archer.units[3]
+	# (1,1)의 궁수가 (0,0)의 전사에게서 (2,0)으로 물러나다 넘어진다. 그 사이의 벽 (1,0)이 사선을 막는다.
+	retreater.cell = Vector2i(1, 1)
+	retreat_archer.units[0].cell = Vector2i(0, 0)
 	retreat_archer.actions.incapacitate(retreat_archer.units[1])
-	retreat_archer.units[2].cell = Vector2i(3, 2)
-	retreat_archer.actions.grid.map_size = Vector2i(4, 3)
-	retreat_archer.actions.grid.pits = [Vector2i(1, 0)]
-	retreat_archer.actions.grid.blocked_cells = [Vector2i(1, 1)]
+	retreat_archer.units[2].cell = Vector2i(3, 1)
+	retreat_archer.actions.grid.map_size = Vector2i(4, 2)
+	retreat_archer.actions.grid.blocked_cells = [Vector2i(1, 0)]
 	retreat_archer.actions.grounds.add(retreat_archer.units[0], Vector2i(2, 0), "oil")
-	retreat_archer.actions.dice = _oil_dice(jumper, [1])
-	await ai.play_turn(jumper, retreat_archer.actions)
-	_check(jumper.cell == Vector2i(2, 0) and not jumper.fallen and jumper.movement_left == 2
-		and jumper.action_left == 1, "후퇴 중 넘어져 일어난 궁수는 사격 대상을 못 봐도 다시 이동하지 않음")
+	retreat_archer.actions.dice = _oil_dice(retreater, [1])
+	await ai.play_turn(retreater, retreat_archer.actions)
+	_check(retreater.cell == Vector2i(2, 0) and not retreater.fallen and retreater.movement_left == 2
+		and retreater.action_left == 1, "후퇴 중 넘어져 일어난 궁수는 사격 대상을 못 봐도 다시 이동하지 않음")
 
 	var fog_fall: Fixture = _fog_fixture(Vector2i.ZERO, Vector2i(10, 0), Vector2i(11, 0))
 	var spider: CombatUnit = fog_fall.units[2]
@@ -1302,10 +1399,11 @@ func _test_oil_stand_up() -> void:
 	pull_fall.actions.grid.map_size = Vector2i(8, 2)
 	pull_fall.actions.grid.blocked_cells = [Vector2i(1, 1)]
 	pull_fall.actions.grounds.add(pull_fall.units[0], Vector2i(1, 0), "oil")
+	# 사거리 3이라 (3,0)에서 끌고, 대상은 정면 칸 (4,0)에 놓인다.
 	pull_fall.actions.dice = ScriptedDice.new([1], [20])
 	await ai.play_turn(pull_boss, pull_fall.actions)
-	_check(pull_boss.cell == Vector2i(2, 0) and not pull_boss.fallen and not pull_boss.oil_slipped
-		and pull_boss.action_left == 0 and pull_fall.units[0].cell == Vector2i(3, 0),
+	_check(pull_boss.cell == Vector2i(3, 0) and not pull_boss.fallen and not pull_boss.oil_slipped
+		and pull_boss.action_left == 0 and pull_fall.units[0].cell == Vector2i(4, 0),
 		"기름을 지난 보스는 미끌거리지 않고 사거리까지 이동해 만능팔을 사용")
 
 	var overload_fall: Fixture = _fixture()
@@ -1332,39 +1430,47 @@ func _test_oil_stand_up() -> void:
 		"과부하 보스는 기름 위에서 넘어지지 않고 첫 대상을 처치한 뒤 두 번째 행동으로 이동해 공격")
 
 
-func _test_reaction_pause() -> void:
-	var f: Fixture = _fixture(true)
-	f.units[3].cell = Vector2i(4, 4)
-	f.units[2].cell = Vector2i(9, 0)
-	f.units[3].disengage_left = 0
+## 반응 창이 뜨면 AI가 멈춰 기다린다. 원거리 적은 이탈 없이 물러나지 않으므로(diagonal.md 1-6),
+## 주변의 전사를 떠나 만능팔을 쓰러 가는 로봇으로 확인한다.
+func _reaction_pause_fixture() -> Fixture:
+	var f: Fixture = _fixture()
+	var boss: CombatUnit = f.units[2]
+	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_2000
+	boss.hit_points = 45
+	ScriptedDice.start_turn(boss)
+	f.units[0].cell = Vector2i(3, 4)
 	f.units[0].reaction_left = 1
+	f.units[1].cell = Vector2i(9, 4)
+	return f
+
+
+func _test_reaction_pause() -> void:
+	var f: Fixture = _reaction_pause_fixture()
 	var prompts: Array[int] = [0]
 	f.actions.reaction_requested.connect(func(kind: String, _prompt: String) -> void:
 		if kind != "opportunity":
 			f.actions.resolve_reaction(false)
 			return
 		prompts[0] += 1
-		_check(f.actions.busy and f.units[3].action_left == 1,
-			"후퇴 스킬 소진 시 아군 기회 공격 창에서 공격 전 대기")
+		_check(f.actions.busy and f.units[2].action_left == 1 and f.units[2].cell == Vector2i(4, 4),
+			"아군 기회 공격 창에서 이동과 행동 전에 대기")
 		_resolve_later.call_deferred(f.actions)
 	)
-	await ai.play_turn(f.units[3], f.actions)
-	_check(prompts[0] >= 1 and not f.actions.busy and f.units[3].action_left == 0,
-		"반응 결정 후 AI 이동과 공격 재개")
+	f.actions.dice = ScriptedDice.new([6], _pull_sides())
+	await ai.play_turn(f.units[2], f.actions)
+	_check(prompts[0] == 1 and not f.actions.busy and f.units[2].action_left == 0
+		and f.units[2].cell == Vector2i(6, 4) and f.units[1].cell == Vector2i(7, 4),
+		"반응 결정 후 AI 이동과 행동 재개")
 	_check(f.units[0].reaction_left == 1, "기회 공격 넘기기는 반응 유지")
-	var lethal: Fixture = _fixture(true)
-	lethal.units[3].cell = Vector2i(4, 4)
-	lethal.units[2].cell = Vector2i(9, 0)
-	lethal.units[3].disengage_left = 0
-	lethal.units[3].hit_points = 1
-	lethal.units[0].reaction_left = 1
+	var lethal: Fixture = _reaction_pause_fixture()
+	lethal.units[2].hit_points = 1
 	lethal.actions.dice = ScriptedDice.new([20, 1], ScriptedDice.attack_sides(lethal.units[0]) + ScriptedDice.damage_sides(lethal.units[0]))
 	lethal.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		lethal.actions.resolve_reaction(true)
 	)
-	await ai.play_turn(lethal.units[3], lethal.actions)
-	_check(lethal.units[3].hit_points == 0 and lethal.units[3].action_left == 1,
-		"기회 공격으로 탈락한 AI는 후속 공격을 실행하지 않음")
+	await ai.play_turn(lethal.units[2], lethal.actions)
+	_check(lethal.units[2].hit_points == 0 and lethal.units[2].action_left == 1 and lethal.units[1].cell == Vector2i(9, 4),
+		"기회 공격으로 탈락한 AI는 후속 행동을 실행하지 않음")
 
 
 func _resolve_later(actions: CombatActions) -> void:
@@ -1438,8 +1544,8 @@ func _test_scene() -> void:
 	units[2].cell = Vector2i(5, 4)
 	units[3].cell = Vector2i(3, 4)
 	units[3].disengage_left = 0
-	# 야만인의 첫 공격은 10+3으로 고정하고 이후 굴림은 고정 seed다. 전사 옆 궁수의 후퇴가 기회 공격 확인 창을 연다.
-	actions.dice = ScriptedDice.new([10], ScriptedDice.attack_sides(units[2])).then_seeded()
+	# 야만인의 첫 공격은 절대실패 1로 고정해 전사의 반격 확인 창을 연다. 이후 굴림은 seed다.
+	actions.dice = ScriptedDice.new([1], ScriptedDice.attack_sides(units[2])).then_seeded()
 	hud.end_button.pressed.emit()
 	hud.end_button.pressed.emit()
 	var first_enemy: CombatUnit = turns.current_unit

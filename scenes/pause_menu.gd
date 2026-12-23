@@ -29,6 +29,7 @@ func _ready() -> void:
 	theme = preload("res://scenes/ui_theme.tres")
 	color = Color("0d0f14d9")
 	confirm.theme = theme
+	UiText.prepare_dialog(confirm)
 	resume_button.pressed.connect(close)
 	settings_button.pressed.connect(_open_screen.bind(settings.open))
 	settings.closed.connect(_back_to_menu.bind(settings_button))
@@ -83,6 +84,8 @@ func _ask(button: Button, title: String, text: String, ok: String, action: Calla
 	confirm.dialog_text = text
 	confirm.ok_button_text = ok
 	confirm.exclusive = true
+	# 창보다 긴 메뉴의 제목과 끝 버튼이 창 위아래로 잘려 보이지 않게 숨긴다.
+	menu.hide()
 	confirm.popup_centered(Vector2i(360, 110))
 	confirm.get_cancel_button().grab_focus()
 
@@ -91,6 +94,7 @@ func _hide_confirm() -> void:
 	# Godot 4.7.2 접근성이 제거 중인 exclusive child에 포커스를 보내지 않게 한다.
 	confirm.exclusive = false
 	confirm.hide()
+	menu.show()
 
 
 func _confirm() -> void:

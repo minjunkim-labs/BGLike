@@ -143,7 +143,7 @@ func _core_flow(kind: CombatUnit.Kind) -> void:
 	_check(boss.overloaded, "%s 보스 턴 도중 과부하 켜짐" % tag)
 	await create_timer(0.2).timeout
 	_check(_burns(warrior).is_empty(), "%s 과부하가 켜진 그 턴에는 방출 없음" % tag)
-	# 항목 2: 다음 보스 턴 시작에 판정 없이 인접 아군에게 화상 1중첩, 로그, "화상" 팝업.
+	# 항목 2: 다음 보스 턴 시작에 판정 없이 주변 아군에게 화상 1중첩, 로그, "화상" 팝업.
 	var hp_before: int = boss.hit_points
 	await _boss_turn(boss)
 	_check(_burns(warrior) == [2], "%s 다음 보스 턴: 전사 화상 1중첩, 기간 2: %s" % [tag, str(_burns(warrior))])
@@ -155,8 +155,8 @@ func _core_flow(kind: CombatUnit.Kind) -> void:
 	var own: int = log_lines.find_custom(func(l: String) -> bool: return "자기 피해" in l)
 	var burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상 부여" in l)
 	_check(own >= 0 and burn > own, "%s 로그 순서: 자기 피해 다음 화상 부여" % tag)
-	# 항목 6: 대각선 아군(궁수)과 보스 자신에게는 걸리지 않는다.
-	_check(_burns(archer).is_empty() and _burns(boss).is_empty(), "%s 대각선 궁수와 보스 자신은 화상 없음" % tag)
+	# 항목 6: 주변은 대각선을 포함한 8칸이라(diagonal.md 1-3) 대각선 궁수도 걸리고, 보스 자신은 걸리지 않는다.
+	_check(_burns(archer) == [2] and _burns(boss).is_empty(), "%s 대각선 궁수도 화상, 보스 자신은 화상 없음" % tag)
 	# 항목 4: 대상 턴 시작에 1d4 틱, 보스 다음 턴에 기존 화상 기간이 줄어든다.
 	var warrior_hp: int = warrior.hit_points
 	log_lines.clear()
@@ -178,7 +178,7 @@ func _edge_cases() -> void:
 	for _i: int in range(3):
 		actions.apply_status(boss, warrior, "burn")
 	await _boss_turn(boss)
-	_check(_burns(warrior).size() == 3 and not _has_log("화상 부여"), "화상 상한 3: 방출이 더 걸지 않음")
+	_check(_burns(warrior).size() == 3 and not _has_log("아군 전사 화상 부여"), "화상 상한 3: 방출이 더 걸지 않음")
 	# 항목 5: 물 위 유닛에게는 걸리지 않는다.
 	await _open_stage(8)
 	boss = units[2]
@@ -186,7 +186,7 @@ func _edge_cases() -> void:
 	_place(boss, 20)
 	actions.grid.water_cells = [warrior.cell]
 	await _boss_turn(boss)
-	_check(_burns(warrior).is_empty() and not _has_log("화상 부여"), "물 위 전사에게는 화상 없음")
+	_check(_burns(warrior).is_empty() and not _has_log("아군 전사 화상 부여"), "물 위 전사에게는 화상 없음")
 	# 항목 6: 2칸 이상 떨어진 아군, 높이 차 2인 아군.
 	await _open_stage(8)
 	boss = units[2]
@@ -201,7 +201,7 @@ func _edge_cases() -> void:
 	warrior = units[0]
 	archer = units[1]
 	_place(boss, 20)
-	archer.cell = Vector2i(5, 5)  # 인접하지만 높이 차 2
+	archer.cell = Vector2i(5, 5)  # 주변이지만 높이 차 2
 	actions.grid.heights[boss.cell] = 0
 	actions.grid.heights[warrior.cell] = 1
 	actions.grid.heights[archer.cell] = 2
@@ -251,7 +251,7 @@ func _real_ai_flow() -> void:
 	var warrior: CombatUnit = units[0]
 	var archer: CombatUnit = units[1]
 	_place(boss, 20)
-	archer.cell = Vector2i(5, 5)  # 두 아군 모두 인접 → 회전회오리
+	archer.cell = Vector2i(5, 5)  # 두 아군 모두 주변 → 회전회오리
 	warrior.hit_points = warrior.get_max_hit_points()
 	archer.hit_points = archer.get_max_hit_points()
 	for argument: String in OS.get_cmdline_user_args():
@@ -279,6 +279,6 @@ func _real_ai_flow() -> void:
 	var first_burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상 부여" in l)
 	var spin: int = log_lines.find_custom(func(l: String) -> bool: return "회전회오리" in l)
 	_check(own == 0 and first_burn > own and spin > first_burn, "AI 턴 로그 순서: 자기 피해 → 화상 부여 → 회전회오리")
-	_check(_has_log("과부하: 아군 전사 화상 부여") and _has_log("과부하: 아군 궁수 화상 부여"), "인접한 두 아군 모두 방출 로그")
-	_check(popups.count("아군 전사|burn") == 1 and popups.count("아군 궁수|burn") == 1, "인접한 두 아군 모두 화상 표시 1번씩")
+	_check(_has_log("과부하: 아군 전사 화상 부여") and _has_log("과부하: 아군 궁수 화상 부여"), "주변의 두 아군 모두 방출 로그")
+	_check(popups.count("아군 전사|burn") == 1 and popups.count("아군 궁수|burn") == 1, "주변의 두 아군 모두 화상 표시 1번씩")
 	battle.set_process(false)

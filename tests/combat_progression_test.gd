@@ -4,6 +4,12 @@ extends SceneTree
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const LargeMapBattle = preload("res://tests/large_map_battle.gd")
+## 전사 시작 칸에서 상자 오른쪽 진입 칸까지의 걸음(x: 상자를 돌아갈 때, y: 상자를 부순 뒤). stages/terrain-maps.md의 표와 같다.
+const CRATE_STEPS: Dictionary[String, Vector2i] = {
+	"1-1": Vector2i(4, 3), "1-2": Vector2i(5, 4), "1-3": Vector2i(4, 3),
+	"2-1": Vector2i(2, 2), "2-2": Vector2i(4, 4), "2-3": Vector2i(3, 3),
+	"3-1": Vector2i(3, 3), "3-2": Vector2i(3, 3), "3-3": Vector2i(3, 3)
+}
 
 var checks: int = 0
 var failures: int = 0
@@ -170,7 +176,7 @@ func _test_terrain_layouts() -> void:
 				_check(grid.is_floor(unit.start_cell) and not grid.is_blocked(unit.start_cell)
 					and not grid.path_to(actor, unit.start_cell).is_empty(), label + " 적 스폰과 보행 교전 경로")
 				if unit.kind == CombatUnit.Kind.MOTHER_SPIDER:
-					_check(grid.empty_neighbors(unit.start_cell).size() >= 2, label + " 엄마 거미 소환 여유")
+					_check(grid.empty_bordering_cells(unit.start_cell).size() >= 2, label + " 엄마 거미 소환 여유")
 			_check_prop_routes(stage, grid, actor, enemies, label)
 			enemies.free()
 			actor.free()
@@ -241,18 +247,20 @@ func _check_prop_routes(stage: CombatStage, grid: CombatGrid, actor: CombatUnit,
 		enemy.cell = enemy.start_cell
 		grid.units.append(enemy)
 		if enemy.kind == CombatUnit.Kind.MOTHER_SPIDER:
-			_check(grid.empty_neighbors(enemy.cell).size() == 3, label + " 기존 엄마 거미의 초기 소환 여유3칸 유지")
+			_check(grid.empty_bordering_cells(enemy.cell).size() == 3, label + " 기존 엄마 거미의 초기 소환 여유3칸 유지")
 	var crate: CombatGrid.Prop = grid.prop_at(stage.crate_cells[0])
 	var gate: Vector2i = crate.cell + Vector2i.RIGHT
 	var detour: Array[Vector2i] = grid.path_to(actor, gate)
 	grid.props.erase(crate)
 	var opened: Array[Vector2i] = grid.path_to(actor, gate)
-	_check(not detour.is_empty() and not opened.is_empty() and opened.has(crate.cell)
-		and opened.size() < detour.size(), label + " 상자를 부수면 우회보다 짧은 진입로가 열림")
+	_check(not detour.is_empty() and not opened.is_empty() and detour.size() == CRATE_STEPS[label].x
+		and opened.size() == CRATE_STEPS[label].y, label + " 상자 옆 진입 칸까지의 걸음: 우회 %d, 부순 뒤 %d" % [detour.size(), opened.size()])
+	_check((opened.has(crate.cell) and opened.size() < detour.size()) == (label.begins_with("1")),
+		label + " 1막 상자는 부수면 진입로가 짧아지고, 2·3막 상자는 대각선으로 비껴 갈 수 있음")
 	grid.props.append(crate)
 	var rock: CombatGrid.Prop = grid.prop_at(stage.rock_cells[0])
 	var stand: Vector2i = rock.cell + Vector2i.LEFT
-	_check(not grid.path_to(actor, stand).is_empty() and grid.are_adjacent(stand, rock.cell),
+	_check(not grid.path_to(actor, stand).is_empty() and grid.are_surrounding(stand, rock.cell),
 		label + " 바위 공격 위치까지 보행 가능하며 기존 근접 높이 조건 충족")
 	var actions: CombatActions = CombatActions.new()
 	actions.grid = grid
@@ -298,9 +306,9 @@ func _test_spiderling_placement_and_turns() -> void:
 		_check(actions.grid.is_floor(destination) and not actions.grid.is_blocked(destination),
 			"새끼 이동 fixture의 목적지는 장애물이 없는 바닥")
 		_check(await actions.move_to(units[index], destination)
-			and units[index].movement_left == 7, "새끼 거미는 자기 턴에 자기 이동력으로 이동")
+			and units[index].movement_left == 5, "새끼 거미는 자기 턴에 자기 이동력으로 이동")
 		for waiting: int in range(index + 1, 8):
-			_check(units[waiting].cell == cells[waiting - 2] and units[waiting].movement_left == 8,
+			_check(units[waiting].cell == cells[waiting - 2] and units[waiting].movement_left == 6,
 				"다른 새끼의 이동은 대기 중인 새끼의 위치·이동력을 바꾸지 않음")
 		turns.end_turn()
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
@@ -470,7 +478,7 @@ func _test_novice_placements() -> void:
 	await process_frame
 
 
-## #751: 2-1·3-2 조정 뒤 첫 턴 적 보행 근접 공격은 0명이고, 3-2 적 궁수만 6보 이동 후 전사를 사격한다.
+## #751: 2-1·3-2 조정 뒤 첫 턴 적 보행 근접 공격은 2-1의 새끼 거미 2마리뿐이고, 3-2 적 궁수만 3보 이동 후 전사를 사격한다.
 func _test_first_turn_enemy_pressure() -> void:
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -484,18 +492,23 @@ func _test_first_turn_enemy_pressure() -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	var party: Array[CombatUnit] = battle.get("party")
 	var units: Array[CombatUnit] = battle.get("units")
-	# MonsterBaseline에서 2-1 새끼 거미 이동력은 8이라 기존 #751 첫 턴 압박 기준을 유지한다(실제 이동력 12 위협은 combat_monster_stats_test에서 검증).
+	# MonsterBaseline의 새끼 거미 이동력 8은 옛 거리 기준이라 대각 이동 문서 4장의 비율(0.7배)로 6을 쓴다(실제 이동력 8은
+	# combat_monster_stats_test가 검사한다). 옛 거리로는 0마리였지만 대각선으로 걸으면 위아래 끝의 두 마리가 닿는다.
+	var pressing: Array[Vector2i] = []
 	for unit: CombatUnit in units:
 		if unit.is_ally:
 			continue
-		var reach: Dictionary[Vector2i, int] = actions.grid.reachable_cells(unit)
+		var reach: Dictionary[Vector2i, int] = actions.grid.reachable_cells(unit, 6)
 		_check(not reach.is_empty(), "2-1 %s의 첫 턴 이동 범위가 비어 있지 않음" % unit.get_display_name())
 		var cells: Array[Vector2i] = [unit.cell]
 		cells.append_array(reach.keys())
 		var hits_ally: bool = cells.any(func(cell: Vector2i) -> bool:
 			return party.any(func(ally: CombatUnit) -> bool:
 				return actions.grid.can_target(unit, ally, "attack", cell)))
-		_check(not hits_ally, "2-1 %s는 첫 턴 보행으로 아군을 기본 공격하지 않음" % unit.get_display_name())
+		if hits_ally:
+			pressing.append(unit.cell)
+	pressing.sort()
+	_check(pressing == ([Vector2i(9, 2), Vector2i(9, 11)] as Array[Vector2i]), "2-1 첫 턴에 걸어서 아군을 치는 적: %s" % [pressing])
 	progress.stage_index = 7
 	battle.call("_start_stage", true)
 	battle.call("start_battle")
@@ -534,10 +547,11 @@ func _test_first_turn_enemy_pressure() -> void:
 					archer_steps = mini(archer_steps, reach[cell])
 			ScriptedDice.arrange_turns(battle.get("turns") as CombatTurns, units, [unit])
 			var ai_cell: Vector2i = (battle.get("enemy_ai") as CombatEnemyAi).approach_cell(unit, actions)
-			_check(warrior_steps == 6 and archer_steps == 8 and ai_cell != unit.cell
+			# 시작 칸 (13, 4)에서 전사 (2, 7)까지 11칸, 궁수 (1, 8)까지 12칸이고 MonsterBaseline 사거리는 8이라 3보와 4보다.
+			_check(warrior_steps == 3 and archer_steps == 4 and ai_cell != unit.cell
 				and actions.grid.can_target(unit, party[0], "attack", ai_cell)
 				and not actions.grid.can_target(unit, party[1], "attack", ai_cell),
-				"3-2 적 궁수는 첫 턴 6보 이동 후 전사만 사격 가능 (전사 %d보, 궁수 %d보, AI %s)" % [warrior_steps, archer_steps, ai_cell])
+				"3-2 적 궁수는 첫 턴 3보 이동 후 전사만 사격 가능 (전사 %d보, 궁수 %d보, AI %s)" % [warrior_steps, archer_steps, ai_cell])
 			var counter_shot: bool = ally_archer_cells.any(func(cell: Vector2i) -> bool:
 				return actions.grid.can_target(party[1], unit, "attack", cell))
 			_check(not counter_shot, "3-2 아군 궁수는 첫 턴 적 궁수를 사격할 수 없음")
@@ -611,9 +625,10 @@ func _play_three_one_rounds(fast: bool) -> Dictionary:
 		var actor: CombatUnit = turns.current_unit
 		if actor != null and actor.is_ally and not battle.get("_enemy_turn_running"):
 			# 반응 선택 창 대기 없이 같은 적 행동을 비교한다.
+			turns.end_turn()
+			# 묶음을 넘길 때 되찾는 반응까지 없앤다. 대각선도 주변이라 기회 공격 창이 자주 열린다.
 			for ally: CombatUnit in battle.get("party"):
 				ally.reaction_left = 0
-			turns.end_turn()
 		elif fast and not result.reaction_waits and battle.get("_enemy_turn_running"):
 			# 배율은 다음 프레임의 battle._process에서 적용된다.
 			await process_frame
@@ -764,8 +779,8 @@ func _test_scrap_robot_3000_stage() -> void:
 	ScriptedDice.arrange_turns(turns, units, [units[2], units[0], units[1]])
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	_check(not actions.grid.is_blocked(units[0].cell) and not actions.grid.is_blocked(units[1].cell)
-		and actions.grid.are_adjacent(boss.cell, units[0].cell) and actions.grid.are_adjacent(boss.cell, units[1].cell),
-		"3000 회전 fixture의 두 아군은 장애물 없는 인접 바닥에 배치")
+		and actions.grid.are_surrounding(boss.cell, units[0].cell) and actions.grid.are_surrounding(boss.cell, units[1].cell),
+		"3000 회전 fixture의 두 아군은 장애물 없는 주변 바닥에 배치")
 	actions.dice = ScriptedDice.new([1, 3, 1, 3], [8, 12, 12, 12])
 	_check(await actions.spin(boss) and units[0].hit_points == 6 and units[1].hit_points == 4
 		and boss.action_left == 1 and boss.hit_points == 23,
@@ -1190,7 +1205,7 @@ func _test_large_map_layout() -> void:
 		grid.units.append(unit)
 	for unit: CombatUnit in enemies.get_children():
 		if unit.kind == CombatUnit.Kind.MOTHER_SPIDER:
-			_check(grid.empty_neighbors(unit.cell).size() >= 2, label + " 엄마 거미 소환 여유: " + unit.name)
+			_check(grid.empty_bordering_cells(unit.cell).size() >= 2, label + " 엄마 거미 소환 여유: " + unit.name)
 	enemies.free()
 	actor.free()
 
