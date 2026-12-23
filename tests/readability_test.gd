@@ -18,18 +18,23 @@ const LARGE_FONT_SIZE: int = 24
 const FOCUS_RATIO: float = 3.0
 const SCREEN_COLOR: Color = Color("0d0f14")
 const LOCALES: Array[String] = ["ko", "en"]
-## 글이 아닌 작은 기호. 크기를 재지 않는다. 단축키·횟수(도트 숫자)는 작은 창에서 12px이라 아직 기준에 못 미친다.
+## 세 직업이 모두 나오는 두 조합.
+const PARTIES: Array[Array] = [
+	[CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER],
+	[CombatUnit.Kind.MAGE, CombatUnit.Kind.WARRIOR],
+]
+## 글이 아닌 작은 기호. 이 글자로만 된 글은 크기를 재지 않는다. 단축키·횟수(도트 숫자)는 작은 창에서 12px이라 아직 기준에 못 미친다.
 const SMALL_SYMBOLS: String = "0123456789×●▲◆★F"
-## 판 없이 맵이나 어두운 막 위에 놓인 글자나 그 부모: 전투 로그, 일시정지 제목, 전투 준비 안내.
+## 판 없이 맵이나 어두운 막 위에 놓인 글자나 그 부모: 전투 로그, 일시정지 제목, 전투 준비 안내, 타이틀의 판 번호.
 ## 뒤의 색이 화면마다 달라 명암을 셈하지 않는다.
-const NO_PANEL: Array[String] = ["Message", "Heading", "Staging"]
+const NO_PANEL: Array[String] = ["Message", "Heading", "Staging", "Version"]
 ## 단축키·횟수 글꼴은 그림에 외곽선이 찍혀 있다 (docs/design/pixel-art.md의 UI).
 const DIGIT_OUTLINE: Color = Color("090b0e")
 ## 알고 있는 미달과 지금 값. 이보다 나빠지면 실패한다. 고치면 줄을 지우고, 새로 더하지 않는다.
 const KNOWN_LOW: Dictionary[String, float] = {
 	"Hotkey": 2.7,  # 적 턴에 어두워진 단축키
 	"▲": 2.0,  # 쓸 수 없는 스킬의 보조 행동 기호
-	"Concept": 2.9,  # 두 명을 고른 뒤 어두워진 나머지 카드의 소개
+	"Concept": 2.6,  # 두 명을 고른 뒤 어두워진 나머지 카드의 소개. 마우스를 올렸을 때
 }
 
 var directory: String = "user://tests/readability/%d" % OS.get_process_id()
@@ -60,7 +65,8 @@ func _run() -> void:
 		TranslationServer.set_locale(locale)
 		GameSettings.write("language", locale)
 		await _check_menus(locale)
-		await _check_battle(locale)
+		for kinds: Array in PARTIES:
+			await _check_battle(locale, kinds)
 	for file: String in [GameSave.path, GameSettings.path, GameSettings.path + ".tmp"]:
 		DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(directory)
@@ -81,6 +87,7 @@ func _check_menus(locale: String) -> void:
 	current_scene = title
 	await _settle()
 	_audit(title.menu, locale + " 타이틀")
+	_audit(title.version_label, locale + " 타이틀의 판 번호")
 	await _check_keyboard(title.menu, locale + " 타이틀")
 	title.show_settings(true)
 	await _settle()
@@ -92,6 +99,7 @@ func _check_menus(locale: String) -> void:
 		title.help.show_section(section)
 		await _settle()
 		_audit(title.help, "%s 도움말 %d" % [locale, section])
+		_audit(title.help.sections[section], "%s 도움말 %d의 본문" % [locale, section])
 	title.help.close()
 	title.show_credits(true)
 	await _settle()
@@ -112,12 +120,13 @@ func _check_menus(locale: String) -> void:
 	await process_frame
 
 
-func _check_battle(locale: String) -> void:
+func _check_battle(locale: String, kinds: Array) -> void:
 	seed(7)
 	var game: Node = (load(TitleScreen.GAME_SCENE) as PackedScene).instantiate()
+	var battle: Node = game.get_node("Battle")
+	(battle.get("party_kinds") as Array[CombatUnit.Kind]).assign(kinds)
 	root.add_child(game)
 	current_scene = game
-	var battle: Node = game.get_node("Battle")
 	battle.set_process(false)
 	await _settle()
 	(battle.get("tutorial") as CombatTutorial).skip()
@@ -144,8 +153,11 @@ func _check_battle(locale: String) -> void:
 		_audit(hud, "%s 전투 %s" % [locale, lead.get_display_name()])
 	hud.set_stats_expanded(false)
 	hud.show_reaction("reflex", "Reflex")
+	hud.stand_button.text = "Stand up"
+	hud.stand_button.show()
 	await _settle()
 	_audit(hud.reflex_banner, locale + " 반사신경 안내")
+	_audit(hud.stand_button, locale + " 일어나기")
 	hud.hide_reaction()
 	_check_dock_tabs()
 	for ally: CombatUnit in party:
@@ -215,7 +227,7 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 		if relaxed:
 			needed = KNOWN_LOW.get(text if text in KNOWN_LOW else String(control.name), needed)
 		for look: Array in _looks(control):
-			var background: Color = _background(control, look[1])
+			var background: Color = _background(control, look[1], look[2])
 			if background.a < 1.0:
 				_check(String(control.name) in NO_PANEL or String(control.get_parent().name) in NO_PANEL, "%s: 글자 뒤에 불투명한 판이 있음" % where)
 				continue
@@ -265,28 +277,39 @@ func _is_unavailable(control: Control) -> bool:
 	return false
 
 
-## 글자가 가질 수 있는 [글자색, 자기 판] 짝. 버튼은 평상시·포커스·호버·눌림을 모두 본다. 판이 없으면 null이다.
+## 글자가 가질 수 있는 [글자색, 자기 판, 글자를 담은 버튼의 상태] 묶음. 판이 없으면 null이다.
 func _looks(control: Control) -> Array[Array]:
-	if control is Label:
-		return [[control.get_theme_color("font_color"), control.get_theme_stylebox("normal")]]
 	if control is TabBar:
 		return [
-			[control.get_theme_color("font_selected_color"), control.get_theme_stylebox("tab_selected")],
-			[control.get_theme_color("font_unselected_color"), control.get_theme_stylebox("tab_unselected")],
-			[control.get_theme_color("font_hovered_color"), control.get_theme_stylebox("tab_hovered")],
+			[control.get_theme_color("font_selected_color"), control.get_theme_stylebox("tab_selected"), "normal"],
+			[control.get_theme_color("font_unselected_color"), control.get_theme_stylebox("tab_unselected"), "normal"],
+			[control.get_theme_color("font_hovered_color"), control.get_theme_stylebox("tab_hovered"), "normal"],
 		]
 	if control is Button:
 		if (control as Button).disabled:
-			return [[control.get_theme_color("font_disabled_color"), control.get_theme_stylebox("disabled")]]
-		return [
-			[control.get_theme_color("font_color"), control.get_theme_stylebox("normal")],
-			[control.get_theme_color("font_focus_color"), control.get_theme_stylebox("normal")],
-			[control.get_theme_color("font_hover_color"), control.get_theme_stylebox("hover")],
-			[control.get_theme_color("font_pressed_color"), control.get_theme_stylebox("pressed")],
+			return [[control.get_theme_color("font_disabled_color"), control.get_theme_stylebox("disabled"), "normal"]]
+		var states: Array[Array] = [
+			[control.get_theme_color("font_color"), control.get_theme_stylebox("normal"), "normal"],
+			[control.get_theme_color("font_focus_color"), control.get_theme_stylebox("normal"), "normal"],
+			[control.get_theme_color("font_hover_color"), control.get_theme_stylebox("hover"), "normal"],
+			[control.get_theme_color("font_pressed_color"), control.get_theme_stylebox("pressed"), "normal"],
 		]
-	var looks: Array[Array] = [[control.get_theme_color("default_color"), null]]
-	for found: RegExMatch in RegEx.create_from_string("\\[color=#([0-9a-fA-F]+)\\]").search_all((control as RichTextLabel).text):
-		looks.append([Color(found.get_string(1)), null])
+		if (control as Button).toggle_mode:
+			states.append([control.get_theme_color("font_hover_pressed_color"), control.get_theme_stylebox("hover_pressed"), "normal"])
+		return states
+	var colors: Array[Color] = []
+	var own: StyleBox = null
+	if control is Label:
+		colors.append(control.get_theme_color("font_color"))
+		own = control.get_theme_stylebox("normal")
+	else:
+		colors.append(control.get_theme_color("default_color"))
+		for found: RegExMatch in RegEx.create_from_string("\\[color=#([0-9a-fA-F]+)\\]").search_all((control as RichTextLabel).text):
+			colors.append(Color(found.get_string(1)))
+	var looks: Array[Array] = []
+	for color: Color in colors:
+		for state: String in ["normal", "hover", "pressed"]:
+			looks.append([color, own, state])
 	return looks
 
 
@@ -302,7 +325,7 @@ func _tint(control: CanvasItem) -> Color:
 
 ## 글자에 맞닿은 색. 외곽선이 있으면 외곽선이고, 없으면 뒤의 판을 불투명한 판이 나올 때까지 겹친 색이다.
 ## 끝까지 비쳐 보이면 알파가 1보다 작다.
-func _background(control: Control, own: StyleBox) -> Color:
+func _background(control: Control, own: StyleBox, state: String = "normal") -> Color:
 	if control is Label:
 		if control.get_theme_font("font").resource_path.ends_with("slot_digits.png"):
 			return DIGIT_OUTLINE
@@ -311,7 +334,7 @@ func _background(control: Control, own: StyleBox) -> Color:
 	var layers: Array[Color] = [_face(own) * _tint(control)]
 	var node: Node = control.get_parent()
 	while layers[-1].a < 0.999 and node is Control:
-		layers.append(_panel_of(node as Control) * _tint(node as Control))
+		layers.append(_panel_of(node as Control, state) * _tint(node as Control))
 		node = node.get_parent()
 	var result: Color = layers.pop_back()
 	while not layers.is_empty():
@@ -319,12 +342,12 @@ func _background(control: Control, own: StyleBox) -> Color:
 	return result
 
 
-## 다른 글자의 뒤에 깔리는 판의 색.
-func _panel_of(control: Control) -> Color:
+## 다른 글자의 뒤에 깔리는 판의 색. 버튼이면 state일 때의 판이다.
+func _panel_of(control: Control, state: String) -> Color:
 	if control is ColorRect:
 		return (control as ColorRect).color
 	if control is Button:
-		return _face(control.get_theme_stylebox("disabled" if (control as Button).disabled else "normal"))
+		return _face(control.get_theme_stylebox("disabled" if (control as Button).disabled else state))
 	if control is PanelContainer or control is Panel:
 		return _face(control.get_theme_stylebox("panel"))
 	return Color.TRANSPARENT
@@ -372,7 +395,9 @@ func _check_keyboard(top: Control, screen: String) -> void:
 ## 버튼은 포커스 테두리와 그 뒤, 슬라이더는 포커스일 때와 평상시 막대의 명암비.
 func _focus_ratio(control: Control) -> float:
 	if control is Slider:
-		return _ratio(_face(control.get_theme_stylebox("grabber_area_highlight")), _face(control.get_theme_stylebox("grabber_area")))
+		var track: Color = SCREEN_COLOR.blend(_face(control.get_theme_stylebox("slider")))
+		return _ratio(track.blend(_face(control.get_theme_stylebox("grabber_area_highlight")) * _tint(control)),
+			track.blend(_face(control.get_theme_stylebox("grabber_area")) * _tint(control)))
 	var ring: StyleBoxTexture = control.get_theme_stylebox("focus") as StyleBoxTexture
 	if ring == null:
 		return 1.0
