@@ -1406,23 +1406,22 @@ func _test_english_preparation_layout() -> void:
 			prep.select_cell("bag" if from_bag else "reward", 0)
 			await _check_preparation_layout(prep, "영어 %s %s" % ["가방" if from_bag else "보상", entry["id"]])
 			if entry["id"] == "bracken_armor":
-				# 같은 방어구를 찬 채 비교 줄까지 길어진 경우. 넘친 버튼은 포커스하면 보이고, 다른 칸을 고르면 처음부터 보인다.
-				if from_bag:
-					root.size = Vector2i(1280, 720)
-					await process_frame
-					await process_frame
-					var scroll: ScrollContainer = prep.detail.get_parent() as ScrollContainer
-					var discard: Button = prep.find_child("DiscardItem", true, false) as Button
-					discard.grab_focus()
-					await process_frame
-					_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
-						"영어 버리기에 포커스하면 상세 패널이 따라가 다 보임")
-					prep.select_cell("armor", 0)
-					await process_frame
-					_check(scroll.scroll_vertical == 0, "다른 칸을 고르면 상세 패널이 처음부터 보임")
-					root.size = window
-				else:
-					party[0].armor = item
+				party[0].armor = item
+			if entry["id"] == "ninth_life" and from_bag:
+				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 넘친 버튼은 포커스하면 보이고, 다른 칸을 고르면 처음부터 보인다.
+				root.size = Vector2i(1280, 720)
+				await process_frame
+				await process_frame
+				var scroll: ScrollContainer = prep.detail.get_parent() as ScrollContainer
+				var discard: Button = prep.find_child("DiscardItem", true, false) as Button
+				discard.grab_focus()
+				await process_frame
+				_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
+					"영어 버리기에 포커스하면 상세 패널이 따라가 다 보임: %s %s %s" % [scroll.scroll_vertical, scroll.get_global_rect(), discard.get_global_rect()])
+				prep.select_cell("armor", 0)
+				await process_frame
+				_check(scroll.scroll_vertical == 0, "다른 칸을 고르면 상세 패널이 처음부터 보임")
+				root.size = window
 			prep.free()
 	for unit: CombatUnit in party:
 		unit.free()
