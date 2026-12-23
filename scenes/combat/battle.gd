@@ -629,9 +629,12 @@ func _on_action_selected(action: String) -> void:
 	_update_turn_ui()
 
 
-func _hover_floor_loot(screen_position: Vector2) -> void:
-	var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
-	var cell: Vector2i = map.surface_to_map(map.to_local(world_position))
+## 바닥 아이템 이름과 효시의 겨눈 방향을 마우스가 올라간 칸에 맞춘다.
+func _hover_floor(screen_position: Vector2) -> void:
+	var local_point: Vector2 = map.to_local(get_canvas_transform().affine_inverse() * screen_position)
+	# 효시는 누르기 전에도 마우스가 가리키는 쪽의 띠를 보이므로, 누를 때와 같은 칸을 읽는다.
+	var aiming: bool = selection.selected_action == "whistle" and turns.current_unit != null
+	var cell: Vector2i = _facing_at(turns.current_unit, local_point) if aiming else map.surface_to_map(local_point)
 	if selection.set_hover_cell(cell, actions):
 		_update_turn_ui()
 
@@ -872,7 +875,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseMotion and not preparation.visible:
-		_hover_floor_loot(event.position)
+		_hover_floor(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)
 		_hover_antlion()
@@ -938,21 +941,26 @@ func _ally_input_open() -> bool:
 		and not hud.is_reaction_open() and not hud.is_result_open() and not preparation.visible)
 
 
-## 방향 동작(휩쓸기·효시)의 클릭이 가리키는 방향 칸. 인접 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
-## 인접하지 않은 몸통(자기 자신 등)이 가린 칸은 격자 위치로 고르고, 그래도 인접하지 않거나 맵 밖이면 호출자가 미리보기만 지운다.
-func _facing_at(actor: CombatUnit, cell: Vector2i, candidates: Array[CombatUnit], prop: CombatGrid.Prop,
-		world_position: Vector2) -> Vector2i:
-	var facing: Vector2i = cell
-	if not candidates.is_empty() and CombatGrid.distance(actor.cell, candidates[0].cell) == 1:
-		facing = candidates[0].cell
-	elif prop != null and CombatGrid.distance(actor.cell, prop.cell) == 1:
-		facing = prop.cell
-	elif not actions.grid.is_inside(cell):
-		# 낭떠러지 칸은 바닥 타일이 없어 격자 위치로 잡히지 않으므로 인접한 낭떠러지의 윗면으로 찾는다.
+## 방향 동작(휩쓸기·효시)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
+## 휩쓸기는 주변 칸만, 효시는 자기 칸이 아닌 아무 칸을 고른다. 고를 수 없는 몸통(자기 자신 등)이 가린 칸은 격자 위치로 고르고,
+## 그래도 고를 수 없는 칸이거나 맵 밖이면 호출자가 미리보기만 지운다.
+func _facing_at(actor: CombatUnit, local_point: Vector2) -> Vector2i:
+	var candidates: Array[CombatUnit] = _units_at_point(local_point)
+	var prop: CombatGrid.Prop = map.prop_at_point(local_point)
+	var nearby: bool = selection.selected_action == "sweep"
+	var can_pick: Callable = func(cell: Vector2i) -> bool:
+		return cell != actor.cell and (not nearby or CombatGrid.distance(actor.cell, cell) == 1)
+	if not candidates.is_empty() and can_pick.call(candidates[0].cell):
+		return candidates[0].cell
+	if prop != null and can_pick.call(prop.cell):
+		return prop.cell
+	var facing: Vector2i = map.surface_to_map(local_point)
+	if not actions.grid.is_inside(facing):
+		# 낭떠러지 칸은 바닥 타일이 없어 격자 위치로 잡히지 않으므로 고를 수 있는 낭떠러지의 윗면으로 찾는다.
 		# 높이 때문에 윗면이 겹쳐도 맵 안 칸이 잡혔으면 그 칸을 방향으로 둔다.
-		for neighbor: Vector2i in CombatGrid.neighbors(actor.cell):
-			if actions.grid.pits.has(neighbor) and map.contains_surface(neighbor, map.to_local(world_position)):
-				facing = neighbor
+		for pit: Vector2i in actions.grid.pits:
+			if can_pick.call(pit) and map.contains_surface(pit, local_point):
+				facing = pit
 	return facing
 
 
@@ -1008,8 +1016,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if mode == CombatActionRules.TargetMode.FACING:
 		get_viewport().set_input_as_handled()
-		var facing: Vector2i = _facing_at(actor, cell, candidates, prop, world_position)
-		var command: CombatSelection.Command = selection.choose_facing(actor, actions, facing)
+		var command: CombatSelection.Command = selection.choose_facing(actor, actions, _facing_at(actor, local_point))
 		if not command.is_empty():
 			await _execute_command(actor, command)
 			return
@@ -1262,7 +1269,7 @@ func _update_turn_ui() -> void:
 		if ghost == null:
 			ghost = turns.current_unit
 	map.show_movement(preview.movement_cells, preview.attack_reach_cells, preview.path, preview.origin,
-		preview.warning_cells, preview.action_range_cells, ghost)
+		preview.warning_cells, preview.action_range_cells, ghost, preview.aim_line)
 	map.show_grounds(actions.get_grounds())
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)

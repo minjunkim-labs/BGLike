@@ -170,7 +170,7 @@ func _test_terrain_layouts() -> void:
 				_check(grid.is_floor(unit.start_cell) and not grid.is_blocked(unit.start_cell)
 					and not grid.path_to(actor, unit.start_cell).is_empty(), label + " 적 스폰과 보행 교전 경로")
 				if unit.kind == CombatUnit.Kind.MOTHER_SPIDER:
-					_check(grid.empty_neighbors(unit.start_cell).size() >= 2, label + " 엄마 거미 소환 여유")
+					_check(grid.empty_bordering_cells(unit.start_cell).size() >= 2, label + " 엄마 거미 소환 여유")
 			_check_prop_routes(stage, grid, actor, enemies, label)
 			enemies.free()
 			actor.free()
@@ -241,7 +241,7 @@ func _check_prop_routes(stage: CombatStage, grid: CombatGrid, actor: CombatUnit,
 		enemy.cell = enemy.start_cell
 		grid.units.append(enemy)
 		if enemy.kind == CombatUnit.Kind.MOTHER_SPIDER:
-			_check(grid.empty_neighbors(enemy.cell).size() == 3, label + " 기존 엄마 거미의 초기 소환 여유3칸 유지")
+			_check(grid.empty_bordering_cells(enemy.cell).size() == 3, label + " 기존 엄마 거미의 초기 소환 여유3칸 유지")
 	var crate: CombatGrid.Prop = grid.prop_at(stage.crate_cells[0])
 	var gate: Vector2i = crate.cell + Vector2i.RIGHT
 	var detour: Array[Vector2i] = grid.path_to(actor, gate)
@@ -252,7 +252,7 @@ func _check_prop_routes(stage: CombatStage, grid: CombatGrid, actor: CombatUnit,
 	grid.props.append(crate)
 	var rock: CombatGrid.Prop = grid.prop_at(stage.rock_cells[0])
 	var stand: Vector2i = rock.cell + Vector2i.LEFT
-	_check(not grid.path_to(actor, stand).is_empty() and grid.are_adjacent(stand, rock.cell),
+	_check(not grid.path_to(actor, stand).is_empty() and grid.are_surrounding(stand, rock.cell),
 		label + " 바위 공격 위치까지 보행 가능하며 기존 근접 높이 조건 충족")
 	var actions: CombatActions = CombatActions.new()
 	actions.grid = grid
@@ -764,7 +764,7 @@ func _test_scrap_robot_3000_stage() -> void:
 	ScriptedDice.arrange_turns(turns, units, [units[2], units[0], units[1]])
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	_check(not actions.grid.is_blocked(units[0].cell) and not actions.grid.is_blocked(units[1].cell)
-		and actions.grid.are_adjacent(boss.cell, units[0].cell) and actions.grid.are_adjacent(boss.cell, units[1].cell),
+		and actions.grid.are_surrounding(boss.cell, units[0].cell) and actions.grid.are_surrounding(boss.cell, units[1].cell),
 		"3000 회전 fixture의 두 아군은 장애물 없는 인접 바닥에 배치")
 	actions.dice = ScriptedDice.new([1, 3, 1, 3], [8, 12, 12, 12])
 	_check(await actions.spin(boss) and units[0].hit_points == 6 and units[1].hit_points == 4
@@ -1190,7 +1190,7 @@ func _test_large_map_layout() -> void:
 		grid.units.append(unit)
 	for unit: CombatUnit in enemies.get_children():
 		if unit.kind == CombatUnit.Kind.MOTHER_SPIDER:
-			_check(grid.empty_neighbors(unit.cell).size() >= 2, label + " 엄마 거미 소환 여유: " + unit.name)
+			_check(grid.empty_bordering_cells(unit.cell).size() >= 2, label + " 엄마 거미 소환 여유: " + unit.name)
 	enemies.free()
 	actor.free()
 

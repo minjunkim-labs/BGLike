@@ -208,12 +208,12 @@ func on_turn_started(unit: CombatUnit) -> void:
 		_resolution.changed.emit()
 
 
-## 과부하 고철로봇이 반경 1(높이 차 1 이하)의 모든 유닛에게 판정 없이 화상 1중첩을 건다.
+## 과부하 고철로봇이 주변 8칸(높이 차 1 이하)의 모든 유닛에게 판정 없이 화상 1중첩을 건다.
 func _emit_overload_burn(robot: CombatUnit, start_revision: int) -> void:
 	for target: CombatUnit in _resolution.units.duplicate():
 		if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
 			return
-		if target == robot or not _resolution.grid.are_adjacent(robot.cell, target.cell):
+		if target == robot or not _resolution.grid.are_surrounding(robot.cell, target.cell):
 			continue
 		if apply_status(robot, target, "burn"):
 			if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():

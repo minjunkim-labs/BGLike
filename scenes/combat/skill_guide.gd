@@ -73,7 +73,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"opportunity": TranslationServer.tr("곁을 떠나는 적을 놓치지 않고 칩니다."),
 	"counter": TranslationServer.tr("빗나간 적의 빈틈을 곧바로 되받아칩니다."),
 	"trick_arrow": TranslationServer.tr("물일지 불일지, 쏴 봐야 아는 화살입니다."),
-	"firework_arrow": TranslationServer.tr("터지는 화살로 주변을 휩씁니다."),
+	"firework_arrow": TranslationServer.tr("터지는 화살로 넓은 곳을 휩씁니다."),
 	"whistle": TranslationServer.tr("소리 나는 화살로 적의 정신을 흩트립니다."),
 	"aegisal": TranslationServer.tr("짧은 화살로 다음 공격을 더 아프게 합니다."),
 	"bow_bash": TranslationServer.tr("다가온 적을 활로 후려쳐 밀어냅니다."),
@@ -90,7 +90,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"stone_armor": TranslationServer.tr("제자리를 지키는 아군을 돌로 감쌉니다."),
 	"stone_fairy": TranslationServer.tr("땅속의 돌멩이 요정을 불러 함께 싸웁니다."),
 	"potion": TranslationServer.tr("물약을 마셔 상처를 치료합니다."),
-	"vine_pull": TranslationServer.tr("덩굴로 주변의 적을 곁으로 끌어옵니다."),
+	"vine_pull": TranslationServer.tr("덩굴로 떨어진 적을 곁으로 끌어옵니다."),
 	"arrow_barrage": TranslationServer.tr("모아 둔 애기살을 한 적에게 쏟아붓습니다."),
 	"phalanx": TranslationServer.tr("곁에 선 아군과 함께 서로를 지킵니다."),
 	"brawn": TranslationServer.tr("달아나려는 적의 발을 힘으로 묶습니다."),
@@ -123,6 +123,8 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	TranslationServer.tr("산만함"): TranslationServer.tr("내성굴림과 명중굴림이 불리해집니다."),
 	TranslationServer.tr("곡사"): TranslationServer.tr("높이 던져 엄폐와 막힌 길을 넘습니다."),
 	TranslationServer.tr("불리"): TranslationServer.tr("주사위를 두 번 굴려 낮은 값을 씁니다."),
+	TranslationServer.tr("주변"): TranslationServer.tr("대각선을 포함한 옆 8칸입니다. 높이 차가 2 이상이거나 양쪽 벽 모서리에 막히면 닿지 않습니다."),
+	TranslationServer.tr("인접"): TranslationServer.tr("상하좌우 4칸입니다. 대각선은 포함하지 않습니다."),
 	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다.")
 })
 
@@ -166,9 +168,9 @@ static func shape(skill: String) -> Shape:
 		"whistle":
 			# 띠는 맵 끝까지 이어지지만 앞 세 칸만 그린다(CombatGrid.band_cells).
 			return Shape.new(_block(1, 3, -1, 1), true)
-		"firework_arrow", "oil_throw", "oil_bottle":
+		"oil_throw", "oil_bottle":
 			return Shape.new(CombatGrounds.cross_cells(Vector2i.ZERO))
-		"antlion":
+		"antlion", "firework_arrow":
 			return Shape.new(_block(-1, 1, -1, 1))
 		"fissure":
 			return Shape.new(CombatGrounds.fissure_line(Vector2i.ZERO, Vector2i.DOWN))
@@ -247,7 +249,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"potion":
 			found.append(Fact.new("hp", TranslationServer.tr("회복"), "2d4+2"))
 		"reflex":
-			found.append(Fact.brief("movement", TranslationServer.tr("이동"), TranslationServer.tr("상하좌우 1칸")))
+			found.append(Fact.brief("movement", TranslationServer.tr("이동"), TranslationServer.tr("주변 1칸")))
 		"stealth":
 			found.append(Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("다음 내 턴까지"), TranslationServer.tr("다음 내 턴 시작까지")))
 		"oil_throw", "oil_bottle":
@@ -267,7 +269,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 			found.append_array([_summary("ac", "AC +%d" % CombatActionRules.STONE_ARMOR_BONUS),
 				Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("대상이 이동할 때까지"))])
 		"stone_fairy":
-			found.append_array([Fact.new("hp", TranslationServer.tr("소환수"), "HP 10 · AC 5", TranslationServer.tr("HP 10 · AC 5 · 이동력 4")),
+			found.append_array([Fact.new("hp", TranslationServer.tr("소환수"), "HP 10 · AC 5", TranslationServer.tr("HP 10 · AC 5 · 이동력 3")),
 				_damage(TranslationServer.tr("힘 d4"))])
 	if skill in NO_ROLL:
 		found.append(Fact.new("", TranslationServer.tr("판정"), "", TranslationServer.tr("없음")))
@@ -285,13 +287,13 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 		"sweep":
 			return _range(TranslationServer.tr("정면 반달 5칸"))
 		"whistle":
-			return _range(TranslationServer.tr("한 방향 세 줄"), TranslationServer.tr("상하좌우 한 방향의 세 줄 띠"))
+			return _range(TranslationServer.tr("한 방향 세 줄"), TranslationServer.tr("아무 방향의 세 줄 띠, 맵 끝까지"))
 		"jump":
 			return _range(TranslationServer.tr("%d~%d칸") % [1, 2])
 		"battle_cry":
 			return Fact.new("range", TranslationServer.tr("대상"), "", TranslationServer.tr("모든 아군"))
 		"vine_pull":
-			return _range(TranslationServer.tr("반경 2칸"), TranslationServer.tr("반경 2칸(인접한 적 제외)"))
+			return _range(TranslationServer.tr("%d칸") % 2, TranslationServer.tr("%d칸(주변의 적 제외)") % 2)
 		"rock_wall":
 			return _range(cells, TranslationServer.tr("%s, 높이 차 1 이하") % cells)
 		"rock_wall_dismiss":
@@ -309,12 +311,12 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 			return _range(cells, TranslationServer.tr("%s 곡사, 일직선 3칸") % cells)
 	match CombatActionRules.range_kind(skill):
 		CombatActionRules.RangeKind.WEAPON, CombatActionRules.RangeKind.ADJACENT:
-			return _range(TranslationServer.tr("인접 1칸") if bounds.y == 1 else cells)
+			return _range(TranslationServer.tr("주변 1칸") if bounds.y == 1 else cells)
 		CombatActionRules.RangeKind.FIXED:
 			return _range(cells)
 		CombatActionRules.RangeKind.AIM:
 			if bounds.x == 0 and CombatActionRules.AIM_RADII.get(skill, 0) == 1:
-				return _range(cells, TranslationServer.tr("%s 곡사, 반경 1") % cells)
+				return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
 			return _range(cells, TranslationServer.tr("%s 곡사") % cells)
 	if CombatActionRules.target_mode(skill) == CombatActionRules.TargetMode.SELF or skill == "reflex":
 		return _range("", TranslationServer.tr("자신"))

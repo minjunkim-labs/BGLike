@@ -1,9 +1,21 @@
 class_name CombatGrid
 extends RefCounted
-## 높이를 가진 바닥을 상하좌우4방향으로 연결한 사각 격자.
+## 높이를 가진 바닥을 상하좌우와 대각선 8방향으로 연결한 사각 격자(docs/design/combat/diagonal.md).
+## 인접(Bordering)은 상하좌우 4칸, 주변(Surrounding)은 대각선을 더한 8칸이다.
 
+## 상하좌우. 갈라진 대지의 방향과 바위가 구르는 방향도 이 넷이다.
 const DIRECTIONS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)
+]
+## 이동과 주변의 8방향. 같은 비용의 경로와 AI 선택은 이 순서(상하좌우 먼저, 대각 뒤)를 따른다.
+const ALL_DIRECTIONS: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1), Vector2i(1, -1)
+]
+## 주변 8칸을 시계방향으로 돈 고리. 격자는 y가 아래로 커지므로 (x, y) → (-y, x)가 화면에서 시계방향 90도다.
+const RING: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
+	Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)
 ]
 
 class Prop extends RefCounted:
@@ -39,13 +51,28 @@ class Routes extends RefCounted:
 	var costs: Dictionary[Vector2i, int] = {}
 
 
+## 체비쇼프 거리. 이동 비용, 사거리, 영역이 모두 이 거리를 쓴다.
 static func distance(a: Vector2i, b: Vector2i) -> int:
-	return absi(b.x - a.x) + absi(b.y - a.y)
+	return maxi(absi(b.x - a.x), absi(b.y - a.y))
 
 
-static func neighbors(cell: Vector2i) -> Array[Vector2i]:
+## 두 칸 중심 사이 직선 거리의 제곱. 체비쇼프 거리가 같은 칸 가운데 눈으로 보기에 가까운 칸을 고를 때 쓴다.
+static func straight_distance_squared(a: Vector2i, b: Vector2i) -> int:
+	return (b - a).length_squared()
+
+
+## 상하좌우 4칸.
+static func bordering_cells(cell: Vector2i) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for direction: Vector2i in DIRECTIONS:
+		result.append(cell + direction)
+	return result
+
+
+## 대각선을 포함한 8칸. 높이와 모서리는 보지 않는다(are_surrounding이 본다).
+static func surrounding_cells(cell: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for direction: Vector2i in ALL_DIRECTIONS:
 		result.append(cell + direction)
 	return result
 
@@ -107,8 +134,20 @@ func _is_wall_for(cell: Vector2i, trees_open: bool) -> bool:
 	return not is_inside(cell) or (blocked_cells.has(cell) and not (trees_open and trees.has(cell)))
 
 
-func are_adjacent(a: Vector2i, b: Vector2i) -> bool:
-	return distance(a, b) == 1 and absi(height_at(a) - height_at(b)) <= 1
+## 인접: 상하좌우 1칸이면서 높이 차 1 이하. 대각선을 빼는 규칙(팔랑크스)만 쓴다.
+func are_bordering(a: Vector2i, b: Vector2i) -> bool:
+	return (b - a) in DIRECTIONS and absi(height_at(a) - height_at(b)) <= 1
+
+
+## 주변: 대각선을 포함한 1칸이면서 높이 차 1 이하이고 벽 모서리에 막히지 않음. 걷기, 근접 공격, 기회 공격, 반격이 쓴다.
+func are_surrounding(a: Vector2i, b: Vector2i) -> bool:
+	return distance(a, b) == 1 and absi(height_at(a) - height_at(b)) <= 1 and not is_corner_blocked(a, b)
+
+
+## 대각선 한 칸의 두 옆 칸(가로 칸, 세로 칸)이 모두 벽이나 물체로 막혔는지. 유닛과 높이는 막지 않는다.
+func is_corner_blocked(from: Vector2i, to: Vector2i) -> bool:
+	return (absi(to.x - from.x) == 1 and absi(to.y - from.y) == 1
+		and is_blocked(Vector2i(to.x, from.y)) and is_blocked(Vector2i(from.x, to.y)))
 
 
 func path_to(actor: CombatUnit, destination: Vector2i, grounds: Array[Vector2i] = []) -> Array[Vector2i]:
@@ -139,9 +178,9 @@ func _path_avoiding_grounds(actor: CombatUnit, destination: Vector2i, grounds: A
 		var layer: Routes = Routes.new()
 		layers.append(layer)
 		for here: Vector2i in layers[depth - 1].costs:
-			for next: Vector2i in neighbors(here):
+			for next: Vector2i in surrounding_cells(here):
 				if (not is_floor(next) or is_blocked(next) or unit_at(next) != null
-					or not are_adjacent(here, next)):
+					or not are_surrounding(here, next)):
 					continue
 				var cost: int = layers[depth - 1].costs[here] + (1 if next in grounds else 0)
 				if cost < layer.costs.get(next, best_cost + 1):
@@ -160,6 +199,8 @@ func _path_avoiding_grounds(actor: CombatUnit, destination: Vector2i, grounds: A
 	return path
 
 
+## 착지 칸은 1~2칸 거리다. 거리 2는 출발 칸과 착지 칸 모두의 옆(대각선 포함)인 중간 칸을 하나 건너뛴다.
+## 대각선으로 뛰는 구간에는 걷기와 같은 모서리 규칙을 적용한다.
 func jump_path(actor: CombatUnit, destination: Vector2i) -> Array[Vector2i]:
 	if (actor == null or not is_floor(actor.cell) or is_blocked(actor.cell)
 		or not is_floor(destination) or is_blocked(destination) or unit_at(destination) != null):
@@ -167,12 +208,13 @@ func jump_path(actor: CombatUnit, destination: Vector2i) -> Array[Vector2i]:
 	if height_at(destination) > height_at(actor.cell) + 2:
 		return []
 	var separation: int = distance(actor.cell, destination)
-	if separation == 1:
+	if separation == 1 and not is_corner_blocked(actor.cell, destination):
 		return [destination]
 	if separation != 2:
 		return []
-	for step: Vector2i in neighbors(actor.cell):
+	for step: Vector2i in surrounding_cells(actor.cell):
 		if (not is_blocked(step) and distance(step, destination) == 1 and unit_at(step) == null
+			and not is_corner_blocked(actor.cell, step) and not is_corner_blocked(step, destination)
 			and (pits.has(step) or height_at(step) <= height_at(actor.cell) + 1)):
 			return [step, destination]
 	return []
@@ -207,9 +249,10 @@ func _search(origin: Vector2i, budget: int, destination: Vector2i = Vector2i(-1,
 		if cost > budget:
 			continue
 		# 이웃 순서는 같은 비용의 경로와 AI 선택을 결정한다.
-		for next: Vector2i in neighbors(here):
-			if (is_floor(next) and not is_blocked(next) and not routes.parents.has(next) and unit_at(next) == null
-				and absi(height_at(here) - height_at(next)) <= 1):
+		for direction: Vector2i in ALL_DIRECTIONS:
+			var next: Vector2i = here + direction
+			if (not routes.parents.has(next) and is_floor(next) and not is_blocked(next) and unit_at(next) == null
+				and are_surrounding(here, next)):
 				routes.parents[next] = here
 				routes.costs[next] = cost
 				frontier.append(next)
@@ -230,11 +273,11 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	match CombatActionRules.range_kind(action):
 		CombatActionRules.RangeKind.WEAPON:
 			return (in_range(origin, target.cell, bounds.y, bounds.x)
-				and (bounds.y > 1 or are_adjacent(origin, target.cell))
+				and (bounds.y > 1 or are_surrounding(origin, target.cell))
 				and (not check_cover or not CombatCover.is_direct_fire(actor, action)
 					or not CombatCover.check_unit(self, actor, target, origin).blocked))
 		CombatActionRules.RangeKind.ADJACENT:
-			return are_adjacent(origin, target.cell) and (action != "shove" or can_shove(actor, target))
+			return are_surrounding(origin, target.cell) and (action != "shove" or can_shove(actor, target))
 		CombatActionRules.RangeKind.FIXED:
 			return in_range(origin, target.cell, bounds.y, bounds.x) and (action != "pull" or not pull_cells(actor, target, origin).is_empty())
 		CombatActionRules.RangeKind.AIM:
@@ -247,7 +290,7 @@ func is_aimable(cell: Vector2i, trees_open: bool = false) -> bool:
 	return is_floor(cell) and not _is_wall_for(cell, trees_open)
 
 
-## origin에서 맨해튼 거리 minimum~maximum인 고를 수 있는 칸. 장애물과 시야는 보지 않는다(곡사).
+## origin에서 거리 minimum~maximum인 고를 수 있는 칸. 장애물과 시야는 보지 않는다(곡사).
 func aim_cells(origin: Vector2i, maximum: int, minimum: int = 0, trees_open: bool = false) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for y: int in range(maxi(0, origin.y - maximum), mini(map_size.y, origin.y + maximum + 1)):
@@ -273,37 +316,34 @@ func area_cells(center: Vector2i, radius: int, props_block: bool = true, trees_o
 	return cells
 
 
-## 휩쓸기 (전사 문서): 인접한 facing 칸을 정면으로 둔 반달 5칸을 시계방향(왼쪽 옆 → 앞왼쪽 → 앞 → 앞오른쪽 → 오른쪽 옆)으로 준다.
-## origin 바닥과 높이 차 1 이하인 칸만 넣고 맵 밖·낭떠러지·막힌 칸은 뺀다. 시야와 중간 칸은 보지 않는다.
-## 정면은 맵 안의 인접 4칸 중 하나다.
+## 휩쓸기 (전사 문서): 주변 8칸의 고리에서 facing 칸과 그 좌우 2칸씩 이어진 반달 5칸을 시계방향으로 준다.
+## origin 바닥과 높이 차 1 이하인 칸만 넣고 맵 밖·낭떠러지·막힌 칸은 뺀다. 시야, 중간 칸, 벽 모서리는 보지 않는다.
+## 정면은 맵 안의 주변 8칸 중 하나다.
 func sweep_cells(origin: Vector2i, facing: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if distance(origin, facing) != 1 or not is_inside(facing):
 		return cells
-	var front: Vector2i = facing - origin
-	# 격자는 y가 아래로 커지므로 (x, y) → (-y, x)가 화면에서 시계방향 90도다.
-	var right: Vector2i = Vector2i(-front.y, front.x)
-	for offset: Vector2i in [-right, front - right, front, front + right, right]:
-		var cell: Vector2i = origin + offset
+	var front: int = RING.find(facing - origin)
+	for turn: int in range(-2, 3):
+		var cell: Vector2i = origin + RING[posmod(front + turn, RING.size())]
 		if is_floor(cell) and not is_blocked(cell) and absi(height_at(origin) - height_at(cell)) <= 1:
 			cells.append(cell)
 	return cells
 
 
-## 효시의 세 줄 띠 (궁수 문서): facing 방향의 바로 앞 칸부터 맵 끝까지의 줄과 그 줄 칸들의 양옆 칸. 궁수가 선 줄의 양옆은 뺀다.
-## 높이·벽·낭떠러지는 보지 않는다(맵 안 칸이면 모두). facing은 맵 안의 인접 4칸 중 하나다. 순서는 앞에서 뒤로, 칸마다 왼쪽 옆 → 줄 → 오른쪽 옆이다.
-func band_cells(origin: Vector2i, facing: Vector2i) -> Array[Vector2i]:
+## 효시의 띠 (diagonal.md 2장): origin에서 aim으로 겨눈 선에서 중심까지의 거리가 1칸 이하인 앞쪽의 맵 안 칸. 맵 끝까지 이어진다.
+## aim은 목표 지점이 아니라 방향만 정한다. 높이·벽·낭떠러지는 보지 않는다. 정수로만 셈해 반올림과 동점이 없다.
+func band_cells(origin: Vector2i, aim: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	if distance(origin, facing) != 1 or not is_inside(facing):
+	if aim == origin or not is_inside(aim):
 		return cells
-	var front: Vector2i = facing - origin
-	var right: Vector2i = Vector2i(-front.y, front.x)
-	var line: Vector2i = facing
-	while is_inside(line):
-		for offset: Vector2i in [-right, Vector2i.ZERO, right]:
-			if is_inside(line + offset):
-				cells.append(line + offset)
-		line += front
+	var line: Vector2i = aim - origin
+	for y: int in range(map_size.y):
+		for x: int in range(map_size.x):
+			var gap: Vector2i = Vector2i(x, y) - origin
+			var cross: int = gap.x * line.y - gap.y * line.x
+			if gap.x * line.x + gap.y * line.y > 0 and cross * cross <= line.length_squared():
+				cells.append(Vector2i(x, y))
 	return cells
 
 
@@ -327,14 +367,25 @@ func opponents_in_range(actor: CombatUnit, maximum: int) -> Array[CombatUnit]:
 	return targets
 
 
-func leaves_reach(reactor: CombatUnit, origin: Vector2i, destination: Vector2i) -> bool:
-	return are_adjacent(reactor.cell, origin) and not are_adjacent(reactor.cell, destination)
+## origin에서 스스로 움직이기 시작하면 reactor의 기회 공격을 부르는지. 도착 칸이 여전히 주변이어도 부른다(diagonal.md 1-2).
+func is_in_reach(reactor: CombatUnit, origin: Vector2i) -> bool:
+	return are_surrounding(reactor.cell, origin)
 
 
-func empty_neighbors(origin: Vector2i) -> Array[Vector2i]:
+## 한 칸 움직여 설 수 있는 주변의 빈 칸(무빙샷, 반사신경).
+func empty_surrounding_cells(origin: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	for cell: Vector2i in neighbors(origin):
-		if is_floor(cell) and not is_blocked(cell) and are_adjacent(origin, cell) and unit_at(cell) == null:
+	for cell: Vector2i in surrounding_cells(origin):
+		if is_floor(cell) and not is_blocked(cell) and are_surrounding(origin, cell) and unit_at(cell) == null:
+			cells.append(cell)
+	return cells
+
+
+## 상하좌우의 빈 칸(새끼 낳기).
+func empty_bordering_cells(origin: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cell: Vector2i in bordering_cells(origin):
+		if is_floor(cell) and not is_blocked(cell) and are_bordering(origin, cell) and unit_at(cell) == null:
 			cells.append(cell)
 	return cells
 
@@ -344,11 +395,11 @@ func pull_cells(actor: CombatUnit, target: CombatUnit,
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 	var cells: Array[Vector2i] = []
 	var nearest: int = map_size.x + map_size.y
-	for cell: Vector2i in neighbors(origin):
+	for cell: Vector2i in surrounding_cells(origin):
 		var occupant: CombatUnit = unit_at(cell)
-		if is_blocked(cell) or (occupant != null and occupant != actor):
+		if is_blocked(cell) or is_corner_blocked(origin, cell) or (occupant != null and occupant != actor):
 			continue
-		if not pits.has(cell) and (not are_adjacent(origin, cell) or height_at(cell) > height_at(target.cell)):
+		if not pits.has(cell) and (not are_surrounding(origin, cell) or height_at(cell) > height_at(target.cell)):
 			continue
 		var separation: int = distance(cell, target.cell)
 		if separation < nearest:
@@ -360,10 +411,10 @@ func pull_cells(actor: CombatUnit, target: CombatUnit,
 
 
 func can_shove(actor: CombatUnit, target: CombatUnit) -> bool:
-	if actor == null or target == null or not are_adjacent(actor.cell, target.cell):
+	if actor == null or target == null or not are_surrounding(actor.cell, target.cell):
 		return false
 	var destination: Vector2i = push_destination(actor.cell, target.cell)
-	return (not is_blocked(destination) and unit_at(destination) == null
+	return (not is_blocked(destination) and not is_corner_blocked(target.cell, destination) and unit_at(destination) == null
 		and (pits.has(destination) or height_at(destination) <= height_at(target.cell)))
 
 
@@ -374,7 +425,7 @@ func nearest_distance(cell: Vector2i, targets: Array[CombatUnit]) -> int:
 	return nearest
 
 
-## 팔랑크스 (전사 문서): 기절하지 않은 전사와 인접한 같은 편 아군의 AC +1. 인접 아군이 있으면 전사도 +1.
+## 팔랑크스 (전사 문서): 기절하지 않은 전사와 인접한(상하좌우) 같은 편 아군의 AC +1. 인접 아군이 있으면 전사도 +1.
 ## 위치로 바로 계산하는 상시 효과이고 중첩하지 않는다.
 func phalanx_bonus(unit: CombatUnit) -> int:
 	if unit == null or unit.hit_points <= 0:
@@ -385,7 +436,7 @@ func phalanx_bonus(unit: CombatUnit) -> int:
 			continue
 		for ally: CombatUnit in units:
 			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally
-					and (unit == owner or unit == ally) and are_adjacent(owner.cell, ally.cell)):
+					and (unit == owner or unit == ally) and are_bordering(owner.cell, ally.cell)):
 				return 1
 	return 0
 
@@ -407,6 +458,9 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 	# 기회 공격·휩쓸기·십자 베기·반격은 기본 공격과 같은 사거리 판정을 쓴다.
 	preview.in_range = can_target(attacker, target,
 		action if action in CombatActionRules.MELEE_ACTIONS or action in ["trick_arrow", "arrow_barrage", "keystone"] else "attack")
+	if (not preview.in_range and distance(attacker.cell, target.cell) == 1
+			and is_corner_blocked(attacker.cell, target.cell)):
+		preview.range_reason = tr("벽 모서리가 막힘")
 	var ranged: bool = attacker.is_ranged_attack() and action not in CombatActionRules.MELEE_ACTIONS
 	var advantages: int = 0
 	var disadvantages: int = 0
@@ -420,7 +474,7 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		preview.factors.add_advantage(tr("고지대"))
 	if ranged:
 		for unit: CombatUnit in opponents_in_range(attacker, 1):
-			if not unit.is_stunned and are_adjacent(attacker.cell, unit.cell):
+			if not unit.is_stunned and are_surrounding(attacker.cell, unit.cell):
 				disadvantages += 1
 				preview.reasons.append(tr("옆에 적"))
 				preview.factors.add_disadvantage(tr("옆에 적"))

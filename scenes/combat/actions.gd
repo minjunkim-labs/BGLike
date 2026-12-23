@@ -506,14 +506,14 @@ func threat_cells(enemy: CombatUnit) -> Array[Vector2i]:
 				var cell: Vector2i = stand + Vector2i(x, y)
 				if seen.has(cell) or not grid.is_floor(cell) or not CombatGrid.in_range(stand, cell, attack_range):
 					continue
-				if not grid.are_adjacent(stand, cell):
+				if not grid.are_surrounding(stand, cell):
 					continue
 				seen[cell] = true
 				result.append(cell)
 	return result
 
 
-## 사거리 2 이상은 높이를 보지 않고 맨해튼 거리만 본다. 설 수 있는 칸 전체에서 한 번에 퍼지는 BFS로 거리 1..range인 바닥을 구한다.
+## 사거리 2 이상은 높이를 보지 않고 평면 거리만 본다. 설 수 있는 칸 전체에서 한 번에 퍼지는 BFS로 거리 1..range인 바닥을 구한다.
 ## 다른 설 칸이 사거리 안에 없는 설 칸은 자기 자신에게 닿지 않으므로(minimum 1) 뺀다.
 func _ranged_threat_cells(stands: Array[Vector2i], attack_range: int) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
@@ -532,7 +532,7 @@ func _ranged_threat_cells(stands: Array[Vector2i], attack_range: int) -> Array[V
 	for depth: int in range(1, attack_range + 1):
 		var next_frontier: Array[Vector2i] = []
 		for cell: Vector2i in frontier:
-			for direction: Vector2i in CombatGrid.DIRECTIONS:
+			for direction: Vector2i in CombatGrid.ALL_DIRECTIONS:
 				var next: Vector2i = cell + direction
 				if next.x < 0 or next.y < 0 or next.x >= size.x or next.y >= size.y or distances[next.y * size.x + next.x] >= 0:
 					continue
@@ -548,7 +548,7 @@ func _ranged_threat_cells(stands: Array[Vector2i], attack_range: int) -> Array[V
 
 
 func _has_other_stand_within(stand: Vector2i, standing: Dictionary[Vector2i, bool], stands: Array[Vector2i], attack_range: int) -> bool:
-	for direction: Vector2i in CombatGrid.DIRECTIONS:
+	for direction: Vector2i in CombatGrid.ALL_DIRECTIONS:
 		if standing.has(stand + direction):
 			return true
 	for other: Vector2i in stands:
@@ -557,8 +557,9 @@ func _has_other_stand_within(stand: Vector2i, standing: Dictionary[Vector2i, boo
 	return false
 
 
-## 아군이 이동한 뒤 action(기본은 기본 공격)이 닿는 칸 중 이동 가능 영역 바깥 칸 목록(#761, #976).
-## 최대 사거리만 본다. 쓸 수 없는 동작, 이동·자기 대상 동작, 사거리가 없는 동작(효시)이면 비어 있다. 엄폐(#358)는 반영하지 않는다.
+## 아군이 이동한 뒤 action(기본은 기본 공격)의 최대 사거리 안에 드는 칸 전부(#761, #976, 대각 이동 문서 1-7).
+## 설 수 있는 칸도 넣고, 사거리 2 이상이면 그 안의 벽·낭떠러지도 넣어 맵이 바깥 외곽선 한 줄로 그릴 수 있게 한다.
+## 쓸 수 없는 동작, 이동·자기 대상 동작, 사거리가 없는 동작(효시)이면 비어 있다. 최소 사거리와 엄폐(#358)는 반영하지 않는다.
 func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	if actor == null or not actor.is_ally or not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, action):
@@ -566,30 +567,27 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 	if CombatActionRules.target_mode(action) in [CombatActionRules.TargetMode.MOVE, CombatActionRules.TargetMode.SELF,
 			CombatActionRules.TargetMode.NONE]:
 		return result
-	# 휩쓸기는 거리 범위가 없지만 인접 칸에서 정면을 고르므로 사거리 1로 본다. 효시는 제한이 없어 그리지 않는다.
+	# 휩쓸기는 거리 범위가 없지만 주변 칸에서 정면을 고르므로 사거리 1로 본다. 효시는 제한이 없어 그리지 않는다.
 	var attack_range: int = 1 if action == "sweep" else CombatActionRules.range_bounds(actor, action).y
 	if attack_range < 1:
 		return result
 	var movable: Dictionary[Vector2i, int] = reachable_cells(actor)
-	var stands: Array[Vector2i] = [actor.cell]
 	# 동작이 쓰는 이동력(강철 돌진)은 걸어갈 몫에서 뺀다.
 	var walk_budget: int = actor.movement_left - CombatActionRules.movement_cost(action)
+	var seen: Dictionary[Vector2i, bool] = {actor.cell: true}
 	for stand: Vector2i in movable:
 		if movable[stand] <= walk_budget:
-			stands.append(stand)
-	var seen: Dictionary[Vector2i, bool] = {}
-	for stand: Vector2i in stands:
+			seen[stand] = true
+	for stand: Vector2i in seen.keys():
 		for x: int in range(-attack_range, attack_range + 1):
 			for y: int in range(-attack_range, attack_range + 1):
 				var cell: Vector2i = stand + Vector2i(x, y)
-				if seen.has(cell) or cell == actor.cell or movable.has(cell):
+				if not grid.is_inside(cell):
 					continue
-				if not grid.is_floor(cell) or grid.is_wall(cell) or not CombatGrid.in_range(stand, cell, attack_range):
-					continue
-				if attack_range == 1 and not grid.are_adjacent(stand, cell):
+				if attack_range == 1 and (not grid.is_floor(cell) or grid.is_wall(cell) or not grid.are_surrounding(stand, cell)):
 					continue
 				seen[cell] = true
-				result.append(cell)
+	result.assign(seen.keys())
 	return result
 
 
@@ -607,9 +605,7 @@ func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 		CombatActionRules.TargetMode.AIM_CELL:
 			return aim_cells(actor, action)
 		CombatActionRules.TargetMode.FACING:
-			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-				if _can_face(actor, action, cell):
-					cells.append(cell)
+			cells = facing_cells(actor, action)
 		CombatActionRules.TargetMode.MOVE:
 			if action == "jump":
 				cells.assign(jump_cells(actor).keys())
@@ -623,8 +619,8 @@ func _range_cells_for(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	var bounds: Vector2i = CombatActionRules.range_bounds(actor, action)
 	var kind: CombatActionRules.RangeKind = CombatActionRules.range_kind(action)
 	if kind == CombatActionRules.RangeKind.ADJACENT or (kind == CombatActionRules.RangeKind.WEAPON and bounds.y == 1):
-		for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-			if grid.is_floor(cell) and not grid.is_wall(cell) and grid.are_adjacent(actor.cell, cell):
+		for cell: Vector2i in CombatGrid.surrounding_cells(actor.cell):
+			if grid.is_floor(cell) and not grid.is_wall(cell) and grid.are_surrounding(actor.cell, cell):
 				cells.append(cell)
 		return cells
 	if bounds.y < 0:
@@ -637,8 +633,12 @@ func _range_cells_for(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	return cells
 
 
-func _can_face(actor: CombatUnit, action: String, cell: Vector2i) -> bool:
-	return can_sweep(actor, cell) if action == "sweep" else can_whistle(actor, cell)
+## 방향 동작에서 방향으로 고를 수 있는 칸. 휩쓸기는 주변 8칸이고, 효시는 아무 칸이나 되므로 칸을 따로 표시하지 않는다.
+func facing_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if action == "sweep":
+		cells.assign(CombatGrid.surrounding_cells(actor.cell).filter(func(cell: Vector2i) -> bool: return can_sweep(actor, cell)))
+	return cells
 
 
 func can_move(actor: CombatUnit, destination: Vector2i) -> bool:
@@ -676,7 +676,7 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		_finish()
 		return true
 	var origin: Vector2i = actor.cell
-	for reactor: CombatUnit in jump_reactors(actor, destination):
+	for reactor: CombatUnit in jump_reactors(actor):
 		await _opportunity_attack(reactor, actor)
 		if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
 			break
@@ -711,12 +711,13 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	return true
 
 
-func jump_reactors(actor: CombatUnit, destination: Vector2i) -> Array[CombatUnit]:
+## 점프로 출발할 때 기회 공격을 하는 적 목록. 착지 칸이 여전히 그 적의 주변이어도 발동한다.
+func jump_reactors(actor: CombatUnit) -> Array[CombatUnit]:
 	var reactors: Array[CombatUnit] = []
 	if actor == null or actor.disengaged or actor.stealthed:
 		return reactors
 	for reactor: CombatUnit in initiative_order(units):
-		if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, destination):
+		if _can_opportunity(reactor, actor) and grid.is_in_reach(reactor, actor.cell):
 			reactors.append(reactor)
 	return reactors
 
@@ -730,7 +731,7 @@ func move_reactors(actor: CombatUnit, path: Array[Vector2i]) -> Array[CombatUnit
 	return reactors
 
 
-## 걷기 이동 경로에서 기회 공격이 유발되는 이탈 칸 목록(#733). 중복 없이 경로 순서를 유지한다.
+## 걷기 이동 경로에서 기회 공격이 유발되는 걸음의 출발 칸 목록(#733). 중복 없이 경로 순서를 유지한다.
 func move_opportunity_cells(actor: CombatUnit, path: Array[Vector2i]) -> Array[Vector2i]:
 	var reactors: Array[CombatUnit] = []
 	var cells: Array[Vector2i] = []
@@ -752,7 +753,7 @@ func _collect_move_opportunity(actor: CombatUnit, path: Array[Vector2i],
 	for step: Vector2i in path:
 		for reactor: CombatUnit in units:
 			var left: int = remaining.get(reactor, 0)
-			if left > 0 and grid.leaves_reach(reactor, current, step):
+			if left > 0 and grid.is_in_reach(reactor, current):
 				remaining[reactor] = left - 1
 				if reactor not in reactors:
 					reactors.append(reactor)
@@ -892,7 +893,7 @@ func rock_sled_destinations(target: CombatUnit) -> Array[Vector2i]:
 	return cells
 
 
-## 돌갑옷 대상 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 아군 0~4칸, 높이 차 1 이하, 중첩 없음).
+## 돌갑옷 대상 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 아군 0~3칸, 높이 차 1 이하, 중첩 없음).
 func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 	if origin in grid.water_cells:
@@ -900,7 +901,7 @@ func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 	var target: CombatUnit = actor if cell == origin else grid.unit_at(cell)
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_armor"), 0)
 			or target == null or target.hit_points <= 0 or target.is_ally != actor.is_ally):
-		return tr("사거리 0~4칸 안의 아군이 아님")
+		return tr("사거리 0~%d칸 안의 아군이 아님") % CombatActionRules.aim_range(actor, "stone_armor")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("시전자 칸과 높이 차가 1보다 큼")
 	if target.stone_armored:
@@ -908,7 +909,12 @@ func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 	return ""
 
 
-## 갈라진 대지로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 가운데 칸 사거리 2~4, 높이 차 1 이하,
+## 칸 조준 동작의 `사거리 a~b칸 밖`.
+func out_of_range_text(actor: CombatUnit, action: String) -> String:
+	return tr("사거리 %d~%d칸 밖") % [CombatActionRules.aim_min_range(action), CombatActionRules.aim_range(actor, action)]
+
+
+## 갈라진 대지로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 가운데 칸 사거리 2~3, 높이 차 1 이하,
 ## 선에 시전자 칸이 들어가는 조합 불가). direction이 ZERO면 가운데 칸만 보고, 고를 수 있는 방향이 하나라도 있어야 한다.
 func fissure_reason(actor: CombatUnit, cell: Vector2i, direction: Vector2i = Vector2i.ZERO,
 		from_cell: Vector2i = Vector2i(-1, -1)) -> String:
@@ -917,7 +923,7 @@ func fissure_reason(actor: CombatUnit, cell: Vector2i, direction: Vector2i = Vec
 		return tr("물 위에서는 쓸 수 없음")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "fissure"),
 			CombatActionRules.aim_min_range("fissure"))):
-		return tr("사거리 2~4칸 밖")
+		return out_of_range_text(actor, "fissure")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("시전자 칸과 높이 차가 1보다 큼")
 	if direction == Vector2i.ZERO:
@@ -935,14 +941,14 @@ func fissure_reason(actor: CombatUnit, cell: Vector2i, direction: Vector2i = Vec
 	return ""
 
 
-## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~4, 높이 차 1 이하, 3×3에 시전자 칸 제외).
+## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~3, 높이 차 1 이하, 3×3에 시전자 칸 제외).
 func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 	if origin in grid.water_cells:
 		return tr("물 위에서는 쓸 수 없음")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "antlion"),
 			CombatActionRules.aim_min_range("antlion"))):
-		return tr("사거리 2~4칸 밖")
+		return out_of_range_text(actor, "antlion")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("시전자 칸과 높이 차가 1보다 큼")
 	if absi(origin.x - cell.x) <= 1 and absi(origin.y - cell.y) <= 1:
@@ -980,13 +986,13 @@ func sweep_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
 	return targets
 
 
-## 정면은 맵 안의 인접 4칸 중 하나다. 반달에 적이 없어도 고를 수 있다 (#407 답 5a, 9-3 "효과가 없을 때" 비활성의 예외).
+## 정면은 맵 안의 주변 8칸 중 하나다. 반달에 적이 없어도 고를 수 있다 (#407 답 5a, 9-3 "효과가 없을 때" 비활성의 예외).
 func can_sweep(actor: CombatUnit, facing: Vector2i) -> bool:
 	return (actor != null and CombatActionRules.is_ready(actor, "sweep")
 		and CombatGrid.distance(actor.cell, facing) == 1 and grid.is_inside(facing))
 
 
-## 휩쓸기 대상의 명중률. 반달의 대각선 칸은 기본 공격 사거리 밖이라 attack_preview의 chance를 쓰지 않는다.
+## 휩쓸기 대상의 명중률. 반달에는 모서리에 막힌 대각선 칸도 들어가 기본 공격 사거리 밖일 수 있으므로 attack_preview의 chance를 쓰지 않는다.
 func sweep_chance(actor: CombatUnit, target: CombatUnit) -> float:
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(actor, target)
 	if not preview.blocked_reason.is_empty():
@@ -1014,18 +1020,14 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 		return CombatActionRules.is_ready(actor, action) and not aim_cells(actor, action).is_empty()
 	match action:
 		"sweep":
-			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-				if can_sweep(actor, cell):
-					return true
+			return not facing_cells(actor, action).is_empty()
 		"whistle":
-			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-				if can_whistle(actor, cell):
-					return true
+			return CombatActionRules.is_ready(actor, action)
 		"spin":
 			return CombatActionRules.is_ready(actor, action) and not grid.opponents_in_area(actor, 1).is_empty()
 		"spawn":
 			return (CombatActionRules.is_ready(actor, action)
-				and actor in turns.ordered_units and not grid.empty_neighbors(actor.cell).is_empty()
+				and actor in turns.ordered_units and not grid.empty_bordering_cells(actor.cell).is_empty()
 				and living_spiderling_count() < CombatActionRules.MAX_SPIDERLINGS)
 		"jump":
 			return not jump_cells(actor).is_empty()
@@ -1038,7 +1040,7 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 		"vine_pull":
 			return (CombatActionRules.is_ready(actor, action)
 				and not vine_pull_targets(actor).is_empty()
-				and not vine_pull_open_adjacent_cells(actor).is_empty())
+				and not vine_pull_open_cells(actor).is_empty())
 		"disengage":
 			return CombatActionRules.is_ready(actor, action) and not actor.disengaged and actor.movement_left > 0
 	return false
@@ -1104,9 +1106,9 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if not can_use(actor, action):
 		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
 			if vine_pull_targets(actor).is_empty():
-				return tr("반경 2칸 안에 끌려올 적이 없음")
-			if vine_pull_open_adjacent_cells(actor).is_empty():
-				return tr("인접한 빈 칸이 없음")
+				return tr("2칸 떨어진 곳에 끌려올 적이 없음")
+			if vine_pull_open_cells(actor).is_empty():
+				return tr("주변에 빈 칸이 없음")
 		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("사거리 또는 대상 조건을 확인")
 	return ""
 
@@ -1144,7 +1146,7 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		if not actor.disengaged and not actor.stealthed:
 			# 여럿이면 이니셔티브 순서로 하나씩 묻는다. 앞선 기회 공격으로 이동이 멈추면 남은 유닛은 묻지 않는다(#1025).
 			for reactor: CombatUnit in initiative_order(units):
-				if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, step):
+				if _can_opportunity(reactor, actor) and grid.is_in_reach(reactor, actor.cell):
 					await _opportunity_attack(reactor, actor)
 					if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
 						break
@@ -1253,11 +1255,11 @@ func _arm_moving_shot(actor: CombatUnit) -> void:
 	actor.moving_shot_ready = not is_over()
 
 
-## 무빙샷으로 도약할 수 있는 칸: 상하좌우 1칸의 막히지 않은 빈 바닥, 높이 차 1 이하.
+## 무빙샷으로 도약할 수 있는 칸: 주변 1칸의 막히지 않은 빈 바닥, 높이 차 1 이하.
 func moving_shot_cells(actor: CombatUnit) -> Array[Vector2i]:
 	if actor == null or not actor.moving_shot_ready or not status_clock.can_act(actor):
 		return []
-	return grid.empty_neighbors(actor.cell)
+	return grid.empty_surrounding_cells(actor.cell)
 
 
 ## 이동력을 쓰지 않고 기회 공격 없이 1칸 도약한다. 착지는 물 칸·장판을 평소대로 처리한다.
@@ -1309,7 +1311,7 @@ func keystone(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 바위벽을 세울 수 있는 칸(마법사 문서 바위벽): 시전자 칸과 높이 차 1 이하이고 유닛·환경 오브젝트·장판이 없는 빈 땅(낭떠러지·물 아님).
-## 사거리 1~4와 벽·맵 밖은 aim_cells가 먼저 거른다.
+## 사거리와 벽·맵 밖은 aim_cells가 먼저 거른다.
 func can_place_wall(origin: Vector2i, cell: Vector2i) -> bool:
 	return (grid.is_floor(cell) and not grid.is_blocked(cell) and grid.unit_at(cell) == null
 		and cell not in grid.water_cells and absi(grid.height_at(cell) - grid.height_at(origin)) <= 1
@@ -1400,7 +1402,7 @@ func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 돌멩이 요정을 부를 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 1~4의 빈 땅 칸,
+## 돌멩이 요정을 부를 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 1~3의 빈 땅 칸,
 ## 시전자 칸과 높이 차 1 이하, 새끼 거미와 같은 기준으로 낭떠러지·막힌 칸·환경 오브젝트 칸은 불가). 물 칸은 땅이 아니라 고르지 않는다.
 func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
@@ -1410,7 +1412,7 @@ func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 		return tr("돌멩이 요정은 동시에 1마리")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_fairy"),
 			CombatActionRules.aim_min_range("stone_fairy"))):
-		return tr("사거리 1~4칸 밖")
+		return out_of_range_text(actor, "stone_fairy")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("시전자 칸과 높이 차가 1보다 큼")
 	if not grid.is_floor(cell) or grid.is_blocked(cell) or grid.unit_at(cell) != null or cell in grid.water_cells:
@@ -1632,7 +1634,7 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	struck.emit(actor, target, target.cell, true)
 
 
-## 활 후려치기: 보조 행동으로 인접한 적을 힘 d6 명중굴림·피해. 명중하고 대상이 살아 있으면 1칸 밀친다(내성 없음).
+## 활 후려치기: 보조 행동으로 주변의 적을 힘 d6 명중굴림·피해. 명중하고 대상이 살아 있으면 1칸 밀친다(내성 없음).
 ## 밀려날 칸이 막혔으면 피해만 준다. 밀침은 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다.
 func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "bow_bash"):
@@ -1660,7 +1662,7 @@ func spin(actor: CombatUnit) -> bool:
 	var dc: int = CombatActionRules.save_dc(actor, "spin")
 	busy = true
 	CombatActionRules.pay(actor, "spin")
-	logged.emit(tr_n("%s 회전회오리: 인접 대상 %d명 · DC %d", "%s 회전회오리: 인접 대상 %d명 · DC %d", targets.size()) % [
+	logged.emit(tr_n("%s 회전회오리: 대상 %d명 · DC %d", "%s 회전회오리: 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), targets.size(), dc])
 	changed.emit()
 	for target: CombatUnit in targets:
@@ -1684,7 +1686,7 @@ func living_spiderling_count() -> int:
 func spawn_spiderling(actor: CombatUnit) -> bool:
 	if not can_use(actor, "spawn"):
 		return false
-	var cells: Array[Vector2i] = grid.empty_neighbors(actor.cell)
+	var cells: Array[Vector2i] = grid.empty_bordering_cells(actor.cell)
 	var child: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
 	child.kind = CombatUnit.Kind.SPIDERLING
 	child.is_ally = false
@@ -1739,7 +1741,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 	return true
 
 
-## 효시의 대상: 고른 방향의 세 줄 띠 안의 살아 있는 적. 전투 유닛 목록 순서다 (궁수 문서).
+## 효시의 대상: 겨눈 방향의 띠 안의 살아 있는 적. 전투 유닛 목록 순서다 (궁수 문서).
 func whistle_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
 	var band: Array[Vector2i] = grid.band_cells(actor.cell, facing)
@@ -1749,13 +1751,13 @@ func whistle_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
 	return targets
 
 
-## 방향은 맵 안의 인접 4칸 중 하나다. 띠 안에 적이 없어도 고를 수 있다 (휩쓸기·폭죽 화살과 같음, 개발 결정 #500).
+## 방향은 궁수 칸을 뺀 맵 안의 아무 칸으로 정한다(임의 각도). 띠 안에 적이 없어도 고를 수 있다 (휩쓸기·폭죽 화살과 같음, 개발 결정 #500).
 func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	return (status_clock.can_act(actor) and CombatActionRules.is_ready(actor, "whistle")
-		and CombatGrid.distance(actor.cell, facing) == 1 and grid.is_inside(facing))
+		and actor.cell != facing and grid.is_inside(facing))
 
 
-## 효시(궁수, 행동, 전투마다 1): 세 줄 띠 안의 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
+## 효시(궁수, 행동, 전투마다 1): 겨눈 방향의 띠 안의 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
 ## DC는 시전자의 솜씨로 계산한다(주사위 레벨 0·장비 없음 기준 11).
 ## 대상은 시전 때 정하고 전투 유닛 목록 순서로 한 명씩 굴린다. 무빙샷은 켜지 않는다.
 func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
@@ -1831,8 +1833,8 @@ func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 	return true
 
 
-## 강철 돌진: 보조 행동과 이동력 1을 써서 인접한 적을 공격한다. 명중하면 피해 뒤 1칸 밀고 빈 칸으로 1칸 전진한다.
-## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이면
+## 강철 돌진: 보조 행동과 이동력 1을 써서 주변의 적을 공격한다. 명중하면 피해 뒤 1칸 밀고 빈 칸으로 1칸 전진한다.
+## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 벽 모서리에 막혔거나 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이면
 ## 피해만 준다. 전진은 기회 공격을 받지 않는다.
 func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "steel_charge"):
@@ -1860,7 +1862,7 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	return true
 
 
-## 고사리 갑주의 덩굴 끌기 영향 칸: 전사 중심 맨해튼 거리 2 이하의 모든 바닥(시야·중간 칸·높이 불문).
+## 고사리 갑주의 덩굴 끌기 영향 칸: 전사 중심 거리 2 이하의 모든 바닥(시야·중간 칸·높이 불문).
 func vine_pull_area_cells(actor: CombatUnit) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if actor == null:
@@ -1873,7 +1875,7 @@ func vine_pull_area_cells(actor: CombatUnit) -> Array[Vector2i]:
 	return cells
 
 
-## 덩굴 끌기 대상: 반경 2칸 안의 비인접(맨해튼 거리 2) 살아 있는 적.
+## 덩굴 끌기 대상: 거리가 2인 고리 16칸의 살아 있는 적. 주변의 적은 이미 가까워 뺀다.
 func vine_pull_targets(actor: CombatUnit) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
 	if actor == null:
@@ -1885,23 +1887,24 @@ func vine_pull_targets(actor: CombatUnit) -> Array[CombatUnit]:
 	return targets
 
 
-## 덩굴 끌기의 전사 인접 빈 칸: 상하좌우 4방향 중 바닥이며 막히지 않고 점유 유닛이 없는 칸.
-func vine_pull_open_adjacent_cells(actor: CombatUnit) -> Array[Vector2i]:
+## 덩굴 끌기로 끌려올 전사 주변의 빈 칸: 벽 모서리에 막히지 않은 8방향 중 바닥이며 막히지 않고 점유 유닛이 없는 칸.
+func vine_pull_open_cells(actor: CombatUnit) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if actor == null:
 		return cells
-	for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-		if grid.is_floor(cell) and not grid.is_blocked(cell) and grid.unit_at(cell) == null:
+	for cell: Vector2i in CombatGrid.surrounding_cells(actor.cell):
+		if (grid.is_floor(cell) and not grid.is_blocked(cell) and grid.unit_at(cell) == null
+				and not grid.is_corner_blocked(actor.cell, cell)):
 			cells.append(cell)
 	return cells
 
 
-## 대상이 끌려올 수 있는 전사 인접 빈 칸(대상보다 높지 않은 칸 중 유클리드 거리가 가장 가까운 칸들).
+## 대상이 끌려올 수 있는 전사 주변의 빈 칸(대상보다 높지 않은 칸 중 유클리드 거리가 가장 가까운 칸들).
 func vine_pull_destinations(actor: CombatUnit, target: CombatUnit) -> Array[Vector2i]:
 	var best: Array[Vector2i] = []
 	var best_dist_sq: int = 1 << 30
 	var target_height: int = grid.height_at(target.cell)
-	for cell: Vector2i in vine_pull_open_adjacent_cells(actor):
+	for cell: Vector2i in vine_pull_open_cells(actor):
 		if grid.height_at(cell) > target_height:
 			continue
 		var delta: Vector2i = cell - target.cell
@@ -1939,7 +1942,7 @@ func _order_vine_pull_targets(actor: CombatUnit, targets: Array[CombatUnit]) -> 
 	return ordered
 
 
-## 고사리 갑주 덩굴 끌기(보조 행동, 전투마다 1회): 반경 2칸 안의 비인접 적을 가까운 순으로 힘 내성굴림해 인접 빈 칸으로 끌어온다.
+## 고사리 갑주 덩굴 끌기(보조 행동, 전투마다 1회): 2칸 떨어진 적을 가까운 순으로 힘 내성굴림해 주변의 빈 칸으로 끌어온다.
 func vine_pull(actor: CombatUnit) -> bool:
 	if not can_use(actor, "vine_pull"):
 		return false
@@ -2070,11 +2073,11 @@ func resolve_reflex(cell: Vector2i) -> bool:
 	return true
 
 
-## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수의 상하좌우 빈 칸. 쓸 수 없으면 빈 목록이다.
+## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수 주변의 빈 칸. 쓸 수 없으면 빈 목록이다.
 func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
 	if (unit == null or not CombatActionRules.is_ready(unit, "reflex") or not status_clock.can_react(unit) or is_over()):
 		return []
-	return grid.empty_neighbors(unit.cell)
+	return grid.empty_surrounding_cells(unit.cell)
 
 
 ## reactor가 actor의 이동·점프에 기회 공격으로 반응할 수 있는지.
@@ -2122,11 +2125,11 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 	return actor.cell != origin or actor.fallen
 
 
-## 인접 칸을 벗어나려는 actor에게 reactor가 하는 기회 공격. 아군은 확인 창으로 묻는다.
+## 주변 칸에서 움직이려는 actor에게 reactor가 하는 기회 공격. 아군은 확인 창으로 묻는다.
 ## 괴력의 사내: 전사의 기회 공격이 명중하면 actor의 이동력을 즉시 0으로 만든다. 묶음 확정의 자원 회복으로 돌아온다.
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
-	var prompt: String = tr("%s 벗어납니다. 기회 공격하시겠습니까? (명중률 %.1f%%)") % [
+	var prompt: String = tr("%s 곁에서 움직입니다. 기회 공격하시겠습니까? (명중률 %.1f%%)") % [
 		CombatUnit.with_subject_particle(actor.get_display_name()), grid.attack_preview(reactor, actor).chance * 100.0]
 	if brawn:
 		prompt += "\n" + tr("명중하면 이동을 멈춥니다.")
@@ -2144,11 +2147,11 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 		icon_feedback.emit(actor, "halt", "")
 
 
-## 반격: reactor를 겨눈 인접한 attacker의 명중굴림이 빗나가면 반응을 써서 명중굴림 없이 피해를 준다 (전사 문서).
+## 반격: reactor를 겨눈 주변의 attacker의 명중굴림이 빗나가면 반응을 써서 명중굴림 없이 피해를 준다 (전사 문서).
 func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 	if not (CombatActionRules.is_ready(reactor, "counter") and reactor.is_ally != attacker.is_ally
 		and status_clock.can_react(reactor)
-		and attacker.hit_points > 0 and grid.are_adjacent(reactor.cell, attacker.cell)):
+		and attacker.hit_points > 0 and grid.are_surrounding(reactor.cell, attacker.cell)):
 		return
 	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격하시겠습니까? (반드시 명중, 피해 %s)") % [
 		attacker.get_display_name(), CombatActionRules.counter_damage_text(reactor)]

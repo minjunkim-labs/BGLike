@@ -535,9 +535,9 @@ func _test_stealth_opportunity() -> void:
 	var barbarian: CombatUnit = f.units[2]
 	barbarian.cell = Vector2i(4, 4)
 	barbarian.reaction_left = 1
-	_check(f.actions.jump_reactors(archer, Vector2i(2, 4)).size() == 1, "은신 전에는 점프 이탈에 기회 공격")
+	_check(f.actions.jump_reactors(archer).size() == 1, "은신 전에는 점프 이탈에 기회 공격")
 	archer.stealthed = true
-	_check(f.actions.jump_reactors(archer, Vector2i(2, 4)).is_empty(), "은신하면 점프 이탈에 기회 공격 없음")
+	_check(f.actions.jump_reactors(archer).is_empty(), "은신하면 점프 이탈에 기회 공격 없음")
 	_check(await f.actions.move_to(archer, Vector2i(2, 4)) and archer.cell == Vector2i(2, 4)
 		and archer.hit_points == archer.get_max_hit_points() and barbarian.reaction_left == 1,
 		"은신하면 걷기 이탈에 기회 공격 없음")

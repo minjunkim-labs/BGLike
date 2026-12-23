@@ -2036,7 +2036,7 @@ func _reference_threat_cells(actions: CombatActions, enemy: CombatUnit) -> Dicti
 				var cell: Vector2i = stand + Vector2i(x, y)
 				if result.has(cell) or not actions.grid.is_floor(cell) or not CombatGrid.in_range(stand, cell, attack_range):
 					continue
-				if attack_range == 1 and not actions.grid.are_adjacent(stand, cell):
+				if attack_range == 1 and not actions.grid.are_surrounding(stand, cell):
 					continue
 				result[cell] = true
 	return result
@@ -2639,7 +2639,7 @@ func _test_pull_destinations() -> void:
 		"가장 가까운 한 칸이 차 있으면 남은 가까운 빈 칸을 선택")
 	boss.begin_stage(false)
 	f.units[1].cell = Vector2i(7, 4)
-	for cell: Vector2i in CombatGrid.neighbors(boss.cell):
+	for cell: Vector2i in CombatGrid.surrounding_cells(boss.cell):
 		if f.actions.grid.unit_at(cell) != null:
 			continue
 		var blocker: CombatUnit = CombatUnit.new()
@@ -5542,7 +5542,7 @@ func _test_blocked_cells() -> void:
 	var destination: Vector2i = Vector2i(4, 6)
 	f.actions.grid.blocked_cells = [middle]
 	_check(f.actions.grid.jump_path(actor, destination).is_empty(), "명시적 벽·장애물이 있는 중간 칸은 점프 통과 금지")
-	_check(not f.actions.can_move(actor, middle) and middle not in f.actions.grid.empty_neighbors(actor.cell),
+	_check(not f.actions.can_move(actor, middle) and middle not in f.actions.grid.empty_bordering_cells(actor.cell),
 		"막힌 칸은 걷기와 빈 인접 칸 질의에서도 제외")
 	f.actions.grid.blocked_cells = [destination]
 	_check(f.actions.grid.jump_path(actor, destination).is_empty()

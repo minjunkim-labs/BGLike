@@ -204,9 +204,9 @@ func _test_floor_loot_ui() -> void:
 	_check(icons == ["armor.png", "bow.png", "potion.png"], "떨어진 아이템 칸마다 종류별 아이콘 하나: " + str(icons))
 	# 마우스 오버는 종류와 수치를 안내한다.
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(2, 9))
-	battle.call("_hover_floor_loot", point)
+	battle.call("_hover_floor", point)
 	_check("바닥 아이템 · 단궁 · 명중 +2 · 피해 +3" in hud.preview_label.text, "아이템 칸 오버 수치: " + hud.preview_label.text)
-	battle.call("_hover_floor_loot", map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(0, 9)))
+	battle.call("_hover_floor", map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(0, 9)))
 	_check("바닥 아이템" not in hud.preview_label.text, "아이템이 없는 칸으로 옮기면 안내를 거둔다")
 	# 걷기 경로가 아이템 칸을 지나면 줍는다는 표시를 한다. 도착 칸이 아니어도 표시한다.
 	var actor: CombatUnit = turns.current_unit
@@ -235,7 +235,7 @@ func _test_floor_loot_ui() -> void:
 	_check("줍기: 단궁" in actions.shove_landing(units[1], Vector2i(2, 9)), "밀려날 아군의 도착 칸에 줍기 안내")
 	selection.reset()
 	actions.floor_loot.clear()
-	battle.call("_hover_floor_loot", Vector2(-9999, -9999))
+	battle.call("_hover_floor", Vector2(-9999, -9999))
 	battle.call("_update_turn_ui")
 	_check(_floor_loot_markers(map).is_empty(), "아이템을 줍거나 잃으면 아이콘도 사라진다")
 
@@ -1130,7 +1130,7 @@ func _test_square_map() -> void:
 	for cell: Vector2i in map.get_used_cells():
 		_check(map.local_to_map(map.map_to_local(cell)) == cell, "사각 중심 클릭의 좌표 왕복")
 		var visual_neighbors: Array[Vector2i] = map.get_surrounding_cells(cell)
-		var neighbors: Array[Vector2i] = CombatGrid.neighbors(cell)
+		var neighbors: Array[Vector2i] = CombatGrid.bordering_cells(cell)
 		_check(visual_neighbors.size() == 4 and neighbors.size() == 4,
 			"표시와 전투 판정 모두 인접4칸")
 		for neighbor: Vector2i in visual_neighbors:
@@ -1661,7 +1661,7 @@ func _test_tree_burn_ui() -> void:
 			unit.cell = corners[corner]
 			corner += 1
 	var stand: Vector2i = Vector2i(-1, -1)
-	for neighbor: Vector2i in CombatGrid.neighbors(tree):
+	for neighbor: Vector2i in CombatGrid.bordering_cells(tree):
 		if grid.is_floor(neighbor) and not grid.is_blocked(neighbor) and grid.unit_at(neighbor) == null:
 			stand = neighbor
 	archer.cell = stand

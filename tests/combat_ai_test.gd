@@ -700,7 +700,7 @@ func _test_fog_spider_aim() -> void:
 	var covered: Fixture = _fog_fixture(Vector2i(0, 4), Vector2i(5, 4), Vector2i(8, 8))
 	spider = covered.units[2]
 	for center: Vector2i in [Vector2i(5, 4), Vector2i(8, 8)]:
-		for cell: Vector2i in [center] + CombatGrid.neighbors(center):
+		for cell: Vector2i in [center] + CombatGrid.surrounding_cells(center):
 			covered.actions.grounds.add(spider, cell, "fog", 6).turns_left = 3
 	await ai.play_turn(spider, covered.actions)
 	_check("2, 4" in _fog_logs(covered)[0] and spider.cell == Vector2i(0, 4),

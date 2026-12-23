@@ -583,7 +583,7 @@ func _give_battle_cry(caster: CombatUnit, archer: CombatUnit) -> void:
 
 ## 엄마 거미가 자기 턴에 새끼를 낳는다. 새끼는 units의 끝에 붙는다.
 func _spawn(f: Fixture, mother: CombatUnit) -> CombatUnit:
-	f.actions.dice = _dice([1], [f.actions.grid.empty_neighbors(mother.cell).size()])
+	f.actions.dice = _dice([1], [f.actions.grid.empty_bordering_cells(mother.cell).size()])
 	_check(f.actions.spawn_spiderling(mother), "엄마 거미가 새끼를 낳음")
 	_created.append(f.units.back())
 	return f.units.back()

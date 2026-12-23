@@ -44,7 +44,7 @@ static var ALLY_WARRIOR: Dictionary = {
 	"is_ranged": false,
 	"direct_fire": false,
 	"attack_range": 1,
-	"movement": 4,
+	"movement": 3,
 	"extra_reward": false,
 	"class_actions": [
 		"sweep", "cross_slash", "steel_charge", "holy_veil", "battle_cry",
@@ -59,8 +59,8 @@ static var ALLY_ARCHER: Dictionary = {
 	"direct_fire": true,
 	## 화살이 떠나는 점. 오른쪽을 보는 attack/000 그림(64px)에서 시위에 건 화살의 자리다.
 	"arrow_point": Vector2(42, 24),
-	"attack_range": 6,
-	"movement": 6,
+	"attack_range": 4,
+	"movement": 4,
 	"extra_reward": false,
 	"class_actions": [
 		"aegisal", "bow_bash", "oil_throw", "trick_arrow",
@@ -75,8 +75,8 @@ static var ALLY_MAGE: Dictionary = {
 	"attack_ability": CombatUnit.Ability.INTELLIGENCE,
 	"is_ranged": true,
 	"direct_fire": false,
-	"attack_range": 4,
-	"movement": 4,
+	"attack_range": 3,
+	"movement": 3,
 	"extra_reward": false,
 	"basic_attack": "keystone",
 	"lob_effect": "keystone",
@@ -90,7 +90,7 @@ static var STONE_FAIRY: Dictionary = {
 	"abilities": [4, 4, 4, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "stone_fairy",
 	"max_hit_points": 10, "armor_class": 5,
-	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 1, "movement": 4,
+	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 1, "movement": 3,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"extra_reward": false,
 	"actions": ["attack"]
@@ -107,7 +107,7 @@ static var NOVICE_ARCHER: Dictionary = {
 	"abilities": [4, 10, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "novice_archer",
 	"max_hit_points": 28, "armor_class": 7,
-	"attack_bonus": 2, "damage_bonus": 6, "attack_range": 8,
+	"attack_bonus": 2, "damage_bonus": 6, "attack_range": 6,
 	"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
 	## 화살이 떠나는 점. 오른쪽을 보는 attack/000 그림(64px)에서 시위에 건 화살의 자리다.
 	"arrow_point": Vector2(44, 22),
@@ -117,7 +117,7 @@ static var SCRAP_ROBOT_1000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
 	"art_id": "scrap_robot_1000",
 	"boss": true, "max_hit_points": 160,
-	"movement": 6,
+	"movement": 4,
 	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
@@ -126,7 +126,7 @@ static var SCRAP_ROBOT_2000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
 	"art_id": "scrap_robot_2000",
 	"boss": true, "max_hit_points": 180,
-	"movement": 6,
+	"movement": 4,
 	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull"]
@@ -135,7 +135,7 @@ static var SCRAP_ROBOT_3000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 5,
 	"art_id": "scrap_robot_3000",
 	"boss": true, "max_hit_points": 200,
-	"movement": 6,
+	"movement": 4,
 	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull", "spin"]
@@ -144,7 +144,7 @@ static var SPIDERLING: Dictionary = {
 	"abilities": [4, 4, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "spiderling",
 	"max_hit_points": 1, "poison_immune": true, "extra_reward": false,
-	"movement": 12, "armor_class": 4,
+	"movement": 8, "armor_class": 4,
 	"attack_bonus": 5, "damage_bonus": 3, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
@@ -153,7 +153,7 @@ static var MOTHER_SPIDER: Dictionary = {
 	"abilities": [8, 6, 8, 4, 6, 8], "defense_bonus": 1,
 	"art_id": "mother_spider",
 	"max_hit_points": 40, "armor_class": 6, "poison_immune": true,
-	"movement": 6,
+	"movement": 4,
 	"attack_bonus": 3, "damage_bonus": 7, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "spawn"]
@@ -162,7 +162,7 @@ static var FOG_SPIDER: Dictionary = {
 	"abilities": [6, 6, 8, 4, 4, 8], "defense_bonus": 0,
 	"art_id": "fog_spider",
 	"max_hit_points": 24, "armor_class": 5, "poison_immune": true,
-	"movement": 6,
+	"movement": 4,
 	"attack_bonus": 3, "damage_bonus": 6, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "fog"]

@@ -54,34 +54,34 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다.\n대상이 쓰러지면 남은 발은 사라집니다."),
 	"jump": TranslationServer.tr("1~2칸 떨어진 빈 바닥으로 점프합니다.\n높이 2까지 오를 수 있습니다.\n높이 3 이상을 내려가면 피해를 받습니다."),
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
-	"spin": TranslationServer.tr("상하좌우 1칸, 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
+	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
 	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
-	"sweep": TranslationServer.tr("인접한 칸을 골라 정면을 정합니다.\n정면 반달 5칸의 적만 시계방향으로 한 명씩 공격합니다.\n아군은 맞지 않습니다."),
-	"cross_slash": TranslationServer.tr("인접한 적 1명을 기본 공격으로 2번 공격합니다.\n첫 타격으로 쓰러지면 둘째 타격은 취소됩니다."),
-	"steel_charge": TranslationServer.tr("인접한 적을 공격합니다.\n명중하면 피해를 준 뒤 1칸 밀치고, 빈 칸으로 1칸 전진합니다.\n대상이 쓰러지면 그 칸으로 전진합니다.\n밀 수 없으면 피해만 줍니다.\n전진할 때는 기회 공격을 받지 않습니다."),
+	"sweep": TranslationServer.tr("주변 칸을 골라 정면을 정합니다. 대각선도 고를 수 있습니다.\n정면 반달 5칸의 적만 시계방향으로 한 명씩 공격합니다.\n아군은 맞지 않습니다."),
+	"cross_slash": TranslationServer.tr("주변의 적 1명을 기본 공격으로 2번 공격합니다.\n첫 타격으로 쓰러지면 둘째 타격은 취소됩니다."),
+	"steel_charge": TranslationServer.tr("주변의 적을 공격합니다.\n명중하면 피해를 준 뒤 1칸 밀치고, 빈 칸으로 1칸 전진합니다.\n대상이 쓰러지면 그 칸으로 전진합니다.\n밀 수 없으면 피해만 줍니다.\n전진할 때는 기회 공격을 받지 않습니다."),
 	"holy_veil": TranslationServer.tr("건강 굴림값만큼 방어막을 얻습니다.\n방어막은 HP보다 먼저 모든 피해를 받습니다.\n다시 쓰면 더 큰 값을 유지합니다."),
 	"battle_cry": TranslationServer.tr("의지 굴림값을 모든 아군의 명중굴림에 더합니다.\n전사가 쓰러져도 유지됩니다."),
 	"aegisal": TranslationServer.tr("애기살을 만들어 남은 발수에 더합니다.\n기본 공격마다 1발을 쓰고, 피해를 2번 굴려 높은 값을 씁니다.\n전투가 끝나면 사라집니다."),
-	"bow_bash": TranslationServer.tr("인접한 적을 활로 후려칩니다.\n명중하면 내성굴림 없이 1칸 밀칩니다.\n밀 수 없으면 피해만 줍니다."),
+	"bow_bash": TranslationServer.tr("주변의 적을 활로 후려칩니다.\n명중하면 내성굴림 없이 1칸 밀칩니다.\n밀 수 없으면 피해만 줍니다."),
 	"pull": TranslationServer.tr("%d~%d칸 떨어진 대상을 끌어옵니다.\n대상이 힘 내성굴림에 성공하면 버팁니다.\n피해를 주지 않고, 기회 공격이 일어나지 않습니다.\n다음 턴에는 쓸 수 없습니다.") % [PULL_MIN_RANGE, PULL_RANGE],
 	"disengage": TranslationServer.tr("이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n공격은 하지 않습니다."),
-	"shove": TranslationServer.tr("대상이 힘 내성굴림에 실패하면 1칸 밀려납니다.\n성공하면 버팁니다.\n기절한 대상과 아군은 판정 없이 밀려납니다."),
+	"shove": TranslationServer.tr("주변의 대상이 힘 내성굴림에 실패하면 1칸 밀려납니다. 대각선으로도 밉니다.\n성공하면 버팁니다.\n기절한 대상과 아군은 판정 없이 밀려납니다."),
 	"potion": TranslationServer.tr("HP를 2d4+2 회복합니다.\n최대 HP를 넘지 않습니다."),
-	"opportunity": TranslationServer.tr("적이 내 인접 칸을 벗어나면 기본 공격을 합니다."),
-	"counter": TranslationServer.tr("나를 노린 인접한 적의 명중굴림이 빗나가면 반격합니다.\n반격은 반드시 명중합니다."),
+	"opportunity": TranslationServer.tr("적이 내 주변 칸에서 스스로 움직이면 기본 공격을 합니다.\n옮겨 간 칸이 아직 내 주변이어도 합니다."),
+	"counter": TranslationServer.tr("나를 노린 주변 적의 명중굴림이 빗나가면 반격합니다.\n반격은 반드시 명중합니다."),
 	"oil_throw": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n아이템을 쓰지 않습니다."),
 	"oil_bottle": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n물약 칸의 기름병 1개를 씁니다."),
 	"trick_arrow": TranslationServer.tr("아군이 있는 칸도 겨눌 수 있습니다.\n지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n물과 화염은 빗나가도 그 칸에 닿습니다.\n명중하면 그 눈만큼 피해를 줍니다.\n화염은 화상을 1중첩 걸고, 물은 화상을 모두 끕니다."),
-	"firework_arrow": TranslationServer.tr("칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n반경 1의 모든 유닛이 민첩 내성굴림을 합니다.\n피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더한 값입니다.\n성공하면 피해가 절반이 됩니다.\n아군과 자신도 맞습니다.\n기름은 점화됩니다."),
-	"reflex": TranslationServer.tr("명중이 확정된 공격을 피하고 상하좌우 1칸으로 이동합니다.\n명중굴림을 하는 공격에만 쓸 수 있습니다.\n넘어지면 쓸 수 없습니다."),
-	"whistle": TranslationServer.tr("상하좌우 한 방향의 세 줄 띠에 있는 적이 의지 내성굴림을 합니다.\n실패하면 산만함에 걸립니다.\n피해는 주지 않습니다."),
+	"firework_arrow": TranslationServer.tr("칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n겨눈 칸을 가운데로 3×3칸의 모든 유닛이 민첩 내성굴림을 합니다.\n피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더한 값입니다.\n성공하면 피해가 절반이 됩니다.\n아군과 자신도 맞습니다.\n기름은 점화됩니다."),
+	"reflex": TranslationServer.tr("명중이 확정된 공격을 피하고 주변의 빈 칸으로 1칸 이동합니다.\n명중굴림을 하는 공격에만 쓸 수 있습니다.\n넘어지면 쓸 수 없습니다."),
+	"whistle": TranslationServer.tr("아무 칸이나 눌러 방향을 정합니다. 누른 칸은 방향만 정합니다.\n그쪽으로 맵 끝까지 이어지는 세 줄 폭의 띠에 있는 적이 의지 내성굴림을 합니다.\n실패하면 산만함에 걸립니다.\n피해는 주지 않습니다."),
 	"stealth": TranslationServer.tr("적이 나를 공격이나 스킬의 대상으로 지정할 수 없습니다.\n범위 효과와 장판은 맞습니다.\n피해를 주는 공격 동작을 쓰면 풀립니다."),
-	"vine_pull": TranslationServer.tr("반경 2칸 안의 적을 인접한 빈 칸으로 끌어당깁니다. 이미 인접한 적은 제외합니다.\n대상이 힘 내성굴림에 성공하면 버팁니다."),
-	"keystone": TranslationServer.tr("적이나 오브젝트가 있는 칸을 겨눕니다. 빈 칸과 아군은 겨눌 수 없습니다.\n곡사라서 엄폐를 무시합니다.\n옆에 적이 있으면 명중굴림이 불리합니다."),
+	"vine_pull": TranslationServer.tr("2칸 떨어진 적을 주변의 빈 칸으로 끌어당깁니다. 이미 주변에 있는 적은 제외합니다.\n대상이 힘 내성굴림에 성공하면 버팁니다."),
+	"keystone": TranslationServer.tr("적이나 오브젝트가 있는 칸을 겨눕니다. 빈 칸과 아군은 겨눌 수 없습니다.\n곡사라서 엄폐를 무시합니다.\n주변에 적이 있으면 명중굴림이 불리합니다."),
 	"rock_wall": TranslationServer.tr("유닛, 오브젝트, 장판이 없는 빈 땅에 바위벽을 세웁니다.\n내 바위벽은 동시에 2개까지 둘 수 있습니다.\n세 번째를 세우면 가장 오래된 벽이 사라집니다."),
 	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다.\n벽을 고르면 열리는 이동 칸과 사선이 보입니다.\n집중 중에는 쓸 수 없습니다."),
 	"antlion": TranslationServer.tr("3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n그 칸의 유닛은 명중굴림이 불리합니다.\n그 칸에서 이동을 시작하면 이동력이 절반이 됩니다.\n떠나려면 힘 내성굴림을 하고, 실패하면 그 턴의 이동력을 모두 잃습니다."),
-	"fissure": TranslationServer.tr("고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛은 아군도 선 밖의 옆 칸으로 밀려납니다.\n밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n집중이 끝나면 원래 바닥으로 돌아옵니다."),
+	"fissure": TranslationServer.tr("고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛은 아군도 선 밖의 인접한 칸으로 밀려납니다.\n밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n집중이 끝나면 원래 바닥으로 돌아옵니다."),
 	"rock_sled": TranslationServer.tr("아군 한 명을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 자신도 고를 수 있습니다.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않습니다.\n개미지옥과 기름의 이탈 판정을 하지 않습니다.\n돌갑옷은 그대로 남습니다.\n집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,
 	"stone_armor": TranslationServer.tr("아군 한 명의 AC를 %d 올립니다. 자신도 고를 수 있습니다.\n이미 걸린 대상에게는 쓸 수 없습니다.\n대상이 이동력을 써서 이동하면 사라집니다.\n밀침 같은 강제 이동으로는 사라지지 않습니다.") % STONE_ARMOR_BONUS,
 	"stone_fairy": TranslationServer.tr("빈 땅에 아군 소환수인 돌멩이 요정을 부릅니다.\n이동과 근접 기본 공격만 합니다.\n마법사 바로 뒤 순서이고, Tab으로 조종합니다.\n전투 불능이 되거나 전투가 끝나면 사라집니다.")
@@ -103,7 +103,7 @@ static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dicti
 	return {
 	"phalanx": TranslationServer.tr("전사와 인접한 아군이 있으면 전사와 그 아군의 AC가 1 오릅니다.\n효과는 중첩되지 않습니다."),
 	"brawn": TranslationServer.tr("기회 공격이 명중하면 대상의 이동력이 바로 0이 됩니다."),
-	"moving_shot": TranslationServer.tr("이번 턴의 첫 행동 원거리 공격 뒤에 인접한 빈 칸으로 1칸 도약합니다.\n이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n빈 칸을 두 번 우클릭해 뜁니다.\n다른 일을 하면 사라집니다."),
+	"moving_shot": TranslationServer.tr("이번 턴의 첫 행동 원거리 공격 뒤에 주변의 빈 칸으로 1칸 도약합니다.\n이동력을 쓰지 않고 기회 공격을 받지 않습니다.\n빈 칸을 두 번 우클릭해 뜁니다.\n다른 일을 하면 사라집니다."),
 	"mole_feet": TranslationServer.tr("개미지옥의 이동력 반감과 이탈 판정을 받지 않습니다.\n기름 장판에서 미끄러지지 않습니다.\n개미지옥의 명중굴림 불리는 받습니다.")
 })
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
@@ -129,7 +129,7 @@ static func overload_status(unit: CombatUnit) -> String:
 static func overload_text(unit: CombatUnit) -> String:
 	if not unit.is_boss():
 		return ""
-	return TranslationServer.tr("과부하 (%s)\nHP가 %d 이하가 되면 켜집니다.\n턴마다 행동을 2번 합니다.\n턴이 시작될 때 피해를 %d 받습니다.\n턴이 시작될 때 반경 1(상하좌우, 높이 차 1 이하)의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다.") % [
+	return TranslationServer.tr("과부하 (%s)\nHP가 %d 이하가 되면 켜집니다.\n턴마다 행동을 2번 합니다.\n턴이 시작될 때 피해를 %d 받습니다.\n턴이 시작될 때 주변의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다.") % [
 		TranslationServer.tr("켜짐") if unit.overloaded else TranslationServer.tr("꺼짐"),
 		unit.overload_threshold(), OVERLOAD_SELF_DAMAGE]
 
@@ -185,7 +185,7 @@ const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_sl
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
 const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy"]
-## 인접한 칸을 눌러 방향(정면)을 고르는 동작. 휩쓸기는 정면 반달, 효시는 세 줄 띠다.
+## 칸을 눌러 방향을 고르는 동작. 휩쓸기는 주변 칸으로 정면 반달을, 효시는 아무 칸으로 세 줄 폭의 띠를 정한다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 시전자가 땅(발밑이 물 칸이 아닌 칸)에 서 있어야 쓰는 스킬(마법사 문서 땅 디딤). 기본 공격 쐐기돌은 스킬이 아니라 넣지 않는다.
 const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy"]
@@ -230,7 +230,7 @@ static func range_kind(action: String) -> RangeKind:
 	return RangeKind.NONE
 
 
-## 동작의 최소·최대 맨해튼 사거리(Vector2i(min, max)). 거리 범위가 없는 동작은 Vector2i(-1, -1)이다.
+## 동작의 최소·최대 사거리(체비쇼프 거리)(Vector2i(min, max)). 거리 범위가 없는 동작은 Vector2i(-1, -1)이다.
 static func range_bounds(actor: CombatUnit, action: String) -> Vector2i:
 	match range_kind(action):
 		RangeKind.WEAPON:
@@ -247,17 +247,17 @@ const STEALTH_BREAKERS: Array[String] = ["attack", "arrow_barrage", "trick_arrow
 ## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 곡사·기준점(목표 칸)은 기본값이라 필드가 없다.
 ## 화염 속성 동작. 나무 칸을 목표로 고를 수 있고 닿으면 나무가 탄다(환경요소 5장).
 const FIRE_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow"]
-const AIM_RANGES: Dictionary[String, int] = {"fog": 6, "trick_arrow": 6, "firework_arrow": 6, "keystone": 4, "rock_wall": 4, "antlion": 4, "fissure": 4, "stone_armor": 4, "stone_fairy": 4}
-## 만능팔의 사거리 (몬스터 문서). 인접한 대상은 끌어올 필요가 없어 최소 2다.
+const AIM_RANGES: Dictionary[String, int] = {"fog": 4, "trick_arrow": 4, "firework_arrow": 4, "keystone": 3, "rock_wall": 3, "antlion": 3, "fissure": 3, "stone_armor": 3, "stone_fairy": 3}
+## 만능팔의 사거리 (몬스터 문서). 주변의 대상은 끌어올 필요가 없어 최소 2다.
 const PULL_MIN_RANGE: int = 2
-const PULL_RANGE: int = 4
-## 고정 맨해튼 사거리(Vector2i(최소, 최대)).
+const PULL_RANGE: int = 3
+## 고정 사거리(Vector2i(최소, 최대)).
 const FIXED_RANGES: Dictionary[String, Vector2i] = {
 	"pull": Vector2i(PULL_MIN_RANGE, PULL_RANGE)
 }
 const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "fissure": 2, "stone_fairy": 1}
 const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
-## 사거리가 시전자의 힘 주사위 면 수 × 0.7 반올림인 칸 조준 동작 (궁수 문서, 기름병 던지기. #616에서 ÷ 2의 1.4배로 바꿈).
+## 사거리가 시전자의 힘 주사위 면 수 ÷ 2인 칸 조준 동작 (궁수 문서, 기름병 던지기).
 const AIM_BY_STRENGTH: Array[String] = ["oil_throw", "oil_bottle"]
 ## 기름 장판을 까는 동작. 기름병 던지기(스킬)와 기름병 아이템은 칸 규칙이 같다(#576).
 const OIL_ACTIONS: Array[String] = ["oil_throw", "oil_bottle"]
@@ -271,7 +271,7 @@ static func aim_min_range(action: String) -> int:
 ## 칸 조준 동작의 사거리. 칸 조준이 아니면 -1이다.
 static func aim_range(actor: CombatUnit, action: String) -> int:
 	if action in AIM_BY_STRENGTH:
-		return (actor.get_ability_sides(CombatUnit.Ability.STRENGTH) * 7 + 5) / 10
+		return actor.get_ability_sides(CombatUnit.Ability.STRENGTH) / 2
 	return AIM_RANGES.get(action, -1)
 
 
@@ -321,7 +321,7 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 const SPELL_SLOTS: int = 3
 const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure", "rock_sled"]
 ## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
-const ROCK_SLED_DISTANCE: int = 5
+const ROCK_SLED_DISTANCE: int = 4
 ## 집중의 최대 시전자 턴. 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계).
 const CONCENTRATION_TURNS: int = 3
 ## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.
@@ -693,7 +693,7 @@ static func firework_damage_text(actor: CombatUnit) -> String:
 
 static func effect(actor: CombatUnit, action: String) -> String:
 	if action == "attack":
-		return TranslationServer.tr("인접한 적을 기본 공격합니다.") if actor.get_attack_range() == 1 else TranslationServer.tr("1~%d칸 떨어진 적을 기본 공격합니다.\n옆에 적이 있으면 명중굴림이 불리합니다.") % actor.get_attack_range()
+		return TranslationServer.tr("주변의 적을 기본 공격합니다.") if actor.get_attack_range() == 1 else TranslationServer.tr("1~%d칸 떨어진 적을 기본 공격합니다.\n주변에 적이 있으면 명중굴림이 불리합니다.") % actor.get_attack_range()
 	# 패시브 칸이 정해지기 전까지 괴력의 사내는 기회 공격 호버로 안내한다 (#434).
 	if action == "opportunity" and belongs_to(actor, "brawn"):
 		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중하면 대상의 이동력이 바로 0이 됩니다.")
