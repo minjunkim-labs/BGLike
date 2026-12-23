@@ -1140,6 +1140,7 @@ func _test_scene_input() -> void:
 		var at: Rect2 = hud.aim_tag.get_global_rect()
 		_check(hud.get_viewport_rect().encloses(at) and hud.panel_rects().all(func(panel: Rect2) -> bool: return not panel.intersects(at)),
 			"화면 위쪽 끝의 적을 겨눠도 표가 패널과 겹치지 않음: %s" % at)
+		_check(at.position.y > 4.0 and not hud.aim_tag.get("_above"), "적보다 아래로 내린 표의 꼬리는 위의 적을 가리킴: %s" % at)
 	units[3].position = unit_position
 	_check("93.8% · 유리" in hud.preview_label.text and "기절한 대상" in hud.preview_label.text,
 		"기절 대상의 유리 확률과 이유 표시")
