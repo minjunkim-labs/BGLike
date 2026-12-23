@@ -23,7 +23,7 @@
 | 스킬 소개 한 줄 | `~합니다` 한 문장. `한 적을 연달아 두 번 벱니다.` | 동사로 시작하는 한 문장. `Cut one enemy twice in a row.` |
 | 스킬·아이템 규칙 | `~합니다` 온전한 문장. `실패하면 1칸 밀려납니다.` | 현재형 온전한 문장, 상대는 `the target`, 플레이어 쪽은 `you`. `On a failure, the target is pushed 1 tile.` |
 | 수치 줄 | `이름: 값`. 마침표 없음. `사거리: 1~4칸` | `Name: value`. `Range: 1–4 tiles` |
-| 안내·튜토리얼 | `~합니다`. `밝은 칸을 우클릭합니다.` | 바로 시키는 말. `Right-click a bright tile.` |
+| 안내·튜토리얼 | `~합니다`. 할 일을 첫 줄에, 까닭을 둘째 줄에. `밝은 칸을 우클릭합니다.` | 바로 시키는 말. 까닭은 평서문. `Right-click a bright tile.` |
 | 확인 질문 | `~하시겠습니까?` `게임을 종료하시겠습니까?` | 짧은 질문. `Quit the game?` |
 | 쓸 수 없는 이유 | 짧은 `~없음`·`~함`. 마침표 없음. `집중 중에는 쓸 수 없음` | 짧은 구. 마침표 없음. `Can't use while concentrating` |
 | 오류 알림 | `~합니다`. 무슨 일인지 먼저, 할 일을 뒤에. | 같은 순서. `This save can't be read.` |

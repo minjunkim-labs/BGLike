@@ -91,7 +91,6 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/turn_hud.gd
-#: scenes/combat/tutorial_content.gd
 msgid "공격"
 msgstr "공격"
 
@@ -1247,7 +1246,6 @@ msgstr "전투 시작"
 
 #: scenes/combat/battle.tscn
 #: scenes/combat/turn_hud.gd
-#: scenes/combat/tutorial_content.gd
 msgid "턴 종료"
 msgstr "턴 종료"
 
@@ -1334,6 +1332,7 @@ msgid "고지대"
 msgstr "고지대"
 
 #: scenes/combat/grid.gd
+#: scenes/combat/tutorial.gd
 msgid "옆에 적"
 msgstr "옆에 적"
 
@@ -2360,6 +2359,7 @@ msgstr "칸 수만큼"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/combat/tutorial_content.gd
 msgid "행동"
 msgstr "행동"
 
@@ -2369,11 +2369,13 @@ msgstr "보조"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/combat/tutorial_content.gd
 msgid "보조 행동"
 msgstr "보조 행동"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/combat/tutorial_content.gd
 #: scenes/help.tscn
 msgid "반응"
 msgstr "반응"
@@ -3413,76 +3415,160 @@ msgid "⌛"
 msgstr "⌛"
 
 #: scenes/combat/tutorial_content.gd
-msgid "스킬"
-msgstr "스킬"
+msgid "목표"
+msgstr "목표"
 
 #: scenes/combat/tutorial_content.gd
 msgid "건너뛰기"
 msgstr "건너뛰기"
 
 #: scenes/combat/tutorial_content.gd
+msgid "적을 모두 쓰러뜨리면 이깁니다."
+msgstr "적을 모두 쓰러뜨리면 이깁니다."
+
+#: scenes/combat/tutorial_content.gd
 msgid "밝은 칸을 우클릭합니다."
 msgstr "밝은 칸을 우클릭합니다."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"밝은 칸을 우클릭합니다.\n"
+"거기서 거미에게 공격이 닿습니다."
+msgstr ""
+"밝은 칸을 우클릭합니다.\n"
+"거기서 거미에게 공격이 닿습니다."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"밝은 칸을 우클릭합니다.\n"
+"거기서 나무 상자에 공격이 닿습니다."
+msgstr ""
+"밝은 칸을 우클릭합니다.\n"
+"거기서 나무 상자에 공격이 닿습니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "가고 싶은 칸을 우클릭합니다."
 msgstr "가고 싶은 칸을 우클릭합니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "한 번 더 우클릭하면 이동합니다."
-msgstr "한 번 더 우클릭하면 이동합니다."
+msgid ""
+"한 번 더 우클릭하면 이동합니다.\n"
+"한 턴에 %d칸까지 움직입니다."
+msgstr ""
+"한 번 더 우클릭하면 이동합니다.\n"
+"한 턴에 %d칸까지 움직입니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "고른 동작을 먼저 써도 됩니다."
 msgstr "고른 동작을 먼저 써도 됩니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "나무 상자를 좌클릭합니다."
-msgstr "나무 상자를 좌클릭합니다."
+msgid ""
+"거미를 좌클릭합니다.\n"
+"공격에는 행동을 씁니다."
+msgstr ""
+"거미를 좌클릭합니다.\n"
+"공격에는 행동을 씁니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "밝은 적을 좌클릭합니다."
-msgstr "밝은 적을 좌클릭합니다."
+msgid ""
+"한 번 더 좌클릭하면 주사위를 굴립니다.\n"
+"거미의 AC(방어 수치) 이상이 나오면 맞습니다."
+msgstr ""
+"한 번 더 좌클릭하면 주사위를 굴립니다.\n"
+"거미의 AC(방어 수치) 이상이 나오면 맞습니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "한 번 더 좌클릭하면 공격합니다."
-msgstr "한 번 더 좌클릭하면 공격합니다."
+msgid ""
+"나무 상자를 좌클릭합니다.\n"
+"공격에는 행동을 씁니다."
+msgstr ""
+"나무 상자를 좌클릭합니다.\n"
+"공격에는 행동을 씁니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "밝은 버튼을 누릅니다."
-msgstr "밝은 버튼을 누릅니다."
+msgid ""
+"한 번 더 좌클릭하면 공격합니다.\n"
+"상자는 반드시 맞습니다."
+msgstr ""
+"한 번 더 좌클릭하면 공격합니다.\n"
+"상자는 반드시 맞습니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "한 번 더 누르면 씁니다."
-msgstr "한 번 더 누르면 씁니다."
+msgid ""
+"밝은 버튼을 누릅니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
+msgstr ""
+"밝은 버튼을 누릅니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "%s 자신을 좌클릭합니다."
-msgstr "%s 자신을 좌클릭합니다."
+msgid ""
+"한 번 더 누르면 씁니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
+msgstr ""
+"한 번 더 누르면 씁니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "한 번 더 좌클릭하면 씁니다."
-msgstr "한 번 더 좌클릭하면 씁니다."
+msgid ""
+"%s 자신을 좌클릭합니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
+msgstr ""
+"%s 자신을 좌클릭합니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "할 일을 마쳤으면 턴을 끝냅니다."
-msgstr "할 일을 마쳤으면 턴을 끝냅니다."
+msgid ""
+"한 번 더 좌클릭하면 씁니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
+msgstr ""
+"한 번 더 좌클릭하면 씁니다.\n"
+"보조 행동은 행동과 따로 한 번 더 씁니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "이번에는 %s 차례입니다. 같은 방법으로 움직입니다."
-msgstr "이번에는 %s 차례입니다. 같은 방법으로 움직입니다."
+msgid ""
+"턴 종료를 누릅니다.\n"
+"쓴 행동과 보조 행동이 다시 찹니다."
+msgstr ""
+"턴 종료를 누릅니다.\n"
+"쓴 행동과 보조 행동이 다시 찹니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "T를 누르면 적이 닿는 칸이 보입니다."
-msgstr "T를 누르면 적이 닿는 칸이 보입니다."
+msgid ""
+"적이 바로 옆에 있으면 멀리 쏘는 공격이 불리합니다.\n"
+"두 번 굴려 낮은 값을 씁니다."
+msgstr ""
+"적이 바로 옆에 있으면 멀리 쏘는 공격이 불리합니다.\n"
+"두 번 굴려 낮은 값을 씁니다."
+
+#: scenes/combat/tutorial_content.gd
+msgid "맨 위 줄의 왼쪽부터 차례가 옵니다. 이번에는 %s입니다."
+msgstr "맨 위 줄의 왼쪽부터 차례가 옵니다. 이번에는 %s입니다."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"버튼에 마우스를 올리면 무엇을 하는지 보입니다.\n"
+"F를 누르면 자세한 규칙이 펼쳐집니다."
+msgstr ""
+"버튼에 마우스를 올리면 무엇을 하는지 보입니다.\n"
+"F를 누르면 자세한 규칙이 펼쳐집니다."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"T를 누르면 적이 다음 턴에 때릴 수 있는 칸이 보입니다.\n"
+"빨간 선 밖에서 기다리면 먼저 칠 수 있습니다."
+msgstr ""
+"T를 누르면 적이 다음 턴에 때릴 수 있는 칸이 보입니다.\n"
+"빨간 선 밖에서 기다리면 먼저 칠 수 있습니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
 msgstr "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
 
 #: scenes/combat/tutorial_content.gd
-msgid "반응은 한 번 쓰면 내 턴이 끝날 때 다시 찹니다."
-msgstr "반응은 한 번 쓰면 내 턴이 끝날 때 다시 찹니다."
+msgid "적의 턴에 한 번 끼어드는 기회입니다."
+msgstr "적의 턴에 한 번 끼어드는 기회입니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."

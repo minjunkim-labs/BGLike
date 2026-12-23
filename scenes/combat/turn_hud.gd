@@ -124,11 +124,15 @@ class DockGroupHeader extends Control:
 			var sx: float = floorf(x0 + (w - float(cap * 8 - 1)) * 0.5)
 			var sym_color: Color = base_color if ally_turn else Color("888888")
 			for pip: int in range(cap):
-				var rows: Array = SYMBOLS[index][0 if pip < rem else 1]
-				for y: int in range(rows.size()):
-					for x: int in range(7):
-						if rows[y][x] == "#":
-							draw_rect(Rect2(sx + float(pip * 8 + x), float(y), 1.0, 1.0), sym_color)
+				draw_symbol(self, index, pip < rem, Vector2(sx + float(pip * 8), 0.0), sym_color)
+
+	## 자원 기호 하나를 item의 at 자리에 찍는다. 튜토리얼 안내 창도 같은 기호를 쓴다.
+	static func draw_symbol(item: CanvasItem, resource: int, filled: bool, at: Vector2, color: Color) -> void:
+		var rows: Array = SYMBOLS[resource][0 if filled else 1]
+		for y: int in range(rows.size()):
+			for x: int in range(7):
+				if rows[y][x] == "#":
+					item.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), color)
 
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).

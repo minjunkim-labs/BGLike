@@ -1,6 +1,6 @@
 class_name TutorialOverlay
 extends Control
-## 튜토리얼이 화면에 그리는 것(#1095): 어두운 막, 누를 곳의 밝은 구멍, 안내 창과 `건너뛰기`.
+## 튜토리얼이 화면에 그리는 것(#1095): 어두운 막, 누를 곳의 밝은 구멍, 이번 턴의 칸이 붙은 안내 창과 `건너뛰기`.
 ## `건너뛰기` 버튼 말고는 입력을 받지 않아 막 아래의 맵과 버튼을 그대로 누를 수 있다.
 
 signal skip_requested
@@ -8,6 +8,8 @@ signal skip_requested
 const DIM_COLOR: Color = Color(0.02, 0.025, 0.035, 0.5)
 const GOLD_COLOR: Color = Color("e5a952")
 const TEXT_COLOR: Color = Color("f2e9d8")
+## 까닭을 적은 둘째 줄.
+const REASON_COLOR: Color = Color("c9b68f")
 const FRAME_WIDTH: float = 2.0
 ## 화면 가운데에서 잰 안내 창의 가운데와 오른쪽 끝 한계(논리 px). 턴 순서 띠와 같은 축이고 유닛 카드 앞에서 멈춘다.
 const PANEL_CENTER: float = -12.0
@@ -25,11 +27,14 @@ class Spot extends RefCounted:
 	var diamond: bool = false
 	## 금색 테두리와 화살표를 붙일 눌러야 할 곳인지.
 	var pressed_here: bool = false
+	## 누를 곳 위에 화살표를 띄울지. 읽기만 할 곳은 테두리만 두른다.
+	var arrow: bool = true
 	## 막 위에 다시 그릴 그림(유닛·오브젝트의 `Sprite`). 앞 건물에 가린 상자도 온전히 보인다.
 	var art: Node2D
 
 	func same_as(other: Spot) -> bool:
-		return rect == other.rect and diamond == other.diamond and pressed_here == other.pressed_here and art == other.art
+		return rect == other.rect and diamond == other.diamond and pressed_here == other.pressed_here \
+			and arrow == other.arrow and art == other.art
 
 	## 화면 가로줄 y에서 밝힐 x 구간. 없으면 길이가 0이다.
 	func span_at(y: int) -> Vector2i:
@@ -42,9 +47,84 @@ class Spot extends RefCounted:
 		return Vector2i(roundi(rect.get_center().x - reach), roundi(rect.get_center().x + reach))
 
 
+## 이번 턴에 쓸 수 있는 것 하나. 자원 기호와 색은 스킬 바의 것을 그대로 쓴다.
+class Chip extends RefCounted:
+	var label: String
+	## CombatTurnHud.RESOURCE_COLORS의 순서. 이동은 자원 기호가 없어 MOVE_CHIP이다.
+	var resource: int
+	var left: bool
+	## 지금 단계가 쓰는 칸인지.
+	var current: bool
+
+	func _init(chip_label: String, chip_resource: int, has_left: bool, is_current: bool) -> void:
+		label = chip_label
+		resource = chip_resource
+		left = has_left
+		current = is_current
+
+
+## 안내 창 위의 칸들. 다 쓴 칸은 기호 속이 비고 글자가 흐려진다.
+class ChipRow extends Control:
+	const HEIGHT: float = 15.0
+	const PAD: float = 3.0
+	const GAP: float = 6.0
+	const SYMBOL_SPACE: float = 10.0
+	const ICON_SPACE: float = 14.0
+	const MOVE_COLOR: Color = Color("6fb4f2")
+	const IDLE_COLOR: Color = Color("b9b3a6")
+	const SPENT_COLOR: Color = Color("6d7480")
+	var chips: Array[Chip] = []
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func show_chips(next: Array[Chip]) -> void:
+		chips = next
+		visible = not chips.is_empty()
+		var width: float = 0.0
+		for chip: Chip in chips:
+			width += _chip_width(chip) + GAP
+		custom_minimum_size = Vector2(width, HEIGHT)
+		queue_redraw()
+
+	func _chip_width(chip: Chip) -> float:
+		return (PAD * 2.0 + (ICON_SPACE if chip.resource == MOVE_CHIP else SYMBOL_SPACE)
+			+ ceilf(get_theme_font("font", "Label").get_string_size(chip.label, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x))
+
+	func _font_size() -> int:
+		return get_theme_font_size("font_size", "Label")
+
+	func _draw() -> void:
+		var font: Font = get_theme_font("font", "Label")
+		var x: float = 0.0
+		for chip: Chip in chips:
+			var width: float = _chip_width(chip)
+			var color: Color = MOVE_COLOR if chip.resource == MOVE_CHIP else CombatTurnHud.RESOURCE_COLORS[chip.resource]
+			if chip.current:
+				draw_rect(Rect2(x, 0.0, width, HEIGHT), Color(color, 0.22))
+				draw_rect(Rect2(x + 0.5, 0.5, width - 1.0, HEIGHT - 1.0), color, false, 1.0)
+			var text_x: float = x + PAD
+			if chip.resource == MOVE_CHIP:
+				draw_texture_rect(CombatUnit.stat_icon("movement"), Rect2(text_x, 1.0, 12.0, 12.0), false,
+					Color.WHITE if chip.left else Color(1.0, 1.0, 1.0, 0.4))
+				text_x += ICON_SPACE
+			else:
+				CombatTurnHud.DockGroupHeader.draw_symbol(self, chip.resource, chip.left, Vector2(text_x, 4.0), color)
+				text_x += SYMBOL_SPACE
+			draw_string(font, Vector2(text_x, 12.0), chip.label, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(),
+				TEXT_COLOR if chip.current else (IDLE_COLOR if chip.left else SPENT_COLOR))
+			x += width + GAP
+
+
+const MOVE_CHIP: int = -1
+
 var panel: PanelContainer = PanelContainer.new()
 var title: Label = Label.new()
+var chip_row: ChipRow = ChipRow.new()
+## 할 일 한 줄과 그 까닭 한 줄.
 var text: Label = Label.new()
+var reason: Label = Label.new()
 var skip_button: Button = Button.new()
 var _header: HBoxContainer = HBoxContainer.new()
 var _spots: Array[Spot] = []
@@ -52,6 +132,7 @@ var _ghosts: Array[Sprite2D] = []
 var _pointer: Control = Control.new()
 var _pointer_time: float = 0.0
 var _panel_top: float = PANEL_TOP
+var _dimmed: bool = true
 
 
 func _init() -> void:
@@ -84,6 +165,9 @@ func _init() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color", GOLD_COLOR)
 	_header.add_child(title)
+	chip_row.name = "Chips"
+	chip_row.visible = false
+	_header.add_child(chip_row)
 	skip_button.name = "Skip"
 	skip_button.text = TutorialContent.SKIP
 	# 스킬 바의 방향키 이동에 끼어들지 않게 마우스로만 누른다. 맵 조작에도 마우스가 필요하다.
@@ -93,6 +177,10 @@ func _init() -> void:
 	text.name = "Text"
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(text)
+	reason.name = "Reason"
+	reason.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reason.add_theme_color_override("font_color", REASON_COLOR)
+	box.add_child(reason)
 
 
 func _ready() -> void:
@@ -101,18 +189,26 @@ func _ready() -> void:
 	resized.connect(_place_panel)
 
 
-## 단계 안내. 제목 줄에 진행 번호와 `건너뛰기`가 붙는다.
-func show_step(heading: String, message: String) -> void:
+## 단계 안내. 윗줄에 제목이나 이번 턴의 칸들과 `건너뛰기`가 붙고, 밝힐 곳을 뺀 화면을 어둡게 한다.
+func show_step(heading: String, chips: Array[Chip], message: String) -> void:
 	title.text = heading
+	title.visible = not heading.is_empty()
+	chip_row.show_chips(chips)
+	skip_button.visible = true
 	_header.visible = true
-	_show_panel(message, STEP_PANEL_WIDTH, PANEL_TOP, TEXT_COLOR)
+	_dimmed = true
+	_show_panel(message, STEP_PANEL_WIDTH, PANEL_TOP)
 
 
-## 화면을 어둡게 하지 않는 한 줄 안내. top은 창의 위 끝이다.
-func show_hint(message: String, top: float = PANEL_TOP) -> void:
-	_header.visible = false
-	set_spots([])
-	_show_panel(message, 0.0, top, GOLD_COLOR)
+## 화면을 어둡게 하지 않는 안내. top은 창의 위 끝이고, marks는 테두리만 두를 곳이다.
+func show_hint(message: String, top: float = PANEL_TOP, marks: Array[Spot] = [], chips: Array[Chip] = []) -> void:
+	title.visible = false
+	chip_row.show_chips(chips)
+	skip_button.visible = false
+	_header.visible = not chips.is_empty()
+	_dimmed = false
+	set_spots(marks)
+	_show_panel(message, 0.0, top)
 
 
 func hide_all() -> void:
@@ -120,14 +216,27 @@ func hide_all() -> void:
 	set_spots([])
 
 
-func _show_panel(message: String, width: float, top: float, color: Color) -> void:
-	text.text = message
-	text.add_theme_color_override("font_color", color)
+func _show_panel(message: String, width: float, top: float) -> void:
+	set_message(message)
 	panel.custom_minimum_size.x = width
 	panel.visible = true
 	panel.reset_size()
 	_panel_top = top
 	_place_panel()
+
+
+## 줄바꿈 앞은 할 일, 뒤는 까닭이다.
+func set_message(message: String) -> void:
+	text.text = message.get_slice("\n", 0)
+	reason.text = message.get_slice("\n", 1) if "\n" in message else ""
+	reason.visible = not reason.text.is_empty()
+
+
+## 지금 보이는 문구. 안내가 없으면 빈 문자열이다.
+func message() -> String:
+	if not panel.visible:
+		return ""
+	return text.text + "\n" + reason.text if reason.visible else text.text
 
 
 ## 창 크기가 바뀌면 화면 가운데를 따라 옮긴다.
@@ -152,7 +261,7 @@ func set_spots(next: Array[Spot]) -> void:
 	queue_redraw()
 	_pointer.visible = false
 	for spot: Spot in _spots:
-		if spot.pressed_here:
+		if spot.pressed_here and spot.arrow:
 			var top: float = spot.rect.position.y
 			if spot.art != null:
 				# 칸보다 키 큰 그림은 그림 위에 화살표를 둔다.
@@ -205,6 +314,9 @@ func _draw() -> void:
 	if _spots.is_empty():
 		return
 	var area: Vector2i = Vector2i(size.ceil())
+	if not _dimmed:
+		_draw_frames()
+		return
 	var from_y: int = 0
 	var gaps: Array[Vector2i] = _gaps_at(0)
 	# 같은 구간이 이어지는 줄은 한 사각형으로 그린다. 마름모 가장자리는 1 논리 px 계단이다.
@@ -222,6 +334,11 @@ func _draw() -> void:
 			draw_rect(Rect2(x, from_y, area.x - x, y - from_y), DIM_COLOR)
 		from_y = y
 		gaps = next
+	_draw_frames()
+
+
+## 눌러야 할 곳과 봐야 할 곳의 금색 테두리.
+func _draw_frames() -> void:
 	for spot: Spot in _spots:
 		if not spot.pressed_here:
 			continue

@@ -96,6 +96,8 @@ var _catching_up: bool = false
 var _glance_left: float = 0.0
 ## 잠깐 비추기를 시작하기 전의 기준점. 턴이 넘어가 비추기를 멈추면 이 자리로 바로 돌아간다.
 var _glance_home: Vector2
+## 튜토리얼 안내 창이 덮는 아래 끝(화면 위에서 잰 논리 px, 없으면 0). 유닛이 그 아래에 보이게 위쪽 영역을 줄인다.
+var top_covered: float = 0.0
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0
 var _shake_elapsed: float = 0.0
@@ -439,6 +441,9 @@ func _area(side_zoomed: float, top: float, bottom: float) -> Rect2:
 	var anchor: Vector2 = view / 2.0 - FOCUS_OFFSET
 	var low: Vector2 = Vector2(side_zoomed * zoom.x, top).min(anchor)
 	var high: Vector2 = Vector2(view.x - side_zoomed * zoom.x, view.y - bottom).max(anchor)
+	if top_covered > 0.0:
+		low.y = maxf(low.y, top_covered + SEEN_TOP_ZOOMED * zoom.x)
+	high.y = maxf(high.y, low.y)
 	return Rect2(low - anchor, high - low)
 
 
