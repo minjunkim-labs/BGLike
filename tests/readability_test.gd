@@ -308,7 +308,7 @@ func _looks(control: Control) -> Array[Array]:
 			colors.append(Color(found.get_string(1)))
 	var looks: Array[Array] = []
 	for color: Color in colors:
-		for state: String in ["normal", "hover", "pressed"]:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			looks.append([color, own, state])
 	return looks
 
