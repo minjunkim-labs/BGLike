@@ -15,7 +15,7 @@
 - `locale/messages.pot`: Godot 편집기의 Template Generation(Project Settings > Localization)이 만든 템플릿이다. 대상은 `project.godot`의 `internationalization/locale/translations_pot_files`에 적은 게임 장면과 스크립트 전부와 `scenes/combat/item_data.json`의 아이템 `name`·`effect_description`이다.
 - 템플릿은 `make translation-template`(`python3 -I scripts/generate_pot.py`)으로 만든다. Godot 4.8에도 템플릿 생성 명령줄 옵션이나 스크립트 API가 없다. 그래서 이 스크립트가 프로젝트를 임시 폴더에 복사하고, 그 복사본에서만 켜는 편집기 플러그인으로 Localization 탭의 생성기를 headless로 부른다. 같은 플러그인이 JSON 파서를 등록해 아이템 문구도 넣는다. 편집기 화면에서 직접 생성하면 아이템 문구가 빠지므로 쓰지 않는다.
 - `locale/ko.po`: 템플릿에서 만든 한국어 메시지 파일이다. msgstr은 msgid와 같다. `internationalization/locale/translations`에 등록한다. 같은 스크립트가 msgmerge처럼 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 msgid로 채우고, 템플릿에 없는 항목은 지운다.
-- `locale/en.po`: 영어 메시지 파일이다. 같은 스크립트가 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 비워 둔다. 한국어 문구를 고치면 msgid가 바뀌어 그 번역도 비워지므로 같은 PR에서 다시 번역한다. 빈 항목은 화면에 한국어 원문으로 나온다. 말투와 용어는 [화면 문구 말투와 영어 용어](../design/text-style.md)를 따른다.
+- `locale/en.po`: 영어 메시지 파일이다. `ko.po`와 함께 `internationalization/locale/translations`에 등록한다. 같은 스크립트가 맞춘다. 있는 번역은 두고, 새 항목의 msgstr은 비워 둔다. 한국어 문구를 더하거나 고치면 msgid가 바뀌어 그 번역이 비므로 같은 PR에서 영어를 채운다. 빈 항목이 있으면 검사가 실패한다. 말투와 용어는 [화면 문구 말투와 영어 용어](../design/text-style.md)를 따른다.
 - 세 파일의 `#:` 위치에는 파일 경로만 남긴다. Godot이 붙이는 줄 번호는 같은 스크립트가 뺀다. 줄 번호는 코드를 고칠 때마다 바뀌어, 문구가 겹치지 않는 PR끼리도 충돌하기 때문이다.
 - 스크립트의 화면 문자열은 `tr()`로 감싼다. 개수에 따라 말이 바뀌는 문장은 `tr_n()`을 쓴다. 형식 문자열은 `tr("...") % 값`으로 쓴다. 템플릿 생성기는 상수 문자열 인자만 읽기 때문이다.
 - 정적 함수와 이름·설명 표는 인스턴스가 없으므로 `TranslationServer.tr()`을 쓴다. 템플릿 생성기는 `const` 초기값을 읽지 않는다. 그래서 화면 문자열이 든 표(`CombatActionRules.NAMES`·`EFFECTS`, `CombatLoot.STAT_NAMES`, `CombatUnitDefinitions`의 이름·소개, `TutorialContent`, `CombatSkillGuide`의 소개·경고·용어)는 `static var`로 두고 `LocalizedValue`로 감싼다. 언어가 바뀐 뒤 처음 읽을 때 새 언어로 다시 만든다. 정의의 수치는 언어와 무관하므로 이름·소개만 따로 둔다.
@@ -27,6 +27,7 @@
 - 처음 실행할 때는 OS 언어를 따른다. 그 번역이 없으면 영어, 영어도 없으면 한국어다. 고른 언어는 `settings.cfg`의 `language`에 남고 게임 저장과 무관하다.
 - 언어는 타이틀의 설정에서만 바꾼다. 전투 화면과 지난 전투 로그는 이미 만든 문구라서 일시정지 메뉴에서는 칸을 끈다.
 - 코드로 넣은 문구가 언어를 바꿀 때 떠 있으면 `NOTIFICATION_TRANSLATION_CHANGED`에서 다시 넣는다. 장면에 적은 문구는 Godot가 바꾼다.
+- 회귀 검사와 캡처는 한국어 문구를 읽는다. 언어를 정하지 않은 headless 실행은 영어로 뜨므로 `scripts/check_godot.sh`와 `scripts/manual_qa.py`가 `--language ko`를 붙인다. Godot을 직접 불러 검사할 때도 붙인다.
 - 게임 저장에는 번역한 문구를 넣지 않는다. 아이템·동작·유닛은 id로 저장하므로 한국어로 한 저장을 영어로 이어할 수 있다.
 
 ### 화면 문자열과 로그·디버그 전용 문자열

@@ -20,6 +20,8 @@ ERROR = re.compile(r"SCRIPT ERROR|Failed to load script|^ERROR:|\b[1-9][0-9]* fa
 # Same import gate as scripts/check_godot.sh.
 IMPORT_ERROR = re.compile(r"SCRIPT ERROR|Failed to load script")
 IMAGE = "bglike-qa-offscreen"
+# The case scripts read Korean screen text, whatever language the OS uses.
+KOREAN = ("--language", "ko")
 
 
 def git(*args):
@@ -131,7 +133,7 @@ def stop_native(app, log):
 
 
 def preflight(godot, project, case, log):
-    base = [*godot, "--headless", "--path", str(project)]
+    base = [*godot, "--headless", *KOREAN, "--path", str(project)]
     commands = [([*base, "--check-only", "--script", case["script"]], log, None)]
     if "preflight_args" in case:
         commands.append(([*base, "--script", case["script"], "--", *case["preflight_args"]],
@@ -197,7 +199,7 @@ def launch_offscreen(name, case):
     size = "x".join(map(str, case["resolution"]))
     # No --manual: nothing can send OS input to Xvfb, so the case script drives its own input.
     return subprocess.Popen(["docker", "exec", name, "xvfb-run", "-a", "-s", f"-screen 0 {size}x24",
-                             "godot", "--path", "/work", "--rendering-method", "gl_compatibility",
+                             "godot", *KOREAN, "--path", "/work", "--rendering-method", "gl_compatibility",
                              "--rendering-driver", "opengl3", "--resolution", size, "--position", "0,0",
                              "--log-file", "/out/game.log", "--script", case["script"], "--",
                              "--capture-dir=/out/frames", *case.get("args", [])],
@@ -205,7 +207,7 @@ def launch_offscreen(name, case):
 
 
 def launch(app, case, log, frames):
-    return subprocess.Popen(["open", "-g", "-n", "-W", str(app), "--args", "--path", str(ROOT),
+    return subprocess.Popen(["open", "-g", "-n", "-W", str(app), "--args", *KOREAN, "--path", str(ROOT),
                              "--rendering-method", "gl_compatibility", "--accessibility", "always",
                              "--resolution", "x".join(map(str, case["resolution"])),
                              "--log-file", str(log), "--script", case["script"], "--", "--manual",

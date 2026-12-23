@@ -61,11 +61,12 @@ case "$actual" in
   *) printf 'Godot mismatch: expected %s stable official, got %s\n' "$GODOT_VERSION" "$actual" >&2; exit 1 ;;
 esac
 printf 'Godot: %s\nCommit: %s\n' "$actual" "$(git rev-parse HEAD)"
+# The tests read Korean screen text, but the game follows the OS language, which is English on CI.
 # Godot exits 0 even when a script fails to parse, so the output decides.
 log=$(mktemp "${TMPDIR:-/tmp}/godot.XXXXXX")
 trap 'rm -f "$log"' EXIT
 run_godot() {
-  "$godot" --headless --path . "$@" 2>&1 | tee "$log"
+  "$godot" --headless --language ko --path . "$@" 2>&1 | tee "$log"
   if grep -qE 'SCRIPT ERROR|Failed to load script' "$log"; then
     printf 'Godot script error during: %s\n' "$*" >&2
     exit 1
@@ -141,7 +142,7 @@ try:
             started = time.monotonic()
             lines = []
             spawning = True
-            process = subprocess.Popen([sys.argv[1], "--headless", "--path", ".", "--script", script,
+            process = subprocess.Popen([sys.argv[1], "--headless", "--language", "ko", "--path", ".", "--script", script,
                                         *(["--", *arguments] if arguments else [])],
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                        errors="replace", start_new_session=True)

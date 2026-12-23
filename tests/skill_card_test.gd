@@ -213,29 +213,22 @@ func _test_party_select() -> void:
 ## 언어(#900): 이미 읽은 소개·경고·용어 표도 바꾼 언어로 나오고, 되돌리면 한국어로 돌아온다.
 func _test_language() -> void:
 	var locale_before: String = TranslationServer.get_locale()
-	# 실행 환경의 언어가 이미 en이면 번역을 더하기 전에 만든 표가 남으므로 한국어에서 시작한다.
 	TranslationServer.set_locale("ko")
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
 	var korean: Array[String] = _antlion_texts()
-	var english: Translation = Translation.new()
-	english.locale = "en"
-	for pair: Array in [[korean[0], "Antlion Pit"], [korean[1], "Digs a sand trap."], [korean[2], "Allies are caught too."],
-			["집중", "Concentration"], [korean[3], "No other actions."], [CombatActionRules.EFFECTS["antlion"], "Starts Concentration."],
-			[CombatSkillGuide.RANGED_ATTACK_INTRO, "Shoots an arrow."]]:
-		english.add_message(pair[0], pair[1])
-	TranslationServer.add_translation(english)
 	TranslationServer.set_locale("en")
 	var shut: CombatSkillCard = _card("antlion", mage, false)
-	for words: String in ["Antlion Pit", "Digs a sand trap.", "! Allies are caught too."]:
+	for words: String in ["Antlion Pit", "Dig a sand trap that holds whoever steps in.", "! Allies are caught too."]:
 		_check(words in shut.shown_text(), "영어 접힌 창에 '%s'가 있음: %s" % [words, shut.shown_text()])
 	var open: CombatSkillCard = _card("antlion", mage, true)
-	_check("Starts Concentration." in open.shown_text() and "Concentration No other actions." in open.shown_text(),
+	_check("and hold it with concentration." in open.shown_text() and "Concentration No actions" in open.shown_text(),
 		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())
-	_check(CombatSkillGuide.intro(archer, "attack") == "Shoots an arrow.", "원거리 기본 공격 소개도 영어")
+	_check(open.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
+		return "]concentration[/color][/u]" in label.text), "문장 안의 소문자 용어에도 밑줄")
+	_check(CombatSkillGuide.intro(archer, "attack") == "Shoot an arrow at a distant enemy.", "원거리 기본 공격 소개도 영어")
 	TranslationServer.set_locale("ko")
 	_check(_antlion_texts() == korean and korean[0] == "개미지옥", "다시 한국어")
-	TranslationServer.remove_translation(english)
 	TranslationServer.set_locale(locale_before)
 	for node: Node in [shut, open, mage, archer]:
 		node.free()
@@ -244,15 +237,6 @@ func _test_language() -> void:
 ## 영어는 비용 줄이 길다. 그래도 창이 정한 폭을 넘지 않는다.
 func _test_english_width() -> void:
 	var locale_before: String = TranslationServer.get_locale()
-	# 표를 한국어로 한 번 읽어, 실행 환경의 언어가 en이어도 번역을 더한 뒤 다시 만들게 한다.
-	TranslationServer.set_locale("ko")
-	_antlion_texts()
-	var english: Translation = (load("res://locale/en.po") as Translation).duplicate()
-	# 번역이 빈 동안에도 긴 비용 줄을 잰다. 채워지면 그 문구로 잰다.
-	for pair: Array in [["전투마다 %s", "Per battle: %s"], ["막당 %s", "Per act: %s"], ["보조", "Bonus"], ["자세히", "Details"], ["접기", "Collapse"], ["마법 슬롯", "Spell Slots"]]:
-		if String(english.get_message(pair[0])).is_empty():
-			english.add_message(pair[0], pair[1])
-	TranslationServer.add_translation(english)
 	TranslationServer.set_locale("en")
 	for kind: CombatUnit.Kind in ALLIES:
 		var unit: CombatUnit = _unit(kind)
@@ -267,9 +251,6 @@ func _test_english_width() -> void:
 					_check((tr("행동") in lines) == (tr("보조") in lines), "두 자원의 이름은 함께 남거나 함께 빠짐: " + str(lines))
 				card.free()
 		unit.free()
-	TranslationServer.set_locale("ko")
-	_antlion_texts()
-	TranslationServer.remove_translation(english)
 	TranslationServer.set_locale(locale_before)
 
 

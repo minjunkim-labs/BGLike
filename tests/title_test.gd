@@ -402,7 +402,7 @@ func _check_settings_panel(settings: SettingsScreen) -> void:
 				(settings.find_child(name) as Control).get_global_rect()), "패널이 %s를 감쌈" % name)
 		_check(settings.get_global_rect().encloses(panel.get_global_rect()), "패널이 화면 안")
 	var order: Array[Control] = [settings.volume_slider, settings.bgm_slider, settings.sfx_slider,
-		settings.fullscreen_box, settings.fill_box, settings.shake_box, settings.back_button]
+		settings.fullscreen_box, settings.fill_box, settings.shake_box, settings.language_button, settings.back_button]
 	for index: int in range(1, order.size()):
 		_check(order[index - 1].get_node(order[index - 1].focus_neighbor_bottom) == order[index]
 			and order[index].get_node(order[index].focus_neighbor_top) == order[index - 1],
@@ -412,12 +412,9 @@ func _check_settings_panel(settings: SettingsScreen) -> void:
 ## 언어(#900): 번역이 둘이면 칸이 나오고, 누르면 장면·코드·표의 문구가 함께 바뀌고 설정 파일에 남는다.
 func _check_language() -> void:
 	var locale_before: String = TranslationServer.get_locale()
-	var english: Translation = Translation.new()
-	english.locale = "en"
-	for pair: Array in [["설정", "Settings"], ["음소거", "Muted"], ["마우스", "Mouse"], ["취소", "Cancel"], ["힘", "Strength"],
-			["내성", "save"], ["명중", "Hit"], ["공격", "Attack"], ["피해", "Damage"], ["휩쓸기", "Sweep"], ["전사", "Warrior"],
-			["아군 전사", "Allied Warrior"], ["건너뛰기", "Skip"], ["이동", "Move"], ["캐릭터 선택", "Choose Your Party"]]:
-		english.add_message(pair[0], pair[1])
+	_check(GameSettings.languages() == (["ko", "en"] as Array[String]), "한국어와 영어를 고를 수 있음: %s" % [GameSettings.languages()])
+	var english: Translation = TranslationServer.get_translation_object("en")
+	TranslationServer.remove_translation(english)
 	GameSettings.write("language", "")
 	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
 	root.add_child(title)
@@ -455,7 +452,7 @@ func _check_language() -> void:
 		and "[color" in CombatActionRules.colorize("each hit +1"),
 		"영어 능력치·가감 표기에도 아이콘과 색")
 	title.party_select.open()
-	_check(title.party_select.heading.text == "Choose Your Party" and title.party_select.cancel_button.text == "Cancel",
+	_check(title.party_select.heading.text == "Choose Characters" and title.party_select.cancel_button.text == "Cancel",
 		"캐릭터 선택도 영어")
 	title.party_select.cancel()
 	title.menu.hide()
@@ -477,7 +474,6 @@ func _check_language() -> void:
 		and CombatUnit.with_subject_particle(barbarian) == barbarian + "이", "다시 누르면 한국어")
 	title.queue_free()
 	await process_frame
-	TranslationServer.remove_translation(english)
 	TranslationServer.set_locale(locale_before)
 
 

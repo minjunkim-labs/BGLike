@@ -584,7 +584,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 			save_dc = effect.dc
 			dc_found = true
 	if kind_name == "burn":
-		var burn_label: String = "%s%d" % [TranslationServer.tr("화상"), count]
+		var burn_label: String = TranslationServer.tr("화상%d") % count
 		var burn_heading: String = (
 			TranslationServer.tr("화상 %d중첩 (최대 %d턴)") % [count, max_turns]
 			if max_turns > 0
@@ -596,7 +596,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 			"label": burn_label,
 			"tooltip": burn_heading + "\n" + TranslationServer.tr("내 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")
 		}
-	var label: String = "%s%d" % [TranslationServer.tr("독"), count]
+	var label: String = TranslationServer.tr("독%d") % count
 	var heading: String
 	if indefinite:
 		label += "(%s)" % TranslationServer.tr("기간 없음")

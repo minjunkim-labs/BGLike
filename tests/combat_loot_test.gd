@@ -67,6 +67,7 @@ func _run() -> void:
 	await _test_archer_unique_preparation_ui()
 	await _test_preparation_badge_and_run_track()
 	await _test_preparation_detail_fits_catalog()
+	await _test_english_preparation_layout()
 	await _test_preparation_full_bag_compare()
 	await _test_reward_flow()
 	await _test_crate_loot_flow()
@@ -1352,7 +1353,7 @@ func _test_reward_flow() -> void:
 
 
 ## #265: 16:9와 16:10(논리 640×400) 창에서 정비 화면의 영역이 화면 안에 있고 서로 겹치지 않는다.
-func _check_preparation_layout(preparation: CombatPreparation) -> void:
+func _check_preparation_layout(preparation: CombatPreparation, context: String = "") -> void:
 	# 다른 정비 검사의 기존 창 크기를 되돌린다.
 	var original: Vector2i = root.size
 	for size: Vector2i in [Vector2i(640, 360), Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(2560, 1600)]:
@@ -1366,12 +1367,65 @@ func _check_preparation_layout(preparation: CombatPreparation) -> void:
 			preparation.detail_panel, preparation.continue_button]
 		for index: int in range(areas.size()):
 			var rect: Rect2 = areas[index].get_global_rect()
-			_check(screen.encloses(rect), "%s: 정비 화면 영역이 화면 안: %s" % [size, areas[index]])
+			_check(screen.encloses(rect), "%s %s: 정비 화면 영역이 화면 안: %s %s" % [context, size, areas[index], rect])
 			for other: Control in areas.slice(index + 1):
 				_check(not rect.intersects(other.get_global_rect()),
 					"%s: 정비 화면 영역끼리 겹치지 않음: %s, %s" % [size, areas[index], other])
 	root.size = original
 	await process_frame
+
+
+## 영어는 한국어보다 길다. 정비 화면이 넘치면 진행 버튼이 화면 밖으로 밀린다(#900).
+## 첫 정비의 끌기 안내와, 카탈로그의 모든 장비를 보상·가방에서 고른 상태를 본다.
+func _test_english_preparation_layout() -> void:
+	var locale_before: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var window: Vector2i = root.size
+	var loot: CombatLoot = CombatLoot.new()
+	var party: Array[CombatUnit] = []
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE]:
+		var unit: CombatUnit = CombatUnit.new()
+		unit.kind = kind
+		unit.is_ally = true
+		unit.hit_points = unit.get_max_hit_points()
+		party.append(unit)
+	for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://scenes/combat/item_data.json"))["items"]:
+		var stats: Dictionary = {}
+		for table: String in ["stats", "choice_stats"]:
+			for stat: String in entry.get(table, {}):
+				stats[stat] = entry[table][stat][2][-1]
+		for from_bag: bool in [false, true]:
+			var item: Dictionary = loot.make_item(entry["id"], stats)
+			loot.bag.clear()
+			var rewards: Array[Dictionary] = []
+			(loot.bag if from_bag else rewards).append(item)
+			var prep: CombatPreparation = CombatPreparation.new()
+			root.add_child(prep)
+			prep.first_hint = TutorialContent.HINTS[TutorialContent.PREPARATION]
+			prep.open_rewards(loot, party, rewards, false, false)
+			prep.select_cell("bag" if from_bag else "reward", 0)
+			await _check_preparation_layout(prep, "영어 %s %s" % ["가방" if from_bag else "보상", entry["id"]])
+			if entry["id"] == "bracken_armor":
+				party[0].armor = item
+			if entry["id"] == "ninth_life" and from_bag:
+				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 넘친 버튼은 포커스하면 보이고, 다른 칸을 고르면 처음부터 보인다.
+				root.size = Vector2i(1280, 720)
+				await process_frame
+				await process_frame
+				var scroll: ScrollContainer = prep.detail.get_parent() as ScrollContainer
+				var discard: Button = prep.find_child("DiscardItem", true, false) as Button
+				discard.grab_focus()
+				await process_frame
+				_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
+					"영어 버리기에 포커스하면 상세 패널이 따라가 다 보임: %s %s %s" % [scroll.scroll_vertical, scroll.get_global_rect(), discard.get_global_rect()])
+				prep.select_cell("armor", 0)
+				await process_frame
+				_check(scroll.scroll_vertical == 0, "다른 칸을 고르면 상세 패널이 처음부터 보임")
+				root.size = window
+			prep.free()
+	for unit: CombatUnit in party:
+		unit.free()
+	TranslationServer.set_locale(locale_before)
 
 
 ## #272: 실제 창에서 방향키만으로 장비 칸 → 가방 칸 → 상세 패널 → 진행 버튼을 오가고 상세 패널 버튼을 모두 지난다.
@@ -2301,6 +2355,13 @@ func _test_preparation_detail_fits_catalog() -> void:
 			_check(compares.size() == expected,
 				"%s(%s): 비교 문구는 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
 			await _check_preparation_layout(prep)
+			var window: Vector2i = root.size
+			root.size = Vector2i(1280, 720)
+			await process_frame
+			await process_frame
+			_check(prep.detail.size.y <= (prep.detail.get_parent() as Control).size.y,
+				"%s(%s): 한국어 상세 패널은 스크롤 없이 다 보임" % [entry["id"], cell_name])
+			root.size = window
 			if entry["id"] == "honor_recovery" and from_bag:
 				await _check_preparation_focus(prep, "BagItem0")
 			prep.queue_free()

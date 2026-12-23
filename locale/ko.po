@@ -2936,6 +2936,10 @@ msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr "명예 회복: 회복 d%d [%d] → HP +%d"
 
 #: scenes/combat/status_clock.gd
+msgid "화상%d"
+msgstr "화상%d"
+
+#: scenes/combat/status_clock.gd
 msgid "화상 %d중첩 (최대 %d턴)"
 msgstr "화상 %d중첩 (최대 %d턴)"
 
@@ -2950,6 +2954,10 @@ msgid ""
 msgstr ""
 "내 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n"
 "물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다."
+
+#: scenes/combat/status_clock.gd
+msgid "독%d"
+msgstr "독%d"
 
 #: scenes/combat/status_clock.gd
 msgid "기간 없음"
@@ -3230,6 +3238,10 @@ msgstr "전투 준비"
 #: scenes/combat/turn_hud.gd
 msgid "준비"
 msgstr "준비"
+
+#: scenes/combat/turn_hud.gd
+msgid "%s · R%d · Space 4x"
+msgstr "%s · R%d · Space 4x"
 
 #: scenes/combat/turn_hud.gd
 msgid "≡"

@@ -495,7 +495,7 @@ func _refresh_run_track() -> void:
 	if _is_staging:
 		run_track_label.text = "%s · %s" % [track, tr("준비")]
 	elif _current_enemy_turn:
-		run_track_label.text = "%s · R%d · Space 4x" % [track, _current_round]
+		run_track_label.text = tr("%s · R%d · Space 4x") % [track, _current_round]
 	else:
 		run_track_label.text = "%s · R%d" % [track, _current_round]
 	top_left_badge.reset_size()

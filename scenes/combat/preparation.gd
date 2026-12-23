@@ -112,7 +112,13 @@ func _ready() -> void:
 	detail_panel.custom_minimum_size.y = 74
 	detail = VBoxContainer.new()
 	detail.add_theme_constant_override("separation", 2)
-	detail_panel.add_child(detail)
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 낮은 화면에서 긴 글(영어)이 진행 버튼을 밀어내지 않게, 남는 높이를 넘으면 스크롤한다(#900).
+	var detail_scroll: ScrollContainer = ScrollContainer.new()
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_scroll.follow_focus = true
+	detail_scroll.add_child(detail)
+	detail_panel.add_child(detail_scroll)
 	var bottom: HBoxContainer = HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 8)
 	bottom.alignment = BoxContainer.ALIGNMENT_END
@@ -127,13 +133,16 @@ func _ready() -> void:
 	continue_button.custom_minimum_size = Vector2(132, 26)
 	continue_button.pressed.connect(advance)
 	bottom.add_child(continue_button)
-	# 화면이 낮으면 상세의 예약 여백부터 줄이고, 실제 내용의 최소 높이는 보존한다.
+	# 화면이 낮으면 상세의 예약 여백부터 줄인다. 긴 내용은 아래 여백까지 쓰고, 그래도 넘치면 스크롤한다.
 	var fit_detail: Callable = func() -> void:
-		var padding: int = margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom")
 		var others: float = layout.get_combined_minimum_size().y - detail_panel.get_combined_minimum_size().y
-		detail_panel.custom_minimum_size.y = clampf(size.y - padding - others, 0.0, 74.0)
+		var room: float = maxf(size.y - margin.get_theme_constant("margin_top") - others, 0.0)
+		var reserved: float = clampf(room - margin.get_theme_constant("margin_bottom"), 0.0, 74.0)
+		var content_height: float = detail.get_combined_minimum_size().y + detail_panel.get_theme_stylebox("panel").get_minimum_size().y
+		detail_panel.custom_minimum_size.y = minf(maxf(content_height, reserved), room)
 	resized.connect(fit_detail)
 	layout.minimum_size_changed.connect(fit_detail)
+	detail.minimum_size_changed.connect(fit_detail)
 	discard_dialog = ConfirmationDialog.new()
 	discard_dialog.name = "Discard"
 	discard_dialog.theme = UI_THEME
@@ -424,6 +433,7 @@ func select_cell(kind: String, index: int, slot: int = -1) -> void:
 
 
 func _render_detail() -> void:
+	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
 	for child: Node in detail.get_children():
 		detail.remove_child(child)
 		child.queue_free()

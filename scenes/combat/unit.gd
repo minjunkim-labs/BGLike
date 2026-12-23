@@ -318,7 +318,7 @@ static func _build_ability_mention() -> RegEx:
 	var suffixes: String = "|".join([
 		"d\\d+",
 		"DC",
-		TranslationServer.tr("내성"),
+		"(?i:%s)" % TranslationServer.tr("내성"),  # 영어는 문장 안에서 소문자로 쓴다.
 		TranslationServer.tr("굴림"),
 		TranslationServer.tr("가감"),
 	])
