@@ -13,6 +13,8 @@ const MAX_WIDTH: float = 240.0
 const MAX_HEIGHT: float = 240.0
 ## 스킬 설명 창의 바깥 최대 높이. 펼친 규칙과 긴 사용 불가 이유가 함께 들어가, 휠이 없는 키보드·컨트롤러로도 끝까지 읽는다(#1115).
 const CARD_MAX_HEIGHT: float = 300.0
+## description_up·description_down(Page Up·Page Down, 컨트롤러 오른쪽 스틱)을 누르는 동안 1초에 넘기는 높이.
+const SCROLL_SPEED: float = 240.0
 ## 스킬 설명 창의 바깥 최대 폭. 전투의 왼쪽 열(x 8)에서 시작해 맵 중앙 영역(x 256)에 닿기 직전까지다(#1115).
 const CARD_MAX_WIDTH: float = 248.0
 ## 한글 앞뒤에 끼워 어절 가운데서 줄을 나누지 않게 하는 폭 0 글자(U+2060). 한 어절이 한 줄보다 길 때만 그 안에서 나눈다.
@@ -53,6 +55,8 @@ var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
 var _shown_text: String = ""
 var _shown_room: Vector2 = Vector2.ZERO
+## 스크롤 막대는 1px 단위라, 프레임마다 남는 소수를 모아 둔다.
+var _scroll_rest: float = 0.0
 # BBCode 태그 안과 [img] 경로 안에는 끼우지 않는다. 다음 괄호가 "]"이거나 다음 "["가 "[/img]"이면 그 안이다.
 const _OUTSIDE_TAGS: String = "(?![^\\[\\]]*\\])(?![^\\[]*\\[/img\\])"
 # 줄의 마지막 공백. 뒤에 남은 글자는 공백 아닌 글자나 태그 전체다(태그 안의 공백은 세지 않는다).
@@ -205,9 +209,13 @@ func shown_text(bbcode: bool = false) -> String:
 	return (_label.text if bbcode else _label.get_parsed_text()).replace(WORD_JOINER, "")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if visible:
 		_update()
+	if visible and _is_scrolling():
+		_scroll_rest += Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta
+		_scroll_bar().value += int(_scroll_rest)
+		_scroll_rest -= int(_scroll_rest)
 
 
 func _update() -> void:

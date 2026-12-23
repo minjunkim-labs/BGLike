@@ -79,6 +79,7 @@ func _run() -> void:
 	_test_type()
 	await _test_motion()
 	await _test_toggle()
+	await _test_scroll()
 	HoverTooltip.expanded = false
 	_screen.free()
 	print("Skill card: %d checks, %d failures;" % [checks, failures])
@@ -375,6 +376,64 @@ func _test_toggle() -> void:
 	_check(HoverTooltip.expanded and _tooltip.shown_text() == "설명 ", "스킬이 아닌 설명은 글 그대로이고 F를 받지 않음")
 	targets[2].mouse_exited.emit()
 	unit.free()
+
+
+## 창보다 긴 설명(영어 개미지옥)은 Page Up·Page Down과 컨트롤러 오른쪽 스틱을 누르는 동안 끝까지 움직인다.
+func _test_scroll() -> void:
+	var locale_before: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	var tooltip: HoverTooltip = HoverTooltip.new()
+	_screen.add_child(tooltip)
+	tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(skill, mage, expanded, room)
+	var target: Button = HoverTooltip.HoverButton.new()
+	target.size = Vector2(36, 36)
+	target.tooltip_text = "antlion"
+	target.set_meta(HoverTooltip.SKILL_META, "antlion")
+	_screen.add_child(target)
+	tooltip.attach(target)
+	HoverTooltip.expanded = true
+	target.grab_focus()
+	tooltip.call("_update")
+	await process_frame
+	var bar: VScrollBar = tooltip.call("_scroll_bar")
+	var bottom: float = bar.max_value - bar.page
+	_check(tooltip.call("_is_scrolling") and bottom > 0.0 and bar.value == 0.0, "긴 설명은 맨 위에서 시작함: %s" % bottom)
+	var keys: Array[InputEvent] = []
+	for code: Key in [KEY_PAGEDOWN, KEY_PAGEUP]:
+		var key: InputEventKey = InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		keys.append(key)
+	for direction: float in [1.0, -1.0]:
+		var stick: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		stick.axis = JOY_AXIS_RIGHT_Y
+		stick.axis_value = direction
+		keys.append(stick)
+	for index: int in range(keys.size()):
+		var event: InputEvent = keys[index]
+		var goal: float = bottom if index % 2 == 0 else 0.0
+		if event is InputEventKey:
+			event.pressed = true
+		Input.parse_input_event(event)
+		var deadline: int = Time.get_ticks_msec() + 5000
+		while bar.value != goal and Time.get_ticks_msec() < deadline:
+			await process_frame
+		_check(bar.value == goal, "%s: 설명 끝까지 움직임 %s / %s" % [event.as_text(), bar.value, goal])
+		_check(target.has_focus() and tooltip.visible, "스크롤해도 포커스와 설명이 그대로임")
+		var release: InputEvent = event.duplicate()
+		if release is InputEventKey:
+			release.pressed = false
+		else:
+			release.axis_value = 0.0
+		Input.parse_input_event(release)
+		await process_frame
+		await process_frame
+	HoverTooltip.expanded = false
+	for node: Node in [target, tooltip, mage]:
+		node.free()
+	TranslationServer.set_locale(locale_before)
 
 
 func _press_key(key: Key) -> void:
