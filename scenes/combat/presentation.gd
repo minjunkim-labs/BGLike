@@ -67,6 +67,8 @@ class HostCallbacks extends RefCounted:
 	var follow_turn_tile: Callable
 	## 턴 이동이 남은 만큼 화면 속 맵이 옮겨 갈 거리(논리 화면 px, #1119).
 	var camera_shift: Callable
+	## 화면 끝 초상이 차지하는 자리. 턴 이동이 남은 거리를 받는다(#1119).
+	var edge_mark_rects: Callable
 	var on_victory_downed: Callable
 
 
@@ -568,6 +570,12 @@ func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2])
 		for panel: Rect2 in obstacles:
 			for part: int in range(1, SHIFT_PARTS + 1):
 				blocked.append(Rect2(panel.position - shift * part / SHIFT_PARTS, panel.size))
+	# 화면 끝 초상은 화면이 옮겨 가면 자리가 바뀐다. 지금 자리와 도착한 자리를 피한다.
+	if _callbacks.edge_mark_rects.is_valid():
+		blocked.append_array(_callbacks.edge_mark_rects.call(Vector2.ZERO))
+		if shift != Vector2.ZERO:
+			for mark: Rect2 in _callbacks.edge_mark_rects.call(shift):
+				blocked.append(Rect2(mark.position - shift, mark.size))
 	# 다른 유닛에 새 상태가 걸리면 아이콘이 생길 자리는 근처에 빈 자리가 있을 때만 비워 둔다.
 	var reserved: Array[Rect2] = []
 	# 같은 대상의 팝업은 이전 팝업 위에 순서대로 쌓는다(#260).
