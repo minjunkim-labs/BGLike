@@ -87,7 +87,7 @@ func _run() -> void:
 	await _test_ability_panel_tooltips()
 	await _test_action_tooltip_lazy()
 	await _test_cost_slot_and_face()
-	_test_spell_slot_tooltip()
+	await _test_spell_slot_tooltip()
 	_test_passive_slot_and_number_colors()
 	await _test_resources()
 	_test_archer_and_enemy()
@@ -995,7 +995,7 @@ func _cost_text(marks: Control) -> String:
 	return text
 
 
-## #910: 고정 28×28 스킬 칸은 복합 비용만 오른쪽 아래에 표시하고, 단축키 1~9(8px·1px 외곽선)와 석재 슬롯 면을 쓴다.
+## 고정 28×28 스킬 칸(#910)은 이름표의 자원 말고 더 쓰는 비용만 오른쪽 아래에 표시하고, 단축키와 남은 횟수는 도트 숫자다.
 func _test_cost_slot_and_face() -> void:
 	var buttons: Dictionary = hud.get("_actions")
 	var badges: Dictionary = hud.get("_badges")
@@ -1008,32 +1008,32 @@ func _test_cost_slot_and_face() -> void:
 		var marks: Control = costs[action]
 		var slot: Rect2 = button.get_global_rect()
 		var expected: Array[int] = CombatActionRules.cost_marks(action)
-		_check(marks.get_child_count() == expected.size(), "비용 기호는 자원마다 하나: " + action)
+		expected.erase(CombatActionRules.resource_of(action))
+		_check(marks.get_child_count() == expected.size() and marks.visible == not expected.is_empty(),
+			"칸 안 비용 기호는 이름표의 자원 말고 더 쓰는 자원만: " + action)
 		for index: int in range(mini(marks.get_child_count(), expected.size())):
 			_check((marks.get_child(index) as Label).get_theme_color("font_color") == CombatTurnHud.RESOURCE_COLORS[expected[index]],
 				"비용 기호 %d는 제 자원 색: %s" % [index, action])
-		if expected.size() > 1:
+		if marks.visible:
 			var box: Rect2 = marks.get_global_rect()
-			_check(marks.visible and box.end.x <= slot.end.x and box.end.y <= slot.end.y,
-				"복합 비용 기호는 칸 오른쪽 아래에 표시: %s box=%s slot=%s" % [action, box, slot])
-		else:
-			_check(not marks.visible, "단일 비용은 위쪽 그룹 띠·기호가 대신하고 칸 안 기호는 숨김: " + action)
+			_check(box.end.x <= slot.end.x and box.end.y <= slot.end.y,
+				"더 쓰는 비용 기호는 칸 오른쪽 아래에 표시: %s box=%s slot=%s" % [action, box, slot])
 		var badge: Label = badges[action]
 		if badge.visible and marks.visible:
 			_check(not badge.get_global_rect().intersects(marks.get_global_rect()),
 				"횟수 배지와 복합 비용 기호는 겹치지 않음: " + action)
-	var cross: Control = costs["cross_slash"]
-	_check(cross.get_child_count() == 2
-		and not (cross.get_child(0) as Control).get_global_rect().intersects((cross.get_child(1) as Control).get_global_rect())
-		and (cross.get_child(0) as Label).get_theme_color("font_color") != (cross.get_child(1) as Label).get_theme_color("font_color"),
-		"십자 베기의 ●▲는 서로 다른 색의 따로 선 기호")
-	# 단축키 1~9 배지는 8px 글자 + 1px #090B0E 외곽선, 반응 칸에는 배지 없음.
+	_check(_cost_text(costs["cross_slash"]) == "▲", "십자 베기는 「행동」 이름표 아래에서 보조 행동 ▲만 더 표시")
+	# 단축키와 남은 횟수는 같은 도트 숫자 글꼴이지만 색과 모양(× 표시)이 다르다. 반응 칸에는 단축키가 없다.
 	var attack_hotkey: Label = hotkeys["attack"] as Label
-	_check(attack_hotkey.visible and attack_hotkey.text == "1"
-		and attack_hotkey.get_theme_font_size("font_size") == 8
-		and attack_hotkey.get_theme_constant("outline_size") == 1
-		and attack_hotkey.get_theme_color("font_outline_color") == Color("090b0e"),
-		"단축키 배지는 8px + 1px #090B0E 외곽선")
+	var cry_badge: Label = badges["battle_cry"] as Label
+	_check(attack_hotkey.visible and attack_hotkey.text == "1" and cry_badge.visible and cry_badge.text == "×1",
+		"단축키는 숫자만, 남은 횟수는 ×와 숫자: %s / %s" % [attack_hotkey.text, cry_badge.text])
+	_check(attack_hotkey.get_theme_font("font") == CombatTurnHud.SLOT_DIGITS and cry_badge.get_theme_font("font") == CombatTurnHud.SLOT_DIGITS
+		and attack_hotkey.get_theme_color("font_color") != cry_badge.get_theme_color("font_color"),
+		"단축키와 남은 횟수는 색이 다른 도트 숫자")
+	_check((buttons["battle_cry"] as Button).get_global_rect().encloses(cry_badge.get_global_rect())
+		and not cry_badge.get_global_rect().intersects((hotkeys["battle_cry"] as Label).get_global_rect()),
+		"남은 횟수는 칸 안에 있고 단축키와 겹치지 않음")
 	_check(not (hotkeys["opportunity"] as Label).visible and not (hotkeys["counter"] as Label).visible,
 		"반응 칸에는 숫자 단축키 배지 없음")
 	var active_face: Color = Color("1f2530")
@@ -1318,6 +1318,24 @@ func _test_passive_icons(passives: Dictionary) -> void:
 				"#910 패시브 칸 크기 28×28 고정: %s %s" % [passive, button.size])
 
 
+## 이름표는 보이는 자원 그룹마다 하나이고, 제 그룹 위에 서며, 독 밖으로 나가거나 서로 겹치지 않는다.
+func _check_dock_tabs(label: String, dock_rect: Rect2) -> void:
+	var header: CombatTurnHud.DockGroupHeader = hud.get("_dock_header")
+	var rects: Dictionary[int, Rect2] = header.tab_rects()
+	var boxes: Array = hud.get("_containers")
+	var end: float = 0.0
+	for index: int in rects:
+		var rect: Rect2 = rects[index]
+		_check(rect.position.x >= end and rect.end.x <= dock_rect.size.x, "%s: 이름표 %d는 독 안에서 겹치지 않음 %s" % [label, index, rect])
+		end = rect.end.x
+		if index >= 0:
+			var box: Rect2 = (boxes[index] as Control).get_global_rect()
+			_check(rect.position.x + header.global_position.x < box.end.x and rect.end.x + header.global_position.x > box.position.x,
+				"%s: 이름표 %d는 제 그룹 위에 있음" % [label, index])
+	for index: int in range(boxes.size()):
+		_check(rects.has(index) == (boxes[index] as Control).visible, "%s: 보이는 그룹만 이름표를 가짐 %d" % [label, index])
+
+
 func _test_spell_slot_tooltip() -> void:
 	var actor: CombatUnit = units[0]
 	var original_kind := actor.kind
@@ -1329,6 +1347,13 @@ func _test_spell_slot_tooltip() -> void:
 	_check(hud.spell_slot_label.visible and "마법 슬롯 2/3" in tip
 		and "개미지옥" in tip and "갈라진 대지" in tip and "바위 썰매" in tip,
 		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 세 스킬 표시: " + tip)
+	var badges: Dictionary = hud.get("_badges")
+	var costs: Dictionary = hud.get("_costs")
+	_check(not (badges["antlion"] as Label).visible and _cost_text(costs["antlion"]) == "★",
+		"마법 슬롯 스킬은 ★만 표시하고 별과 같은 남은 횟수는 되풀이하지 않음")
+	await process_frame
+	await process_frame
+	_check_dock_tabs("마법사", (hud.get_node("Skills") as Control).get_global_rect())
 	actor.kind = original_kind
 	actor.spell_slots = original_slots
 	hud.refresh_actions(actions, "attack", actor)
@@ -1530,14 +1555,13 @@ func _test_warrior() -> void:
 		and (titles[2] as Label).text == "반응 ◆", "컨테이너 제목이 자원 표시")
 	_check(not (badges["attack"] as Label).visible and not (badges["shove"] as Label).visible,
 		"횟수 제한이 없는 동작은 배지 숨김")
-	_check((badges["battle_cry"] as Label).text == "1" and _cost_text(costs["battle_cry"]) == "●",
-		"비용 기호와 횟수 숫자 분리")
-	_check(_cost_text(costs["cross_slash"]) == "●▲" and _cost_text(costs["steel_charge"]) == "▲"
-		and not (badges["opportunity"] as Label).visible and _cost_text(costs["opportunity"]) == "◆",
-		"복합 비용은 함께 쓰는 턴 자원 기호를 잇고 이동력은 기호 없음")
-	_check((badges["steel_charge"] as Label).text == "1" and (badges["potion"] as Label).text == "0"
-		and _cost_text(costs["holy_veil"]) == "▲" and _cost_text(costs["potion"]) == "▲",
-		"호버에서 제거한 스킬 횟수·물약 개수와 비용은 배지·마크에 유지")
+	_check((badges["battle_cry"] as Label).text == "×1" and _cost_text(costs["battle_cry"]).is_empty(),
+		"이름표의 자원만 쓰는 스킬은 칸 안에 횟수만")
+	_check(_cost_text(costs["cross_slash"]) == "▲" and _cost_text(costs["steel_charge"]).is_empty()
+		and not (badges["opportunity"] as Label).visible and _cost_text(costs["opportunity"]).is_empty(),
+		"함께 쓰는 다른 턴 자원만 기호로 잇고 이동력은 기호 없음")
+	_check((badges["steel_charge"] as Label).text == "×1" and (badges["potion"] as Label).text == "×0",
+		"호버에서 제거한 스킬 횟수·물약 개수는 배지에 유지")
 	var badge: Label = badges["battle_cry"] as Label
 	var cost: Control = costs["battle_cry"] as Control
 	_check(badge.size.y <= 15 and not badge.get_global_rect().intersects(cost.get_global_rect()),
@@ -1562,7 +1586,12 @@ func _test_resources() -> void:
 		"소비 자원은 빈 기호")
 	_check(not (buttons["holy_veil"] as Button).disabled and (buttons["cross_slash"] as Button).disabled
 		and (buttons["battle_cry"] as Button).disabled, "행동을 쓰면 행동 스킬만 비활성화하고 보조 행동 장막은 활성화")
-	_check(not (buttons["opportunity"] as Button).disabled, "자기 턴 반응 항목은 자원·횟수0도 켜진 표시")
+	_check((buttons["opportunity"] as Button).disabled and (buttons["counter"] as Button).disabled, "반응을 쓰면 반응 칸도 꺼진 표시")
+	units[0].reaction_left = 1
+	battle.call("_update_turn_ui")
+	_check(not (buttons["opportunity"] as Button).disabled, "반응이 남으면 자기 턴에도 켜진 표시")
+	units[0].reaction_left = 0
+	battle.call("_update_turn_ui")
 	(buttons["holy_veil"] as Button).pressed.emit()
 	_check(units[0].bonus_action_left == 1 and units[0].shield_points == 0, "자기 대상 첫 클릭은 미리보기")
 	actions.dice = ScriptedDice.new([7], [12])
@@ -1807,7 +1836,7 @@ func _test_archer_moving_shot_input() -> void:
 	battle.call("_update_turn_ui")
 	var badges: Dictionary = hud.get("_badges")
 	_check(potion_button.is_visible_in_tree() and bottle_button.is_visible_in_tree()
-		and (badges["potion"] as Label).text == "1" and (badges["oil_bottle"] as Label).text == "2",
+		and (badges["potion"] as Label).text == "×1" and (badges["oil_bottle"] as Label).text == "×2",
 		"가진 종류마다 버튼과 남은 개수 배지")
 	_check(potion_button.get_index() < bottle_button.get_index() and bottle_button.get_index() < (buttons["oil_throw"] as Button).get_index(),
 		"버튼 순서는 회복 물약, 기름병, 기름병 던지기")
@@ -2480,7 +2509,10 @@ func _test_skill_panel_fixed() -> void:
 			var end_rect: Rect2 = hud.end_button.get_global_rect()
 			_check(is_equal_approx(body_rect.size.y, float(CombatTurnHud.DOCK_BODY_HEIGHT))
 				and is_equal_approx(dock_rect.size.y, float(CombatTurnHud.DOCK_TOTAL_HEIGHT)),
-				"%s %s: 독 본체 높이 32px·전체 높이 41px (%s / %s)" % [size, who.get_display_name(), body_rect, dock_rect])
+				"%s %s: 독 본체 높이 32px·전체 높이 49px (%s / %s)" % [size, who.get_display_name(), body_rect, dock_rect])
+			_check(skills.mouse_filter == Control.MOUSE_FILTER_IGNORE and hud.action_bar.mouse_filter == Control.MOUSE_FILTER_IGNORE
+				and dock_body.mouse_filter == Control.MOUSE_FILTER_STOP, "이름표 사이의 빈 자리는 전장 클릭을 막지 않고 독 본체는 막음")
+			_check_dock_tabs("%s %s" % [size, who.get_display_name()], dock_rect)
 			_check(end_rect.position.x - dock_rect.end.x >= float(CombatTurnHud.DOCK_SAFETY_GAP),
 				"%s %s: 독 오른쪽 끝과 턴 종료 간격 12px 이상 (%.1f)" % [size, who.get_display_name(), end_rect.position.x - dock_rect.end.x])
 			_check(hud.get_global_rect().encloses(dock_rect)
@@ -2641,7 +2673,7 @@ func _test_guidance() -> void:
 	for title: Label in hud.get("_titles"):
 		_check(title.tooltip_text.is_empty(), "자원 제목에 호버 설명 없음: " + title.text)
 	_check((hud.get("_dock_header") as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
-		"스킬 독 상단 그룹 띠·기호 헤더는 포인터 입력을 가로막지 않음")
+		"스킬 독 위 이름표는 포인터 입력을 가로막지 않음")
 	units[0].action_capacity = 3
 	units[0].bonus_action_capacity = 2
 	units[0].reaction_capacity = 2
@@ -4859,13 +4891,15 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 		camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
 		await process_frame
 		await process_frame
-		var panels: Array = ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "Skills", "CombatLog", "EndTurn"].map(
-			func(path: String) -> Control: return stage_hud.get_node(path) as Control)
-		panels = panels.filter(func(panel: Control) -> bool: return panel.is_visible_in_tree())
+		var panels: Array[Rect2] = stage_hud.dock_rects()
+		for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "EndTurn"]:
+			var panel: Control = stage_hud.get_node(path) as Control
+			if panel.is_visible_in_tree():
+				panels.append(panel.get_global_rect())
 		var hidden: Array[CombatUnit] = stage_units.filter(func(unit: CombatUnit) -> bool:
 			var foot: Vector2 = _unit_screen_point(unit)
 			return (not root.get_visible_rect().has_point(foot)
-				or panels.any(func(panel: Control) -> bool: return panel.get_global_rect().has_point(foot))))
+				or panels.any(func(panel: Rect2) -> bool: return panel.has_point(foot))))
 		_check(stats_expanded or acting not in hidden, "%s: 행동 유닛 %s %s이 HUD 밖에 보임" % [label, acting.get_display_name(), acting.cell])
 		total += hidden.filter(func(unit: CombatUnit) -> bool: return unit.is_ally != acting.is_ally).size()
 		var marked: int = 0
@@ -4875,7 +4909,7 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 			"%s: %s 차례에 가려진 적을 가장자리 표시가 모두 셈: %d" % [label, acting.cell, marked])
 		_check(edge_marks.marks.all(func(mark: Dictionary) -> bool:
 			var box: Rect2 = Rect2(mark["at"], Vector2.ZERO).grow(CombatEdgeMarks.BOX / 2.0)
-			return not panels.any(func(panel: Control) -> bool: return panel.get_global_rect().intersects(box))),
+			return not panels.any(func(panel: Rect2) -> bool: return panel.intersects(box))),
 			"%s: %s 차례의 가장자리 표시가 HUD와 겹치지 않음: %s" % [label, acting.cell, str(edge_marks.marks)])
 	camera.set_process(true)
 	stage_hud.set_stats_expanded(false)
@@ -6594,7 +6628,7 @@ func _test_skills_panel_clear_of_units() -> void:
 			hidden += await _hidden_rivals(stage_battle, "%s 스테이지 %d" % [size, stage_index])
 			await _hidden_rivals(stage_battle, "%s 스테이지 %d, 능력치 펼침" % [size, stage_index], true)
 		# 9개 전투의 모든 차례에서 상대편은 모두 136번 센다. 남는 수는 적이 맵 아래 끝에 선 아군 차례다.
-		_check(hidden <= (9 if size.x * 9 == size.y * 16 else 2), "%s: 처음 배치에서 가려진 상대편 수: %d" % [size, hidden])
+		_check(hidden <= (13 if size.x * 9 == size.y * 16 else 2), "%s: 처음 배치에서 가려진 상대편 수: %d" % [size, hidden])
 	root.content_scale_stretch = saved_stretch
 	root.size = Vector2i(1280, 720)
 	(stage_battle.get("sounds") as CombatSounds).stop_all()

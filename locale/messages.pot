@@ -2984,6 +2984,10 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "마법"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "%d막 %s-%s-%s"
 msgstr ""
 

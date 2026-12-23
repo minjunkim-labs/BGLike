@@ -3251,6 +3251,10 @@ msgstr ""
 "It ends as soon as you're no longer adjacent."
 
 #: scenes/combat/turn_hud.gd
+msgid "마법"
+msgstr "Spells"
+
+#: scenes/combat/turn_hud.gd
 msgid "%d막 %s-%s-%s"
 msgstr "Act %d %s-%s-%s"
 

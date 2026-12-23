@@ -7,6 +7,7 @@ Standard library only (zlib, struct, binascii), so the same command writes the s
 without Pillow. Colors are baked directly into the PNGs so outer outline, stone border,
 top-left bevel, bottom-right shadow, and gold corner rivets keep distinct hues at runtime.
 Frames are 16x16; the HP bar pieces are 8x5 because the bar is 5 logical px tall.
+The slot digits are one 66x8 strip used as an image font.
 Settings are recorded in ui_frame_generation.json next to this script.
 """
 
@@ -135,6 +136,39 @@ def bar_pixels(rows_of_shades, clear_ends=False):
              for x in range(width)] for shade in rows_of_shades]
 
 
+# Slot digits: 4x6 glyphs in 6x8 cells. The outline is part of the picture, so tinting the text keeps it dark.
+DIGIT_ROWS = {
+    "0": (".##.", "#..#", "#..#", "#..#", "#..#", ".##."),
+    "1": (".#..", "##..", ".#..", ".#..", ".#..", "###."),
+    "2": ("###.", "...#", ".##.", "#...", "#...", "####"),
+    "3": ("###.", "...#", ".##.", "...#", "...#", "###."),
+    "4": ("#..#", "#..#", "####", "...#", "...#", "...#"),
+    "5": ("####", "#...", "###.", "...#", "...#", "###."),
+    "6": (".##.", "#...", "###.", "#..#", "#..#", ".##."),
+    "7": ("####", "...#", "..#.", "..#.", ".#..", ".#.."),
+    "8": (".##.", "#..#", ".##.", "#..#", "#..#", ".##."),
+    "9": (".##.", "#..#", ".###", "...#", "...#", ".##."),
+    "×": ("....", "....", "#.#.", ".#..", "#.#.", "...."),
+}
+DIGIT_CELL = (6, 8)
+DIGIT_INK = rgb("#FFFFFF")
+
+
+def digit_pixels():
+    """One row of outlined white glyphs, imported as an image font (`font_data_image`)."""
+    width, height = DIGIT_CELL
+    rows = [[CLEAR] * (width * len(DIGIT_ROWS)) for _ in range(height)]
+    for index, glyph in enumerate(DIGIT_ROWS.values()):
+        ink = {(y + 1, x + 1) for y, line in enumerate(glyph) for x, mark in enumerate(line) if mark == "#"}
+        for y in range(height):
+            for x in range(width):
+                if (y, x) in ink:
+                    rows[y][index * width + x] = DIGIT_INK
+                elif any((y + dy, x + dx) in ink for dy in (-1, 0, 1) for dx in (-1, 0, 1)):
+                    rows[y][index * width + x] = OUTLINE
+    return rows
+
+
 def portrait_specs():
     """Turn order cells: the face tells the team or a finished turn, the ring tells the turn state."""
     specs = {}
@@ -176,6 +210,7 @@ FRAME_SPECS = {
     "bar_trough": lambda: bar_pixels(TROUGH),
     "bar_fill": lambda: bar_pixels(HEAL, clear_ends=True),
     "bar_fill_low": lambda: bar_pixels(LOW, clear_ends=True),
+    "slot_digits": digit_pixels,
 }
 FRAMES = tuple(FRAME_SPECS.keys())
 

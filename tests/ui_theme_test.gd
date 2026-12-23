@@ -474,7 +474,10 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 	_collect_text(screen, texts)
 	for control: Control in texts:
 		var font: Font = control.get_theme_font("normal_font" if control is RichTextLabel else "font")
-		_check(font != null and font.resource_path == FONT_PATH,
+		# 스킬 칸의 단축키와 남은 횟수만 도트 숫자 그림을 글꼴로 쓴다.
+		var digits: bool = font == CombatTurnHud.SLOT_DIGITS and screen.has_node("Skills") \
+			and screen.get_node("Skills").is_ancestor_of(control)
+		_check(font != null and (digits or font.resource_path == FONT_PATH),
 			"%s: Galmuri11 글꼴: %s (%s)" % [screen_name, _node_path(screen, control), _snippet(control)])
 		var size: int = control.get_theme_font_size("normal_font_size" if control is RichTextLabel else "font_size")
 		var exempt: bool = control.name == "StartBattle" or control.name == "Outcome" \

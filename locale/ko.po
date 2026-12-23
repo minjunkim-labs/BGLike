@@ -3239,6 +3239,10 @@ msgstr ""
 "인접에서 벗어나면 바로 사라집니다."
 
 #: scenes/combat/turn_hud.gd
+msgid "마법"
+msgstr "마법"
+
+#: scenes/combat/turn_hud.gd
 msgid "%d막 %s-%s-%s"
 msgstr "%d막 %s-%s-%s"
 

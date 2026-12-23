@@ -1,0 +1,25 @@
+[remap]
+
+importer="font_data_image"
+type="FontFile"
+uid="uid://dqfogn6nhiony"
+path="res://.godot/imported/slot_digits.png-8ccbbf9f139669e062f62ca03581a18a.fontdata"
+
+[deps]
+
+source_file="res://scenes/ui/art/frames/slot_digits.png"
+dest_files=["res://.godot/imported/slot_digits.png-8ccbbf9f139669e062f62ca03581a18a.fontdata"]
+
+[params]
+
+character_ranges=PackedStringArray("0x30-0x39 -1", "0xD7-0xD7 -2")
+kerning_pairs=PackedStringArray()
+columns=11
+rows=1
+image_margin=Rect2i(0, 0, 0, 0)
+character_margin=Rect2i(0, 0, 0, 0)
+ascent=7
+descent=1
+fallbacks=[]
+compress=true
+scaling_mode=2

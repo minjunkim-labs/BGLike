@@ -64,25 +64,31 @@ class AbilitySlot extends HBoxContainer:
 			draw_rect(Rect2(Vector2.ZERO, size), FOCUS_COLOR, false, 1.0)
 
 
-## 하단 1줄 스킬 독 위쪽 경계 밖(+9px)에 자원 그룹별 2px 띠 패턴과 7px 도형 기호를 그린다(#910).
-## 행동: 초록(#4ADE80) ● + 실선, 보조 행동: 호박(#F59E0B) ▲ + 점선, 반응: 보라(#A78BFA) ◆ + 짧은 점선.
+## 스킬 독 위에 그룹마다 자원 기호와 이름을 적은 이름표를 세운다. 색을 몰라도 무엇을 쓰는 칸인지 읽힌다.
+## 행동: 초록(#4ADE80) ●, 보조 행동: 호박(#F59E0B) ▲, 반응: 보라(#A78BFA) ◆, 마법 슬롯: 하늘(#67E8F9).
 class DockGroupHeader extends Control:
-	## 자원별 [남음, 씀] 7×6 도트 기호. 글자 하나가 1 논리 px이고 아래 띠와 1px 떨어진다(#980).
+	## 스킬 설명 창이 쓰는 자원별 7×6 도트 기호. 글자 하나가 1 논리 px이다(#980).
 	const SYMBOLS: Array[Array] = [
-		[
-			[".####..", "######.", "######.", "######.", "######.", ".####.."],
-			[".####..", "#....#.", "#....#.", "#....#.", "#....#.", ".####.."],
-		],
-		[
-			["...#...", "..###..", "..###..", ".#####.", ".#####.", "#######"],
-			["...#...", "..#.#..", "..#.#..", ".#...#.", ".#...#.", "#######"],
-		],
-		[
-			["...#...", "..###..", ".#####.", ".#####.", "..###..", "...#..."],
-			["...#...", "..#.#..", ".#...#.", ".#...#.", "..#.#..", "...#..."],
-		],
+		[".####..", "######.", "######.", "######.", "######.", ".####.."],
+		["...#...", "..###..", "..###..", ".#####.", ".#####.", "#######"],
+		["...#...", "..###..", ".#####.", ".#####.", "..###..", "...#..."],
 	]
+	## 이름표의 9×9 도트 기호. 남은 것은 채우고 쓴 것은 테두리만 그린다.
+	const TAB_SYMBOLS: Array[Array] = [
+		["...###...", ".#######.", ".#######.", "#########", "#########", "#########", ".#######.", ".#######.", "...###..."],
+		["....#....", "....#....", "...###...", "...###...", "..#####..", "..#####..", ".#######.", ".#######.", "#########"],
+		["....#....", "...###...", "..#####..", ".#######.", "#########", ".#######.", "..#####..", "...###...", "....#...."],
+	]
+	const SYMBOL_SIZE: int = 9
+	const SYMBOL_STEP: int = 12
+	## Galmuri11은 12px 격자 글꼴이라 12에서 획 굵기가 고르다.
+	const TAB_FONT_SIZE: int = 12
+	const TAB_PAD: int = 4
+	const TAB_FACE: Color = Color("161a22")
+	const SPENT_EDGE: Color = Color("3a4354")
+	const SPENT_COLOR: Color = Color("6e7787")
 	var group_boxes: Array[HBoxContainer] = []
+	var spell_slots: Label
 	var remaining: Array[int] = [1, 1, 1]
 	var capacities: Array[int] = [1, 1, 1]
 	var ally_turn: bool = true
@@ -92,43 +98,65 @@ class DockGroupHeader extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(0.0, float(DOCK_HEADER_HEIGHT))
 
-	func _draw() -> void:
-		for index: int in range(mini(group_boxes.size(), 3)):
+	## 기호 count개와 이름을 담는 이름표 폭.
+	func tab_width(text: String, count: int) -> float:
+		var font: Font = get_theme_font("font", "Label")
+		return ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TAB_FONT_SIZE).x) + float(count * SYMBOL_STEP + TAB_PAD * 2)
+
+	## 지금 보이는 이름표의 자리. 칸보다 넓은 마지막 이름표는 독 오른쪽 끝에 맞추고, 앞 이름표와는 겹치지 않는다.
+	func tab_rects() -> Dictionary[int, Rect2]:
+		var rects: Dictionary[int, Rect2] = {}
+		var end: float = 0.0
+		if spell_slots != null and spell_slots.visible:
+			var spell_rect: Rect2 = Rect2(_left_of(spell_slots) - 1.0, 0.0, tab_width(tr("마법"), 0), size.y + 1.0)
+			rects[-1] = spell_rect
+			end = spell_rect.end.x
+		var names: Array[String] = [tr("행동"), tr("보조 행동"), tr("반응")]
+		for index: int in range(group_boxes.size()):
 			var box: HBoxContainer = group_boxes[index]
 			if not box.visible or box.size.x <= 0.0:
 				continue
-			var x0: float = box.global_position.x - global_position.x
-			var w: float = box.size.x
-			var base_color: Color = RESOURCE_COLORS[index]
-			var active_group: bool = ally_turn and remaining[index] > 0
-			var stripe_color: Color = base_color if active_group else base_color.darkened(0.55)
-			if not ally_turn:
-				stripe_color = Color("5a6270")
-			var stripe_y: float = 7.0
-			if index == 0:
-				draw_rect(Rect2(x0, stripe_y, w, 2.0), stripe_color)
-			elif index == 1:
-				var cx: float = x0
-				while cx < x0 + w:
-					var seg: float = minf(6.0, x0 + w - cx)
-					draw_rect(Rect2(cx, stripe_y, seg, 2.0), stripe_color)
-					cx += 9.0
-			else:
-				var cx: float = x0
-				while cx < x0 + w:
-					var seg: float = minf(2.0, x0 + w - cx)
-					draw_rect(Rect2(cx, stripe_y, seg, 2.0), stripe_color)
-					cx += 4.0
-			var cap: int = maxi(capacities[index], 1)
-			var rem: int = clampi(remaining[index], 0, cap)
-			var sx: float = floorf(x0 + (w - float(cap * 8 - 1)) * 0.5)
-			var sym_color: Color = base_color if ally_turn else Color("888888")
-			for pip: int in range(cap):
-				var rows: Array = SYMBOLS[index][0 if pip < rem else 1]
-				for y: int in range(rows.size()):
-					for x: int in range(7):
-						if rows[y][x] == "#":
-							draw_rect(Rect2(sx + float(pip * 8 + x), float(y), 1.0, 1.0), sym_color)
+			var width: float = tab_width(names[index], maxi(capacities[index], 1))
+			var x: float = maxf(minf(_left_of(box) - 1.0, size.x - width), end)
+			rects[index] = Rect2(x, 0.0, width, size.y + 1.0)
+			end = x + width
+		return rects
+
+	func _left_of(control: Control) -> float:
+		return control.global_position.x - global_position.x
+
+	func _draw() -> void:
+		var names: Array[String] = [tr("행동"), tr("보조 행동"), tr("반응")]
+		var rects: Dictionary[int, Rect2] = tab_rects()
+		for index: int in rects:
+			var rect: Rect2 = rects[index]
+			if index < 0:
+				_draw_tab(rect, tr("마법"), 0, SPELL_SLOT_COLOR if ally_turn else SPENT_COLOR, TEXT_PRIMARY)
+				continue
+			var capacity: int = maxi(capacities[index], 1)
+			var left: int = clampi(remaining[index], 0, capacity)
+			var color: Color = RESOURCE_COLORS[index] if ally_turn and left > 0 else SPENT_COLOR
+			_draw_tab(rect, names[index], capacity, color if left > 0 else SPENT_EDGE, TEXT_PRIMARY if left > 0 else SPENT_COLOR)
+			for pip: int in range(capacity):
+				_draw_symbol(TAB_SYMBOLS[index], rect.position + Vector2(TAB_PAD + pip * SYMBOL_STEP, 6.0), color, pip < left)
+
+	## 어두운 판과 위 2px 색 띠. 아래 테두리는 독 본체의 테두리와 겹친다.
+	func _draw_tab(rect: Rect2, text: String, symbols: int, edge: Color, text_color: Color) -> void:
+		draw_rect(rect, COST_OUTLINE_COLOR)
+		draw_rect(rect.grow_individual(-1.0, -1.0, -1.0, 0.0), TAB_FACE)
+		draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(rect.size.x - 2.0, 2.0)), edge)
+		draw_string(get_theme_font("font", "Label"), rect.position + Vector2(TAB_PAD + symbols * SYMBOL_STEP, 15.0), text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, TAB_FONT_SIZE, text_color)
+
+	func _draw_symbol(rows: Array, at: Vector2, color: Color, filled: bool) -> void:
+		for y: int in range(SYMBOL_SIZE):
+			for x: int in range(SYMBOL_SIZE):
+				if rows[y][x] == "#" and (filled or _is_edge(rows, x, y)):
+					draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), color)
+
+	func _is_edge(rows: Array, x: int, y: int) -> bool:
+		return (x == 0 or y == 0 or x == SYMBOL_SIZE - 1 or y == SYMBOL_SIZE - 1
+			or rows[y][x - 1] != "#" or rows[y][x + 1] != "#" or rows[y - 1][x] != "#" or rows[y + 1][x] != "#")
 
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
@@ -145,9 +173,12 @@ const COST_OUTLINE_COLOR: Color = Color("090b0e")
 const SPELL_SLOT_SYMBOL: String = "★"
 const SPELL_SLOT_EMPTY_SYMBOL: String = "☆"
 const SPELL_SLOT_COLOR: Color = Color("67e8f9")
-const HOTKEY_OUTLINE_COLOR: Color = Color("090b0e")
+## 스킬 칸 단축키와 남은 횟수의 도트 숫자. 외곽선이 그림에 들어 있다(`draw_ui_frames.py`).
+const SLOT_DIGITS: Font = preload("res://scenes/ui/art/frames/slot_digits.png")
+const SLOT_DIGITS_SIZE: int = 8
+const USES_COLOR: Color = Color("ffe59a")
+const USES_EMPTY_COLOR: Color = Color("be5a64")
 ## 어두운 석재 슬롯·패널 팔레트 토큰(#907·#909).
-const SLOT_BORDER: Color = Color("3a4354")
 const TEXT_PRIMARY: Color = Color("f2e9d8")
 const TEXT_SECONDARY: Color = Color("9aa3b2")
 const TEAM_ENEMY_COLOR: Color = CombatUnit.TEAM_ENEMY_COLOR
@@ -164,8 +195,8 @@ const GROUP_GAP: int = 6
 const DOCK_PAD_X: int = 4
 const DOCK_PAD_Y: int = 2
 const DOCK_BODY_HEIGHT: int = 32
-const DOCK_HEADER_HEIGHT: int = 9
-const DOCK_TOTAL_HEIGHT: int = 41
+const DOCK_HEADER_HEIGHT: int = 17
+const DOCK_TOTAL_HEIGHT: int = 49
 const DOCK_SAFETY_GAP: int = 12
 const DOCK_MAX_SLOTS: int = 16
 const HOTKEY_MAX: int = 9
@@ -173,8 +204,8 @@ const HOTKEY_MAX: int = 9
 const LOG_MAX_LINES: int = 200
 ## 접힌 기록(지난·이번 라운드)의 가장 낮은 줄 수. 두 라운드가 더 길면 펼친 높이까지 늘어난다.
 const LOG_COLLAPSED_LINES: int = 3
-## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 218)과 겹치지 않는다.
-const LOG_EXPANDED_TOP: float = -140.0
+## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 226)과 겹치지 않는다.
+const LOG_EXPANDED_TOP: float = -134.0
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 200.0
@@ -387,6 +418,17 @@ func panel_rects() -> Array[Rect2]:
 	if preview_label.is_visible_in_tree() and not preview_label.text.is_empty():
 		result.append(preview_label.get_global_rect())
 	return result
+
+
+## 스킬 독이 실제로 가리는 자리. 이름표 사이는 비어 있어 전장이 보이고 눌린다.
+func dock_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if not ($Skills as Control).is_visible_in_tree():
+		return rects
+	rects.append(_dock_body.get_global_rect())
+	for tab: Rect2 in _dock_header.tab_rects().values():
+		rects.append(Rect2(_dock_header.global_position + tab.position, tab.size))
+	return rects
 
 
 func _ready() -> void:
@@ -686,7 +728,7 @@ func _log_round() -> int:
 func _refresh_log_position() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
 	var open: bool = _log_expanded or _log_hovered
-	var bottom: float = -68.0 if stand_button.visible else -51.0
+	var bottom: float = -68.0 if stand_button.visible else -float(DOCK_TOTAL_HEIGHT) - 10.0
 	var max_lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height)
 	# 마우스를 올리면 펼쳐져 접힌 칸은 휠로 스크롤할 수 없으므로, 접힌 칸을 두 라운드의 줄 수에 맞춘다.
 	var lines: float = max_lines if open else clampf(
@@ -800,7 +842,7 @@ func _build_ability_slots() -> void:
 
 
 ## 하단 1줄 스킬 독을 구성한다(#910).
-## 바깥 $Skills는 투명 래퍼로 두고, 위에 9px 그룹 띠·기호(_dock_header)와 아래 32px 독 본체(_dock_body)를 쌓는다.
+## 바깥 $Skills는 투명 래퍼로 두고, 위에 17px 이름표(_dock_header)와 아래 32px 독 본체(_dock_body)를 쌓는다.
 func _build_skill_dock() -> void:
 	var skills: PanelContainer = $Skills as PanelContainer
 	skills.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -811,8 +853,12 @@ func _build_skill_dock() -> void:
 	skills.offset_top = -float(DOCK_TOTAL_HEIGHT) - 6.0
 	skills.grow_horizontal = Control.GROW_DIRECTION_END
 	skills.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# 이름표 사이의 빈 자리는 전장 클릭을 막지 않는다. 독 본체와 버튼은 그대로 입력을 받는다.
+	skills.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	action_bar.add_theme_constant_override("separation", 0)
 	_dock_header = DockGroupHeader.new()
+	_dock_header.spell_slots = spell_slot_label
 	action_bar.add_child(_dock_header)
 	_dock_body = PanelContainer.new()
 	_dock_body.name = "DockBody"
@@ -867,21 +913,18 @@ func _build_skill_dock() -> void:
 			button.set_meta(HoverTooltip.SKILL_META, action)
 			_tooltip.attach(button)
 			_actions[action] = button
-			# 단축키 배지(1~9): 8px 글자에 1px #090B0E 외곽선(#910).
-			var hotkey: Label = Label.new()
+			# 단축키(1~9)는 왼쪽 위의 회색 숫자다. 남은 횟수(오른쪽 위 노란 ×n)와 색과 모양이 다르다.
+			var hotkey: Label = _slot_digits()
 			hotkey.name = "Hotkey"
 			hotkey.set_anchors_preset(Control.PRESET_TOP_LEFT)
 			hotkey.offset_left = 1.0
-			hotkey.offset_top = 0.0
-			hotkey.add_theme_font_size_override("font_size", 8)
-			hotkey.add_theme_color_override("font_color", TEXT_PRIMARY)
-			hotkey.add_theme_color_override("font_outline_color", HOTKEY_OUTLINE_COLOR)
-			hotkey.add_theme_constant_override("outline_size", 1)
+			hotkey.offset_top = 1.0
+			hotkey.add_theme_color_override("font_color", TEXT_SECONDARY)
 			hotkey.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			hotkey.visible = false
 			button.add_child(hotkey)
 			_hotkeys[action] = hotkey
-			# 복합 비용 기호는 칸 오른쪽 아래에 표시한다(단일 비용은 위쪽 그룹 띠·기호가 대신한다).
+			# 이름표의 자원 말고 더 쓰는 자원만 칸 오른쪽 아래에 기호로 표시한다.
 			var cost: HBoxContainer = HBoxContainer.new()
 			cost.add_theme_constant_override("separation", 1)
 			cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -893,6 +936,7 @@ func _build_skill_dock() -> void:
 			cost.offset_top = -1
 			cost.offset_bottom = -1
 			var marks: Array[int] = CombatActionRules.cost_marks(action)
+			marks.erase(index)
 			# 마법 슬롯을 쓰는 스킬은 자원 기호 뒤에 슬롯 기호(-1)를 붙인다.
 			if action in CombatActionRules.SPELL_SLOT_ACTIONS:
 				marks.append(-1)
@@ -907,21 +951,23 @@ func _build_skill_dock() -> void:
 				cost.add_child(symbol)
 			button.add_child(cost)
 			_costs[action] = cost
-			# 남은 횟수·물약 개수 배지는 오른쪽 위다.
-			var badge: Label = Label.new()
+			# 남은 횟수·물약 개수는 오른쪽 위의 ×n이다.
+			var badge: Label = _slot_digits()
 			badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 			badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			badge.offset_right = -1.0
-			badge.offset_top = 0.0
-			badge.custom_minimum_size.x = 10.0
-			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			badge.add_theme_font_size_override("font_size", 8)
-			badge.add_theme_color_override("font_color", Color.WHITE)
-			badge.add_theme_stylebox_override("normal", _badge_style())
-			badge.reset_size()
+			badge.offset_left = -2.0
+			badge.offset_right = -2.0
+			badge.offset_top = 1.0
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(badge)
 			_badges[action] = badge
+
+
+func _slot_digits() -> Label:
+	var label: Label = Label.new()
+	label.add_theme_font_override("font", SLOT_DIGITS)
+	label.add_theme_font_size_override("font_size", SLOT_DIGITS_SIZE)
+	return label
 
 
 ## 독 맨 왼쪽의 패시브 칸(28×28 고정, 숫자 키 1~9에서 제외, #910).
@@ -985,6 +1031,8 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 	var slots: int = CombatActionRules.max_spell_slots(shown)
 	var left: int = clampi(shown.spell_slots, 0, slots)
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
+	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
+	spell_slot_label.custom_minimum_size.x = _dock_header.tab_width(tr("마법"), 0) - float(GROUP_GAP)
 	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
 		left, slots]
 
@@ -1040,23 +1088,24 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 				button.tooltip_text = CombatActionRules.NAMES[action]
 				button.set_meta(&"tooltip_stale_action", action)
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
-			# 반응은 횟수나 자원을 다 써도 자기 턴에는 켜진 표시로 남는다.
-			button.disabled = (not ally_turn or locked) if index == 2 else not active
+			var uses: int = CombatActionRules.uses_left(shown, action)
+			# 반응은 자기 턴에 누를 수 없지만, 적 턴에 쓸 수 있는지는 켜짐과 꺼짐으로 보인다.
+			button.disabled = (not ally_turn or locked or not CombatActionRules.is_ready(shown, action)) if index == 2 else not active
 			var frame: String = "slot_idle" if button.disabled else "slot_gold" if selected == action else "slot"
 			UiFrames.put(button, "normal", UiFrames.box(frame, 2, 1))
 			UiFrames.put(button, "hover", UiFrames.box(frame if button.disabled else frame + "_hover", 2, 1))
 			UiFrames.put(button, "pressed", UiFrames.box(frame if button.disabled else "slot_pressed", 2, 1))
 			UiFrames.put(button, "disabled", UiFrames.box("slot_idle", 2, 1))
 			UiFrames.put(button, "focus", UiFrames.box("focus", 2, 1))
-			var uses: int = CombatActionRules.uses_left(shown, action)
-			_badges[action].visible = uses >= 0
-			_badges[action].text = str(uses)
+			# 마법 슬롯을 쓰는 스킬의 남은 횟수는 「마법」 이름표 아래 별과 같은 값이라 되풀이하지 않는다.
+			_badges[action].visible = uses >= 0 and action not in CombatActionRules.SPELL_SLOT_ACTIONS
+			_badges[action].text = "×%d" % uses
+			_badges[action].add_theme_color_override("font_color", USES_COLOR if uses > 0 else USES_EMPTY_COLOR)
 			_badges[action].reset_size()
 			_costs[action].reset_size()
 			_badges[action].modulate = Color.WHITE if ally_turn else Color("888888")
 			_costs[action].modulate = Color.WHITE if not button.disabled else Color("666666")
-			# 단일 비용은 위쪽 그룹 띠·기호가 보여 주므로 복합 비용만 칸 안에 남긴다(#910).
-			_costs[action].visible = _costs[action].get_child_count() > 1
+			_costs[action].visible = _costs[action].get_child_count() > 0
 		_containers[index].visible = visible_count > 0
 	# 좌우 방향키·D-pad는 스킬 독의 모든 보이는 버튼(10번째 이후 보조·반응 포함)을 옮긴다.
 	for index: int in range(_action_slots.size()):
@@ -1600,16 +1649,3 @@ func _animate_order_rotation(positions: Dictionary[CombatUnit, Vector2], revisio
 		button.position += positions[unit] - button.global_position
 		_order_tween.tween_property(button, "position", destination, 0.25).set_trans(
 			Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-
-
-## 횟수 배지 면. 8px 숫자를 받치는 1px 네모라 이미 도트 격자에 맞아 그림을 쓰지 않는다(#980).
-func _badge_style() -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = HOTKEY_OUTLINE_COLOR
-	style.border_color = SLOT_BORDER
-	style.set_border_width_all(1)
-	style.content_margin_left = 1
-	style.content_margin_right = 1
-	style.content_margin_top = 0
-	style.content_margin_bottom = 0
-	return style
