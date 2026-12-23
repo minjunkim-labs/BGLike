@@ -268,7 +268,7 @@ msgstr ""
 "Every ally up, down, left or right within 1 tile and 1 height makes its own Agility save.\n"
 "On a success, the damage is halved.\n"
 "No one is pushed.\n"
-"It can be used any number of times, on every turn."
+"It has no use limit and can be used every turn."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -3251,7 +3251,7 @@ msgstr "Prepare"
 
 #: scenes/combat/turn_hud.gd
 msgid "%s · R%d · Space 4x"
-msgstr "%s · R%d Space 4x"
+msgstr "%s R%d Space 4x"
 
 #: scenes/combat/turn_hud.gd
 msgid "≡"
@@ -4041,7 +4041,7 @@ msgstr "Bracken Armor"
 
 #: scenes/combat/item_data.json
 msgid "보조 행동으로 반경 2칸 안의 적을 끌어당깁니다. 대상은 힘 내성굴림에 실패하면 전사 곁으로 끌려옵니다. 전투마다 한 번 쓸 수 있습니다."
-msgstr "As a bonus action once per battle, drag in enemies within 2 tiles who fail a Strength save."
+msgstr "As a bonus action once per battle, enemies within 2 tiles are dragged next to you if they fail a Strength save."
 
 #: scenes/combat/item_data.json
 msgid "단궁"

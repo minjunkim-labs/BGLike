@@ -133,12 +133,13 @@ func _ready() -> void:
 	continue_button.custom_minimum_size = Vector2(132, 26)
 	continue_button.pressed.connect(advance)
 	bottom.add_child(continue_button)
-	# 상세는 내용만큼 커지되 화면에 남는 높이까지만 커진다.
+	# 화면이 낮으면 상세의 예약 여백부터 줄인다. 긴 내용은 아래 여백까지 쓰고, 그래도 넘치면 스크롤한다.
 	var fit_detail: Callable = func() -> void:
-		var padding: int = margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom")
 		var others: float = layout.get_combined_minimum_size().y - detail_panel.get_combined_minimum_size().y
+		var room: float = maxf(size.y - margin.get_theme_constant("margin_top") - others, 0.0)
+		var reserved: float = clampf(room - margin.get_theme_constant("margin_bottom"), 0.0, 74.0)
 		var content_height: float = detail.get_combined_minimum_size().y + detail_panel.get_theme_stylebox("panel").get_minimum_size().y
-		detail_panel.custom_minimum_size.y = clampf(size.y - padding - others, 0.0, maxf(content_height, 74.0))
+		detail_panel.custom_minimum_size.y = minf(maxf(content_height, reserved), room)
 	resized.connect(fit_detail)
 	layout.minimum_size_changed.connect(fit_detail)
 	detail.minimum_size_changed.connect(fit_detail)
@@ -432,6 +433,7 @@ func select_cell(kind: String, index: int, slot: int = -1) -> void:
 
 
 func _render_detail() -> void:
+	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
 	for child: Node in detail.get_children():
 		detail.remove_child(child)
 		child.queue_free()

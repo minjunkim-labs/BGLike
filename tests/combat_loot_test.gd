@@ -1380,9 +1380,10 @@ func _check_preparation_layout(preparation: CombatPreparation, context: String =
 func _test_english_preparation_layout() -> void:
 	var locale_before: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
+	var window: Vector2i = root.size
 	var loot: CombatLoot = CombatLoot.new()
 	var party: Array[CombatUnit] = []
-	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]:
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE]:
 		var unit: CombatUnit = CombatUnit.new()
 		unit.kind = kind
 		unit.is_ally = true
@@ -1404,6 +1405,24 @@ func _test_english_preparation_layout() -> void:
 			prep.open_rewards(loot, party, rewards, false, false)
 			prep.select_cell("bag" if from_bag else "reward", 0)
 			await _check_preparation_layout(prep, "영어 %s %s" % ["가방" if from_bag else "보상", entry["id"]])
+			if entry["id"] == "bracken_armor":
+				# 같은 방어구를 찬 채 비교 줄까지 길어진 경우. 넘친 버튼은 포커스하면 보이고, 다른 칸을 고르면 처음부터 보인다.
+				if from_bag:
+					root.size = Vector2i(1280, 720)
+					await process_frame
+					await process_frame
+					var scroll: ScrollContainer = prep.detail.get_parent() as ScrollContainer
+					var discard: Button = prep.find_child("DiscardItem", true, false) as Button
+					discard.grab_focus()
+					await process_frame
+					_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
+						"영어 버리기에 포커스하면 상세 패널이 따라가 다 보임")
+					prep.select_cell("armor", 0)
+					await process_frame
+					_check(scroll.scroll_vertical == 0, "다른 칸을 고르면 상세 패널이 처음부터 보임")
+					root.size = window
+				else:
+					party[0].armor = item
 			prep.free()
 	for unit: CombatUnit in party:
 		unit.free()
@@ -2337,6 +2356,13 @@ func _test_preparation_detail_fits_catalog() -> void:
 			_check(compares.size() == expected,
 				"%s(%s): 비교 문구는 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
 			await _check_preparation_layout(prep)
+			var window: Vector2i = root.size
+			root.size = Vector2i(1280, 720)
+			await process_frame
+			await process_frame
+			_check(prep.detail.size.y <= (prep.detail.get_parent() as Control).size.y,
+				"%s(%s): 한국어 상세 패널은 스크롤 없이 다 보임" % [entry["id"], cell_name])
+			root.size = window
 			if entry["id"] == "honor_recovery" and from_bag:
 				await _check_preparation_focus(prep, "BagItem0")
 			prep.queue_free()
