@@ -430,6 +430,14 @@ func _test_scroll() -> void:
 		Input.parse_input_event(release)
 		await process_frame
 		await process_frame
+	# 적 턴 4배속에서도 같은 시간에 같은 거리만 움직인다. _process의 delta에는 배속이 이미 곱해져 있다.
+	bar.value = 0.0
+	Input.action_press(&"description_down")
+	Engine.time_scale = 4.0
+	tooltip.call("_process", 0.4)
+	Engine.time_scale = 1.0
+	Input.action_release(&"description_down")
+	_check(absf(bar.value - HoverTooltip.SCROLL_SPEED * 0.1) <= 1.0, "4배속에서도 같은 속도: %s" % bar.value)
 	HoverTooltip.expanded = false
 	for node: Node in [target, tooltip, mage]:
 		node.free()

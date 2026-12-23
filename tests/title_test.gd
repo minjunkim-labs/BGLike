@@ -15,7 +15,7 @@ const HELP_TOPICS: Array[String] = ["우클릭", "좌클릭", "숫자 키 1~9", 
 ## 도움말 탭(#557): 탭 제목과 각 섹션이 담는 본문 노드. 본문 문구는 바꾸지 않고 묶기만 한다.
 const HELP_SECTIONS: Array = [
 	["마우스", ["Mouse1", "MouseJump", "Mouse2", "Mouse3", "Mouse4", "Mouse5", "MouseStart", "MouseTooltip", "MouseCamera"]],
-	["키보드·컨트롤러", ["Keys1", "Keys2", "Keys3", "Keys4", "Keys5", "Keys6", "KeysCamera", "KeysThreat"]],
+	["키보드·컨트롤러", ["Keys1", "Keys2", "Keys3", "Keys4", "Keys5", "Keys6", "KeysCamera", "KeysThreat", "KeysDescription"]],
 	["정비", ["MousePreparation", "MousePreparation2"]],
 	["유리 / 불리", ["Advantage1", "Advantage2", "Advantage3"]],
 	["능력치 주사위와 AC", ["Saves1", "Saves2"]],

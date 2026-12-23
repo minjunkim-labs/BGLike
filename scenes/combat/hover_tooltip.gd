@@ -213,7 +213,8 @@ func _process(delta: float) -> void:
 	if visible:
 		_update()
 	if visible and _is_scrolling():
-		_scroll_rest += Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta
+		# 적 턴 가속(Engine.time_scale)과 관계없이 같은 속도로 움직인다.
+		_scroll_rest += Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta / Engine.time_scale
 		_scroll_bar().value += int(_scroll_rest)
 		_scroll_rest -= int(_scroll_rest)
 
