@@ -18,7 +18,7 @@
 | 파일 | 내용 |
 |---|---|
 | `COPYRIGHT.md`, `THIRD_PARTY_NOTICES.md` | 저장소의 권리 고지 |
-| `LICENSE-Galmuri.txt` | 글꼴 Galmuri11의 SIL Open Font License 1.1 전문 |
+| `LICENSE-Galmuri.txt` | 글꼴 Galmuri11과 Galmuri11 Bold의 SIL Open Font License 1.1 전문 |
 | `kenney_license.txt` | Kenney 효과음의 CC0 고지 |
 | `GODOT_LICENSES.txt` | Godot의 MIT 라이선스, 엔진에 든 외부 부품의 저작권과 라이선스 전문 |
 

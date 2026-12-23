@@ -93,7 +93,7 @@ func _tooltip_and_name(warrior: CombatUnit) -> void:
 	await create_timer(0.2).timeout
 	await _hover((hud.get("_actions") as Dictionary)["cross_slash"] as Control)
 	var skill_rect: Rect2 = tooltip.get_global_rect()
-	_check(tooltip.visible and viewport.encloses(skill_rect) and skill_rect.size.x <= HoverTooltip.MAX_WIDTH,
+	_check(tooltip.visible and viewport.encloses(skill_rect) and skill_rect.size.x <= HoverTooltip.CARD_MAX_WIDTH,
 		"스킬 호버 설명이 화면 안·최대 폭 안: %s" % skill_rect)
 	await _capture("skill-tooltip-%dx%d" % [root.size.x, root.size.y])
 	# fixture: 지금 데이터에는 이름 칸을 넘는 유닛 이름이 없어 표시 글자만 길게 바꾼다.

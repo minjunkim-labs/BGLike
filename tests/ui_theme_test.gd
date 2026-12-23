@@ -6,6 +6,7 @@ const FramePixels = preload("res://tests/frame_pixels.gd")
 const THEME_PATH: String = "res://scenes/ui_theme.tres"
 const FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf"
 const FONT_IMPORT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf.import"
+const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-Bold.ttf"
 const LICENSE_PATH: String = "res://scenes/ui/fonts/LICENSE-Galmuri.txt"
 const NOTICES_PATH: String = "res://THIRD_PARTY_NOTICES.md"
 const FRAME_PATHS: Array[String] = [
@@ -48,6 +49,7 @@ func _run() -> void:
 		return
 	_check_font(theme)
 	_check_font_import(theme)
+	_check_bold_font_import()
 	_check_button_states(theme)
 	_check_panel(theme)
 	_check_hud_variations(theme)
@@ -63,6 +65,13 @@ func _check_font(theme: Theme) -> void:
 	_check(theme.default_font != null and theme.default_font.resource_path == FONT_PATH,
 		"기본 글꼴은 Galmuri11")
 	_check(theme.default_font_size == 11, "기본 글자 크기 11: %d" % theme.default_font_size)
+
+
+## 굵은 글꼴도 보통 글꼴과 같은 import 설정이다(#1115).
+func _check_bold_font_import() -> void:
+	var plain: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
+	var bold: String = FileAccess.get_file_as_string(BOLD_FONT_PATH + ".import")
+	_check(not bold.is_empty() and bold.substr(bold.find("[params]")) == plain.substr(plain.find("[params]")), "굵은 글꼴 import 설정이 같음")
 
 
 ## 픽셀 글꼴 import. Issue #518의 안티앨리어싱이 남지 않게 끈다.
@@ -207,6 +216,7 @@ func _check_notices() -> void:
 	_check(FileAccess.file_exists(LICENSE_PATH), "LICENSE-Galmuri.txt가 있음")
 	var notices: String = FileAccess.get_file_as_string(NOTICES_PATH)
 	_check("`scenes/ui/fonts/Galmuri11.ttf`" in notices, "고지 문서에 Galmuri11 행")
+	_check(FileAccess.file_exists(BOLD_FONT_PATH) and "`%s`" % BOLD_FONT_PATH.trim_prefix("res://") in notices, "굵은 글꼴과 고지 행")
 	_check("SIL Open Font License 1.1" in notices, "고지 문서에 OFL 1.1 표기")
 	_check("`scenes/ui/art/frames/panel.png`" in notices and "`button.png`" in notices,
 		"고지 문서에 자체 제작 프레임 행")
@@ -630,16 +640,14 @@ func _check_tooltip_and_result(hud: Control, battle: Node) -> void:
 			for control: Control in texts:
 				var reason: String = _clip_reason(control, _drawn_text_rect(control))
 				_check(reason.is_empty(), "%s 호버 설명: 글자가 잘리지 않음 %s" % [size, reason])
-				# 이름은 16, 키 표시는 8, 나머지는 11이다(#1115).
+				# 키 표시만 8이고 나머지는 12다. 이름은 굵은 글꼴이다(#1115).
 				var is_label: bool = control is Label
 				var font: Font = control.get_theme_font("font" if is_label else "normal_font")
 				var font_size: int = control.get_theme_font_size("font_size" if is_label else "normal_font_size")
-				var expected: int = 11
-				if is_label and (control as Label).text == CombatSkillCard.TOGGLE_KEY_LABEL:
-					expected = 8
-				elif is_label and (control as Label).text in CombatActionRules.NAMES.values():
-					expected = 16
-				_check(font.resource_path == FONT_PATH and font_size == expected, "호버 설명은 Galmuri11 %d: %d" % [expected, font_size])
+				var is_name: bool = is_label and (control as Label).text in CombatActionRules.NAMES.values()
+				var expected: int = 8 if is_label and (control as Label).text == CombatSkillCard.TOGGLE_KEY_LABEL else 12
+				_check(font.resource_path == (BOLD_FONT_PATH if is_name else FONT_PATH) and font_size == expected,
+					"호버 설명은 Galmuri11 %d: %s %d" % [expected, font.resource_path, font_size])
 		target.release_focus()
 	await _check_result_window(hud)
 

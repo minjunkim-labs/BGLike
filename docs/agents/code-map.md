@@ -50,6 +50,7 @@
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명. 스킬이면 설명 창을 띄우고 `F`로 펼친다 |
 | `scenes/combat/skill_card.gd` | `CombatSkillCard` | 스킬 설명 창(접힌 설명·자세한 설명) |
 | `scenes/combat/skill_guide.gd` | `CombatSkillGuide` | 스킬 설명 창의 소개·수치·효과 모양·용어 풀이 |
+| `scenes/combat/skill_motion.gd` | `CombatSkillMotion` | 스킬 설명 창의 움직이는 그림(밀기·끌기·소환·휩쓸기) |
 | `scenes/combat/camera.gd` | `CombatCamera` | 확대/축소·이동·C 복귀·행동 유닛과 상대편 담기 카메라 |
 | `scenes/combat/edge_marks.gd` | `CombatEdgeMarks` | 화면 밖·HUD 뒤의 적을 가장자리에 알리는 표시 |
 | `scenes/combat/unit.gd` | `CombatUnit` | 유닛 종류·능력치·자원·상태·도트 애니메이션 |

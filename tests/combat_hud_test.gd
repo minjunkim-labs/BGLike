@@ -130,6 +130,7 @@ func _run() -> void:
 	await _test_camera_follow_idle()
 	await _test_camera_follow_rivals()
 	await _test_camera_fractional_origin()
+	await _test_popups_clear_of_overlays()
 	await _test_edge_marks()
 	_test_backdrop()
 	await _test_camera_follow_enemy_turn(false)
@@ -2018,6 +2019,25 @@ func _test_log_and_status() -> void:
 	_check(card_opened and HoverTooltip.expanded and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
 		"스킬 설명 창 다음의 개미지옥 안내는 글만 보임: " + hud_tooltip.shown_text())
 	HoverTooltip.expanded = false
+	# 마우스를 멈춘 채 카메라만 움직여도 지금 마우스 아래와 맞춘다. 흔들리는 동안에는 그대로 둔다.
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	var saved_camera: Vector2 = camera.position
+	GameSettings.shake_enabled = true
+	camera.shake(2)
+	GameSettings.shake_enabled = false
+	camera.position += Vector2(200, 0)
+	camera.force_update_scroll()
+	battle._process(0.0)
+	_check(not hud.unit_tip_text().is_empty(), "흔들리는 동안 개미지옥 안내가 사라지지 않음")
+	camera._shake_strength = 0
+	battle._process(0.0)
+	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "카메라가 움직여 유닛이 마우스 밑을 떠나면 안내가 사라짐")
+	camera.position = saved_camera
+	camera.force_update_scroll()
+	battle._process(0.0)
+	_check(not hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "유닛이 마우스 밑으로 돌아오면 안내를 새로 기다림")
+	await create_timer(0.6).timeout
+	_check(hud_tooltip.visible, "돌아온 유닛의 안내가 다시 뜸")
 	# 유닛을 벗어나면 사라진다.
 	await _hover_point(antlion_point + Vector2(0, 40))
 	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
@@ -2670,7 +2690,7 @@ func _test_guidance() -> void:
 				and tooltip.z_index > (hud.get_node("Skills") as Control).z_index,
 				"호버 전체 설명은 화면 안에서 스킬 패널·전투 로그를 가리지 않음: " + action)
 			_check(_in_left_column(tooltip.get_global_rect(), hud.get_global_rect().size),
-				"마우스 호버 설명도 왼쪽 열(최대 폭 240)이고 중앙 영역과 겹치지 않음: %s %s" % [action, tooltip.get_global_rect()])
+				"마우스 호버 설명도 왼쪽 열(최대 폭 248)이고 중앙 영역과 겹치지 않음: %s %s" % [action, tooltip.get_global_rect()])
 			_check(hud.action_tooltip_text(action).begins_with(CombatActionRules.NAMES[action] + "\n"),
 				"호버에 동작 이름 유지: " + action)
 			var removed_hints: Array[String] = ["비용", "막당 ", "횟수 제한", "\n보유 물약", "오른쪽 기호",
@@ -2818,7 +2838,7 @@ func _hover(control: Control) -> void:
 	await create_timer(0.8).timeout
 
 
-# 초상·패시브 호버도 왼쪽 열에 뜬다(#619). 스킬 설명 창은 폭이 240으로 늘 같고 높이만 내용에 따라 다르다.
+# 초상·패시브 호버도 왼쪽 열에 뜬다(#619). 스킬 설명 창은 폭이 248로 늘 같고 높이만 내용에 따라 다르다.
 func _test_tooltip_column(buttons: Dictionary) -> void:
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var screen: Vector2 = hud.get_global_rect().size
@@ -2867,10 +2887,10 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 			shortest_text = text
 	await _hover(longest)
 	var long_rect: Rect2 = tooltip.get_global_rect()
-	_check(tooltip.visible and long_rect.size.x == 240.0, "긴 스킬 설명 창의 폭은 240: " + str(long_rect))
+	_check(tooltip.visible and long_rect.size.x == HoverTooltip.CARD_MAX_WIDTH, "긴 스킬 설명 창의 폭은 248: " + str(long_rect))
 	await _hover(shortest)
 	var short_rect: Rect2 = tooltip.get_global_rect()
-	_check(tooltip.visible and short_rect.size.x == 240.0, "짧은 스킬 설명 창도 폭은 240: " + str(short_rect))
+	_check(tooltip.visible and short_rect.size.x == HoverTooltip.CARD_MAX_WIDTH, "짧은 스킬 설명 창도 폭은 248: " + str(short_rect))
 	await _hover(hud.end_button)
 
 
@@ -3042,9 +3062,9 @@ func _center_area(screen: Vector2) -> Rect2:
 	return Rect2(Vector2(screen.x / 2.0 - 64.0, screen.y / 2.0 - 20.0 - 32.0), Vector2(128, 64))
 
 
-# 호버 설명이 왼쪽 열(x 8, 폭 240 이하)에 있고 중앙 영역과 겹치지 않는지.
+# 호버 설명이 왼쪽 열(x 8, 폭 248 이하)에 있고 중앙 영역과 겹치지 않는지.
 func _in_left_column(rect: Rect2, screen: Vector2) -> bool:
-	return is_equal_approx(rect.position.x, 8.0) and rect.size.x <= 240.0 \
+	return is_equal_approx(rect.position.x, 8.0) and rect.size.x <= HoverTooltip.CARD_MAX_WIDTH \
 		and not rect.intersects(_center_area(screen))
 
 
@@ -4975,6 +4995,75 @@ func _test_edge_marks() -> void:
 	_check(actions.is_over() and edge_marks.marks.is_empty(), "전투가 끝나면 표시를 지움")
 	_end_follow_fixture()
 	await process_frame
+
+
+## 팝업은 맵 위에 그려진 화면 끝 초상과 호버 설명 뒤에 숨지 않는다. 화면이 옮겨 가는 중이면 도착한 뒤의 초상 자리도 피한다.
+func _test_popups_clear_of_overlays() -> void:
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(0, 9), Vector2i(1, 9)])
+	var edge_marks: CombatEdgeMarks = battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
+	var callbacks: CombatPresentation.HostCallbacks = (battle.get("presentation") as CombatPresentation).get("_callbacks")
+	var camera_shift: Callable = callbacks.camera_shift
+	_start_follow(camera)
+	camera.reset()
+	camera.pan(Vector2(100, 0))
+	await process_frame
+	await process_frame
+	# 앞 검사가 남긴 팝업은 자리 찾기를 바꾸므로 지운다.
+	(battle.get("presentation") as CombatPresentation).clear_feedback()
+	# 두 번째는 화면이 왼쪽으로 60 옮겨 가는 중이다. 지금 초상과 도착한 뒤의 초상은 팝업이 볼 때 서로 떨어진 자리다.
+	for shift: Vector2 in [Vector2.ZERO, Vector2(-60, 0)]:
+		var spot: Vector2 = edge_marks.mark_rects(shift)[0].get_center() - shift
+		callbacks.camera_shift = func() -> Vector2: return shift
+		# 머리 위 자리의 팝업이 (도착한 뒤의) 초상과 겹치게 유닛 그림을 옮긴다.
+		var rect: Rect2 = _popup_rect_near(units[0], spot)
+		var predicted: Rect2 = edge_marks.mark_rects(shift)[0]
+		# 화면을 실제로 옮긴 뒤 그려진 칸과 화살표 끝을 잰다.
+		camera.pan(-shift)
+		await process_frame
+		await process_frame
+		_check(edge_marks.marks.size() == 1, "초상 팝업 전제조건: 표시 하나: %s" % str(edge_marks.marks))
+		var at: Vector2 = edge_marks.marks[0]["at"]
+		var drawn: Rect2 = Rect2(at, Vector2.ZERO).grow(CombatEdgeMarks.BOX / 2.0).expand(
+			at + (edge_marks.marks[0]["side"] as Vector2) * (CombatEdgeMarks.BOX / 2.0 + CombatEdgeMarks.ARROW_GAP + CombatEdgeMarks.ARROW))
+		_check(predicted.encloses(drawn) and drawn.grow(2.0).encloses(predicted), "팝업이 피하는 자리는 그려진 초상과 화살표의 자리(이동 %s): %s, %s" % [shift, predicted, drawn])
+		_check(not Rect2(rect.position + shift, rect.size).intersects(drawn) and rect.get_center().distance_to(spot) < 100.0,
+			"팝업이 화면 끝 초상을 비켜 가까이에 뜸(이동 %s): %s, 초상 %s" % [shift, rect, drawn])
+		camera.pan(shift)
+	callbacks.camera_shift = camera_shift
+	battle.call("_update_turn_ui")
+	# 펼친 스킬 설명 창 한가운데의 유닛.
+	var expanded: bool = HoverTooltip.expanded
+	HoverTooltip.expanded = true
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var button: Button = hud.action_button("attack")
+	button.grab_focus()
+	await create_timer(0.7).timeout
+	await process_frame
+	var tip: Rect2 = tooltip.get_global_rect()
+	_check(tooltip.visible and tip in hud.feedback_obstacles() and tip not in hud.panel_rects(),
+		"떠 있는 설명은 팝업만 피하고 고정 패널로 세지 않음")
+	var beside: Rect2 = _popup_rect_near(units[0], tip.get_center())
+	_check(not beside.intersects(tip) and root.get_visible_rect().encloses(beside), "팝업이 스킬 설명 창 밖에 뜸: %s, 창 %s" % [beside, tip])
+	HoverTooltip.expanded = expanded
+	button.release_focus()
+	for path: String in ["_status_tooltip", "_cover_tooltip"]:
+		var small: Control = hud.get(path) as Control
+		small.show()
+		_check(small.get_global_rect() in hud.feedback_obstacles(), "팝업은 다른 호버 설명도 피함: %s" % path)
+		small.hide()
+	_end_follow_fixture()
+	await process_frame
+
+
+## 머리 위 팝업 자리가 spot(화면 좌표)에 오게 유닛 그림을 옮기고, 띄운 팝업의 화면 자리를 돌려준다.
+func _popup_rect_near(unit: CombatUnit, spot: Vector2) -> Rect2:
+	var to_screen: Transform2D = unit.get_global_transform_with_canvas()
+	var above: Vector2 = Vector2(0, unit.floor_offset_y + unit.get_status_label_y() - CombatPresentation.FEEDBACK_STATUS_GAP - 7.0)
+	unit.position += (spot - to_screen * above) / to_screen.get_scale()
+	var popup: Label = (battle.get("presentation") as CombatPresentation).show_feedback(unit, "5", hud.feedback_obstacles())
+	var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
+	popup.free()
+	return rect
 
 
 ## #1102: 맵 바깥 풍경은 맵 칸을 비우고, 막이 바뀌면 옛 그림을 지우고 다시 그린다.

@@ -179,7 +179,7 @@ const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 200.0
 const DETAILS_MARGIN: float = 6.0
-## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH다.
+## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
 
@@ -367,7 +367,17 @@ func focus_start_battle() -> void:
 	start_button.grab_focus()
 
 
+## 전투 팝업이 피하는 자리. 고정 패널과 지금 떠 있는 호버 설명이다. 둘 다 맵 위에 그려져 팝업을 가린다.
 func feedback_obstacles() -> Array[Rect2]:
+	var result: Array[Rect2] = panel_rects()
+	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip]:
+		if tip.is_visible_in_tree():
+			result.append(tip.get_global_rect())
+	return result
+
+
+## 지금 보이는 고정 패널의 자리. 잠깐 뜨는 호버 설명은 넣지 않는다.
+func panel_rects() -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	for panel: Control in [top_left_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree():
@@ -389,7 +399,7 @@ func _ready() -> void:
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
-	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
+	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT

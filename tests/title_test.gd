@@ -29,7 +29,7 @@ const HELP_SECTIONS: Array = [
 ## 아직 없는 마법사 스킬(돌멩이 요정 #955)도 넣지 않는다(#1023).
 const HELP_EXCLUDED: Array[String] = ["높이", "낙하", "낭떠러지", "화상", "돌멩이 요정"]
 ## 출처 화면의 UI 글꼴 고지. THIRD_PARTY_NOTICES.md의 Galmuri 행과 같은 문구다 (ui-theme).
-const FONT_NOTICE: String = "UI 글꼴: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+const FONT_NOTICE: String = "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/title/%d" % OS.get_process_id()
 

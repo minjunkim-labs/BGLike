@@ -12,7 +12,9 @@ const BODY_COLOR: Color = Color("f5ebdb")
 const MAX_WIDTH: float = 240.0
 const MAX_HEIGHT: float = 240.0
 ## 스킬 설명 창의 바깥 최대 높이. 펼친 규칙과 긴 사용 불가 이유가 함께 들어가, 휠이 없는 키보드·컨트롤러로도 끝까지 읽는다(#1115).
-const CARD_MAX_HEIGHT: float = 290.0
+const CARD_MAX_HEIGHT: float = 300.0
+## 스킬 설명 창의 바깥 최대 폭. 전투의 왼쪽 열(x 8)에서 시작해 맵 중앙 영역(x 256)에 닿기 직전까지다(#1115).
+const CARD_MAX_WIDTH: float = 248.0
 ## 한글 앞뒤에 끼워 어절 가운데서 줄을 나누지 않게 하는 폭 0 글자(U+2060). 한 어절이 한 줄보다 길 때만 그 안에서 나눈다.
 ## 줄마다 마지막 두 어절 사이에도 끼워, 마지막 어절 하나만 다음 줄로 넘어가지 않게 한다("…조건을 / 확인" 대신 "… / 조건을 확인").
 const WORD_JOINER: String = "\u2060"
@@ -252,7 +254,7 @@ func _fit_card(room: Vector2) -> bool:
 	if _card != null:
 		_card.free()
 		_card = null
-	var available: Vector2 = Vector2(minf(MAX_WIDTH, room.x), minf(CARD_MAX_HEIGHT, room.y)) - get_theme_stylebox("panel").get_minimum_size()
+	var available: Vector2 = Vector2(minf(CARD_MAX_WIDTH, room.x), minf(CARD_MAX_HEIGHT, room.y)) - get_theme_stylebox("panel").get_minimum_size()
 	if card.is_valid() and _owner.has_meta(SKILL_META):
 		_card = card.call(_owner.get_meta(SKILL_META), expanded, available.x)
 	_label.visible = _card == null
