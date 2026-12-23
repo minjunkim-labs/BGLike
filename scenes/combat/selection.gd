@@ -31,6 +31,7 @@ class Preview extends RefCounted:
 	var blocked_units: Array[CombatUnit] = []
 	var preview_target: CombatUnit
 	var attack_preview: CombatChecks.AttackPreview
+	## 겨눈 물체. 맵이 금색 윤곽과 내구도 막대를 그린다. 쐐기돌·바위벽 해제처럼 칸을 겨누는 동작은 그 칸의 물체다.
 	var preview_prop: CombatGrid.Prop
 	var rock_roll: CombatProps.RockRoll
 	var inspected_unit: CombatUnit
@@ -481,6 +482,8 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				snapshot.aim_line = facing
 		elif mode == CombatActionRules.TargetMode.AIM_CELL:
 			var aimed: bool = actions.can_aim(actor, _selected_action, _preview_cell)
+			if aimed and _selected_action in ["keystone", "rock_wall_dismiss"]:
+				snapshot.preview_prop = actions.grid.prop_at(_preview_cell)
 			if aimed and _selected_action == "fissure":
 				# 방향을 고르기 전에는 고를 수 있는 옆 칸을, 고른 뒤에는 낭떠러지가 될 칸을 보인다.
 				if _fissure_facing == Vector2i(-1, -1):
