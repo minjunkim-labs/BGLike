@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://bkjsjqogkhich"]
+
+[ext_resource type="PackedScene" uid="uid://234srx02682l" path="res://scenes/combat/unit.tscn" id="1_unit"]
+
+[node name="Enemies" type="Node2D" unique_id=2111497198]
+
+[node name="Spiderling1" parent="." unique_id=1440214873 instance=ExtResource("1_unit")]
+kind = 2
+is_ally = false
+start_cell = Vector2i(10, 3)
+
+[node name="Spiderling2" parent="." unique_id=590312922 instance=ExtResource("1_unit")]
+kind = 2
+is_ally = false
+start_cell = Vector2i(10, 8)
+
+[node name="Spiderling3" parent="." unique_id=904723113 instance=ExtResource("1_unit")]
+kind = 2
+is_ally = false
+start_cell = Vector2i(11, 11)

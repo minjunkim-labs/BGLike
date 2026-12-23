@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dlnebmgehmhsb" path="res://scenes/combat/stage.gd" id="1_stage"]
 [ext_resource type="TileSet" uid="uid://d0pwu6p3wx0mv" path="res://scenes/combat/floor_tiles.tres" id="2_tiles"]
 [ext_resource type="PackedScene" uid="uid://c43fjk0c0trd6" path="res://scenes/combat/stages/act1_stage1_enemies.tscn" id="3_enemies"]
+[ext_resource type="PackedScene" uid="uid://bkjsjqogkhich" path="res://scenes/combat/stages/act1_stage1_first_enemies.tscn" id="4_first"]
 
 [resource]
 script = ExtResource("1_stage")
@@ -40,3 +41,5 @@ Vector2i(13, 0): "tree"
 tile_set = ExtResource("2_tiles")
 ally_cells = Array[Vector2i]([Vector2i(2, 8), Vector2i(1, 9)])
 enemies = ExtResource("3_enemies")
+first_crate_cells = Array[Vector2i]([Vector2i(3, 11)])
+first_enemies = ExtResource("4_first")

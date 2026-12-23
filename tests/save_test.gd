@@ -129,6 +129,9 @@ func _test_settings_survive_delete() -> void:
 	_check(GameSettings.volume() == 30 and GameSettings.fullscreen()
 		and GameSettings.tutorial_seen() == PackedStringArray(["move", "attack"]),
 		"저장 삭제(새 게임·졸업) 뒤에도 설정과 본 튜토리얼이 겹치지 않고 남음")
+	_check(not GameSettings.first_stage_won() and GameSettings.mark_first_stage_won() == OK
+		and GameSettings.reset_tutorial() == OK and GameSettings.first_stage_won() and GameSettings.tutorial_seen().is_empty(),
+		"본 튜토리얼을 지워도 1-1을 이긴 기록은 남음")
 	_check(GameSettings.read("fullscreen", "창") == "창", "타입이 다른 값은 기본값")
 	GameSettings.write("tutorial_seen", "yes")
 	_check(GameSettings.tutorial_seen().is_empty(), "튜토리얼 키에 타입이 다른 값은 기본값(본 것 없음)")

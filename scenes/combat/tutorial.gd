@@ -110,11 +110,13 @@ func turn_ending() -> void:
 	_finish_step(TutorialContent.END_TURN)
 
 
-## 1-1을 이기면 남은 단계도 끝난 것으로 본다. 지면 못 끝낸 단계를 다시 할 때 보인다.
+## 1-1을 이기면 남은 단계도 끝난 것으로 보고, 다음 1-1부터 지금 배치로 연다(#900). 지면 못 끝낸 단계를 다시 할 때 보인다.
 func battle_won() -> void:
 	if _first_stage:
 		for step: String in TutorialContent.STEPS:
 			_finish_step(step)
+		if GameSave.autosave:
+			GameSettings.mark_first_stage_won()
 
 
 func skip() -> void:

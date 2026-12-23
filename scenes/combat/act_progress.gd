@@ -7,6 +7,8 @@ const STAGES_PER_ACT: int = 3
 var stage_count: int
 var stage_index: int = 0
 var graduated: bool = false
+## 1-1을 첫 판용 배치로 열었는지(#900). 새로 시작할 때 정하고, 이어하기는 저장한 값을 따른다.
+var first_layout: bool = false
 ## 파티 주사위 레벨. 모든 캐릭터와 6개 능력치가 공유한다. 새 게임은 0이고 막의 마지막 스테이지를 처음 이길 때 1 오른다 (#477).
 var level: int = 0
 ## 이번 스테이지의 드랍. 승리를 처음 기록할 때 한 번만 굴린다.
@@ -58,16 +60,23 @@ func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 
 
 func save_state() -> Dictionary:
-	return {"stage": stage_index, "rewards": rewards, "rewarded": _victory_recorded, "level": level}
+	return {"stage": stage_index, "rewards": rewards, "rewarded": _victory_recorded, "level": level,
+		"first_layout": first_layout}
 
 
 ## 이어하기. 승리 뒤에 저장했다면 굴린 드랍을 그대로 쓰고 다시 굴리지 않는다.
 func load_state(data: Dictionary) -> void:
 	stage_index = data.stage
+	first_layout = is_first_layout(data)
 	graduated = false
 	rewards.assign(data.rewards)
 	_victory_recorded = data.rewarded
 	level = data.level
+
+
+## 저장한 전투가 첫 판용 1-1 배치인지. 이 칸이 없는 옛 저장은 지금 배치다.
+static func is_first_layout(data: Dictionary) -> bool:
+	return data.get("first_layout", false)
 
 
 static func is_valid_state(data: Variant, count: int, loot: CombatLoot) -> bool:
@@ -75,6 +84,8 @@ static func is_valid_state(data: Variant, count: int, loot: CombatLoot) -> bool:
 			and data.get("rewarded") is bool and data.get("rewards") is Array
 			and (data.rewards as Array).all(loot.is_valid_item)
 			and data.rewards.size() <= CombatUnit.SAVED_INT_LIMIT):
+		return false
+	if data.get("first_layout", false) is not bool or data.get("first_layout", false) and data.stage != 0:
 		return false
 	# 파티 레벨은 깬 막 수를 넘을 수 없다. 막의 마지막 스테이지는 승리를 기록한 뒤에 깬 것으로 센다 (#477).
 	return (data.get("level") is int and data.level >= 0

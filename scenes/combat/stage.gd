@@ -19,6 +19,20 @@ const SCENERY_SIZE: Dictionary[String, Vector2i] = {
 @export var tile_set: TileSet
 @export var ally_cells: Array[Vector2i] = [Vector2i(1, 4), Vector2i(0, 5)]
 @export var enemies: PackedScene
+## 이 스테이지를 처음 이길 때까지만 쓰는 쉬운 배치(#900). 상자 칸과 적만 다르고 지형·장식·아군 칸은 같다.
+## 1-1만 채운다. first_enemies가 없으면 늘 지금 배치다.
+@export var first_crate_cells: Array[Vector2i] = []
+@export var first_enemies: PackedScene
+
+
+## 첫 판용 배치로 바꾼 스테이지. 없으면 자신이다.
+func first_layout() -> CombatStage:
+	if first_enemies == null:
+		return self
+	var stage: CombatStage = duplicate() as CombatStage
+	stage.crate_cells = first_crate_cells
+	stage.enemies = first_enemies
+	return stage
 
 
 ## 서 있는 나무 칸. 나무는 1×1이라 anchor가 그 칸이다. 화염이 닿으면 타서 열린다(환경요소 5장).
