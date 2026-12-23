@@ -1594,6 +1594,10 @@ msgid "변화 없음"
 msgstr ""
 
 #: scenes/combat/preparation.gd
+msgid "수치는 그대로, 효과만 바뀜"
+msgstr ""
+
+#: scenes/combat/preparation.gd
 msgid "%d막"
 msgstr ""
 
@@ -2980,11 +2984,15 @@ msgid "[T] 위협"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "Space 4x"
+msgid "준비"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "준비"
+msgid "적 턴"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "Space 4x"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

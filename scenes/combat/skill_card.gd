@@ -100,7 +100,7 @@ func _is_passive() -> bool:
 func _build_header() -> void:
 	var header: HBoxContainer = _row(5)
 	add_child(header)
-	var icon: Texture2D = CombatActionRules.passive_icon_of(_skill) if _is_passive() else CombatActionRules.icon_of(_skill)
+	var icon: Texture2D = CombatActionRules.passive_icon_of(_skill) if _is_passive() else CombatActionRules.icon_of(_skill, _actor)
 	if icon != null:
 		var frame: PanelContainer = PanelContainer.new()
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE

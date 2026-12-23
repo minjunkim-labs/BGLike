@@ -1,4 +1,4 @@
-"""Draw the 20 skill and common action icons (48px) with the shared icon kit icon_style.py (#1010).
+"""Draw the skill and common action icons (48px) with the shared icon kit icon_style.py (#1010).
 
 Pixels are placed by code; no generative model and no input image. Attack is the item sword and potion the item
 potion, drawn the same way as draw_item_icons.py. The arrow skills share arrow() so they read as one set, and the
@@ -111,6 +111,22 @@ def burst(cx, cy, r1, r2):
 
 def attack():
     S.sword()
+
+
+def attack_bow():
+    """The kit bow drawn with an arrow nocked, mirrored so it aims up-right like the sword and the other arrows."""
+    S.bow(False)
+    # Swap the kit's straight string for one pulled back to the nock.
+    steel = S.palette_rgb()[5] + (255,)
+    px = S.im.load()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if px[x, y] == steel:
+                px[x, y] = (0, 0, 0, 0)
+    line(5, 38, 7, 35, 35)
+    line(5, 7, 38, 35, 35)
+    arrow((37, 37), (4, 4))
+    S.restore(S.im.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
 
 
 def second_wind():
@@ -649,6 +665,7 @@ def stone_fairy():
 
 ICONS = {
     "attack": (attack, False),
+    "attack_bow": (attack_bow, False),
     "second_wind": (second_wind, True),
     "sweep": (sweep, False),
     "cross_slash": (cross_slash, False),

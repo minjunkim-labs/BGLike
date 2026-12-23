@@ -2228,7 +2228,17 @@ func _test_preparation_badge_and_run_track() -> void:
 			"변화 없는 수치는 부호 델타 없이, heal_die 하락은 (-) 표시: %s" % drop_parsed)
 		_check("#ef4444" in drop_badge.text, "heal_die 하락에 빨강(#EF4444) 의미 색 포함")
 
-	# 3. 진행 트랙: 1·2스테이지는 미클리어 보스 ◇, 3스테이지 보스 클리어는 ◆
+	# 3. 수치가 같아도 효과가 다르면 "변화 없음"이라 하지 않는다.
+	var plain: Dictionary = {}
+	var ninth: Dictionary = {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {}}
+	var effect_badge: RichTextLabel = prep.call("_comparison_badge", warrior, plain, ninth, 0) as RichTextLabel
+	var same_badge: RichTextLabel = prep.call("_comparison_badge", warrior, ninth, ninth.duplicate(true), 0) as RichTextLabel
+	_check(effect_badge.text == "수치는 그대로, 효과만 바뀜" and same_badge.text == "변화 없음",
+		"효과만 있는 장비의 비교 문구: %s / %s" % [effect_badge.text, same_badge.text])
+	effect_badge.free()
+	same_badge.free()
+
+	# 4. 진행 트랙: 1·2스테이지는 미클리어 보스 ◇, 3스테이지 보스 클리어는 ◆
 	var expected_tracks: Array[Dictionary] = [
 		{"stage_index": 0, "text": "1막 ●-○-◇"},
 		{"stage_index": 1, "text": "1막 ●-●-◇"},

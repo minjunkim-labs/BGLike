@@ -1097,7 +1097,7 @@ func _test_cost_marks() -> void:
 ## 윤곽 안쪽 칠, 검 계열의 모양, 공격과 장비 검의 같음을 원본 픽셀로 본다(#517).
 func _test_skill_icon_pixels() -> void:
 	var masks: Dictionary[String, Array] = {}
-	for action: String in CombatActionRules.NAMES:
+	for action: String in CombatActionRules.NAMES.keys() + ["attack_bow"]:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
 		if icon == null:
 			continue
@@ -1115,18 +1115,30 @@ func _test_skill_icon_pixels() -> void:
 			"스킬 아이콘 윤곽 안쪽 칠이 원본의 10%% 이상: %s %.3f" % [action, float(fill) / (image.get_width() * image.get_height())])
 	var sword_image: Image = (load("res://scenes/combat/art/icons/items/sword.png") as Texture2D).get_image()
 	_check(CombatActionRules.icon_of("attack").get_image().get_data() == sword_image.get_data(), "공격 아이콘은 장비 검과 같은 그림")
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+	var warrior: CombatUnit = CombatUnit.new()
+	_check(CombatActionRules.icon_of("attack", archer).resource_path.ends_with("/skills/attack_bow.png")
+		and CombatActionRules.icon_of("attack", warrior) == CombatActionRules.icon_of("attack"),
+		"활을 쓰는 궁수의 기본 공격은 활 그림, 전사는 검 그림")
+	archer.free()
+	warrior.free()
+	_check(_mask_overlap(masks["attack_bow"], masks["bow_bash"]) <= 0.5, "활 공격과 활 후려치기의 실루엣이 갈림")
 	var swords: Array[String] = ["attack", "cross_slash", "opportunity", "counter"]
 	for first: int in range(swords.size()):
 		for second: int in range(first + 1, swords.size()):
-			var both: int = 0
-			var either: int = 0
-			for index: int in range(masks[swords[first]].size()):
-				var left: bool = masks[swords[first]][index]
-				var right: bool = masks[swords[second]][index]
-				both += int(left and right)
-				either += int(left or right)
-			_check(float(both) / either <= 0.5, "검 계열 실루엣이 갈림(마스크 IoU 0.5 이하): %s·%s %.2f" % [
-				swords[first], swords[second], float(both) / either])
+			var overlap: float = _mask_overlap(masks[swords[first]], masks[swords[second]])
+			_check(overlap <= 0.5, "검 계열 실루엣이 갈림(마스크 IoU 0.5 이하): %s·%s %.2f" % [
+				swords[first], swords[second], overlap])
+
+
+func _mask_overlap(first: Array, second: Array) -> float:
+	var both: int = 0
+	var either: int = 0
+	for index: int in range(first.size()):
+		both += int(first[index] and second[index])
+		either += int(first[index] or second[index])
+	return float(both) / either
 
 
 func _test_skill_icons() -> void:
@@ -1496,9 +1508,20 @@ func _test_ability_panel_tooltips() -> void:
 		"영어 정보 패널도 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
 	var enemy_turn: bool = hud.get("_current_enemy_turn")
 	var round_before: int = hud.get("_current_round")
-	hud.set("_current_enemy_turn", true)
 	hud.set("_current_round", 28)
+	hud.set("_current_enemy_turn", false)
 	hud.call("_refresh_run_track")
+	var ally_badge: Rect2 = hud.top_left_badge.get_global_rect()
+	_check(hud.end_button.text == "End Turn" and not hud.speed_hint.visible, "아군 턴의 버튼은 턴 종료이고 빨리 보기 안내는 숨김")
+	hud.set("_current_enemy_turn", true)
+	hud.call("_refresh_run_track")
+	await process_frame
+	_check(hud.end_button.text == "Enemy Turn" and hud.get_viewport_rect().encloses(hud.end_button.get_global_rect()),
+		"적 턴에는 턴 종료 버튼이 누구의 턴인지 글로 알림: %s" % hud.end_button.get_global_rect())
+	_check(hud.top_left_badge.get_global_rect() == ally_badge, "적 턴에도 왼쪽 위 칸의 크기가 그대로라 머리 위 상태를 더 가리지 않음")
+	_check(hud.speed_hint.visible and not hud.speed_hint.get_global_rect().intersects(hud.end_button.get_global_rect())
+		and not hud.speed_hint.get_global_rect().intersects((hud.get_node("Skills") as Control).get_global_rect()),
+		"빨리 보기 안내는 턴 종료 버튼 위 빈자리에 있음: %s" % hud.speed_hint.get_global_rect())
 	_check(hud.speed_hint.visible and hud.speed_hint.text == "Space 4x"
 		and hud.top_left_badge.get_global_rect().end.x <= (hud.get_node("OrderScroll") as Control).get_global_rect().position.x,
 		"영어 적 턴의 왼쪽 위 칸도 턴 순서 띠와 겹치지 않음: %s" % hud.top_left_badge.get_global_rect())
@@ -1713,7 +1736,7 @@ func _test_archer_and_enemy() -> void:
 	_check(not turns.current_unit.is_ally and hud.unit_label.text == turns.current_unit.get_display_name(),
 		"적 턴에는 행동 중인 적 정보")
 	_check(not hud.has_node("Move") and not hud.has_node("InputHint"), "이동 버튼과 상시 입력 안내 없음")
-	_check(hud.end_button.disabled, "적 턴 종료는 AI가 처리하며 버튼은 잠김")
+	_check(hud.end_button.disabled and hud.end_button.text == "적 턴", "적 턴 종료는 AI가 처리하며 버튼은 잠기고 적 턴이라고 적음")
 	_check((buttons["aegisal"] as Button).visible and (buttons["aegisal"] as Button).disabled
 		and (containers[2] as Control).visible, "적 턴에는 마지막 궁수 패널 회색 유지")
 	for button: Button in buttons.values():
@@ -2658,7 +2681,7 @@ func _test_guidance() -> void:
 		var icon_button: Button = buttons[action] as Button
 		var ally_action: bool = CombatActionRules.belongs_to(units[0], action) or CombatActionRules.belongs_to(units[1], action)
 		_check(icon_button.text.is_empty() and (icon_button.icon != null or not ally_action)
-			and icon_button.icon == CombatActionRules.icon_of(action)
+			and icon_button.icon == CombatActionRules.icon_of(action, units[0])
 			and icon_button.accessibility_name == CombatActionRules.NAMES[action],
 			"스킬 버튼은 이름 대신 아이콘 표시: " + action)
 	_check("사거리: 주변 1칸\n명중: 힘 d20 +0 대 AC\n피해: 힘 d20" in hud.action_tooltip_text("attack"),

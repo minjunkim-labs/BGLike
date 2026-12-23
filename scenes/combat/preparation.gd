@@ -601,13 +601,15 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 	if potion:
 		_label(parent, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false)
 	else:
-		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
-		var compare_badge: RichTextLabel = _comparison_badge(unit, current, item["stats"], ally)
+		var current: Dictionary = unit.weapon if item_kind == "weapon" else unit.armor
+		var compare_badge: RichTextLabel = _comparison_badge(unit, current, item, ally)
 		parent.add_child(compare_badge)
 
 
 ## 장비 비교 결과를 대상 캐릭터 이름과 의미 색(+ 초록 / - 빨강) 배지로 만든다(#911).
-func _comparison_badge(unit: CombatUnit, current_stats: Dictionary, next_stats: Dictionary, ally: int) -> RichTextLabel:
+func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, ally: int) -> RichTextLabel:
+	var current_stats: Dictionary = current.get("stats", {})
+	var next_stats: Dictionary = next.get("stats", {})
 	var parts: PackedStringArray = []
 	for stat: String in current_stats.merged(next_stats):
 		if stat not in CombatLoot.STAT_NAMES and stat != "heal_die":
@@ -639,8 +641,10 @@ func _comparison_badge(unit: CombatUnit, current_stats: Dictionary, next_stats: 
 	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var summary: String = " · ".join(parts) if not parts.is_empty() else tr("변화 없음")
-	badge.text = summary
+	# 수치 없이 효과만 있는 장비를 "변화 없음"이라 하면 쓸모없어 보인다.
+	var unchanged: String = (tr("변화 없음") if loot.effect_description_of(current) == loot.effect_description_of(next)
+		else tr("수치는 그대로, 효과만 바뀜"))
+	badge.text = " · ".join(parts) if not parts.is_empty() else unchanged
 	return badge
 
 
