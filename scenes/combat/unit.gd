@@ -48,7 +48,7 @@ static var _status_icons: Dictionary[String, Texture2D] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
 static var _ability_mention: LocalizedValue = LocalizedValue.new(_build_ability_mention)
 
-const MOVEMENT_PER_TURN: int = 8
+const MOVEMENT_PER_TURN: int = 6
 
 ## 주사위 실패 색과 적 위협 영역 색. 맵 위 편 표시는 TEAM_* 색을 쓴다.
 const ENEMY_COLOR: Color = Color("df6256")

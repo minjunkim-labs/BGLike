@@ -165,8 +165,8 @@ func _walk_nearest(actor: CombatUnit, actions: CombatActions, mark: Array[Vector
 	var nearest: CombatUnit
 	var nearest_free: CombatUnit
 	for ally: CombatUnit in _targets(actor, actions):
-		for neighbor: Vector2i in CombatGrid.neighbors(ally.cell):
-			if (costs.has(neighbor) and actions.grid.are_adjacent(neighbor, ally.cell)
+		for neighbor: Vector2i in CombatGrid.surrounding_cells(ally.cell):
+			if (costs.has(neighbor) and actions.grid.are_surrounding(neighbor, ally.cell)
 				and costs[neighbor] + 1 < distances.get(ally, costs.size() + 2)):
 				distances[ally] = costs[neighbor] + 1
 		if not distances.has(ally):
@@ -200,7 +200,7 @@ func _fog_plan_for_ally(actor: CombatUnit, actions: CombatActions, ally: CombatU
 	stands: Dictionary[Vector2i, int]) -> Array:
 	var best: Array = []
 	var best_key: Array[int] = []
-	for aim: Vector2i in [ally.cell] + CombatGrid.neighbors(ally.cell):
+	for aim: Vector2i in [ally.cell] + CombatGrid.surrounding_cells(ally.cell):
 		if ally.cell not in actions.aim_area(actor, "fog", aim):
 			continue
 		var stand: Vector2i = _fog_stand(actor, actions, aim, ally.cell, stands)
@@ -220,8 +220,8 @@ func _fog_plan_on_path(actor: CombatUnit, actions: CombatActions, ally: CombatUn
 	stands: Dictionary[Vector2i, int], costs: Dictionary[Vector2i, int]) -> Array:
 	var approach: Vector2i = actor.cell
 	var approach_cost: int = -1
-	for neighbor: Vector2i in CombatGrid.neighbors(ally.cell):
-		if (costs.has(neighbor) and actions.grid.are_adjacent(neighbor, ally.cell)
+	for neighbor: Vector2i in CombatGrid.surrounding_cells(ally.cell):
+		if (costs.has(neighbor) and actions.grid.are_surrounding(neighbor, ally.cell)
 			and (approach_cost < 0 or costs[neighbor] < approach_cost)):
 			approach = neighbor
 			approach_cost = costs[neighbor]
@@ -259,17 +259,14 @@ func _fog_stand(actor: CombatUnit, actions: CombatActions, aim: Vector2i, ally_c
 
 func _archer_turn(actor: CombatUnit, actions: CombatActions, pause: Callable, turn: _TurnState) -> void:
 	if _targets(actor, actions).any(func(target: CombatUnit) -> bool:
-		return actions.grid.are_adjacent(actor.cell, target.cell)):
-		var destination: Vector2i = _retreat(actor, actions, false)
-		if destination != actor.cell:
-			if actions.can_use(actor, "disengage"):
-				actions.use_self(actor, "disengage")
-				await _pause(pause)
+		return actions.grid.are_surrounding(actor.cell, target.cell)):
+		# 주변을 떠나는 걸음은 기회 공격을 부르므로 이탈을 쓸 수 있을 때만 물러난다. 못 쓰면 제자리에서 쏜다(diagonal.md 1-6).
+		var destination: Vector2i = _retreat(actor, actions)
+		if destination != actor.cell and actions.can_use(actor, "disengage"):
+			actions.use_self(actor, "disengage")
+			await _pause(pause)
 			if not _active(actor, actions):
 				return
-		else:
-			destination = _retreat(actor, actions)
-		if destination != actor.cell:
 			await _move_to(actor, actions, destination, turn)
 			await _pause(pause)
 	if not _active(actor, actions):
@@ -475,6 +472,7 @@ func _direct_fire_move_cell(actor: CombatUnit, actions: CombatActions) -> Vector
 	var fallback: Vector2i = actor.cell
 	var fallback_gap: int = current_gap
 	var fallback_cost: int = 0
+	var fallback_straight: int = CombatGrid.straight_distance_squared(actor.cell, nearest.cell)
 	for x: int in range(actions.grid.map_size.x):
 		for y: int in range(actions.grid.map_size.y):
 			var cell: Vector2i = Vector2i(x, y)
@@ -482,10 +480,13 @@ func _direct_fire_move_cell(actor: CombatUnit, actions: CombatActions) -> Vector
 				continue
 			var gap: int = CombatGrid.distance(cell, nearest.cell)
 			var cost: int = reachable[cell]
-			if gap < fallback_gap or (gap == fallback_gap and fallback != actor.cell and cost < fallback_cost):
+			var straight: int = CombatGrid.straight_distance_squared(cell, nearest.cell)
+			if gap < fallback_gap or (gap == fallback_gap and fallback != actor.cell
+					and [cost, straight] < [fallback_cost, fallback_straight]):
 				fallback = cell
 				fallback_gap = gap
 				fallback_cost = cost
+				fallback_straight = straight
 	return fallback
 
 
@@ -503,7 +504,7 @@ func approach_cell(actor: CombatUnit, actions: CombatActions, focus: CombatUnit 
 			target = candidate
 	if focus != null:
 		target = focus
-	# focus가 있으면 벽을 돌아가는 걷기 거리로 가까운 칸을 고른다. 없으면 맨해튼 거리다.
+	# focus가 있으면 벽을 돌아가는 걷기 거리로 가까운 칸을 고른다. 없으면 평면 거리다.
 	var walk: Dictionary[Vector2i, int] = {}
 	if focus != null:
 		walk = actions.grid.walk_costs(focus.cell)
@@ -511,13 +512,15 @@ func approach_cell(actor: CombatUnit, actions: CombatActions, focus: CombatUnit 
 		if focus == null:
 			return CombatGrid.distance(cell, target.cell)
 		var steps: int = walk.get(cell, 1 << 20)
-		for neighbor: Vector2i in CombatGrid.neighbors(cell):
-			if actions.grid.are_adjacent(cell, neighbor):
+		for neighbor: Vector2i in CombatGrid.surrounding_cells(cell):
+			if actions.grid.are_surrounding(cell, neighbor):
 				steps = mini(steps, walk.get(neighbor, 1 << 20) + 1)
 		return steps
 	var best: Vector2i = actor.cell
 	var best_distance: int = gap.call(best)
 	var best_cost: int = 0
+	# 체비쇼프 거리는 같은 값의 칸이 많아 못 닿을 때 옆으로 새어 보인다. 거리와 비용이 같으면 대상과 직선으로 가까운 칸을 고른다.
+	var best_straight: int = CombatGrid.straight_distance_squared(best, target.cell)
 	var reachable: Dictionary[Vector2i, int] = _movement_cells(actor, actions)
 	for x: int in range(actions.grid.map_size.x):
 		for y: int in range(actions.grid.map_size.y):
@@ -530,28 +533,34 @@ func approach_cell(actor: CombatUnit, actions: CombatActions, focus: CombatUnit 
 			var reaches: bool = actions.grid.can_target(actor, target, "attack", cell)
 			var best_reaches: bool = actions.grid.can_target(actor, target, "attack", best)
 			# 공격 칸의 이동 비용이 같으면 물 위 불리(환경요소 6장)가 없는 칸을 고른다.
-			var drier: bool = best in actions.grid.water_cells and cell not in actions.grid.water_cells
-			if ((reaches and not best_reaches)
-				or (reaches and best_reaches and (cost < best_cost or cost == best_cost and drier))
-				or (not reaches and not best_reaches and (separation < best_distance
-					or (separation == best_distance and cost < best_cost)))):
+			var dry: int = 1 if cell in actions.grid.water_cells else 0
+			var best_dry: int = 1 if best in actions.grid.water_cells else 0
+			var straight: int = CombatGrid.straight_distance_squared(cell, target.cell)
+			# 공격 자리: 이동 비용 → 물 위가 아닌 칸 → 지금 자리에서 가까운 칸 → 맵 순서(diagonal.md 1-6).
+			var better: bool = ([cost, dry, CombatGrid.distance(actor.cell, cell)]
+				< [best_cost, best_dry, CombatGrid.distance(actor.cell, best)])
+			if ((reaches and not best_reaches) or (reaches and best_reaches and better)
+				or (not reaches and not best_reaches
+					and [separation, cost, straight] < [best_distance, best_cost, best_straight])):
 				best = cell
 				best_distance = separation
 				best_cost = cost
+				best_straight = straight
 	return best
 
 
-func _retreat(actor: CombatUnit, actions: CombatActions, include_jump: bool = true) -> Vector2i:
+## 주변의 위협에서 모두 벗어나는 가장 짧은 걷기. 이탈과 점프는 둘 다 보조 행동이라 함께 쓰지 못하므로 점프는 보지 않는다.
+func _retreat(actor: CombatUnit, actions: CombatActions) -> Vector2i:
 	var targets: Array[CombatUnit] = _targets(actor, actions)
 	var best: Vector2i = actor.cell
 	var best_cost: int = actor.movement_left + 1
-	var reachable: Dictionary[Vector2i, int] = _movement_cells(actor, actions, include_jump)
-	# 모든 인접 위협에서 벗어나는 가장 짧은 이동. 같은 비용이면 물이 아닌 칸(그 칸에서 쏜다), 그다음 맵 순서상 앞 칸이다.
+	var reachable: Dictionary[Vector2i, int] = _movement_cells(actor, actions, false)
+	# 같은 비용이면 물이 아닌 칸(그 칸에서 쏜다), 그다음 맵 순서상 앞 칸이다.
 	for x: int in range(actions.grid.map_size.x):
 		for y: int in range(actions.grid.map_size.y):
 			var cell: Vector2i = Vector2i(x, y)
 			if not reachable.has(cell) or targets.any(func(target: CombatUnit) -> bool:
-				return actions.grid.are_adjacent(cell, target.cell)):
+				return actions.grid.are_surrounding(cell, target.cell)):
 				continue
 			var cost: int = reachable[cell]
 			if (cost < best_cost or cost == best_cost and best in actions.grid.water_cells

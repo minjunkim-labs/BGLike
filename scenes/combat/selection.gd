@@ -36,6 +36,8 @@ class Preview extends RefCounted:
 	var inspected_unit: CombatUnit
 	var show_move_mode: bool = false
 	var target_note: String = ""
+	## 효시로 겨눈 칸. 맵이 origin에서 이 칸 쪽으로 겨눈 선을 그린다. 겨누지 않으면 (-1, -1)이다.
+	var aim_line: Vector2i = Vector2i(-1, -1)
 
 
 var _selected_action: String = "attack"
@@ -54,6 +56,8 @@ var _fissure_facing: Vector2i = Vector2i(-1, -1)
 var _sled_destination: Vector2i = Vector2i(-1, -1)
 var _inspected_unit: CombatUnit
 var _hover_cell: Vector2i = Vector2i(-1, -1)
+## 우클릭했지만 벽 모서리 때문에 갈 수 없는 옆 대각선 칸. 그런 칸을 누르지 않았으면 (-1, -1)이다.
+var _corner_cell: Vector2i = Vector2i(-1, -1)
 
 var selected_action: String:
 	get:
@@ -96,6 +100,7 @@ func clear_preview() -> void:
 	_preview_path.clear()
 	_fissure_facing = Vector2i(-1, -1)
 	_sled_destination = Vector2i(-1, -1)
+	_corner_cell = Vector2i(-1, -1)
 
 
 func cancel_field_selection() -> void:
@@ -120,12 +125,13 @@ func set_hover_action(action: String) -> bool:
 	return true
 
 
-## 바닥 아이템 호버 칸을 갱신한다. 바닥 아이템 표시가 바뀔 때만 true를 돌려준다.
+## 바닥 호버 칸을 갱신한다. 바닥 아이템 표시나 효시의 겨눈 방향이 바뀔 때만 true를 돌려준다.
 func set_hover_cell(cell: Vector2i, actions: CombatActions) -> bool:
 	if cell == _hover_cell:
 		return false
 	var affected: bool = (not actions.floor_loot.item_at(_hover_cell).is_empty()
-		or not actions.floor_loot.item_at(cell).is_empty())
+		or not actions.floor_loot.item_at(cell).is_empty()
+		or (_selected_action == "whistle" and _preview_cell == Vector2i(-1, -1)))
 	_hover_cell = cell
 	return affected
 
@@ -210,6 +216,8 @@ func choose_move(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> C
 	if not path.is_empty():
 		_preview_cell = cell
 		_preview_path = path.duplicate()
+	elif actor != null and actor.is_ally and actions.grid.is_corner_blocked(actor.cell, cell):
+		_corner_cell = cell
 	return Command.new()
 
 
@@ -253,7 +261,7 @@ func choose_aim(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Co
 ## 고른 가운데 칸의 옆이 아닌 칸을 누르면 그 칸을 새 가운데 칸으로 본다.
 func _choose_fissure(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
 	var center: Vector2i = _preview_cell
-	if center == Vector2i(-1, -1) or CombatGrid.distance(center, cell) != 1 or not actions.can_aim(actor, "fissure", center):
+	if center == Vector2i(-1, -1) or (cell - center) not in CombatGrid.DIRECTIONS or not actions.can_aim(actor, "fissure", center):
 		clear_preview()
 		_preview_cell = cell
 		return Command.new()
@@ -297,10 +305,11 @@ func _sled_target(actor: CombatUnit, actions: CombatActions) -> CombatUnit:
 	return actions.grid.unit_at(_preview_cell)
 
 
-## 방향 동작(휩쓸기·효시). 인접한 유효 칸을 다시 누르면 실행 명령을 돌려준다.
+## 방향 동작. 휩쓸기는 주변 8칸 중 하나를, 효시는 자기 칸이 아닌 맵 안 아무 칸을 누르고, 같은 칸을 다시 누르면 실행 명령을 돌려준다.
 func choose_facing(actor: CombatUnit, actions: CombatActions, facing: Vector2i) -> Command:
 	var action: String = _selected_action
-	if actor == null or CombatGrid.distance(actor.cell, facing) != 1 or not actions.grid.is_inside(facing):
+	if (actor == null or facing == actor.cell or not actions.grid.is_inside(facing)
+			or (action == "sweep" and CombatGrid.distance(actor.cell, facing) != 1)):
 		clear_preview()
 		return Command.new()
 	if _select_cell(facing, _can_face(actor, actions, action, facing)):
@@ -395,12 +404,12 @@ func build_preview(actor: CombatUnit, actions: CombatActions, units: Array[Comba
 	snapshot.selected_action = _selected_action
 	snapshot.action_explicit = _action_explicit
 	var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(_selected_action)
-	var facing_preview: bool = (mode == CombatActionRules.TargetMode.FACING
-		and actor != null and actor.is_ally and _preview_cell != Vector2i(-1, -1))
+	var facing: Vector2i = _facing_cell(actor, actions)
+	var facing_preview: bool = facing != Vector2i(-1, -1)
 	var sweep_targets: Array[CombatUnit] = []
 	if facing_preview:
-		sweep_targets = (actions.sweep_targets(actor, _preview_cell) if _selected_action == "sweep"
-			else actions.whistle_targets(actor, _preview_cell))
+		sweep_targets = (actions.sweep_targets(actor, facing) if _selected_action == "sweep"
+			else actions.whistle_targets(actor, facing))
 	var vine_targets: Array[CombatUnit] = []
 	if _selected_action == "vine_pull" and actor != null and actor.is_ally:
 		vine_targets = actions.vine_pull_targets(actor)
@@ -409,7 +418,7 @@ func build_preview(actor: CombatUnit, actions: CombatActions, units: Array[Comba
 				or (not _preview_path.is_empty() and _can_hit_unit(actor, actions, unit, CombatActionRules.basic_attack(actor), _preview_cell))
 				or unit in sweep_targets or unit in vine_targets):
 			snapshot.previewed_units.append(unit)
-	_fill_highlights(snapshot, actor, actions, mode, facing_preview, direct_fire_open)
+	_fill_highlights(snapshot, actor, actions, mode, facing, direct_fire_open)
 	_fill_cover_blocks(snapshot, actor, actions, units, direct_fire_open)
 	_fill_notes(snapshot, actor, actions, units, mode, facing_preview, sweep_targets)
 	return snapshot
@@ -430,12 +439,23 @@ func _discard_stale_references(actions: CombatActions) -> void:
 		clear_preview()
 
 
+## 방향 동작이 지금 가리키는 칸. 효시는 칸을 눌러 고정하기 전에도 마우스가 올라간 칸을 방향으로 본다(대각 이동 문서 2장).
+## 가리키는 칸이 없으면 (-1, -1)이다.
+func _facing_cell(actor: CombatUnit, actions: CombatActions) -> Vector2i:
+	if (actor == null or not actor.is_ally
+			or CombatActionRules.target_mode(_selected_action) != CombatActionRules.TargetMode.FACING):
+		return Vector2i(-1, -1)
+	if _preview_cell == Vector2i(-1, -1) and _selected_action == "whistle" and actions.can_whistle(actor, _hover_cell):
+		return _hover_cell
+	return _preview_cell
+
+
 func _can_face(actor: CombatUnit, actions: CombatActions, action: String, facing: Vector2i) -> bool:
 	return actions.can_sweep(actor, facing) if action == "sweep" else actions.can_whistle(actor, facing)
 
 
 func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActions,
-		mode: CombatActionRules.TargetMode, facing_preview: bool, combat_active: bool) -> void:
+		mode: CombatActionRules.TargetMode, facing: Vector2i, combat_active: bool) -> void:
 	snapshot.origin = actor.cell if actor != null else Vector2i.ZERO
 	snapshot.path = _preview_path.duplicate()
 	if actions.pending_kind == "reflex" and actions.pending_reactor != null:
@@ -453,15 +473,18 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 			snapshot.movement_cells.assign(actions.jump_cells(actor).keys())
 		elif _selected_action == "moving_shot":
 			snapshot.movement_cells.assign(actions.moving_shot_cells(actor))
-		elif facing_preview:
-			snapshot.action_range_cells.assign(actions.grid.sweep_cells(actor.cell, _preview_cell)
-				if _selected_action == "sweep" else actions.grid.band_cells(actor.cell, _preview_cell))
+		elif facing != Vector2i(-1, -1):
+			if _selected_action == "sweep":
+				snapshot.action_range_cells = actions.grid.sweep_cells(actor.cell, facing)
+			else:
+				snapshot.action_range_cells = actions.grid.band_cells(actor.cell, facing)
+				snapshot.aim_line = facing
 		elif mode == CombatActionRules.TargetMode.AIM_CELL:
 			var aimed: bool = actions.can_aim(actor, _selected_action, _preview_cell)
 			if aimed and _selected_action == "fissure":
 				# 방향을 고르기 전에는 고를 수 있는 옆 칸을, 고른 뒤에는 낭떠러지가 될 칸을 보인다.
 				if _fissure_facing == Vector2i(-1, -1):
-					snapshot.action_range_cells.assign(CombatGrid.neighbors(_preview_cell).filter(func(next: Vector2i) -> bool:
+					snapshot.action_range_cells.assign(CombatGrid.bordering_cells(_preview_cell).filter(func(next: Vector2i) -> bool:
 						return actions.fissure_reason(actor, _preview_cell, next - _preview_cell).is_empty()))
 				else:
 					snapshot.action_range_cells.assign(actions.grounds.fissure_sites(_preview_cell, _fissure_facing - _preview_cell))
@@ -486,10 +509,8 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 			else:
 				snapshot.action_range_cells.assign(actions.aim_cells(actor, _selected_action))
 		elif mode == CombatActionRules.TargetMode.FACING:
-			# 방향을 고르기 전에는 고를 수 있는 인접 칸을 보인다.
-			for cell: Vector2i in CombatGrid.neighbors(actor.cell):
-				if _can_face(actor, actions, _selected_action, cell):
-					snapshot.action_range_cells.append(cell)
+			# 방향을 고르기 전에는 정면으로 고를 수 있는 칸을 보인다. 효시는 아무 칸이나 되므로 칸을 따로 표시하지 않는다.
+			snapshot.action_range_cells = actions.facing_cells(actor, _selected_action)
 		else:
 			snapshot.action_range_cells = actions.action_range_cells(actor, _selected_action)
 	if actor != null and actor.is_ally and not snapshot.path.is_empty():
@@ -497,7 +518,7 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 			if not actions.move_reactors(actor, snapshot.path).is_empty():
 				snapshot.warning_cells = actions.move_opportunity_cells(actor, snapshot.path)
 		elif _selected_action == "jump":
-			if not actions.jump_reactors(actor, _preview_cell).is_empty():
+			if not actions.jump_reactors(actor).is_empty():
 				snapshot.warning_cells.append(actor.cell)
 
 
@@ -552,13 +573,16 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		if not notes.is_empty():
 			snapshot.show_move_mode = false
 			snapshot.target_note = "\n".join(notes)
-	if _selected_action == "jump":
+	if _corner_cell != Vector2i(-1, -1):
+		snapshot.show_move_mode = false
+		snapshot.target_note = tr("벽 모서리가 막힘")
+	elif _selected_action == "jump":
 		snapshot.show_move_mode = false
 		snapshot.target_note = _jump_note(actor, actions)
 	elif _selected_action == "sweep" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _sweep_note(actor, actions, facing_preview, sweep_targets)
 	elif _selected_action == "whistle" and actor != null and actor.is_ally and not actions.busy:
-		snapshot.target_note = _whistle_note(actor, facing_preview, sweep_targets)
+		snapshot.target_note = _whistle_note(actor, facing_preview, _preview_cell != Vector2i(-1, -1), sweep_targets)
 	elif _selected_action in CombatActionRules.OIL_ACTIONS and actor != null and actor.is_ally and not actions.busy:
 		var oil_name: String = CombatActionRules.NAMES[_selected_action]
 		snapshot.target_note = (tr("%s · 보조 행동 1 · 기름을 깔 칸을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 던집니다.") % oil_name
@@ -605,7 +629,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 
 func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> String:
 	if not actions.can_target(actor, target, "shove"):
-		return tr("밀치기를 사용할 수 없음")
+		return (tr("벽 모서리가 막힘") if _shove_corner_blocked(actor, actions, target) else tr("밀치기를 사용할 수 없음"))
 	var cell: Vector2i = actions.grid.push_destination(actor.cell, target.cell)
 	var landing: String = actions.shove_landing(target, cell)
 	var chance: float = 1.0
@@ -615,9 +639,17 @@ func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) 
 		+ ("" if landing.is_empty() else " · " + landing) + " · " + tr("밀칠 확률 %.1f%%") % (chance * 100.0))
 
 
+## 주변의 대상이나 대상이 밀려날 칸 사이의 벽 모서리가 막혔는지.
+func _shove_corner_blocked(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> bool:
+	return (actor != null and CombatGrid.distance(actor.cell, target.cell) == 1
+		and (actions.grid.is_corner_blocked(actor.cell, target.cell)
+			or actions.grid.is_corner_blocked(target.cell, CombatGrid.push_destination(actor.cell, target.cell))))
+
+
 func _steel_charge_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> String:
 	if not actions.can_target(actor, target, "steel_charge"):
-		return tr("강철 돌진을 사용할 수 없음")
+		return (tr("벽 모서리가 막힘") if actions.grid.is_corner_blocked(actor.cell, target.cell)
+			else tr("강철 돌진을 사용할 수 없음"))
 	# 전진하는 아군은 대상이 있던 칸에 도착해 그 칸의 아이템을 줍는다 (환경요소 3-5).
 	var advance: String = actions.pickup_note(actor, [target.cell])
 	if actions.grid.can_shove(actor, target):
@@ -664,7 +696,8 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 			else:
 				note = actions.unavailable_reason(actor, action)
 				if note.is_empty():
-					note = tr("사거리 또는 높이 조건을 확인")
+					note = (tr("벽 모서리가 막힘") if actions.grid.is_corner_blocked(actor.cell, prop.cell)
+						else tr("사거리 또는 높이 조건을 확인"))
 	return title + "\n" + note
 
 
@@ -673,7 +706,7 @@ func _jump_note(actor: CombatUnit, actions: CombatActions) -> String:
 	if _preview_path.is_empty():
 		return note
 	var cell: Vector2i = _preview_cell
-	var jump_oa: Array[CombatUnit] = actions.jump_reactors(actor, cell)
+	var jump_oa: Array[CombatUnit] = actions.jump_reactors(actor)
 	var fall: int = actions.fall_damage(actor, cell)
 	note = tr("점프 · 이동 %d · 보조 행동 1\n%s · %s") % [actions.jump_cells(actor).get(cell, 0),
 		actions.opportunity_note(jump_oa) if not jump_oa.is_empty() else tr("기회 공격 없음"),
@@ -697,7 +730,7 @@ func _jump_note(actor: CombatUnit, actions: CombatActions) -> String:
 func _sweep_note(actor: CombatUnit, actions: CombatActions, facing_preview: bool,
 		sweep_targets: Array[CombatUnit]) -> String:
 	if not facing_preview:
-		return tr("휩쓸기 · 정면으로 삼을 인접한 칸을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 실행합니다.")
+		return tr("휩쓸기 · 정면으로 삼을 주변 칸을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 실행합니다.")
 	if sweep_targets.is_empty():
 		return tr("휩쓸기 · 행동 1 · 영향 칸에 적이 없음\n같은 칸을 다시 좌클릭하면 실행합니다.")
 	var chances: Array[String] = []
@@ -706,9 +739,12 @@ func _sweep_note(actor: CombatUnit, actions: CombatActions, facing_preview: bool
 	return tr("휩쓸기 · 행동 1 · 시계방향 명중률\n%s\n같은 칸을 다시 좌클릭하면 실행합니다.") % " → ".join(chances)
 
 
-func _whistle_note(actor: CombatUnit, facing_preview: bool, sweep_targets: Array[CombatUnit]) -> String:
+## 효시는 누른 칸이 목표가 아니라 방향만 정하므로, 방향을 고정하기 전에는 그 사실과 띠에 걸리는 적 수를 보인다(대각 이동 문서 2장).
+func _whistle_note(actor: CombatUnit, facing_preview: bool, locked: bool, sweep_targets: Array[CombatUnit]) -> String:
 	if not facing_preview:
-		return tr("효시 · 방향으로 삼을 인접한 칸을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 실행합니다.")
+		return tr("효시 · 겨눌 쪽의 칸을 좌클릭합니다. 누른 칸은 방향만 정합니다.\n같은 칸을 다시 좌클릭하면 실행합니다.")
+	if not locked:
+		return tr("효시 · 행동 1 · 띠 안의 적 %d명\n좌클릭하면 방향을 고정합니다. 누른 칸은 방향만 정합니다.") % sweep_targets.size()
 	if sweep_targets.is_empty():
 		return tr("효시 · 행동 1 · 영향 칸에 적이 없음\n같은 칸을 다시 좌클릭하면 실행합니다.")
 	var chances: Array[String] = []
@@ -738,7 +774,7 @@ func _antlion_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) ->
 	if not reason.is_empty():
 		var usage: String = tr("%s · 행동 1 · 마법 슬롯 1 · 가운데 칸을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 펼칩니다.") % action_name
 		# 사거리 밖(칸을 고르기 전 포함)은 사용법만, 사거리 안인데 막힌 칸은 이유를 덧붙인다.
-		return usage if reason == tr("사거리 2~4칸 밖") else usage + "\n" + reason
+		return usage if reason == actions.out_of_range_text(actor, "antlion") else usage + "\n" + reason
 	var caught: Array[String] = []
 	for cell_in_area: Vector2i in actions.aim_area(actor, "antlion", cell):
 		var unit: CombatUnit = actions.grid.unit_at(cell_in_area)
@@ -754,7 +790,7 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 	var usage: String = tr("돌갑옷 · 보조 행동 1 · 아군(본인 포함)을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 겁니다.")
 	var reason: String = actions.stone_armor_reason(actor, cell)
 	if not reason.is_empty():
-		return usage if reason == tr("사거리 0~4칸 안의 아군이 아님") else usage + "\n" + reason
+		return usage if reason == tr("사거리 0~%d칸 안의 아군이 아님") % CombatActionRules.aim_range(actor, "stone_armor") else usage + "\n" + reason
 	var target: CombatUnit = actions.grid.unit_at(cell)
 	return tr("돌갑옷 · 보조 행동 1 · %s AC %d → %d · 이동하면 사라짐\n같은 칸을 다시 좌클릭하면 겁니다.") % [
 		target.get_display_name(), actions.grid.armor_class(target),
@@ -763,7 +799,8 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 
 ## 돌멩이 요정 안내. 고를 수 없는 칸이면 그 이유(높이 차, 빈 땅 아님)를 보인다.
 func _stone_fairy_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> String:
-	var usage: String = tr("돌멩이 요정 · 보조 행동 1 · 전투마다 1회 · 사거리 1~4의 빈 땅을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 부릅니다.")
+	var usage: String = tr("돌멩이 요정 · 보조 행동 1 · 전투마다 1회 · 사거리 %d~%d의 빈 땅을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 부릅니다.") % [
+		CombatActionRules.aim_min_range("stone_fairy"), CombatActionRules.aim_range(actor, "stone_fairy")]
 	if cell == Vector2i(-1, -1):
 		return usage
 	var reason: String = actions.stone_fairy_reason(actor, cell)
@@ -790,7 +827,7 @@ func _fissure_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) ->
 	var reason: String = actions.fissure_reason(actor, cell)
 	if not reason.is_empty():
 		# 사거리 밖(칸을 고르기 전 포함)은 사용법만, 사거리 안인데 막힌 칸은 이유를 덧붙인다.
-		return usage if reason == tr("사거리 2~4칸 밖") else usage + "\n" + reason
+		return usage if reason == actions.out_of_range_text(actor, "fissure") else usage + "\n" + reason
 	if _fissure_facing == Vector2i(-1, -1):
 		return usage
 	var direction: Vector2i = _fissure_facing - cell

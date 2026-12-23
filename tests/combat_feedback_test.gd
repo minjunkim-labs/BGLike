@@ -216,13 +216,13 @@ func _test_phalanx_popup() -> void:
 	for offset: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
 		var cell: Vector2i = warrior.cell + offset
 		if (grid.is_floor(cell) and not grid.is_blocked(cell) and grid.unit_at(cell) == null
-				and grid.are_adjacent(warrior.cell, cell)):
+				and grid.are_bordering(warrior.cell, cell)):
 			near = cell
 			break
 	_check(near != Vector2i(-1, -1), "팔랑크스 팝업 전제조건: 전사 옆 빈 바닥")
 	_check(grid.is_floor(warrior.cell) and not grid.is_blocked(warrior.cell), "팔랑크스 팝업 전제조건: 전사 칸은 바닥")
 	_check(grid.is_floor(far) and not grid.is_blocked(far) and grid.unit_at(far) in [null, archer]
-		and not grid.are_adjacent(warrior.cell, far), "팔랑크스 팝업 전제조건: 먼 칸은 전사와 떨어진 빈 바닥")
+		and not grid.are_bordering(warrior.cell, far), "팔랑크스 팝업 전제조건: 먼 칸은 전사와 떨어진 빈 바닥")
 	# 아군 선공으로 고정한다. 적이 먼저면 적 AI가 움직여 배치와 팝업이 달라진다.
 	ScriptedDice.arrange_turns(battle.get("turns"), units, [warrior, archer])
 	# 시작 전에 붙어 선 전사와 궁수는 이미 켜진 상태라 전투를 시작해도 팝업이 없다.
@@ -1277,7 +1277,7 @@ func _test_prop_impacted_presentation() -> void:
 	var actor: CombatUnit = turns.current_unit
 	var prop_map: CombatMap = battle.get("map") as CombatMap
 	var prop_effects: Array = prop_map.get("_prop_effects")
-	var prop_cells: Array[Vector2i] = actions.grid.empty_neighbors(actor.cell)
+	var prop_cells: Array[Vector2i] = actions.grid.empty_bordering_cells(actor.cell)
 	_check(not prop_cells.is_empty(), "상자 충돌 테스트용 인접 빈 칸이 있다")
 	if prop_cells.is_empty():
 		return
@@ -1302,7 +1302,7 @@ func _test_prop_impacted_presentation() -> void:
 	var replayed: bool = await actions.attack_prop(actor, crate)
 	await process_frame
 	_check(replayed and prop_effects.is_empty(), "이어하기 재실행 중에는 prop_impacted 충돌 효과를 만들지 않는다")
-	var wall_cell: Vector2i = actions.grid.empty_neighbors(actor.cell)[0]
+	var wall_cell: Vector2i = actions.grid.empty_bordering_cells(actor.cell)[0]
 	var replayed_wall: CombatGrid.Prop = actions.props.place_wall(actor, wall_cell)
 	_check(prop_effects.is_empty() and prop_map._prop_sinks.is_empty(), "이어하기 재실행 중에 세운 바위벽은 솟는 연출 없이 바로 선다")
 	actions.grid.props.erase(replayed_wall)

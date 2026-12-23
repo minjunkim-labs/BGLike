@@ -33,20 +33,23 @@ var _actor: CombatUnit
 var _skill: String
 var _reason: String
 var _units: Array[CombatUnit]
+var _reach_note: String
 var _expanded: bool
 var _room: float
 ## 비용 줄의 자원 이름. 줄이 넘치면 모두 빼고 기호만 남긴다.
 var _resource_names: Array[Label] = []
 
 
-## reason은 지금 쓸 수 없는 이유다.
-func _init(skill: String, actor: CombatUnit, expanded: bool, room: float, reason: String = "", units: Array[CombatUnit] = []) -> void:
+## reason은 지금 쓸 수 없는 이유, reach_note는 맵에 함께 보이는 외곽선의 뜻이다.
+func _init(skill: String, actor: CombatUnit, expanded: bool, room: float, reason: String = "", units: Array[CombatUnit] = [],
+		reach_note: String = "") -> void:
 	_skill = skill
 	_actor = actor
 	_expanded = expanded
 	_room = room
 	_reason = reason
 	_units = units
+	_reach_note = reach_note
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 3)
 	custom_minimum_size.x = room
@@ -59,6 +62,7 @@ func _ready() -> void:
 	if _expanded:
 		_build_facts(null)
 		_build_rules()
+		_build_reach_note()
 		return
 	var intro: String = CombatSkillGuide.intro(_actor, _skill)
 	if not intro.is_empty():
@@ -70,6 +74,7 @@ func _ready() -> void:
 		_build_facts(null if shape == null else ShapeView.new(shape))
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
+	_build_reach_note()
 
 
 ## 지금 보이는 글. 글 안의 능력치 그림과 어절을 잇는 폭 0 글자는 뺀다. HoverTooltip.shown_text가 쓴다.
@@ -81,6 +86,11 @@ func shown_text() -> String:
 		elif node is Label:
 			lines.append((node as Label).text)
 	return "\n".join(lines)
+
+
+func _build_reach_note() -> void:
+	if not _reach_note.is_empty():
+		add_child(_paragraph(_reach_note, LABEL_COLOR, _room))
 
 
 func _is_passive() -> bool:

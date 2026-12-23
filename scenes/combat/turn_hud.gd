@@ -231,6 +231,8 @@ var _tooltip: HoverTooltip = HoverTooltip.new()
 ## 스킬 버튼 설명을 지연 생성할 때 쓰는 마지막 refresh_actions의 상태(#840).
 var _tip_actions: CombatActions
 var _tip_actor: CombatUnit
+## 고른 동작이 없는 기본 상태인지. 이때만 버튼 호버가 이동한 뒤 닿는 거리의 외곽선을 그린다(#976).
+var _tip_default: bool = false
 var _cover_tooltip: PanelContainer
 var _cover_tooltip_label: Label
 ## 유닛 위 상태 아이콘 호버 설명(#963). 아이콘은 전장에 그리므로 battle이 그 화면 영역에 이 빈 Control을 옮기고,
@@ -997,6 +999,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	_hotkey_slots.clear()
 	_tip_actions = actions
 	_tip_actor = shown
+	_tip_default = selected.is_empty()
 	_refresh_passives(shown)
 	_refresh_spell_slots(shown)
 	stand_button.visible = ally_turn and actor.fallen and not locked
@@ -1094,6 +1097,9 @@ func _build_stale_tooltip(target: Control) -> void:
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return
 	target.tooltip_text = CombatActionRules.NAMES[action] + "\n" + action_details(_tip_actions, _tip_actor, action)
+	var reach_note: String = _reach_note(action)
+	if not reach_note.is_empty():
+		target.tooltip_text += "\n" + reach_note
 
 
 ## 스킬·패시브 칸의 설명 창 내용(HoverTooltip.card).
@@ -1101,7 +1107,14 @@ func _skill_card(skill: String, expanded: bool, room: float) -> CombatSkillCard:
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return null
 	var reason: String = "" if skill in CombatActionRules.PASSIVES else _tip_actions.unavailable_reason(_tip_actor, skill)
-	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units)
+	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units, _reach_note(skill))
+
+
+## 버튼에 마우스를 올린 동안 맵에 그리는 외곽선이 지금 자리가 아니라 이동한 뒤의 거리임을 알리는 글. 외곽선이 없는 동작이면 비어 있다.
+func _reach_note(skill: String) -> String:
+	if not _tip_default or skill in CombatActionRules.PASSIVES or _tip_actions.attack_reach_cells(_tip_actor, skill).is_empty():
+		return ""
+	return tr("맵의 주황 선은 이동한 뒤에 닿는 거리입니다.")
 
 
 ## 이름 뒤의 설명 평문. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부, 용어 풀이 순서다(#620, #1115).
@@ -1494,7 +1507,7 @@ func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview
 	elif not preview.blocked_reason.is_empty():
 		preview_label.text += "\n" + preview.blocked_reason
 	elif not preview.in_range:
-		preview_label.text += "\n" + tr("사거리 밖")
+		preview_label.text += "\n" + (tr("사거리 밖") if preview.range_reason.is_empty() else preview.range_reason)
 	elif not preview.reasons.is_empty():
 		preview_label.text += "\n" + ", ".join(preview.reasons)
 
