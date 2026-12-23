@@ -95,8 +95,12 @@ class DockGroupHeader extends Control:
 
 	func _init() -> void:
 		name = "DockHeader"
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mouse_filter = Control.MOUSE_FILTER_STOP
 		custom_minimum_size = Vector2(0.0, float(DOCK_HEADER_HEIGHT))
+
+	## 이름표만 클릭을 막는다. 가려서 보이지 않는 칸이 눌리지 않게 하고, 이름표 사이의 빈 자리는 전장에 넘긴다.
+	func _has_point(point: Vector2) -> bool:
+		return tab_rects().values().any(func(rect: Rect2) -> bool: return rect.has_point(point))
 
 	## 기호 count개와 이름을 담는 이름표 폭.
 	func tab_width(text: String, count: int) -> float:
@@ -870,7 +874,7 @@ func _build_skill_dock() -> void:
 	skills.offset_top = -float(DOCK_TOTAL_HEIGHT) - 6.0
 	skills.grow_horizontal = Control.GROW_DIRECTION_END
 	skills.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	# 이름표 사이의 빈 자리는 전장 클릭을 막지 않는다. 독 본체와 버튼은 그대로 입력을 받는다.
+	# 이름표 사이의 빈 자리는 전장 클릭을 막지 않는다. 이름표와 독 본체, 버튼은 입력을 받는다.
 	skills.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	action_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	action_bar.add_theme_constant_override("separation", 0)

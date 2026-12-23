@@ -15,6 +15,9 @@ const TAIL: float = 5.0
 const FOOT_GAP: float = 7.0
 const HEAD_GAP: float = 58.0
 const SCREEN_MARGIN: float = 6.0
+const PANEL_GAP: float = 2.0
+## 이유가 많으면 이 폭에서 줄을 바꾼다.
+const MAX_TEXT_WIDTH: float = 260.0
 
 ## 표가 피하는 고정 패널의 자리를 돌려주는 함수.
 var obstacles: Callable
@@ -52,7 +55,12 @@ func show_for(target: CombatUnit, preview: CombatChecks.AttackPreview, detail: S
 	if not detail.is_empty():
 		line += "\n" + _colored(detail, BAD_COLOR if blocked else REASON_COLOR)
 	if _text.text != line:
+		_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_text.custom_minimum_size.x = 0.0
 		_text.text = line
+		if _text.get_content_width() > MAX_TEXT_WIDTH:
+			_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_text.custom_minimum_size.x = MAX_TEXT_WIDTH
 	show()
 	_place()
 
@@ -86,6 +94,11 @@ func _place() -> void:
 		tip = canvas * Vector2(0, _target.floor_offset_y - HEAD_GAP)
 		rect = _rect_at(tip.x, tip.y - TAIL - size.y, view)
 	rect.position.y = clampf(rect.position.y, SCREEN_MARGIN, view.y - size.y - SCREEN_MARGIN)
+	# 적이 화면 위쪽 끝에 있으면 위아래 모두 패널에 걸린다. 그때는 위 패널 바로 아래로 내린다.
+	if _hits(rect):
+		for panel: Rect2 in obstacles.call() as Array[Rect2]:
+			if panel.get_center().y < view.y * 0.5 and panel.intersects(rect):
+				rect.position.y = panel.end.y + PANEL_GAP
 	global_position = rect.position.round()
 	var tip_x: float = clampf(roundf(tip.x) - global_position.x, TAIL + 3.0, size.x - TAIL - 3.0)
 	if tip_x != _tip_x:

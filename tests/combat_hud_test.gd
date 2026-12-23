@@ -2672,8 +2672,15 @@ func _test_guidance() -> void:
 	battle.call("_update_turn_ui")
 	for title: Label in hud.get("_titles"):
 		_check(title.tooltip_text.is_empty(), "자원 제목에 호버 설명 없음: " + title.text)
-	_check((hud.get("_dock_header") as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
-		"스킬 독 위 이름표는 포인터 입력을 가로막지 않음")
+	var header: Control = hud.get("_dock_header") as Control
+	var tabs: Array[Rect2] = []
+	tabs.assign((header.call("tab_rects") as Dictionary).values())
+	_check(header.mouse_filter == Control.MOUSE_FILTER_STOP and tabs.size() >= 3
+		and tabs.all(func(tab: Rect2) -> bool: return header.call("_has_point", tab.get_center())),
+		"스킬 독 위 이름표를 눌러도 가려진 전장 칸이 눌리지 않음")
+	var gap: Vector2 = Vector2((tabs[0].end.x + tabs[1].position.x) * 0.5, tabs[0].get_center().y)
+	_check(tabs[1].position.x - tabs[0].end.x > 4.0 and not header.call("_has_point", gap),
+		"이름표 사이의 빈 자리는 포인터 입력을 전장에 넘김: %s" % [tabs])
 	units[0].action_capacity = 3
 	units[0].bonus_action_capacity = 2
 	units[0].reaction_capacity = 2
