@@ -179,7 +179,7 @@ const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 200.0
 const DETAILS_MARGIN: float = 6.0
-## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH다.
+## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
 
@@ -399,7 +399,7 @@ func _ready() -> void:
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
-	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
+	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT

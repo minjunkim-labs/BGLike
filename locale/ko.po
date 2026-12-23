@@ -33,6 +33,7 @@
 # res://scenes/combat/selection.gd
 # res://scenes/combat/skill_card.gd
 # res://scenes/combat/skill_guide.gd
+# res://scenes/combat/skill_motion.gd
 # res://scenes/combat/snapshot.gd
 # res://scenes/combat/stage.gd
 # res://scenes/combat/stages/act1_stage1_enemies.tscn
@@ -3859,8 +3860,8 @@ msgid "글꼴"
 msgstr "글꼴"
 
 #: scenes/main.tscn
-msgid "UI 글꼴: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
-msgstr "UI 글꼴: Galmuri11 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgid "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgstr "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 
 #: scenes/main.tscn
 msgid "버그 제보"

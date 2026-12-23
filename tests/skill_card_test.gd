@@ -75,6 +75,9 @@ func _run() -> void:
 	_test_values()
 	_test_party_select()
 	_test_language()
+	_test_english_width()
+	_test_type()
+	await _test_motion()
 	await _test_toggle()
 	HoverTooltip.expanded = false
 	_screen.free()
@@ -92,7 +95,7 @@ func _unit(kind: CombatUnit.Kind) -> CombatUnit:
 
 func _card(skill: String, actor: CombatUnit, expanded: bool, reason: String = "") -> CombatSkillCard:
 	var padding: float = UI_THEME.get_stylebox("panel", "HudPanel").get_minimum_size().x
-	var card: CombatSkillCard = CombatSkillCard.new(skill, actor, expanded, HoverTooltip.MAX_WIDTH - padding, reason)
+	var card: CombatSkillCard = CombatSkillCard.new(skill, actor, expanded, HoverTooltip.CARD_MAX_WIDTH - padding, reason)
 	_screen.add_child(card)
 	return card
 
@@ -143,7 +146,7 @@ func _test_cards(kind: CombatUnit.Kind) -> void:
 		if skill in CombatActionRules.EXTRA_COSTS:
 			_check(CombatActionRules.cost_text(skill) in text, "%s: 복합 비용" % skill)
 		for term: String in CombatSkillGuide.terms_in("\n".join(rules)):
-			_check("%s: %s" % [term, CombatSkillGuide.TERMS[term]] in text, "%s: 용어 풀이 %s" % [skill, term])
+			_check("%s %s" % [term, CombatSkillGuide.TERMS[term]] in text, "%s: 용어 풀이 %s" % [skill, term])
 		_check(open.get_combined_minimum_size().y <= room and open.get_combined_minimum_size().x <= open.custom_minimum_size.x,
 			"%s: 펼친 창도 최대 폭·높이 안: %s" % [skill, open.get_combined_minimum_size()])
 		_check(shut.get_combined_minimum_size().y < open.get_combined_minimum_size().y
@@ -227,7 +230,7 @@ func _test_language() -> void:
 	for words: String in ["Antlion Pit", "Digs a sand trap.", "! Allies are caught too."]:
 		_check(words in shut.shown_text(), "영어 접힌 창에 '%s'가 있음: %s" % [words, shut.shown_text()])
 	var open: CombatSkillCard = _card("antlion", mage, true)
-	_check("Starts Concentration." in open.shown_text() and "Concentration: No other actions." in open.shown_text(),
+	_check("Starts Concentration." in open.shown_text() and "Concentration No other actions." in open.shown_text(),
 		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())
 	_check(CombatSkillGuide.intro(archer, "attack") == "Shoots an arrow.", "원거리 기본 공격 소개도 영어")
 	TranslationServer.set_locale("ko")
@@ -236,6 +239,99 @@ func _test_language() -> void:
 	TranslationServer.set_locale(locale_before)
 	for node: Node in [shut, open, mage, archer]:
 		node.free()
+
+
+## 영어는 비용 줄이 길다. 그래도 창이 정한 폭을 넘지 않는다.
+func _test_english_width() -> void:
+	var locale_before: String = TranslationServer.get_locale()
+	# 표를 한국어로 한 번 읽어, 실행 환경의 언어가 en이어도 번역을 더한 뒤 다시 만들게 한다.
+	TranslationServer.set_locale("ko")
+	_antlion_texts()
+	var english: Translation = (load("res://locale/en.po") as Translation).duplicate()
+	# 번역이 빈 동안에도 긴 비용 줄을 잰다. 채워지면 그 문구로 잰다.
+	for pair: Array in [["전투마다 %s", "Per battle: %s"], ["막당 %s", "Per act: %s"], ["보조", "Bonus"], ["자세히", "Details"], ["접기", "Collapse"], ["마법 슬롯", "Spell Slots"]]:
+		if String(english.get_message(pair[0])).is_empty():
+			english.add_message(pair[0], pair[1])
+	TranslationServer.add_translation(english)
+	TranslationServer.set_locale("en")
+	for kind: CombatUnit.Kind in ALLIES:
+		var unit: CombatUnit = _unit(kind)
+		for skill: String in _skills_of(unit):
+			for expanded: bool in [false, true]:
+				var card: CombatSkillCard = _card(skill, unit, expanded)
+				_check(card.get_combined_minimum_size().x <= card.custom_minimum_size.x,
+					"영어 %s 창의 폭(펼침 %s): %s" % [skill, expanded, card.get_combined_minimum_size()])
+				var lines: PackedStringArray = card.shown_text().split("\n")
+				_check(CombatSkillCard.TOGGLE_KEY_LABEL in lines, "영어 %s 창에 여닫는 키가 남음" % skill)
+				if skill == "cross_slash":
+					_check((tr("행동") in lines) == (tr("보조") in lines), "두 자원의 이름은 함께 남거나 함께 빠짐: " + str(lines))
+				card.free()
+		unit.free()
+	TranslationServer.set_locale("ko")
+	_antlion_texts()
+	TranslationServer.remove_translation(english)
+	TranslationServer.set_locale(locale_before)
+
+
+## 글자 위계: 모두 12이고 이름과 값만 굵다. 값 뒤에 덧붙인 조건은 굵지 않다.
+func _test_type() -> void:
+	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	var open: CombatSkillCard = _card("antlion", mage, true)
+	for node: Node in open.find_children("*", "Label", true, false):
+		var label: Label = node
+		if label.text != CombatSkillCard.TOGGLE_KEY_LABEL:
+			_check(label.get_theme_font_size("font_size") == 12, "글자 크기 12: " + label.text)
+		_check((label.get_theme_font("font") == CombatSkillCard.BOLD_FONT) == (label.text == CombatActionRules.NAMES["antlion"]),
+			"라벨은 이름만 굵음: " + label.text)
+	var bold: Array[String] = []
+	var plain_tails: Array[String] = []
+	for node: Node in open.find_children("*", "RichTextLabel", true, false):
+		var text: RichTextLabel = node
+		_check(text.get_theme_font_size("normal_font_size") == 12 and text.get_theme_font_size("bold_font_size") == 12, "글 크기 12")
+		if text.text.begins_with("[b]"):
+			bold.append(text.get_meta(&"plain_text"))
+			plain_tails.append(text.text.replace(HoverTooltip.WORD_JOINER, "").get_slice("[/b]", 1))
+	_check(bold.size() == 3 and "2~4칸 곡사, 범위 3×3" in bold and "힘 DC 10" in bold, "굵은 글은 수치의 값뿐: " + str(bold))
+	_check(plain_tails == ([", 범위 3×3", "", ""] as Array[String]), "덧붙인 조건은 굵지 않음: " + str(plain_tails))
+	open.free()
+	mage.free()
+
+
+## 움직이는 그림은 네 스킬의 접힌 창에만 있고, 사거리 글도 함께 남는다. 한 바퀴를 모두 그려도 오류가 없다.
+func _test_motion() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
+	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	for skill: String in CombatSkillMotion.SKILLS + ["antlion", "whistle"]:
+		var unit: CombatUnit = mage if skill in ["stone_fairy", "antlion"] else warrior
+		var shut: CombatSkillCard = _card(skill, unit, false)
+		var found: Array[Node] = shut.find_children("*", "CombatSkillMotion", true, false)
+		_check(found.size() == (1 if skill in CombatSkillMotion.SKILLS else 0), "%s 접힌 창의 움직이는 그림 %d개" % [skill, found.size()])
+		_check(CombatSkillGuide.range_fact(unit, skill).value in shut.shown_text(), "%s: 그림이 있어도 사거리를 글로 보임" % skill)
+		for node: Node in found:
+			var motion: CombatSkillMotion = node
+			var drawn: Array[int] = [0]
+			motion.draw.connect(func() -> void: drawn[0] += 1)
+			await create_timer(0.5).timeout
+			_check(drawn[0] >= 2, "%s: 켜 두면 스스로 움직임: %d" % [skill, drawn[0]])
+			motion.set_process(false)
+			await process_frame
+			drawn[0] = 0
+			for frame: int in range(roundi(CombatSkillMotion.LOOP * CombatSkillMotion.FPS)):
+				motion.show_at((frame + 0.5) / CombatSkillMotion.FPS)
+				await process_frame
+			_check(drawn[0] >= 28, "%s: 한 바퀴를 그림마다 다시 그림: %d" % [skill, drawn[0]])
+			drawn[0] = 0
+			motion.show_at(CombatSkillMotion.LOOP - 0.5 / CombatSkillMotion.FPS + CombatSkillMotion.LOOP)
+			await process_frame
+			_check(drawn[0] == 0, "%s: 같은 그림이면 다시 그리지 않음" % skill)
+		shut.free()
+		var open: CombatSkillCard = _card(skill, unit, true)
+		_check(open.find_children("*", "CombatSkillMotion", true, false).is_empty(), "%s 펼친 창에는 움직이는 그림이 없음" % skill)
+		open.free()
+	_check(CombatSkillMotion.sweep_order() == ([Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)] as Array[Vector2i]),
+		"휩쓸기 그림은 화면에서 시계방향: " + str(CombatSkillMotion.sweep_order()))
+	warrior.free()
+	mage.free()
 
 
 func _antlion_texts() -> Array[String]:
