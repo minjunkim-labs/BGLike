@@ -28,6 +28,12 @@
       "brief": "The item sword (kit sword(), finish()): steel blade up-right, gold guard with a gem, wrapped grip. Same picture as items/sword.png."
     },
     {
+      "id": "attack_bow",
+      "name": "공격",
+      "effect": "활을 쓰는 아군의 기본 공격",
+      "brief": "The kit bow (same as items/bow.png) with the string pulled back and an arrow (shared arrow helper) nocked, mirrored so it aims up-right."
+    },
+    {
       "id": "second_wind",
       "name": "숨 고르기",
       "effect": "HP 1d10+1 회복",

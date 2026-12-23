@@ -212,6 +212,7 @@ const LOG_MAX_LINES: int = 200
 const LOG_COLLAPSED_LINES: int = 3
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 226)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -134.0
+const ENEMY_TURN_COLOR: Color = Color("ff8a80")
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 202.0
@@ -548,18 +549,7 @@ func _build_top_left_badge() -> void:
 	threat_button.focus_mode = Control.FOCUS_NONE
 	threat_button.custom_minimum_size = Vector2(0.0, 16.0)
 	threat_button.pressed.connect(func() -> void: threat_toggled.emit())
-	var tools: HBoxContainer = HBoxContainer.new()
-	tools.add_theme_constant_override("separation", 6)
-	threat_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tools.add_child(threat_button)
-	# 첫 줄에 이어 쓰면 칸이 턴 순서 띠까지 넓어져, 적 턴에만 둘째 줄 끝에 붙인다.
-	speed_hint.name = "SpeedHint"
-	speed_hint.text = "Space 4x"
-	speed_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	speed_hint.add_theme_color_override("font_color", TEXT_SECONDARY)
-	speed_hint.hide()
-	tools.add_child(speed_hint)
-	box.add_child(tools)
+	box.add_child(threat_button)
 	add_child(top_left_badge)
 	set_threat_active(false)
 	_refresh_run_track()
@@ -571,8 +561,20 @@ func _refresh_run_track() -> void:
 		run_track_label.text = "%s · %s" % [track, tr("준비")]
 	else:
 		run_track_label.text = "%s · R%d" % [track, _current_round]
-	speed_hint.visible = _current_enemy_turn and not _is_staging
 	top_left_badge.reset_size()
+	_refresh_turn_owner()
+
+
+## 적 턴에는 잠긴 턴 종료 버튼이 누구의 턴인지 글로 알리고, 그 위에 빠르게 보는 키를 보인다.
+func _refresh_turn_owner() -> void:
+	var enemy_turn: bool = _current_enemy_turn and not _is_staging
+	end_button.text = tr("적 턴") if enemy_turn else tr("턴 종료")
+	if enemy_turn:
+		end_button.add_theme_color_override("font_disabled_color", ENEMY_TURN_COLOR)
+	else:
+		end_button.remove_theme_color_override("font_disabled_color")
+	speed_hint.text = tr("[Space] 빨리 보기")
+	speed_hint.visible = enemy_turn
 
 
 ## 상단 중앙: 축소 턴 순서 초상 띠(#910). 기존 왼쪽 위 배치와 구분선을 대체한다.
@@ -682,12 +684,29 @@ func _configure_unit_card() -> void:
 ## 우측 하단 턴 종료 버튼(독 본체와 같은 높이 32px)과 일어나기 버튼을 배치한다(#910).
 func _configure_end_and_stand() -> void:
 	end_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	end_button.offset_left = -86.0
+	# 영어 "Enemy Turn"(85px)도 들어가는 폭이라 턴이 바뀌어도 버튼이 움직이지 않는다.
+	end_button.offset_left = -92.0
 	end_button.offset_right = -6.0
 	end_button.offset_top = -38.0
 	end_button.offset_bottom = -6.0
 	end_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	end_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# 일어나기 버튼은 아군 턴에만 나오므로 적 턴에는 그 자리가 빈다.
+	speed_hint.name = "SpeedHint"
+	speed_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	speed_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	speed_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	speed_hint.offset_left = end_button.offset_left
+	speed_hint.offset_right = end_button.offset_right
+	speed_hint.offset_top = -56.0
+	speed_hint.offset_bottom = -40.0
+	speed_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_hint.add_theme_color_override("font_color", TEXT_PRIMARY)
+	speed_hint.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
+	speed_hint.add_theme_constant_override("shadow_offset_x", 1)
+	speed_hint.add_theme_constant_override("shadow_offset_y", 1)
+	speed_hint.hide()
+	add_child(speed_hint)
 	stand_button.name = "StandUp"
 	stand_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	stand_button.offset_left = -124.0
@@ -1114,6 +1133,8 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 					_hotkeys[action].text = str(_hotkey_slots.size())
 					_hotkeys[action].visible = true
 					_hotkeys[action].modulate = Color.WHITE if ally_turn else Color("888888")
+				if action == "attack":
+					button.icon = CombatActionRules.icon_of(action, shown)
 				button.tooltip_text = CombatActionRules.NAMES[action]
 				button.set_meta(&"tooltip_stale_action", action)
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)

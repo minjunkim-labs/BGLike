@@ -601,21 +601,27 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 	if potion:
 		_label(parent, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false)
 	else:
-		var current: Dictionary = (unit.weapon if item_kind == "weapon" else unit.armor).get("stats", {})
-		var compare_badge: RichTextLabel = _comparison_badge(unit, current, item["stats"], ally)
+		var current: Dictionary = unit.weapon if item_kind == "weapon" else unit.armor
+		var compare_badge: RichTextLabel = _comparison_badge(unit, current, item, ally)
 		parent.add_child(compare_badge)
 
 
 ## 장비 비교 결과를 대상 캐릭터 이름과 의미 색(+ 초록 / - 빨강) 배지로 만든다(#911).
-func _comparison_badge(unit: CombatUnit, current_stats: Dictionary, next_stats: Dictionary, ally: int) -> RichTextLabel:
+func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, ally: int) -> RichTextLabel:
+	var current_stats: Dictionary = current.get("stats", {})
+	var next_stats: Dictionary = next.get("stats", {})
 	var parts: PackedStringArray = []
+	var stats_changed: bool = false
 	for stat: String in current_stats.merged(next_stats):
-		if stat not in CombatLoot.STAT_NAMES and stat != "heal_die":
+		# 발수 상한은 각궁끼리 바꿀 때만 견준다. 다른 활에서 바꾸면 효과 설명이 발수를 알려 준다.
+		var is_cap: bool = stat == "barrage_cap" and current_stats.has(stat) and next_stats.has(stat)
+		if stat not in CombatLoot.STAT_NAMES and stat != "heal_die" and not is_cap:
 			continue
 		var label_text: String = CombatLoot.stat_label(stat, unit)
 		if stat == "heal_die":
 			var prev_die: int = int(current_stats.get(stat, 0))
 			var next_die: int = int(next_stats.get(stat, 0))
+			stats_changed = stats_changed or next_die != prev_die
 			var sign_suffix: String = " (+)" if next_die > prev_die else " (-)" if next_die < prev_die else ""
 			var entry: String = "%s %s→%s%s" % [label_text,
 				"d%d" % prev_die if prev_die > 0 else "0",
@@ -627,8 +633,9 @@ func _comparison_badge(unit: CombatUnit, current_stats: Dictionary, next_stats: 
 			var prev_val: int = int(current_stats.get(stat, 0))
 			var next_val: int = int(next_stats.get(stat, 0))
 			var delta: int = next_val - prev_val
+			stats_changed = stats_changed or delta != 0
 			var delta_suffix: String = " (%+d)" % delta if delta != 0 else ""
-			var entry: String = "%s %+d→%+d%s" % [label_text, prev_val, next_val, delta_suffix]
+			var entry: String = ("%s %d→%d%s" if is_cap else "%s %+d→%+d%s") % [label_text, prev_val, next_val, delta_suffix]
 			var tone: Color = POSITIVE_COLOR if delta > 0 else DOWN_COLOR if delta < 0 else DIM_COLOR
 			parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
 	var badge: RichTextLabel = RichTextLabel.new()
@@ -639,9 +646,17 @@ func _comparison_badge(unit: CombatUnit, current_stats: Dictionary, next_stats: 
 	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var summary: String = " · ".join(parts) if not parts.is_empty() else tr("변화 없음")
-	badge.text = summary
+	if stats_changed:
+		badge.text = " · ".join(parts)
+	else:
+		# 효과만 다른 장비를 "변화 없음"이라 하면 쓸모없어 보인다.
+		badge.text = tr("변화 없음") if _live_effect(current) == _live_effect(next) else tr("수치는 그대로, 효과만 바뀜")
 	return badge
+
+
+## 이미 써 버린 효과는 없는 것과 같다.
+func _live_effect(item: Dictionary) -> String:
+	return "" if CombatLoot.is_item_spent(item) else loot.effect_description_of(item)
 
 
 ## 현재 막·스테이지 진행을 3단계 트랙(1막 ●-○-◇, 보스 클리어 시 ●-●-◆)으로 표시한다(#911).

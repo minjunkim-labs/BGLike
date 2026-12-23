@@ -585,9 +585,12 @@ static func damage_bonus(actor: CombatUnit, action: String) -> int:
 	return 0 if action in ["steel_charge", "firework_arrow", "trick_arrow"] else actor.get_damage_bonus()
 
 
-## 적 전용 스킬처럼 아이콘이 없으면 null이다.
-static func icon_of(action: String) -> Texture2D:
-	var path: String = ICON_PATH % ("aegisal" if action == "arrow_barrage" else action)
+## 적 전용 스킬처럼 아이콘이 없으면 null이다. 기본 공격은 actor가 활을 쓰면 활 그림이다.
+static func icon_of(action: String, actor: CombatUnit = null) -> Texture2D:
+	var icon_id: String = "aegisal" if action == "arrow_barrage" else action
+	if action == "attack" and actor != null and actor.is_ranged_attack():
+		icon_id = "attack_bow"
+	var path: String = ICON_PATH % icon_id
 	if not ResourceLoader.exists(path) and action in POTION_ITEM:
 		# 스킬 아이콘이 없는 물약류는 정비 화면의 아이템 아이콘을 쓴다(#576).
 		path = ITEM_ICON_PATH % action
