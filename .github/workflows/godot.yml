@@ -130,7 +130,7 @@ jobs:
           </fontconfig>
           EOF
           FONTCONFIG_FILE="$RUNNER_TEMP/fonts.conf" fc-list :lang=ko family | grep -q 'Noto Sans CJK KR'
-      - name: Check project with the shared local command
+      - name: run test
         env:
           GODOT: ${{ steps.engine.outputs.binary }}
           FONTCONFIG_FILE: ${{ runner.temp }}/fonts.conf

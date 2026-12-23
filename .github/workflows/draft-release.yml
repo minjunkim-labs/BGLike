@@ -1,4 +1,4 @@
-name: Verification Draft
+name: Request verification draft
 
 on:
   workflow_dispatch:
