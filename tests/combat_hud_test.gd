@@ -1408,11 +1408,8 @@ func _test_ability_panel_tooltips() -> void:
 	_check(edges.all(func(edge: Vector2) -> bool: return (edge.x == hud.size.x - CombatTurnHud.DETAILS_LEFT
 			and edge.y <= hud.size.x - CombatTurnHud.DETAILS_MARGIN)),
 		"유닛을 바꿔도 정보 패널의 왼쪽 끝이 움직이지 않고 화면 여백 안에 있음: %s" % [edges])
-	var english: Translation = load("res://locale/en.po") as Translation
 	var locale: String = TranslationServer.get_locale()
-	TranslationServer.add_translation(english)
-	# 검사 환경의 처음 언어가 번역 없는 "en"일 수 있다. 다른 지역 코드를 써야 LocalizedValue가 이름표를 다시 읽는다.
-	TranslationServer.set_locale("en_GB")
+	TranslationServer.set_locale("en")
 	var right_edges: Array[float] = []
 	for unit: CombatUnit in units:
 		hud.show_unit(unit)
@@ -1420,7 +1417,6 @@ func _test_ability_panel_tooltips() -> void:
 	_check("Intelligence" in slots[3].die_label.get_parsed_text() and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
 		"영어 정보 패널도 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
 	TranslationServer.set_locale(locale)
-	TranslationServer.remove_translation(english)
 	hud.show_unit(units[0])
 	hud.set_stats_expanded(false)
 	await process_frame

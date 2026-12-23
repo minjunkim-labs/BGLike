@@ -42,7 +42,7 @@ class GodotCheckTests(unittest.TestCase):
         result, calls = self.run_check(selected=("tests/combat_ai_test.gd",))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call for call in calls if "--script" in call],
-                         ["--headless --path . --script tests/combat_ai_test.gd"])
+                         ["--headless --language ko --path . --script tests/combat_ai_test.gd"])
         self.assertTrue(any("--version" in call for call in calls))
         self.assertTrue(any("--import" in call for call in calls))
         self.assertTrue(any("--quit-after" in call for call in calls))
@@ -65,8 +65,8 @@ class GodotCheckTests(unittest.TestCase):
         self.assertCountEqual(
             [call for call in calls if "--script" in call],
             [
-                "--headless --path . --script tests/combat_ai_test.gd",
-                "--headless --path . --script tests/save_test.gd",
+                "--headless --language ko --path . --script tests/combat_ai_test.gd",
+                "--headless --language ko --path . --script tests/save_test.gd",
             ],
         )
         self.assertEqual(sum(1 for call in calls if "--import" in call), 1)
@@ -108,7 +108,7 @@ class GodotCheckTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             calls = log.read_text().splitlines()
-            self.assertIn("--headless --path . --script tests/title_test.gd", calls)
+            self.assertIn("--headless --language ko --path . --script tests/title_test.gd", calls)
 
     def test_path_godot_fallback_used_when_cache_and_app_missing(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -138,7 +138,7 @@ class GodotCheckTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             calls = log.read_text().splitlines()
-            self.assertIn("--headless --path . --script tests/title_test.gd", calls)
+            self.assertIn("--headless --language ko --path . --script tests/title_test.gd", calls)
 
     def test_selected_script_keeps_common_setup_error_gate(self):
         for step in ("--import", "--quit-after"):
@@ -157,13 +157,13 @@ class GodotCheckTests(unittest.TestCase):
         # --version, --import, --quit-after, every tests/*_qa.gd --check-only, every tests/*_test.gd (combat_save_test.gd in two halves).
         self.assertEqual(len(calls), 3 + len(qa_files) + len(test_files) + 1)
         for qa_file in qa_files:
-            self.assertIn(f"--headless --path . --check-only --script {qa_file}", calls)
+            self.assertIn(f"--headless --language ko --path . --check-only --script {qa_file}", calls)
         for share in ("0/2", "1/2"):
-            self.assertIn(f"--headless --path . --script tests/combat_save_test.gd -- {share}", calls)
+            self.assertIn(f"--headless --language ko --path . --script tests/combat_save_test.gd -- {share}", calls)
         for test_file in test_files:
             if test_file == "tests/combat_save_test.gd":
                 continue
-            self.assertIn(f"--headless --path . --script {test_file}", calls)
+            self.assertIn(f"--headless --language ko --path . --script {test_file}", calls)
         self.assertIn("Fixture: 1 checks, 0 failures", result.stdout)
 
     def test_qa_script_error_fails_full_check(self):

@@ -290,7 +290,8 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 	var painted: String = CombatUnit.decorate_abilities(CombatActionRules.colorize(text))
 	if _expanded and mark_terms:
 		for term: String in CombatSkillGuide.TERMS:
-			painted = painted.replace(term, "[u][color=#%s]%s[/color][/u]" % [TERM_COLOR.to_html(false), term])
+			# 영어 용어는 문장 안에서 소문자로 쓴다.
+			painted = RegEx.create_from_string("(?i)" + term).sub(painted, "[u][color=#%s]$0[/color][/u]" % TERM_COLOR.to_html(false), true)
 	var label: RichTextLabel = RichTextLabel.new()
 	label.theme = UI_THEME
 	label.bbcode_enabled = true
