@@ -106,9 +106,10 @@ static func mark_first_stage_won() -> Error:
 
 ## 본 것을 모두 지우고 다시 보기 예약을 푼다.
 static func reset_tutorial() -> Error:
-	if first_stage_won():
-		mark_first_stage_won()
-	var error: Error = write("tutorial_seen", PackedStringArray())
+	# 이긴 기록을 옮겨 적지 못하면 본 것도 지우지 않는다.
+	var error: Error = mark_first_stage_won() if first_stage_won() else OK
+	if error == OK:
+		error = write("tutorial_seen", PackedStringArray())
 	return error if error != OK else write("tutorial_replay", false)
 
 

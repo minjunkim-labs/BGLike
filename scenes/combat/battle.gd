@@ -388,6 +388,9 @@ func _can_restore() -> bool:
 func _apply_combat(state: Dictionary) -> void:
 	progress.stage_index = state.stage
 	progress.first_layout = CombatActProgress.is_first_layout(state)
+	# 1-1을 지난 저장은 1-1을 이긴 증거다. 기록이 생기기 전에 이겼거나 설정 파일이 없어진 사람도 지금 배치를 받는다(#900).
+	if GameSave.autosave and progress.stage_index > 0:
+		GameSettings.mark_first_stage_won()
 	_build_stage()
 	var applied: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(state, progress, loot, units, actions,
 		turns, _spawn_saved_enemy, _sync_party_level)

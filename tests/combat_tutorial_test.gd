@@ -330,7 +330,7 @@ func _test_first_layout_crate_in_reach() -> void:
 				return _tutorial.call("_can_hit_prop", ally, crate, cell))
 			_check(_turns.current_unit == ally and not from.is_empty(), "%s: 첫 턴에 상자를 칠 수 있는 칸이 있음" % ally.get_short_name())
 		_check(not (_battle.get_node("Map") as CombatMap).occludes(FIRST_CRATE,
-			(_battle.get_node("Map") as CombatMap).map_to_surface(FIRST_CRATE)), "앞쪽 상자는 장식에 가리지 않음")
+			(_battle.get_node("Map") as CombatMap).map_to_surface(FIRST_CRATE)), "앞쪽 상자 칸의 가운데는 장식에 가리지 않음")
 		await _close()
 
 
@@ -345,6 +345,20 @@ func _test_first_layout_after_earlier_win() -> void:
 	await _open(WARRIOR, MAGE)
 	_check(GameSettings.tutorial_seen().is_empty(), "본 안내를 지움")
 	_check_layout_kind(false, "전에 이긴 사람의 튜토리얼 다시 보기")
+	await _close()
+	# 이긴 기록이 없어도 1-1을 지난 저장을 이어하면 이긴 사람으로 본다. 1-2에서 져도 지금 배치로 돌아온다.
+	_reset_settings()
+	await _open(WARRIOR, MAGE, 1)
+	await _start()
+	var later: Dictionary = _battle.call("combat_state")
+	later.erase("first_layout")
+	_check(not GameSettings.first_stage_won() and _battle.call("restore_combat", later) and GameSettings.first_stage_won(),
+		"1-2 저장을 이어하면 이긴 기록을 채움")
+	_battle.call("_give_up")
+	await process_frame
+	_battle.call("_restart")
+	await process_frame
+	_check_layout_kind(false, "기록 없이 이어한 1-2에서 진 뒤")
 	await _close()
 	_reset_settings()
 	GameSave.autosave = false
