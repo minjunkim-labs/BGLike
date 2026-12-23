@@ -2229,14 +2229,15 @@ func _test_preparation_badge_and_run_track() -> void:
 		_check("#ef4444" in drop_badge.text, "heal_die 하락에 빨강(#EF4444) 의미 색 포함")
 
 	# 3. 수치가 같아도 효과가 다르면 "변화 없음"이라 하지 않는다.
-	var plain: Dictionary = {}
 	var ninth: Dictionary = {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {}}
-	var effect_badge: RichTextLabel = prep.call("_comparison_badge", warrior, plain, ninth, 0) as RichTextLabel
-	var same_badge: RichTextLabel = prep.call("_comparison_badge", warrior, ninth, ninth.duplicate(true), 0) as RichTextLabel
-	_check(effect_badge.text == "수치는 그대로, 효과만 바뀜" and same_badge.text == "변화 없음",
-		"효과만 있는 장비의 비교 문구: %s / %s" % [effect_badge.text, same_badge.text])
-	effect_badge.free()
-	same_badge.free()
+	var spent: Dictionary = {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {"used": 1}}
+	var trial: Dictionary = {"id": "trial_armor", "kind": "armor", "rarity": "common", "stats": {"defense_bonus": 1, "max_hp_bonus": 2}}
+	var granary: Dictionary = {"id": "nolbu_granary", "kind": "armor", "rarity": "unique", "stats": {"defense_bonus": 1, "max_hp_bonus": 2}}
+	for pair: Array in [[{}, ninth, true], [trial, granary, true], [ninth, ninth, false], [trial, trial, false], [{}, spent, false]]:
+		var pair_badge: RichTextLabel = prep.call("_comparison_badge", warrior, pair[0], pair[1], 0) as RichTextLabel
+		_check(pair_badge.text == ("수치는 그대로, 효과만 바뀜" if pair[2] else "변화 없음"),
+			"수치가 같은 장비의 비교 문구: %s → %s = %s" % [pair[0], pair[1], pair_badge.text])
+		pair_badge.free()
 
 	# 4. 진행 트랙: 1·2스테이지는 미클리어 보스 ◇, 3스테이지 보스 클리어는 ◆
 	var expected_tracks: Array[Dictionary] = [

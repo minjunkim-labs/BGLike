@@ -1513,10 +1513,13 @@ func _test_ability_panel_tooltips() -> void:
 	hud.call("_refresh_run_track")
 	var ally_badge: Rect2 = hud.top_left_badge.get_global_rect()
 	_check(hud.end_button.text == "End Turn" and not hud.speed_hint.visible, "아군 턴의 버튼은 턴 종료이고 빨리 보기 안내는 숨김")
+	await process_frame
+	var ally_button: Rect2 = hud.end_button.get_global_rect()
 	hud.set("_current_enemy_turn", true)
 	hud.call("_refresh_run_track")
 	await process_frame
-	_check(hud.end_button.text == "Enemy Turn" and hud.get_viewport_rect().encloses(hud.end_button.get_global_rect()),
+	_check(hud.end_button.text == "Enemy Turn" and hud.end_button.get_global_rect() == ally_button
+		and hud.get_viewport_rect().encloses(ally_button),
 		"적 턴에는 턴 종료 버튼이 누구의 턴인지 글로 알림: %s" % hud.end_button.get_global_rect())
 	_check(hud.top_left_badge.get_global_rect() == ally_badge, "적 턴에도 왼쪽 위 칸의 크기가 그대로라 머리 위 상태를 더 가리지 않음")
 	_check(hud.speed_hint.visible and not hud.speed_hint.get_global_rect().intersects(hud.end_button.get_global_rect())

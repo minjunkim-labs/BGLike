@@ -611,6 +611,7 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 	var current_stats: Dictionary = current.get("stats", {})
 	var next_stats: Dictionary = next.get("stats", {})
 	var parts: PackedStringArray = []
+	var stats_changed: bool = false
 	for stat: String in current_stats.merged(next_stats):
 		if stat not in CombatLoot.STAT_NAMES and stat != "heal_die":
 			continue
@@ -618,6 +619,7 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 		if stat == "heal_die":
 			var prev_die: int = int(current_stats.get(stat, 0))
 			var next_die: int = int(next_stats.get(stat, 0))
+			stats_changed = stats_changed or next_die != prev_die
 			var sign_suffix: String = " (+)" if next_die > prev_die else " (-)" if next_die < prev_die else ""
 			var entry: String = "%s %s→%s%s" % [label_text,
 				"d%d" % prev_die if prev_die > 0 else "0",
@@ -629,6 +631,7 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 			var prev_val: int = int(current_stats.get(stat, 0))
 			var next_val: int = int(next_stats.get(stat, 0))
 			var delta: int = next_val - prev_val
+			stats_changed = stats_changed or delta != 0
 			var delta_suffix: String = " (%+d)" % delta if delta != 0 else ""
 			var entry: String = "%s %+d→%+d%s" % [label_text, prev_val, next_val, delta_suffix]
 			var tone: Color = POSITIVE_COLOR if delta > 0 else DOWN_COLOR if delta < 0 else DIM_COLOR
@@ -641,11 +644,17 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 수치 없이 효과만 있는 장비를 "변화 없음"이라 하면 쓸모없어 보인다.
-	var unchanged: String = (tr("변화 없음") if loot.effect_description_of(current) == loot.effect_description_of(next)
-		else tr("수치는 그대로, 효과만 바뀜"))
-	badge.text = " · ".join(parts) if not parts.is_empty() else unchanged
+	if stats_changed:
+		badge.text = " · ".join(parts)
+	else:
+		# 효과만 다른 장비를 "변화 없음"이라 하면 쓸모없어 보인다.
+		badge.text = tr("변화 없음") if _live_effect(current) == _live_effect(next) else tr("수치는 그대로, 효과만 바뀜")
 	return badge
+
+
+## 이미 써 버린 효과는 없는 것과 같다.
+func _live_effect(item: Dictionary) -> String:
+	return "" if CombatLoot.is_item_spent(item) else loot.effect_description_of(item)
 
 
 ## 현재 막·스테이지 진행을 3단계 트랙(1막 ●-○-◇, 보스 클리어 시 ●-●-◆)으로 표시한다(#911).

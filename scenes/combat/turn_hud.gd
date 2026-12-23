@@ -675,7 +675,8 @@ func _configure_unit_card() -> void:
 ## 우측 하단 턴 종료 버튼(독 본체와 같은 높이 32px)과 일어나기 버튼을 배치한다(#910).
 func _configure_end_and_stand() -> void:
 	end_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	end_button.offset_left = -86.0
+	# 영어 "Enemy Turn"(85px)도 들어가는 폭이라 턴이 바뀌어도 버튼이 움직이지 않는다.
+	end_button.offset_left = -92.0
 	end_button.offset_right = -6.0
 	end_button.offset_top = -38.0
 	end_button.offset_bottom = -6.0
