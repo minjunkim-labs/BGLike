@@ -68,9 +68,12 @@ var _pressed_world: Vector2
 var _zoom_target: float = START_ZOOM
 ## 확대하는 동안 제자리에 두는 화면 자리(뷰포트 좌표).
 var _zoom_point: Vector2
-## 집기가 끝났다고 볼 때까지 남은 시간(초)과 집기를 시작한 단계.
+## 집기가 끝났다고 볼 때까지 남은 시간(초). 집기를 시작할 때 가려던 단계와 그때의 배율.
 var _pinch_left: float = 0.0
 var _pinch_from: float = START_ZOOM
+var _pinch_start: float = START_ZOOM
+## Cmd·Ctrl 쓸기로 확대하는 중이다. 쓸기의 관성이 남은 채 키를 떼도 이동으로 바뀌지 않는다.
+var _scroll_zooming: bool = false
 ## 한 칸보다 작은 휠 값이 쌓인 양(줄). 한 줄이 되면 한 단계 바꾼다.
 var _wheel_lines: float = 0.0
 ## 따라가는 행동 유닛(#516). null이면 따라가지 않는다.
@@ -158,6 +161,7 @@ func pinch(screen_point: Vector2, factor: float) -> void:
 	_take_over()
 	if _pinch_left <= 0.0:
 		_pinch_from = _zoom_target
+		_pinch_start = zoom.x
 	_pinch_left = PINCH_END
 	_zoom_point = screen_point
 	_set_zoom(clampf(zoom.x * factor, ZOOMS[0], ZOOMS[-1]))
@@ -172,14 +176,21 @@ func finish_zoom() -> void:
 
 
 ## 집기를 멈춘 배율에서 갈 단계. 가장 가까운 단계이되, PINCH_NUDGE만큼 집었으면 적어도 한 단계는 바꾼다.
+## 단계로 다가가던 중에 이어 집으면 집는 방향과 반대쪽 단계로는 가지 않는다.
 func _settled_zoom() -> float:
 	var nearest: float = ZOOMS[0]
 	for level: float in ZOOMS:
 		if absf(log(zoom.x / level)) < absf(log(zoom.x / nearest)):
 			nearest = level
-	var moved: float = log(zoom.x / _pinch_from)
-	if nearest == _pinch_from and absf(moved) >= log(PINCH_NUDGE):
-		nearest = ZOOMS[clampi(ZOOMS.find(_pinch_from) + int(signf(moved)), 0, ZOOMS.size() - 1)]
+	var index: int = ZOOMS.find(_pinch_from)
+	if zoom.x > _pinch_start:
+		nearest = maxf(nearest, _pinch_from)
+		if nearest == _pinch_from and zoom.x >= _pinch_from * PINCH_NUDGE:
+			return ZOOMS[mini(index + 1, ZOOMS.size() - 1)]
+	elif zoom.x < _pinch_start:
+		nearest = minf(nearest, _pinch_from)
+		if nearest == _pinch_from and zoom.x <= _pinch_from / PINCH_NUDGE:
+			return ZOOMS[maxi(index - 1, 0)]
 	return nearest
 
 
@@ -534,7 +545,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventPanGesture:
 		# 두 번째로 온 같은 제스처는 PointerInput이 0으로 만든다.
 		if event.delta != Vector2.ZERO:
-			if event.ctrl_pressed or event.meta_pressed:
+			_scroll_zooming = event.ctrl_pressed or event.meta_pressed or (_scroll_zooming and _pinch_left > 0.0)
+			if _scroll_zooming:
 				pinch(event.position, exp(-event.delta.y * SCROLL_ZOOM))
 			else:
 				pan(event.delta)

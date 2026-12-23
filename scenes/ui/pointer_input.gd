@@ -3,7 +3,7 @@ extends Node
 ## Godot 4.8의 macOS는 두 손가락 이동을 화면 포인트 그대로 준다(4.7은 0.03배). 맥의 매직 마우스 쓸기도 같은 제스처로 온다.
 
 ## macOS에서 앞 휠 이벤트와 이 시간(밀리초)보다 떨어진 휠은 새로 한 칸 돌린 것으로 본다. 부드러운 스크롤은 이보다 촘촘히 온다.
-const WHEEL_NOTCH_GAP: int = 45
+const WHEEL_NOTCH_GAP: int = 30
 
 ## 테스트가 다른 운영체제에서 macOS의 값을 확인할 때 켠다.
 var macos: bool = OS.has_feature("macos")

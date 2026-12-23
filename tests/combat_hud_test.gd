@@ -4528,6 +4528,25 @@ func _test_camera_zoom_input(camera: CombatCamera) -> void:
 	_check(camera.zoom.x > 2.0, "Cmd를 누른 두 손가락 위로 확대: %s" % camera.zoom)
 	camera.finish_zoom()
 	_check(camera.zoom == Vector2(3, 3), "Cmd 스크롤도 멈추면 단계에 맞춤: %s" % camera.zoom)
+	# 쓸기의 관성이 남은 채 Cmd를 떼도 이동으로 바뀌지 않는다. 쓸기가 끝난 뒤의 쓸기는 이동이다.
+	camera.reset()
+	await _pan_gesture(anchor, Vector2(0.0, -10.0), KEY_META)
+	var swiped: float = camera.zoom.x
+	await _pan_gesture(anchor, Vector2(0.0, -10.0))
+	_check(camera.zoom.x > swiped, "관성 중에 Cmd를 떼도 계속 확대")
+	for frame: int in range(60):
+		camera.call("_advance_zoom", 1.0 / 60.0)
+	swiped = camera.zoom.x
+	await _pan_gesture(anchor, Vector2(0.0, -10.0))
+	_check(camera.zoom.x == swiped, "쓸기가 끝난 뒤에는 이동")
+	# [첫 집기, 멈춘 뒤 이어 집기, 맞춰질 배율]. 단계로 다가가던 중에 이어 집는다.
+	for sample: Array in [[1.235, 1.01, 3.0], [1.15, 1.01, 3.0], [1.15, 0.9, 2.0], [0.88, 0.99, 1.5]]:
+		camera.reset()
+		await _magnify_gesture(anchor, sample[0])
+		camera.call("_advance_zoom", CombatCamera.PINCH_END)
+		await _magnify_gesture(anchor, sample[1])
+		camera.finish_zoom()
+		_check(camera.zoom == Vector2.ONE * sample[2], "집다가 멈춘 뒤 이어 집기 %s: %s" % [sample, camera.zoom])
 	# 휠: [macOS인지, 이벤트마다의 factor, 확대 뒤 배율]. macOS의 느린 한 칸은 0.1줄이고, 부드러운 휠은 작은 값이 잇달아 온다.
 	# Windows의 고해상도 휠과 트랙패드는 한 칸을 잘게 나눠 준다.
 	var eighth: Array = _repeat_value(0.125, 8)
