@@ -51,7 +51,7 @@ static var EFFECTS: Dictionary[String, String]:
 		return _effects.value()
 static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"arrow_barrage": TranslationServer.tr("모은 애기살을 한 대상에게 쏩니다.\n대상이 쓰러지면 남은 발은 사라집니다."),
+	"arrow_barrage": TranslationServer.tr("모은 애기살을 최대 %d발까지 한 대상에게 쏩니다.\n대상이 쓰러지면 남은 발은 사라집니다."),
 	"jump": TranslationServer.tr("1~2칸 떨어진 빈 바닥으로 점프합니다.\n높이 2까지 오를 수 있습니다.\n높이 3 이상을 내려가면 피해를 받습니다."),
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
 	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
@@ -69,17 +69,17 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"potion": TranslationServer.tr("HP를 2d4+2 회복합니다.\n최대 HP를 넘지 않습니다."),
 	"opportunity": TranslationServer.tr("적이 내 주변 칸에서 스스로 움직이면 기본 공격을 합니다.\n옮겨 간 칸이 아직 내 주변이어도 합니다."),
 	"counter": TranslationServer.tr("나를 노린 주변 적의 명중굴림이 빗나가면 반격합니다.\n반격은 반드시 명중합니다."),
-	"oil_throw": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n아이템을 쓰지 않습니다."),
-	"oil_bottle": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n물약 칸의 기름병 1개를 씁니다."),
+	"oil_throw": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 들어가거나 나갈 때 솜씨 내성굴림을 합니다. 턴마다 한 번이고, 실패하면 넘어집니다.\n아이템을 쓰지 않습니다."),
+	"oil_bottle": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 들어가거나 나갈 때 솜씨 내성굴림을 합니다. 턴마다 한 번이고, 실패하면 넘어집니다.\n물약 칸의 기름병 1개를 씁니다."),
 	"trick_arrow": TranslationServer.tr("아군이 있는 칸도 겨눌 수 있습니다.\n지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n물과 화염은 빗나가도 그 칸에 닿습니다.\n명중하면 그 눈만큼 피해를 줍니다.\n화염은 화상을 1중첩 걸고, 물은 화상을 모두 끕니다."),
-	"firework_arrow": TranslationServer.tr("칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n겨눈 칸을 가운데로 3×3칸의 모든 유닛이 민첩 내성굴림을 합니다.\n피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더한 값입니다.\n성공하면 피해가 절반이 됩니다.\n아군과 자신도 맞습니다.\n기름은 점화됩니다."),
+	"firework_arrow": TranslationServer.tr("칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n겨눈 칸을 가운데로 3×3칸의 모든 유닛이 민첩 내성굴림을 합니다.\n피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 보너스를 한 번씩 더한 값입니다.\n성공하면 피해가 절반이 됩니다.\n아군과 자신도 맞습니다.\n기름은 점화됩니다."),
 	"reflex": TranslationServer.tr("명중이 확정된 공격을 피하고 상하좌우 1칸으로 이동합니다.\n명중굴림을 하는 공격에만 쓸 수 있습니다.\n넘어지면 쓸 수 없습니다."),
 	"whistle": TranslationServer.tr("아무 칸이나 눌러 방향을 정합니다. 누른 칸은 방향만 정합니다.\n그쪽으로 맵 끝까지 이어지는 세 줄 폭의 띠에 있는 적이 의지 내성굴림을 합니다.\n실패하면 산만함에 걸립니다.\n피해는 주지 않습니다."),
 	"stealth": TranslationServer.tr("적이 나를 공격이나 스킬의 대상으로 지정할 수 없습니다.\n범위 효과와 장판은 맞습니다.\n피해를 주는 공격 동작을 쓰면 풀립니다."),
-	"vine_pull": TranslationServer.tr("2칸 떨어진 적을 주변의 빈 칸으로 끌어당깁니다. 이미 주변에 있는 적은 제외합니다.\n대상이 힘 내성굴림에 성공하면 버팁니다."),
+	"vine_pull": TranslationServer.tr("2칸 떨어진 적을 모두 주변의 빈 칸으로 끌어당깁니다. 이미 주변에 있는 적은 제외합니다.\n대상이 힘 내성굴림에 성공하면 버팁니다."),
 	"keystone": TranslationServer.tr("적이나 오브젝트가 있는 칸을 겨눕니다. 빈 칸과 아군은 겨눌 수 없습니다.\n곡사라서 엄폐를 무시합니다.\n주변에 적이 있으면 명중굴림이 불리합니다."),
 	"rock_wall": TranslationServer.tr("유닛, 오브젝트, 장판이 없는 빈 땅에 바위벽을 세웁니다.\n내 바위벽은 동시에 2개까지 둘 수 있습니다.\n세 번째를 세우면 가장 오래된 벽이 사라집니다."),
-	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다.\n벽을 고르면 열리는 이동 칸과 사선이 보입니다.\n집중 중에는 쓸 수 없습니다."),
+	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다.\n벽을 고르면 새로 갈 수 있는 칸과 더는 가려지지 않는 유닛이 보입니다.\n집중 중에는 쓸 수 없습니다."),
 	"antlion": TranslationServer.tr("3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n그 칸의 유닛은 명중굴림이 불리합니다.\n그 칸에서 이동을 시작하면 이동력이 절반이 됩니다.\n떠나려면 힘 내성굴림을 하고, 실패하면 그 턴의 이동력을 모두 잃습니다."),
 	"fissure": TranslationServer.tr("고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛은 아군도 선 밖의 인접한 칸으로 밀려납니다.\n밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n집중이 끝나면 원래 바닥으로 돌아옵니다."),
 	"rock_sled": TranslationServer.tr("아군 한 명을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 자신도 고를 수 있습니다.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않습니다.\n개미지옥과 기름의 이탈 판정을 하지 않습니다.\n돌갑옷은 그대로 남습니다.\n집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,
@@ -700,4 +700,12 @@ static func effect(actor: CombatUnit, action: String) -> String:
 	# 패시브 칸이 정해지기 전까지 괴력의 사내는 기회 공격 호버로 안내한다 (#434).
 	if action == "opportunity" and belongs_to(actor, "brawn"):
 		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중하면 대상의 이동력이 바로 0이 됩니다.")
+	if action == "arrow_barrage":
+		return EFFECTS[action] % barrage_cap(actor)
 	return EFFECTS.get(action, "")
+
+
+## 애기살 퍼붓기 한 번에 쏘는 최대 발수. 무기마다 다르고(각궁 2~4), 그런 무기가 아니면 0이다.
+static func barrage_cap(actor: CombatUnit) -> int:
+	var stats: Variant = actor.weapon.get("stats", {})
+	return maxi(0, int((stats as Dictionary).get("barrage_cap", 0))) if stats is Dictionary else 0

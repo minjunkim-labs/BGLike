@@ -90,7 +90,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"stone_armor": TranslationServer.tr("제자리를 지키는 아군을 돌로 감쌉니다."),
 	"stone_fairy": TranslationServer.tr("땅속의 돌멩이 요정을 불러 함께 싸웁니다."),
 	"potion": TranslationServer.tr("물약을 마셔 상처를 치료합니다."),
-	"vine_pull": TranslationServer.tr("덩굴로 떨어진 적을 곁으로 끌어옵니다."),
+	"vine_pull": TranslationServer.tr("덩굴로 떨어진 적들을 곁으로 끌어옵니다."),
 	"arrow_barrage": TranslationServer.tr("모아 둔 애기살을 한 적에게 쏟아붓습니다."),
 	"phalanx": TranslationServer.tr("곁에 선 아군과 함께 서로를 지킵니다."),
 	"brawn": TranslationServer.tr("달아나려는 적의 발을 힘으로 묶습니다."),
@@ -125,8 +125,15 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	TranslationServer.tr("불리"): TranslationServer.tr("주사위를 두 번 굴려 낮은 값을 씁니다."),
 	TranslationServer.tr("주변"): TranslationServer.tr("대각선을 포함한 옆 8칸입니다. 높이 차가 2 이상이거나 양쪽 벽 모서리에 막히면 닿지 않습니다."),
 	TranslationServer.tr("인접"): TranslationServer.tr("상하좌우 4칸입니다. 대각선은 포함하지 않습니다."),
-	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다.")
+	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."),
+	"AC": TranslationServer.tr("공격이 이 값 이상이면 맞습니다."),
+	TranslationServer.tr("내성굴림"): TranslationServer.tr("DC 이상이 나오면 효과를 버팁니다.")
 })
+
+## 처음 하는 사람을 위한 기초 용어. 설명 창이 넘치면 이 풀이부터 뺀다. 같은 풀이가 도움말에도 있다.
+static var BASIC_TERMS: Array[String]:
+	get:
+		return ["AC", TranslationServer.tr("내성굴림")]
 
 
 ## 접힌 설명의 소개 문장. 소개가 없는 동작(몬스터 전용)은 빈 글이다.
@@ -151,10 +158,16 @@ static func rules(actor: CombatUnit, skill: String) -> PackedStringArray:
 static func terms_in(text: String) -> Array[String]:
 	var found: Array[String] = []
 	for term: String in TERMS:
-		if text.containsn(term):
+		if term_pattern(term).search(text) != null:
 			found.append(term)
 			text += "\n" + TERMS[term]
 	return found
+
+
+## 글에서 용어를 찾는 정규식. 영어 용어는 문장 안에서 소문자로 쓰므로 대소문자를 가리지 않는다.
+## AC는 다른 낱말(attack) 속에서 찾지 않게 앞뒤 글자를 본다.
+static func term_pattern(term: String) -> RegEx:
+	return RegEx.create_from_string("(?<![A-Za-z])%s(?![A-Za-z])" % term if term == "AC" else "(?i)" + term)
 
 
 ## 효과가 한 칸보다 넓은 스킬의 모양. 없으면 null이다.
@@ -273,9 +286,11 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 				_damage(TranslationServer.tr("힘 d4"))])
 	if skill in NO_ROLL:
 		found.append(Fact.new("", TranslationServer.tr("판정"), "", TranslationServer.tr("없음")))
-	if skill in ["attack", "arrow_barrage"] and actor.aegisal_left > 0:
-		found.append(Fact.new("damage", TranslationServer.tr("애기살"), TranslationServer.tr("%d발") % actor.aegisal_left,
-			TranslationServer.tr("%d발, 피해 굴림 2번 중 높은 값") % actor.aegisal_left))
+	# 퍼붓기는 남은 발수가 아니라 이번에 쏠 발수를 보인다.
+	var shots: int = mini(actor.aegisal_left, CombatActionRules.barrage_cap(actor)) if skill == "arrow_barrage" else actor.aegisal_left
+	if skill in ["attack", "arrow_barrage"] and shots > 0:
+		found.append(Fact.new("damage", TranslationServer.tr("애기살"), TranslationServer.tr("%d발") % shots,
+			TranslationServer.tr("%d발, 피해 굴림 2번 중 높은 값") % shots))
 	return found
 
 

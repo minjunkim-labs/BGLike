@@ -641,7 +641,8 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 			var delta: int = next_val - prev_val
 			stats_changed = stats_changed or delta != 0
 			var delta_suffix: String = " (%+d)" % delta if delta != 0 else ""
-			var entry: String = ("%s %d→%d%s" if is_cap else "%s %+d→%+d%s") % [label_text, prev_val, next_val, delta_suffix]
+			var change: String = tr("애기살 최대 %d발→%d발") % [prev_val, next_val] if is_cap else "%s %+d→%+d" % [label_text, prev_val, next_val]
+			var entry: String = change + delta_suffix
 			var tone: Color = POSITIVE_COLOR if delta > 0 else DOWN_COLOR if delta < 0 else DIM_COLOR
 			parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
 	var badge: RichTextLabel = RichTextLabel.new()

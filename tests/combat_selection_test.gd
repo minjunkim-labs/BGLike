@@ -60,6 +60,7 @@ func _run() -> void:
 	_test_whistle_hover_and_lock()
 	_test_sweep_front_candidates()
 	_test_corner_blocked_notes()
+	_test_direction_names()
 	_test_cover_blocking_and_hover()
 	_test_floor_loot_hover_priority()
 	_test_prop_preview_and_confirm()
@@ -155,8 +156,8 @@ func _test_target_unit_and_shove_preview() -> void:
 	f.selection.choose_action(warrior, f.actions, "shove")
 	f.selection.choose_unit(warrior, f.actions, enemy)
 	var shove_preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
-	_check("밀려날 칸:" in shove_preview.target_note and "밀칠 확률" in shove_preview.target_note,
-		"밀치기 미리보기 안내에 도착 칸과 확률이 담긴다: " + shove_preview.target_note)
+	_check("밀려나는 쪽: 오른쪽 아래" in shove_preview.target_note and "밀칠 확률" in shove_preview.target_note,
+		"밀치기 미리보기 안내에 방향과 확률이 담긴다: " + shove_preview.target_note)
 
 
 func _test_aim_and_facing_commands() -> void:
@@ -298,6 +299,20 @@ func _test_corner_blocked_notes() -> void:
 	f.actions.grid.blocked_cells.erase(Vector2i(3, 5))
 	preview = f.selection.build_preview(warrior, f.actions, f.units)
 	_check(preview.attack_preview.in_range and preview.attack_preview.range_reason.is_empty(), "한쪽 벽이 없어지면 대각선의 적을 칠 수 있다")
+
+
+## 안내와 로그의 방향 이름은 화면에서 본 방향이다. 64×32 아이소메트릭 타일이라 격자 (1, 0)은 화면의 오른쪽 아래다.
+func _test_direction_names() -> void:
+	for direction: Vector2i in CombatGrid.ALL_DIRECTIONS:
+		var on_screen: Vector2 = Vector2((direction.x - direction.y) * 32.0, (direction.x + direction.y) * 16.0)
+		var expected: String = " ".join(([
+			"" if is_zero_approx(on_screen.x) else "오른쪽" if on_screen.x > 0.0 else "왼쪽",
+			"" if is_zero_approx(on_screen.y) else "아래" if on_screen.y > 0.0 else "위",
+		] as Array[String]).filter(func(word: String) -> bool: return not word.is_empty()))
+		_check(CombatGrid.direction_name(direction) == expected,
+			"%s는 화면에서 %s: %s" % [direction, expected, CombatGrid.direction_name(direction)])
+	_check(CombatGrid.direction_name(Vector2i(5, 1)) == "오른쪽 아래" and CombatGrid.direction_name(Vector2i.ZERO) == "방향 없음",
+		"여덟 방향이 아니면 가장 가까운 방향")
 
 
 func _test_cover_blocking_and_hover() -> void:

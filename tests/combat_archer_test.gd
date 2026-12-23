@@ -211,7 +211,7 @@ func _test_aegisal() -> void:
 	await f.actions.attack(archer, target)
 	_check(target.hit_points == 14 - 9 and archer.aegisal_left == 3 and f.actions.last_damage_rolls == [3, 9],
 		"애기살 기본 공격은 피해 굴림 두 번 중 높은 값이고 1발을 씀")
-	_check(f.logs.any(func(line: String) -> bool: return "애기살" in line and "[3, 9]" in line), "로그에 두 굴림 " + str(f.logs))
+	_check(f.logs.any(func(line: String) -> bool: return "애기살 · " in line and "3, 9 중 9" in line), "로그에 두 굴림 " + str(f.logs))
 	archer.action_left = 1
 	f.actions.dice = _dice([1], [20])
 	await f.actions.attack(archer, target)
@@ -605,7 +605,7 @@ func _oil_count(f: Fixture) -> int:
 
 
 ## 폭죽 화살: 막당 1, 3×3칸 안의 모두에게 민첩 내성(주사위 레벨 0·장비 없는 궁수의 DC 4), 성공 시 피해 절반, 점화.
-## 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 가감을 한 번씩 더한다(최소 1).
+## 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 보너스를 한 번씩 더한다(최소 1).
 func _test_firework_arrow() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -717,12 +717,12 @@ func _test_help_dc_basis() -> void:
 	var archer: CombatUnit = f.units[0]
 	var firework: int = CombatActionRules.save_dc(archer, "firework_arrow")
 	var whistle: int = CombatActionRules.save_dc(archer, "whistle")
-	_check("속성과 피해에는 주사위 레벨과 지능 가감을 더하지 않습니다" in text, "장난스러운 화살은 지능 눈만 사용")
-	_check("솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 가감을 한 번씩" in text, "폭죽 화살 피해는 두 눈에 보정 한 번")
-	_check("DC는 지능 표준값 + 주사위 레벨 + 장비의 지능 가감 + 명중 가산, 레벨업·장비 전 %d" % firework in text, "도움말 폭죽 화살: 기준과 시작 값 %d" % firework)
-	_check("DC는 솜씨 표준값 + 주사위 레벨 + 장비의 솜씨 가감 + 명중 가산, 레벨업·장비 전 %d" % whistle in text, "도움말 효시: 기준과 시작 값 %d" % whistle)
+	_check("속성과 피해에는 주사위 레벨과 지능 보너스를 더하지 않습니다" in text, "장난스러운 화살은 지능 눈만 사용")
+	_check("솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 보너스를 한 번씩" in text, "폭죽 화살 피해는 두 눈에 보정 한 번")
+	_check("DC는 지능 표준값 + 주사위 레벨 + 장비의 지능 보너스 + 명중 가산, 레벨업·장비 전 %d" % firework in text, "도움말 폭죽 화살: 기준과 시작 값 %d" % firework)
+	_check("DC는 솜씨 표준값 + 주사위 레벨 + 장비의 솜씨 보너스 + 명중 가산, 레벨업·장비 전 %d" % whistle in text, "도움말 효시: 기준과 시작 값 %d" % whistle)
 	_check("민첩 내성(DC 4)" not in text and "의지 내성굴림(DC 11)" not in text, "도움말에 고정 DC 표기가 남지 않음")
-	_check("시전 능력치 표준값 + 주사위 레벨 + 장비의 해당 능력치 가감(최소 1)에 명중 가산과 스킬의 DC 보정을 더합니다" in text, "도움말 일반 DC에 레벨·장비 가감과 별도 가산 포함")
+	_check("시전 능력치 표준값 + 주사위 레벨 + 장비의 해당 능력치 보너스(최소 1)에 명중 가산과 스킬의 DC 보정을 더합니다" in text, "도움말 일반 DC에 레벨·장비 가감과 별도 가산 포함")
 	help.free()
 
 
@@ -754,7 +754,7 @@ func _test_whistle() -> void:
 	_check(f.units.all(func(unit: CombatUnit) -> bool: return unit.hit_points == 40), "피해 없음")
 	_check(archer.action_left == 0 and archer.whistle_left == 0 and not archer.moving_shot_ready and not archer.moving_shot_spent,
 		"행동과 전투마다 횟수를 쓰고 무빙샷을 켜지 않음")
-	_check(_logged(f, "효시") and _logged(f, "의지 내성") and _logged(f, "산만함 2턴"), "시전·내성·결과 로그 " + str(f.logs))
+	_check(_logged(f, "효시: 오른쪽 아래 방향 · 대상 1명") and _logged(f, "의지 내성") and _logged(f, "산만함 2턴"), "시전·내성·결과 로그 " + str(f.logs))
 	archer.action_left = 1
 	_check(not f.actions.can_use(archer, "whistle") and f.actions.unavailable_reason(archer, "whistle") != "", "전투마다 1회라 다시 쓸 수 없음")
 	archer.begin_stage(false)
@@ -852,19 +852,19 @@ func _test_distraction_clock() -> void:
 	_check(k.units[2].distracted_turns == 0, "새 전투에서 사라짐")
 
 
-## 로그에 불리의 이유를 적는다(개발 결정, #500): 요인이 없으면 지금 문구 그대로다.
+## 로그에 불리의 이유를 적는다(개발 결정, #500): 요인이 없으면 이유를 적지 않는다.
 func _test_distraction_logs() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
 	f.actions.dice = _dice([1], [20])
 	await f.actions.attack(archer, f.units[2])
-	_check(_logged(f, "공격(일반)") and not _logged(f, "산만함"), "요인이 없는 굴림은 기존 문구")
+	_check(_logged(f, "공격: 빗나감(절대실패) · 솜씨 d20 1 + 0 = 1") and not _logged(f, "산만함"), "요인이 없는 굴림은 이유 없음")
 	var g: Fixture = _fixture()
 	g.units[0].distracted_turns = 2
 	g.units[0].distracted_source = g.units[3]
 	g.actions.dice = _dice([1, 1], ScriptedDice.attack_sides(g.units[0], 2))
 	await g.actions.attack(g.units[0], g.units[2])
-	_check(_logged(g, "공격(불리: 산만함)"), "산만함 공격자의 공격 로그 " + str(g.logs))
+	_check(_logged(g, "공격: 빗나감(절대실패) · 불리: 산만함 · 솜씨 d20 1, 1 중 1"), "산만함 공격자의 공격 로그 " + str(g.logs))
 	# 넘어짐과 산만함이 함께인 대상의 폭죽 화살 민첩 내성.
 	var h: Fixture = _fixture()
 	var target: CombatUnit = h.units[2]
@@ -876,7 +876,7 @@ func _test_distraction_logs() -> void:
 	var agility: int = target.get_ability_sides(CombatUnit.Ability.AGILITY)
 	h.actions.dice = _dice([1, 1, 3, 3], [agility, agility, 20, 20])
 	await h.actions.firework_arrow(h.units[0], target.cell)
-	_check(_logged(h, "민첩 내성(불리: 넘어짐, 산만함)"), "내성 로그에 요인 둘 " + str(h.logs))
+	_check(_logged(h, "민첩 내성굴림: 실패(절대실패) · 불리: 넘어짐, 산만함 · 민첩"), "내성 로그에 요인 둘 " + str(h.logs))
 	# 기름 미끌거림 로그.
 	var k: Fixture = _fixture()
 	var walker: CombatUnit = k.units[0]
@@ -885,12 +885,12 @@ func _test_distraction_logs() -> void:
 	walker.distracted_source = k.units[3]
 	k.actions.dice = _dice([1, 1], [20, 20])
 	await k.actions.move_to(walker, Vector2i(3, 2))
-	_check(_logged(k, "미끌거림(솜씨 내성 · 불리: 산만함)"), "미끌거림 로그에 이유 " + str(k.logs))
+	_check(_logged(k, "미끌거림 솜씨 내성굴림: 실패(절대실패) · 불리: 산만함 · 솜씨"), "미끌거림 로그에 이유 " + str(k.logs))
 	var m: Fixture = _fixture()
 	m.actions.create_oil(m.units[0], Vector2i(3, 4))
 	m.actions.dice = _dice([10], [20])
 	await m.actions.move_to(m.units[0], Vector2i(3, 2))
-	_check(_logged(m, "미끌거림(솜씨 내성):"), "요인이 없는 미끌거림은 기존 문구")
+	_check(_logged(m, "미끌거림 솜씨 내성굴림: 성공 · 솜씨 d20 10"), "요인이 없는 미끌거림은 이유 없음")
 
 
 ## 나무 불타기(환경요소 5장, #529): 서 있는 나무는 벽 (4,3), 나무 (5,3)·(6,3)·(8,8)이다.
@@ -924,7 +924,7 @@ func _test_tree_burn() -> void:
 	_check(await f.actions.trick_arrow(archer, tree), "나무 칸에 장난스러운 화살을 쏨")
 	_check(not f.actions.grid.is_tree(tree) and not f.actions.grid.is_blocked(tree) and f.actions.get_grounds().is_empty(),
 		"화염 면: 나무가 사라지고 장판은 없음")
-	_check("나무가 불탐: 5, 3" in f.logs, "불탐 로그 " + str(f.logs))
+	_check("나무가 불탐" in f.logs, "불탐 로그 " + str(f.logs))
 	_check(f.actions.grid.is_tree(Vector2i(6, 3)) and f.actions.grid.is_blocked(Vector2i(6, 3)), "이웃 나무는 번지지 않음")
 	_check(not f.actions.touch_attribute(tree, "fire", archer) and f.logs.filter(func(line: String) -> bool: return "나무가 불탐" in line).size() == 1,
 		"이미 탄 칸에 다시 닿아도 다시 타지 않음")
@@ -1105,7 +1105,7 @@ func _test_reaction_unavailable_reason() -> void:
 	_check(f.actions.unavailable_reason(archer, "reflex") == "전투 불능",
 		"전투 불능은 기절·넘어짐·이동력 0보다 먼저임")
 	archer.reaction_left = 0
-	_check(f.actions.unavailable_reason(archer, "reflex") == "자원을 이미 씀",
+	_check(f.actions.unavailable_reason(archer, "reflex") == "반응을 이미 씀",
 		"반응 자원 소진은 기존 순서대로 먼저임")
 
 
@@ -1642,14 +1642,14 @@ func _test_barrage_boundaries() -> void:
 	_check(not f.actions.can_use(archer, "arrow_barrage")
 		and not f.actions.can_target(archer, target, "arrow_barrage")
 		and not await f.actions.arrow_barrage(archer, target)
-		and f.actions.unavailable_reason(archer, "arrow_barrage") == "사거리 또는 대상 조건을 확인",
+		and f.actions.unavailable_reason(archer, "arrow_barrage") == "고를 대상이나 칸이 없음",
 		"애기살 2발 이상이어도 사거리 내 적이 없으면 비활성·이유 문구를 보인다.")
 	f.units[3].cell = Vector2i(7, 4)
 	archer.weapon = f.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 1})
 	_check(not f.actions.can_target(archer, target, "arrow_barrage")
 		and not f.actions.can_use(archer, "arrow_barrage")
 		and not await f.actions.arrow_barrage(archer, target)
-		and f.actions.unavailable_reason(archer, "arrow_barrage") == "사거리 또는 대상 조건을 확인",
+		and f.actions.unavailable_reason(archer, "arrow_barrage") == "고를 대상이나 칸이 없음",
 		"barrage_cap이 2 미만이면 can_target·can_use·실행이 모두 막힌다.")
 
 

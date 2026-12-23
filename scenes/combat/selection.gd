@@ -602,7 +602,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 	elif _selected_action == "rock_wall_dismiss" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = (tr("바위벽 해제 · 보조 행동 1 · 무너뜨릴 내 바위벽을 좌클릭합니다.\n같은 벽을 다시 좌클릭하면 해제합니다.")
 			if not actions.can_aim(actor, "rock_wall_dismiss", _preview_cell)
-			else tr("바위벽 해제 · 보조 행동 1 · 열리는 이동 칸 %d · 사선이 열리는 유닛 %d\n같은 벽을 다시 좌클릭하면 해제합니다.") % [
+			else tr("바위벽 해제 · 보조 행동 1 · 새로 갈 수 있는 칸 %d · 더는 가려지지 않는 유닛 %d\n같은 벽을 다시 좌클릭하면 해제합니다.") % [
 				snapshot.movement_cells.size(), snapshot.attack_reach_cells.size()])
 	elif _selected_action == "antlion" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _antlion_note(actor, actions, _preview_cell)
@@ -635,7 +635,7 @@ func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) 
 	var chance: float = 1.0
 	if CombatActionRules.shove_saves(actor, target):
 		chance -= CombatActionRules.save_chance(actor, target, "shove")
-	return (tr("밀려날 칸: %d, %d") % [cell.x, cell.y]
+	return (tr("밀려나는 쪽: %s") % CombatGrid.direction_name(cell - target.cell)
 		+ ("" if landing.is_empty() else " · " + landing) + " · " + tr("밀칠 확률 %.1f%%") % (chance * 100.0))
 
 
@@ -655,7 +655,7 @@ func _steel_charge_note(actor: CombatUnit, actions: CombatActions, target: Comba
 	if actions.grid.can_shove(actor, target):
 		var cell: Vector2i = actions.grid.push_destination(actor.cell, target.cell)
 		var landing: String = actions.shove_landing(target, cell)
-		return (tr("명중하면 밀려날 칸: %d, %d") % [cell.x, cell.y] + ("" if landing.is_empty() else " · " + landing)
+		return (tr("명중하면 밀려나는 쪽: %s") % CombatGrid.direction_name(cell - target.cell) + ("" if landing.is_empty() else " · " + landing)
 			+ ("" if advance.is_empty() else " · " + advance))
 	return (tr("밀려날 칸이 막힘 · 명중하면 피해만, 쓰러뜨리면 그 칸으로 전진")
 		+ ("" if advance.is_empty() else " · " + advance))
@@ -669,17 +669,13 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 	if _selected_action == "attack" and actor != null:
 		var action: String = CombatActionRules.basic_attack(actor)
 		if prop.kind == "rock":
-			var direction: String = {
-				Vector2i.RIGHT: tr("오른쪽 아래"), Vector2i.DOWN: tr("왼쪽 아래"),
-				Vector2i.LEFT: tr("왼쪽 위"), Vector2i.UP: tr("오른쪽 위")
-			}.get(roll.direction, tr("방향 없음"))
 			var collisions: Array[String] = []
 			for unit: CombatUnit in roll.collisions:
 				var landing: String = actions.rock_collision_note(roll, unit)
 				collisions.append((tr("아군 피해 4: %s") if unit.is_ally else tr("적 피해 4: %s")) % unit.get_display_name()
 					+ ("" if landing.is_empty() else " · " + landing))
 			note = tr("행동 1 · 피해 굴림 없음\n%s · %d칸 · %s\n%s\n같은 바위를 다시 좌클릭하면 굴립니다.") % [
-				direction, roll.cells.size(), roll.reason,
+				CombatGrid.direction_name(roll.direction), roll.cells.size(), roll.reason,
 				", ".join(collisions) if not collisions.is_empty() else tr("충돌 없음")]
 		else:
 			var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
@@ -697,7 +693,7 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 				note = actions.unavailable_reason(actor, action)
 				if note.is_empty():
 					note = (tr("벽 모서리가 막힘") if actions.grid.is_corner_blocked(actor.cell, prop.cell)
-						else tr("사거리 또는 높이 조건을 확인"))
+						else tr("닿지 않는 거리나 높이"))
 	return title + "\n" + note
 
 
@@ -790,7 +786,7 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 	var usage: String = tr("돌갑옷 · 보조 행동 1 · 아군(본인 포함)을 좌클릭합니다.\n같은 칸을 다시 좌클릭하면 겁니다.")
 	var reason: String = actions.stone_armor_reason(actor, cell)
 	if not reason.is_empty():
-		return usage if reason == tr("사거리 0~%d칸 안의 아군이 아님") % CombatActionRules.aim_range(actor, "stone_armor") else usage + "\n" + reason
+		return usage if reason == tr("%d칸 안의 아군만 고를 수 있음") % CombatActionRules.aim_range(actor, "stone_armor") else usage + "\n" + reason
 	var target: CombatUnit = actions.grid.unit_at(cell)
 	return tr("돌갑옷 · 보조 행동 1 · %s AC %d → %d · 이동하면 사라짐\n같은 칸을 다시 좌클릭하면 겁니다.") % [
 		target.get_display_name(), actions.grid.armor_class(target),
