@@ -100,7 +100,7 @@ autowrap_mode = 3
 
 [node name="MouseTooltip" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionMouse" unique_id=173665572]
 layout_mode = 2
-text = "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 설명은 F(우클릭, 컨트롤러는 Y·△)로 자세한 규칙을 펼치고 접습니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
+text = "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 설명은 F(우클릭, 컨트롤러는 Y·△)로 자세한 규칙을 펼치고 접습니다. 설명이 길어 창에 막대가 보이면 마우스를 올린 채 휠로 올리고 내립니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
 autowrap_mode = 3
 
 [node name="MouseCamera" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionMouse" unique_id=1243860609]
@@ -157,6 +157,11 @@ autowrap_mode = 3
 [node name="KeysThreat" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionKeys" unique_id=1555305771]
 layout_mode = 2
 text = "T: 적 위협 범위(이동력+기본 공격 사거리)를 켜고 끕니다. 기본은 꺼짐입니다. 적이나 턴 순서 초상에 마우스를 잠시 올려 두면 그 적의 범위만 보입니다. 엄폐·시야는 아직 계산하지 않습니다."
+autowrap_mode = 3
+
+[node name="KeysDescription" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionKeys" unique_id=1093847261]
+layout_mode = 2
+text = "Page Up·Page Down(Mac은 fn+위아래 방향키), 컨트롤러 오른쪽 스틱: 창보다 긴 설명을 올리고 내립니다."
 autowrap_mode = 3
 
 [node name="SectionPreparation" type="VBoxContainer" parent="Margin/Layout/HelpScroll/Topics" unique_id=1934516417]
