@@ -64,6 +64,15 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	# 결과 창과 그 어두운 막은 안내보다 위에 있어야 한다.
 	hud.move_child(overlay, hud.get_node("Result").get_index())
 	overlay.skip_requested.connect(skip)
+	hud.aim_tag.obstacles = _aim_tag_obstacles
+
+
+## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
+func _aim_tag_obstacles() -> Array[Rect2]:
+	var panels: Array[Rect2] = _hud.panel_rects()
+	if overlay.panel.is_visible_in_tree():
+		panels.append(overlay.panel.get_global_rect())
+	return panels
 
 
 ## `튜토리얼 다시 보기`를 눌러 두었으면 본 것을 지운다. 1-1을 새로 시작할 때 `begin_stage`보다 먼저 부른다.

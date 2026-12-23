@@ -126,6 +126,7 @@ func _follow_step() -> void:
 			await _press_spot(MOUSE_BUTTON_RIGHT)
 		TutorialContent.ATTACK:
 			await _press_spot(MOUSE_BUTTON_LEFT)
+			_check_hit_chance_lit()
 			await _press_spot(MOUSE_BUTTON_LEFT)
 		TutorialContent.SKILL:
 			await _press_spot(MOUSE_BUTTON_LEFT)
@@ -134,6 +135,17 @@ func _follow_step() -> void:
 				await _press_spot(MOUSE_BUTTON_LEFT)
 		TutorialContent.END_TURN:
 			await _press_spot(MOUSE_BUTTON_LEFT)
+
+
+## 거미를 고르면 명중률 이름표와 AC가 적힌 유닛 정보도 밝히고, 이름표는 안내 창과 겹치지 않는다.
+func _check_hit_chance_lit() -> void:
+	if not _tutorial.call("_picked_target", _turns.current_unit) is CombatUnit:
+		return
+	var lit: Array = _tutorial.overlay.spots().map(func(spot: TutorialOverlay.Spot) -> Rect2: return spot.rect)
+	for control: Control in [_hud.aim_tag, _hud.get_node("UnitDetails/UnitPanel") as Control]:
+		_check(control.is_visible_in_tree() and control.get_global_rect().grow(1.0) in lit, "공격 대상을 고르면 %s도 밝힘" % control.name)
+	_check(not _hud.aim_tag.get_global_rect().intersects(_tutorial.overlay.panel.get_global_rect()), "명중률 이름표가 안내 창과 겹치지 않음 %s vs %s" % [
+		_hud.aim_tag.get_global_rect(), _tutorial.overlay.panel.get_global_rect()])
 
 
 func _check_layout(label: String) -> void:
