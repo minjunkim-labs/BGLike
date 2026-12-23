@@ -759,6 +759,21 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
 - 생성: `python3 scenes/ui/art/sources/draw_menu_art.py scenes/ui/art`가 슬라이더 그림 셋과 로고를 만든다(표준 라이브러리만, 같은 명령은 같은 파일). 규격은 `scenes/ui/art/sources/menu_art_generation.json`에 있다. 타이틀 배경은 `python3 scenes/ui/art/sources/draw_title_scene.py scenes/ui/art/title`이 만든다(Pillow 필요).
 - 버튼 상태: 기본·호버·눌림·비활성은 상태별 PNG 4장을 쓴다(#911). 눌림은 면을 어둡게 하고 베벨을 뒤집으며 내용물을 밀지 않는다. 선택은 강조 프레임으로 나타내고 버튼 테두리에 색을 더하지 않는다. 포커스는 가운데가 빈 테두리 그림(`focus.png`)이다.
 
+### 읽기 기준
+
+[Xbox 접근성 지침](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/101)에서 PC에 맞는 값을 골라 화면 글자의 바닥으로 삼는다. 이 지침은 권고이고 인증이 아니다. `tests/readability_test.gd`가 타이틀·설정·도움말·출처·캐릭터 선택·전투 HUD·스킬 설명·결과·정비·일시정지를 한국어와 영어로 열어 검사한다.
+
+| 항목 | 기준 | 지침 |
+| --- | --- | --- |
+| 글자 크기 | 가장 작은 창(1280×720)에서도 글자 몸통이 18px 이상이다. Galmuri11 12는 22px이다 | 101 |
+| 명암비 | 글자와 뒤의 판이 4.5:1 이상이다. 24 크기의 글자와 쓸 수 없는 칸의 글자는 3:1 이상이다 | 102 |
+| 키보드 | 타이틀·설정·캐릭터 선택·정비·일시정지는 방향키와 Tab만으로 모든 버튼과 슬라이더에 닿는다. 닿은 곳의 테두리(슬라이더는 막대)가 뒤와 3:1 이상으로 구별된다 | 112·113 |
+
+- 글자 뒤에는 불투명한 판을 둔다. 판이 없는 전투 로그, 적 차례의 배속 안내, 전투 준비 안내, 일시정지 제목, 타이틀의 판 번호는 뒤의 색이 하나가 아니라 명암비를 검사하지 못한다.
+- 숫자와 기호로만 된 글(단축키·남은 횟수의 도트 숫자, 8 크기 기호)은 크기를 검사하지 않는다. 1280×720 창에서 숫자는 12px이다.
+- 이미 기준보다 낮은 세 곳(적 턴의 단축키, 쓸 수 없는 스킬의 ▲, 고를 수 없는 캐릭터 카드의 소개)은 테스트의 `KNOWN_LOW`에 지금 값을 적어 더 나빠지는 것만 막는다. 고치면 그 줄을 지운다.
+- 이 테스트가 보지 않는 것: 맵 위의 글자와 그림(팝업·조준 이름표·판정 주사위), 튜토리얼 안내 창, 호버 설명 가운데 스킬이 아닌 것, 엔진 확인 창, 저장 파일을 읽지 못했을 때의 타이틀 안내, 상태 효과 단추, 전투 HUD의 포커스, 색약일 때 헷갈리는 색.
+
 ## UI·아트 개편 기준 (#907·#909, #910·#911·#912 지형 반영)
 
 [#907](https://github.com/minjunkim-labs/BGLike/issues/907)과 [#909](https://github.com/minjunkim-labs/BGLike/issues/909)에서 확정한 어두운 톤·도트 물성 개편 기준이다. 실제 코드·자산 반영은 [#910](https://github.com/minjunkim-labs/BGLike/issues/910)(전투 HUD), [#911](https://github.com/minjunkim-labs/BGLike/issues/911)(UI 테마·정비·타이틀·공용 메뉴), [#912](https://github.com/minjunkim-labs/BGLike/issues/912)(지형·소품·유닛)에서 화면 단위로 완결된 PR로 단계 적용한다. 끝나지 않은 기능은 꺼진 진입점 뒤에 둔다.
