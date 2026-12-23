@@ -25,6 +25,7 @@
 # res://scenes/combat/hover_tooltip.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
+# res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
 # res://scenes/combat/preparation_state.gd
 # res://scenes/combat/presentation.gd
@@ -680,6 +681,7 @@ msgid "이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 #: scenes/combat/props.gd
 #: scenes/combat/resolution.gd
 msgid "낙사"
@@ -1036,6 +1038,7 @@ msgid "실패"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 msgid "버팀"
 msgstr ""
 
@@ -1085,6 +1088,7 @@ msgid "%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 �
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 msgid "회피"
 msgstr ""
 
@@ -1101,6 +1105,7 @@ msgid "%s 반사신경: %d, %d로 회피"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/presentation.gd
 msgid "빗나감"
 msgstr ""
 

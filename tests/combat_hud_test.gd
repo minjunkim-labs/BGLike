@@ -2180,7 +2180,7 @@ func _test_log_and_status() -> void:
 	_check(_has_two_dice_log("불리"),
 		"불리 판정은 로그에 주사위 두 값을 모두 표시")
 	var has_popup: bool = false
-	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
+	for child: CombatPopup in (battle.get("presentation") as CombatPresentation).feedback_popups():
 		if child.text == "빗나감":
 			has_popup = true
 	_check(has_popup, "실제 빗나감 결과 팝업 연결")
@@ -2226,7 +2226,7 @@ func _test_hit_sound_mix() -> void:
 
 
 func _has_feedback(unit: CombatUnit, text: String) -> bool:
-	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
+	for child: CombatPopup in (battle.get("presentation") as CombatPresentation).feedback_popups():
 		if child.text == text and child.get_meta("feedback_unit", 0) == unit.get_instance_id():
 			return true
 	return false
@@ -2274,12 +2274,12 @@ func _test_roll_popups() -> void:
 	warrior.hit_points = 1
 	_check(actions.use_self(warrior, "potion"), "물약 실행")
 	var healed: String = str(warrior.hit_points - 1)
-	var heal_popup: Label = null
-	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
+	var heal_popup: CombatPopup = null
+	for child: CombatPopup in (battle.get("presentation") as CombatPresentation).feedback_popups():
 		if child.text == healed and child.get_meta("feedback_unit", 0) == warrior.get_instance_id():
 			heal_popup = child
-	_check(heal_popup != null and heal_popup.get_theme_color("font_color") == CombatUnit.HEAL_COLOR
-		and heal_popup.get_meta("feedback_icon", "") == "heal" and heal_popup.has_node("Icon"),
+	_check(heal_popup != null and heal_popup.kind == "heal"
+		and heal_popup.get_meta("feedback_icon", "") == "heal" and heal_popup.has_node("Art/Icon"),
 		"회복 팝업은 하트 아이콘과 + 없는 수치를 초록색으로 표시")
 	warrior.potions.assign(potions)
 	warrior.hit_points = hit_points
@@ -2306,7 +2306,7 @@ func _test_roll_popups() -> void:
 	target.clear_unit_effects()
 	var popup_rects: Array[Rect2] = []
 	await process_frame
-	for child: Label in (battle.get("presentation") as CombatPresentation).feedback_popups():
+	for child: CombatPopup in (battle.get("presentation") as CombatPresentation).feedback_popups():
 		if child.get_meta("feedback_unit", 0) == target.get_instance_id():
 			for rect: Rect2 in popup_rects:
 				_check(not rect.intersects(child.get_rect()), "같은 유닛의 숫자 팝업은 겹치지 않음")
@@ -4248,7 +4248,7 @@ func _test_camera() -> void:
 		actions.grid.props.assign(saved_props)
 		selection.clear_preview()
 		await _click(enemy_point)
-		var popup: Label = (battle.get("presentation") as CombatPresentation).show_feedback(units[2], "-3", hud.feedback_obstacles())
+		var popup: CombatPopup = (battle.get("presentation") as CombatPresentation).show_feedback(units[2], "-3", hud.feedback_obstacles())
 		var popup_rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
 		var popup_anchor: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + units[2].get_status_label_y())
 		_check(popup_rect.size.y >= 2.0 * popup.size.y - 1.0 and popup_rect.get_center().distance_to(popup_anchor) <= 64.0,
@@ -5316,7 +5316,7 @@ func _popup_rect_near(unit: CombatUnit, spot: Vector2) -> Rect2:
 	var to_screen: Transform2D = unit.get_global_transform_with_canvas()
 	var above: Vector2 = Vector2(0, unit.floor_offset_y + unit.get_status_label_y() - CombatPresentation.FEEDBACK_STATUS_GAP - 7.0)
 	unit.position += (spot - to_screen * above) / to_screen.get_scale()
-	var popup: Label = (battle.get("presentation") as CombatPresentation).show_feedback(unit, "5", hud.feedback_obstacles())
+	var popup: CombatPopup = (battle.get("presentation") as CombatPresentation).show_feedback(unit, "5", hud.feedback_obstacles())
 	var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
 	popup.free()
 	return rect

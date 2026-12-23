@@ -90,7 +90,7 @@ func play_miss(attacker: CombatUnit, target: CombatUnit) -> void:
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
 	ghost.modulate = AFTERIMAGE_COLOR
 	ghost.position = (target.position + Vector2(0, target.floor_offset_y + target.body_offset_y)
-		+ Vector2(_away(attacker, target) * AFTERIMAGE_OFFSET, 0))
+		+ Vector2(away(attacker, target) * AFTERIMAGE_OFFSET, 0))
 	add_child(ghost)
 	var tween: Tween = ghost.create_tween()
 	tween.tween_property(ghost, "modulate:a", 0.0, CombatPresentation.duration(AFTERIMAGE_TIME))
@@ -254,14 +254,14 @@ static func effect_frames(folder: String) -> SpriteFrames:
 
 
 ## 공격자 반대쪽의 수평 방향(-1 또는 1).
-func _away(attacker: CombatUnit, target: CombatUnit) -> float:
+static func away(attacker: CombatUnit, target: CombatUnit) -> float:
 	if attacker == null or not is_instance_valid(attacker) or absf(target.position.x - attacker.position.x) < 0.5:
 		return 1.0
 	return signf(target.position.x - attacker.position.x)
 
 
 func _hitstop(attacker: CombatUnit, target: CombatUnit) -> void:
-	var direction: float = _away(attacker, target)
+	var direction: float = away(attacker, target)
 	target.set_hit_pause(true)
 	await get_tree().create_timer(CombatPresentation.duration(HITSTOP_TIME), false).timeout
 	if not is_instance_valid(target):

@@ -28,15 +28,9 @@ const FEEDBACK_BODY_GAP: float = 8.0
 const FEEDBACK_NEAR: float = 40.0
 ## 같은 동작에서 뒤이어 상태가 걸리지 않아 빈 상태 줄에 내려와도 새 아이콘과 겹치지 않는 팝업.
 const FEEDBACK_LOW_ICONS: Array[String] = ["heal", "phalanx", "stone_armor", "aegisal"]
-## 팝업은 FEEDBACK_HOLD초 동안 또렷하고 FEEDBACK_FADE초 동안 흐려진다.
-const FEEDBACK_HOLD: float = 0.45
-const FEEDBACK_FADE: float = 0.35
-## 팝업 글자 앞에 붙는 아이콘(16×16의 0.5배). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
+## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
 const POPUP_ICON_DIR: String = "res://scenes/combat/art/icons/popups/"
 const POPUP_ICONS: Array[String] = ["heal", "overload", "phalanx", "stone_armor", "aegisal", "halt", "poison_cleared", "burn_cleared"]
-const POPUP_ICON_SIZE: float = 8.0
-## 주운 아이템은 48×48 아이콘을 0.25배로 보인다.
-const POPUP_ITEM_SIZE: float = 12.0
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
 const SHIFT_PARTS: int = 6
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
@@ -87,6 +81,8 @@ var _phalanx_seeded: bool = false
 ## 이어하기 재실행에서도 기록해서 재실행이 끝난 뒤 같은 반응을 다시 띄우지 않는다.
 var _struck_enemies: Dictionary[int, bool] = {}
 var _low_units: Dictionary[int, bool] = {}
+## 방금 빗나간 공격의 반대쪽(오른쪽 1, 왼쪽 -1). `빗나감`이 잔상과 같은 쪽으로 비켜나게 한다.
+var _miss_side: float = 1.0
 static var _reaction_textures: Dictionary[String, Texture2D] = {}
 
 
@@ -165,7 +161,7 @@ func _on_feedback(unit: CombatUnit, text: String) -> void:
 func _on_icon_feedback(unit: CombatUnit, icon: String, text: String) -> void:
 	if _is_muted():
 		return
-	show_feedback(unit, text, _hud.feedback_obstacles(), CombatUnit.WEAPON_COLOR, icon)
+	show_feedback(unit, text, _hud.feedback_obstacles(), icon)
 	if icon == "stone_armor":
 		_hit_effects.play_stone_armor(unit)
 
@@ -181,7 +177,7 @@ func _on_healed(unit: CombatUnit, amount: int) -> void:
 		_low_units.erase(unit.get_instance_id())
 	if _is_muted():
 		return
-	show_feedback(unit, str(amount), _hud.feedback_obstacles(), CombatUnit.HEAL_COLOR, "heal")
+	show_feedback(unit, str(amount), _hud.feedback_obstacles(), "heal")
 	_sounds.play(&"heal")
 	_hit_effects.play_heal(unit)
 
@@ -295,6 +291,7 @@ func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: b
 		# 같은 일격으로 HP가 낮아져 방금 땀방울이 떴으면 그쪽을 남긴다.
 		show_reaction(target, "alert")
 	if not hit:
+		_miss_side = CombatHitEffects.away(attacker, target)
 		_sounds.play(&"miss")
 		_hit_effects.play_miss(attacker, target)
 	elif target == null:
@@ -427,17 +424,17 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 
 
 ## 현재 화면에 떠 있는 피드백 팝업 목록.
-func feedback_popups() -> Array[Label]:
-	var popups: Array[Label] = []
+func feedback_popups() -> Array[CombatPopup]:
+	var popups: Array[CombatPopup] = []
 	for child: Node in get_children():
-		if child is Label and child.has_meta("feedback_unit"):
-			popups.append(child as Label)
+		if child is CombatPopup:
+			popups.append(child as CombatPopup)
 	return popups
 
 
 ## 스테이지 전환 시 남아 있는 피드백 팝업을 모두 정리한다.
 func clear_feedback() -> void:
-	for popup: Label in feedback_popups():
+	for popup: CombatPopup in feedback_popups():
 		popup.free()
 	for icon: Sprite2D in reaction_icons():
 		icon.free()
@@ -466,7 +463,7 @@ func refresh_phalanx() -> void:
 		var id: int = unit.get_instance_id()
 		now[id] = true
 		if not silent and not _phalanx_on.has(id):
-			show_feedback(unit, "+%d" % bonus, _hud.feedback_obstacles(), CombatUnit.WEAPON_COLOR, "phalanx")
+			show_feedback(unit, "+%d" % bonus, _hud.feedback_obstacles(), "phalanx")
 	_phalanx_on = now
 
 
@@ -477,45 +474,23 @@ static func popup_texture(icon: String) -> Texture2D:
 	return load("%s%s.png" % [POPUP_ICON_DIR, icon] if icon in POPUP_ICONS else icon) as Texture2D
 
 
-## 유닛 위 피드백 팝업을 만들고 다른 팝업·상태 줄·HUD를 피해 배치한다. icon이 있으면 글자 앞에 그린다.
-func show_feedback(unit: CombatUnit, text: String, obstacles: Array[Rect2] = [],
-		color: Color = CombatUnit.WEAPON_COLOR, icon: String = "") -> Label:
-	var popup: Label = Label.new()
+## 유닛 위 피드백 팝업을 만들고 다른 팝업·상태 줄·HUD를 피해 배치한다. icon이 있으면 숫자 앞에 그린다.
+func show_feedback(unit: CombatUnit, text: String, obstacles: Array[Rect2] = [], icon: String = "") -> CombatPopup:
+	var words: Dictionary[String, String] = {tr("빗나감"): "miss", tr("회피"): "dodge", tr("버팀"): "resist", tr("낙사"): "fall"}
+	var popup: CombatPopup = CombatPopup.new()
 	popup.z_index = 10
-	popup.text = text
-	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	popup.add_theme_font_size_override("font_size", 10)
-	popup.add_theme_color_override("font_color", color)
-	popup.add_theme_color_override("font_outline_color", CombatUnit.OUTLINE_COLOR)
-	popup.add_theme_constant_override("outline_size", 2)
 	popup.set_meta("feedback_unit", unit.get_instance_id())
 	popup.set_meta("feedback_icon", icon)
-	# 전투 불능 유닛도 마지막 피해를 표시한다. 글자 높이는 트리에 들어가 글꼴이 정해진 뒤에 재야 맞다.
+	# 전투 불능 유닛도 마지막 피해를 표시한다.
 	add_child(popup)
-	if not icon.is_empty():
-		_add_popup_icon(popup, popup_texture(icon))
-	popup.size = popup.get_combined_minimum_size()
-	popup.position = _feedback_position(unit, popup, obstacles)
-	var tween: Tween = popup.create_tween()
-	tween.tween_property(popup, "position:y", popup.position.y - float(popup.get_meta("feedback_rise", FEEDBACK_RISE)), FEEDBACK_HOLD + FEEDBACK_FADE)
-	tween.parallel().tween_property(popup, "modulate:a", 0.0, FEEDBACK_FADE).set_delay(FEEDBACK_HOLD)
-	tween.tween_callback(popup.queue_free)
+	popup.setup(text, CombatPopup.kind_of(text, icon, words), popup_texture(icon) if not icon.is_empty() else null)
+	# 반사신경의 회피는 공격자를 모르므로 몸이 향한 반대쪽으로 비켜난다.
+	popup.side = _miss_side if popup.kind == "miss" else (1.0 if unit.facing_left else -1.0)
+	# 유닛 그림의 px(논리 0.5px)에 맞춘다.
+	popup.position = (_feedback_position(unit, popup, obstacles) / CombatPopup.ART_SCALE).round() * CombatPopup.ART_SCALE
+	popup.rise = float(popup.get_meta("feedback_rise", FEEDBACK_RISE))
+	popup.pose()
 	return popup
-
-
-## 글자 왼쪽에 자리를 비우고 아이콘을 세로 가운데에 놓는다. 글자가 없으면 아이콘만 남는다.
-func _add_popup_icon(popup: Label, texture: Texture2D) -> void:
-	var extent: float = POPUP_ICON_SIZE if texture.get_width() == 16 else POPUP_ITEM_SIZE
-	var space: StyleBoxEmpty = StyleBoxEmpty.new()
-	space.content_margin_left = extent + (0.0 if popup.text.is_empty() else 1.0)
-	popup.add_theme_stylebox_override("normal", space)
-	var sprite: Sprite2D = Sprite2D.new()
-	sprite.name = "Icon"
-	sprite.texture = texture
-	sprite.material = CombatHitEffects.PIXEL_ART
-	sprite.scale = Vector2.ONE * extent / texture.get_width()
-	sprite.position = Vector2(extent / 2.0, roundf(popup.get_combined_minimum_size().y / 2.0))
-	popup.add_child(sprite)
 
 
 ## 유닛 머리 위에 이름표를 hold초(게임 시간, 4배속에서 짧아진다) 띄운 뒤 사라지게 한다(#1044 보스 등장).
@@ -544,14 +519,14 @@ func show_nameplate(unit: CombatUnit, text: String, hold: float) -> Label:
 	return plate
 
 
-func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2]) -> Vector2:
+func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[Rect2]) -> Vector2:
 	# 화면이 곧 옮겨 가면 팝업도 맵과 함께 움직인다. 이 콜백이 화면을 바로 옮길 수도 있어 맵 변환보다 먼저 부른다(#1119).
 	var shift: Vector2 = _callbacks.camera_shift.call() if _callbacks.camera_shift.is_valid() else Vector2.ZERO
 	var canvas: Transform2D = get_global_transform_with_canvas()
 	var popup_size: Vector2 = (canvas * Rect2(Vector2.ZERO, popup.size)).size
 	var rise: float = absf(canvas.basis_xform(Vector2(0, -FEEDBACK_RISE)).y)
 	var canvas_scale: float = maxf(absf(canvas.get_scale().x), absf(canvas.get_scale().y))
-	var padding: float = 2.0 * canvas_scale
+	var padding: float = CombatPopup.PADDING * canvas_scale
 	# 떠나는 화면과 도착한 화면 양쪽에 드는 자리를 찾는다. 겹치는 곳이 팝업보다 좁으면 도착한 화면만 본다.
 	var viewport: Rect2 = get_viewport().get_visible_rect()
 	if shift != Vector2.ZERO:
@@ -588,14 +563,15 @@ func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2])
 			reserved.append(area)
 		if not other.get_status_icons().is_empty():
 			blocked.append(other.get_status_area(padding))
-	for existing: Label in feedback_popups():
+	for existing: CombatPopup in feedback_popups():
 		if existing == popup:
 			continue
 		var area: Rect2 = canvas * existing.get_rect()
 		if existing.get_meta("feedback_unit") == unit.get_instance_id():
-			# 같은 대상의 팝업은 같은 속도로 떠오르므로 상승 경로를 비우지 않고 바로 위에 쌓는다.
-			ceiling = minf(ceiling, area.position.y - 2.0 * padding)
-			blocked.append(area.grow(padding))
+			# 같은 대상의 팝업은 아래 팝업이 움직이는 높이만큼 띄워 바로 위에 쌓는다.
+			var reach: float = existing.reach() * canvas_scale
+			ceiling = minf(ceiling, area.position.y - maxf(2.0 * padding, reach))
+			blocked.append(area.grow_individual(padding, maxf(padding, reach), padding, padding))
 			continue
 		area.position.y -= rise
 		area.size.y += rise
@@ -612,7 +588,7 @@ func _feedback_position(unit: CombatUnit, popup: Label, obstacles: Array[Rect2])
 			screen.append(first + Vector2(column, row) * step)
 	var all_blocked: Array[Rect2] = blocked + reserved
 	# 위쪽 HUD 바로 아래의 유닛은 옆으로 밀지 않고 기준 자리에서 덜 떠오르게 한다. 그래도 닿으면 이로운 팝업만 비어 있는 자기 상태 줄까지 내린다.
-	# 같은 대상의 팝업이 이미 있으면 떠오르는 속도가 어긋나 겹치므로 줄이지 않는다.
+	# 같은 대상의 팝업이 이미 있으면 그 위에 쌓아야 하므로 줄이지 않는다.
 	if ceiling == INF:
 		var spots: Array[Vector2] = [anchor]
 		if popup.get_meta("feedback_icon", "") in FEEDBACK_LOW_ICONS and unit.get_status_icons().is_empty():

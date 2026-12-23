@@ -1,0 +1,24 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/289",
+  "generator": {
+    "tool": "draw_popup_glyphs.py",
+    "mode": "strokes placed by code and filled with colour bands of the 32-colour unit palette (heal keeps the UI green); no font, no generative image model, no input image",
+    "date": "2026-12-23",
+    "command": "python3 scenes/combat/art/sources/popups/draw_popup_glyphs.py scenes/combat/art/popups"
+  },
+  "spec": {
+    "display_scale": 0.5,
+    "outline": "1 px of #090B0E around the glyph, diagonals included, and a 1 px shadow below",
+    "gutter": "1 empty px to the right of and below every cell",
+    "alpha": "0 or 255 only",
+    "background": "transparent",
+    "filter": "nearest; no resampling"
+  },
+  "sheets": {
+    "numbers_large": {"canvas": [204, 25], "cell": [17, 25], "digit": [14, 21], "stroke": 4, "rows": ["big"], "chars": "0123456789+-", "shown_for": "damage of 10 or more"},
+    "numbers": {"canvas": [156, 38], "cell": [13, 19], "digit": [10, 15], "stroke": 3, "rows": ["damage", "heal"], "chars": "0123456789+-", "shown_for": "damage and healing"},
+    "numbers_small": {"canvas": [132, 45], "cell": [11, 15], "digit": [8, 11], "stroke": 2, "rows": ["poison", "burn", "plain"], "chars": "0123456789+-", "shown_for": "numbers next to an icon"},
+    "letters": {"canvas": [630, 76], "cell": [18, 19], "digit": [15, 15], "stroke": 2, "rows": ["miss", "dodge", "resist", "fall"], "chars": "빗나감회피버팀낙사ABCDEFGHIJKLMNOPQRSTUVWXYZ", "shown_for": "the four result words; English words are drawn in capitals"},
+    "burst": {"canvas": [320, 48], "cell": [64, 48], "frames": 5, "fps": 24, "shown_for": "star behind damage of 10 or more; opens, then hollows out"}
+  }
+}
