@@ -21,8 +21,6 @@ const PINCH_END: float = 0.15
 const PINCH_NUDGE: float = 1.1
 ## Cmd·Ctrl을 누른 두 손가락 이동 1 논리 px의 확대 비율(자연로그). 집기가 없는 매직 마우스로도 확대한다.
 const SCROLL_ZOOM: float = 0.01
-## 촘촘한 휠(부드러운 스크롤, Windows 트랙패드)은 이만큼 쌓일 때마다 한 단계 바꾼다.
-const WHEEL_RUN_LINES: float = 2.0
 ## 행동 유닛의 칸을 두는 안전 영역(#1102)이 화면 끝에서 떨어진 거리(논리 화면 px). 유닛이 이 안에 들 만큼만 옮긴다.
 ## 앞의 값은 위아래 HUD가 덮는 높이고, _ZOOMED는 배율을 곱하는 맵 거리다(옆 칸 1.5개 폭, 유닛 키, 칸 반 높이 남짓).
 const SAFE_SIDE_ZOOMED: float = 48.0
@@ -52,7 +50,7 @@ const SHAKE_STEP_TIME: float = 0.03
 ## 흔들림 칸마다 화면을 옮기는 방향. 세기(정수 논리 px)를 곱하고, 마지막 칸은 0이라 제자리로 돌아온다.
 const SHAKE_PATTERN: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i.ZERO]
 
-## 맵 위에서 왼쪽 버튼을 끌지 않고 떼었다. 누를 때의 이벤트를 그대로 준다. battle.tscn이 Battle의 클릭 처리로 잇는다.
+## 맵 위에서 왼쪽 버튼을 끌지 않고 떼었다. 누른 맵 자리가 지금 화면에 있는 곳을 position으로 준다. battle.tscn이 Battle의 클릭 처리로 잇는다.
 signal map_clicked(event: InputEventMouseButton)
 
 ## 맵 칸 좌표(소수)에서 맵 좌표로. 기준점을 맵 칸 범위 안에 묶을 때 쓴다.
@@ -64,6 +62,8 @@ var _focus: Vector2
 var _drag_button: MouseButton = MOUSE_BUTTON_NONE
 ## 왼쪽 버튼을 누르고 아직 끌지 않은 동안의 누름 이벤트.
 var _pressed: InputEventMouseButton
+## 왼쪽 버튼을 누른 맵 자리. 떼기 전에 카메라가 움직여도 누를 때 본 칸을 고른다.
+var _pressed_world: Vector2
 ## 다가가는 확대 단계(ZOOMS의 값). 움직이는 동안만 zoom과 다르다.
 var _zoom_target: float = START_ZOOM
 ## 확대하는 동안 제자리에 두는 화면 자리(뷰포트 좌표).
@@ -71,7 +71,7 @@ var _zoom_point: Vector2
 ## 집기가 끝났다고 볼 때까지 남은 시간(초)과 집기를 시작한 단계.
 var _pinch_left: float = 0.0
 var _pinch_from: float = START_ZOOM
-## 촘촘한 휠이 쌓인 양.
+## 한 칸보다 작은 휠 값이 쌓인 양(줄). 한 줄이 되면 한 단계 바꾼다.
 var _wheel_lines: float = 0.0
 ## 따라가는 행동 유닛(#516). null이면 따라가지 않는다.
 var _followed: CombatUnit
@@ -473,6 +473,19 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
+## 누르고 아직 떼지 않은 맵 클릭을 버린다. 누른 사이에 반응을 묻기 시작하면 그 클릭이 답이 되지 않게 한다.
+func drop_press() -> void:
+	_pressed = null
+
+
+func _notification(what: int) -> void:
+	# 일시정지하면 확대가 멈추고 버튼을 떼는 이벤트도 오지 않는다. 단계 사이의 배율과 누름을 남기지 않는다.
+	if what == NOTIFICATION_PAUSED:
+		finish_zoom()
+		drop_press()
+		_drag_button = MOUSE_BUTTON_NONE
+
+
 func _input(event: InputEvent) -> void:
 	# 드래그는 HUD 위를 지나거나 HUD 위에서 놓아도 이어서 받는다.
 	var button: MouseButton = MOUSE_BUTTON_LEFT if _pressed != null else _drag_button
@@ -495,6 +508,7 @@ func _input(event: InputEvent) -> void:
 		_pressed = null
 		_drag_button = MOUSE_BUTTON_NONE
 		if click != null:
+			click.position = get_canvas_transform() * _pressed_world
 			map_clicked.emit(click)
 
 
@@ -514,6 +528,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				# 맵 클릭은 끌기와 가르려고 뗄 때 알린다.
 				_drag_button = MOUSE_BUTTON_NONE
 				_pressed = event.duplicate() as InputEventMouseButton
+				_pressed_world = get_canvas_transform().affine_inverse() * event.position
 			_:
 				return
 	elif event is InputEventPanGesture:
@@ -534,10 +549,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## 휠 한 칸은 한 단계다. 한 칸보다 작은 값이 촘촘히 오면 첫 이벤트 뒤로는 쌓인 만큼만 바꾼다.
+## 휠 한 칸(한 줄)은 한 단계다. 한 칸을 잘게 나눠 주는 휠과 트랙패드는 한 줄이 쌓일 때 바꾼다.
 func _wheel(event: InputEventMouseButton) -> void:
-	_wheel_lines += event.factor
-	if event.factor < 1.0 and _wheel_lines < WHEEL_RUN_LINES:
+	var direction: int = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+	# 방향을 바꾸면 반대쪽으로 쌓인 양은 버린다.
+	_wheel_lines = direction * event.factor + (_wheel_lines if _wheel_lines * direction > 0.0 else 0.0)
+	if absf(_wheel_lines) < 0.999:
 		return
 	_wheel_lines = 0.0
-	zoom_at(event.position, 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	zoom_at(event.position, direction)

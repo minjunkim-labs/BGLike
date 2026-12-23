@@ -1570,7 +1570,9 @@ func _test_reflex_dialog() -> void:
 	actions.pending_reactor = units[1]
 	actions.pending_kind = "reflex"
 	actions.pending_cells = [at + Vector2i(-1, 0), candidate]
+	(battle.get("camera") as CombatCamera).set("_pressed", InputEventMouseButton.new())
 	actions.reaction_requested.emit("reflex", "맵 클릭 확인")
+	_check((battle.get("camera") as CombatCamera).get("_pressed") == null, "반응을 묻기 전에 누른 맵 클릭은 버려 답이 되지 않음")
 	var click: InputEventMouseButton = InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -4526,12 +4528,19 @@ func _test_camera_zoom_input(camera: CombatCamera) -> void:
 	_check(camera.zoom.x > 2.0, "Cmd를 누른 두 손가락 위로 확대: %s" % camera.zoom)
 	camera.finish_zoom()
 	_check(camera.zoom == Vector2(3, 3), "Cmd 스크롤도 멈추면 단계에 맞춤: %s" % camera.zoom)
-	# 휠: [이벤트마다의 factor, 확대 뒤 배율]. macOS의 느린 한 칸은 0.1줄이고, 부드러운 휠은 작은 값이 잇달아 온다.
-	for sample: Array in [[[0.1], 3.0, "느리게 돌린 한 칸"], [[1.0], 3.0, "보통 한 칸"], [[1.0, 1.0], 4.0, "빠르게 돌린 두 칸"],
-			[[0.05, 0.1, 0.2, 0.3, 0.3, 0.2, 0.1, 0.1, 0.05, 0.05], 3.0, "부드러운 스크롤 한 번"]]:
+	# 휠: [macOS인지, 이벤트마다의 factor, 확대 뒤 배율]. macOS의 느린 한 칸은 0.1줄이고, 부드러운 휠은 작은 값이 잇달아 온다.
+	# Windows의 고해상도 휠과 트랙패드는 한 칸을 잘게 나눠 준다.
+	var eighth: Array = _repeat_value(0.125, 8)
+	for sample: Array in [[true, [0.1], 3.0, "macOS 느리게 돌린 한 칸"], [true, [1.0], 3.0, "macOS 보통 한 칸"],
+			[true, [1.0, 1.0], 4.0, "macOS 빠르게 돌린 두 칸"],
+			[true, [0.05, 0.1, 0.2, 0.3, 0.3, 0.2, 0.1, 0.1, 0.05, 0.05], 3.0, "macOS 부드러운 스크롤 한 번"],
+			[false, [1.0], 3.0, "Windows 한 칸"], [false, eighth, 3.0, "Windows 여덟로 나눈 한 칸"],
+			[false, eighth + eighth, 4.0, "Windows 여덟로 나눈 두 칸"], [false, [0.125, 0.125], 2.0, "Windows 한 칸이 안 되는 움직임"]]:
+		root.get_node("PointerInput").set("macos", sample[0])
 		camera.reset()
 		OS.delay_msec(60)
-		for factor: float in sample[0]:
+		await process_frame
+		for factor: float in sample[1]:
 			var wheel: InputEventMouseButton = InputEventMouseButton.new()
 			wheel.position = root.get_final_transform() * anchor
 			wheel.global_position = wheel.position
@@ -4539,10 +4548,20 @@ func _test_camera_zoom_input(camera: CombatCamera) -> void:
 			wheel.factor = factor
 			wheel.pressed = true
 			Input.parse_input_event(wheel)
+			# 느린 프레임: 이벤트 사이가 벌어져도 잇단 프레임이면 한 번 굴린 것이다.
+			if (sample[1] as Array).size() > 2:
+				await process_frame
+				OS.delay_msec(50)
 		await process_frame
-		_check(camera.zoom.x < sample[1], "휠은 한 번에 튀지 않고 다가감: " + sample[2])
+		_check(camera.zoom == Vector2(2, 2), "휠은 한 번에 튀지 않고 다가감: " + sample[3])
 		camera.finish_zoom()
-		_check(camera.zoom == Vector2.ONE * sample[1], "%s: %s" % [sample[2], camera.zoom])
+		_check(camera.zoom == Vector2.ONE * sample[2], "%s: %s" % [sample[3], camera.zoom])
+	root.get_node("PointerInput").set("macos", OS.has_feature("macos"))
+	camera.reset()
+	await _magnify_gesture(anchor, 1.2)
+	paused = true
+	_check(camera.zoom == Vector2(3, 3), "집는 도중에 일시정지하면 단계에 맞춤: %s" % camera.zoom)
+	paused = false
 	camera.reset()
 	# 확대하는 도중에 턴이 넘어가면 단계에 맞춘 뒤 따라간다.
 	camera.zoom_at(anchor, 1)
@@ -4588,6 +4607,33 @@ func _test_map_left_drag(camera: CombatCamera, map: TileMapLayer, selection: Com
 	Input.parse_input_event(press)
 	await process_frame
 	_check(selection.preview_target == null, "떼는 것을 놓친 누름은 클릭으로 남지 않음")
+	# 턴 이동이나 WASD로 화면이 움직이는 사이에 눌렀다 떼도 누를 때 본 적을 고른다.
+	await _hover_point(from)
+	press = press.duplicate() as InputEventMouseButton
+	press.pressed = true
+	Input.parse_input_event(press)
+	await process_frame
+	camera.pan(Vector2(60, 24))
+	press = press.duplicate() as InputEventMouseButton
+	press.pressed = false
+	Input.parse_input_event(press)
+	await process_frame
+	_check(selection.preview_target == units[2], "누른 뒤 카메라가 움직여도 누른 적을 고름")
+	selection.clear_preview()
+	battle.call("_on_action_selected", "attack")
+	# 누른 사이에 반응을 묻기 시작하면 떼는 것이 답이 되지 않는다.
+	from = enemy_point.call()
+	press.position = root.get_final_transform() * from
+	press.global_position = press.position
+	press.pressed = true
+	Input.parse_input_event(press)
+	await process_frame
+	camera.drop_press()
+	press = press.duplicate() as InputEventMouseButton
+	press.pressed = false
+	Input.parse_input_event(press)
+	await process_frame
+	_check(selection.preview_target == null, "버린 누름은 클릭이 되지 않음")
 	var log_point: Vector2 = (hud.get_node("CombatLog") as Control).get_global_rect().get_center()
 	var before: Vector2 = camera.position
 	await _hover_point(log_point)
@@ -4612,6 +4658,13 @@ func _wheel(point: Vector2, button_index: MouseButton) -> void:
 	await _press(event)
 	# 확대는 약 0.2초에 걸쳐 다가간다. 검사는 다 확대한 화면을 본다.
 	(battle.get_node("Camera") as CombatCamera).finish_zoom()
+
+
+func _repeat_value(value: float, count: int) -> Array:
+	var values: Array = []
+	values.resize(count)
+	values.fill(value)
+	return values
 
 
 ## 트랙패드 두 손가락 이동. delta는 기기가 주는 포인트다.
