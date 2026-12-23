@@ -173,11 +173,11 @@ func _skill_slots(warrior: CombatUnit) -> void:
 	await create_timer(0.2).timeout
 	_check(not (buttons["attack"] as Button).disabled, "적이 인접하면 공격 칸을 쓸 수 있음")
 	var cross_cost: Control = costs["cross_slash"]
-	_check(cross_cost.get_child_count() == 2 and (buttons["cross_slash"] as Button).get_global_rect().encloses(cross_cost.get_global_rect()),
-		"십자 베기: 비용 기호 ●▲가 따로 서고 칸 안에 있음")
-	var badge: Label = badges["battle_cry"]
-	_check(badge.visible and badge.get_global_rect().end.y + 4 <= (costs["battle_cry"] as Control).get_global_rect().position.y,
-		"전투의 함성: 횟수 배지와 비용 기호가 4 논리px 이상 떨어짐")
+	_check(cross_cost.get_child_count() == 1 and (buttons["cross_slash"] as Button).get_global_rect().encloses(cross_cost.get_global_rect()),
+		"십자 베기: 더 쓰는 보조 행동 ▲만 칸 안에 있음")
+	var badge: Label = badges["cross_slash"]
+	_check(badge.visible and badge.get_global_rect().end.y + 4 <= cross_cost.get_global_rect().position.y,
+		"십자 베기: 횟수 배지와 비용 기호가 4 논리px 이상 떨어짐")
 	await _capture("skill-slots-ready-%dx%d" % [root.size.x, root.size.y])
 	var capacity: int = warrior.bonus_action_capacity
 	warrior.bonus_action_left = 0

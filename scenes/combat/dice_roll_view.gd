@@ -103,8 +103,8 @@ const NARROW_SUCCESS_MARGIN: int = 1
 const NARROW_FAILURE_MARGIN: int = -1
 ## 액체 높이가 보이는 여유의 범위. 기준값 양쪽으로 이만큼이고 넘으면 끝에 붙는다.
 const GAUGE_RANGE: int = 6
-const WORD_FONT_SIZE: int = 13
-const ABSOLUTE_WORD_FONT_SIZE: int = 16
+const WORD_FONT_SIZE: int = 12
+const ABSOLUTE_WORD_FONT_SIZE: int = 24
 
 
 class Die extends RefCounted:

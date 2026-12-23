@@ -33,7 +33,7 @@ theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="Margin/Layout" unique_id=1985705678]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 24
 text = "도움말"
 
 [node name="HelpTabs" type="TabBar" parent="Margin/Layout" unique_id=1802442794]
@@ -60,7 +60,7 @@ theme_override_constants/separation = 4
 [node name="MouseHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionMouse" unique_id=1472529811]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "마우스"
 
 [node name="Mouse1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionMouse" unique_id=1653072854]
@@ -116,7 +116,7 @@ theme_override_constants/separation = 4
 [node name="KeysHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionKeys" unique_id=1491761645]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "키보드·컨트롤러"
 
 [node name="Keys1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionKeys" unique_id=382550545]
@@ -172,7 +172,7 @@ theme_override_constants/separation = 4
 [node name="PreparationHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionPreparation" unique_id=1918262297]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "정비"
 
 [node name="MousePreparation" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionPreparation" unique_id=2083957259]
@@ -193,7 +193,7 @@ theme_override_constants/separation = 4
 [node name="AdvantageHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionAdvantage" unique_id=1639390784]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "유리 / 불리"
 
 [node name="Advantage1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionAdvantage" unique_id=1496096961]
@@ -219,7 +219,7 @@ theme_override_constants/separation = 4
 [node name="SavesHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionSaves" unique_id=1344722141]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "능력치 주사위와 AC"
 
 [node name="Saves1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionSaves" unique_id=151561733]
@@ -243,7 +243,7 @@ theme_override_constants/separation = 4
 [node name="ReactionsHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionReactions" unique_id=377071198]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "반응"
 
 [node name="Reactions1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionReactions" unique_id=1590926812]
@@ -274,7 +274,7 @@ theme_override_constants/separation = 4
 [node name="WarriorHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionWarrior" unique_id=1337892308]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "전사 스킬"
 
 [node name="Warrior1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionWarrior" unique_id=1352450469]
@@ -295,7 +295,7 @@ theme_override_constants/separation = 4
 [node name="ArcherHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionArcher" unique_id=1164617847]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "궁수 스킬"
 
 [node name="Archer1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionArcher" unique_id=161373696]
@@ -323,7 +323,7 @@ theme_override_constants/separation = 4
 [node name="MageHeading" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionMage" unique_id=1709849915]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "마법사 스킬"
 
 [node name="Mage1" type="Label" parent="Margin/Layout/HelpScroll/Topics/SectionMage" unique_id=402279064]
