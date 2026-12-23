@@ -7,14 +7,14 @@
 [node name="Spiderling1" parent="." unique_id=1440214873 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
-start_cell = Vector2i(10, 3)
+start_cell = Vector2i(5, 7)
 
 [node name="Spiderling2" parent="." unique_id=590312922 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
-start_cell = Vector2i(10, 8)
+start_cell = Vector2i(12, 8)
 
 [node name="Spiderling3" parent="." unique_id=904723113 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
-start_cell = Vector2i(11, 11)
+start_cell = Vector2i(12, 12)

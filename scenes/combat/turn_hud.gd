@@ -142,7 +142,7 @@ class DockGroupHeader extends Control:
 			var color: Color = RESOURCE_COLORS[index] if ally_turn and left > 0 else SPENT_COLOR
 			_draw_tab(rect, names[index], capacity, color if left > 0 else SPENT_EDGE, TEXT_PRIMARY if left > 0 else SPENT_COLOR)
 			for pip: int in range(capacity):
-				_draw_symbol(TAB_SYMBOLS[index], rect.position + Vector2(TAB_PAD + pip * SYMBOL_STEP, 6.0), color, pip < left)
+				draw_symbol(self, index, pip < left, rect.position + Vector2(TAB_PAD + pip * SYMBOL_STEP, 6.0), color)
 
 	## 어두운 판과 위 2px 색 띠. 아래 테두리는 독 본체의 테두리와 겹친다.
 	func _draw_tab(rect: Rect2, text: String, symbols: int, edge: Color, text_color: Color) -> void:
@@ -152,13 +152,15 @@ class DockGroupHeader extends Control:
 		draw_string(get_theme_font("font", "Label"), rect.position + Vector2(TAB_PAD + symbols * SYMBOL_STEP, 15.0), text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, TAB_FONT_SIZE, text_color)
 
-	func _draw_symbol(rows: Array, at: Vector2, color: Color, filled: bool) -> void:
+	## 이름표의 자원 기호 하나를 item의 at 자리에 찍는다. 튜토리얼 안내 창도 같은 기호를 쓴다.
+	static func draw_symbol(item: CanvasItem, resource: int, filled: bool, at: Vector2, color: Color) -> void:
+		var rows: Array = TAB_SYMBOLS[resource]
 		for y: int in range(SYMBOL_SIZE):
 			for x: int in range(SYMBOL_SIZE):
 				if rows[y][x] == "#" and (filled or _is_edge(rows, x, y)):
-					draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), color)
+					item.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), color)
 
-	func _is_edge(rows: Array, x: int, y: int) -> bool:
+	static func _is_edge(rows: Array, x: int, y: int) -> bool:
 		return (x == 0 or y == 0 or x == SYMBOL_SIZE - 1 or y == SYMBOL_SIZE - 1
 			or rows[y][x - 1] != "#" or rows[y][x + 1] != "#" or rows[y - 1][x] != "#" or rows[y + 1][x] != "#")
 
@@ -427,6 +429,12 @@ func panel_rects() -> Array[Rect2]:
 	if preview_label.is_visible_in_tree() and not preview_label.text.is_empty():
 		result.append(preview_label.get_global_rect())
 	return result
+
+
+## 자원 이름표(RESOURCE_COLORS의 순서)의 화면 자리. 보이지 않으면 빈 사각형이다.
+func dock_tab_rect(resource: int) -> Rect2:
+	var tab: Rect2 = _dock_header.tab_rects().get(resource, Rect2())
+	return Rect2(_dock_header.global_position + tab.position, tab.size) if tab.has_area() else Rect2()
 
 
 ## 스킬 독이 실제로 가리는 자리. 이름표 사이는 비어 있어 전장이 보이고 눌린다.

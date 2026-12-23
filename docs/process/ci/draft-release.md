@@ -1,10 +1,10 @@
 # 미공개 PCK 검증 Draft
 
-[Verification Draft](../../../.github/workflows/draft-release.yml)는 `workflow_dispatch`만 받습니다.
+[Request verification draft](../../../.github/workflows/draft-release.yml)는 `workflow_dispatch`만 받습니다.
 `main`의 workflow로만 실행합니다.
 입력은 `vX.Y.Z-alpha.N` 또는 `vX.Y.Z-beta.N`과 소문자 40자리 source commit SHA입니다.
 이 workflow는 검증한 요청 JSON만 Actions artifact로 올립니다. 제품 source는 실행하지 않습니다.
-[Verification Draft Build](../../../.github/workflows/draft-build.yml)가 요청의 성공한 `workflow_run`을 받아 빌드와 미공개 Draft 생성을 수행합니다.
+[Build verification draft](../../../.github/workflows/draft-build.yml)가 요청의 성공한 `workflow_run`을 받아 빌드와 미공개 Draft 생성을 수행합니다.
 요청 실행의 성공은 접수 완료입니다. 후속 Build 실행의 성공이 Draft 생성 완료입니다.
 최초 검증 후보는 `v0.1.0-alpha.1`입니다.
 실행 전 [협업 규칙](../workflow.md)의 최종 head 승인 절차를 따릅니다.
@@ -15,8 +15,8 @@
 2. 최종 head의 권한 변경과 Draft 생성에 대한 사람 승인을 받습니다.
 3. 승인된 PR을 `main`에 병합합니다.
 4. 병합 SHA의 `.github/workflows/godot.yml` `push` CI와 필수 `ci` 작업 성공을 확인합니다.
-5. Actions에서 `Verification Draft`의 `main`을 선택합니다. 버전과 병합 SHA를 입력합니다.
-6. 요청 실행과 연결된 `Verification Draft Build` 실행을 확인합니다. 요청만 성공한 상태를 Draft 완료로 처리하지 않습니다.
+5. Actions에서 `Request verification draft`의 `main`을 선택합니다. 버전과 병합 SHA를 입력합니다.
+6. 요청 실행과 연결된 `Build verification draft` 실행을 확인합니다. 요청만 성공한 상태를 Draft 완료로 처리하지 않습니다.
 
 helper는 source SHA가 현재 `main`의 조상인지 확인합니다.
 같은 SHA의 최신 `push main` CI만 인정합니다.
@@ -42,7 +42,7 @@ main 밖 SHA와 실패한 CI는 source 실행 전에 차단합니다.
 
 ### 재빌드와 완료 확인
 
-1. 원래 버전과 승인된 새 source SHA로 `draft-release.yml`을 `main`에서 한 번 실행합니다. 요청이 성공하면 연결된 `Verification Draft Build`의 `build`·`draft` 완료를 기다립니다. 실행 중이면 같은 요청을 더 보내지 않고 기존 실행을 이어 확인합니다.
+1. 원래 버전과 승인된 새 source SHA로 `draft-release.yml`을 `main`에서 한 번 실행합니다. 요청이 성공하면 연결된 `Build verification draft`의 `build`·`draft` 완료를 기다립니다. 실행 중이면 같은 요청을 더 보내지 않고 기존 실행을 이어 확인합니다.
 2. 새 Draft를 목록에서 찾고 새 release ID로 조회합니다. 원래 버전의 Draft가 한 건인지, 미공개 상태와 `target_commitish`가 맞는지 확인합니다.
 3. 새 ZIP과 `SHA256SUMS`를 별도 폴더에 내려받습니다. source SHA·엔진 pin·내부 파일 hash와 asset 크기·제공된 GitHub digest를 다시 확인합니다. 저장소 밖의 임시 폴더에서 Godot 4.8 Standard `--headless --main-pack <PCK> --quit-after 3`으로 실행하고 종료 코드와 오류·경고 로그를 확인합니다.
 4. 검수 Issue에 새 Draft 링크·source SHA·체크섬·요청/Build 실행과 백업 위치를 기록합니다. 사람의 직접 플레이·청취·가독성 확인은 기존 체크리스트에서 따로 확인합니다. headless 성공으로 사람 확인을 완료 표시하지 않습니다.

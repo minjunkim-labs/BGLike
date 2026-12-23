@@ -1,8 +1,8 @@
-name: Verification Draft Build
+name: Build verification draft
 
 on:
   workflow_run:
-    workflows: [Verification Draft]
+    workflows: [Request verification draft]
     types: [completed]
     branches: [main]
 

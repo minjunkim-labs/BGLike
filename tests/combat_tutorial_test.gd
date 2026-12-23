@@ -1,11 +1,15 @@
 extends SceneTree
-## 첫 전투 네 단계 안내, 처음 만날 때 한 줄 안내, `튜토리얼 다시 보기`를 실제 1-1 배치에서 검사한다(#1095).
+## 첫 전투 다섯 단계 안내, 처음 만날 때 한 줄 안내, `튜토리얼 다시 보기`를 실제 1-1 배치에서 검사한다(#1095).
 
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
 const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
+
+const GOAL: String = TutorialContent.GOAL
+## 첫 아군의 턴에 나오는 단계. 목표는 `전투 시작`을 누르기 전에 나온다.
+var _turn_steps: Array[String] = TutorialContent.STEPS.slice(1)
 
 var checks: int = 0
 var failures: int = 0
@@ -81,7 +85,7 @@ func _close() -> void:
 
 
 func _text() -> String:
-	return _tutorial.overlay.text.text if _tutorial.overlay.panel.visible else ""
+	return _tutorial.overlay.message()
 
 
 func _seen(id: String) -> bool:
@@ -115,11 +119,14 @@ func _click(point: Vector2, button: MouseButton) -> void:
 ## 단계를 밝힌 곳만 눌러 끝낸다. 플레이어가 안내만 따라 할 때와 같다.
 func _follow_step() -> void:
 	match _tutorial.current_step():
+		TutorialContent.GOAL:
+			await _press_spot(MOUSE_BUTTON_LEFT)
 		TutorialContent.MOVE:
 			await _press_spot(MOUSE_BUTTON_RIGHT)
 			await _press_spot(MOUSE_BUTTON_RIGHT)
 		TutorialContent.ATTACK:
 			await _press_spot(MOUSE_BUTTON_LEFT)
+			_check_hit_chance_lit()
 			await _press_spot(MOUSE_BUTTON_LEFT)
 		TutorialContent.SKILL:
 			await _press_spot(MOUSE_BUTTON_LEFT)
@@ -130,6 +137,17 @@ func _follow_step() -> void:
 			await _press_spot(MOUSE_BUTTON_LEFT)
 
 
+## 거미를 고르면 명중률 이름표와 AC가 적힌 유닛 정보도 밝히고, 이름표는 안내 창과 겹치지 않는다.
+func _check_hit_chance_lit() -> void:
+	if not _tutorial.call("_picked_target", _turns.current_unit) is CombatUnit:
+		return
+	var lit: Array = _tutorial.overlay.spots().map(func(spot: TutorialOverlay.Spot) -> Rect2: return spot.rect)
+	for control: Control in [_hud.aim_tag, _hud.get_node("UnitDetails/UnitPanel") as Control]:
+		_check(control.is_visible_in_tree() and control.get_global_rect().grow(1.0) in lit, "공격 대상을 고르면 %s도 밝힘" % control.name)
+	_check(not _hud.aim_tag.get_global_rect().intersects(_tutorial.overlay.panel.get_global_rect()), "명중률 이름표가 안내 창과 겹치지 않음 %s vs %s" % [
+		_hud.aim_tag.get_global_rect(), _tutorial.overlay.panel.get_global_rect()])
+
+
 func _check_layout(label: String) -> void:
 	await process_frame
 	var panel: Rect2 = _tutorial.overlay.panel.get_global_rect()
@@ -137,6 +155,11 @@ func _check_layout(label: String) -> void:
 	for obstacle: Control in [_hud.get_node("OrderScroll"), _hud.top_left_badge, _hud.get_node("UnitDetails/UnitPanel")]:
 		_check(not panel.intersects(obstacle.get_global_rect()),
 			"%s: 안내 창이 %s와 겹치지 않음 %s vs %s" % [label, obstacle.name, panel, obstacle.get_global_rect()])
+	if not _battle.get("waiting_for_start"):
+		var camera: CombatCamera = _battle.get_node("Camera") as CombatCamera
+		camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
+		var body: Rect2 = _tutorial.call("_drawn_rect", _tutorial.call("_cell_spot", _turns.current_unit.cell, false))
+		_check(not panel.intersects(body), "%s: 안내 창이 행동 유닛을 가리지 않음 %s vs %s" % [label, panel, body])
 
 
 func _run() -> void:
@@ -157,7 +180,7 @@ func _run() -> void:
 	await _test_follow_every_step(MAGE, ARCHER, true)
 	await _test_first_layout_until_won()
 	await _test_first_layout_continue()
-	await _test_first_layout_crate_in_reach()
+	await _test_first_layout_targets_in_reach()
 	await _test_first_layout_after_earlier_win()
 	await _test_steps_out_of_order()
 	await _test_out_of_reach_target_keeps_pointing()
@@ -166,6 +189,7 @@ func _run() -> void:
 	await _test_advice_follows_the_board()
 	await _test_advice_stays_in_sight()
 	await _test_covered_actor_is_not_lit()
+	await _test_attack_text_follows_the_target()
 	await _test_summoned_fairy()
 	await _test_second_ally_line()
 	await _test_second_ally_line_after_enemies()
@@ -179,6 +203,8 @@ func _run() -> void:
 	await _test_hidden_when_seen_or_later_stage()
 	await _test_autosave_off_does_not_write_settings()
 	await _test_hints()
+	await _test_dimming_redraws()
+	await _test_english_fits()
 	await _test_roll_hint_for_keystone()
 	await _test_reaction_and_preparation_hints()
 	await _test_replay()
@@ -195,30 +221,65 @@ func _run() -> void:
 	quit(0 if failures == 0 else 1)
 
 
-## 밝힌 곳만 눌러 네 단계를 끝까지 간다. 직업마다 공격 거리와 스킬 조작이 다르다.
+## 밝힌 곳만 눌러 다섯 단계를 끝까지 간다. 직업마다 공격 거리와 스킬 조작이 다르다.
 func _test_follow_every_step(first: CombatUnit.Kind, second: CombatUnit.Kind, won_before: bool = false) -> void:
 	_reset_settings()
 	if won_before:
 		GameSettings.mark_first_stage_won()
 	await _open(first, second)
 	var who: String = _units[0].get_short_name() + (" 지금 배치" if won_before else " 첫 판")
-	_check(_text().is_empty(), who + ": 전투 시작 전에는 안내 숨김")
-	await _start()
-	var crates: int = _actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "crate").size()
+	_check(_text() == TutorialContent.GOAL_TEXT and _tutorial.overlay.title.text == TutorialContent.GOAL_TITLE,
+		who + ": 전투 시작 전에 이기는 조건을 보임: " + _text())
+	var enemies: Array[CombatUnit] = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)
+	_check(_tutorial.overlay.spots().size() > 1 and _tutorial.overlay.spots().size() <= enemies.size() + 1,
+		who + ": 전투 시작 버튼과 적을 밝힘")
+	var target: Object = null
+	var struck: Array[Object] = []
+	_actions.struck.connect(func(_attacker: CombatUnit, victim: CombatUnit, _cell: Vector2i, _hit: bool) -> void: struck.append(victim))
+	_actions.damaged.connect(func(victim: Object) -> void: struck.append(victim))
 	for step: String in TutorialContent.STEPS:
 		_check(_tutorial.current_step() == step, "%s: %s 단계 차례 (실제 %s)" % [who, step, _tutorial.current_step()])
 		_check(not _seen(step), "%s: 하기 전에는 %s를 끝낸 것으로 적지 않음" % [who, step])
 		await _check_layout("%s %s" % [who, step])
+		_check_chips(step, who)
+		if step == TutorialContent.SKILL:
+			var tab: Rect2 = _hud.dock_tab_rect(1)
+			var lit: Array[TutorialOverlay.Spot] = _tutorial.overlay.spots()
+			_check(tab.has_area() and lit.any(func(spot: TutorialOverlay.Spot) -> bool: return spot.rect == tab and not spot.pressed_here),
+				who + ": 보조 행동 이름표도 밝힘")
+			var pointer: Control = _tutorial.overlay.get("_pointer") as Control
+			_check(pointer.visible and pointer.position.y <= tab.position.y, who + ": 화살표가 이름표를 가리지 않음 %s vs %s" % [pointer.position, tab])
 		if step == TutorialContent.ATTACK:
-			_check(_text() == TutorialContent.CRATE_FIRST, who + ": 이동한 칸에서 나무 상자를 칠 수 있음: " + _text())
+			target = _tutorial.call("_attack_target", _units[0])
+			_check(target is CombatUnit or won_before, who + ": 첫 판에서는 이동한 칸에서 거미를 칠 수 있음: " + _text())
+			_check(_text() == (TutorialContent.ENEMY_FIRST if target is CombatUnit else TutorialContent.CRATE_FIRST),
+				who + ": 칠 상대를 문구로 말함: " + _text())
+			if target is CombatUnit and _units[0].is_ranged_attack():
+				_check(CombatGrid.distance(_units[0].cell, (target as CombatUnit).cell) > 1, who + ": 멀리 쏘는 유닛을 적 곁으로 보내지 않음")
 		await _follow_step()
 		_check(_seen(step), "%s: 따라 하면 %s를 끝낸 것으로 적음" % [who, step])
-	_check(_actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "crate").size() < crates
-		or _units[0].action_left == 0, who + ": 나무 상자를 실제로 공격함")
+		if step == TutorialContent.ATTACK:
+			_check(target != null and target in struck, who + ": 안내한 상대를 실제로 공격함")
 	_check(_turns.current_unit == _units[1] and _text() == TutorialContent.HINTS[TutorialContent.SECOND_ALLY] % _units[1].get_short_name(),
 		who + ": 다음 아군 턴에 한 줄 안내: " + _text())
-	_check(_tutorial.overlay.spots().is_empty(), who + ": 한 줄 안내는 화면을 어둡게 하지 않음")
+	var marks: Array[TutorialOverlay.Spot] = _tutorial.overlay.spots()
+	_check(marks.size() == 1 and marks[0].rect.intersects((_hud.get_node("OrderScroll") as Control).get_global_rect())
+		and not _tutorial.overlay.get("_dimmed"), who + ": 한 줄 안내는 어둡게 하지 않고 턴 순서 띠만 두름")
 	await _close()
+
+
+## 안내 창의 세 칸은 그 유닛에게 남은 것과 같고, 지금 단계가 쓰는 칸만 두드러진다.
+func _check_chips(step: String, who: String) -> void:
+	var chips: Array[TutorialOverlay.Chip] = _tutorial.overlay.chip_row.chips
+	if step == GOAL:
+		_check(chips.is_empty(), who + ": 목표에는 칸이 없음")
+		return
+	var actor: CombatUnit = _turns.current_unit
+	var left: Array = chips.map(func(chip: TutorialOverlay.Chip) -> bool: return chip.left)
+	_check(left == [actor.movement_left > 0, actor.action_left > 0, actor.bonus_action_left > 0], "%s %s: 남은 칸 %s" % [who, step, left])
+	var current: Array = chips.map(func(chip: TutorialOverlay.Chip) -> bool: return chip.current)
+	_check(current == [step == TutorialContent.MOVE, step == TutorialContent.ATTACK, step == TutorialContent.SKILL],
+		"%s %s: 지금 쓰는 칸 %s" % [who, step, current])
 
 
 const FIRST_CRATE: Vector2i = Vector2i(3, 11)
@@ -317,8 +378,8 @@ func _test_first_layout_continue() -> void:
 	await _close()
 
 
-## 어느 두 명을 골라도 두 아군 모두 첫 턴에 이동해서 상자를 칠 수 있다(튜토리얼 초안 1장).
-func _test_first_layout_crate_in_reach() -> void:
+## 어느 두 명을 골라도 두 아군 모두 첫 턴에 이동해서 거미와 상자를 칠 수 있다(튜토리얼 초안 1장).
+func _test_first_layout_targets_in_reach() -> void:
 	for kinds: Array in [[WARRIOR, ARCHER], [WARRIOR, MAGE], [ARCHER, MAGE]]:
 		_reset_settings()
 		await _open(kinds[0], kinds[1])
@@ -329,9 +390,27 @@ func _test_first_layout_crate_in_reach() -> void:
 			var from: Array = _actions.reachable_cells(ally).keys().filter(func(cell: Vector2i) -> bool:
 				return _tutorial.call("_can_hit_prop", ally, crate, cell))
 			_check(_turns.current_unit == ally and not from.is_empty(), "%s: 첫 턴에 상자를 칠 수 있는 칸이 있음" % ally.get_short_name())
+			_check(_actions.reachable_cells(ally).keys().any(func(cell: Vector2i) -> bool:
+				return _tutorial.call("_practice_enemy", ally, cell) != null), "%s: 첫 턴에 거미를 칠 수 있는 칸이 있음" % ally.get_short_name())
+		_check_far_spiders()
 		_check(not (_battle.get_node("Map") as CombatMap).occludes(FIRST_CRATE,
 			(_battle.get_node("Map") as CombatMap).map_to_surface(FIRST_CRATE)), "앞쪽 상자 칸의 가운데는 장식에 가리지 않음")
 		await _close()
+
+
+## 나머지 두 거미는 제자리의 아군에게 첫 라운드에 닿지 않고, 바위를 오른쪽으로 굴리면 가운데 거미가 맞는다(스테이지 배치 3-4).
+func _check_far_spiders() -> void:
+	var enemies: Array[CombatUnit] = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)
+	var far: Array[CombatUnit] = enemies.filter(func(enemy: CombatUnit) -> bool:
+		return _units.all(func(unit: CombatUnit) -> bool:
+			return not unit.is_ally or CombatGrid.distance(unit.cell, enemy.cell) > enemy.get_movement() + 1))
+	_check(far.size() == 2, "멀리 선 거미 둘은 첫 라운드에 닿지 않음: %d" % far.size())
+	var rock: CombatGrid.Prop = _actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "rock")[0]
+	var start: Vector2i = _units[0].cell
+	_units[0].cell = rock.cell + Vector2i.LEFT
+	var roll: CombatProps.RockRoll = _actions.preview_rock(_units[0], rock)
+	_check(far.any(func(enemy: CombatUnit) -> bool: return enemy in roll.collisions), "바위를 오른쪽으로 굴리면 거미가 맞음")
+	_units[0].cell = start
 
 
 ## 기록이 생기기 전에 1-1을 이긴 사람은 첫 정비 안내로 알아본다. 자동 저장을 끈 테스트 진입은 늘 지금 배치다.
@@ -388,23 +467,24 @@ func _test_steps_out_of_order() -> void:
 	await _close()
 
 
-## 닿지 않는 적을 눌러도 "한 번 더"라고 하지 않고 칠 수 있는 상자를 계속 가리킨다.
+## 닿지 않는 적을 눌러도 "한 번 더"라고 하지 않고 칠 수 있는 거미를 계속 가리킨다.
 func _test_out_of_reach_target_keeps_pointing() -> void:
 	for first: CombatUnit.Kind in [WARRIOR, MAGE]:
 		_reset_settings()
 		await _open(first, ARCHER)
 		await _start()
 		await _follow_step()
-		var crate: Vector2 = _tutorial.overlay.spots()[0].rect.get_center()
-		for unit: CombatUnit in _units:
-			if unit.is_ally:
-				continue
+		var near: Vector2 = _tutorial.overlay.spots()[0].rect.get_center()
+		var far: Array[CombatUnit] = _units.filter(func(unit: CombatUnit) -> bool:
+			return not unit.is_ally and not _tutorial.call("_can_hit_unit", _units[0], unit, _units[0].cell))
+		_check(not far.is_empty(), "닿지 않는 적이 있음")
+		for unit: CombatUnit in far:
 			_battle.call("preview_enemy", unit)
 			_check((_battle.get("selection") as CombatSelection).preview_target == unit, "닿지 않는 적을 미리보기로 고름")
-			_check(_text() == TutorialContent.CRATE_FIRST and _tutorial.overlay.spots()[0].rect.get_center() == crate,
-				"닿지 않는 적을 골라도 상자를 가리킴: " + _text())
+			_check(_text() == TutorialContent.ENEMY_FIRST and _tutorial.overlay.spots()[0].rect.get_center() == near,
+				"닿지 않는 적을 골라도 닿는 거미를 가리킴: " + _text())
 		await _follow_step()
-		_check(_seen(TutorialContent.ATTACK), "그 뒤에도 안내대로 상자를 공격할 수 있음")
+		_check(_seen(TutorialContent.ATTACK), "그 뒤에도 안내대로 거미를 공격할 수 있음")
 		await _close()
 
 
@@ -423,7 +503,7 @@ func _test_guide_while_busy_or_other_action() -> void:
 	_battle.call("_on_action_selected", "sweep")
 	await process_frame
 	_check(_text() == TutorialContent.OTHER_ACTION and _tutorial.overlay.spots().is_empty(),
-		"공격 단계에서 다른 동작을 고르면 상자를 말하지 않음: " + _text())
+		"공격 단계에서 다른 동작을 고르면 거미를 말하지 않음: " + _text())
 	(_battle.get("selection") as CombatSelection).reset()
 	_battle.call("_update_turn_ui")
 	_actions.busy = true
@@ -433,20 +513,20 @@ func _test_guide_while_busy_or_other_action() -> void:
 	_actions.busy = false
 	await process_frame
 	await process_frame
-	_check(_text() == TutorialContent.CRATE_FIRST and _tutorial.overlay.spots()[0].pressed_here, "실행이 끝나면 다시 안내함: " + _text())
+	_check(_text() == TutorialContent.ENEMY_FIRST and _tutorial.overlay.spots()[0].pressed_here, "실행이 끝나면 다시 안내함: " + _text())
 	await _close()
 
 
-## 마법사가 스킬 바에서 쐐기돌을 골라 상자를 겨눠도 같은 안내가 이어진다.
+## 마법사가 스킬 바에서 쐐기돌을 골라 거미를 겨눠도 같은 안내가 이어진다.
 func _test_keystone_from_skill_bar() -> void:
 	_reset_settings()
 	await _open(MAGE, WARRIOR)
 	await _start()
 	await _follow_step()
 	await _battle.call("_on_action_selected", "keystone")
-	_check(_text() == TutorialContent.CRATE_FIRST and not _tutorial.overlay.spots().is_empty(), "쐐기돌을 골라도 상자를 밝힘")
+	_check(_text() == TutorialContent.ENEMY_FIRST and not _tutorial.overlay.spots().is_empty(), "쐐기돌을 골라도 거미를 밝힘")
 	await _press_spot(MOUSE_BUTTON_LEFT)
-	_check(_text() == TutorialContent.ATTACK_AGAIN, "상자를 한 번 겨누면 한 번 더 안내: " + _text())
+	_check(_text() == TutorialContent.ENEMY_AGAIN, "거미를 한 번 겨누면 한 번 더 안내: " + _text())
 	await _press_spot(MOUSE_BUTTON_LEFT)
 	_check(_seen(TutorialContent.ATTACK), "쐐기돌로 공격 단계를 끝냄")
 	await _close()
@@ -500,11 +580,14 @@ func _test_covered_actor_is_not_lit() -> void:
 	_reset_settings()
 	await _open(WARRIOR, MAGE)
 	await _start()
-	_check(_tutorial.overlay.spots().size() == 2, "이동할 칸과 유닛을 함께 밝힘")
 	var camera: CombatCamera = _battle.get_node("Camera") as CombatCamera
+	camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
+	await process_frame
+	await process_frame
+	_check(_tutorial.overlay.spots().size() == 2, "이동할 칸과 유닛을 함께 밝힘")
 	var covered: int = 0
-	for step: int in range(12):
-		camera.pan(Vector2(10, 10))
+	for step: int in range(16):
+		camera.pan(Vector2(0, 10))
 		await process_frame
 		for spot: TutorialOverlay.Spot in _tutorial.overlay.spots():
 			if spot.art != null:
@@ -514,6 +597,43 @@ func _test_covered_actor_is_not_lit() -> void:
 		covered += int(_tutorial.call("_is_covered", Rect2(actor_rect.get_center(), Vector2.ONE)))
 	_check(covered > 0, "유닛이 HUD 뒤로 가는 자리까지 화면을 옮김")
 	await _close()
+
+
+## 화면을 옮겨 거미가 가리면 상자를 밝힌다. 문구도 밝힌 상대와 같아야 한다.
+func _test_attack_text_follows_the_target() -> void:
+	_reset_settings()
+	await _open(ARCHER, WARRIOR)
+	await _start()
+	await _follow_step()
+	_check(_tutorial.current_step() == TutorialContent.ATTACK and _text() == TutorialContent.ENEMY_FIRST, "공격 단계에서 거미를 가리킴")
+	var spider: CombatUnit = _tutorial.call("_attack_target", _units[0]) as CombatUnit
+	_units[0].cell = _cell_reaching_both(spider)
+	_actions.changed.emit()
+	var camera: CombatCamera = _battle.get_node("Camera") as CombatCamera
+	var named: Dictionary[String, bool] = {}
+	for way: Vector2 in [Vector2(0, 10), Vector2(0, -10), Vector2(10, 0), Vector2(-10, 0)]:
+		for step: int in range(24):
+			camera.pan(way)
+			await process_frame
+			await process_frame
+			var target: Object = _tutorial.call("_attack_target", _units[0])
+			var expected: String = TutorialContent.ENEMY_FIRST if target is CombatUnit else TutorialContent.CRATE_FIRST
+			_check(_text() == expected, "문구와 밝힌 상대가 같음: " + _text())
+			named[_text()] = true
+	_check(named.size() == 2, "거미와 상자를 모두 가리키는 자리까지 화면을 옮김")
+	await _close()
+
+
+## 거미와 상자가 모두 닿는 칸.
+func _cell_reaching_both(spider: CombatUnit) -> Vector2i:
+	for x: int in range(14):
+		for y: int in range(14):
+			var cell: Vector2i = Vector2i(x, y)
+			if (not _actions.grid.is_blocked(cell) and _actions.grid.unit_at(cell) == null and CombatGrid.distance(cell, spider.cell) > 1
+					and _tutorial.call("_practice_enemy", _units[0], cell) != null and _tutorial.call("_practice_prop", _units[0], cell) != null):
+				return cell
+	_check(false, "거미와 상자가 모두 닿는 칸이 있음")
+	return _units[0].cell
 
 
 ## 안내 창·HUD에 가린 칸은 권하지 않는다. 화면을 키우면 권하던 칸이 창 뒤로 갈 수 있다.
@@ -555,7 +675,7 @@ func _test_second_ally_line() -> void:
 	_reset_settings()
 	await _open(WARRIOR, MAGE)
 	await _start()
-	for step: String in TutorialContent.STEPS:
+	for step: String in _turn_steps:
 		await _follow_step()
 	var state: Dictionary = _battle.call("combat_state")
 	await _close()
@@ -581,7 +701,7 @@ func _test_second_ally_line_after_enemies() -> void:
 		ScriptedDice.arrange_turns(_turns, _units, order)
 		_battle.call("_update_turn_ui")
 		await _start()
-		for step: String in TutorialContent.STEPS:
+		for step: String in _turn_steps:
 			await _follow_step()
 		_check(not _turns.current_unit.is_ally and _text().is_empty(), "사이의 적 턴에는 안내 없음")
 		if between == "쓰러짐":
@@ -636,10 +756,19 @@ func _test_skip() -> void:
 	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "건너뛰기를 누르면 안내와 막이 사라짐")
 	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
 		_check(_seen(id), "건너뛰면 다시 나오지 않음: " + id)
-	_check(not _seen(TutorialContent.THREAT), "건너뛰어도 처음 만날 때 한 줄 안내는 남음")
+	_check(not _seen(TutorialContent.SKILL_INFO), "건너뛰어도 처음 만날 때 한 줄 안내는 남음")
 	_battle.call("_end_turn")
 	await process_frame
 	_check(_turns.current_unit == _units[1] and _text().is_empty(), "건너뛴 뒤 다음 아군 턴에도 안내 없음")
+	await _close()
+	# 전투를 시작하기 전의 목표 안내에서도 건너뛸 수 있다.
+	_reset_settings()
+	await _open(ARCHER, MAGE)
+	await process_frame
+	await _click(_tutorial.overlay.skip_button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "목표 안내에서 건너뛰기")
+	await _start()
+	_check(_text().is_empty() and _tutorial.current_step().is_empty(), "목표에서 건너뛰면 첫 턴에도 안내 없음: " + _text())
 	await _close()
 
 
@@ -718,10 +847,11 @@ func _test_hidden_when_seen_or_later_stage() -> void:
 	_reset_settings()
 	await _open(WARRIOR, MAGE, 1)
 	await _start()
-	_check(_text().is_empty(), "1-2에서는 단계를 보이지 않음")
+	_check(_tutorial.current_step().is_empty() and _text() == TutorialContent.HINTS[TutorialContent.THREAT],
+		"1-2에서는 단계 대신 위협 범위 안내: " + _text())
 	_battle.call("_end_turn")
 	await process_frame
-	_check(_text().is_empty() and GameSettings.tutorial_seen().is_empty(), "1-2에서 턴을 끝내도 단계를 끝낸 것으로 적지 않음")
+	_check(_text().is_empty() and Array(GameSettings.tutorial_seen()) == [TutorialContent.THREAT], "1-2에서 턴을 끝내도 단계를 끝낸 것으로 적지 않음")
 	await _close()
 	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
 		GameSettings.mark_tutorial_seen(id)
@@ -769,17 +899,75 @@ func _test_hints() -> void:
 		_turns.end_turn()
 	enemy.cell = _units[0].cell + Vector2i.RIGHT
 	_battle.call("_update_turn_ui")
-	_check(_turns.round_number == TutorialContent.THREAT_ROUND and _text() == TutorialContent.HINTS[TutorialContent.THREAT],
-		"%d라운드에 위협 범위 안내: %s" % [_turns.round_number, _text()])
-	_battle.call("_toggle_threat")
-	_check(_text().is_empty() and _seen(TutorialContent.THREAT), "위협 범위를 켜면 안내가 사라짐")
-	_battle.call("_toggle_threat")
+	_check(_turns.round_number == TutorialContent.SKILL_INFO_ROUND and _text() == TutorialContent.HINTS[TutorialContent.SKILL_INFO],
+		"%d라운드에 스킬 설명 안내: %s" % [_turns.round_number, _text()])
+	_check(_tutorial.overlay.spots().size() == 1 and _tutorial.overlay.spots()[0].rect.intersects(
+		_hud.action_button("aegisal").get_global_rect()), "설명을 볼 스킬 버튼을 가리킴")
+	await _check_layout("스킬 설명 안내")
+	var stood: Vector2i = _units[0].cell
+	var camera: CombatCamera = _battle.get_node("Camera") as CombatCamera
+	for cell: Vector2i in [Vector2i(1, 8), Vector2i(3, 6), Vector2i(4, 5), Vector2i(5, 4)]:
+		_units[0].cell = cell
+		camera.follow_turn(null, 0)
+		_battle.call("_update_turn_ui")
+		await _check_layout("맵 위쪽 %s의 스킬 설명 안내" % cell)
+	_units[0].cell = stood
 	_turns.round_number += 1
 	_battle.call("preview_enemy", enemy)
-	_check(_text() == TutorialContent.HINTS[TutorialContent.ROLL_MODE], "붙은 적에게 활을 겨누면 불리 안내: " + _text())
+	_check(_text() == TutorialContent.ROLL_NEAR, "붙은 적에게 활을 겨누면 불리 안내: " + _text())
 	_turns.round_number += 1
 	_battle.call("_update_turn_ui")
-	_check(_text().is_empty(), "본 안내는 다시 나오지 않음: " + _text())
+	_check(_text().is_empty() and not _seen(TutorialContent.THREAT), "본 안내는 다시 나오지 않고 1-1에는 위협 범위 안내가 없음: " + _text())
+	await _close()
+	# 위협 범위는 적이 멀리서 오는 1-2에서 알려 준다.
+	await _open(ARCHER, WARRIOR, 1)
+	await _start()
+	_check(_text() == TutorialContent.HINTS[TutorialContent.THREAT] and _tutorial.overlay.spots().size() == 1,
+		"1-2의 첫 턴에 위협 범위 안내: " + _text())
+	await _check_layout("위협 범위 안내")
+	_battle.call("_update_turn_ui")
+	_check(_tutorial.covered_top() == CombatTutorial.HINT_COVERED_TOP, "안내가 떠 있는 동안 유닛을 안내 창 아래에 둠")
+	_battle.call("_toggle_threat")
+	_check(_tutorial.covered_top() == 0.0, "안내가 사라지면 화면 위치를 되돌림")
+	_check(_text().is_empty() and _seen(TutorialContent.THREAT), "위협 범위를 켜면 안내가 사라짐")
+	await _close()
+
+
+## 단계와 한 줄 안내가 같은 곳을 밝혀도 어두운 막을 새로 그리거나 걷는다.
+func _test_dimming_redraws() -> void:
+	_reset_settings()
+	await _open(ARCHER, WARRIOR)
+	var overlay: TutorialOverlay = _tutorial.overlay
+	_tutorial.set_process(false)
+	var drawn: Array[int] = [0]
+	overlay.draw.connect(func() -> void: drawn[0] += 1)
+	for dimmed: bool in [false, true]:
+		await process_frame
+		await process_frame
+		drawn[0] = 0
+		if dimmed:
+			overlay.show_step("", [], "문구")
+		else:
+			overlay.show_hint("문구", TutorialOverlay.PANEL_TOP, overlay.spots())
+		await process_frame
+		await process_frame
+		_check(drawn[0] > 0, "밝힌 곳이 같아도 다시 그림 (어둡게 %s)" % dimmed)
+	await _close()
+
+
+## 한 줄 안내는 영어에서도 화면 안에 들어온다.
+func _test_english_fits() -> void:
+	_reset_settings()
+	var locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	await _open(ARCHER, WARRIOR)
+	for hint: String in TutorialContent.HINTS.values() + [TutorialContent.ROLL_NEAR]:
+		var message: String = tr(hint) % "Archer" if "%s" in hint else tr(hint)
+		_tutorial.overlay.show_hint(message, TutorialOverlay.PANEL_TOP, [])
+		await process_frame
+		var panel: Rect2 = _tutorial.overlay.panel.get_global_rect()
+		_check(Rect2(0.0, 0.0, 640.0, 360.0).encloses(panel), "영어 안내가 화면 안에 있음 %s: %s" % [panel, message])
+	TranslationServer.set_locale(locale)
 	await _close()
 
 
@@ -797,7 +985,7 @@ func _test_roll_hint_for_keystone() -> void:
 	await process_frame
 	var spot: TutorialOverlay.Spot = _tutorial.call("_cell_spot", _units[2].cell, true)
 	await _click(spot.rect.get_center(), MOUSE_BUTTON_LEFT)
-	_check(_text() == TutorialContent.HINTS[TutorialContent.ROLL_MODE], "쐐기돌로 붙은 적을 겨누면 불리 안내: " + _text())
+	_check(_text() == TutorialContent.ROLL_NEAR, "쐐기돌로 붙은 적을 겨누면 불리 안내: " + _text())
 	await _close()
 
 
@@ -844,7 +1032,7 @@ func _test_replay() -> void:
 	_check(GameSettings.tutorial_replay() and help.replay_button.disabled, "다시 보기를 누르면 예약하고 잠김")
 	await _open(WARRIOR, MAGE)
 	await _start()
-	_check(_tutorial.current_step() == TutorialContent.MOVE and GameSettings.tutorial_seen().is_empty()
+	_check(_tutorial.current_step() == TutorialContent.MOVE and Array(GameSettings.tutorial_seen()) == [GOAL]
 		and not GameSettings.tutorial_replay(), "다음 1-1은 이동 단계부터이고 예약이 풀림")
 	# 1-1 도중에 누르면 이번 판은 이어지고 그다음 1-1이 처음부터 다시 나온다.
 	await _follow_step()
@@ -865,7 +1053,7 @@ func _test_replay() -> void:
 	await _close()
 	await _open(WARRIOR, MAGE)
 	await _start()
-	_check(_tutorial.current_step() == TutorialContent.MOVE and GameSettings.tutorial_seen().is_empty(),
+	_check(_tutorial.current_step() == TutorialContent.MOVE and Array(GameSettings.tutorial_seen()) == [GOAL],
 		"그다음 1-1은 모든 안내가 다시 나옴")
 	await _close()
 	help.queue_free()
