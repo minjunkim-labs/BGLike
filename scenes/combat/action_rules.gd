@@ -73,7 +73,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"oil_bottle": TranslationServer.tr("목표 칸을 가운데로 십자 5칸에 기름 장판을 깝니다.\n기름 칸에 서면 솜씨 내성굴림을 하고, 실패하면 넘어집니다.\n물약 칸의 기름병 1개를 씁니다."),
 	"trick_arrow": TranslationServer.tr("아군이 있는 칸도 겨눌 수 있습니다.\n지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n물과 화염은 빗나가도 그 칸에 닿습니다.\n명중하면 그 눈만큼 피해를 줍니다.\n화염은 화상을 1중첩 걸고, 물은 화상을 모두 끕니다."),
 	"firework_arrow": TranslationServer.tr("칸을 겨눕니다. 발밑도 겨눌 수 있습니다.\n겨눈 칸을 가운데로 3×3칸의 모든 유닛이 민첩 내성굴림을 합니다.\n피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 솜씨 가감을 한 번씩 더한 값입니다.\n성공하면 피해가 절반이 됩니다.\n아군과 자신도 맞습니다.\n기름은 점화됩니다."),
-	"reflex": TranslationServer.tr("명중이 확정된 공격을 피하고 주변의 빈 칸으로 1칸 이동합니다.\n명중굴림을 하는 공격에만 쓸 수 있습니다.\n넘어지면 쓸 수 없습니다."),
+	"reflex": TranslationServer.tr("명중이 확정된 공격을 피하고 상하좌우 1칸으로 이동합니다.\n명중굴림을 하는 공격에만 쓸 수 있습니다.\n넘어지면 쓸 수 없습니다."),
 	"whistle": TranslationServer.tr("아무 칸이나 눌러 방향을 정합니다. 누른 칸은 방향만 정합니다.\n그쪽으로 맵 끝까지 이어지는 세 줄 폭의 띠에 있는 적이 의지 내성굴림을 합니다.\n실패하면 산만함에 걸립니다.\n피해는 주지 않습니다."),
 	"stealth": TranslationServer.tr("적이 나를 공격이나 스킬의 대상으로 지정할 수 없습니다.\n범위 효과와 장판은 맞습니다.\n피해를 주는 공격 동작을 쓰면 풀립니다."),
 	"vine_pull": TranslationServer.tr("2칸 떨어진 적을 주변의 빈 칸으로 끌어당깁니다. 이미 주변에 있는 적은 제외합니다.\n대상이 힘 내성굴림에 성공하면 버팁니다."),

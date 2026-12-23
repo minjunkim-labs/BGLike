@@ -293,7 +293,7 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 		"battle_cry":
 			return Fact.new("range", TranslationServer.tr("대상"), "", TranslationServer.tr("모든 아군"))
 		"vine_pull":
-			return _range(TranslationServer.tr("%d칸") % 2, TranslationServer.tr("%d칸(주변의 적 제외)") % 2)
+			return _range(TranslationServer.tr_n("%d칸", "%d칸", 2) % 2, TranslationServer.tr("%d칸(주변의 적 제외)") % 2)
 		"rock_wall":
 			return _range(cells, TranslationServer.tr("%s, 높이 차 1 이하") % cells)
 		"rock_wall_dismiss":
@@ -330,7 +330,7 @@ static func _passive_facts(skill: String) -> Array[Fact]:
 		"brawn":
 			return [_summary("movement", TranslationServer.tr("이동력 0"))]
 		"moving_shot":
-			return [Fact.brief("movement", TranslationServer.tr("도약"), TranslationServer.tr("%d칸") % 1)]
+			return [Fact.brief("movement", TranslationServer.tr("도약"), TranslationServer.tr_n("%d칸", "%d칸", 1) % 1)]
 	return []
 
 

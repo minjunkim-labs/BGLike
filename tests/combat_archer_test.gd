@@ -1159,7 +1159,7 @@ func _test_reflex_dodge() -> void:
 ## 창이 뜨지 않는 경우: 빗나감, 넘어짐, 기절, 반응·이동력 0, 빈 칸 없음, 내성굴림 동작, 반사신경이 없는 유닛.
 func _test_reflex_conditions() -> void:
 	var rolled: int = ScriptedDice.attack_sides(_fixture().units[2])[0]
-	for case: String in ["miss", "fallen", "stunned", "no_reaction", "no_movement", "surrounded", "wall_height", "corner"]:
+	for case: String in ["miss", "fallen", "stunned", "no_reaction", "no_movement", "surrounded", "wall_height"]:
 		var prompts: Array[Array] = []
 		var f: Fixture = _reflex_fixture(true, prompts)
 		var archer: CombatUnit = f.units[0]
@@ -1182,15 +1182,12 @@ func _test_reflex_conditions() -> void:
 			"surrounded":
 				f.units[1].cell = Vector2i(2, 4)
 				f.units[3].cell = Vector2i(4, 4)
-				f.actions.grid.blocked_cells.append_array([Vector2i(3, 5), Vector2i(2, 3), Vector2i(4, 3), Vector2i(2, 5), Vector2i(4, 5)])
+				# 대각선 네 칸은 비어 있어도 반사신경의 후보가 아니다.
+				f.actions.grid.blocked_cells.append(Vector2i(3, 5))
 			"wall_height":
 				f.actions.grid.blocked_cells.append(Vector2i(2, 4))
 				f.actions.grid.blocked_cells.append(Vector2i(4, 4))
-				for high: Vector2i in [Vector2i(3, 5), Vector2i(2, 3), Vector2i(4, 3), Vector2i(2, 5), Vector2i(4, 5)]:
-					f.actions.grid.heights[high] = 2
-			"corner":
-				# (2,5)·(4,5)는 비어 있지만 두 옆 칸이 모두 막혀 벽 모서리를 지나지 못한다.
-				f.actions.grid.blocked_cells.append_array([Vector2i(2, 3), Vector2i(4, 3), Vector2i(2, 4), Vector2i(4, 4), Vector2i(3, 5)])
+				f.actions.grid.heights[Vector2i(3, 5)] = 2
 		var sides: Array[int] = ScriptedDice.attack_sides(f.units[2], count)
 		if case != "miss":
 			sides += ScriptedDice.damage_sides(f.units[2])
@@ -1208,7 +1205,7 @@ func _test_reflex_conditions() -> void:
 	_check(spin_prompts.is_empty() and spin.units[0].reaction_left == 1, "내성굴림 동작에는 반사신경 창 없음")
 	var warrior_side: Fixture = _fixture()
 	_check(warrior_side.actions.reflex_cells(warrior_side.units[1]).is_empty(), "전사는 반사신경 없음")
-	_check(warrior_side.actions.reflex_cells(warrior_side.units[0]).size() == 8, "궁수는 후보 칸 8개")
+	_check(warrior_side.actions.reflex_cells(warrior_side.units[0]).size() == 4, "궁수는 후보 칸 4개")
 
 
 ## 자기 턴 걷기·점프 중 적의 기회 공격을 회피하면 걷기는 회피 칸에서 멈추고, 점프는 취소된다.

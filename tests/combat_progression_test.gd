@@ -478,7 +478,7 @@ func _test_novice_placements() -> void:
 	await process_frame
 
 
-## #751: 2-1·3-2 조정 뒤 첫 턴 적 보행 근접 공격은 0명이고, 3-2 적 궁수만 3보 이동 후 전사를 사격한다.
+## #751: 2-1·3-2 조정 뒤 첫 턴 적 보행 근접 공격은 2-1의 새끼 거미 2마리뿐이고, 3-2 적 궁수만 3보 이동 후 전사를 사격한다.
 func _test_first_turn_enemy_pressure() -> void:
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -492,19 +492,23 @@ func _test_first_turn_enemy_pressure() -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	var party: Array[CombatUnit] = battle.get("party")
 	var units: Array[CombatUnit] = battle.get("units")
-	# #751 기준의 새끼 거미 이동력 6(맨해튼)은 대각 이동 문서 4장의 환산으로 4다. MonsterBaseline은 옛 값이라 여기서 맞춘다
-	# (실제 이동력 8은 combat_monster_stats_test가 검사한다).
+	# MonsterBaseline의 새끼 거미 이동력 8은 옛 거리 기준이라 대각 이동 문서 4장의 비율(0.7배)로 6을 쓴다(실제 이동력 8은
+	# combat_monster_stats_test가 검사한다). 옛 거리로는 0마리였지만 대각선으로 걸으면 위아래 끝의 두 마리가 닿는다.
+	var pressing: Array[Vector2i] = []
 	for unit: CombatUnit in units:
 		if unit.is_ally:
 			continue
-		var reach: Dictionary[Vector2i, int] = actions.grid.reachable_cells(unit, 4)
+		var reach: Dictionary[Vector2i, int] = actions.grid.reachable_cells(unit, 6)
 		_check(not reach.is_empty(), "2-1 %s의 첫 턴 이동 범위가 비어 있지 않음" % unit.get_display_name())
 		var cells: Array[Vector2i] = [unit.cell]
 		cells.append_array(reach.keys())
 		var hits_ally: bool = cells.any(func(cell: Vector2i) -> bool:
 			return party.any(func(ally: CombatUnit) -> bool:
 				return actions.grid.can_target(unit, ally, "attack", cell)))
-		_check(not hits_ally, "2-1 %s는 첫 턴 보행으로 아군을 기본 공격하지 않음" % unit.get_display_name())
+		if hits_ally:
+			pressing.append(unit.cell)
+	pressing.sort()
+	_check(pressing == ([Vector2i(9, 2), Vector2i(9, 11)] as Array[Vector2i]), "2-1 첫 턴에 걸어서 아군을 치는 적: %s" % [pressing])
 	progress.stage_index = 7
 	battle.call("_start_stage", true)
 	battle.call("start_battle")

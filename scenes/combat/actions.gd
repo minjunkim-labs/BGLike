@@ -941,7 +941,8 @@ func fissure_reason(actor: CombatUnit, cell: Vector2i, direction: Vector2i = Vec
 	return ""
 
 
-## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~3, 높이 차 1 이하, 3×3에 시전자 칸 제외).
+## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~3, 높이 차 1 이하).
+## 최소 사거리가 2라 3×3에 시전자 칸이 들어가지 않는다.
 func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 	if origin in grid.water_cells:
@@ -951,8 +952,6 @@ func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vec
 		return out_of_range_text(actor, "antlion")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("시전자 칸과 높이 차가 1보다 큼")
-	if absi(origin.x - cell.x) <= 1 and absi(origin.y - cell.y) <= 1:
-		return tr("3×3에 시전자 칸이 들어가 지정할 수 없음")
 	if grounds.antlion_sites(cell).is_empty():
 		return tr("깔 수 있는 칸이 없음")
 	return ""
@@ -2077,7 +2076,7 @@ func resolve_reflex(cell: Vector2i) -> bool:
 func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
 	if (unit == null or not CombatActionRules.is_ready(unit, "reflex") or not status_clock.can_react(unit) or is_over()):
 		return []
-	return grid.empty_surrounding_cells(unit.cell)
+	return grid.empty_bordering_cells(unit.cell)
 
 
 ## reactor가 actor의 이동·점프에 기회 공격으로 반응할 수 있는지.

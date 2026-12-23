@@ -566,7 +566,7 @@
 | 무빙샷 | 궁수의 기본 스킬에서 빼고 유유자적의 효과로 옮긴다. 궁수 스킬은 9개에서 8개가 된다 |
 | 영향받는 문서 | [궁수](../characters/archer.md)(수치, 스킬 표, 무빙샷 절, 키워드 표), [전투 시스템](../combat/combat.md), [전투 화면](../combat/combat-ui.md), [능력치 기획서](../combat/ability.md), [동작 유형](../combat/skill-types.md), [게임 구조](../game-structure.md), [캐릭터 개요](../characters/README.md), [도트 아트](../pixel-art.md)의 무빙샷 패시브 아이콘, [저장 ADR](../../adr/0003-save-files.md) |
 | 영향받는 코드 | `turn_hud.gd`, `selection.gd`, `actions.gd`, `unit.gd`, `action_rules.gd`, `scenes/help.tscn`, `passive_icon_generation.json`, 회귀 검사(`combat_hud_test.gd`, `combat_selection_test.gd`, `combat_progression_test.gd`) |
-| 확인할 것 | 이동력 6에서 9개 스테이지의 시작 배치와 몬스터 위협 범위, 일어서기 비용 3, 유유자적을 못 얻는 판의 체감(통합 플레이, [일정표](../../planning/schedule-2026-q4.md)) |
+| 확인할 것 | 이동력 6(지금 4)에서 9개 스테이지의 시작 배치와 몬스터 위협 범위, 일어서기 비용 3(지금 2), 유유자적을 못 얻는 판의 체감(통합 플레이, [일정표](../../planning/schedule-2026-q4.md)) |
 
 ### 4-5. 무기 거리 유형 조건 (선행)
 

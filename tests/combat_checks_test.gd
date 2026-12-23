@@ -942,7 +942,7 @@ func _test_water_actions() -> void:
 	_check(actions.water_note(Vector2i(7, 7)).contains("물: 명중굴림 불리")
 		and actions.water_note(Vector2i(7, 7)).contains("화상 해제") and actions.water_note(Vector2i(8, 8)).is_empty(),
 		"이동 도착 칸이 물이면 명중굴림 불리와 화상 규칙을 함께 안내: " + actions.water_note(Vector2i(7, 7)))
-	# 반경 1(맨해튼) 영역에 물 칸과 마른 칸이 함께 있으면 불 장판은 물 칸만 빠진다.
+	# 십자 영역에 물 칸과 마른 칸이 함께 있으면 불 장판은 물 칸만 빠진다.
 	var center: Vector2i = Vector2i(6, 6)
 	actions.grid.water_cells = [center, Vector2i(7, 6)]
 	var area: Array[Vector2i] = actions.grid.area_cells(center, 1)

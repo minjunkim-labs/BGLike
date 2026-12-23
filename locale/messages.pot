@@ -389,7 +389,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"명중이 확정된 공격을 피하고 주변의 빈 칸으로 1칸 이동합니다.\n"
+"명중이 확정된 공격을 피하고 상하좌우 1칸으로 이동합니다.\n"
 "명중굴림을 하는 공격에만 쓸 수 있습니다.\n"
 "넘어지면 쓸 수 없습니다."
 msgstr ""
@@ -744,10 +744,6 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "선에 시전자 칸이 들어가 지정할 수 없음"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "3×3에 시전자 칸이 들어가 지정할 수 없음"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -2585,7 +2581,9 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "%d칸"
-msgstr ""
+msgid_plural "%d칸"
+msgstr[0] ""
+msgstr[1] ""
 
 #: scenes/combat/skill_guide.gd
 msgid "%d칸(주변의 적 제외)"
