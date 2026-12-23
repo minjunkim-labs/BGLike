@@ -3222,7 +3222,7 @@ msgid "반응은 한 번 쓰면 내 턴이 끝날 때 다시 찹니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
-msgid "빨간 ! 칸에서 벗어나면 적의 기회 공격을 받습니다."
+msgid "빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd

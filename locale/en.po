@@ -3493,8 +3493,8 @@ msgid "반응은 한 번 쓰면 내 턴이 끝날 때 다시 찹니다."
 msgstr "A spent reaction comes back when your turn ends."
 
 #: scenes/combat/tutorial_content.gd
-msgid "빨간 ! 칸에서 벗어나면 적의 기회 공격을 받습니다."
-msgstr "Leaving a red ! tile draws an opportunity attack."
+msgid "빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."
+msgstr "Moving from a red ! tile draws an opportunity attack."
 
 #: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."

@@ -1399,8 +1399,8 @@ func _test_oil_stand_up() -> void:
 	pull_fall.actions.grid.map_size = Vector2i(8, 2)
 	pull_fall.actions.grid.blocked_cells = [Vector2i(1, 1)]
 	pull_fall.actions.grounds.add(pull_fall.units[0], Vector2i(1, 0), "oil")
-	# 사거리 3이라 (3,0)에서 끌고, 대상에게 가장 가까운 두 칸 (4,0)·(4,1) 중 하나를 d2로 고른다.
-	pull_fall.actions.dice = ScriptedDice.new([1, 1], [20, 2])
+	# 사거리 3이라 (3,0)에서 끌고, 대상은 정면 칸 (4,0)에 놓인다.
+	pull_fall.actions.dice = ScriptedDice.new([1], [20])
 	await ai.play_turn(pull_boss, pull_fall.actions)
 	_check(pull_boss.cell == Vector2i(3, 0) and not pull_boss.fallen and not pull_boss.oil_slipped
 		and pull_boss.action_left == 0 and pull_fall.units[0].cell == Vector2i(4, 0),
