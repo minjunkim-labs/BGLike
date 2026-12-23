@@ -569,8 +569,9 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 		var area: Rect2 = canvas * existing.get_rect()
 		if existing.get_meta("feedback_unit") == unit.get_instance_id():
 			# 같은 대상의 팝업은 아래 팝업이 움직이는 높이만큼 띄워 바로 위에 쌓는다.
-			ceiling = minf(ceiling, area.position.y - maxf(2.0 * padding, existing.reach() * canvas_scale))
-			blocked.append(area.grow(padding))
+			var reach: float = existing.reach() * canvas_scale
+			ceiling = minf(ceiling, area.position.y - maxf(2.0 * padding, reach))
+			blocked.append(area.grow_individual(padding, maxf(padding, reach), padding, padding))
 			continue
 		area.position.y -= rise
 		area.size.y += rise

@@ -117,7 +117,7 @@ func setup(value: String, value_kind: String, icon: Texture2D = null) -> void:
 	size = _art_size + Vector2(_margin * 2.0, 0)
 
 
-## 그림이 자기 자리 위로 가장 높이 올라가는 거리. 같은 대상의 다음 팝업은 이만큼 띄워 쌓는다.
+## 그림이 자기 자리 위로 떠오르는 높이. 같은 대상의 다음 팝업은 여기에 여백(PADDING)을 더해 띄운다. 작은 숫자가 찍히며 커지는 몫은 그 여백이 받아 준다.
 func reach() -> float:
 	return rise if kind == "big" else (rise * HEAL_RISE if kind == "heal" else rise * HOP)
 

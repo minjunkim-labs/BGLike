@@ -606,12 +606,19 @@ func _test_popups_apart(presentation: CombatPresentation, units: Array[CombatUni
 	units[1].position = saved
 	for pair: Array in [["12", "", "12", ""], ["5", "", "낙사", ""], ["8", "heal", "5", ""], ["8", "heal", "낙사", ""], ["12", "", "3", "burn"]]:
 		await _check_apart(presentation, [[units[0], pair[0], pair[1]], [units[0], pair[2], pair[3]]], "한 유닛 %s" % str(pair))
+	# 위쪽이 막혀 위로 쌓지 못하고 옆이나 아래의 빈자리를 찾을 때도 같다.
+	var head: Vector2 = units[0].get_global_transform_with_canvas() * Vector2(0, units[0].floor_offset_y + units[0].get_status_label_y())
+	var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
+	for room: int in range(34, 58, 2):
+		var panel: Array[Rect2] = [Rect2(0, 0, root.get_visible_rect().size.x, head.y - room * scale)]
+		for pair: Array in [["5", "", "3", "burn"], ["8", "heal", "12", ""], ["12", "", "5", ""]]:
+			await _check_apart(presentation, [[units[0], pair[0], pair[1]], [units[0], pair[2], pair[3]]], "위가 %d만 빈 한 유닛 %s" % [room, str(pair)], panel)
 
 
-func _check_apart(presentation: CombatPresentation, cases: Array, message: String) -> void:
+func _check_apart(presentation: CombatPresentation, cases: Array, message: String, obstacles: Array[Rect2] = []) -> void:
 	var popups: Array[CombatPopup] = []
 	for case: Array in cases:
-		popups.append(presentation.show_feedback(case[0], case[1], [], case[2]))
+		popups.append(presentation.show_feedback(case[0], case[1], obstacles, case[2]))
 	var worst: float = 0.0
 	for step: int in range(47):
 		var shared: Rect2 = _drawn_rect(popups[0]).intersection(_drawn_rect(popups[1]))
