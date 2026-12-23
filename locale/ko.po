@@ -37,6 +37,7 @@
 # res://scenes/combat/snapshot.gd
 # res://scenes/combat/stage.gd
 # res://scenes/combat/stages/act1_stage1_enemies.tscn
+# res://scenes/combat/stages/act1_stage1_first_enemies.tscn
 # res://scenes/combat/stages/act1_stage2_enemies.tscn
 # res://scenes/combat/stages/act1_stage3_enemies.tscn
 # res://scenes/combat/stages/act2_stage1_enemies.tscn
