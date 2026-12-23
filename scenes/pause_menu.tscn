@@ -36,7 +36,7 @@ alignment = 1
 
 [node name="Heading" type="Label" parent="Menu" unique_id=2062162411]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 24
 text = "일시정지"
 horizontal_alignment = 1
 

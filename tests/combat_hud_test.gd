@@ -1499,7 +1499,7 @@ func _test_ability_panel_tooltips() -> void:
 	hud.set("_current_enemy_turn", true)
 	hud.set("_current_round", 28)
 	hud.call("_refresh_run_track")
-	_check("Space 4x" in hud.run_track_label.text
+	_check(hud.speed_hint.visible and hud.speed_hint.text == "Space 4x"
 		and hud.top_left_badge.get_global_rect().end.x <= (hud.get_node("OrderScroll") as Control).get_global_rect().position.x,
 		"영어 적 턴의 왼쪽 위 칸도 턴 순서 띠와 겹치지 않음: %s" % hud.top_left_badge.get_global_rect())
 	hud.set("_current_enemy_turn", enemy_turn)

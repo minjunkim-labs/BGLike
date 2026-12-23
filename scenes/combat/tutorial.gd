@@ -415,7 +415,9 @@ func _step_spots(actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 				spots.append(_cell_spot(prop.cell, true, _map.prop_marker(prop)))
 			spots.append(_cell_spot(actor.cell, false, actor))
 			# 고른 대상의 피해·명중률이 적힌 곳도 함께 밝힌다.
-			if _hud.preview_label.is_visible_in_tree() and not _hud.preview_label.text.is_empty():
+			if _hud.aim_tag.visible:
+				spots.append(_control_spot(_hud.aim_tag, false))
+			elif _hud.preview_label.is_visible_in_tree() and not _hud.preview_label.text.is_empty():
 				spots.append(_control_spot(_hud.preview_label, false))
 		TutorialContent.SKILL:
 			if _selection.selected_action == skill and _aims_self(skill):

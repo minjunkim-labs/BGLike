@@ -33,7 +33,7 @@ theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="Center/Panel/Layout" unique_id=787380212]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 24
 text = "설정"
 horizontal_alignment = 1
 
@@ -123,6 +123,7 @@ layout_mode = 2
 text = "창 모드"
 
 [node name="Fullscreen" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=337711751]
+custom_minimum_size = Vector2(0, 20)
 unique_name_in_owner = true
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
@@ -138,6 +139,7 @@ layout_mode = 2
 text = "화면 맞춤"
 
 [node name="FillScreen" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=1244035939]
+custom_minimum_size = Vector2(0, 20)
 unique_name_in_owner = true
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
@@ -153,6 +155,7 @@ layout_mode = 2
 text = "화면 흔들림"
 
 [node name="ScreenShake" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=1860661164]
+custom_minimum_size = Vector2(0, 20)
 unique_name_in_owner = true
 layout_mode = 2
 focus_neighbor_left = NodePath(".")

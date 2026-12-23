@@ -4,6 +4,7 @@
 # res://scenes/combat/act_progress.gd
 # res://scenes/combat/action_rules.gd
 # res://scenes/combat/actions.gd
+# res://scenes/combat/aim_tag.gd
 # res://scenes/combat/backdrop.gd
 # res://scenes/combat/battle.gd
 # res://scenes/combat/battle.tscn
@@ -601,11 +602,13 @@ msgid "산만함"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "유리"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
 msgid "불리"
@@ -789,6 +792,7 @@ msgid "이동력을 이미 씀"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
 msgid "전투 불능"
 msgstr ""
@@ -1114,6 +1118,15 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
+msgid "명중 %s"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
+#: scenes/combat/turn_hud.gd
+msgid "유리/불리 상쇄"
 msgstr ""
 
 #: scenes/combat/battle.tscn
@@ -1478,10 +1491,6 @@ msgid "정비"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "아이템을 끌거나, 선택 후 아래 버튼으로 옮깁니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
 msgid "전투 준비"
 msgstr ""
@@ -1512,32 +1521,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: scenes/combat/preparation.gd
-msgid "남은 보상 없음"
-msgstr ""
-
-#: scenes/combat/preparation.gd
 msgid "공용 가방 · %d/%d칸"
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "남은 보상은 정비를 마칠 때 공용 가방에 보관합니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "%s  AC %d · 이동 %d"
-msgstr ""
-
-#: scenes/combat/preparation.gd
-#: scenes/combat/turn_hud.gd
-msgid "HP %d / %d"
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "HP %d / %d · 전투 불능"
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "무기 없음"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1545,12 +1529,7 @@ msgid "방어구 없음"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-#: scenes/combat/item_data.json
-msgid "방어구"
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "무기"
+msgid "무기 없음"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1558,19 +1537,7 @@ msgid "빈 물약 칸"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "칸을 클릭하면 여기에 아이템과 동작이 나옵니다. 방향키로 칸을 옮기고 Enter로 고릅니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "공용 가방 · 물약은 한 개씩 받습니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "공용 가방 · 교체하면 기존 장비는 이 칸으로 옵니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "받지 않은 보상 · 교체한 장비는 가방에 보관합니다."
+msgid "아이템을 끌어다 놓거나, 눌러서 고릅니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -3008,11 +2975,11 @@ msgid "[T] 위협"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "준비"
+msgid "Space 4x"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "%s · R%d · Space 4x"
+msgid "준비"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3118,6 +3085,10 @@ msgid "상태:"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "HP %d / %d"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr ""
 
@@ -3134,19 +3105,15 @@ msgid "이동 %d/%d"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "유리/불리 상쇄"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "명중률 %.1f%% · %s"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
 msgid "사거리 밖"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "명중률 %.1f%% · %s"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3767,6 +3734,10 @@ msgstr ""
 
 #: scenes/combat/item_data.json
 msgid "철검"
+msgstr ""
+
+#: scenes/combat/item_data.json
+msgid "방어구"
 msgstr ""
 
 #: scenes/combat/item_data.json

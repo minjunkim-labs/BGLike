@@ -208,7 +208,7 @@ const LOG_COLLAPSED_LINES: int = 3
 const LOG_EXPANDED_TOP: float = -134.0
 const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
-const DETAILS_LEFT: float = 200.0
+const DETAILS_LEFT: float = 202.0
 const DETAILS_MARGIN: float = 6.0
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
@@ -265,6 +265,9 @@ var _tip_actor: CombatUnit
 ## 고른 동작이 없는 기본 상태인지. 이때만 버튼 호버가 이동한 뒤 닿는 거리의 외곽선을 그린다(#976).
 var _tip_default: bool = false
 var _cover_tooltip: PanelContainer
+## 겨눈 적 아래의 명중률 표. 보이는 동안 오른쪽 위 안내 줄은 숨긴다.
+var aim_tag: CombatAimTag = CombatAimTag.new()
+var _showing_move: bool = false
 var _cover_tooltip_label: Label
 ## 유닛 위 상태 아이콘 호버 설명(#963). 아이콘은 전장에 그리므로 battle이 그 화면 영역에 이 빈 Control을 옮기고,
 ## HUD 툴팁(HoverTooltip)과 같은 지연·모양으로 띄운다.
@@ -283,6 +286,7 @@ var stand_button: Button = Button.new()
 var top_left_badge: PanelContainer = PanelContainer.new()
 var run_track_label: Label = Label.new()
 var threat_button: Button = Button.new()
+var speed_hint: Label = Label.new()
 ## 상단 우측 축소 유닛 카드의 초상·능력치 펼침 버튼·상세 블록(#910).
 var unit_portrait: TextureRect = TextureRect.new()
 var stats_toggle_button: Button = Button.new()
@@ -403,7 +407,7 @@ func focus_start_battle() -> void:
 ## 전투 팝업이 피하는 자리. 고정 패널과 지금 떠 있는 호버 설명이다. 둘 다 맵 위에 그려져 팝업을 가린다.
 func feedback_obstacles() -> Array[Rect2]:
 	var result: Array[Rect2] = panel_rects()
-	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip]:
+	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip, aim_tag]:
 		if tip.is_visible_in_tree():
 			result.append(tip.get_global_rect())
 	return result
@@ -444,6 +448,8 @@ func _ready() -> void:
 	_configure_end_and_stand()
 	_configure_combat_log()
 	UiText.keep_words(preview_label)
+	aim_tag.obstacles = panel_rects
+	add_child(aim_tag)
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
@@ -530,7 +536,18 @@ func _build_top_left_badge() -> void:
 	threat_button.focus_mode = Control.FOCUS_NONE
 	threat_button.custom_minimum_size = Vector2(0.0, 16.0)
 	threat_button.pressed.connect(func() -> void: threat_toggled.emit())
-	box.add_child(threat_button)
+	var tools: HBoxContainer = HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 6)
+	threat_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_child(threat_button)
+	# 첫 줄에 이어 쓰면 칸이 턴 순서 띠까지 넓어져, 적 턴에만 둘째 줄 끝에 붙인다.
+	speed_hint.name = "SpeedHint"
+	speed_hint.text = "Space 4x"
+	speed_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_hint.add_theme_color_override("font_color", TEXT_SECONDARY)
+	speed_hint.hide()
+	tools.add_child(speed_hint)
+	box.add_child(tools)
 	add_child(top_left_badge)
 	set_threat_active(false)
 	_refresh_run_track()
@@ -540,10 +557,9 @@ func _refresh_run_track() -> void:
 	var track: String = format_run_track(_current_act, _current_stage)
 	if _is_staging:
 		run_track_label.text = "%s · %s" % [track, tr("준비")]
-	elif _current_enemy_turn:
-		run_track_label.text = tr("%s · R%d · Space 4x") % [track, _current_round]
 	else:
 		run_track_label.text = "%s · R%d" % [track, _current_round]
+	speed_hint.visible = _current_enemy_turn and not _is_staging
 	top_left_badge.reset_size()
 
 
@@ -676,6 +692,8 @@ func _configure_end_and_stand() -> void:
 ## 우측 하단 턴 종료 위 테두리 없는 기록과 ≡ 펼침(#910, #962).
 func _configure_combat_log() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
+	# 능력치를 펼치고 상태가 많으면 유닛 카드가 기록까지 내려온다. 카드가 위에 있어야 상태 설명을 볼 수 있다.
+	move_child($UnitDetails, log_panel.get_index())
 	log_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	log_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	log_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -728,7 +746,7 @@ func _log_round() -> int:
 func _refresh_log_position() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
 	var open: bool = _log_expanded or _log_hovered
-	var bottom: float = -68.0 if stand_button.visible else -float(DOCK_TOTAL_HEIGHT) - 10.0
+	var bottom: float = -68.0 if stand_button.visible else -float(DOCK_TOTAL_HEIGHT) - 8.0
 	var max_lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height)
 	# 마우스를 올리면 펼쳐져 접힌 칸은 휠로 스크롤할 수 없으므로, 접힌 칸을 두 라운드의 줄 수에 맞춘다.
 	var lines: float = max_lines if open else clampf(
@@ -827,7 +845,6 @@ func _build_staging() -> void:
 	start_button.name = "StartBattle"
 	start_button.text = tr("전투 시작")
 	start_button.custom_minimum_size.x = 96
-	start_button.add_theme_font_size_override("font_size", 14)
 	start_button.pressed.connect(func() -> void: start_battle_requested.emit())
 	staging_bar.add_child(start_button)
 
@@ -874,7 +891,7 @@ func _build_skill_dock() -> void:
 	_dock_row.add_child(_passive_group)
 	_build_passives()
 	spell_slot_label.name = "SpellSlots"
-	spell_slot_label.add_theme_font_size_override("font_size", 10)
+	spell_slot_label.add_theme_font_size_override("font_size", 12)
 	spell_slot_label.add_theme_color_override("font_color", SPELL_SLOT_COLOR)
 	spell_slot_label.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
 	spell_slot_label.add_theme_constant_override("outline_size", 1)
@@ -978,7 +995,7 @@ func _build_passives() -> void:
 		button.icon = CombatActionRules.passive_icon_of(passive)
 		if button.icon == null:
 			button.text = CombatActionRules.PASSIVE_NAMES[passive].left(1)
-			button.add_theme_font_size_override("font_size", 11)
+			button.add_theme_font_size_override("font_size", 12)
 		else:
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1273,11 +1290,20 @@ func show_outcome(victory: bool) -> void:
 
 ## 표식·밀치기처럼 명중률 대신 보일 대상 안내.
 func show_target_note(text: String) -> void:
+	aim_tag.clear()
 	preview_label.text = text
+	_refresh_preview_place()
 
 
 func show_move_mode(showing_move: bool) -> void:
-	preview_label.visible = not showing_move
+	_showing_move = showing_move
+	if showing_move:
+		aim_tag.clear()
+	_refresh_preview_place()
+
+
+func _refresh_preview_place() -> void:
+	preview_label.visible = not _showing_move and not aim_tag.visible
 
 
 func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF) -> void:
@@ -1358,6 +1384,8 @@ func unit_tip_text() -> String:
 
 func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	preview_label.text = ""
+	aim_tag.clear()
+	_refresh_preview_place()
 	if _shown_order != turns.ordered_units:
 		for unit: CombatUnit in _shown_order:
 			if unit not in turns.ordered_units or (_order_tween != null and _order_tween.is_running()):
@@ -1550,15 +1578,19 @@ func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview
 		mode_text = tr("불리")
 	elif preview.reasons.size() >= 2:
 		mode_text = tr("유리/불리 상쇄")
-	preview_label.text = tr("명중률 %.1f%% · %s") % [preview.chance * 100.0, mode_text]
+	var detail: String = ""
 	if not preview.valid_target:
-		preview_label.text += "\n" + tr("공격할 수 없는 대상")
+		detail = tr("공격할 수 없는 대상")
 	elif not preview.blocked_reason.is_empty():
-		preview_label.text += "\n" + preview.blocked_reason
+		detail = preview.blocked_reason
 	elif not preview.in_range:
-		preview_label.text += "\n" + (tr("사거리 밖") if preview.range_reason.is_empty() else preview.range_reason)
+		detail = tr("사거리 밖") if preview.range_reason.is_empty() else preview.range_reason
 	elif not preview.reasons.is_empty():
-		preview_label.text += "\n" + ", ".join(preview.reasons)
+		detail = ", ".join(preview.reasons)
+	# 표를 띄우지 못하는 화면과 검사가 읽도록 같은 내용을 글로도 남긴다.
+	preview_label.text = tr("명중률 %.1f%% · %s") % [preview.chance * 100.0, mode_text] + ("" if detail.is_empty() else "\n" + detail)
+	aim_tag.show_for(target, preview, detail)
+	_refresh_preview_place()
 
 
 func prepare_order_rotation(units: Array[CombatUnit]) -> void:

@@ -911,8 +911,9 @@ func _test_armor_unequip_scene() -> void:
 	var detail_icon: TextureRect = preparation.detail.find_child("DetailIcon", true, false) as TextureRect
 	_check(weapon_cell.size == Vector2(36, 36), "#362 장비 칸 입력 36×36 유지")
 	var pip: Button = preparation.find_child("PotionSlot0_0", true, false) as Button
-	_check(pip.size == Vector2(20, 20) and pip.get_theme_constant("icon_max_width") == 16 and pip.icon == null,
-		"#577 물약 칸 입력 20×20, 그림 16(빈 칸은 그림 없음)")
+	_check(pip.size == Vector2(20, 20) and pip.get_theme_constant("icon_max_width") == 16 and pip.icon != null
+		and pip.get_theme_color("icon_normal_color") == CombatPreparation.EMPTY_ICON_TINT and pip.tooltip_text == "빈 물약 칸",
+		"#577 물약 칸 입력 20×20, 그림 16(빈 칸은 흐린 그림과 설명)")
 	_check(weapon_cell.get_theme_constant("icon_max_width") == 24 and detail_icon != null
 		and detail_icon.size == Vector2(24, 24), "#362 장비 칸과 선택 상세의 그림 24 논리px")
 	await _action("ui_right")
@@ -1447,13 +1448,19 @@ func _check_preparation_focus(preparation: CombatPreparation, cell_name: String)
 		cell.grab_focus()
 		await _action("ui_accept")
 		var buttons: Array[Node] = preparation.detail.find_children("*", "Button", true, false)
+		# 버리기는 이름 줄에 있지만 방향키 순서는 장착 버튼 다음이다.
+		var discard: Node = preparation.detail.find_child("DiscardItem", true, false)
+		if discard != null:
+			buttons.erase(discard)
+			buttons.append(discard)
 		_check(cell.button_pressed and not buttons.is_empty(),
 			"%s: Enter로 %s을 고르면 상세 패널에 동작 버튼" % [size, cell_name])
 		if buttons.is_empty():
 			continue
 		var first: Button = buttons[0] as Button
 		(preparation.find_child("Armor0", true, false) as Control).grab_focus()
-		var path: PackedStringArray = []
+		await _action("ui_right")
+		var path: PackedStringArray = [root.gui_get_focus_owner().name]
 		while path.size() < 8 and not first.has_focus() and not preparation.continue_button.has_focus():
 			await _action("ui_down")
 			var owner: Control = root.gui_get_focus_owner()
@@ -2129,9 +2136,9 @@ func _test_archer_unique_preparation_ui() -> void:
 				if "barrage_cap" in (btn as Button).text:
 					has_raw_barrage_cap = true
 			var compare_node: RichTextLabel = prep.detail.find_child("CompareAlly1", true, false) as RichTextLabel
-			_check(compare_node != null and "#4ade80" in compare_node.text and "궁수:" in compare_node.get_parsed_text()
+			_check(compare_node != null and "#4ade80" in compare_node.text
 				and "(+1)" in compare_node.get_parsed_text(),
-				"상승 수치는 대상 캐릭터 이름과 초록(#4ADE80)·부호(+1) 의미 배지로 표시")
+				"상승 수치는 초록(#4ADE80)·부호(+1) 의미 배지로 표시")
 			_check(not has_raw_barrage_cap and has_archer_compare,
 				"오죽 통아 각궁 비교 문구에 raw barrage_cap 없이 무기 수치 비교 표시")
 			await _check_preparation_layout(prep)
@@ -2266,7 +2273,8 @@ func _check_receive_buttons(prep: CombatPreparation, loot: CombatLoot, party: Ar
 		if not blocked and not first_compared_stat.is_empty():
 			expected += 1
 			var prefix: String = CombatLoot.stat_label(first_compared_stat, party[ally])
-			_check(compares.any(func(text: String) -> bool: return prefix in text and party[ally].get_short_name() in text),
+			var compare: RichTextLabel = prep.detail.find_child("CompareAlly%d" % ally, true, false) as RichTextLabel
+			_check(compare != null and prefix in compare.get_parsed_text() and compare.get_parsed_text() in compares,
 				"%s(%s): 착용 가능 Ally%d 비교 문구 '%s'" % [item["id"], label, ally, prefix])
 	return expected
 

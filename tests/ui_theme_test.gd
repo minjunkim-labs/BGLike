@@ -60,11 +60,11 @@ func _run() -> void:
 	_finish()
 
 
-## seam B: 기본 글꼴은 Galmuri11이고 기본 크기는 11이다.
+## seam B: 기본 글꼴은 Galmuri11이고 기본 크기는 12다. 12px 격자 글꼴이라 12의 배수에서만 획 굵기가 고르다.
 func _check_font(theme: Theme) -> void:
 	_check(theme.default_font != null and theme.default_font.resource_path == FONT_PATH,
 		"기본 글꼴은 Galmuri11")
-	_check(theme.default_font_size == 11, "기본 글자 크기 11: %d" % theme.default_font_size)
+	_check(theme.default_font_size == 12, "기본 글자 크기 12: %d" % theme.default_font_size)
 
 
 ## 굵은 글꼴도 보통 글꼴과 같은 import 설정이다(#1115).
@@ -170,15 +170,15 @@ func _check_hud_variations(theme: Theme) -> void:
 		"AccentButton은 accent_panel.png")
 	_check(theme.get_color("default_color", "RichTextLabel").is_equal_approx(Color.html("f2e9d8")),
 		"리치 텍스트 본문 글자 #F2E9D8")
-	var regex: RegEx = RegEx.create_from_string("#[0-9a-fA-F]{6}")
-	for icon_name: String in ["checked", "unchecked"]:
-		var icon: DPITexture = theme.get_icon(icon_name, "CheckBox") as DPITexture
-		_check(icon != null, "체크박스 %s 아이콘" % icon_name)
-		if icon == null:
-			continue
-		for found: RegExMatch in regex.search_all(icon.get_source()):
-			_check(found.get_string().substr(1).to_lower() in PALETTE,
-				"체크박스 %s 색이 팔레트 안: %s" % [icon_name, found.get_string()])
+	for entry: Array in [["checked", "CheckBox", "check_on"], ["unchecked", "CheckBox", "check_off"], ["close", "Window", "close"]]:
+		var icon: Texture2D = theme.get_icon(entry[0], entry[1])
+		_check(icon != null and icon.resource_path == UiFrames.PATH % entry[2], "%s %s 아이콘은 도트 그림" % [entry[1], entry[0]])
+		var image: Image = icon.get_image()
+		for y: int in range(image.get_height()):
+			for x: int in range(image.get_width()):
+				var pixel: Color = image.get_pixel(x, y)
+				_check(pixel.a == 0.0 or pixel.to_html(false) in PALETTE,
+					"%s 색이 팔레트 안: %s" % [entry[2], pixel.to_html()])
 
 
 ## seam B (#557, #911): 설정 패널 변형, 도트 슬라이더, 도움말 탭의 테마 값. 색은 어두운 석재 UI 팔레트 값이다.
@@ -327,6 +327,7 @@ func _check_text_layout() -> void:
 	pause_menu.give_up_button.pressed.emit()
 	await process_frame
 	_check(pause_menu.confirm.visible and not pause_menu.menu.visible, "확인 창 뒤로 일시정지 메뉴가 비치지 않음")
+	_check(not _splits_word(pause_menu.confirm.get_label()), "포기 확인 창의 글이 단어 중간에서 줄을 바꾸지 않음")
 	pause_menu.confirm.get_cancel_button().pressed.emit()
 	_check(not pause_menu.confirm.visible and pause_menu.menu.visible, "확인 창을 닫으면 일시정지 메뉴로 돌아옴")
 	pause_menu.close()
@@ -353,7 +354,16 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	select.cards[0].button_pressed = true
 	await process_frame
 	var badge: Label = select.cards[0].find_child("Badge", true, false) as Label
-	_check(badge != null and badge.text == "선택됨", "고른 카드에 선택됨 배지 표시")
+	_check(badge != null and badge.text == "✓ 선택됨", "고른 카드에 선택됨 배지 표시")
+	_check(select.cards.all(func(card: Button) -> bool: return card.modulate == Color.WHITE), "한 명만 고르면 남은 카드도 밝음")
+	select.cards[2].button_pressed = true
+	_check(select.cards[1].modulate != Color.WHITE and select.cards[0].modulate == Color.WHITE and select.cards[2].modulate == Color.WHITE,
+		"두 명을 다 고르면 남은 카드만 어두움")
+	var ring: StyleBoxTexture = select.cards[0].get_theme_stylebox("focus") as StyleBoxTexture
+	_check(ring.expand_margin_left > 0.0 and FramePixels.edge(ring) != FramePixels.edge(select.cards[0].get_theme_stylebox("normal")),
+		"포커스는 카드 바깥 고리라 고른 카드의 금색 테두리와 구분됨")
+	select.cards[2].button_pressed = false
+	_check(select.cards[1].modulate == Color.WHITE, "선택을 풀면 남은 카드가 다시 밝음")
 	for card: Button in select.cards:
 		var concept: Label = card.find_child("Concept", true, false) as Label
 		_check(concept != null and _clip_reason(concept, _drawn_text_rect(concept)).is_empty(),
@@ -392,20 +402,27 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 
 
 ## 공백 없이 이어진 두 한글이 다른 줄에 놓였는가.
-func _splits_word(label: Label) -> bool:
+func _splits_word(label: Control) -> bool:
+	var rich: RichTextLabel = label as RichTextLabel
+	var text: String = rich.get_parsed_text() if rich != null else (label as Label).text
 	var previous: int = -1
-	for index: int in label.text.length():
-		var code: int = label.text.unicode_at(index)
+	for index: int in text.length():
+		var code: int = text.unicode_at(index)
 		if code == HoverTooltip.WORD_JOINER.unicode_at(0):
 			continue
 		if code < 0xAC00 or code > 0xD7A3:
 			previous = -1
 			continue
-		if previous >= 0 and not is_equal_approx(label.get_character_bounds(previous).position.y,
-				label.get_character_bounds(index).position.y):
+		if previous >= 0 and _text_line(label, previous) != _text_line(label, index):
 			return true
 		previous = index
 	return false
+
+
+func _text_line(label: Control, index: int) -> int:
+	if label is RichTextLabel:
+		return (label as RichTextLabel).get_character_line(index)
+	return roundi((label as Label).get_character_bounds(index).position.y)
 
 
 func _panel_is(panel: Control, variation: String) -> bool:
@@ -468,7 +485,7 @@ func _check_hud_theme(hud: Control) -> void:
 	_check(end_style is StyleBoxTexture, "턴 종료 버튼은 StyleBoxTexture")
 
 
-## seam B: 보이는 글자 컨트롤은 Galmuri11이고 크기는 11이거나 허용 예외다.
+## seam B: 보이는 글자 컨트롤은 Galmuri11이고 크기는 12이거나 허용 예외다.
 func _check_font_audit(screen: Control, screen_name: String) -> void:
 	var texts: Array[Control] = []
 	_collect_text(screen, texts)
@@ -485,7 +502,7 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 			or (screen_name == "정비" and control == (screen as CombatPreparation).title_label) \
 			or screen.has_node("Skills") and screen.get_node("Skills").is_ancestor_of(control)
 		if not exempt:
-			_check(size == 11, "%s: 글자 크기 11: %s (%s) %d" % [
+			_check(size == 12, "%s: 글자 크기 12: %s (%s) %d" % [
 				screen_name, _node_path(screen, control), _snippet(control), size])
 
 
@@ -772,8 +789,8 @@ func _audit_text(screen: Control, size: Vector2i, screen_name: String) -> void:
 		var reason: String = _clip_reason(control, rect)
 		_check(reason.is_empty(), "%s %s: 글자가 잘리지 않음: %s (%s) %s" % [
 			size, screen_name, _node_path(screen, control), _snippet(control), reason])
-		if control is Label and (control as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
-			_check(not _splits_word(control as Label), "%s %s: 단어 중간에서 줄을 바꾸지 않음: %s (%s)" % [
+		if (control is Label or control is RichTextLabel) and control.get("autowrap_mode") != TextServer.AUTOWRAP_OFF:
+			_check(not _splits_word(control), "%s %s: 단어 중간에서 줄을 바꾸지 않음: %s (%s)" % [
 				size, screen_name, _node_path(screen, control), _snippet(control)])
 		drawn.append(rect)
 	for index: int in range(texts.size()):
