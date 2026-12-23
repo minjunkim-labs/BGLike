@@ -306,6 +306,7 @@ func _check_text_layout() -> void:
 	await process_frame
 	_check(_panel_is(preparation.detail_panel, "HudAccentFrame"), "칸을 고른 상세 패널은 HudAccentFrame")
 	_check_prep_focus(preparation)
+	await _check_discard_dialog(preparation, loot)
 	preparation.hide()
 	for size: Vector2i in TEXT_WINDOWS:
 		root.size = size
@@ -318,6 +319,17 @@ func _check_text_layout() -> void:
 		and title.settings.theme == _theme() and title.help.theme == _theme()
 		and title.overwrite.theme == _theme() and title.party_select.theme == _theme(),
 		"일시정지·설정·도움말·확인 창·파티 선택 모두 공용 테마 사용")
+	for dialog: ConfirmationDialog in [pause_menu.confirm, title.overwrite, preparation.discard_dialog, hud.get("reaction_dialog")]:
+		_check(dialog.canvas_item_default_texture_filter == Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST,
+			"확인 창의 테두리·버튼 그림도 도트 그대로: %s" % dialog.name)
+	root.size = TEXT_WINDOWS[0]
+	pause_menu.open(true)
+	pause_menu.give_up_button.pressed.emit()
+	await process_frame
+	_check(pause_menu.confirm.visible and not pause_menu.menu.visible, "확인 창 뒤로 일시정지 메뉴가 비치지 않음")
+	pause_menu.confirm.get_cancel_button().pressed.emit()
+	_check(not pause_menu.confirm.visible and pause_menu.menu.visible, "확인 창을 닫으면 일시정지 메뉴로 돌아옴")
+	pause_menu.close()
 	title.visible = true
 	game.visible = false
 	await _check_party_select_theme(title)
@@ -472,6 +484,32 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 		if not exempt:
 			_check(size == 11, "%s: 글자 크기 11: %s (%s) %d" % [
 				screen_name, _node_path(screen, control), _snippet(control), size])
+
+
+func _check_discard_dialog(preparation: CombatPreparation, loot: CombatLoot) -> void:
+	var kept: Array[Dictionary] = loot.bag.duplicate()
+	loot.bag.clear()
+	for id: String in loot.item_ids():
+		if loot.definition(id).get("unique", false):
+			loot.bag.append(loot.make_item(id))
+	_check(loot.bag.size() >= 9, "유니크 전부로 확인: %d개" % loot.bag.size())
+	for language: String in ["ko", "en"]:
+		TranslationServer.set_locale(language)
+		for index: int in range(loot.bag.size()):
+			preparation.request_discard(index)
+			await process_frame
+			await process_frame
+			var dialog: ConfirmationDialog = preparation.discard_dialog
+			var text: Label = preparation.confirmation_text
+			var item: String = "%s %s" % [language, loot.bag[index]["id"]]
+			_check(dialog.visible and preparation.get_viewport_rect().encloses(Rect2(dialog.position, dialog.size)),
+				"긴 유니크 설명도 버리기 확인 창이 화면 안: %s %s" % [item, Rect2(dialog.position, dialog.size)])
+			_check(text.get_line_count() == text.get_visible_line_count() and not _splits_word(text),
+				"버리기 확인 창의 글이 모두 보이고 단어 중간에서 줄을 바꾸지 않음: %s" % item)
+			dialog.get_cancel_button().pressed.emit()
+			await process_frame
+	TranslationServer.set_locale("ko")
+	loot.bag.assign(kept)
 
 
 func _check_prep_focus(preparation: CombatPreparation) -> void:
@@ -720,6 +758,9 @@ func _audit_text(screen: Control, size: Vector2i, screen_name: String) -> void:
 		var reason: String = _clip_reason(control, rect)
 		_check(reason.is_empty(), "%s %s: 글자가 잘리지 않음: %s (%s) %s" % [
 			size, screen_name, _node_path(screen, control), _snippet(control), reason])
+		if control is Label and (control as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			_check(not _splits_word(control as Label), "%s %s: 단어 중간에서 줄을 바꾸지 않음: %s (%s)" % [
+				size, screen_name, _node_path(screen, control), _snippet(control)])
 		drawn.append(rect)
 	for index: int in range(texts.size()):
 		for other: int in range(index + 1, texts.size()):

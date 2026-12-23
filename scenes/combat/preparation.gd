@@ -17,6 +17,8 @@ const LINE_COLOR: Color = Color("3a4354")
 const POSITIVE_COLOR: Color = Color("4ade80")
 const DOWN_COLOR: Color = Color("ef4444")
 const VOID_COLOR: Color = Color("0d0f14")
+## 확인 창 글의 폭(논리 px). 640 화면 안에 들고, 가장 긴 유니크 설명도 몇 줄로 접힌다.
+const CONFIRMATION_TEXT_WIDTH: float = 336.0
 
 var state: CombatPreparationState = CombatPreparationState.new()
 var loot: CombatLoot:
@@ -154,14 +156,18 @@ func _ready() -> void:
 	discard_dialog.dialog_hide_on_ok = false
 	discard_dialog.confirmed.connect(confirm_action)
 	discard_dialog.canceled.connect(_hide_discard)
+	# 숨긴 기본 글도 창 폭을 정하므로 긴 장비 설명이 창을 화면 밖으로 밀지 않게 줄바꿈한다.
+	discard_dialog.dialog_autowrap = true
 	discard_dialog.get_label().hide()
 	var confirmation_content: VBoxContainer = VBoxContainer.new()
 	discard_dialog.add_child(confirmation_content)
-	confirmation_text = _label(confirmation_content, "", TEXT_COLOR, false)
+	confirmation_text = _label(confirmation_content, "")
+	confirmation_text.custom_minimum_size.x = CONFIRMATION_TEXT_WIDTH
 	skip_confirmation = CheckBox.new()
 	skip_confirmation.name = "SkipConfirmation"
 	skip_confirmation.text = tr("더 이상 이 메시지를 띄우지 않음")
 	confirmation_content.add_child(skip_confirmation)
+	UiText.prepare_dialog(discard_dialog)
 	add_child(discard_dialog)
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
 	add_child(_tooltip)
@@ -213,6 +219,8 @@ func advance() -> void:
 
 func _show_confirmation() -> void:
 	confirmation_text.text = discard_dialog.dialog_text
+	# 창 크기를 정하기 전에 이 폭에서 줄바꿈한 높이를 잰다.
+	confirmation_text.size.x = CONFIRMATION_TEXT_WIDTH
 	discard_dialog.exclusive = true
 	discard_dialog.popup_centered(Vector2i(360, 120))
 	# 연속 Enter 입력으로도 파괴적 결정을 확정하지 않게 돌아가기를 기본 선택한다.
@@ -847,6 +855,7 @@ func _label(parent: Node, text: String, font_color: Color = TEXT_COLOR, wrap: bo
 	label.text = text
 	if wrap:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		UiText.keep_words(label)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.add_theme_color_override("font_color", font_color)
 	parent.add_child(label)

@@ -399,6 +399,7 @@ func _ready() -> void:
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
+	UiText.keep_words(preview_label)
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
@@ -455,6 +456,7 @@ func _ready() -> void:
 	reaction_dialog.title = tr("반응")
 	reaction_dialog.dialog_autowrap = true
 	reaction_dialog.dialog_hide_on_ok = false
+	UiText.prepare_dialog(reaction_dialog)
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
 	reaction_dialog.canceled.connect(_finish_reaction.bind(false))
 	_build_reflex_banner()
@@ -649,6 +651,7 @@ func _configure_combat_log() -> void:
 	message_label.scroll_active = true
 	message_label.scroll_following = true
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiText.keep_words(message_label)
 	message_label.clip_contents = true
 	message_label.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
 	message_label.add_theme_constant_override("shadow_offset_x", 1)
