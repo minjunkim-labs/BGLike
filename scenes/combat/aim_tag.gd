@@ -37,6 +37,7 @@ func _init() -> void:
 	_text.scroll_active = false
 	_text.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiText.keep_words(_text)
 	add_child(_text)
 	add_theme_stylebox_override("panel", UiFrames.box("dock", 6, 3))
 
@@ -99,6 +100,8 @@ func _place() -> void:
 		for panel: Rect2 in obstacles.call() as Array[Rect2]:
 			if panel.get_center().y < view.y * 0.5 and panel.intersects(rect):
 				rect.position.y = panel.end.y + PANEL_GAP
+		# 적보다 아래로 내려갔으면 꼬리는 다시 위를 가리킨다.
+		_above = rect.position.y < tip.y
 	global_position = rect.position.round()
 	var tip_x: float = clampf(roundf(tip.x) - global_position.x, TAIL + 3.0, size.x - TAIL - 3.0)
 	if tip_x != _tip_x:

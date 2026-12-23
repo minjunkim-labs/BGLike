@@ -2485,7 +2485,7 @@ func _test_dock_budget() -> void:
 			who.get_display_name(), total_slots, CombatTurnHud.DOCK_MAX_SLOTS])
 
 
-# 하단 1줄 스킬 독은 최악 구성(궁수 물약+기름병+유유자적)에서도 28×28 고정, 전체 높이 41px, 턴 종료와 12px 이상 떨어진다(#910).
+# 하단 1줄 스킬 독은 최악 구성(궁수 물약+기름병+유유자적)에서도 28×28 고정, 전체 높이 49px, 턴 종료와 12px 이상 떨어진다(#910).
 func _test_skill_panel_fixed() -> void:
 	_test_dock_budget()
 	_reset_units()

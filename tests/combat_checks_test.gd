@@ -1129,6 +1129,8 @@ func _test_scene_input() -> void:
 	# 이유가 길거나 적이 화면 위쪽 끝에 있어도 표가 화면과 패널 밖에 온전히 남는다.
 	var long_preview: CombatChecks.AttackPreview = CombatChecks.AttackPreview.new()
 	hud.aim_tag.show_for(units[3], long_preview, ", ".join(PackedStringArray(range(9).map(func(_index: int) -> String: return "Target is stunned"))))
+	await process_frame
+	await process_frame
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "이유가 길면 표 안에서 줄을 바꿈: %s" % hud.aim_tag.get_global_rect())
 	var unit_position: Vector2 = units[3].position
 	for x: float in [320.0, 560.0]:
