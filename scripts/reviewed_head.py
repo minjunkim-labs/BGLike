@@ -15,7 +15,8 @@ can write any SHA there. Three kinds of PR pass without a review:
 - Documentation-only PRs (POLICY §3): every changed path is a regular doc file (not instruction, agent,
   config, dependency manifest, symlink/submodule, or non-printable paths), the ## Review section does not
   report a grade other than 「자동 병합」 (or its old name 「문서」), and no 「리뷰한 head:」 value was recorded (empty,
-  「해당 없음」 or 「없음」; any other value must be a valid 40-char SHA matching the queued head).
+  「해당 없음」 or 「없음」; any other value must be a valid 40-char SHA matching the queued head). With 「자동 병합」 only
+  docs/, README, CHANGELOG and CONTRIBUTING files count (is_unreviewed_doc): that grade also covers other files.
 
 An owner-merge PR (등급: 소유자 병합, before v2.15 어려움) whose queued head moved after review passes when the
 reviewed head is an ancestor of the queued head and every commit between them has a 「재리뷰 예외: <sha> <까닭>」 line
