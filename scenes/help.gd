@@ -21,7 +21,7 @@ var sections: Array[Control] = []
 
 func _ready() -> void:
 	theme = preload("res://scenes/ui_theme.tres")
-	color = Color("0d0f14")
+	color = UiFrames.SCREEN_DIM
 	back_button.pressed.connect(close)
 	replay_button.pressed.connect(_replay_tutorial)
 	for section: Node in scroll.get_child(0).get_children():

@@ -3275,13 +3275,18 @@ msgstr "Stats ▴"
 msgid "능력치 ▾"
 msgstr "Stats ▾"
 
+#: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
-msgid "[T] 적 공격 범위 켜짐"
-msgstr "[T] Enemy Range On"
+msgid "[Esc] 메뉴"
+msgstr "[Esc] Menu"
+
+#: scenes/combat/turn_hud.gd
+msgid "[T] 적 범위 켜짐"
+msgstr "[T] Range On"
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 공격 범위"
-msgstr "[T] Enemy Range"
+msgstr "[T] Range"
 
 #: scenes/combat/turn_hud.gd
 msgid "준비"
@@ -3757,6 +3762,10 @@ msgstr "Portraits: see HP, AC, the six ability dice and statuses. Click the port
 #: scenes/help.tscn
 msgid "턴 종료 버튼: 지금 유닛의 턴을 끝냅니다."
 msgstr "End Turn button: ends this unit's turn."
+
+#: scenes/help.tscn
+msgid "[Esc] 메뉴 버튼: 전투·정비 중에 일시정지 메뉴를 엽니다."
+msgstr "[Esc] Menu button: opens the pause menu in battle or while gearing up."
 
 #: scenes/help.tscn
 msgid "전투 시작 버튼: 전투 전에 지형과 적을 확인한 뒤 눌러 전투를 시작합니다. 처음에는 이 버튼에 포커스가 있어 Enter·컨트롤러 A로도 누릅니다."

@@ -2012,7 +2012,7 @@ func _test_log_and_status() -> void:
 	_check(hud.is_log_expanded() and hud.message_label.get_parsed_text() == "1라운드\n첫째\n둘째\n2라운드\n셋째\n3라운드\n넷째",
 		"#962: ≡ 클릭 시 그 전투의 전체 기록을 보임: " + hud.message_label.get_parsed_text())
 	var oldest: Color = CombatTurnHud.TEXT_PRIMARY
-	oldest.a = 0.5
+	oldest.a = 0.6
 	_check(hud.message_label.text.contains("[color=#%s]첫째" % oldest.to_html())
 		and hud.message_label.text.contains("[color=#%s]셋째" % Color(CombatTurnHud.TEXT_PRIMARY, 0.75).to_html())
 		and hud.message_label.text.contains("[color=#%s]넷째" % CombatTurnHud.TEXT_PRIMARY.to_html()),
@@ -2022,7 +2022,7 @@ func _test_log_and_status() -> void:
 	_check(expanded_height >= hud._log_line_height * 5.0, "#962: 펼친 기록 높이 %.1f" % expanded_height)
 	hud.log_toggle_button.pressed.emit()
 	_check(not hud.is_log_expanded() and hud.message_label.get_parsed_text() == "2라운드\n셋째\n3라운드\n넷째"
-		and is_equal_approx(log_panel.size.y, hud._log_line_height * 4.0),
+		and is_equal_approx(log_panel.size.y, hud._log_line_height * 4.0 + CombatTurnHud.LOG_PADDING.y * 2.0),
 		"#962: ≡ 재클릭 시 지난·이번 라운드로 접히고, 접힌 칸은 두 라운드 4줄에 맞춤: %.1f" % log_panel.size.y)
 	log_panel.mouse_entered.emit()
 	_check(hud.message_label.get_parsed_text().begins_with("1라운드\n첫째")
@@ -2050,12 +2050,13 @@ func _test_log_and_status() -> void:
 	await process_frame
 	_check(bar.modulate.a == 1.0 and bar.get_combined_minimum_size().x > 0.0, "#986: 펼치면 스크롤 막대가 다시 보임")
 	hud.set_log_expanded(false)
-	# 판 없이 글자와 1px 어두운 그림자만 보인다.
-	_check(log_panel.get_theme_stylebox("panel") is StyleBoxEmpty
+	# 틀 없이 어두운 판과 글자, 1px 어두운 그림자만 보인다.
+	var log_face: StyleBoxFlat = log_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	_check(log_face.draw_center and log_face.bg_color == CombatTurnHud.LOG_FACE_COLOR and log_face.get_border_width_min() == 0
 		and hud.message_label.get_theme_color("font_shadow_color").a > 0.5
 		and hud.message_label.get_theme_constant("shadow_offset_x") == 1
 		and hud.message_label.get_theme_constant("shadow_offset_y") == 1,
-		"#962: 전투 기록은 테두리·판 없이 1px 어두운 그림자")
+		"#962: 전투 기록은 테두리 없이 어두운 판과 1px 그림자")
 	hud.add_log("아군 전사 공격: 힘 d20 [11] +0 = 11")
 	_check(hud.message_label.text.contains("[img=12x12]") and hud.message_label.text.contains("strength.png")
 		and "힘 d20 [11]" in hud.message_label.get_parsed_text(),
@@ -3636,22 +3637,22 @@ func _test_threat_range_input() -> void:
 	var enemies: Array[CombatUnit] = [units[2], units[3]]
 	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty()
 		and hud.threat_button.text == "[T] 적 공격 범위" and not hud.is_threat_active(), "위협 범위는 기본으로 꺼져 있음")
-	# #910: 상단 좌측 [T] 위협 토글 버튼 클릭으로도 켜고 끌 수 있으며 ON 텍스트와 면 강조를 함께 표시한다.
+	# #910: 상단 좌측 [T] 적 공격 범위 토글 버튼 클릭으로도 켜고 끌 수 있으며 켜짐 글자와 면 강조를 함께 표시한다.
 	hud.threat_button.pressed.emit()
-	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 공격 범위 켜짐",
-		"#910: [T] 위협 버튼 클릭으로 켜고 ON 텍스트 표시")
+	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 범위 켜짐",
+		"#910: [T] 적 공격 범위 버튼 클릭으로 켜고 켜짐 글자 표시")
 	_check(FramePixels.ring(hud.threat_button.get_theme_stylebox("normal")) == CombatTurnHud.TEAM_ENEMY_COLOR,
 		"#980: 켜진 위협 버튼은 빨간 테두리")
 	hud.threat_button.pressed.emit()
 	_check(not battle.threat_visible and not hud.is_threat_active() and hud.threat_button.text == "[T] 적 공격 범위",
-		"#910: [T] 위협 버튼 재클릭으로 끔")
+		"#910: [T] 적 공격 범위 버튼 재클릭으로 끔")
 	_check(FramePixels.ring(hud.threat_button.get_theme_stylebox("normal")) != CombatTurnHud.TEAM_ENEMY_COLOR,
 		"#980: 끈 위협 버튼은 빨간 테두리 없음")
 	var action_before: String = (battle.get("selection") as CombatSelection).selected_action
 	var current_before: CombatUnit = turns.current_unit
 	await _key(KEY_T)
 	var both: Dictionary[Vector2, bool] = _expected_threat(enemies)
-	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 공격 범위 켜짐"
+	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 범위 켜짐"
 		and not both.is_empty() and _threat_marks() == both,
 		"T로 켜면 보이는 적 전체의 위협 범위가 겹쳐 보이고 버튼도 ON으로 동기화됨")
 	_check(turns.current_unit == current_before and (battle.get("selection") as CombatSelection).selected_action == action_before,
@@ -5709,6 +5710,32 @@ func _test_spawned_portrait_input() -> void:
 		_check(scroll.scroll_hint_mode == ScrollContainer.SCROLL_HINT_MODE_BOTTOM_AND_RIGHT
 			and scroll.get_global_rect().end.x <= (hud.get_node("UnitDetails") as Control).get_global_rect().position.x,
 			"%s: 턴 순서 바 오른쪽 끝 흐림과 우측 유닛 카드 비겹침" % size)
+	# 방향키로 가려진 초상에 가면 띠가 따라가고, 차례가 바뀌면 현재 차례로 돌아온다.
+	var order_portraits: Dictionary = hud.get("_portraits")
+	var ordered: Array[CombatUnit] = turns.ordered_units
+	var last_portrait: Button = order_portraits[ordered.back()]
+	var current_portrait: Button = order_portraits[turns.current_unit]
+	var in_strip: Callable = func(portrait: Button) -> bool:
+		var strip: Rect2 = scroll.get_global_rect()
+		var shown: Rect2 = portrait.get_global_rect()
+		return shown.position.x >= strip.position.x and shown.end.x <= strip.end.x
+	_check(not in_strip.call(last_portrait), "순서 띠 재현 조건: 마지막 초상이 가려짐")
+	last_portrait.grab_focus()
+	await process_frame
+	await process_frame
+	_check(in_strip.call(last_portrait) and not in_strip.call(current_portrait), "가려진 초상에 포커스가 가면 띠가 따라감")
+	hud.set("_shown_current", null)
+	hud.refresh(turns, true)
+	await process_frame
+	await process_frame
+	_check(in_strip.call(last_portrait), "초상을 고르는 중에는 차례가 바뀌어도 띠를 옮기지 않음")
+	last_portrait.release_focus()
+	hud.set("_shown_current", null)
+	hud.refresh(turns, true)
+	await process_frame
+	await process_frame
+	_check(in_strip.call(current_portrait), "차례가 바뀌면 가려졌던 현재 차례 초상을 다시 보임")
+	scroll.scroll_horizontal = 0
 	# #960: 고정 순서로 같은 묶음 안·묶음 경계에서 끊는 폭과, 넘침이 풀리면 폭 252로 돌아오는지 본다.
 	var shown_order: Array[CombatUnit] = turns.ordered_units.duplicate()
 	var allies: Array[CombatUnit] = []

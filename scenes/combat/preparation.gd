@@ -3,6 +3,8 @@ extends ColorRect
 ## 승리 뒤 정비. 드래그로 옮기거나 칸 선택·상세 버튼으로 같은 동작을 실행한다 (#345).
 
 signal finished
+## `[Esc] 메뉴`를 눌렀을 때.
+signal menu_requested
 ## 화면 단계·보상·가방·장비·물약이 바뀌어 다시 그린 뒤. 전투가 자동 저장한다(#282). 칸 선택과 확인 창은 바꾸지 않는다.
 signal changed
 
@@ -54,6 +56,7 @@ var run_track_label: Label
 var hint_label: Label
 var enable_button: Button
 var cards: VBoxContainer
+var menu_button: Button
 ## 받지 않은 보상과 공용 가방 칸.
 var content: VBoxContainer
 var detail_panel: PanelContainer
@@ -94,7 +97,7 @@ func _ready() -> void:
 	run_track_label = _label(top, "", GOLD_COLOR, false)
 	run_track_label.name = "RunTrack"
 	run_track_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# 다시 켜는 버튼이 함께 보여도 화면을 넓히지 않게, 긴 안내는 제목 높이 안에서 두 줄로 바꾼다.
+	# 다시 켜는 버튼이 함께 보여도 화면을 넓히지 않게, 긴 안내는 줄을 바꾼다. 한국어는 제목 높이 안의 두 줄이고, 영어는 드물게 세 줄이다.
 	hint_label = _label(top, "", DIM_COLOR)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -103,6 +106,9 @@ func _ready() -> void:
 		state.enable_finish_confirmation()
 		enable_button.hide()
 		continue_button.grab_focus())
+	menu_button = _button(top, tr("[Esc] 메뉴"), "MenuButton")
+	menu_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu_button.pressed.connect(menu_requested.emit)
 	var main: HBoxContainer = HBoxContainer.new()
 	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_theme_constant_override("separation", 4)

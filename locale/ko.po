@@ -3263,9 +3263,14 @@ msgstr "능력치 ▴"
 msgid "능력치 ▾"
 msgstr "능력치 ▾"
 
+#: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
-msgid "[T] 적 공격 범위 켜짐"
-msgstr "[T] 적 공격 범위 켜짐"
+msgid "[Esc] 메뉴"
+msgstr "[Esc] 메뉴"
+
+#: scenes/combat/turn_hud.gd
+msgid "[T] 적 범위 켜짐"
+msgstr "[T] 적 범위 켜짐"
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 공격 범위"
@@ -3743,6 +3748,10 @@ msgstr "초상: HP·AC·6능력치 주사위·상태를 봅니다. 현재 턴 �
 #: scenes/help.tscn
 msgid "턴 종료 버튼: 지금 유닛의 턴을 끝냅니다."
 msgstr "턴 종료 버튼: 지금 유닛의 턴을 끝냅니다."
+
+#: scenes/help.tscn
+msgid "[Esc] 메뉴 버튼: 전투·정비 중에 일시정지 메뉴를 엽니다."
+msgstr "[Esc] 메뉴 버튼: 전투·정비 중에 일시정지 메뉴를 엽니다."
 
 #: scenes/help.tscn
 msgid "전투 시작 버튼: 전투 전에 지형과 적을 확인한 뒤 눌러 전투를 시작합니다. 처음에는 이 버튼에 포커스가 있어 Enter·컨트롤러 A로도 누릅니다."

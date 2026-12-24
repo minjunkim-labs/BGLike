@@ -11,7 +11,6 @@ signal canceled
 
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
 const CARD_SIZE: Vector2 = Vector2(164, 200)
-const VOID_COLOR: Color = Color("0d0f14")
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOLD_COLOR: Color = Color("e5a952")
 const MAX_SHOWN_SKILLS: int = 5
@@ -34,7 +33,7 @@ var _sample: CombatUnit
 
 func _init() -> void:
 	theme = UI_THEME
-	color = VOID_COLOR
+	color = UiFrames.SCREEN_DIM
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -51,7 +50,6 @@ func _init() -> void:
 	hint = Label.new()
 	hint.name = "Hint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_color", DIM_COLOR)
 	layout.add_child(hint)
 	_card_row = HBoxContainer.new()
 	_card_row.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -126,6 +126,8 @@ func _ready() -> void:
 	hud.restart_requested.connect(_restart)
 	hud.start_battle_requested.connect(start_battle)
 	hud.threat_toggled.connect(_toggle_threat)
+	hud.menu_requested.connect(_open_pause_menu)
+	preparation.menu_requested.connect(_open_pause_menu)
 	_threat_hover_timer.name = "ThreatHoverTimer"
 	_threat_hover_timer.one_shot = true
 	_threat_hover_timer.ignore_time_scale = true
@@ -841,6 +843,17 @@ func _toggle_threat() -> void:
 	_refresh_threat()
 
 
+## Esc·Start와 화면의 `[Esc] 메뉴` 버튼이 함께 쓴다.
+func _open_pause_menu() -> void:
+	# 졸업 화면에는 `타이틀로`만 둔다.
+	if progress.graduated:
+		return
+	# 멈추면 _process가 돌지 않는다. 메뉴에서 바로 타이틀로·종료해도 끝난 행동이 남게 먼저 쓴다.
+	if _save_pending and GameSave.autosave and _can_save():
+		_autosave(combat_state())
+	pause_menu.open(not actions.is_over() and not waiting_for_start)
+
+
 func _input(event: InputEvent) -> void:
 	if actions.pending_kind == "reflex" and hud.reflex_banner.visible:
 		if event is InputEventMouseMotion:
@@ -894,13 +907,7 @@ func _input(event: InputEvent) -> void:
 		if get_viewport().gui_is_dragging():
 			get_viewport().gui_cancel_drag()
 			return
-		# 졸업 화면에는 `타이틀로`만 둔다.
-		if progress.graduated:
-			return
-		# 멈추면 _process가 돌지 않는다. 메뉴에서 바로 타이틀로·종료해도 끝난 행동이 남게 먼저 쓴다.
-		if _save_pending and GameSave.autosave and _can_save():
-			_autosave(combat_state())
-		pause_menu.open(not actions.is_over() and not waiting_for_start)
+		_open_pause_menu()
 		return
 	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over() and not preparation.visible:
 		# Space는 적 턴 가속 키다. 포커스된 버튼(턴 종료 등)을 누르지 않게 소비한다. 정비 화면에서는 버튼을 누른다.

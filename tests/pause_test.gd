@@ -107,6 +107,10 @@ func _check_menu(battle: Node2D, menu: PauseMenu) -> void:
 	await _tap(_key(KEY_ESCAPE))
 	await _tap(_key(KEY_ESCAPE))
 	_check(not menu.visible and not paused, "Esc로 열고 Esc로 닫음")
+	await _click(hud.menu_button.get_global_rect().get_center())
+	_check(menu.visible and paused, "전투 화면의 메뉴 버튼을 마우스로 눌러 엶")
+	await _click(menu.resume_button.get_global_rect().get_center())
+	_check(not menu.visible and not paused and hud.end_button.has_focus(), "마우스만으로 닫고 전의 포커스로 돌아감")
 	# 끝난 행동의 저장이 다음 프레임을 기다리는 중에 메뉴를 열면 멈추기 전에 쓴다(메뉴에서 바로 종료해도 남는다).
 	GameSave.delete()
 	(battle.get("actions") as CombatActions).changed.emit()
@@ -181,6 +185,15 @@ func _check_dialog_keys(battle: Node2D, menu: PauseMenu) -> void:
 	_check(not hud.reaction_dialog.visible and answers == [false] and not menu.visible and not paused,
 		"반응 확인 창에서 Esc는 넘기기, 메뉴를 열지 않음")
 	actions.reaction_decided.disconnect(record)
+	hud.show_reaction("reflex", "검사용 반사신경")
+	await process_frame
+	await _click(hud.menu_button.get_global_rect().get_center())
+	_check(hud.reflex_banner.visible and not menu.visible, "반사신경을 고르는 동안 메뉴 버튼은 눌리지 않음")
+	hud.hide_reaction()
+	await process_frame
+	await _click(hud.menu_button.get_global_rect().get_center())
+	_check(menu.visible, "반사신경 안내가 닫히면 메뉴 버튼이 다시 눌림")
+	await _tap(_key(KEY_ESCAPE))
 	var preparation: CombatPreparation = battle.get("preparation") as CombatPreparation
 	preparation.discard_dialog.popup_centered()
 	await process_frame
@@ -266,11 +279,17 @@ func _check_after_combat(battle: Node2D, menu: PauseMenu) -> void:
 	_check(menu.visible and _shown(menu) == ["계속", "설정", "도움말", "타이틀로", "종료"], "결과 화면 메뉴: %s" % [_shown(menu)])
 	await _tap(_key(KEY_ESCAPE))
 	_check(hud.restart_button.has_focus(), "메뉴를 닫으면 결과 버튼으로 포커스 복귀")
+	await _click(hud.menu_button.get_global_rect().get_center())
+	_check(menu.visible, "결과 화면에서도 같은 자리의 메뉴 버튼을 마우스로 눌러 엶")
+	await _tap(_key(KEY_ESCAPE))
 	await _tap(_action("ui_accept"))
 	var preparation: CombatPreparation = battle.get("preparation") as CombatPreparation
 	_check(preparation.visible, "정비 화면")
 	await _tap(_key(KEY_ESCAPE))
 	_check(menu.visible and "전투 포기" not in _shown(menu) and paused, "정비 화면 메뉴에 전투 포기 없음")
+	await _tap(_key(KEY_ESCAPE))
+	await _click(preparation.menu_button.get_global_rect().get_center())
+	_check(menu.visible and "전투 포기" not in _shown(menu) and paused, "정비 화면의 메뉴 버튼을 마우스로 눌러 엶")
 	await _check_layout(menu)
 
 
