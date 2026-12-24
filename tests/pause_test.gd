@@ -137,10 +137,10 @@ func _check_screens(menu: PauseMenu) -> void:
 	_check(menu.help.visible and not menu.menu.visible and menu.help.back_button.has_focus(), "컨트롤러 A로 도움말을 엶")
 	var text: String = "\n".join(menu.help.scroll.find_children("*", "Label", true, false).map(
 		func(label: Label) -> String: return label.text))
-	_check("일시정지 메뉴" in text and "Start" in text, "도움말에 일시정지 메뉴를 여는 키")
+	_check("메뉴 열기" in text and "Start" in text, "도움말에 일시정지 메뉴를 여는 키")
 	await _check_layout(menu)
-	await _tap(_joypad(JOY_BUTTON_DPAD_DOWN))
-	_check(menu.help.scroll.scroll_vertical > 0, "멈춘 동안 D-pad로 도움말 스크롤")
+	await _tap(_joypad(JOY_BUTTON_DPAD_RIGHT))
+	_check(menu.help.tabs.current_tab == 1, "멈춘 동안 D-pad로 도움말 탭 이동")
 	await _tap(_joypad(JOY_BUTTON_A))
 	_check(not menu.help.visible and menu.menu.visible and menu.help_button.has_focus() and paused,
 		"뒤로로 도움말을 닫고 도움말 버튼으로")

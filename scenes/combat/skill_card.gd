@@ -183,8 +183,8 @@ func _build_cost(row: HBoxContainer) -> void:
 ## 남은 횟수와 전체 횟수. 물약 개수는 칸의 숫자 배지가 보인다.
 func _uses_text() -> String:
 	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
-		return "%s %s %s" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("마법 슬롯"),
-			"%d/%d" % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)]]
+		return tr("막당 %s") % ("%s %s %d/%d" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("슬롯"),
+			_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)])
 	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
 	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
 		return ""
@@ -275,8 +275,6 @@ func _build_rules() -> void:
 		var cost: String = CombatActionRules.cost_text(_skill)
 		if not cost.is_empty():
 			rules.append(cost)
-		if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
-			rules.append(tr("막마다 차는 마법 슬롯을 1칸 씁니다."))
 	var list: VBoxContainer = VBoxContainer.new()
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	list.add_theme_constant_override("separation", 1)
