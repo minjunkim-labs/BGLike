@@ -39,7 +39,8 @@
 | `scenes/combat/resolution.gd` | `CombatResolution` | 피해·회복·착지·전투 불능·내성굴림 해결 커널 |
 | `scenes/combat/status_clock.gd` | `CombatStatusClock` | 상태 이상·잔류 효과·시계 슬롯 생명주기·상태 투영 |
 | `scenes/combat/floor_loot.gd` | `CombatFloorLoot` | 상자 드랍 바닥 아이템·줍기 |
-| `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방, 골드·재련석 |
+| `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방, 골드·재련석, 장비의 강화 수치 |
+| `scenes/combat/enhance_badge.gd` | `CombatEnhanceBadge` | 아이템 칸 오른쪽 아래의 강화 합계 `+n` |
 | `scenes/combat/preparation.gd` | `CombatPreparation` | 승리 뒤 보상·정비 화면 UI. 테스트 진입은 첫 전투 전에도 엶 |
 | `scenes/combat/preparation_state.gd` | `CombatPreparationState` | 보상·정비 도메인 상태·아이템 이동/폐기 |
 | `scenes/combat/selection.gd` | `CombatSelection` | 2클릭 선택·취소·확정·미리보기 스냅샷 |
@@ -69,17 +70,19 @@
 | `scenes/combat/act_progress.gd` | `CombatActProgress` | 3막 스테이지 진행·회복·졸업, 스테이지 골드 |
 | `scenes/combat/stage.gd` | `CombatStage` | 스테이지 지형·장식·시작 배치 리소스 |
 | `scenes/combat/snapshot.gd` | `CombatSnapshot` | 전투·정비 자동 저장 직렬화·복원 검증 |
+| `scenes/hub/forge_rules.gd` | `ForgeRules` | 재련소의 비용·굴림·고르기·분해 규칙과 저장 |
+| `scenes/hub/forge_screen.gd`, `forge_marks.gd` | `ForgeScreen`, `ForgeMarks` | 재련소 화면과 강화 칸·면 막대 그림 |
 
 ## `tests/` 검사 스크립트
 
-`*_test.gd` 34개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
+`*_test.gd` 35개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
 
 | 영역 | 스크립트 |
 | --- | --- |
 | 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`, `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
-| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `save_test.gd`, `continue_test.gd` |
+| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `forge_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `save_test.gd`, `continue_test.gd` |
 | 화면·메뉴·테마·배경음 | `title_test.gd`, `help_test.gd`(도움말의 글과 숫자를 실제 규칙과 대조), `pause_test.gd`, `ui_theme_test.gd`, `readability_test.gd`, `skill_card_test.gd`, `music_test.gd` |
 
 ## `tests/` 수동 QA·보조 스크립트

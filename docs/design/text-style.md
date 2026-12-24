@@ -91,6 +91,9 @@
 | 낭떠러지 | pit | 장판 | ground effect |
 | 정비 | gear up | 공용 가방 | shared bag |
 | 골드 | gold | 재련석 | refining stone |
+| 재련소 | Forge | 재련 / 분해 | refine / dismantle |
+| 강화(수치에 붙은 합) | refined | 강화 n점(이번 굴림) | n points |
+| 고정(재련) | hold | 파손 | break, broken |
 | 착용 조건 | requires | 내구도 | durability |
 | 낙사 | fatal fall | 버팀 | resisted |
 | 큰 성공 / 간신히 성공 | Great Success / Narrow Success | 아깝게 실패 / 큰 실패 | Narrow Failure / Bad Failure |
