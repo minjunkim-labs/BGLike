@@ -35,7 +35,7 @@ const POPUP_ICONS: Array[String] = ["heal", "overload", "phalanx", "stone_armor"
 const SHIFT_PARTS: int = 6
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
 const REACTION_ICON_DIR: String = "res://scenes/combat/art/icons/reactions/"
-## question은 지금 띄우는 때가 없다(빗나감은 `빗나감` 글자와 잔상, 소리로 알린다).
+## alert와 question은 지금 띄우는 때가 없다. 명중과 빗나감은 팝업, 타격 효과, 소리로 알린다.
 const REACTION_ICONS: Array[String] = ["alert", "shock", "question", "sweat"]
 ## 기본 시간(초). 전체 속도 계수로 늘어나도 1초 안에 사라진다.
 const REACTION_TIME: float = 0.6
@@ -78,9 +78,8 @@ var _callbacks: HostCallbacks = HostCallbacks.new()
 var _phalanx_on: Dictionary[int, bool] = {}
 ## false면 다음 refresh_phalanx()가 팝업 없이 지금 상태만 기록한다. 스테이지를 새로 만들 때 false가 된다.
 var _phalanx_seeded: bool = false
-## 이번 스테이지에서 이미 처음 맞은 적, 지금 HP가 낮아 땀방울을 띄운 유닛의 instance id(#1043).
+## 지금 HP가 낮아 땀방울을 띄운 유닛의 instance id(#1043).
 ## 이어하기 재실행에서도 기록해서 재실행이 끝난 뒤 같은 반응을 다시 띄우지 않는다.
-var _struck_enemies: Dictionary[int, bool] = {}
 var _low_units: Dictionary[int, bool] = {}
 ## 방금 빗나간 공격의 반대쪽(오른쪽 1, 왼쪽 -1). `빗나감`이 잔상과 같은 쪽으로 비켜나게 한다.
 var _miss_side: float = 1.0
@@ -280,15 +279,8 @@ func _on_prop_raised(prop: CombatGrid.Prop) -> void:
 
 ## 타격 섬광·히트스톱·빗나감 잔상(#559). 이어하기 재실행에서는 피해 팝업·피격음처럼 생략한다.
 func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: bool) -> void:
-	var first_strike: bool = (hit and target != null and not target.is_ally
-		and not _struck_enemies.has(target.get_instance_id()))
-	if first_strike:
-		_struck_enemies[target.get_instance_id()] = true
 	if _is_muted():
 		return
-	if first_strike and target.hit_points > 0 and reaction_kind(target) != "sweat":
-		# 같은 일격으로 HP가 낮아져 방금 땀방울이 떴으면 그쪽을 남긴다.
-		show_reaction(target, "alert")
 	if not hit:
 		_miss_side = CombatHitEffects.away(attacker, target)
 		_sounds.play(&"miss")
@@ -437,7 +429,6 @@ func clear_feedback() -> void:
 		popup.free()
 	for icon: Sprite2D in reaction_icons():
 		icon.free()
-	_struck_enemies.clear()
 	_low_units.clear()
 	var plate: Node = get_node_or_null("Nameplate")
 	if plate != null:

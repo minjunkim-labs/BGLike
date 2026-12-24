@@ -759,7 +759,7 @@ func _test_status_effects() -> void:
 	battle.set("_turn_actions", turn_actions)
 
 
-## 반응 아이콘(#1043): 적이 처음 맞으면 "!", HP가 낮아지면 땀방울, 옆 같은 편이 쓰러지면 "!!".
+## 반응 아이콘(#1043): HP가 낮아지면 땀방울, 옆 같은 편이 쓰러지면 "!!". 명중과 빗나감에는 띄우지 않는다.
 ## 상태 아이콘 줄 위에 1초 안에 사라지고, 빠르게 보기·이어하기 재실행에서는 띄우지 않는다.
 func _test_reaction_icons() -> void:
 	var units: Array[CombatUnit] = battle.get("units")
@@ -774,7 +774,8 @@ func _test_reaction_icons() -> void:
 	enemy.hit_points = enemy.get_max_hit_points()
 	actions.struck.emit(ally, enemy, enemy.cell, true)
 	await process_frame
-	_check(kind_of.call(enemy) == "alert", "적이 처음 맞으면 머리 위에 느낌표가 뜬다: %s" % kind_of.call(enemy))
+	_check(presentation.reaction_icons().is_empty(), "적이 처음 맞아도 머리 위 반응 아이콘은 뜨지 않는다")
+	presentation.show_reaction(enemy, "shock")
 	var icon: Sprite2D = presentation.reaction_icons()[0] if presentation.reaction_icons().size() == 1 else null
 	_check(icon != null and icon.texture.get_size() == Vector2(20, 20) and icon.z_index < 10
 		and icon.material == CombatHitEffects.PIXEL_ART,
@@ -799,9 +800,6 @@ func _test_reaction_icons() -> void:
 	_check(one_second_done, "반응 아이콘은 1초 안에 사라진다")
 	var gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 3.0)
 	_check(gone, "사라진 반응 아이콘은 노드에서 빠진다")
-	actions.struck.emit(ally, enemy, enemy.cell, true)
-	await process_frame
-	_check(kind_of.call(enemy) == "", "같은 적이 다시 맞으면 느낌표를 다시 띄우지 않는다")
 	actions.struck.emit(ally, enemy, enemy.cell, false)
 	await process_frame
 	_check(presentation.reaction_icons().is_empty(), "빗나가도 머리 위 반응 아이콘은 뜨지 않는다")
@@ -822,7 +820,7 @@ func _test_reaction_icons() -> void:
 	_check(kind_of.call(neighbour) == "sweat", "회복으로 올라갔다가 다시 낮아지면 땀방울이 다시 뜬다")
 	for old: Sprite2D in presentation.reaction_icons():
 		old.free()
-	# 처음 맞은 일격으로 HP가 낮아지면 느낌표 대신 땀방울을 남긴다(damaged가 struck보다 먼저 온다).
+	# HP를 낮춘 일격의 struck은 damaged가 띄운 땀방울을 지우지 않는다(damaged가 struck보다 먼저 온다).
 	presentation.clear_feedback()
 	enemy.hit_points = 1
 	var fresh: CombatUnit = neighbour
@@ -831,16 +829,16 @@ func _test_reaction_icons() -> void:
 	actions.damaged.emit(fresh)
 	actions.struck.emit(ally, fresh, fresh.cell, true)
 	await process_frame
-	_check(kind_of.call(fresh) == "sweat", "첫 일격으로 HP가 낮아지면 땀방울이 남는다: %s" % kind_of.call(fresh))
+	_check(kind_of.call(fresh) == "sweat", "HP를 낮춘 일격 뒤에도 땀방울이 남는다: %s" % kind_of.call(fresh))
 	fresh.is_ally = true
 	presentation.clear_feedback()
 	# 상태 아이콘이 있으면 그 줄 위로 올린다.
 	# 아이콘은 꼬리 모서리(corner)에서 세로 절반 위(position = corner - (0, 5))에서 커지기 시작한다.
-	presentation.show_reaction(ally, "alert")
+	presentation.show_reaction(ally, "shock")
 	var plain_corner: float = presentation.reaction_icons()[0].position.y + 5.0
 	var effects_before: Array[CombatUnit.StatusEffect] = ally.status_effects.duplicate()
 	ally.status_effects.append(CombatUnit.StatusEffect.new("burn", enemy, 2, 10))
-	presentation.show_reaction(ally, "alert")
+	presentation.show_reaction(ally, "shock")
 	var raised: Sprite2D = presentation.reaction_icons()[0]
 	var raised_corner: Vector2 = presentation.get_global_transform_with_canvas() * (raised.position + Vector2(0, 5))
 	var status_top: float = ally.get_status_area(0.0).position.y
@@ -852,7 +850,7 @@ func _test_reaction_icons() -> void:
 	# 마지막 일격 슬로모션 중에도 실제 1초 안에 사라진다.
 	Engine.time_scale = 0.2
 	var slow_at: int = Time.get_ticks_msec()
-	presentation.show_reaction(ally, "alert")
+	presentation.show_reaction(ally, "shock")
 	var slow_gone: bool = await _wait_for(func() -> bool: return presentation.reaction_icons().is_empty(), 4.0)
 	var slow_msec: int = Time.get_ticks_msec() - slow_at
 	Engine.time_scale = 1.0
@@ -881,14 +879,16 @@ func _test_reaction_icons() -> void:
 	var turn_actions: int = battle.get("_turn_actions")
 	battle.set("_turn_actions", 0)
 	battle.set("_replay_actions", 1)
-	actions.struck.emit(ally, enemy, enemy.cell, true)
+	actions.downed.emit(ally)
+	ally.hit_points = 1
+	actions.damaged.emit(ally)
 	await process_frame
 	battle.set("_replay_actions", 0)
 	battle.set("_turn_actions", turn_actions)
 	_check(presentation.reaction_icons().is_empty(), "이어하기 재실행에서는 반응 아이콘을 띄우지 않는다")
-	actions.struck.emit(ally, enemy, enemy.cell, true)
+	actions.damaged.emit(ally)
 	await process_frame
-	_check(kind_of.call(enemy) == "", "재실행에서 맞은 적은 재실행 뒤에 처음 맞은 것으로 보지 않는다")
+	_check(kind_of.call(ally) == "", "재실행에서 HP가 낮아진 유닛은 재실행 뒤에 땀방울을 다시 띄우지 않는다")
 	actions.downed.emit(ally)
 	await process_frame
 	_check(kind_of.call(neighbour) == "shock", "보통 속도로 돌아오면 같은 상황에 다시 뜬다")
