@@ -171,7 +171,7 @@ func _scroll_by(distance: float) -> void:
 
 # event는 마우스나 제스처 이벤트다. 둘 다 position이 있지만 공통 부모에는 없다.
 func _is_over_owner(event: InputEvent) -> bool:
-	return _owner != null and Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position)
+	return is_instance_valid(_owner) and Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position)
 
 
 func _is_toggle(event: InputEvent) -> bool:
@@ -276,6 +276,11 @@ func _process(delta: float) -> void:
 
 
 func _update() -> void:
+	# 해제된 대상은 타입이 있는 인자로 넘길 수 없다. 상태 줄이나 캐릭터 카드를 다시 만들면 떠 있는 동안 대상이 사라진다.
+	if not is_instance_valid(_owner):
+		_owner = null
+		hide()
+		return
 	var text: String = text_of(_owner)
 	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner):
 		hide()

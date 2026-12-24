@@ -85,6 +85,7 @@ func _run() -> void:
 	await _test_motion()
 	await _test_toggle()
 	await _test_pinned()
+	await _test_lost_target()
 	_test_barrage()
 	_test_basic_terms()
 	_test_ability_uses()
@@ -723,6 +724,61 @@ func _test_pinned() -> void:
 				card.free()
 			unit.free()
 	TranslationServer.set_locale(locale_before)
+
+
+## 설명이 뜨기를 기다리거나 떠 있거나 고정된 채 대상이 사라지면, 오류 없이 설명을 거둔다. 상태 줄과 캐릭터 카드는 대상을 다시 만든다.
+func _test_lost_target() -> void:
+	var unit: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
+	var tooltip: HoverTooltip = HoverTooltip.new()
+	_screen.add_child(tooltip)
+	# 붙잡는 유닛이 사라지면 내용도 만들 수 없다. 배열에 담아 아래에서 바꾼다.
+	var available: Array[bool] = [true]
+	tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(skill, unit, expanded, room) if available[0] else null
+	for state: String in ["기다림", "떠 있음", "고정"]:
+		var target: Button = _tooltip_target(tooltip)
+		target.mouse_entered.emit()
+		if state == "떠 있음":
+			tooltip.call("_update")
+		elif state == "고정":
+			_press_key(KEY_F)
+		_check(tooltip.visible == (state == "떠 있음") and tooltip.pinned.is_open() == (state == "고정"), "대상이 사라지기 전: " + state)
+		target.free()
+		if state == "기다림":
+			(tooltip.get("_timer") as Timer).timeout.emit()
+		_press_key(KEY_F)
+		var click: InputEventMouseButton = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_RIGHT
+		click.pressed = true
+		root.push_input(click, true)
+		await process_frame
+		await process_frame
+		_check(not tooltip.visible and not tooltip.pinned.is_open(), "대상이 사라지면 설명도 사라짐: " + state)
+	# 고정한 사이 내용을 만들 수 없게 되면 빈 창을 남기지 않는다.
+	var last: Button = _tooltip_target(tooltip)
+	last.mouse_entered.emit()
+	_press_key(KEY_F)
+	_check(tooltip.pinned.is_open(), "내용이 있으면 고정됨")
+	available[0] = false
+	last.tooltip_text = "바뀐 설명"
+	await process_frame
+	await process_frame
+	_check(not tooltip.pinned.is_open(), "내용을 만들 수 없으면 고정한 창을 닫음")
+	_press_key(KEY_DOWN)
+	last.free()
+	tooltip.free()
+	unit.free()
+
+
+func _tooltip_target(tooltip: HoverTooltip) -> Button:
+	var target: Button = HoverTooltip.HoverButton.new()
+	target.size = Vector2(36, 36)
+	target.position = Vector2(20, 310)
+	target.tooltip_text = "설명"
+	target.set_meta(HoverTooltip.SKILL_META, "attack")
+	_screen.add_child(target)
+	tooltip.attach(target)
+	return target
 
 
 ## 창보다 긴 설명은 Page Up·Page Down과 컨트롤러 오른쪽 스틱을 누르는 동안 끝까지 움직인다.

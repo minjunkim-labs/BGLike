@@ -70,6 +70,7 @@ func open(target: Control, source: HoverTooltip) -> void:
 	_shown_text = ""
 	_rebuild()
 	if card == null:
+		close()
 		return
 	_scroll.scroll_vertical = 0
 	show()
@@ -143,10 +144,15 @@ func _is_over(event: InputEvent) -> bool:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	if _source.text_of(_owner).is_empty() or _source.hidden_when.call():
+	# 해제된 대상은 타입이 있는 인자로 넘길 수 없으므로 먼저 본다.
+	if not is_instance_valid(_owner) or _source.text_of(_owner).is_empty() or _source.hidden_when.call():
 		close()
 		return
 	_rebuild()
+	# 설명할 유닛이 사라져 내용을 만들지 못했다.
+	if card == null:
+		close()
+		return
 	# 적 턴 가속(Engine.time_scale)과 관계없이 같은 속도로 움직인다.
 	_scroll_by(Input.get_axis(&"description_up", &"description_down") * HoverTooltip.SCROLL_SPEED * delta / Engine.time_scale)
 
