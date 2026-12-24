@@ -1545,7 +1545,8 @@ func _test_warrior() -> void:
 	var titles: Array = hud.get("_titles")
 	_check(hud.unit_label.text == "아군 전사" and "HP 11 / 11" in hud.vitals_label.text
 		and "AC 6" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
-		and "이동 3/3" in hud.resource_label.get_parsed_text(),
+		and "3/3" in hud.vitals_label.text and "이동" not in hud.resource_label.get_parsed_text()
+		and not hud.actor_label.visible,
 		"현재 유닛 정보: HP·AC(민첩 d8 표준값 5 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
@@ -1646,12 +1647,16 @@ func _test_reflex_dialog() -> void:
 	var dialog: ConfirmationDialog = hud.reaction_dialog
 	_check(hud.reflex_banner.visible and not dialog.visible and hud.is_reaction_open()
 		and hud.reflex_skip_button.text == "넘기기", "반사신경: 중앙 모달 대신 비모달 배너와 넘기기 버튼 표시")
+	_check("이동력 1" in (hud.reflex_banner.find_child("Hint", true, false) as Label).text, "반사신경 배너의 조작 줄에 비용")
 	hud.reflex_skip_button.pressed.emit()
 	_check(not hud.reflex_banner.visible and not hud.is_reaction_open() and skipped == [false],
 		"넘기기 버튼을 누르면 배너를 닫고 반응을 넘김")
 	hud.show_reaction("opportunity", "벗어납니다.")
 	_check(dialog.visible and not hud.reflex_banner.visible and dialog.get_ok_button().visible
-		and dialog.get_ok_button().text == "공격", "기회 공격은 기존 중앙 확인 창 유지")
+		and dialog.get_ok_button().text == "공격" and dialog.title == "기회 공격하시겠습니까?", "기회 공격은 기존 중앙 확인 창 유지, 물음은 제목")
+	hud.hide_reaction()
+	hud.show_reaction("counter", "빗나갔습니다.")
+	_check(dialog.title == "반격하시겠습니까?" and dialog.get_ok_button().text == "반격", "반격의 물음은 제목")
 	hud.hide_reaction()
 	# battle 배선: 반사신경 대기 중 호버 미리보기, Esc(ui_cancel) 넘기기(일시정지 창 열지 않음), 맵 좌클릭 확정.
 	var map: CombatMap = battle.get_node("Map") as CombatMap
@@ -2776,7 +2781,7 @@ func _test_guidance() -> void:
 		and not cells.has(Vector2i(5, 1)) and not cells.has(units[0].cell),
 		"이동 가능 범위는 남은 이동·점유 칸·현재 칸을 반영")
 	_check(hud.preview_label.text.is_empty() and not hud.preview_label.visible
-		and "이동 " in hud.resource_label.get_parsed_text() and units[2].is_previewed,
+		and "%d/%d" % [units[0].movement_left, units[0].get_movement()] in hud.vitals_label.text and units[2].is_previewed,
 		"이동 설명·남은 이동은 제거하고 도착 시 공격 대상 테두리 유지")
 	_check(units[0].cell == Vector2i(1, 1) and units[0].movement_left == 2 and units[0].action_left == 1
 		and not actions.can_target(units[0], units[2], "attack")
@@ -2969,7 +2974,7 @@ func _test_hover_order_and_colors() -> void:
 		and unusable.find("지금 사용 불가") < unusable.find("사거리:"),
 		"쓸 수 없는 스킬은 사용 불가 이유가 효과 바로 다음 줄: " + unusable)
 	var headed: String = HoverTooltip.headed("이름[줄]\n본문 하나\n본문 [둘]")
-	_check(headed == "[color=#e5a952]이름[lb]줄[rb][/color]\n[color=#f2e9d8]본문 하나\n본문 [lb]둘[rb][/color]",
+	_check(headed == "[b][color=#e5a952]이름[lb]줄[rb][/color][/b]\n[color=#f2e9d8]본문 하나\n본문 [lb]둘[rb][/color]",
 		"초상·상태 설명은 첫 줄 강조·나머지 본문 색, 괄호는 이스케이프: " + headed)
 
 
@@ -3341,7 +3346,7 @@ func _test_mouse_controls_and_inspection() -> void:
 	_check(turns.current_unit == units[0] and units[0].action_left == 1
 		and units[2].hit_points == 12 and (battle.get("selection") as CombatSelection).preview_target == null,
 		"적 초상을 반복 클릭해도 공격 준비·실행·조작 전환 없음")
-	_check(hud.unit_label.text == "풋내기 야만인" and hud.actor_label.text == "조작: 아군 전사"
+	_check(hud.unit_label.text == "풋내기 야만인" and hud.actor_label.text == "조작: 아군 전사" and hud.actor_label.visible
 		and "자연" not in hud.resource_label.get_parsed_text() and "정신" not in hud.resource_label.get_parsed_text()
 		and "명중 +3" in hud.resource_label.get_parsed_text() and "사거리 1칸" in hud.resource_label.get_parsed_text(),
 		"정보 대상·조작 유닛을 구분하고 실제 능력치·공격 수치 표시")
@@ -5620,13 +5625,12 @@ func _test_overload_and_water_guidance() -> void:
 	battle.call("_update_turn_ui")
 	var portraits: Dictionary = hud.get("_portraits")
 	var robot_lines: PackedStringArray = (portraits[robot] as Button).tooltip_text.split("\n")
-	_check(robot_lines.size() == 8 and robot_lines[0] == "고철로봇-1000 · 순서 굴림 %d (민첩 d4)" % robot.get_initiative()
+	_check(robot_lines.size() == 7 and robot_lines[0] == "고철로봇-1000 · 순서 굴림 %d (민첩 d4)" % robot.get_initiative()
 		and robot_lines[1] == "큰 쪽이 먼저 움직입니다."
-		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP가 20 이하가 되면 켜집니다."
-		and robot_lines[4] == "턴마다 행동을 2번 합니다."
-		and robot_lines[5] == "턴이 시작될 때 피해를 2 받습니다."
-		and "판정 없이 화상을 1중첩 겁니다." in robot_lines[6]
-		and robot_lines[7] == "물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다.",
+		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하에서 켜짐"
+		and robot_lines[4] == "턴마다: 행동 2번, 받는 피해 2"
+		and robot_lines[5] == "턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)"
+		and robot_lines[6] == "물 칸: 화상이 걸리지 않고 풀림",
 		"로봇 초상 호버는 이니셔티브 줄 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
 	for ally: CombatUnit in [units[0], units[1]]:
 		var text: String = (portraits[ally] as Button).tooltip_text
@@ -5634,7 +5638,7 @@ func _test_overload_and_water_guidance() -> void:
 			"아군 초상 호버는 이니셔티브 줄 그대로: " + text)
 	robot.hit_points = 20
 	battle.call("_update_turn_ui")
-	_check("\n과부하 (켜짐)\nHP가 20 이하가 되면 켜집니다.\n" in (portraits[robot] as Button).tooltip_text,
+	_check("\n과부하 (켜짐)\nHP 20 이하에서 켜짐\n" in (portraits[robot] as Button).tooltip_text,
 		"켜진 뒤 로봇 초상 호버는 켜짐 표시")
 	robot.hit_points = robot.get_max_hit_points()
 	robot.overloaded = false

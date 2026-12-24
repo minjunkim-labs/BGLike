@@ -4,7 +4,7 @@ extends RefCounted
 ## 글은 바꾸지 않는다. 색을 보지 않아도 `명중`·`실패` 같은 낱말과 순서로 뜻이 남는다.
 
 const ALLY_COLOR: Color = Color("8fb8ff")
-const ENEMY_COLOR: Color = Color("ff9a92")
+const ENEMY_COLOR: Color = Color("ff8a80")
 const DIM_COLOR: Color = UiType.DIM_COLOR
 
 ## 굴림식: `· 힘 d20 4 + 0 = 4 (필요 AC 4)`처럼 줄 끝까지 이어지거나, 피해 뒤의 괄호다.

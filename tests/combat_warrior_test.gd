@@ -707,7 +707,7 @@ func _test_brawn() -> void:
 		var moved: bool = await f.actions.jump_to(barbarian, destination) if jump else await f.actions.move_to(barbarian, destination)
 		_check(moved, "기회 공격을 받는 이동 시도 처리")
 		var label: String = "점프" if jump else "걷기"
-		_check(prompts.size() == 1 and "명중하면 이동을 멈춥니다" in prompts[0],
+		_check(prompts.size() == 1 and "명중하면 이동 정지" in prompts[0],
 			"전사의 기회 공격 확인 창에 이동 정지 안내: %s %s" % [label, prompts])
 		_check(barbarian.hit_points == 11 and barbarian.cell == Vector2i(5, 4) and barbarian.movement_left == 0
 			and warrior.reaction_left == 0, "명중하면 대상은 출발 칸에 남고 이동력 0: " + label)
@@ -761,7 +761,7 @@ func _test_counter() -> void:
 	_check(f.actions.last_attack.face == CombatChecks.Face.NORMAL and not f.actions.last_attack.success,
 		"보통 빗나감에도 반격")
 	_check(prompts.size() == 1 and prompts[0][0] == "counter" and "빗나갔습니다" in prompts[0][1]
-		and "반드시 명중, 피해 민첩 d8+2)" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
+		and "반드시 명중 · 피해 민첩 d8+2" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
 	_check(barbarian.hit_points == 12 - 5 and warrior.reaction_left == 0,
 		"반격 피해 = 민첩 굴림값 3 + 피해 보정 2, 반응 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "반격" in line and "피해" in line), "반격 피해 로그: " + str(f.logs))
@@ -789,7 +789,7 @@ func _test_counter() -> void:
 	await declined.actions.attack(declined.units[2], declined.units[0])
 	_check(prompts.size() == 1 and declined.units[0].reaction_left == 1 and declined.units[2].hit_points == 12,
 		"절대실패에도 묻고, 넘기면 반응과 피해 없음")
-	_check(prompts.size() == 1 and "피해 민첩 d8-1 +2+3)" in prompts[0][1],
+	_check(prompts.size() == 1 and "피해 민첩 d8-1 +2+3" in prompts[0][1],
 		"반격 확인 창에 민첩 가감, 레벨, 피해 보정을 한 번씩 표시: " + str(prompts))
 	# 명중, 반응 없음, 기절이면 묻지 않는다.
 	for case: String in ["hit", "no_reaction", "stunned"]:

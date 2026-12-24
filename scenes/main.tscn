@@ -170,7 +170,7 @@ theme_override_constants/separation = 4
 
 [node name="RulesHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1041006273]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"HeadingLabel"
 text = "게임 규칙"
 
 [node name="Rules" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1236450547]
@@ -186,7 +186,7 @@ autowrap_mode = 3
 
 [node name="EngineHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1797700179]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"HeadingLabel"
 text = "엔진"
 
 [node name="Engine" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=664584910]
@@ -202,7 +202,7 @@ autowrap_mode = 3
 
 [node name="ArtHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1976172019]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"HeadingLabel"
 text = "그림"
 
 [node name="Art" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1171054177]
@@ -212,7 +212,7 @@ autowrap_mode = 3
 
 [node name="SoundHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=370744003]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"HeadingLabel"
 text = "효과음"
 
 [node name="Sound" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=822658742]
@@ -222,7 +222,7 @@ autowrap_mode = 3
 
 [node name="MusicHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=590763452]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"HeadingLabel"
 text = "배경음"
 
 [node name="Music" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=214631613]
@@ -235,7 +235,7 @@ autowrap_mode = 3
 
 [node name="FontHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1358572939]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"HeadingLabel"
 text = "글꼴"
 
 [node name="Font" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1784181497]
@@ -246,7 +246,7 @@ autowrap_mode = 3
 
 [node name="BugReportHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1312086499]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"HeadingLabel"
 text = "버그 제보"
 
 [node name="BugReport" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1388276930]

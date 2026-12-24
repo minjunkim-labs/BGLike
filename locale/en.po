@@ -3,6 +3,7 @@
 # res://scenes/audio/sound_variants.gd
 # res://scenes/combat/act_progress.gd
 # res://scenes/combat/action_note.gd
+# res://scenes/combat/action_note_view.gd
 # res://scenes/combat/action_rules.gd
 # res://scenes/combat/actions.gd
 # res://scenes/combat/aim_tag.gd
@@ -25,6 +26,7 @@
 # res://scenes/combat/grounds.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd
+# res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
 # res://scenes/combat/popup.gd
@@ -61,10 +63,10 @@
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
 # res://scenes/help.gd
+# res://scenes/help.tscn
 # res://scenes/help_pages.gd
 # res://scenes/help_picture.gd
 # res://scenes/help_skills.gd
-# res://scenes/help.tscn
 # res://scenes/main.tscn
 # res://scenes/party_select.gd
 # res://scenes/pause_menu.gd
@@ -76,8 +78,8 @@
 # res://scenes/title.gd
 # res://scenes/title_backdrop.gd
 # res://scenes/ui/localized_value.gd
-# res://scenes/ui/ui_frames.gd
 # res://scenes/ui/pointer_input.gd
+# res://scenes/ui/ui_frames.gd
 # res://scenes/ui/ui_sounds.gd
 # res://scenes/ui/ui_text.gd
 # res://scenes/ui/ui_type.gd
@@ -643,18 +645,16 @@ msgstr "Overload at HP %d or less"
 #: scenes/combat/action_rules.gd
 msgid ""
 "과부하 (%s)\n"
-"HP가 %d 이하가 되면 켜집니다.\n"
-"턴마다 행동을 2번 합니다.\n"
-"턴이 시작될 때 피해를 %d 받습니다.\n"
-"턴이 시작될 때 주변의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n"
-"물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다."
+"HP %d 이하에서 켜짐\n"
+"턴마다: 행동 2번, 받는 피해 %d\n"
+"턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)\n"
+"물 칸: 화상이 걸리지 않고 풀림"
 msgstr ""
 "Overload (%s)\n"
-"It turns on at %d HP or less.\n"
-"The unit takes 2 actions each turn.\n"
-"It takes %d damage at the start of its turn.\n"
-"At the start of its turn, every unit on a surrounding tile gains 1 stack of Burn with no save.\n"
-"Units on a water tile don't gain Burn, and any Burn they have goes out."
+"Turns on at %d HP or less\n"
+"Each turn: 2 actions, takes %d damage\n"
+"Turn start: 1 Burn on every unit around it (no roll)\n"
+"Water tiles: Burn is not applied and is put out"
 
 #: scenes/combat/action_rules.gd
 msgid "켜짐"
@@ -666,6 +666,7 @@ msgstr "Off"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/actions.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/help_pages.gd
@@ -1163,12 +1164,14 @@ msgstr "Utility Arm: %s"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
 msgid "성공"
 msgstr "Success"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
 #: scenes/help_pages.gd
 msgid "실패"
@@ -1188,12 +1191,16 @@ msgid "밀치기 %s"
 msgstr "Shove: %s"
 
 #: scenes/combat/actions.gd
-msgid "%s 곁에서 움직입니다. 기회 공격하시겠습니까? (명중률 %.1f%%)"
-msgstr "%s is moving beside you. Make an opportunity attack? (Hit chance %.1f%%)"
+msgid ""
+"%s 곁에서 움직입니다.\n"
+"명중률 %.1f%%"
+msgstr ""
+"%s is moving beside you.\n"
+"Hit chance %.1f%%"
 
 #: scenes/combat/actions.gd
-msgid "명중하면 이동을 멈춥니다."
-msgstr "On a hit, the target stops moving."
+msgid "명중하면 이동 정지"
+msgstr "a hit stops it"
 
 #: scenes/combat/actions.gd
 msgid "%s의 기회 공격"
@@ -1208,8 +1215,12 @@ msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr "%s Brute Strength: %s stopped"
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 빗나갔습니다. 반격하시겠습니까? (반드시 명중, 피해 %s)"
-msgstr "%s missed. Counter? (Always hits, damage %s)"
+msgid ""
+"%s의 공격이 빗나갔습니다.\n"
+"반드시 명중 · 피해 %s"
+msgstr ""
+"%s missed.\n"
+"Always hits · damage %s"
 
 #: scenes/combat/actions.gd
 msgid "사용"
@@ -1221,8 +1232,8 @@ msgid "넘기기"
 msgstr "Skip"
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 사용)"
-msgstr "%s hit. Dodge? (Costs 1 movement)"
+msgid "%s의 공격이 명중했습니다. 피하시겠습니까?"
+msgstr "%s hit. Dodge?"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
@@ -1242,6 +1253,7 @@ msgid "%s 반사신경: 옆 칸으로 회피"
 msgstr "%s Quick Reflexes: dodged to the next tile"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
 msgid "빗나감"
@@ -3234,8 +3246,8 @@ msgid "전투 로그 펼치기"
 msgstr "Expand Battle Log"
 
 #: scenes/combat/turn_hud.gd
-msgid "이동할 칸을 클릭하거나 Esc로 넘깁니다."
-msgstr "Click a tile to move to, or press Esc to skip."
+msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
+msgstr "Click a tile to move there (1 movement), or press Esc to skip."
 
 #: scenes/combat/turn_hud.gd
 msgid "전투 준비 · 지형과 적을 확인하고 전투를 시작합니다."
@@ -3260,6 +3272,14 @@ msgstr "Get up · %d movement"
 #: scenes/combat/turn_hud.gd
 msgid "맵의 주황 선은 이동한 뒤에 닿는 거리입니다."
 msgstr "The orange line on the map shows what you can reach after moving."
+
+#: scenes/combat/turn_hud.gd
+msgid "반격하시겠습니까?"
+msgstr "Counterattack?"
+
+#: scenes/combat/turn_hud.gd
+msgid "기회 공격하시겠습니까?"
+msgstr "Make an opportunity attack?"
 
 #: scenes/combat/turn_hud.gd
 msgid "%d막 · %d스테이지"
@@ -3362,10 +3382,6 @@ msgstr "Hit %+d"
 #: scenes/combat/turn_hud.gd
 msgid "사거리 %d칸"
 msgstr "Range %d"
-
-#: scenes/combat/turn_hud.gd
-msgid "이동 %d/%d"
-msgstr "Move %d/%d"
 
 #: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"
@@ -3673,6 +3689,18 @@ msgstr "Shows again from your next stage 1-1"
 #: scenes/help.tscn
 msgid "튜토리얼 다시 보기"
 msgstr "Replay Tutorial"
+
+#: scenes/help.tscn
+#: scenes/main.tscn
+#: scenes/pause_menu.tscn
+msgid "도움말"
+msgstr "Help"
+
+#: scenes/help.tscn
+#: scenes/main.tscn
+#: scenes/settings.tscn
+msgid "뒤로"
+msgstr "Back"
 
 #: scenes/help_pages.gd
 msgid "이동·점프: 우클릭"
@@ -4013,18 +4041,6 @@ msgstr "Total"
 #: scenes/help_skills.gd
 msgid "모두 (수치는 전사 기준)"
 msgstr "Everyone (Warrior's numbers)"
-
-#: scenes/help.tscn
-#: scenes/main.tscn
-#: scenes/pause_menu.tscn
-msgid "도움말"
-msgstr "Help"
-
-#: scenes/help.tscn
-#: scenes/main.tscn
-#: scenes/settings.tscn
-msgid "뒤로"
-msgstr "Back"
 
 #: scenes/main.tscn
 #: scenes/title.gd

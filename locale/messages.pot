@@ -3,6 +3,7 @@
 # res://scenes/audio/sound_variants.gd
 # res://scenes/combat/act_progress.gd
 # res://scenes/combat/action_note.gd
+# res://scenes/combat/action_note_view.gd
 # res://scenes/combat/action_rules.gd
 # res://scenes/combat/actions.gd
 # res://scenes/combat/aim_tag.gd
@@ -25,6 +26,7 @@
 # res://scenes/combat/grounds.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd
+# res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
 # res://scenes/combat/popup.gd
@@ -61,10 +63,10 @@
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
 # res://scenes/help.gd
+# res://scenes/help.tscn
 # res://scenes/help_pages.gd
 # res://scenes/help_picture.gd
 # res://scenes/help_skills.gd
-# res://scenes/help.tscn
 # res://scenes/main.tscn
 # res://scenes/party_select.gd
 # res://scenes/pause_menu.gd
@@ -76,8 +78,8 @@
 # res://scenes/title.gd
 # res://scenes/title_backdrop.gd
 # res://scenes/ui/localized_value.gd
-# res://scenes/ui/ui_frames.gd
 # res://scenes/ui/pointer_input.gd
+# res://scenes/ui/ui_frames.gd
 # res://scenes/ui/ui_sounds.gd
 # res://scenes/ui/ui_text.gd
 # res://scenes/ui/ui_type.gd
@@ -540,11 +542,10 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "과부하 (%s)\n"
-"HP가 %d 이하가 되면 켜집니다.\n"
-"턴마다 행동을 2번 합니다.\n"
-"턴이 시작될 때 피해를 %d 받습니다.\n"
-"턴이 시작될 때 주변의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n"
-"물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다."
+"HP %d 이하에서 켜짐\n"
+"턴마다: 행동 2번, 받는 피해 %d\n"
+"턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)\n"
+"물 칸: 화상이 걸리지 않고 풀림"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -557,6 +558,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/actions.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/help_pages.gd
@@ -1049,12 +1051,14 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
 msgid "성공"
 msgstr ""
 
 #: scenes/combat/actions.gd
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
 #: scenes/help_pages.gd
 msgid "실패"
@@ -1074,11 +1078,13 @@ msgid "밀치기 %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 곁에서 움직입니다. 기회 공격하시겠습니까? (명중률 %.1f%%)"
+msgid ""
+"%s 곁에서 움직입니다.\n"
+"명중률 %.1f%%"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "명중하면 이동을 멈춥니다."
+msgid "명중하면 이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1094,7 +1100,9 @@ msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 빗나갔습니다. 반격하시겠습니까? (반드시 명중, 피해 %s)"
+msgid ""
+"%s의 공격이 빗나갔습니다.\n"
+"반드시 명중 · 피해 %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1107,7 +1115,7 @@ msgid "넘기기"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 사용)"
+msgid "%s의 공격이 명중했습니다. 피하시겠습니까?"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1128,6 +1136,7 @@ msgid "%s 반사신경: 옆 칸으로 회피"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
 msgid "빗나감"
@@ -3054,7 +3063,7 @@ msgid "전투 로그 펼치기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "이동할 칸을 클릭하거나 Esc로 넘깁니다."
+msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3077,6 +3086,14 @@ msgstr ""
 
 #: scenes/combat/turn_hud.gd
 msgid "맵의 주황 선은 이동한 뒤에 닿는 거리입니다."
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "반격하시겠습니까?"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "기회 공격하시겠습니까?"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3173,10 +3190,6 @@ msgstr ""
 
 #: scenes/combat/turn_hud.gd
 msgid "사거리 %d칸"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "이동 %d/%d"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3452,6 +3465,18 @@ msgstr ""
 #: scenes/help.gd
 #: scenes/help.tscn
 msgid "튜토리얼 다시 보기"
+msgstr ""
+
+#: scenes/help.tscn
+#: scenes/main.tscn
+#: scenes/pause_menu.tscn
+msgid "도움말"
+msgstr ""
+
+#: scenes/help.tscn
+#: scenes/main.tscn
+#: scenes/settings.tscn
+msgid "뒤로"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -3792,18 +3817,6 @@ msgstr ""
 
 #: scenes/help_skills.gd
 msgid "모두 (수치는 전사 기준)"
-msgstr ""
-
-#: scenes/help.tscn
-#: scenes/main.tscn
-#: scenes/pause_menu.tscn
-msgid "도움말"
-msgstr ""
-
-#: scenes/help.tscn
-#: scenes/main.tscn
-#: scenes/settings.tscn
-msgid "뒤로"
 msgstr ""
 
 #: scenes/main.tscn

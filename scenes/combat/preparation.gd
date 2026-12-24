@@ -509,7 +509,7 @@ func _render_detail() -> void:
 	var title_row: HBoxContainer = HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 8)
 	info.add_child(title_row)
-	_label(title_row, texts[0])
+	_item_title(title_row, texts[0])
 	if texts.size() > 1:
 		_label(info, texts[1])
 	var discard: Button
@@ -628,11 +628,9 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 			var prev_die: int = int(current_stats.get(stat, 0))
 			var next_die: int = int(next_stats.get(stat, 0))
 			stats_changed = stats_changed or next_die != prev_die
-			var sign_suffix: String = " (+)" if next_die > prev_die else " (-)" if next_die < prev_die else ""
-			var entry: String = "%s %s→%s%s" % [label_text,
+			var entry: String = "%s %s→%s" % [label_text,
 				"d%d" % prev_die if prev_die > 0 else "0",
-				"d%d" % next_die if next_die > 0 else "0",
-				sign_suffix]
+				"d%d" % next_die if next_die > 0 else "0"]
 			var tone: Color = POSITIVE_COLOR if next_die > prev_die else DOWN_COLOR if next_die < prev_die else DIM_COLOR
 			parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
 		else:
@@ -640,9 +638,7 @@ func _comparison_badge(unit: CombatUnit, current: Dictionary, next: Dictionary, 
 			var next_val: int = int(next_stats.get(stat, 0))
 			var delta: int = next_val - prev_val
 			stats_changed = stats_changed or delta != 0
-			var delta_suffix: String = " (%+d)" % delta if delta != 0 else ""
-			var change: String = tr("애기살 최대 %d발→%d발") % [prev_val, next_val] if is_cap else "%s %+d→%+d" % [label_text, prev_val, next_val]
-			var entry: String = change + delta_suffix
+			var entry: String = tr("애기살 최대 %d발→%d발") % [prev_val, next_val] if is_cap else "%s %+d→%+d" % [label_text, prev_val, next_val]
 			var tone: Color = POSITIVE_COLOR if delta > 0 else DOWN_COLOR if delta < 0 else DIM_COLOR
 			parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
 	var badge: RichTextLabel = RichTextLabel.new()
@@ -882,6 +878,15 @@ func _themed_panel_style(variation: String, padding: int) -> StyleBoxTexture:
 
 
 ## wrap이 거짓이면 한 줄 글자다. 고정 배치 카드 안에서는 줄바꿈 폭이 없어 한 줄로 쓴다.
+## 아이템 이름은 굵은 금색, 뒤따르는 수치는 본문으로 나눠 적는다.
+func _item_title(parent: Node, text: String) -> void:
+	var parts: PackedStringArray = text.split(" · ", true, 1)
+	var item_name: Label = _label(parent, parts[0], UiType.HEADING_BAR_COLOR, parts.size() == 1)
+	item_name.theme_type_variation = &"ValueLabel"
+	if parts.size() > 1:
+		_label(parent, parts[1])
+
+
 func _label(parent: Node, text: String, font_color: Color = TEXT_COLOR, wrap: bool = true) -> Label:
 	var label: Label = Label.new()
 	label.text = text

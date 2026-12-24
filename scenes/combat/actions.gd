@@ -2137,10 +2137,10 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 ## 괴력의 사내: 전사의 기회 공격이 명중하면 actor의 이동력을 즉시 0으로 만든다. 묶음 확정의 자원 회복으로 돌아온다.
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
-	var prompt: String = tr("%s 곁에서 움직입니다. 기회 공격하시겠습니까? (명중률 %.1f%%)") % [
+	var prompt: String = tr("%s 곁에서 움직입니다.\n명중률 %.1f%%") % [
 		CombatUnit.with_subject_particle(actor.get_display_name()), grid.attack_preview(reactor, actor).chance * 100.0]
 	if brawn:
-		prompt += "\n" + tr("명중하면 이동을 멈춥니다.")
+		prompt += " · " + tr("명중하면 이동 정지")
 	# 근접 아군이 둘 이상(소환수가 있을 때)이면 창이 차례로 뜨므로 누구의 기회 공격인지 앞에 적는다(#1025).
 	if reactor.is_ally and living_stone_fairy(reactor) != null:
 		prompt = tr("%s의 기회 공격") % reactor.get_display_name() + "\n" + prompt
@@ -2161,7 +2161,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_surrounding(reactor.cell, attacker.cell)):
 		return
-	var prompt: String = tr("%s의 공격이 빗나갔습니다. 반격하시겠습니까? (반드시 명중, 피해 %s)") % [
+	var prompt: String = tr("%s의 공격이 빗나갔습니다.\n반드시 명중 · 피해 %s") % [
 		attacker.get_display_name(), CombatActionRules.counter_damage_text(reactor)]
 	if not await _ask_reaction(reactor, "counter", prompt):
 		return
@@ -2206,7 +2206,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	var cells: Array[Vector2i] = reflex_cells(target)
 	if cells.is_empty() or target.is_ally == attacker.is_ally:
 		return false
-	var prompt: String = tr("%s의 공격이 명중했습니다. 피하시겠습니까? (이동력 1 사용)") % attacker.get_display_name()
+	var prompt: String = tr("%s의 공격이 명중했습니다. 피하시겠습니까?") % attacker.get_display_name()
 	if not await _ask_reaction(target, "reflex", prompt, cells):
 		return false
 	var cell: Vector2i = _reflex_cell

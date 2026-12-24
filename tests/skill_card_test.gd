@@ -290,6 +290,12 @@ func _test_party_select() -> void:
 			_check(words in tooltip.shown_text(), "캐릭터 선택 %s에 '%s'가 있음: %s" % [skill, words, tooltip.shown_text()])
 		icon.mouse_exited.emit()
 	HoverTooltip.expanded = false
+	# 스킬 그림은 빠짐없이 두 줄로 보인다.
+	for card: Button in party.cards:
+		var row: HFlowContainer = card.find_child("Skills", true, false)
+		var actions: Array = CombatUnitDefinitions.ALLY_DEFINITIONS[card.get_meta("kind") as CombatUnit.Kind].get("class_actions", [])
+		_check(row.get_child_count() == actions.size() and actions.size() > 5 and row.get_child_count() <= 10,
+			"캐릭터 선택은 직업의 스킬 그림을 모두 보임: %d/%d" % [row.get_child_count(), actions.size()])
 	party.free()
 
 

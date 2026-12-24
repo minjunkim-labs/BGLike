@@ -219,6 +219,7 @@ const LOG_SHADOW_COLOR: Color = Color(Color("090b0e"), 0.85)
 ## 기록 뒤의 어두운 판과 안쪽 여백. 밝은 지형이나 유닛 위에서도 글자가 4.5:1을 넘는다.
 const LOG_FACE_COLOR: Color = Color("0d0f14e0")
 const LOG_WIDTH: float = 226.0
+const REACTION_DIALOG_SIZE: Vector2i = Vector2i(280, 90)
 const LOG_PADDING: Vector2 = Vector2(4.0, 2.0)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 202.0
@@ -537,7 +538,6 @@ func _ready() -> void:
 	add_child(reaction_dialog)
 	reaction_dialog.theme = UI_THEME
 	reaction_dialog.add_child(SpaceBlocker.new())
-	reaction_dialog.title = tr("반응")
 	reaction_dialog.dialog_autowrap = true
 	reaction_dialog.dialog_hide_on_ok = false
 	UiText.prepare_dialog(reaction_dialog)
@@ -897,7 +897,7 @@ func _build_reflex_banner() -> void:
 	text_box.add_child(_reflex_prompt_label)
 	var hint: Label = Label.new()
 	hint.name = "Hint"
-	hint.text = tr("이동할 칸을 클릭하거나 Esc로 넘깁니다.")
+	hint.text = tr("이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다.")
 	hint.add_theme_color_override("font_color", Color("9aa3b2"))
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_box.add_child(hint)
@@ -1306,12 +1306,13 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -
 		menu_button.disabled = true
 		return
 	reflex_banner.visible = false
+	reaction_dialog.title = tr("반격하시겠습니까?") if kind == "counter" else tr("기회 공격하시겠습니까?")
 	reaction_dialog.dialog_text = prompt
 	reaction_dialog.get_ok_button().text = tr("반격") if kind == "counter" else tr("공격")
 	reaction_dialog.get_ok_button().visible = true
 	reaction_dialog.get_cancel_button().text = tr("넘기기")
 	reaction_dialog.exclusive = true
-	reaction_dialog.popup_centered(Vector2i(360, 110))
+	reaction_dialog.popup_centered(REACTION_DIALOG_SIZE)
 
 
 func hide_reaction() -> void:
@@ -1643,6 +1644,8 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 
 func show_unit(unit: CombatUnit) -> void:
 	unit_label.text = unit.get_display_name()
+	# 지금 움직이는 유닛을 볼 때는 이름이 위에 있으므로 되풀이하지 않는다.
+	actor_label.visible = _turns != null and _turns.current_unit != unit
 	unit_portrait.texture = CombatUnit.portrait_texture(unit.get_art_id(), not unit.is_ally)
 	health_bar.max_value = unit.get_max_hit_points()
 	health_bar.value = unit.hit_points
@@ -1669,13 +1672,11 @@ func show_unit(unit: CombatUnit) -> void:
 		slot.tooltip_text = "%s · %s\n%s" % [CombatUnit.ability_name(ability), die, tr("1부터 %d까지 나오는 주사위입니다.") % unit.get_ability_sides(ability)]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
 	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
-	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
+	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
 		CombatUnit.stat_icon_path("attack"),
 		CombatActionRules.colorize(tr("명중 %+d") % unit.get_attack_bonus()),
 		CombatUnit.stat_icon_path("range"),
 		tr("사거리 %d칸") % unit.get_attack_range(),
-		CombatUnit.stat_icon_path("movement"),
-		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
 	]
 	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
 	_fit_details()

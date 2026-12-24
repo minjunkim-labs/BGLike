@@ -129,7 +129,7 @@ static func overload_status(unit: CombatUnit) -> String:
 static func overload_text(unit: CombatUnit) -> String:
 	if not unit.is_boss():
 		return ""
-	return TranslationServer.tr("과부하 (%s)\nHP가 %d 이하가 되면 켜집니다.\n턴마다 행동을 2번 합니다.\n턴이 시작될 때 피해를 %d 받습니다.\n턴이 시작될 때 주변의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다.") % [
+	return TranslationServer.tr("과부하 (%s)\nHP %d 이하에서 켜짐\n턴마다: 행동 2번, 받는 피해 %d\n턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림") % [
 		TranslationServer.tr("켜짐") if unit.overloaded else TranslationServer.tr("꺼짐"),
 		unit.overload_threshold(), OVERLOAD_SELF_DAMAGE]
 
