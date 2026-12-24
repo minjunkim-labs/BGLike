@@ -567,8 +567,21 @@ func _check_debug_entry() -> void:
 	_check(title.menu.visible and picker.has_focus() and picker.selected == 0
 		and FileAccess.get_file_as_bytes(GameSave.path) == before, "테스트 진입을 취소하면 메뉴로 돌아가고 저장은 그대로")
 	# 새 게임도 시작하기 전에는 저장을 지우지 않는다.
+	var shade: ColorRect = title.get_node("OverwriteShade") as ColorRect
+	_check(not shade.visible, "확인 창을 열기 전에는 막이 없음")
 	title.new_game_button.pressed.emit()
+	# 한 문장이 한 줄이라 글과 버튼 사이에 빈 줄이 남지 않는다.
+	_check(title.overwrite.get_label().get_line_count() == 2, "새 게임 확인 글은 두 줄: %d" % title.overwrite.get_label().get_line_count())
+	var first_size: Vector2i = title.overwrite.size
+	_check(title.overwrite.visible and shade.visible and shade.get_global_rect() == root.get_visible_rect()
+		and title.overwrite.get_ok_button().get_theme_stylebox("normal") == UiFrames.box("button_danger", 6, 2),
+		"새 게임 확인 창 뒤는 화면 전체가 어둡고, 저장을 지우는 버튼은 위험 색")
+	title.overwrite.get_cancel_button().pressed.emit()
+	_check(not title.overwrite.visible and not shade.visible, "취소하면 막도 사라짐")
+	title.new_game_button.pressed.emit()
+	_check(title.overwrite.size == first_size and shade.visible, "다시 열어도 창 크기가 같음: %s %s" % [first_size, title.overwrite.size])
 	title.overwrite.get_ok_button().pressed.emit()
+	_check(not shade.visible, "확인해도 막이 사라짐")
 	title.party_select.cancel()
 	_check(title.new_game_button.has_focus() and FileAccess.get_file_as_bytes(GameSave.path) == before,
 		"새 게임의 캐릭터 선택을 취소하면 새 게임 버튼으로 돌아가고 저장은 그대로")

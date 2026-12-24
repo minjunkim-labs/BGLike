@@ -834,6 +834,11 @@ func _test_status_clock() -> void:
 	var ink: Image = CombatUnit.STATUS_DIGITS.get_texture_image(0, Vector2i(CombatUnit.STATUS_DIGITS_SIZE, 0), 0)
 	_check(Array("0123456789+".split("")).all(func(letter: String) -> bool: return CombatUnit.STATUS_DIGITS.has_char(letter.unicode_at(0)))
 		and ink.get_size() == Vector2i(72, 8), "상태 숫자와 +는 도트 숫자 그림에 모두 있음: %s" % ink.get_size())
+	var bar_top: float = warrior.floor_offset_y + warrior.get_status_label_y() + 4.0
+	var cell: Vector2 = TextServerManager.get_primary_interface().font_get_glyph_offset(CombatUnit.STATUS_DIGITS.get_rids()[0], Vector2i(8, 0), 0x33)
+	var drop: float = cell.y + ink.get_height()
+	_check(drop == CombatUnit.STATUS_DIGITS_DROP and CombatUnit.status_digits_y(layout[2]["rect"]) + drop <= bar_top,
+		"상태 숫자는 HP 바를 가리지 않음: 숫자 아랫변 %s, 바 윗변 %s" % [CombatUnit.status_digits_y(layout[2]["rect"]) + drop, bar_top])
 	var hidden_slot: Dictionary = warrior.status_slot_at((layout[3]["rect"] as Rect2).get_center())
 	var stun_slot: Dictionary = warrior.status_slot_at((layout[0]["rect"] as Rect2).get_center())
 	_check(hidden_slot.get("text") == "+1" and (hidden_slot["entries"][0]["tooltip"] as String).begins_with("은신")

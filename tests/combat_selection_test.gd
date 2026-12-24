@@ -169,6 +169,14 @@ func _test_target_unit_and_shove_preview() -> void:
 			"밀치기 낙사 안내는 아군이면 경고, 적이면 알림")
 	_check("낙사" in f.selection._steel_charge_note(warrior, f.actions, enemy).facts, "강철 돌진도 적의 낙사는 알림")
 	f.actions.grid.pits = []
+	f.actions.grid.heights = {warrior.cell: 2, enemy.cell: 3}
+	for friendly: bool in [true, false]:
+		enemy.is_ally = friendly
+		var fall_line: String = "낙하 피해 %d" % f.actions.fall_damage(enemy, fall_cell)
+		var landing: CombatActionNote = f.selection._shove_note(warrior, f.actions, enemy)
+		_check((fall_line in landing.warnings) == friendly and (fall_line in landing.facts) != friendly,
+			"밀치기 낙하 피해 안내는 아군이면 경고, 적이면 알림: %s %s" % [landing.warnings, landing.facts])
+	f.actions.grid.heights = {}
 
 
 func _test_aim_and_facing_commands() -> void:
@@ -222,8 +230,13 @@ func _test_whistle_hover_and_lock() -> void:
 	f.turns.select_unit(archer)
 	f.selection.choose_action(archer, f.actions, "whistle")
 	var idle: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
-	_check(idle.action_range_cells.is_empty() and idle.aim_line == Vector2i(-1, -1) and "방향만 정함" in idle.target_note,
-		"겨누기 전에는 띠와 선 없이 방향만 정한다는 안내를 보인다: " + idle.target_note)
+	var nearest: CombatUnit = null
+	for unit: CombatUnit in f.units:
+		if not unit.is_ally and (nearest == null or archer.cell.distance_squared_to(unit.cell) < archer.cell.distance_squared_to(nearest.cell)):
+			nearest = unit
+	_check(idle.aim_line == nearest.cell and idle.action_range_cells == f.actions.grid.band_cells(archer.cell, nearest.cell)
+		and f.selection.preview_cell == Vector2i(-1, -1) and "방향만 정함" in idle.target_note,
+		"겨누기 전에는 가장 가까운 적 쪽의 띠를 보기로 보이고, 방향은 아직 고르지 않은 채다: " + idle.target_note)
 	# 궁수 (3, 6)에서 (9, 6)으로 겨누면 동쪽 세 줄이라 y 5~7, x 4~9의 18칸이다. (7, 6)의 적만 걸리고 (4, 4)의 적은 벗어난다.
 	var east: Vector2i = Vector2i(9, 6)
 	var east_band: Array[Vector2i] = []

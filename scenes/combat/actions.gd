@@ -1713,7 +1713,7 @@ func spawn_spiderling(actor: CombatUnit) -> bool:
 	# 새끼는 쓰러진 자리와 엄마 사이에 들어오므로 그 자리 바로 뒤가 된다.
 	status_clock.reassign_anchor(actor, child)
 	CombatActionRules.pay(actor, "spawn")
-	logged.emit(tr("%s 새끼 낳기: %s") % [actor.get_display_name(), child.cell])
+	logged.emit(tr("%s: %s 1마리를 낳음") % [actor.get_display_name(), child.get_display_name()])
 	_finish()
 	return true
 

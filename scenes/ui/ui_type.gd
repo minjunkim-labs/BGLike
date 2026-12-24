@@ -36,6 +36,7 @@ const GLYPHS: Dictionary[String, Array] = {
 		"#####oo#####", "....#oo#....", "....#oo#....", "....#oo#....", "....####...."],
 	"warning": ["......#......", ".....#L#.....", ".....#L#.....", "....#LLL#....", "....#L#L#....", "...#LL#LL#...", "...#LL#LL#...",
 		"..#LLL#LLL#..", "..#LLLLLLL#..", ".#LLLL#LLLL#.", ".#LLLLLLLLL#.", "#############"],
+	"sword": ["......LLL", ".....LooL", "....LooL.", "LL.LooL..", "LoLooL...", ".LooL....", ".LoLoL...", "LoLLLoL..", "LLL.LLL.."],
 	"up": [".........", "....o....", "...ooo...", "..ooooo..", ".ooooooo.", "ooooooooo"],
 	"down": [".........", ".........", "ooooooooo", ".ooooooo.", "..ooooo..", "...ooo...", "....o...."],
 	"then": ["o...", "oo..", "ooo.", "oooo", "ooo.", "oo..", "o..."],

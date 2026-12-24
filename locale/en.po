@@ -1090,8 +1090,8 @@ msgstr[0] "%s Whirlwind Spin: %d target · DC %d"
 msgstr[1] "%s Whirlwind Spin: %d targets · DC %d"
 
 #: scenes/combat/actions.gd
-msgid "%s 새끼 낳기: %s"
-msgstr "%s Spawn: %s"
+msgid "%s: %s 1마리를 낳음"
+msgstr "%s hatches 1 %s"
 
 #: scenes/combat/actions.gd
 msgid "%s 은신: 다음 턴 시작까지 적이 지정할 수 없음"
@@ -1757,6 +1757,10 @@ msgid "빈 물약 칸"
 msgstr "Empty Potion Slot"
 
 #: scenes/combat/preparation.gd
+msgid "전투 보상이 공용 가방에 모입니다."
+msgstr "Battle rewards collect in the shared bag."
+
+#: scenes/combat/preparation.gd
 msgid "아이템을 끌어다 놓거나, 눌러서 고릅니다."
 msgstr "Drag an item, or select one."
 
@@ -2295,6 +2299,7 @@ msgid "자세히"
 msgstr "More"
 
 #: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
 msgid "패시브"
 msgstr "Passive"
 
@@ -3252,10 +3257,6 @@ msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
 msgstr "Click a tile to move there (1 movement), or press Esc to skip."
 
 #: scenes/combat/turn_hud.gd
-msgid "전투 준비 · 지형과 적을 확인하고 전투를 시작합니다."
-msgstr "Prepare · Check the terrain and enemies, then start the battle."
-
-#: scenes/combat/turn_hud.gd
 msgid "●"
 msgstr "●"
 
@@ -3366,8 +3367,8 @@ msgid "상태:"
 msgstr "Status:"
 
 #: scenes/combat/turn_hud.gd
-msgid "HP %d / %d"
-msgstr "HP %d / %d"
+msgid "HP %d/%d"
+msgstr "HP %d/%d"
 
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
@@ -3396,10 +3397,6 @@ msgstr "Out of range"
 #: scenes/combat/turn_hud.gd
 msgid "명중률 %.1f%% · %s"
 msgstr "Hit chance %.1f%% · %s"
-
-#: scenes/combat/turn_hud.gd
-msgid "◆"
-msgstr "◆"
 
 #: scenes/combat/turn_hud.gd
 msgid "⌛"
@@ -4230,16 +4227,16 @@ msgid "화면 맞춤"
 msgstr "Screen Fit"
 
 #: scenes/settings.tscn
-msgid "꽉 채우기"
-msgstr "Fill Screen"
+msgid "검은 여백 없애기"
+msgstr "Remove Black Bars"
 
 #: scenes/settings.tscn
 msgid "화면 흔들림"
 msgstr "Screen Shake"
 
 #: scenes/settings.tscn
-msgid "강한 타격"
-msgstr "Heavy Hits"
+msgid "세게 맞을 때 흔들기"
+msgstr "Shake on Heavy Hits"
 
 #: scenes/settings.tscn
 msgid "언어 (Language)"

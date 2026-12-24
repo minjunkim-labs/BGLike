@@ -1113,7 +1113,7 @@ func _test_scene_input() -> void:
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
 	_check("75.0%" in hud.preview_label.text and "AC 6" in hud.vitals_label.text
-		and "HP 14 / 14" in hud.vitals_label.text, "사거리 안 대상의 명중률과 능력치 표시")
+		and "HP 14/14" in hud.vitals_label.text, "사거리 안 대상의 명중률과 능력치 표시")
 	units[3].is_stunned = true
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
