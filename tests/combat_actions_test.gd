@@ -2648,7 +2648,7 @@ func _test_pull_contest_and_cooldown() -> void:
 	_check(f.actions.pull(boss, target) and target.cell == Vector2i(7, 4) and target.hit_points == 12,
 		"전사는 힘 d20으로 내성굴림하고 DC와 같으면 성공해 위치·HP 유지")
 	_check(f.logs.has("고철로봇-2000 만능팔: 아군 전사 · DC 10")
-		and f.logs.has("아군 전사 힘 내성굴림: 성공 · 힘 d20 10 + 0 = 10 (필요 DC 10)") and f.logs.has("만능팔 실패"),
+		and f.logs.has("아군 전사 힘 내성굴림: 성공 · 힘 d20 10 + 0 = 10 (필요 DC 10)") and f.logs.has("만능팔: 실패"),
 		"만능팔 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(boss.action_left == 1 and not f.actions.can_use(boss, "pull")
 		and not f.actions.pull(boss, target), "실패해도 과부하 두 번째 행동으로 만능팔 재사용 불가")
@@ -2736,8 +2736,8 @@ func _test_scrap_robot_overload_text() -> void:
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	boss.hit_points = boss.get_max_hit_points()
 	_check(CombatActionRules.overload_status(boss) == "과부하 대기(HP 20 이하)", "켜지기 전 상태 줄에 과부하 조건")
-	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하에서 켜짐\n턴마다: 행동 2번, 받는 피해 2\n"
-		+ "턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
+	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하에서 켜짐\n턴마다: 행동 2번\n"
+		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
 	boss.hit_points = 20
 	_check(CombatActionRules.overload_status(boss) == "과부하", "켜진 뒤 상태 줄은 과부하")
 	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하에서 켜짐\n"),
@@ -3970,7 +3970,7 @@ func _test_shove() -> void:
 	_check(f.actions.shove(actor, target), "밀치기 실행")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0, "대상이 내성에 실패하면 1칸 이동과 자원 소비")
 	_check(f.logs.has("아군 궁수 밀치기: 풋내기 야만인 · DC 4")
-		and f.logs.has("풋내기 야만인 힘 내성굴림: 실패 · 힘 d10 3 + 0 = 3 (필요 DC 4)") and f.logs.has("밀치기 성공"),
+		and f.logs.has("풋내기 야만인 힘 내성굴림: 실패 · 힘 d10 3 + 0 = 3 (필요 DC 4)") and f.logs.has("밀치기: 성공"),
 		"밀치기 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(target.reaction_left == 1, "강제 이동은 기회 공격 없음")
 	actor.bonus_action_left = 1
@@ -6209,7 +6209,7 @@ func _test_pit_scene_victory() -> void:
 	var reward_dice: CombatDice = CombatDice.new()
 	reward_dice.seed = 321
 	var use_reward_dice: Callable = func(message: String) -> void:
-		if message == "밀치기 성공":
+		if message == "밀치기: 성공":
 			actions.dice = reward_dice
 	actions.logged.connect(use_reward_dice)
 	hud.action_selected.emit("shove")

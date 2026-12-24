@@ -6,7 +6,9 @@ const FramePixels = preload("res://tests/frame_pixels.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 ## Xbox 접근성 지침 101(PC): 1080p에서 글자 몸통이 18px 이상. 창이 작아져도 모니터의 픽셀은 그대로라 가장 작은 창에서도 이 값을 쓴다.
 const MIN_BODY: float = 18.0
-## Galmuri11의 한글 몸통 높이. 12px 격자에 11px로 그려져 있다.
+## 글꼴마다 획이 고른 크기와, 그 크기에서 한글 몸통의 높이. 이 크기의 배수로만 쓴다.
+const FONT_BODIES: Dictionary[String, Array] = {"galmuri9.ttf": [10, 9.0], "galmuri11.ttf": [12, 11.0],
+	"galmuri11-bold.ttf": [12, 11.0], "galmuri14.ttf": [15, 14.0]}
 const BODY_PER_SIZE: float = 11.0 / 12.0
 ## 가장 작은 창 1280×720은 논리 화면 640×360의 2배다 (docs/adr/0002-resolution.md).
 const SMALLEST_SCALE: float = 2.0
@@ -253,8 +255,15 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 			var font: String = control.get_theme_font(kind + "font").resource_path.get_file().to_lower()
 			_check(font in design["font"], "%s: 글꼴 %s가 DESIGN.md에 있음" % [where, font])
 		if not _is_symbol(text):
-			var body: float = font_size * BODY_PER_SIZE * SMALLEST_SCALE
+			var main_font: Font = control.get_theme_font("normal_font" if control is RichTextLabel else "font")
+			var grid: Array = FONT_BODIES.get(main_font.resource_path.get_file().to_lower(), [1, 0.0])
+			_check(font_size % (grid[0] as int) == 0, "%s: 글꼴의 획이 고른 크기 %d의 배수: %d" % [where, grid[0], font_size])
+			_check(_missing_letters(main_font, text).is_empty(), "%s: 글꼴에 없는 글자 '%s'" % [where, _missing_letters(main_font, text)])
+			var body: float = font_size / float(grid[0]) * (grid[1] as float) * SMALLEST_SCALE
 			_check(body >= MIN_BODY, "%s: 1280×720 창에서 글자 몸통 %.0fpx < %.0fpx" % [where, body, MIN_BODY])
+		# 굵은 글꼴이 없는 Galmuri14는 같은 색 그림자를 겹쳐 굵게 보인다. 색이 어긋나면 글자가 두 겹으로 보인다.
+		if control is Label and control.theme_type_variation == &"HeadingLabel":
+			_check(control.get_theme_color("font_shadow_color") == control.get_theme_color("font_color"), where + ": 겹친 그림자의 색이 글자색과 같음")
 		var relaxed: bool = unavailable or font_size >= LARGE_FONT_SIZE or _is_unavailable(control)
 		var needed: float = RELAXED_RATIO if relaxed else TEXT_RATIO
 		if relaxed:
@@ -297,6 +306,18 @@ func _font_size(control: Control) -> int:
 	if control is RichTextLabel:
 		return mini(control.get_theme_font_size("normal_font_size"), control.get_theme_font_size("bold_font_size"))
 	return control.get_theme_font_size("font_size")
+
+
+## 15와 10의 글꼴에 없어 운영체제 글꼴로 나올 글자. 12의 Galmuri11은 ⌛처럼 대신 나오는 글자를 이미 쓴다.
+func _missing_letters(font: Font, text: String) -> String:
+	var missing: String = ""
+	if font.resource_path.get_file() in ["Galmuri14.ttf", "Galmuri9.ttf"]:
+		for letter: String in text:
+			var code: int = letter.unicode_at(0)
+			# 줄바꿈과 낱말을 잇는 폭 0 글자는 보이지 않는다.
+			if code > 32 and code not in [0x200B, 0x200D, 0x2060] and not font.has_char(code):
+				missing += letter
+	return missing
 
 
 func _is_symbol(text: String) -> bool:

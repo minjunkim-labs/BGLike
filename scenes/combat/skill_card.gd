@@ -6,9 +6,9 @@ extends VBoxContainer
 
 ## 트리에 넣기 전에 글 폭을 재므로 글마다 테마를 직접 준다.
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-## 이름과 핵심 수치의 굵은 글꼴. 크기 대신 굵기로 먼저 읽히게 한다.
+## 핵심 수치의 굵은 글꼴.
 const BOLD_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
-## Galmuri11은 12px 격자로 그린 글꼴이라 12의 배수에서만 획 굵기가 고르다. 테마의 11은 다른 화면이 쓴다.
+## 수치와 규칙의 크기. 이름은 테마의 HeadingLabel(15), 용어 풀이와 안내는 NoteLabel(10)이다(DESIGN.md 「글자의 위계」).
 const FONT_SIZE: int = 12
 const KEYCAP_SIZE: int = 8
 const FACT_ICON_SIZE: float = 12.0
@@ -108,7 +108,7 @@ func shown_text() -> String:
 
 func _build_reach_note() -> void:
 	if not _reach_note.is_empty():
-		add_child(_paragraph(_reach_note, LABEL_COLOR, _room))
+		add_child(_note(_reach_note))
 
 
 func _is_passive() -> bool:
@@ -141,13 +141,16 @@ func _build_header() -> void:
 	column.add_child(top_gap)
 	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
 	var title_label: Label = _label(title, NAME_COLOR)
-	title_label.add_theme_font_override("font", BOLD_FONT)
+	title_label.theme_type_variation = &"HeadingLabel"
+	title_label.remove_theme_font_size_override("font_size")
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top: HBoxContainer = _row(3)
 	column.add_child(top)
 	top.add_child(title_label)
 	top.add_child(_keycap(TOGGLE_KEY_LABEL))
 	var hint: Label = _label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
+	hint.theme_type_variation = &"NoteLabel"
+	hint.remove_theme_font_size_override("font_size")
 	top.add_child(hint)
 	var cost: HBoxContainer = _row(3)
 	column.add_child(cost)
@@ -328,7 +331,7 @@ func _build_rules() -> void:
 	terms.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	terms.add_theme_constant_override("separation", 1)
 	for term: String in CombatSkillGuide.terms_in(seen):
-		var line: RichTextLabel = _paragraph("%s %s" % [term, CombatSkillGuide.TERMS[term]], LABEL_COLOR, _room)
+		var line: RichTextLabel = _note("%s %s" % [term, CombatSkillGuide.TERMS[term]])
 		terms.add_child(line)
 		if term in CombatSkillGuide.BASIC_TERMS:
 			_basic_terms.append(line)
@@ -435,6 +438,14 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 	label.custom_minimum_size.x = width
 	# 컨테이너가 배치하기 전에 이 폭에서 높이를 잰다.
 	label.size.x = width
+	return label
+
+
+## 용어 풀이와 맵 표시의 뜻처럼, 모를 때만 찾아 읽는 글.
+func _note(text: String) -> RichTextLabel:
+	var label: RichTextLabel = _paragraph(text, LABEL_COLOR, _room)
+	label.theme_type_variation = &"NoteText"
+	label.remove_theme_font_size_override("normal_font_size")
 	return label
 
 

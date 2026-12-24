@@ -241,7 +241,7 @@ text = "글꼴"
 [node name="Font" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1784181497]
 unique_name_in_owner = true
 layout_mode = 2
-text = "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+text = "UI 글꼴: Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 autowrap_mode = 3
 
 [node name="BugReportHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1312086499]

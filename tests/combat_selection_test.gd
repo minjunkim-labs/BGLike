@@ -452,8 +452,12 @@ func _test_note_view() -> void:
 		and rows[3].get_child(0) is UiType.Glyph and rows[4].get_child(0) is UiType.Glyph, "이름·수치 이름·수치·경고·누를 것을 다르게 보임")
 	view.show_note(note)
 	_check(view.get_child(0).get_children() == rows, "같은 안내는 다시 만들지 않음")
+	view.text = ""
+	_check(view.text.is_empty(), "비우면 보일 글이 없음")
+	view.show_note(note)
+	_check(view.get_child(0).get_children() == rows and not view.text.is_empty(), "HUD가 비웠다가 다시 넣은 같은 안내도 다시 만들지 않음")
 	view.show_note(CombatActionNote.of("jump").pick("착지할 칸", MOUSE_BUTTON_RIGHT))
 	_check(view.text == "점프\n우클릭 착지할 칸" and view.get_child(0).get_child_count() == 2, "다른 안내로 바뀜: " + view.text)
 	view.text = ""
-	_check(view.text.is_empty() and view.get_child(0).get_child_count() == 0, "글을 비우면 칸도 빔")
+	_check(view.text.is_empty(), "글을 비우면 HUD가 칸을 숨길 수 있음")
 	view.free()

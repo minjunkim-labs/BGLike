@@ -158,14 +158,13 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	content.add_child(portrait)
 	# 정의의 문구는 이미 번역했다.
 	var name_label: Label = _label("Name", CombatUnitDefinitions.text_of(definition, "short_name"), 0)
-	name_label.theme_type_variation = &"ValueLabel"
+	UiType.as_subject(name_label)
 	content.add_child(name_label)
 	var role_label: Label = _label("Role", CombatUnitDefinitions.text_of(definition, "role"), 0)
-	role_label.add_theme_color_override("font_color", GOLD_COLOR)
 	content.add_child(role_label)
-	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 0, Vector2(148, 30))
+	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 0, Vector2(148, 26))
 	concept_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	concept_label.add_theme_color_override("font_color", DIM_COLOR)
+	concept_label.theme_type_variation = &"NoteLabel"
 	content.add_child(concept_label)
 	var skills_row: HFlowContainer = _skills_row(kind, definition)
 	if skills_row.get_child_count() > 0:

@@ -169,6 +169,7 @@ msgid "기름병"
 msgstr "Oil Flask"
 
 #: scenes/combat/action_rules.gd
+#: scenes/help_pages.gd
 msgid "기회 공격"
 msgstr "Opportunity Attack"
 
@@ -190,6 +191,7 @@ msgstr "Jump"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/help_pages.gd
 msgid "반격"
 msgstr "Counter"
 
@@ -206,6 +208,7 @@ msgid "폭죽 화살"
 msgstr "Firework Arrow"
 
 #: scenes/combat/action_rules.gd
+#: scenes/help_pages.gd
 msgid "반사신경"
 msgstr "Quick Reflexes"
 
@@ -340,7 +343,7 @@ msgid ""
 "모든 피해: 방어막이 HP보다 먼저 받음\n"
 "다시 쓰면: 더 큰 값을 유지"
 msgstr ""
-"Damage: The shield takes all of it before HP\n"
+"Any damage: Hits the shield before HP\n"
 "Used again: Keeps the higher value"
 
 #: scenes/combat/action_rules.gd
@@ -548,12 +551,14 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
+"갈 곳이 없는 아군: 고를 수 없음\n"
 "대상의 이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
 "개미지옥, 기름: 이탈 판정 없음\n"
 "돌갑옷: 그대로 남음\n"
 "집중 중: 쓸 수 없음"
 msgstr ""
+"Boxed in: An ally with nowhere to go can't be picked\n"
 "Ride: Uses none of the target's movement, draws no opportunity attacks\n"
 "Leaving: No roll for an antlion pit or oil\n"
 "Stone Armor: Stays on\n"
@@ -646,14 +651,14 @@ msgstr "Overload at HP %d or less"
 msgid ""
 "과부하 (%s)\n"
 "HP %d 이하에서 켜짐\n"
-"턴마다: 행동 2번, 받는 피해 %d\n"
-"턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)\n"
+"턴마다: 행동 2번\n"
+"턴 시작: 자신은 피해 %d, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n"
 "물 칸: 화상이 걸리지 않고 풀림"
 msgstr ""
 "Overload (%s)\n"
 "Turns on at %d HP or less\n"
-"Each turn: 2 actions, takes %d damage\n"
-"Turn start: 1 Burn on every unit around it (no roll)\n"
+"Each turn: 2 actions\n"
+"Turn start: Takes %d damage, and every surrounding unit gets 1 Burn (no roll)\n"
 "Water tiles: Burn is not applied and is put out"
 
 #: scenes/combat/action_rules.gd
@@ -1159,7 +1164,7 @@ msgid "%s 만능팔: %s · DC %d"
 msgstr "%s Utility Arm: %s · DC %d"
 
 #: scenes/combat/actions.gd
-msgid "만능팔 %s"
+msgid "만능팔: %s"
 msgstr "Utility Arm: %s"
 
 #: scenes/combat/actions.gd
@@ -1187,7 +1192,7 @@ msgid "%s 밀치기: %s · DC %d"
 msgstr "%s Shove: %s · DC %d"
 
 #: scenes/combat/actions.gd
-msgid "밀치기 %s"
+msgid "밀치기: %s"
 msgstr "Shove: %s"
 
 #: scenes/combat/actions.gd
@@ -1725,8 +1730,8 @@ msgstr[1] "%d items left on the ground are gone"
 #: scenes/combat/preparation.gd
 msgid "받지 않은 보상 %d개"
 msgid_plural "받지 않은 보상 %d개"
-msgstr[0] "%d unclaimed reward"
-msgstr[1] "%d unclaimed rewards"
+msgstr[0] "%d Unclaimed Reward"
+msgstr[1] "%d Unclaimed Rewards"
 
 #: scenes/combat/preparation.gd
 msgid "공용 가방 · %d/%d칸"
@@ -3582,6 +3587,7 @@ msgid "아군 전사"
 msgstr "Ally Warrior"
 
 #: scenes/combat/unit_definitions.gd
+#: scenes/help_pages.gd
 msgid "전사"
 msgstr "Warrior"
 
@@ -3591,13 +3597,14 @@ msgstr "Tank"
 
 #: scenes/combat/unit_definitions.gd
 msgid "정식 검술을 익힌 명예로운 귀족 지휘관"
-msgstr "An honorable noble commander trained in formal swordplay"
+msgstr "An honorable noble captain trained in swordplay"
 
 #: scenes/combat/unit_definitions.gd
 msgid "아군 궁수"
 msgstr "Ally Archer"
 
 #: scenes/combat/unit_definitions.gd
+#: scenes/help_pages.gd
 msgid "궁수"
 msgstr "Archer"
 
@@ -3703,24 +3710,24 @@ msgid "뒤로"
 msgstr "Back"
 
 #: scenes/help_pages.gd
-msgid "이동·점프: 우클릭"
-msgstr "Move: Right-Click"
+msgid "이동·점프"
+msgstr "Move, Jump"
 
 #: scenes/help_pages.gd
-msgid "길 보기"
-msgstr "Show path"
+msgid "우클릭: 길 보기"
+msgstr "Right-click: path"
 
 #: scenes/help_pages.gd
 msgid "한 번 더: 이동"
-msgstr "Again: move, jump"
+msgstr "Again: go"
 
 #: scenes/help_pages.gd
-msgid "공격·스킬: 좌클릭"
-msgstr "Act: Left-Click"
+msgid "공격·스킬"
+msgstr "Attack, Skill"
 
 #: scenes/help_pages.gd
-msgid "미리 보기"
-msgstr "Preview"
+msgid "좌클릭: 미리 보기"
+msgstr "Left-click: aim"
 
 #: scenes/help_pages.gd
 msgid "한 번 더: 실행"
@@ -3839,24 +3846,16 @@ msgid "반응: 턴마다 하나만"
 msgstr "Reactions: One per Turn"
 
 #: scenes/help_pages.gd
-msgid "기회 공격 (근접)"
-msgstr "Opportunity Attack (Melee)"
-
-#: scenes/help_pages.gd
 msgid "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
 msgstr "Move from beside a melee enemy and it attacks you."
 
 #: scenes/help_pages.gd
-msgid "반격 (전사)"
-msgstr "Counter (Warrior)"
+msgid "근접"
+msgstr "Melee"
 
 #: scenes/help_pages.gd
 msgid "주변 적이 전사를 노리다 빗나가면 되받아칩니다."
 msgstr "Strike back when a nearby enemy misses the Warrior."
-
-#: scenes/help_pages.gd
-msgid "반사신경 (궁수)"
-msgstr "Quick Reflexes (Archer)"
 
 #: scenes/help_pages.gd
 msgid "맞기 직전에 이동력 1로 옆 칸에 피합니다."
@@ -4008,7 +4007,7 @@ msgstr "Rolls when hit. Its target is stunned on Agility under %d."
 
 #: scenes/help_pages.gd
 msgid "상자와 바위벽"
-msgstr "Crate and Rock Wall"
+msgstr "Crate, Rock Wall"
 
 #: scenes/help_pages.gd
 msgid "길을 막고, 기본 공격으로 부숩니다."
@@ -4124,8 +4123,8 @@ msgid "글꼴"
 msgstr "Fonts"
 
 #: scenes/main.tscn
-msgid "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
-msgstr "UI font: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgid "UI 글꼴: Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgstr "UI fonts: Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 
 #: scenes/main.tscn
 msgid "버그 제보"

@@ -316,7 +316,7 @@ func refresh() -> void:
 			% lost_floor_items, DIM_COLOR, false).name = "LostFloorItems"
 	var reward_grid: GridContainer
 	if not rewards.is_empty():
-		_label(content, tr_n("받지 않은 보상 %d개", "받지 않은 보상 %d개", rewards.size()) % rewards.size(), GOLD_COLOR, false)
+		UiType.as_subject(_label(content, tr_n("받지 않은 보상 %d개", "받지 않은 보상 %d개", rewards.size()) % rewards.size(), GOLD_COLOR, false))
 		reward_grid = _grid(content, 7)
 	for index: int in range(rewards.size()):
 		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
@@ -326,7 +326,7 @@ func refresh() -> void:
 			_exits.append(reward)
 	for cell: Node in find_child("Potions%d" % (party.size() - 1), true, false).get_children():
 		_exits.append(cell as Button)
-	_label(content, tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()])
+	UiType.as_subject(_label(content, tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]))
 	var bag_grid: GridContainer = _grid(content, 6)
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
@@ -378,9 +378,10 @@ func _render_card(index: int) -> void:
 	if down:
 		portrait.modulate = Color("595959")
 	area.add_child(portrait)
-	var name_line: Label = _label(area, _short_name(unit), DOWN_COLOR if down else GOLD_COLOR, false)
+	var name_line: Label = _label(area, _short_name(unit), GOLD_COLOR, false)
+	UiType.as_subject(name_line, DOWN_COLOR if down else GOLD_COLOR)
 	name_line.name = "Name%d" % index
-	name_line.position = Vector2(CARD_TEXT_X, 7)
+	name_line.position = Vector2(CARD_TEXT_X, 4)
 	if down:
 		name_line.text += "  " + tr("전투 불능")
 	_fit_card_text(name_line)
@@ -877,16 +878,16 @@ func _themed_panel_style(variation: String, padding: int) -> StyleBoxTexture:
 	return style
 
 
-## wrap이 거짓이면 한 줄 글자다. 고정 배치 카드 안에서는 줄바꿈 폭이 없어 한 줄로 쓴다.
-## 아이템 이름은 굵은 금색, 뒤따르는 수치는 본문으로 나눠 적는다.
+## 아이템 이름은 큰 금색, 뒤따르는 수치는 본문으로 나눠 적는다.
 func _item_title(parent: Node, text: String) -> void:
 	var parts: PackedStringArray = text.split(" · ", true, 1)
 	var item_name: Label = _label(parent, parts[0], UiType.HEADING_BAR_COLOR, parts.size() == 1)
-	item_name.theme_type_variation = &"ValueLabel"
+	UiType.as_subject(item_name)
 	if parts.size() > 1:
 		_label(parent, parts[1])
 
 
+## wrap이 거짓이면 한 줄 글자다. 고정 배치 카드 안에서는 줄바꿈 폭이 없어 한 줄로 쓴다.
 func _label(parent: Node, text: String, font_color: Color = TEXT_COLOR, wrap: bool = true) -> Label:
 	var label: Label = Label.new()
 	label.text = text

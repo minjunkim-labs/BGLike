@@ -2336,7 +2336,7 @@ func _test_roll_popups() -> void:
 	target.cell = Vector2i(5, 4)
 	target.is_stunned = true
 	actions.shove(warrior, target)
-	_check(emitted.is_empty() and "밀치기 성공" in "\n".join(hud.log_lines()),
+	_check(emitted.is_empty() and "밀치기: 성공" in "\n".join(hud.log_lines()),
 		"기절 대상의 자동 밀치기도 팝업 없이 로그에만 남음: %s" % str(emitted))
 	# 버틴 대상은 제자리라 결과가 안 보이므로 `버팀`을 띄운다. 전사의 DC 11은 d10으로 못 넘어 궁수가 민다.
 	var archer: CombatUnit = units[1]
@@ -5628,8 +5628,8 @@ func _test_overload_and_water_guidance() -> void:
 	_check(robot_lines.size() == 7 and robot_lines[0] == "고철로봇-1000 · 순서 굴림 %d (민첩 d4)" % robot.get_initiative()
 		and robot_lines[1] == "큰 쪽이 먼저 움직입니다."
 		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하에서 켜짐"
-		and robot_lines[4] == "턴마다: 행동 2번, 받는 피해 2"
-		and robot_lines[5] == "턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)"
+		and robot_lines[4] == "턴마다: 행동 2번"
+		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
 		and robot_lines[6] == "물 칸: 화상이 걸리지 않고 풀림",
 		"로봇 초상 호버는 이니셔티브 줄 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
 	for ally: CombatUnit in [units[0], units[1]]:

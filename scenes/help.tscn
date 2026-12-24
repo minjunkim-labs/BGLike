@@ -33,7 +33,7 @@ theme_type_variation = &"MenuPanel"
 
 [node name="Layout" type="VBoxContainer" parent="Margin/Panel" unique_id=85924299]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Header" type="HBoxContainer" parent="Margin/Panel/Layout"]
 layout_mode = 2

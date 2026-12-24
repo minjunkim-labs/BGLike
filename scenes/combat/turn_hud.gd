@@ -701,6 +701,7 @@ func _configure_unit_card() -> void:
 	title_row.add_theme_constant_override("separation", 4)
 	header_right.add_child(title_row)
 	unit_label.reparent(title_row)
+	unit_label.theme_type_variation = &"ValueLabel"
 	unit_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# 긴 이름은 "…"로 줄이고 마우스를 올리면 전체 이름을 보인다(#964).
 	unit_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

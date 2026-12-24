@@ -2029,7 +2029,7 @@ func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 	if pulled:
 		var cells: Array[Vector2i] = grid.pull_cells(actor, target)
 		resolution.land(target, cells[0] if cells.size() == 1 else cells[dice.roll(cells.size()) - 1])
-	logged.emit(tr("만능팔 %s") % (tr("성공") if pulled else tr("실패")))
+	logged.emit(tr("만능팔: %s") % (tr("성공") if pulled else tr("실패")))
 	if not pulled:
 		feedback.emit(target, tr("버팀"))
 	changed.emit()
@@ -2052,7 +2052,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 		feedback.emit(target, tr("버팀"))
 	if won:
 		resolution.land(target, grid.push_destination(actor.cell, target.cell))
-	logged.emit(tr("밀치기 %s") % (tr("성공") if won else tr("실패")))
+	logged.emit(tr("밀치기: %s") % (tr("성공") if won else tr("실패")))
 	changed.emit()
 	return true
 

@@ -35,7 +35,7 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"rock_wall_dismiss": ["거리 제한 없음", "새로 가거나 더 빨리 갈 수 있는 칸", "더는 가려지지 않는 유닛", "집중 중: 쓸 수 없"],
 	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림이 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 DC 10", "탈출 실패: 그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동이나 기절로 끝", "★ 슬롯 1 (막당 3/3)", "피해로는 안 끝", "지나갈 때: 판정 없"],
 	"fissure": ["일직선 3칸", "2~3칸", "아군도", "그대로인 칸: 유닛이 밀려날 곳이 없는 칸", "인접한 칸 아무 데나 피해 없이", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응 불가", "★ 슬롯 1 (막당"],
-	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 쓰지 않", "기회 공격: 받지 않", "개미지옥, 기름: 이탈 판정 없", "돌갑옷: 그대로", "집중 중: 쓸 수 없", "★ 슬롯 1 (막당"],
+	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "갈 곳이 없는 아군: 고를 수 없", "대상의 이동력: 쓰지 않", "기회 공격: 받지 않", "개미지옥, 기름: 이탈 판정 없", "돌갑옷: 그대로", "집중 중: 쓸 수 없", "★ 슬롯 1 (막당"],
 	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC +2", "이미 걸린 대상: 쓸 수 없", "이동력으로 이동: 사라", "강제 이동: 사라지지 않", "전투마다 2/2"],
 	"stone_fairy": ["1~3칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "사라질 때: 쓰러지거나 전투가 끝나면"],
 	"phalanx": ["인접한 아군", "인접 1칸", "전사와 그 아군의 AC +1", "중첩: 되지 않", "전사가 기절하면: 꺼"],
@@ -373,21 +373,23 @@ func _test_english_width() -> void:
 	TranslationServer.set_locale(locale_before)
 
 
-## 글자 위계: 모두 12이고 이름과 값, 문장 속의 수만 굵다. 값 뒤에 덧붙인 조건은 굵지 않다.
+## 글자 위계: 이름은 15, 수치와 규칙은 12, 용어 풀이와 `접기`는 10이다. 값과 문장 속의 수만 굵고, 값 뒤에 덧붙인 조건은 굵지 않다.
 func _test_type() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var open: CombatSkillCard = _card("antlion", mage, true)
 	for node: Node in open.find_children("*", "Label", true, false):
 		var label: Label = node
 		if label.text != CombatSkillCard.TOGGLE_KEY_LABEL:
-			_check(label.get_theme_font_size("font_size") == 12, "글자 크기 12: " + label.text)
-		_check((label.get_theme_font("font") == CombatSkillCard.BOLD_FONT) == (label.text == CombatActionRules.NAMES["antlion"]),
-			"라벨은 이름만 굵음: " + label.text)
+			var expected: int = 15 if label.text == CombatActionRules.NAMES["antlion"] else 10 if label.text == "접기" else 12
+			_check(label.get_theme_font_size("font_size") == expected, "글자 크기 %d: %s" % [expected, label.text])
 	var bold: Array[String] = []
 	var plain_tails: Array[String] = []
 	for node: Node in open.find_children("*", "RichTextLabel", true, false):
 		var text: RichTextLabel = node
-		_check(text.get_theme_font_size("normal_font_size") == 12 and text.get_theme_font_size("bold_font_size") == 12, "글 크기 12")
+		var plain: String = text.get_meta(&"plain_text")
+		var is_term: bool = CombatSkillGuide.TERMS.keys().any(func(term: String) -> bool: return plain == "%s %s" % [term, CombatSkillGuide.TERMS[term]])
+		_check(text.get_theme_font_size("normal_font_size") == (10 if is_term else 12) and text.get_theme_font_size("bold_font_size") == 12,
+			"용어 풀이는 10, 나머지는 12: " + plain)
 		if text.text.begins_with("[b]"):
 			bold.append(text.get_meta(&"plain_text"))
 			plain_tails.append(text.text.replace(HoverTooltip.WORD_JOINER, "").get_slice("[/b]", 1))

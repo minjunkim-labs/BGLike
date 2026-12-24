@@ -82,7 +82,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"rock_wall_dismiss": TranslationServer.tr("벽을 고르면: 새로 가거나 더 빨리 갈 수 있는 칸, 더는 가려지지 않는 유닛이 보임\n집중 중: 쓸 수 없음"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림이 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력을 모두 잃음\n지나갈 때: 판정 없음"),
 	"fissure": TranslationServer.tr("아군도 밀려납니다.\n낭떠러지: 고른 칸이 가운데인 가로나 세로 3칸\n그 칸의 유닛: 선 밖의 인접한 칸 아무 데나 피해 없이 밀려남\n그대로인 칸: 유닛이 밀려날 곳이 없는 칸, 상자, 바위, 바위벽\n집중이 끝나면: 원래 바닥으로 돌아옴"),
-	"rock_sled": TranslationServer.tr("대상의 이동력: 쓰지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 이탈 판정 없음\n돌갑옷: 그대로 남음\n집중 중: 쓸 수 없음"),
+	"rock_sled": TranslationServer.tr("갈 곳이 없는 아군: 고를 수 없음\n대상의 이동력: 쓰지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 이탈 판정 없음\n돌갑옷: 그대로 남음\n집중 중: 쓸 수 없음"),
 	"stone_armor": TranslationServer.tr("이미 걸린 대상: 쓸 수 없음\n이동력으로 이동: 사라짐\n강제 이동: 사라지지 않음"),
 	"stone_fairy": TranslationServer.tr("하는 일: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤, Tab으로 조종\n사라질 때: 쓰러지거나 전투가 끝나면")
 })
@@ -129,7 +129,7 @@ static func overload_status(unit: CombatUnit) -> String:
 static func overload_text(unit: CombatUnit) -> String:
 	if not unit.is_boss():
 		return ""
-	return TranslationServer.tr("과부하 (%s)\nHP %d 이하에서 켜짐\n턴마다: 행동 2번, 받는 피해 %d\n턴 시작: 주변의 모든 유닛에게 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림") % [
+	return TranslationServer.tr("과부하 (%s)\nHP %d 이하에서 켜짐\n턴마다: 행동 2번\n턴 시작: 자신은 피해 %d, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림") % [
 		TranslationServer.tr("켜짐") if unit.overloaded else TranslationServer.tr("꺼짐"),
 		unit.overload_threshold(), OVERLOAD_SELF_DAMAGE]
 

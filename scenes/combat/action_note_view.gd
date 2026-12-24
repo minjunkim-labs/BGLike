@@ -24,9 +24,10 @@ func _init() -> void:
 
 func show_note(note: CombatActionNote) -> void:
 	_note = note
-	# 화면 갱신마다 부르므로 내용이 같으면 다시 만들지 않는다.
+	# HUD는 갱신할 때마다 먼저 비우고 같은 안내를 다시 넣는다. 빈 안내는 HUD가 칸을 숨기므로 줄을 지우지 않고 두고,
+	# 내용이 같으면 다시 만들지 않는다.
 	var key: String = note.action + "\n" + note.text()
-	if key == _shown:
+	if note.text().is_empty() or key == _shown:
 		return
 	_shown = key
 	for child: Node in _stack.get_children():
@@ -48,9 +49,7 @@ func _title_row(note: CombatActionNote) -> HBoxContainer:
 	var items: Array[Control] = []
 	if not note.action.is_empty():
 		items.append(UiType.icon(CombatActionRules.icon_of(note.action), ICON_SIZE))
-	var name_label: Label = UiType.value(note.title)
-	name_label.add_theme_color_override("font_color", UiType.HEADING_BAR_COLOR)
-	items.append(UiType.wrapped(name_label))
+	items.append(UiType.wrapped(UiType.subject(note.title)))
 	return UiType.row(items, 4)
 
 

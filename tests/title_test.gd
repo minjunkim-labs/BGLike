@@ -10,7 +10,7 @@ const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 108
 ## 도움말 탭(#557)의 제목 순서. 규칙이 게임과 맞는지는 help_test.gd가 본다.
 const HELP_TABS: Array[String] = ["조작", "한 턴", "주사위", "유리·불리", "칸", "스킬"]
 ## 출처 화면의 UI 글꼴 고지. THIRD_PARTY_NOTICES.md의 Galmuri 행과 같은 문구다 (ui-theme).
-const FONT_NOTICE: String = "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+const FONT_NOTICE: String = "UI 글꼴: Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/title/%d" % OS.get_process_id()
 
@@ -726,7 +726,7 @@ func _check_notices(title: TitleScreen) -> void:
 				authors[author] += 1
 				_check(("CC0" in line) == (author != "BGLike"), "외부 배경음만 곡 줄에 CC0 표기: %s" % line)
 	_check(authors.values().min() == 1 and music.count("CC0") == 3, "배경음 작가 표기와 외부 세 곡의 CC0 표기")
-	_check((notices.get_node("Font") as Label).text == FONT_NOTICE, "UI 글꼴 Galmuri11 고지 문구")
+	_check((notices.get_node("Font") as Label).text == FONT_NOTICE, "UI 글꼴 Galmuri 고지 문구")
 	var bug_report: String = (notices.get_node("BugReport") as Label).text
 	_check(notices.get_node("BugReport").get_index() == notices.get_node("BugReportHeading").get_index() + 1
 		and "itch.io" in bug_report and "게임 버전" in bug_report and "재현 방법" in bug_report, "버그 제보 안내 한 줄: 장소와 적을 것")

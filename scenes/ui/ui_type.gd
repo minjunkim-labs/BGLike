@@ -88,6 +88,20 @@ static func value(text: String) -> Label:
 	return _label(text, &"ValueLabel")
 
 
+## 스킬·아이템·유닛의 이름처럼 그 칸이 무엇인지 알리는 글. 막대와 줄이 없는 소제목이다.
+static func subject(text: String) -> Label:
+	return _label(text, &"HeadingLabel")
+
+
+## 이미 만든 라벨을 이름 글로 바꾼다. Galmuri14에는 굵은 글꼴이 없어 테마가 같은 색 그림자를 1px 옆에 겹쳐 굵게 보인다.
+## 그래서 글자색을 바꿀 때는 그림자색도 함께 바꿔야 한다.
+static func as_subject(label: Label, color: Color = HEADING_BAR_COLOR) -> Label:
+	label.theme_type_variation = &"HeadingLabel"
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", color)
+	return label
+
+
 static func note(text: String) -> Label:
 	return _label(text, &"NoteLabel")
 
@@ -100,9 +114,9 @@ static func bold_numbers(bbcode: String) -> String:
 ## 소제목. 왼쪽 금색 막대와 오른쪽으로 뻗는 줄이 구역의 시작을 알린다.
 static func heading(text: String) -> HBoxContainer:
 	var line: HBoxContainer = row([], 5)
-	var bar: ColorRect = _rect(HEADING_BAR_COLOR, Vector2(3, 11))
+	var bar: ColorRect = _rect(HEADING_BAR_COLOR, Vector2(3, 14))
 	line.add_child(bar)
-	line.add_child(_label(text, &"HeadingLabel"))
+	line.add_child(subject(text))
 	var rule: ColorRect = _rect(LINE_COLOR, Vector2(0, 1))
 	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(rule)
