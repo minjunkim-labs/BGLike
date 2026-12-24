@@ -70,7 +70,7 @@ func _fill_body() -> void:
 	stones.show_amount(forge.loot.refining_stones)
 	var list: PanelContainer = make_panel()
 	body.add_child(list)
-	var gear: VBoxContainer = UiType.column([UiType.heading(tr("착용 장비"))], 4)
+	var gear: VBoxContainer = UiType.column([UiType.subject(tr("착용 장비"))], 4)
 	list.add_child(gear)
 	var worn: HBoxContainer = UiType.row([], 4)
 	for ally: int in range(forge.party.size()):
@@ -83,7 +83,7 @@ func _fill_body() -> void:
 		for kind: String in ["weapon", "armor"]:
 			worn.add_child(_gear_cell(kind, ally, unit))
 	gear.add_child(worn)
-	gear.add_child(UiType.heading(tr("가방 장비")))
+	gear.add_child(UiType.subject(tr("가방 장비")))
 	var bag: GridContainer = GridContainer.new()
 	bag.columns = BAG_COLUMNS
 	bag.add_theme_constant_override("h_separation", 4)
@@ -338,7 +338,7 @@ func toggle_hold(on: bool, stat: String) -> void:
 
 
 func _add_rollers(stats: Array[String]) -> void:
-	work.add_child(UiType.heading(tr("굴릴 힘 주사위")))
+	work.add_child(UiType.subject(tr("굴릴 힘 주사위")))
 	var allies: Array[int] = forge.rollers()
 	if roller not in allies:
 		roller = allies.reduce(func(best: int, ally: int) -> int: return ally if _sides(ally) > _sides(best) else best) if not allies.is_empty() else -1
@@ -400,7 +400,7 @@ func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds, stat_count: int) -> Str
 
 ## 굴린 주사위와 그 뜻. 이어한 화면에는 주사위가 없고 고르기만 남는다.
 func _add_result() -> void:
-	work.add_child(UiType.heading(tr("재련 결과")))
+	work.add_child(UiType.subject(tr("재련 결과")))
 	if last_roll == null:
 		return
 	die = HubDie.new(last_roll.sides)
@@ -500,8 +500,9 @@ func _add_cost(item: Dictionary) -> void:
 	button.pressed.connect(refine)
 	var hint: Label = _dim(tr("장비를 분해하면 재련석을 얻습니다.") if forge.loot.refining_stones < ForgeRules.STONE_COST else "")
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	detail.add_child(UiType.row([_price("refining_stone", ForgeRules.STONE_COST, forge.loot.refining_stones),
-		_price("gold", ForgeRules.GOLD_COST, forge.loot.gold), hint, button], 10))
+	# 값은 가진 것으로 읽히지 않게 누를 버튼 바로 옆에 둔다.
+	detail.add_child(UiType.row([hint, _price("refining_stone", ForgeRules.STONE_COST, forge.loot.refining_stones),
+		_price("gold", ForgeRules.GOLD_COST, forge.loot.gold), button], 10))
 
 
 ## 드는 값. 모자라면 빨강이고 가진 수를 함께 보인다.
