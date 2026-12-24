@@ -100,6 +100,24 @@ class ReviewedHeadTests(unittest.TestCase):
             with self.subTest(refused=value):
                 self.assertIn("없습니다", verdict(REF, HEAD, "x", f"리뷰한 head: {value}\n등급: 문서\n", doc, ""))
 
+    def test_auto_merge_grade_needs_no_review_for_documentation_only(self):
+        doc = ["docs/guide.md"]
+        for value in ("", " 해당 없음", " 없음"):
+            text = f"## Review\n등급: 자동 병합\n리뷰한 head:{value}\n"
+            with self.subTest(value=value):
+                self.assertIsNone(verdict(REF, HEAD, "x", text, doc, ""))
+                self.assertIn("없습니다", verdict(REF, HEAD, "x", text, ["scripts/ci_scope.py"], ""))
+                self.assertIn("없습니다", verdict(REF, HEAD, "x", text, doc, "", has_linked=True))
+                owner = text.replace("자동 병합", "소유자 병합")
+                self.assertIn("없습니다", verdict(REF, HEAD, "x", owner, doc, ""))
+        text = "## Review\n등급: 자동 병합\n리뷰한 head: 없음\n"
+        for path in ("README.md", "tests/README.md", "CONTRIBUTING.md", "docs/design/a.rst"):
+            self.assertIsNone(verdict(REF, HEAD, "x", text, [path], ""), path)
+        for path in ("COPYRIGHT.md", "assets/a.md", "docs/a.mdx", "docs/a.txt", "CMakeLists.txt"):  # not POLICY §3 documents
+            self.assertIn("없습니다", verdict(REF, HEAD, "x", text, ["docs/a.md", path], ""), path)
+        moved = f"## Review\n등급: 자동 병합\n리뷰한 head: {OTHER}\n"
+        self.assertIn("다릅니다", verdict(REF, HEAD, "x", moved, doc, ""))
+
     def test_doc_only_pr_still_checks_recorded_sha_and_escalated_grade(self):
         self.assertIsNone(verdict(REF, HEAD, "x", f"리뷰한 head: {HEAD}\n등급: 문서\n", ["docs/a.md"], ""))
         self.assertIn("다릅니다", verdict(REF, HEAD, "x", f"리뷰한 head: {OTHER}\n등급: 문서\n", ["docs/a.md"], ""))
@@ -158,6 +176,19 @@ class ReviewedHeadTests(unittest.TestCase):
                 f"재리뷰 예외: {later[:7]} 문서만 고침\n재리뷰 예외: `{fix}` 리뷰 지적 그대로 고침\n")
         self.assertIsNone(verdict(REF, HEAD, "x", hard, ["a"], "", after_review=after))
         self.assertIsNone(verdict(REF, HEAD, "x", hard.replace("\n", "\r\n"), ["a"], "", after_review=after))
+
+    def test_owner_merge_grade_takes_exceptions_and_auto_merge_does_not(self):
+        later, fix = "d" * 40, "e" * 40
+        after = lambda reviewed, head: ([later, fix], None)
+        owner = (f"## Review\n등급: 소유자 병합\n리뷰한 head: {OTHER}\n"
+                 f"재리뷰 예외: {later} 문서만 고침\n재리뷰 예외: {fix} 리뷰 지적 그대로 고침\n")
+        self.assertIsNone(verdict(REF, HEAD, "x", owner, ["a"], "", after_review=after))
+        partial = owner.replace(f"재리뷰 예외: {fix}", "메모:")
+        self.assertIn(fix[:7], verdict(REF, HEAD, "x", partial, ["a"], "", after_review=after))
+        diverged = lambda reviewed, head: (None, "리뷰한 head가 큐에 넣은 head의 조상이 아닙니다(diverged)")
+        self.assertIn("조상이 아닙니다", verdict(REF, HEAD, "x", owner, ["a"], "", after_review=diverged))
+        auto = owner.replace("소유자 병합", "자동 병합")
+        self.assertIn("다릅니다", verdict(REF, HEAD, "x", auto, ["a"], "", after_review=after))
 
     def test_exception_does_not_cover_missing_commits_other_grades_or_non_ancestors(self):
         later, fix = "d" * 40, "e" * 40

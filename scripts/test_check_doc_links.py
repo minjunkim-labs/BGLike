@@ -34,8 +34,7 @@ class DocLinkTests(unittest.TestCase):
         self.write(".claude/skills/a/SKILL.md", "[other](../other/SKILL.md)\n")
         self.assertEqual(self.problems(), [])
 
-    def test_vendored_baseline_workflow_is_not_checked(self):
-        self.write(".github/workflows/claude-review.yml", "# action docs/security.md\n")
+    def test_missing_docs_path_in_a_workflow_is_reported(self):
         self.write(".github/workflows/other.yml", "# docs/security.md\n")
         self.assertEqual(self.problems(), [".github/workflows/other.yml:1: docs 경로가 없음: docs/security.md"])
 

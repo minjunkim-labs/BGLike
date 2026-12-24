@@ -14,9 +14,7 @@
     },
     "allowed_actions": {
       "patterns_allowed": [
-        "jdx/mise-action@*",
-        "anthropics/claude-code-action@*",
-        "oven-sh/setup-bun@*"
+        "jdx/mise-action@*"
       ]
     }
   },

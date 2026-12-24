@@ -14,13 +14,15 @@ can write any SHA there. Three kinds of PR pass without a review:
   (POLICY §5 lets those go to the queue without review).
 - Documentation-only PRs (POLICY §3): every changed path is a regular doc file (not instruction, agent,
   config, dependency manifest, symlink/submodule, or non-printable paths), the ## Review section does not
-  report a non-doc grade (쉬움/어려움), and no 「리뷰한 head:」 value was recorded (empty, 「해당 없음」 or 「없음」;
-  any other value must be a valid 40-char SHA matching the queued head).
+  report a grade other than 「자동 병합」 (or its old name 「문서」), and no 「리뷰한 head:」 value was recorded (empty,
+  「해당 없음」 or 「없음」; any other value must be a valid 40-char SHA matching the queued head). With 「자동 병합」 only
+  docs/, README, CHANGELOG and CONTRIBUTING files count (is_unreviewed_doc): that grade also covers other files.
 
-A hard PR (등급: 어려움) whose queued head moved after review passes when the reviewed head is an ancestor of the
-queued head and every commit between them has a 「재리뷰 예외: <sha> <까닭>」 line in ## Review, read as
-baseline.py's EXCEPTION_RE and review-status read it (POLICY §5). The script cannot judge that a commit is docs-only
-or a fix as reported; the owner, who merges hard PRs, reads that diff.
+An owner-merge PR (등급: 소유자 병합, before v2.15 어려움) whose queued head moved after review passes when the
+reviewed head is an ancestor of the queued head and every commit between them has a 「재리뷰 예외: <sha> <까닭>」 line
+in ## Review, read as baseline.py's EXCEPTION_RE and review-status read it (POLICY §5). The script cannot judge that a commit is docs-only
+or a fix as reported; the owner, who merges these PRs, reads that diff.
+The grade names from before repo-baseline v2.15 keep working: open PRs still carry them.
 
 Usage (environment): QUEUE_REF, QUEUE_AUTHOR, BASE_SHA, GITHUB_REPOSITORY, GH_TOKEN.
 """
@@ -39,6 +41,8 @@ DOC_SUFFIXES = (".md", ".mdx", ".rst", ".txt", ".adoc")
 INSTRUCTIONS = {"AGENTS.MD", "CLAUDE.MD", "REVIEW.MD"}
 NON_DOC_DIRS = {".claude", ".agents", ".codex", ".cursor", ".github", ".baseline", ".mise", "mise", "prompts", "skills"}
 SPECIAL_MODES = {"120000", "160000"}
+OWNER_GRADES = {"소유자 병합", "어려움"}
+DOC_GRADES = {"", "자동 병합", "문서"}
 # The same pattern as .baseline/baseline.py EXCEPTION_RE (review-report --exception writes these lines).
 EXCEPTION_RE = re.compile(r"재리뷰 예외: `?([0-9a-f]{7,40})`? +(\S.*)")
 
@@ -107,6 +111,13 @@ def is_doc_path(path):
     return not path.startswith("docs/agents/")
 
 
+def is_unreviewed_doc(path):
+    """POLICY §3's document list, narrower than is_doc_path: 자동 병합 also covers other files, and those need code-review."""
+    *folders, name = path.casefold().split("/")
+    return (is_doc_path(path) and name.endswith((".md", ".rst", ".adoc"))
+            and (folders[:1] == ["docs"] or name.startswith(("readme", "changelog", "contributing"))))
+
+
 def is_doc_only(changed):
     return bool(changed) and all(is_doc_path(path) for path in changed)
 
@@ -125,13 +136,13 @@ def review_section(body):
 
 
 def reported_grade(body):
-    """The single 「등급:」 value in `## Review`, or '어려움' if ambiguous."""
+    """The single 「등급:」 value in `## Review`, or '소유자 병합' if ambiguous."""
     section = review_section(body)
     if section is None:
-        return "어려움"
+        return "소유자 병합"
     grades = re.findall(r"^등급:(.*)$", section, re.M)
     if len(grades) > 1:
-        return "어려움"
+        return "소유자 병합"
     return grades[0].strip().strip("`") if grades else ""
 
 
@@ -168,11 +179,12 @@ def verdict(ref, head, author_email, body, changed, manifest_text, has_linked=Fa
         return None
     review = reviewed_head(body)
     grade = reported_grade(body)
-    if not has_linked and not has_recorded_review(body) and is_doc_only(changed) and grade in ("", "문서"):
-        return None
+    if not has_linked and not has_recorded_review(body) and is_doc_only(changed) and grade in DOC_GRADES:
+        if grade != "자동 병합" or all(is_unreviewed_doc(path) for path in changed):
+            return None
     if not review:
         return f"PR #{number} 본문 Review 칸에 「리뷰한 head:」 SHA가 없습니다."
-    if review != head and grade == "어려움" and after_review:
+    if review != head and grade in OWNER_GRADES and after_review:
         commits, why = after_review(review, head)
         if why:
             return f"PR #{number}의 재리뷰 예외를 확인하지 못했습니다: {why}"
