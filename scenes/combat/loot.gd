@@ -46,7 +46,7 @@ var _items_by_id: Dictionary[String, Dictionary] = {}
 var bag: Array[Dictionary] = []
 ## 런 안에서만 있는 재화. 새 게임은 새 CombatLoot라 0이고, 저장에 들어가며 런이 끝나면 사라진다 (#1165).
 var gold: int = 0
-## 재련소에서만 얻고 쓴다. 재련소(#1168)가 생기기 전에는 늘 0이다.
+## 재련소에서만 얻고 쓴다(#1168).
 var refining_stones: int = 0
 
 

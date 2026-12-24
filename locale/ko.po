@@ -4155,12 +4155,24 @@ msgid "눈 1은 파손입니다. 장비가 사라집니다."
 msgstr "눈 1은 파손입니다. 장비가 사라집니다."
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 2~%d은 높을수록 강화가 큽니다. 0~%d점을 수치에 무작위로 나눕니다."
-msgstr "눈 2~%d은 높을수록 강화가 큽니다. 0~%d점을 수치에 무작위로 나눕니다."
+msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다."
+msgstr "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다."
+msgstr "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
+msgstr "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
 msgstr "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
+msgstr "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과"
@@ -4171,12 +4183,8 @@ msgid "강화 %d점"
 msgstr "강화 %d점"
 
 #: scenes/hub/forge_screen.gd
-msgid "고정한 수치의 몫 %d점은 사라졌습니다."
-msgstr "고정한 수치의 몫 %d점은 사라졌습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "한 수치는 +3까지라 %d점은 사라졌습니다."
-msgstr "한 수치는 +3까지라 %d점은 사라졌습니다."
+msgid "나머지 %d점은 사라졌습니다."
+msgstr "나머지 %d점은 사라졌습니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "파손"
@@ -4237,6 +4245,14 @@ msgid ""
 msgstr ""
 "이전 수치 유지\n"
 "장비는 그대로입니다. 비용은 돌려받지 않습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"이전 수치 유지\n"
+"장비는 그대로입니다."
+msgstr ""
+"이전 수치 유지\n"
+"장비는 그대로입니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "새 수치 받기"

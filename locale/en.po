@@ -4166,12 +4166,24 @@ msgid "눈 1은 파손입니다. 장비가 사라집니다."
 msgstr "On a 1, the gear breaks and is gone."
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 2~%d은 높을수록 강화가 큽니다. 0~%d점을 수치에 무작위로 나눕니다."
-msgstr "From 2 to %d, higher is better: 0–%d points, split at random between the stats."
+msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다."
+msgstr "From 2 to %d, higher is better: 0–%d points, split at random between the two stats."
+
+#: scenes/hub/forge_screen.gd
+msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다."
+msgstr "From 2 to %d, higher is better: 0–%d points, stopping at +3."
+
+#: scenes/hub/forge_screen.gd
+msgid "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
+msgstr "Absolute success faces: %d. The stat becomes +4, and the cost is refunded."
 
 #: scenes/hub/forge_screen.gd
 msgid "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
 msgstr "Absolute success faces: %d. Every stat becomes +3, one becomes +4, and the cost is refunded."
+
+#: scenes/hub/forge_screen.gd
+msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
+msgstr "Absolute success faces: %d. The stat that is not held becomes +3 or +4, and the cost is refunded."
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과"
@@ -4179,15 +4191,11 @@ msgstr "Result"
 
 #: scenes/hub/forge_screen.gd
 msgid "강화 %d점"
-msgstr "%d Points"
+msgstr "Points: %d"
 
 #: scenes/hub/forge_screen.gd
-msgid "고정한 수치의 몫 %d점은 사라졌습니다."
-msgstr "Points lost to the held stat: %d"
-
-#: scenes/hub/forge_screen.gd
-msgid "한 수치는 +3까지라 %d점은 사라졌습니다."
-msgstr "A stat stops at +3. Points lost: %d"
+msgid "나머지 %d점은 사라졌습니다."
+msgstr "Points lost: %d"
 
 #: scenes/hub/forge_screen.gd
 msgid "파손"
@@ -4248,6 +4256,14 @@ msgid ""
 msgstr ""
 "Keep Old Stats\n"
 "The gear stays as it was. The cost is not refunded."
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"이전 수치 유지\n"
+"장비는 그대로입니다."
+msgstr ""
+"Keep Old Stats\n"
+"The gear stays as it is."
 
 #: scenes/hub/forge_screen.gd
 msgid "새 수치 받기"
