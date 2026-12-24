@@ -125,6 +125,7 @@ func _ready() -> void:
 	items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	items.add_child(scroll)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -326,6 +327,7 @@ func refresh() -> void:
 		_label(content, tr_n("줍지 않은 아이템 %d개가 사라졌습니다", "줍지 않은 아이템 %d개가 사라졌습니다", lost_floor_items)
 			% lost_floor_items, DIM_COLOR, false).name = "LostFloorItems"
 	var reward_grid: GridContainer
+	var has_pawned: bool = party.any(func(unit: CombatUnit) -> bool: return unit.pawned_finesse_face != 0)
 	if not rewards.is_empty():
 		var reward_heading: HBoxContainer = _heading(tr_n("받지 않은 보상 %d개", "받지 않은 보상 %d개", rewards.size()) % rewards.size())
 		if gold_earned > 0:
@@ -335,10 +337,11 @@ func refresh() -> void:
 		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
 		_drag_slot(reward, "reward", index)
 		reward.pressed.connect(func() -> void: select_cell("reward", index))
-		if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
+		if loot.bag.is_empty() and not has_pawned and index + reward_grid.columns >= rewards.size():
 			_exits.append(reward)
 	for cell: Node in find_child("Potions%d" % (party.size() - 1), true, false).get_children():
 		_exits.append(cell as Button)
+	_render_redeem_row()
 	_gold(_heading(tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
 	var bag_grid: GridContainer = _grid(content, 6)
 	for index: int in range(loot.bag_limit()):
@@ -355,7 +358,6 @@ func refresh() -> void:
 			bag_grid.add_child(empty)
 			empty.name = "EmptyBag%d" % index
 			_drag_slot(empty, "empty_bag", index)
-	_render_redeem_rows()
 	var unassigned_potions: int = state.unassigned_bag_potion_count()
 	potion_notice.visible = unassigned_potions > 0
 	if unassigned_potions > 0:
@@ -574,31 +576,36 @@ func _render_detail() -> void:
 	_link_detail_focus(buttons)
 
 
-## 조개 수집 동아리에 맡긴 면을 되찾는 줄(#1167). 고른 칸과 상관없이 가방 아래에 늘 보이고, 맡긴 면이 없으면 없다.
-func _render_redeem_rows() -> void:
-	var buttons: Array[Button] = []
+## 조개 수집 동아리에 맡긴 면을 되찾는 줄(#1167). 고른 칸과 상관없이 가방 위에 늘 보이고, 맡긴 면이 없으면 없다.
+## 두 캐릭터가 맡겨도 가방이 밀려나지 않게 초상과 `✕17`로 한 줄에 담는다.
+func _render_redeem_row() -> void:
+	var line: HBoxContainer = UiType.row([], 4)
 	for ally: int in range(party.size()):
 		var face: int = party[ally].pawned_finesse_face
 		if face == 0:
 			continue
-		var pawned: Label = UiType.value(tr("%s의 맡긴 면 %d") % [_short_name(party[ally]), face])
+		var pawned: Label = UiType.value("✕%d" % face)
 		pawned.add_theme_color_override("font_color", UiType.BAD_COLOR)
-		pawned.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var line: HBoxContainer = UiType.row([pawned], 6)
-		content.add_child(line)
+		if line.get_child_count() > 0:
+			var gap: Control = Control.new()
+			gap.custom_minimum_size.x = 4.0
+			line.add_child(gap)
+		line.add_child(UiType.icon(CombatUnit.portrait_texture(party[ally].get_art_id()), 20))
+		line.add_child(pawned)
 		var button: Button = _button(line, tr("되찾기 %d") % ShellClubRules.REDEEM_GOLD, "RedeemFace%d" % ally)
 		button.icon = CombatUnit.stat_icon("gold")
 		button.add_theme_constant_override("icon_max_width", int(GoldAmount.ICON_SIDE))
 		var blocker: String = ShellClubRules.redeem_blocker(loot, party[ally])
 		button.disabled = not blocker.is_empty()
-		button.tooltip_text = blocker if button.disabled else tr("맡긴 면은 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다.")
+		var rule: String = tr("%s의 맡긴 면 %d: 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다.") % [_short_name(party[ally]), face]
+		button.tooltip_text = "%s\n%s" % [blocker, rule] if button.disabled else rule
 		button.pressed.connect(func() -> void: redeem_face(ally))
-		buttons.append(button)
-	if buttons.is_empty():
+		if loot.bag.is_empty():
+			_exits.append(button)
+	if line.get_child_count() == 0:
+		line.free()
 		return
-	# 오른쪽 패널의 아래 끝은 이제 가방이 아니라 이 줄이다. 가방에서는 기하 탐색으로 내려온다.
-	_exits.assign(_exits.filter(func(cell: Button) -> bool: return not content.is_ancestor_of(cell)))
-	_exits.append(buttons.back())
+	content.add_child(line)
 
 
 ## 상세 패널은 왼쪽 아래라 16:9 창의 기하 탐색이 가방 칸에서 진행 버튼으로 건너뛰고,
@@ -776,7 +783,7 @@ func redeem_face(ally: int) -> void:
 		# 두 면을 이어서 되찾을 때 다음 Enter가 진행 버튼을 누르지 않게 한다.
 		for other: int in range(party.size()):
 			var next: Button = content.find_child("RedeemFace%d" % other, true, false) as Button
-			if next != null and not next.disabled:
+			if next != null:
 				next.grab_focus()
 				return
 		continue_button.grab_focus()

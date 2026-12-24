@@ -1821,16 +1821,12 @@ msgid "가방으로 해제"
 msgstr "Unequip to Bag"
 
 #: scenes/combat/preparation.gd
-msgid "%s의 맡긴 면 %d"
-msgstr "%s's pawned face %d"
-
-#: scenes/combat/preparation.gd
 msgid "되찾기 %d"
 msgstr "Redeem %d"
 
 #: scenes/combat/preparation.gd
-msgid "맡긴 면은 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다."
-msgstr "A pawned face is an absolute failure on every Finesse roll. Redeem it to restore its value."
+msgid "%s의 맡긴 면 %d: 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다."
+msgstr "%s's pawned face %d: an absolute failure on Finesse rolls. Redeem it to restore its value."
 
 #: scenes/combat/preparation.gd
 msgid "%s에게 넘기기"
@@ -4211,8 +4207,8 @@ msgstr "1 Shell"
 #: scenes/hub/shell_club_screen.gd
 msgid "이번 방문에 %d개 더 살 수 있습니다."
 msgid_plural "이번 방문에 %d개 더 살 수 있습니다."
-msgstr[0] "You can buy %d more this visit."
-msgstr[1] "You can buy %d more this visit."
+msgstr[0] "Buy up to %d more this visit."
+msgstr[1] "Buy up to %d more this visit."
 
 #: scenes/hub/shell_club_screen.gd
 #: scenes/hub/shop_screen.gd

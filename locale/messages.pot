@@ -1697,15 +1697,11 @@ msgid "가방으로 해제"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "%s의 맡긴 면 %d"
-msgstr ""
-
-#: scenes/combat/preparation.gd
 msgid "되찾기 %d"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "맡긴 면은 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다."
+msgid "%s의 맡긴 면 %d: 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd

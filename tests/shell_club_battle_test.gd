@@ -134,7 +134,7 @@ func _test_redeem(battle: Node2D, face: int) -> void:
 	loot.gold = ShellClubRules.REDEEM_GOLD - 1
 	preparation.refresh()
 	var button: Button = preparation.find_child("RedeemFace1", true, false) as Button
-	_check(button.disabled and button.tooltip_text == "골드 부족", "골드가 모자라면 꺼지고 이유를 보임")
+	_check(button.disabled and button.tooltip_text.begins_with("골드 부족"), "골드가 모자라면 꺼지고 이유를 보임")
 	preparation.redeem_face(1)
 	_check(party[1].pawned_finesse_face == face and loot.gold == ShellClubRules.REDEEM_GOLD - 1, "모자라면 되찾지 못함")
 	loot.gold = gold
@@ -146,11 +146,38 @@ func _test_redeem(battle: Node2D, face: int) -> void:
 	var restored_party: Array[CombatUnit] = restored.get("party")
 	_check(restored_party[1].pawned_finesse_face == face, "맡긴 면은 저장에 남음")
 	await _free(restored)
+	await _test_two_faces(preparation, loot, party)
+	loot.gold = gold
+	preparation.refresh()
 	(preparation.find_child("RedeemFace1", true, false) as Button).pressed.emit()
 	_check(party[1].pawned_finesse_face == 0 and loot.gold == gold - ShellClubRules.REDEEM_GOLD, "25G에 되찾음")
 	_check(preparation.find_child("RedeemFace1", true, false) == null, "되찾으면 줄이 사라짐")
 	battle.call("_process", 0.0)
 	_check(GameSave.read().sections.combat == battle.call("combat_state"), "되찾은 상태를 저장")
+
+
+## 둘 다 맡기고 받지 않은 보상이 한 줄 차 있어도 두 버튼이 보이는 자리에 있고, 하나를 되찾으면 남은 버튼으로 간다.
+func _test_two_faces(preparation: CombatPreparation, loot: CombatLoot, party: Array[CombatUnit]) -> void:
+	var kept: Array[Dictionary] = preparation.rewards.duplicate()
+	# 글이 가장 긴 때. 전사의 주사위에 없는 눈이라도 폭만 본다.
+	party[0].pawned_finesse_face = 17
+	while preparation.rewards.size() < 7:
+		preparation.rewards.append(loot.make_item("healing_potion"))
+	loot.gold = ShellClubRules.REDEEM_GOLD + 5
+	for locale: String in ["en", "ko"]:
+		TranslationServer.set_locale(locale)
+		preparation.refresh()
+		await process_frame
+		await process_frame
+		_check(preparation.continue_button.get_global_rect().end.x <= root.get_visible_rect().size.x, locale + ": 화면이 옆으로 넘치지 않음")
+		var shown: Rect2 = (preparation.content.get_parent() as Control).get_global_rect()
+		for ally: int in range(2):
+			var button: Button = preparation.find_child("RedeemFace%d" % ally, true, false) as Button
+			_check(shown.encloses(button.get_global_rect()), "%s: 되찾기 %d이 스크롤 없이 보임" % [locale, ally])
+	(preparation.find_child("RedeemFace0", true, false) as Button).pressed.emit()
+	var left: Button = preparation.find_child("RedeemFace1", true, false) as Button
+	_check(party[0].pawned_finesse_face == 0 and left.disabled and left.has_focus(), "골드가 모자라도 진행 버튼이 아니라 남은 되찾기로 감")
+	preparation.rewards.assign(kept)
 
 
 func _value(thrown: ShellClubRules.Throw) -> int:

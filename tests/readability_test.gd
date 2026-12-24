@@ -251,6 +251,7 @@ func _check_shell_club(battle: Node, locale: String) -> void:
 		await _settle()
 		_audit(screen, "%s 조개 수집 동아리 %s" % [locale, cell])
 		await _check_keyboard(screen, "%s 조개 수집 동아리 %s" % [locale, cell])
+	screen.club.pawn(party[0])
 	screen.club.pawn(party[1])
 	screen.board.locked = false
 	screen._result = screen.club.roll()
@@ -263,7 +264,8 @@ func _check_shell_club(battle: Node, locale: String) -> void:
 	var preparation: CombatPreparation = battle.get("preparation")
 	_audit(preparation, locale + " 정비의 면 되찾기")
 	await _check_keyboard(preparation, locale + " 정비의 면 되찾기")
-	party[1].pawned_finesse_face = 0
+	for ally: CombatUnit in party:
+		ally.pawned_finesse_face = 0
 	preparation.hide()
 
 
