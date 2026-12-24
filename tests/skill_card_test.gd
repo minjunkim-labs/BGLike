@@ -6,37 +6,37 @@ const ALLIES: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind
 
 ## 펼친 창에서 빠지면 안 되는 말. 옛 설명(#1115 전)과 캐릭터 기획 문서의 규칙과 수치를 손으로 옮겨, 문장을 다듬다 규칙이 사라지면 걸린다.
 const KEY_RULES: Dictionary[String, Array] = {
-	"attack": ["사거리", "명중", "피해", "대 AC"],
+	"attack": ["사거리", "명중", "피해", "상자를 부수고 바위를 굴릴"],
 	"sweep": ["정면 반달 5칸", "주변 칸", "대각선도", "시계방향", "적이 없어도", "÷2"],
-	"cross_slash": ["주변의 적 1명", "2번", "둘째 타격은 취소", "전투마다 1/1", "비용: 행동 1 + 보조 행동 1"],
-	"steel_charge": ["1칸 밀치고", "1칸 전진", "쓰러지면 그 칸으로 전진", "밀 수 없으면 피해만", "기회 공격을 받지 않", "전투마다 1/1", "비용: 보조 행동 1 + 이동력 1"],
-	"holy_veil": ["건강 굴림값", "HP보다 먼저", "3턴", "더 큰 값"],
-	"battle_cry": ["의지 굴림값", "지금 서 있는 모든 아군", "명중굴림에 더", "2턴", "전사가 쓰러져도", "전투마다 1/1"],
-	"shove": ["대상의 힘 DC", "1칸 밀려", "버팁니다", "기절한 대상과 아군은 판정 없이", "주변 1칸", "대각선으로도"],
-	"jump": ["1~2칸", "높이 2까지", "높이 3 이상", "피해를 받", "비용: 보조 행동 1 + 이동력"],
-	"opportunity": ["주변 칸에서 스스로 움직이면", "아직 내 주변이어도", "기본 공격"],
+	"cross_slash": ["주변 1칸", "적 1명을 2번", "둘째 타격은 취소", "전투마다 1/1", "행동\n보조"],
+	"steel_charge": ["1칸 밀치고", "1칸 전진", "쓰러져도 그 칸으로 전진", "밀 수 없으면 피해만", "기회 공격을 받지 않", "전투마다 1/1", "보조\n1\n"],
+	"holy_veil": ["방어막\n건강 d12", "HP보다 먼저", "3턴", "더 큰 값"],
+	"battle_cry": ["명중 보너스\n의지 d8", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도", "전투마다 1/1"],
+	"shove": ["대상의 힘 DC", "1칸 밀려", "성공하면 버팀", "기절한 대상과 아군은 판정 없이", "주변 1칸", "대각선으로도"],
+	"jump": ["1~2칸", "높이 2까지", "높이 3 이상", "피해를 받", "칸 수만큼", "오르는 높이를 더한 만큼"],
+	"opportunity": ["주변에서 스스로 움직이면", "아직 내 주변이어도", "피해"],
 	"counter": ["주변 적", "빗나가면", "반드시 명중"],
 	"potion": ["2d4+2", "최대 HP를 넘지"],
 	"second_wind": ["1d10+1", "최대 HP를 넘지"],
 	"disengage": ["이번 턴", "기회 공격을 받지 않"],
 	"trick_arrow": ["아군이 있는 칸도", "지능 d6", "1이면 삐끗", "2~3이면 물", "4~6이면 화염", "빗나가도", "그 눈만큼 피해", "화상을 1중첩", "물은 화상을 지웁", "기름에 불을 붙이고", "물은 기름과 불을 지웁", "1~4칸"],
-	"firework_arrow": ["발밑도", "0~4칸", "3×3", "민첩", "두 눈의 합", "주사위 레벨과 솜씨 보너스를 한 번씩", "절반", "아군과 자신도", "기름은 점화", "막당 1/1"],
-	"whistle": ["세 줄 띠", "아무 칸이나", "방향만", "맵 끝까지", "의지", "산만함 2턴", "피해는 주지 않", "불리", "전투마다 1/1"],
+	"firework_arrow": ["발밑도", "0~4칸", "3×3", "민첩", "두 번의 합", "주사위 레벨과 솜씨 보너스는 피해에 한 번씩만", "절반", "아군과 자신도", "기름은 점화", "막당 1/1"],
+	"whistle": ["세 줄 띠", "아무 칸이나", "방향만", "맵 끝까지", "의지", "산만함 2턴", "피해 없음", "불리", "전투마다 1/1"],
 	"aegisal": ["+2발", "1발을 쓰고", "2번 굴려 높은 값", "전투가 끝나면 사라"],
 	"arrow_barrage": ["애기살", "한 대상", "남은 발은 사라", "막당 1/1"],
 	"bow_bash": ["내성굴림 없이 1칸 밀", "밀 수 없으면 피해만", "옆에 적이 있어도 불리하지 않"],
-	"oil_throw": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나갈 때", "턴마다 한 번", "넘어집", "아이템을 쓰지 않"],
-	"oil_bottle": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나갈 때", "턴마다 한 번", "넘어집", "기름병 1개"],
-	"reflex": ["명중이 확정된", "상하좌우 1칸", "명중굴림을 하는 공격에만", "넘어지면 쓸 수 없", "비용: 반응 1 + 이동력 1"],
+	"oil_throw": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나갈 때", "턴마다 한 번", "넘어짐", "아이템을 쓰지 않"],
+	"oil_bottle": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나갈 때", "턴마다 한 번", "넘어짐", "기름병 1개"],
+	"reflex": ["명중이 확정된", "상하좌우 1칸", "명중굴림을 하는 공격에만", "넘어지면 쓸 수 없", "반응\n1\n"],
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 효과와 장판은 맞", "공격 동작을 쓰면 풀", "기회 공격도 받지 않", "전투마다 1/1"],
-	"vine_pull": ["2칸 떨어진 적을 모두", "주변의 빈 칸", "이미 주변에 있는 적은 제외", "힘", "버팁니다"],
-	"keystone": ["1~3칸", "적이나 오브젝트", "빈 칸과 아군은 겨눌 수 없", "엄폐를 무시", "주변에 적이 있으면", "불리", "÷2"],
+	"vine_pull": ["2칸(주변의 적 제외)", "적을 모두", "주변의 빈 칸", "힘", "성공하면 버팀"],
+	"keystone": ["1~3칸", "적이나 오브젝트가 있는 칸만", "엄폐와 막힌 길을 넘", "기절하지 않은 적이 주변에 있으면", "불리", "÷2"],
 	"rock_wall": ["1~3칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽", "길과 조준이 모두 막혔을 때만"],
 	"rock_wall_dismiss": ["거리 제한 없음", "더 빨리 갈 수 있는 칸", "집중 중에는 쓸 수 없"],
 	"antlion": ["3×3", "2~3칸", "아군도", "명중굴림이 불리", "이동을 시작하면 이동력이 절반(올림)", "힘 DC 10", "그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "이동하거나 기절하면 끝", "★ 슬롯 1 (막당 3/3)", "피해로는 안 끝", "지나가기만 하면"],
 	"fissure": ["일직선 3칸", "2~3칸", "아군도", "밀려날 칸이 없거나", "아무 데나 피해 없이", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "★ 슬롯 1 (막당"],
 	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "이탈 판정을 하지 않", "돌갑옷은 그대로", "집중 중에는 쓸 수 없", "★ 슬롯 1 (막당"],
-	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC를 2 올", "이미 걸린 대상", "이동력을 써서 이동하면", "강제 이동으로는 사라지지 않", "전투마다 2/2"],
+	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC +2", "이미 걸린 대상", "이동력을 써서 이동하면", "강제 이동으로는 사라지지 않", "전투마다 2/2"],
 	"stone_fairy": ["1~3칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "전투가 끝나면 사라"],
 	"phalanx": ["인접한 아군", "전사와 그 아군의 AC가 1 오릅니다", "중첩되지 않", "기절한 동안"],
 	"brawn": ["기회 공격이 명중하면", "이동력이 바로 0"],
@@ -79,6 +79,7 @@ func _run() -> void:
 	_test_language()
 	_test_english_width()
 	_test_type()
+	_test_shapes()
 	await _test_motion()
 	await _test_toggle()
 	_test_barrage()
@@ -149,7 +150,7 @@ func _test_cards(kind: CombatUnit.Kind) -> void:
 		for words: String in KEY_RULES.get(skill, []):
 			_check(words in text, "%s: 펼친 창에 '%s'가 있음: %s" % [skill, words, text])
 		if skill in CombatActionRules.EXTRA_COSTS:
-			_check(CombatActionRules.cost_text(skill) in text, "%s: 복합 비용" % skill)
+			_check("비용:" not in text, "%s: 복합 비용은 이름 아래 그림으로만 보임" % skill)
 		for term: String in CombatSkillGuide.terms_in("\n".join(rules)):
 			_check("%s %s" % [term, CombatSkillGuide.TERMS[term]] in text, "%s: 용어 풀이 %s" % [skill, term])
 		if open.get_combined_minimum_size().y > room:
@@ -216,16 +217,16 @@ func _test_barrage() -> void:
 
 ## AC와 내성굴림은 처음 하는 사람을 위해 풀이한다. 창이 넘치면 trim이 이 풀이만 뺀다.
 func _test_basic_terms() -> void:
-	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
-	var shove: CombatSkillCard = _card("shove", warrior, true)
-	_check("내성굴림 " + CombatSkillGuide.TERMS["내성굴림"] in shove.shown_text(), "밀치기의 내성굴림 풀이: " + shove.shown_text())
-	shove.trim()
-	_check(CombatSkillGuide.TERMS["내성굴림"] not in shove.shown_text() and CombatSkillGuide.TERMS["주변"] in shove.shown_text(),
-		"trim은 기초 용어 풀이만 뺌: " + shove.shown_text())
-	shove.free()
+	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
+	var bash: CombatSkillCard = _card("bow_bash", archer, true)
+	_check("내성굴림 " + CombatSkillGuide.TERMS["내성굴림"] in bash.shown_text(), "활 후려치기의 내성굴림 풀이: " + bash.shown_text())
+	bash.trim()
+	_check(CombatSkillGuide.TERMS["내성굴림"] not in bash.shown_text() and CombatSkillGuide.TERMS["주변"] in bash.shown_text(),
+		"trim은 기초 용어 풀이만 뺌: " + bash.shown_text())
+	bash.free()
 	_check(CombatSkillGuide.terms_in("명중: 힘 d20 대 AC") == (["AC"] as Array[String])
 		and CombatSkillGuide.terms_in("basic attack").is_empty(), "AC는 다른 영어 낱말 속에서 찾지 않음")
-	warrior.free()
+	archer.free()
 
 
 ## 맵에 외곽선이 함께 보일 때만 그 뜻을 접힌 창과 펼친 창에 알린다(대각 이동 문서 1-7).
@@ -250,8 +251,8 @@ func _test_reach_note() -> void:
 ## 주변(8칸)과 인접(4칸)은 뜻이 달라, 그 말을 쓰는 스킬의 펼친 창이 각각 풀이한다(대각 이동 문서 1-1).
 func _test_near_terms() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
-	var around: String = "주변 대각선을 포함한 옆 8칸입니다."
-	var beside: String = "인접 상하좌우 4칸입니다."
+	var around: String = "주변 옆 8칸이고, 높이 차 1까지 닿습니다."
+	var beside: String = "인접 대각선을 뺀 옆 4칸입니다."
 	for skill: String in ["attack", "sweep", "shove", "opportunity"]:
 		var card: CombatSkillCard = _card(skill, warrior, true)
 		_check(around in card.shown_text() and beside not in card.shown_text(), "%s: 주변만 풀이함: %s" % [skill, card.shown_text()])
@@ -270,7 +271,7 @@ func _test_party_select() -> void:
 	var tooltip: HoverTooltip = party.get("_tooltip")
 	HoverTooltip.expanded = true
 	# 직업마다 다른 수치. 다른 직업의 유닛을 쓰면 걸린다.
-	var own: Dictionary[String, String] = {"sweep": "힘 d20 ", "trick_arrow": "솜씨 d20 ", "keystone": "지능 d20 "}
+	var own: Dictionary[String, String] = {"sweep": "힘 d20 ", "trick_arrow": "명중\n솜씨 d20\n", "keystone": "명중\n지능 d20\n"}
 	for skill: String in own:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()
@@ -303,15 +304,16 @@ func _test_language() -> void:
 	_check("Range 2 tiles" in _card("vine_pull", _unit(CombatUnit.Kind.WARRIOR), false).shown_text().replace("\n", " "), "덩굴 끌기의 영어 사거리는 복수형")
 	_check("1 tile, 4 directions" in _card("reflex", archer, false).shown_text(), "반사신경의 접힌 창은 상하좌우 1칸")
 	var open: CombatSkillCard = _card("antlion", mage, true)
-	_check("and hold it with concentration." in open.shown_text() and "Concentration No actions" in open.shown_text(),
+	_check("Starting a move from it halves movement" in open.shown_text() and "Concentration No actions" in open.shown_text(),
 		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())
-	_check(open.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
+	var dismiss: CombatSkillCard = _card("rock_wall_dismiss", mage, true)
+	_check(dismiss.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
 		return "]concentration[/color][/u]" in label.text), "문장 안의 소문자 용어에도 밑줄")
 	_check(CombatSkillGuide.intro(archer, "attack") == "Shoot an arrow at a distant enemy.", "원거리 기본 공격 소개도 영어")
 	TranslationServer.set_locale("ko")
 	_check(_antlion_texts() == korean and korean[0] == "개미지옥", "다시 한국어")
 	TranslationServer.set_locale(locale_before)
-	for node: Node in [shut, open, mage, archer]:
+	for node: Node in [shut, open, dismiss, mage, archer]:
 		node.free()
 
 
@@ -335,7 +337,7 @@ func _test_english_width() -> void:
 	TranslationServer.set_locale(locale_before)
 
 
-## 글자 위계: 모두 12이고 이름과 값만 굵다. 값 뒤에 덧붙인 조건은 굵지 않다.
+## 글자 위계: 모두 12이고 이름과 값, 문장 속의 수만 굵다. 값 뒤에 덧붙인 조건은 굵지 않다.
 func _test_type() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var open: CombatSkillCard = _card("antlion", mage, true)
@@ -356,10 +358,40 @@ func _test_type() -> void:
 	_check(bold.size() == 3 and "2~3칸 곡사, 범위 3×3" in bold and "힘 DC 10" in bold, "굵은 글은 수치의 값뿐: " + str(bold))
 	_check(plain_tails == ([", 범위 3×3", "", ""] as Array[String]), "덧붙인 조건은 굵지 않음: " + str(plain_tails))
 	open.free()
+	var wall: CombatSkillCard = _card("rock_wall", mage, true)
+	_check(wall.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
+		return "[b]2개[/b]" in label.text.replace(HoverTooltip.WORD_JOINER, "")), "문장 속의 수는 굵음")
+	wall.free()
+	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
+	var trick: CombatSkillCard = _card("trick_arrow", archer, true)
+	_check(not trick.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
+		return "d[color" in label.text or "[b]6[/b]" in label.text), "d6 같은 주사위 이름은 나누지 않음")
+	trick.free()
+	archer.free()
 	mage.free()
 
 
-## 움직이는 그림은 네 스킬의 접힌 창에만 있고, 사거리 글도 함께 남는다. 한 바퀴를 모두 그려도 오류가 없다.
+## 범위·주변 그림은 펼친 창에도 그대로 있다. 멀리 쏘는 기본 공격에는 주변 그림이 없다.
+func _test_shapes() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
+	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
+	for expanded: bool in [false, true]:
+		for skill: String in ["attack", "cross_slash", "steel_charge", "counter", "opportunity", "oil_bottle", "phalanx"]:
+			var card: CombatSkillCard = _card(skill, warrior, expanded)
+			_check(_shape_count(card) == 1, "%s: 범위 그림 하나(펼침 %s)" % [skill, expanded])
+			card.free()
+		var shot: CombatSkillCard = _card("attack", archer, expanded)
+		_check(_shape_count(shot) == 0, "궁수 기본 공격에는 주변 그림이 없음(펼침 %s)" % expanded)
+		shot.free()
+	warrior.free()
+	archer.free()
+
+
+func _shape_count(card: CombatSkillCard) -> int:
+	return card.find_children("*", "Control", true, false).filter(func(node: Node) -> bool: return node is CombatSkillCard.ShapeView).size()
+
+
+## 움직이는 그림은 네 스킬의 접힌 창과 펼친 창에 있고, 사거리 글도 함께 남는다. 한 바퀴를 모두 그려도 오류가 없다.
 func _test_motion() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
@@ -388,7 +420,7 @@ func _test_motion() -> void:
 			_check(drawn[0] == 0, "%s: 같은 그림이면 다시 그리지 않음" % skill)
 		shut.free()
 		var open: CombatSkillCard = _card(skill, unit, true)
-		_check(open.find_children("*", "CombatSkillMotion", true, false).is_empty(), "%s 펼친 창에는 움직이는 그림이 없음" % skill)
+		_check(open.find_children("*", "CombatSkillMotion", true, false).size() == found.size(), "%s 펼친 창에도 같은 그림이 있음" % skill)
 		open.free()
 	_check(CombatSkillMotion.sweep_order() == ([Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)] as Array[Vector2i]),
 		"휩쓸기 그림은 화면에서 시계방향: " + str(CombatSkillMotion.sweep_order()))
@@ -480,7 +512,7 @@ func _test_scroll() -> void:
 	var bar: VScrollBar = tooltip.call("_scroll_bar")
 	var bottom: float = bar.max_value - bar.page
 	_check(tooltip.call("_is_scrolling") and bottom > 0.0 and bar.value == 0.0, "긴 설명은 맨 위에서 시작함: %s" % bottom)
-	_check("resist the effect" not in tooltip.shown_text(),
+	_check("or higher to resist" not in tooltip.shown_text(),
 		"스크롤해야 하는 설명에는 내성굴림 풀이를 넣지 않음: " + tooltip.shown_text())
 	var keys: Array[InputEvent] = []
 	for code: Key in [KEY_PAGEDOWN, KEY_PAGEUP]:

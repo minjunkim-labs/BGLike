@@ -53,9 +53,6 @@ const FACT_ICONS: Dictionary[String, String] = {
 	"distracted": "res://scenes/combat/art/icons/statuses/distracted.png",
 	"burn": "res://scenes/combat/art/icons/statuses/burn.png"
 }
-## 명중굴림도 내성굴림도 없는 동작. 펼치면 `판정: 없음`을 적는다.
-const NO_ROLL: Array[String] = ["aegisal", "holy_veil", "battle_cry", "second_wind", "potion", "reflex", "stealth", "jump",
-	"disengage", "rock_wall", "rock_wall_dismiss", "fissure", "rock_sled", "stone_armor", "stone_fairy"]
 ## 스킬마다 접힌 설명의 첫 문장. 규칙과 수치는 적지 않는다.
 static var INTROS: Dictionary[String, String]:
 	get:
@@ -120,14 +117,14 @@ static var TERMS: Dictionary[String, String]:
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
 	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고, 피해로는 안 끝납니다."),
-	TranslationServer.tr("산만함"): TranslationServer.tr("내성굴림과 명중굴림이 불리해집니다."),
+	TranslationServer.tr("산만함"): TranslationServer.tr("명중과 내성이 불리해집니다."),
 	TranslationServer.tr("곡사"): TranslationServer.tr("높이 던져 엄폐와 막힌 길을 넘습니다."),
-	TranslationServer.tr("불리"): TranslationServer.tr("주사위를 두 번 굴려 낮은 값을 씁니다."),
-	TranslationServer.tr("주변"): TranslationServer.tr("대각선을 포함한 옆 8칸입니다. 높이 차가 2 이상이거나 양쪽 벽 모서리에 막히면 닿지 않습니다."),
-	TranslationServer.tr("인접"): TranslationServer.tr("상하좌우 4칸입니다. 대각선은 포함하지 않습니다."),
+	TranslationServer.tr("불리"): TranslationServer.tr("두 번 굴려 낮은 값을 씁니다."),
+	TranslationServer.tr("주변"): TranslationServer.tr("옆 8칸이고, 높이 차 1까지 닿습니다."),
+	TranslationServer.tr("인접"): TranslationServer.tr("대각선을 뺀 옆 4칸입니다."),
 	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."),
 	"AC": TranslationServer.tr("공격이 이 값 이상이면 맞습니다."),
-	TranslationServer.tr("내성굴림"): TranslationServer.tr("DC 이상이 나오면 효과를 버팁니다.")
+	TranslationServer.tr("내성굴림"): TranslationServer.tr("DC 이상이면 버팁니다.")
 })
 
 ## 처음 하는 사람을 위한 기초 용어. 설명 창이 넘치면 이 풀이부터 뺀다. 같은 풀이가 도움말에도 있다.
@@ -170,7 +167,7 @@ static func term_pattern(term: String) -> RegEx:
 	return RegEx.create_from_string("(?<![A-Za-z])%s(?![A-Za-z])" % term if term == "AC" else "(?i)" + term)
 
 
-## 효과가 한 칸보다 넓은 스킬의 모양. 없으면 null이다.
+## 효과가 한 칸보다 넓거나 주변 8칸에 닿는 스킬의 모양. 없으면 null이다.
 static func shape(skill: String) -> Shape:
 	match skill:
 		"sweep":
@@ -187,6 +184,8 @@ static func shape(skill: String) -> Shape:
 			return Shape.new(_block(-1, 1, -1, 1))
 		"fissure":
 			return Shape.new(CombatGrounds.fissure_line(Vector2i.ZERO, Vector2i.DOWN))
+		"cross_slash", "steel_charge", "bow_bash", "counter", "opportunity":
+			return Shape.new(CombatGrid.surrounding_cells(Vector2i.ZERO), true)
 		"phalanx":
 			return Shape.new([Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN], true, true)
 	return null
@@ -225,7 +224,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"keystone":
 			found.append_array([_hit(actor, skill), _damage(_halved_damage(actor, skill))])
 		"counter":
-			found.append_array([Fact.new("attack", TranslationServer.tr("판정"), TranslationServer.tr("반드시 명중"), TranslationServer.tr("없음(반드시 명중)")),
+			found.append_array([Fact.new("attack", TranslationServer.tr("판정"), TranslationServer.tr("반드시 명중")),
 				_damage(CombatActionRules.counter_damage_text(actor))])
 		"trick_arrow":
 			found.append_array([_hit(actor, skill),
@@ -279,13 +278,11 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 			found.append(Fact.new("movement", TranslationServer.tr("이동"),
 				TranslationServer.tr("걸어서 %d칸 안") % CombatActionRules.ROCK_SLED_DISTANCE))
 		"stone_armor":
-			found.append_array([_summary("ac", "AC +%d" % CombatActionRules.STONE_ARMOR_BONUS),
+			found.append_array([Fact.new("ac", TranslationServer.tr("효과"), "AC +%d" % CombatActionRules.STONE_ARMOR_BONUS),
 				Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("대상이 이동할 때까지"))])
 		"stone_fairy":
 			found.append_array([Fact.new("hp", TranslationServer.tr("소환수"), "HP 10 · AC 5", TranslationServer.tr("HP 10 · AC 5 · 이동력 3")),
 				_damage(TranslationServer.tr("힘 d4"))])
-	if skill in NO_ROLL:
-		found.append(Fact.new("", TranslationServer.tr("판정"), "", TranslationServer.tr("없음")))
 	# 퍼붓기는 남은 발수가 아니라 이번에 쏠 발수를 보인다.
 	var shots: int = mini(actor.aegisal_left, CombatActionRules.barrage_cap(actor)) if skill == "arrow_barrage" else actor.aegisal_left
 	if skill in ["attack", "arrow_barrage"] and shots > 0:
@@ -322,6 +319,8 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 			return _range(cells, TranslationServer.tr("%s의 빈 땅, 높이 차 1 이하") % cells)
 		"antlion":
 			return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
+		"oil_throw", "oil_bottle":
+			return _range(cells, TranslationServer.tr("%s 곡사, 십자 5칸") % cells)
 		"fissure":
 			return _range(cells, TranslationServer.tr("%s 곡사, 일직선 3칸") % cells)
 	match CombatActionRules.range_kind(skill):
@@ -341,7 +340,7 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 static func _passive_facts(skill: String) -> Array[Fact]:
 	match skill:
 		"phalanx":
-			return [_summary("ac", "AC +1")]
+			return [Fact.new("ac", TranslationServer.tr("효과"), "AC +1")]
 		"brawn":
 			return [_summary("movement", TranslationServer.tr("이동력 0"))]
 		"moving_shot":
@@ -353,12 +352,12 @@ static func _range(value: String, full: String = "") -> Fact:
 	return Fact.new("range", TranslationServer.tr("사거리"), value, full)
 
 
-## 명중굴림. 펼치면 명중 가산을 0이어도 적고, detail(%s 자리에 굴림이 들어간다)을 덧붙인다.
+## 명중굴림. 명중 가산은 있을 때만 적는다. 펼치면 detail(%s 자리에 굴림이 들어간다)로 적는다.
 static func _hit(actor: CombatUnit, skill: String, detail: String = "%s") -> Fact:
 	var ability: String = CombatUnit.ability_text(actor, CombatActionRules.hit_ability(actor, skill))
 	var bonus: int = actor.get_hit_bonus()
-	return Fact.new("attack", TranslationServer.tr("명중"), ability if bonus == 0 else "%s %+d" % [ability, bonus],
-		detail % (TranslationServer.tr("%s %+d 대 AC") % [ability, bonus]))
+	var roll: String = ability if bonus == 0 else "%s %+d" % [ability, bonus]
+	return Fact.new("attack", TranslationServer.tr("명중"), roll, detail % roll)
 
 
 static func _damage(value: String, full: String = "") -> Fact:

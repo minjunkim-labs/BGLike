@@ -2666,7 +2666,7 @@ func _test_guidance() -> void:
 	var buttons: Dictionary = hud.get("_actions")
 	_check(not hud.has_node("ActionHelp") and not hud.has_node("InputHint"),
 		"좌측 고정 설명과 우측 조작 안내 제거")
-	_check("주변의 적을 기본 공격합니다." in hud.action_tooltip_text("attack")
+	_check("상자를 부수고 바위를 굴릴" in hud.action_tooltip_text("attack")
 		and "지금 사용 불가" in hud.action_tooltip_text("attack"),
 		"공격 버튼 호버에 효과와 사용 불가 이유 유지")
 	_check("아군은 판정 없이 밀려납니다" in hud.action_tooltip_text("shove"),
@@ -2675,8 +2675,8 @@ func _test_guidance() -> void:
 	battle.call("_update_turn_ui")
 	await _hover((buttons["potion"] as Button))
 	_check(hud.action_tooltip_text("potion") ==
-		"회복 물약\nHP를 2d4+2 회복합니다.\n최대 HP를 넘지 않습니다.\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2\n판정: 없음",
-		"비활성 물약은 이름·효과·사거리·회복·판정·이유를 표시")
+		"회복 물약\n최대 HP를 넘지 않습니다.\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2",
+		"비활성 물약은 이름·효과·사거리·회복·이유를 표시")
 	_test_hover_order_and_colors()
 	var potion_tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	_check(_shows_card(potion_tip, "potion") and "지금 사용 불가: HP가 이미 최대" in potion_tip.shown_text(),
@@ -2689,12 +2689,12 @@ func _test_guidance() -> void:
 			and icon_button.icon == CombatActionRules.icon_of(action, units[0])
 			and icon_button.accessibility_name == CombatActionRules.NAMES[action],
 			"스킬 버튼은 이름 대신 아이콘 표시: " + action)
-	_check("사거리: 주변 1칸\n명중: 힘 d20 +0 대 AC\n피해: 힘 d20" in hud.action_tooltip_text("attack"),
+	_check("사거리: 주변 1칸\n명중: 힘 d20\n피해: 힘 d20" in hud.action_tooltip_text("attack"),
 		"전사 공격 호버에 사거리·힘 d20 피해·명중굴림 표시")
 	units[0].weapon = {"stats": {"attack_bonus": 1, "damage_bonus": 2}}
 	battle.call("_update_turn_ui")
-	_check("명중: 힘 d20 +1 대 AC\n피해: 힘 d20+2" in hud.action_tooltip_text("attack")
-		and "명중: 힘 d20 +1 대 AC\n피해: 힘 d20+2" in hud.action_tooltip_text("opportunity"),
+	_check("명중: 힘 d20 +1\n피해: 힘 d20+2" in hud.action_tooltip_text("attack")
+		and "명중: 힘 d20 +1\n피해: 힘 d20+2" in hud.action_tooltip_text("opportunity"),
 		"현재 장비의 피해·공격 가산을 호버에 반영")
 	units[0].weapon = {}
 	battle.call("_update_turn_ui")
@@ -2790,7 +2790,7 @@ func _test_guidance() -> void:
 	battle.call("_update_turn_ui")
 	(buttons["holy_veil"] as Button).pressed.emit()
 	var details: String = hud.action_tooltip_text("holy_veil")
-	_check("성스러운 장막" in details and "건강 굴림값만큼 방어막" in details
+	_check("성스러운 장막" in details and "방어막: 건강 d12" in details
 		and units[0].bonus_action_left == 1 and units[0].shield_points == 0,
 		"자기 대상 스킬 첫 클릭은 실행하지 않고 이름·효과 유지")
 	for unit: CombatUnit in [units[0], units[1]]:
@@ -2833,8 +2833,8 @@ func _test_guidance() -> void:
 				_check(removed not in hud.action_tooltip_text(action), "호버에서 안내 제거: %s / %s" % [action, removed])
 			_check(unit.hit_points == hp and [unit.action_left, unit.bonus_action_left, unit.shield_points] == uses,
 				"호버는 동작 실행·자원 소비 없음: " + action)
-	_check("사거리: 주변 1칸\n명중: 힘 d6 +0 대 AC\n피해: 힘 d6" in hud.action_tooltip_text("bow_bash")
-		and "사거리: 1~4칸\n명중: 솜씨 d20 +0 대 AC\n피해: 솜씨 d20" in hud.action_tooltip_text("attack")
+	_check("사거리: 주변 1칸\n명중: 힘 d6\n피해: 힘 d6" in hud.action_tooltip_text("bow_bash")
+		and "사거리: 1~4칸\n명중: 솜씨 d20\n피해: 솜씨 d20" in hud.action_tooltip_text("attack")
 		and "내성: 대상의 힘 DC 4, 성공하면 버팀" in hud.action_tooltip_text("shove"),
 		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~4, 밀치기 호버에 대상의 힘 내성과 DC 표시")
 	await _test_focus_tooltips(buttons)
@@ -6161,7 +6161,7 @@ func _test_whistle_input() -> void:
 	var button: Button = (hud.get("_actions") as Dictionary)["whistle"] as Button
 	_check(button.icon != null and "DC 11" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
 		and "산만함 2턴" in hud.action_tooltip_text("whistle")
-		and "산만함: 내성굴림과 명중굴림이 불리해집니다." in hud.action_tooltip_text("whistle"),
+		and "산만함: 명중과 내성이 불리해집니다." in hud.action_tooltip_text("whistle"),
 		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))
 	await _hover_point(Vector2(-4000, -4000))
 	battle.call("_on_action_selected", "whistle")

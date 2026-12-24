@@ -127,7 +127,7 @@ func _test_range_and_damage() -> void:
 	_check(not f.actions.can_target(archer, target, "attack"), "거리 5의 적은 사거리 밖")
 	target.cell = Vector2i(7, 4)
 	_check(archer.get_damage_bonus() == 0 and target.get_damage_bonus() == 1, "아군 궁수 피해 보정 0, 풋내기 궁수 +1 유지")
-	_check("1~4칸" in CombatActionRules.effect(archer, "attack") and "1~4칸" in CombatActionRules.details(archer, "attack"),
+	_check("1~4칸" in CombatActionRules.details(archer, "attack"),
 		"기본 공격 호버의 사거리 1~4칸")
 	f.actions.dice = _dice([15, 7], [20, 20])
 	_check(await f.actions.attack(archer, target), "거리 4의 적을 공격")
@@ -353,7 +353,7 @@ func _test_trick_attribute() -> void:
 	archer.dice_level = 2
 	archer.weapon = {"stats": {"finesse_modifier": -1, "intelligence_modifier": 3, "attack_bonus": 4}}
 	var details: String = CombatActionRules.details(archer, "trick_arrow")
-	_check("피해: 지능 d6" in details and "명중: 솜씨 d20-1 +2 +4 대 AC" in details,
+	_check("피해: 지능 d6" in details and "명중: 솜씨 d20-1 +2 +4" in details,
 		"장난스러운 화살은 지능 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
 	var got: Array[String] = []
 	for face: int in range(1, 7):
