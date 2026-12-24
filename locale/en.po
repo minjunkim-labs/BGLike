@@ -30,6 +30,7 @@
 # res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
+# res://scenes/combat/pinned_card.gd
 # res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
 # res://scenes/combat/preparation_state.gd
@@ -2287,6 +2288,10 @@ msgid "나무가 타서 길이 열림"
 msgstr "The tree burns down and opens a path"
 
 #: scenes/combat/skill_card.gd
+msgid "닫기"
+msgstr "Close"
+
+#: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "Less"
 
@@ -2343,6 +2348,10 @@ msgstr "%s per act"
 #: scenes/combat/turn_hud.gd
 msgid "지금 사용 불가: %s"
 msgstr "Can't use now: %s"
+
+#: scenes/combat/skill_card.gd
+msgid "용어 뜻 보기"
+msgstr "See what terms mean"
 
 #: scenes/combat/skill_guide.gd
 msgid "가까운 적을 검으로 벱니다."
@@ -3541,10 +3550,10 @@ msgstr "Turns run left to right along the top. Now it's %s's turn."
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "버튼에 마우스를 올리면 무엇을 하는지 보입니다.\n"
-"F를 누르면 자세한 규칙이 펼쳐집니다."
+"F를 누르면 고정되고, 밑줄 친 말에 올리면 뜻이 보입니다."
 msgstr ""
 "Hover over a button to see what it does.\n"
-"Press F for the full rules."
+"Press F to pin it, then hover underlined words."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
@@ -3792,8 +3801,8 @@ msgid "누르기"
 msgstr "Press"
 
 #: scenes/help_pages.gd
-msgid "스킬 설명 펼치기 (우클릭)"
-msgstr "Skill details (right-click)"
+msgid "스킬 설명 고정 (우클릭)"
+msgstr "Pin details (right-click)"
 
 #: scenes/help_pages.gd
 msgid "긴 설명 넘기기"

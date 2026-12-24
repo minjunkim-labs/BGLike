@@ -231,6 +231,11 @@ const TOOLTIP_GAP: int = 4
 var _shown_order: Array[CombatUnit] = []
 ## 순서 띠가 마지막으로 보여 준 현재 유닛. 차례가 바뀐 때만 띠를 움직이려고 기억한다.
 var _shown_current: CombatUnit
+## 스킬 설명을 고정할 수 있는 차례의 유닛. 바뀌면 고정을 푼다.
+var _pin_turn: CombatUnit
+## 유닛 정보 칸의 유닛과, 마우스가 머무는 동안 대신 보이는 유닛(peek_unit).
+var _unit_shown: CombatUnit
+var _peeked: CombatUnit
 var _portraits: Dictionary[CombatUnit, Button] = {}
 var _order_moves: Dictionary[CombatUnit, Vector2] = {}
 var _order_tween: Tween
@@ -438,15 +443,20 @@ func feedback_obstacles() -> Array[Rect2]:
 	return result
 
 
-## 지금 보이는 고정 패널의 자리. 잠깐 뜨는 호버 설명은 넣지 않는다.
+## 지금 보이는 고정 패널과 고정한 스킬 설명의 자리. 잠깐 뜨는 호버 설명은 넣지 않는다.
 func panel_rects() -> Array[Rect2]:
 	var result: Array[Rect2] = []
-	for panel: Control in [top_left_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner]:
+	for panel: Control in [top_left_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner, _tooltip.pinned]:
 		if panel.is_visible_in_tree():
 			result.append(panel.get_global_rect())
 	if preview_label.is_visible_in_tree() and not preview_label.text.is_empty():
 		result.append(preview_label.get_global_rect())
 	return result
+
+
+## 화면의 point가 고정한 스킬 설명 위인지. 그 아래 맵의 호버 표시를 끄는 데 쓴다.
+func is_over_pinned(point: Vector2) -> bool:
+	return _tooltip.pinned.is_visible_in_tree() and _tooltip.pinned.get_global_rect().has_point(point)
 
 
 ## 자원 이름표(RESOURCE_COLORS의 순서)의 화면 자리. 보이지 않으면 빈 사각형이다.
@@ -483,15 +493,18 @@ func _ready() -> void:
 	prop_tag.name = "PropTag"
 	prop_tag.obstacles = panel_rects
 	add_child(prop_tag)
-	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
-	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
+	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상은 상단 아래다(#555, #619, #910).
+	# 상태 설명은 상태 줄 바로 아래다. 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
-		if order_bar.is_ancestor_of(target) or status_row.is_ancestor_of(target) or target == _unit_tip_anchor:
+		if order_bar.is_ancestor_of(target) or target == _unit_tip_anchor:
 			var top_end: float = maxf(
 				($OrderScroll as Control).get_global_rect().end.y,
 				top_left_badge.get_global_rect().end.y)
 			return Vector2(left, top_end + TOOLTIP_GAP)
+		# 상태가 여러 줄이면 다른 상태를 덮지 않게 마지막 줄 아래에 둔다.
+		if status_row.is_ancestor_of(target):
+			return Vector2(target.get_global_rect().position.x, status_row.get_global_rect().end.y + TOOLTIP_GAP)
 		if ability_grid.is_ancestor_of(target) or target == unit_label:
 			var rect: Rect2 = target.get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
@@ -1267,7 +1280,8 @@ func _skill_card(skill: String, expanded: bool, room: float) -> CombatSkillCard:
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return null
 	var reason: String = "" if skill in CombatActionRules.PASSIVES else _tip_actions.unavailable_reason(_tip_actor, skill)
-	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units, _reach_note(skill))
+	# 고정한 창은 마우스가 칸을 떠나도 남는다. 그때는 맵에 외곽선이 없으므로 그 뜻도 적지 않는다.
+	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units, "" if expanded else _reach_note(skill))
 
 
 ## 버튼에 마우스를 올린 동안 맵에 그리는 외곽선이 지금 자리가 아니라 이동한 뒤의 거리임을 알리는 글. 외곽선이 없는 동작이면 비어 있다.
@@ -1517,6 +1531,10 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 				break
 		_build_portraits(turns)
 	var current: CombatUnit = turns.current_unit
+	# 고정한 설명은 그 유닛의 수치라, 차례가 넘어가거나 다른 아군으로 바꾸면 닫는다.
+	if current != _pin_turn:
+		_pin_turn = current
+		_tooltip.unpin()
 	end_button.disabled = current == null
 	if current == null:
 		round_label.text = tr("턴 종료")
@@ -1651,7 +1669,18 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 		_status_buttons.append(button)
 
 
-func show_unit(unit: CombatUnit) -> void:
+## 마우스가 머무는 유닛을 유닛 정보 칸에 잠깐 보인다. null이면 원래 보이던 유닛으로 돌아간다.
+func peek_unit(unit: CombatUnit) -> void:
+	if _peeked == unit:
+		return
+	_peeked = unit
+	if is_instance_valid(_unit_shown):
+		show_unit(_unit_shown)
+
+
+func show_unit(shown: CombatUnit) -> void:
+	_unit_shown = shown
+	var unit: CombatUnit = _peeked if is_instance_valid(_peeked) and _peeked.hit_points > 0 else shown
 	unit_label.text = unit.get_display_name()
 	# 지금 움직이는 유닛을 볼 때는 이름이 위에 있으므로 되풀이하지 않는다.
 	actor_label.visible = _turns != null and _turns.current_unit != unit

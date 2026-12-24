@@ -3,7 +3,8 @@ extends PanelContainer
 ## 마우스 호버와 키보드·컨트롤러 포커스에 대상의 tooltip_text를 0.5초 뒤 띄운다(#226, #248, #274).
 ## 스킬 바와 정비 화면이 같은 모양·시점·크기 규칙을 쓴다. 화면을 채우는 부모 Control 안에 두고, 설명은 부모 밖으로 나가지 않는다.
 ## 설명이 부모보다 크면 먼저 크기를 줄이고(줄바꿈·스크롤) 그다음 부모 안으로 민다(#964).
-## 스킬처럼 글 대신 그림이 섞인 내용(card)을 보일 수 있고, 그 내용은 F·대상 우클릭·컨트롤러 위쪽 버튼으로 펼치고 접는다.
+## 스킬처럼 글 대신 그림이 섞인 내용(card)을 보일 수 있다. 여기서는 요약만 보이고, F·대상 우클릭·컨트롤러 위쪽 버튼을 누르면
+## 자세한 설명을 고정한 창(CombatPinnedCard)을 연다.
 
 ## 줄 역할별 글자 색(#620). 값은 DESIGN.md의 색 표에 있다.
 const TITLE_COLOR: Color = Color("e5a952")
@@ -11,7 +12,7 @@ const BODY_COLOR: Color = Color("f2e9d8")
 ## 설명 패널의 바깥 최대 폭·높이(#619, #964). 부모 영역이 더 작으면 그 영역까지 줄인다.
 const MAX_WIDTH: float = 240.0
 const MAX_HEIGHT: float = 240.0
-## 스킬 설명 창의 바깥 최대 높이. 펼친 규칙과 긴 사용 불가 이유가 함께 들어가, 휠이 없는 키보드·컨트롤러로도 끝까지 읽는다(#1115).
+## 고정한 스킬 설명 창의 바깥 최대 높이. 규칙과 긴 사용 불가 이유가 함께 들어가, 휠이 없는 키보드·컨트롤러로도 끝까지 읽는다(#1115).
 const CARD_MAX_HEIGHT: float = 300.0
 ## description_up·description_down(Page Up·Page Down, 컨트롤러 오른쪽 스틱)을 누르는 동안 1초에 넘기는 높이.
 const SCROLL_SPEED: float = 240.0
@@ -41,16 +42,14 @@ var format: Callable = Callable()
 var prepare: Callable = Callable()
 ## 설명 패널의 바깥 최대 폭. prepare에서 대상마다 바꿀 수 있다. 캐릭터 선택의 카드 설명만 넓힌다(#1082).
 var max_width: float = MAX_WIDTH
-## SKILL_META가 있는 대상에 글 대신 보일 내용을 만든다. (스킬 이름, 펼쳤는지, 내용 폭)을 받아 CombatSkillCard를 돌려준다.
+## SKILL_META가 있는 대상에 글 대신 보일 내용을 만든다. (스킬 이름, 고정한 자세한 설명인지, 내용 폭)을 받아 CombatSkillCard를 돌려준다.
 ## 글(tooltip_text·format)이 바뀌면 내용도 다시 만들므로, 내용에만 있고 글에는 없는 값을 넣지 않는다.
 var card: Callable = Callable()
-## 내용을 펼쳤는지. 접을 때까지 다른 대상과 다른 화면에서도 이어진다. 저장하지 않는다.
-static var expanded: bool = false
+## 고정한 자세한 설명. 처음 고정할 때 부모에 붙인다.
+var pinned: CombatPinnedCard = CombatPinnedCard.new()
 
 var _owner: Control
 var _card: CombatSkillCard
-var _card_scroll: ScrollContainer = ScrollContainer.new()
-var _shown_expanded: bool = false
 var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
 var _shown_text: String = ""
@@ -77,10 +76,6 @@ func _init() -> void:
 	_label.scroll_active = false
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	add_child(_label)
-	_card_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_card_scroll.hide()
-	add_child(_card_scroll)
 	hide()
 	_timer.one_shot = true
 	_timer.wait_time = 0.5
@@ -153,10 +148,10 @@ func is_active(control: Control = null) -> bool:
 ## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠과 트랙패드 두 손가락으로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
 ## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 지도 확대·전투 로그 등에 넘긴다.
 func _input(event: InputEvent) -> void:
-	if _is_toggle(event) and _toggle_card():
+	if _is_toggle(event) and _toggle_pin(event is InputEventMouseButton):
 		get_viewport().set_input_as_handled()
 		return
-	if not visible or not _is_scrolling():
+	if not visible or not _label.scroll_active:
 		return
 	if event is InputEventPanGesture and _is_over_owner(event):
 		_scroll_by(event.delta.y)
@@ -180,7 +175,7 @@ func _is_over_owner(event: InputEvent) -> bool:
 
 
 func _is_toggle(event: InputEvent) -> bool:
-	if _owner == null or not _owner.has_meta(SKILL_META) or not card.is_valid() or not event.is_pressed() or event.is_echo():
+	if not event.is_pressed() or event.is_echo():
 		return false
 	if event is InputEventKey:
 		return event.physical_keycode == KEY_F
@@ -189,23 +184,74 @@ func _is_toggle(event: InputEvent) -> bool:
 	return event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and _is_over_owner(event)
 
 
-## 내용을 펼치거나 접는다. 아직 0.5초를 기다리는 중이면 바로 띄운다. 설명을 숨기는 창이 열려 있으면 false다.
-func _toggle_card() -> bool:
+## 지금 대상의 자세한 설명을 고정한다. 이미 고정한 대상이거나 대상이 스킬이 아니면 고정을 푼다. 할 일이 없으면 false다.
+## on_owner는 대상을 눌렀다는 뜻이다. 이때는 스킬이 아닌 대상의 우클릭을 가로채지 않는다.
+func _toggle_pin(on_owner: bool) -> bool:
 	if hidden_when.call():
 		return false
-	_timer.stop()
-	expanded = not expanded
-	_scroll_bar().value = 0.0
-	_update()
+	if _has_card() and not pinned.is_open_for(_owner):
+		_pin()
+		return true
+	if not pinned.is_open() or on_owner and not _has_card():
+		return false
+	unpin()
 	return true
 
 
+func _has_card() -> bool:
+	return is_instance_valid(_owner) and _owner.has_meta(SKILL_META) and card.is_valid()
+
+
+## 아직 0.5초를 기다리는 중이어도 바로 고정한다. 다른 설명이 고정되어 있으면 바꾼다.
+func _pin() -> void:
+	_timer.stop()
+	hide()
+	if pinned.get_parent() == null:
+		get_parent().add_child(pinned)
+		pinned.closed.connect(_show_after_pin)
+	pinned.open(_owner, self)
+
+
+func unpin() -> void:
+	pinned.close()
+
+
+# 고정을 풀었을 때 마우스나 포커스가 아직 대상에 있으면 요약으로 돌아간다.
+func _show_after_pin() -> void:
+	if is_inside_tree() and is_instance_valid(_owner):
+		_timer.stop()
+		_update()
+
+
+## 대상 control의 설명을 둘 global 위치. 부모 영역 안으로 민다.
+func place_for(control: Control, tooltip_size: Vector2) -> Vector2:
+	var bounds: Rect2 = room()
+	var rect: Rect2 = control.get_global_rect()
+	var at: Vector2
+	if place.is_valid():
+		at = place.call(control, tooltip_size)
+	else:
+		var y: float = rect.position.y - tooltip_size.y - 4
+		if y < bounds.position.y:
+			y = rect.end.y + 4
+		at = Vector2(rect.position.x, y)
+	return Vector2(
+		clampf(at.x, bounds.position.x, bounds.end.x - tooltip_size.x),
+		clampf(at.y, bounds.position.y, bounds.end.y - tooltip_size.y))
+
+
+## 설명이 나가지 않는 영역.
+func room() -> Rect2:
+	return get_parent_control().get_global_rect().grow(-4)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(pinned) and pinned.get_parent() == null:
+		pinned.free()
+
+
 func _scroll_bar() -> VScrollBar:
-	return _card_scroll.get_v_scroll_bar() if _card != null else _label.get_v_scroll_bar()
-
-
-func _is_scrolling() -> bool:
-	return _card_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED if _card != null else _label.scroll_active
+	return _label.get_v_scroll_bar()
 
 
 ## 어절을 잇는 폭 0 글자를 끼운 BBCode. 태그 안은 그대로 둔다. keep_tail이면 끝 두 어절도 붙인다.
@@ -224,42 +270,35 @@ func shown_text(bbcode: bool = false) -> String:
 func _process(delta: float) -> void:
 	if visible:
 		_update()
-	if visible and _is_scrolling():
+	if visible and _label.scroll_active and _card == null:
 		# 적 턴 가속(Engine.time_scale)과 관계없이 같은 속도로 움직인다.
 		_scroll_by(Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta / Engine.time_scale)
 
 
 func _update() -> void:
-	var text: String = _text_of(_owner) if is_instance_valid(_owner) and _owner.is_visible_in_tree() else ""
-	if text.is_empty() or hidden_when.call():
+	var text: String = text_of(_owner)
+	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner):
 		hide()
 		return
-	var bounds: Rect2 = get_parent_control().get_global_rect().grow(-4)
-	if text != _shown_text or bounds.size != _shown_room or expanded != _shown_expanded:
+	var bounds: Rect2 = room()
+	if text != _shown_text or bounds.size != _shown_room:
 		_shown_text = text
 		_shown_room = bounds.size
-		_shown_expanded = expanded
 		if not _fit_card(bounds.size):
 			_label.text = join_words(text)
 			_fit(bounds.size)
 	size = get_combined_minimum_size()
-	var rect: Rect2 = _owner.get_global_rect()
-	var at: Vector2
-	if place.is_valid():
-		at = place.call(_owner, size)
-	else:
-		var y: float = rect.position.y - size.y - 4
-		if y < bounds.position.y:
-			y = rect.end.y + 4
-		at = Vector2(rect.position.x, y)
-	global_position = Vector2(
-		clampf(at.x, bounds.position.x, bounds.end.x - size.x),
-		clampf(at.y, bounds.position.y, bounds.end.y - size.y))
+	global_position = pinned.beside(Rect2(place_for(_owner, size), size), bounds)
+	if not visible:
+		# 옆에 다른 설명이 뜨면 용어의 뜻은 거두어, 창이 셋 겹치지 않게 한다.
+		pinned.clear_term()
 	show()
 
 
-# 글자는 BBCode다. 꺼진 경우도 괄호를 태그가 아닌 글자로 쓴다.
-func _text_of(target: Control) -> String:
+## 대상의 설명 글(BBCode). 대상이 없거나 보이지 않으면 빈 글이다. 꺼진 경우도 괄호를 태그가 아닌 글자로 쓴다.
+func text_of(target: Control) -> String:
+	if not is_instance_valid(target) or not target.is_visible_in_tree():
+		return ""
 	if target is Label:
 		var label: Label = target
 		return CombatActionRules.escape_bbcode(label.text) if is_trimmed(label) else ""
@@ -268,39 +307,25 @@ func _text_of(target: Control) -> String:
 	return format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
 
 
-# 대상에 내용(card)이 있으면 글 대신 보이고 true를 돌려준다. 남는 높이를 넘으면 막대 폭만큼 좁혀 다시 만들고 스크롤한다.
-func _fit_card(room: Vector2) -> bool:
+# 대상에 내용(card)이 있으면 글 대신 요약을 보이고 true를 돌려준다. 요약은 늘 부모 영역보다 작아 스크롤하지 않는다.
+func _fit_card(available: Vector2) -> bool:
 	if _card != null:
 		_card.free()
 		_card = null
-	var available: Vector2 = Vector2(minf(CARD_MAX_WIDTH, room.x), minf(CARD_MAX_HEIGHT, room.y)) - get_theme_stylebox("panel").get_minimum_size()
-	if card.is_valid() and _owner.has_meta(SKILL_META):
-		_card = card.call(_owner.get_meta(SKILL_META), expanded, available.x)
+	if _has_card():
+		_card = card.call(_owner.get_meta(SKILL_META), false, minf(CARD_MAX_WIDTH, available.x) - get_theme_stylebox("panel").get_minimum_size().x)
 	_label.visible = _card == null
-	_card_scroll.visible = _card != null
 	if _card == null:
 		return false
-	_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_card_scroll.custom_minimum_size = Vector2(available.x, 0.0)
-	_card_scroll.add_child(_card)
-	if _card.get_combined_minimum_size().y > available.y and _card.has_method("trim"):
-		_card.call("trim")
-	if _card.get_combined_minimum_size().y > available.y:
-		_card.free()
-		_card = card.call(_owner.get_meta(SKILL_META), expanded, available.x - _card_scroll.get_v_scroll_bar().get_combined_minimum_size().x)
-		_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		_card_scroll.custom_minimum_size.y = available.y
-		_card_scroll.add_child(_card)
-		if _card.has_method("trim"):
-			_card.call("trim")
+	add_child(_card)
 	return true
 
 
 # 줄바꿈 없는 글 폭이 남는 폭을 넘을 때만 그 폭에서 줄바꿈하고, 그래도 남는 높이를 넘으면 그 높이에서 스크롤한다.
 # 남는 폭·높이는 최대 폭·높이와 부모 영역 중 작은 쪽이다. 글이나 부모 크기가 바뀔 때만 다시 잰다.
-func _fit(room: Vector2) -> void:
+func _fit(area: Vector2) -> void:
 	var padding: Vector2 = get_theme_stylebox("panel").get_minimum_size()
-	var available: Vector2 = Vector2(minf(max_width, room.x), minf(MAX_HEIGHT, room.y)) - padding
+	var available: Vector2 = Vector2(minf(max_width, area.x), minf(MAX_HEIGHT, area.y)) - padding
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.fit_content = true
 	_label.scroll_active = false
