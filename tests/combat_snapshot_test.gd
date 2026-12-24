@@ -87,7 +87,7 @@ func _test_act_progress_validation() -> void:
 	var valid: Dictionary = {"stage": 2, "rewarded": true, "rewards": [], "level": 1, "facilities": []}
 	_check(CombatActProgress.is_valid_state(valid, 9, loot), "1막 마지막 스테이지 승리 후 레벨 1 허용")
 	for case: Array in [[2, true, ["shop"], true], [2, false, ["shop"], false], [1, true, ["shop"], false], [8, true, ["shop"], true],
-			[5, true, ["shop", "shop"], false], [2, true, ["forge"], false], [2, true, ["없는 시설"], false], [2, true, [1], false],
+			[5, true, ["shop", "shop"], false], [2, true, ["forge"], true], [2, true, ["forge", "shop"], false], [5, true, ["forge", "shop"], true], [2, true, ["없는 시설"], false], [2, true, [1], false],
 			[2, true, "shop", false], [2, true, null, false]]:
 		var hub: Dictionary = {"stage": case[0], "rewarded": case[1], "rewards": [], "level": 0, "facilities": case[2]}
 		_check(CombatActProgress.is_valid_state(hub, 9, loot) == case[3], "나온 거점 시설 저장 검사: %s" % [case])

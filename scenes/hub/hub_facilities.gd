@@ -3,7 +3,7 @@ extends RefCounted
 ## 거점 시설 목록과 고르는 규칙(#1166). 막 사이마다 열린 시설 중 하나를 무작위로 고르고, 한 런에서 같은 시설은 다시 나오지 않는다.
 
 ## 시설 id마다 규칙과 화면. `open`이 거짓인 시설은 아직 만드는 중이라 뽑히지 않고, 저장에 있어도 읽지 않는다.
-## 시설을 켤 때는 `rules`와 `screen`을 더하고 `open`을 참으로 바꾼다(조개 수집 동아리 #1167, 재련소 #1168).
+## 시설을 켤 때는 `rules`와 `screen`을 더하고 `open`을 참으로 바꾼다(조개 수집 동아리 #1167).
 const FACILITIES: Dictionary[String, Dictionary] = {
 	"shop": {"open": true, "rules": preload("res://scenes/hub/shop_rules.gd"), "screen": preload("res://scenes/hub/shop_screen.gd")},
 	"shell_club": {"open": false},
