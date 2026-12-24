@@ -347,6 +347,9 @@ func _test_run_end() -> void:
 				"%s %s: 결과 화면이 화면 안" % [way, size])
 		root.size = WINDOWS[0]
 		await process_frame
+		# 결과 화면을 열 때 지우지 못해 남은 저장은 버튼이 한 번 더 지운다.
+		var ended: Dictionary = {"combat": battle.call("combat_state"), "party": battle.get("party_kinds")}
+		GameSave.write(2, 2, ended)
 		await _tap(_action("ui_accept"))
 		await _settle()
 		_check(current_scene is TitleScreen, way + ": 버튼은 타이틀로")
@@ -355,6 +358,18 @@ func _test_run_end() -> void:
 		var title: TitleScreen = current_scene as TitleScreen
 		_check(not title.continue_button.visible and not title.notice.visible and title.new_game_button.has_focus(),
 			way + ": 타이틀에 이어하기와 안내가 없고 새 게임에 포커스")
+		# 막 재시작이 있던 판이 남긴 전멸 저장을 이어하면 패배 결과를 보이고 지운다.
+		GameSave.write(2, 2, ended)
+		battle = await _continue(await _open_title())
+		await _settle()
+		hud = battle.get_node("UI/TurnHud") as CombatTurnHud
+		_check(hud.is_result_open() and hud.result_label.text == "패배" and not GameSave.has_save(), way + ": 이미 진 저장을 이어하면 패배 결과와 저장 삭제")
+		hud.result_button.pressed.emit()
+		await _settle()
+		_check(current_scene is TitleScreen and not GameSave.has_save(), way + ": 이어한 패배 결과의 버튼도 타이틀로")
+		if current_scene is not TitleScreen:
+			return
+		title = current_scene as TitleScreen
 		battle = await _select_party(title, [0, 2])
 		party = battle.get("party")
 		progress = battle.get("progress")
