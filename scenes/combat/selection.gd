@@ -31,7 +31,7 @@ class Preview extends RefCounted:
 	var blocked_units: Array[CombatUnit] = []
 	var preview_target: CombatUnit
 	var attack_preview: CombatChecks.AttackPreview
-	## 겨눈 물체. 맵이 금색 윤곽과 내구도 막대를 그린다. 쐐기돌·바위벽 해제처럼 칸을 겨누는 동작은 그 칸의 물체다.
+	## 겨눈 물체. 금색 윤곽을 두르고 상자·바위벽이면 남은 내구도를 적는다. 쐐기돌·바위벽 해제처럼 칸을 겨누는 동작은 그 칸의 물체다.
 	var preview_prop: CombatGrid.Prop
 	var rock_roll: CombatProps.RockRoll
 	var inspected_unit: CombatUnit

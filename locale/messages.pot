@@ -1133,6 +1133,10 @@ msgstr ""
 msgid "유리/불리 상쇄"
 msgstr ""
 
+#: scenes/combat/aim_tag.gd
+msgid "내구도 %s"
+msgstr ""
+
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr ""

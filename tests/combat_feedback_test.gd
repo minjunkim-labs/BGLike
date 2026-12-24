@@ -1361,17 +1361,23 @@ func _check_wall_rise_and_break(actions: CombatActions, actor: CombatUnit, cell:
 	actions.changed.emit()
 	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
 	_check(sprite.material != pixel_art, "솟는 중에 표시를 다시 그려도 이어서 솟는다")
-	map.show_props(actions.get_props(), wall)
-	_check(not (map.prop_marker(wall).get_node("Durability") as Node2D).visible, "솟는 중에는 겨눈 바위벽에도 내구도 막대를 그리지 않는다")
 	await _wait_for(func() -> bool: return not map._prop_sinks.has(wall) and map._prop_effects.is_empty(), 2.0)
 	sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
 	_check(map._prop_sinks.is_empty() and sprite.material == pixel_art, "다 솟으면 다른 소품과 같은 재질로 돌아온다")
-	_check((map.prop_marker(wall).get_node("Durability") as Node2D).visible, "겨눈 바위벽의 내구도 막대는 다 솟은 뒤에 나타난다")
-	actions.changed.emit()
-	_check(not map.prop_marker(wall).has_node("Durability"), "겨누지 않은 온전한 바위벽에는 내구도 막대가 없다")
+	_check(sprite.texture.resource_path.ends_with("/props/rock_wall.png"), "온전한 바위벽에는 새 금이 없다")
 	wall.hit_points -= 1
 	actions.changed.emit()
-	_check(map.prop_marker(wall).has_node("Durability"), "깎인 바위벽에는 겨누지 않아도 내구도 막대가 있다")
+	for act: int in [1, 2, 3]:
+		map.art_act = act
+		map.show_props(actions.get_props())
+		sprite = map.prop_marker(wall).get_node("Sprite") as Sprite2D
+		_check(sprite.texture.resource_path.ends_with("/props/%srock_wall_cracked.png" % ("" if act == 1 else "act%d/" % act)),
+			"%d막의 깎인 바위벽은 그 막의 금 간 그림이다: %s" % [act, sprite.texture.resource_path])
+	map.art_act = 1
+	map.animate_prop(wall, null, func() -> bool: return true)
+	_check("rock_wall_cracked" in (map.get_node("PropAnimation/Sprite") as Sprite2D).texture.resource_path, "깎인 바위벽은 맞아 흔들리는 동안에도 금이 가 있다")
+	await _wait_for(func() -> bool: return not map.has_node("PropAnimation"), 2.0)
+	actions.changed.emit()
 	map.fade_in_front_of(cell - Vector2i.ONE)
 	var faded: float = map.prop_marker(wall).modulate.a
 	map.restore_faded()

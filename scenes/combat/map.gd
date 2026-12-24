@@ -46,9 +46,8 @@ var _cover_lines: Array[Line2D] = []
 var _turn_tile: Polygon2D
 var _turn_tile_tween: Tween
 static var _edge_textures: Dictionary[String, Texture2D] = {}
-## 높이별 벽 그림(재질·축소 텍스처·높이)과 사물 그림의 첫 불투명 줄. 바닥 그림과 높이만으로 정해져 장면을 만들 때마다 다시 칠하지 않는다.
+## 높이별 벽 그림(재질·축소 텍스처·높이). 바닥 그림과 높이만으로 정해져 장면을 만들 때마다 다시 칠하지 않는다.
 static var _height_art: Dictionary[String, Array] = {}
-static var _art_tops: Dictionary[Texture2D, int] = {}
 ## 가림 판정용 사물 그림 픽셀(#836). get_image()는 부를 때마다 텍스처를 통째로 복사하므로 텍스처마다 한 번만 읽는다.
 static var _art_images: Dictionary[Texture2D, Image] = {}
 ## 바위 굴림·사물 충격 연출의 기본 시간(초). 쓸 때 전체 속도 계수로 늘린다.
@@ -442,7 +441,7 @@ func _is_path_open(unit: CombatUnit, destination: Vector2, offset: float) -> boo
 func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continue: Callable) -> void:
 	var generation: int = revision
 	var foot: float = art_foot_offset(prop.kind)
-	var marker: Node2D = _art_marker(prop.cell, prop.kind)
+	var marker: Node2D = _art_marker(prop.cell, _prop_art(prop), foot)
 	marker.name = "PropAnimation"
 	_animating_prop = prop
 	_animation_marker = marker
@@ -501,7 +500,7 @@ func animate_prop(prop: CombatGrid.Prop, roll: CombatProps.RockRoll, can_continu
 
 
 ## 바위벽이 땅에서 솟는 연출(표시용). 판정과 입력은 세운 순간부터 완성된 벽을 쓴다.
-## 표시는 바뀔 때마다 새로 만들어지므로 묻힌 깊이를 prop에 적어 두고 새 표시에도 입힌다. 내구도 막대는 다 솟은 뒤에 그린다.
+## 표시는 바뀔 때마다 새로 만들어지므로 묻힌 깊이를 prop에 적어 두고 새 표시에도 입힌다.
 func raise_prop(prop: CombatGrid.Prop) -> void:
 	_play_prop_effect(prop.cell, "wall_rise", WALL_EFFECT_OFFSET)
 	_set_prop_sink(WALL_RISE_DEPTH, prop)
@@ -521,9 +520,6 @@ func _set_prop_sink(sink: float, prop: CombatGrid.Prop) -> void:
 
 
 func _apply_prop_sink(marker: Node2D, prop: CombatGrid.Prop) -> void:
-	var bar: Node2D = marker.get_node_or_null("Durability") as Node2D
-	if bar != null:
-		bar.visible = not _prop_sinks.has(prop)
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 	if not _prop_sinks.has(prop):
 		sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
@@ -1148,6 +1144,22 @@ func prop_at_point(point: Vector2) -> CombatGrid.Prop:
 	return null
 
 
+## 깎인 상자와 바위벽은 금 간 그림(`<종류>_cracked.png`)으로 그린다.
+static func _prop_art(prop: CombatGrid.Prop) -> String:
+	return prop.kind + "_cracked" if prop.kind in ["crate", "rock_wall"] and prop.hit_points < CombatProps.max_hit_points(prop.kind) else prop.kind
+
+
+## prop이 화면에서 서 있는 발밑과 그림 꼭대기의 자리. 그려져 있지 않으면 비어 있다. 겨눈 물체의 이름표가 따라간다.
+func prop_ends(prop: CombatGrid.Prop) -> PackedVector2Array:
+	var marker: Node2D = prop_marker(prop)
+	if marker == null:
+		return []
+	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+	var top: float = sprite.offset.y + _art_image(sprite.texture).get_used_rect().position.y
+	var canvas: Transform2D = sprite.get_global_transform_with_canvas()
+	return [canvas * Vector2.ZERO, canvas * Vector2(0, top)]
+
+
 ## prop을 그린 노드(자식 `Sprite`가 그림). 다시 그릴 때마다 새로 만들어지므로 보관하지 않는다.
 func prop_marker(prop: CombatGrid.Prop) -> Node2D:
 	for marker: Node2D in _prop_markers:
@@ -1175,10 +1187,14 @@ func _art_marker(cell: Vector2i, id: String, foot: float = INF) -> Node2D:
 func _art_contains(marker: Node2D, point: Vector2) -> bool:
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 	var pixel: Vector2i = Vector2i((sprite.to_local(to_global(point)) - sprite.offset).floor())
-	if not _art_images.has(sprite.texture):
-		_art_images[sprite.texture] = sprite.texture.get_image()
-	var image: Image = _art_images[sprite.texture]
+	var image: Image = _art_image(sprite.texture)
 	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.0
+
+
+static func _art_image(texture: Texture2D) -> Image:
+	if not _art_images.has(texture):
+		_art_images[texture] = texture.get_image()
+	return _art_images[texture]
 
 
 func clear_cover_line() -> void:
@@ -1216,15 +1232,14 @@ func _add_cover_segment(from_point: Vector2, to_point: Vector2, color: Color, li
 	_cover_lines.append(line)
 
 
-## 환경 오브젝트를 다시 그린다. preview는 겨눈 물체이고 금색 윤곽을 두른다.
-## 내구도 막대(자식 `Durability`)는 겨눴거나 이미 깎인 상자·바위벽에만 둔다. 늘 그리면 앞 장식에 가려진 물체의 막대만 떠 보인다.
+## 환경 오브젝트를 다시 그린다. preview는 겨눈 물체이고 금색 윤곽을 두른다. 남은 내구도 숫자는 HUD의 이름표가 보인다.
 func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 		blocked_props: Array[CombatGrid.Prop] = []) -> void:
 	for marker: Node2D in _prop_markers:
 		marker.free()
 	_prop_markers.clear()
 	for prop: CombatGrid.Prop in props:
-		var marker: Node2D = _art_marker(prop.cell, prop.kind)
+		var marker: Node2D = _art_marker(prop.cell, _prop_art(prop), art_foot_offset(prop.kind))
 		marker.set_meta("prop", prop)
 		var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 		if prop in blocked_props:
@@ -1238,16 +1253,6 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 			material.set_shader_parameter("outline_color", Color("f4cf69"))
 			outline.material = material
 			marker.add_child(outline)
-		if prop.kind in ["crate", "rock_wall"] and (prop == preview or prop.hit_points < CombatProps.max_hit_points(prop.kind)):
-			if not _art_tops.has(sprite.texture):
-				_art_tops[sprite.texture] = sprite.texture.get_image().get_used_rect().position.y
-			var top: float = sprite.position.y + (_art_tops[sprite.texture] + sprite.offset.y) * 0.5 - 3.0
-			var bar: Node2D = Node2D.new()
-			bar.name = "Durability"
-			bar.draw.connect(func() -> void:
-				bar.draw_line(Vector2(-6, top), Vector2(6, top), Color("382c21"), 2.0)
-				bar.draw_line(Vector2(-6, top), Vector2(-6 + prop.hit_points * 12.0 / CombatProps.max_hit_points(prop.kind), top), Color("e7bf6d"), 2.0))
-			marker.add_child(bar)
 		add_child(marker)
 		_prop_markers.append(marker)
 		if _prop_sinks.has(prop):

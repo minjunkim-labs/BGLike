@@ -1102,21 +1102,26 @@ func _test_crate_scene_input() -> void:
 	ScriptedDice.arrange_turns(turns, units, units)
 	var crate: CombatGrid.Prop = actions.grid.prop_at(Vector2i(1, 3))
 	var point: Vector2 = map.get_global_transform_with_canvas() * (map.map_to_surface(crate.cell) + Vector2(0, -7))
-	var has_bar: Callable = func() -> bool: return map.prop_marker(crate).has_node("Durability")
-	_check(not has_bar.call(), "겨누지 않은 온전한 상자에는 내구도 막대가 없다")
+	var is_cracked: Callable = func() -> bool:
+		return "crate_cracked" in (map.prop_marker(crate).get_node("Sprite") as Sprite2D).texture.resource_path
+	var tag_text: Callable = func() -> String:
+		return (hud.prop_tag.get_child(0) as RichTextLabel).get_parsed_text() if hud.prop_tag.visible else ""
+	_check(tag_text.call() == "" and not is_cracked.call(), "겨누지 않은 온전한 상자에는 내구도 이름표와 금이 없다")
 	await _click(point)
 	_check(selection.preview_prop == crate and crate.hit_points == 6 and units[0].action_left == 1,
 		"상자 몸통의 첫 좌클릭은 기본 공격 미리보기이며 피해와 비용이 없다")
-	_check(has_bar.call(), "겨눈 상자에는 내구도 막대가 나타난다")
+	_check(tag_text.call() == "내구도 6/6" and not is_cracked.call(), "겨눈 상자 위에 내구도를 글자로 적는다: %s" % tag_text.call())
+	_check(hud.preview_label.visible, "내구도 이름표가 떠도 피해 범위 안내 줄은 남는다")
+	_check_prop_tag_place(hud, map, crate, units)
 	_check("내구도 6/6" in hud.preview_label.text and "1~20" in hud.preview_label.text,
 		"상자 안내는 내구도와 현재 피해 범위(힘 d20)를 표시한다")
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	_check(selection.preview_prop == null and crate.hit_points == 6,
 		"우클릭으로 상자 미리보기를 취소하며 막힌 칸으로 이동하지 않는다")
-	_check(not has_bar.call(), "우클릭으로 겨눔을 풀면 온전한 상자의 내구도 막대가 사라진다")
+	_check(tag_text.call() == "", "우클릭으로 겨눔을 풀면 내구도 이름표가 사라진다")
 	hud.action_selected.emit("attack")
 	await _click(point)
-	var aimed_bar: bool = has_bar.call()
+	var aimed_tag: bool = tag_text.call() == "내구도 6/6"
 	var key: InputEventKey = InputEventKey.new()
 	key.keycode = KEY_1
 	key.physical_keycode = KEY_1
@@ -1127,8 +1132,8 @@ func _test_crate_scene_input() -> void:
 	key.pressed = false
 	Input.parse_input_event(key)
 	await process_frame
-	_check(aimed_bar and selection.preview_prop == null and not has_bar.call(),
-		"숫자 키로 동작을 다시 골라 겨눔을 풀어도 내구도 막대가 사라진다")
+	_check(aimed_tag and selection.preview_prop == null and tag_text.call() == "",
+		"숫자 키로 동작을 다시 골라 겨눔을 풀어도 내구도 이름표가 사라진다")
 	units[2].cell = Vector2i(1, 5)
 	actions.changed.emit()
 	hud.action_selected.emit("shove")
@@ -1142,8 +1147,9 @@ func _test_crate_scene_input() -> void:
 	await _click(point)
 	_check(crate.hit_points == 2 and units[0].action_left == 0 and "내구도 2/6" in hud.message_label.text,
 		"실제 상자 두번 클릭은 피해와 행동 소비를 로그에 반영한다")
-	_check(selection.preview_prop == null and has_bar.call(), "깎인 상자에는 겨누지 않아도 내구도 막대가 남는다")
+	_check(selection.preview_prop == null and tag_text.call() == "" and is_cracked.call(), "깎인 상자는 겨누지 않아도 금이 가 있다")
 	await _click(point)
+	_check(tag_text.call() == "내구도 2/6" and is_cracked.call(), "깎인 상자를 겨누면 남은 내구도를 적는다: %s" % tag_text.call())
 	await _click(point)
 	_check(crate.hit_points == 2 and "행동 없음" in hud.preview_label.text,
 		"행동이 없으면 상자 안내에서 사유를 표시하고 반복 실행을 막는다")
@@ -1163,6 +1169,26 @@ func _test_crate_scene_input() -> void:
 		"외부 전투 초기화로 사라진 상자의 미리보기와 안내를 즉시 지운다")
 	scene.free()
 	await process_frame
+
+
+## 내구도 이름표는 상자 바로 위에 있고, 뒤 칸 유닛의 HP 바를 덮을 자리면 아래로 내려간다. 화면과 패널 밖으로 나가지 않는다.
+func _check_prop_tag_place(hud: CombatTurnHud, map: CombatMap, crate: CombatGrid.Prop, units: Array[CombatUnit]) -> void:
+	var ends: PackedVector2Array = map.prop_ends(crate)
+	hud.show_prop_durability(crate, map, [])
+	var tag: Rect2 = hud.prop_tag.get_global_rect()
+	_check(tag.end.y <= ends[1].y and ends[1].y - tag.end.y < 12.0 and absf(tag.get_center().x - ends[1].x) < tag.size.x * 0.5,
+		"내구도 이름표는 상자 바로 위에 있다: %s / %s" % [tag, ends])
+	var behind: CombatUnit = units[0]
+	var place: Vector2 = behind.position
+	# HP 바가 이름표 가운데에 오도록 유닛을 옮긴다.
+	behind.position += (tag.get_center() - behind.bar_screen_rect().get_center()) / behind.get_global_transform_with_canvas().get_scale()
+	hud.show_prop_durability(crate, map, units)
+	tag = hud.prop_tag.get_global_rect()
+	_check(tag.position.y >= ends[0].y and not tag.intersects(behind.bar_screen_rect()), "HP 바를 덮을 자리면 이름표가 상자 아래로 간다: %s" % tag)
+	_check(hud.get_viewport_rect().encloses(tag) and hud.panel_rects().all(func(panel: Rect2) -> bool: return not panel.intersects(tag)),
+		"내구도 이름표는 화면 안에 있고 고정 패널과 겹치지 않는다: %s" % tag)
+	behind.position = place
+	hud.show_prop_durability(crate, map, units)
 
 
 func _test_crate_boundaries() -> void:

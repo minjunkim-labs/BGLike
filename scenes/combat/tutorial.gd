@@ -65,6 +65,7 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	hud.move_child(overlay, hud.get_node("Result").get_index())
 	overlay.skip_requested.connect(skip)
 	hud.aim_tag.obstacles = _aim_tag_obstacles
+	hud.prop_tag.obstacles = _aim_tag_obstacles
 
 
 ## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
@@ -522,7 +523,13 @@ func _step_spots(actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 				spots.append(_cell_spot((target as CombatUnit).cell, true, target as CombatUnit))
 			elif target != null:
 				var prop: CombatGrid.Prop = target as CombatGrid.Prop
-				spots.append(_cell_spot(prop.cell, true, _map.prop_marker(prop)))
+				var spot: TutorialOverlay.Spot = _cell_spot(prop.cell, true, _map.prop_marker(prop))
+				if _hud.prop_tag.visible:
+					# 화살표는 물체 위에 뜬 내구도 이름표보다 위에 둔다.
+					spot.arrow_rise = _hud.prop_tag.size.y
+				spots.append(spot)
+				if _hud.prop_tag.visible:
+					spots.append(_control_spot(_hud.prop_tag, false))
 			spots.append(_cell_spot(actor.cell, false, actor))
 			# 고른 적의 명중률이 적힌 이름표와 AC가 적힌 칸도 함께 밝힌다.
 			if _hud.aim_tag.visible:

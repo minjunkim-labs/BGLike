@@ -164,6 +164,17 @@
       }
     }
   ],
+  "damaged_props": {
+    "ids": [
+      "crate_cracked",
+      "rock_wall_cracked"
+    ],
+    "drawn_by": "draw_prop_cracks.py",
+    "date": "2026-12-24",
+    "mode": "pixels placed by code over the finished prop; no generative model, no other input image",
+    "subject": "the crate and the rock wall with dark jagged splits, a broken-out hole and a lit lip on the lower right; same silhouette and pivot as the whole prop",
+    "command": "python3 scenes/combat/art/sources/draw_prop_cracks.py"
+  },
   "normalization": {
     "atlas": [
       1664,

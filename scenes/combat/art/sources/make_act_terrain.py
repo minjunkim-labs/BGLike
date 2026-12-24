@@ -21,7 +21,7 @@ import make_master_palette as master  # noqa: E402
 
 # Act 1 files that get act variants. Water, cottage and crate keep their colours, so they have none.
 TERRAIN = ("floor_tiles", "wall", "grass_fringe", "grass_lip")
-PROPS = ("tree", "rock", "rock_wall", "ruin_wall")
+PROPS = ("tree", "rock", "rock_wall", "rock_wall_cracked", "ruin_wall")
 RAMPS = master.GROUND_RAMPS
 
 

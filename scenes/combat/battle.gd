@@ -1278,6 +1278,7 @@ func _update_turn_ui() -> void:
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)
 	map.show_props(actions.get_props(), preview.preview_prop, preview.blocked_props)
+	hud.show_prop_durability(preview.preview_prop, map, units)
 	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
 	if not actions.busy:
 		_refresh_threat()
