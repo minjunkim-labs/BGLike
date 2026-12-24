@@ -92,10 +92,9 @@ func _run() -> void:
 	_check(GameSave.write(1, 1, saved) == OK, "전투 상태를 파일에 저장한다.")
 	_check(battle.restore_save(GameSave.read().get("sections", {})) and CombatLoot.ninth_life_used(warrior.armor),
 		"저장한 전투 복원 뒤에도 사용됨이 남는다.")
-	battle._give_up()
-	battle._restart()
+	battle._start_stage(true)
 	_check(CombatLoot.ninth_life_used(warrior.armor) and warrior.hit_points > 0,
-		"전투 포기 후 막을 다시 시작해도 사용됨이 남는다.")
+		"다음 막을 시작해도 사용됨이 남는다.")
 	warrior.armor = loot.make_item(name)
 	var unspent_state: Dictionary = battle.combat_state()
 	_check(battle.restore_combat(unspent_state), "미사용 장비가 들어 있는 전투 상태를 읽는다.")

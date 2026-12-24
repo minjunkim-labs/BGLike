@@ -1071,13 +1071,11 @@ func _test_crate_stage() -> void:
 		and actions.grid.height_at(Vector2i(0, 2)) == 2 and actions.grid.height_at(Vector2i(1, 4)) == 2,
 		"실제 첫 전투에 승인한 바위/물/낭떠러지/높이1·2 대표지형을 배치한다")
 	if crate != null:
-		actions.incapacitate(units[0])
-		actions.incapacitate(units[1])
-		(battle.get("hud") as CombatTurnHud).restart_requested.emit()
+		battle.call("_start_stage", true)
 		var restored: CombatGrid.Prop = actions.grid.prop_at(Vector2i(4, 9))
 		_check(restored != null and restored != crate and restored.hit_points == 6
 			and actions.get_props().size() == 2 and actions.grid.prop_at(Vector2i(9, 8)) != rock,
-			"막 재시작은 상자와 바위의 초기 위치/상자 내구도를 새로 복원한다")
+			"스테이지를 새로 열면 상자와 바위의 초기 위치/상자 내구도를 새로 만든다")
 	scene.free()
 	await process_frame
 

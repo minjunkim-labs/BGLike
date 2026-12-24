@@ -4,7 +4,7 @@
 >
 > - 기준일: 2026-10-28 (2026-10-28 육성에 막 최초 클리어 레벨업 반영, [Issue #288](https://github.com/minjunkim-labs/BGLike/issues/288) 저장·전투 밖 화면 반영, [Issue #284](https://github.com/minjunkim-labs/BGLike/issues/284) 새 게임·이어하기·졸업 구현), 2026-10-21 ([Issue #214](https://github.com/minjunkim-labs/BGLike/issues/214) 드랍 기대값과 8장 정리, [Issue #136](https://github.com/minjunkim-labs/BGLike/issues/136) 사각 높이 격자 반영, 2026-10-07 기획 논의, Issue #61 아이템 수치 결정, [Issue #99](https://github.com/minjunkim-labs/BGLike/issues/99) 막별 적 강화 제거 반영)
 > - 관련 문서: [전투 시스템 기획서](combat/combat.md)
-> - **로그라이크 런과 거점 (구현 전)**: 전멸·전투 포기가 런 종료이고 장비·가방·골드가 모두 사라지는 규칙, 막 사이 거점 시설, 유니크 드랍 폐지는 기획만 정했고 코드는 아직 옛 규칙(막 재시작, 7% 유니크 드랍)을 씁니다.
+> - **로그라이크 런과 거점**: 전멸·전투 포기가 런 종료이고 장비·가방·물약·파티 레벨이 모두 사라지는 규칙은 [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)에서 구현했습니다. 막 사이 거점 시설과 골드, 유니크 드랍 폐지는 기획만 정했고 코드는 아직 옛 규칙(7% 유니크 드랍)을 씁니다.
 > - **궁수 재디자인 (2026-11-09)**: 궁수 기본 스킬 8개(초기 9개 중 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전)와 기본 사거리 4(이후 #616에서 6, [대각 이동](combat/diagonal.md#4-수치-환산)에서 4, [궁수 문서](characters/archer.md)), 물약류에 기름병 추가(4장, 7장)를 반영했습니다.
 > - 이 문서와 전투 시스템 기획서가 다르면 이 문서가 기준입니다. 바뀌는 전투 규칙은 [7장](#7-전투-시스템-기획서에서-바뀌는-규칙)에 모았습니다.
 
@@ -63,7 +63,7 @@ flowchart TD
     B -- 전멸·전투 포기 --> H[런 종료<br/>결과 화면 → 저장 삭제 → 타이틀]
 ```
 
-- 전멸하면 **런이 끝납니다**(구현 전, 첫 출시 전에 구현: 2026-12-24 기획자 확정, [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)). 12/23 [#900](https://github.com/minjunkim-labs/BGLike/issues/900)의 "전멸 시 막 재시작 유지" 답은 이 결정으로 바뀌었습니다. 결과 화면을 한 번 보인 뒤 저장을 삭제하고 타이틀로 돌아갑니다. 막 재시작은 없습니다. 지금 코드는 저장을 지우지 않고 그 막의 첫 스테이지부터 다시 시작하며 장비·가방·물약·파티 레벨을 유지합니다.
+- 전멸하면 **런이 끝납니다**(2026-12-24 기획자 확정, [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)에서 구현). 12/23 [#900](https://github.com/minjunkim-labs/BGLike/issues/900)의 "전멸 시 막 재시작 유지" 답은 이 결정으로 바뀌었습니다. 결과 화면을 한 번 보이고 저장을 삭제한 뒤 타이틀로 돌아갑니다. 막 재시작은 없습니다.
 - 런을 넘겨 남는 것은 없습니다. 해금·기록·통계도 두지 않습니다. 부활 같은 보험, 시작 장비도 없습니다.
 - 막의 마지막 스테이지를 깨면 보상 뒤에 **거점 시설 하나**(상점·조개 수집 동아리·재련소 중 무작위)가 열리고, 이어서 정비를 합니다. 1막 뒤와 2막 뒤에만 있습니다 ([골드와 거점](growth/gold-hub.md#2-거점)).
 - 물약은 일회성 소모품입니다. 쓴 물약은 돌아오지 않습니다 (3-1).
@@ -77,7 +77,7 @@ flowchart TD
 
 ### 2-4. 저장과 이어하기
 
-> **결정됨, 구현됨(아래 런 종료 행만 구현 전).** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 7~9번(7·8번은 개정 후 채택)입니다. 구현은 [저장 기반 #280](https://github.com/minjunkim-labs/BGLike/issues/280), [전투 상태 저장 #281](https://github.com/minjunkim-labs/BGLike/issues/281), [정비·보상 중 저장 #282](https://github.com/minjunkim-labs/BGLike/issues/282), [새 게임·이어하기·졸업 #284](https://github.com/minjunkim-labs/BGLike/issues/284)에서 했습니다.
+> **결정됨, 구현됨.** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 7~9번(7·8번은 개정 후 채택)입니다. 구현은 [저장 기반 #280](https://github.com/minjunkim-labs/BGLike/issues/280), [전투 상태 저장 #281](https://github.com/minjunkim-labs/BGLike/issues/281), [정비·보상 중 저장 #282](https://github.com/minjunkim-labs/BGLike/issues/282), [새 게임·이어하기·졸업 #284](https://github.com/minjunkim-labs/BGLike/issues/284), [런 종료 #1164](https://github.com/minjunkim-labs/BGLike/issues/1164)에서 했습니다.
 
 | 항목 | 결정 |
 |---|---|
@@ -88,7 +88,7 @@ flowchart TD
 | 저장하지 않는 것 | 확정 전 입력(이동 경로 미리보기, 대상 선택 중, 확인 창이 떠 있는 순간). 이 경우 직전 행동이 끝난 상태로 돌아감 |
 | 이어하기 | **마지막으로 끝난 행동 직후의 그 자리에서** 이어함 |
 | 새 게임 | 저장이 있으면 덮어쓰기 확인 창을 거침. 창에 저장 내용(예: "3막 2스테이지 진행 중")을 보여 줌. 처음 상태(가방 비어 있음, 물약 0개)로 시작. 플레이 가능 직업이 3명 이상이면 덮어쓰기 확인 뒤 캐릭터 2명을 고르는 화면을 거침. 지금은 전사·궁수·마법사 셋이라 늘 이 화면을 거침([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 선택 화면의 `취소`는 저장을 지우지 않고 타이틀로 돌아가며, `시작`을 확정할 때만 저장을 지움([#704](https://github.com/minjunkim-labs/BGLike/issues/704)) |
-| 런 종료(전멸·포기, 구현 전) | 지금 코드는 저장을 지우지 않고 그 막의 첫 스테이지부터 다시 시작. 구현 뒤에는 결과 화면(저장하지 않음)을 보인 뒤 **저장을 삭제**하고 타이틀로 감. 이어하기로 되돌릴 수 없음 |
+| 런 종료(전멸·포기) | 결과 화면(저장하지 않음)을 보이고 **저장을 삭제**한 뒤 타이틀로 감. 이어하기로 되돌릴 수 없음. 졸업처럼 결과 화면이 뜨는 순간에 지움(개발 결정, [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)) |
 | 3막 졸업 | `3막 졸업` 화면은 `타이틀로`만. 졸업 화면이 뜨는 순간 **저장을 삭제**(보관하지 않음) |
 
 - 저장 기능 개발에 큰 애로사항이 생기면 기획자와 논의합니다. 그렇지 않으면 위 규칙으로 진행합니다.
@@ -100,7 +100,7 @@ flowchart TD
 
 ### 2-5. 전투 밖 화면
 
-> **결정됨, 구현됨(전투 포기의 런 종료 규칙만 구현 전).** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 2~6번, [#209 3번 정정](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6331003204), [#220 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/220#issuecomment-6331002448) 3번입니다. 구현은 [타이틀 #283](https://github.com/minjunkim-labs/BGLike/issues/283), [설정 #285](https://github.com/minjunkim-labs/BGLike/issues/285), [일시정지·전투 포기 #286](https://github.com/minjunkim-labs/BGLike/issues/286), [도움말 #287](https://github.com/minjunkim-labs/BGLike/issues/287)에서 했습니다.
+> **결정됨, 구현됨.** 2026-10-22 [#209 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6330756631) 2~6번, [#209 3번 정정](https://github.com/minjunkim-labs/BGLike/issues/209#issuecomment-6331003204), [#220 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/220#issuecomment-6331002448) 3번입니다. 구현은 [타이틀 #283](https://github.com/minjunkim-labs/BGLike/issues/283), [설정 #285](https://github.com/minjunkim-labs/BGLike/issues/285), [일시정지·전투 포기 #286](https://github.com/minjunkim-labs/BGLike/issues/286), [도움말 #287](https://github.com/minjunkim-labs/BGLike/issues/287)에서 했습니다.
 
 | 화면 | 결정 |
 |---|---|
@@ -114,14 +114,14 @@ flowchart TD
 
 #### 전투 포기
 
-플레이어가 즉시 패배를 인정하는 것입니다. 게임에서 진 것과 같습니다. 아래 확인 창 문구와 효과는 구현 전입니다. 지금 코드는 "전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."를 보이고 막을 다시 시작합니다.
+플레이어가 즉시 패배를 인정하는 것입니다. 게임에서 진 것과 같습니다.
 
 | 항목 | 결정 |
 |---|---|
 | 위치 | 일시정지 메뉴(`Esc`). 전투 중에만 표시하고 정비 화면에는 표시하지 않음 |
 | 확인 창 | 필수. "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다." |
 | 효과 | 전멸한 것과 똑같이 처리. 런 결과 화면 → 저장 삭제 → 타이틀. 이어하기로 되돌릴 수 없음 |
-| 저장 | 포기를 확정한 순간이 하나의 행동으로 저장됨. 강제 종료로 포기를 취소할 수 없음 |
+| 저장 | 포기를 확정한 순간 결과 화면이 뜨고 저장이 지워짐. 강제 종료로 포기를 취소할 수 없음 |
 
 - 전투 중 되돌리기는 없습니다 ([#220 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/220#issuecomment-6331002448) 3번).
 - 런이 끝나면 장비·가방·물약이 사라지므로 포기로 드랍을 반복해서 모으는 플레이는 불가능합니다.
@@ -132,7 +132,7 @@ flowchart TD
 
 ### 3-1. 자원표
 
-| 자원 | 같은 막의 스테이지 사이 | 막 시작 | 런 종료 (전멸·전투 포기, 구현 전) |
+| 자원 | 같은 막의 스테이지 사이 | 막 시작 | 런 종료 (전멸·전투 포기) |
 |---|---|---|---|
 | HP | **이어짐** (회복 없음) | 전원 최대 HP | 사라짐 |
 | 전투 불능 | **이어짐**. 남은 스테이지에 나오지 않음 | 부활 | 사라짐 |
@@ -162,7 +162,7 @@ flowchart TD
 | 장착 칸 | 캐릭터마다 **무기 1, 방어구 1** |
 | 무작위 수치 | 드랍될 때 성능 수치가 무작위로 정해짐. 같은 아이템도 수치가 달라 다시 얻을 이유가 됨 |
 | 교체 시점 | 스테이지 승리 뒤 정비에서만 (#395) |
-| 런 종료 | 장비는 사라짐(구현 전. 지금 막 재시작은 장비를 유지) |
+| 런 종료 | 장비는 사라짐 |
 
 ### 4-2. 드랍
 

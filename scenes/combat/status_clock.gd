@@ -120,7 +120,7 @@ static func on_group_confirmed(group: Array[CombatUnit]) -> void:
 		unit.honor_recovery_hits = 0
 
 
-## 해제 정책 4: 스테이지 시작·재시작 시 이전 전투의 상태 이상과 잔류 효과를 초기화한다.
+## 해제 정책 4: 스테이지 시작 시 이전 전투의 상태 이상과 잔류 효과를 초기화한다.
 static func clear_on_stage_start(unit: CombatUnit) -> void:
 	unit.is_stunned = false
 	unit.status_effects.clear()

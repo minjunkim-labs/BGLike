@@ -1596,7 +1596,7 @@ func _test_barrage_give_up() -> void:
 		f.actions.give_up()
 	_check(await f.actions.arrow_barrage(archer, target) and f.actions.is_over()
 		and not f.actions.busy and f.actions.last_damage == 0,
-		"공격 연출 중 전투를 포기하면 피해 없이 끝나고 막을 재시작할 수 있다.")
+		"공격 연출 중 전투를 포기하면 피해 없이 끝나고 행동 잠금이 풀린다.")
 	_check(not f.logs.any(func(entry: String) -> bool: return "애기살 1발째" in entry or "애기살 퍼붓기 종료" in entry),
 		"포기로 0발 중단 시 발사 로그·종료 로그를 남기지 않는다.")
 	f.actions.attack_animation = Callable()

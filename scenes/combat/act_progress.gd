@@ -1,6 +1,6 @@
 class_name CombatActProgress
 extends RefCounted
-## 3막 진행. 스테이지 승패에 따라 정비 단계 보상, 막 재시작, 3막 졸업을 정한다.
+## 3막 진행. 스테이지 승리에 따라 정비 단계 보상과 3막 졸업을 정한다. 지면 런이 끝나 진행이 남지 않는다 (#1164).
 
 const STAGES_PER_ACT: int = 3
 
@@ -9,7 +9,7 @@ var stage_index: int = 0
 var graduated: bool = false
 ## 1-1을 첫 판용 배치로 열었는지(#900). 새로 시작할 때 정하고, 이어하기는 저장한 값을 따른다.
 var first_layout: bool = false
-## 파티 주사위 레벨. 모든 캐릭터와 6개 능력치가 공유한다. 새 게임은 0이고 막의 마지막 스테이지를 처음 이길 때 1 오른다 (#477).
+## 파티 주사위 레벨. 모든 캐릭터와 6개 능력치가 공유한다. 새 게임은 0이고 막의 마지막 스테이지를 이길 때 1 오른다 (#477).
 var level: int = 0
 ## 이번 스테이지의 드랍. 승리를 처음 기록할 때 한 번만 굴린다.
 var rewards: Array[Dictionary] = []
@@ -54,9 +54,8 @@ func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 	rewards = loot.roll_rewards(monster_count, dice, act_number(), party)
 	rewards.append_array(picked.duplicate(true))
 	_victory_recorded = true
-	# 깬 막 번호로 올려 이미 깬 막의 재클리어가 두 번 오르지 않게 한다.
 	if is_last_in_act():
-		level = maxi(level, act_number())
+		level = act_number()
 
 
 func save_state() -> Dictionary:
@@ -91,11 +90,6 @@ static func is_valid_state(data: Variant, count: int, loot: CombatLoot) -> bool:
 	return (data.get("level") is int and data.level >= 0
 		and data.level <= data.stage / STAGES_PER_ACT
 		+ (1 if data.rewarded and data.stage % STAGES_PER_ACT == STAGES_PER_ACT - 1 else 0))
-
-
-## 아군 전멸 뒤 그 막의 첫 스테이지로 돌아간다.
-func restart_act() -> void:
-	stage_index -= stage_index % STAGES_PER_ACT
 
 
 ## 정비 단계를 마친 뒤 다음 스테이지로 간다. 마지막 스테이지면 3막 졸업이다.

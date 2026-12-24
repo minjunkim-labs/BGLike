@@ -85,7 +85,7 @@ func _run() -> void:
 		if not unit.is_ally:
 			actions.incapacitate(unit)
 	actions.changed.emit()
-	battle.call("_restart")
+	battle.call("_confirm_result")
 	ck(preparation.visible and preparation.title_label.text == "정비" and preparation.continue_button.text == "다음 스테이지",
 		"승리 뒤 바로 정비와 다음 스테이지 버튼")
 	preparation.rewards.clear()
@@ -375,25 +375,12 @@ func _transitions() -> void:
 	await _check_act_card_on_continue()
 	battle.call("start_battle")
 	ck(not card.visible, "전투를 시작하면 막 문양이 바로 사라짐")
-	for unit: CombatUnit in party:
-		actions.incapacitate(unit)
-	actions.changed.emit()
-	battle.call("_restart")
-	ck(progress.stage_index == 3 and battle.get("waiting_for_start") and not preparation.visible
-		and party.all(func(unit: CombatUnit) -> bool: return unit.hit_points > 0), "전멸 후 막 재시작도 부활한 지도 준비")
-	_check_staging_bar("전멸 재시작")
-	ck(card.visible, "막을 다시 시작해도 막 문양이 뜸")
+	battle.call("_start_stage", true)
+	ck(card.visible, "막의 첫 스테이지를 새로 열면 막 문양이 뜸")
 	await create_timer(CombatActCard.FADE_IN + CombatActCard.HOLD + CombatActCard.FADE_OUT + 0.3).timeout
 	ck(not card.visible, "막 문양은 잠깐 뒤 스스로 사라짐")
 	await _tap(_joypad(JOY_BUTTON_A))
 	ck(not battle.get("waiting_for_start") and not bar.visible, "컨트롤러 A로 전투 시작")
-	battle.call("_give_up")
-	battle.call("_restart")
-	ck(progress.stage_index == 3 and battle.get("waiting_for_start") and not preparation.visible
-		and party.all(func(unit: CombatUnit) -> bool: return unit.hit_points > 0), "전투 포기 후 막 재시작도 지도 준비")
-	_check_staging_bar("포기 재시작")
-	start.pressed.emit()
-	ck(not battle.get("waiting_for_start") and not bar.visible, "포기 재시작 뒤 전투 시작")
 
 ## 남은 적을 모두 쓰러뜨리고 정비 → 다음 스테이지를 지난다.
 func _win() -> void:
@@ -405,7 +392,7 @@ func _win() -> void:
 		if not unit.is_ally:
 			actions.incapacitate(unit)
 	actions.changed.emit()
-	battle.call("_restart")
+	battle.call("_confirm_result")
 	preparation.advance()
 	if preparation.discard_dialog.visible:
 		preparation.discard_dialog.confirmed.emit()

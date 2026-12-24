@@ -313,7 +313,7 @@ func _win() -> void:
 	_check(_actions.is_victory(), "승리 준비")
 
 
-## 이길 때까지는 건너뛰기·전투 포기·전멸 뒤에도 첫 판용 배치이고, 이긴 뒤에는 안내를 다시 봐도 지금 배치다(#900).
+## 이길 때까지는 건너뛰기나 런 종료(전투 포기·전멸) 뒤의 새 런도 첫 판용 배치이고, 이긴 뒤에는 안내를 다시 봐도 지금 배치다(#900).
 func _test_first_layout_until_won() -> void:
 	_reset_settings()
 	await _open(WARRIOR, MAGE)
@@ -322,18 +322,18 @@ func _test_first_layout_until_won() -> void:
 	_tutorial.skip()
 	_battle.call("_give_up")
 	await process_frame
-	_battle.call("_restart")
-	await process_frame
-	_check_layout_kind(true, "건너뛰고 포기한 뒤 막 재시작")
+	await _close()
+	await _open(WARRIOR, MAGE)
+	_check_layout_kind(true, "건너뛰고 포기한 뒤 새 런")
 	await _start()
 	for unit: CombatUnit in _battle.get("party"):
 		unit.hit_points = 0
 	_actions.changed.emit()
 	await process_frame
 	_check(_actions.is_over() and not _actions.is_victory(), "전멸 준비")
-	_battle.call("_restart")
-	await process_frame
-	_check_layout_kind(true, "전멸한 뒤 막 재시작")
+	await _close()
+	await _open(WARRIOR, MAGE)
+	_check_layout_kind(true, "전멸한 뒤 새 런")
 	await _start()
 	_check(not GameSettings.first_stage_won(), "이기기 전에는 기록 없음")
 	await _win()
@@ -343,9 +343,9 @@ func _test_first_layout_until_won() -> void:
 	await _start()
 	_battle.call("_give_up")
 	await process_frame
-	_battle.call("_restart")
-	await process_frame
-	_check_layout_kind(false, "1-2에서 지고 막 재시작한 1-1")
+	await _close()
+	await _open(WARRIOR, MAGE)
+	_check_layout_kind(false, "1-2에서 진 뒤 새 런")
 	await _close()
 	GameSettings.request_tutorial_replay()
 	await _open(WARRIOR, MAGE)
@@ -433,7 +433,7 @@ func _test_first_layout_after_earlier_win() -> void:
 	_check(GameSettings.tutorial_seen().is_empty(), "본 안내를 지움")
 	_check_layout_kind(false, "전에 이긴 사람의 튜토리얼 다시 보기")
 	await _close()
-	# 이긴 기록이 없어도 1-1을 지난 저장을 이어하면 이긴 사람으로 본다. 1-2에서 져도 지금 배치로 돌아온다.
+	# 이긴 기록이 없어도 1-1을 지난 저장을 이어하면 이긴 사람으로 본다. 1-2에서 진 뒤의 새 런도 지금 배치다.
 	_reset_settings()
 	await _open(WARRIOR, MAGE, 1)
 	await _start()
@@ -443,9 +443,9 @@ func _test_first_layout_after_earlier_win() -> void:
 		"1-2 저장을 이어하면 이긴 기록을 채움")
 	_battle.call("_give_up")
 	await process_frame
-	_battle.call("_restart")
-	await process_frame
-	_check_layout_kind(false, "기록 없이 이어한 1-2에서 진 뒤")
+	await _close()
+	await _open(WARRIOR, MAGE)
+	_check_layout_kind(false, "기록 없이 이어한 1-2에서 진 뒤 새 런")
 	await _close()
 	_reset_settings()
 	GameSave.autosave = false

@@ -138,7 +138,7 @@ func _test_combat_uses() -> void:
 	warrior.begin_stage(false)
 	archer.begin_stage(false)
 	_check(warrior.battle_cry_left == 1 and warrior.cross_slash_left == 1 and warrior.steel_charge_left == 1,
-		"새 전투(같은 막의 다음 스테이지·재시작)에서 전투마다 횟수 회복")
+		"새 전투(같은 막의 다음 스테이지)에서 전투마다 횟수 회복")
 	_check(warrior.second_wind_left == 0, "막당 횟수는 같은 막의 다음 전투에서 회복하지 않음")
 	_check(warrior.shield_points == 0 and warrior.shield_turns == 0, "방어막은 전투 종료에 소멸")
 	warrior.begin_stage(true)

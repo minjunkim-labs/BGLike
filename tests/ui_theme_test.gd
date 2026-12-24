@@ -791,7 +791,7 @@ func _check_result_window(hud: Control) -> void:
 	var result: Control = hud.get_node("Result")
 	var panel: PanelContainer = result.get_node("Panel")
 	var emblem: TextureRect = result.get_node("Emblem")
-	var button: Button = hud.get("restart_button")
+	var button: Button = hud.get("result_button")
 	var emblems: Dictionary[String, bool] = {}
 	var colors: Dictionary[Color, bool] = {}
 	for outcome: Array in [["승리", true, false, "victory", "accent_panel"], ["패배", false, false, "defeat", "defeat_panel"],
@@ -805,6 +805,7 @@ func _check_result_window(hud: Control) -> void:
 			"결과 창 테두리: %s" % outcome[0])
 		_check((result.get_node("Panel/Contents/Stage") as Label).text == (hud.get("progress_label") as Label).text
 			and not (hud.get("progress_label") as Label).text.is_empty(), "결과 창에 막과 스테이지 표시: %s" % outcome[0])
+		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] == "패배"), "런이 끝났다는 말은 패배에만: %s" % outcome[0])
 		emblems[emblem.texture.resource_path] = true
 		colors[title.get_theme_color("font_color")] = true
 		for size: Vector2i in TEXT_WINDOWS:

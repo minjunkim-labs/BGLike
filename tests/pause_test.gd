@@ -7,7 +7,7 @@ const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640
 	Vector2i(1920, 1080): Vector2(640, 360), Vector2i(1440, 900): Vector2(640, 400)}
 ## ADR 0002의 레이아웃 자동 검사 창: 16:10 4배, 넓은 비율, 비정수 배율.
 const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]
-const GIVE_UP_TEXT: String = "전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."
+const GIVE_UP_TEXT: String = "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/pause/%d" % OS.get_process_id()
 
@@ -40,6 +40,8 @@ func _run() -> void:
 	await _check_confirms(menu)
 	await _check_dialog_keys(battle, menu)
 	await _check_give_up(battle, menu)
+	battle = await _open_game()
+	menu = battle.get("pause_menu") as PauseMenu
 	await _check_after_combat(battle, menu)
 	await _check_to_title(menu)
 	await _check_split_groups(await _open_game())
@@ -203,7 +205,7 @@ func _check_dialog_keys(battle: Node2D, menu: PauseMenu) -> void:
 	_check(not preparation.discard_dialog.visible and not menu.visible and not paused, "정비 확인 창에서 Esc는 창만 닫음")
 
 
-## 2-2에서 포기하면 전멸과 같다: 패배 결과 → 2-1부터, HP·전투 불능·스킬 횟수 초기화, 장비·가방·물약 유지.
+## 2-2에서 포기하면 전멸과 같다: 패배 결과 → 저장 삭제 → 타이틀. 막을 다시 시작하지 않는다 (#1164).
 func _check_give_up(battle: Node2D, menu: PauseMenu) -> void:
 	var progress: CombatActProgress = battle.get("progress") as CombatActProgress
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
@@ -211,27 +213,17 @@ func _check_give_up(battle: Node2D, menu: PauseMenu) -> void:
 	progress.stage_index = 4
 	battle.call("_start_stage", false)
 	battle.call("start_battle")
+	# 적이 먼저면 결과 버튼이 적 턴 동안 잠긴다. 그 경우는 _check_enemy_turn이 본다.
+	var turns: CombatTurns = battle.get("turns") as CombatTurns
+	while not turns.current_unit.is_ally:
+		turns.start(battle.get("units"), CombatDice.new())
 	await process_frame
 	_check(hud.progress_label.text == "2막 · 2스테이지", "검사 시작은 2-2")
 	var party: Array[CombatUnit] = battle.get("party")
-	var item: Dictionary = {}
-	for id: String in battle.loot.item_ids("weapon"):
-		var definition: Dictionary = battle.loot.definition(id)
-		var stats: Dictionary = {}
-		for stat: String in definition["stats"]:
-			stats[stat] = int(definition["stats"][stat][1][0])
-		var candidate: Dictionary = battle.loot.make_item(id, stats)
-		if battle.loot.can_receive(party[0], candidate):
-			item = candidate
-			break
-	_check(battle.loot.receive(party[0], item), "검사용 무기 장착")
-	var weapon: Dictionary = party[0].weapon.duplicate(true)
-	battle.loot.bag.append({"id": "healing_potion", "stats": {}})
-	var bag: Array[Dictionary] = battle.loot.bag.duplicate(true)
-	party[0].potions.assign(["healing_potion", "healing_potion"])
-	party[0].hit_points = 3
-	party[0].second_wind_left = 0
-	party[1].aegisal_left = 3
+	battle.set_process(true)
+	await process_frame
+	battle.set_process(false)
+	_check(GameSave.read().get("act") == 2 and GameSave.read().get("stage") == 2, "포기 전에는 2-2를 저장")
 	actions.incapacitate(party[1])
 	actions.changed.emit()
 	await _tap(_key(KEY_ESCAPE))
@@ -239,7 +231,8 @@ func _check_give_up(battle: Node2D, menu: PauseMenu) -> void:
 	await _tap(_action("ui_accept"))
 	var dialog: ConfirmationDialog = menu.confirm
 	_check(dialog.visible and dialog.title == "전투 포기" and dialog.dialog_text == GIVE_UP_TEXT
-		and dialog.get_ok_button().text == "포기" and dialog.get_cancel_button().has_focus(), "전투 포기 확인 창과 문구")
+		and dialog.get_ok_button().text == "포기" and dialog.get_cancel_button().has_focus()
+		and (dialog.get_ok_button().get_theme_stylebox("normal") as StyleBoxTexture).texture.resource_path.get_file() == "button_danger.png", "전투 포기 확인 창과 문구, 되돌릴 수 없는 버튼")
 	await _tap(_action("ui_accept"))
 	_check(not dialog.visible and menu.visible and menu.give_up_button.has_focus() and not actions.is_over(),
 		"기본 선택(취소)으로 Enter를 눌러도 포기하지 않음")
@@ -251,20 +244,17 @@ func _check_give_up(battle: Node2D, menu: PauseMenu) -> void:
 	_check(actions.is_over() and not actions.is_victory() and party.all(func(unit: CombatUnit) -> bool:
 		return unit.hit_points == 0), "포기는 아군 전멸과 같은 패배")
 	_check(hud.get_node("Result").visible and hud.result_label.text == "패배"
-		and hud.restart_button.text == "이 막 다시 시작" and not hud.restart_button.disabled
-		and hud.restart_button.has_focus(), "패배 결과 화면")
+		and hud.result_button.text == "타이틀로" and not hud.result_button.disabled
+		and hud.result_button.has_focus(), "패배 결과 화면")
 	_check("전투 포기" in hud.message_label.text, "전투 기록에 전투 포기")
 	_check(GameMusic.current(self) == GameMusic.DEFEAT and GameMusic.player(self).playing, "포기한 결과 화면은 패배 곡")
-	_check(_saved_defeat(), "포기를 확정한 순간의 전멸 상태를 저장")
+	_check(not GameSave.has_save(), "포기를 확정한 순간 저장을 지움")
 	await _tap(_action("ui_accept"))
 	await process_frame
-	_check(hud.progress_label.text == "2막 · 1스테이지" and not hud.get_node("Result").visible, "포기한 막의 1스테이지부터")
-	_check(GameMusic.current(self) == GameMusic.BATTLE, "다시 시작하면 전투 곡")
-	for unit: CombatUnit in party:
-		_check(unit.hit_points == unit.get_max_hit_points() and unit.visible and unit.second_wind_left == 1
-			and unit.aegisal_left == 0, "%s: HP·전투 불능·스킬 횟수·애기살 초기화" % unit.get_display_name())
-	_check(party[0].weapon == weapon and not weapon.is_empty() and battle.loot.bag == bag and party[0].potions.size() == 2,
-		"장비·가방·물약 유지")
+	await process_frame
+	_check(current_scene is TitleScreen and not (current_scene as TitleScreen).continue_button.visible
+		and not GameSave.has_save(), "결과 버튼은 이어하기가 없는 타이틀로")
+	_check(GameMusic.current(self) == GameMusic.CALM, "포기한 뒤 타이틀은 차분한 곡")
 
 
 ## 전투가 끝난 결과 화면과 보상·정비 화면에서는 `전투 포기`가 없다.
@@ -278,7 +268,7 @@ func _check_after_combat(battle: Node2D, menu: PauseMenu) -> void:
 	await _tap(_key(KEY_ESCAPE))
 	_check(menu.visible and _shown(menu) == ["계속", "설정", "도움말", "타이틀로", "종료"], "결과 화면 메뉴: %s" % [_shown(menu)])
 	await _tap(_key(KEY_ESCAPE))
-	_check(hud.restart_button.has_focus(), "메뉴를 닫으면 결과 버튼으로 포커스 복귀")
+	_check(hud.result_button.has_focus(), "메뉴를 닫으면 결과 버튼으로 포커스 복귀")
 	await _click(hud.menu_button.get_global_rect().get_center())
 	_check(menu.visible, "결과 화면에서도 같은 자리의 메뉴 버튼을 마우스로 눌러 엶")
 	await _tap(_key(KEY_ESCAPE))
@@ -357,31 +347,18 @@ func _check_enemy_turn(battle: Node2D, menu: PauseMenu) -> void:
 	# 확정과 같은 호출 안에서 본다. 다음 프레임이면 멈췄던 적 행동이 끝났을 수 있다.
 	menu.confirm.get_ok_button().pressed.emit()
 	_check(actions.is_over() and not actions.is_victory() and hud.result_label.text == "패배", "적 턴 중 포기도 패배")
-	_check(_saved_defeat(), "적 턴 중에도 포기한 순간을 바로 저장")
-	_check(battle.get("_enemy_turn_running") and hud.restart_button.disabled, "진행 중인 적 행동이 끝날 때까지 결과 버튼 잠금")
+	_check(not GameSave.has_save(), "적 턴 중에도 포기한 순간 바로 저장을 지움")
+	_check(battle.get("_enemy_turn_running") and hud.result_button.disabled, "진행 중인 적 행동이 끝날 때까지 결과 버튼 잠금")
+	# 아군을 전멸시킨 적 행동도 끝나며 이 저장 자리를 지난다.
+	battle.call("_pause_enemy_action")
+	_check(not (battle.get("_turn_start") as Dictionary).is_empty() and not GameSave.has_save(), "런을 끝낸 적 행동은 적 턴 시작 상태를 저장하지 않음")
 	var waited: float = 0.0
 	while battle.get("_enemy_turn_running") and waited < 5.0:
 		await create_timer(0.05).timeout
 		waited += 0.05
-	_check(not battle.get("_enemy_turn_running") and not hud.restart_button.disabled
+	_check(not battle.get("_enemy_turn_running") and not hud.result_button.disabled
 		and hud.get_node("Result").visible, "적 턴이 끝난 뒤 결과 버튼이 풀림")
-	_check(_saved_defeat(), "남은 적 행동이 끝나도 포기 저장을 적 턴 시작 상태로 덮지 않음")
-	# 강제 종료 뒤 이어하기: 저장을 새 게임 장면에 되돌리면 포기한 패배 결과다.
-	var state: Variant = GameSave.read().sections.combat
-	battle = await _open_game()
-	hud = battle.get_node("UI/TurnHud") as CombatTurnHud
-	_check(battle.call("restore_combat", state) and (battle.get("actions") as CombatActions).is_over()
-		and hud.get_node("Result").visible and hud.result_label.text == "패배"
-		and hud.restart_button.text == "이 막 다시 시작", "포기 저장을 이어하면 패배 결과 화면")
-
-
-## 마지막 저장이 아군 전원 전투 불능인 전투 상태인지.
-func _saved_defeat() -> bool:
-	var save: Dictionary = GameSave.read()
-	if save.is_empty():
-		return false
-	var allies: Array = save.sections.combat.units.filter(func(unit: Dictionary) -> bool: return unit.ally)
-	return not allies.is_empty() and allies.all(func(unit: Dictionary) -> bool: return unit.hit_points == 0)
+	_check(not GameSave.has_save(), "남은 적 행동이 끝나도 지운 저장을 다시 만들지 않음")
 
 
 func _snapshot(battle: Node2D) -> Array:

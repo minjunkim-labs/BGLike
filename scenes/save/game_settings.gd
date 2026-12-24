@@ -1,6 +1,6 @@
 class_name GameSettings
 extends RefCounted
-## 설정 파일. 게임 저장과 다른 파일이라 새 게임·졸업(GameSave.delete)이 지우지 않는다 (docs/adr/0003).
+## 설정 파일. 게임 저장과 다른 파일이라 새 게임·졸업·런 종료(GameSave.delete)가 지우지 않는다 (docs/adr/0003).
 
 const SECTION: String = "settings"
 ## 마스터 음량(%)의 처음 값과 한 단계. 0은 음소거다 (#285).

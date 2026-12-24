@@ -1312,8 +1312,8 @@ msgid "턴 종료"
 msgstr "End Turn"
 
 #: scenes/combat/battle.tscn
-msgid "재시작"
-msgstr "Restart"
+msgid "이번 런이 끝났습니다."
+msgstr "This run is over."
 
 #: scenes/combat/cover.gd
 msgid "지형에 가려짐"
@@ -3345,18 +3345,14 @@ msgid "패배"
 msgstr "Defeat"
 
 #: scenes/combat/turn_hud.gd
-#: scenes/pause_menu.gd
-#: scenes/pause_menu.tscn
-msgid "타이틀로"
-msgstr "To Title"
-
-#: scenes/combat/turn_hud.gd
 msgid "보상 확인"
 msgstr "See Rewards"
 
 #: scenes/combat/turn_hud.gd
-msgid "이 막 다시 시작"
-msgstr "Retry This Act"
+#: scenes/pause_menu.gd
+#: scenes/pause_menu.tscn
+msgid "타이틀로"
+msgstr "To Title"
 
 #: scenes/combat/turn_hud.gd
 msgid "유닛 없음"
@@ -4179,8 +4175,8 @@ msgid "함께할 캐릭터 2명을 고릅니다."
 msgstr "Choose 2 characters to bring."
 
 #: scenes/pause_menu.gd
-msgid "전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."
-msgstr "Giving up counts as a defeat, and this act starts over."
+msgid "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."
+msgstr "Giving up ends this run, and all progress is lost."
 
 #: scenes/pause_menu.gd
 msgid "포기"

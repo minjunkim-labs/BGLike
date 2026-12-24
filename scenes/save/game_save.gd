@@ -47,7 +47,7 @@ static func read() -> Dictionary:
 	return save
 
 
-## 새 게임·졸업에서 부른다. 설정 파일(GameSettings)은 건드리지 않는다.
+## 새 게임·졸업·런 종료(전멸·전투 포기)에서 부른다. 설정 파일(GameSettings)은 건드리지 않는다.
 static func delete() -> Error:
 	for file: String in [path, path + ".tmp"]:
 		if FileAccess.file_exists(file) and DirAccess.remove_absolute(file) != OK:
