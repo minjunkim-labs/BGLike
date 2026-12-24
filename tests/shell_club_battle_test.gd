@@ -139,6 +139,8 @@ func _test_redeem(battle: Node2D, face: int) -> void:
 	_check(party[1].pawned_finesse_face == face and loot.gold == ShellClubRules.REDEEM_GOLD - 1, "모자라면 되찾지 못함")
 	loot.gold = gold
 	preparation.refresh()
+	preparation.select_cell("weapon", 0)
+	_check((preparation.find_child("RedeemFace1", true, false) as Button) != null, "다른 칸을 골라도 되찾기가 남음")
 	battle.call("_process", 0.0)
 	var restored: Node2D = _restored("맡긴 채 정비")
 	var restored_party: Array[CombatUnit] = restored.get("party")

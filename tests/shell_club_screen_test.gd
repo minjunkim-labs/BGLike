@@ -26,6 +26,7 @@ func _run() -> void:
 	_test_spots()
 	await _test_input()
 	await _test_actions()
+	await _test_first_click()
 	await _test_roll()
 	await _test_one_standing()
 	for locale: String in ["ko", "en"]:
@@ -96,6 +97,15 @@ func _press(action: StringName) -> void:
 	screen.board._gui_input(event)
 
 
+func _push(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		root.push_input(event, true)
+
+
 func _test_spots() -> void:
 	for y: int in range(ShellClubRules.SPOT_LAST + 1):
 		for x: int in range(ShellClubRules.SPOT_LAST + 1):
@@ -125,8 +135,16 @@ func _test_input() -> void:
 	for step: int in range(ShellClubRules.SPOT_LAST):
 		_press(&"ui_right")
 	_check(screen.board.pointed() == ShellClubRules.JACKPOT, "오른쪽 끝에서 절대성공 칸으로")
+	_push(KEY_RIGHT)
+	_check(root.gui_get_focus_owner() != null and root.gui_get_focus_owner() != screen.board, "절대성공 칸에서 오른쪽이면 상품이나 주사위로")
+	screen.board.grab_focus()
 	_press(&"ui_left")
 	_check(screen.board.pointed() == Vector2i(ShellClubRules.SPOT_LAST, 0), "왼쪽으로 판에 돌아옴")
+	for step: int in range(ShellClubRules.SPOT_LAST):
+		_press(&"ui_down")
+	_push(KEY_DOWN)
+	_check(root.gui_get_focus_owner() == screen.leave_button, "맨 아래에서 아래로 가면 판을 떠남")
+	screen.board.grab_focus()
 	await process_frame
 
 
@@ -143,6 +161,31 @@ func _test_actions() -> void:
 	_check(party[0].pawned_finesse_face != 0 and loot.gold == 70 and _button("Pawn").disabled, "면을 맡기고 20G를 받음")
 	party[0].pawned_finesse_face = 0
 	await process_frame
+
+
+## 포커스가 판에서 설명 칸의 버튼으로 옮겨 갈 때 그 버튼이 사라지지 않아야 첫 클릭이 먹는다.
+func _test_first_click() -> void:
+	club.shells = 9
+	screen.refresh()
+	_click(Vector2i(0, 0))
+	for count: int in range(4):
+		_click(Vector2i(0, 0))
+	screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.WEAPON)
+	_button("TakeBackAll").pressed.emit()
+	screen.board.grab_focus()
+	await process_frame
+	var exchange: Button = _button("Exchange")
+	exchange.grab_focus()
+	_check(is_instance_valid(exchange) and exchange.is_inside_tree() and exchange.has_focus() and not exchange.disabled, "버튼이 포커스를 받아도 그대로")
+	_press(&"ui_right")
+	screen.leave_button.grab_focus()
+	await process_frame
+	_check(not screen.board.is_pointing() and root.gui_get_focus_owner() == screen.leave_button and _button("Exchange") != null,
+		"방향키로 가리키다 떠나면 고른 상품의 설명으로 돌아옴")
+	club.take_back_all()
+	club.shells = 2
+	screen.selected = ""
+	screen.refresh()
 
 
 func _test_roll() -> void:

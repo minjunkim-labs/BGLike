@@ -3963,7 +3963,7 @@ msgid "가진 조개"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "조개 사기"
+msgid "조개 구매"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd

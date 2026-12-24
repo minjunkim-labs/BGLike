@@ -77,8 +77,8 @@ func _init(club: ShellClubRules) -> void:
 	_chips.draw.connect(_draw_chips)
 	add_child(_chips)
 	mouse_exited.connect(func() -> void: _point_at(NOWHERE))
-	focus_entered.connect(_point_changed)
-	focus_exited.connect(_point_changed)
+	focus_entered.connect(update)
+	focus_exited.connect(_on_focus_exited)
 
 
 static func _grid_size() -> Vector2:
@@ -135,6 +135,17 @@ func stop_pointing() -> void:
 	_keyed = false
 	_hovered = NOWHERE
 	update()
+
+
+## 방향키로 가리키던 것은 포커스와 함께 끝난다. 가리킨 것이 그대로면 설명을 다시 그리지 않는다.
+## 설명 칸의 버튼이 포커스를 받는 순간에 다시 그리면 누르던 버튼이 사라진다.
+func _on_focus_exited() -> void:
+	var was_keyed: bool = _keyed and _hovered == NOWHERE
+	_keyed = false
+	if was_keyed:
+		_point_changed()
+	else:
+		update()
 
 
 func _point_at(spot: Vector2i) -> void:
@@ -219,7 +230,7 @@ func _draw_chips() -> void:
 			UiType.GOOD_COLOR if won > 0 else UiType.VALUE_COLOR, 1.0 if result == null or locked or won > 0 else LOST_ALPHA)
 	# 비어 있는 절대성공 칸은 몇 개부터 올리는지 흐리게 알린다.
 	if not shown.has(ShellClubRules.JACKPOT) and _is_jackpot_open() and pointed() != ShellClubRules.JACKPOT:
-		_draw_chip(chip_center(ShellClubRules.JACKPOT), "%d~" % ShellClubRules.JACKPOT_STAKE, UiType.DIM_COLOR, LOST_ALPHA)
+		_draw_chip(chip_center(ShellClubRules.JACKPOT), "%d+" % ShellClubRules.JACKPOT_STAKE, UiType.DIM_COLOR, LOST_ALPHA)
 	if result == null and pointed() != NOWHERE and not shown.has(pointed()) and rules.stake_blocker(pointed()).is_empty() and not locked:
 		_draw_chip(chip_center(pointed()), str(ShellClubRules.JACKPOT_STAKE if pointed() == ShellClubRules.JACKPOT else 1), UiType.VALUE_COLOR, LOST_ALPHA)
 

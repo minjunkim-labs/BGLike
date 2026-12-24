@@ -136,15 +136,14 @@ static func _count_faces(unit: CombatUnit, matches: Callable) -> int:
 		return matches.call(CombatChecks.face_value(sides, face, unit.pawned_finesse_face), sides)).size()
 
 
-## 이번 라운드에 자리를 한 번이라도 맞힐 확률. 맡긴 면까지 반영한다.
+## 이번 라운드에 자리에서 조개를 한 번이라도 받을 확률. 맡긴 면을 반영하고, 나누어 0개가 되는 눈은 세지 않는다.
 func hit_chance(spot: Vector2i) -> float:
-	var faces: Array[int] = faces_at(spot)
 	var miss: float = 1.0
 	for unit: CombatUnit in players():
 		var hits: int = _count_faces(unit, func(value: int, sides: int) -> bool:
 			var face: CombatChecks.Face = CombatChecks.face_kind(sides, value)
 			return face == CombatChecks.Face.ABSOLUTE_SUCCESS if spot == JACKPOT else (
-				face == CombatChecks.Face.NORMAL and value in faces))
+				face == CombatChecks.Face.NORMAL and payout(spot, value) > 0))
 		miss *= 1.0 - hits / float(unit.get_ability_sides(CombatUnit.Ability.FINESSE))
 	return 1.0 - miss
 
@@ -368,7 +367,7 @@ func load_state(data: Dictionary) -> void:
 		stakes[placed[0]] = placed[1]
 
 
-func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, _saved_party: Array) -> bool:
+func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, saved_party: Array) -> bool:
 	if not (data.size() == 9 and _in_range(data.get("shells"), 0, SHELL_LIMIT)
 			and _in_range(data.get("bought"), 0, SHELLS_FOR_SALE) and _in_range(data.get("rounds_left"), 0, ROUNDS)
 			and _in_range(data.get("pawns"), 0, PAWNS_PER_VISIT) and data.get("jackpot_taken") is bool
@@ -376,6 +375,9 @@ func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, _sav
 			and data.taken.all(func(taken: Variant) -> bool: return taken is bool)
 			and data.get("prizes") is Array and data.prizes.size() == PRICES.size()
 			and data.get("jackpot") is Dictionary and data.get("stakes") is Array):
+		return false
+	# 이 방문에 맡긴 면은 나가기 전에 되찾을 수 없다.
+	if saved_party.filter(func(unit: Dictionary) -> bool: return unit.get("pawned_finesse_face", 0) != 0).size() < data.pawns:
 		return false
 	for prize: int in range(PRICES.size()):
 		if not _is_valid_prize(data.prizes[prize], prize, catalog, act_number) or data.taken[prize] and data.prizes[prize].is_empty():

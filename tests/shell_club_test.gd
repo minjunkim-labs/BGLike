@@ -63,8 +63,12 @@ func _visit(loot: CombatLoot, party: Array[CombatUnit], seed_value: int, act: in
 	return club
 
 
-func _is_valid(state: Dictionary, act: int = 1) -> bool:
-	return ShellClubRules.new().is_valid_state(state, CombatLoot.new(), act, [])
+## pawned는 저장한 파티에서 면을 맡긴 아군의 수다.
+func _is_valid(state: Dictionary, act: int = 1, pawned: int = 2) -> bool:
+	var saved_party: Array = [{}, {}]
+	for index: int in range(pawned):
+		saved_party[index] = {"pawned_finesse_face": 2}
+	return ShellClubRules.new().is_valid_state(state, CombatLoot.new(), act, saved_party)
 
 
 func _seeded(seed_value: int) -> CombatDice:
@@ -233,6 +237,8 @@ func _test_jackpot() -> void:
 	_check(club.take_back(ShellClubRules.JACKPOT) and club.stakes[ShellClubRules.JACKPOT] == 4, "5개에서 하나를 되돌림")
 	_check(club.take_back(ShellClubRules.JACKPOT) and club.shells == 9 and club.stakes.is_empty(), "4개 아래로는 남지 않음")
 	_check(is_equal_approx(club.hit_chance(ShellClubRules.JACKPOT), 0.15), "d20의 절대성공은 15%")
+	var lone: ShellClubRules = _club([], [], 1, [CombatUnit.Kind.WARRIOR])
+	_check(is_equal_approx(lone.hit_chance(Vector2i(1, 1)), 1.0 / 6.0), "모서리 2·3·6·7에서 0개인 눈은 맞힐 확률에 세지 않음")
 	club.stake(ShellClubRules.JACKPOT, 6)
 	var unique: Dictionary = club.jackpot
 	var result: ShellClubRules.RoundResult = club.roll()
@@ -364,3 +370,6 @@ func _test_state() -> void:
 	swapped.prizes[ShellClubRules.Prize.WEAPON] = swapped.prizes[ShellClubRules.Prize.ARMOR]
 	_check(not _is_valid(swapped, 2), "다른 종류가 든 상품을 거부")
 	_check(not _is_valid({}, 2), "빈 값을 거부")
+	var pawned: Dictionary = saved.duplicate(true)
+	pawned.pawns = 1
+	_check(_is_valid(pawned, 2, 1) and not _is_valid(pawned, 2, 0), "맡긴 수와 파티의 맡긴 면이 맞아야 함")

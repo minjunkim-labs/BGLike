@@ -133,7 +133,7 @@ func _wallet() -> Control:
 	count.name = "Shells"
 	var unit: Label = UiType.body(tr("가진 조개"))
 	unit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var buy: Button = make_button(tr("조개 사기"), BUY)
+	var buy: Button = make_button(tr("조개 구매"), BUY)
 	buy.toggle_mode = true
 	buy.button_group = cells
 	buy.set_pressed_no_signal(selected == BUY)
@@ -270,7 +270,8 @@ func roll() -> void:
 	refresh()
 	# 연달아 누르던 손이 결과를 지나쳐 다음 것을 누르지 않게 잠깐 더 받지 않는다.
 	await get_tree().create_timer(RESULT_HOLD).timeout
-	locked = false
+	if is_inside_tree():
+		locked = false
 
 
 ## 판을 가리키면 그 자리, 아니면 고른 칸, 방금 굴린 결과 순으로 보인다.
