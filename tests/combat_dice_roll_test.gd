@@ -605,7 +605,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	var head: Vector2 = view.get("_head")
 	var panel: Vector2 = CombatDiceRollView.PANEL_SIZE
-	_check(head.is_finite() and not view.get("_offscreen")
+	_check(head.is_finite() and not view.get("_offscreen") and (view.call("_pointer_points") as PackedVector2Array).is_empty()
 		and view.get("_origin") == CombatDiceRollView.panel_origin(head, panel, screen),
 		"아군 굴림은 그 유닛의 머리 위 점에 패널을 둔다: " + str(head))
 	camera.zoom_at(Vector2(100, 100), 1)
@@ -710,10 +710,19 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	play.call(CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12))
 	await process_frame
 	await process_frame
+	var points: PackedVector2Array = view.call("_pointer_points")
+	var shown_box: Rect2 = view.get("_backdrop_rect")
+	var unit_x: float = (view.get("_head") as Vector2).x
+	_check(points.size() == 3 and points[0].y > shown_box.position.y and points[0].y < shown_box.end.y
+		and signf(points[0].x - points[1].x) == signf(unit_x - shown_box.get_center().x),
+		"옆에 둔 판정 창의 삼각형은 유닛 쪽 변에서 유닛을 가리킨다: %s" % points)
+	view.set("_lift", CombatDiceRollView.LIFT_MAX)
+	await process_frame
 	var clear: Rect2 = view.get("_backdrop_rect")
+	view.set("_lift", 0)
 	_check(view.get("_beside") == true and hud.panel_rects().has(bar)
 		and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(clear)),
-		"턴 순서 띠 아래 유닛의 판정 창은 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
+		"턴 순서 띠 아래 유닛의 판정 창은 떠오르며 사라질 때도 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	ally.position = home
 	await process_frame

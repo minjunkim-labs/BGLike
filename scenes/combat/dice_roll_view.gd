@@ -148,6 +148,8 @@ var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
 ## 머리 위가 가려 유닛 옆에 두었는가.
 var _beside: bool = false
+## 옆에 둔 패널이 가리키는 몸 가운데(화면 논리 좌표).
+var _body: Vector2 = Vector2.ZERO
 var _head: Vector2 = Vector2.INF
 var _summary_text: String = ""
 ## 어떤 결과가 나와도 모자라지 않은 배경 패널(패널 원점 기준). 자리는 이 크기로 정해, 굴리는 눈이나 결과 글자가 바뀌어도 옆으로 튀지 않는다.
@@ -618,10 +620,10 @@ func _blocked_rects() -> Array[Rect2]:
 	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else none
 
 
-## 떠오르기 전의 배경 패널. 어떤 결과가 나와도 모자라지 않은 자리까지 더한다.
+## 떠오르기 전의 배경 패널. 어떤 결과가 나와도 모자라지 않은 자리와 사라지며 떠오를 자리까지 더한다.
 func _claimed_rect() -> Rect2:
 	return Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size).merge(
-		Rect2(_reserved_rect.position + _origin, _reserved_rect.size))
+		Rect2(_reserved_rect.position + _origin, _reserved_rect.size)).grow_side(SIDE_TOP, LIFT_MAX)
 
 
 ## 화면 안에 있고 HUD를 덮지 않는가.
@@ -640,6 +642,7 @@ func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
 	var body: Vector2 = canvas * Vector2(0.0, roller.floor_offset_y - BESIDE_GAP)
 	if not screen.has_point(body):
 		return false
+	_body = body
 	var gap: float = BESIDE_GAP * absf(canvas.get_scale().x)
 	for side: float in [1.0, -1.0]:
 		_origin = (body - PANEL_SIZE * 0.5).round()
@@ -833,26 +836,31 @@ func _draw_vector_die(rect: Rect2, die: Die) -> void:
 	_art.draw_polyline(scaled, Color(edge, die.alpha), 1.0)
 
 
-## 화면 밖이거나 유닛 옆에 둔 패널에서 굴리는 유닛 쪽을 가리키는 작은 삼각형.
 func _draw_pointer() -> void:
+	var points: PackedVector2Array = _pointer_points()
+	if not points.is_empty():
+		_pointer.draw_colored_polygon(points, NEUTRAL_COLOR)
+
+
+## 화면 밖이거나 유닛 옆에 둔 패널에서 굴리는 유닛 쪽을 가리키는 작은 삼각형. 첫 점이 끝이다. 머리 위에 있으면 비어 있다.
+func _pointer_points() -> PackedVector2Array:
 	if _roll == null or not (_offscreen or _beside) or not _head.is_finite():
-		return
+		return PackedVector2Array()
 	var box: Rect2 = _backdrop_rect if _backdrop_rect.size != Vector2.ZERO else Rect2(_origin, PANEL_SIZE)
+	var direction: Vector2
+	var base: Vector2
 	if _beside:
 		# 몸 바로 옆이라 유닛 쪽 변에서 옆을 가리킨다. 머리 쪽을 가리키면 위를 향해 어긋나 보인다.
-		var toward: float = 1.0 if _head.x > box.get_center().x else -1.0
-		var tip: Vector2 = Vector2((box.end.x if toward > 0.0 else box.position.x) + toward * (POINTER_SIZE + 1.0), _origin.y + PANEL_SIZE.y * 0.5)
-		var half_height: Vector2 = Vector2(0.0, POINTER_SIZE * 0.6)
-		var back: Vector2 = tip - Vector2(toward * POINTER_SIZE, 0.0)
-		_pointer.draw_colored_polygon(PackedVector2Array([tip, back + half_height, back - half_height]), NEUTRAL_COLOR)
-		return
-	var center: Vector2 = box.get_center()
-	var direction: Vector2 = (_head - center).normalized()
-	if direction == Vector2.ZERO:
-		return
-	var half: Vector2 = box.size * 0.5
-	var reach: float = minf(half.x / maxf(absf(direction.x), 0.001), half.y / maxf(absf(direction.y), 0.001))
-	var base: Vector2 = center + direction * (reach + 1.0)
+		direction = Vector2.RIGHT if _body.x > box.get_center().x else Vector2.LEFT
+		base = Vector2((box.end.x + 1.0) if direction.x > 0.0 else (box.position.x - 1.0),
+			clampf(_body.y, box.position.y + POINTER_SIZE, box.end.y - POINTER_SIZE))
+	else:
+		var center: Vector2 = box.get_center()
+		direction = (_head - center).normalized()
+		if direction == Vector2.ZERO:
+			return PackedVector2Array()
+		var half: Vector2 = box.size * 0.5
+		var reach: float = minf(half.x / maxf(absf(direction.x), 0.001), half.y / maxf(absf(direction.y), 0.001))
+		base = center + direction * (reach + 1.0)
 	var side: Vector2 = direction.orthogonal() * POINTER_SIZE * 0.6
-	_pointer.draw_colored_polygon(PackedVector2Array([base + direction * POINTER_SIZE, base + side, base - side]),
-		NEUTRAL_COLOR)
+	return PackedVector2Array([base + direction * POINTER_SIZE, base + side, base - side])
