@@ -71,7 +71,7 @@ var confirmation_text: Label
 var _cells: ButtonGroup
 ## 이번 승리로 받은 골드. 이미 가진 골드에 더해져 있고, 0이면 보이지 않는다(3막, #1165).
 var gold_earned: int = 0
-## 두 열의 맨 아래 줄 칸(가방 칸, 가방이 비면 보상 칸, 마지막 캐릭터의 물약 칸). 방향키 아래로 상세 패널의 동작 버튼에 간다(#272).
+## 두 열의 맨 아래 줄 칸(가방 칸, 가방이 비면 맡긴 면의 되찾기 버튼이나 보상 칸, 마지막 캐릭터의 물약 칸). 방향키 아래로 상세 패널의 동작 버튼에 간다(#272).
 var _exits: Array[Button] = []
 ## 칸과 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274).
 var _tooltip: HoverTooltip = HoverTooltip.new()

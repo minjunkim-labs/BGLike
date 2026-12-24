@@ -297,7 +297,7 @@ func buy_shell() -> bool:
 	if not buy_blocker().is_empty() or not loot.spend_gold(SHELL_PRICE):
 		return false
 	shells_bought += 1
-	shells = mini(shells + 1, SHELL_LIMIT)
+	shells = mini(shells + 1, SHELL_LIMIT - staked())
 	committed.emit()
 	return true
 

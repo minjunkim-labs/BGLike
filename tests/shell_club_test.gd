@@ -226,6 +226,9 @@ func _test_rounds() -> void:
 	rich.stake(_spot(17), ShellClubRules.SHELL_LIMIT)
 	rich.roll()
 	_check(rich.shells == ShellClubRules.SHELL_LIMIT, "딴 조개는 저장이 받는 상한을 넘지 않음")
+	rich.stake(_spot(2), 1)
+	rich.loot.gold = ShellClubRules.SHELL_PRICE
+	_check(rich.buy_shell() and rich.shells + rich.staked() == ShellClubRules.SHELL_LIMIT, "판에 올린 조개까지 더해 상한을 넘지 않음")
 
 
 func _test_jackpot() -> void:
