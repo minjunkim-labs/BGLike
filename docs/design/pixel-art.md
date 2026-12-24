@@ -728,7 +728,7 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
 
 화면 UI도 도트 기준을 따른다. 테마 값의 원본은 `scenes/ui_theme.tres`다.
 
-- 글꼴: Galmuri11(`scenes/ui/fonts/Galmuri11.ttf`)과 스킬 설명 창의 이름·핵심 수치와 도트 글자표에 없는 팝업 문구에만 쓰는 Galmuri11 Bold(`Galmuri11-Bold.ttf`). 둘 다 OFL-1.1이다. **이 글꼴은 12px 격자로 그려져 있어**(글자 칸 1200단위, 1px = 100단위) 12의 배수에서만 획 굵기가 고르다. 다른 크기에서는 획마다 굵기가 다르게 나온다. 그래서 모든 글은 12이고, 화면 제목·전투 결과·절대 판정 글자는 24다(소유자 결정, 2026-12-23. 그 전에는 11이 기본이었다). 예외는 글이 아닌 기호뿐이다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 비용 기호, 스킬 설명 창의 키 표시(#1115), 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`이다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
+- 글꼴: Galmuri11(`scenes/ui/fonts/Galmuri11.ttf`)과 [글자의 위계](#글자의-위계)의 소제목·값·핵심 숫자·경고와 도트 글자표에 없는 팝업 문구에 쓰는 Galmuri11 Bold(`Galmuri11-Bold.ttf`). 둘 다 OFL-1.1이다. **이 글꼴은 12px 격자로 그려져 있어**(글자 칸 1200단위, 1px = 100단위) 12의 배수에서만 획 굵기가 고르다. 다른 크기에서는 획마다 굵기가 다르게 나온다. 그래서 모든 글은 12이고, 화면 제목·핵심 숫자·전투 결과·절대 판정 글자는 24다(소유자 결정, 2026-12-23. 그 전에는 11이 기본이었다). 예외는 글이 아닌 기호뿐이다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 비용 기호, 스킬 설명 창의 키 표시(#1115), 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`이다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
 - UI 색: #911부터 [어두운 석재 팔레트](#ui아트-개편-기준-907909-910911912-지형-반영)를 쓴다. 패널 면 `#161A22`, 슬롯 홈 면 `#171B24`, 강조·포커스 `#E5A952`, 버튼 기본 `#1F2530`·호버 `#2B3444`·눌림 `#12161D`·비활성 `#1B1E26`, 본문 글자 `#F2E9D8`, 보조 글자 `#9AA3B2`, 비활성 글자 `#6E7787`. 본문 글자와 패널 면은 약 14.5:1이다.
 - 9-slice 프레임: 기본 16×16 RGBA 7종(`scenes/ui/art/frames/`의 `panel.png`, `accent_panel.png`, `button.png`, `button_hover.png`, `button_pressed.png`, `button_disabled.png`, `slot_inset.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. #911부터 색을 PNG에 직접 찍는다(`draw_ui_frames.py`). 지금 `modulate_color`는 강조 버튼의 호버(1.1)·눌림(0.85) 밝기와 슬라이더 막대(`slider_track.png`)에만 쓴다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
 - 1배 예외: `StyleBoxTexture`에는 0.5배 축척이 없어 프레임은 텍셀과 논리 px가 1:1이다. 배율 2·3에서 정수로 찍혀 셰이더가 필요 없다. 유닛·지형의 0.5배 규칙(#264)과 다른 예외다.
@@ -759,6 +759,26 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
   - 1280×720 비교 화면: [전](images/title_campfire_before.png), [후](images/title_campfire_after.png).
 - 생성: `python3 scenes/ui/art/sources/draw_menu_art.py scenes/ui/art`가 슬라이더 그림 셋과 로고를 만든다(표준 라이브러리만, 같은 명령은 같은 파일). 규격은 `scenes/ui/art/sources/menu_art_generation.json`에 있다. 타이틀 배경은 `python3 scenes/ui/art/sources/draw_title_scene.py scenes/ui/art/title`이 만든다(Pillow 필요).
 - 버튼 상태: 기본·호버·눌림·비활성은 상태별 PNG 4장을 쓴다(#911). 눌림은 면을 어둡게 하고 베벨을 뒤집으며 내용물을 밀지 않는다. 선택은 강조 프레임으로 나타내고 버튼 테두리에 색을 더하지 않는다. 포커스는 가운데가 빈 테두리 그림(`focus.png`)이다.
+
+### 글자의 위계
+
+2026-12-24 소유자 결정: 글을 중요도와 종류로 나눠 모양을 다르게 한다. 모양은 공용 테마(`scenes/ui_theme.tres`)의 라벨 변형이 갖고, 코드는 `UiType`(`scenes/ui/ui_type.gd`)으로 만든다. 화면마다 크기나 색을 따로 정하지 않는다. 먼저 도움말에 썼고, 다른 화면은 고칠 때 옮긴다.
+
+| 종류 | 모양 | 테마 변형 |
+| --- | --- | --- |
+| 화면 제목 | 24 | `TitleLabel` |
+| 소제목 | 12 굵게 `#E5A952`, 왼쪽 막대와 오른쪽 줄 | `HeadingLabel` |
+| 핵심 숫자 | 24 굵게 `#FFE59A` | `NumberLabel` |
+| 값·이름 | 12 굵게 흰색 | `ValueLabel` |
+| 본문 | 12 | 기본 |
+| 보조 | 12 `#9AA3B2` | `NoteLabel` |
+| 경고 | `▲!` 그림과 12 굵게 `#FFB454` | `WarningLabel` |
+| 키·버튼 | 키 모양 그림. 컨트롤러 버튼은 둥근 모양 | `UiType.keycap` |
+| 이로움·해로움 | `▲` `#70C76D`, `▼` `#FF8A80` | `UiType.Glyph` |
+
+- 크기는 12와 24뿐이다. 글꼴 격자 때문에 그 사이 크기는 획이 뭉개진다. 기울임은 글꼴에 없어서 쓰지 않는다.
+- 색만으로 뜻을 나누지 않는다. 굵기, 기호나 그림을 함께 쓴다.
+- 한 화면에서 같은 말을 두 번 하지 않는다. 위치·방향·순서는 그림으로 보이고, 글은 그림이 못 하는 말만 적는다.
 
 ### 읽기 기준
 
