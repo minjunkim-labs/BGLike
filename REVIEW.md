@@ -36,10 +36,13 @@
 
 ## 민감한 파일
 
-관리 블록의 기본 민감한 파일에 더해: `.github/repository-settings.json`, 에이전트 설정 폴더(`.claude/`·`.agents/`·`.codex/`·`.cursor/` 같은 폴더와 그 안의 모든 파일, 하위 폴더에 있는 것 포함. .gemini/config.yaml은 GitHub 리뷰 앱 설정이라 여기에 들지 않는다), `scripts/godot.env`(엔진 버전·해시), `scripts/draft_release.py`(Draft의 `contents: write` 흐름). 인증·결제·권한 검사·migration 경로는 아직 없다.
+관리 블록의 기본 민감한 파일에 더해: `.github/repository-settings.json`, 에이전트 설정 폴더(`.claude/`·`.agents/`·`.codex/`·`.cursor/` 같은 폴더와 그 안의 모든 파일, 하위 폴더에 있는 것 포함. .gemini/config.yaml은 GitHub 리뷰 앱 설정이라 여기에 들지 않는다), `scripts/godot.env`(엔진 버전·해시), `scripts/draft_release.py`(Draft의 contents 쓰기 권한 흐름). 인증·결제·권한 검사·migration 경로는 아직 없다.
 
 - 저장 형식과 복원: `scenes/save/**`, `scenes/combat/snapshot.gd`(전투·정비 저장 데이터의 조립·검증·복원), 저장 필드를 가진 `scenes/combat/act_progress.gd`, `scenes/combat/actions.gd`, `scenes/combat/floor_loot.gd`, `scenes/combat/grounds.gd`, `scenes/combat/status_clock.gd`, `scenes/combat/turns.gd`
-  - unit.gd, battle.gd, title.gd도 저장을 다루지만 전투 PR 대부분이 바꾸므로 목록에서 뺀다. 이 파일의 저장 필드, 저장 데이터 검증, 저장·삭제 호출이 바뀌면 등급을 소유자 병합으로 올린다.
+  - `scenes/combat/unit.gd`(유닛 저장 필드·검증), `scenes/title.gd`(저장 삭제·이어하기), `scenes/combat/loot.gd`·`scenes/combat/item_data.json`(복원할 때 받아들이는 아이템 수치 범위), `scenes/combat/stages/*.tres`(복원 검증에 쓰는 맵 크기·나무·상자 수)
+  - battle.gd는 작은 전투 PR이 자주 바꾸므로 목록에서 뺀다. 이 파일의 저장·삭제 호출이 바뀌면 등급을 소유자 병합으로 올린다.
+- 저장 위치와 배포 설정: `project.godot`(저장 폴더 이름, 자동 로드), `export_presets.cfg`(배포 파일의 내용과 앱 ID)
+- 목록 밖 battle.gd의 저장 동작을 지키는 테스트: `tests/continue_test.gd`, `tests/combat_save_test.gd`
 - 검사를 부르거나 통과를 정하는 파일: `Makefile`, `scripts/*.sh`, `scripts/check_*`, `scripts/ci_*`, `scripts/reviewed_head.py`
 - 위 검사를 부르는 테스트(CI는 검사 여러 개를 테스트로만 부른다): `scripts/test_branch_name.py`, `scripts/test_check_design.py`, `scripts/test_check_doc_links.py`, `scripts/test_ci_*.py`, `scripts/test_deprecated_terms.py`, `scripts/test_godot_*.py`, `scripts/test_naming.py`, `scripts/test_pr_title.py`, `scripts/test_pre_push.py`, `scripts/test_reviewed_head.py`, `scripts/test_save_version.py`, `scripts/test_translation_strings.py`, `scripts/test_uid_files.py`, `scripts/test_whitespace.py`
 - 배포 파일을 만드는 스크립트: `scripts/package_pck.py`, `scripts/build_release.py`, `scripts/license_notices.py`
