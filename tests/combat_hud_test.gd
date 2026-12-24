@@ -3735,7 +3735,10 @@ func _test_threat_range_input() -> void:
 	# 조작할 아군이 바뀌면 그 아군이 보이고, 마우스가 가만히 있어도 유닛이 떠나면 호버가 풀린다.
 	turns.select_unit(units[1])
 	battle.call("_update_turn_ui")
-	_check(hud.unit_label.text == units[1].get_display_name(), "조작할 아군을 바꾸면 그 아군이 보임: " + hud.unit_label.text)
+	_check(hud.unit_label.text == units[1].get_display_name() and battle.map._threat_overlays.is_empty(), "조작할 아군을 바꾸면 그 아군이 보이고 적의 범위도 사라짐: " + hud.unit_label.text)
+	await _hover_point(units[2].get_global_transform_with_canvas() * Vector2(1, units[2].floor_offset_y))
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name() and not battle.map._threat_overlays.is_empty(), "같은 적 위에서 마우스를 조금만 움직여도 다시 보임: " + hud.unit_label.text)
 	turns.select_unit(units[0])
 	battle.call("_update_turn_ui")
 	var enemy_at: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
@@ -3757,6 +3760,19 @@ func _test_threat_range_input() -> void:
 	await _hover_point(enemy_at)
 	await _threat_dwell()
 	_check(hud.unit_label.text == units[2].get_display_name(), "패널을 치우면 다시 잡힘: " + hud.unit_label.text)
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	var view_before: Transform2D = battle.get_canvas_transform()
+	battle.set_process(true)
+	camera.pan(Vector2(0, 120))
+	await process_frame
+	await process_frame
+	_check(battle.get_canvas_transform() != view_before and hud.unit_label.text == units[0].get_display_name(), "화면을 옮겨 적이 마우스에서 벗어나면 정보가 돌아감: " + hud.unit_label.text)
+	camera.pan(Vector2(0, -120))
+	await process_frame
+	await process_frame
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name(), "화면을 되돌리면 다시 보임: " + hud.unit_label.text)
+	battle.set_process(false)
 	await _test_pinned_card()
 	_check(not battle.threat_visible and _threat_marks() == only_first and only_first.size() < both.size(),
 		"꺼진 상태에서도 적 칸에 마우스가 머물면 그 적의 범위만 보임")
@@ -4304,6 +4320,9 @@ func _test_transparent_order_input() -> void:
 		await process_frame
 		await process_frame
 		var enemy_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
+		await _hover_point(enemy_point)
+		await _threat_dwell()
+		_check(hud.unit_label.text == units[2].get_display_name(), "턴 순서 초상 옆의 빈 자리에서도 유닛이 잡힘: %s" % window_size)
 		await _click(enemy_point)
 		_check((battle.get("selection") as CombatSelection).preview_target == units[2]
 			and units[0].action_left == 1, "상단 유닛 몸통 클릭은 공격 미리보기: %s" % window_size)

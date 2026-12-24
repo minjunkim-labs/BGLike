@@ -460,11 +460,14 @@ func is_over_pinned(point: Vector2) -> bool:
 	return _tooltip.pinned.is_visible_in_tree() and _tooltip.pinned.get_global_rect().has_point(point)
 
 
-## 화면의 point가 맵을 가린 패널 위인지. 스킬 독의 이름표 사이는 맵이 보이므로 넣지 않는다.
+## 화면의 point가 맵을 가린 패널 위인지. 스킬 독의 이름표 사이와 턴 순서 초상의 옆은 맵이 보이고 눌리므로 넣지 않는다.
 func is_over_panel(point: Vector2) -> bool:
 	if is_over_pinned(point) or dock_rects().any(func(rect: Rect2) -> bool: return rect.has_point(point)):
 		return true
-	for panel: Control in [top_left_badge, $OrderScroll, $UnitDetails/UnitPanel, $CombatLog, $EndTurn, stand_button]:
+	var order: CombatTurnOrderScroll = $OrderScroll
+	if order.is_visible_in_tree() and order.covers(order.get_global_transform().affine_inverse() * point):
+		return true
+	for panel: Control in [top_left_badge, $UnitDetails/UnitPanel, $CombatLog, $EndTurn, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
 			return true
 	return false

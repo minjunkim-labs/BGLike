@@ -657,8 +657,12 @@ const THREAT_HOVER_DELAY: float = 0.25
 var _threat_hover_timer: Timer = Timer.new()
 var _body_hover_unit: CombatUnit
 var _portrait_hover_unit: CombatUnit
-## 유닛 정보 칸을 마지막으로 되돌린 차례의 유닛. 차례나 조작할 아군이 바뀌면 잠깐 보이던 유닛을 거둔다.
-var _peek_turn_unit: CombatUnit
+## 마지막으로 호버를 거둔 차례의 유닛. 차례나 조작할 아군이 바뀌면 잠깐 보이던 정보와 공격 범위를 거둔다.
+var _hover_turn_unit: CombatUnit
+## 호버를 거둔 뒤 마우스가 다시 움직이기를 기다리는 중인지.
+var _hover_awaits_motion: bool = false
+## 호버를 마지막으로 맞춘 화면 이동과 배율.
+var _hover_view: Transform2D
 var _cover_hover_screen: Vector2 = Vector2.INF
 ## 마지막 마우스 이동이 상태 아이콘을 가리켰는지. 참인 동안 `_refresh_status_hover`가 다시 찾는다.
 var _status_hovering: bool = false
@@ -698,14 +702,17 @@ func _hovered_unit_at(world_position: Vector2) -> CombatUnit:
 func _hover_enemy_body(screen_position: Vector2) -> void:
 	var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
 	var found: CombatUnit = _hovered_unit_at(world_position)
+	_hover_awaits_motion = false
 	# 맵을 가린 패널 위에서는 그 뒤의 유닛을 보고 있는 것이 아니다.
 	_body_hover_unit = null if hud.is_over_panel(screen_position) else found
 	_sync_threat_hover()
 	_hover_cover(screen_position, world_position, found)
 
 
-## 마우스가 가만히 있는 동안 유닛이 움직였으면 지금 마우스 아래의 유닛을 다시 찾는다.
+## 마우스가 가만히 있는 동안 유닛이나 화면이 움직였으면 지금 마우스 아래의 유닛을 다시 찾는다.
 func _refresh_body_hover() -> void:
+	if _hover_awaits_motion:
+		return
 	_body_hover_unit = null
 	if _cover_hover_screen != Vector2.INF and not preparation.visible and not hud.is_over_panel(_cover_hover_screen):
 		_body_hover_unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * _cover_hover_screen)
@@ -745,6 +752,9 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 func _refresh_status_hover() -> void:
 	if camera.shake_offset() != Vector2i.ZERO:
 		return
+	if get_canvas_transform() != _hover_view:
+		_hover_view = get_canvas_transform()
+		_refresh_body_hover()
 	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
 	# 개미지옥 안내도 지금 마우스 아래 유닛과 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 장판이 없으면 찾지 않는다.
@@ -831,6 +841,16 @@ func _sync_threat_hover() -> void:
 		_threat_hover_timer.stop()
 	else:
 		_threat_hover_timer.start(THREAT_HOVER_DELAY)
+
+
+## 차례가 바뀌면 잠깐 보이던 유닛의 정보와 공격 범위를 함께 거두고, 마우스가 움직일 때까지 다시 띄우지 않는다.
+func _drop_unit_hover() -> void:
+	_body_hover_unit = null
+	_threat_candidate = null
+	_threat_unit = null
+	_threat_hover_timer.stop()
+	_hover_awaits_motion = true
+	hud.peek_unit(null)
 
 
 func _show_threat_hover() -> void:
@@ -1302,9 +1322,9 @@ func _update_turn_ui() -> void:
 	if turns.current_unit != null and turns.current_unit.is_ally and not turns.current_unit.is_summon():
 		_last_ally = turns.current_unit
 	var can_act: bool = actions.has_available_action(turns.current_unit)
-	if turns.current_unit != _peek_turn_unit:
-		_peek_turn_unit = turns.current_unit
-		hud.peek_unit(null)
+	if turns.current_unit != _hover_turn_unit:
+		_hover_turn_unit = turns.current_unit
+		_drop_unit_hover()
 	hud.refresh(turns, can_act)
 	movement_cells.assign(preview.movement_cells)
 	attack_reach_cells.assign(preview.attack_reach_cells)
