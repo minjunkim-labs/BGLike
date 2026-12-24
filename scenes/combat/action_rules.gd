@@ -674,7 +674,8 @@ static func shove_saves(actor: CombatUnit, target: CombatUnit) -> bool:
 ## 대상의 실제 내성 성공률. 내성 능력치 주사위, 주사위 레벨, 장비의 해당 능력치 가감, 방어 가산, 유리/불리와 절대면을 반영한다.
 static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -> float:
 	return CombatChecks.save_chance(target.get_ability_sides(SAVE_ABILITIES[action]), target.get_defense_bonus(),
-		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]))
+		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]),
+		target.get_pawned_face(SAVE_ABILITIES[action]))
 
 
 ## 피해 수치. 명중 능력치는 명중 수치가 따로 보인다 (4-9).

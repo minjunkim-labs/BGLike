@@ -495,7 +495,8 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 
 ## 상점 진열처럼 종류를 정해 두고 유니크가 아닌 아이템 하나를 굴린다. 드랍과 같이 파티가 낄 수 있는 무기만 나오고,
 ## 같은 종류 안에서는 추첨 비중을 따른다. 후보가 없으면 빈 Dictionary다.
-func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[CombatUnit]) -> Dictionary:
+func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[CombatUnit],
+		upper_half: bool = false) -> Dictionary:
 	var pool: Array[Dictionary] = _drop_pool(party).filter(func(entry: Dictionary) -> bool:
 		return entry["kind"] == kind and not bool(entry.get("unique", false)))
 	var total: int = 0
@@ -507,8 +508,19 @@ func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[C
 	for entry: Dictionary in pool:
 		ticket -= int(entry["weight"])
 		if ticket <= 0:
-			return _roll_values(entry, dice, act_number)
+			return _roll_values(entry, dice, act_number, upper_half)
 	return {}
+
+
+## 파티의 직업이 쓸 수 있고 unavailable에 없는 유니크의 id. 카탈로그 순서다. 쓰러진 아군의 직업도 센다.
+func unique_candidates(party: Array[CombatUnit], unavailable: Array[String]) -> Array[String]:
+	return item_ids().filter(func(id: String) -> bool:
+		return is_unique(id) and id not in unavailable and _party_can_equip(party, _items_by_id[id]))
+
+
+## 유니크 하나를 act_number막의 수치로 굴린다.
+func roll_unique(id: String, dice: CombatDice, act_number: int) -> Dictionary:
+	return _roll_values(_items_by_id[id], dice, act_number)
 
 
 ## 유니크를 카탈로그 순서로 하나씩 act_number막의 수치로 굴린다. 파티가 못 끼는 것도 넣는다(디버그 테스트 진입).
@@ -520,11 +532,14 @@ func roll_uniques(dice: CombatDice, act_number: int) -> Array[Dictionary]:
 	return items
 
 
-func _roll_values(entry: Dictionary, dice: CombatDice, act_number: int) -> Dictionary:
+## upper_half면 범위의 위쪽 절반만 쓴다. 값이 홀수 개면 가운데 값도 넣는다(골드와 거점 4-4).
+func _roll_values(entry: Dictionary, dice: CombatDice, act_number: int, upper_half: bool = false) -> Dictionary:
 	var stats: Dictionary = {}
 	for stat: String in entry["stats"]:
 		var bounds: Array = entry["stats"][stat][act_number - 1]
-		stats[stat] = dice.roll_between(int(bounds[0]), int(bounds[1]))
+		var low: int = int(bounds[0])
+		var high: int = int(bounds[1])
+		stats[stat] = dice.roll_between(ceili((low + high) / 2.0) if upper_half else low, high)
 	var choice_stats: Dictionary = entry.get("choice_stats", {})
 	for stat: String in choice_stats:
 		var act_choices: Array = choice_stats[stat][act_number - 1]

@@ -495,7 +495,7 @@ func _render_detail() -> void:
 		# 가방과 보상이 모두 비었으면 고르는 법 대신 물건이 어디에 생기는지 알린다.
 		_label(detail, tr("전투 보상이 공용 가방에 모입니다.") if loot.bag.is_empty() and rewards.is_empty()
 			else tr("아이템을 끌어다 놓거나, 눌러서 고릅니다."), DIM_COLOR)
-		_link_detail_focus([])
+		_link_detail_focus(_redeem_buttons())
 		return
 	var selected_kind: String = state.selected_kind
 	var selected_index: int = state.selected_index
@@ -571,6 +571,35 @@ func _render_detail() -> void:
 	if discard != null:
 		buttons.append(discard)
 	_link_detail_focus(buttons)
+
+
+## 조개 수집 동아리에 맡긴 면을 되찾는 줄(#1167). 고른 칸이 없을 때 맡긴 면이 있는 캐릭터만 보인다.
+func _redeem_buttons() -> Array[Button]:
+	var buttons: Array[Button] = []
+	var line: HBoxContainer = UiType.row([], 6)
+	for ally: int in range(party.size()):
+		var face: int = party[ally].pawned_finesse_face
+		if face == 0:
+			continue
+		var pawned: Label = UiType.value(tr("%s의 맡긴 면 %d") % [_short_name(party[ally]), face])
+		pawned.add_theme_color_override("font_color", UiType.BAD_COLOR)
+		line.add_child(pawned)
+		var button: Button = _button(line, tr("되찾기 %d") % ShellClubRules.REDEEM_GOLD, "RedeemFace%d" % ally)
+		button.icon = CombatUnit.stat_icon("gold")
+		button.add_theme_constant_override("icon_max_width", int(GoldAmount.ICON_SIDE))
+		var blocker: String = ShellClubRules.redeem_blocker(loot, party[ally])
+		button.disabled = not blocker.is_empty()
+		button.tooltip_text = blocker if button.disabled else tr("맡긴 면은 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다.")
+		button.pressed.connect(func() -> void: redeem_face(ally))
+		buttons.append(button)
+		var gap: Control = Control.new()
+		gap.custom_minimum_size.x = 12.0
+		line.add_child(gap)
+	if buttons.is_empty():
+		line.free()
+	else:
+		detail.add_child(line)
+	return buttons
 
 
 ## 상세 패널은 왼쪽 아래라 16:9 창의 기하 탐색이 가방 칸에서 진행 버튼으로 건너뛰고,
@@ -738,6 +767,12 @@ func receive_from_bag(index: int, ally: int) -> void:
 
 func unequip_armor(ally: int) -> void:
 	if visible and not discard_dialog.visible and state.unequip_armor(ally):
+		refresh()
+		continue_button.grab_focus()
+
+
+func redeem_face(ally: int) -> void:
+	if visible and not discard_dialog.visible and state.redeem_face(ally):
 		refresh()
 		continue_button.grab_focus()
 

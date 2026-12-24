@@ -151,7 +151,8 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	var prop_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
 	for roll: int in range(2 if aegisal else 1):
 		_resolution.last_damage_rolls.append(CombatChecks.damage_roll(
-			actor.get_ability_sides(prop_ability), _resolution.dice, actor.get_ability_modifier(prop_ability)))
+			actor.get_ability_sides(prop_ability), _resolution.dice, actor.get_ability_modifier(prop_ability),
+			actor.get_pawned_face(prop_ability)))
 	if (prop not in grid.props or not is_instance_valid(actor) or actor not in _resolution.units
 		or actor.hit_points <= 0 or _resolution.is_over()):
 		_resolution.busy = false

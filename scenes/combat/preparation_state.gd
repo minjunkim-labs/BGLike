@@ -244,6 +244,12 @@ func unequip_armor(ally: int) -> bool:
 	return loot.unequip_armor(party[ally])
 
 
+func redeem_face(ally: int) -> bool:
+	if not active or is_confirming() or loot == null or ally < 0 or ally >= party.size():
+		return false
+	return ShellClubRules.redeem(loot, party[ally])
+
+
 func transfer_potion(source: int, target: int, slot: int = -1) -> bool:
 	if not active or is_confirming() or loot == null or source < 0 or source >= party.size() \
 		or target < 0 or target >= party.size():

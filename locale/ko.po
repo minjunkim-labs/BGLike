@@ -76,6 +76,9 @@
 # res://scenes/hub/hub_facilities.gd
 # res://scenes/hub/hub_rules.gd
 # res://scenes/hub/hub_screen.gd
+# res://scenes/hub/shell_board.gd
+# res://scenes/hub/shell_club_rules.gd
+# res://scenes/hub/shell_club_screen.gd
 # res://scenes/hub/shop_rules.gd
 # res://scenes/hub/shop_screen.gd
 # res://scenes/main.tscn
@@ -958,6 +961,7 @@ msgstr "이동력을 이미 씀"
 #: scenes/combat/actions.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
+#: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shop_screen.gd
 msgid "전투 불능"
 msgstr "전투 불능"
@@ -1359,6 +1363,7 @@ msgid "AC"
 msgstr "AC"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "절대성공"
 
@@ -1656,6 +1661,7 @@ msgstr "회복"
 #: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/hub/shell_club_screen.gd
 msgid "없음"
 msgstr "없음"
 
@@ -1805,6 +1811,18 @@ msgstr "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다
 #: scenes/combat/preparation.gd
 msgid "가방으로 해제"
 msgstr "가방으로 해제"
+
+#: scenes/combat/preparation.gd
+msgid "%s의 맡긴 면 %d"
+msgstr "%s의 맡긴 면 %d"
+
+#: scenes/combat/preparation.gd
+msgid "되찾기 %d"
+msgstr "되찾기 %d"
+
+#: scenes/combat/preparation.gd
+msgid "맡긴 면은 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다."
+msgstr "맡긴 면은 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다."
 
 #: scenes/combat/preparation.gd
 msgid "%s에게 넘기기"
@@ -3398,6 +3416,10 @@ msgid "AC %d"
 msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
+msgid "맡긴 면 %d: 나오면 절대실패"
+msgstr "맡긴 면 %d: 나오면 절대실패"
+
+#: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
 msgstr "명중 %+d"
 
@@ -4060,6 +4082,186 @@ msgstr "모두 (수치는 전사 기준)"
 msgid "나가기"
 msgstr "나가기"
 
+#: scenes/hub/shell_club_rules.gd
+msgid "유니크를 이미 받음"
+msgstr "유니크를 이미 받음"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "걸린 유니크 없음"
+msgstr "걸린 유니크 없음"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "절대성공 면이 있는 주사위 없음"
+msgstr "절대성공 면이 있는 주사위 없음"
+
+#: scenes/hub/shell_club_rules.gd
+#: scenes/hub/shop_screen.gd
+msgid "공용 가방에 빈 칸 없음"
+msgstr "공용 가방에 빈 칸 없음"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "라운드를 모두 씀"
+msgstr "라운드를 모두 씀"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "조개 부족"
+msgstr "조개 부족"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "판에 올린 조개 없음"
+msgstr "판에 올린 조개 없음"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "이미 바꿈"
+msgstr "이미 바꿈"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "공용 가방에 빈 칸 2개 필요"
+msgstr "공용 가방에 빈 칸 2개 필요"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "모두 삼"
+msgstr "모두 삼"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "골드 부족"
+msgstr "골드 부족"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "이미 맡긴 면이 있음"
+msgstr "이미 맡긴 면이 있음"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "한 방문에 두 면까지"
+msgstr "한 방문에 두 면까지"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "맡긴 면 없음"
+msgstr "맡긴 면 없음"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 수집 동아리"
+msgstr "조개 수집 동아리"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "나가면 남은 조개 %d개가 사라집니다."
+msgid_plural "나가면 남은 조개 %d개가 사라집니다."
+msgstr[0] "나가면 남은 조개 %d개가 사라집니다."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "모두 거두기"
+msgstr "모두 거두기"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "남은 라운드 %d"
+msgstr "남은 라운드 %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "한 번에 모두"
+msgstr "한 번에 모두"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "한 번에 %d개"
+msgstr "한 번에 %d개"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "가진 조개"
+msgstr "가진 조개"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 사기"
+msgstr "조개 사기"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "바꿈"
+msgstr "바꿈"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "모두 굴리기"
+msgstr "모두 굴리기"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "주사위에 나올 눈에 조개를 올립니다"
+msgstr "주사위에 나올 눈에 조개를 올립니다"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "맞힌 조개 1개는 ×에 적힌 수만큼 돌아오고, 빗나간 조개는 사라집니다."
+msgstr "맞힌 조개 1개는 ×에 적힌 수만큼 돌아오고, 빗나간 조개는 사라집니다."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "칸 사이의 선에 올리면 두 눈을, 모서리에 올리면 네 눈을 함께 노립니다."
+msgstr "칸 사이의 선에 올리면 두 눈을, 모서리에 올리면 네 눈을 함께 노립니다."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 1개"
+msgstr "조개 1개"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "이번 방문에 %d개 더 살 수 있습니다."
+msgid_plural "이번 방문에 %d개 더 살 수 있습니다."
+msgstr[0] "이번 방문에 %d개 더 살 수 있습니다."
+
+#: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
+msgid "구매 %d"
+msgstr "구매 %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "내놓을 유니크가 없습니다."
+msgstr "내놓을 유니크가 없습니다."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "바꾸기 %d"
+msgstr "바꾸기 %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "맡긴 면은 전투에서도 절대실패가 됩니다. 정비에서 %dG로 되찾습니다."
+msgstr "맡긴 면은 전투에서도 절대실패가 됩니다. 정비에서 %dG로 되찾습니다."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%s의 솜씨 주사위"
+msgstr "%s의 솜씨 주사위"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "면 맡기기 +%d"
+msgstr "면 맡기기 +%d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "맞힐 확률"
+msgstr "맞힐 확률"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%d이면"
+msgstr "%d이면"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "눈 %s"
+msgstr "눈 %s"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%d개부터 올리기"
+msgstr "%d개부터 올리기"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "올리기"
+msgstr "올리기"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "되돌리기"
+msgstr "되돌리기"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "올린 조개 %d개 중 돌아온 조개 %d개"
+msgstr "올린 조개 %d개 중 돌아온 조개 %d개"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 %d개를 올려 %d개를 받았습니다."
+msgstr "조개 %d개를 올려 %d개를 받았습니다."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "절대성공으로 받아 가방에 넣었습니다."
+msgstr "절대성공으로 받아 가방에 넣었습니다."
+
 #: scenes/hub/shop_screen.gd
 msgid "상점"
 msgstr "상점"
@@ -4103,14 +4305,6 @@ msgstr "%+d ~ %+d%%"
 #: scenes/hub/shop_screen.gd
 msgid "주사위 굴리기"
 msgstr "주사위 굴리기"
-
-#: scenes/hub/shop_screen.gd
-msgid "구매 %d"
-msgstr "구매 %d"
-
-#: scenes/hub/shop_screen.gd
-msgid "공용 가방에 빈 칸 없음"
-msgstr "공용 가방에 빈 칸 없음"
 
 #: scenes/hub/shop_screen.gd
 msgid "골드 %d 부족"
