@@ -717,6 +717,7 @@ func _test_rock_scene_input() -> void:
 	await _click(point)
 	_check(selection.preview_prop == rock and units[0].action_left == 1 and units[1].hit_points == 9,
 		"실제 바위 몸통 첫 클릭은 비용/충돌 피해 없이 미리보기를 연다")
+	_check(not hud.prop_tag.visible, "깎이지 않는 바위에는 내구도 이름표가 없다")
 	_check("바위" in hud.preview_label.text and "아군 피해 4" in hud.preview_label.text
 		and "피해 굴림 없음" in hud.preview_label.text and "오른쪽 위" in hud.preview_label.text
 		and "밀기 막힘" in hud.preview_label.text,
@@ -1144,7 +1145,12 @@ func _test_crate_scene_input() -> void:
 	hud.action_selected.emit("attack")
 	actions.dice = _dice_for([4], [20])
 	await _click(point)
+	var tags_at_hit: Array[String] = [tag_text.call()]
+	var note_hit: Callable = func(_prop: Object) -> void: tags_at_hit.append(tag_text.call())
+	actions.damaged.connect(note_hit)
 	await _click(point)
+	actions.damaged.disconnect(note_hit)
+	_check(tags_at_hit == (["내구도 6/6", ""] as Array[String]), "공격을 시작하면 옛 내구도 이름표가 타격 전에 사라진다: %s" % [tags_at_hit])
 	_check(crate.hit_points == 2 and units[0].action_left == 0 and "내구도 2/6" in hud.message_label.text,
 		"실제 상자 두번 클릭은 피해와 행동 소비를 로그에 반영한다")
 	_check(selection.preview_prop == null and tag_text.call() == "" and is_cracked.call(), "깎인 상자는 겨누지 않아도 금이 가 있다")
