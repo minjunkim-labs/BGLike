@@ -710,9 +710,9 @@ func _test_rock_scene_input() -> void:
 		"실제 바위 몸통 첫 클릭은 비용/충돌 피해 없이 미리보기를 연다")
 	_check(not hud.prop_tag.visible, "깎이지 않는 바위에는 내구도 이름표가 없다")
 	_check("바위" in hud.preview_label.text and "아군 피해 4" in hud.preview_label.text
-		and "피해 굴림 없음" in hud.preview_label.text and "오른쪽 위" in hud.preview_label.text
+		and "좌클릭 한 번 더: 굴리기" in hud.preview_label.text and "오른쪽 위" in hud.preview_label.text
 		and "앞 유닛이 밀릴 칸이 없어 멈춤" in hud.preview_label.text,
-		"바위 안내는 같은 충돌규칙의 방향/경로/정지와 아군 피해 4/무굴림을 표시한다")
+		"바위 안내는 같은 충돌규칙의 방향/경로/정지와 아군 피해 4를 표시한다")
 	actions.grid.pits.append(Vector2i(1, 1))
 	battle.call("_update_turn_ui")
 	_check("아군 피해 4: %s · 낙사" % units[1].get_display_name() in hud.preview_label.text,
@@ -733,7 +733,7 @@ func _test_rock_scene_input() -> void:
 	_check(units[0].action_left == 0 and units[1].hit_points == 5
 		and units[1].cell == Vector2i(1, 0) and rock.cell == Vector2i(1, 1)
 		and selection.preview_prop == null and "바위" in hud.message_label.text
-		and "피해 4" in hud.message_label.text,
+		and "피해 4" in hud.message_label.get_parsed_text(),
 		"실제 바위 두번 클릭은 아군을 두번 밀고 경계 앞에 멈추며 최종HUD로그에 피해 4를 보존한다")
 	point = map.get_global_transform_with_canvas() * (map.map_to_surface(rock.cell) + Vector2(0, -7))
 	await _click(point)
@@ -1108,8 +1108,8 @@ func _test_crate_scene_input() -> void:
 	_check(tag_text.call() == "내구도 6/6" and not is_cracked.call(), "겨눈 상자 위에 내구도를 글자로 적는다: %s" % tag_text.call())
 	_check(hud.preview_label.visible, "내구도 이름표가 떠도 피해 범위 안내 줄은 남는다")
 	_check_prop_tag_place(hud, map, crate, units)
-	_check("내구도 6/6" in hud.preview_label.text and "1~20" in hud.preview_label.text,
-		"상자 안내는 내구도와 현재 피해 범위(힘 d20)를 표시한다")
+	_check("내구도" not in hud.preview_label.text and "1~20" in hud.preview_label.text,
+		"상자 안내는 현재 피해 범위(힘 d20)를 표시하고, 이름표에 있는 내구도는 되풀이하지 않는다")
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	_check(selection.preview_prop == null and crate.hit_points == 6,
 		"우클릭으로 상자 미리보기를 취소하며 막힌 칸으로 이동하지 않는다")
@@ -1145,7 +1145,7 @@ func _test_crate_scene_input() -> void:
 	await _click(point)
 	actions.damaged.disconnect(note_hit)
 	_check(tags_at_hit == (["내구도 6/6", ""] as Array[String]), "공격을 시작하면 옛 내구도 이름표가 타격 전에 사라진다: %s" % [tags_at_hit])
-	_check(crate.hit_points == 2 and units[0].action_left == 0 and "내구도 2/6" in hud.message_label.text,
+	_check(crate.hit_points == 2 and units[0].action_left == 0 and "내구도 2/6" in hud.message_label.get_parsed_text(),
 		"실제 상자 두번 클릭은 피해와 행동 소비를 로그에 반영한다")
 	_check(selection.preview_prop == null and tag_text.call() == "" and is_cracked.call(), "깎인 상자는 겨누지 않아도 금이 가 있다")
 	await _click(point)
@@ -2651,7 +2651,7 @@ func _test_pull_contest_and_cooldown() -> void:
 	_check(f.actions.pull(boss, target) and target.cell == Vector2i(7, 4) and target.hit_points == 12,
 		"전사는 힘 d20으로 내성굴림하고 DC와 같으면 성공해 위치·HP 유지")
 	_check(f.logs.has("고철로봇-2000 만능팔: 아군 전사 · DC 10")
-		and f.logs.has("아군 전사 힘 내성굴림: 성공 · 힘 d20 10 + 0 = 10 (필요 DC 10)") and f.logs.has("만능팔 실패"),
+		and f.logs.has("아군 전사 힘 내성굴림: 성공 · 힘 d20 10 + 0 = 10 (필요 DC 10)") and f.logs.has("만능팔: 실패"),
 		"만능팔 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(boss.action_left == 1 and not f.actions.can_use(boss, "pull")
 		and not f.actions.pull(boss, target), "실패해도 과부하 두 번째 행동으로 만능팔 재사용 불가")
@@ -2739,12 +2739,11 @@ func _test_scrap_robot_overload_text() -> void:
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	boss.hit_points = boss.get_max_hit_points()
 	_check(CombatActionRules.overload_status(boss) == "과부하 대기(HP 20 이하)", "켜지기 전 상태 줄에 과부하 조건")
-	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP가 20 이하가 되면 켜집니다.\n턴마다 행동을 2번 합니다.\n"
-		+ "턴이 시작될 때 피해를 2 받습니다.\n턴이 시작될 때 주변의 모든 유닛에게 판정 없이 화상을 1중첩 겁니다.\n"
-		+ "물 칸에 선 유닛은 화상이 걸리지 않고, 걸린 화상도 풀립니다.", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
+	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하에서 켜짐\n턴마다: 행동 2번\n"
+		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
 	boss.hit_points = 20
 	_check(CombatActionRules.overload_status(boss) == "과부하", "켜진 뒤 상태 줄은 과부하")
-	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP가 20 이하가 되면 켜집니다.\n"),
+	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하에서 켜짐\n"),
 		"켜진 뒤 호버는 켜짐 표시")
 	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, 22], [CombatUnit.Kind.SCRAP_ROBOT_3000, 25]]:
 		var robot: CombatUnit = f.units[3]
@@ -2752,7 +2751,7 @@ func _test_scrap_robot_overload_text() -> void:
 		robot.overloaded = false
 		robot.hit_points = robot.get_max_hit_points()
 		_check(CombatActionRules.overload_status(robot) == "과부하 대기(HP %d 이하)" % pair[1]
-			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐)\nHP가 %d 이하가 되면 켜집니다.\n" % pair[1]),
+			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐)\nHP %d 이하에서 켜짐\n" % pair[1]),
 			"모델마다 과부하 조건 숫자: %d" % pair[1])
 	for unit: CombatUnit in [f.units[0], f.units[1]]:
 		_check(CombatActionRules.overload_status(unit).is_empty() and CombatActionRules.overload_text(unit).is_empty(),
@@ -3974,7 +3973,7 @@ func _test_shove() -> void:
 	_check(f.actions.shove(actor, target), "밀치기 실행")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0, "대상이 내성에 실패하면 1칸 이동과 자원 소비")
 	_check(f.logs.has("아군 궁수 밀치기: 풋내기 야만인 · DC 4")
-		and f.logs.has("풋내기 야만인 힘 내성굴림: 실패 · 힘 d10 3 + 0 = 3 (필요 DC 4)") and f.logs.has("밀치기 성공"),
+		and f.logs.has("풋내기 야만인 힘 내성굴림: 실패 · 힘 d10 3 + 0 = 3 (필요 DC 4)") and f.logs.has("밀치기: 성공"),
 		"밀치기 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(target.reaction_left == 1, "강제 이동은 기회 공격 없음")
 	actor.bonus_action_left = 1
@@ -5407,10 +5406,10 @@ func _test_scene_ally_shove() -> void:
 	_check((battle.get("selection") as CombatSelection).preview_target == units[1]
 		and units[0].bonus_action_left == 1 and turns.current_unit == units[0],
 		"실제 아군 칸 첫 클릭은 조작 유닛을 바꾸지 않고 밀치기 미리보기")
-	_check("밀려나는 쪽: 오른쪽 아래 · 밀칠 확률 100.0%" in hud.preview_label.text, "아군 밀치기도 같은 방향 표시와 판정 없는 확률 안내")
+	_check("밀칠 확률 100.0%\n밀려나는 쪽: 오른쪽 아래" in hud.preview_label.text, "아군 밀치기도 같은 방향 표시와 판정 없는 확률 안내")
 	actions.grid.pits.append(Vector2i(3, 4))
 	battle.call("_update_turn_ui")
-	_check("밀려나는 쪽: 오른쪽 아래 · 낙사" in hud.preview_label.text, "밀치기 안내는 방향과 같은 줄에 낙사를 보인다")
+	_check("밀려나는 쪽: 오른쪽 아래\n낙사" in hud.preview_label.text, "밀치기 안내는 방향 다음에 낙사를 경고한다")
 	actions.grid.pits.erase(Vector2i(3, 4))
 	battle.call("_update_turn_ui")
 	await _click(point)
@@ -5901,9 +5900,8 @@ func _test_jump_scene_input() -> void:
 	_check(selection.selected_action == "jump" and selection.preview_path == [Vector2i(1, 5), destination]
 		and jumper.cell == Vector2i(1, 4) and jumper.movement_left == 4,
 		"첫 우클릭은 낭떠러지를 넘는 선택 경로와 상승2 착지를 미리보기")
-	_check(hud.preview_label.visible and "이동 4" in hud.preview_label.text
-		and "보조 행동 1" in hud.preview_label.text and "기회 공격 없음" in hud.preview_label.text
-		and "낙하 없음" in hud.preview_label.text, "점프 미리보기는 비용과 기회 공격·낙하 위험 표시")
+	_check(hud.preview_label.visible and hud.preview_label.text == "점프\n이동력 4\n우클릭 한 번 더: 뛰기",
+		"점프 미리보기는 비용만 보이고, 없는 기회 공격·낙하 위험은 적지 않음: " + hud.preview_label.text)
 	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i.ZERO))
 	_check(selection.selected_action == "attack" and selection.preview_path.is_empty()
 		and jumper.movement_left == 4 and jumper.bonus_action_left == 1, "필드 좌클릭으로 점프 취소, 비용 없음")
@@ -5959,7 +5957,7 @@ func _test_jump_slip_note() -> void:
 		jumper.oil_slipped = entry[2]
 		button.pressed.emit()
 		await _click(point, MOUSE_BUTTON_RIGHT)
-		_check(hud.preview_label.visible and "점프 · 이동" in hud.preview_label.text
+		_check(hud.preview_label.visible and "점프\n이동력" in hud.preview_label.text
 			and (note in hud.preview_label.text) == entry[3],
 			"점프 미리보기: %s 미끌거림 안내 %s: %s" % [entry[0], "있음" if entry[3] else "없음", hud.preview_label.text])
 	battle.queue_free()
@@ -6214,7 +6212,7 @@ func _test_pit_scene_victory() -> void:
 	var reward_dice: CombatDice = CombatDice.new()
 	reward_dice.seed = 321
 	var use_reward_dice: Callable = func(message: String) -> void:
-		if message == "밀치기 성공":
+		if message == "밀치기: 성공":
 			actions.dice = reward_dice
 	actions.logged.connect(use_reward_dice)
 	hud.action_selected.emit("shove")

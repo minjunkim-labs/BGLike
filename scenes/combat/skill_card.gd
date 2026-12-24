@@ -6,9 +6,9 @@ extends VBoxContainer
 
 ## 트리에 넣기 전에 글 폭을 재므로 글마다 테마를 직접 준다.
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-## 이름과 핵심 수치의 굵은 글꼴. 크기 대신 굵기로 먼저 읽히게 한다.
+## 핵심 수치의 굵은 글꼴.
 const BOLD_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
-## Galmuri11은 12px 격자로 그린 글꼴이라 12의 배수에서만 획 굵기가 고르다. 테마의 11은 다른 화면이 쓴다.
+## 수치와 규칙의 크기. 이름은 테마의 HeadingLabel(15), 용어 풀이와 안내는 NoteLabel(10)이다(DESIGN.md 「글자의 위계」).
 const FONT_SIZE: int = 12
 const KEYCAP_SIZE: int = 8
 const FACT_ICON_SIZE: float = 12.0
@@ -28,9 +28,11 @@ const ICON_FRAME_MARGIN: float = 2.0
 const NAME_TOP_GAP: float = 3.0
 ## 여닫는 키의 이름표. 컨트롤러는 위쪽 버튼(Y·△)이다.
 const TOGGLE_KEY_LABEL: String = "F"
-
-## 문장 속의 수와 단위. d6 같은 주사위 이름, 가감 색을 입힌 `+1`, 색 코드는 뺀다.
-static var _numbers: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9#+-])\\d+([~–]\\d+)?(칸|턴|발|번|명|개|중첩)?(?![A-Za-z0-9])")  # NO_TRANSLATE
+## 규칙 한 줄이 표의 한 행이라는 표시. 첫 행은 머리글이다.
+const TABLE_MARK: String = " | "
+## `조건: 결과` 줄에서 조건이 차지하는 가장 넓은 몫과 결과까지의 틈.
+const MAX_CONDITION_SHARE: float = 0.45
+const CONDITION_GAP: int = 6
 
 var _actor: CombatUnit
 var _skill: String
@@ -95,16 +97,18 @@ func trim() -> void:
 func shown_text() -> String:
 	var lines: PackedStringArray = []
 	for node: Node in find_children("*", "", true, false):
-		if node is RichTextLabel:
-			lines.append(node.get_meta(&"plain_text") as String)
-		elif node is Label:
-			lines.append((node as Label).text)
+		if node is not RichTextLabel and node is not Label:
+			continue
+		# 여러 칸으로 나눈 규칙은 한 칸만 규칙 전체를 갖고 나머지는 비어 있다.
+		var line: String = node.get_meta(&"plain_text") as String if node.has_meta(&"plain_text") else (node as Label).text
+		if not line.is_empty():
+			lines.append(line)
 	return "\n".join(lines)
 
 
 func _build_reach_note() -> void:
 	if not _reach_note.is_empty():
-		add_child(_paragraph(_reach_note, LABEL_COLOR, _room))
+		add_child(_note(_reach_note))
 
 
 func _is_passive() -> bool:
@@ -137,13 +141,16 @@ func _build_header() -> void:
 	column.add_child(top_gap)
 	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
 	var title_label: Label = _label(title, NAME_COLOR)
-	title_label.add_theme_font_override("font", BOLD_FONT)
+	title_label.theme_type_variation = &"HeadingLabel"
+	title_label.remove_theme_font_size_override("font_size")
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top: HBoxContainer = _row(3)
 	column.add_child(top)
 	top.add_child(title_label)
-	top.add_child(_keycap())
+	top.add_child(_keycap(TOGGLE_KEY_LABEL))
 	var hint: Label = _label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
+	hint.theme_type_variation = &"NoteLabel"
+	hint.remove_theme_font_size_override("font_size")
 	top.add_child(hint)
 	var cost: HBoxContainer = _row(3)
 	column.add_child(cost)
@@ -279,7 +286,36 @@ func _build_rules() -> void:
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	list.add_theme_constant_override("separation", 1)
 	add_child(list)
+	# 이어진 `조건: 결과` 줄은 조건의 폭을 맞춰 결과가 한 줄로 서게 한다.
+	var names: float = 0.0
 	for rule: String in rules:
+		if ": " in rule and TABLE_MARK not in rule:
+			names = maxf(names, UI_THEME.default_font.get_string_size(rule.get_slice(": ", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+	names = minf(ceilf(names) + 2.0, _room * MAX_CONDITION_SHARE)
+	var table: GridContainer = null
+	for rule: String in rules:
+		if TABLE_MARK in rule:
+			if table == null:
+				table = _build_table(rule.count(TABLE_MARK) + 1)
+				list.add_child(table)
+				_add_table_row(table, rule, true)
+			else:
+				_add_table_row(table, rule, false)
+			continue
+		if rule == CombatSkillGuide.WARNINGS.get(_skill, ""):
+			list.add_child(_paragraph("! " + rule, WARNING_COLOR, _room, false))
+			continue
+		if ": " in rule:
+			var pair: HBoxContainer = _row(CONDITION_GAP)
+			list.add_child(pair)
+			var split: int = rule.find(": ")
+			var condition: RichTextLabel = _paragraph(rule.left(split), LABEL_COLOR, names)
+			condition.set_meta(&"plain_text", "")
+			pair.add_child(condition)
+			var result: RichTextLabel = _paragraph(rule.substr(split + 2), RULE_COLOR, _room - names - CONDITION_GAP, true, false, true)
+			result.set_meta(&"plain_text", rule)
+			pair.add_child(result)
+			continue
 		var row: HBoxContainer = _row(3)
 		list.add_child(row)
 		var dot: Label = _label("·", NAME_COLOR)
@@ -295,7 +331,7 @@ func _build_rules() -> void:
 	terms.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	terms.add_theme_constant_override("separation", 1)
 	for term: String in CombatSkillGuide.terms_in(seen):
-		var line: RichTextLabel = _paragraph("%s %s" % [term, CombatSkillGuide.TERMS[term]], LABEL_COLOR, _room)
+		var line: RichTextLabel = _note("%s %s" % [term, CombatSkillGuide.TERMS[term]])
 		terms.add_child(line)
 		if term in CombatSkillGuide.BASIC_TERMS:
 			_basic_terms.append(line)
@@ -303,6 +339,36 @@ func _build_rules() -> void:
 		add_child(terms)
 	else:
 		terms.free()
+
+
+## 주사위 눈처럼 경우가 셋 이상이고 결과도 여러 가지인 규칙의 표.
+func _build_table(columns: int) -> GridContainer:
+	var table: GridContainer = GridContainer.new()
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	table.columns = columns
+	table.add_theme_constant_override("h_separation", 4)
+	table.add_theme_constant_override("v_separation", 2)
+	return table
+
+
+func _add_table_row(table: GridContainer, rule: String, heading: bool) -> void:
+	var cells: PackedStringArray = rule.split(TABLE_MARK)
+	for index: int in range(cells.size()):
+		if index == 0 and not heading:
+			var chip: PanelContainer = _keycap(cells[index], FONT_SIZE)
+			chip.get_child(0).set_meta(&"plain_text", rule)
+			table.add_child(chip)
+			continue
+		var cell: HBoxContainer = _row(2)
+		table.add_child(cell)
+		var color: Color = LABEL_COLOR if heading else RULE_COLOR
+		if index == 1 and CombatSkillGuide.ELEMENTS.has(cells[index]):
+			color = CombatSkillGuide.ELEMENTS[cells[index]]
+			cell.add_child(ElementMark.new(color))
+		var natural: float = UI_THEME.default_font.get_string_size(cells[index], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+		var label: RichTextLabel = _paragraph(cells[index], color, ceilf(natural) + 1.0, not heading)
+		label.set_meta(&"plain_text", rule if index == 0 else "")
+		cell.add_child(label)
 
 
 static func _row(separation: int) -> HBoxContainer:
@@ -340,7 +406,7 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 		numbers: bool = false) -> RichTextLabel:
 	var painted: String = CombatActionRules.colorize(text)
 	if numbers:
-		painted = _numbers.sub(painted, "[color=#%s][b]$0[/b][/color]" % VALUE_COLOR.to_html(false), true)
+		painted = UiType.bold_numbers(painted)
 	painted = CombatUnit.decorate_abilities(painted)
 	if _expanded and mark_terms:
 		for term: String in CombatSkillGuide.TERMS:
@@ -363,7 +429,11 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	label.add_theme_color_override("default_color", color)
-	label.text = HoverTooltip.join_words(painted)
+	# 끝 두 어절을 붙여 외톨이 줄을 막되, 붙인 폭이 칸보다 넓으면 낱말 가운데가 잘리므로 붙이지 않는다.
+	var tail: PackedStringArray = text.rsplit(" ", true, 2)
+	var tail_text: String = " ".join(tail.slice(maxi(0, tail.size() - 2)))
+	label.text = HoverTooltip.join_words(painted,
+		BOLD_FONT.get_string_size(tail_text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x < width - FACT_ICON_SIZE)
 	label.set_meta(&"plain_text", text)
 	label.custom_minimum_size.x = width
 	# 컨테이너가 배치하기 전에 이 폭에서 높이를 잰다.
@@ -371,7 +441,15 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 	return label
 
 
-static func _keycap() -> PanelContainer:
+## 용어 풀이와 맵 표시의 뜻처럼, 모를 때만 찾아 읽는 글.
+func _note(text: String) -> RichTextLabel:
+	var label: RichTextLabel = _paragraph(text, LABEL_COLOR, _room)
+	label.theme_type_variation = &"NoteText"
+	label.remove_theme_font_size_override("normal_font_size")
+	return label
+
+
+static func _keycap(text: String, font_size: int = KEYCAP_SIZE) -> PanelContainer:
 	var cap: PanelContainer = PanelContainer.new()
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -384,7 +462,9 @@ static func _keycap() -> PanelContainer:
 	style.content_margin_right = 2.0
 	style.content_margin_bottom = 1.0
 	cap.add_theme_stylebox_override("panel", style)
-	cap.add_child(_label(TOGGLE_KEY_LABEL, INTRO_COLOR, KEYCAP_SIZE))
+	var label: Label = _label(text, INTRO_COLOR, font_size)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.add_child(label)
 	return cap
 
 
@@ -404,6 +484,26 @@ class CostSymbol extends Control:
 			for x: int in range(7):
 				if rows[y][x] == "#":
 					draw_rect(Rect2(x, y, 1, 1), CombatTurnHud.RESOURCE_COLORS[_resource])
+
+
+## 속성(물, 화염)의 9×10 도트 그림. 물은 방울, 화염은 불꽃이라 색을 못 가려도 구분된다.
+class ElementMark extends Control:
+	const DROP: Array[String] = ["....#....", "....#....", "...###...", "..#####..", ".#######.", ".#+#####.", ".#+#####.", ".##+####.", "..#####.."]
+	const FLAME: Array[String] = ["...#.....", "...##....", ".#.###...", ".##.###..", ".######.#", "####+####", "###+++###", ".##+++##.", "..#+++#.."]
+	var _color: Color
+
+	func _init(color: Color) -> void:
+		_color = color
+		custom_minimum_size = Vector2(10, 10)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func _draw() -> void:
+		var rows: Array[String] = DROP if _color == CombatSkillGuide.WATER_COLOR else FLAME
+		for y: int in range(rows.size()):
+			for x: int in range(9):
+				if rows[y][x] != ".":
+					draw_rect(Rect2(x, y, 1, 1), _color if rows[y][x] == "#" else _color.lerp(Color.WHITE, 0.6))
 
 
 ## 효과 모양. 맵과 같은 마름모 칸으로, 파랑은 시전자, 주황은 맞는 칸, 초록은 이로운 칸, 어두운 칸은 둘레 바닥이다.

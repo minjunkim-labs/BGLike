@@ -7,6 +7,11 @@ const THEME_PATH: String = "res://scenes/ui_theme.tres"
 const FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf"
 const FONT_IMPORT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf.import"
 const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-Bold.ttf"
+const NAME_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri14.ttf"
+const NOTE_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri9.ttf"
+## 테마 라벨 변형의 글꼴과 크기(DESIGN.md 「글자의 위계」). 그 밖의 라벨은 Galmuri11 12다.
+const LABEL_LOOKS: Dictionary[StringName, Array] = {&"HeadingLabel": [NAME_FONT_PATH, 15], &"NoteLabel": [NOTE_FONT_PATH, 10], &"NoteText": [NOTE_FONT_PATH, 10],
+	&"ValueLabel": [BOLD_FONT_PATH, 12], &"WarningLabel": [BOLD_FONT_PATH, 12]}
 const LICENSE_PATH: String = "res://scenes/ui/fonts/LICENSE-Galmuri.txt"
 const NOTICES_PATH: String = "res://THIRD_PARTY_NOTICES.md"
 const FRAME_PATHS: Array[String] = [
@@ -49,7 +54,7 @@ func _run() -> void:
 		return
 	_check_font(theme)
 	_check_font_import(theme)
-	_check_bold_font_import()
+	_check_other_font_imports()
 	_check_button_states(theme)
 	_check_panel(theme)
 	_check_hud_variations(theme)
@@ -65,13 +70,21 @@ func _check_font(theme: Theme) -> void:
 	_check(theme.default_font != null and theme.default_font.resource_path == FONT_PATH,
 		"기본 글꼴은 Galmuri11")
 	_check(theme.default_font_size == 12, "기본 글자 크기 12: %d" % theme.default_font_size)
+	for variation: StringName in LABEL_LOOKS:
+		var kind: String = "normal_" if variation == &"NoteText" else ""
+		_check(theme.get_font(kind + "font", variation).resource_path == LABEL_LOOKS[variation][0]
+			and theme.get_font_size(kind + "font_size", variation) == LABEL_LOOKS[variation][1], "%s의 글꼴과 크기" % variation)
+	_check(theme.get_constant("shadow_offset_x", "HeadingLabel") == 1 and theme.get_constant("shadow_offset_y", "HeadingLabel") == 0
+		and theme.get_color("font_shadow_color", "HeadingLabel") == theme.get_color("font_color", "HeadingLabel"),
+		"이름은 같은 색 그림자를 1px 옆에 겹쳐 굵게 보임")
 
 
-## 굵은 글꼴도 보통 글꼴과 같은 import 설정이다(#1115).
-func _check_bold_font_import() -> void:
+## 다른 글꼴도 보통 글꼴과 같은 import 설정이다(#1115).
+func _check_other_font_imports() -> void:
 	var plain: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
-	var bold: String = FileAccess.get_file_as_string(BOLD_FONT_PATH + ".import")
-	_check(not bold.is_empty() and bold.substr(bold.find("[params]")) == plain.substr(plain.find("[params]")), "굵은 글꼴 import 설정이 같음")
+	for path: String in [BOLD_FONT_PATH, NAME_FONT_PATH, NOTE_FONT_PATH]:
+		var other: String = FileAccess.get_file_as_string(path + ".import")
+		_check(not other.is_empty() and other.substr(other.find("[params]")) == plain.substr(plain.find("[params]")), "글꼴 import 설정이 같음: " + path)
 
 
 ## 픽셀 글꼴 import. Issue #518의 안티앨리어싱이 남지 않게 끈다.
@@ -216,7 +229,8 @@ func _check_notices() -> void:
 	_check(FileAccess.file_exists(LICENSE_PATH), "LICENSE-Galmuri.txt가 있음")
 	var notices: String = FileAccess.get_file_as_string(NOTICES_PATH)
 	_check("`scenes/ui/fonts/Galmuri11.ttf`" in notices, "고지 문서에 Galmuri11 행")
-	_check(FileAccess.file_exists(BOLD_FONT_PATH) and "`%s`" % BOLD_FONT_PATH.trim_prefix("res://") in notices, "굵은 글꼴과 고지 행")
+	for path: String in [BOLD_FONT_PATH, NAME_FONT_PATH, NOTE_FONT_PATH]:
+		_check(FileAccess.file_exists(path) and "`%s`" % path.trim_prefix("res://") in notices, "글꼴과 고지 행: " + path)
 	_check("SIL Open Font License 1.1" in notices, "고지 문서에 OFL 1.1 표기")
 	_check("`scenes/ui/art/frames/panel.png`" in notices and "`button.png`" in notices,
 		"고지 문서에 자체 제작 프레임 행")
@@ -378,6 +392,11 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		select.open()
 		await process_frame
 		_check((select.heading.text == "Choose Characters") == (language == "en"), "파티 선택을 %s로 잼: %s" % [language, select.heading.text])
+		# 소개 글이 길면 스킬 그림의 둘째 줄이 카드 아래로 나간다.
+		for card: Button in select.cards:
+			var content: Control = (card.find_child("Portrait", true, false) as Control).get_parent() as Control
+			_check(content.get_combined_minimum_size().y <= card.size.y and Rect2(Vector2.ZERO, card.size).encloses(content.get_rect()),
+				"파티 선택 카드의 내용이 카드 안에 들어감: %s %s %s / %s" % [language, card.name, content.get_rect(), card.size])
 		for size: Vector2i in TEXT_WINDOWS:
 			root.size = size
 			for card: Button in select.cards:
@@ -486,7 +505,7 @@ func _check_hud_theme(hud: Control) -> void:
 	_check(end_style is StyleBoxTexture, "턴 종료 버튼은 StyleBoxTexture")
 
 
-## seam B: 보이는 글자 컨트롤은 Galmuri11이고 크기는 12이거나 허용 예외다.
+## seam B: 보이는 글자 컨트롤은 라벨 변형의 글꼴과 크기를 쓰고, 변형이 없으면 Galmuri11 12이거나 허용 예외다.
 func _check_font_audit(screen: Control, screen_name: String) -> void:
 	var texts: Array[Control] = []
 	_collect_text(screen, texts)
@@ -495,16 +514,17 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 		# 스킬 칸의 단축키와 남은 횟수만 도트 숫자 그림을 글꼴로 쓴다.
 		var digits: bool = font == CombatTurnHud.SLOT_DIGITS and screen.has_node("Skills") \
 			and screen.get_node("Skills").is_ancestor_of(control)
-		_check(font != null and (digits or font.resource_path == FONT_PATH),
-			"%s: Galmuri11 글꼴: %s (%s)" % [screen_name, _node_path(screen, control), _snippet(control)])
+		var look: Array = LABEL_LOOKS.get(control.theme_type_variation, [FONT_PATH, 12])
+		_check(font != null and (digits or font.resource_path == look[0]),
+			"%s: 종류에 맞는 글꼴: %s (%s)" % [screen_name, _node_path(screen, control), _snippet(control)])
 		var size: int = control.get_theme_font_size("normal_font_size" if control is RichTextLabel else "font_size")
 		var exempt: bool = control.name == "StartBattle" or control.name == "Outcome" \
 			or control.name == "EnemyNotch" \
 			or (screen_name == "정비" and control == (screen as CombatPreparation).title_label) \
 			or screen.has_node("Skills") and screen.get_node("Skills").is_ancestor_of(control)
 		if not exempt:
-			_check(size == 12, "%s: 글자 크기 12: %s (%s) %d" % [
-				screen_name, _node_path(screen, control), _snippet(control), size])
+			_check(size == look[1], "%s: 글자 크기 %d: %s (%s) %d" % [
+				screen_name, look[1], _node_path(screen, control), _snippet(control), size])
 
 
 func _check_discard_dialog(preparation: CombatPreparation, loot: CombatLoot) -> void:
@@ -543,8 +563,8 @@ func _check_prep_focus(preparation: CombatPreparation) -> void:
 		"정비 일반 버튼은 테마 포커스")
 	_check(preparation.continue_button.theme_type_variation == &"AccentButton",
 		"정비 진행 버튼은 AccentButton")
-	_check(preparation.run_track_label != null and preparation.run_track_label.text == "1막 ●-○-◇",
-		"정비 헤더에 3단계 진행 트랙: %s" % (preparation.run_track_label.text if preparation.run_track_label else ""))
+	_check(preparation.find_child("RunTrack", true, false) == preparation.run_track and preparation.run_track.cells().size() == 9,
+		"정비 헤더에 3막 전체의 스테이지 칸: %d" % preparation.run_track.cells().size())
 
 
 ## #964: 화면 네 모서리의 대상, 화면보다 넓고 높은 설명, place가 화면 밖을 돌려줘도 설명은 부모 안에 있고
@@ -710,14 +730,16 @@ func _check_tooltip_and_result(hud: Control, battle: Node) -> void:
 			for control: Control in texts:
 				var reason: String = _clip_reason(control, _drawn_text_rect(control))
 				_check(reason.is_empty(), "%s 호버 설명: 글자가 잘리지 않음 %s" % [size, reason])
-				# 키 표시만 8이고 나머지는 12다. 이름은 굵은 글꼴이다(#1115).
+				# 이름은 15, `자세히`는 10, 키 표시는 8이고 나머지는 12다.
 				var is_label: bool = control is Label
 				var font: Font = control.get_theme_font("font" if is_label else "normal_font")
 				var font_size: int = control.get_theme_font_size("font_size" if is_label else "normal_font_size")
+				var look: Array = LABEL_LOOKS.get(control.theme_type_variation, [FONT_PATH, 12])
 				var is_name: bool = is_label and (control as Label).text in CombatActionRules.NAMES.values()
-				var expected: int = 8 if is_label and (control as Label).text == CombatSkillCard.TOGGLE_KEY_LABEL else 12
-				_check(font.resource_path == (BOLD_FONT_PATH if is_name else FONT_PATH) and font_size == expected,
-					"호버 설명은 Galmuri11 %d: %s %d" % [expected, font.resource_path, font_size])
+				_check(is_name == (control.theme_type_variation == &"HeadingLabel"), "호버 설명의 이름만 큰 글자: " + _snippet(control))
+				var expected: int = 8 if is_label and (control as Label).text == CombatSkillCard.TOGGLE_KEY_LABEL else look[1]
+				_check(font.resource_path == look[0] and font_size == expected,
+					"호버 설명의 글꼴과 크기 %d: %s %d" % [expected, font.resource_path, font_size])
 		target.release_focus()
 	await _check_result_window(hud)
 

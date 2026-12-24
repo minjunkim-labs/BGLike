@@ -165,7 +165,7 @@ func _init() -> void:
 	title.name = "Title"
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_color_override("font_color", GOLD_COLOR)
+	UiType.as_subject(title)
 	_header.add_child(title)
 	chip_row.name = "Chips"
 	chip_row.visible = false

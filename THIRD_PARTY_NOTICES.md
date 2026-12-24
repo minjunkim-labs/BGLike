@@ -70,7 +70,7 @@ SRD 5.1은 CC-BY-4.0과 OGL 1.0a 중 하나를 고를 수 있습니다. BGLike�
 Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습니다.
 외부 원본이나 생성 도구의 별도 조건이 있으면 원래 출처와 조건을 기록하고 우선 적용합니다.
 공개 동의와 자산의 사용·공개 권한 확인은 별도로 기록합니다.
-현재 추적 파일에는 구매한 자산 패키지가 없습니다. 음악은 아래 [현재 추적된 배경음](#현재-추적된-배경음)의 CC0 음원 세 곡과 자체 합성곡 하나입니다. 글꼴 원본은 아래 [현재 추적된 글꼴](#현재-추적된-글꼴)의 Galmuri11과 Galmuri11 Bold입니다.
+현재 추적 파일에는 구매한 자산 패키지가 없습니다. 음악은 아래 [현재 추적된 배경음](#현재-추적된-배경음)의 CC0 음원 세 곡과 자체 합성곡 하나입니다. 글꼴 원본은 아래 [현재 추적된 글꼴](#현재-추적된-글꼴)의 Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14입니다.
 
 ## 현재 추적된 효과음
 
@@ -108,7 +108,9 @@ Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습
 | 파일 | 버전·용도 | 조건과 출처 |
 | --- | --- | --- |
 | `scenes/ui/fonts/Galmuri11.ttf` | Galmuri v2.40.4의 `dist/Galmuri11.ttf`. 게임 UI 글꼴(기본 크기 11). 한글 도트 글꼴 | SIL Open Font License 1.1. 원본 라이선스 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`(Galmuri 저장소의 `ofl.md` 그대로, Copyright © 2019–2025 Lee Minseo). 예약 글꼴 이름(Reserved Font Name) 지정은 없습니다. 출처는 Galmuri v2.40.4 태그입니다. [OFL 1.1 전문](https://openfontlicense.org/open-font-license-official-text/). 2026-11-13 leader 확인 |
-| `scenes/ui/fonts/Galmuri11-Bold.ttf` | Galmuri v2.40.4의 `dist/Galmuri11-Bold.ttf`. 원본 그대로 사용. 소제목, 값, 핵심 숫자, 경고(`scenes/ui_theme.tres`)와 스킬 설명 창의 이름, 핵심 수치([#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5265b2f437fe81f0c8095b44c0173dd9a276b58a42552bf983f21c0e69e6e8af`. 2026-12-23 확인 |
+| `scenes/ui/fonts/Galmuri11-Bold.ttf` | Galmuri v2.40.4의 `dist/Galmuri11-Bold.ttf`. 원본 그대로 사용. 값, 핵심 숫자, 경고, 확인 창 제목(`scenes/ui_theme.tres`)과 스킬 설명 창의 핵심 수치([#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5265b2f437fe81f0c8095b44c0173dd9a276b58a42552bf983f21c0e69e6e8af`. 2026-12-23 확인 |
+| `scenes/ui/fonts/Galmuri14.ttf` | Galmuri v2.40.4의 `dist/Galmuri14.ttf`. 원본 그대로 사용. 소제목과 이름(`scenes/ui_theme.tres`) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `d3818c0f2898a3b2d79ccd04ec1e4de5e8940aa26abee261f73e315a44ce8df9`. 2026-12-24 확인 |
+| `scenes/ui/fonts/Galmuri9.ttf` | Galmuri v2.40.4의 `dist/Galmuri9.ttf`. 원본 그대로 사용. 용어 풀이 같은 보조 글(`scenes/ui_theme.tres`) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5cb68052ee0a15571747e91c20f145e24b51bb459c6cd58226fafee78d9c0b16`. 2026-12-24 확인 |
 
 글꼴 파일을 수정하거나 나누어 배포하면 OFL 1.1의 조건을 따릅니다. 게임 안 `출처` 화면에도 같은 고지를 둡니다.
 
@@ -120,6 +122,7 @@ Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습
 | `scenes/ui/art/frames/slider_track.png`, `slider_grabber.png`, `slider_grabber_highlight.png`, `scenes/ui/art/title/logo.png`, `scenes/ui/art/sources/draw_menu_art.py`, `scenes/ui/art/sources/menu_art_generation.json` | 2026-11-16 [#557](https://github.com/minjunkim-labs/BGLike/issues/557)의 볼륨 슬라이더 막대·손잡이 3종(8×8, 8×12)과 임시 이름 `BGLike`의 도트 로고(108×24). `draw_menu_art.py`가 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 규격·팔레트·글자 모양은 `scenes/ui/art/sources/menu_art_generation.json`에 기록했습니다. 생성 모델·외부 이미지·글꼴을 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
 | `scenes/ui/art/title/`의 `sky.png`, `moon.png`, `clouds.png`, `land.png`, `ground.png`, `tent.png`, `log.png`, `pit_back.png`, `pit_front.png`, `flame.png`, `scenes/ui/art/sources/draw_title_scene.py` | 타이틀 모닥불 장면의 배경·소품·불꽃. `draw_title_scene.py`가 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물. `ground.png`는 이 저장소의 `scenes/combat/art/terrain/floor_tiles.png`를 깔아 만듦 | 규격은 [도트 아트 UI 절](docs/design/pixel-art.md#ui)에 기록했습니다. 생성 모델·외부 이미지는 입력하지 않았고, `ground.png`에만 위 바닥 타일을 입력했습니다. 그 타일의 출처는 지형 자산 행을 따릅니다. 유닛·나무는 기존 전투 자산을 런타임에 조합합니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
 | `scenes/ui/art/result/*.png`, `scenes/ui/art/sources/draw_result_art.py`, `scenes/ui/art/sources/result_art_generation.json` | 2026-12-22 [#1083](https://github.com/minjunkim-labs/BGLike/issues/1083)의 결과 창 문장 3종(승리·패배·3막 졸업, 128×92)과 빛 3종(256×184). `draw_result_art.py`가 공용 그리기 도구 `scenes/combat/art/sources/icons/icon_style.py`(Pillow)로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 규격은 `scenes/ui/art/sources/result_art_generation.json`에 기록했습니다. 생성 모델과 입력 이미지는 쓰지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
+| `scenes/ui/art/acts/*.png`, `scenes/ui/art/sources/draw_act_emblems.py`, `scenes/ui/art/sources/act_emblem_generation.json` | 2026-12-24 [#910](https://github.com/minjunkim-labs/BGLike/issues/910)의 막 문양 3종(풀잎·물방울·마른 나무, 48×48과 28×28). `draw_act_emblems.py`가 Pillow로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 규격은 `scenes/ui/art/sources/act_emblem_generation.json`에 기록했습니다. 생성 모델과 입력 이미지는 쓰지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. 제3자의 원저작권 부재나 독점권을 확정하는 기록은 아닙니다. |
 
 ## 새 자산과 출시 전 확인
 

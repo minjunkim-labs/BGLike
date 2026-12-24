@@ -47,11 +47,15 @@
 | `scenes/combat/hit_effects.gd` | `CombatHitEffects` | 타격 섬광·히트스톱·빗나감 잔상·상태 효과 |
 | `scenes/combat/combat_sounds.gd` | `CombatSounds` | 전투 사건별 SFX 재생·4배속 간격 억제 |
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
+| `scenes/combat/run_track.gd` | `CombatRunTrack` | 막 문양과 스테이지 칸(깬 곳·지금·보스). 전투 HUD와 정비, 막 시작 문양이 함께 씀 |
+| `scenes/combat/act_card.gd` | `CombatActCard` | 막이 시작될 때 잠깐 뜨는 큰 막 문양 |
 | `scenes/combat/tutorial.gd` | `CombatTutorial` | 첫 전투 다섯 단계 안내와 한 줄 안내의 진행·대상 찾기 |
 | `scenes/combat/tutorial_content.gd` | `TutorialContent` | 튜토리얼 문구·순서·조건 값(기획이 고치는 곳) |
 | `scenes/combat/tutorial_overlay.gd` | `TutorialOverlay` | 튜토리얼 막·밝은 구멍·안내 창·남은 행동 칸·`건너뛰기` |
 | `scenes/combat/turn_order_scroll.gd` | (컨테이너) | 턴 순서 스크롤 영역 입력 필터 |
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명. 스킬이면 설명 창을 띄우고 `F`로 펼친다 |
+| `scenes/combat/action_note.gd`, `action_note_view.gd` | `CombatActionNote`, `CombatActionNoteView` | 동작을 고른 동안의 안내(이름·수치·경고·누를 것)와 그 칸 |
+| `scenes/combat/log_style.gd` | `CombatLogStyle` | 전투 기록 한 줄의 색과 굵기, 굴림식 접기 |
 | `scenes/combat/skill_card.gd` | `CombatSkillCard` | 스킬 설명 창(접힌 설명·자세한 설명) |
 | `scenes/combat/skill_guide.gd` | `CombatSkillGuide` | 스킬 설명 창의 소개·수치·효과 모양·용어 풀이 |
 | `scenes/combat/skill_motion.gd` | `CombatSkillMotion` | 스킬 설명 창의 움직이는 그림(밀기·끌기·소환·휩쓸기) |

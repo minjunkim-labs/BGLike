@@ -1409,7 +1409,7 @@ func _test_english_preparation_layout() -> void:
 			if entry["id"] == "bracken_armor":
 				party[0].armor = item
 			if entry["id"] == "ninth_life" and from_bag:
-				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 버리기는 첫 줄이라 처음부터 보이고, 넘친 버튼은 포커스하면 보인다.
+				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 버리기는 첫 줄이라 처음부터 보인다.
 				root.size = Vector2i(1280, 720)
 				await process_frame
 				await process_frame
@@ -1418,6 +1418,15 @@ func _test_english_preparation_layout() -> void:
 				_check(scroll.scroll_vertical == 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
 					"영어 버리기는 스크롤하지 않아도 다 보임: %s %s" % [scroll.get_global_rect(), discard.get_global_rect()])
 				var wrapped: Button = prep.find_child("Ally%d" % (party.size() - 1), true, false) as Button
+				_check(scroll.get_global_rect().encloses(wrapped.get_global_rect()),
+					"영어로 비교 줄이 가장 길어도 장착 버튼까지 다 보임: %s %s" % [scroll.get_global_rect(), wrapped.get_global_rect()])
+				# 설명이 더 길어져 넘치면 포커스한 버튼을 따라간다. 빈 칸으로 긴 설명을 대신한다.
+				var filler: Control = Control.new()
+				filler.custom_minimum_size.y = 60
+				prep.detail.add_child(filler)
+				prep.detail.move_child(filler, 1)
+				await process_frame
+				await process_frame
 				wrapped.grab_focus()
 				await process_frame
 				_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(wrapped.get_global_rect()),
@@ -2130,15 +2139,15 @@ func _test_archer_unique_preparation_ui() -> void:
 			for text: String in detail_texts:
 				if "barrage_cap" in text:
 					has_raw_barrage_cap = true
-				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2 (+1)" in text:
+				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
 					has_archer_compare = true
 			for btn: Node in detail_buttons:
 				if "barrage_cap" in (btn as Button).text:
 					has_raw_barrage_cap = true
 			var compare_node: RichTextLabel = prep.detail.find_child("CompareAlly1", true, false) as RichTextLabel
 			_check(compare_node != null and "#4ade80" in compare_node.text
-				and "(+1)" in compare_node.get_parsed_text(),
-				"상승 수치는 초록(#4ADE80)·부호(+1) 의미 배지로 표시")
+				and "+1→+2" in compare_node.get_parsed_text() and "(+1)" not in compare_node.get_parsed_text(),
+				"상승 수치는 초록(#4ADE80)이고 전후 값만 표시")
 			_check(not has_raw_barrage_cap and has_archer_compare,
 				"오죽 통아 각궁 비교 문구에 raw barrage_cap 없이 무기 수치 비교 표시")
 			await _check_preparation_layout(prep)
@@ -2152,7 +2161,7 @@ func _test_archer_unique_preparation_ui() -> void:
 	var has_oji_compare: bool = false
 	for text: String in _detail_compare_texts(prep):
 		_check("barrage_cap" not in text, "각궁끼리 비교에서도 raw barrage_cap 미노출")
-		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2 (+1)" in text:
+		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
 			has_oji_compare = true
 	_check(has_oji_compare, "각궁끼리 비교 시에도 raw barrage_cap 없이 무기 수치 비교 표시")
 
@@ -2167,7 +2176,7 @@ class _RunTrackHost extends Node:
 	var progress: CombatActProgress
 
 
-## #911: 비교 배지의 부호(+/-) 델타와 진행 트랙(1·2·3스테이지 보스 구분)을 검사한다.
+## #911: 비교 배지의 부호(+/-) 델타와 진행 트랙을 검사한다.
 func _test_preparation_badge_and_run_track() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = CombatUnit.new()
@@ -2212,20 +2221,20 @@ func _test_preparation_badge_and_run_track() -> void:
 	_check(badge != null, "비교 배지 CompareAlly0 존재")
 	if badge != null:
 		var parsed: String = badge.get_parsed_text()
-		_check("힘 명중 +3→+1 (-2)" in parsed and "힘 피해 +2→+5 (+3)" in parsed and "회복 d4→d6 (+)" in parsed,
-			"비교 배지에 상승·하락·heal_die 부호 델타 표시: %s" % parsed)
+		_check("힘 명중 +3→+1" in parsed and "힘 피해 +2→+5" in parsed and "회복 d4→d6" in parsed,
+			"비교 배지에 상승·하락·heal_die의 전후 값 표시: %s" % parsed)
 		_check("#ef4444" in badge.text and "#4ade80" in badge.text,
 			"비교 배지에 하락(#EF4444)·상승(#4ADE80) 의미 색 포함")
 
-	# 2. 비교 배지: 변화 없음 + heal_die 하락(-)
+	# 2. 비교 배지: 변화 없음 + heal_die 하락
 	(prep.content.find_child("Item1", true, false) as Button).pressed.emit()
 	await process_frame
 	var drop_badge: RichTextLabel = prep.detail.find_child("CompareAlly0", true, false) as RichTextLabel
 	_check(drop_badge != null, "하락 비교 배지 CompareAlly0 존재")
 	if drop_badge != null:
 		var drop_parsed: String = drop_badge.get_parsed_text()
-		_check("힘 명중 +3→+3" in drop_parsed and "힘 피해 +2→+2" in drop_parsed and "회복 d4→0 (-)" in drop_parsed,
-			"변화 없는 수치는 부호 델타 없이, heal_die 하락은 (-) 표시: %s" % drop_parsed)
+		_check("힘 명중 +3→+3" in drop_parsed and "힘 피해 +2→+2" in drop_parsed and "회복 d4→0" in drop_parsed
+			and "#ef4444" in drop_badge.text, "변화 없는 수치와 heal_die 하락의 전후 값 표시: %s" % drop_parsed)
 		_check("#ef4444" in drop_badge.text, "heal_die 하락에 빨강(#EF4444) 의미 색 포함")
 
 	# 3. 수치가 같아도 효과가 다르면 "변화 없음"이라 하지 않는다.
@@ -2243,27 +2252,110 @@ func _test_preparation_badge_and_run_track() -> void:
 	var better_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4}}
 	var worse_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2}}
 	var cap_badge: RichTextLabel = prep.call("_comparison_badge", archer, better_bow, worse_bow, 0) as RichTextLabel
-	_check("애기살 최대 4발→2발 (-2)" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
+	_check("애기살 최대 4발→2발" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
 	cap_badge.free()
 	archer.free()
 
-	# 4. 진행 트랙: 1·2스테이지는 미클리어 보스 ◇, 3스테이지 보스 클리어는 ◆
-	var expected_tracks: Array[Dictionary] = [
-		{"stage_index": 0, "text": "1막 ●-○-◇"},
-		{"stage_index": 1, "text": "1막 ●-●-◇"},
-		{"stage_index": 2, "text": "1막 ●-●-◆"},
-	]
-	for spec: Dictionary in expected_tracks:
-		host.progress.stage_index = int(spec["stage_index"])
-		prep.refresh()
-		await process_frame
-		_check(prep.run_track_label.text == str(spec["text"]),
-			"스테이지 %d 진행 트랙: 기대 '%s', 실제 '%s'" % [int(spec["stage_index"]) + 1, spec["text"], prep.run_track_label.text])
+	await _check_run_track(host, prep)
 
 	host.queue_free()
 	await process_frame
 	await process_frame
 	warrior.free()
+
+
+## 정비의 런 트랙: 깬 칸은 체크, 다음 칸은 금색, 마지막 칸은 보스 얼굴이다. 자리가 모자라면 다음에 갈 막만 보인다.
+func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
+	const CELL := CombatRunTrack.StageCell.State
+	for stage_index: int in range(9):
+		host.progress.stage_index = stage_index
+		prep.refresh()
+		await process_frame
+		var cells: Array[CombatRunTrack.StageCell] = prep.run_track.cells()
+		_check(cells.size() == 9, "정비는 3막 전체를 보임: %d칸" % cells.size())
+		for index: int in range(cells.size()):
+			var expected: int = CELL.CLEARED if index <= stage_index else CELL.NOW if index == stage_index + 1 else CELL.AHEAD
+			_check(cells[index].state == expected and (cells[index].face != null) == (index % 3 == 2),
+				"스테이지 %d를 이긴 뒤 %d번째 칸: 상태 %d, 보스 얼굴은 막의 마지막 칸만" % [stage_index + 1, index + 1, cells[index].state])
+		var act: int = mini((stage_index + 1) / 3 + 1, 3)
+		_check((prep.run_track.get_node("ActName") as Label).text == "%d막" % act, "스테이지 %d를 이긴 뒤 막 이름은 다음에 갈 막" % (stage_index + 1))
+	host.progress.stage_index = 3
+	prep.before_battle = true
+	prep.refresh()
+	_check(prep.run_track.cells()[3].state == CELL.NOW, "첫 전투 전에 연 정비에서는 이 스테이지가 아직 깨지지 않음")
+	prep.before_battle = false
+	var kept: String = TranslationServer.get_locale()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for case: Array in [["", true], [TutorialContent.HINTS[TutorialContent.PREPARATION], true], ["", false],
+				[TutorialContent.HINTS[TutorialContent.PREPARATION], false]]:
+			prep.first_hint = case[0]
+			prep.state.confirm_finish = case[1]
+			prep.refresh()
+			await process_frame
+			await process_frame
+			var header: Control = prep.run_track.get_parent() as Control
+			_check(header.get_global_rect().end.x <= prep.size.x and prep.menu_button.get_global_rect().end.x <= prep.size.x
+				and prep.run_track.cells().size() in [3, 9] and prep.run_track.cells().any(
+					func(cell: CombatRunTrack.StageCell) -> bool: return cell.state == CELL.NOW),
+				"%s: 안내와 버튼이 함께 보여도 정비 위 줄이 화면 안이고 다음 칸이 보임: %s %s" % [locale, case, header.get_global_rect()])
+		_check(prep.run_track.cells().size() == 3, "%s: 안내와 버튼이 모두 보이면 다음에 갈 막만 보임" % locale)
+	TranslationServer.set_locale(kept)
+	prep.first_hint = ""
+	prep.enable_button.pressed.emit()
+	prep.refresh()
+	_check(prep.run_track.cells().size() == 9, "자리가 나면 3막 전체로 돌아옴")
+	await _check_run_track_fit(prep)
+	# 칸의 얼굴이 실제로 그 막의 마지막 스테이지에 나오는 보스인지 본다.
+	for act: int in range(1, CombatRunTrack.ACT_COUNT + 1):
+		var enemies: Node = (load("res://scenes/combat/stages/act%d_stage3.tres" % act) as CombatStage).enemies.instantiate()
+		var bosses: Array = enemies.get_children().filter(func(unit: CombatUnit) -> bool: return unit.is_boss()).map(
+			func(unit: CombatUnit) -> String: return unit.get_art_id())
+		_check(bosses == [CombatRunTrack.BOSSES[act - 1]["art"]], "%d막 보스 얼굴: %s" % [act, bosses])
+		enemies.free()
+
+
+## 안내가 바뀌는 끌기와 창 크기 변화에도 정비 위 줄이 화면 안에 든다.
+func _check_run_track_fit(prep: CombatPreparation) -> void:
+	var kept: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	prep.refresh()
+	await process_frame
+	_check(prep.run_track.cells().size() == 9, "en: 안내가 없으면 3막 전체")
+	prep.force_drag({"owner": prep.get_instance_id()}, null)
+	await process_frame
+	await process_frame
+	_check(not prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 3, "en: 끄는 동안 안내가 두 줄에 들지 않으면 다음에 갈 막만 보임")
+	_check(prep.menu_button.get_global_rect().end.x <= prep.size.x, "en: 끄는 동안에도 메뉴 버튼이 화면 안")
+	root.gui_cancel_drag()
+	await process_frame
+	_check(prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 9, "en: 놓으면 3막 전체로 돌아옴")
+	prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
+	prep.refresh()
+	var before: int = prep.run_track.cells().size()
+	var full: Vector2 = prep.size
+	prep.size = full * Vector2(1.5 if before == 3 else 0.7, 1.0)
+	await process_frame
+	_check(prep.run_track.cells().size() != before, "en: 창 너비가 바뀌면 보일 칸을 다시 정함: %d칸에서 그대로" % before)
+	# 폭 하나만 어긋나도 안내가 세로로 길어져 화면을 밀어낸다. 논리 폭을 1px씩 훑는다.
+	prep.state.confirm_finish = false
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
+		prep.refresh()
+		var wrong: Array[int] = []
+		for width: int in range(640, 901):
+			prep.size.x = width
+			await process_frame
+			if prep.run_track.cells().size() == 9 and prep.hint_label.get_line_count() > 2:
+				wrong.append(width)
+		_check(wrong.is_empty(), "%s: 3막 전체를 보이는 폭에서는 안내가 두 줄 안: %s" % [locale, wrong])
+	prep.state.confirm_finish = true
+	prep.size = full
+	await process_frame
+	prep.first_hint = ""
+	prep.refresh()
+	TranslationServer.set_locale(kept)
 
 
 ## 정비 상세의 비교 문구(RichTextLabel·Label)를 파싱된 문자열로 모은다.

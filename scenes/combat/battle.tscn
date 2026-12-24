@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cu1kwtd5xp6js"]
 
+[ext_resource type="Script" path="res://scenes/combat/action_note_view.gd" id="action_note_view"]
 [ext_resource type="Script" uid="uid://bdy0wamhfb6bn" path="res://scenes/combat/battle.gd" id="1_battle"]
 [ext_resource type="TileSet" uid="uid://d0pwu6p3wx0mv" path="res://scenes/combat/floor_tiles.tres" id="3_floor"]
 [ext_resource type="Script" uid="uid://da8pk0j2wirxj" path="res://scenes/combat/turn_hud.gd" id="4_hud"]
@@ -197,9 +198,9 @@ mouse_filter = 2
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 2
 
-[node name="AttackPreview" type="Label" parent="UI/TurnHud/UnitDetails" unique_id=344673745]
+[node name="AttackPreview" type="PanelContainer" parent="UI/TurnHud/UnitDetails" unique_id=344673745]
 layout_mode = 2
-autowrap_mode = 2
+script = ExtResource("action_note_view")
 
 [node name="CombatLog" type="PanelContainer" parent="UI/TurnHud" unique_id=2132074066]
 layout_mode = 0

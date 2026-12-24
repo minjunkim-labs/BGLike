@@ -62,7 +62,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 증거의 한계:
 
-- 메뉴·확인 창·전투 HUD·정비 화면은 프로젝트 글꼴 Galmuri11(`scenes/ui_theme.tres`)로 그린다. 소제목·값·핵심 숫자·경고와 스킬 설명 창의 이름·수치는 Galmuri11 Bold다. Galmuri11에 없는 글자(예: ⌛)와 맵 위 유닛 글자는 운영체제의 대체 글꼴로 그린다. 컨테이너는 Noto Sans CJK, macOS는 Apple SD Gothic Neo다. 글리프 모양·폭이 달라 줄바꿈과 넘침이 macOS와 다를 수 있다. 글자 배치가 합격 기준이면 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 확인을 남긴다.
+- 메뉴·확인 창·전투 HUD·정비 화면은 프로젝트 글꼴 Galmuri(`scenes/ui_theme.tres`)로 그린다. 글의 종류마다 쓰는 글꼴과 크기는 [DESIGN.md](../../DESIGN.md#글자)에 있다. Galmuri11에 없는 글자(예: ⌛)와 맵 위 유닛 글자는 운영체제의 대체 글꼴로 그린다. 컨테이너는 Noto Sans CJK, macOS는 Apple SD Gothic Neo다. 글리프 모양·폭이 달라 줄바꿈과 넘침이 macOS와 다를 수 있다. 글자 배치가 합격 기준이면 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 확인을 남긴다.
 - Mesa llvmpipe는 CPU에서 도는 소프트웨어 OpenGL이다. macOS의 OpenGL(Metal 위)과 셰이더 정밀도, 필터, 안티앨리어싱 결과가 픽셀 단위로 다를 수 있다. 프레임 속도와 연출 시간도 다르다. 픽셀 비교는 같은 경로에서 찍은 변경 전후끼리만 한다.
 - Retina(HiDPI) 배율, macOS 창 관리와 실제 키보드·마우스·컨트롤러 입력 전달은 확인하지 못한다. 스크립트 입력은 OS 입력 경로를 거치지 않는다. 이 항목은 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 편집기 확인으로 남기고, 체크는 [확인 등급](#확인-등급)을 따른다.
 - 오디오는 dummy 드라이버로 대체된다.
@@ -209,7 +209,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 #367부터 각 캡처에서 하단 안내와 진행 버튼의 전체 영역이 논리 화면 안에 있는지 검사한다. `frames.json`의 `footer`는 진행 버튼 영역이다. 글꼴·창 크기를 실제로 적용한 렌더링 사례에서 확인하며 headless 초기화 통과만으로 영역 검사를 완료 처리하지 않는다.
 
-자동 저장은 끄고 저장·설정 경로는 실행별 검사 경로로 격리한다. 화면 글자는 Galmuri11이고, Galmuri11에 없는 글자와 맵 위 유닛 글자만 실행 환경의 기본 대체 글꼴을 사용한다. 성공 표식은 화면 가독성 승인 전의 자동 검사 완료이며, 실제 macOS 입력·Retina·macOS GPU 드라이버·사람 플레이는 포함하지 않는다.
+자동 저장은 끄고 저장·설정 경로는 실행별 검사 경로로 격리한다. 화면 글자는 Galmuri이고, Galmuri11에 없는 글자와 맵 위 유닛 글자만 실행 환경의 기본 대체 글꼴을 사용한다. 성공 표식은 화면 가독성 승인 전의 자동 검사 완료이며, 실제 macOS 입력·Retina·macOS GPU 드라이버·사람 플레이는 포함하지 않는다.
 
 ## PCK 이동 후조건의 재현
 

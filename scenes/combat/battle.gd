@@ -291,6 +291,9 @@ func _start_stage(restore_act: bool) -> void:
 		assert(prop != null, "바위 시작 칸이 유효하지 않습니다: %s %s" % [stage.resource_path, cell])
 	_update_turn_ui()
 	hud.focus_start_battle()
+	# 첫 전투 안내가 화면을 어둡게 하고 누를 곳을 짚는 동안에는 겹치지 않게 띄우지 않는다.
+	if progress.starts_act() and tutorial.current_step().is_empty():
+		hud.act_card.play(progress.act_number())
 
 
 ## 유니크를 모두 지금 막의 수치로 굴려 가방에 넣고 정비를 연다. 마치면 `_finish_preparation()`이 이 스테이지를 새로 시작한다.
@@ -1316,7 +1319,7 @@ func _update_turn_ui() -> void:
 	hud.set_staging(waiting_for_start)
 	hud.show_move_mode(preview.show_move_mode)
 	if not preview.target_note.is_empty():
-		hud.show_target_note(preview.target_note)
+		hud.show_target_note(preview.note)
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not preparation.visible:

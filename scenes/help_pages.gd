@@ -3,7 +3,7 @@ extends RefCounted
 ## 도움말의 조작·한 턴·주사위·유리와 불리·칸 탭. 규칙 하나를 작은 전투 장면이나 식 하나와 한두 줄로 보인다.
 ## 스킬마다 다른 규칙은 여기 적지 않는다. 스킬 탭이 전투와 같은 설명을 보인다(HelpSkills).
 
-const GAP: int = 6
+const GAP: int = 5
 ## 카드 테두리에서 안쪽 내용까지의 틈.
 const CARD_PADDING: Vector2 = Vector2(6, 4)
 ## 칸 탭 장면의 머리 위 틈. 카드 여덟 장이 한 화면에 들도록 좁다.
@@ -29,8 +29,8 @@ func controls() -> Control:
 		"spiderling", Vector2i(2, 1), true, true).unit("warrior", Vector2i(1, 2)).mark("85%", Vector2i(2, 1), Color("ffe59a"), 22.0)
 	return UiType.column([
 		_cards([
-			_card(move, tr("이동·점프: 우클릭"), [_click("mouse_right", tr("길 보기"), tr("한 번 더: 이동"))]),
-			_card(hit, tr("공격·스킬: 좌클릭"), [_click("mouse_left", tr("미리 보기"), tr("한 번 더: 실행"))], 0.5),
+			_card(move, tr("이동·점프"), [_click("mouse_right", tr("우클릭: 길 보기"), tr("한 번 더: 이동"))]),
+			_card(hit, tr("공격·스킬"), [_click("mouse_left", tr("좌클릭: 미리 보기"), tr("한 번 더: 실행"))], 0.5),
 			_card(null, tr("맵 보기"), [_map_view()], 1.25),
 			_card(null, tr("정비"), [_drag("sword", "warrior", tr("장착")), _drag("armor", "", tr("보관, 해제")),
 				_drag("potion", "archer", tr("건네기")), _does([UiType.keycap("Esc")], tr("끌기 취소"))]),
@@ -76,9 +76,9 @@ func turn() -> Control:
 			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다.")))], GAP),
 		UiType.heading(tr("반응: 턴마다 하나만")),
 		_cards([
-			_card(leave, tr("기회 공격 (근접)"), [_line(tr("근접 상대의 주변에서 스스로 움직이면 공격받습니다."))]),
-			_card(counter, tr("반격 (전사)"), [_line(tr("주변 적이 전사를 노리다 빗나가면 되받아칩니다."))]),
-			_card(dodge, tr("반사신경 (궁수)"), [_line(tr("맞기 직전에 이동력 1로 옆 칸에 피합니다."))]),
+			_card(leave, tr("기회 공격"), [_line(tr("근접 상대의 주변에서 스스로 움직이면 공격받습니다."))], 1.0, tr("근접")),
+			_card(counter, tr("반격"), [_line(tr("주변 적이 전사를 노리다 빗나가면 되받아칩니다."))], 1.0, tr("전사")),
+			_card(dodge, tr("반사신경"), [_line(tr("맞기 직전에 이동력 1로 옆 칸에 피합니다."))], 1.0, tr("궁수")),
 		]),
 	], GAP)
 
@@ -179,19 +179,20 @@ func _cards(cards: Array[Control]) -> HBoxContainer:
 	return UiType.row(cards, GAP)
 
 
-## 그림, 이름, 짧은 줄들. 규칙 하나가 카드 하나다.
-func _card(picture: Control, heading: String, lines: Array[Control], stretch: float = 1.0) -> PanelContainer:
+## 그림, 이름, 짧은 줄들. 규칙 하나가 카드 하나다. user는 그 규칙을 쓰는 쪽이고, 이름 옆에 작게 적는다.
+func _card(picture: Control, heading: String, lines: Array[Control], stretch: float = 1.0, user: String = "") -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.size_flags_stretch_ratio = stretch
 	panel.add_theme_stylebox_override("panel", UiFrames.box("slot_inset", CARD_PADDING.x, CARD_PADDING.y))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var stack: VBoxContainer = UiType.column([], 3)
+	var stack: VBoxContainer = UiType.column([], 2)
 	if picture != null:
 		stack.add_child(picture)
 	if not heading.is_empty():
-		var name_label: Label = UiType.wrapped(UiType.value(heading))
-		name_label.theme_type_variation = &"HeadingLabel"
-		stack.add_child(name_label)
+		if user.is_empty():
+			stack.add_child(UiType.wrapped(UiType.subject(heading)))
+		else:
+			stack.add_child(UiType.row([UiType.subject(heading), UiType.note(user)], 5))
 	for line: Control in lines:
 		stack.add_child(line)
 	panel.add_child(stack)

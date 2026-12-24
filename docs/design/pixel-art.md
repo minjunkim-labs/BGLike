@@ -234,6 +234,15 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 - 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서 아이콘마다 따로 허용한다(`hp`는 초록만, `ac`·`movement`는 하늘색만, 나머지는 유닛 팔레트만). 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
 - 검사: 생성기는 저장 전에 `icon_style.check_palette`로 팔레트를 확인한다. `scripts/test_icon_palette.py`는 `scenes/combat/art/icons/`의 다섯 폴더(`skills`, `items`, `passives`, `stats`, `abilities`)에서 모든 불투명 픽셀이 유닛 팔레트 색(위 세 수치 아이콘은 각자의 UI 색 포함)이고 알파가 255인지, 캔버스가 48×48(패시브와 `*_pip`는 32×32)인지, `skills/attack.png`와 `items/sword.png`가 같은 바이트인지 본다.
 
+## 막 문양
+
+- 자리: [런 트랙](combat/combat-ui.md)의 막 이름 앞과 막이 시작될 때 뜨는 큰 문양이다. 1막은 풀잎, 2막은 물방울, 3막은 마른 나무다. 각 막 지형에서 가장 눈에 띄는 것을 골랐다.
+- 원본: `scenes/ui/art/acts/act1.png`~`act3.png`(48×48)와 `act1_small.png`~`act3_small.png`(28×28). `scenes/ui/art/sources/draw_act_emblems.py`가 [마스터 팔레트](#도트-규칙) 색으로 찍는다. 바깥 1px은 `#090B0E`, 빛은 왼쪽 위다. 작은 그림은 큰 그림을 줄인 것이 아니라 가는 선을 빼고 다시 그린 것이다.
+- 표시: 전투 배지는 작은 그림을 0.5배(14 논리 px), 정비는 큰 그림을 0.5배(24 논리 px)로 쓴다. 막이 시작될 때의 문양은 큰 그림을 1배(48 논리 px)로 쓴다. 잠깐 뜨는 큰 표시라 [도트 규칙](#도트-규칙)의 밀도와 다른 예외다.
+- 흐리게 하는 색과 칸의 틀은 [화면 디자인 기준](../../DESIGN.md)에 있다. 원본 PNG는 바꾸지 않는다.
+- 스테이지 칸: 보스 얼굴은 유닛 대기 그림에서 얼굴 자리를 0.5배로 잘라 쓰고, 체크와 깃발은 `run_track.gd`가 1 논리 px 점으로 찍는다.
+- 검사: `scripts/test_act_emblems.py`가 크기·팔레트·알파·외곽선과 막끼리의 모양 차이를 확인한다.
+
 ## 스킬 아이콘
 
 스킬 아이콘은 아군 스킬과 공용 동작용으로 현재 `scenes/combat/art/icons/skills/`에 29개 파일이 있다(`aegisal`, `antlion`, `attack`, `attack_bow`, `battle_cry`, `bow_bash`, `counter`, `cross_slash`, `firework_arrow`, `fissure`, `holy_veil`, `jump`, `keystone`, `oil_throw`, `opportunity`, `potion`, `reflex`, `rock_sled`, `rock_wall`, `rock_wall_dismiss`, `second_wind`, `shove`, `stealth`, `steel_charge`, `stone_armor`, `stone_fairy`, `sweep`, `trick_arrow`, `whistle`). [#225](https://github.com/minjunkim-labs/BGLike/issues/225)의 초기 11종 임시 도형 아이콘을 [#384](https://github.com/minjunkim-labs/BGLike/issues/384)에서 도트 이미지로 다시 그렸고 이후 스킬 추가에 맞춰 늘렸다. 런타임 파일은 `scenes/combat/art/icons/skills/<동작 id>.png`다. 동작 id는 `CombatActionRules.NAMES`의 키다. `attack_bow`만 동작이 아니라 활을 쓰는 아군의 `attack` 그림이다. `CombatActionRules.icon_of(id)`로 찾으며, 스킬 아이콘이 없는 물약류(`oil_bottle`)는 `items/<동작 id>.png`를 쓴다(#576). 해당 동작의 아이콘 파일이 없으면 null을 돌려준다(적 전용 스킬도 `second_wind`처럼 파일이 있으면 텍스처를 돌려준다). HUD 배치는 [#226](https://github.com/minjunkim-labs/BGLike/issues/226)에서 한다.
