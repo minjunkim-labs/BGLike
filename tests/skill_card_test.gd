@@ -109,6 +109,16 @@ func _card(skill: String, actor: CombatUnit, expanded: bool, reason: String = ""
 	return card
 
 
+## 전투와 캐릭터 선택에서 고정한 창의 내용.
+func _pinned_content(skill: String, actor: CombatUnit, reason: String = "") -> CombatSkillCard:
+	var padding: float = UI_THEME.get_stylebox("panel", "HudPanel").get_minimum_size().x
+	var card: CombatSkillCard = CombatSkillCard.new(skill, actor, true, HoverTooltip.CARD_MAX_WIDTH - padding, reason)
+	card.pinned = true
+	card.keyboard = true
+	_screen.add_child(card)
+	return card
+
+
 ## 아이템이 주는 스킬과 물약까지, 이 아군의 칸에 나올 수 있는 모든 스킬과 패시브.
 func _skills_of(unit: CombatUnit) -> Array[String]:
 	var skills: Array[String] = []
@@ -157,17 +167,12 @@ func _test_cards(kind: CombatUnit.Kind) -> void:
 			_check("비용:" not in text, "%s: 복합 비용은 이름 아래 그림으로만 보임" % skill)
 		for term: String in CombatSkillGuide.terms_in("\n".join(rules)):
 			_check("%s %s" % [term, CombatSkillGuide.TERMS[term]] in text, "%s: 용어 풀이 %s" % [skill, term])
-		if open.get_combined_minimum_size().y > room:
-			open.trim()
-		_check(open.get_combined_minimum_size().y <= room and open.get_combined_minimum_size().x <= open.custom_minimum_size.x,
-			"%s: 펼친 창도 최대 폭·높이 안: %s" % [skill, open.get_combined_minimum_size()])
+		_check(open.get_combined_minimum_size().x <= open.custom_minimum_size.x, "%s: 펼친 창도 최대 폭 안: %s" % [skill, open.get_combined_minimum_size()])
 		# 규칙이 한 줄뿐이면 소개가 빠진 만큼 펼친 창이 더 낮을 수 있다.
 		_check((rules.size() == 1 or shut.get_combined_minimum_size().y < open.get_combined_minimum_size().y)
 			and shut.get_combined_minimum_size().x <= shut.custom_minimum_size.x, "%s: 접힌 창이 더 낮음" % skill)
 		if not passive:
-			var blocked: CombatSkillCard = _card(skill, unit, true, LONGEST_REASON)
-			if blocked.get_combined_minimum_size().y > room:
-				blocked.trim()
+			var blocked: CombatSkillCard = _pinned_content(skill, unit, LONGEST_REASON)
 			_check(blocked.get_combined_minimum_size().y <= room,
 				"%s: 긴 사용 불가 이유가 붙어도 스크롤 없이 들어감: %s" % [skill, blocked.get_combined_minimum_size()])
 			blocked.free()
@@ -220,14 +225,11 @@ func _test_barrage() -> void:
 	archer.free()
 
 
-## AC와 내성굴림은 처음 하는 사람을 위해 풀이한다. 창이 넘치면 trim이 이 풀이만 뺀다.
+## AC와 내성굴림은 처음 하는 사람을 위해 풀이한다.
 func _test_basic_terms() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
 	var bash: CombatSkillCard = _card("bow_bash", archer, true)
 	_check("내성굴림 " + CombatSkillGuide.TERMS["내성굴림"] in bash.shown_text(), "활 후려치기의 내성굴림 풀이: " + bash.shown_text())
-	bash.trim()
-	_check(CombatSkillGuide.TERMS["내성굴림"] not in bash.shown_text() and CombatSkillGuide.TERMS["주변"] in bash.shown_text(),
-		"trim은 기초 용어 풀이만 뺌: " + bash.shown_text())
 	bash.free()
 	_check(CombatSkillGuide.terms_in("명중: 힘 d20 대 AC") == (["AC"] as Array[String])
 		and CombatSkillGuide.terms_in("basic attack").is_empty(), "AC는 다른 영어 낱말 속에서 찾지 않음")
@@ -560,6 +562,16 @@ func _test_toggle() -> void:
 		and targets[1].has_focus(), "아래 키로 첫 용어의 뜻이 뜨고 포커스는 그대로임: " + _tip_text(pinned))
 	_press_key(KEY_UP)
 	_check(_tip_text(pinned).begins_with(CombatSkillCard.term_at(order[-1])), "위 키는 끝 용어로 돌아감: " + _tip_text(pinned))
+	# 스틱은 한 번 기울이는 동안 값이 여러 번 온다. 가운데로 돌아올 때까지 한 칸만 움직인다.
+	pinned.clear_term()
+	for push: int in 2:
+		for value: float in [0.3, 0.55, 0.7, 0.85, 1.0, 0.6, 0.1]:
+			var stick: InputEventJoypadMotion = InputEventJoypadMotion.new()
+			stick.axis = JOY_AXIS_LEFT_Y
+			stick.axis_value = value
+			root.push_input(stick, true)
+		var expected: int = order[push % order.size()]
+		_check(_tip_text(pinned).begins_with(CombatSkillCard.term_at(expected)), "스틱을 %d번 밀면 %d번째 용어: %s" % [push + 1, push + 1, _tip_text(pinned)])
 	targets[0].grab_focus()
 	_tooltip.call("_update")
 	_check(_tooltip.visible and pinned.is_open() and not pinned.term_tip.visible, "다른 스킬의 요약이 옆에 뜨면 용어의 뜻은 거둠")
@@ -595,6 +607,26 @@ func _test_toggle() -> void:
 		"용어의 뜻은 읽던 줄을 가리지 않게 창 옆에 뜨고 뜻 속의 용어도 풀이함: %s %s" % [_tip_text(pinned), pinned.term_tip.get_global_rect()])
 	pinned.card.term_exited.emit()
 	_check(not pinned.term_tip.visible, "용어를 떠나면 뜻이 사라짐")
+	# 실제 마우스 이동으로도 밑줄 친 용어를 찾는다.
+	var first: int = pinned.card.term_order()[0]
+	var term_rect: Rect2 = pinned.card.mark_term(first)
+	pinned.card.mark_term(-1)
+	# 표시를 지운 글이 다시 배치된 뒤에야 마우스가 용어를 찾는다.
+	await process_frame
+	await process_frame
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = root.get_final_transform() * term_rect.get_center()
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	await create_timer(CombatPinnedCard.TERM_DELAY + 0.1).timeout
+	_check(pinned.term_tip.visible and _tip_text(pinned).begins_with(CombatSkillCard.term_at(first)), "용어 위로 마우스를 옮기면 그 뜻이 뜸: " + _tip_text(pinned))
+	motion = motion.duplicate()
+	motion.position = Vector2.ZERO
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	await process_frame
+	await process_frame
+	_check(not pinned.term_tip.visible, "마우스를 옮기면 뜻이 사라짐")
 	# 창 위의 입력은 맵으로 넘어가지 않고, 창 밖의 입력은 창을 닫지 않는다.
 	var passed: Array[InputEvent] = []
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE

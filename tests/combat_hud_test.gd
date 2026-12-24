@@ -3732,6 +3732,31 @@ func _test_threat_range_input() -> void:
 		"적 위에 머물면 누르지 않아도 유닛 정보 칸에 그 적이 보임: " + hud.unit_label.text)
 	battle.call("_update_turn_ui")
 	_check(hud.unit_label.text == units[2].get_display_name(), "머무는 동안 화면을 갱신해도 그대로임")
+	# 조작할 아군이 바뀌면 그 아군이 보이고, 마우스가 가만히 있어도 유닛이 떠나면 호버가 풀린다.
+	turns.select_unit(units[1])
+	battle.call("_update_turn_ui")
+	_check(hud.unit_label.text == units[1].get_display_name(), "조작할 아군을 바꾸면 그 아군이 보임: " + hud.unit_label.text)
+	turns.select_unit(units[0])
+	battle.call("_update_turn_ui")
+	var enemy_at: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
+	await _hover_point(Vector2(-4000, -4000))
+	await _hover_point(enemy_at)
+	await _threat_dwell()
+	units[2].cell = Vector2i(9, 9)
+	battle.call("_update_turn_ui")
+	_check(hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(), "마우스 아래에서 유닛이 떠나면 정보와 범위가 돌아감: " + hud.unit_label.text)
+	units[2].cell = Vector2i(4, 1)
+	battle.call("_update_turn_ui")
+	# 패널이 가린 유닛은 마우스가 그 패널 위에 머물러도 잡히지 않는다.
+	var panel_at: Vector2 = hud.end_button.global_position
+	hud.end_button.global_position = enemy_at - hud.end_button.size / 2.0
+	await _hover_point(enemy_at + Vector2.ONE)
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(), "패널 뒤의 적은 잡히지 않음: " + hud.unit_label.text)
+	hud.end_button.global_position = panel_at
+	await _hover_point(enemy_at)
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name(), "패널을 치우면 다시 잡힘: " + hud.unit_label.text)
 	await _test_pinned_card()
 	_check(not battle.threat_visible and _threat_marks() == only_first and only_first.size() < both.size(),
 		"꺼진 상태에서도 적 칸에 마우스가 머물면 그 적의 범위만 보임")

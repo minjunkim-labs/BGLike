@@ -139,11 +139,6 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	TranslationServer.tr("내성굴림"): TranslationServer.tr("DC 이상이면 버팀")
 })
 
-## 처음 하는 사람을 위한 기초 용어. 설명 창이 넘치면 이 풀이부터 뺀다. 같은 풀이가 도움말에도 있다.
-static var BASIC_TERMS: Array[String]:
-	get:
-		return ["AC", TranslationServer.tr("내성굴림")]
-
 
 ## 짧은 설명의 소개 문장. 소개가 없는 동작(몬스터 전용)은 빈 글이다.
 static func intro(actor: CombatUnit, skill: String) -> String:

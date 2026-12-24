@@ -657,6 +657,8 @@ const THREAT_HOVER_DELAY: float = 0.25
 var _threat_hover_timer: Timer = Timer.new()
 var _body_hover_unit: CombatUnit
 var _portrait_hover_unit: CombatUnit
+## 유닛 정보 칸을 마지막으로 되돌린 차례의 유닛. 차례나 조작할 아군이 바뀌면 잠깐 보이던 유닛을 거둔다.
+var _peek_turn_unit: CombatUnit
 var _cover_hover_screen: Vector2 = Vector2.INF
 ## 마지막 마우스 이동이 상태 아이콘을 가리켰는지. 참인 동안 `_refresh_status_hover`가 다시 찾는다.
 var _status_hovering: bool = false
@@ -696,9 +698,18 @@ func _hovered_unit_at(world_position: Vector2) -> CombatUnit:
 func _hover_enemy_body(screen_position: Vector2) -> void:
 	var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
 	var found: CombatUnit = _hovered_unit_at(world_position)
-	_body_hover_unit = found
+	# 맵을 가린 패널 위에서는 그 뒤의 유닛을 보고 있는 것이 아니다.
+	_body_hover_unit = null if hud.is_over_panel(screen_position) else found
 	_sync_threat_hover()
 	_hover_cover(screen_position, world_position, found)
+
+
+## 마우스가 가만히 있는 동안 유닛이 움직였으면 지금 마우스 아래의 유닛을 다시 찾는다.
+func _refresh_body_hover() -> void:
+	_body_hover_unit = null
+	if _cover_hover_screen != Vector2.INF and not preparation.visible and not hud.is_over_panel(_cover_hover_screen):
+		_body_hover_unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * _cover_hover_screen)
+	_sync_threat_hover()
 
 
 ## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
@@ -1291,6 +1302,9 @@ func _update_turn_ui() -> void:
 	if turns.current_unit != null and turns.current_unit.is_ally and not turns.current_unit.is_summon():
 		_last_ally = turns.current_unit
 	var can_act: bool = actions.has_available_action(turns.current_unit)
+	if turns.current_unit != _peek_turn_unit:
+		_peek_turn_unit = turns.current_unit
+		hud.peek_unit(null)
 	hud.refresh(turns, can_act)
 	movement_cells.assign(preview.movement_cells)
 	attack_reach_cells.assign(preview.attack_reach_cells)
@@ -1311,6 +1325,7 @@ func _update_turn_ui() -> void:
 	hud.show_prop_durability(null if actions.busy else preview.preview_prop, map, units)
 	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
 	if not actions.busy:
+		_refresh_body_hover()
 		_refresh_threat()
 		# 이동 중 지나가는 칸이 아니라 행동이 끝난 자리로 팔랑크스 켜짐을 판정한다(#1024).
 		presentation.refresh_phalanx()

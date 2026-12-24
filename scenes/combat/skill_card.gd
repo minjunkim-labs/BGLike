@@ -54,7 +54,6 @@ var _skill: String
 var _reason: String
 var _units: Array[CombatUnit]
 var _reach_note: String
-var _basic_terms: Array[RichTextLabel] = []
 var _expanded: bool
 ## 참이면 CombatPinnedCard에 고정한 내용이다. 트리에 넣기 전에 정한다.
 var pinned: bool = false
@@ -103,13 +102,6 @@ func _ready() -> void:
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
 	_build_reach_note()
-
-
-## 창이 넘칠 때 HoverTooltip이 부른다. 스크롤보다 기초 용어 풀이를 빼는 쪽이 읽기 낫다.
-func trim() -> void:
-	for line: RichTextLabel in _basic_terms:
-		line.free()
-	_basic_terms.clear()
 
 
 ## 지금 보이는 글. 글 안의 능력치 그림과 어절을 잇는 폭 0 글자는 뺀다. HoverTooltip.shown_text가 쓴다.
@@ -379,10 +371,7 @@ func _build_rules() -> void:
 	terms.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	terms.add_theme_constant_override("separation", 1)
 	for term: String in CombatSkillGuide.terms_in(seen):
-		var line: RichTextLabel = _note("%s %s" % [term, CombatSkillGuide.TERMS[term]])
-		terms.add_child(line)
-		if term in CombatSkillGuide.BASIC_TERMS:
-			_basic_terms.append(line)
+		terms.add_child(_note("%s %s" % [term, CombatSkillGuide.TERMS[term]]))
 	if terms.get_child_count() > 0:
 		add_child(terms)
 	else:

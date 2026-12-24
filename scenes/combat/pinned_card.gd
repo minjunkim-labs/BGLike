@@ -31,6 +31,8 @@ var _term_rect: Rect2
 var _term_timer: Timer = Timer.new()
 ## 키보드로 고른 용어의 자리(card.term_order의 순서). 고르지 않았으면 -1이다.
 var _picked: int = -1
+## 왼쪽 스틱을 민 방향. 가운데로 돌아오면 0이다.
+var _stick: int = 0
 
 
 func _init() -> void:
@@ -64,6 +66,7 @@ func open(target: Control, source: HoverTooltip) -> void:
 	_source = source
 	_by_keyboard = target.has_focus() and not Rect2(Vector2.ZERO, target.size).has_point(target.get_local_mouse_position())
 	_scroll_rest = 0.0
+	_stick = 0
 	_shown_text = ""
 	_rebuild()
 	if card == null:
@@ -106,6 +109,16 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
+		return
+	# 스틱은 기울이는 동안 이벤트가 여러 번 오므로 한 번 밀 때 한 칸만 움직인다.
+	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_Y:
+		var pushed: int = int(event.is_action_pressed("ui_down", true)) - int(event.is_action_pressed("ui_up", true))
+		if pushed != _stick:
+			_stick = pushed
+			if pushed != 0:
+				_pick_term(pushed)
+		if not card.term_order().is_empty():
+			get_viewport().set_input_as_handled()
 		return
 	for direction: int in [-1, 1]:
 		if event.is_action_pressed("ui_up" if direction < 0 else "ui_down", true) and _pick_term(direction):
