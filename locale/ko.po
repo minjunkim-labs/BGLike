@@ -4199,8 +4199,8 @@ msgid "비용을 돌려받았습니다."
 msgstr "비용을 돌려받았습니다."
 
 #: scenes/hub/forge_screen.gd
-msgid "재련 결과를 먼저 고릅니다."
-msgstr "재련 결과를 먼저 고릅니다."
+msgid "재련 결과를 고르지 않음"
+msgstr "재련 결과를 고르지 않음"
 
 #: scenes/hub/forge_screen.gd
 msgid "강화 +%d"

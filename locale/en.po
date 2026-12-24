@@ -4210,8 +4210,8 @@ msgid "비용을 돌려받았습니다."
 msgstr "The cost was refunded."
 
 #: scenes/hub/forge_screen.gd
-msgid "재련 결과를 먼저 고릅니다."
-msgstr "Choose what to do with the result first."
+msgid "재련 결과를 고르지 않음"
+msgstr "Refining result not chosen"
 
 #: scenes/hub/forge_screen.gd
 msgid "강화 +%d"

@@ -213,7 +213,7 @@ Galmuri는 글꼴마다 정해진 격자에 그린 도트 글꼴이라, 아래 �
 | HP 막대(높이 5) | `bar_trough`, `bar_fill`, 30% 이하 `bar_fill_low`. 정수 논리 px로만 줄어든다 |
 | 결과 창의 테두리 | 승리·졸업 `accent_panel`, 패배 `defeat_panel` |
 | 고정한 스킬 설명의 테두리 | `accent_panel`. 고정하지 않은 설명과 구분한다 |
-| 포커스 | 금색 `focus`. 금색 테두리가 다른 뜻인 곳은 바깥에 `focus_light`를 두른다(캐릭터 카드 3, 턴 순서 초상 2 논리 px) |
+| 포커스 | 금색 `focus`. 금색 테두리가 다른 뜻인 곳은 바깥에 `focus_light`를 두른다(캐릭터 카드 3, 턴 순서 초상과 재련소의 주사위 카드·`고정` 2 논리 px) |
 | 켜고 끄는 칸, 닫기 | `check_on`·`check_off`(12×12), `close`(9×9) |
 | 세로 스크롤 | `slot_inset` 홈과 버튼 손잡이. 턴 순서의 가로 스크롤만 3px 띠(`OrderScrollBar`) |
 | 볼륨 | `HSlider`(`slider_track`, `slider_grabber`) |

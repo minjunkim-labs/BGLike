@@ -68,8 +68,11 @@ func _test_pick() -> void:
 		var others: Array[String] = open.filter(func(other: String) -> bool: return other != id)
 		_check(HubFacilities.pick(others, dice) == id, "이미 나온 시설은 다시 뽑지 않음: %s" % id)
 	_check(HubFacilities.pick(open, dice).is_empty(), "남은 시설이 없으면 거점이 없음")
-	for id: String in HubFacilities.FACILITIES:
-		_check(HubFacilities.is_open(id) == HubFacilities.FACILITIES[id].open, "만드는 중인 시설은 닫혀 있음: %s" % id)
+	for id: String in open:
+		var screen: HubScreen = HubFacilities.make_screen(id)
+		_check(HubFacilities.make_rules(id) != null and screen != null, "켜진 시설에는 규칙과 화면이 있음: %s" % id)
+		screen.free()
+	_check("shop" in open and "forge" in open, "상점과 재련소가 켜져 있음")
 	_check(not HubFacilities.is_open("없음") and not HubFacilities.is_open(null), "모르는 id는 닫혀 있음")
 
 
