@@ -42,8 +42,11 @@ const STATUS_FLASH_LIFT: float = 3.0
 const STATUS_FLASH_HOLD: float = 0.32
 const STATUS_FLASH_DROP: float = 0.12
 const STATUS_FLASH_FADE: float = 0.25
-const STATUS_FONT_SIZE: int = 8
-const STATUS_COUNT_FONT_SIZE: int = 6
+## 중첩 수와 "+n"은 외곽선까지 찍은 도트 숫자로 그린다. 스킬 칸의 횟수와 같은 그림이다.
+const STATUS_DIGITS: Font = preload("res://scenes/ui/art/frames/slot_digits.png")
+const STATUS_DIGITS_SIZE: int = 8
+## 마지막 아이콘의 중첩 수와 "+n"이 한 숫자로 붙어 읽히지 않게 띄우는 간격.
+const STATUS_MORE_GAP: float = 4.0
 static var _status_icons: Dictionary[String, Texture2D] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
 static var _ability_mention: LocalizedValue = LocalizedValue.new(_build_ability_mention)
@@ -588,9 +591,9 @@ func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 	var hidden: Array[Dictionary] = []
 	hidden.assign(entries.slice(shown))
 	var more: String = "+%d" % hidden.size()
-	var more_width: float = 0.0 if hidden.is_empty() else ceilf(ThemeDB.fallback_font.get_string_size(
-		more, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_FONT_SIZE).x)
-	var width: float = shown * (STATUS_ICON_SIZE + 1.0) - 1.0 + (0.0 if hidden.is_empty() else 1.0 + more_width)
+	var more_width: float = 0.0 if hidden.is_empty() else ceilf(STATUS_DIGITS.get_string_size(
+		more, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE).x)
+	var width: float = shown * (STATUS_ICON_SIZE + 1.0) - 1.0 + (0.0 if hidden.is_empty() else STATUS_MORE_GAP + more_width)
 	# 아이콘 아래 1 논리px을 비우고 HP 바(get_status_label_y() + 4) 위에 둔다.
 	var top: float = floor_offset_y + get_status_label_y() - 5.0
 	var x: float = floorf(-width / 2.0)
@@ -598,6 +601,7 @@ func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 		slots.append({"rect": Rect2(x, top, STATUS_ICON_SIZE, STATUS_ICON_SIZE), "entries": [entries[index]]})
 		x += STATUS_ICON_SIZE + 1.0
 	if not hidden.is_empty():
+		x += STATUS_MORE_GAP - 1.0
 		slots.append({"rect": Rect2(x, top, more_width, STATUS_ICON_SIZE), "entries": hidden, "text": more})
 	return slots
 
@@ -1092,18 +1096,14 @@ func _draw_status_icons() -> void:
 
 ## 화상·독 중첩 수(2 이상)는 아이콘 오른쪽 아래에, 숨은 상태 수는 "+n"으로 그린다.
 func _draw_status_text() -> void:
-	var font: Font = ThemeDB.fallback_font
 	for slot: Dictionary in get_status_layout(get_status_icons()):
 		var rect: Rect2 = _slot_draw_rect(slot)
 		var text: String = slot.get("text", "")
-		var size: int = STATUS_FONT_SIZE
 		var at: Vector2 = Vector2(rect.position.x, rect.end.y - 1.0)
 		if text.is_empty():
 			var count: int = int(slot["entries"][0].get("count", 0))
 			if count < 2:
 				continue
 			text = str(count)
-			size = STATUS_COUNT_FONT_SIZE
-			at = Vector2(rect.end.x - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 1.0, rect.end.y + 1.0)
-		_status_text_layer.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 2, OUTLINE_COLOR)
-		_status_text_layer.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, WEAPON_COLOR)
+			at = Vector2(rect.end.x - STATUS_DIGITS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE).x + 2.0, rect.end.y)
+		_status_text_layer.draw_string(STATUS_DIGITS, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE, WEAPON_COLOR)

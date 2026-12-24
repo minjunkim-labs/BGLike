@@ -79,7 +79,7 @@ func _test_new_game_and_continue() -> void:
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
 	title = await _open_title()
 	_check(title.continue_button.visible and not title.notice.visible
-		and title.continue_button.get_index() == title.new_game_button.get_index() + 1, "다시 켜면 이어하기를 보임")
+		and title.continue_button.has_focus() and "1막" in title.continue_button.text, "다시 켜면 이어하기를 먼저 고른 채로 보임")
 	battle = await _continue(title)
 	_check(battle != null and battle.call("combat_state") == state, "이어하면 마지막 행동 직후의 전투")
 	if battle == null:
@@ -164,6 +164,8 @@ func _test_overwrite() -> void:
 	GameSave.write(3, 2, save.sections)
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
 	var title: TitleScreen = await _open_title()
+	_check(title.continue_button.text == "이어하기 (3막 2스테이지)", "이어하기에 저장한 자리를 적음: " + title.continue_button.text)
+	title.new_game_button.grab_focus()
 	await _tap(_action("ui_accept"))
 	var dialog: ConfirmationDialog = title.overwrite
 	_check(dialog.visible and "3막 2스테이지 진행 중" in dialog.dialog_text and dialog.get_cancel_button().has_focus()

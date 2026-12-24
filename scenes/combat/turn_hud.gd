@@ -309,6 +309,8 @@ var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
 ## 반사신경 비모달 안내 배너(#824). 맵 클릭을 막지 않고 후보 칸 선택과 넘기기를 안내한다.
 var reflex_banner: PanelContainer = PanelContainer.new()
 var _reflex_prompt_label: Label = Label.new()
+## 반응이 처음 뜰 때만 질문 아래에 붙는 한 줄 설명.
+var _reflex_lesson_label: Label = UiType.note("")
 var reflex_skip_button: Button = Button.new()
 ## 기름에서 넘어진 아군이 자기 턴에 이동력을 내고 일어나는 버튼(#500 2a). 턴 종료 버튼 바로 위에 둔다.
 var stand_button: Button = Button.new()
@@ -940,6 +942,9 @@ func _build_reflex_banner() -> void:
 	_reflex_prompt_label.name = "Prompt"
 	_reflex_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_box.add_child(_reflex_prompt_label)
+	_reflex_lesson_label.name = "Lesson"
+	_reflex_lesson_label.hide()
+	text_box.add_child(_reflex_lesson_label)
 	var hint: Label = Label.new()
 	hint.name = "Hint"
 	hint.text = tr("이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다.")
@@ -1344,6 +1349,7 @@ func add_log(message: String) -> void:
 
 
 func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -> void:
+	_reflex_lesson_label.hide()
 	if kind == "reflex":
 		hide_reaction()
 		_reflex_prompt_label.text = prompt
@@ -1367,6 +1373,15 @@ func hide_reaction() -> void:
 	reaction_dialog.hide()
 	reflex_banner.visible = false
 	menu_button.disabled = false
+
+
+## 처음 뜬 반응이 무엇인지 질문과 같은 창에 한 줄로 알린다. 안내 창을 따로 띄우면 맵 위의 두 유닛을 가린다.
+func explain_reaction(lesson: String) -> void:
+	if reflex_banner.visible:
+		_reflex_lesson_label.text = lesson
+		_reflex_lesson_label.show()
+	else:
+		reaction_dialog.dialog_text += "\n" + lesson
 
 
 func _hide_reaction() -> void:

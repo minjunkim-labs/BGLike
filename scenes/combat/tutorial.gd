@@ -38,6 +38,8 @@ var _ally_turn_ended: bool = false
 ## 유닛 턴마다 고른 한 줄 안내의 이름. 키는 라운드와 유닛이다. 한 턴에 하나만 보이고 그 턴이 끝날 때까지 남는다.
 var _turn_hints: Dictionary[String, String] = {}
 var _reacting: bool = false
+## 주사위가 떠 있어 한 줄 안내를 미뤘다. 사라지면 다시 고른다.
+var _waits_for_dice: bool = false
 ## 미리보기에서 읽은 조건.
 var _path_warned: bool = false
 var _roll_biased: bool = false
@@ -66,6 +68,8 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	overlay.skip_requested.connect(skip)
 	hud.aim_tag.obstacles = _aim_tag_obstacles
 	hud.prop_tag.obstacles = _aim_tag_obstacles
+	# 안내 창은 주사위가 떠 있는 동안 숨으므로(_refresh, _process) 고정 패널만 피한다.
+	dice_view.obstacles = hud.panel_rects
 
 
 ## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
@@ -165,11 +169,12 @@ func skip() -> void:
 	skipped.emit()
 
 
-## 반응을 쓸지 묻는 창이 열렸다.
+## 반응을 쓸지 묻는 창이 열렸다. 처음이면 그 창 안에 설명 한 줄을 더하고, 물음이 끝날 때까지 다른 안내를 걷는다.
 func reaction_opened() -> void:
 	if is_seen(TutorialContent.REACTION):
 		return
 	_mark(TutorialContent.REACTION)
+	_hud.explain_reaction(TutorialContent.HINTS[TutorialContent.REACTION])
 	_reacting = true
 	_refresh()
 
@@ -212,13 +217,10 @@ func _mark(id: String) -> void:
 
 
 func _refresh() -> void:
+	_waits_for_dice = false
 	if _reacting:
 		_step = ""
-		var top: float = TutorialOverlay.PANEL_TOP
-		if _hud.reflex_banner.visible:
-			top = _hud.reflex_banner.position.y + _hud.reflex_banner.get_combined_minimum_size().y + 4.0
-		overlay.show_hint(TutorialContent.HINTS[TutorialContent.REACTION], top, [],
-			[TutorialOverlay.Chip.new(TutorialContent.REACTION_NAME, 2, true, true)])
+		overlay.hide_all()
 		return
 	if _shows_goal():
 		_step = TutorialContent.GOAL
@@ -242,6 +244,11 @@ func _refresh() -> void:
 		_revealed_cell = NO_CELL
 		_light_spots(actor)
 		return
+	if _dice_view.visible:
+		# 단계 안내처럼 한 줄 안내도 굴림 결과가 사라진 뒤에 보인다. 그 전에 뜨면 판정 창과 자리를 다툰다.
+		overlay.hide_all()
+		_waits_for_dice = true
+		return
 	var hint: String = _pick_hint(actor)
 	if hint.is_empty():
 		overlay.hide_all()
@@ -252,6 +259,13 @@ func _refresh() -> void:
 ## 카메라와 버튼이 움직여도 밝은 구멍과 테두리가 따라간다.
 func _process(_delta: float) -> void:
 	if _step.is_empty():
+		if _dice_view.visible:
+			_waits_for_dice = _waits_for_dice or overlay.panel.visible
+			overlay.hide_all()
+			return
+		if _waits_for_dice:
+			_refresh()
+			return
 		var hint: String = _turn_hints.get(_turn_key(_turns.current_unit), "") if _turns.current_unit != null else ""
 		if overlay.panel.visible and not _reacting and not hint.is_empty():
 			overlay.set_spots(_hint_marks(hint, _turns.current_unit))

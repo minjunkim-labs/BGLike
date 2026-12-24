@@ -2204,7 +2204,6 @@ msgstr ""
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
-#: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
 msgid "반응"
 msgstr ""
@@ -3846,12 +3845,12 @@ msgid "모두 (수치는 전사 기준)"
 msgstr ""
 
 #: scenes/main.tscn
-#: scenes/title.gd
-msgid "새 게임"
+msgid "이어하기"
 msgstr ""
 
 #: scenes/main.tscn
-msgid "이어하기"
+#: scenes/title.gd
+msgid "새 게임"
 msgstr ""
 
 #: scenes/main.tscn
@@ -4046,6 +4045,10 @@ msgstr ""
 msgid ""
 "%s\n"
 "이 저장을 지우고 새 게임을 시작하시겠습니까?"
+msgstr ""
+
+#: scenes/title.gd
+msgid "이어하기 (%d막 %d스테이지)"
 msgstr ""
 
 #: scenes/combat/item_data.json

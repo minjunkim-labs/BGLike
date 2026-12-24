@@ -203,11 +203,10 @@ func show_step(heading: String, chips: Array[Chip], message: String) -> void:
 
 
 ## 화면을 어둡게 하지 않는 안내. top은 창의 위 끝이고, marks는 테두리만 두를 곳이다.
-func show_hint(message: String, top: float = PANEL_TOP, marks: Array[Spot] = [], chips: Array[Chip] = []) -> void:
+func show_hint(message: String, top: float = PANEL_TOP, marks: Array[Spot] = []) -> void:
 	title.visible = false
-	chip_row.show_chips(chips)
 	skip_button.visible = false
-	_header.visible = not chips.is_empty()
+	_header.visible = false
 	_set_dimmed(false)
 	set_spots(marks)
 	_show_panel(message, 0.0, top)

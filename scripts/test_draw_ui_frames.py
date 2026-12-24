@@ -162,9 +162,9 @@ class DrawUiFramesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as output:
             run_generator(Path(output))
             width, height, rows = read_pixels(Path(output) / f"{DIGITS}.png")
-            self.assertEqual((width, height), (11 * 6, 8))
+            self.assertEqual((width, height), (12 * 6, 8))
             glyphs = [tuple(tuple(row[x:x + 6]) for row in rows) for x in range(0, width, 6)]
-            self.assertEqual(len(set(glyphs)), 11)
+            self.assertEqual(len(set(glyphs)), 12)
             for y, row in enumerate(rows):
                 for x, pixel in enumerate(row):
                     self.assertIn(pixel, ((255, 255, 255, 255), OUTLINE_RGBA, (0, 0, 0, 0)))

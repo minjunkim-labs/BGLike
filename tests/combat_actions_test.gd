@@ -831,6 +831,9 @@ func _test_status_clock() -> void:
 	_check(overhead == ["stun", "fallen", "burn", "stealth"] and layout.size() == 4
 		and layout[3].get("text") == "+1" and layout[3]["entries"].size() == 1 and layout[3]["entries"][0]["id"] == "stealth",
 		"머리 위 상태 아이콘은 해로운 상태부터 3개, 나머지는 +1 (#963): %s" % str(overhead))
+	var ink: Image = CombatUnit.STATUS_DIGITS.get_texture_image(0, Vector2i(CombatUnit.STATUS_DIGITS_SIZE, 0), 0)
+	_check(Array("0123456789+".split("")).all(func(letter: String) -> bool: return CombatUnit.STATUS_DIGITS.has_char(letter.unicode_at(0)))
+		and ink.get_size() == Vector2i(72, 8), "상태 숫자와 +는 도트 숫자 그림에 모두 있음: %s" % ink.get_size())
 	var hidden_slot: Dictionary = warrior.status_slot_at((layout[3]["rect"] as Rect2).get_center())
 	var stun_slot: Dictionary = warrior.status_slot_at((layout[0]["rect"] as Rect2).get_center())
 	_check(hidden_slot.get("text") == "+1" and (hidden_slot["entries"][0]["tooltip"] as String).begins_with("은신")
