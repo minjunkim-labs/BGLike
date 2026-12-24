@@ -54,7 +54,7 @@
 | `scenes/combat/tutorial_overlay.gd` | `TutorialOverlay` | 튜토리얼 막·밝은 구멍·안내 창·남은 행동 칸·`건너뛰기` |
 | `scenes/combat/turn_order_scroll.gd` | (컨테이너) | 턴 순서 스크롤 영역 입력 필터 |
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명. 스킬이면 짧은 설명을 띄우고 `F`로 고정한다 |
-| `scenes/combat/pinned_card.gd` | `CombatPinnedCard` | 고정한 스킬 설명과 그 위에 겹쳐 뜨는 용어 뜻 |
+| `scenes/combat/pinned_card.gd` | `CombatPinnedCard` | 고정한 스킬 설명과 그 옆에 뜨는 용어 뜻 |
 | `scenes/combat/action_note.gd`, `action_note_view.gd` | `CombatActionNote`, `CombatActionNoteView` | 동작을 고른 동안의 안내(이름·수치·경고·누를 것)와 그 칸 |
 | `scenes/combat/log_style.gd` | `CombatLogStyle` | 전투 기록 한 줄의 색과 굵기, 굴림식 접기 |
 | `scenes/combat/skill_card.gd` | `CombatSkillCard` | 스킬 설명 창(짧은 설명·자세한 설명) |

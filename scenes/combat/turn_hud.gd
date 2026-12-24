@@ -467,6 +467,11 @@ func panel_rects() -> Array[Rect2]:
 	return result
 
 
+## 고정한 스킬 설명. 고정하지 않았으면 숨어 있다.
+func pinned_card() -> Control:
+	return _tooltip.pinned
+
+
 ## 화면의 point가 고정한 스킬 설명 위인지. 그 아래 맵의 호버 표시를 끄는 데 쓴다.
 func is_over_pinned(point: Vector2) -> bool:
 	return _tooltip.pinned.is_visible_in_tree() and _tooltip.pinned.get_global_rect().has_point(point)

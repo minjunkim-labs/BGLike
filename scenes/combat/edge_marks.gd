@@ -66,11 +66,17 @@ func _find_marks(shift: Vector2 = Vector2.ZERO) -> Array[Dictionary]:
 		var reach: Vector2 = way.abs() / (free.size / 2.0)
 		var at: Vector2 = (center + way / maxf(maxf(reach.x, reach.y), 0.001)).round()
 		var side: Vector2 = Vector2(signf(way.x), 0) if reach.x > reach.y else Vector2(0, signf(way.y))
-		# 전투 로그·펼친 유닛 정보처럼 여백보다 큰 패널과 겹치면 화살표까지 맵 쪽으로 비켜 놓는다.
+		# 전투 로그·펼친 유닛 정보·고정한 스킬 설명처럼 여백보다 큰 패널과 겹치면 화살표까지 맵 쪽으로 비켜 놓는다.
 		var room: float = BOX / 2.0 + ARROW_GAP + ARROW
 		for panel: Rect2 in panels:
-			if Rect2(at, Vector2.ZERO).grow(room).intersects(panel):
-				at.y = ceilf(panel.end.y + room) if panel.get_center().y < center.y else floorf(panel.position.y - room)
+			if not Rect2(at, Vector2.ZERO).grow(room).intersects(panel):
+				continue
+			var y: float = ceilf(panel.end.y + room) if panel.get_center().y < center.y else floorf(panel.position.y - room)
+			# 화면 높이를 거의 채운 패널은 위아래에 자리가 없으므로 옆으로 비킨다.
+			if y >= free.position.y and y <= free.end.y:
+				at.y = y
+			else:
+				at.x = ceilf(panel.end.x + room) if panel.get_center().x < center.x else floorf(panel.position.x - room)
 		var merged: bool = false
 		for mark: Dictionary in found:
 			if (mark["at"] as Vector2).distance_to(at) < MERGE:
@@ -110,7 +116,7 @@ func _used_rect(art_id: String) -> Rect2:
 
 ## 지금 보이고 마우스를 막는 HUD의 자리.
 func _hud_panels() -> Array[Rect2]:
-	var panels: Array[Control] = [hud.stand_button]
+	var panels: Array[Control] = [hud.stand_button, hud.pinned_card()]
 	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "EndTurn"]:
 		panels.append(hud.get_node(path) as Control)
 	var rects: Array[Rect2] = hud.dock_rects()

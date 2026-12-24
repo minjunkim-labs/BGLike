@@ -5572,6 +5572,7 @@ func _test_edge_marks() -> void:
 	_check(edge_marks.marks.any(func(mark: Dictionary) -> bool:
 		return mark["art"] == units[2].get_art_id() and mark["at"].y < log_rect.position.y - CombatEdgeMarks.BOX / 2.0),
 		"전투 로그 아래로 나간 적은 로그 위에 알림: %s %s" % [_unit_screen_point(units[2]), str(edge_marks.marks)])
+	await _test_marks_beside_pinned(camera, edge_marks)
 	units[2].hit_points = 0
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
@@ -5580,6 +5581,38 @@ func _test_edge_marks() -> void:
 	_check(actions.is_over() and edge_marks.marks.is_empty(), "전투가 끝나면 표시를 지움")
 	_end_follow_fixture()
 	await process_frame
+
+
+## 고정한 스킬 설명 뒤의 적도 알리고, 표시는 창을 비킨다. 창이 화면 높이를 거의 채우면 옆으로 비킨다.
+func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks) -> void:
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var button: Button = hud.action_button("attack")
+	button.grab_focus()
+	await create_timer(0.7).timeout
+	tooltip.call("_pin")
+	for tall: bool in [false, true]:
+		tooltip.pinned.custom_minimum_size.y = 270.0 if tall else 0.0
+		await process_frame
+		await process_frame
+		var card: Rect2 = tooltip.pinned.get_global_rect()
+		# 첫 자리는 몸이 창 뒤에 가려지는 창 아래쪽, 둘째 자리는 화면 왼쪽 밖이다.
+		for spot: Vector2 in [Vector2(card.get_center().x, card.end.y - 6.0), Vector2(-60.0, card.get_center().y)]:
+			camera.reset()
+			camera.pan(_unit_screen_point(units[2]) - spot)
+			await process_frame
+			edge_marks.units = [units[2]] as Array[CombatUnit]
+			await process_frame
+			await process_frame
+			card = tooltip.pinned.get_global_rect()
+			var rects: Array[Rect2] = edge_marks.mark_rects()
+			_check(tooltip.pinned.is_open() and (not tall or card.size.y >= 270.0) and rects.size() == 1
+				and not rects[0].intersects(card) and root.get_visible_rect().encloses(rects[0])
+				and not hud.dock_rects().any(func(rect: Rect2) -> bool: return rect.intersects(rects[0])),
+				"고정한 창 뒤나 너머의 적을 창 밖에 알림(적 %s): 창 %s, 표시 %s" % [spot, card, rects])
+	tooltip.pinned.custom_minimum_size.y = 0.0
+	tooltip.unpin()
+	button.release_focus()
+	battle.call("_update_turn_ui")
 
 
 ## 팝업은 맵 위에 그려진 화면 끝 초상과 호버 설명 뒤에 숨지 않는다. 화면이 옮겨 가는 중이면 도착한 뒤의 초상 자리도 피한다.
