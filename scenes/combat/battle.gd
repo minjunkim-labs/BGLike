@@ -433,7 +433,7 @@ func _apply_save_plan(plan: CombatSnapshot.SavePlan) -> void:
 	if plan.open_preparation:
 		preparation.first_hint = tutorial.take_preparation_hint()
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-			progress.is_last_in_act(), actions.floor_loot.cells().size())
+			progress.is_last_in_act(), actions.floor_loot.cells().size(), progress.stage_gold())
 		hud.hide_result()
 		_sync_music()
 		# 방금 읽은 저장과 같은 상태다.
@@ -469,7 +469,7 @@ func _confirm_result() -> void:
 			return
 		preparation.first_hint = tutorial.take_preparation_hint()
 		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-			progress.is_last_in_act(), actions.floor_loot.cells().size())
+			progress.is_last_in_act(), actions.floor_loot.cells().size(), progress.stage_gold())
 		hud.hide_result()
 		_sync_music()
 		return
@@ -1341,6 +1341,7 @@ func _update_turn_ui() -> void:
 		_hover_turn_unit = turns.current_unit
 		_drop_unit_hover()
 	hud.refresh(turns, can_act)
+	hud.show_gold(loot.gold)
 	movement_cells.assign(preview.movement_cells)
 	attack_reach_cells.assign(preview.attack_reach_cells)
 	action_range_cells.assign(preview.action_range_cells)

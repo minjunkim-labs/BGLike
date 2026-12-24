@@ -27,11 +27,18 @@ static var _stat_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary
 const SIGNED_STATS: Array[String] = ["attack_bonus", "damage_bonus", "defense_bonus",
 	"max_hit_points", "max_movement"] + CombatUnit.ABILITY_MODIFIER_KEYS
 
+## 재화의 상한. 한 런에서 닿을 수 없는 값이다. 저장도 이 값까지만 받아들이므로 재화를 더할 때 넘기지 않는다.
+const CURRENCY_LIMIT: int = 999999
+
 static var _default_catalog: CombatLoot
 
 var _data: Dictionary = {}
 var _items_by_id: Dictionary[String, Dictionary] = {}
 var bag: Array[Dictionary] = []
+## 런 안에서만 있는 재화. 새 게임은 새 CombatLoot라 0이고, 저장에 들어가며 런이 끝나면 사라진다 (#1165).
+var gold: int = 0
+## 재련소에서만 얻고 쓴다. 재련소(#1168)가 생기기 전에는 늘 0이다.
+var refining_stones: int = 0
 
 
 func _init(source_data: Variant = null) -> void:
@@ -429,6 +436,11 @@ func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: 
 		if chance >= 1.0 or dice.chance() < chance:
 			rewards.append(roll_item(dice, act_number, party))
 	return rewards
+
+
+## 상한을 넘기지 않고 골드를 더한다. 넘긴 채 저장하면 이어하기가 그 저장을 읽지 못한다.
+func earn_gold(amount: int) -> void:
+	gold = mini(gold + amount, CURRENCY_LIMIT)
 
 
 ## 드랍 아이템 하나를 두 단계로 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.

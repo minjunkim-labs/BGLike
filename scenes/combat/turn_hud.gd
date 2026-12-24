@@ -325,6 +325,9 @@ var reflex_skip_button: Button = Button.new()
 var stand_button: Button = Button.new()
 ## 상단 좌측 3막 런 트랙 배지와 [T] 적 공격 범위 토글 버튼(#910).
 var top_left_badge: PanelContainer = PanelContainer.new()
+## 왼쪽 위 칸 바로 아래의 가진 골드(#1165). 0이면 숨긴다. 첫 전투에 쓸 일 없는 숫자를 보이지 않는다.
+var gold_badge: PanelContainer = PanelContainer.new()
+var gold_amount: GoldAmount = GoldAmount.new()
 var run_track: CombatRunTrack = CombatRunTrack.new()
 ## 런 트랙 옆의 `준비`·`N라운드`·`승리`·`패배`.
 var round_state_label: Label = Label.new()
@@ -459,7 +462,7 @@ func feedback_obstacles() -> Array[Rect2]:
 ## 지금 보이는 고정 패널과 고정한 스킬 설명의 자리. 잠깐 뜨는 호버 설명은 넣지 않는다.
 func panel_rects() -> Array[Rect2]:
 	var result: Array[Rect2] = []
-	for panel: Control in [top_left_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner, _tooltip.pinned]:
+	for panel: Control in [top_left_badge, gold_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner, _tooltip.pinned]:
 		if panel.is_visible_in_tree():
 			result.append(panel.get_global_rect())
 	if preview_label.is_visible_in_tree() and not preview_label.text.is_empty():
@@ -484,7 +487,7 @@ func is_over_panel(point: Vector2) -> bool:
 	var order: CombatTurnOrderScroll = $OrderScroll
 	if order.is_visible_in_tree() and order.covers(order.get_global_transform().affine_inverse() * point):
 		return true
-	for panel: Control in [top_left_badge, $UnitDetails/UnitPanel, $CombatLog, $EndTurn, stand_button, reflex_banner]:
+	for panel: Control in [top_left_badge, gold_badge, $UnitDetails/UnitPanel, $CombatLog, $EndTurn, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
 			return true
 	return false
@@ -536,8 +539,8 @@ func _ready() -> void:
 		# 다른 능력치나 상태를 덮지 않게 유닛 정보 칸의 마지막 줄 아래에 둔다.
 		if status_row.is_ancestor_of(target) or ability_grid.is_ancestor_of(target):
 			return Vector2(target.get_global_rect().position.x, status_row.get_global_rect().end.y + TOOLTIP_GAP)
-		if target == unit_label:
-			var rect: Rect2 = target.get_global_rect()
+		if target == unit_label or target == gold_amount:
+			var rect: Rect2 = (gold_badge if target == gold_amount else target).get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
@@ -637,9 +640,25 @@ func _build_top_left_badge() -> void:
 	box.add_child(tools)
 	tools.sort_children.connect(_place_result_menu)
 	add_child(top_left_badge)
+	gold_badge.name = "GoldBadge"
+	gold_badge.theme_type_variation = &"HudPanel"
+	gold_badge.add_child(gold_amount)
+	gold_badge.hide()
+	add_child(gold_badge)
+	_tooltip.attach(gold_amount)
 	add_child(act_card)
 	set_threat_active(false)
 	_refresh_run_track()
+
+
+## 가진 골드. 화면을 갱신할 때마다 불리므로 같은 값이면 다시 그리지 않는다.
+func show_gold(amount: int) -> void:
+	if gold_amount.number.text == str(amount):
+		return
+	gold_badge.visible = amount > 0
+	gold_amount.show_amount(amount)
+	gold_badge.reset_size()
+	gold_badge.position = top_left_badge.position + Vector2(0.0, top_left_badge.size.y + 2.0)
 
 
 func _place_result_menu() -> void:

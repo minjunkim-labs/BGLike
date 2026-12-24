@@ -45,6 +45,8 @@ static func capture_combat(progress: CombatActProgress, waiting_for_start: bool,
 	state["waiting_for_start"] = waiting_for_start
 	state.merge(actions.save_state())
 	state["bag"] = loot.bag
+	state["gold"] = loot.gold
+	state["refining_stones"] = loot.refining_stones
 	state["units"] = units.map(func(unit: CombatUnit) -> Dictionary: return unit.save_state(units))
 	state["turns"] = turns.save_state(units)
 	state["last_ally"] = units.find(last_ally)
@@ -67,7 +69,8 @@ static func is_valid_combat(state: Variant, stage_count: int, stage_meta_lookup:
 	if not (state is Dictionary and state.get("waiting_for_start", false) is bool
 			and CombatActProgress.is_valid_state(state, stage_count, loot)
 			and state.get("units") is Array and state.get("last_ally") is int
-			and _valid_items(state.get("bag"), loot) and state.bag.size() <= loot.bag_limit()):
+			and _valid_items(state.get("bag"), loot) and state.bag.size() <= loot.bag_limit()
+			and _valid_currency(state.get("gold")) and _valid_currency(state.get("refining_stones"))):
 		return false
 	if state.get("waiting_for_start", false) and state.rewarded:
 		return false
@@ -199,6 +202,8 @@ static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: C
 	# 유닛 load_state 전에 맞춘다. 레벨 setter가 보정한 HP를 저장한 HP로 덮는다.
 	sync_party_level.call()
 	loot.bag.assign(state.bag)
+	loot.gold = state.gold
+	loot.refining_stones = state.refining_stones
 	for saved: Dictionary in state.units.slice(units.size()):
 		units.append(spawn_enemy.call(saved) as CombatUnit)
 	for index: int in range(units.size()):
@@ -216,3 +221,8 @@ static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: C
 
 static func _valid_items(items: Variant, loot: CombatLoot) -> bool:
 	return items is Array and (items as Array).all(loot.is_valid_item)
+
+
+## 재화는 음수가 될 수 없다. 거점 시설에서 벌고 쓰므로 지금 스테이지로 상한을 계산하지 않는다 (#1165).
+static func _valid_currency(amount: Variant) -> bool:
+	return amount is int and amount >= 0 and amount <= CombatLoot.CURRENCY_LIMIT

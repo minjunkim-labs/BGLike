@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw the 8 combat stat icons as 48x48 RGBA PNGs (#824, #1010).
+"""Draw the 9 combat stat icons as 48x48 RGBA PNGs (#824, #1010).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_stat_icons.py <output-directory>
-Writes <output-directory>/{hp,ac,attack,range,movement,damage,time,area}.png.
+Writes <output-directory>/{hp,ac,attack,range,movement,damage,time,area,gold}.png.
 
 Drawn with the shared icon kit icon_style.py (Pillow, no generative model, no input image): 1px #090B0E outline plus
 dark inner part lines, upper-left light, 3-4 shades per material from the 32-colour unit palette. The icons show at
@@ -14,7 +14,8 @@ sky face and movement a sky boot, both in the existing UI blue AC_SKY (#2280C4, 
 are allowed per icon only (UI_COLORS below: hp the green, ac and movement the sky); everything else (outline, steel,
 gold, leather) and the attack and range icons stay in the 32-colour unit palette. Attack is a bold diagonal steel sword
 with a gold hilt and range a gold target with an arrow in it. The skill card adds damage (a red impact star with a
-bright core), time (a gold hourglass) and area (a gold floor tile over a teal one). Team colours 28/29 are not used.
+bright core), time (a gold hourglass) and area (a gold floor tile over a teal one). Gold (#1165) is one old Korean
+coin with a square hole, so it stays apart from the ringed range target at 12 logical px. Team colours 28/29 are not used.
 
 The module level stays standard library only: draw_status_icons.py imports AC_SKY, HEAL_GREEN, OUTLINE and encode_png
 from here, so Pillow is imported only when this script draws.
@@ -224,6 +225,21 @@ def area(k):
     return k.finish()
 
 
+def gold(k):
+    """One gold coin with a square hole (an old Korean yeopjeon): lit rim, sunken face and a dark hole 16px wide."""
+    k.oval(0, 3, 4, 44, 45)
+    k.oval(7, 4, 5, 43, 44)
+    k.oval(8, 4, 5, 41, 42)
+    k.oval(7, 9, 10, 37, 38)
+    k.oval(8, 11, 12, 39, 40)
+    k.arc(30, (6, 7, 40, 41), 170, 280, 3)
+    k.d.rectangle((15, 16, 32, 33), k.colors[7])
+    k.d.rectangle((16, 17, 31, 32), k.colors[0])
+    k.line(30, 17, 33, 32, 33)
+    k.line(30, 32, 18, 32, 33)
+    return k.finish()
+
+
 def png_chunk(kind, data):
     body = kind + data
     return struct.pack(">I", len(data)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
@@ -257,6 +273,7 @@ ICONS = {
     "damage": damage,
     "time": time,
     "area": area,
+    "gold": gold,
 }
 
 

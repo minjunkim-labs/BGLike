@@ -13,6 +13,7 @@
 | `scenes/settings.gd` | `SettingsScreen` | 음량·창 모드·화면 맞춤 설정 UI |
 | `scenes/help.gd` | `HelpScreen` | 주제별 6탭 도움말 화면의 틀과 입력 |
 | `scenes/help_pages.gd`, `help_picture.gd`, `help_skills.gd` | `HelpPages`, `HelpPicture`, `HelpSkills` | 도움말의 규칙 탭, 작은 전투 장면 그림, 스킬 탭 |
+| `scenes/ui/gold_amount.gd` | `GoldAmount` | 골드 아이콘과 수. 전투·정비가 함께 씀 |
 | `scenes/ui/ui_type.gd` | `UiType` | 글의 종류마다 정한 라벨과 키·마우스 그림. 글자 모양은 공용 테마에 있다 |
 | `scenes/audio/game_music.gd` | `GameMusic` | 화면별 배경음 재생·전환 유지 |
 | `scenes/audio/sound_variants.gd` | `SoundVariants` | 효과음 갈래 묶음·피치 흔들기 |
@@ -38,7 +39,7 @@
 | `scenes/combat/resolution.gd` | `CombatResolution` | 피해·회복·착지·전투 불능·내성굴림 해결 커널 |
 | `scenes/combat/status_clock.gd` | `CombatStatusClock` | 상태 이상·잔류 효과·시계 슬롯 생명주기·상태 투영 |
 | `scenes/combat/floor_loot.gd` | `CombatFloorLoot` | 상자 드랍 바닥 아이템·줍기 |
-| `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방 |
+| `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방, 골드·재련석 |
 | `scenes/combat/preparation.gd` | `CombatPreparation` | 승리 뒤 보상·정비 화면 UI. 테스트 진입은 첫 전투 전에도 엶 |
 | `scenes/combat/preparation_state.gd` | `CombatPreparationState` | 보상·정비 도메인 상태·아이템 이동/폐기 |
 | `scenes/combat/selection.gd` | `CombatSelection` | 2클릭 선택·취소·확정·미리보기 스냅샷 |
@@ -65,7 +66,7 @@
 | `scenes/combat/unit.gd` | `CombatUnit` | 유닛 종류·능력치·자원·상태·도트 애니메이션 |
 | `scenes/combat/unit_definitions.gd` | `CombatUnitDefinitions` | 아군 직업·몬스터 고정 수치·동작 |
 | `scenes/combat/enemy_ai.gd` | `CombatEnemyAi` | 적 행동 우선순위·전술 선택 |
-| `scenes/combat/act_progress.gd` | `CombatActProgress` | 3막 스테이지 진행·회복·졸업 |
+| `scenes/combat/act_progress.gd` | `CombatActProgress` | 3막 스테이지 진행·회복·졸업, 스테이지 골드 |
 | `scenes/combat/stage.gd` | `CombatStage` | 스테이지 지형·장식·시작 배치 리소스 |
 | `scenes/combat/snapshot.gd` | `CombatSnapshot` | 전투·정비 자동 저장 직렬화·복원 검증 |
 

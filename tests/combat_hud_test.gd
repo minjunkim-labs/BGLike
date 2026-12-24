@@ -1638,6 +1638,20 @@ func _test_warrior() -> void:
 	_check(hud.round_state_label.text == "1라운드" and (hud.run_track.get_node("ActName") as Label).text == "1막"
 		and _track_states(hud.run_track) == [CELL.NOW, CELL.AHEAD, CELL.AHEAD],
 		"왼쪽 위는 막 이름, 스테이지 칸 셋, 라운드: %s" % [_track_states(hud.run_track)])
+	_check(not hud.gold_badge.visible, "골드가 0이면 전투에 숫자를 보이지 않음(#1165)")
+	hud.show_gold(180)
+	var gold_rect: Rect2 = hud.gold_badge.get_global_rect()
+	_check(hud.gold_badge.visible and hud.gold_amount.number.text == "180" and gold_rect in hud.panel_rects()
+		and hud.is_over_panel(gold_rect.get_center())
+		and gold_rect.position.y >= hud.top_left_badge.get_global_rect().end.y
+		and gold_rect.position.y <= hud.top_left_badge.get_global_rect().end.y + 4.0,
+		"가진 골드는 왼쪽 위 칸 바로 아래에 겹치지 않고 보임: %s" % gold_rect)
+	var tip: HoverTooltip = hud.get("_tooltip")
+	var tip_at: Vector2 = tip.place.call(hud.gold_amount, Vector2(100, 30))
+	_check(tip_at.x == gold_rect.position.x and tip_at.y >= gold_rect.end.y and tip_at.y <= gold_rect.end.y + 8.0,
+		"골드 설명은 골드 바로 아래에 뜸: %s" % tip_at)
+	hud.show_gold(0)
+	_check(not hud.gold_badge.visible and gold_rect not in hud.panel_rects(), "골드를 다 쓰면 다시 숨김")
 	hud.show_outcome(true)
 	_check(hud.round_state_label.text == "승리" and _track_states(hud.run_track) == [CELL.CLEARED, CELL.NOW, CELL.AHEAD],
 		"이기면 이번 칸이 체크로 바뀜: %s" % [_track_states(hud.run_track)])
@@ -5136,6 +5150,8 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 	camera.make_current()
 	camera.set_process(false)
 	stage_hud.set_stats_expanded(stats_expanded)
+	# 왼쪽 위 칸 아래의 골드도 행동 유닛과 가장자리 표시를 가리지 않아야 한다(#1165).
+	(stage_battle.get("loot") as CombatLoot).gold = 180
 	var total: int = 0
 	for acting: CombatUnit in stage_units:
 		ScriptedDice.arrange_turns(stage_turns, stage_units, [acting])
@@ -5145,7 +5161,7 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 		await process_frame
 		await process_frame
 		var panels: Array[Rect2] = stage_hud.dock_rects()
-		for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "EndTurn"]:
+		for path: String in ["TopLeftBadge", "GoldBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "EndTurn"]:
 			var panel: Control = stage_hud.get_node(path) as Control
 			if panel.is_visible_in_tree():
 				panels.append(panel.get_global_rect())
