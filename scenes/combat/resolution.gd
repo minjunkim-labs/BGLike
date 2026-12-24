@@ -258,9 +258,9 @@ static func check_text(unit: CombatUnit, ability: CombatUnit.Ability, result: Co
 	return CombatActionRules.roll_mode_text(result.mode, factors) + " · " + text
 
 
-## 피해 로그 한 줄. 받은 피해를 먼저 적고 굴림식은 괄호에 넣는다.
+## 피해 로그 한 줄. 방어막이 막은 몫도 든 피해를 먼저 적고 굴림식은 괄호에 넣는다.
 static func damage_text(target: CombatUnit, amount: int, formula: String) -> String:
-	return TranslationServer.tr("%s: 받은 피해 %d (%s) · 남은 HP %d") % [target.get_display_name(), amount, formula, target.hit_points]
+	return TranslationServer.tr("%s에게 피해 %d (%s) · 남은 HP %d") % [target.get_display_name(), amount, formula, target.hit_points]
 
 
 ## 내성굴림 로그 한 줄. title은 무엇에 대한 굴림인지다. 예: `독안개 건강 내성굴림`.

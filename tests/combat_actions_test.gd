@@ -2962,7 +2962,7 @@ func _test_spiderling_stats_and_damage() -> void:
 		_check(await f.actions.attack(spiderling, f.units[0]), "새끼 거미 기본 공격 실행")
 		_check(f.actions.last_damage == 4 and f.units[0].hit_points == 7
 			and f.actions.last_damage_rolls == [3], "새끼 거미는 AC와 같은 값·최댓값 명중 모두 힘 d4를 새로 굴려 피해 3+1")
-		_check(logs[-1] == "%s: 받은 피해 4 (힘 d4 3 + 1) · 남은 HP 7" % f.units[0].get_display_name(),
+		_check(logs[-1] == "%s에게 피해 4 (힘 d4 3 + 1) · 남은 HP 7" % f.units[0].get_display_name(),
 			"새끼 거미 피해 로그는 힘 d4 굴림과 피해 보정: " + logs[-1])
 
 
@@ -3841,7 +3841,7 @@ func _test_archer_balance() -> void:
 			_check(f.actions.last_damage_rolls == [damage_roll] and f.actions.last_damage == total
 				and target.hit_points == maxi(0, (14 if actor.is_ally else 9) - total),
 				"궁수 피해는 레벨과 장비 가감을 반영한 굴림값에 피해 보정을 한 번만 더함(아군 0, 풋내기 +1)")
-			_check("받은 피해 %d (%s %d + %d) · 남은 HP %d" % [total,
+			_check("에게 피해 %d (%s %d + %d) · 남은 HP %d" % [total,
 				CombatResolution.rolled_die_text(actor, actor.get_attack_ability()), damage_roll, bonus, target.hit_points] in "\n".join(logs),
 				"궁수 피해 로그도 고정값과 실제 HP를 표시")
 
@@ -3879,6 +3879,12 @@ func _test_self_actions() -> void:
 	warrior.potions.assign(["oil_bottle"])
 	_check(not f.actions.can_use(warrior, "potion") and f.actions.unavailable_reason(warrior, "potion") == tr("보유 물약 없음")
 		and not f.actions.use_self(warrior, "potion") and warrior.potions == ["oil_bottle"], "기름병만 있으면 회복 물약을 쓸 수 없다")
+	# 적의 동작이 끝나도 아군은 쓸 수 없으니, 바쁜 동안에도 턴이 먼저다.
+	f.actions.busy = true
+	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝나면 쓸 수 있음")
+		and f.actions.unavailable_reason(f.units[1], "attack") == tr("이 캐릭터의 턴에만 쓸 수 있음"),
+		"내 동작 중에만 곧 쓸 수 있다고 알린다")
+	f.actions.busy = false
 	warrior.potions.assign(["oil_bottle", "healing_potion", "healing_potion"])
 	f.actions.dice = _dice_for([4, 4], [4, 4])
 	_check(f.actions.use_self(warrior, "potion") and warrior.hit_points == 11

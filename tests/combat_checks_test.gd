@@ -522,9 +522,9 @@ func _test_battle_rolls() -> void:
 	actions.replay_answers.clear()
 	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · DC 10",
 			"아군 전사 민첩 내성굴림: 실패 · 민첩 d8 8 + 0 = 8 (필요 DC 10)",
-			"아군 전사: 받은 피해 4 (힘 d12 2 + 2) · 남은 HP %d" % warrior.hit_points,
+			"아군 전사에게 피해 4 (힘 d12 2 + 2) · 남은 HP %d" % warrior.hit_points,
 			"아군 궁수 민첩 내성굴림: 성공 · 민첩 d12 7 + 3 = 10 (필요 DC 10)",
-			"아군 궁수: 받은 피해 2 (내성 성공으로 절반 · 힘 d12 3 + 2) · 남은 HP %d" % archer.hit_points]:
+			"아군 궁수에게 피해 2 (내성 성공으로 절반 · 힘 d12 3 + 2) · 남은 HP %d" % archer.hit_points]:
 		_check(expected in logs, "회전회오리 로그에 대상마다 내성 굴림과 DC: %s %s" % [expected, logs])
 	_check(not logs.any(func(message: String) -> bool: return "공통 공격" in message),
 		"개정 전 공통 공격 로그가 남지 않음")
@@ -558,7 +558,7 @@ func _test_damage_rolls() -> void:
 		and robot.hit_points == before - 20 - warrior.get_damage_bonus(),
 		"유리 명중굴림 뒤 피해는 힘 d20을 한 번 새로 굴리고 절대성공면은 최댓값")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "고철로봇-1000: 받은 피해 20 (힘 d20 20 + 0) · 남은 HP %d" % robot.hit_points),
+			return message == "고철로봇-1000에게 피해 20 (힘 d20 20 + 0) · 남은 HP %d" % robot.hit_points),
 		"피해 로그에 능력치 주사위·굴림·피해 보정 " + str(logs))
 	robot.is_stunned = false
 	turns.select_unit(archer)
@@ -577,7 +577,7 @@ func _test_damage_rolls() -> void:
 		and actions.last_damage_rolls == [6] and robot.hit_points == before - 6 - archer.get_damage_bonus(),
 		"스킬이 지정한 피해 능력치(힘 d6)로 피해를 굴림")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "고철로봇-1000: 받은 피해 6 (힘 d6 6 + 0) · 남은 HP %d" % robot.hit_points),
+			return message == "고철로봇-1000에게 피해 6 (힘 d6 6 + 0) · 남은 HP %d" % robot.hit_points),
 		"지정한 피해 능력치가 로그에 보임 " + str(logs))
 	CombatActionRules.DAMAGE_ABILITIES.erase("attack")
 	actions.logged.disconnect(observe)

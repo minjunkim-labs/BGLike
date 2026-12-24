@@ -300,7 +300,7 @@ func _test_modified_roll_logs() -> void:
 	await f.actions.sweep(warrior, Vector2i(5, 4))
 	_check(f.logs.any(func(line: String) -> bool: return "힘 d20 15 + 3 = 18 (필요 AC" in line),
 		"명중은 눈에 레벨과 장비를 합쳐 한 번 더함")
-	_check(f.logs.any(func(line: String) -> bool: return "받은 피해 6 (휩쓸기 · 힘 d20+2 +1 → 7 ÷ 2 → 4 + 2)" in line)
+	_check(f.logs.any(func(line: String) -> bool: return "에게 피해 6 (휩쓸기 · 힘 d20+2 +1 → 7 ÷ 2 → 4 + 2)" in line)
 		and f.units[2].hit_points == 6, "휩쓸기는 보정한 굴림값을 절반으로 올린 뒤 피해 가산을 더함")
 	warrior.action_left = 1
 	f.actions.use_self(warrior, "holy_veil")
@@ -341,7 +341,7 @@ func _test_sweep() -> void:
 	_check(archer.hit_points == archer.get_max_hit_points(), "반달 안의 아군은 맞지 않음")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.movement_left == 3, "행동만 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "휩쓸기: 대상 2명" in line)
-		and f.logs.any(func(line: String) -> bool: return "받은 피해 4 (휩쓸기 · 힘 d20 7 ÷ 2 → 4 + 0)" in line), "대상 수와 피해식을 로그에 기록")
+		and f.logs.any(func(line: String) -> bool: return "에게 피해 4 (휩쓸기 · 힘 d20 7 ÷ 2 → 4 + 0)" in line), "대상 수와 피해식을 로그에 기록")
 	_check(not f.actions.can_use(warrior, "sweep") and f.actions.unavailable_reason(warrior, "sweep") == "행동을 이미 씀",
 		"행동을 쓰면 비활성")
 	var bonus: Fixture = _fixture()
