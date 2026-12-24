@@ -30,6 +30,15 @@ const SIGNED_STATS: Array[String] = ["attack_bonus", "damage_bonus", "defense_bo
 ## 재화의 상한. 한 런에서 닿을 수 없는 값이다. 저장도 이 값까지만 받아들이므로 재화를 더할 때 넘기지 않는다.
 const CURRENCY_LIMIT: int = 999999
 
+## 재련소가 올리는 수치(#1168). 종류마다 두 가지이고, 아이템에 있는 것만 올린다.
+const ENHANCEABLE_STATS: Dictionary[String, Array] = {
+	"weapon": ["attack_bonus", "damage_bonus"], "armor": ["defense_bonus", "max_hit_points"]}
+## 강화 점수의 상한. 보통은 +3이고 절대성공이 한 수치만 +4로 올린다(골드와 거점 5-1·5-3).
+const ENHANCE_LIMIT: int = 3
+const ENHANCE_BONUS_LIMIT: int = 4
+## 최대 HP는 강화 1점에 2씩 오른다.
+const HIT_POINTS_PER_ENHANCE: int = 2
+
 static var _default_catalog: CombatLoot
 
 var _data: Dictionary = {}
@@ -227,6 +236,51 @@ func consume_revival_armor(unit: CombatUnit) -> int:
 	armor["stats"] = next_stats
 	unit.armor = armor
 	return restored
+
+
+## 이 아이템에서 재련소가 올릴 수 있는 수치. 물약과 네 수치가 없는 장비는 비어 있다.
+func enhanceable_stats(item: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	var entry: Dictionary = _catalog_entry(item)
+	for stat: String in ENHANCEABLE_STATS.get(entry.get("kind", ""), []):
+		if (entry["stats"] as Dictionary).has(stat):
+			found.append(stat)
+	return found
+
+
+## 강화 점수. 강화하지 않은 수치는 0이다.
+static func enhancement(item: Dictionary, stat: String) -> int:
+	return int((item.get("enhance", {}) as Dictionary).get(stat, 0))
+
+
+## 강화 점수가 수치에 더하는 값.
+static func enhance_value(stat: String, points: int) -> int:
+	return points * HIT_POINTS_PER_ENHANCE if stat == "max_hit_points" else points
+
+
+## 기본 수치에 강화를 더한 실제 수치. 화면과 전투가 모두 이 값을 쓴다.
+static func stat_of(item: Dictionary, stat: String) -> int:
+	return int((item.get("stats", {}) as Dictionary).get(stat, 0)) + enhance_value(stat, enhancement(item, stat))
+
+
+static func total_stats(item: Dictionary) -> Dictionary:
+	var totals: Dictionary = (item.get("stats", {}) as Dictionary).duplicate()
+	for stat: String in item.get("enhance", {}):
+		totals[stat] = stat_of(item, stat)
+	return totals
+
+
+## points의 강화를 가진 사본. 0점은 적지 않고, 모두 0이면 강화 칸 자체를 뺀다.
+static func with_enhancement(item: Dictionary, points: Dictionary) -> Dictionary:
+	var changed: Dictionary = item.duplicate(true)
+	changed.erase("enhance")
+	var kept: Dictionary = {}
+	for stat: String in points:
+		if int(points[stat]) > 0:
+			kept[stat] = int(points[stat])
+	if not kept.is_empty():
+		changed["enhance"] = kept
+	return changed
 
 
 func effect_description_of(item: Dictionary) -> String:
@@ -624,17 +678,17 @@ func is_valid_potions(value: Variant) -> bool:
 		and value.all(func(id: Variant) -> bool: return id is String and not potion_definition(id).is_empty()))
 
 
-## 저장 파일의 아이템이 `{id, stats, act}` 형태이고 카탈로그에 있으며 수치만 정수로 굴린 값인지.
+## 저장 파일의 아이템이 `{id, stats, act}`(강화했으면 `enhance`까지) 형태이고 카탈로그에 있으며 수치만 정수로 굴린 값인지.
 func is_valid_item(item: Variant) -> bool:
 	if not item is Dictionary:
 		return false
 	var dict: Dictionary = item
-	if dict.size() != 3 or not dict.has("id") or not dict.has("stats"):
+	if dict.size() != 3 + int(dict.has("enhance")) or not dict.has("id") or not dict.has("stats"):
 		return false
 	if not (dict.get("act") is int and dict["act"] >= 1 and dict["act"] <= 3):
 		return false
 	var entry: Dictionary = _catalog_entry(dict)
-	if entry.is_empty():
+	if entry.is_empty() or dict.has("enhance") and not _is_valid_enhancement(dict):
 		return false
 	var stats: Variant = dict["stats"]
 	var expected_stats: Dictionary = entry["stats"]
@@ -668,6 +722,19 @@ func is_valid_item(item: Variant) -> bool:
 			if allowed:
 				break
 		if not allowed:
+			return false
+	return true
+
+
+## 강화 칸은 비어 있지 않고, 올릴 수 있는 수치에 1점부터 절대성공의 상한까지만 있다.
+func _is_valid_enhancement(item: Dictionary) -> bool:
+	var points: Variant = item["enhance"]
+	if not points is Dictionary or (points as Dictionary).is_empty():
+		return false
+	var allowed: Array[String] = enhanceable_stats(item)
+	for stat: Variant in points:
+		if not (stat is String and stat in allowed and points[stat] is int
+				and points[stat] >= 1 and points[stat] <= ENHANCE_BONUS_LIMIT):
 			return false
 	return true
 
@@ -736,7 +803,9 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 	if stats is Dictionary:
 		for stat: String in stats:
 			if STAT_NAMES.has(stat):
-				text += " · %s %+d" % [stat_label(stat, owner), int(stats[stat])]
+				text += " · %s %+d" % [stat_label(stat, owner), stat_of(item, stat)]
+				if enhancement(item, stat) > 0:
+					text += TranslationServer.tr("(강화 +%d)") % enhance_value(stat, enhancement(item, stat))
 			elif stat == "heal_die":
 				text += " · %s d%d" % [stat_label(stat, owner), int(stats[stat])]
 	var effect_text: String = effect_description_of(item)

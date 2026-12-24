@@ -537,7 +537,7 @@ func get_damage_bonus() -> int:
 
 
 func _equipment_stat(stat: String) -> int:
-	return int(weapon.get("stats", {}).get(stat, 0)) + int(armor.get("stats", {}).get(stat, 0))
+	return CombatLoot.stat_of(weapon, stat) + CombatLoot.stat_of(armor, stat)
 
 
 func get_attack_range() -> int:
