@@ -322,8 +322,8 @@ func _test_comparison() -> void:
 
 
 ## 화면을 열고 두 프레임 기다린다.
-func _open(forge: ForgeRules) -> ForgeScreen:
-	root.size = Vector2i(1280, 720)
+func _open(forge: ForgeRules, window: Vector2i = Vector2i(1280, 720)) -> ForgeScreen:
+	root.size = window
 	var screen: ForgeScreen = ForgeScreen.new()
 	screen.open(forge)
 	root.add_child(screen)
@@ -466,17 +466,18 @@ func _test_screen_resume() -> void:
 func _test_screen_layout() -> void:
 	for locale: String in ["ko", "en"]:
 		TranslationServer.set_locale(locale)
-		var forge: ForgeRules = _forge([17, 6], [20, 6])
-		forge.party[0].weapon = _sword(forge, {"attack_bonus": 3, "damage_bonus": 4})
-		for slot: int in range(forge.loot.bag_limit()):
-			forge.loot.bag.append(_sword(forge, {"attack_bonus": 1}))
-		var screen: ForgeScreen = await _open(forge)
-		_check_inside(screen, locale + " 고르기")
-		_button(screen, "Refine").pressed.emit()
-		await _wait_roll(screen)
-		await process_frame
-		_check_inside(screen, locale + " 결과")
-		_close(screen, forge)
+		for window: Vector2i in [Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(1920, 1080)]:
+			var forge: ForgeRules = _forge([17, 6], [20, 6])
+			forge.party[0].weapon = _sword(forge, {"attack_bonus": 3, "damage_bonus": 4})
+			for slot: int in range(forge.loot.bag_limit()):
+				forge.loot.bag.append(_sword(forge, {"attack_bonus": 1}))
+			var screen: ForgeScreen = await _open(forge, window)
+			_check_inside(screen, "%s %s 고르기" % [locale, window])
+			_button(screen, "Refine").pressed.emit()
+			await _wait_roll(screen)
+			await process_frame
+			_check_inside(screen, "%s %s 결과" % [locale, window])
+			_close(screen, forge)
 	TranslationServer.set_locale("ko")
 
 
