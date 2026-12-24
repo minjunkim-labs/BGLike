@@ -1538,6 +1538,10 @@ func _test_ability_panel_tooltips() -> void:
 	await process_frame
 
 
+func _track_states(track: CombatRunTrack) -> Array:
+	return track.cells().map(func(cell: CombatRunTrack.StageCell) -> int: return cell.state)
+
+
 func _test_warrior() -> void:
 	var buttons: Dictionary = hud.get("_actions")
 	var badges: Dictionary = hud.get("_badges")
@@ -1565,10 +1569,17 @@ func _test_warrior() -> void:
 	_check(not hud.is_stats_expanded() and hud.stats_toggle_button.text == "능력치 ▾"
 		and hud.unit_portrait.texture != null and "3/3" in hud.vitals_label.get_parsed_text(),
 		"#910: 유닛 카드는 기본 접힘(초상·이름·HP·AC·이동·능력치 ▾)")
-	_check(hud.run_track_label.text == "1막 ●-○-◇ · 1라운드"
-		and CombatTurnHud.format_run_track(2, 2) == "2막 ●-●-◇"
-		and CombatTurnHud.format_run_track(3, 3) == "3막 ●-●-◆",
-		"#910: 3막 미니 런 트랙(1·2 원, 3 보스 마름모)")
+	const CELL := CombatRunTrack.StageCell.State
+	_check(hud.round_state_label.text == "1라운드" and (hud.run_track.get_node("ActName") as Label).text == "1막"
+		and _track_states(hud.run_track) == [CELL.NOW, CELL.AHEAD, CELL.AHEAD],
+		"왼쪽 위는 막 이름, 스테이지 칸 셋, 라운드: %s" % [_track_states(hud.run_track)])
+	hud.show_outcome(true)
+	_check(hud.round_state_label.text == "승리" and _track_states(hud.run_track) == [CELL.CLEARED, CELL.NOW, CELL.AHEAD],
+		"이기면 이번 칸이 체크로 바뀜: %s" % [_track_states(hud.run_track)])
+	hud.show_outcome(false)
+	_check(hud.round_state_label.text == "패배" and _track_states(hud.run_track) == [CELL.NOW, CELL.AHEAD, CELL.AHEAD],
+		"지면 이번 칸이 그대로임: %s" % [_track_states(hud.run_track)])
+	hud.call("_refresh_run_track")
 	hud.stats_toggle_button.pressed.emit()
 	_check(hud.is_stats_expanded() and hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▴",
 		"#910: 능력치 ▾ 클릭 시 6종 능력치·공격·사거리·상태 블록 펼침")

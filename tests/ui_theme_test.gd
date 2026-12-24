@@ -563,8 +563,8 @@ func _check_prep_focus(preparation: CombatPreparation) -> void:
 		"정비 일반 버튼은 테마 포커스")
 	_check(preparation.continue_button.theme_type_variation == &"AccentButton",
 		"정비 진행 버튼은 AccentButton")
-	_check(preparation.run_track_label != null and preparation.run_track_label.text == "1막 ●-○-◇",
-		"정비 헤더에 3단계 진행 트랙: %s" % (preparation.run_track_label.text if preparation.run_track_label else ""))
+	_check(preparation.find_child("RunTrack", true, false) == preparation.run_track and preparation.run_track.cells().size() == 9,
+		"정비 헤더에 3막 전체의 스테이지 칸: %d" % preparation.run_track.cells().size())
 
 
 ## #964: 화면 네 모서리의 대상, 화면보다 넓고 높은 설명, place가 화면 밖을 돌려줘도 설명은 부모 안에 있고

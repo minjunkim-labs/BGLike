@@ -47,6 +47,9 @@ func _run() -> void:
 	party = battle.get("party")
 	await process_frame
 	ck(battle.get("waiting_for_start") and not preparation.visible, "정비를 열지 않고 지도에서 준비")
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud")
+	ck((battle.get("tutorial") as CombatTutorial).current_step() != "" and not hud.act_card.visible,
+		"첫 전투 안내가 떠 있으면 막 문양을 겹쳐 띄우지 않음")
 	await _capture("01-staging")
 	var turns: CombatTurns = battle.get("turns")
 	var units: Array[CombatUnit] = battle.get("units")
@@ -333,6 +336,21 @@ func _key(code: Key, shift: bool = false) -> void:
 	Input.parse_input_event(event)
 	await _settle()
 
+## 막 첫 스테이지의 전투 준비에서 저장하고 이어하면 문양을 다시 띄우지 않는다.
+func _check_act_card_on_continue() -> void:
+	GameSave.autosave = true
+	battle.call("_autosave", battle.call("combat_state"))
+	GameSave.autosave = false
+	var game: Node = load("res://scenes/game.tscn").instantiate()
+	var copy: Node2D = game.get_node("Battle")
+	ck(copy.call("configure_restore", GameSave.read().sections), "막 첫 스테이지의 전투 준비 저장으로 이어하기")
+	root.add_child(game)
+	await process_frame
+	ck((copy.get("progress") as CombatActProgress).stage_index == 3 and copy.get("waiting_for_start")
+		and not (copy.get_node("UI/TurnHud") as CombatTurnHud).act_card.visible, "이어하기에서는 막 문양을 다시 띄우지 않음")
+	game.queue_free()
+	await process_frame
+
 func _capture(label: String) -> void:
 	if capture_dir.is_empty() or fixture_precheck:
 		return
@@ -342,14 +360,21 @@ func _capture(label: String) -> void:
 func _transitions() -> void:
 	var progress: CombatActProgress = battle.get("progress")
 	var actions: CombatActions = battle.get("actions")
+	var card: CombatActCard = (battle.get_node("UI/TurnHud") as CombatTurnHud).act_card
 	# 1-2 승리 → 1-3, 1-3 승리 → 2-1(막 전환). 정비를 마치면 지도 준비로만 간다.
 	for expected: int in [2, 3]:
 		_win()
 		ck(progress.stage_index == expected and battle.get("waiting_for_start") and not preparation.visible,
 			"승리 후 스테이지 %d도 지도 준비에서 대기" % expected)
 		_check_staging_bar("스테이지 %d" % expected)
+		ck(card.visible == (expected == 3), "막 문양은 막의 첫 스테이지에서만 뜸: 스테이지 %d" % expected)
+	ck(card.mouse_filter == Control.MOUSE_FILTER_IGNORE and card.find_children("*", "Control", true, false).all(
+		func(control: Control) -> bool: return control.mouse_filter == Control.MOUSE_FILTER_IGNORE), "막 문양은 맵 입력을 막지 않음")
+	ck((card.find_child("RunTrack", true, false) as CombatRunTrack).cells().size() == 3, "막 문양 옆에 그 막의 칸 셋")
 	ck(party.all(func(unit: CombatUnit) -> bool: return unit.hit_points == unit.get_max_hit_points()), "막 전환은 부활한 지도 준비")
+	await _check_act_card_on_continue()
 	battle.call("start_battle")
+	ck(not card.visible, "전투를 시작하면 막 문양이 바로 사라짐")
 	for unit: CombatUnit in party:
 		actions.incapacitate(unit)
 	actions.changed.emit()
@@ -357,6 +382,9 @@ func _transitions() -> void:
 	ck(progress.stage_index == 3 and battle.get("waiting_for_start") and not preparation.visible
 		and party.all(func(unit: CombatUnit) -> bool: return unit.hit_points > 0), "전멸 후 막 재시작도 부활한 지도 준비")
 	_check_staging_bar("전멸 재시작")
+	ck(card.visible, "막을 다시 시작해도 막 문양이 뜸")
+	await create_timer(CombatActCard.FADE_IN + CombatActCard.HOLD + CombatActCard.FADE_OUT + 0.3).timeout
+	ck(not card.visible, "막 문양은 잠깐 뒤 스스로 사라짐")
 	await _tap(_joypad(JOY_BUTTON_A))
 	ck(not battle.get("waiting_for_start") and not bar.visible, "컨트롤러 A로 전투 시작")
 	battle.call("_give_up")
