@@ -31,7 +31,13 @@ DOCUMENT = """# 기준
 
 | `99` | 다른 절의 표는 읽지 않는다 |
 """
-GOOD = 'const GOLD: Color = Color("e5a952")\nconst OUTER: Color = Color(Color("0D0F14"), 0.5)\n'
+# Uses every row of DOCUMENT once.
+GOOD = """const GOLD: Color = Color("e5a952")
+const OUTER: Color = Color(Color("0D0F14"), 0.5)
+const NIGHT: Color = Color(0.72, 0.88, 1.26)
+const LETTERS: Font = preload("res://Galmuri11.ttf")
+label.add_theme_font_size_override("font_size", 12)
+"""
 
 
 class DesignTests(unittest.TestCase):
@@ -107,7 +113,8 @@ class DesignTests(unittest.TestCase):
 
     def test_colors_filled_in_at_runtime_pass(self):
         self.write("scenes/a.gd", 'var a := "[color=#%s]x[/color]" % GOLD.to_html(false)\nvar b := Color(GOLD, 0.5)\n'
-                   "var c := Color.html_is_valid(text)\nvar d := Color(row[0], 0.5)\n")
+                   "var c := Color.html_is_valid(text)\nvar d := Color(row[0], 0.5)\n"
+                   'var e := PackedColorArray(\n\t[Color("e5a952")])\nvar f := PackedColorArray( colors )\n')
         self.assertEqual(check(self.root), [])
 
     def test_changing_the_document_or_the_code_alone_fails(self):
@@ -115,7 +122,13 @@ class DesignTests(unittest.TestCase):
         problems = check(self.root)
         self.assertEqual(len(problems), 2, problems)
         self.assertIn("scenes/good.gd:1: #E5A952", problems[0])
-        self.assertIn("DESIGN.md:7: #E5A953을 쓰는 곳이 없음", problems[1])
+        self.assertIn("DESIGN.md:7: #E5A953: 쓰는 곳이 없음", problems[1])
+
+    def test_unused_rows_of_every_table_fail(self):
+        for row, extra in (("| 밤하늘 |", "| 물 | `0.1, 0.2, 1.3` | 곱함 |"), ("| `12` |", "| `10` | 글 |"), ("| `Galmuri11.ttf` |", "| `Other.png` | 글 |")):
+            with self.subTest(row=extra):
+                self.write("DESIGN.md", DOCUMENT.replace(row, extra + "\n" + row))
+                self.assert_one("DESIGN.md:", extra.split("`")[1], "쓰는 곳이 없음")
 
     def test_a_color_is_listed_once(self):
         self.write("DESIGN.md", DOCUMENT.replace("| 바깥 |", "| 제목 | `#e5a952` | 제목 |\n| 바깥 |"))
@@ -128,6 +141,9 @@ class DesignTests(unittest.TestCase):
                            ("a.gd", "label.label_settings.font_size = 99\n"), ("a.gd", 'var a := "[font_size=99]x[/font_size]"\n'),
                            ("a.gd", "draw_string(font, Vector2(1, 2), text, LEFT, -1, 99, GOLD)\n"),
                            ("a.gd", "layer.draw_string_outline(font, at, text, LEFT, -1, 99, 2, GOLD)\n"),
+                           ("a.gd", "text.push_font_size(99)\n"), ("a.gd", "text.push_font(LETTERS, 99)\n"),
+                           ("a.gd", 'theme.set_font_size("font_size", "Label", 99)\n'), ("a.gd", "draw_char(font, at, letter, 99)\n"),
+                           ("a.tscn", 'text = "[font_size=99]x[/font_size]"\n'),
                            ("a.tscn", "theme_override_font_sizes/font_size = 99\n"), ("a.tres", "default_font_size = 99\n"),
                            ("a.tres", "Window/font_sizes/title_font_size = 99\n")):
             with self.subTest(text=text):

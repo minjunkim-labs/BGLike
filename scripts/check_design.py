@@ -26,7 +26,7 @@ HEX_TEXT = re.compile(r"#?([0-9A-Fa-f]{6})(?:[0-9A-Fa-f]{2})?")
 # Strings are matched first, so that "#" inside them does not start a comment.
 COMMENT = re.compile(r"(\"\"\".*?\"\"\"|\'\'\'.*?\'\'\'|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*')|#[^\n]*", re.DOTALL)
 COLOR_CALL = re.compile(r"\bColor(?:\.html|\.from_string)?\(")
-PACKED_CALL = re.compile(r"\bPackedColorArray\((?=[-\d.\s])")
+PACKED_CALL = re.compile(r"\bPackedColorArray\((?=\s*[-.\d])")
 # BBCode with a fixed color. "%s" and "{name}" are filled in at runtime.
 BBCODE = re.compile(r"\[(?:bg|fg)?color=([^\]%{]+)\]")
 BBCODE_SIZE = re.compile(r"\[font_size=(\d+)\]")
@@ -37,8 +37,8 @@ SCRIPT_HEX = re.compile(r"\"#([0-9A-Fa-f]{6})\"")
 DOC_HEX = re.compile(r"(?<!\w)#([0-9A-Fa-f]{6})\b")
 SCENE_SIZE = re.compile(r"(?:^|[/_])font_size\s*=\s*(\d+)", re.MULTILINE)
 # Calls that take a font size, and the place of that argument.
-SIZE_CALL = re.compile(r"\b(add_theme_font_size_override|draw_(?:multiline_)?string(?:_outline)?)\(")
-SIZE_PLACE = {"add_theme_font_size_override": 1}
+SIZE_CALL = re.compile(r"\b(add_theme_font_size_override|set_font_size|push_font_size|push_font|draw_char(?:_outline)?|draw_(?:multiline_)?string(?:_outline)?)\(")
+SIZE_PLACE = {"add_theme_font_size_override": 1, "set_font_size": 2, "push_font_size": 0, "push_font": 1, "draw_char": 3, "draw_char_outline": 3}
 DRAWN_SIZE_PLACE = 5
 SIZE_VALUE = re.compile(r"\.(?:\w+_)?font_size\s*=(?!=)\s*([^\n]+)")
 CONSTANT = re.compile(r"^\s*const (\w+)(?:\s*:\s*\w+)?\s*:?=\s*(\d+)\s*$", re.MULTILINE)
@@ -59,11 +59,11 @@ def section(text, title):
 
 
 def tables(text):
-    """Return ({hex: line}, {tint}, {size}, {font}, problems) from DESIGN.md."""
-    colors, tints, problems = {}, set(), []
+    """Return ({hex: line}, {tint: line}, {size: line}, {font: line}, problems) from DESIGN.md."""
+    colors, tints, problems = {}, {}, []
     for number, line in section(text, "색"):
         if match := TINT_ROW.match(line):
-            tints.add(tuple(float(part) for part in match[1].split(",")))
+            tints[tuple(float(part) for part in match[1].split(","))] = number
         match = COLOR_ROW.match(line)
         if match:
             value = match[1].lower()
@@ -71,8 +71,8 @@ def tables(text):
                 problems.append(f"{DOCUMENT}:{number}: #{value.upper()}이 {colors[value]}번 줄에도 있음. 한 색은 한 줄에만 적는다")
             colors.setdefault(value, number)
     letters = section(text, "글자")
-    sizes = {int(match[1]) for _, line in letters if (match := SIZE_ROW.match(line))}
-    fonts = {match[1] for _, line in letters if (match := FONT_ROW.match(line))}
+    sizes = {int(match[1]): number for number, line in letters if (match := SIZE_ROW.match(line))}
+    fonts = {match[1]: number for number, line in letters if (match := FONT_ROW.match(line))}
     for name, found in (("색", colors), ("글자 크기", sizes), ("글꼴", fonts)):
         if not found:
             problems.append(f"{DOCUMENT}: {name} 표를 찾지 못함")
@@ -103,17 +103,19 @@ def arguments(text, start):
 
 
 def from_numbers(values, tints):
-    """A hex color, or None for a fully transparent color, white, a brightness, or a tint listed in the document."""
+    """A hex color, a tint listed in the document as numbers, or None for a fully transparent color, white, or a brightness."""
     rgb = tuple(values[:3])
-    if len(values) > 3 and values[3] == 0 or min(rgb) >= 1 or rgb in tints:
+    if len(values) > 3 and values[3] == 0 or min(rgb) >= 1:
         return None
+    if rgb in tints:
+        return rgb
     if max(rgb) > 1:
         return ""
     return "".join(f"{round(value * 255):02x}" for value in rgb)
 
 
 def colors_in(text, tints):
-    """Yield (position, hex). The hex is "" when the color is fixed but written in a form that cannot be compared."""
+    """Yield (position, hex or listed tint). The hex is "" when the color is fixed but written in a form that cannot be compared."""
     for match in COLOR_CALL.finditer(text):
         parts = arguments(text, match.end())
         first = parts[0] if parts else ""
@@ -130,7 +132,11 @@ def colors_in(text, tints):
                 if value is not None:
                     yield match.start(), value
     for match in PACKED_CALL.finditer(text):
-        numbers = [float(part) for part in arguments(text, match.end())]
+        parts = arguments(text, match.end())
+        if not all(NUMBER.fullmatch(part) for part in parts):
+            yield match.start(), ""
+            continue
+        numbers = [float(part) for part in parts]
         for start in range(0, len(numbers), 4):
             value = from_numbers(numbers[start:start + 4], tints)
             if value is not None:
@@ -143,8 +149,9 @@ def colors_in(text, tints):
 def sizes_in(text, code):
     """Yield (position, size) for sizes written as a number or as a constant of the same file."""
     if not code:
-        for match in SCENE_SIZE.finditer(text):
-            yield match.start(), int(match[1])
+        for pattern in (SCENE_SIZE, BBCODE_SIZE):
+            for match in pattern.finditer(text):
+                yield match.start(), int(match[1])
         return
     constants = {match[1]: int(match[2]) for match in CONSTANT.finditer(text)}
     written = [(match.start(), match[1]) for match in SIZE_VALUE.finditer(text)]
@@ -169,7 +176,7 @@ def check(root):
 
     def see(value, place):
         used.add(value)
-        if value not in colors:
+        if value not in colors and value not in tints:
             problems.append(f"{place}: #{value.upper()}이 {DOCUMENT} 색 표에 없음")
 
     files = [path for path in sorted((root / "scenes").rglob("*")) if path.suffix in (".gd", ".tscn", ".tres")]
@@ -192,7 +199,9 @@ def check(root):
                 problems.append(f"{place(position)}: 색을 표와 비교할 수 없음. {DOCUMENT} 색 표의 값을 Color(\"rrggbb\")로 적는다")
         for match in OTHER.finditer(text):
             problems.append(f"{place(match.start())}: {match[0]} 대신 {DOCUMENT} 색 표의 값을 Color(\"rrggbb\")로 적는다")
+        used.update(font for font in fonts if font in text)
         for position, size in sizes_in(text, code):
+            used.add(size)
             if size not in sizes:
                 problems.append(f"{place(position)}: 글자 크기 {size}가 {DOCUMENT} 글자 표에 없음")
         for match in FONT.finditer(text):
@@ -207,9 +216,13 @@ def check(root):
                 for match in SCRIPT_HEX.finditer(line):
                     see(match[1].lower(), f"{name}:{number}")
     # White is only a multiplier in code (Color.WHITE), except for the bold values of the skill card.
-    for value, number in colors.items():
-        if value not in used and value != "ffffff":
-            problems.append(f"{DOCUMENT}:{number}: #{value.upper()}을 쓰는 곳이 없음. 줄을 지우거나 값을 맞춘다")
+    rows = [(value, f"#{value.upper()}", number) for value, number in colors.items() if value != "ffffff"]
+    rows += [(value, ", ".join(map(str, value)), number) for value, number in tints.items()]
+    rows += [(value, f"글자 크기 {value}", number) for value, number in sizes.items()]
+    rows += [(value, f"글꼴 {value}", number) for value, number in fonts.items()]
+    for value, name, number in rows:
+        if value not in used:
+            problems.append(f"{DOCUMENT}:{number}: {name}: 쓰는 곳이 없음. 줄을 지우거나 값을 맞춘다")
     palette = root / PALETTE
     known = set(colors) | ({line.strip().lstrip("#").lower() for line in palette.read_text(encoding="utf-8").splitlines()} if palette.exists() else set())
     for path in sorted((root / "docs/design").rglob("*.md")):
