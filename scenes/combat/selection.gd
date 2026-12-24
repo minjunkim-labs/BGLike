@@ -652,9 +652,16 @@ func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) 
 	var chance: float = 1.0
 	if CombatActionRules.shove_saves(actor, target):
 		chance -= CombatActionRules.save_chance(actor, target, "shove")
-	return (note.fact(tr("밀칠 확률 %.1f%%") % (chance * 100.0))
-		.fact(tr("밀려나는 쪽: %s") % CombatGrid.direction_name(cell - target.cell))
-		.warn(actions.shove_landing(target, cell)).confirm(tr("밀치기")))
+	note.fact(tr("밀칠 확률 %.1f%%") % (chance * 100.0)).fact(tr("밀려나는 쪽: %s") % CombatGrid.direction_name(cell - target.cell))
+	return _landing(note, actions, target, cell).confirm(tr("밀치기"))
+
+
+## 밀려난 결과. 아군이 다칠 때만 경고이고, 적이 떨어지거나 다치는 것은 알림이다.
+func _landing(note: CombatActionNote, actions: CombatActions, target: CombatUnit, cell: Vector2i) -> CombatActionNote:
+	var line: String = actions.shove_landing(target, cell)
+	if target.is_ally and (actions.grid.pits.has(cell) or actions.fall_damage(target, cell) > 0):
+		return note.warn(line)
+	return note.fact(line)
 
 
 ## 주변의 대상이나 대상이 밀려날 칸 사이의 벽 모서리가 막혔는지.
@@ -671,7 +678,7 @@ func _steel_charge_note(actor: CombatUnit, actions: CombatActions, target: Comba
 			else tr("강철 돌진을 사용할 수 없음"))
 	if actions.grid.can_shove(actor, target):
 		var cell: Vector2i = actions.grid.push_destination(actor.cell, target.cell)
-		note.fact(tr("명중하면 밀려나는 쪽: %s") % CombatGrid.direction_name(cell - target.cell)).warn(actions.shove_landing(target, cell))
+		_landing(note.fact(tr("명중하면 밀려나는 쪽: %s") % CombatGrid.direction_name(cell - target.cell)), actions, target, cell)
 	else:
 		note.warn(tr("밀려날 칸이 막힘: 쓰러뜨려야 전진"))
 	# 전진하는 아군은 대상이 있던 칸에 도착해 그 칸의 아이템을 줍는다 (환경요소 3-5).

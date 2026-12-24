@@ -159,6 +159,16 @@ func _test_target_unit_and_shove_preview() -> void:
 	var shove_preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
 	_check("밀려나는 쪽: 오른쪽 아래" in shove_preview.target_note and "밀칠 확률" in shove_preview.target_note,
 		"밀치기 미리보기 안내에 방향과 확률이 담긴다: " + shove_preview.target_note)
+	# 밀려난 결과는 아군이 다칠 때만 경고다.
+	var fall_cell: Vector2i = f.actions.grid.push_destination(warrior.cell, enemy.cell)
+	f.actions.grid.pits = [fall_cell]
+	for friendly: bool in [true, false]:
+		enemy.is_ally = friendly
+		var landing: CombatActionNote = f.selection._shove_note(warrior, f.actions, enemy)
+		_check(("낙사" in landing.warnings) == friendly and ("낙사" in landing.facts) != friendly,
+			"밀치기 낙사 안내는 아군이면 경고, 적이면 알림")
+	_check("낙사" in f.selection._steel_charge_note(warrior, f.actions, enemy).facts, "강철 돌진도 적의 낙사는 알림")
+	f.actions.grid.pits = []
 
 
 func _test_aim_and_facing_commands() -> void:
