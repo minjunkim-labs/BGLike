@@ -1,0 +1,155 @@
+class_name ShopRules
+extends HubRules
+## 상점 규칙(docs/design/growth/gold-hub.md 3장, #1166). 진열, 가격, 방문당 한 번의 흥정이나 감정, 판매를 정한다.
+## 가격과 비율은 최종 튜닝 전의 임시 수치다.
+
+## 진열 칸의 순서와 종류. 유니크 칸은 유니크 획득 이동(#1169)에서 방어구 뒤에 더한다.
+const STOCK_KINDS: Array[String] = ["weapon", "armor", "potion"]
+const POTION_PRICES: Dictionary[String, int] = {"healing_potion": 15, "oil_bottle": 20}
+## 1막과 2막의 값. 유니크 값은 지금 드랍으로 얻은 유니크를 팔 때 쓴다.
+const EQUIPMENT_PRICES: Array[int] = [40, 60]
+const UNIQUE_PRICES: Array[int] = [120, 160]
+const SELL_PERCENT: int = 50
+## 눈 1과 절대성공이 바꾸는 값의 크기(%). 나머지 눈은 (눈 - 1)%다.
+const FAILURE_PERCENT: int = 20
+const CRITICAL_PERCENT: int = 25
+## 흥정은 구매가를, 감정은 판매가를 바꾼다. 한 방문에 둘 중 하나만 한 번 한다.
+const HAGGLE: String = "haggle"
+const APPRAISE: String = "appraise"
+
+var stock: Array[Dictionary] = []
+## 진열 칸마다 샀는지. 산 칸은 다시 채우지 않는다.
+var sold: Array[bool] = []
+## 이번 방문에 한 행동(HAGGLE·APPRAISE)과 굴린 아군, 나온 눈. 아직 굴리지 않았으면 빈 글, -1, 0이다.
+var deal: String = ""
+var deal_ally: int = -1
+var deal_face: int = 0
+
+
+func begin() -> void:
+	for kind: String in STOCK_KINDS:
+		stock.append(loot.roll_normal(kind, dice, act, party))
+		sold.append(false)
+
+
+func save_state() -> Dictionary:
+	return {"stock": stock, "sold": sold, "deal": deal, "deal_ally": deal_ally, "deal_face": deal_face}
+
+
+func load_state(data: Dictionary) -> void:
+	stock.assign(data.stock)
+	sold.assign(data.sold)
+	deal = data.deal
+	deal_ally = data.deal_ally
+	deal_face = data.deal_face
+
+
+func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, saved_party: Array) -> bool:
+	if not (data.size() == 5 and data.get("stock") is Array and data.get("sold") is Array
+			and data.stock.size() == STOCK_KINDS.size() and data.sold.size() == STOCK_KINDS.size()
+			and data.sold.all(func(value: Variant) -> bool: return value is bool)
+			and data.get("deal") is String and data.get("deal_ally") is int and data.get("deal_face") is int):
+		return false
+	for index: int in range(STOCK_KINDS.size()):
+		var item: Variant = data.stock[index]
+		if not (catalog.is_valid_item(item) and catalog.kind_of(item) == STOCK_KINDS[index]
+				and not catalog.is_unique(item) and item.act == act_number):
+			return false
+	if data.deal.is_empty():
+		return data.deal_ally == -1 and data.deal_face == 0
+	if not (data.deal in [HAGGLE, APPRAISE] and data.deal_ally >= 0 and data.deal_ally < saved_party.size()):
+		return false
+	var roller: Dictionary = saved_party[data.deal_ally]
+	var sides: int = int(CombatUnitDefinitions.for_unit(roller.kind, true)["abilities"][CombatUnit.Ability.INTELLIGENCE])
+	return (roller.hit_points > 0 and data.deal_face >= 1 and data.deal_face <= sides
+		and CombatChecks.face_value(sides, data.deal_face) == data.deal_face)
+
+
+func has_dealt() -> bool:
+	return not deal.is_empty()
+
+
+## 흥정이나 감정에 굴리는 지능 주사위의 면 수. 레벨과 장비 가감은 쓰지 않는다.
+func die_sides(ally: int) -> int:
+	return party[ally].get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
+
+
+## 아군 하나의 지능 주사위를 굴려 이번 방문의 구매가나 판매가를 정한다. 이미 했거나 쓰러진 아군이면 false다.
+func make_deal(kind: String, ally: int) -> bool:
+	if has_dealt() or kind not in [HAGGLE, APPRAISE] or not can_roll(ally):
+		return false
+	var sides: int = die_sides(ally)
+	deal = kind
+	deal_ally = ally
+	deal_face = CombatChecks.face_value(sides, dice.roll(sides))
+	committed.emit()
+	return true
+
+
+## 눈 하나가 플레이어에게 이로운 쪽으로 바꾸는 비율(%). 절대실패는 음수다.
+static func gain_percent(sides: int, face: int) -> int:
+	match CombatChecks.face_kind(sides, face):
+		CombatChecks.Face.ABSOLUTE_FAILURE:
+			return -FAILURE_PERCENT
+		CombatChecks.Face.ABSOLUTE_SUCCESS:
+			return CRITICAL_PERCENT
+	return face - 1
+
+
+## 이번 방문의 구매가와 판매가에 더하는 비율(%). 흥정은 구매가를 깎고 감정은 판매가를 올린다.
+func buy_percent() -> int:
+	return -gain_percent(die_sides(deal_ally), deal_face) if deal == HAGGLE else 0
+
+
+func sell_percent() -> int:
+	return gain_percent(die_sides(deal_ally), deal_face) if deal == APPRAISE else 0
+
+
+## 흥정과 감정 전의 값. 장비는 수치와 상관없이 종류와 얻은 막으로만 정한다. 거점은 2막 뒤까지만 있다.
+func base_price(item: Dictionary) -> int:
+	if loot.kind_of(item) == "potion":
+		return POTION_PRICES[item.id]
+	return (UNIQUE_PRICES if loot.is_unique(item) else EQUIPMENT_PRICES)[mini(int(item.act), EQUIPMENT_PRICES.size()) - 1]
+
+
+## 값은 내림한 정수 골드다.
+func buy_price(index: int) -> int:
+	return base_price(stock[index]) * (100 + buy_percent()) / 100
+
+
+## 감정 전의 판매가.
+func base_sell_price(item: Dictionary) -> int:
+	return base_price(item) * SELL_PERCENT / 100
+
+
+func sell_price(item: Dictionary) -> int:
+	return base_price(item) * SELL_PERCENT * (100 + sell_percent()) / 10000
+
+
+func has_bag_room() -> bool:
+	return loot.bag.size() < loot.bag_limit()
+
+
+func can_buy(index: int) -> bool:
+	return (index >= 0 and index < stock.size() and not sold[index] and has_bag_room()
+		and buy_price(index) <= loot.gold)
+
+
+## 산 아이템은 공용 가방에 넣는다. 골드가 모자라거나 빈 칸이 없으면 아무것도 바꾸지 않고 false다.
+func buy(index: int) -> bool:
+	if not can_buy(index) or not loot.spend_gold(buy_price(index)):
+		return false
+	sold[index] = true
+	loot.bag.append(stock[index].duplicate(true))
+	committed.emit()
+	return true
+
+
+## 가방의 아이템만 판다. 착용 중인 장비와 아직 받지 않은 보상은 팔 수 없다.
+func sell(index: int) -> bool:
+	if index < 0 or index >= loot.bag.size():
+		return false
+	loot.earn_gold(sell_price(loot.bag[index]))
+	loot.bag.remove_at(index)
+	committed.emit()
+	return true

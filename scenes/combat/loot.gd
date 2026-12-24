@@ -166,13 +166,13 @@ func potion_definition(id: String) -> Dictionary:
 	return entry.duplicate(true) if entry.get("kind") == "potion" else {}
 
 
-## 아이템 인스턴스(`{id, stats}`)의 종류(`weapon`·`armor`·`potion`). 모르거나 비어 있으면 빈 문자열이다.
+## 아이템 인스턴스(`{id, stats, act}`)의 종류(`weapon`·`armor`·`potion`). 모르거나 비어 있으면 빈 문자열이다.
 func kind_of(item: Dictionary) -> String:
 	var entry: Dictionary = _catalog_entry(item)
 	return "" if entry.is_empty() else str(entry["kind"])
 
 
-## 아이템 인스턴스(`{id, stats}`)의 번역된 표시 이름. 모르거나 비어 있으면 빈 문자열이다.
+## 아이템 인스턴스(`{id, stats, act}`)의 번역된 표시 이름. 모르거나 비어 있으면 빈 문자열이다.
 func name_of(item: Dictionary) -> String:
 	var entry: Dictionary = _catalog_entry(item)
 	return "" if entry.is_empty() else TranslationServer.tr(str(entry["name"]))
@@ -418,14 +418,15 @@ func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
 	return ""
 
 
-## 카탈로그의 id와 수치로 런타임·저장 형식 `{id, stats}` 아이템을 만든다. 모르는 id는 빈 Dictionary다.
-func make_item(id: String, stats: Dictionary = {}) -> Dictionary:
+## 카탈로그의 id와 수치, 얻은 막으로 런타임·저장 형식 `{id, stats, act}` 아이템을 만든다. 모르는 id는 빈 Dictionary다.
+## 얻은 막은 상점 판매가의 기준이다(골드와 거점 3-4). 캐릭터의 물약 칸은 id만 가져 막을 잊지만, 물약 값은 막과 상관없다.
+func make_item(id: String, stats: Dictionary = {}, act_number: int = 1) -> Dictionary:
 	if not _items_by_id.has(id):
 		return {}
 	var item_stats: Dictionary = stats.duplicate(true)
 	if id == NINTH_LIFE and not item_stats.has("used"):
 		item_stats["used"] = 0
-	return {"id": id, "stats": item_stats}
+	return {"id": id, "stats": item_stats, "act": act_number}
 
 
 func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Array[Dictionary]:
@@ -441,6 +442,14 @@ func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: 
 ## 상한을 넘기지 않고 골드를 더한다. 넘긴 채 저장하면 이어하기가 그 저장을 읽지 못한다.
 func earn_gold(amount: int) -> void:
 	gold = mini(gold + amount, CURRENCY_LIMIT)
+
+
+## 골드가 모자라면 쓰지 않고 false다.
+func spend_gold(amount: int) -> bool:
+	if amount < 0 or amount > gold:
+		return false
+	gold -= amount
+	return true
 
 
 ## 드랍 아이템 하나를 두 단계로 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.
@@ -484,6 +493,24 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 	return {}
 
 
+## 상점 진열처럼 종류를 정해 두고 유니크가 아닌 아이템 하나를 굴린다. 드랍과 같이 파티가 낄 수 있는 무기만 나오고,
+## 같은 종류 안에서는 추첨 비중을 따른다. 후보가 없으면 빈 Dictionary다.
+func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[CombatUnit]) -> Dictionary:
+	var pool: Array[Dictionary] = _drop_pool(party).filter(func(entry: Dictionary) -> bool:
+		return entry["kind"] == kind and not bool(entry.get("unique", false)))
+	var total: int = 0
+	for entry: Dictionary in pool:
+		total += int(entry["weight"])
+	if total <= 0:
+		return {}
+	var ticket: int = dice.roll(total)
+	for entry: Dictionary in pool:
+		ticket -= int(entry["weight"])
+		if ticket <= 0:
+			return _roll_values(entry, dice, act_number)
+	return {}
+
+
 ## 유니크를 카탈로그 순서로 하나씩 act_number막의 수치로 굴린다. 파티가 못 끼는 것도 넣는다(디버그 테스트 진입).
 func roll_uniques(dice: CombatDice, act_number: int) -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
@@ -502,7 +529,7 @@ func _roll_values(entry: Dictionary, dice: CombatDice, act_number: int) -> Dicti
 	for stat: String in choice_stats:
 		var act_choices: Array = choice_stats[stat][act_number - 1]
 		stats[stat] = int(act_choices[dice.roll(act_choices.size()) - 1])
-	return make_item(str(entry["id"]), stats)
+	return make_item(str(entry["id"]), stats, act_number)
 
 
 static func _is_class_only(entry: Dictionary) -> bool:
@@ -597,12 +624,14 @@ func is_valid_potions(value: Variant) -> bool:
 		and value.all(func(id: Variant) -> bool: return id is String and not potion_definition(id).is_empty()))
 
 
-## 저장 파일의 아이템이 `{id, stats}` 형태이고 카탈로그에 있으며 수치만 정수로 굴린 값인지.
+## 저장 파일의 아이템이 `{id, stats, act}` 형태이고 카탈로그에 있으며 수치만 정수로 굴린 값인지.
 func is_valid_item(item: Variant) -> bool:
 	if not item is Dictionary:
 		return false
 	var dict: Dictionary = item
-	if dict.size() != 2 or not dict.has("id") or not dict.has("stats"):
+	if dict.size() != 3 or not dict.has("id") or not dict.has("stats"):
+		return false
+	if not (dict.get("act") is int and dict["act"] >= 1 and dict["act"] <= 3):
 		return false
 	var entry: Dictionary = _catalog_entry(dict)
 	if entry.is_empty():

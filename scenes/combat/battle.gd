@@ -61,6 +61,8 @@ var loot: CombatLoot = CombatLoot.new():
 		if actions != null:
 			actions.loot = value
 var preparation: CombatPreparation
+## 막 사이에 열린 거점 시설 화면(#1166). 닫혀 있으면 null이다.
+var hub_screen: HubScreen
 var _save_pending: bool = false
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.
 var _turn_start: Dictionary = {}
@@ -163,7 +165,7 @@ func _ready() -> void:
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
-		func() -> bool: return waiting_for_start and not preparation.visible)
+		func() -> bool: return waiting_for_start and not _is_screen_open())
 	tutorial.skipped.connect(_update_turn_ui)
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
@@ -172,7 +174,7 @@ func _ready() -> void:
 		_entry_plan = null
 		_apply_save_plan(plan)
 		# 새 스테이지 진입과 같이 전투 준비 화면이면 `전투 시작`에 포커스를 둔다.
-		if waiting_for_start and not preparation.visible:
+		if waiting_for_start and not _is_screen_open():
 			hud.focus_start_battle()
 	else:
 		_start_stage(true)
@@ -307,7 +309,7 @@ func _open_test_loadout() -> void:
 
 
 func start_battle() -> void:
-	if not waiting_for_start or preparation.visible:
+	if not waiting_for_start or _is_screen_open():
 		return
 	# 시작 전 정비 화면에서 장비가 바뀌면 최대 이동이 달라진다. 아직 아무 행동도 없었으므로 다시 채운다(3-3).
 	for unit: CombatUnit in party:
@@ -388,7 +390,7 @@ func restore_combat(state: Variant) -> bool:
 	return true
 
 
-## 이어하기. GameSave.read()의 sections를 그대로 받는다. 정비·보상 확인 화면 중의 저장이면 그 화면과 단계를 다시 연다.
+## 이어하기. GameSave.read()의 sections를 그대로 받는다. 거점 시설이나 정비 화면 중의 저장이면 그 화면과 단계를 다시 연다.
 ## 저장이 맞지 않으면 아무것도 바꾸지 않고 false다.
 func restore_save(sections: Variant) -> bool:
 	if not _can_restore():
@@ -404,7 +406,7 @@ func restore_save(sections: Variant) -> bool:
 
 ## 행동·적 턴·승리 연출·정비 화면 중에는 저장을 덮어 복원하지 않는다.
 func _can_restore() -> bool:
-	return not (actions.busy or _enemy_turn_running or _victory_waiting or preparation.visible)
+	return not (actions.busy or _enemy_turn_running or _victory_waiting or _is_screen_open())
 
 
 ## 검증한 전투 상태를 다시 검증하지 않고 반영한다. 저장한 스테이지의 지도와 적을 새로 만든 뒤 덮는다.
@@ -427,17 +429,15 @@ func _apply_combat(state: Dictionary) -> void:
 	_save_pending = false
 
 
-## parse_save()가 검증한 이어하기 계획을 반영한다. 정비·보상 확인 화면 중의 저장이면 그 화면과 단계를 다시 연다.
+## parse_save()가 검증한 이어하기 계획을 반영한다. 거점 시설이나 정비 화면 중의 저장이면 그 화면과 단계를 다시 연다.
 func _apply_save_plan(plan: CombatSnapshot.SavePlan) -> void:
 	_apply_combat(plan.combat)
-	if plan.open_preparation:
-		preparation.first_hint = tutorial.take_preparation_hint()
-		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-			progress.is_last_in_act(), actions.floor_loot.cells().size(), progress.stage_gold())
-		hud.hide_result()
-		_sync_music()
-		# 방금 읽은 저장과 같은 상태다.
-		_save_pending = false
+	if not plan.facility.is_empty():
+		_open_hub(plan.facility, plan.facility_state)
+	elif plan.open_preparation:
+		_open_preparation()
+	# 방금 읽은 저장과 같은 상태다.
+	_save_pending = false
 
 
 func _stage_data(index: int, first_layout: bool) -> CombatStage:
@@ -465,17 +465,75 @@ func _confirm_result() -> void:
 		if progress.graduated:
 			get_tree().change_scene_to_file(PauseMenu.TITLE_SCENE)
 			return
-		if preparation.visible:
+		if _is_screen_open():
 			return
-		preparation.first_hint = tutorial.take_preparation_hint()
-		preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-			progress.is_last_in_act(), actions.floor_loot.cells().size(), progress.stage_gold())
-		hud.hide_result()
-		_sync_music()
+		if not _enter_hub():
+			_open_preparation()
 		return
 	# 결과 화면을 열 때 지우지 못했으면 한 번 더 지운다.
 	_delete_ended_save()
 	get_tree().change_scene_to_file(PauseMenu.TITLE_SCENE)
+
+
+## 승리 뒤에 여는 전체 화면(거점 시설이나 정비)이 전투를 가리고 있는지.
+func _is_screen_open() -> bool:
+	return preparation.visible or hub_screen != null
+
+
+func _open_preparation() -> void:
+	preparation.first_hint = tutorial.take_preparation_hint()
+	preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
+		progress.is_last_in_act(), actions.floor_loot.cells().size(), progress.stage_gold())
+	hud.hide_result()
+	_sync_music()
+
+
+## 막을 깬 뒤 아직 나오지 않은 거점 시설 하나를 연다. 거점이 없는 때이거나 남은 시설이 없으면 false다(#1166).
+## 전투 주사위로 정하므로 이어해도 같은 시설과 같은 진열이 나온다.
+func _enter_hub() -> bool:
+	var facility: String = HubFacilities.pick(progress.facilities, actions.dice) if progress.opens_hub() else ""
+	if facility.is_empty():
+		return false
+	progress.facilities.append(facility)
+	_open_hub(facility)
+	_save_now()
+	return true
+
+
+## saved가 null이면 처음 도착한 것이고, 아니면 저장한 진행으로 이어한다.
+func _open_hub(facility: String, saved: Variant = null) -> void:
+	var rules: HubRules = HubFacilities.make_rules(facility)
+	rules.enter(loot, party, actions.dice, progress.act_number(), progress.rewards)
+	if saved == null:
+		rules.begin()
+	else:
+		rules.load_state(saved)
+	rules.committed.connect(_save_now)
+	hub_screen = HubFacilities.make_screen(facility)
+	hub_screen.name = "Hub"
+	hub_screen.open(rules)
+	hub_screen.left.connect(_leave_hub)
+	hub_screen.menu_requested.connect(_open_pause_menu)
+	hud.hide_result()
+	# 뒤에 가려진 전투 버튼으로 방향키 포커스가 넘어가지 않게 한다.
+	hud.hide()
+	$UI.add_child(hub_screen)
+	_sync_music()
+
+
+func _leave_hub() -> void:
+	hub_screen.queue_free()
+	hub_screen = null
+	hud.show()
+	_open_preparation()
+	_save_now()
+
+
+## 되돌릴 수 없는 거래와 굴림을 다음 프레임까지 미루지 않고 저장한다.
+func _save_now() -> void:
+	_save_pending = true
+	if GameSave.autosave and _can_save():
+		_autosave(combat_state())
 
 
 ## 일시정지 메뉴의 `전투 포기`(#286). 전멸과 같은 런 종료다. 적 턴·연출 중이어도 확정한 순간 결과 화면을 열며
@@ -604,7 +662,8 @@ func _can_save() -> bool:
 ## 쓰기에 실패하면 이전 저장이 남고 다음 행동이 끝날 때 다시 쓴다. 매 프레임 다시 쓰지 않는다.
 func _autosave(state: Dictionary) -> void:
 	_save_pending = false
-	var sections: Dictionary = CombatSnapshot.capture_sections(state, party_kinds, preparation.visible)
+	var sections: Dictionary = CombatSnapshot.capture_sections(state, party_kinds, preparation.visible,
+		hub_screen.rules.save_state() if hub_screen != null else null)
 	if GameSave.write(progress.act_number(), progress.stage_in_act(), sections) == OK:
 		autosaved.emit()
 
@@ -724,7 +783,7 @@ func _refresh_body_hover() -> void:
 	_body_hover_unit = null
 	# 반사신경 칸을 고르는 동안에는 이동 입력이 호버까지 오지 않으므로 지금 마우스 자리를 본다.
 	var mouse: Vector2 = get_viewport().get_mouse_position()
-	if _cover_hover_screen != Vector2.INF and not preparation.visible and not hud.is_over_panel(mouse):
+	if _cover_hover_screen != Vector2.INF and not _is_screen_open() and not hud.is_over_panel(mouse):
 		_body_hover_unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * mouse)
 	_sync_threat_hover()
 
@@ -735,7 +794,7 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 	if not in_place:
 		_status_hovering = false
 	# 창이 설명을 가린 동안에는 글도 비워, 창이 닫히면 설명을 새로 띄운다.
-	if get_viewport().gui_get_hovered_control() == null and not preparation.visible and not hud.is_status_tip_blocked():
+	if get_viewport().gui_get_hovered_control() == null and not _is_screen_open() and not hud.is_status_tip_blocked():
 		var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
 		var front: CombatUnit = null
 		var front_slot: Dictionary = {}
@@ -779,7 +838,7 @@ func _refresh_status_hover() -> void:
 ## 마우스가 멈춘 채 장판이나 유닛이 바뀌어도 맞도록 화면 갱신에서도 부른다. 상태 아이콘 설명이 있으면 그것을 먼저 보인다.
 func _hover_antlion() -> void:
 	var unit: CombatUnit = null
-	if (_cover_hover_screen != Vector2.INF and not preparation.visible and not actions.grid.antlion_cells.is_empty()
+	if (_cover_hover_screen != Vector2.INF and not _is_screen_open() and not actions.grid.antlion_cells.is_empty()
 			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
 		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
 		unit = _hovered_unit_at(get_global_mouse_position())
@@ -801,7 +860,7 @@ func _leave_field() -> void:
 
 
 func _direct_fire_active() -> bool:
-	return (not waiting_for_start and not preparation.visible and not actions.is_over()
+	return (not waiting_for_start and not _is_screen_open() and not actions.is_over()
 		and selection.is_direct_fire_active(turns.current_unit))
 
 
@@ -882,7 +941,7 @@ var _threat_cache: Dictionary[int, Array] = {}
 
 func _refresh_threat() -> void:
 	var cells: Dictionary[Vector2i, bool] = {}
-	if not preparation.visible and not actions.is_over():
+	if not _is_screen_open() and not actions.is_over():
 		var shown: Array[CombatUnit] = []
 		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
 			shown.append(_threat_unit)
@@ -901,7 +960,7 @@ func _refresh_threat() -> void:
 
 
 func _toggle_threat() -> void:
-	if preparation.visible:
+	if _is_screen_open():
 		return
 	threat_visible = not threat_visible
 	tutorial.threat_used()
@@ -914,8 +973,8 @@ func _open_pause_menu() -> void:
 	if progress.graduated:
 		return
 	# 멈추면 _process가 돌지 않는다. 메뉴에서 바로 타이틀로·종료해도 끝난 행동이 남게 먼저 쓴다.
-	if _save_pending and GameSave.autosave and _can_save():
-		_autosave(combat_state())
+	if _save_pending:
+		_save_now()
 	pause_menu.open(not actions.is_over() and not waiting_for_start)
 
 
@@ -955,14 +1014,14 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
 			return
-	if event is InputEventMouseMotion and not preparation.visible and hud.is_over_pinned(event.position):
+	if event is InputEventMouseMotion and not _is_screen_open() and hud.is_over_pinned(event.position):
 		_leave_field()
-	elif event is InputEventMouseMotion and not preparation.visible:
+	elif event is InputEventMouseMotion and not _is_screen_open():
 		_hover_floor(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)
 		_hover_antlion()
-	if (event is InputEventKey and event.physical_keycode == KEY_T and not preparation.visible
+	if (event is InputEventKey and event.physical_keycode == KEY_T and not _is_screen_open()
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
@@ -976,7 +1035,7 @@ func _input(event: InputEvent) -> void:
 			return
 		_open_pause_menu()
 		return
-	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over() and not preparation.visible:
+	if event is InputEventKey and event.keycode == KEY_SPACE and not actions.is_over() and not _is_screen_open():
 		# Space는 적 턴 가속 키다. 포커스된 버튼(턴 종료 등)을 누르지 않게 소비한다. 정비 화면에서는 버튼을 누른다.
 		get_viewport().set_input_as_handled()
 		return
@@ -992,7 +1051,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		hud.focus_action_slot(0, false)
 		return
-	if event is not InputEventKey or event.keycode != KEY_TAB or preparation.visible or waiting_for_start:
+	if event is not InputEventKey or event.keycode != KEY_TAB or _is_screen_open() or waiting_for_start:
 		return
 	# GUI보다 먼저 소비해 전투 중 기본 Tab 포커스 이동을 막는다.
 	get_viewport().set_input_as_handled()
@@ -1015,7 +1074,7 @@ func _ally_input_open() -> bool:
 	var actor: CombatUnit = turns.current_unit
 	return (not waiting_for_start and actor != null and actor.is_ally and not actions.busy and not actions.is_over()
 		and not _victory_waiting
-		and not hud.is_reaction_open() and not hud.is_result_open() and not preparation.visible)
+		and not hud.is_reaction_open() and not hud.is_result_open() and not _is_screen_open())
 
 
 ## 방향 동작(휩쓸기·효시)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
@@ -1254,9 +1313,9 @@ func _cancel_victory_wait() -> void:
 	_sync_time_scale()
 
 
-## 화면에 맞는 배경음을 고른다(#629). 정비·보상 확인은 차분한 곡, 끝난 전투는 승리·패배 곡(승리 연출 대기 중에는 전투 곡 유지, #728), 그 밖은 전투 곡이다.
+## 화면에 맞는 배경음을 고른다(#629). 거점과 정비는 차분한 곡, 끝난 전투는 승리·패배 곡(승리 연출 대기 중에는 전투 곡 유지, #728), 그 밖은 전투 곡이다.
 func _sync_music() -> void:
-	if preparation.visible:
+	if _is_screen_open():
 		GameMusic.play(get_tree(), GameMusic.CALM)
 	elif actions.is_over() and not _victory_waiting:
 		GameMusic.play(get_tree(), GameMusic.VICTORY if actions.is_victory() else GameMusic.DEFEAT)
@@ -1325,7 +1384,7 @@ func _update_turn_ui() -> void:
 	_threat_cache.clear()
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
-		not waiting_for_start and not preparation.visible and not actions.is_over())
+		not waiting_for_start and not _is_screen_open() and not actions.is_over())
 	for unit: CombatUnit in units:
 		if not unit.is_moving:
 			map.place_unit(unit, unit.cell)
@@ -1391,7 +1450,7 @@ func _update_turn_ui() -> void:
 		hud.show_target_note(preview.note)
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
-		if not preparation.visible:
+		if not _is_screen_open():
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy)
 			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).
 			if _is_run_lost():

@@ -77,7 +77,7 @@ func _fight() -> CombatActions:
 const KEYS: Dictionary[String, String] = {
 	"1~9": "스킬 고르기", "Tab": "다음 아군 (Shift: 이전)", "Space": "누르는 동안 적 턴 4배속", "T": "적 공격 범위 켜고 끄기",
 	"WASD": "맵 옮기기", "C": "맵을 처음 크기와 자리로", "↑↓←→": "버튼 사이 옮기기", "Enter A": "누르기", "F Y": "스킬 설명 고정 (우클릭)",
-	"PgUpPgDn RS": "긴 설명 넘기기", "Esc Start": "메뉴 열기 (전투·정비)", "Esc": "창 닫기, 반응 넘기기"
+	"PgUpPgDn RS": "긴 설명 넘기기", "Esc Start": "메뉴 열기 (전투·거점·정비)", "Esc": "창 닫기, 반응 넘기기"
 }
 
 

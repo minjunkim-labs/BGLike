@@ -1,0 +1,201 @@
+class_name HubScreen
+extends ColorRect
+## 거점 시설 화면의 공용 틀(#1166). 제목, 가진 골드, 본문, 아래 설명 칸, `나가기`를 갖고 본문과 설명은 시설이 채운다.
+## 시설마다 이 클래스를 이어받아 _title(), _fill_body(), _fill_detail()을 정한다. 무엇이 바뀌면 refresh()로 다시 그린다.
+
+## `나가기`를 눌렀을 때. 전투가 이 화면을 닫고 정비를 연다.
+signal left
+## `[Esc] 메뉴`를 눌렀을 때.
+signal menu_requested
+
+const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
+const VOID_COLOR: Color = Color("0d0f14")
+## 화면 가장자리 여백과 설명 칸의 높이(논리 px). 정비 화면과 같다.
+const SCREEN_MARGIN: int = 6
+const DETAIL_HEIGHT: float = 80.0
+
+var rules: HubRules
+var title_label: Label
+var gold: GoldAmount
+var menu_button: Button
+var body: HBoxContainer
+var detail_panel: PanelContainer
+var detail: VBoxContainer
+var leave_button: Button
+## 칸과 버튼의 설명. 아이템 칸은 정비와 같은 모양으로 보인다.
+var tooltip: HoverTooltip = HoverTooltip.new()
+## 함께 하나만 고를 수 있는 칸의 묶음. 다시 그릴 때마다 새로 만든다.
+var cells: ButtonGroup
+## 지금 고른 칸의 이름. 비었으면 고르지 않았다. 다시 그려도 남는다.
+var selected: String = ""
+## 굴리는 동안처럼 입력을 받지 않는 때. 버튼을 모두 끄지 않고 눌러도 아무 일이 없게 한다.
+var locked: bool = false
+
+
+func open(facility: HubRules) -> void:
+	rules = facility
+
+
+func _ready() -> void:
+	# CanvasLayer 아래라 테마를 상속받지 못한다.
+	theme = UI_THEME
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	color = VOID_COLOR
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, SCREEN_MARGIN)
+	add_child(margin)
+	var layout: VBoxContainer = UiType.column([], 4)
+	margin.add_child(layout)
+	title_label = UiType.title(_title())
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gold = GoldAmount.new()
+	gold.name = "Gold"
+	tooltip.attach(gold)
+	menu_button = make_button(tr("[Esc] 메뉴"), "MenuButton")
+	menu_button.pressed.connect(menu_requested.emit)
+	layout.add_child(UiType.row([title_label, gold, menu_button], 12))
+	body = UiType.row([], 4)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(body)
+	detail_panel = make_panel()
+	detail_panel.custom_minimum_size.y = DETAIL_HEIGHT
+	detail = UiType.column([], 2)
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 긴 설명이 본문을 밀어 올리지 않게 높이를 고정하고, 넘치면 스크롤한다.
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(detail)
+	detail_panel.add_child(scroll)
+	layout.add_child(detail_panel)
+	leave_button = make_button(tr("나가기"), "Leave")
+	leave_button.theme_type_variation = &"AccentButton"
+	leave_button.custom_minimum_size = Vector2(132, 26)
+	leave_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	leave_button.pressed.connect(func() -> void:
+		if not locked:
+			left.emit())
+	layout.add_child(leave_button)
+	tooltip.format = ItemCell.format_tooltip
+	add_child(tooltip)
+	refresh()
+	focus_first()
+
+
+## 화면을 다시 그린다. 포커스는 같은 이름의 칸이나 버튼에 돌려주고, 없으면 처음 자리로 간다.
+func refresh() -> void:
+	var focused_name: String = _focused_name()
+	cells = ButtonGroup.new()
+	_empty(body)
+	gold.show_amount(rules.loot.gold)
+	_fill_body()
+	_redraw_detail()
+	_restore_focus(focused_name)
+
+
+## 아래 설명 칸만 다시 그린다. 본문의 칸과 포커스는 그대로다.
+func refresh_detail() -> void:
+	var focused_name: String = _focused_name()
+	_redraw_detail()
+	_restore_focus(focused_name)
+
+
+func _redraw_detail() -> void:
+	_empty(detail)
+	_fill_detail()
+	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
+
+
+func _empty(box: Container) -> void:
+	for child: Node in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+
+
+func _focused_name() -> String:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	return String(focused.name) if focused != null and is_ancestor_of(focused) else ""
+
+
+func _restore_focus(focused_name: String) -> void:
+	if focused_name.is_empty():
+		return
+	var same: Control = find_child(focused_name, true, false) as Control
+	if same != null and same.focus_mode == Control.FOCUS_ALL and not (same is Button and (same as Button).disabled):
+		same.grab_focus()
+	else:
+		focus_first()
+
+
+## 화면을 열 때의 포커스. `보상 확인`을 연달아 누르다 시설을 지나치지 않게 `나가기`에는 두지 않는다.
+func focus_first() -> void:
+	var first: Control = _first_focus()
+	(first if first != null else leave_button).grab_focus()
+
+
+## 칸 하나를 고르거나 고르지 않은 상태로 돌린다.
+func choose(cell_name: String) -> void:
+	if locked:
+		# 눌린 칸은 ButtonGroup이 고른 모양으로 바꿔 두므로 되돌린다.
+		if cells.get_pressed_button() != null:
+			cells.get_pressed_button().set_pressed_no_signal(false)
+		return
+	selected = cell_name
+	# 누른 칸은 ButtonGroup이 이미 고른 모양으로 바꿨다. 코드에서 부른 때도 같게 한다.
+	var cell: Button = body.find_child(cell_name, true, false) as Button if not cell_name.is_empty() else null
+	if cell != null:
+		cell.button_pressed = true
+	elif cells.get_pressed_button() != null:
+		cells.get_pressed_button().set_pressed_no_signal(false)
+	refresh_detail()
+
+
+## 시설의 이름.
+func _title() -> String:
+	return ""
+
+
+## body에 이 시설의 본문을 채운다.
+func _fill_body() -> void:
+	pass
+
+
+## detail에 고른 것의 설명과 그 동작 버튼을 채운다.
+func _fill_detail() -> void:
+	pass
+
+
+## 처음 포커스를 둘 칸. 없으면 null이다.
+func _first_focus() -> Control:
+	return null
+
+
+func make_button(text: String, node_name: String) -> Button:
+	var button: Button = HoverTooltip.HoverButton.new()
+	button.name = node_name
+	button.text = text
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tooltip.attach(button)
+	return button
+
+
+## 정비 화면과 같은 판. 고른 판은 금색 테두리다.
+func make_panel(accent: bool = false, padding: int = 6) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	paint_panel(panel, accent, padding)
+	return panel
+
+
+func paint_panel(panel: PanelContainer, accent: bool, padding: int = 6) -> void:
+	var style: StyleBoxTexture = UI_THEME.get_stylebox("panel", "HudAccentFrame" if accent else "HudPanel").duplicate() as StyleBoxTexture
+	style.set_content_margin_all(padding)
+	panel.add_theme_stylebox_override("panel", style)
+
+
+## 누르면 고르는 아이템 칸. 이름이 selected와 같으면 고른 모양이다.
+func item_cell(node_name: String, item: Dictionary, frame: String = "slot_inset") -> Button:
+	var cell: Button = ItemCell.create(node_name, rules.loot, item, tooltip, cells, frame)
+	cell.set_pressed_no_signal(node_name == selected)
+	cell.pressed.connect(choose.bind(node_name))
+	return cell

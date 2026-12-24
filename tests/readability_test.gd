@@ -220,6 +220,7 @@ func _check_battle(locale: String, kinds: Array) -> void:
 	_audit(preparation, locale + " 정비 아이템")
 	await _check_keyboard(preparation, locale + " 정비")
 	preparation.hide()
+	await _check_shop(battle, locale)
 	var pause_menu: PauseMenu = battle.get("pause_menu")
 	pause_menu.open(true)
 	await _settle()
@@ -228,6 +229,31 @@ func _check_battle(locale: String, kinds: Array) -> void:
 	pause_menu.close()
 	game.queue_free()
 	await process_frame
+
+
+## 상점(#1166)의 고르기 전, 물건·가방·주사위를 고른 때, 살 수 없는 때, 굴린 뒤(이득과 손해).
+func _check_shop(battle: Node, locale: String) -> void:
+	battle.call("_open_hub", "shop")
+	var shop: ShopScreen = battle.get("hub_screen")
+	await _settle()
+	_audit(shop, locale + " 상점")
+	await _check_keyboard(shop, locale + " 상점")
+	for cell: String in ["Stock0", "Stock2", "Bag0", "Haggle0", "Appraise1"]:
+		shop.choose(cell)
+		await _settle()
+		_audit(shop, "%s 상점 %s" % [locale, cell])
+		await _check_keyboard(shop, "%s 상점 %s" % [locale, cell])
+	shop.rules.loot.gold = 1000
+	shop.shop.buy(0)
+	for face: int in [1, 2]:
+		shop.shop.deal = ShopRules.HAGGLE if face == 1 else ShopRules.APPRAISE
+		shop.shop.deal_ally = 0
+		shop.shop.deal_face = face
+		shop.choose("Stock1")
+		await _settle()
+		_audit(shop, "%s 상점에서 눈 %d을 굴린 뒤" % [locale, face])
+	battle.call("_leave_hub")
+	(battle.get("preparation") as CombatPreparation).hide()
 
 
 func _settle() -> void:

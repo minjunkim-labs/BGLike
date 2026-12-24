@@ -393,6 +393,8 @@ func _win() -> void:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	battle.call("_confirm_result")
+	if battle.get("hub_screen") != null:
+		(battle.get("hub_screen") as HubScreen).leave_button.pressed.emit()
 	preparation.advance()
 	if preparation.discard_dialog.visible:
 		preparation.discard_dialog.confirmed.emit()

@@ -1,6 +1,6 @@
 class_name GoldAmount
 extends HBoxContainer
-## 골드 아이콘과 수. 전투와 정비가 함께 쓴다(#1165).
+## 골드 아이콘과 수. 전투, 거점, 정비가 함께 쓴다(#1165).
 
 const ICON_SIDE: float = 12.0
 
