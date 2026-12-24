@@ -37,8 +37,8 @@ SCRIPT_HEX = re.compile(r"\"#([0-9A-Fa-f]{6})\"")
 DOC_HEX = re.compile(r"(?<!\w)#([0-9A-Fa-f]{6})\b")
 SCENE_SIZE = re.compile(r"(?:^|[/_])font_size\s*=\s*(\d+)", re.MULTILINE)
 # Calls that take a font size, and the place of that argument.
-SIZE_CALL = re.compile(r"\b(add_theme_font_size_override|set_font_size|push_font_size|push_font|draw_char(?:_outline)?|draw_(?:multiline_)?string(?:_outline)?)\(")
-SIZE_PLACE = {"add_theme_font_size_override": 1, "set_font_size": 2, "push_font_size": 0, "push_font": 1, "draw_char": 3, "draw_char_outline": 3}
+SIZE_CALL = re.compile(r"\b(add_theme_font_size_override|set_font_size|set_default_font_size|push_font_size|push_font|draw_char(?:_outline)?|draw_(?:multiline_)?string(?:_outline)?)\(")
+SIZE_PLACE = {"add_theme_font_size_override": 1, "set_font_size": 2, "set_default_font_size": 0, "push_font_size": 0, "push_font": 1, "draw_char": 3, "draw_char_outline": 3}
 DRAWN_SIZE_PLACE = 5
 SIZE_VALUE = re.compile(r"\.(?:\w+_)?font_size\s*=(?!=)\s*([^\n]+)")
 CONSTANT = re.compile(r"^\s*const (\w+)(?:\s*:\s*\w+)?\s*:?=\s*(\d+)\s*$", re.MULTILINE)
@@ -157,7 +157,8 @@ def sizes_in(text, code):
     written = [(match.start(), match[1]) for match in SIZE_VALUE.finditer(text)]
     for match in SIZE_CALL.finditer(text):
         parts = arguments(text, match.end())
-        place = SIZE_PLACE.get(match[1], DRAWN_SIZE_PLACE)
+        # LabelSettings.set_font_size takes only the size.
+        place = 0 if match[1] == "set_font_size" and len(parts) == 1 else SIZE_PLACE.get(match[1], DRAWN_SIZE_PLACE)
         if len(parts) > place:
             written.append((match.start(), parts[place]))
     for position, value in written:

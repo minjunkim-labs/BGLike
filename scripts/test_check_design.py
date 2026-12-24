@@ -143,6 +143,7 @@ class DesignTests(unittest.TestCase):
                            ("a.gd", "layer.draw_string_outline(font, at, text, LEFT, -1, 99, 2, GOLD)\n"),
                            ("a.gd", "text.push_font_size(99)\n"), ("a.gd", "text.push_font(LETTERS, 99)\n"),
                            ("a.gd", 'theme.set_font_size("font_size", "Label", 99)\n'), ("a.gd", "draw_char(font, at, letter, 99)\n"),
+                           ("a.gd", "label_settings.set_font_size(99)\n"), ("a.gd", "theme.set_default_font_size(99)\n"),
                            ("a.tscn", 'text = "[font_size=99]x[/font_size]"\n'),
                            ("a.tscn", "theme_override_font_sizes/font_size = 99\n"), ("a.tres", "default_font_size = 99\n"),
                            ("a.tres", "Window/font_sizes/title_font_size = 99\n")):
