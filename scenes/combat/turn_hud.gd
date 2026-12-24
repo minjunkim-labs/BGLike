@@ -1322,9 +1322,10 @@ func _build_stale_tooltip(target: Control) -> void:
 
 
 ## 스킬·패시브 칸의 설명 창 내용(HoverTooltip.card).
-func _skill_card(skill: String, expanded: bool, room: float) -> CombatSkillCard:
+func _skill_card(target: Control, expanded: bool, room: float) -> CombatSkillCard:
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return null
+	var skill: String = target.get_meta(HoverTooltip.SKILL_META)
 	var reason: String = "" if skill in CombatActionRules.PASSIVES else _tip_actions.unavailable_reason(_tip_actor, skill)
 	# 고정한 창은 마우스가 칸을 떠나도 남는다. 그때는 맵에 외곽선이 없으므로 그 뜻도 적지 않는다.
 	return CombatSkillCard.new(skill, _tip_actor, expanded, room, reason, _tip_actions.units, "" if expanded else _reach_note(skill))

@@ -757,6 +757,9 @@ func _refresh_status_hover() -> void:
 	if get_canvas_transform() != _hover_view:
 		_hover_view = get_canvas_transform()
 		_refresh_body_hover()
+	# 마우스를 둔 채 키로 고정하면 이동 입력 없이 창이 유닛을 덮는다.
+	if _cover_hover_screen != Vector2.INF and hud.is_over_pinned(get_viewport().get_mouse_position()):
+		_leave_field()
 	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
 	# 개미지옥 안내도 지금 마우스 아래 유닛과 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 장판이 없으면 찾지 않는다.

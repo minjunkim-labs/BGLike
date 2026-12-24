@@ -34,7 +34,6 @@ var _card_row: HBoxContainer
 var _tooltip: HoverTooltip = HoverTooltip.new()
 ## 스킬 설명의 수치를 읽을 직업별 새 유닛. 트리에 넣지 않는다.
 var _samples: Dictionary[CombatUnit.Kind, CombatUnit] = {}
-var _sample: CombatUnit
 
 
 func _init() -> void:
@@ -74,12 +73,10 @@ func _init() -> void:
 	buttons.add_child(start_button)
 	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
 	_tooltip.place = _tooltip_place
-	_tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
-		return CombatSkillCard.new(skill, _sample, expanded, room)
+	_tooltip.card = func(target: Control, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(target.get_meta(HoverTooltip.SKILL_META), _sample_of(target.get_meta(&"owner_kind")), expanded, room)
 	# 카드 설명은 낮은 띠에 들도록 한 줄로 길게, 스킬 설명은 기본 폭으로 편다.
 	_tooltip.prepare = func(target: Control) -> void:
-		if target.has_meta(HoverTooltip.SKILL_META):
-			_sample = _sample_of(target.get_meta(&"owner_kind"))
 		_tooltip.max_width = INF if target.has_meta("kind") else HoverTooltip.MAX_WIDTH
 	add_child(_tooltip)
 

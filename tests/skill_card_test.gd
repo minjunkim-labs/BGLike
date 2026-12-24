@@ -522,8 +522,8 @@ func _test_toggle() -> void:
 	var unit: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
 	_tooltip = HoverTooltip.new()
 	_screen.add_child(_tooltip)
-	_tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
-		return CombatSkillCard.new(skill, unit, expanded, room)
+	_tooltip.card = func(target: Control, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(target.get_meta(HoverTooltip.SKILL_META), unit, expanded, room)
 	var pinned: CombatPinnedCard = _tooltip.pinned
 	var targets: Array[Button] = []
 	for skill: String in ["attack", "sweep", ""]:
@@ -733,8 +733,8 @@ func _test_lost_target() -> void:
 	_screen.add_child(tooltip)
 	# 붙잡는 유닛이 사라지면 내용도 만들 수 없다. 배열에 담아 아래에서 바꾼다.
 	var available: Array[bool] = [true]
-	tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
-		return CombatSkillCard.new(skill, unit, expanded, room) if available[0] else null
+	tooltip.card = func(target: Control, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(target.get_meta(HoverTooltip.SKILL_META), unit, expanded, room) if available[0] else null
 	for state: String in ["기다림", "떠 있음", "고정"]:
 		var target: Button = _tooltip_target(tooltip)
 		target.mouse_entered.emit()
@@ -801,8 +801,8 @@ func _test_scroll() -> void:
 	_screen.add_child(small)
 	var tooltip: HoverTooltip = HoverTooltip.new()
 	small.add_child(tooltip)
-	tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
-		return CombatSkillCard.new(skill, mage, expanded, room)
+	tooltip.card = func(target: Control, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(target.get_meta(HoverTooltip.SKILL_META), mage, expanded, room)
 	var target: Button = HoverTooltip.HoverButton.new()
 	target.size = Vector2(36, 36)
 	target.tooltip_text = "antlion"

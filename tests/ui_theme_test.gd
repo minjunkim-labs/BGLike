@@ -414,7 +414,18 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	tooltip._input(moved)
 	tooltip._input(unfold)
 	_check(not tooltip.pinned.is_open() and tooltip.is_active(skill), "다시 F를 누르면 마우스가 올라간 스킬의 요약으로 돌아감")
+	# 고정한 채 다른 직업의 스킬에 올리고 창 크기를 바꿔도, 고정한 설명은 제 직업의 수치로 다시 만든다.
+	tooltip._input(unfold)
+	var numbers: String = tooltip.pinned.card.shown_text()
 	skill.mouse_exited.emit()
+	var other: Control = select.cards[0].find_children("Skill_*", "Control", true, false)[0] as Control
+	other.mouse_entered.emit()
+	tooltip.pinned.set("_shown_room", Vector2.ZERO)
+	tooltip.pinned.call("_rebuild")
+	_check(tooltip.pinned.is_open_for(skill) and tooltip.pinned.card.shown_text() == numbers,
+		"다른 직업의 스킬에 올린 채 다시 만든 고정 설명도 제 직업의 수치: %s / %s" % [numbers, tooltip.pinned.card.shown_text()])
+	other.mouse_exited.emit()
+	tooltip.unpin()
 	tooltip._input(moved)
 	tooltip._input(pressed_key)
 	# 영어 스킬 이름은 길어 카드 설명이 두 줄이 된다. 두 언어 모두 버튼 아래 띠에 들어야 한다.

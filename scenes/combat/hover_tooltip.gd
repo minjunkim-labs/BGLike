@@ -47,7 +47,7 @@ var format: Callable = Callable()
 var prepare: Callable = Callable()
 ## 설명 패널의 바깥 최대 폭. prepare에서 대상마다 바꿀 수 있다. 캐릭터 선택의 카드 설명만 넓힌다(#1082).
 var max_width: float = MAX_WIDTH
-## SKILL_META가 있는 대상에 글 대신 보일 내용을 만든다. (스킬 이름, 고정한 자세한 설명인지, 내용 폭)을 받아 CombatSkillCard를 돌려준다.
+## SKILL_META가 있는 대상에 글 대신 보일 내용을 만든다. (대상 Control, 고정한 자세한 설명인지, 내용 폭)을 받아 CombatSkillCard를 돌려준다.
 ## 글(tooltip_text·format)이 바뀌면 내용도 다시 만들므로, 내용에만 있고 글에는 없는 값을 넣지 않는다.
 var card: Callable = Callable()
 ## 고정한 자세한 설명. 처음 고정할 때 부모에 붙인다.
@@ -342,7 +342,7 @@ func _fit_card(available: Vector2) -> bool:
 		_card.free()
 		_card = null
 	if _has_card():
-		_card = card.call(_owner.get_meta(SKILL_META), false, minf(CARD_MAX_WIDTH, available.x) - get_theme_stylebox("panel").get_minimum_size().x)
+		_card = card.call(_owner, false, minf(CARD_MAX_WIDTH, available.x) - get_theme_stylebox("panel").get_minimum_size().x)
 	_label.visible = _card == null
 	if _card == null:
 		return false

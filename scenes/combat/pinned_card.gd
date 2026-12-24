@@ -193,7 +193,7 @@ func _rebuild() -> void:
 func _make_card(width: float) -> void:
 	if card != null:
 		card.free()
-	card = _source.card.call(_owner.get_meta(HoverTooltip.SKILL_META), true, width)
+	card = _source.card.call(_owner, true, width)
 	if card == null:
 		return
 	card.pinned = true

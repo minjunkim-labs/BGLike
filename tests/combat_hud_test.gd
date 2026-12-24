@@ -3837,6 +3837,20 @@ func _test_threat_range_input() -> void:
 	await process_frame
 	await _threat_dwell()
 	_check(hud.unit_label.text == units[2].get_display_name(), "화면을 되돌리면 다시 보임: " + hud.unit_label.text)
+	# 마우스를 둔 채 키보드로 고정한 창이 그 적을 덮으면, 마우스를 움직이지 않아도 정보와 범위를 거둔다.
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	hud.action_button("attack").grab_focus()
+	tooltip.call("_pin")
+	tooltip.pinned.global_position = root.get_mouse_position() - tooltip.pinned.size / 2.0
+	await process_frame
+	await process_frame
+	_check(tooltip.pinned.is_open() and hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(),
+		"고정한 창이 마우스 아래의 적을 덮으면 정보와 범위를 거둠: " + hud.unit_label.text)
+	tooltip.unpin()
+	hud.action_button("attack").release_focus()
+	await _hover_point(enemy_at + Vector2.ONE)
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name(), "고정을 풀고 마우스를 움직이면 다시 보임: " + hud.unit_label.text)
 	battle.set_process(false)
 	# 반사신경 칸을 고르는 동안에는 이동 입력이 호버까지 오지 않는다. 그사이 마우스가 떠났으면 그 자리를 따른다.
 	actions.pending_reactor = units[1]
