@@ -5,11 +5,11 @@ extends Control
 
 signal skip_requested
 
-const DIM_COLOR: Color = Color(0.02, 0.025, 0.035, 0.5)
+const DIM_COLOR: Color = Color(Color("090b0e"), 0.5)
 const GOLD_COLOR: Color = Color("e5a952")
 const TEXT_COLOR: Color = Color("f2e9d8")
 ## 까닭을 적은 둘째 줄.
-const REASON_COLOR: Color = Color("c9b68f")
+const REASON_COLOR: Color = Color("9aa3b2")
 const FRAME_WIDTH: float = 2.0
 ## 화면 가운데에서 잰 안내 창의 가운데와 오른쪽 끝 한계(논리 px). 턴 순서 띠와 같은 축이고 유닛 카드 앞에서 멈춘다.
 const PANEL_CENTER: float = -12.0
@@ -72,9 +72,9 @@ class ChipRow extends Control:
 	const GAP: float = 6.0
 	const SYMBOL_SPACE: float = 12.0
 	const ICON_SPACE: float = 14.0
-	const MOVE_COLOR: Color = Color("6fb4f2")
-	const IDLE_COLOR: Color = Color("b9b3a6")
-	const SPENT_COLOR: Color = Color("6d7480")
+	const MOVE_COLOR: Color = Color("5cc8ff")
+	const IDLE_COLOR: Color = Color("9aa3b2")
+	const SPENT_COLOR: Color = Color("6e7787")
 	var chips: Array[Chip] = []
 
 	func _init() -> void:

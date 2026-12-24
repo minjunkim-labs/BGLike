@@ -24,7 +24,7 @@ const TREES: Array[Vector2] = [Vector2(488, 132), Vector2(566, 150), Vector2(96,
 const FLAME_FRAMES: int = 12
 const FLAME_FPS: float = 14.0
 const CLOUD_SPEED: float = 1.6
-const SHADOW: Color = Color(0.03, 0.035, 0.05, 0.45)
+const SHADOW: Color = Color(Color("090b0e"), 0.45)
 const SPARKS: int = 16
 ## 팔레트의 회청색을 밤하늘의 남색으로 기울인다.
 const SKY_TINT: Color = Color(0.72, 0.88, 1.26)

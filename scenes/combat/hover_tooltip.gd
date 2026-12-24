@@ -5,9 +5,9 @@ extends PanelContainer
 ## 설명이 부모보다 크면 먼저 크기를 줄이고(줄바꿈·스크롤) 그다음 부모 안으로 민다(#964).
 ## 스킬처럼 글 대신 그림이 섞인 내용(card)을 보일 수 있고, 그 내용은 F·대상 우클릭·컨트롤러 위쪽 버튼으로 펼치고 접는다.
 
-## 줄 역할별 글자 색(#620). 값은 도트 아트 기준 UI 팔레트다.
-const TITLE_COLOR: Color = Color("ebba84")
-const BODY_COLOR: Color = Color("f5ebdb")
+## 줄 역할별 글자 색(#620). 값은 DESIGN.md의 색 표에 있다.
+const TITLE_COLOR: Color = Color("e5a952")
+const BODY_COLOR: Color = Color("f2e9d8")
 ## 설명 패널의 바깥 최대 폭·높이(#619, #964). 부모 영역이 더 작으면 그 영역까지 줄인다.
 const MAX_WIDTH: float = 240.0
 const MAX_HEIGHT: float = 240.0

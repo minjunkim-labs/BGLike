@@ -1,6 +1,6 @@
 class_name UiType
 extends RefCounted
-## 글의 종류마다 정한 모양을 화면마다 똑같이 만든다. 크기와 색은 공용 테마의 라벨 변형이 갖는다(docs/design/pixel-art.md 「글자의 위계」).
+## 글의 종류마다 정한 모양을 화면마다 똑같이 만든다. 크기와 색은 공용 테마의 라벨 변형이 갖는다(DESIGN.md 「글자의 위계」).
 ## 키와 마우스 조작은 글 대신 여기의 그림으로 보인다.
 
 const HEADING_BAR_COLOR: Color = Color("e5a952")
@@ -48,7 +48,7 @@ class Glyph extends Control:
 	var lit: Color
 	var dot: float
 
-	func _init(name_of_glyph: String, body_color: Color = Color("526079"), lit_color: Color = LIT_COLOR, dot_size: float = 1.0) -> void:
+	func _init(name_of_glyph: String, body_color: Color = Color("525e75"), lit_color: Color = LIT_COLOR, dot_size: float = 1.0) -> void:
 		dot = dot_size
 		rows = GLYPHS[name_of_glyph]
 		body = body_color
@@ -59,7 +59,7 @@ class Glyph extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var paints: Dictionary[String, Color] = {"#": Color("c3cad6"), "o": body, "L": lit, "w": LIT_COLOR}
+		var paints: Dictionary[String, Color] = {"#": Color("b4bcc8"), "o": body, "L": lit, "w": LIT_COLOR}
 		for y: int in range(rows.size()):
 			var line: String = rows[y]
 			for x: int in range(line.length()):

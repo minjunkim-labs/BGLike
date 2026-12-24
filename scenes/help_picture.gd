@@ -10,13 +10,13 @@ const COLUMNS: Dictionary[String, int] = {"g": 0, "h": 0, "w": 24}
 const UNIT_ART: String = "res://scenes/combat/art/units/%s/idle/%s/%03d.png"
 const PROP_ART: String = "res://scenes/combat/art/props/%s.png"
 const STATUS_ART: String = "res://scenes/combat/art/icons/statuses/%s.png"
-const MOVE_COLOR: Color = Color("3890eb")
-const HIT_COLOR: Color = Color("f59e24")
-const DANGER_COLOR: Color = Color("ff5a36")
-const OIL_COLOR: Color = Color("241d16")
+const MOVE_COLOR: Color = Color("388feb")
+const HIT_COLOR: Color = Color("f59e0b")
+const DANGER_COLOR: Color = Color("ef4444")
+const OIL_COLOR: Color = Color("37281d")
 const ARROW_COLOR: Color = Color("f2e9d8")
 const EDGE_COLOR: Color = Color("20222e")
-const EARTH_COLOR: Color = Color("4a3a2c")
+const EARTH_COLOR: Color = Color("533d29")
 ## 앞쪽 칸 아래로 보이는 땅의 두께.
 const EARTH: float = 4.0
 ## h 칸이 솟은 높이.
@@ -66,7 +66,7 @@ func oil(cells: Array[Vector2i]) -> HelpPicture:
 		for cell: Vector2i in cells:
 			draw_colored_polygon(_diamond(cell, 0.0), Color(OIL_COLOR, 0.8))
 			for shine: Vector2 in [Vector2(-6, -2), Vector2(3, 1), Vector2(-2, 3)]:
-				draw_rect(Rect2((_place(cell) + shine).floor(), Vector2(4, 1)), Color("8a7350")))
+				draw_rect(Rect2((_place(cell) + shine).floor(), Vector2(4, 1)), Color("6e5638")))
 
 
 ## 모든 칸을 개미지옥 구덩이의 가운데 쪽으로 덮는다.

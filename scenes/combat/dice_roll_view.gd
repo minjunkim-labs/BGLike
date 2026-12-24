@@ -72,10 +72,10 @@ const POINTER_SIZE: float = 5.0
 const OUTLINE_SIZE: int = 2
 ## 주사위·글자 묶음을 감싸는 반투명 배경 패널 여백과 색(#727).
 const BACKDROP_PAD: Vector2 = Vector2(5.0, 3.0)
-const BACKDROP_FILL: Color = Color(0.07058824, 0.10196079, 0.13333334, 0.84)
-const BACKDROP_BORDER: Color = Color(0.38039216, 0.44313726, 0.49411765, 0.9)
-const DIE_FILL: Color = Color("202b35")
-const NEUTRAL_COLOR: Color = Color("f4ead1")
+const BACKDROP_FILL: Color = Color(Color("161a22"), 0.84)
+const BACKDROP_BORDER: Color = Color(Color("525e75"), 0.9)
+const DIE_FILL: Color = Color("1f2530")
+const NEUTRAL_COLOR: Color = Color("f2e9d8")
 const SUCCESS_COLOR: Color = CombatUnit.HEAL_COLOR
 const FAILURE_COLOR: Color = CombatUnit.ENEMY_COLOR
 const ABSOLUTE_COLOR: Color = Color("f4cf69")

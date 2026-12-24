@@ -29,6 +29,9 @@ const NAME_TOP_GAP: float = 3.0
 ## 여닫는 키의 이름표. 컨트롤러는 위쪽 버튼(Y·△)이다.
 const TOGGLE_KEY_LABEL: String = "F"
 
+## 문장 속의 수와 단위. d6 같은 주사위 이름, 가감 색을 입힌 `+1`, 색 코드는 뺀다.
+static var _numbers: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9#+-])\\d+([~–]\\d+)?(칸|턴|발|번|명|개|중첩)?(?![A-Za-z0-9])")  # NO_TRANSLATE
+
 var _actor: CombatUnit
 var _skill: String
 var _reason: String
@@ -60,19 +63,22 @@ func _ready() -> void:
 	_build_header()
 	if not _reason.is_empty():
 		_build_reason()
+	# 근접 기본 공격은 기회 공격과 같은 주변 8칸에 닿는다.
+	var shape: CombatSkillGuide.Shape = CombatSkillGuide.shape("opportunity" if _skill == "attack" and _actor.get_attack_range() == 1 else _skill)
+	var picture: Control = null
+	if _skill in CombatSkillMotion.SKILLS:
+		picture = CombatSkillMotion.new(_skill)
+	elif shape != null:
+		picture = ShapeView.new(shape)
 	if _expanded:
-		_build_facts(null)
+		_build_facts(picture)
 		_build_rules()
 		_build_reach_note()
 		return
 	var intro: String = CombatSkillGuide.intro(_actor, _skill)
 	if not intro.is_empty():
 		add_child(_paragraph(intro, INTRO_COLOR, _room))
-	var shape: CombatSkillGuide.Shape = CombatSkillGuide.shape(_skill)
-	if _skill in CombatSkillMotion.SKILLS:
-		_build_facts(CombatSkillMotion.new(_skill))
-	else:
-		_build_facts(null if shape == null else ShapeView.new(shape))
+	_build_facts(picture)
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
 	_build_reach_note()
@@ -117,7 +123,7 @@ func _build_header() -> void:
 			UiFrames.box("slot" if _reason.is_empty() else "slot_idle", ICON_FRAME_MARGIN, ICON_FRAME_MARGIN))
 		var picture: TextureRect = _picture(icon, CombatActionRules.ICON_SIZE)
 		if not _reason.is_empty():
-			picture.modulate = Color("8c8c99")
+			picture.modulate = Color("8a939b")
 		frame.add_child(picture)
 		header.add_child(frame)
 	var column: VBoxContainer = VBoxContainer.new()
@@ -153,7 +159,7 @@ func _build_header() -> void:
 
 func _build_cost(row: HBoxContainer) -> void:
 	if _is_passive():
-		row.add_child(_label(tr("패시브 · 늘 적용"), LABEL_COLOR))
+		row.add_child(_label(tr("패시브"), LABEL_COLOR))
 		return
 	var marks: Array[int] = CombatActionRules.cost_marks(_skill)
 	# 함께 적을 것이 많으면 한 줄에 들도록 짧게 적는다.
@@ -196,7 +202,7 @@ func _build_reason() -> void:
 	var strip: PanelContainer = PanelContainer.new()
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color("4a1f26")
+	style.bg_color = Color("4a1d24")
 	style.border_color = Color("be5a64")
 	style.border_width_left = 2
 	style.content_margin_left = 6.0
@@ -269,11 +275,6 @@ func _build_rules() -> void:
 	divider.custom_minimum_size.y = 1.0
 	add_child(divider)
 	var rules: PackedStringArray = CombatSkillGuide.rules(_actor, _skill)
-	if not _is_passive():
-		# 두 자원을 함께 쓰는 동작만 비용을 풀어 적는다. 점프는 오르는 높이만큼 이동력이 더 든다.
-		var cost: String = CombatActionRules.cost_text(_skill)
-		if not cost.is_empty():
-			rules.append(cost)
 	var list: VBoxContainer = VBoxContainer.new()
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	list.add_theme_constant_override("separation", 1)
@@ -284,7 +285,7 @@ func _build_rules() -> void:
 		var dot: Label = _label("·", NAME_COLOR)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(dot)
-		row.add_child(_paragraph(rule, RULE_COLOR, _room - dot.get_combined_minimum_size().x - 3.0))
+		row.add_child(_paragraph(rule, RULE_COLOR, _room - dot.get_combined_minimum_size().x - 3.0, true, false, true))
 	var seen: String = "\n".join(rules)
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
@@ -334,9 +335,13 @@ static func _picture(texture: Texture2D, side: float) -> TextureRect:
 
 
 ## width에서 줄바꿈하는 글. 수치 가감 색(#457)과 능력치 아이콘·색(#824)을 입히고, 펼친 설명은 mark_terms가 참이면 용어에 밑줄을 긋는다.
-## strong이면 첫 쉼표나 괄호 앞(값)만 굵게 쓴다. 뒤는 조건을 덧붙인 말이다.
-func _paragraph(text: String, color: Color, width: float, mark_terms: bool = true, strong: bool = false) -> RichTextLabel:
-	var painted: String = CombatUnit.decorate_abilities(CombatActionRules.colorize(text))
+## strong이면 첫 쉼표나 괄호 앞(값)만 굵게 쓴다. 뒤는 조건을 덧붙인 말이다. numbers면 문장 속의 수와 단위를 굵게 쓴다.
+func _paragraph(text: String, color: Color, width: float, mark_terms: bool = true, strong: bool = false,
+		numbers: bool = false) -> RichTextLabel:
+	var painted: String = CombatActionRules.colorize(text)
+	if numbers:
+		painted = _numbers.sub(painted, "[color=#%s][b]$0[/b][/color]" % VALUE_COLOR.to_html(false), true)
+	painted = CombatUnit.decorate_abilities(painted)
 	if _expanded and mark_terms:
 		for term: String in CombatSkillGuide.TERMS:
 			painted = CombatSkillGuide.term_pattern(term).sub(painted, "[u][color=#%s]$0[/color][/u]" % TERM_COLOR.to_html(false), true)
@@ -404,7 +409,7 @@ class CostSymbol extends Control:
 ## 효과 모양. 맵과 같은 마름모 칸으로, 파랑은 시전자, 주황은 맞는 칸, 초록은 이로운 칸, 어두운 칸은 둘레 바닥이다.
 class ShapeView extends Control:
 	const HALF: Vector2 = Vector2(7.0, 3.5)
-	const HIT_COLOR: Color = Color("f0803c")
+	const HIT_COLOR: Color = Color("f59e0b")
 	const GOOD_COLOR: Color = Color("4ade80")
 	const CASTER_COLOR: Color = Color("3b82f6")
 	const FLOOR_COLOR: Color = Color("2b3444")

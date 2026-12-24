@@ -14,7 +14,7 @@ const ABILITY_MODIFIER_KEYS: Array[String] = ["strength_modifier", "agility_modi
 const ABILITY_IDS: Array[String] = ["strength", "agility", "finesse", "intelligence", "will", "health"]
 const ABILITY_COLORS: Array[Color] = [Color("be5a64"), Color("8f8d42"), Color("e5a952"),
 	Color("6fb0a8"), Color("7270c8"), Color("9a72aa")]
-## 어두운 패널(#121A22) 작은 글씨용 고대비 능력치 색(대비비 7+, #824).
+## 어두운 패널(#161A22) 작은 글씨용 고대비 능력치 색(대비비 6.6 이상, #824).
 const ABILITY_TEXT_COLORS: Array[Color] = [Color("ff8a80"), Color("6ee7b7"), Color("fde047"),
 	Color("67e8f9"), Color("c4b5fd"), Color("f472b6")]
 const ABILITY_ICON_DIR: String = "res://scenes/combat/art/icons/abilities/"
@@ -72,10 +72,10 @@ const SPRITE_SCALE: float = 0.5
 ## 유닛 그림에서 맞는 자리로 쓰는 몸통 가운데(그림 px).
 const BODY_POINT: Vector2 = Vector2(32, 28)
 const PORTRAIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/%s/000.png"
-const OUTLINE_COLOR: Color = Color("202b35")
-const WEAPON_COLOR: Color = Color("f4ead1")
+const OUTLINE_COLOR: Color = Color("090b0e")
+const WEAPON_COLOR: Color = Color("f2e9d8")
 const HEAL_COLOR: Color = Color("70c76d")
-const SHIELD_COLOR: Color = Color("6fb7ff")
+const SHIELD_COLOR: Color = Color("5cc8ff")
 ## 이어하기가 그대로 되돌리는 값과 그 변수의 타입(Variant.Type). 저장 파일의 값은 이 타입이어야 한다.
 ## 인스턴스 없이 검증하려고 타입을 적어 둔다. 변수 타입을 바꾸면 이 표도 바꾼다(unit 검사가 확인한다).
 const SAVED_FIELDS: Dictionary[String, int] = {
@@ -1006,12 +1006,12 @@ func get_team_color() -> Color:
 func _draw() -> void:
 	_silhouette.visible = is_occluded or is_selected or is_previewed
 	var edge: Color = Color("f4cf69") if is_selected else (
-		Color("f4ead1") if is_previewed else get_team_color())
+		Color("f2e9d8") if is_previewed else get_team_color())
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("outline_color", edge)
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("fill_alpha", 0.22 if is_occluded else 0.0)
 	_silhouette.position = Vector2(0, floor_offset_y + body_offset_y) + recoil_offset
 	_sprite.position = _silhouette.position
-	var tint: Color = Color(0.55, 0.55, 0.58, 1.0) if is_cover_blocked else Color.WHITE
+	var tint: Color = Color("8a939b") if is_cover_blocked else Color.WHITE
 	tint.a = 0.5 if stealthed else 1.0
 	_sprite.modulate = tint
 	draw_set_transform(Vector2(0, floor_offset_y))

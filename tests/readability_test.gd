@@ -1,5 +1,5 @@
 extends SceneTree
-## 화면 글자가 읽을 수 있는 크기와 명암인지, 메뉴를 키보드만으로 다닐 수 있는지 검사한다 (docs/design/pixel-art.md의 「읽기 기준」).
+## 화면 글자가 읽을 수 있는 크기와 명암인지, 메뉴를 키보드만으로 다닐 수 있는지 검사한다 (DESIGN.md의 「읽기 기준」).
 ## 그림을 그리지 않고 테마 값과 프레임 PNG의 색으로 셈하므로 headless에서도 결과가 같다.
 
 const FramePixels = preload("res://tests/frame_pixels.gd")
@@ -28,15 +28,16 @@ const SMALL_SYMBOLS: String = "0123456789×●▲◆★F"
 ## 판도 막도 없이 맵이나 그림 위에 놓인 글자나 그 부모: 적 차례의 배속 안내, 전투 준비 안내, 타이틀의 판 번호.
 ## 뒤의 색이 화면마다 달라 명암을 셈하지 않는다.
 const NO_PANEL: Array[String] = ["SpeedHint", "Staging", "Version"]
-## 단축키·횟수 글꼴은 그림에 외곽선이 찍혀 있다 (docs/design/pixel-art.md의 UI).
+## 단축키·횟수 글꼴은 그림에 외곽선이 찍혀 있다 (DESIGN.md의 「글자」).
 const DIGIT_OUTLINE: Color = Color("090b0e")
 ## 알고 있는 미달과 지금 값. 이보다 나빠지면 실패한다. 고치면 줄을 지우고, 새로 더하지 않는다.
 const KNOWN_LOW: Dictionary[String, float] = {
-	"Hotkey": 2.7,  # 적 턴에 어두워진 단축키
-	"▲": 2.0,  # 쓸 수 없는 스킬의 보조 행동 기호
+	"Hotkey": 2.9,  # 적 턴에 어두워진 단축키
 	"Concept": 2.6,  # 두 명을 고른 뒤 어두워진 나머지 카드의 소개. 마우스를 올렸을 때
 }
 
+## DESIGN.md의 색 표와 글자 표에 적힌 값. 색은 소문자 rrggbb다.
+var design: Dictionary[String, PackedStringArray] = {}
 var directory: String = "user://tests/readability/%d" % OS.get_process_id()
 var checks: int = 0
 var failures: int = 0
@@ -61,6 +62,7 @@ func _run() -> void:
 	GameSave.autosave = false
 	root.size = Vector2i(1280, 720)
 	_check_ratio()
+	_read_design()
 	for locale: String in LOCALES:
 		TranslationServer.set_locale(locale)
 		GameSettings.write("language", locale)
@@ -79,6 +81,17 @@ func _check_ratio() -> void:
 	_check(is_equal_approx(_ratio(Color.BLACK, Color.WHITE), 21.0), "검정과 흰색은 21:1")
 	_check(is_equal_approx(_ratio(Color.RED, Color.RED), 1.0), "같은 색은 1:1")
 	_check(absf(_ratio(Color("767676"), Color.WHITE) - 4.54) < 0.01, "#767676과 흰색은 4.54:1")
+
+
+## 표의 줄은 `| 이름 | `#RRGGBB` |`, `| `12` |`, `| `Galmuri11.ttf` |` 꼴이다. 코드와 표의 대조는 scripts/check_design.py가 한다.
+func _read_design() -> void:
+	var text: String = FileAccess.get_file_as_string("res://DESIGN.md")
+	for entry: Array in [["color", "(?m)^\\|[^|]+\\|\\s*`#([0-9A-Fa-f]{6})`"], ["size", "(?m)^\\|\\s*`(\\d+)`"], ["font", "(?m)^\\|\\s*`([\\w-]+\\.(?:ttf|png))`"]]:
+		var values: PackedStringArray = []
+		for found: RegExMatch in RegEx.create_from_string(entry[1]).search_all(text):
+			values.append(found.get_string(1).to_lower())
+		_check(not values.is_empty(), "DESIGN.md의 %s 표를 읽음" % entry[0])
+		design[entry[0]] = values
 
 
 func _check_menus(locale: String) -> void:
@@ -233,6 +246,12 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 		texts += 1
 		var where: String = "%s %s '%s'" % [screen, control.name, text.left(20).replace("\n", " ")]
 		var font_size: int = _font_size(control)
+		# 서식 있는 글은 보통·굵은 글자의 크기와 글꼴이 따로다.
+		for kind: String in ["normal_", "bold_"] if control is RichTextLabel else [""]:
+			var size: String = str(control.get_theme_font_size(kind + "font_size"))
+			_check(size in design["size"], "%s: 글자 크기 %s가 DESIGN.md에 있음" % [where, size])
+			var font: String = control.get_theme_font(kind + "font").resource_path.get_file().to_lower()
+			_check(font in design["font"], "%s: 글꼴 %s가 DESIGN.md에 있음" % [where, font])
 		if not _is_symbol(text):
 			var body: float = font_size * BODY_PER_SIZE * SMALLEST_SCALE
 			_check(body >= MIN_BODY, "%s: 1280×720 창에서 글자 몸통 %.0fpx < %.0fpx" % [where, body, MIN_BODY])
@@ -241,6 +260,7 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 		if relaxed:
 			needed = KNOWN_LOW.get(text if text in KNOWN_LOW else String(control.name), needed)
 		for look: Array in _looks(control):
+			_check((look[0] as Color).to_html(false) in design["color"], "%s: 글자색 #%s가 DESIGN.md에 있음" % [where, look[0].to_html(false)])
 			var background: Color = _background(control, look[1], look[2])
 			if background.a <= 0.0:
 				_check(String(control.name) in NO_PANEL or String(control.get_parent().name) in NO_PANEL, "%s: 글자 뒤에 판이나 막이 있음" % where)

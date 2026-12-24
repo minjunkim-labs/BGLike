@@ -16,7 +16,7 @@ const GOLD_COLOR: Color = Color("e5a952")
 const MAX_SHOWN_SKILLS: int = 5
 ## 포커스 고리와 카드 사이의 틈(논리 px).
 const FOCUS_GAP: float = 3.0
-const LOCKED_TINT: Color = Color(0.6, 0.6, 0.65)
+const LOCKED_TINT: Color = Color("9999a6")
 
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []
@@ -207,7 +207,7 @@ func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HBoxContainer
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
-		icon.tooltip_text = _skill_tooltip(action_id)
+		icon.tooltip_text = _skill_tooltip(action_id, kind)
 		icon.set_meta(HoverTooltip.SKILL_META, action_id)
 		icon.set_meta(&"owner_kind", kind)
 		_tooltip.attach(icon)
@@ -228,11 +228,11 @@ func _notification(what: int) -> void:
 			unit.free()
 
 
-func _skill_tooltip(action_id: String) -> String:
+## 설명 창과 같은 내용을 담은 평문. 화면에는 설명 창(CombatSkillCard)이 뜬다.
+func _skill_tooltip(action_id: String, kind: CombatUnit.Kind) -> String:
 	if CombatActionRules.NAMES.has(action_id):
 		var title: String = CombatActionRules.NAMES[action_id]
-		var effect: String = str(CombatActionRules.EFFECTS.get(action_id, ""))
-		return title if effect.is_empty() else "%s\n%s" % [title, effect]
+		return "%s\n%s\n%s" % [title, CombatActionRules.effect(_sample_of(kind), action_id), CombatActionRules.details(_sample_of(kind), action_id)]
 	if CombatActionRules.PASSIVE_NAMES.has(action_id):
 		var title: String = CombatActionRules.PASSIVE_NAMES[action_id]
 		var effect: String = str(CombatActionRules.PASSIVE_EFFECTS.get(action_id, ""))
@@ -260,7 +260,7 @@ func _apply_card_style(card: Button, is_selected: bool) -> void:
 		badge.text = "✓ " + tr("선택됨") if is_selected else ""
 	if is_selected:
 		var selected_style: StyleBoxTexture = UI_THEME.get_stylebox("normal", "AccentButton").duplicate() as StyleBoxTexture
-		selected_style.modulate_color = Color(1.12, 1.12, 1.12, 1.0)
+		selected_style.modulate_color = Color(1.1, 1.1, 1.1, 1.0)
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			card.add_theme_stylebox_override(state, selected_style)
 	else:

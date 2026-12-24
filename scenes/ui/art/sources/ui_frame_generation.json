@@ -3,7 +3,7 @@
   "command": "python3 scenes/ui/art/sources/draw_ui_frames.py scenes/ui/art/frames",
   "method": "코드로 픽셀을 찍는다. 생성 모델·외부 이미지·Pillow를 쓰지 않는다. 표준 라이브러리(zlib, struct, binascii)로 PNG를 쓰므로 같은 명령은 같은 바이트를 낸다.",
   "size": "16x16 RGBA, 8비트. 체력 막대 조각(bar_*)은 8x5, 스킬 칸 숫자(slot_digits)는 6x8 글자 11개를 이은 66x8, 체크 칸(check_on, check_off)은 12x12, 닫기(close)는 9x9",
-  "margin": "9-slice 여백 4px. 텍셀과 논리 px가 1:1이라 정수 배율(2·3)에서 축척 없이 찍힌다(docs/design/pixel-art.md UI 절의 1배 예외). 체력 막대 조각은 여백 1px이고 채움이 정수 논리 px 단위로 줄어든다.",
+  "margin": "9-slice 여백 4px. 텍셀과 논리 px가 1:1이라 정수 배율(2·3)에서 축척 없이 찍힌다(DESIGN.md 「틀과 부품」의 1배 예외). 체력 막대 조각은 여백 1px이고 채움이 정수 논리 px 단위로 줄어든다.",
   "palette": {
     "outline": "#090B0E",
     "stone": "#3A4354",
