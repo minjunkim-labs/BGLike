@@ -431,9 +431,63 @@ func _test_grass_fringes() -> void:
 	map.show_grounds([CombatGrounds.Ground.new(units[0], Vector2i(1, 1), "antlion")] as Array[CombatGrounds.Ground])
 	_check(map._ground_markers.size() == 1 and map._ground_markers[0].get_index() >= map._grass_fringes.size(),
 		"개미지옥은 가장자리 풀을 덮는다")
+	_test_hazard_grounds(map)
+	_test_rock_preview(map)
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
 	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
 	map.free()
+
+
+## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
+func _test_hazard_grounds(map: CombatMap) -> void:
+	var cell: Vector2i = Vector2i(1, 1)
+	var grounds: Array[CombatGrounds.Ground] = []
+	for kind: String in ["fog", "oil", "burn", "fog"]:
+		grounds.append(CombatGrounds.Ground.new(units[0], cell, kind))
+	grounds[0].turns_left = 1
+	map.show_grounds(grounds)
+	var turns: Dictionary[Vector2i, Dictionary] = CombatMap.hazard_turns(grounds)
+	_check(turns.keys() == [cell] and turns[cell] == {"fog": 4, "oil": CombatGrounds.TURNS, "burn": 2},
+		"점은 종류마다 가장 오래 남는 기록의 남은 턴을 센다: %s" % [turns])
+	var kinds: Array = []
+	var pips: Array[Node2D] = []
+	for marker: Node2D in map._ground_markers:
+		if marker.has_node("Sprite"):
+			var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+			_check(sprite.texture == CombatGroundArt.HAZARDS and sprite.region_rect.size == Vector2(CombatGroundArt.TILE)
+				and sprite.position + marker.position == map.map_to_surface(cell), "장판 그림은 칸 윗면을 그대로 덮는다")
+			kinds.append([marker.get_index(), sprite.get_meta("kind")])
+		else:
+			pips.append(marker)
+	kinds.sort()
+	_check(kinds.map(func(row: Array) -> String: return row[1]) == ["oil", "burn", "fog"], "겹친 장판은 기름, 불, 독안개 순서로 쌓인다: %s" % [kinds])
+	_check(pips.size() == 1 and pips[0].get_index() > (kinds[-1] as Array)[0], "남은 턴 점은 칸마다 하나이고 그림 위에 보인다")
+	var looks: Dictionary[Rect2, bool] = {}
+	for near: Vector2i in [cell, cell + Vector2i.RIGHT, cell + Vector2i.DOWN]:
+		looks[CombatGroundArt.hazard_region("burn", near)] = true
+	_check(looks.size() == 3, "이웃한 칸은 다른 모습이다")
+	map.show_grounds([])
+	_check(map._ground_markers.is_empty(), "장판이 끝나면 그림과 점이 사라진다")
+
+
+## 바위가 구를 길은 칸마다 이어진 띠이고, 부딪힐 유닛의 칸마다 붉은 마름모 하나를 둔다. 제자리에서 멈추면 그 칸에만 마름모를 둔다.
+func _test_rock_preview(map: CombatMap) -> void:
+	var counts: Callable = func() -> Array[int]:
+		var names: Array = map._overlays.map(func(node: Node2D) -> String: return node.name)
+		return [names.filter(func(name: String) -> bool: return name.begins_with("RockPath")).size(),
+			names.filter(func(name: String) -> bool: return name.begins_with("RockHit")).size()] as Array[int]
+	var roll: CombatProps.RockRoll = CombatProps.RockRoll.new()
+	roll.cells = [Vector2i(1, 1), Vector2i(2, 1)] as Array[Vector2i]
+	roll.stop_cell = Vector2i(2, 1)
+	roll.collisions = [units[0], units[1], units[0]] as Array[CombatUnit]
+	map.show_movement([], [], [], Vector2i.ZERO)
+	map.show_rock_roll(Vector2i(0, 1), roll)
+	_check(counts.call() == ([3, 2] as Array[int]), "바위 길: 출발 칸과 두 칸의 띠, 부딪힐 두 유닛: %s" % [counts.call()])
+	map.show_movement([], [], [], Vector2i.ZERO)
+	map.show_rock_roll(Vector2i(0, 1), CombatProps.RockRoll.new())
+	_check(counts.call() == ([1, 0] as Array[int]), "제자리에서 멈추면 그 칸의 마름모만 보임: %s" % [counts.call()])
+	map.show_movement([], [], [], Vector2i.ZERO)
+	_check(counts.call() == ([0, 0] as Array[int]), "다른 표시로 바꾸면 바위 길이 사라짐")
 
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.

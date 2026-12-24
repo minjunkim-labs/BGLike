@@ -2322,7 +2322,6 @@ msgstr "Bonus Action"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
-#: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
 msgid "반응"
 msgstr "Reaction"
@@ -4044,13 +4043,13 @@ msgid "모두 (수치는 전사 기준)"
 msgstr "Everyone (Warrior's numbers)"
 
 #: scenes/main.tscn
+msgid "이어하기"
+msgstr "Continue"
+
+#: scenes/main.tscn
 #: scenes/title.gd
 msgid "새 게임"
 msgstr "New Game"
-
-#: scenes/main.tscn
-msgid "이어하기"
-msgstr "Continue"
 
 #: scenes/main.tscn
 #: scenes/pause_menu.tscn
@@ -4257,6 +4256,10 @@ msgid ""
 msgstr ""
 "%s\n"
 "Delete this save and start a new game?"
+
+#: scenes/title.gd
+msgid "이어하기 (%d막 %d스테이지)"
+msgstr "Continue (Act %d, Stage %d)"
 
 #: scenes/combat/item_data.json
 msgid "철검"

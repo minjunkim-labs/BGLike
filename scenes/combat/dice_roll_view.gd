@@ -2,7 +2,7 @@ class_name CombatDiceRollView
 extends Control
 ## 굴림 하나를 굴리는 유닛 머리 위의 주사위 그림으로 보인다. 기준값 가로선은 굴리기 전부터 보이고,
 ## 멈추면 액체 높이·합계 식(17 = 14+3)·판정 단어와 여유가 나온다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
-## 결과는 CombatChecks가 이미 확정했다.
+## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD에 걸리면 유닛 옆에 둔다.
 
 ## 보이던 굴림이 닫혀 다음 차례로 넘어갔다.
 signal _turn_passed
@@ -70,10 +70,16 @@ const SIDE_LABEL_GAP: float = 3.0
 const SIDE_LABEL_WIDTH: float = 60.0
 const POINTER_SIZE: float = 5.0
 const OUTLINE_SIZE: int = 2
-## 주사위·글자 묶음을 감싸는 반투명 배경 패널 여백과 색(#727).
+## 주사위·글자 묶음을 감싸는 배경 패널 여백과 색(#727). 뒤의 바닥 무늬가 글자에 섞이지 않게 불투명하다.
 const BACKDROP_PAD: Vector2 = Vector2(5.0, 3.0)
-const BACKDROP_FILL: Color = Color(Color("161a22"), 0.84)
+const BACKDROP_FILL: Color = Color("161a22")
 const BACKDROP_BORDER: Color = Color(Color("525e75"), 0.9)
+## 머리 위가 HUD에 걸리면 배경 패널을 유닛의 오른쪽이나 왼쪽에 둔다. 유닛 그림 가운데에서 이만큼(맵 px) 떨어뜨린다.
+const BESIDE_GAP: float = 16.0
+## 유닛 옆 패널의 윗변이 몸 가운데보다 이만큼(논리px) 넘게 내려가면 누구의 굴림인지 알기 어려워 정해진 자리로 보낸다.
+const BESIDE_DROP: float = 24.0
+## 정해진 자리도 가렸을 때 아래로 내려 보는 간격(논리px).
+const OFFSCREEN_STEP: float = 8.0
 const DIE_FILL: Color = Color("1f2530")
 const NEUTRAL_COLOR: Color = Color("f2e9d8")
 const SUCCESS_COLOR: Color = CombatUnit.HEAL_COLOR
@@ -104,6 +110,8 @@ const NARROW_FAILURE_MARGIN: int = -1
 ## 액체 높이가 보이는 여유의 범위. 기준값 양쪽으로 이만큼이고 넘으면 끝에 붙는다.
 const GAUGE_RANGE: int = 6
 const WORD_FONT_SIZE: int = 12
+## 자리를 잴 때 합계 식과 여유에 넣는 가장 넓은 수. 게임의 눈·가감·합계는 두 자리를 넘지 않는다.
+const WIDEST: int = 88
 const ABSOLUTE_WORD_FONT_SIZE: int = 24
 
 
@@ -118,6 +126,9 @@ class Die extends RefCounted:
 
 static var _textures: Dictionary[String, Texture2D] = {}
 static var _liquid_rows: Dictionary[int, Vector2i] = {}
+
+## 덮으면 안 되는 자리(화면 논리 좌표의 Array[Rect2]). 전투가 HUD 패널을 준다.
+var obstacles: Callable = Callable()
 
 var _roll: CombatDiceRoll
 var _dice: Array[Die] = []
@@ -135,8 +146,14 @@ var _settled: bool = false
 ## 패널 왼쪽 위(화면 논리 좌표)와 화면 밖 자리에 있는지. 굴리는 유닛을 따라 매 프레임 다시 정한다.
 var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
+## 머리 위가 가려 유닛 옆에 두었는가.
+var _beside: bool = false
+## 옆에 둔 패널이 가리키는 몸 가운데(화면 논리 좌표).
+var _body: Vector2 = Vector2.ZERO
 var _head: Vector2 = Vector2.INF
 var _summary_text: String = ""
+## 어떤 결과가 나와도 모자라지 않은 배경 패널(패널 원점 기준). 자리는 이 크기로 정해, 굴리는 눈이나 결과 글자가 바뀌어도 옆으로 튀지 않는다.
+var _reserved_rect: Rect2 = Rect2()
 ## 먼저 온 굴림부터 하나씩 보인다. _tickets는 받은 굴림 수, _serving은 지금 보이는 차례다.
 var _tickets: int = 0
 var _serving: int = 0
@@ -461,6 +478,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_lift = 0
 	_tumbling = true
 	_settled = false
+	_reserved_rect = _measure_reserved()
 	_final_margin = clampf(margin(roll.result, roll.target_value), -GAUGE_RANGE, GAUGE_RANGE)
 	_target.text = "%s %d" % [roll.target_label, roll.target_value]
 	_target.add_theme_color_override("font_color", NEUTRAL_COLOR)
@@ -473,6 +491,31 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_update_layout()
 	_roll_player.play()
 	_art.queue_redraw()
+
+
+## 나올 수 있는 모든 결과의 글자를 잠깐 놓아 보고 가장 넓은 자리를 잰다. 이번 결과만 재면 창의 자리가 결과를 미리 알린다.
+## 부른 쪽(_begin)이 글자를 굴리는 모습으로 다시 채운다.
+func _measure_reserved() -> Rect2:
+	_offscreen = false
+	_target.text = "%s %d" % [_roll.target_label, _roll.target_value]
+	_total.text = "%d + %d = %d" % [WIDEST, WIDEST, WIDEST]
+	var rect: Rect2 = Rect2()
+	for value: Grade in Grade.values():
+		var absolute: bool = value in [Grade.ABSOLUTE_SUCCESS, Grade.ABSOLUTE_FAILURE]
+		_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
+		for gap: String in [""] if absolute else [tr("딱 맞음"), tr("%d 높음") % WIDEST, tr("%d 낮음") % WIDEST]:
+			_summary_text = grade_word(value) if absolute else "%s · %s" % [grade_word(value), gap]
+			var laid: Rect2 = _layout_elements(Vector2.ZERO)
+			rect = laid if rect.size == Vector2.ZERO else rect.merge(laid)
+	# 합계는 액체 표면을 따라 주사위의 맨 위부터 맨 아래까지 움직인다.
+	var rows: Vector2i = liquid_rows(_roll.sides)
+	var half: float = _total.size.y * 0.5 + BACKDROP_PAD.y
+	rect = rect.expand(Vector2(rect.position.x, floorf(rows.x * TEXTURE_SCALE - half)))
+	rect = rect.expand(Vector2(rect.position.x, ceilf((rows.y + 1) * TEXTURE_SCALE + half)))
+	# 큰 글자나 앞 굴림의 색이 남으면 굴리는 동안 보이는 유닛 이름이 결과처럼 보인다.
+	_summary.add_theme_font_size_override("font_size", WORD_FONT_SIZE)
+	_summary.add_theme_color_override("font_color", NEUTRAL_COLOR)
+	return rect
 
 
 func _process(delta: float) -> void:
@@ -554,13 +597,82 @@ func _update_layout() -> void:
 	_offscreen = is_offscreen(_head, footprint(_dice.size(), _ability_icon() != null), screen, BACKDROP_PAD.y)
 	_origin = panel_origin(Vector2.INF if _offscreen else _head, PANEL_SIZE, screen)
 	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
-	if not _offscreen and not screen.encloses(Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size)):
-		_offscreen = true
+	var blocked: Array[Rect2] = _blocked_rects()
+	var overhead: bool = not _offscreen and _fits(screen, blocked)
+	_beside = not overhead and _place_beside(screen, blocked)
+	_offscreen = not overhead and not _beside
+	if _beside:
+		# 굴리는 동안과 멈춘 뒤에 창의 폭이 같아야 유닛 바로 옆에 붙어 있고 옆으로 흔들리지 않는다.
+		var claimed: Rect2 = _claimed_rect()
+		_backdrop_rect.position.x = claimed.position.x
+		_backdrop_rect.size.x = claimed.size.x
+	if _offscreen:
 		_origin = panel_origin(Vector2.INF, PANEL_SIZE, screen)
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+		_clear_offscreen_spot(screen, blocked)
 	_backdrop.queue_redraw()
 	_art.queue_redraw()
 	_pointer.queue_redraw()
+
+
+func _blocked_rects() -> Array[Rect2]:
+	var none: Array[Rect2] = []
+	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else none
+
+
+## 떠오르기 전의 배경 패널. 어떤 결과가 나와도 모자라지 않은 자리와 사라지며 떠오를 자리까지 더한다.
+func _claimed_rect() -> Rect2:
+	return Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size).merge(
+		Rect2(_reserved_rect.position + _origin, _reserved_rect.size)).grow_side(SIDE_TOP, LIFT_MAX)
+
+
+## 화면 안에 있고 HUD를 덮지 않는가.
+func _fits(screen: Rect2, blocked: Array[Rect2]) -> bool:
+	var rect: Rect2 = _claimed_rect()
+	return screen.encloses(rect) and not blocked.any(func(area: Rect2) -> bool: return area.intersects(rect))
+
+
+## 유닛의 오른쪽, 안 되면 왼쪽에 둔다. 둘 다 안 되거나 유닛이 화면 밖이면 false다. 몸 높이 가운데에 맞추고, HUD에 걸리면 그 아래로 내린다.
+func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
+	if not _head.is_finite():
+		return false
+	_offscreen = false
+	var roller: CombatUnit = _roll.roller
+	var canvas: Transform2D = roller.get_global_transform_with_canvas()
+	var body: Vector2 = canvas * Vector2(0.0, roller.floor_offset_y - BESIDE_GAP)
+	if not screen.has_point(body):
+		return false
+	_body = body
+	var gap: float = BESIDE_GAP * absf(canvas.get_scale().x)
+	for side: float in [1.0, -1.0]:
+		_origin = (body - PANEL_SIZE * 0.5).round()
+		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+		var rect: Rect2 = _claimed_rect()
+		var shift: float = roundf(body.x + side * gap - (rect.position.x if side > 0.0 else rect.end.x))
+		_origin.x += shift
+		rect.position.x += shift
+		for _pass: int in range(blocked.size()):
+			for area: Rect2 in blocked:
+				if area.intersects(rect):
+					var drop: float = ceilf(area.end.y - rect.position.y)
+					rect.position.y += drop
+					_origin.y += drop
+		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+		if _fits(screen, blocked) and _origin.y - body.y <= BESIDE_DROP:
+			return true
+	return false
+
+
+## 정해진 자리도 HUD에 걸리면 비는 데까지 아래로 내린다. 빈 데가 없으면 정해진 자리에 그대로 둔다.
+func _clear_offscreen_spot(screen: Rect2, blocked: Array[Rect2]) -> void:
+	var home: Vector2 = _origin
+	while not _fits(screen, blocked):
+		_origin.y += OFFSCREEN_STEP
+		if _origin.y + PANEL_SIZE.y > screen.end.y:
+			_origin = home
+			break
+		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 
 
 func _ability_icon() -> Texture2D:
@@ -724,18 +836,31 @@ func _draw_vector_die(rect: Rect2, die: Die) -> void:
 	_art.draw_polyline(scaled, Color(edge, die.alpha), 1.0)
 
 
-## 화면 밖 패널에서 굴리는 유닛 쪽을 가리키는 작은 삼각형.
 func _draw_pointer() -> void:
-	if _roll == null or not _offscreen or not _head.is_finite():
-		return
+	var points: PackedVector2Array = _pointer_points()
+	if not points.is_empty():
+		_pointer.draw_colored_polygon(points, NEUTRAL_COLOR)
+
+
+## 화면 밖이거나 유닛 옆에 둔 패널에서 굴리는 유닛 쪽을 가리키는 작은 삼각형. 첫 점이 끝이다. 머리 위에 있으면 비어 있다.
+func _pointer_points() -> PackedVector2Array:
+	if _roll == null or not (_offscreen or _beside) or not _head.is_finite():
+		return PackedVector2Array()
 	var box: Rect2 = _backdrop_rect if _backdrop_rect.size != Vector2.ZERO else Rect2(_origin, PANEL_SIZE)
-	var center: Vector2 = box.get_center()
-	var direction: Vector2 = (_head - center).normalized()
-	if direction == Vector2.ZERO:
-		return
-	var half: Vector2 = box.size * 0.5
-	var reach: float = minf(half.x / maxf(absf(direction.x), 0.001), half.y / maxf(absf(direction.y), 0.001))
-	var base: Vector2 = center + direction * (reach + 1.0)
+	var direction: Vector2
+	var base: Vector2
+	if _beside:
+		# 몸 바로 옆이라 유닛 쪽 변에서 옆을 가리킨다. 머리 쪽을 가리키면 위를 향해 어긋나 보인다.
+		direction = Vector2.RIGHT if _body.x > box.get_center().x else Vector2.LEFT
+		base = Vector2((box.end.x + 1.0) if direction.x > 0.0 else (box.position.x - 1.0),
+			clampf(_body.y, box.position.y + POINTER_SIZE, box.end.y - POINTER_SIZE))
+	else:
+		var center: Vector2 = box.get_center()
+		direction = (_head - center).normalized()
+		if direction == Vector2.ZERO:
+			return PackedVector2Array()
+		var half: Vector2 = box.size * 0.5
+		var reach: float = minf(half.x / maxf(absf(direction.x), 0.001), half.y / maxf(absf(direction.y), 0.001))
+		base = center + direction * (reach + 1.0)
 	var side: Vector2 = direction.orthogonal() * POINTER_SIZE * 0.6
-	_pointer.draw_colored_polygon(PackedVector2Array([base + direction * POINTER_SIZE, base + side, base - side]),
-		NEUTRAL_COLOR)
+	return PackedVector2Array([base + direction * POINTER_SIZE, base + side, base - side])

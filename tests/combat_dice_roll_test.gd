@@ -605,7 +605,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	var head: Vector2 = view.get("_head")
 	var panel: Vector2 = CombatDiceRollView.PANEL_SIZE
-	_check(head.is_finite() and not view.get("_offscreen")
+	_check(head.is_finite() and not view.get("_offscreen") and (view.call("_pointer_points") as PackedVector2Array).is_empty()
 		and view.get("_origin") == CombatDiceRollView.panel_origin(head, panel, screen),
 		"아군 굴림은 그 유닛의 머리 위 점에 패널을 둔다: " + str(head))
 	camera.zoom_at(Vector2(100, 100), 1)
@@ -627,6 +627,11 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		and summary.text.begins_with(ally.get_display_name() + " · "),
 		"유닛이 화면 밖이면 정해진 자리에 유닛 이름과 함께 보인다: %s %s" % [spot, summary.text])
 	var saved_summary: String = view.get("_summary_text")
+	var word_size: int = summary.get_theme_font_size("font_size")
+	view.call("_measure_reserved")
+	_check(word_size == CombatDiceRollView.WORD_FONT_SIZE and summary.get_theme_font_size("font_size") == word_size,
+		"자리를 재고 나면 글자 크기를 굴리는 모습으로 되돌린다")
+	view.set("_offscreen", true)
 	view.set("_summary_text", "아주 긴 판정 문구가 들어가는 경우  +12")
 	await process_frame
 	var off_backdrop: Rect2 = view.get("_backdrop_rect")
@@ -653,13 +658,82 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	view.set("_summary_text", "아주 긴 판정 문구가 화면 왼쪽 경계를 넘는 경우  +12")
 	ally.position = home + Vector2((screen.position.x + 100.0 - current_head.x) / canvas_scale_x, 0.0)
 	await process_frame
-	var fade_was_offscreen: bool = view.get("_offscreen")
+	var resting: Vector2 = view.get("_origin")
 	view.set("_lift", 1)
 	await process_frame
-	_check(fade_was_offscreen and view.get("_offscreen") == true and screen.encloses(view.get("_backdrop_rect")),
-		"긴 요약이 화면 밖 자리에 있을 때 페이드 떠오름 중에도 화면 밖 자리를 유지한다(#727)")
+	_check(view.get("_offscreen") == false and view.get("_origin") == resting and screen.encloses(view.get("_backdrop_rect")),
+		"긴 요약이 머리 위에 안 들어가면 유닛 옆에 두고, 페이드 떠오름 중에도 그 자리를 유지한다(#727)")
 	view.set("_lift", 0)
 	view.set("_summary_text", saved_summary)
+	ally.position = home
+	await process_frame
+	# 머리 위가 HUD에 걸리면 유닛 옆으로 비키고, HUD를 덮지 않는다.
+	var usual: Callable = view.obstacles
+	var over: Rect2 = view.get("_backdrop_rect")
+	view.obstacles = func() -> Array[Rect2]: return [over] as Array[Rect2]
+	await process_frame
+	var beside: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_offscreen") == false and not beside.intersects(over) and screen.encloses(beside)
+		and (beside.position.x > current_head.x or beside.end.x < current_head.x),
+		"머리 위가 가렸으면 판정 창을 유닛 옆에 둔다: over=%s beside=%s head=%s" % [over, beside, current_head])
+	# 옆도 모두 가렸으면 정해진 자리로 가고, 그 자리도 가렸으면 아래로 내린다.
+	var wall: Rect2 = Rect2(0, 0, screen.size.x, screen.size.y - 90.0)
+	view.obstacles = func() -> Array[Rect2]: return [wall] as Array[Rect2]
+	await process_frame
+	var spot_rect: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_offscreen") == true and not spot_rect.intersects(wall) and screen.encloses(spot_rect),
+		"옆에도 자리가 없으면 비는 곳까지 내린 정해진 자리에 둔다: %s" % spot_rect)
+	# 화면 오른쪽 끝이라 왼쪽에 둔 판정 창은 굴리는 눈과 결과 글자가 바뀌어도 옆으로 튀지 않는다.
+	ally.position = home + Vector2((screen.end.x - 50.0 - current_head.x) / canvas_scale_x, 0.0)
+	view.obstacles = usual
+	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	var spots: Dictionary[Vector2, bool] = {}
+	var spans: Dictionary[Vector2, bool] = {}
+	for result: CombatChecks.RollResult in [_result([14], 14, 17, true), _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE)]:
+		play.call(CombatDiceRoll.hit(ally, 20, result, 3, 12))
+		_check(summary.get_theme_font_size("font_size") == CombatDiceRollView.WORD_FONT_SIZE
+			and summary.get_theme_color("font_color") == CombatDiceRollView.NEUTRAL_COLOR, "굴리는 동안 이름의 크기와 색은 결과를 알리지 않는다")
+		while view.visible and view.modulate.a == 1.0:
+			spots[view.get("_origin")] = true
+			var shown: Rect2 = view.get("_backdrop_rect")
+			spans[Vector2(shown.position.x, shown.end.x)] = true
+			await process_frame
+	_check(spots.size() == 1 and (spots.keys()[0] as Vector2).x < screen.end.x - 50.0 - CombatDiceRollView.PANEL_SIZE.x * 0.5
+		and screen.encloses(view.get("_backdrop_rect")), "옆에 둔 판정 창은 어떤 결과든 굴릴 때부터 한자리에 있다: %s" % [spots.keys()])
+	var near: float = (view.get("_head") as Vector2).x - CombatDiceRollView.BESIDE_GAP * canvas_scale_x
+	_check(spans.size() == 1 and absf((spans.keys()[0] as Vector2).y - near) <= 1.0,
+		"옆에 둔 판정 창은 폭이 그대로이고 유닛 바로 옆에 붙어 있다: %s, 유닛 쪽 끝 %s" % [spans.keys(), near])
+	# 실제 전투에서 위쪽 HUD 바로 아래에 선 유닛의 굴림은 HUD를 덮지 않는다. 장애물을 바꾸지 않아 전투 화면의 연결도 함께 본다.
+	var hud: CombatTurnHud = battle.get("hud") as CombatTurnHud
+	var bar: Rect2 = (hud.get_node("OrderScroll") as Control).get_global_rect()
+	ally.position = home + (Vector2(bar.get_center().x, bar.end.y + 4.0) - current_head) / Vector2(canvas_scale_x, canvas_scale_y)
+	play.call(CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12))
+	await process_frame
+	await process_frame
+	var points: PackedVector2Array = view.call("_pointer_points")
+	var shown_box: Rect2 = view.get("_backdrop_rect")
+	var unit_x: float = (view.get("_head") as Vector2).x
+	_check(points.size() == 3 and absf(points[0].y - (view.get("_body") as Vector2).y) <= 1.0
+		and signf(points[0].x - points[1].x) == signf(unit_x - shown_box.get_center().x),
+		"옆에 둔 판정 창의 삼각형은 유닛 쪽 변에서 몸 가운데를 가리킨다: %s" % points)
+	var clear: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_beside") == true and hud.panel_rects().has(bar)
+		and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(clear)),
+		"턴 순서 띠 아래 유닛의 판정 창은 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
+	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	# 가림막 바로 아래에 붙은 창이 사라지며 떠올라도 가림막을 덮지 않는다. 가장 높은 자리는 절대성공이다.
+	play.call(CombatDiceRoll.hit(ally, 20, _result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS), 3, 12))
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
+	var lid: Rect2 = Rect2(0.0, 0.0, screen.size.x, (view.get("_body") as Vector2).y - 6.0)
+	view.obstacles = func() -> Array[Rect2]: return [lid] as Array[Rect2]
+	view.set("_lift", CombatDiceRollView.LIFT_MAX)
+	await process_frame
+	await process_frame
+	var risen: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_beside") == true and not risen.intersects(lid) and risen.position.y - lid.end.y <= 1.0,
+		"가림막 아래에 붙은 판정 창은 떠올라도 가림막을 덮지 않는다: 창 %s, 가림막 %s" % [risen, lid])
+	view.obstacles = usual
+	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	ally.position = home
 	await process_frame
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout

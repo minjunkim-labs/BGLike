@@ -497,14 +497,15 @@ func _check_screen_fit() -> void:
 	await process_frame
 
 
-## 저장이 있으면 `새 게임` 다음에 `이어하기`가 보인다.
+## 저장이 있으면 `이어하기`가 맨 위에 보이고 먼저 선택된다.
 func _check_continue_with_save() -> void:
 	_check(GameSave.write(1, 1, {}) == OK, "검사용 저장 쓰기")
 	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
 	root.add_child(title)
 	await process_frame
-	_check(title.continue_button.visible and title.continue_button.get_index() == title.new_game_button.get_index() + 1,
-		"저장이 있으면 새 게임 다음에 이어하기를 보임")
+	_check(title.continue_button.visible and title.continue_button.get_index() == title.new_game_button.get_index() - 1
+		and title.continue_button.has_focus() and title.continue_button.text == "이어하기 (1막 1스테이지)",
+		"저장이 있으면 이어하기가 맨 위에서 먼저 선택되고 어디까지 갔는지 보임: %s" % title.continue_button.text)
 	title.queue_free()
 	await process_frame
 	GameSave.delete()

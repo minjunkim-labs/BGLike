@@ -7,7 +7,7 @@ Standard library only (zlib, struct, binascii), so the same command writes the s
 without Pillow. Colors are baked directly into the PNGs so outer outline, stone border,
 top-left bevel, bottom-right shadow, and gold corner rivets keep distinct hues at runtime.
 Frames are 16x16; the HP bar pieces are 8x5 because the bar is 5 logical px tall.
-The slot digits are one 66x8 strip used as an image font.
+The slot digits are one 72x8 strip used as an image font.
 The checkbox is 12x12 and the close cross is 9x9.
 Settings are recorded in ui_frame_generation.json next to this script.
 """
@@ -150,6 +150,7 @@ DIGIT_ROWS = {
     "8": (".##.", "#..#", ".##.", "#..#", "#..#", ".##."),
     "9": (".##.", "#..#", ".###", "...#", "...#", ".##."),
     "×": ("....", "....", "#.#.", ".#..", "#.#.", "...."),
+    "+": ("....", ".#..", "###.", ".#..", "....", "...."),
 }
 DIGIT_CELL = (6, 8)
 DIGIT_INK = rgb("#FFFFFF")
