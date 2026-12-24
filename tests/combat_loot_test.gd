@@ -2335,7 +2335,7 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 		prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
 		prep.refresh()
 		var wrong: Array[int] = []
-		for width: int in range(640, 861):
+		for width: int in range(640, 901):
 			prep.size.x = width
 			await process_frame
 			if prep.run_track.cells().size() == 9 and prep.hint_label.get_line_count() > 2:

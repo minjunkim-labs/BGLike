@@ -14,7 +14,7 @@ const BAND_FADE: float = 128.0
 const LINE_HALF_WIDTH: float = 130.0
 
 var _emblem: TextureRect = TextureRect.new()
-var _title: Label = Label.new()
+var _title: Label = UiType.title("")
 var _track: CombatRunTrack = CombatRunTrack.new(true)
 var _tween: Tween
 
@@ -42,8 +42,6 @@ func _init() -> void:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 2)
 	row.add_child(column)
-	_title.add_theme_font_size_override("font_size", 24)
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_title)
 	column.add_child(_track)
 
