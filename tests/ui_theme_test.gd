@@ -201,7 +201,7 @@ func _check_menu_theme(theme: Theme) -> void:
 	_check(panel is StyleBoxTexture and (panel as StyleBoxTexture).texture.resource_path.ends_with("/panel.png")
 		and (panel as StyleBoxTexture).modulate_color.is_equal_approx(Color.WHITE), "MenuPanel은 panel.png")
 	_check(not theme.has_stylebox("panel", "PanelContainer"), "기본 PanelContainer 스타일은 바꾸지 않음")
-	var slider_styles: Dictionary = {"slider": "12161d", "grabber_area": "3a4354", "grabber_area_highlight": "e5a952"}
+	var slider_styles: Dictionary = {"slider": "12161d", "grabber_area": "533d29", "grabber_area_highlight": "e5a952"}
 	for style_name: String in slider_styles:
 		var style: StyleBox = theme.get_stylebox(style_name, "HSlider")
 		_check(style is StyleBoxTexture and (style as StyleBoxTexture).texture.resource_path.ends_with("/slider_track.png")
@@ -385,6 +385,38 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		_check(concept != null and not _splits_word(concept),
 			"파티 선택 컨셉 글이 단어 중간에서 줄을 바꾸지 않음: %s" % (concept.text if concept else ""))
 	var tooltip: HoverTooltip = select.get("_tooltip") as HoverTooltip
+	var moved: InputEventMouseMotion = InputEventMouseMotion.new()
+	var pressed_key: InputEventKey = InputEventKey.new()
+	pressed_key.keycode = KEY_SHIFT
+	tooltip._input(pressed_key)
+	select.cards[0].grab_focus()
+	select.cards[1].grab_focus()
+	_check(tooltip.is_active(select.cards[1]), "키보드로 고른 카드에는 스킬 이름을 띄움")
+	tooltip._input(moved)
+	_check(not tooltip.is_active(), "마우스를 움직이면 이름만 늘어놓은 글은 사라짐")
+	select.cards[0].grab_focus()
+	select.cards[1].mouse_entered.emit()
+	_check(not tooltip.is_active(), "마우스를 쓰는 동안에는 포커스나 카드 호버로 이름을 늘어놓지 않음")
+	tooltip._input(pressed_key)
+	_check(tooltip.is_active(select.cards[0]), "키보드로 돌아오면 포커스를 옮기지 않아도 고른 카드의 이름을 다시 띄움")
+	# 카드에 포커스가 있어도 마우스로 띄운 스킬 설명은 F로 고정하고, 고정한 동안 카드의 이름이 끼어들지 않는다.
+	var skill: Control = select.cards[1].find_children("Skill_*", "Control", true, false)[0] as Control
+	var unfold: InputEventKey = InputEventKey.new()
+	unfold.physical_keycode = KEY_F
+	unfold.pressed = true
+	tooltip._input(moved)
+	skill.mouse_entered.emit()
+	tooltip._input(unfold)
+	_check(tooltip.pinned.is_open_for(skill), "스킬 그림에 마우스를 올리고 F를 누르면 그 설명을 고정함")
+	tooltip._input(moved)
+	tooltip._input(pressed_key)
+	_check(tooltip.pinned.is_open_for(skill) and not tooltip.is_active(), "고정한 동안 다른 키를 눌러도 카드의 이름을 띄우지 않음")
+	tooltip._input(moved)
+	tooltip._input(unfold)
+	_check(not tooltip.pinned.is_open() and tooltip.is_active(skill), "다시 F를 누르면 마우스가 올라간 스킬의 요약으로 돌아감")
+	skill.mouse_exited.emit()
+	tooltip._input(moved)
+	tooltip._input(pressed_key)
 	# 영어 스킬 이름은 길어 카드 설명이 두 줄이 된다. 두 언어 모두 버튼 아래 띠에 들어야 한다.
 	var locale: String = TranslationServer.get_locale()
 	for language: String in ["ko", "en"]:
@@ -519,7 +551,6 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 			"%s: 종류에 맞는 글꼴: %s (%s)" % [screen_name, _node_path(screen, control), _snippet(control)])
 		var size: int = control.get_theme_font_size("normal_font_size" if control is RichTextLabel else "font_size")
 		var exempt: bool = control.name == "StartBattle" or control.name == "Outcome" \
-			or control.name == "EnemyNotch" \
 			or (screen_name == "정비" and control == (screen as CombatPreparation).title_label) \
 			or screen.has_node("Skills") and screen.get_node("Skills").is_ancestor_of(control)
 		if not exempt:

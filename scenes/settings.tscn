@@ -148,7 +148,7 @@ focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../ScreenShake")
 focus_next = NodePath("../ScreenShake")
 focus_previous = NodePath("../Fullscreen")
-text = "꽉 채우기"
+text = "검은 여백 없애기"
 
 [node name="ShakeName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1162670356]
 layout_mode = 2
@@ -164,7 +164,7 @@ focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../../Back")
 focus_next = NodePath("../../Back")
 focus_previous = NodePath("../FillScreen")
-text = "강한 타격"
+text = "세게 맞을 때 흔들기"
 
 [node name="LanguageName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=327305703]
 unique_name_in_owner = true

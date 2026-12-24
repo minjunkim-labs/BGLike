@@ -32,6 +32,11 @@ class HoverButton extends Button:
 
 ## 참이면 설명을 숨긴다. 앞을 가리는 창이 열렸을 때 쓴다.
 var hidden_when: Callable = func() -> bool: return false
+## 마지막 입력이 마우스인가. 포커스에만 띄우는 설명은 마우스를 쓰는 동안 숨긴다.
+var _mouse_used: bool = false
+## 포커스에만 띄우는 대상과 그 설명을 숨기는 함수, 띄우는 함수.
+var _keyboard_stops: Dictionary[Control, Callable] = {}
+var _keyboard_starts: Dictionary[Control, Callable] = {}
 ## 비어 있으면 설명을 대상 위(모자라면 아래)의 대상 x에 둔다. 있으면 (대상 Control, 설명 크기)를 받아 설명의 global 위치를 돌려준다.
 ## 어느 쪽이든 부모 영역 안으로 민다.
 var place: Callable = Callable()
@@ -115,12 +120,15 @@ static func is_trimmed(label: Label) -> bool:
 
 ## control을 호버·포커스하면 설명을 띄운다. Label은 "…"로 줄였을 때만 전체 글을 띄우고, 마우스를 받도록 PASS로 바꾼다.
 ## Label의 tooltip_text는 비워 둔다. 있으면 엔진 기본 툴팁도 함께 뜬다.
-func attach(control: Control) -> void:
+## by_mouse가 거짓이면 키보드·컨트롤러 포커스에만 띄운다. 마우스로는 안쪽 그림마다 설명이 있는 카드에 쓴다.
+func attach(control: Control, by_mouse: bool = true) -> void:
 	if control is Label:
 		control.mouse_filter = Control.MOUSE_FILTER_PASS
 	var start: Callable = func() -> void:
 		# 호버 중 클릭으로 포커스를 받아도 떠 있는 설명을 다시 기다리게 하지 않는다.
 		if _owner == control and (visible or not _timer.is_stopped()):
+			return
+		if not by_mouse and _mouse_used:
 			return
 		_owner = control
 		_scroll_bar().value = 0.0
@@ -133,8 +141,12 @@ func attach(control: Control) -> void:
 			_owner = null
 			_timer.stop()
 			hide()
-	control.mouse_entered.connect(start)
-	control.mouse_exited.connect(stop)
+	if by_mouse:
+		control.mouse_entered.connect(start)
+		control.mouse_exited.connect(stop)
+	else:
+		_keyboard_stops[control] = stop
+		_keyboard_starts[control] = start
 	# 키보드·컨트롤러 포커스도 같은 설명을 띄운다. 클릭으로 받은 포커스는 마우스가 떠나면 숨긴다.
 	control.focus_entered.connect(start)
 	control.focus_exited.connect(stop)
@@ -148,6 +160,18 @@ func is_active(control: Control = null) -> bool:
 ## 최대 높이를 넘어 스크롤하는 설명은 대상 위의 휠과 트랙패드 두 손가락으로 움직인다. 설명은 마우스를 받지 않으므로 여기서 받는다.
 ## 포커스로 띄운 설명이라도 포인터가 대상 밖이면 지도 확대·전투 로그 등에 넘긴다.
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse_used = true
+		# 해제된 대상은 키로 찾을 수 없다.
+		if is_instance_valid(_owner) and _keyboard_stops.has(_owner):
+			_keyboard_stops[_owner].call()
+	elif event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var returned: bool = _mouse_used
+		_mouse_used = false
+		# 마우스를 움직여 숨긴 설명은 키보드로 돌아오면 포커스가 그대로여도 다시 띄운다. 마우스로 띄우거나 고정한 다른 설명은 빼앗지 않는다.
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if returned and not is_active() and not pinned.is_open() and _keyboard_starts.has(focused):
+			_keyboard_starts[focused].call()
 	if _is_toggle(event) and _toggle_pin(event is InputEventMouseButton):
 		get_viewport().set_input_as_handled()
 		return

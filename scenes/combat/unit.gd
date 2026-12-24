@@ -47,6 +47,8 @@ const STATUS_DIGITS: Font = preload("res://scenes/ui/art/frames/slot_digits.png"
 const STATUS_DIGITS_SIZE: int = 8
 ## 마지막 아이콘의 중첩 수와 "+n"이 한 숫자로 붙어 읽히지 않게 띄우는 간격.
 const STATUS_MORE_GAP: float = 4.0
+## 도트 숫자 칸(높이 8)은 글자 기준선 아래로 4 논리px 내려온다.
+const STATUS_DIGITS_DROP: float = 4.0
 static var _status_icons: Dictionary[String, Texture2D] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
 static var _ability_mention: LocalizedValue = LocalizedValue.new(_build_ability_mention)
@@ -1094,16 +1096,21 @@ func _draw_status_icons() -> void:
 			_status_icon_layer.draw_texture_rect(status_icon(slot["entries"][0]["id"]), _slot_draw_rect(slot), false)
 
 
+## 상태 숫자의 글자 기준선. 숫자 칸의 아랫변이 HP 바(아이콘 줄 1 논리px 아래)의 윗변에 닿아 바를 가리지 않는다.
+static func status_digits_y(icon: Rect2) -> float:
+	return icon.end.y + 1.0 - STATUS_DIGITS_DROP
+
+
 ## 화상·독 중첩 수(2 이상)는 아이콘 오른쪽 아래에, 숨은 상태 수는 "+n"으로 그린다.
 func _draw_status_text() -> void:
 	for slot: Dictionary in get_status_layout(get_status_icons()):
 		var rect: Rect2 = _slot_draw_rect(slot)
 		var text: String = slot.get("text", "")
-		var at: Vector2 = Vector2(rect.position.x, rect.end.y - 1.0)
+		var at: Vector2 = Vector2(rect.position.x, status_digits_y(rect))
 		if text.is_empty():
 			var count: int = int(slot["entries"][0].get("count", 0))
 			if count < 2:
 				continue
 			text = str(count)
-			at = Vector2(rect.end.x - STATUS_DIGITS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE).x + 2.0, rect.end.y)
+			at = Vector2(rect.end.x - STATUS_DIGITS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE).x + 2.0, at.y)
 		_status_text_layer.draw_string(STATUS_DIGITS, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE, WEAPON_COLOR)

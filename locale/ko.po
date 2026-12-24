@@ -1090,8 +1090,8 @@ msgid_plural "%s 회전회오리: 대상 %d명 · DC %d"
 msgstr[0] "%s 회전회오리: 대상 %d명 · DC %d"
 
 #: scenes/combat/actions.gd
-msgid "%s 새끼 낳기: %s"
-msgstr "%s 새끼 낳기: %s"
+msgid "%s: %s 1마리를 낳음"
+msgstr "%s: %s 1마리를 낳음"
 
 #: scenes/combat/actions.gd
 msgid "%s 은신: 다음 턴 시작까지 적이 지정할 수 없음"
@@ -1751,6 +1751,10 @@ msgid "빈 물약 칸"
 msgstr "빈 물약 칸"
 
 #: scenes/combat/preparation.gd
+msgid "전투 보상이 공용 가방에 모입니다."
+msgstr "전투 보상이 공용 가방에 모입니다."
+
+#: scenes/combat/preparation.gd
 msgid "아이템을 끌어다 놓거나, 눌러서 고릅니다."
 msgstr "아이템을 끌어다 놓거나, 눌러서 고릅니다."
 
@@ -2293,6 +2297,7 @@ msgid "자세히"
 msgstr "자세히"
 
 #: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
 msgid "패시브"
 msgstr "패시브"
 
@@ -3291,10 +3296,6 @@ msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
 msgstr "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
 
 #: scenes/combat/turn_hud.gd
-msgid "전투 준비 · 지형과 적을 확인하고 전투를 시작합니다."
-msgstr "전투 준비 · 지형과 적을 확인하고 전투를 시작합니다."
-
-#: scenes/combat/turn_hud.gd
 msgid "●"
 msgstr "●"
 
@@ -3381,8 +3382,8 @@ msgid "상태:"
 msgstr "상태:"
 
 #: scenes/combat/turn_hud.gd
-msgid "HP %d / %d"
-msgstr "HP %d / %d"
+msgid "HP %d/%d"
+msgstr "HP %d/%d"
 
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
@@ -3407,10 +3408,6 @@ msgstr "사거리 밖"
 #: scenes/combat/turn_hud.gd
 msgid "명중률 %.1f%% · %s"
 msgstr "명중률 %.1f%% · %s"
-
-#: scenes/combat/turn_hud.gd
-msgid "◆"
-msgstr "◆"
 
 #: scenes/combat/turn_hud.gd
 msgid "⌛"
@@ -4235,16 +4232,16 @@ msgid "화면 맞춤"
 msgstr "화면 맞춤"
 
 #: scenes/settings.tscn
-msgid "꽉 채우기"
-msgstr "꽉 채우기"
+msgid "검은 여백 없애기"
+msgstr "검은 여백 없애기"
 
 #: scenes/settings.tscn
 msgid "화면 흔들림"
 msgstr "화면 흔들림"
 
 #: scenes/settings.tscn
-msgid "강한 타격"
-msgstr "강한 타격"
+msgid "세게 맞을 때 흔들기"
+msgstr "세게 맞을 때 흔들기"
 
 #: scenes/settings.tscn
 msgid "언어 (Language)"

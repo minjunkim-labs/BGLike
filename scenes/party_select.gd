@@ -144,7 +144,8 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	card.toggle_mode = true
 	card.custom_minimum_size = CARD_SIZE
 	card.tooltip_text = _class_skills_tooltip(definition)
-	_tooltip.attach(card)
+	# 마우스로는 스킬 그림마다 설명이 뜨므로, 이름을 늘어놓은 글은 그림에 올릴 수 없는 키보드에만 보인다.
+	_tooltip.attach(card, false)
 	card.toggled.connect(_on_card_toggled.bind(card))
 	var content: VBoxContainer = VBoxContainer.new()
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)

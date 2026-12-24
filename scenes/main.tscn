@@ -266,7 +266,6 @@ unique_name_in_owner = true
 title = "새 게임"
 theme = ExtResource("1_theme")
 dialog_hide_on_ok = false
-dialog_autowrap = true
 
 [node name="SettingsScreen" parent="." unique_id=147762990 instance=ExtResource("3_settings")]
 unique_name_in_owner = true

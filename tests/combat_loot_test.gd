@@ -1025,6 +1025,10 @@ func _test_finish_preference() -> void:
 			and skip.get_theme_icon("unchecked") == shared.get_icon("unchecked", "CheckBox")
 			and skip.get_theme_icon("unchecked").get_width() > 0,
 			"정비 확인 창은 공용 테마의 틀·버튼·체크박스 모양")
+		var shade: ColorRect = preparation.get_node("DiscardShade") as ColorRect
+		_check(shade.visible and shade.get_global_rect() == root.get_visible_rect()
+			and preparation.discard_dialog.get_ok_button().get_theme_stylebox("normal") == UiFrames.box("button", 6, 2),
+			"정비 확인 창 뒤는 화면 전체가 어둡고, 마치기는 보통 버튼")
 		_check(not skip.button_pressed and skip.text == "더 이상 이 메시지를 띄우지 않음",
 			"종료 확인 생략은 기본 해제")
 		for choice: String in ["cancel", "close", "escape"]:
@@ -1044,7 +1048,7 @@ func _test_finish_preference() -> void:
 					key.pressed = false
 					Input.parse_input_event(key)
 			await process_frame
-			_check(not preparation.discard_dialog.visible and preparation.visible
+			_check(not preparation.discard_dialog.visible and not shade.visible and preparation.visible
 				and battle.progress.stage_index == 0 and loot.bag.is_empty(),
 				"생략 체크 후 취소는 보상·스테이지 보존: " + choice)
 			await _click(preparation.continue_button)
@@ -1079,7 +1083,8 @@ func _test_finish_preference() -> void:
 			"확인 생략 중에도 가득 찬 가방은 정비 종료 차단")
 		await _click(await _pick(preparation, "BagItem0", "DiscardItem"))
 		_check(preparation.discard_dialog.visible and not skip.visible
-			and preparation.discard_dialog.get_cancel_button().has_focus(),
+			and preparation.discard_dialog.get_cancel_button().has_focus()
+			and preparation.discard_dialog.get_ok_button().get_theme_stylebox("normal") == UiFrames.box("button_danger", 6, 2),
 			"종료 확인 생략은 아이템 폐기 확인을 생략하지 않음")
 		preparation.discard_dialog.get_ok_button().grab_focus()
 		await _enter_dialog(preparation.discard_dialog)
@@ -1236,6 +1241,15 @@ func _test_crate_loot_flow() -> void:
 	clean.open_rewards(loot, battle.get("party"), progress.rewards, false, false, 0)
 	_check(clean.find_child("LostFloorItems", true, false) == null, "사라진 아이템이 없으면 안내 줄이 없다")
 	clean.hide()
+	# 가방과 보상이 모두 비었으면 고르는 법 대신 물건이 모이는 곳을 알린다.
+	var kept: Array[Dictionary] = loot.bag.duplicate()
+	loot.bag.clear()
+	for case: Array in [[[] as Array[Dictionary], "전투 보상이 공용 가방에 모입니다."],
+			[[loot.make_item("healing_potion")] as Array[Dictionary], "아이템을 끌어다 놓거나, 눌러서 고릅니다."]]:
+		clean.open_rewards(loot, battle.get("party"), case[0], false, false, 0)
+		_check((clean.detail.get_child(0) as Label).text == case[1], "정비 상세의 빈 상태: %s" % (clean.detail.get_child(0) as Label).text)
+		clean.hide()
+	loot.bag.assign(kept)
 	main.queue_free()
 	await process_frame
 	# 패배·막 재시작은 떨어진 아이템과 주운 아이템을 모두 잃고 상자가 돌아온다.

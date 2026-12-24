@@ -194,6 +194,7 @@ func _ready() -> void:
 	confirmation_content.add_child(skip_confirmation)
 	UiText.prepare_dialog(discard_dialog)
 	add_child(discard_dialog)
+	UiText.shade_behind(discard_dialog)
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
 	# 아이템은 이름, 수치, 효과를 줄로 나누고 이름만 강조한다. 버튼의 이유 같은 다른 글은 그대로 보인다.
 	_tooltip.format = func(target: Control) -> String:
@@ -240,6 +241,7 @@ func advance() -> void:
 			lines.append(tr("마치시겠습니까?"))
 			discard_dialog.title = tr("정비 종료 확인")
 			discard_dialog.ok_button_text = tr("마치기")
+			UiFrames.paint_button(discard_dialog.get_ok_button(), "button", 6)
 			discard_dialog.dialog_text = "\n".join(lines)
 			skip_confirmation.button_pressed = false
 			skip_confirmation.show()
@@ -268,6 +270,7 @@ func request_discard(index: int) -> void:
 		return
 	discard_dialog.title = tr("가방 아이템 버리기")
 	discard_dialog.ok_button_text = tr("버리기")
+	UiFrames.paint_button(discard_dialog.get_ok_button(), "button_danger", 6)
 	discard_dialog.dialog_text = tr("%s\n1개를 버립니다. 되돌릴 수 없습니다.") % loot.describe(loot.bag[index])
 	skip_confirmation.hide()
 	_show_confirmation()
@@ -498,7 +501,9 @@ func _render_detail() -> void:
 	detail_panel.add_theme_stylebox_override("panel",
 		_themed_panel_style("HudAccentFrame" if state.has_selection() else "HudPanel", 6))
 	if not state.has_selection():
-		_label(detail, tr("아이템을 끌어다 놓거나, 눌러서 고릅니다."), DIM_COLOR)
+		# 가방과 보상이 모두 비었으면 고르는 법 대신 물건이 어디에 생기는지 알린다.
+		_label(detail, tr("전투 보상이 공용 가방에 모입니다.") if loot.bag.is_empty() and rewards.is_empty()
+			else tr("아이템을 끌어다 놓거나, 눌러서 고릅니다."), DIM_COLOR)
 		_link_detail_focus([])
 		return
 	var selected_kind: String = state.selected_kind
