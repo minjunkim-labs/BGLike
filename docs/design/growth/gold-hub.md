@@ -2,7 +2,7 @@
 
 > 막 사이에 열리는 비전투 시설(거점)과 그 시설에서 쓰는 재화(골드, 재련석, 조개)를 다룹니다. 런이 끝나면 모든 성장 요소가 사라지는 규칙은 [게임 구조 2장](../game-structure.md#2-진행-구조)이 기준입니다.
 >
-> 구현 전입니다. 구현 범위는 [#1084](https://github.com/minjunkim-labs/BGLike/issues/1084)에서 나눕니다. 표의 수치는 모두 임시이며 최종 튜닝에서 확정합니다([미정](#미정)).
+> 구현 전이고 첫 출시 전에 구현합니다(2026-12-24 기획자 확정, [#1084](https://github.com/minjunkim-labs/BGLike/issues/1084)). 구현 단위는 [런 종료 #1164](https://github.com/minjunkim-labs/BGLike/issues/1164), [골드 #1165](https://github.com/minjunkim-labs/BGLike/issues/1165), [거점·상점 #1166](https://github.com/minjunkim-labs/BGLike/issues/1166), [조개 수집 동아리 #1167](https://github.com/minjunkim-labs/BGLike/issues/1167), [재련소 #1168](https://github.com/minjunkim-labs/BGLike/issues/1168), [유니크 획득 이동 #1169](https://github.com/minjunkim-labs/BGLike/issues/1169)입니다. 표의 수치는 모두 임시이며 최종 튜닝에서 확정합니다([미정](#미정)).
 
 ---
 
