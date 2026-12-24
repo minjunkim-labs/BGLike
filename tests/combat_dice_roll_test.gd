@@ -713,16 +713,26 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	var points: PackedVector2Array = view.call("_pointer_points")
 	var shown_box: Rect2 = view.get("_backdrop_rect")
 	var unit_x: float = (view.get("_head") as Vector2).x
-	_check(points.size() == 3 and points[0].y > shown_box.position.y and points[0].y < shown_box.end.y
+	_check(points.size() == 3 and absf(points[0].y - (view.get("_body") as Vector2).y) <= 1.0
 		and signf(points[0].x - points[1].x) == signf(unit_x - shown_box.get_center().x),
-		"옆에 둔 판정 창의 삼각형은 유닛 쪽 변에서 유닛을 가리킨다: %s" % points)
-	view.set("_lift", CombatDiceRollView.LIFT_MAX)
-	await process_frame
+		"옆에 둔 판정 창의 삼각형은 유닛 쪽 변에서 몸 가운데를 가리킨다: %s" % points)
 	var clear: Rect2 = view.get("_backdrop_rect")
-	view.set("_lift", 0)
 	_check(view.get("_beside") == true and hud.panel_rects().has(bar)
 		and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(clear)),
-		"턴 순서 띠 아래 유닛의 판정 창은 떠오르며 사라질 때도 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
+		"턴 순서 띠 아래 유닛의 판정 창은 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
+	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	# 가림막 바로 아래에 붙은 창이 사라지며 떠올라도 가림막을 덮지 않는다. 가장 높은 자리는 절대성공이다.
+	play.call(CombatDiceRoll.hit(ally, 20, _result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS), 3, 12))
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
+	var lid: Rect2 = Rect2(0.0, 0.0, screen.size.x, (view.get("_body") as Vector2).y - 6.0)
+	view.obstacles = func() -> Array[Rect2]: return [lid] as Array[Rect2]
+	view.set("_lift", CombatDiceRollView.LIFT_MAX)
+	await process_frame
+	await process_frame
+	var risen: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_beside") == true and not risen.intersects(lid) and risen.position.y - lid.end.y <= 1.0,
+		"가림막 아래에 붙은 판정 창은 떠올라도 가림막을 덮지 않는다: 창 %s, 가림막 %s" % [risen, lid])
+	view.obstacles = usual
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	ally.position = home
 	await process_frame
