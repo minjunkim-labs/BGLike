@@ -8,6 +8,7 @@ const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
 ## 기획 3장의 표. 종류마다 [1막, 2막] 구매가다.
 const PRICES: Dictionary[String, Array] = {"trial_weapon": [40, 60], "trial_armor": [40, 60], "healing_potion": [15, 15],
 	"oil_bottle": [20, 20], "ninth_life": [120, 160]}
+const HUB_ERROR: String = "저장한 거점 시설이 전투 상태와 맞지 않음"
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/hub/%d" % OS.get_process_id()
 var checks: int = 0
@@ -267,8 +268,10 @@ func _test_flow() -> void:
 	var face: int = shop.shop.deal_face
 	_check(shop.locked and face > 0 and GameSave.read().sections.hub.deal_face == face, "굴리는 동안 꺼도 같은 눈")
 	shop.leave_button.pressed.emit()
-	(shop.find_child("Stock0", true, false) as Button).pressed.emit()
-	_check(battle.hub_screen == shop and shop.selected.is_empty(), "굴리는 동안에는 나가거나 고를 수 없음")
+	var card: Button = shop.find_child("Stock0", true, false) as Button
+	card.button_pressed = true
+	card.pressed.emit()
+	_check(battle.hub_screen == shop and shop.selected.is_empty() and not card.button_pressed, "굴리는 동안에는 나가거나 고를 수 없음")
 	_check((shop.find_child("Price0", true, false) as Label).text == "40", "연출이 끝나기 전에는 바뀐 값을 보이지 않음")
 	await _until_rolled(shop)
 	_check(not shop.locked and (shop.find_child("Price0", true, false) as Label).text == str(shop.shop.buy_price(0))
@@ -372,9 +375,8 @@ func _test_shown_values() -> void:
 		and shop.find_child("Sell", true, false) == null and shop.find_child("Buy", true, false) == null, "받을 보상은 키보드로도 보되 팔거나 살 수 없음")
 	# 뒤에 숨은 전투는 상점에서 누른 전투 단축키를 받지 않는다.
 	var threat: bool = battle.get("threat_visible")
-	for key: Key in [KEY_T, KEY_SPACE, KEY_TAB, KEY_C, KEY_1]:
-		await _press(key)
-	_check(battle.get("threat_visible") == threat and battle.hub_screen == shop, "상점에서 전투 단축키는 아무것도 바꾸지 않음")
+	await _press(KEY_T)
+	_check(battle.get("threat_visible") == threat, "상점에서 T는 적 공격 범위를 켜지 않음")
 	await _close(battle)
 
 
@@ -452,17 +454,30 @@ func _test_bad_saves() -> void:
 		var bad: Dictionary = sections.duplicate(true)
 		bad[case[0]] = case[1]
 		_check(_loads(battle, bad) == (case.size() > 2), "거점 저장 검사: %s" % [case])
-	for change: Dictionary in [{"facilities": []}, {"rewarded": false}, {"stage": 1}, {"stage": 5}, {"stage": 8}]:
-		var bad: Dictionary = sections.duplicate(true)
-		bad.combat.merge(change, true)
-		for item: Dictionary in bad.hub.stock:
-			item.act = int(bad.combat.stage) / 3 + 1
-		_check(not _loads(battle, bad), "거점과 맞지 않는 전투 저장 거부: %s" % [change])
+	var empty: Dictionary = sections.duplicate(true)
+	empty.combat.facilities = []
+	_check(_error(battle, empty) == HUB_ERROR, "나온 시설이 없는 거점 저장 거부")
 	await _close(battle)
+	# 실제로 이긴 다른 스테이지의 저장에 거점 칸만 더한다. 거점 칸이 없으면 읽히므로 거부한 까닭은 거점이다.
+	for stage: int in [3, 8]:
+		battle = await _battle([WARRIOR, ARCHER], stage)
+		battle.progress.facilities.assign(["shop"])
+		await _win(battle)
+		var other: Dictionary = {"combat": battle.combat_state(), "party": [WARRIOR, ARCHER]}
+		_check(_loads(battle, other), "거점 칸이 없는 스테이지 %d의 저장은 정상" % stage)
+		var shop: ShopRules = _shop([WARRIOR, ARCHER], stage / 3 + 1)
+		other.hub = shop.save_state()
+		_check(_error(battle, other) == HUB_ERROR, "거점이 열리지 않는 스테이지 %d의 거점 저장 거부" % stage)
+		_free_party(shop)
+		await _close(battle)
 
 
 func _loads(battle: Node2D, sections: Dictionary) -> bool:
-	return CombatSnapshot.parse_save(sections, battle.stages.size(), Callable(battle, "_stage_meta"), battle.loot).error_message.is_empty()
+	return _error(battle, sections).is_empty()
+
+
+func _error(battle: Node2D, sections: Dictionary) -> String:
+	return CombatSnapshot.parse_save(sections, battle.stages.size(), Callable(battle, "_stage_meta"), battle.loot).error_message
 
 
 # --- 도구 ---

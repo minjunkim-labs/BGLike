@@ -137,6 +137,9 @@ func focus_first() -> void:
 ## 칸 하나를 고르거나 고르지 않은 상태로 돌린다.
 func choose(cell_name: String) -> void:
 	if locked:
+		# 눌린 칸은 ButtonGroup이 고른 모양으로 바꿔 두므로 되돌린다.
+		if cells.get_pressed_button() != null:
+			cells.get_pressed_button().set_pressed_no_signal(false)
 		return
 	selected = cell_name
 	# 누른 칸은 ButtonGroup이 이미 고른 모양으로 바꿨다. 코드에서 부른 때도 같게 한다.

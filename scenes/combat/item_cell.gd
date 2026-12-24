@@ -10,7 +10,7 @@ const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 const ICON_COLORS: Array[String] = ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color"]
 
 
-## item이 비어 있으면 빈 칸이다. frame은 `slot_inset`이나 받지 않은 보상의 `slot_gold`이고, 고르면 두꺼운 금색 테두리가 남는다.
+## item이 비어 있으면 빈 칸이다. frame은 `slot_inset`이나 받지 않은 보상의 `slot_gold`, 상점 진열의 `slot`이고, 고르면 두꺼운 금색 테두리가 남는다.
 static func create(node_name: String, loot: CombatLoot, item: Dictionary, tooltip: HoverTooltip, group: ButtonGroup,
 		frame: String = "slot_inset", unit_id: String = "", owner: CombatUnit = null) -> Button:
 	var cell: Button = HoverTooltip.HoverButton.new()

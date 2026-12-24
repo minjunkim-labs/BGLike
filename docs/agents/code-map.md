@@ -9,11 +9,11 @@
 | `scenes/title.gd` | `TitleScreen` | 타이틀 화면, 새 게임·이어하기·테스트 진입 |
 | `scenes/title_backdrop.gd` | `TitleBackdrop` | 타이틀 모닥불 장면 조합과 움직임 |
 | `scenes/party_select.gd` | `PartySelect` | 새 게임·테스트 진입의 캐릭터 2명 선택 화면(새 게임은 직업 3명 이상일 때만, #704) |
-| `scenes/pause_menu.gd` | `PauseMenu` | 전투·정비 중 Esc·Start 일시정지 메뉴 |
+| `scenes/pause_menu.gd` | `PauseMenu` | 전투·거점·정비 중 Esc·Start 일시정지 메뉴 |
 | `scenes/settings.gd` | `SettingsScreen` | 음량·창 모드·화면 맞춤 설정 UI |
 | `scenes/help.gd` | `HelpScreen` | 주제별 6탭 도움말 화면의 틀과 입력 |
 | `scenes/help_pages.gd`, `help_picture.gd`, `help_skills.gd` | `HelpPages`, `HelpPicture`, `HelpSkills` | 도움말의 규칙 탭, 작은 전투 장면 그림, 스킬 탭 |
-| `scenes/ui/gold_amount.gd` | `GoldAmount` | 골드 아이콘과 수. 전투·정비가 함께 씀 |
+| `scenes/ui/gold_amount.gd` | `GoldAmount` | 골드 아이콘과 수. 전투·거점·정비가 함께 씀 |
 | `scenes/ui/ui_type.gd` | `UiType` | 글의 종류마다 정한 라벨과 키·마우스 그림. 글자 모양은 공용 테마에 있다 |
 | `scenes/audio/game_music.gd` | `GameMusic` | 화면별 배경음 재생·전환 유지 |
 | `scenes/audio/sound_variants.gd` | `SoundVariants` | 효과음 갈래 묶음·피치 흔들기 |
