@@ -13,7 +13,7 @@ const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
 const CARD_SIZE: Vector2 = Vector2(164, 200)
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOLD_COLOR: Color = Color("e5a952")
-const MAX_SHOWN_SKILLS: int = 5
+const SKILL_ICON_SIZE: float = 16.0
 ## 포커스 고리와 카드 사이의 틈(논리 px).
 const FOCUS_GAP: float = 3.0
 const LOCKED_TINT: Color = Color("9999a6")
@@ -157,15 +157,16 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(portrait)
 	# 정의의 문구는 이미 번역했다.
-	content.add_child(_label("Name", CombatUnitDefinitions.text_of(definition, "short_name"), 0))
+	var name_label: Label = _label("Name", CombatUnitDefinitions.text_of(definition, "short_name"), 0)
+	UiType.as_subject(name_label)
+	content.add_child(name_label)
 	var role_label: Label = _label("Role", CombatUnitDefinitions.text_of(definition, "role"), 0)
-	role_label.add_theme_color_override("font_color", GOLD_COLOR)
 	content.add_child(role_label)
-	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 0, Vector2(148, 30))
+	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 0, Vector2(148, 26))
 	concept_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	concept_label.add_theme_color_override("font_color", DIM_COLOR)
+	concept_label.theme_type_variation = &"NoteLabel"
 	content.add_child(concept_label)
-	var skills_row: HBoxContainer = _skills_row(kind, definition)
+	var skills_row: HFlowContainer = _skills_row(kind, definition)
 	if skills_row.get_child_count() > 0:
 		content.add_child(skills_row)
 	else:
@@ -182,17 +183,19 @@ func _focus_ring() -> StyleBoxTexture:
 	return ring
 
 
-func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
+## 직업의 스킬과 패시브 그림을 모두 보인다. 올리면 그 스킬의 설명 창이 뜬다.
+func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HFlowContainer:
+	var row: HFlowContainer = HFlowContainer.new()
 	row.name = "Skills"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 3)
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	# 한 줄에 다섯 개씩이라 어느 직업이든 두 줄이고, 카드의 그림 높이가 같다.
+	row.custom_minimum_size.x = 5 * SKILL_ICON_SIZE + 4 * 3
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.add_theme_constant_override("h_separation", 3)
+	row.add_theme_constant_override("v_separation", 3)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var actions: Array = definition.get("class_actions", [])
-	var shown: int = 0
 	for action: Variant in actions:
-		if shown >= MAX_SHOWN_SKILLS:
-			break
 		var action_id: String = str(action)
 		var icon_tex: Texture2D = CombatActionRules.icon_of(action_id)
 		if icon_tex == null:
@@ -203,7 +206,7 @@ func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HBoxContainer
 		icon.name = "Skill_%s" % action_id
 		icon.texture = icon_tex
 		icon.material = preload("res://scenes/combat/art/pixel_art.tres")
-		icon.custom_minimum_size = Vector2(16, 16)
+		icon.custom_minimum_size = Vector2.ONE * SKILL_ICON_SIZE
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -212,7 +215,6 @@ func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HBoxContainer
 		icon.set_meta(&"owner_kind", kind)
 		_tooltip.attach(icon)
 		row.add_child(icon)
-		shown += 1
 	return row
 
 
@@ -232,7 +234,7 @@ func _notification(what: int) -> void:
 func _skill_tooltip(action_id: String, kind: CombatUnit.Kind) -> String:
 	if CombatActionRules.NAMES.has(action_id):
 		var title: String = CombatActionRules.NAMES[action_id]
-		return "%s\n%s\n%s" % [title, CombatActionRules.effect(_sample_of(kind), action_id), CombatActionRules.details(_sample_of(kind), action_id)]
+		return "%s\n%s\n%s" % [title, CombatSkillGuide.plain(CombatActionRules.effect(_sample_of(kind), action_id)), CombatActionRules.details(_sample_of(kind), action_id)]
 	if CombatActionRules.PASSIVE_NAMES.has(action_id):
 		var title: String = CombatActionRules.PASSIVE_NAMES[action_id]
 		var effect: String = str(CombatActionRules.PASSIVE_EFFECTS.get(action_id, ""))

@@ -1113,7 +1113,7 @@ func _test_reflex_dodge() -> void:
 	f.actions.dice = _dice([ScriptedDice.attack_sides(f.units[2])[0]], ScriptedDice.attack_sides(f.units[2]))
 	_check(await f.actions.attack(f.units[2], archer), "야만인이 궁수를 공격")
 	_check(f.actions.last_attack.success and prompts.size() == 1 and prompts[0][0] == "reflex"
-		and "명중했습니다" in prompts[0][1] and "이동력 1" in prompts[0][1], "명중 확정 뒤 반사신경 창: " + str(prompts))
+		and "명중했습니다" in prompts[0][1], "명중 확정 뒤 반사신경 창: " + str(prompts))
 	_check(archer.cell == Vector2i(2, 4) and archer.hit_points == archer.get_max_hit_points()
 		and archer.reaction_left == 0 and archer.movement_left == 3 and f.actions.last_damage == 0,
 		"고른 칸으로 회피하고 피해 없음, 반응·이동력 1 소비")

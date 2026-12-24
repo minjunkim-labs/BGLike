@@ -12,6 +12,7 @@ const LIT_COLOR: Color = Color("ffe59a")
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOOD_COLOR: Color = Color("70c76d")
 const BAD_COLOR: Color = Color("ff8a80")
+const VALUE_COLOR: Color = Color("ffffff")
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 
 ## 조작 그림. #은 외곽선, .은 빈칸, o는 몸, L은 누르는 곳(밝은 노랑), d는 어두운 면, w는 화살표다.
@@ -39,6 +40,10 @@ const GLYPHS: Dictionary[String, Array] = {
 	"down": [".........", ".........", "ooooooooo", ".ooooooo.", "..ooooo..", "...ooo...", "....o...."],
 	"then": ["o...", "oo..", "ooo.", "oooo", "ooo.", "oo..", "o..."],
 }
+
+
+## 문장 속의 수와 단위. d6 같은 주사위 이름과 색 코드는 뺀다.
+static var _numbers: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9#.+-])\\d+(\\.\\d+)?([~–/]\\d+)?(칸|턴|발|번|명|개|중첩|%)?(?![A-Za-z0-9])")  # NO_TRANSLATE
 
 
 ## 도트 그림 하나. body와 lit로 몸과 누르는 곳의 색을, dot으로 점 하나의 크기를 정한다.
@@ -83,16 +88,35 @@ static func value(text: String) -> Label:
 	return _label(text, &"ValueLabel")
 
 
+## 스킬·아이템·유닛의 이름처럼 그 칸이 무엇인지 알리는 글. 막대와 줄이 없는 소제목이다.
+static func subject(text: String) -> Label:
+	return _label(text, &"HeadingLabel")
+
+
+## 이미 만든 라벨을 이름 글로 바꾼다. Galmuri14에는 굵은 글꼴이 없어 테마가 같은 색 그림자를 1px 옆에 겹쳐 굵게 보인다.
+## 그래서 글자색을 바꿀 때는 그림자색도 함께 바꿔야 한다.
+static func as_subject(label: Label, color: Color = HEADING_BAR_COLOR) -> Label:
+	label.theme_type_variation = &"HeadingLabel"
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", color)
+	return label
+
+
 static func note(text: String) -> Label:
 	return _label(text, &"NoteLabel")
+
+
+## BBCode 글 속의 수와 단위를 굵은 흰색으로 띄운다. RichTextLabel에 쓴다.
+static func bold_numbers(bbcode: String) -> String:
+	return _numbers.sub(bbcode, "[color=#%s][b]$0[/b][/color]" % VALUE_COLOR.to_html(false), true)
 
 
 ## 소제목. 왼쪽 금색 막대와 오른쪽으로 뻗는 줄이 구역의 시작을 알린다.
 static func heading(text: String) -> HBoxContainer:
 	var line: HBoxContainer = row([], 5)
-	var bar: ColorRect = _rect(HEADING_BAR_COLOR, Vector2(3, 11))
+	var bar: ColorRect = _rect(HEADING_BAR_COLOR, Vector2(3, 14))
 	line.add_child(bar)
-	line.add_child(_label(text, &"HeadingLabel"))
+	line.add_child(subject(text))
 	var rule: ColorRect = _rect(LINE_COLOR, Vector2(0, 1))
 	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(rule)

@@ -169,7 +169,10 @@ func _title(act: int) -> void:
 	var title: Label = Label.new()
 	title.name = "ActName"
 	title.text = tr("%d막") % act
-	title.add_theme_color_override("font_color", GOLD_COLOR if large else TEXT_COLOR)
+	if large:
+		UiType.as_subject(title, GOLD_COLOR)
+	else:
+		title.add_theme_color_override("font_color", TEXT_COLOR)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(title)

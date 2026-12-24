@@ -219,6 +219,7 @@ const LOG_SHADOW_COLOR: Color = Color(Color("090b0e"), 0.85)
 ## 기록 뒤의 어두운 판과 안쪽 여백. 밝은 지형이나 유닛 위에서도 글자가 4.5:1을 넘는다.
 const LOG_FACE_COLOR: Color = Color("0d0f14e0")
 const LOG_WIDTH: float = 226.0
+const REACTION_DIALOG_SIZE: Vector2i = Vector2i(280, 90)
 const LOG_PADDING: Vector2 = Vector2(4.0, 2.0)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 202.0
@@ -254,7 +255,12 @@ var spell_slot_label: Label = Label.new()
 var _passive_dots: Dictionary[String, Label] = {}
 var _ability_slots: Array[AbilitySlot] = []
 var _titles: Array[Label] = []
+## 기록에서 편 색으로 보일 유닛 이름.
+var _log_names: Dictionary[String, Color] = {}
 var _log_lines: Array[String] = []
+## `_log_lines`를 색과 굵기로 꾸민 줄과, 거기서 굴림식을 뺀 줄. 펼친 기록과 접힌 기록이 쓴다.
+var _log_details: Array[String] = []
+var _log_results: Array[String] = []
 ## `_log_lines`와 같은 순서로 각 줄이 쌓인 라운드.
 var _log_rounds: Array[int] = []
 var _log_expanded: bool = false
@@ -335,7 +341,7 @@ var grid: CombatGrid
 @onready var status_row: HFlowContainer = $UnitDetails/UnitPanel/Info/StatusRow
 @onready var health_bar: ProgressBar = $UnitDetails/UnitPanel/Info/Health
 @onready var end_button: Button = $EndTurn
-@onready var preview_label: Label = $UnitDetails/AttackPreview
+@onready var preview_label: CombatActionNoteView = $UnitDetails/AttackPreview
 @onready var action_bar: VBoxContainer = $Skills/Groups
 @onready var message_label: RichTextLabel = $CombatLog/Message
 @onready var result_label: Label = $Result/Panel/Contents/Outcome
@@ -472,7 +478,6 @@ func _ready() -> void:
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
-	UiText.keep_words(preview_label)
 	aim_tag.obstacles = panel_rects
 	add_child(aim_tag)
 	prop_tag.name = "PropTag"
@@ -531,7 +536,6 @@ func _ready() -> void:
 	add_child(reaction_dialog)
 	reaction_dialog.theme = UI_THEME
 	reaction_dialog.add_child(SpaceBlocker.new())
-	reaction_dialog.title = tr("반응")
 	reaction_dialog.dialog_autowrap = true
 	reaction_dialog.dialog_hide_on_ok = false
 	UiText.prepare_dialog(reaction_dialog)
@@ -704,6 +708,7 @@ func _configure_unit_card() -> void:
 	title_row.add_theme_constant_override("separation", 4)
 	header_right.add_child(title_row)
 	unit_label.reparent(title_row)
+	unit_label.theme_type_variation = &"ValueLabel"
 	unit_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# 긴 이름은 "…"로 줄이고 마우스를 올리면 전체 이름을 보인다(#964).
 	unit_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -798,6 +803,7 @@ func _configure_combat_log() -> void:
 	message_label.scroll_following = true
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiText.keep_words(message_label)
+	message_label.add_theme_font_override("bold_font", CombatSkillCard.BOLD_FONT)
 	message_label.clip_contents = true
 	message_label.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
 	message_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -859,7 +865,7 @@ func _show_log_scroll_bar(shown: bool) -> void:
 		bar.add_theme_stylebox_override("scroll", StyleBoxEmpty.new())
 
 
-## 접히면 지난·이번 라운드, 펼치면 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
+## 접히면 지난·이번 라운드의 결과만, 펼치면 굴림식까지 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
 func _refresh_log_view() -> void:
 	var open: bool = _log_expanded or _log_hovered
 	_show_log_scroll_bar(open)
@@ -875,7 +881,7 @@ func _refresh_log_view() -> void:
 		if line_round != shown_round:
 			shown_round = line_round
 			text.append("[color=#%s]%s[/color]" % [TEXT_SECONDARY.to_html(false), tr("%d라운드") % line_round])
-		text.append("[color=#%s]%s[/color]" % [faded.to_html(), _log_lines[index]])
+		text.append("[color=#%s]%s[/color]" % [faded.to_html(), _log_details[index] if open else _log_results[index]])
 	message_label.text = "\n".join(text)
 	_refresh_log_position()
 
@@ -899,7 +905,7 @@ func _build_reflex_banner() -> void:
 	text_box.add_child(_reflex_prompt_label)
 	var hint: Label = Label.new()
 	hint.name = "Hint"
-	hint.text = tr("이동할 칸을 클릭하거나 Esc로 넘깁니다.")
+	hint.text = tr("이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다.")
 	hint.add_theme_color_override("font_color", Color("9aa3b2"))
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_box.add_child(hint)
@@ -1277,7 +1283,7 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 		return ""
 	var reason: String = actions.unavailable_reason(actor, action)
 	var lines: Array[String] = []
-	for part: String in [CombatActionRules.effect(actor, action), "" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
+	for part: String in [CombatSkillGuide.plain(CombatActionRules.effect(actor, action)), "" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
 			CombatActionRules.details(actor, action, actions.units)]:
 		if not part.is_empty():
 			lines.append(part)
@@ -1287,10 +1293,14 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 
 
 func add_log(message: String) -> void:
-	_log_lines.append(CombatUnit.decorate_abilities(message.replace("\n", " ").replace("[", "[lb]")))
+	_log_lines.append(message.replace("\n", " "))
+	_log_details.append(CombatLogStyle.paint(message, _log_names))
+	_log_results.append(CombatLogStyle.paint(message, _log_names, false))
 	_log_rounds.append(_log_round())
 	while _log_lines.size() > LOG_MAX_LINES:
 		_log_lines.pop_front()
+		_log_details.pop_front()
+		_log_results.pop_front()
 		_log_rounds.pop_front()
 	_refresh_log_view()
 
@@ -1304,12 +1314,13 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -
 		menu_button.disabled = true
 		return
 	reflex_banner.visible = false
+	reaction_dialog.title = tr("반격하시겠습니까?") if kind == "counter" else tr("기회 공격하시겠습니까?")
 	reaction_dialog.dialog_text = prompt
 	reaction_dialog.get_ok_button().text = tr("반격") if kind == "counter" else tr("공격")
 	reaction_dialog.get_ok_button().visible = true
 	reaction_dialog.get_cancel_button().text = tr("넘기기")
 	reaction_dialog.exclusive = true
-	reaction_dialog.popup_centered(Vector2i(360, 110))
+	reaction_dialog.popup_centered(REACTION_DIALOG_SIZE)
 
 
 func hide_reaction() -> void:
@@ -1344,6 +1355,8 @@ func begin_stage(act: int, stage: int) -> void:
 	$Result.hide()
 	hide_reaction()
 	_log_lines.clear()
+	_log_details.clear()
+	_log_results.clear()
 	_log_rounds.clear()
 	_turns = null
 	_refresh_log_view()
@@ -1384,9 +1397,9 @@ func show_outcome(victory: bool) -> void:
 
 
 ## 표식·밀치기처럼 명중률 대신 보일 대상 안내.
-func show_target_note(text: String) -> void:
+func show_target_note(note: CombatActionNote) -> void:
 	aim_tag.clear()
-	preview_label.text = text
+	preview_label.show_note(note)
 	_refresh_preview_place()
 
 
@@ -1412,7 +1425,7 @@ func show_move_mode(showing_move: bool) -> void:
 
 
 func _refresh_preview_place() -> void:
-	preview_label.visible = not _showing_move and not aim_tag.visible
+	preview_label.visible = not _showing_move and not aim_tag.visible and not preview_label.text.is_empty()
 
 
 func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF) -> void:
@@ -1492,6 +1505,8 @@ func unit_tip_text() -> String:
 
 
 func refresh(turns: CombatTurns, has_available_action: bool) -> void:
+	for unit: CombatUnit in turns.ordered_units:
+		_log_names[unit.get_display_name()] = CombatLogStyle.ALLY_COLOR if unit.is_ally else CombatLogStyle.ENEMY_COLOR
 	preview_label.text = ""
 	aim_tag.clear()
 	_refresh_preview_place()
@@ -1638,6 +1653,8 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 
 func show_unit(unit: CombatUnit) -> void:
 	unit_label.text = unit.get_display_name()
+	# 지금 움직이는 유닛을 볼 때는 이름이 위에 있으므로 되풀이하지 않는다.
+	actor_label.visible = _turns != null and _turns.current_unit != unit
 	unit_portrait.texture = CombatUnit.portrait_texture(unit.get_art_id(), not unit.is_ally)
 	health_bar.max_value = unit.get_max_hit_points()
 	health_bar.value = unit.hit_points
@@ -1664,13 +1681,11 @@ func show_unit(unit: CombatUnit) -> void:
 		slot.tooltip_text = "%s · %s\n%s" % [CombatUnit.ability_name(ability), die, tr("1부터 %d까지 나오는 주사위입니다.") % unit.get_ability_sides(ability)]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
 	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
-	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
+	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
 		CombatUnit.stat_icon_path("attack"),
 		CombatActionRules.colorize(tr("명중 %+d") % unit.get_attack_bonus()),
 		CombatUnit.stat_icon_path("range"),
 		tr("사거리 %d칸") % unit.get_attack_range(),
-		CombatUnit.stat_icon_path("movement"),
-		tr("이동 %d/%d") % [unit.movement_left, unit.get_movement()],
 	]
 	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
 	_fit_details()

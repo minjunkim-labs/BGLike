@@ -110,21 +110,29 @@ static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[S
 	"fissure": TranslationServer.tr("아군도 밀려납니다."),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.")
 })
+## 규칙 표에서 그림과 색으로 구분하는 속성.
+const WATER_COLOR: Color = Color("5cc8ff")
+const FIRE_COLOR: Color = Color("ffb454")
+static var ELEMENTS: Dictionary[String, Color]:
+	get:
+		return _elements.value()
+static var _elements: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, Color]:
+	return {TranslationServer.tr("물"): WATER_COLOR, TranslationServer.tr("화염"): FIRE_COLOR})
 ## 펼친 설명에서 밑줄을 긋고 아래에 풀이를 붙이는 용어. 앞 용어의 풀이에 나온 뒤 용어도 풀이한다.
 static var TERMS: Dictionary[String, String]:
 	get:
 		return _terms.value()
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고, 피해로는 안 끝납니다."),
-	TranslationServer.tr("산만함"): TranslationServer.tr("명중과 내성이 불리해집니다."),
-	TranslationServer.tr("곡사"): TranslationServer.tr("높이 던져 엄폐와 막힌 길을 넘습니다."),
-	TranslationServer.tr("불리"): TranslationServer.tr("두 번 굴려 낮은 값을 씁니다."),
-	TranslationServer.tr("주변"): TranslationServer.tr("옆 8칸이고, 높이 차 1까지 닿습니다. 양쪽 벽 모서리에 막히면 닿지 않습니다."),
-	TranslationServer.tr("인접"): TranslationServer.tr("대각선을 뺀 옆 4칸입니다."),
-	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."),
-	"AC": TranslationServer.tr("공격이 이 값 이상이면 맞습니다."),
-	TranslationServer.tr("내성굴림"): TranslationServer.tr("DC 이상이면 버팁니다.")
+	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응 불가. 이동이나 기절로 끝남. 피해로는 안 끝남"),
+	TranslationServer.tr("산만함"): TranslationServer.tr("명중과 내성이 불리"),
+	TranslationServer.tr("곡사"): TranslationServer.tr("높이 던져 엄폐와 막힌 길을 넘김"),
+	TranslationServer.tr("불리"): TranslationServer.tr("두 번 굴려 낮은 값을 씀"),
+	TranslationServer.tr("주변"): TranslationServer.tr("옆 8칸, 높이 차 1까지. 양쪽 벽 모서리에 막히면 닿지 않음"),
+	TranslationServer.tr("인접"): TranslationServer.tr("대각선을 뺀 옆 4칸"),
+	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해. 물에 들어가면 풀림"),
+	"AC": TranslationServer.tr("공격이 이 값 이상이면 맞음"),
+	TranslationServer.tr("내성굴림"): TranslationServer.tr("DC 이상이면 버팀")
 })
 
 ## 처음 하는 사람을 위한 기초 용어. 설명 창이 넘치면 이 풀이부터 뺀다. 같은 풀이가 도움말에도 있다.
@@ -149,6 +157,26 @@ static func rules(actor: CombatUnit, skill: String) -> PackedStringArray:
 	if skill not in CombatActionRules.PASSIVES:
 		text = CombatActionRules.effect(actor, skill)
 	return text.split("\n", false)
+
+
+## 설명 창 없이 읽는 평문. 표의 행은 머리글을 붙여 푼다.
+static func plain(text: String) -> String:
+	var lines: PackedStringArray = []
+	var heading: PackedStringArray = []
+	for line: String in text.split("\n"):
+		if CombatSkillCard.TABLE_MARK not in line:
+			lines.append(line)
+			continue
+		var cells: PackedStringArray = line.split(CombatSkillCard.TABLE_MARK)
+		if heading.is_empty():
+			heading = cells
+			continue
+		var parts: PackedStringArray = []
+		for index: int in range(cells.size()):
+			if cells[index] != "-":
+				parts.append("%s %s" % [heading[index], cells[index]])
+		lines.append(" · ".join(parts))
+	return "\n".join(lines)
 
 
 ## 글에 나온 용어. TERMS 순서이고, 풀이에 나온 용어도 잇는다.
@@ -228,7 +256,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 				_damage(CombatActionRules.counter_damage_text(actor))])
 		"trick_arrow":
 			found.append_array([_hit(actor, skill),
-				_damage(TranslationServer.tr("지능 d%d") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)),
+				_damage(TranslationServer.tr("지능 d%d") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
+					TranslationServer.tr("지능 d%d, 명중하면 나온 눈만큼") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)),
 				_summary("burn", TranslationServer.tr("물 또는 화염"))])
 		"firework_arrow":
 			found.append_array([_save(actor, skill, TranslationServer.tr("성공하면 피해 절반")),

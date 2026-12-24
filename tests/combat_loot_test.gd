@@ -1409,7 +1409,7 @@ func _test_english_preparation_layout() -> void:
 			if entry["id"] == "bracken_armor":
 				party[0].armor = item
 			if entry["id"] == "ninth_life" and from_bag:
-				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 버리기는 첫 줄이라 처음부터 보이고, 넘친 버튼은 포커스하면 보인다.
+				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 버리기는 첫 줄이라 처음부터 보인다.
 				root.size = Vector2i(1280, 720)
 				await process_frame
 				await process_frame
@@ -1418,6 +1418,15 @@ func _test_english_preparation_layout() -> void:
 				_check(scroll.scroll_vertical == 0 and scroll.get_global_rect().encloses(discard.get_global_rect()),
 					"영어 버리기는 스크롤하지 않아도 다 보임: %s %s" % [scroll.get_global_rect(), discard.get_global_rect()])
 				var wrapped: Button = prep.find_child("Ally%d" % (party.size() - 1), true, false) as Button
+				_check(scroll.get_global_rect().encloses(wrapped.get_global_rect()),
+					"영어로 비교 줄이 가장 길어도 장착 버튼까지 다 보임: %s %s" % [scroll.get_global_rect(), wrapped.get_global_rect()])
+				# 설명이 더 길어져 넘치면 포커스한 버튼을 따라간다. 빈 칸으로 긴 설명을 대신한다.
+				var filler: Control = Control.new()
+				filler.custom_minimum_size.y = 60
+				prep.detail.add_child(filler)
+				prep.detail.move_child(filler, 1)
+				await process_frame
+				await process_frame
 				wrapped.grab_focus()
 				await process_frame
 				_check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(wrapped.get_global_rect()),
@@ -2130,15 +2139,15 @@ func _test_archer_unique_preparation_ui() -> void:
 			for text: String in detail_texts:
 				if "barrage_cap" in text:
 					has_raw_barrage_cap = true
-				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2 (+1)" in text:
+				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
 					has_archer_compare = true
 			for btn: Node in detail_buttons:
 				if "barrage_cap" in (btn as Button).text:
 					has_raw_barrage_cap = true
 			var compare_node: RichTextLabel = prep.detail.find_child("CompareAlly1", true, false) as RichTextLabel
 			_check(compare_node != null and "#4ade80" in compare_node.text
-				and "(+1)" in compare_node.get_parsed_text(),
-				"상승 수치는 초록(#4ADE80)·부호(+1) 의미 배지로 표시")
+				and "+1→+2" in compare_node.get_parsed_text() and "(+1)" not in compare_node.get_parsed_text(),
+				"상승 수치는 초록(#4ADE80)이고 전후 값만 표시")
 			_check(not has_raw_barrage_cap and has_archer_compare,
 				"오죽 통아 각궁 비교 문구에 raw barrage_cap 없이 무기 수치 비교 표시")
 			await _check_preparation_layout(prep)
@@ -2152,7 +2161,7 @@ func _test_archer_unique_preparation_ui() -> void:
 	var has_oji_compare: bool = false
 	for text: String in _detail_compare_texts(prep):
 		_check("barrage_cap" not in text, "각궁끼리 비교에서도 raw barrage_cap 미노출")
-		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2 (+1)" in text:
+		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
 			has_oji_compare = true
 	_check(has_oji_compare, "각궁끼리 비교 시에도 raw barrage_cap 없이 무기 수치 비교 표시")
 
@@ -2212,20 +2221,20 @@ func _test_preparation_badge_and_run_track() -> void:
 	_check(badge != null, "비교 배지 CompareAlly0 존재")
 	if badge != null:
 		var parsed: String = badge.get_parsed_text()
-		_check("힘 명중 +3→+1 (-2)" in parsed and "힘 피해 +2→+5 (+3)" in parsed and "회복 d4→d6 (+)" in parsed,
-			"비교 배지에 상승·하락·heal_die 부호 델타 표시: %s" % parsed)
+		_check("힘 명중 +3→+1" in parsed and "힘 피해 +2→+5" in parsed and "회복 d4→d6" in parsed,
+			"비교 배지에 상승·하락·heal_die의 전후 값 표시: %s" % parsed)
 		_check("#ef4444" in badge.text and "#4ade80" in badge.text,
 			"비교 배지에 하락(#EF4444)·상승(#4ADE80) 의미 색 포함")
 
-	# 2. 비교 배지: 변화 없음 + heal_die 하락(-)
+	# 2. 비교 배지: 변화 없음 + heal_die 하락
 	(prep.content.find_child("Item1", true, false) as Button).pressed.emit()
 	await process_frame
 	var drop_badge: RichTextLabel = prep.detail.find_child("CompareAlly0", true, false) as RichTextLabel
 	_check(drop_badge != null, "하락 비교 배지 CompareAlly0 존재")
 	if drop_badge != null:
 		var drop_parsed: String = drop_badge.get_parsed_text()
-		_check("힘 명중 +3→+3" in drop_parsed and "힘 피해 +2→+2" in drop_parsed and "회복 d4→0 (-)" in drop_parsed,
-			"변화 없는 수치는 부호 델타 없이, heal_die 하락은 (-) 표시: %s" % drop_parsed)
+		_check("힘 명중 +3→+3" in drop_parsed and "힘 피해 +2→+2" in drop_parsed and "회복 d4→0" in drop_parsed
+			and "#ef4444" in drop_badge.text, "변화 없는 수치와 heal_die 하락의 전후 값 표시: %s" % drop_parsed)
 		_check("#ef4444" in drop_badge.text, "heal_die 하락에 빨강(#EF4444) 의미 색 포함")
 
 	# 3. 수치가 같아도 효과가 다르면 "변화 없음"이라 하지 않는다.
@@ -2243,7 +2252,7 @@ func _test_preparation_badge_and_run_track() -> void:
 	var better_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4}}
 	var worse_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2}}
 	var cap_badge: RichTextLabel = prep.call("_comparison_badge", archer, better_bow, worse_bow, 0) as RichTextLabel
-	_check("애기살 최대 4발→2발 (-2)" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
+	_check("애기살 최대 4발→2발" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
 	cap_badge.free()
 	archer.free()
 

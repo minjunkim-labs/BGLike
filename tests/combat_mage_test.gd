@@ -685,7 +685,7 @@ func _test_antlion_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "antlion")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("개미지옥" in idle and "마법 슬롯 1" in idle, "고르기 전에는 사용법: " + idle)
+	_check(idle == "개미지옥\n좌클릭 가운데 칸", "고르기 전에는 고를 칸만: " + idle)
 	f.actions.grid.heights[Vector2i(4, 6)] = 2
 	selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
@@ -987,7 +987,7 @@ func _test_stone_armor_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "stone_armor")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("돌갑옷 · 보조 행동 1" in idle, "고르기 전에는 사용법: " + idle)
+	_check(idle == "돌갑옷\n좌클릭 아군 (본인 포함)", "고르기 전에는 고를 대상만: " + idle)
 	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty(), "첫 클릭은 미리보기")
 	var preview: String = selection.build_preview(mage, f.actions, f.units).target_note
 	var ac: int = f.actions.grid.armor_class(f.units[1])
@@ -1108,7 +1108,7 @@ func _test_fissure_preview() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "fissure")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("갈라진 대지" in idle and "마법 슬롯 1" in idle, "고르기 전에는 사용법: " + idle)
+	_check(idle == "갈라진 대지\n좌클릭 가운데 칸", "고르기 전에는 고를 칸만: " + idle)
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
 	selection.choose_aim(mage, f.actions, Vector2i(3, 6))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
@@ -1713,7 +1713,7 @@ func _test_stone_fairy_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "stone_fairy")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("돌멩이 요정 · 보조 행동 1" in idle, "고르기 전에는 사용법: " + idle)
+	_check(idle == "돌멩이 요정\n좌클릭 빈 땅", "고르기 전에는 고를 칸만: " + idle)
 	_check(selection.choose_aim(mage, f.actions, Vector2i(4, 6)).is_empty(), "첫 클릭은 미리보기")
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "stone_fairy", "같은 칸 재클릭은 AIM 명령")

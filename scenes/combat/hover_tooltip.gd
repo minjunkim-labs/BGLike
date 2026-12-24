@@ -72,6 +72,7 @@ func _init() -> void:
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 수치 가감은 색과 부호로 구분한다(#457). 자동 줄바꿈은 끄고, 글이 남는 폭을 넘을 때만 _fit이 켠다.
 	_label.bbcode_enabled = true
+	_label.add_theme_font_override("bold_font", CombatSkillCard.BOLD_FONT)
 	_label.fit_content = true
 	_label.scroll_active = false
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -94,13 +95,13 @@ static func paint(text: String, color: Color) -> String:
 	return "[color=#%s]%s[/color]" % [color.to_html(false), CombatUnit.decorate_abilities(CombatActionRules.colorize(text))]
 
 
-## 첫 줄은 강조 글자, 나머지 줄은 본문 글자로 칠한 BBCode. 초상·패시브 설명이 쓴다.
+## 첫 줄은 굵은 강조 글자, 나머지 줄은 본문 글자로 칠한 BBCode. 본문의 수와 단위는 굵은 흰색이다. 초상·패시브 설명이 쓴다.
 static func headed(text: String) -> String:
 	var lines: PackedStringArray = text.split("\n")
 	var rest: String = "\n".join(lines.slice(1))
-	var result: String = paint(lines[0], TITLE_COLOR)
+	var result: String = "[b]%s[/b]" % paint(lines[0], TITLE_COLOR)
 	if not rest.is_empty():
-		result += "\n" + paint(rest, BODY_COLOR)
+		result += "\n" + UiType.bold_numbers(paint(rest, BODY_COLOR))
 	return result
 
 
@@ -207,9 +208,10 @@ func _is_scrolling() -> bool:
 	return _card_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED if _card != null else _label.scroll_active
 
 
-## 어절을 잇는 폭 0 글자를 끼운 BBCode. 태그 안은 그대로 둔다.
-static func join_words(text: String) -> String:
-	return _last_space.sub(_word_edges.sub(text, WORD_JOINER, true), " " + WORD_JOINER, true)
+## 어절을 잇는 폭 0 글자를 끼운 BBCode. 태그 안은 그대로 둔다. keep_tail이면 끝 두 어절도 붙인다.
+static func join_words(text: String, keep_tail: bool = true) -> String:
+	var joined: String = _word_edges.sub(text, WORD_JOINER, true)
+	return _last_space.sub(joined, " " + WORD_JOINER, true) if keep_tail else joined
 
 
 ## 지금 보이는 설명 글. 어절을 잇는 폭 0 글자는 뺀다. bbcode가 참이면 태그를 남긴 글이다.

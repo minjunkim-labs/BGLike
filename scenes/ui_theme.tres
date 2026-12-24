@@ -17,6 +17,8 @@
 [ext_resource type="Texture2D" uid="uid://c5ono3aa0uejd" path="res://scenes/ui/art/frames/check_off.png" id="check_off"]
 [ext_resource type="Texture2D" uid="uid://bbqun5ngsg2os" path="res://scenes/ui/art/frames/close.png" id="close"]
 [ext_resource type="FontFile" uid="uid://dyf7x6b6gench" path="res://scenes/ui/fonts/Galmuri11-Bold.ttf" id="bold"]
+[ext_resource type="FontFile" uid="uid://c81pxo2mh37bj" path="res://scenes/ui/fonts/Galmuri14.ttf" id="heading"]
+[ext_resource type="FontFile" uid="uid://da48pl6ms4w87" path="res://scenes/ui/fonts/Galmuri9.ttf" id="note"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 6.0
@@ -362,7 +364,11 @@ HSlider/styles/grabber_area_highlight = SubResource("StyleBoxTexture_grabber_are
 HSlider/styles/slider = SubResource("StyleBoxTexture_slider")
 HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-HeadingLabel/fonts/font = ExtResource("bold")
+HeadingLabel/colors/font_shadow_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
+HeadingLabel/constants/shadow_offset_x = 1
+HeadingLabel/constants/shadow_offset_y = 0
+HeadingLabel/font_sizes/font_size = 15
+HeadingLabel/fonts/font = ExtResource("heading")
 HudAccentFrame/base_type = &"PanelContainer"
 HudAccentFrame/styles/panel = SubResource("StyleBoxTexture_hud_accent")
 HudPanel/base_type = &"PanelContainer"
@@ -372,6 +378,12 @@ MenuPanel/base_type = &"PanelContainer"
 MenuPanel/styles/panel = SubResource("StyleBoxTexture_menu_panel")
 NoteLabel/base_type = &"Label"
 NoteLabel/colors/font_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
+NoteLabel/font_sizes/font_size = 10
+NoteLabel/fonts/font = ExtResource("note")
+NoteText/base_type = &"RichTextLabel"
+NoteText/colors/default_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
+NoteText/font_sizes/normal_font_size = 10
+NoteText/fonts/normal_font = ExtResource("note")
 NumberLabel/base_type = &"Label"
 NumberLabel/colors/font_color = Color(1, 0.8980392, 0.6039216, 1)
 NumberLabel/font_sizes/font_size = 24
@@ -410,5 +422,6 @@ Window/icons/close = ExtResource("close")
 Window/icons/close_pressed = ExtResource("close")
 Window/colors/title_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
 Window/font_sizes/title_font_size = 12
+Window/fonts/title_font = ExtResource("bold")
 Window/styles/embedded_border = SubResource("StyleBoxTexture_frame")
 Window/styles/embedded_unfocused_border = SubResource("StyleBoxTexture_frame")

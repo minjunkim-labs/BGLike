@@ -1319,7 +1319,7 @@ func _update_turn_ui() -> void:
 	hud.set_staging(waiting_for_start)
 	hud.show_move_mode(preview.show_move_mode)
 	if not preview.target_note.is_empty():
-		hud.show_target_note(preview.target_note)
+		hud.show_target_note(preview.note)
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not preparation.visible:

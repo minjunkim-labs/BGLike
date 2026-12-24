@@ -36,6 +36,7 @@ func _run() -> void:
 	for label: Node in help.find_children("*", "Label", true, false):
 		texts.append((label as Label).text)
 	_check_controls(help)
+	await _check_fit()
 	await _check_scroll(help)
 	_check_dice(help)
 	_check_odds()
@@ -331,6 +332,29 @@ func _check_skills(help: HelpScreen) -> void:
 			var owner: CombatUnit = CombatUnit.new_ally(help.skills.buttons[index].get_meta(&"owner_kind"))
 			created.append(owner)
 			_check("DC %d" % CombatActionRules.save_dc(owner, skill) in help.skills.card.shown_text(), "%s의 DC는 규칙이 셈한 값" % skill)
+
+
+## 가장 작은 논리 화면에서 탭마다 내용이 스크롤 없이 모두 보인다. 글자가 커지거나 번역이 길어지면 여기서 걸린다.
+func _check_fit() -> void:
+	var locale: String = TranslationServer.get_locale()
+	var window: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	for language: String in ["ko", "en"]:
+		TranslationServer.set_locale(language)
+		var help: HelpScreen = (load("res://scenes/help.tscn") as PackedScene).instantiate() as HelpScreen
+		root.add_child(help)
+		help.open()
+		for index: int in range(help.section_count()):
+			help.show_section(index)
+			await process_frame
+			await process_frame
+			await process_frame
+			var needed: Vector2 = (help.scroll.get_child(0) as Control).get_combined_minimum_size()
+			_check(needed.y <= help.scroll.size.y and needed.x <= help.scroll.size.x,
+				"%s 도움말 %d번 탭이 한 화면에 들어감: %s / %s" % [language, index, needed, help.scroll.size])
+		help.free()
+	TranslationServer.set_locale(locale)
+	root.size = window
 
 
 ## 글이 넘치는 화면에서는 위아래 입력이 본문을 굴린다. 지금 크기에서는 넘치지 않아 본문만 낮춰 본다.
