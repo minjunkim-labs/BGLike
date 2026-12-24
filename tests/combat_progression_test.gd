@@ -870,6 +870,25 @@ func _test_act_progress() -> void:
 	progress.begin_stage()
 	_check(progress.rewards.is_empty(), "다음 스테이지 시작에서 드랍 비움")
 	_test_party_level_rules()
+	_test_stage_gold()
+
+
+## 스테이지를 깰 때마다 막의 골드를 한 번 받는다(#1165). 1막 25, 2막 35, 3막 0이라 거점 앞의 합은 75와 180이다.
+func _test_stage_gold() -> void:
+	var progress: CombatActProgress = CombatActProgress.new(9)
+	var loot: CombatLoot = CombatLoot.new()
+	var dice: CombatDice = CombatDice.new()
+	dice.seed = 7
+	_check(loot.gold == 0 and loot.refining_stones == 0, "새 런은 골드와 재련석이 0")
+	var totals: Array[int] = []
+	for stage: int in range(9):
+		progress.stage_index = stage
+		progress.begin_stage()
+		progress.record_victory(loot, 0, dice)
+		progress.record_victory(loot, 0, dice)
+		totals.append(loot.gold)
+	_check(totals == [25, 50, 75, 110, 145, 180, 180, 180, 180] and loot.bag.is_empty() and loot.refining_stones == 0,
+		"승리마다 골드를 한 번만 더하고 가방 칸을 쓰지 않음: %s" % [totals])
 
 
 ## 파티 주사위 레벨(#477): 막의 마지막 스테이지를 이길 때만 +1.

@@ -297,6 +297,7 @@ func _test_run_end() -> void:
 		# 2-2에서 장비·가방·물약·레벨을 가진 채 진다. 막 재시작이면 2-1로 돌아갈 자리다.
 		progress.stage_index = 4
 		progress.level = 1
+		(battle.get("loot") as CombatLoot).gold = 110
 		battle.call("_start_stage", true)
 		battle.call("start_battle")
 		# 적이 먼저면 결과 버튼이 적 턴 동안 잠긴다. 그 경우는 pause_test가 본다.
@@ -374,10 +375,11 @@ func _test_run_end() -> void:
 		party = battle.get("party")
 		progress = battle.get("progress")
 		_check(progress.stage_index == 0 and progress.level == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
+			and (battle.get("loot") as CombatLoot).gold == 0
 			and party.all(func(unit: CombatUnit) -> bool:
 				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty() and unit.dice_level == 0
 					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit))),
-			way + ": 새 게임은 장비·가방·물약·레벨·마법 슬롯이 처음 상태")
+			way + ": 새 게임은 장비·가방·물약·레벨·골드·마법 슬롯이 처음 상태")
 	# 스위치가 꺼진 전투(테스트 진입·장면 직접 실행)는 져도 사용자의 저장을 건드리지 않는다.
 	await _settle()
 	GameSave.autosave = false

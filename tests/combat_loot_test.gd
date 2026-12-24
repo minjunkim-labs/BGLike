@@ -1233,6 +1233,14 @@ func _test_crate_loot_flow() -> void:
 	clean.open_rewards(loot, battle.get("party"), progress.rewards, false, false, 0)
 	_check(clean.find_child("LostFloorItems", true, false) == null, "사라진 아이템이 없으면 안내 줄이 없다")
 	clean.hide()
+	# 3막은 골드 수입이 없어 받은 골드 줄이 없고 가진 골드만 보인다(#1165).
+	for case: Array in [[25, "+25"], [0, ""]]:
+		clean.open_rewards(loot, battle.get("party"), progress.rewards, false, false, 0, case[0])
+		var earned: GoldAmount = clean.find_child("GoldEarned", true, false) as GoldAmount
+		_check((earned.number.text if earned != null else "") == case[1]
+			and (clean.find_child("Gold", true, false) as GoldAmount).number.text == str(loot.gold),
+			"받은 골드 %d의 보상 줄" % case[0])
+		clean.hide()
 	# 가방과 보상이 모두 비었으면 고르는 법 대신 물건이 모이는 곳을 알린다.
 	var kept: Array[Dictionary] = loot.bag.duplicate()
 	loot.bag.clear()

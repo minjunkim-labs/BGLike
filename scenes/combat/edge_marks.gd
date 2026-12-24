@@ -117,7 +117,7 @@ func _used_rect(art_id: String) -> Rect2:
 ## 지금 보이고 마우스를 막는 HUD의 자리.
 func _hud_panels() -> Array[Rect2]:
 	var panels: Array[Control] = [hud.stand_button, hud.pinned_card()]
-	for path: String in ["TopLeftBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "EndTurn"]:
+	for path: String in ["TopLeftBadge", "GoldBadge", "OrderScroll", "UnitDetails/UnitPanel", "CombatLog", "EndTurn"]:
 		panels.append(hud.get_node(path) as Control)
 	var rects: Array[Rect2] = hud.dock_rects()
 	for panel: Control in panels:

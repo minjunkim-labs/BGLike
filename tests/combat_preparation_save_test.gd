@@ -105,6 +105,11 @@ func _check_saved(battle: Node2D, label: String) -> void:
 		or copy.title_label.text == preparation.title_label.text), label + ": 같은 화면으로 돌아옴")
 	var lost: Label = preparation.find_child("LostFloorItems", true, false) as Label
 	var lost_copy: Label = copy.find_child("LostFloorItems", true, false) as Label
+	var loot: CombatLoot = battle.get("loot")
+	var loot_copy: CombatLoot = restored.get("loot")
+	_check(loot_copy.gold == loot.gold and loot_copy.refining_stones == loot.refining_stones, label + ": 골드와 재련석이 같음")
+	_check(not copy.visible or _gold_text(copy, "GoldEarned") == _gold_text(preparation, "GoldEarned")
+		and _gold_text(copy, "Gold") == str(loot.gold), label + ": 화면의 골드도 같음")
 	# 닫힌 화면은 마지막 내용을 남겨 두므로 열린 화면만 비교한다.
 	_check(not copy.visible or (lost == null) == (lost_copy == null) and (lost == null or lost.text == lost_copy.text),
 		label + ": 줍지 않아 사라진 아이템 안내도 같음")
@@ -113,6 +118,12 @@ func _check_saved(battle: Node2D, label: String) -> void:
 	restored.call("_process", 0.0)
 	_check(_save_count == before + 1, label + ": 복원한 상태를 다시 저장하지 않음")
 	await _free(restored)
+
+
+## 정비 화면의 골드 표시. 없으면 빈 글이다.
+func _gold_text(preparation: CombatPreparation, node_name: String) -> String:
+	var gold: GoldAmount = preparation.find_child(node_name, true, false) as GoldAmount
+	return gold.number.text if gold != null else ""
 
 
 func _count_saves(battle: Node2D) -> void:
@@ -127,7 +138,13 @@ func _test_actions() -> void:
 	var loot: CombatLoot = battle.get("loot")
 	var party: Array[CombatUnit] = battle.get("party")
 	_check(GameSave.read().get("sections", {}).keys() == ["combat", "party"], "결과 창은 전투·파티 칸만 저장")
+	# 1-1을 이긴 25에 이미 가진 골드와 재련석을 더해 둔다. 아래 _check_saved마다 왕복을 본다(#1165).
+	_check(loot.gold == 25 and GameSave.read().sections.combat.gold == 25, "승리한 순간 골드를 더해 저장")
+	loot.gold += 100
+	loot.refining_stones = 3
 	battle.call("_confirm_result")
+	_check(_gold_text(preparation, "GoldEarned") == "+25" and _gold_text(preparation, "Gold") == "125",
+		"정비 화면에 받은 골드와 가진 골드")
 	var notice: Label = preparation.find_child("LostFloorItems", true, false) as Label
 	_check(notice != null and notice.text == "줍지 않은 아이템 1개가 사라졌습니다", "정비 화면에 사라짐 안내")
 	await _check_saved(battle, "정비 화면")

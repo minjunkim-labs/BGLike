@@ -80,6 +80,7 @@
 # res://scenes/settings.tscn
 # res://scenes/title.gd
 # res://scenes/title_backdrop.gd
+# res://scenes/ui/gold_amount.gd
 # res://scenes/ui/localized_value.gd
 # res://scenes/ui/pointer_input.gd
 # res://scenes/ui/ui_frames.gd
@@ -4042,6 +4043,12 @@ msgstr ""
 
 #: scenes/title.gd
 msgid "이어하기 (%d막 %d스테이지)"
+msgstr ""
+
+#: scenes/ui/gold_amount.gd
+msgid ""
+"골드\n"
+"런이 끝나면 사라집니다."
 msgstr ""
 
 #: scenes/combat/item_data.json

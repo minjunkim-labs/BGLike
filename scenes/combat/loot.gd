@@ -27,11 +27,18 @@ static var _stat_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary
 const SIGNED_STATS: Array[String] = ["attack_bonus", "damage_bonus", "defense_bonus",
 	"max_hit_points", "max_movement"] + CombatUnit.ABILITY_MODIFIER_KEYS
 
+## 저장에서 받아들이는 재화의 상한. 한 런에서 닿을 수 없는 값이고, 고친 저장이 화면을 넘치게 하지 않게 한다.
+const CURRENCY_LIMIT: int = 999999
+
 static var _default_catalog: CombatLoot
 
 var _data: Dictionary = {}
 var _items_by_id: Dictionary[String, Dictionary] = {}
 var bag: Array[Dictionary] = []
+## 런 안에서만 있는 재화. 새 게임은 새 CombatLoot라 0이고, 저장에 들어가며 런이 끝나면 사라진다 (#1165).
+var gold: int = 0
+## 재련소에서만 얻고 쓴다. 재련소(#1168)가 생기기 전에는 늘 0이다.
+var refining_stones: int = 0
 
 
 func _init(source_data: Variant = null) -> void:

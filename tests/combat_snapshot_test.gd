@@ -103,6 +103,7 @@ func _test_capture_and_valid_roundtrip() -> void:
 		f.progress, false, f.actions, f.loot, f.units, f.turns, f.units[0])
 	_check(CombatSnapshot.is_valid_combat(state, 9, f.lookup, f.loot),
 		"장면·템플릿 없이 캡처한 전투 상태 검증 통과")
+	_check(state.gold == 0 and state.refining_stones == 0, "골드와 재련석을 전투 칸에 저장")
 	var party: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]
 	var sections: Dictionary = CombatSnapshot.capture_sections(state, party, false)
 	_check(sections.keys() == ["combat", "party"] and sections.party == party, "정비 숨김 시 combat·party 섹션만 포함")

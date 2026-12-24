@@ -1638,6 +1638,16 @@ func _test_warrior() -> void:
 	_check(hud.round_state_label.text == "1라운드" and (hud.run_track.get_node("ActName") as Label).text == "1막"
 		and _track_states(hud.run_track) == [CELL.NOW, CELL.AHEAD, CELL.AHEAD],
 		"왼쪽 위는 막 이름, 스테이지 칸 셋, 라운드: %s" % [_track_states(hud.run_track)])
+	_check(not hud.gold_badge.visible, "골드가 0이면 전투에 숫자를 보이지 않음(#1165)")
+	hud.show_gold(180)
+	var gold_rect: Rect2 = hud.gold_badge.get_global_rect()
+	_check(hud.gold_badge.visible and hud.gold_amount.number.text == "180" and gold_rect in hud.panel_rects()
+		and hud.is_over_panel(gold_rect.get_center())
+		and gold_rect.position.y >= hud.top_left_badge.get_global_rect().end.y
+		and gold_rect.position.y <= hud.top_left_badge.get_global_rect().end.y + 4.0,
+		"가진 골드는 왼쪽 위 칸 바로 아래에 겹치지 않고 보임: %s" % gold_rect)
+	hud.show_gold(0)
+	_check(not hud.gold_badge.visible and gold_rect not in hud.panel_rects(), "골드를 다 쓰면 다시 숨김")
 	hud.show_outcome(true)
 	_check(hud.round_state_label.text == "승리" and _track_states(hud.run_track) == [CELL.CLEARED, CELL.NOW, CELL.AHEAD],
 		"이기면 이번 칸이 체크로 바뀜: %s" % [_track_states(hud.run_track)])

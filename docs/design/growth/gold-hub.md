@@ -2,7 +2,7 @@
 
 > 막 사이에 열리는 비전투 시설(거점)과 그 시설에서 쓰는 재화(골드, 재련석, 조개)를 다룹니다. 런이 끝나면 모든 성장 요소가 사라지는 규칙은 [게임 구조 2장](../game-structure.md#2-진행-구조)이 기준입니다.
 >
-> 골드와 거점은 구현 전이고 첫 출시 전에 구현합니다(2026-12-24 기획자 확정, [#1084](https://github.com/minjunkim-labs/BGLike/issues/1084)). 구현 단위는 [런 종료 #1164](https://github.com/minjunkim-labs/BGLike/issues/1164)(구현함), [골드 #1165](https://github.com/minjunkim-labs/BGLike/issues/1165), [거점·상점 #1166](https://github.com/minjunkim-labs/BGLike/issues/1166), [조개 수집 동아리 #1167](https://github.com/minjunkim-labs/BGLike/issues/1167), [재련소 #1168](https://github.com/minjunkim-labs/BGLike/issues/1168), [유니크 획득 이동 #1169](https://github.com/minjunkim-labs/BGLike/issues/1169)입니다. 표의 수치는 모두 임시이며 최종 튜닝에서 확정합니다([미정](#미정)).
+> 골드의 스테이지 수입·저장·표시는 구현했고, 거점과 골드를 쓰는 곳은 구현 전입니다. 모두 첫 출시 전에 구현합니다(2026-12-24 기획자 확정, [#1084](https://github.com/minjunkim-labs/BGLike/issues/1084)). 구현 단위는 [런 종료 #1164](https://github.com/minjunkim-labs/BGLike/issues/1164)(구현함), [골드 #1165](https://github.com/minjunkim-labs/BGLike/issues/1165)(구현함), [거점·상점 #1166](https://github.com/minjunkim-labs/BGLike/issues/1166), [조개 수집 동아리 #1167](https://github.com/minjunkim-labs/BGLike/issues/1167), [재련소 #1168](https://github.com/minjunkim-labs/BGLike/issues/1168), [유니크 획득 이동 #1169](https://github.com/minjunkim-labs/BGLike/issues/1169)입니다. 표의 수치는 모두 임시이며 최종 튜닝에서 확정합니다([미정](#미정)).
 
 ---
 
@@ -24,7 +24,7 @@
 | 3막 | 없음 | 0G |
 
 - 3막 뒤에는 거점이 없으므로 3막 수입이 없습니다. 거점은 1막 뒤와 2막 뒤, 두 번 열립니다. 스테이지 수입은 첫 방문 때 75G, 둘째 방문 때 누적 180G가 상한입니다.
-- 골드는 전투 보상 화면에서 아이템과 함께 보입니다. 가방 칸을 쓰지 않습니다.
+- 골드는 전투 보상 화면에서 아이템과 함께 보입니다. 가방 칸을 쓰지 않습니다. 화면 위치는 [정비 화면 배치](items-loot.md#정비-화면-배치)와 [전투 HUD](../combat/combat-ui.md#전투-hud-개편-기준-907909-910-구현)에 있습니다.
 
 ---
 

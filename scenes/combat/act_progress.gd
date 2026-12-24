@@ -3,6 +3,8 @@ extends RefCounted
 ## 3막 진행. 스테이지 승리에 따라 정비 단계 보상과 3막 졸업을 정한다. 지면 런이 끝나 진행이 남지 않는다 (#1164).
 
 const STAGES_PER_ACT: int = 3
+## 막마다 스테이지 하나를 깰 때 받는 골드(#1165). 3막 뒤에는 거점이 없어 받지 않는다. 최종 튜닝 전의 임시 수치다.
+const STAGE_GOLD: Array[int] = [25, 35, 0]
 
 var stage_count: int
 var stage_index: int = 0
@@ -41,18 +43,24 @@ func starts_act() -> bool:
 	return stage_in_act() == 1
 
 
+## 이 스테이지를 깨면 받는 골드.
+func stage_gold() -> int:
+	return STAGE_GOLD[act_number() - 1]
+
+
 func begin_stage() -> void:
 	rewards.clear()
 	_victory_recorded = false
 
 
-## picked는 이번 전투에서 주운 상자 아이템이다. 굴린 드랍 뒤에 합산한다.
+## picked는 이번 전투에서 주운 상자 아이템이다. 굴린 드랍 뒤에 합산한다. 골드도 여기서 한 번만 더한다.
 func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 		picked: Array[Dictionary] = [], party: Array[CombatUnit] = []) -> void:
 	if _victory_recorded:
 		return
 	rewards = loot.roll_rewards(monster_count, dice, act_number(), party)
 	rewards.append_array(picked.duplicate(true))
+	loot.gold += stage_gold()
 	_victory_recorded = true
 	if is_last_in_act():
 		level = act_number()

@@ -72,6 +72,8 @@ var bag_notice: Label
 var skip_confirmation: CheckBox
 var confirmation_text: Label
 var _cells: ButtonGroup
+## 이번 승리로 받은 골드. 이미 가진 골드에 더해져 있고, 0이면 보이지 않는다(3막, #1165).
+var gold_earned: int = 0
 ## 두 열의 맨 아래 줄 칸(가방 칸, 가방이 비면 보상 칸, 마지막 캐릭터의 물약 칸). 방향키 아래로 상세 패널의 동작 버튼에 간다(#272).
 var _exits: Array[Button] = []
 ## 칸과 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274).
@@ -198,6 +200,8 @@ func _ready() -> void:
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
 	# 아이템은 이름, 수치, 효과를 줄로 나누고 이름만 강조한다. 버튼의 이유 같은 다른 글은 그대로 보인다.
 	_tooltip.format = func(target: Control) -> String:
+		if target is GoldAmount:
+			return HoverTooltip.headed(target.tooltip_text)
 		if not target.has_meta(ITEM_META):
 			return CombatActionRules.escape_bbcode(target.tooltip_text)
 		var lines: PackedStringArray = target.tooltip_text.split("\n", true, 1)
@@ -213,10 +217,11 @@ func _ready() -> void:
 
 func open_rewards(
 	model: CombatLoot, allies: Array[CombatUnit], drops: Array[Dictionary],
-	is_final: bool, is_last_in_act: bool, lost_drops: int = 0
+	is_final: bool, is_last_in_act: bool, lost_drops: int = 0, earned: int = 0
 ) -> void:
 	if visible or not state.open(model, allies, drops, is_final, is_last_in_act, lost_drops):
 		return
+	gold_earned = earned
 	show()
 	refresh()
 	continue_button.grab_focus()
@@ -337,7 +342,9 @@ func refresh() -> void:
 			% lost_floor_items, DIM_COLOR, false).name = "LostFloorItems"
 	var reward_grid: GridContainer
 	if not rewards.is_empty():
-		UiType.as_subject(_label(content, tr_n("받지 않은 보상 %d개", "받지 않은 보상 %d개", rewards.size()) % rewards.size(), GOLD_COLOR, false))
+		var reward_heading: HBoxContainer = _heading(tr_n("받지 않은 보상 %d개", "받지 않은 보상 %d개", rewards.size()) % rewards.size())
+		if gold_earned > 0:
+			_gold(reward_heading, "GoldEarned").show_gain(gold_earned)
 		reward_grid = _grid(content, 7)
 	for index: int in range(rewards.size()):
 		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
@@ -347,7 +354,7 @@ func refresh() -> void:
 			_exits.append(reward)
 	for cell: Node in find_child("Potions%d" % (party.size() - 1), true, false).get_children():
 		_exits.append(cell as Button)
-	UiType.as_subject(_label(content, tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]))
+	_gold(_heading(tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
 	var bag_grid: GridContainer = _grid(content, 6)
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
@@ -912,6 +919,22 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, i
 	cell.add_theme_stylebox_override("focus", UiFrames.box("focus"))
 	parent.add_child(cell)
 	return cell
+
+
+## 오른쪽 패널의 소제목 줄. 오른쪽 끝에 골드를 둘 수 있다.
+func _heading(text: String) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	content.add_child(row)
+	UiType.as_subject(_label(row, text))
+	return row
+
+
+func _gold(row: HBoxContainer, node_name: String) -> GoldAmount:
+	var gold: GoldAmount = GoldAmount.new()
+	gold.name = node_name
+	row.add_child(gold)
+	_tooltip.attach(gold)
+	return gold
 
 
 func _grid(parent: Node, columns: int) -> GridContainer:
