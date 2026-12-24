@@ -2296,6 +2296,7 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 	prep.enable_button.pressed.emit()
 	prep.refresh()
 	_check(prep.run_track.cells().size() == 9, "자리가 나면 3막 전체로 돌아옴")
+	await _check_run_track_fit(prep)
 	# 칸의 얼굴이 실제로 그 막의 마지막 스테이지에 나오는 보스인지 본다.
 	for act: int in range(1, CombatRunTrack.ACT_COUNT + 1):
 		var enemies: Node = (load("res://scenes/combat/stages/act%d_stage3.tres" % act) as CombatStage).enemies.instantiate()
@@ -2303,6 +2304,35 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 			func(unit: CombatUnit) -> String: return unit.get_art_id())
 		_check(bosses == [CombatRunTrack.BOSSES[act - 1]["art"]], "%d막 보스 얼굴: %s" % [act, bosses])
 		enemies.free()
+
+
+## 안내가 바뀌는 끌기와 창 크기 변화에도 정비 위 줄이 화면 안에 든다.
+func _check_run_track_fit(prep: CombatPreparation) -> void:
+	var kept: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	prep.refresh()
+	await process_frame
+	_check(prep.run_track.cells().size() == 9, "en: 안내가 없으면 3막 전체")
+	prep.force_drag({"owner": prep.get_instance_id()}, null)
+	await process_frame
+	await process_frame
+	_check(not prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 3, "en: 끄는 동안 안내가 두 줄에 들지 않으면 다음에 갈 막만 보임")
+	_check(prep.menu_button.get_global_rect().end.x <= prep.size.x, "en: 끄는 동안에도 메뉴 버튼이 화면 안")
+	root.gui_cancel_drag()
+	await process_frame
+	_check(prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 9, "en: 놓으면 3막 전체로 돌아옴")
+	prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
+	prep.refresh()
+	var before: int = prep.run_track.cells().size()
+	var full: Vector2 = prep.size
+	prep.size = full * Vector2(1.5 if before == 3 else 0.7, 1.0)
+	await process_frame
+	_check(prep.run_track.cells().size() != before, "en: 창 너비가 바뀌면 보일 칸을 다시 정함: %d칸에서 그대로" % before)
+	prep.size = full
+	await process_frame
+	prep.first_hint = ""
+	prep.refresh()
+	TranslationServer.set_locale(kept)
 
 
 ## 정비 상세의 비교 문구(RichTextLabel·Label)를 파싱된 문자열로 모은다.

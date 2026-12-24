@@ -336,6 +336,21 @@ func _key(code: Key, shift: bool = false) -> void:
 	Input.parse_input_event(event)
 	await _settle()
 
+## 막 첫 스테이지의 전투 준비에서 저장하고 이어하면 문양을 다시 띄우지 않는다.
+func _check_act_card_on_continue() -> void:
+	GameSave.autosave = true
+	battle.call("_autosave", battle.call("combat_state"))
+	GameSave.autosave = false
+	var game: Node = load("res://scenes/game.tscn").instantiate()
+	var copy: Node2D = game.get_node("Battle")
+	ck(copy.call("configure_restore", GameSave.read().sections), "막 첫 스테이지의 전투 준비 저장으로 이어하기")
+	root.add_child(game)
+	await process_frame
+	ck((copy.get("progress") as CombatActProgress).stage_index == 3 and copy.get("waiting_for_start")
+		and not (copy.get_node("UI/TurnHud") as CombatTurnHud).act_card.visible, "이어하기에서는 막 문양을 다시 띄우지 않음")
+	game.queue_free()
+	await process_frame
+
 func _capture(label: String) -> void:
 	if capture_dir.is_empty() or fixture_precheck:
 		return
@@ -357,6 +372,7 @@ func _transitions() -> void:
 		func(control: Control) -> bool: return control.mouse_filter == Control.MOUSE_FILTER_IGNORE), "막 문양은 맵 입력을 막지 않음")
 	ck((card.find_child("RunTrack", true, false) as CombatRunTrack).cells().size() == 3, "막 문양 옆에 그 막의 칸 셋")
 	ck(party.all(func(unit: CombatUnit) -> bool: return unit.hit_points == unit.get_max_hit_points()), "막 전환은 부활한 지도 준비")
+	await _check_act_card_on_continue()
 	battle.call("start_battle")
 	ck(not card.visible, "전투를 시작하면 막 문양이 바로 사라짐")
 	for unit: CombatUnit in party:

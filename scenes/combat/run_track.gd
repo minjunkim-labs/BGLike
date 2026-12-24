@@ -1,7 +1,8 @@
 class_name CombatRunTrack
 extends HBoxContainer
 ## 막 문양과 스테이지 칸으로 지금까지 온 길을 보인다. 깬 곳은 체크, 지금(정비에서는 다음에 갈 곳)은 금색 칸과 깃발,
-## 막의 마지막 칸은 그 막 보스의 얼굴이다. 뜻마다 모양이 달라 색만으로 나누지 않는다.
+## 막의 마지막 칸은 그 막 보스의 얼굴이다. 뜻마다 모양이 다르다. 지금이 보스 칸이면 얼굴을 가리지 않게 깃발을 빼며,
+## 그때는 앞 두 칸이 모두 체크라 색을 못 봐도 지금 자리를 알 수 있다.
 
 const EMBLEM: String = "res://scenes/ui/art/acts/act%d.png"
 const SMALL_EMBLEM: String = "res://scenes/ui/art/acts/act%d_small.png"
