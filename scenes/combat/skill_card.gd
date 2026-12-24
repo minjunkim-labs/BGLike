@@ -1,8 +1,15 @@
 class_name CombatSkillCard
 extends VBoxContainer
-## 스킬 설명 창의 내용. 접으면 이름·비용·소개·수치·효과 모양만, 펼치면 규칙 문장과 용어 풀이까지 보인다.
+## 스킬 설명 창의 내용. 접으면 이름·비용·소개·수치·효과 모양만, 펼치면 규칙 문장까지 보인다.
+## 용어 풀이는 전투의 고정한 창(pinned)에서는 밑줄 친 용어에 올릴 때 뜨고, 도움말에서는 규칙 아래에 적는다.
 ## 글과 수치는 CombatSkillGuide와 CombatActionRules에서 온다. HoverTooltip이 창 테두리와 자리를 맡는다.
 ## 트리에 들어가는 순간 room 폭에 맞춰 만들므로 그 프레임에 최종 크기를 잴 수 있다.
+
+## 고정한 창의 `닫기`를 눌렀을 때.
+signal close_pressed
+## 고정한 창의 밑줄 친 용어에 마우스가 오르고 떠날 때. rect는 그 용어의 화면 자리다.
+signal term_entered(term: String, rect: Rect2)
+signal term_exited
 
 ## 트리에 넣기 전에 글 폭을 재므로 글마다 테마를 직접 준다.
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
@@ -34,13 +41,24 @@ const TABLE_MARK: String = " | "
 const MAX_CONDITION_SHARE: float = 0.45
 const CONDITION_GAP: int = 6
 
+## 키보드로 고른 용어의 바탕.
+const MARK_OPEN: String = "[bgcolor=#533d29]"
+const MARK_CLOSE: String = "[/bgcolor]"
+
+static var _url: RegEx = RegEx.create_from_string("\\[url=(\\d+)\\]")
+static var _tags: RegEx = RegEx.create_from_string("\\[[^\\]]*\\]")
+static var _images: RegEx = RegEx.create_from_string("\\[img[^\\]]*\\][^\\[]*\\[/img\\]")
+
 var _actor: CombatUnit
 var _skill: String
 var _reason: String
 var _units: Array[CombatUnit]
 var _reach_note: String
-var _basic_terms: Array[RichTextLabel] = []
 var _expanded: bool
+## 참이면 CombatPinnedCard에 고정한 내용이다. 트리에 넣기 전에 정한다.
+var pinned: bool = false
+## 참이면 고정한 창의 끝에 용어를 고르는 키를 적는다. 마우스로 연 창에는 적지 않는다.
+var keyboard: bool = false
 var _room: float
 ## 비용 줄의 자원 이름. 줄이 넘치면 모두 빼고 기호만 남긴다.
 var _resource_names: Array[Label] = []
@@ -84,13 +102,6 @@ func _ready() -> void:
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
 	_build_reach_note()
-
-
-## 창이 넘칠 때 HoverTooltip이 부른다. 스크롤보다 기초 용어 풀이를 빼는 쪽이 읽기 낫다.
-func trim() -> void:
-	for line: RichTextLabel in _basic_terms:
-		line.free()
-	_basic_terms.clear()
 
 
 ## 지금 보이는 글. 글 안의 능력치 그림과 어절을 잇는 폭 0 글자는 뺀다. HoverTooltip.shown_text가 쓴다.
@@ -147,11 +158,16 @@ func _build_header() -> void:
 	var top: HBoxContainer = _row(3)
 	column.add_child(top)
 	top.add_child(title_label)
-	top.add_child(_keycap(TOGGLE_KEY_LABEL))
-	var hint: Label = _label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
+	var toggle: HBoxContainer = _row(3)
+	top.add_child(toggle)
+	if pinned:
+		toggle.add_child(PinMark.new())
+		_make_close_button(toggle)
+	toggle.add_child(_keycap(TOGGLE_KEY_LABEL))
+	var hint: Label = _label(tr("닫기") if pinned else tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
 	hint.theme_type_variation = &"NoteLabel"
 	hint.remove_theme_font_size_override("font_size")
-	top.add_child(hint)
+	toggle.add_child(hint)
 	var cost: HBoxContainer = _row(3)
 	column.add_child(cost)
 	_build_cost(cost)
@@ -162,6 +178,19 @@ func _build_header() -> void:
 		for resource: Label in _resource_names:
 			resource.free()
 	_resource_names.clear()
+
+
+## 키보드 없이 마우스만 쓰는 사람도 고정을 풀 수 있게 `F 닫기`를 누를 수 있다.
+func _make_close_button(row: HBoxContainer) -> void:
+	row.name = "Close"
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	row.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			row.accept_event()
+			close_pressed.emit())
+	row.mouse_entered.connect(func() -> void: row.modulate = Color(1.3, 1.3, 1.3))
+	row.mouse_exited.connect(func() -> void: row.modulate = Color.WHITE)
 
 
 func _build_cost(row: HBoxContainer) -> void:
@@ -322,6 +351,17 @@ func _build_rules() -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(dot)
 		row.add_child(_paragraph(rule, RULE_COLOR, _room - dot.get_combined_minimum_size().x - 3.0, true, false, true))
+	if pinned:
+		if keyboard and not term_order().is_empty():
+			var keys: HBoxContainer = _row(2)
+			for key: String in ["↑", "↓"]:
+				keys.add_child(_keycap(key))
+			var help: Label = _label(tr("용어 뜻 보기"), LABEL_COLOR)
+			help.theme_type_variation = &"NoteLabel"
+			help.remove_theme_font_size_override("font_size")
+			keys.add_child(help)
+			add_child(keys)
+		return
 	var seen: String = "\n".join(rules)
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
@@ -331,10 +371,7 @@ func _build_rules() -> void:
 	terms.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	terms.add_theme_constant_override("separation", 1)
 	for term: String in CombatSkillGuide.terms_in(seen):
-		var line: RichTextLabel = _note("%s %s" % [term, CombatSkillGuide.TERMS[term]])
-		terms.add_child(line)
-		if term in CombatSkillGuide.BASIC_TERMS:
-			_basic_terms.append(line)
+		terms.add_child(_note("%s %s" % [term, CombatSkillGuide.TERMS[term]]))
 	if terms.get_child_count() > 0:
 		add_child(terms)
 	else:
@@ -409,8 +446,11 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 		painted = UiType.bold_numbers(painted)
 	painted = CombatUnit.decorate_abilities(painted)
 	if _expanded and mark_terms:
-		for term: String in CombatSkillGuide.TERMS:
-			painted = CombatSkillGuide.term_pattern(term).sub(painted, "[u][color=#%s]$0[/color][/u]" % TERM_COLOR.to_html(false), true)
+		var terms: Array[String] = CombatSkillGuide.TERMS.keys()
+		for index: int in range(terms.size()):
+			var marked: String = "[u][color=#%s]$0[/color][/u]" % TERM_COLOR.to_html(false)
+			# 태그에는 번호를 적는다. 용어를 적으면 뒤 용어의 정규식이 태그 속에서도 찾는다.
+			painted = CombatSkillGuide.term_pattern(terms[index]).sub(painted, "[url=%d]%s[/url]" % [index, marked] if pinned else marked, true)
 	if strong:
 		var end: int = painted.length()
 		for stop: String in [", ", "("]:
@@ -435,10 +475,73 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 	label.text = HoverTooltip.join_words(painted,
 		BOLD_FONT.get_string_size(tail_text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x < width - FACT_ICON_SIZE)
 	label.set_meta(&"plain_text", text)
+	if "[url=" in label.text:
+		# 밑줄은 용어 표시가 이미 긋는다. 휠과 클릭은 창(CombatPinnedCard)에 넘긴다.
+		label.meta_underlined = false
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		label.meta_hover_started.connect(func(index: Variant) -> void:
+			term_entered.emit(term_at(int(index)), term_rect(label, int(index), label.get_local_mouse_position())))
+		label.meta_hover_ended.connect(func(_index: Variant) -> void: term_exited.emit())
 	label.custom_minimum_size.x = width
 	# 컨테이너가 배치하기 전에 이 폭에서 높이를 잰다.
 	label.size.x = width
 	return label
+
+
+static func term_at(index: int) -> String:
+	return CombatSkillGuide.TERMS.keys()[index]
+
+
+## 밑줄 친 용어의 번호를 위에서부터 한 번씩 늘어놓은 것. 키보드와 컨트롤러가 이 순서로 고른다.
+func term_order() -> Array[int]:
+	var found: Array[int] = []
+	for label: Node in find_children("*", "RichTextLabel", true, false):
+		for hit: RegExMatch in _url.search_all((label as RichTextLabel).text):
+			if hit.get_string(1).to_int() not in found:
+				found.append(hit.get_string(1).to_int())
+	return found
+
+
+## 키보드로 고른 용어의 첫 자리에 바탕을 깔고 그 화면 자리를 돌려준다. index가 -1이면 바탕만 지운다.
+func mark_term(index: int) -> Rect2:
+	var rect: Rect2 = Rect2()
+	for node: Node in find_children("*", "RichTextLabel", true, false):
+		var label: RichTextLabel = node
+		if MARK_OPEN in label.text:
+			label.text = label.text.replace(MARK_OPEN, "").replace(MARK_CLOSE, "")
+	if index < 0:
+		return rect
+	var opening: String = "[url=%d]" % index
+	for node: Node in find_children("*", "RichTextLabel", true, false):
+		var label: RichTextLabel = node
+		var from: int = label.text.find(opening)
+		if from < 0:
+			continue
+		rect = term_rect(label, index)
+		var to: int = label.text.find("[/url]", from)
+		label.text = label.text.left(from) + opening + MARK_OPEN + label.text.substr(from + opening.length(), to - from - opening.length()) + MARK_CLOSE + label.text.substr(to)
+		return rect
+	return rect
+
+
+## 용어의 화면 자리. 같은 용어가 여러 번 나오면 near(label 좌표)에 가장 가까운 것이다.
+static func term_rect(label: RichTextLabel, index: int, near: Vector2 = Vector2.ZERO) -> Rect2:
+	var best: Rect2 = Rect2()
+	var opening: String = "[url=%d]" % index
+	var font: Font = label.get_theme_font("normal_font")
+	var from: int = label.text.find(opening)
+	while from >= 0:
+		# 그림은 글자 한 자리로 센다.
+		var before: String = _tags.sub(_images.sub(label.text.left(from), "\uFFFC", true), "", true)
+		var word: String = _tags.sub(label.text.substr(from, label.text.find("[/url]", from) - from), "", true)
+		var line: int = label.get_character_line(before.length())
+		var start: String = before.substr(label.get_line_range(line).x)
+		var x: float = font.get_string_size(start.replace("\uFFFC", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x + start.count("\uFFFC") * FACT_ICON_SIZE
+		var rect: Rect2 = Rect2(x, label.get_line_offset(line), font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x, label.get_line_height(line))
+		if best.size == Vector2.ZERO or rect.get_center().distance_to(near) < best.get_center().distance_to(near):
+			best = rect
+		from = label.text.find(opening, from + 1)
+	return Rect2(label.global_position + best.position, best.size)
 
 
 ## 용어 풀이와 맵 표시의 뜻처럼, 모를 때만 찾아 읽는 글.
@@ -466,6 +569,22 @@ static func _keycap(text: String, font_size: int = KEYCAP_SIZE) -> PanelContaine
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.add_child(label)
 	return cap
+
+
+## 고정한 창의 핀 그림. 금색 테두리와 함께, 마우스를 떼도 남는 창임을 알린다.
+class PinMark extends Control:
+	const ROWS: Array[String] = ["..###..", "..###..", "..###..", ".#####.", "#######", "...#...", "...#...", "...#..."]
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(9, 8)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func _draw() -> void:
+		for y: int in range(ROWS.size()):
+			for x: int in range(7):
+				if ROWS[y][x] == "#":
+					draw_rect(Rect2(x, y, 1, 1), NAME_COLOR)
 
 
 ## 비용 자원의 7×6 도트 기호. 스킬 독 이름표의 기호와 모양과 색이 같다.

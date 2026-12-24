@@ -18,6 +18,12 @@ const SKILL_ICON_SIZE: float = 16.0
 const FOCUS_GAP: float = 3.0
 const LOCKED_TINT: Color = Color("9999a6")
 
+## 엔진 기본 툴팁 창 대신 설명 창을 쓰는 스킬 그림.
+class SkillIcon extends TextureRect:
+	func _get_tooltip(_at_position: Vector2) -> String:
+		return ""
+
+
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []
 var heading: Label = Label.new()
@@ -28,7 +34,6 @@ var _card_row: HBoxContainer
 var _tooltip: HoverTooltip = HoverTooltip.new()
 ## 스킬 설명의 수치를 읽을 직업별 새 유닛. 트리에 넣지 않는다.
 var _samples: Dictionary[CombatUnit.Kind, CombatUnit] = {}
-var _sample: CombatUnit
 
 
 func _init() -> void:
@@ -68,12 +73,10 @@ func _init() -> void:
 	buttons.add_child(start_button)
 	_tooltip.format = func(owner: Control) -> String: return HoverTooltip.headed(owner.tooltip_text)
 	_tooltip.place = _tooltip_place
-	_tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
-		return CombatSkillCard.new(skill, _sample, expanded, room)
+	_tooltip.card = func(target: Control, expanded: bool, room: float) -> CombatSkillCard:
+		return CombatSkillCard.new(target.get_meta(HoverTooltip.SKILL_META), _sample_of(target.get_meta(&"owner_kind")), expanded, room)
 	# 카드 설명은 낮은 띠에 들도록 한 줄로 길게, 스킬 설명은 기본 폭으로 편다.
 	_tooltip.prepare = func(target: Control) -> void:
-		if target.has_meta(HoverTooltip.SKILL_META):
-			_sample = _sample_of(target.get_meta(&"owner_kind"))
 		_tooltip.max_width = INF if target.has_meta("kind") else HoverTooltip.MAX_WIDTH
 	add_child(_tooltip)
 
@@ -81,6 +84,7 @@ func _init() -> void:
 ## 아무것도 고르지 않은 채 연다. 카드는 열 때마다 지금의 직업 정의로 다시 만든다.
 func open() -> void:
 	_tooltip.hide()
+	_tooltip.unpin()
 	heading.text = tr("캐릭터 선택")
 	cancel_button.text = tr("취소")
 	start_button.text = tr("시작")
@@ -118,6 +122,7 @@ func _tooltip_place(target: Control, tooltip_size: Vector2) -> Vector2:
 
 func cancel() -> void:
 	_tooltip.hide()
+	_tooltip.unpin()
 	hide()
 	canceled.emit()
 
@@ -203,7 +208,7 @@ func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HFlowContaine
 			icon_tex = CombatActionRules.passive_icon_of(action_id)
 		if icon_tex == null:
 			continue
-		var icon: TextureRect = TextureRect.new()
+		var icon: SkillIcon = SkillIcon.new()
 		icon.name = "Skill_%s" % action_id
 		icon.texture = icon_tex
 		icon.material = preload("res://scenes/combat/art/pixel_art.tres")

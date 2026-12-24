@@ -1524,8 +1524,8 @@ func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 			and slot.icon_rect.custom_minimum_size == Vector2(12, 12)
 			and slot.icon_rect.material == preload("res://scenes/combat/art/pixel_art.tres"),
 			"%s [%s]: 12 논리px 아이콘과 sharp bilinear 셰이더" % [label, CombatUnit.ABILITY_IDS[index]])
-		_check(slot.tooltip_text == "%s · %s\n1부터 %s까지 나오는 주사위입니다." % [CombatUnit.ability_name(ability), expected_dice[index], expected_dice[index].trim_prefix("d")],
-			"%s [%s]: 호버 문구에 능력치 이름과 주사위: %s" % [label, CombatUnit.ABILITY_IDS[index], slot.tooltip_text])
+		_check(slot.tooltip_text.begins_with("%s · %s\n" % [CombatUnit.ability_name(ability), expected_dice[index]]) and "나오는 주사위" not in slot.tooltip_text,
+			"%s [%s]: 호버 문구에 능력치 이름과 주사위, 쓰는 곳: %s" % [label, CombatUnit.ABILITY_IDS[index], slot.tooltip_text])
 
 
 func _test_ability_panel_tooltips() -> void:
@@ -1538,7 +1538,7 @@ func _test_ability_panel_tooltips() -> void:
 	var str_slot: CombatTurnHud.AbilitySlot = slots[CombatUnit.Ability.STRENGTH] as CombatTurnHud.AbilitySlot
 	_check(str_slot.die_label.get_parsed_text() == "힘 d20+2"
 		and str_slot.die_label.text.contains("[color=#70c76d]+2[/color]")
-		and str_slot.tooltip_text == "힘 · d20+2\n1부터 20까지 나오는 주사위입니다.",
+		and str_slot.tooltip_text == "힘 · d20+2\n공격: 명중과 피해\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기",
 		"장비 가감이 있는 능력치 칸은 [아이콘] 힘 d20+2(초록)과 호버 '힘 · d20+2'를 표시한다: " + str_slot.tooltip_text)
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	str_slot.grab_focus()
@@ -2078,9 +2078,9 @@ func _test_log_style() -> void:
 	hud.add_log("아군 궁수 공격: 명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)")
 	hud.add_log("새끼 거미에게 피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0")
 	hud.add_log("아군 궁수 이동: 3칸, 남은 이동 1")
-	_check(hud.message_label.get_parsed_text().ends_with("아군 궁수 공격: 명중\n새끼 거미에게 피해 12 · 남은 HP 0\n아군 궁수 이동: 3칸, 남은 이동 1"),
-		"접힌 기록은 결과만 한 줄에 하나씩: " + hud.message_label.get_parsed_text().right(80))
-	var text: String = hud.message_label.text
+	_check(hud.message_label.get_parsed_text() == "새끼 거미에게 피해 12 · 남은 HP 0\n아군 궁수 이동: 3칸, 남은 이동 1",
+		"접힌 기록은 최근 두 기록의 결과만 보임: " + hud.message_label.get_parsed_text().right(80))
+	var text: String = "\n".join(hud._log_results)
 	_check("[color=#%s]아군 궁수[/color]" % CombatLogStyle.ALLY_COLOR.to_html(false) in text
 		and "[color=#%s]새끼 거미[/color]에게" % CombatLogStyle.ENEMY_COLOR.to_html(false) in text
 		and "[color=#%s][b]명중[/b][/color]" % UiType.GOOD_COLOR.to_html(false) in text and "[b]12[/b]" in text, "편 색 이름, 굵은 결과와 피해")
@@ -2103,14 +2103,14 @@ func _test_log_and_status() -> void:
 	hud.add_log("첫째")
 	hud.add_log("둘째")
 	_check(not hud.is_log_expanded() and hud.log_toggle_button.text == "≡"
-		and hud.message_label.get_parsed_text() == "1라운드\n첫째\n둘째",
-		"#962: 접힌 기록은 첫 라운드의 모든 줄을 라운드 머리줄과 함께 보임: " + hud.message_label.get_parsed_text())
+		and hud.message_label.get_parsed_text() == "첫째\n둘째",
+		"접힌 기록은 라운드 머리줄 없이 최근 두 기록: " + hud.message_label.get_parsed_text())
 	hud._current_round = 2
 	hud.add_log("셋째")
 	hud._current_round = 3
 	hud.add_log("넷째")
-	_check(hud.message_label.get_parsed_text() == "2라운드\n셋째\n3라운드\n넷째",
-		"#962: 접힌 기록은 지난 라운드와 이번 라운드만 보임: " + hud.message_label.get_parsed_text())
+	_check(hud.message_label.get_parsed_text() == "셋째\n넷째",
+		"접힌 기록은 라운드와 관계없이 최근 두 기록만 보임: " + hud.message_label.get_parsed_text())
 	hud.log_toggle_button.pressed.emit()
 	_check(hud.is_log_expanded() and hud.message_label.get_parsed_text() == "1라운드\n첫째\n둘째\n2라운드\n셋째\n3라운드\n넷째",
 		"#962: ≡ 클릭 시 그 전투의 전체 기록을 보임: " + hud.message_label.get_parsed_text())
@@ -2124,31 +2124,36 @@ func _test_log_and_status() -> void:
 	var expanded_height: float = log_panel.size.y
 	_check(expanded_height >= hud._log_line_height * 5.0, "#962: 펼친 기록 높이 %.1f" % expanded_height)
 	hud.log_toggle_button.pressed.emit()
-	_check(not hud.is_log_expanded() and hud.message_label.get_parsed_text() == "2라운드\n셋째\n3라운드\n넷째"
-		and is_equal_approx(log_panel.size.y, hud._log_line_height * 4.0 + CombatTurnHud.LOG_PADDING.y * 2.0),
-		"#962: ≡ 재클릭 시 지난·이번 라운드로 접히고, 접힌 칸은 두 라운드 4줄에 맞춤: %.1f" % log_panel.size.y)
+	var collapsed_height: float = hud._log_line_height * 2.0 + CombatTurnHud.LOG_PADDING.y * 2.0
+	_check(not hud.is_log_expanded() and hud.message_label.get_parsed_text() == "셋째\n넷째"
+		and is_equal_approx(log_panel.size.y, collapsed_height),
+		"≡ 재클릭 시 최근 두 줄로 접힘: %.1f" % log_panel.size.y)
 	log_panel.mouse_entered.emit()
 	_check(hud.message_label.get_parsed_text().begins_with("1라운드\n첫째")
 		and is_equal_approx(log_panel.size.y, expanded_height),
 		"#962: 마우스를 올리면 전체 기록을 펼침")
 	log_panel.mouse_exited.emit()
-	_check(hud.message_label.get_parsed_text() == "2라운드\n셋째\n3라운드\n넷째", "#962: 마우스가 떠나면 다시 접힘")
+	_check(hud.message_label.get_parsed_text() == "셋째\n넷째", "#962: 마우스가 떠나면 다시 접힘")
 	for index: int in range(CombatTurnHud.LOG_MAX_LINES + 5):
 		hud.add_log("줄%d" % index)
 	_check(hud.log_lines().size() == CombatTurnHud.LOG_MAX_LINES and hud.log_lines()[0] == "줄5",
 		"#962: 기록은 200줄 상한에서 오래된 줄부터 버림: %d" % hud.log_lines().size())
-	_check(is_equal_approx(log_panel.size.y, expanded_height),
-		"#962: 두 라운드가 길면 접힌 칸은 펼친 높이까지만 늘어남: %.1f" % log_panel.size.y)
-	hud.add_log("아군 궁수 공격(불리: 산만함): 솜씨 d20 [16, 1] +0 = 1 / AC 5 · 빗나감(절대실패)")
-	_check(hud.message_label.get_line_count() > hud.message_label.get_parsed_text().count("\n") + 1
-		and hud.message_label.scroll_active,
-		"#962: 긴 줄은 잘리지 않고 여러 줄로 줄바꿈되고 넘치면 스크롤함")
-	# 접힌 칸이 넘쳐도 숨긴 스크롤 막대가 글자 칸 폭을 차지하지 않고, 마지막 줄을 계속 따라간다(#986).
+	_check(is_equal_approx(log_panel.size.y, collapsed_height), "기록이 많아도 접힌 칸은 두 줄: %.1f" % log_panel.size.y)
+	# 굵은 글자가 든 실제 기록도 두 개가 모두 보인다.
+	hud.add_log("새끼 거미 공격: 명중 · 힘 d4 3 + 5 = 8 (필요 AC 5)")
+	hud.add_log("아군 전사에게 피해 4 (힘 d4 1 + 3) · 남은 HP 7")
+	_check(hud.message_label.get_parsed_text() == "새끼 거미 공격: 명중\n아군 전사에게 피해 4 · 남은 HP 7"
+		and hud.message_label.size.y >= hud.message_label.get_content_height() and log_panel.size.y <= collapsed_height + 4.0,
+		"굵은 글자가 든 두 기록: %s %.1f" % [hud.message_label.get_parsed_text(), log_panel.size.y])
+	# 긴 기록은 줄을 바꿔 세 줄까지 쓰고, 그래도 넘치면 앞 기록을 통째로 뺀다.
+	hud.add_log("아군 궁수 공격 대상이 없어 다음 차례까지 주변에서 기다림")
+	_check(hud.message_label.get_line_count() == 3 and hud.message_label.get_parsed_text().begins_with("아군 전사에게 피해 4")
+		and log_panel.size.y <= collapsed_height + hud._log_line_height + 4.0, "짧은 기록과 두 줄 기록: " + hud.message_label.get_parsed_text())
+	hud.add_log("아군 궁수 공격 대상이 없어 다음 차례까지 사방에서 기다림")
+	_check(hud.message_label.get_line_count() == 2 and "사방" in hud.message_label.get_parsed_text() and "주변" not in hud.message_label.get_parsed_text(),
+		"두 줄 기록이 이어지면 마지막 하나만: " + hud.message_label.get_parsed_text())
 	var bar: VScrollBar = hud.message_label.get_v_scroll_bar()
-	await process_frame
-	_check(bar.visible and bar.modulate.a == 0.0 and bar.get_combined_minimum_size().x == 0.0
-		and is_equal_approx(bar.value + bar.page, bar.max_value),
-		"#986: 접힌 기록의 숨긴 막대는 폭이 0이고 마지막 줄이 보임: %s" % bar.get_combined_minimum_size())
+	_check(bar.modulate.a == 0.0 and bar.get_combined_minimum_size().x == 0.0, "#986: 접힌 기록의 숨긴 막대는 폭이 0임")
 	hud.set_log_expanded(true)
 	await process_frame
 	_check(bar.modulate.a == 1.0 and bar.get_combined_minimum_size().x > 0.0, "#986: 펼치면 스크롤 막대가 다시 보임")
@@ -2225,16 +2230,15 @@ func _test_log_and_status() -> void:
 	toggle.physical_keycode = KEY_F
 	toggle.pressed = true
 	root.push_input(toggle, true)
-	var card_opened: bool = HoverTooltip.expanded and "접기" in hud_tooltip.shown_text()
+	var card_opened: bool = hud_tooltip.pinned.is_open() and "닫기" in hud_tooltip.pinned.card.shown_text()
 	hud._action_slots[0].release_focus()
 	battle.call("_update_turn_ui")
 	await create_timer(0.6).timeout
 	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
-	# 스킬 설명 창(#1115)을 펼친 뒤에도 유닛 안내는 글로 보이고, F를 받지 않는다.
+	# 스킬 설명 창(#1115)을 고정한 채로도 유닛 안내는 글로 보이고, F는 고정만 푼다.
 	root.push_input(toggle, true)
-	_check(card_opened and HoverTooltip.expanded and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
+	_check(card_opened and not hud_tooltip.pinned.is_open() and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
 		"스킬 설명 창 다음의 개미지옥 안내는 글만 보임: " + hud_tooltip.shown_text())
-	HoverTooltip.expanded = false
 	# 마우스를 멈춘 채 카메라만 움직여도 지금 마우스 아래와 맞춘다. 흔들리는 동안에는 그대로 둔다.
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var saved_camera: Vector2 = camera.position
@@ -2848,9 +2852,8 @@ func _test_guidance() -> void:
 	for unit: CombatUnit in portraits:
 		var portrait: Button = portraits[unit] as Button
 		_check(portrait.text.is_empty() and portrait.accessibility_name == unit.get_display_name()
-			and "민첩 d%d" % unit.get_ability_sides(CombatUnit.Ability.AGILITY) in portrait.tooltip_text
-			and " · 순서 굴림 %d (" % unit.get_initiative() in portrait.tooltip_text,
-			"초상 글자 제거, 호버에 민첩 주사위와 주사위 레벨·장비 민첩 가감을 반영한 이니셔티브 표시")
+			and portrait.tooltip_text.split("\n")[0] == unit.get_display_name() and "순서 굴림" not in portrait.tooltip_text,
+			"초상 글자 제거, 호버는 이름으로 시작하고 순서 굴림 계산식은 없음")
 	await battle.call("_select_move_cell", Vector2i(2, 1))
 	var cells: Array[Vector2i] = battle.get("movement_cells")
 	_check(cells.has(Vector2i(2, 1)) and not cells.has(units[2].cell)
@@ -3029,14 +3032,14 @@ func _test_focus_tooltips(buttons: Dictionary) -> void:
 				_check(_in_left_column(rect, screen.size) and is_equal_approx(rect.end.y,
 					(hud.get_node("Skills") as Control).get_global_rect().position.y - 4.0),
 					"%s 포커스 호버는 중앙 영역과 겹치지 않는 왼쪽 열, 아래 끝은 스킬 패널 위 -4: %s %s" % [size, action, rect])
-				HoverTooltip.expanded = true
-				tooltip.call("_update")
-				rect = tooltip.get_global_rect()
+				tooltip.call("_pin")
+				var pinned: CombatPinnedCard = tooltip.get("pinned")
+				rect = pinned.get_global_rect()
 				_check(screen.encloses(rect) and _in_left_column(rect, screen.size)
 					and is_equal_approx(rect.end.y, (hud.get_node("Skills") as Control).get_global_rect().position.y - 4.0)
-					and not tooltip.call("_is_scrolling"),
-					"%s 펼친 설명도 왼쪽 열 안이고 스크롤이 없음: %s %s" % [size, action, rect])
-				HoverTooltip.expanded = false
+					and (pinned.get("_scroll") as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED,
+					"%s 고정한 설명도 왼쪽 열 안이고 스크롤이 없음: %s %s" % [size, action, rect])
+				pinned.close()
 				button.release_focus()
 				_check(not tooltip.visible, "포커스를 잃으면 설명 숨김: " + action)
 	root.size = Vector2i(1280, 720)
@@ -3126,8 +3129,6 @@ func _test_unit_panel_status_hover() -> void:
 	hud.set_stats_expanded(true)
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
-	var order_scroll: Control = hud.get_node("OrderScroll") as Control
-	var combat_log: Control = hud.get_node("CombatLog") as Control
 	var skills_panel: Control = hud.get_node("Skills") as Control
 	# 상태가 없을 때의 `없음`은 호버·포커스 대상에서 제외한다.
 	hud.show_unit(units[2])
@@ -3192,7 +3193,7 @@ func _test_unit_panel_status_hover() -> void:
 		_check(button != null and button.get_parent() == hud.status_row
 			and expected_snippets[label] in button.tooltip_text,
 			"#796: 상태 항목 %s 문구 확인: %s" % [label, "" if button == null else button.tooltip_text])
-	# 산만함 2턴 마우스 호버: 왼쪽 열(턴 순서 바 아래, 초상 호버와 같은 자리), HoverTooltip.headed() 형식, 클릭 무동작.
+	# 산만함 2턴 마우스 호버: 상태 줄 바로 아래, HoverTooltip.headed() 형식, 클릭 무동작.
 	var distracted_button: Button = by_label["산만함 2턴"]
 	var before_action: int = ally.action_left
 	var before_bonus: int = ally.bonus_action_left
@@ -3202,16 +3203,15 @@ func _test_unit_panel_status_hover() -> void:
 		and selection.selected_action == before_selected,
 		"#796: 상태 항목을 클릭해도 전투 동작을 실행하지 않음")
 	await _hover(distracted_button)
-	var screen: Vector2 = hud.get_global_rect().size
 	var hover_rect: Rect2 = tooltip.get_global_rect()
 	_check(tooltip.visible and _has_tooltip(root, distracted_button.tooltip_text)
 		and "내성굴림과 명중굴림이 불리" in tooltip.shown_text()
 		and tooltip.shown_text(true) == HoverTooltip.headed(distracted_button.tooltip_text)
-		and _in_left_column(hover_rect, screen)
-		and is_equal_approx(hover_rect.position.y, order_scroll.get_global_rect().end.y + 4.0)
-		and not hover_rect.intersects(combat_log.get_global_rect())
+		and hud.get_global_rect().encloses(hover_rect)
+		and is_equal_approx(hover_rect.position.y, hud.status_row.get_global_rect().end.y + 4.0)
+		and hover_rect.end.x > distracted_button.get_global_rect().position.x
 		and not hover_rect.intersects(skills_panel.get_global_rect()),
-		"#796: 산만함 2턴 마우스 호버는 왼쪽 열(턴 순서 바 아래)에 headed 형식으로 표시: %s" % hover_rect)
+		"#796: 산만함 2턴 마우스 호버는 상태 줄 바로 아래에 headed 형식으로 표시: %s" % hover_rect)
 	await _hover(hud.end_button)
 	# 독(기간 없음)과 보스 전용 2종(과부하 대기/켜짐·기절 면역)도 검증한다.
 	var boss: CombatUnit = CombatUnit.new()
@@ -3260,13 +3260,10 @@ func _test_unit_panel_status_hover() -> void:
 		await create_timer(0.6).timeout
 		var view: Rect2 = hud.get_global_rect()
 		var tip_rect: Rect2 = tooltip.get_global_rect()
-		var top_bottom: float = maxf(order_scroll.get_global_rect().end.y, hud.top_left_badge.get_global_rect().end.y)
 		_check(tooltip.visible and tooltip.shown_text(true) == HoverTooltip.headed(active_overload_btn.tooltip_text)
-			and view.encloses(tip_rect) and _in_left_column(tip_rect, view.size)
-			and is_equal_approx(tip_rect.position.y, top_bottom + 4.0)
-			and not tip_rect.intersects(combat_log.get_global_rect())
-			and not tip_rect.intersects((hud.get_node("UnitDetails") as Control).get_global_rect()),
-			"#796 %s: 과부하 포커스 툴팁이 화면 안·왼쪽 열·C/로그/유닛패널 비겹침: %s" % [size, tip_rect])
+			and view.encloses(tip_rect)
+			and is_equal_approx(tip_rect.position.y, hud.status_row.get_global_rect().end.y + 4.0),
+			"#796 %s: 과부하 포커스 툴팁이 화면 안, 상태 줄 바로 아래: %s" % [size, tip_rect])
 		hud.end_button.grab_focus()
 		await process_frame
 	root.size = Vector2i(1280, 720)
@@ -3728,6 +3725,35 @@ func _threat_dwell() -> void:
 	await create_timer(battle.THREAT_HOVER_DELAY + 0.1, true, false, true).timeout
 
 
+## 고정한 스킬 설명: Esc는 메뉴를 열지 않고 창만 닫고, 창 아래 유닛은 호버하지 않으며, 차례가 바뀌면 닫힌다.
+## 부르기 전과 같은 자리(적 위)에 마우스를 되돌린다.
+func _test_pinned_card() -> void:
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var button: Button = hud.action_button("attack")
+	var enemy_at: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
+	button.grab_focus()
+	await _key(KEY_F)
+	_check(tooltip.pinned.is_open() and not tooltip.visible, "F로 자세한 설명을 고정함")
+	button.release_focus()
+	var inside: Vector2 = tooltip.pinned.get_global_rect().get_center()
+	await _hover_point(inside)
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(), "고정한 창 위에서는 아래 맵의 유닛 정보와 공격 범위를 띄우지 않음")
+	var paused_before: bool = paused
+	await _key(KEY_ESCAPE)
+	_check(not tooltip.pinned.is_open() and paused == paused_before, "Esc는 고정만 풀고 메뉴를 열지 않음")
+	button.grab_focus()
+	await _key(KEY_F)
+	turns.select_unit(units[1])
+	battle.call("_update_turn_ui")
+	_check(not tooltip.pinned.is_open(), "다른 아군으로 바꾸면 고정이 풀림")
+	turns.select_unit(units[0])
+	battle.call("_update_turn_ui")
+	button.release_focus()
+	await _hover_point(enemy_at)
+	await _threat_dwell()
+
+
 func _test_threat_range_input() -> void:
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
@@ -3765,8 +3791,93 @@ func _test_threat_range_input() -> void:
 	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty(), "T를 다시 누르면 꺼짐")
 	await _hover_point(units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y))
 	var only_first: Dictionary[Vector2, bool] = _expected_threat([units[2]])
-	_check(battle.map._threat_overlays.is_empty(), "적 위를 스치기만 하면 범위를 띄우지 않음")
+	_check(battle.map._threat_overlays.is_empty() and hud.unit_label.text == units[0].get_display_name(), "적 위를 스치기만 하면 범위도 정보도 띄우지 않음")
 	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name() and "AC %d" % units[2].get_armor_class() in hud.vitals_label.get_parsed_text(),
+		"적 위에 머물면 누르지 않아도 유닛 정보 칸에 그 적이 보임: " + hud.unit_label.text)
+	battle.call("_update_turn_ui")
+	_check(hud.unit_label.text == units[2].get_display_name(), "머무는 동안 화면을 갱신해도 그대로임")
+	# 조작할 아군이 바뀌면 그 아군이 보이고, 마우스가 가만히 있어도 유닛이 떠나면 호버가 풀린다.
+	turns.select_unit(units[1])
+	battle.call("_update_turn_ui")
+	_check(hud.unit_label.text == units[1].get_display_name() and battle.map._threat_overlays.is_empty(), "조작할 아군을 바꾸면 그 아군이 보이고 적의 범위도 사라짐: " + hud.unit_label.text)
+	await _hover_point(units[2].get_global_transform_with_canvas() * Vector2(1, units[2].floor_offset_y))
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name() and not battle.map._threat_overlays.is_empty(), "같은 적 위에서 마우스를 조금만 움직여도 다시 보임: " + hud.unit_label.text)
+	turns.select_unit(units[0])
+	battle.call("_update_turn_ui")
+	var enemy_at: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
+	await _hover_point(Vector2(-4000, -4000))
+	await _hover_point(enemy_at)
+	await _threat_dwell()
+	units[2].cell = Vector2i(9, 9)
+	battle.call("_update_turn_ui")
+	_check(hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(), "마우스 아래에서 유닛이 떠나면 정보와 범위가 돌아감: " + hud.unit_label.text)
+	units[2].cell = Vector2i(4, 1)
+	battle.call("_update_turn_ui")
+	# 패널이 가린 유닛은 마우스가 그 패널 위에 머물러도 잡히지 않는다.
+	var panel_at: Vector2 = hud.end_button.global_position
+	hud.end_button.global_position = enemy_at - hud.end_button.size / 2.0
+	await _hover_point(enemy_at + Vector2.ONE)
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(), "패널 뒤의 적은 잡히지 않음: " + hud.unit_label.text)
+	hud.end_button.global_position = panel_at
+	await _hover_point(enemy_at)
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name(), "패널을 치우면 다시 잡힘: " + hud.unit_label.text)
+	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
+	var view_before: Transform2D = battle.get_canvas_transform()
+	battle.set_process(true)
+	camera.pan(Vector2(0, 120))
+	await process_frame
+	await process_frame
+	_check(battle.get_canvas_transform() != view_before and hud.unit_label.text == units[0].get_display_name(), "화면을 옮겨 적이 마우스에서 벗어나면 정보가 돌아감: " + hud.unit_label.text)
+	camera.pan(Vector2(0, -120))
+	await process_frame
+	await process_frame
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name(), "화면을 되돌리면 다시 보임: " + hud.unit_label.text)
+	# 마우스를 둔 채 키보드로 고정한 창이 그 적을 덮으면, 마우스를 움직이지 않아도 정보와 범위를 거둔다.
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	hud.action_button("attack").grab_focus()
+	tooltip.call("_pin")
+	tooltip.pinned.global_position = root.get_mouse_position() - tooltip.pinned.size / 2.0
+	await process_frame
+	await process_frame
+	_check(tooltip.pinned.is_open() and hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(),
+		"고정한 창이 마우스 아래의 적을 덮으면 정보와 범위를 거둠: " + hud.unit_label.text)
+	tooltip.unpin()
+	hud.action_button("attack").release_focus()
+	await _hover_point(enemy_at + Vector2.ONE)
+	await _threat_dwell()
+	_check(hud.unit_label.text == units[2].get_display_name(), "고정을 풀고 마우스를 움직이면 다시 보임: " + hud.unit_label.text)
+	battle.set_process(false)
+	# 반사신경 칸을 고르는 동안에는 이동 입력이 호버까지 오지 않는다. 그사이 마우스가 떠났으면 그 자리를 따른다.
+	actions.pending_reactor = units[1]
+	actions.pending_kind = "reflex"
+	actions.pending_cells = [units[1].cell + Vector2i(-1, 0)]
+	actions.reaction_requested.emit("reflex", "호버 확인")
+	await _hover_point(units[1].get_global_transform_with_canvas() * Vector2(0, units[1].floor_offset_y))
+	_check(hud.unit_label.text == units[2].get_display_name(), "반사신경 배너가 이동 입력을 받음: " + hud.unit_label.text)
+	battle.call("_update_turn_ui")
+	_check(hud.unit_label.text == units[0].get_display_name() and battle.map._threat_overlays.is_empty(), "반사신경 중에 떠난 적의 정보와 범위는 화면을 갱신할 때 거둠: " + hud.unit_label.text)
+	hud.hide_reaction()
+	actions.resolve_reaction(false)
+	battle.call("_update_turn_ui")
+	await _hover_point(enemy_at)
+	await _threat_dwell()
+	# 행동 중에 움직이는 유닛이 바뀌어도 앞 유닛에서 띄운 범위를 남기지 않는다.
+	_check(not battle.map._threat_overlays.is_empty(), "행동 전에는 적의 범위가 보임")
+	actions.busy = true
+	turns.select_unit(units[1])
+	battle.call("_update_turn_ui")
+	_check(battle.map._threat_overlays.is_empty() and hud.unit_label.text == units[1].get_display_name(), "행동 중에 차례가 바뀌어도 범위를 거둠: " + hud.unit_label.text)
+	actions.busy = false
+	turns.select_unit(units[0])
+	battle.call("_update_turn_ui")
+	await _hover_point(enemy_at + Vector2.ONE)
+	await _threat_dwell()
+	await _test_pinned_card()
 	_check(not battle.threat_visible and _threat_marks() == only_first and only_first.size() < both.size(),
 		"꺼진 상태에서도 적 칸에 마우스가 머물면 그 적의 범위만 보임")
 	await _key(KEY_T)
@@ -4313,6 +4424,9 @@ func _test_transparent_order_input() -> void:
 		await process_frame
 		await process_frame
 		var enemy_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
+		await _hover_point(enemy_point)
+		await _threat_dwell()
+		_check(hud.unit_label.text == units[2].get_display_name(), "턴 순서 초상 옆의 빈 자리에서도 유닛이 잡힘: %s" % window_size)
 		await _click(enemy_point)
 		_check((battle.get("selection") as CombatSelection).preview_target == units[2]
 			and units[0].action_left == 1, "상단 유닛 몸통 클릭은 공격 미리보기: %s" % window_size)
@@ -5472,6 +5586,7 @@ func _test_edge_marks() -> void:
 	_check(edge_marks.marks.any(func(mark: Dictionary) -> bool:
 		return mark["art"] == units[2].get_art_id() and mark["at"].y < log_rect.position.y - CombatEdgeMarks.BOX / 2.0),
 		"전투 로그 아래로 나간 적은 로그 위에 알림: %s %s" % [_unit_screen_point(units[2]), str(edge_marks.marks)])
+	await _test_marks_beside_pinned(camera, edge_marks)
 	units[2].hit_points = 0
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
@@ -5480,6 +5595,39 @@ func _test_edge_marks() -> void:
 	_check(actions.is_over() and edge_marks.marks.is_empty(), "전투가 끝나면 표시를 지움")
 	_end_follow_fixture()
 	await process_frame
+
+
+## 고정한 스킬 설명 뒤의 적도 알리고, 표시는 창을 비킨다. 창이 화면 높이를 거의 채우면 옆으로 비킨다.
+func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks) -> void:
+	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var button: Button = hud.action_button("attack")
+	button.grab_focus()
+	await create_timer(0.7).timeout
+	for tall: bool in [false, true]:
+		tooltip.pinned.custom_minimum_size.y = 270.0 if tall else 0.0
+		# 창은 열 때 자리를 잡으므로 바뀐 높이로 다시 고정한다.
+		tooltip.call("_pin")
+		await process_frame
+		await process_frame
+		var card: Rect2 = tooltip.pinned.get_global_rect()
+		# 첫 자리는 몸이 창 뒤에 가려지는 창 아래쪽, 둘째 자리는 화면 왼쪽 밖이다.
+		for spot: Vector2 in [Vector2(card.get_center().x, card.end.y - 6.0), Vector2(-60.0, card.get_center().y)]:
+			camera.reset()
+			camera.pan(_unit_screen_point(units[2]) - spot)
+			await process_frame
+			edge_marks.units = [units[2]] as Array[CombatUnit]
+			await process_frame
+			await process_frame
+			card = tooltip.pinned.get_global_rect()
+			var rects: Array[Rect2] = edge_marks.mark_rects()
+			_check(tooltip.pinned.is_open() and (not tall or card.size.y >= 270.0 and root.get_visible_rect().encloses(card)) and rects.size() == 1
+				and not rects[0].intersects(card) and root.get_visible_rect().encloses(rects[0])
+				and not hud.dock_rects().any(func(rect: Rect2) -> bool: return rect.intersects(rects[0])),
+				"고정한 창 뒤나 너머의 적을 창 밖에 알림(적 %s): 창 %s, 표시 %s" % [spot, card, rects])
+	tooltip.pinned.custom_minimum_size.y = 0.0
+	tooltip.unpin()
+	button.release_focus()
+	battle.call("_update_turn_ui")
 
 
 ## 팝업은 맵 위에 그려진 화면 끝 초상과 호버 설명 뒤에 숨지 않는다. 화면이 옮겨 가는 중이면 도착한 뒤의 초상 자리도 피한다.
@@ -5516,9 +5664,7 @@ func _test_popups_clear_of_overlays() -> void:
 		camera.pan(shift)
 	callbacks.camera_shift = camera_shift
 	battle.call("_update_turn_ui")
-	# 펼친 스킬 설명 창 한가운데의 유닛.
-	var expanded: bool = HoverTooltip.expanded
-	HoverTooltip.expanded = true
+	# 스킬 설명 창 한가운데의 유닛.
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	var button: Button = hud.action_button("attack")
 	button.grab_focus()
@@ -5529,7 +5675,15 @@ func _test_popups_clear_of_overlays() -> void:
 		"떠 있는 설명은 팝업만 피하고 고정 패널로 세지 않음")
 	var beside: Rect2 = _popup_rect_near(units[0], tip.get_center())
 	_check(not beside.intersects(tip) and root.get_visible_rect().encloses(beside), "팝업이 스킬 설명 창 밖에 뜸: %s, 창 %s" % [beside, tip])
-	HoverTooltip.expanded = expanded
+	# 고정한 창은 닫을 때까지 남으므로 고정 패널처럼 팝업과 조준 표가 모두 피한다.
+	tooltip.call("_pin")
+	await process_frame
+	tip = tooltip.pinned.get_global_rect()
+	_check(not tooltip.visible and tip in hud.panel_rects() and hud.is_over_pinned(tip.get_center()) and not hud.is_over_pinned(tip.end + Vector2.ONE),
+		"고정한 설명은 고정 패널로 셈")
+	beside = _popup_rect_near(units[0], tip.get_center())
+	_check(not beside.intersects(tip) and root.get_visible_rect().encloses(beside), "팝업이 고정한 창 밖에 뜸: %s, 창 %s" % [beside, tip])
+	tooltip.unpin()
 	button.release_focus()
 	for path: String in ["_status_tooltip", "_cover_tooltip"]:
 		var small: Control = hud.get(path) as Control
@@ -5757,17 +5911,20 @@ func _test_overload_and_water_guidance() -> void:
 	battle.call("_update_turn_ui")
 	var portraits: Dictionary = hud.get("_portraits")
 	var robot_lines: PackedStringArray = (portraits[robot] as Button).tooltip_text.split("\n")
-	_check(robot_lines.size() == 7 and robot_lines[0] == "고철로봇-1000 · 순서 굴림 %d (민첩 d4)" % robot.get_initiative()
-		and robot_lines[1] == "큰 쪽이 먼저 움직입니다."
+	_check(robot_lines.size() == 7 and robot_lines[0] == "고철로봇-1000"
+		and robot_lines[1] == "상태: 기절 면역"
 		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하에서 켜짐"
 		and robot_lines[4] == "턴마다: 행동 2번"
 		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
 		and robot_lines[6] == "물 칸: 화상이 걸리지 않고 풀림",
-		"로봇 초상 호버는 이니셔티브 줄 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
+		"로봇 초상 호버는 이름과 상태 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
 	for ally: CombatUnit in [units[0], units[1]]:
 		var text: String = (portraits[ally] as Button).tooltip_text
-		_check(text.split("\n").size() == 2 and "과부하" not in text and "물 칸" not in text,
-			"아군 초상 호버는 이니셔티브 줄 그대로: " + text)
+		_check(text == ally.get_display_name(), "상태가 없는 아군 초상 호버는 이름만: " + text)
+	units[0].fallen = true
+	battle.call("_update_turn_ui")
+	_check((portraits[units[0]] as Button).tooltip_text == units[0].get_display_name() + "\n상태: 넘어짐", "초상 호버에 걸린 상태: " + (portraits[units[0]] as Button).tooltip_text)
+	units[0].fallen = false
 	robot.hit_points = 20
 	battle.call("_update_turn_ui")
 	_check("\n과부하 (켜짐)\nHP 20 이하에서 켜짐\n" in (portraits[robot] as Button).tooltip_text,

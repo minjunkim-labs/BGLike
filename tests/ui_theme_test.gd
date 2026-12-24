@@ -399,19 +399,34 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	_check(not tooltip.is_active(), "마우스를 쓰는 동안에는 포커스나 카드 호버로 이름을 늘어놓지 않음")
 	tooltip._input(pressed_key)
 	_check(tooltip.is_active(select.cards[0]), "키보드로 돌아오면 포커스를 옮기지 않아도 고른 카드의 이름을 다시 띄움")
-	# 카드에 포커스가 있어도 마우스로 띄운 스킬 설명은 F로 펼친다.
-	var skill: Control = select.cards[1].find_children("Skill_*", "Control", true, false)[0] as Control
+	# 카드에 포커스가 있어도 마우스로 띄운 스킬 설명은 F로 고정하고, 고정한 동안 카드의 이름이 끼어들지 않는다.
+	var skill: Control = select.cards[1].find_child("Skill_bow_bash", true, false) as Control
 	var unfold: InputEventKey = InputEventKey.new()
 	unfold.physical_keycode = KEY_F
 	unfold.pressed = true
-	var was_expanded: bool = HoverTooltip.expanded
-	HoverTooltip.expanded = false
 	tooltip._input(moved)
 	skill.mouse_entered.emit()
 	tooltip._input(unfold)
-	_check(tooltip.is_active(skill) and HoverTooltip.expanded, "스킬 그림에 마우스를 올리고 F를 누르면 그 설명을 펼침")
+	_check(tooltip.pinned.is_open_for(skill), "스킬 그림에 마우스를 올리고 F를 누르면 그 설명을 고정함")
+	tooltip._input(moved)
+	tooltip._input(pressed_key)
+	_check(tooltip.pinned.is_open_for(skill) and not tooltip.is_active(), "고정한 동안 다른 키를 눌러도 카드의 이름을 띄우지 않음")
+	tooltip._input(moved)
+	tooltip._input(unfold)
+	_check(not tooltip.pinned.is_open() and tooltip.is_active(skill), "다시 F를 누르면 마우스가 올라간 스킬의 요약으로 돌아감")
+	# 고정한 채 다른 직업의 스킬에 올리고 창 크기를 바꿔도, 고정한 설명은 제 직업의 수치로 다시 만든다.
+	tooltip._input(unfold)
+	var numbers: String = tooltip.pinned.card.shown_text()
 	skill.mouse_exited.emit()
-	HoverTooltip.expanded = was_expanded
+	var other: Control = select.cards[0].find_children("Skill_*", "Control", true, false)[0] as Control
+	other.mouse_entered.emit()
+	tooltip.pinned.set("_shown_room", Vector2.ZERO)
+	tooltip.pinned.call("_rebuild")
+	_check(tooltip.pinned.is_open_for(skill) and tooltip.pinned.card.shown_text() == numbers,
+		"다른 직업의 스킬에 올린 채 다시 만든 고정 설명도 제 직업의 수치: %s / %s" % [numbers, tooltip.pinned.card.shown_text()])
+	other.mouse_exited.emit()
+	tooltip.unpin()
+	tooltip._input(moved)
 	tooltip._input(pressed_key)
 	# 영어 스킬 이름은 길어 카드 설명이 두 줄이 된다. 두 언어 모두 버튼 아래 띠에 들어야 한다.
 	var locale: String = TranslationServer.get_locale()

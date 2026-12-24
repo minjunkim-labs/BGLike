@@ -651,12 +651,18 @@ func _hover_floor(screen_position: Vector2) -> void:
 var threat_visible: bool = false
 ## 마우스가 올라간 적(몸통 또는 턴 순서 초상). 있으면 그 적의 범위만 보인다.
 var _threat_unit: CombatUnit
-## 마우스가 지금 올라간 적. THREAT_HOVER_DELAY초 머물면 _threat_unit이 된다.
+## 마우스가 지금 올라간 유닛. THREAT_HOVER_DELAY초 머물면 정보를 보이고, 적이면 _threat_unit이 된다.
 var _threat_candidate: CombatUnit
 const THREAT_HOVER_DELAY: float = 0.25
 var _threat_hover_timer: Timer = Timer.new()
 var _body_hover_unit: CombatUnit
 var _portrait_hover_unit: CombatUnit
+## 마지막으로 호버를 거둔 차례의 유닛. 차례나 조작할 아군이 바뀌면 잠깐 보이던 정보와 공격 범위를 거둔다.
+var _hover_turn_unit: CombatUnit
+## 호버를 거둔 뒤 마우스가 다시 움직이기를 기다리는 중인지.
+var _hover_awaits_motion: bool = false
+## 호버를 마지막으로 맞춘 화면 이동과 배율.
+var _hover_view: Transform2D
 var _cover_hover_screen: Vector2 = Vector2.INF
 ## 마지막 마우스 이동이 상태 아이콘을 가리켰는지. 참인 동안 `_refresh_status_hover`가 다시 찾는다.
 var _status_hovering: bool = false
@@ -696,9 +702,23 @@ func _hovered_unit_at(world_position: Vector2) -> CombatUnit:
 func _hover_enemy_body(screen_position: Vector2) -> void:
 	var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
 	var found: CombatUnit = _hovered_unit_at(world_position)
-	_body_hover_unit = found
+	_hover_awaits_motion = false
+	# 맵을 가린 패널 위에서는 그 뒤의 유닛을 보고 있는 것이 아니다.
+	_body_hover_unit = null if hud.is_over_panel(screen_position) else found
 	_sync_threat_hover()
 	_hover_cover(screen_position, world_position, found)
+
+
+## 마우스가 가만히 있는 동안 유닛이나 화면이 움직였으면 지금 마우스 아래의 유닛을 다시 찾는다.
+func _refresh_body_hover() -> void:
+	if _hover_awaits_motion:
+		return
+	_body_hover_unit = null
+	# 반사신경 칸을 고르는 동안에는 이동 입력이 호버까지 오지 않으므로 지금 마우스 자리를 본다.
+	var mouse: Vector2 = get_viewport().get_mouse_position()
+	if _cover_hover_screen != Vector2.INF and not preparation.visible and not hud.is_over_panel(mouse):
+		_body_hover_unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * mouse)
+	_sync_threat_hover()
 
 
 ## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
@@ -734,6 +754,12 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 func _refresh_status_hover() -> void:
 	if camera.shake_offset() != Vector2i.ZERO:
 		return
+	if get_canvas_transform() != _hover_view:
+		_hover_view = get_canvas_transform()
+		_refresh_body_hover()
+	# 마우스를 둔 채 키로 고정하면 이동 입력 없이 창이 유닛을 덮는다.
+	if _cover_hover_screen != Vector2.INF and hud.is_over_pinned(get_viewport().get_mouse_position()):
+		_leave_field()
 	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
 	# 개미지옥 안내도 지금 마우스 아래 유닛과 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 장판이 없으면 찾지 않는다.
@@ -753,6 +779,17 @@ func _hover_antlion() -> void:
 		hud.hide_unit_tip()
 		return
 	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String)
+
+
+## 마우스가 맵을 가린 고정 설명 위로 갔을 때, 그 아래 유닛과 칸의 호버 표시를 모두 거둔다.
+func _leave_field() -> void:
+	_body_hover_unit = null
+	_sync_threat_hover()
+	_cover_hover_screen = Vector2.INF
+	_refresh_cover_hover(false)
+	_status_hovering = false
+	hud.hide_status_tip()
+	hud.hide_unit_tip()
 
 
 func _direct_fire_active() -> bool:
@@ -792,14 +829,16 @@ func _refresh_cover_hover(recompute: bool = true) -> void:
 	hud.hide_cover_reason()
 
 
-## 마우스가 스칠 때 범위가 번쩍이지 않게, 적 위에 THREAT_HOVER_DELAY초 머물러야 그 적의 범위를 보인다. 떠나면 바로 지운다.
+## 유닛(몸통이나 순서 초상)에 THREAT_HOVER_DELAY초 머물면 유닛 정보 칸에 그 유닛을 보이고, 적이면 공격 범위도 그린다.
+## 마우스가 스칠 때 번쩍이지 않게 기다린다. 떠나면 바로 되돌린다.
 func _sync_threat_hover() -> void:
 	var picked: CombatUnit = _portrait_hover_unit if _portrait_hover_unit != null else _body_hover_unit
-	if picked != null and (picked.is_ally or picked.hit_points <= 0 or picked not in units):
+	if picked != null and (picked.hit_points <= 0 or picked not in units):
 		picked = null
 	if picked == _threat_candidate:
 		return
 	_threat_candidate = picked
+	hud.peek_unit(null)
 	if _threat_unit != null:
 		_threat_unit = null
 		_refresh_threat()
@@ -809,9 +848,24 @@ func _sync_threat_hover() -> void:
 		_threat_hover_timer.start(THREAT_HOVER_DELAY)
 
 
+## 차례가 바뀌면 잠깐 보이던 유닛의 정보와 공격 범위를 함께 거두고, 마우스가 움직일 때까지 다시 띄우지 않는다.
+func _drop_unit_hover() -> void:
+	_body_hover_unit = null
+	_threat_candidate = null
+	_threat_hover_timer.stop()
+	_hover_awaits_motion = true
+	hud.peek_unit(null)
+	if _threat_unit != null:
+		_threat_unit = null
+		_refresh_threat()
+
+
 func _show_threat_hover() -> void:
-	_threat_unit = _threat_candidate if is_instance_valid(_threat_candidate) else null
-	_refresh_threat()
+	var unit: CombatUnit = _threat_candidate if is_instance_valid(_threat_candidate) else null
+	hud.peek_unit(unit)
+	if unit != null and not unit.is_ally:
+		_threat_unit = unit
+		_refresh_threat()
 
 
 ## 적별 위협 칸(키는 인스턴스 id). 상태가 바뀌는 _update_turn_ui·_build_stage마다 비우고, 호버·T 다시 그리기는 재사용한다(#840).
@@ -893,7 +947,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
 			return
-	if event is InputEventMouseMotion and not preparation.visible:
+	if event is InputEventMouseMotion and not preparation.visible and hud.is_over_pinned(event.position):
+		_leave_field()
+	elif event is InputEventMouseMotion and not preparation.visible:
 		_hover_floor(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)
@@ -1273,6 +1329,9 @@ func _update_turn_ui() -> void:
 	if turns.current_unit != null and turns.current_unit.is_ally and not turns.current_unit.is_summon():
 		_last_ally = turns.current_unit
 	var can_act: bool = actions.has_available_action(turns.current_unit)
+	if turns.current_unit != _hover_turn_unit:
+		_hover_turn_unit = turns.current_unit
+		_drop_unit_hover()
 	hud.refresh(turns, can_act)
 	movement_cells.assign(preview.movement_cells)
 	attack_reach_cells.assign(preview.attack_reach_cells)
@@ -1293,6 +1352,7 @@ func _update_turn_ui() -> void:
 	hud.show_prop_durability(null if actions.busy else preview.preview_prop, map, units)
 	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
 	if not actions.busy:
+		_refresh_body_hover()
 		_refresh_threat()
 		# 이동 중 지나가는 칸이 아니라 행동이 끝난 자리로 팔랑크스 켜짐을 판정한다(#1024).
 		presentation.refresh_phalanx()

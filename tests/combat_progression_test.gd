@@ -406,8 +406,7 @@ func _test_mother_stages() -> void:
 			"실제 AI가 만든 새끼를 장면·점유 칸·대기 중 턴에 함께 연결")
 		var portraits: Dictionary = (battle.get_node("UI/TurnHud") as CombatTurnHud).get("_portraits")
 		var tooltip: String = (portraits[child] as Button).tooltip_text
-		_check("d20" not in tooltip and "엄마 거미 바로 앞" in tooltip
-			and "생성한 라운드" in tooltip, "생성한 새끼의 초상은 가짜 주사위 대신 생성 턴 규칙을 표시")
+		_check(tooltip == child.get_display_name(), "생성한 새끼의 초상은 가짜 주사위 없이 이름만 보인다: " + tooltip)
 		var loot: CombatLoot = battle.get("loot") as CombatLoot
 		# 검사용으로 드랍 풀을 물약 하나로 좁힌다. 카탈로그 조회는 그대로 둔다.
 		loot._data["extra_drop_chance"] = 1.0

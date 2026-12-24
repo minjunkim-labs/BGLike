@@ -523,21 +523,22 @@ func _test_scene() -> void:
 	var panel: Node = hud.order_bar.get_child(0)
 	var portraits: Node = panel.get_child(0)
 	var archer_button: Button = portraits.get_child(1) as Button
-	# 순서가 같은 채 데이터가 바뀌어도 계산식 툴팁을 갱신한다.
-	scene_units[1].initiative_roll += 1
+	# 순서가 같은 채 상태가 바뀌어도 초상 설명을 갱신한다.
+	scene_units[1].stealthed = true
 	hud.refresh(turns, false)
 	_check(archer_button.text.is_empty() and archer_button.accessibility_name == "아군 궁수",
 		"같은 순서에서도 초상에 이니셔티브 숫자·팀 글자 없음")
-	_check(" · 순서 굴림 %d (" % scene_units[1].get_initiative() in archer_button.tooltip_text, "같은 순서의 이니셔티브 툴팁 갱신")
+	_check(archer_button.tooltip_text == "아군 궁수\n상태: 은신", "초상 설명은 이름과 상태: " + archer_button.tooltip_text)
+	scene_units[1].stealthed = false
 	_check(not archer_button.disabled, "같은 묶음의 아군 초상 활성")
-	# 순서를 굴리지 않는 두 소환물은 이웃과 움직이는 때가 다르다(돌멩이 요정은 부른 라운드에도 움직인다).
+	# 순서를 굴리지 않는 소환물도 이름과 상태만 보인다. 차례 규칙은 스킬 설명에 있다.
 	var kind: CombatUnit.Kind = scene_units[1].kind
 	var roll: int = scene_units[1].initiative_roll
 	scene_units[1].kind = CombatUnit.Kind.STONE_FAIRY
 	scene_units[1].initiative_roll = 0
 	hud.refresh(turns, false)
-	_check("마법사 바로 뒤" in archer_button.tooltip_text and "부른 라운드에도" in archer_button.tooltip_text
-		and "엄마 거미" not in archer_button.tooltip_text, "돌멩이 요정 초상은 거미 규칙이 아닌 자기 순서 규칙: " + archer_button.tooltip_text)
+	_check(archer_button.tooltip_text == scene_units[1].get_display_name(), "돌멩이 요정 초상: " + archer_button.tooltip_text)
+	_check("차례: 마법사 바로 뒤" in CombatActionRules.EFFECTS["stone_fairy"], "돌멩이 요정의 차례 규칙은 스킬 설명에 있음")
 	scene_units[1].kind = kind
 	scene_units[1].initiative_roll = roll
 	hud.refresh(turns, false)

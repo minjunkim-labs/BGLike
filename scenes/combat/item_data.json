@@ -26,6 +26,7 @@
       "name": "회복 물약",
       "kind": "potion",
       "icon": "potion",
+      "effect_description": "보조 행동으로 마시면 HP를 2d4+2 회복합니다.",
       "weight": 3,
       "stats": {}
     },
@@ -34,6 +35,7 @@
       "name": "기름병",
       "kind": "potion",
       "icon": "oil_bottle",
+      "effect_description": "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다.",
       "weight": 1,
       "stats": {}
     },

@@ -1,8 +1,14 @@
+class_name CombatTurnOrderScroll
 extends ScrollContainer
 ## 실제 초상·그룹과 스크롤바만 필드 입력을 막는다.
 
 
 func _has_point(point: Vector2) -> bool:
+	return covers(point)
+
+
+## 이 칸 좌표의 point가 실제로 맵을 가린 자리인지.
+func covers(point: Vector2) -> bool:
 	if not Rect2(Vector2.ZERO, size).has_point(point):
 		return false
 	var order_bar: HBoxContainer = $OrderBar
