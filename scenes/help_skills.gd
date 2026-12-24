@@ -56,8 +56,9 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	# 적 턴을 빨리 보는 중에 멈추고 도움말을 열어도 같은 속도로 움직인다.
 	if is_visible_in_tree():
-		_scroll_rest += Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta
+		_scroll_rest += Input.get_axis(&"description_up", &"description_down") * SCROLL_SPEED * delta / Engine.time_scale
 		card_scroll.scroll_vertical += int(_scroll_rest)
 		_scroll_rest -= int(_scroll_rest)
 

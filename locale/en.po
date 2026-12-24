@@ -524,12 +524,9 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "내 바위벽 하나를 무너뜨립니다.\n"
-"벽을 고르면 새로 갈 수 있는 칸과 더는 가려지지 않는 유닛이 보입니다.\n"
+"벽을 고르면 새로 가거나 더 빨리 갈 수 있는 칸과 더는 가려지지 않는 유닛이 보입니다.\n"
 "집중 중에는 쓸 수 없습니다."
-msgstr ""
-"Bring down one of your rock walls.\n"
-"Picking a wall shows the tiles it would open and the units it would no longer block.\n"
-"It can't be used during concentration."
+msgstr "Bring down one of your rock walls.\nPicking a wall shows the tiles you could newly or more quickly reach and the units it would no longer block.\nIt can't be used during concentration."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -898,7 +895,7 @@ msgid "이 캐릭터의 턴에만 쓸 수 있음"
 msgstr "Only on this character's turn"
 
 #: scenes/combat/actions.gd
-msgid "지금 동작이 끝나면 쓸 수 있음"
+msgid "지금 동작이 끝날 때까지 쓸 수 없음"
 msgstr "Wait for the current action to finish"
 
 #: scenes/combat/actions.gd
@@ -2026,11 +2023,9 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"바위벽 해제 · 보조 행동 1 · 새로 갈 수 있는 칸 %d · 더는 가려지지 않는 유닛 %d\n"
+"바위벽 해제 · 보조 행동 1 · 새로 가거나 더 빨리 갈 수 있는 칸 %d · 더는 가려지지 않는 유닛 %d\n"
 "같은 벽을 다시 좌클릭하면 해제합니다."
-msgstr ""
-"Drop Wall · 1 bonus action · Tiles opened: %d · Units no longer blocked: %d\n"
-"Left-click the same wall again to drop it."
+msgstr "Drop Wall · 1 bonus action · Tiles opened or closer: %d · Units no longer blocked: %d\nLeft-click the same wall again to drop it."
 
 #: scenes/combat/selection.gd
 msgid ""

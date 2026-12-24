@@ -77,7 +77,7 @@ static func surrounding_cells(cell: Vector2i) -> Array[Vector2i]:
 	return result
 
 
-## 화면에서 본 방향의 이름. 아이소메트릭이라 격자의 오른쪽은 화면의 오른쪽 아래다. 여덟 방향이 아니면 가장 가까운 방향이다.
+## 화면에서 본 방향의 이름. 아이소메트릭이라 격자의 오른쪽은 화면의 오른쪽 아래다. 여덟 방향이 아니면 화면에서 가장 가까운 방향이다.
 static func direction_name(offset: Vector2i) -> String:
 	if offset == Vector2i.ZERO:
 		return TranslationServer.tr("방향 없음")
@@ -85,7 +85,17 @@ static func direction_name(offset: Vector2i) -> String:
 		TranslationServer.tr("오른쪽 아래"), TranslationServer.tr("아래"), TranslationServer.tr("왼쪽 아래"), TranslationServer.tr("왼쪽"),
 		TranslationServer.tr("왼쪽 위"), TranslationServer.tr("위"), TranslationServer.tr("오른쪽 위"), TranslationServer.tr("오른쪽"),
 	]
-	return names[posmod(roundi(Vector2(offset).angle() / (PI / 4.0)), names.size())]
+	var aim: float = _screen_angle(offset)
+	var nearest: Vector2i = ALL_DIRECTIONS[0]
+	for direction: Vector2i in ALL_DIRECTIONS:
+		if absf(angle_difference(aim, _screen_angle(direction))) < absf(angle_difference(aim, _screen_angle(nearest))):
+			nearest = direction
+	return names[posmod(roundi(Vector2(nearest).angle() / (PI / 4.0)), names.size())]
+
+
+## 칸 사이의 방향을 화면에 그린 각도. 칸의 두 축은 화면에서 가로와 세로가 2대 1인 대각선이다.
+static func _screen_angle(offset: Vector2i) -> float:
+	return Vector2(offset.x - offset.y, (offset.x + offset.y) / 2.0).angle()
 
 
 static func push_destination(origin: Vector2i, target: Vector2i) -> Vector2i:

@@ -311,7 +311,7 @@ func _test_direction_names() -> void:
 		] as Array[String]).filter(func(word: String) -> bool: return not word.is_empty()))
 		_check(CombatGrid.direction_name(direction) == expected,
 			"%s는 화면에서 %s: %s" % [direction, expected, CombatGrid.direction_name(direction)])
-	_check(CombatGrid.direction_name(Vector2i(5, 1)) == "오른쪽 아래" and CombatGrid.direction_name(Vector2i.ZERO) == "방향 없음",
+	_check(CombatGrid.direction_name(Vector2i(5, 1)) == "오른쪽 아래" and CombatGrid.direction_name(Vector2i(2, 1)) == "오른쪽 아래" and CombatGrid.direction_name(Vector2i.ZERO) == "방향 없음",
 		"여덟 방향이 아니면 가장 가까운 방향")
 
 
