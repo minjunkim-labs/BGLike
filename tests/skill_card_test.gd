@@ -87,6 +87,7 @@ func _run() -> void:
 	await _test_pinned()
 	_test_barrage()
 	_test_basic_terms()
+	_test_ability_uses()
 	await _test_scroll()
 	_screen.free()
 	print("Skill card: %d checks, %d failures;" % [checks, failures])
@@ -590,8 +591,8 @@ func _test_toggle() -> void:
 	_check(not pinned.term_tip.visible, "용어의 뜻은 잠깐 머물러야 뜸")
 	await create_timer(CombatPinnedCard.TERM_DELAY + 0.1).timeout
 	_check(pinned.term_tip.visible and _tip_text(pinned) == "산만함\n명중과 내성이 불리\n불리: 두 번 굴려 낮은 값을 씀"
-		and pinned.term_tip.get_global_rect().end.y <= 200.0 and _screen.get_global_rect().encloses(pinned.term_tip.get_global_rect()),
-		"용어의 뜻은 그 위에 뜨고 뜻 속의 용어도 풀이함: %s %s" % [_tip_text(pinned), pinned.term_tip.get_global_rect()])
+		and not pinned.term_tip.get_global_rect().intersects(pinned.get_global_rect()) and _screen.get_global_rect().encloses(pinned.term_tip.get_global_rect()),
+		"용어의 뜻은 읽던 줄을 가리지 않게 창 옆에 뜨고 뜻 속의 용어도 풀이함: %s %s" % [_tip_text(pinned), pinned.term_tip.get_global_rect()])
 	pinned.card.term_exited.emit()
 	_check(not pinned.term_tip.visible, "용어를 떠나면 뜻이 사라짐")
 	# 창 위의 입력은 맵으로 넘어가지 않고, 창 밖의 입력은 창을 닫지 않는다.
@@ -760,6 +761,37 @@ func _test_scroll() -> void:
 		_check((pinned.get("_scroll") as Control).get_global_rect().grow(1.0).encloses(pinned.get("_term_rect") as Rect2), "고른 용어 %d가 보임: %s" % [step, pinned.get("_term_rect")])
 	small.free()
 	mage.free()
+
+
+## 능력치 설명은 실제로 쓰는 곳만 적는다. 고정 수치를 쓰는 몬스터와 면역인 유닛은 그 줄이 없다.
+func _test_ability_uses() -> void:
+	var expected: Dictionary = {
+		CombatUnit.Kind.WARRIOR: ["공격: 명중과 피해|스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
+			"기본: AC, 차례 순서|스킬: 반격|내성: 회전회오리, 폭죽 화살, 구르는 바위", "내성: 기름 바닥", "지금은 쓰는 곳이 없습니다.",
+			"스킬: 전투의 함성", "기본: 최대 HP|스킬: 성스러운 장막|내성: 독"],
+		CombatUnit.Kind.ARCHER: ["스킬: 활 후려치기, 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
+			"기본: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 구르는 바위", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 바닥",
+			"스킬: 장난스러운 화살, 폭죽 화살", "지금은 쓰는 곳이 없습니다.", "기본: 최대 HP|내성: 독"],
+		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병 던지기",
+			"기본: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 구르는 바위", "지금은 쓰는 곳이 없습니다.", "공격: 명중과 피해",
+			"지금은 쓰는 곳이 없습니다.", "기본: 최대 HP|내성: 독"],
+	}
+	for kind: CombatUnit.Kind in expected:
+		var unit: CombatUnit = _unit(kind)
+		unit.initiative_roll = 1
+		for ability: int in range(CombatUnit.ABILITY_IDS.size()):
+			var uses: String = "|".join(CombatSkillGuide.ability_uses(unit, ability as CombatUnit.Ability))
+			_check(uses == expected[kind][ability], "%s %s: %s" % [unit.get_display_name(), CombatUnit.ABILITY_IDS[ability], uses])
+		unit.free()
+	var boss: CombatUnit = CombatUnit.new()
+	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_3000
+	boss.is_ally = false
+	boss.initiative_roll = 1
+	var strength: String = "|".join(CombatSkillGuide.ability_uses(boss, CombatUnit.Ability.STRENGTH))
+	_check(strength == "공격: 명중과 피해|스킬: 만능팔, 회전회오리|내성: 밀치기, 덩굴 끌기, 개미지옥", "보스 힘: " + strength)
+	_check("|".join(CombatSkillGuide.ability_uses(boss, CombatUnit.Ability.AGILITY)).ends_with("내성: 폭죽 화살"), "보스는 바위 기절에 면역: "
+		+ "|".join(CombatSkillGuide.ability_uses(boss, CombatUnit.Ability.AGILITY)))
+	boss.free()
 
 
 func _press_key(key: Key) -> void:

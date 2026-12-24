@@ -1567,6 +1567,7 @@ msgid "방어"
 msgstr "Defense"
 
 #: scenes/combat/loot.gd
+#: scenes/combat/skill_guide.gd
 msgid "최대 HP"
 msgstr "Max HP"
 
@@ -2562,6 +2563,48 @@ msgid "DC 이상이면 버팀"
 msgstr "Roll the DC or higher to resist"
 
 #: scenes/combat/skill_guide.gd
+msgid "차례 순서"
+msgstr "turn order"
+
+#: scenes/combat/skill_guide.gd
+msgid "기본: %s"
+msgstr "Base: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "공격: 명중과 피해"
+msgstr "Attacks: hit and damage"
+
+#: scenes/combat/skill_guide.gd
+#: scenes/party_select.gd
+msgid "스킬: %s"
+msgstr "Skills: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "내성: %s"
+msgstr "Saves: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "거리: 기름병 던지기"
+msgstr "Throw range: Oil Flask"
+
+#: scenes/combat/skill_guide.gd
+msgid "지금은 쓰는 곳이 없습니다."
+msgstr "Not used right now."
+
+#: scenes/combat/skill_guide.gd
+msgid "구르는 바위"
+msgstr "rolling rocks"
+
+#: scenes/combat/skill_guide.gd
+msgid "기름 바닥"
+msgstr "oil"
+
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
+msgid "독"
+msgstr "Poison"
+
+#: scenes/combat/skill_guide.gd
 msgid "%s × 2회"
 msgstr "%s × 2 hits"
 
@@ -2856,10 +2899,6 @@ msgstr "%d turns passed"
 #: scenes/combat/status_clock.gd
 msgid "%s 과부하: 자기 피해 %d · HP %d"
 msgstr "%s Overload: %d damage to self · HP %d"
-
-#: scenes/combat/status_clock.gd
-msgid "독"
-msgstr "Poison"
 
 #: scenes/combat/status_clock.gd
 msgid "독 제거 건강 내성굴림"
@@ -3344,30 +3383,6 @@ msgid "진행: %s"
 msgstr "Acting: %s"
 
 #: scenes/combat/turn_hud.gd
-msgid ""
-"%s: 마법사 바로 뒤 순서\n"
-"부른 라운드에도 움직입니다."
-msgstr ""
-"%s: acts right after the Mage,\n"
-"even in the round it's summoned."
-
-#: scenes/combat/turn_hud.gd
-msgid ""
-"%s: 엄마 거미 바로 앞 순서\n"
-"생성한 라운드에는 행동하지 않습니다."
-msgstr ""
-"%s: acts right before Mother Spider\n"
-"Doesn't act in the round it appears."
-
-#: scenes/combat/turn_hud.gd
-msgid ""
-"%s · 순서 굴림 %d (%s)\n"
-"큰 쪽이 먼저 움직입니다."
-msgstr ""
-"%s · Turn order roll %d (%s)\n"
-"Higher goes first."
-
-#: scenes/combat/turn_hud.gd
 msgid "상태: %s"
 msgstr "Status: %s"
 
@@ -3382,10 +3397,6 @@ msgstr "HP %d / %d"
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
-
-#: scenes/combat/turn_hud.gd
-msgid "1부터 %d까지 나오는 주사위입니다."
-msgstr "A die that rolls 1 to %d."
 
 #: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
@@ -4160,10 +4171,6 @@ msgid "시작"
 msgstr "Start"
 
 #: scenes/party_select.gd
-msgid "스킬: %s"
-msgstr "Skills: %s"
-
-#: scenes/party_select.gd
 msgid "선택됨"
 msgstr "Selected"
 
@@ -4274,6 +4281,14 @@ msgstr "Iron Sword"
 #: scenes/combat/item_data.json
 msgid "방어구"
 msgstr "Armor"
+
+#: scenes/combat/item_data.json
+msgid "보조 행동으로 마시면 HP를 2d4+2 회복합니다."
+msgstr "Drink it as a bonus action to heal 2d4+2 HP."
+
+#: scenes/combat/item_data.json
+msgid "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다."
+msgstr "Throw it as a bonus action to make a 5-tile cross slippery for 3 turns. Failing a Finesse save means falling."
 
 #: scenes/combat/item_data.json
 msgid "놀부네 곳간"

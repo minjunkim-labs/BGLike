@@ -210,15 +210,16 @@ const DOCK_MAX_SLOTS: int = 16
 const HOTKEY_MAX: int = 9
 ## 한 전투의 기록 상한(#962). 넘으면 오래된 줄부터 버린다.
 const LOG_MAX_LINES: int = 200
-## 접힌 기록(지난·이번 라운드)의 가장 낮은 줄 수. 줄이 늘면 펼친 높이까지 위로 늘어난다.
-const LOG_COLLAPSED_LINES: int = 1
+## 접힌 기록은 방금 일어난 일 두 개만 보여 맵과 유닛을 가리지 않는다. 긴 기록이 줄을 바꿔도 세 줄을 넘지 않는다.
+const LOG_COLLAPSED_ENTRIES: int = 2
+const LOG_COLLAPSED_LINES: int = 3
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 226)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -134.0
 const ENEMY_TURN_COLOR: Color = Color("ff8a80")
 const LOG_SHADOW_COLOR: Color = Color(Color("090b0e"), 0.85)
 ## 기록 뒤의 어두운 판과 안쪽 여백. 밝은 지형이나 유닛 위에서도 글자가 4.5:1을 넘는다.
 const LOG_FACE_COLOR: Color = Color("0d0f14e0")
-const LOG_WIDTH: float = 226.0
+const LOG_WIDTH: float = 240.0
 const REACTION_DIALOG_SIZE: Vector2i = Vector2i(280, 90)
 const LOG_PADDING: Vector2 = Vector2(4.0, 2.0)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
@@ -494,7 +495,7 @@ func _ready() -> void:
 	prop_tag.obstacles = panel_rects
 	add_child(prop_tag)
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상은 상단 아래다(#555, #619, #910).
-	# 상태 설명은 상태 줄 바로 아래다. 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
+	# 능력치와 상태 설명은 상태 줄 바로 아래다. "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
 		if order_bar.is_ancestor_of(target) or target == _unit_tip_anchor:
@@ -502,10 +503,10 @@ func _ready() -> void:
 				($OrderScroll as Control).get_global_rect().end.y,
 				top_left_badge.get_global_rect().end.y)
 			return Vector2(left, top_end + TOOLTIP_GAP)
-		# 상태가 여러 줄이면 다른 상태를 덮지 않게 마지막 줄 아래에 둔다.
-		if status_row.is_ancestor_of(target):
+		# 다른 능력치나 상태를 덮지 않게 유닛 정보 칸의 마지막 줄 아래에 둔다.
+		if status_row.is_ancestor_of(target) or ability_grid.is_ancestor_of(target):
 			return Vector2(target.get_global_rect().position.x, status_row.get_global_rect().end.y + TOOLTIP_GAP)
-		if ability_grid.is_ancestor_of(target) or target == unit_label:
+		if target == unit_label:
 			var rect: Rect2 = target.get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
@@ -851,10 +852,10 @@ func _refresh_log_position() -> void:
 	var open: bool = _log_expanded or _log_hovered
 	var bottom: float = -68.0 if stand_button.visible else -float(DOCK_TOTAL_HEIGHT) - 8.0
 	var max_lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height)
-	# 마우스를 올리면 펼쳐져 접힌 칸은 휠로 스크롤할 수 없으므로, 접힌 칸을 두 라운드의 줄 수에 맞춘다.
-	var lines: float = max_lines if open else clampf(
-		ceilf(message_label.get_content_height() / _log_line_height), float(LOG_COLLAPSED_LINES), max_lines)
-	var height: float = lines * _log_line_height
+	var height: float = max_lines * _log_line_height
+	if not open:
+		# 굵은 글자가 든 줄은 보통 줄보다 조금 높다. 그만큼 더해 윗줄이 잘리지 않게 한다.
+		height = maxf(clampi(message_label.get_line_count(), 1, LOG_COLLAPSED_LINES) * _log_line_height, message_label.get_content_height())
 	# 최소 크기를 먼저 바꿔야 접을 때 이전 높이로 늘어난 채 남지 않는다.
 	# 판의 여백과 ≡ 버튼(18, 간격 4)을 뺀 폭을 글자 칸이 쓴다.
 	message_label.custom_minimum_size = Vector2(LOG_WIDTH - LOG_PADDING.x * 2.0 - 22.0, height)
@@ -867,7 +868,7 @@ func _refresh_log_position() -> void:
 	log_panel.reset_size()
 
 
-## 접힌 기록은 글자만 보이도록 스크롤 막대를 숨긴다. 투명하게만 하면 두 라운드가 넘칠 때 막대가 글자 칸 폭을 차지하므로
+## 접힌 기록은 글자만 보이도록 스크롤 막대를 숨긴다. 투명하게만 하면 글이 넘칠 때 막대가 글자 칸 폭을 차지하므로
 ## 폭도 없앤다(#986). scroll_active를 끄면 마지막 줄을 따라가지 않아 막대 자체는 둔다.
 func _show_log_scroll_bar(shown: bool) -> void:
 	var bar: VScrollBar = message_label.get_v_scroll_bar()
@@ -878,25 +879,35 @@ func _show_log_scroll_bar(shown: bool) -> void:
 		bar.add_theme_stylebox_override("scroll", StyleBoxEmpty.new())
 
 
-## 접히면 지난·이번 라운드의 결과만, 펼치면 굴림식까지 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
+## 접히면 방금 일어난 일의 결과만, 펼치면 굴림식까지 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
 func _refresh_log_view() -> void:
 	var open: bool = _log_expanded or _log_hovered
 	_show_log_scroll_bar(open)
-	var current: int = _log_round()
-	var text: PackedStringArray = []
-	var shown_round: int = -1
-	for index: int in range(_log_lines.size()):
-		var line_round: int = _log_rounds[index]
-		if not open and line_round < current - 1:
-			continue
-		var faded: Color = TEXT_PRIMARY
-		faded.a = maxf(0.6, 1.0 - 0.25 * float(current - line_round))
-		if line_round != shown_round:
-			shown_round = line_round
-			text.append("[color=#%s]%s[/color]" % [TEXT_SECONDARY.to_html(false), tr("%d라운드") % line_round])
-		text.append("[color=#%s]%s[/color]" % [faded.to_html(), _log_details[index] if open else _log_results[index]])
-	message_label.text = "\n".join(text)
+	if open:
+		var text: PackedStringArray = []
+		var shown_round: int = -1
+		for index: int in range(_log_lines.size()):
+			if _log_rounds[index] != shown_round:
+				shown_round = _log_rounds[index]
+				text.append("[color=#%s]%s[/color]" % [TEXT_SECONDARY.to_html(false), tr("%d라운드") % shown_round])
+			text.append(_faded_log(index, _log_details))
+		message_label.text = "\n".join(text)
+	else:
+		# 줄바꿈으로 칸을 넘으면 오래된 기록부터 통째로 뺀다. 한 기록을 가운데에서 자르지 않는다.
+		for first: int in range(maxi(0, _log_lines.size() - LOG_COLLAPSED_ENTRIES), _log_lines.size() + 1):
+			var recent: PackedStringArray = []
+			for index: int in range(first, _log_lines.size()):
+				recent.append(_faded_log(index, _log_results))
+			message_label.text = "\n".join(recent)
+			if first >= _log_lines.size() - 1 or message_label.get_line_count() <= LOG_COLLAPSED_LINES:
+				break
 	_refresh_log_position()
+
+
+func _faded_log(index: int, source: Array[String]) -> String:
+	var faded: Color = TEXT_PRIMARY
+	faded.a = maxf(0.6, 1.0 - 0.25 * float(_log_round() - _log_rounds[index]))
+	return "[color=#%s]%s[/color]" % [faded.to_html(), source[index]]
 
 
 ## 반사신경 발동 시 맵 클릭을 막지 않는 비모달 안내 배너(#824).
@@ -1562,17 +1573,7 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		var button: Button = _portraits[unit]
 		button.text = ""
 		button.accessibility_name = unit.get_display_name()
-		if unit.is_summon():
-			button.tooltip_text = tr("%s: 마법사 바로 뒤 순서\n부른 라운드에도 움직입니다.") % unit.get_display_name()
-		elif unit.initiative_roll == 0:
-			button.tooltip_text = tr("%s: 엄마 거미 바로 앞 순서\n생성한 라운드에는 행동하지 않습니다.") % unit.get_display_name()
-		else:
-			button.tooltip_text = tr("%s · 순서 굴림 %d (%s)\n큰 쪽이 먼저 움직입니다.") % [
-				unit.get_display_name(), unit.get_initiative(), CombatUnit.ability_text(unit, CombatUnit.Ability.AGILITY)]
-		# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503).
-		var overload: String = CombatActionRules.overload_text(unit)
-		if not overload.is_empty():
-			button.tooltip_text += "\n" + overload
+		button.tooltip_text = _portrait_tip(unit)
 		var in_group: bool = unit in turns.get_current_group()
 		(button.get_node("PendingTurn") as Control).visible = (
 			in_group and not turns.is_turn_started(unit) and not turns.is_turn_finished(unit))
@@ -1587,6 +1588,23 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 			UiFrames.put(button, state, UiFrames.box(frame, 2, 1))
 	# 남은 동작이 없으면 턴 종료를 누를 차례라 황동색 프레임으로 바꾼다. 있으면 보통 버튼이다.
 	UiFrames.paint_button(end_button, "button" if has_available_action else "button_prompt", 6)
+
+
+## 순서 초상의 설명: 이름과 걸린 상태. HP와 AC는 같은 때에 유닛 정보 칸에 보이므로 되풀이하지 않는다.
+func _portrait_tip(unit: CombatUnit) -> String:
+	var lines: PackedStringArray = [unit.get_display_name()]
+	# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503). 그 글의 첫 줄이 과부하 상태다.
+	var overload: String = CombatActionRules.overload_text(unit)
+	var states: PackedStringArray = []
+	for entry: Dictionary in CombatStatusClock.status_entries(unit, grid.phalanx_bonus(unit) if grid != null else 0,
+			grid != null and unit.cell in grid.antlion_cells):
+		if overload.is_empty() or entry["label"] != CombatActionRules.overload_status(unit):
+			states.append(entry["label"])
+	if not states.is_empty():
+		lines.append(tr("상태: %s") % ", ".join(states))
+	if not overload.is_empty():
+		lines.append(overload)
+	return "\n".join(lines)
 
 
 ## 유닛 패널 상태 줄의 현재 표시 문자열("상태: 없음" 또는 "상태: ...").
@@ -1707,7 +1725,7 @@ func show_unit(shown: CombatUnit) -> void:
 			CombatUnit.ability_name(ability),
 			CombatActionRules.colorize(die),
 		]
-		slot.tooltip_text = "%s · %s\n%s" % [CombatUnit.ability_name(ability), die, tr("1부터 %d까지 나오는 주사위입니다.") % unit.get_ability_sides(ability)]
+		slot.tooltip_text = "%s · %s\n%s" % [CombatUnit.ability_name(ability), die, "\n".join(CombatSkillGuide.ability_uses(unit, ability))]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
 	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
 	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [

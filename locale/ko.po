@@ -1564,6 +1564,7 @@ msgid "방어"
 msgstr "방어"
 
 #: scenes/combat/loot.gd
+#: scenes/combat/skill_guide.gd
 msgid "최대 HP"
 msgstr "최대 HP"
 
@@ -2554,6 +2555,48 @@ msgid "DC 이상이면 버팀"
 msgstr "DC 이상이면 버팀"
 
 #: scenes/combat/skill_guide.gd
+msgid "차례 순서"
+msgstr "차례 순서"
+
+#: scenes/combat/skill_guide.gd
+msgid "기본: %s"
+msgstr "기본: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "공격: 명중과 피해"
+msgstr "공격: 명중과 피해"
+
+#: scenes/combat/skill_guide.gd
+#: scenes/party_select.gd
+msgid "스킬: %s"
+msgstr "스킬: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "내성: %s"
+msgstr "내성: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "거리: 기름병 던지기"
+msgstr "거리: 기름병 던지기"
+
+#: scenes/combat/skill_guide.gd
+msgid "지금은 쓰는 곳이 없습니다."
+msgstr "지금은 쓰는 곳이 없습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "구르는 바위"
+msgstr "구르는 바위"
+
+#: scenes/combat/skill_guide.gd
+msgid "기름 바닥"
+msgstr "기름 바닥"
+
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
+msgid "독"
+msgstr "독"
+
+#: scenes/combat/skill_guide.gd
 msgid "%s × 2회"
 msgstr "%s × 2회"
 
@@ -2847,10 +2890,6 @@ msgstr "%d턴 지남"
 #: scenes/combat/status_clock.gd
 msgid "%s 과부하: 자기 피해 %d · HP %d"
 msgstr "%s 과부하: 자기 피해 %d · HP %d"
-
-#: scenes/combat/status_clock.gd
-msgid "독"
-msgstr "독"
 
 #: scenes/combat/status_clock.gd
 msgid "독 제거 건강 내성굴림"
@@ -3335,30 +3374,6 @@ msgid "진행: %s"
 msgstr "진행: %s"
 
 #: scenes/combat/turn_hud.gd
-msgid ""
-"%s: 마법사 바로 뒤 순서\n"
-"부른 라운드에도 움직입니다."
-msgstr ""
-"%s: 마법사 바로 뒤 순서\n"
-"부른 라운드에도 움직입니다."
-
-#: scenes/combat/turn_hud.gd
-msgid ""
-"%s: 엄마 거미 바로 앞 순서\n"
-"생성한 라운드에는 행동하지 않습니다."
-msgstr ""
-"%s: 엄마 거미 바로 앞 순서\n"
-"생성한 라운드에는 행동하지 않습니다."
-
-#: scenes/combat/turn_hud.gd
-msgid ""
-"%s · 순서 굴림 %d (%s)\n"
-"큰 쪽이 먼저 움직입니다."
-msgstr ""
-"%s · 순서 굴림 %d (%s)\n"
-"큰 쪽이 먼저 움직입니다."
-
-#: scenes/combat/turn_hud.gd
 msgid "상태: %s"
 msgstr "상태: %s"
 
@@ -3373,10 +3388,6 @@ msgstr "HP %d / %d"
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
-
-#: scenes/combat/turn_hud.gd
-msgid "1부터 %d까지 나오는 주사위입니다."
-msgstr "1부터 %d까지 나오는 주사위입니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
@@ -4149,10 +4160,6 @@ msgid "시작"
 msgstr "시작"
 
 #: scenes/party_select.gd
-msgid "스킬: %s"
-msgstr "스킬: %s"
-
-#: scenes/party_select.gd
 msgid "선택됨"
 msgstr "선택됨"
 
@@ -4263,6 +4270,14 @@ msgstr "철검"
 #: scenes/combat/item_data.json
 msgid "방어구"
 msgstr "방어구"
+
+#: scenes/combat/item_data.json
+msgid "보조 행동으로 마시면 HP를 2d4+2 회복합니다."
+msgstr "보조 행동으로 마시면 HP를 2d4+2 회복합니다."
+
+#: scenes/combat/item_data.json
+msgid "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다."
+msgstr "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다."
 
 #: scenes/combat/item_data.json
 msgid "놀부네 곳간"

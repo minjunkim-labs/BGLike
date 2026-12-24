@@ -42,6 +42,10 @@ class Shape extends RefCounted:
 		good = is_good
 
 
+## 판정이 아니라 효과의 크기를 굴리는 능력치. CombatStatusClock과 CombatActions가 직접 굴린다.
+const ROLLED_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
+	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL, "trick_arrow": CombatUnit.Ability.INTELLIGENCE
+}
 ## 수치 앞의 12 논리px 그림.
 const FACT_ICONS: Dictionary[String, String] = {
 	"range": "res://scenes/combat/art/icons/stats/range.png", "attack": "res://scenes/combat/art/icons/stats/attack.png",
@@ -157,6 +161,70 @@ static func rules(actor: CombatUnit, skill: String) -> PackedStringArray:
 	if skill not in CombatActionRules.PASSIVES:
 		text = CombatActionRules.effect(actor, skill)
 	return text.split("\n", false)
+
+
+## 유닛이 능력치를 쓰는 곳. 한 줄이 `쓰임: 무엇`이다. 지금 가진 동작과 장비, 이 유닛이 받을 수 있는 내성굴림만 적는다.
+static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
+	var basics: PackedStringArray = []
+	if ability == CombatUnit.Ability.AGILITY:
+		if not (unit.has_fixed_stats() and definition.has("armor_class")):
+			basics.append("AC")
+		if unit.initiative_roll != 0:
+			basics.append(TranslationServer.tr("차례 순서"))
+	elif ability == CombatUnit.Ability.HEALTH and not unit.has_fixed_stats():
+		basics.append(TranslationServer.tr("최대 HP"))
+	if not basics.is_empty():
+		lines.append(TranslationServer.tr("기본: %s") % ", ".join(basics))
+	if ability == unit.get_attack_ability():
+		lines.append(TranslationServer.tr("공격: 명중과 피해"))
+	var skills: PackedStringArray = []
+	for action: String in CombatActionRules.NAMES:
+		if CombatActionRules.belongs_to(unit, action) and _uses_ability(action, ability):
+			skills.append(CombatActionRules.NAMES[action])
+	if ability == CombatUnit.Ability.INTELLIGENCE and CombatLoot.is_obsidian_robe(unit.armor):
+		skills.append(CombatLoot.new().name_of(unit.armor))
+	if not skills.is_empty():
+		lines.append(TranslationServer.tr("스킬: %s") % ", ".join(skills))
+	var saves: PackedStringArray = _saves_with(unit, ability)
+	if not saves.is_empty():
+		lines.append(TranslationServer.tr("내성: %s") % ", ".join(saves))
+	if ability == CombatUnit.Ability.STRENGTH and CombatActionRules.belongs_to(unit, "oil_bottle"):
+		lines.append(TranslationServer.tr("거리: 기름병 던지기"))
+	if lines.is_empty():
+		lines.append(TranslationServer.tr("지금은 쓰는 곳이 없습니다."))
+	return lines
+
+
+# 공격 능력치를 그대로 쓰는 동작은 `공격` 줄에 들어 있어, 능력치를 따로 정한 동작만 센다.
+static func _uses_ability(action: String, ability: CombatUnit.Ability) -> bool:
+	return (CombatActionRules.CAST_ABILITIES.get(action, -1) == ability or CombatActionRules.DAMAGE_ABILITIES.get(action, -1) == ability
+		or CombatActionRules.HIT_ABILITIES.get(action, -1) == ability or ROLLED_ABILITIES.get(action, -1) == ability)
+
+
+# 상대편이 거는 효과와 편을 가리지 않는 바닥만 적는다. 보스와 두더지 발의 면역은 CombatGrounds·CombatProps와 같다.
+static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for action: String in CombatActionRules.SAVE_ABILITIES:
+		# 폭죽 화살은 아군도 맞는다. 독안개는 아래의 독에 함께 적는다.
+		var threatens: bool = action == "firework_arrow" or (action in CombatActionRules.MONSTER_ONLY) == unit.is_ally
+		if CombatActionRules.SAVE_ABILITIES[action] == ability and threatens and action != "fog":
+			found.append(CombatActionRules.NAMES[action])
+	match ability:
+		CombatUnit.Ability.STRENGTH:
+			if not unit.has_mole_feet():
+				found.append(CombatActionRules.NAMES["antlion"])
+		CombatUnit.Ability.AGILITY:
+			if not unit.is_boss():
+				found.append(TranslationServer.tr("구르는 바위"))
+		CombatUnit.Ability.FINESSE:
+			if not unit.is_boss() and not unit.has_mole_feet():
+				found.append(TranslationServer.tr("기름 바닥"))
+		CombatUnit.Ability.HEALTH:
+			if not unit.is_poison_immune():
+				found.append(TranslationServer.tr("독"))
+	return found
 
 
 ## 설명 창 없이 읽는 평문. 표의 행은 머리글을 붙여 푼다.

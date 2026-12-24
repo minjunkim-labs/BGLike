@@ -1,6 +1,6 @@
 class_name CombatPinnedCard
 extends PanelContainer
-## 고정한 스킬 설명. 마우스를 떼도 남고, 창 안의 밑줄 친 용어에 올리면 뜻이 그 위에 작은 창으로 뜬다.
+## 고정한 스킬 설명. 마우스를 떼도 남고, 창 안의 밑줄 친 용어에 올리면 뜻이 옆에 작은 창으로 뜬다.
 ## HoverTooltip이 F·대상 우클릭·컨트롤러 위쪽 버튼으로 연다. F, Esc(컨트롤러 B), 창의 `닫기`로 닫는다.
 ## 창 밖은 그대로 눌린다. 창을 보면서 겨누고 움직일 수 있게, 맵을 눌러도 닫지 않는다.
 ## 키보드와 컨트롤러는 위아래로 용어를 고른다.
@@ -243,10 +243,16 @@ func _show_term() -> void:
 	term_tip.add_child(column)
 	term_tip.size = term_tip.get_combined_minimum_size()
 	var bounds: Rect2 = _source.room()
-	var y: float = _term_rect.position.y - TERM_GAP - term_tip.size.y
-	if y < bounds.position.y:
-		y = _term_rect.end.y + TERM_GAP
-	term_tip.global_position = Vector2(clampf(_term_rect.position.x - 4.0, bounds.position.x, bounds.end.x - term_tip.size.x), y).round()
+	# 읽던 줄을 가리지 않게 창 밖 옆에 용어와 높이를 맞춘다. 양옆이 모두 좁으면 용어 위에 겹친다.
+	var own: Rect2 = get_global_rect()
+	var at: Vector2 = Vector2(own.end.x + SIDE_GAP, _term_rect.position.y - TERM_GAP)
+	if at.x + term_tip.size.x > bounds.end.x:
+		at.x = own.position.x - SIDE_GAP - term_tip.size.x
+	if at.x < bounds.position.x:
+		at = Vector2(_term_rect.position.x - 4.0, _term_rect.position.y - TERM_GAP - term_tip.size.y)
+		if at.y < bounds.position.y:
+			at.y = _term_rect.end.y + TERM_GAP
+	term_tip.global_position = at.clamp(bounds.position, bounds.end - term_tip.size).round()
 	term_tip.show()
 
 

@@ -597,6 +597,19 @@ func _test_armor_hit_points(loot: CombatLoot) -> void:
 	loot.receive(unit, armor)
 	_check(unit.hit_points == 16, "막 복구 뒤 과거 HP 하한 손실 제거")
 	_check("최대 HP +5" in loot.describe(armor), "보상에 최대 HP 수치 표시")
+	# 물약의 효과 문구는 스킬 설명의 실제 수치와 같다.
+	var drinker: CombatUnit = CombatUnit.new()
+	drinker.is_ally = true
+	var catalog: CombatLoot = CombatLoot.new()
+	var healing: String = catalog.describe(catalog.make_item("healing_potion"))
+	_check(CombatSkillGuide.facts(drinker, "potion").any(func(fact: CombatSkillGuide.Fact) -> bool: return fact.icon == "hp" and "HP를 %s 회복" % fact.full in healing),
+		"회복 물약 효과: " + healing)
+	var oil: String = catalog.describe(catalog.make_item("oil_bottle"))
+	_check("십자 %d칸" % CombatGrounds.cross_cells(Vector2i.ZERO).size() in oil and "%d턴" % CombatGrounds.TURNS in oil,
+		"기름병 효과: " + oil)
+	for potion: String in ["potion", "oil_bottle"]:
+		_check(CombatActionRules.resource_of(potion) == CombatUnit.TurnResource.BONUS_ACTION, "물약은 보조 행동: " + potion)
+	drinker.free()
 	unit.free()
 
 
@@ -858,8 +871,10 @@ func _test_oil_bottle_scene() -> void:
 		_check(slot_button.size == Vector2(20, 20) and slot_button.icon.get_size() == Vector2(32, 32)
 			and slot_button.get_theme_constant("icon_max_width") == 16, "#362 물약 칸 입력 20×20, 그림은 0.5배인 32px 원본")
 		slot_icons.append(slot_button.icon.resource_path.get_file() + "|" + slot_button.tooltip_text)
-	_check(slot_icons == ["potion_pip.png|회복 물약", "potion_pip.png|회복 물약", "oil_bottle_pip.png|기름병"],
-		"물약 칸마다 종류 아이콘과 설명을 보인다: " + str(slot_icons))
+	var healing: String = battle.actions.loot.describe({"id": "healing_potion"})
+	_check("회복" in healing.get_slice("\n", 1) and slot_icons == ["potion_pip.png|" + healing, "potion_pip.png|" + healing,
+		"oil_bottle_pip.png|" + battle.actions.loot.describe({"id": "oil_bottle"})],
+		"물약 칸마다 종류 아이콘과 이름·효과를 보인다: " + str(slot_icons))
 	var bag_button: Button = await _pick(preparation, "BagItem0", "Ally1")
 	_check(bag_button != null and bag_button.disabled and "기름병" in bag_button.text, "가방의 기름병도 한도 3칸에서 잠기고 종류 이름을 보인다")
 	_check(preparation.find_child("Transfer1To0", true, false) == null, "카드의 물약 1개 → 버튼은 없다")
@@ -1610,7 +1625,8 @@ func _tooltip_rect(preparation: CombatPreparation, text: String) -> Rect2:
 	# 호버 설명은 수치 색을 위해 RichTextLabel이며, 글자는 태그와 어절을 잇는 폭 0 글자를 뺀 원문으로 비교한다.
 	for label: Node in root.find_children("*", "RichTextLabel", true, false):
 		var panel: Node = label.get_parent()
-		if (label as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") == text \
+		# 아이템 설명은 이름과 수치 사이의 첫 가운뎃점에서 줄을 바꾼다.
+		if (label as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") in [text, "\n".join(text.split(" · ", true, 1))] \
 			and (label as RichTextLabel).is_visible_in_tree() and panel is PanelContainer and panel.get_parent() == preparation:
 			return (panel as Control).get_global_rect()
 	return Rect2()

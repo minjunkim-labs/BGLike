@@ -9,6 +9,8 @@ signal menu_requested
 signal changed
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
+## 설명 글이 아이템(CombatLoot.describe)인 칸의 표시.
+const ITEM_META: StringName = &"item_tip"
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
 const USED_ICON_TINT: Color = Color("8a939b")
 ## 빈 장비·물약 칸에 흐리게 비치는 그림.
@@ -193,6 +195,17 @@ func _ready() -> void:
 	UiText.prepare_dialog(discard_dialog)
 	add_child(discard_dialog)
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
+	# 아이템은 이름, 수치, 효과를 줄로 나누고 이름만 강조한다. 버튼의 이유 같은 다른 글은 그대로 보인다.
+	_tooltip.format = func(target: Control) -> String:
+		if not target.has_meta(ITEM_META):
+			return CombatActionRules.escape_bbcode(target.tooltip_text)
+		var lines: PackedStringArray = target.tooltip_text.split("\n", true, 1)
+		var shown: String = HoverTooltip.headed("\n".join(lines[0].split(" · ", true, 1)))
+		if lines.size() > 1:
+			# 효과 글의 `2d4+2`는 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
+			shown += "\n[color=#%s]%s[/color]" % [HoverTooltip.BODY_COLOR.to_html(false),
+				UiType.bold_numbers(CombatUnit.decorate_abilities(CombatActionRules.escape_bbcode(lines[1])))]
+		return shown
 	add_child(_tooltip)
 	hide()
 
@@ -446,6 +459,7 @@ func _render_card(index: int) -> void:
 		else:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
 			cell.tooltip_text = loot.describe(loot.make_item(id))
+			cell.set_meta(ITEM_META, true)
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
 
@@ -884,6 +898,7 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, i
 	cell.material = preload("res://scenes/combat/art/pixel_art.tres")
 	if not item.is_empty() and loot != null:
 		cell.tooltip_text = loot.describe(item, owner)
+		cell.set_meta(ITEM_META, true)
 	for state: String in ["normal", "disabled"]:
 		cell.add_theme_stylebox_override(state, UiFrames.box("slot_gold" if is_reward else "slot_inset"))
 	cell.add_theme_stylebox_override("hover", UiFrames.box("slot_gold_hover" if is_reward else "slot_hover"))
