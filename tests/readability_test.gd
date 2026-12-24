@@ -26,7 +26,7 @@ const PARTIES: Array[Array] = [
 	[CombatUnit.Kind.MAGE, CombatUnit.Kind.WARRIOR],
 ]
 ## 글이 아닌 작은 기호. 이 글자로만 된 글은 크기를 재지 않는다. 단축키·횟수(도트 숫자)는 작은 창에서 12px이라 아직 기준에 못 미친다.
-const SMALL_SYMBOLS: String = "0123456789+×●▲◆★F"
+const SMALL_SYMBOLS: String = "0123456789×●▲◆★F"
 ## 판도 막도 없이 맵이나 그림 위에 놓인 글자나 그 부모: 적 차례의 배속 안내, 전투 준비 안내, 타이틀의 판 번호.
 ## 뒤의 색이 화면마다 달라 명암을 셈하지 않는다.
 const NO_PANEL: Array[String] = ["SpeedHint", "Staging", "Version"]
@@ -319,7 +319,8 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 			_check(size in design["size"], "%s: 글자 크기 %s가 DESIGN.md에 있음" % [where, size])
 			var font: String = control.get_theme_font(kind + "font").resource_path.get_file().to_lower()
 			_check(font in design["font"], "%s: 글꼴 %s가 DESIGN.md에 있음" % [where, font])
-		if not _is_symbol(text):
+		# 아이템 칸의 강화 합계 `+n`도 같은 도트 숫자다.
+		if not _is_symbol(text) and control is not CombatEnhanceBadge:
 			var main_font: Font = control.get_theme_font("normal_font" if control is RichTextLabel else "font")
 			var grid: Array = FONT_BODIES.get(main_font.resource_path.get_file().to_lower(), [1, 0.0])
 			_check(font_size % (grid[0] as int) == 0, "%s: 글꼴의 획이 고른 크기 %d의 배수: %d" % [where, grid[0], font_size])

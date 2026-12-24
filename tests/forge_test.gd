@@ -34,6 +34,7 @@ func _run() -> void:
 	_test_pending_state()
 	_test_comparison()
 	await _test_screen_refine()
+	await _test_screen_pause()
 	await _test_screen_break()
 	await _test_screen_dismantle()
 	await _test_screen_resume()
@@ -374,12 +375,35 @@ func _test_screen_refine() -> void:
 		and _button(screen, "Gear_weapon_0").button_pressed and not _button(screen, "Gear_armor_0").button_pressed,
 		"구르는 동안에는 고르기도 나가기도 분해도 하지 않음")
 	await _wait_roll(screen)
-	_check(screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Take"), "결과를 고르기 전에는 나갈 수 없음")
+	_check(screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Gear_weapon_0"),
+		"결과를 고르기 전에는 나갈 수 없고, 연속 Enter로 결과를 받지 않게 포커스는 장비 칸에 둠")
 	_button(screen, "Take").pressed.emit()
 	_check(forge.party[0].weapon["enhance"] == {"attack_bonus": 1} and not screen.leave_button.disabled and _button(screen, "Refine") != null,
 		"새 수치를 받으면 다시 재련할 수 있음")
 	screen.leave_button.pressed.emit()
 	_check(lefts[0] == 1, "나가기")
+	_close(screen, forge)
+
+
+## 구르는 동안 연 일시정지 메뉴의 포커스를 뺏지 않고, 닫으면 장비 칸으로 돌아온다.
+func _test_screen_pause() -> void:
+	var forge: ForgeRules = _forge([4, 1], [20, 1])
+	forge.party[0].weapon = _sword(forge)
+	var screen: ForgeScreen = await _open(forge)
+	var menu: Button = Button.new()
+	menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	root.add_child(menu)
+	screen.refine()
+	paused = true
+	menu.grab_focus()
+	var limit: int = Time.get_ticks_msec() + int(CombatDiceRollView.TUMBLE_TIME * 1000.0) + 500
+	while Time.get_ticks_msec() < limit:
+		await process_frame
+	_check(screen.locked and root.gui_get_focus_owner() == menu, "메뉴를 연 동안 주사위도 멈추고 포커스는 메뉴에 남음")
+	menu.free()
+	paused = false
+	await _wait_roll(screen)
+	_check(root.gui_get_focus_owner() == _button(screen, "Gear_weapon_0"), "메뉴를 닫으면 장비 칸에 포커스가 돌아옴")
 	_close(screen, forge)
 
 
@@ -431,7 +455,7 @@ func _test_screen_resume() -> void:
 	forge.loot.bag.append(_sword(forge))
 	forge.load_state({"pending": {"place": "bag", "index": 0, "enhance": {"attack_bonus": 3, "damage_bonus": 1}}})
 	var screen: ForgeScreen = await _open(forge)
-	_check(screen.selected == "Gear_bag_0" and screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Take"),
+	_check(screen.selected == "Gear_bag_0" and screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Gear_bag_0"),
 		"이어하면 고르기부터 보임")
 	_button(screen, "Keep").pressed.emit()
 	_check(not forge.loot.bag[0].has("enhance") and forge.pending.is_empty(), "이전 수치 유지")

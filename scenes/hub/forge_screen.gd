@@ -6,6 +6,8 @@ extends HubScreen
 const BAG_COLUMNS: int = 6
 const ROLLER_HEIGHT: float = 96.0
 const PORTRAIT_SIDE: float = 24.0
+const FOCUS_GAP: float = 2.0
+const STAT_NAME_WIDTH: float = 80.0
 const VERDICT_WIDTH: float = 200.0
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
 const STAT_ICONS: Dictionary[String, String] = {
@@ -58,11 +60,8 @@ func _title() -> String:
 	return tr("재련소")
 
 
-## 결과를 고를 때는 바로 고르게 하고, 그 밖에는 고른 장비 칸에서 시작한다. 연속 Enter로 값을 치르거나 나가지 않는다.
+## 고른 장비 칸에서 시작한다. 연속 Enter로 값을 치르거나, 나빠진 결과를 받거나, 나가지 않는다.
 func _first_focus() -> Control:
-	var take: Control = find_child("Take", true, false) as Control
-	if take != null:
-		return take
 	var cell: Control = find_child(selected, true, false) as Control if not selected.is_empty() else null
 	return cell if cell != null else body.find_child("Gear_*", true, false) as Control
 
@@ -201,7 +200,9 @@ func refine() -> void:
 	else:
 		rolled_item = {}
 	refresh()
-	focus_first()
+	# 구르는 동안 플레이어가 옮긴 포커스는 그대로 둔다.
+	if get_viewport().gui_get_focus_owner() == null:
+		focus_first()
 
 
 func resolve(take: bool) -> void:
@@ -258,8 +259,15 @@ func _fill_work() -> void:
 		return
 	var stats: Array[String] = forge.loot.enhanceable_stats(item)
 	if last_roll == null or locked or not last_roll.broken:
+		var names: Array[Label] = []
 		for stat: String in stats:
-			_add_stat(item, stat, stats.size() > 1)
+			names.append(_add_stat(item, stat, stats.size() > 1))
+		# 두 줄의 값이 같은 자리에서 시작한다. 영어 이름은 능력치에 따라 길이가 다르다.
+		var widest: float = STAT_NAME_WIDTH
+		for stat_name: Label in names:
+			widest = maxf(widest, stat_name.get_minimum_size().x)
+		for stat_name: Label in names:
+			stat_name.custom_minimum_size.x = widest
 	if _has_result():
 		_add_result()
 	elif stats.is_empty():
@@ -268,21 +276,20 @@ func _fill_work() -> void:
 		_add_rollers(stats)
 
 
-## 수치 한 줄. 이름, 실제 수치, 강화 칸. 굴린 뒤에는 새 값을 화살표 뒤에 보인다.
-func _add_stat(item: Dictionary, stat: String, can_hold: bool) -> void:
+## 수치 한 줄을 더하고 그 이름을 돌려준다. 이름, 실제 수치, 강화 칸. 굴린 뒤에는 새 값을 화살표 뒤에 보인다.
+func _add_stat(item: Dictionary, stat: String, can_hold: bool) -> Label:
 	var line: HBoxContainer = UiType.row([UiType.icon(CombatUnit.stat_icon(STAT_ICONS[stat]), 12.0)], 6)
 	line.name = "Stat_" + stat
 	line.custom_minimum_size.y = 20.0
 	work.add_child(line)
 	var stat_name: Label = UiType.body(CombatLoot.stat_label(stat, _owner_unit()))
 	stat_name.add_theme_color_override("font_color", UiType.DIM_COLOR)
-	stat_name.custom_minimum_size.x = 92.0
 	line.add_child(stat_name)
 	var now: int = CombatLoot.enhancement(item, stat)
 	_add_value(line, item, stat, now, UiType.VALUE_COLOR)
 	if _has_result():
 		if locked:
-			return
+			return stat_name
 		var next: int = forge.pending.enhance[stat]
 		var tone: Color = UiType.GOOD_COLOR if next > now else UiType.BAD_COLOR if next < now else UiType.TEXT_COLOR
 		line.add_child(UiType.Glyph.new("then", UiType.DIM_COLOR))
@@ -291,6 +298,7 @@ func _add_stat(item: Dictionary, stat: String, can_hold: bool) -> void:
 			line.add_child(UiType.Glyph.new("up" if next > now else "down", tone))
 	elif can_hold:
 		line.add_child(_hold_button(stat))
+	return stat_name
 
 
 func _add_value(line: HBoxContainer, item: Dictionary, stat: String, points: int, tone: Color) -> void:
@@ -309,8 +317,16 @@ func _hold_button(stat: String) -> Button:
 	button.tooltip_text = tr("고정\n이번 재련에서 이 수치를 지킵니다. 이 수치가 받을 점수는 사라지고, 파손은 막지 못합니다.")
 	UiFrames.put(button, "pressed", UiFrames.box("slot_gold", 6, 2))
 	UiFrames.put(button, "hover_pressed", UiFrames.box("slot_gold_hover", 6, 2))
+	button.add_theme_stylebox_override("focus", _focus_ring())
 	button.toggled.connect(toggle_hold.bind(stat))
 	return button
+
+
+## 금색 테두리가 고른 것을 뜻하는 버튼의 포커스. 바깥에 밝은 테두리를 두른다.
+func _focus_ring() -> StyleBoxTexture:
+	var ring: StyleBoxTexture = UiFrames.box("focus_light").duplicate() as StyleBoxTexture
+	ring.set_expand_margin_all(FOCUS_GAP)
+	return ring
 
 
 ## 두 수치를 모두 고정하면 바뀔 것이 없으므로, 하나를 고정하면 다른 고정은 풀린다.
@@ -330,14 +346,14 @@ func _add_rollers(stats: Array[String]) -> void:
 	work.add_child(line)
 	var group: ButtonGroup = ButtonGroup.new()
 	for ally: int in allies:
-		line.add_child(_roller_card(ally, ForgeRules.odds(_sides(ally), stats.size(), stats.size() - held.size()), group))
+		line.add_child(_roller_card(ally, ForgeRules.odds(_sides(ally), stats.size(), stats.size() - held.size()), stats.size(), group))
 
 
 func _sides(ally: int) -> int:
 	return forge.party[ally].get_ability_sides(CombatUnit.Ability.STRENGTH)
 
 
-func _roller_card(ally: int, odds: ForgeRules.Odds, group: ButtonGroup) -> Button:
+func _roller_card(ally: int, odds: ForgeRules.Odds, stat_count: int, group: ButtonGroup) -> Button:
 	var unit: CombatUnit = forge.party[ally]
 	var card: Button = make_button("", "Roller_%d" % ally)
 	card.custom_minimum_size = Vector2(0.0, ROLLER_HEIGHT)
@@ -346,8 +362,9 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, group: ButtonGroup) -> Butto
 	card.toggle_mode = true
 	card.button_group = group
 	card.set_pressed_no_signal(ally == roller)
-	for frame: Array in [["normal", "slot"], ["hover", "slot_hover"], ["pressed", "slot_gold"], ["hover_pressed", "slot_gold_hover"], ["focus", "focus"]]:
+	for frame: Array in [["normal", "slot"], ["hover", "slot_hover"], ["pressed", "slot_gold"], ["hover_pressed", "slot_gold_hover"]]:
 		card.add_theme_stylebox_override(frame[0], UiFrames.box(frame[1]))
+	card.add_theme_stylebox_override("focus", _focus_ring())
 	var unit_name: Label = UiType.body(unit.get_short_name())
 	unit_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head: HBoxContainer = UiType.row([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), PORTRAIT_SIDE), unit_name,
@@ -355,26 +372,29 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, group: ButtonGroup) -> Butto
 	var chance: Label = UiType.value(tr("파손 %d%%") % roundi(odds.break_chance * 100.0))
 	chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
 	chance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var gain: Label = UiType.value(tr("평균 +%.1f") % odds.average)
+	var gain: Label = UiType.value(tr("평균 +%.1f") % snappedf(odds.average, 0.1))
 	gain.add_theme_color_override("font_color", UiType.GOOD_COLOR)
 	var lines: VBoxContainer = UiType.column([head, ForgeMarks.FaceBars.new(odds), UiType.row([chance, gain])], 3)
 	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 	card.add_child(lines)
-	card.tooltip_text = _odds_text(unit, odds)
+	card.tooltip_text = _odds_text(unit, odds, stat_count)
 	card.pressed.connect(func() -> void: roller = ally)
 	return card
 
 
 ## 올렸을 때 보이는 규칙. 면마다의 점수는 막대가 이미 보인다.
-func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
+func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds, stat_count: int) -> String:
 	var sides: int = odds.faces.size()
 	var absolute: int = odds.faces.count(ForgeRules.Odds.ABSOLUTE)
 	var highest: int = sides - absolute
 	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), sides],
 		tr("눈 1은 파손입니다. 장비가 사라집니다."),
-		tr("눈 2~%d은 높을수록 강화가 큽니다. 0~%d점을 수치에 무작위로 나눕니다.") % [highest, ForgeRules.total_of(highest)]]
+		(tr("눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다.") if stat_count > 1
+			else tr("눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다.")) % [highest, ForgeRules.total_of(highest)]]
 	if absolute > 0:
-		lines.append(tr("절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다.") % absolute)
+		lines.append((tr("절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다.") if stat_count == 1
+			else tr("절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다.") if held.is_empty()
+			else tr("절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다.")) % absolute)
 	return "\n".join(lines)
 
 
@@ -409,8 +429,8 @@ func _add_verdict(words: VBoxContainer) -> void:
 			for stat: String in last_roll.enhance:
 				lost -= 0 if stat in held else int(last_roll.enhance[stat])
 			if lost > 0:
-				meaning = (tr("고정한 수치의 몫 %d점은 사라졌습니다.") if not held.is_empty()
-					else tr("한 수치는 +3까지라 %d점은 사라졌습니다.")) % lost
+				# 고정한 수치의 몫과 +3을 넘은 몫을 함께 센다.
+				meaning = tr("나머지 %d점은 사라졌습니다.") % lost
 		CombatChecks.Face.ABSOLUTE_FAILURE:
 			head = tr("파손")
 			meaning = tr("장비가 부서져 사라졌습니다.")
@@ -494,7 +514,9 @@ func _price(icon: String, cost: int, owned: int) -> HBoxContainer:
 
 func _add_choice() -> void:
 	var keep: Button = make_button(tr("이전 수치 유지"), "Keep")
-	keep.tooltip_text = tr("이전 수치 유지\n장비는 그대로입니다. 비용은 돌려받지 않습니다.")
+	# 절대성공은 비용을 이미 돌려받았고, 이어한 화면은 무엇이 나왔는지 모른다.
+	keep.tooltip_text = (tr("이전 수치 유지\n장비는 그대로입니다. 비용은 돌려받지 않습니다.")
+		if last_roll != null and last_roll.kind == CombatChecks.Face.NORMAL else tr("이전 수치 유지\n장비는 그대로입니다."))
 	keep.pressed.connect(resolve.bind(false))
 	var take: Button = make_button(tr("새 수치 받기"), "Take")
 	take.pressed.connect(resolve.bind(true))
