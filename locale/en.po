@@ -436,7 +436,10 @@ msgid ""
 "아군이 있는 칸도 겨눌 수 있습니다.\n"
 "지능 d6이 1이면 삐끗, 2~3이면 물, 4~6이면 화염입니다. 명중하면 그 눈만큼 피해를 주고, 화염은 화상을 1중첩 걸고, 물은 화상을 지웁니다.\n"
 "빗나가도 화염은 칸의 기름에 불을 붙이고, 물은 기름과 불을 지웁니다."
-msgstr "You can aim at an ally's tile too.\nRoll an Intelligence d6: 1 fizzles, 2 or 3 is water, 4 or more is fire. A hit deals that die as damage. Fire also adds 1 stack of Burn, and water clears Burn.\nEven on a miss, fire lights oil on the tile and water clears oil and fire."
+msgstr ""
+"You can aim at an ally's tile too.\n"
+"Roll an Intelligence d6: 1 fizzles, 2 or 3 is water, 4 or more is fire. A hit deals that die as damage. Fire also adds 1 stack of Burn, and water clears Burn.\n"
+"Even on a miss, fire lights oil on the tile and water clears oil and fire."
 
 #: scenes/combat/action_rules.gd
 msgid ""

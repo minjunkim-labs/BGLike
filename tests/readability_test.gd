@@ -191,6 +191,7 @@ func _check_battle(locale: String, kinds: Array) -> void:
 		hud.show_result(outcome[0], outcome[1])
 		await _settle()
 		_audit(hud.get_node("Result"), locale + " 결과")
+		_check(hud.result_menu_button.visible != outcome[1], "%s 결과 %s: 메뉴 버튼은 졸업 화면에만 없음" % [locale, outcome])
 	hud.hide_result()
 	var preparation: CombatPreparation = battle.get("preparation")
 	var loot: CombatLoot = battle.get("loot")
