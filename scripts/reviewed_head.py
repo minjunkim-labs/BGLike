@@ -110,6 +110,13 @@ def is_doc_path(path):
     return not path.startswith("docs/agents/")
 
 
+def is_unreviewed_doc(path):
+    """POLICY §3's document list, narrower than is_doc_path: 자동 병합 also covers other files, and those need code-review."""
+    *folders, name = path.casefold().split("/")
+    return (is_doc_path(path) and name.endswith((".md", ".rst", ".adoc"))
+            and (folders[:1] == ["docs"] or name.startswith(("readme", "changelog", "contributing"))))
+
+
 def is_doc_only(changed):
     return bool(changed) and all(is_doc_path(path) for path in changed)
 
@@ -172,7 +179,8 @@ def verdict(ref, head, author_email, body, changed, manifest_text, has_linked=Fa
     review = reviewed_head(body)
     grade = reported_grade(body)
     if not has_linked and not has_recorded_review(body) and is_doc_only(changed) and grade in DOC_GRADES:
-        return None
+        if grade != "자동 병합" or all(is_unreviewed_doc(path) for path in changed):
+            return None
     if not review:
         return f"PR #{number} 본문 Review 칸에 「리뷰한 head:」 SHA가 없습니다."
     if review != head and grade in OWNER_GRADES and after_review:

@@ -110,6 +110,11 @@ class ReviewedHeadTests(unittest.TestCase):
                 self.assertIn("없습니다", verdict(REF, HEAD, "x", text, doc, "", has_linked=True))
                 owner = text.replace("자동 병합", "소유자 병합")
                 self.assertIn("없습니다", verdict(REF, HEAD, "x", owner, doc, ""))
+        text = "## Review\n등급: 자동 병합\n리뷰한 head: 없음\n"
+        for path in ("README.md", "tests/README.md", "CONTRIBUTING.md", "docs/design/a.rst"):
+            self.assertIsNone(verdict(REF, HEAD, "x", text, [path], ""), path)
+        for path in ("COPYRIGHT.md", "assets/a.md", "docs/a.mdx", "docs/a.txt", "CMakeLists.txt"):  # not POLICY §3 documents
+            self.assertIn("없습니다", verdict(REF, HEAD, "x", text, ["docs/a.md", path], ""), path)
         moved = f"## Review\n등급: 자동 병합\n리뷰한 head: {OTHER}\n"
         self.assertIn("다릅니다", verdict(REF, HEAD, "x", moved, doc, ""))
 

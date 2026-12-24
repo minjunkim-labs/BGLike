@@ -31,7 +31,7 @@ repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입�
 기획 논의 → 기획서·개발 요청서 PR → 개발 Issue → 브랜치 → PR → 리뷰 → squash merge → 기획 검수 → 회고
 ```
 
-사람은 목표·합격 기준을 정합니다. 필수 CI와 합격 기준을 충족하면 사람이 병합합니다. 에이전트는 병합하지 않습니다. 새 Draft 쓰기 권한은 [Draft Release 절차](docs/process/ci/draft-release.md)를 따릅니다. 자세한 절차는 [협업 규칙](docs/process/workflow.md)에 있습니다.
+사람은 목표·합격 기준을 정합니다. 필수 CI와 합격 기준을 충족하면 소유자 병합 PR은 사람이 병합하고, 자동 병합 PR은 에이전트가 [AGENTS.md](AGENTS.md#병합)의 상시 지시대로 머지 큐에 넣습니다. 새 Draft 쓰기 권한은 [Draft Release 절차](docs/process/ci/draft-release.md)를 따릅니다. 자세한 절차는 [협업 규칙](docs/process/workflow.md)에 있습니다.
 
 ## 4. Issue
 
