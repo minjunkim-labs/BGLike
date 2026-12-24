@@ -4225,7 +4225,7 @@ msgstr "Trade %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "맡긴 면은 전투에서도 절대실패가 됩니다. 정비에서 %dG로 되찾습니다."
-msgstr "Also an absolute failure in battle. Redeem for %dG in Gear Up."
+msgstr "Pawned: absolute failure in battle too. Redeem for %dG in Gear Up."
 
 #: scenes/hub/shell_club_screen.gd
 msgid "%s의 솜씨 주사위"
@@ -4265,7 +4265,7 @@ msgstr "Placed %d, got back %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 %d개를 올려 %d개를 받았습니다."
-msgstr "Placed %d and won %d shells."
+msgstr "Shells placed: %d, returned: %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "절대성공으로 받아 가방에 넣었습니다."

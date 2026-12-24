@@ -61,6 +61,7 @@ func _dice(values: Array[int], sides: Array[int]) -> ScriptedDice:
 
 func _run() -> void:
 	await _test_range_and_damage()
+	await _test_pawned_face()
 	_test_skill_ownership()
 	await _test_spin_save()
 	await _test_aegisal()
@@ -140,6 +141,27 @@ func _test_range_and_damage() -> void:
 	await armed.actions.attack(armed.units[0], armed.units[3])
 	_check(armed.actions.last_damage_rolls == [4] and armed.units[3].hit_points == 14 - 6,
 		"솜씨 눈 7 + 주사위 레벨 1 + 장비 솜씨 가감(-4) + 피해 보정 2 = 6")
+
+
+## 조개 수집 동아리에 맡긴 솜씨 면(#1167)은 실제 공격의 명중·명중률·피해와 솜씨 내성에서도 절대실패다.
+func _test_pawned_face() -> void:
+	var f: Fixture = _fixture()
+	f.units[2].cell = Vector2i(5, 6)
+	var archer: CombatUnit = f.units[0]
+	var target: CombatUnit = f.units[3]
+	var chance: float = f.actions.grid.attack_preview(archer, target).chance
+	archer.pawned_finesse_face = 15
+	_check(is_equal_approx(f.actions.grid.attack_preview(archer, target).chance, chance - 0.05), "맞히던 면 하나만큼 명중률이 내려감")
+	f.actions.dice = _dice([15], [20])
+	_check(await f.actions.attack(archer, target) and not f.actions.last_attack.success
+		and f.actions.last_attack.face == CombatChecks.Face.ABSOLUTE_FAILURE and target.hit_points == 14, "맡긴 면이 나오면 빗나감")
+	archer.action_left = 1
+	archer.pawned_finesse_face = 7
+	f.actions.dice = _dice([15, 7], [20, 20])
+	_check(await f.actions.attack(archer, target) and f.actions.last_damage_rolls == [1] and target.hit_points == 13,
+		"피해 굴림에서는 1로 셈")
+	f.actions.dice = _dice([7], [20])
+	_check(not f.actions.resolution.perform_background_save(archer, CombatUnit.Ability.FINESSE, 2).success, "솜씨 내성도 실패")
 
 
 func _test_skill_ownership() -> void:
