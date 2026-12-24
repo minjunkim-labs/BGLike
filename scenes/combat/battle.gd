@@ -714,8 +714,10 @@ func _refresh_body_hover() -> void:
 	if _hover_awaits_motion:
 		return
 	_body_hover_unit = null
-	if _cover_hover_screen != Vector2.INF and not preparation.visible and not hud.is_over_panel(_cover_hover_screen):
-		_body_hover_unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * _cover_hover_screen)
+	# 반사신경 칸을 고르는 동안에는 이동 입력이 호버까지 오지 않으므로 지금 마우스 자리를 본다.
+	var mouse: Vector2 = get_viewport().get_mouse_position()
+	if _cover_hover_screen != Vector2.INF and not preparation.visible and not hud.is_over_panel(mouse):
+		_body_hover_unit = _hovered_unit_at(get_canvas_transform().affine_inverse() * mouse)
 	_sync_threat_hover()
 
 
@@ -847,10 +849,12 @@ func _sync_threat_hover() -> void:
 func _drop_unit_hover() -> void:
 	_body_hover_unit = null
 	_threat_candidate = null
-	_threat_unit = null
 	_threat_hover_timer.stop()
 	_hover_awaits_motion = true
 	hud.peek_unit(null)
+	if _threat_unit != null:
+		_threat_unit = null
+		_refresh_threat()
 
 
 func _show_threat_hover() -> void:
