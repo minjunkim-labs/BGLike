@@ -7,27 +7,8 @@ const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640
 	Vector2i(1920, 1080): Vector2(640, 360), Vector2i(1440, 900): Vector2(640, 400)}
 ## ADR 0002의 레이아웃 자동 검사 창(16:10 4배, 넓은 비율, 비정수 배율)과 세로로 긴 창.
 const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768), Vector2i(1280, 1440), Vector2i(1512, 1964)]
-## 도움말에 적을 조작과 규칙. README·전투 기획서의 이름을 쓴다.
-const HELP_TOPICS: Array[String] = ["우클릭", "좌클릭", "숫자 키 1~9", "방향키", "D-pad", "Enter", "Tab",
-	"Space 누르고 있기", "Esc", "휠", "가운데 버튼 드래그", "WASD", "C:", "점프", "유리", "불리", "능력치 주사위와 AC", "건강", "반응", "기회 공격", "전사 스킬", "십자 베기", "강철 돌진", "성스러운 장막", "전투의 함성", "팔랑크스", "장난스러운 화살", "폭죽 화살", "은신", "효시", "산만함",
-	"전투 시작 버튼", "정비:", "정비 버튼:", "물약 1개", "설명 보기",
-	"마법사 스킬", "쐐기돌", "바위벽 해제", "개미지옥", "갈라진 대지", "바위 썰매", "돌갑옷", "두더지 발", "마법 슬롯", "집중"]
-## 도움말 탭(#557): 탭 제목과 각 섹션이 담는 본문 노드. 본문 문구는 바꾸지 않고 묶기만 한다.
-const HELP_SECTIONS: Array = [
-	["마우스", ["Mouse1", "MouseJump", "Mouse2", "Mouse3", "Mouse4", "Mouse5", "MouseMenu", "MouseStart", "MouseTooltip", "MouseCamera"]],
-	["키보드·컨트롤러", ["Keys1", "Keys2", "Keys3", "Keys4", "Keys5", "Keys6", "KeysCamera", "KeysThreat", "KeysDescription"]],
-	["정비", ["MousePreparation", "MousePreparation2"]],
-	["유리 / 불리", ["Advantage1", "Advantage2", "Advantage3"]],
-	["능력치 주사위와 AC", ["Saves1", "Saves2"]],
-	["반응", ["Reactions1", "Reactions2", "Reactions3", "Reactions4"]],
-	["전사 스킬", ["Warrior1", "Warrior2"]],
-	["궁수 스킬", ["Archer1", "Archer2", "Archer3"]],
-	["마법사 스킬", ["Mage1", "Mage2", "MageSled", "Mage3"]],
-]
-## #209 6번: 이번 도움말에 넣지 않는 메커닉. 점프는 조작만 적고 높이 규칙은 적지 않는다.
-## 물 칸의 명중굴림 불리는 #532 완료 조건대로 유리/불리 항목에 적는다. 물 칸 화상 규칙은 여전히 넣지 않는다.
-## 아직 없는 마법사 스킬(돌멩이 요정 #955)도 넣지 않는다(#1023).
-const HELP_EXCLUDED: Array[String] = ["높이", "낙하", "낭떠러지", "화상", "돌멩이 요정"]
+## 도움말 탭(#557)의 제목 순서. 규칙이 게임과 맞는지는 help_test.gd가 본다.
+const HELP_TABS: Array[String] = ["조작", "한 턴", "주사위", "유리·불리", "칸", "스킬"]
 ## 출처 화면의 UI 글꼴 고지. THIRD_PARTY_NOTICES.md의 Galmuri 행과 같은 문구다 (ui-theme).
 const FONT_NOTICE: String = "UI 글꼴: Galmuri11, Galmuri11 Bold v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
@@ -143,41 +124,28 @@ func _check_help(title: TitleScreen) -> void:
 	await _tap(_action("ui_accept"))
 	_check(help.visible and not title.menu.visible and help.back_button.has_focus(),
 		"Enter로 도움말을 열고 뒤로 버튼에 포커스")
-	var text: String = "\n".join(help.scroll.find_children("*", "Label", true, false).map(
-		func(label: Label) -> String: return label.text))
-	for topic: String in HELP_TOPICS:
-		_check(topic in text, "도움말에 %s" % topic)
-	for formula: String in ["공격 능력치 굴림값 + 명중 가산", "주사위 눈 + 주사위 레벨 + 장비의 해당 능력치 보너스",
-			"민첩 표준값 + 주사위 레벨 + 장비의 민첩 보너스", "내성 능력치 굴림값 + 방어 가산",
-			"피해 능력치 굴림값 + 피해 보정", "민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 보너스"]:
-		_check(formula in text, "도움말에 보정을 포함한 식: %s" % formula)
-	_check("전투의 함성을 쓸 때 살아 있던 같은 편은 효과가 유지되는 동안 전사의 의지 굴림값도 더합니다" in text, "전투의 함성은 명중에만 추가")
-	_check("내성도 절대성공면이면 반드시 성공하고 절대실패면이면 반드시 실패합니다" in text, "내성의 절대면 예외")
-	for excluded: String in HELP_EXCLUDED:
-		_check(excluded not in text, "도움말에 새 메커닉 %s를 넣지 않음" % excluded)
-	_check_help_tabs(help)
+	await _check_help_tabs(help)
 	await _check_layout(title)
-	# 오른쪽 방향키로 끝(마법사 스킬) 탭까지 간다. 끝에서 멈추고, 탭을 바꾸면 맨 위부터 읽는다.
-	for step: int in range(HELP_SECTIONS.size() - 1):
+	# 오른쪽 방향키로 끝(스킬) 탭까지 간다. 끝에서 멈춘다.
+	for step: int in range(HELP_TABS.size() - 1):
 		await _tap(_action("ui_right"))
-	_check(help.tabs.current_tab == HELP_SECTIONS.size() - 1 and help.back_button.has_focus(), "오른쪽 방향키로 마지막 탭, 포커스는 뒤로 그대로")
+	_check(help.tabs.current_tab == HELP_TABS.size() - 1 and help.back_button.has_focus(), "오른쪽 방향키로 마지막 탭, 포커스는 뒤로 그대로")
 	await _tap(_joypad(JOY_BUTTON_DPAD_RIGHT))
-	_check(help.tabs.current_tab == HELP_SECTIONS.size() - 1, "마지막 탭에서 오른쪽은 멈춤")
+	_check(help.tabs.current_tab == HELP_TABS.size() - 1, "마지막 탭에서 오른쪽은 멈춤")
 	await _check_layout(title)
-	# 1280×720에서 글이 화면보다 길어도 컨트롤러만으로 끝까지 읽는다.
-	var bar: VScrollBar = help.scroll.get_v_scroll_bar()
-	var bottom: int = int(bar.max_value - bar.page)
-	_check(bottom > 0, "1280×720에서 마법사 스킬 탭은 스크롤이 필요한 길이: %d" % bottom)
-	var taps: int = 0
-	while help.scroll.scroll_vertical < bottom and taps < 100:
-		await _tap(_joypad(JOY_BUTTON_DPAD_DOWN))
-		taps += 1
-	_check(help.scroll.scroll_vertical == bottom and help.back_button.has_focus(),
-		"D-pad 아래로 도움말 끝까지 스크롤: %d/%d" % [help.scroll.scroll_vertical, bottom])
+	# 스킬 탭에서는 위아래가 스킬을 고르고, 컨트롤러 Y가 설명을 펼친다.
+	await _tap(_joypad(JOY_BUTTON_DPAD_DOWN))
+	_check(help.skills.selected == 1 and help.back_button.has_focus() and "휩쓸기" in help.skills.card.shown_text(), "D-pad 아래로 다음 스킬")
+	var short_text: String = help.skills.card.shown_text()
+	await _tap(_joypad(JOY_BUTTON_Y))
+	_check(help.skills.card.shown_text().length() > short_text.length(), "컨트롤러 Y로 스킬 설명을 펼침")
+	await _tap(_joypad(JOY_BUTTON_Y))
 	await _tap(_action("ui_up"))
-	_check(help.scroll.scroll_vertical < bottom, "위 방향키로 도움말 글 되돌림")
+	_check(help.skills.selected == 0, "위 방향키로 이전 스킬")
+	await _tap(_action("ui_up"))
+	_check(help.skills.selected == 0, "첫 스킬에서 위는 멈춤")
 	await _tap(_action("ui_left"))
-	_check(help.tabs.current_tab == HELP_SECTIONS.size() - 2 and help.scroll.scroll_vertical == 0, "왼쪽 방향키로 이전 탭, 맨 위부터")
+	_check(help.tabs.current_tab == HELP_TABS.size() - 2 and help.scroll.scroll_vertical == 0, "왼쪽 방향키로 이전 탭, 맨 위부터")
 	help.tabs.current_tab = 1
 	_check(not help.sections[0].visible and help.sections[1].visible, "탭을 눌러도 그 섹션만 보임")
 	await _tap(_action("ui_left"))
@@ -260,19 +228,22 @@ func _check_backdrop_fits(title: TitleScreen, size: Vector2i, screen: Rect2) -> 
 		_check(not area.intersects(title.menu.get_global_rect()), "%s: %s가 메뉴와 겹치지 않음: %s" % [size, hero.name, area])
 
 
-## 도움말 탭(#557): 제목 순서, 섹션이 담는 본문 노드, 한 번에 한 섹션만 보임.
+## 도움말 탭(#557): 제목 순서, 한 번에 한 탭만 보임, 1280×720에서는 한국어와 영어 모두 스크롤 없이 한 화면에 들어감.
 func _check_help_tabs(help: HelpScreen) -> void:
-	_check(help.tabs.tab_count == HELP_SECTIONS.size() and help.sections.size() == HELP_SECTIONS.size(),
-		"도움말 탭 %d개" % HELP_SECTIONS.size())
-	for index: int in range(mini(help.sections.size(), HELP_SECTIONS.size())):
-		var section: Control = help.sections[index]
-		_check(help.tabs.get_tab_title(index) == HELP_SECTIONS[index][0], "탭 %d 제목: %s" % [index, HELP_SECTIONS[index][0]])
-		var names: Array = []
-		for child: Node in section.get_children():
-			if child is Label and (child as Label).visible:
-				names.append(String(child.name))
-		_check(names == HELP_SECTIONS[index][1], "탭 %s의 본문 노드: %s" % [HELP_SECTIONS[index][0], names])
-		_check(section.visible == (index == 0), "처음에는 첫 섹션만 보임: %d" % index)
+	_check(help.tabs.tab_count == HELP_TABS.size() and help.sections.size() == HELP_TABS.size(), "도움말 탭 %d개" % HELP_TABS.size())
+	for index: int in range(mini(help.sections.size(), HELP_TABS.size())):
+		_check(help.tabs.get_tab_title(index) == HELP_TABS[index], "탭 %d 제목: %s" % [index, HELP_TABS[index]])
+		_check(help.sections[index].visible == (index == 0), "처음에는 첫 탭만 보임: %d" % index)
+	var before: String = TranslationServer.get_locale()
+	for locale: String in ["en", before]:
+		TranslationServer.set_locale(locale)
+		for index: int in range(help.sections.size()):
+			help.show_section(index)
+			await process_frame
+			await process_frame
+			_check(help.sections[index].get_combined_minimum_size().y <= help.scroll.size.y, "%s %s 탭은 스크롤 없이 한 화면: %s / %s" % [
+				locale, HELP_TABS[index], help.sections[index].get_combined_minimum_size().y, help.scroll.size.y])
+	help.show_section(0)
 
 
 ## 일시정지 메뉴(#286)가 쓸 진입점: 도움말 장면만 넣고 `open()`을 부르면 게임을 멈춘 동안에도 읽고 닫는다.
@@ -288,10 +259,10 @@ func _check_help_entry() -> void:
 	_check(help.visible and help.back_button.has_focus() and help.theme != null, "도움말 장면만으로 열림, 공용 테마")
 	await _tap(_joypad(JOY_BUTTON_DPAD_RIGHT))
 	_check(help.tabs.current_tab == 1, "게임을 멈춘 동안에도 D-pad 오른쪽으로 탭 이동")
-	for step: int in range(6):
+	for step: int in range(HELP_TABS.size()):
 		await _tap(_joypad(JOY_BUTTON_DPAD_RIGHT))
 	await _tap(_joypad(JOY_BUTTON_DPAD_DOWN))
-	_check(help.scroll.scroll_vertical > 0, "게임을 멈춘 동안에도 D-pad로 도움말 스크롤")
+	_check(help.skills.selected == 1, "게임을 멈춘 동안에도 D-pad로 스킬을 고름")
 	await _tap(_action("ui_cancel"))
 	_check(not help.visible and closed == [true], "게임을 멈춘 동안에도 Esc로 닫고 closed 신호")
 	paused = false
@@ -442,7 +413,7 @@ func _check_language() -> void:
 	_check(settings.language_button.text == "English" and TranslationServer.get_locale() == "en" and GameSettings.language() == "en",
 		"Enter로 영어로 바꾸고 파일에 씀")
 	_check(settings.volume_label.text == "Muted" and title.overwrite.cancel_button_text == "Cancel"
-		and title.help.tabs.atr(title.help.tabs.get_tab_title(0)) == "Mouse", "코드로 넣은 문구와 도움말 탭도 바뀜")
+		and title.help.tabs.atr(title.help.tabs.get_tab_title(0)) == "Controls", "코드로 넣은 문구와 도움말 탭도 바뀜")
 	_check(CombatActionRules.NAMES["sweep"] == "Sweep" and CombatLoot.STAT_NAMES["damage_bonus"] == "Damage"
 		and TutorialContent.SKIP == "Skip" and TutorialContent.MOVE_NAME == "Move"
 		and CombatUnit.ABILITY_NAMES[0] == "Strength"

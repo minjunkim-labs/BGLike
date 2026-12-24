@@ -216,14 +216,9 @@ func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HBoxContainer
 	return row
 
 
-## 장비가 없는 새 유닛. 새 게임을 시작했을 때의 수치와 같다.
 func _sample_of(kind: CombatUnit.Kind) -> CombatUnit:
 	if not _samples.has(kind):
-		var unit: CombatUnit = CombatUnit.new()
-		unit.kind = kind
-		unit.is_ally = true
-		unit.hit_points = unit.get_max_hit_points()
-		_samples[kind] = unit
+		_samples[kind] = CombatUnit.new_ally(kind)
 	return _samples[kind]
 
 

@@ -108,7 +108,7 @@ Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습
 | 파일 | 버전·용도 | 조건과 출처 |
 | --- | --- | --- |
 | `scenes/ui/fonts/Galmuri11.ttf` | Galmuri v2.40.4의 `dist/Galmuri11.ttf`. 게임 UI 글꼴(기본 크기 11). 한글 도트 글꼴 | SIL Open Font License 1.1. 원본 라이선스 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`(Galmuri 저장소의 `ofl.md` 그대로, Copyright © 2019–2025 Lee Minseo). 예약 글꼴 이름(Reserved Font Name) 지정은 없습니다. 출처는 Galmuri v2.40.4 태그입니다. [OFL 1.1 전문](https://openfontlicense.org/open-font-license-official-text/). 2026-11-13 leader 확인 |
-| `scenes/ui/fonts/Galmuri11-Bold.ttf` | Galmuri v2.40.4의 `dist/Galmuri11-Bold.ttf`. 원본 그대로 사용. 스킬 설명 창의 이름과 핵심 수치([#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5265b2f437fe81f0c8095b44c0173dd9a276b58a42552bf983f21c0e69e6e8af`. 2026-12-23 확인 |
+| `scenes/ui/fonts/Galmuri11-Bold.ttf` | Galmuri v2.40.4의 `dist/Galmuri11-Bold.ttf`. 원본 그대로 사용. 소제목, 값, 핵심 숫자, 경고(`scenes/ui_theme.tres`)와 스킬 설명 창의 이름, 핵심 수치([#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5265b2f437fe81f0c8095b44c0173dd9a276b58a42552bf983f21c0e69e6e8af`. 2026-12-23 확인 |
 
 글꼴 파일을 수정하거나 나누어 배포하면 OFL 1.1의 조건을 따릅니다. 게임 안 `출처` 화면에도 같은 고지를 둡니다.
 

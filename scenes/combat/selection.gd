@@ -605,7 +605,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 	elif _selected_action == "rock_wall_dismiss" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = (tr("바위벽 해제 · 보조 행동 1 · 무너뜨릴 내 바위벽을 좌클릭합니다.\n같은 벽을 다시 좌클릭하면 해제합니다.")
 			if not actions.can_aim(actor, "rock_wall_dismiss", _preview_cell)
-			else tr("바위벽 해제 · 보조 행동 1 · 새로 갈 수 있는 칸 %d · 더는 가려지지 않는 유닛 %d\n같은 벽을 다시 좌클릭하면 해제합니다.") % [
+			else tr("바위벽 해제 · 보조 행동 1 · 새로 가거나 더 빨리 갈 수 있는 칸 %d · 더는 가려지지 않는 유닛 %d\n같은 벽을 다시 좌클릭하면 해제합니다.") % [
 				snapshot.movement_cells.size(), snapshot.attack_reach_cells.size()])
 	elif _selected_action == "antlion" and actor != null and actor.is_ally and not actions.busy:
 		snapshot.target_note = _antlion_note(actor, actions, _preview_cell)

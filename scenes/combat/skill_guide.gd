@@ -119,7 +119,7 @@ static var TERMS: Dictionary[String, String]:
 		return _terms.value()
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝납니다."),
+	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고, 피해로는 안 끝납니다."),
 	TranslationServer.tr("산만함"): TranslationServer.tr("내성굴림과 명중굴림이 불리해집니다."),
 	TranslationServer.tr("곡사"): TranslationServer.tr("높이 던져 엄폐와 막힌 길을 넘습니다."),
 	TranslationServer.tr("불리"): TranslationServer.tr("주사위를 두 번 굴려 낮은 값을 씁니다."),

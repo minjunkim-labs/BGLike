@@ -1,7 +1,7 @@
 class_name HelpScreen
 extends ColorRect
-## 조작과 능력치 판정·유리/불리·반응을 적은 정적 도움말 화면 (#287). 처음 실행할 때 저절로 열지 않는다.
-## 본문은 주제별 섹션 탭 9개로 나뉘고 한 번에 한 섹션만 보인다 (#557). 좌우 입력으로 탭을 옮긴다.
+## 조작과 규칙을 작은 전투 장면과 식으로 보이는 도움말 화면 (#287). 처음 실행할 때 저절로 열지 않는다.
+## 탭 6개로 나뉘고 한 번에 한 탭만 보인다 (#557). 좌우 입력으로 탭을 옮긴다. 스킬 탭에서는 위아래 입력이 스킬을 고른다.
 ## 타이틀은 이 장면을 넣어 두고 `open()`을 부른다. 일시정지 메뉴(#286)도 같은 방법으로 연다.
 
 ## 닫혔을 때. 연 화면이 자기 버튼으로 포커스를 되돌린다.
@@ -15,8 +15,9 @@ const SCROLL_STEP: int = 24
 ## 본 튜토리얼 안내를 다음 1-1부터 다시 보이게 한다(#1095). 튜토리얼처럼 마우스나 Tab으로 고른다.
 @onready var replay_button: Button = %HelpReplay
 @onready var tabs: TabBar = %HelpTabs
-## 탭과 같은 순서의 섹션. 각 섹션의 첫 자식이 탭 제목이 되는 숨은 소제목이다.
+## 탭과 같은 순서의 본문.
 var sections: Array[Control] = []
+var skills: HelpSkills
 
 
 func _ready() -> void:
@@ -24,13 +25,29 @@ func _ready() -> void:
 	color = UiFrames.SCREEN_DIM
 	back_button.pressed.connect(close)
 	replay_button.pressed.connect(_replay_tutorial)
-	for section: Node in scroll.get_child(0).get_children():
-		sections.append(section as Control)
-		# 탭은 원문을 갖고 있다가 보일 때 번역한다. 언어를 바꾸면 따라 바뀐다.
-		tabs.add_tab((section.get_child(0) as Label).text)
-	UiText.keep_words(self)
 	tabs.tab_changed.connect(show_section)
-	show_section(0)
+	_build()
+
+
+## 글을 코드로 만들므로 언어를 바꾸면 다시 만든다.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_build()
+
+
+func _build() -> void:
+	for section: Control in sections:
+		section.free()
+	var pages: HelpPages = HelpPages.new()
+	skills = HelpSkills.new()
+	sections = [pages.controls(), pages.turn(), pages.dice(), pages.odds(), pages.cells(), skills]
+	var titles: PackedStringArray = [tr("조작"), tr("한 턴"), tr("주사위"), tr("유리·불리"), tr("칸"), tr("스킬")]
+	tabs.tab_count = titles.size()
+	for index: int in range(sections.size()):
+		scroll.get_child(0).add_child(sections[index])
+		tabs.set_tab_title(index, titles[index])
+	UiText.keep_words(self)
+	show_section(tabs.current_tab)
 
 
 func open() -> void:
@@ -73,7 +90,7 @@ func close() -> void:
 	closed.emit()
 
 
-## 처음 포커스는 `뒤로`다. 키보드·컨트롤러의 위아래 입력은 글을 스크롤하고, 좌우 입력은 탭을 옮긴다.
+## 처음 포커스는 `뒤로`다. 키보드·컨트롤러의 위아래 입력은 본문을 스크롤하거나 스킬을 고르고, 좌우 입력은 탭을 옮긴다.
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -83,6 +100,12 @@ func _input(event: InputEvent) -> void:
 		show_section(tabs.current_tab - 1)
 	elif event.is_action_pressed("ui_right", true):
 		show_section(tabs.current_tab + 1)
+	elif skills.visible and skills.is_toggle(event):
+		skills.toggle()
+	elif skills.visible and event.is_action_pressed("ui_down", true):
+		skills.select(skills.selected + 1)
+	elif skills.visible and event.is_action_pressed("ui_up", true):
+		skills.select(skills.selected - 1)
 	elif event.is_action_pressed("ui_down", true):
 		scroll.scroll_vertical += SCROLL_STEP
 	elif event.is_action_pressed("ui_up", true):

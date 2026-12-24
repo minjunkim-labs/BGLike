@@ -551,7 +551,7 @@ func _test_rock_wall_dismiss() -> void:
 		"벽이 사라지면 열리는 이동 칸: %s" % [preview.movement_cells])
 	for cell: Vector2i in [Vector2i(3, 4), Vector2i(5, 4), Vector2i(7, 4)]:
 		_check(cell in preview.attack_reach_cells, "사선이 열리는 유닛 칸 %s: %s" % [cell, preview.attack_reach_cells])
-	_check(f.actions.grid.prop_at(Vector2i(4, 4)) != null and "새로 갈 수 있는 칸" in preview.target_note,
+	_check(f.actions.grid.prop_at(Vector2i(4, 4)) != null and "더 빨리 갈 수 있는 칸" in preview.target_note,
 		"미리보기는 벽을 그대로 둠: " + preview.target_note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 4))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "rock_wall_dismiss", "같은 벽 재클릭은 AIM 명령")

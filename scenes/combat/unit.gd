@@ -301,6 +301,15 @@ func get_ability_sides(ability: Ability) -> int:
 	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["abilities"][ability])
 
 
+## 장비가 없는 새 아군. 새 게임을 시작했을 때의 수치와 같아, 캐릭터 선택과 도움말이 스킬 수치를 보일 때 쓴다. 부른 쪽이 free한다.
+static func new_ally(ally_kind: Kind) -> CombatUnit:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.kind = ally_kind
+	unit.is_ally = true
+	unit.hit_points = unit.get_max_hit_points()
+	return unit
+
+
 static func ability_name(ability: Ability) -> String:
 	return ABILITY_NAMES[ability]
 

@@ -90,7 +90,6 @@ func _run() -> void:
 	_test_whistle_unusable()
 	await _test_distraction_clock()
 	await _test_distraction_logs()
-	await _test_help_dc_basis()
 	_test_firework_uses_and_save()
 	_test_firework_effect_dc()
 	_test_firework_details_damage()
@@ -704,26 +703,6 @@ func _test_whistle_band() -> void:
 
 func _logged(f: Fixture, text: String) -> bool:
 	return f.logs.any(func(message: String) -> bool: return text in message)
-
-
-## 도움말(#600): 폭죽 화살·효시·일반 DC 문구는 고정 숫자 대신 계산 기준을 적고, 레벨 0·장비 없음의 값은 실제 DC와 같다.
-func _test_help_dc_basis() -> void:
-	var help: Control = (load("res://scenes/help.tscn") as PackedScene).instantiate() as Control
-	root.add_child(help)
-	await process_frame
-	var text: String = "\n".join(help.find_children("*", "Label", true, false).map(
-		func(label: Label) -> String: return label.text))
-	var f: Fixture = _fixture()
-	var archer: CombatUnit = f.units[0]
-	var firework: int = CombatActionRules.save_dc(archer, "firework_arrow")
-	var whistle: int = CombatActionRules.save_dc(archer, "whistle")
-	_check("속성과 피해에는 주사위 레벨과 지능 보너스를 더하지 않습니다" in text, "장난스러운 화살은 지능 눈만 사용")
-	_check("솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 보너스를 한 번씩" in text, "폭죽 화살 피해는 두 눈에 보정 한 번")
-	_check("DC는 지능 표준값 + 주사위 레벨 + 장비의 지능 보너스 + 명중 가산, 레벨업·장비 전 %d" % firework in text, "도움말 폭죽 화살: 기준과 시작 값 %d" % firework)
-	_check("DC는 솜씨 표준값 + 주사위 레벨 + 장비의 솜씨 보너스 + 명중 가산, 레벨업·장비 전 %d" % whistle in text, "도움말 효시: 기준과 시작 값 %d" % whistle)
-	_check("민첩 내성(DC 4)" not in text and "의지 내성굴림(DC 11)" not in text, "도움말에 고정 DC 표기가 남지 않음")
-	_check("시전 능력치 표준값 + 주사위 레벨 + 장비의 해당 능력치 보너스(최소 1)에 명중 가산과 스킬의 DC 보정을 더합니다" in text, "도움말 일반 DC에 레벨·장비 가감과 별도 가산 포함")
-	help.free()
 
 
 ## 효시(궁수 문서): 띠 안의 적만 의지 내성(주사위 레벨 0·장비 없는 궁수의 DC 11). 실패하면 산만함 2턴, 피해 없음, 행동과 전투마다 1회를 쓴다.

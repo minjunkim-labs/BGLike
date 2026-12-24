@@ -1070,7 +1070,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if not reaction and (actor != turns.current_unit or not actor.is_ally):
 		return tr("이 캐릭터의 턴에만 쓸 수 있음")
 	if busy and not reaction:
-		return tr("지금 동작이 끝나면 쓸 수 있음")
+		return tr("지금 동작이 끝날 때까지 쓸 수 없음")
 	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
 	if shortfall == CombatActionRules.Shortfall.CONCENTRATING:
 		return tr("집중 중에는 쓸 수 없음")

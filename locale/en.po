@@ -60,6 +60,9 @@
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
 # res://scenes/help.gd
+# res://scenes/help_pages.gd
+# res://scenes/help_picture.gd
+# res://scenes/help_skills.gd
 # res://scenes/help.tscn
 # res://scenes/main.tscn
 # res://scenes/party_select.gd
@@ -76,6 +79,7 @@
 # res://scenes/ui/pointer_input.gd
 # res://scenes/ui/ui_sounds.gd
 # res://scenes/ui/ui_text.gd
+# res://scenes/ui/ui_type.gd
 # res://scenes/combat/item_data.json
 #
 # Automatically generated, 2026.
@@ -287,11 +291,11 @@ msgstr ""
 msgid ""
 "주변 칸을 골라 정면을 정합니다. 대각선도 고를 수 있습니다.\n"
 "정면 반달 5칸의 적만 시계방향으로 한 명씩 공격합니다.\n"
-"아군은 맞지 않습니다."
+"적이 없어도 쓸 수 있습니다."
 msgstr ""
 "Pick a surrounding tile to set your front. Diagonals work too.\n"
 "Attack each enemy in the 5-tile half circle ahead, one by one, clockwise.\n"
-"Allies aren't hit."
+"It works even with no enemy there."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -327,10 +331,10 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"의지 굴림값을 모든 아군의 명중굴림에 더합니다.\n"
+"의지 굴림값을 지금 서 있는 모든 아군의 명중굴림에 더합니다.\n"
 "전사가 쓰러져도 유지됩니다."
 msgstr ""
-"Add a Will roll to every ally's attack rolls.\n"
+"Add a Will roll to the attack rolls of every ally standing now.\n"
 "It lasts even if the Warrior goes down."
 
 #: scenes/combat/action_rules.gd
@@ -347,11 +351,13 @@ msgstr ""
 msgid ""
 "주변의 적을 활로 후려칩니다.\n"
 "명중하면 내성굴림 없이 1칸 밀칩니다.\n"
-"밀 수 없으면 피해만 줍니다."
+"밀 수 없으면 피해만 줍니다.\n"
+"근접 공격이라 옆에 적이 있어도 불리하지 않습니다."
 msgstr ""
 "Strike a surrounding enemy with your bow.\n"
 "On a hit, push the target 1 tile with no save.\n"
-"If the target can't be pushed, it only takes damage."
+"If the target can't be pushed, it only takes damage.\n"
+"As a melee attack, it has no disadvantage near enemies."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -430,16 +436,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "아군이 있는 칸도 겨눌 수 있습니다.\n"
-"지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n"
-"물과 화염은 빗나가도 그 칸에 닿습니다.\n"
-"명중하면 그 눈만큼 피해를 줍니다.\n"
-"화염은 화상을 1중첩 걸고, 물은 화상을 모두 끕니다."
+"지능 d6이 1이면 삐끗, 2~3이면 물, 4~6이면 화염입니다. 명중하면 그 눈만큼 피해를 주고, 화염은 화상을 1중첩 걸고, 물은 화상을 지웁니다.\n"
+"빗나가도 화염은 칸의 기름에 불을 붙이고, 물은 기름과 불을 지웁니다."
 msgstr ""
 "You can aim at an ally's tile too.\n"
-"Roll an Intelligence d6: 1 fizzles, 2 or 3 is water, 4 or more is fire.\n"
-"Water and fire land even on a miss.\n"
-"On a hit, deal damage equal to that die.\n"
-"Fire adds 1 stack of Burn. Water puts out all Burn."
+"Roll an Intelligence d6: 1 fizzles, 2 or 3 is water, 4 or more is fire. A hit deals that die as damage. Fire also adds 1 stack of Burn, and water clears Burn.\n"
+"Even on a miss, fire lights oil on the tile and water clears oil and fire."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -482,11 +484,11 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "적이 나를 공격이나 스킬의 대상으로 지정할 수 없습니다.\n"
-"범위 효과와 장판은 맞습니다.\n"
+"기회 공격도 받지 않지만, 범위 효과와 장판은 맞습니다.\n"
 "피해를 주는 공격 동작을 쓰면 풀립니다."
 msgstr ""
 "Enemies can't target you with attacks or skills.\n"
-"Area and ground effects still hit you.\n"
+"You draw no opportunity attacks, but area and ground effects still hit you.\n"
 "Using an attack that deals damage ends it."
 
 #: scenes/combat/action_rules.gd
@@ -511,43 +513,45 @@ msgstr ""
 msgid ""
 "유닛, 오브젝트, 장판이 없는 빈 땅에 바위벽을 세웁니다.\n"
 "내 바위벽은 동시에 2개까지 둘 수 있습니다.\n"
-"세 번째를 세우면 가장 오래된 벽이 사라집니다."
+"세 번째를 세우면 가장 오래된 벽이 사라집니다.\n"
+"적은 길과 조준이 모두 막혔을 때만 벽을 공격합니다."
 msgstr ""
 "Raise a rock wall on open ground with no unit, object or ground effect.\n"
 "You can have up to 2 rock walls at once.\n"
-"A third one makes the oldest wall disappear."
+"A third one makes the oldest wall disappear.\n"
+"Enemies attack a wall only when it blocks both their path and their aim."
 
 #: scenes/combat/action_rules.gd
 msgid ""
 "내 바위벽 하나를 무너뜨립니다.\n"
-"벽을 고르면 새로 갈 수 있는 칸과 더는 가려지지 않는 유닛이 보입니다.\n"
+"벽을 고르면 새로 가거나 더 빨리 갈 수 있는 칸과 더는 가려지지 않는 유닛이 보입니다.\n"
 "집중 중에는 쓸 수 없습니다."
 msgstr ""
 "Bring down one of your rock walls.\n"
-"Picking a wall shows the tiles it would open and the units it would no longer block.\n"
+"Picking a wall shows the tiles you could newly or more quickly reach and the units it would no longer block.\n"
 "It can't be used during concentration."
 
 #: scenes/combat/action_rules.gd
 msgid ""
 "3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n"
-"그 칸의 유닛은 명중굴림이 불리합니다.\n"
-"그 칸에서 이동을 시작하면 이동력이 절반이 됩니다.\n"
-"떠나려면 힘 내성굴림을 하고, 실패하면 그 턴의 이동력을 모두 잃습니다."
+"그 칸에서는 명중굴림이 불리합니다.\n"
+"그 칸에서 이동을 시작하면 이동력이 절반(올림)이 되고, 힘 내성굴림에 실패하면 그 턴의 이동력을 모두 잃습니다.\n"
+"지나가기만 하면 굴리지 않습니다."
 msgstr ""
 "Lay a 3×3 antlion pit and hold it with concentration. Allies are caught too.\n"
 "Units on it attack with disadvantage.\n"
-"Starting to move from it halves movement.\n"
-"Leaving calls for a Strength save. A failure takes all movement for that turn."
+"Starting a move from it halves movement, rounded up, and calls for a Strength save. On a fail, lose all movement this turn.\n"
+"Walking through needs no save."
 
 #: scenes/combat/action_rules.gd
 msgid ""
 "고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n"
-"그 칸의 유닛은 아군도 선 밖의 인접한 칸으로 밀려납니다.\n"
+"그 칸의 유닛은 아군도 선 밖의 인접한 칸 아무 데나 피해 없이 밀려납니다.\n"
 "밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n"
 "집중이 끝나면 원래 바닥으로 돌아옵니다."
 msgstr ""
 "Split a straight line of 3 tiles, centered on the chosen tile, and hold the pit with concentration.\n"
-"Units there, allies too, are pushed to an adjacent tile off the line.\n"
+"Units there, allies too, are pushed to a random adjacent tile off the line and take no damage.\n"
 "A tile stays whole if its unit has nowhere to go, or if it holds a crate, boulder or rock wall.\n"
 "The ground returns when concentration ends."
 
@@ -608,10 +612,12 @@ msgstr "Mole Feet"
 #: scenes/combat/action_rules.gd
 msgid ""
 "전사와 인접한 아군이 있으면 전사와 그 아군의 AC가 1 오릅니다.\n"
-"효과는 중첩되지 않습니다."
+"효과는 중첩되지 않습니다.\n"
+"전사가 기절한 동안에는 꺼집니다."
 msgstr ""
 "While an ally is adjacent to the Warrior, the Warrior and that ally gain 1 AC.\n"
-"This doesn't stack."
+"This doesn't stack.\n"
+"It turns off while the Warrior is stunned."
 
 #: scenes/combat/action_rules.gd
 msgid "기회 공격이 명중하면 대상의 이동력이 바로 0이 됩니다."
@@ -675,6 +681,7 @@ msgstr "Off"
 #: scenes/combat/actions.gd
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/help_pages.gd
 msgid "명중"
 msgstr "Hit"
 
@@ -891,7 +898,7 @@ msgid "이 캐릭터의 턴에만 쓸 수 있음"
 msgstr "Only on this character's turn"
 
 #: scenes/combat/actions.gd
-msgid "지금 동작이 끝나면 쓸 수 있음"
+msgid "지금 동작이 끝날 때까지 쓸 수 없음"
 msgstr "Wait for the current action to finish"
 
 #: scenes/combat/actions.gd
@@ -1041,6 +1048,7 @@ msgid "삐끗"
 msgstr "Fizzle"
 
 #: scenes/combat/actions.gd
+#: scenes/help_pages.gd
 msgid "물"
 msgstr "Water"
 
@@ -1167,6 +1175,7 @@ msgstr "Success"
 #: scenes/combat/actions.gd
 #: scenes/combat/dice_roll_view.gd
 #: scenes/combat/resolution.gd
+#: scenes/help_pages.gd
 msgid "실패"
 msgstr "Failure"
 
@@ -1239,6 +1248,7 @@ msgstr "%s Quick Reflexes: dodged to the next tile"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
+#: scenes/help_pages.gd
 msgid "빗나감"
 msgstr "Miss"
 
@@ -1615,6 +1625,11 @@ msgid "정비 종료 확인 다시 켜기"
 msgstr "Ask Before Finishing"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
+msgid "[Esc] 메뉴"
+msgstr "[Esc] Menu"
+
+#: scenes/combat/preparation.gd
 msgid "정비 종료 확인"
 msgstr "Finish Gearing Up"
 
@@ -1673,7 +1688,7 @@ msgstr[1] ""
 "Equip gear, hand out potions, or discard bag items to make room."
 
 #: scenes/combat/preparation.gd
-#: scenes/help.tscn
+#: scenes/help_pages.gd
 msgid "정비"
 msgstr "Gear Up"
 
@@ -2015,10 +2030,10 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid ""
-"바위벽 해제 · 보조 행동 1 · 새로 갈 수 있는 칸 %d · 더는 가려지지 않는 유닛 %d\n"
+"바위벽 해제 · 보조 행동 1 · 새로 가거나 더 빨리 갈 수 있는 칸 %d · 더는 가려지지 않는 유닛 %d\n"
 "같은 벽을 다시 좌클릭하면 해제합니다."
 msgstr ""
-"Drop Wall · 1 bonus action · Tiles opened: %d · Units no longer blocked: %d\n"
+"Drop Wall · 1 bonus action · Tiles opened or closer: %d · Units no longer blocked: %d\n"
 "Left-click the same wall again to drop it."
 
 #: scenes/combat/selection.gd
@@ -2062,6 +2077,7 @@ msgid "기본 공격만 가능"
 msgstr "Basic attack only"
 
 #: scenes/combat/selection.gd
+#: scenes/help_pages.gd
 msgid "바위"
 msgstr "Boulder"
 
@@ -2374,6 +2390,7 @@ msgstr "1 per tile"
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
 #: scenes/combat/tutorial_content.gd
+#: scenes/help_pages.gd
 msgid "행동"
 msgstr "Action"
 
@@ -2384,19 +2401,20 @@ msgstr "Bonus"
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
 #: scenes/combat/tutorial_content.gd
+#: scenes/help_pages.gd
 msgid "보조 행동"
 msgstr "Bonus Action"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
 #: scenes/combat/tutorial_content.gd
-#: scenes/help.tscn
+#: scenes/help_pages.gd
 msgid "반응"
 msgstr "Reaction"
 
 #: scenes/combat/skill_card.gd
-msgid "마법 슬롯"
-msgstr "Spell slot"
+msgid "슬롯 1 (막당 %d/%d)"
+msgstr "1 slot (%d/%d per act)"
 
 #: scenes/combat/skill_card.gd
 msgid "전투마다 %s"
@@ -2410,10 +2428,6 @@ msgstr "%s per act"
 #: scenes/combat/turn_hud.gd
 msgid "지금 사용 불가: %s"
 msgstr "Can't use now: %s"
-
-#: scenes/combat/skill_card.gd
-msgid "막마다 차는 마법 슬롯을 1칸 씁니다."
-msgstr "Uses 1 spell slot. Slots refill each act."
 
 #: scenes/combat/skill_guide.gd
 msgid "가까운 적을 검으로 벱니다."
@@ -2572,8 +2586,8 @@ msgid "집중"
 msgstr "Concentration"
 
 #: scenes/combat/skill_guide.gd
-msgid "행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝납니다."
-msgstr "No actions, bonus actions or reactions. Moving or being stunned ends it."
+msgid "행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고, 피해로는 안 끝납니다."
+msgstr "No actions, bonus actions or reactions. Moving or being stunned ends it. Damage doesn't."
 
 #: scenes/combat/skill_guide.gd
 msgid "내성굴림과 명중굴림이 불리해집니다."
@@ -3279,11 +3293,6 @@ msgstr "Stats ▴"
 msgid "능력치 ▾"
 msgstr "Stats ▾"
 
-#: scenes/combat/preparation.gd
-#: scenes/combat/turn_hud.gd
-msgid "[Esc] 메뉴"
-msgstr "[Esc] Menu"
-
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 범위 켜짐"
 msgstr "[T] Range On"
@@ -3725,6 +3734,30 @@ msgid "독안개 거미"
 msgstr "Fog Spider"
 
 #: scenes/help.gd
+msgid "조작"
+msgstr "Controls"
+
+#: scenes/help.gd
+msgid "한 턴"
+msgstr "Turns"
+
+#: scenes/help.gd
+msgid "주사위"
+msgstr "Dice"
+
+#: scenes/help.gd
+msgid "유리·불리"
+msgstr "Advantage"
+
+#: scenes/help.gd
+msgid "칸"
+msgstr "Tiles"
+
+#: scenes/help.gd
+msgid "스킬"
+msgstr "Skills"
+
+#: scenes/help.gd
 msgid "다음 1-1부터 다시 보입니다"
 msgstr "Shows again from your next stage 1-1"
 
@@ -3733,211 +3766,355 @@ msgstr "Shows again from your next stage 1-1"
 msgid "튜토리얼 다시 보기"
 msgstr "Replay Tutorial"
 
+#: scenes/help_pages.gd
+msgid "이동·점프: 우클릭"
+msgstr "Move: Right-Click"
+
+#: scenes/help_pages.gd
+msgid "길 보기"
+msgstr "Show path"
+
+#: scenes/help_pages.gd
+msgid "한 번 더: 이동"
+msgstr "Again: move, jump"
+
+#: scenes/help_pages.gd
+msgid "공격·스킬: 좌클릭"
+msgstr "Act: Left-Click"
+
+#: scenes/help_pages.gd
+msgid "미리 보기"
+msgstr "Preview"
+
+#: scenes/help_pages.gd
+msgid "한 번 더: 실행"
+msgstr "Again: do it"
+
+#: scenes/help_pages.gd
+msgid "맵 보기"
+msgstr "Map View"
+
+#: scenes/help_pages.gd
+msgid "장착"
+msgstr "Equip"
+
+#: scenes/help_pages.gd
+msgid "보관, 해제"
+msgstr "To bag"
+
+#: scenes/help_pages.gd
+msgid "건네기"
+msgstr "Give"
+
+#: scenes/help_pages.gd
+msgid "끌기 취소"
+msgstr "Cancel"
+
+#: scenes/help_pages.gd
+msgid "전투"
+msgstr "Battle"
+
+#: scenes/help_pages.gd
+msgid "스킬 고르기"
+msgstr "Pick a skill"
+
+#: scenes/help_pages.gd
+msgid "다음 아군 (Shift: 이전)"
+msgstr "Next ally (Shift: previous)"
+
+#: scenes/help_pages.gd
+msgid "누르는 동안 적 턴 4배속"
+msgstr "Hold for 4× enemy turns"
+
+#: scenes/help_pages.gd
+msgid "적 공격 범위 켜고 끄기"
+msgstr "Toggle enemy attack range"
+
+#: scenes/help_pages.gd
+msgid "맵 옮기기"
+msgstr "Pan the map"
+
+#: scenes/help_pages.gd
+msgid "맵을 처음 크기와 자리로"
+msgstr "Reset the map view"
+
+#: scenes/help_pages.gd
+msgid "모든 화면"
+msgstr "Every Screen"
+
+#: scenes/help_pages.gd
+msgid "버튼 사이 옮기기"
+msgstr "Move between buttons"
+
+#: scenes/help_pages.gd
+msgid "누르기"
+msgstr "Press"
+
+#: scenes/help_pages.gd
+msgid "스킬 설명 펼치기 (우클릭)"
+msgstr "Skill details (right-click)"
+
+#: scenes/help_pages.gd
+msgid "긴 설명 넘기기"
+msgstr "Scroll long details"
+
+#: scenes/help_pages.gd
+msgid "버튼에 올려 두면 설명"
+msgstr "Hover for details"
+
+#: scenes/help_pages.gd
+msgid "메뉴 열기 (전투·정비)"
+msgstr "Open menu (battle, gear)"
+
+#: scenes/help_pages.gd
+msgid "창 닫기, 반응 넘기기"
+msgstr "Close, or pass a reaction"
+
+#: scenes/help_pages.gd
+msgid "턴마다 다시 차는 것"
+msgstr "Refills Every Turn"
+
+#: scenes/help_pages.gd
+msgid "이동력"
+msgstr "Movement"
+
+#: scenes/help_pages.gd
+msgid "한 칸에 1, 대각선도 1"
+msgstr "1 per tile, even diagonal"
+
+#: scenes/help_pages.gd
+msgid "공격과 큰 스킬"
+msgstr "Attacks, big skills"
+
+#: scenes/help_pages.gd
+msgid "점프, 물약, 작은 스킬"
+msgstr "Jump, potions, small skills"
+
+#: scenes/help_pages.gd
+msgid "남의 턴에 끼어들기"
+msgstr "On others' turns"
+
+#: scenes/help_pages.gd
+msgid "순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다."
+msgstr "Allies in a row swap freely. Clicking a portrait works too."
+
+#: scenes/help_pages.gd
+msgid "반응: 턴마다 하나만"
+msgstr "Reactions: One per Turn"
+
+#: scenes/help_pages.gd
+msgid "기회 공격 (근접)"
+msgstr "Opportunity Attack (Melee)"
+
+#: scenes/help_pages.gd
+msgid "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
+msgstr "Move from beside a melee enemy and it attacks you."
+
+#: scenes/help_pages.gd
+msgid "반격 (전사)"
+msgstr "Counter (Warrior)"
+
+#: scenes/help_pages.gd
+msgid "주변 적이 전사를 노리다 빗나가면 되받아칩니다."
+msgstr "Strike back when a nearby enemy misses the Warrior."
+
+#: scenes/help_pages.gd
+msgid "반사신경 (궁수)"
+msgstr "Quick Reflexes (Archer)"
+
+#: scenes/help_pages.gd
+msgid "맞기 직전에 이동력 1로 옆 칸에 피합니다."
+msgstr "Spend 1 movement to slip aside before a hit lands."
+
+#: scenes/help_pages.gd
+msgid "막는 수치"
+msgstr "to reach"
+
+#: scenes/help_pages.gd
+msgid "명중: 때리는 쪽이 굴립니다"
+msgstr "To Hit: The Attacker Rolls"
+
+#: scenes/help_pages.gd
+msgid "필요한 수치"
+msgstr "to reach"
+
+#: scenes/help_pages.gd
+msgid "내성: 버티는 쪽이 굴립니다"
+msgstr "To Save: The Target Rolls"
+
+#: scenes/help_pages.gd
+msgid "언제나 성공, 언제나 실패"
+msgstr "Always Succeed, Always Fail"
+
+#: scenes/help_pages.gd
+msgid "언제나 실패"
+msgstr "Always fails"
+
+#: scenes/help_pages.gd
+msgid "맨 위 1면은 언제나 성공"
+msgstr "Top face always succeeds"
+
+#: scenes/help_pages.gd
+msgid "맨 위 3면은 언제나 성공"
+msgstr "Top 3 faces always succeed"
+
+#: scenes/help_pages.gd
+msgid "AC와 DC: 굴리지 않고 표준값을 씁니다"
+msgstr "AC and DC Use a Fixed Value, Not a Roll"
+
+#: scenes/help_pages.gd
+msgid "AC = 민첩 표준값 + 레벨 + 장비"
+msgstr "AC = Agility standard value + level + gear"
+
+#: scenes/help_pages.gd
+msgid "스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비"
+msgstr "Skill DC = that ability's standard value + level + gear"
+
+#: scenes/help_pages.gd
+msgid "피해 굴림에는 유리와 불리가 없습니다."
+msgstr "Damage rolls have no advantage or disadvantage."
+
+#: scenes/help_pages.gd
+msgid "기절한 상대"
+msgstr "Stunned target"
+
+#: scenes/help_pages.gd
+msgid "높이 2 위에서 원거리"
+msgstr "Ranged, 2+ higher"
+
+#: scenes/help_pages.gd
+msgid "옆에 적 (기절 제외), 원거리"
+msgstr "Ranged, awake enemy nearby"
+
+#: scenes/help_pages.gd
+msgid "물 위에서 공격"
+msgstr "Attack from water"
+
+#: scenes/help_pages.gd
+msgid "개미지옥에서 공격"
+msgstr "Attack from antlion pit"
+
+#: scenes/help_pages.gd
+msgid "산만함: 공격과 내성"
+msgstr "Distracted: attacks, saves"
+
+#: scenes/help_pages.gd
+msgid "넘어짐: 민첩 내성"
+msgstr "Toppled: Agility saves"
+
+#: scenes/help_pages.gd
+msgid "유리 ▲ 높은 값"
+msgstr "Advantage ▲ High"
+
+#: scenes/help_pages.gd
+msgid "불리 ▼ 낮은 값"
+msgstr "Disadvantage ▼ Low"
+
+#: scenes/help_pages.gd
+msgid "두 번 굴려 하나를 고릅니다"
+msgstr "Roll Twice, Keep One"
+
+#: scenes/help_pages.gd
+msgid "많은 쪽을 따릅니다."
+msgstr "The larger side wins."
+
+#: scenes/help_pages.gd
+msgid "같으면 한 번만 굴립니다."
+msgstr "A tie means one normal roll."
+
+#: scenes/help_pages.gd
+msgid "주변 8칸"
+msgstr "Surrounding 8"
+
+#: scenes/help_pages.gd
+msgid "근접 공격이 닿는 칸"
+msgstr "Where melee attacks reach"
+
+#: scenes/help_pages.gd
+msgid "인접 4칸"
+msgstr "Adjacent 4"
+
+#: scenes/help_pages.gd
+msgid "팔랑크스가 통하는 칸"
+msgstr "Where Phalanx works"
+
+#: scenes/help_pages.gd
+msgid "모서리 지나기"
+msgstr "Open Corner"
+
+#: scenes/help_pages.gd
+msgid "한쪽만 막히면 대각선으로 지나갑니다."
+msgstr "One blocked side lets you through."
+
+#: scenes/help_pages.gd
+msgid "막힌 모서리"
+msgstr "Closed Corner"
+
+#: scenes/help_pages.gd
+msgid "양쪽이 막히면 못 지나갑니다."
+msgstr "Two blocked sides stop you."
+
+#: scenes/help_pages.gd
+msgid "공격이 불리합니다. 마법사 고유 스킬은 쐐기돌만 됩니다."
+msgstr "Disadvantage on attacks. Mage skills: Keystone only."
+
+#: scenes/help_pages.gd
+msgid "기름"
+msgstr "Oil"
+
+#: scenes/help_pages.gd
+msgid "드나들 때 솜씨 굴림이 %d보다 낮으면 넘어집니다."
+msgstr "Enter or leave with a Finesse roll under %d and you topple."
+
+#: scenes/help_pages.gd
+msgid "치면 구릅니다. 맞고 민첩 굴림이 %d보다 낮으면 기절합니다."
+msgstr "Rolls when hit. Its target is stunned on Agility under %d."
+
+#: scenes/help_pages.gd
+msgid "상자와 바위벽"
+msgstr "Crate and Rock Wall"
+
+#: scenes/help_pages.gd
+msgid "길을 막고, 기본 공격으로 부숩니다."
+msgstr "They block the way. Basic attacks break them."
+
+#: scenes/help_pages.gd
+msgid "옮기기"
+msgstr "Pan"
+
+#: scenes/help_pages.gd
+msgid "크게·작게"
+msgstr "Zoom"
+
+#: scenes/help_pages.gd
+msgid "마우스"
+msgstr "Mouse"
+
+#: scenes/help_pages.gd
+msgid "Mac 트랙패드"
+msgstr "Trackpad"
+
+#: scenes/help_pages.gd
+msgid "굴린 눈"
+msgstr "Roll"
+
+#: scenes/help_pages.gd
+msgid "더하는 값"
+msgstr "Bonus"
+
+#: scenes/help_pages.gd
+msgid "합"
+msgstr "Total"
+
+#: scenes/help_skills.gd
+msgid "모두 (수치는 전사 기준)"
+msgstr "Everyone (Warrior's numbers)"
+
 #: scenes/help.tscn
 #: scenes/main.tscn
 #: scenes/pause_menu.tscn
 msgid "도움말"
 msgstr "Help"
-
-#: scenes/help.tscn
-msgid "마우스"
-msgstr "Mouse"
-
-#: scenes/help.tscn
-msgid "빈 칸 우클릭: 이동 경로를 봅니다. 같은 칸을 다시 우클릭하면 이동합니다. 대각선으로도 걸으며, 한 칸에 이동력 1을 씁니다. 대각선 양옆 칸이 모두 벽·바위·상자로 막혔으면 그 사이로 지나가지 못합니다."
-msgstr "Right-click an empty tile: see the path. Right-click it again to move. You can walk diagonally, and each tile costs 1 movement. You can't slip between two walls, boulders or crates that both touch the diagonal."
-
-#: scenes/help.tscn
-msgid "점프: 스킬 바에서 점프를 고른 뒤 빈 칸을 우클릭해 착지 칸을 보고, 같은 칸을 다시 우클릭하면 뜁니다."
-msgstr "Jump: pick Jump on the skill bar, right-click an empty tile to see where you land, then right-click it again to jump."
-
-#: scenes/help.tscn
-msgid "적·나무 상자·바위 좌클릭: 고른 동작(처음에는 기본 공격)의 대상과 명중률 같은 미리보기를 봅니다. 같은 대상을 다시 좌클릭하면 실행합니다. 밀치기는 아군도 고를 수 있습니다. 굴러가는 바위에 부딪혀 살아남은 유닛은 민첩 내성(DC 10)에 실패하면 기절합니다."
-msgstr "Left-click an enemy, wooden crate or boulder: see the target, hit chance and other details of the chosen action, which starts as a basic attack. Left-click the same target again to use it. Shove can also target allies. A unit that survives being hit by a rolling boulder is stunned if it fails an Agility save (DC 10)."
-
-#: scenes/help.tscn
-msgid "스킬 바 버튼: 스킬·밀치기·회복 물약·기름병을 고릅니다. 가진 물약 종류의 버튼만 보이고 버튼의 숫자가 남은 개수입니다. 자기에게 쓰는 동작은 같은 버튼을 다시 누르면 씁니다."
-msgstr "Skill bar buttons: pick a skill, Shove, Healing Potion or Oil Flask. Only the potions you carry have buttons, and the number on the button is how many are left. For actions you use on yourself, press the same button again."
-
-#: scenes/help.tscn
-msgid "초상: HP·AC·6능력치 주사위·상태를 봅니다. 현재 턴 묶음에서 조작 가능한 아군 초상을 누르면 해당 유닛을 조작합니다."
-msgstr "Portraits: see HP, AC, the six ability dice and statuses. Click the portrait of an ally who can act now to control that unit."
-
-#: scenes/help.tscn
-msgid "턴 종료 버튼: 지금 유닛의 턴을 끝냅니다."
-msgstr "End Turn button: ends this unit's turn."
-
-#: scenes/help.tscn
-msgid "[Esc] 메뉴 버튼: 전투·정비 중에 일시정지 메뉴를 엽니다."
-msgstr "[Esc] Menu button: opens the pause menu in battle or while gearing up."
-
-#: scenes/help.tscn
-msgid "전투 시작 버튼: 전투 전에 지형과 적을 확인한 뒤 눌러 전투를 시작합니다. 처음에는 이 버튼에 포커스가 있어 Enter·컨트롤러 A로도 누릅니다."
-msgstr "Start Battle button: check the terrain and enemies, then press it to start. It has focus at first, so Enter or controller A also works."
-
-#: scenes/help.tscn
-msgid "설명 보기: 스킬 바 버튼·정비 칸과 버튼·초상에 마우스를 올리면 잠시 뒤 설명이 나옵니다. 스킬 바와 정비 화면에서는 키보드·컨트롤러로 포커스를 옮겨도 나옵니다. 스킬 설명은 F(우클릭, 컨트롤러는 Y·△)로 자세한 규칙을 펼치고 접습니다. 설명이 길어 창에 막대가 보이면 마우스를 올린 채 휠이나 두 손가락으로 올리고 내립니다. 스킬 바의 행동·보조 행동 버튼과 정비 화면의 장착·받기·넘기기·해제 버튼이 꺼져 있으면 쓸 수 없는 이유가 나옵니다."
-msgstr "Descriptions: hover over a skill bar button, a Gear Up slot or button, or a portrait, and a description appears after a moment. On the skill bar and the Gear Up screen, moving focus with a keyboard or controller shows it too. Press F (right-click, or Y/△ on a controller) to expand a skill description into its full rules or fold it again. When a description is long enough to show a scroll bar, keep the mouse over the button and scroll with the wheel or two fingers. If an action button or an Equip, Take, Give or Unequip button is off, the description says why."
-
-#: scenes/help.tscn
-msgid "휠: 위로 돌리면 포인터 자리를 중심으로 맵을 한 단계 확대하고(1·1.5·2·3·4배), 아래로 돌리면 한 단계 줄입니다. 왼쪽이나 가운데 버튼 드래그로 맵을 옮깁니다. Mac 트랙패드는 두 손가락으로 옮기고 집기로 확대합니다. 집기가 없는 Magic Mouse는 Cmd를 누른 채 위아래로 쓸어 확대하고 줄입니다."
-msgstr "Wheel: scroll up to zoom in one step at the pointer (1, 1.5, 2, 3, 4×) and down to zoom out. Drag the map with the left or middle button to move it. On a Mac trackpad, move with two fingers and pinch to zoom. On a Magic Mouse, hold Cmd and swipe up or down to zoom."
-
-#: scenes/help.tscn
-msgid "키보드·컨트롤러"
-msgstr "Keys & Controller"
-
-#: scenes/help.tscn
-msgid "숫자 키 1~9: 아군 턴에 스킬 바의 버튼을 왼쪽부터 고릅니다."
-msgstr "Number keys 1–9: pick skill bar buttons from the left on an ally's turn."
-
-#: scenes/help.tscn
-msgid "방향키·D-pad: 버튼 사이를 옮깁니다. 전투에서 포커스가 없으면 좌우 입력으로 스킬 바 첫 버튼에 들어갑니다. 도움말·출처 화면에서는 위아래로 글을 스크롤합니다."
-msgstr "Arrow keys, D-pad: move between buttons. In battle with nothing focused, left or right goes to the first skill bar button. On the Help and Credits screens, up and down scroll the text."
-
-#: scenes/help.tscn
-msgid "Enter·컨트롤러 A: 포커스된 버튼을 누릅니다."
-msgstr "Enter, controller A: press the focused button."
-
-#: scenes/help.tscn
-msgid "Tab: 같은 묶음의 다음 아군으로 바꿉니다. Shift+Tab은 이전 아군입니다. 바꿔도 자원은 회복하지 않습니다."
-msgstr "Tab: switch to the next ally in the same turn group. Shift+Tab goes to the previous ally. Switching doesn't restore anything already spent."
-
-#: scenes/help.tscn
-msgid "Space 누르고 있기: 적 턴을 4배로 빠르게 봅니다. 손을 떼면 보통 속도로 돌아옵니다."
-msgstr "Hold Space: watch enemy turns at 4× speed. Let go to return to normal speed."
-
-#: scenes/help.tscn
-msgid "Esc·컨트롤러 Start: 전투·정비 중에 일시정지 메뉴를 열고 닫습니다. 메뉴가 열려 있는 동안 전투가 멈춥니다. 반응 확인 창에서 Esc는 반응을 넘깁니다. 다른 확인 창과 설정·도움말·출처 화면은 Esc로 닫습니다."
-msgstr "Esc, controller Start: open and close the pause menu in battle or while gearing up. The battle stops while the menu is open. In a reaction prompt, Esc skips the reaction. Esc also closes other prompts and the Settings, Help and Credits screens."
-
-#: scenes/help.tscn
-msgid "WASD: 맵을 옮깁니다. C: 맵을 처음 크기와 가운데로 되돌립니다. 맵이 화면 밖으로 나가지 않고, 적 턴에도 움직일 수 있습니다."
-msgstr "WASD: move the map. C: reset the map's zoom and position. The map stays on screen, and you can move it during enemy turns too."
-
-#: scenes/help.tscn
-msgid "T: 적 공격 범위(이동력+기본 공격 사거리)를 켜고 끕니다. 기본은 꺼짐입니다. 적이나 턴 순서 초상에 마우스를 잠시 올려 두면 그 적의 범위만 보입니다. 점프·스킬과 엄폐·시야는 계산하지 않습니다."
-msgstr "T: show or hide enemy attack range (movement + basic attack range). It starts hidden. Keep the mouse over an enemy or its turn order portrait for a moment to see only that enemy's range. Jumps, skills, cover and line of sight aren't counted."
-
-#: scenes/help.tscn
-msgid "Page Up·Page Down(Mac은 fn+위아래 방향키), 컨트롤러 오른쪽 스틱: 창보다 긴 설명을 올리고 내립니다."
-msgstr "Page Up, Page Down (fn + up or down arrow on a Mac), right stick: scroll a long description."
-
-#: scenes/help.tscn
-msgid "정비: 보상·가방 아이템을 캐릭터 카드나 같은 종류 칸으로 끌어 장착하거나 물약을 건넵니다. 보상은 가방 빈 칸으로 끌어 보관하고, 장착한 방어구는 가방 빈 칸으로 끌어 해제합니다. 끄는 중에 Esc를 누르면 취소합니다."
-msgstr "Gear Up: drag reward and bag items onto a character card or a matching slot to equip them or hand over potions. Drag rewards to an empty bag slot to store them, and drag equipped armor there to unequip it. Press Esc while dragging to cancel."
-
-#: scenes/help.tscn
-msgid "정비 버튼: 칸을 고른 뒤 아래 상세 패널의 버튼으로 장착·물약 받기·해제·버리기를 합니다. 캐릭터의 물약 칸은 다른 캐릭터에게 끌거나, 칸을 고른 뒤 상세 패널의 넘기기 버튼으로 물약 1개씩 건넵니다."
-msgstr "Gear Up buttons: pick a slot, then equip, take potions, unequip or discard with the buttons in the panel below. To hand over a potion, drag it to another character, or pick its slot and press Give in the panel. Potions go one at a time."
-
-#: scenes/help.tscn
-msgid "유리 / 불리"
-msgstr "Advantage"
-
-#: scenes/help.tscn
-msgid "유리는 공격 능력치 주사위를 두 번 굴려 높은 값을, 불리는 낮은 값을 씁니다. 유리 요인과 불리 요인의 수를 비교해 많은 쪽을 따르고, 같으면 한 번만 굴립니다. 요인이 여러 개여도 두 번만 굴립니다."
-msgstr "With advantage, roll the attack ability die twice and keep the higher result. With disadvantage, keep the lower. If both apply, the side with more causes wins, and a tie means a single roll. You never roll more than twice, however many causes there are."
-
-#: scenes/help.tscn
-msgid "기절한 대상을 공격하면 유리입니다. 원거리 공격자의 주변 칸(대각선을 포함한 옆 8칸)에 기절하지 않은 적이 있으면 불리입니다. 궁수의 활 후려치기는 근접 동작이라 이 불리를 받지 않습니다. 물 칸에 선 유닛의 명중굴림은 근접·원거리·기회 공격 모두 불리입니다. 물 위의 대상을 겨누는 쪽은 불리가 아닙니다. 산만함(궁수의 효시)이 걸린 유닛은 자신의 모든 명중굴림과 내성굴림이 불리이고, 넘어진 유닛은 민첩 내성굴림이 불리입니다. 전투 로그와 명중률 미리보기에는 `불리: 산만함`처럼 유리·불리의 이유를 적습니다."
-msgstr "Attacks against a stunned target have advantage. A ranged attacker has disadvantage while an enemy who isn't stunned is on a surrounding tile (the 8 tiles around it, diagonals included). The Archer's Bow Bash is a melee action, so this doesn't affect it. A unit standing in water has disadvantage on every attack roll: melee, ranged and opportunity attacks. Attacking a target in water has no disadvantage. A Distracted unit (from the Archer's Whistling Arrow) has disadvantage on all of its attack rolls and saves, and a toppled unit has disadvantage on Agility saves. The battle log and hit chance preview give the cause, such as `Disadvantage: Distracted`."
-
-#: scenes/help.tscn
-msgid "공격 굴림은 공격 능력치 굴림값 + 명중 가산입니다. 전투의 함성을 쓸 때 살아 있던 같은 편은 효과가 유지되는 동안 전사의 의지 굴림값도 더합니다. 공격 굴림이 대상의 AC 이상이면 명중합니다. 대상은 굴리지 않습니다. 절대성공면은 AC와 무관하게 명중하고 절대실패면은 가산이 있어도 빗나갑니다. 명중률에는 유리/불리, 절대면, 주사위 레벨, 장비 효과가 반영됩니다."
-msgstr "An attack roll is the attack ability roll + hit bonus. Allies who weren't downed when Battle Cry was used also add the Warrior's Will roll while it lasts. If the attack roll equals or beats the target's AC, it hits. The target doesn't roll. An absolute success face hits whatever the AC, and an absolute failure face misses whatever the bonus. Hit chance already counts advantage and disadvantage, absolute faces, die level and gear."
-
-#: scenes/help.tscn
-msgid "능력치 주사위와 AC"
-msgstr "Dice & AC"
-
-#: scenes/help.tscn
-msgid ""
-"힘·민첩·솜씨·지능·의지·건강은 각각 능력치 주사위입니다. d4는 1부터 4까지, d20은 1부터 20까지 나오는 주사위입니다. 공격 능력치는 무기·스킬이 정합니다(전사 힘, 아군 궁수 솜씨). 굴림값은 주사위 눈 + 주사위 레벨 + 장비의 해당 능력치 보너스입니다(최소 1).\n"
-"주사위의 표준값은 d4 3, d6 4, d8 5, d10 6, d12 7, d20 11입니다. 기본 AC는 민첩 표준값 + 주사위 레벨 + 장비의 민첩 보너스(최소 1)에 방어 가산을 더한 값입니다(최소 1). 모든 주사위의 첫 면은 절대실패면이고, d12의 가장 높은 면 하나와 d20의 가장 높은 면 셋은 절대성공면입니다."
-msgstr ""
-"Strength, Agility, Finesse, Intelligence, Will and Health are each an ability die. A d4 rolls 1 to 4 and a d20 rolls 1 to 20. The weapon or skill sets the attack ability (Strength for the Warrior, Finesse for the Archer). A roll is the die face + die level + the gear bonus for that ability (at least 1).\n"
-"Standard die values are d4 3, d6 4, d8 5, d10 6, d12 7 and d20 11. Base AC is the standard Agility value + die level + gear Agility bonus (at least 1), plus any defense bonus (at least 1). The first face of every die is an absolute failure. The highest face of a d12 and the three highest faces of a d20 are absolute successes."
-
-#: scenes/help.tscn
-msgid ""
-"명중하면 피해 능력치 주사위를 새로 굴립니다. 일반 피해는 피해 능력치 굴림값 + 피해 보정입니다(최소 1). 피해에는 유리/불리가 없습니다.\n"
-"스킬의 DC를 구할 때는 시전 능력치 표준값 + 주사위 레벨 + 장비의 해당 능력치 보너스(최소 1)에 명중 가산과 스킬의 DC 보정을 더합니다. 최종 DC도 최소 1입니다. 내성 굴림(내성 능력치 굴림값 + 방어 가산)이 DC 이상이면 성공합니다. 내성도 절대성공면이면 반드시 성공하고 절대실패면이면 반드시 실패합니다.\n"
-"회전회오리는 시전자가 굴리지 않습니다. 대상마다 민첩 내성굴림을 하고 성공하면 피해가 절반(최소 1)으로 줄어듭니다. 밀치기·만능팔도 대상의 힘 내성굴림이며, 성공하면 밀리거나 끌려가지 않습니다. 밀치기는 기절한 대상과 아군을 판정 없이 밀어냅니다. 보스는 기절에 면역입니다. 독 제거는 건강 내성 굴림이 독의 DC 이상이면 성공합니다."
-msgstr ""
-"On a hit, roll the damage ability die anew. Normal damage is the damage ability roll + damage bonus (at least 1). Damage has no advantage or disadvantage.\n"
-"A skill's DC is the standard value of the casting ability + die level + the gear bonus for that ability (at least 1), plus the hit bonus and the skill's own DC bonus. The final DC is also at least 1. A save (save ability roll + defense bonus) succeeds if it equals or beats the DC. An absolute success face always saves, and an absolute failure face always fails.\n"
-"For Whirlwind Spin, the attacker doesn't roll. Each target makes an Agility save, and a success halves the damage (at least 1). Shove and Utility Arm also use the target's Strength save, and a success means the target isn't pushed or pulled. Shove moves allies and stunned targets without a save. Bosses are immune to stun. Poison is removed when a Health save equals or beats its DC."
-
-#: scenes/help.tscn
-msgid "반응은 조건이 맞으면 누구의 턴이든 쓰는 실행 기회입니다. 하나뿐이고 자기 턴 묶음이 확정될 때 회복합니다. 기회 공격, 전사의 반격, 궁수의 반사신경이 함께 씁니다."
-msgstr "A reaction is a chance to act on anyone's turn when its condition is met. Each unit has one, and it comes back when its turn group ends. Opportunity attacks, the Warrior's Counter and the Archer's Quick Reflexes all share it."
-
-#: scenes/help.tscn
-msgid "기회 공격(근접 기본 공격을 가진 모든 유닛): 상대가 주변 칸에서 스스로 이동을 시작할 때 기본 공격을 합니다. 옮겨 간 칸이 여전히 주변이어도 합니다. 점프도 포함하고, 밀치기, 풋내기 궁수의 물러서며 쏘기, 궁수의 무빙샷 도약은 기회 공격을 받지 않습니다. 전사의 괴력의 사내: 기회 공격이 명중하고 대상이 살아 있으면 그 칸에서 이동을 멈춥니다. 점프였다면 비용을 모두 씁니다."
-msgstr "Opportunity attack (any unit with a melee basic attack): makes a basic attack when an enemy on a surrounding tile starts to move on its own, even if it stays on a surrounding tile. Jumping counts. Shove, the Rookie Archer's Fighting Retreat and the Archer's Moving Shot leap don't draw one. The Warrior's Brute Strength: if the opportunity attack hits and doesn't down the target, the target stops on that tile. A stopped jump still costs its full price."
-
-#: scenes/help.tscn
-msgid "반격(전사): 전사를 노린 주변 적의 명중굴림이 빗나가면 반격할지 묻습니다. 쓰면 명중굴림 없이 반드시 명중하고, 피해는 민첩 굴림값(민첩 d8 눈 + 주사위 레벨 + 장비의 민첩 보너스, 최소 1)에 피해 보정을 더한 값입니다(최소 1)."
-msgstr "Counter (Warrior): when a surrounding enemy misses the Warrior, the game asks whether to counter. A counter always hits with no attack roll. Its damage is the Agility roll (d8 face + die level + gear Agility bonus, at least 1) plus the damage bonus (at least 1)."
-
-#: scenes/help.tscn
-msgid "아군의 반응은 확인 창에서 쓸지 고릅니다. 적의 반응은 자동입니다."
-msgstr "You choose whether allies use their reactions. Enemies react automatically."
-
-#: scenes/help.tscn
-msgid "전사 스킬"
-msgstr "Warrior"
-
-#: scenes/help.tscn
-msgid "휩쓸기는 주변 칸(대각선 포함)을 눌러 정면을 정하고, 같은 칸을 다시 누르면 정면 반달 5칸의 적만 시계방향으로 각각 공격합니다. 반달에 적이 없어도 쓸 수 있고 행동을 소비합니다. 피해는 굴림값의 절반(올림)에 기타 가산치를 더합니다. 십자 베기는 행동과 보조 행동, 강철 돌진은 보조 행동과 이동력 1을 모두 써야 쓸 수 있습니다. 두 스킬과 전투의 함성은 전투마다 1회이고 새 전투에서 회복합니다. 강철 돌진은 명중하면 대상을 1칸 밀고 빈 칸으로 1칸 전진합니다. 대상이 쓰러지면 밀지 않고 그 칸으로 전진합니다. 대상이 살아 있는데 밀려날 칸이 막혔으면 피해만 줍니다."
-msgstr "Sweep: click a surrounding tile (diagonals included) to set your front, then click it again to attack each enemy in the 5-tile half circle ahead, clockwise. You can use it with no enemies there, and it still costs the action. Damage is half the roll (rounded up) plus the damage bonus. Cross Slash needs both your action and bonus action, and Steel Charge needs a bonus action and 1 movement. Both of them and Battle Cry can be used once per battle and come back in the next one. When Steel Charge hits, it pushes the target 1 tile and moves you 1 tile into the empty tile. If the target goes down, you move onto its tile without pushing. If the target survives but has nowhere to go, it only takes damage."
-
-#: scenes/help.tscn
-msgid "성스러운 장막의 방어막은 HP보다 먼저 모든 피해를 받습니다. 전투의 함성은 시전 때 살아 있던 같은 편의 명중굴림에 의지 굴림값을 더합니다. 두 효과의 남은 턴은 전사의 턴 시작마다 줄고, 전투의 함성은 전사가 쓰러져도 남습니다. 팔랑크스: 전사와 인접한(상하좌우) 아군은 AC +1이고, 인접 아군이 있으면 전사도 AC +1입니다. 대각선에 선 아군에게는 적용하지 않습니다. 전사가 기절한 동안 꺼지고, 기절이 풀리면 다시 켜집니다."
-msgstr "Holy Veil's shield takes all damage before HP does. Battle Cry adds a Will roll to the attack rolls of every ally who wasn't downed when it was used. Both count down at the start of the Warrior's turn, and Battle Cry lasts even if the Warrior goes down. Phalanx: an ally adjacent to the Warrior (up, down, left or right) gets AC +1, and the Warrior gets AC +1 while an ally is adjacent. Allies on a diagonal don't count. It turns off while the Warrior is stunned and comes back afterward."
-
-#: scenes/help.tscn
-msgid "궁수 스킬"
-msgstr "Archer"
-
-#: scenes/help.tscn
-msgid "무빙샷(유유자적 장착): 이번 턴의 첫 행동 원거리 공격(기본 공격, 장난스러운 화살, 폭죽 화살, 애기살 퍼붓기) 뒤 주변의 빈 칸으로 1칸 도약할 수 있습니다. 공격이 끝나면 도약할 칸이 보이고, 빈 칸을 우클릭해 착지 칸을 본 뒤 같은 칸을 다시 우클릭하면 뜁니다. 이동력을 쓰지 않고 기회 공격을 받지 않습니다. 다른 버튼을 골랐다면 왼쪽 패시브 칸의 무빙샷을 눌러 돌아옵니다. 다른 동작을 하거나 턴을 끝내면 사라집니다."
-msgstr "Moving Shot (with Wanderer's Ease equipped): after your first ranged attack with an action this turn (basic attack, Trick Arrow, Firework Arrow or Baby Arrow Barrage), you can leap 1 tile to a surrounding empty tile. The tiles you can reach light up after the attack. Right-click an empty tile to see where you land, then right-click it again to leap. It uses no movement and draws no opportunity attacks. If you picked another button, press Moving Shot in the passive slot on the left to come back. Taking any other action or ending the turn loses it."
-
-#: scenes/help.tscn
-msgid "애기살 급조는 보조 행동으로 애기살 2발을 더합니다(누적). 기본 공격마다 1발을 쓰고, 그 공격의 피해 굴림을 두 번 해서 높은 값을 씁니다. 남은 애기살은 전투가 끝나면 사라집니다. 활 후려치기는 보조 행동으로 주변의 적을 힘 주사위로 공격하고, 명중하면 내성 없이 1칸 밀칩니다. 밀려날 칸이 막혔으면 피해만 줍니다. 기름병 던지기는 보조 행동으로 목표 칸 십자 5칸에 기름 장판을 깔며, 전투마다 1회입니다. 사거리는 힘 주사위 면 수의 절반입니다. 기름병 아이템은 전사와 궁수 모두 물약 칸 1개를 써서 같은 효과를 내며(보조 행동), 사거리는 쓰는 사람의 힘 주사위 면 수의 절반입니다(전사 10). 기름 칸에 들어가거나 벗어날 때 솜씨 내성(DC 4)을 하며, 실패하면 넘어집니다. 넘어진 동안에는 행동·보조 행동·반응을 쓸 수 없고 민첩 내성에 불리가 붙습니다. 자기 턴이 시작되면 풀리고, 이동을 시도하면 최대 이동력의 절반을 내고 일어납니다. 반사신경은 반응과 이동력 1을 써서, 적의 명중굴림 공격이 명중으로 확정된 직후 확인 창에서 피하고 상하좌우 1칸으로 이동합니다. 피하면 그 공격의 피해와 효과가 없고, 넘기면 반응을 쓰지 않습니다. 내성굴림 범위 효과에는 쓸 수 없고, 넘어진 동안에는 쓸 수 없습니다. 은신은 보조 행동으로, 전투마다 1회이며 다음 내 턴 시작까지 적이 공격과 스킬의 대상으로 지정할 수 없습니다. 범위 효과와 장판은 여전히 맞습니다. 피해를 주는 공격 동작을 쓰면 풀리고, 이동·기름병 던지기·애기살 급조는 풀지 않습니다. 은신한 유닛은 기회 공격도 받지 않습니다."
-msgstr "Whittle Arrows is a bonus action that adds 2 baby arrows to the ones you have. Each basic attack uses 1, rolls that attack's damage twice and keeps the higher result. Leftover baby arrows are gone when the battle ends. Bow Bash is a bonus action that attacks a surrounding enemy with your Strength die and, on a hit, pushes them 1 tile with no save. If there's nowhere to push them, they only take damage. Oil Toss is a bonus action that covers 5 tiles in a cross around the target tile with oil, once per battle. Its range is half the number of faces on your Strength die. The Warrior and the Archer can both use an Oil Flask from a potion slot for the same effect (bonus action). Its range is half the faces on the user's Strength die, which is 10 for the Warrior. Entering or leaving an oil tile calls for a Finesse save (DC 4), and failing topples the unit. A toppled unit can't use actions, bonus actions or reactions, and has disadvantage on Agility saves. Toppled ends at the start of the unit's turn, or the unit can spend half its maximum movement to stand up by trying to move. Quick Reflexes uses a reaction and 1 movement: right after an enemy's attack roll is confirmed as a hit, a prompt lets you dodge and move 1 tile up, down, left or right. If you dodge, the attack deals no damage and has no effect. If you skip, the reaction isn't used. It doesn't work on area effects that call for a save, or while toppled. Stealth is a bonus action, once per battle. Until the start of your next turn, enemies can't target you with attacks or skills. Area and ground effects still hit you. Using an attack that deals damage ends it, but moving, Oil Toss and Whittle Arrows don't. A unit in Stealth doesn't draw opportunity attacks either."
-
-#: scenes/help.tscn
-msgid ""
-"장난스러운 화살은 행동으로 사거리 1~4칸의 칸을 겨눕니다. 칸 위의 유닛(아군도 가능)을 겨누면 솜씨 명중굴림을 하고, 지능 d6 눈이 1이면 삐끗, 2~3이면 물, 4~6이면 화염입니다. 명중하면 지능 주사위 눈만큼 피해를 줍니다. 속성과 피해에는 주사위 레벨과 지능 보너스를 더하지 않습니다. 화염은 닿은 칸의 기름을 점화하고, 물은 닿은 칸의 기름과 불 장판을 지웁니다. 속성은 빗나가도 그 칸에 닿습니다.\n"
-"폭죽 화살은 행동으로 사거리 0~4칸의 칸을 겨누며 막마다 1회입니다. 겨눈 칸을 가운데로 3×3칸 안의 모든 유닛이 아군과 궁수 자신까지 민첩 내성(DC는 지능 표준값 + 주사위 레벨 + 장비의 지능 보너스 + 명중 가산, 레벨업·장비 전 4)을 합니다. 피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 보너스를 한 번씩 더한 값입니다(최소 1). 내성에 성공하면 절반으로 줄여 내립니다(최소 1). 닿은 기름은 점화됩니다.\n"
-"효시는 행동으로 아무 칸이나 눌러 방향을 정하고 같은 칸을 다시 누르면 씁니다. 누른 칸은 목표가 아니라 방향만 정합니다. 그 방향으로 맵 끝까지 이어지는 세 줄 폭의 띠 안의 적이 각자 의지 내성굴림(DC는 솜씨 표준값 + 주사위 레벨 + 장비의 솜씨 보너스 + 명중 가산, 레벨업·장비 전 11)을 하고, 실패하면 산만함 2턴이 걸립니다. 산만함인 유닛은 내성굴림과 명중굴림이 불리입니다. 피해는 없고 전투마다 1회입니다."
-msgstr ""
-"Trick Arrow is an action that aims at a tile 1–4 tiles away. If a unit is on it (allies count), you make a Finesse attack roll, and the Intelligence d6 decides what happens: 1 fizzles, 2–3 is water, 4–6 is fire. On a hit, it deals damage equal to the Intelligence die. Die level and Intelligence bonuses don't change the element or the damage. Fire ignites oil on the tile it reaches, and water clears oil and fire from it. The element reaches the tile even on a miss.\n"
-"Firework Arrow is an action that aims at a tile 0–4 tiles away, once per act. Every unit in the 3×3 area around it, allies and the Archer included, makes an Agility save. The DC is the standard Intelligence value + die level + gear Intelligence bonus + hit bonus, which is 4 before level-ups and gear. Damage is the total of two Finesse d20s, plus die level and the gear Finesse bonus once each (at least 1). A success halves it, rounded down (at least 1). Oil it touches catches fire.\n"
-"Whistling Arrow is an action: click any tile to set the direction, then click it again to use it. The tile isn't a target. It only sets the direction. Each enemy in a band three rows wide, reaching that way to the edge of the map, makes a Will save. The DC is the standard Finesse value + die level + gear Finesse bonus + hit bonus, which is 11 before level-ups and gear. On a failure, they're Distracted for 2 turns. A Distracted unit has disadvantage on saves and attack rolls. The arrow deals no damage and can be used once per battle."
-
-#: scenes/help.tscn
-msgid "마법사 스킬"
-msgstr "Mage"
-
-#: scenes/help.tscn
-msgid "쐐기돌은 마법사의 기본 공격(행동)입니다. 사거리 1~3칸에서 적이나 오브젝트(상자·바위벽 등)가 있는 칸을 겨누는 곡사라 엄폐를 무시하고, 빈 칸과 아군은 겨눌 수 없습니다. 지능 명중굴림이 AC 이상이면 명중하고, 피해는 지능 굴림값의 절반(올림)에 기타 가산치를 더합니다. 원거리 공격이라 주변에 기절하지 않은 적이 있으면 불리이고, 기회 공격은 하지 않습니다. 바위벽은 행동으로 사거리 1~3칸의 빈 땅(유닛·오브젝트·장판이 없고 물이 아닌 칸)에 내구도 10의 바위벽을 세웁니다. 바위벽은 길과 날아가는 공격을 막고 기본 공격으로 부술 수 있습니다. 내 바위벽은 동시에 2개까지이고, 세 번째를 세우면 가장 오래된 벽이 사라집니다. 적은 바위벽 때문에 대상에게 걸어갈 수도 쏠 수도 없을 때만 가장 가까운 벽을 공격합니다. 바위벽 해제는 보조 행동으로 거리 제한 없이 내 바위벽 하나를 무너뜨립니다. 벽을 좌클릭하면 무너뜨렸을 때 새로 갈 수 있는 칸과 더는 가려지지 않는 유닛을 보이고, 같은 벽을 다시 좌클릭하면 무너뜨립니다."
-msgstr "Keystone is the Mage's basic attack (action). It's an arcing shot at a tile 1–3 tiles away with an enemy or object (crate, rock wall and so on) on it, so it ignores cover. You can't aim at empty tiles or allies. It hits if the Intelligence attack roll equals or beats AC, and its damage is half the Intelligence roll (rounded up) plus the damage bonus. It's a ranged attack, so a surrounding enemy who isn't stunned gives you disadvantage, and it's never used for opportunity attacks. Rock Wall is an action that raises a rock wall with 10 durability on open ground 1–3 tiles away (no unit, object or ground effect, and not water). A rock wall blocks paths and flying attacks, and basic attacks can break it. You can have up to 2 at once, and a third makes the oldest one crumble. Enemies attack the nearest wall only when rock walls leave them no way to walk to or shoot their targets. Drop Wall is a bonus action that brings down one of your rock walls at any distance. Left-click a wall to see the tiles it would open and the units it would no longer block, then left-click it again to bring it down."
-
-#: scenes/help.tscn
-msgid "마법 슬롯은 마법사만 쓰는 자원으로 막마다 3칸이고(지하수의 인도자를 끼면 4칸) 막이 시작될 때 가득 찹니다. 개미지옥·갈라진 대지·바위 썰매가 각각 1칸을 쓰고, 남은 칸은 스킬 바에 보입니다. 개미지옥과 갈라진 대지를 쓸 때만 집중합니다. 집중하는 동안 마법사는 행동·보조 행동·반응을 쓸 수 없어 바위벽 해제도 못 씁니다. 집중은 이동을 시도할 때, 시전한 뒤 마법사의 턴이 세 번 시작될 때, 기절하거나 전투 불능이 될 때 끝나고, 그 즉시 효과가 사라집니다. 피해를 받아도 집중은 풀리지 않습니다. 집중은 하나라 개미지옥과 갈라진 대지를 함께 유지할 수 없습니다. 개미지옥은 행동으로 사거리 2~3칸의 가운데 칸을 골라 3×3 장판을 깝니다. 3×3에 마법사 칸이 들어가는 가운데 칸은 고를 수 없고, 상자·바위·바위벽 칸에는 깔리지 않습니다. 개미지옥 칸의 유닛은 아군도 명중굴림이 불리이고, 그 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다. 들어올 때는 판정이 없고, 떠나려면 힘 내성(DC 10)을 하며 실패하면 이동이 취소되고 그 턴의 이동력을 모두 잃습니다. 갈라진 대지는 행동으로 사거리 2~3칸의 가운데 칸을 좌클릭한 뒤 옆 칸을 눌러 가로·세로 방향을 정하고, 같은 옆 칸을 다시 좌클릭하면 일직선 3칸의 땅을 걷거나 설 수 없는 틈으로 가릅니다. 그 칸의 유닛(아군 포함)은 선 밖의 인접한 빈 칸으로 무작위로 밀려나며 피해는 없습니다. 밀려날 칸이 없는 유닛의 칸과 상자·바위·바위벽 칸은 그대로입니다. 집중이 끝나면 원래 땅으로 돌아옵니다."
-msgstr "Spell slots are used only by the Mage. There are 3 per act (4 with Groundwater Guide equipped), and they're full at the start of each act. Antlion Pit, Split Earth and Rock Sled each use 1, and the skill bar shows how many are left. Only Antlion Pit and Split Earth need concentration. While concentrating, the Mage can't use actions, bonus actions or reactions, so Drop Wall is out too. Concentration ends when the Mage tries to move, at the start of the Mage's third turn after casting, or when the Mage is stunned or goes down, and the effect disappears at once. Taking damage doesn't end it. You can only concentrate on one thing, so Antlion Pit and Split Earth can't be held together. Antlion Pit is an action: pick a center tile 2–3 tiles away to lay a 3×3 antlion pit. You can't pick a center that would put the Mage's tile inside, and crates, boulders and rock walls keep their tiles clear. Units on it, allies included, have disadvantage on attack rolls, and starting to move from it halves movement (rounded up). There's no save to enter. Leaving calls for a Strength save (DC 10). On a failure, the move is canceled and the unit loses all of its movement for that turn. Split Earth is an action: left-click a center tile 2–3 tiles away, click a tile beside it to choose a row or column, then left-click that same tile again to split 3 tiles in a line into a gap no one can walk or stand on. Units on those tiles, allies included, are pushed at random to an adjacent empty tile off the line and take no damage. Tiles stay as they are if the unit has nowhere to go, or if they hold a crate, boulder or rock wall. The ground returns when concentration ends."
-
-#: scenes/help.tscn
-msgid "바위 썰매는 행동과 마법 슬롯 1칸을 씁니다. 집중을 시작하지 않으며, 이미 집중 중이거나 물 칸에 있으면 쓸 수 없습니다. 거리 제한 없이 아군 한 명(마법사 포함)을 좌클릭합니다. 대상이 걸어서 4칸 안에 갈 수 있는 빈 칸을 좌클릭한 뒤 같은 칸을 다시 좌클릭하면 옮깁니다. 갈 수 있는 칸이 없는 아군은 고를 수 없습니다. 대상은 이동력을 쓰지 않고 기회 공격도 받지 않습니다. 장판의 이탈 판정과 이동 제약을 무시하고 돌갑옷도 유지합니다."
-msgstr "Rock Sled uses an action and 1 spell slot. It doesn't start concentration, and it can't be used while concentrating or standing on a water tile. Left-click an ally at any distance (the Mage counts). Left-click an empty tile the target could walk to within 4 tiles, then left-click it again to carry them there. You can't pick an ally with nowhere to go. The target uses no movement and draws no opportunity attacks. It ignores the checks and slowdowns of ground effects, and Stone Armor stays on."
-
-#: scenes/help.tscn
-msgid "돌갑옷은 보조 행동으로 사거리 0~3칸의 아군 한 명(마법사 포함)의 AC를 2 올리며, 전투마다 2회입니다. 이미 돌갑옷이 걸린 대상에게는 쓸 수 없습니다. 대상이 이동력을 써서 움직이면(걷기·점프·강철 돌진의 전진·반사신경 회피) 사라지고, 밀침 같은 강제 이동으로는 사라지지 않습니다. 두더지 발(패시브): 마법사는 개미지옥의 이동력 절반·탈출 판정과 기름 칸의 솜씨 내성(넘어짐)을 받지 않지만, 개미지옥의 명중굴림 불리는 받습니다. 쐐기돌을 뺀 마법사 스킬은 마법사가 물 칸에 서 있으면 쓸 수 없습니다."
-msgstr "Stone Armor is a bonus action that raises the AC of one ally 0–3 tiles away (the Mage counts) by 2, twice per battle. It can't be used on a target that already has Stone Armor. It ends when the target moves with its own movement (walking, jumping, Steel Charge's advance or a Quick Reflexes dodge), but forced movement, such as a shove, doesn't end it. Mole Feet (passive): antlion pits don't halve the Mage's movement or call for a save to leave, and oil doesn't call for a Finesse save (toppling). The Mage still has disadvantage on attack rolls in an antlion pit. Except for Keystone, the Mage can't use skills while standing on a water tile."
 
 #: scenes/help.tscn
 #: scenes/main.tscn

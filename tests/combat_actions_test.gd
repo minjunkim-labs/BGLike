@@ -3933,7 +3933,7 @@ func _test_self_actions() -> void:
 		and not f.actions.use_self(warrior, "potion") and warrior.potions == ["oil_bottle"], "기름병만 있으면 회복 물약을 쓸 수 없다")
 	# 적의 동작이 끝나도 아군은 쓸 수 없으니, 바쁜 동안에도 턴이 먼저다.
 	f.actions.busy = true
-	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝나면 쓸 수 있음")
+	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝날 때까지 쓸 수 없음")
 		and f.actions.unavailable_reason(f.units[1], "attack") == tr("이 캐릭터의 턴에만 쓸 수 있음"),
 		"내 동작 중에만 곧 쓸 수 있다고 알린다")
 	f.actions.busy = false

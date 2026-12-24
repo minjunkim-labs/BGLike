@@ -11,7 +11,9 @@
 | `scenes/party_select.gd` | `PartySelect` | 새 게임·테스트 진입의 캐릭터 2명 선택 화면(새 게임은 직업 3명 이상일 때만, #704) |
 | `scenes/pause_menu.gd` | `PauseMenu` | 전투·정비 중 Esc·Start 일시정지 메뉴 |
 | `scenes/settings.gd` | `SettingsScreen` | 음량·창 모드·화면 맞춤 설정 UI |
-| `scenes/help.gd` | `HelpScreen` | 주제별 8탭 도움말 화면 |
+| `scenes/help.gd` | `HelpScreen` | 주제별 6탭 도움말 화면의 틀과 입력 |
+| `scenes/help_pages.gd`, `help_picture.gd`, `help_skills.gd` | `HelpPages`, `HelpPicture`, `HelpSkills` | 도움말의 규칙 탭, 작은 전투 장면 그림, 스킬 탭 |
+| `scenes/ui/ui_type.gd` | `UiType` | 글의 종류마다 정한 라벨과 키·마우스 그림. 글자 모양은 공용 테마에 있다 |
 | `scenes/audio/game_music.gd` | `GameMusic` | 화면별 배경음 재생·전환 유지 |
 | `scenes/audio/sound_variants.gd` | `SoundVariants` | 효과음 갈래 묶음·피치 흔들기 |
 | `scenes/ui/ui_sounds.gd` | (Autoload `UiSounds`) | 버튼 호버·클릭·취소·사용 불가 UI 소리 |
@@ -72,7 +74,7 @@
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`, `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
 | 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `save_test.gd`, `continue_test.gd` |
-| 화면·메뉴·테마·배경음 | `title_test.gd`, `pause_test.gd`, `ui_theme_test.gd`, `readability_test.gd`, `skill_card_test.gd`, `music_test.gd` |
+| 화면·메뉴·테마·배경음 | `title_test.gd`, `help_test.gd`(도움말의 글과 숫자를 실제 규칙과 대조), `pause_test.gd`, `ui_theme_test.gd`, `readability_test.gd`, `skill_card_test.gd`, `music_test.gd` |
 
 ## `tests/` 수동 QA·보조 스크립트
 

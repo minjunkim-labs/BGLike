@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" uid="uid://cw1ucl1n2reec" path="res://scenes/ui/art/frames/check_on.png" id="check_on"]
 [ext_resource type="Texture2D" uid="uid://c5ono3aa0uejd" path="res://scenes/ui/art/frames/check_off.png" id="check_off"]
 [ext_resource type="Texture2D" uid="uid://bbqun5ngsg2os" path="res://scenes/ui/art/frames/close.png" id="close"]
+[ext_resource type="FontFile" uid="uid://dyf7x6b6gench" path="res://scenes/ui/fonts/Galmuri11-Bold.ttf" id="bold"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 6.0
@@ -359,6 +360,9 @@ HSlider/icons/grabber_highlight = ExtResource("7_grabber_hl")
 HSlider/styles/grabber_area = SubResource("StyleBoxTexture_grabber_area")
 HSlider/styles/grabber_area_highlight = SubResource("StyleBoxTexture_grabber_area_highlight")
 HSlider/styles/slider = SubResource("StyleBoxTexture_slider")
+HeadingLabel/base_type = &"Label"
+HeadingLabel/colors/font_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
+HeadingLabel/fonts/font = ExtResource("bold")
 HudAccentFrame/base_type = &"PanelContainer"
 HudAccentFrame/styles/panel = SubResource("StyleBoxTexture_hud_accent")
 HudPanel/base_type = &"PanelContainer"
@@ -366,6 +370,12 @@ HudPanel/styles/panel = SubResource("StyleBoxTexture_hud_panel")
 Label/colors/font_color = Color(0.9490196, 0.9137255, 0.84705883, 1)
 MenuPanel/base_type = &"PanelContainer"
 MenuPanel/styles/panel = SubResource("StyleBoxTexture_menu_panel")
+NoteLabel/base_type = &"Label"
+NoteLabel/colors/font_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
+NumberLabel/base_type = &"Label"
+NumberLabel/colors/font_color = Color(1, 0.8980392, 0.6039216, 1)
+NumberLabel/font_sizes/font_size = 24
+NumberLabel/fonts/font = ExtResource("bold")
 OrderScrollBar/base_type = &"HScrollBar"
 OrderScrollBar/styles/grabber = SubResource("StyleBoxFlat_order_grabber")
 OrderScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_order_grabber_highlight")
@@ -381,11 +391,19 @@ TabBar/colors/font_unselected_color = Color(0.9490196, 0.9137255, 0.84705883, 1)
 TabBar/styles/tab_hovered = SubResource("StyleBoxTexture_tab_hovered")
 TabBar/styles/tab_selected = SubResource("StyleBoxTexture_tab_selected")
 TabBar/styles/tab_unselected = SubResource("StyleBoxTexture_tab_unselected")
+TitleLabel/base_type = &"Label"
+TitleLabel/font_sizes/font_size = 24
+ValueLabel/base_type = &"Label"
+ValueLabel/colors/font_color = Color(1, 1, 1, 1)
+ValueLabel/fonts/font = ExtResource("bold")
 VScrollBar/styles/grabber = SubResource("StyleBoxTexture_scroll_grabber")
 VScrollBar/styles/grabber_highlight = SubResource("StyleBoxTexture_scroll_grabber_highlight")
 VScrollBar/styles/grabber_pressed = SubResource("StyleBoxTexture_scroll_grabber_pressed")
 VScrollBar/styles/scroll = SubResource("StyleBoxTexture_scroll")
 VScrollBar/styles/scroll_focus = SubResource("StyleBoxTexture_scroll")
+WarningLabel/base_type = &"Label"
+WarningLabel/colors/font_color = Color(1, 0.7058824, 0.32941177, 1)
+WarningLabel/fonts/font = ExtResource("bold")
 Window/constants/close_h_offset = 22
 Window/constants/close_v_offset = 21
 Window/icons/close = ExtResource("close")
