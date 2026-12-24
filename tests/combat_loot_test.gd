@@ -2328,6 +2328,20 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	prep.size = full * Vector2(1.5 if before == 3 else 0.7, 1.0)
 	await process_frame
 	_check(prep.run_track.cells().size() != before, "en: 창 너비가 바뀌면 보일 칸을 다시 정함: %d칸에서 그대로" % before)
+	# 폭 하나만 어긋나도 안내가 세로로 길어져 화면을 밀어낸다. 논리 폭을 1px씩 훑는다.
+	prep.state.confirm_finish = false
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
+		prep.refresh()
+		var wrong: Array[int] = []
+		for width: int in range(640, 861):
+			prep.size.x = width
+			await process_frame
+			if prep.run_track.cells().size() == 9 and prep.hint_label.get_line_count() > 2:
+				wrong.append(width)
+		_check(wrong.is_empty(), "%s: 3막 전체를 보이는 폭에서는 안내가 두 줄 안: %s" % [locale, wrong])
+	prep.state.confirm_finish = true
 	prep.size = full
 	await process_frame
 	prep.first_hint = ""

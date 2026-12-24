@@ -687,12 +687,17 @@ func _header_fits() -> bool:
 		return true
 	var header: Control = run_track.get_parent() as Control
 	var room: float = size.x - SCREEN_MARGIN * 2.0 - header.get_combined_minimum_size().x
-	if room < 0.0 or hint_label.text.is_empty():
+	if hint_label.text.is_empty():
 		return room >= 0.0
-	# 안내는 어절에서만 줄을 바꾸므로 Label과 같은 규칙으로 줄 수를 센다.
+	# 폭이 0이면 TextParagraph가 줄을 바꾸지 않는다.
+	if room < 1.0:
+		return false
+	# 안내 Label과 같은 언어와 줄바꿈 규칙으로 줄 수를 센다.
 	var paragraph: TextParagraph = TextParagraph.new()
 	paragraph.width = room
-	paragraph.add_string(hint_label.text, hint_label.get_theme_font("font"), hint_label.get_theme_font_size("font_size"))
+	paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	paragraph.add_string(hint_label.text, hint_label.get_theme_font("font"), hint_label.get_theme_font_size("font_size"),
+		hint_label.language)
 	return paragraph.get_line_count() <= 2
 
 
