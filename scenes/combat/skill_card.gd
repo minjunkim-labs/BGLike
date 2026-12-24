@@ -123,7 +123,7 @@ func _build_header() -> void:
 			UiFrames.box("slot" if _reason.is_empty() else "slot_idle", ICON_FRAME_MARGIN, ICON_FRAME_MARGIN))
 		var picture: TextureRect = _picture(icon, CombatActionRules.ICON_SIZE)
 		if not _reason.is_empty():
-			picture.modulate = Color("8c8c99")
+			picture.modulate = Color("8a939b")
 		frame.add_child(picture)
 		header.add_child(frame)
 	var column: VBoxContainer = VBoxContainer.new()
@@ -202,7 +202,7 @@ func _build_reason() -> void:
 	var strip: PanelContainer = PanelContainer.new()
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color("4a1f26")
+	style.bg_color = Color("4a1d24")
 	style.border_color = Color("be5a64")
 	style.border_width_left = 2
 	style.content_margin_left = 6.0
@@ -409,7 +409,7 @@ class CostSymbol extends Control:
 ## 효과 모양. 맵과 같은 마름모 칸으로, 파랑은 시전자, 주황은 맞는 칸, 초록은 이로운 칸, 어두운 칸은 둘레 바닥이다.
 class ShapeView extends Control:
 	const HALF: Vector2 = Vector2(7.0, 3.5)
-	const HIT_COLOR: Color = Color("f0803c")
+	const HIT_COLOR: Color = Color("f59e0b")
 	const GOOD_COLOR: Color = Color("4ade80")
 	const CASTER_COLOR: Color = Color("3b82f6")
 	const FLOOR_COLOR: Color = Color("2b3444")

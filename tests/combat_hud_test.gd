@@ -2946,7 +2946,7 @@ func _test_hover_order_and_colors() -> void:
 		and unusable.find("지금 사용 불가") < unusable.find("사거리:"),
 		"쓸 수 없는 스킬은 사용 불가 이유가 효과 바로 다음 줄: " + unusable)
 	var headed: String = HoverTooltip.headed("이름[줄]\n본문 하나\n본문 [둘]")
-	_check(headed == "[color=#ebba84]이름[lb]줄[rb][/color]\n[color=#f5ebdb]본문 하나\n본문 [lb]둘[rb][/color]",
+	_check(headed == "[color=#e5a952]이름[lb]줄[rb][/color]\n[color=#f2e9d8]본문 하나\n본문 [lb]둘[rb][/color]",
 		"초상·상태 설명은 첫 줄 강조·나머지 본문 색, 괄호는 이스케이프: " + headed)
 
 

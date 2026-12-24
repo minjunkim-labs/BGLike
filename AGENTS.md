@@ -24,6 +24,7 @@ setup은 고정한 Godot을 받아 해시를 확인합니다. Git LFS와 `git co
 | `tests/` | Godot 회귀 검사·QA 시나리오. [코드·테스트 지도](docs/agents/code-map.md) |
 | `scripts/` | 검사·CI·Draft 도구와 Python 테스트 |
 | `docs/` | 기획·ADR·작업 규칙. [전체 문서 색인](docs/README.md), [문서 길잡이](docs/agents/domain.md) |
+| `DESIGN.md` | 화면의 색·글자·틀과 읽기 기준. 화면을 만들거나 고치기 전에 읽는다 |
 | `docs/agents/ops.md` | ops 규칙. 배포·SDK·비밀값을 다룰 때 읽는다 |
 | `.mise.toml` | 툴체인 판(Python). `run`이 이 판으로 돈다 |
 | `scripts/godot.env` | mise가 다루지 못하는 Godot의 판(4.8 Standard)과 공식 archive 해시. `make godot-install`이 받아 확인한다. 이미 설치한 Godot은 `GODOT`로 가리킨다 |
@@ -32,6 +33,7 @@ setup은 고정한 Godot을 받아 해시를 확인합니다. Git LFS와 `git co
 - 작업 시작: [협업 규칙](docs/process/workflow.md)과 [브랜치·커밋 규칙](docs/process/git-conventions.md)을 읽습니다. 다른 작업자의 변경을 보존합니다.
 - 브랜치를 만들기 전에 [브랜치·커밋 규칙](docs/process/git-conventions.md)을 먼저 읽습니다. 도구가 `claude/…`처럼 자동 이름을 지정해도 이름 검사가 면제될 뿐이므로, 새 작업은 최신 `main`에서 `<type>/<issue번호>-<짧은-설명>` 형식의 브랜치로 시작합니다.
 - 제품 사양: 관련 Issue의 목표·완료 조건과 연결한 기획 문서를 읽습니다. 용어·ADR은 [문서 길잡이](docs/agents/domain.md)를 따릅니다.
+- 화면: 메뉴·HUD·설명 창처럼 보이는 것을 만들거나 고치기 전에 [화면 디자인 기준](DESIGN.md)을 읽습니다. 색·글꼴·글자 크기는 그 표에서 고릅니다. 표와 다르면 `scripts/check_design.py`가 PR에서 막습니다.
 - 검증: [CI 구성](docs/process/ci/ci.md)의 범위 규칙을 확인합니다. 플레이 변경의 직접 확인 기준은 [협업 규칙](docs/process/workflow.md#검증과-보고)을 따릅니다.
 - 작업 진입·초기 설정 확인·명세와 티켓의 통합: [개발 절차](docs/agents/development.md). 작은 수정에는 전체 명세 절차를 강제하지 않습니다.
 - 리뷰 절차: [리뷰 절차](docs/agents/review.md). PR 본문은 [PR 양식](.github/pull_request_template.md)을 따르며, 순수 문서 PR(지침·에이전트·설정·의존성 제외) 외에는 머지 큐가 Review 칸의 「리뷰한 head:」 SHA를 검사합니다.

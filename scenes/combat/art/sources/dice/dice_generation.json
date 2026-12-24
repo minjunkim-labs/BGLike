@@ -20,8 +20,8 @@
     "filter": "nearest; no anti-aliasing",
     "palette": {
       "outline": "#090B0E",
-      "glass": "#202b35 (CombatDiceRollView.DIE_FILL)",
-      "neutral": "#f4ead1 (NEUTRAL_COLOR)",
+      "glass": "#1f2530 (CombatDiceRollView.DIE_FILL)",
+      "neutral": "#f2e9d8 (NEUTRAL_COLOR)",
       "success": "#70c76d (CombatUnit.HEAL_COLOR)",
       "failure": "#df6256 (CombatUnit.ENEMY_COLOR)",
       "absolute": "#f4cf69 (ABSOLUTE_COLOR)",

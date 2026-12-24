@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the slider pictures and the title logo (docs/design/pixel-art.md, UI 절, #557).
+"""Draw the slider pictures and the title logo (DESIGN.md 「틀과 부품」, docs/design/pixel-art.md 「UI」, #557).
 
 Usage: python3 scenes/ui/art/sources/draw_menu_art.py <output-root>
 
@@ -26,10 +26,10 @@ TRACK_SIZE = (8, 8)
 GRAY_OUTLINE, GRAY_FACE, GRAY_BRIGHT = 64, 191, 255
 # Grabber: colored in the file because TextureRect-like icons have no modulate.
 GRABBER_SIZE = (8, 12)
-GRABBER_OUTLINE = rgb("#18292D")
-GRABBER_FACE = rgb("#C5B29F")
-GRABBER_BRIGHT = rgb("#F5EBDB")
-GRABBER_HIGHLIGHT_FACE = rgb("#EBBA84")
+GRABBER_OUTLINE = rgb("#090B0E")
+GRABBER_FACE = rgb("#D4CBBB")
+GRABBER_BRIGHT = rgb("#F2E9D8")
+GRABBER_HIGHLIGHT_FACE = rgb("#E5A952")
 # Logo.
 LOGO_TEXT = "BGLike"
 LOGO_SIZE = (108, 24)

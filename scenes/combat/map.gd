@@ -74,18 +74,18 @@ const TURN_TILE_COLOR: Color = Color("f4cf69")
 const TURN_TILE_FILL_ALPHA: float = 0.25
 const TURN_TILE_FADE_TIME: float = 0.2
 const EDGE_FRONT: int = 2
-const EDGE_LIGHT: Color = Color(1.0, 0.95, 0.8, 0.55)
-const EDGE_DARK: Color = Color(0.06, 0.05, 0.04, 0.7)
+const EDGE_LIGHT: Color = Color(Color("f2e9d8"), 0.55)
+const EDGE_DARK: Color = Color(Color("090b0e"), 0.7)
 const EDGE_CONTACT_ALPHA: float = 0.55
 ## 이동 범위 칸 윤곽의 폭(#556, 0.5에서 1px 굵게)과 꼭짓점 꺾쇠가 변을 따라 가는 비율.
 const EDGE_WIDTH: float = 1.5
 const CORNER_LENGTH: float = 0.25
 ## 아군 이동 가능(파랑), 이동한 뒤 닿는 범위의 바깥 외곽선(주황·호박색 선), 선택 동작 사거리(주황·호박색 면·윤곽·꺾쇠) 색(#761, #824).
-const MOVE_OVERLAY_COLOR: Color = Color(0.22, 0.56, 0.92, 0.1)
-const ACTION_RANGE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.12)
-const REACH_OUTLINE_COLOR: Color = Color(0.96, 0.62, 0.14, 0.85)
+const MOVE_OVERLAY_COLOR: Color = Color(Color("388feb"), 0.1)
+const ACTION_RANGE_COLOR: Color = Color(Color("f59e0b"), 0.12)
+const REACH_OUTLINE_COLOR: Color = Color(Color("f59e0b"), 0.85)
 ## 효시로 겨눈 방향의 선.
-const AIM_LINE_COLOR: Color = Color(1.0, 0.86, 0.5, 0.9)
+const AIM_LINE_COLOR: Color = Color(Color("ffe59a"), 0.9)
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
 ## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
 const PATH_COLOR: Color = Color("f2e9d8")
@@ -99,9 +99,9 @@ const PATH_RAMP: float = 0.22
 const PATH_DEST_INSET: float = 4.0
 const PATH_GHOST_ALPHA: float = 0.45
 ## 이동 경로의 기회 공격 사전 경고 아이콘 색(#733).
-const OPPORTUNITY_WARNING_BG: Color = Color(0.16, 0.06, 0.05, 0.92)
-const OPPORTUNITY_WARNING_BORDER: Color = Color("ff5a36")
-const OPPORTUNITY_WARNING_MARK: Color = Color("ffd29d")
+const OPPORTUNITY_WARNING_BG: Color = Color(Color("4a1d24"), 0.92)
+const OPPORTUNITY_WARNING_BORDER: Color = Color("ef4444")
+const OPPORTUNITY_WARNING_MARK: Color = Color("ffe59a")
 ## 그래픽 높이·크기별 타일 윗면 중심 기준 발 오프셋(논리 px, #735).
 ## 아래 끝이 점유 마름모 앞쪽 변을 넘지 않게 잡아 뒤 요소가 앞 요소를 덮지 않게 한다.
 const ART_FOOT_OFFSETS: Dictionary[String, float] = {
@@ -911,7 +911,7 @@ func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
 		var end: Vector2 = map_to_surface(cell) - marker.position
 		var forward: Vector2 = (end - start).normalized()
 		marker.draw.connect(func() -> void:
-			var color: Color = Color("f5a35c")
+			var color: Color = Color("f59e0b")
 			marker.draw_line(start, end, color)
 			marker.draw_line(end, end - forward * 4 + forward.orthogonal() * 2, color)
 			marker.draw_line(end, end - forward * 4 - forward.orthogonal() * 2, color))
@@ -922,14 +922,14 @@ func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
 		var marker: Node2D = Node2D.new()
 		marker.position = map_to_local(unit.cell)
 		var center: Vector2 = map_to_surface(unit.cell) - marker.position
-		marker.draw.connect(func() -> void: marker.draw_circle(center, 5.0, Color("f07b73"), false))
+		marker.draw.connect(func() -> void: marker.draw_circle(center, 5.0, Color("ef4444"), false))
 		add_child(marker)
 		_overlays.append(marker)
 	if not roll.reason.is_empty():
 		var marker: Node2D = Node2D.new()
 		marker.position = map_to_local(roll.stop_cell)
 		var center: Vector2 = map_to_surface(roll.stop_cell) - marker.position
-		marker.draw.connect(func() -> void: marker.draw_circle(center, 2.0, Color("f07b73"), false))
+		marker.draw.connect(func() -> void: marker.draw_circle(center, 2.0, Color("ef4444"), false))
 		add_child(marker)
 		_overlays.append(marker)
 
@@ -958,7 +958,7 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 		var center: Vector2 = map_to_surface(ground.cell) - marker.position
 		center.x += -7 if ground.kind == "burn" else 7
 		marker.draw.connect(func() -> void:
-			var color: Color = {"burn": Color("ffb653"), "fog": Color("8fd6c4"), "oil": Color("6b5a3e")}[ground.kind]
+			var color: Color = {"burn": Color("ffb454"), "fog": Color("9ef0e6"), "oil": Color("6e5638")}[ground.kind]
 			if ground.kind == "fog":
 				marker.draw_circle(center + Vector2(-2, 0), 3.0, color, false)
 				marker.draw_circle(center + Vector2(2, 1), 2.5, color, false)
@@ -1120,8 +1120,8 @@ func show_floor_loot(drops: Dictionary[Vector2i, Dictionary], loot: CombatLoot =
 		marker.set_meta("item", item)
 		var center: Vector2 = map_to_surface(cell) - marker.position + Vector2(0, -3)
 		marker.draw.connect(func() -> void:
-			marker.draw_circle(center, 6.5, Color(0.09, 0.11, 0.14, 0.75))
-			marker.draw_arc(center, 6.5, 0.0, TAU, 20, Color("e7bf6d"), 1.0))
+			marker.draw_circle(center, 6.5, Color(Color("161a22"), 0.75))
+			marker.draw_arc(center, 6.5, 0.0, TAU, 20, Color("e5a952"), 1.0))
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.name = "Icon"
 		sprite.texture = load(path) as Texture2D
@@ -1210,8 +1210,8 @@ func show_cover_line(origin_cell: Vector2i, target_cell: Vector2i, result: Comba
 		return
 	var start: Vector2 = map_to_surface(origin_cell)
 	var end: Vector2 = map_to_surface(target_cell)
-	var clear_color: Color = Color(0.32, 0.85, 0.45, 0.9)
-	var blocked_color: Color = Color(0.95, 0.32, 0.28, 0.95)
+	var clear_color: Color = Color(Color("4ade80"), 0.9)
+	var blocked_color: Color = Color(Color("ef4444"), 0.95)
 	if not result.blocked:
 		_add_cover_segment(start, end, clear_color, "CoverLineClear")
 		return
@@ -1243,7 +1243,7 @@ func show_props(props: Array[CombatGrid.Prop], preview: CombatGrid.Prop = null,
 		marker.set_meta("prop", prop)
 		var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 		if prop in blocked_props:
-			sprite.modulate = Color(0.55, 0.55, 0.58, 1.0)
+			sprite.modulate = Color("8a939b")
 		if prop == preview:
 			var outline: Sprite2D = sprite.duplicate() as Sprite2D
 			outline.name = "Outline"

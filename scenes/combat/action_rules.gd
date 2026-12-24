@@ -134,7 +134,7 @@ static func overload_text(unit: CombatUnit) -> String:
 		unit.overload_threshold(), OVERLOAD_SELF_DAMAGE]
 
 
-## 이로움(초록)·해로움(빨강) 수치 색(#457). 어두운 패널(202b35) 위에서 AA 대비를 넘는다.
+## 이로움(초록)·해로움(빨강) 수치 색(#457). 어두운 패널(#161A22) 위에서 AA 대비를 넘는다.
 const GOOD_COLOR: Color = Color("70c76d")
 const BAD_COLOR: Color = Color("ff8a80")
 # 앞 글자가 수치 가감일 때만 칠한다. +0은 가감이 아니라 칠하지 않는다.

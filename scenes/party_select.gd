@@ -16,7 +16,7 @@ const GOLD_COLOR: Color = Color("e5a952")
 const MAX_SHOWN_SKILLS: int = 5
 ## 포커스 고리와 카드 사이의 틈(논리 px).
 const FOCUS_GAP: float = 3.0
-const LOCKED_TINT: Color = Color(0.6, 0.6, 0.65)
+const LOCKED_TINT: Color = Color("9999a6")
 
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []
@@ -260,7 +260,7 @@ func _apply_card_style(card: Button, is_selected: bool) -> void:
 		badge.text = "✓ " + tr("선택됨") if is_selected else ""
 	if is_selected:
 		var selected_style: StyleBoxTexture = UI_THEME.get_stylebox("normal", "AccentButton").duplicate() as StyleBoxTexture
-		selected_style.modulate_color = Color(1.12, 1.12, 1.12, 1.0)
+		selected_style.modulate_color = Color(1.1, 1.1, 1.1, 1.0)
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			card.add_theme_stylebox_override(state, selected_style)
 	else:

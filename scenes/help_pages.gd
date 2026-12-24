@@ -58,9 +58,9 @@ func controls() -> Control:
 
 func turn() -> Control:
 	var leave: HelpPicture = HelpPicture.new(["gggg", "gggg", "gggg"]).tiles([Vector2i(1, 1)], HelpPicture.DANGER_COLOR).arrow(
-		[Vector2i(1, 1), Vector2i(3, 1)]).unit("warrior", Vector2i(1, 1)).unit("spiderling", Vector2i(1, 2), true).mark("!", Vector2i(1, 1), Color("ffd29d"), 30.0)
+		[Vector2i(1, 1), Vector2i(3, 1)]).unit("warrior", Vector2i(1, 1)).unit("spiderling", Vector2i(1, 2), true).mark("!", Vector2i(1, 1), Color("ffe59a"), 30.0)
 	var counter: HelpPicture = HelpPicture.new(["gggg", "gggg", "gggg"]).tiles([Vector2i(2, 1)], HelpPicture.HIT_COLOR).unit(
-		"spiderling", Vector2i(2, 1), true, true).unit("warrior", Vector2i(1, 1)).mark(tr("빗나감"), Vector2i(1, 1), Color("c3cad6"), 30.0)
+		"spiderling", Vector2i(2, 1), true, true).unit("warrior", Vector2i(1, 1)).mark(tr("빗나감"), Vector2i(1, 1), Color("b4bcc8"), 30.0)
 	var dodge: HelpPicture = HelpPicture.new(["gggg", "gggg", "gggg"]).unit("archer", Vector2i(1, 1), false, false, 0.4).arrow(
 		[Vector2i(1, 1), Vector2i(1, 2)]).unit("spiderling", Vector2i(2, 1), true, true).unit("archer", Vector2i(1, 2))
 	return UiType.column([
