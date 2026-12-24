@@ -26,7 +26,7 @@ const PARTIES: Array[Array] = [
 	[CombatUnit.Kind.MAGE, CombatUnit.Kind.WARRIOR],
 ]
 ## 글이 아닌 작은 기호. 이 글자로만 된 글은 크기를 재지 않는다. 단축키·횟수(도트 숫자)는 작은 창에서 12px이라 아직 기준에 못 미친다.
-const SMALL_SYMBOLS: String = "0123456789×●▲◆★F"
+const SMALL_SYMBOLS: String = "0123456789+×●▲◆★F"
 ## 판도 막도 없이 맵이나 그림 위에 놓인 글자나 그 부모: 적 차례의 배속 안내, 전투 준비 안내, 타이틀의 판 번호.
 ## 뒤의 색이 화면마다 달라 명암을 셈하지 않는다.
 const NO_PANEL: Array[String] = ["SpeedHint", "Staging", "Version"]
@@ -69,6 +69,7 @@ func _run() -> void:
 		TranslationServer.set_locale(locale)
 		GameSettings.write("language", locale)
 		await _check_menus(locale)
+		await _check_forge(locale)
 		for kinds: Array in PARTIES:
 			await _check_battle(locale, kinds)
 	for file: String in [GameSave.path, GameSettings.path, GameSettings.path + ".tmp"]:
@@ -254,6 +255,44 @@ func _check_shop(battle: Node, locale: String) -> void:
 		_audit(shop, "%s 상점에서 눈 %d을 굴린 뒤" % [locale, face])
 	battle.call("_leave_hub")
 	(battle.get("preparation") as CombatPreparation).hide()
+
+
+## 재련소의 굴리기 전, 결과 고르기, 파손(#1168).
+func _check_forge(locale: String) -> void:
+	var party: Array[CombatUnit] = []
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]:
+		var unit: CombatUnit = CombatUnit.new()
+		unit.kind = kind
+		unit.is_ally = true
+		unit.hit_points = unit.get_max_hit_points()
+		party.append(unit)
+	var loot: CombatLoot = CombatLoot.new()
+	for value: int in [2, 3, 4]:
+		loot.bag.append(loot.make_item("trial_weapon", {"attack_bonus": value, "damage_bonus": value}))
+	loot.gold = 100
+	loot.refining_stones = 6
+	var forge: ForgeRules = ForgeRules.new()
+	forge.enter(loot, party, ScriptedDice.new([12, 2, 1]), 1)
+	var screen: ForgeScreen = ForgeScreen.new()
+	screen.open(forge)
+	root.add_child(screen)
+	await _settle()
+	_audit(screen, locale + " 재련소")
+	await _check_keyboard(screen, locale + " 재련소")
+	for step: String in ["재련 결과", "파손"]:
+		screen.refine()
+		_audit(screen, "%s 재련소 굴리는 중(%s)" % [locale, step])
+		var limit: int = Time.get_ticks_msec() + 5000
+		while screen.locked and Time.get_ticks_msec() < limit:
+			await process_frame
+		await _settle()
+		_audit(screen, "%s 재련소 %s" % [locale, step])
+		await _check_keyboard(screen, "%s 재련소 %s" % [locale, step])
+		screen.resolve(true)
+	screen.free()
+	for unit: CombatUnit in party:
+		unit.free()
+	await process_frame
 
 
 func _settle() -> void:

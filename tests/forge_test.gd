@@ -32,6 +32,7 @@ func _run() -> void:
 	_test_dismantle()
 	_test_item_data()
 	_test_pending_state()
+	_test_comparison()
 	await _test_screen_refine()
 	await _test_screen_break()
 	await _test_screen_dismantle()
@@ -300,6 +301,21 @@ func _test_pending_state() -> void:
 		_check(not forge.is_valid_state(broken, loot, 1, units), "모양이 다른 저장을 거부함: %s" % [broken])
 	resumed.load_state({"pending": {"place": "bag", "index": 1, "enhance": {"attack_bonus": 1, "damage_bonus": 0}}})
 	_check(resumed.pending.is_empty(), "가방의 다른 물건을 가리키는 고르기는 버림")
+	_free(forge)
+
+
+## 정비와 상점의 비교 글은 강화를 더한 실제 수치끼리 견준다.
+func _test_comparison() -> void:
+	var forge: ForgeRules = _forge([])
+	var unit: CombatUnit = forge.party[0]
+	var plain: Dictionary = _sword(forge)
+	var refined: Dictionary = _sword(forge, {"attack_bonus": 3})
+	var better: String = ItemComparison.text(forge.loot, unit, plain, refined)
+	_check("+5→+8" in better and ItemComparison.BETTER_COLOR.to_html(false) in better and "+7→+7" in better, "강화한 무기로 바꾸면 오른 수치가 보임: " + better)
+	_check("+8→+5" in ItemComparison.text(forge.loot, unit, refined, plain), "강화하지 않은 무기로 바꾸면 내린 수치가 보임")
+	var armor: Dictionary = forge.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	_check("+2→+6" in ItemComparison.text(forge.loot, unit, armor, CombatLoot.with_enhancement(armor, {"max_hit_points": 2})), "최대 HP는 강화 1점에 2씩 견줌")
+	_check(tr("변화 없음") == ItemComparison.text(forge.loot, unit, refined, refined.duplicate(true)), "같은 강화끼리는 변화 없음")
 	_free(forge)
 
 
