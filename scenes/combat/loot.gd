@@ -27,7 +27,7 @@ static var _stat_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary
 const SIGNED_STATS: Array[String] = ["attack_bonus", "damage_bonus", "defense_bonus",
 	"max_hit_points", "max_movement"] + CombatUnit.ABILITY_MODIFIER_KEYS
 
-## 저장에서 받아들이는 재화의 상한. 한 런에서 닿을 수 없는 값이고, 고친 저장이 화면을 넘치게 하지 않게 한다.
+## 재화의 상한. 한 런에서 닿을 수 없는 값이다. 저장도 이 값까지만 받아들이므로 재화를 더할 때 넘기지 않는다.
 const CURRENCY_LIMIT: int = 999999
 
 static var _default_catalog: CombatLoot
@@ -436,6 +436,11 @@ func roll_rewards(monster_count: int, dice: CombatDice, act_number: int, party: 
 		if chance >= 1.0 or dice.chance() < chance:
 			rewards.append(roll_item(dice, act_number, party))
 	return rewards
+
+
+## 상한을 넘기지 않고 골드를 더한다. 넘긴 채 저장하면 이어하기가 그 저장을 읽지 못한다.
+func earn_gold(amount: int) -> void:
+	gold = mini(gold + amount, CURRENCY_LIMIT)
 
 
 ## 드랍 아이템 하나를 두 단계로 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.

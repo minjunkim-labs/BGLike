@@ -60,7 +60,7 @@ func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 		return
 	rewards = loot.roll_rewards(monster_count, dice, act_number(), party)
 	rewards.append_array(picked.duplicate(true))
-	loot.gold += stage_gold()
+	loot.earn_gold(stage_gold())
 	_victory_recorded = true
 	if is_last_in_act():
 		level = act_number()

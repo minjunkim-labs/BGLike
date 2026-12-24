@@ -643,7 +643,6 @@ func _build_top_left_badge() -> void:
 	gold_badge.name = "GoldBadge"
 	gold_badge.theme_type_variation = &"HudPanel"
 	gold_badge.add_child(gold_amount)
-	gold_badge.position = Vector2(top_left_badge.offset_left, top_left_badge.offset_top + top_left_badge.get_combined_minimum_size().y + 2.0)
 	gold_badge.hide()
 	add_child(gold_badge)
 	_tooltip.attach(gold_amount)
@@ -654,11 +653,12 @@ func _build_top_left_badge() -> void:
 
 ## 가진 골드. 화면을 갱신할 때마다 불리므로 같은 값이면 다시 그리지 않는다.
 func show_gold(amount: int) -> void:
-	if gold_badge.visible and gold_amount.number.text == str(amount):
+	if gold_amount.number.text == str(amount):
 		return
 	gold_badge.visible = amount > 0
 	gold_amount.show_amount(amount)
 	gold_badge.reset_size()
+	gold_badge.position = top_left_badge.position + Vector2(0.0, top_left_badge.size.y + 2.0)
 
 
 func _place_result_menu() -> void:

@@ -889,6 +889,11 @@ func _test_stage_gold() -> void:
 		totals.append(loot.gold)
 	_check(totals == [25, 50, 75, 110, 145, 180, 180, 180, 180] and loot.bag.is_empty() and loot.refining_stones == 0,
 		"승리마다 골드를 한 번만 더하고 가방 칸을 쓰지 않음: %s" % [totals])
+	loot.gold = CombatLoot.CURRENCY_LIMIT - 1
+	progress.stage_index = 0
+	progress.begin_stage()
+	progress.record_victory(loot, 0, dice)
+	_check(loot.gold == CombatLoot.CURRENCY_LIMIT, "저장이 받아들이는 상한을 넘겨 받지 않음")
 
 
 ## 파티 주사위 레벨(#477): 막의 마지막 스테이지를 이길 때만 +1.
