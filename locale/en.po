@@ -1263,6 +1263,10 @@ msgstr "Hit %s"
 msgid "유리/불리 상쇄"
 msgstr "Advantage and disadvantage cancel out"
 
+#: scenes/combat/aim_tag.gd
+msgid "내구도 %s"
+msgstr "Durability %s"
+
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr "Act 1 · Stage 1"

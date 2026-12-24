@@ -1,11 +1,13 @@
 """Normalize generated terrain art with Pillow and rebuild the art that code draws. Same Pillow, same bytes (#959).
 
 Assets with "drawn_by" in world_generation.json come from draw_terrain.py and draw_rock_wall.py, not from a source picture.
+draw_prop_cracks.py then draws the cracked crate and rock wall over the finished props.
 """
 import argparse
 import json
 from pathlib import Path
 from PIL import Image
+import draw_prop_cracks
 import draw_rock_wall
 import draw_terrain
 from pixel_rules import apply_palette, clean_orphans, majority_resample, outline
@@ -131,6 +133,7 @@ def main() -> None:
         outline(frame, rules)
         frame.save(props / (item["id"] + ".png"))
         assert frame.getbbox() and frame.getbbox()[3] <= frame.height - 8
+    draw_prop_cracks.main(args.destination, args.destination)
     print(json.dumps({"atlas": [draw_terrain.COLUMNS * 64, 32], "logical_tile": [32, 16], "props": len(manifest["props"]),
                       "resampling": "nearest textures, majority props", "palette": len(palette), "alpha_threshold": 128,
                       "dark_tone": dark_tone}))

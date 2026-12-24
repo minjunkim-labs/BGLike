@@ -283,6 +283,8 @@ var _tip_default: bool = false
 var _cover_tooltip: PanelContainer
 ## 겨눈 적 아래의 명중률 표. 보이는 동안 오른쪽 위 안내 줄은 숨긴다.
 var aim_tag: CombatAimTag = CombatAimTag.new()
+## 겨눈 상자·바위벽의 남은 내구도. 유닛 카드 아래 안내 줄은 그대로 보인다.
+var prop_tag: CombatAimTag = CombatAimTag.new()
 var _showing_move: bool = false
 var _cover_tooltip_label: Label
 ## 유닛 위 상태 아이콘 호버 설명(#963). 아이콘은 전장에 그리므로 battle이 그 화면 영역에 이 빈 Control을 옮기고,
@@ -426,7 +428,7 @@ func focus_start_battle() -> void:
 ## 전투 팝업이 피하는 자리. 고정 패널과 지금 떠 있는 호버 설명이다. 둘 다 맵 위에 그려져 팝업을 가린다.
 func feedback_obstacles() -> Array[Rect2]:
 	var result: Array[Rect2] = panel_rects()
-	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip, aim_tag]:
+	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip, aim_tag, prop_tag]:
 		if tip.is_visible_in_tree():
 			result.append(tip.get_global_rect())
 	return result
@@ -475,6 +477,9 @@ func _ready() -> void:
 	UiText.keep_words(preview_label)
 	aim_tag.obstacles = panel_rects
 	add_child(aim_tag)
+	prop_tag.name = "PropTag"
+	prop_tag.obstacles = panel_rects
+	add_child(prop_tag)
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상·상태는 상단 아래다(#555, #619, #910).
 	# 능력치 칸과 "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
@@ -1375,6 +1380,20 @@ func show_target_note(text: String) -> void:
 	aim_tag.clear()
 	preview_label.text = text
 	_refresh_preview_place()
+
+
+## 겨눈 상자·바위벽의 남은 내구도를 물체 위에 적는다. prop이 없거나 깎이지 않는 바위면 숨긴다. units의 HP 바를 덮으면 물체 아래로 간다.
+func show_prop_durability(prop: CombatGrid.Prop, map: CombatMap, units: Array[CombatUnit]) -> void:
+	if prop == null or prop.kind == "rock":
+		prop_tag.clear()
+	else:
+		prop_tag.bars = func() -> Array[Rect2]:
+			var rects: Array[Rect2] = []
+			for unit: CombatUnit in units:
+				if is_instance_valid(unit) and unit.is_visible_in_tree():
+					rects.append(unit.bar_screen_rect())
+			return rects
+		prop_tag.show_durability(prop.hit_points, CombatProps.max_hit_points(prop.kind), map.prop_ends.bind(prop))
 
 
 func show_move_mode(showing_move: bool) -> void:

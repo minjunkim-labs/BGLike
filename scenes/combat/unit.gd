@@ -552,6 +552,11 @@ func get_status_label_y() -> float:
 	return _art_top_y + body_offset_y - 9.0
 
 
+## 머리 위 HP 바의 화면 자리.
+func bar_screen_rect() -> Rect2:
+	return get_global_transform_with_canvas() * Rect2(-9, floor_offset_y + get_status_label_y() + 4, 18, 4)
+
+
 ## HP 바에서 HP와 방어막이 차지하는 비율(x=HP, y=방어막, #457). 방어막은 HP 뒤에 이어 그린다.
 ## HP와 방어막 합이 최대 HP를 넘으면 바 전체를 합에 맞춘다. 그래서 만피에 방어막을 받으면 초록이 줄어 보인다.
 func get_bar_fractions() -> Vector2:
