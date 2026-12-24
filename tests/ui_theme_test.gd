@@ -400,7 +400,7 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	tooltip._input(pressed_key)
 	_check(tooltip.is_active(select.cards[0]), "키보드로 돌아오면 포커스를 옮기지 않아도 고른 카드의 이름을 다시 띄움")
 	# 카드에 포커스가 있어도 마우스로 띄운 스킬 설명은 F로 고정하고, 고정한 동안 카드의 이름이 끼어들지 않는다.
-	var skill: Control = select.cards[1].find_children("Skill_*", "Control", true, false)[0] as Control
+	var skill: Control = select.cards[1].find_child("Skill_bow_bash", true, false) as Control
 	var unfold: InputEventKey = InputEventKey.new()
 	unfold.physical_keycode = KEY_F
 	unfold.pressed = true
