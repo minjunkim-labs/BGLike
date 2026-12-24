@@ -110,6 +110,9 @@ const NARROW_FAILURE_MARGIN: int = -1
 ## 액체 높이가 보이는 여유의 범위. 기준값 양쪽으로 이만큼이고 넘으면 끝에 붙는다.
 const GAUGE_RANGE: int = 6
 const WORD_FONT_SIZE: int = 12
+## 자리를 잴 때 쓰는 가장 넓은 합계 식과 여유. 게임의 눈·가감·합계는 두 자리를 넘지 않는다.
+const WIDEST_TOTAL: String = "88 + 88 = 88"
+const WIDEST_GAP: int = 88
 const ABSOLUTE_WORD_FONT_SIZE: int = 24
 
 
@@ -146,7 +149,7 @@ var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
 var _head: Vector2 = Vector2.INF
 var _summary_text: String = ""
-## 결과까지 다 나왔을 때의 배경 패널(패널 원점 기준). 자리는 이 크기로 정해, 굴리는 눈이나 결과 글자가 바뀌어도 옆으로 튀지 않는다.
+## 어떤 결과가 나와도 모자라지 않은 배경 패널(패널 원점 기준). 자리는 이 크기로 정해, 굴리는 눈이나 결과 글자가 바뀌어도 옆으로 튀지 않는다.
 var _reserved_rect: Rect2 = Rect2()
 ## 먼저 온 굴림부터 하나씩 보인다. _tickets는 받은 굴림 수, _serving은 지금 보이는 차례다.
 var _tickets: int = 0
@@ -472,7 +475,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_lift = 0
 	_tumbling = true
 	_settled = false
-	_reserved_rect = _measure_settled()
+	_reserved_rect = _measure_reserved()
 	_final_margin = clampf(margin(roll.result, roll.target_value), -GAUGE_RANGE, GAUGE_RANGE)
 	_target.text = "%s %d" % [roll.target_label, roll.target_value]
 	_target.add_theme_color_override("font_color", NEUTRAL_COLOR)
@@ -487,19 +490,28 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_art.queue_redraw()
 
 
-## 멈춘 모습을 잠깐 놓아 보고 잰다. 부른 쪽(_begin)이 글자를 굴리는 모습으로 다시 채운다.
-func _measure_settled() -> Rect2:
-	var absolute: bool = _roll.result.face != CombatChecks.Face.NORMAL
+## 나올 수 있는 모든 결과의 글자를 잠깐 놓아 보고 가장 넓은 자리를 잰다. 이번 결과만 재면 창의 자리가 결과를 미리 알린다.
+## 부른 쪽(_begin)이 글자를 굴리는 모습으로 다시 채운다.
+func _measure_reserved() -> Rect2:
 	_offscreen = false
-	_settled = true
 	_target.text = "%s %d" % [_roll.target_label, _roll.target_value]
-	_total.text = total_text(_roll.result)
-	_summary_text = _result_text(absolute)
-	_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
-	var rect: Rect2 = _layout_elements(Vector2.ZERO)
-	_settled = false
-	# 절대면의 큰 글자가 남으면 굴리는 동안 보이는 유닛 이름이 커져 결과를 미리 알린다.
+	_total.text = WIDEST_TOTAL
+	var rect: Rect2 = Rect2()
+	for value: Grade in Grade.values():
+		var absolute: bool = value in [Grade.ABSOLUTE_SUCCESS, Grade.ABSOLUTE_FAILURE]
+		_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
+		for gap: String in [""] if absolute else [tr("딱 맞음"), tr("%d 높음") % WIDEST_GAP, tr("%d 낮음") % WIDEST_GAP]:
+			_summary_text = grade_word(value) if absolute else "%s · %s" % [grade_word(value), gap]
+			var laid: Rect2 = _layout_elements(Vector2.ZERO)
+			rect = laid if rect.size == Vector2.ZERO else rect.merge(laid)
+	# 합계는 액체 표면을 따라 주사위의 맨 위부터 맨 아래까지 움직인다.
+	var rows: Vector2i = liquid_rows(_roll.sides)
+	var half: float = _total.size.y * 0.5 + BACKDROP_PAD.y
+	rect = rect.expand(Vector2(rect.position.x, floorf(rows.x * TEXTURE_SCALE - half)))
+	rect = rect.expand(Vector2(rect.position.x, ceilf((rows.y + 1) * TEXTURE_SCALE + half)))
+	# 큰 글자나 앞 굴림의 색이 남으면 굴리는 동안 보이는 유닛 이름이 결과처럼 보인다.
 	_summary.add_theme_font_size_override("font_size", WORD_FONT_SIZE)
+	_summary.add_theme_color_override("font_color", NEUTRAL_COLOR)
 	return rect
 
 
@@ -598,7 +610,7 @@ func _blocked_rects() -> Array[Rect2]:
 	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else [] as Array[Rect2]
 
 
-## 떠오르기 전의 배경 패널. 결과가 다 나왔을 때의 크기까지 더한 자리다.
+## 떠오르기 전의 배경 패널. 어떤 결과가 나와도 모자라지 않은 자리까지 더한다.
 func _claimed_rect() -> Rect2:
 	return Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size).merge(
 		Rect2(_reserved_rect.position + _origin, _reserved_rect.size))

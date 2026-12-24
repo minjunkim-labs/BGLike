@@ -628,11 +628,10 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		"유닛이 화면 밖이면 정해진 자리에 유닛 이름과 함께 보인다: %s %s" % [spot, summary.text])
 	var saved_summary: String = view.get("_summary_text")
 	var word_size: int = summary.get_theme_font_size("font_size")
-	view.call("_measure_settled")
+	view.call("_measure_reserved")
 	_check(word_size == CombatDiceRollView.WORD_FONT_SIZE and summary.get_theme_font_size("font_size") == word_size,
 		"자리를 재고 나면 글자 크기를 굴리는 모습으로 되돌린다")
 	view.set("_offscreen", true)
-	view.set("_settled", true)
 	view.set("_summary_text", "아주 긴 판정 문구가 들어가는 경우  +12")
 	await process_frame
 	var off_backdrop: Rect2 = view.get("_backdrop_rect")
@@ -688,13 +687,16 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	ally.position = home + Vector2((screen.end.x - 50.0 - current_head.x) / canvas_scale_x, 0.0)
 	view.obstacles = usual
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
-	play.call(CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12))
 	var spots: Dictionary[Vector2, bool] = {}
-	while view.visible and view.modulate.a == 1.0:
-		spots[view.get("_origin")] = true
-		await process_frame
+	for result: CombatChecks.RollResult in [_result([14], 14, 17, true), _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE)]:
+		play.call(CombatDiceRoll.hit(ally, 20, result, 3, 12))
+		_check(summary.get_theme_font_size("font_size") == CombatDiceRollView.WORD_FONT_SIZE
+			and summary.get_theme_color("font_color") == CombatDiceRollView.NEUTRAL_COLOR, "굴리는 동안 이름의 크기와 색은 결과를 알리지 않는다")
+		while view.visible and view.modulate.a == 1.0:
+			spots[view.get("_origin")] = true
+			await process_frame
 	_check(spots.size() == 1 and (spots.keys()[0] as Vector2).x < screen.end.x - 50.0 - CombatDiceRollView.PANEL_SIZE.x * 0.5
-		and screen.encloses(view.get("_backdrop_rect")), "옆에 둔 판정 창은 굴릴 때부터 결과까지 한자리에 있다: %s" % [spots.keys()])
+		and screen.encloses(view.get("_backdrop_rect")), "옆에 둔 판정 창은 어떤 결과든 굴릴 때부터 한자리에 있다: %s" % [spots.keys()])
 	ally.position = home
 	await process_frame
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout

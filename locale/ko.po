@@ -1306,6 +1306,10 @@ msgid "절대실패"
 msgstr "절대실패"
 
 #: scenes/combat/dice_roll_view.gd
+msgid "88 + 88 = 88"
+msgstr "88 + 88 = 88"
+
+#: scenes/combat/dice_roll_view.gd
 msgid "딱 맞음"
 msgstr "딱 맞음"
 
