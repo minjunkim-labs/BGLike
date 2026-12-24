@@ -1127,7 +1127,7 @@ func _test_usage_text(battle: Node2D) -> void:
 	_check("HP를 1d10+1 회복" in hud.action_details(actions, party[0], "second_wind")
 		and "막당" not in hud.action_details(actions, party[0], "second_wind"),
 		"스킬 호버에는 효과만 남기고 막당 횟수 줄 제거")
-	_check("HP를 2d4+2 회복" in hud.action_details(actions, party[0], "potion")
+	_check("회복: 2d4+2" in hud.action_details(actions, party[0], "potion")
 		and "\n보유 물약" not in hud.action_details(actions, party[0], "potion"),
 		"물약 호버에는 효과만 남기고 보유 개수 줄 제거")
 
