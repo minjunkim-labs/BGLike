@@ -174,12 +174,10 @@ func on_turn_started(unit: CombatUnit) -> void:
 		var status_name: String = tr("화상") if effect.kind == "burn" else tr("독")
 		if effect.kind == "poison" and not poison_checked:
 			poison_checked = true
-			var health_sides: int = unit.get_ability_sides(CombatUnit.Ability.HEALTH)
 			# 턴 시작 처리는 중간에 멈추지 않는다. 확정된 굴림을 보이기만 하고 기다리지 않는다.
 			var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, effect.dc)
-			var poison_reason: String = _resolution.save_reason(unit, CombatUnit.Ability.HEALTH)
-			_resolution.logged.emit(tr("%s 독 제거(건강 내성%s): 건강 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
-				"" if poison_reason.is_empty() else " · " + poison_reason, health_sides, str(saved.rolls), saved.added(), saved.total, effect.dc, _resolution.save_outcome(saved)])
+			_resolution.log_save(unit, tr("독 제거 건강 내성굴림"), CombatUnit.Ability.HEALTH, saved, effect.dc,
+				CombatActionRules.save_factors(unit, CombatUnit.Ability.HEALTH))
 			# 실패는 뒤따르는 독 틱 팝업이 독 아이콘과 피해를 보인다.
 			if saved.success:
 				_resolution.icon_feedback.emit(unit, "poison_cleared", "")
@@ -594,7 +592,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 			"id": kind_name,
 			"count": count,
 			"label": burn_label,
-			"tooltip": burn_heading + "\n" + TranslationServer.tr("내 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")
+			"tooltip": burn_heading + "\n" + TranslationServer.tr("이 유닛의 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")
 		}
 	var label: String = TranslationServer.tr("독%d") % count
 	var heading: String
@@ -607,7 +605,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 		"id": kind_name,
 		"count": count,
 		"label": label,
-		"tooltip": heading + "\n" + TranslationServer.tr("내 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n내 턴이 시작될 때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다.") % [CombatActionRules.poison_tick_damage, save_dc]
+		"tooltip": heading + "\n" + TranslationServer.tr("이 유닛의 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n그때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다.") % [CombatActionRules.poison_tick_damage, save_dc]
 	}
 
 
@@ -642,20 +640,20 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 		entries.append({
 			"id": "stun",
 			"label": TranslationServer.tr("기절"),
-			"tooltip": TranslationServer.tr("기절\n행동·이동·반응을 쓸 수 없고 나를 겨눈 공격이 유리합니다.\n시전자의 다음 턴 시작에 풀립니다.")
+			"tooltip": TranslationServer.tr("기절\n행동·이동·반응을 쓸 수 없고 이 유닛을 겨눈 공격이 유리합니다.\n시전자의 다음 턴 시작에 풀립니다.")
 		})
 	if unit.fallen:
 		var cost: int = CombatActionRules.standing_cost(unit.get_movement())
 		entries.append({
 			"id": "fallen",
 			"label": TranslationServer.tr("넘어짐"),
-			"tooltip": TranslationServer.tr("넘어짐\n행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n이동력 %d로 일어서거나 다음 내 턴 시작에 풀립니다.") % cost
+			"tooltip": TranslationServer.tr("넘어짐\n행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n이동력 %d로 일어서거나 이 유닛의 다음 턴 시작에 풀립니다.") % cost
 		})
 	if unit.stealthed:
 		entries.append({
 			"id": "stealth",
 			"label": TranslationServer.tr("은신"),
-			"tooltip": TranslationServer.tr("은신\n적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n피해를 주는 공격을 쓰거나 다음 내 턴 시작에 풀립니다.")
+			"tooltip": TranslationServer.tr("은신\n적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n피해를 주는 공격을 쓰거나 이 유닛의 다음 턴 시작에 풀립니다.")
 		})
 	for kind_name: String in ["burn", "poison"]:
 		var periodic: Dictionary = periodic_status_entry(unit, kind_name)
@@ -676,7 +674,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 	if unit.pull_cooldown > 0:
 		entries.append({
 			"label": TranslationServer.tr("만능팔 대기"),
-			"tooltip": TranslationServer.tr("만능팔 대기\n대기 중이라 만능팔을 쓸 수 없습니다.\n다음 내 턴 시작마다 대기가 줄어듭니다.")
+			"tooltip": TranslationServer.tr("만능팔 대기\n대기 중이라 만능팔을 쓸 수 없습니다.\n이 유닛의 턴이 시작될 때마다 대기가 줄어듭니다.")
 		})
 	if unit.aegisal_left > 0:
 		entries.append({

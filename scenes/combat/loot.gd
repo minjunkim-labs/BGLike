@@ -19,9 +19,9 @@ static var _stat_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary
 	return {
 	"attack_bonus": TranslationServer.tr("명중"), "damage_bonus": TranslationServer.tr("피해"), "defense_bonus": TranslationServer.tr("방어"),
 	"max_hit_points": TranslationServer.tr("최대 HP"), "max_movement": TranslationServer.tr("최대 이동"),
-	"strength_modifier": TranslationServer.tr("힘 가감"), "agility_modifier": TranslationServer.tr("민첩 가감"),
-	"finesse_modifier": TranslationServer.tr("솜씨 가감"), "intelligence_modifier": TranslationServer.tr("지능 가감"),
-	"will_modifier": TranslationServer.tr("의지 가감"), "health_modifier": TranslationServer.tr("건강 가감")
+	"strength_modifier": TranslationServer.tr("힘"), "agility_modifier": TranslationServer.tr("민첩"),
+	"finesse_modifier": TranslationServer.tr("솜씨"), "intelligence_modifier": TranslationServer.tr("지능"),
+	"will_modifier": TranslationServer.tr("의지"), "health_modifier": TranslationServer.tr("건강")
 })
 ## 음수 범위를 허용하는 장비 수치: 수치 가감 전체 (아이템 기획 폼 3장).
 const SIGNED_STATS: Array[String] = ["attack_bonus", "damage_bonus", "defense_bonus",
@@ -340,11 +340,7 @@ func honor_recovery_heal_die(unit: CombatUnit) -> int:
 func barrage_cap_for(unit: CombatUnit) -> int:
 	if not has_effect(unit, OJI_BOW):
 		return 0
-	var stats: Variant = unit.weapon.get("stats", {})
-	if not stats is Dictionary:
-		return 0
-	var cap: int = int((stats as Dictionary).get("barrage_cap", 0))
-	return cap if cap > 0 else 0
+	return CombatActionRules.barrage_cap(unit)
 
 
 func unit_granted_actions(unit: CombatUnit) -> Array[String]:
@@ -666,8 +662,6 @@ func icon_path(item: Dictionary, unit_id: String = "") -> String:
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 	if stat == "heal_die":
 		return TranslationServer.tr("회복")
-	if stat == "barrage_cap":
-		return TranslationServer.tr("발수 상한")
 	var base: String = str(STAT_NAMES.get(stat, stat))
 	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
 		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]

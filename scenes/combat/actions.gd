@@ -901,9 +901,9 @@ func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 	var target: CombatUnit = actor if cell == origin else grid.unit_at(cell)
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_armor"), 0)
 			or target == null or target.hit_points <= 0 or target.is_ally != actor.is_ally):
-		return tr("사거리 0~%d칸 안의 아군이 아님") % CombatActionRules.aim_range(actor, "stone_armor")
+		return tr("%d칸 안의 아군만 고를 수 있음") % CombatActionRules.aim_range(actor, "stone_armor")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
-		return tr("시전자 칸과 높이 차가 1보다 큼")
+		return tr("높이가 2 이상 차이 남")
 	if target.stone_armored:
 		return tr("이미 돌갑옷이 걸려 있음")
 	return ""
@@ -925,7 +925,7 @@ func fissure_reason(actor: CombatUnit, cell: Vector2i, direction: Vector2i = Vec
 			CombatActionRules.aim_min_range("fissure"))):
 		return out_of_range_text(actor, "fissure")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
-		return tr("시전자 칸과 높이 차가 1보다 큼")
+		return tr("높이가 2 이상 차이 남")
 	if direction == Vector2i.ZERO:
 		if not CombatGrid.DIRECTIONS.any(func(each: Vector2i) -> bool:
 				return fissure_reason(actor, cell, each, from_cell).is_empty()):
@@ -951,7 +951,7 @@ func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vec
 			CombatActionRules.aim_min_range("antlion"))):
 		return out_of_range_text(actor, "antlion")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
-		return tr("시전자 칸과 높이 차가 1보다 큼")
+		return tr("높이가 2 이상 차이 남")
 	if grounds.antlion_sites(cell).is_empty():
 		return tr("깔 수 있는 칸이 없음")
 	return ""
@@ -1064,10 +1064,13 @@ func has_available_action(actor: CombatUnit) -> bool:
 func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	var resource: CombatUnit.TurnResource = CombatActionRules.resource_of(action)
 	var reaction: bool = resource == CombatUnit.TurnResource.REACTION
-	if is_over() or (busy and not reaction):
-		return tr("전투 입력 잠금")
+	if is_over():
+		return tr("전투가 끝남")
+	# 적의 동작이 끝나도 아군은 쓸 수 없으므로 턴을 먼저 본다.
 	if not reaction and (actor != turns.current_unit or not actor.is_ally):
-		return tr("아군의 자기 턴에만 사용")
+		return tr("이 캐릭터의 턴에만 쓸 수 있음")
+	if busy and not reaction:
+		return tr("지금 동작이 끝나면 쓸 수 있음")
 	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
 	if shortfall == CombatActionRules.Shortfall.CONCENTRATING:
 		return tr("집중 중에는 쓸 수 없음")
@@ -1078,7 +1081,12 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 			return tr("마법 슬롯을 모두 씀")
 		return tr("이번 전투의 횟수를 모두 씀") if action in CombatActionRules.USES_PER_COMBAT else tr("이번 막의 횟수를 모두 씀")
 	if shortfall == CombatActionRules.Shortfall.RESOURCE:
-		return tr("자원을 이미 씀")
+		if resource == CombatUnit.TurnResource.REACTION:
+			return tr("반응을 이미 씀")
+		# 십자 베기처럼 행동과 보조 행동을 함께 쓰는 동작은 모자란 쪽을 알린다.
+		if resource == CombatUnit.TurnResource.BONUS_ACTION or actor.action_left > 0:
+			return tr("보조 행동을 이미 씀")
+		return tr("행동을 이미 씀")
 	# 반응(반사신경)의 이동력은 전투 불능·기절·넘어짐 다음에 알린다.
 	if shortfall == CombatActionRules.Shortfall.MOVEMENT and not reaction:
 		return tr("이동력을 이미 씀")
@@ -1095,7 +1103,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if action == "arrow_barrage" and mini(actor.aegisal_left, loot.barrage_cap_for(actor)) < 2:
 		if actor.aegisal_left < 2:
 			return tr("애기살 2발 필요")
-		return tr("넘어짐: 일어난 뒤에 쓸 수 있음") if actor.fallen else tr("사거리 또는 대상 조건을 확인")
+		return tr("넘어짐: 일어난 뒤에 쓸 수 있음") if actor.fallen else tr("고를 대상이나 칸이 없음")
 	if action in ["second_wind", "potion"] and actor.hit_points == actor.get_max_hit_points():
 		return tr("HP가 이미 최대")
 	if actor.fallen:
@@ -1108,7 +1116,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 				return tr("2칸 떨어진 곳에 끌려올 적이 없음")
 			if vine_pull_open_cells(actor).is_empty():
 				return tr("주변에 빈 칸이 없음")
-		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("사거리 또는 대상 조건을 확인")
+		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("고를 대상이나 칸이 없음")
 	return ""
 
 
@@ -1275,7 +1283,7 @@ func moving_shot(actor: CombatUnit, cell: Vector2i) -> bool:
 	if jump_animation.is_valid():
 		await jump_animation.call(actor, cell)
 	resolution.land(actor, cell)
-	logged.emit(tr("%s 무빙샷: %d, %d로 도약") % [actor.get_display_name(), cell.x, cell.y])
+	logged.emit(tr("%s 무빙샷: 1칸 도약") % actor.get_display_name())
 	_finish()
 	return true
 
@@ -1325,7 +1333,7 @@ func rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 	CombatActionRules.pay(actor, "rock_wall")
 	actor.moving_shot_ready = false
 	props.place_wall(actor, cell)
-	logged.emit(tr("%s 바위벽: %d, %d") % [actor.get_display_name(), cell.x, cell.y])
+	logged.emit(tr("%s 바위벽: 세움") % actor.get_display_name())
 	changed.emit()
 	return true
 
@@ -1338,7 +1346,7 @@ func dismiss_rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 	CombatActionRules.pay(actor, "rock_wall_dismiss")
 	actor.moving_shot_ready = false
 	props.remove(grid.prop_at(cell))
-	logged.emit(tr("%s 바위벽 해제: %d, %d") % [actor.get_display_name(), cell.x, cell.y])
+	logged.emit(tr("%s 바위벽: 무너뜨림") % actor.get_display_name())
 	return true
 
 
@@ -1413,7 +1421,7 @@ func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 			CombatActionRules.aim_min_range("stone_fairy"))):
 		return out_of_range_text(actor, "stone_fairy")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
-		return tr("시전자 칸과 높이 차가 1보다 큼")
+		return tr("높이가 2 이상 차이 남")
 	if not grid.is_floor(cell) or grid.is_blocked(cell) or grid.unit_at(cell) != null or cell in grid.water_cells:
 		return tr("빈 땅 칸이 아님")
 	return ""
@@ -1448,7 +1456,7 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 		fairy.free()
 		return false
 	CombatActionRules.pay(actor, "stone_fairy")
-	logged.emit(tr("%s 돌멩이 요정: %d, %d에 소환") % [actor.get_display_name(), cell.x, cell.y])
+	logged.emit(tr("%s 돌멩이 요정: 소환") % actor.get_display_name())
 	summoned.emit(fairy)
 	changed.emit()
 	return true
@@ -1493,8 +1501,8 @@ func rock_sled(actor: CombatUnit, cell: Vector2i, destination: Vector2i) -> bool
 	changed.emit()
 	if not resolution.is_same_combat(target, revision):
 		return true
-	logged.emit(tr("%s 바위 썰매: %s → %d, %d · 마법 슬롯 %d칸 남음") % [actor.get_display_name(), target.get_display_name(),
-		destination.x, destination.y, actor.spell_slots])
+	logged.emit(tr("%s 바위 썰매: %s 이동 · 마법 슬롯 %d칸 남음") % [
+		actor.get_display_name(), target.get_display_name(), actor.spell_slots])
 	for step: Vector2i in path:
 		if not resolution.is_same_combat(target, revision):
 			return true
@@ -1552,7 +1560,8 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		last_damage_rolls = [face]
 		last_damage = face
 		resolution.damage(target, face)
-		logged.emit(tr("%s 피해 (장난스러운 화살 지능 주사위 눈): %d · HP %d") % [target.get_display_name(), face, target.hit_points])
+		logged.emit(CombatResolution.damage_text(target, face, "%s · %s d%d %d" % [CombatActionRules.NAMES["trick_arrow"],
+			CombatUnit.ability_name(CombatUnit.Ability.INTELLIGENCE), sides, face]))
 		feedback.emit(target, str(face))
 		struck.emit(actor, target, target.cell, true)
 		if revision == resolution.revision and target.hit_points > 0:
@@ -1586,8 +1595,8 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	actor.moving_shot_ready = false
 	status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "firework_arrow")
-	logged.emit(tr_n("%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d", "%s 폭죽 화살: %d, %d · 대상 %d명 · DC %d", targets.size()) % [
-		actor.get_display_name(), cell.x, cell.y, targets.size(), dc])
+	logged.emit(tr_n("%s 폭죽 화살: 대상 %d명 · DC %d", "%s 폭죽 화살: 대상 %d명 · DC %d", targets.size()) % [
+		actor.get_display_name(), targets.size(), dc])
 	changed.emit()
 	var revision: int = resolution.revision
 	if cell_attack_animation.is_valid():
@@ -1626,9 +1635,9 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + level_term)
 	last_damage = CombatChecks.halve_damage(total) if saved.success else total
 	resolution.damage(target, last_damage)
-	logged.emit(tr("%s 피해 (폭죽 화살%s): %s d%d %s %+d = %d%s · HP %d") % [target.get_display_name(),
-		tr(" 내성 성공 절반") if saved.success else "", CombatUnit.ability_name(ability), sides, str(last_damage_rolls),
-		level_term, total, (" → %d" % last_damage) if saved.success else "", target.hit_points])
+	var note: String = CombatActionRules.NAMES["firework_arrow"] + (" · " + tr("내성 성공으로 절반") if saved.success else "")
+	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note,
+		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, level_term)]))
 	feedback.emit(target, str(last_damage))
 	struck.emit(actor, target, target.cell, true)
 
@@ -1767,8 +1776,8 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "whistle")
-	logged.emit(tr_n("%s 효시: %d, %d 방향 · 대상 %d명 · DC %d", "%s 효시: %d, %d 방향 · 대상 %d명 · DC %d", targets.size()) % [
-		actor.get_display_name(), facing.x, facing.y, targets.size(), dc])
+	logged.emit(tr_n("%s 효시: %s 방향 · 대상 %d명 · DC %d", "%s 효시: %s 방향 · 대상 %d명 · DC %d", targets.size()) % [
+		actor.get_display_name(), CombatGrid.direction_name(facing - actor.cell), targets.size(), dc])
 	changed.emit()
 	var revision: int = resolution.revision
 	for target: CombatUnit in targets:
@@ -2219,7 +2228,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 		await jump_animation.call(target, cell)
 	if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
 		return true
-	logged.emit(tr("%s 반사신경: %d, %d로 회피") % [target.get_display_name(), cell.x, cell.y])
+	logged.emit(tr("%s 반사신경: 옆 칸으로 회피") % target.get_display_name())
 	resolution.land(target, cell)
 	return true
 
@@ -2276,9 +2285,8 @@ func _roll_hit(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
 	elif last_attack.face == CombatChecks.Face.ABSOLUTE_FAILURE:
 		outcome = tr("빗나감(절대실패)")
 	if action != "arrow_barrage":
-		logged.emit(tr("%s 공격(%s): %s d%d %s %+d = %d / AC %d · %s") % [
-			actor.get_display_name(), CombatActionRules.roll_mode_text(last_attack.mode, preview.factors), CombatUnit.ability_name(attack_ability), attack_sides,
-			str(last_attack.rolls), last_attack.added(), last_attack.total, armor_class, outcome])
+		logged.emit(tr("%s 공격: %s · %s (필요 AC %d)") % [actor.get_display_name(), outcome,
+			CombatResolution.check_text(actor, attack_ability, last_attack, preview.factors), armor_class])
 	if not _can_continue_attack(actor, target, revision):
 		return false
 	if last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS:

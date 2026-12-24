@@ -12,7 +12,7 @@ signal action_hovered(action: String)
 signal reaction_selected(use_reaction: bool)
 signal restart_requested
 signal start_battle_requested
-## 상단 좌측 [T] 위협 토글 버튼을 누를 때 낸다(#910).
+## 상단 좌측 [T] 적 공격 범위 토글 버튼을 누를 때 낸다(#910).
 signal threat_toggled
 
 # Space는 적 턴 가속 키다. 반응 확인 창의 포커스된 버튼을 누르지 않는다.
@@ -289,7 +289,7 @@ var _reflex_prompt_label: Label = Label.new()
 var reflex_skip_button: Button = Button.new()
 ## 기름에서 넘어진 아군이 자기 턴에 이동력을 내고 일어나는 버튼(#500 2a). 턴 종료 버튼 바로 위에 둔다.
 var stand_button: Button = Button.new()
-## 상단 좌측 3막 런 트랙 배지와 [T] 위협 토글 버튼(#910).
+## 상단 좌측 3막 런 트랙 배지와 [T] 적 공격 범위 토글 버튼(#910).
 var top_left_badge: PanelContainer = PanelContainer.new()
 var run_track_label: Label = Label.new()
 var threat_button: Button = Button.new()
@@ -389,7 +389,7 @@ func is_threat_active() -> bool:
 
 func set_threat_active(active: bool) -> void:
 	_threat_active = active
-	threat_button.text = tr("[T] 위협 ON") if active else tr("[T] 위협")
+	threat_button.text = tr("[T] 적 공격 범위 켜짐") if active else tr("[T] 적 공격 범위")
 	UiFrames.paint_button(threat_button, "button_danger" if active else "button", 4)
 	threat_button.add_theme_color_override("font_color", TEXT_PRIMARY if active else TEXT_SECONDARY)
 	threat_button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
@@ -527,7 +527,7 @@ func _ready() -> void:
 	move_child($Result, -1)
 
 
-## 상단 좌측: 미니 3막 런 트랙 + 라운드 배지와 클릭 가능한 [T] 위협 토글(#910).
+## 상단 좌측: 미니 3막 런 트랙 + 라운드 배지와 클릭 가능한 [T] 적 공격 범위 토글(#910).
 func _build_top_left_badge() -> void:
 	top_left_badge.name = "TopLeftBadge"
 	top_left_badge.theme_type_variation = &"HudPanel"
@@ -560,7 +560,7 @@ func _refresh_run_track() -> void:
 	if _is_staging:
 		run_track_label.text = "%s · %s" % [track, tr("준비")]
 	else:
-		run_track_label.text = "%s · R%d" % [track, _current_round]
+		run_track_label.text = "%s · %s" % [track, tr("%d라운드") % _current_round]
 	top_left_badge.reset_size()
 	_refresh_turn_owner()
 
@@ -819,7 +819,7 @@ func _refresh_log_view() -> void:
 		faded.a = maxf(0.5, 1.0 - 0.25 * float(current - line_round))
 		if line_round != shown_round:
 			shown_round = line_round
-			text.append("[color=#%s]R%d[/color]" % [TEXT_SECONDARY.to_html(false), line_round])
+			text.append("[color=#%s]%s[/color]" % [TEXT_SECONDARY.to_html(false), tr("%d라운드") % line_round])
 		text.append("[color=#%s]%s[/color]" % [faded.to_html(), _log_lines[index]])
 	message_label.text = "\n".join(text)
 	_refresh_log_position()
@@ -1450,11 +1450,13 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		var button: Button = _portraits[unit]
 		button.text = ""
 		button.accessibility_name = unit.get_display_name()
-		if unit.initiative_roll == 0:
+		if unit.is_summon():
+			button.tooltip_text = tr("%s: 마법사 바로 뒤 순서\n부른 라운드에도 움직입니다.") % unit.get_display_name()
+		elif unit.initiative_roll == 0:
 			button.tooltip_text = tr("%s: 엄마 거미 바로 앞 순서\n생성한 라운드에는 행동하지 않습니다.") % unit.get_display_name()
 		else:
-			button.tooltip_text = tr("%s: %s = %d") % [
-				unit.get_display_name(), CombatUnit.ability_text(unit, CombatUnit.Ability.AGILITY), unit.get_initiative()]
+			button.tooltip_text = tr("%s · 순서 굴림 %d (%s)\n큰 쪽이 먼저 움직입니다.") % [
+				unit.get_display_name(), unit.get_initiative(), CombatUnit.ability_text(unit, CombatUnit.Ability.AGILITY)]
 		# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503).
 		var overload: String = CombatActionRules.overload_text(unit)
 		if not overload.is_empty():
@@ -1580,12 +1582,12 @@ func show_unit(unit: CombatUnit) -> void:
 			CombatUnit.ability_name(ability),
 			CombatActionRules.colorize(die),
 		]
-		slot.tooltip_text = "%s · %s" % [CombatUnit.ability_name(ability), die]
+		slot.tooltip_text = "%s · %s\n%s" % [CombatUnit.ability_name(ability), die, tr("1부터 %d까지 나오는 주사위입니다.") % unit.get_ability_sides(ability)]
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
 	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
 	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [
 		CombatUnit.stat_icon_path("attack"),
-		CombatActionRules.colorize(tr("공격 %+d") % unit.get_attack_bonus()),
+		CombatActionRules.colorize(tr("명중 %+d") % unit.get_attack_bonus()),
 		CombatUnit.stat_icon_path("range"),
 		tr("사거리 %d칸") % unit.get_attack_range(),
 		CombatUnit.stat_icon_path("movement"),

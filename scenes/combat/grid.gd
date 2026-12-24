@@ -77,6 +77,17 @@ static func surrounding_cells(cell: Vector2i) -> Array[Vector2i]:
 	return result
 
 
+## 화면에서 본 방향의 이름. 아이소메트릭이라 격자의 오른쪽은 화면의 오른쪽 아래다. 여덟 방향이 아니면 가장 가까운 방향이다.
+static func direction_name(offset: Vector2i) -> String:
+	if offset == Vector2i.ZERO:
+		return TranslationServer.tr("방향 없음")
+	var names: Array[String] = [
+		TranslationServer.tr("오른쪽 아래"), TranslationServer.tr("아래"), TranslationServer.tr("왼쪽 아래"), TranslationServer.tr("왼쪽"),
+		TranslationServer.tr("왼쪽 위"), TranslationServer.tr("위"), TranslationServer.tr("오른쪽 위"), TranslationServer.tr("오른쪽"),
+	]
+	return names[posmod(roundi(Vector2(offset).angle() / (PI / 4.0)), names.size())]
+
+
 static func push_destination(origin: Vector2i, target: Vector2i) -> Vector2i:
 	return target * 2 - origin
 

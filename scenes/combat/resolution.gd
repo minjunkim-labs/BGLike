@@ -232,6 +232,44 @@ static func rolled_die_text(actor: CombatUnit, ability: CombatUnit.Ability) -> S
 	return die_text
 
 
+## 로그의 굴림식. 예: `힘 d20 14 + 0`. 두 번 굴려 하나를 골랐으면 `힘 d20 3, 14 중 14 + 0`처럼 고른 눈을 함께 적는다.
+static func dice_text(die_text: String, rolls: Array[int], bonus: int, best_of_two: bool = false) -> String:
+	if best_of_two:
+		return _with_bonus("%s %s" % [die_text, _picked_text(rolls, rolls.max())], bonus)
+	return _with_bonus("%s %s" % [die_text, " + ".join(rolls.map(str))], bonus)
+
+
+static func _picked_text(rolls: Array[int], picked: int) -> String:
+	return TranslationServer.tr("%s 중 %d") % [", ".join(rolls.map(str)), picked]
+
+
+static func _with_bonus(text: String, bonus: int) -> String:
+	return "%s %s %d" % [text, "-" if bonus < 0 else "+", absi(bonus)]
+
+
+## 명중굴림과 내성굴림의 로그 식. 유리·불리가 붙으면 앞에 까닭을 적는다. 예: `불리: 산만함 · 힘 d20 3, 14 중 3 + 1 = 4`.
+static func check_text(unit: CombatUnit, ability: CombatUnit.Ability, result: CombatChecks.RollResult,
+		factors: CombatChecks.RollFactors) -> String:
+	var rolled: String = str(result.selected_roll) if result.rolls.size() == 1 else _picked_text(result.rolls, result.selected_roll)
+	var text: String = "%s = %d" % [_with_bonus("%s d%d %s" % [
+		CombatUnit.ability_name(ability), unit.get_ability_sides(ability), rolled], result.added()), result.total]
+	if factors.advantages.is_empty() and factors.disadvantages.is_empty():
+		return text
+	return CombatActionRules.roll_mode_text(result.mode, factors) + " · " + text
+
+
+## 피해 로그 한 줄. 방어막이 막은 몫도 든 피해를 먼저 적고 굴림식은 괄호에 넣는다.
+static func damage_text(target: CombatUnit, amount: int, formula: String) -> String:
+	return TranslationServer.tr("%s에게 피해 %d (%s) · 남은 HP %d") % [target.get_display_name(), amount, formula, target.hit_points]
+
+
+## 내성굴림 로그 한 줄. title은 무엇에 대한 굴림인지다. 예: `독안개 건강 내성굴림`.
+func log_save(unit: CombatUnit, title: String, ability: CombatUnit.Ability, result: CombatChecks.RollResult, dc: int,
+		factors: CombatChecks.RollFactors) -> void:
+	logged.emit(tr("%s %s: %s · %s (필요 DC %d)") % [unit.get_display_name(), title, save_outcome(result),
+		check_text(unit, ability, result, factors), dc])
+
+
 ## 피해는 명중·내성 굴림과 무관하게 피해 능력치 주사위를 새로 굴린다 (능력치 기획서 4-9).
 func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, best_of_two: bool = false) -> void:
 	var damage_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
@@ -257,26 +295,18 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 	if action == "arrow_barrage":
 		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
 		pass
-	elif action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
-		logged.emit(tr("%s 피해 (%s ÷2 올림): %s %s → %d %+d = %d · HP %d") % [target.get_display_name(),
-			CombatActionRules.NAMES[action], die_text, str(last_damage_rolls),
-			ceili(last_damage_rolls[0] / 2.0), damage_bonus, last_damage, target.hit_points])
-	elif action == "counter":
-		logged.emit(tr("%s 피해 (반격, 반드시 명중): %s %s %+d = %d · HP %d") % [target.get_display_name(),
-			die_text, str(last_damage_rolls),
-			damage_bonus, last_damage, target.hit_points])
-	elif best_of_two:
-		logged.emit(tr("%s 피해 (애기살, 높은 값): %s %s %+d = %d · HP %d") % [target.get_display_name(),
-			die_text, str(last_damage_rolls),
-			damage_bonus, last_damage, target.hit_points])
-	elif halved:
-		logged.emit(tr("%s 피해 (내성 성공 절반): %s %s %+d = %d → %d · HP %d") % [target.get_display_name(),
-			die_text, str(last_damage_rolls),
-			damage_bonus, rolled_total, last_damage, target.hit_points])
 	else:
-		logged.emit(tr("%s 피해: %s %s %+d = %d · HP %d") % [target.get_display_name(),
-			die_text, str(last_damage_rolls),
-			damage_bonus, last_damage, target.hit_points])
+		var formula: String = dice_text(die_text, last_damage_rolls, damage_bonus, best_of_two)
+		if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
+			formula = "%s · %s" % [CombatActionRules.NAMES[action], _with_bonus("%s %d ÷ 2 → %d" % [
+				die_text, last_damage_rolls[0], ceili(last_damage_rolls[0] / 2.0)], damage_bonus)]
+		elif action == "counter":
+			formula = tr("반격, 반드시 명중") + " · " + formula
+		elif best_of_two:
+			formula = tr("애기살") + " · " + formula
+		elif halved:
+			formula = tr("내성 성공으로 절반") + " · " + formula
+		logged.emit(damage_text(target, last_damage, formula))
 	feedback.emit(target, str(last_damage))
 	if is_instance_valid(target):
 		struck.emit(actor, target, target.cell, true)
@@ -316,10 +346,8 @@ func roll_save(target: CombatUnit, action: String, dc: int) -> CombatChecks.Roll
 	var sides: int = target.get_ability_sides(ability)
 	last_save = CombatChecks.saving_throw(sides, target.get_defense_bonus(), dc, CombatActionRules.save_mode(target, ability, action), dice,
 		target.get_ability_modifier(ability))
-	logged.emit(tr("%s %s 내성(%s): %s d%d %s %+d = %d / DC %d · %s") % [target.get_display_name(),
-		CombatUnit.ability_name(ability), CombatActionRules.roll_mode_text(last_save.mode, CombatActionRules.save_factors(target, ability, action)),
-		CombatUnit.ability_name(ability), sides,
-		str(last_save.rolls), last_save.added(), last_save.total, dc, save_outcome(last_save)])
+	log_save(target, tr("%s 내성굴림") % CombatUnit.ability_name(ability), ability, last_save, dc,
+		CombatActionRules.save_factors(target, ability, action))
 	return last_save
 
 
@@ -328,14 +356,6 @@ func save_roll(target: CombatUnit, action: String, dc: int) -> CombatDiceRoll:
 	var ability: CombatUnit.Ability = CombatActionRules.SAVE_ABILITIES[action]
 	var sides: int = target.get_ability_sides(ability)
 	return CombatDiceRoll.save(target, sides, last_save, last_save.added(), tr("DC"), dc, ability)
-
-
-## 요인이 붙은 내성굴림의 이유 글(개발 결정, #500). 요인이 없으면 빈 문자열이라 기존 로그 문구가 그대로다.
-func save_reason(unit: CombatUnit, ability: CombatUnit.Ability) -> String:
-	var factors: CombatChecks.RollFactors = CombatActionRules.save_factors(unit, ability)
-	if factors.disadvantages.is_empty():
-		return ""
-	return CombatActionRules.roll_mode_text(factors.mode(), factors)
 
 
 func save_outcome(result: CombatChecks.RollResult) -> String:

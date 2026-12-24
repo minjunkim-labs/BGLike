@@ -199,7 +199,7 @@ func create_oil(source: CombatUnit, center: Vector2i) -> bool:
 		else:
 			_entries.append(Ground.new(source, cell, "oil"))
 		placed.append(cell)
-	_resolution.logged.emit(tr("%s 기름 장판: %d, %d · %d칸") % [source.get_display_name(), center.x, center.y, placed.size()])
+	_resolution.logged.emit(tr("%s 기름 장판: %d칸") % [source.get_display_name(), placed.size()])
 	# 불 장판 칸에 기름이 생겨도 닿은 것으로 본다(전투 설계 6장). 점화된 기름 칸에는 물 칸을 빼고 새 불 장판이 남는다.
 	for ground: Ground in _entries.duplicate():
 		if ground.kind == "burn" and ground.cell in placed and oil_at(ground.cell) != null:
@@ -211,30 +211,37 @@ func create_oil(source: CombatUnit, center: Vector2i) -> bool:
 
 
 func create_ground(source: CombatUnit, cell: Vector2i, kind: String) -> bool:
-	var grid: CombatGrid = _resolution.grid
-	var units: Array[CombatUnit] = _resolution.units
-	if (not is_instance_valid(source) or source not in units or source.hit_points <= 0
-		or kind != "burn" or not grid.is_floor(cell) or grid.is_blocked(cell)
-		or cell in grid.water_cells):
-		# 물 칸에는 불 장판이 생기지 않는다(환경요소 6장). 기름 점화로 깔면 칸마다 이 검사를 지나 물 칸만 빠진다.
-		return false
 	# 불이 기름 칸에 닿으면 점화하고 불탄 기름 칸(물 칸 제외)에 불 장판을 남긴다.
+	if not _can_burn(source, cell, kind):
+		return false
 	if oil_at(cell) != null:
 		return ignite(cell, source)
-	var refreshed: bool = false
-	var owner: CombatUnit = source
-	for ground: Ground in _entries:
-		if ground.cell == cell and ground.kind == "burn":
-			ground.turns_left = 2
-			owner = ground.source
-			refreshed = true
-			break
-	if not refreshed:
-		_entries.append(Ground.new(source, cell, "burn"))
-	_resolution.logged.emit(tr("%s %s 장판 %s: %d, %d") % [owner.get_display_name(),
-		tr("불"), tr("갱신") if refreshed else tr("생성"), cell.x, cell.y])
-	_resolution.changed.emit()
+	_lay_fire(source, [cell])
 	return true
+
+
+func _can_burn(source: CombatUnit, cell: Vector2i, kind: String) -> bool:
+	var grid: CombatGrid = _resolution.grid
+	var units: Array[CombatUnit] = _resolution.units
+	# 물 칸에는 불 장판이 생기지 않는다(환경요소 6장). 기름 점화로 깔면 칸마다 이 검사를 지나 물 칸만 빠진다.
+	return (is_instance_valid(source) and source in units and source.hit_points > 0
+		and kind == "burn" and grid.is_floor(cell) and not grid.is_blocked(cell)
+		and cell not in grid.water_cells)
+
+
+## 칸들에 불 장판을 깔고 로그 한 줄을 남긴다. 이미 불 장판인 칸은 기간만 2로 갱신한다(원 시전자 유지).
+func _lay_fire(source: CombatUnit, cells: Array[Vector2i]) -> void:
+	for cell: Vector2i in cells:
+		var refreshed: bool = false
+		for ground: Ground in _entries:
+			if ground.cell == cell and ground.kind == "burn":
+				ground.turns_left = 2
+				refreshed = true
+				break
+		if not refreshed:
+			_entries.append(Ground.new(source, cell, "burn"))
+	_resolution.logged.emit(tr("%s 불 장판: %d칸") % [source.get_display_name(), cells.size()])
+	_resolution.changed.emit()
 
 
 ## 속성 동작이 칸에 닿았을 때 반응표(REACTIONS)를 적용한다. 화염은 기름을 점화하고, 물은 닿은 칸의 기름과 불 장판을 지운다.
@@ -242,7 +249,7 @@ func touch_attribute(cell: Vector2i, attribute: String, source: CombatUnit) -> b
 	var grid: CombatGrid = _resolution.grid
 	if attribute == "fire" and grid.burn_tree(cell):
 		burned_trees.append(cell)
-		_resolution.logged.emit(tr("나무가 불탐: %d, %d") % [cell.x, cell.y])
+		_resolution.logged.emit(tr("나무가 불탐"))
 		_resolution.changed.emit()
 		return true
 	var removed: bool = false
@@ -256,7 +263,7 @@ func touch_attribute(cell: Vector2i, attribute: String, source: CombatUnit) -> b
 				_entries.erase(ground)
 				removed = true
 	if removed:
-		_resolution.logged.emit(tr("속성: 장판 삭제 %d, %d") % [cell.x, cell.y])
+		_resolution.logged.emit(tr("물: 바닥의 기름과 불을 지움"))
 		_resolution.changed.emit()
 	return removed
 
@@ -283,10 +290,11 @@ func ignite(cell: Vector2i, igniter: CombatUnit) -> bool:
 		if unit.hit_points > 0 and unit.cell in burned and _status_clock.apply_status(igniter, unit, "burn"):
 			_status_clock.apply_status(igniter, unit, "burn")
 			_resolution.logged.emit(tr("%s 점화: 화상 2중첩") % unit.get_display_name())
-	for burned_cell: Vector2i in burned:
-		if start_revision != _resolution.revision or _resolution.is_over():
-			return true
-		create_ground(igniter, burned_cell, "burn")
+	if start_revision != _resolution.revision or _resolution.is_over():
+		return true
+	var fire: Array[Vector2i] = burned.filter(func(each: Vector2i) -> bool: return _can_burn(igniter, each, "burn"))
+	if not fire.is_empty():
+		_lay_fire(igniter, fire)
 	if start_revision == _resolution.revision:
 		_resolution.changed.emit()
 	return true
@@ -312,12 +320,9 @@ func _slip_roll(unit: CombatUnit) -> bool:
 	if unit.is_boss() or unit.has_mole_feet():
 		return true  # 굴림 없이 제자리를 지킨다.
 	var ability: CombatUnit.Ability = CombatUnit.Ability.FINESSE
-	var sides: int = unit.get_ability_sides(ability)
 	_status_clock.mark_oil_slipped(unit)
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, SLIP_DC)
-	var slip_reason: String = _resolution.save_reason(unit, ability)
-	_resolution.logged.emit(tr("%s 미끌거림(솜씨 내성%s): 솜씨 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
-		"" if slip_reason.is_empty() else " · " + slip_reason, sides, str(saved.rolls), saved.added(), saved.total, SLIP_DC, _resolution.save_outcome(saved)])
+	_resolution.log_save(unit, tr("미끌거림 솜씨 내성굴림"), ability, saved, SLIP_DC, CombatActionRules.save_factors(unit, ability))
 	if saved.success:
 		return true
 	_status_clock.apply_fallen(unit)
@@ -367,11 +372,9 @@ func apply_fog(unit: CombatUnit, entering: bool) -> void:
 		if unit not in ground.entered:
 			ground.entered.append(unit)
 	var start_revision: int = _resolution.revision
-	var health_sides: int = unit.get_ability_sides(CombatUnit.Ability.HEALTH)
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, fogs[0].dc)
-	var fog_reason: String = _resolution.save_reason(unit, CombatUnit.Ability.HEALTH)
-	_resolution.logged.emit(tr("%s 독안개(건강 내성%s): 건강 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
-		"" if fog_reason.is_empty() else " · " + fog_reason, health_sides, str(saved.rolls), saved.added(), saved.total, fogs[0].dc, _resolution.save_outcome(saved)])
+	_resolution.log_save(unit, tr("독안개 건강 내성굴림"), CombatUnit.Ability.HEALTH, saved, fogs[0].dc,
+		CombatActionRules.save_factors(unit, CombatUnit.Ability.HEALTH))
 	if not _resolution.is_same_combat(unit, start_revision) or saved.success or unit.get_status_count("poison") >= 3:
 		return
 	# 독안개로 얻은 독 중첩은 기간이 없고(turns_left 0) 시전자가 쓰러져도 남는다. 제거 DC는 고정 4다.
@@ -383,7 +386,7 @@ func place_fog(caster: CombatUnit, cell: Vector2i, area: Array[Vector2i], dc: in
 	for area_cell: Vector2i in area:
 		_entries.append(Ground.new(caster, area_cell, "fog", dc))
 	var start_revision: int = _resolution.revision
-	_resolution.logged.emit(tr("%s 독안개 시전: %d, %d · DC %d") % [caster.get_display_name(), cell.x, cell.y, dc])
+	_resolution.logged.emit(tr("%s 독안개 시전: DC %d") % [caster.get_display_name(), dc])
 	for unit: CombatUnit in _resolution.units.duplicate():
 		if start_revision != _resolution.revision or _resolution.is_over():
 			break
@@ -399,17 +402,18 @@ func clear_entered_for(unit: CombatUnit) -> void:
 
 
 ## 불·독안개·기름 장판은 시전자가 쓰러졌어도 시계 슬롯으로 기간을 줄인다.
+## 함께 사라진 칸은 종류마다 로그 한 줄로 모은다.
 func tick_persistent(caster: CombatUnit) -> void:
+	var expired: Dictionary[String, int] = {}
 	for ground: Ground in _entries.duplicate():
 		if ground.kind in ["burn", "fog", "oil"] and ground.source == caster:
 			ground.turns_left -= 1
 			if ground.turns_left == 0:
 				_entries.erase(ground)
-				if ground.kind == "burn":
-					_resolution.logged.emit(tr("%s %s 장판 만료: %d, %d") % [caster.get_display_name(), tr("불"), ground.cell.x, ground.cell.y])
-				else:
-					_resolution.logged.emit(tr("%s %s 만료: %d, %d") % [caster.get_display_name(),
-						tr("독안개") if ground.kind == "fog" else tr("기름 장판"), ground.cell.x, ground.cell.y])
+				expired[ground.kind] = expired.get(ground.kind, 0) + 1
+	for kind: String in expired:
+		var kind_name: String = {"burn": tr("불 장판"), "fog": tr("독안개"), "oil": tr("기름 장판")}[kind]
+		_resolution.logged.emit(tr("%s %s 만료: %d칸") % [caster.get_display_name(), kind_name, expired[kind]])
 
 
 func has_persistent_for(caster: CombatUnit) -> bool:
@@ -492,7 +496,7 @@ func place_antlion(caster: CombatUnit, center: Vector2i) -> void:
 	for cell: Vector2i in sites:
 		_entries.append(Ground.new(caster, cell, "antlion"))
 	_sync_antlion()
-	_resolution.logged.emit(tr("%s 개미지옥: %d, %d · %d칸") % [caster.get_display_name(), center.x, center.y, sites.size()])
+	_resolution.logged.emit(tr("%s 개미지옥: %d칸") % [caster.get_display_name(), sites.size()])
 	_resolution.changed.emit()
 
 
@@ -515,10 +519,7 @@ func try_leave_antlion(unit: CombatUnit) -> bool:
 		return true
 	var ability: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, ESCAPE_DC)
-	var reason: String = _resolution.save_reason(unit, ability)
-	_resolution.logged.emit(tr("%s 개미지옥 탈출(힘 내성%s): 힘 d%d %s %+d = %d / DC %d · %s") % [unit.get_display_name(),
-		"" if reason.is_empty() else " · " + reason, unit.get_ability_sides(ability), str(saved.rolls), saved.added(),
-		saved.total, ESCAPE_DC, _resolution.save_outcome(saved)])
+	_resolution.log_save(unit, tr("개미지옥 탈출 힘 내성굴림"), ability, saved, ESCAPE_DC, CombatActionRules.save_factors(unit, ability))
 	if saved.success:
 		return true
 	unit.movement_left = 0
@@ -572,12 +573,12 @@ func place_fissure(caster: CombatUnit, center: Vector2i, direction: Vector2i) ->
 		if unit != null:
 			var choices: Array[Vector2i] = fissure_push_cells(cell, line)
 			if choices.is_empty():
-				_resolution.logged.emit(tr("%s 밀려날 칸이 없어 %d, %d는 그대로") % [unit.get_display_name(), cell.x, cell.y])
+				_resolution.logged.emit(tr("%s 밀려날 칸이 없어 땅이 그대로 남음") % unit.get_display_name())
 				if start_revision != _resolution.revision or _resolution.is_over():
 					return []
 				continue
 			var destination: Vector2i = choices[0] if choices.size() == 1 else choices[_resolution.dice.roll(choices.size()) - 1]
-			_resolution.logged.emit(tr("%s 갈라진 대지: %d, %d로 밀려남") % [unit.get_display_name(), destination.x, destination.y])
+			_resolution.logged.emit(tr("%s 갈라진 대지: 옆 칸으로 밀려남") % unit.get_display_name())
 			if start_revision != _resolution.revision or _resolution.is_over():
 				return []
 			_resolution.land(unit, destination)
@@ -588,7 +589,7 @@ func place_fissure(caster: CombatUnit, center: Vector2i, direction: Vector2i) ->
 	for cell: Vector2i in opened:
 		_entries.append(Ground.new(caster, cell, "fissure"))
 	_sync_fissure()
-	_resolution.logged.emit(tr("%s 갈라진 대지: %d, %d · 낭떠러지 %d칸") % [caster.get_display_name(), center.x, center.y, opened.size()])
+	_resolution.logged.emit(tr("%s 갈라진 대지: 낭떠러지 %d칸") % [caster.get_display_name(), opened.size()])
 	_resolution.fissure_shifted.emit(opened, true)
 	_resolution.changed.emit()
 	return opened

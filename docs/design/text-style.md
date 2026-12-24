@@ -36,6 +36,8 @@
 - `~하세요`, `~해 주세요`, `~할까요?`: 안내는 `~합니다`, 질문은 `~하시겠습니까?`입니다. 플레이어에게 부탁하는 버그 제보 문구 하나만 `~주세요`를 씁니다.
 - 설명 문장을 `공격.`, `밀림.`처럼 명사로 끊는 것. 짧게 적으려면 수치 줄로 옮깁니다.
 - `행동1`, `최대3칸`처럼 낱말과 숫자를 붙이는 것. `행동 1`, `최대 3칸`으로 띄웁니다.
+- 맵에 보이지 않는 칸 좌표(`3, 4`), `R1` 같은 줄임, 개발에서 쓰는 말(`위협`, `사선`, `입력 잠금`, `자원`). 방향은 `오른쪽 아래`처럼 화면에서 본 쪽으로, 칸은 수(`5칸`)로 적습니다.
+- 다른 유닛의 상태 설명에 쓰는 `내 턴`, `나를`. 누구의 정보든 맞게 `이 유닛`으로 적습니다.
 
 ### 영어에서 쓰지 않는 것
 
@@ -89,10 +91,10 @@
 | 착용 조건 | requires | 내구도 | durability |
 | 낙사 | fatal fall | 버팀 | resisted |
 | 큰 성공 / 간신히 성공 | Great Success / Narrow Success | 아깝게 실패 / 큰 실패 | Narrow Failure / Bad Failure |
-| 나무 상자 / 바위 | wooden crate / boulder | 위협 범위 | threat range |
+| 나무 상자 / 바위 | wooden crate / boulder | 적 공격 범위(문서의 위협 범위) | enemy attack range |
 | 삐끗(장난스러운 화살) | Fizzle | 발수 | arrows |
 | 턴 묶음 | turn group | 명중 가산, 명중 보너스(전투의 함성) | hit bonus (칸에는 `Hit +1`) |
-| 방어 가산 / 피해 보정 | defense bonus / damage bonus | 가감 | modifier |
+| 방어 가산 / 피해 보정 | defense bonus / damage bonus | 능력치 보너스(문서의 능력치 가감) | bonus |
 | 부여 / 해제 / 만료 | added / removed / ended | 인접 | adjacent |
 | 주변 | surrounding | 벽 모서리 | wall corner |
 

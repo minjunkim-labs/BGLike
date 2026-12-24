@@ -156,7 +156,7 @@ func _test_compound_costs() -> void:
 		"자원이 모두 있으면 복합 비용 스킬 활성")
 	warrior.bonus_action_left = 0
 	_check(not f.actions.can_use(warrior, "cross_slash")
-		and f.actions.unavailable_reason(warrior, "cross_slash") == "자원을 이미 씀", "보조 행동이 없으면 십자 베기 비활성")
+		and f.actions.unavailable_reason(warrior, "cross_slash") == "보조 행동을 이미 씀", "보조 행동이 없으면 십자 베기 비활성")
 	warrior.bonus_action_left = 1
 	warrior.action_left = 0
 	_check(not f.actions.can_use(warrior, "cross_slash"), "행동이 없으면 십자 베기 비활성")
@@ -298,9 +298,9 @@ func _test_modified_roll_logs() -> void:
 	warrior.weapon = {"stats": {"strength_modifier": 2, "damage_bonus": 2, "health_modifier": -3, "will_modifier": 1}}
 	f.actions.dice = _dice([15, 4, 1, 5], [20, 20, 12, 8])
 	await f.actions.sweep(warrior, Vector2i(5, 4))
-	_check(f.logs.any(func(line: String) -> bool: return "힘 d20 [15] +3 = 18 / AC" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "힘 d20 15 + 3 = 18 (필요 AC" in line),
 		"명중은 눈에 레벨과 장비를 합쳐 한 번 더함")
-	_check(f.logs.any(func(line: String) -> bool: return "힘 d20+2 +1 → [7] → 4 +2 = 6" in line)
+	_check(f.logs.any(func(line: String) -> bool: return "에게 피해 6 (휩쓸기 · 힘 d20+2 +1 → 7 ÷ 2 → 4 + 2)" in line)
 		and f.units[2].hit_points == 6, "휩쓸기는 보정한 굴림값을 절반으로 올린 뒤 피해 가산을 더함")
 	warrior.action_left = 1
 	f.actions.use_self(warrior, "holy_veil")
@@ -341,8 +341,8 @@ func _test_sweep() -> void:
 	_check(archer.hit_points == archer.get_max_hit_points(), "반달 안의 아군은 맞지 않음")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.movement_left == 3, "행동만 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "휩쓸기: 대상 2명" in line)
-		and f.logs.any(func(line: String) -> bool: return "(휩쓸기 ÷2 올림): 힘 d20 [7] → 4 +0 = 4" in line), "대상 수와 피해식을 로그에 기록")
-	_check(not f.actions.can_use(warrior, "sweep") and f.actions.unavailable_reason(warrior, "sweep") == "자원을 이미 씀",
+		and f.logs.any(func(line: String) -> bool: return "에게 피해 4 (휩쓸기 · 힘 d20 7 ÷ 2 → 4 + 0)" in line), "대상 수와 피해식을 로그에 기록")
+	_check(not f.actions.can_use(warrior, "sweep") and f.actions.unavailable_reason(warrior, "sweep") == "행동을 이미 씀",
 		"행동을 쓰면 비활성")
 	var bonus: Fixture = _fixture()
 	bonus.units[0].weapon = {"stats": {"damage_bonus": 2}}
@@ -368,7 +368,7 @@ func _test_sweep() -> void:
 	_check(not edge.actions.can_sweep(edge.units[0], Vector2i(-1, 4)), "맵 밖 칸은 정면이 될 수 없음")
 	_check(await lone.actions.sweep(alone, Vector2i(5, 4)) and alone.action_left == 0
 		and lone.logs.any(func(line: String) -> bool: return "휩쓸기: 대상 0명" in line), "빈 반달도 실행하고 행동을 소비")
-	_check(not lone.actions.can_use(alone, "sweep") and lone.actions.unavailable_reason(alone, "sweep") == "자원을 이미 씀",
+	_check(not lone.actions.can_use(alone, "sweep") and lone.actions.unavailable_reason(alone, "sweep") == "행동을 이미 씀",
 		"빈 반달에 쓴 뒤에는 행동이 없어 비활성")
 	# 휩쓸기가 없는 유닛은 행동이 남아도 쓸 대상이 없으면 할 동작이 없다. 궁수는 빈 칸에도 장난스러운 화살을 쏠 수 있다(#500 2b).
 	var idle: Fixture = _fixture([1, 0, 2, 3])

@@ -28,7 +28,7 @@ class RockRoll extends RefCounted:
 	var collisions: Array[CombatUnit] = []
 	var stop_cell: Vector2i
 	var destroyed: bool = false
-	var reason: String = TranslationServer.tr("최대 3칸")
+	var reason: String = TranslationServer.tr("끝까지 굴러가 멈춤")
 
 
 var _resolution: CombatResolution
@@ -172,9 +172,9 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	prop.hit_points = maxi(0, prop.hit_points - _resolution.last_damage)
 	if prop.hit_points == 0:
 		grid.props.erase(prop)
-	var message: String = (tr("%s 바위벽 공격: %d, %d · 피해 %d · 내구도 %d/10%s") if prop.kind == "rock_wall"
-		else tr("%s 나무 상자 공격: %d, %d · 피해 %d · 내구도 %d/6%s")) % [
-		actor.get_display_name(), prop.cell.x, prop.cell.y, _resolution.last_damage, prop.hit_points,
+	var message: String = (tr("%s 바위벽 공격: 피해 %d · 내구도 %d/10%s") if prop.kind == "rock_wall"
+		else tr("%s 나무 상자 공격: 피해 %d · 내구도 %d/6%s")) % [
+		actor.get_display_name(), _resolution.last_damage, prop.hit_points,
 		tr(" · 파괴") if prop.hit_points == 0 else ""]
 	_resolution.hit_landed.emit()
 	_resolution.damaged.emit(prop)
@@ -228,16 +228,16 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 		roll.stop_cell = next
 		if not grid.is_inside(next):
 			step.advance = false
-			step.reason = tr("맵 경계")
+			step.reason = tr("맵 끝에서 멈춤")
 		elif grid.is_blocked(next):
 			step.advance = false
-			step.reason = tr("물체") if grid.prop_at(next) != null else tr("장벽")
+			step.reason = tr("물체에 막혀 멈춤") if grid.prop_at(next) != null else tr("벽에 막혀 멈춤")
 		elif grid.height_at(next) > grid.height_at(cell):
 			step.advance = false
-			step.reason = tr("오르막")
+			step.reason = tr("오르막에서 멈춤")
 		elif grid.pits.has(next) or grid.height_at(cell) - grid.height_at(next) >= 2:
 			step.destroyed = true
-			step.reason = tr("낭떠러지 소멸") if grid.pits.has(next) else tr("높이 차 2 파괴")
+			step.reason = tr("낭떠러지로 떨어져 사라짐") if grid.pits.has(next) else tr("높은 곳에서 떨어져 부서짐")
 		else:
 			for target: CombatUnit in positions:
 				if positions[target] == next and health[target] > 0:
@@ -260,7 +260,7 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 							blocked = true
 					if blocked:
 						step.advance = false
-						step.reason = tr("밀기 막힘")
+						step.reason = tr("앞 유닛이 밀릴 칸이 없어 멈춤")
 					else:
 						step.push = true
 						step.push_cell = destination
@@ -275,7 +275,7 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 							side_alive = true
 					if not side_alive:
 						step.advance = false
-						step.reason = tr("전투 종료")
+						step.reason = tr("전투가 끝나 멈춤")
 		roll.steps.append(step)
 		if step.advance:
 			roll.cells.append(next)
@@ -320,7 +320,7 @@ func _roll_rock(actor: CombatUnit, prop: CombatGrid.Prop) -> void:
 			if not _can_continue_rock(actor, prop, origin) or not is_instance_valid(target) or target not in _resolution.units:
 				return
 			if _resolution.is_over():
-				_resolution.logged.emit(tr("바위 정지: 전투 종료") + impact_summary)
+				_resolution.logged.emit(tr("바위: %s") % tr("전투가 끝나 멈춤") + impact_summary)
 				return
 			step = _trace_rock(prop, direction, 1, struck).steps[0]
 			if step.damage > 0:
@@ -338,7 +338,7 @@ func _roll_rock(actor: CombatUnit, prop: CombatGrid.Prop) -> void:
 			if not _can_continue_rock(actor, prop, origin) or not is_instance_valid(target) or target not in _resolution.units:
 				return
 			if _resolution.is_over():
-				_resolution.logged.emit(tr("바위 정지: 전투 종료") + impact_summary)
+				_resolution.logged.emit(tr("바위: %s") % tr("전투가 끝나 멈춤") + impact_summary)
 				return
 			step = _trace_rock(prop, direction, 1, struck).steps[0]
 			if step.damage > 0:
@@ -348,13 +348,14 @@ func _roll_rock(actor: CombatUnit, prop: CombatGrid.Prop) -> void:
 		if step.destroyed:
 			prop.hit_points = 0
 			_resolution.grid.props.erase(prop)
-		_resolution.logged.emit(tr("바위 %s: %d, %d") % [step.reason if not step.reason.is_empty() else tr("이동"),
-			prop.cell.x, prop.cell.y] + (impact_summary if not step.reason.is_empty() else ""))
+		# 멈추거나 부서진 때만 적는다. 구르는 칸마다 적으면 같은 줄이 되풀이된다.
+		if not step.reason.is_empty():
+			_resolution.logged.emit(tr("바위: %s") % step.reason + impact_summary)
 		if step.destroyed or not step.advance:
 			return
 		if not _can_continue_rock(actor, prop, step.cell) or _resolution.is_over():
 			return
-	_resolution.logged.emit(tr("바위 정지: 최대 3칸") + impact_summary)
+	_resolution.logged.emit(tr("바위: %s") % tr("끝까지 굴러가 멈춤") + impact_summary)
 
 
 func _can_continue_rock(actor: CombatUnit, prop: CombatGrid.Prop, cell: Vector2i) -> bool:
@@ -368,10 +369,9 @@ func _roll_rock_stun(actor: CombatUnit, target: CombatUnit) -> void:
 		return
 	var ability: CombatUnit.Ability = CombatUnit.Ability.AGILITY
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(target, ability, ROCK_STUN_DC)
+	var factors: CombatChecks.RollFactors = CombatActionRules.save_factors(target, ability)
 	var stunned: bool = not saved.success and _status_clock.apply_status(actor, target, "stun")
-	var rock_reason: String = _resolution.save_reason(target, ability)
-	_resolution.logged.emit(tr("%s %s 내성%s %d 대 DC %d") % [target.get_display_name(), CombatUnit.ability_name(ability),
-		"" if rock_reason.is_empty() else "(%s)" % rock_reason, saved.total, ROCK_STUN_DC])
+	_resolution.log_save(target, tr("바위 충돌 민첩 내성굴림"), ability, saved, ROCK_STUN_DC, factors)
 	_resolution.logged.emit((tr("%s: 기절") if stunned else tr("%s: 버팀")) % target.get_display_name())
 
 
