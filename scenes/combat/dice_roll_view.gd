@@ -110,9 +110,8 @@ const NARROW_FAILURE_MARGIN: int = -1
 ## 액체 높이가 보이는 여유의 범위. 기준값 양쪽으로 이만큼이고 넘으면 끝에 붙는다.
 const GAUGE_RANGE: int = 6
 const WORD_FONT_SIZE: int = 12
-## 자리를 잴 때 쓰는 가장 넓은 합계 식과 여유. 게임의 눈·가감·합계는 두 자리를 넘지 않는다.
-const WIDEST_TOTAL: String = "88 + 88 = 88"
-const WIDEST_GAP: int = 88
+## 자리를 잴 때 합계 식과 여유에 넣는 가장 넓은 수. 게임의 눈·가감·합계는 두 자리를 넘지 않는다.
+const WIDEST: int = 88
 const ABSOLUTE_WORD_FONT_SIZE: int = 24
 
 
@@ -495,12 +494,12 @@ func _begin(roll: CombatDiceRoll) -> void:
 func _measure_reserved() -> Rect2:
 	_offscreen = false
 	_target.text = "%s %d" % [_roll.target_label, _roll.target_value]
-	_total.text = WIDEST_TOTAL
+	_total.text = "%d + %d = %d" % [WIDEST, WIDEST, WIDEST]
 	var rect: Rect2 = Rect2()
 	for value: Grade in Grade.values():
 		var absolute: bool = value in [Grade.ABSOLUTE_SUCCESS, Grade.ABSOLUTE_FAILURE]
 		_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
-		for gap: String in [""] if absolute else [tr("딱 맞음"), tr("%d 높음") % WIDEST_GAP, tr("%d 낮음") % WIDEST_GAP]:
+		for gap: String in [""] if absolute else [tr("딱 맞음"), tr("%d 높음") % WIDEST, tr("%d 낮음") % WIDEST]:
 			_summary_text = grade_word(value) if absolute else "%s · %s" % [grade_word(value), gap]
 			var laid: Rect2 = _layout_elements(Vector2.ZERO)
 			rect = laid if rect.size == Vector2.ZERO else rect.merge(laid)
