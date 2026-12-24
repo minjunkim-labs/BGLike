@@ -614,7 +614,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	await process_frame
 	var zoomed: Vector2 = view.get("_head")
 	_check(zoomed != head and zoomed == ally.get_global_transform_with_canvas() * (
-		Vector2(0.0, ally.floor_offset_y + ally.get_status_label_y() - CombatDiceRollView.HEAD_RISE)),
+		Vector2(0.0, ally.floor_offset_y + ally.get_status_label_y() - CombatDiceRollView.HEAD_RISE)) - Vector2(0.0, CombatDiceRollView.OVERHEAD_GAP),
 		"카메라를 확대하면 패널이 다시 유닛 머리 위로 따라간다: %s → %s" % [head, zoomed])
 	camera.reset()
 	await process_frame
@@ -721,8 +721,8 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(clear)),
 		"턴 순서 띠 아래 유닛의 판정 창은 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
-	# 가림막 바로 아래에 붙은 창이 사라지며 떠올라도 가림막을 덮지 않는다. 가장 높은 자리는 절대성공이다.
-	play.call(CombatDiceRoll.hit(ally, 20, _result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS), 3, 12))
+	# 가림막 바로 아래에 붙은 창이 사라지며 떠올라도 가림막을 덮지 않는다. 가장 높은 자리는 여유가 큰 성공이다.
+	play.call(CombatDiceRoll.hit(ally, 20, _result([19], 19, 22, true), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	var lid: Rect2 = Rect2(0.0, 0.0, screen.size.x, (view.get("_body") as Vector2).y - 6.0)
 	view.obstacles = func() -> Array[Rect2]: return [lid] as Array[Rect2]
@@ -733,6 +733,15 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	_check(view.get("_beside") == true and not risen.intersects(lid) and risen.position.y - lid.end.y <= 1.0,
 		"가림막 아래에 붙은 판정 창은 떠올라도 가림막을 덮지 않는다: 창 %s, 가림막 %s" % [risen, lid])
 	view.obstacles = usual
+	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	play.call(CombatDiceRoll.hit(ally, 20, _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 12))
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
+	var number: Label = view.get_node("Total") as Label
+	var ink_top: float = summary.position.y + (summary.size.y - CombatDiceRollView.ABSOLUTE_WORD_FONT_SIZE) * 0.5
+	_check(summary.text == CombatDiceRollView.grade_word(CombatDiceRollView.Grade.ABSOLUTE_FAILURE)
+		and ink_top >= (view.get("_origin") as Vector2).y + CombatDiceRollView.DIE_SIZE - 1.0
+		and number.position.y + number.size.y * 0.5 < ink_top - 6.0,
+		"절대면의 큰 글자는 주사위와 숫자를 덮지 않음: 글자 윗변 %s, 숫자 %s" % [ink_top, Rect2(number.position, number.size)])
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	ally.position = home
 	await process_frame

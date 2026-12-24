@@ -454,7 +454,19 @@ func _facing_cell(actor: CombatUnit, actions: CombatActions) -> Vector2i:
 		return Vector2i(-1, -1)
 	if _preview_cell == Vector2i(-1, -1) and _selected_action == "whistle" and actions.can_whistle(actor, _hover_cell):
 		return _hover_cell
+	if _preview_cell == Vector2i(-1, -1) and _selected_action == "whistle" and _hover_cell == Vector2i(-1, -1):
+		return _nearest_enemy_cell(actor, actions)
 	return _preview_cell
+
+
+## 마우스가 맵 밖에 있어 효시의 방향이 없을 때 보기로 겨누는 칸. 어디까지 닿는지 처음부터 보이게 한다. 쏠 방향은 누른 칸이 정한다.
+func _nearest_enemy_cell(actor: CombatUnit, actions: CombatActions) -> Vector2i:
+	var nearest: Vector2i = Vector2i(-1, -1)
+	for unit: CombatUnit in actions.units:
+		if (not unit.is_ally and unit.hit_points > 0 and actions.can_whistle(actor, unit.cell)
+				and (nearest == Vector2i(-1, -1) or actor.cell.distance_squared_to(unit.cell) < actor.cell.distance_squared_to(nearest))):
+			nearest = unit.cell
+	return nearest
 
 
 func _can_face(actor: CombatUnit, actions: CombatActions, action: String, facing: Vector2i) -> bool:

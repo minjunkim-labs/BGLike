@@ -15,6 +15,9 @@ const MERGE: float = 28.0
 ## 초상은 도트 밀도를 지켜 원본 64 px 그림을 0.5배로 그린다. 칸보다 큰 그림은 머리부터 보인다.
 const ART_SCALE: float = 0.5
 const COLOR: Color = Color("ef4444")
+## 몸이 얼마나 보이는지 재는 점의 줄 수와 간격(유닛 그림 px). 발밑에서 머리까지 다섯 줄, 줄마다 세 점이다.
+const BODY_ROWS: int = 5
+const BODY_STEP: float = 9.0
 
 ## 전투가 화면을 갱신할 때마다 채운다. 전투가 끝나면 빈 목록이다.
 var units: Array[CombatUnit] = []
@@ -52,9 +55,12 @@ func _find_marks(shift: Vector2 = Vector2.ZERO) -> Array[Dictionary]:
 	for unit: CombatUnit in units:
 		if unit.is_ally or unit.hit_points <= 0 or not unit.visible:
 			continue
-		# 발밑 칸 가운데가 가려지면 머리가 조금 보여도 알린다. 그 칸은 눌러서 고를 수 없다.
+		# 발밑 칸 가운데가 가려지면 머리가 조금 보여도 알린다.
 		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y) + shift
 		if view.has_point(foot) and not panels.any(func(panel: Rect2) -> bool: return panel.has_point(foot)):
+			continue
+		# 몸이 반 넘게 보이면 그림으로 충분하다. 초상이 그 몸을 가리지 않게 표시하지 않는다.
+		if _seen_share(unit, view, panels, shift) > 0.5:
 			continue
 		# 화면 가운데에서 적 쪽으로 그은 선이 사각형 둘레와 만나는 자리.
 		var way: Vector2 = foot - center
@@ -75,6 +81,18 @@ func _find_marks(shift: Vector2 = Vector2.ZERO) -> Array[Dictionary]:
 		if not merged:
 			found.append({"art": unit.get_art_id(), "at": at, "side": side, "count": 1})
 	return found
+
+
+## 몸 그림이 화면과 HUD 사이로 보이는 몫(0~1). 몸 안의 점들이 보이는지로 어림한다.
+static func _seen_share(unit: CombatUnit, view: Rect2, panels: Array[Rect2], shift: Vector2) -> float:
+	var canvas: Transform2D = unit.get_global_transform_with_canvas()
+	var seen: int = 0
+	for row: int in range(BODY_ROWS):
+		for column: int in range(-1, 2):
+			var point: Vector2 = canvas * Vector2(column * BODY_STEP, unit.floor_offset_y - (row + 0.5) * BODY_STEP) + shift
+			if view.has_point(point) and not panels.any(func(panel: Rect2) -> bool: return panel.has_point(point)):
+				seen += 1
+	return seen / float(BODY_ROWS * 3)
 
 
 ## 지금 보이고 마우스를 막는 HUD의 자리.

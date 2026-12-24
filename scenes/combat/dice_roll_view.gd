@@ -66,6 +66,8 @@ const PANEL_SIZE: Vector2 = Vector2(140.0, 36.0)
 const OFFSCREEN_TOP: float = 90.0
 ## 머리 위 점: 상태 글자 자리(get_status_label_y) 윗변에서 2 논리px 위.
 const HEAD_RISE: float = 14.0
+## 머리 위 점을 더 올리는 거리(논리 px). 1배 확대에서도 절대면의 큰 글자가 상태 아이콘에 닿지 않는다. 그때 배경 패널의 아랫변은 아이콘 윗부분을 조금 덮는다.
+const OVERHEAD_GAP: float = 8.0
 const SIDE_LABEL_GAP: float = 3.0
 const SIDE_LABEL_WIDTH: float = 60.0
 const POINTER_SIZE: float = 5.0
@@ -113,6 +115,8 @@ const WORD_FONT_SIZE: int = 12
 ## 자리를 잴 때 합계 식과 여유에 넣는 가장 넓은 수. 게임의 눈·가감·합계는 두 자리를 넘지 않는다.
 const WIDEST: int = 88
 const ABSOLUTE_WORD_FONT_SIZE: int = 24
+## 절대면의 큰 글자를 주사위와 숫자 아래로 내리는 거리(논리px).
+const ABSOLUTE_WORD_DROP: float = 6.0
 
 
 class Die extends RefCounted:
@@ -585,7 +589,7 @@ func _head_point() -> Vector2:
 	if roller == null or not is_instance_valid(roller) or not roller.is_inside_tree():
 		return Vector2.INF
 	var local: Vector2 = Vector2(0.0, roller.floor_offset_y + roller.get_status_label_y() - HEAD_RISE)
-	return roller.get_global_transform_with_canvas() * local
+	return roller.get_global_transform_with_canvas() * local - Vector2(0.0, OVERHEAD_GAP)
 
 
 ## 굴리는 유닛을 따라 패널을 옮긴다. 화면 밖이면 정해진 자리에 두고 유닛 이름과 방향을 더한다.
@@ -692,7 +696,9 @@ func _layout_elements(base: Vector2) -> Rect2:
 	var rows: Vector2i = liquid_rows(_roll.sides)
 	var line_y: float = base.y + ((rows.x + rows.y + 1) >> 1) * TEXTURE_SCALE
 	var total_row: int = (rows.x + rows.y + 1) >> 1
-	if _settled:
+	# 절대면은 액체가 맨 위나 맨 아래라 숫자가 큰 글자와 겹친다. 숫자를 가로선 높이에 둔다.
+	var absolute: bool = _summary.get_theme_font_size("font_size") == ABSOLUTE_WORD_FONT_SIZE
+	if _settled and not absolute:
 		total_row = _surface_row(rows)
 	var total_y: float = base.y + total_row * TEXTURE_SCALE
 	var target_right: float = (_ability_icon_rect(base, left).position.x - SIDE_LABEL_GAP) if _ability_icon() != null \
@@ -711,7 +717,7 @@ func _layout_elements(base: Vector2) -> Rect2:
 	var summary_box_height: float = maxf(WORD_ROW_HEIGHT, ceilf(_summary.get_minimum_size().y))
 	_summary.size = Vector2(summary_box_width, summary_box_height)
 	_summary.position = Vector2(roundf(base.x + (PANEL_SIZE.x - summary_box_width) * 0.5),
-		roundf(base.y + WORD_ROW_Y + (WORD_ROW_HEIGHT - summary_box_height) * 0.5))
+		roundf(base.y + WORD_ROW_Y + (WORD_ROW_HEIGHT - summary_box_height) * 0.5 + (ABSOLUTE_WORD_DROP if absolute else 0.0)))
 	return _compute_backdrop_rect(base, left, group, summary_width, target_right)
 
 

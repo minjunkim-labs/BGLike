@@ -1419,7 +1419,18 @@ func _test_spell_slot_tooltip() -> void:
 		"마법 슬롯 스킬은 ★만 표시하고 별과 같은 남은 횟수는 되풀이하지 않음")
 	await process_frame
 	await process_frame
-	_check_dock_tabs("마법사", (hud.get_node("Skills") as Control).get_global_rect())
+	for language: String in ["ko", "en"]:
+		TranslationServer.set_locale(language)
+		hud.refresh_actions(actions, "keystone", actor)
+		await process_frame
+		await process_frame
+		_check_dock_tabs("마법사 " + language, (hud.get_node("Skills") as Control).get_global_rect())
+		var header: CombatTurnHud.DockGroupHeader = hud.get("_dock_header")
+		var action_box: Control = (hud.get("_containers") as Array)[0]
+		_check(header.tab_rects()[0].position.x == action_box.global_position.x - header.global_position.x - 1.0,
+			"마법사 %s: 패시브와 마법 이름표가 넓어도 행동 이름표는 제 칸의 왼쪽에 맞음 %s" % [language, header.tab_rects()])
+	TranslationServer.set_locale("ko")
+	hud.refresh_actions(actions, "keystone", actor)
 	actor.kind = original_kind
 	actor.spell_slots = original_slots
 	hud.refresh_actions(actions, "attack", actor)
@@ -1601,7 +1612,7 @@ func _test_warrior() -> void:
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
 	var titles: Array = hud.get("_titles")
-	_check(hud.unit_label.text == "아군 전사" and "HP 11 / 11" in hud.vitals_label.text
+	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.vitals_label.text
 		and "AC 6" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
 		and "3/3" in hud.vitals_label.text and "이동" not in hud.resource_label.get_parsed_text()
 		and not hud.actor_label.visible,
@@ -2662,7 +2673,7 @@ func _test_skill_panel_fixed() -> void:
 	await process_frame
 
 
-## #910: 상단 중앙 턴 순서 초상은 아군/적 글자를 빼고 팀색 테두리 + 적 우측 상단 ◆ 노치 배지로 구분한다.
+## #910: 상단 중앙 턴 순서 초상은 아군/적 글자를 빼고 팀색 테두리와 적 오른쪽 위의 작은 칼로 구분한다.
 func _test_portrait_card_names() -> void:
 	var original_kind: CombatUnit.Kind = units[2].kind
 	var enemy_kinds: Array[CombatUnit.Kind] = [
@@ -2683,22 +2694,22 @@ func _test_portrait_card_names() -> void:
 			var portraits: Dictionary = hud.get("_portraits")
 			for index: int in range(2):
 				var ally_button: Button = portraits[units[index]] as Button
-				var ally_notch: Label = ally_button.get_node("EnemyNotch") as Label
+				var ally_notch: UiType.Glyph = ally_button.get_node("EnemyNotch") as UiType.Glyph
 				_check(ally_button.text.is_empty() and ally_button.accessibility_name == units[index].get_display_name()
 					and not ally_notch.visible and scroll_rect.encloses(ally_button.get_global_rect()),
 					"%s: 아군 초상은 글자 없이 아이콘·접근성 이름·노치 숨김: %s" % [size, units[index].get_display_name()])
 			var enemy_button: Button = portraits[units[2]] as Button
-			var enemy_notch: Label = enemy_button.get_node("EnemyNotch") as Label
+			var enemy_notch: UiType.Glyph = enemy_button.get_node("EnemyNotch") as UiType.Glyph
 			_check(enemy_button.text.is_empty() and enemy_button.accessibility_name == units[2].get_display_name()
-				and enemy_notch.visible and enemy_notch.text == "◆"
+				and enemy_notch.visible and enemy_notch.rows == UiType.GLYPHS["sword"]
 				and scroll_rect.encloses(enemy_button.get_global_rect()),
-				"%s: 적 초상 '%s'는 우측 상단 ◆ 노치 배지와 바 안 배치" % [size, units[2].get_display_name()])
-			# #960: ◆는 앞 카드 쪽 바깥이 아니라 적 카드 안쪽 오른쪽 위에 있다.
+				"%s: 적 초상 '%s'는 오른쪽 위의 작은 칼과 바 안 배치" % [size, units[2].get_display_name()])
+			# #960: 칼은 앞 카드 쪽 바깥이 아니라 적 카드 안쪽 오른쪽 위에 있다.
 			var card: Rect2 = enemy_button.get_global_rect()
 			var notch: Rect2 = enemy_notch.get_global_rect()
 			_check(card.encloses(notch) and notch.get_center().x > card.get_center().x
 				and notch.get_center().y < card.get_center().y,
-				"%s: 적 ◆ %s가 카드 %s 안쪽 오른쪽 위" % [size, notch, card])
+				"%s: 적 칼 %s가 카드 %s 안쪽 오른쪽 위" % [size, notch, card])
 	units[2].kind = original_kind
 	root.size = Vector2i(1280, 720)
 	hud.begin_stage(1, 1)
@@ -5033,7 +5044,9 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 		var marked: int = 0
 		for mark: Dictionary in edge_marks.marks:
 			marked += mark["count"]
-		_check(marked == hidden.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally).size(),
+		# 발밑이 가렸어도 몸이 반 넘게 보이는 적은 세지 않는다.
+		_check(marked == hidden.filter(func(unit: CombatUnit) -> bool:
+			return not unit.is_ally and _body_share(unit, panels) <= 0.5).size(),
 			"%s: %s 차례에 가려진 적을 가장자리 표시가 모두 셈: %d" % [label, acting.cell, marked])
 		_check(edge_marks.marks.all(func(mark: Dictionary) -> bool:
 			var box: Rect2 = Rect2(mark["at"], Vector2.ZERO).grow(CombatEdgeMarks.BOX / 2.0)
@@ -5361,6 +5374,17 @@ func _test_camera_fractional_origin() -> void:
 	await process_frame
 
 
+## 몸 그림(발밑에서 위로 45 px, 좌우 9 px)이 화면과 패널 사이로 보이는 몫.
+func _body_share(unit: CombatUnit, panels: Array[Rect2]) -> float:
+	var seen: int = 0
+	for row: int in range(5):
+		for column: int in range(-1, 2):
+			var point: Vector2 = unit.get_global_transform_with_canvas() * Vector2(column * 9.0, unit.floor_offset_y - row * 9.0 - 4.5)
+			if root.get_visible_rect().has_point(point) and not panels.any(func(panel: Rect2) -> bool: return panel.has_point(point)):
+				seen += 1
+	return seen / 15.0
+
+
 ## #1119: 화면 밖이나 HUD 뒤의 적만 가장자리에 알린다. 가까운 표시는 하나로 묶고 수를 센다.
 func _test_edge_marks() -> void:
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(0, 9), Vector2i(1, 9)])
@@ -5382,29 +5406,37 @@ func _test_edge_marks() -> void:
 	await process_frame
 	_check(edge_marks.marks.size() == 1 and edge_marks.marks[0]["count"] == 1, "쓰러진 적은 세지 않음")
 	units[3].hit_points = units[3].get_max_hit_points()
-	# 스킬 패널 뒤의 적. 몸이 화면 안이어도 발밑 칸을 누를 수 없으면 아래로 알린다.
+	# 스킬 패널 아래로 나간 적은 아래로 알린다.
 	units[2].cell = Vector2i(6, 8)
 	battle.call("_update_turn_ui")
 	camera.reset()
 	var skills: Rect2 = (hud.get_node("Skills") as Control).get_global_rect()
-	camera.pan(_unit_screen_point(units[2]) - skills.get_center())
+	var below: float = root.get_visible_rect().end.y + 60.0
+	camera.pan(_unit_screen_point(units[2]) - Vector2(skills.get_center().x, below))
 	await process_frame
 	await process_frame
 	_check(edge_marks.marks.any(func(mark: Dictionary) -> bool: return mark["side"] == Vector2.DOWN)
 		and edge_marks.marks.all(func(mark: Dictionary) -> bool:
 			return not skills.has_point(mark["at"]) and root.get_visible_rect().has_point(mark["at"])),
-		"스킬 패널 뒤의 적은 패널 위에 아래 화살표로 알림: %s" % str(edge_marks.marks))
-	# 전투 로그 뒤의 적. 로그가 마우스를 막으므로 로그 위로 올려 알린다.
+		"스킬 패널 아래로 나간 적은 패널 위에 아래 화살표로 알림: %s" % str(edge_marks.marks))
+	# 발밑만 패널에 걸리고 몸이 보이는 적은 초상으로 가리지 않는다.
+	camera.reset()
+	camera.pan(_unit_screen_point(units[2]) - Vector2(skills.get_center().x, skills.position.y + 3.0))
+	await process_frame
+	await process_frame
+	_check(skills.has_point(_unit_screen_point(units[2])) and _body_share(units[2], [skills] as Array[Rect2]) > 0.5
+		and edge_marks.marks.is_empty(), "몸이 반 넘게 보이는 적은 가장자리 표시로 덮지 않음: %s" % str(edge_marks.marks))
+	# 전투 로그 아래로 나간 적. 표시는 로그를 덮지 않고 그 위로 비킨다.
 	camera.reset()
 	var log_rect: Rect2 = (hud.get_node("CombatLog") as Control).get_global_rect()
-	units[2].cell = Vector2i(8, 6)
+	units[2].cell = Vector2i(12, 10)
 	battle.call("_update_turn_ui")
-	camera.pan(_unit_screen_point(units[2]) - log_rect.get_center())
+	camera.pan(_unit_screen_point(units[2]) - Vector2(log_rect.get_center().x, below))
 	await process_frame
 	await process_frame
-	_check(log_rect.has_point(_unit_screen_point(units[2])) and edge_marks.marks.any(func(mark: Dictionary) -> bool:
+	_check(edge_marks.marks.any(func(mark: Dictionary) -> bool:
 		return mark["art"] == units[2].get_art_id() and mark["at"].y < log_rect.position.y - CombatEdgeMarks.BOX / 2.0),
-		"전투 로그 뒤의 적은 로그 위에 알림: %s" % str(edge_marks.marks))
+		"전투 로그 아래로 나간 적은 로그 위에 알림: %s %s" % [_unit_screen_point(units[2]), str(edge_marks.marks)])
 	units[2].hit_points = 0
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
@@ -5889,7 +5921,7 @@ func _test_spawned_portrait_input() -> void:
 	status_unit.status_effects.clear()
 	var spawn_events: Array[int] = [0]
 	actions.logged.connect(func(message: String) -> void:
-		if " 새끼 낳기:" in message:
+		if " 1마리를 낳음" in message:
 			spawn_events[0] += 1)
 	actions.movement_animation = Callable()
 	actions.attack_animation = Callable()
@@ -6257,8 +6289,10 @@ func _test_whistle_input() -> void:
 	await _hover_point(Vector2(-4000, -4000))
 	battle.call("_on_action_selected", "whistle")
 	var overlays: Array = map.get("_overlays")
-	_check(selection.selected_action == "whistle" and "방향만 정함" in hud.preview_label.text and overlays.is_empty(),
-		"효시를 고르면 안내만 보이고 아무 칸이나 되므로 칸을 표시하지 않음: " + hud.preview_label.text)
+	_check(selection.selected_action == "whistle" and "방향만 정함" in hud.preview_label.text and "띠 안의 적 1명" in hud.preview_label.text
+		and selection.preview_cell == Vector2i(-1, -1)
+		and overlays.size() == actions.grid.band_cells(actor.cell, units[2].cell).size() + 1,
+		"효시를 고르면 마우스를 올리기 전에도 가장 가까운 적 쪽으로 닿는 띠를 보기로 보임: " + hud.preview_label.text)
 	# 누르기 전에도 마우스가 올라간 먼 칸 쪽으로 겨눈 선과 띠, 적 수를 보인다. 동쪽 세 줄에는 (6, 4)의 적만 있다.
 	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(7, 4)))
 	_check(selection.preview_cell == Vector2i(-1, -1) and "띠 안의 적 1명" in hud.preview_label.text and map.has_node("AimLine")

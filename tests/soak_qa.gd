@@ -46,7 +46,7 @@ func _run() -> void:
 	GameSave.autosave = true
 	battle.connect("autosaved", func() -> void: saves += 1)
 	actions.logged.connect(func(message: String) -> void:
-		if " 새끼 낳기:" in message: spawned += 1)
+		if " 1마리를 낳음" in message: spawned += 1)
 	frame_file = FileAccess.open(directory.path_join("performance.csv"), FileAccess.WRITE)
 	frame_file.store_line("usec,delta_s,static_memory_bytes,alive,enemy,paused,waiting")
 	var listener: Inputs = Inputs.new()

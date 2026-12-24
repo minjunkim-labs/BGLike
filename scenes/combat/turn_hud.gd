@@ -90,7 +90,10 @@ class DockGroupHeader extends Control:
 	const SPENT_EDGE: Color = Color("3a4354")
 	const SPENT_COLOR: Color = Color("6e7787")
 	var group_boxes: Array[HBoxContainer] = []
+	## tab_rects의 패시브 이름표 번호. 자원을 쓰지 않아 기호가 없고 띠가 회색이다.
+	const PASSIVE_TAB: int = -2
 	var spell_slots: Label
+	var passives: Control
 	var remaining: Array[int] = [1, 1, 1]
 	var capacities: Array[int] = [1, 1, 1]
 	var ally_turn: bool = true
@@ -113,8 +116,11 @@ class DockGroupHeader extends Control:
 	func tab_rects() -> Dictionary[int, Rect2]:
 		var rects: Dictionary[int, Rect2] = {}
 		var end: float = 0.0
+		if passives != null and passives.visible:
+			rects[PASSIVE_TAB] = Rect2(_left_of(passives) - 1.0, 0.0, tab_width(tr("패시브"), 0), size.y + 1.0)
+			end = rects[PASSIVE_TAB].end.x
 		if spell_slots != null and spell_slots.visible:
-			var spell_rect: Rect2 = Rect2(_left_of(spell_slots) - 1.0, 0.0, tab_width(tr("마법"), 0), size.y + 1.0)
+			var spell_rect: Rect2 = Rect2(maxf(_left_of(spell_slots) - 1.0, end), 0.0, tab_width(tr("마법"), 0), size.y + 1.0)
 			rects[-1] = spell_rect
 			end = spell_rect.end.x
 		var names: Array[String] = [tr("행동"), tr("보조 행동"), tr("반응")]
@@ -136,6 +142,9 @@ class DockGroupHeader extends Control:
 		var rects: Dictionary[int, Rect2] = tab_rects()
 		for index: int in rects:
 			var rect: Rect2 = rects[index]
+			if index == PASSIVE_TAB:
+				_draw_tab(rect, tr("패시브"), 0, SPENT_EDGE, TEXT_PRIMARY)
+				continue
 			if index < 0:
 				_draw_tab(rect, tr("마법"), 0, SPELL_SLOT_COLOR if ally_turn else SPENT_COLOR, TEXT_PRIMARY)
 				continue
@@ -409,7 +418,8 @@ func set_threat_active(active: bool) -> void:
 	_threat_active = active
 	threat_button.text = tr("[T] 적 범위 켜짐") if active else tr("[T] 적 공격 범위")
 	UiFrames.paint_button(threat_button, "button_danger" if active else "button", 2)
-	threat_button.add_theme_color_override("font_color", TEXT_PRIMARY if active else TEXT_SECONDARY)
+	# 늘 누를 수 있는 버튼이라 밝은 글자다. 흐린 글자는 꺼진 버튼처럼 보인다.
+	threat_button.add_theme_color_override("font_color", TEXT_PRIMARY)
 	threat_button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
 	threat_button.add_theme_color_override("font_pressed_color", TEXT_PRIMARY)
 
@@ -582,7 +592,7 @@ func _build_top_left_badge() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(0.0, 16.0)
 		UiFrames.paint_button(button, "button", 2)
-		button.add_theme_color_override("font_color", TEXT_SECONDARY)
+		button.add_theme_color_override("font_color", TEXT_PRIMARY)
 		button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
 		button.pressed.connect(menu_requested.emit)
 	$Result.add_child(result_menu_button)
@@ -686,6 +696,8 @@ func _configure_unit_card() -> void:
 	details.offset_bottom = 6.0
 	details.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	details.grow_vertical = Control.GROW_DIRECTION_END
+	# 유닛을 바꿔 볼 때마다 창의 크기가 달라지지 않게 폭을 고정한다. HP가 세 자리인 보스만 조금 더 넓다.
+	($UnitDetails/UnitPanel as Control).custom_minimum_size.x = DETAILS_LEFT - DETAILS_MARGIN
 	var info: VBoxContainer = $UnitDetails/UnitPanel/Info as VBoxContainer
 	var header_row: HBoxContainer = HBoxContainer.new()
 	header_row.name = "HeaderRow"
@@ -934,10 +946,7 @@ func _build_staging() -> void:
 	staging_bar.add_theme_constant_override("separation", 8)
 	staging_bar.visible = false
 	add_child(staging_bar)
-	var hint: Label = Label.new()
-	hint.text = tr("전투 준비 · 지형과 적을 확인하고 전투를 시작합니다.")
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	staging_bar.add_child(hint)
+	staging_bar.alignment = BoxContainer.ALIGNMENT_END
 	start_button = Button.new()
 	start_button.name = "StartBattle"
 	start_button.text = tr("전투 시작")
@@ -986,6 +995,7 @@ func _build_skill_dock() -> void:
 	_passive_group.name = "PassiveGroup"
 	_passive_group.add_theme_constant_override("separation", SLOT_GAP)
 	_dock_row.add_child(_passive_group)
+	_dock_header.passives = _passive_group
 	_build_passives()
 	spell_slot_label.name = "SpellSlots"
 	spell_slot_label.add_theme_font_size_override("font_size", 12)
@@ -1135,6 +1145,8 @@ func _refresh_passives(shown: CombatUnit) -> void:
 		button.add_theme_color_override("font_color", Color.WHITE)
 		_passive_dots[passive].visible = on
 	_passive_group.visible = any_visible
+	# 이름표가 칸보다 넓은 언어에서도 옆 이름표를 밀지 않게 한다.
+	_passive_group.custom_minimum_size.x = _dock_header.tab_width(tr("패시브"), 0) - float(GROUP_GAP)
 
 
 func _refresh_spell_slots(shown: CombatUnit) -> void:
@@ -1676,7 +1688,7 @@ func show_unit(unit: CombatUnit) -> void:
 	var phalanx: int = grid.phalanx_bonus(unit) if grid != null else 0
 	vitals_label.text = "[img=12x12]%s[/img] %s  [img=12x12]%s[/img] %s  [img=12x12]%s[/img] %d/%d" % [
 		CombatUnit.stat_icon_path("hp"),
-		tr("HP %d / %d") % [unit.hit_points, unit.get_max_hit_points()],
+		tr("HP %d/%d") % [unit.hit_points, unit.get_max_hit_points()],
 		CombatUnit.stat_icon_path("ac"),
 		tr("AC %d") % (unit.get_armor_class() + phalanx),
 		CombatUnit.stat_icon_path("movement"),
@@ -1782,18 +1794,12 @@ func _build_portraits(turns: CombatTurns) -> void:
 			button.mouse_entered.connect(func() -> void: unit_hovered.emit(unit))
 			button.mouse_exited.connect(func() -> void: unit_hovered.emit(null))
 			box.add_child(button)
-			# 적 초상 우측 상단 붉은 ◆ 노치 배지(#910). 색 없이도 아군·적을 구분한다.
-			var enemy_notch: Label = Label.new()
+			# 적 초상 오른쪽 위의 작은 칼(#910). 색 없이도 아군·적을 구분한다. 반응 기호 ◆와 헷갈리지 않는 모양이다.
+			var enemy_notch: UiType.Glyph = UiType.Glyph.new("sword", TEXT_PRIMARY, COST_OUTLINE_COLOR)
 			enemy_notch.name = "EnemyNotch"
-			enemy_notch.text = "◆"
 			enemy_notch.visible = not unit.is_ally
-			enemy_notch.add_theme_font_size_override("font_size", 8)
-			enemy_notch.add_theme_color_override("font_color", TEAM_ENEMY_COLOR)
-			enemy_notch.add_theme_color_override("font_outline_color", COST_OUTLINE_COLOR)
-			enemy_notch.add_theme_constant_override("outline_size", 1)
-			enemy_notch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(enemy_notch)
-			# 오프셋까지 최소 크기로 잡아야 ◆가 카드 왼쪽 바깥으로 늘어나지 않는다(#960). 2px은 현재 차례 테두리 두께다.
+			# 오프셋까지 최소 크기로 잡아야 칼이 카드 왼쪽 바깥으로 늘어나지 않는다(#960). 2px은 현재 차례 테두리 두께다.
 			enemy_notch.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
 			enemy_notch.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 			var pending: Label = Label.new()

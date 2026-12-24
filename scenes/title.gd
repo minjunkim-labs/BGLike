@@ -68,6 +68,8 @@ func _ready() -> void:
 		new_game_button.grab_focus())
 	overwrite.theme = theme
 	UiText.prepare_dialog(overwrite)
+	UiText.shade_behind(overwrite)
+	UiFrames.paint_button(overwrite.get_ok_button(), "button_danger", 6)
 	UiText.keep_words(self)
 	party_select.theme = theme
 	party_select.name = "PartySelect"
@@ -116,7 +118,8 @@ func _ask_new_game() -> void:
 		return
 	overwrite.dialog_text = tr("%s\n이 저장을 지우고 새 게임을 시작하시겠습니까?") % GameSave.summary_text(GameSave.read())
 	overwrite.exclusive = true
-	overwrite.popup_centered(Vector2i(360, 110))
+	overwrite.reset_size()
+	overwrite.popup_centered(Vector2i(300, 0))
 	# 저장을 지우는 결정이라 연속 Enter로 확정하지 않게 `취소`를 기본 선택한다.
 	overwrite.get_cancel_button().grab_focus()
 
