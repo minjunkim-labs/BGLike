@@ -59,11 +59,16 @@ func _test_pick() -> void:
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 1
 	var none: Array[String] = []
-	var seen: Array[String] = ["shop"]
-	for index: int in range(20):
-		_check(HubFacilities.pick(none, dice) == "shop", "열린 시설만 뽑음. 지금은 상점 하나")
-	_check(HubFacilities.pick(seen, dice).is_empty(), "이미 나온 시설은 다시 뽑지 않고, 남은 시설이 없으면 거점이 없음")
-	_check(not HubFacilities.is_open("shell_club") and not HubFacilities.is_open("forge") and not HubFacilities.is_open("없음")
+	var shop_seen: Array[String] = ["shop"]
+	var all_seen: Array[String] = ["shop", "shell_club"]
+	var picked: Dictionary[String, bool] = {}
+	for index: int in range(40):
+		picked[HubFacilities.pick(none, dice)] = true
+		_check(HubFacilities.pick(shop_seen, dice) == "shell_club", "이미 나온 시설은 다시 뽑지 않음")
+	picked.sort()
+	_check(picked.keys() == ["shell_club", "shop"], "열린 시설이 모두 나옴: %s" % [picked.keys()])
+	_check(HubFacilities.pick(all_seen, dice).is_empty(), "남은 시설이 없으면 거점이 없음")
+	_check(not HubFacilities.is_open("forge") and not HubFacilities.is_open("없음")
 		and not HubFacilities.is_open(null), "만드는 중인 시설과 모르는 id는 닫혀 있음")
 
 
@@ -427,7 +432,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 
 ## 막 중간, 3막 뒤, 남은 시설이 없는 때에는 바로 정비다.
 func _test_no_hub() -> void:
-	for case: Array in [[0, []], [1, []], [3, []], [5, ["shop"]], [8, []]]:
+	for case: Array in [[0, []], [1, []], [3, []], [5, ["shop", "shell_club"]], [8, []]]:
 		var battle: Node2D = await _battle([WARRIOR, ARCHER], case[0])
 		battle.progress.facilities.assign(case[1])
 		await _win(battle)
