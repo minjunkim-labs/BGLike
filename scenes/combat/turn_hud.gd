@@ -399,7 +399,7 @@ func is_threat_active() -> bool:
 
 func set_threat_active(active: bool) -> void:
 	_threat_active = active
-	threat_button.text = tr("[T] 적 공격 범위 켜짐") if active else tr("[T] 적 공격 범위")
+	threat_button.text = tr("[T] 적 범위 켜짐") if active else tr("[T] 적 공격 범위")
 	UiFrames.paint_button(threat_button, "button_danger" if active else "button", 2)
 	threat_button.add_theme_color_override("font_color", TEXT_PRIMARY if active else TEXT_SECONDARY)
 	threat_button.add_theme_color_override("font_hover_color", TEXT_PRIMARY)

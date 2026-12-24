@@ -19,13 +19,17 @@ const DIE_SIZE: float = 48.0
 
 func controls() -> Control:
 	var path: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 1)]
-	var move: HelpPicture = HelpPicture.new(["gggg", "gggg", "gggg"], 12.0).tiles([Vector2i(1, 1), Vector2i(1, 2), Vector2i(2, 1), Vector2i(2, 2)],
-		HelpPicture.MOVE_COLOR, 0.2).arrow(path).unit("warrior", Vector2i(0, 2)).unit("warrior", Vector2i(2, 1), false, false, 0.5)
+	# 이동력 3인 전사가 갈 수 있는 칸 전부다.
+	var reach: Array[Vector2i] = []
+	for index: int in range(12):
+		if Vector2i(index % 4, index / 4) != path[0]:
+			reach.append(Vector2i(index % 4, index / 4))
+	var move: HelpPicture = HelpPicture.new(["gggg", "gggg", "gggg"], 12.0).tiles(reach, HelpPicture.MOVE_COLOR, 0.2).arrow(path).unit("warrior", Vector2i(0, 2)).unit("warrior", Vector2i(2, 1), false, false, 0.5)
 	var hit: HelpPicture = HelpPicture.new(["gggg", "gggg", "gggg"], 12.0).tiles([Vector2i(2, 1)], HelpPicture.HIT_COLOR).unit(
-		"spiderling", Vector2i(2, 1), true, true).unit("warrior", Vector2i(1, 2)).mark("75%", Vector2i(2, 1), Color("ffe59a"), 22.0)
+		"spiderling", Vector2i(2, 1), true, true).unit("warrior", Vector2i(1, 2)).mark("85%", Vector2i(2, 1), Color("ffe59a"), 22.0)
 	return UiType.column([
 		_cards([
-			_card(move, tr("이동: 우클릭"), [_click("mouse_right", tr("길 보기"), tr("한 번 더: 이동, 점프"))]),
+			_card(move, tr("이동·점프: 우클릭"), [_click("mouse_right", tr("길 보기"), tr("한 번 더: 이동"))]),
 			_card(hit, tr("공격·스킬: 좌클릭"), [_click("mouse_left", tr("미리 보기"), tr("한 번 더: 실행"))]),
 			_card(null, tr("맵 보기"), [_map_view()], 1.25),
 			_card(null, tr("정비"), [_drag("sword", "warrior", tr("장착")), _drag("armor", "", tr("보관, 해제")),
@@ -46,7 +50,7 @@ func controls() -> Control:
 				[["F"], "Y", tr("스킬 설명 펼치기 (우클릭)")],
 				[["PgUp", "PgDn"], "RS", tr("긴 설명 넘기기")],
 				[["hover"], "", tr("버튼에 올려 두면 설명")],
-				[["Esc"], "Start", tr("메뉴 열기")],
+				[["Esc"], "Start", tr("메뉴 열기 (전투·정비)")],
 				[["Esc"], "", tr("창 닫기, 반응 넘기기")],
 			])),
 	], GAP)
@@ -69,10 +73,10 @@ func turn() -> Control:
 		]),
 		UiType.row([UiType.icon(CombatUnit.portrait_texture("warrior"), 20.0), UiType.keycap("Tab"),
 			UiType.icon(CombatUnit.portrait_texture("archer"), 20.0),
-			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 번갈아 움직입니다. 초상을 눌러도 바뀝니다.")))], GAP),
-		UiType.heading(tr("반응: 셋 중 하나만")),
+			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다.")))], GAP),
+		UiType.heading(tr("반응: 턴마다 하나만")),
 		_cards([
-			_card(leave, tr("기회 공격"), [_line(tr("근접 상대의 주변에서 스스로 움직이면 맞습니다."))]),
+			_card(leave, tr("기회 공격 (근접)"), [_line(tr("근접 상대의 주변에서 스스로 움직이면 공격받습니다."))]),
 			_card(counter, tr("반격 (전사)"), [_line(tr("주변 적이 전사를 노리다 빗나가면 되받아칩니다."))]),
 			_card(dodge, tr("반사신경 (궁수)"), [_line(tr("맞기 직전에 이동력 1로 옆 칸에 피합니다."))]),
 		]),
@@ -90,7 +94,7 @@ func dice() -> Control:
 	return UiType.column([
 		_cards([
 			_card(_equation(20, "success", 13, "+2", 15, "≥", "AC", tr("막는 수치"), 12), tr("명중: 때리는 쪽이 굴립니다"), []),
-			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("넘을 수치"), 10), tr("내성: 버티는 쪽이 굴립니다"), []),
+			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("필요한 수치"), 10), tr("내성: 버티는 쪽이 굴립니다"), []),
 		]),
 		_cards([
 			_card(_faces(), tr("언제나 성공, 언제나 실패"), [
@@ -99,7 +103,7 @@ func dice() -> Control:
 				_does([UiType.value("d20")], tr("맨 위 3면은 언제나 성공"))]),
 			_card(UiType.row(standard, 0), tr("AC와 DC: 굴리지 않고 표준값을 씁니다"), [
 				_line(tr("AC = 민첩 표준값 + 레벨 + 장비")),
-				_line(tr("DC = 쓰는 능력치 표준값 + 레벨 + 장비")),
+				_line(tr("스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비")),
 				_line(tr("피해 굴림에는 유리와 불리가 없습니다."))], 1.6),
 		]),
 	], GAP)
@@ -109,8 +113,8 @@ func odds() -> Control:
 	var field: Array[String] = ["gg", "gg"]
 	var wet: Array[String] = ["gg", "ww"]
 	var good: Array[Control] = [
-		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 1), true).status("stun", Vector2i(1, 1), 32.0), tr("기절한 상대")),
-		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높은 곳에서 원거리")),
+		_reason(HelpPicture.new(field, HEAD).unit("novice_barbarian", Vector2i(1, 1), true).status("stun", Vector2i(1, 1)), tr("기절한 상대")),
+		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높이 2 위에서 원거리")),
 	]
 	var bad: Array[Control] = [
 		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("옆에 적이 있을 때 원거리")),
@@ -148,11 +152,11 @@ func cells() -> Control:
 		]),
 		_cards([
 			_card(HelpPicture.new(["ggg", "gww", "gww"], HEADROOM).unit("spiderling", Vector2i(1, 0), true, true).unit("warrior", Vector2i(1, 1)).mark("▼", Vector2i(1, 1), UiType.BAD_COLOR, 30.0),
-				tr("물"), [_line(tr("공격이 불리합니다. 마법사 스킬은 쐐기돌만 됩니다."))]),
+				tr("물"), [_line(tr("공격이 불리합니다. 마법사 고유 스킬은 쐐기돌만 됩니다."))]),
 			_card(HelpPicture.new(field, HEADROOM).oil(puddle).unit("spiderling", Vector2i(1, 1), true).status("fallen", Vector2i(1, 1), 32.0),
 				tr("기름"), [_line(tr("드나들 때 솜씨 굴림이 %d보다 낮으면 넘어집니다.") % CombatGrounds.SLIP_DC)]),
 			_card(HelpPicture.new(["gggg", "gggg"], HEADROOM).unit("warrior", Vector2i(0, 0)).arrow([Vector2i(1, 0), Vector2i(2, 0)], HelpPicture.HIT_COLOR, true).prop(
-				"rock", Vector2i(1, 0)).unit("spiderling", Vector2i(3, 0), true, true).status("stun", Vector2i(3, 0), 32.0),
+				"rock", Vector2i(1, 0)).unit("novice_barbarian", Vector2i(3, 0), true, true).status("stun", Vector2i(3, 0)),
 				tr("바위"), [_line(tr("치면 구릅니다. 맞고 민첩 굴림이 %d보다 낮으면 기절합니다.") % CombatProps.ROCK_STUN_DC)]),
 			_card(HelpPicture.new(field, HEADROOM).prop("rock_wall", Vector2i(1, 0)).prop("crate", Vector2i(1, 2)),
 				tr("상자와 바위벽"), [_line(tr("길을 막고, 기본 공격으로 부숩니다."))]),
@@ -225,7 +229,7 @@ func _map_view() -> GridContainer:
 	for cell: Control in [Control.new(), UiType.note(tr("옮기기")), UiType.note(tr("크게·작게")),
 			UiType.value(tr("마우스")), _glyph("mouse_drag"), _glyph("mouse_wheel"),
 			UiType.value(tr("Mac 트랙패드")), _glyph("pad_pan"), _glyph("pad_pinch"),
-			UiType.value("Magic Mouse"), _glyph("mouse_swipe"), UiType.row([UiType.keycap("Cmd"), _glyph("mouse_swipe")], 2)]:
+			UiType.value("Magic Mouse"), _glyph("mouse_pan"), UiType.row([UiType.keycap("Cmd"), _glyph("mouse_swipe")], 2)]:
 		grid.add_child(cell)
 	return grid
 

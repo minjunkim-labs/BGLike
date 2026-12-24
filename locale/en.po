@@ -152,7 +152,6 @@ msgid "기름병"
 msgstr "Oil Flask"
 
 #: scenes/combat/action_rules.gd
-#: scenes/help_pages.gd
 msgid "기회 공격"
 msgstr "Opportunity Attack"
 
@@ -435,18 +434,16 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "아군이 있는 칸도 겨눌 수 있습니다.\n"
-"지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다.\n"
+"지능 d6을 굴려 1이면 삐끗하고, 2~3이면 물, 4~6이면 화염이 됩니다. 명중하면 그 눈만큼 피해를 줍니다.\n"
 "물과 화염은 빗나가도 그 칸에 닿습니다.\n"
-"명중하면 그 눈만큼 피해를 줍니다.\n"
-"화염은 화상을 1중첩 걸고 기름에 불을 붙입니다.\n"
-"물은 화상과 그 칸의 기름, 불을 지웁니다."
+"화염은 맞은 유닛에 화상을 1중첩 걸고, 기름에 불을 붙입니다.\n"
+"물은 맞은 유닛의 화상과 그 칸의 기름, 불을 지웁니다."
 msgstr ""
 "You can aim at an ally's tile too.\n"
-"Roll an Intelligence d6: 1 fizzles, 2 or 3 is water, 4 or more is fire.\n"
-"Water and fire land even on a miss.\n"
-"On a hit, deal damage equal to that die.\n"
-"Fire adds 1 stack of Burn and lights oil.\n"
-"Water clears Burn, and any oil or fire on the tile."
+"Roll an Intelligence d6: 1 fizzles, 2 or 3 is water, 4 or more is fire. A hit deals that die as damage.\n"
+"Water and fire reach the tile even on a miss.\n"
+"Fire adds 1 stack of Burn to a unit it hits and lights oil.\n"
+"Water clears Burn from a unit it hits, and any oil or fire on the tile."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -539,9 +536,14 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n"
-"그 칸에서는 명중굴림이 불리하고, 이동을 시작하면 이동력이 절반이 됩니다.\n"
-"들어올 때가 아니라 떠날 때 힘 내성굴림을 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다."
-msgstr "Lay a 3×3 antlion pit and hold it with concentration. Allies are caught too.\nUnits on it attack with disadvantage, and starting to move from it halves movement.\nLeaving, not entering, calls for a Strength save. A failure takes all movement for that turn."
+"그 칸에서는 명중굴림이 불리합니다.\n"
+"그 칸에서 이동을 시작하면 이동력이 절반이 되고, 힘 내성굴림에 실패하면 그 턴의 이동력을 모두 잃습니다.\n"
+"지나가기만 하면 굴리지 않습니다."
+msgstr ""
+"Lay a 3×3 antlion pit and hold it with concentration. Allies are caught too.\n"
+"Units on it attack with disadvantage.\n"
+"Starting a move from it halves movement and calls for a Strength save. On a fail, lose all movement this turn.\n"
+"Walking through needs no save."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -549,7 +551,11 @@ msgid ""
 "그 칸의 유닛은 아군도 선 밖의 인접한 칸 아무 데나 피해 없이 밀려납니다.\n"
 "밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n"
 "집중이 끝나면 원래 바닥으로 돌아옵니다."
-msgstr "Split a straight line of 3 tiles, centered on the chosen tile, and hold the pit with concentration.\nUnits there, allies too, are pushed to a random adjacent tile off the line and take no damage.\nA tile stays whole if its unit has nowhere to go, or if it holds a crate, boulder or rock wall.\nThe ground returns when concentration ends."
+msgstr ""
+"Split a straight line of 3 tiles, centered on the chosen tile, and hold the pit with concentration.\n"
+"Units there, allies too, are pushed to a random adjacent tile off the line and take no damage.\n"
+"A tile stays whole if its unit has nowhere to go, or if it holds a crate, boulder or rock wall.\n"
+"The ground returns when concentration ends."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -3286,12 +3292,12 @@ msgid "능력치 ▾"
 msgstr "Stats ▾"
 
 #: scenes/combat/turn_hud.gd
-msgid "[T] 적 공격 범위 켜짐"
-msgstr "[T] Enemy Range On"
+msgid "[T] 적 범위 켜짐"
+msgstr "[T] Threat On"
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 공격 범위"
-msgstr "[T] Enemy Range"
+msgstr "[T] Threat"
 
 #: scenes/combat/turn_hud.gd
 msgid "준비"
@@ -3759,7 +3765,7 @@ msgid "튜토리얼 다시 보기"
 msgstr "Replay Tutorial"
 
 #: scenes/help_pages.gd
-msgid "이동: 우클릭"
+msgid "이동·점프: 우클릭"
 msgstr "Move: Right-Click"
 
 #: scenes/help_pages.gd
@@ -3767,12 +3773,12 @@ msgid "길 보기"
 msgstr "Show path"
 
 #: scenes/help_pages.gd
-msgid "한 번 더: 이동, 점프"
+msgid "한 번 더: 이동"
 msgstr "Again: move, jump"
 
 #: scenes/help_pages.gd
 msgid "공격·스킬: 좌클릭"
-msgstr "Attack: Left-Click"
+msgstr "Act: Left-Click"
 
 #: scenes/help_pages.gd
 msgid "미리 보기"
@@ -3792,7 +3798,7 @@ msgstr "Equip"
 
 #: scenes/help_pages.gd
 msgid "보관, 해제"
-msgstr "Store"
+msgstr "Store, unequip"
 
 #: scenes/help_pages.gd
 msgid "건네기"
@@ -3820,7 +3826,7 @@ msgstr "Hold for 4× enemy turns"
 
 #: scenes/help_pages.gd
 msgid "적 공격 범위 켜고 끄기"
-msgstr "Show enemy reach"
+msgstr "Toggle enemy reach"
 
 #: scenes/help_pages.gd
 msgid "맵 옮기기"
@@ -3855,8 +3861,8 @@ msgid "버튼에 올려 두면 설명"
 msgstr "Hover for details"
 
 #: scenes/help_pages.gd
-msgid "메뉴 열기"
-msgstr "Open the menu"
+msgid "메뉴 열기 (전투·정비)"
+msgstr "Open menu (battle, gear)"
 
 #: scenes/help_pages.gd
 msgid "창 닫기, 반응 넘기기"
@@ -3872,7 +3878,7 @@ msgstr "Movement"
 
 #: scenes/help_pages.gd
 msgid "한 칸에 1, 대각선도 1"
-msgstr "1 for each tile"
+msgstr "1 per tile, even diagonal"
 
 #: scenes/help_pages.gd
 msgid "공격과 큰 스킬"
@@ -3880,23 +3886,27 @@ msgstr "Attacks, big skills"
 
 #: scenes/help_pages.gd
 msgid "점프, 물약, 작은 스킬"
-msgstr "Jump, potions"
+msgstr "Jump, potions, small skills"
 
 #: scenes/help_pages.gd
 msgid "남의 턴에 끼어들기"
 msgstr "On others' turns"
 
 #: scenes/help_pages.gd
-msgid "순서가 이어진 아군은 번갈아 움직입니다. 초상을 눌러도 바뀝니다."
-msgstr "Allies side by side in turn order swap freely. Clicking a portrait works too."
+msgid "순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다."
+msgstr "Allies in a row swap freely. Clicking a portrait works too."
 
 #: scenes/help_pages.gd
-msgid "반응: 셋 중 하나만"
-msgstr "Reactions: One of These"
+msgid "반응: 턴마다 하나만"
+msgstr "Reactions: One per Turn"
 
 #: scenes/help_pages.gd
-msgid "근접 상대의 주변에서 스스로 움직이면 맞습니다."
-msgstr "Moving on your own next to a melee foe gets you hit."
+msgid "기회 공격 (근접)"
+msgstr "Opportunity Attack (Melee)"
+
+#: scenes/help_pages.gd
+msgid "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
+msgstr "Move from beside a melee foe and it attacks you."
 
 #: scenes/help_pages.gd
 msgid "반격 (전사)"
@@ -3916,15 +3926,15 @@ msgstr "Spend 1 movement to slip aside before a hit lands."
 
 #: scenes/help_pages.gd
 msgid "막는 수치"
-msgstr "to beat"
+msgstr "to reach"
 
 #: scenes/help_pages.gd
 msgid "명중: 때리는 쪽이 굴립니다"
 msgstr "To Hit: The Attacker Rolls"
 
 #: scenes/help_pages.gd
-msgid "넘을 수치"
-msgstr "to beat"
+msgid "필요한 수치"
+msgstr "to reach"
 
 #: scenes/help_pages.gd
 msgid "내성: 버티는 쪽이 굴립니다"
@@ -3932,7 +3942,7 @@ msgstr "To Resist: The Target Rolls"
 
 #: scenes/help_pages.gd
 msgid "언제나 성공, 언제나 실패"
-msgstr "Always Hit, Always Miss"
+msgstr "Always Succeed, Always Fail"
 
 #: scenes/help_pages.gd
 msgid "언제나 실패"
@@ -3955,8 +3965,8 @@ msgid "AC = 민첩 표준값 + 레벨 + 장비"
 msgstr "AC = Agility value + level + gear"
 
 #: scenes/help_pages.gd
-msgid "DC = 쓰는 능력치 표준값 + 레벨 + 장비"
-msgstr "DC = caster's ability value + level + gear"
+msgid "스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비"
+msgstr "Skill DC = that ability's standard value + level + gear"
 
 #: scenes/help_pages.gd
 msgid "피해 굴림에는 유리와 불리가 없습니다."
@@ -3967,8 +3977,8 @@ msgid "기절한 상대"
 msgstr "Stunned target"
 
 #: scenes/help_pages.gd
-msgid "높은 곳에서 원거리"
-msgstr "Ranged, from above"
+msgid "높이 2 위에서 원거리"
+msgstr "Ranged, 2+ higher"
 
 #: scenes/help_pages.gd
 msgid "옆에 적이 있을 때 원거리"
@@ -3980,7 +3990,7 @@ msgstr "Attack from water"
 
 #: scenes/help_pages.gd
 msgid "개미지옥에서 공격"
-msgstr "Attack from a pit"
+msgstr "Attack from antlion pit"
 
 #: scenes/help_pages.gd
 msgid "산만함: 공격과 내성"
@@ -4043,8 +4053,8 @@ msgid "양쪽이 막히면 못 지나갑니다."
 msgstr "Two blocked sides stop you."
 
 #: scenes/help_pages.gd
-msgid "공격이 불리합니다. 마법사 스킬은 쐐기돌만 됩니다."
-msgstr "Attacks have disadvantage. Mages: Keystone only."
+msgid "공격이 불리합니다. 마법사 고유 스킬은 쐐기돌만 됩니다."
+msgstr "Disadvantage on attacks. Mage skills: Keystone only."
 
 #: scenes/help_pages.gd
 msgid "기름"
@@ -4056,7 +4066,7 @@ msgstr "Enter or leave with a Finesse roll under %d and you topple."
 
 #: scenes/help_pages.gd
 msgid "치면 구릅니다. 맞고 민첩 굴림이 %d보다 낮으면 기절합니다."
-msgstr "Hit it to roll it. An Agility roll under %d means stunned."
+msgstr "Rolls when hit. Its target is stunned on Agility under %d."
 
 #: scenes/help_pages.gd
 msgid "상자와 바위벽"

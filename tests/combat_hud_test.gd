@@ -3639,7 +3639,7 @@ func _test_threat_range_input() -> void:
 		and hud.threat_button.text == "[T] 적 공격 범위" and not hud.is_threat_active(), "위협 범위는 기본으로 꺼져 있음")
 	# #910: 상단 좌측 [T] 위협 토글 버튼 클릭으로도 켜고 끌 수 있으며 ON 텍스트와 면 강조를 함께 표시한다.
 	hud.threat_button.pressed.emit()
-	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 공격 범위 켜짐",
+	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 범위 켜짐",
 		"#910: [T] 위협 버튼 클릭으로 켜고 ON 텍스트 표시")
 	_check(FramePixels.ring(hud.threat_button.get_theme_stylebox("normal")) == CombatTurnHud.TEAM_ENEMY_COLOR,
 		"#980: 켜진 위협 버튼은 빨간 테두리")
@@ -3652,7 +3652,7 @@ func _test_threat_range_input() -> void:
 	var current_before: CombatUnit = turns.current_unit
 	await _key(KEY_T)
 	var both: Dictionary[Vector2, bool] = _expected_threat(enemies)
-	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 공격 범위 켜짐"
+	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 범위 켜짐"
 		and not both.is_empty() and _threat_marks() == both,
 		"T로 켜면 보이는 적 전체의 위협 범위가 겹쳐 보이고 버튼도 ON으로 동기화됨")
 	_check(turns.current_unit == current_before and (battle.get("selection") as CombatSelection).selected_action == action_before,
