@@ -688,15 +688,33 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	view.obstacles = usual
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	var spots: Dictionary[Vector2, bool] = {}
+	var spans: Dictionary[Vector2, bool] = {}
 	for result: CombatChecks.RollResult in [_result([14], 14, 17, true), _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE)]:
 		play.call(CombatDiceRoll.hit(ally, 20, result, 3, 12))
 		_check(summary.get_theme_font_size("font_size") == CombatDiceRollView.WORD_FONT_SIZE
 			and summary.get_theme_color("font_color") == CombatDiceRollView.NEUTRAL_COLOR, "굴리는 동안 이름의 크기와 색은 결과를 알리지 않는다")
 		while view.visible and view.modulate.a == 1.0:
 			spots[view.get("_origin")] = true
+			var shown: Rect2 = view.get("_backdrop_rect")
+			spans[Vector2(shown.position.x, shown.end.x)] = true
 			await process_frame
 	_check(spots.size() == 1 and (spots.keys()[0] as Vector2).x < screen.end.x - 50.0 - CombatDiceRollView.PANEL_SIZE.x * 0.5
 		and screen.encloses(view.get("_backdrop_rect")), "옆에 둔 판정 창은 어떤 결과든 굴릴 때부터 한자리에 있다: %s" % [spots.keys()])
+	var near: float = (view.get("_head") as Vector2).x - CombatDiceRollView.BESIDE_GAP * canvas_scale_x
+	_check(spans.size() == 1 and absf((spans.keys()[0] as Vector2).y - near) <= 1.0,
+		"옆에 둔 판정 창은 폭이 그대로이고 유닛 바로 옆에 붙어 있다: %s, 유닛 쪽 끝 %s" % [spans.keys(), near])
+	# 실제 전투에서 위쪽 HUD 바로 아래에 선 유닛의 굴림은 HUD를 덮지 않는다. 장애물을 바꾸지 않아 전투 화면의 연결도 함께 본다.
+	var hud: CombatTurnHud = battle.get("hud") as CombatTurnHud
+	var bar: Rect2 = (hud.get_node("OrderScroll") as Control).get_global_rect()
+	ally.position = home + (Vector2(bar.get_center().x, bar.end.y + 4.0) - current_head) / Vector2(canvas_scale_x, canvas_scale_y)
+	play.call(CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12))
+	await process_frame
+	await process_frame
+	var clear: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_beside") == true and hud.panel_rects().has(bar)
+		and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(clear)),
+		"턴 순서 띠 아래 유닛의 판정 창은 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
+	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	ally.position = home
 	await process_frame
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout

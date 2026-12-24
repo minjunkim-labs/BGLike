@@ -146,6 +146,8 @@ var _settled: bool = false
 ## 패널 왼쪽 위(화면 논리 좌표)와 화면 밖 자리에 있는지. 굴리는 유닛을 따라 매 프레임 다시 정한다.
 var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
+## 머리 위가 가려 유닛 옆에 두었는가.
+var _beside: bool = false
 var _head: Vector2 = Vector2.INF
 var _summary_text: String = ""
 ## 어떤 결과가 나와도 모자라지 않은 배경 패널(패널 원점 기준). 자리는 이 크기로 정해, 굴리는 눈이나 결과 글자가 바뀌어도 옆으로 튀지 않는다.
@@ -594,8 +596,14 @@ func _update_layout() -> void:
 	_origin = panel_origin(Vector2.INF if _offscreen else _head, PANEL_SIZE, screen)
 	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 	var blocked: Array[Rect2] = _blocked_rects()
-	if _offscreen or not _fits(screen, blocked):
-		_offscreen = not _place_beside(screen, blocked)
+	var overhead: bool = not _offscreen and _fits(screen, blocked)
+	_beside = not overhead and _place_beside(screen, blocked)
+	_offscreen = not overhead and not _beside
+	if _beside:
+		# 굴리는 동안과 멈춘 뒤에 창의 폭이 같아야 유닛 바로 옆에 붙어 있고 옆으로 흔들리지 않는다.
+		var claimed: Rect2 = _claimed_rect()
+		_backdrop_rect.position.x = claimed.position.x
+		_backdrop_rect.size.x = claimed.size.x
 	if _offscreen:
 		_origin = panel_origin(Vector2.INF, PANEL_SIZE, screen)
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
@@ -606,7 +614,8 @@ func _update_layout() -> void:
 
 
 func _blocked_rects() -> Array[Rect2]:
-	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else [] as Array[Rect2]
+	var none: Array[Rect2] = []
+	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else none
 
 
 ## 떠오르기 전의 배경 패널. 어떤 결과가 나와도 모자라지 않은 자리까지 더한다.
@@ -824,11 +833,19 @@ func _draw_vector_die(rect: Rect2, die: Die) -> void:
 	_art.draw_polyline(scaled, Color(edge, die.alpha), 1.0)
 
 
-## 화면 밖 패널에서 굴리는 유닛 쪽을 가리키는 작은 삼각형.
+## 화면 밖이거나 유닛 옆에 둔 패널에서 굴리는 유닛 쪽을 가리키는 작은 삼각형.
 func _draw_pointer() -> void:
-	if _roll == null or not _offscreen or not _head.is_finite():
+	if _roll == null or not (_offscreen or _beside) or not _head.is_finite():
 		return
 	var box: Rect2 = _backdrop_rect if _backdrop_rect.size != Vector2.ZERO else Rect2(_origin, PANEL_SIZE)
+	if _beside:
+		# 몸 바로 옆이라 유닛 쪽 변에서 옆을 가리킨다. 머리 쪽을 가리키면 위를 향해 어긋나 보인다.
+		var toward: float = 1.0 if _head.x > box.get_center().x else -1.0
+		var tip: Vector2 = Vector2((box.end.x if toward > 0.0 else box.position.x) + toward * (POINTER_SIZE + 1.0), _origin.y + PANEL_SIZE.y * 0.5)
+		var half_height: Vector2 = Vector2(0.0, POINTER_SIZE * 0.6)
+		var back: Vector2 = tip - Vector2(toward * POINTER_SIZE, 0.0)
+		_pointer.draw_colored_polygon(PackedVector2Array([tip, back + half_height, back - half_height]), NEUTRAL_COLOR)
+		return
 	var center: Vector2 = box.get_center()
 	var direction: Vector2 = (_head - center).normalized()
 	if direction == Vector2.ZERO:
