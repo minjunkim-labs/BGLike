@@ -84,10 +84,10 @@ func _run() -> void:
 	_test_shapes()
 	await _test_motion()
 	await _test_toggle()
+	await _test_pinned()
 	_test_barrage()
 	_test_basic_terms()
 	await _test_scroll()
-	HoverTooltip.expanded = false
 	_screen.free()
 	print("Skill card: %d checks, %d failures;" % [checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -273,23 +273,31 @@ func _test_party_select() -> void:
 	_screen.add_child(party)
 	party.open()
 	var tooltip: HoverTooltip = party.get("_tooltip")
-	HoverTooltip.expanded = true
 	# 직업마다 다른 수치. 다른 직업의 유닛을 쓰면 걸린다.
 	var own: Dictionary[String, String] = {"sweep": "힘 d20 ", "trick_arrow": "명중\n솜씨 d20\n", "keystone": "명중\n지능 d20\n"}
 	for skill: String in own:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()
-		tooltip.call("_update")
-		_check(own[skill] in tooltip.shown_text(), "캐릭터 선택 %s은 제 직업의 수치: %s" % [skill, tooltip.shown_text()])
+		_check(icon.call("_get_tooltip", Vector2.ZERO) == "" and not icon.tooltip_text.is_empty(), "캐릭터 선택 %s에 엔진 기본 툴팁이 겹쳐 뜨지 않음" % skill)
+		tooltip.call("_pin")
+		_check(own[skill] in tooltip.pinned.card.shown_text(), "캐릭터 선택 %s은 제 직업의 수치: %s" % [skill, tooltip.pinned.card.shown_text()])
 		icon.mouse_exited.emit()
 	for skill: String in ["holy_veil", "battle_cry", "aegisal", "firework_arrow", "oil_throw", "rock_wall", "antlion"]:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()
-		tooltip.call("_update")
+		tooltip.call("_pin")
+		# 고정한 창은 용어 풀이를 아래에 적지 않고, 밑줄 친 용어에 올릴 때 보인다.
+		var text: String = tooltip.pinned.card.shown_text()
+		for index: int in tooltip.pinned.card.term_order():
+			var term: String = CombatSkillCard.term_at(index)
+			_check(CombatSkillGuide.TERMS[term] not in text, "캐릭터 선택 %s: %s 풀이가 창에 없음" % [skill, term])
+			for word: String in [term] + CombatSkillGuide.terms_in(CombatSkillGuide.TERMS[term]):
+				text += "\n" + CombatSkillGuide.TERMS[word]
 		for words: String in KEY_RULES[skill]:
-			_check(words in tooltip.shown_text(), "캐릭터 선택 %s에 '%s'가 있음: %s" % [skill, words, tooltip.shown_text()])
+			_check(words in text, "캐릭터 선택 %s에 '%s'가 있음: %s" % [skill, words, text])
 		icon.mouse_exited.emit()
-	HoverTooltip.expanded = false
+	party.open()
+	_check(not tooltip.pinned.is_open(), "캐릭터 선택을 다시 열면 고정이 풀림")
 	# 스킬 그림은 빠짐없이 두 줄로 보인다.
 	for card: Button in party.cards:
 		var row: HFlowContainer = card.find_child("Skills", true, false)
@@ -373,7 +381,7 @@ func _test_english_width() -> void:
 	TranslationServer.set_locale(locale_before)
 
 
-## 글자 위계: 이름은 15, 수치와 규칙은 12, 용어 풀이와 `접기`는 10이다. 값과 문장 속의 수만 굵고, 값 뒤에 덧붙인 조건은 굵지 않다.
+## 글자 위계: 이름은 15, 수치와 규칙은 12, 용어 풀이와 `닫기`는 10이다. 값과 문장 속의 수만 굵고, 값 뒤에 덧붙인 조건은 굵지 않다.
 func _test_type() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var open: CombatSkillCard = _card("antlion", mage, true)
@@ -512,11 +520,12 @@ func _test_toggle() -> void:
 	_screen.add_child(_tooltip)
 	_tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
 		return CombatSkillCard.new(skill, unit, expanded, room)
+	var pinned: CombatPinnedCard = _tooltip.pinned
 	var targets: Array[Button] = []
 	for skill: String in ["attack", "sweep", ""]:
 		var target: Button = HoverTooltip.HoverButton.new()
 		target.size = Vector2(36, 36)
-		target.position = Vector2(300 + 50 * targets.size(), 250)
+		target.position = Vector2(20 + 50 * targets.size(), 310)
 		target.tooltip_text = "설명 " + skill
 		if not skill.is_empty():
 			target.set_meta(HoverTooltip.SKILL_META, skill)
@@ -524,69 +533,188 @@ func _test_toggle() -> void:
 		_tooltip.attach(target)
 		targets.append(target)
 	await process_frame
-	HoverTooltip.expanded = false
 	_press_key(KEY_F)
-	_check(not HoverTooltip.expanded, "설명이 없을 때 F는 아무 일도 하지 않음")
+	_check(not pinned.is_open(), "설명이 없을 때 F는 아무 일도 하지 않음")
 	targets[0].mouse_entered.emit()
 	_check(not _tooltip.visible, "설명은 0.5초 뒤에 뜸")
 	_press_key(KEY_F)
-	_check(_tooltip.visible and HoverTooltip.expanded and "접기" in _tooltip.shown_text(), "기다리는 중에 F를 누르면 바로 펼쳐서 뜸")
+	_check(pinned.is_open_for(targets[0]) and not _tooltip.visible and "닫기" in pinned.card.shown_text() and "상자: 부술" in pinned.card.shown_text(),
+		"기다리는 중에 F를 누르면 바로 자세한 설명을 고정함")
 	targets[0].mouse_exited.emit()
+	await process_frame
+	_check(pinned.is_open(), "마우스가 떠나도 고정한 설명은 남음")
+	# 고정한 채 다른 스킬에 올리면 요약이 옆에 뜨고, F를 누르면 그 스킬로 바꾼다.
 	targets[1].grab_focus()
 	_tooltip.call("_update")
-	_check("휩쓸기" in _tooltip.shown_text() and "접기" in _tooltip.shown_text(), "다른 스킬도 펼친 채로 보임")
-	var height: float = _tooltip.size.y
+	_check("휩쓸기" in _tooltip.shown_text() and "자세히" in _tooltip.shown_text() and _tooltip.visible
+		and not _tooltip.get_global_rect().intersects(pinned.get_global_rect()), "다른 스킬은 요약으로 고정한 창 옆에 보임: %s %s" % [
+			_tooltip.get_global_rect(), pinned.get_global_rect()])
+	_press_key(KEY_F)
+	_check(pinned.is_open_for(targets[1]) and "시계방향" in pinned.card.shown_text() and not _tooltip.visible, "다른 스킬에서 F를 누르면 그 스킬을 고정함")
+	# 마우스 없이 연 창은 위아래로 용어를 고른다.
+	_check("용어 뜻 보기" in pinned.card.shown_text(), "키보드로 연 창에는 용어를 고르는 키가 보임")
+	var order: Array[int] = pinned.card.term_order()
+	_press_key(KEY_DOWN)
+	_check(pinned.term_tip.visible and _tip_text(pinned).begins_with(CombatSkillCard.term_at(order[0]) + "\n" + CombatSkillGuide.TERMS[CombatSkillCard.term_at(order[0])])
+		and targets[1].has_focus(), "아래 키로 첫 용어의 뜻이 뜨고 포커스는 그대로임: " + _tip_text(pinned))
+	_press_key(KEY_UP)
+	_check(_tip_text(pinned).begins_with(CombatSkillCard.term_at(order[-1])), "위 키는 끝 용어로 돌아감: " + _tip_text(pinned))
+	targets[0].grab_focus()
+	_tooltip.call("_update")
+	_check(_tooltip.visible and pinned.is_open() and not pinned.term_tip.visible, "다른 스킬의 요약이 옆에 뜨면 용어의 뜻은 거둠")
+	targets[1].grab_focus()
+	_press_key(KEY_DOWN)
+	_press_key(KEY_ESCAPE)
+	_check(not pinned.is_open() and not pinned.term_tip.visible and _tooltip.visible and "자세히" in _tooltip.shown_text(), "Esc로 풀면 요약으로 돌아감")
 	var click: InputEventMouseButton = InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_RIGHT
 	click.pressed = true
-	click.position = Vector2(100, 100)
+	click.position = Vector2(500, 100)
 	root.push_input(click, true)
-	_check(HoverTooltip.expanded, "포커스로 띄운 설명은 대상 밖 우클릭(이동)을 받지 않음")
+	_check(not pinned.is_open(), "포커스로 띄운 설명은 대상 밖 우클릭(이동)을 받지 않음")
 	click.position = targets[1].get_global_transform_with_canvas() * (targets[1].size / 2.0)
 	root.push_input(click, true)
-	_check(not HoverTooltip.expanded and "자세히" in _tooltip.shown_text() and _tooltip.size.y < height, "대상 우클릭으로 접음")
+	_check(pinned.is_open(), "대상 우클릭으로 고정함")
+	root.push_input(click, true)
+	_check(not pinned.is_open(), "고정한 대상을 다시 우클릭하면 풀림")
+	click = click.duplicate()
+	click.pressed = false
+	root.push_input(click, true)
 	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_Y
 	pad.pressed = true
 	root.push_input(pad, true)
-	_check(HoverTooltip.expanded, "컨트롤러 위쪽 버튼으로 펼침")
+	_check(pinned.is_open(), "컨트롤러 위쪽 버튼으로 고정함")
+	# 창 안의 용어에 올리면 뜻이 뜨고, 뜻에 나온 다른 용어도 함께 풀이한다.
+	pinned.card.term_entered.emit("산만함", Rect2(60, 200, 30, 12))
+	_check(not pinned.term_tip.visible, "용어의 뜻은 잠깐 머물러야 뜸")
+	await create_timer(CombatPinnedCard.TERM_DELAY + 0.1).timeout
+	_check(pinned.term_tip.visible and _tip_text(pinned) == "산만함\n명중과 내성이 불리\n불리: 두 번 굴려 낮은 값을 씀"
+		and pinned.term_tip.get_global_rect().end.y <= 200.0 and _screen.get_global_rect().encloses(pinned.term_tip.get_global_rect()),
+		"용어의 뜻은 그 위에 뜨고 뜻 속의 용어도 풀이함: %s %s" % [_tip_text(pinned), pinned.term_tip.get_global_rect()])
+	pinned.card.term_exited.emit()
+	_check(not pinned.term_tip.visible, "용어를 떠나면 뜻이 사라짐")
+	# 창 위의 입력은 맵으로 넘어가지 않고, 창 밖의 입력은 창을 닫지 않는다.
+	var passed: Array[InputEvent] = []
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var spy: InputSpy = InputSpy.new()
+	spy.seen = passed
+	root.add_child(spy)
+	for button: MouseButton in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_WHEEL_UP]:
+		for inside: bool in [true, false]:
+			var press: InputEventMouseButton = InputEventMouseButton.new()
+			press.button_index = button
+			press.pressed = true
+			press.position = pinned.get_global_transform_with_canvas() * (pinned.size - Vector2(20, 6)) if inside else root.get_final_transform().affine_inverse() * Vector2(1200, 300)
+			passed.clear()
+			root.push_input(press, true)
+			_check(passed.is_empty() == inside and pinned.is_open(), "%s %s: 창 %s 입력" % [button, press.position, "안" if inside else "밖"])
+			press = press.duplicate()
+			press.pressed = false
+			root.push_input(press, true)
+	spy.free()
+	(pinned.card.find_child("Close", true, false) as Control).gui_input.emit(_left_press())
+	await process_frame
+	_check(not pinned.is_open(), "창의 `닫기`를 누르면 풀림")
 	_tooltip.hidden_when = func() -> bool: return true
 	_press_key(KEY_F)
-	_check(HoverTooltip.expanded, "앞을 가리는 창이 열리면 여닫지 않음")
+	_check(not pinned.is_open(), "앞을 가리는 창이 열리면 고정하지 않음")
+	_tooltip.hidden_when = func() -> bool: return false
+	_press_key(KEY_F)
+	_tooltip.hidden_when = func() -> bool: return true
+	pinned.call("_process", 0.0)
+	_check(not pinned.is_open(), "고정한 뒤 앞을 가리는 창이 열리면 풀림")
 	_tooltip.hidden_when = func() -> bool: return false
 	targets[1].release_focus()
 	targets[2].mouse_entered.emit()
 	_tooltip.call("_update")
 	_press_key(KEY_F)
-	_check(HoverTooltip.expanded and _tooltip.shown_text() == "설명 ", "스킬이 아닌 설명은 글 그대로이고 F를 받지 않음")
+	_check(not pinned.is_open() and _tooltip.shown_text() == "설명 ", "스킬이 아닌 설명은 글 그대로이고 F를 받지 않음")
 	targets[2].mouse_exited.emit()
 	unit.free()
 
 
-## 창보다 긴 설명(영어 개미지옥)은 Page Up·Page Down과 컨트롤러 오른쪽 스틱을 누르는 동안 끝까지 움직인다.
-func _test_scroll() -> void:
+## 창에 막히지 않고 맵까지 내려온 입력.
+class InputSpy extends Node:
+	var seen: Array[InputEvent]
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			seen.append(event)
+
+
+func _left_press() -> InputEventMouseButton:
+	var press: InputEventMouseButton = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	return press
+
+
+func _tip_text(pinned: CombatPinnedCard) -> String:
+	var lines: PackedStringArray = []
+	for label: Node in pinned.term_tip.find_children("*", "Label", true, false):
+		lines.append((label as Label).text.replace(HoverTooltip.WORD_JOINER, ""))
+	return "\n".join(lines)
+
+
+## 어느 아군의 어느 스킬이든 고정한 창은 스크롤 없이 들어가고, 창에 뜻이 없는 용어에는 모두 올려 볼 수 있다.
+func _test_pinned() -> void:
 	var locale_before: String = TranslationServer.get_locale()
-	TranslationServer.set_locale("en")
+	var padding: Vector2 = UiFrames.box("accent_panel", 4, 3).get_minimum_size()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for kind: CombatUnit.Kind in ALLIES:
+			var unit: CombatUnit = _unit(kind)
+			for skill: String in _skills_of(unit):
+				var card: CombatSkillCard = CombatSkillCard.new(skill, unit, true, HoverTooltip.CARD_MAX_WIDTH - padding.x, "이유")
+				card.pinned = true
+				card.keyboard = true
+				_screen.add_child(card)
+				card.reset_size()
+				await process_frame
+				# 영어는 규칙이 길면 스크롤한다.
+				_check((locale == "en" or card.get_combined_minimum_size().y <= HoverTooltip.CARD_MAX_HEIGHT - padding.y)
+					and card.get_combined_minimum_size().x <= card.custom_minimum_size.x,
+					"%s %s: 고정한 창의 크기: %s" % [locale, skill, card.get_combined_minimum_size()])
+				var seen: String = "\n".join(CombatSkillGuide.rules(unit, skill))
+				for index: int in card.term_order():
+					var rect: Rect2 = card.mark_term(index)
+					_check(rect.has_area() and card.get_global_rect().grow(2.0).encloses(rect), "%s %s: 용어 %s의 자리 %s" % [
+						locale, skill, CombatSkillCard.term_at(index), rect])
+				card.mark_term(-1)
+				for index: int in range(CombatSkillGuide.TERMS.size()):
+					var term: String = CombatSkillCard.term_at(index)
+					var warned: bool = term in CombatSkillGuide.WARNINGS.get(skill, "")
+					_check(warned or CombatSkillGuide.term_pattern(term).search(seen) == null or index in card.term_order(),
+						"%s %s: 규칙 속의 %s에 올려 볼 수 있음" % [locale, skill, term])
+				card.free()
+			unit.free()
+	TranslationServer.set_locale(locale_before)
+
+
+## 창보다 긴 설명은 Page Up·Page Down과 컨트롤러 오른쪽 스틱을 누르는 동안 끝까지 움직인다.
+func _test_scroll() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	var small: Control = Control.new()
+	small.size = Vector2(320, 120)
+	_screen.add_child(small)
 	var tooltip: HoverTooltip = HoverTooltip.new()
-	_screen.add_child(tooltip)
+	small.add_child(tooltip)
 	tooltip.card = func(skill: String, expanded: bool, room: float) -> CombatSkillCard:
 		return CombatSkillCard.new(skill, mage, expanded, room)
 	var target: Button = HoverTooltip.HoverButton.new()
 	target.size = Vector2(36, 36)
 	target.tooltip_text = "antlion"
 	target.set_meta(HoverTooltip.SKILL_META, "antlion")
-	_screen.add_child(target)
+	small.add_child(target)
 	tooltip.attach(target)
-	HoverTooltip.expanded = true
 	target.grab_focus()
-	tooltip.call("_update")
+	tooltip.call("_pin")
 	await process_frame
-	var bar: VScrollBar = tooltip.call("_scroll_bar")
+	var pinned: CombatPinnedCard = tooltip.pinned
+	var bar: VScrollBar = (pinned.get("_scroll") as ScrollContainer).get_v_scroll_bar()
 	var bottom: float = bar.max_value - bar.page
-	_check(tooltip.call("_is_scrolling") and bottom > 0.0 and bar.value == 0.0, "긴 설명은 맨 위에서 시작함: %s" % bottom)
-	_check("or higher to resist" not in tooltip.shown_text(),
-		"스크롤해야 하는 설명에는 내성굴림 풀이를 넣지 않음: " + tooltip.shown_text())
+	_check(bottom > 0.0 and bar.value == 0.0 and small.get_global_rect().encloses(pinned.get_global_rect()), "긴 설명은 맨 위에서 시작함: %s" % bottom)
 	var keys: Array[InputEvent] = []
 	for code: Key in [KEY_PAGEDOWN, KEY_PAGEUP]:
 		var key: InputEventKey = InputEventKey.new()
@@ -608,7 +736,7 @@ func _test_scroll() -> void:
 		while bar.value != goal and Time.get_ticks_msec() < deadline:
 			await process_frame
 		_check(bar.value == goal, "%s: 설명 끝까지 움직임 %s / %s" % [event.as_text(), bar.value, goal])
-		_check(target.has_focus() and tooltip.visible, "스크롤해도 포커스와 설명이 그대로임")
+		_check(target.has_focus() and pinned.is_open(), "스크롤해도 포커스와 설명이 그대로임")
 		var release: InputEvent = event.duplicate()
 		if release is InputEventKey:
 			release.pressed = false
@@ -621,14 +749,17 @@ func _test_scroll() -> void:
 	bar.value = 0.0
 	Input.action_press(&"description_down")
 	Engine.time_scale = 4.0
-	tooltip.call("_process", 0.4)
+	pinned.call("_process", 0.4)
 	Engine.time_scale = 1.0
 	Input.action_release(&"description_down")
-	_check(absf(bar.value - HoverTooltip.SCROLL_SPEED * 0.1) <= 1.0, "4배속에서도 같은 속도: %s" % bar.value)
-	HoverTooltip.expanded = false
-	for node: Node in [target, tooltip, mage]:
-		node.free()
-	TranslationServer.set_locale(locale_before)
+	_check(absf(bar.value - minf(HoverTooltip.SCROLL_SPEED * 0.1, bottom)) <= 1.0, "4배속에서도 같은 속도: %s" % bar.value)
+	# 가려진 용어를 고르면 그 줄까지 움직인다.
+	bar.value = 0.0
+	for step: int in range(pinned.card.term_order().size()):
+		_press_key(KEY_DOWN)
+		_check((pinned.get("_scroll") as Control).get_global_rect().grow(1.0).encloses(pinned.get("_term_rect") as Rect2), "고른 용어 %d가 보임: %s" % [step, pinned.get("_term_rect")])
+	small.free()
+	mage.free()
 
 
 func _press_key(key: Key) -> void:

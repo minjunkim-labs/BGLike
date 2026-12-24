@@ -651,7 +651,7 @@ func _hover_floor(screen_position: Vector2) -> void:
 var threat_visible: bool = false
 ## 마우스가 올라간 적(몸통 또는 턴 순서 초상). 있으면 그 적의 범위만 보인다.
 var _threat_unit: CombatUnit
-## 마우스가 지금 올라간 적. THREAT_HOVER_DELAY초 머물면 _threat_unit이 된다.
+## 마우스가 지금 올라간 유닛. THREAT_HOVER_DELAY초 머물면 정보를 보이고, 적이면 _threat_unit이 된다.
 var _threat_candidate: CombatUnit
 const THREAT_HOVER_DELAY: float = 0.25
 var _threat_hover_timer: Timer = Timer.new()
@@ -755,6 +755,17 @@ func _hover_antlion() -> void:
 	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String)
 
 
+## 마우스가 맵을 가린 고정 설명 위로 갔을 때, 그 아래 유닛과 칸의 호버 표시를 모두 거둔다.
+func _leave_field() -> void:
+	_body_hover_unit = null
+	_sync_threat_hover()
+	_cover_hover_screen = Vector2.INF
+	_refresh_cover_hover(false)
+	_status_hovering = false
+	hud.hide_status_tip()
+	hud.hide_unit_tip()
+
+
 func _direct_fire_active() -> bool:
 	return (not waiting_for_start and not preparation.visible and not actions.is_over()
 		and selection.is_direct_fire_active(turns.current_unit))
@@ -792,14 +803,16 @@ func _refresh_cover_hover(recompute: bool = true) -> void:
 	hud.hide_cover_reason()
 
 
-## 마우스가 스칠 때 범위가 번쩍이지 않게, 적 위에 THREAT_HOVER_DELAY초 머물러야 그 적의 범위를 보인다. 떠나면 바로 지운다.
+## 유닛(몸통이나 순서 초상)에 THREAT_HOVER_DELAY초 머물면 유닛 정보 칸에 그 유닛을 보이고, 적이면 공격 범위도 그린다.
+## 마우스가 스칠 때 번쩍이지 않게 기다린다. 떠나면 바로 되돌린다.
 func _sync_threat_hover() -> void:
 	var picked: CombatUnit = _portrait_hover_unit if _portrait_hover_unit != null else _body_hover_unit
-	if picked != null and (picked.is_ally or picked.hit_points <= 0 or picked not in units):
+	if picked != null and (picked.hit_points <= 0 or picked not in units):
 		picked = null
 	if picked == _threat_candidate:
 		return
 	_threat_candidate = picked
+	hud.peek_unit(null)
 	if _threat_unit != null:
 		_threat_unit = null
 		_refresh_threat()
@@ -810,8 +823,11 @@ func _sync_threat_hover() -> void:
 
 
 func _show_threat_hover() -> void:
-	_threat_unit = _threat_candidate if is_instance_valid(_threat_candidate) else null
-	_refresh_threat()
+	var unit: CombatUnit = _threat_candidate if is_instance_valid(_threat_candidate) else null
+	hud.peek_unit(unit)
+	if unit != null and not unit.is_ally:
+		_threat_unit = unit
+		_refresh_threat()
 
 
 ## 적별 위협 칸(키는 인스턴스 id). 상태가 바뀌는 _update_turn_ui·_build_stage마다 비우고, 호버·T 다시 그리기는 재사용한다(#840).
@@ -893,7 +909,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
 			return
-	if event is InputEventMouseMotion and not preparation.visible:
+	if event is InputEventMouseMotion and not preparation.visible and hud.is_over_pinned(event.position):
+		_leave_field()
+	elif event is InputEventMouseMotion and not preparation.visible:
 		_hover_floor(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)

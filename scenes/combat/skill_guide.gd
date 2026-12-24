@@ -53,7 +53,7 @@ const FACT_ICONS: Dictionary[String, String] = {
 	"distracted": "res://scenes/combat/art/icons/statuses/distracted.png",
 	"burn": "res://scenes/combat/art/icons/statuses/burn.png"
 }
-## 스킬마다 접힌 설명의 첫 문장. 규칙과 수치는 적지 않는다.
+## 스킬마다 짧은 설명의 첫 문장. 규칙과 수치는 적지 않는다.
 static var INTROS: Dictionary[String, String]:
 	get:
 		return _intros.value()
@@ -100,7 +100,7 @@ static var RANGED_ATTACK_INTRO: String:
 static var SUMMON_ATTACK_INTRO: String:
 	get:
 		return TranslationServer.tr("가까운 적을 온몸으로 들이받습니다.")
-## 아군이나 자신까지 휘말리는 스킬의 경고. 접힌 설명에도 보인다.
+## 아군이나 자신까지 휘말리는 스킬의 경고. 짧은 설명에도 보인다.
 static var WARNINGS: Dictionary[String, String]:
 	get:
 		return _warnings.value()
@@ -141,7 +141,7 @@ static var BASIC_TERMS: Array[String]:
 		return ["AC", TranslationServer.tr("내성굴림")]
 
 
-## 접힌 설명의 소개 문장. 소개가 없는 동작(몬스터 전용)은 빈 글이다.
+## 짧은 설명의 소개 문장. 소개가 없는 동작(몬스터 전용)은 빈 글이다.
 static func intro(actor: CombatUnit, skill: String) -> String:
 	if skill == "attack":
 		if actor.get_attack_range() > 1:

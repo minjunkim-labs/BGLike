@@ -30,6 +30,7 @@
 # res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
+# res://scenes/combat/pinned_card.gd
 # res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
 # res://scenes/combat/preparation_state.gd
@@ -2163,6 +2164,10 @@ msgid "나무가 타서 길이 열림"
 msgstr ""
 
 #: scenes/combat/skill_card.gd
+msgid "닫기"
+msgstr ""
+
+#: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr ""
 
@@ -2218,6 +2223,10 @@ msgstr ""
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
 msgid "지금 사용 불가: %s"
+msgstr ""
+
+#: scenes/combat/skill_card.gd
+msgid "용어 뜻 보기"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3323,7 +3332,7 @@ msgstr ""
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "버튼에 마우스를 올리면 무엇을 하는지 보입니다.\n"
-"F를 누르면 자세한 규칙이 펼쳐집니다."
+"F를 누르면 고정되고, 밑줄 친 말에 올리면 뜻이 보입니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
@@ -3568,7 +3577,7 @@ msgid "누르기"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "스킬 설명 펼치기 (우클릭)"
+msgid "스킬 설명 고정 (우클릭)"
 msgstr ""
 
 #: scenes/help_pages.gd

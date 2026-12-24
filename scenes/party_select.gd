@@ -18,6 +18,12 @@ const SKILL_ICON_SIZE: float = 16.0
 const FOCUS_GAP: float = 3.0
 const LOCKED_TINT: Color = Color("9999a6")
 
+## 엔진 기본 툴팁 창 대신 설명 창을 쓰는 스킬 그림.
+class SkillIcon extends TextureRect:
+	func _get_tooltip(_at_position: Vector2) -> String:
+		return ""
+
+
 ## 직업 목록 순서의 카드. 카드의 `kind` 메타가 직업이다.
 var cards: Array[Button] = []
 var heading: Label = Label.new()
@@ -81,6 +87,7 @@ func _init() -> void:
 ## 아무것도 고르지 않은 채 연다. 카드는 열 때마다 지금의 직업 정의로 다시 만든다.
 func open() -> void:
 	_tooltip.hide()
+	_tooltip.unpin()
 	heading.text = tr("캐릭터 선택")
 	cancel_button.text = tr("취소")
 	start_button.text = tr("시작")
@@ -118,6 +125,7 @@ func _tooltip_place(target: Control, tooltip_size: Vector2) -> Vector2:
 
 func cancel() -> void:
 	_tooltip.hide()
+	_tooltip.unpin()
 	hide()
 	canceled.emit()
 
@@ -202,7 +210,7 @@ func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HFlowContaine
 			icon_tex = CombatActionRules.passive_icon_of(action_id)
 		if icon_tex == null:
 			continue
-		var icon: TextureRect = TextureRect.new()
+		var icon: SkillIcon = SkillIcon.new()
 		icon.name = "Skill_%s" % action_id
 		icon.texture = icon_tex
 		icon.material = preload("res://scenes/combat/art/pixel_art.tres")

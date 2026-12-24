@@ -120,7 +120,7 @@ static var HINTS: Dictionary[String, String]:
 static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
 	SECOND_ALLY: TranslationServer.tr("맨 위 줄의 왼쪽부터 차례가 옵니다. 이번에는 %s입니다."),
-	SKILL_INFO: TranslationServer.tr("버튼에 마우스를 올리면 무엇을 하는지 보입니다.\nF를 누르면 자세한 규칙이 펼쳐집니다."),
+	SKILL_INFO: TranslationServer.tr("버튼에 마우스를 올리면 무엇을 하는지 보입니다.\nF를 누르면 고정되고, 밑줄 친 말에 올리면 뜻이 보입니다."),
 	THREAT: TranslationServer.tr("T를 누르면 적이 걸어와 때릴 수 있는 칸이 보입니다.\n점프와 스킬은 빨간 선 밖에도 닿을 수 있습니다."),
 	ROLL_MODE: TranslationServer.tr("불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"),
 	REACTION: TranslationServer.tr("적의 턴에 한 번 끼어드는 기회입니다."),
