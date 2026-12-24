@@ -5709,6 +5709,32 @@ func _test_spawned_portrait_input() -> void:
 		_check(scroll.scroll_hint_mode == ScrollContainer.SCROLL_HINT_MODE_BOTTOM_AND_RIGHT
 			and scroll.get_global_rect().end.x <= (hud.get_node("UnitDetails") as Control).get_global_rect().position.x,
 			"%s: 턴 순서 바 오른쪽 끝 흐림과 우측 유닛 카드 비겹침" % size)
+	# 방향키로 가려진 초상에 가면 띠가 따라가고, 차례가 바뀌면 현재 차례로 돌아온다.
+	var order_portraits: Dictionary = hud.get("_portraits")
+	var ordered: Array[CombatUnit] = turns.ordered_units
+	var last_portrait: Button = order_portraits[ordered.back()]
+	var current_portrait: Button = order_portraits[turns.current_unit]
+	var in_strip: Callable = func(portrait: Button) -> bool:
+		var strip: Rect2 = scroll.get_global_rect()
+		var shown: Rect2 = portrait.get_global_rect()
+		return shown.position.x >= strip.position.x and shown.end.x <= strip.end.x
+	_check(not in_strip.call(last_portrait), "순서 띠 재현 조건: 마지막 초상이 가려짐")
+	last_portrait.grab_focus()
+	await process_frame
+	await process_frame
+	_check(in_strip.call(last_portrait) and not in_strip.call(current_portrait), "가려진 초상에 포커스가 가면 띠가 따라감")
+	hud.set("_shown_current", null)
+	hud.refresh(turns, true)
+	await process_frame
+	await process_frame
+	_check(in_strip.call(last_portrait), "초상을 고르는 중에는 차례가 바뀌어도 띠를 옮기지 않음")
+	last_portrait.release_focus()
+	hud.set("_shown_current", null)
+	hud.refresh(turns, true)
+	await process_frame
+	await process_frame
+	_check(in_strip.call(current_portrait), "차례가 바뀌면 가려졌던 현재 차례 초상을 다시 보임")
+	scroll.scroll_horizontal = 0
 	# #960: 고정 순서로 같은 묶음 안·묶음 경계에서 끊는 폭과, 넘침이 풀리면 폭 252로 돌아오는지 본다.
 	var shown_order: Array[CombatUnit] = turns.ordered_units.duplicate()
 	var allies: Array[CombatUnit] = []

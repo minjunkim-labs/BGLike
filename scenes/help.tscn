@@ -97,6 +97,11 @@ layout_mode = 2
 text = "턴 종료 버튼: 지금 유닛의 턴을 끝냅니다."
 autowrap_mode = 3
 
+[node name="MouseMenu" type="Label" parent="Margin/Panel/Layout/HelpScroll/Topics/SectionMouse"]
+layout_mode = 2
+text = "[Esc] 메뉴 버튼: 전투·정비 중에 일시정지 메뉴를 엽니다."
+autowrap_mode = 3
+
 [node name="MouseStart" type="Label" parent="Margin/Panel/Layout/HelpScroll/Topics/SectionMouse" unique_id=1876665020]
 layout_mode = 2
 text = "전투 시작 버튼: 전투 전에 지형과 적을 확인한 뒤 눌러 전투를 시작합니다. 처음에는 이 버튼에 포커스가 있어 Enter·컨트롤러 A로도 누릅니다."
@@ -150,7 +155,7 @@ autowrap_mode = 3
 
 [node name="Keys6" type="Label" parent="Margin/Panel/Layout/HelpScroll/Topics/SectionKeys" unique_id=1896861140]
 layout_mode = 2
-text = "Esc·컨트롤러 Start: 전투·정비 중에 일시정지 메뉴를 열고 닫습니다. 메뉴가 열려 있는 동안 전투가 멈춥니다. 반응 확인 창에서 Esc는 반응을 넘깁니다. 다른 확인 창과 설정·도움말·출처 화면은 Esc로 닫습니다. 마우스로는 [Esc] 메뉴 버튼을 눌러 엽니다."
+text = "Esc·컨트롤러 Start: 전투·정비 중에 일시정지 메뉴를 열고 닫습니다. 메뉴가 열려 있는 동안 전투가 멈춥니다. 반응 확인 창에서 Esc는 반응을 넘깁니다. 다른 확인 창과 설정·도움말·출처 화면은 Esc로 닫습니다."
 autowrap_mode = 3
 
 [node name="KeysCamera" type="Label" parent="Margin/Panel/Layout/HelpScroll/Topics/SectionKeys" unique_id=924566774]

@@ -228,6 +228,8 @@ const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
 
 var _shown_order: Array[CombatUnit] = []
+## 순서 띠가 마지막으로 보여 준 현재 유닛. 차례가 바뀐 때만 띠를 움직이려고 기억한다.
+var _shown_current: CombatUnit
 var _portraits: Dictionary[CombatUnit, Button] = {}
 var _order_moves: Dictionary[CombatUnit, Vector2] = {}
 var _order_tween: Tween
@@ -1491,6 +1493,9 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	_current_enemy_turn = not current.is_ally
 	round_label.text = tr("라운드 %d · %s") % [turns.round_number, tr("아군 턴 묶음") if current.is_ally else tr("적 턴 묶음 · Space: 빠르게")]
 	_refresh_run_track()
+	if current != _shown_current:
+		_shown_current = current
+		_scroll_to_current()
 	actor_label.text = (tr("조작: %s") if current.is_ally else tr("진행: %s")) % current.get_display_name()
 	show_unit(current)
 	for unit: CombatUnit in _portraits:
@@ -1689,6 +1694,7 @@ func _build_portraits(turns: CombatTurns) -> void:
 	unit_hovered.emit(null)
 	_portraits.clear()
 	_shown_order = turns.ordered_units.duplicate()
+	_shown_current = null
 	for group: Array in turns.get_turn_groups():
 		var panel: PanelContainer = PanelContainer.new()
 		# 묶음 배경만 낮춰 결과·정비 화면의 기존 표시 순서를 유지한다.
@@ -1746,6 +1752,18 @@ func _build_portraits(turns: CombatTurns) -> void:
 	if not _order_moves.is_empty():
 		var positions: Dictionary[CombatUnit, Vector2] = _order_moves.duplicate()
 		_animate_order_rotation(positions, _order_revision)
+
+
+## 휠이나 방향키로 옮긴 띠가 현재 차례를 가린 채 남지 않게 한다. 초상을 고르는 중이면 그대로 둔다.
+func _scroll_to_current() -> void:
+	await get_tree().process_frame
+	if is_inside_tree() and _order_tween != null and _order_tween.is_running():
+		await _order_tween.finished
+	if not is_inside_tree() or not is_instance_valid(_shown_current) or _shown_current not in _portraits:
+		return
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused == null or not order_bar.is_ancestor_of(focused):
+		($OrderScroll as ScrollContainer).ensure_control_visible(_portraits[_shown_current])
 
 
 ## 초상의 금색 테두리는 지금 조작 중을 뜻해서, 포커스는 캐릭터 선택처럼 밝은 테두리를 초상 바깥에 두른다.

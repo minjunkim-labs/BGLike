@@ -97,7 +97,7 @@ func _ready() -> void:
 	run_track_label = _label(top, "", GOLD_COLOR, false)
 	run_track_label.name = "RunTrack"
 	run_track_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# 다시 켜는 버튼이 함께 보여도 화면을 넓히지 않게, 긴 안내는 제목 높이 안에서 두 줄로 바꾼다.
+	# 다시 켜는 버튼이 함께 보여도 화면을 넓히지 않게, 긴 안내는 줄을 바꾼다. 한국어는 제목 높이 안의 두 줄이고, 영어는 드물게 세 줄이다.
 	hint_label = _label(top, "", DIM_COLOR)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
