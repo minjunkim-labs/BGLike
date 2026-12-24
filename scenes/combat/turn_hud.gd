@@ -1270,7 +1270,7 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 		return ""
 	var reason: String = actions.unavailable_reason(actor, action)
 	var lines: Array[String] = []
-	for part: String in [CombatActionRules.effect(actor, action), "" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
+	for part: String in [CombatSkillGuide.plain(CombatActionRules.effect(actor, action)), "" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
 			CombatActionRules.details(actor, action, actions.units)]:
 		if not part.is_empty():
 			lines.append(part)

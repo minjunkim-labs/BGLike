@@ -2666,16 +2666,16 @@ func _test_guidance() -> void:
 	var buttons: Dictionary = hud.get("_actions")
 	_check(not hud.has_node("ActionHelp") and not hud.has_node("InputHint"),
 		"좌측 고정 설명과 우측 조작 안내 제거")
-	_check("상자를 부수고 바위를 굴릴" in hud.action_tooltip_text("attack")
+	_check("상자: 부술 수 있음" in hud.action_tooltip_text("attack")
 		and "지금 사용 불가" in hud.action_tooltip_text("attack"),
 		"공격 버튼 호버에 효과와 사용 불가 이유 유지")
-	_check("아군은 판정 없이 밀려납니다" in hud.action_tooltip_text("shove"),
+	_check("아군: 판정 없이 밀려남" in hud.action_tooltip_text("shove"),
 		"밀치기 호버에 아군 무판정 안내")
 	units[0].potions.assign(["healing_potion"])
 	battle.call("_update_turn_ui")
 	await _hover((buttons["potion"] as Button))
 	_check(hud.action_tooltip_text("potion") ==
-		"회복 물약\n최대 HP를 넘지 않습니다.\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2",
+		"회복 물약\n회복량: 최대 HP를 넘지 않음\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2",
 		"비활성 물약은 이름·효과·사거리·회복·이유를 표시")
 	_test_hover_order_and_colors()
 	var potion_tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
@@ -2942,7 +2942,7 @@ func _test_focus_tooltips(buttons: Dictionary) -> void:
 # 평문 설명의 줄 순서(#620)와 초상·상태 설명의 색. 쓸 수 없을 때의 이유는 효과 바로 뒤이고 세부(사거리~횟수)는 그 뒤다.
 func _test_hover_order_and_colors() -> void:
 	var unusable: String = hud.action_details(actions, units[0], "potion")
-	_check(unusable.contains("최대 HP를 넘지 않습니다.\n지금 사용 불가: HP가 이미 최대\n사거리: 자신")
+	_check(unusable.contains("회복량: 최대 HP를 넘지 않음\n지금 사용 불가: HP가 이미 최대\n사거리: 자신")
 		and unusable.find("지금 사용 불가") < unusable.find("사거리:"),
 		"쓸 수 없는 스킬은 사용 불가 이유가 효과 바로 다음 줄: " + unusable)
 	var headed: String = HoverTooltip.headed("이름[줄]\n본문 하나\n본문 [둘]")
@@ -6161,7 +6161,7 @@ func _test_whistle_input() -> void:
 	var button: Button = (hud.get("_actions") as Dictionary)["whistle"] as Button
 	_check(button.icon != null and "DC 11" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
 		and "산만함 2턴" in hud.action_tooltip_text("whistle")
-		and "산만함: 명중과 내성이 불리해집니다." in hud.action_tooltip_text("whistle"),
+		and "산만함: 명중과 내성이 불리" in hud.action_tooltip_text("whistle"),
 		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))
 	await _hover_point(Vector2(-4000, -4000))
 	battle.call("_on_action_selected", "whistle")

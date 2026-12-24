@@ -232,7 +232,7 @@ func _notification(what: int) -> void:
 func _skill_tooltip(action_id: String, kind: CombatUnit.Kind) -> String:
 	if CombatActionRules.NAMES.has(action_id):
 		var title: String = CombatActionRules.NAMES[action_id]
-		return "%s\n%s\n%s" % [title, CombatActionRules.effect(_sample_of(kind), action_id), CombatActionRules.details(_sample_of(kind), action_id)]
+		return "%s\n%s\n%s" % [title, CombatSkillGuide.plain(CombatActionRules.effect(_sample_of(kind), action_id)), CombatActionRules.details(_sample_of(kind), action_id)]
 	if CombatActionRules.PASSIVE_NAMES.has(action_id):
 		var title: String = CombatActionRules.PASSIVE_NAMES[action_id]
 		var effect: String = str(CombatActionRules.PASSIVE_EFFECTS.get(action_id, ""))

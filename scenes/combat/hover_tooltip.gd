@@ -207,9 +207,10 @@ func _is_scrolling() -> bool:
 	return _card_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED if _card != null else _label.scroll_active
 
 
-## 어절을 잇는 폭 0 글자를 끼운 BBCode. 태그 안은 그대로 둔다.
-static func join_words(text: String) -> String:
-	return _last_space.sub(_word_edges.sub(text, WORD_JOINER, true), " " + WORD_JOINER, true)
+## 어절을 잇는 폭 0 글자를 끼운 BBCode. 태그 안은 그대로 둔다. keep_tail이면 끝 두 어절도 붙인다.
+static func join_words(text: String, keep_tail: bool = true) -> String:
+	var joined: String = _word_edges.sub(text, WORD_JOINER, true)
+	return _last_space.sub(joined, " " + WORD_JOINER, true) if keep_tail else joined
 
 
 ## 지금 보이는 설명 글. 어절을 잇는 폭 0 글자는 뺀다. bbcode가 참이면 태그를 남긴 글이다.
