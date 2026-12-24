@@ -7,7 +7,7 @@ extends RefCounted
 const FACILITIES: Dictionary[String, Dictionary] = {
 	"shop": {"open": true, "rules": preload("res://scenes/hub/shop_rules.gd"), "screen": preload("res://scenes/hub/shop_screen.gd")},
 	"shell_club": {"open": false},
-	"forge": {"open": false},
+	"forge": {"open": true, "rules": preload("res://scenes/hub/forge_rules.gd"), "screen": preload("res://scenes/hub/forge_screen.gd")},
 }
 
 
