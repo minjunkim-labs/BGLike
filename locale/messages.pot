@@ -282,7 +282,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"적 1명을 2번 공격합니다.\n"
+"타격마다 따로 굴립니다.\n"
 "첫 타격으로 쓰러지면 둘째 타격은 취소됩니다."
 msgstr ""
 
@@ -401,7 +401,9 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-msgid "내성굴림에 실패한 적을 모두 내 주변의 빈 칸으로 끌어당깁니다."
+msgid ""
+"내성굴림에 실패한 적을 모두 내 주변의 빈 칸으로 끌어당깁니다.\n"
+"기절한 적은 판정 없이 끌려옵니다."
 msgstr ""
 
 #: scenes/combat/action_rules.gd
