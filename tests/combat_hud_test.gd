@@ -5589,9 +5589,10 @@ func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks
 	var button: Button = hud.action_button("attack")
 	button.grab_focus()
 	await create_timer(0.7).timeout
-	tooltip.call("_pin")
 	for tall: bool in [false, true]:
 		tooltip.pinned.custom_minimum_size.y = 270.0 if tall else 0.0
+		# 창은 열 때 자리를 잡으므로 바뀐 높이로 다시 고정한다.
+		tooltip.call("_pin")
 		await process_frame
 		await process_frame
 		var card: Rect2 = tooltip.pinned.get_global_rect()
@@ -5605,7 +5606,7 @@ func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks
 			await process_frame
 			card = tooltip.pinned.get_global_rect()
 			var rects: Array[Rect2] = edge_marks.mark_rects()
-			_check(tooltip.pinned.is_open() and (not tall or card.size.y >= 270.0) and rects.size() == 1
+			_check(tooltip.pinned.is_open() and (not tall or card.size.y >= 270.0 and root.get_visible_rect().encloses(card)) and rects.size() == 1
 				and not rects[0].intersects(card) and root.get_visible_rect().encloses(rects[0])
 				and not hud.dock_rects().any(func(rect: Rect2) -> bool: return rect.intersects(rects[0])),
 				"고정한 창 뒤나 너머의 적을 창 밖에 알림(적 %s): 창 %s, 표시 %s" % [spot, card, rects])
