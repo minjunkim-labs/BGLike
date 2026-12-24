@@ -15,8 +15,6 @@ const SCREEN_MARGIN: int = 6
 const DETAIL_HEIGHT: float = 80.0
 
 var rules: HubRules
-## 정비에서 받을 이번 전투의 보상. 아직 가방에 없어 이 화면에서 쓰거나 팔 수 없다.
-var rewards: Array[Dictionary] = []
 var title_label: Label
 var gold: GoldAmount
 var menu_button: Button
@@ -34,9 +32,8 @@ var selected: String = ""
 var locked: bool = false
 
 
-func open(facility: HubRules, pending: Array[Dictionary]) -> void:
+func open(facility: HubRules) -> void:
 	rules = facility
-	rewards = pending
 
 
 func _ready() -> void:
@@ -88,23 +85,47 @@ func _ready() -> void:
 
 ## 화면을 다시 그린다. 포커스는 같은 이름의 칸이나 버튼에 돌려주고, 없으면 처음 자리로 간다.
 func refresh() -> void:
-	var focused: Control = get_viewport().gui_get_focus_owner()
-	var focused_name: String = String(focused.name) if focused != null and is_ancestor_of(focused) else ""
+	var focused_name: String = _focused_name()
 	cells = ButtonGroup.new()
-	for box: Container in [body, detail]:
-		for child: Node in box.get_children():
-			box.remove_child(child)
-			child.queue_free()
+	_empty(body)
 	gold.show_amount(rules.loot.gold)
 	_fill_body()
+	_redraw_detail()
+	_restore_focus(focused_name)
+
+
+## 아래 설명 칸만 다시 그린다. 본문의 칸과 포커스는 그대로다.
+func refresh_detail() -> void:
+	var focused_name: String = _focused_name()
+	_redraw_detail()
+	_restore_focus(focused_name)
+
+
+func _redraw_detail() -> void:
+	_empty(detail)
 	_fill_detail()
 	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
-	if not focused_name.is_empty():
-		var same: Control = find_child(focused_name, true, false) as Control
-		if same != null and same.focus_mode == Control.FOCUS_ALL and not (same is Button and (same as Button).disabled):
-			same.grab_focus()
-		else:
-			focus_first()
+
+
+func _empty(box: Container) -> void:
+	for child: Node in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+
+
+func _focused_name() -> String:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	return String(focused.name) if focused != null and is_ancestor_of(focused) else ""
+
+
+func _restore_focus(focused_name: String) -> void:
+	if focused_name.is_empty():
+		return
+	var same: Control = find_child(focused_name, true, false) as Control
+	if same != null and same.focus_mode == Control.FOCUS_ALL and not (same is Button and (same as Button).disabled):
+		same.grab_focus()
+	else:
+		focus_first()
 
 
 ## 화면을 열 때의 포커스. `보상 확인`을 연달아 누르다 시설을 지나치지 않게 `나가기`에는 두지 않는다.

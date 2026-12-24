@@ -182,12 +182,12 @@ func _bag_column() -> Control:
 			cell.custom_minimum_size = Vector2.ONE * ItemCell.SIDE
 			cell.add_theme_stylebox_override("panel", UiFrames.box("slot_inset"))
 		grid.add_child(UiType.column([cell, price], 0))
-	if not rewards.is_empty():
+	if not rules.rewards.is_empty():
 		var icons: HFlowContainer = HFlowContainer.new()
 		icons.name = "Rewards"
 		icons.add_theme_constant_override("h_separation", 4)
 		icons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for item: Dictionary in rewards:
+		for item: Dictionary in rules.rewards:
 			var icon: TextureRect = UiType.icon(ItemCell.icon(loot, item), REWARD_ICON)
 			# 고를 수 없지만 무엇인지는 볼 수 있다. 이미 받을 것을 또 사지 않게 한다.
 			icon.mouse_filter = Control.MOUSE_FILTER_PASS

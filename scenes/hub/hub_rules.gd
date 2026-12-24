@@ -13,13 +13,17 @@ var party: Array[CombatUnit] = []
 var dice: CombatDice
 ## 막 깬 막(1 또는 2).
 var act: int = 1
+## 정비에서 받을 이번 전투의 보상. 아직 가방에 없어 시설에서 쓰거나 팔 수 없다.
+var rewards: Array[Dictionary] = []
 
 
-func enter(model: CombatLoot, allies: Array[CombatUnit], act_dice: CombatDice, act_number: int) -> void:
+func enter(model: CombatLoot, allies: Array[CombatUnit], act_dice: CombatDice, act_number: int,
+		pending: Array[Dictionary] = []) -> void:
 	loot = model
 	party = allies
 	dice = act_dice
 	act = act_number
+	rewards = pending
 
 
 ## 처음 도착했을 때 한 번 부른다. 진열처럼 방문할 때 정하는 것을 굴린다. 이어하기에서는 부르지 않는다.

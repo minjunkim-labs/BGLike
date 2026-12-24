@@ -503,7 +503,7 @@ func _enter_hub() -> bool:
 ## saved가 null이면 처음 도착한 것이고, 아니면 저장한 진행으로 이어한다.
 func _open_hub(facility: String, saved: Variant = null) -> void:
 	var rules: HubRules = HubFacilities.make_rules(facility)
-	rules.enter(loot, party, actions.dice, progress.act_number())
+	rules.enter(loot, party, actions.dice, progress.act_number(), progress.rewards)
 	if saved == null:
 		rules.begin()
 	else:
@@ -511,7 +511,7 @@ func _open_hub(facility: String, saved: Variant = null) -> void:
 	rules.committed.connect(_save_now)
 	hub_screen = HubFacilities.make_screen(facility)
 	hub_screen.name = "Hub"
-	hub_screen.open(rules, progress.rewards)
+	hub_screen.open(rules)
 	hub_screen.left.connect(_leave_hub)
 	hub_screen.menu_requested.connect(_open_pause_menu)
 	hud.hide_result()
