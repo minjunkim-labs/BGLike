@@ -2104,8 +2104,7 @@ msgid "%d칸 이동"
 msgstr ""
 
 #: scenes/combat/selection.gd
-#: scenes/help_pages.gd
-msgid "옮기기"
+msgid "아군 옮기기"
 msgstr ""
 
 #: scenes/combat/selection.gd
@@ -3787,6 +3786,10 @@ msgstr ""
 
 #: scenes/help_pages.gd
 msgid "길을 막고, 기본 공격으로 부숩니다."
+msgstr ""
+
+#: scenes/help_pages.gd
+msgid "옮기기"
 msgstr ""
 
 #: scenes/help_pages.gd

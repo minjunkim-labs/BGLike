@@ -823,7 +823,7 @@ func _rock_sled_note(actor: CombatUnit, actions: CombatActions) -> CombatActionN
 	note.fact(tr("대상: %s") % target.get_display_name())
 	if _sled_destination == Vector2i(-1, -1):
 		return note.pick(tr("옮겨 갈 칸"))
-	return note.fact(tr("%d칸 이동") % actions.grid.path_to(target, _sled_destination).size()).confirm(tr("옮기기"))
+	return note.fact(tr("%d칸 이동") % actions.grid.path_to(target, _sled_destination).size()).confirm(tr("아군 옮기기"))
 
 
 ## 갈라진 대지 안내. 가운데 칸과 방향 칸을 고르는 순서를 보이고, 고를 수 없으면 그 이유를 보인다(마법사 문서).

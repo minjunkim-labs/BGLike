@@ -2220,9 +2220,8 @@ msgid "%d칸 이동"
 msgstr "%d칸 이동"
 
 #: scenes/combat/selection.gd
-#: scenes/help_pages.gd
-msgid "옮기기"
-msgstr "옮기기"
+msgid "아군 옮기기"
+msgstr "아군 옮기기"
 
 #: scenes/combat/selection.gd
 msgid "방향을 정할 옆 칸"
@@ -4001,6 +4000,10 @@ msgstr "상자와 바위벽"
 #: scenes/help_pages.gd
 msgid "길을 막고, 기본 공격으로 부숩니다."
 msgstr "길을 막고, 기본 공격으로 부숩니다."
+
+#: scenes/help_pages.gd
+msgid "옮기기"
+msgstr "옮기기"
 
 #: scenes/help_pages.gd
 msgid "크게·작게"

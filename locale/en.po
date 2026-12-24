@@ -2228,9 +2228,8 @@ msgid "%d칸 이동"
 msgstr "Tiles moved: %d"
 
 #: scenes/combat/selection.gd
-#: scenes/help_pages.gd
-msgid "옮기기"
-msgstr "Pan"
+msgid "아군 옮기기"
+msgstr "carry them"
 
 #: scenes/combat/selection.gd
 msgid "방향을 정할 옆 칸"
@@ -4012,6 +4011,10 @@ msgstr "Crate, Rock Wall"
 #: scenes/help_pages.gd
 msgid "길을 막고, 기본 공격으로 부숩니다."
 msgstr "They block the way. Basic attacks break them."
+
+#: scenes/help_pages.gd
+msgid "옮기기"
+msgstr "Pan"
 
 #: scenes/help_pages.gd
 msgid "크게·작게"
