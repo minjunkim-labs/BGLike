@@ -5,7 +5,7 @@ extends HubScreen
 const CARD_WIDTH: float = 120.0
 const GOODS_ICON: float = 48.0
 const BAG_COLUMNS: int = 6
-const REWARD_ICON: float = 24.0
+const REWARD_SIDE: float = 26.0
 ## 진열대 나무판. 색은 DESIGN.md의 황동 면이다.
 const PLANK_COLOR: Color = Color("533d29")
 const PLANK_LIGHT_COLOR: Color = Color("6e5638")
@@ -75,11 +75,9 @@ func _fill_body() -> void:
 func _goods_card(index: int) -> Button:
 	var item: Dictionary = shop.stock[index]
 	var node_name: String = "Stock%d" % index
-	var card: Button = item_cell(node_name, item)
+	var card: Button = item_cell(node_name, item, "slot")
 	card.icon = null
 	card.custom_minimum_size = Vector2(CARD_WIDTH, CARD_HEIGHT)
-	for state: String in ["normal", "disabled"]:
-		card.add_theme_stylebox_override(state, UiFrames.box("slot"))
 	var item_name: Label = UiType.subject(rules.loot.name_of(item))
 	var column: VBoxContainer = UiType.column([UiType.icon(ItemCell.icon(rules.loot, item), GOODS_ICON), Plank.new(), item_name], 0)
 	(column.get_child(0) as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -182,7 +180,7 @@ func _bag_column() -> Control:
 			cell = item_cell("Bag%d" % index, loot.bag[index])
 			price.name = "SellPrice%d" % index
 			price.text = str(_shown_sell_price(loot.bag[index]))
-			_tint_price(price, _shown_sell_price(loot.bag[index]) - shop.base_price(loot.bag[index]) * ShopRules.SELL_PERCENT / 100)
+			_tint_price(price, _shown_sell_price(loot.bag[index]) - shop.base_sell_price(loot.bag[index]))
 		else:
 			cell = Panel.new()
 			cell.custom_minimum_size = Vector2.ONE * ItemCell.SIDE
@@ -191,17 +189,14 @@ func _bag_column() -> Control:
 	if not rules.rewards.is_empty():
 		var icons: HFlowContainer = HFlowContainer.new()
 		icons.name = "Rewards"
-		icons.add_theme_constant_override("h_separation", 4)
+		icons.add_theme_constant_override("h_separation", 2)
 		icons.add_theme_constant_override("v_separation", 0)
 		icons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for item: Dictionary in rules.rewards:
-			var icon: TextureRect = UiType.icon(ItemCell.icon(loot, item), REWARD_ICON)
-			# 고를 수 없지만 무엇인지는 볼 수 있다. 이미 받을 것을 또 사지 않게 한다.
-			icon.mouse_filter = Control.MOUSE_FILTER_PASS
-			icon.set_meta(ItemCell.ITEM_META, true)
-			icon.tooltip_text = loot.describe(item)
-			tooltip.attach(icon)
-			icons.add_child(icon)
+		# 사고팔 수 없지만 고르면 무엇인지 볼 수 있다. 이미 받을 것을 또 사지 않게 한다.
+		for index: int in range(rules.rewards.size()):
+			var cell: Button = item_cell("Reward%d" % index, rules.rewards[index])
+			cell.custom_minimum_size = Vector2.ONE * REWARD_SIDE
+			icons.add_child(cell)
 		column.add_child(_dim(tr("정비에서 받을 보상")))
 		column.add_child(icons)
 	return column
@@ -217,6 +212,10 @@ func _fill_detail() -> void:
 		if selected == "Bag%d" % index:
 			_fill_item(rules.loot.bag[index], _sell_button(index), "", false)
 			return
+	for index: int in range(rules.rewards.size()):
+		if selected == "Reward%d" % index:
+			_fill_item(rules.rewards[index], null, "")
+			return
 	if not shop.has_dealt():
 		for kind: String in DEALS:
 			for ally: int in range(rules.party.size()):
@@ -230,6 +229,7 @@ func _fill_detail() -> void:
 
 
 ## 고른 아이템의 이름·수치·효과. 살 장비는 캐릭터마다 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
+## 보기만 하는 보상은 action이 null이다.
 func _fill_item(item: Dictionary, action: Button, blocker: String, compare: bool = true) -> void:
 	var loot: CombatLoot = rules.loot
 	var texts: PackedStringArray = loot.describe(item).split("\n", true, 1)
@@ -260,9 +260,9 @@ func _fill_deal(kind: String, ally: int) -> void:
 	info.add_child(outcomes)
 	outcomes.add_child(_outcome("1", _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
 	var top: int = sides - CombatChecks.absolute_success_faces(sides)
-	outcomes.add_child(_outcome("2~%d" % top, "%+d ~ %s" % [_signed(kind, 1), _percent(_signed(kind, top - 1))], UiType.GOOD_COLOR))
+	outcomes.add_child(_outcome(tr("%d~%d") % [2, top], tr("%+d ~ %+d%%") % [_signed(kind, 1), _signed(kind, top - 1)], UiType.GOOD_COLOR))
 	if top < sides:
-		var faces: String = str(sides) if top + 1 == sides else "%d~%d" % [top + 1, sides]
+		var faces: String = str(sides) if top + 1 == sides else tr("%d~%d") % [top + 1, sides]
 		outcomes.add_child(_outcome(faces, _percent(_signed(kind, ShopRules.CRITICAL_PERCENT)), UiType.LIT_COLOR))
 	var roll: Button = make_button(tr("주사위 굴리기"), "Roll")
 	roll.pressed.connect(_roll.bind(kind, ally))
@@ -281,6 +281,9 @@ func _outcome(faces: String, result: String, tone: Color) -> Control:
 
 func _place_detail(picture: Control, info: Control, action: Button, blocker: String) -> void:
 	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if action == null:
+		detail.add_child(UiType.row([picture, info], 8))
+		return
 	action.size_flags_horizontal = Control.SIZE_SHRINK_END
 	action.custom_minimum_size = Vector2(96, 24)
 	var side: VBoxContainer = UiType.column([action], 4)
@@ -343,6 +346,9 @@ func _roll(kind: String, ally: int) -> void:
 	_rolling = true
 	refresh()
 	await _die.roll_to(shop.deal_face)
+	# 굴리는 동안 메뉴에서 타이틀로 나갔으면 다시 그릴 화면이 없다. 눈은 이미 저장했다.
+	if not is_inside_tree():
+		return
 	locked = false
 	_rolling = false
 	refresh()
@@ -353,7 +359,7 @@ func _shown_buy_price(index: int) -> int:
 
 
 func _shown_sell_price(item: Dictionary) -> int:
-	return shop.base_price(item) * ShopRules.SELL_PERCENT / 100 if _rolling else shop.sell_price(item)
+	return shop.base_sell_price(item) if _rolling else shop.sell_price(item)
 
 
 ## 골드 그림과 값. 흥정으로 바뀌었으면 옛 값에 줄을 긋고 함께 보인다.

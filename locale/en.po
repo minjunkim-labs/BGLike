@@ -3828,8 +3828,8 @@ msgid "버튼에 올려 두면 설명"
 msgstr "Hover for details"
 
 #: scenes/help_pages.gd
-msgid "메뉴 열기 (전투·정비)"
-msgstr "Open menu (battle, gear)"
+msgid "메뉴 열기 (전투·거점·정비)"
+msgstr "Open menu (in a run)"
 
 #: scenes/help_pages.gd
 msgid "창 닫기, 반응 넘기기"
@@ -4102,6 +4102,14 @@ msgstr "Buy prices"
 #: scenes/hub/shop_screen.gd
 msgid "판매가"
 msgstr "Sell prices"
+
+#: scenes/hub/shop_screen.gd
+msgid "%d~%d"
+msgstr "%d–%d"
+
+#: scenes/hub/shop_screen.gd
+msgid "%+d ~ %+d%%"
+msgstr "%+d to %+d%%"
 
 #: scenes/hub/shop_screen.gd
 msgid "주사위 굴리기"

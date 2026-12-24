@@ -39,6 +39,8 @@ func _run() -> void:
 	_test_deal()
 	_test_state_validation()
 	await _test_flow()
+	await _test_pause_while_rolling()
+	await _test_shown_values()
 	await _test_fallen_ally_and_full_bag()
 	await _test_no_hub()
 	await _test_bad_saves()
@@ -268,9 +270,7 @@ func _test_flow() -> void:
 	(shop.find_child("Stock0", true, false) as Button).pressed.emit()
 	_check(battle.hub_screen == shop and shop.selected.is_empty(), "굴리는 동안에는 나가거나 고를 수 없음")
 	_check((shop.find_child("Price0", true, false) as Label).text == "40", "연출이 끝나기 전에는 바뀐 값을 보이지 않음")
-	var deadline: int = Time.get_ticks_msec() + 5000
-	while shop.locked and Time.get_ticks_msec() < deadline:
-		await process_frame
+	await _until_rolled(shop)
 	_check(not shop.locked and (shop.find_child("Price0", true, false) as Label).text == str(shop.shop.buy_price(0))
 		and shop.find_child("DealResult", true, false) != null and shop.find_child("Haggle0", true, false) == null, "굴린 뒤에는 결과와 바뀐 값만 보임")
 
@@ -304,6 +304,91 @@ func _test_flow() -> void:
 	_check(battle.progress.stage_index == 3 and battle.hub_screen == null, "정비를 마치면 2막")
 	GameSave.autosave = false
 	await _close(battle)
+
+
+## 주사위가 구르는 동안 메뉴를 열면 굴림도 멈추고, 닫으면 이어져 포커스가 남는다. 타이틀로 나가도 오류가 없다.
+func _test_pause_while_rolling() -> void:
+	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	await _win(battle)
+	battle.call("_confirm_result")
+	var shop: ShopScreen = battle.hub_screen
+	var menu: PauseMenu = battle.pause_menu
+	shop.choose("Haggle1")
+	(shop.find_child("Roll", true, false) as Control).grab_focus()
+	await _press(KEY_ENTER)
+	await _press(KEY_ESCAPE)
+	_check(menu.visible and shop.locked, "굴리는 동안에도 Esc로 메뉴가 열림")
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.3).timeout
+	_check(shop.locked, "메뉴가 열려 있는 동안 주사위도 멈춤")
+	await _press(KEY_ESCAPE)
+	await _until_rolled(shop)
+	var focused: Control = root.gui_get_focus_owner()
+	_check(not menu.visible and not shop.locked and focused != null and shop.is_ancestor_of(focused), "메뉴를 닫으면 굴림이 끝나고 포커스가 상점에 남음")
+	await _close(battle)
+
+	battle = await _battle([WARRIOR, MAGE], 2)
+	await _win(battle)
+	battle.call("_confirm_result")
+	shop = battle.hub_screen
+	shop.choose("Appraise0")
+	(shop.find_child("Roll", true, false) as Button).pressed.emit()
+	await process_frame
+	current_scene.get_parent().remove_child(current_scene)
+	await process_frame
+	await process_frame
+	_check(shop.locked, "굴리는 동안 화면을 떠나면 다시 그리지 않음")
+	battle.get_parent().free()
+
+
+## 눈마다의 결과, 굴린 결과, 장비 비교, 보상처럼 플레이어가 믿고 고르는 글이 규칙과 같다.
+func _test_shown_values() -> void:
+	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	battle.party[0].weapon = battle.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
+	await _win(battle)
+	battle.call("_confirm_result")
+	var shop: ShopScreen = battle.hub_screen
+	for case: Array in [["Haggle0", ["1", "+20%", "2~4", "-1 ~ -3%"]], ["Haggle1", ["1", "+20%", "2~17", "-1 ~ -16%", "18~20", "-25%"]],
+			["Appraise1", ["1", "-20%", "2~17", "+1 ~ +16%", "18~20", "+25%"]]]:
+		shop.choose(case[0])
+		var shown: Array[String] = _texts(shop.detail)
+		_check(case[1].all(func(text: String) -> bool: return text in shown), "%s의 눈마다의 결과: %s" % [case[0], shown])
+	for case: Array in [["haggle", 1, "구매가 +20%", UiType.BAD_COLOR], ["haggle", 5, "구매가 -4%", UiType.GOOD_COLOR],
+			["appraise", 1, "판매가 -20%", UiType.BAD_COLOR], ["appraise", 20, "판매가 +25%", UiType.GOOD_COLOR]]:
+		shop.shop.deal = case[0]
+		shop.shop.deal_ally = 1
+		shop.shop.deal_face = case[1]
+		shop.refresh()
+		var result: Label = shop.find_child("DealResult", true, false) as Label
+		_check(result.text == case[2] and result.get_theme_color("font_color") == case[3], "굴린 결과: %s" % result.text)
+	shop.shop.stock[0] = battle.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 1})
+	shop.refresh()
+	shop.choose("Stock0")
+	var badges: Array[Node] = shop.detail.find_children("*", "RichTextLabel", true, false)
+	_check(badges.size() == 1 and "힘 명중 +1→+2" in (badges[0] as RichTextLabel).get_parsed_text()
+		and "힘 피해 +3→+1" in (badges[0] as RichTextLabel).get_parsed_text(), "살 무기는 낄 수 있는 아군의 지금 무기와 견줌")
+	(shop.find_child("Reward0", true, false) as Control).grab_focus()
+	await _press(KEY_ENTER)
+	_check(shop.selected == "Reward0" and battle.loot.name_of(battle.progress.rewards[0]) in _texts(shop.detail)
+		and shop.find_child("Sell", true, false) == null and shop.find_child("Buy", true, false) == null, "받을 보상은 키보드로도 보되 팔거나 살 수 없음")
+	# 뒤에 숨은 전투는 상점에서 누른 전투 단축키를 받지 않는다.
+	var threat: bool = battle.get("threat_visible")
+	for key: Key in [KEY_T, KEY_SPACE, KEY_TAB, KEY_C, KEY_1]:
+		await _press(key)
+	_check(battle.get("threat_visible") == threat and battle.hub_screen == shop, "상점에서 전투 단축키는 아무것도 바꾸지 않음")
+	await _close(battle)
+
+
+func _texts(top: Node) -> Array[String]:
+	var texts: Array[String] = []
+	for node: Node in top.find_children("*", "Label", true, false):
+		texts.append((node as Label).text)
+	return texts
+
+
+func _until_rolled(shop: ShopScreen) -> void:
+	var deadline: int = Time.get_ticks_msec() + 5000
+	while shop.locked and Time.get_ticks_msec() < deadline:
+		await process_frame
 
 
 func _test_fallen_ally_and_full_bag() -> void:
@@ -367,9 +452,11 @@ func _test_bad_saves() -> void:
 		var bad: Dictionary = sections.duplicate(true)
 		bad[case[0]] = case[1]
 		_check(_loads(battle, bad) == (case.size() > 2), "거점 저장 검사: %s" % [case])
-	for change: Dictionary in [{"facilities": []}, {"rewarded": false}, {"stage": 1}, {"stage": 5}]:
+	for change: Dictionary in [{"facilities": []}, {"rewarded": false}, {"stage": 1}, {"stage": 5}, {"stage": 8}]:
 		var bad: Dictionary = sections.duplicate(true)
 		bad.combat.merge(change, true)
+		for item: Dictionary in bad.hub.stock:
+			item.act = int(bad.combat.stage) / 3 + 1
 		_check(not _loads(battle, bad), "거점과 맞지 않는 전투 저장 거부: %s" % [change])
 	await _close(battle)
 

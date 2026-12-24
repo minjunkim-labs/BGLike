@@ -3610,7 +3610,7 @@ msgid "버튼에 올려 두면 설명"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "메뉴 열기 (전투·정비)"
+msgid "메뉴 열기 (전투·거점·정비)"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -3883,6 +3883,14 @@ msgstr ""
 
 #: scenes/hub/shop_screen.gd
 msgid "판매가"
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid "%d~%d"
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid "%+d ~ %+d%%"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd

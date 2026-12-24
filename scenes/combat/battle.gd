@@ -1313,7 +1313,7 @@ func _cancel_victory_wait() -> void:
 	_sync_time_scale()
 
 
-## 화면에 맞는 배경음을 고른다(#629). 정비·보상 확인은 차분한 곡, 끝난 전투는 승리·패배 곡(승리 연출 대기 중에는 전투 곡 유지, #728), 그 밖은 전투 곡이다.
+## 화면에 맞는 배경음을 고른다(#629). 거점과 정비는 차분한 곡, 끝난 전투는 승리·패배 곡(승리 연출 대기 중에는 전투 곡 유지, #728), 그 밖은 전투 곡이다.
 func _sync_music() -> void:
 	if _is_screen_open():
 		GameMusic.play(get_tree(), GameMusic.CALM)

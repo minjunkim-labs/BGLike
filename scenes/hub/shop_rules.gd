@@ -117,6 +117,11 @@ func buy_price(index: int) -> int:
 	return base_price(stock[index]) * (100 + buy_percent()) / 100
 
 
+## 감정 전의 판매가.
+func base_sell_price(item: Dictionary) -> int:
+	return base_price(item) * SELL_PERCENT / 100
+
+
 func sell_price(item: Dictionary) -> int:
 	return base_price(item) * SELL_PERCENT * (100 + sell_percent()) / 10000
 

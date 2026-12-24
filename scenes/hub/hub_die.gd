@@ -49,6 +49,9 @@ func roll_to(face: int) -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
+		# 메뉴를 열어 게임이 멈춘 동안에는 주사위도 멈춘다.
+		if not can_process():
+			continue
 		elapsed += get_process_delta_time()
 	settle(face)
 	_play(CombatDiceRollView.FAILURE_SOUND if face == 1 else CombatDiceRollView.SUCCESS_SOUND)

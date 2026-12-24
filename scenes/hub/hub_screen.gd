@@ -139,7 +139,13 @@ func choose(cell_name: String) -> void:
 	if locked:
 		return
 	selected = cell_name
-	refresh()
+	# 누른 칸은 ButtonGroup이 이미 고른 모양으로 바꿨다. 코드에서 부른 때도 같게 한다.
+	var cell: Button = body.find_child(cell_name, true, false) as Button if not cell_name.is_empty() else null
+	if cell != null:
+		cell.button_pressed = true
+	elif cells.get_pressed_button() != null:
+		cells.get_pressed_button().set_pressed_no_signal(false)
+	refresh_detail()
 
 
 ## 시설의 이름.
