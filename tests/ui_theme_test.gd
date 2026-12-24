@@ -322,6 +322,7 @@ func _check_text_layout() -> void:
 	_check_prep_focus(preparation)
 	await _check_discard_dialog(preparation, loot)
 	preparation.hide()
+	await _check_shop(battle, loot)
 	for size: Vector2i in TEXT_WINDOWS:
 		root.size = size
 		pause_menu.open(true)
@@ -567,6 +568,47 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 		if not exempt:
 			_check(size == look[1], "%s: 글자 크기 %d: %s (%s) %d" % [
 				screen_name, look[1], _node_path(screen, control), _snippet(control), size])
+
+
+## 상점(#1166). 글이 가장 많은 때, 곧 가방이 가득 차고 보상이 많고 이름과 효과가 긴 물건을 고른 때를 두 언어로 본다.
+func _check_shop(battle: Node, loot: CombatLoot) -> void:
+	var kept: Array[Dictionary] = loot.bag.duplicate(true)
+	var locale: String = TranslationServer.get_locale()
+	var progress: CombatActProgress = battle.get("progress")
+	var pending: Array[Dictionary] = progress.rewards.duplicate(true)
+	loot.bag.clear()
+	for id: String in ["ninth_life", "nolbu_granary", "groundwater_guide"]:
+		loot.bag.append(loot.make_item(id, {"attack_bonus": 1, "damage_bonus": 1, "defense_bonus": 1, "max_hit_points": 2, "groundwater_cap": 2}))
+	while loot.bag.size() < loot.bag_limit():
+		loot.bag.append(loot.make_item("oil_bottle", {}, 2))
+	while progress.rewards.size() < 10:
+		progress.rewards.append(loot.make_item("healing_potion"))
+	for language: String in ["ko", "en"]:
+		TranslationServer.set_locale(language)
+		battle.call("_open_hub", "shop")
+		var shop: ShopScreen = battle.get("hub_screen")
+		_check(shop.theme == _theme() and shop.leave_button.theme_type_variation == &"AccentButton", "상점도 공용 테마와 강조 버튼")
+		shop.shop.stock[0] = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
+		for cell: String in ["", "Stock0", "Stock2", "Bag0", "Bag1", "Bag2", "Haggle1", "dealt"]:
+			if cell == "dealt":
+				shop.shop.deal = ShopRules.APPRAISE
+				shop.shop.deal_ally = 1
+				shop.shop.deal_face = 1
+			else:
+				shop.choose(cell)
+			shop.refresh()
+			for size: Vector2i in TEXT_WINDOWS:
+				root.size = size
+				await process_frame
+				await process_frame
+				_audit_text(shop, size, "%s 상점 %s" % [language, cell])
+				_check(Rect2(Vector2.ZERO, shop.size).encloses(shop.leave_button.get_global_rect()) and shop.body.get_global_rect().end.x <= shop.size.x,
+					"%s %s 상점 %s: 나가기와 본문이 화면 안" % [size, language, cell])
+		battle.call("_leave_hub")
+		(battle.get("preparation") as CombatPreparation).hide()
+	TranslationServer.set_locale(locale)
+	loot.bag.assign(kept)
+	progress.rewards.assign(pending)
 
 
 func _check_discard_dialog(preparation: CombatPreparation, loot: CombatLoot) -> void:

@@ -120,10 +120,10 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	var weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 2})
 	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4})
 	var potion: Dictionary = loot.make_item("healing_potion")
-	_check(weapon.size() == 2 and weapon.get("id") == "trial_weapon"
+	_check(weapon.size() == 3 and weapon.get("id") == "trial_weapon" and weapon.get("act") == 1
 		and weapon.get("stats") == {"attack_bonus": 1, "damage_bonus": 2}
 		and not weapon.has("name") and not weapon.has("kind") and not weapon.has("icon"),
-		"아이템 인스턴스는 경량 {id, stats} 형태다")
+		"아이템 인스턴스는 경량 {id, stats, act} 형태다")
 	_check(loot.make_item("없는_아이템").is_empty(), "모르는 id로 make_item을 부르면 빈 Dictionary다")
 	_check(loot.kind_of(weapon) == "weapon" and loot.kind_of(armor) == "armor"
 		and loot.kind_of(potion) == "potion" and loot.kind_of({}).is_empty(),
@@ -131,13 +131,16 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.name_of(weapon) == "철검" and loot.name_of(potion) == "회복 물약"
 		and loot.name_of({}).is_empty(), "아이템 이름은 id로 카탈로그에서 조회한다")
 	_check(loot.is_valid_item(weapon) and loot.is_valid_item(armor) and loot.is_valid_item(potion),
-		"정상 {id, stats} 아이템 검증 통과")
+		"정상 {id, stats, act} 아이템 검증 통과")
 	_check(not loot.is_valid_item({}) and not loot.is_valid_item(loot.definition("trial_weapon"))
-		and not loot.is_valid_item({"id": "healing_potion", "stats": {}, "icon": "../../project"})
-		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 1}})
-		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 1, "damage_bonus": 2, "extra": 1}})
-		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 99, "damage_bonus": 2}}),
-		"빈 값·여분 키·누락 수치·범위 밖 수치는 is_valid_item에서 거부한다")
+		and not loot.is_valid_item({"id": "healing_potion", "stats": {}, "act": 1, "icon": "../../project"})
+		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 1}, "act": 1})
+		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 1, "damage_bonus": 2, "extra": 1}, "act": 1})
+		and not loot.is_valid_item({"id": "trial_weapon", "stats": {"attack_bonus": 99, "damage_bonus": 2}, "act": 1})
+		and [null, 0, 4, 1.0, "1"].all(func(act: Variant) -> bool:
+			return not loot.is_valid_item({"id": "healing_potion", "stats": {}, "act": act}))
+		and not loot.is_valid_item({"id": "healing_potion", "stats": {}}),
+		"빈 값·여분 키·누락 수치·범위 밖 수치·잘못된 막은 is_valid_item에서 거부한다")
 	_check(loot.is_valid_equipment({}, "weapon") and loot.is_valid_equipment({}, "armor")
 		and not loot.is_valid_equipment({}, "potion"), "빈 슬롯 {}은 무기·방어구 칸에만 허용한다")
 	_check(loot.is_valid_equipment(weapon, "weapon") and not loot.is_valid_equipment(weapon, "armor")
@@ -152,8 +155,8 @@ func _test_floor_loot(loot: CombatLoot) -> void:
 	dice.seed = 9
 	var first: Dictionary = loot.roll_item(dice, 2)
 	var second: Dictionary = loot.roll_item(dice, 3)
-	_check(first.size() == 2 and first.has("id") and first.has("stats") and not first.has("name"),
-		"roll_item은 {id, stats} 모양만 만든다")
+	_check(first.size() == 3 and first.has("id") and first.has("stats") and first.act == 2 and second.act == 3 and not first.has("name"),
+		"roll_item은 얻은 막을 적은 {id, stats, act} 모양만 만든다")
 	var floor_loot: CombatFloorLoot = CombatFloorLoot.new()
 	floor_loot.drop(Vector2i(3, 4), first)
 	floor_loot.drop(Vector2i(5, 6), second)
@@ -176,8 +179,8 @@ func _test_floor_loot(loot: CombatLoot) -> void:
 	var bad_cases: Array[Dictionary] = []
 	bad_cases.append({"drops": [[Vector2i(10, 0), second]], "picked": []})
 	bad_cases.append({"drops": [[Vector2i(1, 1), second], [Vector2i(1, 1), first]], "picked": []})
-	bad_cases.append({"drops": [[Vector2i(1, 1), {"id": "fake", "stats": {}}]], "picked": []})
-	bad_cases.append({"drops": [[Vector2i(1, 1), {"id": "healing_potion", "name": "가짜", "kind": "potion", "stats": {}}]], "picked": []})
+	bad_cases.append({"drops": [[Vector2i(1, 1), {"id": "fake", "stats": {}, "act": 1}]], "picked": []})
+	bad_cases.append({"drops": [[Vector2i(1, 1), {"id": "healing_potion", "name": "가짜", "kind": "potion", "stats": {}, "act": 1}]], "picked": []})
 	bad_cases.append({"drops": [], "picked": [{"id": "fake"}]})
 	bad_cases.append({"drops": [[Vector2i(1, 1), second], [Vector2i(2, 1), second]], "picked": [first, first, first]})
 	bad_cases.append({"drops": [[[1, 1], second]], "picked": []})
@@ -917,6 +920,7 @@ func _test_armor_unequip_scene() -> void:
 	battle.actions.changed.emit()
 	battle.progress.rewards.clear()
 	await _click(battle.hud.result_button)
+	await _click(battle.hub_screen.leave_button)
 	var preparation: CombatPreparation = battle.preparation
 	var weapon_cell: Button = preparation.find_child("Weapon0", true, false) as Button
 	weapon_cell.grab_focus()
@@ -1092,6 +1096,7 @@ func _test_finish_preference() -> void:
 				battle.actions.incapacitate(unit)
 		battle.actions.changed.emit()
 		await _click(battle.hud.result_button)
+		await _click(battle.hub_screen.leave_button)
 		enable = preparation.find_child("EnableConfirmation", true, false) as Button
 		if enable != null:
 			await _click(enable)
@@ -2264,7 +2269,7 @@ func _test_preparation_badge_and_run_track() -> void:
 	var trial: Dictionary = {"id": "trial_armor", "kind": "armor", "rarity": "common", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
 	var granary: Dictionary = {"id": "nolbu_granary", "kind": "armor", "rarity": "unique", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
 	for pair: Array in [[{}, ninth, true], [trial, granary, true], [ninth, ninth, false], [trial, trial, false], [{}, spent, false]]:
-		var pair_badge: RichTextLabel = prep.call("_comparison_badge", warrior, pair[0], pair[1], 0) as RichTextLabel
+		var pair_badge: RichTextLabel = ItemComparison.badge(loot, warrior, pair[0], pair[1])
 		_check(pair_badge.text == ("수치는 그대로, 효과만 바뀜" if pair[2] else "변화 없음"),
 			"수치가 같은 장비의 비교 문구: %s → %s = %s" % [pair[0], pair[1], pair_badge.text])
 		pair_badge.free()
@@ -2272,7 +2277,7 @@ func _test_preparation_badge_and_run_track() -> void:
 	archer.kind = CombatUnit.Kind.ARCHER
 	var better_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4}}
 	var worse_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2}}
-	var cap_badge: RichTextLabel = prep.call("_comparison_badge", archer, better_bow, worse_bow, 0) as RichTextLabel
+	var cap_badge: RichTextLabel = ItemComparison.badge(loot, archer, better_bow, worse_bow)
 	_check("애기살 최대 4발→2발" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
 	cap_badge.free()
 	archer.free()

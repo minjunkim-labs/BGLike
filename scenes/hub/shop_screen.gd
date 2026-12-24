@@ -48,7 +48,11 @@ func _title() -> String:
 
 
 func _first_focus() -> Control:
-	return find_child("Stock0", true, false) as Control
+	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이고, 그것도 없으면 `나가기`다.
+	for index: int in range(shop.stock.size()):
+		if not shop.sold[index]:
+			return find_child("Stock%d" % index, true, false) as Control
+	return find_child("Bag0", true, false) as Control
 
 
 func _fill_body() -> void:
@@ -96,6 +100,8 @@ func _goods_card(index: int) -> Button:
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(room)
 	if shop.sold[index]:
+		card.disabled = true
+		card.tooltip_text = ""
 		(column.get_child(0) as Control).modulate = SOLD_TINT
 		UiType.as_subject(item_name, SOLD_TEXT_COLOR)
 		for label: Node in column.find_children("*", "Label", true, false):
@@ -162,7 +168,7 @@ func _bag_column() -> Control:
 	legend.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	var column: VBoxContainer = UiType.column([
 		UiType.row([UiType.subject(tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]), legend,
-			UiType.icon(CombatUnit.stat_icon("gold"), GoldAmount.ICON_SIDE)])], 4)
+			UiType.icon(CombatUnit.stat_icon("gold"), GoldAmount.ICON_SIDE)])], 2)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = BAG_COLUMNS
 	grid.add_theme_constant_override("h_separation", 4)
@@ -186,6 +192,7 @@ func _bag_column() -> Control:
 		var icons: HFlowContainer = HFlowContainer.new()
 		icons.name = "Rewards"
 		icons.add_theme_constant_override("h_separation", 4)
+		icons.add_theme_constant_override("v_separation", 0)
 		icons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for item: Dictionary in rules.rewards:
 			var icon: TextureRect = UiType.icon(ItemCell.icon(loot, item), REWARD_ICON)
@@ -195,7 +202,8 @@ func _bag_column() -> Control:
 			icon.tooltip_text = loot.describe(item)
 			tooltip.attach(icon)
 			icons.add_child(icon)
-		column.add_child(UiType.row([_dim(tr("정비에서 받을 보상")), icons], 6))
+		column.add_child(_dim(tr("정비에서 받을 보상")))
+		column.add_child(icons)
 	return column
 
 
@@ -203,8 +211,6 @@ func _fill_detail() -> void:
 	paint_panel(detail_panel, not selected.is_empty())
 	for index: int in range(shop.stock.size()):
 		if selected == "Stock%d" % index:
-			if shop.sold[index]:
-				break
 			_fill_item(shop.stock[index], _buy_button(index), _buy_blocker(index))
 			return
 	for index: int in range(rules.loot.bag.size()):
@@ -291,7 +297,7 @@ func _buy_button(index: int) -> Button:
 	button.disabled = not shop.can_buy(index)
 	button.pressed.connect(func() -> void:
 		if not locked and shop.buy(index):
-			_after_trade("Stock%d" % index))
+			_after_trade(""))
 	return button
 
 
@@ -317,13 +323,15 @@ func _trade_button(text: String, node_name: String) -> Button:
 	return button
 
 
-## 거래 뒤에는 아무것도 고르지 않은 상태로 돌아가 같은 버튼을 연달아 눌러 하나 더 팔지 않게 한다.
+## focus_name 칸에 포커스를 두고, 없으면 처음 자리에 둔다. 거래 뒤에는 아무것도 고르지 않은 상태로 돌아가 같은 버튼을 연달아 눌러 하나 더 팔지 않게 한다.
 func _after_trade(focus_name: String) -> void:
 	selected = ""
 	refresh()
-	var next: Control = find_child(focus_name, true, false) as Control
+	var next: Control = find_child(focus_name, true, false) as Control if not focus_name.is_empty() else null
 	if next != null:
 		next.grab_focus()
+	else:
+		focus_first()
 
 
 ## 결과는 규칙이 먼저 정하고 저장한다. 굴리는 동안 꺼도 같은 결과로 이어진다.
