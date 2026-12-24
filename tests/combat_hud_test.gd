@@ -446,6 +446,9 @@ func _test_hazard_grounds(map: CombatMap) -> void:
 		grounds.append(CombatGrounds.Ground.new(units[0], cell, kind))
 	grounds[0].turns_left = 1
 	map.show_grounds(grounds)
+	var turns: Dictionary[Vector2i, Dictionary] = CombatMap.hazard_turns(grounds)
+	_check(turns.keys() == [cell] and turns[cell] == {"fog": 4, "oil": CombatGrounds.TURNS, "burn": 2},
+		"점은 종류마다 가장 오래 남는 기록의 남은 턴을 센다: %s" % [turns])
 	var kinds: Array = []
 	var pips: Array[Node2D] = []
 	for marker: Node2D in map._ground_markers:

@@ -2,7 +2,7 @@ class_name CombatDiceRollView
 extends Control
 ## 굴림 하나를 굴리는 유닛 머리 위의 주사위 그림으로 보인다. 기준값 가로선은 굴리기 전부터 보이고,
 ## 멈추면 액체 높이·합계 식(17 = 14+3)·판정 단어와 여유가 나온다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
-## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD나 안내 창에 걸리면 유닛 옆에 둔다.
+## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD에 걸리면 유닛 옆에 둔다.
 
 ## 보이던 굴림이 닫혀 다음 차례로 넘어갔다.
 signal _turn_passed
@@ -74,7 +74,7 @@ const OUTLINE_SIZE: int = 2
 const BACKDROP_PAD: Vector2 = Vector2(5.0, 3.0)
 const BACKDROP_FILL: Color = Color("161a22")
 const BACKDROP_BORDER: Color = Color(Color("525e75"), 0.9)
-## 머리 위가 HUD나 안내 창에 걸리면 배경 패널을 유닛의 오른쪽이나 왼쪽에 둔다. 유닛 그림 가운데에서 이만큼(맵 px) 떨어뜨린다.
+## 머리 위가 HUD에 걸리면 배경 패널을 유닛의 오른쪽이나 왼쪽에 둔다. 유닛 그림 가운데에서 이만큼(맵 px) 떨어뜨린다.
 const BESIDE_GAP: float = 16.0
 ## 유닛 옆 패널의 윗변이 몸 가운데보다 이만큼(논리px) 넘게 내려가면 누구의 굴림인지 알기 어려워 정해진 자리로 보낸다.
 const BESIDE_DROP: float = 24.0
@@ -125,7 +125,7 @@ class Die extends RefCounted:
 static var _textures: Dictionary[String, Texture2D] = {}
 static var _liquid_rows: Dictionary[int, Vector2i] = {}
 
-## 덮으면 안 되는 자리(화면 논리 좌표의 Array[Rect2]). 전투가 HUD 패널과 안내 창을 준다.
+## 덮으면 안 되는 자리(화면 논리 좌표의 Array[Rect2]). 전투가 HUD 패널을 준다.
 var obstacles: Callable = Callable()
 
 var _roll: CombatDiceRoll
@@ -498,6 +498,8 @@ func _measure_settled() -> Rect2:
 	_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
 	var rect: Rect2 = _layout_elements(Vector2.ZERO)
 	_settled = false
+	# 절대면의 큰 글자가 남으면 굴리는 동안 보이는 유닛 이름이 커져 결과를 미리 알린다.
+	_summary.add_theme_font_size_override("font_size", WORD_FONT_SIZE)
 	return rect
 
 
@@ -638,7 +640,7 @@ func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
 	return false
 
 
-## 정해진 자리도 안내 창에 걸리면 비는 데까지 아래로 내린다. 빈 데가 없으면 정해진 자리에 그대로 둔다.
+## 정해진 자리도 HUD에 걸리면 비는 데까지 아래로 내린다. 빈 데가 없으면 정해진 자리에 그대로 둔다.
 func _clear_offscreen_spot(screen: Rect2, blocked: Array[Rect2]) -> void:
 	var home: Vector2 = _origin
 	while not _fits(screen, blocked):

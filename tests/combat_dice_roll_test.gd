@@ -627,6 +627,12 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		and summary.text.begins_with(ally.get_display_name() + " · "),
 		"유닛이 화면 밖이면 정해진 자리에 유닛 이름과 함께 보인다: %s %s" % [spot, summary.text])
 	var saved_summary: String = view.get("_summary_text")
+	var word_size: int = summary.get_theme_font_size("font_size")
+	view.call("_measure_settled")
+	_check(word_size == CombatDiceRollView.WORD_FONT_SIZE and summary.get_theme_font_size("font_size") == word_size,
+		"자리를 재고 나면 글자 크기를 굴리는 모습으로 되돌린다")
+	view.set("_offscreen", true)
+	view.set("_settled", true)
 	view.set("_summary_text", "아주 긴 판정 문구가 들어가는 경우  +12")
 	await process_frame
 	var off_backdrop: Rect2 = view.get("_backdrop_rect")

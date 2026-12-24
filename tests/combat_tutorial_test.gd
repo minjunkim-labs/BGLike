@@ -935,6 +935,25 @@ func _test_hints() -> void:
 	await _check_layout("위협 범위 안내")
 	_battle.call("_update_turn_ui")
 	_check(_tutorial.covered_top() == CombatTutorial.HINT_COVERED_TOP, "안내가 떠 있는 동안 유닛을 안내 창 아래에 둠")
+	# 굴림이 떠 있는 동안 한 줄 안내를 숨겨, 판정 창이 페이드까지 한자리에 있고 끝나면 안내가 돌아온다.
+	var dice: CombatDiceRollView = _battle.get("dice_view") as CombatDiceRollView
+	var result: CombatChecks.RollResult = CombatChecks.RollResult.new()
+	result.rolls = [14] as Array[int]
+	result.selected_roll = 14
+	result.total = 17
+	result.success = true
+	dice.play(CombatDiceRoll.hit(_units[0], 20, result, 3, 12))
+	await process_frame
+	var spots: Dictionary[Vector2, bool] = {}
+	var hidden: bool = true
+	while dice.visible:
+		_battle.call("_update_turn_ui")
+		hidden = hidden and _text().is_empty()
+		spots[dice.get("_origin")] = true
+		await process_frame
+	await process_frame
+	_check(hidden and spots.size() == 1, "주사위가 떠 있는 동안 한 줄 안내를 숨기고 판정 창은 한자리에 있음: %s" % [spots.keys()])
+	_check(_text() == TutorialContent.HINTS[TutorialContent.THREAT], "주사위가 사라지면 안내가 돌아옴: " + _text())
 	_battle.call("_toggle_threat")
 	_check(_tutorial.covered_top() == 0.0, "안내가 사라지면 화면 위치를 되돌림")
 	_check(_text().is_empty() and _seen(TutorialContent.THREAT), "위협 범위를 켜면 안내가 사라짐")

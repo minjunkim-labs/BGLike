@@ -38,6 +38,8 @@ var _ally_turn_ended: bool = false
 ## 유닛 턴마다 고른 한 줄 안내의 이름. 키는 라운드와 유닛이다. 한 턴에 하나만 보이고 그 턴이 끝날 때까지 남는다.
 var _turn_hints: Dictionary[String, String] = {}
 var _reacting: bool = false
+## 주사위가 떠 있어 한 줄 안내를 미뤘다. 사라지면 다시 고른다.
+var _waits_for_dice: bool = false
 ## 미리보기에서 읽은 조건.
 var _path_warned: bool = false
 var _roll_biased: bool = false
@@ -66,7 +68,8 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	overlay.skip_requested.connect(skip)
 	hud.aim_tag.obstacles = _aim_tag_obstacles
 	hud.prop_tag.obstacles = _aim_tag_obstacles
-	dice_view.obstacles = _dice_obstacles
+	# 안내 창은 주사위가 떠 있는 동안 숨으므로(_refresh, _process) 고정 패널만 피한다.
+	dice_view.obstacles = hud.panel_rects
 
 
 ## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
@@ -75,11 +78,6 @@ func _aim_tag_obstacles() -> Array[Rect2]:
 	if overlay.panel.is_visible_in_tree():
 		panels.append(overlay.panel.get_global_rect())
 	return panels
-
-
-## 판정 주사위가 피할 자리. 단계 안내 창은 주사위가 뜨면 사라지므로 빼야, 주사위가 비켰다가 돌아오지 않는다.
-func _dice_obstacles() -> Array[Rect2]:
-	return _aim_tag_obstacles() if _step.is_empty() else _hud.panel_rects()
 
 
 ## `튜토리얼 다시 보기`를 눌러 두었으면 본 것을 지운다. 1-1을 새로 시작할 때 `begin_stage`보다 먼저 부른다.
@@ -219,6 +217,7 @@ func _mark(id: String) -> void:
 
 
 func _refresh() -> void:
+	_waits_for_dice = false
 	if _reacting:
 		_step = ""
 		overlay.hide_all()
@@ -245,6 +244,11 @@ func _refresh() -> void:
 		_revealed_cell = NO_CELL
 		_light_spots(actor)
 		return
+	if _dice_view.visible:
+		# 단계 안내처럼 한 줄 안내도 굴림 결과가 사라진 뒤에 보인다. 그 전에 뜨면 판정 창과 자리를 다툰다.
+		overlay.hide_all()
+		_waits_for_dice = true
+		return
 	var hint: String = _pick_hint(actor)
 	if hint.is_empty():
 		overlay.hide_all()
@@ -255,6 +259,13 @@ func _refresh() -> void:
 ## 카메라와 버튼이 움직여도 밝은 구멍과 테두리가 따라간다.
 func _process(_delta: float) -> void:
 	if _step.is_empty():
+		if _dice_view.visible:
+			_waits_for_dice = _waits_for_dice or overlay.panel.visible
+			overlay.hide_all()
+			return
+		if _waits_for_dice:
+			_refresh()
+			return
 		var hint: String = _turn_hints.get(_turn_key(_turns.current_unit), "") if _turns.current_unit != null else ""
 		if overlay.panel.visible and not _reacting and not hint.is_empty():
 			overlay.set_spots(_hint_marks(hint, _turns.current_unit))

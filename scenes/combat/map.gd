@@ -939,12 +939,7 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 
 ## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
 func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
-	# 겹친 독안개는 칸 하나로 그린다. 남은 기간은 가장 오래 남는 기록을 보인다.
-	var turns: Dictionary[Vector2i, Dictionary] = {}
-	for ground: CombatGrounds.Ground in grounds:
-		if CombatGroundArt.HAZARD_ROWS.has(ground.kind):
-			var kinds: Dictionary = turns.get_or_add(ground.cell, {})
-			kinds[ground.kind] = maxi(kinds.get(ground.kind, 0), ground.turns_left)
+	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
 	for cell: Vector2i in turns:
 		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
 		for kind: String in ["fog", "burn", "oil"]:
@@ -957,6 +952,16 @@ func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell)
 			move_child(sprite.get_parent(), _grass_fringes.size())
 		_add_turn_pips(cell, turns[cell])
+
+
+## 칸마다 장판 종류와 남은 턴. 겹친 독안개는 하나로 치고 가장 오래 남는 기록을 센다.
+static func hazard_turns(grounds: Array[CombatGrounds.Ground]) -> Dictionary[Vector2i, Dictionary]:
+	var turns: Dictionary[Vector2i, Dictionary] = {}
+	for ground: CombatGrounds.Ground in grounds:
+		if CombatGroundArt.HAZARD_ROWS.has(ground.kind):
+			var kinds: Dictionary = turns.get_or_add(ground.cell, {})
+			kinds[ground.kind] = maxi(kinds.get(ground.kind, 0), ground.turns_left)
+	return turns
 
 
 ## 종류마다 한 줄씩, 남은 턴만큼 점을 찍는다. 바닥 그림 위에서도 보이게 어두운 테두리를 두른다.
