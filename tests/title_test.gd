@@ -228,18 +228,21 @@ func _check_backdrop_fits(title: TitleScreen, size: Vector2i, screen: Rect2) -> 
 		_check(not area.intersects(title.menu.get_global_rect()), "%s: %s가 메뉴와 겹치지 않음: %s" % [size, hero.name, area])
 
 
-## 도움말 탭(#557): 제목 순서, 한 번에 한 탭만 보임, 1280×720 한국어에서는 스크롤 없이 한 화면에 들어감.
+## 도움말 탭(#557): 제목 순서, 한 번에 한 탭만 보임, 1280×720에서는 한국어와 영어 모두 스크롤 없이 한 화면에 들어감.
 func _check_help_tabs(help: HelpScreen) -> void:
 	_check(help.tabs.tab_count == HELP_TABS.size() and help.sections.size() == HELP_TABS.size(), "도움말 탭 %d개" % HELP_TABS.size())
 	for index: int in range(mini(help.sections.size(), HELP_TABS.size())):
 		_check(help.tabs.get_tab_title(index) == HELP_TABS[index], "탭 %d 제목: %s" % [index, HELP_TABS[index]])
 		_check(help.sections[index].visible == (index == 0), "처음에는 첫 탭만 보임: %d" % index)
-	for index: int in range(help.sections.size()):
-		help.show_section(index)
-		await process_frame
-		await process_frame
-		_check(help.sections[index].get_combined_minimum_size().y <= help.scroll.size.y, "%s 탭은 스크롤 없이 한 화면: %s / %s" % [
-			HELP_TABS[index], help.sections[index].get_combined_minimum_size().y, help.scroll.size.y])
+	var before: String = TranslationServer.get_locale()
+	for locale: String in ["en", before]:
+		TranslationServer.set_locale(locale)
+		for index: int in range(help.sections.size()):
+			help.show_section(index)
+			await process_frame
+			await process_frame
+			_check(help.sections[index].get_combined_minimum_size().y <= help.scroll.size.y, "%s %s 탭은 스크롤 없이 한 화면: %s / %s" % [
+				locale, HELP_TABS[index], help.sections[index].get_combined_minimum_size().y, help.scroll.size.y])
 	help.show_section(0)
 
 

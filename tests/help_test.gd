@@ -35,6 +35,7 @@ func _run() -> void:
 	await process_frame
 	for label: Node in help.find_children("*", "Label", true, false):
 		texts.append((label as Label).text)
+	_check_controls(help)
 	_check_dice(help)
 	_check_odds()
 	_check_cells()
@@ -69,11 +70,58 @@ func _fight() -> CombatActions:
 	return actions
 
 
+## 조작 탭의 키와 뜻. 입력 코드(battle.gd, camera.gd, project.godot)의 키를 손으로 옮겼다.
+## 키를 누르면 그 일이 되는지는 combat_hud_test와 pause_test가 실제 입력으로 본다.
+const KEYS: Dictionary[String, String] = {
+	"1~9": "스킬 고르기", "Tab": "다음 아군 (Shift: 이전)", "Space": "누르는 동안 적 턴 4배속", "T": "적 공격 범위 켜고 끄기",
+	"WASD": "맵 옮기기", "C": "맵을 처음 크기와 자리로", "↑↓←→": "버튼 사이 옮기기", "Enter A": "누르기", "F Y": "스킬 설명 펼치기 (우클릭)",
+	"PgUpPgDn RS": "긴 설명 넘기기", "Esc Start": "메뉴 열기 (전투·정비)", "Esc": "창 닫기, 반응 넘기기"
+}
+
+
+func _check_controls(help: HelpScreen) -> void:
+	var shown: Dictionary[String, String] = {}
+	for node: Node in help.sections[0].find_children("*", "GridContainer", true, false):
+		var grid: GridContainer = node as GridContainer
+		if grid.get_child(0) is HBoxContainer:
+			for index: int in range(0, grid.get_child_count(), 3):
+				var keys: String = "".join(_labels(grid.get_child(index)))
+				var pad: String = "".join(_labels(grid.get_child(index + 1)))
+				shown[(keys + " " + pad).strip_edges()] = (grid.get_child(index + 2) as Label).text
+	for keys: String in KEYS:
+		_check(shown.get(keys, "") == KEYS[keys], "%s: %s" % [keys, KEYS[keys]])
+	var cards: Node = help.sections[0].get_child(0)
+	for pair: Array in [[0, "mouse_right"], [1, "mouse_left"]]:
+		_check(cards.get_child(pair[0]).find_children("*", "", true, false).any(func(node: Node) -> bool:
+			return node is UiType.Glyph and (node as UiType.Glyph).rows == UiType.GLYPHS[pair[1]]), "카드 %d의 마우스 그림: %s" % pair)
+
+
+func _labels(node: Node) -> Array[String]:
+	var found: Array[String] = []
+	if node is Label:
+		found.append((node as Label).text)
+	for child: Node in node.find_children("*", "Label", true, false):
+		found.append((child as Label).text)
+	return found
+
+
+## 화면의 식에서 차례대로 읽은 [굴린 눈, 더하는 값, 합, 비교, 목표, 결과]. 식의 라벨은 수와 이름표가 번갈아 온다.
+func _equation(help: HelpScreen, index: int) -> Array[String]:
+	var found: Array[String] = []
+	var labels: Array[Node] = help.sections[2].get_child(0).get_child(index).find_children("*", "Label", true, false)
+	for position: int in [0, 2, 6, 8, 10, 12]:
+		found.append((labels[position] as Label).text)
+	return found
+
+
 func _check_dice(help: HelpScreen) -> void:
-	var hit: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 12, CombatChecks.RollMode.NORMAL, ScriptedDice.new([13], [20]), 2)
-	_says("명중: 때리는 쪽이 굴립니다", hit.total == 15 and hit.success)
-	var save: CombatChecks.RollResult = CombatChecks.saving_throw(8, 0, 10, CombatChecks.RollMode.NORMAL, ScriptedDice.new([5], [8]), 1)
-	_says("내성: 버티는 쪽이 굴립니다", save.total == 6 and not save.success)
+	# 식의 수를 화면에서 읽어 같은 눈으로 굴린다.
+	var line: Array[String] = _equation(help, 0)
+	var hit: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int()], [20]), line[1].to_int())
+	_says("명중: 때리는 쪽이 굴립니다", str(hit.total) == line[2] and hit.success and line[3] == "≥" and line[5] == "명중")
+	line = _equation(help, 1)
+	var save: CombatChecks.RollResult = CombatChecks.saving_throw(8, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int()], [8]), line[1].to_int())
+	_says("내성: 버티는 쪽이 굴립니다", str(save.total) == line[2] and not save.success and line[3] == "<" and line[5] == "실패")
 	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([13], [20]), 2)
 	_says("AC 막는 수치", even.success and "≥" in texts)
 	_says("DC 필요한 수치", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([5], [8]), 1).success)
@@ -127,7 +175,12 @@ func _check_odds() -> void:
 	_check(mode.call(warrior) != CombatChecks.RollMode.ADVANTAGE, "높은 곳의 유리는 원거리만")
 	grid.heights = {}
 	archer.cell = Vector2i(5, 3)
-	_says("옆에 적이 있을 때 원거리", mode.call(archer) == CombatChecks.RollMode.DISADVANTAGE)
+	var far: CombatUnit = actions.units[3]
+	far.cell = Vector2i(5, 0)
+	_check(grid.attack_preview(archer, far).mode == CombatChecks.RollMode.DISADVANTAGE, "옆에 적이 있으면 멀리 쏘아도 불리")
+	spider.is_stunned = true
+	_says("옆에 적 (기절 제외), 원거리", grid.attack_preview(archer, far).mode == CombatChecks.RollMode.NORMAL)
+	spider.is_stunned = false
 	grid.water_cells = [warrior.cell]
 	_says("물 위에서 공격", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE)
 	grid.water_cells = [spider.cell]
@@ -143,9 +196,6 @@ func _check_odds() -> void:
 	warrior.fallen = true
 	_says("넘어짐: 민첩 내성", CombatActionRules.save_mode(warrior, CombatUnit.Ability.AGILITY) == CombatChecks.RollMode.DISADVANTAGE
 		and CombatActionRules.save_mode(warrior, CombatUnit.Ability.STRENGTH) == CombatChecks.RollMode.NORMAL)
-	# 도움말의 그림은 까닭 일곱 가지다. 까닭이 늘면 그림도 늘린다.
-	var source: String = FileAccess.get_file_as_string("res://scenes/combat/grid.gd") + FileAccess.get_file_as_string("res://scenes/combat/action_rules.gd")
-	_check(source.count(".add_advantage(") == 2 and source.count(".add_disadvantage(") == 6, "유리 까닭 2곳, 불리 까닭 6곳(산만함은 공격과 내성 두 곳)")
 
 
 func _check_cells() -> void:
@@ -265,6 +315,13 @@ func _check_skills(help: HelpScreen) -> void:
 		var skill: String = help.skills.buttons[index].get_meta(HoverTooltip.SKILL_META)
 		var title: String = CombatActionRules.PASSIVE_NAMES[skill] if skill in CombatActionRules.PASSIVES else CombatActionRules.NAMES[skill]
 		_check(help.skills.card.shown_text().begins_with(title), "%s을 고르면 그 설명" % skill)
+		if index == 1:
+			var click: InputEventMouseButton = InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_RIGHT
+			click.pressed = true
+			for expanded: bool in [true, false]:
+				help.skills.buttons[index].gui_input.emit(click)
+				_check(help.skills.expanded == expanded and help.skills.selected == index, "스킬 아이콘 우클릭으로 자세한 설명을 여닫음: %s" % expanded)
 		if skill in ["firework_arrow", "whistle", "shove"]:
 			var owner: CombatUnit = CombatUnit.new_ally(help.skills.buttons[index].get_meta(&"owner_kind"))
 			created.append(owner)

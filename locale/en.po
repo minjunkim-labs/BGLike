@@ -331,10 +331,10 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"의지 굴림값을 모든 아군의 명중굴림에 더합니다.\n"
+"의지 굴림값을 지금 서 있는 모든 아군의 명중굴림에 더합니다.\n"
 "전사가 쓰러져도 유지됩니다."
 msgstr ""
-"Add a Will roll to every ally's attack rolls.\n"
+"Add a Will roll to the attack rolls of every ally standing now.\n"
 "It lasts even if the Warrior goes down."
 
 #: scenes/combat/action_rules.gd
@@ -351,11 +351,13 @@ msgstr ""
 msgid ""
 "주변의 적을 활로 후려칩니다.\n"
 "명중하면 내성굴림 없이 1칸 밀칩니다.\n"
-"밀 수 없으면 피해만 줍니다."
+"밀 수 없으면 피해만 줍니다.\n"
+"근접 공격이라 옆에 적이 있어도 불리하지 않습니다."
 msgstr ""
 "Strike a surrounding enemy with your bow.\n"
 "On a hit, push the target 1 tile with no save.\n"
-"If the target can't be pushed, it only takes damage."
+"If the target can't be pushed, it only takes damage.\n"
+"As a melee attack, it has no disadvantage near enemies."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -533,12 +535,12 @@ msgstr ""
 msgid ""
 "3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n"
 "그 칸에서는 명중굴림이 불리합니다.\n"
-"그 칸에서 이동을 시작하면 이동력이 절반이 되고, 힘 내성굴림에 실패하면 그 턴의 이동력을 모두 잃습니다.\n"
+"그 칸에서 이동을 시작하면 이동력이 절반(올림)이 되고, 힘 내성굴림에 실패하면 그 턴의 이동력을 모두 잃습니다.\n"
 "지나가기만 하면 굴리지 않습니다."
 msgstr ""
 "Lay a 3×3 antlion pit and hold it with concentration. Allies are caught too.\n"
 "Units on it attack with disadvantage.\n"
-"Starting a move from it halves movement and calls for a Strength save. On a fail, lose all movement this turn.\n"
+"Starting a move from it halves movement, rounded up, and calls for a Strength save. On a fail, lose all movement this turn.\n"
 "Walking through needs no save."
 
 #: scenes/combat/action_rules.gd
@@ -2407,12 +2409,12 @@ msgid "반응"
 msgstr "Reaction"
 
 #: scenes/combat/skill_card.gd
-msgid "막당 %s"
-msgstr "%s per act"
-
-#: scenes/combat/skill_card.gd
 msgid "슬롯"
 msgstr "slots"
+
+#: scenes/combat/skill_card.gd
+msgid "막당 %s"
+msgstr "%s per act"
 
 #: scenes/combat/skill_card.gd
 msgid "전투마다 %s"
@@ -3289,11 +3291,11 @@ msgstr "Stats ▾"
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 범위 켜짐"
-msgstr "[T] Threat On"
+msgstr "[T] Range On"
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 공격 범위"
-msgstr "[T] Threat"
+msgstr "[T] Range"
 
 #: scenes/combat/turn_hud.gd
 msgid "준비"
@@ -3822,7 +3824,7 @@ msgstr "Hold for 4× enemy turns"
 
 #: scenes/help_pages.gd
 msgid "적 공격 범위 켜고 끄기"
-msgstr "Toggle enemy reach"
+msgstr "Toggle enemy attack range"
 
 #: scenes/help_pages.gd
 msgid "맵 옮기기"
@@ -3902,7 +3904,7 @@ msgstr "Opportunity Attack (Melee)"
 
 #: scenes/help_pages.gd
 msgid "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
-msgstr "Move from beside a melee foe and it attacks you."
+msgstr "Move from beside a melee enemy and it attacks you."
 
 #: scenes/help_pages.gd
 msgid "반격 (전사)"
@@ -3910,7 +3912,7 @@ msgstr "Counter (Warrior)"
 
 #: scenes/help_pages.gd
 msgid "주변 적이 전사를 노리다 빗나가면 되받아칩니다."
-msgstr "Strike back when a nearby foe misses the Warrior."
+msgstr "Strike back when a nearby enemy misses the Warrior."
 
 #: scenes/help_pages.gd
 msgid "반사신경 (궁수)"
@@ -3934,7 +3936,7 @@ msgstr "to reach"
 
 #: scenes/help_pages.gd
 msgid "내성: 버티는 쪽이 굴립니다"
-msgstr "To Resist: The Target Rolls"
+msgstr "To Save: The Target Rolls"
 
 #: scenes/help_pages.gd
 msgid "언제나 성공, 언제나 실패"
@@ -3958,7 +3960,7 @@ msgstr "AC and DC Use a Fixed Value, Not a Roll"
 
 #: scenes/help_pages.gd
 msgid "AC = 민첩 표준값 + 레벨 + 장비"
-msgstr "AC = Agility value + level + gear"
+msgstr "AC = Agility standard value + level + gear"
 
 #: scenes/help_pages.gd
 msgid "스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비"
@@ -3977,8 +3979,8 @@ msgid "높이 2 위에서 원거리"
 msgstr "Ranged, 2+ higher"
 
 #: scenes/help_pages.gd
-msgid "옆에 적이 있을 때 원거리"
-msgstr "Ranged, foe nearby"
+msgid "옆에 적 (기절 제외), 원거리"
+msgstr "Ranged, awake enemy nearby"
 
 #: scenes/help_pages.gd
 msgid "물 위에서 공격"
@@ -4086,7 +4088,7 @@ msgstr "Mouse"
 
 #: scenes/help_pages.gd
 msgid "Mac 트랙패드"
-msgstr "Mac Trackpad"
+msgstr "Trackpad"
 
 #: scenes/help_pages.gd
 msgid "굴린 눈"

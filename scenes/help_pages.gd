@@ -30,7 +30,7 @@ func controls() -> Control:
 	return UiType.column([
 		_cards([
 			_card(move, tr("이동·점프: 우클릭"), [_click("mouse_right", tr("길 보기"), tr("한 번 더: 이동"))]),
-			_card(hit, tr("공격·스킬: 좌클릭"), [_click("mouse_left", tr("미리 보기"), tr("한 번 더: 실행"))]),
+			_card(hit, tr("공격·스킬: 좌클릭"), [_click("mouse_left", tr("미리 보기"), tr("한 번 더: 실행"))], 0.5),
 			_card(null, tr("맵 보기"), [_map_view()], 1.25),
 			_card(null, tr("정비"), [_drag("sword", "warrior", tr("장착")), _drag("armor", "", tr("보관, 해제")),
 				_drag("potion", "archer", tr("건네기")), _does([UiType.keycap("Esc")], tr("끌기 취소"))]),
@@ -117,7 +117,7 @@ func odds() -> Control:
 		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높이 2 위에서 원거리")),
 	]
 	var bad: Array[Control] = [
-		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("옆에 적이 있을 때 원거리")),
+		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("옆에 적 (기절 제외), 원거리")),
 		_reason(HelpPicture.new(wet, HEAD).unit("warrior", Vector2i(0, 1)), tr("물 위에서 공격")),
 		_reason(HelpPicture.new(field, HEAD).antlion().unit("warrior", Vector2i(1, 1)), tr("개미지옥에서 공격")),
 		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("distracted", Vector2i(1, 1)), tr("산만함: 공격과 내성")),
@@ -223,11 +223,11 @@ func _click(glyph: String, once: String, again: String) -> HBoxContainer:
 func _map_view() -> GridContainer:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("h_separation", 7)
 	grid.add_theme_constant_override("v_separation", 6)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for cell: Control in [Control.new(), UiType.note(tr("옮기기")), UiType.note(tr("크게·작게")),
-			UiType.value(tr("마우스")), _glyph("mouse_drag"), _glyph("mouse_wheel"),
+			UiType.value(tr("마우스")), UiType.row([_glyph("mouse_left"), _glyph("mouse_drag")], 2), _glyph("mouse_wheel"),
 			UiType.value(tr("Mac 트랙패드")), _glyph("pad_pan"), _glyph("pad_pinch"),
 			UiType.value("Magic Mouse"), _glyph("mouse_pan"), UiType.row([UiType.keycap("Cmd"), _glyph("mouse_swipe")], 2)]:
 		grid.add_child(cell)

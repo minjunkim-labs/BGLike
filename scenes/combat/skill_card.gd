@@ -132,18 +132,17 @@ func _build_header() -> void:
 	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
 	var title_label: Label = _label(title, NAME_COLOR)
 	title_label.add_theme_font_override("font", BOLD_FONT)
-	column.add_child(title_label)
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top: HBoxContainer = _row(3)
+	column.add_child(top)
+	top.add_child(title_label)
+	top.add_child(_keycap())
+	var hint: Label = _label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
+	top.add_child(hint)
 	var cost: HBoxContainer = _row(3)
 	column.add_child(cost)
 	_build_cost(cost)
-	var gap: Control = Control.new()
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cost.add_child(gap)
-	cost.add_child(_keycap())
-	var hint: Label = _label(tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
-	cost.add_child(hint)
-	# 비용과 횟수가 길어도(영어) 창이 넓어지지 않게 한다. 자원 이름은 하나만 남으면 비용을 잘못 읽으므로 함께 뺀다.
+	# 이름이나 비용과 횟수가 길어도(영어) 창이 넓어지지 않게 한다. 자원 이름은 하나만 남으면 비용을 잘못 읽으므로 함께 뺀다.
 	if header.get_combined_minimum_size().x > _room:
 		hint.free()
 	if header.get_combined_minimum_size().x > _room:
@@ -183,8 +182,8 @@ func _build_cost(row: HBoxContainer) -> void:
 ## 남은 횟수와 전체 횟수. 물약 개수는 칸의 숫자 배지가 보인다.
 func _uses_text() -> String:
 	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
-		return tr("막당 %s") % ("%s %s %d/%d" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("슬롯"),
-			_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)])
+		return "%s %s 1 (%s)" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("슬롯"),
+			tr("막당 %s") % ("%d/%d" % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)])]
 	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
 	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
 		return ""

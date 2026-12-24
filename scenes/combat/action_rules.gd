@@ -60,9 +60,9 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"cross_slash": TranslationServer.tr("주변의 적 1명을 기본 공격으로 2번 공격합니다.\n첫 타격으로 쓰러지면 둘째 타격은 취소됩니다."),
 	"steel_charge": TranslationServer.tr("주변의 적을 공격합니다.\n명중하면 피해를 준 뒤 1칸 밀치고, 빈 칸으로 1칸 전진합니다.\n대상이 쓰러지면 그 칸으로 전진합니다.\n밀 수 없으면 피해만 줍니다.\n전진할 때는 기회 공격을 받지 않습니다."),
 	"holy_veil": TranslationServer.tr("건강 굴림값만큼 방어막을 얻습니다.\n방어막은 HP보다 먼저 모든 피해를 받습니다.\n다시 쓰면 더 큰 값을 유지합니다."),
-	"battle_cry": TranslationServer.tr("의지 굴림값을 모든 아군의 명중굴림에 더합니다.\n전사가 쓰러져도 유지됩니다."),
+	"battle_cry": TranslationServer.tr("의지 굴림값을 지금 서 있는 모든 아군의 명중굴림에 더합니다.\n전사가 쓰러져도 유지됩니다."),
 	"aegisal": TranslationServer.tr("애기살을 만들어 남은 발수에 더합니다.\n기본 공격마다 1발을 쓰고, 피해를 2번 굴려 높은 값을 씁니다.\n전투가 끝나면 사라집니다."),
-	"bow_bash": TranslationServer.tr("주변의 적을 활로 후려칩니다.\n명중하면 내성굴림 없이 1칸 밀칩니다.\n밀 수 없으면 피해만 줍니다."),
+	"bow_bash": TranslationServer.tr("주변의 적을 활로 후려칩니다.\n명중하면 내성굴림 없이 1칸 밀칩니다.\n밀 수 없으면 피해만 줍니다.\n근접 공격이라 옆에 적이 있어도 불리하지 않습니다."),
 	"pull": TranslationServer.tr("%d~%d칸 떨어진 대상을 끌어옵니다.\n대상이 힘 내성굴림에 성공하면 버팁니다.\n피해를 주지 않고, 기회 공격이 일어나지 않습니다.\n다음 턴에는 쓸 수 없습니다.") % [PULL_MIN_RANGE, PULL_RANGE],
 	"disengage": TranslationServer.tr("이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n공격은 하지 않습니다."),
 	"shove": TranslationServer.tr("주변의 대상이 힘 내성굴림에 실패하면 1칸 밀려납니다. 대각선으로도 밉니다.\n성공하면 버팁니다.\n기절한 대상과 아군은 판정 없이 밀려납니다."),
@@ -81,7 +81,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"rock_wall": TranslationServer.tr("유닛, 오브젝트, 장판이 없는 빈 땅에 바위벽을 세웁니다.\n내 바위벽은 동시에 2개까지 둘 수 있습니다.\n세 번째를 세우면 가장 오래된 벽이 사라집니다.\n적은 길과 조준이 모두 막혔을 때만 벽을 공격합니다."),
 	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 무너뜨립니다.\n벽을 고르면 새로 갈 수 있는 칸과 더는 가려지지 않는 유닛이 보입니다.\n집중 중에는 쓸 수 없습니다."),
 	"antlion": TranslationServer.tr("3×3칸에 개미지옥을 깔고 집중합니다. 아군도 걸립니다.\n그 칸에서는 명중굴림이 불리합니다.
-그 칸에서 이동을 시작하면 이동력이 절반이 되고, 힘 내성굴림에 실패하면 그 턴의 이동력을 모두 잃습니다.
+그 칸에서 이동을 시작하면 이동력이 절반(올림)이 되고, 힘 내성굴림에 실패하면 그 턴의 이동력을 모두 잃습니다.
 지나가기만 하면 굴리지 않습니다."),
 	"fissure": TranslationServer.tr("고른 칸을 가운데로 가로나 세로 일직선 3칸을 낭떠러지로 바꾸고 집중합니다.\n그 칸의 유닛은 아군도 선 밖의 인접한 칸 아무 데나 피해 없이 밀려납니다.\n밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n집중이 끝나면 원래 바닥으로 돌아옵니다."),
 	"rock_sled": TranslationServer.tr("아군 한 명을 걸어서 %d칸 안의 빈 칸으로 옮깁니다. 자신도 고를 수 있습니다.\n대상의 이동력을 쓰지 않고, 기회 공격을 받지 않습니다.\n개미지옥과 기름의 이탈 판정을 하지 않습니다.\n돌갑옷은 그대로 남습니다.\n집중 중에는 쓸 수 없습니다.") % ROCK_SLED_DISTANCE,

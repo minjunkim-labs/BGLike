@@ -116,6 +116,12 @@ func _skill_button(skill: String, kind: CombatUnit.Kind) -> Button:
 	button.set_meta(&"owner_kind", kind)
 	var index: int = buttons.size()
 	button.pressed.connect(func() -> void: select(index))
+	# 전투의 스킬 칸처럼 우클릭으로 자세한 설명을 여닫는다.
+	button.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_RIGHT:
+			select(index)
+			toggle()
+			button.accept_event())
 	buttons.append(button)
 	return button
 
