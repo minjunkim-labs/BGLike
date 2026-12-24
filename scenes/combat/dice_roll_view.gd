@@ -146,6 +146,8 @@ var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
 var _head: Vector2 = Vector2.INF
 var _summary_text: String = ""
+## 결과까지 다 나왔을 때의 배경 패널(패널 원점 기준). 자리는 이 크기로 정해, 굴리는 눈이나 결과 글자가 바뀌어도 옆으로 튀지 않는다.
+var _reserved_rect: Rect2 = Rect2()
 ## 먼저 온 굴림부터 하나씩 보인다. _tickets는 받은 굴림 수, _serving은 지금 보이는 차례다.
 var _tickets: int = 0
 var _serving: int = 0
@@ -470,6 +472,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_lift = 0
 	_tumbling = true
 	_settled = false
+	_reserved_rect = _measure_settled()
 	_final_margin = clampf(margin(roll.result, roll.target_value), -GAUGE_RANGE, GAUGE_RANGE)
 	_target.text = "%s %d" % [roll.target_label, roll.target_value]
 	_target.add_theme_color_override("font_color", NEUTRAL_COLOR)
@@ -482,6 +485,20 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_update_layout()
 	_roll_player.play()
 	_art.queue_redraw()
+
+
+## 멈춘 모습을 잠깐 놓아 보고 잰다. 부른 쪽(_begin)이 글자를 굴리는 모습으로 다시 채운다.
+func _measure_settled() -> Rect2:
+	var absolute: bool = _roll.result.face != CombatChecks.Face.NORMAL
+	_offscreen = false
+	_settled = true
+	_target.text = "%s %d" % [_roll.target_label, _roll.target_value]
+	_total.text = total_text(_roll.result)
+	_summary_text = _result_text(absolute)
+	_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
+	var rect: Rect2 = _layout_elements(Vector2.ZERO)
+	_settled = false
+	return rect
 
 
 func _process(delta: float) -> void:
@@ -579,9 +596,15 @@ func _blocked_rects() -> Array[Rect2]:
 	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else [] as Array[Rect2]
 
 
-## 떠오르기 전의 배경 패널이 화면 안에 있고 HUD를 덮지 않는가.
+## 떠오르기 전의 배경 패널. 결과가 다 나왔을 때의 크기까지 더한 자리다.
+func _claimed_rect() -> Rect2:
+	return Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size).merge(
+		Rect2(_reserved_rect.position + _origin, _reserved_rect.size))
+
+
+## 화면 안에 있고 HUD를 덮지 않는가.
 func _fits(screen: Rect2, blocked: Array[Rect2]) -> bool:
-	var rect: Rect2 = Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size)
+	var rect: Rect2 = _claimed_rect()
 	return screen.encloses(rect) and not blocked.any(func(area: Rect2) -> bool: return area.intersects(rect))
 
 
@@ -599,9 +622,10 @@ func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
 	for side: float in [1.0, -1.0]:
 		_origin = (body - PANEL_SIZE * 0.5).round()
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
-		var near: float = _backdrop_rect.position.x if side > 0.0 else _backdrop_rect.end.x
-		_origin.x = roundf(_origin.x + body.x + side * gap - near)
-		var rect: Rect2 = Rect2(_backdrop_rect.position + _origin - (body - PANEL_SIZE * 0.5).round() + Vector2(0.0, _lift), _backdrop_rect.size)
+		var rect: Rect2 = _claimed_rect()
+		var shift: float = roundf(body.x + side * gap - (rect.position.x if side > 0.0 else rect.end.x))
+		_origin.x += shift
+		rect.position.x += shift
 		for _pass: int in range(blocked.size()):
 			for area: Rect2 in blocked:
 				if area.intersects(rect):

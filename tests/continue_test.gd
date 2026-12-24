@@ -164,6 +164,7 @@ func _test_overwrite() -> void:
 	GameSave.write(3, 2, save.sections)
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
 	var title: TitleScreen = await _open_title()
+	_check(title.continue_button.text == "이어하기 (3막 2스테이지)", "이어하기에 저장한 자리를 적음: " + title.continue_button.text)
 	title.new_game_button.grab_focus()
 	await _tap(_action("ui_accept"))
 	var dialog: ConfirmationDialog = title.overwrite

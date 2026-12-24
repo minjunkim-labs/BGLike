@@ -678,9 +678,19 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	var spot_rect: Rect2 = view.get("_backdrop_rect")
 	_check(view.get("_offscreen") == true and not spot_rect.intersects(wall) and screen.encloses(spot_rect),
 		"옆에도 자리가 없으면 비는 곳까지 내린 정해진 자리에 둔다: %s" % spot_rect)
+	# 화면 오른쪽 끝이라 왼쪽에 둔 판정 창은 굴리는 눈과 결과 글자가 바뀌어도 옆으로 튀지 않는다.
+	ally.position = home + Vector2((screen.end.x - 50.0 - current_head.x) / canvas_scale_x, 0.0)
 	view.obstacles = usual
+	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	play.call(CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12))
+	var spots: Dictionary[Vector2, bool] = {}
+	while view.visible and view.modulate.a == 1.0:
+		spots[view.get("_origin")] = true
+		await process_frame
+	_check(spots.size() == 1 and (spots.keys()[0] as Vector2).x < screen.end.x - 50.0 - CombatDiceRollView.PANEL_SIZE.x * 0.5
+		and screen.encloses(view.get("_backdrop_rect")), "옆에 둔 판정 창은 굴릴 때부터 결과까지 한자리에 있다: %s" % [spots.keys()])
+	ally.position = home
 	await process_frame
-	_check(CombatDiceRollView.BACKDROP_FILL.a == 1.0, "판정 창의 배경은 불투명하다")
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
 

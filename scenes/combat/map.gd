@@ -908,10 +908,9 @@ func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool], ledges: 
 	return border
 
 
-## 바위가 굴러갈 길을 이동 경로와 같은 굵기의 띠로 그린다. 끝 칸에 마름모를 두르고, 부딪힐 유닛의 칸은 빨간 마름모로 둘러싼다.
+## 바위가 굴러갈 길을 이동 경로와 같은 굵기의 띠로 그린다. 멈출 칸에 마름모를 두르고, 부딪힐 유닛의 칸은 빨간 마름모로 둘러싼다.
 func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
-	if not roll.cells.is_empty():
-		_add_floor_path(origin, roll.cells, null, ROCK_PATH_COLOR, "RockPath")
+	_add_floor_path(origin, roll.cells, null, ROCK_PATH_COLOR, "RockPath")
 	var hit_cells: Array[Vector2i] = []
 	for unit: CombatUnit in roll.collisions:
 		if unit.cell not in hit_cells:
@@ -925,7 +924,7 @@ func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
 		_add_path_destination(surface, pixels)
 		_add_path_destination(surface + Vector2.UP, pixels)
 		_draw_floor_pixels(marker, pixels, ROCK_HIT_COLOR)
-		add_child(marker)
+		add_child(marker, true)
 		_overlays.append(marker)
 
 
@@ -968,7 +967,9 @@ func _add_turn_pips(cell: Vector2i, kinds: Dictionary) -> void:
 	var bottom: Vector2 = (map_to_surface(cell) - marker.position).round() + Vector2(0, tile_set.tile_size.y / 2.0 - 5.0)
 	marker.draw.connect(func() -> void:
 		var row: int = 0
-		for kind: String in kinds:
+		for kind: String in GROUND_COLORS:
+			if not kinds.has(kind):
+				continue
 			var count: int = kinds[kind]
 			var width: float = count * PIP_STEP + 1.0
 			var at: Vector2 = Vector2(bottom.x - floorf(width / 2.0), bottom.y - row * PIP_STEP)

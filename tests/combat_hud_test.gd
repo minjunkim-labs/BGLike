@@ -432,6 +432,7 @@ func _test_grass_fringes() -> void:
 	_check(map._ground_markers.size() == 1 and map._ground_markers[0].get_index() >= map._grass_fringes.size(),
 		"개미지옥은 가장자리 풀을 덮는다")
 	_test_hazard_grounds(map)
+	_test_rock_preview(map)
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
 	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
 	map.free()
@@ -464,6 +465,26 @@ func _test_hazard_grounds(map: CombatMap) -> void:
 	_check(looks.size() == 3, "이웃한 칸은 다른 모습이다")
 	map.show_grounds([])
 	_check(map._ground_markers.is_empty(), "장판이 끝나면 그림과 점이 사라진다")
+
+
+## 바위가 구를 길은 칸마다 이어진 띠이고, 부딪힐 유닛의 칸마다 붉은 마름모 하나를 둔다. 제자리에서 멈추면 그 칸에만 마름모를 둔다.
+func _test_rock_preview(map: CombatMap) -> void:
+	var counts: Callable = func() -> Array[int]:
+		var names: Array = map._overlays.map(func(node: Node2D) -> String: return node.name)
+		return [names.filter(func(name: String) -> bool: return name.begins_with("RockPath")).size(),
+			names.filter(func(name: String) -> bool: return name.begins_with("RockHit")).size()] as Array[int]
+	var roll: CombatProps.RockRoll = CombatProps.RockRoll.new()
+	roll.cells = [Vector2i(1, 1), Vector2i(2, 1)] as Array[Vector2i]
+	roll.stop_cell = Vector2i(2, 1)
+	roll.collisions = [units[0], units[1], units[0]] as Array[CombatUnit]
+	map.show_movement([], [], [], Vector2i.ZERO)
+	map.show_rock_roll(Vector2i(0, 1), roll)
+	_check(counts.call() == ([3, 2] as Array[int]), "바위 길: 출발 칸과 두 칸의 띠, 부딪힐 두 유닛: %s" % [counts.call()])
+	map.show_movement([], [], [], Vector2i.ZERO)
+	map.show_rock_roll(Vector2i(0, 1), CombatProps.RockRoll.new())
+	_check(counts.call() == ([1, 0] as Array[int]), "제자리에서 멈추면 그 칸의 마름모만 보임: %s" % [counts.call()])
+	map.show_movement([], [], [], Vector2i.ZERO)
+	_check(counts.call() == ([0, 0] as Array[int]), "다른 표시로 바꾸면 바위 길이 사라짐")
 
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.

@@ -66,15 +66,20 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	overlay.skip_requested.connect(skip)
 	hud.aim_tag.obstacles = _aim_tag_obstacles
 	hud.prop_tag.obstacles = _aim_tag_obstacles
-	dice_view.obstacles = _aim_tag_obstacles
+	dice_view.obstacles = _dice_obstacles
 
 
-## 명중률 이름표와 판정 주사위가 피할 자리. 고정 패널에 안내 창을 더한다.
+## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
 func _aim_tag_obstacles() -> Array[Rect2]:
 	var panels: Array[Rect2] = _hud.panel_rects()
 	if overlay.panel.is_visible_in_tree():
 		panels.append(overlay.panel.get_global_rect())
 	return panels
+
+
+## 판정 주사위가 피할 자리. 단계 안내 창은 주사위가 뜨면 사라지므로 빼야, 주사위가 비켰다가 돌아오지 않는다.
+func _dice_obstacles() -> Array[Rect2]:
+	return _aim_tag_obstacles() if _step.is_empty() else _hud.panel_rects()
 
 
 ## `튜토리얼 다시 보기`를 눌러 두었으면 본 것을 지운다. 1-1을 새로 시작할 때 `begin_stage`보다 먼저 부른다.

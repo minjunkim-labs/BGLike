@@ -190,7 +190,7 @@ func _add_debug_stage() -> void:
 	debug_stage = OptionButton.new()
 	debug_stage.name = "DebugStage"
 	debug_stage.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	debug_stage.custom_minimum_size = Vector2(160, 20)
+	debug_stage.custom_minimum_size = Vector2(176, 20)
 	debug_stage.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	debug_stage.add_item("테스트 진입 (디버그)")  # NO_TRANSLATE
 	debug_stage.set_item_disabled(0, true)
@@ -226,8 +226,8 @@ func _show_continue(can_continue: bool) -> void:
 
 ## 이어하기 버튼에 어디까지 갔는지를 함께 적는다.
 func _name_continue() -> void:
-	if continue_button.visible:
-		var save: Dictionary = GameSave.read()
+	var save: Dictionary = GameSave.read() if continue_button.visible else {}
+	if not save.is_empty():
 		continue_button.text = tr("이어하기 (%d막 %d스테이지)") % [save.act, save.stage]
 
 
