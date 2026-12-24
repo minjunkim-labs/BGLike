@@ -38,7 +38,7 @@ repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입�
 - 코드를 바꾸는 일은 Issue부터 엽니다. 본문에 **목표, 완료 조건, 관련 문서 링크**를 적습니다. 양식이 자동으로 뜹니다. 문서나 설정만 바꾸는 작은 작업은 Issue 없이 PR만 열어도 됩니다.
 - 본문은 처음 합의한 기록이므로 **고치지 않습니다.** 바뀐 것은 코멘트로 쌓습니다. 범위가 크게 바뀌면 새 Issue를 열고 옛 Issue는 링크를 남기고 닫습니다.
 - 열린 Issue 목록이 곧 작업판입니다. 보드는 쓰지 않습니다. 릴리스 범위만 Milestone으로 묶습니다([Issue tracker](docs/agents/issue-tracker.md)).
-- 실제 자동 AI 리뷰만 GitHub workflow·App·리뷰 설정에서 확인하고 이 저장소 범위에서 정리합니다. GitHub Claude는 `baseline.py cross-review`가 다는 `@claude review` 댓글로 도는 `claude-review.yml`만 씁니다. 로컬 독립 리뷰와 직접 수정을 유지합니다. 계정 탐색과 다른 저장소 연결 변경은 제외합니다. [협업 규칙](docs/process/workflow.md)을 따릅니다.
+- 실제 자동 AI 리뷰만 GitHub workflow·App·리뷰 설정에서 확인하고 이 저장소 범위에서 정리합니다. 외부 리뷰의 요청과 판정은 repo-baseline [POLICY §3](https://github.com/minjunkim-labs/repo-baseline/blob/main/POLICY.md)을 따릅니다. 로컬 독립 리뷰와 직접 수정을 유지합니다. 계정 탐색과 다른 저장소 연결 변경은 제외합니다. [협업 규칙](docs/process/workflow.md)을 따릅니다.
 
 ## 5. 코멘트
 
@@ -109,12 +109,12 @@ repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입�
 | 항목 | 방식 |
 |---|---|
 | PR 제목·브랜치 이름·공백·검사 범위 | Godot workflow가 재사용 `pr-lint`를 호출. 형식이 틀리면 CI 실패 |
-| 머지 큐 리뷰 head 검사 | `merge_group`에서 `scripts/reviewed_head.py`가 본문 `## Review`의 `리뷰한 head:` SHA를 확인. 순수 문서 PR(지침·에이전트·설정·의존성·symlink 제외, `쉬움`/`어려움` 보고 없음)은 칸을 비우거나 `해당 없음`·`없음`으로 적어도 통과하나 다른 값을 적었으면 전체 SHA가 현재 head와 일치해야 함 |
+| 머지 큐 리뷰 head 검사 | `merge_group`에서 `scripts/reviewed_head.py`가 본문 `## Review`의 `리뷰한 head:` SHA를 확인. 순수 문서 PR(지침·에이전트·설정·의존성·symlink 제외, 등급이 비었거나 `자동 병합`·옛 이름 `문서`)은 칸을 비우거나 `해당 없음`·`없음`으로 적어도 통과하나 다른 값을 적었으면 전체 SHA가 현재 head와 일치해야 함 |
 | 커밋 메시지 검사, Git LFS | `.githooks/`. 1절의 설정 한 줄로 둘 다 켜짐 |
 | squash merge만 허용, 병합 후 브랜치 삭제 | 저장소 설정 |
 | Godot import·메인 장면·전투 회귀 검사 | GitHub Actions `godot`. 문서만 바뀌면 엔진 작업은 생략 |
-| GitHub AI 리뷰 | GitHub Claude는 `@claude review` 댓글로 도는 `claude-review.yml`만 씀. 자동 리뷰는 현재 GitHub 연결·설정에서 실제 연결만 정리. 다른 저장소·계정 연결은 유지 |
-| 로컬 리뷰 / 회고 | 다른 컨텍스트에서 `REVIEW.md` 기준, 민감한 파일이면 Security 추가 / 사용자 요청 시 Matt Pocock retro |
+| GitHub AI 리뷰 | PR을 연 세션이 PR마다 한 번 `@coderabbitai review` 댓글로 요청. 선택이라 병합을 막지 않음(POLICY §3). 자동 리뷰는 현재 GitHub 연결·설정에서 실제 연결만 정리. 다른 저장소·계정 연결은 유지 |
+| 로컬 리뷰 / 회고 | 다른 컨텍스트에서 `REVIEW.md` 기준, 소유자 병합 PR이면 Security 추가 / 사용자 요청 시 Matt Pocock retro |
 | Issue·PR 양식 | `.github/` 템플릿 |
 
 동료 승인은 필수가 아닙니다. main 보호의 현재 적용 상태와 필수 검사 조건은 [협업 규칙](docs/process/workflow.md#현재-github-제약)을 참조합니다.
