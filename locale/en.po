@@ -1,6 +1,7 @@
 # LANGUAGE translation for BGLike for the following files:
 # res://scenes/audio/game_music.gd
 # res://scenes/audio/sound_variants.gd
+# res://scenes/combat/act_card.gd
 # res://scenes/combat/act_progress.gd
 # res://scenes/combat/action_rules.gd
 # res://scenes/combat/actions.gd
@@ -32,6 +33,7 @@
 # res://scenes/combat/presentation.gd
 # res://scenes/combat/props.gd
 # res://scenes/combat/resolution.gd
+# res://scenes/combat/run_track.gd
 # res://scenes/combat/selection.gd
 # res://scenes/combat/skill_card.gd
 # res://scenes/combat/skill_guide.gd
@@ -94,6 +96,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: scenes/combat/act_card.gd
+#: scenes/combat/run_track.gd
+msgid "%d막"
+msgstr "Act %d"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/turn_hud.gd
@@ -1799,10 +1806,6 @@ msgid "수치는 그대로, 효과만 바뀜"
 msgstr "Only the effect changes"
 
 #: scenes/combat/preparation.gd
-msgid "%d막"
-msgstr "Act %d"
-
-#: scenes/combat/preparation.gd
 msgid "%s: %s 받기"
 msgstr "%s: Take %s"
 
@@ -3280,10 +3283,6 @@ msgstr ""
 #: scenes/combat/turn_hud.gd
 msgid "마법"
 msgstr "Spells"
-
-#: scenes/combat/turn_hud.gd
-msgid "%d막 %s-%s-%s"
-msgstr "Act %d %s-%s-%s"
 
 #: scenes/combat/turn_hud.gd
 msgid "능력치 ▴"
