@@ -227,7 +227,7 @@ func _map_view() -> GridContainer:
 	grid.add_theme_constant_override("v_separation", 6)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for cell: Control in [Control.new(), UiType.note(tr("옮기기")), UiType.note(tr("크게·작게")),
-			UiType.value(tr("마우스")), UiType.row([_glyph("mouse_left"), _glyph("mouse_drag")], 2), _glyph("mouse_wheel"),
+			UiType.value(tr("마우스")), UiType.row([_glyph("mouse_left"), UiType.note("/"), _glyph("mouse_drag")], 1), _glyph("mouse_wheel"),
 			UiType.value(tr("Mac 트랙패드")), _glyph("pad_pan"), _glyph("pad_pinch"),
 			UiType.value("Magic Mouse"), _glyph("mouse_pan"), UiType.row([UiType.keycap("Cmd"), _glyph("mouse_swipe")], 2)]:
 		grid.add_child(cell)

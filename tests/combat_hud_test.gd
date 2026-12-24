@@ -3637,15 +3637,15 @@ func _test_threat_range_input() -> void:
 	var enemies: Array[CombatUnit] = [units[2], units[3]]
 	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty()
 		and hud.threat_button.text == "[T] 적 공격 범위" and not hud.is_threat_active(), "위협 범위는 기본으로 꺼져 있음")
-	# #910: 상단 좌측 [T] 위협 토글 버튼 클릭으로도 켜고 끌 수 있으며 ON 텍스트와 면 강조를 함께 표시한다.
+	# #910: 상단 좌측 [T] 적 공격 범위 토글 버튼 클릭으로도 켜고 끌 수 있으며 ON 텍스트와 면 강조를 함께 표시한다.
 	hud.threat_button.pressed.emit()
 	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 범위 켜짐",
-		"#910: [T] 위협 버튼 클릭으로 켜고 ON 텍스트 표시")
+		"#910: [T] 적 공격 범위 버튼 클릭으로 켜고 ON 텍스트 표시")
 	_check(FramePixels.ring(hud.threat_button.get_theme_stylebox("normal")) == CombatTurnHud.TEAM_ENEMY_COLOR,
 		"#980: 켜진 위협 버튼은 빨간 테두리")
 	hud.threat_button.pressed.emit()
 	_check(not battle.threat_visible and not hud.is_threat_active() and hud.threat_button.text == "[T] 적 공격 범위",
-		"#910: [T] 위협 버튼 재클릭으로 끔")
+		"#910: [T] 적 공격 범위 버튼 재클릭으로 끔")
 	_check(FramePixels.ring(hud.threat_button.get_theme_stylebox("normal")) != CombatTurnHud.TEAM_ENEMY_COLOR,
 		"#980: 끈 위협 버튼은 빨간 테두리 없음")
 	var action_before: String = (battle.get("selection") as CombatSelection).selected_action

@@ -2398,16 +2398,16 @@ msgid "반응"
 msgstr "반응"
 
 #: scenes/combat/skill_card.gd
-msgid "슬롯"
-msgstr "슬롯"
-
-#: scenes/combat/skill_card.gd
-msgid "막당 %s"
-msgstr "막당 %s"
+msgid "슬롯 1 (막당 %d/%d)"
+msgstr "슬롯 1 (막당 %d/%d)"
 
 #: scenes/combat/skill_card.gd
 msgid "전투마다 %s"
 msgstr "전투마다 %s"
+
+#: scenes/combat/skill_card.gd
+msgid "막당 %s"
+msgstr "막당 %s"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd

@@ -2409,16 +2409,16 @@ msgid "반응"
 msgstr "Reaction"
 
 #: scenes/combat/skill_card.gd
-msgid "슬롯"
-msgstr "slots"
-
-#: scenes/combat/skill_card.gd
-msgid "막당 %s"
-msgstr "%s per act"
+msgid "슬롯 1 (막당 %d/%d)"
+msgstr "1 slot (%d/%d per act)"
 
 #: scenes/combat/skill_card.gd
 msgid "전투마다 %s"
 msgstr "%s per battle"
+
+#: scenes/combat/skill_card.gd
+msgid "막당 %s"
+msgstr "%s per act"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
@@ -3796,7 +3796,7 @@ msgstr "Equip"
 
 #: scenes/help_pages.gd
 msgid "보관, 해제"
-msgstr "Store, unequip"
+msgstr "To bag"
 
 #: scenes/help_pages.gd
 msgid "건네기"

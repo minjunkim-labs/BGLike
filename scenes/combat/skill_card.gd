@@ -182,8 +182,8 @@ func _build_cost(row: HBoxContainer) -> void:
 ## 남은 횟수와 전체 횟수. 물약 개수는 칸의 숫자 배지가 보인다.
 func _uses_text() -> String:
 	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
-		return "%s %s 1 (%s)" % [CombatTurnHud.SPELL_SLOT_SYMBOL, tr("슬롯"),
-			tr("막당 %s") % ("%d/%d" % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)])]
+		return "%s %s" % [CombatTurnHud.SPELL_SLOT_SYMBOL,
+			tr("슬롯 1 (막당 %d/%d)") % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)]]
 	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
 	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
 		return ""

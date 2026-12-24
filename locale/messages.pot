@@ -2201,15 +2201,15 @@ msgid "반응"
 msgstr ""
 
 #: scenes/combat/skill_card.gd
-msgid "슬롯"
-msgstr ""
-
-#: scenes/combat/skill_card.gd
-msgid "막당 %s"
+msgid "슬롯 1 (막당 %d/%d)"
 msgstr ""
 
 #: scenes/combat/skill_card.gd
 msgid "전투마다 %s"
+msgstr ""
+
+#: scenes/combat/skill_card.gd
+msgid "막당 %s"
 msgstr ""
 
 #: scenes/combat/skill_card.gd

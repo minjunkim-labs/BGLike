@@ -1,5 +1,5 @@
 extends SceneTree
-## 도움말의 글·숫자·그림이 실제 규칙과 같은지 본다. 규칙을 바꾸면 여기서 먼저 어긋나므로 도움말도 함께 고친다.
+## 도움말의 글·숫자·그림이 실제 규칙과 같은지 본다. 적힌 규칙을 바꾸면 여기서 어긋나므로 도움말도 함께 고친다.
 ## 마우스·키보드 조작은 combat_hud_test, 컨트롤러와 일시정지는 pause_test가 실제 입력으로 본다.
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
@@ -322,6 +322,10 @@ func _check_skills(help: HelpScreen) -> void:
 			for expanded: bool in [true, false]:
 				help.skills.buttons[index].gui_input.emit(click)
 				_check(help.skills.expanded == expanded and help.skills.selected == index, "스킬 아이콘 우클릭으로 자세한 설명을 여닫음: %s" % expanded)
+			help.skills.expanded = true
+			help.skills.buttons[2].gui_input.emit(click)
+			_check(help.skills.expanded and help.skills.selected == 2, "펼친 채 다른 스킬을 우클릭하면 그 스킬도 펼침")
+			help.skills.toggle()
 		if skill in ["firework_arrow", "whistle", "shove"]:
 			var owner: CombatUnit = CombatUnit.new_ally(help.skills.buttons[index].get_meta(&"owner_kind"))
 			created.append(owner)
