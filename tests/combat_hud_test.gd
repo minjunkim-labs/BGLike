@@ -431,9 +431,39 @@ func _test_grass_fringes() -> void:
 	map.show_grounds([CombatGrounds.Ground.new(units[0], Vector2i(1, 1), "antlion")] as Array[CombatGrounds.Ground])
 	_check(map._ground_markers.size() == 1 and map._ground_markers[0].get_index() >= map._grass_fringes.size(),
 		"개미지옥은 가장자리 풀을 덮는다")
+	_test_hazard_grounds(map)
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
 	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
 	map.free()
+
+
+## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
+func _test_hazard_grounds(map: CombatMap) -> void:
+	var cell: Vector2i = Vector2i(1, 1)
+	var grounds: Array[CombatGrounds.Ground] = []
+	for kind: String in ["fog", "oil", "burn", "fog"]:
+		grounds.append(CombatGrounds.Ground.new(units[0], cell, kind))
+	grounds[0].turns_left = 1
+	map.show_grounds(grounds)
+	var kinds: Array = []
+	var pips: Array[Node2D] = []
+	for marker: Node2D in map._ground_markers:
+		if marker.has_node("Sprite"):
+			var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+			_check(sprite.texture == CombatGroundArt.HAZARDS and sprite.region_rect.size == Vector2(CombatGroundArt.TILE)
+				and sprite.position + marker.position == map.map_to_surface(cell), "장판 그림은 칸 윗면을 그대로 덮는다")
+			kinds.append([marker.get_index(), sprite.get_meta("kind")])
+		else:
+			pips.append(marker)
+	kinds.sort()
+	_check(kinds.map(func(row: Array) -> String: return row[1]) == ["oil", "burn", "fog"], "겹친 장판은 기름, 불, 독안개 순서로 쌓인다: %s" % [kinds])
+	_check(pips.size() == 1 and pips[0].get_index() > (kinds[-1] as Array)[0], "남은 턴 점은 칸마다 하나이고 그림 위에 보인다")
+	var looks: Dictionary[Rect2, bool] = {}
+	for near: Vector2i in [cell, cell + Vector2i.RIGHT, cell + Vector2i.DOWN]:
+		looks[CombatGroundArt.hazard_region("burn", near)] = true
+	_check(looks.size() == 3, "이웃한 칸은 다른 모습이다")
+	map.show_grounds([])
+	_check(map._ground_markers.is_empty(), "장판이 끝나면 그림과 점이 사라진다")
 
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.

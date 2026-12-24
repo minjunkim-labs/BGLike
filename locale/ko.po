@@ -2351,7 +2351,6 @@ msgstr "보조 행동"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
-#: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
 msgid "반응"
 msgstr "반응"
@@ -4072,13 +4071,13 @@ msgid "뒤로"
 msgstr "뒤로"
 
 #: scenes/main.tscn
+msgid "이어하기"
+msgstr "이어하기"
+
+#: scenes/main.tscn
 #: scenes/title.gd
 msgid "새 게임"
 msgstr "새 게임"
-
-#: scenes/main.tscn
-msgid "이어하기"
-msgstr "이어하기"
 
 #: scenes/main.tscn
 #: scenes/pause_menu.tscn
@@ -4285,6 +4284,10 @@ msgid ""
 msgstr ""
 "%s\n"
 "이 저장을 지우고 새 게임을 시작하시겠습니까?"
+
+#: scenes/title.gd
+msgid "이어하기 (%d막 %d스테이지)"
+msgstr "이어하기 (%d막 %d스테이지)"
 
 #: scenes/combat/item_data.json
 msgid "철검"

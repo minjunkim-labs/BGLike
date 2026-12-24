@@ -1,12 +1,16 @@
 class_name CombatGroundArt
 extends RefCounted
-## 마법사 바닥 그림(개미지옥 구덩이, 갈라진 대지의 구멍)을 칸에 맞춰 만든다(pixel-art.md 「마법사 바닥」). 규칙·입력·저장에는 쓰지 않는다.
+## 바닥 그림(불·독안개·기름, 개미지옥 구덩이, 갈라진 대지의 구멍)을 칸에 맞춰 만든다(pixel-art.md 「마법사 바닥」·「장판 바닥」). 규칙·입력·저장에는 쓰지 않는다.
 ## 좌표는 바닥 원본과 같은 텍셀(칸 64×32, 높이 한 단 16)이다.
 
 const TILE: Vector2i = Vector2i(64, 32)
 const STEP: int = 16
 ## 9칸을 이어 붙인 구덩이. 열 = 3×3 안의 행 × 3 + 열이다. draw_mage_grounds.py가 만든다.
 const ANTLION_PIT: Texture2D = preload("res://scenes/combat/art/terrain/antlion_pit.png")
+## 불·독안개·기름. 줄은 HAZARD_ROWS, 열은 같은 그림의 다른 모습이다. draw_hazard_grounds.py가 만든다.
+const HAZARDS: Texture2D = preload("res://scenes/combat/art/terrain/hazard_grounds.png")
+const HAZARD_ROWS: Dictionary[String, int] = {"burn": 0, "fog": 1, "oil": 2}
+const HAZARD_LOOKS: int = 3
 ## 구멍 안벽의 깊이. 이보다 깊으면 심연 색이다. fissure_wall.png는 위 절반이 밝은 오른쪽 벽, 아래 절반이 왼쪽 벽이다.
 const WALL_DEPTH: int = 24
 const ABYSS: Color = Color("0d0f14")
@@ -57,6 +61,11 @@ static func antlion_center(cells: Array[Vector2i], grid: CombatGrid) -> Vector2i
 static func antlion_region(cell: Vector2i, center: Vector2i) -> Rect2:
 	var part: Vector2i = cell - center + Vector2i.ONE
 	return Rect2(Vector2((part.y * 3 + part.x) * TILE.x, 0), TILE)
+
+
+## 이웃한 칸이 같은 모습으로 반복되지 않게 칸 자리로 모습을 고른다.
+static func hazard_region(kind: String, cell: Vector2i) -> Rect2:
+	return Rect2(Vector2(posmod(cell.x + cell.y * 2, HAZARD_LOOKS) * TILE.x, HAZARD_ROWS[kind] * TILE.y), TILE)
 
 
 static func fissure_size(cell: Vector2i, grid: CombatGrid) -> Vector2i:

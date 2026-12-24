@@ -1040,6 +1040,7 @@ func _test_boss_intro() -> void:
 	var plate: Label = presentation.get_node_or_null("Nameplate") as Label
 	_check(bosses.size() == 1 and plate != null and plate.text == bosses[0].get_display_name() and camera.is_glancing(),
 		"보스 전투를 시작하면 카메라가 보스를 비추고 보스 표시 이름 이름표가 뜬다(#1044): %s" % (plate.text if plate != null else ""))
+	_check(plate != null and plate.get_theme_font("font").resource_path.ends_with("Galmuri11-Bold.ttf"), "보스 이름표는 굵은 도트 글꼴이다")
 	# 이름표와 비추기는 따로 끝나므로 둘 다 끝날 때까지 기다린다.
 	var gone: bool = await _wait_for(func() -> bool:
 		return presentation.get_node_or_null("Nameplate") == null and not camera.is_glancing(), 3.0)

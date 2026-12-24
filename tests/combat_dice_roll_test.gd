@@ -653,15 +653,34 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	view.set("_summary_text", "아주 긴 판정 문구가 화면 왼쪽 경계를 넘는 경우  +12")
 	ally.position = home + Vector2((screen.position.x + 100.0 - current_head.x) / canvas_scale_x, 0.0)
 	await process_frame
-	var fade_was_offscreen: bool = view.get("_offscreen")
+	var resting: Vector2 = view.get("_origin")
 	view.set("_lift", 1)
 	await process_frame
-	_check(fade_was_offscreen and view.get("_offscreen") == true and screen.encloses(view.get("_backdrop_rect")),
-		"긴 요약이 화면 밖 자리에 있을 때 페이드 떠오름 중에도 화면 밖 자리를 유지한다(#727)")
+	_check(view.get("_offscreen") == false and view.get("_origin") == resting and screen.encloses(view.get("_backdrop_rect")),
+		"긴 요약이 머리 위에 안 들어가면 유닛 옆에 두고, 페이드 떠오름 중에도 그 자리를 유지한다(#727)")
 	view.set("_lift", 0)
 	view.set("_summary_text", saved_summary)
 	ally.position = home
 	await process_frame
+	# 머리 위가 HUD에 걸리면 유닛 옆으로 비키고, HUD를 덮지 않는다.
+	var usual: Callable = view.obstacles
+	var over: Rect2 = view.get("_backdrop_rect")
+	view.obstacles = func() -> Array[Rect2]: return [over] as Array[Rect2]
+	await process_frame
+	var beside: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_offscreen") == false and not beside.intersects(over) and screen.encloses(beside)
+		and (beside.position.x > current_head.x or beside.end.x < current_head.x),
+		"머리 위가 가렸으면 판정 창을 유닛 옆에 둔다: over=%s beside=%s head=%s" % [over, beside, current_head])
+	# 옆도 모두 가렸으면 정해진 자리로 가고, 그 자리도 가렸으면 아래로 내린다.
+	var wall: Rect2 = Rect2(0, 0, screen.size.x, screen.size.y - 90.0)
+	view.obstacles = func() -> Array[Rect2]: return [wall] as Array[Rect2]
+	await process_frame
+	var spot_rect: Rect2 = view.get("_backdrop_rect")
+	_check(view.get("_offscreen") == true and not spot_rect.intersects(wall) and screen.encloses(spot_rect),
+		"옆에도 자리가 없으면 비는 곳까지 내린 정해진 자리에 둔다: %s" % spot_rect)
+	view.obstacles = usual
+	await process_frame
+	_check(CombatDiceRollView.BACKDROP_FILL.a == 1.0, "판정 창의 배경은 불투명하다")
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
 

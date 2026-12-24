@@ -1006,15 +1006,23 @@ func _test_reaction_and_preparation_hints() -> void:
 	var hint: String = TutorialContent.HINTS[TutorialContent.REACTION]
 	_battle.call("_on_reaction_requested", "opportunity", "기회 공격을 사용하시겠습니까?")
 	await process_frame
-	_check(_text() == hint and _seen(TutorialContent.REACTION), "첫 반응 창과 함께 안내")
-	_check(not _tutorial.overlay.panel.get_global_rect().intersects(
-		Rect2(_hud.reaction_dialog.position, _hud.reaction_dialog.size)), "반응 창을 가리지 않음")
+	_check(_hud.reaction_dialog.dialog_text == "기회 공격을 사용하시겠습니까?\n" + hint and _text().is_empty() and _seen(TutorialContent.REACTION),
+		"첫 반응 창의 질문 아래에 설명을 더하고 안내 창은 따로 띄우지 않음: " + _hud.reaction_dialog.dialog_text)
+	_check(root.get_visible_rect().encloses(Rect2(_hud.reaction_dialog.position, _hud.reaction_dialog.size)), "설명을 더한 반응 창이 화면 안")
 	_actions.reaction_decided.emit(false)
 	await process_frame
-	_check(_text().is_empty(), "반응을 정하면 안내가 사라짐")
 	_battle.call("_on_reaction_requested", "opportunity", "기회 공격을 사용하시겠습니까?")
-	_check(_text().is_empty(), "두 번째 반응 창에는 안내 없음")
+	_check(_hud.reaction_dialog.dialog_text == "기회 공격을 사용하시겠습니까?", "두 번째 반응 창에는 설명 없음")
 	_actions.reaction_decided.emit(false)
+	_tutorial.set("_seen", {} as Dictionary[String, bool])
+	for first: bool in [true, false]:
+		_battle.call("_on_reaction_requested", "reflex", "피하시겠습니까?")
+		await process_frame
+		var lesson: Label = _hud.reflex_banner.find_child("Lesson", true, false) as Label
+		_check(_hud.reflex_banner.visible and lesson.visible == first and (not first or lesson.text == hint)
+			and not _tutorial.overlay.panel.visible, "반사신경 설명도 첫 배너 안에만 한 줄로 보임")
+		_actions.reaction_decided.emit(false)
+		await process_frame
 	var preparation: CombatPreparation = _battle.get("preparation")
 	var rewards: Array[Dictionary] = []
 	for expected: bool in [true, false]:

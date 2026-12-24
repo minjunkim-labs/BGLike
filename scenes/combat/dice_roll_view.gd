@@ -2,7 +2,7 @@ class_name CombatDiceRollView
 extends Control
 ## 굴림 하나를 굴리는 유닛 머리 위의 주사위 그림으로 보인다. 기준값 가로선은 굴리기 전부터 보이고,
 ## 멈추면 액체 높이·합계 식(17 = 14+3)·판정 단어와 여유가 나온다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
-## 결과는 CombatChecks가 이미 확정했다.
+## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD나 안내 창에 걸리면 유닛 옆에 둔다.
 
 ## 보이던 굴림이 닫혀 다음 차례로 넘어갔다.
 signal _turn_passed
@@ -70,10 +70,16 @@ const SIDE_LABEL_GAP: float = 3.0
 const SIDE_LABEL_WIDTH: float = 60.0
 const POINTER_SIZE: float = 5.0
 const OUTLINE_SIZE: int = 2
-## 주사위·글자 묶음을 감싸는 반투명 배경 패널 여백과 색(#727).
+## 주사위·글자 묶음을 감싸는 배경 패널 여백과 색(#727). 뒤의 바닥 무늬가 글자에 섞이지 않게 불투명하다.
 const BACKDROP_PAD: Vector2 = Vector2(5.0, 3.0)
-const BACKDROP_FILL: Color = Color(Color("161a22"), 0.84)
+const BACKDROP_FILL: Color = Color("161a22")
 const BACKDROP_BORDER: Color = Color(Color("525e75"), 0.9)
+## 머리 위가 HUD나 안내 창에 걸리면 배경 패널을 유닛의 오른쪽이나 왼쪽에 둔다. 유닛 그림 가운데에서 이만큼(맵 px) 떨어뜨린다.
+const BESIDE_GAP: float = 16.0
+## 유닛 옆 패널의 윗변이 몸 가운데보다 이만큼(논리px) 넘게 내려가면 누구의 굴림인지 알기 어려워 정해진 자리로 보낸다.
+const BESIDE_DROP: float = 24.0
+## 정해진 자리도 가렸을 때 아래로 내려 보는 간격(논리px).
+const OFFSCREEN_STEP: float = 8.0
 const DIE_FILL: Color = Color("1f2530")
 const NEUTRAL_COLOR: Color = Color("f2e9d8")
 const SUCCESS_COLOR: Color = CombatUnit.HEAL_COLOR
@@ -118,6 +124,9 @@ class Die extends RefCounted:
 
 static var _textures: Dictionary[String, Texture2D] = {}
 static var _liquid_rows: Dictionary[int, Vector2i] = {}
+
+## 덮으면 안 되는 자리(화면 논리 좌표의 Array[Rect2]). 전투가 HUD 패널과 안내 창을 준다.
+var obstacles: Callable = Callable()
 
 var _roll: CombatDiceRoll
 var _dice: Array[Die] = []
@@ -554,13 +563,67 @@ func _update_layout() -> void:
 	_offscreen = is_offscreen(_head, footprint(_dice.size(), _ability_icon() != null), screen, BACKDROP_PAD.y)
 	_origin = panel_origin(Vector2.INF if _offscreen else _head, PANEL_SIZE, screen)
 	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
-	if not _offscreen and not screen.encloses(Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size)):
-		_offscreen = true
+	var blocked: Array[Rect2] = _blocked_rects()
+	if _offscreen or not _fits(screen, blocked):
+		_offscreen = not _place_beside(screen, blocked)
+	if _offscreen:
 		_origin = panel_origin(Vector2.INF, PANEL_SIZE, screen)
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+		_clear_offscreen_spot(screen, blocked)
 	_backdrop.queue_redraw()
 	_art.queue_redraw()
 	_pointer.queue_redraw()
+
+
+func _blocked_rects() -> Array[Rect2]:
+	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else [] as Array[Rect2]
+
+
+## 떠오르기 전의 배경 패널이 화면 안에 있고 HUD를 덮지 않는가.
+func _fits(screen: Rect2, blocked: Array[Rect2]) -> bool:
+	var rect: Rect2 = Rect2(_backdrop_rect.position + Vector2(0.0, _lift), _backdrop_rect.size)
+	return screen.encloses(rect) and not blocked.any(func(area: Rect2) -> bool: return area.intersects(rect))
+
+
+## 유닛의 오른쪽, 안 되면 왼쪽에 둔다. 둘 다 안 되거나 유닛이 화면 밖이면 false다. 몸 높이 가운데에 맞추고, HUD에 걸리면 그 아래로 내린다.
+func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
+	if not _head.is_finite():
+		return false
+	_offscreen = false
+	var roller: CombatUnit = _roll.roller
+	var canvas: Transform2D = roller.get_global_transform_with_canvas()
+	var body: Vector2 = canvas * Vector2(0.0, roller.floor_offset_y - BESIDE_GAP)
+	if not screen.has_point(body):
+		return false
+	var gap: float = BESIDE_GAP * absf(canvas.get_scale().x)
+	for side: float in [1.0, -1.0]:
+		_origin = (body - PANEL_SIZE * 0.5).round()
+		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+		var near: float = _backdrop_rect.position.x if side > 0.0 else _backdrop_rect.end.x
+		_origin.x = roundf(_origin.x + body.x + side * gap - near)
+		var rect: Rect2 = Rect2(_backdrop_rect.position + _origin - (body - PANEL_SIZE * 0.5).round() + Vector2(0.0, _lift), _backdrop_rect.size)
+		for _pass: int in range(blocked.size()):
+			for area: Rect2 in blocked:
+				if area.intersects(rect):
+					var drop: float = ceilf(area.end.y - rect.position.y)
+					rect.position.y += drop
+					_origin.y += drop
+		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+		if _fits(screen, blocked) and _origin.y - body.y <= BESIDE_DROP:
+			return true
+	return false
+
+
+## 정해진 자리도 안내 창에 걸리면 비는 데까지 아래로 내린다. 빈 데가 없으면 정해진 자리에 그대로 둔다.
+func _clear_offscreen_spot(screen: Rect2, blocked: Array[Rect2]) -> void:
+	var home: Vector2 = _origin
+	while not _fits(screen, blocked):
+		_origin.y += OFFSCREEN_STEP
+		if _origin.y + PANEL_SIZE.y > screen.end.y:
+			_origin = home
+			break
+		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 
 
 func _ability_icon() -> Texture2D:

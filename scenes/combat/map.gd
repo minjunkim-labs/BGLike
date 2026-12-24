@@ -98,6 +98,12 @@ const PATH_START: float = 0.18
 const PATH_RAMP: float = 0.22
 const PATH_DEST_INSET: float = 4.0
 const PATH_GHOST_ALPHA: float = 0.45
+## 바위가 굴러갈 길과 바위에 부딪힐 유닛의 칸.
+const ROCK_PATH_COLOR: Color = Color("f59e0b")
+const ROCK_HIT_COLOR: Color = Color("ef4444")
+## 장판의 남은 턴을 세는 점의 색과 간격(논리px).
+const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("9ef0e6"), "oil": Color("968c79")}
+const PIP_STEP: float = 3.0
 ## 이동 경로의 기회 공격 사전 경고 아이콘 색(#733).
 const OPPORTUNITY_WARNING_BG: Color = Color(Color("4a1d24"), 0.92)
 const OPPORTUNITY_WARNING_BORDER: Color = Color("ef4444")
@@ -902,34 +908,23 @@ func _threat_border(cell: Vector2i, inside: Dictionary[Vector2i, bool], ledges: 
 	return border
 
 
+## 바위가 굴러갈 길을 이동 경로와 같은 굵기의 띠로 그린다. 끝 칸에 마름모를 두르고, 부딪힐 유닛의 칸은 빨간 마름모로 둘러싼다.
 func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
-	var previous: Vector2 = map_to_surface(origin)
-	for cell: Vector2i in roll.cells:
-		var marker: Node2D = Node2D.new()
-		marker.position = map_to_local(cell)
-		var start: Vector2 = previous - marker.position
-		var end: Vector2 = map_to_surface(cell) - marker.position
-		var forward: Vector2 = (end - start).normalized()
-		marker.draw.connect(func() -> void:
-			var color: Color = Color("f59e0b")
-			marker.draw_line(start, end, color)
-			marker.draw_line(end, end - forward * 4 + forward.orthogonal() * 2, color)
-			marker.draw_line(end, end - forward * 4 - forward.orthogonal() * 2, color))
-		add_child(marker)
-		_overlays.append(marker)
-		previous = map_to_surface(cell)
+	if not roll.cells.is_empty():
+		_add_floor_path(origin, roll.cells, null, ROCK_PATH_COLOR, "RockPath")
+	var hit_cells: Array[Vector2i] = []
 	for unit: CombatUnit in roll.collisions:
+		if unit.cell not in hit_cells:
+			hit_cells.append(unit.cell)
+	for cell: Vector2i in hit_cells:
 		var marker: Node2D = Node2D.new()
-		marker.position = map_to_local(unit.cell)
-		var center: Vector2 = map_to_surface(unit.cell) - marker.position
-		marker.draw.connect(func() -> void: marker.draw_circle(center, 5.0, Color("ef4444"), false))
-		add_child(marker)
-		_overlays.append(marker)
-	if not roll.reason.is_empty():
-		var marker: Node2D = Node2D.new()
-		marker.position = map_to_local(roll.stop_cell)
-		var center: Vector2 = map_to_surface(roll.stop_cell) - marker.position
-		marker.draw.connect(func() -> void: marker.draw_circle(center, 2.0, Color("ef4444"), false))
+		marker.name = "RockHit"
+		marker.position = map_to_local(cell)
+		var pixels: Dictionary[Vector2i, bool] = {}
+		var surface: Vector2 = (map_to_surface(cell) - marker.position).round()
+		_add_path_destination(surface, pixels)
+		_add_path_destination(surface + Vector2.UP, pixels)
+		_draw_floor_pixels(marker, pixels, ROCK_HIT_COLOR)
 		add_child(marker)
 		_overlays.append(marker)
 
@@ -938,41 +933,51 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 	for marker: Node2D in _ground_markers:
 		marker.free()
 	_ground_markers.clear()
-	var fog_cells: Array[Vector2i] = []
+	_show_hazards(grounds)
 	_show_antlions(grounds)
 	_show_fissures(grounds)
-	for entry: CombatGrounds.Ground in grounds:
-		var ground: CombatGrounds.Ground = entry
-		if ground.kind in ["antlion", "fissure"]:
-			continue
-		# 겹친 독안개는 칸 하나로 그린다. 남은 기간은 가장 오래 남는 기록을 보인다.
-		if ground.kind == "fog":
-			if ground.cell in fog_cells:
+
+
+## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
+func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
+	# 겹친 독안개는 칸 하나로 그린다. 남은 기간은 가장 오래 남는 기록을 보인다.
+	var turns: Dictionary[Vector2i, Dictionary] = {}
+	for ground: CombatGrounds.Ground in grounds:
+		if CombatGroundArt.HAZARD_ROWS.has(ground.kind):
+			var kinds: Dictionary = turns.get_or_add(ground.cell, {})
+			kinds[ground.kind] = maxi(kinds.get(ground.kind, 0), ground.turns_left)
+	for cell: Vector2i in turns:
+		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
+		for kind: String in ["fog", "burn", "oil"]:
+			if not turns[cell].has(kind):
 				continue
-			fog_cells.append(ground.cell)
-			for other: CombatGrounds.Ground in grounds:
-				if other.kind == "fog" and other.cell == ground.cell and other.turns_left > ground.turns_left:
-					ground = other
-		var marker: Node2D = Node2D.new()
-		marker.position = map_to_local(ground.cell)
-		var center: Vector2 = map_to_surface(ground.cell) - marker.position
-		center.x += -7 if ground.kind == "burn" else 7
-		marker.draw.connect(func() -> void:
-			var color: Color = {"burn": Color("ffb454"), "fog": Color("9ef0e6"), "oil": Color("6e5638")}[ground.kind]
-			if ground.kind == "fog":
-				marker.draw_circle(center + Vector2(-2, 0), 3.0, color, false)
-				marker.draw_circle(center + Vector2(2, 1), 2.5, color, false)
-			elif ground.kind == "oil":
-				# 기름은 어두운 물방울 점으로 그린다. 불·안개와 색과 모양이 다르다.
-				marker.draw_circle(center, 3.0, color)
-			else:
-				marker.draw_colored_polygon(PackedVector2Array([
-					center + Vector2(-4, 2), center + Vector2(-2, -3), center + Vector2(0, -1),
-					center + Vector2(2, -5), center + Vector2(4, 2), center + Vector2(0, 4)]), color)
-			for index: int in range(ground.turns_left):
-				marker.draw_circle(center + Vector2(-3 + index * 2, 6), 0.75, color))
-		add_child(marker)
-		_ground_markers.append(marker)
+			var sprite: Sprite2D = _add_ground_sprite("Hazard", cell, CombatGroundArt.HAZARDS)
+			sprite.set_meta("kind", kind)
+			sprite.region_enabled = true
+			sprite.region_filter_clip_enabled = true
+			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell)
+			move_child(sprite.get_parent(), _grass_fringes.size())
+		_add_turn_pips(cell, turns[cell])
+
+
+## 종류마다 한 줄씩, 남은 턴만큼 점을 찍는다. 바닥 그림 위에서도 보이게 어두운 테두리를 두른다.
+func _add_turn_pips(cell: Vector2i, kinds: Dictionary) -> void:
+	var marker: Node2D = Node2D.new()
+	marker.name = "GroundTurns"
+	marker.position = map_to_local(cell)
+	var bottom: Vector2 = (map_to_surface(cell) - marker.position).round() + Vector2(0, tile_set.tile_size.y / 2.0 - 5.0)
+	marker.draw.connect(func() -> void:
+		var row: int = 0
+		for kind: String in kinds:
+			var count: int = kinds[kind]
+			var width: float = count * PIP_STEP + 1.0
+			var at: Vector2 = Vector2(bottom.x - floorf(width / 2.0), bottom.y - row * PIP_STEP)
+			marker.draw_rect(Rect2(at, Vector2(width, PIP_STEP + 1.0)), CombatUnit.OUTLINE_COLOR)
+			for index: int in range(count):
+				marker.draw_rect(Rect2(at + Vector2(1.0 + index * PIP_STEP, 1.0), Vector2.ONE * (PIP_STEP - 1.0)), GROUND_COLORS[kind])
+			row += 1)
+	add_child(marker)
+	_ground_markers.append(marker)
 
 
 ## 개미지옥은 칸 전체를 덮는 바닥 그림이다. 시전자마다 3×3 전체가 구덩이 하나로 이어진다.
@@ -1429,14 +1434,15 @@ static func _side_art(wall: Image, lip: Image, size: Vector2i, rise: int, founda
 
 ## 경로를 칸마다 조각 하나로 바닥에 그린다. 조각은 그 칸 위치에 두어 유닛과 함께 y 정렬된다.
 ## 도착 칸 조각은 이름이 MovementPath이고 칸 테두리와 유닛 잔상을 함께 그린다.
-func _add_floor_path(origin: Vector2i, path: Array[Vector2i], ghost: CombatUnit) -> void:
+func _add_floor_path(origin: Vector2i, path: Array[Vector2i], ghost: CombatUnit,
+		color: Color = PATH_COLOR, piece_name: String = "MovementPath") -> void:
 	var cells: Array[Vector2i] = [origin]
 	cells.append_array(path)
 	var last: int = cells.size() - 1
 	for k: int in range(cells.size()):
 		var cell: Vector2i = cells[k]
 		var piece: Node2D = Node2D.new()
-		piece.name = "MovementPath" if k == last else "MovementPathStep%d" % k
+		piece.name = piece_name if k == last else "%sStep%d" % [piece_name, k]
 		piece.position = map_to_local(cell)
 		var surface: Vector2 = (map_to_surface(cell) - piece.position).round()
 		var pixels: Dictionary[Vector2i, bool] = {}
@@ -1451,15 +1457,20 @@ func _add_floor_path(origin: Vector2i, path: Array[Vector2i], ghost: CombatUnit)
 			_add_path_destination(surface, pixels)
 			if ghost != null:
 				piece.add_child(_path_ghost(ghost, surface))
-		piece.draw.connect(func() -> void:
-			for p: Vector2i in pixels:
-				var below: Vector2i = p + Vector2i.DOWN
-				if not pixels.has(below):
-					piece.draw_rect(Rect2(Vector2(below), Vector2.ONE), PATH_EDGE_COLOR)
-			for p: Vector2i in pixels:
-				piece.draw_rect(Rect2(Vector2(p), Vector2.ONE), PATH_COLOR))
+		_draw_floor_pixels(piece, pixels, color)
 		add_child(piece)
 		_overlays.append(piece)
+
+
+## 바닥 표시의 점들을 color로 찍고 아래에 어두운 줄을 받친다.
+func _draw_floor_pixels(piece: Node2D, pixels: Dictionary[Vector2i, bool], color: Color) -> void:
+	piece.draw.connect(func() -> void:
+		for p: Vector2i in pixels:
+			var below: Vector2i = p + Vector2i.DOWN
+			if not pixels.has(below):
+				piece.draw_rect(Rect2(Vector2(below), Vector2.ONE), PATH_EDGE_COLOR)
+		for p: Vector2i in pixels:
+			piece.draw_rect(Rect2(Vector2(p), Vector2.ONE), color))
 
 
 ## cell에서 이웃 칸 경계까지의 반 칸 띠. 이웃이 낮고 벽면이 보이면(이웃이 화면 앞쪽) 벽을 비스듬히

@@ -490,7 +490,8 @@ func show_nameplate(unit: CombatUnit, text: String, hold: float) -> Label:
 	plate.z_index = 10
 	plate.text = text
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_theme_font_size_override("font_size", 12)
+	plate.theme = preload("res://scenes/ui_theme.tres")
+	plate.theme_type_variation = &"HeadingLabel"
 	plate.add_theme_color_override("font_color", NAMEPLATE_COLOR)
 	plate.add_theme_color_override("font_outline_color", CombatUnit.OUTLINE_COLOR)
 	plate.add_theme_constant_override("outline_size", 3)

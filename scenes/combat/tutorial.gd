@@ -66,9 +66,10 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	overlay.skip_requested.connect(skip)
 	hud.aim_tag.obstacles = _aim_tag_obstacles
 	hud.prop_tag.obstacles = _aim_tag_obstacles
+	dice_view.obstacles = _aim_tag_obstacles
 
 
-## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
+## 명중률 이름표와 판정 주사위가 피할 자리. 고정 패널에 안내 창을 더한다.
 func _aim_tag_obstacles() -> Array[Rect2]:
 	var panels: Array[Rect2] = _hud.panel_rects()
 	if overlay.panel.is_visible_in_tree():
@@ -165,11 +166,12 @@ func skip() -> void:
 	skipped.emit()
 
 
-## 반응을 쓸지 묻는 창이 열렸다.
+## 반응을 쓸지 묻는 창이 열렸다. 처음이면 그 창 안에 설명 한 줄을 더하고, 물음이 끝날 때까지 다른 안내를 걷는다.
 func reaction_opened() -> void:
 	if is_seen(TutorialContent.REACTION):
 		return
 	_mark(TutorialContent.REACTION)
+	_hud.explain_reaction(TutorialContent.HINTS[TutorialContent.REACTION])
 	_reacting = true
 	_refresh()
 
@@ -214,11 +216,7 @@ func _mark(id: String) -> void:
 func _refresh() -> void:
 	if _reacting:
 		_step = ""
-		var top: float = TutorialOverlay.PANEL_TOP
-		if _hud.reflex_banner.visible:
-			top = _hud.reflex_banner.position.y + _hud.reflex_banner.get_combined_minimum_size().y + 4.0
-		overlay.show_hint(TutorialContent.HINTS[TutorialContent.REACTION], top, [],
-			[TutorialOverlay.Chip.new(TutorialContent.REACTION_NAME, 2, true, true)])
+		overlay.hide_all()
 		return
 	if _shows_goal():
 		_step = TutorialContent.GOAL

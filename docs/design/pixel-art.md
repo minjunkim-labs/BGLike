@@ -707,6 +707,19 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
 
 ![갈라진 대지와 개미지옥의 1280×720 화면 일부. 왼쪽은 바꾸기 전, 오른쪽은 바꾼 뒤](images/mage_grounds.png)
 
+## 장판 바닥
+
+2026-12-24, 불·독안개·기름 장판을 칸 전체를 덮는 바닥 그림으로 바꿨다. 전에는 칸 귀퉁이에 코드로 그린 작은 도형이라 어느 칸이 위험한지 한눈에 들어오지 않았다. 규칙·지속 시간·저장 형식은 그대로다.
+
+- `terrain/hazard_grounds.png`(192×96): 64×32 칸 마름모가 세 줄이다. 위에서부터 불, 독안개, 기름이고 줄마다 모습이 셋이다. `CombatGroundArt.hazard_region`이 칸 자리로 모습을 골라 이웃한 칸이 반복되지 않는다.
+- 불: 검게 탄 흙에 불씨가 남고 떨어진 불꽃 8개가 서 있다. 독안개: 청록 안개 뭉치이고 옅은 곳은 바둑판무늬라 아래의 바닥과 다른 장판이 비친다. 기름: 검은 웅덩이에 갈색 윤이 돈다.
+- 겹치면 기름, 불, 독안개 순서로 쌓는다. 셋 다 높이 선·이동·사거리·위협 표시보다 아래에 있다.
+- 남은 턴은 칸 앞쪽 모서리의 어두운 띠 안에 점으로 센다. 불 `#FFB454`, 독안개 `#9EF0E6`, 기름 `#968C79`이고 겹친 장판은 한 줄씩 쌓는다.
+
+```sh
+python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/art/terrain
+```
+
 ## 주사위
 
 [#519](https://github.com/minjunkim-labs/BGLike/issues/519): 판정 주사위 그림은 48×48 RGBA 원본을 0.5배로 쓴다(24 논리px). 2px 어두운 윤곽과 왼쪽 위 광원을 쓰고 그림 안에는 숫자를 넣지 않는다. 면 수(d4~d20)×다섯 상태 그림, 굴림 회전 프레임(`rolling_1`~`rolling_3`)과 액체 마스크를 `scenes/combat/art/dice/`에 둔다. `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 같은 파일을 만들고, 규격은 `sources/dice/dice_generation.json`에 있다. 상태·게이지·숫자 배치의 결정은 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.

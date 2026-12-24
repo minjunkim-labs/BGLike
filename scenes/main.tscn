@@ -50,45 +50,45 @@ expand_mode = 1
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 
-[node name="NewGame" type="Button" parent="Menu" unique_id=353365114]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(144, 20)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "새 게임"
-
 [node name="Continue" type="Button" parent="Menu" unique_id=849151415]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(144, 20)
+custom_minimum_size = Vector2(160, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "이어하기"
 
+[node name="NewGame" type="Button" parent="Menu" unique_id=353365114]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 20)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "새 게임"
+
 [node name="Settings" type="Button" parent="Menu" unique_id=1550957741]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(144, 20)
+custom_minimum_size = Vector2(160, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "설정"
 
 [node name="HelpButton" type="Button" parent="Menu" unique_id=2133225445]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(144, 20)
+custom_minimum_size = Vector2(160, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "도움말"
 
 [node name="CreditsButton" type="Button" parent="Menu" unique_id=788412943]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(144, 20)
+custom_minimum_size = Vector2(160, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "출처"
 
 [node name="Quit" type="Button" parent="Menu" unique_id=1541955821]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(144, 20)
+custom_minimum_size = Vector2(160, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "종료"

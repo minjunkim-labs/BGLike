@@ -86,7 +86,7 @@ func _ready() -> void:
 	quit_button.pressed.connect(get_tree().quit)
 	if debug_entry:
 		_add_debug_stage()
-	new_game_button.grab_focus()
+	(continue_button if continue_button.visible else new_game_button).grab_focus()
 
 
 ## 코드로 넣는 문구. 장면에 적은 문구는 엔진이 언어에 맞춰 다시 번역한다.
@@ -96,6 +96,7 @@ func _update_texts() -> void:
 		version.major, version.minor, version.patch]
 	overwrite.ok_button_text = tr("새 게임")
 	overwrite.cancel_button_text = tr("취소")
+	_name_continue()
 
 
 func _notification(what: int) -> void:
@@ -189,7 +190,7 @@ func _add_debug_stage() -> void:
 	debug_stage = OptionButton.new()
 	debug_stage.name = "DebugStage"
 	debug_stage.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	debug_stage.custom_minimum_size = Vector2(144, 20)
+	debug_stage.custom_minimum_size = Vector2(160, 20)
 	debug_stage.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	debug_stage.add_item("테스트 진입 (디버그)")  # NO_TRANSLATE
 	debug_stage.set_item_disabled(0, true)
@@ -219,7 +220,15 @@ func start_debug_stage(index: int, party: Array[CombatUnit.Kind]) -> void:
 ## 파일은 있는데 이어할 수 없으면 그 이유를 한 줄로 보인다. 새 게임은 덮어쓰기를 묻는다.
 func _show_continue(can_continue: bool) -> void:
 	continue_button.visible = can_continue
+	_name_continue()
 	notice.visible = GameSave.has_save() and not can_continue
+
+
+## 이어하기 버튼에 어디까지 갔는지를 함께 적는다.
+func _name_continue() -> void:
+	if continue_button.visible:
+		var save: Dictionary = GameSave.read()
+		continue_button.text = tr("이어하기 (%d막 %d스테이지)") % [save.act, save.stage]
 
 
 func show_settings(open: bool) -> void:

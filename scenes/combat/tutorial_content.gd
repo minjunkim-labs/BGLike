@@ -47,9 +47,6 @@ static var ACTION_NAME: String:
 static var BONUS_NAME: String:
 	get:
 		return TranslationServer.tr("보조 행동")
-static var REACTION_NAME: String:
-	get:
-		return TranslationServer.tr("반응")
 static var SKIP: String:
 	get:
 		return TranslationServer.tr("건너뛰기")
