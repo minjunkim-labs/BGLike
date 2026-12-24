@@ -761,11 +761,11 @@ msgid "전투가 끝남"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "지금 동작이 끝나면 쓸 수 있음"
+msgid "이 캐릭터의 턴에만 쓸 수 있음"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "이 캐릭터의 턴에만 쓸 수 있음"
+msgid "지금 동작이 끝나면 쓸 수 있음"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -920,10 +920,6 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "화염"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "%s 피해 (장난스러운 화살 지능 주사위 눈): %d · HP %d"
 msgstr ""
 
 #: scenes/combat/actions.gd

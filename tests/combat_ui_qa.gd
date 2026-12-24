@@ -3,7 +3,7 @@ const FramePixels = preload("res://tests/frame_pixels.gd")
 
 ## #457: 패시브 칸·방어막 HP 바·이로움/해로움 수치 색을 실제 게임 장면(game.tscn)에서 에이전트가 조작해 확인한다.
 ## 적 AI를 끈 채 HUD 갱신 API와 실제 동작(use_self, 피해 처리)을 호출한다. 주사위는 고정 seed다.
-## 해로운 수치(공격 -1)는 현재 데이터에 없어 무기 능력치 fixture로 만든다. 실제 입력 장치 증거가 아니다.
+## 해로운 수치(명중 -1)는 현재 데이터에 없어 무기 능력치 fixture로 만든다. 실제 입력 장치 증거가 아니다.
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const HoverInput = preload("res://tests/hover_input.gd")
@@ -239,18 +239,18 @@ func _number_colors(warrior: CombatUnit, archer: CombatUnit) -> void:
 	var parsed: String = hud.resource_label.get_parsed_text()
 	var phalanx_buttons: Array[Button] = hud.status_buttons().filter(func(button: Button) -> bool: return button.text == "팔랑크스 AC +1")
 	var phalanx_rich: RichTextLabel = phalanx_buttons[0].get_node_or_null("ColoredLabel") as RichTextLabel if not phalanx_buttons.is_empty() else null
-	_check(good.contains("[color=#70c76d]+2[/color]") and "공격 +2" in parsed, "이로움: 공격 +2가 초록이고 부호 유지")
+	_check(good.contains("[color=#70c76d]+2[/color]") and "명중 +2" in parsed, "이로움: 명중 +2가 초록이고 부호 유지")
 	_check(phalanx_rich != null and phalanx_rich.text.contains("AC [color=#70c76d]+1[/color]") and phalanx_rich.get_parsed_text() == "팔랑크스 AC +1",
 		"이로움: 팔랑크스 AC +1이 초록이고 부호 유지")
 	await _capture("number-good")
 	hud.show_unit(archer)
 	var bad: String = hud.resource_label.text
-	_check(bad.contains("[color=#ff8a80]-1[/color]") and "공격 -1" in hud.resource_label.get_parsed_text(),
-		"해로움: 공격 -1이 빨강이고 부호 유지")
+	_check(bad.contains("[color=#ff8a80]-1[/color]") and "명중 -1" in hud.resource_label.get_parsed_text(),
+		"해로움: 명중 -1이 빨강이고 부호 유지")
 	archer.weapon = {"stats": {"attack_bonus": 0}}
 	hud.show_unit(archer)
-	_check("공격 +0" in hud.resource_label.get_parsed_text() and not hud.resource_label.text.contains("+0[/color]"),
-		"공격 +0은 칠하지 않음")
+	_check("명중 +0" in hud.resource_label.get_parsed_text() and not hud.resource_label.text.contains("+0[/color]"),
+		"명중 +0은 칠하지 않음")
 	archer.weapon = {"stats": {"attack_bonus": -1}}
 	hud.show_unit(archer)
 	await _capture("number-bad")

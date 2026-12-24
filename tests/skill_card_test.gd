@@ -480,6 +480,8 @@ func _test_scroll() -> void:
 	var bar: VScrollBar = tooltip.call("_scroll_bar")
 	var bottom: float = bar.max_value - bar.page
 	_check(tooltip.call("_is_scrolling") and bottom > 0.0 and bar.value == 0.0, "긴 설명은 맨 위에서 시작함: %s" % bottom)
+	_check("resist the effect" not in tooltip.shown_text(),
+		"스크롤해야 하는 설명에는 내성굴림 풀이를 넣지 않음: " + tooltip.shown_text())
 	var keys: Array[InputEvent] = []
 	for code: Key in [KEY_PAGEDOWN, KEY_PAGEUP]:
 		var key: InputEventKey = InputEventKey.new()
