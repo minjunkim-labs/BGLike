@@ -65,7 +65,12 @@ func _ready() -> void:
 	detail_panel = make_panel()
 	detail_panel.custom_minimum_size.y = DETAIL_HEIGHT
 	detail = UiType.column([], 2)
-	detail_panel.add_child(detail)
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 긴 설명이 본문을 밀어 올리지 않게 높이를 고정하고, 넘치면 스크롤한다.
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(detail)
+	detail_panel.add_child(scroll)
 	layout.add_child(detail_panel)
 	leave_button = make_button(tr("나가기"), "Leave")
 	leave_button.theme_type_variation = &"AccentButton"
@@ -93,6 +98,7 @@ func refresh() -> void:
 	gold.show_amount(rules.loot.gold)
 	_fill_body()
 	_fill_detail()
+	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
 	if not focused_name.is_empty():
 		var same: Control = find_child(focused_name, true, false) as Control
 		if same != null and same.focus_mode == Control.FOCUS_ALL and not (same is Button and (same as Button).disabled):

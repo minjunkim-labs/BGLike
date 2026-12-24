@@ -1,9 +1,10 @@
 class_name HubDie
-extends VBoxContainer
+extends HBoxContainer
 ## 거점 시설에서 굴리는 주사위 하나(#1166). 전투와 같은 그림·소리·굴리는 시간을 쓴다.
 ## 눈은 규칙이 이미 정해 저장했고, 여기서는 보이기만 한다.
 
 const DIE_SIDE: float = 48.0
+const NUMBER_WIDTH: float = 30.0
 
 var sides: int
 ## 멈춰 보이는 눈. 0이면 아직 굴리지 않았다.
@@ -16,8 +17,10 @@ var _visual_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _init(die_sides: int) -> void:
 	sides = die_sides
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation", 0)
+	add_theme_constant_override("separation", 4)
 	_art = UiType.icon(CombatDiceRollView.die_texture(sides, "rolling"), DIE_SIDE)
+	# 굴리는 동안 한 자리와 두 자리 눈이 섞여도 옆의 글이 밀리지 않는다.
+	_number.custom_minimum_size.x = NUMBER_WIDTH
 	_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_art)
 	add_child(_number)
@@ -27,6 +30,7 @@ func _init(die_sides: int) -> void:
 func settle(face: int) -> void:
 	value = face
 	_number.text = str(face)
+	_number.add_theme_color_override("font_color", UiType.BAD_COLOR if face == 1 else UiType.LIT_COLOR)
 	_art.texture = CombatDiceRollView.die_texture(sides, state_of(sides, face))
 
 

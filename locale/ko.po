@@ -27,6 +27,8 @@
 # res://scenes/combat/grounds.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd
+# res://scenes/combat/item_cell.gd
+# res://scenes/combat/item_comparison.gd
 # res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
@@ -70,6 +72,12 @@
 # res://scenes/help_pages.gd
 # res://scenes/help_picture.gd
 # res://scenes/help_skills.gd
+# res://scenes/hub/hub_die.gd
+# res://scenes/hub/hub_facilities.gd
+# res://scenes/hub/hub_rules.gd
+# res://scenes/hub/hub_screen.gd
+# res://scenes/hub/shop_rules.gd
+# res://scenes/hub/shop_screen.gd
 # res://scenes/main.tscn
 # res://scenes/party_select.gd
 # res://scenes/pause_menu.gd
@@ -950,6 +958,7 @@ msgstr "이동력을 이미 씀"
 #: scenes/combat/actions.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
+#: scenes/hub/shop_screen.gd
 msgid "전투 불능"
 msgstr "전투 불능"
 
@@ -1555,6 +1564,18 @@ msgstr "%s 갈라진 대지: 낭떠러지 %d칸"
 msgid "%s 갈라진 대지 닫힘"
 msgstr "%s 갈라진 대지 닫힘"
 
+#: scenes/combat/item_comparison.gd
+msgid "애기살 최대 %d발→%d발"
+msgstr "애기살 최대 %d발→%d발"
+
+#: scenes/combat/item_comparison.gd
+msgid "변화 없음"
+msgstr "변화 없음"
+
+#: scenes/combat/item_comparison.gd
+msgid "수치는 그대로, 효과만 바뀜"
+msgstr "수치는 그대로, 효과만 바뀜"
+
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
 msgid "피해"
@@ -1644,6 +1665,7 @@ msgstr "정비 종료 확인 다시 켜기"
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/hub/hub_screen.gd
 msgid "[Esc] 메뉴"
 msgstr "[Esc] 메뉴"
 
@@ -1736,6 +1758,7 @@ msgid_plural "받지 않은 보상 %d개"
 msgstr[0] "받지 않은 보상 %d개"
 
 #: scenes/combat/preparation.gd
+#: scenes/hub/shop_screen.gd
 msgid "공용 가방 · %d/%d칸"
 msgstr "공용 가방 · %d/%d칸"
 
@@ -1802,18 +1825,6 @@ msgstr "물약을 더 가질 수 없습니다."
 #: scenes/combat/preparation.gd
 msgid "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
 msgstr "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
-
-#: scenes/combat/preparation.gd
-msgid "애기살 최대 %d발→%d발"
-msgstr "애기살 최대 %d발→%d발"
-
-#: scenes/combat/preparation.gd
-msgid "변화 없음"
-msgstr "변화 없음"
-
-#: scenes/combat/preparation.gd
-msgid "수치는 그대로, 효과만 바뀜"
-msgstr "수치는 그대로, 효과만 바뀜"
 
 #: scenes/combat/preparation.gd
 msgid "%s: %s 받기"
@@ -4044,6 +4055,86 @@ msgstr "합"
 #: scenes/help_skills.gd
 msgid "모두 (수치는 전사 기준)"
 msgstr "모두 (수치는 전사 기준)"
+
+#: scenes/hub/hub_screen.gd
+msgid "나가기"
+msgstr "나가기"
+
+#: scenes/hub/shop_screen.gd
+msgid "상점"
+msgstr "상점"
+
+#: scenes/hub/shop_screen.gd
+msgid "구매함"
+msgstr "구매함"
+
+#: scenes/hub/shop_screen.gd
+msgid "파는 값"
+msgstr "파는 값"
+
+#: scenes/hub/shop_screen.gd
+msgid "정비에서 받을 보상"
+msgstr "정비에서 받을 보상"
+
+#: scenes/hub/shop_screen.gd
+msgid "물건이나 주사위를 고릅니다."
+msgstr "물건이나 주사위를 고릅니다."
+
+#: scenes/hub/shop_screen.gd
+msgid "흥정과 감정 중 하나를 한 번만 할 수 있습니다."
+msgstr "흥정과 감정 중 하나를 한 번만 할 수 있습니다."
+
+#: scenes/hub/shop_screen.gd
+msgid "구매가"
+msgstr "구매가"
+
+#: scenes/hub/shop_screen.gd
+msgid "판매가"
+msgstr "판매가"
+
+#: scenes/hub/shop_screen.gd
+msgid "주사위 굴리기"
+msgstr "주사위 굴리기"
+
+#: scenes/hub/shop_screen.gd
+msgid "구매 %d"
+msgstr "구매 %d"
+
+#: scenes/hub/shop_screen.gd
+msgid "공용 가방에 빈 칸 없음"
+msgstr "공용 가방에 빈 칸 없음"
+
+#: scenes/hub/shop_screen.gd
+msgid "골드 %d 부족"
+msgstr "골드 %d 부족"
+
+#: scenes/hub/shop_screen.gd
+msgid "판매 %d"
+msgstr "판매 %d"
+
+#: scenes/hub/shop_screen.gd
+msgid "흥정"
+msgstr "흥정"
+
+#: scenes/hub/shop_screen.gd
+msgid "감정"
+msgstr "감정"
+
+#: scenes/hub/shop_screen.gd
+msgid "싸게 사기"
+msgstr "싸게 사기"
+
+#: scenes/hub/shop_screen.gd
+msgid "비싸게 팔기"
+msgstr "비싸게 팔기"
+
+#: scenes/hub/shop_screen.gd
+msgid "구매가 %s"
+msgstr "구매가 %s"
+
+#: scenes/hub/shop_screen.gd
+msgid "판매가 %s"
+msgstr "판매가 %s"
 
 #: scenes/main.tscn
 msgid "이어하기"
