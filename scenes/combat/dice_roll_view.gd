@@ -64,9 +64,9 @@ const WORD_ROW_HEIGHT: float = 12.0
 const PANEL_SIZE: Vector2 = Vector2(140.0, 36.0)
 ## 화면 밖 주사위 자리의 윗변. 턴 순서 막대(y 86) 아래이고 맵 중앙 영역 C(y 128~)와 겹치지 않는다.
 const OFFSCREEN_TOP: float = 90.0
-## 머리 위 점: 상태 글자 자리(get_status_label_y) 윗변에서 2 논리px 위.
+## 머리 위 점: get_status_label_y()에서 위로 올리는 거리(맵 px). 상태 아이콘 줄 윗변(get_status_label_y() - 5)보다 9 위다.
 const HEAD_RISE: float = 14.0
-## 머리 위 점을 더 올리는 거리(논리 px). 1배 확대에서도 절대면의 큰 글자가 상태 아이콘에 닿지 않는다. 그때 배경 패널의 아랫변은 아이콘 윗부분을 조금 덮는다.
+## 머리 위 점을 더 올리는 거리(논리 px). 1배 확대에서도 절대면의 배경 패널이 상태 아이콘을 덮지 않는다(아랫변이 아이콘 윗변에 닿는다).
 const OVERHEAD_GAP: float = 8.0
 const SIDE_LABEL_GAP: float = 3.0
 const SIDE_LABEL_WIDTH: float = 60.0

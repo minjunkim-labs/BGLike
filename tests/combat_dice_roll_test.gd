@@ -545,6 +545,10 @@ func _test_scene() -> void:
 	dice = view.get("_dice")
 	_check(summary.text.ends_with(tr("절대실패")) and dice[0].state == "absolute_failure" and total.text == "1",
 		"절대실패는 절대실패 그림과 굴린 눈만 보인다: " + summary.text + " / " + total.text)
+	# 머리 위 점(원점 + PANEL_SIZE.y)에서 상태 아이콘 윗변까지는 1배 확대에서 가장 가깝다.
+	var below_head: float = (view.get("_backdrop_rect") as Rect2).end.y - (view.get("_origin") as Vector2).y - CombatDiceRollView.PANEL_SIZE.y
+	_check(below_head <= CombatDiceRollView.OVERHEAD_GAP + CombatDiceRollView.HEAD_RISE - 5.0,
+		"절대면의 배경 패널도 상태 아이콘을 덮지 않는다: %s" % below_head)
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 	_check(summary.text.ends_with(tr("절대실패")), "뒤 굴림은 절대면의 일반 표시 시간이 지나도 시작하지 않는다: " + summary.text)
 	await create_timer(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME - CombatDiceRollView.HOLD_TIME).timeout
