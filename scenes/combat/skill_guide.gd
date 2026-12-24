@@ -120,7 +120,7 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	TranslationServer.tr("산만함"): TranslationServer.tr("명중과 내성이 불리해집니다."),
 	TranslationServer.tr("곡사"): TranslationServer.tr("높이 던져 엄폐와 막힌 길을 넘습니다."),
 	TranslationServer.tr("불리"): TranslationServer.tr("두 번 굴려 낮은 값을 씁니다."),
-	TranslationServer.tr("주변"): TranslationServer.tr("옆 8칸이고, 높이 차 1까지 닿습니다."),
+	TranslationServer.tr("주변"): TranslationServer.tr("옆 8칸이고, 높이 차 1까지 닿습니다. 양쪽 벽 모서리에 막히면 닿지 않습니다."),
 	TranslationServer.tr("인접"): TranslationServer.tr("대각선을 뺀 옆 4칸입니다."),
 	TranslationServer.tr("화상"): TranslationServer.tr("자기 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."),
 	"AC": TranslationServer.tr("공격이 이 값 이상이면 맞습니다."),
@@ -276,7 +276,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 			found.append_array([_summary("fallen", TranslationServer.tr("옆 칸으로 밀어냄")), _concentration()])
 		"rock_sled":
 			found.append(Fact.new("movement", TranslationServer.tr("이동"),
-				TranslationServer.tr("걸어서 %d칸 안") % CombatActionRules.ROCK_SLED_DISTANCE))
+				TranslationServer.tr("걸어서 %d칸 안") % CombatActionRules.ROCK_SLED_DISTANCE,
+				TranslationServer.tr("걸어서 %d칸 안의 빈 칸") % CombatActionRules.ROCK_SLED_DISTANCE))
 		"stone_armor":
 			found.append_array([Fact.new("ac", TranslationServer.tr("효과"), "AC +%d" % CombatActionRules.STONE_ARMOR_BONUS),
 				Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("대상이 이동할 때까지"))])
@@ -301,7 +302,7 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 		"whistle":
 			return _range(TranslationServer.tr("한 방향 세 줄"), TranslationServer.tr("아무 방향의 세 줄 띠, 맵 끝까지"))
 		"jump":
-			return _range(TranslationServer.tr("%d~%d칸") % [1, 2])
+			return _range(TranslationServer.tr("%d~%d칸") % [1, 2], TranslationServer.tr("%d~%d칸의 빈 바닥") % [1, 2])
 		"battle_cry":
 			return Fact.new("range", TranslationServer.tr("대상"), "", TranslationServer.tr("모든 아군"))
 		"vine_pull":
@@ -340,7 +341,7 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 static func _passive_facts(skill: String) -> Array[Fact]:
 	match skill:
 		"phalanx":
-			return [Fact.new("ac", TranslationServer.tr("효과"), "AC +1")]
+			return [_summary("ac", "AC +1"), _range("", TranslationServer.tr("인접 1칸"))]
 		"brawn":
 			return [_summary("movement", TranslationServer.tr("이동력 0"))]
 		"moving_shot":

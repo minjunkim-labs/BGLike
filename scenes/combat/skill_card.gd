@@ -29,8 +29,8 @@ const NAME_TOP_GAP: float = 3.0
 ## 여닫는 키의 이름표. 컨트롤러는 위쪽 버튼(Y·△)이다.
 const TOGGLE_KEY_LABEL: String = "F"
 
-## 문장 속의 수와 단위. d6 같은 주사위 이름과 색 코드는 뺀다.
-static var _numbers: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9#])\\d+(~\\d+)?(칸|턴|발|번|명|개|중첩)?(?![A-Za-z0-9])")  # NO_TRANSLATE
+## 문장 속의 수와 단위. d6 같은 주사위 이름, 가감 색을 입힌 `+1`, 색 코드는 뺀다.
+static var _numbers: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9#+-])\\d+(~\\d+)?(칸|턴|발|번|명|개|중첩)?(?![A-Za-z0-9])")  # NO_TRANSLATE
 
 var _actor: CombatUnit
 var _skill: String

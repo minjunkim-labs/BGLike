@@ -373,10 +373,10 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"실패하면 1칸 밀려납니다. 대각선으로도 밉니다.\n"
+"내성굴림에 실패하면 1칸 밀려납니다. 대각선으로도 밉니다.\n"
 "기절한 대상과 아군은 판정 없이 밀려납니다."
 msgstr ""
-"On a fail, the target is pushed 1 tile. Diagonals work too.\n"
+"On a failed save, the target is pushed 1 tile. Diagonals work too.\n"
 "Allies and stunned targets are pushed with no save."
 
 #: scenes/combat/action_rules.gd
@@ -397,7 +397,7 @@ msgstr "When a surrounding enemy's attack roll against you misses, strike back."
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"기름 칸에 들어가거나 나갈 때 턴마다 한 번 굴립니다.\n"
+"기름 칸에 들어가거나 나갈 때 턴마다 한 번 내성굴림을 합니다.\n"
 "아이템을 쓰지 않습니다."
 msgstr ""
 "Entering or leaving oil calls for the save, once per turn.\n"
@@ -405,7 +405,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"기름 칸에 들어가거나 나갈 때 턴마다 한 번 굴립니다.\n"
+"기름 칸에 들어가거나 나갈 때 턴마다 한 번 내성굴림을 합니다.\n"
 "물약 칸의 기름병 1개를 씁니다."
 msgstr ""
 "Entering or leaving oil calls for the save, once per turn.\n"
@@ -446,7 +446,7 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "아무 칸이나 눌러 방향을 정합니다. 누른 칸은 방향만 정합니다.\n"
-"띠 안의 적이 모두 굴립니다."
+"띠 안의 적이 모두 내성굴림을 합니다."
 msgstr ""
 "Click any tile to set the direction. The tile only sets the direction.\n"
 "Every enemy in the band makes the save."
@@ -462,8 +462,8 @@ msgstr ""
 "Using an attack that deals damage ends it."
 
 #: scenes/combat/action_rules.gd
-msgid "적을 모두 내 주변의 빈 칸으로 끌어당깁니다."
-msgstr "Pull every enemy there to empty tiles surrounding you."
+msgid "내성굴림에 실패한 적을 모두 내 주변의 빈 칸으로 끌어당깁니다."
+msgstr "Pull every enemy that fails the save to empty tiles surrounding you."
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -506,7 +506,7 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "고른 칸이 가운데인 가로나 세로 3칸이 낭떠러지가 됩니다.\n"
-"그 칸의 유닛은 아군도 선 밖의 옆 칸 아무 데나 피해 없이 밀려납니다.\n"
+"그 칸의 유닛은 아군도 선 밖의 인접한 칸 아무 데나 피해 없이 밀려납니다.\n"
 "밀려날 칸이 없거나 상자, 바위, 바위벽이 있는 칸은 바뀌지 않습니다.\n"
 "집중이 끝나면 원래 바닥으로 돌아옵니다."
 msgstr ""
@@ -2561,8 +2561,8 @@ msgid "주변"
 msgstr "surrounding"
 
 #: scenes/combat/skill_guide.gd
-msgid "옆 8칸이고, 높이 차 1까지 닿습니다."
-msgstr "The 8 tiles around you, up to 1 height apart."
+msgid "옆 8칸이고, 높이 차 1까지 닿습니다. 양쪽 벽 모서리에 막히면 닿지 않습니다."
+msgstr "The 8 tiles around you, up to 1 height apart. Wall corners on both sides block it."
 
 #: scenes/combat/skill_guide.gd
 msgid "인접"
@@ -2715,6 +2715,10 @@ msgid "걸어서 %d칸 안"
 msgstr "Within %d tiles on foot"
 
 #: scenes/combat/skill_guide.gd
+msgid "걸어서 %d칸 안의 빈 칸"
+msgstr "To an empty tile within %d tiles on foot"
+
+#: scenes/combat/skill_guide.gd
 msgid "대상이 이동할 때까지"
 msgstr "Until the target moves"
 
@@ -2753,6 +2757,10 @@ msgstr "3 rows, one direction"
 #: scenes/combat/skill_guide.gd
 msgid "아무 방향의 세 줄 띠, 맵 끝까지"
 msgstr "A band three rows wide in any direction, to the map edge"
+
+#: scenes/combat/skill_guide.gd
+msgid "%d~%d칸의 빈 바닥"
+msgstr "%d–%d tiles, onto open ground"
 
 #: scenes/combat/skill_guide.gd
 msgid "대상"
@@ -2827,6 +2835,10 @@ msgstr "%s, arcing"
 #: scenes/combat/skill_guide.gd
 msgid "자신"
 msgstr "Yourself"
+
+#: scenes/combat/skill_guide.gd
+msgid "인접 1칸"
+msgstr "Adjacent tiles"
 
 #: scenes/combat/skill_guide.gd
 msgid "이동력 0"
