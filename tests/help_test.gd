@@ -36,6 +36,7 @@ func _run() -> void:
 	for label: Node in help.find_children("*", "Label", true, false):
 		texts.append((label as Label).text)
 	_check_controls(help)
+	await _check_scroll(help)
 	_check_dice(help)
 	_check_odds()
 	_check_cells()
@@ -330,3 +331,21 @@ func _check_skills(help: HelpScreen) -> void:
 			var owner: CombatUnit = CombatUnit.new_ally(help.skills.buttons[index].get_meta(&"owner_kind"))
 			created.append(owner)
 			_check("DC %d" % CombatActionRules.save_dc(owner, skill) in help.skills.card.shown_text(), "%s의 DC는 규칙이 셈한 값" % skill)
+
+
+## 글이 넘치는 화면에서는 위아래 입력이 본문을 굴린다. 지금 크기에서는 넘치지 않아 본문만 낮춰 본다.
+func _check_scroll(help: HelpScreen) -> void:
+	help.show_section(0)
+	help.scroll.custom_minimum_size.y = 0.0
+	help.scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	await process_frame
+	await process_frame
+	for step: Array in [["ui_down", true], ["ui_up", false]]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = step[0]
+		event.pressed = true
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		_check((help.scroll.scroll_vertical > 0) == step[1], "넘치는 본문을 위아래 입력으로 굴림: " + step[0])
+	help.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	await process_frame
