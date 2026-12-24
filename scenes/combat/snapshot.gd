@@ -29,6 +29,9 @@ class SavePlan extends RefCounted:
 	var error_message: String = ""
 	var combat: Dictionary = {}
 	var open_preparation: bool = false
+	## 거점 화면을 열고 있었으면 그 시설의 id와 진행. 시설이 아니면 id가 비어 있다 (#1166).
+	var facility: String = ""
+	var facility_state: Dictionary = {}
 
 
 ## apply_combat()가 복원한 뒤 전투 장면이 이어 받을 값.
@@ -54,12 +57,16 @@ static func capture_combat(progress: CombatActProgress, waiting_for_start: bool,
 
 
 ## GameSave.write()에 넘길 sections 딕셔너리를 조립한다. party는 새 게임에서 고른 직업 명단이다(#704).
-static func capture_sections(combat_state: Dictionary, party: Array[CombatUnit.Kind], preparation_visible: bool) -> Dictionary:
+## hub는 거점 화면이 열려 있을 때 그 시설의 진행이고, 닫혀 있으면 null이다. 어느 시설인지는 전투 칸의 facilities 끝에 있다.
+static func capture_sections(combat_state: Dictionary, party: Array[CombatUnit.Kind], preparation_visible: bool,
+		hub: Variant = null) -> Dictionary:
 	var sections: Dictionary = {"combat": combat_state, "party": party.duplicate()}
 	# 선택한 칸과 열린 확인 창은 저장하지 않는다. 이어하기는 같은 화면 단계에서 아무것도 고르지 않은 채 시작한다.
 	if preparation_visible:
 		# 보상 확인 단계가 있던 판과 같은 모양을 유지한다. 그 판의 `false` 저장도 정비 화면으로 이어한다.
 		sections["preparation"] = {"maintaining": true}
+	if hub is Dictionary:
+		sections["hub"] = (hub as Dictionary).duplicate(true)
 	return sections
 
 
@@ -165,7 +172,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		and saved_units.any(func(unit: Dictionary) -> bool: return unit.ally and unit.hit_points > 0))
 
 
-## GameSave.read()의 sections(combat + 선택적 preparation)를 검증하고 복원 계획을 돌려준다.
+## GameSave.read()의 sections(combat + 선택적 preparation·hub)를 검증하고 복원 계획을 돌려준다.
 static func parse_save(sections: Variant, stage_count: int, stage_meta_lookup: Callable,
 		loot: CombatLoot) -> SavePlan:
 	var plan: SavePlan = SavePlan.new()
@@ -188,10 +195,29 @@ static func parse_save(sections: Variant, stage_count: int, stage_meta_lookup: C
 		if not valid:
 			plan.error_message = "저장한 정비 단계가 전투 상태와 맞지 않음"  # NO_TRANSLATE: push_warning 디버그 문구
 			return plan
+	var hub: Variant = sections.get("hub")
+	if hub != null:
+		if not (screen.is_empty() and _is_valid_hub(hub, combat, loot)):
+			plan.error_message = "저장한 거점 시설이 전투 상태와 맞지 않음"  # NO_TRANSLATE: push_warning 디버그 문구
+			return plan
+		plan.facility = combat.facilities.back()
+		plan.facility_state = hub
 	plan.valid = true
 	plan.combat = combat
 	plan.open_preparation = not screen.is_empty() and not before_battle
 	return plan
+
+
+## 거점은 막의 마지막 스테이지를 이긴 뒤, 정비 전에만 열린다. 전투 칸은 이미 검증했다.
+static func _is_valid_hub(hub: Variant, combat: Dictionary, loot: CombatLoot) -> bool:
+	if not (hub is Dictionary and combat.rewarded and not combat.facilities.is_empty()
+			and combat.stage % CombatActProgress.STAGES_PER_ACT == CombatActProgress.STAGES_PER_ACT - 1
+			and combat.units.all(func(unit: Dictionary) -> bool: return unit.ally or unit.hit_points <= 0)):
+		return false
+	var saved_party: Array = combat.units.filter(func(unit: Dictionary) -> bool:
+		return unit.ally and unit.kind != CombatUnit.Kind.STONE_FAIRY)
+	return HubFacilities.make_rules(combat.facilities.back()).is_valid_state(hub, loot,
+		combat.stage / CombatActProgress.STAGES_PER_ACT + 1, saved_party)
 
 
 ## 검증된 전투 상태를 progress·loot·units·actions·turns에 순서대로 복원한다.

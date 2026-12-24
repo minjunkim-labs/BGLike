@@ -9,10 +9,7 @@ signal menu_requested
 signal changed
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
-## 설명 글이 아이템(CombatLoot.describe)인 칸의 표시.
-const ITEM_META: StringName = &"item_tip"
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-const USED_ICON_TINT: Color = Color("8a939b")
 ## 빈 장비·물약 칸에 흐리게 비치는 그림.
 const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 카드 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
@@ -198,19 +195,7 @@ func _ready() -> void:
 	add_child(discard_dialog)
 	UiText.shade_behind(discard_dialog)
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
-	# 아이템은 이름, 수치, 효과를 줄로 나누고 이름만 강조한다. 버튼의 이유 같은 다른 글은 그대로 보인다.
-	_tooltip.format = func(target: Control) -> String:
-		if target is GoldAmount:
-			return HoverTooltip.headed(target.tooltip_text)
-		if not target.has_meta(ITEM_META):
-			return CombatActionRules.escape_bbcode(target.tooltip_text)
-		var lines: PackedStringArray = target.tooltip_text.split("\n", true, 1)
-		var shown: String = HoverTooltip.headed("\n".join(lines[0].split(" · ", true, 1)))
-		if lines.size() > 1:
-			# 효과 글의 `2d4+2`는 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
-			shown += "\n[color=#%s]%s[/color]" % [HoverTooltip.BODY_COLOR.to_html(false),
-				UiType.bold_numbers(CombatUnit.decorate_abilities(CombatActionRules.escape_bbcode(lines[1])))]
-		return shown
+	_tooltip.format = ItemCell.format_tooltip
 	add_child(_tooltip)
 	hide()
 
@@ -469,7 +454,7 @@ func _render_card(index: int) -> void:
 		else:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
 			cell.tooltip_text = loot.describe(loot.make_item(id))
-			cell.set_meta(ITEM_META, true)
+			cell.set_meta(ItemCell.ITEM_META, true)
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
 
@@ -478,8 +463,7 @@ func _render_card(index: int) -> void:
 func _show_empty_slot(cell: Button, icon: Texture2D, tip: String) -> void:
 	cell.icon = icon
 	cell.tooltip_text = tip
-	for icon_color: String in ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color"]:
-		cell.add_theme_color_override(icon_color, EMPTY_ICON_TINT)
+	ItemCell.tint(cell, EMPTY_ICON_TINT)
 
 
 func _card_rich(parent: Node, node_name: String, at: Vector2) -> RichTextLabel:
@@ -528,7 +512,7 @@ func _render_detail() -> void:
 	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	icon.texture = _icon(item, owner_unit.get_art_id() if owner_unit else "")
 	if CombatLoot.is_item_spent(item):
-		icon.modulate = USED_ICON_TINT
+		icon.modulate = ItemCell.USED_ICON_TINT
 	icon.material = preload("res://scenes/combat/art/pixel_art.tres")
 	row.add_child(icon)
 	var info: VBoxContainer = VBoxContainer.new()
@@ -887,36 +871,13 @@ func _equipment_text(item: Dictionary, empty: String, owner: CombatUnit = null) 
 
 
 func _icon(item: Dictionary, unit_id: String) -> Texture2D:
-	if loot == null:
-		return null
-	var path: String = loot.icon_path(item, unit_id)
-	return null if path.is_empty() else load(path) as Texture2D
+	return ItemCell.icon(loot, item, unit_id)
 
 
-## 아이템 칸. 받지 않은 보상(is_reward)은 금색 테두리고, 고르면 두꺼운 금색 테두리가 남는다.
+## 아이템 칸. 받지 않은 보상(is_reward)은 금색 테두리다.
 func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, is_reward: bool = false, owner: CombatUnit = null) -> Button:
-	var cell: Button = HoverTooltip.HoverButton.new()
-	_tooltip.attach(cell)
-	cell.name = node_name
-	cell.custom_minimum_size = Vector2(36, 36)
-	cell.toggle_mode = true
-	cell.button_group = _cells
-	cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cell.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
-	cell.icon = _icon(item, unit_id)
-	if CombatLoot.is_item_spent(item):
-		for icon_color: String in ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color"]:
-			cell.add_theme_color_override(icon_color, USED_ICON_TINT)
-	cell.material = preload("res://scenes/combat/art/pixel_art.tres")
-	if not item.is_empty() and loot != null:
-		cell.tooltip_text = loot.describe(item, owner)
-		cell.set_meta(ITEM_META, true)
-	for state: String in ["normal", "disabled"]:
-		cell.add_theme_stylebox_override(state, UiFrames.box("slot_gold" if is_reward else "slot_inset"))
-	cell.add_theme_stylebox_override("hover", UiFrames.box("slot_gold_hover" if is_reward else "slot_hover"))
-	for state: String in ["pressed", "hover_pressed"]:
-		cell.add_theme_stylebox_override(state, UiFrames.box("slot_selected"))
-	cell.add_theme_stylebox_override("focus", UiFrames.box("focus"))
+	var cell: Button = ItemCell.create(node_name, loot, item, _tooltip, _cells,
+		"slot_gold" if is_reward else "slot_inset", unit_id, owner)
 	parent.add_child(cell)
 	return cell
 

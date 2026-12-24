@@ -1,0 +1,64 @@
+class_name ItemCell
+extends RefCounted
+## 아이템 하나를 보이는 36×36 칸 버튼과 그 설명 글. 정비와 거점 시설 화면이 같은 모양을 쓴다.
+
+## 설명 글이 아이템(CombatLoot.describe)인 칸의 표시.
+const ITEM_META: StringName = &"item_tip"
+const USED_ICON_TINT: Color = Color("8a939b")
+const SIDE: float = 36.0
+const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
+const ICON_COLORS: Array[String] = ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color"]
+
+
+## item이 비어 있으면 빈 칸이다. frame은 `slot_inset`이나 받지 않은 보상의 `slot_gold`이고, 고르면 두꺼운 금색 테두리가 남는다.
+static func create(node_name: String, loot: CombatLoot, item: Dictionary, tooltip: HoverTooltip, group: ButtonGroup,
+		frame: String = "slot_inset", unit_id: String = "", owner: CombatUnit = null) -> Button:
+	var cell: Button = HoverTooltip.HoverButton.new()
+	tooltip.attach(cell)
+	cell.name = node_name
+	cell.custom_minimum_size = Vector2(SIDE, SIDE)
+	cell.toggle_mode = true
+	cell.button_group = group
+	cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cell.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
+	cell.icon = icon(loot, item, unit_id)
+	if CombatLoot.is_item_spent(item):
+		tint(cell, USED_ICON_TINT)
+	cell.material = PIXEL_ART
+	if not item.is_empty() and loot != null:
+		cell.tooltip_text = loot.describe(item, owner)
+		cell.set_meta(ITEM_META, true)
+	for state: String in ["normal", "disabled"]:
+		cell.add_theme_stylebox_override(state, UiFrames.box(frame))
+	cell.add_theme_stylebox_override("hover", UiFrames.box("slot_gold_hover" if frame == "slot_gold" else "slot_hover"))
+	for state: String in ["pressed", "hover_pressed"]:
+		cell.add_theme_stylebox_override(state, UiFrames.box("slot_selected"))
+	cell.add_theme_stylebox_override("focus", UiFrames.box("focus"))
+	return cell
+
+
+static func icon(loot: CombatLoot, item: Dictionary, unit_id: String = "") -> Texture2D:
+	if loot == null:
+		return null
+	var path: String = loot.icon_path(item, unit_id)
+	return null if path.is_empty() else load(path) as Texture2D
+
+
+static func tint(cell: Button, color: Color) -> void:
+	for icon_color: String in ICON_COLORS:
+		cell.add_theme_color_override(icon_color, color)
+
+
+## HoverTooltip.format에 넣는다. 아이템은 이름, 수치, 효과를 줄로 나누고 이름만 강조한다. 버튼의 이유 같은 다른 글은 그대로 보인다.
+static func format_tooltip(target: Control) -> String:
+	if target is GoldAmount:
+		return HoverTooltip.headed(target.tooltip_text)
+	if not target.has_meta(ITEM_META):
+		return CombatActionRules.escape_bbcode(target.tooltip_text)
+	var lines: PackedStringArray = target.tooltip_text.split("\n", true, 1)
+	var shown: String = HoverTooltip.headed("\n".join(lines[0].split(" · ", true, 1)))
+	if lines.size() > 1:
+		# 효과 글의 `2d4+2`는 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
+		shown += "\n[color=#%s]%s[/color]" % [HoverTooltip.BODY_COLOR.to_html(false),
+			UiType.bold_numbers(CombatUnit.decorate_abilities(CombatActionRules.escape_bbcode(lines[1])))]
+	return shown

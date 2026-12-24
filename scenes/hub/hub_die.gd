@@ -1,0 +1,70 @@
+class_name HubDie
+extends VBoxContainer
+## 거점 시설에서 굴리는 주사위 하나(#1166). 전투와 같은 그림·소리·굴리는 시간을 쓴다.
+## 눈은 규칙이 이미 정해 저장했고, 여기서는 보이기만 한다.
+
+const DIE_SIDE: float = 48.0
+
+var sides: int
+## 멈춰 보이는 눈. 0이면 아직 굴리지 않았다.
+var value: int = 0
+var _art: TextureRect
+var _number: Label = UiType.number("")
+var _visual_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init(die_sides: int) -> void:
+	sides = die_sides
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override("separation", 0)
+	_art = UiType.icon(CombatDiceRollView.die_texture(sides, "rolling"), DIE_SIDE)
+	_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_art)
+	add_child(_number)
+
+
+## 굴림 없이 멈춘 눈을 보인다. 이어한 화면이 쓴다.
+func settle(face: int) -> void:
+	value = face
+	_number.text = str(face)
+	_art.texture = CombatDiceRollView.die_texture(sides, state_of(sides, face))
+
+
+## 굴리다가 face에서 멈춘다. 끝날 때까지 기다릴 수 있다.
+func roll_to(face: int) -> void:
+	_play(SoundVariants.build(SoundVariants.variant_paths("res://scenes/combat/audio/", "dice_roll",
+		CombatDiceRollView.ROLL_SOUND_VARIANTS), CombatDiceRollView.ROLL_SOUND_PITCH))
+	var last: int = -1
+	var elapsed: float = 0.0
+	while elapsed < CombatDiceRollView.TUMBLE_TIME:
+		var step: int = CombatDiceRollView.rolling_step(elapsed)
+		if step != last:
+			last = step
+			_number.text = str(_visual_rng.randi_range(1, sides))
+			_art.texture = CombatDiceRollView.die_texture(sides, "rolling", CombatDiceRollView.rolling_frame(elapsed))
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		elapsed += get_process_delta_time()
+	settle(face)
+	_play(CombatDiceRollView.FAILURE_SOUND if face == 1 else CombatDiceRollView.SUCCESS_SOUND)
+
+
+## 눈에 맞는 주사위 그림 이름. 전투와 달리 기준값이 없어 절대실패가 아니면 성공 그림이다.
+static func state_of(die_sides: int, face: int) -> String:
+	match CombatChecks.face_kind(die_sides, face):
+		CombatChecks.Face.ABSOLUTE_SUCCESS:
+			return "absolute_success"
+		CombatChecks.Face.ABSOLUTE_FAILURE:
+			return "absolute_failure"
+	return "success"
+
+
+func _play(stream: AudioStream) -> void:
+	var player: AudioStreamPlayer = AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = CombatDiceRollView.SOUND_VOLUME_DB
+	player.bus = GameSettings.BUS_SFX
+	player.finished.connect(player.queue_free)
+	add_child(player)
+	player.play()

@@ -13,6 +13,8 @@ var graduated: bool = false
 var first_layout: bool = false
 ## 파티 주사위 레벨. 모든 캐릭터와 6개 능력치가 공유한다. 새 게임은 0이고 막의 마지막 스테이지를 이길 때 1 오른다 (#477).
 var level: int = 0
+## 이번 런에서 열린 거점 시설의 id를 나온 순서로. 같은 시설을 다시 뽑지 않고, 거점 화면의 저장은 마지막 시설의 것이다(#1166).
+var facilities: Array[String] = []
 ## 이번 스테이지의 드랍. 승리를 처음 기록할 때 한 번만 굴린다.
 var rewards: Array[Dictionary] = []
 var _victory_recorded: bool = false
@@ -36,6 +38,11 @@ func is_final_stage() -> bool:
 
 func is_last_in_act() -> bool:
 	return stage_in_act() == STAGES_PER_ACT
+
+
+## 이 스테이지를 깬 뒤 거점이 열리는지. 1막과 2막의 마지막 스테이지 뒤에만 열리고, 3막 뒤에는 바로 정비와 졸업이다.
+func opens_hub() -> bool:
+	return is_last_in_act() and not is_final_stage()
 
 
 ## 막의 첫 스테이지는 HP, 전투 불능, 스킬 횟수를 회복한다.
@@ -68,7 +75,7 @@ func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 
 func save_state() -> Dictionary:
 	return {"stage": stage_index, "rewards": rewards, "rewarded": _victory_recorded, "level": level,
-		"first_layout": first_layout}
+		"first_layout": first_layout, "facilities": facilities}
 
 
 ## 이어하기. 승리 뒤에 저장했다면 굴린 드랍을 그대로 쓰고 다시 굴리지 않는다.
@@ -79,6 +86,7 @@ func load_state(data: Dictionary) -> void:
 	rewards.assign(data.rewards)
 	_victory_recorded = data.rewarded
 	level = data.level
+	facilities.assign(data.facilities)
 
 
 ## 저장한 전투가 첫 판용 1-1 배치인지. 이 칸이 없는 옛 저장은 지금 배치다.
@@ -94,10 +102,16 @@ static func is_valid_state(data: Variant, count: int, loot: CombatLoot) -> bool:
 		return false
 	if data.get("first_layout", false) is not bool or data.get("first_layout", false) and data.stage != 0:
 		return false
-	# 파티 레벨은 깬 막 수를 넘을 수 없다. 막의 마지막 스테이지는 승리를 기록한 뒤에 깬 것으로 센다 (#477).
-	return (data.get("level") is int and data.level >= 0
-		and data.level <= data.stage / STAGES_PER_ACT
+	# 막의 마지막 스테이지는 승리를 기록한 뒤에 깬 것으로 센다 (#477).
+	var acts_cleared: int = (data.stage / STAGES_PER_ACT
 		+ (1 if data.rewarded and data.stage % STAGES_PER_ACT == STAGES_PER_ACT - 1 else 0))
+	# 거점은 막 하나에 많아야 하나이고 3막 뒤에는 없다. 나올 수 있는 시설이 모자란 막은 거점 없이 지난다 (#1166).
+	if not (data.get("facilities") is Array and data.facilities.size() <= mini(acts_cleared, count / STAGES_PER_ACT - 1)
+			and data.facilities.all(HubFacilities.is_open)
+			and data.facilities.all(func(id: String) -> bool: return data.facilities.count(id) == 1)):
+		return false
+	# 파티 레벨은 깬 막 수를 넘을 수 없다.
+	return data.get("level") is int and data.level >= 0 and data.level <= acts_cleared
 
 
 ## 정비 단계를 마친 뒤 다음 스테이지로 간다. 마지막 스테이지면 3막 졸업이다.
