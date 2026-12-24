@@ -38,6 +38,7 @@ func _run() -> void:
 	await _test_screen_dismantle()
 	await _test_screen_resume()
 	await _test_screen_layout()
+	await _test_run()
 	var dice_problems: Array[String] = ScriptedDice.finish()
 	_check(dice_problems.is_empty(), "준비한 주사위 값을 요청대로 모두 굴림 " + str(dice_problems))
 	print("Forge: %d checks, %d failures" % [checks, failures])
@@ -464,3 +465,85 @@ func _check_inside(screen: ForgeScreen, where: String) -> void:
 		var panel: Control = screen.work.get_parent_control() if screen.work.is_ancestor_of(control) else screen.detail_panel
 		if control.is_visible_in_tree():
 			_check(panel.get_global_rect().grow(0.5).encloses(control.get_global_rect()), "%s: %s가 판 안에 있음" % [where, control.name])
+
+
+## 1막을 깨고 재련소에 들른 전투를 처음부터 끝까지 이어 본다. 저장은 실제 파일로 주고받는다.
+func _test_run() -> void:
+	GameSave.path = "user://forge_test_%d.bin" % OS.get_process_id()
+	GameSave.autosave = true
+	var battle: Node = await _start_battle(null)
+	var loot: CombatLoot = battle.loot
+	var sword: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
+	battle.party[0].weapon = sword.duplicate(true)
+	loot.refining_stones = 3
+	for unit: CombatUnit in battle.units.duplicate():
+		if not unit.is_ally:
+			unit.hit_points = 0
+			battle.turns.remove_unit(unit)
+	battle.actions.changed.emit()
+	var limit: int = Time.get_ticks_msec() + 10000
+	while battle.hub_screen == null and Time.get_ticks_msec() < limit:
+		await process_frame
+		_seed_dice(battle.actions.dice, func(dice: CombatDice) -> bool: return HubFacilities.pick([], dice) == "forge")
+		battle._confirm_result()
+	_check(battle.hub_screen is ForgeScreen and battle.progress.facilities == (["forge"] as Array[String]), "1막을 깨면 재련소가 열릴 수 있음")
+	var screen: ForgeScreen = battle.hub_screen as ForgeScreen
+	if screen == null:
+		quit(1)
+		return
+	var gold: int = loot.gold
+	screen.select("weapon", 0)
+	# d20의 11~13은 4점이고, 두 수치로 나누므로 강화가 반드시 생긴다.
+	_seed_dice(battle.actions.dice, func(dice: CombatDice) -> bool: return dice.roll(20) == 12)
+	screen.refine()
+	var pending: Dictionary = screen.forge.pending.duplicate(true)
+	var saved: Dictionary = GameSave.read()
+	_check(saved.sections.hub == {"pending": pending} and saved.sections.combat.gold == gold - ForgeRules.GOLD_COST,
+		"주사위가 구르는 동안 이미 결과와 치른 값을 저장함")
+	battle = await _start_battle(saved.sections)
+	screen = battle.hub_screen as ForgeScreen
+	_check(screen != null and screen.forge.pending == pending and battle.party[0].weapon == sword and battle.loot.refining_stones == 0,
+		"굴리는 중에 꺼도 같은 결과를 고르는 데서 이어짐")
+	screen.resolve(true)
+	var refined: Dictionary = CombatLoot.with_enhancement(sword, pending.enhance)
+	saved = GameSave.read()
+	_check(battle.party[0].weapon == refined and saved.sections.hub == {} and saved.sections.combat.units[0].weapon == refined, "받은 강화를 바로 저장함")
+	screen.leave_button.pressed.emit()
+	await process_frame
+	saved = GameSave.read()
+	_check(battle.hub_screen == null and battle.preparation.visible and not saved.sections.has("hub"), "나가면 정비로 감")
+	battle = await _start_battle(saved.sections)
+	_check(battle.preparation.visible and battle.party[0].weapon == refined, "정비에서 이어해도 강화가 남음")
+	current_scene.free()
+	GameSave.delete()
+	GameSave.autosave = false
+
+
+func _start_battle(sections: Variant) -> Node:
+	if current_scene != null:
+		current_scene.free()
+	var game: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	var battle: Node = game.get_node("Battle")
+	battle.party_kinds.assign([CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER])
+	if sections == null:
+		battle.configure_new_run(CombatActProgress.STAGES_PER_ACT - 1)
+	else:
+		_check(battle.configure_restore(sections), "저장을 받아들임")
+	root.add_child(game)
+	current_scene = game
+	for frame: int in range(3):
+		await process_frame
+	if sections == null:
+		battle.start_battle()
+	return battle
+
+
+## 다음 굴림이 원하는 결과가 되는 seed로 맞춘다.
+func _seed_dice(dice: CombatDice, wanted: Callable) -> void:
+	for seed_value: int in range(1000):
+		dice.seed = seed_value
+		var before: int = dice.state
+		var found: bool = wanted.call(dice)
+		dice.state = before
+		if found:
+			return
