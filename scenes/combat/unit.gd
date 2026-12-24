@@ -709,7 +709,7 @@ func begin_stage(restore_act: bool) -> void:
 		hit_points = get_max_hit_points()
 		CombatActionRules.restore_uses(self)
 	CombatActionRules.restore_combat_uses(self)
-	# 물약은 막 시작과 재시작에서도 현재 개수를 유지한다.
+	# 물약은 막을 시작할 때도 현재 개수를 유지한다.
 	CombatStatusClock.clear_on_stage_start(self)
 	is_selected = false
 	is_previewed = false

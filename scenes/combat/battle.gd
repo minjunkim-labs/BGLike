@@ -123,7 +123,7 @@ func _ready() -> void:
 		if selection.set_hover_action(action):
 			_update_turn_ui())
 	hud.reaction_selected.connect(actions.resolve_reaction)
-	hud.restart_requested.connect(_restart)
+	hud.result_confirmed.connect(_confirm_result)
 	hud.start_battle_requested.connect(start_battle)
 	hud.threat_toggled.connect(_toggle_threat)
 	hud.menu_requested.connect(_open_pause_menu)
@@ -457,7 +457,7 @@ func _spawn_saved_enemy(saved: Dictionary) -> CombatUnit:
 	return child
 
 
-func _restart() -> void:
+func _confirm_result() -> void:
 	if not actions.is_over() or actions.busy or _enemy_turn_running or _victory_waiting:
 		return
 	if actions.is_victory():
@@ -473,18 +473,26 @@ func _restart() -> void:
 		hud.hide_result()
 		_sync_music()
 		return
-	progress.restart_act()
-	_start_stage(progress.starts_act())
+	# 결과 화면을 열 때 지우지 못했으면 한 번 더 지운다.
+	_delete_ended_save()
+	get_tree().change_scene_to_file(PauseMenu.TITLE_SCENE)
 
 
-## 일시정지 메뉴의 `전투 포기`(#286). 전멸과 같은 패배라 결과 화면에서 이 막을 처음부터 다시 한다.
-## 확정한 순간을 행동 하나로 바로 저장한다. 적 턴·연출 중이어도 강제 종료로 포기를 되돌릴 수 없다(#220 3번).
+## 일시정지 메뉴의 `전투 포기`(#286). 전멸과 같은 런 종료다. 적 턴·연출 중이어도 확정한 순간 결과 화면을 열며
+## 저장을 지우므로 강제 종료로 되돌릴 수 없다(#220 3번, #1164).
 func _give_up() -> void:
 	actions.give_up()
-	if GameSave.autosave:
-		# 진행 중이던 적 행동이 끝나며 적 턴 시작 상태로 덮어쓰지 않게 한다.
-		_turn_start = {}
-		_autosave(combat_state())
+
+
+## 전멸했거나 전투를 포기해 런이 끝났는지(#1164).
+func _is_run_lost() -> bool:
+	return actions.is_over() and not actions.is_victory()
+
+
+## 런이 끝난 저장을 지운다. 스위치가 꺼진 검사·장면 직접 실행·테스트 진입은 사용자의 저장을 건드리지 않는다.
+func _delete_ended_save() -> void:
+	if GameSave.autosave and GameSave.has_save():
+		GameSave.delete()
 
 
 func _finish_preparation() -> void:
@@ -499,9 +507,7 @@ func _finish_preparation() -> void:
 	progress.advance()
 	if progress.graduated:
 		# 졸업 화면이 뜨는 순간 저장을 지운다. 이어하기로 마지막 정비 화면에 돌아가지 않는다 (#209 9번).
-		# 스위치가 꺼진 검사·장면 직접 실행은 사용자의 저장을 건드리지 않는다.
-		if GameSave.autosave:
-			GameSave.delete()
+		_delete_ended_save()
 		_update_turn_ui()
 		return
 	_start_stage(progress.starts_act())
@@ -562,7 +568,7 @@ func _pause_enemy_action() -> void:
 	if _turn_actions < _replay_actions:
 		return
 	_replay_actions = 0
-	if GameSave.autosave and not _turn_start.is_empty():
+	if GameSave.autosave and not _turn_start.is_empty() and not _is_run_lost():
 		# AI는 턴 안의 진행을 지역 값으로 들고 있어 중간 상태에서 다시 시작하면 다른 선택을 할 수 있다.
 		# 그래서 턴 시작 상태와 끝낸 행동 수, 아군의 반응 답을 저장하고 이어하기가 같은 난수로 다시 실행한다.
 		var state: Dictionary = _turn_start.duplicate()
@@ -589,8 +595,10 @@ func _show_enemy_action() -> void:
 
 
 ## 행동이 끝나 연출·반응 확인 창을 기다리지 않는 순간. 확정 전 입력(선택·미리보기)은 상태를 바꾸지 않는다.
+## 끝난 런은 저장하지 않는다.
 func _can_save() -> bool:
-	return not actions.busy and not _enemy_turn_running and actions.pending_reactor == null and not progress.graduated
+	return (not actions.busy and not _enemy_turn_running and actions.pending_reactor == null
+		and not progress.graduated and not _is_run_lost())
 
 
 ## 쓰기에 실패하면 이전 저장이 남고 다음 행동이 끝날 때 다시 쓴다. 매 프레임 다시 쓰지 않는다.
@@ -1384,6 +1392,9 @@ func _update_turn_ui() -> void:
 		hud.show_outcome(actions.is_victory())
 		if not preparation.visible:
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy)
+			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).
+			if _is_run_lost():
+				_delete_ended_save()
 	tutorial.sync(preview)
 	# 이어하기는 장면을 연 뒤에 정비 화면을 다시 열므로, 그 프레임이 끝난 마지막 상태로 곡을 고른다.
 	_sync_music.call_deferred()

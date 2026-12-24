@@ -1309,8 +1309,8 @@ msgid "턴 종료"
 msgstr "턴 종료"
 
 #: scenes/combat/battle.tscn
-msgid "재시작"
-msgstr "재시작"
+msgid "이번 런이 끝났습니다."
+msgstr "이번 런이 끝났습니다."
 
 #: scenes/combat/cover.gd
 msgid "지형에 가려짐"
@@ -3336,18 +3336,14 @@ msgid "패배"
 msgstr "패배"
 
 #: scenes/combat/turn_hud.gd
-#: scenes/pause_menu.gd
-#: scenes/pause_menu.tscn
-msgid "타이틀로"
-msgstr "타이틀로"
-
-#: scenes/combat/turn_hud.gd
 msgid "보상 확인"
 msgstr "보상 확인"
 
 #: scenes/combat/turn_hud.gd
-msgid "이 막 다시 시작"
-msgstr "이 막 다시 시작"
+#: scenes/pause_menu.gd
+#: scenes/pause_menu.tscn
+msgid "타이틀로"
+msgstr "타이틀로"
 
 #: scenes/combat/turn_hud.gd
 msgid "유닛 없음"
@@ -4168,8 +4164,8 @@ msgid "함께할 캐릭터 2명을 고릅니다."
 msgstr "함께할 캐릭터 2명을 고릅니다."
 
 #: scenes/pause_menu.gd
-msgid "전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."
-msgstr "전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."
+msgid "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."
+msgstr "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."
 
 #: scenes/pause_menu.gd
 msgid "포기"

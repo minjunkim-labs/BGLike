@@ -10,7 +10,7 @@ signal action_selected(action: String)
 ## 스킬 바 동작 칸에 마우스가 올라가면 그 동작, 떠나면 빈 문자열(#976).
 signal action_hovered(action: String)
 signal reaction_selected(use_reaction: bool)
-signal restart_requested
+signal result_confirmed
 signal start_battle_requested
 ## 상단 좌측 [T] 적 공격 범위 토글 버튼을 누를 때 낸다(#910).
 signal threat_toggled
@@ -362,7 +362,7 @@ var grid: CombatGrid
 @onready var action_bar: VBoxContainer = $Skills/Groups
 @onready var message_label: RichTextLabel = $CombatLog/Message
 @onready var result_label: Label = $Result/Panel/Contents/Outcome
-@onready var restart_button: Button = $Result/Panel/Contents/Restart
+@onready var result_button: Button = $Result/Panel/Contents/Confirm
 
 
 ## 고정 28px 슬롯 기준 독 본체 폭을 계산한다(#910).
@@ -573,7 +573,7 @@ func _ready() -> void:
 	add_child(_status_tooltip)
 	_status_tooltip.attach(_status_tip_anchor)
 	end_button.pressed.connect(func() -> void: end_turn_requested.emit())
-	restart_button.pressed.connect(func() -> void: restart_requested.emit())
+	result_button.pressed.connect(func() -> void: result_confirmed.emit())
 	_build_staging()
 	_build_ability_slots()
 	_build_skill_dock()
@@ -1431,7 +1431,7 @@ func begin_stage(act: int, stage: int) -> void:
 	_log_rounds.clear()
 	_turns = null
 	_refresh_log_view()
-	restart_button.show()
+	result_button.show()
 
 
 func show_result(victory: bool, graduated: bool = false, locked: bool = false) -> void:
@@ -1443,17 +1443,19 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false) -
 	if result_label.get_theme_color("font_color") != RESULT_COLORS[outcome]:
 		result_label.add_theme_color_override("font_color", RESULT_COLORS[outcome])
 	($Result/Panel/Contents/Stage as Label).text = progress_label.text
+	# 전멸·전투 포기는 런이 끝난다는 말을 한 줄로 알린다 (#1164).
+	($Result/Panel/Contents/Note as Label).visible = not victory
 	UiFrames.put($Result/Panel as PanelContainer, "panel",
 		UiFrames.box("accent_panel" if victory else "defeat_panel", RESULT_MARGIN.x, RESULT_MARGIN.y))
 	($Result/Emblem as TextureRect).texture = load(RESULT_ART % outcome) as Texture2D
 	($Result/Glow as TextureRect).texture = load(RESULT_ART % (outcome + "_glow")) as Texture2D
-	restart_button.text = tr("타이틀로") if complete else tr("보상 확인") if victory else tr("이 막 다시 시작")
+	result_button.text = tr("보상 확인") if victory and not complete else tr("타이틀로")
 	# 졸업 화면에는 `타이틀로`만 둔다.
 	result_menu_button.visible = not complete
 	_place_result_menu()
 	$Result.show()
-	restart_button.grab_focus()
-	restart_button.disabled = locked
+	result_button.grab_focus()
+	result_button.disabled = locked
 
 
 func hide_result() -> void:

@@ -127,7 +127,7 @@ func _test_actions() -> void:
 	var loot: CombatLoot = battle.get("loot")
 	var party: Array[CombatUnit] = battle.get("party")
 	_check(GameSave.read().get("sections", {}).keys() == ["combat", "party"], "결과 창은 전투·파티 칸만 저장")
-	battle.call("_restart")
+	battle.call("_confirm_result")
 	var notice: Label = preparation.find_child("LostFloorItems", true, false) as Label
 	_check(notice != null and notice.text == "줍지 않은 아이템 1개가 사라졌습니다", "정비 화면에 사라짐 안내")
 	await _check_saved(battle, "정비 화면")
@@ -180,7 +180,7 @@ func _test_autosave_switch() -> void:
 	GameSave.delete()
 	var battle: Node2D = _won_battle()
 	var preparation: CombatPreparation = battle.get("preparation")
-	battle.call("_restart")
+	battle.call("_confirm_result")
 	preparation.transfer_potion(0, 1)
 	battle.call("_process", 0.0)
 	_check(not GameSave.has_save(), "자동 저장이 꺼져 있으면 정비 화면도 저장하지 않음")
@@ -190,7 +190,7 @@ func _test_autosave_switch() -> void:
 ## 고친 정비 칸은 읽을 수 없는 저장이다. 전투를 바꾸지 않고 false를 돌려준다.
 func _test_rejects_bad_saves() -> void:
 	var source: Node2D = _won_battle()
-	source.call("_restart")
+	source.call("_confirm_result")
 	source.call("_process", 0.0)
 	var good: Dictionary = GameSave.read().sections
 	await _free(source)
@@ -231,7 +231,7 @@ func _test_rejects_bad_saves() -> void:
 ## 이어한 정비 화면에서 동작하면 그 동작도 저장된다. 남은 보상 목록이 전투 저장과 같은 목록이다.
 func _test_continue_after_restore() -> void:
 	var source: Node2D = _won_battle()
-	source.call("_restart")
+	source.call("_confirm_result")
 	source.call("_process", 0.0)
 	var sections: Dictionary = GameSave.read().sections
 	await _free(source)

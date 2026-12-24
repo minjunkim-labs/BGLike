@@ -335,7 +335,7 @@ func _test_start_is_full() -> void:
 	for unit: CombatUnit in units:
 		unit.begin_stage(false)
 		_check(unit.movement_left == unit.get_movement() and unit.action_left == 1
-			and unit.bonus_action_left == 1 and unit.reaction_left == 1, "스테이지 시작·재시작 때 자원이 가득 참")
+			and unit.bonus_action_left == 1 and unit.reaction_left == 1, "스테이지 시작 때 자원이 가득 참")
 	turns = _ordered_fixture(units, [0, 1, 2, 3])
 	for unit: CombatUnit in units:
 		_check(unit.movement_left == unit.get_movement() and unit.action_left == 1

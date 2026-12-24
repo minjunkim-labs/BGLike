@@ -293,7 +293,7 @@ func _test_robe_stops_on_restart() -> void:
 	_check(feedbacks.is_empty(), "다시 시작한 전투에 이전 방어막 표시를 띄우지 않는다: " + str(feedbacks))
 
 
-## 실제 전투 장면: 전투 시작, 저장·이어하기, 승리, 전멸 재시작, 전투 불능.
+## 실제 전투 장면: 전투 시작, 저장·이어하기, 승리, 다음 막 시작, 전투 불능.
 func _test_44_49_52_battle_flow() -> void:
 	var battle = BattleScene.instantiate()
 	battle.party_kinds = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE] as Array[CombatUnit.Kind]
@@ -323,15 +323,14 @@ func _test_44_49_52_battle_flow() -> void:
 	_check(battle.restore_save(GameSave.read().get("sections", {})) and battle.party[1].shield_points == 9
 		and battle.party[1].spell_slots == 2, "이어하면 남은 방어막 9와 슬롯 2이고 다시 굴리지 않는다")
 	mage = battle.party[1]
-	battle._give_up()
-	battle._restart()
-	_check(mage.shield_points == 0 and battle.waiting_for_start, "전멸 재시작 직후에는 방어막이 없다")
-	# 재시작은 턴 순서를 새로 굴린다. 마지막에 쓰러지는 적이 첫 턴 묶음에 있으면 턴이 넘어가며
+	battle._start_stage(true)
+	_check(mage.shield_points == 0 and battle.waiting_for_start, "막을 새로 시작한 직후에는 방어막이 없다")
+	# 막 시작은 턴 순서를 새로 굴린다. 마지막에 쓰러지는 적이 첫 턴 묶음에 있으면 턴이 넘어가며
 	# 승리 보상까지 굴려 준비한 주사위가 모자란다.
 	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
 	battle.actions.dice = ScriptedDice.new([20], [20])
 	battle.start_battle()
-	_check(mage.shield_points == 20, "다시 시작한 전투는 다시 굴린다")
+	_check(mage.shield_points == 20, "새로 시작한 전투는 다시 굴린다")
 	for unit: CombatUnit in battle.units.duplicate():
 		if not unit.is_ally:
 			battle.actions.resolution.damage(unit, 999)

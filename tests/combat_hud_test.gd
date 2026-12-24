@@ -1,5 +1,5 @@
 extends SceneTree
-## 실제 장면의 화면 상태, 입력 연결, 전투 종료와 재시작을 검사한다.
+## 실제 장면의 화면 상태, 입력 연결, 전투 종료를 검사한다.
 
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const FramePixels = preload("res://tests/frame_pixels.gd")
@@ -156,7 +156,7 @@ func _run() -> void:
 	await _test_sweep_input()
 	await _test_whistle_input()
 	await _test_rock_presentation()
-	await _test_results_and_restart()
+	await _test_results()
 	await _test_tree_burn_ui()
 	await _test_camera_follow_restore()
 	(battle.get("sounds") as CombatSounds).stop_all()
@@ -3324,7 +3324,7 @@ func _has_tooltip(node: Node, text: String) -> bool:
 	return false
 
 
-func _test_results_and_restart() -> void:
+func _test_results() -> void:
 	for unit: CombatUnit in units:
 		if not unit.is_ally:
 			actions.incapacitate(unit)
@@ -3336,7 +3336,7 @@ func _test_results_and_restart() -> void:
 	hud.end_button.pressed.emit()
 	hud.unit_selected.emit(units[1])
 	_check(turns.round_number == before and hud.end_button.disabled, "전투 종료 입력 잠금")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
 	preparation.continue_button.pressed.emit()
 	preparation.discard_dialog.confirmed.emit()
@@ -6225,7 +6225,7 @@ func _test_action_animations() -> void:
 		and units[0].movement_left == 3, "이동 연출 시작은 입력 잠금, 논리 칸·이동력 유지")
 	hud.end_button.pressed.emit()
 	hud.unit_selected.emit(units[1])
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_check(turns.current_unit == units[0] and battle.progress.stage_index == 0,
 		"이동 중 턴 종료·유닛 전환·스테이지 전환 거부")
 	await process_frame

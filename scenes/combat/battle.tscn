@@ -287,13 +287,19 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
 horizontal_alignment = 1
 
-[node name="Restart" type="Button" parent="UI/TurnHud/Result/Panel/Contents" unique_id=615376230]
+[node name="Note" type="Label" parent="UI/TurnHud/Result/Panel/Contents" unique_id=1846203957]
+visible = false
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+text = "이번 런이 끝났습니다."
+horizontal_alignment = 1
+
+[node name="Confirm" type="Button" parent="UI/TurnHud/Result/Panel/Contents" unique_id=615376230]
 custom_minimum_size = Vector2(144, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 10
 theme_type_variation = &"AccentButton"
-text = "재시작"
 
 [node name="Glow" type="TextureRect" parent="UI/TurnHud/Result" unique_id=1453200081]
 material = ExtResource("22_pixel_art")

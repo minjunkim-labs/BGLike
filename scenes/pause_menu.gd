@@ -3,7 +3,7 @@ extends ColorRect
 ## 전투·정비 중 Esc·컨트롤러 Start로 여는 일시정지 메뉴 (#286). 열려 있는 동안 게임 트리를 멈춰
 ## 전투 입력과 적 행동(연출·타이머)이 서고, 이 메뉴와 설정·도움말·확인 창만 움직인다.
 
-## `전투 포기`를 확정했을 때. 전투 화면이 전멸과 같은 패배로 처리한다.
+## `전투 포기`를 확정했을 때. 전투 화면이 전멸과 같은 런 종료로 처리한다.
 signal give_up_confirmed
 
 const TITLE_SCENE: String = "res://scenes/main.tscn"
@@ -36,7 +36,7 @@ func _ready() -> void:
 	help_button.pressed.connect(_open_screen.bind(help.open))
 	help.closed.connect(_back_to_menu.bind(help_button))
 	give_up_button.pressed.connect(_ask.bind(give_up_button, tr("전투 포기"),
-		tr("전투를 포기하면 패배로 처리되고, 이 막을 처음부터 다시 합니다."), tr("포기"), _give_up))
+		tr("전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."), tr("포기"), _give_up, true))
 	# 자동 저장이 있으므로 "진행이 저장되지 않습니다" 안내는 하지 않는다 (#209 7번).
 	title_button.pressed.connect(_ask.bind(title_button, tr("타이틀로"),
 		tr("타이틀 화면으로 돌아가시겠습니까?"), tr("타이틀로"), _to_title))
@@ -77,12 +77,14 @@ func _back_to_menu(button: Button) -> void:
 
 
 ## 파괴적인 결정이라 연속 Enter로 확정하지 않게 `취소`를 기본 선택한다(정비 확인 창과 같다).
-func _ask(button: Button, title: String, text: String, ok: String, action: Callable) -> void:
+## irreversible이면 확인 버튼을 위험한 버튼으로 칠한다(DESIGN.md).
+func _ask(button: Button, title: String, text: String, ok: String, action: Callable, irreversible: bool = false) -> void:
 	_asked_from = button
 	_on_confirm = action
 	confirm.title = title
 	confirm.dialog_text = text
 	confirm.ok_button_text = ok
+	UiFrames.paint_button(confirm.get_ok_button(), "button_danger" if irreversible else "button", 6)
 	confirm.exclusive = true
 	# 창보다 긴 메뉴의 제목과 끝 버튼이 창 위아래로 잘려 보이지 않게 숨긴다.
 	menu.hide()

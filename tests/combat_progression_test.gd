@@ -57,7 +57,7 @@ func _run() -> void:
 		_check(unit.potions.size() == 0, "드랍 전 시작 물약은0개")
 	_check_enemy_values(battle, 1)
 	await _test_stage_transition(battle)
-	await _test_act_and_defeat(battle)
+	await _test_act_change(battle)
 	await _test_graduation(battle)
 	_test_usage_text(battle)
 	main.queue_free()
@@ -696,7 +696,7 @@ func _test_scrap_robot_stage() -> void:
 		and hud.result_label.text == "승리", "실제 보스 자기 피해 전투 불능이 승리 UI로 연결")
 	_check(progress.rewards.size() >= 1 and progress.rewards.size() <= 2,
 		"보스 승리도 보장 아이템 1개와 한 마리분 추가 드랍 적용")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
 	_check(preparation.visible, "보스 자기 피해 승리 뒤 정비 단계 진입")
 	_finish_rewards(battle)
@@ -744,7 +744,7 @@ func _test_scrap_robot_2000_stage() -> void:
 	_check(boss.hit_points == 0 and hud.result_label.text == "승리"
 		and progress.rewards.size() >= 1 and progress.rewards.size() <= 2,
 		"2000도 자기 피해 승리와 보장1개·일반 추가 드랍을 계승")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_finish_rewards(battle)
 	_check(progress.stage_index == 6 and hud.progress_label.text == "3막 · 1스테이지",
 		"2000 보스 정비 뒤 3막 진행")
@@ -794,7 +794,7 @@ func _test_scrap_robot_3000_stage() -> void:
 	_check(boss.hit_points == 0 and hud.result_label.text == "승리"
 		and progress.rewards.size() >= 1 and progress.rewards.size() <= 2,
 		"최종 보스 자기 피해 전투 불능도 승리·보장1개·일반 추가 드랍으로 연결")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_check((battle.get_node("UI/Preparation") as CombatPreparation).visible,
 		"최종 보스 승리 뒤 정비 단계 진입")
 	_finish_rewards(battle)
@@ -826,7 +826,7 @@ func _test_async_transition() -> void:
 	_win(battle)
 	_check(battle.get("_victory_waiting") and not hud.get_node("Result").visible,
 		"적 턴 중 마지막 적 처치 직후에는 사라짐 연출과 승리 여운 동안 결과 창을 숨김(#728)")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_check(hud.progress_label.text == "1막 · 1스테이지", "실제 AI await 및 승리 대기 중 전환 신호 거부")
 	var deadline: int = Time.get_ticks_msec() + 3000
 	while (battle.get("_enemy_turn_running") or battle.get("_victory_waiting")) and Time.get_ticks_msec() < deadline:
@@ -834,9 +834,9 @@ func _test_async_transition() -> void:
 	battle.set_process(false)
 	battle.call("start_battle")
 	_check(not battle.get("_enemy_turn_running") and not battle.get("_victory_waiting")
-		and hud.get_node("Result").visible and not hud.restart_button.disabled,
+		and hud.get_node("Result").visible and not hud.result_button.disabled,
 		"적 턴 await와 승리 대기 완료 뒤 결과 창 표시 및 버튼 잠금 해제")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_finish_rewards(battle)
 	await process_frame
 	_check_enemy_values(battle, int((battle.get("progress") as CombatActProgress).stage_index) / 3 + 1)
@@ -850,10 +850,6 @@ func _test_act_progress() -> void:
 	var progress: CombatActProgress = CombatActProgress.new(9)
 	_check(progress.act_number() == 1 and progress.stage_in_act() == 1 and progress.starts_act(),
 		"장면 없이 1막 1스테이지에서 시작")
-	progress.stage_index = 5
-	progress.restart_act()
-	_check(progress.stage_index == 3 and progress.act_number() == 2 and progress.starts_act(),
-		"2막 3스테이지 패배는 2막 1스테이지로 재시작")
 	progress.stage_index = 2
 	_check(progress.is_last_in_act() and not progress.is_final_stage(), "1막 마지막 스테이지")
 	progress.advance()
@@ -876,7 +872,7 @@ func _test_act_progress() -> void:
 	_test_party_level_rules()
 
 
-## 파티 주사위 레벨(#477): 막의 마지막 스테이지를 처음 이길 때만 +1.
+## 파티 주사위 레벨(#477): 막의 마지막 스테이지를 이길 때만 +1.
 func _test_party_level_rules() -> void:
 	var progress: CombatActProgress = CombatActProgress.new(9)
 	var loot: CombatLoot = CombatLoot.new()
@@ -891,17 +887,6 @@ func _test_party_level_rules() -> void:
 	progress.record_victory(loot, 1, dice)
 	progress.record_victory(loot, 1, dice)
 	_check(progress.level == 1, "1막 마지막 스테이지 승리로 +1, 같은 승리를 다시 기록해도 한 번")
-	progress.restart_act()
-	progress.begin_stage()
-	progress.record_victory(loot, 1, dice)
-	_check(progress.level == 1, "이미 깬 막의 재클리어와 막 재시작으로 오르지 않음")
-	progress.stage_index = 2
-	progress.begin_stage()
-	progress.record_victory(loot, 1, dice)
-	_check(progress.level == 1, "이미 깬 막의 마지막 스테이지 재클리어로 오르지 않음")
-	progress.stage_index = 5
-	progress.restart_act()
-	_check(progress.level == 1, "2막 재시작은 레벨을 건드리지 않음")
 	progress.stage_index = 5
 	progress.begin_stage()
 	progress.record_victory(loot, 1, dice)
@@ -955,9 +940,9 @@ func _test_stage_transition(battle: Node2D) -> void:
 	_check(not warrior.is_stunned or (battle.get("actions") as CombatActions).save_state().clock_slots.any(
 		func(slot: Array) -> bool: return slot[0] == 2),
 		"승리 뒤 기절이 남았으면 시계 슬롯도 함께 유지됨")
-	_check(hud.result_label.text == "승리" and hud.restart_button.text == "보상 확인",
+	_check(hud.result_label.text == "승리" and hud.result_button.text == "보상 확인",
 		"스테이지 승리 결과에서 보상 확인 안내")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_finish_rewards(battle)
 	await process_frame
 	await process_frame
@@ -984,7 +969,7 @@ func _next(battle: Node2D) -> void:
 	_win(battle)
 	await process_frame
 	# 결과 버튼의 실제 포인터 입력을 사용한다.
-	var point: Vector2 = root.get_final_transform() * hud.restart_button.get_global_rect().get_center()
+	var point: Vector2 = root.get_final_transform() * hud.result_button.get_global_rect().get_center()
 	var click: InputEventMouseButton = InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.position = point
@@ -1013,7 +998,7 @@ func _finish_rewards(battle: Node2D) -> void:
 	preparation.discard_dialog.confirmed.emit()
 
 
-func _test_act_and_defeat(battle: Node2D) -> void:
+func _test_act_change(battle: Node2D) -> void:
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 	await _next(battle)
 	_check(hud.progress_label.text == "1막 · 3스테이지", "1-2에서1-3 진행")
@@ -1032,8 +1017,8 @@ func _test_act_and_defeat(battle: Node2D) -> void:
 		"정비 화면의 최대 HP 17·13, 잃은 HP 유지(7 → 13), 패널 표기 힘 d20 +1")
 	var expected_bag: Array[Dictionary] = battle.loot.bag.duplicate(true)
 	expected_bag.append_array(battle.progress.rewards)
-	_check(hud.restart_button.text == "보상 확인", "막 마지막 전투도 보상 확인 안내")
-	hud.restart_button.pressed.emit()
+	_check(hud.result_button.text == "보상 확인", "막 마지막 전투도 보상 확인 안내")
+	hud.result_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
 	_check(preparation.continue_button.text == "다음 막 시작", "정비 화면의 다음 막 안내")
 	preparation.continue_button.pressed.emit()
@@ -1059,58 +1044,22 @@ func _test_act_and_defeat(battle: Node2D) -> void:
 	_check(hud.progress_label.text == "2막 · 2스테이지" and party[1].hit_points == 8 and party[1].aegisal_left == 0,
 		"같은 막에서 궁수 HP는 유지하고 애기살은 다음 전투에서 사라짐")
 	# 전투 중 결과 버튼 신호를 보내도 스테이지가 바뀌지 않는다.
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_check(hud.progress_label.text == "2막 · 2스테이지", "전투 중 임의 진행 거부")
-	var actions: CombatActions = battle.get("actions") as CombatActions
-	expected_bag = battle.loot.bag.duplicate(true)
-	for unit: CombatUnit in party:
-		(battle.get("actions") as CombatActions).incapacitate(unit)
-	party[0].potions.assign(["healing_potion", "healing_potion"])
-	actions.changed.emit()
-	_check(hud.result_label.text == "패배" and hud.restart_button.text == "이 막 다시 시작",
-		"아군 전멸은 막 재시작 안내")
-	actions.busy = true
-	hud.restart_button.pressed.emit()
-	_check(hud.progress_label.text == "2막 · 2스테이지", "동작 처리 중 막 재시작 거부")
-	actions.busy = false
-	battle.set("_enemy_turn_running", true)
-	hud.restart_button.pressed.emit()
-	_check(hud.progress_label.text == "2막 · 2스테이지", "적 턴 처리 중 막 재시작 거부")
-	battle.set("_enemy_turn_running", false)
-	hud.restart_button.pressed.emit()
-	await process_frame
-	_check(hud.progress_label.text == "2막 · 1스테이지", "패배한 막의1스테이지로 복귀")
-	_check(battle.loot.bag == expected_bag, "전멸한 막 재시작은 공용 가방 전량 보존")
-	_check_enemy_values(battle, 2)
-	for unit: CombatUnit in party:
-		_check(unit.hit_points == unit.get_max_hit_points() and unit.cross_slash_left == 1,
-			"전멸 뒤 부활과 스킬 회복")
-	_check(party[0].potions.size() == 2, "사용한 물약은 막 재시작으로 돌아오지 않음")
-	_check(battle.progress.level == 1 and party[0].dice_level == 1, "2막 전멸 재시작은 파티 레벨 1을 유지")
 
 
 func _test_graduation(battle: Node2D) -> void:
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-	for label: String in ["2막 · 2스테이지", "2막 · 3스테이지", "3막 · 1스테이지",
+	for label: String in ["2막 · 3스테이지", "3막 · 1스테이지",
 			"3막 · 2스테이지", "3막 · 3스테이지"]:
 		await _next(battle)
 		_check(hud.progress_label.text == label, "정해진 순서: " + label)
-	for unit: CombatUnit in battle.get("party"):
-		(battle.get("actions") as CombatActions).incapacitate(unit)
-	(battle.get("actions") as CombatActions).changed.emit()
-	hud.restart_button.pressed.emit()
-	await process_frame
-	_check(hud.progress_label.text == "3막 · 1스테이지" and not hud.get_node("Result").visible,
-		"최종 스테이지 패배도 현재 막의 첫 전투로 복귀")
-	_check_enemy_values(battle, 3)
-	await _next(battle)
-	await _next(battle)
 	_win(battle)
-	_check(hud.result_label.text == "승리" and hud.restart_button.visible,
+	_check(hud.result_label.text == "승리" and hud.result_button.visible,
 		"3-3도 졸업 전에 보상과 정비 제공")
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	_finish_rewards(battle)
-	_check(hud.result_label.text == "3막 졸업" and hud.restart_button.text == "타이틀로",
+	_check(hud.result_label.text == "3막 졸업" and hud.result_button.text == "타이틀로",
 		"3-3 승리 뒤 졸업 화면과 추가 스테이지 없음, 버튼은 타이틀로")
 	# 타이틀로 전환은 tests/continue_test.gd가 본다. 여기서는 다시 온 진행 신호를 무시하는지 본다.
 	battle.call("_finish_preparation")

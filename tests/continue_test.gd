@@ -43,6 +43,7 @@ func _run() -> void:
 	await _test_party_save()
 	await _test_unreadable()
 	await _test_graduation()
+	await _test_run_end()
 	await _test_party_select()
 	_finish()
 
@@ -124,7 +125,7 @@ func _test_preparation_screens() -> void:
 	await process_frame
 	_check(GameMusic.current(self) == GameMusic.VICTORY, "이긴 결과 화면은 승리 곡")
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	await process_frame
 	var preparation: CombatPreparation = battle.get("preparation")
 	_check(preparation.visible and GameSave.read().sections.get("preparation") == {"maintaining": true},
@@ -248,7 +249,7 @@ func _test_graduation() -> void:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-	hud.restart_button.pressed.emit()
+	hud.result_button.pressed.emit()
 	battle.call("_process", 0.0)
 	var preparation: CombatPreparation = battle.get("preparation")
 	_check(GameSave.read().get("act") == 3 and GameSave.read().get("stage") == 3
@@ -264,7 +265,7 @@ func _test_graduation() -> void:
 	var buttons: Array = hud.get_node("Result").find_children("*", "Button", true, false).filter(
 		func(button: Button) -> bool: return button.is_visible_in_tree()).map(
 		func(button: Button) -> String: return button.text)
-	_check(buttons == ["타이틀로"] and hud.restart_button.has_focus(), "졸업 화면의 버튼은 타이틀로 하나: %s" % [buttons])
+	_check(buttons == ["타이틀로"] and hud.result_button.has_focus(), "졸업 화면의 버튼은 타이틀로 하나: %s" % [buttons])
 	battle.set_process(true)
 	await process_frame
 	await process_frame
@@ -285,6 +286,105 @@ func _test_graduation() -> void:
 	_check(current_scene is TitleScreen and not (current_scene as TitleScreen).continue_button.visible
 		and not (current_scene as TitleScreen).notice.visible, "타이틀로 가면 이어할 저장이 없음")
 	_check(GameMusic.current(self) == GameMusic.CALM, "졸업 뒤 타이틀은 차분한 곡")
+
+
+## 전멸하거나 전투를 포기하면 런이 끝난다(#1164). 결과 화면이 뜨는 순간 저장을 지우고, 버튼은 타이틀로 간다.
+func _test_run_end() -> void:
+	for give_up: bool in [false, true]:
+		var way: String = "전투 포기" if give_up else "전멸"
+		var battle: Node2D = await _select_party(await _open_title(), [0, 2])
+		var progress: CombatActProgress = battle.get("progress")
+		# 2-2에서 장비·가방·물약·레벨을 가진 채 진다. 막 재시작이면 2-1로 돌아갈 자리다.
+		progress.stage_index = 4
+		progress.level = 1
+		battle.call("_start_stage", true)
+		battle.call("start_battle")
+		# 적이 먼저면 결과 버튼이 적 턴 동안 잠긴다. 그 경우는 pause_test가 본다.
+		var turns: CombatTurns = battle.get("turns") as CombatTurns
+		while not turns.current_unit.is_ally:
+			turns.start(battle.get("units"), CombatDice.new())
+		await _settle()
+		var loot: CombatLoot = battle.get("loot")
+		var party: Array[CombatUnit] = battle.get("party")
+		var actions: CombatActions = battle.get("actions")
+		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+		loot.bag.append_array([_item("weapon", {"attack_bonus": 1, "damage_bonus": 2}), loot.make_item(CombatLoot.NINTH_LIFE)])
+		party[0].potions.assign(["healing_potion", "healing_potion"])
+		party[1].spell_slots = 0
+		battle.set("_save_pending", true)
+		await _settle()
+		_check(GameSave.read().get("act") == 2 and GameSave.read().get("stage") == 2, way + ": 지기 전에는 2-2를 저장")
+		battle.set_process(false)
+		if give_up:
+			battle.call("_give_up")
+		else:
+			for unit: CombatUnit in party:
+				actions.incapacitate(unit)
+			actions.changed.emit()
+		_check(not GameSave.has_save() and not FileAccess.file_exists(GameSave.path + ".tmp"), way + ": 결과 화면이 뜨는 순간 저장을 지움")
+		_check(hud.get_node("Result").visible and hud.result_label.text == "패배" and hud.result_button.text == "타이틀로"
+			and (hud.get_node("Result/Panel/Contents/Note") as Label).is_visible_in_tree()
+			and (hud.get_node("Result/Panel/Contents/Note") as Label).text == "이번 런이 끝났습니다.", way + ": 결과 화면의 문구")
+		battle.set_process(true)
+		await _settle()
+		_check(not GameSave.has_save() and hud.result_button.has_focus(), way + ": 진 뒤의 프레임이 다시 저장하지 않음")
+		_check(GameMusic.current(self) == GameMusic.DEFEAT, way + ": 결과 화면은 패배 곡")
+		await _tap(_action("pause"))
+		_check((battle.get("pause_menu") as PauseMenu).visible and not GameSave.has_save(), way + ": 결과 화면에서 메뉴를 열어도 저장하지 않음")
+		await _tap(_action("pause"))
+		for lock: String in ["busy", "_enemy_turn_running"]:
+			var owner: Object = actions if lock == "busy" else battle
+			owner.set(lock, true)
+			hud.result_button.pressed.emit()
+			owner.set(lock, false)
+			await process_frame
+			_check(current_scene.has_node("Battle"), way + ": 행동이 끝나기 전에는 결과 버튼을 받지 않음 " + lock)
+		for size: Vector2i in WINDOWS + EXTRA_WINDOWS:
+			root.size = size
+			await process_frame
+			await process_frame
+			_check(Rect2(Vector2.ZERO, hud.get_viewport_rect().size).encloses((hud.get_node("Result/Panel") as Control).get_global_rect()),
+				"%s %s: 결과 화면이 화면 안" % [way, size])
+		root.size = WINDOWS[0]
+		await process_frame
+		# 결과 화면을 열 때 지우지 못해 남은 저장은 버튼이 한 번 더 지운다.
+		var ended: Dictionary = {"combat": battle.call("combat_state"), "party": battle.get("party_kinds")}
+		GameSave.write(2, 2, ended)
+		await _tap(_action("ui_accept"))
+		await _settle()
+		_check(current_scene is TitleScreen, way + ": 버튼은 타이틀로")
+		if current_scene is not TitleScreen:
+			return
+		var title: TitleScreen = current_scene as TitleScreen
+		_check(not title.continue_button.visible and not title.notice.visible and title.new_game_button.has_focus(),
+			way + ": 타이틀에 이어하기와 안내가 없고 새 게임에 포커스")
+		# 막 재시작이 있던 판이 남긴 전멸 저장을 이어하면 패배 결과를 보이고 지운다.
+		GameSave.write(2, 2, ended)
+		battle = await _continue(await _open_title())
+		await _settle()
+		hud = battle.get_node("UI/TurnHud") as CombatTurnHud
+		_check(hud.is_result_open() and hud.result_label.text == "패배" and not GameSave.has_save(), way + ": 이미 진 저장을 이어하면 패배 결과와 저장 삭제")
+		hud.result_button.pressed.emit()
+		await _settle()
+		_check(current_scene is TitleScreen and not GameSave.has_save(), way + ": 이어한 패배 결과의 버튼도 타이틀로")
+		if current_scene is not TitleScreen:
+			return
+		title = current_scene as TitleScreen
+		battle = await _select_party(title, [0, 2])
+		party = battle.get("party")
+		progress = battle.get("progress")
+		_check(progress.stage_index == 0 and progress.level == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
+			and party.all(func(unit: CombatUnit) -> bool:
+				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty() and unit.dice_level == 0
+					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit))),
+			way + ": 새 게임은 장비·가방·물약·레벨·마법 슬롯이 처음 상태")
+	# 스위치가 꺼진 전투(테스트 진입·장면 직접 실행)는 져도 사용자의 저장을 건드리지 않는다.
+	await _settle()
+	GameSave.autosave = false
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
+	(current_scene.get_node("Battle") as Node2D).call("_give_up")
+	await _settle()
+	_check(not bytes.is_empty() and FileAccess.get_file_as_bytes(GameSave.path) == bytes, "자동 저장이 꺼진 전투는 져도 저장을 지우지 않음")
 
 
 ## 저장의 파티가 없거나 어긋나면 이어하기를 누를 때 거르고 안내한다. 파일은 그대로 둔다(#704).
@@ -314,7 +414,7 @@ func _test_party_save() -> void:
 
 
 ## 새 게임은 덮어쓰기 확인 뒤 전사·궁수·마법사 중 2명을 고르는 화면을 거친다(#704, #952).
-## 어느 순서로 골라도 파티는 직업 목록 순서이고, 저장·포기·이어하기를 거쳐도 같다.
+## 어느 순서로 골라도 파티는 직업 목록 순서이고, 저장·이어하기를 거쳐도 같다.
 func _test_party_select() -> void:
 	GameSave.write(2, 1, {"combat": {}, "party": [WARRIOR, ARCHER]})
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
@@ -355,9 +455,7 @@ func _test_party_select() -> void:
 		"아군 노드와 시작 칸이 파티 순서")
 	await _settle()
 	_check(GameSave.read().sections.get("party") == [WARRIOR, MAGE], "고른 파티를 저장")
-	battle.call("_give_up")
-	_check(GameSave.read().sections.get("party") == [WARRIOR, MAGE], "전투 포기 뒤에도 같은 파티를 저장")
-	var state: Dictionary = battle.call("combat_state")
+	var state: Dictionary = GameSave.read().sections.combat
 	battle = await _continue(await _open_title())
 	_check(battle != null and battle.get("party_kinds") == [WARRIOR, MAGE] and battle.call("combat_state") == state,
 		"고른 파티의 저장을 이어하면 같은 파티(복원 검사 전에 파티를 정함)")

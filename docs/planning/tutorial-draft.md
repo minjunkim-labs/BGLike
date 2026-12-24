@@ -119,7 +119,7 @@
 - **마법사 클릭 공격([#1002](https://github.com/minjunkim-labs/BGLike/issues/1002))이 먼저 들어가야 합니다.** 지금 마법사는 공격 버튼을 고르지 않으면 상자나 적을 눌러도 공격하지 않습니다.
 - **전투 화면 도트 작업([#980](https://github.com/minjunkim-labs/BGLike/issues/980))** 은 같은 화면 코드를 고칩니다.
 - **돌멩이 요정([#955](https://github.com/minjunkim-labs/BGLike/issues/955))** 으로 마법사의 버튼이 늘어나므로, 밝힐 버튼은 자리 번호가 아니라 스킬 이름으로 찾습니다.
-- **런 종료 규칙([#1084](https://github.com/minjunkim-labs/BGLike/issues/1084))** 이 들어가면 패배 뒤에 새 게임으로 1-1을 다시 하게 됩니다. 4장의 제안은 그대로 맞습니다.
+- **런 종료 규칙([#1164](https://github.com/minjunkim-labs/BGLike/issues/1164))** 이 들어가 패배 뒤에는 새 게임으로 1-1을 다시 합니다. 4장의 제안은 그대로 맞습니다.
 
 전의 한 줄 안내에 있던 문제 둘은 이번 구현으로 없어졌습니다.
 
