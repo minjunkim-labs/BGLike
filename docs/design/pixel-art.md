@@ -63,7 +63,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
   - 잎 그늘 `#172316` `#2D3A21`
   - 이끼(2막 전용) `#14261D` `#1D3123` `#283C2A` `#364831`
   - 쇠(3막 전용) `#23262E` `#323842` `#414B57` `#525F6C`
-  - 1막 지형·사물은 이 가운데 51색을 쓴다(2·3막 변형은 전용 8색을 더 쓴다). `world_generation.json`의 `normalization.resampling.master_palette`가 그 목록이다. 유닛에만 쓰는 4색(팀 색 `#3B82F6`·`#EF4444`, 스킬 빛 `#FFE59A`·`#9EF0E6`)과 2·3막 전용 8색은 뺀다. 전용 색이 이 목록에 들어가면 1막 정규화가 원본 점을 그 색으로 옮겨 1막 그림이 바뀌기 때문이다. 전술 의미색(`#F59E0B`·`#38BDF8`·`#EF4444`)은 지형이 의미색처럼 보이지 않게 넣지 않는다.
+  - 1막 지형·사물은 이 가운데 51색을 쓴다(2·3막 변형은 전용 8색을 더 쓴다). `world_generation.json`의 `normalization.resampling.master_palette`가 그 목록이다. 유닛에만 쓰는 4색(팀 색 `#3B82F6`·`#EF4444`, 스킬 빛 `#FFE59A`·`#9EF0E6`)과 2·3막 전용 8색은 뺀다. 전용 색이 이 목록에 들어가면 1막 정규화가 원본 점을 그 색으로 옮겨 1막 그림이 바뀌기 때문이다. 전술 의미색(`#F59E0B`·`#388FEB`·`#EF4444`)은 지형이 의미색처럼 보이지 않게 넣지 않는다.
   - 배경과 유닛: 유닛은 어두운 바닥 위의 밝은 그림이다. 유닛 프레임마다 외곽선을 뺀 평균 밝기(OKLCH L)가 가장 밝은 바닥 타일의 평균보다 0.08 이상 높아야 한다. 지금 가장 밝은 바닥은 1막 길 0.394이고 가장 어두운 유닛 프레임(고철로봇-3000)은 0.491이다. 여유가 0.017이라 더 어두운 유닛을 넣으면 검사가 실패할 수 있다.
   - 유닛 12종의 모든 프레임은 유닛 팔레트 32색 안이다. 그래서 유닛은 다시 처리하지 않았다. 아이콘은 [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 이 팔레트로 옮겼다. 전투 효과도 [#967](https://github.com/minjunkim-labs/BGLike/issues/967)에서 모두 유닛 팔레트로 옮겼다([효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045)). 주사위·UI 프레임과 코드의 UI 색은 아직 팔레트 밖 색을 쓴다.
   - 1280×720 비교 화면: [1-1 전](images/master_palette_before_1-1.png), [1-1 후](images/master_palette_after_1-1.png), [3-3 전](images/master_palette_before_3-3.png), [3-3 후](images/master_palette_after_3-3.png).
@@ -741,27 +741,8 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
 
 ## UI
 
-화면 UI도 도트 기준을 따른다. 테마 값의 원본은 `scenes/ui_theme.tres`다.
+화면의 색·글자·틀과 읽기 기준은 [화면 디자인 기준](../../DESIGN.md)에 있다. 여기에는 화면에 쓰는 그림의 제작 규격만 적는다.
 
-- 글꼴: Galmuri11(`scenes/ui/fonts/Galmuri11.ttf`)과 [글자의 위계](#글자의-위계)의 소제목·값·핵심 숫자·경고와 도트 글자표에 없는 팝업 문구에 쓰는 Galmuri11 Bold(`Galmuri11-Bold.ttf`). 둘 다 OFL-1.1이다. **이 글꼴은 12px 격자로 그려져 있어**(글자 칸 1200단위, 1px = 100단위) 12의 배수에서만 획 굵기가 고르다. 다른 크기에서는 획마다 굵기가 다르게 나온다. 그래서 모든 글은 12이고, 화면 제목·핵심 숫자·전투 결과·절대 판정 글자는 24다(소유자 결정, 2026-12-23. 그 전에는 11이 기본이었다). 예외는 글이 아닌 기호뿐이다. 6은 패시브 칸 점과 유닛 위 상태 아이콘의 중첩 수, 8은 스킬 칸 비용 기호, 스킬 설명 창의 키 표시(#1115), 적 `◆` 배지, 유닛 위 상태 아이콘의 `+n`이다. 라이선스 고지는 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md#현재-추적된-글꼴)에 있다.
-- UI 색: #911부터 [어두운 석재 팔레트](#ui아트-개편-기준-907909-910911912-지형-반영)를 쓴다. 패널 면 `#161A22`, 슬롯 홈 면 `#171B24`, 강조·포커스 `#E5A952`, 버튼 기본 `#1F2530`·호버 `#2B3444`·눌림 `#12161D`·비활성 `#1B1E26`, 본문 글자 `#F2E9D8`, 보조 글자 `#9AA3B2`, 비활성 글자 `#6E7787`. 본문 글자와 패널 면은 약 14.5:1이다.
-- 9-slice 프레임: 기본 16×16 RGBA 7종(`scenes/ui/art/frames/`의 `panel.png`, `accent_panel.png`, `button.png`, `button_hover.png`, `button_pressed.png`, `button_disabled.png`, `slot_inset.png`). 바깥 1px 외곽선, 안쪽 1px 면, 왼쪽 위 1px 밝은 모서리, 모서리 2×2 깎기, 여백 4px. #911부터 색을 PNG에 직접 찍는다(`draw_ui_frames.py`). 지금 `modulate_color`는 강조 버튼의 호버(1.1)·눌림(0.85) 밝기와 슬라이더 막대(`slider_track.png`)에만 쓴다. 같은 명령은 같은 파일을 만든다(`scenes/ui/art/sources/draw_ui_frames.py`, 설명은 `ui_frame_generation.json`).
-- 1배 예외: `StyleBoxTexture`에는 0.5배 축척이 없어 프레임은 텍셀과 논리 px가 1:1이다. 배율 2·3에서 정수로 찍혀 셰이더가 필요 없다. 유닛·지형의 0.5배 규칙(#264)과 다른 예외다.
-- HUD 패널 변형: 공용 테마에 `HudPanel`(`panel.png`, 면 #161A22, 여백 4/3)과 `HudAccentFrame`(`accent_panel.png`, #E5A952, 면을 칠하지 않는 선택 표시)이 있다. 전투 HUD(로그·스킬 묶음·순서 묶음·유닛 정보)·호버 설명·정비 패널이 쓴다. 체크박스는 UI 팔레트 색이다. 전투 HUD는 `scenes/ui_theme.tres`를 직접 지정하고, `CanvasLayer` 아래의 정비 화면도 `theme`을 직접 준다.
-- 칸·막대 프레임([#980](https://github.com/minjunkim-labs/BGLike/issues/980)): 전투 HUD와 정비의 칸·초상·체력 막대·포커스도 `draw_ui_frames.py`가 찍은 그림이다. 면과 테두리 색이 상태를 뜻하는 칸은 상태마다 한 장씩 둔다. 코드는 `UiFrames.box`·`paint_button`·`bar`(`scenes/ui/ui_frames.gd`)로 쓴다.
-  - 스킬·패시브 칸: `slot`·`slot_hover`·`slot_pressed`·`slot_idle`(쓸 수 없음)·`slot_gold`(고른 스킬)·`slot_selected`(켜진 패시브). 28 논리 px 칸에 24 논리 px 아이콘이 들어가도록 테두리는 외곽선과 1px 홈뿐이다. 독 본체는 `dock`이다.
-  - 정비 칸: 빈 칸과 찬 칸 모두 `slot_inset`, 받지 않은 보상 `slot_gold`, 고른 칸 `slot_selected`, 끌어 놓을 수 있는 칸 `slot_drop`(초록).
-  - 턴 순서 초상: `portrait_*` 10종. 면은 편 색(어두운 파랑·빨강)이나 끝난 턴(회색), 테두리는 편 색·현재 묶음(밝은 글자색)·조작 중(2px 금색과 리벳)이다.
-  - 체력 막대: `bar_trough` 안에서 `bar_fill`(초록)·`bar_fill_low`(정비에서 30% 이하, 빨강)가 정수 논리 px 단위로 줄어든다. 높이는 5 논리 px다.
-  - 버튼: 켜진 위협 표시와 `버리기`는 `button_danger`, 남은 동작이 없을 때의 `턴 종료`는 `button_prompt`(황동색 면)다. 색을 곱하지 않는다(#911에서 면이 어두워진 뒤로 곱한 색이 검게 보였다).
-  - 포커스: `focus`는 가운데가 빈 금색 테두리로 맨 바깥 1px에 그린다. 세로 스크롤 막대(`VScrollBar`)는 `slot_inset` 홈에 `button`·`button_hover`·`button_prompt` 손잡이다.
-  - 자원 기호(●▲◆)는 점 무늬로 찍는다. 독 위 이름표는 9×9 논리 px(`DockGroupHeader.TAB_SYMBOLS`), 스킬 설명 창은 7×6 논리 px(`DockGroupHeader.SYMBOLS`)다.
-- 스킬 칸 숫자: 단축키와 남은 횟수는 글꼴 대신 `scenes/ui/art/frames/slot_digits.png`를 쓴다. 0~9와 ×를 6×8 칸에 찍은 흰 숫자와 `#090B0E` 외곽선이고, 이미지 글꼴로 불러와 글자색을 곱한다. Galmuri11은 12px 격자라 칸 안에 들어가는 8px로 줄이면 획이 빠진다.
-- 체크 칸과 닫기 단추: `check_on.png`·`check_off.png`(12×12)와 `close.png`(9×9)도 `draw_ui_frames.py`가 찍는다. 엔진 기본 그림은 둥글고 부드러워 다른 화면과 어울리지 않았다.
-- 포커스: 버튼과 칸은 금색 `focus.png`다. 고른 카드가 이미 금색인 캐릭터 선택은 밝은 `focus_light.png`를 카드 3 논리 px 바깥에 두른다. 금색 테두리가 조작 중을 뜻하는 턴 순서 초상도 `focus_light.png`를 2 논리 px 바깥에 두른다. 가려진 초상에 포커스가 가면 순서 띠가 따라가고, 차례가 바뀌면 현재 차례 초상이 보이게 돌아온다.
-- `StyleBoxFlat`로 남긴 것: 턴 순서 가로 스크롤 막대(3px 띠). 모서리가 직각인 정수 px 네모라 이미 도트 격자에 맞는다. 스킬 칸의 모양은 #517이 정했다. 칸 안 비용 기호의 글자 크기는 #517이 정한 8이다. 패시브 칸의 6(점)은 그대로 둔다([스킬 바](combat/combat.md)). 패시브 칸은 그림이 있으면 글자 대신 [아이콘](#패시브-아이콘)을 쓰고, 그림이 없을 때의 첫 글자는 12다.
-- 메뉴 화면의 바탕: 설정·도움말·출처·캐릭터 선택은 빈 검정 대신 뒤의 장면에 어두운 막 `UiFrames.SCREEN_DIM`(`#0D0F14`, 알파 0.66)을 덮는다. 타이틀에서는 모닥불이, 일시정지 중에는 멈춘 전투가 어둡게 비친다(소유자 결정, 2026-12-23). 뒤가 흰색이어도 막 위의 본문 글자는 4.5:1을 넘는다. 긴 글을 읽는 도움말·출처는 설정처럼 `MenuPanel`로 감싼다. 정비는 지금처럼 빈 어두운 바탕이다. [전과 후](images/menu_hud_before_after.png)
-- 메뉴 화면(#557): 설정은 `MenuPanel`(`PanelContainer` 변형, `panel.png`, 면 #161A22, 여백 좌우 12·위아래 10)이 내용 전체를 감싼다. 볼륨 슬라이더(`HSlider`)는 막대(`slider_track.png`, 8×8 회색조 9-slice 여백 2, 안쪽 윗줄 밝은 가장자리)와 손잡이(`slider_grabber.png`·`slider_grabber_highlight.png`, 8×12 색 포함)를 쓴다. 막대 면 #12161D, 채운 부분 #3A4354, 포커스·호버로 강조한 채운 부분 #E5A952이고 색은 `StyleBoxTexture.modulate_color`다. 손잡이는 아이콘이라 modulate가 없어 색을 원본에 넣는다(외곽선 #18292D, 면 #C5B29F, 밝은 가장자리 #F5EBDB, 강조 손잡이 면 #EBBA84). 도움말 탭(`TabBar`)은 버튼 규칙을 따른다. 고르지 않은 탭은 버튼 기본색, 호버와 고른 탭은 버튼 호버색이고 고른 탭 글자만 강조색 #E5A952다. 손잡이는 #911 전 색을 그대로 쓴다. 모두 텍셀이 논리 px와 1:1이다.
 - 결과 창([#1083](https://github.com/minjunkim-labs/BGLike/issues/1083)): 승리·패배·3막 졸업을 문장 모양, 글자 색, 테두리로 구분한다. 승리는 방패·엇갈린 검·월계수(`victory.png`)에 금색 글자 `#E5A952`, 패배는 갈라진 회색 방패와 부러진 검(`defeat.png`)에 장밋빛 글자 `#BE5A64`, 3막 졸업은 승리 문장에 왕관(`graduated.png`)과 밝은 노랑 글자 `#FFE59A`다. 테두리는 승리·졸업이 `accent_panel`(금색, 리벳), 패배가 `defeat_panel`(장밋빛, 리벳 없음)이다. 제목은 Galmuri11 24(12의 2배)다. 문장은 128×92 원본을 0.5배(64×46 논리 px)로 창 위 가장자리에 걸치고, 뒤에 같은 이름의 `_glow.png` 빛을 깐다. 빛은 [#1045](https://github.com/minjunkim-labs/BGLike/issues/1045) 효과처럼 한 색의 알파가 몇 단계로 줄어드는 그림이다. 어두운 막은 HUD의 맨 마지막 자식이라 왼쪽 위 배지까지 모두 덮는다. 생성은 `python3 scenes/ui/art/sources/draw_result_art.py scenes/ui/art/result`(Pillow 필요), 기록은 `scenes/ui/art/sources/result_art_generation.json`이다. [승리](images/result_window_after_victory_1280x720.png), [패배](images/result_window_after_defeat_1280x720.png), [3막 졸업](images/result_window_after_graduated_1280x720.png)
 - 타이틀 로고: `scenes/ui/art/title/logo.png`(108×24)를 2배(216×48 논리 px)로 표시한다. 5×7 칸 글자 `BGLike`를 칸당 3×3 px로 찍고 1px 외곽선(`#090B0E`)과 오른쪽 아래 1px 그림자(`#4A2E26`)를 둔다. 면은 칸 줄마다 위에서 아래로 상아색 `#F2E9D8`, 불빛 금색 `#FFE59A`·`#E5A952`, 청동색 `#B07848`·`#A06A30`이다. 임시 이름이라 정식 이름이 정해지면 바꾼다.
 - 타이틀 배경: 밤의 모닥불가에 전사·궁수·마법사가 모인 장면이다(2026-12-22 프로젝트 소유자 결정. #557의 어두운 1-1 맵 배경을 대신한다). `scenes/title_backdrop.gd`가 조합한다.
@@ -773,65 +754,19 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
   - 배치: 메뉴는 화면 가운데에서 왼쪽으로 옮겨 영웅과 겹치지 않는다. 메뉴 뒤는 `#0D0F14`로 어둡게 깐다.
   - 1280×720 비교 화면: [전](images/title_campfire_before.png), [후](images/title_campfire_after.png).
 - 생성: `python3 scenes/ui/art/sources/draw_menu_art.py scenes/ui/art`가 슬라이더 그림 셋과 로고를 만든다(표준 라이브러리만, 같은 명령은 같은 파일). 규격은 `scenes/ui/art/sources/menu_art_generation.json`에 있다. 타이틀 배경은 `python3 scenes/ui/art/sources/draw_title_scene.py scenes/ui/art/title`이 만든다(Pillow 필요).
-- 버튼 상태: 기본·호버·눌림·비활성은 상태별 PNG 4장을 쓴다(#911). 눌림은 면을 어둡게 하고 베벨을 뒤집으며 내용물을 밀지 않는다. 선택은 강조 프레임으로 나타내고 버튼 테두리에 색을 더하지 않는다. 포커스는 가운데가 빈 테두리 그림(`focus.png`)이다.
-
-### 글자의 위계
-
-2026-12-24 소유자 결정: 글을 중요도와 종류로 나눠 모양을 다르게 한다. 모양은 공용 테마(`scenes/ui_theme.tres`)의 라벨 변형이 갖고, 코드는 `UiType`(`scenes/ui/ui_type.gd`)으로 만든다. 화면마다 크기나 색을 따로 정하지 않는다. 먼저 도움말에 썼고, 다른 화면은 고칠 때 옮긴다.
-
-| 종류 | 모양 | 테마 변형 |
-| --- | --- | --- |
-| 화면 제목 | 24 | `TitleLabel` |
-| 소제목 | 12 굵게 `#E5A952`, 왼쪽 막대와 오른쪽 줄 | `HeadingLabel` |
-| 핵심 숫자 | 24 굵게 `#FFE59A` | `NumberLabel` |
-| 값·이름 | 12 굵게 흰색 | `ValueLabel` |
-| 본문 | 12 | 기본 |
-| 보조 | 12 `#9AA3B2` | `NoteLabel` |
-| 경고 | `▲!` 그림과 12 굵게 `#FFB454` | `WarningLabel` |
-| 키·버튼 | 키 모양 그림. 컨트롤러 버튼은 둥근 모양 | `UiType.keycap` |
-| 이로움·해로움 | `▲` `#70C76D`, `▼` `#FF8A80` | `UiType.Glyph` |
-
-- 크기는 12와 24뿐이다. 글꼴 격자 때문에 그 사이 크기는 획이 뭉개진다. 기울임은 글꼴에 없어서 쓰지 않는다.
-- 색만으로 뜻을 나누지 않는다. 굵기, 기호나 그림을 함께 쓴다.
-- 한 화면에서 같은 말을 두 번 하지 않는다. 위치·방향·순서는 그림으로 보이고, 글은 그림이 못 하는 말만 적는다.
-
-### 읽기 기준
-
-[Xbox 접근성 지침](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/101)에서 PC에 맞는 값을 골라 화면 글자의 바닥으로 삼는다. 이 지침은 권고이고 인증이 아니다. `tests/readability_test.gd`가 타이틀·설정·도움말·출처·캐릭터 선택·전투 HUD·스킬 설명·결과·정비·일시정지를 한국어와 영어로 열어 검사한다.
-
-| 항목 | 기준 | 지침 |
-| --- | --- | --- |
-| 글자 크기 | 가장 작은 창(1280×720)에서도 글자 몸통이 18px 이상이다. Galmuri11 12는 22px이다 | 101 |
-| 명암비 | 글자와 뒤의 판이 4.5:1 이상이다. 24 크기의 글자와 쓸 수 없는 칸의 글자는 3:1 이상이다 | 102 |
-| 키보드 | 타이틀·설정·캐릭터 선택·정비·일시정지는 방향키와 Tab만으로 모든 버튼과 슬라이더에 닿는다. 닿은 곳의 테두리(슬라이더는 막대)가 뒤와 3:1 이상으로 구별된다 | 112·113 |
-
-- 글자 뒤에는 판이나 막을 둔다. 비치는 판(전투 기록, 메뉴의 막)은 뒤가 흰색이라고 보고 셈한다. 판이 없는 적 차례의 배속 안내, 전투 준비 안내, 타이틀의 판 번호는 뒤의 색이 하나가 아니라 명암비를 검사하지 못한다.
-- 숫자와 기호로만 된 글(단축키·남은 횟수의 도트 숫자, 8 크기 기호)은 크기를 검사하지 않는다. 1280×720 창에서 숫자는 12px이다.
-- 이미 기준보다 낮은 세 곳(적 턴의 단축키, 쓸 수 없는 스킬의 ▲, 고를 수 없는 캐릭터 카드의 소개)은 테스트의 `KNOWN_LOW`에 지금 값을 적어 더 나빠지는 것만 막는다. 고치면 그 줄을 지운다.
-- 이 테스트가 보지 않는 것: 맵 위의 글자와 그림(팝업·조준 이름표·판정 주사위), 튜토리얼 안내 창, 호버 설명 가운데 스킬이 아닌 것, 엔진 확인 창, 저장 파일을 읽지 못했을 때의 타이틀 안내, 상태 효과 단추, 순서 초상을 뺀 전투 HUD의 포커스, 색약일 때 헷갈리는 색.
 
 ## UI·아트 개편 기준 (#907·#909, #910·#911·#912 지형 반영)
 
-[#907](https://github.com/minjunkim-labs/BGLike/issues/907)과 [#909](https://github.com/minjunkim-labs/BGLike/issues/909)에서 확정한 어두운 톤·도트 물성 개편 기준이다. 실제 코드·자산 반영은 [#910](https://github.com/minjunkim-labs/BGLike/issues/910)(전투 HUD), [#911](https://github.com/minjunkim-labs/BGLike/issues/911)(UI 테마·정비·타이틀·공용 메뉴), [#912](https://github.com/minjunkim-labs/BGLike/issues/912)(지형·소품·유닛)에서 화면 단위로 완결된 PR로 단계 적용한다. 끝나지 않은 기능은 꺼진 진입점 뒤에 둔다.
+[#907](https://github.com/minjunkim-labs/BGLike/issues/907)과 [#909](https://github.com/minjunkim-labs/BGLike/issues/909)에서 확정한 어두운 톤·도트 물성 개편 기준이다. 화면의 색·글꼴·틀은 [화면 디자인 기준](../../DESIGN.md)으로 옮겼다. 실제 코드·자산 반영은 [#910](https://github.com/minjunkim-labs/BGLike/issues/910)(전투 HUD), [#911](https://github.com/minjunkim-labs/BGLike/issues/911)(UI 테마·정비·타이틀·공용 메뉴), [#912](https://github.com/minjunkim-labs/BGLike/issues/912)(지형·소품·유닛)에서 화면 단위로 완결된 PR로 단계 적용한다. 끝나지 않은 기능은 꺼진 진입점 뒤에 둔다.
 
 - **기준 우선순위**: `문서·코드 > 640×360 픽셀 예산 > Stitch 시각 시안`. 외부 목업(Stitch)은 배치·질감·톤만 참고하며, 마름모 격자·수치·문구는 항상 이 문서와 실제 코드를 따른다.
-- **어두운 석재 팔레트 토큰과 대비 (`#911`에서 위 `## UI` 절의 아이템 팔레트 색 `#21223D` 등과 회색조 `modulate_color` 방식을 대체한다)**:
-  - 배경·면: 외곽·배경 `#0D0F14`, 패널 면 `#161A22`, 슬롯 기본 `#1F2530`, 호버 `#2B3444`, 눌림 `#12161D`, 비활성 `#1B1E26`.
-  - 경계: 바깥 1px 외곽선 `#090B0E`, 석재 테두리 `#3A4354`, 왼쪽 위 1px 베벨 `#525E75`, 오른쪽 아래 1px 그림자 `#10131A`. 외곽선·베벨·그림자가 서로 다른 색이므로 회색조 한 장에 단일 `modulate_color`를 곱하지 않고 `draw_ui_frames.py`가 색을 원본 PNG에 직접 찍는다.
-  - 강조·글자: 강조·포커스 단일 색 `#E5A952`(포커스에 아군 팀색 파랑을 혼용하지 않는다), 주 글자 `#F2E9D8`(패널 대비비 12:1 이상), 보조 글자 `#9AA3B2`(패널 대비비 4.5:1 이상).
-  - 전술 의미: 아군 `#3B82F6`, 적·위험 `#EF4444`, 행동 `#4ADE80`, 보조 행동 `#F59E0B`, 반응 `#A78BFA`, 이동 격자 `#38BDF8`, 공격 사거리 `#F59E0B`(보조 행동과 같은 호박색을 쓰되 화면 위치와 모양으로 구분한다). 모든 의미 색은 모양 또는 부호(`+`/`-`)와 함께 쓴다.
-- **글꼴 토큰**: 본문은 글꼴 격자에 맞는 `Galmuri11` `12px`, 화면 제목은 그 2배인 `24px`이다. 스킬 설명 창은 이름과 핵심 수치를 크기 대신 굵기(`Galmuri11 Bold`)로 구분한다. 이탤릭은 쓰지 않는다. 글꼴에 없고, 작은 한글 도트를 기울이면 획이 뭉개진다. 스킬 칸 안 단축키 숫자(`1~9`)와 남은 횟수(`×n`)는 위 `## UI` 절의 도트 숫자를 쓰고, `1px` `#090B0E` 외곽선으로 아이콘과 섞이지 않게 한다.
-- **도트 9-slice 물성 (`draw_ui_frames.py`, `1텍셀 = 1 논리 px`)**:
-  - 패널·버튼: 네 모서리 `2×2px` 깎기, 바깥 1px `#090B0E` 외곽선, 왼쪽·위 1px 밝은 베벨(`#525E75`)과 오른쪽·아래 1px 어두운 그림자(`#10131A`).
-  - 오목한 슬롯 홈(Inset Well): 스킬·장비·가방·초상 칸은 왼쪽·위에 어두운 그림자, 오른쪽·아래에 밝은 테두리를 두어 안으로 파인 홈으로 표현한다. 전투·정비의 칸은 [#980](https://github.com/minjunkim-labs/BGLike/issues/980)부터 모두 도트 그림이다.
-  - 강조 코너: 활성 유닛 카드, 선택된 카드, `다음 스테이지`·`시작` 버튼에는 네 모서리 `3×3px` 금색(`#E5A952`) 코너 리벳을 찍는다. 보상·선택 칸은 금색 테두리(`slot_gold`·`slot_selected`), `턴 종료`는 갈색 금속 면(`button_prompt`)으로 강조하고 리벳은 찍지 않는다([#980](https://github.com/minjunkim-labs/BGLike/issues/980)). 구현 시 4배 확대 모서리 크롭으로 물성을 확인한다.
 - **초상·주사위 도트 밀도 규칙**:
   - `scenes/combat/art/dice/`의 `48×48` 원본은 `0.5배(24 논리 px)` 그대로 쓴다. `16 논리 px` 자리가 필요하면 `draw_dice.py`에 `32×32`(0.5배 = `16 논리 px`) 전용 미니 주사위 세트를 추가한다(`48×48`을 `0.33배`로 임의 축소하지 않는다).
   - 초상은 턴 순서 `32 논리 px`(0.5배), 정비·캐릭터 선택 `64 논리 px`(1텍셀 = 1 논리 px)로 고정한다.
   - 현재 예외: 능력치·판정 아이콘은 48px 원본을 12 논리 px로 써서 1 논리 px에 4텍셀이다. 바닥 전리품 표시 아이콘은 배율 0.22(`scenes/combat/map.gd`)다. 전투 HUD 초상은 64px 프레임을 24 논리 px로 줄여 쓴다(`scenes/combat/turn_hud.gd`). 정비·캐릭터 선택 초상은 64 논리 px 1:1이다. 이 항목은 [도트 규칙](#도트-규칙)([#959](https://github.com/minjunkim-labs/BGLike/issues/959))의 밀도 예외로 남긴다.
 - **맵 바깥 어둠과 비네트 (#961)**:
   - 맵 둘레에는 막의 바닥·물·나무·바위 그림을 이어 그린다([#1102](https://github.com/minjunkim-labs/BGLike/issues/1102), `scenes/combat/backdrop.gd`). 채도를 25% 낮추고 막별 색(`SHADES`)을 곱해 맵보다 어둡게 한다. 맵보다 8 논리 px 낮게 두고 맵 바로 옆에 그림자를 넣어, 솟아 있는 맵과 갈 수 없는 바깥이 구분된다. 1막은 숲, 2막은 물가, 3막은 드문 마른 나무다. 멀어질수록 `#0D0F14`로 사라진다. 움직이지 않고, 격자·판정에 쓰지 않는다. 낭떠러지 칸 아래에는 그리지 않아 지금처럼 `#0D0F14`가 보인다. 새 그림 파일은 없다.
-  - 풍경 너머의 맵 바깥은 외곽·배경 토큰 `#0D0F14`다(`project.godot` `default_clear_color`, 부트 화면 배경, 앱 아이콘 배경, 턴 순서 스크롤 끝 그라데이션).
+  - 풍경 너머의 맵 바깥은 [화면 바깥 색](../../DESIGN.md#바탕과-틀) `#0D0F14`다(`project.godot` `default_clear_color`, 부트 화면 배경, 앱 아이콘 배경, 턴 순서 스크롤 끝 그라데이션).
   - 전투 화면 가장자리를 `#0D0F14`로 살짝 어둡게 한다(`scenes/combat/art/vignette.gdshader`). 화면 가운데에서 모서리까지를 `1.414`로 본 거리 `0.6`부터 어두워져 모서리 불투명도 `0.55`에 이른다. 층은 맵·유닛 위, HUD 아래(`UI` CanvasLayer의 첫 자식)라 HUD 글자 대비는 바뀌지 않는다. 맵 위에 뜨는 피해 숫자·체력 막대는 화면 가장자리에서 함께 어두워진다.
   - 맵 아래 기초면(높이 0 이상 칸의 아래 8 논리 px)은 아래로 갈수록 `#0D0F14`로 섞여 마지막 줄이 바깥 색과 같다(`map.gd` `_side_art`). 안쪽 칸의 기초면은 앞 칸이 덮으므로 맵 가장자리와 구덩이 둘레에서만 보인다. 높이 차 벽면은 그대로다.
 - **흑백 명도 게이트와 어두운 적 보강**:

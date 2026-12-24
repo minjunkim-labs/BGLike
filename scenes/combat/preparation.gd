@@ -10,15 +10,15 @@ signal changed
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-const USED_ICON_TINT: Color = Color(0.6, 0.6, 0.6)
+const USED_ICON_TINT: Color = Color("8a939b")
 ## 빈 장비·물약 칸에 흐리게 비치는 그림.
-const EMPTY_ICON_TINT: Color = Color(0.35, 0.4, 0.5, 0.45)
+const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 카드 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
 const CARD_TEXT_X: float = 80.0
 const CARD_SLOT_X: float = 212.0
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
-## 강조 단일 색(docs/design/pixel-art.md UI·아트 개편 기준 #911).
+## 강조 단일 색(DESIGN.md의 「글자와 강조」, #911).
 const GOLD_COLOR: Color = Color("e5a952")
 const LINE_COLOR: Color = Color("3a4354")
 const POSITIVE_COLOR: Color = Color("4ade80")
@@ -376,7 +376,7 @@ func _render_card(index: int) -> void:
 	portrait.position = portrait_well.position
 	portrait.size = portrait_well.size
 	if down:
-		portrait.modulate = Color(0.35, 0.35, 0.35)
+		portrait.modulate = Color("595959")
 	area.add_child(portrait)
 	var name_line: Label = _label(area, _short_name(unit), DOWN_COLOR if down else GOLD_COLOR, false)
 	name_line.name = "Name%d" % index

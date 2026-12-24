@@ -128,7 +128,7 @@ offset_top = 25.0
 offset_right = -64.0
 offset_bottom = 86.0
 mouse_filter = 2
-color = Color(0.38, 0.443, 0.494, 1)
+color = Color(0.22745098, 0.2627451, 0.32941176, 1)
 
 [node name="Progress" type="Label" parent="UI/TurnHud" unique_id=1754719356]
 layout_mode = 0
@@ -259,7 +259,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.04, 0.06, 0.08, 0.8)
+color = Color(0.05098039, 0.05882353, 0.07843137, 0.8)
 
 [node name="Panel" type="PanelContainer" parent="UI/TurnHud/Result" unique_id=637937798]
 layout_mode = 0

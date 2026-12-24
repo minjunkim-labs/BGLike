@@ -215,7 +215,7 @@ const LOG_COLLAPSED_LINES: int = 1
 ## 펼친 기록(전체)의 위 끝. 펼친 유닛 정보의 아래 끝(y 226)과 겹치지 않는다.
 const LOG_EXPANDED_TOP: float = -134.0
 const ENEMY_TURN_COLOR: Color = Color("ff8a80")
-const LOG_SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.85)
+const LOG_SHADOW_COLOR: Color = Color(Color("090b0e"), 0.85)
 ## 기록 뒤의 어두운 판과 안쪽 여백. 밝은 지형이나 유닛 위에서도 글자가 4.5:1을 넘는다.
 const LOG_FACE_COLOR: Color = Color("0d0f14e0")
 const LOG_WIDTH: float = 226.0
@@ -893,7 +893,7 @@ func _build_reflex_banner() -> void:
 	var hint: Label = Label.new()
 	hint.name = "Hint"
 	hint.text = tr("이동할 칸을 클릭하거나 Esc로 넘깁니다.")
-	hint.add_theme_color_override("font_color", Color("c5b29f"))
+	hint.add_theme_color_override("font_color", Color("9aa3b2"))
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_box.add_child(hint)
 	reflex_skip_button.name = "SkipReflex"
@@ -1164,7 +1164,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 		_dock_header.capacities[index] = capacities[index]
 		_titles[index].text = "%s %s" % [names[index],
 			COST_SYMBOLS[index].repeat(remaining) + COST_EMPTY_SYMBOLS[index].repeat(capacities[index] - remaining)]
-		_titles[index].modulate = Color.WHITE if ally_turn else Color("888888")
+		_titles[index].modulate = Color.WHITE if ally_turn else Color("8a939b")
 		var visible_count: int = 0
 		for action: String in CombatActionRules.GROUPS[index]:
 			var button: Button = _actions[action]
@@ -1180,7 +1180,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 					_hotkey_slots.append(button)
 					_hotkeys[action].text = str(_hotkey_slots.size())
 					_hotkeys[action].visible = true
-					_hotkeys[action].modulate = Color.WHITE if ally_turn else Color("888888")
+					_hotkeys[action].modulate = Color.WHITE if ally_turn else Color("8a939b")
 				if action == "attack":
 					button.icon = CombatActionRules.icon_of(action, shown)
 				button.tooltip_text = CombatActionRules.NAMES[action]
@@ -1201,8 +1201,8 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			_badges[action].add_theme_color_override("font_color", USES_COLOR if uses > 0 else USES_EMPTY_COLOR)
 			_badges[action].reset_size()
 			_costs[action].reset_size()
-			_badges[action].modulate = Color.WHITE if ally_turn else Color("888888")
-			_costs[action].modulate = Color.WHITE if not button.disabled else Color("666666")
+			_badges[action].modulate = Color.WHITE if ally_turn else Color("8a939b")
+			_costs[action].modulate = Color.WHITE if not button.disabled else Color("8a939b")
 			_costs[action].visible = _costs[action].get_child_count() > 0
 		_containers[index].visible = visible_count > 0
 	# 좌우 방향키·D-pad는 스킬 독의 모든 보이는 버튼(10번째 이후 보조·반응 포함)을 옮긴다.
@@ -1738,7 +1738,7 @@ func _build_portraits(turns: CombatTurns) -> void:
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			button.add_theme_constant_override("icon_max_width", 32)
 			button.add_theme_stylebox_override("focus", _portrait_focus())
-			button.add_theme_color_override("font_disabled_color", Color("b5bdc4"))
+			button.add_theme_color_override("font_disabled_color", Color("9aa3b2"))
 			button.accessibility_name = unit.get_display_name()
 			button.pressed.connect(func() -> void: unit_selected.emit(unit))
 			button.mouse_entered.connect(func() -> void: unit_hovered.emit(unit))

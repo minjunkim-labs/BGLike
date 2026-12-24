@@ -7,16 +7,16 @@ const SKILLS: Array[String] = ["shove", "vine_pull", "stone_fairy", "sweep"]
 ## 한 번 도는 시간(초)과 초당 그림 수. 도트 그림이라 끊어 움직이고, 그림이 바뀔 때만 다시 그린다.
 const LOOP: float = 2.4
 const FPS: float = 12.0
-const FLOOR_COLOR: Color = Color("2f3a4c")
-const FLOOR_EDGE_COLOR: Color = Color("46546b")
-const HIT_COLOR: Color = Color("f0803c")
+const FLOOR_COLOR: Color = Color("2b3444")
+const FLOOR_EDGE_COLOR: Color = Color("4a566b")
+const HIT_COLOR: Color = Color("f59e0b")
 const GOOD_COLOR: Color = Color("4ade80")
 const ALLY_COLOR: Color = Color("3b82f6")
 const ENEMY_COLOR: Color = Color("ef4444")
-const STONE_COLOR: Color = Color("c9a06a")
-const OUTLINE_COLOR: Color = Color("12161f")
-const SPARK_COLOR: Color = Color("fff2b0")
-const VINE_COLORS: Array[Color] = [Color("22a052"), Color("86efac"), Color("86efac")]
+const STONE_COLOR: Color = Color("968c79")
+const OUTLINE_COLOR: Color = Color("090b0e")
+const SPARK_COLOR: Color = Color("ffe59a")
+const VINE_COLORS: Array[Color] = [Color("5e7231"), Color("70c76d"), Color("70c76d")]
 ## 말 그림. #은 외곽선, o는 몸, h는 밝은 면, d는 어두운 면이다.
 const PAWN: Array[String] = [
 	"...#####...", "..#ohhoo#..", "..#ohooo#..", "..#ooood#..", "..#ooodd#..", "...#ood#...", "..#######..",

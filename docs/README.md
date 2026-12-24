@@ -38,6 +38,7 @@
 | [ability.md](design/combat/ability.md) | 현역 |
 | [skill-types.md](design/combat/skill-types.md) | 현역 |
 | [combat-ui.md](design/combat/combat-ui.md) | 현역 |
+| [DESIGN.md](../DESIGN.md) (저장소 루트. 화면의 색·글자·틀과 읽기 기준) | 현역 |
 | [text-style.md](design/text-style.md) (화면 문구 말투와 영어 용어) | 현역 |
 | [dice-presentation.md](design/combat/dice-presentation.md) | 현역 |
 | [items-loot.md](design/growth/items-loot.md) | 현역 |

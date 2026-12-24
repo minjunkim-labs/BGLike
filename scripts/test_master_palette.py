@@ -19,7 +19,7 @@ from test_normalize_terrain import read_rgba_png  # noqa: E402
 
 CAP = 64
 OUTLINE = "#090B0E"
-TACTICAL = ("#F59E0B", "#38BDF8", "#EF4444", "#3B82F6")
+TACTICAL = ("#F59E0B", "#388FEB", "#EF4444", "#3B82F6")
 # A hue under this chroma is too grey to see, so the hue-shift rule skips it.
 MIN_CHROMA_FOR_HUE = 0.02
 # Hue-shift slack in degrees: a nearly flat pair can step back by one degree after hex rounding.

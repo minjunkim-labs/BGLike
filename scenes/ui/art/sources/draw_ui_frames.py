@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the dark-stone UI 9-slice frames and HP bar pieces as color-baked RGBA PNGs (docs/design/pixel-art.md, #911, #980).
+"""Draw the dark-stone UI 9-slice frames and HP bar pieces as color-baked RGBA PNGs (DESIGN.md, #911, #980).
 
 Usage: python3 scenes/ui/art/sources/draw_ui_frames.py <output-directory>
 

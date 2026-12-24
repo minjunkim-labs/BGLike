@@ -11,7 +11,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("1_theme")
-color = Color(0.04, 0.06, 0.08, 1)
+color = Color(0.05098039, 0.05882353, 0.07843137, 1)
 script = ExtResource("2_settings")
 
 [node name="Center" type="CenterContainer" parent="." unique_id=392831377]
