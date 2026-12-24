@@ -254,7 +254,12 @@ var spell_slot_label: Label = Label.new()
 var _passive_dots: Dictionary[String, Label] = {}
 var _ability_slots: Array[AbilitySlot] = []
 var _titles: Array[Label] = []
+## 기록에서 편 색으로 보일 유닛 이름.
+var _log_names: Dictionary[String, Color] = {}
 var _log_lines: Array[String] = []
+## `_log_lines`를 색과 굵기로 꾸민 줄과, 거기서 굴림식을 뺀 줄. 펼친 기록과 접힌 기록이 쓴다.
+var _log_details: Array[String] = []
+var _log_results: Array[String] = []
 ## `_log_lines`와 같은 순서로 각 줄이 쌓인 라운드.
 var _log_rounds: Array[int] = []
 var _log_expanded: bool = false
@@ -331,7 +336,7 @@ var grid: CombatGrid
 @onready var status_row: HFlowContainer = $UnitDetails/UnitPanel/Info/StatusRow
 @onready var health_bar: ProgressBar = $UnitDetails/UnitPanel/Info/Health
 @onready var end_button: Button = $EndTurn
-@onready var preview_label: Label = $UnitDetails/AttackPreview
+@onready var preview_label: CombatActionNoteView = $UnitDetails/AttackPreview
 @onready var action_bar: VBoxContainer = $Skills/Groups
 @onready var message_label: RichTextLabel = $CombatLog/Message
 @onready var result_label: Label = $Result/Panel/Contents/Outcome
@@ -474,7 +479,6 @@ func _ready() -> void:
 	_configure_unit_card()
 	_configure_end_and_stand()
 	_configure_combat_log()
-	UiText.keep_words(preview_label)
 	aim_tag.obstacles = panel_rects
 	add_child(aim_tag)
 	prop_tag.name = "PropTag"
@@ -791,6 +795,7 @@ func _configure_combat_log() -> void:
 	message_label.scroll_following = true
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiText.keep_words(message_label)
+	message_label.add_theme_font_override("bold_font", CombatSkillCard.BOLD_FONT)
 	message_label.clip_contents = true
 	message_label.add_theme_color_override("font_shadow_color", LOG_SHADOW_COLOR)
 	message_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -852,7 +857,7 @@ func _show_log_scroll_bar(shown: bool) -> void:
 		bar.add_theme_stylebox_override("scroll", StyleBoxEmpty.new())
 
 
-## 접히면 지난·이번 라운드, 펼치면 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
+## 접히면 지난·이번 라운드의 결과만, 펼치면 굴림식까지 전체 기록을 라운드 머리줄과 함께 보인다. 지난 라운드일수록 흐리다.
 func _refresh_log_view() -> void:
 	var open: bool = _log_expanded or _log_hovered
 	_show_log_scroll_bar(open)
@@ -868,7 +873,7 @@ func _refresh_log_view() -> void:
 		if line_round != shown_round:
 			shown_round = line_round
 			text.append("[color=#%s]%s[/color]" % [TEXT_SECONDARY.to_html(false), tr("%d라운드") % line_round])
-		text.append("[color=#%s]%s[/color]" % [faded.to_html(), _log_lines[index]])
+		text.append("[color=#%s]%s[/color]" % [faded.to_html(), _log_details[index] if open else _log_results[index]])
 	message_label.text = "\n".join(text)
 	_refresh_log_position()
 
@@ -1280,10 +1285,14 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 
 
 func add_log(message: String) -> void:
-	_log_lines.append(CombatUnit.decorate_abilities(message.replace("\n", " ").replace("[", "[lb]")))
+	_log_lines.append(message.replace("\n", " "))
+	_log_details.append(CombatLogStyle.paint(message, _log_names))
+	_log_results.append(CombatLogStyle.paint(message, _log_names, false))
 	_log_rounds.append(_log_round())
 	while _log_lines.size() > LOG_MAX_LINES:
 		_log_lines.pop_front()
+		_log_details.pop_front()
+		_log_results.pop_front()
 		_log_rounds.pop_front()
 	_refresh_log_view()
 
@@ -1337,6 +1346,8 @@ func begin_stage(act: int, stage: int) -> void:
 	$Result.hide()
 	hide_reaction()
 	_log_lines.clear()
+	_log_details.clear()
+	_log_results.clear()
 	_log_rounds.clear()
 	_turns = null
 	_refresh_log_view()
@@ -1376,9 +1387,9 @@ func show_outcome(victory: bool) -> void:
 
 
 ## 표식·밀치기처럼 명중률 대신 보일 대상 안내.
-func show_target_note(text: String) -> void:
+func show_target_note(note: CombatActionNote) -> void:
 	aim_tag.clear()
-	preview_label.text = text
+	preview_label.show_note(note)
 	_refresh_preview_place()
 
 
@@ -1404,7 +1415,7 @@ func show_move_mode(showing_move: bool) -> void:
 
 
 func _refresh_preview_place() -> void:
-	preview_label.visible = not _showing_move and not aim_tag.visible
+	preview_label.visible = not _showing_move and not aim_tag.visible and not preview_label.text.is_empty()
 
 
 func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF) -> void:
@@ -1484,6 +1495,8 @@ func unit_tip_text() -> String:
 
 
 func refresh(turns: CombatTurns, has_available_action: bool) -> void:
+	for unit: CombatUnit in turns.ordered_units:
+		_log_names[unit.get_display_name()] = CombatLogStyle.ALLY_COLOR if unit.is_ally else CombatLogStyle.ENEMY_COLOR
 	preview_label.text = ""
 	aim_tag.clear()
 	_refresh_preview_place()

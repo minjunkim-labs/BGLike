@@ -58,6 +58,7 @@ func _run() -> void:
 	_test_target_unit_and_shove_preview()
 	_test_aim_and_facing_commands()
 	_test_whistle_hover_and_lock()
+	_test_note_view()
 	_test_sweep_front_candidates()
 	_test_corner_blocked_notes()
 	_test_direction_names()
@@ -211,7 +212,7 @@ func _test_whistle_hover_and_lock() -> void:
 	f.turns.select_unit(archer)
 	f.selection.choose_action(archer, f.actions, "whistle")
 	var idle: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
-	_check(idle.action_range_cells.is_empty() and idle.aim_line == Vector2i(-1, -1) and "방향만 정합니다" in idle.target_note,
+	_check(idle.action_range_cells.is_empty() and idle.aim_line == Vector2i(-1, -1) and "방향만 정함" in idle.target_note,
 		"겨누기 전에는 띠와 선 없이 방향만 정한다는 안내를 보인다: " + idle.target_note)
 	# 궁수 (3, 6)에서 (9, 6)으로 겨누면 동쪽 세 줄이라 y 5~7, x 4~9의 18칸이다. (7, 6)의 적만 걸리고 (4, 4)의 적은 벗어난다.
 	var east: Vector2i = Vector2i(9, 6)
@@ -223,7 +224,7 @@ func _test_whistle_hover_and_lock() -> void:
 	var hover: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
 	_check(f.selection.preview_cell == Vector2i(-1, -1) and hover.aim_line == east and hover.action_range_cells == east_band,
 		"먼 칸에 올리기만 해도 겨눈 선과 띠를 보인다: %s" % str(hover.action_range_cells))
-	_check("띠 안의 적 1명" in hover.target_note and "방향만 정합니다" in hover.target_note
+	_check("띠 안의 적 1명" in hover.target_note and "방향만 정함" in hover.target_note
 		and hover.previewed_units == [f.units[3]], "호버 안내에 띠에 걸리는 적 수가 담긴다: " + hover.target_note)
 	# (4, 4)는 방향 (1, -2)다. 두 적 가운데 그 칸의 적만 걸린다.
 	f.selection.set_hover_cell(Vector2i(4, 4), f.actions)
@@ -435,3 +436,24 @@ func _test_stand_up_command() -> void:
 	f.turns.current_unit = enemy
 	_check(f.selection.choose_action(enemy, f.actions, "stand_up").is_empty(),
 		"적 유닛은 선택 일어나기 명령을 만들지 않는다")
+
+
+## 안내 칸: 이름은 그림과 함께, 경고는 세모와 함께, 누를 것은 마우스 그림과 함께 보인다. 내용이 없으면 빈 글이다.
+func _test_note_view() -> void:
+	var view: CombatActionNoteView = CombatActionNoteView.new()
+	root.add_child(view)
+	_check(view.text.is_empty() and view.get_child(0).get_child_count() == 0, "처음에는 빈 안내")
+	var note: CombatActionNote = CombatActionNote.of("firework_arrow").head("민첩 내성 성공률").fact("새끼 거미 25.0%").warn("아군도 맞음").confirm("쏘기")
+	view.show_note(note)
+	_check(view.text == "폭죽 화살\n민첩 내성 성공률\n새끼 거미 25.0%\n아군도 맞음\n좌클릭 한 번 더: 쏘기", "평문은 한 줄에 하나: " + view.text)
+	var rows: Array[Node] = view.get_child(0).get_children()
+	_check(rows.size() == 5 and rows[0].get_child(0) is TextureRect and (rows[1] as Label).theme_type_variation == &"NoteLabel"
+		and "[b]25.0%[/b]" in (rows[2] as RichTextLabel).text.replace(HoverTooltip.WORD_JOINER, "")
+		and rows[3].get_child(0) is UiType.Glyph and rows[4].get_child(0) is UiType.Glyph, "이름·수치 이름·수치·경고·누를 것을 다르게 보임")
+	view.show_note(note)
+	_check(view.get_child(0).get_children() == rows, "같은 안내는 다시 만들지 않음")
+	view.show_note(CombatActionNote.of("jump").pick("착지할 칸", MOUSE_BUTTON_RIGHT))
+	_check(view.text == "점프\n우클릭 착지할 칸" and view.get_child(0).get_child_count() == 2, "다른 안내로 바뀜: " + view.text)
+	view.text = ""
+	_check(view.text.is_empty() and view.get_child(0).get_child_count() == 0, "글을 비우면 칸도 빔")
+	view.free()

@@ -12,6 +12,7 @@ const LIT_COLOR: Color = Color("ffe59a")
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOOD_COLOR: Color = Color("70c76d")
 const BAD_COLOR: Color = Color("ff8a80")
+const VALUE_COLOR: Color = Color("ffffff")
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 
 ## 조작 그림. #은 외곽선, .은 빈칸, o는 몸, L은 누르는 곳(밝은 노랑), d는 어두운 면, w는 화살표다.
@@ -39,6 +40,10 @@ const GLYPHS: Dictionary[String, Array] = {
 	"down": [".........", ".........", "ooooooooo", ".ooooooo.", "..ooooo..", "...ooo...", "....o...."],
 	"then": ["o...", "oo..", "ooo.", "oooo", "ooo.", "oo..", "o..."],
 }
+
+
+## 문장 속의 수와 단위. d6 같은 주사위 이름과 색 코드는 뺀다.
+static var _numbers: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9#.+-])\\d+(\\.\\d+)?([~–/]\\d+)?(칸|턴|발|번|명|개|중첩|%)?(?![A-Za-z0-9])")  # NO_TRANSLATE
 
 
 ## 도트 그림 하나. body와 lit로 몸과 누르는 곳의 색을, dot으로 점 하나의 크기를 정한다.
@@ -85,6 +90,11 @@ static func value(text: String) -> Label:
 
 static func note(text: String) -> Label:
 	return _label(text, &"NoteLabel")
+
+
+## BBCode 글 속의 수와 단위를 굵은 흰색으로 띄운다. RichTextLabel에 쓴다.
+static func bold_numbers(bbcode: String) -> String:
+	return _numbers.sub(bbcode, "[color=#%s][b]$0[/b][/color]" % VALUE_COLOR.to_html(false), true)
 
 
 ## 소제목. 왼쪽 금색 막대와 오른쪽으로 뻗는 줄이 구역의 시작을 알린다.

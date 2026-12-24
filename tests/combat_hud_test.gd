@@ -727,8 +727,8 @@ func _test_opportunity_attack_warning() -> void:
 		"점프 미리보기에서 기회 공격 유발 시 출발 칸에 경고 아이콘과 안내 표시: " + str(map.opportunity_warning_cells()))
 	enemy.reaction_left = 0
 	battle.call("_update_turn_ui")
-	_check(map.opportunity_warning_cells().is_empty() and "기회 공격 없음" in hud.preview_label.text,
-		"적 반응이 없으면 점프 경고 아이콘을 표시하지 않음")
+	_check(map.opportunity_warning_cells().is_empty() and "기회 공격" not in hud.preview_label.text,
+		"적 반응이 없으면 점프 경고 아이콘과 안내를 표시하지 않음")
 	enemy.reaction_left = 1
 	# 무빙샷 도약 미리보기는 기회 공격을 유발하지 않으므로 경고 아이콘과 안내 없음.
 	selection.reset()
@@ -1798,7 +1798,7 @@ func _test_tree_burn_ui() -> void:
 	selection.choose_action(archer, actions, "firework_arrow")
 	selection.choose_aim(archer, actions, tree)
 	var firework_note: String = selection.build_preview(archer, actions, units).target_note
-	_check(firework_note.ends_with(tr("나무가 타서 길이 열림")), "폭죽 영역에 나무가 있으면 안내: " + firework_note)
+	_check(tr("나무가 타서 길이 열림") in firework_note, "폭죽 영역에 나무가 있으면 안내: " + firework_note)
 	selection.reset()
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var markers: Array = (map.get("_blocked_markers") as Array).filter(func(marker: Node2D) -> bool: return marker.get_meta("tree", false))
@@ -1990,9 +1990,31 @@ func _contrast_ratio(a: Color, b: Color) -> float:
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
 
+## 기록은 결과를 밝게, 굴림식을 흐리게 보이고 접힌 칸에서는 굴림식을 뺀다.
+func _test_log_style() -> void:
+	hud._log_names = {"아군 궁수": CombatLogStyle.ALLY_COLOR, "새끼 거미": CombatLogStyle.ENEMY_COLOR}
+	hud.set_log_expanded(false)
+	hud.add_log("아군 궁수 공격: 명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)")
+	hud.add_log("새끼 거미에게 피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0")
+	hud.add_log("아군 궁수 이동: 3칸, 남은 이동 1")
+	_check(hud.message_label.get_parsed_text().ends_with("아군 궁수 공격: 명중\n새끼 거미에게 피해 12 · 남은 HP 0\n아군 궁수 이동: 3칸, 남은 이동 1"),
+		"접힌 기록은 결과만 한 줄에 하나씩: " + hud.message_label.get_parsed_text().right(80))
+	var text: String = hud.message_label.text
+	_check("[color=#%s]아군 궁수[/color]" % CombatLogStyle.ALLY_COLOR.to_html(false) in text
+		and "[color=#%s]새끼 거미[/color]에게" % CombatLogStyle.ENEMY_COLOR.to_html(false) in text
+		and "[color=#%s][b]명중[/b][/color]" % UiType.GOOD_COLOR.to_html(false) in text and "[b]12[/b]" in text, "편 색 이름, 굵은 결과와 피해")
+	hud.set_log_expanded(true)
+	_check("명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)" in hud.message_label.get_parsed_text()
+		and "피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0" in hud.message_label.get_parsed_text()
+		and "[color=#%s] · 불리: 산만함" % CombatLogStyle.DIM_COLOR.to_html(false) in hud.message_label.text, "펼치면 흐린 굴림식까지 모두 보임")
+	hud.set_log_expanded(false)
+
+
 func _test_log_and_status() -> void:
 	# 라운드는 이 검사 안에서 직접 정한다.
 	hud._log_lines.clear()
+	hud._log_details.clear()
+	hud._log_results.clear()
 	hud._log_rounds.clear()
 	hud._turns = null
 	hud._current_round = 1
@@ -2061,6 +2083,7 @@ func _test_log_and_status() -> void:
 	_check(hud.message_label.text.contains("[img=12x12]") and hud.message_label.text.contains("strength.png")
 		and "힘 d20 [11]" in hud.message_label.get_parsed_text(),
 		"전투 로그의 능력치 표기에 12px 아이콘과 색을 인라인 적용한다")
+	_test_log_style()
 	units[2].is_stunned = true
 	units[2].hit_points = 5
 	battle.call("_update_turn_ui")
@@ -5641,11 +5664,11 @@ func _test_overload_and_water_guidance() -> void:
 	hud.action_selected.emit("jump")
 	await _click(water_point, MOUSE_BUTTON_RIGHT)
 	_check(selection.preview_cell == water and units[0].cell == Vector2i(3, 8) and hud.preview_label.visible
-		and hud.preview_label.text.begins_with("점프 · 이동 2 · 보조 행동 1\n")
-		and hud.preview_label.text.ends_with("\n" + note),
-		"물 칸 점프 첫 우클릭은 기존 점프 안내 끝에 물 칸 화상 규칙: " + hud.preview_label.text)
+		and hud.preview_label.text.begins_with("점프\n이동력 2\n")
+		and "\n" + note + "\n" in hud.preview_label.text,
+		"물 칸 점프 첫 우클릭은 점프 안내에 물 칸 화상 규칙: " + hud.preview_label.text)
 	await _click(dry_point, MOUSE_BUTTON_RIGHT)
-	_check(selection.preview_cell == dry and hud.preview_label.text.begins_with("점프 · ")
+	_check(selection.preview_cell == dry and hud.preview_label.text.begins_with("점프\n")
 		and "물 칸" not in hud.preview_label.text, "물이 아닌 칸 점프 안내는 그대로: " + hud.preview_label.text)
 	(battle.get("sounds") as CombatSounds).stop_all()
 	await create_timer(0.08).timeout
@@ -5788,8 +5811,8 @@ func _test_spawned_portrait_input() -> void:
 	await process_frame
 	await process_frame
 	_check(not scroll.get_global_rect().intersects((hud.get_node("UnitDetails") as Control).get_global_rect())
-		and not (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
-			hud.preview_label.get_global_rect()), "긴 상태 줄도 정보 패널이 턴 순서 바를 가리지 않음")
+		and not (hud.preview_label.visible and (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
+			hud.preview_label.get_global_rect())), "긴 상태 줄도 정보 패널이 턴 순서 바를 가리지 않음")
 	status_unit.kind = status_kind
 	status_unit.overloaded = false
 	status_unit.pull_cooldown = 0
@@ -6066,14 +6089,13 @@ func _test_rock_preview_guidance() -> void:
 		_check(labels[index] in hud.preview_label.text and "방향 " not in hud.preview_label.text,
 			"바위 미리보기는 화면 방향을 표시: " + labels[index])
 		_check("3칸 · 끝까지 굴러가 멈춤" in hud.preview_label.text and "적 피해 4: " + units[2].get_display_name() in hud.preview_label.text
-			and "행동 1" in hud.preview_label.text and "피해 굴림 없음" in hud.preview_label.text,
-			"네 방향에서 기존 거리·충돌 대상·피해·비용·판정 정보 유지")
+			and "좌클릭 한 번 더: 굴리기" in hud.preview_label.text,
+			"네 방향에서 거리·충돌 대상·피해와 다시 누르는 까닭을 보임")
 		_check(actor.action_left == 1 and rock.cell == origin and units[2].hit_points == units[2].get_max_hit_points(),
 			"첫 클릭은 바위·HP·행동을 변경하지 않음")
 		actions.grid.blocked_cells.append(origin + direction)
 		battle.call("_update_turn_ui")
-		_check(labels[index] in hud.preview_label.text and "0칸 · 벽에 막혀 멈춤" in hud.preview_label.text
-			and "충돌 없음" in hud.preview_label.text, "즉시 정지해도 방향·거리·정지 원인 보존")
+		_check(labels[index] in hud.preview_label.text and "0칸 · 벽에 막혀 멈춤" in hud.preview_label.text and "피해 4" not in hud.preview_label.text, "즉시 정지해도 방향·거리·정지 원인 보존")
 		actions.grid.blocked_cells.erase(origin + direction)
 	actions.grid.props.clear()
 	_reset_units()
@@ -6135,8 +6157,8 @@ func _test_sweep_input() -> void:
 	battle.call("_on_action_selected", "sweep")
 	point = map.get_global_transform_with_canvas() * map.map_to_surface(facing)
 	await _click(point)
-	_check(selection.preview_cell == facing and "영향 칸에 적이 없음" in hud.preview_label.text
-		and "같은 칸을 다시 좌클릭하면 실행합니다." in hud.preview_label.text and actor.action_left == 1,
+	_check(selection.preview_cell == facing and "맞을 적이 없음" in hud.preview_label.text
+		and "좌클릭 한 번 더: 베기" in hud.preview_label.text and actor.action_left == 1,
 		"타일 없는 낭떠러지 정면도 첫 좌클릭에 빈 반달 실행 안내와 함께 미리보기: " + hud.preview_label.text)
 	await _click(point)
 	_check(actor.action_left == 0 and selection.selected_action == "attack", "빈 반달도 같은 칸을 다시 좌클릭하면 실행")
@@ -6166,7 +6188,7 @@ func _test_whistle_input() -> void:
 	await _hover_point(Vector2(-4000, -4000))
 	battle.call("_on_action_selected", "whistle")
 	var overlays: Array = map.get("_overlays")
-	_check(selection.selected_action == "whistle" and "누른 칸은 방향만 정합니다" in hud.preview_label.text and overlays.is_empty(),
+	_check(selection.selected_action == "whistle" and "방향만 정함" in hud.preview_label.text and overlays.is_empty(),
 		"효시를 고르면 안내만 보이고 아무 칸이나 되므로 칸을 표시하지 않음: " + hud.preview_label.text)
 	# 누르기 전에도 마우스가 올라간 먼 칸 쪽으로 겨눈 선과 띠, 적 수를 보인다. 동쪽 세 줄에는 (6, 4)의 적만 있다.
 	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(7, 4)))
@@ -6215,7 +6237,7 @@ func _test_whistle_input() -> void:
 	battle.call("_update_turn_ui")
 	var empty_facing: Vector2i = Vector2i(4, 3)
 	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(empty_facing))
-	_check(selection.preview_cell == empty_facing and "영향 칸에 적이 없음" in hud.preview_label.text, "적이 없는 방향도 안내와 함께 미리보기")
+	_check(selection.preview_cell == empty_facing and "맞을 적이 없음" in hud.preview_label.text, "적이 없는 방향도 안내와 함께 미리보기")
 	_reset_units()
 
 

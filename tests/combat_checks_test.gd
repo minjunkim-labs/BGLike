@@ -1101,7 +1101,7 @@ func _test_scene_input() -> void:
 	await _click_point(Vector2(4, 120))
 	_check((battle.get("selection") as CombatSelection).preview_target == null and hud.unit_label.text == "아군 전사",
 		"빈 곳 클릭은 미리보기를 해제하고 현재 유닛을 표시")
-	_check(not hud.aim_tag.visible and hud.preview_label.visible, "미리보기를 해제하면 명중률 표도 사라지고 안내 줄 자리로 돌아감")
+	_check(not hud.aim_tag.visible and not hud.preview_label.visible and hud.preview_label.text.is_empty(), "미리보기를 해제하면 명중률 표도 사라지고 빈 안내 칸을 남기지 않음")
 	await _click_unit(units[2])
 	turns.select_unit(units[1])
 	_check((battle.get("selection") as CombatSelection).preview_target == null and hud.preview_label.text.is_empty()

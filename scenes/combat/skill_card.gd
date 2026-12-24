@@ -34,9 +34,6 @@ const TABLE_MARK: String = " | "
 const MAX_CONDITION_SHARE: float = 0.45
 const CONDITION_GAP: int = 6
 
-## 문장 속의 수와 단위. d6 같은 주사위 이름, 가감 색을 입힌 `+1`, 색 코드는 뺀다.
-static var _numbers: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9#+-])\\d+([~–]\\d+)?(칸|턴|발|번|명|개|중첩)?(?![A-Za-z0-9])")  # NO_TRANSLATE
-
 var _actor: CombatUnit
 var _skill: String
 var _reason: String
@@ -406,7 +403,7 @@ func _paragraph(text: String, color: Color, width: float, mark_terms: bool = tru
 		numbers: bool = false) -> RichTextLabel:
 	var painted: String = CombatActionRules.colorize(text)
 	if numbers:
-		painted = _numbers.sub(painted, "[color=#%s][b]$0[/b][/color]" % VALUE_COLOR.to_html(false), true)
+		painted = UiType.bold_numbers(painted)
 	painted = CombatUnit.decorate_abilities(painted)
 	if _expanded and mark_terms:
 		for term: String in CombatSkillGuide.TERMS:
