@@ -1,0 +1,30 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/910",
+  "generator": "scenes/ui/art/sources/draw_act_emblems.py",
+  "command": "python3 scenes/ui/art/sources/draw_act_emblems.py scenes/ui/art/acts",
+  "date": "2026-12-24",
+  "method": "코드로 픽셀을 찍는다. Pillow를 쓴다. 생성 모델과 입력 이미지는 쓰지 않는다.",
+  "spec": {
+    "size": [
+      48,
+      48
+    ],
+    "small_size": [
+      28,
+      28
+    ],
+    "display_scale": "런 트랙은 0.5배(24·14 논리 px), 막 시작 화면은 큰 그림을 1배(48 논리 px)",
+    "palette": "마스터 팔레트, 알파 0 또는 255",
+    "outline": "바깥 1px #090B0E",
+    "light": "왼쪽 위",
+    "small": "작은 그림은 가는 안쪽 선을 빼고 굵게 다시 그린다. 큰 그림을 줄인 것이 아니다"
+  },
+  "files": {
+    "act1.png": "1막. 풀잎",
+    "act2.png": "2막. 물방울",
+    "act3.png": "3막. 마른 나무",
+    "act1_small.png": "작은 풀잎",
+    "act2_small.png": "작은 물방울",
+    "act3_small.png": "작은 마른 나무"
+  }
+}

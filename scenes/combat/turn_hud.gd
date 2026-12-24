@@ -302,7 +302,11 @@ var reflex_skip_button: Button = Button.new()
 var stand_button: Button = Button.new()
 ## 상단 좌측 3막 런 트랙 배지와 [T] 적 공격 범위 토글 버튼(#910).
 var top_left_badge: PanelContainer = PanelContainer.new()
-var run_track_label: Label = Label.new()
+var run_track: CombatRunTrack = CombatRunTrack.new()
+## 런 트랙 옆의 `준비`·`N라운드`·`승리`·`패배`.
+var round_state_label: Label = Label.new()
+## 막이 시작될 때 잠깐 뜨는 큰 막 문양.
+var act_card: CombatActCard = CombatActCard.new()
 var threat_button: Button = Button.new()
 var menu_button: Button = Button.new()
 ## 결과 창의 어두운 막이 `menu_button`을 덮으므로, 막 위 같은 자리에 하나 더 둔다.
@@ -336,14 +340,6 @@ var grid: CombatGrid
 @onready var message_label: RichTextLabel = $CombatLog/Message
 @onready var result_label: Label = $Result/Panel/Contents/Outcome
 @onready var restart_button: Button = $Result/Panel/Contents/Restart
-
-
-## 3막 미니 런 트랙 문자열(1·2스테이지 원, 3스테이지 보스 마름모).
-static func format_run_track(act: int, stage: int) -> String:
-	var n1: String = "●" if stage >= 1 else "○"
-	var n2: String = "●" if stage >= 2 else "○"
-	var n3: String = "◆" if stage >= 3 else "◇"
-	return TranslationServer.tr("%d막 %s-%s-%s") % [act, n1, n2, n3]
 
 
 ## 고정 28px 슬롯 기준 독 본체 폭을 계산한다(#910).
@@ -413,6 +409,8 @@ func set_threat_active(active: bool) -> void:
 func set_staging(waiting: bool) -> void:
 	_is_staging = waiting
 	staging_bar.visible = waiting
+	if not waiting:
+		act_card.dismiss()
 	if waiting:
 		round_label.text = tr("전투 준비")
 	_refresh_run_track()
@@ -556,12 +554,18 @@ func _build_top_left_badge() -> void:
 	top_left_badge.grow_horizontal = Control.GROW_DIRECTION_END
 	top_left_badge.grow_vertical = Control.GROW_DIRECTION_END
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
+	# 보스 칸이 글자 줄보다 1px 높다. 그만큼 줄 사이를 줄여 칸 전체의 높이를 지킨다.
+	box.add_theme_constant_override("separation", 1)
 	top_left_badge.add_child(box)
-	run_track_label.name = "RunTrack"
-	run_track_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	run_track_label.add_theme_color_override("font_color", TEXT_PRIMARY)
-	box.add_child(run_track_label)
+	var track_row: HBoxContainer = HBoxContainer.new()
+	track_row.add_child(run_track)
+	round_state_label.name = "RoundState"
+	round_state_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	round_state_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	round_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	round_state_label.add_theme_color_override("font_color", TEXT_PRIMARY)
+	track_row.add_child(round_state_label)
+	box.add_child(track_row)
 	threat_button.name = "ThreatToggle"
 	threat_button.focus_mode = Control.FOCUS_NONE
 	threat_button.custom_minimum_size = Vector2(0.0, 16.0)
@@ -585,6 +589,7 @@ func _build_top_left_badge() -> void:
 	box.add_child(tools)
 	tools.sort_children.connect(_place_result_menu)
 	add_child(top_left_badge)
+	add_child(act_card)
 	set_threat_active(false)
 	_refresh_run_track()
 
@@ -594,12 +599,14 @@ func _place_result_menu() -> void:
 	result_menu_button.size = menu_button.size
 
 
+## 1막 첫 스테이지를 0으로 센 지금 스테이지.
+func _stage_index() -> int:
+	return (_current_act - 1) * CombatRunTrack.STAGES_PER_ACT + _current_stage - 1
+
+
 func _refresh_run_track() -> void:
-	var track: String = format_run_track(_current_act, _current_stage)
-	if _is_staging:
-		run_track_label.text = "%s · %s" % [track, tr("준비")]
-	else:
-		run_track_label.text = "%s · %s" % [track, tr("%d라운드") % _current_round]
+	run_track.show_acts([_current_act], _stage_index())
+	round_state_label.text = tr("준비") if _is_staging else tr("%d라운드") % _current_round
 	top_left_badge.reset_size()
 	_refresh_turn_owner()
 
@@ -1371,7 +1378,8 @@ func hide_result() -> void:
 
 func show_outcome(victory: bool) -> void:
 	round_label.text = tr("승리") if victory else tr("패배")
-	run_track_label.text = "%s · %s" % [format_run_track(_current_act, _current_stage), tr("승리") if victory else tr("패배")]
+	run_track.show_acts([_current_act], _stage_index() + int(victory))
+	round_state_label.text = tr("승리") if victory else tr("패배")
 	top_left_badge.reset_size()
 
 

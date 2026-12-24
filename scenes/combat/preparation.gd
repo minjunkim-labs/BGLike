@@ -26,6 +26,8 @@ const DOWN_COLOR: Color = Color("ef4444")
 const VOID_COLOR: Color = Color("0d0f14")
 ## 확인 창 글의 폭(논리 px). 640 화면 안에 들고, 가장 긴 유니크 설명도 몇 줄로 접힌다.
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
+## 화면 가장자리 여백(논리 px).
+const SCREEN_MARGIN: int = 6
 
 var state: CombatPreparationState = CombatPreparationState.new()
 var loot: CombatLoot:
@@ -52,7 +54,7 @@ var first_hint: String = ""
 ## 첫 전투 전에 연 정비인지(디버그 테스트 진입). 마치면 다음 스테이지가 아니라 이 스테이지의 전투 준비로 간다.
 var before_battle: bool = false
 var title_label: Label
-var run_track_label: Label
+var run_track: CombatRunTrack = CombatRunTrack.new(true)
 var hint_label: Label
 var enable_button: Button
 var cards: VBoxContainer
@@ -73,6 +75,8 @@ var _exits: Array[Button] = []
 ## 칸과 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274).
 var _tooltip: HoverTooltip = HoverTooltip.new()
 var _drag_targets: Array[Control] = []
+## 런 트랙이 3막 전체를 보이는지. 꺼지면 다음에 갈 막만 보인다.
+var _whole_run: bool = true
 
 
 func _ready() -> void:
@@ -83,7 +87,7 @@ func _ready() -> void:
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 6)
+		margin.add_theme_constant_override("margin_" + side, SCREEN_MARGIN)
 	add_child(margin)
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 4)
@@ -94,9 +98,8 @@ func _ready() -> void:
 	title_label = Label.new()
 	title_label.add_theme_font_size_override("font_size", 24)
 	top.add_child(title_label)
-	run_track_label = _label(top, "", GOLD_COLOR, false)
-	run_track_label.name = "RunTrack"
-	run_track_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	run_track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(run_track)
 	# 다시 켜는 버튼이 함께 보여도 화면을 넓히지 않게, 긴 안내는 줄을 바꾼다. 한국어는 제목 높이 안의 두 줄이고, 영어는 드물게 세 줄이다.
 	hint_label = _label(top, "", DIM_COLOR)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,6 +108,7 @@ func _ready() -> void:
 	enable_button.pressed.connect(func() -> void:
 		state.enable_finish_confirmation()
 		enable_button.hide()
+		_refresh_run_track()
 		continue_button.grab_focus())
 	menu_button = _button(top, tr("[Esc] 메뉴"), "MenuButton")
 	menu_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -163,6 +167,7 @@ func _ready() -> void:
 		var content_height: float = detail.get_combined_minimum_size().y + detail_panel.get_theme_stylebox("panel").get_minimum_size().y
 		detail_panel.custom_minimum_size.y = minf(maxf(content_height, reserved), room)
 	resized.connect(fit_detail)
+	resized.connect(_refresh_run_track)
 	layout.minimum_size_changed.connect(fit_detail)
 	detail.minimum_size_changed.connect(fit_detail)
 	discard_dialog = ConfirmationDialog.new()
@@ -301,7 +306,6 @@ func refresh() -> void:
 	_exits.clear()
 	state.clear_selection()
 	title_label.text = tr("정비")
-	run_track_label.text = _run_track_text()
 	hint_label.text = first_hint
 	hint_label.add_theme_color_override("font_color", DIM_COLOR if first_hint.is_empty() else GOLD_COLOR)
 	continue_button.text = (tr("전투 준비") if before_battle
@@ -309,6 +313,7 @@ func refresh() -> void:
 		else tr("다음 스테이지"))
 	# 확인 창을 껐을 때만 다시 켜는 버튼을 보인다.
 	enable_button.visible = not state.confirm_finish
+	_refresh_run_track()
 	for index: int in range(party.size()):
 		_render_card(index)
 	if lost_floor_items > 0:
@@ -666,22 +671,48 @@ func _live_effect(item: Dictionary) -> String:
 	return "" if CombatLoot.is_item_spent(item) else loot.effect_description_of(item)
 
 
-## 현재 막·스테이지 진행을 3단계 트랙(1막 ●-○-◇, 보스 클리어 시 ●-●-◆)으로 표시한다(#911).
-func _run_track_text() -> String:
-	var act: int = 3 if final_stage else 1
-	var stage: int = 3 if (final_stage or last_in_act) else 1
+## 다음에 갈 곳까지 온 길. 3막 전체를 보이고, 옆의 안내가 두 줄에 들지 않거나 버튼까지 자리가 모자라면(주로 영어) 다음에 갈 막만 보인다.
+func _refresh_run_track() -> void:
+	var now: int = _next_stage_index()
+	var whole: Array[int] = []
+	whole.assign(range(1, CombatRunTrack.ACT_COUNT + 1))
+	run_track.show_acts(whole, now)
+	_whole_run = _header_fits()
+	if not _whole_run:
+		run_track.show_acts([CombatRunTrack.named_act(whole, now)], now)
+
+
+func _header_fits() -> bool:
+	if size.x <= 0.0:
+		return true
+	var header: Control = run_track.get_parent() as Control
+	var room: float = size.x - SCREEN_MARGIN * 2.0 - header.get_combined_minimum_size().x
+	if hint_label.text.is_empty():
+		return room >= 0.0
+	# 폭이 0이면 TextParagraph가 줄을 바꾸지 않는다.
+	if room < 1.0:
+		return false
+	# 안내 Label과 같은 언어와 줄바꿈 규칙으로 줄 수를 센다.
+	var paragraph: TextParagraph = TextParagraph.new()
+	paragraph.width = room
+	paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	paragraph.add_string(hint_label.text, hint_label.get_theme_font("font"), hint_label.get_theme_font_size("font_size"),
+		hint_label.language)
+	return paragraph.get_line_count() <= 2
+
+
+## 다음에 갈 스테이지(1막 첫 스테이지가 0). 이 화면은 이긴 뒤에 열리므로 진행이 가리키는 곳의 다음이다.
+func _next_stage_index() -> int:
+	var index: int = CombatRunTrack.ACT_COUNT * CombatRunTrack.STAGES_PER_ACT - 1 if final_stage else (
+		CombatRunTrack.STAGES_PER_ACT - 1 if last_in_act else 0)
 	var node: Node = get_parent()
 	while node != null:
-		var prog: Variant = node.get("progress")
-		if prog is CombatActProgress:
-			act = (prog as CombatActProgress).act_number()
-			stage = (prog as CombatActProgress).stage_in_act()
+		var progress: Variant = node.get("progress")
+		if progress is CombatActProgress:
+			index = (progress as CombatActProgress).stage_index
 			break
 		node = node.get_parent()
-	var s1: String = "●" if stage >= 1 else "○"
-	var s2: String = "●" if stage >= 2 else "○"
-	var s3: String = "◆" if stage >= 3 else "◇"
-	return "%s %s-%s-%s" % [tr("%d막") % act, s1, s2, s3]
+	return index if before_battle else index + 1
 
 
 func _connect_receive(button: Button, index: int, ally: int, from_bag: bool) -> void:
@@ -705,6 +736,13 @@ func _process(_delta: float) -> void:
 	var data: Variant = get_viewport().gui_get_drag_data()
 	if not data is Dictionary or data.get("owner") != get_instance_id():
 		return
+	_show_drag_hint(data as Dictionary)
+	# 끄는 동안에는 줄이기만 한다. 칸을 지날 때마다 넓혔다 좁히면 어지럽다. 놓으면 다시 넓힌다.
+	if _whole_run and not _header_fits():
+		_refresh_run_track()
+
+
+func _show_drag_hint(data: Dictionary) -> void:
 	hint_label.text = tr("놓을 수 없는 위치 · Esc: 취소")
 	var control: Control = get_viewport().gui_get_hovered_control()
 	while control != null and control not in _drag_targets:
@@ -803,6 +841,7 @@ func _notification(what: int) -> void:
 		hint_label.set_meta("before_drag", hint_label.text)
 	elif hint_label.has_meta("before_drag"):
 		hint_label.text = hint_label.get_meta("before_drag")
+		_refresh_run_track()
 	for control: Control in _drag_targets:
 		if control is Button or control is Panel or control is PanelContainer:
 			var key: String = "normal" if control is Button else "panel"
