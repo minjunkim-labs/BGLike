@@ -15,9 +15,8 @@ const MERGE: float = 28.0
 ## 초상은 도트 밀도를 지켜 원본 64 px 그림을 0.5배로 그린다. 칸보다 큰 그림은 머리부터 보인다.
 const ART_SCALE: float = 0.5
 const COLOR: Color = Color("ef4444")
-## 몸이 얼마나 보이는지 재는 점의 줄 수와 간격(유닛 그림 px). 발밑에서 머리까지 다섯 줄, 줄마다 세 점이다.
-const BODY_ROWS: int = 5
-const BODY_STEP: float = 9.0
+## 몸이 얼마나 보이는지 재는 점의 수. 그림이 있는 영역을 가로세로로 이만큼 나눈다.
+const BODY_SAMPLES: int = 8
 
 ## 전투가 화면을 갱신할 때마다 채운다. 전투가 끝나면 빈 목록이다.
 var units: Array[CombatUnit] = []
@@ -83,16 +82,30 @@ func _find_marks(shift: Vector2 = Vector2.ZERO) -> Array[Dictionary]:
 	return found
 
 
-## 몸 그림이 화면과 HUD 사이로 보이는 몫(0~1). 몸 안의 점들이 보이는지로 어림한다.
-static func _seen_share(unit: CombatUnit, view: Rect2, panels: Array[Rect2], shift: Vector2) -> float:
+## 몸 그림이 화면과 HUD 사이로 보이는 몫(0~1). 대기 그림이 있는 영역 안의 점들이 보이는지로 어림한다.
+func _seen_share(unit: CombatUnit, view: Rect2, panels: Array[Rect2], shift: Vector2) -> float:
 	var canvas: Transform2D = unit.get_global_transform_with_canvas()
+	var used: Rect2 = _used_rect(unit.get_art_id())
+	var corner: Vector2 = ((used.position - CombatUnit.SPRITE_PIVOT) * CombatUnit.SPRITE_SCALE
+		+ Vector2(0, unit.floor_offset_y + unit.body_offset_y))
+	var step: Vector2 = used.size * CombatUnit.SPRITE_SCALE / BODY_SAMPLES
 	var seen: int = 0
-	for row: int in range(BODY_ROWS):
-		for column: int in range(-1, 2):
-			var point: Vector2 = canvas * Vector2(column * BODY_STEP, unit.floor_offset_y - (row + 0.5) * BODY_STEP) + shift
+	for row: int in range(BODY_SAMPLES):
+		for column: int in range(BODY_SAMPLES):
+			var point: Vector2 = canvas * (corner + Vector2(column + 0.5, row + 0.5) * step) + shift
 			if view.has_point(point) and not panels.any(func(panel: Rect2) -> bool: return panel.has_point(point)):
 				seen += 1
-	return seen / float(BODY_ROWS * 3)
+	return seen / float(BODY_SAMPLES * BODY_SAMPLES)
+
+
+static func _art(art_id: String) -> Texture2D:
+	return load("res://scenes/combat/art/units/%s/idle/left/000.png" % art_id) as Texture2D
+
+
+func _used_rect(art_id: String) -> Rect2:
+	if not _used.has(art_id):
+		_used[art_id] = Rect2(_art(art_id).get_image().get_used_rect())
+	return _used[art_id]
 
 
 ## 지금 보이고 마우스를 막는 HUD의 자리.
@@ -128,10 +141,8 @@ func _draw() -> void:
 
 ## 그림이 있는 영역의 가운데를 칸 가운데에 맞춘다. 칸보다 큰 쪽은 가로는 가운데, 세로는 위를 남긴다.
 func _draw_art(art_id: String, box: Rect2) -> void:
-	var art: Texture2D = load("res://scenes/combat/art/units/%s/idle/left/000.png" % art_id) as Texture2D
-	if not _used.has(art_id):
-		_used[art_id] = Rect2(art.get_image().get_used_rect())
-	var used: Rect2 = _used[art_id]
+	var art: Texture2D = _art(art_id)
+	var used: Rect2 = _used_rect(art_id)
 	var size_in_art: Vector2 = box.size / ART_SCALE
 	var from: Vector2 = (used.get_center() - size_in_art / 2.0).round()
 	if used.size.y > size_in_art.y:

@@ -398,6 +398,7 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	select.cards[1].mouse_entered.emit()
 	_check(not tooltip.is_active(), "마우스를 쓰는 동안에는 포커스나 카드 호버로 이름을 늘어놓지 않음")
 	tooltip._input(pressed_key)
+	_check(tooltip.is_active(select.cards[0]), "키보드로 돌아오면 포커스를 옮기지 않아도 고른 카드의 이름을 다시 띄움")
 	# 영어 스킬 이름은 길어 카드 설명이 두 줄이 된다. 두 언어 모두 버튼 아래 띠에 들어야 한다.
 	var locale: String = TranslationServer.get_locale()
 	for language: String in ["ko", "en"]:

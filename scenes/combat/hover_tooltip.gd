@@ -33,8 +33,9 @@ class HoverButton extends Button:
 var hidden_when: Callable = func() -> bool: return false
 ## 마지막 입력이 마우스인가. 포커스에만 띄우는 설명은 마우스를 쓰는 동안 숨긴다.
 var _mouse_used: bool = false
-## 포커스에만 띄우는 대상과 그 설명을 숨기는 함수.
+## 포커스에만 띄우는 대상과 그 설명을 숨기는 함수, 띄우는 함수.
 var _keyboard_stops: Dictionary[Control, Callable] = {}
+var _keyboard_starts: Dictionary[Control, Callable] = {}
 ## 비어 있으면 설명을 대상 위(모자라면 아래)의 대상 x에 둔다. 있으면 (대상 Control, 설명 크기)를 받아 설명의 global 위치를 돌려준다.
 ## 어느 쪽이든 부모 영역 안으로 민다.
 var place: Callable = Callable()
@@ -150,6 +151,7 @@ func attach(control: Control, by_mouse: bool = true) -> void:
 		control.mouse_exited.connect(stop)
 	else:
 		_keyboard_stops[control] = stop
+		_keyboard_starts[control] = start
 	# 키보드·컨트롤러 포커스도 같은 설명을 띄운다. 클릭으로 받은 포커스는 마우스가 떠나면 숨긴다.
 	control.focus_entered.connect(start)
 	control.focus_exited.connect(stop)
@@ -168,7 +170,12 @@ func _input(event: InputEvent) -> void:
 		if _keyboard_stops.has(_owner):
 			_keyboard_stops[_owner].call()
 	elif event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var returned: bool = _mouse_used
 		_mouse_used = false
+		# 마우스를 움직여 숨긴 설명은 키보드로 돌아오면 포커스가 그대로여도 다시 띄운다.
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if returned and _keyboard_starts.has(focused):
+			_keyboard_starts[focused].call()
 	if _is_toggle(event) and _toggle_card():
 		get_viewport().set_input_as_handled()
 		return

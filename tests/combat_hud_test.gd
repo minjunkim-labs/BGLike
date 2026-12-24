@@ -5044,9 +5044,11 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 		var marked: int = 0
 		for mark: Dictionary in edge_marks.marks:
 			marked += mark["count"]
-		# 발밑이 가렸어도 몸이 반 넘게 보이는 적은 세지 않는다.
-		_check(marked == hidden.filter(func(unit: CombatUnit) -> bool:
-			return not unit.is_ally and _body_share(unit, panels) <= 0.5).size(),
+		# 발밑이 가렸어도 몸이 반 넘게 보이는 적은 세지 않는다. 어림으로 재므로 반에 가까운 몫은 어느 쪽이든 된다.
+		var shares: Array = hidden.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally).map(
+			func(unit: CombatUnit) -> float: return _body_share(unit, panels))
+		_check(marked >= shares.filter(func(share: float) -> bool: return share < 0.4).size()
+			and marked <= shares.filter(func(share: float) -> bool: return share < 0.6).size(),
 			"%s: %s 차례에 가려진 적을 가장자리 표시가 모두 셈: %d" % [label, acting.cell, marked])
 		_check(edge_marks.marks.all(func(mark: Dictionary) -> bool:
 			var box: Rect2 = Rect2(mark["at"], Vector2.ZERO).grow(CombatEdgeMarks.BOX / 2.0)
@@ -5374,15 +5376,25 @@ func _test_camera_fractional_origin() -> void:
 	await process_frame
 
 
-## 몸 그림(발밑에서 위로 45 px, 좌우 9 px)이 화면과 패널 사이로 보이는 몫.
+## 지금 그린 그림의 영역이 화면과 패널 사이로 보이는 몫. 1px 간격으로 잰다.
 func _body_share(unit: CombatUnit, panels: Array[Rect2]) -> float:
+	var body: Rect2 = _body_rect(unit)
 	var seen: int = 0
-	for row: int in range(5):
-		for column: int in range(-1, 2):
-			var point: Vector2 = unit.get_global_transform_with_canvas() * Vector2(column * 9.0, unit.floor_offset_y - row * 9.0 - 4.5)
+	var count: int = 0
+	for y: int in range(ceili(body.size.y)):
+		for x: int in range(ceili(body.size.x)):
+			var point: Vector2 = body.position + Vector2(x + 0.5, y + 0.5)
+			count += 1
 			if root.get_visible_rect().has_point(point) and not panels.any(func(panel: Rect2) -> bool: return panel.has_point(point)):
 				seen += 1
-	return seen / 15.0
+	return seen / float(count)
+
+
+func _body_rect(unit: CombatUnit) -> Rect2:
+	var sprite: AnimatedSprite2D = unit.get("_sprite") as AnimatedSprite2D
+	var frame: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	return sprite.get_global_transform_with_canvas() * Rect2(Vector2(frame.get_image().get_used_rect().position) + sprite.offset,
+		Vector2(frame.get_image().get_used_rect().size))
 
 
 ## #1119: 화면 밖이나 HUD 뒤의 적만 가장자리에 알린다. 가까운 표시는 하나로 묶고 수를 센다.
@@ -5426,6 +5438,29 @@ func _test_edge_marks() -> void:
 	await process_frame
 	_check(skills.has_point(_unit_screen_point(units[2])) and _body_share(units[2], [skills] as Array[Rect2]) > 0.5
 		and edge_marks.marks.is_empty(), "몸이 반 넘게 보이는 적은 가장자리 표시로 덮지 않음: %s" % str(edge_marks.marks))
+	# 머리만 보이는 적은 알린다. 키가 작은 새끼 거미도 제 그림의 크기로 잰다.
+	var small: CombatUnit = CombatUnit.new()
+	small.kind = CombatUnit.Kind.SPIDERLING
+	small.is_ally = false
+	units[2].get_parent().add_child(small)
+	small.hit_points = small.get_max_hit_points()
+	small.position = units[2].position
+	small.floor_offset_y = units[2].floor_offset_y
+	# 이름표 줄은 이름표 사이로 맵이 보이므로 독 본체를 기준으로 가린다.
+	var dock: Rect2 = hud.dock_rects().reduce(func(widest: Rect2, area: Rect2) -> Rect2: return area if area.size.x > widest.size.x else widest)
+	for enemy: CombatUnit in [units[2], small]:
+		camera.reset()
+		var body: Rect2 = _body_rect(enemy)
+		camera.pan(Vector2(body.get_center().x - dock.get_center().x, body.position.y + body.size.y * 0.3 - dock.position.y))
+		await process_frame
+		edge_marks.units = [enemy] as Array[CombatUnit]
+		await process_frame
+		await process_frame
+		var share: float = _body_share(enemy, hud.dock_rects())
+		_check(share > 0.0 and share < 0.4 and edge_marks.marks.size() == 1,
+			"%s: 몸이 %.2f만 보이면 가장자리에 알림: %s" % [enemy.get_art_id(), share, str(edge_marks.marks)])
+	small.free()
+	battle.call("_update_turn_ui")
 	# 전투 로그 아래로 나간 적. 표시는 로그를 덮지 않고 그 위로 비킨다.
 	camera.reset()
 	var log_rect: Rect2 = (hud.get_node("CombatLog") as Control).get_global_rect()
