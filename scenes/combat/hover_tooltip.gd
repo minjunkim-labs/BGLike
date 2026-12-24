@@ -172,9 +172,9 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		var returned: bool = _mouse_used
 		_mouse_used = false
-		# 마우스를 움직여 숨긴 설명은 키보드로 돌아오면 포커스가 그대로여도 다시 띄운다.
+		# 마우스를 움직여 숨긴 설명은 키보드로 돌아오면 포커스가 그대로여도 다시 띄운다. 마우스로 띄운 다른 설명은 빼앗지 않는다.
 		var focused: Control = get_viewport().gui_get_focus_owner()
-		if returned and _keyboard_starts.has(focused):
+		if returned and not is_active() and _keyboard_starts.has(focused):
 			_keyboard_starts[focused].call()
 	if _is_toggle(event) and _toggle_card():
 		get_viewport().set_input_as_handled()
