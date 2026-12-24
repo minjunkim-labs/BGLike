@@ -746,14 +746,15 @@ func _test_lost_target() -> void:
 		target.free()
 		if state == "기다림":
 			(tooltip.get("_timer") as Timer).timeout.emit()
+		await process_frame
+		await process_frame
+		_check(not tooltip.visible and not tooltip.pinned.is_open(), "대상이 사라지면 설명도 사라짐: " + state)
 		_press_key(KEY_F)
 		var click: InputEventMouseButton = InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_RIGHT
 		click.pressed = true
 		root.push_input(click, true)
-		await process_frame
-		await process_frame
-		_check(not tooltip.visible and not tooltip.pinned.is_open(), "대상이 사라지면 설명도 사라짐: " + state)
+		_check(not tooltip.pinned.is_open(), "사라진 대상은 고정할 수 없음: " + state)
 	# 고정한 사이 내용을 만들 수 없게 되면 빈 창을 남기지 않는다.
 	var last: Button = _tooltip_target(tooltip)
 	last.mouse_entered.emit()
@@ -764,6 +765,17 @@ func _test_lost_target() -> void:
 	await process_frame
 	await process_frame
 	_check(not tooltip.pinned.is_open(), "내용을 만들 수 없으면 고정한 창을 닫음")
+	available[0] = true
+	last.mouse_exited.emit()
+	last.mouse_entered.emit()
+	_press_key(KEY_F)
+	var other: Button = _tooltip_target(tooltip)
+	other.mouse_entered.emit()
+	available[0] = false
+	_check(tooltip.pinned.is_open_for(last), "다른 대상에 올려도 고정한 창은 그대로임")
+	_press_key(KEY_F)
+	_check(not tooltip.pinned.is_open(), "내용을 만들 수 없는 대상으로 바꾸면 빈 창을 남기지 않음")
+	other.free()
 	_press_key(KEY_DOWN)
 	last.free()
 	tooltip.free()
