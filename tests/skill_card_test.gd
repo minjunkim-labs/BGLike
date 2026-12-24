@@ -20,19 +20,19 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"second_wind": ["1d10+1", "최대 HP를 넘지"],
 	"disengage": ["이번 턴", "기회 공격을 받지 않"],
 	"trick_arrow": ["아군이 있는 칸도", "지능 d6", "1이면 삐끗", "2~3이면 물", "4~6이면 화염", "빗나가도", "그 눈만큼 피해", "화상을 1중첩", "화상을 모두 끕", "1~4칸"],
-	"firework_arrow": ["발밑도", "0~4칸", "3×3", "민첩", "두 눈의 합", "주사위 레벨과 솜씨 가감을 한 번씩", "절반", "아군과 자신도", "기름은 점화", "막당 1/1"],
+	"firework_arrow": ["발밑도", "0~4칸", "3×3", "민첩", "두 눈의 합", "주사위 레벨과 솜씨 보너스를 한 번씩", "절반", "아군과 자신도", "기름은 점화", "막당 1/1"],
 	"whistle": ["세 줄 띠", "아무 칸이나", "방향만", "맵 끝까지", "의지", "산만함 2턴", "피해는 주지 않", "불리", "전투마다 1/1"],
 	"aegisal": ["+2발", "1발을 쓰고", "2번 굴려 높은 값", "전투가 끝나면 사라"],
 	"arrow_barrage": ["애기살", "한 대상", "남은 발은 사라", "막당 1/1"],
 	"bow_bash": ["내성굴림 없이 1칸 밀", "밀 수 없으면 피해만"],
-	"oil_throw": ["십자 5칸", "3턴", "솜씨 DC 4", "넘어짐", "아이템을 쓰지 않"],
-	"oil_bottle": ["십자 5칸", "3턴", "솜씨 DC 4", "넘어짐", "기름병 1개"],
+	"oil_throw": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나갈 때", "턴마다 한 번", "넘어집", "아이템을 쓰지 않"],
+	"oil_bottle": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나갈 때", "턴마다 한 번", "넘어집", "기름병 1개"],
 	"reflex": ["명중이 확정된", "상하좌우 1칸", "명중굴림을 하는 공격에만", "넘어지면 쓸 수 없", "비용: 반응 1 + 이동력 1"],
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 효과와 장판은 맞", "공격 동작을 쓰면 풀", "전투마다 1/1"],
-	"vine_pull": ["2칸 떨어진 적", "주변의 빈 칸", "이미 주변에 있는 적은 제외", "힘", "버팁니다"],
+	"vine_pull": ["2칸 떨어진 적을 모두", "주변의 빈 칸", "이미 주변에 있는 적은 제외", "힘", "버팁니다"],
 	"keystone": ["1~3칸", "적이나 오브젝트", "빈 칸과 아군은 겨눌 수 없", "엄폐를 무시", "주변에 적이 있으면", "불리", "÷2"],
 	"rock_wall": ["1~3칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽"],
-	"rock_wall_dismiss": ["거리 제한 없음", "이동 칸과 사선", "집중 중에는 쓸 수 없"],
+	"rock_wall_dismiss": ["거리 제한 없음", "새로 갈 수 있는 칸", "집중 중에는 쓸 수 없"],
 	"antlion": ["3×3", "2~3칸", "아군도", "명중굴림이 불리", "이동력이 절반", "힘 DC 10", "그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "이동하거나 기절하면 끝", "마법 슬롯 3/3", "슬롯을 1칸", "막마다 차는"],
 	"fissure": ["일직선 3칸", "2~3칸", "아군도", "밀려날 칸이 없거나", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응을 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
 	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸", "이동력을 쓰지 않", "기회 공격을 받지 않", "이탈 판정을 하지 않", "돌갑옷은 그대로", "집중 중에는 쓸 수 없", "슬롯을 1칸", "막마다 차는"],
@@ -44,7 +44,7 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"mole_feet": ["이동력 반감", "이탈 판정", "기름 장판", "불리는 받"]
 }
 ## 사용 불가 이유 가운데 가장 긴 문구. 붙어도 펼친 창이 잘리지 않아야 한다.
-const LONGEST_REASON: String = "넘어짐: 일어난 뒤에 쓸 수 있음"
+const LONGEST_REASON: String = "지금 동작이 끝나면 쓸 수 있음"
 
 var checks: int = 0
 var failures: int = 0
@@ -81,6 +81,8 @@ func _run() -> void:
 	_test_type()
 	await _test_motion()
 	await _test_toggle()
+	_test_barrage()
+	_test_basic_terms()
 	await _test_scroll()
 	HoverTooltip.expanded = false
 	_screen.free()
@@ -150,12 +152,16 @@ func _test_cards(kind: CombatUnit.Kind) -> void:
 			_check(CombatActionRules.cost_text(skill) in text, "%s: 복합 비용" % skill)
 		for term: String in CombatSkillGuide.terms_in("\n".join(rules)):
 			_check("%s %s" % [term, CombatSkillGuide.TERMS[term]] in text, "%s: 용어 풀이 %s" % [skill, term])
+		if open.get_combined_minimum_size().y > room:
+			open.trim()
 		_check(open.get_combined_minimum_size().y <= room and open.get_combined_minimum_size().x <= open.custom_minimum_size.x,
 			"%s: 펼친 창도 최대 폭·높이 안: %s" % [skill, open.get_combined_minimum_size()])
 		_check(shut.get_combined_minimum_size().y < open.get_combined_minimum_size().y
 			and shut.get_combined_minimum_size().x <= shut.custom_minimum_size.x, "%s: 접힌 창이 더 낮음" % skill)
 		if not passive:
 			var blocked: CombatSkillCard = _card(skill, unit, true, LONGEST_REASON)
+			if blocked.get_combined_minimum_size().y > room:
+				blocked.trim()
 			_check(blocked.get_combined_minimum_size().y <= room,
 				"%s: 긴 사용 불가 이유가 붙어도 스크롤 없이 들어감: %s" % [skill, blocked.get_combined_minimum_size()])
 			blocked.free()
@@ -185,6 +191,41 @@ func _test_values() -> void:
 	_check("★ 마법 슬롯 2/3" in antlion.shown_text() and "! 아군도 걸립니다." in antlion.shown_text(), "슬롯과 아군 경고: " + antlion.shown_text())
 	antlion.free()
 	mage.free()
+
+
+## 퍼붓기는 활마다 다른 최대 발수와 이번에 쏠 발수를 보인다. 남은 애기살이 최대보다 많아도 최대까지만 쏜다.
+func _test_barrage() -> void:
+	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
+	for cap: int in [2, 4]:
+		archer.weapon = {"id": CombatLoot.OJI_BOW, "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": cap}}
+		archer.aegisal_left = 6
+		var card: CombatSkillCard = _card("arrow_barrage", archer, true)
+		var text: String = card.shown_text()
+		_check("최대 %d발까지" % cap in text and "%d발, 피해 굴림" % cap in text and "6발" not in text,
+			"퍼붓기 %d발 활: 최대 발수와 쏠 발수: %s" % [cap, text])
+		card.free()
+	archer.aegisal_left = 3
+	var few: CombatSkillCard = _card("arrow_barrage", archer, true)
+	_check("3발, 피해 굴림" in few.shown_text(), "최대보다 적게 모았으면 모은 만큼: " + few.shown_text())
+	few.free()
+	var basic: CombatSkillCard = _card("attack", archer, true)
+	_check("3발, 피해 굴림" in basic.shown_text(), "기본 공격은 남은 발수: " + basic.shown_text())
+	basic.free()
+	archer.free()
+
+
+## AC와 내성굴림은 처음 하는 사람을 위해 풀이한다. 창이 넘치면 trim이 이 풀이만 뺀다.
+func _test_basic_terms() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
+	var shove: CombatSkillCard = _card("shove", warrior, true)
+	_check("내성굴림 " + CombatSkillGuide.TERMS["내성굴림"] in shove.shown_text(), "밀치기의 내성굴림 풀이: " + shove.shown_text())
+	shove.trim()
+	_check(CombatSkillGuide.TERMS["내성굴림"] not in shove.shown_text() and CombatSkillGuide.TERMS["주변"] in shove.shown_text(),
+		"trim은 기초 용어 풀이만 뺌: " + shove.shown_text())
+	shove.free()
+	_check(CombatSkillGuide.terms_in("명중: 힘 d20 대 AC") == (["AC"] as Array[String])
+		and CombatSkillGuide.terms_in("basic attack").is_empty(), "AC는 다른 영어 낱말 속에서 찾지 않음")
+	warrior.free()
 
 
 ## 맵에 외곽선이 함께 보일 때만 그 뜻을 접힌 창과 펼친 창에 알린다(대각 이동 문서 1-7).
@@ -439,6 +480,8 @@ func _test_scroll() -> void:
 	var bar: VScrollBar = tooltip.call("_scroll_bar")
 	var bottom: float = bar.max_value - bar.page
 	_check(tooltip.call("_is_scrolling") and bottom > 0.0 and bar.value == 0.0, "긴 설명은 맨 위에서 시작함: %s" % bottom)
+	_check("resist the effect" not in tooltip.shown_text(),
+		"스크롤해야 하는 설명에는 내성굴림 풀이를 넣지 않음: " + tooltip.shown_text())
 	var keys: Array[InputEvent] = []
 	for code: Key in [KEY_PAGEDOWN, KEY_PAGEUP]:
 		var key: InputEventKey = InputEventKey.new()

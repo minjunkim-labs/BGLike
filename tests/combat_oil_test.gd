@@ -213,6 +213,8 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	f.actions.dice = _dice([5], [6])
 	_check(await f.actions.trick_arrow(archer, Vector2i(5, 4)) and _grounds_of(f, "oil") == 0
 		and _grounds_of(f, "burn") == 5, "화염 속성 장난스러운 화살이 기름을 점화해 불 장판 5칸을 만듦")
+	_check(f.logs.filter(func(message: String) -> bool: return "불 장판" in message) == ["%s 불 장판: 5칸" % archer.get_display_name()],
+		"불 장판은 칸마다 적지 않고 칸 수와 함께 한 줄: " + str(f.logs))
 	_check(enemy.get_status_count("burn") == 2, "점화 순간 기름 위 적은 화상 2중첩만 받고 불 장판 추가 화상은 없음")
 	# 시전자가 쓰러져도 불 장판과 화상 상태 이상은 시계 슬롯으로 유지된다.
 	f.actions.incapacitate(archer)
@@ -229,8 +231,9 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	f.actions.dice = _dice([1, 1, 1, 1, 1, 1, 1, 1, 1], [4, 4, 4, 4, 4, 4, 4, 4, 4])
 	for turn: int in range(6):
 		f.turns.end_turn()
-	_check(_grounds_of(f, "burn") == 0 and f.logs.any(func(message: String) -> bool: return "불 장판 만료" in message),
-		"쓰러진 시전자의 시계 슬롯 두 번째 순서에 불 장판 만료")
+	_check(_grounds_of(f, "burn") == 0 and f.logs.filter(func(message: String) -> bool: return "불 장판 만료" in message)
+		== ["%s 불 장판 만료: 5칸" % archer.get_display_name()],
+		"쓰러진 시전자의 시계 슬롯 두 번째 순서에 불 장판 만료, 로그는 한 줄: " + str(f.logs))
 
 
 ## 속성 반응표를 칸에 적용: 화염은 기름을 점화, 물은 닿은 칸의 기름·불 장판만 지운다.

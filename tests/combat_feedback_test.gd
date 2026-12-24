@@ -104,7 +104,7 @@ func _run() -> void:
 	_check(messages.filter(func(line: String) -> bool: return "회전회오리:" in line).size() == 2,
 		"과부하 중 회전 공격 두 번 유지")
 	_check(units[0].hit_points == 1 and units[1].hit_points == 5 and boss.hit_points == 23
-		and messages.any(func(line: String) -> bool: return "피해 (내성 성공 절반)" in line),
+		and messages.any(func(line: String) -> bool: return "(내성 성공으로 절반 · " in line),
 		"내성 실패 피해·내성 성공 절반 피해와 과부하 자해 유지")
 	_check(_popups().is_empty(), "마지막 피드백 이후 팝업 제거")
 	actions.dice = ScriptedDice.new([], []).then_seeded()

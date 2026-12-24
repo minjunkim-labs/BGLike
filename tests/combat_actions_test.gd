@@ -359,7 +359,7 @@ func _test_rock_interruptions() -> void:
 			f.actions.grid.pits = [Vector2i(4, 7)]
 		var rock: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "rock")
 		var preview: RefCounted = f.actions.preview_rock(f.units[0], rock)
-		_check(preview.get("cells") == [] and preview.get("reason") == "전투 종료",
+		_check(preview.get("cells") == [] and preview.get("reason") == "전투가 끝나 멈춤",
 			"미리보기도 충돌/낙사로 전투가 끝나면 남은 굴림을 예측하지 않는다")
 		f.actions.dice = _dice_for([], []).then_seeded()
 		_check(await f.actions.attack_prop(f.units[0], rock) and f.actions.is_over()
@@ -434,28 +434,19 @@ func _test_rock_logs() -> void:
 	f.actions.logged.connect(record)
 	f.actions.dice = _dice_for([], [])
 	await f.actions.attack_prop(f.units[0], rock)
-	_check("바위 충돌: 피해 4" in "\n".join(messages) and "전투 종료" in messages[-1]
+	_check("바위 충돌: 피해 4" in "\n".join(messages) and "전투가 끝나 멈춤" in messages[-1]
 		and "피해 4" in messages[-1],
 		"마지막 적을 쓰러뜨린 최종 정지 로그에도 충돌 피해 4를 남긴다")
 	f.actions.logged.disconnect(record)
 	f = _fixture()
 	rock = f.actions.create_prop(Vector2i(4, 5), "rock")
-	var moves: Array[int] = [0]
-	var stale: Array[bool] = [false]
-	var callback: Callable = func(message: String) -> void:
-		if "바위 이동" in message:
-			moves[0] += 1
-			if moves[0] == 3:
-				f.actions.initialize(f.units, f.turns)
-				f.actions.create_prop(Vector2i(1, 1), "rock")
-		elif moves[0] == 3 and "최대 3칸" in message:
-			stale[0] = true
-	f.actions.logged.connect(callback)
+	messages.clear()
+	f.actions.logged.connect(record)
 	f.actions.dice = _dice_for([], [])
 	await f.actions.attack_prop(f.units[0], rock)
-	f.actions.logged.disconnect(callback)
-	_check(moves[0] == 3 and not stale[0] and f.actions.grid.prop_at(Vector2i(1, 1)) != null,
-		"마지막 이동 로그의 초기화 callback 뒤 새 전투에 지난 정지 로그를 추가하지 않는다")
+	f.actions.logged.disconnect(record)
+	_check(rock.cell == Vector2i(4, 8) and messages.filter(func(message: String) -> bool: return message.begins_with("바위")) == ["바위: 끝까지 굴러가 멈춤"],
+		"3칸을 굴러도 칸마다 적지 않고 멈춘 줄 하나만 남긴다: " + str(messages))
 
 
 func _test_rock_pit_reset_callbacks() -> void:
@@ -588,7 +579,7 @@ func _test_rock_stun() -> void:
 		"살아남은 적은 민첩 내성에 실패하면 굴린 아군을 시전자로 기절하고 충돌 피해 뒤 밀린다")
 	var name: String = target.get_display_name()
 	var hit_index: int = f.logs.find("%s 바위 충돌: 피해 4 · HP %d" % [name, target.hit_points])
-	var save_index: int = f.logs.find("%s 민첩 내성 1 대 DC 10" % name)
+	var save_index: int = f.logs.find("%s 바위 충돌 민첩 내성굴림: 실패(절대실패) · 민첩 d%d 1 + 0 = 1 (필요 DC 10)" % [name, target.get_ability_sides(agility)])
 	_check(hit_index >= 0 and save_index == hit_index + 1 and f.logs.find("%s: 기절" % name) == save_index + 1,
 		"로그는 기존 충돌 줄 뒤에 민첩 내성 줄과 기절 결과 줄을 남긴다")
 	# 기절 상태와 시전자는 유닛 저장에 그대로 실려 이어하기로 돌아온다.
@@ -719,7 +710,7 @@ func _test_rock_scene_input() -> void:
 		"실제 바위 몸통 첫 클릭은 비용/충돌 피해 없이 미리보기를 연다")
 	_check("바위" in hud.preview_label.text and "아군 피해 4" in hud.preview_label.text
 		and "피해 굴림 없음" in hud.preview_label.text and "오른쪽 위" in hud.preview_label.text
-		and "밀기 막힘" in hud.preview_label.text,
+		and "앞 유닛이 밀릴 칸이 없어 멈춤" in hud.preview_label.text,
 		"바위 안내는 같은 충돌규칙의 방향/경로/정지와 아군 피해 4/무굴림을 표시한다")
 	actions.grid.pits.append(Vector2i(1, 1))
 	battle.call("_update_turn_ui")
@@ -2605,7 +2596,7 @@ func _test_pull_contest_and_cooldown() -> void:
 	_check(f.actions.pull(boss, target) and target.cell == Vector2i(7, 4) and target.hit_points == 12,
 		"전사는 힘 d20으로 내성굴림하고 DC와 같으면 성공해 위치·HP 유지")
 	_check(f.logs.has("고철로봇-2000 만능팔: 아군 전사 · DC 10")
-		and f.logs.has("아군 전사 힘 내성(일반): 힘 d20 [10] +0 = 10 / DC 10 · 성공") and f.logs.has("만능팔 실패"),
+		and f.logs.has("아군 전사 힘 내성굴림: 성공 · 힘 d20 10 + 0 = 10 (필요 DC 10)") and f.logs.has("만능팔 실패"),
 		"만능팔 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(boss.action_left == 1 and not f.actions.can_use(boss, "pull")
 		and not f.actions.pull(boss, target), "실패해도 과부하 두 번째 행동으로 만능팔 재사용 불가")
@@ -2971,7 +2962,7 @@ func _test_spiderling_stats_and_damage() -> void:
 		_check(await f.actions.attack(spiderling, f.units[0]), "새끼 거미 기본 공격 실행")
 		_check(f.actions.last_damage == 4 and f.units[0].hit_points == 7
 			and f.actions.last_damage_rolls == [3], "새끼 거미는 AC와 같은 값·최댓값 명중 모두 힘 d4를 새로 굴려 피해 3+1")
-		_check(logs[-1] == "%s 피해: 힘 d4 [3] +1 = 4 · HP 7" % f.units[0].get_display_name(),
+		_check(logs[-1] == "%s에게 피해 4 (힘 d4 3 + 1) · 남은 HP 7" % f.units[0].get_display_name(),
 			"새끼 거미 피해 로그는 힘 d4 굴림과 피해 보정: " + logs[-1])
 
 
@@ -3769,7 +3760,7 @@ func _test_attacks() -> void:
 	_check(actor.action_left == 0 and target.hit_points == 12 and f.actions.last_damage == 0
 		and f.actions.last_attack.face == CombatChecks.Face.ABSOLUTE_FAILURE,
 		"절대실패면 1은 빗나가고 행동을 소비하며 피해 없음")
-	_check(f.logs.any(func(line: String) -> bool: return "힘 d20 [1] +0 = 1 / AC 4 · 빗나감(절대실패)" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "빗나감(절대실패) · 힘 d20 1 + 0 = 1 (필요 AC 4)" in line),
 		"절대실패 빗나감은 로그에 절대실패로 표시")
 	_check(f.hits.is_empty(), "빗나감은 타격음을 요청하지 않음")
 	_check(not await f.actions.attack(actor, target), "행동 없는 재공격 거부")
@@ -3779,7 +3770,7 @@ func _test_attacks() -> void:
 	_check(f.actions.last_damage_rolls == [1] and f.actions.last_attack.rolls == [20]
 		and f.actions.last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS,
 		"절대성공 최댓값도 치명타 없이 피해 능력치 주사위 한 개")
-	_check(f.logs.any(func(line: String) -> bool: return "힘 d20 [20] +0 = 20 / AC 4 · 명중(절대성공)" in line)
+	_check(f.logs.any(func(line: String) -> bool: return "명중(절대성공) · 힘 d20 20 + 0 = 20 (필요 AC 4)" in line)
 		and not f.logs.any(func(line: String) -> bool: return "치명타" in line),
 		"절대성공 명중은 로그에 절대성공으로 표시하고 치명타 문구 없음")
 	var total: int = 0
@@ -3850,7 +3841,8 @@ func _test_archer_balance() -> void:
 			_check(f.actions.last_damage_rolls == [damage_roll] and f.actions.last_damage == total
 				and target.hit_points == maxi(0, (14 if actor.is_ally else 9) - total),
 				"궁수 피해는 레벨과 장비 가감을 반영한 굴림값에 피해 보정을 한 번만 더함(아군 0, 풋내기 +1)")
-			_check(" %+d = %d · HP %d" % [bonus, total, target.hit_points] in "\n".join(logs),
+			_check("에게 피해 %d (%s %d + %d) · 남은 HP %d" % [total,
+				CombatResolution.rolled_die_text(actor, actor.get_attack_ability()), damage_roll, bonus, target.hit_points] in "\n".join(logs),
 				"궁수 피해 로그도 고정값과 실제 HP를 표시")
 
 
@@ -3887,6 +3879,12 @@ func _test_self_actions() -> void:
 	warrior.potions.assign(["oil_bottle"])
 	_check(not f.actions.can_use(warrior, "potion") and f.actions.unavailable_reason(warrior, "potion") == tr("보유 물약 없음")
 		and not f.actions.use_self(warrior, "potion") and warrior.potions == ["oil_bottle"], "기름병만 있으면 회복 물약을 쓸 수 없다")
+	# 적의 동작이 끝나도 아군은 쓸 수 없으니, 바쁜 동안에도 턴이 먼저다.
+	f.actions.busy = true
+	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝나면 쓸 수 있음")
+		and f.actions.unavailable_reason(f.units[1], "attack") == tr("이 캐릭터의 턴에만 쓸 수 있음"),
+		"내 동작 중에만 곧 쓸 수 있다고 알린다")
+	f.actions.busy = false
 	warrior.potions.assign(["oil_bottle", "healing_potion", "healing_potion"])
 	f.actions.dice = _dice_for([4, 4], [4, 4])
 	_check(f.actions.use_self(warrior, "potion") and warrior.hit_points == 11
@@ -3921,7 +3919,7 @@ func _test_shove() -> void:
 	_check(f.actions.shove(actor, target), "밀치기 실행")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0, "대상이 내성에 실패하면 1칸 이동과 자원 소비")
 	_check(f.logs.has("아군 궁수 밀치기: 풋내기 야만인 · DC 4")
-		and f.logs.has("풋내기 야만인 힘 내성(일반): 힘 d10 [3] +0 = 3 / DC 4 · 실패") and f.logs.has("밀치기 성공"),
+		and f.logs.has("풋내기 야만인 힘 내성굴림: 실패 · 힘 d10 3 + 0 = 3 (필요 DC 4)") and f.logs.has("밀치기 성공"),
 		"밀치기 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(target.reaction_left == 1, "강제 이동은 기회 공격 없음")
 	actor.bonus_action_left = 1
@@ -4304,7 +4302,7 @@ func _fog_count(f: Fixture) -> int:
 
 
 func _fog_rolls(f: Fixture) -> int:
-	return f.logs.filter(func(message: String) -> bool: return "독안개(건강 내성)" in message).size()
+	return f.logs.filter(func(message: String) -> bool: return "독안개 건강 내성굴림" in message).size()
 
 
 func _test_fog_cast() -> void:
@@ -4359,7 +4357,7 @@ func _test_fog_cast_reset() -> void:
 	var f: Fixture = _fixture()
 	var reset: Array[bool] = [false]
 	var callback: Callable = func(message: String) -> void:
-		if reset[0] or "독안개(건강 내성)" not in message:
+		if reset[0] or "독안개 건강 내성굴림" not in message:
 			return
 		reset[0] = true
 		f.actions.initialize(f.units, f.turns)
@@ -5354,10 +5352,10 @@ func _test_scene_ally_shove() -> void:
 	_check((battle.get("selection") as CombatSelection).preview_target == units[1]
 		and units[0].bonus_action_left == 1 and turns.current_unit == units[0],
 		"실제 아군 칸 첫 클릭은 조작 유닛을 바꾸지 않고 밀치기 미리보기")
-	_check("밀려날 칸: 3, 4 · 밀칠 확률 100.0%" in hud.preview_label.text, "아군 밀치기도 같은 착지 칸과 판정 없는 확률 안내")
+	_check("밀려나는 쪽: 오른쪽 아래 · 밀칠 확률 100.0%" in hud.preview_label.text, "아군 밀치기도 같은 방향 표시와 판정 없는 확률 안내")
 	actions.grid.pits.append(Vector2i(3, 4))
 	battle.call("_update_turn_ui")
-	_check("밀려날 칸: 3, 4 · 낙사" in hud.preview_label.text, "밀치기 안내는 착지 칸과 같은 줄에 낙사를 보인다")
+	_check("밀려나는 쪽: 오른쪽 아래 · 낙사" in hud.preview_label.text, "밀치기 안내는 방향과 같은 줄에 낙사를 보인다")
 	actions.grid.pits.erase(Vector2i(3, 4))
 	battle.call("_update_turn_ui")
 	await _click(point)

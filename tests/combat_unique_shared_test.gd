@@ -161,7 +161,7 @@ func _test_rock_preview() -> void:
 		"바위 미리보기는 부활 뒤 밀기와 기절 위험을 표시하며 실제 상태를 바꾸지 않는다.")
 	target.armor["stats"]["used"] = 1
 	var used: CombatProps.RockRoll = actions.preview_rock(attacker, rock)
-	_check(not used.steps[0].push and used.reason == "전투 종료" and not actions.props.rock_stun_risk(target),
+	_check(not used.steps[0].push and used.reason == "전투가 끝나 멈춤" and not actions.props.rock_stun_risk(target),
 		"소모된 방어구는 바위의 패배와 기절 위험 미리보기에 영향을 주지 않는다.")
 	target.armor["stats"]["used"] = 0
 	actions.grid.heights[Vector2i(5, 3)] = 5

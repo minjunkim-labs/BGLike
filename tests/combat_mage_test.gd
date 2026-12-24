@@ -219,7 +219,7 @@ func _test_damage_formula() -> void:
 	var logged: Fixture = _fixture()
 	logged.actions.dice = _dice([15, 7], [20, 20])
 	await logged.actions.keystone(logged.units[0], logged.units[2].cell)
-	_check(logged.logs.any(func(line: String) -> bool: return "(쐐기돌 ÷2 올림): 지능 d20 [7] → 4 +0 = 4" in line),
+	_check(logged.logs.any(func(line: String) -> bool: return "에게 피해 4 (쐐기돌 · 지능 d20 7 ÷ 2 → 4 + 0)" in line),
 		"피해식을 로그에 기록")
 	var armed: Fixture = _fixture()
 	armed.units[0].dice_level = 2
@@ -365,7 +365,7 @@ func _test_default_click_props() -> void:
 	var far: CombatGrid.Prop = f.actions.create_prop(Vector2i(8, 4), "crate")
 	selection.choose_prop(mage, f.actions, far)
 	_check(selection.choose_prop(mage, f.actions, far).is_empty(), "사거리 밖 상자는 다시 눌러도 확정하지 않음")
-	_check("사거리 또는 높이 조건을 확인" in selection.build_preview(mage, f.actions, f.units).target_note, "사거리 밖 상자는 이유를 안내")
+	_check("닿지 않는 거리나 높이" in selection.build_preview(mage, f.actions, f.units).target_note, "사거리 밖 상자는 이유를 안내")
 
 
 func _test_target_limits() -> void:
@@ -466,7 +466,7 @@ func _test_rock_wall_cells() -> void:
 	_check(wall != null and wall.kind == "rock_wall" and wall.hit_points == 10 and wall.caster == mage
 		and mage.action_left == 0 and mage.bonus_action_left == 1, "바위벽은 내구도 10, 시전자 기록, 행동 1 소비")
 	_check(not f.actions.rock_wall(mage, Vector2i(4, 4)), "행동이 없으면 또 세우지 못함")
-	_check(f.logs.any(func(line: String) -> bool: return "바위벽: 2, 3" in line), "세운 칸을 로그에 기록")
+	_check(f.logs.any(func(line: String) -> bool: return line.ends_with(" 바위벽: 세움")), "세운 것을 로그에 기록")
 
 
 ## 동시에 2개, 세 번째는 가장 오래된 벽을 없앤다. 벽은 이동을 막고 엄폐가 된다.
@@ -539,7 +539,7 @@ func _test_rock_wall_dismiss() -> void:
 		"벽이 사라지면 열리는 이동 칸: %s" % [preview.movement_cells])
 	for cell: Vector2i in [Vector2i(3, 4), Vector2i(5, 4), Vector2i(7, 4)]:
 		_check(cell in preview.attack_reach_cells, "사선이 열리는 유닛 칸 %s: %s" % [cell, preview.attack_reach_cells])
-	_check(f.actions.grid.prop_at(Vector2i(4, 4)) != null and "열리는 이동 칸" in preview.target_note,
+	_check(f.actions.grid.prop_at(Vector2i(4, 4)) != null and "새로 갈 수 있는 칸" in preview.target_note,
 		"미리보기는 벽을 그대로 둠: " + preview.target_note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 4))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "rock_wall_dismiss", "같은 벽 재클릭은 AIM 명령")
@@ -641,7 +641,7 @@ func _test_antlion_aim() -> void:
 	f.actions.grid.water_cells.clear()
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
 	_check(not f.actions.can_aim(mage, "antlion", Vector2i(3, 6))
-		and f.actions.antlion_reason(mage, Vector2i(3, 6)) == "시전자 칸과 높이 차가 1보다 큼", "시전자 칸과 높이 차 2인 가운데 칸 거부")
+		and f.actions.antlion_reason(mage, Vector2i(3, 6)) == "높이가 2 이상 차이 남", "시전자 칸과 높이 차 2인 가운데 칸 거부")
 	f.actions.grid.heights[Vector2i(3, 6)] = 1
 	_check(f.actions.can_aim(mage, "antlion", Vector2i(3, 6)), "높이 차 1은 지정 가능")
 	f.actions.grid.heights.clear()
@@ -677,7 +677,7 @@ func _test_antlion_preview_note() -> void:
 	f.actions.grid.heights[Vector2i(4, 6)] = 2
 	selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("시전자 칸과 높이 차가 1보다 큼" in blocked, "높이 때문에 고를 수 없는 칸은 이유를 보임: " + blocked)
+	_check("높이가 2 이상 차이 남" in blocked, "높이 때문에 고를 수 없는 칸은 이유를 보임: " + blocked)
 	f.actions.grid.heights.clear()
 	_check(selection.choose_aim(mage, f.actions, Vector2i(5, 5)).is_empty(), "첫 클릭은 미리보기")
 	var preview: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
@@ -698,7 +698,7 @@ func _test_antlion_movement() -> void:
 	f.actions.dice = _dice([15], [20])
 	_check(await f.actions.move_to(warrior, Vector2i(3, 5)) and warrior.cell == Vector2i(3, 5) and warrior.movement_left == 0,
 		"탈출 성공: 절반 이동력으로 개미지옥 안 칸(3,6)을 지나도 다시 굴리지 않음")
-	_check(f.logs.any(func(line: String) -> bool: return "개미지옥 탈출(힘 내성): 힘 d20 [15]" in line and "DC 10" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "개미지옥 탈출 힘 내성굴림: 성공 · 힘 d20 15" in line and "DC 10" in line),
 		"탈출 굴림을 로그에 남김")
 	var g: Fixture = _fixture(1)
 	var stuck: CombatUnit = g.units[1]
@@ -942,7 +942,7 @@ func _test_stone_armor_cast() -> void:
 		and CombatActionRules.uses_left(mage, "stone_armor") == 2, "보조 행동, 전투마다 2회")
 	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "stone_armor")
 	_check(cells.size() == 2 and Vector2i(3, 4) in cells and Vector2i(3, 7) in cells, "고를 수 있는 칸은 본인과 아군뿐: " + str(cells))
-	_check(f.actions.stone_armor_reason(mage, Vector2i(5, 4)) == "사거리 0~3칸 안의 아군이 아님", "적은 고를 수 없음")
+	_check(f.actions.stone_armor_reason(mage, Vector2i(5, 4)) == "3칸 안의 아군만 고를 수 있음", "적은 고를 수 없음")
 	var before: int = f.actions.grid.armor_class(warrior)
 	_check(f.actions.stone_armor(mage, Vector2i(3, 7)), "아군에게 돌갑옷")
 	_check(warrior.stone_armored and f.actions.grid.armor_class(warrior) == before + 2, "대상 AC +2")
@@ -1075,7 +1075,7 @@ func _test_fissure_aim() -> void:
 		"상하좌우가 아닌 방향은 거부하고 자원을 쓰지 않음")
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
 	_check(not f.actions.can_aim(mage, "fissure", Vector2i(3, 6))
-		and f.actions.fissure_reason(mage, Vector2i(3, 6)) == "시전자 칸과 높이 차가 1보다 큼", "높이 차 2인 가운데 칸 거부")
+		and f.actions.fissure_reason(mage, Vector2i(3, 6)) == "높이가 2 이상 차이 남", "높이 차 2인 가운데 칸 거부")
 	f.actions.grid.heights[Vector2i(3, 6)] = 1
 	_check(f.actions.can_aim(mage, "fissure", Vector2i(3, 6)), "높이 차 1은 지정 가능")
 	f.actions.grid.heights.clear()
@@ -1100,7 +1100,7 @@ func _test_fissure_preview() -> void:
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
 	selection.choose_aim(mage, f.actions, Vector2i(3, 6))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("시전자 칸과 높이 차가 1보다 큼" in blocked, "첫 클릭 미리보기에 이유를 보임: " + blocked)
+	_check("높이가 2 이상 차이 남" in blocked, "첫 클릭 미리보기에 이유를 보임: " + blocked)
 	f.actions.grid.heights.clear()
 	_check(selection.choose_aim(mage, f.actions, Vector2i(5, 6)).is_empty(), "가운데 칸 클릭은 미리보기")
 	var centered: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
@@ -1667,7 +1667,7 @@ func _test_stone_fairy_aim() -> void:
 	f.actions.grid.pits.append(Vector2i(2, 5))
 	f.actions.grid.water_cells.append(Vector2i(4, 5))
 	f.actions.create_prop(Vector2i(2, 4), "crate")
-	_check(f.actions.stone_fairy_reason(mage, Vector2i(3, 6)) == "시전자 칸과 높이 차가 1보다 큼", "높이 차 2는 불가")
+	_check(f.actions.stone_fairy_reason(mage, Vector2i(3, 6)) == "높이가 2 이상 차이 남", "높이 차 2는 불가")
 	for cell: Vector2i in [Vector2i(2, 5), Vector2i(4, 5), Vector2i(2, 4)]:
 		_check(cell not in f.actions.aim_cells(mage, "stone_fairy"), "낭떠러지·물·오브젝트 칸은 불가: %s" % cell)
 	_check(not f.actions.summon_stone_fairy(mage, Vector2i(3, 6)) and mage.stone_fairy_left == 1, "고를 수 없는 칸이면 쓰지 않음")

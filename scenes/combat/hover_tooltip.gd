@@ -281,12 +281,16 @@ func _fit_card(room: Vector2) -> bool:
 	_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_card_scroll.custom_minimum_size = Vector2(available.x, 0.0)
 	_card_scroll.add_child(_card)
+	if _card.get_combined_minimum_size().y > available.y and _card.has_method("trim"):
+		_card.call("trim")
 	if _card.get_combined_minimum_size().y > available.y:
 		_card.free()
 		_card = card.call(_owner.get_meta(SKILL_META), expanded, available.x - _card_scroll.get_v_scroll_bar().get_combined_minimum_size().x)
 		_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		_card_scroll.custom_minimum_size.y = available.y
 		_card_scroll.add_child(_card)
+		if _card.has_method("trim"):
+			_card.call("trim")
 	return true
 
 

@@ -626,6 +626,15 @@ func _next_turn(f: Fixture, unit: CombatUnit) -> void:
 		f.turns.end_turn()
 
 
+## 이번 턴에 깐 독안개(남은 4턴)가 center를 겨눈 영역인지. 로그에는 좌표가 없다.
+func _fog_cast_at(f: Fixture, center: Vector2i) -> bool:
+	var cells: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in f.actions.get_grounds():
+		if ground.kind == "fog" and ground.turns_left == 4:
+			cells.append(ground.cell)
+	return cells == f.actions.grid.area_cells(center, CombatActionRules.AIM_RADII["fog"], false, false)
+
+
 func _fog_logs(f: Fixture) -> Array[String]:
 	var lines: Array[String] = []
 	for line: String in f.logs:
@@ -661,12 +670,12 @@ func _test_fog_spider_cycle() -> void:
 	await ai.play_turn(spider, f.actions)
 	_check(f.actions.fog_cast_count(spider) == 1 and f.actions.fog_cells(spider).size() == 9
 		and spider.cell == Vector2i(4, 4) and spider.movement_left == 6 and spider.action_left == 0
-		and _fog_logs(f).size() == 1 and "5, 4" in _fog_logs(f)[0],
+		and _fog_logs(f).size() == 1 and _fog_cast_at(f, Vector2i(5, 4)),
 		"첫 턴: 가장 가까운 아군 칸에 이동 없이 시전하고 시전 후 이동하지 않음, 전투 기록에 시전 줄")
 	_next_turn(f, spider)
 	await ai.play_turn(spider, f.actions)
 	var casts: Array[String] = _fog_logs(f)
-	_check(f.actions.fog_cast_count(spider) == 2 and casts.size() == 2 and "9, 9" in casts[1]
+	_check(f.actions.fog_cast_count(spider) == 2 and casts.size() == 2 and _fog_cast_at(f, Vector2i(9, 9))
 		and spider.cell == Vector2i(5, 5) and spider.movement_left == 5 and spider.action_left == 0,
 		"둘째 턴: 장판 없는 아군(궁수)에게 사거리(4칸)까지 대각선으로 1칸 이동한 뒤 시전하고 정지")
 	for hold: int in range(2):
@@ -690,7 +699,7 @@ func _test_fog_spider_aim() -> void:
 	for cell: Vector2i in [Vector2i(5, 5), Vector2i(4, 5), Vector2i(6, 5), Vector2i(5, 4), Vector2i(5, 6)]:
 		overlap.actions.grounds.add(spider, cell, "fog", 6).turns_left = 2
 	await ai.play_turn(spider, overlap.actions)
-	_check(overlap.actions.fog_cast_count(spider) == 2 and "7, 3" in _fog_logs(overlap)[0]
+	_check(overlap.actions.fog_cast_count(spider) == 2 and _fog_cast_at(overlap, Vector2i(7, 3))
 		and spider.cell == Vector2i(3, 0) and spider.movement_left == 3,
 		"아군 칸(겹침 3)보다 겹침 0인 대각선 칸(7, 3)을 고르고, 사거리 밖이라 가장 짧은 3칸 이동(같으면 아군에게서 먼 칸) 뒤 시전")
 	# 겹침을 피할 수 없으면 최소 겹침으로 시전한다.
@@ -708,7 +717,7 @@ func _test_fog_spider_aim() -> void:
 	for y: int in range(9):
 		walled.actions.grid.blocked_cells.append(Vector2i(1, y))
 	await ai.play_turn(spider, walled.actions)
-	_check("0, 6" in _fog_logs(walled)[0] and spider.cell == Vector2i(0, 2), "가장 가까운 아군은 걷기 경로 거리로 정함")
+	_check(_fog_cast_at(walled, Vector2i(0, 6)) and spider.cell == Vector2i(0, 2), "가장 가까운 아군은 걷기 경로 거리로 정함")
 	# 모든 아군가 장판 위: 경로 위 장판 없는 가장 먼 칸.
 	var covered: Fixture = _fog_fixture(Vector2i(0, 4), Vector2i(5, 4), Vector2i(8, 8))
 	spider = covered.units[2]
@@ -716,7 +725,7 @@ func _test_fog_spider_aim() -> void:
 		for cell: Vector2i in [center] + CombatGrid.surrounding_cells(center):
 			covered.actions.grounds.add(spider, cell, "fog", 6).turns_left = 3
 	await ai.play_turn(spider, covered.actions)
-	_check("2, 4" in _fog_logs(covered)[0] and spider.cell == Vector2i(0, 4),
+	_check(_fog_cast_at(covered, Vector2i(2, 4)) and spider.cell == Vector2i(0, 4),
 		"모든 아군이 장판 위면 경로 위 장판 없는 칸 중 겹침이 가장 적은(같으면 가장 먼) 칸에 시전")
 
 	# 경로 위 칸의 영역이 자기 장판과 겹치면 겹침이 적은 칸을 고른다.
@@ -725,7 +734,7 @@ func _test_fog_spider_aim() -> void:
 	for cell: Vector2i in [Vector2i(6, 0), Vector2i(5, 0), Vector2i(7, 0), Vector2i(6, 1), Vector2i(9, 9), Vector2i(8, 9), Vector2i(9, 8)]:
 		path_overlap.actions.grounds.add(spider, cell, "fog", 6).turns_left = 3
 	await ai.play_turn(spider, path_overlap.actions)
-	_check("3, 0" in _fog_logs(path_overlap)[0], "경로 위 시전 칸도 자기 장판과 겹침이 적은 칸을 먼저 고름")
+	_check(_fog_cast_at(path_overlap, Vector2i(3, 0)), "경로 위 시전 칸도 자기 장판과 겹침이 적은 칸을 먼저 고름")
 
 
 func _test_fog_spider_fallbacks() -> void:
@@ -944,7 +953,7 @@ func _test_archer() -> void:
 		and retreat.units[3].movement_left == 5, "주변 위협에서 벗어나는 최단 후퇴")
 	_check(prompts[0] == 0 and retreat.units[0].reaction_left == 1,
 		"물러서며 쏘기 이동은 아군 기회 공격을 일으키지 않음")
-	_check(retreat.units[3].action_left == 0 and retreat.logs.any(func(line: String) -> bool: return "공격(" in line),
+	_check(retreat.units[3].action_left == 0 and retreat.logs.any(func(line: String) -> bool: return " 공격: " in line),
 		"후퇴 뒤 기본 공격")
 	_check(retreat.actions.last_attack.mode == CombatChecks.RollMode.NORMAL,
 		"후퇴 후 공격의 주변 적 불리 제거")
@@ -1082,7 +1091,7 @@ func _test_rock_walls() -> void:
 	boss_fixture.actions.create_prop(Vector2i(3, 0), "rock_wall")
 	await ai.play_turn(boss, boss_fixture.actions)
 	_check(boss.action_left == 0 and boss_fixture.logs.filter(func(line: String) -> bool:
-		return "바위벽 공격" in line or "공격(" in line).size() == 2,
+		return "바위벽 공격" in line or " 공격: " in line).size() == 2,
 		"과부하 보스는 벽을 친 뒤 남은 행동도 씀")
 	var stalemate: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
 	actor = stalemate.units[2]
