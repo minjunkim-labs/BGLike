@@ -49,9 +49,9 @@ func _run() -> void:
 		_check(zero_drop_loot.roll_rewards(2, dice, 1).size() == 1, "추가 확률0이어도 보장1개")
 		var full_drop_loot: CombatLoot = _loot_with(loot, {"extra_drop_chance": 1.0})
 		_check(full_drop_loot.roll_rewards(2, dice, 1).size() == 3, "확률1이면 보장1개와 몬스터당1개")
-		_check(loot.roll_rewards(1, ScriptedDice.new([], [], [0.5, 0.349, 0.5]).then_seeded(), 1).size() == 2,
+		_check(loot.roll_rewards(1, ScriptedDice.new([], [], [0.349]).then_seeded(), 1).size() == 2,
 			"추가 드랍 굴림 0.349는 35% 성공")
-		_check(loot.roll_rewards(1, ScriptedDice.new([], [], [0.5, 0.35]).then_seeded(), 1).size() == 1,
+		_check(loot.roll_rewards(1, ScriptedDice.new([], [], [0.35]).then_seeded(), 1).size() == 1,
 			"추가 드랍 굴림 0.35는 35% 실패")
 		_test_items(dice)
 		_test_modifier_items(loot)
@@ -62,7 +62,8 @@ func _run() -> void:
 		_test_potion_kinds()
 		_test_potion_slots()
 		_test_drop_pool_party_filter(loot)
-		_test_two_stage_drop(loot)
+		_test_drop_roll(loot)
+		_test_earned_uniques()
 		_test_unique_effect_hooks(loot)
 	await _test_archer_unique_preparation_ui()
 	await _test_preparation_badge_and_run_track()
@@ -96,7 +97,6 @@ func _loot_with(base: CombatLoot, overrides: Dictionary) -> CombatLoot:
 		"bag_limit": base.bag_limit(),
 		"potion_limit": base.potion_limit(),
 		"extra_drop_chance": base.extra_drop_chance(),
-		"unique_drop_chance": base.unique_drop_chance(),
 		"items": items,
 	}
 	for key: String in overrides:
@@ -205,7 +205,7 @@ func _test_potion_kinds() -> void:
 	_check(loot.potion_definition("healing_potion").get("name") == "회복 물약" and loot.potion_definition("trial_weapon").is_empty()
 		and loot.potion_definition("없는 물약").is_empty(), "물약 조회는 물약류 id만 돌려준다")
 	# 표 번호 8(2+2+3+1)은 기름병, 5~7은 회복 물약, 3~4는 방어구다.
-	var scripted: CombatDice = ScriptedDice.new([8, 7, 6, 4], [], [0.5, 0.5, 0.5, 0.5]).then_seeded()
+	var scripted: CombatDice = ScriptedDice.new([8, 7, 6, 4]).then_seeded()
 	_check(loot.roll_item(scripted, 1)["id"] == "oil_bottle" and loot.roll_item(scripted, 1)["id"] == "healing_potion"
 		and loot.roll_item(scripted, 1)["id"] == "healing_potion" and loot.roll_item(scripted, 1)["id"] == "trial_armor",
 		"고정 표 번호로 기름병이 드랍 풀에서 나온다")
@@ -1943,60 +1943,37 @@ func _test_accidental_advance() -> void:
 	await process_frame
 
 
-## 파티 직업별 _drop_pool 필터: 전사 전용 파티는 원거리/궁수 아이템 제외, 궁수 전용 파티는 근접 무기 제외.
+## 파티 직업별 드랍 풀: 유니크는 어느 파티에도 없고, 무기는 파티가 낄 수 있는 일반 무기만 나온다(#1169).
 func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
-	var w1: CombatUnit = CombatUnit.new()
-	w1.kind = CombatUnit.Kind.WARRIOR
-	var w2: CombatUnit = CombatUnit.new()
-	w2.kind = CombatUnit.Kind.WARRIOR
-	var a1: CombatUnit = CombatUnit.new()
-	a1.kind = CombatUnit.Kind.ARCHER
-	var a2: CombatUnit = CombatUnit.new()
-	a2.kind = CombatUnit.Kind.ARCHER
-	var warrior_only: Array[CombatUnit] = [w1, w2]
-	var archer_only: Array[CombatUnit] = [a1, a2]
-	var warrior_pool_ids: Array = loot._drop_pool(warrior_only).map(func(e: Dictionary) -> String: return str(e["id"]))
-	for excluded: String in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"]:
-		_check(excluded not in warrior_pool_ids, "전사 전용 파티 드랍 풀에서 제외: " + excluded)
-	_check("trial_weapon" in warrior_pool_ids and "honor_recovery" in warrior_pool_ids and "ninth_life" in warrior_pool_ids,
-		"전사 전용 파티 드랍 풀에 근접 무기와 공용 유니크 포함")
-	var archer_pool_ids: Array = loot._drop_pool(archer_only).map(func(e: Dictionary) -> String: return str(e["id"]))
-	_check("trial_weapon" not in archer_pool_ids and "honor_recovery" not in archer_pool_ids,
-		"궁수 전용 파티 드랍 풀에서 근접 무기 제외")
-	for included: String in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]:
-		_check(included in archer_pool_ids, "궁수 전용 파티 드랍 풀에 포함: " + included)
-	for act: int in range(1, 4):
-		for ticket: int in range(1, 9):
-			var w_rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.5]).then_seeded(), act, warrior_only)
-			_check(str(w_rolled.get("id", "")) not in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"],
-				"전사 전용 파티 %d막 ticket %d에서 원거리/궁수 아이템 미출현" % [act, ticket])
-			var a_rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.5]).then_seeded(), act, archer_only)
-			_check(str(a_rolled.get("id", "")) != "trial_weapon",
-				"궁수 전용 파티 %d막 ticket %d에서 trial_weapon 미출현" % [act, ticket])
-		for ticket: int in range(1, [1, 4, 4][act - 1] + 1):
-			var w_unique: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.0]).then_seeded(), act, warrior_only)
-			_check(str(w_unique.get("id", "")) not in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"],
-				"전사 전용 파티 %d막 유니크 ticket %d에서 원거리/궁수 아이템 미출현" % [act, ticket])
-			var a_unique: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.0]).then_seeded(), act, archer_only)
-			_check(str(a_unique.get("id", "")) not in ["trial_weapon", "honor_recovery", "nolbu_granary", "bracken_armor"],
-				"궁수 전용 파티 %d막 유니크 ticket %d에서 전사 아이템 미출현" % [act, ticket])
-		var seeded: CombatDice = CombatDice.new()
-		seeded.seed = 846 + act
-		var w_rewards: Array[Dictionary] = loot.roll_rewards(30, seeded, act, warrior_only)
-		_check(w_rewards.all(func(item: Dictionary) -> bool:
-			return str(item.get("id", "")) not in ["shortbow", "wind_bow", "oji_bow", "wanderer_armor"]),
-			"전사 전용 파티 %d막 roll_rewards에서 원거리/궁수 아이템 제외" % act)
-		var a_rewards: Array[Dictionary] = loot.roll_rewards(30, seeded, act, archer_only)
-		_check(a_rewards.all(func(item: Dictionary) -> bool: return str(item.get("id", "")) != "trial_weapon"),
-			"궁수 전용 파티 %d막 roll_rewards에서 trial_weapon 제외" % act)
-	w1.free()
-	w2.free()
-	a1.free()
-	a2.free()
+	var warrior: CombatUnit = CombatUnit.new()
+	warrior.kind = CombatUnit.Kind.WARRIOR
+	var archer: CombatUnit = CombatUnit.new()
+	archer.kind = CombatUnit.Kind.ARCHER
+	var mage: CombatUnit = CombatUnit.new()
+	mage.kind = CombatUnit.Kind.MAGE
+	var others: Array[String] = ["trial_armor", "healing_potion", "oil_bottle"]
+	for case: Array in [[[warrior, archer], ["trial_weapon", "shortbow"]], [[warrior, mage], ["trial_weapon", "shortbow"]],
+			[[archer, mage], ["shortbow"]], [[warrior, warrior], ["trial_weapon"]], [[], ["trial_weapon", "shortbow"]]]:
+		var party: Array[CombatUnit] = []
+		party.assign(case[0])
+		var expected: Array[String] = others.duplicate()
+		expected.append_array(case[1])
+		expected.sort()
+		for act: int in range(1, 4):
+			var dice: CombatDice = CombatDice.new()
+			dice.seed = 846 + act
+			var seen: Dictionary[String, bool] = {}
+			for reward: Dictionary in loot.roll_rewards(400, dice, act, party):
+				seen[reward.id] = true
+			var ids: Array[String] = seen.keys()
+			ids.sort()
+			_check(ids == expected, "%d막 파티 %s의 드랍: %s" % [act, party.map(func(unit: CombatUnit) -> int: return unit.kind), ids])
+	for unit: CombatUnit in [warrior, archer, mage]:
+		unit.free()
 
 
-## 드랍 2단계 추첨(#703): 유니크 여부(`unique_drop_chance`) 뒤 유니크 균등 선택, 낙첨·후보 0개는 일반 풀.
-func _test_two_stage_drop(loot: CombatLoot) -> void:
+## 드랍 추첨: 카테고리 표는 파티와 상관없이 같고, 무기는 허용된 일반 무기 중 균등하다.
+func _test_drop_roll(loot: CombatLoot) -> void:
 	var warrior: CombatUnit = CombatUnit.new()
 	warrior.kind = CombatUnit.Kind.WARRIOR
 	var archer: CombatUnit = CombatUnit.new()
@@ -2005,106 +1982,64 @@ func _test_two_stage_drop(loot: CombatLoot) -> void:
 	var warriors: Array[CombatUnit] = [warrior, warrior]
 	var archers: Array[CombatUnit] = [archer, archer]
 	var empty: Array[CombatUnit] = []
-	_check(is_equal_approx(loot.unique_drop_chance(), 0.07), "제품 유니크 드랍 확률은 0.07")
-	_check(CombatLoot.new({"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0,
-		"items": [loot.definition("healing_potion")]}).unique_drop_chance() == 0.0, "키가 없는 카탈로그는 0.0")
-	# 확률 0·1은 chance()를 굴리지 않는다(확률 준비값 없음, finish가 남은 값을 확인).
-	var never: CombatLoot = _loot_with(loot, {"unique_drop_chance": 0.0})
-	_check(never.roll_item(ScriptedDice.new([1, 1, 1, 2], [8, 2, 2, 3]), 1, both).get("id") == "trial_weapon",
-		"확률 0이면 관문 굴림 없이 일반 풀로 간다")
-	var always: CombatLoot = _loot_with(loot, {"unique_drop_chance": 1.0})
-	_check(always.roll_item(ScriptedDice.new([7], [7]), 2, both).get("id") == "ninth_life",
-		"확률 1이면 관문 굴림 없이 유니크 7개 중 균등 선택")
-	# 0.07 경계: 굴림 0.0699는 당첨, 0.07은 낙첨.
-	_check(loot.roll_item(ScriptedDice.new([7], [7], [0.0699]), 2, both).get("id") == "ninth_life", "굴림 0.0699는 유니크")
-	_check(loot.roll_item(ScriptedDice.new([8], [8], [0.07]), 2, both).get("id") == "oil_bottle", "굴림 0.07은 일반")
-	# 1막: 어느 파티든 직업 전용 유니크는 빠지고 공용 유니크만 남는다(면 수 1).
-	for party: Array[CombatUnit] in [both, warriors, archers, empty]:
-		_check(loot.roll_item(ScriptedDice.new([1], [1], [0.0]), 1, party).get("id") == "ninth_life",
-			"1막 유니크 후보는 아홉 번째 목숨뿐: 파티 %d명" % party.size())
-	# 파티 필터와 빈 파티(필터 생략).
-	var expected_by_party: Array = [[warriors, ["nolbu_granary", "honor_recovery", "bracken_armor", "ninth_life"]],
-		[archers, ["wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]]]
-	for case: Array in expected_by_party:
-		var seen: Array = []
-		for ticket: int in range(1, 5):
-			seen.append(loot.roll_item(ScriptedDice.new([ticket], [4], [0.0]).then_seeded(), 2, case[0]).get("id"))
-		_check(seen == case[1], "2막 파티 필터 유니크 후보: " + str(seen))
-	_check(loot.roll_item(ScriptedDice.new([7], [7], [0.0]), 2, both).get("id") == "ninth_life", "전사+궁수 2막 후보 7개")
-	_check(loot.roll_item(ScriptedDice.new([9], [9], [0.0]), 2, empty).get("id") == "ninth_life", "빈 파티는 필터 없이 후보 9개")
-	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2], [0.5]).then_seeded(), 2, empty).get("id") == "shortbow",
-		"빈 파티의 일반 무기 선택은 두 무기 중 균등")
-	# 빈 유니크 풀이면 일반 풀로 대체 추첨한다.
-	var fallback: CombatLoot = CombatLoot.new({"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0,
-		"unique_drop_chance": 1.0, "items": [loot.definition("healing_potion"), loot.definition("oji_bow")]})
-	_check(fallback.roll_item(ScriptedDice.new([1], [3]), 1, archers).get("id") == "healing_potion",
-		"1막은 직업 전용 유니크가 빠져 후보 0개면 일반 풀로 대체")
-	_check(fallback.roll_item(ScriptedDice.new([1], [3]), 2, [warrior] as Array[CombatUnit]).get("id") == "healing_potion",
-		"파티가 못 쓰는 유니크뿐이면 일반 풀로 대체")
+	# 유니크 관문이 없으므로 첫 굴림이 곧 카테고리 표다. 확률 준비값을 주지 않아 chance()를 부르면 부족으로 보고된다.
+	_check(loot.roll_item(ScriptedDice.new([1, 1, 1, 2], [8, 2, 2, 3]), 1, both).get("id") == "trial_weapon", "첫 굴림은 카테고리")
+	_check(loot.roll_item(ScriptedDice.new([8], [8]), 2, both).get("id") == "oil_bottle", "표 번호 8은 기름병")
+	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2]).then_seeded(), 2, empty).get("id") == "shortbow", "빈 파티의 일반 무기는 두 무기 중 균등")
+	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 2]).then_seeded(), 2, both).get("id") == "trial_weapon", "전사+궁수 무기 1번은 철검")
+	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2]).then_seeded(), 2, both).get("id") == "shortbow", "전사+궁수 무기 2번은 단궁")
+	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 1]).then_seeded(), 2, warriors).get("id") == "trial_weapon", "전사만 있으면 철검")
+	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 1]).then_seeded(), 2, archers).get("id") == "shortbow", "궁수만 있어도 표 번호 1이 무기")
 	var only_unique: CombatLoot = CombatLoot.new({"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0,
-		"unique_drop_chance": 1.0, "items": [loot.definition("oji_bow")]})
-	_check(only_unique.roll_item(ScriptedDice.new([]), 1, archers).is_empty(), "두 풀이 모두 비면 빈 Dictionary")
-	# 일반 무기 분배: 카테고리 표는 파티와 상관없이 같고, 무기는 허용된 일반 무기 중 균등.
-	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 2], [0.5]).then_seeded(), 2, both).get("id") == "trial_weapon", "전사+궁수 무기 1번은 철검")
-	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2], [0.5]).then_seeded(), 2, both).get("id") == "shortbow", "전사+궁수 무기 2번은 단궁")
-	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 1], [0.5]).then_seeded(), 2, warriors).get("id") == "trial_weapon", "전사만 있으면 철검")
-	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 1], [0.5]).then_seeded(), 2, archers).get("id") == "shortbow", "궁수만 있어도 표 번호 1이 무기")
+		"items": [loot.definition("oji_bow")]})
+	_check(only_unique.roll_item(ScriptedDice.new([]), 2, archers).is_empty(), "유니크뿐인 카탈로그는 아무것도 떨구지 않음")
+	_test_drop_distribution(loot, both)
 	warrior.free()
 	archer.free()
-	_test_drop_distribution(loot)
 
 
-func _test_drop_distribution(loot: CombatLoot) -> void:
-	var warrior: CombatUnit = CombatUnit.new()
-	warrior.kind = CombatUnit.Kind.WARRIOR
-	var archer: CombatUnit = CombatUnit.new()
-	archer.kind = CombatUnit.Kind.ARCHER
-	var party: Array[CombatUnit] = [warrior, archer]
+func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit]) -> void:
+	const ROLLS: int = 20000
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 703
 	var counts: Dictionary = {}
-	var uniques: int = 0
-	var normals: int = 0
-	for _i: int in range(20000):
+	for _i: int in range(ROLLS):
 		var id: String = str(loot.roll_item(dice, 2, party)["id"])
 		counts[id] = int(counts.get(id, 0)) + 1
-		if bool(loot.definition(id).get("unique", false)):
-			uniques += 1
-		else:
-			normals += 1
-	_check(absf(uniques / 20000.0 - 0.07) < 0.01, "2막 20000회 유니크 비율은 약 7%%: %d" % uniques)
-	for id: String in ["nolbu_granary", "honor_recovery", "bracken_armor", "wind_bow", "oji_bow", "wanderer_armor", "ninth_life"]:
-		_check(int(counts.get(id, 0)) > 0, "2막 [전사, 궁수] 유니크가 모두 나온다: " + id)
 	var weapons: int = int(counts.get("trial_weapon", 0)) + int(counts.get("shortbow", 0))
 	for pair: Array in [["무기", weapons, 0.25], ["방어구", int(counts.get("trial_armor", 0)), 0.25],
 			["회복 물약", int(counts.get("healing_potion", 0)), 0.375], ["기름병", int(counts.get("oil_bottle", 0)), 0.125]]:
-		_check(absf(float(pair[1]) / normals - float(pair[2])) < 0.02, "일반 카테고리 비율 %s: %d/%d" % [pair[0], pair[1], normals])
+		_check(absf(float(pair[1]) / ROLLS - float(pair[2])) < 0.02, "카테고리 비율 %s: %d/%d" % [pair[0], pair[1], ROLLS])
 	_check(absf(float(counts.get("trial_weapon", 0)) / weapons - 0.5) < 0.05, "철검 대 단궁은 약 1:1")
-	var first_act: Dictionary = {}
-	for _i: int in range(5000):
-		var item: Dictionary = loot.roll_item(dice, 1, party)
-		if bool(loot.definition(str(item["id"])).get("unique", false)):
-			first_act[item["id"]] = true
-	_check(first_act.keys() == ["ninth_life"], "1막 5000회 유니크는 아홉 번째 목숨뿐: " + str(first_act.keys()))
-	# 한 런(9전투)의 유니크: 막마다 보장 3 + 추가 대상 2·5·9마리(요청서 3장).
-	var by_act: Array = [[1, 1, 0], [2, 2, 1], [3, 3, 3]]
-	var total: int = 0
-	var zero_runs: int = 0
-	for run: int in range(1000):
-		var run_dice: CombatDice = CombatDice.new()
-		run_dice.seed = 7030 + run
-		var run_uniques: int = 0
-		for act: int in range(1, 4):
-			for monsters: int in by_act[act - 1]:
-				for reward: Dictionary in loot.roll_rewards(monsters, run_dice, act, party):
-					if bool(loot.definition(str(reward["id"])).get("unique", false)):
-						run_uniques += 1
-		total += run_uniques
-		zero_runs += 1 if run_uniques == 0 else 0
-	_check(total / 1000.0 > 0.9 and total / 1000.0 < 1.15, "한 런 평균 유니크는 약 1.02개: %d/1000" % total)
-	_check(zero_runs / 1000.0 > 0.30 and zero_runs / 1000.0 < 0.40, "유니크 0개 런은 약 35%%: %d/1000" % zero_runs)
-	warrior.free()
-	archer.free()
+
+
+## 이번 런에 얻은 유니크의 기록(#1169): 가방에 넣을 때 남고, 가방에서 사라져도 후보로 돌아오지 않는다.
+func _test_earned_uniques() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var kinds: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]
+	var units: Array[CombatUnit] = []
+	for kind: CombatUnit.Kind in kinds:
+		var unit: CombatUnit = CombatUnit.new()
+		unit.kind = kind
+		units.append(unit)
+	var warrior_uniques: Array[String] = ["nolbu_granary", "honor_recovery", "bracken_armor"]
+	var archer_uniques: Array[String] = ["wind_bow", "oji_bow", "wanderer_armor"]
+	var mage_uniques: Array[String] = ["groundwater_guide", "obsidian_robe"]
+	for case: Array in [[[0, 1], warrior_uniques + archer_uniques], [[0, 2], warrior_uniques + mage_uniques], [[1, 2], archer_uniques + mage_uniques]]:
+		var party: Array[CombatUnit] = [units[case[0][0]], units[case[0][1]]]
+		_check(loot.unique_candidates(party) == case[1] + ["ninth_life"], "파티 %s의 유니크 후보: %s" % [case[0], loot.unique_candidates(party)])
+	var pair: Array[CombatUnit] = [units[0], units[1]]
+	var item: Dictionary = loot.make_item("nolbu_granary", {"defense_bonus": 1, "max_hit_points": 2})
+	loot.earn_item(item)
+	_check(loot.bag == [item] and not is_same(loot.bag[0], item) and loot.earned_uniques == ["nolbu_granary"], "얻은 유니크는 사본으로 가방에 들어가고 기록됨")
+	loot.earn_item(loot.make_item("healing_potion"))
+	_check(loot.bag.size() == 2 and loot.earned_uniques == ["nolbu_granary"], "일반 아이템은 기록하지 않음")
+	loot.bag.clear()
+	_check("nolbu_granary" not in loot.unique_candidates(pair) and loot.unique_candidates(pair).size() == 6, "가방에서 사라져도 후보에서 빠짐")
+	_check(CombatLoot.new().earned_uniques.is_empty(), "새 런의 기록은 비어 있음")
+	_check(not loot.is_valid_drop(item) and loot.is_valid_drop(loot.make_item("healing_potion")) and not loot.is_valid_drop(null), "유니크는 올바른 드랍이 아님")
+	for unit: CombatUnit in units:
+		unit.free()
 
 
 ## CombatPreparation UI: 오죽 통아 각궁 비교 문구, 무기 거리 유형·능력치 착용 조건 버튼/툴팁/드래그 거부.

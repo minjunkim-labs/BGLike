@@ -4,7 +4,7 @@
 >
 > - 기준일: 2026-10-28 (2026-10-28 육성에 막 최초 클리어 레벨업 반영, [Issue #288](https://github.com/minjunkim-labs/BGLike/issues/288) 저장·전투 밖 화면 반영, [Issue #284](https://github.com/minjunkim-labs/BGLike/issues/284) 새 게임·이어하기·졸업 구현), 2026-10-21 ([Issue #214](https://github.com/minjunkim-labs/BGLike/issues/214) 드랍 기대값과 8장 정리, [Issue #136](https://github.com/minjunkim-labs/BGLike/issues/136) 사각 높이 격자 반영, 2026-10-07 기획 논의, Issue #61 아이템 수치 결정, [Issue #99](https://github.com/minjunkim-labs/BGLike/issues/99) 막별 적 강화 제거 반영)
 > - 관련 문서: [전투 시스템 기획서](combat/combat.md)
-> - **로그라이크 런과 거점**: 전멸·전투 포기가 런 종료이고 장비·가방·물약·파티 레벨이 모두 사라지는 규칙은 [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)에서 구현했습니다. 스테이지마다 받는 골드는 [#1165](https://github.com/minjunkim-labs/BGLike/issues/1165)에서 구현했습니다. 막 사이의 거점과 상점은 [#1166](https://github.com/minjunkim-labs/BGLike/issues/1166)에서 구현했습니다. 조개 수집 동아리는 [#1167](https://github.com/minjunkim-labs/BGLike/issues/1167)에서 구현했습니다. 재련소는 [#1168](https://github.com/minjunkim-labs/BGLike/issues/1168)에서 구현했습니다. 유니크 드랍 폐지는 기획만 정했고 코드는 아직 옛 규칙(7% 유니크 드랍)을 씁니다.
+> - **로그라이크 런과 거점**: 전멸·전투 포기가 런 종료이고 장비·가방·물약·파티 레벨이 모두 사라지는 규칙은 [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)에서 구현했습니다. 스테이지마다 받는 골드는 [#1165](https://github.com/minjunkim-labs/BGLike/issues/1165)에서 구현했습니다. 막 사이의 거점과 상점은 [#1166](https://github.com/minjunkim-labs/BGLike/issues/1166)에서 구현했습니다. 조개 수집 동아리는 [#1167](https://github.com/minjunkim-labs/BGLike/issues/1167)에서 구현했습니다. 재련소는 [#1168](https://github.com/minjunkim-labs/BGLike/issues/1168)에서 구현했습니다. 유니크 드랍 폐지는 [#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)에서 구현했습니다.
 > - **궁수 재디자인 (2026-11-09)**: 궁수 기본 스킬 8개(초기 9개 중 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전)와 기본 사거리 4(이후 #616에서 6, [대각 이동](combat/diagonal.md#4-수치-환산)에서 4, [궁수 문서](characters/archer.md)), 물약류에 기름병 추가(4장, 7장)를 반영했습니다.
 > - 이 문서와 전투 시스템 기획서가 다르면 이 문서가 기준입니다. 바뀌는 전투 규칙은 [7장](#7-전투-시스템-기획서에서-바뀌는-규칙)에 모았습니다.
 
@@ -81,7 +81,7 @@ flowchart TD
 | 항목 | 결정 |
 |---|---|
 | 슬롯 | **자동 저장 한 슬롯**. 직접 저장 버튼 없음 |
-| 저장 대상 | 현재 막, 새 게임에서 고른 파티(직업 2명, [#704](https://github.com/minjunkim-labs/BGLike/issues/704)부터 저장 형식 21), 파티 레벨(#477), 장착 장비와 공용 가방(재련한 장비는 강화 수치 포함, [#1168](https://github.com/minjunkim-labs/BGLike/issues/1168)), 골드·재련석([#1165](https://github.com/minjunkim-labs/BGLike/issues/1165), 저장 형식 28), 이번 런에 나온 거점 시설과 열려 있는 시설의 진행([#1166](https://github.com/minjunkim-labs/BGLike/issues/1166), 저장 형식 29), 조개 수집 동아리에 맡긴 주사위 면([#1167](https://github.com/minjunkim-labs/BGLike/issues/1167), 저장 형식 30), 물약(캐릭터별 개수 → [#575](https://github.com/minjunkim-labs/BGLike/issues/575)부터 캐릭터별 칸마다 종류, 저장 형식 11), 그리고 **전투 상태 전체**(모든 유닛의 HP·위치·상태 이상·스킬 횟수, 이니셔티브 순서와 지금 턴인 유닛, 그 턴에 남은 이동·행동·보조 행동·반응, 상자·바위·물·장판·낭떠러지, 상자에서 떨어진·주운 아이템, 늘어난 새끼 거미, 아직 시작하지 않은 묶음 유닛) |
+| 저장 대상 | 현재 막, 새 게임에서 고른 파티(직업 2명, [#704](https://github.com/minjunkim-labs/BGLike/issues/704)부터 저장 형식 21), 파티 레벨(#477), 장착 장비와 공용 가방(재련한 장비는 강화 수치 포함, [#1168](https://github.com/minjunkim-labs/BGLike/issues/1168)), 골드·재련석([#1165](https://github.com/minjunkim-labs/BGLike/issues/1165), 저장 형식 28), 이번 런에 나온 거점 시설과 열려 있는 시설의 진행([#1166](https://github.com/minjunkim-labs/BGLike/issues/1166), 저장 형식 29), 조개 수집 동아리에 맡긴 주사위 면([#1167](https://github.com/minjunkim-labs/BGLike/issues/1167), 저장 형식 30), 이번 런에 얻은 유니크([#1169](https://github.com/minjunkim-labs/BGLike/issues/1169), 저장 형식 31), 물약(캐릭터별 개수 → [#575](https://github.com/minjunkim-labs/BGLike/issues/575)부터 캐릭터별 칸마다 종류, 저장 형식 11), 그리고 **전투 상태 전체**(모든 유닛의 HP·위치·상태 이상·스킬 횟수, 이니셔티브 순서와 지금 턴인 유닛, 그 턴에 남은 이동·행동·보조 행동·반응, 상자·바위·물·장판·낭떠러지, 상자에서 떨어진·주운 아이템, 늘어난 새끼 거미, 아직 시작하지 않은 묶음 유닛) |
 | 저장 시점 | 아군이든 적이든 **행동 하나가 끝날 때마다**. **정비 화면 중에도** 저장. 거점 시설에서는 도착한 때와 거래·굴림을 확정한 때마다 저장. 가방에 넣거나 물약을 나눈 상태 그대로 이어짐 |
 | 난수 | **난수 상태도 저장**. 이어하기로 주사위 결과를 다시 뽑을 수 없음 ([운과 난수](combat/combat.md#4-5-운과-난수)) |
 | 저장하지 않는 것 | 확정 전 입력(이동 경로 미리보기, 대상 선택 중, 확인 창이 떠 있는 순간). 이 경우 직전 행동이 끝난 상태로 돌아감 |
@@ -169,7 +169,7 @@ flowchart TD
 |---|---|
 | 보장 | 스테이지를 깨면 아이템 **1개 보장** |
 | 추가 | 몬스터마다 확률로 추가 드랍 |
-| 드랍 대상 | 장비(무기, 방어구)와 물약. 현재 유니크도 7% 확률로 드랍. **유니크 드랍 폐지는 구현 전**(기획상 상점·조개 수집 동아리에서만 얻음, [골드와 거점](growth/gold-hub.md)) |
+| 드랍 대상 | 장비(무기, 방어구)와 물약. **유니크는 드랍되지 않음**(상점·조개 수집 동아리에서만 얻음, [골드와 거점](growth/gold-hub.md)) |
 | 나무 상자 | 부수면 아이템 1개가 칸에 떨어짐. 아군이 그 칸에 도착해 주우면 승리 보상에 더함. 줍지 않으면 사라짐 ([환경요소 3장](combat/environment.md#3-박스-드랍과-줍기)) |
 
 보장 드랍이 있어 운이 나빠도 9전투에서 최소 9개를 얻습니다.
@@ -225,11 +225,11 @@ flowchart TD
 | 몬스터당 추가 드랍 | **35%** |
 | 보장 드랍 풀 | 추가 드랍과 **같은 추첨** |
 | 나무 상자 드랍 | **100%**, 같은 추첨(`roll_item`). 보장·추가 드랍과 별도 |
-| 유니크 드랍 확률 | 현재 **7%**. 후보가 없으면 일반 추첨. 유니크 드랍을 없애는 기획(**0%**)은 구현 전 |
+| 유니크 드랍 확률 | **0%**([#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)) |
 
 [현재 9개 스테이지](stages/README.md)에서 나무 상자를 제외하면 평균 14.6개, 최대 25개를 얻습니다. 보장 9개에 [증원 반영 후](https://github.com/minjunkim-labs/BGLike/issues/702) 추가 추첨 대상 16마리의 드랍을 더합니다. [새끼 거미](monsters/spiderling.md)는 추가 드랍을 하지 않습니다.
 
-현재는 [드랍 1개마다](growth/items-loot.md#흐름) 유니크 여부를 먼저 정하고 나머지 93%에서 일반 비중을 적용합니다. 기획대로 유니크 드랍을 없애면 모든 드랍에 일반 비중을 적용합니다. 두 경우의 종류별 평균과 1막 물약 미획득 확률은 [환경요소 3-6](combat/environment.md#3-6-기대-개수)에서 나무 상자 포함 여부에 따라 비교합니다.
+모든 드랍에 일반 비중을 적용합니다([드랍 흐름](growth/items-loot.md#흐름)). 종류별 평균과 1막 물약 미획득 확률은 [환경요소 3-6](combat/environment.md#3-6-기대-개수)에서 나무 상자 포함 여부에 따라 비교합니다.
 
 > 이전의 평균 약15개와 1막 물약0개 확률 약7%는 스테이지마다 적이2명이던 시험 배치 기준입니다([Issue #99](https://github.com/minjunkim-labs/BGLike/issues/99) 이전).
 

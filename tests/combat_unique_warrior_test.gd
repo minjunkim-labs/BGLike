@@ -88,7 +88,7 @@ func _make_bracken(loot: CombatLoot, defense: int = 2, max_hp: int = 4, int_mod:
 
 func _run() -> void:
 	await _test_01_equip_requirements_and_ui()
-	_test_02_drop_pool_filter()
+	_test_02_candidate_filter()
 	_test_03_nolbu_stacking_and_cap()
 	_test_04_16_nolbu_shatter_expiry_and_hud_tooltip()
 	_test_05_nolbu_damage_sources()
@@ -209,39 +209,20 @@ func _test_01_equip_requirements_and_ui() -> void:
 	await process_frame
 
 
-## 2번: 드랍 풀 필터 — 전사 없는 파티에서 전사 유니크 3종 미출현, 전사 포함 파티에서 출현.
-func _test_02_drop_pool_filter() -> void:
+## 2번: 전사 유니크 3종은 전사가 있는 파티의 거점 후보에만 들고, 드랍에는 나오지 않는다(#1169).
+func _test_02_candidate_filter() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 1))
 	var archer1: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(2, 1))
 	var archer2: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(3, 1))
 	var archer_only: Array[CombatUnit] = [archer1, archer2]
 	var with_warrior: Array[CombatUnit] = [warrior, archer1]
-
-	# 전사 없는 파티: 일반 풀 총 비중 8(2+2+3+1). 모든 ticket 1..8 및 roll_rewards 반복에서 전사 유니크 미출현
+	_check(loot.unique_candidates(with_warrior).slice(0, 3) == WARRIOR_UNIQUES, "2번: 전사가 있으면 전사 유니크 3종이 모두 후보")
+	_check(not loot.unique_candidates(archer_only).any(func(id: String) -> bool: return id in WARRIOR_UNIQUES), "2번: 전사가 없으면 전사 유니크 제외")
 	for act: int in range(1, 4):
-		for ticket: int in range(1, 9):
-			var rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.5]).then_seeded(), act, archer_only)
-			_check(str(rolled.get("id", "")) not in WARRIOR_UNIQUES,
-				"2번: 궁수 전용 파티 %d막 ticket %d에서 전사 유니크 제외" % [act, ticket])
 		var seeded: CombatDice = CombatDice.new()
 		seeded.seed = 100 + act
-		var rewards: Array[Dictionary] = loot.roll_rewards(30, seeded, act, archer_only)
-		_check(rewards.all(func(item: Dictionary) -> bool: return str(item.get("id", "")) not in WARRIOR_UNIQUES),
-			"2번: 궁수 전용 파티 %d막 roll_rewards에서 전사 유니크 제외" % act)
-
-	# 전사 포함 파티 2막: 유니크 당첨(확률 0.0) 뒤 후보 7개. ticket 1, 2, 3이 각각 놀부네 곳간, 명예 회복, 고사리 갑주
-	var seen_uniques: Array[String] = []
-	for ticket: int in [1, 2, 3]:
-		var rolled: Dictionary = loot.roll_item(ScriptedDice.new([ticket], [], [0.0]).then_seeded(), 2, with_warrior)
-		seen_uniques.append(str(rolled.get("id", "")))
-	_check(seen_uniques == WARRIOR_UNIQUES,
-		"2번: 전사 포함 파티에서는 전사 유니크 3종 모두 드랍 풀에 포함: " + str(seen_uniques))
-	var reward_with_unique: Array[Dictionary] = loot.roll_rewards(0, ScriptedDice.new([1], [7], [0.0]).then_seeded(), 2, with_warrior)
-	_check(reward_with_unique.size() == 1 and reward_with_unique[0]["id"] == "nolbu_granary",
-		"2번: 전사 포함 파티 roll_rewards에서 전사 유니크 획득 가능")
-	var act_one: Dictionary = loot.roll_item(ScriptedDice.new([1], [1], [0.0]).then_seeded(), 1, with_warrior)
-	_check(act_one.get("id") == "ninth_life", "2번: 1막 유니크 후보는 공용 아홉 번째 목숨뿐")
+		_check(not loot.roll_rewards(200, seeded, act, with_warrior).any(loot.is_unique), "2번: %d막 드랍에는 유니크가 없음" % act)
 
 
 ## 3번: 놀부네 곳간 — 성스러운 장막 중첩(더하기), 기간 3 갱신, 최대 HP 상한(방어구 포함), 해제 시 기존 maxi() 복귀.
@@ -573,26 +554,22 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 		"9번: 명예 회복 아이템 설명에 '회복 d8' 표시: " + desc)
 
 
-## 10번: 막별 회복 주사위 범위(1막엔 직업 전용 유니크가 드랍되지 않는다. 2막 d6/d8/d10, 3막 d8/d10/d12), 저장·복원 왕복, 잘못된 heal_die 거부.
+## 10번: 막별 회복 주사위 범위(1막 d4/d6, 2막 d6/d8/d10, 3막 d8/d10/d12), 저장·복원 왕복, 잘못된 heal_die 거부.
 func _test_10_honor_recovery_act_drops_and_save() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 2))
 	var archer: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(1, 3))
-	var party: Array[CombatUnit] = [warrior, archer]
-	var expected_by_act: Dictionary = {2: [6, 8, 10], 3: [8, 10, 12]}
+	var expected_by_act: Dictionary = {1: [4, 6], 2: [6, 8, 10], 3: [8, 10, 12]}
 
-	# 전사 포함 풀에서 ticket 10은 명예 회복이다. 각 막의 모든 후보와 무작위 반복이 범위 안인지 확인.
 	var min_atk_by_act: Array[int] = [1, 3, 5]
 	var min_dmg_by_act: Array[int] = [1, 4, 7]
-	for act: int in [2, 3]:
+	for act: int in [1, 2, 3]:
 		var expected: Array = expected_by_act[act]
 		var seen: Array[int] = []
 		for choice_roll: int in range(1, expected.size() + 1):
-			# 유니크 후보 2번째(명예 회복), attack_bonus, damage_bonus, heal_die choice_roll
-			var item: Dictionary = loot.roll_item(
-				ScriptedDice.new([2, min_atk_by_act[act - 1], min_dmg_by_act[act - 1], choice_roll], [], [0.0]).then_seeded(),
-				act, party)
-			_check(item.get("id") == "honor_recovery", "10번: %d막 유니크 후보 2번째는 명예 회복" % act)
+			# attack_bonus, damage_bonus, heal_die choice_roll
+			var item: Dictionary = loot.roll_unique("honor_recovery",
+				ScriptedDice.new([min_atk_by_act[act - 1], min_dmg_by_act[act - 1], choice_roll]), act)
 			var die: int = int(item.get("stats", {}).get("heal_die", 0))
 			_check(die in expected, "10번: %d막 heal_die d%d는 허용 범위 안" % [act, die])
 			seen.append(die)
@@ -619,7 +596,7 @@ func _test_10_honor_recovery_act_drops_and_save() -> void:
 	var lookup: Callable = func(_index: int) -> CombatSnapshot.StageMeta: return meta
 
 	warrior.weapon = _make_honor(loot, 3, 4, 10)
-	loot.bag.append(_make_honor(loot, 1, 2, 6))
+	loot.earned_uniques.assign(["honor_recovery"])
 	var state: Dictionary = CombatSnapshot.capture_combat(progress, false, actions, loot, units, turns, warrior)
 	_check(CombatSnapshot.is_valid_combat(state, 9, lookup, loot), "10번: 명예 회복 포함 전투 스냅샷 검증 통과")
 
@@ -629,11 +606,15 @@ func _test_10_honor_recovery_act_drops_and_save() -> void:
 	_check(not CombatSnapshot.is_valid_combat(bad_die_state, 9, lookup, loot),
 		"10번: 잘못된 heal_die(5) 스냅샷은 CombatSnapshot.is_valid_combat 거부")
 	var bad_bag_state: Dictionary = state.duplicate(true)
+	bad_bag_state.bag.append(bad_bag_state.units[0].weapon)
+	bad_bag_state.units[0].weapon = {}
+	_check(CombatSnapshot.is_valid_combat(bad_bag_state, 9, lookup, loot), "10번: 가방 속 명예 회복 스냅샷 검증 통과")
 	bad_bag_state.bag[0].stats.heal_die = 7
 	_check(not CombatSnapshot.is_valid_combat(bad_bag_state, 9, lookup, loot),
 		"10번: 가방 속 잘못된 heal_die(7) 스냅샷 거부")
 	var wrong_owner_state: Dictionary = state.duplicate(true)
-	wrong_owner_state.units[1].weapon = _make_honor(loot, 1, 1, 6)
+	wrong_owner_state.units[1].weapon = wrong_owner_state.units[0].weapon
+	wrong_owner_state.units[0].weapon = {}
 	_check(not CombatSnapshot.is_valid_combat(wrong_owner_state, 9, lookup, loot),
 		"10번: 궁수가 명예 회복을 장착한 스냅샷 거부")
 
@@ -664,9 +645,7 @@ func _test_10_honor_recovery_act_drops_and_save() -> void:
 	_check(r_warrior.weapon.get("id") == "honor_recovery"
 		and int(r_warrior.weapon.get("stats", {}).get("heal_die", 0)) == 10,
 		"10번: 저장·복원 후 장착 명예 회복 heal_die(10) 보존")
-	_check(r_loot.bag.size() == 1 and r_loot.bag[0].get("id") == "honor_recovery"
-		and int(r_loot.bag[0].get("stats", {}).get("heal_die", 0)) == 6,
-		"10번: 저장·복원 후 가방 명예 회복 heal_die(6) 보존")
+	_check(r_loot.earned_uniques == ["honor_recovery"], "10번: 저장·복원 후 이번 런에 얻은 유니크의 기록 보존")
 
 
 ## 17번 & 18번: 상자·바위 타격 미카운트, 2타로 대상 쓰러짐 직후 회복 발동.

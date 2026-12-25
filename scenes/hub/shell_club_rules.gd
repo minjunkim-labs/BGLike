@@ -76,28 +76,11 @@ func begin() -> void:
 		prizes.append(items)
 		prizes_taken.append(false)
 	# 한 방문에 같은 유니크가 겹치지 않게 상품을 먼저 정하고 그 후보를 뺀다. 하나뿐이면 상품에만 내놓는다 (4-5).
-	var candidates: Array[String] = loot.unique_candidates(party, _owned_uniques())
-	if not candidates.is_empty():
-		prizes[Prize.UNIQUE].append(_draw_unique(candidates))
-	if not candidates.is_empty():
-		jackpot = _draw_unique(candidates)
-
-
-## 후보에서 하나를 뽑아 빼고 이 막의 수치로 굴린다.
-func _draw_unique(candidates: Array[String]) -> Dictionary:
-	return loot.roll_unique(candidates.pop_at(dice.roll(candidates.size()) - 1), dice, act)
-
-
-## 가방, 착용한 장비, 정비에서 받을 보상에 있는 유니크의 id. 팔거나 분해한 것까지 빼는 기록은 유니크 획득 이동(#1169)이 더한다.
-func _owned_uniques() -> Array[String]:
-	var items: Array[Dictionary] = loot.bag + rewards
-	for unit: CombatUnit in party:
-		items.append_array([unit.weapon, unit.armor])
-	var ids: Array[String] = []
-	for item: Dictionary in items:
-		if loot.is_unique(item):
-			ids.append(str(item["id"]))
-	return ids
+	var candidates: Array[String] = loot.unique_candidates(party)
+	var prize: Dictionary = draw_unique(candidates)
+	if not prize.is_empty():
+		prizes[Prize.UNIQUE].append(prize)
+	jackpot = draw_unique(candidates)
 
 
 ## 판의 자리인지. 절대성공 칸도 자리다.
@@ -251,7 +234,7 @@ func roll() -> RoundResult:
 			result.returned[spot] = won
 	if result.returned.has(JACKPOT):
 		result.unique = jackpot
-		loot.bag.append(jackpot.duplicate(true))
+		loot.earn_item(jackpot)
 		jackpot_taken = true
 	shells = mini(shells + result.total_returned(), SHELL_LIMIT)
 	stakes.clear()
@@ -278,7 +261,7 @@ func exchange(prize: Prize) -> bool:
 		return false
 	shells -= PRICES[prize]
 	for item: Dictionary in prizes[prize]:
-		loot.bag.append(item.duplicate(true))
+		loot.earn_item(item)
 	prizes_taken[prize] = true
 	committed.emit()
 	return true
@@ -399,6 +382,15 @@ func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, save
 		total += placed[1]
 	return (total <= SHELL_LIMIT and (seen.is_empty() or data.rounds_left > 0)
 		and (JACKPOT not in seen or not data.jackpot.is_empty() and not data.jackpot_taken))
+
+
+func unique_offers(data: Dictionary) -> Dictionary[String, bool]:
+	var offers: Dictionary[String, bool] = {}
+	for item: Dictionary in data.prizes[Prize.UNIQUE]:
+		offers[item.id] = data.taken[Prize.UNIQUE]
+	if not data.jackpot.is_empty():
+		offers[data.jackpot.id] = data.jackpot_taken
+	return offers
 
 
 static func _is_valid_offer(item: Variant, catalog: CombatLoot, act_number: int) -> bool:

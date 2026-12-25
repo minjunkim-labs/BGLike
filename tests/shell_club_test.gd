@@ -148,24 +148,25 @@ func _test_opening() -> void:
 func _test_uniques() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var party: Array[CombatUnit] = _party([CombatUnit.Kind.WARRIOR, CombatUnit.Kind.WARRIOR])
-	var all: Array[String] = loot.unique_candidates(party, [])
+	var all: Array[String] = loot.unique_candidates(party)
 	_check(all == ["nolbu_granary", "honor_recovery", "bracken_armor", "ninth_life"], "전사만 있으면 전사와 공용 유니크: %s" % [all])
 	party[1].hit_points = 0
-	_check(loot.unique_candidates(party, []) == all, "쓰러진 아군의 직업도 후보에 든다")
-	# 가방, 착용한 장비, 쓰러진 아군의 장비에 있는 유니크는 다시 내놓지 않는다.
-	loot.bag = [loot.roll_unique(all[0], _seeded(1), 1)]
-	party[1].weapon = loot.roll_unique(all[1], _seeded(1), 1)
+	_check(loot.unique_candidates(party) == all, "쓰러진 아군의 직업도 후보에 든다")
+	# 이번 런에 얻은 유니크는 팔거나 버려 손에 없어도 다시 내놓지 않는다(#1169).
+	for id: String in all.slice(0, 2):
+		loot.earn_item(loot.roll_unique(id, _seeded(1), 1))
+	loot.bag.clear()
 	for seed_value: int in range(80):
 		var club: ShellClubRules = _visit(loot, party, seed_value)
 		var prize: Array = club.prizes[ShellClubRules.Prize.UNIQUE]
 		_check(prize.size() == 1 and prize[0].id != club.jackpot.id, "상품과 절대성공 칸의 유니크는 다르다")
 		_check([prize[0].id, club.jackpot.id].all(func(id: String) -> bool: return id in all.slice(2)), "얻은 유니크는 빠진다")
-	party[0].armor = loot.roll_unique(all[2], _seeded(1), 1)
+	loot.earn_item(loot.roll_unique(all[2], _seeded(1), 1))
 	var last: ShellClubRules = _visit(loot, party, 1)
 	_check(last.prizes[ShellClubRules.Prize.UNIQUE][0].id == all[3] and last.jackpot.is_empty(), "후보가 하나면 상품에만")
 	_check(last.stake_blocker(ShellClubRules.JACKPOT) == "걸린 유니크 없음", "유니크가 없으면 절대성공 칸에 올릴 수 없음")
 	_check(_is_valid(last.save_state()), "절대성공 칸이 빈 방문도 올바른 저장")
-	loot.bag.append(loot.make_item(all[3], {"used": 1}))
+	loot.earn_item(loot.make_item(all[3]))
 	last = _visit(loot, party, 1)
 	last.shells = 99
 	_check(last.prizes[ShellClubRules.Prize.UNIQUE].is_empty() and last.exchange_blocker(ShellClubRules.Prize.UNIQUE) == "걸린 유니크 없음",
@@ -246,6 +247,7 @@ func _test_jackpot() -> void:
 	var unique: Dictionary = club.jackpot
 	var result: ShellClubRules.RoundResult = club.roll()
 	_check(result.unique == unique and club.loot.bag == [unique] and club.shells == 9, "유니크를 받고 올린 조개를 돌려받음")
+	_check(club.loot.earned_uniques == [unique.id], "절대성공 칸으로 받은 유니크를 기록함")
 	_check(club.stake_blocker(ShellClubRules.JACKPOT) == "유니크를 이미 받음", "한 방문에 한 번")
 	_check(_is_valid(club.save_state()), "유니크를 받은 뒤의 저장")
 	club = _club([3, 17], [6, 20])
@@ -278,6 +280,7 @@ func _test_shop_side() -> void:
 		club.loot.bag.append(club.loot.make_item("healing_potion"))
 	_check(club.exchange_blocker(ShellClubRules.Prize.WEAPON_AND_ARMOR) == "공용 가방에 빈 칸 2개 필요", "두 개짜리는 빈 칸 2개")
 	_check(club.exchange(ShellClubRules.Prize.UNIQUE) and club.shells == 35, "유니크는 조개 25개")
+	_check(club.loot.earned_uniques == [club.prizes[ShellClubRules.Prize.UNIQUE][0].id], "바꾼 유니크만 기록함")
 	_check(club.exchange_blocker(ShellClubRules.Prize.ARMOR) == "공용 가방에 빈 칸 없음" and not club.exchange(ShellClubRules.Prize.ARMOR)
 		and club.shells == 35, "가방이 차면 조개를 잃지 않고 거부")
 

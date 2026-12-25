@@ -48,6 +48,8 @@ var bag: Array[Dictionary] = []
 var gold: int = 0
 ## 재련소에서만 얻고 쓴다(#1168).
 var refining_stones: int = 0
+## 이번 런에 얻은 유니크의 id를 얻은 순서로. 팔거나 버려도 남아 같은 유니크를 다시 내놓지 않는다 (#1169).
+var earned_uniques: Array[String] = []
 
 
 func _init(source_data: Variant = null) -> void:
@@ -60,9 +62,6 @@ func _init(source_data: Variant = null) -> void:
 	assert(int(_data.get("potion_limit", 0)) > 0, "물약 한도는 양수여야 합니다.")
 	assert(float(_data.get("extra_drop_chance", -1)) >= 0.0
 		and float(_data["extra_drop_chance"]) <= 1.0, "추가 드랍 확률은0~1이어야 합니다.")
-	var unique_chance: Variant = _data.get("unique_drop_chance", 0.0)
-	assert((unique_chance is float or unique_chance is int) and float(unique_chance) >= 0.0
-		and float(unique_chance) <= 1.0, "유니크 드랍 확률은 0~1의 수여야 합니다.")
 	var definitions: Variant = _data.get("items", null)
 	assert(definitions is Array and not definitions.is_empty(),
 		"아이템 종류가 필요합니다.")
@@ -149,10 +148,6 @@ func potion_limit() -> int:
 
 func extra_drop_chance() -> float:
 	return float(_data["extra_drop_chance"])
-
-
-func unique_drop_chance() -> float:
-	return float(_data.get("unique_drop_chance", 0.0))
 
 
 ## 카탈로그에 등록된 아이템 id 목록. kind가 비어 있지 않으면 그 종류만 돌려준다.
@@ -506,26 +501,23 @@ func spend_gold(amount: int) -> bool:
 	return true
 
 
-## 드랍 아이템 하나를 두 단계로 정한다. 상자 드랍과 승리 보상이 같은 추첨을 쓴다.
-## 1단계: `unique_drop_chance`로 유니크 여부를 정하고, 유니크면 후보 중 균등 선택한다.
-## 2단계(낙첨·후보 0개): 카테고리(일반 무기·방어구·물약)를 비중으로 뽑고, 무기는 허용된 일반 무기 중 균등 선택한다.
+## 산 물건이나 받은 상품의 사본을 공용 가방에 넣는다. 유니크면 이번 런의 기록에도 남긴다. 빈 칸은 부르는 쪽이 확인한다.
+func earn_item(item: Dictionary) -> void:
+	bag.append(item.duplicate(true))
+	if is_unique(item) and item.id not in earned_uniques:
+		earned_uniques.append(item.id)
+
+
+## 드랍 아이템 하나를 굴린다. 상자 드랍과 승리 보상이 같은 추첨을 쓰고, 유니크는 나오지 않는다(#1169).
+## 카테고리(일반 무기·방어구·물약)를 비중으로 뽑고, 무기는 파티가 낄 수 있는 일반 무기 중 균등 선택한다.
 func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Dictionary:
 	var pool: Array[Dictionary] = _drop_pool(party)
-	var uniques: Array[Dictionary] = pool.filter(func(entry: Dictionary) -> bool:
-		return bool(entry.get("unique", false)) and (act_number > 1 or not _is_class_only(entry)))
-	var chance: float = unique_drop_chance()
-	# 확률 0·1이면 굴리지 않아 확률 없는 시험 카탈로그의 굴림 순서를 지킨다.
-	var hit: bool = chance >= 1.0 or (chance > 0.0 and dice.chance() < chance)
-	if hit and not uniques.is_empty():
-		return _roll_values(uniques[dice.roll(uniques.size()) - 1], dice, act_number)
 	# 카테고리 순서는 파티와 상관없이 거르기 전 카탈로그 순서로 고정한다.
 	var weapons: Array[Dictionary] = pool.filter(is_normal_weapon)
 	var categories: Array[Dictionary] = []
 	var weapon_placed: bool = false
 	var total: int = 0
 	for entry: Dictionary in _data["items"]:
-		if bool(entry.get("unique", false)):
-			continue
 		if is_normal_weapon(entry):
 			if weapon_placed or weapons.is_empty():
 				continue
@@ -552,7 +544,7 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[CombatUnit],
 		upper_half: bool = false) -> Dictionary:
 	var pool: Array[Dictionary] = _drop_pool(party).filter(func(entry: Dictionary) -> bool:
-		return entry["kind"] == kind and not bool(entry.get("unique", false)))
+		return entry["kind"] == kind)
 	var total: int = 0
 	for entry: Dictionary in pool:
 		total += int(entry["weight"])
@@ -566,10 +558,10 @@ func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[C
 	return {}
 
 
-## 파티의 직업이 쓸 수 있고 unavailable에 없는 유니크의 id. 카탈로그 순서다. 쓰러진 아군의 직업도 센다.
-func unique_candidates(party: Array[CombatUnit], unavailable: Array[String]) -> Array[String]:
+## 파티의 직업이 쓸 수 있고 이번 런에 얻은 적 없는 유니크의 id. 카탈로그 순서다. 쓰러진 아군의 직업도 센다.
+func unique_candidates(party: Array[CombatUnit]) -> Array[String]:
 	return item_ids().filter(func(id: String) -> bool:
-		return is_unique(id) and id not in unavailable and _party_can_equip(party, _items_by_id[id]))
+		return is_unique(id) and id not in earned_uniques and _party_can_equip(party, _items_by_id[id]))
 
 
 ## 유니크 하나를 act_number막의 수치로 굴린다.
@@ -599,10 +591,6 @@ func _roll_values(entry: Dictionary, dice: CombatDice, act_number: int, upper_ha
 		var act_choices: Array = choice_stats[stat][act_number - 1]
 		stats[stat] = int(act_choices[dice.roll(act_choices.size()) - 1])
 	return make_item(str(entry["id"]), stats, act_number)
-
-
-static func _is_class_only(entry: Dictionary) -> bool:
-	return not (entry.get("equip_requirements", {}) as Dictionary).is_empty() or not str(entry.get("range_type", "")).is_empty()
 
 
 func can_receive(unit: CombatUnit, item: Dictionary) -> bool:
@@ -741,6 +729,11 @@ func is_valid_item(item: Variant) -> bool:
 	return true
 
 
+## 저장 파일의 보상이나 바닥 드랍인지. 드랍에는 유니크가 없다(#1169).
+func is_valid_drop(item: Variant) -> bool:
+	return is_valid_item(item) and not is_unique(item)
+
+
 ## 강화 칸은 비어 있지 않고, 올릴 수 있는 수치에 1점부터 절대성공의 상한까지만 있다.
 func _is_valid_enhancement(item: Dictionary) -> bool:
 	var points: Variant = item["enhance"]
@@ -808,21 +801,29 @@ static func format_stat_comparison(current_stats: Dictionary, next_stats: Dictio
 	return " · ".join(parts)
 
 
+## 화면에 보일 수치마다 [이름, 값]. 발수 상한처럼 효과 설명에 든 수치와 내부 상태는 뺀다.
+func stat_lines(item: Dictionary, owner: CombatUnit = null) -> Array[PackedStringArray]:
+	var lines: Array[PackedStringArray] = []
+	var stats: Dictionary = item.get("stats", {})
+	for stat: String in stats:
+		if STAT_NAMES.has(stat):
+			var value: String = "%+d" % stat_of(item, stat)
+			if enhancement(item, stat) > 0:
+				value += TranslationServer.tr("(강화 +%d)") % enhance_value(stat, enhancement(item, stat))
+			lines.append(PackedStringArray([stat_label(stat, owner), value]))
+		elif stat == "heal_die":
+			lines.append(PackedStringArray([stat_label(stat, owner), "d%d" % int(stats[stat])]))
+	return lines
+
+
 func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 	if item.is_empty():
 		return TranslationServer.tr("없음")
 	var text: String = name_of(item)
 	if text.is_empty():
 		return TranslationServer.tr("없음")
-	var stats: Variant = item.get("stats", {})
-	if stats is Dictionary:
-		for stat: String in stats:
-			if STAT_NAMES.has(stat):
-				text += " · %s %+d" % [stat_label(stat, owner), stat_of(item, stat)]
-				if enhancement(item, stat) > 0:
-					text += TranslationServer.tr("(강화 +%d)") % enhance_value(stat, enhancement(item, stat))
-			elif stat == "heal_die":
-				text += " · %s d%d" % [stat_label(stat, owner), int(stats[stat])]
+	for line: PackedStringArray in stat_lines(item, owner):
+		text += " · " + " ".join(line)
 	var effect_text: String = effect_description_of(item)
 	if ninth_life_used(item):
 		text += " · " + effect_text
@@ -831,15 +832,12 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 	return text
 
 
+## 드랍과 일반 진열에 나올 수 있는 아이템. 유니크와 파티의 누구도 못 끼는 장비를 뺀다. 파티가 비면 장비를 거르지 않는다.
 func _drop_pool(party: Array[CombatUnit]) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	for entry: Dictionary in _data["items"]:
-		if not party.is_empty() and (not str(entry.get("range_type", "")).is_empty()
-				or bool(entry.get("unique", false))
-				or not (entry.get("equip_requirements", {}) as Dictionary).is_empty()):
-			if not _party_can_equip(party, entry):
-				continue
-		pool.append(entry)
+		if not bool(entry.get("unique", false)) and (party.is_empty() or _party_can_equip(party, entry)):
+			pool.append(entry)
 	return pool
 
 

@@ -47,6 +47,16 @@ func is_valid_state(data: Dictionary, _catalog: CombatLoot, _act_number: int, _s
 	return data.is_empty()
 
 
+## 이 방문에 내놓은 유니크의 id마다 이미 얻었는지. 저장 검사가 is_valid_state()를 통과한 값을 이번 런의 기록과 맞춰 본다(#1169).
+func unique_offers(_data: Dictionary) -> Dictionary[String, bool]:
+	return {}
+
+
+## 후보에서 유니크 하나를 뽑아 빼고 이 막의 수치로 굴린다. 후보가 없으면 빈 Dictionary다.
+func draw_unique(candidates: Array[String]) -> Dictionary:
+	return {} if candidates.is_empty() else loot.roll_unique(candidates.pop_at(dice.roll(candidates.size()) - 1), dice, act)
+
+
 ## 쓰러진 아군의 주사위는 굴릴 수 없다.
 func can_roll(ally: int) -> bool:
 	return ally >= 0 and ally < party.size() and party[ally].hit_points > 0

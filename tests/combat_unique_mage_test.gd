@@ -98,16 +98,12 @@ func _test_43_48_requirements_and_drops() -> void:
 	_check("마법 슬롯이 막마다 4칸으로 늘어납니다." in loot.describe(_staff(loot))
 		and "전투가 시작될 때 지능 주사위를 한 번 굴려 나온 눈만큼 방어막을 얻습니다." in loot.describe(_robe(loot)), "효과 설명 문장")
 	var expected: Array = [
-		[[warrior, archer] as Array[CombatUnit], 7, []],
-		[[warrior, mage] as Array[CombatUnit], 6, ["groundwater_guide", "obsidian_robe"]],
+		[[warrior, archer] as Array[CombatUnit], []],
+		[[warrior, mage] as Array[CombatUnit], ["groundwater_guide", "obsidian_robe"]],
 	]
 	for case: Array in expected:
-		var found: Array = []
-		for ticket: int in range(1, case[1] + 1):
-			var id: String = str(loot.roll_item(ScriptedDice.new([ticket], [case[1]], [0.0]).then_seeded(), 2, case[0]).get("id"))
-			if id in ["groundwater_guide", "obsidian_robe"]:
-				found.append(id)
-		_check(found == case[2], "후보는 마법사가 있는 파티에만: " + str(found))
+		var found: Array = loot.unique_candidates(case[0]).filter(func(id: String) -> bool: return id in ["groundwater_guide", "obsidian_robe"])
+		_check(found == case[1], "후보는 마법사가 있는 파티에만: " + str(found))
 
 
 func _test_43_48_preparation_buttons() -> void:
@@ -302,6 +298,7 @@ func _test_44_49_52_battle_flow() -> void:
 	var mage: CombatUnit = battle.party[1]
 	mage.weapon = _staff(battle.loot)
 	mage.armor = _robe(battle.loot)
+	battle.loot.earned_uniques.assign([mage.weapon.id, mage.armor.id])
 	_check(mage.shield_points == 0, "전투 시작 전에는 방어막이 없다")
 	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
 	actions.dice = ScriptedDice.new([13], [20])
