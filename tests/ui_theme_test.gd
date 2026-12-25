@@ -588,7 +588,10 @@ func _check_shop(battle: Node, loot: CombatLoot) -> void:
 		battle.call("_open_hub", "shop")
 		var shop: ShopScreen = battle.get("hub_screen")
 		_check(shop.theme == _theme() and shop.leave_button.theme_type_variation == &"AccentButton", "상점도 공용 테마와 강조 버튼")
-		shop.shop.stock[0] = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
+		# 진열은 무작위로 뽑으므로 네 칸을 모두 정한다(#1183).
+		shop.shop.stock.assign([loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1}),
+			loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2}),
+			loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 6}), loot.make_item("oil_bottle")])
 		for cell: String in ["", "Stock0", "Stock2", "Stock3", "Bag0", "Bag1", "Bag2", "Haggle1", "dealt"]:
 			if cell == "dealt":
 				shop.shop.deal = ShopRules.APPRAISE
@@ -612,37 +615,63 @@ func _check_shop(battle: Node, loot: CombatLoot) -> void:
 	progress.rewards.assign(pending)
 
 
-## 유니크 칸(#1169): 어느 유니크든 이름·수치·값이 진열 칸 안에 들고, 고르면 견준 값과 효과가 스크롤 없이 다 보인다.
+## 유니크 칸(#1169, #1183): 어느 유니크든 이름·수치·값이 진열 칸 안에 들고, 고르면 견준 값과 효과가 스크롤 없이 다 보이며, 메뉴와 나가기 버튼을 밀어내지 않는다.
+## 설명은 견줄 캐릭터와 지금 장비, 살 수 없는 이유에 따라 길어지므로 파티와 이유를 모두 바꿔 본다.
 func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -> void:
 	root.size = TEXT_WINDOWS[0]
 	shop.shop.deal = ""
-	for unit: CombatUnit in shop.rules.party:
-		unit.armor = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
-	for id: String in loot.item_ids().filter(loot.is_unique) + [""]:
-		var item: Dictionary = {}
-		if not id.is_empty():
-			item = loot.make_item(id)
-			var definition: Dictionary = loot.definition(id)
-			for stat: String in definition["stats"]:
-				item.stats[stat] = int(definition["stats"][stat][1][1])
-			for stat: String in definition.get("choice_stats", {}):
-				item.stats[stat] = int(definition["choice_stats"][stat][1].back())
-		shop.shop.stock[2] = item
-		shop.selected = ""
-		shop.refresh()
-		shop.choose("Stock2" if not id.is_empty() else "")
-		await process_frame
-		await process_frame
-		for slot: int in range(shop.shop.stock.size()):
-			var card: Button = shop.find_child("Stock%d" % slot, true, false) as Button
-			var column: Control = card.get_child(card.get_child_count() - 1) as Control
-			_check(Rect2(Vector2.ZERO, card.size).encloses(Rect2(column.position, column.size)), "%s 상점 %d번 칸의 내용이 칸 안(%s): %s, 칸 %s" % [
-				language, slot, id, column.get_rect(), card.size])
-		var room: float = (shop.detail.get_parent() as Control).size.y
-		_check(shop.detail.size.y <= room, "%s 상점의 %s 설명이 스크롤 없이 보임: %s/%s" % [language, id, shop.detail.size.y, room])
-		_check(shop.leave_button.get_global_rect().end.y <= shop.size.y, "%s 상점 %s: 나가기가 화면 안" % [language, id])
-	for unit: CombatUnit in shop.rules.party:
-		unit.armor = {}
+	var party: Array[CombatUnit] = shop.rules.party
+	var bag: Array[Dictionary] = loot.bag.duplicate()
+	var gold: int = loot.gold
+	var allies: Array[CombatUnit] = []
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]:
+		var unit: CombatUnit = CombatUnit.new_ally(kind)
+		for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
+			if not loot.is_unique(id) and loot.can_equip(unit, id):
+				unit.set(loot.definition(id)["kind"], _best_item(loot, id))
+		allies.append(unit)
+	for left_out: CombatUnit in allies:
+		shop.rules.party = allies.filter(func(unit: CombatUnit) -> bool: return unit != left_out)
+		for blocker: String in ["", "bag", "gold"]:
+			loot.bag.assign(bag if blocker == "bag" else [])
+			loot.gold = 0 if blocker == "gold" else 999
+			for id: String in loot.item_ids().filter(loot.is_unique) + [""]:
+				shop.shop.stock[2] = _best_item(loot, id) if not id.is_empty() else {}
+				shop.selected = ""
+				shop.refresh()
+				shop.choose("Stock2" if not id.is_empty() else "")
+				await process_frame
+				await process_frame
+				_check_shop_fit(shop, "%s 상점, %s 없는 파티, 막는 이유 '%s', %s" % [language, left_out.get_short_name(), blocker, id])
+	shop.rules.party = party
+	loot.bag.assign(bag)
+	loot.gold = gold
+	for unit: CombatUnit in allies:
+		unit.free()
+
+
+func _check_shop_fit(shop: ShopScreen, when: String) -> void:
+	for slot: int in range(shop.shop.stock.size()):
+		var card: Button = shop.find_child("Stock%d" % slot, true, false) as Button
+		var column: Control = card.get_child(card.get_child_count() - 1) as Control
+		_check(Rect2(Vector2.ZERO, card.size).encloses(Rect2(column.position, column.size)),
+			"%s: %d번 칸의 내용이 칸 안: %s, 칸 %s" % [when, slot, column.get_rect(), card.size])
+	var room: float = (shop.detail.get_parent() as Control).size.y
+	_check(shop.detail.size.y <= room, "%s: 설명이 스크롤 없이 보임: %s/%s" % [when, shop.detail.size.y, room])
+	for button: Button in [shop.menu_button, shop.leave_button]:
+		_check(Rect2(Vector2.ZERO, shop.size).encloses(button.get_global_rect()),
+			"%s: %s 버튼이 화면 안: %s" % [when, button.name, button.get_global_rect()])
+
+
+## 거점은 2막 뒤까지만 열리므로 2막의 가장 큰 수치다.
+func _best_item(loot: CombatLoot, id: String) -> Dictionary:
+	var item: Dictionary = loot.make_item(id, {}, 2)
+	var definition: Dictionary = loot.definition(id)
+	for stat: String in definition["stats"]:
+		item.stats[stat] = int(definition["stats"][stat][1][1])
+	for stat: String in definition.get("choice_stats", {}):
+		item.stats[stat] = int(definition["choice_stats"][stat][1].back())
+	return item
 
 
 func _check_discard_dialog(preparation: CombatPreparation, loot: CombatLoot) -> void:

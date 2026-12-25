@@ -4521,7 +4521,7 @@ msgstr "Roll the Die"
 
 #: scenes/hub/shop_screen.gd
 msgid "골드 %d 부족"
-msgstr "Short by %d gold"
+msgstr "%d gold short"
 
 #: scenes/hub/shop_screen.gd
 msgid "판매 %d"
