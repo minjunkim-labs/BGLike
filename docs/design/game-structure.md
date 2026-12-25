@@ -4,7 +4,7 @@
 >
 > - 기준일: 2026-10-28 (2026-10-28 육성에 막 최초 클리어 레벨업 반영, [Issue #288](https://github.com/minjunkim-labs/BGLike/issues/288) 저장·전투 밖 화면 반영, [Issue #284](https://github.com/minjunkim-labs/BGLike/issues/284) 새 게임·이어하기·졸업 구현), 2026-10-21 ([Issue #214](https://github.com/minjunkim-labs/BGLike/issues/214) 드랍 기대값과 8장 정리, [Issue #136](https://github.com/minjunkim-labs/BGLike/issues/136) 사각 높이 격자 반영, 2026-10-07 기획 논의, Issue #61 아이템 수치 결정, [Issue #99](https://github.com/minjunkim-labs/BGLike/issues/99) 막별 적 강화 제거 반영)
 > - 관련 문서: [전투 시스템 기획서](combat/combat.md)
-> - **로그라이크 런과 거점**: 전멸·전투 포기가 런 종료이고 장비·가방·물약·파티 레벨이 모두 사라지는 규칙은 [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)에서 구현했습니다. 스테이지마다 받는 골드는 [#1165](https://github.com/minjunkim-labs/BGLike/issues/1165)에서 구현했습니다. 막 사이의 거점과 상점은 [#1166](https://github.com/minjunkim-labs/BGLike/issues/1166)에서 구현했습니다. 조개 수집 동아리는 [#1167](https://github.com/minjunkim-labs/BGLike/issues/1167)에서 구현했습니다. 재련소와 유니크 드랍 폐지는 기획만 정했고 코드는 아직 옛 규칙(7% 유니크 드랍)을 씁니다.
+> - **로그라이크 런과 거점**: 전멸·전투 포기가 런 종료이고 장비·가방·물약·파티 레벨이 모두 사라지는 규칙은 [#1164](https://github.com/minjunkim-labs/BGLike/issues/1164)에서 구현했습니다. 스테이지마다 받는 골드는 [#1165](https://github.com/minjunkim-labs/BGLike/issues/1165)에서 구현했습니다. 막 사이의 거점과 상점은 [#1166](https://github.com/minjunkim-labs/BGLike/issues/1166)에서 구현했습니다. 조개 수집 동아리는 [#1167](https://github.com/minjunkim-labs/BGLike/issues/1167)에서 구현했습니다. 재련소는 [#1168](https://github.com/minjunkim-labs/BGLike/issues/1168)에서 구현했습니다. 유니크 드랍 폐지는 기획만 정했고 코드는 아직 옛 규칙(7% 유니크 드랍)을 씁니다.
 > - **궁수 재디자인 (2026-11-09)**: 궁수 기본 스킬 8개(초기 9개 중 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전)와 기본 사거리 4(이후 #616에서 6, [대각 이동](combat/diagonal.md#4-수치-환산)에서 4, [궁수 문서](characters/archer.md)), 물약류에 기름병 추가(4장, 7장)를 반영했습니다.
 > - 이 문서와 전투 시스템 기획서가 다르면 이 문서가 기준입니다. 바뀌는 전투 규칙은 [7장](#7-전투-시스템-기획서에서-바뀌는-규칙)에 모았습니다.
 
@@ -81,7 +81,7 @@ flowchart TD
 | 항목 | 결정 |
 |---|---|
 | 슬롯 | **자동 저장 한 슬롯**. 직접 저장 버튼 없음 |
-| 저장 대상 | 현재 막, 새 게임에서 고른 파티(직업 2명, [#704](https://github.com/minjunkim-labs/BGLike/issues/704)부터 저장 형식 21), 파티 레벨(#477), 장착 장비, 공용 가방, 골드·재련석([#1165](https://github.com/minjunkim-labs/BGLike/issues/1165), 저장 형식 28), 이번 런에 나온 거점 시설과 열려 있는 시설의 진행([#1166](https://github.com/minjunkim-labs/BGLike/issues/1166), 저장 형식 29), 조개 수집 동아리에 맡긴 주사위 면([#1167](https://github.com/minjunkim-labs/BGLike/issues/1167), 저장 형식 30), 물약(캐릭터별 개수 → [#575](https://github.com/minjunkim-labs/BGLike/issues/575)부터 캐릭터별 칸마다 종류, 저장 형식 11), 그리고 **전투 상태 전체**(모든 유닛의 HP·위치·상태 이상·스킬 횟수, 이니셔티브 순서와 지금 턴인 유닛, 그 턴에 남은 이동·행동·보조 행동·반응, 상자·바위·물·장판·낭떠러지, 상자에서 떨어진·주운 아이템, 늘어난 새끼 거미, 아직 시작하지 않은 묶음 유닛) |
+| 저장 대상 | 현재 막, 새 게임에서 고른 파티(직업 2명, [#704](https://github.com/minjunkim-labs/BGLike/issues/704)부터 저장 형식 21), 파티 레벨(#477), 장착 장비와 공용 가방(재련한 장비는 강화 수치 포함, [#1168](https://github.com/minjunkim-labs/BGLike/issues/1168)), 골드·재련석([#1165](https://github.com/minjunkim-labs/BGLike/issues/1165), 저장 형식 28), 이번 런에 나온 거점 시설과 열려 있는 시설의 진행([#1166](https://github.com/minjunkim-labs/BGLike/issues/1166), 저장 형식 29), 조개 수집 동아리에 맡긴 주사위 면([#1167](https://github.com/minjunkim-labs/BGLike/issues/1167), 저장 형식 30), 물약(캐릭터별 개수 → [#575](https://github.com/minjunkim-labs/BGLike/issues/575)부터 캐릭터별 칸마다 종류, 저장 형식 11), 그리고 **전투 상태 전체**(모든 유닛의 HP·위치·상태 이상·스킬 횟수, 이니셔티브 순서와 지금 턴인 유닛, 그 턴에 남은 이동·행동·보조 행동·반응, 상자·바위·물·장판·낭떠러지, 상자에서 떨어진·주운 아이템, 늘어난 새끼 거미, 아직 시작하지 않은 묶음 유닛) |
 | 저장 시점 | 아군이든 적이든 **행동 하나가 끝날 때마다**. **정비 화면 중에도** 저장. 거점 시설에서는 도착한 때와 거래·굴림을 확정한 때마다 저장. 가방에 넣거나 물약을 나눈 상태 그대로 이어짐 |
 | 난수 | **난수 상태도 저장**. 이어하기로 주사위 결과를 다시 뽑을 수 없음 ([운과 난수](combat/combat.md#4-5-운과-난수)) |
 | 저장하지 않는 것 | 확정 전 입력(이동 경로 미리보기, 대상 선택 중, 확인 창이 떠 있는 순간). 이 경우 직전 행동이 끝난 상태로 돌아감 |
@@ -447,7 +447,7 @@ flowchart TD
 | 직업 제한 | 일반 방어구와 공용 유니크(`아홉 번째 목숨`)는 제한 없음. 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착하며, 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한함([유니크 문서](growth/unique-items.md)) | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846)·[#848](https://github.com/minjunkim-labs/BGLike/issues/848) 구현 |
 | 능력치 가감·최대 이동의 막별 범위 | 일반 아이템에는 아직 없음(유니크 고사리 갑주만 지능 가감을 씀). 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
-| 판매·재련·재화 | [골드와 거점](growth/gold-hub.md)에서 정함(골드, 상점, 조개 수집 동아리 구현). 수치는 임시 | 최종 튜닝 |
+| 판매·재련·재화 | [골드와 거점](growth/gold-hub.md)에서 정함(골드, 상점, 조개 수집 동아리, 재련소 구현). 수치는 임시 | 최종 튜닝 |
 | 조합·추가 아이템 효과 | 없음 | 별도 기획 |
 | 직업별 스킬 수, 탱커 수단 | 현재 스킬 구성을 씀(전사 기본 8개·궁수 기본 8개 구현, 무빙샷은 유유자적 착용 시 제공. 마법사는 8개 중 7개 구현). 직업별 스킬 수는 늘어남(수 미정). 탱커 수단은 몬스터 성향 기획 뒤에 정함 | 스킬 디자인([#210 기획자 답변](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479), 2026-10-22) |
 | 직사 경로 차단 | [은/엄폐](combat/cover.md) 규칙으로 구현 완료([#358](https://github.com/minjunkim-labs/BGLike/issues/358)). 궁수·풋내기 궁수 기본 공격과 애기살 퍼붓기에 적용(바람 활은 곡사) | [#358](https://github.com/minjunkim-labs/BGLike/issues/358) |

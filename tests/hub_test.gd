@@ -58,18 +58,28 @@ func _run() -> void:
 func _test_pick() -> void:
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 1
+	var open: Array[String] = _open_facilities()
 	var none: Array[String] = []
-	var shop_seen: Array[String] = ["shop"]
-	var all_seen: Array[String] = ["shop", "shell_club"]
 	var picked: Dictionary[String, bool] = {}
-	for index: int in range(40):
+	for index: int in range(60):
 		picked[HubFacilities.pick(none, dice)] = true
-		_check(HubFacilities.pick(shop_seen, dice) == "shell_club", "이미 나온 시설은 다시 뽑지 않음")
-	picked.sort()
-	_check(picked.keys() == ["shell_club", "shop"], "열린 시설이 모두 나옴: %s" % [picked.keys()])
-	_check(HubFacilities.pick(all_seen, dice).is_empty(), "남은 시설이 없으면 거점이 없음")
-	_check(not HubFacilities.is_open("forge") and not HubFacilities.is_open("없음")
-		and not HubFacilities.is_open(null), "만드는 중인 시설과 모르는 id는 닫혀 있음")
+	_check(picked.size() == open.size() and picked.has_all(open), "열린 시설만 뽑고 모두 나올 수 있음: %s" % [picked.keys()])
+	for id: String in open:
+		var others: Array[String] = open.filter(func(other: String) -> bool: return other != id)
+		_check(HubFacilities.pick(others, dice) == id, "이미 나온 시설은 다시 뽑지 않음: %s" % id)
+	_check(HubFacilities.pick(open, dice).is_empty(), "남은 시설이 없으면 거점이 없음")
+	for id: String in open:
+		var screen: HubScreen = HubFacilities.make_screen(id)
+		_check(HubFacilities.make_rules(id) != null and screen != null, "켜진 시설에는 규칙과 화면이 있음: %s" % id)
+		screen.free()
+	_check(open.size() == 3, "상점, 조개 수집 동아리, 재련소가 모두 켜져 있음")
+	_check(not HubFacilities.is_open("없음") and not HubFacilities.is_open(null), "모르는 id는 닫혀 있음")
+
+
+func _open_facilities() -> Array[String]:
+	var ids: Array[String] = []
+	ids.assign(HubFacilities.FACILITIES.keys().filter(HubFacilities.is_open))
+	return ids
 
 
 ## 3-3: 눈 1은 20% 손해, 2부터는 (눈-1)% 이득, 절대성공은 25% 이득.
@@ -432,7 +442,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 
 ## 막 중간, 3막 뒤, 남은 시설이 없는 때에는 바로 정비다.
 func _test_no_hub() -> void:
-	for case: Array in [[0, []], [1, []], [3, []], [5, ["shop", "shell_club"]], [8, []]]:
+	for case: Array in [[0, []], [1, []], [3, []], [5, _open_facilities()], [8, []]]:
 		var battle: Node2D = await _battle([WARRIOR, ARCHER], case[0])
 		battle.progress.facilities.assign(case[1])
 		await _win(battle)
@@ -540,6 +550,19 @@ func _win(battle: Node2D) -> void:
 		await process_frame
 	await process_frame
 	_check(battle.hud.is_result_open(), "이기면 결과 창이 열림")
+	# 다음에 뽑히는 시설이 상점이 되게 맞춘다. 상점이 이미 나왔으면 그대로 둔다.
+	var dice: CombatDice = battle.actions.dice
+	for seed_value: int in range(100):
+		dice.seed = seed_value
+		var before: int = dice.state
+		var next: String = HubFacilities.pick(battle.progress.facilities, dice)
+		dice.state = before
+		if next == "shop":
+			break
+	# 맞춘 주사위로 다시 저장하게 한다.
+	battle.actions.changed.emit()
+	await process_frame
+	await process_frame
 
 
 ## 지금 저장 파일이 화면과 같은지 보고, 실제로 이어한 전투를 돌려준다.

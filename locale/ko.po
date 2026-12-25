@@ -27,6 +27,7 @@
 # res://scenes/combat/grounds.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd
+# res://scenes/combat/enhance_badge.gd
 # res://scenes/combat/item_cell.gd
 # res://scenes/combat/item_comparison.gd
 # res://scenes/combat/log_style.gd
@@ -72,6 +73,9 @@
 # res://scenes/help_pages.gd
 # res://scenes/help_picture.gd
 # res://scenes/help_skills.gd
+# res://scenes/hub/forge_marks.gd
+# res://scenes/hub/forge_rules.gd
+# res://scenes/hub/forge_screen.gd
 # res://scenes/hub/hub_die.gd
 # res://scenes/hub/hub_facilities.gd
 # res://scenes/hub/hub_rules.gd
@@ -1363,6 +1367,7 @@ msgid "AC"
 msgstr "AC"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "절대성공"
@@ -1665,6 +1670,10 @@ msgstr "회복"
 msgid "없음"
 msgstr "없음"
 
+#: scenes/combat/loot.gd
+msgid "(강화 +%d)"
+msgstr "(강화 +%d)"
+
 #: scenes/combat/preparation.gd
 msgid "정비 종료 확인 다시 켜기"
 msgstr "정비 종료 확인 다시 켜기"
@@ -1684,6 +1693,7 @@ msgid "마치기"
 msgstr "마치기"
 
 #: scenes/combat/preparation.gd
+#: scenes/hub/forge_screen.gd
 msgid "돌아가기"
 msgstr "돌아가기"
 
@@ -4074,6 +4084,203 @@ msgstr "합"
 msgid "모두 (수치는 전사 기준)"
 msgstr "모두 (수치는 전사 기준)"
 
+#: scenes/hub/forge_rules.gd
+msgid "올릴 수 있는 수치 없음"
+msgstr "올릴 수 있는 수치 없음"
+
+#: scenes/hub/forge_rules.gd
+msgid "재련석 부족"
+msgstr "재련석 부족"
+
+#: scenes/hub/forge_rules.gd
+#: scenes/hub/shell_club_rules.gd
+msgid "골드 부족"
+msgstr "골드 부족"
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"재련석\n"
+"장비를 분해해서 얻고 재련소에서만 씁니다. 런이 끝나면 사라집니다."
+msgstr ""
+"재련석\n"
+"장비를 분해해서 얻고 재련소에서만 씁니다. 런이 끝나면 사라집니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "재련소"
+msgstr "재련소"
+
+#: scenes/hub/forge_screen.gd
+msgid "착용 장비"
+msgstr "착용 장비"
+
+#: scenes/hub/forge_screen.gd
+msgid "가방 장비"
+msgstr "가방 장비"
+
+#: scenes/hub/forge_screen.gd
+msgid "가방에 장비가 없습니다."
+msgstr "가방에 장비가 없습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"%s\n"
+"분해하면 재련석 %d개를 얻습니다. 되돌릴 수 없습니다."
+msgstr ""
+"%s\n"
+"분해하면 재련석 %d개를 얻습니다. 되돌릴 수 없습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "재련하거나 분해할 장비가 없습니다."
+msgstr "재련하거나 분해할 장비가 없습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "장비를 고릅니다."
+msgstr "장비를 고릅니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
+msgstr "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "고정"
+msgstr "고정"
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"고정\n"
+"이번 재련에서 이 수치를 지킵니다. 이 수치가 받을 점수는 사라지고, 파손은 막지 못합니다."
+msgstr ""
+"고정\n"
+"이번 재련에서 이 수치를 지킵니다. 이 수치가 받을 점수는 사라지고, 파손은 막지 못합니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "굴릴 힘 주사위"
+msgstr "굴릴 힘 주사위"
+
+#: scenes/hub/forge_screen.gd
+msgid "파손 %d%%"
+msgstr "파손 %d%%"
+
+#: scenes/hub/forge_screen.gd
+msgid "평균 +%.1f"
+msgstr "평균 +%.1f"
+
+#: scenes/hub/forge_screen.gd
+msgid "%s의 힘 d%d"
+msgstr "%s의 힘 d%d"
+
+#: scenes/hub/forge_screen.gd
+msgid "눈 1은 파손입니다. 장비가 사라집니다."
+msgstr "눈 1은 파손입니다. 장비가 사라집니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다."
+msgstr "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다."
+msgstr "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
+msgstr "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
+msgstr "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
+msgstr "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "재련 결과"
+msgstr "재련 결과"
+
+#: scenes/hub/forge_screen.gd
+msgid "강화 %d점"
+msgstr "강화 %d점"
+
+#: scenes/hub/forge_screen.gd
+msgid "나머지 %d점은 사라졌습니다."
+msgstr "나머지 %d점은 사라졌습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "파손"
+msgstr "파손"
+
+#: scenes/hub/forge_screen.gd
+msgid "장비가 부서져 사라졌습니다."
+msgstr "장비가 부서져 사라졌습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "비용을 돌려받았습니다."
+msgstr "비용을 돌려받았습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "재련 결과를 고르지 않음"
+msgstr "재련 결과를 고르지 않음"
+
+#: scenes/hub/forge_screen.gd
+msgid "강화 +%d"
+msgstr "강화 +%d"
+
+#: scenes/hub/forge_screen.gd
+msgid "분해"
+msgstr "분해"
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"분해\n"
+"장비를 없애고 재련석을 얻습니다. 되돌릴 수 없습니다."
+msgstr ""
+"분해\n"
+"장비를 없애고 재련석을 얻습니다. 되돌릴 수 없습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "재련"
+msgstr "재련"
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"재련\n"
+"강화 점수를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
+msgstr ""
+"재련\n"
+"강화 점수를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "장비를 분해하면 재련석을 얻습니다."
+msgstr "장비를 분해하면 재련석을 얻습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "이전 수치 유지"
+msgstr "이전 수치 유지"
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"이전 수치 유지\n"
+"장비는 그대로입니다. 비용은 돌려받지 않습니다."
+msgstr ""
+"이전 수치 유지\n"
+"장비는 그대로입니다. 비용은 돌려받지 않습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid ""
+"이전 수치 유지\n"
+"장비는 그대로입니다."
+msgstr ""
+"이전 수치 유지\n"
+"장비는 그대로입니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "새 수치 받기"
+msgstr "새 수치 받기"
+
+#: scenes/hub/forge_screen.gd
+msgid "장비 분해"
+msgstr "장비 분해"
+
 #: scenes/hub/hub_screen.gd
 msgid "나가기"
 msgstr "나가기"
@@ -4118,10 +4325,6 @@ msgstr "공용 가방에 빈 칸 2개 필요"
 #: scenes/hub/shell_club_rules.gd
 msgid "모두 삼"
 msgstr "모두 삼"
-
-#: scenes/hub/shell_club_rules.gd
-msgid "골드 부족"
-msgstr "골드 부족"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "이미 맡긴 면이 있음"

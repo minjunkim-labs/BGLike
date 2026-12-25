@@ -28,6 +28,7 @@ static func create(node_name: String, loot: CombatLoot, item: Dictionary, toolti
 	if not item.is_empty() and loot != null:
 		cell.tooltip_text = loot.describe(item, owner)
 		cell.set_meta(ITEM_META, true)
+		CombatEnhanceBadge.put(cell, item)
 	for state: String in ["normal", "disabled"]:
 		cell.add_theme_stylebox_override(state, UiFrames.box(frame))
 	cell.add_theme_stylebox_override("hover", UiFrames.box("slot_gold_hover" if frame == "slot_gold" else "slot_hover"))
