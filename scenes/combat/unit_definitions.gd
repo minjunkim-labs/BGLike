@@ -98,8 +98,8 @@ static var STONE_FAIRY: Dictionary = {
 static var NOVICE_BARBARIAN: Dictionary = {
 	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "novice_barbarian",
-	"max_hit_points": 44, "armor_class": 7,
-	"attack_bonus": 3, "damage_bonus": 6, "attack_range": 1,
+	"max_hit_points": 36, "armor_class": 7,
+	"attack_bonus": 3, "damage_bonus": 4, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "second_wind"]
 }
@@ -116,9 +116,9 @@ static var NOVICE_ARCHER: Dictionary = {
 static var SCRAP_ROBOT_1000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
 	"art_id": "scrap_robot_1000",
-	"boss": true, "max_hit_points": 160,
+	"boss": true, "max_hit_points": 80,
 	"movement": 4,
-	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
+	"attack_bonus": 3, "damage_bonus": 5, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
 }
@@ -145,7 +145,7 @@ static var SPIDERLING: Dictionary = {
 	"art_id": "spiderling",
 	"max_hit_points": 1, "poison_immune": true, "extra_reward": false,
 	"movement": 8, "armor_class": 4,
-	"attack_bonus": 5, "damage_bonus": 3, "attack_range": 1,
+	"attack_bonus": 5, "damage_bonus": 2, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
 }
