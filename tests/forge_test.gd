@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_blockers()
 	_test_worn_armor_hit_points()
 	_test_dismantle()
+	_test_unique_once_a_run()
 	_test_item_data()
 	_test_pending_state()
 	_test_comparison()
@@ -244,6 +245,21 @@ func _test_dismantle() -> void:
 	_check(loot.refining_stones == 17 and loot.bag.size() == 1, "얻은 재련석을 더하고 장비는 사라짐")
 	forge.party[1].weapon = loot.make_item("shortbow", {"attack_bonus": 6, "damage_bonus": 9}, 3)
 	_check(forge.dismantle("weapon", 1) == 4 and forge.party[1].weapon.is_empty(), "착용 중인 장비도 분해함")
+	_free(forge)
+
+
+## 부서지거나 분해한 유니크도 이번 런에 얻은 것이라 거점이 다시 내놓지 않는다(#1169).
+func _test_unique_once_a_run() -> void:
+	var forge: ForgeRules = _forge([1], [20])
+	var loot: CombatLoot = forge.loot
+	loot.earn_item(loot.make_item("nolbu_granary", {"defense_bonus": 1, "max_hit_points": 2}))
+	loot.earn_item(loot.make_item("ninth_life", {"used": 0}))
+	forge.party[0].armor = loot.bag.pop_front()
+	_check(forge.refine("armor", 0, 0).broken and forge.party[0].armor.is_empty() and forge.dismantle("bag", 0) == 8
+		and loot.bag.is_empty(), "유니크가 하나는 부서지고 하나는 분해됨")
+	var left: Array[String] = loot.unique_candidates(forge.party)
+	_check(loot.earned_uniques == ["nolbu_granary", "ninth_life"] and not left.is_empty()
+		and not left.has("nolbu_granary") and not left.has("ninth_life"), "손에 없어도 기록에 남아 후보에서 빠짐")
 	_free(forge)
 
 

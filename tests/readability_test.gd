@@ -277,7 +277,7 @@ func _check_shop(battle: Node, locale: String) -> void:
 	await _settle()
 	_audit(shop, locale + " 상점")
 	await _check_keyboard(shop, locale + " 상점")
-	for cell: String in ["Stock0", "Stock2", "Bag0", "Haggle0", "Appraise1"]:
+	for cell: String in ["Stock0", "Stock2", "Stock3", "Bag0", "Haggle0", "Appraise1"]:
 		shop.choose(cell)
 		await _settle()
 		_audit(shop, "%s 상점 %s" % [locale, cell])
@@ -291,6 +291,11 @@ func _check_shop(battle: Node, locale: String) -> void:
 		shop.choose("Stock1")
 		await _settle()
 		_audit(shop, "%s 상점에서 눈 %d을 굴린 뒤" % [locale, face])
+	shop.shop.stock[2] = {}
+	shop.refresh()
+	await _settle()
+	_audit(shop, locale + " 상점의 빈 유니크 칸")
+	await _check_keyboard(shop, locale + " 상점의 빈 유니크 칸")
 	battle.call("_leave_hub")
 	(battle.get("preparation") as CombatPreparation).hide()
 

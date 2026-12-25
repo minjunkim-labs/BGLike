@@ -302,7 +302,8 @@ func _start_stage(restore_act: bool) -> void:
 func _open_test_loadout() -> void:
 	var dice: CombatDice = CombatDice.new()
 	dice.randomize()
-	loot.bag = loot.roll_uniques(dice, progress.act_number())
+	for item: Dictionary in loot.roll_uniques(dice, progress.act_number()):
+		loot.earn_item(item)
 	# 뒤에 가려진 `전투 시작` 버튼으로 방향키 포커스가 넘어가지 않게 한다.
 	hud.hide()
 	preparation.open_before_battle(loot, party)

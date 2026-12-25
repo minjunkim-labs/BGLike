@@ -1549,14 +1549,14 @@ msgid "회복"
 msgstr ""
 
 #: scenes/combat/loot.gd
+msgid "(강화 +%d)"
+msgstr ""
+
+#: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
 #: scenes/combat/turn_hud.gd
 #: scenes/hub/shell_club_screen.gd
 msgid "없음"
-msgstr ""
-
-#: scenes/combat/loot.gd
-msgid "(강화 +%d)"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -4187,6 +4187,7 @@ msgid "구매 %d"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "내놓을 유니크가 없습니다."
 msgstr ""
 

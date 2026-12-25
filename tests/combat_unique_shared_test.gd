@@ -88,6 +88,9 @@ func _run() -> void:
 		_check(detail != null and detail.modulate != Color.WHITE and _has_used_label(detail.get_parent()),
 			"정비 상세에 사용 상태가 보인다.")
 	prep.hide()
+	# 한 런에 같은 유니크는 하나뿐이라 저장에는 전사의 것만 남긴다(#1169).
+	archer.armor = {}
+	loot.earned_uniques.assign([name])
 	var saved: Dictionary = {"combat": battle.combat_state()}
 	_check(GameSave.write(1, 1, saved) == OK, "전투 상태를 파일에 저장한다.")
 	_check(battle.restore_save(GameSave.read().get("sections", {})) and CombatLoot.ninth_life_used(warrior.armor),

@@ -629,6 +629,7 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	var bag_ids: Array = loot.bag.map(func(item: Dictionary) -> String: return item["id"])
 	var unique_ids: Array = loot.item_ids().filter(loot.is_unique)
 	_check(bag_ids == unique_ids and bag_ids.size() <= loot.bag_limit(), "%s: 유니크를 하나씩 모두 가방에 넣음: %s" % [place, bag_ids])
+	_check(loot.earned_uniques == unique_ids and loot.unique_candidates(party).is_empty(), "%s: 가방의 유니크는 이미 얻은 것이라 거점에 다시 나오지 않음" % place)
 	for item: Dictionary in loot.bag:
 		_check(loot.is_valid_item(item) and _is_rolled_in_act(loot.definition(item["id"]), item["stats"], act),
 			"%s: %s 수치가 %d막 범위: %s" % [place, item["id"], act, item["stats"]])

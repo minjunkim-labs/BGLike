@@ -309,7 +309,8 @@ func _test_run_end() -> void:
 		var party: Array[CombatUnit] = battle.get("party")
 		var actions: CombatActions = battle.get("actions")
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-		loot.bag.append_array([_item("weapon", {"attack_bonus": 1, "damage_bonus": 2}), loot.make_item(CombatLoot.NINTH_LIFE)])
+		loot.bag.append_array([_item("weapon", {"attack_bonus": 1, "damage_bonus": 2})])
+		loot.earn_item(loot.make_item(CombatLoot.NINTH_LIFE))
 		party[0].potions.assign(["healing_potion", "healing_potion"])
 		party[1].spell_slots = 0
 		battle.set("_save_pending", true)
@@ -375,7 +376,7 @@ func _test_run_end() -> void:
 		party = battle.get("party")
 		progress = battle.get("progress")
 		_check(progress.stage_index == 0 and progress.level == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
-			and (battle.get("loot") as CombatLoot).gold == 0
+			and (battle.get("loot") as CombatLoot).gold == 0 and (battle.get("loot") as CombatLoot).earned_uniques.is_empty()
 			and party.all(func(unit: CombatUnit) -> bool:
 				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty() and unit.dice_level == 0
 					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit))),
@@ -464,11 +465,14 @@ func _test_party_select() -> void:
 	title = await _open_title()
 	battle = await _select_party(title, [2, 1])
 	party = battle.get("party")
-	var pool: Array[Dictionary] = (battle.get("loot") as CombatLoot)._drop_pool(party)
-	var warrior_only: Callable = func(entry: Dictionary) -> bool:
-		return str(entry.get("range_type", "")) == "melee" or (entry.get("equip_requirements", {}) as Dictionary).has("strength")
-	_check(battle.get("party_kinds") == [ARCHER, MAGE] and not pool.is_empty() and not pool.any(warrior_only),
-		"전사가 없는 파티의 드랍에는 전사 유니크와 근접 무기가 없음")
+	var loot: CombatLoot = battle.get("loot")
+	var pool: Array[Dictionary] = loot._drop_pool(party)
+	_check(battle.get("party_kinds") == [ARCHER, MAGE] and not pool.is_empty()
+		and not pool.any(func(entry: Dictionary) -> bool: return entry.get("range_type", "") == "melee"),
+		"전사가 없는 파티의 드랍에는 근접 무기가 없음")
+	var candidates: Array[String] = loot.unique_candidates(party)
+	_check(not candidates.is_empty() and not candidates.any(func(id: String) -> bool: return id in ["nolbu_granary", "honor_recovery", "bracken_armor"]),
+		"전사가 없는 파티의 거점에는 전사 유니크가 나오지 않음")
 
 
 ## 덮어쓰기를 확인하고 카드 번호 순서대로 골라 시작한다. 시작을 확정한 순간 저장을 지운다.

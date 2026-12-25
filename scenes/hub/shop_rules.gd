@@ -3,10 +3,11 @@ extends HubRules
 ## 상점 규칙(docs/design/growth/gold-hub.md 3장, #1166). 진열, 가격, 방문당 한 번의 흥정이나 감정, 판매를 정한다.
 ## 가격과 비율은 최종 튜닝 전의 임시 수치다.
 
-## 진열 칸의 순서와 종류. 유니크 칸은 유니크 획득 이동(#1169)에서 방어구 뒤에 더한다.
-const STOCK_KINDS: Array[String] = ["weapon", "armor", "potion"]
+## 진열 칸의 순서와 종류. 유니크 칸은 후보가 없으면 빈 Dictionary다.
+const UNIQUE: String = "unique"
+const STOCK_KINDS: Array[String] = ["weapon", "armor", UNIQUE, "potion"]
 const POTION_PRICES: Dictionary[String, int] = {"healing_potion": 15, "oil_bottle": 20}
-## 1막과 2막의 값. 유니크 값은 지금 드랍으로 얻은 유니크를 팔 때 쓴다.
+## 1막과 2막의 값.
 const EQUIPMENT_PRICES: Array[int] = [40, 60]
 const UNIQUE_PRICES: Array[int] = [120, 160]
 const SELL_PERCENT: int = 50
@@ -28,7 +29,7 @@ var deal_face: int = 0
 
 func begin() -> void:
 	for kind: String in STOCK_KINDS:
-		stock.append(loot.roll_normal(kind, dice, act, party))
+		stock.append(draw_unique(loot.unique_candidates(party)) if kind == UNIQUE else loot.roll_normal(kind, dice, act, party))
 		sold.append(false)
 
 
@@ -52,8 +53,11 @@ func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, save
 		return false
 	for index: int in range(STOCK_KINDS.size()):
 		var item: Variant = data.stock[index]
-		if not (catalog.is_valid_item(item) and catalog.kind_of(item) == STOCK_KINDS[index]
-				and not catalog.is_unique(item) and item.act == act_number):
+		var is_unique_slot: bool = STOCK_KINDS[index] == UNIQUE
+		if is_unique_slot and item is Dictionary and item.is_empty() and not data.sold[index]:
+			continue
+		if not (catalog.is_valid_item(item) and catalog.is_unique(item) == is_unique_slot
+				and (is_unique_slot or catalog.kind_of(item) == STOCK_KINDS[index]) and item.act == act_number):
 			return false
 	if data.deal.is_empty():
 		return data.deal_ally == -1 and data.deal_face == 0
@@ -63,6 +67,14 @@ func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, save
 	var sides: int = int(CombatUnitDefinitions.for_unit(roller.kind, true)["abilities"][CombatUnit.Ability.INTELLIGENCE])
 	return (roller.hit_points > 0 and data.deal_face >= 1 and data.deal_face <= sides
 		and CombatChecks.face_value(sides, data.deal_face) == data.deal_face)
+
+
+func unique_offers(data: Dictionary) -> Dictionary[String, bool]:
+	var offers: Dictionary[String, bool] = {}
+	var slot: int = STOCK_KINDS.find(UNIQUE)
+	if not data.stock[slot].is_empty():
+		offers[data.stock[slot].id] = data.sold[slot]
+	return offers
 
 
 func has_dealt() -> bool:
@@ -131,7 +143,7 @@ func has_bag_room() -> bool:
 
 
 func can_buy(index: int) -> bool:
-	return (index >= 0 and index < stock.size() and not sold[index] and has_bag_room()
+	return (index >= 0 and index < stock.size() and not sold[index] and not stock[index].is_empty() and has_bag_room()
 		and buy_price(index) <= loot.gold)
 
 
@@ -140,7 +152,7 @@ func buy(index: int) -> bool:
 	if not can_buy(index) or not loot.spend_gold(buy_price(index)):
 		return false
 	sold[index] = true
-	loot.bag.append(stock[index].duplicate(true))
+	loot.earn_item(stock[index])
 	committed.emit()
 	return true
 
