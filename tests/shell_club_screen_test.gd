@@ -1,6 +1,8 @@
 extends SceneTree
 ## 조개 수집 동아리 화면(#1167): 판의 자리를 마우스·방향키로 고르고, 굴림·교환·면 맡기기가 규칙과 같은지, 설명이 칸을 넘지 않는지 확인한다.
 
+const HubItems = preload("res://tests/hub_items.gd")
+
 var checks: int = 0
 var failures: int = 0
 var loot: CombatLoot
@@ -260,7 +262,7 @@ func _test_fit(locale: String) -> void:
 	cases.append(screen.choose.bind(ShellClubScreen.BUY))
 	for id: String in loot.item_ids().filter(loot.is_unique):
 		cases.append(func() -> void:
-			club.prizes[ShellClubRules.Prize.UNIQUE] = [_best_item(id)]
+			club.prizes[ShellClubRules.Prize.UNIQUE] = [HubItems.best(loot, id)]
 			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE))
 	for index: int in range(cases.size()):
 		cases[index].call()
@@ -305,7 +307,7 @@ func _test_jackpot_fit(locale: String) -> void:
 
 
 func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> void:
-	club.jackpot = _best_item(id)
+	club.jackpot = HubItems.best(loot, id)
 	club.jackpot_taken = false
 	club.stakes.clear()
 	if staked > 0:
@@ -318,14 +320,3 @@ func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> v
 	_check(screen.detail.size.y <= room, "%s: 절대성공 칸의 설명이 스크롤 없이 보임: %s/%s" % [when, screen.detail.size.y, room])
 	_check(Rect2(Vector2.ZERO, screen.size).encloses(screen.leave_button.get_global_rect()), "%s: 나가기가 화면 안" % when)
 	club.stakes.clear()
-
-
-## 거점은 2막 뒤까지만 열리므로 2막의 가장 큰 수치다.
-func _best_item(id: String) -> Dictionary:
-	var item: Dictionary = loot.make_item(id, {}, 2)
-	var definition: Dictionary = loot.definition(id)
-	for stat: String in definition["stats"]:
-		item.stats[stat] = int(definition["stats"][stat][1][1])
-	for stat: String in definition.get("choice_stats", {}):
-		item.stats[stat] = int(definition["choice_stats"][stat][1].back())
-	return item
