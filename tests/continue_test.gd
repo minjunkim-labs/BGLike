@@ -465,11 +465,14 @@ func _test_party_select() -> void:
 	title = await _open_title()
 	battle = await _select_party(title, [2, 1])
 	party = battle.get("party")
-	var pool: Array[Dictionary] = (battle.get("loot") as CombatLoot)._drop_pool(party)
-	var warrior_only: Callable = func(entry: Dictionary) -> bool:
-		return str(entry.get("range_type", "")) == "melee" or (entry.get("equip_requirements", {}) as Dictionary).has("strength")
-	_check(battle.get("party_kinds") == [ARCHER, MAGE] and not pool.is_empty() and not pool.any(warrior_only),
-		"전사가 없는 파티의 드랍에는 전사 유니크와 근접 무기가 없음")
+	var loot: CombatLoot = battle.get("loot")
+	var pool: Array[Dictionary] = loot._drop_pool(party)
+	_check(battle.get("party_kinds") == [ARCHER, MAGE] and not pool.is_empty()
+		and not pool.any(func(entry: Dictionary) -> bool: return entry.get("range_type", "") == "melee"),
+		"전사가 없는 파티의 드랍에는 근접 무기가 없음")
+	var candidates: Array[String] = loot.unique_candidates(party)
+	_check(not candidates.is_empty() and not candidates.any(func(id: String) -> bool: return id in ["nolbu_granary", "honor_recovery", "bracken_armor"]),
+		"전사가 없는 파티의 거점에는 전사 유니크가 나오지 않음")
 
 
 ## 덮어쓰기를 확인하고 카드 번호 순서대로 골라 시작한다. 시작을 확정한 순간 저장을 지운다.

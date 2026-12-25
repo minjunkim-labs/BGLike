@@ -264,7 +264,9 @@ static func _valid_uniques(state: Dictionary, loot: CombatLoot) -> bool:
 	if not (earned is Array and earned.all(func(id: Variant) -> bool:
 			return id is String and loot.is_unique(id) and earned.count(id) == 1)):
 		return false
-	var held: Array = state.bag.duplicate()
+	# 저장한 빈 배열의 원소 타입은 무엇이든 될 수 있으므로, 타입 없는 배열에 모은다.
+	var held: Array = []
+	held.append_array(state.bag)
 	for unit: Dictionary in state.units:
 		held.append_array([unit.weapon, unit.armor])
 	var ids: Array = held.filter(loot.is_unique).map(func(item: Dictionary) -> String: return item.id)

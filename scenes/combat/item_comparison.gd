@@ -9,8 +9,9 @@ const SAME_COLOR: Color = Color("9aa3b2")
 
 ## 의미 색(+ 초록 / - 빨강)으로 칠한 BBCode 한 줄(#911).
 static func text(loot: CombatLoot, unit: CombatUnit, current: Dictionary, next: Dictionary) -> String:
-	var current_stats: Dictionary = current.get("stats", {})
-	var next_stats: Dictionary = next.get("stats", {})
+	# 강화까지 더한 실제 수치끼리 견준다(#1168).
+	var current_stats: Dictionary = CombatLoot.total_stats(current)
+	var next_stats: Dictionary = CombatLoot.total_stats(next)
 	var parts: PackedStringArray = []
 	var stats_changed: bool = false
 	for stat: String in current_stats.merged(next_stats):

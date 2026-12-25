@@ -69,6 +69,7 @@ func _run() -> void:
 		TranslationServer.set_locale(locale)
 		GameSettings.write("language", locale)
 		await _check_menus(locale)
+		await _check_forge(locale)
 		for kinds: Array in PARTIES:
 			await _check_battle(locale, kinds)
 	for file: String in [GameSave.path, GameSettings.path, GameSettings.path + ".tmp"]:
@@ -299,6 +300,44 @@ func _check_shop(battle: Node, locale: String) -> void:
 	(battle.get("preparation") as CombatPreparation).hide()
 
 
+## 재련소의 굴리기 전, 결과 고르기, 파손(#1168).
+func _check_forge(locale: String) -> void:
+	var party: Array[CombatUnit] = []
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]:
+		var unit: CombatUnit = CombatUnit.new()
+		unit.kind = kind
+		unit.is_ally = true
+		unit.hit_points = unit.get_max_hit_points()
+		party.append(unit)
+	var loot: CombatLoot = CombatLoot.new()
+	for value: int in [2, 3, 4]:
+		loot.bag.append(loot.make_item("trial_weapon", {"attack_bonus": value, "damage_bonus": value}))
+	loot.gold = 100
+	loot.refining_stones = 6
+	var forge: ForgeRules = ForgeRules.new()
+	forge.enter(loot, party, ScriptedDice.new([12, 2, 1]), 1)
+	var screen: ForgeScreen = ForgeScreen.new()
+	screen.open(forge)
+	root.add_child(screen)
+	await _settle()
+	_audit(screen, locale + " 재련소")
+	await _check_keyboard(screen, locale + " 재련소")
+	for step: String in ["재련 결과", "파손"]:
+		screen.refine()
+		_audit(screen, "%s 재련소 굴리는 중(%s)" % [locale, step])
+		var limit: int = Time.get_ticks_msec() + 5000
+		while screen.locked and Time.get_ticks_msec() < limit:
+			await process_frame
+		await _settle()
+		_audit(screen, "%s 재련소 %s" % [locale, step])
+		await _check_keyboard(screen, "%s 재련소 %s" % [locale, step])
+		screen.resolve(true)
+	screen.free()
+	for unit: CombatUnit in party:
+		unit.free()
+	await process_frame
+
+
 func _settle() -> void:
 	await process_frame
 	await process_frame
@@ -323,7 +362,8 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 			_check(size in design["size"], "%s: 글자 크기 %s가 DESIGN.md에 있음" % [where, size])
 			var font: String = control.get_theme_font(kind + "font").resource_path.get_file().to_lower()
 			_check(font in design["font"], "%s: 글꼴 %s가 DESIGN.md에 있음" % [where, font])
-		if not _is_symbol(text):
+		# 아이템 칸의 강화 합계 `+n`도 같은 도트 숫자다.
+		if not _is_symbol(text) and control is not CombatEnhanceBadge:
 			var main_font: Font = control.get_theme_font("normal_font" if control is RichTextLabel else "font")
 			var grid: Array = FONT_BODIES.get(main_font.resource_path.get_file().to_lower(), [1, 0.0])
 			_check(font_size % (grid[0] as int) == 0, "%s: 글꼴의 획이 고른 크기 %d의 배수: %d" % [where, grid[0], font_size])

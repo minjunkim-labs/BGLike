@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw the 10 combat stat and currency icons as 48x48 RGBA PNGs (#824, #1010).
+"""Draw the 11 combat stat and currency icons as 48x48 RGBA PNGs (#824, #1010).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_stat_icons.py <output-directory>
-Writes <output-directory>/{hp,ac,attack,range,movement,damage,time,area,gold,shell}.png.
+Writes <output-directory>/{hp,ac,attack,range,movement,damage,time,area,gold,shell,refining_stone}.png.
 
 Drawn with the shared icon kit icon_style.py (Pillow, no generative model, no input image): 1px #090B0E outline plus
 dark inner part lines, upper-left light, 3-4 shades per material from the 32-colour unit palette. The icons show at
@@ -16,7 +16,8 @@ gold, leather) and the attack and range icons stay in the 32-colour unit palette
 with a gold hilt and range a gold target with an arrow in it. The skill card adds damage (a red impact star with a
 bright core), time (a gold hourglass) and area (a gold floor tile over a teal one). Gold (#1165) is one old Korean
 coin with a square hole, so it stays apart from the ringed range target at 12 logical px. Shell (#1167) is a peach scallop, the chip of the
-shell club: a five-lobed fan, so it stays apart from the round coin. Team colours 28/29 are not used.
+shell club: a five-lobed fan, so it stays apart from the round coin. The refining
+stone (#1168) is one upright teal crystal, so neither its colour nor its shape is mistaken for the coin beside it. Team colours 28/29 are not used.
 
 The module level stays standard library only: draw_status_icons.py imports AC_SKY, HEAL_GREEN, OUTLINE and encode_png
 from here, so Pillow is imported only when this script draws.
@@ -265,6 +266,24 @@ def shell(k):
     return k.finish()
 
 
+def refining_stone(k):
+    """One upright teal crystal: a lit left face, a mid front face and a dark right face, with a small shard beside it."""
+    k.poly(0, 17, 2, 30, 13, 30, 35, 19, 45, 6, 36, 6, 13)
+    k.poly(26, 17, 4, 28, 14, 28, 34, 18, 43, 8, 35, 8, 14)
+    k.poly(31, 17, 4, 8, 14, 8, 35, 13, 39, 13, 17)
+    k.poly(25, 22, 17, 28, 14, 28, 34, 18, 43, 22, 38)
+    k.line(6, 9, 15, 9, 32)
+    k.line(6, 16, 6, 10, 13)
+    k.line(0, 13, 17, 22, 17)
+    k.line(0, 13, 17, 8, 14)
+    k.line(0, 22, 17, 28, 14)
+    k.poly(0, 33, 24, 41, 31, 40, 41, 31, 45, 24, 38, 26, 30)
+    k.poly(26, 33, 26, 39, 32, 38, 40, 31, 43, 26, 37, 28, 31)
+    k.poly(31, 33, 26, 28, 31, 26, 37, 30, 40, 32, 33)
+    k.poly(25, 35, 34, 39, 32, 38, 40, 31, 43)
+    return k.finish()
+
+
 def png_chunk(kind, data):
     body = kind + data
     return struct.pack(">I", len(data)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
@@ -300,6 +319,7 @@ ICONS = {
     "area": area,
     "gold": gold,
     "shell": shell,
+    "refining_stone": refining_stone,
 }
 
 

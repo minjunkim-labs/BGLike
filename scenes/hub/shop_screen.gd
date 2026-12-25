@@ -252,13 +252,15 @@ func _fill_item(item: Dictionary, action: Button, blocker: String, compare: bool
 	var info: VBoxContainer = UiType.column([head], 2)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var kind: String = loot.kind_of(item)
-	if compare and kind != "potion":
+	var compares: bool = compare and kind != "potion"
+	# 보상은 진열 칸이 없어 수치를 볼 곳이 여기뿐이다.
+	if title.size() > 1 and (not compares or action == null):
+		head.add_child(UiType.body(title[1]))
+	if compares:
 		for unit: CombatUnit in rules.party:
 			if loot.can_equip(unit, item):
 				var current: Dictionary = unit.weapon if kind == "weapon" else unit.armor
 				head.add_child(UiType.row([_dim(unit.get_short_name()), ItemComparison.badge(loot, unit, current, item)], 6))
-	elif title.size() > 1:
-		head.add_child(UiType.body(title[1]))
 	if texts.size() > 1:
 		info.add_child(UiType.wrapped(UiType.body(texts[1])))
 	_place_detail(UiType.icon(ItemCell.icon(loot, item), CombatActionRules.ICON_SIZE), info, action, blocker)

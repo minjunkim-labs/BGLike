@@ -60,18 +60,28 @@ func _run() -> void:
 func _test_pick() -> void:
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 1
+	var open: Array[String] = _open_facilities()
 	var none: Array[String] = []
-	var shop_seen: Array[String] = ["shop"]
-	var all_seen: Array[String] = ["shop", "shell_club"]
 	var picked: Dictionary[String, bool] = {}
-	for index: int in range(40):
+	for index: int in range(60):
 		picked[HubFacilities.pick(none, dice)] = true
-		_check(HubFacilities.pick(shop_seen, dice) == "shell_club", "이미 나온 시설은 다시 뽑지 않음")
-	picked.sort()
-	_check(picked.keys() == ["shell_club", "shop"], "열린 시설이 모두 나옴: %s" % [picked.keys()])
-	_check(HubFacilities.pick(all_seen, dice).is_empty(), "남은 시설이 없으면 거점이 없음")
-	_check(not HubFacilities.is_open("forge") and not HubFacilities.is_open("없음")
-		and not HubFacilities.is_open(null), "만드는 중인 시설과 모르는 id는 닫혀 있음")
+	_check(picked.size() == open.size() and picked.has_all(open), "열린 시설만 뽑고 모두 나올 수 있음: %s" % [picked.keys()])
+	for id: String in open:
+		var others: Array[String] = open.filter(func(other: String) -> bool: return other != id)
+		_check(HubFacilities.pick(others, dice) == id, "이미 나온 시설은 다시 뽑지 않음: %s" % id)
+	_check(HubFacilities.pick(open, dice).is_empty(), "남은 시설이 없으면 거점이 없음")
+	for id: String in open:
+		var screen: HubScreen = HubFacilities.make_screen(id)
+		_check(HubFacilities.make_rules(id) != null and screen != null, "켜진 시설에는 규칙과 화면이 있음: %s" % id)
+		screen.free()
+	_check(open.size() == 3, "상점, 조개 수집 동아리, 재련소가 모두 켜져 있음")
+	_check(not HubFacilities.is_open("없음") and not HubFacilities.is_open(null), "모르는 id는 닫혀 있음")
+
+
+func _open_facilities() -> Array[String]:
+	var ids: Array[String] = []
+	ids.assign(HubFacilities.FACILITIES.keys().filter(HubFacilities.is_open))
+	return ids
 
 
 ## 3-3: 눈 1은 20% 손해, 2부터는 (눈-1)% 이득, 절대성공은 25% 이득.
@@ -404,6 +414,10 @@ func _test_shown_values() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	battle.party[0].weapon = battle.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
 	await _win(battle)
+	# 지금 낀 것과 같은 방어구를 보상으로 받는다. 견준 차이가 없어도 수치는 보여야 한다.
+	var same: Dictionary = battle.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	battle.progress.rewards.push_front(same)
+	battle.party[0].armor = same.duplicate(true)
 	battle.call("_confirm_result")
 	var shop: ShopScreen = battle.hub_screen
 	for case: Array in [["Haggle0", ["1", "+20%", "2~4", "-1 ~ -3%"]], ["Haggle1", ["1", "+20%", "2~17", "-1 ~ -16%", "18~20", "-25%"]],
@@ -429,6 +443,7 @@ func _test_shown_values() -> void:
 	await _press(KEY_ENTER)
 	_check(shop.selected == "Reward0" and battle.loot.name_of(battle.progress.rewards[0]) in _texts(shop.detail)
 		and shop.find_child("Sell", true, false) == null and shop.find_child("Buy", true, false) == null, "받을 보상은 키보드로도 보되 팔거나 살 수 없음")
+	_check("방어 +1 · 최대 HP +2" in _texts(shop.detail), "진열 칸이 없는 보상은 고르면 수치를 보임")
 	# 뒤에 숨은 전투는 상점에서 누른 전투 단축키를 받지 않는다.
 	var threat: bool = battle.get("threat_visible")
 	await _press(KEY_T)
@@ -483,7 +498,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 
 ## 막 중간, 3막 뒤, 남은 시설이 없는 때에는 바로 정비다.
 func _test_no_hub() -> void:
-	for case: Array in [[0, []], [1, []], [3, []], [5, ["shop", "shell_club"]], [8, []]]:
+	for case: Array in [[0, []], [1, []], [3, []], [5, _open_facilities()], [8, []]]:
 		var battle: Node2D = await _battle([WARRIOR, ARCHER], case[0])
 		battle.progress.facilities.assign(case[1])
 		await _win(battle)
@@ -504,7 +519,6 @@ func _test_unique_once_a_run() -> void:
 	battle.loot.gold = 1000
 	GameSave.autosave = true
 	await _win(battle)
-	battle.progress.facilities.assign(["shell_club"])
 	battle.call("_confirm_result")
 	var shop: ShopScreen = battle.hub_screen
 	var id: String = shop.shop.stock[2].id
@@ -512,7 +526,6 @@ func _test_unique_once_a_run() -> void:
 	(shop.find_child("Buy", true, false) as Button).pressed.emit()
 	var bag: Array = battle.loot.bag
 	_check(bag.back().id == id and shop.shop.sold[2] and (shop.find_child("Stock2", true, false) as Button).disabled, "상점에서 유니크를 삼")
-	battle.progress.facilities.assign(["shop"])
 	battle.call("_save_now")
 	battle = await _resume(battle)
 	shop = battle.hub_screen
@@ -572,6 +585,35 @@ func _test_bad_saves() -> void:
 		changed.combat.rewards.append_array(case[3])
 		changed.hub.sold[2] = case[4]
 		_check(_loads(battle, changed) == case[5], "유니크 기록 검사: %s: %s" % [case[0], _error(battle, changed)])
+	# 고친 저장의 빈 가방에 다른 원소 타입이 붙어 있어도 장비의 유니크를 센다.
+	var typed: Dictionary = sections.duplicate(true)
+	typed.combat.bag = [] as Array[int]
+	typed.combat.units[0].armor = battle.loot.make_item("ninth_life", {"used": 0})
+	_check(not _loads(battle, typed), "기록에 없는 유니크를 착용한 저장 거부")
+	typed.combat.earned_uniques = ["ninth_life"]
+	_check(_loads(battle, typed) == (offered != "ninth_life"), "기록에 있으면 착용한 유니크를 받아들임")
+	# 상자에서 떨어지거나 주운 아이템도 유니크일 수 없다.
+	for item: Dictionary in [battle.loot.make_item("healing_potion"), in_hand]:
+		for pile: String in ["drops", "picked"]:
+			var fallen: Dictionary = sections.duplicate(true)
+			fallen.combat.props = fallen.combat.props.filter(func(prop: Array) -> bool: return prop[0] != "crate")
+			fallen.combat.floor_loot = {"drops": [], "picked": []}
+			fallen.combat.floor_loot[pile] = [[Vector2i(4, 7), item]] if pile == "drops" else [item]
+			_check(_loads(battle, fallen) == not battle.loot.is_unique(item), "바닥 아이템 검사: %s %s" % [pile, item.id])
+	# 조개 수집 동아리가 내놓은 유니크도 기록과 맞아야 한다.
+	var club: ShellClubRules = ShellClubRules.new()
+	club.enter(battle.loot, battle.party, battle.actions.dice, 1)
+	club.begin()
+	var visit: Dictionary = sections.duplicate(true)
+	visit.combat.facilities = ["shell_club"]
+	visit.hub = bytes_to_var(var_to_bytes(club.save_state()))
+	_check(_loads(battle, visit), "동아리 저장은 정상: %s" % _error(battle, visit))
+	for id: String in [club.prizes[ShellClubRules.Prize.UNIQUE][0].id, club.jackpot.id]:
+		visit.combat.earned_uniques = [id]
+		_check(_error(battle, visit) == HUB_ERROR, "이미 얻은 유니크를 내놓은 동아리 저장 거부: %s" % id)
+	visit.combat.earned_uniques = []
+	visit.hub.taken[ShellClubRules.Prize.UNIQUE] = true
+	_check(_error(battle, visit) == HUB_ERROR, "바꿨다는 유니크가 기록에 없는 동아리 저장 거부")
 	await _close(battle)
 	# 실제로 이긴 다른 스테이지의 저장에 거점 칸만 더한다. 거점 칸이 없으면 읽히므로 거부한 까닭은 거점이다.
 	for stage: int in [3, 8]:
@@ -650,6 +692,19 @@ func _win(battle: Node2D) -> void:
 		await process_frame
 	await process_frame
 	_check(battle.hud.is_result_open(), "이기면 결과 창이 열림")
+	# 다음에 뽑히는 시설이 상점이 되게 맞춘다. 상점이 이미 나왔으면 그대로 둔다.
+	var dice: CombatDice = battle.actions.dice
+	for seed_value: int in range(100):
+		dice.seed = seed_value
+		var before: int = dice.state
+		var next: String = HubFacilities.pick(battle.progress.facilities, dice)
+		dice.state = before
+		if next == "shop":
+			break
+	# 맞춘 주사위로 다시 저장하게 한다.
+	battle.actions.changed.emit()
+	await process_frame
+	await process_frame
 
 
 ## 지금 저장 파일이 화면과 같은지 보고, 실제로 이어한 전투를 돌려준다.
