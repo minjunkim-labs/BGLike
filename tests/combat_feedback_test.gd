@@ -51,9 +51,9 @@ func _run() -> void:
 		await _abort_fixture()
 		return
 	var boss: CombatUnit = units[2]
-	units[0].cell = Vector2i(3, 5)
-	units[1].cell = Vector2i(5, 5)
-	boss.cell = Vector2i(4, 5)
+	units[0].cell = Vector2i(2, 5)
+	units[1].cell = Vector2i(4, 5)
+	boss.cell = Vector2i(3, 5)
 	boss.hit_points = 25
 	turns = battle.get("turns") as CombatTurns
 	ScriptedDice.arrange_turns(turns, units, units)

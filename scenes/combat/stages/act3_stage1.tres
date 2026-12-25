@@ -28,19 +28,19 @@ Vector2i(12, 1): 1,
 Vector2i(12, 2): 1
 })
 pits = Array[Vector2i]([Vector2i(6, 6), Vector2i(6, 7), Vector2i(6, 8)])
-water_cells = Array[Vector2i]([Vector2i(2, 11), Vector2i(3, 11), Vector2i(4, 11)])
-crate_cells = Array[Vector2i]([Vector2i(4, 7)])
+water_cells = Array[Vector2i]([Vector2i(5, 12), Vector2i(6, 12), Vector2i(7, 12)])
+crate_cells = Array[Vector2i]([Vector2i(6, 9)])
 rock_cells = Array[Vector2i]([Vector2i(7, 4)])
 path_cells = Array[Vector2i]([Vector2i(0, 7), Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7), Vector2i(5, 6), Vector2i(5, 5), Vector2i(5, 4), Vector2i(6, 4), Vector2i(7, 4), Vector2i(8, 4), Vector2i(5, 8), Vector2i(5, 9), Vector2i(5, 10), Vector2i(6, 10), Vector2i(7, 10), Vector2i(8, 10)])
 stone_cells = Array[Vector2i]([Vector2i(8, 0), Vector2i(9, 0), Vector2i(10, 0), Vector2i(11, 0), Vector2i(9, 1), Vector2i(10, 1), Vector2i(11, 2), Vector2i(12, 2)])
 scenery = Dictionary[Vector2i, String]({
-Vector2i(0, 12): "tree",
-Vector2i(1, 2): "tree",
 Vector2i(3, 4): "tree",
-Vector2i(4, 9): "tree",
-Vector2i(8, 12): "tree",
-Vector2i(12, 9): "tree",
-Vector2i(13, 4): "ruin_wall"
+Vector2i(4, 5): "tree",
+Vector2i(5, 3): "tree",
+Vector2i(6, 2): "tree",
+Vector2i(6, 10): "tree",
+Vector2i(8, 7): "tree",
+Vector2i(8, 9): "ruin_wall"
 })
 tile_set = ExtResource("2_tiles")
 ally_cells = Array[Vector2i]([Vector2i(2, 7), Vector2i(1, 8)])
