@@ -222,6 +222,7 @@ func _check_battle(locale: String, kinds: Array) -> void:
 	await _check_keyboard(preparation, locale + " 정비")
 	preparation.hide()
 	await _check_shop(battle, locale)
+	await _check_shell_club(battle, locale)
 	var pause_menu: PauseMenu = battle.get("pause_menu")
 	pause_menu.open(true)
 	await _settle()
@@ -230,6 +231,43 @@ func _check_battle(locale: String, kinds: Array) -> void:
 	pause_menu.close()
 	game.queue_free()
 	await process_frame
+
+
+## 조개 수집 동아리(#1167)의 고르기 전, 판을 가리킨 때, 상품·주사위를 고른 때, 굴린 뒤와 정비의 면 되찾기.
+func _check_shell_club(battle: Node, locale: String) -> void:
+	battle.call("_open_hub", "shell_club")
+	var screen: ShellClubScreen = battle.get("hub_screen")
+	var party: Array[CombatUnit] = battle.get("party")
+	await _settle()
+	_audit(screen, locale + " 조개 수집 동아리")
+	await _check_keyboard(screen, locale + " 조개 수집 동아리")
+	screen.club.shells = 12
+	for spot: Vector2i in [Vector2i(0, 0), Vector2i(3, 3), ShellClubRules.JACKPOT]:
+		screen.board._point_at(spot)
+		screen._use_spot(spot, true)
+		await _settle()
+		_audit(screen, "%s 조개 수집 동아리 %s" % [locale, spot])
+	for cell: String in [ShellClubScreen.BUY, "Prize0", "Prize4", "Prize5", "Die1"]:
+		screen.choose(cell)
+		await _settle()
+		_audit(screen, "%s 조개 수집 동아리 %s" % [locale, cell])
+		await _check_keyboard(screen, "%s 조개 수집 동아리 %s" % [locale, cell])
+	screen.club.pawn(party[0])
+	screen.club.pawn(party[1])
+	screen.board.locked = false
+	screen._result = screen.club.roll()
+	screen.selected = ""
+	screen.refresh()
+	await _settle()
+	_audit(screen, locale + " 조개 수집 동아리에서 굴린 뒤")
+	battle.call("_leave_hub")
+	await _settle()
+	var preparation: CombatPreparation = battle.get("preparation")
+	_audit(preparation, locale + " 정비의 면 되찾기")
+	await _check_keyboard(preparation, locale + " 정비의 면 되찾기")
+	for ally: CombatUnit in party:
+		ally.pawned_finesse_face = 0
+	preparation.hide()
 
 
 ## 상점(#1166)의 고르기 전, 물건·가방·주사위를 고른 때, 살 수 없는 때, 굴린 뒤(이득과 손해).
@@ -498,6 +536,9 @@ func _check_keyboard(top: Control, screen: String) -> void:
 		for key: Key in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_TAB]:
 			# 슬라이더의 좌우는 값을 바꾼다.
 			if from is Slider and key in [KEY_LEFT, KEY_RIGHT]:
+				continue
+			# 조개 판의 방향키는 판 안에서 자리를 옮기고 그때마다 설명 칸을 바꾼다. 판을 떠나는 길은 shell_club_screen_test가 본다.
+			if from is ShellBoard and key != KEY_TAB:
 				continue
 			from.grab_focus()
 			_press(key)

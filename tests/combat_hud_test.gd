@@ -1548,6 +1548,13 @@ func _test_ability_panel_tooltips() -> void:
 		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다")
 	str_slot.release_focus()
 	tooltip.hide()
+	units[0].pawned_finesse_face = 3
+	hud.show_unit(units[0])
+	var finesse_slot: CombatTurnHud.AbilitySlot = slots[CombatUnit.Ability.FINESSE] as CombatTurnHud.AbilitySlot
+	_check(finesse_slot.die_label.get_parsed_text().ends_with(" ✕3") and finesse_slot.tooltip_text.ends_with("\n맡긴 면 3: 나오면 절대실패")
+		and "✕" not in str_slot.die_label.get_parsed_text(), "맡긴 면(#1167)은 솜씨 칸에만 ✕와 눈으로 표시한다: " + finesse_slot.tooltip_text)
+	units[0].pawned_finesse_face = 0
+	hud.show_unit(units[0])
 	var unit_panel: Control = hud.get_node("UnitDetails/UnitPanel") as Control
 	var combat_log: Control = hud.get_node("CombatLog") as Control
 	_check(not unit_panel.get_global_rect().intersects(combat_log.get_global_rect())

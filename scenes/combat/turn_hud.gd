@@ -1793,6 +1793,10 @@ func show_unit(shown: CombatUnit) -> void:
 			CombatActionRules.colorize(die),
 		]
 		slot.tooltip_text = "%s · %s\n%s" % [CombatUnit.ability_name(ability), die, "\n".join(CombatSkillGuide.ability_uses(unit, ability))]
+		var pawned: int = unit.get_pawned_face(ability)
+		if pawned != 0:
+			slot.die_label.text += " [color=#%s]✕%d[/color]" % [UiType.BAD_COLOR.to_html(false), pawned]
+			slot.tooltip_text += "\n" + tr("맡긴 면 %d: 나오면 절대실패") % pawned
 		slot.accessibility_name = CombatUnit.ability_text(unit, ability)
 	# 그림과 글자 사이는 줄바꿈 없는 공백(U+00A0)이라 긴 언어에서 줄이 넘쳐도 함께 넘어간다. 줄 끝에 홀로 남는 가운뎃점은 쓰지 않는다.
 	resource_label.text = "[img=12x12]%s[/img]\u00a0%s  [img=12x12]%s[/img]\u00a0%s" % [

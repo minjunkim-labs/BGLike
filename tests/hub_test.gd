@@ -72,7 +72,7 @@ func _test_pick() -> void:
 		var screen: HubScreen = HubFacilities.make_screen(id)
 		_check(HubFacilities.make_rules(id) != null and screen != null, "켜진 시설에는 규칙과 화면이 있음: %s" % id)
 		screen.free()
-	_check("shop" in open and "forge" in open, "상점과 재련소가 켜져 있음")
+	_check(open.size() == 3, "상점, 조개 수집 동아리, 재련소가 모두 켜져 있음")
 	_check(not HubFacilities.is_open("없음") and not HubFacilities.is_open(null), "모르는 id는 닫혀 있음")
 
 

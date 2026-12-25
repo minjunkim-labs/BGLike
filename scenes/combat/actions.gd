@@ -997,7 +997,8 @@ func sweep_chance(actor: CombatUnit, target: CombatUnit) -> float:
 	if not preview.blocked_reason.is_empty():
 		return 0.0
 	return CombatChecks.hit_chance(actor.get_ability_sides(actor.get_attack_ability()), actor.get_hit_bonus(),
-		grid.armor_class(target), preview.mode, actor.get_ability_modifier(actor.get_attack_ability()))
+		grid.armor_class(target), preview.mode, actor.get_ability_modifier(actor.get_attack_ability()),
+		actor.get_pawned_face(actor.get_attack_ability()))
 
 
 func can_use(actor: CombatUnit, action: String) -> bool:
@@ -1630,7 +1631,7 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, "firework_arrow")
 	var sides: int = actor.get_ability_sides(ability)
 	for _roll: int in 2:
-		last_damage_rolls.append(CombatChecks.damage_roll(sides, dice))
+		last_damage_rolls.append(CombatChecks.damage_roll(sides, dice, 0, actor.get_pawned_face(ability)))
 	var level_term: int = actor.get_ability_modifier(ability)
 	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + level_term)
 	last_damage = CombatChecks.halve_damage(total) if saved.success else total
@@ -2274,7 +2275,7 @@ func _roll_hit(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
 	var hit_bonus: int = actor.get_hit_bonus()
 	var armor_class: int = grid.armor_class(target)
 	last_attack = CombatChecks.hit_roll(attack_sides, hit_bonus, armor_class, preview.mode, dice,
-		actor.get_ability_modifier(attack_ability))
+		actor.get_ability_modifier(attack_ability), actor.get_pawned_face(attack_ability))
 	await resolution.show_roll(CombatDiceRoll.hit(actor, attack_sides, last_attack, last_attack.added(), armor_class, attack_ability))
 	# 연출 중 일시정지 메뉴에서 전투를 포기할 수 있다. 끝난 전투에 결과를 적용하지 않는다.
 	if not _can_continue_attack(actor, target, revision):

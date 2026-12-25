@@ -500,7 +500,9 @@ func _test_run() -> void:
 	var loot: CombatLoot = battle.loot
 	var sword: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
 	battle.party[0].weapon = sword.duplicate(true)
-	loot.refining_stones = 3
+	loot.refining_stones = 5
+	# 조개 수집 동아리에 맡긴 면(#1167)과 강화가 한 저장에서 함께 이어진다. 전사의 솜씨는 d6이다.
+	battle.party[0].pawned_finesse_face = 4
 	for unit: CombatUnit in battle.units.duplicate():
 		if not unit.is_ally:
 			unit.hit_points = 0
@@ -527,7 +529,7 @@ func _test_run() -> void:
 		"주사위가 구르는 동안 이미 결과와 치른 값을 저장함")
 	battle = await _start_battle(saved.sections)
 	screen = battle.hub_screen as ForgeScreen
-	_check(screen != null and screen.forge.pending == pending and battle.party[0].weapon == sword and battle.loot.refining_stones == 0,
+	_check(screen != null and screen.forge.pending == pending and battle.party[0].weapon == sword and battle.loot.refining_stones == 2,
 		"굴리는 중에 꺼도 같은 결과를 고르는 데서 이어짐")
 	screen.resolve(true)
 	var refined: Dictionary = CombatLoot.with_enhancement(sword, pending.enhance)
@@ -538,7 +540,8 @@ func _test_run() -> void:
 	saved = GameSave.read()
 	_check(battle.hub_screen == null and battle.preparation.visible and not saved.sections.has("hub"), "나가면 정비로 감")
 	battle = await _start_battle(saved.sections)
-	_check(battle.preparation.visible and battle.party[0].weapon == refined, "정비에서 이어해도 강화가 남음")
+	_check(battle.preparation.visible and battle.party[0].weapon == refined and battle.loot.refining_stones == 2
+		and battle.party[0].pawned_finesse_face == 4, "정비에서 이어해도 강화와 재련석, 맡긴 면이 남음")
 	current_scene.free()
 	GameSave.delete()
 	GameSave.autosave = false
