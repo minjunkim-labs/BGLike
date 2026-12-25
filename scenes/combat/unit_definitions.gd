@@ -37,6 +37,8 @@ static var _texts: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	"fog_spider": {"name": TranslationServer.tr("독안개 거미")},
 })
 
+## 아군 최대 HP 식의 직업 기본값(능력치 기획서 4-9).
+static var ally_base_hit_points: int = 10
 static var ALLY_WARRIOR: Dictionary = {
 	"abilities": [20, 8, 6, 4, 8, 12],
 	"art_id": "warrior",
@@ -106,8 +108,8 @@ static var NOVICE_BARBARIAN: Dictionary = {
 static var NOVICE_ARCHER: Dictionary = {
 	"abilities": [4, 10, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "novice_archer",
-	"max_hit_points": 28, "armor_class": 7,
-	"attack_bonus": 2, "damage_bonus": 6, "attack_range": 6,
+	"max_hit_points": 20, "armor_class": 7,
+	"attack_bonus": 2, "damage_bonus": 3, "attack_range": 6,
 	"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
 	## 화살이 떠나는 점. 오른쪽을 보는 attack/000 그림(64px)에서 시위에 건 화살의 자리다.
 	"arrow_point": Vector2(44, 22),
@@ -116,7 +118,7 @@ static var NOVICE_ARCHER: Dictionary = {
 static var SCRAP_ROBOT_1000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
 	"art_id": "scrap_robot_1000",
-	"boss": true, "max_hit_points": 80,
+	"boss": true, "max_hit_points": 65,
 	"movement": 4,
 	"attack_bonus": 3, "damage_bonus": 5, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -127,7 +129,7 @@ static var SCRAP_ROBOT_2000: Dictionary = {
 	"art_id": "scrap_robot_2000",
 	"boss": true, "max_hit_points": 180,
 	"movement": 4,
-	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
+	"attack_bonus": 6, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull"]
 }
@@ -136,7 +138,7 @@ static var SCRAP_ROBOT_3000: Dictionary = {
 	"art_id": "scrap_robot_3000",
 	"boss": true, "max_hit_points": 200,
 	"movement": 4,
-	"attack_bonus": 3, "damage_bonus": 8, "attack_range": 1,
+	"attack_bonus": 10, "damage_bonus": 12, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull", "spin"]
 }
