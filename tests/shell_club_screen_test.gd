@@ -275,6 +275,7 @@ func _test_fit(locale: String) -> void:
 ## 절대성공 칸의 설명은 가리키는 동안만 떠서 스크롤할 수 없다. 어느 유니크든, 오른쪽에 올리기 안내가 뜨든 올릴 수 없는 이유가 뜨든 끝까지 보인다.
 func _test_jackpot_fit(locale: String) -> void:
 	var room: float = (screen.detail.get_parent() as Control).size.y
+	var shells: int = club.shells
 	club.shells = 12
 	var seen: Array[String] = []
 	for state: String in ["", "가방 가득", "절대성공 없음"]:
@@ -298,6 +299,7 @@ func _test_jackpot_fit(locale: String) -> void:
 		loot.bag.clear()
 		for unit: CombatUnit in downed:
 			unit.hit_points = downed[unit]
+	club.shells = shells
 	_check(seen.size() == (3 if party.any(func(unit: CombatUnit) -> bool: return unit.kind == CombatUnit.Kind.ARCHER) else 1),
 		"%s: 절대성공 칸의 이유를 모두 봄: %s" % [locale, seen])
 
