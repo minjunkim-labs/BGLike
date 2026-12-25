@@ -299,7 +299,7 @@ func _show_action(info: Control, text: String, node_name: String, reason: String
 	var button: Button = make_button(text, node_name)
 	button.icon = CombatUnit.stat_icon(icon)
 	button.add_theme_constant_override("icon_max_width", int(GoldAmount.ICON_SIDE))
-	button.custom_minimum_size = Vector2(96, 24)
+	button.custom_minimum_size = Vector2(ACTION_WIDTH, 24)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	button.disabled = not reason.is_empty()
 	button.pressed.connect(func() -> void:
@@ -307,10 +307,7 @@ func _show_action(info: Control, text: String, node_name: String, reason: String
 			refresh())
 	var side: VBoxContainer = UiType.column([button], 4)
 	if not reason.is_empty():
-		var why: Label = UiType.body(reason)
-		why.name = "Blocker"
-		why.add_theme_color_override("font_color", UiType.BAD_COLOR)
-		side.add_child(why)
+		side.add_child(make_blocker(reason))
 	detail.add_child(UiType.row([info, side], 8))
 
 
@@ -406,9 +403,7 @@ func _fill_spot(spot: Vector2i) -> void:
 		hints.add_child(UiType.row([UiType.Glyph.new("mouse_left"), UiType.body(
 			tr("%d개부터 올리기") % ShellClubRules.JACKPOT_STAKE if spot == ShellClubRules.JACKPOT and not club.stakes.has(spot) else tr("올리기"))], 5))
 	elif not locked:
-		var why: Label = UiType.body(reason)
-		why.add_theme_color_override("font_color", UiType.BAD_COLOR)
-		hints.add_child(why)
+		hints.add_child(make_blocker(reason))
 	if club.stakes.has(spot):
 		hints.add_child(UiType.row([UiType.Glyph.new("mouse_right"), UiType.body(tr("되돌리기"))], 5))
 	var line: HBoxContainer = UiType.row([odds, info, hints], 12)

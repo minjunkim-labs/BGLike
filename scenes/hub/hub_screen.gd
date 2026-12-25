@@ -13,6 +13,8 @@ const VOID_COLOR: Color = Color("0d0f14")
 ## 화면 가장자리 여백과 설명 칸의 높이(논리 px). 정비 화면과 같다.
 const SCREEN_MARGIN: int = 6
 const DETAIL_HEIGHT: float = 80.0
+## 설명 칸 오른쪽의 동작 버튼과, 그것을 할 수 없는 이유의 폭.
+const ACTION_WIDTH: float = 104.0
 
 var rules: HubRules
 var title_label: Label
@@ -178,6 +180,15 @@ func make_button(text: String, node_name: String) -> Button:
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tooltip.attach(button)
 	return button
+
+
+## 설명 칸 오른쪽에 적는, 할 수 없는 이유. 한 줄로 두면 영어에서 설명이 좁아져 잘리거나 화면 폭을 넘어 `나가기`를 밀어내므로 버튼 폭 안에서 줄을 바꾼다(#1183).
+func make_blocker(reason: String) -> Label:
+	var why: Label = UiType.wrapped(UiType.body(reason))
+	why.name = "Blocker"
+	why.custom_minimum_size.x = ACTION_WIDTH
+	why.add_theme_color_override("font_color", UiType.BAD_COLOR)
+	return why
 
 
 ## 정비 화면과 같은 판. 고른 판은 금색 테두리다.
