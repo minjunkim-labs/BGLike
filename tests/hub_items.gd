@@ -13,10 +13,12 @@ static func best(loot: CombatLoot, id: String) -> Dictionary:
 	return item
 
 
-## 재련소에서 절대성공까지 나온 best(). 올릴 수 있는 수치가 모두 한계까지, 첫 수치만 하나 더 오른다. 올릴 수치가 없으면 best()와 같다.
+## 재련소에서 절대성공까지 나온 best(). 올릴 수 있는 수치가 모두 한계까지 오르고, 하나 더 오르는 수치는 마지막 것이다.
+## 무기는 피해가 +10으로 두 자리가 되어, 명중이 하나 더 오를 때보다 글이 길다. 올릴 수치가 없으면 best()와 같다.
 static func refined(loot: CombatLoot, id: String) -> Dictionary:
 	var item: Dictionary = best(loot, id)
+	var stats: Array[String] = loot.enhanceable_stats(item)
 	var points: Dictionary[String, int] = {}
-	for stat: String in loot.enhanceable_stats(item):
-		points[stat] = CombatLoot.ENHANCE_BONUS_LIMIT if points.is_empty() else CombatLoot.ENHANCE_LIMIT
+	for stat: String in stats:
+		points[stat] = CombatLoot.ENHANCE_BONUS_LIMIT if stat == stats.back() else CombatLoot.ENHANCE_LIMIT
 	return CombatLoot.with_enhancement(item, points)
