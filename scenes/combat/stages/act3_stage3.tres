@@ -35,7 +35,7 @@ Vector2i(11, 7): 1,
 Vector2i(11, 8): 1
 })
 pits = Array[Vector2i]([Vector2i(6, 3), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(10, 3), Vector2i(6, 4), Vector2i(6, 5), Vector2i(6, 6), Vector2i(6, 7)])
-water_cells = Array[Vector2i]([Vector2i(6, 9), Vector2i(7, 9)])
+water_cells = Array[Vector2i]([Vector2i(6, 9), Vector2i(7, 9), Vector2i(8, 9)])
 crate_cells = Array[Vector2i]([Vector2i(4, 8)])
 rock_cells = Array[Vector2i]([Vector2i(10, 5)])
 path_cells = Array[Vector2i]([Vector2i(2, 8), Vector2i(3, 8), Vector2i(4, 8), Vector2i(5, 8), Vector2i(6, 8), Vector2i(7, 8)])

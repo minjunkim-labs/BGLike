@@ -130,6 +130,7 @@ func _test_terrain_layouts() -> void:
 			_check(violations.is_empty(), label + " 북고남저: 바로 뒤 칸보다 높은 칸 " + str(violations))
 			_check(stage.map_size == Vector2i(14, 14), label + " 14×14 맵")
 			_check_behind_props_clear(stage, label)
+			_check_nothing_tall_in_front(stage, label)
 			_check(stage.heights.values().any(func(height: int) -> bool: return height >= 2),
 				label + " 실제 높이2 이상 고지대")
 			var paths: Variant = stage.get("path_cells")
@@ -195,6 +196,7 @@ func _test_first_layout_terrain() -> void:
 			_check(stage.get(property.name) == usual.get(property.name), "%s: 지금 배치와 같은 값 %s" % [label, property.name])
 	_check(usual.crate_cells == [Vector2i(4, 9)] and usual.enemies != stage.enemies, label + ": 지금 배치를 바꾸지 않음")
 	_check_behind_props_clear(stage, label)
+	_check_nothing_tall_in_front(stage, label)
 	var actor: CombatUnit = CombatUnit.new()
 	actor.cell = stage.ally_cells[0]
 	var actions: CombatActions = CombatActions.new()
@@ -236,6 +238,23 @@ func _check_behind_props_clear(stage: CombatStage, label: String) -> void:
 		var behind: Vector2i = prop - Vector2i.ONE
 		_check(not spawns.has(behind) and not props.has(behind) and not blocked.has(behind),
 			label + " 바위·상자 뒤 칸 " + str(behind) + "에 스폰·물체·장식 없음")
+
+
+## 나무와 집은 화면에서 뒤쪽 칸을 가리므로 시작 칸·상자·바위의 앞쪽 세 칸에 두지 않는다(#1011).
+func _check_nothing_tall_in_front(stage: CombatStage, label: String) -> void:
+	var tall: Array[Vector2i] = []
+	var kinds: Dictionary[Vector2i, String] = stage.scenery_cell_kinds()
+	for cell: Vector2i in kinds:
+		if kinds[cell] != "ruin_wall":
+			tall.append(cell)
+	var shown: Array[Vector2i] = stage.ally_cells + stage.crate_cells + stage.rock_cells
+	var enemies: Node = stage.enemies.instantiate()
+	for unit: CombatUnit in enemies.get_children():
+		shown.append(unit.start_cell)
+	enemies.free()
+	for cell: Vector2i in shown:
+		for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+			_check(cell + step not in tall, "%s %s 앞을 나무·집이 가리지 않음: %s" % [label, cell, cell + step])
 
 
 func _check_prop_routes(stage: CombatStage, grid: CombatGrid, actor: CombatUnit,

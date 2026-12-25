@@ -113,7 +113,7 @@
 | `design/images/` | [pixel-art.md](design/pixel-art.md): 타격 효과, 아이콘, 유닛 템플릿, 해상도 비교. [combat-ui.md](design/combat/combat-ui.md): 이동 경로 캡처(`move_path_*`)(`pixel_art_1080p_*`는 [ADR 0002](adr/0002-resolution.md)도 쓴다) |
 | `design/combat/images/` | [combat.md](design/combat/combat.md)의 `combat_ui_*`, [combat-ui.md](design/combat/combat-ui.md)의 `uiux_*`, [dice-presentation.md](design/combat/dice-presentation.md)의 `dice_states.png`, [diagonal.md](design/combat/diagonal.md)의 `diagonal_arrow_band.png` |
 | `design/growth/images/` | [items-loot.md](design/growth/items-loot.md): 준비 화면, 보상, 버리기 확인 |
-| `design/stages/images/` | [terrain-maps.md](design/stages/terrain-maps.md): 높이 모서리 |
+| `design/stages/images/` | [terrain-maps.md](design/stages/terrain-maps.md): 높이 모서리, 장애물 재배치 전후 |
 | `adr/images/` | [ADR 0002](adr/0002-resolution.md)만 쓰는 카메라·HUD·준비 화면·외곽선 캡처 |
 
 `REVIEW.md`의 "건너뛸 것"은 `docs/` 아래 `images/` 폴더를 적는다.
