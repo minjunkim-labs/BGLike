@@ -309,7 +309,8 @@ func _test_run_end() -> void:
 		var party: Array[CombatUnit] = battle.get("party")
 		var actions: CombatActions = battle.get("actions")
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-		loot.bag.append_array([_item("weapon", {"attack_bonus": 1, "damage_bonus": 2}), loot.make_item(CombatLoot.NINTH_LIFE)])
+		loot.bag.append_array([_item("weapon", {"attack_bonus": 1, "damage_bonus": 2})])
+		loot.earn_item(loot.make_item(CombatLoot.NINTH_LIFE))
 		party[0].potions.assign(["healing_potion", "healing_potion"])
 		party[1].spell_slots = 0
 		battle.set("_save_pending", true)
@@ -375,7 +376,7 @@ func _test_run_end() -> void:
 		party = battle.get("party")
 		progress = battle.get("progress")
 		_check(progress.stage_index == 0 and progress.level == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
-			and (battle.get("loot") as CombatLoot).gold == 0
+			and (battle.get("loot") as CombatLoot).gold == 0 and (battle.get("loot") as CombatLoot).earned_uniques.is_empty()
 			and party.all(func(unit: CombatUnit) -> bool:
 				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty() and unit.dice_level == 0
 					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit))),

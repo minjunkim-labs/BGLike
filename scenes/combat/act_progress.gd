@@ -97,7 +97,7 @@ static func is_first_layout(data: Dictionary) -> bool:
 static func is_valid_state(data: Variant, count: int, loot: CombatLoot) -> bool:
 	if not (data is Dictionary and data.get("stage") is int and data.stage >= 0 and data.stage < count
 			and data.get("rewarded") is bool and data.get("rewards") is Array
-			and (data.rewards as Array).all(loot.is_valid_item)
+			and (data.rewards as Array).all(loot.is_valid_drop)
 			and data.rewards.size() <= CombatUnit.SAVED_INT_LIMIT):
 		return false
 	if data.get("first_layout", false) is not bool or data.get("first_layout", false) and data.stage != 0:

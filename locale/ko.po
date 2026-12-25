@@ -4203,6 +4203,7 @@ msgid "구매 %d"
 msgstr "구매 %d"
 
 #: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "내놓을 유니크가 없습니다."
 msgstr "내놓을 유니크가 없습니다."
 

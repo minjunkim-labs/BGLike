@@ -2,7 +2,9 @@ class_name ShopScreen
 extends HubScreen
 ## 상점 화면(#1166). 왼쪽은 진열대와 흥정·감정, 오른쪽은 공용 가방이다. 칸이나 주사위를 고르면 아래 칸에 결과와 동작 버튼 하나가 나온다.
 
-const CARD_WIDTH: float = 120.0
+const CARD_WIDTH: float = 79.0
+## 유니크는 이름이 길고 수치가 셋까지 있어 칸이 넓다.
+const UNIQUE_CARD_WIDTH: float = 121.0
 const GOODS_ICON: float = 48.0
 const BAG_COLUMNS: int = 6
 const REWARD_SIDE: float = 26.0
@@ -14,7 +16,7 @@ const DIM_COLOR: Color = Color("9aa3b2")
 ## 산 물건이 있던 칸의 그림과 글.
 const SOLD_TINT: Color = Color("8a939b")
 const SOLD_TEXT_COLOR: Color = Color("6e7787")
-const CARD_HEIGHT: float = 126.0
+const CARD_HEIGHT: float = 134.0
 const DEALS: Array[String] = [ShopRules.HAGGLE, ShopRules.APPRAISE]
 
 var shop: ShopRules:
@@ -50,7 +52,7 @@ func _title() -> String:
 func _first_focus() -> Control:
 	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이고, 그것도 없으면 `나가기`다.
 	for index: int in range(shop.stock.size()):
-		if not shop.sold[index]:
+		if not shop.sold[index] and not shop.stock[index].is_empty():
 			return find_child("Stock%d" % index, true, false) as Control
 	return find_child("Bag0", true, false) as Control
 
@@ -71,28 +73,36 @@ func _fill_body() -> void:
 	body.add_child(bag)
 
 
-## 진열한 물건 하나. 그림, 이름, 수치, 값을 위에서 아래로 보인다.
+## 진열한 물건 하나. 그림, 이름, 수치, 값을 위에서 아래로 보인다. 내놓을 유니크가 없으면 빈 진열대만 보인다.
 func _goods_card(index: int) -> Button:
 	var item: Dictionary = shop.stock[index]
 	var node_name: String = "Stock%d" % index
 	var card: Button = item_cell(node_name, item, "slot")
 	card.icon = null
-	card.custom_minimum_size = Vector2(CARD_WIDTH, CARD_HEIGHT)
-	var item_name: Label = UiType.subject(rules.loot.name_of(item))
+	card.custom_minimum_size = Vector2(UNIQUE_CARD_WIDTH if ShopRules.STOCK_KINDS[index] == ShopRules.UNIQUE else CARD_WIDTH, CARD_HEIGHT)
+	var item_name: Label = UiType.wrapped(_dim(tr("내놓을 유니크가 없습니다.")) if item.is_empty() else UiType.subject(rules.loot.name_of(item)))
 	var column: VBoxContainer = UiType.column([UiType.icon(ItemCell.icon(rules.loot, item), GOODS_ICON), Plank.new(), item_name], 0)
 	(column.get_child(0) as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	item_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	item_name.add_theme_constant_override("line_spacing", -2)
 	# 장비의 이름과 수치는 카드에 다 있다. 효과가 있는 물건만 올렸을 때 설명을 띄운다.
 	if rules.loot.effect_description_of(item).is_empty():
 		card.tooltip_text = ""
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
-	column.offset_bottom = -4.0
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 1)
+	column.offset_bottom = -3.0
 	card.add_child(column)
-	for stat: String in item.stats:
-		var line: HBoxContainer = UiType.row([_dim(CombatLoot.stat_label(stat)), UiType.value("%+d" % int(item.stats[stat]))])
-		line.alignment = BoxContainer.ALIGNMENT_CENTER
-		column.add_child(line)
+	if item.is_empty():
+		card.disabled = true
+		return card
+	# 넓은 칸에서는 짧은 수치 둘이 한 줄에 선다.
+	var stats: HFlowContainer = HFlowContainer.new()
+	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats.alignment = FlowContainer.ALIGNMENT_CENTER
+	stats.add_theme_constant_override("h_separation", 6)
+	stats.add_theme_constant_override("v_separation", 0)
+	for stat: PackedStringArray in rules.loot.stat_lines(item):
+		stats.add_child(UiType.row([_dim(stat[0]), UiType.value(stat[1])]))
+	column.add_child(stats)
 	var room: Control = Control.new()
 	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -228,24 +238,29 @@ func _fill_detail() -> void:
 		detail.add_child(_dim(tr("흥정과 감정 중 하나를 한 번만 할 수 있습니다.")))
 
 
-## 고른 아이템의 이름·수치·효과. 살 장비는 캐릭터마다 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
+## 고른 아이템의 이름·수치·효과. 살 장비의 수치는 진열 칸에 있으므로 그 자리에 캐릭터마다 지금 장비와 견준 값을 보인다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
 ## 보기만 하는 보상은 action이 null이다.
 func _fill_item(item: Dictionary, action: Button, blocker: String, compare: bool = true) -> void:
 	var loot: CombatLoot = rules.loot
 	var texts: PackedStringArray = loot.describe(item).split("\n", true, 1)
 	var title: PackedStringArray = texts[0].split(" · ", true, 1)
-	var info: VBoxContainer = UiType.column([UiType.row([UiType.subject(title[0])], 8)], 2)
+	var head: HFlowContainer = HFlowContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("h_separation", 12)
+	head.add_theme_constant_override("v_separation", 2)
+	head.add_child(UiType.subject(title[0]))
+	var info: VBoxContainer = UiType.column([head], 2)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if title.size() > 1:
-		info.get_child(0).add_child(UiType.body(title[1]))
-	if texts.size() > 1:
-		info.add_child(UiType.wrapped(UiType.body(texts[1])))
 	var kind: String = loot.kind_of(item)
 	if compare and kind != "potion":
 		for unit: CombatUnit in rules.party:
 			if loot.can_equip(unit, item):
 				var current: Dictionary = unit.weapon if kind == "weapon" else unit.armor
-				info.add_child(UiType.row([_dim(unit.get_short_name()), ItemComparison.badge(loot, unit, current, item)], 6))
+				head.add_child(UiType.row([_dim(unit.get_short_name()), ItemComparison.badge(loot, unit, current, item)], 6))
+	elif title.size() > 1:
+		head.add_child(UiType.body(title[1]))
+	if texts.size() > 1:
+		info.add_child(UiType.wrapped(UiType.body(texts[1])))
 	_place_detail(UiType.icon(ItemCell.icon(loot, item), CombatActionRules.ICON_SIZE), info, action, blocker)
 
 

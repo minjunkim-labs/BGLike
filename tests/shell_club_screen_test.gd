@@ -252,7 +252,7 @@ func _test_fit(locale: String) -> void:
 	for ally: int in range(party.size()):
 		cases.append(screen.choose.bind(ShellClubScreen.DIE % ally))
 	cases.append(screen.choose.bind(ShellClubScreen.BUY))
-	for id: String in loot.unique_candidates(party, []):
+	for id: String in loot.unique_candidates(party):
 		var item: Dictionary = loot.roll_unique(id, club.dice, 2)
 		cases.append(func() -> void:
 			club.prizes[ShellClubRules.Prize.UNIQUE] = [item]

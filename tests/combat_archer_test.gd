@@ -1573,15 +1573,15 @@ func _test_barrage_roll_and_save() -> void:
 	var item_id: String = "oji_bow"
 	var definition: Dictionary = CombatLoot.new().definition(item_id)
 	var loot: CombatLoot = CombatLoot.new({
-		"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0, "unique_drop_chance": 1.0,
+		"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0,
 		"items": [definition],
 	})
 	var archer: CombatUnit = _fixture().units[0]
 	for act: int in range(2, 4):
 		for face: int in range(1, 4):
-			var rolled: Dictionary = loot.roll_item(_dice(
-				[1, [1, 3, 5][act - 1], [1, 4, 7][act - 1], face],
-				[1, [2, 4, 6][act - 1], [3, 6, 9][act - 1], 3]), act, [archer])
+			var rolled: Dictionary = loot.roll_unique(item_id, _dice(
+				[[1, 3, 5][act - 1], [1, 4, 7][act - 1], face],
+				[[2, 4, 6][act - 1], [3, 6, 9][act - 1], 3]), act)
 			_check(rolled["stats"]["barrage_cap"] == face + 1, "각 막의 각궁 발수 상한 후보는 2·3·4발이다.")
 			var restored: Dictionary = bytes_to_var(var_to_bytes(rolled))
 			_check(loot.is_valid_item(restored) and restored == rolled, "각궁 발수 상한은 저장 직렬화 뒤에도 유지된다.")
@@ -1757,8 +1757,8 @@ func _test_archer_unique_snapshot_and_save() -> void:
 	archer.weapon = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 3})
 	archer.armor = loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	archer.arrow_barrage_left = 0
-	loot.bag.append(loot.make_item("oji_bow", {"attack_bonus": 2, "damage_bonus": 3, "barrage_cap": 4}))
-	loot.bag.append(loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1}))
+	loot.earned_uniques.assign(["oji_bow", "wanderer_armor"])
+	loot.earn_item(loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1}))
 
 	var state: Dictionary = CombatSnapshot.capture_combat(progress, false, f.actions, loot, units, f.turns, archer)
 	_check(CombatSnapshot.is_valid_combat(state, 9, lookup, loot),
@@ -1769,7 +1769,10 @@ func _test_archer_unique_snapshot_and_save() -> void:
 	bad_cap.units[1].weapon.stats.barrage_cap = 5
 	_check(not CombatSnapshot.is_valid_combat(bad_cap, 9, lookup, loot), "잘못된 장착 barrage_cap(5) 스냅샷 거부")
 	var bad_bag_cap: Dictionary = state.duplicate(true)
-	bad_bag_cap.bag[0].stats.barrage_cap = 5
+	bad_bag_cap.bag.append(bad_bag_cap.units[1].weapon)
+	bad_bag_cap.units[1].weapon = {}
+	_check(CombatSnapshot.is_valid_combat(bad_bag_cap, 9, lookup, loot), "가방 속 각궁 스냅샷 검증 통과")
+	bad_bag_cap.bag.back().stats.barrage_cap = 5
 	_check(not CombatSnapshot.is_valid_combat(bad_bag_cap, 9, lookup, loot), "가방 속 잘못된 barrage_cap(5) 스냅샷 거부")
 	for bad_left: Variant in [2, -1, "0"]:
 		var bad_uses: Dictionary = state.duplicate(true)
@@ -1830,6 +1833,6 @@ func _test_archer_unique_snapshot_and_save() -> void:
 		and r_units[1].arrow_barrage_left == 0
 		and r_units[1].armor.get("id") == "wanderer_armor",
 		"GameSave 복원 후 barrage_cap(3)·arrow_barrage_left(0)·유유자적 보존")
-	_check(r_loot.bag.size() == 2 and int(r_loot.bag[0].get("stats", {}).get("barrage_cap", 0)) == 4
-		and r_loot.bag[1].get("id") == "wind_bow",
-		"GameSave 복원 후 가방 속 각궁 barrage_cap(4)·바람 활 보존")
+	_check(r_loot.bag.size() == 1 and r_loot.bag[0].get("id") == "wind_bow"
+		and r_loot.earned_uniques == ["oji_bow", "wanderer_armor", "wind_bow"],
+		"GameSave 복원 후 가방 속 바람 활과 얻은 유니크의 기록 보존")

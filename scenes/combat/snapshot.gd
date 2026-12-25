@@ -50,6 +50,7 @@ static func capture_combat(progress: CombatActProgress, waiting_for_start: bool,
 	state["bag"] = loot.bag
 	state["gold"] = loot.gold
 	state["refining_stones"] = loot.refining_stones
+	state["earned_uniques"] = loot.earned_uniques
 	state["units"] = units.map(func(unit: CombatUnit) -> Dictionary: return unit.save_state(units))
 	state["turns"] = turns.save_state(units)
 	state["last_ally"] = units.find(last_ally)
@@ -120,6 +121,8 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 	if fairies > 1 or fairies == 1 and saved_units.slice(0, identities.size()).any(func(saved: Dictionary) -> bool:
 			return saved.kind == CombatUnit.Kind.MAGE and saved.ally and saved.get("stone_fairy_left", 1) > 0):
 		return false
+	if not _valid_uniques(state, loot):
+		return false
 	if not (state.last_ally >= 0 and state.last_ally < count and saved_units[state.last_ally].ally
 			and [saved_units[state.last_ally].kind, true] != fairy
 			and CombatTurns.is_valid_state(state.get("turns"), count)
@@ -128,7 +131,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 	# 떨어진·주운 아이템은 이 스테이지의 상자 수를 넘지 않고, 남은 상자 칸에 떨어져 있지 않다.
 	var crates: Array = state.props.filter(func(saved: Array) -> bool: return saved[0] == "crate")
 	if not (CombatFloorLoot.is_valid_state(state.get("floor_loot"), meta.map_size,
-			maxi(0, meta.crate_count - crates.size()), loot.is_valid_item)
+			maxi(0, meta.crate_count - crates.size()), loot.is_valid_drop)
 			and crates.all(func(saved: Array) -> bool: return state.floor_loot.drops.all(
 				func(drop: Array) -> bool: return drop[0] != saved[1]))):
 		return false
@@ -216,8 +219,12 @@ static func _is_valid_hub(hub: Variant, combat: Dictionary, loot: CombatLoot, st
 		return false
 	var saved_party: Array = combat.units.filter(func(unit: Dictionary) -> bool:
 		return unit.ally and unit.kind != CombatUnit.Kind.STONE_FAIRY)
-	return HubFacilities.make_rules(combat.facilities.back()).is_valid_state(hub, loot,
-		combat.stage / CombatActProgress.STAGES_PER_ACT + 1, saved_party)
+	var rules: HubRules = HubFacilities.make_rules(combat.facilities.back())
+	if not rules.is_valid_state(hub, loot, combat.stage / CombatActProgress.STAGES_PER_ACT + 1, saved_party):
+		return false
+	# 이미 얻은 유니크를 내놓거나, 얻었다는 유니크가 기록에 없으면 같은 유니크를 두 번 얻을 수 있다.
+	var offers: Dictionary[String, bool] = rules.unique_offers(hub)
+	return offers.keys().all(func(id: String) -> bool: return offers[id] == (id in combat.earned_uniques))
 
 
 ## 검증된 전투 상태를 progress·loot·units·actions·turns에 순서대로 복원한다.
@@ -230,6 +237,7 @@ static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: C
 	loot.bag.assign(state.bag)
 	loot.gold = state.gold
 	loot.refining_stones = state.refining_stones
+	loot.earned_uniques.assign(state.earned_uniques)
 	for saved: Dictionary in state.units.slice(units.size()):
 		units.append(spawn_enemy.call(saved) as CombatUnit)
 	for index: int in range(units.size()):
@@ -247,6 +255,20 @@ static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: C
 
 static func _valid_items(items: Variant, loot: CombatLoot) -> bool:
 	return items is Array and (items as Array).all(loot.is_valid_item)
+
+
+## 유니크는 거점에서만, 한 런에 하나씩만 얻는다(#1169). 얻은 유니크의 기록은 서로 다르고, 가방과 장비의 유니크는
+## 그 기록에 하나씩만 있다. 팔거나 버린 유니크는 기록에만 남는다.
+static func _valid_uniques(state: Dictionary, loot: CombatLoot) -> bool:
+	var earned: Variant = state.get("earned_uniques")
+	if not (earned is Array and earned.all(func(id: Variant) -> bool:
+			return id is String and loot.is_unique(id) and earned.count(id) == 1)):
+		return false
+	var held: Array = state.bag.duplicate()
+	for unit: Dictionary in state.units:
+		held.append_array([unit.weapon, unit.armor])
+	var ids: Array = held.filter(loot.is_unique).map(func(item: Dictionary) -> String: return item.id)
+	return ids.all(func(id: String) -> bool: return id in earned and ids.count(id) == 1)
 
 
 ## 재화는 음수가 될 수 없다. 거점 시설에서 벌고 쓰므로 지금 스테이지로 상한을 계산하지 않는다 (#1165).

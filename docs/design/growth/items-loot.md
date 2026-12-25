@@ -9,13 +9,13 @@
 
 ## 흐름
 
-승리 → (막의 마지막 스테이지면 거점 시설) → 정비 → 다음 스테이지 또는 다음 막의 지도 준비로 간다. 거점 시설은 [골드와 거점](gold-hub.md)이 기준이다. 지금은 상점만 구현했다. 결과 창의 `보상 확인`을 누르면 (거점 시설을 거쳐) 정비 화면이 바로 열리고, 정비 화면의 진행 버튼을 누르면 바로 다음으로 간다. 보상만 보는 단계와 `정비하기` 버튼은 없다(2026-12-16 소유자 요청).
+승리 → (막의 마지막 스테이지면 거점 시설) → 정비 → 다음 스테이지 또는 다음 막의 지도 준비로 간다. 거점 시설은 [골드와 거점](gold-hub.md)이 기준이다. 결과 창의 `보상 확인`을 누르면 (거점 시설을 거쳐) 정비 화면이 바로 열리고, 정비 화면의 진행 버튼을 누르면 바로 다음으로 간다. 보상만 보는 단계와 `정비하기` 버튼은 없다(2026-12-16 소유자 요청).
 정비는 승리 뒤에만 연다. 새 게임·다음 전투의 지도 준비([#345](https://github.com/minjunkim-labs/BGLike/issues/345))에는 `정비` 버튼이 없고, 지형·적을 확인한 뒤 `전투 시작`을 눌러야 적 선공을 포함한 차례가 진행된다([사용자 요청 #395](https://github.com/minjunkim-labs/BGLike/issues/395)). 정비를 여는 것만으로 HP·횟수·아이템을 회복하지 않는다.
 3-3도 보상과 정비를 마친 뒤 졸업한다.
 패배하면 보상이 없다. 런이 끝나 장비·가방·물약이 모두 사라지고 저장도 지운다([게임 구조 2-2](../game-structure.md#2-2-흐름)).
 몬스터 드랍을 승리 시 한 번만 모은다.
-현재 보장·추가·나무 상자 드랍은 모두 유니크를 7% 확률로 먼저 뽑는다. 유니크가 나오지 않거나 후보가 없으면 일반 풀(무기 2·방어구 2·회복 물약 3·기름병 1)에서 뽑는다.
-유니크 드랍 폐지는 구현 전이다. 기획에서는 일반 풀에서만 드랍을 뽑고 유니크는 상점과 조개 수집 동아리에서만 얻는다([골드와 거점](gold-hub.md)).
+보장·추가·나무 상자 드랍은 모두 일반 풀(무기 2·방어구 2·회복 물약 3·기름병 1)에서 뽑는다.
+유니크는 떨어지지 않는다. 상점과 조개 수집 동아리에서만 얻는다([골드와 거점](gold-hub.md), [#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)).
 승리마다 보장1개와 몬스터별 추가 드랍을 합산한다.
 나무 상자를 부수면 떨어진 아이템을 아군이 주워 승리 보상에 더한다. 줍지 않은 아이템은 사라진다([환경요소 3장](../combat/environment.md#3-박스-드랍과-줍기)).
 M5에서는 처음 배치한 새끼와 생성한 새끼 모두 추가 드랍에서 제외한다. 엄마 거미와 보스는 일반 몬스터와 같은35%를 사용한다. 1-1은 보장1개뿐이다. 3-1은 엄마 거미 1마리와 독안개 거미 2마리분만 추가 추첨한다.
@@ -177,15 +177,15 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 | 방어구 방어 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~7 |
 | 방어구 최대 HP | 1막 +2~4, 2막 +5~8, 3막 +9~14 |
 | 물약 수령 | 보상1개당 물약1개 |
-| 추첨 비중 | 일반 카테고리를 무기 2·방어구 2·회복 물약 3·기름병 1로 뽑고, 무기는 파티가 쓸 수 있는 일반 무기(철검·단궁) 중 균등 선택. 현재 유니크는 후보 중 균등 선택. 보장·추가·나무 상자가 같은 추첨. 파티 누구도 착용할 수 없는 아이템(`range_type`·전용 유니크·`equip_requirements`)은 후보에서 제외하고, 1막에는 직업 전용 유니크도 제외([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#703](https://github.com/minjunkim-labs/BGLike/issues/703)) |
-| 유니크 드랍 확률 | 0. 몬스터·상자는 유니크를 떨구지 않음(구현 전, 현재 코드는 `item_data.json`의 `unique_drop_chance` 0.07) |
+| 추첨 비중 | 일반 카테고리를 무기 2·방어구 2·회복 물약 3·기름병 1로 뽑고, 무기는 파티가 쓸 수 있는 일반 무기(철검·단궁) 중 균등 선택. 보장·추가·나무 상자가 같은 추첨. 파티 누구도 착용할 수 없는 무기(`range_type`)와 유니크는 후보에서 제외([#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)) |
+| 유니크 | 떨어지지 않음. 상점·조개 수집 동아리의 후보 중 균등 선택. 한 런에 같은 유니크는 하나([#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)) |
 | 몬스터당 추가 확률 | 0.35(35%) |
 | 물약 보유 한도 | 캐릭터당 **3칸, 회복 물약과 기름병이 공유**. 기획 확정값 |
 | 공용 가방 한도 | 12칸. M7 확정값([#205](https://github.com/minjunkim-labs/BGLike/issues/205)) |
 | 등급 | 없음. 막별 수치 상승을 사용 |
 
 화면에는 장착한 캐릭터의 공격 능력치 이름을 붙여 `attack_bonus`를 `힘 명중`·`솜씨 명중`·`지능 명중`, `damage_bonus`를 `힘 피해`·`솜씨 피해`·`지능 피해`로, `defense_bonus`를 `방어`로, 능력치 가감은 능력치 이름만(`힘 +2`) 표기한다. 소유자가 없는 보상·가방 칸은 `명중`·`피해`로 쓴다(2026-11-30 결정, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)에서 `CombatLoot.stat_label`·`describe`로 구현, [아이템 기획 폼](item-form.md#3-수치-가감)).
-지원 수치는 `attack_bonus`·`damage_bonus`·`defense_bonus`·`max_hit_points`와, 능력치 가감 `strength_modifier`·`agility_modifier`·`finesse_modifier`·`intelligence_modifier`·`will_modifier`·`health_modifier`, `max_movement`다. 가감과 `max_movement`는 범위에 음수를 쓸 수 있다. 드랍마다 후보 목록에서 하나를 고르는 인스턴스 수치는 `choice_stats`(예: 명예 회복의 `heal_die`, 유효 면 수 4·6·8·10·12 / 오죽 통아 각궁의 `barrage_cap`, 후보 2·3·4)로 정의한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)).
+지원 수치는 `attack_bonus`·`damage_bonus`·`defense_bonus`·`max_hit_points`와, 능력치 가감 `strength_modifier`·`agility_modifier`·`finesse_modifier`·`intelligence_modifier`·`will_modifier`·`health_modifier`, `max_movement`다. 가감과 `max_movement`는 범위에 음수를 쓸 수 있다. 아이템을 만들 때 후보 목록에서 하나를 고르는 인스턴스 수치는 `choice_stats`(예: 명예 회복의 `heal_die`, 유효 면 수 4·6·8·10·12 / 오죽 통아 각궁의 `barrage_cap`, 후보 2·3·4)로 정의한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)).
 `max_hit_points`는 방어구 전용이다. 무기에 넣으면 디버그 실행의 데이터 검증에서 거부한다.
 장비의 두 수치를 독립 추첨한다. 얻은 장비는 다음 막에서도 수치를 유지한다.
 능력치 가감은 주사위 면 수를 바꾸지 않는다. 일반 능력치 굴림값은 `max(1, 눈 + 레벨 + 해당 능력치 가감)`이다. AC·DC에는 표준값에 더한다. 최대 이동은 최소 1칸이다. 구현은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)이고, `item_data.json`의 기존 일반 아이템은 아직 가감을 쓰지 않으며 유니크 `고사리 갑주`가 `intelligence_modifier`를 처음 사용한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845)). 게임 안 설명은 수치에서 자동으로 만들고, `effect_description`이 있는 유니크는 그 문장을 아래에 붙인다(`CombatLoot.describe`).
@@ -196,11 +196,11 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 2. `kind`를 `weapon`, `armor`, `potion` 중 하나로 넣는다.
 3. `weight`에 양의 정수 추첨 비중을 넣는다. 일반 무기(`unique`가 아닌 무기)의 `weight`는 모두 같아야 하고, 그 값이 무기 카테고리 비중이다. 유니크의 `weight`는 추첨에 쓰지 않는다. `stats`의 각 수치는 `[[1막 최소, 최대], [2막 최소, 최대], [3막 최소, 최대]]`다. 물약과 수치가 없는 공용 방어구(아홉 번째 목숨)의 `stats`는 비운다. 유니크·착용 조건·무기 특성 아이템은 선택 필드로 `unique`, `effect_id`, `effect_description`, `equip_requirements`(`{"능력치": 면 수}`), `choice_stats`(막별 후보 배열 3개), `granted_action`, `range_type`(`melee`·`ranged`, 무기 전용), `attack_range_bonus`, `direct_fire`, `used_icon`을 쓸 수 있다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#848](https://github.com/minjunkim-labs/BGLike/issues/848)).
 4. `icon`에 `scenes/combat/art/icons/items/`의 파일 이름(확장자 제외)을 넣는다. 일반 무기는 근접 `철검`(`trial_weapon`)에 `sword`, 원거리 `단궁`(`shortbow`)에 `bow`를 직접 지정해 `unit_icons`를 쓰지 않는다(선택 필드 `unit_icons` 재정의 기능은 유지). 파일이 없으면 디버그 실행의 데이터 검증에서 거부한다. [아이콘 규격](../pixel-art.md#아이템-아이콘)을 따른다. 유니크 9종은 아이템 id와 같은 이름의 전용 아이콘을 쓰고, 아홉 번째 목숨의 `used_icon`은 `ninth_life_used`다([#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 마법사 몫 2종은 [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)).
-5. `extra_drop_chance`와 `unique_drop_chance`에 0~1 확률을 넣는다(`unique_drop_chance`를 생략하면 0이다). `potion_limit`과 `bag_limit`에 양의 정수 한도를 넣는다.
+5. `extra_drop_chance`에 0~1 확률을 넣는다. `potion_limit`과 `bag_limit`에 양의 정수 한도를 넣는다.
 6. 메인 장면을 다시 실행한다. 변경한 값은 새 실행에서 읽는다.
 
 모든 캐릭터가 두 장비 칸을 사용한다. 모든 무기(일반 `철검`·`단궁`과 유니크 무기)는 거리 유형(`range_type`: `melee`·`ranged`)이 착용자의 기본 공격 거리 유형과 같아야 장착한다([#846](https://github.com/minjunkim-labs/BGLike/issues/846)).
-일반 방어구·물약과 공용 유니크 아홉 번째 목숨은 착용 조건과 등급을 두지 않는다([아이템 기획 폼의 미정](item-form.md#미정)). 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한하며, 파티 중 누구도 착용할 수 없는 무기·유니크는 드랍 풀에서 제외한다. 기획상 상점·조개 수집 동아리의 유니크 후보는 파티 직업이 쓸 수 있는 것이며 막 제한이 없다([골드와 거점](gold-hub.md)). 현재 드랍 추첨에서 `party`가 비어 있으면 파티 필터를 생략하고, 유니크 후보가 0개이면 일반 풀로 대체 추첨한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [유니크 문서](unique-items.md)).
+일반 방어구·물약과 공용 유니크 아홉 번째 목숨은 착용 조건과 등급을 두지 않는다([아이템 기획 폼의 미정](item-form.md#미정)). 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한하며, 파티 중 누구도 착용할 수 없는 무기는 드랍 풀에서 제외한다. 상점·조개 수집 동아리의 유니크 후보는 파티 직업이 쓸 수 있고 이번 런에 얻은 적 없는 것이며 막 제한이 없다([골드와 거점](gold-hub.md)). 드랍 추첨에서 `party`가 비어 있으면 파티 필터를 생략한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [유니크 문서](unique-items.md)).
 비리소스 파일인 `item_data.json`은 내보내기 프리셋 세 개(`export_presets.cfg`)의 포함 필터에 모두 들어 있다.
 
 ## 검증 경계
@@ -209,7 +209,7 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 2026-10-11 로컬 전체 검사에서 Python51개와 Godot4042개 검사를 통과했다.
 Godot 확인 수는 turns2366·checks61·actions284·HUD1091·AI67·progression104·loot69이다.
 드랍 검사에는 고정seed와 추가 확률0·1을 사용한다.
-현재 코드의 2단계 추첨(구현 전: 유니크 드랍 제거)은 유니크 확률 0·1(관문 굴림 없음)과 0.0699/0.07 경계, 1막 직업 전용 제외, 파티 필터, 빈 파티·빈 유니크 풀 폴백, 일반 무기 분배, 20000회·5000회·1000런 분포, 나무 상자 드랍을 검사한다.
+드랍 추첨은 유니크가 나오지 않는 것, 파티 필터, 빈 파티, 일반 무기 분배, 분포, 나무 상자 드랍을 검사한다. 유니크는 한 번 얻으면 팔거나 버려도 후보에 다시 들지 않는 것을 검사한다([#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)).
 검사 전용 데이터로 범위와 세 종류, 독립 수치, 장비 교체, 한도와 양도, 전투 불능 수령을 검사한다.
 검사 전용 데이터와 별도로 실제 기획 데이터의 막별 범위와 추첨 비중을 검사한다.
 방어구 HP 하한·반복 교체·전투 불능·막 복구와 실제 물약 회복 상한을 검사한다.

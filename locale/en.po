@@ -4216,6 +4216,7 @@ msgid "구매 %d"
 msgstr "Buy %d"
 
 #: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "내놓을 유니크가 없습니다."
 msgstr "No unique is on offer."
 
@@ -4628,7 +4629,7 @@ msgstr "Black Bamboo Horn Bow"
 
 #: scenes/combat/item_data.json
 msgid "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
-msgstr "As an action, fire up to %d stored baby arrows at one target. If the target goes down, the remaining arrows are lost. Once per act."
+msgstr "Once per act, as an action, fire up to %d stored baby arrows at one target. Any arrows left when it goes down are lost."
 
 #: scenes/combat/item_data.json
 msgid "유유자적"

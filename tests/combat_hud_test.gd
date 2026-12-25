@@ -5852,6 +5852,8 @@ func _test_camera_follow_restore() -> void:
 	battle.set("waiting_for_start", false)
 	units[0].cell = Vector2i(0, 0)
 	units[1].cell = Vector2i(1, 0)
+	# 앞 검사가 입힌 유유자적은 거점에서 얻은 기록이 없어 저장으로 읽히지 않는다(#1169).
+	units[1].armor = {}
 	battle.call("_update_turn_ui")
 	var state: Dictionary = battle.call("combat_state")
 	_check(battle.call("restore_combat", state), "저장한 전투 상태를 다시 읽음")
