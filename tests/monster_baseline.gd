@@ -1,5 +1,5 @@
 extends RefCounted
-## 몬스터 수치 튜닝(2026-11, #702) 이전의 몬스터 수치와 독 틱 피해.
+## 몬스터 수치 튜닝(2026-11, #702) 이전의 몬스터 수치와 독 틱 피해, 아군 최대 HP의 직업 기본값(#1104 이전).
 ## 기존 회귀 검사는 판정·AI·장판 규칙을 검증하려고 이 값을 가정한다. `apply()`로 실제 정의를 이 값으로 되돌린 뒤 검사한다.
 ## 지금 쓰는 실제 값은 tests/combat_monster_stats_test.gd가 따로 검사한다.
 
@@ -109,4 +109,5 @@ static func apply() -> void:
 	CombatUnitDefinitions.MOTHER_SPIDER.merge(_mother_spider())
 	CombatUnitDefinitions.FOG_SPIDER.clear()
 	CombatUnitDefinitions.FOG_SPIDER.merge(_fog_spider())
+	CombatUnitDefinitions.ally_base_hit_points = 5
 	CombatActionRules.poison_tick_damage = 1

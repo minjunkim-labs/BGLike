@@ -1,5 +1,5 @@
 extends SceneTree
-## 실제 몬스터 수치와 #702의 규칙 변경(새끼 거미 상한, 보스 기름 면역, 독 틱 피해)을 검사한다.
+## 실제 몬스터 수치, 아군 최대 HP와 #702의 규칙 변경(새끼 거미 상한, 보스 기름 면역, 독 틱 피해)을 검사한다.
 ## 다른 검사는 MonsterBaseline으로 튜닝 이전 값을 가정하므로, 지금 쓰는 값은 이 파일만 확인한다.
 ## 값의 근거는 docs/design/combat/ability.md 7장과 docs/design/monsters/ 문서다.
 
@@ -27,6 +27,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	_test_stat_table()
+	_test_ally_hit_points()
 	_test_overload_thresholds()
 	_test_slip_chances()
 	_test_spiderling_hit_chances()
@@ -65,14 +66,14 @@ func _sides(unit: CombatUnit) -> Array[int]:
 ## 몬스터마다 [종류, HP, AC, 공격 가산, 피해 보정, 이동력, 능력치 주사위(힘·민첩·솜씨·지능·의지·건강)].
 func _test_stat_table() -> void:
 	var table: Array = [
-		[CombatUnit.Kind.SPIDERLING, 1, 4, 5, 3, 8, [4, 4, 8, 4, 4, 4]],
-		[CombatUnit.Kind.WARRIOR, 44, 7, 3, 6, 6, [10, 6, 8, 4, 4, 4]],
-		[CombatUnit.Kind.ARCHER, 28, 7, 2, 6, 6, [4, 10, 8, 4, 4, 4]],
+		[CombatUnit.Kind.SPIDERLING, 1, 4, 5, 2, 8, [4, 4, 8, 4, 4, 4]],
+		[CombatUnit.Kind.WARRIOR, 36, 7, 3, 4, 6, [10, 6, 8, 4, 4, 4]],
+		[CombatUnit.Kind.ARCHER, 20, 7, 2, 3, 6, [4, 10, 8, 4, 4, 4]],
 		[CombatUnit.Kind.MOTHER_SPIDER, 40, 6, 3, 7, 4, [8, 6, 8, 4, 6, 8]],
 		[CombatUnit.Kind.FOG_SPIDER, 24, 5, 3, 6, 4, [6, 6, 8, 4, 4, 8]],
-		[CombatUnit.Kind.SCRAP_ROBOT_1000, 160, 6, 3, 8, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_2000, 180, 7, 3, 8, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 3, 8, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_1000, 65, 6, 3, 5, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_2000, 180, 7, 6, 8, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 10, 12, 4, [12, 4, 8, 4, 12, 4]],
 	]
 	for row: Array in table:
 		var unit: CombatUnit = _enemy(row[0])
@@ -85,9 +86,22 @@ func _test_stat_table() -> void:
 		_check(_sides(unit) == Array(row[6], TYPE_INT, "", null), "%s 능력치 주사위 %s (실제 %s)" % [label, row[6], _sides(unit)])
 
 
-## 과부하는 최대 HP의 절반 이하에서 켜진다. 값 80·90·100.
+## 장비 없는 아군의 레벨 0·1·2 최대 HP = (건강 면 수 ÷ 2) × (레벨 + 1) + 직업 기본값 10.
+func _test_ally_hit_points() -> void:
+	for pair: Array in [[CombatUnit.Kind.WARRIOR, [16, 22, 28]], [CombatUnit.Kind.ARCHER, [14, 18, 22]],
+			[CombatUnit.Kind.MAGE, [13, 16, 19]]]:
+		var unit: CombatUnit = _enemy(pair[0])
+		unit.is_ally = true
+		var hit_points: Array = []
+		for level: int in range(3):
+			unit.dice_level = level
+			hit_points.append(unit.get_max_hit_points())
+		_check(hit_points == pair[1], "%s 최대 HP %s (실제 %s)" % [unit.get_display_name(), pair[1], hit_points])
+
+
+## 과부하는 최대 HP의 절반 이하에서 켜진다. 값 32·90·100.
 func _test_overload_thresholds() -> void:
-	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_1000, 80], [CombatUnit.Kind.SCRAP_ROBOT_2000, 90],
+	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_1000, 32], [CombatUnit.Kind.SCRAP_ROBOT_2000, 90],
 			[CombatUnit.Kind.SCRAP_ROBOT_3000, 100]]:
 		var boss: CombatUnit = _enemy(pair[0])
 		_check(boss.is_boss() and boss.overload_threshold() == pair[1], "%s 과부하 기준 HP %d" % [boss.get_display_name(), pair[1]])

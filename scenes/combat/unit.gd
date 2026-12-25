@@ -487,11 +487,12 @@ func get_armor_class() -> int:
 	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
 
 
-## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 5에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
+## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 직업 기본값에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
 func get_max_hit_points() -> int:
 	if has_fixed_stats():
 		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, is_ally)["max_hit_points"]))
-	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1) + 5 + _equipment_stat("max_hit_points"))
+	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1)
+		+ CombatUnitDefinitions.ally_base_hit_points + _equipment_stat("max_hit_points"))
 
 
 ## 최대 HP를 바꾸기 전의 잃은 HP. 최소 1 보정으로 숨은 손실(`_lost_hit_points`)도 포함한다.
