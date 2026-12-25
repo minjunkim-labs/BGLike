@@ -28,7 +28,7 @@
 | 바이트 | 내용 |
 | --- | --- |
 | 0–3 | `BGLS`(ASCII) |
-| 4–7 | 형식 버전(u32 little-endian). 지금 `29` |
+| 4–7 | 형식 버전(u32 little-endian). 지금 `30` |
 | 8– | `var_to_bytes()`로 만든 본문 |
 
 본문은 `{"act": int, "stage": int, "sections": Dictionary}`다.
