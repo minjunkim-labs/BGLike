@@ -29,9 +29,15 @@ func _run() -> void:
 	await _test_first_click()
 	await _test_roll()
 	await _test_one_standing()
-	for locale: String in ["ko", "en"]:
-		TranslationServer.set_locale(locale)
-		await _test_fit(locale)
+	# 절대성공 면이 있는 궁수가 없는 파티는 절대성공 칸에 가장 긴 이유가 뜬다.
+	for kinds: Array in [[CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER], [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE],
+			[CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]]:
+		_close()
+		await _open(Array(kinds, TYPE_INT, &"", null))
+		for locale: String in ["ko", "en"]:
+			TranslationServer.set_locale(locale)
+			await _test_fit(locale)
+			await _test_jackpot_fit(locale)
 	_close()
 	await process_frame
 	print("Shell club screen: %d checks, %d failures" % [checks, failures])
@@ -252,16 +258,10 @@ func _test_fit(locale: String) -> void:
 	for ally: int in range(party.size()):
 		cases.append(screen.choose.bind(ShellClubScreen.DIE % ally))
 	cases.append(screen.choose.bind(ShellClubScreen.BUY))
-	for id: String in loot.unique_candidates(party):
-		var item: Dictionary = loot.roll_unique(id, club.dice, 2)
+	for id: String in loot.item_ids().filter(loot.is_unique):
 		cases.append(func() -> void:
-			club.prizes[ShellClubRules.Prize.UNIQUE] = [item]
+			club.prizes[ShellClubRules.Prize.UNIQUE] = [_best_item(id)]
 			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE))
-		cases.append(func() -> void:
-			club.jackpot = item
-			club.jackpot_taken = false
-			screen.board._point_at(ShellBoard.NOWHERE)
-			screen.board._point_at(ShellClubRules.JACKPOT))
 	for index: int in range(cases.size()):
 		cases[index].call()
 		await process_frame
@@ -270,3 +270,62 @@ func _test_fit(locale: String) -> void:
 			locale, screen.detail.size.y, index, screen.selected])
 		_check(is_equal_approx(screen.leave_button.get_global_rect().end.y, bottom), "%s: 나가기 자리가 그대로 (%d번째)" % [locale, index])
 		_check(screen.body.get_global_rect().end.x <= root.get_visible_rect().size.x, "%s: 오른쪽 여백 안" % locale)
+
+
+## 절대성공 칸의 설명은 가리키는 동안만 떠서 스크롤할 수 없다. 어느 유니크든, 오른쪽에 올리기 안내가 뜨든 올릴 수 없는 이유가 뜨든 끝까지 보인다.
+func _test_jackpot_fit(locale: String) -> void:
+	var room: float = (screen.detail.get_parent() as Control).size.y
+	var shells: int = club.shells
+	club.shells = 12
+	var seen: Array[String] = []
+	for state: String in ["", "가방 가득", "절대성공 없음"]:
+		var downed: Dictionary[CombatUnit, int] = {}
+		if state == "절대성공 없음":
+			for unit: CombatUnit in party:
+				if CombatChecks.absolute_success_faces(unit.get_ability_sides(CombatUnit.Ability.FINESSE)) > 0:
+					downed[unit] = unit.hit_points
+					unit.hit_points = 0
+		while state == "가방 가득" and loot.bag.size() < loot.bag_limit():
+			loot.bag.append(loot.make_item("oil_bottle"))
+		var reason: String = club.stake_blocker(ShellClubRules.JACKPOT)
+		# 절대성공 면이 없는 파티는 무엇을 바꿔도 이유가 같다.
+		if reason not in seen:
+			seen.append(reason)
+			for id: String in loot.item_ids().filter(loot.is_unique):
+				# 올린 조개가 없으면 `4개부터 올리기`가, 있으면 `되돌리기`가 뜬다.
+				for staked: int in [0, ShellClubRules.JACKPOT_STAKE]:
+					await _check_jackpot_fit(id, staked, room, "%s, %s와 %s, 이유 '%s', 올린 조개 %d개, %s" % [
+						locale, party[0].get_short_name(), party[1].get_short_name(), reason, staked, id])
+		loot.bag.clear()
+		for unit: CombatUnit in downed:
+			unit.hit_points = downed[unit]
+	club.shells = shells
+	_check(seen.size() == (3 if party.any(func(unit: CombatUnit) -> bool: return unit.kind == CombatUnit.Kind.ARCHER) else 1),
+		"%s: 절대성공 칸의 이유를 모두 봄: %s" % [locale, seen])
+
+
+func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> void:
+	club.jackpot = _best_item(id)
+	club.jackpot_taken = false
+	club.stakes.clear()
+	if staked > 0:
+		club.stakes[ShellClubRules.JACKPOT] = staked
+	screen.refresh()
+	screen.board._point_at(ShellBoard.NOWHERE)
+	screen.board._point_at(ShellClubRules.JACKPOT)
+	await process_frame
+	await process_frame
+	_check(screen.detail.size.y <= room, "%s: 절대성공 칸의 설명이 스크롤 없이 보임: %s/%s" % [when, screen.detail.size.y, room])
+	_check(Rect2(Vector2.ZERO, screen.size).encloses(screen.leave_button.get_global_rect()), "%s: 나가기가 화면 안" % when)
+	club.stakes.clear()
+
+
+## 거점은 2막 뒤까지만 열리므로 2막의 가장 큰 수치다.
+func _best_item(id: String) -> Dictionary:
+	var item: Dictionary = loot.make_item(id, {}, 2)
+	var definition: Dictionary = loot.definition(id)
+	for stat: String in definition["stats"]:
+		item.stats[stat] = int(definition["stats"][stat][1][1])
+	for stat: String in definition.get("choice_stats", {}):
+		item.stats[stat] = int(definition["choice_stats"][stat][1].back())
+	return item

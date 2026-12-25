@@ -29,7 +29,7 @@ static func text(loot: CombatLoot, unit: CombatUnit, current: Dictionary, next: 
 		elif is_cap:
 			entry = TranslationServer.tr("애기살 최대 %d발→%d발") % [before, after]
 		else:
-			entry = "%s %+d→%+d" % [label_text, before, after]
+			entry = "%s %s→%s" % [label_text, _signed(before), _signed(after)]
 		var tone: Color = BETTER_COLOR if after > before else WORSE_COLOR if after < before else SAME_COLOR
 		parts.append("[color=#%s]%s[/color]" % [tone.to_html(false), entry])
 	if stats_changed:
@@ -37,6 +37,11 @@ static func text(loot: CombatLoot, unit: CombatUnit, current: Dictionary, next: 
 	# 효과만 다른 장비를 "변화 없음"이라 하면 쓸모없어 보인다.
 	return (TranslationServer.tr("변화 없음") if _live_effect(loot, current) == _live_effect(loot, next)
 		else TranslationServer.tr("수치는 그대로, 효과만 바뀜"))
+
+
+## 0에는 부호를 붙이지 않는다. 한쪽 장비에 없는 수치가 `+4→0`으로 보인다.
+static func _signed(value: int) -> String:
+	return "0" if value == 0 else "%+d" % value
 
 
 static func badge(loot: CombatLoot, unit: CombatUnit, current: Dictionary, next: Dictionary) -> RichTextLabel:

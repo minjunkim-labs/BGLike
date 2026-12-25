@@ -17,8 +17,6 @@ const DIM_COLOR: Color = Color("9aa3b2")
 const SOLD_TINT: Color = Color("8a939b")
 const SOLD_TEXT_COLOR: Color = Color("6e7787")
 const CARD_HEIGHT: float = 134.0
-## 설명 칸의 동작 버튼과 그 아래 이유의 폭.
-const ACTION_WIDTH: float = 104.0
 const DEALS: Array[String] = [ShopRules.HAGGLE, ShopRules.APPRAISE]
 
 var shop: ShopRules:
@@ -307,11 +305,7 @@ func _place_detail(picture: Control, info: Control, action: Button, blocker: Str
 	action.custom_minimum_size = Vector2(ACTION_WIDTH, 24)
 	var side: VBoxContainer = UiType.column([action], 4)
 	if not blocker.is_empty():
-		# 이유는 버튼 폭 안에서 줄을 바꾼다. 한 줄로 두면 영어에서 견준 값이 긴 유니크의 설명과 함께 화면 폭을 넘어 `나가기`를 밀어낸다(#1183).
-		var why: Label = UiType.wrapped(UiType.body(blocker))
-		why.name = "Blocker"
-		why.add_theme_color_override("font_color", UiType.BAD_COLOR)
-		side.add_child(why)
+		side.add_child(make_blocker(blocker))
 	detail.add_child(UiType.row([picture, info, side], 8))
 
 

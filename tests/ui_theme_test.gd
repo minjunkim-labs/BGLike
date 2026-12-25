@@ -653,6 +653,16 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 	await process_frame
 	await process_frame
 	_check_shop_fit(shop, "%s 상점, 가방이 가득 찬 채 명예 회복을 끼고 철검" % language)
+	# 방어구에서는 수치가 셋인 고사리 갑주를 수치 없는 아홉 번째 목숨으로 바꿀 때 견준 값이 가장 길다.
+	allies[0].armor = _best_item(loot, "bracken_armor")
+	shop.shop.stock[2] = _best_item(loot, "ninth_life")
+	for partner: CombatUnit in [allies[1], allies[2]]:
+		shop.rules.party = [allies[0], partner] as Array[CombatUnit]
+		shop.refresh()
+		shop.choose("Stock2")
+		await process_frame
+		await process_frame
+		_check_shop_fit(shop, "%s 상점, %s 함께 고사리 갑주를 끼고 아홉 번째 목숨" % [language, partner.get_short_name()])
 	shop.rules.party = party
 	loot.bag.assign(bag)
 	loot.gold = gold
