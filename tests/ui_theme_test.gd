@@ -643,6 +643,16 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 				await process_frame
 				await process_frame
 				_check_shop_fit(shop, "%s 상점, %s 없는 파티, 막는 이유 '%s', %s" % [language, left_out.get_short_name(), blocker, id])
+	# 거꾸로, 견준 값이 가장 긴 유니크를 낀 채 일반 무기를 골라도 똑같이 길다.
+	allies[0].weapon = _best_item(loot, "honor_recovery")
+	shop.rules.party = [allies[0], allies[1]] as Array[CombatUnit]
+	loot.bag.assign(bag)
+	shop.shop.stock[0] = _best_item(loot, "trial_weapon")
+	shop.refresh()
+	shop.choose("Stock0")
+	await process_frame
+	await process_frame
+	_check_shop_fit(shop, "%s 상점, 가방이 가득 찬 채 명예 회복을 끼고 철검" % language)
 	shop.rules.party = party
 	loot.bag.assign(bag)
 	loot.gold = gold
