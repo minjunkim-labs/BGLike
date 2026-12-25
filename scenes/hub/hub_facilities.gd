@@ -6,7 +6,7 @@ extends RefCounted
 ## 시설을 켤 때는 `rules`와 `screen`을 더하고 `open`을 참으로 바꾼다(조개 수집 동아리 #1167, 재련소 #1168).
 const FACILITIES: Dictionary[String, Dictionary] = {
 	"shop": {"open": true, "rules": preload("res://scenes/hub/shop_rules.gd"), "screen": preload("res://scenes/hub/shop_screen.gd")},
-	"shell_club": {"open": false},
+	"shell_club": {"open": true, "rules": preload("res://scenes/hub/shell_club_rules.gd"), "screen": preload("res://scenes/hub/shell_club_screen.gd")},
 	"forge": {"open": false},
 }
 

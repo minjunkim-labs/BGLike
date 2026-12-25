@@ -92,6 +92,7 @@
 | 정비 | gear up | 공용 가방 | shared bag |
 | 골드 | gold | 재련석 | refining stone |
 | 상점 | shop | 흥정 / 감정 | haggle / appraise |
+| 조개 수집 동아리 / 조개 | Shell Club / shell | 맡긴 면 / 되찾기 | pawned face / redeem |
 | 구매가 / 판매가 | buy price / sell price | 나가기(거점 시설) | Leave |
 | 착용 조건 | requires | 내구도 | durability |
 | 낙사 | fatal fall | 버팀 | resisted |

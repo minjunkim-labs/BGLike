@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw the 9 combat stat icons as 48x48 RGBA PNGs (#824, #1010).
+"""Draw the 10 combat stat and currency icons as 48x48 RGBA PNGs (#824, #1010).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_stat_icons.py <output-directory>
-Writes <output-directory>/{hp,ac,attack,range,movement,damage,time,area,gold}.png.
+Writes <output-directory>/{hp,ac,attack,range,movement,damage,time,area,gold,shell}.png.
 
 Drawn with the shared icon kit icon_style.py (Pillow, no generative model, no input image): 1px #090B0E outline plus
 dark inner part lines, upper-left light, 3-4 shades per material from the 32-colour unit palette. The icons show at
@@ -15,7 +15,8 @@ are allowed per icon only (UI_COLORS below: hp the green, ac and movement the sk
 gold, leather) and the attack and range icons stay in the 32-colour unit palette. Attack is a bold diagonal steel sword
 with a gold hilt and range a gold target with an arrow in it. The skill card adds damage (a red impact star with a
 bright core), time (a gold hourglass) and area (a gold floor tile over a teal one). Gold (#1165) is one old Korean
-coin with a square hole, so it stays apart from the ringed range target at 12 logical px. Team colours 28/29 are not used.
+coin with a square hole, so it stays apart from the ringed range target at 12 logical px. Shell (#1167) is a peach scallop, the chip of the
+shell club: a five-lobed fan, so it stays apart from the round coin. Team colours 28/29 are not used.
 
 The module level stays standard library only: draw_status_icons.py imports AC_SKY, HEAL_GREEN, OUTLINE and encode_png
 from here, so Pillow is imported only when this script draws.
@@ -240,6 +241,30 @@ def gold(k):
     return k.finish()
 
 
+def shell(k):
+    """One peach scallop shell: five lobes fanning up from a small hinge, with a dark groove between each pair."""
+    hinge = (24, 41)
+    lobes = [(10, 25), (15, 14), (24, 10), (32, 14), (37, 25)]
+    for grow, c in ((1, 9), (0, 10)):
+        for x, y in lobes:
+            r = 6 + grow
+            k.poly(c, x - r, y, x + r, y, hinge[0] + 3 + grow, hinge[1], hinge[0] - 3 - grow, hinge[1])
+            k.oval(c, x - r, y - r, x + r, y + r)
+        k.poly(c, 14 - grow, 37 - grow, 34 + grow, 37 - grow, 30 + grow, 43 + grow, 18 - grow, 43 + grow)
+    for x, y in lobes[:4]:
+        k.poly(11, x - 5, y, x + 2, y, hinge[0], hinge[1] - 3, hinge[0] - 2, hinge[1] - 3)
+        k.oval(11, x - 5, y - 5, x + 3, y + 3)
+    for x, y in lobes[1:3]:
+        k.oval(6, x - 4, y - 4, x, y)
+        k.line(6, x - 2, y, (x + hinge[0]) // 2 - 2, (y + hinge[1]) // 2)
+    for x, y in ((11, 16), (19, 10), (29, 10), (37, 16)):
+        k.d.line((x, y, *hinge), k.colors[9], 2)
+    k.poly(10, 16, 38, 32, 38, 29, 42, 19, 42)
+    k.line(11, 17, 38, 25, 38)
+    k.line(9, 16, 37, 32, 37)
+    return k.finish()
+
+
 def png_chunk(kind, data):
     body = kind + data
     return struct.pack(">I", len(data)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
@@ -274,6 +299,7 @@ ICONS = {
     "time": time,
     "area": area,
     "gold": gold,
+    "shell": shell,
 }
 
 

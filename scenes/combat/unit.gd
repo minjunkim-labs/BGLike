@@ -116,7 +116,7 @@ const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "spell_slot_gain_ready": true, "concentration_turns": 0,
-	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1}
+	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1, "pawned_finesse_face": 0}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -267,6 +267,9 @@ var armor: Dictionary = {}:
 		var lost: int = _current_lost_hit_points()
 		armor = value
 		_restore_lost_hit_points(lost)
+## 조개 수집 동아리에 맡긴 솜씨 주사위의 면(#1167). 정비에서 갚을 때까지 모든 솜씨 굴림에서 절대실패면이다. 0이면 없다.
+## 전투와 막이 바뀌어도 남고, 런이 끝나면 유닛과 함께 사라진다.
+var pawned_finesse_face: int = 0
 ## 파티 주사위 레벨(#477). 파티의 값을 battle이 아군에 맞추며 저장하지 않는다. 몬스터는 늘 0이다.
 ## 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 오른다. 쓰러진 유닛은 0 그대로다.
 var dice_level: int = 0:
@@ -304,6 +307,11 @@ var _art_top_y: float = -28.0
 ## 능력치의 면은 1~n이다. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321).
 func get_ability_sides(ability: Ability) -> int:
 	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["abilities"][ability])
+
+
+## 그 능력치 주사위에서 조개 수집 동아리에 맡긴 면. 없으면 0이다. 솜씨 주사위만 맡긴다 (골드와 거점 4-6).
+func get_pawned_face(ability: Ability) -> int:
+	return pawned_finesse_face if ability == Ability.FINESSE else 0
 
 
 ## 장비가 없는 새 아군. 새 게임을 시작했을 때의 수치와 같아, 캐릭터 선택과 도움말이 스킬 수치를 보일 때 쓴다. 부른 쪽이 free한다.
@@ -814,6 +822,8 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 			or data.get("stone_fairy_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_fairy"]
 			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
+	if data.get("pawned_finesse_face", 0) != 0 and not _is_pawnable_face(data.kind, data.ally, data.pawned_finesse_face):
+		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
 		return false
@@ -836,6 +846,14 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 			and _valid_index(saved[1], count, false) and saved[2] is int and saved[2] >= (0 if saved[0] == "poison" else 1) and saved[2] <= 4
 			and saved[3] is int and saved[3] >= 0 and saved[3] <= SAVED_INT_LIMIT
 			and (saved[3] == 0 if saved[0] == "burn" else saved[3] > 0)))
+
+
+## 맡길 수 있는 면인지. 아군 직업의 솜씨 주사위에서 절대실패·절대성공이 아닌 일반면이다.
+static func _is_pawnable_face(unit_kind: Kind, ally: bool, face: int) -> bool:
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(unit_kind, ally)
+	var sides: int = int(definition["abilities"][Ability.FINESSE])
+	return (ally and not CombatUnitDefinitions.is_summon(unit_kind) and face <= sides
+		and CombatChecks.face_kind(sides, CombatChecks.face_value(sides, face)) == CombatChecks.Face.NORMAL)
 
 
 static func _valid_index(value: Variant, count: int, optional: bool) -> bool:

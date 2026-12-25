@@ -76,6 +76,9 @@
 # res://scenes/hub/hub_facilities.gd
 # res://scenes/hub/hub_rules.gd
 # res://scenes/hub/hub_screen.gd
+# res://scenes/hub/shell_board.gd
+# res://scenes/hub/shell_club_rules.gd
+# res://scenes/hub/shell_club_screen.gd
 # res://scenes/hub/shop_rules.gd
 # res://scenes/hub/shop_screen.gd
 # res://scenes/main.tscn
@@ -956,6 +959,7 @@ msgstr "Movement already spent"
 #: scenes/combat/actions.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
+#: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shop_screen.gd
 msgid "전투 불능"
 msgstr "Downed"
@@ -1362,6 +1366,7 @@ msgid "AC"
 msgstr "AC"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "Absolute Success"
 
@@ -1659,6 +1664,7 @@ msgstr "Healing"
 #: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/hub/shell_club_screen.gd
 msgid "없음"
 msgstr "None"
 
@@ -1813,6 +1819,14 @@ msgstr "%s's armor · Unequipped armor goes to an empty bag slot."
 #: scenes/combat/preparation.gd
 msgid "가방으로 해제"
 msgstr "Unequip to Bag"
+
+#: scenes/combat/preparation.gd
+msgid "되찾기 %d"
+msgstr "Redeem %d"
+
+#: scenes/combat/preparation.gd
+msgid "%s의 맡긴 면 %d: 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다."
+msgstr "%s's pawned face %d: an absolute failure on Finesse rolls. Redeem it to restore its value."
 
 #: scenes/combat/preparation.gd
 msgid "%s에게 넘기기"
@@ -3407,6 +3421,10 @@ msgid "AC %d"
 msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
+msgid "맡긴 면 %d: 나오면 절대실패"
+msgstr "Pawned face %d: Absolute failure when rolled"
+
+#: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
 msgstr "Hit %+d"
 
@@ -4071,6 +4089,188 @@ msgstr "Everyone (Warrior's numbers)"
 msgid "나가기"
 msgstr "Leave"
 
+#: scenes/hub/shell_club_rules.gd
+msgid "유니크를 이미 받음"
+msgstr "Unique already won"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "걸린 유니크 없음"
+msgstr "No unique on offer"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "절대성공 면이 있는 주사위 없음"
+msgstr "No die has an absolute success face"
+
+#: scenes/hub/shell_club_rules.gd
+#: scenes/hub/shop_screen.gd
+msgid "공용 가방에 빈 칸 없음"
+msgstr "The shared bag is full"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "라운드를 모두 씀"
+msgstr "No rounds left"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "조개 부족"
+msgstr "Not enough shells"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "판에 올린 조개 없음"
+msgstr "No shells on the board"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "이미 바꿈"
+msgstr "Already traded"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "공용 가방에 빈 칸 2개 필요"
+msgstr "Needs 2 free slots"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "모두 삼"
+msgstr "Sold out"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "골드 부족"
+msgstr "Not enough gold"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "이미 맡긴 면이 있음"
+msgstr "Already has a pawned face"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "한 방문에 두 면까지"
+msgstr "Two faces per visit at most"
+
+#: scenes/hub/shell_club_rules.gd
+msgid "맡긴 면 없음"
+msgstr "No pawned face"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 수집 동아리"
+msgstr "Shell Club"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "나가면 남은 조개 %d개가 사라집니다."
+msgid_plural "나가면 남은 조개 %d개가 사라집니다."
+msgstr[0] "%d shell is lost when you leave."
+msgstr[1] "%d shells are lost when you leave."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "모두 거두기"
+msgstr "Take Back All"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "남은 라운드 %d"
+msgstr "Rounds left %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "한 번에 모두"
+msgstr "All at Once"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "한 번에 %d개"
+msgstr "%d at a Time"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "가진 조개"
+msgstr "Shells"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 구매"
+msgstr "Buy Shells"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "바꿈"
+msgstr "Traded"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "모두 굴리기"
+msgstr "Roll All"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "주사위에 나올 눈에 조개를 올립니다"
+msgstr "Place shells on the numbers you expect to roll"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "맞힌 조개 1개는 ×에 적힌 수만큼 돌아오고, 빗나간 조개는 사라집니다."
+msgstr "Each shell that hits pays back the × number. Shells that miss are lost."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "칸 사이의 선에 올리면 두 눈을, 모서리에 올리면 네 눈을 함께 노립니다."
+msgstr "Place on a line to cover two numbers, or on a corner to cover four."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 1개"
+msgstr "1 Shell"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "이번 방문에 %d개 더 살 수 있습니다."
+msgid_plural "이번 방문에 %d개 더 살 수 있습니다."
+msgstr[0] "Buy up to %d more this visit."
+msgstr[1] "Buy up to %d more this visit."
+
+#: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
+msgid "구매 %d"
+msgstr "Buy %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "내놓을 유니크가 없습니다."
+msgstr "No unique is on offer."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "바꾸기 %d"
+msgstr "Trade %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "맡긴 면은 전투에서도 절대실패가 됩니다. 정비에서 %dG로 되찾습니다."
+msgstr "Pawned: absolute failure in battle too. Redeem for %dG in Gear Up."
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%s의 솜씨 주사위"
+msgstr "%s's Finesse Die"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "면 맡기기 +%d"
+msgstr "Pawn a Face +%d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "맞힐 확률"
+msgstr "Hit chance"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%d이면"
+msgstr "On %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "눈 %s"
+msgstr "Roll %s"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%d개부터 올리기"
+msgstr "Place at least %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "올리기"
+msgstr "Place"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "되돌리기"
+msgstr "Take back"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "올린 조개 %d개 중 돌아온 조개 %d개"
+msgstr "Placed %d, got back %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 %d개를 올려 %d개를 받았습니다."
+msgstr "Shells placed: %d, returned: %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "절대성공으로 받아 가방에 넣었습니다."
+msgstr "Won with an absolute success. It is in your bag."
+
 #: scenes/hub/shop_screen.gd
 msgid "상점"
 msgstr "Shop"
@@ -4114,14 +4314,6 @@ msgstr "%+d to %+d%%"
 #: scenes/hub/shop_screen.gd
 msgid "주사위 굴리기"
 msgstr "Roll the Die"
-
-#: scenes/hub/shop_screen.gd
-msgid "구매 %d"
-msgstr "Buy %d"
-
-#: scenes/hub/shop_screen.gd
-msgid "공용 가방에 빈 칸 없음"
-msgstr "The shared bag is full"
 
 #: scenes/hub/shop_screen.gd
 msgid "골드 %d 부족"

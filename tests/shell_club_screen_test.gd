@@ -1,0 +1,272 @@
+extends SceneTree
+## 조개 수집 동아리 화면(#1167): 판의 자리를 마우스·방향키로 고르고, 굴림·교환·면 맡기기가 규칙과 같은지, 설명이 칸을 넘지 않는지 확인한다.
+
+var checks: int = 0
+var failures: int = 0
+var loot: CombatLoot
+var party: Array[CombatUnit] = []
+var club: ShellClubRules
+var screen: ShellClubScreen
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	await _open([CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER])
+	_test_spots()
+	await _test_input()
+	await _test_actions()
+	await _test_first_click()
+	await _test_roll()
+	await _test_one_standing()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		await _test_fit(locale)
+	_close()
+	await process_frame
+	print("Shell club screen: %d checks, %d failures" % [checks, failures])
+	quit(0 if failures == 0 else 1)
+
+
+func _open(kinds: Array[CombatUnit.Kind]) -> void:
+	loot = CombatLoot.new()
+	loot.earn_gold(100)
+	for kind: CombatUnit.Kind in kinds:
+		party.append(CombatUnit.new_ally(kind))
+	var dice: CombatDice = CombatDice.new()
+	dice.seed = 11
+	club = ShellClubRules.new()
+	club.enter(loot, party, dice, 1)
+	club.begin()
+	await _show()
+
+
+func _show() -> void:
+	if screen != null:
+		root.remove_child(screen)
+		screen.free()
+	screen = ShellClubScreen.new()
+	screen.open(club)
+	root.add_child(screen)
+	for frame: int in range(3):
+		await process_frame
+
+
+func _close() -> void:
+	root.remove_child(screen)
+	screen.free()
+	screen = null
+	for unit: CombatUnit in party:
+		unit.free()
+	party.clear()
+
+
+func _button(node_name: String) -> Button:
+	return screen.find_child(node_name, true, false) as Button
+
+
+func _click(spot: Vector2i, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	event.position = _point(spot)
+	screen.board._gui_input(event)
+
+
+## 자리의 한가운데. 조개 그림은 칸의 글을 피해 내려가 있어 그 위치를 쓰지 않는다.
+func _point(spot: Vector2i) -> Vector2:
+	if spot == ShellClubRules.JACKPOT:
+		return ShellBoard._jackpot_rect().get_center()
+	return ShellBoard.CELL / 2.0 + Vector2(spot) * (ShellBoard.CELL + Vector2.ONE * ShellBoard.GAP) / 2.0
+
+
+func _press(action: StringName) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	screen.board._gui_input(event)
+
+
+func _push(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		root.push_input(event, true)
+
+
+func _test_spots() -> void:
+	for y: int in range(ShellClubRules.SPOT_LAST + 1):
+		for x: int in range(ShellClubRules.SPOT_LAST + 1):
+			_check(ShellBoard.spot_at(_point(Vector2i(x, y))) == Vector2i(x, y), "가리킨 자리 (%d, %d)" % [x, y])
+	_check(ShellBoard.spot_at(_point(ShellClubRules.JACKPOT)) == ShellClubRules.JACKPOT, "절대성공 칸")
+	_check(ShellBoard.spot_at(Vector2(1, 1)) == Vector2i.ZERO, "판의 바깥 모서리는 칸")
+	_check(ShellBoard.spot_at(Vector2(-1, 5)) == ShellBoard.NOWHERE, "판 밖")
+
+
+func _test_input() -> void:
+	_check(screen.board.has_focus() and not screen.board.is_pointing(), "열면 판에 포커스가 있고 설명은 방법 안내")
+	_check(screen.roll_button.disabled, "올린 조개가 없으면 굴리지 못함")
+	_click(Vector2i(3, 3))
+	_check(club.stakes == {Vector2i(3, 3): 1} and club.shells == 1, "왼쪽 클릭으로 모서리에 올림")
+	_check(not screen.roll_button.disabled and (screen.find_child("Shells", true, false) as Label).text == "1", "굴리기가 켜지고 손의 조개가 줄어듦")
+	_click(Vector2i(3, 3), MOUSE_BUTTON_RIGHT)
+	_check(club.stakes.is_empty() and club.shells == 2, "오른쪽 클릭으로 되돌림")
+	_click(ShellClubRules.JACKPOT)
+	_check(club.stakes.is_empty(), "조개가 4개보다 적으면 절대성공 칸에 못 올림")
+	screen.board.stop_pointing()
+	screen.board._cursor = Vector2i.ZERO
+	for action: StringName in [&"ui_right", &"ui_down", &"ui_accept"]:
+		_press(action)
+	_check(club.stakes == {Vector2i(1, 1): 1} and screen.board.is_pointing(), "방향키는 반 칸씩 옮기고 확인으로 올림")
+	_press(&"ui_text_backspace")
+	_check(club.stakes.is_empty(), "백스페이스로 되돌림")
+	for step: int in range(ShellClubRules.SPOT_LAST):
+		_press(&"ui_right")
+	_check(screen.board.pointed() == ShellClubRules.JACKPOT, "오른쪽 끝에서 절대성공 칸으로")
+	_push(KEY_RIGHT)
+	_check(root.gui_get_focus_owner() != null and root.gui_get_focus_owner() != screen.board, "절대성공 칸에서 오른쪽이면 상품이나 주사위로")
+	screen.board.grab_focus()
+	_press(&"ui_left")
+	_check(screen.board.pointed() == Vector2i(ShellClubRules.SPOT_LAST, 0), "왼쪽으로 판에 돌아옴")
+	for step: int in range(ShellClubRules.SPOT_LAST):
+		_press(&"ui_down")
+	_push(KEY_DOWN)
+	_check(root.gui_get_focus_owner() == screen.leave_button, "맨 아래에서 아래로 가면 판을 떠남")
+	screen.board.grab_focus()
+	await process_frame
+
+
+func _test_actions() -> void:
+	screen.choose(ShellClubScreen.BUY)
+	_check(not screen.board.is_pointing() and club.shells == 2, "고르기만 해서는 사지 않음")
+	_button("Buy").pressed.emit()
+	_check(club.shells == 3 and loot.gold == 50, "버튼을 눌러야 50G에 삼")
+	screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.POTION)
+	_button("Exchange").pressed.emit()
+	_check(club.shells == 2 and loot.bag.size() == 1 and _button("Exchange").disabled, "상품은 한 번만 바꿈")
+	screen.choose(ShellClubScreen.DIE % 0)
+	_button("Pawn").pressed.emit()
+	_check(party[0].pawned_finesse_face != 0 and loot.gold == 70 and _button("Pawn").disabled, "면을 맡기고 20G를 받음")
+	party[0].pawned_finesse_face = 0
+	await process_frame
+
+
+## 포커스가 판에서 설명 칸의 버튼으로 옮겨 갈 때 그 버튼이 사라지지 않아야 첫 클릭이 먹는다.
+func _test_first_click() -> void:
+	club.shells = 9
+	screen.refresh()
+	_click(Vector2i(0, 0))
+	for count: int in range(4):
+		_click(Vector2i(0, 0))
+	screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.WEAPON)
+	_button("TakeBackAll").pressed.emit()
+	screen.board.grab_focus()
+	await process_frame
+	var exchange: Button = _button("Exchange")
+	exchange.grab_focus()
+	_check(is_instance_valid(exchange) and exchange.is_inside_tree() and exchange.has_focus() and not exchange.disabled, "버튼이 포커스를 받아도 그대로")
+	_press(&"ui_right")
+	screen.leave_button.grab_focus()
+	await process_frame
+	_check(not screen.board.is_pointing() and root.gui_get_focus_owner() == screen.leave_button and _button("Exchange") != null,
+		"방향키로 가리키다 떠나면 고른 상품의 설명으로 돌아옴")
+	club.take_back_all()
+	club.shells = 2
+	screen.selected = ""
+	screen.refresh()
+
+
+func _test_roll() -> void:
+	var saved: Array[Dictionary] = []
+	var keep: Callable = func() -> void: saved.append(club.save_state())
+	_click(Vector2i(0, 0))
+	screen.board.stop_pointing()
+	club.committed.connect(keep)
+	screen.roll()
+	_check(screen.locked and saved.size() == 1 and saved[0].rounds_left == 4 and saved[0].stakes.is_empty(), "연출 전에 결과를 저장")
+	_click(Vector2i(2, 2))
+	screen.choose(ShellClubScreen.BUY)
+	_check(club.stakes.is_empty() and screen.selected.is_empty(), "굴리는 동안 입력을 받지 않음")
+	_check((screen.find_child("Shells", true, false) as Label).text == "1" and screen.board._landed().is_empty(), "주사위가 멈추기 전에는 결과를 감춤")
+	var left: Array[bool] = [false]
+	screen.left.connect(func() -> void: left[0] = true)
+	screen.leave_button.pressed.emit()
+	_check(not left[0], "굴리는 동안 나가지 않음")
+	while screen.locked:
+		await process_frame
+	_check(screen.board.result != null and screen.roll_button.disabled, "판에 결과가 남음")
+	_check(screen._dice[0].value == screen._result.throws[0].value and screen._dice[1].value == screen._result.throws[1].value, "주사위가 확정한 눈에서 멈춤")
+	club.committed.disconnect(keep)
+	screen.leave_button.pressed.emit()
+	_check(left[0], "멈춘 뒤에는 나감")
+	club.shells = 12
+	screen.refresh()
+	_check(_button("Step").visible, "조개가 많으면 한 번에 올리는 수를 고름")
+	_button("Step").pressed.emit()
+	_click(Vector2i(0, 0))
+	_check(club.stakes[Vector2i(0, 0)] == 5 and screen.board.result == null, "다섯 개씩 올리면 지난 결과가 지워짐")
+	_button("Step").pressed.emit()
+	_click(ShellClubRules.JACKPOT)
+	_check(club.stakes[ShellClubRules.JACKPOT] == 7 and club.shells == 0, "남은 조개를 모두 올림")
+	_button("TakeBackAll").pressed.emit()
+	_check(club.stakes.is_empty() and club.shells == 12, "모두 거둠")
+
+
+## 한 명만 서 있으면 그 주사위만 굴리고, 나올 수 없는 눈과 절대성공 칸은 흐리다.
+func _test_one_standing() -> void:
+	party[1].hit_points = 0
+	await _show()
+	_check(screen.board._numbers[0].get_theme_color("font_color") == UiType.VALUE_COLOR
+		and screen.board._numbers[15].get_theme_color("font_color") == UiType.DIM_COLOR, "d6으로 나올 수 없는 17은 흐림")
+	_check(club.jackpot_blocker() == "절대성공 면이 있는 주사위 없음", "전사 혼자는 절대성공이 없음")
+	screen.choose(ShellClubScreen.DIE % 1)
+	_check(_button("Pawn").disabled, "쓰러진 아군의 면은 못 맡김")
+	_click(Vector2i(0, 0))
+	screen.roll()
+	while screen.locked:
+		await process_frame
+	_check(screen._result.throws.size() == 1 and screen._dice[1].value == 0, "쓰러진 아군의 주사위는 그대로")
+	party[1].hit_points = 10
+
+
+## 유니크마다 설명이 가장 길 때도 설명 칸이 자라 아래 버튼을 밀지 않는다.
+func _test_fit(locale: String) -> void:
+	await _show()
+	var bottom: float = screen.leave_button.get_global_rect().end.y
+	_check(bottom <= root.get_visible_rect().size.y, "%s: 버튼이 화면 안" % locale)
+	var cases: Array[Callable] = []
+	for prize: int in range(ShellClubRules.PRICES.size()):
+		cases.append(screen.choose.bind(ShellClubScreen.PRIZE % prize))
+	for ally: int in range(party.size()):
+		cases.append(screen.choose.bind(ShellClubScreen.DIE % ally))
+	cases.append(screen.choose.bind(ShellClubScreen.BUY))
+	for id: String in loot.unique_candidates(party, []):
+		var item: Dictionary = loot.roll_unique(id, club.dice, 2)
+		cases.append(func() -> void:
+			club.prizes[ShellClubRules.Prize.UNIQUE] = [item]
+			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE))
+		cases.append(func() -> void:
+			club.jackpot = item
+			club.jackpot_taken = false
+			screen.board._point_at(ShellBoard.NOWHERE)
+			screen.board._point_at(ShellClubRules.JACKPOT))
+	for index: int in range(cases.size()):
+		cases[index].call()
+		await process_frame
+		await process_frame
+		_check(screen.detail.size.y <= (screen.detail.get_parent() as Control).size.y, "%s: 설명 칸 높이 %s (%d번째, %s)" % [
+			locale, screen.detail.size.y, index, screen.selected])
+		_check(is_equal_approx(screen.leave_button.get_global_rect().end.y, bottom), "%s: 나가기 자리가 그대로 (%d번째)" % [locale, index])
+		_check(screen.body.get_global_rect().end.x <= root.get_visible_rect().size.x, "%s: 오른쪽 여백 안" % locale)

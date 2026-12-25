@@ -71,7 +71,7 @@ var confirmation_text: Label
 var _cells: ButtonGroup
 ## 이번 승리로 받은 골드. 이미 가진 골드에 더해져 있고, 0이면 보이지 않는다(3막, #1165).
 var gold_earned: int = 0
-## 두 열의 맨 아래 줄 칸(가방 칸, 가방이 비면 보상 칸, 마지막 캐릭터의 물약 칸). 방향키 아래로 상세 패널의 동작 버튼에 간다(#272).
+## 두 열의 맨 아래 줄 칸(가방 칸, 가방이 비면 맡긴 면의 되찾기 버튼이나 보상 칸, 마지막 캐릭터의 물약 칸). 방향키 아래로 상세 패널의 동작 버튼에 간다(#272).
 var _exits: Array[Button] = []
 ## 칸과 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274).
 var _tooltip: HoverTooltip = HoverTooltip.new()
@@ -125,6 +125,7 @@ func _ready() -> void:
 	items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	items.add_child(scroll)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -326,6 +327,7 @@ func refresh() -> void:
 		_label(content, tr_n("줍지 않은 아이템 %d개가 사라졌습니다", "줍지 않은 아이템 %d개가 사라졌습니다", lost_floor_items)
 			% lost_floor_items, DIM_COLOR, false).name = "LostFloorItems"
 	var reward_grid: GridContainer
+	var has_pawned: bool = party.any(func(unit: CombatUnit) -> bool: return unit.pawned_finesse_face != 0)
 	if not rewards.is_empty():
 		var reward_heading: HBoxContainer = _heading(tr_n("받지 않은 보상 %d개", "받지 않은 보상 %d개", rewards.size()) % rewards.size())
 		if gold_earned > 0:
@@ -335,10 +337,11 @@ func refresh() -> void:
 		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
 		_drag_slot(reward, "reward", index)
 		reward.pressed.connect(func() -> void: select_cell("reward", index))
-		if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
+		if loot.bag.is_empty() and not has_pawned and index + reward_grid.columns >= rewards.size():
 			_exits.append(reward)
 	for cell: Node in find_child("Potions%d" % (party.size() - 1), true, false).get_children():
 		_exits.append(cell as Button)
+	_render_redeem_row()
 	_gold(_heading(tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
 	var bag_grid: GridContainer = _grid(content, 6)
 	for index: int in range(loot.bag_limit()):
@@ -573,6 +576,38 @@ func _render_detail() -> void:
 	_link_detail_focus(buttons)
 
 
+## 조개 수집 동아리에 맡긴 면을 되찾는 줄(#1167). 고른 칸과 상관없이 가방 위에 늘 보이고, 맡긴 면이 없으면 없다.
+## 두 캐릭터가 맡겨도 가방이 밀려나지 않게 초상과 `✕17`로 한 줄에 담는다.
+func _render_redeem_row() -> void:
+	var line: HBoxContainer = UiType.row([], 4)
+	for ally: int in range(party.size()):
+		var face: int = party[ally].pawned_finesse_face
+		if face == 0:
+			continue
+		var pawned: Label = UiType.value("✕%d" % face)
+		pawned.add_theme_color_override("font_color", UiType.BAD_COLOR)
+		if line.get_child_count() > 0:
+			var gap: Control = Control.new()
+			gap.custom_minimum_size.x = 4.0
+			line.add_child(gap)
+		line.add_child(UiType.icon(CombatUnit.portrait_texture(party[ally].get_art_id()), 20))
+		line.add_child(pawned)
+		var button: Button = _button(line, tr("되찾기 %d") % ShellClubRules.REDEEM_GOLD, "RedeemFace%d" % ally)
+		button.icon = CombatUnit.stat_icon("gold")
+		button.add_theme_constant_override("icon_max_width", int(GoldAmount.ICON_SIDE))
+		var blocker: String = ShellClubRules.redeem_blocker(loot, party[ally])
+		button.disabled = not blocker.is_empty()
+		var rule: String = tr("%s의 맡긴 면 %d: 솜씨 굴림에서 나오면 절대실패입니다. 되찾으면 원래 눈으로 돌아옵니다.") % [_short_name(party[ally]), face]
+		button.tooltip_text = "%s\n%s" % [blocker, rule] if button.disabled else rule
+		button.pressed.connect(func() -> void: redeem_face(ally))
+		if loot.bag.is_empty():
+			_exits.append(button)
+	if line.get_child_count() == 0:
+		line.free()
+		return
+	content.add_child(line)
+
+
 ## 상세 패널은 왼쪽 아래라 16:9 창의 기하 탐색이 가방 칸에서 진행 버튼으로 건너뛰고,
 ## 수치 비교 글자로 벌어진 버튼 사이에서는 위 캐릭터 카드로 빠진다(#272). 그래서 이웃을 직접 잇는다.
 ## 아래 끝 칸 → 첫 버튼 → 진행 버튼, 위로는 반대로 고른 칸까지. 좌우는 버튼 순서대로, 끝에서 멈춘다(#248 스킬 바와 같다).
@@ -739,6 +774,18 @@ func receive_from_bag(index: int, ally: int) -> void:
 func unequip_armor(ally: int) -> void:
 	if visible and not discard_dialog.visible and state.unequip_armor(ally):
 		refresh()
+		continue_button.grab_focus()
+
+
+func redeem_face(ally: int) -> void:
+	if visible and not discard_dialog.visible and state.redeem_face(ally):
+		refresh()
+		# 두 면을 이어서 되찾을 때 다음 Enter가 진행 버튼을 누르지 않게 한다.
+		for other: int in range(party.size()):
+			var next: Button = content.find_child("RedeemFace%d" % other, true, false) as Button
+			if next != null:
+				next.grab_focus()
+				return
 		continue_button.grab_focus()
 
 

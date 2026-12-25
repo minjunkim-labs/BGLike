@@ -318,7 +318,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 python3 scenes/combat/art/sources/icons/draw_ability_icons.py scenes/combat/art/icons/abilities
 ```
 
-전투 수치 9종은 같은 규칙으로 `draw_stat_icons.py`가 그리며, `hp`·`ac`·`movement`만 UI 색 예외를 쓴다. 골드(`gold`, [#1165](https://github.com/minjunkim-labs/BGLike/issues/1165))는 가운데에 네모 구멍이 뚫린 엽전 하나다. 구멍의 어두운 네모 덕분에 12 논리px에서도 고리 모양 과녁인 사거리와 구분된다. 기록 파일은 없고 명령은 아래와 같다.
+전투 수치 10종은 같은 규칙으로 `draw_stat_icons.py`가 그리며, `hp`·`ac`·`movement`만 UI 색 예외를 쓴다. 골드(`gold`, [#1165](https://github.com/minjunkim-labs/BGLike/issues/1165))는 가운데에 네모 구멍이 뚫린 엽전 하나다. 구멍의 어두운 네모 덕분에 12 논리px에서도 고리 모양 과녁인 사거리와 구분된다. 조개(`shell`, [#1167](https://github.com/minjunkim-labs/BGLike/issues/1167))는 골이 팬 살구색 부채 모양 가리비 하나다. 기록 파일은 없고 명령은 아래와 같다.
 
 ```sh
 python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/icons/stats

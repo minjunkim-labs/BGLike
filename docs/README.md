@@ -42,7 +42,7 @@
 | [text-style.md](design/text-style.md) (화면 문구 말투와 영어 용어) | 현역 |
 | [dice-presentation.md](design/combat/dice-presentation.md) | 현역 |
 | [items-loot.md](design/growth/items-loot.md) | 현역 |
-| [gold-hub.md](design/growth/gold-hub.md) | 현역 (골드·거점·상점 구현) |
+| [gold-hub.md](design/growth/gold-hub.md) | 현역 (골드·거점·상점·조개 수집 동아리 구현) |
 | [item-form.md](design/growth/item-form.md) | 현역 |
 | [unique-items.md](design/growth/unique-items.md) | 현역 (전사·궁수·마법사·공용 구현) |
 | [dice-growth.md](design/growth/dice-growth.md) | 현역 |
