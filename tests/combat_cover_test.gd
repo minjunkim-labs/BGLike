@@ -16,6 +16,7 @@ func _run() -> void:
 	await _test_enemy_archer_ai()
 	await _test_ui_preview_and_selection_block()
 	await _test_all_nine_stages_opening_cover()
+	_test_scenery_stands_in_the_fight()
 	print("Combat cover: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -465,4 +466,57 @@ func _test_all_nine_stages_opening_cover() -> void:
 			_check(in_range_any and clear_any, "1막 3스테이지: 이동력 4·사거리 4에서 바위를 비켜 첫 턴에 쏠 자리가 있음")
 		warrior.free()
 		archer.free()
+		enemy_root.free()
+
+
+## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선 가운데 2% 이상을 하나하나가 가린다.
+## 가장자리로 밀려난 장식은 1%도 가리지 못해 여기서 걸린다.
+func _test_scenery_stands_in_the_fight() -> void:
+	for index: int in range(9):
+		var stage: CombatStage = load("res://scenes/combat/stages/act%d_stage%d.tres" % [index / 3 + 1, index % 3 + 1]) as CombatStage
+		var g: CombatGrid = CombatGrid.new()
+		g.map_size = stage.map_size
+		g.heights = stage.heights.duplicate()
+		g.pits = stage.pits.duplicate()
+		g.blocked_cells = stage.get_blocked_cells()
+		g.trees = stage.tree_cells()
+		g.scenery_kinds = stage.scenery_cell_kinds()
+		for cell: Vector2i in stage.crate_cells:
+			g.props.append(CombatGrid.Prop.new(cell, "crate"))
+		for cell: Vector2i in stage.rock_cells:
+			g.props.append(CombatGrid.Prop.new(cell, "rock"))
+		var units: Array[CombatUnit] = [
+			_make_unit(CombatUnit.Kind.WARRIOR, true, stage.ally_cells[0]),
+			_make_unit(CombatUnit.Kind.ARCHER, true, stage.ally_cells[1])]
+		var enemy_root: Node = stage.enemies.instantiate()
+		for unit: CombatUnit in enemy_root.get_children():
+			unit.cell = unit.start_cell
+			units.append(unit)
+		g.units.assign(units)
+		var ally_reach: Dictionary[Vector2i, bool] = {}
+		var enemy_reach: Dictionary[Vector2i, bool] = {}
+		for unit: CombatUnit in units:
+			var reach: Dictionary[Vector2i, bool] = ally_reach if unit.is_ally else enemy_reach
+			reach[unit.cell] = true
+			for cell: Vector2i in g.reachable_cells(unit, unit.get_movement() * 2):
+				reach[cell] = true
+		var lines: int = 0
+		var hidden: Dictionary[Vector2i, int] = {}
+		for from: Vector2i in enemy_reach:
+			for to: Vector2i in ally_reach:
+				# 사선이 수만 개라 다섯 줄에 하나만 고르게 뽑는다.
+				if (from.x + from.y * 3 + to.x * 2 + to.y) % 5 != 0 or from == to or CombatGrid.distance(from, to) > 6:
+					continue
+				lines += 1
+				var cover: CombatCover.Result = CombatCover.evaluate(g, from, 2, to, 2, false)
+				if not cover.blocked:
+					continue
+				for anchor: Vector2i in stage.scenery:
+					if Rect2i(anchor, CombatStage.SCENERY_SIZE[stage.scenery[anchor]]).has_point(cover.blocking_cells[0]):
+						hidden[anchor] = hidden.get(anchor, 0) + 1
+		for anchor: Vector2i in stage.scenery:
+			_check(hidden.get(anchor, 0) * 50 >= lines, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
+				index / 3 + 1, index % 3 + 1, stage.scenery[anchor], anchor, hidden.get(anchor, 0), lines])
+		units[0].free()
+		units[1].free()
 		enemy_root.free()

@@ -294,7 +294,7 @@ const FIRST_CRATE: Vector2i = Vector2i(3, 11)
 const USUAL_CRATE: Vector2i = Vector2i(4, 9)
 
 
-## 열린 1-1이 첫 판용 배치(거미 3마리, 앞쪽 상자)인지 지금 배치(6마리, 집 뒤 상자)인지 유닛과 물체로 본다.
+## 열린 1-1이 첫 판용 배치(거미 3마리, 앞쪽 상자)인지 지금 배치(6마리, 길목 상자)인지 유닛과 물체로 본다.
 func _check_layout_kind(first: bool, label: String) -> void:
 	_units = _battle.get("units")
 	var spiders: int = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally).size()

@@ -1058,8 +1058,8 @@ func _test_crate_stage() -> void:
 	_check(crate != null and crate.hit_points == 6 and actions.get_props().size() == 2
 		and units.size() == 8, "실제1막1스테이지는 아군2명·새끼 거미6마리와(4,9)의 상자/(9,8)의 바위로 시작한다")
 	var rock: CombatGrid.Prop = actions.grid.prop_at(Vector2i(9, 8))
-	_check(rock != null and rock.kind == "rock" and actions.grid.water_cells == [Vector2i(7, 2), Vector2i(8, 2)]
-		and actions.grid.pits == [Vector2i(9, 2)] and actions.grid.height_at(Vector2i(0, 1)) == 1
+	_check(rock != null and rock.kind == "rock" and actions.grid.water_cells == [Vector2i(6, 4), Vector2i(7, 4)]
+		and actions.grid.pits == [Vector2i(8, 4)] and actions.grid.height_at(Vector2i(0, 1)) == 1
 		and actions.grid.height_at(Vector2i(0, 2)) == 2 and actions.grid.height_at(Vector2i(1, 4)) == 2,
 		"실제 첫 전투에 승인한 바위/물/낭떠러지/높이1·2 대표지형을 배치한다")
 	if crate != null:
@@ -2169,6 +2169,9 @@ func _test_threat_cells_stages() -> void:
 		_check_occlusion_matches_reference(battle.get("map") as CombatMap, "스테이지 %d%s" % [variant[0], " 큰 맵" if variant[1] else ""], 4 if variant[1] else 1)
 		_check_unit_markers_reused(battle.get("map") as CombatMap, units, "스테이지 %d" % variant[0])
 		if not freed_checked:
+			# 시작 배치에서는 아무도 장식에 가려지지 않아서(#1011) 전사를 1-1 집 뒤 칸으로 옮겨 발밑 표시를 만든다.
+			units[0].cell = Vector2i(6, 9)
+			(battle.get("map") as CombatMap).reveal_units(units)
 			freed_checked = _check_freed_unit_marker(battle, units, "스테이지 %d" % variant[0])
 		scene.free()
 		await process_frame

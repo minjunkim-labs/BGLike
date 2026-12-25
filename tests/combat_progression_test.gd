@@ -7,8 +7,8 @@ const LargeMapBattle = preload("res://tests/large_map_battle.gd")
 ## 전사 시작 칸에서 상자 오른쪽 진입 칸까지의 걸음(x: 상자를 돌아갈 때, y: 상자를 부순 뒤). stages/terrain-maps.md의 표와 같다.
 const CRATE_STEPS: Dictionary[String, Vector2i] = {
 	"1-1": Vector2i(4, 3), "1-2": Vector2i(5, 4), "1-3": Vector2i(4, 3),
-	"2-1": Vector2i(2, 2), "2-2": Vector2i(4, 4), "2-3": Vector2i(3, 3),
-	"3-1": Vector2i(3, 3), "3-2": Vector2i(3, 3), "3-3": Vector2i(3, 3)
+	"2-1": Vector2i(5, 5), "2-2": Vector2i(6, 5), "2-3": Vector2i(8, 8),
+	"3-1": Vector2i(6, 5), "3-2": Vector2i(5, 4), "3-3": Vector2i(4, 3)
 }
 
 var checks: int = 0
@@ -130,6 +130,7 @@ func _test_terrain_layouts() -> void:
 			_check(violations.is_empty(), label + " 북고남저: 바로 뒤 칸보다 높은 칸 " + str(violations))
 			_check(stage.map_size == Vector2i(14, 14), label + " 14×14 맵")
 			_check_behind_props_clear(stage, label)
+			_check_nothing_tall_in_front(stage, label)
 			_check(stage.heights.values().any(func(height: int) -> bool: return height >= 2),
 				label + " 실제 높이2 이상 고지대")
 			var paths: Variant = stage.get("path_cells")
@@ -195,6 +196,7 @@ func _test_first_layout_terrain() -> void:
 			_check(stage.get(property.name) == usual.get(property.name), "%s: 지금 배치와 같은 값 %s" % [label, property.name])
 	_check(usual.crate_cells == [Vector2i(4, 9)] and usual.enemies != stage.enemies, label + ": 지금 배치를 바꾸지 않음")
 	_check_behind_props_clear(stage, label)
+	_check_nothing_tall_in_front(stage, label)
 	var actor: CombatUnit = CombatUnit.new()
 	actor.cell = stage.ally_cells[0]
 	var actions: CombatActions = CombatActions.new()
@@ -238,6 +240,23 @@ func _check_behind_props_clear(stage: CombatStage, label: String) -> void:
 			label + " 바위·상자 뒤 칸 " + str(behind) + "에 스폰·물체·장식 없음")
 
 
+## 나무와 집은 화면에서 뒤쪽 칸을 가리므로 시작 칸·상자·바위의 앞쪽 세 칸에 두지 않는다(#1011).
+func _check_nothing_tall_in_front(stage: CombatStage, label: String) -> void:
+	var tall: Array[Vector2i] = []
+	var kinds: Dictionary[Vector2i, String] = stage.scenery_cell_kinds()
+	for cell: Vector2i in kinds:
+		if kinds[cell] != "ruin_wall":
+			tall.append(cell)
+	var shown: Array[Vector2i] = stage.ally_cells + stage.crate_cells + stage.rock_cells
+	var enemies: Node = stage.enemies.instantiate()
+	for unit: CombatUnit in enemies.get_children():
+		shown.append(unit.start_cell)
+	enemies.free()
+	for cell: Vector2i in shown:
+		for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+			_check(cell + step not in tall, "%s %s 앞을 나무·집이 가리지 않음: %s" % [label, cell, cell + step])
+
+
 func _check_prop_routes(stage: CombatStage, grid: CombatGrid, actor: CombatUnit,
 		enemies: Node, label: String) -> void:
 	_check(stage.crate_cells.size() == 1 and stage.rock_cells.size() == 1, label + " 기존 상자·바위 각1개 유지")
@@ -247,7 +266,7 @@ func _check_prop_routes(stage: CombatStage, grid: CombatGrid, actor: CombatUnit,
 		enemy.cell = enemy.start_cell
 		grid.units.append(enemy)
 		if enemy.kind == CombatUnit.Kind.MOTHER_SPIDER:
-			_check(grid.empty_bordering_cells(enemy.cell).size() == 3, label + " 기존 엄마 거미의 초기 소환 여유3칸 유지")
+			_check(grid.empty_bordering_cells(enemy.cell).size() == 4, label + " 엄마 거미의 상하좌우 칸이 모두 비어 있음(#1011)")
 	var crate: CombatGrid.Prop = grid.prop_at(stage.crate_cells[0])
 	var gate: Vector2i = crate.cell + Vector2i.RIGHT
 	var detour: Array[Vector2i] = grid.path_to(actor, gate)
@@ -255,8 +274,9 @@ func _check_prop_routes(stage: CombatStage, grid: CombatGrid, actor: CombatUnit,
 	var opened: Array[Vector2i] = grid.path_to(actor, gate)
 	_check(not detour.is_empty() and not opened.is_empty() and detour.size() == CRATE_STEPS[label].x
 		and opened.size() == CRATE_STEPS[label].y, label + " 상자 옆 진입 칸까지의 걸음: 우회 %d, 부순 뒤 %d" % [detour.size(), opened.size()])
-	_check((opened.has(crate.cell) and opened.size() < detour.size()) == (label.begins_with("1")),
-		label + " 1막 상자는 부수면 진입로가 짧아지고, 2·3막 상자는 대각선으로 비껴 갈 수 있음")
+	# 2-1은 강의 마른 건널목, 2-3은 길 밖의 전리품이라 부숴도 걸음이 같다(#1011).
+	_check((opened.has(crate.cell) and opened.size() < detour.size()) == (label not in ["2-1", "2-3"]),
+		label + " 길목 상자는 부수면 진입로가 짧아지고, 2-1·2-3 상자는 걸음을 바꾸지 않음")
 	grid.props.append(crate)
 	var rock: CombatGrid.Prop = grid.prop_at(stage.rock_cells[0])
 	var stand: Vector2i = rock.cell + Vector2i.LEFT
@@ -397,7 +417,7 @@ func _test_mother_stages() -> void:
 		turns.end_turn()
 		turns.end_turn()
 		var actions: CombatActions = battle.get("actions") as CombatActions
-		actions.dice = ScriptedDice.new([1], [3]).then_seeded()
+		actions.dice = ScriptedDice.new([1], [4]).then_seeded()
 		await (battle.get("enemy_ai") as CombatEnemyAi).play_turn(mothers[0], actions)
 		var child: CombatUnit = units.back()
 		_check(units.size() == 3 + placements[stage].size() and child.kind == CombatUnit.Kind.SPIDERLING
