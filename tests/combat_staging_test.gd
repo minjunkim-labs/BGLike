@@ -126,6 +126,10 @@ func _run() -> void:
 	ck(cards.all(func(card: Control) -> bool: return card.get_theme_stylebox("panel") != UiFrames.box("slot_drop")), "벗어나면 되돌림")
 	(preparation.find_child("BagItem0", true, false) as Control).grab_focus()
 	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop"), "키보드 포커스로도 밝힘")
+	await _motion(_point("BagItem1"), Vector2.ZERO)
+	await _motion(_point("EmptyBag5"), Vector2.ZERO)
+	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop") and cards[1].get_theme_stylebox("panel") != UiFrames.box("slot_drop"),
+		"마우스가 떠나면 포커스가 남은 철검으로 돌아감")
 	preparation.continue_button.grab_focus()
 	preparation.select_cell("bag", 0)
 	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop"), "고른 동안에는 벗어나도 밝힘")

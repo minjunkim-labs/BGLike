@@ -216,7 +216,9 @@ func open_rewards(
 	gold_earned = earned
 	show()
 	refresh()
-	continue_button.grab_focus()
+	# 거점에서 얻은 것을 끼는 정비는 `나가기`를 두 번 눌러 지나치지 않게 가방부터 가리킨다.
+	var bought: Control = find_child("BagItem0", true, false) as Control if last_in_act and not hub_next and not final_stage and drops.is_empty() else null
+	(bought if bought != null else continue_button).grab_focus()
 
 
 ## 보상 없이 가방의 장비만 끼는 정비를 연다. `before_battle`은 마친 뒤 전투가 끈다.
@@ -815,10 +817,15 @@ func _drag_slot(control: Control, kind: String, index: int, slot: int = -1) -> v
 		var leave: Callable = func() -> void:
 			if _pointed == control:
 				_point_at(null)
+		# 마우스가 떠나면 키보드 포커스가 남은 칸으로 돌아간다.
+		var unhover: Callable = func() -> void:
+			if _pointed == control:
+				var focused: Control = get_viewport().gui_get_focus_owner()
+				_point_at(focused if focused is Button and focused in _drag_targets else null)
 		control.set_meta("slot", slot)
 		control.mouse_entered.connect(point)
 		control.focus_entered.connect(point)
-		control.mouse_exited.connect(leave)
+		control.mouse_exited.connect(unhover)
 		control.focus_exited.connect(leave)
 	control.set_drag_forwarding(
 		func(_point: Vector2) -> Variant: return begin_drag(control, kind, index, slot),
@@ -832,6 +839,7 @@ func _point_at(control: Control) -> void:
 
 
 ## 끌기 전에도 누가 받을 수 있는지 보이게, 가리키거나 고른 아이템을 끌 때와 같은 초록 테두리를 캐릭터 카드와 그 칸에 두른다.
+## 가방이 가득 차 지금 장비와 바꿀 자리가 없어도 낄 수 있는 캐릭터는 보인다. 끄는 동안에는 놓을 수 있는 곳만 보인다.
 func _mark_receivers() -> void:
 	if not is_inside_tree() or get_viewport().gui_is_dragging():
 		return
@@ -841,9 +849,13 @@ func _mark_receivers() -> void:
 			_pointed.get_meta("slot"))
 	if payload == null and state.has_selection():
 		payload = state.create_drag_payload(get_instance_id(), state.selected_kind, state.selected_index, state.selected_slot)
+	var worn_as: String = loot.kind_of(payload.item) if payload != null and payload.kind == "reward" else ""
 	for control: Control in _drag_targets:
-		_mark(control, control.get_meta("drop_kind") != "empty_bag"
-			and can_drop_item(payload, control.get_meta("drop_kind"), control.get_meta("drop_index")))
+		var kind: String = control.get_meta("drop_kind")
+		var index: int = control.get_meta("drop_index")
+		var wearable: bool = (worn_as in ["weapon", "armor"] and kind in ["ally", worn_as]
+			and loot.can_equip(party[index], payload.item))
+		_mark(control, wearable or kind != "empty_bag" and can_drop_item(payload, kind, index))
 
 
 ## 칸이나 카드의 테두리를 놓을 수 있는 자리의 초록으로 바꾸거나 되돌린다.

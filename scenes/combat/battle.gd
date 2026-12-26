@@ -522,7 +522,6 @@ func _enter_hub() -> bool:
 	if facility.is_empty():
 		return false
 	progress.facilities.append(facility)
-	progress.hub_visited = true
 	_open_hub(facility)
 	_save_now()
 	return true
@@ -537,6 +536,7 @@ func _open_hub(facility: String, saved: Variant = null) -> void:
 		rules.begin()
 	else:
 		rules.load_state(saved)
+	progress.hub_visited = true
 	rules.committed.connect(_save_now)
 	hub_screen = HubFacilities.make_screen(facility)
 	hub_screen.name = "Hub"

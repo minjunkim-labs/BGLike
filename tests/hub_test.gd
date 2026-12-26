@@ -1,6 +1,6 @@
 extends SceneTree
 ## 막 사이의 거점과 상점(#1166). 시설 뽑기, 가격과 흥정, 거래, 저장을 규칙만으로 보고, 실제 게임 장면에서
-## 보상 → 거점 → 정비의 순서, 거래마다 하는 저장, 이어하기, 키보드 조작을 본다. 글자 크기와 넘침은 readability_test와 ui_theme_test가 본다.
+## 정비 → 거점 → 장착 정비의 순서, 거래마다 하는 저장, 이어하기, 키보드 조작을 본다. 글자 크기와 넘침은 readability_test와 ui_theme_test가 본다.
 
 const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
@@ -45,6 +45,7 @@ func _run() -> void:
 	await _test_shown_values()
 	await _test_fallen_ally_and_full_bag()
 	await _test_no_hub()
+	await _test_receivers()
 	await _test_unique_once_a_run()
 	await _test_bad_saves()
 	for file: String in [GameSave.path, GameSettings.path, GameSettings.path + ".tmp"]:
@@ -380,6 +381,7 @@ func _test_flow() -> void:
 	await process_frame
 	_check(battle.hub_screen == null and battle.preparation.visible and battle.hud.visible
 		and battle.preparation.rewards.is_empty() and battle.preparation.continue_button.text == "다음 막 시작", "나가면 장착할 정비가 열리고 보상을 다시 주지 않음")
+	_check((battle.preparation.find_child("BagItem0", true, false) as Control).has_focus(), "Enter를 잇달아 눌러 장착을 지나치지 않게 산 것부터 가리킴")
 	var saved: Dictionary = GameSave.read().sections
 	_check(not saved.has("hub") and saved.has("preparation"), "정비를 저장하고 상점 진행은 지움")
 	battle = await _resume(battle)
@@ -536,6 +538,26 @@ func _test_fallen_ally_and_full_bag() -> void:
 	await _close(battle)
 
 
+## 재련한 몫은 견준 값에 없으므로 설명에 수치를 남긴다. 가방이 가득 차도 보상을 낄 수 있는 캐릭터는 보인다.
+func _test_receivers() -> void:
+	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	var loot: CombatLoot = battle.loot
+	battle.party[0].weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
+	while loot.bag.size() < loot.bag_limit():
+		loot.bag.append(loot.make_item("healing_potion"))
+	loot.bag[0] = CombatLoot.with_enhancement(loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 1}), {"attack_bonus": 2})
+	await _win(battle)
+	battle.progress.rewards.assign([loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})])
+	battle.call("_confirm_result")
+	var preparation: CombatPreparation = battle.preparation
+	_check("강화 +" in ItemCell.format_tooltip(preparation.find_child("BagItem0", true, false)), "재련한 무기의 설명에 강화의 몫이 남음")
+	(preparation.find_child("Item0", true, false) as Control).grab_focus()
+	var green: StyleBox = UiFrames.box("slot_drop")
+	_check(preparation.cards.get_child(0).get_theme_stylebox("panel") == green and preparation.cards.get_child(1).get_theme_stylebox("panel") != green,
+		"가방이 가득 차도 낄 수 있는 전사를 밝힘")
+	await _close(battle)
+
+
 ## 막 중간, 3막 뒤, 남은 시설이 없는 때에는 정비를 마쳐도 거점이 없다.
 func _test_no_hub() -> void:
 	for case: Array in [[0, []], [1, []], [3, []], [5, _open_facilities()], [8, []]]:
@@ -547,6 +569,7 @@ func _test_no_hub() -> void:
 			and (battle.progress.graduated if case[0] == 8 else battle.progress.stage_index == case[0] + 1), "거점 없이 다음으로: 스테이지 %d, 나온 시설 %s" % case)
 		await _close(battle)
 	var second: Node2D = await _battle([WARRIOR, ARCHER], 5)
+	second.progress.facilities.assign(["forge"])
 	await _win(second)
 	_to_hub(second)
 	var shop: ShopScreen = second.hub_screen
@@ -555,7 +578,11 @@ func _test_no_hub() -> void:
 	second.progress.rewards.assign([second.loot.make_item("healing_potion")])
 	second = await _resume_with(second)
 	second.hub_screen.leave_button.pressed.emit()
-	_check(second.preparation.visible and second.preparation.rewards.size() == 1, "옛 저장의 받지 않은 보상도 나간 뒤 받을 수 있음")
+	_check(second.preparation.visible and second.preparation.rewards.size() == 1 and second.preparation.continue_button.text == "다음 막 시작",
+		"옛 저장의 받지 않은 보상도 나간 뒤 받을 수 있음")
+	second.preparation.continue_button.pressed.emit()
+	second.preparation.discard_dialog.confirmed.emit()
+	_check(second.hub_screen == null and second.progress.stage_index == 6, "옛 저장도 거점을 한 번만 거쳐 3막")
 	await _close(second)
 
 

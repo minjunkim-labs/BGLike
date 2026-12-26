@@ -126,6 +126,10 @@ func _test_spots() -> void:
 func _test_input() -> void:
 	_check(screen.board.has_focus() and not screen.board.is_pointing(), "열면 판에 포커스가 있고 설명은 방법 안내")
 	_check(screen.roll_button.disabled, "올린 조개가 없으면 굴리지 못함")
+	for prize: int in range(club.prizes.size()):
+		var tip: String = ItemCell.format_tooltip(screen.find_child("Prize%d" % prize, true, false))
+		for item: Dictionary in club.prizes[prize]:
+			_check(loot.name_of(item) in tip and (loot.kind_of(item) == "potion" or "→" in tip or "변화 없음" in tip), "상품 설명에 아이템마다 이름과 견준 값: " + tip)
 	_click(Vector2i(3, 3))
 	_check(club.stakes == {Vector2i(3, 3): 1} and club.shells == 1, "왼쪽 클릭으로 모서리에 올림")
 	_check(not screen.roll_button.disabled and (screen.find_child("Shells", true, false) as Label).text == "1", "굴리기가 켜지고 손의 조개가 줄어듦")

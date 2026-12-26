@@ -48,7 +48,25 @@ static func compare_with(cell: Button, loot: CombatLoot, item: Dictionary, party
 	var lines: PackedStringArray = ItemComparison.party_lines(loot, item, party)
 	if not lines.is_empty():
 		cell.set_meta(COMPARE_META, lines)
-		cell.set_meta(COMPARE_FULL_META, not CombatLoot.is_item_spent(item) and Array(lines).all(ItemComparison.shows_values))
+		cell.set_meta(COMPARE_FULL_META, _is_told_by(lines, item))
+
+
+## 두 아이템을 함께 주는 칸의 설명에 둘째 아이템의 이름과 비교도 더한다.
+static func compare_pair(cell: Button, loot: CombatLoot, items: Array, party: Array[CombatUnit]) -> void:
+	compare_with(cell, loot, items[0], party)
+	var lines: PackedStringArray = cell.get_meta(COMPARE_META, PackedStringArray())
+	var more: PackedStringArray = ItemComparison.party_lines(loot, items[1], party)
+	var head: PackedStringArray = loot.describe(items[1]).split("\n", true, 1)[0].split(" · ", true, 1)
+	if _is_told_by(more, items[1]):
+		head.resize(1)
+	lines.append(HoverTooltip.headed("\n".join(head)))
+	lines.append_array(more)
+	cell.set_meta(COMPARE_META, lines)
+
+
+## 비교 줄만 보여도 아이템의 수치가 모두 드러나는지. 재련한 몫과 효과를 다 쓴 표시는 비교 줄에 없다.
+static func _is_told_by(lines: PackedStringArray, item: Dictionary) -> bool:
+	return not CombatLoot.is_item_spent(item) and not item.has("enhance") and Array(lines).all(ItemComparison.shows_values)
 
 
 static func icon(loot: CombatLoot, item: Dictionary, unit_id: String = "") -> Texture2D:

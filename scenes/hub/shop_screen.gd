@@ -145,9 +145,9 @@ func _wearers(item: Dictionary) -> VBoxContainer:
 			var arrows: HBoxContainer = UiType.row([], 0)
 			arrows.alignment = BoxContainer.ALIGNMENT_CENTER
 			if change.x > 0:
-				arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
+				arrows.add_child(UiType.Glyph.new("up", UiType.GOOD_COLOR))
 			if change.y > 0:
-				arrows.add_child(UiType.Glyph.new("down", ItemComparison.WORSE_COLOR))
+				arrows.add_child(UiType.Glyph.new("down", UiType.BAD_COLOR))
 			var face: AtlasTexture = AtlasTexture.new()
 			face.atlas = load(CombatUnit.PORTRAIT_FRAME % [unit.get_art_id(), "right"]) as Texture2D
 			face.region = Rect2(FACES[unit.get_art_id()], Vector2.ONE * FACE_SIDE)
