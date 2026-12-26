@@ -8,6 +8,8 @@ const UNIQUE_CARD_WIDTH: float = 121.0
 const GOODS_ICON: float = 48.0
 const BAG_COLUMNS: int = 6
 const REWARD_SIDE: float = 26.0
+## 물건 그림 옆에 세우는, 낄 수 있는 아군의 초상.
+const WEARER_SIDE: float = 16.0
 ## 진열대 나무판. 색은 DESIGN.md의 황동 면이다.
 const PLANK_COLOR: Color = Color("533d29")
 const PLANK_LIGHT_COLOR: Color = Color("6e5638")
@@ -79,15 +81,13 @@ func _goods_card(index: int) -> Button:
 	var node_name: String = "Stock%d" % index
 	var card: Button = item_cell(node_name, item, "slot")
 	card.icon = null
+	ItemCell.compare_with(card, rules.loot, item, rules.party)
 	card.custom_minimum_size = Vector2(UNIQUE_CARD_WIDTH if ShopRules.STOCK_KINDS[index] == ShopRules.UNIQUE else CARD_WIDTH, CARD_HEIGHT)
 	var item_name: Label = UiType.wrapped(_dim(tr("내놓을 유니크가 없습니다.")) if item.is_empty() else UiType.subject(rules.loot.name_of(item)))
 	var column: VBoxContainer = UiType.column([UiType.icon(ItemCell.icon(rules.loot, item), GOODS_ICON), Plank.new(), item_name], 0)
 	(column.get_child(0) as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	item_name.add_theme_constant_override("line_spacing", -2)
-	# 장비의 이름과 수치는 카드에 다 있다. 효과가 있는 물건만 올렸을 때 설명을 띄운다.
-	if rules.loot.effect_description_of(item).is_empty():
-		card.tooltip_text = ""
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 1)
 	column.offset_bottom = -3.0
 	card.add_child(column)
@@ -100,9 +100,14 @@ func _goods_card(index: int) -> Button:
 	stats.alignment = FlowContainer.ALIGNMENT_CENTER
 	stats.add_theme_constant_override("h_separation", 6)
 	stats.add_theme_constant_override("v_separation", 0)
-	for stat: PackedStringArray in rules.loot.stat_lines(item):
-		stats.add_child(UiType.row([_dim(stat[0]), UiType.value(stat[1])]))
+	var keys: Array[String] = CombatLoot.shown_stats(item)
+	var lines: Array[PackedStringArray] = rules.loot.stat_lines(item)
+	for line: int in range(lines.size()):
+		var amount: Label = UiType.value(lines[line][1])
+		amount.add_theme_color_override("font_color", ItemComparison.stat_color(rules.loot, rules.party, item, keys[line]))
+		stats.add_child(UiType.row([_dim(lines[line][0]), amount]))
 	column.add_child(stats)
+	card.add_child(_wearers(item))
 	var room: Control = Control.new()
 	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -119,6 +124,25 @@ func _goods_card(index: int) -> Button:
 		column.add_child(_centered(_price(_shown_buy_price(index), shop.base_price(item), "Price%d" % index,
 			_shown_buy_price(index) <= rules.loot.gold)))
 	return card
+
+
+## 물건 그림 옆에 낄 수 있는 아군의 초상을 세운다. 그 아래 화살표는 지금 장비보다 오르는 수치(▲)와 내리는 수치(▼)가 있는지다.
+func _wearers(item: Dictionary) -> VBoxContainer:
+	var stack: VBoxContainer = UiType.column([], 2)
+	stack.name = "Wearers"
+	if rules.loot.kind_of(item) != "potion":
+		for unit: CombatUnit in rules.party:
+			if rules.loot.can_equip(unit, item):
+				var change: Vector2i = ItemComparison.changes(rules.loot, unit, item)
+				var arrows: HBoxContainer = UiType.row([], 0)
+				arrows.alignment = BoxContainer.ALIGNMENT_CENTER
+				if change.x > 0:
+					arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
+				if change.y > 0:
+					arrows.add_child(UiType.Glyph.new("down", ItemComparison.WORSE_COLOR))
+				stack.add_child(UiType.column([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), WEARER_SIDE), arrows], 0))
+	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
+	return stack
 
 
 ## 흥정과 감정 줄. 아군마다 굴릴 지능 주사위를 고른다.
@@ -188,6 +212,7 @@ func _bag_column() -> Control:
 		var cell: Control
 		if index < loot.bag.size():
 			cell = item_cell("Bag%d" % index, loot.bag[index])
+			ItemCell.compare_with(cell as Button, loot, loot.bag[index], rules.party)
 			price.name = "SellPrice%d" % index
 			price.text = str(_shown_sell_price(loot.bag[index]))
 			_tint_price(price, _shown_sell_price(loot.bag[index]) - shop.base_sell_price(loot.bag[index]))
@@ -259,8 +284,8 @@ func _fill_item(item: Dictionary, action: Button, blocker: String, compare: bool
 	if compares:
 		for unit: CombatUnit in rules.party:
 			if loot.can_equip(unit, item):
-				var current: Dictionary = unit.weapon if kind == "weapon" else unit.armor
-				head.add_child(UiType.row([_dim(unit.get_short_name()), ItemComparison.badge(loot, unit, current, item)], 6))
+				head.add_child(UiType.row([_dim(unit.get_short_name()),
+					ItemComparison.badge(loot, unit, ItemComparison.worn(loot, unit, item), item)], 6))
 	if texts.size() > 1:
 		info.add_child(UiType.wrapped(UiType.body(texts[1])))
 	_place_detail(UiType.icon(ItemCell.icon(loot, item), CombatActionRules.ICON_SIZE), info, action, blocker)

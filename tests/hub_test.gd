@@ -439,6 +439,19 @@ func _test_shown_values() -> void:
 	var badges: Array[Node] = shop.detail.find_children("*", "RichTextLabel", true, false)
 	_check(badges.size() == 1 and "힘 명중 +1→+2" in (badges[0] as RichTextLabel).get_parsed_text()
 		and "힘 피해 +3→+1" in (badges[0] as RichTextLabel).get_parsed_text(), "살 무기는 낄 수 있는 아군의 지금 무기와 견줌")
+	# 고르지 않아도 진열대의 수치 색과 초상 옆 화살표로 낫고 못함이 보인다.
+	var sword: Control = shop.find_child("Stock0", true, false) as Control
+	_check(_color_of(sword, "+2") == ItemComparison.BETTER_COLOR and _color_of(sword, "+1") == ItemComparison.WORSE_COLOR, "오르는 명중은 초록, 내리는 피해는 빨강")
+	_check(sword.find_child("Wearers", true, false).get_child_count() == 1 and _arrows(sword) == 2, "낄 수 있는 전사만 세우고 오르내림을 함께 보임")
+	shop.shop.stock[1] = same.duplicate(true)
+	shop.refresh()
+	var armor: Control = shop.find_child("Stock1", true, false) as Control
+	_check(armor.find_child("Wearers", true, false).get_child_count() == 2 and _arrows(armor) == 1
+		and _color_of(armor, "+2") == ItemComparison.BETTER_COLOR, "같은 방어구를 낀 전사는 화살표가 없고 맨몸인 마법사는 오름")
+	battle.party[1].armor = battle.loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 3})
+	battle.party[0].armor = {}
+	shop.refresh()
+	_check(_color_of(shop.find_child("Stock1", true, false), "+2") == UiType.VALUE_COLOR, "한 명은 오르고 한 명은 내리면 색을 칠하지 않음")
 	(shop.find_child("Reward0", true, false) as Control).grab_focus()
 	await _press(KEY_ENTER)
 	_check(shop.selected == "Reward0" and battle.loot.name_of(battle.progress.rewards[0]) in _texts(shop.detail)
@@ -456,6 +469,18 @@ func _texts(top: Node) -> Array[String]:
 	for node: Node in top.find_children("*", "Label", true, false):
 		texts.append((node as Label).text)
 	return texts
+
+
+func _color_of(top: Node, text: String) -> Color:
+	for node: Node in top.find_children("*", "Label", true, false):
+		if (node as Label).text == text:
+			return (node as Label).get_theme_color("font_color")
+	return Color.TRANSPARENT
+
+
+func _arrows(card: Node) -> int:
+	return card.find_child("Wearers", true, false).find_children("*", "Control", true, false).filter(
+		func(node: Node) -> bool: return node is UiType.Glyph).size()
 
 
 func _until_rolled(shop: ShopScreen) -> void:

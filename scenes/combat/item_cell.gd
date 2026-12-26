@@ -7,7 +7,12 @@ const ITEM_META: StringName = &"item_tip"
 const USED_ICON_TINT: Color = Color("8a939b")
 const SIDE: float = 36.0
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
-const ICON_COLORS: Array[String] = ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color"]
+const ICON_COLORS: Array[String] = ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color",
+	"icon_hover_pressed_color"]
+## 설명에 덧붙일, 캐릭터마다 지금 장비와 견준 줄(BBCode). compare_with()가 넣는다.
+const COMPARE_META: StringName = &"item_compare"
+## 견준 줄에 새 수치가 모두 있어 설명의 수치 줄을 되풀이하지 않아도 되는지.
+const COMPARE_FULL_META: StringName = &"item_compare_full"
 
 
 ## item이 비어 있으면 빈 칸이다. frame은 `slot_inset`이나 받지 않은 보상의 `slot_gold`, 상점 진열의 `slot`이고, 고르면 두꺼운 금색 테두리가 남는다.
@@ -38,6 +43,14 @@ static func create(node_name: String, loot: CombatLoot, item: Dictionary, toolti
 	return cell
 
 
+## 아직 끼지 않은 장비 칸의 설명에 party의 누가 낄 수 있고 지금 장비보다 나은지를 더한다. 장비가 아니면 아무것도 하지 않는다.
+static func compare_with(cell: Button, loot: CombatLoot, item: Dictionary, party: Array[CombatUnit]) -> void:
+	var lines: PackedStringArray = ItemComparison.party_lines(loot, item, party)
+	if not lines.is_empty():
+		cell.set_meta(COMPARE_META, lines)
+		cell.set_meta(COMPARE_FULL_META, not CombatLoot.is_item_spent(item) and Array(lines).all(ItemComparison.shows_values))
+
+
 static func icon(loot: CombatLoot, item: Dictionary, unit_id: String = "") -> Texture2D:
 	if loot == null:
 		return null
@@ -57,7 +70,13 @@ static func format_tooltip(target: Control) -> String:
 	if not target.has_meta(ITEM_META):
 		return CombatActionRules.escape_bbcode(target.tooltip_text)
 	var lines: PackedStringArray = target.tooltip_text.split("\n", true, 1)
-	var shown: String = HoverTooltip.headed("\n".join(lines[0].split(" · ", true, 1)))
+	var head: PackedStringArray = lines[0].split(" · ", true, 1)
+	var compared: PackedStringArray = target.get_meta(COMPARE_META, PackedStringArray())
+	if target.get_meta(COMPARE_FULL_META, false):
+		head.resize(1)
+	var shown: String = HoverTooltip.headed("\n".join(head))
+	if not compared.is_empty():
+		shown += "\n" + "\n".join(compared)
 	if lines.size() > 1:
 		# 효과 글의 `2d4+2`는 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
 		shown += "\n[color=#%s]%s[/color]" % [HoverTooltip.BODY_COLOR.to_html(false),

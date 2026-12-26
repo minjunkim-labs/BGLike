@@ -931,8 +931,13 @@ func _test_armor_unequip_scene() -> void:
 	_check(weapon_cell.size == Vector2(36, 36), "#362 장비 칸 입력 36×36 유지")
 	var pip: Button = preparation.find_child("PotionSlot0_0", true, false) as Button
 	_check(pip.size == Vector2(20, 20) and pip.get_theme_constant("icon_max_width") == 16 and pip.icon != null
-		and pip.get_theme_color("icon_normal_color") == CombatPreparation.EMPTY_ICON_TINT and pip.tooltip_text == "빈 물약 칸",
-		"#577 물약 칸 입력 20×20, 그림 16(빈 칸은 흐린 그림과 설명)")
+		and pip.icon == CombatPreparation.EMPTY_BOTTLE and not pip.has_theme_color_override("icon_normal_color") and pip.tooltip_text == "빈 물약 칸",
+		"#577 물약 칸 입력 20×20, 그림 16(빈 칸은 물약 색이 없는 빈 병과 설명)")
+	var filled: Button = preparation.find_child("PotionSlot1_0", true, false) as Button
+	_check(filled.icon != pip.icon and not filled.has_theme_color_override("icon_normal_color"), "찬 칸은 그 물약의 그림")
+	# 고른 채 마우스를 올려도 빈 장비 칸의 흐린 그림이 제 색으로 돌아오지 않는다.
+	for icon_color: String in ItemCell.ICON_COLORS:
+		_check(weapon_cell.get_theme_color(icon_color) == CombatPreparation.EMPTY_ICON_TINT, "빈 장비 칸은 어느 상태에서도 흐림: " + icon_color)
 	_check(weapon_cell.get_theme_constant("icon_max_width") == 24 and detail_icon != null
 		and detail_icon.size == Vector2(24, 24), "#362 장비 칸과 선택 상세의 그림 24 논리px")
 	await _action("ui_right")

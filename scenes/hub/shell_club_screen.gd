@@ -153,6 +153,8 @@ func _prize_row() -> Control:
 			"slot_gold" if club.exchange_blocker(prize).is_empty() else "slot_inset")
 		if items.size() > 1:
 			_show_pair(cell, items)
+		elif not items.is_empty():
+			ItemCell.compare_with(cell, club.loot, items[0], club.party)
 		if taken or items.is_empty():
 			cell.modulate = ItemCell.USED_ICON_TINT
 		var tag: HBoxContainer

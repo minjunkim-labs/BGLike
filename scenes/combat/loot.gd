@@ -801,18 +801,26 @@ static func format_stat_comparison(current_stats: Dictionary, next_stats: Dictio
 	return " · ".join(parts)
 
 
-## 화면에 보일 수치마다 [이름, 값]. 발수 상한처럼 효과 설명에 든 수치와 내부 상태는 뺀다.
+## 화면에 보일 수치. 발수 상한처럼 효과 설명에 든 수치와 내부 상태는 뺀다.
+static func shown_stats(item: Dictionary) -> Array[String]:
+	var shown: Array[String] = []
+	for stat: String in item.get("stats", {}):
+		if STAT_NAMES.has(stat) or stat == "heal_die":
+			shown.append(stat)
+	return shown
+
+
+## shown_stats()의 수치마다 [이름, 값].
 func stat_lines(item: Dictionary, owner: CombatUnit = null) -> Array[PackedStringArray]:
 	var lines: Array[PackedStringArray] = []
-	var stats: Dictionary = item.get("stats", {})
-	for stat: String in stats:
+	for stat: String in shown_stats(item):
 		if STAT_NAMES.has(stat):
 			var value: String = "%+d" % stat_of(item, stat)
 			if enhancement(item, stat) > 0:
 				value += TranslationServer.tr("(강화 +%d)") % enhance_value(stat, enhancement(item, stat))
 			lines.append(PackedStringArray([stat_label(stat, owner), value]))
-		elif stat == "heal_die":
-			lines.append(PackedStringArray([stat_label(stat, owner), "d%d" % int(stats[stat])]))
+		else:
+			lines.append(PackedStringArray([stat_label(stat, owner), "d%d" % int(item["stats"][stat])]))
 	return lines
 
 
