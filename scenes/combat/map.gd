@@ -419,11 +419,15 @@ func _reveal_cells() -> void:
 	if threat_counts != null:
 		cells.append_array(threat_counts.counts.keys())
 	for marker: Node2D in _blocked_markers + _prop_markers:
-		if marker.modulate.a < 1.0:
+		var alpha: float = guided[marker][1] if guided.has(marker) else marker.modulate.a
+		if alpha < 1.0:
 			continue
 		for cell: Vector2i in cells:
 			if marker.position.y > map_to_local(cell).y and _art_contains(marker, map_to_surface(cell)):
-				marker.modulate.a = _occluder_alpha(marker)
+				if guided.has(marker):
+					guided[marker][1] = _occluder_alpha(marker)
+				else:
+					marker.modulate.a = _occluder_alpha(marker)
 				_cell_faded.append(marker)
 				break
 

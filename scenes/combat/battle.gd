@@ -981,8 +981,10 @@ func _threat_counts() -> Dictionary[Vector2i, int]:
 	if actor == null or not actor.is_ally or actions.busy:
 		return counts
 	var reachable: Dictionary[Vector2i, bool] = {actor.cell: true}
-	for cell: Vector2i in movement_cells:
-		reachable[cell] = true
+	# 칸을 겨누는 스킬(바위 썰매·바위벽 해제)의 이동 칸은 다른 유닛이 갈 칸이라 세지 않는다.
+	if CombatActionRules.target_mode(selection.selected_action) != CombatActionRules.TargetMode.AIM_CELL:
+		for cell: Vector2i in movement_cells:
+			reachable[cell] = true
 	for enemy: CombatUnit in _threat_enemies():
 		for cell: Vector2i in _threat_of(enemy, actor.cell):
 			if reachable.has(cell):

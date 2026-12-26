@@ -970,8 +970,11 @@ func _test_cells_behind_props() -> void:
 	map.fade_in_front_of(Vector2i(1, 1))
 	map.show_threat_counts({})
 	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "숫자를 꺼도 튜토리얼이 비춘 상자는 비친 채로 남음")
+	map.show_threat_counts({Vector2i(1, 1): 2})
 	map.restore_faded()
-	_check(is_equal_approx(marker.modulate.a, 1.0), "튜토리얼이 끝나면 되돌아옴")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "튜토리얼이 끝나도 숫자를 가린 상자는 비친 채로 남음")
+	map.show_threat_counts({})
+	_check(is_equal_approx(marker.modulate.a, 1.0), "둘 다 끝나면 되돌아옴")
 	map.free()
 
 
@@ -4033,13 +4036,22 @@ func _test_threat_skipped_while_busy() -> void:
 	battle.call("_update_turn_ui")
 	_check(_shows_counts(_expected_counts([units[2]])) and battle.map.threat_counts.counts != before,
 		"행동이 끝나면 위협 범위를 갱신")
+	# 바위 썰매의 이동 칸은 옮겨질 아군의 칸이므로, 시전자가 선 칸의 수만 센다.
+	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	selection.set("_selected_action", "rock_sled")
+	battle.set("movement_cells", [Vector2i(4, 8), Vector2i(4, 7)] as Array[Vector2i])
+	_check(units[2].cell == Vector2i(4, 1) and (battle.call("_threat_counts") as Dictionary).keys() == [units[0].cell],
+		"다른 유닛을 옮기는 스킬에서는 선 칸만 셈: " + str(battle.call("_threat_counts")))
+	selection.reset()
+	battle.call("_update_turn_ui")
 	# 낭떠러지의 가린 둘레는 뛰거나 미는 동작을 고른 동안에만 비춘다.
 	var hidden: Node2D = battle.map.pit_rims.get_node("Hidden") as Node2D
 	_check(not hidden.visible, "평소에는 가린 낭떠러지 둘레를 비추지 않음")
 	battle.call("_on_action_selected", "jump")
 	_check(hidden.visible, "점프를 고르면 가린 낭떠러지 둘레를 비춤")
-	battle.call("_on_action_selected", "attack")
-	_check(not hidden.visible, "공격을 고르면 다시 감춤")
+	selection.reset()
+	battle.call("_update_turn_ui")
+	_check(not hidden.visible, "점프를 그만두면 다시 감춤")
 	# 전투 시작 전에는 갈 칸이 없으므로 적 전체의 공격 범위를 겹쳐 보인다.
 	battle.waiting_for_start = true
 	battle.call("_update_turn_ui")
