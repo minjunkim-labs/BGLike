@@ -430,7 +430,7 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "쓸 때: 공격의 명중이 확정되면\n"
-"효과: 공격을 피하고 상하좌우 1칸으로 이동\n"
+"효과: 공격을 피하고 주변 빈 칸으로 이동\n"
 "쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안"
 msgstr ""
 
@@ -2594,7 +2594,7 @@ msgid "명중 보너스"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "상하좌우 1칸"
+msgid "주변 빈 칸"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd

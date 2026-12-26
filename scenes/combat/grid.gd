@@ -155,7 +155,7 @@ func _is_wall_for(cell: Vector2i, trees_open: bool) -> bool:
 	return not is_inside(cell) or (blocked_cells.has(cell) and not (trees_open and trees.has(cell)))
 
 
-## 인접: 상하좌우 1칸이면서 높이 차 1 이하. 대각선을 빼는 규칙(팔랑크스, 새끼 낳기, 갈라진 대지에서 밀려남, 반사신경)이 쓴다.
+## 인접: 상하좌우 1칸이면서 높이 차 1 이하. 대각선을 빼는 규칙(팔랑크스, 새끼 낳기, 갈라진 대지에서 밀려남)이 쓴다.
 func are_bordering(a: Vector2i, b: Vector2i) -> bool:
 	return (b - a) in DIRECTIONS and absi(height_at(a) - height_at(b)) <= 1
 
@@ -402,7 +402,7 @@ func empty_surrounding_cells(origin: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-## 상하좌우의 빈 칸(새끼 낳기, 반사신경).
+## 상하좌우의 빈 칸(새끼 낳기).
 func empty_bordering_cells(origin: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for cell: Vector2i in bordering_cells(origin):

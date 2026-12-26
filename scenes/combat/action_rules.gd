@@ -73,7 +73,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"oil_bottle": TranslationServer.tr("들어가거나 나가면: 기름 칸은 턴마다 한 번 내성굴림\n아이템: 물약 칸의 기름병 1개를 씀"),
 	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중하면 | 빗나가도 칸에\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 지움 | 기름과 불 지움\n4~6 | 화염 | 화상 1중첩 | 기름에 불붙임\n겨누는 칸: 아군이 있어도 됨"),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n겨누는 칸: 발밑도 됨\n피해 보너스: 주사위 레벨과 솜씨 보너스는 한 번씩만 더함\n기름: 불이 붙음"),
-	"reflex": TranslationServer.tr("쓸 때: 공격의 명중이 확정되면\n효과: 공격을 피하고 상하좌우 1칸으로 이동\n쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안"),
+	"reflex": TranslationServer.tr("쓸 때: 공격의 명중이 확정되면\n효과: 공격을 피하고 주변 빈 칸으로 이동\n쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안"),
 	"whistle": TranslationServer.tr("방향: 아무 칸이나 누름, 누른 칸은 방향만 정함\n띠 안의 적: 모두 내성굴림"),
 	"stealth": TranslationServer.tr("공격, 스킬: 적이 나를 대상으로 지정할 수 없음\n기회 공격: 받지 않음\n범위 효과, 장판: 그대로 맞음\n풀릴 때: 피해를 주는 공격 동작을 쓰면"),
 	"vine_pull": TranslationServer.tr("내성굴림 실패: 적을 모두 내 주변의 빈 칸으로 끌어옴\n기절한 적: 판정 없이 끌려옴"),

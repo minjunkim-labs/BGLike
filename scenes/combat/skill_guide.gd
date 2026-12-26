@@ -353,7 +353,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"potion":
 			found.append(Fact.new("hp", TranslationServer.tr("회복"), "2d4+2"))
 		"reflex":
-			found.append(Fact.brief("movement", TranslationServer.tr("이동"), TranslationServer.tr("상하좌우 1칸")))
+			found.append(Fact.brief("movement", TranslationServer.tr("이동"), TranslationServer.tr("주변 빈 칸")))
 		"stealth":
 			found.append(Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("다음 내 턴까지"), TranslationServer.tr("다음 내 턴 시작까지")))
 		"oil_throw", "oil_bottle":
