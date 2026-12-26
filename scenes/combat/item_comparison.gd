@@ -43,8 +43,9 @@ static func party_lines(loot: CombatLoot, item: Dictionary, party: Array[CombatU
 		return lines
 	for unit: CombatUnit in party:
 		if loot.can_equip(unit, item):
-			lines.append("[color=#%s]%s[/color]  %s" % [SAME_COLOR.to_html(false), unit.get_short_name(),
-				text(loot, unit, worn(loot, unit, item), item)])
+			# 줄이 넘치면 수치 이름과 값이 갈리지 않게 수치 사이에서만 바꾼다.
+			var changes_text: String = text(loot, unit, worn(loot, unit, item), item).replace(" ", "\u00a0").replace("·\u00a0", "· ")
+			lines.append("[color=#%s]%s[/color]  %s" % [SAME_COLOR.to_html(false), unit.get_short_name(), changes_text])
 	if lines.is_empty():
 		lines.append("[color=#%s]%s[/color]" % [UiType.BAD_COLOR.to_html(false), loot.equip_requirement_blocker(party[0], item)])
 	return lines

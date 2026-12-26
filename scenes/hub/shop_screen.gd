@@ -7,8 +7,9 @@ const CARD_WIDTH: float = 79.0
 const UNIQUE_CARD_WIDTH: float = 121.0
 const GOODS_ICON: float = 48.0
 const BAG_COLUMNS: int = 6
-## 물건 그림 옆에 세우는, 낄 수 있는 아군의 초상.
-const WEARER_SIDE: float = 16.0
+## 물건 옆에 세우는 아군 얼굴의 한 변(논리 px)과 서 있는 그림에서 얼굴이 시작하는 자리. 전신을 줄이면 누구인지 알아볼 수 없어 얼굴만 제 크기로 보인다.
+const FACE_SIDE: int = 18
+const FACES: Dictionary[String, Vector2i] = {"warrior": Vector2i(21, 6), "archer": Vector2i(24, 7), "mage": Vector2i(23, 11)}
 ## 진열대 나무판. 색은 DESIGN.md의 황동 면이다.
 const PLANK_COLOR: Color = Color("533d29")
 const PLANK_LIGHT_COLOR: Color = Color("6e5638")
@@ -83,8 +84,11 @@ func _goods_card(index: int) -> Button:
 	ItemCell.compare_with(card, rules.loot, item, rules.party)
 	card.custom_minimum_size = Vector2(UNIQUE_CARD_WIDTH if ShopRules.STOCK_KINDS[index] == ShopRules.UNIQUE else CARD_WIDTH, CARD_HEIGHT)
 	var item_name: Label = UiType.wrapped(_dim(tr("내놓을 유니크가 없습니다.")) if item.is_empty() else UiType.subject(rules.loot.name_of(item)))
-	var column: VBoxContainer = UiType.column([UiType.icon(ItemCell.icon(rules.loot, item), GOODS_ICON), Plank.new(), item_name], 0)
-	(column.get_child(0) as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var picture: Control = UiType.icon(ItemCell.icon(rules.loot, item), GOODS_ICON)
+	picture.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	var display: HBoxContainer = UiType.row([picture], 0)
+	display.custom_minimum_size.y = GOODS_ICON
+	var column: VBoxContainer = UiType.column([display, Plank.new(), item_name], 0)
 	item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	item_name.add_theme_constant_override("line_spacing", -2)
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 1)
@@ -106,7 +110,12 @@ func _goods_card(index: int) -> Button:
 		amount.add_theme_color_override("font_color", ItemComparison.stat_color(rules.loot, rules.party, item, keys[line]))
 		stats.add_child(UiType.row([_dim(lines[line][0]), amount]))
 	column.add_child(stats)
-	card.add_child(_wearers(item))
+	if rules.loot.kind_of(item) != "potion":
+		display.add_child(_wearers(item))
+		var edge: Control = Control.new()
+		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		edge.custom_minimum_size.x = 2.0
+		display.add_child(edge)
 	var room: Control = Control.new()
 	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -125,22 +134,24 @@ func _goods_card(index: int) -> Button:
 	return card
 
 
-## 물건 그림 옆에 낄 수 있는 아군의 초상을 세운다. 그 아래 화살표는 지금 장비보다 오르는 수치(▲)와 내리는 수치(▼)가 있는지다.
+## 물건 그림 옆에 낄 수 있는 아군의 얼굴을 세운다. 그 아래 화살표는 지금 장비보다 오르는 수치(▲)와 내리는 수치(▼)가 있는지다.
 func _wearers(item: Dictionary) -> VBoxContainer:
-	var stack: VBoxContainer = UiType.column([], 2)
+	var stack: VBoxContainer = UiType.column([], 0)
 	stack.name = "Wearers"
-	if rules.loot.kind_of(item) != "potion":
-		for unit: CombatUnit in rules.party:
-			if rules.loot.can_equip(unit, item):
-				var change: Vector2i = ItemComparison.changes(rules.loot, unit, item)
-				var arrows: HBoxContainer = UiType.row([], 0)
-				arrows.alignment = BoxContainer.ALIGNMENT_CENTER
-				if change.x > 0:
-					arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
-				if change.y > 0:
-					arrows.add_child(UiType.Glyph.new("down", ItemComparison.WORSE_COLOR))
-				stack.add_child(UiType.column([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), WEARER_SIDE), arrows], 0))
-	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
+	stack.custom_minimum_size.x = FACE_SIDE
+	for unit: CombatUnit in rules.party:
+		if rules.loot.can_equip(unit, item):
+			var change: Vector2i = ItemComparison.changes(rules.loot, unit, item)
+			var arrows: HBoxContainer = UiType.row([], 0)
+			arrows.alignment = BoxContainer.ALIGNMENT_CENTER
+			if change.x > 0:
+				arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
+			if change.y > 0:
+				arrows.add_child(UiType.Glyph.new("down", ItemComparison.WORSE_COLOR))
+			var face: AtlasTexture = AtlasTexture.new()
+			face.atlas = load(CombatUnit.PORTRAIT_FRAME % [unit.get_art_id(), "right"]) as Texture2D
+			face.region = Rect2(FACES[unit.get_art_id()], Vector2.ONE * FACE_SIDE)
+			stack.add_child(UiType.column([UiType.icon(face, FACE_SIDE), arrows], 0))
 	return stack
 
 

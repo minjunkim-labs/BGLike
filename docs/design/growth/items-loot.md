@@ -123,6 +123,10 @@ M5에서는 처음 배치한 새끼와 생성한 새끼 모두 추가 드랍에�
 
 캡처의 카드 물약 줄은 #577 이전 모양이다(물약 개수 그림과 `물약 1개 →` 버튼). 다시 뜨기 전까지 아래 설명이 기준이다.
 
+끌기 전에 마우스를 올린 정비와 상점의 진열대(왼쪽이 2026-12-26 테스트 피드백을 반영하기 전):
+
+![정비와 상점의 장비 비교 전후](../images/gear_shop_feedback_before_after.png)
+
 
 [Issue #229](https://github.com/minjunkim-labs/BGLike/issues/229)에서 고른 A안(클릭 선택 + 상세 패널)이다. 구현은 [Issue #227](https://github.com/minjunkim-labs/BGLike/issues/227)이다. 좌표는 640×360 논리 화면 기준이다.
 
