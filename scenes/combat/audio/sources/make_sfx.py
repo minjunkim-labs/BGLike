@@ -358,7 +358,7 @@ def step_water(v=1):
     return finish(x, -15.0)
 
 
-# 순간 라우드니스(M) 최댓값을 바꾸기 전 소리(downed -19.8, land -23.8 LUFS)에 맞추는 dB(#558)
+# 순간 라우드니스(M) 최댓값을 바꾸기 전 소리(downed -19.8, land -23.8 LUFS)에 맞추는 dB(#558). land_3은 트루 피크 -1dBTP를 지키려고 0.3dB 작다
 DOWNED_GAIN = 13.1
 LAND_GAIN = {1: 1.0, 2: 1.3, 3: 1.9}
 

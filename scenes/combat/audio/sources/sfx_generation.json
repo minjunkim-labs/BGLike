@@ -84,7 +84,7 @@
   "variants": {
     "issue": "https://github.com/minjunkim-labs/BGLike/issues/630",
     "note": "#630. 자주 나는 13개 cue는 1번에 갈래 _2·_3을 더한다. 재생 때 AudioStreamRandomizer가 갈래를 반복 없이 고르고 높낮이를 1/p~p배로 흔든다(전투 p=1.08, 주사위·UI p=1.06).",
-    "kenney_cues": "step_dirt·step_stone·jump·land. 같은 원본에서 결정적으로 만들었다. 2번은 앞 8ms를 잘라 내고 2.5kHz 저역 통과, 3번은 앞 16ms를 잘라 내고 1.03배로 다시 샘플링",
+    "kenney_cues": "step_dirt·step_stone·jump. 같은 원본에서 결정적으로 만들었다. 2번은 앞 8ms를 잘라 내고 2.5kHz 저역 통과, 3번은 앞 16ms를 잘라 내고 1.03배로 다시 샘플링",
     "synth_cues": {
       "speed": "#1046. hit_*·miss·ui_*의 2번은 0.96배, 3번은 1.05배 빠르기(높낮이)",
       "seed": "#1046. hit_*(파열음)·miss·step_water·dice_roll·ui_*는 갈래마다 씨앗을 바꾼다. dice_roll은 628, 629(1번 627)"
