@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """전투·UI 효과음(#628)과 승리 곡(#1046)을 OGG로 쓴다.
 
-전투 불능·발소리(흙·돌)·점프·착지는 Kenney CC0 원본(kenney/ 폴더)을 잘라 다듬어 만든다.
+발소리(흙·돌)·점프는 Kenney CC0 원본(kenney/ 폴더)을 잘라 다듬어 만든다.
+전투 불능·착지(#558)는 OpenAI Codex Sound로 만든 AI 효과음(codex_sound/ 폴더)의 크기만 맞춘다. 착지의 갈래도 각각 생성한 소리다.
 타격·치명타(#1046)는 Kenney CC0 원본에 합성한 중간 음역(짧은 파열음, 나무·금속 울림)을 겹친다.
 턴 신호·주사위·회복·방어막·함성·UI(#1046)는 나무·종·하프·뿔피리의 진동을 흉내 내 numpy로 합성한다(외부 샘플 없음).
 빗나감과 물 발소리(#1046)는 합성음에 Kenney CC0 원본을 조금 섞는다. 환경음은 순환 잡음이다.
@@ -29,6 +30,7 @@ COMBAT = ROOT / "scenes/combat/audio"
 UI = ROOT / "scenes/ui/audio"
 MUSIC = ROOT / "scenes/audio/music"
 KENNEY = Path(__file__).resolve().parent / "kenney"
+CODEX_SOUND = Path(__file__).resolve().parent / "codex_sound"
 
 
 VARIANT_TRIM = {2: 0.008, 3: 0.016}
@@ -53,6 +55,13 @@ def kenney(name, seconds, peak=0.8, variant=1):
     tail = min(len(x) // 3, int(RATE * 0.04))
     x[-tail:] *= np.linspace(1, 0, tail)
     return norm(x, peak)
+
+
+def codex_sound(name, gain):
+    """Codex Sound로 만들어 다듬은 원본(#558)을 모노 44.1kHz로 읽어 gain dB만 바꾼다. 만든 법은 sfx_generation.json의 codex_sound에 있다."""
+    data = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(CODEX_SOUND / f"{name}.flac"), "-ac", "1",
+                           "-ar", str(RATE), "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    return np.frombuffer(data, dtype=np.float32).astype(float) * 10 ** (gain / 20)
 
 
 def lowpass(x, cutoff):
@@ -349,8 +358,13 @@ def step_water(v=1):
     return finish(x, -15.0)
 
 
+# 순간 라우드니스(M) 최댓값을 바꾸기 전 소리(downed -19.8, land -23.8 LUFS)에 맞추는 dB(#558). land_3은 트루 피크 -1dBTP를 지키려고 0.3dB 작다
+DOWNED_GAIN = 13.1
+LAND_GAIN = {1: 1.0, 2: 1.3, 3: 1.9}
+
+
 def downed():
-    return kenney("impactSoft_heavy_000", 0.5)
+    return codex_sound("downed", DOWNED_GAIN)
 
 
 def step_dirt(v=1):
@@ -366,7 +380,7 @@ def jump(v=1):
 
 
 def land(v=1):
-    return kenney("impactSoft_medium_000", 0.12, 0.75, variant=v)
+    return codex_sound("land" if v == 1 else f"land_{v}", LAND_GAIN[v])
 
 
 # --- 신호음·마법·주사위·UI (#1046): 나무와 종. 음은 두 배경음에 많은 라·레·미를 중심으로 쓴다
