@@ -128,6 +128,8 @@ var last_damage: int:
 var movement_animation: Callable
 var jump_animation: Callable
 var attack_animation: Callable
+## 원거리 유닛이 쏘지 않고 직접 때리는 동작(CombatActionRules.MELEE_ACTIONS)의 연출(actor, target). 없으면 attack_animation을 쓴다.
+var bash_animation: Callable
 ## 빈 칸을 겨눈 화살 연출(actor, cell). 유닛을 겨누면 attack_animation을 쓴다. 없으면 연출 없이 넘어간다.
 var cell_attack_animation: Callable
 ## 환경 오브젝트 공격 연출(actor, prop, roll). 없으면 연출 없이 넘어간다.
@@ -2246,8 +2248,9 @@ func _can_continue_attack(actor: CombatUnit, target: CombatUnit, revision: int) 
 ## 명중굴림 공격 한 번. 명중해서 피해를 줬으면 true다.
 func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
 	var revision: int = resolution.revision
-	if attack_animation.is_valid():
-		await attack_animation.call(actor, target)
+	var animation: Callable = bash_animation if action in CombatActionRules.MELEE_ACTIONS and bash_animation.is_valid() else attack_animation
+	if animation.is_valid():
+		await animation.call(actor, target)
 	if not _can_continue_attack(actor, target, revision):
 		return false
 	# 애기살은 기본 공격마다 명중과 관계없이 1발을 쓴다(궁수 문서).

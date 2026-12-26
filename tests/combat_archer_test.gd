@@ -269,7 +269,11 @@ func _test_bow_bash() -> void:
 	var details: String = CombatActionRules.details(archer, "bow_bash")
 	_check("힘 d6" in details and "사거리: 주변 1칸" in details, "호버의 힘 d6 판정 " + details)
 	f.actions.dice = _dice([4, 3], [6, 6])
+	var played: Array[String] = []
+	f.actions.attack_animation = func(_actor: CombatUnit, _target: CombatUnit) -> void: played.append("shoot")
+	f.actions.bash_animation = func(_actor: CombatUnit, _target: CombatUnit) -> void: played.append("bash")
 	_check(await f.actions.bow_bash(archer, barbarian), "활 후려치기 실행")
+	_check(played == ["bash"], "활 후려치기는 쏘는 연출을 쓰지 않음: %s" % [played])
 	_check(barbarian.hit_points == 12 - 3 and barbarian.cell == Vector2i(5, 4), "명중하면 힘 d6 3 + 0 피해 뒤 1칸 밀침")
 	_check(archer.bonus_action_left == 0 and archer.action_left == 1 and archer.aegisal_left == 2,
 		"보조 행동만 쓰고 애기살은 쓰지 않음")

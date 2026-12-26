@@ -186,6 +186,7 @@ scenes/combat/art/units/<unit_id>/<state>/<direction>/000.png
 Godot 리소스 경로는 앞에 `res://`를 붙인다.
 프레임 번호는000부터 연속으로 붙인다. 001·002 순으로 이어가며 중간 번호를 비우지 않는다.
 대기·이동·공격과 좌·우의 여섯 조합을 모두 납품한다.
+궁수만 활 후려치기 자세 `bash`(좌·우 2장씩)가 더 있다. 화살을 쏘는 공격 그림을 쓰면 활을 쏘는 것으로 보여서다(2026-12-26 기획자 피드백). `scenes/combat/art/sources/draw_bow_bash.py`가 `attack/right/001.png`에서 활을 떼어 돌려 그린다. 공격 그림을 바꾸면 다시 돌린다: `python3 scenes/combat/art/sources/draw_bow_bash.py scenes/combat/art/units`(Pillow 필요). `bash`가 없는 유닛은 공격 그림을 쓴다.
 프레임 수와 재생 속도는 제작 후 테스트나 레퍼런스 조사로 정한다. 여섯 조합의 프레임 수가 같아야 한다는 규칙은 두지 않는다.
 
 `unit_id`는 기존 개별 기획 문서 파일명의 하이픈을 밑줄로 바꾼 값이다.
@@ -802,7 +803,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 
 ## 검증과 현재 상태
 
-#194의 유닛10종과120개 프레임(`scenes/combat/art/units/`의 10종 × 12프레임. 독안개 거미는 [#462](https://github.com/minjunkim-labs/BGLike/issues/462)에서 더한 열 번째다. 지금은 마법사·돌멩이 요정을 더해 12종 × 12프레임, 144장이다)·애니메이션·초상 연결을 포함한다. #195의 [실제 도트 지형과9개 맵](stages/terrain-maps.md)을 함께 통합한다. 각 티켓의 최종 Evidence가 직접 확인·독립 리뷰·CI·병합의 근거다. 파일 존재만으로 그 절차를 완료했다고 판단하지 않는다.
+#194의 유닛10종과120개 프레임(`scenes/combat/art/units/`의 10종 × 12프레임. 독안개 거미는 [#462](https://github.com/minjunkim-labs/BGLike/issues/462)에서 더한 열 번째다. 지금은 마법사·돌멩이 요정을 더해 12종 × 12프레임에 궁수의 활 후려치기 4장을 더한 148장이다)·애니메이션·초상 연결을 포함한다. #195의 [실제 도트 지형과9개 맵](stages/terrain-maps.md)을 함께 통합한다. 각 티켓의 최종 Evidence가 직접 확인·독립 리뷰·CI·병합의 근거다. 파일 존재만으로 그 절차를 완료했다고 판단하지 않는다.
 
 자동 검사는 실제 로드한 프레임 크기·투명 여백·서로 다른 애니메이션 프레임과 실제 전투 동작을 확인한다. 직접 검수는 [해상도 ADR](../adr/0002-resolution.md#결정)의 검증 해상도에서 수행한다. #194·#195의640×360 캡처는 당시 기록이다. 비활성 Godot 창에 연결한 입력만 보낸다. 원본 Viewport를 `RenderingServer.frame_post_draw` 뒤에 저장한다. 움직임·발밑·선택·HP·가림 윤곽·화살을 확인한다. 9개 맵의 표시와 이동·점프·환경 상호작용도 확인한다. 자동 검사 성공을 시각 검수로 대신하지 않는다.
 

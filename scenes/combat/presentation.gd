@@ -20,6 +20,11 @@ const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/
 const LOB_FLIGHT_TIME: float = 0.3
 ## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다.
 const MELEE_ATTACK_TIME: float = 1.0 / 6.0
+## 활 후려치기(기본값). 활을 치켜드는 동안 물러서는 거리와, 휘두르며 대상 쪽으로 나가는 거리(논리 px).
+const BASH_WINDUP_STEP: float = 1.5
+const BASH_STRIKE_STEP: float = 6.0
+const BASH_STRIKE_TIME: float = 0.05
+const BASH_RETURN_TIME: float = 0.08
 const FEEDBACK_RISE: float = 8.0
 ## 팝업 아래쪽 끝과 get_status_label_y() 사이. 상태 아이콘 줄과 그 여백을 비운다. 더 좁으면 기준 자리가 늘 막힌다.
 const FEEDBACK_STATUS_GAP: float = 8.4
@@ -126,6 +131,7 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.movement_animation = animate_movement
 	actions.jump_animation = animate_jump
 	actions.attack_animation = animate_attack
+	actions.bash_animation = animate_bash
 	actions.cell_attack_animation = animate_cell_attack
 	actions.prop_animation = animate_prop
 	actions.roll_animation = animate_roll
@@ -349,6 +355,26 @@ func animate_attack(actor: CombatUnit, target: CombatUnit) -> void:
 	if _callbacks.show_enemy_action.is_valid():
 		await _callbacks.show_enemy_action.call()
 	await animate_attack_at(actor, destination)
+
+
+## 궁수의 활 후려치기. 화살을 쏘지 않고 활을 치켜들었다가 대상 쪽으로 나가며 휘두른다.
+func animate_bash(actor: CombatUnit, target: CombatUnit) -> void:
+	if _is_muted():
+		actor.face_toward(target.position)
+		return
+	if _callbacks.show_enemy_action.is_valid():
+		await _callbacks.show_enemy_action.call()
+	actor.face_toward(target.position)
+	actor.play_attack(true)
+	var toward: Vector2 = (target.position - actor.position).normalized()
+	var swing: Tween = create_tween()
+	swing.tween_property(actor, "recoil_offset", -toward * BASH_WINDUP_STEP, duration(ARROW_RELEASE_TIME))
+	swing.tween_property(actor, "recoil_offset", toward * BASH_STRIKE_STEP, duration(BASH_STRIKE_TIME))
+	swing.tween_interval(duration(MELEE_ATTACK_TIME - ARROW_RELEASE_TIME - BASH_STRIKE_TIME))
+	await swing.finished
+	# 제자리로 돌아오는 것은 표시만이라 판정이 기다리지 않는다.
+	if is_instance_valid(actor):
+		create_tween().tween_property(actor, "recoil_offset", Vector2.ZERO, duration(BASH_RETURN_TIME))
 
 
 ## 아군이 굴릴 때만 보인다. 몬스터의 굴림과 이어하기로 다시 실행하는 굴림은 보이지 않는다.

@@ -130,10 +130,6 @@ msgstr "한 번 더: %s"
 msgid "좌클릭 %s"
 msgstr "좌클릭 %s"
 
-#: scenes/combat/action_note.gd
-msgid "우클릭 %s"
-msgstr "우클릭 %s"
-
 #: scenes/combat/action_rules.gd
 #: scenes/combat/selection.gd
 #: scenes/combat/turn_hud.gd
@@ -540,14 +536,6 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"벽을 고르면: 새로 가거나 더 빨리 갈 수 있는 칸, 더는 가려지지 않는 유닛이 보임\n"
-"집중 중: 쓸 수 없음"
-msgstr ""
-"벽을 고르면: 새로 가거나 더 빨리 갈 수 있는 칸, 더는 가려지지 않는 유닛이 보임\n"
-"집중 중: 쓸 수 없음"
-
-#: scenes/combat/action_rules.gd
-msgid ""
 "아군도 걸립니다.\n"
 "함정 위: 명중굴림이 불리\n"
 "함정에서 출발: 이동력 절반(올림), 탈출 판정\n"
@@ -576,27 +564,21 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"갈 곳이 없는 아군: 고를 수 없음\n"
 "대상의 이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
 "개미지옥, 기름: 이탈 판정 없음\n"
-"돌갑옷: 그대로 남음\n"
-"집중 중: 쓸 수 없음"
+"돌갑옷: 그대로 남음"
 msgstr ""
-"갈 곳이 없는 아군: 고를 수 없음\n"
 "대상의 이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
 "개미지옥, 기름: 이탈 판정 없음\n"
-"돌갑옷: 그대로 남음\n"
-"집중 중: 쓸 수 없음"
+"돌갑옷: 그대로 남음"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"이미 걸린 대상: 쓸 수 없음\n"
 "이동력으로 이동: 사라짐\n"
 "강제 이동: 사라지지 않음"
 msgstr ""
-"이미 걸린 대상: 쓸 수 없음\n"
 "이동력으로 이동: 사라짐\n"
 "강제 이동: 사라지지 않음"
 
@@ -646,14 +628,12 @@ msgid ""
 "효과: 주변의 빈 칸으로 1칸 도약\n"
 "이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
-"조작: 빈 칸을 두 번 우클릭\n"
 "다른 일을 하면: 사라짐"
 msgstr ""
 "쓸 때: 이번 턴의 첫 행동 원거리 공격 뒤\n"
 "효과: 주변의 빈 칸으로 1칸 도약\n"
 "이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
-"조작: 빈 칸을 두 번 우클릭\n"
 "다른 일을 하면: 사라짐"
 
 #: scenes/combat/action_rules.gd
@@ -1005,6 +985,7 @@ msgstr "이동이 없거나 이미 효과 적용 중"
 #: scenes/combat/actions.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/tutorial_content.gd
+#: scenes/help_pages.gd
 msgid "이동"
 msgstr "이동"
 
@@ -2543,6 +2524,10 @@ msgid "아군과 자신도 맞습니다."
 msgstr "아군과 자신도 맞습니다."
 
 #: scenes/combat/skill_guide.gd
+msgid "집중 중 행동 불가, 이동하면 끝납니다."
+msgstr "집중 중 행동 불가, 이동하면 끝납니다."
+
+#: scenes/combat/skill_guide.gd
 msgid "집중"
 msgstr "집중"
 
@@ -3753,10 +3738,6 @@ msgid "뒤로"
 msgstr "뒤로"
 
 #: scenes/help_pages.gd
-msgid "이동·점프"
-msgstr "이동·점프"
-
-#: scenes/help_pages.gd
 msgid "우클릭: 길 보기"
 msgstr "우클릭: 길 보기"
 
@@ -3765,8 +3746,8 @@ msgid "한 번 더: 이동"
 msgstr "한 번 더: 이동"
 
 #: scenes/help_pages.gd
-msgid "공격·스킬"
-msgstr "공격·스킬"
+msgid "공격·스킬·점프"
+msgstr "공격·스킬·점프"
 
 #: scenes/help_pages.gd
 msgid "좌클릭: 미리 보기"
