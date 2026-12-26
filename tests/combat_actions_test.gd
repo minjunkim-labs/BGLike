@@ -705,6 +705,11 @@ func _test_boss_push_immunity() -> void:
 			if action == "shove":
 				target.is_stunned = not boss_target
 				_check(f.actions.can_target(actor, target, "shove") != boss_target, label + ": 대상 지정")
+				if boss_target:
+					# 밀 수 있는 아군도 곁에 없어야 버튼이 꺼지고 이유가 보인다.
+					f.units[1].cell = Vector2i(0, 9)
+					_check(not f.actions.can_use(actor, "shove")
+						and f.actions.unavailable_reason(actor, "shove") == "보스는 밀리지 않음", label + ": 꺼진 이유")
 				f.actions.shove(actor, target)
 				_check((actor.bonus_action_left == 1) == boss_target, label + ": 보스에게는 보조 행동을 쓰지 않음")
 			else:

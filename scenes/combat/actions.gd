@@ -1080,6 +1080,9 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 				return tr("2칸 떨어진 곳에 끌려올 적이 없음")
 			if vine_pull_open_cells(actor).is_empty():
 				return tr("주변에 빈 칸이 없음")
+		if action == "shove" and units.any(func(unit: CombatUnit) -> bool:
+				return unit.hit_points > 0 and unit.is_push_immune() and grid.are_surrounding(actor.cell, unit.cell)):
+			return tr("보스는 밀리지 않음")
 		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("고를 대상이나 칸이 없음")
 	return ""
 

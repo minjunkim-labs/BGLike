@@ -969,6 +969,11 @@ msgid "주변에 빈 칸이 없음"
 msgstr "주변에 빈 칸이 없음"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음"
+msgstr "보스는 밀리지 않음"
+
+#: scenes/combat/actions.gd
 msgid "이동이 없거나 이미 효과 적용 중"
 msgstr "이동이 없거나 이미 효과 적용 중"
 
@@ -2052,10 +2057,6 @@ msgstr "대상 %d명"
 #: scenes/combat/selection.gd
 msgid "끌기"
 msgstr "끌기"
-
-#: scenes/combat/selection.gd
-msgid "보스는 밀리지 않음"
-msgstr "보스는 밀리지 않음"
 
 #: scenes/combat/selection.gd
 msgid "밀치기를 사용할 수 없음"

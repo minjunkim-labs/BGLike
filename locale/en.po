@@ -967,6 +967,11 @@ msgid "주변에 빈 칸이 없음"
 msgstr "No surrounding empty tile"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음"
+msgstr "Bosses can't be pushed"
+
+#: scenes/combat/actions.gd
 msgid "이동이 없거나 이미 효과 적용 중"
 msgstr "No movement left, or already active"
 
@@ -2060,10 +2065,6 @@ msgstr "Targets: %d"
 #: scenes/combat/selection.gd
 msgid "끌기"
 msgstr "pull"
-
-#: scenes/combat/selection.gd
-msgid "보스는 밀리지 않음"
-msgstr "Bosses can't be pushed"
 
 #: scenes/combat/selection.gd
 msgid "밀치기를 사용할 수 없음"
