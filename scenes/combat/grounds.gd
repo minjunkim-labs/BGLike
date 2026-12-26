@@ -283,7 +283,7 @@ func ignite(cell: Vector2i, igniter: CombatUnit) -> bool:
 			_entries.erase(ground)
 	# 기름이 바로 사라지고 불이 남는 한 사건이라 한 줄로 적는다. 물 칸은 불이 남지 않아 두 수가 다를 수 있다.
 	var fire: Array[Vector2i] = burned.filter(func(each: Vector2i) -> bool: return _can_burn(igniter, each, "burn"))
-	_resolution.logged.emit(tr("%s 점화: 기름 %d칸 사라짐, 불 장판 %d칸") % [igniter.get_display_name(), burned.size(), fire.size()])
+	_resolution.logged.emit(tr("%s 점화: 기름 %d칸 → 불 %d칸") % [igniter.get_display_name(), burned.size(), fire.size()])
 	if start_revision != _resolution.revision or _resolution.is_over():
 		return true
 	_resolution.oil_ignited.emit(burned)

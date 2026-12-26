@@ -1378,7 +1378,7 @@ msgid "물: 바닥의 기름과 불을 지움"
 msgstr ""
 
 #: scenes/combat/grounds.gd
-msgid "%s 점화: 기름 %d칸 사라짐, 불 장판 %d칸"
+msgid "%s 점화: 기름 %d칸 → 불 %d칸"
 msgstr ""
 
 #: scenes/combat/grounds.gd
