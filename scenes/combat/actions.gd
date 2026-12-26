@@ -1077,6 +1077,9 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if not can_use(actor, action):
 		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
 			if vine_pull_targets(actor).is_empty():
+				if units.any(func(unit: CombatUnit) -> bool:
+						return unit.hit_points > 0 and unit.is_push_immune() and CombatGrid.distance(actor.cell, unit.cell) == 2):
+					return tr("보스는 끌려오지 않음")
 				return tr("2칸 떨어진 곳에 끌려올 적이 없음")
 			if vine_pull_open_cells(actor).is_empty():
 				return tr("주변에 빈 칸이 없음")

@@ -740,7 +740,7 @@ func _test_11_bracken_grant_availability_and_preview() -> void:
 	# 보스는 끌려오지 않으므로 대상에서 빠지고, 보스만 있으면 쓸 수 없다(#1188).
 	f.units[3].kind = CombatUnit.Kind.SCRAP_ROBOT_2000
 	_check(f.actions.vine_pull_targets(warrior).is_empty() and not f.actions.can_use(warrior, "vine_pull")
-		and f.actions.unavailable_reason(warrior, "vine_pull") == "2칸 떨어진 곳에 끌려올 적이 없음",
+		and f.actions.unavailable_reason(warrior, "vine_pull") == "보스는 끌려오지 않음",
 		"11번: 거리 2에 보스만 있으면 비활성 + 이유 문구")
 
 
