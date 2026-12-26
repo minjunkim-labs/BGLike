@@ -627,6 +627,8 @@ func _pause_enemy_action() -> void:
 	if _turn_actions < _replay_actions:
 		return
 	_replay_actions = 0
+	# 저장한 답은 저장한 행동까지만 쓴다. 규칙이 바뀌어 남은 답이 이어지는 새 행동에 쓰이지 않게 한다.
+	actions.replay_answers.clear()
 	if GameSave.autosave and not _turn_start.is_empty() and not _is_run_lost():
 		# AI는 턴 안의 진행을 지역 값으로 들고 있어 중간 상태에서 다시 시작하면 다른 선택을 할 수 있다.
 		# 그래서 턴 시작 상태와 끝낸 행동 수, 아군의 반응 답을 저장하고 이어하기가 같은 난수로 다시 실행한다.

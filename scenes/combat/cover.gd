@@ -176,7 +176,10 @@ static func _block_pair(result: Result, a: Vector2i, b: Vector2i, info_a: Dictio
 	result.blocked = true
 	result.ratio = 1.0
 	var a_first: bool = a.x < b.x if a.x != b.x else a.y < b.y
-	result.blocking_cells = [a, b] if a_first else [b, a]
+	var cells: Array[Vector2i] = [a, b]
+	if not a_first:
+		cells.reverse()
+	result.blocking_cells = cells
 	var first_info: Dictionary = info_a if a_first else info_b
 	result.reason = _reason_for(first_info, z_q < int(first_info["floor4"]) * q)
 

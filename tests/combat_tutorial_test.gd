@@ -550,11 +550,12 @@ func _test_advice_follows_the_board() -> void:
 	_battle.call("_update_turn_ui")
 	var after: Vector2i = _tutorial.call("_advised_cell", _units[0])
 	_check(after != before and after in _actions.reachable_cells(_units[0]), "막힌 칸 대신 갈 수 있는 칸을 권함 %s → %s" % [before, after])
-	# 적 곁에서는 모든 길이 기회 공격을 받아 권할 칸이 없다. 재빠른 후퇴를 쓰면 다시 권한다.
+	# 적 곁에서는 곁을 벗어나는 길이 기회 공격을 받아 곁에 머무는 칸만 권한다. 재빠른 후퇴를 쓰면 다른 칸도 권한다.
 	_units[2].cell = _units[0].cell + Vector2i(1, 0)
-	_check((_tutorial.call("_advised_cells", _units[0]) as Array).is_empty(), "기회 공격을 받는 길은 권하지 않음")
+	var leaves: Callable = func(cell: Vector2i) -> bool: return not _actions.grid.are_surrounding(_units[2].cell, cell)
+	_check(not (_tutorial.call("_advised_cells", _units[0]) as Array).any(leaves), "기회 공격을 받는 길은 권하지 않음")
 	_units[0].disengaged = true
-	_check(not (_tutorial.call("_advised_cells", _units[0]) as Array).is_empty(), "재빠른 후퇴를 쓰면 갈 칸을 다시 권함")
+	_check((_tutorial.call("_advised_cells", _units[0]) as Array).any(leaves), "재빠른 후퇴를 쓰면 곁을 벗어나는 칸도 권함")
 	await _close()
 
 

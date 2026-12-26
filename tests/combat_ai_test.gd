@@ -158,6 +158,15 @@ func _test_ground_paths() -> void:
 	await ai.play_turn(spider, around.actions)
 	_check(spider.cell == Vector2i(5, 6) and spider.action_left == 0,
 		"장판을 도는 길에서 처음 닿는 공격 자리에 멈춰 공격: %s" % [spider.cell])
+	# 개미지옥에서 출발하면 이동력이 절반(6 → 3)이라, 우회로 위의 공격 자리가 이동력 밖이면 고르지 않는다.
+	var pit: Fixture = _fixture()
+	pit.units[0].cell = Vector2i(2, 3)
+	pit.units[1].cell = Vector2i(9, 9)
+	pit.units[2].cell = Vector2i(5, 5)
+	pit.actions.grid.blocked_cells = [Vector2i(4, 4), Vector2i(3, 5), Vector2i(7, 5)]
+	pit.actions.grounds.place_antlion(pit.units[0], Vector2i(5, 4))
+	_check(pit.actions.can_move(pit.units[2], ai.approach_cell(pit.units[2], pit.actions)),
+		"개미지옥에서 출발해도 걸어서 닿는 칸을 고름: %s" % [ai.approach_cell(pit.units[2], pit.actions)])
 	var f: Fixture = _fixture()
 	var actor: CombatUnit = f.units[2]
 	actor.cell = Vector2i.ZERO

@@ -2711,7 +2711,7 @@ msgstr "명중 보너스"
 
 #: scenes/combat/skill_guide.gd
 msgid "주변 빈 칸"
-msgstr "상하좌우 1칸"
+msgstr "주변 빈 칸"
 
 #: scenes/combat/skill_guide.gd
 msgid "지속"

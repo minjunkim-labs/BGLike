@@ -558,7 +558,8 @@ func _first_attack_cell(actor: CombatUnit, actions: CombatActions, target: Comba
 		return destination
 	var water: Array[Vector2i] = actions.grid.water_cells
 	for cell: Vector2i in actions.grid.path_to(actor, destination, hazards):
-		if (actions.grid.can_target(actor, target, "attack", cell)
+		# 개미지옥에서 출발하면 이동력이 절반이라, 우회로 위의 칸이 이동력 밖일 수 있다.
+		if (actions.can_move(actor, cell) and actions.grid.can_target(actor, target, "attack", cell)
 			and (cell not in hazards or destination in hazards) and (cell not in water or destination in water)):
 			return cell
 	return destination

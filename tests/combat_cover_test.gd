@@ -510,6 +510,7 @@ func _test_all_nine_stages_opening_cover() -> void:
 
 
 ## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선 가운데 2% 이상을 하나하나가 가린다.
+## 칸 가운데 0.4칸만 가리는 나무는 1.5% 이상이면 된다(cover.md 2-1).
 ## 가장자리로 밀려난 장식은 1%도 가리지 못해 여기서 걸린다.
 func _test_scenery_stands_in_the_fight() -> void:
 	for index: int in range(9):
@@ -555,7 +556,8 @@ func _test_scenery_stands_in_the_fight() -> void:
 					if Rect2i(anchor, CombatStage.SCENERY_SIZE[stage.scenery[anchor]]).has_point(cover.blocking_cells[0]):
 						hidden[anchor] = hidden.get(anchor, 0) + 1
 		for anchor: Vector2i in stage.scenery:
-			_check(hidden.get(anchor, 0) * 50 >= lines, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
+			var needed: float = 0.015 if stage.scenery[anchor] == "tree" else 0.02
+			_check(hidden.get(anchor, 0) >= lines * needed, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
 				index / 3 + 1, index % 3 + 1, stage.scenery[anchor], anchor, hidden.get(anchor, 0), lines])
 		units[0].free()
 		units[1].free()
