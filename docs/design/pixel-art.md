@@ -186,6 +186,7 @@ scenes/combat/art/units/<unit_id>/<state>/<direction>/000.png
 Godot 리소스 경로는 앞에 `res://`를 붙인다.
 프레임 번호는000부터 연속으로 붙인다. 001·002 순으로 이어가며 중간 번호를 비우지 않는다.
 대기·이동·공격과 좌·우의 여섯 조합을 모두 납품한다.
+궁수만 활 후려치기 자세 `bash`(좌·우 2장씩)가 더 있다. 화살을 쏘는 공격 그림을 쓰면 활을 쏘는 것으로 보여서다(2026-12-26 플레이 테스트 피드백). `scenes/combat/art/sources/draw_bow_bash.py`가 `attack/right/001.png`에서 활을 떼어 돌려 그린다. 공격 그림을 바꾸면 다시 돌린다: `python3 scenes/combat/art/sources/draw_bow_bash.py scenes/combat/art/units`(Pillow 필요). `bash`가 없는 유닛은 공격 그림을 쓴다.
 프레임 수와 재생 속도는 제작 후 테스트나 레퍼런스 조사로 정한다. 여섯 조합의 프레임 수가 같아야 한다는 규칙은 두지 않는다.
 
 `unit_id`는 기존 개별 기획 문서 파일명의 하이픈을 밑줄로 바꾼 값이다.

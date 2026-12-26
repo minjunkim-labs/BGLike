@@ -76,6 +76,8 @@ const SPRITE_PIVOT: Vector2 = Vector2(32, 48)
 const SPRITE_SCALE: float = 0.5
 ## 유닛 그림에서 맞는 자리로 쓰는 몸통 가운데(그림 px).
 const BODY_POINT: Vector2 = Vector2(32, 28)
+## 근접 동작을 하는 원거리 유닛의 자세(art/units/<id>/bash). 없는 유닛은 공격 그림을 쓴다.
+const BASH_STATE: String = "bash"
 const PORTRAIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/%s/000.png"
 const OUTLINE_COLOR: Color = Color("090b0e")
 const WEAPON_COLOR: Color = Color("f2e9d8")
@@ -296,6 +298,7 @@ var _status_flash_tweens: Dictionary[String, Tween] = {}
 var _status_icon_layer: Node2D
 var _status_text_layer: Node2D
 var _attacking: bool = false
+var _attack_state: String = "attack"
 ## 대기 동작을 시작하는 그림 번호와 그 그림 안의 진행(0 이상 1 미만)이다(#1042).
 var _idle_frame: int = 0
 var _idle_progress: float = 0.0
@@ -913,13 +916,16 @@ func _ready() -> void:
 	var idle_fps: float = IDLE_FPS * (1.0 + IDLE_FPS_SPREAD * (2.0 * fposmod(_idle_order * 1.4142135624, 1.0) - 1.0))
 	var unit_id: String = get_art_id()
 	_art_top_y = 0.0
-	for state: String in ["idle", "move", "attack"]:
+	for state: String in ["idle", "move", "attack", BASH_STATE]:
+		# 활 후려치기 자세는 궁수만 있다.
+		if state == BASH_STATE and not ResourceLoader.exists("res://scenes/combat/art/units/%s/%s/right/000.png" % [unit_id, state]):
+			continue
 		for direction: String in ["left", "right"]:
 			var animation: StringName = state + "_" + direction
 			_sprite.sprite_frames.add_animation(animation)
 			var speed: float = idle_fps if state == "idle" else CombatPresentation.fps(24.0 if state == "move" else 12.0)
 			_sprite.sprite_frames.set_animation_speed(animation, speed)
-			_sprite.sprite_frames.set_animation_loop(animation, state != "attack")
+			_sprite.sprite_frames.set_animation_loop(animation, state not in ["attack", BASH_STATE])
 			for frame: int in range(2):
 				var texture: Texture2D = load("res://scenes/combat/art/units/%s/%s/%s/%03d.png" % [
 					unit_id, state, direction, frame]) as Texture2D
@@ -968,7 +974,7 @@ func _ready() -> void:
 func _update_animation() -> void:
 	if _sprite == null:
 		return
-	var state: String = "attack" if _attacking else ("move" if is_moving else "idle")
+	var state: String = _attack_state if _attacking else ("move" if is_moving else "idle")
 	var previous: StringName = _sprite.animation
 	var was_idle: bool = _sprite.is_playing() and previous.begins_with("idle")
 	var frame: int = _sprite.frame
@@ -1000,8 +1006,10 @@ func current_frame_texture() -> Texture2D:
 	return _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
 
 
-func play_attack() -> void:
+## bash가 참이고 유닛에 후려치기 그림이 있으면 그 자세로 휘두른다.
+func play_attack(bash: bool = false) -> void:
 	_attacking = true
+	_attack_state = BASH_STATE if bash and _sprite.sprite_frames.has_animation(BASH_STATE + "_right") else "attack"
 	_sprite.stop()
 	_update_animation()
 

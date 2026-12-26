@@ -256,6 +256,7 @@ func _exit_tree() -> void:
 	actions.movement_animation = Callable()
 	actions.jump_animation = Callable()
 	actions.attack_animation = Callable()
+	actions.bash_animation = Callable()
 	actions.cell_attack_animation = Callable()
 	actions.prop_animation = Callable()
 	actions.roll_animation = Callable()
