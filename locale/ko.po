@@ -430,11 +430,11 @@ msgstr "회복량: 최대 HP를 넘지 않음"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"공격할 때: 적이 내 주변에서 스스로 움직이면\n"
-"옮겨 간 칸: 아직 내 주변이어도 공격함"
+"공격할 때: 적이 스스로 내 주변을 벗어나면\n"
+"내 주변 안에서 옮길 때: 공격하지 않음"
 msgstr ""
-"공격할 때: 적이 내 주변에서 스스로 움직이면\n"
-"옮겨 간 칸: 아직 내 주변이어도 공격함"
+"공격할 때: 적이 스스로 내 주변을 벗어나면\n"
+"내 주변 안에서 옮길 때: 공격하지 않음"
 
 #: scenes/combat/action_rules.gd
 msgid "반격할 때: 나를 노린 주변 적의 명중굴림이 빗나가면"
@@ -1220,10 +1220,10 @@ msgstr "밀치기: %s"
 
 #: scenes/combat/actions.gd
 msgid ""
-"%s 곁에서 움직입니다.\n"
+"%s 곁을 벗어납니다.\n"
 "명중률 %.1f%%"
 msgstr ""
-"%s 곁에서 움직입니다.\n"
+"%s 곁을 벗어납니다.\n"
 "명중률 %.1f%%"
 
 #: scenes/combat/actions.gd
@@ -3606,8 +3606,8 @@ msgid "적의 턴에 한 번 끼어드는 기회입니다."
 msgstr "적의 턴에 한 번 끼어드는 기회입니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."
-msgstr "빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."
+msgid "빨간 ! 칸을 떠나면 적의 기회 공격을 받습니다."
+msgstr "빨간 ! 칸을 떠나면 적의 기회 공격을 받습니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
@@ -3885,8 +3885,8 @@ msgid "반응: 턴마다 하나만"
 msgstr "반응: 턴마다 하나만"
 
 #: scenes/help_pages.gd
-msgid "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
-msgstr "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
+msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
+msgstr "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
 
 #: scenes/help_pages.gd
 msgid "근접"

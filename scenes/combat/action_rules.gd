@@ -67,7 +67,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"disengage": TranslationServer.tr("이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n공격은 하지 않습니다."),
 	"shove": TranslationServer.tr("내성굴림 실패: 1칸 밀려남, 대각선도 가능\n기절한 대상, 아군: 판정 없이 밀려남"),
 	"potion": TranslationServer.tr("회복량: 최대 HP를 넘지 않음"),
-	"opportunity": TranslationServer.tr("공격할 때: 적이 내 주변에서 스스로 움직이면\n옮겨 간 칸: 아직 내 주변이어도 공격함"),
+	"opportunity": TranslationServer.tr("공격할 때: 적이 스스로 내 주변을 벗어나면\n내 주변 안에서 옮길 때: 공격하지 않음"),
 	"counter": TranslationServer.tr("반격할 때: 나를 노린 주변 적의 명중굴림이 빗나가면"),
 	"oil_throw": TranslationServer.tr("들어가거나 나가면: 기름 칸은 턴마다 한 번 내성굴림\n아이템: 쓰지 않음"),
 	"oil_bottle": TranslationServer.tr("들어가거나 나가면: 기름 칸은 턴마다 한 번 내성굴림\n아이템: 물약 칸의 기름병 1개를 씀"),

@@ -3280,7 +3280,7 @@ func _test_jump_opportunity() -> void:
 			actor.hit_points = 1
 		f.actions.reaction_requested.connect(func(kind: String, prompt: String) -> void:
 			asked.append(kind)
-			_check(prompt.begins_with("풋내기 궁수가 곁에서 움직입니다."), "점프 기회 공격 확인 창의 주격 조사: %s" % prompt)
+			_check(prompt.begins_with("풋내기 궁수가 곁을 벗어납니다."), "점프 기회 공격 확인 창의 주격 조사: %s" % prompt)
 			_check(actor.cell == origin and actor.movement_left == 6 and actor.bonus_action_left == 1,
 				"점프 기회 공격은 출발과 비용 소비 전에 확인")
 			_check(f.actions.busy and f.actions.jump_cells(actor).is_empty(), "점프 반응 대기 중 입력 잠금")
@@ -3297,9 +3297,9 @@ func _test_jump_opportunity() -> void:
 			and actor.movement_left == 4 and actor.bonus_action_left == 0,
 			"기회 공격 전투 불능은 원점에 남고, 전투 불능이든 생존이든 점프 비용 소비 (#407)")
 		_check(not f.actions.busy and f.actions.pending_reactor == null, "점프 반응 종료 후 잠금 해제")
-	# 반응자 칸, 착지 칸, 발동 여부: 공중 경로만 주변, 착지에서 처음 들어옴, 출발과 착지가 모두 주변.
+	# 반응자 칸, 착지 칸, 발동 여부: 공중 경로만 주변, 착지에서 처음 들어옴, 출발과 착지가 모두 주변(발동 안 함), 출발만 주변.
 	for scenario: Array in [[Vector2i(6, 4), Vector2i(6, 2), false], [Vector2i(6, 3), Vector2i(6, 4), false],
-		[Vector2i(5, 5), Vector2i(6, 4), true]]:
+		[Vector2i(5, 5), Vector2i(6, 4), false], [Vector2i(5, 5), Vector2i(5, 3), true]]:
 		var f: Fixture = _fixture()
 		var actor: CombatUnit = f.units[0]
 		f.units[1].cell = Vector2i.ZERO
@@ -3309,7 +3309,7 @@ func _test_jump_opportunity() -> void:
 		f.actions.dice = _dice_for([1], ScriptedDice.attack_sides(f.units[2])) if scenario[2] else _dice_for([], [])
 		_check(await f.actions.jump_to(actor, scenario[1]) and actor.cell == scenario[1]
 			and f.units[2].reaction_left == (0 if scenario[2] else 1),
-			"공중 경로나 착지만 주변이면 기회 공격이 없고, 출발 칸이 주변이면 착지가 여전히 주변이어도 있음: %s" % [scenario])
+			"공중 경로나 착지만 주변이거나 착지가 여전히 주변이면 기회 공격이 없고, 주변을 벗어나면 있음: %s" % [scenario])
 
 
 func _test_height_adjacency() -> void:
@@ -5153,7 +5153,7 @@ func _test_reactions() -> void:
 	)
 	await barbarian.actions.move_to(barbarian.units[2], Vector2i(6, 4))
 	_check(barbarian.turns.current_unit == barbarian.units[2] and prompts.size() == 1
-		and prompts[0].begins_with("풋내기 야만인이 곁에서 움직입니다."), "기회 공격 확인 창의 주격 조사: %s" % [prompts])
+		and prompts[0].begins_with("풋내기 야만인이 곁을 벗어납니다."), "기회 공격 확인 창의 주격 조사: %s" % [prompts])
 	var ranged: Fixture = _fixture()
 	_enemy_archer(ranged)
 	ranged.units[0].kind = CombatUnit.Kind.ARCHER
@@ -5680,7 +5680,7 @@ func _test_corner_rule() -> void:
 		target.cell = destination
 		var preview: CombatChecks.AttackPreview = grid.attack_preview(actor, target)
 		_check(f.actions.can_target(actor, target, "attack") == opened and preview.in_range == opened
-			and preview.range_reason == ("" if opened else "벽 모서리가 막힘") and grid.is_in_reach(target, actor.cell) == opened,
+			and preview.range_reason == ("" if opened else "벽 모서리가 막힘") and grid.leaves_reach(target, actor.cell, actor.cell * 2 - destination) == opened,
 			"모서리가 막히면 근접 공격과 기회 공격이 닿지 않고 이유를 안내함: " + label)
 		var before: int = target.hit_points
 		f.actions.dice = _dice_for([20, 1], [20, 20]) if opened else _dice_for([], [])
@@ -5711,9 +5711,9 @@ func _test_diagonal_walk() -> void:
 		"대각선 2칸 걷기는 이동2만 소비")
 
 
-## 기회 공격(diagonal.md 1-2): 반응자의 주변 칸에서 걸음을 시작하면 도착 칸이 여전히 주변이어도 발동하고, 처음 들어올 때는 발동하지 않는다.
+## 기회 공격(diagonal.md 1-2): 반응자의 주변을 벗어나는 걸음에만 발동하고, 주변 안에서 옮기거나 처음 들어올 때는 발동하지 않는다.
 func _test_surrounding_opportunity() -> void:
-	for scenario: Array in [[Vector2i(4, 4), Vector2i(4, 5), 1, "주변에서 다른 주변으로"],
+	for scenario: Array in [[Vector2i(4, 4), Vector2i(4, 5), 0, "주변에서 다른 주변으로"], [Vector2i(4, 4), Vector2i(3, 4), 1, "상하좌우 주변에서 밖으로"],
 		[Vector2i(4, 3), Vector2i(3, 2), 1, "대각선 주변에서 밖으로"], [Vector2i(3, 5), Vector2i(4, 5), 0, "밖에서 처음 주변으로"]]:
 		var f: Fixture = _open_fixture()
 		var actor: CombatUnit = f.units[0]
@@ -5725,16 +5725,16 @@ func _test_surrounding_opportunity() -> void:
 		if scenario[2] == 1:
 			expected.append(scenario[0])
 		_check(f.actions.move_opportunity_cells(actor, f.actions.grid.path_to(actor, scenario[1])) == expected,
-			"기회 공격 경고는 걸음의 출발 칸에 표시: " + scenario[3])
+			"기회 공격 경고는 벗어나는 걸음의 출발 칸에 표시: " + scenario[3])
 		f.actions.dice = _dice_for([1], ScriptedDice.attack_sides(reactor)) if scenario[2] == 1 else _dice_for([], [])
 		_check(await f.actions.move_to(actor, scenario[1]) and actor.cell == scenario[1]
-			and reactor.reaction_left == 1 - scenario[2], "실제 걷기의 기회 공격도 출발 칸만 봄: " + scenario[3])
+			and reactor.reaction_left == 1 - scenario[2], "실제 걷기의 기회 공격도 벗어날 때만: " + scenario[3])
 	var passing: Fixture = _open_fixture()
 	passing.units[0].cell = Vector2i(3, 5)
 	passing.units[2].cell = Vector2i(5, 4)
-	var path: Array[Vector2i] = [Vector2i(4, 5), Vector2i(4, 6)]
-	_check(passing.actions.move_opportunity_cells(passing.units[0], path) == [Vector2i(4, 5)],
-		"주변 칸을 지나가는 걷기는 지나가던 주변 칸에 경고 표시")
+	var path: Array[Vector2i] = [Vector2i(4, 5), Vector2i(5, 5), Vector2i(5, 6)]
+	_check(passing.actions.move_opportunity_cells(passing.units[0], path) == [Vector2i(5, 5)],
+		"주변 칸을 지나가는 걷기는 마지막 주변 칸에 경고 표시")
 	var cornered: Fixture = _open_fixture()
 	cornered.units[2].cell = Vector2i(5, 5)
 	cornered.actions.grid.blocked_cells = [Vector2i(5, 4), Vector2i(4, 5)]

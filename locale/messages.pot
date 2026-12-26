@@ -390,8 +390,8 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"공격할 때: 적이 내 주변에서 스스로 움직이면\n"
-"옮겨 간 칸: 아직 내 주변이어도 공격함"
+"공격할 때: 적이 스스로 내 주변을 벗어나면\n"
+"내 주변 안에서 옮길 때: 공격하지 않음"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -1109,7 +1109,7 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid ""
-"%s 곁에서 움직입니다.\n"
+"%s 곁을 벗어납니다.\n"
 "명중률 %.1f%%"
 msgstr ""
 
@@ -3399,7 +3399,7 @@ msgid "적의 턴에 한 번 끼어드는 기회입니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
-msgid "빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."
+msgid "빨간 ! 칸을 떠나면 적의 기회 공격을 받습니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
@@ -3678,7 +3678,7 @@ msgid "반응: 턴마다 하나만"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
+msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
 msgstr ""
 
 #: scenes/help_pages.gd

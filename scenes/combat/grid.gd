@@ -388,9 +388,9 @@ func opponents_in_range(actor: CombatUnit, maximum: int) -> Array[CombatUnit]:
 	return targets
 
 
-## origin에서 스스로 움직이기 시작하면 reactor의 기회 공격을 부르는지. 도착 칸이 여전히 주변이어도 부른다(diagonal.md 1-2).
-func is_in_reach(reactor: CombatUnit, origin: Vector2i) -> bool:
-	return are_surrounding(reactor.cell, origin)
+## origin에서 destination으로 스스로 옮기면 reactor의 기회 공격을 부르는지. 근접이 닿는 주변을 벗어날 때만 부른다(diagonal.md 1-2).
+func leaves_reach(reactor: CombatUnit, origin: Vector2i, destination: Vector2i) -> bool:
+	return are_surrounding(reactor.cell, origin) and not are_surrounding(reactor.cell, destination)
 
 
 ## 한 칸 움직여 설 수 있는 주변의 빈 칸(무빙샷).
