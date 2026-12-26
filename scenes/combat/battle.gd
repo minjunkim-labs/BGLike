@@ -940,24 +940,42 @@ func _show_threat_hover() -> void:
 var _threat_cache: Dictionary[int, Array] = {}
 
 
+## 적 하나에 머물면 그 적의 공격 범위를, T를 켜 두면 갈 수 있는 칸마다 때릴 수 있는 적의 수를 보인다.
 func _refresh_threat() -> void:
-	var cells: Dictionary[Vector2i, bool] = {}
+	var cells: Array[Vector2i] = []
+	var counts: Dictionary[Vector2i, int] = {}
 	if not _is_screen_open() and not actions.is_over():
-		var shown: Array[CombatUnit] = []
 		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
-			shown.append(_threat_unit)
+			cells = _threat_of(_threat_unit)
 		elif threat_visible:
-			for unit: CombatUnit in units:
-				if not unit.is_ally and unit.visible and unit.hit_points > 0 and not unit.stealthed:
-					shown.append(unit)
-		for enemy: CombatUnit in shown:
-			var key: int = enemy.get_instance_id()
-			if not _threat_cache.has(key):
-				_threat_cache[key] = actions.threat_cells(enemy)
-			for cell: Vector2i in _threat_cache[key]:
-				cells[cell] = true
-	map.show_threat(cells.keys())
+			counts = _threat_counts()
+	map.show_threat(cells)
+	map.show_threat_counts(counts, turns.current_unit.cell if turns.current_unit != null else Vector2i(-1, -1))
 	hud.set_threat_active(threat_visible)
+
+
+func _threat_of(enemy: CombatUnit) -> Array[Vector2i]:
+	var key: int = enemy.get_instance_id()
+	if not _threat_cache.has(key):
+		_threat_cache[key] = actions.threat_cells(enemy)
+	return _threat_cache[key]
+
+
+## 조작하는 아군이 갈 수 있는 칸과 서 있는 칸에서 때릴 수 있는 적의 수. 적의 차례에는 비어 있다.
+func _threat_counts() -> Dictionary[Vector2i, int]:
+	var counts: Dictionary[Vector2i, int] = {}
+	var actor: CombatUnit = _acting_unit()
+	if actor == null or not actor.is_ally:
+		return counts
+	var reachable: Dictionary[Vector2i, bool] = {actor.cell: true}
+	for cell: Vector2i in movement_cells:
+		reachable[cell] = true
+	for enemy: CombatUnit in units:
+		if not enemy.is_ally and enemy.visible and enemy.hit_points > 0 and not enemy.stealthed:
+			for cell: Vector2i in _threat_of(enemy):
+				if reachable.has(cell):
+					counts[cell] = counts.get(cell, 0) + 1
+	return counts
 
 
 func _toggle_threat() -> void:
@@ -1420,7 +1438,11 @@ func _update_turn_ui() -> void:
 	# 공격하는 동안에는 곧 바뀔 옛 숫자를 띄워 두지 않는다.
 	hud.show_prop_durability(null if actions.busy else preview.preview_prop, map, units)
 	# 행동 중(이동 칸마다 등)에는 위협 범위를 그대로 두고, 행동이 끝나는 갱신에서 한 번 계산한다(#840).
-	if not actions.busy:
+	# 위험한 칸은 갈 수 있는 칸에 붙어 있어 움직이는 동안에는 지운다.
+	map.pit_rims.show_hidden(CombatPitRims.hints_for(selection.selected_action))
+	if actions.busy:
+		map.show_threat_counts({})
+	else:
 		_refresh_body_hover()
 		_refresh_threat()
 		# 이동 중 지나가는 칸이 아니라 행동이 끝난 자리로 팔랑크스 켜짐을 판정한다(#1024).

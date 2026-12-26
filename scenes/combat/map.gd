@@ -42,6 +42,13 @@ var _fissure_opening: Dictionary[Vector2i, ShaderMaterial] = {}
 var _fissure_closing: Array[Node2D] = []
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
+## 낭떠러지 테두리와, T로 켜는 위험한 칸. 맵을 다시 만들어도 노드는 그대로 쓴다.
+var pit_rims: CombatPitRims
+var threat_counts: CombatThreatCounts
+## 기름·불·독안개가 있는 칸.
+var _hazard_cells: Array[Vector2i] = []
+## 칸의 상태를 가려서 비쳐 보이게 한 장식.
+var _cell_faded: Array[Node2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
 var _turn_tile: Polygon2D
 var _turn_tile_tween: Tween
@@ -201,6 +208,13 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 			set_cell(cell, sources[height], Vector2i(ground_column(_material_of(cell, stage), cell), 0))
 	_show_height_edges()
 	_show_grass_fringes(stage)
+	if pit_rims == null:
+		pit_rims = CombatPitRims.new()
+		add_child(pit_rims)
+		threat_counts = CombatThreatCounts.new()
+		add_child(threat_counts)
+	threat_counts.show_counts(self, {}, Vector2i(-1, -1))
+	pit_rims.build(self, grid)
 	var occupied: Array[Vector2i] = []
 	if stage != null:
 		for anchor: Vector2i in stage.scenery:
@@ -379,6 +393,45 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 			if _art_contains(marker, foot) or _art_contains(marker, foot + Vector2(0, -10)):
 				marker.modulate.a = _occluder_alpha(marker)
 				break
+	_cell_faded.clear()
+	_reveal_cells()
+
+
+## 장판·떨어진 아이템·위험한 칸을 가리는 앞쪽 장식을 유닛을 가릴 때처럼 비쳐 보이게 한다.
+## 유닛 때문에 이미 비친 장식은 건드리지 않는다.
+func _reveal_cells() -> void:
+	for marker: Node2D in _cell_faded:
+		if is_instance_valid(marker):
+			marker.modulate.a = 1.0
+	_cell_faded.clear()
+	var cells: Array[Vector2i] = _hazard_cells.duplicate()
+	for loot: Node2D in _loot_markers:
+		cells.append(loot.get_meta("cell"))
+	if threat_counts != null:
+		cells.append_array(threat_counts.counts.keys())
+	for marker: Node2D in _blocked_markers + _prop_markers:
+		if marker.modulate.a < 1.0:
+			continue
+		for cell: Vector2i in cells:
+			if marker.position.y > map_to_local(cell).y and _art_contains(marker, map_to_surface(cell)):
+				marker.modulate.a = _occluder_alpha(marker)
+				_cell_faded.append(marker)
+				break
+
+
+## 갈 수 있는 칸마다 때릴 수 있는 적의 수를 보인다. 빈 사전이면 지운다.
+func show_threat_counts(counts: Dictionary[Vector2i, int], standing: Vector2i = Vector2i(-1, -1)) -> void:
+	if counts.is_empty() and threat_counts.counts.is_empty():
+		return
+	threat_counts.show_counts(self, counts, standing)
+	_reveal_cells()
+
+
+## 칸에 속한 맵 좌표 point를 앞의 높은 땅이 덮는지.
+func is_behind_ground(cell: Vector2i, point: Vector2) -> bool:
+	var row: float = map_to_local(cell).y
+	return get_used_cells().any(func(front: Vector2i) -> bool:
+		return grid.height_at(front) > 0 and map_to_local(front).y > row and (contains_surface(front, point) or _contains_sides(front, point)))
 
 
 ## cell을 가리는 앞쪽 장식을 유닛을 가릴 때처럼 비쳐 보이게 한다(#1095). 다음 `fade_in_front_of`·`restore_faded`·`reveal_units`가 되돌린다.
@@ -940,6 +993,7 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 ## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
 func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
+	_hazard_cells.assign(turns.keys())
 	for cell: Vector2i in turns:
 		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
 		for kind: String in ["fog", "burn", "oil"]:

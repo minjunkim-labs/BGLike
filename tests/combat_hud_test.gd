@@ -68,6 +68,8 @@ func _run() -> void:
 	_test_square_map()
 	_test_movement_overlay()
 	_test_reach_outline()
+	_test_pit_rims()
+	_test_cells_behind_props()
 	_test_floor_path_geometry()
 	_test_act_map_art()
 	_test_map_surroundings()
@@ -917,6 +919,53 @@ func _test_threat_behind_height() -> void:
 	_check((side_map._threat_overlays[0].border & 2) == 0 and side_map._threat_gaps.size() == 1 and side_map._threat_gaps[0].ledge == 8,
 		"동쪽을 막은 높은 땅의 서쪽 모서리에 선")
 	side_map.free()
+
+
+## 낭떠러지마다 테두리를 하나 두고, 높은 땅에 가린 둘레는 뛰거나 미는 동작을 고를 때만 비춘다.
+func _test_pit_rims() -> void:
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(4, 4)
+	grid.pits = [Vector2i(1, 1), Vector2i(2, 1)]
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	var floors: TileSet = load("res://scenes/combat/floor_tiles.tres") as TileSet
+	map.build_grid(grid, floors)
+	var rims: Array = map.pit_rims.get_children().filter(func(node: Node) -> bool: return node.name != &"Hidden")
+	_check(rims.size() == 2 and rims[0].position == map.map_to_local(Vector2i(1, 1)), "낭떠러지 칸마다 테두리 하나")
+	_check(map.pit_rims.hidden_dots.is_empty(), "평지의 낭떠러지에는 가린 둘레가 없음")
+	grid.heights = {Vector2i(1, 2): 2, Vector2i(2, 2): 2, Vector2i(3, 2): 2, Vector2i(2, 3): 2, Vector2i(3, 3): 2}
+	map.build_grid(grid, floors)
+	_check(not map.pit_rims.hidden_dots.is_empty() and not (map.pit_rims.get_node("Hidden") as Node2D).visible,
+		"높은 땅 뒤에 가린 둘레가 있어도 평소에는 비추지 않음")
+	map.free()
+	for action: String in ["jump", "shove", "steel_charge", "bow_bash"]:
+		_check(CombatPitRims.hints_for(action), "%s: 낭떠러지가 중요한 동작" % action)
+	_check(not CombatPitRims.hints_for("move") and not CombatPitRims.hints_for("attack"), "걷기와 공격에는 비추지 않음")
+
+
+## 기름이나 위험한 칸을 앞의 사물이 가리면 비쳐 보이고, 상태가 사라지면 되돌아온다.
+func _test_cells_behind_props() -> void:
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(4, 4)
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
+	var crate: CombatGrid.Prop = CombatGrid.Prop.new(Vector2i(2, 2), "crate")
+	map.show_props([crate])
+	var marker: Node2D = map.prop_marker(crate)
+	map.reveal_units([])
+	_check(is_equal_approx(marker.modulate.a, 1.0), "가린 것이 없으면 상자는 그대로")
+	map.show_grounds([CombatGrounds.Ground.new(null, Vector2i(1, 1), "oil")])
+	map.reveal_units([])
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "뒤 칸의 기름을 가린 상자는 비침")
+	map.show_grounds([])
+	map.reveal_units([])
+	_check(is_equal_approx(marker.modulate.a, 1.0), "기름이 사라지면 되돌아옴")
+	map.show_threat_counts({Vector2i(1, 1): 2})
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA) and map.threat_counts.get_child_count() == 1, "숫자를 가린 상자도 비침")
+	map.show_threat_counts({})
+	_check(is_equal_approx(marker.modulate.a, 1.0) and map.threat_counts.get_child_count() == 0, "숫자를 끄면 되돌아옴")
+	map.free()
 
 
 func _test_threat_overlay() -> void:
@@ -3607,6 +3656,24 @@ func _expected_threat(enemies: Array[CombatUnit]) -> Dictionary[Vector2, bool]:
 	return marks
 
 
+## 조작하는 아군이 갈 수 있는 칸과 선 칸에서 때릴 수 있는 적의 수.
+func _expected_counts(enemies: Array[CombatUnit]) -> Dictionary[Vector2i, int]:
+	var counts: Dictionary[Vector2i, int] = {}
+	var cells: Array[Vector2i] = [turns.current_unit.cell]
+	cells.append_array(battle.get("movement_cells"))
+	for cell: Vector2i in cells:
+		var count: int = enemies.filter(func(enemy: CombatUnit) -> bool: return cell in actions.threat_cells(enemy)).size()
+		if count > 0:
+			counts[cell] = count
+	return counts
+
+
+## 칸마다의 수만 보이고, 적의 공격 범위 둘레는 보이지 않는다.
+func _shows_counts(expected: Dictionary[Vector2i, int]) -> bool:
+	var shown: CombatThreatCounts = battle.map.threat_counts
+	return battle.map._threat_overlays.is_empty() and shown.counts == expected and shown.get_child_count() == expected.size()
+
+
 ## 마우스를 멈춘 채 상태·카메라·유닛이 바뀌면 상태 아이콘 설명도 따라 바뀐다. 겹치면 앞에 그려진 유닛의 것이다(#986).
 func _test_status_hover_refresh() -> void:
 	var tip: Control = hud.get_node("StatusTooltip") as Control
@@ -3802,14 +3869,14 @@ func _test_threat_range_input() -> void:
 	var action_before: String = (battle.get("selection") as CombatSelection).selected_action
 	var current_before: CombatUnit = turns.current_unit
 	await _key(KEY_T)
-	var both: Dictionary[Vector2, bool] = _expected_threat(enemies)
+	var both: Dictionary[Vector2i, int] = _expected_counts(enemies)
 	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 범위 켜짐"
-		and not both.is_empty() and _threat_marks() == both,
-		"T로 켜면 보이는 적 전체의 위협 범위가 겹쳐 보이고 버튼도 ON으로 동기화됨")
+		and not both.is_empty() and _shows_counts(both),
+		"T로 켜면 갈 수 있는 칸마다 때릴 수 있는 적의 수가 보이고 버튼도 ON으로 동기화됨: %s" % [both])
 	_check(turns.current_unit == current_before and (battle.get("selection") as CombatSelection).selected_action == action_before,
 		"T는 선택 동작과 현재 턴을 바꾸지 않음")
 	await _key(KEY_T)
-	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty(), "T를 다시 누르면 꺼짐")
+	_check(not battle.threat_visible and _shows_counts({}), "T를 다시 누르면 꺼짐")
 	await _hover_point(units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y))
 	var only_first: Dictionary[Vector2, bool] = _expected_threat([units[2]])
 	_check(battle.map._threat_overlays.is_empty() and hud.unit_label.text == units[0].get_display_name(), "적 위를 스치기만 하면 범위도 정보도 띄우지 않음")
@@ -3899,35 +3966,35 @@ func _test_threat_range_input() -> void:
 	await _hover_point(enemy_at + Vector2.ONE)
 	await _threat_dwell()
 	await _test_pinned_card()
-	_check(not battle.threat_visible and _threat_marks() == only_first and only_first.size() < both.size(),
+	_check(not battle.threat_visible and _threat_marks() == only_first and battle.map.threat_counts.counts.is_empty(),
 		"꺼진 상태에서도 적 칸에 마우스가 머물면 그 적의 범위만 보임")
 	await _key(KEY_T)
-	_check(_threat_marks() == only_first, "켠 채로 적에 올리면 그 적의 범위만 보임")
+	_check(_threat_marks() == only_first and battle.map.threat_counts.counts.is_empty(), "켠 채로 적에 올리면 그 적의 범위만 보임")
 	await _hover_point(Vector2(-4000, -4000))
-	_check(_threat_marks() == both, "마우스가 적에서 떠나면 전체 범위로 돌아감")
+	_check(_shows_counts(both), "마우스가 적에서 떠나면 칸마다의 수로 돌아감")
 	hud.unit_hovered.emit(units[3])
-	_check(_threat_marks() == both, "초상도 스치기만 하면 전체 범위 그대로")
+	_check(_shows_counts(both), "초상도 스치기만 하면 칸마다의 수 그대로")
 	await _threat_dwell()
 	_check(_threat_marks() == _expected_threat([units[3]]), "턴 순서 초상 위에 머물면 그 적의 범위만 보임")
 	hud.unit_hovered.emit(null)
-	_check(_threat_marks() == both, "초상에서 떠나면 전체 범위로 돌아감")
+	_check(_shows_counts(both), "초상에서 떠나면 칸마다의 수로 돌아감")
 	hud.unit_hovered.emit(units[3])
 	await _threat_dwell()
 	hud.call("_build_portraits", turns)
-	_check(_threat_marks() == both, "초상 버튼을 다시 만들면 낡은 초상 호버는 풀림")
+	_check(_shows_counts(both), "초상 버튼을 다시 만들면 낡은 초상 호버는 풀림")
 	hud.unit_hovered.emit(units[0])
 	await _threat_dwell()
-	_check(_threat_marks() == both, "아군 초상을 올려도 위협 표시는 바뀌지 않음")
+	_check(_shows_counts(both), "아군 초상을 올려도 위협 표시는 바뀌지 않음")
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
-	_check(_threat_marks() == _expected_threat([units[2]]), "쓰러진 적의 위협은 사라짐")
+	_check(_shows_counts(_expected_counts([units[2]])), "쓰러진 적의 위협은 사라짐")
 	units[3].hit_points = units[3].get_max_hit_points()
 	battle.preparation.visible = true
 	await _key(KEY_T)
 	_check(battle.threat_visible, "정비 화면에서는 T를 무시")
 	battle.preparation.visible = false
 	await _key(KEY_T)
-	_check(not battle.threat_visible and battle.map._threat_overlays.is_empty(), "정비 화면을 닫고 T로 끔")
+	_check(not battle.threat_visible and _shows_counts({}), "정비 화면을 닫고 T로 끔")
 	_reset_units()
 
 
@@ -3942,15 +4009,15 @@ func _test_threat_skipped_while_busy() -> void:
 	turns.select_unit(units[0])
 	battle.call("_update_turn_ui")
 	await _key(KEY_T)
-	var before: Dictionary[Vector2, bool] = _threat_marks()
-	_check(not before.is_empty() and before == _expected_threat([units[2], units[3]]), "위협 켬: 전체 범위 표시")
+	var before: Dictionary[Vector2i, int] = battle.map.threat_counts.counts
+	_check(not before.is_empty() and _shows_counts(_expected_counts([units[2], units[3]])), "위협 켬: 칸마다의 수 표시")
 	actions.busy = true
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
-	_check(_threat_marks() == before, "행동 중에는 위협 범위를 다시 계산하지 않음")
+	_check(_shows_counts({}), "행동 중에는 칸마다의 수를 지우고 다시 계산하지 않음")
 	actions.busy = false
 	battle.call("_update_turn_ui")
-	_check(_threat_marks() == _expected_threat([units[2]]) and _threat_marks() != before,
+	_check(_shows_counts(_expected_counts([units[2]])) and battle.map.threat_counts.counts != before,
 		"행동이 끝나면 위협 범위를 갱신")
 	units[3].hit_points = units[3].get_max_hit_points()
 	await _key(KEY_T)
