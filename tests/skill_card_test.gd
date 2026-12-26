@@ -88,6 +88,7 @@ func _run() -> void:
 	await _test_lost_target()
 	_test_barrage()
 	_test_basic_terms()
+	_test_concentration()
 	_test_ability_uses()
 	await _test_scroll()
 	_screen.free()
@@ -227,6 +228,28 @@ func _test_barrage() -> void:
 	_check("3발, 피해 굴림" in basic.shown_text(), "기본 공격은 남은 발수: " + basic.shown_text())
 	basic.free()
 	archer.free()
+
+
+## 집중은 집중 스킬의 짧은 창과, 집중 때문에 막힌 스킬의 이유 아래에서만 설명한다.
+func _test_concentration() -> void:
+	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	var locale: String = TranslationServer.get_locale()
+	for language: String in ["ko", "en"]:
+		TranslationServer.set_locale(language)
+		var term: String = TranslationServer.translate("집중")
+		var meaning: String = "%s %s" % [term, CombatSkillGuide.TERMS[term]]
+		for skill: String in _skills_of(mage):
+			var free_card: CombatSkillCard = _card(skill, mage, false)
+			_check((CombatSkillGuide.CONCENTRATION_WARNING in free_card.shown_text()) == (skill in CombatActionRules.CONCENTRATION_ACTIONS),
+				"%s %s: 집중의 대가는 집중 스킬에만 보임" % [language, skill])
+			free_card.free()
+		for expanded: bool in [false, true]:
+			var blocked: CombatSkillCard = _card("rock_wall_dismiss", mage, expanded, TranslationServer.translate("집중 중에는 쓸 수 없음"))
+			_check(meaning in blocked.shown_text(), "%s: 집중으로 막히면 뜻을 보임(펼침 %s): %s" % [language, expanded, blocked.shown_text()])
+			_check(blocked.get_combined_minimum_size().x <= blocked.custom_minimum_size.x, "%s: 막힌 이유와 뜻도 창 폭 안" % language)
+			blocked.free()
+	TranslationServer.set_locale(locale)
+	mage.free()
 
 
 ## AC와 내성굴림은 처음 하는 사람을 위해 풀이한다.

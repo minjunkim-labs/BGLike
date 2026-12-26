@@ -82,8 +82,6 @@ func text() -> String:
 		match button:
 			MOUSE_BUTTON_LEFT:
 				lines.append(TranslationServer.tr("좌클릭 %s") % step_label())
-			MOUSE_BUTTON_RIGHT:
-				lines.append(TranslationServer.tr("우클릭 %s") % step_label())
 			_:
 				lines.append(step_label())
 	return "\n".join(lines)

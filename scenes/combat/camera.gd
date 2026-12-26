@@ -82,7 +82,8 @@ var _followed: CombatUnit
 var _followed_round: int = 0
 ## 턴이 시작될 때 상대편 유닛이 선 자리(맵 좌표). 그 턴 동안 바꾸지 않아 상대가 움직여도 화면이 다시 흔들리지 않는다(#1119).
 var _rivals: Array[Vector2] = []
-## 다음에 따라갈 유닛이 적이면 맵 가운데로 옮긴다. 플레이어가 턴을 끝냈다는 뜻이다.
+## 플레이어가 턴을 끝내 맵 가운데로 가는 중이다. 도착하거나 아군 차례가 되거나 플레이어가 화면을 움직이면 끝난다.
+## 첫 적이 할 일 없이 바로 차례를 넘기면 다음 적의 차례에 이어서 간다.
 var _centering: bool = false
 ## 플레이어가 화면을 직접 움직였다. 그 유닛의 턴이 끝날 때까지 따라잡기(2)를 끈다.
 var _hand_moved: bool = false
@@ -143,6 +144,7 @@ func _home() -> void:
 ## 플레이어가 화면을 직접 움직이기 시작했다. 진행 중인 따라가기와 비추기를 멈춘다.
 func _take_over() -> void:
 	_hand_moved = true
+	_centering = false
 	_stop_following()
 	_glance_left = 0.0
 
@@ -238,8 +240,7 @@ func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] =
 		if unit != null and other.is_ally != unit.is_ally and other.hit_points > 0:
 			_rivals.append(_surface_point(other))
 	_hand_moved = false
-	var centering: bool = _centering and unit != null and not unit.is_ally
-	_centering = false
+	_centering = _centering and unit != null and not unit.is_ally
 	if _glance_left > 0.0:
 		if unit == null:
 			# 전투가 끝나 행동 유닛이 없어져도 마지막 일격 비추기(#1044)는 그대로 둔다.
@@ -251,7 +252,7 @@ func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] =
 		_focus = _glance_home
 		_apply()
 	_stop_following()
-	if unit != null and (centering or _off_frame()):
+	if unit != null and (_centering or _off_frame()):
 		_turning = true
 		_turn_elapsed = 0.0
 		_turn_from = _focus
@@ -342,6 +343,7 @@ func advance(delta: float) -> void:
 		var ratio: float = clampf(_turn_elapsed / TURN_FOCUS_TIME, 0.0, 1.0)
 		_focus = _turn_from.lerp(_turn_to, sin(ratio * PI / 2.0))
 		_turning = ratio < 1.0
+		_centering = _centering and _turning
 		_apply()
 		return
 	if _hand_moved:

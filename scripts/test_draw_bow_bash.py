@@ -1,13 +1,12 @@
 """Seam: the public CLI of scenes/combat/art/sources/draw_bow_bash.py (docs/design/pixel-art.md, 파일과 위치)."""
 
 from pathlib import Path
+import importlib.util
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-
-from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/combat/art/sources/draw_bow_bash.py"
@@ -15,8 +14,11 @@ UNITS = ROOT / "scenes/combat/art/units"
 FRAMES = [f"bash/{direction}/{index:03}.png" for direction in ("right", "left") for index in (0, 1)]
 
 
+@unittest.skipUnless(importlib.util.find_spec("PIL"), "The asset generator requires Pillow")
 class DrawBowBashTest(unittest.TestCase):
     def test_committed_frames_come_from_the_attack_frame(self):
+        from PIL import Image
+
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "archer/attack/right"
             source.mkdir(parents=True)
@@ -27,6 +29,8 @@ class DrawBowBashTest(unittest.TestCase):
                 self.assertEqual(made.tobytes(), Image.open(UNITS / "archer" / name).tobytes(), f"{name}: 도구로 다시 그리지 않음")
 
     def test_frames_follow_the_unit_rules(self):
+        from PIL import Image, ImageOps
+
         attack = Image.open(UNITS / "archer/attack/right/001.png").convert("RGBA")
         colours = {attack.getpixel((x, y)) for x in range(64) for y in range(64)}
         for name in FRAMES:

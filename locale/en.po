@@ -130,10 +130,6 @@ msgstr "Again: %s"
 msgid "좌클릭 %s"
 msgstr "Left-Click: %s"
 
-#: scenes/combat/action_note.gd
-msgid "우클릭 %s"
-msgstr "Right-Click: %s"
-
 #: scenes/combat/action_rules.gd
 #: scenes/combat/selection.gd
 #: scenes/combat/turn_hud.gd
@@ -910,7 +906,7 @@ msgstr "Wait for the current action to finish"
 
 #: scenes/combat/actions.gd
 msgid "집중 중에는 쓸 수 없음"
-msgstr "Can't use while concentrating"
+msgstr "Can't use during concentration"
 
 #: scenes/combat/actions.gd
 msgid "보유 물약 없음"
@@ -3758,7 +3754,7 @@ msgstr "Again: go"
 
 #: scenes/help_pages.gd
 msgid "공격·스킬·점프"
-msgstr "Action, Jump"
+msgstr "Attack, Jump"
 
 #: scenes/help_pages.gd
 msgid "좌클릭: 미리 보기"

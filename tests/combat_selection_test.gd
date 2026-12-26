@@ -322,6 +322,11 @@ func _test_corner_blocked_notes() -> void:
 	f.selection.choose_move(warrior, f.actions, Vector2i(9, 9))
 	preview = f.selection.build_preview(warrior, f.actions, f.units)
 	_check("벽 모서리" not in preview.target_note, "그냥 먼 칸에는 모서리 안내를 하지 않는다: " + preview.target_note)
+	f.selection.choose_action(warrior, f.actions, "jump")
+	_check(f.selection.takes_landing(warrior, f.actions, corner) and f.selection.choose_landing(warrior, f.actions, corner).is_empty(),
+		"점프도 모서리에 막힌 대각선으로 뛰지 않는다")
+	preview = f.selection.build_preview(warrior, f.actions, f.units)
+	_check(preview.target_note == "벽 모서리가 막힘" and f.selection.selected_action == "jump", "점프도 막힌 이유를 알린다: " + preview.target_note)
 	f.selection.reset()
 	enemy.cell = corner
 	f.selection.choose_unit(warrior, f.actions, enemy)

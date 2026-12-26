@@ -127,10 +127,6 @@ msgstr ""
 msgid "좌클릭 %s"
 msgstr ""
 
-#: scenes/combat/action_note.gd
-msgid "우클릭 %s"
-msgstr ""
-
 #: scenes/combat/action_rules.gd
 #: scenes/combat/selection.gd
 #: scenes/combat/turn_hud.gd
