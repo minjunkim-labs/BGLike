@@ -270,10 +270,6 @@ msgid "개미지옥"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-msgid "갈라진 대지"
-msgstr ""
-
-#: scenes/combat/action_rules.gd
 msgid "바위 썰매"
 msgstr ""
 
@@ -480,15 +476,6 @@ msgid ""
 "함정에서 출발: 이동력 절반(올림), 탈출 판정\n"
 "탈출 실패: 그 턴의 이동력을 모두 잃음\n"
 "지나갈 때: 판정 없음"
-msgstr ""
-
-#: scenes/combat/action_rules.gd
-msgid ""
-"아군도 밀려납니다.\n"
-"낭떠러지: 고른 칸이 가운데인 가로나 세로 3칸\n"
-"그 칸의 유닛: 선 밖의 인접한 칸 아무 데나 피해 없이 밀려남\n"
-"그대로인 칸: 유닛이 밀려날 곳이 없는 칸, 상자, 바위, 바위벽\n"
-"집중이 끝나면: 원래 바닥으로 돌아옴"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -742,10 +729,6 @@ msgid "낙하 피해 %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "이동하면 집중이 끝나고 갈라진 대지가 닫힘"
-msgstr ""
-
-#: scenes/combat/actions.gd
 msgid "이동하면 집중이 끝나고 개미지옥이 사라짐"
 msgstr ""
 
@@ -780,18 +763,6 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "사거리 %d~%d칸 밖"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "낭떠러지가 될 칸이 없음"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "방향을 고르지 않음"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "선에 시전자 칸이 들어가 지정할 수 없음"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1441,22 +1412,6 @@ msgstr ""
 
 #: scenes/combat/grounds.gd
 msgid "개미지옥 탈출 힘 내성굴림"
-msgstr ""
-
-#: scenes/combat/grounds.gd
-msgid "%s 밀려날 칸이 없어 땅이 그대로 남음"
-msgstr ""
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지: 옆 칸으로 밀려남"
-msgstr ""
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지: 낭떠러지 %d칸"
-msgstr ""
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지 닫힘"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
@@ -2153,26 +2108,6 @@ msgid "아군 옮기기"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "방향을 정할 옆 칸"
-msgstr ""
-
-#: scenes/combat/selection.gd
-msgid "낭떠러지 %d칸"
-msgstr ""
-
-#: scenes/combat/selection.gd
-msgid "밀려나는 유닛: %s"
-msgstr ""
-
-#: scenes/combat/selection.gd
-msgid "아군도 밀려남"
-msgstr ""
-
-#: scenes/combat/selection.gd
-msgid "가르기"
-msgstr ""
-
-#: scenes/combat/selection.gd
 msgid "겨눌 칸"
 msgstr ""
 
@@ -2359,10 +2294,6 @@ msgid "들어온 자를 붙잡는 모래 함정을 팝니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "땅을 일직선으로 갈라 낭떠러지를 만듭니다."
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
 msgid "발밑의 땅째로 아군을 실어 나릅니다."
 msgstr ""
 
@@ -2412,10 +2343,6 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "아군도 걸립니다."
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "아군도 밀려납니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -2643,10 +2570,6 @@ msgid "힘 DC %d"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "옆 칸으로 밀어냄"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
 msgstr ""
 
@@ -2754,10 +2677,6 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사, 십자 5칸"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "%s 곡사, 일직선 3칸"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -2955,7 +2874,7 @@ msgstr ""
 msgid ""
 "집중 %d턴\n"
 "행동·보조 행동·반응을 쓸 수 없습니다.\n"
-"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n"
+"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n"
 "피해를 받아도 풀리지 않습니다."
 msgstr ""
 
@@ -3163,7 +3082,7 @@ msgstr ""
 #: scenes/combat/turn_hud.gd
 msgid ""
 "마법 슬롯 %d/%d\n"
-"개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
+"개미지옥·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

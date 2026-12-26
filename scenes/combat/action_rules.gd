@@ -5,7 +5,7 @@ extends RefCounted
 ## 비용 자원(행동, 보조 행동, 반응) 순서의 묶음. HUD의 배치 순서이기도 하다.
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
-	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "fissure", "rock_sled"],
+	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "rock_sled"],
 	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth", "rock_wall_dismiss", "stone_armor", "stone_fairy"],
 	["opportunity", "counter", "reflex"]
 ]
@@ -41,7 +41,7 @@ static var _names: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	"vine_pull": TranslationServer.tr("덩굴 끌기"),
 	"arrow_barrage": TranslationServer.tr("애기살 퍼붓기"), "keystone": TranslationServer.tr("쐐기돌"),
 	"rock_wall": TranslationServer.tr("바위벽"), "rock_wall_dismiss": TranslationServer.tr("바위벽 해제"),
-	"antlion": TranslationServer.tr("개미지옥"), "fissure": TranslationServer.tr("갈라진 대지"),
+	"antlion": TranslationServer.tr("개미지옥"),
 	"rock_sled": TranslationServer.tr("바위 썰매"),
 	"stone_armor": TranslationServer.tr("돌갑옷"),
 	"stone_fairy": TranslationServer.tr("돌멩이 요정")
@@ -81,7 +81,6 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"rock_wall": TranslationServer.tr("세울 곳: 유닛, 오브젝트, 장판이 없는 빈 땅\n개수: 2개까지. 더 세우면 가장 오래된 벽이 사라짐\n적의 공격: 길과 조준이 모두 막혔을 때만 벽을 침"),
 	"rock_wall_dismiss": TranslationServer.tr("벽을 고르면: 새로 가거나 더 빨리 갈 수 있는 칸, 더는 가려지지 않는 유닛이 보임\n집중 중: 쓸 수 없음"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림이 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력을 모두 잃음\n지나갈 때: 판정 없음"),
-	"fissure": TranslationServer.tr("아군도 밀려납니다.\n낭떠러지: 고른 칸이 가운데인 가로나 세로 3칸\n그 칸의 유닛: 선 밖의 인접한 칸 아무 데나 피해 없이 밀려남\n그대로인 칸: 유닛이 밀려날 곳이 없는 칸, 상자, 바위, 바위벽\n집중이 끝나면: 원래 바닥으로 돌아옴"),
 	"rock_sled": TranslationServer.tr("갈 곳이 없는 아군: 고를 수 없음\n대상의 이동력: 쓰지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 이탈 판정 없음\n돌갑옷: 그대로 남음\n집중 중: 쓸 수 없음"),
 	"stone_armor": TranslationServer.tr("이미 걸린 대상: 쓸 수 없음\n이동력으로 이동: 사라짐\n강제 이동: 사라지지 않음"),
 	"stone_fairy": TranslationServer.tr("하는 일: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤, Tab으로 조종\n사라질 때: 쓰러지거나 전투가 끝나면")
@@ -184,11 +183,11 @@ const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_sl
 ## 대상 없이 바로 쓰는 동작.
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
-const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy"]
+const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "rock_wall_dismiss", "antlion", "stone_armor", "rock_sled", "stone_fairy"]
 ## 칸을 눌러 방향을 고르는 동작. 휩쓸기는 주변 칸으로 정면 반달을, 효시는 아무 칸으로 세 줄 폭의 띠를 정한다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 시전자가 땅(발밑이 물 칸이 아닌 칸)에 서 있어야 쓰는 스킬(마법사 문서 땅 디딤). 기본 공격 쐐기돌은 스킬이 아니라 넣지 않는다.
-const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy"]
+const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "stone_armor", "rock_sled", "stone_fairy"]
 ## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
@@ -247,7 +246,7 @@ const STEALTH_BREAKERS: Array[String] = ["attack", "arrow_barrage", "trick_arrow
 ## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 곡사·기준점(목표 칸)은 기본값이라 필드가 없다.
 ## 화염 속성 동작. 나무 칸을 목표로 고를 수 있고 닿으면 나무가 탄다(환경요소 5장).
 const FIRE_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow"]
-const AIM_RANGES: Dictionary[String, int] = {"fog": 4, "trick_arrow": 4, "firework_arrow": 4, "keystone": 3, "rock_wall": 3, "antlion": 3, "fissure": 3, "stone_armor": 3, "stone_fairy": 3}
+const AIM_RANGES: Dictionary[String, int] = {"fog": 4, "trick_arrow": 4, "firework_arrow": 4, "keystone": 3, "rock_wall": 3, "antlion": 3, "stone_armor": 3, "stone_fairy": 3}
 ## 만능팔의 사거리 (몬스터 문서). 주변의 대상은 끌어올 필요가 없어 최소 2다.
 const PULL_MIN_RANGE: int = 2
 const PULL_RANGE: int = 3
@@ -255,7 +254,7 @@ const PULL_RANGE: int = 3
 const FIXED_RANGES: Dictionary[String, Vector2i] = {
 	"pull": Vector2i(PULL_MIN_RANGE, PULL_RANGE)
 }
-const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "fissure": 2, "stone_fairy": 1}
+const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "stone_fairy": 1}
 const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
 ## 사거리가 시전자의 힘 주사위 면 수 ÷ 2인 칸 조준 동작 (궁수 문서, 기름병 던지기).
 const AIM_BY_STRENGTH: Array[String] = ["oil_throw", "oil_bottle"]
@@ -313,13 +312,13 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"second_wind": &"second_wind_left", "disengage": &"disengage_left",
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
 	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
-	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots", "fissure": &"spell_slots",
+	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots",
 	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
 ## 장비가 없는 기본 칸 수다. 장비를 더한 최대치는 max_spell_slots()다.
 const SPELL_SLOTS: int = 3
-const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure", "rock_sled"]
+const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "rock_sled"]
 ## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
 const ROCK_SLED_DISTANCE: int = 4
 ## 집중의 최대 시전자 턴. 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계).

@@ -140,7 +140,7 @@
 | 효시 | Whistling Arrow | 은신 | Stealth |
 | 무빙샷 | Moving Shot | 쐐기돌 | Keystone |
 | 바위벽 | Rock Wall | 바위벽 해제 | Drop Wall |
-| 개미지옥 | Antlion Pit | 갈라진 대지 | Split Earth |
+| 개미지옥 | Antlion Pit | | |
 | 바위 썰매 | Rock Sled | 돌갑옷 | Stone Armor |
 | 두더지 발 | Mole Feet | 덩굴 끌기 | Vine Pull |
 | 밀치기 | Shove | 점프 | Jump |

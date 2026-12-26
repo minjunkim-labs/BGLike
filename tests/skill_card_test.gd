@@ -34,7 +34,6 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"rock_wall": ["1~3칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽", "길과 조준이 모두 막혔을 때만"],
 	"rock_wall_dismiss": ["거리 제한 없음", "새로 가거나 더 빨리 갈 수 있는 칸", "더는 가려지지 않는 유닛", "집중 중: 쓸 수 없"],
 	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림이 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 DC 10", "탈출 실패: 그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동이나 기절로 끝", "★ 슬롯 1 (막당 3/3)", "피해로는 안 끝", "지나갈 때: 판정 없"],
-	"fissure": ["일직선 3칸", "2~3칸", "아군도", "그대로인 칸: 유닛이 밀려날 곳이 없는 칸", "인접한 칸 아무 데나 피해 없이", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응 불가", "★ 슬롯 1 (막당"],
 	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "갈 곳이 없는 아군: 고를 수 없", "대상의 이동력: 쓰지 않", "기회 공격: 받지 않", "개미지옥, 기름: 이탈 판정 없", "돌갑옷: 그대로", "집중 중: 쓸 수 없", "★ 슬롯 1 (막당"],
 	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC +2", "이미 걸린 대상: 쓸 수 없", "이동력으로 이동: 사라", "강제 이동: 사라지지 않", "전투마다 2/2"],
 	"stone_fairy": ["1~3칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "사라질 때: 쓰러지거나 전투가 끝나면"],
@@ -328,14 +327,13 @@ func _test_language() -> void:
 	var open: CombatSkillCard = _card("antlion", mage, true)
 	_check("Start on it: Movement halved" in open.shown_text() and "Concentration No actions" in open.shown_text(),
 		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())
-	var split: CombatSkillCard = _card("fissure", mage, true)
-	_check(split.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
-		return "]concentration[/color][/u]" in label.text), "문장 안의 소문자 용어에도 밑줄")
+	_check(open.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
+		return "]arcing[/color][/u]" in label.text), "문장 안의 소문자 용어에도 밑줄")
 	_check(CombatSkillGuide.intro(archer, "attack") == "Shoot an arrow at a distant enemy.", "원거리 기본 공격 소개도 영어")
 	TranslationServer.set_locale("ko")
 	_check(_antlion_texts() == korean and korean[0] == "개미지옥", "다시 한국어")
 	TranslationServer.set_locale(locale_before)
-	for node: Node in [shut, open, split, mage, archer]:
+	for node: Node in [shut, open, mage, archer]:
 		node.free()
 
 
@@ -352,8 +350,7 @@ func _test_english_rules() -> void:
 			"trick_arrow": ["a hit deals the number rolled", "2–3 | Water", "4–6 | Fire", "ally's tile"],
 			"firework_arrow": ["! Allies and you are hit too.", "just once each"]},
 		CombatUnit.Kind.MAGE: {
-			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Lose all movement this turn", "Crossing: No roll"],
-			"fissure": ["! Allies are pushed too.", "off the line", "nowhere to go", "no damage"]}}
+			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Lose all movement this turn", "Crossing: No roll"]}}
 	for kind: CombatUnit.Kind in units:
 		var unit: CombatUnit = _unit(kind)
 		for skill: String in units[kind]:

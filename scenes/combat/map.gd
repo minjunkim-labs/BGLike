@@ -34,12 +34,6 @@ var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
 var _grass_fringes: Array[Node2D] = []
-## 갈라진 칸의 구멍 그림. 갈라진 칸이 그대로면 갱신마다 다시 그리지 않는다.
-var _fissure_art: Dictionary[Vector2i, Texture2D] = {}
-## 지금 열리고 있는 칸의 재질. 다 열리면 비운다. 표식이 다시 만들어져도 열리던 데서 이어진다.
-var _fissure_opening: Dictionary[Vector2i, ShaderMaterial] = {}
-## 규칙에서는 이미 닫혔고 그림만 닫히는 중인 구멍.
-var _fissure_closing: Array[Node2D] = []
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
@@ -131,9 +125,6 @@ const SIDE_SHADE_RIGHT: float = 0.42
 ## 막별 나무 흔들림(#1048): 꼭대기가 움직이는 텍셀 수, 한 번 오가는 시간(초). 3막의 마른 나무는 덜, 더 느리게 흔들린다.
 const TREE_SWAY: Dictionary[int, Vector2] = {1: Vector2(2, 5), 2: Vector2(2, 5), 3: Vector2(1, 7)}
 static var _tree_materials: Dictionary[int, ShaderMaterial] = {}
-## 앞 칸이 갈라진 대지를 가릴 때 그 위에 비추는 점선의 간격(논리 px)과 알파.
-const HIDDEN_FISSURE_DASH: int = 2
-const HIDDEN_FISSURE_ALPHA: float = 0.9
 
 
 static func art_foot_offset(id: String) -> float:
@@ -174,9 +165,6 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	_threat_pool.clear()
 	show_threat([])
 	show_grounds([])
-	_fissure_opening.clear()
-	for marker: Node2D in _fissure_closing.duplicate():
-		marker.free()
 	show_floor_loot({})
 	show_props([])
 	clear_cover_line()
@@ -934,7 +922,6 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 	_ground_markers.clear()
 	_show_hazards(grounds)
 	_show_antlions(grounds)
-	_show_fissures(grounds)
 
 
 ## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
@@ -1006,58 +993,6 @@ func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
 			move_child(sprite.get_parent(), _grass_fringes.size())
 
 
-## 갈라진 대지 칸은 바닥 타일을 그대로 두고 그 위에 구멍을 그린다. 집중이 끝나면 표식만 사라진다.
-func _show_fissures(grounds: Array[CombatGrounds.Ground]) -> void:
-	var cells: Array[Vector2i] = []
-	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind == "fissure":
-			cells.append(ground.cell)
-	if cells != _fissure_art.keys():
-		_fissure_art.clear()
-		for cell: Vector2i in cells:
-			_fissure_art[cell] = ImageTexture.create_from_image(CombatGroundArt.fissure_image(cell, cells, grid, art_act))
-	for cell: Vector2i in cells:
-		var sprite: Sprite2D = _add_fissure_sprite(cell, _fissure_art[cell])
-		if _fissure_opening.has(cell):
-			sprite.material = _fissure_opening[cell]
-		_outline_hidden_fissure(cell, cells)
-
-
-## 갈라진 대지가 열리거나 닫히는 모습. 이어진 칸들이 틈 하나로 움직인다. 표시만 하고 전투 진행은 기다리지 않는다.
-## 장판 표시를 고치기 전에 부른다. 열릴 때는 그 뒤에 만들 표식에 재질을 씌우고, 닫힐 때는 곧 사라질 그림을 이어받는다.
-func shift_fissure(cells: Array[Vector2i], opened: bool) -> void:
-	for cell: Vector2i in cells:
-		var material: ShaderMaterial = CombatGroundArt.fissure_shift(cell, cells, grid)
-		if opened:
-			_fissure_opening[cell] = material
-			_play_fissure(self, material, CombatGroundArt.OPENING).tween_callback(func() -> void:
-				if _fissure_opening.get(cell) == material:
-					_fissure_opening.erase(cell))
-		elif _fissure_art.has(cell):
-			_add_fissure_sprite(cell, _fissure_art[cell]).material = material
-			var marker: Node2D = _ground_markers.pop_back()
-			_fissure_closing.append(marker)
-			marker.tree_exiting.connect(func() -> void: _fissure_closing.erase(marker))
-			_play_fissure(marker, material, CombatGroundArt.CLOSING).tween_callback(marker.queue_free)
-
-
-## 단계마다 벌어진 정도를 바꾼다. 스킬 효과와 같은 프레임 수와 빠르기라 흙덩이·빛과 함께 움직인다.
-func _play_fissure(owner_node: Node, material: ShaderMaterial, steps: Array[float]) -> Tween:
-	var show_step: Callable = func(at: float) -> void:
-		material.set_shader_parameter("progress", steps[mini(int(at), steps.size() - 1)])
-	show_step.call(0.0)
-	var tween: Tween = owner_node.create_tween()
-	tween.tween_method(show_step, 0.0, float(steps.size()), steps.size() / CombatPresentation.fps(CombatHitEffects.EFFECT_FPS))
-	return tween
-
-
-func _add_fissure_sprite(cell: Vector2i, texture: Texture2D) -> Sprite2D:
-	var sprite: Sprite2D = _add_ground_sprite("Fissure", cell, texture)
-	sprite.centered = false
-	sprite.position -= Vector2(tile_set.tile_size) / 2.0
-	return sprite
-
-
 ## 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
 func _add_ground_sprite(marker_name: String, cell: Vector2i, texture: Texture2D) -> Sprite2D:
 	var marker: Node2D = Node2D.new()
@@ -1073,45 +1008,6 @@ func _add_ground_sprite(marker_name: String, cell: Vector2i, texture: Texture2D)
 	add_child(marker)
 	_ground_markers.append(marker)
 	return sprite
-
-
-## 앞 칸이 더 높아 구멍을 가리면, 가린 칸 위에 숨은 가장자리를 점선으로 비춘다.
-func _outline_hidden_fissure(cell: Vector2i, cells: Array[Vector2i]) -> void:
-	var dots: Dictionary[Vector2i, Array] = _hidden_fissure_dots(cell, cells)
-	for cover: Vector2i in dots:
-		var marker: Node2D = Node2D.new()
-		marker.name = "FissureOutline"
-		marker.position = map_to_local(cover)
-		marker.draw.connect(func() -> void:
-			for dot: Vector2 in dots[cover]:
-				marker.draw_rect(Rect2((dot - marker.position).floor(), Vector2(1, 0.5)), Color(CombatGroundArt.GLOW_HOT, HIDDEN_FISSURE_ALPHA)))
-		add_child(marker)
-		_ground_markers.append(marker)
-
-
-## 가린 칸 → 그 칸 위에 비출 점(맵 좌표). 갈라진 칸끼리 맞닿은 변은 구멍 안이라 빼고, 점마다 맨 앞에서 가리는 칸 하나에만 둔다.
-func _hidden_fissure_dots(cell: Vector2i, cells: Array[Vector2i]) -> Dictionary[Vector2i, Array]:
-	var covers: Array[Vector2i] = []
-	for offset: Vector2i in [Vector2i(2, 2), Vector2i(2, 1), Vector2i(1, 2), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 1)]:
-		if grid.is_floor(cell + offset) and grid.height_at(cell + offset) > grid.height_at(cell):
-			covers.append(cell + offset)
-	var dots: Dictionary[Vector2i, Array] = {}
-	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
-	var center: Vector2 = map_to_surface(cell)
-	var corners: Array[Vector2] = [Vector2(-half.x, 0), Vector2(0, half.y), Vector2(half.x, 0), Vector2(0, -half.y)]
-	var beyond: Array[Vector2i] = [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT]
-	for side: int in range(4):
-		if cell + beyond[side] in cells:
-			continue
-		for step: int in range(int(half.x)):
-			if (step / HIDDEN_FISSURE_DASH) % 2 != 0:
-				continue
-			var point: Vector2 = center + corners[side].lerp(corners[(side + 1) % 4], (step + 0.5) / half.x)
-			for cover: Vector2i in covers:
-				if contains_surface(cover, point) or _contains_sides(cover, point):
-					dots.get_or_add(cover, []).append(point)
-					break
-	return dots
 
 
 ## 상자에서 떨어진 아이템을 칸 위에 종류별 아이콘으로 보인다. 물체가 아니라 판정에 쓰지 않는다 (환경요소 3-4).

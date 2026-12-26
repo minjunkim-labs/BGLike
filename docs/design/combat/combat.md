@@ -284,7 +284,7 @@ DC는 `max(1, max(1, 시전 능력치 표준값 + 레벨 + 그 능력치 가감)
 |---|---|
 | 기본 공격 | 1개 |
 | 공용 보조 행동 | 밀치기, 점프, 물약 등 (5-4) |
-| 고유 스킬 | **개수 고정 없음.** 직업마다 디자이너가 정함 (2026-10-30). 지금 전사 8개, 궁수 8개, 마법사 8개(궁수는 2026-11-09 재디자인, [궁수](../characters/archer.md)). 궁수는 기본 8개 구현: 애기살 급조·활 후려치기([#528](https://github.com/minjunkim-labs/BGLike/issues/528)), 기름병 던지기(#543), 장난스러운 화살·폭죽 화살(#570), 반사신경(#572), 은신(#579), 효시(#580). 마법사 8개(2026-12-08, [마법사](../characters/mage.md#스킬-스케치)) 중 바위벽·바위벽 해제([#947](https://github.com/minjunkim-labs/BGLike/issues/947)), 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951)), 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954))를 구현했고 돌멩이 요정은 구현 전 |
+| 고유 스킬 | **개수 고정 없음.** 직업마다 디자이너가 정함 (2026-10-30). 지금 전사 8개, 궁수 8개, 마법사 7개(궁수는 2026-11-09 재디자인, [궁수](../characters/archer.md)). 궁수는 기본 8개 구현: 애기살 급조·활 후려치기([#528](https://github.com/minjunkim-labs/BGLike/issues/528)), 기름병 던지기(#543), 장난스러운 화살·폭죽 화살(#570), 반사신경(#572), 은신(#579), 효시(#580). 마법사 기본 7개(처음 8개 중 갈라진 대지는 2026-12-26에 없앰, [마법사](../characters/mage.md#스킬-스케치)) 중 바위벽·바위벽 해제([#947](https://github.com/minjunkim-labs/BGLike/issues/947)), 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954))를 구현했고 돌멩이 요정은 구현 전 |
 
 - 기본 공격, 공용 동작, 고유 스킬은 모두 **동작**입니다. 조준·범위·전달·효과·판정·비용의 조합으로 정의하며 규칙은 [동작 유형 기획서](skill-types.md)를 따릅니다.
 - 고유 스킬이 쓰는 자원(행동, 보조 행동, 반응 등)은 스킬마다 정합니다.
@@ -413,7 +413,7 @@ DC는 `max(1, max(1, 시전 능력치 표준값 + 레벨 + 그 능력치 가감)
 - 물 칸에 걷거나, 점프로 착지하거나, 밀치기·끌기로 들어가면 화상을 즉시 모두 해제합니다. 물 위에서 턴을 시작해도 틱 전에 해제합니다. 물 위에서는 새 화상을 부여하지 않습니다. 공중에서 물 칸을 건너뛰기만 하면 해제하지 않습니다. 물은 독을 해제하지 않습니다.
 - 물에는 추가 이동 비용·피해를 두지 않습니다. 자세한 지형 범위는 [게임 구조6-6](../game-structure.md#6-6-1차-환경)과 #137을 따릅니다.
 - 공통 상태 부여는 기절에서도 사용합니다(첫 사용처였던 충격 화살은 #528에서 폐지). 기존9전투의 자연 부여 경로는 [#305 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/305#issuecomment-6581920839)과 [#698](https://github.com/minjunkim-labs/BGLike/issues/698)으로 정했습니다. 독은 독안개 거미(6-6, #462·#463에서 구현), 화상은 고철로봇 과부하의 화상 방출(6-1의 7번, #464에서 구현)·장난스러운 화살(화염)·기름 장판 점화와 점화가 남기는 불 장판(#698)입니다. 환경 장판은 이후 기획입니다. 물은 #195에서9전투에 배치했고, 물 위치의 재검토와 효과 알림 방법은 #208에서 정했습니다(2026-11-10 닫힘). 통제된 전투 fixture 검증과 구분합니다.
-- 불 장판 규칙은 6-5절을 따릅니다. 집중이 수명을 정하는 장판·지형은 마법사의 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949))과 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953))이고 규칙은 [마법사 문서](../characters/mage.md#개미지옥)를 따릅니다. 불 장판은 집중과 무관합니다.
+- 불 장판 규칙은 6-5절을 따릅니다. 집중이 수명을 정하는 장판은 마법사의 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949))이고 규칙은 [마법사 문서](../characters/mage.md#개미지옥)를 따릅니다. 불 장판은 집중과 무관합니다.
 
 ### 6-4. 범위 스킬의 첫 모양과 높이
 

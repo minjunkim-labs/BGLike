@@ -57,8 +57,6 @@ var _preview_target: CombatUnit
 var _preview_prop: CombatGrid.Prop
 var _preview_cell: Vector2i = Vector2i(-1, -1)
 var _preview_path: Array[Vector2i] = []
-## 갈라진 대지에서 가운데 칸(_preview_cell) 옆의 고른 방향 칸. 고르기 전에는 (-1, -1)이다.
-var _fissure_facing: Vector2i = Vector2i(-1, -1)
 ## 바위 썰매에서 고른 아군 칸(_preview_cell)을 옮길 목적지 칸. 고르기 전에는 (-1, -1)이다.
 var _sled_destination: Vector2i = Vector2i(-1, -1)
 var _inspected_unit: CombatUnit
@@ -105,7 +103,6 @@ func clear_preview() -> void:
 	_preview_prop = null
 	_preview_cell = Vector2i(-1, -1)
 	_preview_path.clear()
-	_fissure_facing = Vector2i(-1, -1)
 	_sled_destination = Vector2i(-1, -1)
 	_corner_cell = Vector2i(-1, -1)
 
@@ -254,33 +251,11 @@ func _aim_command(action: String, cell: Vector2i) -> Command:
 ## 칸 조준 동작(기름병 던지기, 장난스러운 화살, 폭죽 화살). 같은 유효 칸을 다시 누르면 실행 명령을 돌려준다.
 func choose_aim(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
 	var action: String = _selected_action
-	if action == "fissure":
-		return _choose_fissure(actor, actions, cell)
 	if action == "rock_sled":
 		return _choose_rock_sled(actor, actions, cell)
 	if _select_cell(cell, actions.can_aim(actor, action, cell)):
 		clear_preview()
 		return _aim_command(action, cell)
-	return Command.new()
-
-
-## 갈라진 대지: 가운데 칸을 고르고, 그 옆 칸을 눌러 방향을 정하고(효시의 방향 고르기와 같음), 같은 옆 칸을 다시 누르면 실행한다.
-## 고른 가운데 칸의 옆이 아닌 칸을 누르면 그 칸을 새 가운데 칸으로 본다.
-func _choose_fissure(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
-	var center: Vector2i = _preview_cell
-	if center == Vector2i(-1, -1) or (cell - center) not in CombatGrid.DIRECTIONS or not actions.can_aim(actor, "fissure", center):
-		clear_preview()
-		_preview_cell = cell
-		return Command.new()
-	if cell == _fissure_facing and actions.fissure_reason(actor, center, cell - center).is_empty():
-		clear_preview()
-		var command: Command = Command.new()
-		command.kind = Command.Kind.AIM
-		command.action = "fissure"
-		command.cell = center
-		command.direction = cell - center
-		return command
-	_fissure_facing = cell
 	return Command.new()
 
 
@@ -502,14 +477,7 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 			var aimed: bool = actions.can_aim(actor, _selected_action, _preview_cell)
 			if aimed and _selected_action in ["keystone", "rock_wall_dismiss"]:
 				snapshot.preview_prop = actions.grid.prop_at(_preview_cell)
-			if aimed and _selected_action == "fissure":
-				# 방향을 고르기 전에는 고를 수 있는 옆 칸을, 고른 뒤에는 낭떠러지가 될 칸을 보인다.
-				if _fissure_facing == Vector2i(-1, -1):
-					snapshot.action_range_cells.assign(CombatGrid.bordering_cells(_preview_cell).filter(func(next: Vector2i) -> bool:
-						return actions.fissure_reason(actor, _preview_cell, next - _preview_cell).is_empty()))
-				else:
-					snapshot.action_range_cells.assign(actions.grounds.fissure_sites(_preview_cell, _fissure_facing - _preview_cell))
-			elif aimed and _selected_action == "rock_sled":
+			if aimed and _selected_action == "rock_sled":
 				# 고른 아군과, 목적지를 고르기 전에는 갈 수 있는 칸을, 고른 뒤에는 옮겨 갈 길을 보인다.
 				var sled_target: CombatUnit = _sled_target(actor, actions)
 				snapshot.action_range_cells.assign([_preview_cell])
@@ -644,8 +612,6 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 			return _antlion_note(actor, actions, _preview_cell)
 		"stone_armor":
 			return _stone_armor_note(actor, actions, _preview_cell)
-		"fissure":
-			return _fissure_note(actor, actions, _preview_cell)
 		"stone_fairy":
 			return _stone_fairy_note(actor, actions, _preview_cell)
 		"rock_sled":
@@ -843,24 +809,6 @@ func _rock_sled_note(actor: CombatUnit, actions: CombatActions) -> CombatActionN
 	if _sled_destination == Vector2i(-1, -1):
 		return note.pick(tr("옮겨 갈 칸"))
 	return note.fact(tr("%d칸 이동") % actions.grid.path_to(target, _sled_destination).size()).confirm(tr("아군 옮기기"))
-
-
-## 갈라진 대지 안내. 가운데 칸과 방향 칸을 고르는 순서를 보이고, 고를 수 없으면 그 이유를 보인다(마법사 문서).
-func _fissure_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("fissure")
-	var reason: String = actions.fissure_reason(actor, cell)
-	if not reason.is_empty():
-		# 사거리 밖(칸을 고르기 전 포함)은 고를 칸만, 사거리 안인데 막힌 칸은 이유를 덧붙인다.
-		return note.warn("" if reason == actions.out_of_range_text(actor, "fissure") else reason).pick(tr("가운데 칸"))
-	if _fissure_facing == Vector2i(-1, -1):
-		return note.pick(tr("방향을 정할 옆 칸"))
-	var direction: Vector2i = _fissure_facing - cell
-	reason = actions.fissure_reason(actor, cell, direction)
-	if not reason.is_empty():
-		return note.warn(reason).pick(tr("방향을 정할 옆 칸"))
-	var sites: Array[Vector2i] = actions.grounds.fissure_sites(cell, direction)
-	note.fact(tr("낭떠러지 %d칸") % sites.size())
-	return _caught(note, tr("밀려나는 유닛: %s"), tr("아군도 밀려남"), actions, sites).confirm(tr("가르기"))
 
 
 ## 두 화살의 안내. 칸을 고르기 전에는 고를 칸을, 고른 뒤에는 확률과 맞는 유닛을 보인다.

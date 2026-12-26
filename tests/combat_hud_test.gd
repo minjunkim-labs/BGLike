@@ -1411,8 +1411,8 @@ func _test_spell_slot_tooltip() -> void:
 	hud.refresh_actions(actions, "keystone", actor)
 	var tip: String = hud.spell_slot_label.tooltip_text
 	_check(hud.spell_slot_label.visible and "마법 슬롯 2/3" in tip
-		and "개미지옥" in tip and "갈라진 대지" in tip and "바위 썰매" in tip,
-		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 세 스킬 표시: " + tip)
+		and "개미지옥" in tip and "바위 썰매" in tip,
+		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 두 스킬 표시: " + tip)
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
 	_check(not (badges["antlion"] as Label).visible and _cost_text(costs["antlion"]) == "★",

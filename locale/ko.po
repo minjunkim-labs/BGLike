@@ -273,10 +273,6 @@ msgid "개미지옥"
 msgstr "개미지옥"
 
 #: scenes/combat/action_rules.gd
-msgid "갈라진 대지"
-msgstr "갈라진 대지"
-
-#: scenes/combat/action_rules.gd
 msgid "바위 썰매"
 msgstr "바위 썰매"
 
@@ -562,20 +558,6 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"아군도 밀려납니다.\n"
-"낭떠러지: 고른 칸이 가운데인 가로나 세로 3칸\n"
-"그 칸의 유닛: 선 밖의 인접한 칸 아무 데나 피해 없이 밀려남\n"
-"그대로인 칸: 유닛이 밀려날 곳이 없는 칸, 상자, 바위, 바위벽\n"
-"집중이 끝나면: 원래 바닥으로 돌아옴"
-msgstr ""
-"아군도 밀려납니다.\n"
-"낭떠러지: 고른 칸이 가운데인 가로나 세로 3칸\n"
-"그 칸의 유닛: 선 밖의 인접한 칸 아무 데나 피해 없이 밀려남\n"
-"그대로인 칸: 유닛이 밀려날 곳이 없는 칸, 상자, 바위, 바위벽\n"
-"집중이 끝나면: 원래 바닥으로 돌아옴"
-
-#: scenes/combat/action_rules.gd
-msgid ""
 "갈 곳이 없는 아군: 고를 수 없음\n"
 "대상의 이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
@@ -858,10 +840,6 @@ msgid "낙하 피해 %d"
 msgstr "낙하 피해 %d"
 
 #: scenes/combat/actions.gd
-msgid "이동하면 집중이 끝나고 갈라진 대지가 닫힘"
-msgstr "이동하면 집중이 끝나고 갈라진 대지가 닫힘"
-
-#: scenes/combat/actions.gd
 msgid "이동하면 집중이 끝나고 개미지옥이 사라짐"
 msgstr "이동하면 집중이 끝나고 개미지옥이 사라짐"
 
@@ -897,18 +875,6 @@ msgstr "이미 돌갑옷이 걸려 있음"
 #: scenes/combat/actions.gd
 msgid "사거리 %d~%d칸 밖"
 msgstr "사거리 %d~%d칸 밖"
-
-#: scenes/combat/actions.gd
-msgid "낭떠러지가 될 칸이 없음"
-msgstr "낭떠러지가 될 칸이 없음"
-
-#: scenes/combat/actions.gd
-msgid "방향을 고르지 않음"
-msgstr "방향을 고르지 않음"
-
-#: scenes/combat/actions.gd
-msgid "선에 시전자 칸이 들어가 지정할 수 없음"
-msgstr "선에 시전자 칸이 들어가 지정할 수 없음"
 
 #: scenes/combat/actions.gd
 msgid "깔 수 있는 칸이 없음"
@@ -1557,22 +1523,6 @@ msgstr "%s 개미지옥 사라짐"
 #: scenes/combat/grounds.gd
 msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "개미지옥 탈출 힘 내성굴림"
-
-#: scenes/combat/grounds.gd
-msgid "%s 밀려날 칸이 없어 땅이 그대로 남음"
-msgstr "%s 밀려날 칸이 없어 땅이 그대로 남음"
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지: 옆 칸으로 밀려남"
-msgstr "%s 갈라진 대지: 옆 칸으로 밀려남"
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지: 낭떠러지 %d칸"
-msgstr "%s 갈라진 대지: 낭떠러지 %d칸"
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지 닫힘"
-msgstr "%s 갈라진 대지 닫힘"
 
 #: scenes/combat/item_comparison.gd
 msgid "애기살 최대 %d발→%d발"
@@ -2269,26 +2219,6 @@ msgid "아군 옮기기"
 msgstr "아군 옮기기"
 
 #: scenes/combat/selection.gd
-msgid "방향을 정할 옆 칸"
-msgstr "방향을 정할 옆 칸"
-
-#: scenes/combat/selection.gd
-msgid "낭떠러지 %d칸"
-msgstr "낭떠러지 %d칸"
-
-#: scenes/combat/selection.gd
-msgid "밀려나는 유닛: %s"
-msgstr "밀려나는 유닛: %s"
-
-#: scenes/combat/selection.gd
-msgid "아군도 밀려남"
-msgstr "아군도 밀려남"
-
-#: scenes/combat/selection.gd
-msgid "가르기"
-msgstr "가르기"
-
-#: scenes/combat/selection.gd
 msgid "겨눌 칸"
 msgstr "겨눌 칸"
 
@@ -2475,10 +2405,6 @@ msgid "들어온 자를 붙잡는 모래 함정을 팝니다."
 msgstr "들어온 자를 붙잡는 모래 함정을 팝니다."
 
 #: scenes/combat/skill_guide.gd
-msgid "땅을 일직선으로 갈라 낭떠러지를 만듭니다."
-msgstr "땅을 일직선으로 갈라 낭떠러지를 만듭니다."
-
-#: scenes/combat/skill_guide.gd
 msgid "발밑의 땅째로 아군을 실어 나릅니다."
 msgstr "발밑의 땅째로 아군을 실어 나릅니다."
 
@@ -2529,10 +2455,6 @@ msgstr "가까운 적을 온몸으로 들이받습니다."
 #: scenes/combat/skill_guide.gd
 msgid "아군도 걸립니다."
 msgstr "아군도 걸립니다."
-
-#: scenes/combat/skill_guide.gd
-msgid "아군도 밀려납니다."
-msgstr "아군도 밀려납니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "아군과 자신도 맞습니다."
@@ -2759,10 +2681,6 @@ msgid "힘 DC %d"
 msgstr "힘 DC %d"
 
 #: scenes/combat/skill_guide.gd
-msgid "옆 칸으로 밀어냄"
-msgstr "옆 칸으로 밀어냄"
-
-#: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
 msgstr "걸어서 %d칸 안"
 
@@ -2870,10 +2788,6 @@ msgstr "%s 곡사, 범위 3×3"
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사, 십자 5칸"
 msgstr "%s 곡사, 십자 5칸"
-
-#: scenes/combat/skill_guide.gd
-msgid "%s 곡사, 일직선 3칸"
-msgstr "%s 곡사, 일직선 3칸"
 
 #: scenes/combat/skill_guide.gd
 msgid "주변 1칸"
@@ -3081,12 +2995,12 @@ msgstr "집중 %d턴"
 msgid ""
 "집중 %d턴\n"
 "행동·보조 행동·반응을 쓸 수 없습니다.\n"
-"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n"
+"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n"
 "피해를 받아도 풀리지 않습니다."
 msgstr ""
 "집중 %d턴\n"
 "행동·보조 행동·반응을 쓸 수 없습니다.\n"
-"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n"
+"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n"
 "피해를 받아도 풀리지 않습니다."
 
 #: scenes/combat/status_clock.gd
@@ -3338,10 +3252,10 @@ msgstr "●"
 #: scenes/combat/turn_hud.gd
 msgid ""
 "마법 슬롯 %d/%d\n"
-"개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
+"개미지옥·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
 msgstr ""
 "마법 슬롯 %d/%d\n"
-"개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
+"개미지옥·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "일어나기 · 이동력 %d"

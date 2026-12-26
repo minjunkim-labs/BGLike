@@ -190,13 +190,6 @@
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
     },
     {
-      "id": "fissure",
-      "name": "갈라진 대지",
-      "effect": "일직선 3칸을 낭떠러지로 바꾸고 집중",
-      "brief": "Block of grassy ground torn in two from corner to corner by a wide black chasm with a grey rock wall inside and a glowing gold rim on both edges, like the hole on the floor.",
-      "issue": "https://github.com/minjunkim-labs/BGLike/issues/1022"
-    },
-    {
       "id": "stone_armor",
       "name": "돌갑옷",
       "effect": "아군 한 명의 AC +2. 대상이 이동력을 써서 이동하면 사라짐",

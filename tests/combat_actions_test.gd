@@ -1579,7 +1579,6 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"keystone": ActionCost.new(1, 0, 0, 0, false),
 		"rock_wall": ActionCost.new(1, 0, 0, 0, false),
 		"antlion": ActionCost.new(1, 0, 0, 0, true),
-		"fissure": ActionCost.new(1, 0, 0, 0, true),
 		"rock_sled": ActionCost.new(1, 0, 0, 0, true),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
