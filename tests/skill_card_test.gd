@@ -14,7 +14,7 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"battle_cry": ["명중 보너스\n의지 d8", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도", "전투마다 1/1"],
 	"shove": ["대상의 힘 DC", "1칸 밀려", "성공하면 버팀", "기절한 대상, 아군: 판정 없이", "주변 1칸", "대각선도"],
 	"jump": ["1~2칸의 빈 바닥", "높이 2까지", "높이 3 이상", "피해를 받", "칸 수만큼", "칸 수 + 오르는 높이"],
-	"opportunity": ["주변에서 스스로 움직이면", "아직 내 주변이어도 공격", "피해"],
+	"opportunity": ["스스로 내 주변을 벗어나면", "내 주변 안에서 옮길 때: 공격하지 않음", "피해"],
 	"counter": ["주변 적", "빗나가면", "반드시 명중"],
 	"potion": ["2d4+2", "최대 HP를 넘지"],
 	"second_wind": ["1d10+1", "최대 HP를 넘지"],
@@ -27,7 +27,7 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"bow_bash": ["내성굴림 없이 1칸 밀", "밀 수 없으면: 피해만", "옆에 적이 있어도: 불리하지 않"],
 	"oil_throw": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나가면: 기름 칸은", "턴마다 한 번", "넘어짐", "아이템: 쓰지 않"],
 	"oil_bottle": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나가면: 기름 칸은", "턴마다 한 번", "넘어짐", "기름병 1개"],
-	"reflex": ["공격의 명중이 확정되면", "상하좌우 1칸", "쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
+	"reflex": ["공격의 명중이 확정되면", "주변 빈 칸", "쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 효과, 장판: 그대로 맞", "풀릴 때: 피해를 주는 공격 동작", "기회 공격: 받지 않", "전투마다 1/1"],
 	"vine_pull": ["2칸(주변의 적 제외)", "내성굴림 실패: 적을 모두", "주변의 빈 칸", "힘", "성공하면 버팀", "기절한 적: 판정 없이"],
 	"keystone": ["1~3칸", "적이나 오브젝트가 있는 칸만", "엄폐와 막힌 길을 넘", "주변에 적이 있으면: 명중굴림이 불리, 기절한 적은 제외", "÷2"],
@@ -322,9 +322,9 @@ func _test_language() -> void:
 	var shut: CombatSkillCard = _card("antlion", mage, false)
 	for words: String in ["Antlion Pit", "Dig a sand trap that holds whoever steps in.", "! Allies are caught too."]:
 		_check(words in shut.shown_text(), "영어 접힌 창에 '%s'가 있음: %s" % [words, shut.shown_text()])
-	# 칸 수에 맞는 단수·복수와, 대각선을 빼는 반사신경의 칸.
+	# 칸 수에 맞는 단수·복수.
 	_check("Range 2 tiles" in _card("vine_pull", _unit(CombatUnit.Kind.WARRIOR), false).shown_text().replace("\n", " "), "덩굴 끌기의 영어 사거리는 복수형")
-	_check("1 tile, 4 directions" in _card("reflex", archer, false).shown_text(), "반사신경의 접힌 창은 상하좌우 1칸")
+	_check("1 surrounding tile" in _card("reflex", archer, false).shown_text(), "반사신경의 접힌 창은 주변 한 칸")
 	var open: CombatSkillCard = _card("antlion", mage, true)
 	_check("Start on it: Movement halved" in open.shown_text() and "Concentration No actions" in open.shown_text(),
 		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())

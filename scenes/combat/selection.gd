@@ -539,7 +539,7 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 			if not actions.move_reactors(actor, snapshot.path).is_empty():
 				snapshot.warning_cells = actions.move_opportunity_cells(actor, snapshot.path)
 		elif _selected_action == "jump":
-			if not actions.jump_reactors(actor).is_empty():
+			if not actions.jump_reactors(actor, _preview_cell).is_empty():
 				snapshot.warning_cells.append(actor.cell)
 
 
@@ -740,7 +740,7 @@ func _jump_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
 	var cell: Vector2i = _preview_cell
 	var fall: int = actions.fall_damage(actor, cell)
 	note.fact(tr("이동력 %d") % actions.jump_cells(actor).get(cell, 0))
-	note.warn(actions.opportunity_note(actions.jump_reactors(actor)))
+	note.warn(actions.opportunity_note(actions.jump_reactors(actor, cell)))
 	note.warn(tr("낙하 피해 %d") % fall if fall > 0 else "")
 	# 점프는 넘어가는 중간 칸에 서지 않으므로 미끌거림은 착지 칸 기준이다(#600).
 	for warning: String in [actions.leave_note(actor), actions.water_note(cell), actions.slip_note(actor, [cell])]:

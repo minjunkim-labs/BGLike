@@ -427,9 +427,9 @@ func _test_no_opportunity_attack() -> void:
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(4, 4)
 	f.units[1].cell = Vector2i(4, 3)
-	_check(f.actions.move_reactors(enemy, [Vector2i(5, 4)]) == [f.units[1]],
+	_check(f.actions.move_reactors(enemy, [Vector2i(5, 5)]) == [f.units[1]],
 		"적이 마법사(3,4)와 전사(4,3)의 곁을 떠나면 전사만 기회 공격 반응자")
-	_check(f.actions.grid.is_in_reach(f.units[0], enemy.cell) and not CombatActionRules.is_ready(f.units[0], "opportunity"),
+	_check(f.actions.grid.leaves_reach(f.units[0], enemy.cell, Vector2i(5, 5)) and not CombatActionRules.is_ready(f.units[0], "opportunity"),
 		"마법사의 곁도 떠났지만 기회 공격은 준비되지 않음")
 
 
@@ -1904,13 +1904,13 @@ func _test_opportunity_toward_summon() -> void:
 	f.turns.current_unit = enemy
 	f.actions.replay_answers = [true]
 	f.actions.dice = _dice([1], [20])
-	_check(await f.actions.move_to(enemy, Vector2i(4, 6)) and enemy.cell == Vector2i(4, 6), "적이 요정 쪽으로 이동")
+	_check(await f.actions.move_to(enemy, Vector2i(4, 5)) and enemy.cell == Vector2i(4, 5), "적이 요정 쪽으로 이동")
 	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and fairy.reaction_left == 1,
 		"다가오는 적에게 요정은 반응하지 않음: " + str(_opportunity_logs(f)))
 	enemy.movement_left = 4
 	f.actions.replay_answers = [true]
 	f.actions.dice = _dice([4, 1], [4, 4])
-	_check(await f.actions.move_to(enemy, Vector2i(6, 5)), "적이 요정 곁을 떠남")
+	_check(await f.actions.move_to(enemy, Vector2i(4, 4)), "적이 요정 곁을 떠남")
 	_check(_opportunity_logs(f).size() == 2 and _opportunity_logs(f)[1] == "돌멩이 요정 기회 공격: 사용"
 		and fairy.reaction_left == 0, "떠날 때 요정이 기회 공격")
 

@@ -14,6 +14,11 @@ const OBJECT_HEIGHTS: Dictionary[String, int] = {
 	"cottage": 4,
 }
 const DEFAULT_WALL_HEIGHT: int = 3
+## 칸 가운데에 서 있고 가장자리가 비어 보이는 것. 선분이 가운데에서 BODY_RADIUS(칸의 0.4)보다 멀리 지나가면 막지 않는다.
+## 벽·집·바위벽·높은 바닥은 칸을 꽉 채우므로 여기에 없다.
+const ROUND_KINDS: Array[String] = ["crate", "rock", "tree", "enemy"]
+## 반지름 0.4의 제곱(4/25). 정수로만 견주려고 분자와 분모로 둔다.
+const BODY_RADIUS_SQUARED: Vector2i = Vector2i(4, 25)
 const PIT_TOP4: int = -1000000
 
 
@@ -90,6 +95,8 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 	var cx: int = origin.x
 	var cy: int = origin.y
 	var p_prev: int = 0
+	# 바로 앞 칸에서 비껴 지나간 둥근 것. [칸, 선분의 어느 쪽인지(±1), 윗면, 정보]이고 없으면 비어 있다.
+	var grazed: Array = []
 	while true:
 		var px: int = (2 * k + 1) * step_x if k < adx else q
 		var py: int = (2 * m + 1) * step_y if m < ady else q
@@ -101,6 +108,18 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 			var floor4: int = info["floor4"]
 			var z_prev_q: int = z_start4 * q + dz4 * p_prev
 			var z_next_q: int = z_start4 * q + dz4 * p_next
+			# 둥근 것을 비껴 지나가면 몸은 막지 않고 바닥 높이만 본다. 양옆의 두 개 사이로 지나가면 모서리 규칙처럼 막는다.
+			var side: int = _missed_side(info, Vector2i(dx, dy), cell - origin)
+			if side != 0:
+				if (not grazed.is_empty() and grazed[1] == -side
+					and z_prev_q < top4 * q and z_prev_q < int(grazed[2]) * q):
+					_block_pair(result, grazed[0], cell, grazed[3], info, z_prev_q, q)
+					result.hit_t = float(p_prev) / float(q)
+					return result
+				grazed = [cell, side, top4, info]
+				top4 = floor4
+			else:
+				grazed = []
 			if z_prev_q < top4 * q or z_next_q < top4 * q:
 				result.blocked = true
 				result.ratio = 1.0
@@ -122,16 +141,10 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 			var info_b: Dictionary = _cell_blocker(grid, side_b, attacker_is_ally)
 			var z_corner_q: int = z_start4 * q + dz4 * p_next
 			if z_corner_q < int(info_a["top4"]) * q and z_corner_q < int(info_b["top4"]) * q:
-				result.blocked = true
-				result.ratio = 1.0
-				var cells: Array[Vector2i] = [side_a, side_b]
-				cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-					return a.x < b.x if a.x != b.x else a.y < b.y)
-				result.blocking_cells = cells
-				var first_info: Dictionary = info_a if cells[0] == side_a else info_b
-				result.reason = _reason_for(first_info, z_corner_q < int(first_info["floor4"]) * q)
+				_block_pair(result, side_a, side_b, info_a, info_b, z_corner_q, q)
 				result.hit_t = float(p_next) / float(q)
 				return result
+			grazed = []
 			cx += sx
 			cy += sy
 			k += 1
@@ -144,6 +157,31 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 			m += 1
 		p_prev = p_next
 	return result
+
+
+## 선분이 둥근 것의 가운데에서 반지름 이상 떨어져 지나가면 그것이 선분의 어느 쪽에 있는지(±1). 몸에 닿거나 칸을 채우는 것이면 0이다.
+## 가운데에서 선분까지의 거리는 |선분 × 칸| ÷ |선분|이고, 딱 반지름이면 스치는 것이라 비껴간 것으로 본다.
+static func _missed_side(info: Dictionary, line: Vector2i, offset: Vector2i) -> int:
+	if info["kind"] not in ROUND_KINDS:
+		return 0
+	var cross: int = line.x * offset.y - line.y * offset.x
+	if cross * cross * BODY_RADIUS_SQUARED.y < line.length_squared() * BODY_RADIUS_SQUARED.x:
+		return 0
+	return signi(cross)
+
+
+## 두 칸이 함께 막음. 앞 칸(가로, 세로 순)의 이름을 이유로 쓴다.
+static func _block_pair(result: Result, a: Vector2i, b: Vector2i, info_a: Dictionary, info_b: Dictionary,
+		z_q: int, q: int) -> void:
+	result.blocked = true
+	result.ratio = 1.0
+	var a_first: bool = a.x < b.x if a.x != b.x else a.y < b.y
+	var cells: Array[Vector2i] = [a, b]
+	if not a_first:
+		cells.reverse()
+	result.blocking_cells = cells
+	var first_info: Dictionary = info_a if a_first else info_b
+	result.reason = _reason_for(first_info, z_q < int(first_info["floor4"]) * q)
 
 
 static func _cell_blocker(grid: CombatGrid, cell: Vector2i, attacker_is_ally: bool) -> Dictionary:

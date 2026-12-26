@@ -67,13 +67,13 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"disengage": TranslationServer.tr("이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n공격은 하지 않습니다."),
 	"shove": TranslationServer.tr("내성굴림 실패: 1칸 밀려남, 대각선도 가능\n기절한 대상, 아군: 판정 없이 밀려남"),
 	"potion": TranslationServer.tr("회복량: 최대 HP를 넘지 않음"),
-	"opportunity": TranslationServer.tr("공격할 때: 적이 내 주변에서 스스로 움직이면\n옮겨 간 칸: 아직 내 주변이어도 공격함"),
+	"opportunity": TranslationServer.tr("공격할 때: 적이 스스로 내 주변을 벗어나면\n내 주변 안에서 옮길 때: 공격하지 않음"),
 	"counter": TranslationServer.tr("반격할 때: 나를 노린 주변 적의 명중굴림이 빗나가면"),
 	"oil_throw": TranslationServer.tr("들어가거나 나가면: 기름 칸은 턴마다 한 번 내성굴림\n아이템: 쓰지 않음"),
 	"oil_bottle": TranslationServer.tr("들어가거나 나가면: 기름 칸은 턴마다 한 번 내성굴림\n아이템: 물약 칸의 기름병 1개를 씀"),
 	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중하면 | 빗나가도 칸에\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 지움 | 기름과 불 지움\n4~6 | 화염 | 화상 1중첩 | 기름에 불붙임\n겨누는 칸: 아군이 있어도 됨"),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n겨누는 칸: 발밑도 됨\n피해 보너스: 주사위 레벨과 솜씨 보너스는 한 번씩만 더함\n기름: 불이 붙음"),
-	"reflex": TranslationServer.tr("쓸 때: 공격의 명중이 확정되면\n효과: 공격을 피하고 상하좌우 1칸으로 이동\n쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안"),
+	"reflex": TranslationServer.tr("쓸 때: 공격의 명중이 확정되면\n효과: 공격을 피하고 주변 빈 칸으로 이동\n쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안"),
 	"whistle": TranslationServer.tr("방향: 아무 칸이나 누름, 누른 칸은 방향만 정함\n띠 안의 적: 모두 내성굴림"),
 	"stealth": TranslationServer.tr("공격, 스킬: 적이 나를 대상으로 지정할 수 없음\n기회 공격: 받지 않음\n범위 효과, 장판: 그대로 맞음\n풀릴 때: 피해를 주는 공격 동작을 쓰면"),
 	"vine_pull": TranslationServer.tr("내성굴림 실패: 적을 모두 내 주변의 빈 칸으로 끌어옴\n기절한 적: 판정 없이 끌려옴"),
@@ -312,7 +312,7 @@ const MONSTER_ONLY: Array[String] = ["second_wind", "disengage", "spawn", "pull"
 const USE_COUNTERS: Dictionary[String, StringName] = {
 	"second_wind": &"second_wind_left", "disengage": &"disengage_left",
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
-	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
+	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left", "reflex": &"reflex_left",
 	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots", "fissure": &"spell_slots",
 	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left"
 }
@@ -335,7 +335,7 @@ const USES_PER_ACT: Dictionary[String, int] = {
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1
 }
 ## 돌갑옷의 AC 보너스(마법사 문서). 중첩하지 않는다.
 const STONE_ARMOR_BONUS: int = 2

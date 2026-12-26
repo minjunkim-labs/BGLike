@@ -288,14 +288,15 @@ func _check_turn() -> void:
 		_check(CombatActionRules.cost_marks(pair[0])[0] == pair[1], "%s의 자원" % [pair])
 	_says("반응: 턴마다 하나만", warrior.reaction_left == 1)
 	_says("순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다.", actions.turns.select_unit(archer) and actions.turns.current_unit == archer)
-	# 기회 공격: 떠나지 않고 상대의 주변 안에서 옮겨도 맞는다. 원거리 기본 공격을 가진 상대는 하지 않는다.
+	# 기회 공격: 상대의 주변을 벗어날 때만 맞고, 주변 안에서 옮기면 맞지 않는다. 원거리 기본 공격을 가진 상대는 하지 않는다.
 	var foe: CombatUnit = actions.units[3]
 	foe.cell = HERE + Vector2i(1, 1)
 	foe.refill_turn_resources()
-	_says("근접 상대의 주변에서 스스로 움직이면 공격받습니다.", actions.move_opportunity_cells(warrior, [HERE + Vector2i(1, 0)] as Array[Vector2i]) == [HERE]
-		and actions.jump_reactors(warrior).size() == 1)
+	_says("근접 상대의 주변을 스스로 벗어나면 공격받습니다.", actions.move_opportunity_cells(warrior, [HERE + Vector2i(-1, 0)] as Array[Vector2i]) == [HERE]
+		and actions.move_opportunity_cells(warrior, [HERE + Vector2i(1, 0)] as Array[Vector2i]).is_empty()
+		and actions.jump_reactors(warrior, HERE + Vector2i(-1, 0)).size() == 1)
 	foe.kind = CombatUnit.Kind.ARCHER
-	_check(actions.move_opportunity_cells(warrior, [HERE + Vector2i(1, 0)] as Array[Vector2i]).is_empty(), "원거리 상대는 기회 공격을 하지 않음")
+	_check(actions.move_opportunity_cells(warrior, [HERE + Vector2i(-1, 0)] as Array[Vector2i]).is_empty(), "원거리 상대는 기회 공격을 하지 않음")
 	_says("주변 적이 전사를 노리다 빗나가면 되받아칩니다.", CombatActionRules.belongs_to(warrior, "counter") and not CombatActionRules.belongs_to(archer, "counter"))
 	_says("맞기 직전에 이동력 1로 옆 칸에 피합니다.", CombatActionRules.belongs_to(archer, "reflex") and not CombatActionRules.belongs_to(warrior, "reflex")
 		and CombatActionRules.EXTRA_COSTS["reflex"] == CombatActionRules.ExtraCost.MOVEMENT)

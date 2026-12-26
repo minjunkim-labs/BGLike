@@ -324,6 +324,8 @@ func _test_crowded_feedback() -> void:
 		units[index].cell = far_cells[index - cells.size()]
 		units[index].reaction_left = 0
 	ScriptedDice.arrange_turns(turns, units, [attacker])
+	# 턴을 맞추면 반응이 다시 찬다. 대각선 칸이 비어 있어 반사신경을 묻지 않게 끈다.
+	archer.reaction_left = 0
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	# 새끼 거미 힘 4+3은 궁수 AC 7과 같아 두 번 모두 명중하고, 피해 힘 d4의 1 + 1 = 2다.
 	var sides: Array[int] = ScriptedDice.attack_sides(attacker) + ScriptedDice.damage_sides(attacker)

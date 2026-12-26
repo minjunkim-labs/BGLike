@@ -432,7 +432,7 @@ func _direct_fire_move_cell(actor: CombatUnit, actions: CombatActions) -> Vector
 					best = cell
 					best_cost = cost
 		if best != Vector2i(-1, -1):
-			return best
+			return _first_attack_cell(actor, actions, candidate, best)
 	# 2) 여러 턴이 걸려도 사격 가능한 칸으로 가는 최단 걷기 경로를 따라 진행(매 턴 남은 걸음 수가 엄격히 감소).
 	var walk: Dictionary[Vector2i, int] = actions.grid.walk_costs(actor.cell)
 	var best_goal: Vector2i = Vector2i(-1, -1)
@@ -546,7 +546,23 @@ func approach_cell(actor: CombatUnit, actions: CombatActions, focus: CombatUnit 
 				best_distance = separation
 				best_cost = cost
 				best_straight = straight
-	return best
+	return _first_attack_cell(actor, actions, target, best)
+
+
+## destination까지 실제로 걷는 길(move_to처럼 장판을 피함)이 대상을 칠 수 있는 칸을 먼저 지나면 그 칸에서 멈춘다.
+## 장판을 돌아가는 길은 고른 칸보다 가까운 공격 자리를 지나칠 수 있다. 장판·물 위의 칸은 destination도 그럴 때만 고른다.
+func _first_attack_cell(actor: CombatUnit, actions: CombatActions, target: CombatUnit, destination: Vector2i) -> Vector2i:
+	var hazards: Array[Vector2i] = actions.grounds.hazard_cells_for(actor)
+	if (hazards.is_empty() or not actions.can_move(actor, destination)
+		or not actions.grid.can_target(actor, target, "attack", destination)):
+		return destination
+	var water: Array[Vector2i] = actions.grid.water_cells
+	for cell: Vector2i in actions.grid.path_to(actor, destination, hazards):
+		# 개미지옥에서 출발하면 이동력이 절반이라, 우회로 위의 칸이 이동력 밖일 수 있다.
+		if (actions.can_move(actor, cell) and actions.grid.can_target(actor, target, "attack", cell)
+			and (cell not in hazards or destination in hazards) and (cell not in water or destination in water)):
+			return cell
+	return destination
 
 
 ## 주변의 위협에서 모두 벗어나는 가장 짧은 걷기. 이탈과 점프는 둘 다 보조 행동이라 함께 쓰지 못하므로 점프는 보지 않는다.

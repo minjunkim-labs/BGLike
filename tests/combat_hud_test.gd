@@ -709,26 +709,26 @@ func _test_opportunity_attack_warning() -> void:
 	var walk_path: Array[Vector2i] = [Vector2i(3, 9), Vector2i(2, 9)]
 	var reactors: Array[CombatUnit] = actions.move_reactors(ally, walk_path)
 	var depart_cells: Array[Vector2i] = actions.move_opportunity_cells(ally, walk_path)
-	_check(reactors == [enemy] and depart_cells == [Vector2i(4, 9)],
-		"근접 적의 주변 칸에서 걸음을 떼면 반응 적과 출발 칸 반환 (원거리 적은 제외): " + str(reactors) + " " + str(depart_cells))
+	_check(reactors == [enemy] and depart_cells == [Vector2i(3, 9)],
+		"근접 적의 주변을 벗어나면 반응 적과 벗어난 걸음의 출발 칸 반환 (원거리 적은 제외): " + str(reactors) + " " + str(depart_cells))
 	_check(actions.opportunity_note(reactors) == "기회 공격 1명",
 		"기회 공격 안내 문구는 기존 점프 표기와 일관: " + actions.opportunity_note(reactors))
-	# 같은 적의 반응은 경로 중 한 번만 소모된다(주변 칸에서 여러 번 걸어도 중복 계산하지 않음).
-	var loop_path: Array[Vector2i] = [Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9)]
+	# 같은 적의 반응은 경로 중 한 번만 소모된다(나갔다 돌아와 다시 나가도 중복 계산하지 않음).
+	var loop_path: Array[Vector2i] = [Vector2i(3, 9), Vector2i(2, 9), Vector2i(3, 9), Vector2i(2, 9)]
 	_check(actions.move_reactors(ally, loop_path) == [enemy]
-		and actions.move_opportunity_cells(ally, loop_path) == [Vector2i(4, 9)],
+		and actions.move_opportunity_cells(ally, loop_path) == [Vector2i(3, 9)],
 		"한 경로에서 같은 적의 반응이 소모되면 중복 계산하지 않음")
-	# 도착 칸이 여전히 그 적의 주변이어도 걸음을 떼면 발동한다(대각 이동 문서 1-2).
+	# 도착 칸이 여전히 그 적의 주변이면 발동하지 않는다(대각 이동 문서 1-2).
 	var around_path: Array[Vector2i] = [Vector2i(3, 9)]
-	_check(CombatGrid.distance(around_path[0], enemy.cell) == 1 and actions.move_reactors(ally, around_path) == [enemy]
-		and actions.move_opportunity_cells(ally, around_path) == [Vector2i(4, 9)],
-		"적 둘레를 돌아 주변 칸에 남는 걸음도 기회 공격을 부름")
-	# 주변이 아닌 칸에서 들어오는 걸음은 발동하지 않고, 들어온 주변 칸 (3, 9)에서 다음 걸음을 뗄 때 발동한다.
+	_check(CombatGrid.distance(around_path[0], enemy.cell) == 1 and actions.move_reactors(ally, around_path).is_empty()
+		and actions.move_opportunity_cells(ally, around_path).is_empty(),
+		"적 둘레를 돌아 주변 칸에 남는 걸음은 기회 공격을 부르지 않음")
+	# 주변이 아닌 칸에서 들어오는 걸음은 발동하지 않고, 주변을 지나 (5, 9)에서 나갈 때 발동한다.
 	ally.cell = Vector2i(2, 9)
-	var pass_path: Array[Vector2i] = [Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9)]
+	var pass_path: Array[Vector2i] = [Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9), Vector2i(6, 9)]
 	_check(actions.move_reactors(ally, pass_path) == [enemy]
-		and actions.move_opportunity_cells(ally, pass_path) == [Vector2i(3, 9)],
-		"경로 중간에 주변 칸에서 떼는 첫 걸음의 출발 칸을 정확히 계산")
+		and actions.move_opportunity_cells(ally, pass_path) == [Vector2i(5, 9)],
+		"주변을 지나가는 길은 주변을 벗어나는 걸음의 출발 칸만 계산")
 	var enter_path: Array[Vector2i] = [Vector2i(3, 9)]
 	_check(actions.move_reactors(ally, enter_path).is_empty() and actions.move_opportunity_cells(ally, enter_path).is_empty(),
 		"주변 칸으로 들어오기만 하는 걸음은 기회 공격을 부르지 않음")
@@ -762,7 +762,7 @@ func _test_opportunity_attack_warning() -> void:
 	selection.reset()
 	selection.choose_move(ally, actions, Vector2i(2, 9))
 	battle.call("_update_turn_ui")
-	_check(map.opportunity_warning_cells() == [Vector2i(4, 9)],
+	_check(map.opportunity_warning_cells() == [Vector2i(3, 9)],
 		"걷기 미리보기에서 실제 기회 공격이 발생하는 출발 칸에만 경고 아이콘 표시: " + str(map.opportunity_warning_cells()))
 	_check(hud.preview_label.visible and "기회 공격 1명" in hud.preview_label.text,
 		"걷기 미리보기 우측 안내에 기회 공격 N명 표시: " + hud.preview_label.text)
@@ -2951,7 +2951,7 @@ func _test_guidance() -> void:
 				_check("\n" + CombatActionRules.cost_text(action) in hud.action_tooltip_text(action),
 					"복합 비용 스킬 호버에 비용 표시: " + action)
 			if action in CombatActionRules.USES_PER_COMBAT:
-				_check("\n전투마다 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in hud.action_tooltip_text(action),
+				_check("\n전투마다 %d회 · %d회 남음" % [CombatActionRules.USES_PER_COMBAT[action], CombatActionRules.uses_left(unit, action)] in hud.action_tooltip_text(action),
 					"전투마다 횟수 스킬 호버에 남은 횟수 표시: " + action)
 			if action == "firework_arrow":
 				removed_hints.erase("막당 ")

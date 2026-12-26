@@ -430,11 +430,11 @@ msgstr "Limit: Never above your maximum HP"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"공격할 때: 적이 내 주변에서 스스로 움직이면\n"
-"옮겨 간 칸: 아직 내 주변이어도 공격함"
+"공격할 때: 적이 스스로 내 주변을 벗어나면\n"
+"내 주변 안에서 옮길 때: 공격하지 않음"
 msgstr ""
-"When: An enemy moves on its own from a tile surrounding you\n"
-"Even if: It stays on a surrounding tile"
+"When: An enemy leaves the tiles surrounding you on its own\n"
+"Not when: It moves between surrounding tiles"
 
 #: scenes/combat/action_rules.gd
 msgid "반격할 때: 나를 노린 주변 적의 명중굴림이 빗나가면"
@@ -485,11 +485,11 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "쓸 때: 공격의 명중이 확정되면\n"
-"효과: 공격을 피하고 상하좌우 1칸으로 이동\n"
+"효과: 공격을 피하고 주변 빈 칸으로 이동\n"
 "쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안"
 msgstr ""
 "When: An attack is about to hit\n"
-"Effect: Dodge it and move 1 tile up, down, left or right\n"
+"Effect: Dodge it and move to an empty surrounding tile\n"
 "Not when: The attack has no attack roll, or you're toppled"
 
 #: scenes/combat/action_rules.gd
@@ -1223,10 +1223,10 @@ msgstr "Shove: %s"
 
 #: scenes/combat/actions.gd
 msgid ""
-"%s 곁에서 움직입니다.\n"
+"%s 곁을 벗어납니다.\n"
 "명중률 %.1f%%"
 msgstr ""
-"%s is moving beside you.\n"
+"%s is leaving your side.\n"
 "Hit chance %.1f%%"
 
 #: scenes/combat/actions.gd
@@ -1496,12 +1496,12 @@ msgid "물: 바닥의 기름과 불을 지움"
 msgstr "Water clears oil and fire from the ground"
 
 #: scenes/combat/grounds.gd
-msgid "%s 점화: 기름 %d칸"
-msgstr "%s ignites the oil · tiles: %d"
+msgid "%s 점화: 기름 %d칸 → 불 %d칸"
+msgstr "%s ignites: oil %d → fire %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s 점화: 화상 2중첩"
-msgstr "%s caught in the blaze: 2 stacks of Burn"
+msgstr "%s catches fire: 2 Burn"
 
 #: scenes/combat/grounds.gd
 msgid "미끌거림 솜씨 내성굴림"
@@ -2718,8 +2718,8 @@ msgid "명중 보너스"
 msgstr "Hit bonus"
 
 #: scenes/combat/skill_guide.gd
-msgid "상하좌우 1칸"
-msgstr "1 tile, 4 directions"
+msgid "주변 빈 칸"
+msgstr "1 surrounding tile"
 
 #: scenes/combat/skill_guide.gd
 msgid "지속"
@@ -3617,8 +3617,8 @@ msgid "적의 턴에 한 번 끼어드는 기회입니다."
 msgstr "Step in once during an enemy's turn."
 
 #: scenes/combat/tutorial_content.gd
-msgid "빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."
-msgstr "Moving from a red ! tile draws an opportunity attack."
+msgid "빨간 ! 칸을 떠나면 적의 기회 공격을 받습니다."
+msgstr "Leaving a red ! tile draws an opportunity attack."
 
 #: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
@@ -3896,8 +3896,8 @@ msgid "반응: 턴마다 하나만"
 msgstr "Reactions: One per Turn"
 
 #: scenes/help_pages.gd
-msgid "근접 상대의 주변에서 스스로 움직이면 공격받습니다."
-msgstr "Move from beside a melee enemy and it attacks you."
+msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
+msgstr "Leave a melee enemy's side and it attacks you."
 
 #: scenes/help_pages.gd
 msgid "근접"

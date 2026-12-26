@@ -676,7 +676,7 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		_finish()
 		return true
 	var origin: Vector2i = actor.cell
-	for reactor: CombatUnit in jump_reactors(actor):
+	for reactor: CombatUnit in jump_reactors(actor, destination):
 		await _opportunity_attack(reactor, actor)
 		if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
 			break
@@ -711,13 +711,13 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	return true
 
 
-## 점프로 출발할 때 기회 공격을 하는 적 목록. 착지 칸이 여전히 그 적의 주변이어도 발동한다.
-func jump_reactors(actor: CombatUnit) -> Array[CombatUnit]:
+## 점프로 출발할 때 기회 공격을 하는 적 목록. 착지 칸이 여전히 그 적의 주변이면 발동하지 않는다.
+func jump_reactors(actor: CombatUnit, destination: Vector2i) -> Array[CombatUnit]:
 	var reactors: Array[CombatUnit] = []
 	if actor == null or actor.disengaged or actor.stealthed:
 		return reactors
 	for reactor: CombatUnit in initiative_order(units):
-		if _can_opportunity(reactor, actor) and grid.is_in_reach(reactor, actor.cell):
+		if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, destination):
 			reactors.append(reactor)
 	return reactors
 
@@ -753,7 +753,7 @@ func _collect_move_opportunity(actor: CombatUnit, path: Array[Vector2i],
 	for step: Vector2i in path:
 		for reactor: CombatUnit in units:
 			var left: int = remaining.get(reactor, 0)
-			if left > 0 and grid.is_in_reach(reactor, current):
+			if left > 0 and grid.leaves_reach(reactor, current, step):
 				remaining[reactor] = left - 1
 				if reactor not in reactors:
 					reactors.append(reactor)
@@ -1154,7 +1154,7 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		if not actor.disengaged and not actor.stealthed:
 			# 여럿이면 이니셔티브 순서로 하나씩 묻는다. 앞선 기회 공격으로 이동이 멈추면 남은 유닛은 묻지 않는다(#1025).
 			for reactor: CombatUnit in initiative_order(units):
-				if _can_opportunity(reactor, actor) and grid.is_in_reach(reactor, actor.cell):
+				if _can_opportunity(reactor, actor) and grid.leaves_reach(reactor, actor.cell, step):
 					await _opportunity_attack(reactor, actor)
 					if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
 						break
@@ -2082,11 +2082,11 @@ func resolve_reflex(cell: Vector2i) -> bool:
 	return true
 
 
-## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수의 상하좌우 빈 칸. 쓸 수 없으면 빈 목록이다.
+## 반사신경으로 회피할 수 있는 칸: 반응과 이동력 1이 남은 아군 궁수의 주변 빈 칸. 쓸 수 없으면 빈 목록이다.
 func reflex_cells(unit: CombatUnit) -> Array[Vector2i]:
 	if (unit == null or not CombatActionRules.is_ready(unit, "reflex") or not status_clock.can_react(unit) or is_over()):
 		return []
-	return grid.empty_bordering_cells(unit.cell)
+	return grid.empty_surrounding_cells(unit.cell)
 
 
 ## reactor가 actor의 이동·점프에 기회 공격으로 반응할 수 있는지.
@@ -2134,11 +2134,11 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 	return actor.cell != origin or actor.fallen
 
 
-## 주변 칸에서 움직이려는 actor에게 reactor가 하는 기회 공격. 아군은 확인 창으로 묻는다.
+## 주변을 벗어나려는 actor에게 reactor가 하는 기회 공격. 아군은 확인 창으로 묻는다.
 ## 괴력의 사내: 전사의 기회 공격이 명중하면 actor의 이동력을 즉시 0으로 만든다. 묶음 확정의 자원 회복으로 돌아온다.
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
-	var prompt: String = tr("%s 곁에서 움직입니다.\n명중률 %.1f%%") % [
+	var prompt: String = tr("%s 곁을 벗어납니다.\n명중률 %.1f%%") % [
 		CombatUnit.with_subject_particle(actor.get_display_name()), grid.attack_preview(reactor, actor).chance * 100.0]
 	if brawn:
 		prompt += " · " + tr("명중하면 이동 정지")

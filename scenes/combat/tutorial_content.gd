@@ -121,6 +121,6 @@ static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	THREAT: TranslationServer.tr("T를 누르면 적이 걸어와 때릴 수 있는 칸이 보입니다.\n점프와 스킬은 빨간 선 밖에도 닿을 수 있습니다."),
 	ROLL_MODE: TranslationServer.tr("불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"),
 	REACTION: TranslationServer.tr("적의 턴에 한 번 끼어드는 기회입니다."),
-	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸에서 움직이면 적의 기회 공격을 받습니다."),
+	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸을 떠나면 적의 기회 공격을 받습니다."),
 	PREPARATION: TranslationServer.tr("아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."),
 })
