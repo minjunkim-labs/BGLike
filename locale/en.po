@@ -1497,11 +1497,11 @@ msgstr "Water clears oil and fire from the ground"
 
 #: scenes/combat/grounds.gd
 msgid "%s 점화: 기름 %d칸 → 불 %d칸"
-msgstr "%s ignites: oil %d → fire %d tiles"
+msgstr "%s ignites: oil %d → fire %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s 점화: 화상 2중첩"
-msgstr "%s caught in the blaze: 2 stacks of Burn"
+msgstr "%s catches fire: 2 Burn"
 
 #: scenes/combat/grounds.gd
 msgid "미끌거림 솜씨 내성굴림"
