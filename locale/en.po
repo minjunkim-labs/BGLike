@@ -350,12 +350,12 @@ msgstr ""
 msgid ""
 "명중하면: 1칸 밀치고, 비운 칸으로 1칸 전진\n"
 "대상이 쓰러져도: 그 칸으로 전진\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "전진할 때: 기회 공격을 받지 않음"
 msgstr ""
 "On a hit: Push the target 1 tile and move 1 tile into its space\n"
 "Target down: You still move onto its tile\n"
-"No push: If it can't be pushed, damage only\n"
+"No room or a boss: Deals damage only\n"
 "Advance: Draws no opportunity attacks"
 
 #: scenes/combat/action_rules.gd
@@ -385,11 +385,11 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "명중하면: 내성굴림 없이 1칸 밀침\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "옆에 적이 있어도: 불리하지 않음"
 msgstr ""
 "On a hit: Push 1 tile with no save\n"
-"No push: If it can't be pushed, damage only\n"
+"No room or a boss: Deals damage only\n"
 "Enemy near: No disadvantage"
 
 #: scenes/combat/action_rules.gd
@@ -415,10 +415,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "내성굴림 실패: 1칸 밀려남, 대각선도 가능\n"
-"기절한 대상, 아군: 판정 없이 밀려남"
+"기절한 대상, 아군: 판정 없이 밀려남\n"
+"보스: 밀려나지 않음"
 msgstr ""
 "Failed save: Pushed 1 tile, diagonals too\n"
-"No save: Allies and stunned targets are always pushed"
+"No save: Allies and stunned targets are always pushed\n"
+"Boss: Can't be pushed"
 
 #: scenes/combat/action_rules.gd
 msgid "회복량: 최대 HP를 넘지 않음"
@@ -510,10 +512,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "내성굴림 실패: 적을 모두 내 주변의 빈 칸으로 끌어옴\n"
-"기절한 적: 판정 없이 끌려옴"
+"기절한 적: 판정 없이 끌려옴\n"
+"보스: 끌려오지 않음"
 msgstr ""
 "Failed save: Every such enemy is pulled to an empty tile surrounding you\n"
-"Stunned: Pulled with no save"
+"Stunned: Pulled with no save\n"
+"Boss: Can't be pulled"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -1065,6 +1069,10 @@ msgid "%s 활 후려치기: %s 1칸 밀침"
 msgstr "%s Bow Bash: %s pushed 1 tile"
 
 #: scenes/combat/actions.gd
+msgid "%s 활 후려치기: 보스는 밀리지 않아 피해만"
+msgstr "%s Bow Bash: bosses can't be pushed, damage only"
+
+#: scenes/combat/actions.gd
 msgid "%s 활 후려치기: 밀려날 칸이 막혀 피해만"
 msgstr "%s Bow Bash: push blocked, damage only"
 
@@ -1126,6 +1134,10 @@ msgstr "%s Steel Charge: advances into the fallen target's tile"
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀치고 전진"
 msgstr "%s Steel Charge: pushes and advances"
+
+#: scenes/combat/actions.gd
+msgid "%s 강철 돌진: 보스는 밀리지 않아 피해만"
+msgstr "%s Steel Charge: bosses can't be pushed, damage only"
 
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
@@ -1881,6 +1893,10 @@ msgid "높은 곳에서 떨어져 부서짐"
 msgstr "falls from a height and shatters"
 
 #: scenes/combat/props.gd
+msgid "보스는 밀리지 않아 멈춤"
+msgstr "stops, bosses can't be pushed"
+
+#: scenes/combat/props.gd
 msgid "앞 유닛이 밀릴 칸이 없어 멈춤"
 msgstr "stops, the unit ahead can't be pushed"
 
@@ -2046,6 +2062,10 @@ msgid "끌기"
 msgstr "pull"
 
 #: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음"
+msgstr "Bosses can't be pushed"
+
+#: scenes/combat/selection.gd
 msgid "밀치기를 사용할 수 없음"
 msgstr "Can't use Shove"
 
@@ -2064,6 +2084,10 @@ msgstr "Can't use Steel Charge"
 #: scenes/combat/selection.gd
 msgid "명중하면 밀려나는 쪽: %s"
 msgstr "Push direction on a hit: %s"
+
+#: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음: 쓰러뜨려야 전진"
+msgstr "Bosses can't be pushed: advance only if it goes down"
 
 #: scenes/combat/selection.gd
 msgid "밀려날 칸이 막힘: 쓰러뜨려야 전진"
@@ -3073,6 +3097,18 @@ msgid ""
 msgstr ""
 "Stun Immune\n"
 "This unit can't be stunned."
+
+#: scenes/combat/status_clock.gd
+msgid "밀림 면역"
+msgstr "Push Immune"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"밀림 면역\n"
+"밀려나거나 끌려가지 않습니다."
+msgstr ""
+"Push Immune\n"
+"This unit can't be pushed or pulled."
 
 #: scenes/combat/status_clock.gd
 msgid "만능팔 대기"

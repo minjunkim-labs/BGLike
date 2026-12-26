@@ -1589,7 +1589,7 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 
 
 ## 활 후려치기: 보조 행동으로 주변의 적을 힘 d6 명중굴림·피해. 명중하고 대상이 살아 있으면 1칸 밀친다(내성 없음).
-## 밀려날 칸이 막혔으면 피해만 준다. 밀침은 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다.
+## 밀려날 칸이 막혔거나 보스면 피해만 준다. 밀침은 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다.
 func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "bow_bash"):
 		return false
@@ -1603,7 +1603,8 @@ func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 			resolution.land(target, grid.push_destination(actor.cell, target.cell))
 			logged.emit(tr("%s 활 후려치기: %s 1칸 밀침") % [actor.get_display_name(), target.get_display_name()])
 		else:
-			logged.emit(tr("%s 활 후려치기: 밀려날 칸이 막혀 피해만") % actor.get_display_name())
+			logged.emit((tr("%s 활 후려치기: 보스는 밀리지 않아 피해만") if target.is_push_immune()
+				else tr("%s 활 후려치기: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
 	_finish()
 	return true
 
@@ -1788,7 +1789,7 @@ func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 
 
 ## 강철 돌진: 보조 행동과 이동력 1을 써서 주변의 적을 공격한다. 명중하면 피해 뒤 1칸 밀고 빈 칸으로 1칸 전진한다.
-## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 벽 모서리에 막혔거나 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이면
+## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 벽 모서리에 막혔거나 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이거나 보스면
 ## 피해만 준다. 전진은 기회 공격을 받지 않는다.
 func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "steel_charge"):
@@ -1811,7 +1812,8 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 				status_clock.break_stone_armor(actor)
 			logged.emit(tr("%s 강철 돌진: 밀치고 전진") % actor.get_display_name())
 		else:
-			logged.emit(tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만") % actor.get_display_name())
+			logged.emit((tr("%s 강철 돌진: 보스는 밀리지 않아 피해만") if target.is_push_immune()
+				else tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
 	_finish()
 	return true
 
@@ -1829,13 +1831,13 @@ func vine_pull_area_cells(actor: CombatUnit) -> Array[Vector2i]:
 	return cells
 
 
-## 덩굴 끌기 대상: 거리가 2인 고리 16칸의 살아 있는 적. 주변의 적은 이미 가까워 뺀다.
+## 덩굴 끌기 대상: 거리가 2인 고리 16칸의 살아 있는 적. 주변의 적은 이미 가까워 빼고, 보스는 끌려오지 않아 뺀다.
 func vine_pull_targets(actor: CombatUnit) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
 	if actor == null:
 		return targets
 	for unit: CombatUnit in units:
-		if (unit.hit_points > 0 and unit.is_ally != actor.is_ally
+		if (unit.hit_points > 0 and unit.is_ally != actor.is_ally and not unit.is_push_immune()
 				and CombatGrid.distance(actor.cell, unit.cell) == 2):
 			targets.append(unit)
 	return targets

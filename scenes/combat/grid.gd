@@ -432,7 +432,7 @@ func pull_cells(actor: CombatUnit, target: CombatUnit,
 
 
 func can_shove(actor: CombatUnit, target: CombatUnit) -> bool:
-	if actor == null or target == null or not are_surrounding(actor.cell, target.cell):
+	if actor == null or target == null or target.is_push_immune() or not are_surrounding(actor.cell, target.cell):
 		return false
 	var destination: Vector2i = push_destination(actor.cell, target.cell)
 	return (not is_blocked(destination) and not is_corner_blocked(target.cell, destination) and unit_at(destination) == null

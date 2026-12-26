@@ -671,6 +671,11 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 			"label": TranslationServer.tr("기절 면역"),
 			"tooltip": TranslationServer.tr("기절 면역\n기절 상태에 걸리지 않습니다.")
 		})
+	if unit.is_push_immune():
+		entries.append({
+			"label": TranslationServer.tr("밀림 면역"),
+			"tooltip": TranslationServer.tr("밀림 면역\n밀려나거나 끌려가지 않습니다.")
+		})
 	if unit.pull_cooldown > 0:
 		entries.append({
 			"label": TranslationServer.tr("만능팔 대기"),

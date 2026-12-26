@@ -667,6 +667,11 @@ func is_boss() -> bool:
 	return not is_ally and bool(CombatUnitDefinitions.for_unit(kind, false).get("boss", false))
 
 
+## 밀치기·끌기·돌진·바위 같은 강제 이동으로 옮겨지지 않는지. 보스만 해당한다(#1188). 스스로 하는 이동은 막지 않는다.
+func is_push_immune() -> bool:
+	return is_boss()
+
+
 ## 과부하가 켜지는 HP(최대 HP의 절반). HP setter와 과부하 표시(#503)가 같이 쓴다.
 func overload_threshold() -> int:
 	return get_max_hit_points() / 2

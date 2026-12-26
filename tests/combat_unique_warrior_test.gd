@@ -737,6 +737,12 @@ func _test_11_bracken_grant_availability_and_preview() -> void:
 	_check("덩굴 끌기" in preview.target_note and "대상 1명" in preview.target_note,
 		"11번: 미리보기 안내 문구에 대상 수·DC 포함: " + preview.target_note)
 
+	# 보스는 끌려오지 않으므로 대상에서 빠지고, 보스만 있으면 쓸 수 없다(#1188).
+	f.units[3].kind = CombatUnit.Kind.SCRAP_ROBOT_2000
+	_check(f.actions.vine_pull_targets(warrior).is_empty() and not f.actions.can_use(warrior, "vine_pull")
+		and f.actions.unavailable_reason(warrior, "vine_pull") == "2칸 떨어진 곳에 끌려올 적이 없음",
+		"11번: 거리 2에 보스만 있으면 비활성 + 이유 문구")
+
 
 ## 12번: 힘 내성굴림(동점 포함 버팀, 미만 끌림), 가까운 적 우선, 빈 칸 부족 시 제자리 + '끌려올 칸 없음'.
 func _test_12_bracken_saves_and_overflow() -> void:

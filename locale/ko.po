@@ -350,12 +350,12 @@ msgstr ""
 msgid ""
 "명중하면: 1칸 밀치고, 비운 칸으로 1칸 전진\n"
 "대상이 쓰러져도: 그 칸으로 전진\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "전진할 때: 기회 공격을 받지 않음"
 msgstr ""
 "명중하면: 1칸 밀치고, 비운 칸으로 1칸 전진\n"
 "대상이 쓰러져도: 그 칸으로 전진\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "전진할 때: 기회 공격을 받지 않음"
 
 #: scenes/combat/action_rules.gd
@@ -385,11 +385,11 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "명중하면: 내성굴림 없이 1칸 밀침\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "옆에 적이 있어도: 불리하지 않음"
 msgstr ""
 "명중하면: 내성굴림 없이 1칸 밀침\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "옆에 적이 있어도: 불리하지 않음"
 
 #: scenes/combat/action_rules.gd
@@ -415,10 +415,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "내성굴림 실패: 1칸 밀려남, 대각선도 가능\n"
-"기절한 대상, 아군: 판정 없이 밀려남"
+"기절한 대상, 아군: 판정 없이 밀려남\n"
+"보스: 밀려나지 않음"
 msgstr ""
 "내성굴림 실패: 1칸 밀려남, 대각선도 가능\n"
-"기절한 대상, 아군: 판정 없이 밀려남"
+"기절한 대상, 아군: 판정 없이 밀려남\n"
+"보스: 밀려나지 않음"
 
 #: scenes/combat/action_rules.gd
 msgid "회복량: 최대 HP를 넘지 않음"
@@ -511,10 +513,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "내성굴림 실패: 적을 모두 내 주변의 빈 칸으로 끌어옴\n"
-"기절한 적: 판정 없이 끌려옴"
+"기절한 적: 판정 없이 끌려옴\n"
+"보스: 끌려오지 않음"
 msgstr ""
 "내성굴림 실패: 적을 모두 내 주변의 빈 칸으로 끌어옴\n"
-"기절한 적: 판정 없이 끌려옴"
+"기절한 적: 판정 없이 끌려옴\n"
+"보스: 끌려오지 않음"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -1065,6 +1069,10 @@ msgid "%s 활 후려치기: %s 1칸 밀침"
 msgstr "%s 활 후려치기: %s 1칸 밀침"
 
 #: scenes/combat/actions.gd
+msgid "%s 활 후려치기: 보스는 밀리지 않아 피해만"
+msgstr "%s 활 후려치기: 보스는 밀리지 않아 피해만"
+
+#: scenes/combat/actions.gd
 msgid "%s 활 후려치기: 밀려날 칸이 막혀 피해만"
 msgstr "%s 활 후려치기: 밀려날 칸이 막혀 피해만"
 
@@ -1123,6 +1131,10 @@ msgstr "%s 강철 돌진: 쓰러진 대상의 칸으로 전진"
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀치고 전진"
 msgstr "%s 강철 돌진: 밀치고 전진"
+
+#: scenes/combat/actions.gd
+msgid "%s 강철 돌진: 보스는 밀리지 않아 피해만"
+msgstr "%s 강철 돌진: 보스는 밀리지 않아 피해만"
 
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
@@ -1873,6 +1885,10 @@ msgid "높은 곳에서 떨어져 부서짐"
 msgstr "높은 곳에서 떨어져 부서짐"
 
 #: scenes/combat/props.gd
+msgid "보스는 밀리지 않아 멈춤"
+msgstr "보스는 밀리지 않아 멈춤"
+
+#: scenes/combat/props.gd
 msgid "앞 유닛이 밀릴 칸이 없어 멈춤"
 msgstr "앞 유닛이 밀릴 칸이 없어 멈춤"
 
@@ -2038,6 +2054,10 @@ msgid "끌기"
 msgstr "끌기"
 
 #: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음"
+msgstr "보스는 밀리지 않음"
+
+#: scenes/combat/selection.gd
 msgid "밀치기를 사용할 수 없음"
 msgstr "밀치기를 사용할 수 없음"
 
@@ -2056,6 +2076,10 @@ msgstr "강철 돌진을 사용할 수 없음"
 #: scenes/combat/selection.gd
 msgid "명중하면 밀려나는 쪽: %s"
 msgstr "명중하면 밀려나는 쪽: %s"
+
+#: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음: 쓰러뜨려야 전진"
+msgstr "보스는 밀리지 않음: 쓰러뜨려야 전진"
 
 #: scenes/combat/selection.gd
 msgid "밀려날 칸이 막힘: 쓰러뜨려야 전진"
@@ -3064,6 +3088,18 @@ msgid ""
 msgstr ""
 "기절 면역\n"
 "기절 상태에 걸리지 않습니다."
+
+#: scenes/combat/status_clock.gd
+msgid "밀림 면역"
+msgstr "밀림 면역"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"밀림 면역\n"
+"밀려나거나 끌려가지 않습니다."
+msgstr ""
+"밀림 면역\n"
+"밀려나거나 끌려가지 않습니다."
 
 #: scenes/combat/status_clock.gd
 msgid "만능팔 대기"

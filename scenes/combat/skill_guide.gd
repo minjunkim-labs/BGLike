@@ -202,7 +202,9 @@ static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> Packed
 	for action: String in CombatActionRules.SAVE_ABILITIES:
 		# 폭죽 화살은 아군도 맞는다. 독안개는 아래의 독에 함께 적는다.
 		var threatens: bool = action == "firework_arrow" or (action in CombatActionRules.MONSTER_ONLY) == unit.is_ally
-		if CombatActionRules.SAVE_ABILITIES[action] == ability and threatens and action != "fog":
+		var moves: bool = action in ["shove", "pull", "vine_pull"]
+		if (CombatActionRules.SAVE_ABILITIES[action] == ability and threatens and action != "fog"
+				and not (moves and unit.is_push_immune())):
 			found.append(CombatActionRules.NAMES[action])
 	match ability:
 		CombatUnit.Ability.STRENGTH:

@@ -624,6 +624,8 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 
 func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of("shove")
+	if target.is_push_immune():
+		return note.warn(tr("보스는 밀리지 않음"))
 	if not actions.can_target(actor, target, "shove"):
 		return note.warn(tr("벽 모서리가 막힘") if _shove_corner_blocked(actor, actions, target) else tr("밀치기를 사용할 수 없음"))
 	var cell: Vector2i = actions.grid.push_destination(actor.cell, target.cell)
@@ -658,7 +660,7 @@ func _steel_charge_note(actor: CombatUnit, actions: CombatActions, target: Comba
 		var cell: Vector2i = actions.grid.push_destination(actor.cell, target.cell)
 		_landing(note.fact(tr("명중하면 밀려나는 쪽: %s") % CombatGrid.direction_name(cell - target.cell)), actions, target, cell)
 	else:
-		note.warn(tr("밀려날 칸이 막힘: 쓰러뜨려야 전진"))
+		note.warn(tr("보스는 밀리지 않음: 쓰러뜨려야 전진") if target.is_push_immune() else tr("밀려날 칸이 막힘: 쓰러뜨려야 전진"))
 	# 전진하는 아군은 대상이 있던 칸에 도착해 그 칸의 아이템을 줍는다 (환경요소 3-5).
 	return note.fact(actions.pickup_note(actor, [target.cell])).confirm(tr("돌진"))
 
