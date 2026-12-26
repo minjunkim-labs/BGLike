@@ -15,13 +15,19 @@ static func is_open(id: Variant) -> bool:
 	return id is String and FACILITIES.has(id) and FACILITIES[id].open
 
 
-## 이번 런에 아직 나오지 않은 열린 시설 중 하나. 남은 시설이 없으면 빈 글이고, 그때는 거점 없이 정비로 간다.
-static func pick(visited: Array[String], dice: CombatDice) -> String:
-	var left: Array[String] = []
+## 이번 런에 아직 나오지 않은 열린 시설.
+static func left(visited: Array[String]) -> Array[String]:
+	var ids: Array[String] = []
 	for id: String in FACILITIES:
 		if is_open(id) and id not in visited:
-			left.append(id)
-	return "" if left.is_empty() else left[dice.roll(left.size()) - 1]
+			ids.append(id)
+	return ids
+
+
+## 이번 런에 아직 나오지 않은 열린 시설 중 하나. 남은 시설이 없으면 빈 글이고, 그때는 거점 없이 다음 막으로 간다.
+static func pick(visited: Array[String], dice: CombatDice) -> String:
+	var ids: Array[String] = left(visited)
+	return "" if ids.is_empty() else ids[dice.roll(ids.size()) - 1]
 
 
 static func make_rules(id: String) -> HubRules:

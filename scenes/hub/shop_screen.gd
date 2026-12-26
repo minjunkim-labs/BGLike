@@ -7,7 +7,6 @@ const CARD_WIDTH: float = 79.0
 const UNIQUE_CARD_WIDTH: float = 121.0
 const GOODS_ICON: float = 48.0
 const BAG_COLUMNS: int = 6
-const REWARD_SIDE: float = 26.0
 ## 물건 그림 옆에 세우는, 낄 수 있는 아군의 초상.
 const WEARER_SIDE: float = 16.0
 ## 진열대 나무판. 색은 DESIGN.md의 황동 면이다.
@@ -221,19 +220,6 @@ func _bag_column() -> Control:
 			cell.custom_minimum_size = Vector2.ONE * ItemCell.SIDE
 			cell.add_theme_stylebox_override("panel", UiFrames.box("slot_inset"))
 		grid.add_child(UiType.column([cell, price], 0))
-	if not rules.rewards.is_empty():
-		var icons: HFlowContainer = HFlowContainer.new()
-		icons.name = "Rewards"
-		icons.add_theme_constant_override("h_separation", 2)
-		icons.add_theme_constant_override("v_separation", 0)
-		icons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# 사고팔 수 없지만 고르면 무엇인지 볼 수 있다. 이미 받을 것을 또 사지 않게 한다.
-		for index: int in range(rules.rewards.size()):
-			var cell: Button = item_cell("Reward%d" % index, rules.rewards[index])
-			cell.custom_minimum_size = Vector2.ONE * REWARD_SIDE
-			icons.add_child(cell)
-		column.add_child(_dim(tr("정비에서 받을 보상")))
-		column.add_child(icons)
 	return column
 
 
@@ -246,10 +232,6 @@ func _fill_detail() -> void:
 	for index: int in range(rules.loot.bag.size()):
 		if selected == "Bag%d" % index:
 			_fill_item(rules.loot.bag[index], _sell_button(index), "", false)
-			return
-	for index: int in range(rules.rewards.size()):
-		if selected == "Reward%d" % index:
-			_fill_item(rules.rewards[index], null, "")
 			return
 	if not shop.has_dealt():
 		for kind: String in DEALS:
@@ -264,7 +246,6 @@ func _fill_detail() -> void:
 
 
 ## 고른 아이템의 이름·수치·효과. 살 장비의 수치는 진열 칸에 있으므로 그 자리에 캐릭터마다 지금 장비와 견준 값을 보인다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
-## 보기만 하는 보상은 action이 null이다.
 func _fill_item(item: Dictionary, action: Button, blocker: String, compare: bool = true) -> void:
 	var loot: CombatLoot = rules.loot
 	var texts: PackedStringArray = loot.describe(item).split("\n", true, 1)
@@ -278,8 +259,7 @@ func _fill_item(item: Dictionary, action: Button, blocker: String, compare: bool
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var kind: String = loot.kind_of(item)
 	var compares: bool = compare and kind != "potion"
-	# 보상은 진열 칸이 없어 수치를 볼 곳이 여기뿐이다.
-	if title.size() > 1 and (not compares or action == null):
+	if title.size() > 1 and not compares:
 		head.add_child(UiType.body(title[1]))
 	if compares:
 		for unit: CombatUnit in rules.party:
@@ -323,9 +303,6 @@ func _outcome(faces: String, result: String, tone: Color) -> Control:
 
 func _place_detail(picture: Control, info: Control, action: Button, blocker: String) -> void:
 	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	if action == null:
-		detail.add_child(UiType.row([picture, info], 8))
-		return
 	action.size_flags_horizontal = Control.SIZE_SHRINK_END
 	action.custom_minimum_size = Vector2(ACTION_WIDTH, 24)
 	var side: VBoxContainer = UiType.column([action], 4)

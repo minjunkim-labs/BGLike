@@ -492,9 +492,7 @@ func _confirm_result() -> void:
 		if progress.graduated:
 			get_tree().change_scene_to_file(PauseMenu.TITLE_SCENE)
 			return
-		if _is_screen_open():
-			return
-		if not _enter_hub():
+		if not _is_screen_open():
 			_open_preparation()
 		return
 	# 결과 화면을 열 때 지우지 못했으면 한 번 더 지운다.
@@ -509,19 +507,22 @@ func _is_screen_open() -> bool:
 
 func _open_preparation() -> void:
 	preparation.first_hint = tutorial.take_preparation_hint()
-	preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-		progress.is_last_in_act(), actions.floor_loot.cells().size(), progress.stage_gold())
+	preparation.hub_next = progress.opens_hub() and not HubFacilities.left(progress.facilities).is_empty()
+	# 거점을 다녀온 뒤의 정비는 거기서 얻은 것을 끼는 자리다. 사라진 아이템은 앞의 정비에서 이미 알렸다.
+	preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(), progress.is_last_in_act(),
+		0 if progress.hub_visited else actions.floor_loot.cells().size(), progress.stage_gold())
 	hud.hide_result()
 	_sync_music()
 
 
-## 막을 깬 뒤 아직 나오지 않은 거점 시설 하나를 연다. 거점이 없는 때이거나 남은 시설이 없으면 false다(#1166).
+## 막을 깨고 정비를 마친 뒤 아직 나오지 않은 거점 시설 하나를 연다. 거점이 없는 때이거나 남은 시설이 없으면 false다(#1166).
 ## 전투 주사위로 정하므로 이어해도 같은 시설과 같은 진열이 나온다.
 func _enter_hub() -> bool:
 	var facility: String = HubFacilities.pick(progress.facilities, actions.dice) if progress.opens_hub() else ""
 	if facility.is_empty():
 		return false
 	progress.facilities.append(facility)
+	progress.hub_visited = true
 	_open_hub(facility)
 	_save_now()
 	return true
@@ -531,7 +532,7 @@ func _enter_hub() -> bool:
 func _open_hub(facility: String, saved: Variant = null) -> void:
 	var rules: HubRules = HubFacilities.make_rules(facility)
 	# 거점은 막을 깬 뒤에 열린다. 테스트 진입만 다음 막의 전투 준비에서 연다.
-	rules.enter(loot, party, actions.dice, progress.act_number() - int(not _test_facility.is_empty()), progress.rewards)
+	rules.enter(loot, party, actions.dice, progress.act_number() - int(not _test_facility.is_empty()))
 	if saved == null:
 		rules.begin()
 	else:
@@ -549,6 +550,7 @@ func _open_hub(facility: String, saved: Variant = null) -> void:
 	_sync_music()
 
 
+## 거점에서 나가면 산 것과 받은 것을 낄 수 있게 정비를 한 번 더 연다. 마치면 다음 막이다.
 func _leave_hub() -> void:
 	hub_screen.queue_free()
 	hub_screen = null
@@ -594,6 +596,9 @@ func _finish_preparation() -> void:
 		_start_stage(true)
 		return
 	if not actions.is_over() or actions.busy or _enemy_turn_running or _victory_waiting or not actions.is_victory():
+		return
+	# 정비에서 받은 보상까지 거점에서 팔고 쓸 수 있게 정비가 먼저다.
+	if _enter_hub():
 		return
 	progress.advance()
 	if progress.graduated:

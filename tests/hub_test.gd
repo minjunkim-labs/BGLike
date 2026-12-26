@@ -284,34 +284,47 @@ func _test_flow() -> void:
 	loot.gold = 100
 	GameSave.autosave = true
 	await _win(battle)
-	# 결과 창에서 껐다 켜도 진열을 새로 뽑지 못한다.
+	# 결과 창이나 정비에서 껐다 켜도 진열을 새로 뽑지 못한다.
 	await process_frame
 	var before: Dictionary = GameSave.read().sections
 	var bag_before: Array = battle.loot.bag.duplicate(true)
-	battle.call("_confirm_result")
+	_to_hub(battle)
 	var expected: Array = battle.hub_screen.rules.stock.duplicate(true)
 	GameSave.write(1, 3, before)
 	battle = await _resume(battle)
 	loot = battle.loot
 	_check(battle.hub_screen == null and battle.hud.is_result_open() and loot.bag == bag_before, "결과 창의 저장은 결과 창으로 이어짐")
-	battle.call("_confirm_result")
+	_to_hub(battle)
 	_check(battle.hub_screen.rules.stock == expected, "결과 창으로 돌아가도 같은 진열")
 	GameSave.write(1, 3, before)
 	battle = await _resume(battle)
-	loot = battle.loot
 	GameSave.autosave = true
-	# 결과 창의 버튼을 키보드로 잇달아 눌러도 상점을 지나치거나 무엇을 사지 않는다.
+	# 정비가 먼저다. 보상은 정비를 마칠 때 가방에 들어가고, 정비에서 이어해도 거점을 건너뛰지 않는다.
+	battle.call("_confirm_result")
+	var preparation: CombatPreparation = battle.preparation
+	_check(battle.hub_screen == null and preparation.visible and preparation.continue_button.text == "거점으로"
+		and battle.progress.facilities.is_empty(), "1막을 깨고 보상을 확인하면 정비가 먼저 열림")
+	battle.call("_save_now")
+	battle = await _resume(battle)
+	GameSave.autosave = true
+	preparation = battle.preparation
+	_check(preparation.visible and preparation.continue_button.text == "거점으로", "이어한 정비에서도 거점이 남아 있음")
+	loot = battle.loot
 	var bag: Array = loot.bag.duplicate(true)
+	bag.append_array(battle.progress.rewards)
 	var gold: int = loot.gold
+	# 정비를 마치는 버튼을 키보드로 잇달아 눌러도 상점을 지나치거나 무엇을 사지 않는다.
+	preparation.continue_button.grab_focus()
+	await _press(KEY_ENTER)
+	if preparation.discard_dialog.visible:
+		preparation.discard_dialog.get_ok_button().grab_focus()
 	for index: int in range(4):
 		await _press(KEY_ENTER)
 	var shop: ShopScreen = battle.hub_screen as ShopScreen
-	_check(shop != null and not battle.preparation.visible, "1막을 깨고 보상을 확인하면 정비 전에 상점이 열림")
-	_check(loot.gold == gold and loot.bag == bag and not shop.shop.has_dealt(), "Enter를 잇달아 눌러도 사거나 굴리지 않음")
+	_check(shop != null and not battle.preparation.visible, "정비를 마치면 상점이 열림")
+	_check(loot.gold == gold and loot.bag == bag and not shop.shop.has_dealt(), "정비에서 받은 보상을 상점에서 팔 수 있고, Enter를 잇달아 눌러도 사거나 굴리지 않음")
 	_check(battle.progress.facilities == ["shop"] and shop.rules.act == 1, "나온 시설을 기록하고 막 깬 막으로 값을 정함")
 	_check(not (battle.hud as Control).visible and GameMusic.current(self) == GameMusic.CALM, "상점에서는 전투 화면을 숨기고 차분한 곡")
-	_check(shop.rules.rewards == battle.progress.rewards and shop.find_child("Rewards", true, false).get_child_count() == battle.progress.rewards.size(),
-		"아직 받지 않은 보상은 보기만 함")
 	await _check_saved(battle, "도착")
 	var stock: Array = shop.shop.stock.duplicate(true)
 
@@ -359,18 +372,23 @@ func _test_flow() -> void:
 	_check(loot.gold == gold + price and loot.bag.size() == count - 1 and shop.selected.is_empty(), "판매하면 골드를 받고 고른 칸이 풀림")
 	battle = await _check_saved(battle, "판매")
 
-	# 나가면 정비가 열리고, 그 저장에서 이어하면 상점으로 돌아가지 않는다.
+	# 산 무기를 다음 막 전에 낄 수 있게, 나가면 정비가 한 번 더 열린다. 그 저장에서 이어하면 상점으로 돌아가지 않는다.
+	var bought: Dictionary = battle.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 3})
+	battle.loot.bag.assign([bought])
+	battle.party[0].weapon = {}
 	battle.hub_screen.leave_button.pressed.emit()
 	await process_frame
-	_check(battle.hub_screen == null and battle.preparation.visible and battle.hud.visible, "나가면 정비가 열림")
+	_check(battle.hub_screen == null and battle.preparation.visible and battle.hud.visible
+		and battle.preparation.rewards.is_empty() and battle.preparation.continue_button.text == "다음 막 시작", "나가면 장착할 정비가 열리고 보상을 다시 주지 않음")
 	var saved: Dictionary = GameSave.read().sections
 	_check(not saved.has("hub") and saved.has("preparation"), "정비를 저장하고 상점 진행은 지움")
 	battle = await _resume(battle)
 	_check(battle.hub_screen == null and battle.preparation.visible and battle.progress.facilities == ["shop"], "이어하면 정비부터")
+	battle.preparation.receive_from_bag(0, 0)
+	_check(battle.party[0].weapon == bought and battle.loot.bag.is_empty(), "상점에서 산 무기를 다음 막 전에 낌")
 	battle.preparation.continue_button.pressed.emit()
-	battle.preparation.discard_dialog.confirmed.emit()
 	await process_frame
-	_check(battle.progress.stage_index == 3 and battle.hub_screen == null, "정비를 마치면 2막")
+	_check(battle.progress.stage_index == 3 and battle.hub_screen == null, "두 번째 정비를 마치면 거점을 다시 열지 않고 2막")
 	GameSave.autosave = false
 	await _close(battle)
 
@@ -379,7 +397,7 @@ func _test_flow() -> void:
 func _test_pause_while_rolling() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	await _win(battle)
-	battle.call("_confirm_result")
+	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
 	var menu: PauseMenu = battle.pause_menu
 	shop.choose("Haggle1")
@@ -397,7 +415,7 @@ func _test_pause_while_rolling() -> void:
 
 	battle = await _battle([WARRIOR, MAGE], 2)
 	await _win(battle)
-	battle.call("_confirm_result")
+	_to_hub(battle)
 	shop = battle.hub_screen
 	shop.choose("Appraise0")
 	(shop.find_child("Roll", true, false) as Button).pressed.emit()
@@ -409,16 +427,14 @@ func _test_pause_while_rolling() -> void:
 	battle.get_parent().free()
 
 
-## 눈마다의 결과, 굴린 결과, 장비 비교, 보상처럼 플레이어가 믿고 고르는 글이 규칙과 같다.
+## 눈마다의 결과, 굴린 결과, 장비 비교처럼 플레이어가 믿고 고르는 글이 규칙과 같다.
 func _test_shown_values() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	battle.party[0].weapon = battle.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
 	await _win(battle)
-	# 지금 낀 것과 같은 방어구를 보상으로 받는다. 견준 차이가 없어도 수치는 보여야 한다.
 	var same: Dictionary = battle.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
-	battle.progress.rewards.push_front(same)
 	battle.party[0].armor = same.duplicate(true)
-	battle.call("_confirm_result")
+	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
 	for case: Array in [["Haggle0", ["1", "+20%", "2~4", "-1 ~ -3%"]], ["Haggle1", ["1", "+20%", "2~17", "-1 ~ -16%", "18~20", "-25%"]],
 			["Appraise1", ["1", "-20%", "2~17", "+1 ~ +16%", "18~20", "+25%"]]]:
@@ -452,11 +468,6 @@ func _test_shown_values() -> void:
 	battle.party[0].armor = {}
 	shop.refresh()
 	_check(_color_of(shop.find_child("Stock1", true, false), "+2") == UiType.VALUE_COLOR, "한 명은 오르고 한 명은 내리면 색을 칠하지 않음")
-	(shop.find_child("Reward0", true, false) as Control).grab_focus()
-	await _press(KEY_ENTER)
-	_check(shop.selected == "Reward0" and battle.loot.name_of(battle.progress.rewards[0]) in _texts(shop.detail)
-		and shop.find_child("Sell", true, false) == null and shop.find_child("Buy", true, false) == null, "받을 보상은 키보드로도 보되 팔거나 살 수 없음")
-	_check("방어 +1 · 최대 HP +2" in _texts(shop.detail), "진열 칸이 없는 보상은 고르면 수치를 보임")
 	# 뒤에 숨은 전투는 상점에서 누른 전투 단축키를 받지 않는다.
 	var threat: bool = battle.get("threat_visible")
 	await _press(KEY_T)
@@ -497,7 +508,9 @@ func _test_fallen_ally_and_full_bag() -> void:
 		loot.bag.append(loot.make_item("healing_potion"))
 	loot.gold = 500
 	await _win(battle)
-	battle.call("_confirm_result")
+	# 가방이 가득 차면 받지 않은 보상을 두고 정비를 마칠 수 없다.
+	battle.progress.rewards.clear()
+	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
 	_check(not (shop.find_child("Haggle0", true, false) as Button).disabled and (shop.find_child("Haggle1", true, false) as Button).disabled
 		and (shop.find_child("Appraise1", true, false) as Button).disabled, "쓰러진 아군의 주사위는 고를 수 없음")
@@ -521,20 +534,26 @@ func _test_fallen_ally_and_full_bag() -> void:
 	await _close(battle)
 
 
-## 막 중간, 3막 뒤, 남은 시설이 없는 때에는 바로 정비다.
+## 막 중간, 3막 뒤, 남은 시설이 없는 때에는 정비를 마쳐도 거점이 없다.
 func _test_no_hub() -> void:
 	for case: Array in [[0, []], [1, []], [3, []], [5, _open_facilities()], [8, []]]:
 		var battle: Node2D = await _battle([WARRIOR, ARCHER], case[0])
 		battle.progress.facilities.assign(case[1])
 		await _win(battle)
-		battle.call("_confirm_result")
-		_check(battle.hub_screen == null and battle.preparation.visible, "거점 없이 정비로: 스테이지 %d, 나온 시설 %s" % case)
+		_to_hub(battle)
+		_check(battle.hub_screen == null and not battle.preparation.visible
+			and (battle.progress.graduated if case[0] == 8 else battle.progress.stage_index == case[0] + 1), "거점 없이 다음으로: 스테이지 %d, 나온 시설 %s" % case)
 		await _close(battle)
 	var second: Node2D = await _battle([WARRIOR, ARCHER], 5)
 	await _win(second)
-	second.call("_confirm_result")
+	_to_hub(second)
 	var shop: ShopScreen = second.hub_screen
 	_check(shop != null and shop.shop.buy_price(0) == 60 and shop.shop.stock[0].act == 2, "2막 뒤의 상점은 2막 값")
+	# 거점이 정비보다 앞이던 때의 저장은 받지 않은 보상을 두고 상점에 있다. 나간 뒤의 정비에서 그대로 받는다.
+	second.progress.rewards.assign([second.loot.make_item("healing_potion")])
+	second = await _resume_with(second)
+	second.hub_screen.leave_button.pressed.emit()
+	_check(second.preparation.visible and second.preparation.rewards.size() == 1, "옛 저장의 받지 않은 보상도 나간 뒤 받을 수 있음")
 	await _close(second)
 
 
@@ -544,7 +563,7 @@ func _test_unique_once_a_run() -> void:
 	battle.loot.gold = 1000
 	GameSave.autosave = true
 	await _win(battle)
-	battle.call("_confirm_result")
+	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
 	var id: String = shop.shop.stock[2].id
 	shop.choose("Stock2")
@@ -583,7 +602,7 @@ func _test_unique_once_a_run() -> void:
 func _test_bad_saves() -> void:
 	var battle: Node2D = await _battle([WARRIOR, ARCHER], 2)
 	await _win(battle)
-	battle.call("_confirm_result")
+	_to_hub(battle)
 	var sections: Dictionary = {"combat": battle.combat_state(), "party": [WARRIOR, ARCHER], "hub": battle.hub_screen.rules.save_state()}
 	sections = bytes_to_var(var_to_bytes(sections))
 	_check(_loads(battle, sections), "거점 저장은 정상")
@@ -707,6 +726,13 @@ func _battle(kinds: Array[CombatUnit.Kind], stage: int) -> Node2D:
 	return battle
 
 
+## 결과 창을 닫고 정비를 마쳐 거점으로 간다. 받지 않은 보상은 가방에 들어간다.
+func _to_hub(battle: Node2D) -> void:
+	battle.call("_confirm_result")
+	battle.preparation.continue_button.pressed.emit()
+	battle.preparation.discard_dialog.confirmed.emit()
+
+
 func _win(battle: Node2D) -> void:
 	for unit: CombatUnit in battle.units:
 		if not unit.is_ally:
@@ -741,9 +767,14 @@ func _check_saved(battle: Node2D, when: String) -> Node2D:
 	if when in ["도착", "구매"]:
 		return battle
 	var next: Node2D = await _resume(battle)
-	_check(next.hub_screen != null and next.combat_state() == state and next.hub_screen.rules.save_state() == hub
-		and next.hub_screen.rules.rewards == next.progress.rewards, when + " 뒤 이어하면 같은 상점")
+	_check(next.hub_screen != null and next.combat_state() == state and next.hub_screen.rules.save_state() == hub, when + " 뒤 이어하면 같은 상점")
 	return next
+
+
+func _resume_with(battle: Node2D) -> Node2D:
+	GameSave.autosave = true
+	battle.call("_save_now")
+	return await _resume(battle)
 
 
 func _resume(_battle_node: Node2D) -> Node2D:

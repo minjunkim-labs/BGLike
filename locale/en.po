@@ -1762,6 +1762,10 @@ msgid "3막 졸업"
 msgstr "Finish Act 3"
 
 #: scenes/combat/preparation.gd
+msgid "거점으로"
+msgstr "To the Hub"
+
+#: scenes/combat/preparation.gd
 msgid "다음 막 시작"
 msgstr "Start Next Act"
 
@@ -4486,10 +4490,6 @@ msgstr "Bought"
 #: scenes/hub/shop_screen.gd
 msgid "파는 값"
 msgstr "Sells for"
-
-#: scenes/hub/shop_screen.gd
-msgid "정비에서 받을 보상"
-msgstr "Rewards when you gear up"
 
 #: scenes/hub/shop_screen.gd
 msgid "물건이나 주사위를 고릅니다."

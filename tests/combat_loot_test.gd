@@ -920,6 +920,7 @@ func _test_armor_unequip_scene() -> void:
 	battle.actions.changed.emit()
 	battle.progress.rewards.clear()
 	await _click(battle.hud.result_button)
+	await _click(battle.preparation.continue_button)
 	await _click(battle.hub_screen.leave_button)
 	var preparation: CombatPreparation = battle.preparation
 	var weapon_cell: Button = preparation.find_child("Weapon0", true, false) as Button
@@ -1101,7 +1102,6 @@ func _test_finish_preference() -> void:
 				battle.actions.incapacitate(unit)
 		battle.actions.changed.emit()
 		await _click(battle.hud.result_button)
-		await _click(battle.hub_screen.leave_button)
 		enable = preparation.find_child("EnableConfirmation", true, false) as Button
 		if enable != null:
 			await _click(enable)
@@ -1112,6 +1112,9 @@ func _test_finish_preference() -> void:
 			skip.button_pressed = true
 			preparation.discard_dialog.get_ok_button().grab_focus()
 			await _enter_dialog(preparation.discard_dialog)
+			_check(not preparation.visible and battle.hub_screen != null, "막의 마지막 정비를 마치면 거점")
+			await _click(battle.hub_screen.leave_button)
+			await _click(preparation.continue_button)
 			_check(not preparation.visible and battle.progress.stage_index == 3,
 				"확인을 다시 생략한 실행을 끝내고 새 실행 기본값 검사")
 	main.queue_free()

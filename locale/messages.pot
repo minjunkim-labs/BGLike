@@ -1638,6 +1638,10 @@ msgid "3막 졸업"
 msgstr ""
 
 #: scenes/combat/preparation.gd
+msgid "거점으로"
+msgstr ""
+
+#: scenes/combat/preparation.gd
 msgid "다음 막 시작"
 msgstr ""
 
@@ -4253,10 +4257,6 @@ msgstr ""
 
 #: scenes/hub/shop_screen.gd
 msgid "파는 값"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "정비에서 받을 보상"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd

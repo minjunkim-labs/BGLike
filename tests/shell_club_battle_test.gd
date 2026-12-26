@@ -91,6 +91,8 @@ func _test_visit() -> void:
 			actions.dice.seed = seed_value
 			break
 	battle.call("_confirm_result")
+	battle.preparation.continue_button.pressed.emit()
+	battle.preparation.discard_dialog.confirmed.emit()
 	var screen: ShellClubScreen = _club(battle)
 	_check(screen != null, "1막을 깨면 동아리가 열림")
 	if screen == null:
@@ -118,7 +120,7 @@ func _test_visit() -> void:
 	await _check_saved(battle, "면 저당")
 	screen.leave_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get("preparation")
-	_check(_club(battle) == null and preparation.visible, "나가면 정비가 열림")
+	_check(_club(battle) == null and preparation.visible, "나가면 장착할 정비가 열림")
 	_check(not GameSave.read().sections.has("hub"), "나간 뒤에는 동아리로 돌아가지 않음")
 	await _test_redeem(battle, face)
 	await _free(battle)
