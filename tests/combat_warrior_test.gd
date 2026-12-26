@@ -703,7 +703,7 @@ func _test_brawn() -> void:
 		)
 		# 힘 d20 20은 야만인 AC 4에 명중하고, 피해 1이라 야만인은 살아남는다.
 		f.actions.dice = _dice([20, 1], ScriptedDice.attack_sides(warrior) + ScriptedDice.damage_sides(warrior))
-		var destination: Vector2i = Vector2i(5, 6)
+		var destination: Vector2i = Vector2i(5, 6) if jump else Vector2i(6, 5)
 		var moved: bool = await f.actions.jump_to(barbarian, destination) if jump else await f.actions.move_to(barbarian, destination)
 		_check(moved, "기회 공격을 받는 이동 시도 처리")
 		var label: String = "점프" if jump else "걷기"
@@ -836,7 +836,7 @@ func _test_counter() -> void:
 	prompts.clear()
 	var moving: Fixture = _counter_fixture(true, prompts, [0, 1, 2, 3])
 	moving.units[2].reaction_left = 1
-	moving.actions.dice = _dice([2, 6], ScriptedDice.attack_sides(moving.units[2])
+	moving.actions.dice = _dice([1, 6], ScriptedDice.attack_sides(moving.units[2])
 		+ ScriptedDice.damage_sides(moving.units[0], "counter"))
 	_check(await moving.actions.move_to(moving.units[0], Vector2i(4, 6)), "전사가 야만인 주변에서 걷기 시작")
 	_check(prompts.size() == 1 and prompts[0][0] == "counter" and moving.units[2].hit_points == 6
@@ -850,7 +850,7 @@ func _test_counter() -> void:
 	walking.units[2].reaction_left = 1
 	walking.actions.dice = _dice([1, 1], ScriptedDice.attack_sides(walking.units[2])
 		+ ScriptedDice.damage_sides(walking.units[0], "counter"))
-	_check(await walking.actions.move_to(walking.units[0], Vector2i(4, 6)), "전사가 야만인 곁에서 걷기")
+	_check(await walking.actions.move_to(walking.units[0], Vector2i(3, 5)), "전사가 야만인 곁을 벗어나는 걷기")
 	_check(prompts.size() == 1 and walking.actions.is_victory() and walking.units[0].cell == Vector2i(4, 4)
 		and walking.units[0].movement_left == 3 and not walking.actions.busy, "반격으로 이긴 뒤 더 걷지 않음")
 	# 점프를 노린 마지막 적이 반격으로 쓰러지면 점프는 멈추고 비용은 소비한다. 착지하지 않아 낙하 피해도 없다 (#407 답 7번).

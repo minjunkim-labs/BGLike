@@ -150,7 +150,7 @@
     {
       "id": "reflex",
       "name": "반사신경",
-      "effect": "명중이 확정된 공격을 회피하고 상하좌우 1칸으로 이동",
+      "effect": "명중이 확정된 공격을 회피하고 주변 1칸으로 이동",
       "brief": "Gold lightning bolt at the upper left, teal evasive dash curving right and up into an arrow head, grey speed marks.",
       "issue": "https://github.com/minjunkim-labs/BGLike/issues/700"
     },

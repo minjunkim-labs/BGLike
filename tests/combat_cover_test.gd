@@ -1,5 +1,5 @@
 extends SceneTree
-## 은/엄폐(#358) 회귀 검사: cover.md 4-2 테스트 케이스 20개, 갱신, 곡사 예외, 적 원거리 AI 5기준, UI 미리보기, 9개 스테이지 배치.
+## 은/엄폐(#358) 회귀 검사: cover.md 4-2 테스트 케이스, 갱신, 곡사 예외, 적 원거리 AI 5기준, UI 미리보기, 9개 스테이지 배치.
 
 var failures: int = 0
 var checks: int = 0
@@ -11,6 +11,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_test_cover_20_cases()
+	_test_round_bodies()
 	_test_prop_target_and_dynamic_updates()
 	_test_direct_vs_indirect_actions()
 	await _test_enemy_archer_ai()
@@ -173,6 +174,45 @@ func _test_cover_20_cases() -> void:
 	g.trees = [Vector2i(2, 0)]
 	r = CombatCover.evaluate(g, Vector2i(0, 0), 2, Vector2i(4, 0), 2, true)
 	_check(r.blocked and r.blocking_cells == [Vector2i(2, 0)] and r.reason == "나무에 가려짐", "케이스 20: 나무 중간·공격자 바닥 3 -> 막힘 (2,0)")
+
+
+## 가운데에 서 있는 것(나무·바위·상자·적)은 반지름 0.4칸만 가린다. 칸을 채우는 벽·집·높은 바닥은 그대로다(cover.md 2-3).
+func _test_round_bodies() -> void:
+	var from: Vector2i = Vector2i(0, 0)
+	# 21. 한 칸 옆으로 비낀 선(가운데에서 0.447칸) -> 통과. 같은 자리의 벽은 막힌다.
+	var g: CombatGrid = _tree_grid([Vector2i(1, 1)])
+	_check(not CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true).blocked, "케이스 21: 나무를 비낀 선 -> 통과")
+	g.trees = []
+	var r: CombatCover.Result = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 1)], "케이스 22: 같은 자리의 벽 -> 막힘 (1,1)")
+
+	# 23. 양옆 두 그루 사이 -> 막힘
+	g = _tree_grid([Vector2i(1, 0), Vector2i(1, 1)])
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0), Vector2i(1, 1)] and r.reason == "나무에 가려짐",
+		"케이스 23: 두 나무 사이 -> 막힘 (1,0), (1,1)")
+
+	# 24. 모서리만 스치는 긴 선(0.6칸) -> 통과. 15번 피드백의 배치.
+	g = _tree_grid([Vector2i(1, 0)])
+	_check(not CombatCover.evaluate(g, from, 2, Vector2i(4, -3), 2, true).blocked, "케이스 24: 나무 모서리를 스치는 선 -> 통과")
+
+	# 25. 가운데에서 0.243칸 -> 막힘
+	g = _tree_grid([Vector2i(1, 0)])
+	r = CombatCover.evaluate(g, from, 2, Vector2i(4, 1), 2, true)
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0)], "케이스 25: 나무 가운데 가까이 -> 막힘 (1,0)")
+
+	# 26. 비껴가도 나무가 선 바닥이 높으면 지형이 막는다.
+	g = _tree_grid([Vector2i(1, 1)])
+	g.heights[Vector2i(1, 1)] = 2
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
+	_check(r.blocked and r.reason == "지형에 가려짐", "케이스 26: 높은 바닥의 나무를 비낀 선 -> 지형에 막힘")
+
+
+func _tree_grid(cells: Array[Vector2i]) -> CombatGrid:
+	var g: CombatGrid = CombatGrid.new()
+	g.blocked_cells = cells.duplicate()
+	g.trees = cells.duplicate()
+	return g
 
 
 func _test_prop_target_and_dynamic_updates() -> void:
@@ -470,6 +510,7 @@ func _test_all_nine_stages_opening_cover() -> void:
 
 
 ## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선 가운데 2% 이상을 하나하나가 가린다.
+## 칸 가운데 0.4칸만 가리는 나무는 1.5% 이상이면 된다(cover.md 2-1).
 ## 가장자리로 밀려난 장식은 1%도 가리지 못해 여기서 걸린다.
 func _test_scenery_stands_in_the_fight() -> void:
 	for index: int in range(9):
@@ -515,7 +556,8 @@ func _test_scenery_stands_in_the_fight() -> void:
 					if Rect2i(anchor, CombatStage.SCENERY_SIZE[stage.scenery[anchor]]).has_point(cover.blocking_cells[0]):
 						hidden[anchor] = hidden.get(anchor, 0) + 1
 		for anchor: Vector2i in stage.scenery:
-			_check(hidden.get(anchor, 0) * 50 >= lines, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
+			var needed: float = 0.015 if stage.scenery[anchor] == "tree" else 0.02
+			_check(hidden.get(anchor, 0) >= lines * needed, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
 				index / 3 + 1, index % 3 + 1, stage.scenery[anchor], anchor, hidden.get(anchor, 0), lines])
 		units[0].free()
 		units[1].free()

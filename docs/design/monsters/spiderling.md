@@ -52,7 +52,7 @@ HP 1은 기존 기획 결정을 유지합니다. 종전 수치는 [#108](https:/
 
 1. 가장 가까운 아군 캐릭터에게 붙어 기본 공격을 합니다.
 2. 이동은 기회 공격을 신경 쓰지 않습니다(새끼 거미 자신의 이동에 한함).
-3. 새끼 거미도 근접 기본 공격이므로 주변 칸에서 움직이는 아군에게 기회 공격을 합니다. 근접 기본 공격은 예외 없이 가능하다는 2026-11-02 결정입니다([#407](https://github.com/minjunkim-labs/BGLike/issues/407), [#434](https://github.com/minjunkim-labs/BGLike/issues/434)에서 구현, [#460](https://github.com/minjunkim-labs/BGLike/issues/460) 명세에서 재확인). 새끼 여러 마리에 둘러싸인 아군이 빠져나올 때의 피해는 1막 스테이지 1 난이도와 함께 [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 점검합니다.
+3. 새끼 거미도 근접 기본 공격이므로 주변을 벗어나는 아군에게 기회 공격을 합니다. 근접 기본 공격은 예외 없이 가능하다는 2026-11-02 결정입니다([#407](https://github.com/minjunkim-labs/BGLike/issues/407), [#434](https://github.com/minjunkim-labs/BGLike/issues/434)에서 구현, [#460](https://github.com/minjunkim-labs/BGLike/issues/460) 명세에서 재확인). 새끼 여러 마리에 둘러싸인 아군이 빠져나올 때의 피해는 1막 스테이지 1 난이도와 함께 [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 점검합니다.
 
 ## 막별 수치
 

@@ -76,7 +76,7 @@ func turn() -> Control:
 			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다.")))], GAP),
 		UiType.heading(tr("반응: 턴마다 하나만")),
 		_cards([
-			_card(leave, tr("기회 공격"), [_line(tr("근접 상대의 주변에서 스스로 움직이면 공격받습니다."))], 1.0, tr("근접")),
+			_card(leave, tr("기회 공격"), [_line(tr("근접 상대의 주변을 스스로 벗어나면 공격받습니다."))], 1.0, tr("근접")),
 			_card(counter, tr("반격"), [_line(tr("주변 적이 전사를 노리다 빗나가면 되받아칩니다."))], 1.0, tr("전사")),
 			_card(dodge, tr("반사신경"), [_line(tr("맞기 직전에 이동력 1로 옆 칸에 피합니다."))], 1.0, tr("궁수")),
 		]),
