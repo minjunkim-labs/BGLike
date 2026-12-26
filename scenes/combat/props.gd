@@ -259,7 +259,10 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 					for other: CombatUnit in positions:
 						if other != target and health[other] > 0 and positions[other] == destination:
 							blocked = true
-					if blocked:
+					if target.is_push_immune():
+						step.advance = false
+						step.reason = tr("보스는 밀리지 않아 멈춤")
+					elif blocked:
 						step.advance = false
 						step.reason = tr("앞 유닛이 밀릴 칸이 없어 멈춤")
 					else:

@@ -173,7 +173,7 @@ func _test_45_four_casts() -> void:
 		mage.action_left = 1
 		if mage.concentration_turns > 0:
 			actions.status_clock.end_concentration(mage, "")
-		var cast: bool = actions.antlion(mage, Vector2i(3, 7)) if step % 2 == 0 else actions.fissure(mage, Vector2i(3, 7), Vector2i(1, 0))
+		var cast: bool = actions.antlion(mage, Vector2i(3, 7))
 		_check(cast and mage.spell_slots == 3 - step, "%d번째 시전 뒤 %d칸" % [step + 1, 3 - step])
 	mage.action_left = 1
 	actions.status_clock.end_concentration(mage, "")

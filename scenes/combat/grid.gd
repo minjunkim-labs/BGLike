@@ -3,7 +3,7 @@ extends RefCounted
 ## 높이를 가진 바닥을 상하좌우와 대각선 8방향으로 연결한 사각 격자(docs/design/combat/diagonal.md).
 ## 인접(Bordering)은 상하좌우 4칸, 주변(Surrounding)은 대각선을 더한 8칸이다.
 
-## 상하좌우. 갈라진 대지의 방향과 바위가 구르는 방향도 이 넷이다.
+## 상하좌우. 바위가 구르는 방향도 이 넷이다.
 const DIRECTIONS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)
 ]
@@ -155,7 +155,7 @@ func _is_wall_for(cell: Vector2i, trees_open: bool) -> bool:
 	return not is_inside(cell) or (blocked_cells.has(cell) and not (trees_open and trees.has(cell)))
 
 
-## 인접: 상하좌우 1칸이면서 높이 차 1 이하. 대각선을 빼는 규칙(팔랑크스, 새끼 낳기, 갈라진 대지에서 밀려남, 반사신경)이 쓴다.
+## 인접: 상하좌우 1칸이면서 높이 차 1 이하. 대각선을 빼는 규칙(팔랑크스, 새끼 낳기, 반사신경)이 쓴다.
 func are_bordering(a: Vector2i, b: Vector2i) -> bool:
 	return (b - a) in DIRECTIONS and absi(height_at(a) - height_at(b)) <= 1
 
@@ -432,7 +432,7 @@ func pull_cells(actor: CombatUnit, target: CombatUnit,
 
 
 func can_shove(actor: CombatUnit, target: CombatUnit) -> bool:
-	if actor == null or target == null or not are_surrounding(actor.cell, target.cell):
+	if actor == null or target == null or target.is_push_immune() or not are_surrounding(actor.cell, target.cell):
 		return false
 	var destination: Vector2i = push_destination(actor.cell, target.cell)
 	return (not is_blocked(destination) and not is_corner_blocked(target.cell, destination) and unit_at(destination) == null

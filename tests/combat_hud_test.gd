@@ -1411,8 +1411,8 @@ func _test_spell_slot_tooltip() -> void:
 	hud.refresh_actions(actions, "keystone", actor)
 	var tip: String = hud.spell_slot_label.tooltip_text
 	_check(hud.spell_slot_label.visible and "마법 슬롯 2/3" in tip
-		and "개미지옥" in tip and "갈라진 대지" in tip and "바위 썰매" in tip,
-		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 세 스킬 표시: " + tip)
+		and "개미지옥" in tip and "바위 썰매" in tip,
+		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 두 스킬 표시: " + tip)
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
 	_check(not (badges["antlion"] as Label).visible and _cost_text(costs["antlion"]) == "★",
@@ -3234,7 +3234,7 @@ func _test_unit_panel_status_hover() -> void:
 		and not hover_rect.intersects(skills_panel.get_global_rect()),
 		"#796: 산만함 2턴 마우스 호버는 상태 줄 바로 아래에 headed 형식으로 표시: %s" % hover_rect)
 	await _hover(hud.end_button)
-	# 독(기간 없음)과 보스 전용 2종(과부하 대기/켜짐·기절 면역)도 검증한다.
+	# 독(기간 없음)과 보스 전용 3종(과부하 대기/켜짐·기절 면역·밀림 면역)도 검증한다.
 	var boss: CombatUnit = CombatUnit.new()
 	boss.is_ally = false
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
@@ -3245,8 +3245,9 @@ func _test_unit_panel_status_hover() -> void:
 	var boss_buttons: Dictionary[String, Button] = {}
 	for button: Button in hud.status_buttons():
 		boss_buttons[button.text] = button
-	_check("독1(기간 없음)" in boss_buttons and "과부하 대기(HP 20 이하)" in boss_buttons and "기절 면역" in boss_buttons,
-		"#796: 보스 상태 줄에 독(기간 없음)·과부하 대기·기절 면역 표시: %s" % [boss_buttons.keys()])
+	_check("독1(기간 없음)" in boss_buttons and "과부하 대기(HP 20 이하)" in boss_buttons and "기절 면역" in boss_buttons
+		and "밀림 면역" in boss_buttons,
+		"#796: 보스 상태 줄에 독(기간 없음)·과부하 대기·기절 면역·밀림 면역 표시: %s" % [boss_buttons.keys()])
 	var overload_wait_btn: Button = boss_buttons["과부하 대기(HP 20 이하)"]
 	_check(overload_wait_btn.tooltip_text == CombatActionRules.overload_text(boss),
 		"#796: 과부하 대기 설명은 CombatActionRules.overload_text()를 재사용")
@@ -5919,7 +5920,7 @@ func _test_overload_and_water_guidance() -> void:
 	var long_status: String = hud.status_text()
 	var robot_status_buttons: Array[Button] = hud.status_buttons()
 	var status_row_rect: Rect2 = hud.status_row.get_global_rect()
-	var wrapped_cleanly: bool = robot_status_buttons.size() == 5 and robot_status_buttons.all(
+	var wrapped_cleanly: bool = robot_status_buttons.size() == 6 and robot_status_buttons.all(
 		func(button: Button) -> bool: return status_row_rect.encloses(button.get_global_rect()))
 	_check("기절 면역" in long_status and wrapped_cleanly,
 		"가장 긴 상태 줄은 HFlowContainer 항목 단위로 줄바꿈: " + long_status)
@@ -5937,7 +5938,7 @@ func _test_overload_and_water_guidance() -> void:
 	var portraits: Dictionary = hud.get("_portraits")
 	var robot_lines: PackedStringArray = (portraits[robot] as Button).tooltip_text.split("\n")
 	_check(robot_lines.size() == 7 and robot_lines[0] == "고철로봇-1000"
-		and robot_lines[1] == "상태: 기절 면역"
+		and robot_lines[1] == "상태: 기절 면역, 밀림 면역"
 		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하에서 켜짐"
 		and robot_lines[4] == "턴마다: 행동 2번"
 		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"

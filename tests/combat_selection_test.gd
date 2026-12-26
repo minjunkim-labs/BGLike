@@ -177,6 +177,14 @@ func _test_target_unit_and_shove_preview() -> void:
 		_check((fall_line in landing.warnings) == friendly and (fall_line in landing.facts) != friendly,
 			"밀치기 낙하 피해 안내는 아군이면 경고, 적이면 알림: %s %s" % [landing.warnings, landing.facts])
 	f.actions.grid.heights = {}
+	# 보스는 밀리지 않으므로 착지 결과 대신 이유를 보인다.
+	enemy.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	f.actions.grid.pits = [fall_cell]
+	var boss_shove: CombatActionNote = f.selection._shove_note(warrior, f.actions, enemy)
+	var boss_charge: CombatActionNote = f.selection._steel_charge_note(warrior, f.actions, enemy)
+	_check(boss_shove.warnings == ["보스는 밀리지 않음"] and "보스는 밀리지 않음: 쓰러뜨려야 전진" in boss_charge.warnings
+		and "낙사" not in boss_charge.facts, "보스 밀치기·강철 돌진 안내: %s %s" % [boss_shove.warnings, boss_charge.warnings])
+	f.actions.grid.pits = []
 
 
 func _test_aim_and_facing_commands() -> void:

@@ -9,8 +9,6 @@ class Command extends RefCounted:
 	var kind: Kind = Kind.NONE
 	var action: String = ""
 	var cell: Vector2i = Vector2i(-1, -1)
-	## 갈라진 대지의 선 방향(상하좌우 한 칸). 다른 명령은 쓰지 않는다.
-	var direction: Vector2i = Vector2i.ZERO
 	## 바위 썰매의 목적지 칸. cell은 옮길 아군의 칸이다. 다른 명령은 쓰지 않는다.
 	var destination: Vector2i = Vector2i(-1, -1)
 	var target: CombatUnit
@@ -57,8 +55,6 @@ signal oil_ignited(cells: Array[Vector2i])
 signal prop_impacted(cell: Vector2i, broken: bool)
 ## 바위벽이 땅에서 솟았다. 표시용이다.
 signal prop_raised(prop: CombatGrid.Prop)
-## 갈라진 대지가 열리거나(opened) 닫혔다(표시용). cells는 바뀐 칸이다.
-signal fissure_shifted(cells: Array[Vector2i], opened: bool)
 signal reaction_requested(kind: String, prompt: String)
 signal reaction_decided(use_reaction: bool)
 
@@ -169,13 +165,12 @@ func _init() -> void:
 	resolution.oil_ignited.connect(oil_ignited.emit)
 	resolution.prop_impacted.connect(prop_impacted.emit)
 	resolution.prop_raised.connect(prop_raised.emit)
-	resolution.fissure_shifted.connect(fissure_shifted.emit)
 	resolution.on_incapacitated = _on_resolution_incapacitated
 	resolution.on_revived = status_clock.on_revived
 	resolution.on_land_water = status_clock.clear_burn_in_water
 	resolution.on_land_ground = grounds.apply_to_unit.bind(true)
 	status_clock.bind(resolution, grounds.clear_entered_for, grounds.apply_to_unit,
-		grounds.tick_persistent, grounds.has_persistent_for, grounds.end_concentration)
+		grounds.tick_persistent, grounds.has_persistent_for, grounds.remove_antlion)
 	grounds.bind(resolution, status_clock)
 	props.bind(resolution, status_clock, _spend_aegisal, _arm_moving_shot)
 
@@ -381,8 +376,6 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return stone_armor(actor, command.cell)
 				"stone_fairy":
 					return summon_stone_fairy(actor, command.cell)
-				"fissure":
-					return fissure(actor, command.cell, command.direction)
 				"rock_sled":
 					return await rock_sled(actor, command.cell, command.destination)
 			return false
@@ -803,8 +796,7 @@ func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
 func leave_note(unit: CombatUnit) -> String:
 	var notes: Array[String] = []
 	if unit.concentration_turns > 0:
-		notes.append(tr("이동하면 집중이 끝나고 갈라진 대지가 닫힘") if grounds.all().any(func(ground: CombatGrounds.Ground) -> bool:
-			return ground.kind == "fissure" and ground.source == unit) else tr("이동하면 집중이 끝나고 개미지옥이 사라짐"))
+		notes.append(tr("이동하면 집중이 끝나고 개미지옥이 사라짐"))
 	if grounds.antlion_holds(unit):
 		notes.append(tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d") % CombatGrounds.ESCAPE_DC)
 	return "\n".join(notes)
@@ -864,8 +856,6 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 		cells = cells.filter(func(cell: Vector2i) -> bool: return can_place_wall(origin, cell))
 	elif action == "antlion":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return antlion_reason(actor, cell, from_cell).is_empty())
-	elif action == "fissure":
-		cells = cells.filter(func(cell: Vector2i) -> bool: return fissure_reason(actor, cell, Vector2i.ZERO, from_cell).is_empty())
 	elif action == "stone_armor":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return stone_armor_reason(actor, cell, from_cell).is_empty())
 	elif action == "stone_fairy":
@@ -912,33 +902,6 @@ func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 ## 칸 조준 동작의 `사거리 a~b칸 밖`.
 func out_of_range_text(actor: CombatUnit, action: String) -> String:
 	return tr("사거리 %d~%d칸 밖") % [CombatActionRules.aim_min_range(action), CombatActionRules.aim_range(actor, action)]
-
-
-## 갈라진 대지로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 가운데 칸 사거리 2~3, 높이 차 1 이하,
-## 선에 시전자 칸이 들어가는 조합 불가). direction이 ZERO면 가운데 칸만 보고, 고를 수 있는 방향이 하나라도 있어야 한다.
-func fissure_reason(actor: CombatUnit, cell: Vector2i, direction: Vector2i = Vector2i.ZERO,
-		from_cell: Vector2i = Vector2i(-1, -1)) -> String:
-	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if origin in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
-	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "fissure"),
-			CombatActionRules.aim_min_range("fissure"))):
-		return out_of_range_text(actor, "fissure")
-	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
-		return tr("높이가 2 이상 차이 남")
-	if direction == Vector2i.ZERO:
-		if not CombatGrid.DIRECTIONS.any(func(each: Vector2i) -> bool:
-				return fissure_reason(actor, cell, each, from_cell).is_empty()):
-			return tr("낭떠러지가 될 칸이 없음")
-		return ""
-	if direction not in CombatGrid.DIRECTIONS:
-		return tr("방향을 고르지 않음")
-	# 최소 사거리 2라 지금은 일어나지 않지만, 사거리가 바뀌어도 시전자 칸을 낭떠러지로 만들지 않게 막는다.
-	if origin in CombatGrounds.fissure_line(cell, direction):
-		return tr("선에 시전자 칸이 들어가 지정할 수 없음")
-	if grounds.fissure_sites(cell, direction).is_empty():
-		return tr("낭떠러지가 될 칸이 없음")
-	return ""
 
 
 ## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~3, 높이 차 1 이하).
@@ -1114,9 +1077,15 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if not can_use(actor, action):
 		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
 			if vine_pull_targets(actor).is_empty():
+				if units.any(func(unit: CombatUnit) -> bool:
+						return unit.hit_points > 0 and unit.is_push_immune() and CombatGrid.distance(actor.cell, unit.cell) == 2):
+					return tr("보스는 끌려오지 않음")
 				return tr("2칸 떨어진 곳에 끌려올 적이 없음")
 			if vine_pull_open_cells(actor).is_empty():
 				return tr("주변에 빈 칸이 없음")
+		if action == "shove" and units.any(func(unit: CombatUnit) -> bool:
+				return unit.hit_points > 0 and unit.is_push_immune() and grid.are_surrounding(actor.cell, unit.cell)):
+			return tr("보스는 밀리지 않음")
 		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("고를 대상이나 칸이 없음")
 	return ""
 
@@ -1463,24 +1432,6 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 갈라진 대지(마법사, 행동·마법 슬롯 1): 가운데 칸과 방향의 일직선 3칸을 낭떠러지로 바꾸고 집중을 시작한다.
-## 집중이 끝나면 칸이 원래 높이의 바닥으로 돌아온다.
-func fissure(actor: CombatUnit, cell: Vector2i, direction: Vector2i) -> bool:
-	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "fissure")
-			or direction not in CombatGrid.DIRECTIONS or not fissure_reason(actor, cell, direction).is_empty()):
-		return false
-	CombatActionRules.pay(actor, "fissure")
-	var revision: int = resolution.revision
-	grounds.place_fissure(actor, cell, direction)
-	if revision != resolution.revision or is_over():
-		return true
-	status_clock.start_concentration(actor)
-	logged.emit(tr("%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(),
-		CombatActionRules.CONCENTRATION_TURNS, actor.spell_slots])
-	changed.emit()
-	return true
-
-
 ## 바위 썰매(마법사, 행동·마법 슬롯 1): 아군 한 명(본인 포함)을 목적지까지 옮긴다. 마법사 문서대로 이동이 아니라서
 ## 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥과 기름의 이탈 판정을 건너뛰고, 돌갑옷과 집중을 끝내지 않는다.
 ## 지나는 칸의 장판·아이템은 건드리지 않고, 도착한 칸에서만 물·불·독안개·떨어진 아이템을 처리한다.
@@ -1644,7 +1595,7 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 
 
 ## 활 후려치기: 보조 행동으로 주변의 적을 힘 d6 명중굴림·피해. 명중하고 대상이 살아 있으면 1칸 밀친다(내성 없음).
-## 밀려날 칸이 막혔으면 피해만 준다. 밀침은 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다.
+## 밀려날 칸이 막혔거나 보스면 피해만 준다. 밀침은 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다.
 func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "bow_bash"):
 		return false
@@ -1658,7 +1609,8 @@ func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 			resolution.land(target, grid.push_destination(actor.cell, target.cell))
 			logged.emit(tr("%s 활 후려치기: %s 1칸 밀침") % [actor.get_display_name(), target.get_display_name()])
 		else:
-			logged.emit(tr("%s 활 후려치기: 밀려날 칸이 막혀 피해만") % actor.get_display_name())
+			logged.emit((tr("%s 활 후려치기: 보스는 밀리지 않아 피해만") if target.is_push_immune()
+				else tr("%s 활 후려치기: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
 	_finish()
 	return true
 
@@ -1843,7 +1795,7 @@ func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 
 
 ## 강철 돌진: 보조 행동과 이동력 1을 써서 주변의 적을 공격한다. 명중하면 피해 뒤 1칸 밀고 빈 칸으로 1칸 전진한다.
-## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 벽 모서리에 막혔거나 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이면
+## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 벽 모서리에 막혔거나 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이거나 보스면
 ## 피해만 준다. 전진은 기회 공격을 받지 않는다.
 func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "steel_charge"):
@@ -1866,7 +1818,8 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 				status_clock.break_stone_armor(actor)
 			logged.emit(tr("%s 강철 돌진: 밀치고 전진") % actor.get_display_name())
 		else:
-			logged.emit(tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만") % actor.get_display_name())
+			logged.emit((tr("%s 강철 돌진: 보스는 밀리지 않아 피해만") if target.is_push_immune()
+				else tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
 	_finish()
 	return true
 
@@ -1884,13 +1837,13 @@ func vine_pull_area_cells(actor: CombatUnit) -> Array[Vector2i]:
 	return cells
 
 
-## 덩굴 끌기 대상: 거리가 2인 고리 16칸의 살아 있는 적. 주변의 적은 이미 가까워 뺀다.
+## 덩굴 끌기 대상: 거리가 2인 고리 16칸의 살아 있는 적. 주변의 적은 이미 가까워 빼고, 보스는 끌려오지 않아 뺀다.
 func vine_pull_targets(actor: CombatUnit) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
 	if actor == null:
 		return targets
 	for unit: CombatUnit in units:
-		if (unit.hit_points > 0 and unit.is_ally != actor.is_ally
+		if (unit.hit_points > 0 and unit.is_ally != actor.is_ally and not unit.is_push_immune()
 				and CombatGrid.distance(actor.cell, unit.cell) == 2):
 			targets.append(unit)
 	return targets

@@ -9,10 +9,10 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"attack": ["사거리", "명중", "피해", "상자: 부술", "바위: 굴릴"],
 	"sweep": ["정면 반달 5칸", "주변 칸", "대각선도", "시계방향", "적만", "적이 없어도: 쓸 수", "÷2"],
 	"cross_slash": ["주변 1칸", "× 2회", "타격마다 따로", "첫 타격에 쓰러지면: 둘째 타격은 취소", "전투마다 1/1", "행동\n보조"],
-	"steel_charge": ["1칸 밀치고", "1칸 전진", "쓰러져도: 그 칸으로 전진", "밀 수 없으면: 피해만", "기회 공격을 받지 않", "전투마다 1/1", "보조\n1\n"],
+	"steel_charge": ["1칸 밀치고", "1칸 전진", "쓰러져도: 그 칸으로 전진", "밀 수 없는 칸이나 보스: 피해만", "기회 공격을 받지 않", "전투마다 1/1", "보조\n1\n"],
 	"holy_veil": ["방어막\n건강 d12", "HP보다 먼저", "3턴", "더 큰 값"],
 	"battle_cry": ["명중 보너스\n의지 d8", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도", "전투마다 1/1"],
-	"shove": ["대상의 힘 DC", "1칸 밀려", "성공하면 버팀", "기절한 대상, 아군: 판정 없이", "주변 1칸", "대각선도"],
+	"shove": ["대상의 힘 DC", "1칸 밀려", "성공하면 버팀", "기절한 대상, 아군: 판정 없이", "보스: 밀려나지 않", "주변 1칸", "대각선도"],
 	"jump": ["1~2칸의 빈 바닥", "높이 2까지", "높이 3 이상", "피해를 받", "칸 수만큼", "칸 수 + 오르는 높이"],
 	"opportunity": ["주변에서 스스로 움직이면", "아직 내 주변이어도 공격", "피해"],
 	"counter": ["주변 적", "빗나가면", "반드시 명중"],
@@ -24,7 +24,7 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"whistle": ["세 줄 띠", "아무 칸이나", "방향만 정함", "띠 안의 적: 모두", "맵 끝까지", "의지", "산만함 2턴", "피해 없음", "불리", "전투마다 1/1"],
 	"aegisal": ["+2발", "1발을 쓰고", "2번 굴려 높은 값", "전투가 끝나면: 사라"],
 	"arrow_barrage": ["애기살", "한 대상", "대상이 쓰러지면: 남은 발은 사라", "막당 1/1"],
-	"bow_bash": ["내성굴림 없이 1칸 밀", "밀 수 없으면: 피해만", "옆에 적이 있어도: 불리하지 않"],
+	"bow_bash": ["내성굴림 없이 1칸 밀", "밀 수 없는 칸이나 보스: 피해만", "옆에 적이 있어도: 불리하지 않"],
 	"oil_throw": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나가면: 기름 칸은", "턴마다 한 번", "넘어짐", "아이템: 쓰지 않"],
 	"oil_bottle": ["십자 5칸", "3턴", "솜씨 DC 4", "들어가거나 나가면: 기름 칸은", "턴마다 한 번", "넘어짐", "기름병 1개"],
 	"reflex": ["공격의 명중이 확정되면", "상하좌우 1칸", "쓸 수 없을 때: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
@@ -34,7 +34,6 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"rock_wall": ["1~3칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽", "길과 조준이 모두 막혔을 때만"],
 	"rock_wall_dismiss": ["거리 제한 없음", "새로 가거나 더 빨리 갈 수 있는 칸", "더는 가려지지 않는 유닛", "집중 중: 쓸 수 없"],
 	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림이 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 DC 10", "탈출 실패: 그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동이나 기절로 끝", "★ 슬롯 1 (막당 3/3)", "피해로는 안 끝", "지나갈 때: 판정 없"],
-	"fissure": ["일직선 3칸", "2~3칸", "아군도", "그대로인 칸: 유닛이 밀려날 곳이 없는 칸", "인접한 칸 아무 데나 피해 없이", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응 불가", "★ 슬롯 1 (막당"],
 	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "갈 곳이 없는 아군: 고를 수 없", "대상의 이동력: 쓰지 않", "기회 공격: 받지 않", "개미지옥, 기름: 이탈 판정 없", "돌갑옷: 그대로", "집중 중: 쓸 수 없", "★ 슬롯 1 (막당"],
 	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC +2", "이미 걸린 대상: 쓸 수 없", "이동력으로 이동: 사라", "강제 이동: 사라지지 않", "전투마다 2/2"],
 	"stone_fairy": ["1~3칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "사라질 때: 쓰러지거나 전투가 끝나면"],
@@ -328,14 +327,13 @@ func _test_language() -> void:
 	var open: CombatSkillCard = _card("antlion", mage, true)
 	_check("Start on it: Movement halved" in open.shown_text() and "Concentration No actions" in open.shown_text(),
 		"영어 펼친 창의 규칙과 용어 풀이: " + open.shown_text())
-	var split: CombatSkillCard = _card("fissure", mage, true)
-	_check(split.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
-		return "]concentration[/color][/u]" in label.text), "문장 안의 소문자 용어에도 밑줄")
+	_check(open.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
+		return "]arcing[/color][/u]" in label.text), "문장 안의 소문자 용어에도 밑줄")
 	_check(CombatSkillGuide.intro(archer, "attack") == "Shoot an arrow at a distant enemy.", "원거리 기본 공격 소개도 영어")
 	TranslationServer.set_locale("ko")
 	_check(_antlion_texts() == korean and korean[0] == "개미지옥", "다시 한국어")
 	TranslationServer.set_locale(locale_before)
-	for node: Node in [shut, open, split, mage, archer]:
+	for node: Node in [shut, open, mage, archer]:
 		node.free()
 
 
@@ -352,8 +350,7 @@ func _test_english_rules() -> void:
 			"trick_arrow": ["a hit deals the number rolled", "2–3 | Water", "4–6 | Fire", "ally's tile"],
 			"firework_arrow": ["! Allies and you are hit too.", "just once each"]},
 		CombatUnit.Kind.MAGE: {
-			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Lose all movement this turn", "Crossing: No roll"],
-			"fissure": ["! Allies are pushed too.", "off the line", "nowhere to go", "no damage"]}}
+			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Lose all movement this turn", "Crossing: No roll"]}}
 	for kind: CombatUnit.Kind in units:
 		var unit: CombatUnit = _unit(kind)
 		for skill: String in units[kind]:
@@ -888,7 +885,7 @@ func _test_ability_uses() -> void:
 	boss.is_ally = false
 	boss.initiative_roll = 1
 	var strength: String = "|".join(CombatSkillGuide.ability_uses(boss, CombatUnit.Ability.STRENGTH))
-	_check(strength == "공격: 명중과 피해|스킬: 만능팔, 회전회오리|내성: 밀치기, 덩굴 끌기, 개미지옥", "보스 힘: " + strength)
+	_check(strength == "공격: 명중과 피해|스킬: 만능팔, 회전회오리|내성: 개미지옥", "보스 힘: " + strength)
 	_check("|".join(CombatSkillGuide.ability_uses(boss, CombatUnit.Ability.AGILITY)).ends_with("내성: 폭죽 화살"), "보스는 바위 기절에 면역: "
 		+ "|".join(CombatSkillGuide.ability_uses(boss, CombatUnit.Ability.AGILITY)))
 	boss.free()

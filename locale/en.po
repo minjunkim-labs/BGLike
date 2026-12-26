@@ -273,10 +273,6 @@ msgid "개미지옥"
 msgstr "Antlion Pit"
 
 #: scenes/combat/action_rules.gd
-msgid "갈라진 대지"
-msgstr "Split Earth"
-
-#: scenes/combat/action_rules.gd
 msgid "바위 썰매"
 msgstr "Rock Sled"
 
@@ -354,12 +350,12 @@ msgstr ""
 msgid ""
 "명중하면: 1칸 밀치고, 비운 칸으로 1칸 전진\n"
 "대상이 쓰러져도: 그 칸으로 전진\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "전진할 때: 기회 공격을 받지 않음"
 msgstr ""
 "On a hit: Push the target 1 tile and move 1 tile into its space\n"
 "Target down: You still move onto its tile\n"
-"No push: If it can't be pushed, damage only\n"
+"No room or a boss: Deals damage only\n"
 "Advance: Draws no opportunity attacks"
 
 #: scenes/combat/action_rules.gd
@@ -389,11 +385,11 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "명중하면: 내성굴림 없이 1칸 밀침\n"
-"밀 수 없으면: 피해만 줌\n"
+"밀 수 없는 칸이나 보스: 피해만 줌\n"
 "옆에 적이 있어도: 불리하지 않음"
 msgstr ""
 "On a hit: Push 1 tile with no save\n"
-"No push: If it can't be pushed, damage only\n"
+"No room or a boss: Deals damage only\n"
 "Enemy near: No disadvantage"
 
 #: scenes/combat/action_rules.gd
@@ -419,10 +415,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "내성굴림 실패: 1칸 밀려남, 대각선도 가능\n"
-"기절한 대상, 아군: 판정 없이 밀려남"
+"기절한 대상, 아군: 판정 없이 밀려남\n"
+"보스: 밀려나지 않음"
 msgstr ""
 "Failed save: Pushed 1 tile, diagonals too\n"
-"No save: Allies and stunned targets are always pushed"
+"No save: Allies and stunned targets are always pushed\n"
+"Boss: Can't be pushed"
 
 #: scenes/combat/action_rules.gd
 msgid "회복량: 최대 HP를 넘지 않음"
@@ -514,10 +512,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "내성굴림 실패: 적을 모두 내 주변의 빈 칸으로 끌어옴\n"
-"기절한 적: 판정 없이 끌려옴"
+"기절한 적: 판정 없이 끌려옴\n"
+"보스: 끌려오지 않음"
 msgstr ""
 "Failed save: Every such enemy is pulled to an empty tile surrounding you\n"
-"Stunned: Pulled with no save"
+"Stunned: Pulled with no save\n"
+"Boss: Can't be pulled"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -558,20 +558,6 @@ msgstr ""
 "Start on it: Movement halved (rounded up), roll to escape\n"
 "Escape fails: Lose all movement this turn\n"
 "Crossing: No roll"
-
-#: scenes/combat/action_rules.gd
-msgid ""
-"아군도 밀려납니다.\n"
-"낭떠러지: 고른 칸이 가운데인 가로나 세로 3칸\n"
-"그 칸의 유닛: 선 밖의 인접한 칸 아무 데나 피해 없이 밀려남\n"
-"그대로인 칸: 유닛이 밀려날 곳이 없는 칸, 상자, 바위, 바위벽\n"
-"집중이 끝나면: 원래 바닥으로 돌아옴"
-msgstr ""
-"Allies are pushed too.\n"
-"Pit: 3 tiles in a straight line, centered on the chosen tile\n"
-"Units: Pushed to a random adjacent tile off the line, no damage\n"
-"Unchanged: Tiles whose unit has nowhere to go, or with a crate, boulder or rock wall\n"
-"After: The ground returns when concentration ends"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -856,10 +842,6 @@ msgid "낙하 피해 %d"
 msgstr "Fall damage %d"
 
 #: scenes/combat/actions.gd
-msgid "이동하면 집중이 끝나고 갈라진 대지가 닫힘"
-msgstr "Moving ends concentration and closes Split Earth"
-
-#: scenes/combat/actions.gd
 msgid "이동하면 집중이 끝나고 개미지옥이 사라짐"
 msgstr "Moving ends concentration and removes Antlion Pit"
 
@@ -895,18 +877,6 @@ msgstr "Already has Stone Armor"
 #: scenes/combat/actions.gd
 msgid "사거리 %d~%d칸 밖"
 msgstr "Outside range %d–%d"
-
-#: scenes/combat/actions.gd
-msgid "낭떠러지가 될 칸이 없음"
-msgstr "No tile here can become a pit"
-
-#: scenes/combat/actions.gd
-msgid "방향을 고르지 않음"
-msgstr "No direction chosen"
-
-#: scenes/combat/actions.gd
-msgid "선에 시전자 칸이 들어가 지정할 수 없음"
-msgstr "The line can't include the caster's tile"
 
 #: scenes/combat/actions.gd
 msgid "깔 수 있는 칸이 없음"
@@ -989,12 +959,21 @@ msgid "HP가 이미 최대"
 msgstr "HP already full"
 
 #: scenes/combat/actions.gd
+msgid "보스는 끌려오지 않음"
+msgstr "Bosses can't be pulled"
+
+#: scenes/combat/actions.gd
 msgid "2칸 떨어진 곳에 끌려올 적이 없음"
 msgstr "No enemy to pull 2 tiles away"
 
 #: scenes/combat/actions.gd
 msgid "주변에 빈 칸이 없음"
 msgstr "No surrounding empty tile"
+
+#: scenes/combat/actions.gd
+#: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음"
+msgstr "Bosses can't be pushed"
 
 #: scenes/combat/actions.gd
 msgid "이동이 없거나 이미 효과 적용 중"
@@ -1099,6 +1078,10 @@ msgid "%s 활 후려치기: %s 1칸 밀침"
 msgstr "%s Bow Bash: %s pushed 1 tile"
 
 #: scenes/combat/actions.gd
+msgid "%s 활 후려치기: 보스는 밀리지 않아 피해만"
+msgstr "%s Bow Bash: bosses can't be pushed, damage only"
+
+#: scenes/combat/actions.gd
 msgid "%s 활 후려치기: 밀려날 칸이 막혀 피해만"
 msgstr "%s Bow Bash: push blocked, damage only"
 
@@ -1160,6 +1143,10 @@ msgstr "%s Steel Charge: advances into the fallen target's tile"
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀치고 전진"
 msgstr "%s Steel Charge: pushes and advances"
+
+#: scenes/combat/actions.gd
+msgid "%s 강철 돌진: 보스는 밀리지 않아 피해만"
+msgstr "%s Steel Charge: bosses can't be pushed, damage only"
 
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
@@ -1561,22 +1548,6 @@ msgstr "%s Antlion Pit gone"
 msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "Antlion Pit escape Strength save"
 
-#: scenes/combat/grounds.gd
-msgid "%s 밀려날 칸이 없어 땅이 그대로 남음"
-msgstr "%s can't be pushed, so the ground stays whole"
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지: 옆 칸으로 밀려남"
-msgstr "%s Split Earth: pushed to the next tile"
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지: 낭떠러지 %d칸"
-msgstr "%s Split Earth · pit tiles: %d"
-
-#: scenes/combat/grounds.gd
-msgid "%s 갈라진 대지 닫힘"
-msgstr "%s Split Earth closed"
-
 #: scenes/combat/item_comparison.gd
 msgid "애기살 최대 %d발→%d발"
 msgstr "Max baby arrows %d→%d"
@@ -1931,6 +1902,10 @@ msgid "높은 곳에서 떨어져 부서짐"
 msgstr "falls from a height and shatters"
 
 #: scenes/combat/props.gd
+msgid "보스는 밀리지 않아 멈춤"
+msgstr "stops, bosses can't be pushed"
+
+#: scenes/combat/props.gd
 msgid "앞 유닛이 밀릴 칸이 없어 멈춤"
 msgstr "stops, the unit ahead can't be pushed"
 
@@ -2116,6 +2091,10 @@ msgid "명중하면 밀려나는 쪽: %s"
 msgstr "Push direction on a hit: %s"
 
 #: scenes/combat/selection.gd
+msgid "보스는 밀리지 않음: 쓰러뜨려야 전진"
+msgstr "Bosses can't be pushed: advance only if it goes down"
+
+#: scenes/combat/selection.gd
 msgid "밀려날 칸이 막힘: 쓰러뜨려야 전진"
 msgstr "No room to push: advance only if it goes down"
 
@@ -2275,26 +2254,6 @@ msgstr "Tiles moved: %d"
 #: scenes/combat/selection.gd
 msgid "아군 옮기기"
 msgstr "carry them"
-
-#: scenes/combat/selection.gd
-msgid "방향을 정할 옆 칸"
-msgstr "Adjacent tile for the direction"
-
-#: scenes/combat/selection.gd
-msgid "낭떠러지 %d칸"
-msgstr "Pit tiles: %d"
-
-#: scenes/combat/selection.gd
-msgid "밀려나는 유닛: %s"
-msgstr "Pushed: %s"
-
-#: scenes/combat/selection.gd
-msgid "아군도 밀려남"
-msgstr "Allies are pushed too"
-
-#: scenes/combat/selection.gd
-msgid "가르기"
-msgstr "split it"
 
 #: scenes/combat/selection.gd
 msgid "겨눌 칸"
@@ -2483,10 +2442,6 @@ msgid "들어온 자를 붙잡는 모래 함정을 팝니다."
 msgstr "Dig a sand trap that holds whoever steps in."
 
 #: scenes/combat/skill_guide.gd
-msgid "땅을 일직선으로 갈라 낭떠러지를 만듭니다."
-msgstr "Split the ground in a line and leave a pit."
-
-#: scenes/combat/skill_guide.gd
 msgid "발밑의 땅째로 아군을 실어 나릅니다."
 msgstr "Carry an ally, ground and all."
 
@@ -2537,10 +2492,6 @@ msgstr "Throw your whole body at a nearby enemy."
 #: scenes/combat/skill_guide.gd
 msgid "아군도 걸립니다."
 msgstr "Allies are caught too."
-
-#: scenes/combat/skill_guide.gd
-msgid "아군도 밀려납니다."
-msgstr "Allies are pushed too."
 
 #: scenes/combat/skill_guide.gd
 msgid "아군과 자신도 맞습니다."
@@ -2767,10 +2718,6 @@ msgid "힘 DC %d"
 msgstr "Strength DC %d"
 
 #: scenes/combat/skill_guide.gd
-msgid "옆 칸으로 밀어냄"
-msgstr "Pushes to a side tile"
-
-#: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
 msgstr "Within %d tiles on foot"
 
@@ -2879,10 +2826,6 @@ msgstr "%s, arcing, 3×3 area"
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사, 십자 5칸"
 msgstr "%s arcing, cross of 5 tiles"
-
-#: scenes/combat/skill_guide.gd
-msgid "%s 곡사, 일직선 3칸"
-msgstr "%s, arcing, 3 tiles in a line"
 
 #: scenes/combat/skill_guide.gd
 msgid "주변 1칸"
@@ -3090,12 +3033,12 @@ msgstr "Concentration, turns: %d"
 msgid ""
 "집중 %d턴\n"
 "행동·보조 행동·반응을 쓸 수 없습니다.\n"
-"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n"
+"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n"
 "피해를 받아도 풀리지 않습니다."
 msgstr ""
 "Concentration, turns: %d\n"
 "Actions, bonus actions and reactions can't be used.\n"
-"Trying to move, being stunned or going down ends it, and Antlion Pit or Split Earth disappears.\n"
+"Trying to move, being stunned or going down ends it, and Antlion Pit disappears.\n"
 "Taking damage doesn't end it."
 
 #: scenes/combat/status_clock.gd
@@ -3159,6 +3102,18 @@ msgid ""
 msgstr ""
 "Stun Immune\n"
 "This unit can't be stunned."
+
+#: scenes/combat/status_clock.gd
+msgid "밀림 면역"
+msgstr "Push Immune"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"밀림 면역\n"
+"밀려나거나 끌려가지 않습니다."
+msgstr ""
+"Push Immune\n"
+"This unit can't be pushed or pulled."
 
 #: scenes/combat/status_clock.gd
 msgid "만능팔 대기"
@@ -3347,10 +3302,10 @@ msgstr "●"
 #: scenes/combat/turn_hud.gd
 msgid ""
 "마법 슬롯 %d/%d\n"
-"개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
+"개미지옥·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다."
 msgstr ""
 "Spell slots %d/%d\n"
-"Antlion Pit, Split Earth and Rock Sled use 1 each. They refill at the start of an act."
+"Antlion Pit and Rock Sled use 1 each. They refill at the start of an act."
 
 #: scenes/combat/turn_hud.gd
 msgid "일어나기 · 이동력 %d"
@@ -4811,8 +4766,8 @@ msgid "고사리 갑주"
 msgstr "Bracken Armor"
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 2칸 떨어진 적을 모두 끌어당깁니다. 힘 내성굴림에 실패한 적은 전사 곁으로 끌려옵니다. 전투마다 한 번 쓸 수 있습니다."
-msgstr "Once per battle, as a bonus action, drag every enemy 2 tiles away to you. A Strength save resists it."
+msgid "보조 행동으로 2칸 떨어진 적을 모두 끌어당깁니다. 힘 내성굴림에 실패한 적은 전사 곁으로 끌려옵니다. 보스는 끌려오지 않습니다. 전투마다 한 번 쓸 수 있습니다."
+msgstr "Once per battle, as a bonus action, drag every enemy 2 tiles away to you. A Strength save resists it. Bosses can't be pulled."
 
 #: scenes/combat/item_data.json
 msgid "단궁"

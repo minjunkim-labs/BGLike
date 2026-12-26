@@ -86,7 +86,6 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"rock_wall": TranslationServer.tr("땅을 밀어 올려 길과 시야를 막습니다."),
 	"rock_wall_dismiss": TranslationServer.tr("세워 둔 벽을 무너뜨려 길을 엽니다."),
 	"antlion": TranslationServer.tr("들어온 자를 붙잡는 모래 함정을 팝니다."),
-	"fissure": TranslationServer.tr("땅을 일직선으로 갈라 낭떠러지를 만듭니다."),
 	"rock_sled": TranslationServer.tr("발밑의 땅째로 아군을 실어 나릅니다."),
 	"stone_armor": TranslationServer.tr("제자리를 지키는 아군을 돌로 감쌉니다."),
 	"stone_fairy": TranslationServer.tr("땅속의 돌멩이 요정을 불러 함께 싸웁니다."),
@@ -111,7 +110,6 @@ static var WARNINGS: Dictionary[String, String]:
 static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
 	"antlion": TranslationServer.tr("아군도 걸립니다."),
-	"fissure": TranslationServer.tr("아군도 밀려납니다."),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.")
 })
 ## 규칙 표에서 그림과 색으로 구분하는 속성.
@@ -204,7 +202,9 @@ static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> Packed
 	for action: String in CombatActionRules.SAVE_ABILITIES:
 		# 폭죽 화살은 아군도 맞는다. 독안개는 아래의 독에 함께 적는다.
 		var threatens: bool = action == "firework_arrow" or (action in CombatActionRules.MONSTER_ONLY) == unit.is_ally
-		if CombatActionRules.SAVE_ABILITIES[action] == ability and threatens and action != "fog":
+		var moves: bool = action in ["shove", "pull", "vine_pull"]
+		if (CombatActionRules.SAVE_ABILITIES[action] == ability and threatens and action != "fog"
+				and not (moves and unit.is_push_immune())):
 			found.append(CombatActionRules.NAMES[action])
 	match ability:
 		CombatUnit.Ability.STRENGTH:
@@ -273,8 +273,6 @@ static func shape(skill: String) -> Shape:
 			return Shape.new(CombatGrounds.cross_cells(Vector2i.ZERO))
 		"antlion", "firework_arrow":
 			return Shape.new(_block(-1, 1, -1, 1))
-		"fissure":
-			return Shape.new(CombatGrounds.fissure_line(Vector2i.ZERO, Vector2i.DOWN))
 		"cross_slash", "steel_charge", "bow_bash", "counter", "opportunity":
 			return Shape.new(CombatGrid.surrounding_cells(Vector2i.ZERO), true)
 		"phalanx":
@@ -364,8 +362,6 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"antlion":
 			found.append_array([_summary("fallen", TranslationServer.tr("명중 불리 · 이동 절반")),
 				Fact.new("save", TranslationServer.tr("탈출"), TranslationServer.tr("힘 DC %d") % CombatGrounds.ESCAPE_DC), _concentration()])
-		"fissure":
-			found.append_array([_summary("fallen", TranslationServer.tr("옆 칸으로 밀어냄")), _concentration()])
 		"rock_sled":
 			found.append(Fact.new("movement", TranslationServer.tr("이동"),
 				TranslationServer.tr("걸어서 %d칸 안") % CombatActionRules.ROCK_SLED_DISTANCE,
@@ -414,8 +410,6 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 			return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
 		"oil_throw", "oil_bottle":
 			return _range(cells, TranslationServer.tr("%s 곡사, 십자 5칸") % cells)
-		"fissure":
-			return _range(cells, TranslationServer.tr("%s 곡사, 일직선 3칸") % cells)
 	match CombatActionRules.range_kind(skill):
 		CombatActionRules.RangeKind.WEAPON, CombatActionRules.RangeKind.ADJACENT:
 			return _range(TranslationServer.tr("주변 1칸") if bounds.y == 1 else cells)

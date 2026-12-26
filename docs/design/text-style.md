@@ -60,7 +60,7 @@
 | 버튼 | 턴 종료 | End Turn |
 | 직업 소개 | 지하 굴착 도시에서 쫓겨난 두더지 인간 측량사 | A mole-folk surveyor exiled from the city below |
 | 스킬 소개 | 물일지 불일지, 쏴 봐야 아는 화살입니다. | Water or fire? Loose it and find out. |
-| 스킬 규칙 | 밀 수 없으면: 피해만 줌 | No push: If it can't be pushed, damage only |
+| 스킬 규칙 | 밀 수 없는 칸이나 보스: 피해만 줌 | No room or a boss: Deals damage only |
 | 아이템 | 엄폐를 무시합니다. 기본 공격 사거리가 1 줄어듭니다. | Ignores cover. Basic attack range is 1 shorter. |
 | 튜토리얼 | 한 번 더 우클릭하면 이동합니다. | Right-click again to move. |
 | 확인 | 이 저장을 지우고 새 게임을 시작하시겠습니까? | Delete this save and start a new game? |
@@ -114,6 +114,7 @@
 | 화상 | Burn | 독 | Poison | 기절 | Stunned |
 | 넘어짐 | Toppled | 산만함 | Distracted | 은신 | Stealth |
 | 과부하 | Overload | 기절 면역 | Stun Immune | 돌갑옷 | Stone Armor |
+| 밀림 면역 | Push Immune | | | | |
 
 ### 유닛
 
@@ -140,7 +141,7 @@
 | 효시 | Whistling Arrow | 은신 | Stealth |
 | 무빙샷 | Moving Shot | 쐐기돌 | Keystone |
 | 바위벽 | Rock Wall | 바위벽 해제 | Drop Wall |
-| 개미지옥 | Antlion Pit | 갈라진 대지 | Split Earth |
+| 개미지옥 | Antlion Pit | | |
 | 바위 썰매 | Rock Sled | 돌갑옷 | Stone Armor |
 | 두더지 발 | Mole Feet | 덩굴 끌기 | Vine Pull |
 | 밀치기 | Shove | 점프 | Jump |
