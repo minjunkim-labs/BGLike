@@ -449,5 +449,5 @@ flowchart TD
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 판매·재련·재화 | [골드와 거점](growth/gold-hub.md)에서 정함(골드, 상점, 조개 수집 동아리, 재련소 구현). 수치는 임시 | 최종 튜닝 |
 | 조합·추가 아이템 효과 | 없음 | 별도 기획 |
-| 직업별 스킬 수, 탱커 수단 | 현재 스킬 구성을 씀(전사 기본 8개·궁수 기본 8개 구현, 무빙샷은 유유자적 착용 시 제공. 마법사는 8개 중 7개 구현). 직업별 스킬 수는 늘어남(수 미정). 탱커 수단은 몬스터 성향 기획 뒤에 정함 | 스킬 디자인([#210 기획자 답변](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479), 2026-10-22) |
+| 직업별 스킬 수, 탱커 수단 | 현재 스킬 구성을 씀(전사 기본 8개·궁수 기본 8개 구현, 무빙샷은 유유자적 착용 시 제공. 마법사 7개 구현). 직업별 스킬 수는 늘어남(수 미정). 탱커 수단은 몬스터 성향 기획 뒤에 정함 | 스킬 디자인([#210 기획자 답변](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479), 2026-10-22) |
 | 직사 경로 차단 | [은/엄폐](combat/cover.md) 규칙으로 구현 완료([#358](https://github.com/minjunkim-labs/BGLike/issues/358)). 궁수·풋내기 궁수 기본 공격과 애기살 퍼붓기에 적용(바람 활은 곡사) | [#358](https://github.com/minjunkim-labs/BGLike/issues/358) |
