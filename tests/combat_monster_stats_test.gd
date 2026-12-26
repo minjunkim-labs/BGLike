@@ -73,7 +73,7 @@ func _test_stat_table() -> void:
 		[CombatUnit.Kind.FOG_SPIDER, 24, 5, 3, 6, 4, [6, 6, 8, 4, 4, 8]],
 		[CombatUnit.Kind.SCRAP_ROBOT_1000, 65, 6, 3, 5, 4, [12, 4, 8, 4, 12, 4]],
 		[CombatUnit.Kind.SCRAP_ROBOT_2000, 180, 7, 6, 8, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 10, 12, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 10, 8, 4, [12, 4, 8, 4, 12, 4]],
 	]
 	for row: Array in table:
 		var unit: CombatUnit = _enemy(row[0])

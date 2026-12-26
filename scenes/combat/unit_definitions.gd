@@ -138,7 +138,7 @@ static var SCRAP_ROBOT_3000: Dictionary = {
 	"art_id": "scrap_robot_3000",
 	"boss": true, "max_hit_points": 200,
 	"movement": 4,
-	"attack_bonus": 10, "damage_bonus": 12, "attack_range": 1,
+	"attack_bonus": 10, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull", "spin"]
 }
