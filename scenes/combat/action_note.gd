@@ -34,8 +34,8 @@ static func plain(line: String) -> CombatActionNote:
 
 
 ## 고를 칸이나 대상을 알린다.
-func pick(what: String, with: MouseButton = MOUSE_BUTTON_LEFT) -> CombatActionNote:
-	button = with
+func pick(what: String) -> CombatActionNote:
+	button = MOUSE_BUTTON_LEFT
 	step = what
 	confirms = false
 	return self

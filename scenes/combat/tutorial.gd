@@ -502,6 +502,9 @@ func _step_text(actor: CombatUnit) -> String:
 		return TutorialContent.OTHER_ACTION
 	match _step:
 		TutorialContent.MOVE:
+			# 점프는 좌클릭으로 정한다. 걷기의 "한 번 더 우클릭"을 띄우면 고른 점프가 풀린다.
+			if _selection.selected_action in ["jump", "moving_shot"]:
+				return TutorialContent.OTHER_ACTION
 			return _move_text(actor) if _selection.preview_path.is_empty() else TutorialContent.MOVE_AGAIN % actor.get_movement()
 		TutorialContent.ATTACK:
 			var picked: bool = _picked_target(actor) != null

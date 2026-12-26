@@ -211,9 +211,12 @@ func choose_move(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> C
 
 ## 좌클릭한 칸을 착지 칸 고르기로 받는지. 점프는 다른 스킬처럼 뛸 수 없는 칸을 눌러도 고른 채로 둔다.
 ## 무빙샷은 공격 뒤에 저절로 골라지므로, 도약할 수 없는 칸을 누르면 그만두고 보통 클릭으로 본다.
+## 벽 모서리에 막힌 빈 칸만은 고른 채로 두고 까닭을 알린다. 유닛이나 오브젝트가 있으면 그것을 고르는 클릭이다.
 func takes_landing(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> bool:
-	return _selected_action == "jump" or (_selected_action == "moving_shot"
-		and (cell in actions.moving_shot_cells(actor) or actions.grid.is_corner_blocked(actor.cell, cell)))
+	if _selected_action != "moving_shot":
+		return _selected_action == "jump"
+	return cell in actions.moving_shot_cells(actor) or (actions.grid.is_corner_blocked(actor.cell, cell)
+		and actions.grid.unit_at(cell) == null and actions.grid.prop_at(cell) == null)
 
 
 ## 좌클릭으로 점프·무빙샷의 착지 칸을 고른다. 유효한 같은 칸을 다시 누르면 실행 명령을 돌려준다.

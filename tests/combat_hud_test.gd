@@ -777,9 +777,9 @@ func _test_opportunity_attack_warning() -> void:
 	# 점프 미리보기: 출발 칸 이탈로 기회 공격 유발 시 출발 칸 위에 경고 아이콘 표시.
 	selection.reset()
 	selection.choose_action(ally, actions, "jump")
-	selection.choose_move(ally, actions, Vector2i(2, 9))
+	selection.choose_landing(ally, actions, Vector2i(2, 9))
 	battle.call("_update_turn_ui")
-	_check(map.opportunity_warning_cells() == [Vector2i(4, 9)] and "기회 공격 1명" in hud.preview_label.text,
+	_check(selection.selected_action == "jump" and map.opportunity_warning_cells() == [Vector2i(4, 9)] and "기회 공격 1명" in hud.preview_label.text,
 		"점프 미리보기에서 기회 공격 유발 시 출발 칸에 경고 아이콘과 안내 표시: " + str(map.opportunity_warning_cells()))
 	enemy.reaction_left = 0
 	battle.call("_update_turn_ui")

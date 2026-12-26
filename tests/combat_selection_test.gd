@@ -327,6 +327,13 @@ func _test_corner_blocked_notes() -> void:
 		"점프도 모서리에 막힌 대각선으로 뛰지 않는다")
 	preview = f.selection.build_preview(warrior, f.actions, f.units)
 	_check(preview.target_note == "벽 모서리가 막힘" and f.selection.selected_action == "jump", "점프도 막힌 이유를 알린다: " + preview.target_note)
+	# 무빙샷은 저절로 골라지므로, 막힌 칸이라도 적이 서 있으면 적을 고르는 클릭으로 본다.
+	warrior.moving_shot_ready = true
+	f.selection.offer_moving_shot(warrior, warrior)
+	_check(f.selection.takes_landing(warrior, f.actions, corner), "무빙샷도 모서리에 막힌 빈 칸은 이유를 알리는 클릭이다")
+	enemy.cell = corner
+	_check(not f.selection.takes_landing(warrior, f.actions, corner), "막힌 칸에 적이 있으면 무빙샷 도약 클릭으로 받지 않는다")
+	warrior.moving_shot_ready = false
 	f.selection.reset()
 	enemy.cell = corner
 	f.selection.choose_unit(warrior, f.actions, enemy)

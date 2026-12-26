@@ -3754,7 +3754,7 @@ msgstr "Again: go"
 
 #: scenes/help_pages.gd
 msgid "공격·스킬·점프"
-msgstr "Attack, Jump"
+msgstr "Any action"
 
 #: scenes/help_pages.gd
 msgid "좌클릭: 미리 보기"
