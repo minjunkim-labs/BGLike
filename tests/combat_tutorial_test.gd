@@ -509,6 +509,8 @@ func _test_guide_while_busy_or_other_action() -> void:
 	var actor: CombatUnit = (_battle.get("turns") as CombatTurns).current_unit
 	var actions: CombatActions = _battle.get("actions") as CombatActions
 	_battle.call("_on_action_selected", "jump")
+	await process_frame
+	_check(_text() == TutorialContent.OTHER_ACTION, "이동 단계에서 점프를 고르면 우클릭하라고 하지 않음: " + _text())
 	(_battle.get("selection") as CombatSelection).choose_landing(actor, actions, actions.jump_cells(actor).keys()[0])
 	_battle.call("_update_turn_ui")
 	await process_frame

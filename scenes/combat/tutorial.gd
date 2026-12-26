@@ -314,7 +314,7 @@ func _turn_chips(actor: CombatUnit) -> Array[TutorialOverlay.Chip]:
 ## 누를 곳을 밝히고 그 칸을 가리는 앞쪽 장식을 비쳐 보이게 한다.
 func _light_spots(actor: CombatUnit) -> void:
 	overlay.set_spots(_step_spots(actor))
-	if _step == TutorialContent.MOVE and _selection.preview_path.is_empty():
+	if _step == TutorialContent.MOVE and _selection.preview_path.is_empty() and not _picks_landing():
 		overlay.set_message(TutorialContent.MOVE_ANYWHERE if overlay.spots().is_empty() else _move_text(actor))
 	elif _step == TutorialContent.ATTACK:
 		# 화면을 옮기면 보이는 상대가 거미에서 상자로 바뀔 수 있다. 문구도 밝힌 상대를 따라간다.
@@ -497,13 +497,17 @@ func _move_text(actor: CombatUnit) -> String:
 	return TutorialContent.MOVE_TO_CRATE if _practice_prop(actor, cell) != null else TutorialContent.MOVE_FIRST
 
 
+## 점프나 무빙샷의 착지 칸을 고르는 중인지. 착지는 좌클릭으로 정하므로, 걷기의 우클릭 안내를 따르면 고른 도약이 풀린다.
+func _picks_landing() -> bool:
+	return _selection.selected_action in ["jump", "moving_shot"]
+
+
 func _step_text(actor: CombatUnit) -> String:
 	if _step in [TutorialContent.ATTACK, TutorialContent.SKILL] and _other_action_chosen(actor):
 		return TutorialContent.OTHER_ACTION
 	match _step:
 		TutorialContent.MOVE:
-			# 점프는 좌클릭으로 정한다. 걷기의 "한 번 더 우클릭"을 띄우면 고른 점프가 풀린다.
-			if _selection.selected_action in ["jump", "moving_shot"]:
+			if _picks_landing():
 				return TutorialContent.OTHER_ACTION
 			return _move_text(actor) if _selection.preview_path.is_empty() else TutorialContent.MOVE_AGAIN % actor.get_movement()
 		TutorialContent.ATTACK:
