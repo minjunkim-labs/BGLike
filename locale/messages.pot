@@ -21,19 +21,20 @@
 # res://scenes/combat/edge_marks.gd
 # res://scenes/combat/enemies.tscn
 # res://scenes/combat/enemy_ai.gd
+# res://scenes/combat/enhance_badge.gd
 # res://scenes/combat/floor_loot.gd
 # res://scenes/combat/grid.gd
 # res://scenes/combat/ground_art.gd
 # res://scenes/combat/grounds.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd
-# res://scenes/combat/enhance_badge.gd
 # res://scenes/combat/item_cell.gd
 # res://scenes/combat/item_comparison.gd
 # res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
 # res://scenes/combat/pinned_card.gd
+# res://scenes/combat/pit_rims.gd
 # res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
 # res://scenes/combat/preparation_state.gd
@@ -58,6 +59,7 @@
 # res://scenes/combat/stages/act3_stage2_enemies.tscn
 # res://scenes/combat/stages/act3_stage3_enemies.tscn
 # res://scenes/combat/status_clock.gd
+# res://scenes/combat/threat_counts.gd
 # res://scenes/combat/turn_hud.gd
 # res://scenes/combat/turn_order_scroll.gd
 # res://scenes/combat/turns.gd
@@ -3386,8 +3388,8 @@ msgstr ""
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"T를 누르면 적이 걸어와 때릴 수 있는 칸이 보입니다.\n"
-"점프와 스킬은 빨간 선 밖에도 닿을 수 있습니다."
+"T를 누르면 갈 수 있는 칸마다 때릴 수 있는 적의 수가 보입니다.\n"
+"적의 점프와 스킬은 세지 않습니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
@@ -3602,7 +3604,7 @@ msgid "누르는 동안 적 턴 4배속"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "적 공격 범위 켜고 끄기"
+msgid "칸마다 때릴 수 있는 적의 수"
 msgstr ""
 
 #: scenes/help_pages.gd

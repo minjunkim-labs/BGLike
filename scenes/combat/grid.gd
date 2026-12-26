@@ -242,10 +242,11 @@ func jump_path(actor: CombatUnit, destination: Vector2i) -> Array[Vector2i]:
 
 
 ## budget이 음수면 남은 이동력을 쓴다. 넘어진 유닛이 일어서기 비용을 뺀 이동력으로 보는 칸에 쓴다.
-func reachable_cells(actor: CombatUnit, budget: int = -1) -> Dictionary[Vector2i, int]:
+## vacated는 곧 비워질 칸이다. 거기 선 유닛을 없는 것으로 본다.
+func reachable_cells(actor: CombatUnit, budget: int = -1, vacated: Vector2i = Vector2i(-1, -1)) -> Dictionary[Vector2i, int]:
 	if actor == null:
 		return {}
-	var routes: Routes = _search(actor.cell, actor.movement_left if budget < 0 else budget)
+	var routes: Routes = _search(actor.cell, actor.movement_left if budget < 0 else budget, Vector2i(-1, -1), vacated)
 	routes.costs.erase(actor.cell)
 	return routes.costs
 
@@ -255,7 +256,7 @@ func walk_costs(origin: Vector2i) -> Dictionary[Vector2i, int]:
 	return _search(origin, map_size.x * map_size.y).costs
 
 
-func _search(origin: Vector2i, budget: int, destination: Vector2i = Vector2i(-1, -1)) -> Routes:
+func _search(origin: Vector2i, budget: int, destination: Vector2i = Vector2i(-1, -1), vacated: Vector2i = Vector2i(-1, -1)) -> Routes:
 	var routes: Routes = Routes.new()
 	if is_blocked(origin):
 		return routes
@@ -272,7 +273,7 @@ func _search(origin: Vector2i, budget: int, destination: Vector2i = Vector2i(-1,
 		# 이웃 순서는 같은 비용의 경로와 AI 선택을 결정한다.
 		for direction: Vector2i in ALL_DIRECTIONS:
 			var next: Vector2i = here + direction
-			if (not routes.parents.has(next) and is_floor(next) and not is_blocked(next) and unit_at(next) == null
+			if (not routes.parents.has(next) and is_floor(next) and not is_blocked(next) and (next == vacated or unit_at(next) == null)
 				and are_surrounding(here, next)):
 				routes.parents[next] = here
 				routes.costs[next] = cost

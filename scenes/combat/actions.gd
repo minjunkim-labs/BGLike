@@ -490,12 +490,13 @@ func _sink_in_antlion(actor: CombatUnit) -> void:
 
 ## 적이 다음 턴에 기본 공격으로 닿을 수 있는 칸(#556). 이동력 전체로 걸어 설 수 있는 칸에서 기본 공격 거리 안의 바닥이다.
 ## 남은 이동력·행동 자원·도약·스킬 사거리·엄폐는 보지 않고 AI 행동도 예고하지 않는다.
-func threat_cells(enemy: CombatUnit) -> Array[Vector2i]:
+## vacated는 아군이 떠나면 비워질 칸이다. 적이 그 칸으로 들어오거나 지나올 수 있다고 본다.
+func threat_cells(enemy: CombatUnit, vacated: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	if enemy == null or enemy.is_ally or enemy.hit_points <= 0 or enemy.stealthed:
 		return result
 	var stands: Array[Vector2i] = [enemy.cell]
-	stands.append_array(grid.reachable_cells(enemy, enemy.get_movement()).keys())
+	stands.append_array(grid.reachable_cells(enemy, enemy.get_movement(), vacated).keys())
 	var attack_range: int = enemy.get_attack_range()
 	if attack_range >= 2:
 		return _ranged_threat_cells(stands, attack_range)
