@@ -75,7 +75,7 @@ func _fight() -> CombatActions:
 ## 조작 탭의 키와 뜻. 입력 코드(battle.gd, camera.gd, project.godot)의 키를 손으로 옮겼다.
 ## 키를 누르면 그 일이 되는지는 combat_hud_test와 pause_test가 실제 입력으로 본다.
 const KEYS: Dictionary[String, String] = {
-	"1~9": "스킬 고르기", "Tab": "다음 아군 (Shift: 이전)", "Space": "누르는 동안 적 턴 4배속", "T": "적 공격 범위 켜고 끄기",
+	"1~9": "스킬 고르기", "Tab": "다음 아군 (Shift: 이전)", "Space": "누르는 동안 적 턴 4배속", "T": "칸마다 때릴 수 있는 적의 수",
 	"WASD": "맵 옮기기", "C": "맵을 처음 크기와 자리로", "↑↓←→": "버튼 사이 옮기기", "Enter A": "누르기", "F Y": "스킬 설명 고정 (우클릭)",
 	"PgUpPgDn RS": "긴 설명 넘기기", "Esc Start": "메뉴 열기 (전투·거점·정비)", "Esc": "창 닫기, 반응 넘기기"
 }
