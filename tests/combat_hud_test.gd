@@ -4038,10 +4038,11 @@ func _test_threat_skipped_while_busy() -> void:
 		"행동이 끝나면 위협 범위를 갱신")
 	# 바위 썰매의 이동 칸은 옮겨질 아군의 칸이므로, 시전자가 선 칸의 수만 센다.
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	# 야만인은 (4, 8)까지 닿고 전사가 선 (4, 9)에는 닿지 않는다.
+	battle.set("movement_cells", [Vector2i(4, 8)] as Array[Vector2i])
+	_check((battle.call("_threat_counts") as Dictionary).keys() == [Vector2i(4, 8)], "걸어갈 칸은 셈: " + str(battle.call("_threat_counts")))
 	selection.set("_selected_action", "rock_sled")
-	battle.set("movement_cells", [Vector2i(4, 8), Vector2i(4, 7)] as Array[Vector2i])
-	_check(units[2].cell == Vector2i(4, 1) and (battle.call("_threat_counts") as Dictionary).keys() == [units[0].cell],
-		"다른 유닛을 옮기는 스킬에서는 선 칸만 셈: " + str(battle.call("_threat_counts")))
+	_check((battle.call("_threat_counts") as Dictionary).is_empty(), "다른 유닛을 옮길 칸은 세지 않음: " + str(battle.call("_threat_counts")))
 	selection.reset()
 	battle.call("_update_turn_ui")
 	# 낭떠러지의 가린 둘레는 뛰거나 미는 동작을 고른 동안에만 비춘다.
