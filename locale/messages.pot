@@ -469,12 +469,6 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"벽을 고르면: 새로 가거나 더 빨리 갈 수 있는 칸, 더는 가려지지 않는 유닛이 보임\n"
-"집중 중: 쓸 수 없음"
-msgstr ""
-
-#: scenes/combat/action_rules.gd
-msgid ""
 "아군도 걸립니다.\n"
 "함정 위: 명중굴림이 불리\n"
 "함정에서 출발: 이동력 절반(올림), 탈출 판정\n"
@@ -493,17 +487,14 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"갈 곳이 없는 아군: 고를 수 없음\n"
 "대상의 이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
 "개미지옥, 기름: 이탈 판정 없음\n"
-"돌갑옷: 그대로 남음\n"
-"집중 중: 쓸 수 없음"
+"돌갑옷: 그대로 남음"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"이미 걸린 대상: 쓸 수 없음\n"
 "이동력으로 이동: 사라짐\n"
 "강제 이동: 사라지지 않음"
 msgstr ""
@@ -548,7 +539,6 @@ msgid ""
 "효과: 주변의 빈 칸으로 1칸 도약\n"
 "이동력: 쓰지 않음\n"
 "기회 공격: 받지 않음\n"
-"조작: 빈 칸을 두 번 우클릭\n"
 "다른 일을 하면: 사라짐"
 msgstr ""
 
@@ -889,6 +879,7 @@ msgstr ""
 #: scenes/combat/actions.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/tutorial_content.gd
+#: scenes/help_pages.gd
 msgid "이동"
 msgstr ""
 
@@ -2423,6 +2414,10 @@ msgid "아군과 자신도 맞습니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+msgid "집중 중 행동 불가, 이동하면 끝납니다."
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
 msgid "집중"
 msgstr ""
 
@@ -3542,10 +3537,6 @@ msgid "뒤로"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "이동·점프"
-msgstr ""
-
-#: scenes/help_pages.gd
 msgid "우클릭: 길 보기"
 msgstr ""
 
@@ -3554,7 +3545,7 @@ msgid "한 번 더: 이동"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "공격·스킬"
+msgid "공격·스킬·점프"
 msgstr ""
 
 #: scenes/help_pages.gd

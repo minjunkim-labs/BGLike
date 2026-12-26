@@ -195,37 +195,60 @@ func choose_action(actor: CombatUnit, actions: CombatActions, action: String) ->
 	return Command.new()
 
 
-## 우클릭으로 이동·점프·무빙샷 목적지를 고른다. 유효한 같은 칸을 다시 누르면 실행 명령을 돌려준다.
+## 우클릭으로 이동 목적지를 고른다. 유효한 같은 칸을 다시 누르면 실행 명령을 돌려준다. 고르던 동작은 그만두고 걷는다.
 func choose_move(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
 	var path: Array[Vector2i] = []
-	var jumping: bool = _selected_action == "jump"
-	# 무빙샷 도약도 점프처럼 착지 칸을 먼저 보고 같은 칸을 다시 우클릭하면 뛴다(#528).
-	var leaping: bool = _selected_action == "moving_shot"
-	if actor != null and actor.is_ally:
-		if leaping:
-			if cell in actions.moving_shot_cells(actor):
-				path = [cell]
-		elif jumping and actions.jump_cells(actor).has(cell):
-			path = actions.grid.jump_path(actor, cell)
-		elif not jumping and actions.can_move(actor, cell):
-			path = actions.grid.path_to(actor, cell)
-	if _selected_action not in ["jump", "moving_shot"]:
-		_selected_action = "move"
-		_action_explicit = false
-	var confirmed: bool = not path.is_empty() and not _preview_path.is_empty() and cell == _preview_cell
+	if actor != null and actor.is_ally and actions.can_move(actor, cell):
+		path = actions.grid.path_to(actor, cell)
+	var walking: bool = _selected_action == "move"
+	_selected_action = "move"
+	_action_explicit = false
+	if walking and _confirms_path(path, cell):
+		return _path_command(Command.Kind.MOVE, cell)
+	_preview_landing(path, cell)
+	if path.is_empty() and actor != null and actor.is_ally and actions.grid.is_corner_blocked(actor.cell, cell):
+		_corner_cell = cell
+	return Command.new()
+
+
+## 좌클릭한 칸을 착지 칸 고르기로 받는지. 점프는 다른 스킬처럼 뛸 수 없는 칸을 눌러도 고른 채로 둔다.
+## 무빙샷은 공격 뒤에 저절로 골라지므로, 도약할 수 없는 칸을 누르면 그만두고 보통 클릭으로 본다.
+func takes_landing(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> bool:
+	return _selected_action == "jump" or (_selected_action == "moving_shot" and cell in actions.moving_shot_cells(actor))
+
+
+## 좌클릭으로 점프·무빙샷의 착지 칸을 고른다. 유효한 같은 칸을 다시 누르면 실행 명령을 돌려준다.
+func choose_landing(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
+	_inspected_unit = null
+	var path: Array[Vector2i] = []
+	if _selected_action == "moving_shot":
+		path = [cell]
+	elif actions.jump_cells(actor).has(cell):
+		path = actions.grid.jump_path(actor, cell)
+	if _confirms_path(path, cell):
+		return _path_command(Command.Kind.MOVING_SHOT if _selected_action == "moving_shot" else Command.Kind.JUMP, cell)
+	_preview_landing(path, cell)
+	return Command.new()
+
+
+func _confirms_path(path: Array[Vector2i], cell: Vector2i) -> bool:
+	return not path.is_empty() and not _preview_path.is_empty() and cell == _preview_cell
+
+
+func _path_command(kind: Command.Kind, cell: Vector2i) -> Command:
 	clear_preview()
-	if confirmed:
-		var command: Command = Command.new()
-		command.kind = Command.Kind.MOVING_SHOT if leaping else (Command.Kind.JUMP if jumping else Command.Kind.MOVE)
-		command.action = _selected_action
-		command.cell = cell
-		return command
+	var command: Command = Command.new()
+	command.kind = kind
+	command.action = _selected_action
+	command.cell = cell
+	return command
+
+
+func _preview_landing(path: Array[Vector2i], cell: Vector2i) -> void:
+	clear_preview()
 	if not path.is_empty():
 		_preview_cell = cell
 		_preview_path = path.duplicate()
-	elif actor != null and actor.is_ally and actions.grid.is_corner_blocked(actor.cell, cell):
-		_corner_cell = cell
-	return Command.new()
 
 
 ## 지금 선택으로 대상을 눌렀을 때 쓰는 동작. 공용 `attack`은 직업의 기본 공격(마법사는 쐐기돌)으로 바꾼다(#1002).
@@ -736,7 +759,7 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 func _jump_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of("jump")
 	if _preview_path.is_empty():
-		return note.pick(tr("착지할 칸"), MOUSE_BUTTON_RIGHT)
+		return note.pick(tr("착지할 칸"))
 	var cell: Vector2i = _preview_cell
 	var fall: int = actions.fall_damage(actor, cell)
 	note.fact(tr("이동력 %d") % actions.jump_cells(actor).get(cell, 0))
@@ -746,7 +769,7 @@ func _jump_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
 	for warning: String in [actions.leave_note(actor), actions.water_note(cell), actions.slip_note(actor, [cell])]:
 		for line: String in warning.split("\n", false):
 			note.warn(line)
-	return note.fact(actions.pickup_note(actor, [cell])).confirm(tr("뛰기"), MOUSE_BUTTON_RIGHT)
+	return note.fact(actions.pickup_note(actor, [cell])).confirm(tr("뛰기"))
 
 
 func _sweep_note(actor: CombatUnit, actions: CombatActions, facing_preview: bool,

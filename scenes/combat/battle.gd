@@ -692,6 +692,7 @@ func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
 		tutorial.turn_ending()
+		camera.center_after_turn()
 		_batch_turn_ui(turns.end_turn)
 
 
@@ -1129,6 +1130,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	var actor: CombatUnit = turns.current_unit
 	if actor == null or not actor.is_ally:
 		return
+	# 점프와 무빙샷은 다른 스킬처럼 좌클릭으로 착지 칸을 고르고 한 번 더 눌러 뛴다.
+	if event.button_index == MOUSE_BUTTON_LEFT and selection.takes_landing(actor, actions, cell):
+		get_viewport().set_input_as_handled()
+		await _run_or_preview(actor, selection.choose_landing(actor, actions, cell))
+		return
 	selection.begin_field_input(event.button_index == MOUSE_BUTTON_LEFT)
 	# 우클릭은 격자 칸의 윗면 마름모로 이동 판정한다.
 	if event.button_index == MOUSE_BUTTON_RIGHT:
@@ -1196,7 +1202,11 @@ func _select_aim_cell(cell: Vector2i) -> void:
 
 func _select_move_cell(cell: Vector2i) -> void:
 	var actor: CombatUnit = turns.current_unit
-	var command: CombatSelection.Command = selection.choose_move(actor, actions, cell)
+	await _run_or_preview(actor, selection.choose_move(actor, actions, cell))
+
+
+## 확정한 명령이면 실행하고, 아직 고르는 중이면 미리보기를 갱신한다.
+func _run_or_preview(actor: CombatUnit, command: CombatSelection.Command) -> void:
 	if not command.is_empty():
 		await _execute_command(actor, command)
 		return

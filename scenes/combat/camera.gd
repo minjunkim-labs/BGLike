@@ -26,7 +26,7 @@ const SCROLL_ZOOM: float = 0.01
 const SAFE_SIDE_ZOOMED: float = 48.0
 const SAFE_TOP: float = 75.0
 const SAFE_TOP_ZOOMED: float = 28.0
-const SAFE_BOTTOM: float = 55.0
+const SAFE_BOTTOM: float = 60.0
 const SAFE_BOTTOM_ZOOMED: float = 12.0
 ## 상대편 유닛이 보이는 영역(#1119)이 화면 끝에서 떨어진 거리. 뜻은 SAFE_*와 같고, 몸이 HUD 밖에 보이는 만큼만 잡아 더 넓다.
 const SEEN_SIDE_ZOOMED: float = 24.0
@@ -82,6 +82,8 @@ var _followed: CombatUnit
 var _followed_round: int = 0
 ## 턴이 시작될 때 상대편 유닛이 선 자리(맵 좌표). 그 턴 동안 바꾸지 않아 상대가 움직여도 화면이 다시 흔들리지 않는다(#1119).
 var _rivals: Array[Vector2] = []
+## 다음에 따라갈 유닛이 적이면 맵 가운데로 옮긴다. 플레이어가 턴을 끝냈다는 뜻이다.
+var _centering: bool = false
 ## 플레이어가 화면을 직접 움직였다. 그 유닛의 턴이 끝날 때까지 따라잡기(2)를 끈다.
 var _hand_moved: bool = false
 ## 턴 이동(1)의 진행. 시작 화면 기준점·끝 목표·처음 목표 점(바뀌면 유닛이 움직이기 시작한 것)·지난 시간.
@@ -113,6 +115,7 @@ func frame(map: TileMapLayer, map_size: Vector2i) -> void:
 	_followed = null
 	_rivals.clear()
 	_hand_moved = false
+	_centering = false
 	_stop_following()
 	_glance_left = 0.0
 	_shake_strength = 0
@@ -215,6 +218,11 @@ func _advance_zoom(delta: float) -> void:
 	_set_zoom(_zoom_target if absf(rest) < 0.01 else _zoom_target * exp(rest))
 
 
+## 플레이어가 턴을 끝냈다. 적에게 차례가 넘어가면 가까이 있어도 맵 가운데로 돌아간다.
+func center_after_turn() -> void:
+	_centering = true
+
+
 ## 따라갈 행동 유닛과 그 턴의 순환 번호(`CombatTurns.round_number`)를 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 새로 시작한다:
 ## 손 조작 표시를 지우고, 화면이 유닛을 담는 자리(`_framed_focus`)와 다르면 턴 이동(1)을 연다.
 ## null(전투 시작 전·전투 끝·전투 불능)이면 따라가지 않고 진행 중인 따라가기도 멈춘다.
@@ -230,6 +238,8 @@ func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] =
 		if unit != null and other.is_ally != unit.is_ally and other.hit_points > 0:
 			_rivals.append(_surface_point(other))
 	_hand_moved = false
+	var centering: bool = _centering and unit != null and not unit.is_ally
+	_centering = false
 	if _glance_left > 0.0:
 		if unit == null:
 			# 전투가 끝나 행동 유닛이 없어져도 마지막 일격 비추기(#1044)는 그대로 둔다.
@@ -241,7 +251,7 @@ func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] =
 		_focus = _glance_home
 		_apply()
 	_stop_following()
-	if unit != null and _off_frame():
+	if unit != null and (centering or _off_frame()):
 		_turning = true
 		_turn_elapsed = 0.0
 		_turn_from = _focus
@@ -385,7 +395,7 @@ func _off_frame() -> bool:
 	return remaining >= FOLLOW_SNAP
 
 
-## 행동 유닛의 칸(point)을 담는 기준점(#1102, #1119). 유닛을 F에 두되 맵이 화면보다 큰 만큼만 맵 가운데에서 벗어난다.
+## 행동 유닛의 칸(point)을 담는 기준점(#1102, #1119). 적이면 맵 가운데를 F에 두고, 아군이면 유닛을 F에 두되 맵이 화면보다 큰 만큼만 맵 가운데에서 벗어난다.
 ## 거기서 유닛이 안전 영역에 들 만큼 옮기고, 가까운 상대편부터 보이는 영역에 함께 들 만큼만 더 옮긴다.
 ## 상대편을 담으려고 유닛이 안전 영역을 벗어나도 보이는 영역에는 남긴다. 함께 담을 수 없는 상대는 건너뛴다.
 ## 유닛을 늘 F에 두면 맵 끝의 유닛에서 화면 절반이 맵 바깥이 되고 반대쪽 적이 화면 밖으로 나간다.
@@ -394,6 +404,9 @@ func _framed_focus(point: Vector2) -> Vector2:
 	# 첫 칸~마지막 칸 가운데가 이루는 마름모의 반 크기.
 	var reach: Vector2 = (_grid.x.abs() * _last_cell.x + _grid.y.abs() * _last_cell.y) / 2.0
 	var spare: Vector2 = (reach - get_viewport_rect().size / 2.0 / zoom.x).max(Vector2.ZERO)
+	# 적의 턴에는 맵 전체를 지켜보므로 맵 가운데를 떠나지 않고, 적이 안전 영역 밖일 때만 옮긴다.
+	if not _followed.is_ally:
+		spare = Vector2.ZERO
 	var focus: Vector2 = center + (point - center).clamp(-spare, spare)
 	focus += _outside_safe(point, focus) / zoom.x
 	# 행동 유닛이 보이는 영역에 드는 기준점의 범위. 상대편을 하나씩 더할 때마다 좁아진다.

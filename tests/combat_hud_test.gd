@@ -136,6 +136,8 @@ func _run() -> void:
 	_test_backdrop()
 	await _test_camera_follow_enemy_turn(false)
 	await _test_camera_follow_enemy_turn(true)
+	await _test_camera_centers_after_end_turn()
+	await _test_bow_bash_swing()
 	await _test_reaction_flow()
 	await _test_reaction_focus()
 	_test_presentation_speed()
@@ -218,7 +220,7 @@ func _test_floor_loot_ui() -> void:
 	_check("줍기: 방어구, 단궁" in hud.preview_label.text, "이동 미리보기의 줍기 표시: " + hud.preview_label.text)
 	# 점프는 착지 칸만 본다.
 	selection.choose_action(actor, actions, "jump")
-	selection.choose_move(actor, actions, Vector2i(2, 9))
+	selection.choose_landing(actor, actions, Vector2i(2, 9))
 	battle.call("_update_turn_ui")
 	_check("줍기: 단궁" in hud.preview_label.text and "방어구" not in hud.preview_label.text,
 		"점프 미리보기는 착지 칸의 줍기만 표시: " + hud.preview_label.text)
@@ -788,7 +790,7 @@ func _test_opportunity_attack_warning() -> void:
 	selection.reset()
 	ally.moving_shot_ready = true
 	selection.offer_moving_shot(ally, ally)
-	selection.choose_move(ally, actions, Vector2i(3, 9))
+	selection.choose_landing(ally, actions, Vector2i(3, 9))
 	battle.call("_update_turn_ui")
 	_check(map.opportunity_warning_cells().is_empty() and "기회 공격" not in hud.preview_label.text,
 		"무빙샷 도약 미리보기에는 기회 공격 경고 없음")
@@ -1915,7 +1917,7 @@ func _test_tree_burn_ui() -> void:
 	actions.burned_trees.clear()
 
 
-## 궁수 스킬 패널과 무빙샷 입력(#528): 공격 뒤 선택이 무빙샷으로 바뀌고, 같은 빈 칸을 두 번 우클릭하면 도약한다.
+## 궁수 스킬 패널과 무빙샷 입력(#528): 공격 뒤 선택이 무빙샷으로 바뀌고, 같은 빈 칸을 두 번 좌클릭하면 도약한다.
 func _test_archer_moving_shot_input() -> void:
 	_reset_units()
 	var archer: CombatUnit = units[1]
@@ -2056,18 +2058,18 @@ func _test_archer_moving_shot_input() -> void:
 	# 도약 미리보기의 미끌거림 안내(#600): 기름 칸에 착지하면 보이고, 기름이 없으면 보이지 않는다.
 	var slip_note: String = "미끌거림: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
 	var dry: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(4, 3))
-	await _click(dry, MOUSE_BUTTON_RIGHT)
+	await _click(dry)
 	_check(selection.preview_cell == Vector2i(4, 3) and slip_note not in hud.preview_label.text,
 		"기름이 없는 도약 미리보기에는 미끌거림 안내가 없음: " + hud.preview_label.text)
 	actions.grounds.add(archer, Vector2i(5, 4), "oil")
-	await _click(leap, MOUSE_BUTTON_RIGHT)
-	_check(archer.cell == Vector2i(4, 4) and selection.preview_cell == Vector2i(5, 4), "첫 우클릭은 착지 칸 미리보기")
+	await _click(leap)
+	_check(archer.cell == Vector2i(4, 4) and selection.preview_cell == Vector2i(5, 4), "첫 좌클릭은 착지 칸 미리보기")
 	_check(slip_note in hud.preview_label.text, "기름 칸으로 도약하는 미리보기에 미끌거림 안내: " + hud.preview_label.text)
 	actions.grounds.clear()
-	await _click(leap, MOUSE_BUTTON_RIGHT)
+	await _click(leap)
 	_check(archer.cell == Vector2i(5, 4) and archer.movement_left == archer.get_movement() and not archer.moving_shot_ready
 		and selection.selected_action == "attack" and not (dots["moving_shot"] as Label).visible,
-		"같은 칸 두 번째 우클릭으로 이동력 없이 도약하고 선택을 되돌림")
+		"같은 칸 두 번째 좌클릭으로 이동력 없이 도약하고 선택을 되돌림")
 	# 걷기 미리보기의 미끌거림 안내는 그대로다(#600 회귀).
 	actions.grounds.add(archer, Vector2i(5, 5), "oil")
 	var walk: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(5, 6))
@@ -5845,6 +5847,57 @@ func _test_camera_follow_enemy_turn(fast: bool) -> void:
 	await process_frame
 
 
+## 턴 종료를 누르면 화면을 손으로 옮겨 두었어도 맵 가운데로 돌아간다. 배율은 그대로다.
+func _test_camera_centers_after_end_turn() -> void:
+	var camera: CombatCamera = _begin_follow_fixture([Vector2i(8, 7), Vector2i(7, 8), Vector2i(5, 6), Vector2i(6, 5)])
+	var center: Vector2 = camera.position
+	_start_follow(camera)
+	camera.advance(0.4)
+	camera.pan(Vector2(0, -24))
+	_check(turns.current_unit.is_ally and camera.position != center, "검사 fixture: 아군 차례의 화면을 가운데에서 옮겨 둠")
+	battle.call("_end_turn")
+	camera.advance(0.4)
+	if turns.current_unit.is_ally:
+		battle.call("_end_turn")
+		camera.advance(0.4)
+	_check(not turns.current_unit.is_ally and camera.position.is_equal_approx(center) and camera.zoom == Vector2(2, 2),
+		"턴 종료 뒤 적 차례에는 배율 그대로 맵 가운데로 옴: %s / %s" % [camera.position, center])
+	_end_follow_fixture()
+	await process_frame
+
+
+## 활 후려치기는 화살을 쏘지 않고 활을 휘두르는 그림을 쓴다. 기본 공격은 그대로 화살을 쏜다.
+func _test_bow_bash_swing() -> void:
+	_reset_units()
+	var archer: CombatUnit = null
+	for unit: CombatUnit in units:
+		if unit.is_ally and unit.kind == CombatUnit.Kind.ARCHER:
+			archer = unit
+	var target: CombatUnit = units[2]
+	for index: int in range(units.size()):
+		units[index].cell = Vector2i(index, 0)
+	archer.cell = Vector2i(5, 5)
+	target.cell = Vector2i(6, 5)
+	turns.select_unit(archer)
+	battle.call("_update_turn_ui")
+	for bash: bool in [true, false]:
+		var seen: Dictionary = _watch_arrow(target)
+		var states: Array[String] = []
+		var watch: Callable = func() -> void:
+			states.append(String((archer.get("_sprite") as AnimatedSprite2D).animation).get_slice("_", 0))
+		process_frame.connect(watch)
+		if bash:
+			await actions.bash_animation.call(archer, target)
+		else:
+			await actions.attack_animation.call(archer, target)
+		process_frame.disconnect(watch)
+		battle.child_entered_tree.disconnect(seen["_callable"])
+		_check(seen.has("origin") != bash and ("bash" in states) == bash,
+			"%s: 화살 %s, 자세 %s" % ["활 후려치기" if bash else "기본 공격", seen.has("origin"), states])
+	_reset_units()
+	battle.call("_update_turn_ui")
+
+
 ## #624: 이어하기로 연 전투는 처음 배율의 맵 가운데에서 출발해 행동 유닛으로 턴 이동이 돈다.
 func _test_camera_follow_restore() -> void:
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
@@ -5956,7 +6009,7 @@ func _test_overload_and_water_guidance() -> void:
 		"켜진 뒤 로봇 초상 호버는 켜짐 표시")
 	robot.hit_points = robot.get_max_hit_points()
 	robot.overloaded = false
-	# 물 칸 규칙은 그 칸에 서기 전, 걷기·점프의 첫 우클릭 미리보기에서 읽는다. 1-3의 물은 (4,9)·(4,10)이다.
+	# 물 칸 규칙은 그 칸에 서기 전, 걷기의 첫 우클릭과 점프의 첫 좌클릭 미리보기에서 읽는다. 1-3의 물은 (4,9)·(4,10)이다.
 	units[0].cell = Vector2i(2, 10)
 	units[1].cell = Vector2i(1, 8)
 	robot.cell = Vector2i(8, 1)
@@ -5980,12 +6033,12 @@ func _test_overload_and_water_guidance() -> void:
 	_check(selection.preview_cell == dry and units[0].cell == Vector2i(2, 10) and not hud.preview_label.visible,
 		"물이 아닌 칸 걷기 미리보기는 지금처럼 안내를 숨김")
 	hud.action_selected.emit("jump")
-	await _click(water_point, MOUSE_BUTTON_RIGHT)
+	await _click(water_point)
 	_check(selection.preview_cell == water and units[0].cell == Vector2i(2, 10) and hud.preview_label.visible
 		and hud.preview_label.text.begins_with("점프\n이동력 2\n")
 		and "\n" + note + "\n" in hud.preview_label.text,
-		"물 칸 점프 첫 우클릭은 점프 안내에 물 칸 화상 규칙: " + hud.preview_label.text)
-	await _click(dry_point, MOUSE_BUTTON_RIGHT)
+		"물 칸 점프 첫 좌클릭은 점프 안내에 물 칸 화상 규칙: " + hud.preview_label.text)
+	await _click(dry_point)
 	_check(selection.preview_cell == dry and hud.preview_label.text.begins_with("점프\n")
 		and "물 칸" not in hud.preview_label.text, "물이 아닌 칸 점프 안내는 그대로: " + hud.preview_label.text)
 	(battle.get("sounds") as CombatSounds).stop_all()
