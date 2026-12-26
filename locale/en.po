@@ -1496,8 +1496,8 @@ msgid "물: 바닥의 기름과 불을 지움"
 msgstr "Water clears oil and fire from the ground"
 
 #: scenes/combat/grounds.gd
-msgid "%s 점화: 기름 %d칸"
-msgstr "%s ignites the oil · tiles: %d"
+msgid "%s 점화: 기름 %d칸 사라짐, 불 장판 %d칸"
+msgstr "%s ignites the oil · oil tiles gone: %d · fire tiles: %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s 점화: 화상 2중첩"

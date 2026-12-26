@@ -213,8 +213,8 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	f.actions.dice = _dice([5], [6])
 	_check(await f.actions.trick_arrow(archer, Vector2i(5, 4)) and _grounds_of(f, "oil") == 0
 		and _grounds_of(f, "burn") == 5, "화염 속성 장난스러운 화살이 기름을 점화해 불 장판 5칸을 만듦")
-	_check(f.logs.filter(func(message: String) -> bool: return "불 장판" in message) == ["%s 불 장판: 5칸" % archer.get_display_name()],
-		"불 장판은 칸마다 적지 않고 칸 수와 함께 한 줄: " + str(f.logs))
+	_check(f.logs.filter(func(message: String) -> bool: return "불 장판" in message) == ["%s 점화: 기름 5칸 사라짐, 불 장판 5칸" % archer.get_display_name()],
+		"점화는 사라진 기름과 생긴 불을 한 줄로 적음: " + str(f.logs))
 	_check(enemy.get_status_count("burn") == 2, "점화 순간 기름 위 적은 화상 2중첩만 받고 불 장판 추가 화상은 없음")
 	# 시전자가 쓰러져도 불 장판과 화상 상태 이상은 시계 슬롯으로 유지된다.
 	f.actions.incapacitate(archer)

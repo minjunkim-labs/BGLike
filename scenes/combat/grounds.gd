@@ -229,8 +229,8 @@ func _can_burn(source: CombatUnit, cell: Vector2i, kind: String) -> bool:
 		and cell not in grid.water_cells)
 
 
-## 칸들에 불 장판을 깔고 로그 한 줄을 남긴다. 이미 불 장판인 칸은 기간만 2로 갱신한다(원 시전자 유지).
-func _lay_fire(source: CombatUnit, cells: Array[Vector2i]) -> void:
+## 칸들에 불 장판을 깐다. 이미 불 장판인 칸은 기간만 2로 갱신한다(원 시전자 유지). 점화는 자기 줄에 칸 수를 적으므로 announce를 끈다.
+func _lay_fire(source: CombatUnit, cells: Array[Vector2i], announce: bool = true) -> void:
 	for cell: Vector2i in cells:
 		var refreshed: bool = false
 		for ground: Ground in _entries:
@@ -240,7 +240,8 @@ func _lay_fire(source: CombatUnit, cells: Array[Vector2i]) -> void:
 				break
 		if not refreshed:
 			_entries.append(Ground.new(source, cell, "burn"))
-	_resolution.logged.emit(tr("%s 불 장판: %d칸") % [source.get_display_name(), cells.size()])
+	if announce:
+		_resolution.logged.emit(tr("%s 불 장판: %d칸") % [source.get_display_name(), cells.size()])
 	_resolution.changed.emit()
 
 
@@ -280,7 +281,9 @@ func ignite(cell: Vector2i, igniter: CombatUnit) -> bool:
 	for ground: Ground in _entries.duplicate():
 		if ground.kind == "oil" and ground.cell in burned:
 			_entries.erase(ground)
-	_resolution.logged.emit(tr("%s 점화: 기름 %d칸") % [igniter.get_display_name(), burned.size()])
+	# 기름이 바로 사라지고 불이 남는 한 사건이라 한 줄로 적는다. 물 칸은 불이 남지 않아 두 수가 다를 수 있다.
+	var fire: Array[Vector2i] = burned.filter(func(each: Vector2i) -> bool: return _can_burn(igniter, each, "burn"))
+	_resolution.logged.emit(tr("%s 점화: 기름 %d칸 사라짐, 불 장판 %d칸") % [igniter.get_display_name(), burned.size(), fire.size()])
 	if start_revision != _resolution.revision or _resolution.is_over():
 		return true
 	_resolution.oil_ignited.emit(burned)
@@ -292,9 +295,8 @@ func ignite(cell: Vector2i, igniter: CombatUnit) -> bool:
 			_resolution.logged.emit(tr("%s 점화: 화상 2중첩") % unit.get_display_name())
 	if start_revision != _resolution.revision or _resolution.is_over():
 		return true
-	var fire: Array[Vector2i] = burned.filter(func(each: Vector2i) -> bool: return _can_burn(igniter, each, "burn"))
 	if not fire.is_empty():
-		_lay_fire(igniter, fire)
+		_lay_fire(igniter, fire, false)
 	if start_revision == _resolution.revision:
 		_resolution.changed.emit()
 	return true
