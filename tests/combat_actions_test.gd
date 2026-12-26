@@ -2046,6 +2046,11 @@ func _test_threat_cells() -> void:
 	for cell: Vector2i in cells:
 		unique[cell] = true
 	_check(unique.size() == cells.size(), "위협 칸은 중복이 없다")
+	# 아군이 막고 선 길목을 떠나면 적이 그 칸으로 들어온다.
+	f.units[0].cell = Vector2i(6, 6)
+	_check(Vector2i(7, 7) not in f.actions.threat_cells(enemy) and Vector2i(7, 7) in f.actions.threat_cells(enemy, Vector2i(6, 6)),
+		"아군이 떠날 칸을 비운 것으로 보면 그 칸에서 닿는 칸까지 위협")
+	f.units[0].cell = Vector2i(9, 9)
 	enemy.movement_left = 0
 	_check(Vector2i(7, 0) in f.actions.threat_cells(enemy), "남은 이동력이 0이어도 전체 이동력으로 계산")
 	enemy.movement_left = enemy.get_movement()

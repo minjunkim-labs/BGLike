@@ -936,45 +936,57 @@ func _show_threat_hover() -> void:
 		_refresh_threat()
 
 
-## 적별 위협 칸(키는 인스턴스 id). 상태가 바뀌는 _update_turn_ui·_build_stage마다 비우고, 호버·T 다시 그리기는 재사용한다(#840).
-var _threat_cache: Dictionary[int, Array] = {}
+## 적별 위협 칸(키는 적의 인스턴스 id와 비워질 칸). 상태가 바뀌는 _update_turn_ui·_build_stage마다 비우고, 호버·T 다시 그리기는 재사용한다(#840).
+var _threat_cache: Dictionary[Array, Array] = {}
 
 
 ## 적 하나에 머물면 그 적의 공격 범위를, T를 켜 두면 갈 수 있는 칸마다 때릴 수 있는 적의 수를 보인다.
+## 전투 시작 전에는 아직 갈 칸이 없으므로 T가 적 전체의 공격 범위를 겹쳐 보인다.
 func _refresh_threat() -> void:
-	var cells: Array[Vector2i] = []
+	var cells: Dictionary[Vector2i, bool] = {}
 	var counts: Dictionary[Vector2i, int] = {}
 	if not _is_screen_open() and not actions.is_over():
 		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
-			cells = _threat_of(_threat_unit)
+			for cell: Vector2i in _threat_of(_threat_unit):
+				cells[cell] = true
+		elif threat_visible and waiting_for_start:
+			for enemy: CombatUnit in _threat_enemies():
+				for cell: Vector2i in _threat_of(enemy):
+					cells[cell] = true
 		elif threat_visible:
 			counts = _threat_counts()
-	map.show_threat(cells)
-	map.show_threat_counts(counts, turns.current_unit.cell if turns.current_unit != null else Vector2i(-1, -1))
+	map.show_threat(cells.keys())
+	map.show_threat_counts(counts, turns.current_unit.cell if turns.current_unit != null else Vector2i(-1, -1),
+		selection.preview_cell if not selection.preview_path.is_empty() else Vector2i(-1, -1))
 	hud.set_threat_active(threat_visible)
 
 
-func _threat_of(enemy: CombatUnit) -> Array[Vector2i]:
-	var key: int = enemy.get_instance_id()
+func _threat_enemies() -> Array[CombatUnit]:
+	return units.filter(func(unit: CombatUnit) -> bool:
+		return not unit.is_ally and unit.visible and unit.hit_points > 0 and not unit.stealthed)
+
+
+func _threat_of(enemy: CombatUnit, vacated: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
+	var key: Array = [enemy.get_instance_id(), vacated]
 	if not _threat_cache.has(key):
-		_threat_cache[key] = actions.threat_cells(enemy)
+		_threat_cache[key] = actions.threat_cells(enemy, vacated)
 	return _threat_cache[key]
 
 
-## 조작하는 아군이 갈 수 있는 칸과 서 있는 칸에서 때릴 수 있는 적의 수. 적의 차례에는 비어 있다.
+## 조작하는 아군이 갈 수 있는 칸과 서 있는 칸에서 때릴 수 있는 적의 수. 적의 차례와 행동 중에는 비어 있다.
+## 아군이 떠나면 선 칸이 비므로, 적이 그 칸으로 들어와 때리는 경우까지 센다.
 func _threat_counts() -> Dictionary[Vector2i, int]:
 	var counts: Dictionary[Vector2i, int] = {}
 	var actor: CombatUnit = _acting_unit()
-	if actor == null or not actor.is_ally:
+	if actor == null or not actor.is_ally or actions.busy:
 		return counts
 	var reachable: Dictionary[Vector2i, bool] = {actor.cell: true}
 	for cell: Vector2i in movement_cells:
 		reachable[cell] = true
-	for enemy: CombatUnit in units:
-		if not enemy.is_ally and enemy.visible and enemy.hit_points > 0 and not enemy.stealthed:
-			for cell: Vector2i in _threat_of(enemy):
-				if reachable.has(cell):
-					counts[cell] = counts.get(cell, 0) + 1
+	for enemy: CombatUnit in _threat_enemies():
+		for cell: Vector2i in _threat_of(enemy, actor.cell):
+			if reachable.has(cell):
+				counts[cell] = counts.get(cell, 0) + 1
 	return counts
 
 

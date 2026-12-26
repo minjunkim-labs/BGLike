@@ -965,6 +965,13 @@ func _test_cells_behind_props() -> void:
 	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA) and map.threat_counts.get_child_count() == 1, "숫자를 가린 상자도 비침")
 	map.show_threat_counts({})
 	_check(is_equal_approx(marker.modulate.a, 1.0) and map.threat_counts.get_child_count() == 0, "숫자를 끄면 되돌아옴")
+	# 튜토리얼이 같은 장식을 비추는 동안 숫자를 꺼도 비친 채로 있고, 튜토리얼이 끝나면 되돌아온다.
+	map.show_threat_counts({Vector2i(1, 1): 2})
+	map.fade_in_front_of(Vector2i(1, 1))
+	map.show_threat_counts({})
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "숫자를 꺼도 튜토리얼이 비춘 상자는 비친 채로 남음")
+	map.restore_faded()
+	_check(is_equal_approx(marker.modulate.a, 1.0), "튜토리얼이 끝나면 되돌아옴")
 	map.free()
 
 
@@ -3656,15 +3663,19 @@ func _expected_threat(enemies: Array[CombatUnit]) -> Dictionary[Vector2, bool]:
 	return marks
 
 
-## 조작하는 아군이 갈 수 있는 칸과 선 칸에서 때릴 수 있는 적의 수.
+## 조작하는 아군이 갈 수 있는 칸과 선 칸에서 때릴 수 있는 적의 수. 아군을 실제로 그 칸에 세워 놓고 센다.
 func _expected_counts(enemies: Array[CombatUnit]) -> Dictionary[Vector2i, int]:
 	var counts: Dictionary[Vector2i, int] = {}
-	var cells: Array[Vector2i] = [turns.current_unit.cell]
+	var actor: CombatUnit = turns.current_unit
+	var home: Vector2i = actor.cell
+	var cells: Array[Vector2i] = [home]
 	cells.append_array(battle.get("movement_cells"))
 	for cell: Vector2i in cells:
+		actor.cell = cell
 		var count: int = enemies.filter(func(enemy: CombatUnit) -> bool: return cell in actions.threat_cells(enemy)).size()
 		if count > 0:
 			counts[cell] = count
+	actor.cell = home
 	return counts
 
 
@@ -4015,10 +4026,27 @@ func _test_threat_skipped_while_busy() -> void:
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
 	_check(_shows_counts({}), "행동 중에는 칸마다의 수를 지우고 다시 계산하지 않음")
+	await _key(KEY_T)
+	await _key(KEY_T)
+	_check(battle.threat_visible and _shows_counts({}), "행동 중에 T를 껐다 켜도 수가 나타나지 않음")
 	actions.busy = false
 	battle.call("_update_turn_ui")
 	_check(_shows_counts(_expected_counts([units[2]])) and battle.map.threat_counts.counts != before,
 		"행동이 끝나면 위협 범위를 갱신")
+	# 낭떠러지의 가린 둘레는 뛰거나 미는 동작을 고른 동안에만 비춘다.
+	var hidden: Node2D = battle.map.pit_rims.get_node("Hidden") as Node2D
+	_check(not hidden.visible, "평소에는 가린 낭떠러지 둘레를 비추지 않음")
+	battle.call("_on_action_selected", "jump")
+	_check(hidden.visible, "점프를 고르면 가린 낭떠러지 둘레를 비춤")
+	battle.call("_on_action_selected", "attack")
+	_check(not hidden.visible, "공격을 고르면 다시 감춤")
+	# 전투 시작 전에는 갈 칸이 없으므로 적 전체의 공격 범위를 겹쳐 보인다.
+	battle.waiting_for_start = true
+	battle.call("_update_turn_ui")
+	_check(battle.map.threat_counts.counts.is_empty() and _threat_marks() == _expected_threat([units[2]]),
+		"전투 시작 전의 T는 적의 공격 범위를 보임")
+	battle.waiting_for_start = false
+	battle.call("_update_turn_ui")
 	units[3].hit_points = units[3].get_max_hit_points()
 	await _key(KEY_T)
 	_reset_units()

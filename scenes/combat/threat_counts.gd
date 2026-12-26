@@ -14,28 +14,36 @@ const FILL_ALPHAS: Array[float] = [0.0, 0.1, 0.18, 0.27, 0.36, 0.45]
 var counts: Dictionary[Vector2i, int] = {}
 
 
-## standing은 행동 유닛이 선 칸이다. 유닛 그림과 금색 발밑 칸을 덮지 않게 면 없이 숫자만 아래쪽에 적는다.
-func show_counts(map: CombatMap, shown: Dictionary[Vector2i, int], standing: Vector2i) -> void:
+## covered는 유닛이나 아이템 그림이 가운데를 덮는 칸이다. 숫자를 그림 위, 칸의 아래쪽에 적는다.
+## 행동 유닛이 선 칸(standing)은 금색 발밑 칸이 보이게 붉은 면을 깔지 않는다.
+func show_counts(map: CombatMap, shown: Dictionary[Vector2i, int], standing: Vector2i, covered: Array[Vector2i]) -> void:
 	counts = shown
 	y_sort_enabled = true
 	for child: Node in get_children():
 		child.free()
+	var half: Vector2 = Vector2(map.tile_set.tile_size) / 2.0
 	for cell: Vector2i in counts:
 		var marker: Node2D = Node2D.new()
 		marker.position = map.map_to_local(cell)
-		marker.z_index = 1 if cell == standing else 0
-		marker.draw.connect(_draw_cell.bind(marker, map.map_to_surface(cell) - marker.position,
-			Vector2(map.tile_set.tile_size) / 2.0, counts[cell], cell == standing))
+		var center: Vector2 = map.map_to_surface(cell) - marker.position
+		if cell != standing:
+			marker.draw.connect(_draw_fill.bind(marker, center, half, counts[cell]))
+		var number: Node2D = Node2D.new()
+		number.name = "Number"
+		number.z_index = 1 if cell in covered else 0
+		number.draw.connect(_draw_number.bind(number, center + Vector2(0, half.y if cell in covered else 0.0), counts[cell]))
+		marker.add_child(number)
 		add_child(marker)
 
 
-static func _draw_cell(marker: Node2D, center: Vector2, half: Vector2, count: int, standing: bool) -> void:
-	if not standing:
-		var corners: PackedVector2Array = [center + Vector2(0, -half.y), center + Vector2(half.x, 0),
-			center + Vector2(0, half.y), center + Vector2(-half.x, 0)]
-		marker.draw_colored_polygon(corners, Color(CombatUnit.ENEMY_COLOR, FILL_ALPHAS[mini(count, FILL_ALPHAS.size() - 1)]))
+static func _draw_fill(marker: Node2D, center: Vector2, half: Vector2, count: int) -> void:
+	marker.draw_colored_polygon([center + Vector2(0, -half.y), center + Vector2(half.x, 0), center + Vector2(0, half.y), center + Vector2(-half.x, 0)],
+		Color(CombatUnit.ENEMY_COLOR, FILL_ALPHAS[mini(count, FILL_ALPHAS.size() - 1)]))
+
+
+static func _draw_number(marker: Node2D, center: Vector2, count: int) -> void:
 	var text: String = str(count)
 	var size: Vector2 = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
-	var at: Vector2 = (center + Vector2(-size.x / 2.0, FONT.get_ascent(FONT_SIZE) - size.y / 2.0) + Vector2(0, half.y if standing else 0.0)).round()
+	var at: Vector2 = (center + Vector2(-size.x / 2.0, FONT.get_ascent(FONT_SIZE) - size.y / 2.0)).round()
 	marker.draw_string_outline(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, CombatUnit.OUTLINE_COLOR)
 	marker.draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, NUMBER_COLOR)
