@@ -552,6 +552,12 @@ func _continue(title: TitleScreen) -> Node2D:
 func _approach(battle: Node2D, actor: CombatUnit) -> bool:
 	var actions: CombatActions = battle.get("actions")
 	var cell: Vector2i = CombatEnemyAi.new().approach_cell(actor, actions)
+	# 제자리에서 쏠 수 있으면 다가가지 않으므로 기회 공격을 받지 않는 아무 칸으로나 한 번 걷는다.
+	if cell == actor.cell:
+		for next: Vector2i in actions.reachable_cells(actor):
+			if next != actor.cell and actions.move_reactors(actor, actions.grid.path_to(actor, next)).is_empty():
+				cell = next
+				break
 	if cell == actor.cell or not actions.can_move(actor, cell) or not await actions.move_to(actor, cell):
 		return false
 	await _settle()

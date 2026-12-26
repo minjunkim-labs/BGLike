@@ -427,9 +427,9 @@ func _test_no_opportunity_attack() -> void:
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(4, 4)
 	f.units[1].cell = Vector2i(4, 3)
-	_check(f.actions.move_reactors(enemy, [Vector2i(5, 4)]) == [f.units[1]],
+	_check(f.actions.move_reactors(enemy, [Vector2i(5, 5)]) == [f.units[1]],
 		"적이 마법사(3,4)와 전사(4,3)의 곁을 떠나면 전사만 기회 공격 반응자")
-	_check(f.actions.grid.leaves_reach(f.units[0], enemy.cell, Vector2i(5, 4)) and not CombatActionRules.is_ready(f.units[0], "opportunity"),
+	_check(f.actions.grid.leaves_reach(f.units[0], enemy.cell, Vector2i(5, 5)) and not CombatActionRules.is_ready(f.units[0], "opportunity"),
 		"마법사의 곁도 떠났지만 기회 공격은 준비되지 않음")
 
 

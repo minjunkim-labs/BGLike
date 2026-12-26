@@ -836,7 +836,7 @@ func _test_counter() -> void:
 	prompts.clear()
 	var moving: Fixture = _counter_fixture(true, prompts, [0, 1, 2, 3])
 	moving.units[2].reaction_left = 1
-	moving.actions.dice = _dice([2, 6], ScriptedDice.attack_sides(moving.units[2])
+	moving.actions.dice = _dice([1, 6], ScriptedDice.attack_sides(moving.units[2])
 		+ ScriptedDice.damage_sides(moving.units[0], "counter"))
 	_check(await moving.actions.move_to(moving.units[0], Vector2i(4, 6)), "전사가 야만인 주변에서 걷기 시작")
 	_check(prompts.size() == 1 and prompts[0][0] == "counter" and moving.units[2].hit_points == 6
