@@ -126,6 +126,9 @@ func _test_spots() -> void:
 func _test_input() -> void:
 	_check(screen.board.has_focus() and not screen.board.is_pointing(), "열면 판에 포커스가 있고 설명은 방법 안내")
 	_check(screen.roll_button.disabled, "올린 조개가 없으면 굴리지 못함")
+	for prize: int in range(club.prizes.size()):
+		var shown: String = ItemCell.format_tooltip(screen.find_child("Prize%d" % prize, true, false))
+		_check(club.prizes[prize].all(func(item: Dictionary) -> bool: return loot.name_of(item) in shown), "상품 칸의 설명에 아이템 이름이 모두 있음: " + shown)
 	# 두 개짜리 상품의 설명은 아이템마다 제 이름 아래에 제 효과나 견준 값이 온다.
 	for ids: Array in [["healing_potion", "oil_bottle"], ["oil_bottle", "healing_potion"], ["trial_weapon", "trial_armor"]]:
 		var cell: Button = Button.new()
