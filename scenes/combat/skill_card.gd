@@ -101,6 +101,8 @@ func _ready() -> void:
 	_build_facts(picture)
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
+	if _skill in CombatActionRules.CONCENTRATION_ACTIONS:
+		add_child(_paragraph("! " + CombatSkillGuide.CONCENTRATION_WARNING, WARNING_COLOR, _room))
 	_build_reach_note()
 
 
@@ -246,8 +248,12 @@ func _build_reason() -> void:
 	style.content_margin_top = 1.0
 	style.content_margin_bottom = 1.0
 	strip.add_theme_stylebox_override("panel", style)
-	strip.add_child(_paragraph(tr("지금 사용 불가: %s") % _reason, REASON_COLOR, _room - 10.0, false))
+	strip.add_child(_paragraph(tr("지금 사용 불가: %s") % _reason, REASON_COLOR, _room - 10.0))
 	add_child(strip)
+	if not _expanded:
+		# 짧은 설명에는 밑줄과 풀이가 없으므로, 이유에 나온 용어(집중)는 바로 아래에서 푼다.
+		for term: String in CombatSkillGuide.terms_in(_reason):
+			add_child(_note("%s %s" % [term, CombatSkillGuide.TERMS[term]]))
 
 
 ## 수치를 폭에 맞춰 여러 줄로 놓는다. 효과 그림(모양 또는 움직이는 그림)이 있으면 오른쪽에 둔다. 수치가 없는 패시브는 아무것도 놓지 않는다.
@@ -305,12 +311,13 @@ func _fill_fact(entry: HBoxContainer, fact: CombatSkillGuide.Fact, value: String
 
 ## 펼친 설명: 구분선, 규칙 문장, 용어 풀이.
 func _build_rules() -> void:
-	var divider: ColorRect = ColorRect.new()
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	divider.color = LINE_COLOR
-	divider.custom_minimum_size.y = 1.0
-	add_child(divider)
 	var rules: PackedStringArray = CombatSkillGuide.rules(_actor, _skill)
+	if not rules.is_empty():
+		var divider: ColorRect = ColorRect.new()
+		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		divider.color = LINE_COLOR
+		divider.custom_minimum_size.y = 1.0
+		add_child(divider)
 	var list: VBoxContainer = VBoxContainer.new()
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	list.add_theme_constant_override("separation", 1)
@@ -362,7 +369,7 @@ func _build_rules() -> void:
 			keys.add_child(help)
 			add_child(keys)
 		return
-	var seen: String = "\n".join(rules)
+	var seen: String = "\n".join(rules) + "\n" + _reason
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
 			seen += "\n" + fact.full
