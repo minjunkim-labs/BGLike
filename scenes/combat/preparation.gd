@@ -10,7 +10,9 @@ signal changed
 
 ## 확인 창 모양은 프로젝트 공용 테마에서 가져온다(#262).
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-## 빈 장비·물약 칸에 흐리게 비치는 그림.
+## 빈 물약 칸에 보이는 빈 병(16 논리 px 그림의 32px 원본).
+const EMPTY_BOTTLE: Texture2D = preload("res://scenes/combat/art/icons/items/bottle_empty_pip.png")
+## 빈 장비 칸에 흐리게 비치는 그림.
 const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 카드 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
 const CARD_TEXT_X: float = 80.0
@@ -52,6 +54,8 @@ var last_in_act: bool:
 var first_hint: String = ""
 ## 첫 전투 전에 연 정비인지(디버그 테스트 진입). 마치면 다음 스테이지가 아니라 이 스테이지의 전투 준비로 간다.
 var before_battle: bool = false
+## 마치면 거점 시설이 열리는지. 어느 시설인지는 도착해야 안다.
+var hub_next: bool = false
 var title_label: Label
 var run_track: CombatRunTrack = CombatRunTrack.new(true)
 var hint_label: Label
@@ -76,6 +80,8 @@ var _exits: Array[Button] = []
 ## 칸과 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274).
 var _tooltip: HoverTooltip = HoverTooltip.new()
 var _drag_targets: Array[Control] = []
+## 마우스나 포커스가 놓인 아이템 칸. 비었으면 고른 칸을 대신 쓴다. 이 아이템을 받을 수 있는 캐릭터의 카드와 칸을 초록 테두리로 알린다.
+var _pointed: Control
 ## 런 트랙이 3막 전체를 보이는지. 꺼지면 다음에 갈 막만 보인다.
 var _whole_run: bool = true
 
@@ -210,7 +216,9 @@ func open_rewards(
 	gold_earned = earned
 	show()
 	refresh()
-	continue_button.grab_focus()
+	# 거점에서 얻은 것을 끼는 정비는 `나가기`를 두 번 눌러 지나치지 않게 가방부터 가리킨다.
+	var bought: Control = find_child("BagItem0", true, false) as Control if last_in_act and not hub_next and not final_stage and drops.is_empty() else null
+	(bought if bought != null else continue_button).grab_focus()
 
 
 ## 보상 없이 가방의 장비만 끼는 정비를 연다. `before_battle`은 마친 뒤 전투가 끈다.
@@ -305,6 +313,7 @@ func _show_bag_shortage() -> void:
 func refresh() -> void:
 	bag_notice.hide()
 	_drag_targets.clear()
+	_pointed = null
 	for parent: Node in [cards, content]:
 		for child: Node in parent.get_children():
 			parent.remove_child(child)
@@ -316,7 +325,7 @@ func refresh() -> void:
 	hint_label.text = first_hint
 	hint_label.add_theme_color_override("font_color", DIM_COLOR if first_hint.is_empty() else GOLD_COLOR)
 	continue_button.text = (tr("전투 준비") if before_battle
-		else tr("3막 졸업") if final_stage else tr("다음 막 시작") if last_in_act
+		else tr("3막 졸업") if final_stage else tr("거점으로") if hub_next else tr("다음 막 시작") if last_in_act
 		else tr("다음 스테이지"))
 	# 확인 창을 껐을 때만 다시 켜는 버튼을 보인다.
 	enable_button.visible = not state.confirm_finish
@@ -335,6 +344,7 @@ func refresh() -> void:
 		reward_grid = _grid(content, 7)
 	for index: int in range(rewards.size()):
 		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
+		ItemCell.compare_with(reward, loot, rewards[index], party)
 		_drag_slot(reward, "reward", index)
 		reward.pressed.connect(func() -> void: select_cell("reward", index))
 		if loot.bag.is_empty() and not has_pawned and index + reward_grid.columns >= rewards.size():
@@ -347,6 +357,7 @@ func refresh() -> void:
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
 			var bag_cell: Button = _cell(bag_grid, loot.bag[index], "", "BagItem%d" % index)
+			ItemCell.compare_with(bag_cell, loot, loot.bag[index], party)
 			_drag_slot(bag_cell, "bag", index)
 			bag_cell.pressed.connect(func() -> void: select_cell("bag", index))
 			if index + bag_grid.columns >= loot.bag.size():
@@ -453,7 +464,9 @@ func _render_card(index: int) -> void:
 		cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cell.add_theme_constant_override("icon_max_width", 16)
 		if id.is_empty():
-			_show_empty_slot(cell, load(loot.pip_icon_path(loot.item_ids("potion")[0])) as Texture2D, tr("빈 물약 칸"))
+			# 물약 그림을 흐리게만 하면 찬 칸으로 읽힌다. 색 없는 빈 병을 그대로 보인다.
+			cell.icon = EMPTY_BOTTLE
+			cell.tooltip_text = tr("빈 물약 칸")
 		else:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
 			cell.tooltip_text = loot.describe(loot.make_item(id))
@@ -462,7 +475,7 @@ func _render_card(index: int) -> void:
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
 
 
-## 빈 칸은 글자 대신 들어갈 물건의 흐린 그림으로 무엇을 끼우는 칸인지 알린다.
+## 빈 장비 칸은 글자 대신 들어갈 물건의 흐린 그림으로 무엇을 끼우는 칸인지 알린다.
 func _show_empty_slot(cell: Button, icon: Texture2D, tip: String) -> void:
 	cell.icon = icon
 	cell.tooltip_text = tip
@@ -485,6 +498,7 @@ func _card_rich(parent: Node, node_name: String, at: Vector2) -> RichTextLabel:
 func select_cell(kind: String, index: int, slot: int = -1) -> void:
 	if state.select_item(kind, index, slot):
 		_render_detail()
+		_mark_receivers()
 
 
 func _render_detail() -> void:
@@ -658,8 +672,7 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 	if potion:
 		_label(parent, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false)
 	else:
-		var current: Dictionary = unit.weapon if item_kind == "weapon" else unit.armor
-		var compare_badge: RichTextLabel = ItemComparison.badge(loot, unit, current, item)
+		var compare_badge: RichTextLabel = ItemComparison.badge(loot, unit, ItemComparison.worn(loot, unit, item), item)
 		compare_badge.name = "CompareAlly%d" % ally
 		parent.add_child(compare_badge)
 
@@ -799,10 +812,65 @@ func _drag_slot(control: Control, kind: String, index: int, slot: int = -1) -> v
 	control.set_meta("drop_kind", kind)
 	control.set_meta("drop_index", index)
 	_drag_targets.append(control)
+	if control is Button:
+		var point: Callable = func() -> void: _point_at(control)
+		var leave: Callable = func() -> void:
+			if _pointed == control:
+				_point_at(null)
+		# 마우스가 떠나면 키보드 포커스가 남은 칸으로 돌아간다.
+		var unhover: Callable = func() -> void:
+			if _pointed == control:
+				var focused: Control = get_viewport().gui_get_focus_owner()
+				_point_at(focused if focused is Button and focused in _drag_targets else null)
+		control.set_meta("slot", slot)
+		control.mouse_entered.connect(point)
+		control.focus_entered.connect(point)
+		control.mouse_exited.connect(unhover)
+		control.focus_exited.connect(leave)
 	control.set_drag_forwarding(
 		func(_point: Vector2) -> Variant: return begin_drag(control, kind, index, slot),
 		func(_point: Vector2, data: Variant) -> bool: return can_drop_item(data, kind, index),
 		func(_point: Vector2, data: Variant) -> void: _drop_item(data, kind, index))
+
+
+func _point_at(control: Control) -> void:
+	_pointed = control
+	_mark_receivers()
+
+
+## 끌기 전에도 누가 받을 수 있는지 보이게, 가리키거나 고른 아이템을 끌 때와 같은 초록 테두리를 캐릭터 카드와 그 칸에 두른다.
+## 가방이 가득 차 지금 장비와 바꿀 자리가 없어도 낄 수 있는 캐릭터는 보인다. 끄는 동안에는 놓을 수 있는 곳만 보인다.
+func _mark_receivers() -> void:
+	if not is_inside_tree() or get_viewport().gui_is_dragging():
+		return
+	var payload: Variant = null
+	if is_instance_valid(_pointed):
+		payload = state.create_drag_payload(get_instance_id(), _pointed.get_meta("drop_kind"), _pointed.get_meta("drop_index"),
+			_pointed.get_meta("slot"))
+	if payload == null and state.has_selection():
+		payload = state.create_drag_payload(get_instance_id(), state.selected_kind, state.selected_index, state.selected_slot)
+	var worn_as: String = loot.kind_of(payload.item) if payload != null and payload.kind == "reward" else ""
+	for control: Control in _drag_targets:
+		var kind: String = control.get_meta("drop_kind")
+		var index: int = control.get_meta("drop_index")
+		var wearable: bool = (worn_as in ["weapon", "armor"] and kind in ["ally", worn_as]
+			and loot.can_equip(party[index], payload.item))
+		_mark(control, wearable or kind != "empty_bag" and can_drop_item(payload, kind, index))
+
+
+## 칸이나 카드의 테두리를 놓을 수 있는 자리의 초록으로 바꾸거나 되돌린다.
+func _mark(control: Control, lit: bool) -> void:
+	if not (control is Button or control is Panel or control is PanelContainer):
+		return
+	var key: String = "normal" if control is Button else "panel"
+	if lit == control.has_meta("plain_style"):
+		return
+	if lit:
+		control.set_meta("plain_style", control.get_theme_stylebox(key))
+		control.add_theme_stylebox_override(key, UiFrames.box("slot_drop"))
+	else:
+		control.add_theme_stylebox_override(key, control.get_meta("plain_style"))
+		control.remove_meta("plain_style")
 
 
 func begin_drag(control: Control, kind: String, index: int, slot: int = -1) -> Variant:
@@ -848,14 +916,10 @@ func _notification(what: int) -> void:
 		hint_label.text = hint_label.get_meta("before_drag")
 		_refresh_run_track()
 	for control: Control in _drag_targets:
-		if control is Button or control is Panel or control is PanelContainer:
-			var key: String = "normal" if control is Button else "panel"
-			if what == NOTIFICATION_DRAG_BEGIN:
-				control.set_meta("drag_style", control.get_theme_stylebox(key))
-				if can_drop_item(get_viewport().gui_get_drag_data(), control.get_meta("drop_kind"), control.get_meta("drop_index")):
-					control.add_theme_stylebox_override(key, UiFrames.box("slot_drop"))
-			elif control.has_meta("drag_style"):
-				control.add_theme_stylebox_override(key, control.get_meta("drag_style"))
+		_mark(control, what == NOTIFICATION_DRAG_BEGIN
+			and can_drop_item(get_viewport().gui_get_drag_data(), control.get_meta("drop_kind"), control.get_meta("drop_index")))
+	if what == NOTIFICATION_DRAG_END:
+		_point_at(null)
 
 
 func _short_name(unit: CombatUnit) -> String:

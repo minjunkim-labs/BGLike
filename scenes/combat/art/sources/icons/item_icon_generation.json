@@ -12,7 +12,7 @@
     "display_scale": 0.5,
     "logical_size": [24, 24],
     "margin": "2 px empty on every side",
-    "potion_pip": "potion_pip.png and oil_bottle_pip.png (#577): 32px canvas for the 16 logical px slots on the preparation cards, drawn for that size",
+    "potion_pip": "potion_pip.png, oil_bottle_pip.png (#577) and bottle_empty_pip.png: 32px canvas for the 16 logical px slots on the preparation cards, drawn for that size",
     "outline": "1 px #090B0E on every outer edge plus dark inner part lines",
     "palette": "32-colour unit palette via icon_style.py",
     "light": "upper left",
@@ -54,6 +54,11 @@
       "id": "oil_bottle_pip",
       "used_by": "oil bottle counter on the preparation cards (#577)",
       "brief": "Original pixel-art item icon, transparent background: redrawn for the 32px canvas (16 logical px): squat teal bottle with amber oil in clean bands (pale gold upper left, deep amber lower right, one pale shine), steel lip and cork."
+    },
+    {
+      "id": "bottle_empty_pip",
+      "used_by": "empty potion slot on the preparation cards",
+      "brief": "Original pixel-art item icon, transparent background: the potion_pip flask on the 32px canvas (16 logical px) in clear glass: dark inside with no liquid, grey glass rim lit upper left, one pale shine, an open lip and no cork, so it never reads as a filled potion."
     },
     {
       "id": "nolbu_granary",

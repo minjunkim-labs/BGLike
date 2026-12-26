@@ -35,6 +35,11 @@ var _stage: CombatStage
 var start_stage: int = 0
 ## 첫 전투 전에 유니크 장비가 든 가방으로 정비를 여는지. 타이틀의 디버그 테스트 진입만 configure_new_run()으로 켠다.
 var _test_loadout: bool = false
+## 테스트 진입이 스테이지 대신 막 사이의 거점부터 열 때 그 시설의 id. 아니면 비어 있다.
+var _test_facility: String = ""
+## 거점 테스트에서 물건을 사고 굴리고 재련해 볼 만큼 주는 재화.
+const TEST_GOLD: int = 500
+const TEST_REFINING_STONES: int = 12
 ## configure_restore()가 검증한 이어하기 계획. 있으면 `_ready()`가 첫 스테이지를 만들지 않고 이 저장으로 바로 들어간다.
 var _entry_plan: CombatSnapshot.SavePlan
 var map_size: Vector2i
@@ -178,16 +183,20 @@ func _ready() -> void:
 			hud.focus_start_battle()
 	else:
 		_start_stage(true)
-		if _test_loadout:
+		if not _test_facility.is_empty():
+			_open_test_facility()
+		elif _test_loadout:
 			_open_test_loadout()
 
 
 ## 첫 진입을 새 런(start_index 스테이지의 전투 준비)으로 정한다. 장면을 트리에 넣기 전(`_ready()` 전)에 부른다.
 ## test_loadout이면 유니크 장비를 가방에 넣고 정비부터 연다.
-func configure_new_run(start_index: int = 0, test_loadout: bool = false) -> void:
+## test_facility가 있으면 이 스테이지의 막에 들어오기 전의 거점으로 그 시설을 먼저 연다. 막의 첫 스테이지에만 쓴다.
+func configure_new_run(start_index: int = 0, test_loadout: bool = false, test_facility: String = "") -> void:
 	assert(not is_node_ready(), "첫 진입은 장면을 트리에 넣기 전에 정합니다.")
 	start_stage = start_index
 	_test_loadout = test_loadout
+	_test_facility = test_facility
 	_entry_plan = null
 
 
@@ -307,6 +316,23 @@ func _open_test_loadout() -> void:
 	# 뒤에 가려진 `전투 시작` 버튼으로 방향키 포커스가 넘어가지 않게 한다.
 	hud.hide()
 	preparation.open_before_battle(loot, party)
+
+
+## 앞 막을 막 깬 것처럼 일반 장비를 끼고 재화를 가진 채 거점 시설을 연다(기획자 플레이 피드백 9번).
+## 유니크는 넣지 않는다. 이미 얻은 유니크는 시설이 내놓지 않아 그 칸을 볼 수 없다.
+func _open_test_facility() -> void:
+	var dice: CombatDice = actions.dice
+	var act: int = progress.act_number() - 1
+	for unit: CombatUnit in party:
+		var wearer: Array[CombatUnit] = [unit]
+		for kind: String in ["weapon", "armor"]:
+			loot.receive(unit, loot.roll_normal(kind, dice, act, wearer))
+			loot.earn_item(loot.roll_normal(kind, dice, act, wearer))
+		loot.earn_item(loot.roll_normal("potion", dice, act, wearer))
+	loot.earn_gold(TEST_GOLD)
+	loot.refining_stones = TEST_REFINING_STONES
+	progress.facilities.append(_test_facility)
+	_open_hub(_test_facility)
 
 
 func start_battle() -> void:
@@ -466,9 +492,7 @@ func _confirm_result() -> void:
 		if progress.graduated:
 			get_tree().change_scene_to_file(PauseMenu.TITLE_SCENE)
 			return
-		if _is_screen_open():
-			return
-		if not _enter_hub():
+		if not _is_screen_open():
 			_open_preparation()
 		return
 	# 결과 화면을 열 때 지우지 못했으면 한 번 더 지운다.
@@ -483,13 +507,15 @@ func _is_screen_open() -> bool:
 
 func _open_preparation() -> void:
 	preparation.first_hint = tutorial.take_preparation_hint()
-	preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(),
-		progress.is_last_in_act(), actions.floor_loot.cells().size(), progress.stage_gold())
+	preparation.hub_next = progress.opens_hub() and not HubFacilities.left(progress.facilities).is_empty()
+	# 거점을 다녀온 뒤의 정비는 거기서 얻은 것을 끼는 자리다. 사라진 아이템은 앞의 정비에서 이미 알렸다.
+	preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(), progress.is_last_in_act(),
+		0 if progress.hub_visited else actions.floor_loot.cells().size(), progress.stage_gold())
 	hud.hide_result()
 	_sync_music()
 
 
-## 막을 깬 뒤 아직 나오지 않은 거점 시설 하나를 연다. 거점이 없는 때이거나 남은 시설이 없으면 false다(#1166).
+## 막을 깨고 정비를 마친 뒤 아직 나오지 않은 거점 시설 하나를 연다. 거점이 없는 때이거나 남은 시설이 없으면 false다(#1166).
 ## 전투 주사위로 정하므로 이어해도 같은 시설과 같은 진열이 나온다.
 func _enter_hub() -> bool:
 	var facility: String = HubFacilities.pick(progress.facilities, actions.dice) if progress.opens_hub() else ""
@@ -504,11 +530,13 @@ func _enter_hub() -> bool:
 ## saved가 null이면 처음 도착한 것이고, 아니면 저장한 진행으로 이어한다.
 func _open_hub(facility: String, saved: Variant = null) -> void:
 	var rules: HubRules = HubFacilities.make_rules(facility)
-	rules.enter(loot, party, actions.dice, progress.act_number(), progress.rewards)
+	# 거점은 막을 깬 뒤에 열린다. 테스트 진입만 다음 막의 전투 준비에서 연다.
+	rules.enter(loot, party, actions.dice, progress.act_number() - int(not _test_facility.is_empty()))
 	if saved == null:
 		rules.begin()
 	else:
 		rules.load_state(saved)
+	progress.hub_visited = true
 	rules.committed.connect(_save_now)
 	hub_screen = HubFacilities.make_screen(facility)
 	hub_screen.name = "Hub"
@@ -522,9 +550,15 @@ func _open_hub(facility: String, saved: Variant = null) -> void:
 	_sync_music()
 
 
+## 거점에서 나가면 산 것과 받은 것을 낄 수 있게 정비를 한 번 더 연다. 마치면 다음 막이다.
 func _leave_hub() -> void:
 	hub_screen.queue_free()
 	hub_screen = null
+	if not _test_facility.is_empty():
+		# 뒤이어 다음 막의 전투 준비로 가는 정비다. 유니크를 넣은 테스트 진입과 같은 길로 간다.
+		_test_facility = ""
+		preparation.open_before_battle(loot, party)
+		return
 	hud.show()
 	_open_preparation()
 	_save_now()
@@ -562,6 +596,9 @@ func _finish_preparation() -> void:
 		_start_stage(true)
 		return
 	if not actions.is_over() or actions.busy or _enemy_turn_running or _victory_waiting or not actions.is_victory():
+		return
+	# 정비에서 받은 보상까지 거점에서 팔고 쓸 수 있게 정비가 먼저다.
+	if _enter_hub():
 		return
 	progress.advance()
 	if progress.graduated:

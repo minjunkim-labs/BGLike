@@ -529,6 +529,8 @@ func _test_run() -> void:
 		await process_frame
 		_seed_dice(battle.actions.dice, func(dice: CombatDice) -> bool: return HubFacilities.pick([], dice) == "forge")
 		battle._confirm_result()
+		battle.preparation.continue_button.pressed.emit()
+		battle.preparation.discard_dialog.confirmed.emit()
 	_check(battle.hub_screen is ForgeScreen and battle.progress.facilities == (["forge"] as Array[String]), "1막을 깨면 재련소가 열릴 수 있음")
 	var screen: ForgeScreen = battle.hub_screen as ForgeScreen
 	if screen == null:

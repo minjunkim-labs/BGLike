@@ -108,6 +108,35 @@ func _run() -> void:
 	ck(loot.bag == bag_before and party[0].weapon.is_empty(), "잘못된 장비 칸은 아이템 보존")
 	var weapon_slot: Button = preparation.find_child("Weapon0", true, false)
 	var armor_slot: Button = preparation.find_child("Armor0", true, false)
+	preparation.refresh()
+	weapon_slot = preparation.find_child("Weapon0", true, false)
+	armor_slot = preparation.find_child("Armor0", true, false)
+	await _settle()
+	# 끌기 전에 마우스를 올리거나 포커스를 두기만 해도 낄 수 있는 캐릭터의 카드와 칸이 끌 때와 같은 초록 테두리가 된다.
+	var cards: Array[Control] = [preparation.cards.get_child(0), preparation.cards.get_child(1)]
+	await _motion(_point("BagItem0"), Vector2.ZERO)
+	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop") and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_drop")
+		and cards[1].get_theme_stylebox("panel") != UiFrames.box("slot_drop"), "철검에 올리면 전사만 밝힘")
+	var tip: String = ItemCell.format_tooltip(preparation.find_child("BagItem0", true, false))
+	ck("전사" in tip and "→+" in tip and "궁수" not in tip, "올린 무기의 설명에 낄 수 있는 캐릭터의 지금 장비와 견준 수치: " + tip)
+	await _motion(_point("BagItem1"), Vector2.ZERO)
+	ck(cards.all(func(card: Control) -> bool: return card.get_theme_stylebox("panel") == UiFrames.box("slot_drop"))
+		and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "방어구에 올리면 둘 다 밝히고 무기 칸은 되돌림")
+	await _motion(_point("EmptyBag5"), Vector2.ZERO)
+	ck(cards.all(func(card: Control) -> bool: return card.get_theme_stylebox("panel") != UiFrames.box("slot_drop")), "벗어나면 되돌림")
+	(preparation.find_child("BagItem0", true, false) as Control).grab_focus()
+	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop"), "키보드 포커스로도 밝힘")
+	await _motion(_point("BagItem1"), Vector2.ZERO)
+	await _motion(_point("EmptyBag5"), Vector2.ZERO)
+	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop") and cards[1].get_theme_stylebox("panel") != UiFrames.box("slot_drop"),
+		"마우스가 떠나면 포커스가 남은 철검으로 돌아감")
+	preparation.continue_button.grab_focus()
+	preparation.select_cell("bag", 0)
+	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop"), "고른 동안에는 벗어나도 밝힘")
+	preparation.refresh()
+	weapon_slot = preparation.find_child("Weapon0", true, false)
+	armor_slot = preparation.find_child("Armor0", true, false)
+	await _settle()
 	await _begin_drag("BagItem0")
 	ck(weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_drop")
 		and armor_slot.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "끄는 동안 놓을 수 있는 칸만 초록 칸")
@@ -393,8 +422,13 @@ func _win() -> void:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	battle.call("_confirm_result")
+	_finish_preparation()
 	if battle.get("hub_screen") != null:
 		(battle.get("hub_screen") as HubScreen).leave_button.pressed.emit()
+		_finish_preparation()
+
+
+func _finish_preparation() -> void:
 	preparation.advance()
 	if preparation.discard_dialog.visible:
 		preparation.discard_dialog.confirmed.emit()

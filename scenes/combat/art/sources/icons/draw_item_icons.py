@@ -493,6 +493,25 @@ def potion_pip():
     point(6, 10, 20)
 
 
+def bottle_empty_pip():
+    """32px empty flask: potion_pip's silhouette in clear glass, no liquid and no cork."""
+    layers([0, 3, 4], (4, 11, 28, 29))
+    oval(1, 7, 14, 25, 26)  # the empty inside: dark, only the glass rim is lit
+    arc(5, (6, 13, 26, 27), 120, 215)
+    line(5, 7, 14, 10, 12)
+    line(3, 12, 25, 20, 25)
+    # Neck and an open lip.
+    poly(0, 11, 5, 21, 5, 21, 13, 11, 13)
+    poly(3, 12, 6, 20, 6, 20, 12, 12, 12)
+    poly(1, 14, 8, 18, 8, 18, 14, 14, 14)
+    line(5, 12, 8, 12, 11)
+    poly(0, 9, 3, 23, 3, 23, 7, 9, 7)
+    poly(4, 10, 4, 22, 4, 22, 6, 10, 6)
+    line(5, 10, 4, 17, 4)
+    oval(5, 9, 17, 11, 20)
+    point(6, 9, 18)
+
+
 def oil_bottle_pip():
     """32px squat oil bottle: teal glass top, amber oil, cork."""
     d = S.d
@@ -536,6 +555,7 @@ ICONS = {
     "obsidian_robe": (SIZE, obsidian_robe, False),
     "potion_pip": (PIP_SIZE, potion_pip, False),
     "oil_bottle_pip": (PIP_SIZE, oil_bottle_pip, False),
+    "bottle_empty_pip": (PIP_SIZE, bottle_empty_pip, False),
 }
 
 

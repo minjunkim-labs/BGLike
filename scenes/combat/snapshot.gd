@@ -211,7 +211,7 @@ static func parse_save(sections: Variant, stage_count: int, stage_meta_lookup: C
 	return plan
 
 
-## 거점은 막의 마지막 스테이지를 이긴 뒤, 정비 전에만 열린다. 전투 칸은 이미 검증했다.
+## 거점은 막의 마지막 스테이지를 이긴 뒤에만 열린다. 전투 칸은 이미 검증했다.
 static func _is_valid_hub(hub: Variant, combat: Dictionary, loot: CombatLoot, stage_count: int) -> bool:
 	if not (hub is Dictionary and combat.rewarded and not combat.facilities.is_empty()
 			and combat.stage % CombatActProgress.STAGES_PER_ACT == CombatActProgress.STAGES_PER_ACT - 1 and combat.stage < stage_count - 1
