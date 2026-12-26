@@ -1071,6 +1071,7 @@ func _test_reflex_rules() -> void:
 		and not CombatActionRules.belongs_to(f.units[3], "reflex"), "반사신경은 아군 궁수만")
 	_check(CombatActionRules.resource_of("reflex") == CombatUnit.TurnResource.REACTION, "반사신경은 반응 묶음")
 	_check(CombatActionRules.cost_text("reflex") == "비용: 반응 1 + 이동력 1", "호버 비용: " + CombatActionRules.cost_text("reflex"))
+	_check(CombatActionRules.uses_left(f.units[0], "reflex") == 2, "반사신경은 전투마다 2회")
 
 
 ## 반응 스킬 호버의 넘어짐·반사신경 이동력 부족 사유와 기존 우선순위(#784).
@@ -1139,6 +1140,7 @@ func _test_reflex_dodge() -> void:
 	_check(archer.cell == Vector2i(2, 4) and archer.hit_points == archer.get_max_hit_points()
 		and archer.reaction_left == 0 and archer.movement_left == 3 and f.actions.last_damage == 0,
 		"고른 칸으로 회피하고 피해 없음, 반응·이동력 1 소비")
+	_check(archer.reflex_left == 1, "회피하면 전투마다 횟수 1 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "반사신경" in line and "회피" in line), "회피 로그: " + str(f.logs))
 	_check(not f.actions.busy and f.actions.pending_reactor == null, "회피 뒤 잠금·대기 해제")
 	# 대각선으로도 피한다(diagonal.md 1-1).
@@ -1153,7 +1155,8 @@ func _test_reflex_dodge() -> void:
 	declined.actions.dice = _hit_dice(declined)
 	await declined.actions.attack(declined.units[2], declined.units[0])
 	_check(prompts.size() == 1 and declined.units[0].cell == Vector2i(3, 4) and declined.units[0].hit_points < 9
-		and declined.units[0].reaction_left == 1 and declined.units[0].movement_left == 4, "넘기면 피해, 반응·이동력 그대로")
+		and declined.units[0].reaction_left == 1 and declined.units[0].movement_left == 4
+		and declined.units[0].reflex_left == 2, "넘기면 피해, 반응·이동력·횟수 그대로")
 	# 참으로만 답하면 첫 후보 칸으로 회피한다.
 	prompts.clear()
 	var first: Fixture = _reflex_fixture(true, prompts)
@@ -1163,10 +1166,10 @@ func _test_reflex_dodge() -> void:
 	_check(first.units[0].cell == expected and first.units[0].reaction_left == 0, "resolve_reaction(true)는 첫 후보 칸")
 
 
-## 창이 뜨지 않는 경우: 빗나감, 넘어짐, 기절, 반응·이동력 0, 빈 칸 없음, 내성굴림 동작, 반사신경이 없는 유닛.
+## 창이 뜨지 않는 경우: 빗나감, 넘어짐, 기절, 반응·이동력·횟수 0, 빈 칸 없음, 내성굴림 동작, 반사신경이 없는 유닛.
 func _test_reflex_conditions() -> void:
 	var rolled: int = ScriptedDice.attack_sides(_fixture().units[2])[0]
-	for case: String in ["miss", "fallen", "stunned", "no_reaction", "no_movement", "surrounded", "wall_height"]:
+	for case: String in ["miss", "fallen", "stunned", "no_reaction", "no_movement", "no_uses", "surrounded", "wall_height"]:
 		var prompts: Array[Array] = []
 		var f: Fixture = _reflex_fixture(true, prompts)
 		var archer: CombatUnit = f.units[0]
@@ -1186,6 +1189,8 @@ func _test_reflex_conditions() -> void:
 				archer.reaction_left = 0
 			"no_movement":
 				archer.movement_left = 0
+			"no_uses":
+				archer.reflex_left = 0
 			"surrounded":
 				f.units[1].cell = Vector2i(2, 4)
 				f.units[3].cell = Vector2i(4, 4)
@@ -1300,8 +1305,20 @@ func _test_reflex_next_turn() -> void:
 		"다음 자기 턴: 이동력 1 적고 반응 없음")
 	f.turns.end_turn()
 	f.turns.end_turn()
-	_check(f.turns.current_unit == f.units[3] and archer.reaction_left == 1 and archer.movement_left == archer.get_movement(),
-		"자기 묶음 확정 뒤 반응과 이동력 회복")
+	_check(f.turns.current_unit == f.units[3] and archer.reaction_left == 1 and archer.movement_left == archer.get_movement()
+		and archer.reflex_left == 1, "자기 묶음 확정 뒤 반응과 이동력만 회복하고 횟수는 그대로")
+	# 저장에 담고, 이 필드가 없는 옛 저장은 2회로 읽는다. 2를 넘는 값은 거부한다.
+	var data: Dictionary = archer.save_state(f.units)
+	_check(data.get("reflex_left") == 1 and CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "남은 횟수를 저장")
+	var old: Dictionary = data.duplicate(true)
+	old.erase("reflex_left")
+	archer.load_state(old, f.units)
+	_check(CombatUnit.is_valid_state(old, 4, Vector2i(10, 10)) and archer.reflex_left == 2, "횟수가 없는 옛 저장은 2회")
+	data.reflex_left = 3
+	_check(not CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "남은 횟수 3 거부")
+	archer.reflex_left = 0
+	CombatActionRules.restore_combat_uses(archer)
+	_check(archer.reflex_left == 2, "새 전투에서 2회로 회복")
 
 
 ## 이어하기가 다시 실행하는 적 턴: 저장한 반사신경 답(칸 또는 false)을 묻지 않고 쓴다. 후보 밖 칸과 bool은 넘기기다.

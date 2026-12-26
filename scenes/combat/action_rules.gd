@@ -312,7 +312,7 @@ const MONSTER_ONLY: Array[String] = ["second_wind", "disengage", "spawn", "pull"
 const USE_COUNTERS: Dictionary[String, StringName] = {
 	"second_wind": &"second_wind_left", "disengage": &"disengage_left",
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
-	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left",
+	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left", "reflex": &"reflex_left",
 	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots", "fissure": &"spell_slots",
 	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left"
 }
@@ -335,7 +335,7 @@ const USES_PER_ACT: Dictionary[String, int] = {
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1
 }
 ## 돌갑옷의 AC 보너스(마법사 문서). 중첩하지 않는다.
 const STONE_ARMOR_BONUS: int = 2

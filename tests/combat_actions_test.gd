@@ -1599,7 +1599,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"stealth": ActionCost.new(0, 1, 0, 0, true),
 		"opportunity": ActionCost.new(0, 0, 1, 0, false),
 		"counter": ActionCost.new(0, 0, 1, 0, false),
-		"reflex": ActionCost.new(0, 0, 1, 1, false)
+		"reflex": ActionCost.new(0, 0, 1, 1, true)
 	}
 
 

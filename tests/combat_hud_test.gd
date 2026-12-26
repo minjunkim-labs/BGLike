@@ -2951,7 +2951,7 @@ func _test_guidance() -> void:
 				_check("\n" + CombatActionRules.cost_text(action) in hud.action_tooltip_text(action),
 					"복합 비용 스킬 호버에 비용 표시: " + action)
 			if action in CombatActionRules.USES_PER_COMBAT:
-				_check("\n전투마다 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in hud.action_tooltip_text(action),
+				_check("\n전투마다 %d회 · %d회 남음" % [CombatActionRules.USES_PER_COMBAT[action], CombatActionRules.uses_left(unit, action)] in hud.action_tooltip_text(action),
 					"전투마다 횟수 스킬 호버에 남은 횟수 표시: " + action)
 			if action == "firework_arrow":
 				removed_hints.erase("막당 ")

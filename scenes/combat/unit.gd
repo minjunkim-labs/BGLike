@@ -114,7 +114,7 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 ## SAVED_FIELDS 밖의 선택 필드와 기본값(#528). 형식 5를 그대로 두려고, 이 필드가 없는 옛 저장은 기본값으로 읽는다.
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
-	"stealthed": false, "stealth_left": 1,
+	"stealthed": false, "stealth_left": 1, "reflex_left": 2,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "spell_slot_gain_ready": true, "concentration_turns": 0,
 	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1, "pawned_finesse_face": 0}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
@@ -227,6 +227,8 @@ var stealthed: bool = false:
 		queue_redraw()
 ## 은신의 전투마다 남은 횟수.
 var stealth_left: int = 1
+## 반사신경의 전투마다 남은 횟수.
+var reflex_left: int = 2
 ## 명예 회복: 이번 내 턴에 유닛에게 명중한 공격 타격 수. 턴 묶음 확정·전투 시작·전투 불능에서 0으로 돌아간다.
 var honor_recovery_hits: int = 0
 ## 고사리 갑주 덩굴 끌기의 전투마다 남은 횟수.
@@ -819,6 +821,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
 			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
 			or data.get("stone_armor_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_armor"]
+			or data.get("reflex_left", 0) > CombatActionRules.USES_PER_COMBAT["reflex"]
 			or data.get("stone_fairy_left", 0) > CombatActionRules.USES_PER_COMBAT["stone_fairy"]
 			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
