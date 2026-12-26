@@ -42,6 +42,11 @@ FRAME_PATHS = {
     for direction in ("left", "right")
     for index in range(2)
 }
+# The archer also swings its bow (draw_bow_bash.py). The figure steps back in the strike frame to keep the bow on the canvas.
+EXTRA_PATHS = {
+    "archer": {Path("bash", direction, f"{index:03}.png") for direction in ("left", "right") for index in range(2)}
+}
+BASH_STEP_BACK = 5
 
 
 class NormalizeUnitsTest(unittest.TestCase):
@@ -75,11 +80,12 @@ class NormalizeUnitsTest(unittest.TestCase):
                 raise AssertionError(f"Expected a local unit directory: {directory}")
             cls.frames[unit_id] = sorted(directory.rglob("*.png"))
 
-    def test_every_unit_has_twelve_frames(self) -> None:
+    def test_every_unit_has_its_frames(self) -> None:
         self.assertEqual(len(self.unit_ids), 12)
         self.assertEqual(len(self.frames), 12)
         for unit_id, paths in self.frames.items():
-            self.assertEqual({path.relative_to(UNITS / unit_id) for path in paths}, FRAME_PATHS, unit_id)
+            self.assertEqual({path.relative_to(UNITS / unit_id) for path in paths},
+                             FRAME_PATHS | EXTRA_PATHS.get(unit_id, set()), unit_id)
 
     def test_body_keeps_its_place_in_every_frame(self) -> None:
         """Frames placed one by one on their own lowest foot made the walking warrior and archer sway up to 8 px."""
@@ -137,7 +143,8 @@ class NormalizeUnitsTest(unittest.TestCase):
                     # Both feet count, not only the lower front foot. Spiders have legs on every side.
                     feet = xs if unit_id in RIM_UNITS else [x for x, y in opaque if y >= PIVOT[1] - FEET_ROWS]
                     center = (min(feet) + max(feet) + 1) / 2
-                    self.assertLessEqual(abs(center - PIVOT[0]), 1, f"feet center: {name}")
+                    slack = 1 + (BASH_STEP_BACK if name.startswith("archer/bash/") and path.stem == "001" else 0)
+                    self.assertLessEqual(abs(center - PIVOT[0]), slack, f"feet center: {name}")
                 else:
                     center = (min(xs) + max(xs) + 1) / 2
                     # Odd widths and asymmetric edge cleanup can shift the opaque bounds by one pixel.

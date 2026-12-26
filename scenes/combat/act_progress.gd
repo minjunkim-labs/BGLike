@@ -18,6 +18,8 @@ var facilities: Array[String] = []
 ## 이번 스테이지의 드랍. 승리를 처음 기록할 때 한 번만 굴린다.
 var rewards: Array[Dictionary] = []
 var _victory_recorded: bool = false
+## 이번 스테이지를 깬 뒤의 거점을 이미 열었는지. 저장에는 따로 적지 않고 나온 시설의 수로 안다.
+var hub_visited: bool = false
 
 
 func _init(count: int) -> void:
@@ -40,9 +42,9 @@ func is_last_in_act() -> bool:
 	return stage_in_act() == STAGES_PER_ACT
 
 
-## 이 스테이지를 깬 뒤 거점이 열리는지. 1막과 2막의 마지막 스테이지 뒤에만 열리고, 3막 뒤에는 바로 정비와 졸업이다.
+## 정비를 마치면 거점이 열리는지. 1막과 2막의 마지막 스테이지 뒤에 한 번만 열리고, 3막 뒤에는 바로 졸업이다.
 func opens_hub() -> bool:
-	return is_last_in_act() and not is_final_stage()
+	return is_last_in_act() and not is_final_stage() and not hub_visited
 
 
 ## 막의 첫 스테이지는 HP, 전투 불능, 스킬 횟수를 회복한다.
@@ -58,6 +60,7 @@ func stage_gold() -> int:
 func begin_stage() -> void:
 	rewards.clear()
 	_victory_recorded = false
+	hub_visited = false
 
 
 ## picked는 이번 전투에서 주운 상자 아이템이다. 굴린 드랍 뒤에 합산한다. 골드도 여기서 한 번만 더한다.
@@ -87,6 +90,8 @@ func load_state(data: Dictionary) -> void:
 	_victory_recorded = data.rewarded
 	level = data.level
 	facilities.assign(data.facilities)
+	# 막 하나에 시설 하나라, 깬 막의 수만큼 나왔으면 이번 거점은 이미 지났거나 지금 열려 있다.
+	hub_visited = _victory_recorded and is_last_in_act() and facilities.size() >= act_number()
 
 
 ## 저장한 전투가 첫 판용 1-1 배치인지. 이 칸이 없는 옛 저장은 지금 배치다.

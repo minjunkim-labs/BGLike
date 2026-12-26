@@ -1,5 +1,6 @@
 extends SceneTree
 const FramePixels = preload("res://tests/frame_pixels.gd")
+const HubItems = preload("res://tests/hub_items.gd")
 ## 공용 테마(scenes/ui_theme.tres)의 글꼴·크기·버튼 상태 색(seam B), 화면 글자의 잘림·겹침(seam C),
 ## 글꼴 고지 파일(seam D)을 검사한다 (ui-theme, DESIGN.md).
 
@@ -616,7 +617,7 @@ func _check_shop(battle: Node, loot: CombatLoot) -> void:
 
 
 ## 유니크 칸(#1169, #1183): 어느 유니크든 이름·수치·값이 진열 칸 안에 들고, 고르면 견준 값과 효과가 스크롤 없이 다 보이며, 메뉴와 나가기 버튼을 밀어내지 않는다.
-## 설명은 견줄 캐릭터와 지금 장비, 살 수 없는 이유에 따라 길어지므로 파티와 이유를 모두 바꿔 본다.
+## 설명은 견줄 캐릭터와 지금 장비, 살 수 없는 이유에 따라 길어지므로 파티와 이유를 모두 바꿔 본다. 지금 장비는 재련해서 수치가 가장 긴 것이다(#1189).
 func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -> void:
 	root.size = TEXT_WINDOWS[0]
 	shop.shop.deal = ""
@@ -628,7 +629,7 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 		var unit: CombatUnit = CombatUnit.new_ally(kind)
 		for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
 			if not loot.is_unique(id) and loot.can_equip(unit, id):
-				unit.set(loot.definition(id)["kind"], _best_item(loot, id))
+				unit.set(loot.definition(id)["kind"], HubItems.refined(loot, id))
 		allies.append(unit)
 	for left_out: CombatUnit in allies:
 		shop.rules.party = allies.filter(func(unit: CombatUnit) -> bool: return unit != left_out)
@@ -636,7 +637,7 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 			loot.bag.assign(bag if blocker == "bag" else [])
 			loot.gold = 0 if blocker == "gold" else 999
 			for id: String in loot.item_ids().filter(loot.is_unique) + [""]:
-				shop.shop.stock[2] = _best_item(loot, id) if not id.is_empty() else {}
+				shop.shop.stock[2] = HubItems.best(loot, id) if not id.is_empty() else {}
 				shop.selected = ""
 				shop.refresh()
 				shop.choose("Stock2" if not id.is_empty() else "")
@@ -644,18 +645,18 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 				await process_frame
 				_check_shop_fit(shop, "%s 상점, %s 없는 파티, 막는 이유 '%s', %s" % [language, left_out.get_short_name(), blocker, id])
 	# 거꾸로, 견준 값이 가장 긴 유니크를 낀 채 일반 무기를 골라도 똑같이 길다.
-	allies[0].weapon = _best_item(loot, "honor_recovery")
+	allies[0].weapon = HubItems.refined(loot, "honor_recovery")
 	shop.rules.party = [allies[0], allies[1]] as Array[CombatUnit]
 	loot.bag.assign(bag)
-	shop.shop.stock[0] = _best_item(loot, "trial_weapon")
+	shop.shop.stock[0] = HubItems.best(loot, "trial_weapon")
 	shop.refresh()
 	shop.choose("Stock0")
 	await process_frame
 	await process_frame
 	_check_shop_fit(shop, "%s 상점, 가방이 가득 찬 채 명예 회복을 끼고 철검" % language)
 	# 방어구에서는 수치가 셋인 고사리 갑주를 수치 없는 아홉 번째 목숨으로 바꿀 때 견준 값이 가장 길다.
-	allies[0].armor = _best_item(loot, "bracken_armor")
-	shop.shop.stock[2] = _best_item(loot, "ninth_life")
+	allies[0].armor = HubItems.refined(loot, "bracken_armor")
+	shop.shop.stock[2] = HubItems.best(loot, "ninth_life")
 	for partner: CombatUnit in [allies[1], allies[2]]:
 		shop.rules.party = [allies[0], partner] as Array[CombatUnit]
 		shop.refresh()
@@ -663,6 +664,15 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 		await process_frame
 		await process_frame
 		_check_shop_fit(shop, "%s 상점, %s 함께 고사리 갑주를 끼고 아홉 번째 목숨" % [language, partner.get_short_name()])
+	# 팔려고 고른 장비는 강화까지 수치마다 적는다(#1189).
+	for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
+		loot.bag.assign([HubItems.refined(loot, id)])
+		shop.selected = ""
+		shop.refresh()
+		shop.choose("Bag0")
+		await process_frame
+		await process_frame
+		_check_shop_fit(shop, "%s 상점, 재련한 %s 팔기" % [language, id])
 	shop.rules.party = party
 	loot.bag.assign(bag)
 	loot.gold = gold
@@ -681,17 +691,6 @@ func _check_shop_fit(shop: ShopScreen, when: String) -> void:
 	for button: Button in [shop.menu_button, shop.leave_button]:
 		_check(Rect2(Vector2.ZERO, shop.size).encloses(button.get_global_rect()),
 			"%s: %s 버튼이 화면 안: %s" % [when, button.name, button.get_global_rect()])
-
-
-## 거점은 2막 뒤까지만 열리므로 2막의 가장 큰 수치다.
-func _best_item(loot: CombatLoot, id: String) -> Dictionary:
-	var item: Dictionary = loot.make_item(id, {}, 2)
-	var definition: Dictionary = loot.definition(id)
-	for stat: String in definition["stats"]:
-		item.stats[stat] = int(definition["stats"][stat][1][1])
-	for stat: String in definition.get("choice_stats", {}):
-		item.stats[stat] = int(definition["choice_stats"][stat][1].back())
-	return item
 
 
 func _check_discard_dialog(preparation: CombatPreparation, loot: CombatLoot) -> void:

@@ -114,6 +114,10 @@ static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[S
 	"fissure": TranslationServer.tr("아군도 밀려납니다."),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.")
 })
+## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
+static var CONCENTRATION_WARNING: String:
+	get:
+		return TranslationServer.tr("집중 중 행동 불가, 이동하면 끝납니다.")
 ## 규칙 표에서 그림과 색으로 구분하는 속성.
 const WATER_COLOR: Color = Color("5cc8ff")
 const FIRE_COLOR: Color = Color("ffb454")

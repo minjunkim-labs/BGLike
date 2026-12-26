@@ -718,10 +718,12 @@ func _test_scrap_robot_stage() -> void:
 		"보스 승리도 보장 아이템 1개와 한 마리분 추가 드랍 적용")
 	hud.result_button.pressed.emit()
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
-	_check(battle.hub_screen != null and not preparation.visible, "막의 마지막 승리 뒤에는 정비 전에 거점 시설이 먼저 열림")
-	_leave_hub(battle)
-	_check(preparation.visible, "보스 자기 피해 승리 뒤 거점을 나가면 정비 단계 진입")
-	_finish_rewards(battle)
+	_check(battle.hub_screen == null and preparation.visible, "보스 자기 피해 승리 뒤 정비 단계 진입")
+	_finish_preparation(battle)
+	_check(battle.hub_screen != null and not preparation.visible, "막의 마지막 정비를 마치면 거점 시설이 열림")
+	battle.hub_screen.leave_button.pressed.emit()
+	_check(preparation.visible and preparation.rewards.is_empty(), "거점을 나가면 장착할 정비가 한 번 더 열림")
+	_finish_preparation(battle)
 	_check(progress.stage_index == 3 and hud.progress_label.text == "2막 · 1스테이지",
 		"보스 정비를 마치면 다음 막으로 진행")
 	main.queue_free()
@@ -1032,14 +1034,15 @@ func _next(battle: Node2D) -> void:
 	_check_enemy_values(battle, int((battle.get("progress") as CombatActProgress).stage_index) / 3 + 1)
 
 
-## 막 사이의 거점 시설이 열려 있으면 아무것도 하지 않고 나간다. 거점 자체는 tests/hub_test.gd가 본다.
-func _leave_hub(battle: Node2D) -> void:
+## 정비를 마친다. 막 사이의 거점 시설이 열리면 아무것도 하지 않고 나가 장착 정비까지 마친다. 거점 자체는 tests/hub_test.gd가 본다.
+func _finish_rewards(battle: Node2D) -> void:
+	_finish_preparation(battle)
 	if battle.hub_screen != null:
 		battle.hub_screen.leave_button.pressed.emit()
+		_finish_preparation(battle)
 
 
-func _finish_rewards(battle: Node2D) -> void:
-	_leave_hub(battle)
+func _finish_preparation(battle: Node2D) -> void:
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
 	var missing: int = battle.loot.bag.size() + preparation.rewards.size() - battle.loot.bag_limit()
 	# 9전투 진행 검사는 가방이 차면 실제 폐기 버튼과 확인을 거쳐 공간을 확보한다.
@@ -1072,12 +1075,15 @@ func _test_act_change(battle: Node2D) -> void:
 	expected_bag.append_array(battle.progress.rewards)
 	_check(hud.result_button.text == "보상 확인", "막 마지막 전투도 보상 확인 안내")
 	hud.result_button.pressed.emit()
-	_leave_hub(battle)
 	var preparation: CombatPreparation = battle.get_node("UI/Preparation") as CombatPreparation
-	_check(preparation.continue_button.text == "다음 막 시작", "정비 화면의 다음 막 안내")
+	_check(preparation.continue_button.text == "거점으로", "정비 화면의 거점 안내")
 	preparation.continue_button.pressed.emit()
 	await process_frame
 	preparation.discard_dialog.confirmed.emit()
+	await process_frame
+	battle.hub_screen.leave_button.pressed.emit()
+	_check(preparation.continue_button.text == "다음 막 시작", "거점 뒤 정비의 다음 막 안내")
+	preparation.continue_button.pressed.emit()
 	await process_frame
 	_check(hud.progress_label.text == "2막 · 1스테이지", "1-3 승리 뒤2-1 진행")
 	_check(battle.loot.bag == expected_bag, "다음 막 시작은 미수령 보상을 더한 공용 가방 보존")

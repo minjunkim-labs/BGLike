@@ -5889,26 +5889,26 @@ func _test_jump_scene_input() -> void:
 	_check(button.is_visible_in_tree() and not button.disabled, "실제 장면에 공용 점프 버튼 표시")
 	button.pressed.emit()
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(2, 5))
-	await _click(point, MOUSE_BUTTON_RIGHT)
+	await _click(point)
 	_check(selection.selected_action == "jump" and selection.preview_path.is_empty()
 		and jumper.movement_left == 4 and jumper.bonus_action_left == 1, "막힌 착지 클릭은 점프와 자원 보존")
 	button.pressed.emit()
 	point = map.get_global_transform_with_canvas() * map.map_to_surface(destination)
-	await _click(point, MOUSE_BUTTON_RIGHT)
+	await _click(point)
 	_check(selection.selected_action == "jump" and selection.preview_path == [Vector2i(1, 5), destination]
 		and jumper.cell == Vector2i(1, 4) and jumper.movement_left == 4,
-		"첫 우클릭은 낭떠러지를 넘는 선택 경로와 상승2 착지를 미리보기")
-	_check(hud.preview_label.visible and hud.preview_label.text == "점프\n이동력 4\n우클릭 한 번 더: 뛰기",
+		"첫 좌클릭은 낭떠러지를 넘는 선택 경로와 상승2 착지를 미리보기")
+	_check(hud.preview_label.visible and hud.preview_label.text == "점프\n이동력 4\n좌클릭 한 번 더: 뛰기",
 		"점프 미리보기는 비용만 보이고, 없는 기회 공격·낙하 위험은 적지 않음: " + hud.preview_label.text)
-	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i.ZERO))
-	_check(selection.selected_action == "attack" and selection.preview_path.is_empty()
-		and jumper.movement_left == 4 and jumper.bonus_action_left == 1, "필드 좌클릭으로 점프 취소, 비용 없음")
+	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i.ZERO), MOUSE_BUTTON_RIGHT)
+	_check(selection.selected_action == "move" and jumper.cell == Vector2i(1, 4)
+		and jumper.movement_left == 4 and jumper.bonus_action_left == 1, "필드 우클릭은 점프를 그만두고 걸을 길을 보임, 비용 없음")
 	button.pressed.emit()
-	await _click(point, MOUSE_BUTTON_RIGHT)
-	await _click(point, MOUSE_BUTTON_RIGHT)
+	await _click(point)
+	await _click(point)
 	_check(jumper.cell == destination and jumper.movement_left == 0 and jumper.bonus_action_left == 0
 		and selection.selected_action == "attack" and selection.preview_path.is_empty(),
-		"같은 착지 두 번째 우클릭은 점프 비용만 쓰고 기본 공격으로 복귀")
+		"같은 착지 두 번째 좌클릭은 점프 비용만 쓰고 기본 공격으로 복귀")
 	_check(jumper.position + Vector2(0, jumper.floor_offset_y) == map.map_to_surface(destination),
 		"점프 실행 후 표시한 발 위치는 착지 표면과 일치")
 	battle.queue_free()
@@ -5954,7 +5954,7 @@ func _test_jump_slip_note() -> void:
 			actions.grounds.add(jumper, cell, "oil")
 		jumper.oil_slipped = entry[2]
 		button.pressed.emit()
-		await _click(point, MOUSE_BUTTON_RIGHT)
+		await _click(point)
 		_check(hud.preview_label.visible and "점프\n이동력" in hud.preview_label.text
 			and (note in hud.preview_label.text) == entry[3],
 			"점프 미리보기: %s 미끌거림 안내 %s: %s" % [entry[0], "있음" if entry[3] else "없음", hud.preview_label.text])
@@ -5991,7 +5991,7 @@ func _test_jump_scene_animation() -> void:
 	actions.dice = _dice_for([1], ScriptedDice.attack_sides(units[2]))
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(destination)
 	((hud.get("_actions") as Dictionary)["jump"] as Button).pressed.emit()
-	await _click(point, MOUSE_BUTTON_RIGHT)
+	await _click(point)
 	_check("기회 공격 1명" in hud.preview_label.text and "낙하 피해 2" in hud.preview_label.text,
 		"점프 미리보기는 실제 출발 칸 주변 반응과 최대HP11의 낙하 피해2 표시")
 	var before: int = actor.hit_points

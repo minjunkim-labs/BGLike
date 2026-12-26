@@ -9,6 +9,8 @@ const GAME_SCENE: String = "res://scenes/game.tscn"
 const SCROLL_STEP: int = 24
 ## 디버그 테스트 진입(#512)이 고르는 스테이지 수: 3막 × 3스테이지.
 const DEBUG_STAGE_COUNT: int = 9
+## 테스트 진입 목록에 적는 거점 시설의 이름. 개발자용이라 번역하지 않는다.
+const DEBUG_FACILITY_NAMES: Dictionary[String, String] = {"shop": "상점", "shell_club": "조개 수집 동아리(도박)", "forge": "재련소"}  # NO_TRANSLATE
 
 ## 디버그 테스트 진입을 여는지. 출시(release) 빌드는 false라 메뉴를 만들지 않는다. 검사가 출시 빌드 차단을 확인하려고 바꾼다.
 ## Draft 묶음은 공식 편집기 실행 파일로 PCK를 열어 `is_debug_build()`가 true다. 그래서 묶음 preset의 기능 태그
@@ -181,10 +183,11 @@ func _enter_game(configure: Callable, autosave: bool) -> bool:
 
 
 ## 새 런 진입. 전투를 party로 stage_index 스테이지의 전투 준비부터 시작한다.
-## test_loadout이면 유니크 장비가 든 가방으로 정비부터 연다.
-func _new_run(battle: Node, stage_index: int, party: Array[CombatUnit.Kind], test_loadout: bool = false) -> bool:
+## test_loadout이면 유니크 장비가 든 가방으로 정비부터 열고, test_facility가 있으면 그 거점 시설부터 연다.
+func _new_run(battle: Node, stage_index: int, party: Array[CombatUnit.Kind], test_loadout: bool = false,
+		test_facility: String = "") -> bool:
 	battle.set("party_kinds", party)
-	battle.call("configure_new_run", stage_index, test_loadout)
+	battle.call("configure_new_run", stage_index, test_loadout, test_facility)
 	return true
 
 
@@ -200,24 +203,31 @@ func _add_debug_stage() -> void:
 	for index: int in range(DEBUG_STAGE_COUNT):
 		var act: int = index / CombatActProgress.STAGES_PER_ACT + 1
 		debug_stage.add_item("%d-%d" % [act, index % CombatActProgress.STAGES_PER_ACT + 1])
+		debug_stage.set_item_metadata(-1, [index, ""])
+	# 거점은 1막 뒤와 2막 뒤에 열린다. 마치면 다음 막의 첫 스테이지로 간다.
+	for act: int in [1, 2]:
+		for id: String in HubFacilities.FACILITIES:
+			debug_stage.add_item("%d막 뒤 %s" % [act, DEBUG_FACILITY_NAMES.get(id, id)])  # NO_TRANSLATE
+			debug_stage.set_item_metadata(-1, [act * CombatActProgress.STAGES_PER_ACT, id])
 	debug_stage.select(0)
-	# 항목 번호에서 안내문 한 칸을 빼면 스테이지 번호다.
-	debug_stage.item_selected.connect(func(item: int) -> void: _choose_debug_party(item - 1))
+	debug_stage.item_selected.connect(func(item: int) -> void: _choose_debug_party(item))
 	menu.add_child(debug_stage)
 
 
-## 스테이지를 고르면 캐릭터 선택 화면을 연다. 취소하면 같은 스테이지를 다시 고를 수 있게 안내문으로 되돌린다.
-func _choose_debug_party(index: int) -> void:
+## 스테이지나 거점을 고르면 캐릭터 선택 화면을 연다. 취소하면 같은 항목을 다시 고를 수 있게 안내문으로 되돌린다.
+func _choose_debug_party(item: int) -> void:
+	var entry: Array = debug_stage.get_item_metadata(item)
 	debug_stage.select(0)
-	_open_party_select(func(party: Array[CombatUnit.Kind]) -> void: start_debug_stage(index, party), debug_stage)
+	_open_party_select(func(party: Array[CombatUnit.Kind]) -> void: start_debug_stage(entry[0], party, entry[1]), debug_stage)
 
 
 ## 고른 스테이지를 유니크 장비가 든 가방의 정비 화면부터 연다. 정비를 마치면 그 스테이지의 전투 준비로 간다.
+## facility가 있으면 정비 앞에 그 거점 시설을 열고, 유니크 대신 일반 장비와 재화를 준다. 그때 index는 다음 막의 첫 스테이지다.
 ## 자동 저장을 꺼서 사용자의 저장 파일을 읽지도 쓰지도 않는다. 파티는 첫 레벨이다. 출시 빌드에서는 아무것도 하지 않는다.
-func start_debug_stage(index: int, party: Array[CombatUnit.Kind]) -> void:
+func start_debug_stage(index: int, party: Array[CombatUnit.Kind], facility: String = "") -> void:
 	if not debug_entry or index < 0 or index >= DEBUG_STAGE_COUNT:
 		return
-	_enter_game(_new_run.bind(index, party, true), false)
+	_enter_game(_new_run.bind(index, party, true, facility), false)
 
 
 ## 파일은 있는데 이어할 수 없으면 그 이유를 한 줄로 보인다. 새 게임은 덮어쓰기를 묻는다.

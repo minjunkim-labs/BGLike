@@ -32,15 +32,15 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"vine_pull": ["2칸(주변의 적 제외)", "내성굴림 실패: 적을 모두", "주변의 빈 칸", "힘", "성공하면 버팀", "기절한 적: 판정 없이"],
 	"keystone": ["1~3칸", "적이나 오브젝트가 있는 칸만", "엄폐와 막힌 길을 넘", "주변에 적이 있으면: 명중굴림이 불리, 기절한 적은 제외", "÷2"],
 	"rock_wall": ["1~3칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 빈 땅", "높이\n2", "내구도\n10", "2개까지", "가장 오래된 벽", "길과 조준이 모두 막혔을 때만"],
-	"rock_wall_dismiss": ["거리 제한 없음", "새로 가거나 더 빨리 갈 수 있는 칸", "더는 가려지지 않는 유닛", "집중 중: 쓸 수 없"],
+	"rock_wall_dismiss": ["거리 제한 없음"],
 	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림이 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 DC 10", "탈출 실패: 그 턴의 이동력을 모두 잃", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동이나 기절로 끝", "★ 슬롯 1 (막당 3/3)", "피해로는 안 끝", "지나갈 때: 판정 없"],
 	"fissure": ["일직선 3칸", "2~3칸", "아군도", "그대로인 칸: 유닛이 밀려날 곳이 없는 칸", "인접한 칸 아무 데나 피해 없이", "상자, 바위, 바위벽", "원래 바닥", "최대 3턴", "행동, 보조 행동, 반응 불가", "★ 슬롯 1 (막당"],
-	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "갈 곳이 없는 아군: 고를 수 없", "대상의 이동력: 쓰지 않", "기회 공격: 받지 않", "개미지옥, 기름: 이탈 판정 없", "돌갑옷: 그대로", "집중 중: 쓸 수 없", "★ 슬롯 1 (막당"],
-	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC +2", "이미 걸린 대상: 쓸 수 없", "이동력으로 이동: 사라", "강제 이동: 사라지지 않", "전투마다 2/2"],
+	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 쓰지 않", "기회 공격: 받지 않", "개미지옥, 기름: 이탈 판정 없", "돌갑옷: 그대로", "★ 슬롯 1 (막당"],
+	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC +2", "이동력으로 이동: 사라", "강제 이동: 사라지지 않", "전투마다 2/2"],
 	"stone_fairy": ["1~3칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "사라질 때: 쓰러지거나 전투가 끝나면"],
 	"phalanx": ["인접한 아군", "인접 1칸", "전사와 그 아군의 AC +1", "중첩: 되지 않", "전사가 기절하면: 꺼"],
 	"brawn": ["기회 공격 명중", "이동력이 바로 0"],
-	"moving_shot": ["첫 행동 원거리 공격", "주변의 빈 칸으로 1칸", "이동력: 쓰지 않", "기회 공격: 받지 않", "두 번 우클릭", "다른 일을 하면"],
+	"moving_shot": ["첫 행동 원거리 공격", "주변의 빈 칸으로 1칸", "이동력: 쓰지 않", "기회 공격: 받지 않", "다른 일을 하면"],
 	"mole_feet": ["이동력 반감", "이탈 판정", "기름 장판", "개미지옥의 불리는 받"]
 }
 ## 사용 불가 이유 가운데 가장 긴 문구. 붙어도 펼친 창이 잘리지 않아야 한다.
@@ -88,6 +88,7 @@ func _run() -> void:
 	await _test_lost_target()
 	_test_barrage()
 	_test_basic_terms()
+	_test_concentration()
 	_test_ability_uses()
 	await _test_scroll()
 	_screen.free()
@@ -154,7 +155,10 @@ func _test_cards(kind: CombatUnit.Kind) -> void:
 		var open: CombatSkillCard = _card(skill, unit, true)
 		text = open.shown_text()
 		_check(text.begins_with(title + "\n") and "접기" in text, "%s: 펼친 창의 이름과 닫는 키" % skill)
-		_check(not rules.is_empty(), "%s: 규칙 문장이 있음" % skill)
+		# 바위벽 해제는 소개와 대상 말고 더 알 규칙이 없다. 다른 스킬의 규칙이 빠지면 걸린다.
+		_check(rules.is_empty() == (skill == "rock_wall_dismiss"), "%s: 규칙 문장이 있음" % skill)
+		for rule: String in rules:
+			_check("조작" not in rule and "집중 중" not in rule, "%s: 조작 방법과 집중 중 사용 불가는 규칙으로 적지 않음: %s" % [skill, rule])
 		for rule: String in rules:
 			_check(rule in text, "%s: 펼친 창에 규칙이 모두 있음: %s" % [skill, rule])
 			_check(": " in rule or CombatSkillCard.TABLE_MARK in rule or rule.ends_with("다."),
@@ -170,7 +174,7 @@ func _test_cards(kind: CombatUnit.Kind) -> void:
 			_check("%s %s" % [term, CombatSkillGuide.TERMS[term]] in text, "%s: 용어 풀이 %s" % [skill, term])
 		_check(open.get_combined_minimum_size().x <= open.custom_minimum_size.x, "%s: 펼친 창도 최대 폭 안: %s" % [skill, open.get_combined_minimum_size()])
 		# 규칙이 한 줄뿐이면 소개가 빠진 만큼 펼친 창이 더 낮을 수 있다.
-		_check((rules.size() == 1 or shut.get_combined_minimum_size().y < open.get_combined_minimum_size().y)
+		_check((rules.size() <= 1 or shut.get_combined_minimum_size().y < open.get_combined_minimum_size().y)
 			and shut.get_combined_minimum_size().x <= shut.custom_minimum_size.x, "%s: 접힌 창이 더 낮음" % skill)
 		if not passive:
 			var blocked: CombatSkillCard = _pinned_content(skill, unit, LONGEST_REASON)
@@ -224,6 +228,28 @@ func _test_barrage() -> void:
 	_check("3발, 피해 굴림" in basic.shown_text(), "기본 공격은 남은 발수: " + basic.shown_text())
 	basic.free()
 	archer.free()
+
+
+## 집중은 집중 스킬의 짧은 창과, 집중 때문에 막힌 스킬의 이유 아래에서만 설명한다.
+func _test_concentration() -> void:
+	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
+	var locale: String = TranslationServer.get_locale()
+	for language: String in ["ko", "en"]:
+		TranslationServer.set_locale(language)
+		var term: String = TranslationServer.translate("집중")
+		var meaning: String = "%s %s" % [term, CombatSkillGuide.TERMS[term]]
+		for skill: String in _skills_of(mage):
+			var free_card: CombatSkillCard = _card(skill, mage, false)
+			_check((CombatSkillGuide.CONCENTRATION_WARNING in free_card.shown_text()) == (skill in CombatActionRules.CONCENTRATION_ACTIONS),
+				"%s %s: 집중의 대가는 집중 스킬에만 보임" % [language, skill])
+			free_card.free()
+		for expanded: bool in [false, true]:
+			var blocked: CombatSkillCard = _card("rock_wall_dismiss", mage, expanded, TranslationServer.translate("집중 중에는 쓸 수 없음"))
+			_check(meaning in blocked.shown_text(), "%s: 집중으로 막히면 뜻을 보임(펼침 %s): %s" % [language, expanded, blocked.shown_text()])
+			_check(blocked.get_combined_minimum_size().x <= blocked.custom_minimum_size.x, "%s: 막힌 이유와 뜻도 창 폭 안" % language)
+			blocked.free()
+	TranslationServer.set_locale(locale)
+	mage.free()
 
 
 ## AC와 내성굴림은 처음 하는 사람을 위해 풀이한다.

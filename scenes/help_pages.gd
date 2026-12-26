@@ -29,8 +29,8 @@ func controls() -> Control:
 		"spiderling", Vector2i(2, 1), true, true).unit("warrior", Vector2i(1, 2)).mark("85%", Vector2i(2, 1), Color("ffe59a"), 22.0)
 	return UiType.column([
 		_cards([
-			_card(move, tr("이동·점프"), [_click("mouse_right", tr("우클릭: 길 보기"), tr("한 번 더: 이동"))]),
-			_card(hit, tr("공격·스킬"), [_click("mouse_left", tr("좌클릭: 미리 보기"), tr("한 번 더: 실행"))], 0.5),
+			_card(move, tr("이동"), [_click("mouse_right", tr("우클릭: 길 보기"), tr("한 번 더: 이동"))]),
+			_card(hit, tr("공격·스킬·점프"), [_click("mouse_left", tr("좌클릭: 미리 보기"), tr("한 번 더: 실행"))], 0.5),
 			_card(null, tr("맵 보기"), [_map_view()], 1.25),
 			_card(null, tr("정비"), [_drag("sword", "warrior", tr("장착")), _drag("armor", "", tr("보관, 해제")),
 				_drag("potion", "archer", tr("건네기")), _does([UiType.keycap("Esc")], tr("끌기 취소"))]),

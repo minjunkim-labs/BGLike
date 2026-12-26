@@ -555,9 +555,12 @@ func _check_debug_entry() -> void:
 	root.add_child(title)
 	await process_frame
 	var picker: OptionButton = title.debug_stage
-	_check(picker != null and picker.get_parent() == title.menu and picker.item_count == 10
+	_check(picker != null and picker.get_parent() == title.menu and picker.item_count == 16
 		and picker.is_item_disabled(0) and picker.get_item_text(1) == "1-1" and picker.get_item_text(9) == "3-3",
 		"디버그 빌드는 메뉴 끝에 1-1~3-3 테스트 진입")
+	_check(range(10, 16).map(func(item: int) -> Array: return picker.get_item_metadata(item)) == [
+		[3, "shop"], [3, "shell_club"], [3, "forge"], [6, "shop"], [6, "shell_club"], [6, "forge"]],
+		"그 뒤에 1막 뒤와 2막 뒤의 거점 시설 셋씩")
 	# 스테이지를 고르면 캐릭터를 고른다. 취소하면 저장과 메뉴가 그대로고 같은 스테이지를 다시 고를 수 있다.
 	picker.select(7)
 	picker.item_selected.emit(7)
@@ -590,6 +593,8 @@ func _check_debug_entry() -> void:
 	# 세 직업의 모든 조합을 막마다 하나씩 연다. 카드 번호는 직업 목록 순서다.
 	for run: Array in [[0, [0, 1]], [4, [0, 2]], [8, [1, 2]]]:
 		await _check_debug_run(run[0], run[1], before)
+	for item: int in range(10, 16):
+		await _check_debug_facility(item, before)
 	await _check_new_game_after_debug_cancel()
 	GameSave.delete()
 	TitleScreen.debug_entry = original
@@ -671,6 +676,48 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	_check(FileAccess.get_file_as_bytes(GameSave.path) == before, "%s: 사용자 저장을 바꾸지 않음" % place)
 	# 이긴 뒤의 정비는 평소처럼 다음 스테이지로 간다.
 	_check(not prep.before_battle, "%s: 전투 전 정비 표시는 한 번만" % place)
+	game.queue_free()
+	await process_frame
+
+
+## 거점 테스트 진입(기획자 플레이 피드백 9번): 고른 시설이 바로 열리고, 물건을 사 볼 수 있고, 나가면 정비를 거쳐 다음 막의 전투 준비로 간다.
+func _check_debug_facility(item: int, before: PackedByteArray) -> void:
+	GameSave.autosave = true
+	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
+	root.add_child(title)
+	await process_frame
+	var place: String = title.debug_stage.get_item_text(item)
+	var entry: Array = title.debug_stage.get_item_metadata(item)
+	title.debug_stage.select(item)
+	title.debug_stage.item_selected.emit(item)
+	title.party_select.cards[0].button_pressed = true
+	title.party_select.cards[1].button_pressed = true
+	title.party_select.start_button.pressed.emit()
+	await process_frame
+	var game: Node = current_scene
+	var battle: Node2D = game.get_node("Battle") as Node2D
+	var progress: CombatActProgress = battle.get("progress") as CombatActProgress
+	var hub: HubScreen = battle.get("hub_screen") as HubScreen
+	var prep: CombatPreparation = battle.get("preparation") as CombatPreparation
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var loot: CombatLoot = battle.get("loot") as CombatLoot
+	var act: int = entry[0] / CombatActProgress.STAGES_PER_ACT
+	_check(hub != null and progress.facilities == [entry[1]] and hub.rules.act == act and not prep.visible and not hud.visible,
+		"%s: 고른 시설이 깬 막의 값으로 바로 열림" % place)
+	_check(not GameSave.autosave, "%s: 자동 저장을 끔" % place)
+	_check(loot.gold == 500 and loot.refining_stones == 12 and loot.bag.size() == 6 and loot.bag.all(loot.is_valid_drop)
+		and loot.unique_candidates(battle.get("party")).size() > 1, "%s: 재화와 일반 장비를 주고 유니크는 남겨 둠" % place)
+	if hub is ShopScreen:
+		var shop: ShopRules = hub.rules as ShopRules
+		_check(not shop.stock[2].is_empty() and shop.buy(2), "%s: 유니크 칸을 보고 살 수 있음" % place)
+	hub.leave_button.pressed.emit()
+	await process_frame
+	_check(battle.get("hub_screen") == null and prep.visible and prep.continue_button.text == "전투 준비", "%s: 나가면 정비" % place)
+	prep.continue_button.pressed.emit()
+	await process_frame
+	_check(not prep.visible and hud.visible and battle.get("waiting_for_start") and progress.stage_index == entry[0],
+		"%s: 정비를 마치면 다음 막의 전투 준비" % place)
+	_check(FileAccess.get_file_as_bytes(GameSave.path) == before, "%s: 사용자 저장을 바꾸지 않음" % place)
 	game.queue_free()
 	await process_frame
 

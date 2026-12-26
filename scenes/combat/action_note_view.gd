@@ -76,7 +76,7 @@ func _warning(line: String) -> Label:
 func _step_row(note: CombatActionNote) -> HBoxContainer:
 	var items: Array[Control] = []
 	if note.button != MOUSE_BUTTON_NONE:
-		var mouse: UiType.Glyph = UiType.Glyph.new("mouse_left" if note.button == MOUSE_BUTTON_LEFT else "mouse_right")
+		var mouse: UiType.Glyph = UiType.Glyph.new("mouse_left")
 		mouse.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		items.append(mouse)
 	items.append(UiType.wrapped(UiType.body(note.step_label())))

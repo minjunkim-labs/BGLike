@@ -126,11 +126,19 @@ func _test_move_and_jump_preview_and_confirm() -> void:
 	_check(not jump_preview.show_move_mode and "점프" in jump_preview.target_note and not jump_preview.movement_cells.is_empty(),
 		"점프 선택 시 착지 후보 칸과 사용 안내가 스냅샷에 담긴다")
 	var jump_cell: Vector2i = jump_preview.movement_cells[0]
-	var jump_first: CombatSelection.Command = f.selection.choose_move(warrior, f.actions, jump_cell)
-	_check(jump_first.is_empty() and f.selection.preview_cell == jump_cell, "점프 첫 우클릭은 착지 미리보기")
-	var jump_second: CombatSelection.Command = f.selection.choose_move(warrior, f.actions, jump_cell)
+	_check(f.selection.takes_landing(warrior, f.actions, jump_cell), "점프를 고르면 좌클릭이 착지 칸을 고른다")
+	var jump_first: CombatSelection.Command = f.selection.choose_landing(warrior, f.actions, jump_cell)
+	_check(jump_first.is_empty() and f.selection.preview_cell == jump_cell, "점프 첫 좌클릭은 착지 미리보기")
+	f.selection.choose_landing(warrior, f.actions, warrior.cell)
+	_check(f.selection.selected_action == "jump" and f.selection.preview_path.is_empty(), "뛸 수 없는 칸을 누르면 미리보기만 지우고 점프는 고른 채로 둔다")
+	f.selection.choose_landing(warrior, f.actions, jump_cell)
+	var walk: CombatSelection.Command = f.selection.choose_move(warrior, f.actions, jump_cell)
+	_check(walk.is_empty() and f.selection.selected_action == "move", "점프 미리보기 중 같은 칸 우클릭은 뛰거나 걷지 않고 걷기 미리보기로 바꾼다")
+	f.selection.choose_action(warrior, f.actions, "jump")
+	f.selection.choose_landing(warrior, f.actions, jump_cell)
+	var jump_second: CombatSelection.Command = f.selection.choose_landing(warrior, f.actions, jump_cell)
 	_check(jump_second.kind == CombatSelection.Command.Kind.JUMP and jump_second.cell == jump_cell,
-		"점프 재우클릭은 JUMP 명령 반환")
+		"점프 재좌클릭은 JUMP 명령 반환")
 
 
 func _test_target_unit_and_shove_preview() -> void:
@@ -314,6 +322,18 @@ func _test_corner_blocked_notes() -> void:
 	f.selection.choose_move(warrior, f.actions, Vector2i(9, 9))
 	preview = f.selection.build_preview(warrior, f.actions, f.units)
 	_check("벽 모서리" not in preview.target_note, "그냥 먼 칸에는 모서리 안내를 하지 않는다: " + preview.target_note)
+	f.selection.choose_action(warrior, f.actions, "jump")
+	_check(f.selection.takes_landing(warrior, f.actions, corner) and f.selection.choose_landing(warrior, f.actions, corner).is_empty(),
+		"점프도 모서리에 막힌 대각선으로 뛰지 않는다")
+	preview = f.selection.build_preview(warrior, f.actions, f.units)
+	_check(preview.target_note == "벽 모서리가 막힘" and f.selection.selected_action == "jump", "점프도 막힌 이유를 알린다: " + preview.target_note)
+	# 무빙샷은 저절로 골라지므로, 막힌 칸이라도 적이 서 있으면 적을 고르는 클릭으로 본다.
+	warrior.moving_shot_ready = true
+	f.selection.offer_moving_shot(warrior, warrior)
+	_check(f.selection.takes_landing(warrior, f.actions, corner), "무빙샷도 모서리에 막힌 빈 칸은 이유를 알리는 클릭이다")
+	enemy.cell = corner
+	_check(not f.selection.takes_landing(warrior, f.actions, corner), "막힌 칸에 적이 있으면 무빙샷 도약 클릭으로 받지 않는다")
+	warrior.moving_shot_ready = false
 	f.selection.reset()
 	enemy.cell = corner
 	f.selection.choose_unit(warrior, f.actions, enemy)
@@ -479,8 +499,8 @@ func _test_note_view() -> void:
 	_check(view.text.is_empty(), "비우면 보일 글이 없음")
 	view.show_note(note)
 	_check(view.get_child(0).get_children() == rows and not view.text.is_empty(), "HUD가 비웠다가 다시 넣은 같은 안내도 다시 만들지 않음")
-	view.show_note(CombatActionNote.of("jump").pick("착지할 칸", MOUSE_BUTTON_RIGHT))
-	_check(view.text == "점프\n우클릭 착지할 칸" and view.get_child(0).get_child_count() == 2, "다른 안내로 바뀜: " + view.text)
+	view.show_note(CombatActionNote.of("jump").pick("착지할 칸"))
+	_check(view.text == "점프\n좌클릭 착지할 칸" and view.get_child(0).get_child_count() == 2, "다른 안내로 바뀜: " + view.text)
 	view.text = ""
 	_check(view.text.is_empty(), "글을 비우면 HUD가 칸을 숨길 수 있음")
 	view.free()

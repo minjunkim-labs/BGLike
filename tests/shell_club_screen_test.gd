@@ -1,6 +1,8 @@
 extends SceneTree
 ## 조개 수집 동아리 화면(#1167): 판의 자리를 마우스·방향키로 고르고, 굴림·교환·면 맡기기가 규칙과 같은지, 설명이 칸을 넘지 않는지 확인한다.
 
+const HubItems = preload("res://tests/hub_items.gd")
+
 var checks: int = 0
 var failures: int = 0
 var loot: CombatLoot
@@ -124,6 +126,23 @@ func _test_spots() -> void:
 func _test_input() -> void:
 	_check(screen.board.has_focus() and not screen.board.is_pointing(), "열면 판에 포커스가 있고 설명은 방법 안내")
 	_check(screen.roll_button.disabled, "올린 조개가 없으면 굴리지 못함")
+	for prize: int in range(club.prizes.size()):
+		var shown: String = ItemCell.format_tooltip(screen.find_child("Prize%d" % prize, true, false))
+		_check(club.prizes[prize].all(func(item: Dictionary) -> bool: return loot.name_of(item) in shown), "상품 칸의 설명에 아이템 이름이 모두 있음: " + shown)
+	# 두 개짜리 상품의 설명은 아이템마다 제 이름 아래에 제 효과나 견준 값이 온다.
+	for ids: Array in [["healing_potion", "oil_bottle"], ["oil_bottle", "healing_potion"], ["trial_weapon", "trial_armor"]]:
+		var cell: Button = Button.new()
+		var items: Array = ids.map(func(id: String) -> Dictionary: return loot.make_item(id, {"trial_weapon": {"attack_bonus": 6, "damage_bonus": 9},
+			"trial_armor": {"defense_bonus": 7, "max_hit_points": 14}}.get(id, {})))
+		cell.tooltip_text = loot.describe(items[0])
+		cell.set_meta(ItemCell.ITEM_META, true)
+		ItemCell.compare_pair(cell, loot, items, club.party)
+		var tip: String = ItemCell.format_tooltip(cell)
+		var second: int = tip.find(loot.name_of(items[1]))
+		var expected: Dictionary[String, String] = {"healing_potion": "회복합니다", "oil_bottle": "미끄럽게", "trial_weapon": "→+6", "trial_armor": "→+7"}
+		_check(second > 0 and expected[ids[0]] in tip.left(second) and expected[ids[1]] in tip.substr(second)
+			and expected[ids[1]] not in tip.left(second), "두 개짜리 상품의 설명: " + tip)
+		cell.free()
 	_click(Vector2i(3, 3))
 	_check(club.stakes == {Vector2i(3, 3): 1} and club.shells == 1, "왼쪽 클릭으로 모서리에 올림")
 	_check(not screen.roll_button.disabled and (screen.find_child("Shells", true, false) as Label).text == "1", "굴리기가 켜지고 손의 조개가 줄어듦")
@@ -260,7 +279,7 @@ func _test_fit(locale: String) -> void:
 	cases.append(screen.choose.bind(ShellClubScreen.BUY))
 	for id: String in loot.item_ids().filter(loot.is_unique):
 		cases.append(func() -> void:
-			club.prizes[ShellClubRules.Prize.UNIQUE] = [_best_item(id)]
+			club.prizes[ShellClubRules.Prize.UNIQUE] = [HubItems.best(loot, id)]
 			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE))
 	for index: int in range(cases.size()):
 		cases[index].call()
@@ -305,7 +324,7 @@ func _test_jackpot_fit(locale: String) -> void:
 
 
 func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> void:
-	club.jackpot = _best_item(id)
+	club.jackpot = HubItems.best(loot, id)
 	club.jackpot_taken = false
 	club.stakes.clear()
 	if staked > 0:
@@ -318,14 +337,3 @@ func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> v
 	_check(screen.detail.size.y <= room, "%s: 절대성공 칸의 설명이 스크롤 없이 보임: %s/%s" % [when, screen.detail.size.y, room])
 	_check(Rect2(Vector2.ZERO, screen.size).encloses(screen.leave_button.get_global_rect()), "%s: 나가기가 화면 안" % when)
 	club.stakes.clear()
-
-
-## 거점은 2막 뒤까지만 열리므로 2막의 가장 큰 수치다.
-func _best_item(id: String) -> Dictionary:
-	var item: Dictionary = loot.make_item(id, {}, 2)
-	var definition: Dictionary = loot.definition(id)
-	for stat: String in definition["stats"]:
-		item.stats[stat] = int(definition["stats"][stat][1][1])
-	for stat: String in definition.get("choice_stats", {}):
-		item.stats[stat] = int(definition["choice_stats"][stat][1].back())
-	return item

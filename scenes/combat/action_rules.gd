@@ -46,6 +46,7 @@ static var _names: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	"stone_armor": TranslationServer.tr("돌갑옷"),
 	"stone_fairy": TranslationServer.tr("돌멩이 요정")
 })
+## 펼친 설명의 규칙 줄. 조작 방법, 고를 때 맵이 보여 주는 것, 버튼이 이유로 알리는 사용 불가 조건은 적지 않는다.
 static var EFFECTS: Dictionary[String, String]:
 	get:
 		return _effects.value()
@@ -79,11 +80,10 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"vine_pull": TranslationServer.tr("내성굴림 실패: 적을 모두 내 주변의 빈 칸으로 끌어옴\n기절한 적: 판정 없이 끌려옴"),
 	"keystone": TranslationServer.tr("겨누는 칸: 적이나 오브젝트가 있는 칸만\n주변에 적이 있으면: 명중굴림이 불리, 기절한 적은 제외"),
 	"rock_wall": TranslationServer.tr("세울 곳: 유닛, 오브젝트, 장판이 없는 빈 땅\n개수: 2개까지. 더 세우면 가장 오래된 벽이 사라짐\n적의 공격: 길과 조준이 모두 막혔을 때만 벽을 침"),
-	"rock_wall_dismiss": TranslationServer.tr("벽을 고르면: 새로 가거나 더 빨리 갈 수 있는 칸, 더는 가려지지 않는 유닛이 보임\n집중 중: 쓸 수 없음"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림이 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력을 모두 잃음\n지나갈 때: 판정 없음"),
 	"fissure": TranslationServer.tr("아군도 밀려납니다.\n낭떠러지: 고른 칸이 가운데인 가로나 세로 3칸\n그 칸의 유닛: 선 밖의 인접한 칸 아무 데나 피해 없이 밀려남\n그대로인 칸: 유닛이 밀려날 곳이 없는 칸, 상자, 바위, 바위벽\n집중이 끝나면: 원래 바닥으로 돌아옴"),
-	"rock_sled": TranslationServer.tr("갈 곳이 없는 아군: 고를 수 없음\n대상의 이동력: 쓰지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 이탈 판정 없음\n돌갑옷: 그대로 남음\n집중 중: 쓸 수 없음"),
-	"stone_armor": TranslationServer.tr("이미 걸린 대상: 쓸 수 없음\n이동력으로 이동: 사라짐\n강제 이동: 사라지지 않음"),
+	"rock_sled": TranslationServer.tr("대상의 이동력: 쓰지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 이탈 판정 없음\n돌갑옷: 그대로 남음"),
+	"stone_armor": TranslationServer.tr("이동력으로 이동: 사라짐\n강제 이동: 사라지지 않음"),
 	"stone_fairy": TranslationServer.tr("하는 일: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤, Tab으로 조종\n사라질 때: 쓰러지거나 전투가 끝나면")
 })
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
@@ -103,7 +103,7 @@ static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dicti
 	return {
 	"phalanx": TranslationServer.tr("인접한 아군: 전사와 그 아군의 AC +1\n중첩: 되지 않음\n전사가 기절하면: 꺼짐"),
 	"brawn": TranslationServer.tr("기회 공격 명중: 대상의 이동력이 바로 0"),
-	"moving_shot": TranslationServer.tr("쓸 때: 이번 턴의 첫 행동 원거리 공격 뒤\n효과: 주변의 빈 칸으로 1칸 도약\n이동력: 쓰지 않음\n기회 공격: 받지 않음\n조작: 빈 칸을 두 번 우클릭\n다른 일을 하면: 사라짐"),
+	"moving_shot": TranslationServer.tr("쓸 때: 이번 턴의 첫 행동 원거리 공격 뒤\n효과: 주변의 빈 칸으로 1칸 도약\n이동력: 쓰지 않음\n기회 공격: 받지 않음\n다른 일을 하면: 사라짐"),
 	"mole_feet": TranslationServer.tr("개미지옥: 이동력 반감과 이탈 판정 없음\n명중굴림: 개미지옥의 불리는 받음\n기름 장판: 미끄러지지 않음")
 })
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
@@ -189,7 +189,7 @@ const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "f
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
 ## 시전자가 땅(발밑이 물 칸이 아닌 칸)에 서 있어야 쓰는 스킬(마법사 문서 땅 디딤). 기본 공격 쐐기돌은 스킬이 아니라 넣지 않는다.
 const GROUNDED_ACTIONS: Array[String] = ["rock_wall", "rock_wall_dismiss", "antlion", "fissure", "stone_armor", "rock_sled", "stone_fairy"]
-## 우클릭으로 목적지나 착지 칸을 고르는 이동 계열 동작.
+## 목적지나 착지 칸을 고르는 이동 계열 동작. 걷기는 우클릭, 점프와 무빙샷은 좌클릭이다.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
 const RANGE_KINDS: Dictionary[String, RangeKind] = {
@@ -322,6 +322,8 @@ const SPELL_SLOTS: int = 3
 const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "fissure", "rock_sled"]
 ## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
 const ROCK_SLED_DISTANCE: int = 4
+## 집중으로 유지하는 동작. 유지하는 동안 이동 말고는 할 수 없다.
+const CONCENTRATION_ACTIONS: Array[String] = ["antlion", "fissure"]
 ## 집중의 최대 시전자 턴. 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계).
 const CONCENTRATION_TURNS: int = 3
 ## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.

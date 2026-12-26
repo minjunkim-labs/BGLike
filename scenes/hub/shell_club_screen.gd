@@ -153,6 +153,9 @@ func _prize_row() -> Control:
 			"slot_gold" if club.exchange_blocker(prize).is_empty() else "slot_inset")
 		if items.size() > 1:
 			_show_pair(cell, items)
+			ItemCell.compare_pair(cell, club.loot, items, club.party)
+		elif not items.is_empty():
+			ItemCell.compare_with(cell, club.loot, items[0], club.party)
 		if taken or items.is_empty():
 			cell.modulate = ItemCell.USED_ICON_TINT
 		var tag: HBoxContainer
@@ -335,13 +338,24 @@ func _fill_prize(prize: ShellClubRules.Prize) -> void:
 		club.exchange.bind(prize), "shell")
 
 
-## 아이템의 이름과 수치, 효과. 효과가 긴 유니크도 설명 칸에 들어가게 수치를 이름 옆에 둔다.
+## 아이템의 이름과 수치, 효과. 수치는 상점처럼 지금 장비보다 나으면 초록, 못하면 빨강이다. 효과가 긴 유니크도 설명 칸에 들어가게 수치를 이름 옆에 둔다.
 func _item_info(item: Dictionary) -> VBoxContainer:
 	var lines: PackedStringArray = club.loot.describe(item).split("\n", true, 1)
 	var head: PackedStringArray = lines[0].split(" · ", true, 1)
 	var title: HBoxContainer = UiType.row([UiType.subject(head[0])], 8)
 	if head.size() > 1:
-		title.add_child(UiType.wrapped(UiType.value(head[1])))
+		var stats: HFlowContainer = HFlowContainer.new()
+		stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stats.add_theme_constant_override("h_separation", 8)
+		stats.add_theme_constant_override("v_separation", 0)
+		title.add_child(stats)
+		var keys: Array[String] = CombatLoot.shown_stats(item)
+		var amounts: Array[PackedStringArray] = club.loot.stat_lines(item)
+		for index: int in range(amounts.size()):
+			var amount: Label = UiType.value(" ".join(amounts[index]))
+			amount.add_theme_color_override("font_color", ItemComparison.stat_color(club.loot, club.party, item, keys[index]))
+			stats.add_child(amount)
 	var info: VBoxContainer = UiType.column([title], 1)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if lines.size() > 1:
