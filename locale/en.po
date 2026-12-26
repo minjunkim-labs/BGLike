@@ -4592,8 +4592,8 @@ msgid "효과음"
 msgstr "Sound Effects"
 
 #: scenes/main.tscn
-msgid "타격·치명타·빗나감·전투 불능·발소리·점프·착지: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 그 밖의 효과음: BGLike 자체 합성음"
-msgstr "Hits, critical hits, misses, downed units, footsteps, jumps and landings: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). Other sound effects: synthesized for BGLike"
+msgid "타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 전투 불능·착지: OpenAI Codex Sound로 만든 AI 효과음. 그 밖의 효과음: BGLike 자체 합성음"
+msgstr "Hits, critical hits, misses, footsteps and jumps: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). Downed units and landings: AI sound effects made with OpenAI Codex Sound. Other sound effects: synthesized for BGLike"
 
 #: scenes/main.tscn
 msgid "배경음"
