@@ -127,18 +127,37 @@ func _test_ground_paths() -> void:
 		_check(destination == Vector2i(2, 1), "장판 생성 전 기존 접근 목적지")
 		_check(f.actions.create_ground(f.units[0], Vector2i(1, 1), "burn")
 			and f.actions.create_ground(f.units[0], actor.cell, "burn"), "경로와 시작 칸에 장판 생성")
-		_check(ai.approach_cell(actor, f.actions) == destination, "장판이 목적지 선택을 바꾸지 않음")
+		# 돌아갈 이동력이 있으면 우회로가 먼저 지나는 공격 자리 (2,2)에서 멈춘다.
+		if budget == 6:
+			destination = Vector2i(2, 2)
+		_check(ai.approach_cell(actor, f.actions) == destination, "장판을 지나면 목적지 그대로, 돌아가면 먼저 닿는 공격 자리")
 		var walked: Array[Vector2i] = []
 		f.actions.movement_animation = func(_unit: CombatUnit, cell: Vector2i) -> void: walked.append(cell)
 		f.actions.dice = ScriptedDice.new([1], ScriptedDice.attack_sides(actor))
 		await ai.play_turn(actor, f.actions)
 		var expected: Array[Vector2i] = [Vector2i(1, 1), destination]
 		if budget == 6:
-			expected = [Vector2i(0, 2), Vector2i(1, 3), Vector2i(2, 2), destination]
+			expected = [Vector2i(0, 2), Vector2i(1, 3), destination]
 		_check(walked == expected and actor.cell == destination and actor.movement_left == budget - expected.size(),
-			"실제 AI는 목적지를 유지하고 이동력이 허용하면 우회, 불가능하면 장판 통과")
+			"실제 AI는 이동력이 허용하면 우회해 첫 공격 자리에서 멈추고, 불가능하면 장판 통과")
 		_check(actor.get_status_count("burn") == (1 if budget == 2 else 0) and actor.action_left == 0,
 			"걷기의 장판 적용과 도착 후 공격을 유지하고 시작 장판에서 별도 탈출하지 않음")
+	# 2026-12-26 피드백: 장판을 도는 거미가 대상 옆 (5,6)을 지나쳐 장판 위 (6,5)까지 걸어간 뒤 공격했다.
+	var around: Fixture = _fixture()
+	var spider: CombatUnit = around.units[2]
+	spider.kind = CombatUnit.Kind.SPIDERLING
+	spider.hit_points = 1
+	spider.cell = Vector2i(9, 8)
+	around.units[0].cell = Vector2i(5, 5)
+	around.units[1].cell = Vector2i(0, 0)
+	around.units[3].cell = Vector2i(6, 6)
+	for x: int in range(6, 9):
+		for y: int in range(4, 7):
+			around.actions.create_ground(around.units[0], Vector2i(x, y), "burn")
+	around.actions.dice = ScriptedDice.new([1], ScriptedDice.attack_sides(spider))
+	await ai.play_turn(spider, around.actions)
+	_check(spider.cell == Vector2i(5, 6) and spider.action_left == 0,
+		"장판을 도는 길에서 처음 닿는 공격 자리에 멈춰 공격: %s" % [spider.cell])
 	var f: Fixture = _fixture()
 	var actor: CombatUnit = f.units[2]
 	actor.cell = Vector2i.ZERO
