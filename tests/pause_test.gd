@@ -350,6 +350,18 @@ func _check_end_turn(battle: Node2D, menu: PauseMenu) -> void:
 	ally.action_left = 0
 	_check(not battle.call("_can_still_attack", ally), "행동을 썼으면 묻지 않음")
 	ally.action_left = 1
+	# 넘어졌어도 일어서서 칠 수 있으면 묻고, 일어설 이동력이 없으면 묻지 않는다.
+	var stood: Vector2i = enemy.cell
+	var movement: int = ally.movement_left
+	enemy.cell = CombatGrid.surrounding_cells(ally.cell).filter(func(cell: Vector2i) -> bool:
+		return actions.grid.is_floor(cell) and actions.grid.unit_at(cell) == null and actions.grid.are_surrounding(ally.cell, cell))[0]
+	ally.fallen = true
+	_check(battle.call("_can_still_attack", ally), "넘어졌어도 일어서서 칠 수 있으면 물음")
+	ally.movement_left = 0
+	_check(not battle.call("_can_still_attack", ally), "일어설 수 없으면 묻지 않음")
+	ally.movement_left = movement
+	ally.fallen = false
+	enemy.cell = stood
 	hud.end_button.grab_focus()
 	await _tap(_action("ui_accept"))
 	_check(dialog.visible and turns.current_unit == ally and not turns.is_turn_finished(ally)
@@ -357,6 +369,8 @@ func _check_end_turn(battle: Node2D, menu: PauseMenu) -> void:
 		"행동이 남으면 턴을 넘기기 전에 누구의 행동인지 알리고 물음: %s" % _dialog_text(dialog))
 	hud.end_turn_requested.emit()
 	_check(dialog.visible and turns.current_unit == ally, "묻는 동안 다시 눌러도 넘어가지 않음")
+	await _tap(_key(KEY_SPACE, KEY_SPACE))
+	_check(dialog.visible, "적 턴 가속 키(Space)는 창을 닫지 않음")
 	await _tap(_key(KEY_ESCAPE))
 	_check(not dialog.visible and not menu.visible and turns.current_unit == ally and not turns.is_turn_finished(ally),
 		"Esc는 창만 닫고 턴을 유지")

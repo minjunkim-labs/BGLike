@@ -19,7 +19,7 @@ signal threat_toggled
 ## `[Esc] 메뉴`를 눌렀을 때. 전투 화면이 Esc와 같은 규칙으로 일시정지 메뉴를 연다.
 signal menu_requested
 
-# Space는 적 턴 가속 키다. 반응 확인 창의 포커스된 버튼을 누르지 않는다.
+# Space는 적 턴 가속 키다. 반응·턴 종료 확인 창의 포커스된 버튼을 누르지 않는다.
 class SpaceBlocker extends Node:
 	func _input(event: InputEvent) -> void:
 		if event is InputEventKey and event.keycode == KEY_SPACE:
@@ -411,6 +411,7 @@ func _build_end_turn_dialog() -> void:
 	end_turn_dialog.get_label().hide()
 	var content: VBoxContainer = VBoxContainer.new()
 	end_turn_dialog.add_child(content)
+	end_turn_dialog.add_child(SpaceBlocker.new())
 	content.add_child(_end_turn_text)
 	skip_end_turn_check.text = tr("더 이상 이 메시지를 띄우지 않음")
 	content.add_child(skip_end_turn_check)

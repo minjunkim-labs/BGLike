@@ -22,6 +22,8 @@ var _fixtures: Array[Fixture] = []
 
 func _initialize() -> void:
 	MonsterBaseline.apply()
+	# 턴을 바로 넘기는 검사라 턴 종료 확인을 끈다. 확인 창은 pause_test가 본다.
+	GameSettings.end_turn_check_enabled = false
 	create_timer(60.0).timeout.connect(func() -> void:
 		push_error("Combat actions: test timeout")
 		quit(1)

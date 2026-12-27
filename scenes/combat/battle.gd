@@ -741,11 +741,18 @@ func _request_end_turn() -> void:
 
 
 ## 행동이 남았고, 지금 자리나 걸어갈 수 있는 자리에서 기본 공격 사거리에 드는 적이 있는지. 엄폐는 보지 않는다.
+## 넘어졌으면 일어설 이동력이 있을 때 지금 자리의 사거리만 본다.
 func _can_still_attack(unit: CombatUnit) -> bool:
-	if unit.action_left <= 0:
+	var skill: String = CombatActionRules.basic_attack(unit)
+	if unit.action_left <= 0 or not CombatActionRules.is_ready(unit, skill):
 		return false
-	var reach: Array[Vector2i] = actions.attack_reach_cells(unit, CombatActionRules.basic_attack(unit))
-	return units.any(func(enemy: CombatUnit) -> bool: return not enemy.is_ally and enemy.hit_points > 0 and enemy.cell in reach)
+	var attack_range: int = CombatActionRules.range_bounds(unit, skill).y
+	var can_rise: bool = actions.can_stand_up(unit)
+	var reach: Array[Vector2i] = actions.attack_reach_cells(unit, skill)
+	return units.any(func(enemy: CombatUnit) -> bool:
+		return (not enemy.is_ally and enemy.hit_points > 0 and (enemy.cell in reach
+			or can_rise and CombatGrid.in_range(unit.cell, enemy.cell, attack_range)
+			and (attack_range > 1 or actions.grid.are_surrounding(unit.cell, enemy.cell)))))
 
 
 func _end_turn() -> void:
