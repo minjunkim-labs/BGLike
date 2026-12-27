@@ -684,13 +684,17 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	# 쏘는 유닛은 겨눈 쪽의 반대편에 두어 날아가는 화살과 대상을 덮지 않는다. 근접 유닛은 어느 쪽을 봐도 오른쪽이 먼저다.
 	var melee: CombatUnit.Kind = ally.kind
 	var faced: bool = ally.facing_left
-	for case: Array in [[melee, false, 1.0], [melee, true, 1.0], [CombatUnit.Kind.ARCHER, false, -1.0], [CombatUnit.Kind.ARCHER, true, 1.0]]:
+	# 머리 위가 비어 있으면(마지막 값) 근접 유닛은 머리 위(0), 쏘는 유닛은 그대로 반대편이다.
+	for case: Array in [[melee, false, 1.0, false], [melee, true, 1.0, false], [CombatUnit.Kind.ARCHER, false, -1.0, false],
+			[CombatUnit.Kind.ARCHER, true, 1.0, false], [melee, false, 0.0, true], [CombatUnit.Kind.ARCHER, false, -1.0, true],
+			[CombatUnit.Kind.ARCHER, true, 1.0, true]]:
 		ally.kind = case[0]
 		ally.facing_left = case[1]
+		view.obstacles = usual if case[3] else func() -> Array[Rect2]: return [over] as Array[Rect2]
 		await process_frame
 		var side_box: Rect2 = view.get("_backdrop_rect")
-		_check(view.get("_beside") == true and signf(side_box.get_center().x - current_head.x) == case[2],
-			"판정 창이 서는 쪽(직업, 왼쪽을 봄, 기대): %s %s" % [case, side_box])
+		_check(view.get("_beside") == (case[2] != 0.0) and (case[2] == 0.0 or signf(side_box.get_center().x - current_head.x) == case[2]),
+			"판정 창이 서는 쪽(직업, 왼쪽을 봄, 기대, 머리 위가 빔): %s %s" % [case, side_box])
 	ally.kind = melee
 	ally.facing_left = faced
 	await process_frame

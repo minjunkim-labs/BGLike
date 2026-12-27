@@ -236,7 +236,7 @@
             "4 recovery: the bow comes down",
             "5 recovery: close to idle, no string"
           ],
-          "post": "repaired pixel by pixel with scripts by Claude Code: head, face and feet from idle/right/000.png, one bow drawn by script for all six frames, string and arrow drawn by script, outline redrawn, colours of the unit; the string was then lowered from #F2E9D8 to #7F8A9C and taken out of frame 5"
+          "post": "repaired pixel by pixel with scripts by Claude Code: head, face and feet from idle/right/000.png, one bow drawn by script for all six frames, string and arrow drawn by script, outline redrawn, colours of the unit; the string was then lowered from #F2E9D8 to #20222E and taken out of frame 5"
         }
       },
       "generator": {

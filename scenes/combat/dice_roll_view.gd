@@ -150,7 +150,7 @@ var _settled: bool = false
 ## 패널 왼쪽 위(화면 논리 좌표)와 화면 밖 자리에 있는지. 굴리는 유닛을 따라 매 프레임 다시 정한다.
 var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
-## 머리 위가 가려 유닛 옆에 두었는가.
+## 유닛 옆에 두었는가. 머리 위가 가렸거나 쏘려는 유닛이다.
 var _beside: bool = false
 ## 옆에 둔 패널이 가리키는 몸 가운데(화면 논리 좌표).
 var _body: Vector2 = Vector2.ZERO
@@ -598,25 +598,34 @@ func _update_layout() -> void:
 		return
 	_head = _head_point()
 	var screen: Rect2 = get_viewport_rect()
-	_offscreen = is_offscreen(_head, footprint(_dice.size(), _ability_icon() != null), screen, BACKDROP_PAD.y)
-	_origin = panel_origin(Vector2.INF if _offscreen else _head, PANEL_SIZE, screen)
-	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 	var blocked: Array[Rect2] = _blocked_rects()
-	var overhead: bool = not _offscreen and _fits(screen, blocked)
-	_beside = not overhead and _place_beside(screen, blocked)
-	_offscreen = not overhead and not _beside
+	# 쏘려는 유닛은 머리 위보다 겨눈 쪽의 반대편을 먼저 본다. 결과가 나온 뒤 날아갈 투사체와 대상을 덮지 않는다.
+	_beside = (_roll.category == CombatDiceRoll.Category.HIT and _head.is_finite() and _roll.roller.is_ranged_attack()
+		and _place_beside(screen, blocked, [1.0 if _roll.roller.facing_left else -1.0]))
+	if not _beside:
+		_place(screen, blocked)
 	if _beside:
 		# 굴리는 동안과 멈춘 뒤에 창의 폭이 같아야 유닛 바로 옆에 붙어 있고 옆으로 흔들리지 않는다.
 		var claimed: Rect2 = _claimed_rect()
 		_backdrop_rect.position.x = claimed.position.x
 		_backdrop_rect.size.x = claimed.size.x
+	_backdrop.queue_redraw()
+	_art.queue_redraw()
+	_pointer.queue_redraw()
+
+
+## 머리 위, 유닛 옆, 화면의 정해진 자리 순으로 비는 곳에 둔다.
+func _place(screen: Rect2, blocked: Array[Rect2]) -> void:
+	_offscreen = is_offscreen(_head, footprint(_dice.size(), _ability_icon() != null), screen, BACKDROP_PAD.y)
+	_origin = panel_origin(Vector2.INF if _offscreen else _head, PANEL_SIZE, screen)
+	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
+	var overhead: bool = not _offscreen and _fits(screen, blocked)
+	_beside = not overhead and _place_beside(screen, blocked, [1.0, -1.0])
+	_offscreen = not overhead and not _beside
 	if _offscreen:
 		_origin = panel_origin(Vector2.INF, PANEL_SIZE, screen)
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 		_clear_offscreen_spot(screen, blocked)
-	_backdrop.queue_redraw()
-	_art.queue_redraw()
-	_pointer.queue_redraw()
 
 
 func _blocked_rects() -> Array[Rect2]:
@@ -636,8 +645,8 @@ func _fits(screen: Rect2, blocked: Array[Rect2]) -> bool:
 	return screen.encloses(rect) and not blocked.any(func(area: Rect2) -> bool: return area.intersects(rect))
 
 
-## 유닛의 오른쪽, 안 되면 왼쪽에 둔다. 오른쪽으로 쏘려고 겨눈 유닛은 날아갈 화살과 대상을 덮지 않게 왼쪽부터 본다. 둘 다 안 되거나 유닛이 화면 밖이면 false다. 몸 높이 가운데에 맞추고, HUD에 걸리면 그 아래로 내린다.
-func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
+## 유닛의 옆에서 sides 순서(1 오른쪽, -1 왼쪽)로 비는 쪽에 둔다. 모두 안 되거나 유닛이 화면 밖이면 false다. 몸 높이 가운데에 맞추고, HUD에 걸리면 그 아래로 내린다.
+func _place_beside(screen: Rect2, blocked: Array[Rect2], sides: Array[float]) -> bool:
 	if not _head.is_finite():
 		return false
 	_offscreen = false
@@ -648,9 +657,6 @@ func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
 		return false
 	_body = body
 	var gap: float = BESIDE_GAP * absf(canvas.get_scale().x)
-	var sides: Array[float] = [1.0, -1.0]
-	if roller.is_ranged_attack() and not roller.facing_left:
-		sides.reverse()
 	for side: float in sides:
 		_origin = (body - PANEL_SIZE * 0.5).round()
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))

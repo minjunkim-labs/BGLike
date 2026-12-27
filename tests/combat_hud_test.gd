@@ -6261,7 +6261,8 @@ func _test_ranged_release() -> void:
 	for actor: CombatUnit in units.slice(0, 2):
 		var archer: bool = actor.kind == CombatUnit.Kind.ARCHER
 		var action: String = "attack" if archer else "keystone"
-		var point: Vector2 = CombatUnitDefinitions.for_unit(actor.kind, true)["arrow_point" if archer else "lob_point"]
+		# 오른쪽을 볼 때 그림에서 투사체가 떠나는 자리(칸 표면 기준 논리 px). 궁수는 화살의 가운데, 마법사는 지팡이 위의 쐐기돌이다.
+		var point: Vector2 = Vector2(8.5, -11.5) if archer else Vector2(13, -20)
 		var sprite: AnimatedSprite2D = actor.get_node("Sprite")
 		_check(sprite.sprite_frames.get_frame_count("attack_right") == 6 and sprite.sprite_frames.get_frame_count("attack_left") == 6,
 			"궁수·마법사 공격은 좌우 6장: %s" % actor.get_display_name())
@@ -6325,7 +6326,7 @@ func _test_ranged_release() -> void:
 					waiting.append([String(sprite.animation), sprite.frame])
 			process_frame.connect(watch)
 			var side: String = "attack_left" if to_left else "attack_right"
-			var shot: Array = [side, 2 if archer else 3, CombatUnit.frame_offset(point, to_left), 1000]
+			var shot: Array = [side, 2 if archer else 3, point * Vector2(-1, 1) if to_left else point, 1000]
 			var place: String = "%s %s" % [actor.get_display_name(), case]
 			match case:
 				"right", "left", "miss":

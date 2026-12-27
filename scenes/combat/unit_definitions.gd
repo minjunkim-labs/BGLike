@@ -59,7 +59,7 @@ static var ALLY_ARCHER: Dictionary = {
 	"attack_ability": CombatUnit.Ability.FINESSE,
 	"is_ranged": true,
 	"direct_fire": true,
-	## 화살이 떠나는 점. 오른쪽을 보는 attack/001 그림(64px)에서 시위에 건 화살의 자리다.
+	## 화살이 떠나는 점. 오른쪽을 보는 attack/001 그림(64px)에서 두 화살의 촉이 겹치는 자리다.
 	"arrow_point": Vector2(49, 25),
 	"attack_range": 4,
 	"movement": 4,
