@@ -322,7 +322,7 @@ const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "rock_sled"]
 ## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
 const ROCK_SLED_DISTANCE: int = 4
 ## 집중으로 유지하는 동작. 유지하는 동안 이동 말고는 할 수 없다.
-const CONCENTRATION_ACTIONS: Array[String] = ["antlion", "fissure"]
+const CONCENTRATION_ACTIONS: Array[String] = ["antlion"]
 ## 집중의 최대 시전자 턴. 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계).
 const CONCENTRATION_TURNS: int = 3
 ## 사용 뒤 쉬는 턴 수와 유닛 필드 이름. 만능팔은 다음 턴에 쓸 수 없어 2를 두고 턴 시작마다 1 줄인다.
