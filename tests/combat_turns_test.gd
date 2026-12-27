@@ -579,9 +579,6 @@ func _test_scene() -> void:
 	_check(hud.enemy_skill_row.get_children() == chips, "같은 적을 다시 보이면 버튼을 새로 만들지 않음")
 	hud.show_unit(scene_units[0])
 	_check(not hud.enemy_skill_row.visible, "아군을 보이면 적 스킬 줄을 숨김")
-	hud.refresh(turns, false)
-	_check((hud.get("_portraits")[enemy_archer] as Button).tooltip_text == enemy_archer.get_display_name()
-		+ "\n공격: HP가 낮은 아군부터\n물러서며 쏘기: 옆에 붙으면 물러나서 쏨", "적 초상의 설명은 이름과 스킬마다 한 줄")
 	ScriptedDice.arrange_turns(turns, scene_units, [enemy_archer, scene_units[2], scene_units[0], scene_units[1]])
 	_check(actions.use_self(enemy_archer, "disengage") and enemy_archer.disengaged,
 		"적 턴에 풋내기 궁수의 물러서며 쏘기로 기회 공격 면제 부여")

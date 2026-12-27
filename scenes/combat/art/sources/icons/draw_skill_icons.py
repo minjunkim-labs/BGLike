@@ -548,30 +548,6 @@ def antlion():
         line(6, *m(8, 5, 10, 7))
 
 
-def fissure():
-    # A block of grassy ground torn in two by a wide black chasm, like the hole on the floor: grey rock wall inside,
-    # glowing gold rim on both edges. Green tells it apart from the other brown earth icons.
-    poly(0, 3, 17, 24, 6, 45, 17, 45, 29, 24, 41, 3, 29)
-    poly(13, 4, 18, 24, 29, 24, 40, 4, 29)
-    poly(12, 24, 29, 44, 18, 44, 29, 24, 40)
-    poly(21, 5, 17, 24, 7, 43, 17, 24, 27)
-    line(22, 5, 17, 24, 7)
-    line(22, 6, 17, 24, 8)
-    line(21, 25, 27, 43, 17)
-    line(0, 4, 18, 24, 29, 44, 18)
-    left = [(26, 5), (20, 10), (24, 14), (15, 19), (20, 23), (17, 26), (20, 32), (19, 36), (23, 43)]
-    right = [(25, 43), (30, 36), (28, 32), (32, 28), (29, 23), (34, 17), (28, 13), (30, 6)]
-    poly(0, *flat(left + right))
-    poly(15, 24, 14, 15, 19, 20, 23, 17, 26, 20, 31, 22, 27, 24, 23, 20, 20, 26, 16)
-    line(16, 24, 15, 16, 19, 20, 23)
-    line(8, *flat(left[:6]))
-    line(30, 20, 10, 24, 14, 15, 19)
-    line(8, *flat(right[3:-1]))
-    line(30, 29, 23, 34, 17, 28, 13)
-    line(7, 17, 27, 20, 32, 19, 36)
-    line(7, 32, 29, 28, 32, 30, 36)
-
-
 def stone_armor():
     # A breastplate built of stone plates (not a shield): shoulders, neck notch, waist, gold earth rune.
     body = [(6, 12), (15, 7), (19, 11), (24, 13), (29, 11), (33, 7), (42, 12), (40, 22), (36, 26), (36, 38),
@@ -689,7 +665,6 @@ ICONS = {
     "rock_wall": (rock_wall, False),
     "rock_wall_dismiss": (rock_wall_dismiss, False),
     "antlion": (antlion, False),
-    "fissure": (fissure, False),
     "stone_armor": (stone_armor, False),
     "rock_sled": (rock_sled, False),
     "stone_fairy": (stone_fairy, False),

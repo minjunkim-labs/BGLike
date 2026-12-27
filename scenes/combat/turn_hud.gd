@@ -1230,7 +1230,7 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
 	spell_slot_label.custom_minimum_size.x = _dock_header.tab_width(tr("마법"), 0) - float(GROUP_GAP)
-	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
 		left, slots]
 
 
@@ -1667,7 +1667,7 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	UiFrames.paint_button(end_button, "button" if has_available_action else "button_prompt", 6)
 
 
-## 순서 초상의 설명: 이름과 걸린 상태, 적이면 스킬마다 한 줄. HP와 AC는 같은 때에 유닛 정보 칸에 보이므로 되풀이하지 않는다.
+## 순서 초상의 설명: 이름과 걸린 상태. HP와 AC는 같은 때에 유닛 정보 칸에 보이므로 되풀이하지 않는다.
 func _portrait_tip(unit: CombatUnit) -> String:
 	var lines: PackedStringArray = [unit.get_display_name()]
 	# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503). 그 글의 첫 줄이 과부하 상태다.
@@ -1679,8 +1679,6 @@ func _portrait_tip(unit: CombatUnit) -> String:
 			states.append(entry["label"])
 	if not states.is_empty():
 		lines.append(tr("상태: %s") % ", ".join(states))
-	for skill: String in CombatSkillGuide.enemy_skills(unit):
-		lines.append("%s: %s" % [CombatSkillGuide.enemy_skill_name(skill), CombatSkillGuide.ENEMY_BRIEFS[skill]])
 	if not overload.is_empty():
 		lines.append(overload)
 	return "\n".join(lines)

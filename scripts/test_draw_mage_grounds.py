@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/combat/art/sources/terrain/draw_mage_grounds.py"
 PALETTE = ROOT / "scenes/combat/art/sources/palettes/master_palette.hex"
 COMMITTED = ROOT / "scenes/combat/art/terrain"
-SIZES = {"antlion_pit.png": (576, 32), "fissure_wall.png": (128, 48), "act3/fissure_wall.png": (128, 48)}
+SIZES = {"antlion_pit.png": (576, 32)}
 
 
 class DrawMageGroundsTest(unittest.TestCase):
@@ -42,7 +42,7 @@ class DrawMageGroundsTest(unittest.TestCase):
             self.assertLessEqual({pixel[3] for pixel in pixels}, {0, 255}, name)
             self.assertLessEqual({pixel[:3] for pixel in pixels if pixel[3]}, palette, name)
 
-    def test_pit_stays_inside_the_cell_diamonds_and_walls_are_opaque(self):
+    def test_pit_stays_inside_the_cell_diamonds(self):
         _, _, rows = read_rgba(self.output / "antlion_pit.png")
         for y, row in enumerate(rows):
             for x, pixel in enumerate(row):
@@ -51,10 +51,6 @@ class DrawMageGroundsTest(unittest.TestCase):
         # 가운데 칸(네 번째)은 가장자리가 흩어지지 않고 마름모를 다 채운다.
         middle = sum(1 for row in rows for pixel in row[4 * 64:5 * 64] if pixel[3])
         self.assertEqual(middle, 64 * 32 // 2)
-        for name in ("fissure_wall.png", "act3/fissure_wall.png"):
-            _, _, wall = read_rgba(self.output / name)
-            self.assertTrue(all(pixel[3] == 255 for row in wall for pixel in row), name)
-            self.assertEqual({pixel[:3] for y in (22, 23, 46, 47) for pixel in wall[y]}, {(13, 15, 20)}, name)
 
 
 if __name__ == "__main__":

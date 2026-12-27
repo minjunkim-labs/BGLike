@@ -626,7 +626,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 		entries.append({
 			"id": "concentration",
 			"label": TranslationServer.tr("집중 %d턴") % unit.concentration_turns,
-			"tooltip": TranslationServer.tr("집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥·갈라진 대지가 사라집니다.\n피해를 받아도 풀리지 않습니다.") % unit.concentration_turns
+			"tooltip": TranslationServer.tr("집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n피해를 받아도 풀리지 않습니다.") % unit.concentration_turns
 		})
 	if in_antlion:
 		entries.append(antlion_entry(unit))
@@ -670,6 +670,11 @@ static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = fa
 		entries.append({
 			"label": TranslationServer.tr("기절 면역"),
 			"tooltip": TranslationServer.tr("기절 면역\n기절 상태에 걸리지 않습니다.")
+		})
+	if unit.is_push_immune():
+		entries.append({
+			"label": TranslationServer.tr("밀림 면역"),
+			"tooltip": TranslationServer.tr("밀림 면역\n밀려나거나 끌려가지 않습니다.")
 		})
 	if unit.pull_cooldown > 0:
 		entries.append({

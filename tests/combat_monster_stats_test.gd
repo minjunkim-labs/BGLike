@@ -47,13 +47,12 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## 적이 가진 동작마다 이름·요약·규칙이 있고, 설명의 수치는 지금 판정에 쓰는 값이다.
+## 적이 가진 동작마다 이름과 규칙이 있고, 설명의 수치는 지금 판정에 쓰는 값이다.
 func _test_enemy_skill_tips() -> void:
 	for kind: CombatUnit.Kind in CombatUnitDefinitions.ENEMY_DEFINITIONS:
 		var unit: CombatUnit = _enemy(kind)
 		for skill: String in CombatSkillGuide.enemy_skills(unit):
-			_check(CombatActionRules.belongs_to(unit, skill) and CombatSkillGuide.ENEMY_BRIEFS.has(skill)
-				and CombatSkillGuide.ENEMY_RULES.has(skill), "%s %s: 요약과 규칙이 있음" % [unit.get_display_name(), skill])
+			_check(CombatActionRules.belongs_to(unit, skill) and CombatSkillGuide.ENEMY_RULES.has(skill), "%s %s: 규칙이 있음" % [unit.get_display_name(), skill])
 			var tip: PackedStringArray = CombatSkillGuide.enemy_tip(unit, skill).split("\n")
 			_check(tip[0] == CombatSkillGuide.enemy_skill_name(skill) and tip.size() >= 3 and "" not in tip, "%s 설명: %s" % [skill, tip])
 			if CombatActionRules.SAVE_ABILITIES.has(skill):
