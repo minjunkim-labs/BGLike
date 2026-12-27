@@ -2521,7 +2521,7 @@ msgid ""
 "쓸 때: 둘레 3×3칸, 높이 차 1 이하에 아군 2명 이상\n"
 "대상: 그 아군 모두"
 msgstr ""
-"When: 2 or more allies in the 3×3 around it, at most 1 height apart\n"
+"When: 2 or more allies in the 3×3 around it, within 1 height of it\n"
 "Targets: All of those allies"
 
 #: scenes/combat/skill_guide.gd
