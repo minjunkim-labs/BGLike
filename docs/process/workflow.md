@@ -110,7 +110,7 @@ ChatGPT·Codex Cloud 계정 설정과 서비스의 저장소 목록 탐색은 �
 
 **GitHub의 외부 리뷰**
 
-PR을 연 세션이 PR마다 한 번, Review 칸을 쓰기 전에 `@coderabbitai review` 댓글로 리뷰를 요청합니다. 다른 봇과 앱에는 요청하지 않습니다. 이 리뷰는 선택이라 기다리지 않고, 없거나 실패해도 병합을 막지 않습니다. 달린 지적은 repo-baseline [POLICY §3](https://github.com/minjunkim-labs/repo-baseline/blob/main/POLICY.md)대로 판정합니다. 로컬 독립 리뷰·직접 수정·최종 CI를 기본 흐름으로 사용합니다. 소유자 병합 PR의 Security 검토는 [독립 리뷰 절차](../agents/review.md)로 합니다.
+PR을 연 세션이 PR마다 한 번, Review 칸을 쓰기 전에 `@coderabbitai review` 댓글로 리뷰를 요청합니다. 자동 병합하는 문서 PR과 upgrade PR에는 요청하지 않습니다. 다른 봇과 앱에는 요청하지 않습니다. 이 리뷰는 선택이라 기다리지 않고, 없거나 실패해도 병합을 막지 않습니다. 달린 지적은 repo-baseline [POLICY §3](https://github.com/minjunkim-labs/repo-baseline/blob/main/POLICY.md)대로 판정합니다. 로컬 독립 리뷰·직접 수정·최종 CI를 기본 흐름으로 사용합니다. 소유자 병합 PR의 Security 검토는 [독립 리뷰 절차](../agents/review.md)로 합니다.
 
 **Codex의 GitHub 연결 확인**
 

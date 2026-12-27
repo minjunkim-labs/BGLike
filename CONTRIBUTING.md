@@ -113,7 +113,7 @@ repo-baseline은 공통 규칙과 검사기의 원본이며 공개 저장소입�
 | 커밋 메시지 검사, Git LFS | `.githooks/`. 1절의 설정 한 줄로 둘 다 켜짐 |
 | squash merge만 허용, 병합 후 브랜치 삭제 | 저장소 설정 |
 | Godot import·메인 장면·전투 회귀 검사 | GitHub Actions `godot`. 문서만 바뀌면 엔진 작업은 생략 |
-| GitHub AI 리뷰 | PR을 연 세션이 PR마다 한 번 `@coderabbitai review` 댓글로 요청. 선택이라 병합을 막지 않음(POLICY §3). 자동 리뷰는 현재 GitHub 연결·설정에서 실제 연결만 정리. 다른 저장소·계정 연결은 유지 |
+| GitHub AI 리뷰 | PR을 연 세션이 PR마다 한 번 `@coderabbitai review` 댓글로 요청(자동 병합하는 문서 PR과 upgrade PR은 제외). 선택이라 병합을 막지 않음(POLICY §3). 자동 리뷰는 현재 GitHub 연결·설정에서 실제 연결만 정리. 다른 저장소·계정 연결은 유지 |
 | 로컬 리뷰 / 회고 | 다른 컨텍스트에서 `REVIEW.md` 기준, 소유자 병합 PR이면 Security 추가 / 사용자 요청 시 Matt Pocock retro |
 | Issue·PR 양식 | `.github/` 템플릿 |
 
