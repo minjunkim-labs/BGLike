@@ -1011,6 +1011,10 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
 	_hazard_cells.assign(turns.keys())
+	var antlions: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "antlion":
+			antlions.append(ground.cell)
 	for cell: Vector2i in turns:
 		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
 		for kind: String in ["fog", "burn", "oil"]:
@@ -1020,10 +1024,10 @@ func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 			sprite.set_meta("kind", kind)
 			sprite.region_enabled = true
 			sprite.region_filter_clip_enabled = true
-			# 높이가 다른 칸은 윗면이 떨어져 보이므로 잇지 않는다.
-			var joined: Callable = func(near: Vector2i) -> bool:
-				return turns.has(near) and turns[near].has(kind) and grid.height_at(near) == grid.height_at(cell)
-			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell, CombatGroundArt.ground_links(cell, joined))
+			# 높이가 달라도 잇는다. 불이 이어진 기름 칸을 높이와 상관없이 함께 태우기 때문이다.
+			var joined: Callable = func(near: Vector2i) -> bool: return turns.has(near) and turns[near].has(kind)
+			var thin: bool = kind == "fog" and (turns[cell].size() > 1 or cell in antlions)
+			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell, CombatGroundArt.ground_links(cell, joined), thin)
 			move_child(sprite.get_parent(), _grass_fringes.size())
 		_add_turn_pips(cell, turns[cell])
 

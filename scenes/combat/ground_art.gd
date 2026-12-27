@@ -12,6 +12,8 @@ const ANTLION_PIT: Texture2D = preload("res://scenes/combat/art/terrain/antlion_
 const HAZARDS: Texture2D = preload("res://scenes/combat/art/terrain/hazard_grounds.png")
 const HAZARD_ROWS: Dictionary[String, int] = {"burn": 0, "fog": 1, "oil": 2}
 const HAZARD_LOOKS: int = 3
+## 다른 장판 위에 겹친 독안개. 성긴 구름이라 아래의 불·기름·개미지옥이 비친다.
+const THIN_FOG_ROW: int = 3
 ## 이웃 여덟 칸. 순서가 이어짐 비트의 번호다. 0~3은 변을 맞댄 칸이고 4~7은 그 사이의 모서리 칸이다.
 const NEIGHBORS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT,
 	Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1)]
@@ -32,7 +34,7 @@ const SHIFT: Shader = preload("res://scenes/combat/art/fissure_shift.gdshader")
 
 static var _walls: Dictionary[int, Image] = {}
 ## 독안개와 기름 그림의 열 순서. draw_hazard_grounds.py의 LINKED와 같다.
-static var LINKED: Array = range(256).filter(func(links: int) -> bool: return _seen_links(links) == links)
+static var LINKED: Array[int] = Array(range(256).filter(func(links: int) -> bool: return _seen_links(links) == links), TYPE_INT, "", null)
 
 
 ## 한 시전자의 개미지옥 칸들이 어느 3×3에서 왔는지 가운데 칸을 되짚는다. 저장에는 칸만 있어, 있어야 하는데 빠진 칸이 가장 적은 자리를 고른다.
@@ -70,9 +72,10 @@ static func antlion_region(cell: Vector2i, center: Vector2i) -> Rect2:
 
 
 ## 불은 이웃한 칸이 같은 모습으로 반복되지 않게 칸 자리로 모습을 고른다. 독안개와 기름은 이웃과 이어진 모양을 고른다.
-static func hazard_region(kind: String, cell: Vector2i, links: int = 0) -> Rect2:
+static func hazard_region(kind: String, cell: Vector2i, links: int = 0, thin: bool = false) -> Rect2:
 	var column: int = posmod(cell.x + cell.y * 2, HAZARD_LOOKS) if kind == "burn" else LINKED.find(links)
-	return Rect2(Vector2(column * TILE.x, HAZARD_ROWS[kind] * TILE.y), TILE)
+	var row: int = THIN_FOG_ROW if thin else HAZARD_ROWS[kind]
+	return Rect2(Vector2(column * TILE.x, row * TILE.y), TILE)
 
 
 ## 이웃 칸을 받아 한 덩이로 이어지는지 답하는 joined로 이어짐 비트를 만든다.

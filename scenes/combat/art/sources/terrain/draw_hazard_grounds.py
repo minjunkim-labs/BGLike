@@ -2,9 +2,10 @@
 """Draw the burning, poison fog and oil grounds (docs/design/pixel-art.md, 장판 바닥).
 
 Usage: python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py <terrain-directory>
-Writes <terrain-directory>/hazard_grounds.png (3008x96), a grid of 64x32 cell diamonds.
+Writes <terrain-directory>/hazard_grounds.png (3008x128), a grid of 64x32 cell diamonds.
 Row 0 is burn: three looks, then empty. Rows 1 and 2 are fog and oil: one shape for each way a cell can join its
 neighbours (LINKED), so touching cells read as one cloud or one puddle. CombatGroundArt.ground_links builds the same list.
+Row 3 is the same fog with holes, for a cell that also holds fire, oil or the antlion pit.
 
 Standard library only (reuses write_png and the noise of draw_mage_grounds.py), so the same command writes the
 same bytes. Every colour is a master palette colour and every pixel is fully opaque or transparent.
@@ -136,6 +137,12 @@ def fog(links):
     return cell
 
 
+def thin_fog(links):
+    """The same cloud with whole lit edges, a checkerboard body and no shade, so the ground under it shows."""
+    return {(x, y): colour for (x, y), colour in fog(links).items()
+            if colour in (FOG_LIGHT, *BUBBLE) or (colour == FOG_BODY and (x // 2 + y) % 2)}
+
+
 def oil_depth(links, x, y):
     """How far inside the puddle a pixel is, in cells. Only edges without a neighbour draw back, with rounded corners."""
     u, v = map_place(x, y)
@@ -190,8 +197,8 @@ def oil(links):
 def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
-    rows = [[CLEAR] * (WIDTH * len(LINKED)) for _ in range(HEIGHT * 3)]
-    for row, cells in enumerate(([burn(look) for look in range(LOOKS)], map(fog, LINKED), map(oil, LINKED))):
+    rows = [[CLEAR] * (WIDTH * len(LINKED)) for _ in range(HEIGHT * 4)]
+    for row, cells in enumerate(([burn(look) for look in range(LOOKS)], map(fog, LINKED), map(oil, LINKED), map(thin_fog, LINKED))):
         for column, cell in enumerate(cells):
             for (x, y), colour in cell.items():
                 # 구름 덩이는 마름모 밖으로 나가므로 여기서 자른다.
