@@ -20,6 +20,7 @@ boot_splash/use_filter=false
 boot_splash/stretch_mode=0
 boot_splash/image="res://icon.png"
 config/icon="res://icon.png"
+config/macos_native_icon="res://icon.icns"
 config/windows_native_icon="res://icon.ico"
 
 [autoload]

@@ -4584,8 +4584,8 @@ msgid "그림"
 msgstr "Art"
 
 #: scenes/main.tscn
-msgid "유닛·지형·사물 그림은 이미지 생성 도구로 독자 생성했습니다. 스킬·아이템 아이콘은 코드로 그렸습니다."
-msgstr "Unit, terrain and object art was made for this game with image generation tools. Skill and item icons were drawn in code."
+msgid "유닛·지형·사물·앱 아이콘 그림은 이미지 생성 도구로 독자 생성했습니다. 스킬·아이템 아이콘은 코드로 그렸습니다."
+msgstr "Unit, terrain, object and app icon art was made for this game with image generation tools. Skill and item icons were drawn in code."
 
 #: scenes/main.tscn
 msgid "효과음"

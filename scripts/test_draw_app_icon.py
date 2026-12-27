@@ -16,6 +16,12 @@ sys.path.insert(0, str(GENERATOR.parent))
 import draw_app_icon  # noqa: E402
 
 
+# Pixels cut from the four corners of each Windows size, counted on the approved pictures.
+CUT_PIXELS = {16: 0, 24: 4, 32: 4, 48: 12, 64: 20, 128: 80, 256: 320}
+ICNS_SIZES = {b"ic11": 32, b"ic12": 64, b"ic07": 128, b"ic13": 256, b"ic08": 256, b"ic14": 512, b"ic09": 512,
+              b"ic10": 1024}
+
+
 def run_generator(output):
     subprocess.run([sys.executable, str(GENERATOR), str(output)], check=True, capture_output=True)
 
@@ -71,8 +77,9 @@ class AppIconTest(unittest.TestCase):
         for size, png in images.items():
             width, height, rows = pixels(png)
             self.assertEqual((width, height), (size, size))
-            corner = 0 if size > 16 else 255
-            self.assertEqual({rows[y][x][3] for y in (0, -1) for x in (0, -1)}, {corner}, f"{size} px corners")
+            clear = sum(pixel[3] == 0 for row in rows for pixel in row)
+            self.assertEqual(clear, CUT_PIXELS[size], f"{size} px corners")
+            self.assertTrue(size == 16 or not any(rows[y][x][3] for y in (0, -1) for x in (0, -1)))
             if size <= 64:
                 _, _, dots = draw_app_icon.read_rgba(draw_app_icon.SOURCES / f"dots_{size}.png")
                 self.assertTrue(all(pixel in (dot, (0, 0, 0, 0)) for row, source in zip(rows, dots)
@@ -81,12 +88,20 @@ class AppIconTest(unittest.TestCase):
 
     def test_mac_icon_has_a_margin_and_every_size(self):
         images = icns_images((ROOT / "icon.icns").read_bytes())
-        self.assertEqual({kind: pixels(png)[0] for kind, png in images.items()}, draw_app_icon.ICNS_TYPES)
+        self.assertEqual({kind: pixels(png)[0] for kind, png in images.items()}, ICNS_SIZES)
         for kind, png in images.items():
             size, _, rows = pixels(png)
             opaque = [x for x, pixel in enumerate(rows[size // 2]) if pixel[3] == 255]
             self.assertTrue(0.09 * size <= opaque[0] <= 0.13 * size, kind)
             self.assertEqual(opaque[-1], size - 1 - opaque[0], kind)
+            corner, middle = rows[opaque[0]][opaque[0]], rows[opaque[0]][size // 2]
+            self.assertEqual((corner[3], middle[3]), (0, 255), f"{kind} has rounded corners")
+
+    def test_averaged_mac_edges_keep_their_color(self):
+        # A half-clear block keeps the color of its opaque pixels instead of fading to black.
+        red, clear = (200, 40, 40, 255), (0, 0, 0, 0)
+        self.assertEqual(draw_app_icon.average([red, red, clear, clear]), (200, 40, 40, 128))
+        self.assertEqual(draw_app_icon.average([clear] * 4), clear)
 
     def test_read_rgba_follows_rfc2083_paeth_tie_breaking(self):
         # Row 0 (filter=0): (20, 20, 0, 255), (10, 40, 0, 255)
@@ -114,6 +129,7 @@ class AppIconTest(unittest.TestCase):
     def test_project_and_presets_use_the_icons_and_clear_color_splash(self):
         self.assertIn('config/icon="res://icon.png"', PROJECT)
         self.assertIn('config/windows_native_icon="res://icon.ico"', PROJECT)
+        self.assertIn('config/macos_native_icon="res://icon.icns"', PROJECT)
         self.assertIn('boot_splash/image="res://icon.png"', PROJECT)
         self.assertIn("boot_splash/stretch_mode=0", PROJECT)
         self.assertIn("boot_splash/use_filter=false", PROJECT)

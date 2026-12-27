@@ -77,9 +77,14 @@ def read_rgba(path):
     return width, height, rows
 
 
+def drawn_size(size):
+    """Return the largest drawn size that fits size a whole number of times."""
+    return max(dots for dots in DRAWN if size % dots == 0)
+
+
 def draw_tile(size):
-    """Return the opaque dot art at size x size: the largest drawn size that fits it a whole number of times."""
-    dots = max(n for n in DRAWN if size % n == 0)
+    """Return the opaque dot art at size x size."""
+    dots = drawn_size(size)
     _, _, rows = read_rgba(SOURCES / f"dots_{dots}.png")
     scale = size // dots
     return [[pixel for pixel in row for _ in range(scale)] for row in rows for _ in range(scale)]
@@ -87,8 +92,7 @@ def draw_tile(size):
 
 def draw_icon(size=256):
     """Return the Windows and project icon: the dot art with corners cut in whole dots."""
-    canvas = draw_tile(size)
-    dots = max(n for n in DRAWN if size % n == 0)
+    canvas, dots = draw_tile(size), drawn_size(size)
     scale, radius = size // dots, DRAWN[dots]
     for y in range(radius):
         for x in range(radius):
@@ -114,6 +118,15 @@ def corner_coverage(size):
     return rows
 
 
+def average(pixels):
+    """Return the mean of RGBA pixels, weighting each color by its alpha."""
+    alpha = sum(pixel[3] for pixel in pixels)
+    if not alpha:
+        return CLEAR
+    return (*((sum(pixel[c] * pixel[3] for pixel in pixels) + alpha // 2) // alpha for c in range(3)),
+            round(alpha / len(pixels)))
+
+
 def draw_mac_icon(size):
     """Return the macOS icon: a rounded tile inside an empty margin, like other Dock icons.
 
@@ -134,9 +147,7 @@ def draw_mac_icon(size):
         row = []
         for x in range(size):
             block = [master[y * step + j][x * step + i] for j in range(step) for i in range(step)]
-            alpha = sum(pixel[3] for pixel in block)
-            row.append(tuple((sum(pixel[c] * pixel[3] for pixel in block) + alpha // 2) // alpha for c in range(3))
-                       + (round(alpha / len(block)),) if alpha else CLEAR)
+            row.append(average(block))
         canvas.append(row)
     return canvas
 
