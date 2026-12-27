@@ -1176,6 +1176,10 @@ msgstr ""
 msgid "내구도 %s"
 msgstr ""
 
+#: scenes/combat/battle.gd
+msgid "앞서 쓰러짐"
+msgstr ""
+
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr ""
@@ -1787,6 +1791,10 @@ msgid "전투가 끝나 멈춤"
 msgstr ""
 
 #: scenes/combat/props.gd
+msgid "바위 충돌"
+msgstr ""
+
+#: scenes/combat/props.gd
 msgid " · 충돌: %s 피해 4"
 msgstr ""
 
@@ -1828,6 +1836,10 @@ msgstr ""
 
 #: scenes/combat/resolution.gd
 msgid "%s 낙사: 전투 불능"
+msgstr ""
+
+#: scenes/combat/resolution.gd
+msgid "낙하"
 msgstr ""
 
 #: scenes/combat/resolution.gd
@@ -3174,6 +3186,10 @@ msgstr ""
 #: scenes/pause_menu.gd
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "쓰러진 까닭"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

@@ -927,7 +927,8 @@ func _check_result_window(hud: Control) -> void:
 			"결과 창 글자와 문장: %s" % outcome[0])
 		_check((panel.get_theme_stylebox("panel") as StyleBoxTexture).texture.resource_path.get_file() == outcome[4] + ".png",
 			"결과 창 테두리: %s" % outcome[0])
-		_check((result.get_node("Panel/Contents/Stage") as Label).text == (hud.get("progress_label") as Label).text
+		var where: String = (hud.get("progress_label") as Label).text + ("" if outcome[1] else " · 1라운드")
+		_check((result.get_node("Panel/Contents/Stage") as Label).text == where
 			and not (hud.get("progress_label") as Label).text.is_empty(), "결과 창에 막과 스테이지 표시: %s" % outcome[0])
 		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] == "패배"), "런이 끝났다는 말은 패배에만: %s" % outcome[0])
 		emblems[emblem.texture.resource_path] = true
@@ -937,6 +938,7 @@ func _check_result_window(hud: Control) -> void:
 			await process_frame
 			await process_frame
 			_audit_text(result, size, "결과 창 " + outcome[0])
+			_check(panel.size == Vector2(200, 128 if outcome[0] == "패배" else 112), "까닭이 없으면 결과 창 크기가 그대로: %s %s" % [outcome[0], panel.size])
 			var frame: Rect2 = panel.get_global_rect()
 			var art: Rect2 = emblem.get_global_rect()
 			_check(is_equal_approx(frame.get_center().x, art.get_center().x)

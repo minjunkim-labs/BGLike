@@ -35,6 +35,10 @@ var last_save: CombatChecks.RollResult
 var last_damage_rolls: Array[int] = []
 var last_damage: int = 0
 var revision: int = 0
+## 이번 전투에서 쓰러진 유닛과 그 까닭 한 줄(`고철로봇-3000 · 회전회오리`, `독`). 패배 화면이 보인다. 저장하지 않으므로 이어하기 앞의 까닭은 없다.
+var fallen_causes: Dictionary[CombatUnit, String] = {}
+## 마지막 아군이 쓰러진 라운드. 턴 순서에서 빼면 라운드가 넘어갈 수 있어 빼기 전에 적는다. 없으면 0이다.
+var fallen_round: int = 0
 ## 확정된 굴림(CombatDiceRoll)을 보인다. 없으면 연출 없이 넘어간다. 보일지는 훅이 정한다.
 var roll_animation: Callable
 ## 전투 불능 시 시계 슬롯·장판 정리를 위해 소유자가 연결하는 훅.
@@ -49,6 +53,8 @@ var on_land_ground: Callable
 
 func bump_revision() -> void:
 	revision += 1
+	fallen_causes.clear()
+	fallen_round = 0
 
 
 func is_same_combat(unit: CombatUnit, expected_revision: int) -> bool:
@@ -76,6 +82,8 @@ func incapacitate(target: CombatUnit) -> void:
 	if not is_same_combat(target, start_revision):
 		return
 	if turns != null:
+		if target.is_ally:
+			fallen_round = turns.round_number
 		turns.remove_unit(target)
 	if not is_same_combat(target, start_revision):
 		return
@@ -145,7 +153,7 @@ func land(target: CombatUnit, destination: Vector2i) -> void:
 	target.cell = destination
 	if grid.pits.has(destination):
 		# 낙사는 피해가 아니라 전투 불능이라 방어막이 받지 않는다.
-		damage(target, target.hit_points, true)
+		damage(target, target.hit_points, true, tr("낙사"))
 		if not is_same_combat(target, start_revision):
 			return
 		logged.emit(tr("%s 낙사: 전투 불능") % target.get_display_name())
@@ -158,7 +166,7 @@ func land(target: CombatUnit, destination: Vector2i) -> void:
 	if not is_same_combat(target, start_revision):
 		return
 	if amount > 0:
-		damage(target, amount)
+		damage(target, amount, false, tr("낙하"))
 		if not is_same_combat(target, start_revision):
 			return
 		# 낙하 피드백 전에 착지 위치와 HP를 화면에 반영한다.
@@ -178,7 +186,8 @@ func land(target: CombatUnit, destination: Vector2i) -> void:
 
 
 ## 방어막이 HP보다 먼저 모든 피해(공격, 화상·독, 낙하, 과부하)를 받는다. pierce는 낙사처럼 방어막을 지나친다.
-func damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
+## cause는 이 피해로 쓰러졌을 때 fallen_causes에 남길 까닭이다.
+func damage(target: CombatUnit, amount: int, pierce: bool = false, cause: String = "") -> void:
 	var start_revision: int = revision
 	var absorbed: int = 0 if pierce else mini(target.shield_points, amount)
 	if absorbed > 0:
@@ -210,6 +219,8 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false) -> void:
 	if revived:
 		logged.emit(tr("아홉 번째 목숨: %s 부활 · HP %d") % [target.get_display_name(), target.hit_points])
 	elif target.hit_points == 0:
+		if not cause.is_empty():
+			fallen_causes[target] = cause
 		incapacitate(target)
 
 
@@ -269,6 +280,11 @@ func log_save(unit: CombatUnit, title: String, ability: CombatUnit.Ability, resu
 		check_text(unit, ability, result, factors), dc])
 
 
+## 쓰러진 까닭: 누구의 무슨 동작인지.
+static func cause_text(actor: CombatUnit, action: String) -> String:
+	return "%s · %s" % [actor.get_display_name(), CombatActionRules.NAMES[action]]
+
+
 ## 피해는 명중·내성 굴림과 무관하게 피해 능력치 주사위를 새로 굴린다 (능력치 기획서 4-9).
 func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, best_of_two: bool = false) -> void:
 	var damage_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
@@ -292,7 +308,7 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 	else:
 		last_damage = CombatChecks.halve_damage(rolled_total) if halved else rolled_total
 	var die_text: String = rolled_die_text(actor, damage_ability)
-	damage(target, last_damage)
+	damage(target, last_damage, false, cause_text(actor, action))
 	if action == "arrow_barrage":
 		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
 		pass

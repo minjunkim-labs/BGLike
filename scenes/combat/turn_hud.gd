@@ -207,6 +207,11 @@ const RESULT_COLORS: Dictionary[String, Color] = {
 	"victory": Color("e5a952"), "defeat": Color("be5a64"), "graduated": Color("ffe59a"),
 }
 const RESULT_MARGIN: Vector2 = Vector2(12, 14)
+## 쓰러진 유닛 줄이 없을 때의 결과 창 높이와, 화면 가운데에서 창·문장·빛의 위 끝까지(battle.tscn의 자리).
+const RESULT_HEIGHT: float = 112.0
+const RESULT_TOP: float = -34.0
+const EMBLEM_TOP: float = -69.0
+const GLOW_TOP: float = -92.0
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28
 const SLOT_GAP: int = 2
@@ -349,6 +354,10 @@ var _portrait_tile: PanelContainer = PanelContainer.new()
 var _portrait_frames: Dictionary[bool, StyleBoxTexture] = {}
 var stats_toggle_button: Button = Button.new()
 var stats_details_box: VBoxContainer = VBoxContainer.new()
+## 결과 창에 보이는 쓰러진 유닛과 까닭(_show_fallen).
+var _fallen_box: VBoxContainer = VBoxContainer.new()
+var _fallen_grid: GridContainer = GridContainer.new()
+var _fallen_shown: Dictionary[CombatUnit, String] = {}
 ## 우측 하단 접힘 로그의 펼침 버튼(≡, #910).
 var log_toggle_button: Button = Button.new()
 ## 전투 시작 전 지도 준비 하단 막대와 시작 버튼.
@@ -635,6 +644,7 @@ func _ready() -> void:
 	_status_tooltip.attach(_status_tip_anchor)
 	end_button.pressed.connect(func() -> void: end_turn_requested.emit())
 	result_button.pressed.connect(func() -> void: result_confirmed.emit())
+	_build_fallen_box()
 	_build_staging()
 	_build_ability_slots()
 	_build_skill_dock()
@@ -1519,7 +1529,9 @@ func begin_stage(act: int, stage: int) -> void:
 	result_button.show()
 
 
-func show_result(victory: bool, graduated: bool = false, locked: bool = false) -> void:
+## 전멸했으면 fallen에 쓰러진 파티와 그 까닭을 담는다. 전투 포기는 비워 둔다.
+func show_result(victory: bool, graduated: bool = false, locked: bool = false,
+	fallen: Dictionary[CombatUnit, String] = {}, lost_round: int = _current_round) -> void:
 	hide_reaction()
 	var complete: bool = victory and graduated
 	var outcome: String = "graduated" if complete else "victory" if victory else "defeat"
@@ -1527,7 +1539,9 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false) -
 	# 전투가 끝난 뒤 갱신마다 불리므로 같은 색이면 덮어쓰지 않는다(#836).
 	if result_label.get_theme_color("font_color") != RESULT_COLORS[outcome]:
 		result_label.add_theme_color_override("font_color", RESULT_COLORS[outcome])
-	($Result/Panel/Contents/Stage as Label).text = progress_label.text
+	($Result/Panel/Contents/Stage as Label).text = progress_label.text if victory else "%s · %s" % [
+		progress_label.text, tr("%d라운드") % lost_round]
+	_show_fallen(fallen)
 	# 전멸·전투 포기는 런이 끝난다는 말을 한 줄로 알린다 (#1164).
 	($Result/Panel/Contents/Note as Label).visible = not victory
 	UiFrames.put($Result/Panel as PanelContainer, "panel",
@@ -1539,8 +1553,63 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false) -
 	result_menu_button.visible = not complete
 	_place_result_menu()
 	$Result.show()
+	_center_result()
 	result_button.grab_focus()
 	result_button.disabled = locked
+
+
+func _build_fallen_box() -> void:
+	($Result/Panel as Control).custom_minimum_size = ($Result/Panel as Control).size
+	_fallen_box.name = "Fallen"
+	_fallen_box.add_theme_constant_override("separation", 4)
+	_fallen_box.hide()
+	var heading: Label = Label.new()
+	heading.text = tr("쓰러진 까닭")
+	heading.theme_type_variation = &"NoteLabel"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fallen_box.add_child(heading)
+	_fallen_grid.columns = 3
+	_fallen_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_fallen_grid.add_theme_constant_override("h_separation", 8)
+	_fallen_grid.add_theme_constant_override("v_separation", 0)
+	_fallen_box.add_child(_fallen_grid)
+	$Result/Panel/Contents.add_child(_fallen_box)
+	$Result/Panel/Contents.move_child(_fallen_box, $Result/Panel/Contents/Stage.get_index() + 1)
+
+
+## 결과 창의 쓰러진 유닛 줄: 초상, 이름, 까닭. 같은 내용이면 다시 만들지 않는다.
+func _show_fallen(fallen: Dictionary[CombatUnit, String]) -> void:
+	if fallen == _fallen_shown:
+		return
+	_fallen_shown = fallen.duplicate()
+	for child: Node in _fallen_grid.get_children():
+		child.free()
+	for unit: CombatUnit in fallen:
+		var portrait: TextureRect = TextureRect.new()
+		portrait.texture = CombatUnit.portrait_texture(unit.get_art_id())
+		portrait.material = UiType.PIXEL_ART
+		portrait.custom_minimum_size = Vector2(24.0, 24.0)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_fallen_grid.add_child(portrait)
+		var unit_name: Label = Label.new()
+		unit_name.text = unit.get_display_name()
+		unit_name.theme_type_variation = &"ValueLabel"
+		_fallen_grid.add_child(unit_name)
+		var cause: Label = Label.new()
+		cause.text = fallen[unit]
+		_fallen_grid.add_child(cause)
+	_fallen_box.visible = not fallen.is_empty()
+
+
+## 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
+func _center_result() -> void:
+	var panel: Control = $Result/Panel
+	panel.reset_size()
+	var lift: float = floorf((panel.size.y - RESULT_HEIGHT) / 2.0) if _fallen_box.visible else 0.0
+	panel.position = Vector2(floorf((size.x - panel.size.x) / 2.0), size.y / 2.0 + RESULT_TOP - lift)
+	($Result/Emblem as Control).position.y = size.y / 2.0 + EMBLEM_TOP - lift
+	($Result/Glow as Control).position.y = size.y / 2.0 + GLOW_TOP - lift
 
 
 func hide_result() -> void:

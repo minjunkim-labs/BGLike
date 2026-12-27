@@ -1285,6 +1285,10 @@ msgstr "Advantage and disadvantage cancel out"
 msgid "내구도 %s"
 msgstr "Durability %s"
 
+#: scenes/combat/battle.gd
+msgid "앞서 쓰러짐"
+msgstr "Fell earlier"
+
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr "Act 1 · Stage 1"
@@ -1902,6 +1906,10 @@ msgid "전투가 끝나 멈춤"
 msgstr "stops, the battle is over"
 
 #: scenes/combat/props.gd
+msgid "바위 충돌"
+msgstr "Boulder hit"
+
+#: scenes/combat/props.gd
 msgid " · 충돌: %s 피해 4"
 msgstr " · hits: %s for 4 damage"
 
@@ -1944,6 +1952,10 @@ msgstr "Picks up: %s"
 #: scenes/combat/resolution.gd
 msgid "%s 낙사: 전투 불능"
 msgstr "%s fatal fall: downed"
+
+#: scenes/combat/resolution.gd
+msgid "낙하"
+msgstr "Fall"
 
 #: scenes/combat/resolution.gd
 msgid "%s 낙하 피해: %d · HP %d"
@@ -3356,6 +3368,10 @@ msgstr "See Rewards"
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
 msgstr "To Title"
+
+#: scenes/combat/turn_hud.gd
+msgid "쓰러진 까닭"
+msgstr "How they fell"
 
 #: scenes/combat/turn_hud.gd
 msgid "유닛 없음"

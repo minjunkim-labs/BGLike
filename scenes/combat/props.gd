@@ -315,7 +315,7 @@ func _roll_rock(actor: CombatUnit, prop: CombatGrid.Prop) -> void:
 		if step.target != null and step.damage > 0:
 			var target: CombatUnit = step.target
 			struck.append(target)
-			_resolution.damage(target, step.damage)
+			_resolution.damage(target, step.damage, false, tr("바위 충돌"))
 			stun_target = target
 			if not _can_continue_rock(actor, prop, origin) or not is_instance_valid(target) or target not in _resolution.units:
 				return
