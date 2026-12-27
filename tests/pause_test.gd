@@ -45,6 +45,7 @@ func _run() -> void:
 	await _check_after_combat(battle, menu)
 	await _check_to_title(menu)
 	await _check_split_groups(await _open_game())
+	await _check_fallen(await _open_game())
 	battle = await _open_game()
 	await _check_enemy_turn(battle, battle.get("pause_menu") as PauseMenu)
 	_finish()
@@ -247,6 +248,7 @@ func _check_give_up(battle: Node2D, menu: PauseMenu) -> void:
 		and hud.result_button.text == "타이틀로" and not hud.result_button.disabled
 		and hud.result_button.has_focus(), "패배 결과 화면")
 	_check("전투 포기" in hud.message_label.text, "전투 기록에 전투 포기")
+	_check(not (hud.get_node("Result/Panel/Contents/Fallen") as Control).visible, "포기한 결과 화면에는 쓰러진 까닭이 없음")
 	_check(GameMusic.current(self) == GameMusic.DEFEAT and GameMusic.player(self).playing, "포기한 결과 화면은 패배 곡")
 	_check(not GameSave.has_save(), "포기를 확정한 순간 저장을 지움")
 	await _tap(_action("ui_accept"))
@@ -321,6 +323,54 @@ func _check_split_groups(battle: Node2D) -> void:
 	_check(actions.is_over() and not actions.is_victory() and enemy.hit_points == 2 and hud.result_label.text == "패배",
 		"아군 묶음 사이의 적 턴 시작 효과 없이 패배: HP %d, %s" % [enemy.hit_points, hud.result_label.text])
 	_check(hud.message_label.get_parsed_text().ends_with("전투 포기"), "전투 포기가 전투 기록의 마지막 줄")
+
+
+## 전멸한 결과 화면은 파티마다 무엇에 쓰러졌는지 알린다. 공격은 누구의 무슨 동작인지, 턴 시작 피해는 상태 이름, 낭떠러지는 낙사다.
+func _check_fallen(battle: Node2D) -> void:
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var party: Array[CombatUnit] = battle.get("party")
+	var enemy: CombatUnit = (battle.get("units") as Array[CombatUnit]).filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)[0]
+	var causes: Dictionary[CombatUnit, String] = actions.resolution.fallen_causes
+	var pit: Vector2i = Vector2i(0, 0)
+	party[0].hit_points = 1
+	actions.grid.pits.append(pit)
+	actions.resolution.land(party[0], pit)
+	_check(causes == {party[0]: "낙사"}, "낭떠러지에 떨어진 까닭: %s" % causes)
+	_check(not hud.get_node("Result").visible, "한 명이 남아 있으면 결과 화면이 없음")
+	# 앞 스테이지에서 쓰러졌거나 이어하기 전에 쓰러지면 까닭이 남아 있지 않다.
+	causes.clear()
+	party[1].hit_points = 1
+	party[1].status_effects.assign([])
+	actions.status_clock.apply_status(enemy, party[1], "burn")
+	actions.status_clock.on_turn_started(party[1])
+	actions.changed.emit()
+	await process_frame
+	_check(_fallen_rows(hud) == ["아군 전사", "앞서 쓰러짐", "아군 궁수", "화상"], "턴 시작 피해로 쓰러진 까닭: %s" % [_fallen_rows(hud)])
+	_check((hud.get_node("Result/Panel/Contents/Stage") as Label).text == "1막 · 1스테이지 · 1라운드", "진 라운드까지 보임")
+	causes.clear()
+	party[1].hit_points = 1
+	actions.resolution.deal_damage(enemy, party[1], "attack", false)
+	actions.changed.emit()
+	await process_frame
+	_check(_fallen_rows(hud)[3] == enemy.get_display_name() + " · 공격", "공격한 적과 동작: %s" % [_fallen_rows(hud)])
+	for window: Vector2i in WINDOWS + EXTRA_WINDOWS:
+		root.size = window
+		await process_frame
+		await process_frame
+		var screen: Rect2 = Rect2(Vector2.ZERO, hud.get_viewport_rect().size)
+		for part: String in ["Panel", "Emblem"]:
+			var shown: Rect2 = (hud.get_node("Result/" + part) as Control).get_global_rect()
+			_check(screen.encloses(shown) and absf(shown.get_center().x - screen.get_center().x) <= 1.0,
+				"%s: 쓰러진 까닭을 보인 결과 화면의 %s가 화면 가운데" % [window, part])
+	root.size = WINDOWS[0]
+
+
+func _fallen_rows(hud: CombatTurnHud) -> Array[String]:
+	var rows: Array[String] = []
+	for label: Node in hud.get_node("Result/Panel/Contents/Fallen").find_children("*", "Label", true, false).slice(1):
+		rows.append((label as Label).text)
+	return rows
 
 
 ## 적 턴 중에도 메뉴를 연다. 열린 동안 적 연출·타이머가 멈추고, 포기하면 적 턴이 끝난 뒤 결과 버튼이 풀린다.

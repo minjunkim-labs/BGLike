@@ -1563,7 +1563,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if hit and is_instance_valid(target) and target.hit_points > 0:
 		last_damage_rolls = [face]
 		last_damage = face
-		resolution.damage(target, face)
+		resolution.damage(target, face, false, CombatResolution.cause_text(actor, "trick_arrow"))
 		logged.emit(CombatResolution.damage_text(target, face, "%s · %s d%d %d" % [CombatActionRules.NAMES["trick_arrow"],
 			CombatUnit.ability_name(CombatUnit.Ability.INTELLIGENCE), sides, face]))
 		feedback.emit(target, str(face))
@@ -1638,7 +1638,7 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	var level_term: int = actor.get_ability_modifier(ability)
 	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + level_term)
 	last_damage = CombatChecks.halve_damage(total) if saved.success else total
-	resolution.damage(target, last_damage)
+	resolution.damage(target, last_damage, false, CombatResolution.cause_text(actor, "firework_arrow"))
 	var note: String = CombatActionRules.NAMES["firework_arrow"] + (" · " + tr("내성 성공으로 절반") if saved.success else "")
 	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note,
 		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, level_term)]))

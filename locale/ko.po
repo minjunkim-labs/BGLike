@@ -1295,6 +1295,10 @@ msgstr "유리/불리 상쇄"
 msgid "내구도 %s"
 msgstr "내구도 %s"
 
+#: scenes/combat/battle.gd
+msgid "앞서 쓰러짐"
+msgstr "앞서 쓰러짐"
+
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr "1막 · 1스테이지"
@@ -1918,6 +1922,10 @@ msgid "전투가 끝나 멈춤"
 msgstr "전투가 끝나 멈춤"
 
 #: scenes/combat/props.gd
+msgid "바위 충돌"
+msgstr "바위 충돌"
+
+#: scenes/combat/props.gd
 msgid " · 충돌: %s 피해 4"
 msgstr " · 충돌: %s 피해 4"
 
@@ -1960,6 +1968,10 @@ msgstr "줍기: %s"
 #: scenes/combat/resolution.gd
 msgid "%s 낙사: 전투 불능"
 msgstr "%s 낙사: 전투 불능"
+
+#: scenes/combat/resolution.gd
+msgid "낙하"
+msgstr "낙하"
 
 #: scenes/combat/resolution.gd
 msgid "%s 낙하 피해: %d · HP %d"
@@ -3371,6 +3383,10 @@ msgstr "보상 확인"
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
 msgstr "타이틀로"
+
+#: scenes/combat/turn_hud.gd
+msgid "쓰러진 까닭"
+msgstr "쓰러진 까닭"
 
 #: scenes/combat/turn_hud.gd
 msgid "유닛 없음"
