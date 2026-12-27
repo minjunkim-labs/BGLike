@@ -787,7 +787,8 @@ func _check_notices(title: TitleScreen) -> void:
 			if author in line:
 				authors[author] += 1
 				_check(("CC0" in line) == (author != "BGLike"), "외부 배경음만 곡 줄에 CC0 표기: %s" % line)
-	_check(authors.values().min() == 1 and music.count("CC0") == 3, "배경음 작가 표기와 외부 세 곡의 CC0 표기")
+	_check(authors.values().min() == 1 and music.count("CC0") == 2, "배경음 작가 표기와 외부 두 곡의 CC0 표기")
+	_check("전투: OpenAI Codex Sound로 만든 AI 배경음" in music, "전투 곡은 AI 배경음 표기")
 	_check((notices.get_node("Font") as Label).text == FONT_NOTICE, "UI 글꼴 Galmuri 고지 문구")
 	var bug_report: String = (notices.get_node("BugReport") as Label).text
 	_check(notices.get_node("BugReport").get_index() == notices.get_node("BugReportHeading").get_index() + 1
