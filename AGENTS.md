@@ -43,6 +43,7 @@ setup은 고정한 Godot을 받아 해시를 확인합니다. Git LFS와 `git co
 
 - 상시 지시: 자동 병합 PR은 리뷰가 끝나면 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head>`로 머지 큐에 넣는다. 소유자가 끄려면 이 줄을 지운다.
 - 상시 지시(자동 병합): 작은 코드 PR(300줄·파일 15개 이하, 민감한 파일 제외)도 리뷰가 끝나면 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head>`로 머지 큐에 넣는다. 이렇게 병합한 PR을 되돌리거나 급히 고쳤으면 이 줄을 지우고 원인을 본다.
+- 상시 지시(지목 병합): 소유자가 대화에서 PR 번호로 병합을 지시한 소유자 병합 PR은 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head> --owner-instructed`로 머지 큐에 넣는다. 지시 없이 들어간 PR이 나오면 이 줄을 지우고 원인을 본다. 여는 경로: `scenes/save/**`, `scenes/combat/snapshot.gd`, `scenes/combat/act_progress.gd`, `scenes/hub/hub_facilities.gd`, `scenes/hub/*_rules.gd`, `scenes/combat/actions.gd`, `scenes/combat/floor_loot.gd`, `scenes/combat/grounds.gd`, `scenes/combat/status_clock.gd`, `scenes/combat/turns.gd`, `scenes/combat/unit.gd`, `scenes/title.gd`, `scenes/combat/loot.gd`, `scenes/combat/item_data.json`, `scenes/combat/unit_definitions.gd`, `scenes/combat/action_rules.gd`, `scenes/combat/props.gd`, `scenes/combat/stages/*.tres`, `tests/continue_test.gd`, `tests/combat_save_test.gd`
 
 ## 이 저장소의 규칙
 

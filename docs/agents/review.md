@@ -64,11 +64,11 @@ Standards와 Spec 리뷰는 POLICY §3대로 저장소의 `code-review` 스킬(`
 
 병합은 머지 큐로 한다. 큐는 `main`과 합친 결과에서 필수 CI를 다시 돌리고 squash로 병합한다. 그래서 PR 브랜치에 `main`을 합치지 않는다. 큐에 들어간 PR의 브랜치에는 push할 수 없다. 큐의 CI가 실패하면 PR이 큐에서 빠진다. 고친 뒤에는 다시 리뷰한다.
 
-에이전트는 [AGENTS.md](../../AGENTS.md#병합)의 상시 지시대로 자동 병합 PR만 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head>`로 큐에 넣습니다. 큐에 넣기 전에 `gh pr view <PR> --json comments,reviews`와 `gh api graphql -f query='query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){reviewThreads(first:100){nodes{isResolved,comments(first:1){nodes{databaseId,author{login}}}}}}}}' -f o=<OWNER> -f n=<REPO> -F p=<PR>`로 미해결 스레드와 판정하지 않은 외부 봇 리뷰가 없는지 먼저 확인합니다. `enqueue`는 소유자 병합 PR을 넣지 않습니다. 소유자 병합 PR은 소유자가 넣는다. 에이전트는 GitHub의 auto-merge를 쓰지 않는다. 저장소 `Allow auto-merge`는 Off다. `.claude/settings.json`의 거부 규칙이 `gh pr merge`, `main` push, 큐에 넣는 `gh api`를 막는다. 이것은 습관이지 보안 경계가 아니다.
+에이전트는 [AGENTS.md](../../AGENTS.md#병합)의 상시 지시대로 자동 병합 PR만 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head>`로 큐에 넣습니다. 큐에 넣기 전에 `gh pr view <PR> --json comments,reviews`와 `gh api graphql -f query='query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){reviewThreads(first:100){nodes{isResolved,comments(first:1){nodes{databaseId,author{login}}}}}}}}' -f o=<OWNER> -f n=<REPO> -F p=<PR>`로 미해결 스레드와 판정하지 않은 외부 봇 리뷰가 없는지 먼저 확인합니다. 소유자 병합 PR은 소유자가 GitHub 화면에서 넣는다. 소유자가 대화에서 PR 번호로 병합을 지시하면 로컬 에이전트가 `--owner-instructed`를 붙여 넣을 수 있다(지목 병합, [POLICY §5](https://github.com/minjunkim-labs/repo-baseline/blob/main/POLICY.md)). 지목 병합이 되지 않는 PR은 `review-status`가 까닭을 알린다. 에이전트는 GitHub의 auto-merge를 쓰지 않는다. 저장소 `Allow auto-merge`는 Off다. `.claude/settings.json`의 거부 규칙이 `gh pr merge`, `main` push, 큐에 넣는 `gh api`를 막는다. 이것은 습관이지 보안 경계가 아니다.
 
 큐의 `Reviewed head` 검사(`scripts/reviewed_head.py`)는 큐에 넣은 head가 「리뷰한 head」와 같아야 통과한다. 소유자 병합(옛 이름 어려움) PR만 예외다. 리뷰한 head가 큐에 넣은 head의 조상이고 그 사이 커밋마다 Review 칸에 `재리뷰 예외: <sha> <까닭>` 줄이 있으면 통과한다. 줄 형식은 `baseline.py`의 `EXCEPTION_RE`와 같다. 검사는 줄이 있는지만 본다. 그 커밋이 POLICY §5의 재리뷰 예외(문서뿐이거나 리뷰 지적을 그대로 고침)인지는 판정하지 않는다. 그래서 소유자 병합 PR을 큐에 넣는 소유자가 `git diff <리뷰한 head>..<head>`로 직접 본다. 새 동작을 더한 커밋이면 예외를 지우고 다시 리뷰받는다. 조상이 아니거나 커밋 목록을 다 읽지 못하면 지금처럼 실패한다.
 
-병합하는 사람은 병합 직전에 head·base와 필수 검사 결과를 다시 확인한다. 소유자 병합 PR이면 diff를 직접 읽고 그 head에서 병합한다.
+병합하는 사람은 병합 직전에 head·base와 필수 검사 결과를 다시 확인한다. 소유자 병합 PR이면 diff를 직접 읽고 그 head에서 병합한다. 지목 병합이면 에이전트가 `review-status`로 다시 확인한다.
 CodeQL 경고 수정 PR은 workflow 성공이 아니라 code scanning API로 판정한다.
 `refs/pull/<PR>/merge`의 Actions·Python 분석은 최종 base와 최종 head를 부모로 둔 merge 커밋에서 끝나야 한다. 각 분석의 `error`·`warning` 필드는 비어 있어야 한다. 그 ref의 열린 경고는 0건이어야 한다.
 code scanning API는 분석이 없는 ref에도 열린 경고 0건을 반환한다. 경고 수만 보고 판정하지 않는다.
