@@ -21,26 +21,17 @@ from make_act_terrain import write_png  # noqa: E402
 
 ABYSS = "0D0F14"
 OUTLINE = "090B0E"
-SAND = (ABYSS, "21150F", "2B251F", "3B2D22", "473727", "51422F", "5B4E37", "6E5638")
-SAND_GRAIN = "968C79"
-JAW = {"K": OUTLINE, "T": "8A5C38", "U": "B07848"}
-JAWS = (
-    "    KKKK          KKKK    ",
-    "   KUUTKK        KKTUUK   ",
-    "  KUTTKK          KKTTUK  ",
-    " KUTTK              KTTUK ",
-    " KUTK                KTUK ",
-    " KUTK KK          KK KTUK ",
-    " KUTTKTUK        KUTKTTUK ",
-    "  KUTTTKK        KKTTTUK  ",
-    "   KUTTTTK      KTTTTUK   ",
-    "    KKUTTTKK  KKTTTUKK    ",
-    "      KKKTTTK KTTTKKK     ",
-    "         KKK   KKK        ",
-)
+SAND = (ABYSS, "21150F", "37281D", "533D29", "6E5638", "8A5C38", "A06A30", "B07848")
+JAW_ROOT, JAW_DARK, JAW_MID, JAW_LIGHT = "4A2E26", "8C5A48", "C88E6A", "EDC39C"
+# 오른쪽 큰턱의 곡선(구멍 가운데에서 잰 3차 베지에 점). 구멍 속에서 나와 바깥으로 휘고 끝이 안으로 모인다.
+# 가운데 칸에 유닛이 서도 양옆으로 보일 만큼 크다. 왼쪽은 좌우 반전이다.
+JAW_CURVE = ((10, 7), (47, 17), (55, -10), (15, -21))
+JAW_TEETH = ((0.40, 11), (0.58, 11), (0.74, 8))  # 안쪽 이빨 (곡선 위의 자리, 길이)
+JAW_ORIGIN = (96, 52)
 PIT_WIDTH, PIT_HEIGHT = 192, 96
 CELL_WIDTH, CELL_HEIGHT = 64, 32
-EDGE = 0.10
+RIM = 1.42  # 깔때기의 반지름. 단 네 개가 이 안에서 구멍까지 내려간다.
+STEPS = 4
 
 WALL_WIDTH, WALL_DEPTH = 128, 24
 # 막별 (흙, 바위) 경사. 바위 끝은 낭떠러지 바닥색으로 이어진다.
@@ -77,42 +68,87 @@ def sand_colour(x, y):
     sx, sy = x + 0.5 - PIT_WIDTH / 2, y + 0.5 - PIT_HEIGHT / 2
     u, v = sx / 64 + sy / 32, sy / 32 - sx / 64
     margin = 1.5 - max(abs(u), abs(v))
-    if margin < EDGE * (0.25 + 0.75 * smooth_noise(x / 5, y / 3, 9)):
+    if margin < 0.05 + 0.09 * smooth_noise(x / 5, y / 3, 9):
         return None
     # 깔때기는 가운데로 갈수록 내려간다. 내려간 만큼 화면에서 아래로 밀린 점을 되짚어 찾는다.
     radius = 0.0
-    for _ in range(4):
-        lifted = sy - 9 * max(0, 1 - radius / 1.35)
-        cell_u, cell_v = sx / 64 + lifted / 32, lifted / 32 - sx / 64
-        radius = math.hypot(cell_u, cell_v)
-    # 빛은 왼쪽 위에서 온다. 그래서 구멍의 오른쪽 아래 안벽이 밝다.
-    lit = math.cos(math.atan2(lifted * 2, sx) - math.radians(50))
-    ripple = smooth_noise(x / 7, y / 4, 1) - 0.5
-    wave = math.sin((radius * 6.6 - math.atan2(cell_v, cell_u) / math.pi + ripple * 0.9) * math.pi)
-    slope = max(0, min(1, (1.42 - radius) / 0.35))
-    tone = 5.35 + slope * (lit * 1.7 - 0.75) + wave * (0.85 if radius < 1.42 else 0.3)
-    if radius < 0.6:
-        tone -= (0.6 - radius) * 7.5
-    if radius > 1.42:
-        tone += 0.25
+    for _ in range(6):
+        lifted = sy - 13 * max(0, 1 - radius / 1.4)
+        radius = math.hypot(sx / 46, lifted / 23)
+    angle = math.atan2(lifted * 2, sx)
+    radius += (smooth_noise(math.cos(angle) * 3 + 9, math.sin(angle) * 3 + 9, 4) - 0.5) * 0.10
     grain = noise(x // 2, y, 3)
-    tone += 1 if grain > 0.93 else -1 if grain < 0.06 else 0
-    index = max(1, min(7, round(tone)))
-    if margin < EDGE + 0.03 and noise(x // 2, y, 6) > 0.45:
-        return SAND[3]
-    if index == 7 and noise(x // 2, y, 4) > 0.86 and radius > 0.5:
-        return SAND_GRAIN
-    if radius < 0.17:
-        return SAND[0]
-    return SAND[1] if radius < 0.25 else SAND[index]
+    if radius > RIM:
+        if margin < 0.17 and noise(x // 2, y, 6) > 0.35:
+            return SAND[2]
+        return SAND[3] if grain < 0.72 else SAND[4]
+    if radius < 0.46:
+        return SAND[0] if radius < 0.40 else SAND[1]
+    # 빛은 왼쪽 위에서 온다. 그래서 구멍의 오른쪽 아래 안벽이 밝다.
+    lit = -math.cos(angle - math.radians(230))
+    step = radius / RIM * STEPS
+    tone = 1.5 + int(step) + lit * 1.15
+    if step % 1 > 0.78:
+        tone += 1.6 if lit > -0.2 else 0.8
+    elif step % 1 < 0.24:
+        tone -= 1.3
+    return SAND[max(1, min(7, round(tone + (grain > 0.95))))]
+
+
+def curve_point(curve, t):
+    a, b, c, d = curve
+    return tuple((1 - t) ** 3 * a[i] + 3 * (1 - t) ** 2 * t * b[i] + 3 * (1 - t) * t * t * c[i] + t ** 3 * d[i] for i in (0, 1))
+
+
+def stroke(pixels, curve, width, count):
+    """Paint a curve whose thickness changes along it. A pixel keeps (distance / width, outer side, place on the curve)."""
+    points = [curve_point(curve, index / count) for index in range(count + 1)]
+    for y in range(-40, 40):
+        for x in range(-4, 70):
+            distance, index = min((math.hypot(x + 0.5 - px, (y + 0.5 - py) * 1.15), i) for i, (px, py) in enumerate(points))
+            if distance > width(index / count):
+                continue
+            ahead = min(index + 2, count)
+            behind = max(ahead - 4, 0)
+            tx, ty = points[ahead][0] - points[behind][0], points[ahead][1] - points[behind][1]
+            side = (x + 0.5 - points[index][0]) * ty - (y + 0.5 - points[index][1]) * tx
+            pixels[x, y] = (distance / width(index / count), side, index / count)
+
+
+def jaw():
+    """The right mandible and its teeth, relative to the middle of the hole."""
+    pixels = {}
+    for place, length in JAW_TEETH:
+        (bx, by), (ex, ey) = curve_point(JAW_CURVE, place), curve_point(JAW_CURVE, place + 0.02)
+        long = math.hypot(ex - bx, ey - by)
+        nx, ny = (ey - by) / long, (bx - ex) / long
+        if nx > 0:
+            nx, ny = -nx, -ny
+        tip = (bx + nx * length, by + ny * length * 0.7 - 1)
+        stroke(pixels, ((bx, by), (bx + nx * length * 0.4, by + ny * length * 0.3), tip, tip), lambda t: 2.6 * (1 - t) + 0.45, 30)
+    stroke(pixels, JAW_CURVE, lambda t: 5.2 * (1 - t) ** 0.75 * (0.55 + 0.45 * min(1, t * 3)) + 0.7, 100)
+    return pixels
+
+
+def draw_jaws(pit):
+    colours = {}
+    left, top = JAW_ORIGIN
+    for (x, y), (distance, side, place) in jaw().items():
+        colour = JAW_MID
+        if distance > 0.35 and side:
+            colour = JAW_LIGHT if side < 0 else JAW_DARK
+        if place < 0.2:
+            colour = JAW_ROOT if place < 0.10 else JAW_DARK
+        colours[left + x, top + y] = colours[left - 1 - x, top + y] = colour
+    for x, y in list(colours):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            colours.setdefault((x + dx, y + dy), OUTLINE)
+    pit.update({at: colour for at, colour in colours.items() if pit.get(at)})
 
 
 def antlion_pit():
     pit = {(x, y): sand_colour(x, y) for y in range(PIT_HEIGHT) for x in range(PIT_WIDTH)}
-    for row, line in enumerate(JAWS):
-        for column, letter in enumerate(line):
-            if letter != " ":
-                pit[(83 + column, 49 + row)] = JAW[letter]
+    draw_jaws(pit)
     rows = [[(0, 0, 0, 0)] * (CELL_WIDTH * 9) for _ in range(CELL_HEIGHT)]
     for cell_y in range(3):
         for cell_x in range(3):
