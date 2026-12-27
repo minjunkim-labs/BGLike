@@ -71,8 +71,8 @@ func _test_stat_table() -> void:
 		[CombatUnit.Kind.ARCHER, 20, 7, 2, 3, 6, [4, 10, 8, 4, 4, 4]],
 		[CombatUnit.Kind.MOTHER_SPIDER, 40, 6, 3, 7, 4, [8, 6, 8, 4, 6, 8]],
 		[CombatUnit.Kind.FOG_SPIDER, 24, 5, 3, 6, 4, [6, 6, 8, 4, 4, 8]],
-		[CombatUnit.Kind.SCRAP_ROBOT_1000, 65, 6, 3, 5, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_2000, 180, 7, 6, 8, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_1000, 50, 6, 3, 5, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_2000, 130, 7, 6, 8, 4, [12, 4, 8, 4, 12, 4]],
 		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 10, 8, 4, [12, 4, 8, 4, 12, 4]],
 	]
 	for row: Array in table:
@@ -99,9 +99,9 @@ func _test_ally_hit_points() -> void:
 		_check(hit_points == pair[1], "%s 최대 HP %s (실제 %s)" % [unit.get_display_name(), pair[1], hit_points])
 
 
-## 과부하는 최대 HP의 절반 이하에서 켜진다. 값 32·90·100.
+## 과부하는 최대 HP의 절반 이하에서 켜진다. 값 25·65·100.
 func _test_overload_thresholds() -> void:
-	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_1000, 32], [CombatUnit.Kind.SCRAP_ROBOT_2000, 90],
+	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_1000, 25], [CombatUnit.Kind.SCRAP_ROBOT_2000, 65],
 			[CombatUnit.Kind.SCRAP_ROBOT_3000, 100]]:
 		var boss: CombatUnit = _enemy(pair[0])
 		_check(boss.is_boss() and boss.overload_threshold() == pair[1], "%s 과부하 기준 HP %d" % [boss.get_display_name(), pair[1]])
