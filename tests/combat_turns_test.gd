@@ -571,6 +571,16 @@ func _test_scene() -> void:
 	_check(turns.current_unit != current or turns.round_number != old_round, "턴 종료 버튼의 신호가 실제 모델에 연결됨")
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	var enemy_archer: CombatUnit = scene_units[3]
+	hud.show_unit(enemy_archer)
+	var chips: Array[Node] = hud.enemy_skill_row.get_children()
+	_check(hud.enemy_skill_row.is_visible_in_tree() and not hud.stats_details_box.visible
+		and chips.map(func(chip: Button) -> String: return chip.text) == ["공격", "물러서며 쏘기"],
+		"능력치를 접어 두어도 적의 스킬 이름이 보임: %s" % [chips.map(func(chip: Button) -> String: return chip.text)])
+	_check((chips[1] as Button).tooltip_text == CombatSkillGuide.enemy_tip(enemy_archer, "disengage"), "스킬 이름의 호버는 그 적의 설명")
+	hud.show_unit(enemy_archer)
+	_check(hud.enemy_skill_row.get_children() == chips, "같은 적을 다시 보이면 버튼을 새로 만들지 않음")
+	hud.show_unit(scene_units[0])
+	_check(not hud.enemy_skill_row.visible, "아군을 보이면 적 스킬 줄을 숨김")
 	ScriptedDice.arrange_turns(turns, scene_units, [enemy_archer, scene_units[2], scene_units[0], scene_units[1]])
 	_check(actions.use_self(enemy_archer, "disengage") and enemy_archer.disengaged,
 		"적 턴에 풋내기 궁수의 물러서며 쏘기로 기회 공격 면제 부여")

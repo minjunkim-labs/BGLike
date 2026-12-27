@@ -2698,7 +2698,8 @@ func _test_layout() -> void:
 				"%s: 상단 좌측 런 트랙·중앙 턴 순서·우측 유닛 카드가 서로 겹치지 않음" % size)
 			_check(order_scroll.position.x > top_left.end.x and order_scroll.end.x < details.position.x,
 				"%s: 턴 순서 띠는 상단 중앙에 배치됨 %s / %s / %s" % [size, top_left, order_scroll, details])
-			_check(not (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
+			# 숨은 예측은 배치되지 않아 옛 자리에 남는다.
+			_check(not hud.preview_label.visible or not (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
 				hud.preview_label.get_global_rect()), "유닛 정보와 공격 예측은 겹치지 않음")
 			var skills: Rect2 = (hud.get_node("Skills") as Control).get_global_rect()
 			var end_turn: Rect2 = hud.end_button.get_global_rect()
