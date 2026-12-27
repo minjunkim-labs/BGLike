@@ -13,7 +13,7 @@
 1. 배포: itch.io 한 곳에 무료로 낸다. GitHub Releases, Steam, 모바일은 대상이 아니다.
 2. 대상: Windows x86_64와 macOS universal(Apple Silicon·Intel)만 공식 대상으로 둔다. Linux 빌드는 공식 대상이 아니다.
 3. 웹 빌드: 첫 출시에는 내지 않는다. 다시 정하는 일은 [#853](https://github.com/minjunkim-labs/BGLike/issues/853)에서 한다.
-4. 서명: 유료 코드 서명과 Apple 공증은 하지 않는다. macOS는 Apple Silicon에서 실행되도록 ad-hoc 서명만 한다. itch.io 페이지에 실행 방법을 안내한다. macOS는 우클릭 → 열기, Windows는 SmartScreen 추가 정보 → 실행이다.
+4. 서명: 유료 코드 서명과 Apple 공증은 하지 않는다. macOS는 Apple Silicon에서 실행되도록 ad-hoc 서명만 한다. itch.io 페이지에 실행 방법을 안내한다. macOS는 시스템 설정의 `그래도 열기`, Windows는 SmartScreen 추가 정보 → 실행이다. 2026-12-27에 macOS 방법을 우클릭 → 열기에서 바꿨다. macOS 15부터 우클릭으로는 경고를 넘길 수 없다([출시 절차 4항](../process/ci/release.md#4-itchio-공지)).
 5. 최소 사양: 대리 사양을 기준으로 한다. Windows 10 64비트, Intel UHD 620급 내장 GPU(OpenGL 3.3 이상), RAM 8GB, 1920×1080 화면이다.
 6. 프레임 예산: 최소 사양 기기의 1920×1080에서 60fps를 목표로 한다. `tests/frame_time_qa.gd`(창 실행 `--disable-vsync`, 1-1, 40칸, 3회)로 재고 합격선은 다음과 같다.
    - `step_spike_median_ms` ≤ 16.7ms: 칸 도착 프레임의 중앙값이 한 프레임 안에 든다.
