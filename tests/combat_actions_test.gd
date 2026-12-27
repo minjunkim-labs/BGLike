@@ -635,8 +635,9 @@ func _test_rock_stun() -> void:
 	before = boss.hit_points
 	rock = f.actions.create_prop(Vector2i(4, 5), "rock")
 	f.actions.dice = _dice_for([], [])
-	_check(await f.actions.attack_prop(f.units[0], rock) and not boss.is_stunned and boss.hit_points == before - 4,
-		"보스는 충돌 피해만 받고 기절 내성굴림을 하지 않는다")
+	_check(await f.actions.attack_prop(f.units[0], rock) and not boss.is_stunned and boss.hit_points == before - 4
+		and boss.cell == Vector2i(4, 6) and rock.cell == Vector2i(4, 5),
+		"보스는 충돌 피해만 받고 기절 내성굴림을 하지 않으며, 밀리지 않아 바위가 앞에서 멈춘다")
 
 	# 충돌 피해로 쓰러진 대상은 내성굴림을 하지 않는다.
 	f = _fixture()
@@ -679,6 +680,46 @@ func _test_rock_stun_preview() -> void:
 	roll = f.actions.preview_rock(f.units[0], rock)
 	_check("기절 위험" not in f.actions.rock_collision_note(roll, boss),
 		"보스의 미리보기 문구에는 기절 위험을 붙이지 않는다")
+	_check(roll.reason == "보스는 밀리지 않아 멈춤" and roll.cells.is_empty(), "바위 미리보기도 보스 앞에서 멈춘다: " + roll.reason)
+	boss.hit_points = 4
+	roll = f.actions.preview_rock(f.units[0], rock)
+	_check(roll.cells.size() == 3 and not roll.destroyed, "충돌로 쓰러진 보스의 칸은 바위가 지나간다")
+
+
+## 보스는 밀치기·강철 돌진·활 후려치기로 옮겨지지 않고 낭떠러지에도 떨어지지 않는다. 같은 자리의 일반 몬스터는 떨어진다(#1188).
+func _test_boss_push_immunity() -> void:
+	for boss_target: bool in [true, false]:
+		for action: String in ["shove", "steel_charge", "bow_bash"]:
+			var f: Fixture = _fixture()
+			var actor: CombatUnit = f.units[0]
+			var target: CombatUnit = f.units[2]
+			var start: Vector2i = target.cell
+			if action == "bow_bash":
+				actor.kind = CombatUnit.Kind.ARCHER
+			if boss_target:
+				target.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+			target.hit_points = target.get_max_hit_points()
+			f.actions.grid.pits = [Vector2i(6, 4)]
+			ScriptedDice.start_turn(actor)
+			var label: String = "%s %s" % ["보스" if boss_target else "일반 몬스터", action]
+			if action == "shove":
+				target.is_stunned = not boss_target
+				_check(f.actions.can_target(actor, target, "shove") != boss_target, label + ": 대상 지정")
+				if boss_target:
+					# 밀 수 있는 아군도 곁에 없어야 버튼이 꺼지고 이유가 보인다.
+					f.units[1].cell = Vector2i(0, 9)
+					_check(not f.actions.can_use(actor, "shove")
+						and f.actions.unavailable_reason(actor, "shove") == "보스는 밀리지 않음", label + ": 꺼진 이유")
+				f.actions.shove(actor, target)
+				_check((actor.bonus_action_left == 1) == boss_target, label + ": 보스에게는 보조 행동을 쓰지 않음")
+			else:
+				var sides: int = actor.get_ability_sides(CombatUnit.Ability.STRENGTH)
+				f.actions.dice = _dice_for([sides, 1], [sides, sides])
+				await f.actions.call(action, actor, target)
+				_check(not boss_target or (target.hit_points == target.get_max_hit_points() - 1 and actor.cell == Vector2i(4, 4)),
+					label + ": 보스는 피해만 받고 전사는 전진하지 않음 HP %d" % target.hit_points)
+			_check((target.hit_points > 0 and target.cell == start) if boss_target else target.hit_points == 0,
+				label + ": 보스는 제자리, 일반 몬스터는 낙사")
 
 
 func _test_rock_scene_input() -> void:
@@ -1579,7 +1620,6 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"keystone": ActionCost.new(1, 0, 0, 0, false),
 		"rock_wall": ActionCost.new(1, 0, 0, 0, false),
 		"antlion": ActionCost.new(1, 0, 0, 0, true),
-		"fissure": ActionCost.new(1, 0, 0, 0, true),
 		"rock_sled": ActionCost.new(1, 0, 0, 0, true),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
@@ -1864,6 +1904,7 @@ func _run() -> void:
 	await _test_rock_downhill_and_reentry()
 	await _test_rock_stun()
 	_test_rock_stun_preview()
+	await _test_boss_push_immunity()
 	await _test_rock_scene_input()
 	_test_crate_creation()
 	_test_crate_blocks_routes()

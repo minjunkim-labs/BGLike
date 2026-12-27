@@ -11,7 +11,7 @@ const AFTERIMAGE_TIME: float = 0.25
 const AFTERIMAGE_COLOR: Color = Color(0.6, 0.75, 1.0, 0.55)
 ## 타격 섬광(#559)과 스킬 효과(#634·#705): 폴더별 프레임 수. 그림은 draw_hit_effects.py·draw_skill_effects.py·draw_mage_effects.py가 찍는다.
 const SKILL_FRAME_COUNTS: Dictionary = {"hit_flash": 6, "shield": 8, "heal": 8, "buff": 8, "sweep_front": 6, "sweep_back": 6,
-	"keystone": 8, "fissure_open": 8, "fissure_close": 8}
+	"keystone": 8}
 ## 상태 이상 효과(#635): 폴더별 프레임 수. 그림은 draw_status_effects.py가 찍는다. 재생 규칙은 스킬 효과와 같다.
 const STATUS_FRAME_COUNTS: Dictionary = {"stun": 8, "burn": 8, "poison": 8, "fallen": 8, "ignite": 8}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
@@ -21,13 +21,10 @@ const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break"
 	"wall_rise": 8, "wall_break": 8}
 ## 파편 그림 안에서 칸 표면 기준점(그림 px). 파편은 표면 중앙에서 튀어 오른다(CombatMap.prop_impact).
 const IMPACT_SURFACE_ANCHOR: Vector2 = Vector2(32, 48)
-## 갈라진 대지 그림 안에서 칸 표면 중앙의 자리(그림 px, #967).
-const FISSURE_ANCHOR: Vector2 = Vector2(32, 44)
 ## #1045·#967: 효과는 유닛 그림(12fps)보다 빠른 프레임으로 돈다.
 const EFFECT_FPS: float = 24.0
 ## #1045·#967: 효과 위에 더하는(가산) 부드러운 빛 층. 폴더 `<효과>_glow`, 프레임 수는 효과와 같다.
-const GLOW_EFFECTS: Array[String] = ["burn", "poison", "ignite", "hit_flash", "shield", "heal", "buff", "sweep_front", "sweep_back",
-	"fissure_open", "fissure_close"]
+const GLOW_EFFECTS: Array[String] = ["burn", "poison", "ignite", "hit_flash", "shield", "heal", "buff", "sweep_front", "sweep_back"]
 ## #1045: 먼지 효과는 재생 후반에 반투명으로 옅어진다. 시작 비율과 끝 알파.
 const DUST_EFFECTS: Array[String] = ["fallen", "down", "land"]
 const DUST_FADE_START: float = 0.5
@@ -164,12 +161,6 @@ func play_stone_armor(unit: CombatUnit) -> void:
 ## 점프 착지 먼지(#1047). at은 착지한 칸의 표면이다.
 func play_land(at: Vector2) -> void:
 	_spawn("land", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
-
-
-## 갈라진 대지가 열리거나 닫히는 칸 하나의 빛과 흙덩이. at은 칸 표면 중앙이다(pixel-art.md 마법사 연출). 틈은 CombatMap.shift_fissure가 그린다.
-## 그림은 화면 오른쪽 아래로 이어지는 줄 기준이고, 왼쪽 아래로 이어지면 뒤집는다.
-func play_fissure(at: Vector2, opened: bool, flip: bool = false) -> void:
-	_spawn("fissure_open" if opened else "fissure_close", at + (UNIT_EFFECT_CENTER - FISSURE_ANCHOR) * EFFECT_SCALE, flip)
 
 
 ## 전투 불능. 유닛 그림을 복제한 잔상이 번쩍인 뒤 가라앉으며 사라지고, 발치에서 down 폭발이 한 번 재생된다.
