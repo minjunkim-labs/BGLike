@@ -477,9 +477,8 @@ func _test_steps_out_of_order() -> void:
 	var actor: CombatUnit = _turns.current_unit
 	actor.action_left = 1
 	var enemy: CombatUnit = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally and unit.hit_points > 0)[0]
-	enemy.cell = CombatGrid.surrounding_cells(actor.cell).filter(func(cell: Vector2i) -> bool:
-		return (_actions.grid.is_floor(cell) and _actions.grid.unit_at(cell) == null
-			and _actions.grid.are_surrounding(actor.cell, cell)))[0]
+	enemy.cell = _actions.attack_reach_cells(actor, CombatActionRules.basic_attack(actor)).filter(func(cell: Vector2i) -> bool:
+		return _actions.grid.is_floor(cell) and _actions.grid.unit_at(cell) == null)[0]
 	_check(GameSettings.end_turn_check_enabled and _battle.call("_can_still_attack", actor), "튜토리얼이 아니면 물을 상황")
 	hud.end_turn_requested.emit()
 	_check(not hud.is_end_turn_open() and _turns.current_unit != actor, "튜토리얼이 턴 종료를 짚으면 묻지 않고 넘어감")
