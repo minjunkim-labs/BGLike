@@ -2,7 +2,7 @@ class_name CombatDiceRollView
 extends Control
 ## 굴림 하나를 굴리는 유닛 머리 위의 주사위 그림으로 보인다. 기준값 가로선은 굴리기 전부터 보이고,
 ## 멈추면 액체 높이·합계 식(17 = 14+3)·판정 단어와 여유가 나온다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
-## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD에 걸리면 유닛 옆에 둔다.
+## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD에 걸리거나 유닛이 쏘려는 참이면 유닛 옆에 둔다.
 
 ## 보이던 굴림이 닫혀 다음 차례로 넘어갔다.
 signal _turn_passed
@@ -152,6 +152,8 @@ var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
 ## 유닛 옆에 두었는가. 머리 위가 가렸거나 쏘려는 유닛이다.
 var _beside: bool = false
+## 쏘려는 유닛이 겨눈 쪽의 반대편(1 오른쪽, -1 왼쪽). 쏘는 굴림이 아니면 0이다. 창이 사라지는 동안 유닛이 돌아서도 창은 자리를 지킨다.
+var _behind: float = 0.0
 ## 옆에 둔 패널이 가리키는 몸 가운데(화면 논리 좌표).
 var _body: Vector2 = Vector2.ZERO
 var _head: Vector2 = Vector2.INF
@@ -482,6 +484,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_lift = 0
 	_tumbling = true
 	_settled = false
+	_behind = _behind_side(roll)
 	_reserved_rect = _measure_reserved()
 	_final_margin = clampf(margin(roll.result, roll.target_value), -GAUGE_RANGE, GAUGE_RANGE)
 	_target.text = "%s %d" % [roll.target_label, roll.target_value]
@@ -592,6 +595,12 @@ func _head_point() -> Vector2:
 	return roller.get_global_transform_with_canvas() * local - Vector2(0.0, OVERHEAD_GAP)
 
 
+static func _behind_side(roll: CombatDiceRoll) -> float:
+	var shooting: bool = (roll.category == CombatDiceRoll.Category.HIT and is_instance_valid(roll.roller)
+		and roll.roller.is_ranged_attack())
+	return 0.0 if not shooting else (1.0 if roll.roller.facing_left else -1.0)
+
+
 ## 굴리는 유닛을 따라 패널을 옮긴다. 화면 밖이면 정해진 자리에 두고 유닛 이름과 방향을 더한다.
 func _update_layout() -> void:
 	if _roll == null:
@@ -600,8 +609,7 @@ func _update_layout() -> void:
 	var screen: Rect2 = get_viewport_rect()
 	var blocked: Array[Rect2] = _blocked_rects()
 	# 쏘려는 유닛은 머리 위보다 겨눈 쪽의 반대편을 먼저 본다. 결과가 나온 뒤 날아갈 투사체와 대상을 덮지 않는다.
-	_beside = (_roll.category == CombatDiceRoll.Category.HIT and _head.is_finite() and _roll.roller.is_ranged_attack()
-		and _place_beside(screen, blocked, [1.0 if _roll.roller.facing_left else -1.0]))
+	_beside = _behind != 0.0 and _place_beside(screen, blocked, [_behind])
 	if not _beside:
 		_place(screen, blocked)
 	if _beside:

@@ -690,13 +690,20 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 			[CombatUnit.Kind.ARCHER, true, 1.0, true]]:
 		ally.kind = case[0]
 		ally.facing_left = case[1]
+		view.set("_behind", CombatDiceRollView._behind_side(view.get("_roll")))
 		view.obstacles = usual if case[3] else func() -> Array[Rect2]: return [over] as Array[Rect2]
 		await process_frame
 		var side_box: Rect2 = view.get("_backdrop_rect")
 		_check(view.get("_beside") == (case[2] != 0.0) and (case[2] == 0.0 or signf(side_box.get_center().x - current_head.x) == case[2]),
 			"판정 창이 서는 쪽(직업, 왼쪽을 봄, 기대, 머리 위가 빔): %s %s" % [case, side_box])
+	# 창이 사라지는 동안 유닛이 돌아서도 창은 건너뛰지 않는다.
+	ally.facing_left = false
+	await process_frame
+	var kept_box: Rect2 = view.get("_backdrop_rect")
+	_check(kept_box.get_center().x > current_head.x, "굴린 뒤 유닛이 돌아서도 판정 창은 자리를 지킨다: %s" % kept_box)
 	ally.kind = melee
 	ally.facing_left = faced
+	view.set("_behind", 0.0)
 	await process_frame
 	# 옆도 모두 가렸으면 정해진 자리로 가고, 그 자리도 가렸으면 아래로 내린다.
 	var wall: Rect2 = Rect2(0, 0, screen.size.x, screen.size.y - 90.0)
