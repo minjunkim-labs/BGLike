@@ -126,6 +126,8 @@ var jump_animation: Callable
 var attack_animation: Callable
 ## 원거리 유닛이 쏘지 않고 직접 때리는 동작(CombatActionRules.MELEE_ACTIONS)의 연출(actor, target). 없으면 attack_animation을 쓴다.
 var bash_animation: Callable
+## 명중굴림이 없는 반격의 연출(actor, target). 없으면 attack_animation을 쓴다.
+var counter_animation: Callable
 ## 빈 칸을 겨눈 화살 연출(actor, cell). 유닛을 겨누면 attack_animation을 쓴다. 없으면 연출 없이 넘어간다.
 var cell_attack_animation: Callable
 ## 환경 오브젝트 공격 연출(actor, prop, roll). 없으면 연출 없이 넘어간다.
@@ -2124,7 +2126,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		return
 	CombatActionRules.pay(reactor, "counter")
 	if attack_animation.is_valid():
-		await attack_animation.call(reactor, attacker)
+		await (counter_animation if counter_animation.is_valid() else attack_animation).call(reactor, attacker)
 	if reactor.hit_points <= 0 or attacker.hit_points <= 0 or is_over():
 		return
 	resolution.deal_damage(reactor, attacker, "counter", false)

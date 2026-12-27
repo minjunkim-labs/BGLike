@@ -95,6 +95,12 @@ const SPRITE_SCALE: float = 0.5
 const BODY_POINT: Vector2 = Vector2(32, 28)
 ## 근접 동작을 하는 원거리 유닛의 자세(art/units/<id>/bash). 없는 유닛은 공격 그림을 쓴다.
 const BASH_STATE: String = "bash"
+## 여러 장으로 휘두르는 기본 공격의 장별 기본 시간(초). 여기에 없는 유닛은 두 장을 12fps로 잇는다.
+## 전체 속도 0.7에서 전사는 준비 0.05, 치켜들기 0.071, 내려치기 0.05, 타격 0.1, 되돌리기 0.079+0.06초로 합계 0.41초다.
+const SWING_FRAME_TIMES: Dictionary[String, Array] = {"warrior": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042]}
+## 휘두르는 그림에서 칼을 치켜든 장(굴림을 기다리는 자세)과 칼이 닿는 장.
+const SWING_RAISED_FRAME: int = 1
+const SWING_STRIKE_FRAME: int = 3
 const PORTRAIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/%s/000.png"
 const OUTLINE_COLOR: Color = Color("090b0e")
 const WEAPON_COLOR: Color = Color("f2e9d8")
@@ -969,10 +975,12 @@ func _ready() -> void:
 			var speed: float = idle_fps if state == "idle" else CombatPresentation.fps(24.0 if state == "move" else 12.0)
 			_sprite.sprite_frames.set_animation_speed(animation, speed)
 			_sprite.sprite_frames.set_animation_loop(animation, state not in ["attack", BASH_STATE])
-			for frame: int in range(2):
+			var swing_times: Array = SWING_FRAME_TIMES.get(unit_id, []) if state == "attack" else []
+			for frame: int in range(2 if swing_times.is_empty() else swing_times.size()):
 				var texture: Texture2D = load("res://scenes/combat/art/units/%s/%s/%s/%03d.png" % [
 					unit_id, state, direction, frame]) as Texture2D
-				_sprite.sprite_frames.add_frame(animation, texture)
+				var frame_time: float = 1.0 if swing_times.is_empty() else CombatPresentation.duration(swing_times[frame]) * speed
+				_sprite.sprite_frames.add_frame(animation, texture, frame_time)
 				_art_top_y = minf(_art_top_y, (texture.get_image().get_used_rect().position.y - SPRITE_PIVOT.y) * SPRITE_SCALE)
 	add_child(_sprite)
 	_silhouette = Sprite2D.new()
@@ -1055,6 +1063,44 @@ func play_attack(bash: bool = false) -> void:
 	_attack_state = BASH_STATE if bash and _sprite.sprite_frames.has_animation(BASH_STATE + "_right") else "attack"
 	_sprite.stop()
 	_update_animation()
+
+
+## 기본 공격을 여러 장으로 휘두르는 유닛인가(SWING_FRAME_TIMES).
+func has_swing() -> bool:
+	return get_art_id() in SWING_FRAME_TIMES
+
+
+## 휘두르는 그림에서 from 장이 시작해 to 장이 시작할 때까지의 기본 시간(초).
+func swing_time(from: int, to: int) -> float:
+	var time: float = 0.0
+	for frame_time: float in SWING_FRAME_TIMES[get_art_id()].slice(from, to):
+		time += frame_time
+	return time
+
+
+## 휘두르는 그림을 frame 장의 처음으로 맞춘다. held가 참이면 그 장에서 멈춰 있는다.
+func set_swing_frame(frame: int, held: bool = false) -> void:
+	if not _attacking:
+		return
+	_sprite.play()
+	_sprite.set_frame_and_progress(frame, 0.0)
+	if held:
+		_sprite.pause()
+
+
+## 휘두른 뒤 대기로 돌아갈 때까지 남은 기본 시간(초). 휘두르는 중이 아니면 0이다.
+func swing_time_left() -> float:
+	if not _attacking or not has_swing():
+		return 0.0
+	var frame: int = _sprite.frame
+	return swing_time(frame, frame + 1) * (1.0 - _sprite.frame_progress) + swing_time(frame + 1, SWING_FRAME_TIMES[get_art_id()].size())
+
+
+## 공격 자세를 바로 푼다. 때리지 않고 끝났거나, 칼을 거두는 중에 움직일 때 부른다.
+func cancel_attack() -> void:
+	if _attacking:
+		_attacking = false
+		_update_animation()
 
 
 func face_toward(destination: Vector2) -> void:

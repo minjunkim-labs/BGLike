@@ -1,7 +1,8 @@
-"""Seam: the CLI of scenes/combat/art/sources/expand_unit_base.py (one base image -> 12 unit frames)."""
+"""Seam: the CLI of scenes/combat/art/sources/expand_unit_base.py (one base image -> the unit frames)."""
 
 import importlib.util
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -84,6 +85,25 @@ class ExpandUnitBaseTest(unittest.TestCase):
             fresh = Path(directory) / "fresh"
             self.assertNotEqual(run(base, "warrior", fresh, "--frame", "jump/0=x.png").returncode, 0)
             self.assertFalse(fresh.exists())
+
+    def test_placed_frames_stay_where_they_were_drawn_and_may_number_more_than_two(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base, drawn, output = (Path(directory) / name for name in ("base.png", "swing.png", "out"))
+            figure().save(base)
+            self.assertEqual(run(base, "warrior", output).returncode, 0)
+            shutil.copy(output / "warrior/idle/right/000.png", drawn)
+            placed = [part for index in range(4) for part in ("--placed", f"attack/{index}={drawn}")]
+            # --drawn-dx moves only the --frame drawings.
+            result = run(base, "warrior", output, "--keep-x", "--drawn-dx", "2", "--frame", f"move/0={drawn}", *placed)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for index in range(4):
+                self.assertEqual((output / f"warrior/attack/right/{index:03}.png").read_bytes(), drawn.read_bytes())
+                self.assertTrue((output / f"warrior/attack/left/{index:03}.png").exists())
+            self.assertNotEqual((output / "warrior/move/right/000.png").read_bytes(), drawn.read_bytes())
+            gap = run(base, "warrior", Path(directory) / "gap", "--placed", f"attack/3={drawn}")
+            self.assertNotEqual(gap.returncode, 0)
+            self.assertIn("without a gap", gap.stderr)
+            self.assertFalse((Path(directory) / "gap").exists())
 
     def test_keep_x_leaves_drawn_columns_and_only_moves_the_feet_row(self) -> None:
         from PIL import Image
