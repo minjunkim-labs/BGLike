@@ -59,8 +59,8 @@ static var ALLY_ARCHER: Dictionary = {
 	"attack_ability": CombatUnit.Ability.FINESSE,
 	"is_ranged": true,
 	"direct_fire": true,
-	## 화살이 떠나는 점. 오른쪽을 보는 attack/000 그림(64px)에서 시위에 건 화살의 자리다.
-	"arrow_point": Vector2(42, 24),
+	## 화살이 떠나는 점. 오른쪽을 보는 attack/001 그림(64px)에서 시위에 건 화살의 자리다.
+	"arrow_point": Vector2(49, 25),
 	"attack_range": 4,
 	"movement": 4,
 	"extra_reward": false,
@@ -82,6 +82,8 @@ static var ALLY_MAGE: Dictionary = {
 	"extra_reward": false,
 	"basic_attack": "keystone",
 	"lob_effect": "keystone",
+	## 쐐기돌이 떠나는 점. 오른쪽을 보는 그림(64px)에서 attack/002의 쐐기돌보다 조금 앞이다.
+	"lob_point": Vector2(58, 8),
 	# 두더지 발(mole_feet) 패시브: 개미지옥·기름 장판의 이동 제약을 받지 않는다(명중 불리는 받는다).
 	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "stone_armor", "rock_sled", "stone_fairy", "mole_feet"]
 }

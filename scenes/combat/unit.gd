@@ -95,12 +95,17 @@ const SPRITE_SCALE: float = 0.5
 const BODY_POINT: Vector2 = Vector2(32, 28)
 ## 근접 동작을 하는 원거리 유닛의 자세(art/units/<id>/bash). 없는 유닛은 공격 그림을 쓴다.
 const BASH_STATE: String = "bash"
-## 여러 장으로 휘두르는 기본 공격의 장별 기본 시간(초). 여기에 없는 유닛은 두 장을 12fps로 잇는다.
+## 여러 장으로 그린 기본 공격의 장별 기본 시간(초). 여기에 없는 유닛은 두 장을 12fps로 잇는다.
 ## 전체 속도 0.7에서 전사는 준비 0.05, 치켜들기 0.071, 내려치기 0.05, 타격 0.1, 되돌리기 0.079+0.06초로 합계 0.41초다.
-const SWING_FRAME_TIMES: Dictionary[String, Array] = {"warrior": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042]}
-## 휘두르는 그림에서 칼을 치켜든 장(굴림을 기다리는 자세)과 칼이 닿는 장.
+const SWING_FRAME_TIMES: Dictionary[String, Array] = {
+	"warrior": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042],
+	"archer": [0.035, 0.05, 0.05, 0.07, 0.055, 0.042],
+	"mage": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042],
+}
+## 여러 장 공격에서 굴림을 기다리는 장. 전사는 칼을 치켜들고, 궁수는 시위를 끝까지 당기고, 마법사는 지팡이를 치켜든다.
 const SWING_RAISED_FRAME: int = 1
-const SWING_STRIKE_FRAME: int = 3
+## 칼이 닿거나 화살·쐐기돌이 떠나는 장.
+const SWING_STRIKE_FRAMES: Dictionary[String, int] = {"warrior": 3, "archer": 2, "mage": 3}
 const PORTRAIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/%s/000.png"
 const OUTLINE_COLOR: Color = Color("090b0e")
 const WEAPON_COLOR: Color = Color("f2e9d8")
@@ -1065,9 +1070,13 @@ func play_attack(bash: bool = false) -> void:
 	_update_animation()
 
 
-## 기본 공격을 여러 장으로 휘두르는 유닛인가(SWING_FRAME_TIMES).
+## 기본 공격이 여러 장인 유닛인가(SWING_FRAME_TIMES).
 func has_swing() -> bool:
 	return get_art_id() in SWING_FRAME_TIMES
+
+
+func swing_strike_frame() -> int:
+	return SWING_STRIKE_FRAMES[get_art_id()]
 
 
 ## 휘두르는 그림에서 from 장이 시작해 to 장이 시작할 때까지의 기본 시간(초).
@@ -1090,7 +1099,7 @@ func set_swing_frame(frame: int, held: bool = false) -> void:
 
 ## 휘두른 뒤 대기로 돌아갈 때까지 남은 기본 시간(초). 휘두르는 중이 아니면 0이다.
 func swing_time_left() -> float:
-	if not _attacking or not has_swing():
+	if not _attacking or _attack_state == BASH_STATE or not has_swing():
 		return 0.0
 	var frame: int = _sprite.frame
 	return swing_time(frame, frame + 1) * (1.0 - _sprite.frame_progress) + swing_time(frame + 1, SWING_FRAME_TIMES[get_art_id()].size())

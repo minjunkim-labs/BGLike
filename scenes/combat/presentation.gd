@@ -8,17 +8,15 @@ extends Node2D
 const PRESENTATION_SPEED: float = 0.7
 const MOVE_STEP_TIME: float = 0.09
 const ARROW_FLIGHT_TIME: float = 0.16
-## 화살을 놓는 시점. 공격 그림 000(시위를 당김)이 12fps로 한 장 보인 뒤 001(쏜 뒤)로 바뀔 때다.
+## 공격이 두 장인 유닛이 화살을 놓는 시점. 공격 그림 000(시위를 당김)이 12fps로 한 장 보인 뒤 001(쏜 뒤)로 바뀔 때다.
 const ARROW_RELEASE_TIME: float = 1.0 / 12.0
 ## 정의에 arrow_point가 없는 직사 유닛의 화살 출발점(오른쪽을 보는 유닛 그림의 px).
 const DEFAULT_ARROW_POINT: Vector2 = Vector2(48, 32)
-## 곡사 투사체가 떠나는 점(유닛 그림의 px).
-const LOB_POINT: Vector2 = Vector2(32, 24)
 ## 궁수 화살 도트(공용 팔레트, 손으로 찍음, #1014).
 const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
-## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다. 여러 장으로 휘두르는 유닛은 CombatUnit.SWING_FRAME_TIMES를 쓴다.
+## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다. 공격이 여러 장인 유닛은 CombatUnit.SWING_FRAME_TIMES를 쓴다.
 const MELEE_ATTACK_TIME: float = 1.0 / 6.0
 ## 활 후려치기(기본값). 활을 치켜드는 동안 물러서는 거리와, 휘두르며 대상 쪽으로 나가는 거리(논리 px).
 const BASH_WINDUP_STEP: float = 1.5
@@ -88,8 +86,9 @@ var _phalanx_seeded: bool = false
 var _low_units: Dictionary[int, bool] = {}
 ## 방금 빗나간 공격의 반대쪽(오른쪽 1, 왼쪽 -1). `빗나감`이 잔상과 같은 쪽으로 비켜나게 한다.
 var _miss_side: float = 1.0
-## 칼을 치켜들고 명중굴림을 기다리는 유닛. 굴림이 끝나면 내려친다(animate_roll).
+## 칼을 치켜들거나 시위를 당긴 채 명중굴림을 기다리는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
 var _raised: CombatUnit
+var _raised_destination: Vector2
 ## 휩쓸기를 시전한 유닛이 처음 내려칠 때 보일 베기 효과.
 var _pending_sweep: Callable
 static var _reaction_textures: Dictionary[String, Texture2D] = {}
@@ -268,7 +267,7 @@ func _on_actions_changed() -> void:
 	_lower_swing()
 
 
-## 치켜든 칼을 때리지 않고 내린다.
+## 치켜든 칼이나 당긴 시위를 때리거나 쏘지 않고 내린다.
 func _lower_swing() -> void:
 	if is_instance_valid(_raised):
 		_raised.cancel_attack()
@@ -392,7 +391,7 @@ func animate_counter(actor: CombatUnit, target: CombatUnit) -> void:
 	await _strike()
 
 
-## 앞서 휘두른 칼을 거둔 뒤 대상 쪽으로 칼을 치켜들고 멈춘다.
+## 앞선 공격 자세를 거둔 뒤 대상 쪽으로 칼을 치켜들거나 시위를 당기고 멈춘다.
 func _raise_swing(actor: CombatUnit, destination: Vector2) -> void:
 	var left: float = actor.swing_time_left()
 	if left > 0.0:
@@ -406,21 +405,28 @@ func _raise_swing(actor: CombatUnit, destination: Vector2) -> void:
 		return
 	actor.set_swing_frame(CombatUnit.SWING_RAISED_FRAME, true)
 	_raised = actor
+	_raised_destination = destination
 	await get_tree().create_timer(duration(actor.swing_time(CombatUnit.SWING_RAISED_FRAME, CombatUnit.SWING_RAISED_FRAME + 1)), false).timeout
 
 
-## 치켜든 칼을 내려친다. 칼이 닿는 그림이 나오는 순간에 돌아가므로 뒤따르는 피해·소리·흔들림이 그 순간에 맞는다.
+## 치켜든 칼을 내려치거나 겨눈 것을 쏜다. 칼이 닿는 그림이 나오는 순간이나 화살·쐐기돌이 닿는 순간에 돌아가므로
+## 뒤따르는 피해·소리·흔들림이 그 순간에 맞는다.
 func _strike() -> void:
 	var actor: CombatUnit = _raised
 	_raised = null
 	if not is_instance_valid(actor):
 		return
+	var destination: Vector2 = _raised_destination
 	var first: int = CombatUnit.SWING_RAISED_FRAME + 1
+	var strike: int = actor.swing_strike_frame()
 	actor.set_swing_frame(first)
-	await get_tree().create_timer(duration(actor.swing_time(first, CombatUnit.SWING_STRIKE_FRAME)), false).timeout
-	if is_instance_valid(actor):
-		actor.set_swing_frame(CombatUnit.SWING_STRIKE_FRAME)
-		_play_pending_sweep()
+	if strike > first:
+		await get_tree().create_timer(duration(actor.swing_time(first, strike)), false).timeout
+		if not is_instance_valid(actor):
+			return
+		actor.set_swing_frame(strike)
+	_play_pending_sweep()
+	await _shoot(actor, destination)
 
 
 ## 궁수의 활 후려치기. 화살을 쏘지 않고 활을 치켜들었다가 대상 쪽으로 나가며 휘두른다.
@@ -444,7 +450,7 @@ func animate_bash(actor: CombatUnit, target: CombatUnit) -> void:
 
 
 ## 아군이 굴릴 때만 보인다. 몬스터의 굴림과 이어하기로 다시 실행하는 굴림은 보이지 않는다.
-## 칼을 치켜들고 기다리던 유닛은 굴림이 끝나면 내려친다. 공격보다 먼저 시작한 배경 굴림이 끝나는 것은 기다리던 굴림이 아니다.
+## 칼을 치켜들거나 시위를 당기고 기다리던 유닛은 굴림이 끝나면 내려치거나 쏜다. 공격보다 먼저 시작한 배경 굴림이 끝나는 것은 기다리던 굴림이 아니다.
 func animate_roll(roll: CombatDiceRoll) -> void:
 	if _is_muted():
 		return
@@ -454,7 +460,7 @@ func animate_roll(roll: CombatDiceRoll) -> void:
 	if raised == null or raised != _raised:
 		return
 	if _actions.is_over():
-		# 굴리는 중에 전투를 포기했다. 결과를 적용하지 않으므로 내려치지 않는다.
+		# 굴리는 중에 전투를 포기했다. 결과를 적용하지 않으므로 내려치거나 쏘지 않는다.
 		_pending_sweep = Callable()
 		_lower_swing()
 		return
@@ -493,15 +499,24 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 		return
 	actor.face_toward(destination)
 	actor.play_attack()
-	var lob_effect: String = str(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("lob_effect", ""))
-	if not lob_effect.is_empty():
-		await _hit_effects.lob(actor.position + Vector2(0, actor.floor_offset_y) + CombatUnit.frame_offset(LOB_POINT), destination, lob_effect, duration(LOB_FLIGHT_TIME))
-		return
 	if not bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)):
 		await get_tree().create_timer(duration(MELEE_ATTACK_TIME), false).timeout
 		return
 	# 그림 속 화살이 시위를 떠나는 순간에 날아가는 화살을 만든다(000 프레임에는 화살이 아직 활에 있다).
 	await get_tree().create_timer(duration(ARROW_RELEASE_TIME), false).timeout
+	await _shoot(actor, destination)
+
+
+## 그림 속 화살이나 쐐기돌이 있던 자리에서 투사체를 날리고 닿을 때까지 기다린다. 쏘지 않는 유닛이면 바로 돌아간다.
+func _shoot(actor: CombatUnit, destination: Vector2) -> void:
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
+	var surface: Vector2 = actor.position + Vector2(0, actor.floor_offset_y)
+	if definition.has("lob_effect"):
+		await _hit_effects.lob(surface + CombatUnit.frame_offset(definition["lob_point"], actor.facing_left), destination,
+			definition["lob_effect"], duration(LOB_FLIGHT_TIME))
+		return
+	if not bool(definition.get("direct_fire", false)):
+		return
 	# 오른쪽을 향한 16×5 도트 화살(위아래 대칭). 유닛처럼 0.5배로 그리고, 왼쪽은 회전으로 뒤집힌다.
 	var arrow: Sprite2D = Sprite2D.new()
 	arrow.name = "Arrow"
@@ -509,8 +524,7 @@ func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	arrow.scale = Vector2(0.5, 0.5)
 	arrow.material = CombatUnit.UNIT_ART_MATERIAL
 	arrow.z_index = 1
-	var arrow_point: Vector2 = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("arrow_point", DEFAULT_ARROW_POINT)
-	arrow.position = actor.position + Vector2(0, actor.floor_offset_y) + CombatUnit.frame_offset(arrow_point, actor.facing_left)
+	arrow.position = surface + CombatUnit.frame_offset(definition.get("arrow_point", DEFAULT_ARROW_POINT), actor.facing_left)
 	arrow.rotation = (destination - arrow.position).angle()
 	arrow.set_meta("origin", arrow.position)
 	var arrow_host: Node = get_parent() if get_parent() != null else self

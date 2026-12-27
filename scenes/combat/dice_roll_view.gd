@@ -636,7 +636,7 @@ func _fits(screen: Rect2, blocked: Array[Rect2]) -> bool:
 	return screen.encloses(rect) and not blocked.any(func(area: Rect2) -> bool: return area.intersects(rect))
 
 
-## 유닛의 오른쪽, 안 되면 왼쪽에 둔다. 둘 다 안 되거나 유닛이 화면 밖이면 false다. 몸 높이 가운데에 맞추고, HUD에 걸리면 그 아래로 내린다.
+## 유닛의 오른쪽, 안 되면 왼쪽에 둔다. 오른쪽으로 쏘려고 겨눈 유닛은 날아갈 화살과 대상을 덮지 않게 왼쪽부터 본다. 둘 다 안 되거나 유닛이 화면 밖이면 false다. 몸 높이 가운데에 맞추고, HUD에 걸리면 그 아래로 내린다.
 func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
 	if not _head.is_finite():
 		return false
@@ -648,7 +648,10 @@ func _place_beside(screen: Rect2, blocked: Array[Rect2]) -> bool:
 		return false
 	_body = body
 	var gap: float = BESIDE_GAP * absf(canvas.get_scale().x)
-	for side: float in [1.0, -1.0]:
+	var sides: Array[float] = [1.0, -1.0]
+	if roller.is_ranged_attack() and not roller.facing_left:
+		sides.reverse()
+	for side: float in sides:
 		_origin = (body - PANEL_SIZE * 0.5).round()
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 		var rect: Rect2 = _claimed_rect()

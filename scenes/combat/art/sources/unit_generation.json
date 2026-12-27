@@ -69,8 +69,8 @@
       44
     ],
     "mage_max_content": [
-      44,
-      49
+      52,
+      55
     ],
     "rim": {
       "units": [
@@ -206,7 +206,7 @@
         "prompt": "Same art style and proportions as the reference unit. A cheerful young woman archer with a brown ponytail and a short teal scarf, slate-grey sleeves, brown leather vest, leather boots, holding a curved recurve bow in her forward hand. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
         "post": "browns raised one step (4a2e26->8a5c38 except the right and bottom outer shadow, 8c5a48->b07848), face orange to skin edc39c with c88e6a jaw line, grey eyes to 20222e, slate cloth raised one step (3a4354->525e75->7f8a9c->b4bcc8); alpha unchanged",
         "base_source": "units/archer-base.png",
-        "frames": "expand_unit_base.py units/archer-base.png archer <units> --keep-x --drawn-dx -6 --frame move/0=units/archer-move0.png --frame move/1=units/archer-move1.png --frame attack/0=units/archer-attack0.png --frame attack/1=units/archer-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py units/archer-base.png archer <units> --keep-x --drawn-dx -6 --frame move/0=units/archer-move0.png --frame move/1=units/archer-move1.png --placed attack/0=units/archer-attack0.png --placed attack/1=units/archer-attack1.png --placed attack/2=units/archer-attack2.png --placed attack/3=units/archer-attack3.png --placed attack/4=units/archer-attack4.png --placed attack/5=units/archer-attack5.png; idle is a script transform, move is the drawn frames on their own columns moved by --drawn-dx, attack is the six frames of swing used where they were drawn, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-16",
@@ -219,7 +219,24 @@
           "start_pose": "standing, holding the bow lowered in front",
           "walk": "walking in place holding the bow, feet step clearly with alternating legs; keep the same character and proportions; keep facing right (east)",
           "attack": "raises the bow, draws the bowstring back, then releases and shoots an arrow forward to the right, then lowers the bow; body keeps facing right (east) the whole time and does not turn; keep the same character and proportions",
-          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 2 (full draw), attack 1 = attack 6 (after the shot) (8 frames each, counted from 0)"
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 2 (full draw), attack 1 = attack 6 (after the shot) (8 frames each, counted from 0); the six-frame swing below replaced attack 0 and 1, and the old attack 1 is kept as units/archer-bash-source.png for draw_bow_bash.py"
+        },
+        "swing": {
+          "tool": "Codex CLI (codex exec), built-in image generation",
+          "date": "2026-12-27",
+          "model": "not exposed by the tool",
+          "images": "2 generated: one sheet of key poses, then one clean sheet at the size of the base",
+          "reference": "archer idle/right/000.png and the key poses made from it",
+          "prompt_helper": "painted_motion.py of agent-sprite-forge (MIT) wrote the pose sheets' prompts and read the drawings back to the 64x64 grid; it is not part of this repository",
+          "poses": [
+            "0 nock: the arrow on the string, the bow up",
+            "1 full draw: the hand beside the cheek",
+            "2 release: the arrow is gone from the drawing",
+            "3 follow-through: the string hand swings back",
+            "4 recovery: the bow comes down",
+            "5 recovery: close to idle, no string"
+          ],
+          "post": "repaired pixel by pixel with scripts by Claude Code: head, face and feet from idle/right/000.png, one bow drawn by script for all six frames, string and arrow drawn by script, outline redrawn, colours of the unit; the string was then lowered from #F2E9D8 to #7F8A9C and taken out of frame 5"
         }
       },
       "generator": {
@@ -557,7 +574,7 @@
         "prompt": "Same art style and proportions as the reference unit, but a smaller and rounder character. A cute small mole-folk surveyor engineer with a round furry face and a pink snout, light tan work coat with a small hood, big brass-rimmed goggles pushed up on the hood, thick leather gloves, dark work boots, holding a short surveying rod with a glowing amber brass head in the forward hand. Bright readable colours. Isometric tactical RPG unit sprite, 3/4 view from slightly above, facing south-east (screen right), full body, single unit, transparent background.",
         "post": "feet moved onto the pivot only",
         "base_source": "units/mage-base.png",
-        "frames": "expand_unit_base.py --strike 4 --lunge 2 units/mage-base.png mage <units> --keep-x --drawn-dx -7 --frame move/0=units/mage-move0.png --frame move/1=units/mage-move1.png --frame attack/0=units/mage-attack0.png --frame attack/1=units/mage-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 4 --lunge 2 units/mage-base.png mage <units> --keep-x --drawn-dx -7 --frame move/0=units/mage-move0.png --frame move/1=units/mage-move1.png --placed attack/0=units/mage-attack0.png --placed attack/1=units/mage-attack1.png --placed attack/2=units/mage-attack2.png --placed attack/3=units/mage-attack3.png --placed attack/4=units/mage-attack4.png --placed attack/5=units/mage-attack5.png; idle is a script transform, move is the drawn frames on their own columns moved by --drawn-dx, attack is the six frames of swing used where they were drawn, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -567,7 +584,24 @@
           "reference": "mage idle/right/000.png",
           "direction": "east",
           "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
-          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 0 (staff glows), attack 1 = attack 2 (burst); two rare new colours folded into neighbours (e2d0a0->edc39c, 7a3040->8c5a48) to stay within 16 (8 frames each, counted from 0)"
+          "picked": "move 0 = walk 3, move 1 = walk 7, attack 0 = attack 0 (staff glows), attack 1 = attack 2 (burst); two rare new colours folded into neighbours (e2d0a0->edc39c, 7a3040->8c5a48) to stay within 16 (8 frames each, counted from 0); the six-frame swing below replaced attack 0 and 1"
+        },
+        "swing": {
+          "tool": "Codex CLI (codex exec), built-in image generation",
+          "date": "2026-12-27",
+          "model": "not exposed by the tool",
+          "images": "2 generated: one sheet of key poses, then one clean sheet at the size of the base",
+          "reference": "mage idle/right/000.png and the key poses made from it",
+          "prompt_helper": "painted_motion.py of agent-sprite-forge (MIT) wrote the pose sheets' prompts and read the drawings back to the 64x64 grid; it is not part of this repository",
+          "poses": [
+            "0 ready: the rod in front",
+            "1 raised: the rod over the head, the small keystone behind the hood",
+            "2 forward: the rod swings forward under the keystone",
+            "3 throw: the rod stretched out, its head glowing; the keystone is gone from the drawing",
+            "4 recovery: the rod comes back",
+            "5 recovery: close to idle"
+          ],
+          "post": "repaired pixel by pixel with scripts by Claude Code: head, face and feet from idle/right/000.png, shoulder and legs of frame 1 redrawn, outline redrawn; in frame 1 the rod and the arm were then moved up to 4 px to the right to clear the goggles, and the stone of frames 1 and 2 was redrawn as a small effects/keystone/000.png"
         }
       },
       "generator": {

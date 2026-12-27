@@ -681,6 +681,19 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	_check(view.get("_offscreen") == false and not beside.intersects(over) and screen.encloses(beside)
 		and (beside.position.x > current_head.x or beside.end.x < current_head.x),
 		"머리 위가 가렸으면 판정 창을 유닛 옆에 둔다: over=%s beside=%s head=%s" % [over, beside, current_head])
+	# 쏘는 유닛은 겨눈 쪽의 반대편에 두어 날아가는 화살과 대상을 덮지 않는다. 근접 유닛은 어느 쪽을 봐도 오른쪽이 먼저다.
+	var melee: CombatUnit.Kind = ally.kind
+	var faced: bool = ally.facing_left
+	for case: Array in [[melee, false, 1.0], [melee, true, 1.0], [CombatUnit.Kind.ARCHER, false, -1.0], [CombatUnit.Kind.ARCHER, true, 1.0]]:
+		ally.kind = case[0]
+		ally.facing_left = case[1]
+		await process_frame
+		var side_box: Rect2 = view.get("_backdrop_rect")
+		_check(view.get("_beside") == true and signf(side_box.get_center().x - current_head.x) == case[2],
+			"판정 창이 서는 쪽(직업, 왼쪽을 봄, 기대): %s %s" % [case, side_box])
+	ally.kind = melee
+	ally.facing_left = faced
+	await process_frame
 	# 옆도 모두 가렸으면 정해진 자리로 가고, 그 자리도 가렸으면 아래로 내린다.
 	var wall: Rect2 = Rect2(0, 0, screen.size.x, screen.size.y - 90.0)
 	view.obstacles = func() -> Array[Rect2]: return [wall] as Array[Rect2]
