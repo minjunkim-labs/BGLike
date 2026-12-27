@@ -1052,6 +1052,59 @@ func _rock_wall_fixture(archer: bool, size: Vector2i, target_cell: Vector2i) -> 
 	return f
 
 
+## 돌아갈 길이 있으면 평면 거리가 멀어지더라도 바위벽 앞에 멈춰 서지 않는다.
+func _test_rock_wall_detours() -> void:
+	# 1-3 실제 맵: 칸 (5, 6)이 아군과 평면 거리로 가장 가까워 보스가 거기 멈춰 섰다.
+	var stage: CombatStage = load("res://scenes/combat/stages/act1_stage3.tres")
+	var real: Fixture = _rock_wall_fixture(false, stage.map_size, Vector2i(3, 7))
+	var grid: CombatGrid = real.actions.grid
+	grid.heights = stage.heights
+	grid.blocked_cells = stage.get_blocked_cells()
+	grid.water_cells = stage.water_cells
+	for cell: Vector2i in stage.crate_cells:
+		real.actions.create_prop(cell, "crate")
+	for cell: Vector2i in stage.rock_cells:
+		real.actions.create_prop(cell, "rock")
+	real.actions.create_prop(Vector2i(4, 5), "rock_wall")
+	real.actions.create_prop(Vector2i(5, 8), "rock_wall")
+	real.units[3].cell = Vector2i(13, 13)
+	real.units[1].hit_points = real.units[1].get_max_hit_points()
+	real.units[1].cell = Vector2i(3, 6)
+	var boss: CombatUnit = real.units[2]
+	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	boss.hit_points = boss.get_max_hit_points()
+	boss.cell = Vector2i(5, 6)
+	ScriptedDice.start_turn(boss)
+	# 시험용 수치의 이동력은 6이라 한 턴에 돌아온다. 실제 로봇의 이동력 4로 첫 턴에 멈추지 않는지 본다.
+	boss.movement_left = 4
+	await ai.play_turn(boss, real.actions)
+	_check(boss.cell != Vector2i(5, 6), "1-3에서 바위벽 두 개가 있어도 보스가 멈춰 서지 않음")
+	_next_turn(real, boss)
+	var turns_used: int = await _turns_to_act(real, boss)
+	_check(turns_used == 1, "돌아온 보스는 다음 턴에 공격: %d턴, %s" % [turns_used, boss.cell])
+	# 가까운 아군은 벽에 갇히고 먼 아군에게는 길이 있다.
+	var sealed: Fixture = _rock_wall_fixture(false, Vector2i(12, 2), Vector2i(0, 0))
+	var actor: CombatUnit = sealed.units[2]
+	actor.cell = Vector2i(3, 0)
+	sealed.actions.grid.blocked_cells = [Vector2i(1, 1)]
+	sealed.units[1].hit_points = sealed.units[1].get_max_hit_points()
+	sealed.units[1].cell = Vector2i(11, 1)
+	sealed.actions.create_prop(Vector2i(1, 0), "rock_wall")
+	turns_used = await _turns_to_act(sealed, actor)
+	_check(turns_used in [1, 2, 3] and CombatGrid.distance(actor.cell, sealed.units[1].cell) == 1,
+		"가까운 아군이 벽에 갇혔으면 걸어서 닿는 아군에게 감: %d턴, %s" % [turns_used, actor.cell])
+
+
+## actor가 기본 공격을 쓸 때까지의 턴 수. 6턴 안에 못 쓰면 0이다.
+func _turns_to_act(f: Fixture, actor: CombatUnit) -> int:
+	for turn_index: int in range(6):
+		await ai.play_turn(actor, f.actions)
+		if actor.action_left == 0:
+			return turn_index + 1
+		_next_turn(f, actor)
+	return 0
+
+
 ## 바위벽 때문에만 길·사선이 완전히 막힌 적은 가장 가까운 막는 벽을 친다(마법사 문서 「적 AI의 바위벽 공격」, #948).
 func _test_rock_walls() -> void:
 	var corridor: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
@@ -1121,6 +1174,7 @@ func _test_rock_walls() -> void:
 	_check(boss.action_left == 0 and boss_fixture.logs.filter(func(line: String) -> bool:
 		return "바위벽 공격" in line or " 공격: " in line).size() == 2,
 		"과부하 보스는 벽을 친 뒤 남은 행동도 씀")
+	await _test_rock_wall_detours()
 	var stalemate: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
 	actor = stalemate.units[2]
 	stalemate.units[0].hit_points = 1

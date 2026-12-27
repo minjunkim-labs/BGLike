@@ -502,14 +502,19 @@ func approach_cell(actor: CombatUnit, actions: CombatActions, focus: CombatUnit 
 	for candidate: CombatUnit in targets:
 		if CombatGrid.distance(actor.cell, candidate.cell) < CombatGrid.distance(actor.cell, target.cell):
 			target = candidate
+	# 바위벽이 서 있을 때 평면 거리로 다가가면 벽 앞에 멈춰 선다. 걸어서 닿는 대상을 골라 걷기 거리로 돌아간다(마법사 문서 「적 AI의 바위벽 공격」).
+	var walled: CombatUnit = _walkable_target(actor, actions, targets) if focus == null else null
 	if focus != null:
 		target = focus
-	# focus가 있으면 벽을 돌아가는 걷기 거리로 가까운 칸을 고른다. 없으면 평면 거리다.
+	elif walled != null:
+		target = walled
+	# focus나 바위벽이 있으면 벽을 돌아가는 걷기 거리로 가까운 칸을 고른다. 없으면 평면 거리다.
+	var by_walk: bool = focus != null or walled != null
 	var walk: Dictionary[Vector2i, int] = {}
-	if focus != null:
-		walk = actions.grid.walk_costs(focus.cell)
+	if by_walk:
+		walk = actions.grid.walk_costs(target.cell)
 	var gap: Callable = func(cell: Vector2i) -> int:
-		if focus == null:
+		if not by_walk:
 			return CombatGrid.distance(cell, target.cell)
 		var steps: int = walk.get(cell, 1 << 20)
 		for neighbor: Vector2i in CombatGrid.surrounding_cells(cell):
@@ -547,6 +552,23 @@ func approach_cell(actor: CombatUnit, actions: CombatActions, focus: CombatUnit 
 				best_cost = cost
 				best_straight = straight
 	return _first_attack_cell(actor, actions, target, best)
+
+
+## 바위벽이 있을 때 걸어서 주변 칸에 닿는 대상 중 평면 거리로 가장 가까운 대상. 바위벽이 없거나 닿는 대상이 없으면 null이다.
+func _walkable_target(actor: CombatUnit, actions: CombatActions, targets: Array[CombatUnit]) -> CombatUnit:
+	var grid: CombatGrid = actions.grid
+	if not grid.props.any(func(prop: CombatGrid.Prop) -> bool: return prop.kind == "rock_wall" and prop.hit_points > 0):
+		return null
+	var costs: Dictionary[Vector2i, int] = grid.walk_costs(actor.cell)
+	var best: CombatUnit
+	for candidate: CombatUnit in targets:
+		if (best != null
+			and CombatGrid.distance(actor.cell, candidate.cell) >= CombatGrid.distance(actor.cell, best.cell)):
+			continue
+		if CombatGrid.surrounding_cells(candidate.cell).any(func(cell: Vector2i) -> bool:
+			return costs.has(cell) and grid.are_surrounding(cell, candidate.cell)):
+			best = candidate
+	return best
 
 
 ## destination까지 실제로 걷는 길(move_to처럼 장판을 피함)이 대상을 칠 수 있는 칸을 먼저 지나면 그 칸에서 멈춘다.
