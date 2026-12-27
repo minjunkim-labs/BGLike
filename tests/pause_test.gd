@@ -45,9 +45,9 @@ func _run() -> void:
 	await _check_after_combat(battle, menu)
 	await _check_to_title(menu)
 	await _check_split_groups(await _open_game())
-	await _check_fallen(await _open_game())
 	battle = await _open_game()
 	await _check_enemy_turn(battle, battle.get("pause_menu") as PauseMenu)
+	await _check_fallen(await _open_game())
 	_finish()
 
 
@@ -325,6 +325,44 @@ func _check_split_groups(battle: Node2D) -> void:
 	_check(hud.message_label.get_parsed_text().ends_with("전투 포기"), "전투 포기가 전투 기록의 마지막 줄")
 
 
+## 적 턴 중에도 메뉴를 연다. 열린 동안 적 연출·타이머가 멈추고, 포기하면 적 턴이 끝난 뒤 결과 버튼이 풀린다.
+func _check_enemy_turn(battle: Node2D, menu: PauseMenu) -> void:
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var turns: CombatTurns = battle.get("turns") as CombatTurns
+	for ally: int in range(4):
+		if turns.current_unit.is_ally:
+			hud.end_button.pressed.emit()
+	_check(not turns.current_unit.is_ally, "아군 턴을 모두 마침")
+	battle.set_process(true)
+	await process_frame
+	await process_frame
+	_check(battle.get("_enemy_turn_running"), "적 턴 진행 중")
+	await create_timer(0.1).timeout
+	await _tap(_key(KEY_ESCAPE))
+	var before: Array = _snapshot(battle)
+	await create_timer(1.0).timeout
+	_check(menu.visible and battle.get("_enemy_turn_running") and _snapshot(battle) == before,
+		"메뉴가 열린 동안 적 행동이 멈춤")
+	menu.give_up_button.grab_focus()
+	await _tap(_action("ui_accept"))
+	# 확정과 같은 호출 안에서 본다. 다음 프레임이면 멈췄던 적 행동이 끝났을 수 있다.
+	menu.confirm.get_ok_button().pressed.emit()
+	_check(actions.is_over() and not actions.is_victory() and hud.result_label.text == "패배", "적 턴 중 포기도 패배")
+	_check(not GameSave.has_save(), "적 턴 중에도 포기한 순간 바로 저장을 지움")
+	_check(battle.get("_enemy_turn_running") and hud.result_button.disabled, "진행 중인 적 행동이 끝날 때까지 결과 버튼 잠금")
+	# 아군을 전멸시킨 적 행동도 끝나며 이 저장 자리를 지난다.
+	battle.call("_pause_enemy_action")
+	_check(not (battle.get("_turn_start") as Dictionary).is_empty() and not GameSave.has_save(), "런을 끝낸 적 행동은 적 턴 시작 상태를 저장하지 않음")
+	var waited: float = 0.0
+	while battle.get("_enemy_turn_running") and waited < 5.0:
+		await create_timer(0.05).timeout
+		waited += 0.05
+	_check(not battle.get("_enemy_turn_running") and not hud.result_button.disabled
+		and hud.get_node("Result").visible, "적 턴이 끝난 뒤 결과 버튼이 풀림")
+	_check(not GameSave.has_save(), "남은 적 행동이 끝나도 지운 저장을 다시 만들지 않음")
+
+
 ## 전멸한 결과 화면은 파티마다 무엇에 쓰러졌는지 알린다. 공격은 누구의 무슨 동작인지, 턴 시작 피해는 상태 이름, 낭떠러지는 낙사다.
 func _check_fallen(battle: Node2D) -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
@@ -376,44 +414,6 @@ func _fallen_rows(hud: CombatTurnHud) -> Array[String]:
 	for label: Node in hud.get_node("Result/Panel/Contents/Fallen").find_children("*", "Label", true, false).slice(1):
 		rows.append((label as Label).text)
 	return rows
-
-
-## 적 턴 중에도 메뉴를 연다. 열린 동안 적 연출·타이머가 멈추고, 포기하면 적 턴이 끝난 뒤 결과 버튼이 풀린다.
-func _check_enemy_turn(battle: Node2D, menu: PauseMenu) -> void:
-	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-	var actions: CombatActions = battle.get("actions") as CombatActions
-	var turns: CombatTurns = battle.get("turns") as CombatTurns
-	for ally: int in range(4):
-		if turns.current_unit.is_ally:
-			hud.end_button.pressed.emit()
-	_check(not turns.current_unit.is_ally, "아군 턴을 모두 마침")
-	battle.set_process(true)
-	await process_frame
-	await process_frame
-	_check(battle.get("_enemy_turn_running"), "적 턴 진행 중")
-	await create_timer(0.1).timeout
-	await _tap(_key(KEY_ESCAPE))
-	var before: Array = _snapshot(battle)
-	await create_timer(1.0).timeout
-	_check(menu.visible and battle.get("_enemy_turn_running") and _snapshot(battle) == before,
-		"메뉴가 열린 동안 적 행동이 멈춤")
-	menu.give_up_button.grab_focus()
-	await _tap(_action("ui_accept"))
-	# 확정과 같은 호출 안에서 본다. 다음 프레임이면 멈췄던 적 행동이 끝났을 수 있다.
-	menu.confirm.get_ok_button().pressed.emit()
-	_check(actions.is_over() and not actions.is_victory() and hud.result_label.text == "패배", "적 턴 중 포기도 패배")
-	_check(not GameSave.has_save(), "적 턴 중에도 포기한 순간 바로 저장을 지움")
-	_check(battle.get("_enemy_turn_running") and hud.result_button.disabled, "진행 중인 적 행동이 끝날 때까지 결과 버튼 잠금")
-	# 아군을 전멸시킨 적 행동도 끝나며 이 저장 자리를 지난다.
-	battle.call("_pause_enemy_action")
-	_check(not (battle.get("_turn_start") as Dictionary).is_empty() and not GameSave.has_save(), "런을 끝낸 적 행동은 적 턴 시작 상태를 저장하지 않음")
-	var waited: float = 0.0
-	while battle.get("_enemy_turn_running") and waited < 5.0:
-		await create_timer(0.05).timeout
-		waited += 0.05
-	_check(not battle.get("_enemy_turn_running") and not hud.result_button.disabled
-		and hud.get_node("Result").visible, "적 턴이 끝난 뒤 결과 버튼이 풀림")
-	_check(not GameSave.has_save(), "남은 적 행동이 끝나도 지운 저장을 다시 만들지 않음")
 
 
 func _snapshot(battle: Node2D) -> Array:
