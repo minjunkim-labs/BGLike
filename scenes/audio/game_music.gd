@@ -11,7 +11,7 @@ const DEFEAT: StringName = &"defeat"
 ## 곡 → 음원과 음량(dB). 음량은 곡마다 크게 들리는 정도(LUFS)를 -20 근처로 맞춘 값이다.
 const TRACKS: Dictionary[StringName, Dictionary] = {
 	CALM: {"stream": preload("res://scenes/audio/music/calm.ogg"), "volume_db": -3.0},
-	BATTLE: {"stream": preload("res://scenes/audio/music/battle.ogg"), "volume_db": -7.0},
+	BATTLE: {"stream": preload("res://scenes/audio/music/battle.ogg"), "volume_db": 0.0},
 	VICTORY: {"stream": preload("res://scenes/audio/music/victory.ogg"), "volume_db": 0.0},
 	DEFEAT: {"stream": preload("res://scenes/audio/music/defeat.ogg"), "volume_db": -3.0},
 }

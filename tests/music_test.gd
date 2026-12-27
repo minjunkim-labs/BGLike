@@ -37,7 +37,7 @@ func _check_first_play() -> void:
 	_check(player.playing, "고른 곡이 재생 중")
 
 
-## 곡표: 긴 두 곡은 1~2분 반복, 짧은 두 곡은 반복하지 않는 10초 미만이다.
+## 곡표: 긴 두 곡은 1~3분 반복, 짧은 두 곡은 반복하지 않는 10초 미만이다.
 func _check_track_table() -> void:
 	var player: AudioStreamPlayer = GameMusic.player(self)
 	paused = true
@@ -46,8 +46,8 @@ func _check_track_table() -> void:
 	for track: StringName in [GameMusic.CALM, GameMusic.BATTLE]:
 		GameMusic.play(self, track)
 		var stream: AudioStreamOggVorbis = player.stream as AudioStreamOggVorbis
-		_check(stream != null and stream.loop and stream.get_length() >= 60.0 and stream.get_length() <= 120.0,
-			"%s는 1~2분 반복 곡" % track)
+		_check(stream != null and stream.loop and stream.get_length() >= 60.0 and stream.get_length() <= 180.0,
+			"%s는 1~3분 반복 곡" % track)
 	for track: StringName in [GameMusic.VICTORY, GameMusic.DEFEAT]:
 		GameMusic.play(self, track)
 		var stream: AudioStreamOggVorbis = player.stream as AudioStreamOggVorbis

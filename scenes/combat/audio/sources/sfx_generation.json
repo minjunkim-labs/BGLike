@@ -3,7 +3,7 @@
   "generator": "make_sfx.py",
   "seed": "cue마다 고정",
   "encoder": "ffmpeg libvorbis(스테레오, 품질 6). #1046에서 다시 만들지 않은 step_dirt·step_stone·jump·ambient_*는 옛 내장 vorbis 96kbps 파일이다",
-  "license": "합성 cue는 BGLike 자체 합성(외부 샘플 없음). external의 cue는 Kenney CC0 원본 가공. codex_sound의 cue는 OpenAI Codex Sound로 만든 AI 효과음",
+  "license": "합성 cue는 BGLike 자체 합성(외부 샘플 없음). external의 cue는 Kenney CC0 원본 가공. codex_sound의 cue는 OpenAI Codex Sound로 만든 AI 효과음. codex_sound_music의 곡은 OpenAI Codex Sound로 만든 AI 배경음이고 make_sfx.py가 만들지 않는다",
   "external": {
     "hit_wood": "#1046. Kenney CC0 impactWood_heavy_000.ogg에 나무 울림(410·690Hz)과 파열음을 겹침(sources/kenney)",
     "hit_flesh": "#1046. Kenney CC0 impactPunch_medium_000.ogg 0.3초. 같은 원본의 중간 음역을 더하고 짧은 파열음을 겹침(sources/kenney)",
@@ -61,6 +61,58 @@
           }
         },
         "edit": "녹음마다 본 타격 5ms 앞에서 잘랐다. 접촉음(0.16초)에 흙 소리(0.12초)를 -4dB로 5ms 뒤에 겹치고, 두 층 모두 뒤쪽 절반을 줄였다. EQ와 리미터는 쓰지 않았다"
+      }
+    }
+  },
+  "codex_sound_music": {
+    "issue": "https://github.com/minjunkim-labs/BGLike/issues/1046",
+    "tool": "OpenAI Codex CLI 0.180.0의 Sound 플러그인(1.0.25)",
+    "generated": "2026-12-27",
+    "input": "글로 쓴 프롬프트만 넣었다. 기존 게임 소리나 외부 소리는 넣지 않았다",
+    "tracks": {
+      "battle": {
+        "file": "scenes/audio/music/battle.ogg",
+        "seconds": 180,
+        "caption": {
+          "description": "Background battle music for a cozy pixel-art fantasy turn-based tactics game: determined, earthy, a little playful, tense underneath. 104 BPM, 4/4, E dorian. Small folk band: bouzouki strumming pattern, hammered dulcimer figures, low hurdy-gurdy drone, hand drum and shaker, a wooden flute with a short memorable motif. Purely instrumental, no vocals, no choir, no voices, no crowd or battle sound effects. Keep one exact steady tempo from the first beat to the last, no rubato. Start directly on a downbeat at full groove with no intro and no fade-in, and keep playing at the same groove through the very last second with no ending, no final chord, no ritardando and no fade-out, so it can loop. The melody plays short phrases with long rests between them; accompaniment is thin and soft in the upper midrange so game sound effects stay clear. Warm, close, natural mix, not bright, not cinematic trailer, not epic orchestra.",
+          "instruments": [
+            "bouzouki",
+            "hammered dulcimer",
+            "hurdy-gurdy",
+            "hand drum",
+            "wooden flute"
+          ]
+        },
+        "sections": [
+          {
+            "start": 0,
+            "end": 45,
+            "description": "Main groove with the motif"
+          },
+          {
+            "start": 45,
+            "end": 90,
+            "description": "Motif varied, slightly fuller, a little more tension"
+          },
+          {
+            "start": 90,
+            "end": 135,
+            "description": "Calmer contrast: thinner texture, same tempo and pulse, motif rests"
+          },
+          {
+            "start": 135,
+            "end": 180,
+            "description": "Main groove and motif return exactly like the opening, continuing without an ending"
+          }
+        ],
+        "seed": 7111,
+        "edit": "180초 곡에서 앞뒤가 가장 비슷한 두 곳을 찾아 4.839초부터 154.617초 길이를 반복 구간으로 잘랐다. 끝 80ms를 시작점 바로 앞의 소리와 겹쳐 이음매를 만들고 -20.1 LUFS에 맞췄다. EQ와 리미터는 쓰지 않았다",
+        "encoder": "ffmpeg libvorbis(스테레오 48kHz, 품질 6)",
+        "originals": "자르기 전 곡과 반복 구간 WAV는 저장소에 없다",
+        "sha256": {
+          "raw_wav": "ea7a0e9877f63e6d1a205e4729a7b50e4187c7602b0b0b37b7309e3702f526f2",
+          "loop_wav": "0c12c997b9f93fd2a88e247c8dd83a6b377ef0d76c367169f2c3b63642bdd2cd"
+        }
       }
     }
   },

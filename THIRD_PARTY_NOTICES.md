@@ -71,7 +71,7 @@ SRD 5.1은 CC-BY-4.0과 OGL 1.0a 중 하나를 고를 수 있습니다. BGLike�
 Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습니다.
 외부 원본이나 생성 도구의 별도 조건이 있으면 원래 출처와 조건을 기록하고 우선 적용합니다.
 공개 동의와 자산의 사용·공개 권한 확인은 별도로 기록합니다.
-현재 추적 파일에는 구매한 자산 패키지가 없습니다. 음악은 아래 [현재 추적된 배경음](#현재-추적된-배경음)의 CC0 음원 세 곡과 자체 합성곡 하나입니다. 글꼴 원본은 아래 [현재 추적된 글꼴](#현재-추적된-글꼴)의 Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14입니다.
+현재 추적 파일에는 구매한 자산 패키지가 없습니다. 음악은 아래 [현재 추적된 배경음](#현재-추적된-배경음)의 CC0 음원 두 곡, OpenAI Codex Sound로 만든 AI 배경음 한 곡, 자체 합성곡 하나입니다. 글꼴 원본은 아래 [현재 추적된 글꼴](#현재-추적된-글꼴)의 Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14입니다.
 
 ## 현재 추적된 효과음
 
@@ -89,16 +89,16 @@ Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습
 | `scenes/combat/audio/dice_roll_2.ogg`, `dice_roll_3.ogg`, `scenes/ui/audio/ui_hover_2.ogg`, `ui_hover_3.ogg`, `ui_click_2.ogg`, `ui_click_3.ogg` | 같은 #1046. BGLike 자체 합성음의 갈래(난수 씨앗과 높낮이만 바꿈). 외부 샘플을 쓰지 않았습니다 | 외부 조건 없음. [COPYRIGHT](COPYRIGHT.md)의 자체 콘텐츠 조건을 따릅니다. 만드는 법과 변수는 `scenes/combat/audio/sources/make_sfx.py`와 `sfx_generation.json`에 있고 다시 실행하면 같은 소리를 만듭니다 |
 
 효과음의 CC0는 BGLike 자체 코드에 적용하지 않습니다.
-음원 조건: CC0·MIT·CC-BY만 쓰고 비상업(NC)·변경 금지(ND)는 쓰지 않습니다(2026-11-17 소유자 결정, #558). OpenAI Codex Sound로 만든 AI 효과음도 허용합니다(2026-12-26 소유자 결정). Steam에 낼 때는 AI 소리를 신고합니다. 지금 외부 원본은 Kenney의 CC0 소리(Impact Sounds, RPG Audio)와 아래 [현재 추적된 배경음](#현재-추적된-배경음)의 CC0 세 곡뿐이라 출처 표시 의무가 있는 음원은 없습니다.
+음원 조건: CC0·MIT·CC-BY만 쓰고 비상업(NC)·변경 금지(ND)는 쓰지 않습니다(2026-11-17 소유자 결정, #558). OpenAI Codex Sound로 만든 AI 효과음(2026-12-26 소유자 결정)과 AI 배경음(2026-12-27 소유자 결정)도 허용합니다. Steam에 낼 때는 AI 소리를 신고합니다. 지금 외부 원본은 Kenney의 CC0 소리(Impact Sounds, RPG Audio)와 아래 [현재 추적된 배경음](#현재-추적된-배경음)의 CC0 두 곡뿐이라 출처 표시 의무가 있는 음원은 없습니다.
 
 ## 현재 추적된 배경음
 
-2026-11-17 [#629](https://github.com/minjunkim-labs/BGLike/issues/629)의 화면별 배경음 네 곡입니다. 승리 곡은 BGLike 자체 합성곡이고, 나머지 세 곡은 모두 CC0 1.0 Universal이며 OpenGameArt 페이지의 License 칸이 `CC0`인 것을 2026-11-17에 확인했습니다. 사용·수정·재배포와 원본 공개를 허용하며 출처 표시는 필수가 아닙니다. 그래도 게임 안 `출처` 화면에 작가와 곡명을 적었습니다. 재생기는 `scenes/audio/game_music.gd`입니다.
+2026-11-17 [#629](https://github.com/minjunkim-labs/BGLike/issues/629)의 화면별 배경음 네 곡입니다. 승리 곡은 BGLike 자체 합성곡이고, 전투 곡은 OpenAI Codex Sound로 만든 AI 배경음입니다. 타이틀·정비 곡과 패배 곡은 CC0 1.0 Universal이며 OpenGameArt 페이지의 License 칸이 `CC0`인 것을 2026-11-17에 확인했습니다. CC0는 사용·수정·재배포와 원본 공개를 허용하며 출처 표시는 필수가 아닙니다. 그래도 게임 안 `출처` 화면에 두 곡의 작가와 곡명을 적었습니다. 재생기는 `scenes/audio/game_music.gd`입니다.
 
 | 파일 | 원본·권리자 | 조건과 출처 |
 | --- | --- | --- |
 | `scenes/audio/music/calm.ogg` | Juhani Junkala(SubspaceAudio), JRPG Music Pack #4 [Calm]의 `Calm2 - Childhood Friends.ogg`. 원본 그대로 사용(파일 이름만 바꿈). 타이틀·정비의 반복 곡(102.9초) | CC0 1.0 Universal. [페이지](https://opengameart.org/content/jrpg-pack-4-calm), 원본 sha256 `dc536901748772e4822118887d6f164343b1d9e4fea3a7c197ac2fcb06d6f344`. 2026-11-17 확인 |
-| `scenes/audio/music/battle.ogg` | Juhani Junkala(SubspaceAudio), JRPG Music Pack #5 [Action]의 `Action1 - Encounter With The Witches.ogg`. 원본 그대로 사용(파일 이름만 바꿈). 전투의 반복 곡(113.5초) | CC0 1.0 Universal. [페이지](https://opengameart.org/content/jrpg-pack-5-action), 원본 sha256 `f957434432f49f5cc0a4d81351304d7daa646af5bcbeaccc29d47224cd40fb8f`. 2026-11-17 확인 |
+| `scenes/audio/music/battle.ogg` | 2026-12-27 [#1046](https://github.com/minjunkim-labs/BGLike/issues/1046). OpenAI Codex CLI의 Sound 플러그인으로 만든 AI 배경음(민속 악단: 부주키, 덜시머, 허디거디, 손북, 나무 플루트). 글로 쓴 프롬프트만 넣었고 기존 게임 소리나 외부 소리는 넣지 않았습니다. 180초 곡에서 반복 구간을 고르고 이음매를 겹쳤습니다. 전투의 반복 곡(154.6초) | OpenAI 약관은 결과물을 사용자 소유로 합니다. Sound를 따로 다룬 조항은 확인하지 못했고, 판매 전 다시 확인합니다. 프롬프트·씨앗·가공은 `scenes/combat/audio/sources/sfx_generation.json`의 `codex_sound_music`에 있습니다. 자르기 전 원본은 저장소에 없습니다 |
 | `scenes/audio/music/victory.ogg` | 2026-12-22 [#1046](https://github.com/minjunkim-labs/BGLike/issues/1046). BGLike 자체 합성곡. 금관·현·종·하프·북의 진동을 Python·numpy로 흉내 냈고 외부 샘플과 기존 곡을 쓰지 않았습니다. 승리 결과 화면에서 한 번 울리는 곡(3.3초) | 외부 조건 없음. [COPYRIGHT](COPYRIGHT.md)의 자체 콘텐츠 조건을 따릅니다. 만드는 법과 변수는 `scenes/combat/audio/sources/make_sfx.py`와 `sfx_generation.json`에 있고 다시 실행하면 같은 소리를 만듭니다 |
 | `scenes/audio/music/defeat.ogg` | Kosmo The Cat, "Game over short jingle"의 `Game over jingle.ogg`. 원본 그대로 사용(파일 이름만 바꿈). 패배 결과 화면에서 한 번 울리는 곡(7.7초) | CC0 1.0 Universal. [페이지](https://opengameart.org/content/game-over-short-jingle), 원본 sha256 `7b5a71fd270c407bcfc8e558a2594b36f0172894c474359826acb1bc38330762`. 2026-11-17 확인 |
 
