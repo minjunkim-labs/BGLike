@@ -51,6 +51,23 @@ const STATUS_MORE_GAP: float = 4.0
 const STATUS_DIGITS_DROP: float = 4.0
 static var _status_icons: Dictionary[String, Texture2D] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
+## 얼굴 초상의 한 변(그림 px)과, 유닛마다 얼굴 칸의 왼쪽 위(오른쪽을 볼 때의 대기 그림 px). 눈이 칸 안에 들어오게 골랐다.
+const FACE_SIDE: int = 30
+const FACES: Dictionary[String, Vector2i] = {
+	"warrior": Vector2i(17, 2),
+	"archer": Vector2i(14, 1),
+	"mage": Vector2i(14, 6),
+	"stone_fairy": Vector2i(17, 15),
+	"novice_barbarian": Vector2i(16, 3),
+	"novice_archer": Vector2i(15, 4),
+	"scrap_robot_1000": Vector2i(18, 15),
+	"scrap_robot_2000": Vector2i(17, 3),
+	"scrap_robot_3000": Vector2i(19, 1),
+	"spiderling": Vector2i(17, 28),
+	"mother_spider": Vector2i(23, 18),
+	"fog_spider": Vector2i(21, 16),
+}
+static var _faces: Dictionary[String, Texture2D] = {}
 static var _ability_mention: LocalizedValue = LocalizedValue.new(_build_ability_mention)
 
 const MOVEMENT_PER_TURN: int = 6
@@ -424,6 +441,23 @@ static func portrait_texture(art_id: String, to_left: bool = false) -> Texture2D
 		portrait.margin = Rect2(Vector2(used.position) + half - focus, frame.get_size() - Vector2(used.size))
 		_portraits[path] = portrait
 	return _portraits[path]
+
+
+## 대기 그림에서 얼굴만 자른 한 변 side(그림 px)의 초상. 1 그림 px를 1 논리 px로 그린다.
+## FACE_SIDE보다 작으면 위아래는 똑같이, 가로는 뒤통수 쪽을 덜어 낸다.
+static func face_texture(art_id: String, to_left: bool, side: int = FACE_SIDE) -> Texture2D:
+	var path: String = PORTRAIT_FRAME % [art_id, "left" if to_left else "right"]
+	var key: String = "%s:%d" % [path, side]
+	if not _faces.has(key):
+		var face: AtlasTexture = AtlasTexture.new()
+		face.atlas = load(path) as Texture2D
+		var trim: int = FACE_SIDE - side
+		var corner: Vector2i = FACES[art_id] + Vector2i(trim, floori(trim / 2.0))
+		if to_left:
+			corner.x = face.atlas.get_width() - corner.x - side
+		face.region = Rect2(corner, Vector2.ONE * side)
+		_faces[key] = face
+	return _faces[key]
 
 
 ## 눈과 표준값에 더하는 값. 주사위 레벨(파티 공통)과 장비의 능력치 가감 합이다 (주사위 육성 4장, 아이템 기획 폼 3장).

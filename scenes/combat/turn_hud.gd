@@ -234,6 +234,8 @@ const LOG_PADDING: Vector2 = Vector2(4.0, 2.0)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 202.0
 const DETAILS_MARGIN: float = 6.0
+## 유닛 정보 칸에 보이는 얼굴의 한 변(논리 px).
+const UNIT_CARD_FACE: int = 24
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
@@ -340,6 +342,9 @@ var result_menu_button: Button = Button.new()
 var speed_hint: Label = Label.new()
 ## 상단 우측 축소 유닛 카드의 초상·능력치 펼침 버튼·상세 블록(#910).
 var unit_portrait: TextureRect = TextureRect.new()
+var _portrait_tile: PanelContainer = PanelContainer.new()
+## 유닛 정보 칸의 얼굴 뒤에 까는 편 색 틀. 키는 아군인지다.
+var _portrait_frames: Dictionary[bool, StyleBoxTexture] = {}
 var stats_toggle_button: Button = Button.new()
 var stats_details_box: VBoxContainer = VBoxContainer.new()
 ## 우측 하단 접힘 로그의 펼침 버튼(≡, #910).
@@ -757,12 +762,19 @@ func _configure_unit_card() -> void:
 	info.move_child(header_row, 0)
 	unit_portrait.name = "Portrait"
 	unit_portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
-	unit_portrait.custom_minimum_size = Vector2(24.0, 24.0)
+	unit_portrait.custom_minimum_size = Vector2.ONE * UNIT_CARD_FACE
 	unit_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	unit_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	unit_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	unit_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header_row.add_child(unit_portrait)
+	for is_ally: bool in [true, false]:
+		# 틀은 얼굴 바깥 2 논리 px에 그려 이름과 HP의 자리를 밀지 않는다.
+		_portrait_frames[is_ally] = UiFrames.box("portrait_ally" if is_ally else "portrait_enemy").duplicate() as StyleBoxTexture
+		_portrait_frames[is_ally].set_expand_margin_all(2.0)
+	_portrait_tile.name = "PortraitTile"
+	_portrait_tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_portrait_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_tile.add_child(unit_portrait)
+	header_row.add_child(_portrait_tile)
 	var header_right: VBoxContainer = VBoxContainer.new()
 	header_right.name = "HeaderRight"
 	header_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1617,7 +1629,7 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	if current == null:
 		round_label.text = tr("턴 종료")
 		unit_label.text = tr("유닛 없음")
-		unit_portrait.texture = null
+		_portrait_tile.hide()
 		vitals_label.text = ""
 		ability_grid.visible = false
 		resource_label.text = ""
@@ -1769,7 +1781,9 @@ func show_unit(shown: CombatUnit) -> void:
 	unit_label.text = unit.get_display_name()
 	# 지금 움직이는 유닛을 볼 때는 이름이 위에 있으므로 되풀이하지 않는다.
 	actor_label.visible = _turns != null and _turns.current_unit != unit
-	unit_portrait.texture = CombatUnit.portrait_texture(unit.get_art_id(), not unit.is_ally)
+	unit_portrait.texture = CombatUnit.face_texture(unit.get_art_id(), not unit.is_ally, UNIT_CARD_FACE)
+	UiFrames.put(_portrait_tile, "panel", _portrait_frames[unit.is_ally])
+	_portrait_tile.show()
 	health_bar.max_value = unit.get_max_hit_points()
 	health_bar.value = unit.hit_points
 	var phalanx: int = grid.phalanx_bonus(unit) if grid != null else 0
@@ -1874,10 +1888,9 @@ func _build_portraits(turns: CombatTurns) -> void:
 			# 이동 중에도 초상이 다른 묶음의 배경 위에 보이게 한다.
 			button.z_index = 1
 			button.custom_minimum_size = Vector2(36, 36)
-			button.icon = CombatUnit.portrait_texture(unit.get_art_id(), not unit.is_ally)
+			button.icon = CombatUnit.face_texture(unit.get_art_id(), not unit.is_ally)
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			button.add_theme_constant_override("icon_max_width", 32)
 			button.add_theme_stylebox_override("focus", _portrait_focus())
 			button.add_theme_color_override("font_disabled_color", Color("9aa3b2"))
 			button.accessibility_name = unit.get_display_name()
