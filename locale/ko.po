@@ -1681,6 +1681,7 @@ msgid "돌아가기"
 msgstr "돌아가기"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
 msgid "더 이상 이 메시지를 띄우지 않음"
 msgstr "더 이상 이 메시지를 띄우지 않음"
 
@@ -3279,6 +3280,26 @@ msgid "마법"
 msgstr "마법"
 
 #: scenes/combat/turn_hud.gd
+#: scenes/settings.tscn
+msgid "턴 종료 확인"
+msgstr "턴 종료 확인"
+
+#: scenes/combat/turn_hud.gd
+#: scenes/party_select.gd
+#: scenes/pause_menu.gd
+#: scenes/title.gd
+msgid "취소"
+msgstr "취소"
+
+#: scenes/combat/turn_hud.gd
+msgid ""
+"%s의 행동이 남았습니다.\n"
+"턴을 종료하시겠습니까?"
+msgstr ""
+"%s의 행동이 남았습니다.\n"
+"턴을 종료하시겠습니까?"
+
+#: scenes/combat/turn_hud.gd
 msgid "능력치 ▴"
 msgstr "능력치 ▴"
 
@@ -4619,12 +4640,6 @@ msgid "캐릭터 선택"
 msgstr "캐릭터 선택"
 
 #: scenes/party_select.gd
-#: scenes/pause_menu.gd
-#: scenes/title.gd
-msgid "취소"
-msgstr "취소"
-
-#: scenes/party_select.gd
 msgid "시작"
 msgstr "시작"
 
@@ -4715,6 +4730,10 @@ msgstr "화면 흔들림"
 #: scenes/settings.tscn
 msgid "세게 맞을 때 흔들기"
 msgstr "세게 맞을 때 흔들기"
+
+#: scenes/settings.tscn
+msgid "행동이 남으면 묻기"
+msgstr "행동이 남으면 묻기"
 
 #: scenes/settings.tscn
 msgid "언어 (Language)"

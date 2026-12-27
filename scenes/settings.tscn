@@ -161,10 +161,26 @@ layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../FillScreen")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../../Back")
-focus_next = NodePath("../../Back")
+focus_neighbor_bottom = NodePath("../EndTurnCheck")
+focus_next = NodePath("../EndTurnCheck")
 focus_previous = NodePath("../FillScreen")
 text = "세게 맞을 때 흔들기"
+
+[node name="EndTurnCheckName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1162670357]
+layout_mode = 2
+text = "턴 종료 확인"
+
+[node name="EndTurnCheck" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=1860661165]
+custom_minimum_size = Vector2(0, 20)
+unique_name_in_owner = true
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../ScreenShake")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../../Back")
+focus_next = NodePath("../../Back")
+focus_previous = NodePath("../ScreenShake")
+text = "행동이 남으면 묻기"
 
 [node name="LanguageName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=327305703]
 unique_name_in_owner = true
@@ -178,11 +194,11 @@ custom_minimum_size = Vector2(80, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../ScreenShake")
+focus_neighbor_top = NodePath("../EndTurnCheck")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../../Back")
 focus_next = NodePath("../../Back")
-focus_previous = NodePath("../ScreenShake")
+focus_previous = NodePath("../EndTurnCheck")
 
 [node name="Gap" type="Control" parent="Center/Panel/Layout" unique_id=2091123219]
 custom_minimum_size = Vector2(0, 6)
@@ -194,9 +210,9 @@ custom_minimum_size = Vector2(80, 20)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../Grid/ScreenShake")
+focus_neighbor_top = NodePath("../Grid/EndTurnCheck")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath(".")
 focus_next = NodePath(".")
-focus_previous = NodePath("../Grid/ScreenShake")
+focus_previous = NodePath("../Grid/EndTurnCheck")
 text = "뒤로"
