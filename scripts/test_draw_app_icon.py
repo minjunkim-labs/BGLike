@@ -94,8 +94,10 @@ class AppIconTest(unittest.TestCase):
             opaque = [x for x, pixel in enumerate(rows[size // 2]) if pixel[3] == 255]
             self.assertTrue(0.09 * size <= opaque[0] <= 0.13 * size, kind)
             self.assertEqual(opaque[-1], size - 1 - opaque[0], kind)
-            corner, middle = rows[opaque[0]][opaque[0]], rows[opaque[0]][size // 2]
-            self.assertEqual((corner[3], middle[3]), (0, 255), f"{kind} has rounded corners")
+            # The curve crosses the tile's diagonal at about 7% of its width: 3% in is clear, 12% in is not.
+            tile = opaque[-1] - opaque[0] + 1
+            corner, inside = (opaque[0] + int(tile * share) for share in (0.03, 0.12))
+            self.assertEqual((rows[corner][corner][3], rows[inside][inside][3]), (0, 255), f"{kind} corner curve")
 
     def test_averaged_mac_edges_keep_their_color(self):
         # A half-clear block keeps the color of its opaque pixels instead of fading to black.
