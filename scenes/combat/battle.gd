@@ -71,6 +71,7 @@ var hub_screen: HubScreen
 var _save_pending: bool = false
 ## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭 대신 런이 끝났다는 줄만 보인다.
 var _gave_up: bool = false
+var _gave_up_round: int = 0
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.
 var _turn_start: Dictionary = {}
 var _turn_actions: int = 0
@@ -579,6 +580,8 @@ func _save_now() -> void:
 ## 저장을 지우므로 강제 종료로 되돌릴 수 없다(#220 3번, #1164).
 func _give_up() -> void:
 	_gave_up = true
+	# 아군을 순서에서 빼면 라운드가 넘어갈 수 있어 먼저 적는다.
+	_gave_up_round = turns.round_number
 	actions.give_up()
 
 
@@ -1552,7 +1555,7 @@ func _update_turn_ui() -> void:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy, _fallen_party(),
-				turns.round_number if _gave_up else actions.resolution.fallen_round)
+				_gave_up_round if _gave_up else actions.resolution.fallen_round)
 			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).
 			if _is_run_lost():
 				_delete_ended_save()

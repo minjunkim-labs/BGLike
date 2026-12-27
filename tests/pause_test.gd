@@ -1,6 +1,7 @@
 extends SceneTree
 ## 실제 게임 장면에서 일시정지 메뉴, 메뉴 중 전투 정지, 전투 포기, 타이틀로·종료 확인 창을 검사한다 (#286).
 
+const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1440, 900)]
 ## 창별 논리 화면. headless 기본 창이 아니라 이 크기의 실제 창에서 배치를 본다 (#272).
 const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640, 360),
@@ -48,6 +49,7 @@ func _run() -> void:
 	battle = await _open_game()
 	await _check_enemy_turn(battle, battle.get("pause_menu") as PauseMenu)
 	await _check_fallen(await _open_game())
+	await _check_give_up_round(await _open_game())
 	_finish()
 
 
@@ -407,6 +409,23 @@ func _check_fallen(battle: Node2D) -> void:
 			_check(screen.encloses(shown) and absf(shown.get_center().x - screen.get_center().x) <= 1.0,
 				"%s: 쓰러진 까닭을 보인 결과 화면의 %s가 화면 가운데" % [window, part])
 	root.size = WINDOWS[0]
+
+
+## 아군이 순서의 끝일 때 포기하면 아군이 빠지면서 라운드가 넘어가지만 포기한 라운드를 보인다.
+func _check_give_up_round(battle: Node2D) -> void:
+	var turns: CombatTurns = battle.get("turns") as CombatTurns
+	var order: Array[CombatUnit] = []
+	order.assign(battle.get("units"))
+	order.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return not a.is_ally and b.is_ally)
+	ScriptedDice.arrange_turns(turns, order, order)
+	for index: int in order.size():
+		if not turns.current_unit.is_ally:
+			turns.end_turn()
+	_check(turns.current_unit.is_ally and turns.round_number == 1, "적이 모두 끝난 1라운드의 아군 턴")
+	battle.call("_give_up")
+	await process_frame
+	_check(turns.round_number == 2 and ((battle.get_node("UI/TurnHud/Result/Panel/Contents/Stage") as Label).text.ends_with(" 1라운드")),
+		"포기한 라운드를 보임: %s" % (battle.get_node("UI/TurnHud/Result/Panel/Contents/Stage") as Label).text)
 
 
 func _fallen_rows(hud: CombatTurnHud) -> Array[String]:
