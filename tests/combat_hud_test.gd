@@ -470,8 +470,56 @@ func _test_hazard_grounds(map: CombatMap) -> void:
 	for near: Vector2i in [cell, cell + Vector2i.RIGHT, cell + Vector2i.DOWN]:
 		looks[CombatGroundArt.hazard_region("burn", near)] = true
 	_check(looks.size() == 3, "이웃한 칸은 다른 모습이다")
+	_test_linked_grounds(map)
 	map.show_grounds([])
 	_check(map._ground_markers.is_empty(), "장판이 끝나면 그림과 점이 사라진다")
+
+
+## 맞닿은 독안개와 기름은 높이가 달라도 한 덩이로 이어진다. 다른 종류나 사이가 비어 닿지 않는 모서리 칸과는 잇지 않는다. 다른 장판과 겹친 독안개는 성긴 그림이다.
+func _test_linked_grounds(map: CombatMap) -> void:
+	_check(CombatGroundArt.HAZARDS.get_size() == Vector2(CombatGroundArt.LINKED.size(), CombatGroundArt.THIN_FOG_ROW + 1) * Vector2(CombatGroundArt.TILE),
+		"그림의 열은 이어진 모양의 수와 같다")
+	for links: int in range(256):
+		var near: Array[Vector2i] = []
+		for index: int in range(8):
+			if links >> index & 1:
+				near.append(CombatGroundArt.NEIGHBORS[index])
+		_check(CombatGroundArt.ground_links(Vector2i.ZERO, near.has) in CombatGroundArt.LINKED, "어떤 이웃에도 모양이 있다: %d" % links)
+	# 비트: 위 1, 오른쪽 2, 아래 4, 왼쪽 8, 그 사이 모서리 16(위·오른쪽)부터 시계 방향.
+	var block: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+	var cross: Array[Vector2i] = CombatGrounds.cross_cells(Vector2i(1, 1))
+	_check(CombatGroundArt.ground_links(Vector2i(1, 1), cross.has) == 15 and CombatGroundArt.ground_links(Vector2i(1, 0), cross.has) == 4,
+		"십자의 가운데는 네 변이, 끝은 한 변만 이어진다")
+	_check(CombatGroundArt.ground_links(Vector2i(0, 0), block.has) == 2 + 4 + 32, "네 칸이 모이면 모서리까지 이어진다")
+	_check(CombatGroundArt.ground_links(Vector2i(0, 0), [Vector2i(1, 1)].has) == 0, "모서리만 맞댄 칸은 잇지 않는다")
+	var shown: Callable = func(kinds: Dictionary[Vector2i, String]) -> Dictionary:
+		var grounds: Array[CombatGrounds.Ground] = []
+		for cell: Vector2i in kinds:
+			grounds.append(CombatGrounds.Ground.new(units[0], cell, kinds[cell]))
+		map.show_grounds(grounds)
+		var regions: Dictionary = {}
+		for marker: Node2D in map._ground_markers:
+			if marker.has_node("Sprite"):
+				regions[map.local_to_map(marker.position)] = (marker.get_node("Sprite") as Sprite2D).region_rect
+		return regions
+	var left: Vector2i = Vector2i(0, 1)
+	var right: Vector2i = Vector2i(1, 1)
+	for kind: String in ["fog", "oil"]:
+		var joined: Dictionary = shown.call({left: kind, right: kind} as Dictionary[Vector2i, String])
+		_check(joined[left] == CombatGroundArt.hazard_region(kind, left, 2) and joined[right] == CombatGroundArt.hazard_region(kind, right, 8),
+			"%s: 맞닿은 두 칸은 서로 이어진 모양이다" % kind)
+		var before: int = map.grid.heights.get(right, 0)
+		map.grid.heights[right] = before + 1
+		_check(shown.call({left: kind, right: kind} as Dictionary[Vector2i, String]) == joined, "%s: 높이가 달라도 잇는다" % kind)
+		map.grid.heights[right] = before
+	_check((shown.call({left: "fog", right: "oil"} as Dictionary[Vector2i, String]) as Dictionary)[left]
+		== CombatGroundArt.hazard_region("fog", left), "다른 종류와는 잇지 않는다")
+	for under: String in ["burn", "oil", "antlion"]:
+		map.show_grounds([CombatGrounds.Ground.new(units[0], left, "fog"), CombatGrounds.Ground.new(units[0], left, under)] as Array[CombatGrounds.Ground])
+		var fogs: Array = map._ground_markers.filter(func(marker: Node2D) -> bool:
+			return marker.has_node("Sprite") and marker.get_node("Sprite").get_meta("kind", "") == "fog")
+		_check(fogs.size() == 1 and (fogs[0].get_node("Sprite") as Sprite2D).region_rect == CombatGroundArt.hazard_region("fog", left, 0, true),
+			"%s 위의 독안개는 아래가 비치는 그림이다" % under)
 
 
 ## 바위가 구를 길은 칸마다 이어진 띠이고, 부딪힐 유닛의 칸마다 붉은 마름모 하나를 둔다. 제자리에서 멈추면 그 칸에만 마름모를 둔다.

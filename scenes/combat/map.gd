@@ -109,7 +109,7 @@ const PATH_GHOST_ALPHA: float = 0.45
 const ROCK_PATH_COLOR: Color = Color("f59e0b")
 const ROCK_HIT_COLOR: Color = Color("ef4444")
 ## 장판의 남은 턴을 세는 점의 색과 간격(논리px).
-const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("9ef0e6"), "oil": Color("968c79")}
+const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("c4b5fd"), "oil": Color("968c79")}
 const PIP_STEP: float = 3.0
 ## 이동 경로의 기회 공격 사전 경고 아이콘 색(#733).
 const OPPORTUNITY_WARNING_BG: Color = Color(Color("4a1d24"), 0.92)
@@ -1007,10 +1007,14 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 	_show_fissures(grounds)
 
 
-## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
+## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 맞닿은 독안개와 기름은 한 덩이로 이어진다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
 func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
 	_hazard_cells.assign(turns.keys())
+	var antlions: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "antlion":
+			antlions.append(ground.cell)
 	for cell: Vector2i in turns:
 		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
 		for kind: String in ["fog", "burn", "oil"]:
@@ -1020,7 +1024,10 @@ func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 			sprite.set_meta("kind", kind)
 			sprite.region_enabled = true
 			sprite.region_filter_clip_enabled = true
-			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell)
+			# 높이가 달라도 잇는다. 불이 이어진 기름 칸을 높이와 상관없이 함께 태우기 때문이다.
+			var joined: Callable = func(near: Vector2i) -> bool: return turns.has(near) and turns[near].has(kind)
+			var thin: bool = kind == "fog" and (turns[cell].size() > 1 or cell in antlions)
+			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell, CombatGroundArt.ground_links(cell, joined), thin)
 			move_child(sprite.get_parent(), _grass_fringes.size())
 		_add_turn_pips(cell, turns[cell])
 

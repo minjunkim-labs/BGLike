@@ -7,10 +7,16 @@ const TILE: Vector2i = Vector2i(64, 32)
 const STEP: int = 16
 ## 9칸을 이어 붙인 구덩이. 열 = 3×3 안의 행 × 3 + 열이다. draw_mage_grounds.py가 만든다.
 const ANTLION_PIT: Texture2D = preload("res://scenes/combat/art/terrain/antlion_pit.png")
-## 불·독안개·기름. 줄은 HAZARD_ROWS, 열은 같은 그림의 다른 모습이다. draw_hazard_grounds.py가 만든다.
+## 불·독안개·기름. 줄은 HAZARD_ROWS다. 불의 열은 같은 그림의 다른 모습 셋이고, 독안개와 기름의 열은 이웃과 이어진 모양(LINKED)이다.
+## draw_hazard_grounds.py가 만든다.
 const HAZARDS: Texture2D = preload("res://scenes/combat/art/terrain/hazard_grounds.png")
 const HAZARD_ROWS: Dictionary[String, int] = {"burn": 0, "fog": 1, "oil": 2}
 const HAZARD_LOOKS: int = 3
+## 다른 장판 위에 겹친 독안개. 성긴 구름이라 아래의 불·기름·개미지옥이 비친다.
+const THIN_FOG_ROW: int = 3
+## 이웃 여덟 칸. 순서가 이어짐 비트의 번호다. 0~3은 변을 맞댄 칸이고 4~7은 그 사이의 모서리 칸이다.
+const NEIGHBORS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT,
+	Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1)]
 ## 구멍 안벽의 깊이. 이보다 깊으면 심연 색이다. fissure_wall.png는 위 절반이 밝은 오른쪽 벽, 아래 절반이 왼쪽 벽이다.
 const WALL_DEPTH: int = 24
 const ABYSS: Color = Color("0d0f14")
@@ -27,6 +33,8 @@ const SPREAD: float = 0.2
 const SHIFT: Shader = preload("res://scenes/combat/art/fissure_shift.gdshader")
 
 static var _walls: Dictionary[int, Image] = {}
+## 독안개와 기름 그림의 열 순서. draw_hazard_grounds.py의 LINKED와 같다.
+static var LINKED: Array[int] = Array(range(256).filter(func(links: int) -> bool: return _seen_links(links) == links), TYPE_INT, "", null)
 
 
 ## 한 시전자의 개미지옥 칸들이 어느 3×3에서 왔는지 가운데 칸을 되짚는다. 저장에는 칸만 있어, 있어야 하는데 빠진 칸이 가장 적은 자리를 고른다.
@@ -63,9 +71,29 @@ static func antlion_region(cell: Vector2i, center: Vector2i) -> Rect2:
 	return Rect2(Vector2((part.y * 3 + part.x) * TILE.x, 0), TILE)
 
 
-## 이웃한 칸이 같은 모습으로 반복되지 않게 칸 자리로 모습을 고른다.
-static func hazard_region(kind: String, cell: Vector2i) -> Rect2:
-	return Rect2(Vector2(posmod(cell.x + cell.y * 2, HAZARD_LOOKS) * TILE.x, HAZARD_ROWS[kind] * TILE.y), TILE)
+## 불은 이웃한 칸이 같은 모습으로 반복되지 않게 칸 자리로 모습을 고른다. 독안개와 기름은 이웃과 이어진 모양을 고른다.
+static func hazard_region(kind: String, cell: Vector2i, links: int = 0, thin: bool = false) -> Rect2:
+	var column: int = posmod(cell.x + cell.y * 2, HAZARD_LOOKS) if kind == "burn" else LINKED.find(links)
+	var row: int = THIN_FOG_ROW if thin else HAZARD_ROWS[kind]
+	return Rect2(Vector2(column * TILE.x, row * TILE.y), TILE)
+
+
+## 이웃 칸을 받아 한 덩이로 이어지는지 답하는 joined로 이어짐 비트를 만든다.
+static func ground_links(cell: Vector2i, joined: Callable) -> int:
+	var links: int = 0
+	for index: int in range(NEIGHBORS.size()):
+		if joined.call(cell + NEIGHBORS[index]):
+			links |= 1 << index
+	return _seen_links(links)
+
+
+## 모서리 칸은 양옆 두 변이 모두 이어질 때만 모양을 바꾸므로, 아니면 그 비트를 지운다.
+static func _seen_links(links: int) -> int:
+	for corner: int in range(4):
+		var sides: int = 1 << corner | 1 << (corner + 1) % 4
+		if links & sides != sides:
+			links &= ~(1 << corner + 4)
+	return links
 
 
 static func fissure_size(cell: Vector2i, grid: CombatGrid) -> Vector2i:
