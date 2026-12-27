@@ -1,0 +1,58 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/901",
+  "draft": {
+    "file": "app_icon/codex_draft.png",
+    "tool": "Codex CLI, built-in image generation (one call), then resized to a 128x128 dot grid, colour-reduced and scaled 8x by Codex",
+    "model": "not exposed by the image tool",
+    "date": "2026-12-27",
+    "picked_from": "9 app icon and store image drafts by Codex and 9 by another tool from the same brief; the project owner picked this one on 2026-12-27",
+    "input_images": [
+      "scenes/combat/art/units/{warrior,archer,mage}/idle/right/000.png, also at 12x",
+      "docs/design/images/title_campfire_after.png",
+      "scenes/combat/art/sources/palettes/unit_palette.hex and an enlarged swatch of it"
+    ],
+    "brief": "Warrior and a 20-sided die, no text. Large shapes and strong contrast so that both read at 16, 32 and 48 px. Fill the square, no rounded corners. Same pixel art as the game with one dot size, no blur or smooth gradients. The die must read as a d20 (hexagon outline, triangular faces) and rest on something. The warrior must look like the reference: round silver helmet, brown hair, silver plate with gold trim, blue cape.",
+    "prompt": "The brief above is a summary in English of the Korean brief given to Codex. The prompt Codex wrote for its image tool was not kept.",
+    "not_used": "no image of another game, no PixelLab, no paid credits"
+  },
+  "correction": {
+    "by": "Claude Code, by script and by hand, 2026-12-27",
+    "result": "app_icon/dots_{16,24,32,48,64}.png, opaque squares. These files are the source of truth from here on; edit them, not the draft.",
+    "steps": [
+      "dots_64, 48, 32, 24: the most common draft colour in each cell of the smaller grid, then the nearest colour of the warrior sprite",
+      "helmet rim, hair, armour trim and helmet highlight recoloured to match the warrior sprite",
+      "background replaced by a flat navy with two lighter discs",
+      "die redrawn as a d20 with a front triangle; at 32 and 24 dots placed by hand",
+      "dots_16: every dot placed by hand"
+    ]
+  },
+  "generator": {
+    "tool": "draw_app_icon.py",
+    "mode": "scales the dot files by whole numbers, cuts the corners and packs the icon files; draws nothing new",
+    "command": "python3 scenes/combat/art/sources/icons/draw_app_icon.py ."
+  },
+  "spec": {
+    "icon.png": "256x256, project icon and boot splash (shown at its own size on #0D0F14)",
+    "icon.ico": "16, 24, 32, 48, 64, 128, 256; corners cut in whole dots from 24 px up",
+    "icon.icns": "1024 px with an 832 px tile, 64 px with 48, 32 px with 24; 512, 256 and 128 averaged down from 1024",
+    "palette": {
+      "warrior_and_outline": "colours of the unit palette",
+      "background": [
+        "161c38",
+        "212b56",
+        "2c3870"
+      ],
+      "die": [
+        "2a1026",
+        "4c1734",
+        "7a1d34",
+        "a62635",
+        "cf3039",
+        "ef4444",
+        "f7704e",
+        "ffb070",
+        "ffc27a"
+      ]
+    }
+  }
+}

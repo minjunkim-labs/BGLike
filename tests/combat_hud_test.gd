@@ -346,7 +346,7 @@ func _test_act_map_art() -> void:
 
 
 ## 비네트는 맵 위·HUD 아래에 놓여 클릭을 막지 않고, 맵 바깥 색을 쓰는 곳이 모두 같다(#961, #986).
-## 부트 화면·앱 아이콘 배경은 scripts/test_draw_app_icon.py가 배경색과 맞춘다.
+## 부트 화면 배경은 scripts/test_draw_app_icon.py가 배경색과 맞춘다.
 func _test_map_surroundings() -> void:
 	var ui: CanvasLayer = battle.get_node("UI") as CanvasLayer
 	var vignette: ColorRect = ui.get_node("Vignette") as ColorRect

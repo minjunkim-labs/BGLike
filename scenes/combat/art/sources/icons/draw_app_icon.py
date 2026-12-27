@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Draw the 256x256 app icon from the existing warrior idle sprite (#901).
+"""Build the app icon files from the dot art in app_icon/ (#901).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_app_icon.py <output-directory>
-Writes <output-directory>/icon.png.
+Writes icon.png (project icon and boot splash), icon.ico (Windows) and icon.icns (macOS).
 
-Standard library only. Crops the warrior's opaque pixels, scales them up by an integer
-factor (nearest neighbor), and centers them on the project clear color. No external image
-and no generative model.
+Standard library only. The picture is drawn separately at 16, 24, 32, 48 and 64 dots, so small icons are not
+shrunk copies. Its origin (a Codex draft, then corrected) is in app_icon_generation.json.
 """
 
 import struct
@@ -14,11 +13,15 @@ import sys
 import zlib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[5]
-SOURCE = ROOT / "scenes/combat/art/units/warrior/idle/right/000.png"
-SIZE = 256
-FILL = 224  # the sprite fits in FILL x FILL, leaving a margin inside the icon
-BACKGROUND = (13, 15, 20, 255)  # project.godot default_clear_color #0D0F14 (#961)
+SOURCES = Path(__file__).resolve().parent / "app_icon"
+DRAWN = {16: 0, 24: 2, 32: 2, 48: 4, 64: 5}  # drawn size in dots: corner radius in dots
+ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+# icns type: pixel size. ic11-ic14 are the 2x variants of 16, 32, 128 and 256.
+ICNS_TYPES = {b"ic11": 32, b"ic12": 64, b"ic07": 128, b"ic13": 256, b"ic08": 256, b"ic14": 512, b"ic09": 512,
+              b"ic10": 1024}
+MAC_TILES = {1024: 832, 64: 48, 32: 24}  # icon size: tile size, about 10% margin on each side
+MAC_CORNER = 185 / 824  # corner radius over tile size in Apple's icon template
+CLEAR = (0, 0, 0, 0)
 
 
 def read_rgba(path):
@@ -74,25 +77,78 @@ def read_rgba(path):
     return width, height, rows
 
 
-def draw_icon():
-    _, _, rows = read_rgba(SOURCE)
-    covered = [(x, y) for y, row in enumerate(rows) for x, pixel in enumerate(row) if pixel[3] == 255]
-    if not covered:
-        raise ValueError("source sprite has no opaque pixels")
-    left, right = min(x for x, _ in covered), max(x for x, _ in covered)
-    top, bottom = min(y for _, y in covered), max(y for _, y in covered)
-    sprite_width, sprite_height = right - left + 1, bottom - top + 1
-    scale = FILL // max(sprite_width, sprite_height)
-    if scale < 1:
-        raise ValueError(f"source sprite {sprite_width}x{sprite_height} exceeds {FILL}px icon area")
-    offset_x = (SIZE - sprite_width * scale) // 2
-    offset_y = (SIZE - sprite_height * scale) // 2
-    canvas = [[BACKGROUND] * SIZE for _ in range(SIZE)]
-    for y in range(sprite_height * scale):
-        for x in range(sprite_width * scale):
-            pixel = rows[top + y // scale][left + x // scale]
-            if pixel[3] == 255:
-                canvas[offset_y + y][offset_x + x] = pixel
+def drawn_size(size):
+    """Return the largest drawn size that fits size a whole number of times."""
+    return max(dots for dots in DRAWN if size % dots == 0)
+
+
+def draw_tile(size):
+    """Return the opaque dot art at size x size."""
+    dots = drawn_size(size)
+    _, _, rows = read_rgba(SOURCES / f"dots_{dots}.png")
+    scale = size // dots
+    return [[pixel for pixel in row for _ in range(scale)] for row in rows for _ in range(scale)]
+
+
+def draw_icon(size=256):
+    """Return the Windows and project icon: the dot art with corners cut in whole dots."""
+    canvas, dots = draw_tile(size), drawn_size(size)
+    scale, radius = size // dots, DRAWN[dots]
+    for y in range(radius):
+        for x in range(radius):
+            if (radius - x - 0.5) ** 2 + (radius - y - 0.5) ** 2 > radius * radius:
+                for row in (*range(y * scale, (y + 1) * scale), *range(size - (y + 1) * scale, size - y * scale)):
+                    canvas[row][x * scale:(x + 1) * scale] = [CLEAR] * scale
+                    canvas[row][size - (x + 1) * scale:size - x * scale] = [CLEAR] * scale
+    return canvas
+
+
+def corner_coverage(size):
+    """Return rows of 0..1 coverage of a size x size square with smooth macOS corners (4x4 samples per pixel)."""
+    radius = size * MAC_CORNER
+    rows = [[1.0] * size for _ in range(size)]
+    for y in range(int(radius) + 1):
+        for x in range(int(radius) + 1):
+            inside = 0
+            for i in range(16):
+                dx, dy = radius - x - (i % 4 + 0.5) / 4, radius - y - (i // 4 + 0.5) / 4
+                inside += dx <= 0 or dy <= 0 or dx * dx + dy * dy <= radius * radius
+            for row, column in ((y, x), (y, size - 1 - x), (size - 1 - y, x), (size - 1 - y, size - 1 - x)):
+                rows[row][column] = inside / 16
+    return rows
+
+
+def average(pixels):
+    """Return the mean of RGBA pixels, weighting each color by its alpha."""
+    alpha = sum(pixel[3] for pixel in pixels)
+    if not alpha:
+        return CLEAR
+    return (*((sum(pixel[c] * pixel[3] for pixel in pixels) + alpha // 2) // alpha for c in range(3)),
+            round(alpha / len(pixels)))
+
+
+def draw_mac_icon(size):
+    """Return the macOS icon: a rounded tile inside an empty margin, like other Dock icons.
+
+    The drawn dots stay whole at 1024, 64 and 32 px. The sizes between are the 1024 px picture averaged down.
+    """
+    if size in MAC_TILES:
+        tile = MAC_TILES[size]
+        art, coverage, margin = draw_tile(tile), corner_coverage(tile), (size - tile) // 2
+        canvas = [[CLEAR] * size for _ in range(size)]
+        for y in range(tile):
+            for x in range(tile):
+                if coverage[y][x]:
+                    canvas[margin + y][margin + x] = (*art[y][x][:3], round(255 * coverage[y][x]))
+        return canvas
+    master, step = draw_mac_icon(1024), 1024 // size
+    canvas = []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            block = [master[y * step + j][x * step + i] for j in range(step) for i in range(step)]
+            row.append(average(block))
+        canvas.append(row)
     return canvas
 
 
@@ -102,14 +158,31 @@ def png_chunk(kind, data):
 
 
 def encode_png(canvas):
+    size = len(canvas)
     raw = bytearray()
     for row in canvas:
         raw.append(0)  # filter type: none
         for pixel in row:
             raw.extend(pixel)
-    header = struct.pack(">IIBBBBB", SIZE, SIZE, 8, 6, 0, 0, 0)
+    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
     return (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", header)
             + png_chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + png_chunk(b"IEND", b""))
+
+
+def encode_ico(images):
+    """Pack {size: PNG bytes} into a Windows .ico file."""
+    offset = 6 + 16 * len(images)
+    entries, body = b"", b""
+    for size, data in images.items():
+        entries += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(data), offset + len(body))
+        body += data
+    return struct.pack("<HHH", 0, 1, len(images)) + entries + body
+
+
+def encode_icns(images):
+    """Pack {icon type: PNG bytes} into a macOS .icns file."""
+    body = b"".join(kind + struct.pack(">I", 8 + len(data)) + data for kind, data in images.items())
+    return b"icns" + struct.pack(">I", 8 + len(body)) + body
 
 
 def main(argv):
@@ -118,8 +191,15 @@ def main(argv):
         return 2
     output = Path(argv[1])
     output.mkdir(parents=True, exist_ok=True)
-    (output / "icon.png").write_bytes(encode_png(draw_icon()))
-    print(output / "icon.png")
+    mac = {size: encode_png(draw_mac_icon(size)) for size in sorted(set(ICNS_TYPES.values()))}
+    files = {
+        "icon.png": encode_png(draw_icon()),
+        "icon.ico": encode_ico({size: encode_png(draw_icon(size)) for size in ICO_SIZES}),
+        "icon.icns": encode_icns({kind: mac[size] for kind, size in ICNS_TYPES.items()}),
+    }
+    for name, data in files.items():
+        (output / name).write_bytes(data)
+        print(output / name)
     return 0
 
 
