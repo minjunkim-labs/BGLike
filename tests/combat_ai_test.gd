@@ -1094,6 +1094,41 @@ func _test_rock_wall_detours() -> void:
 	_check(turns_used in [1, 2, 3] and CombatGrid.distance(actor.cell, sealed.units[1].cell) == 1,
 		"가까운 아군이 벽에 갇혔으면 걸어서 닿는 아군에게 감: %d턴, %s" % [turns_used, actor.cell])
 
+	# 돌아가는 도중에 다른 아군이 평면 거리로 더 가까워져도 왕복하지 않는다.
+	# A는 위쪽 길, B는 아래쪽 길 끝에 있고 두 길은 오른쪽과 왼쪽에서만 이어진다.
+	var rows: Array[String] = [
+		"########################",
+		"#...A.................#.",
+		"#####################.#.",
+		"#........E............#.",
+		"#.####################..",
+		"#.................B...#.",
+		"########################",
+	]
+	var loop: Fixture = _rock_wall_fixture(false, Vector2i(24, 7), Vector2i(4, 1))
+	actor = loop.units[2]
+	for y: int in range(rows.size()):
+		for x: int in range(rows[y].length()):
+			if rows[y][x] == "#":
+				loop.actions.grid.blocked_cells.append(Vector2i(x, y))
+	actor.cell = Vector2i(9, 3)
+	loop.units[3].cell = Vector2i(23, 1)
+	loop.units[1].hit_points = loop.units[1].get_max_hit_points()
+	loop.units[1].cell = Vector2i(18, 5)
+	loop.actions.create_prop(Vector2i(23, 3), "rock_wall")
+	turns_used = await _turns_to_act(loop, actor)
+	_check(turns_used > 0, "가까운 아군이 바뀌어도 왕복하지 않고 공격: %d턴, %s" % [turns_used, actor.cell])
+	# 상관없는 바위벽이 있어도 점프로 칠 수 있는 가까운 아군을 버리지 않는다.
+	var ledge: Fixture = _rock_wall_fixture(false, Vector2i(16, 5), Vector2i(4, 1))
+	actor = ledge.units[2]
+	actor.cell = Vector2i(2, 1)
+	ledge.actions.grid.heights = {Vector2i(4, 0): 2, Vector2i(4, 1): 2}
+	ledge.units[1].hit_points = ledge.units[1].get_max_hit_points()
+	ledge.units[1].cell = Vector2i(15, 3)
+	ledge.actions.create_prop(Vector2i(0, 4), "rock_wall")
+	await ai.play_turn(actor, ledge.actions)
+	_check(actor.cell == Vector2i(4, 0) and actor.action_left == 0, "점프로 칠 수 있는 가까운 아군이 먼저: " + str(actor.cell))
+
 
 ## actor가 기본 공격을 쓸 때까지의 턴 수. 6턴 안에 못 쓰면 0이다.
 func _turns_to_act(f: Fixture, actor: CombatUnit) -> int:
