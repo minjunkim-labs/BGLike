@@ -108,9 +108,9 @@ static var _enemy_rules: LocalizedValue = LocalizedValue.new(func() -> Dictionar
 	"second_wind": TranslationServer.tr("쓸 때: HP가 절반 이하이면 공격보다 먼저"),
 	"disengage": TranslationServer.tr("쓸 때: 아군이 주변에 붙으면\n효과: 기회 공격을 받지 않고 물러난 뒤 쏨"),
 	"spawn": TranslationServer.tr("쓸 때: 턴마다 공격 대신\n효과: 인접한 빈 칸에 새끼 거미 1마리\n빈 칸이 없거나 새끼 거미가 %d마리면: 공격함") % CombatActionRules.MAX_SPIDERLINGS,
-	"pull": TranslationServer.tr("쓸 때: 공격보다 먼저\n대상: 사거리 안에서 가장 먼 아군\n사거리 안에 없으면: 걸어가서 끌어옴\n효과: 옆으로 끌어옴\n끌려간 칸이 낭떠러지면: 낙사\n쓴 다음 턴: 쓸 수 없음"),
-	"spin": TranslationServer.tr("쓸 때: 둘레 3×3칸에 아군 2명 이상\n대상: 그 안의 모든 아군"),
-	"fog": TranslationServer.tr("쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n대상: 가장 가까운 아군 쪽, 독안개 밖의 아군부터\n깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림")
+	"pull": TranslationServer.tr("쓸 때: 공격보다 먼저\n대상: 사거리 안에서 가장 먼 아군\n사거리 안에 없으면: 걸어가서 닿으면 끌어옴\n효과: 옆으로 끌어옴\n끌려간 칸이 낭떠러지면: 낙사\n쓴 다음 턴: 쓸 수 없음"),
+	"spin": TranslationServer.tr("쓸 때: 둘레 3×3칸, 높이 차 1 이하에 아군 2명 이상\n대상: 그 아군 모두"),
+	"fog": TranslationServer.tr("쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n대상: 가장 가까운 아군 쪽, 독안개 밖의 아군부터\n사거리 밖이면: 걸어가서 닿으면 깖\n깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림")
 })
 static var RANGED_ATTACK_INTRO: String:
 	get:
