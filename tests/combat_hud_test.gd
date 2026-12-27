@@ -1415,10 +1415,15 @@ func _test_unit_art() -> void:
 		var portrait: Button = (hud.get("_portraits") as Dictionary)[unit] as Button
 		var ring: float = 3.0
 		_check(portrait.icon == CombatUnit.face_texture(unit.get_art_id(), not unit.is_ally)
+			and portrait.get_theme_constant("icon_max_width") == 0 and not portrait.expand_icon
 			and portrait.size - Vector2.ONE * ring * 2.0 == portrait.icon.get_size(),
 			"순서 초상의 얼굴은 줄이지 않고 조작 중 테두리의 안쪽을 채움: %s %s" % [unit.get_display_name(), portrait.size])
+		hud.show_unit(unit)
+		_check(hud.unit_portrait.texture.get_size() == hud.unit_portrait.size, "유닛 정보 칸의 얼굴도 줄이거나 늘리지 않음")
+		var tile: Control = hud.unit_portrait.get_parent() as Control
+		_check(FramePixels.ring(tile.get_theme_stylebox("panel")) == (CombatUnit.TEAM_ALLY_COLOR if unit.is_ally else CombatUnit.TEAM_ENEMY_COLOR),
+			"유닛 정보 칸의 얼굴 틀은 편 색: " + unit.get_display_name())
 	hud.show_unit(units[0])
-	_check(hud.unit_portrait.texture.get_size() == hud.unit_portrait.size, "유닛 정보 칸의 얼굴도 줄이거나 늘리지 않음")
 
 
 ## 초상은 그림의 가운데를 칸 중심에 둔다. 발 기준인 전투 그림을 그대로 넣으면 유닛이 옆과 위아래로 치우쳐 보인다.
