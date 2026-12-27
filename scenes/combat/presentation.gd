@@ -248,7 +248,7 @@ func _on_swept(actor: CombatUnit, facing: Vector2i) -> void:
 	_pending_sweep = func() -> void:
 		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
 		_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
-	if not actor.has_swing():
+	if not (_actions.busy and actor.has_swing()):
 		_play_pending_sweep()
 
 
@@ -258,11 +258,16 @@ func _play_pending_sweep() -> void:
 	_pending_sweep = Callable()
 
 
-## 동작이 끝났는데도 치켜든 채면(대상이 사라짐, 전투 포기) 때리지 않고 자세를 푼다. 대상이 없는 휩쓸기는 여기서 베기 효과를 보인다.
+## 동작이 끝났는데도 치켜든 채면(대상이 사라짐) 때리지 않고 자세를 푼다. 대상이 없는 휩쓸기는 여기서 베기 효과를 보인다.
 func _on_actions_changed() -> void:
 	if _actions.busy:
 		return
 	_play_pending_sweep()
+	_lower_swing()
+
+
+## 치켜든 칼을 때리지 않고 내린다.
+func _lower_swing() -> void:
 	if is_instance_valid(_raised):
 		_raised.cancel_attack()
 	_raised = null
@@ -322,6 +327,7 @@ func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
 		return
 	if _callbacks.show_enemy_action.is_valid():
 		await _callbacks.show_enemy_action.call()
+	unit.cancel_attack()
 	unit.face_toward(destination)
 	_sounds.play(CombatSounds.step_cue(_actions.grid, _callbacks.get_stage.call(), cell))
 	unit.is_moving = true
@@ -347,6 +353,7 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 		await _callbacks.show_enemy_action.call()
 	var step_duration: float = duration(MOVE_STEP_TIME * 2.0)
 	var apex: float = -float(_map.tile_set.tile_size.y)
+	unit.cancel_attack()
 	unit.face_toward(destination)
 	_sounds.play(&"jump")
 	unit.is_moving = true
@@ -442,8 +449,14 @@ func animate_roll(roll: CombatDiceRoll) -> void:
 	var raised: CombatUnit = _raised
 	if roll.roller.is_ally:
 		await _dice_view.play(roll)
-	if raised != null and raised == _raised:
-		await _strike()
+	if raised == null or raised != _raised:
+		return
+	if _actions.is_over():
+		# 굴리는 중에 전투를 포기했다. 결과를 적용하지 않으므로 내려치지 않는다.
+		_pending_sweep = Callable()
+		_lower_swing()
+		return
+	await _strike()
 
 
 ## 빈 칸을 겨눈 화살 연출.

@@ -5312,9 +5312,7 @@ func _test_camera_shake() -> void:
 	camera.advance(total - step * 2.0)
 	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home),
 		"겹친 흔들림은 늘어나지 않고 원래 자리로 돌아옴")
-	# 동작 중이 아니면 기다릴 타격이 없어 바로 흔들린다. 실제 휩쓸기의 시점은 _test_warrior_swing()이 본다.
 	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT)
-	actions.changed.emit()
 	camera.advance(0.001)
 	_check(camera.shake_offset() == Vector2i(1, 0), "휩쓸기에 1 논리 px 흔들림")
 	# 약한 흔들림 중에 강한 타격(전투 불능)이 오면 세기만 올린다.
@@ -6114,12 +6112,14 @@ func _test_warrior_swing() -> void:
 		strikes.append([String(sprite.animation), sprite.frame, hit])
 	actions.struck.connect(on_struck)
 	var sweeps: Array[int] = []
-	var on_effect: Callable = func(_node: Node) -> void:
-		if (battle.get("presentation") as CombatPresentation).get("_pending_sweep").is_valid():
-			return
-		if sweeps.is_empty() and sprite.animation.begins_with("attack"):
-			sweeps.append(sprite.frame)
-	for case: String in ["attack", "miss", "cross_slash", "sweep", "counter", "abort"]:
+	var on_effect: Callable = func(node: Node) -> void:
+		var effect: AnimatedSprite2D = node as AnimatedSprite2D
+		if effect != null and "/sweep_" in effect.sprite_frames.get_frame_texture(&"play", 0).resource_path and strikes.is_empty():
+			sweeps.append(sprite.frame if sprite.animation == &"attack_right" else -1)
+	var on_reaction: Callable = func(_kind: String, _prompt: String) -> void:
+		hud.reaction_dialog.get_ok_button().pressed.emit()
+	actions.reaction_requested.connect(on_reaction)
+	for case: String in ["attack", "miss", "cross_slash", "sweep", "background", "counter", "crate", "move_away", "abort", "over"]:
 		_reset_units()
 		for index: int in range(units.size()):
 			units[index].cell = Vector2i(index, 0)
@@ -6140,7 +6140,9 @@ func _test_warrior_swing() -> void:
 			rolls = [1]
 		elif case in ["cross_slash", "sweep"]:
 			rolls.append_array(rolls.duplicate())
-		elif case in ["counter", "abort"]:
+		elif case in ["counter", "crate"]:
+			rolls = [3]
+		elif case in ["abort", "over"]:
 			rolls = []
 		actions.dice = ScriptedDice.new(rolls)
 		# 굴림이 도는 동안의 자세와 그때까지의 타격 수.
@@ -6150,6 +6152,11 @@ func _test_warrior_swing() -> void:
 				waiting.append(sprite.frame)
 		process_frame.connect(watch)
 		var side: String = "attack_right" if case == "sweep" else "attack_left"
+		var other_result: CombatChecks.RollResult = CombatChecks.RollResult.new()
+		other_result.rolls = [5]
+		other_result.selected_roll = 5
+		other_result.total = 5
+		var other_roll: CombatDiceRoll = CombatDiceRoll.save(warrior, 20, other_result, 0, "DC", 9)
 		match case:
 			"attack", "miss":
 				await actions.attack(warrior, target)
@@ -6163,12 +6170,41 @@ func _test_warrior_swing() -> void:
 				effects.child_entered_tree.connect(on_effect)
 				await actions.sweep(warrior, target.cell)
 				effects.child_entered_tree.disconnect(on_effect)
-				_check(strikes.size() == 2 and sweeps == [CombatUnit.SWING_STRIKE_FRAME],
+				_check(strikes.size() == 2 and not sweeps.is_empty()
+					and sweeps.all(func(frame: int) -> bool: return frame == CombatUnit.SWING_STRIKE_FRAME),
 					"휩쓸기의 베기 효과는 처음 내려칠 때 보인다: %s %s" % [strikes, sweeps])
+			"background":
+				# 먼저 시작한 배경 굴림이 끝나도 자기 명중굴림을 마저 기다린다.
+				actions.resolution.show_roll_in_background(other_roll)
+				await actions.attack(warrior, target)
+				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, true]], "배경 굴림이 아니라 명중굴림이 끝난 뒤 내려친다: %s" % [strikes])
 			"counter":
-				await actions.counter_animation.call(warrior, target)
-				_check(sprite.animation == side and sprite.frame == CombatUnit.SWING_STRIKE_FRAME and sprite.is_playing(),
-					"반격은 굴림을 기다리지 않고 칼이 닿는 그림까지 휘두른다")
+				await actions.call("_counter", warrior, target)
+				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, true]], "반격은 굴림을 기다리지 않고 칼이 닿는 그림에서 맞는다: %s" % [strikes])
+			"crate":
+				target.cell = Vector2i(0, 9)
+				var touched: Array[int] = []
+				var on_touch: Callable = func(node: Node) -> void:
+					if node.name == &"PropAnimation":
+						touched.append(sprite.frame)
+				battle.map.child_entered_tree.connect(on_touch)
+				await actions.attack_prop(warrior, actions.create_prop(Vector2i(4, 5), "crate"))
+				battle.map.child_entered_tree.disconnect(on_touch)
+				_check(touched == [CombatUnit.SWING_STRIKE_FRAME], "상자는 멈추지 않고 휘둘러 칼이 닿는 그림에서 흔들린다: %s" % [touched])
+				actions.grid.props.clear()
+			"move_away":
+				await actions.attack(warrior, target)
+				actions.move_to(warrior, Vector2i(6, 5))
+				_check(sprite.animation == &"move_right", "칼을 거두는 중에 움직이면 바로 걷는다: %s" % sprite.animation)
+				while actions.busy:
+					await process_frame
+			"over":
+				await actions.attack_animation.call(warrior, target)
+				for unit: CombatUnit in units:
+					if not unit.is_ally:
+						unit.hit_points = 0
+				await actions.roll_animation.call(other_roll)
+				_check(actions.is_over() and sprite.animation == &"idle_left", "전투가 끝났으면 내려치지 않고 자세를 푼다")
 			"abort":
 				await actions.attack_animation.call(warrior, target)
 				_check(sprite.frame == CombatUnit.SWING_RAISED_FRAME and not sprite.is_playing(), "굴림 전에는 칼을 치켜들고 멈춘다")
@@ -6181,6 +6217,7 @@ func _test_warrior_swing() -> void:
 		await create_timer(CombatPresentation.duration(warrior.swing_time_left()) + 0.1).timeout
 		_check(sprite.animation.begins_with("idle") and warrior.swing_time_left() == 0.0, "%s: 휘두른 뒤 대기로 돌아온다" % case)
 	actions.struck.disconnect(on_struck)
+	actions.reaction_requested.disconnect(on_reaction)
 	_reset_units()
 	battle.call("_update_turn_ui")
 

@@ -1096,10 +1096,11 @@ func swing_time_left() -> float:
 	return swing_time(frame, frame + 1) * (1.0 - _sprite.frame_progress) + swing_time(frame + 1, SWING_FRAME_TIMES[get_art_id()].size())
 
 
-## 때리지 않고 끝난 공격 자세를 푼다.
+## 공격 자세를 바로 푼다. 때리지 않고 끝났거나, 칼을 거두는 중에 움직일 때 부른다.
 func cancel_attack() -> void:
-	_attacking = false
-	_update_animation()
+	if _attacking:
+		_attacking = false
+		_update_animation()
 
 
 func face_toward(destination: Vector2) -> void:
