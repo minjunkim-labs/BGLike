@@ -262,6 +262,8 @@ func _play_pending_sweep() -> void:
 func _on_actions_changed() -> void:
 	if _actions.busy:
 		return
+	if _actions.is_over():
+		_pending_sweep = Callable()
 	_play_pending_sweep()
 	_lower_swing()
 

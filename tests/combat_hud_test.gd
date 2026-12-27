@@ -6119,7 +6119,7 @@ func _test_warrior_swing() -> void:
 	var on_reaction: Callable = func(_kind: String, _prompt: String) -> void:
 		hud.reaction_dialog.get_ok_button().pressed.emit()
 	actions.reaction_requested.connect(on_reaction)
-	for case: String in ["attack", "miss", "cross_slash", "sweep", "background", "counter", "crate", "move_away", "abort", "over"]:
+	for case: String in ["attack", "miss", "cross_slash", "sweep", "background", "counter", "crate", "move_away", "abort", "over", "sweep_over"]:
 		_reset_units()
 		for index: int in range(units.size()):
 			units[index].cell = Vector2i(index, 0)
@@ -6142,9 +6142,11 @@ func _test_warrior_swing() -> void:
 			rolls.append_array(rolls.duplicate())
 		elif case in ["counter", "crate"]:
 			rolls = [3]
-		elif case in ["abort", "over"]:
+		elif case in ["abort", "over", "sweep_over"]:
 			rolls = []
-		actions.dice = ScriptedDice.new(rolls)
+		var scripted: ScriptedDice = ScriptedDice.new(rolls)
+		# 이긴 전투는 전리품을 굴린다. 이 검사가 볼 값이 아니다.
+		actions.dice = scripted.then_seeded() if case == "sweep_over" else scripted
 		# 굴림이 도는 동안의 자세와 그때까지의 타격 수.
 		var waiting: Array[int] = []
 		var watch: Callable = func() -> void:
@@ -6205,6 +6207,20 @@ func _test_warrior_swing() -> void:
 						unit.hit_points = 0
 				await actions.roll_animation.call(other_roll)
 				_check(actions.is_over() and sprite.animation == &"idle_left", "전투가 끝났으면 내려치지 않고 자세를 푼다")
+			"sweep_over":
+				# 칼을 치켜드는 동안 전투가 끝난다. 굴리지 않고 끝나므로 베기 효과도 나지 않는다.
+				var over_effects: Node = battle.get("presentation").get("_hit_effects")
+				sweeps.clear()
+				over_effects.child_entered_tree.connect(on_effect)
+				actions.sweep(warrior, target.cell)
+				for unit: CombatUnit in units:
+					if not unit.is_ally:
+						unit.hit_points = 0
+				while actions.busy:
+					await process_frame
+				over_effects.child_entered_tree.disconnect(on_effect)
+				_check(strikes.is_empty() and sweeps.is_empty() and sprite.animation.begins_with("idle"),
+					"치켜드는 중에 끝난 휩쓸기는 효과 없이 자세를 푼다: %s" % [sweeps])
 			"abort":
 				await actions.attack_animation.call(warrior, target)
 				_check(sprite.frame == CombatUnit.SWING_RAISED_FRAME and not sprite.is_playing(), "굴림 전에는 칼을 치켜들고 멈춘다")
