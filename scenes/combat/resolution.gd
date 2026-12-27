@@ -38,6 +38,8 @@ var last_damage: int = 0
 var revision: int = 0
 ## 이번 전투에서 쓰러진 유닛과 그 까닭 한 줄(`고철로봇-3000 · 회전회오리`, `독`). 패배 화면이 보인다. 저장하지 않으므로 이어하기 앞의 까닭은 없다.
 var fallen_causes: Dictionary[CombatUnit, String] = {}
+## 마지막 아군이 쓰러진 라운드. 턴 순서에서 빼면 라운드가 넘어갈 수 있어 빼기 전에 적는다. 없으면 0이다.
+var fallen_round: int = 0
 ## 확정된 굴림(CombatDiceRoll)을 보인다. 없으면 연출 없이 넘어간다. 보일지는 훅이 정한다.
 var roll_animation: Callable
 ## 전투 불능 시 시계 슬롯·장판 정리를 위해 소유자가 연결하는 훅.
@@ -53,6 +55,7 @@ var on_land_ground: Callable
 func bump_revision() -> void:
 	revision += 1
 	fallen_causes.clear()
+	fallen_round = 0
 
 
 func is_same_combat(unit: CombatUnit, expected_revision: int) -> bool:
@@ -80,6 +83,8 @@ func incapacitate(target: CombatUnit) -> void:
 	if not is_same_combat(target, start_revision):
 		return
 	if turns != null:
+		if target.is_ally:
+			fallen_round = turns.round_number
 		turns.remove_unit(target)
 	if not is_same_combat(target, start_revision):
 		return

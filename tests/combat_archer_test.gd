@@ -445,6 +445,13 @@ func _test_trick_arrow() -> void:
 	h.actions.dice = _dice([4, 15], [6, 20])
 	await h.actions.trick_arrow(h.units[0], ally.cell)
 	_check(ally.hit_points == ally.get_max_hit_points() - 4 and _burns(ally) == 1, "아군 조준: 화염이 나오면 아군이 피해와 화상")
+	# 아군의 화살에 쓰러져도 누가 무엇으로 쏘았는지 남긴다.
+	h.units[0].action_left = 1
+	ally.hit_points = 1
+	h.actions.dice = _dice([2, 15], [6, 20])
+	await h.actions.trick_arrow(h.units[0], ally.cell)
+	_check(h.actions.resolution.fallen_causes == {ally: "%s · 장난스러운 화살" % h.units[0].get_display_name()},
+		"아군 화살에 쓰러진 까닭: %s" % h.actions.resolution.fallen_causes)
 	_check(h.units[0].aegisal_left == 0, "장난스러운 화살은 애기살과 무관")
 	var armed: Fixture = _fixture()
 	armed.units[0].aegisal_left = 2

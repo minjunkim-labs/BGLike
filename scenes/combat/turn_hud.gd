@@ -1464,7 +1464,8 @@ func begin_stage(act: int, stage: int) -> void:
 
 
 ## 전멸했으면 fallen에 쓰러진 파티와 그 까닭을 담는다. 전투 포기는 비워 둔다.
-func show_result(victory: bool, graduated: bool = false, locked: bool = false, fallen: Dictionary[CombatUnit, String] = {}) -> void:
+func show_result(victory: bool, graduated: bool = false, locked: bool = false,
+	fallen: Dictionary[CombatUnit, String] = {}, lost_round: int = _current_round) -> void:
 	hide_reaction()
 	var complete: bool = victory and graduated
 	var outcome: String = "graduated" if complete else "victory" if victory else "defeat"
@@ -1473,7 +1474,7 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false, f
 	if result_label.get_theme_color("font_color") != RESULT_COLORS[outcome]:
 		result_label.add_theme_color_override("font_color", RESULT_COLORS[outcome])
 	($Result/Panel/Contents/Stage as Label).text = progress_label.text if victory else "%s · %s" % [
-		progress_label.text, tr("%d라운드") % _current_round]
+		progress_label.text, tr("%d라운드") % lost_round]
 	_show_fallen(fallen)
 	# 전멸·전투 포기는 런이 끝난다는 말을 한 줄로 알린다 (#1164).
 	($Result/Panel/Contents/Note as Label).visible = not victory
@@ -1492,6 +1493,7 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false, f
 
 
 func _build_fallen_box() -> void:
+	($Result/Panel as Control).custom_minimum_size = ($Result/Panel as Control).size
 	_fallen_box.name = "Fallen"
 	_fallen_box.add_theme_constant_override("separation", 4)
 	_fallen_box.hide()

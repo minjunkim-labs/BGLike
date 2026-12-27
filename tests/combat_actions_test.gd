@@ -590,6 +590,13 @@ func _test_rock_stun() -> void:
 	_check(target.is_stunned and target.stun_source == f.units[0],
 		"기절 상태와 시전자는 저장 뒤에도 그대로 복원된다")
 
+	# 아군이 바위에 쓰러지면 패배 화면에 보일 까닭을 남긴다.
+	f = _fixture()
+	f.units[1].cell = Vector2i(4, 6)
+	f.units[1].hit_points = 1
+	_check(await f.actions.attack_prop(f.units[0], f.actions.create_prop(Vector2i(4, 5), "rock"))
+		and f.actions.resolution.fallen_causes == {f.units[1]: "바위 충돌"}, "바위에 쓰러진 까닭: %s" % f.actions.resolution.fallen_causes)
+
 	# 성공: 풋내기 궁수는 민첩 d10의 10이 DC 10과 같아 기절하지 않고, 같은 굴림의 밀기는 계속된다.
 	f = _fixture()
 	var archer: CombatUnit = f.units[3]

@@ -1551,7 +1551,8 @@ func _update_turn_ui() -> void:
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():
-			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy, _fallen_party())
+			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy, _fallen_party(),
+				turns.round_number if _gave_up else actions.resolution.fallen_round)
 			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).
 			if _is_run_lost():
 				_delete_ended_save()

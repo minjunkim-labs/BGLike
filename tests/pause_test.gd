@@ -348,6 +348,11 @@ func _check_fallen(battle: Node2D) -> void:
 	await process_frame
 	_check(_fallen_rows(hud) == ["아군 전사", "앞서 쓰러짐", "아군 궁수", "화상"], "턴 시작 피해로 쓰러진 까닭: %s" % [_fallen_rows(hud)])
 	_check((hud.get_node("Result/Panel/Contents/Stage") as Label).text == "1막 · 1스테이지 · 1라운드", "진 라운드까지 보임")
+	# 마지막 아군이 순서의 끝이면 빠지면서 라운드가 넘어가지만 쓰러진 라운드를 보인다.
+	(battle.get("turns") as CombatTurns).round_number += 1
+	actions.changed.emit()
+	await process_frame
+	_check((hud.get_node("Result/Panel/Contents/Stage") as Label).text.ends_with("1라운드"), "쓰러진 뒤 넘어간 라운드는 보이지 않음")
 	causes.clear()
 	party[1].hit_points = 1
 	actions.resolution.deal_damage(enemy, party[1], "attack", false)
