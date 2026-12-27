@@ -720,6 +720,17 @@ func _test_boss_push_immunity() -> void:
 					label + ": 보스는 피해만 받고 전사는 전진하지 않음 HP %d" % target.hit_points)
 			_check((target.hit_points > 0 and target.cell == start) if boss_target else target.hit_points == 0,
 				label + ": 보스는 제자리, 일반 몬스터는 낙사")
+	# 강철 돌진으로 쓰러뜨린 보스의 칸으로는 전진한다.
+	var f: Fixture = _fixture()
+	var boss: CombatUnit = f.units[2]
+	var boss_cell: Vector2i = boss.cell
+	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	boss.hit_points = 1
+	ScriptedDice.start_turn(f.units[0])
+	var sides: int = f.units[0].get_ability_sides(CombatUnit.Ability.STRENGTH)
+	f.actions.dice = _dice_for([sides, 1], [sides, sides])
+	await f.actions.steel_charge(f.units[0], boss)
+	_check(boss.hit_points == 0 and f.units[0].cell == boss_cell, "강철 돌진으로 보스를 쓰러뜨리면 그 칸으로 전진")
 
 
 func _test_rock_scene_input() -> void:
