@@ -1366,9 +1366,14 @@ func _test_square_map() -> void:
 
 
 func _test_unit_art() -> void:
+	for definitions: Dictionary in [CombatUnitDefinitions.ALLY_DEFINITIONS, CombatUnitDefinitions.ENEMY_DEFINITIONS,
+		CombatUnitDefinitions.SUMMON_DEFINITIONS]:
+		for definition: Dictionary in definitions.values():
+			_check(CombatUnit.FACES.has(definition["art_id"]), "유닛마다 초상에 보일 얼굴 자리가 있음(CombatUnit.FACES): %s" % definition["art_id"])
 	for unit_id: String in ["warrior", "archer", "mage", "stone_fairy", "spiderling", "mother_spider", "fog_spider",
 		"novice_barbarian", "novice_archer", "scrap_robot_1000", "scrap_robot_2000", "scrap_robot_3000"]:
 		_check_portrait_center(unit_id)
+		_check_face(unit_id)
 		for state: String in ["idle", "move", "attack"]:
 			for direction: String in ["left", "right"]:
 				var images: Array[Image] = []
@@ -1408,9 +1413,12 @@ func _test_unit_art() -> void:
 			"점프 정점에서도 HP·상태·팝업 기준이 실제 그림을 따라간다")
 		unit.body_offset_y = 0.0
 		var portrait: Button = (hud.get("_portraits") as Dictionary)[unit] as Button
-		_check(portrait.icon != null and portrait.icon.get_size() == Vector2(64, 64)
-			and portrait.get_theme_constant("icon_max_width") == 32,
-			"고밀도 초상의 논리 표시 폭32 유지: " + unit.get_display_name())
+		var ring: float = 3.0
+		_check(portrait.icon == CombatUnit.face_texture(unit.get_art_id(), not unit.is_ally)
+			and portrait.size - Vector2.ONE * ring * 2.0 == portrait.icon.get_size(),
+			"순서 초상의 얼굴은 줄이지 않고 조작 중 테두리의 안쪽을 채움: %s %s" % [unit.get_display_name(), portrait.size])
+	hud.show_unit(units[0])
+	_check(hud.unit_portrait.texture.get_size() == hud.unit_portrait.size, "유닛 정보 칸의 얼굴도 줄이거나 늘리지 않음")
 
 
 ## 초상은 그림의 가운데를 칸 중심에 둔다. 발 기준인 전투 그림을 그대로 넣으면 유닛이 옆과 위아래로 치우쳐 보인다.
@@ -1422,6 +1430,28 @@ func _check_portrait_center(unit_id: String) -> void:
 		_check(portrait.get_size() == Vector2(64, 64) and Rect2(0, 0, 64, 64).encloses(drawn),
 			"초상은 64px 칸 안에 잘리지 않음: %s" % unit_id)
 		_check(absf(off.y) <= 1.0 and absf(off.x) <= 4.0, "초상 칸의 가운데: %s %s" % [unit_id, off])
+
+
+## 얼굴 칸은 그림 안에 있고 절반 넘게 그림으로 차며, 왼쪽을 볼 때는 오른쪽을 볼 때의 거울상이다.
+func _check_face(unit_id: String) -> void:
+	for side: int in [CombatUnit.FACE_SIDE, CombatTurnHud.UNIT_CARD_FACE]:
+		var faces: Array[Image] = []
+		for to_left: bool in [false, true]:
+			var face: AtlasTexture = CombatUnit.face_texture(unit_id, to_left, side) as AtlasTexture
+			_check(face.get_size() == Vector2.ONE * side and Rect2(0, 0, 64, 64).encloses(face.region),
+				"얼굴 칸은 64px 그림 안에 있음: %s %s" % [unit_id, face.region])
+			faces.append(face.atlas.get_image().get_region(Rect2i(face.region)))
+		# 보이지 않는 픽셀의 색은 가져오기가 이웃 색으로 채워 좌우가 다르므로 비교하지 않는다.
+		var filled: int = 0
+		var differing: int = 0
+		for y: int in range(side):
+			for x: int in range(side):
+				var right: Color = faces[0].get_pixel(x, y)
+				var left: Color = faces[1].get_pixel(side - 1 - x, y)
+				filled += int(right.a > 0.0)
+				differing += int(right.a != left.a or right.a > 0.0 and right != left)
+		_check(filled * 2 > side * side, "얼굴 칸의 절반 넘게 그림이 있음: %s %d/%d" % [unit_id, filled, side * side])
+		_check(differing == 0, "왼쪽을 보는 얼굴은 오른쪽을 보는 얼굴의 거울상: %s %d" % [unit_id, side])
 
 
 ## 옮기는 동안 앞 칸의 바닥이 발을 가리지 않게 깊이 기준점은 앞 칸에 있고, 그림은 두 칸 사이를 지난다(CombatMap.slide_unit).
