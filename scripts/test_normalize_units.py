@@ -34,6 +34,8 @@ OUTLINE = (9, 11, 14)
 FEET_ROWS = 6  # expand_unit_base.FEET_ROWS
 EDGE_PUSH = {"fog_spider": 1}  # its attack leg would leave the canvas (expand_unit_base.right_frames)
 MAX_BODY_SHIFT = {"idle": 1, "move": 2, "attack": 6}  # px the mass centre may leave idle/000: breath, step, lunge
+# The warrior's raised sword lies behind its head, so the mass centre leaves the planted feet further than a lunge does.
+SWING_BODY_SHIFT = {"warrior": 8}
 RIM_COLOR = (226, 208, 160)
 RIM_UNITS = {"spiderling", "mother_spider", "fog_spider"}
 FRAME_PATHS = {
@@ -42,9 +44,16 @@ FRAME_PATHS = {
     for direction in ("left", "right")
     for index in range(2)
 }
+# Units whose attack has more than two frames. They are drawn on the current idle frame and used where they were drawn
+# (expand_unit_base.py --placed), so --drawn-dx does not move them.
+ATTACK_FRAMES = {"warrior": 6}
 # The archer also swings its bow (draw_bow_bash.py). The figure steps back in the strike frame to keep the bow on the canvas.
 EXTRA_PATHS = {
     "archer": {Path("bash", direction, f"{index:03}.png") for direction in ("left", "right") for index in range(2)}
+}
+EXTRA_PATHS |= {
+    unit_id: {Path("attack", direction, f"{index:03}.png") for direction in ("left", "right") for index in range(count)}
+    for unit_id, count in ATTACK_FRAMES.items()
 }
 BASH_STEP_BACK = 5
 
@@ -98,7 +107,10 @@ class NormalizeUnitsTest(unittest.TestCase):
             for direction in ("left", "right"):
                 idle = middle(UNITS / unit_id / "idle" / direction / "000.png")
                 for state, limit in MAX_BODY_SHIFT.items():
-                    for index in range(2):
+                    count = 2
+                    if state == "attack" and unit_id in ATTACK_FRAMES:
+                        count, limit = ATTACK_FRAMES[unit_id], SWING_BODY_SHIFT[unit_id]
+                    for index in range(count):
                         path = UNITS / unit_id / state / direction / f"{index:03}.png"
                         self.assertLessEqual(abs(middle(path) - idle), limit, str(path.relative_to(UNITS)))
 
@@ -130,6 +142,8 @@ class NormalizeUnitsTest(unittest.TestCase):
                 if unit_id in self.keep_x_units and state in ("move", "attack"):
                     index = int(path.stem)
                     drawn_dx = self.keep_x_units[unit_id] + EDGE_PUSH.get(unit_id, 0)
+                    if state == "attack" and unit_id in ATTACK_FRAMES:
+                        drawn_dx = 0
                     source = SOURCES / "units" / f"{unit_id}-{state}{index}.png"
                     _, _, source_rows = read_rgba_png(source, expected_size=CANVAS)
                     source_xs = [x for row in source_rows for x, pixel in enumerate(row) if pixel[3] >= 128]

@@ -18,7 +18,7 @@ const LOB_POINT: Vector2 = Vector2(32, 24)
 const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
-## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다.
+## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다. 여러 장으로 휘두르는 유닛은 CombatUnit.SWING_FRAME_TIMES를 쓴다.
 const MELEE_ATTACK_TIME: float = 1.0 / 6.0
 ## 활 후려치기(기본값). 활을 치켜드는 동안 물러서는 거리와, 휘두르며 대상 쪽으로 나가는 거리(논리 px).
 const BASH_WINDUP_STEP: float = 1.5
@@ -88,6 +88,10 @@ var _phalanx_seeded: bool = false
 var _low_units: Dictionary[int, bool] = {}
 ## 방금 빗나간 공격의 반대쪽(오른쪽 1, 왼쪽 -1). `빗나감`이 잔상과 같은 쪽으로 비켜나게 한다.
 var _miss_side: float = 1.0
+## 칼을 치켜들고 명중굴림을 기다리는 유닛. 굴림이 끝나면 내려친다(animate_roll).
+var _raised: CombatUnit
+## 휩쓸기를 시전한 유닛이 처음 내려칠 때 보일 베기 효과.
+var _pending_sweep: Callable
 static var _reaction_textures: Dictionary[String, Texture2D] = {}
 
 
@@ -134,6 +138,8 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.cell_attack_animation = animate_cell_attack
 	actions.prop_animation = animate_prop
 	actions.roll_animation = animate_roll
+	actions.counter_animation = animate_counter
+	actions.changed.connect(_on_actions_changed)
 	turns.turn_started.connect(on_turn_started)
 
 
@@ -235,11 +241,31 @@ func _on_self_used(actor: CombatUnit, action: String) -> void:
 				_hit_effects.play_buff(unit)
 
 
+## 휩쓸기의 베기 효과와 흔들림. 여러 장으로 휘두르는 유닛이면 칼을 처음 내려칠 때까지 미룬다.
 func _on_swept(actor: CombatUnit, facing: Vector2i) -> void:
 	if _is_muted():
 		return
-	_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
-	_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
+	_pending_sweep = func() -> void:
+		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
+		_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
+	if not actor.has_swing():
+		_play_pending_sweep()
+
+
+func _play_pending_sweep() -> void:
+	if _pending_sweep.is_valid():
+		_pending_sweep.call()
+	_pending_sweep = Callable()
+
+
+## 동작이 끝났는데도 치켜든 채면(대상이 사라짐, 전투 포기) 때리지 않고 자세를 푼다. 대상이 없는 휩쓸기는 여기서 베기 효과를 보인다.
+func _on_actions_changed() -> void:
+	if _actions.busy:
+		return
+	_play_pending_sweep()
+	if is_instance_valid(_raised):
+		_raised.cancel_attack()
+	_raised = null
 
 
 func _on_status_applied(target: CombatUnit, kind: String) -> void:
@@ -345,7 +371,47 @@ func animate_attack(actor: CombatUnit, target: CombatUnit) -> void:
 		return
 	if _callbacks.show_enemy_action.is_valid():
 		await _callbacks.show_enemy_action.call()
+	if actor.has_swing():
+		await _raise_swing(actor, destination)
+		return
 	await animate_attack_at(actor, destination)
+
+
+## 명중굴림이 없는 반격. 굴림을 기다리지 않고 한 번에 휘두른다.
+func animate_counter(actor: CombatUnit, target: CombatUnit) -> void:
+	await animate_attack(actor, target)
+	await _strike()
+
+
+## 앞서 휘두른 칼을 거둔 뒤 대상 쪽으로 칼을 치켜들고 멈춘다.
+func _raise_swing(actor: CombatUnit, destination: Vector2) -> void:
+	var left: float = actor.swing_time_left()
+	if left > 0.0:
+		await get_tree().create_timer(duration(left), false).timeout
+	if not is_instance_valid(actor):
+		return
+	actor.face_toward(destination)
+	actor.play_attack()
+	await get_tree().create_timer(duration(actor.swing_time(0, CombatUnit.SWING_RAISED_FRAME)), false).timeout
+	if not is_instance_valid(actor):
+		return
+	actor.set_swing_frame(CombatUnit.SWING_RAISED_FRAME, true)
+	_raised = actor
+	await get_tree().create_timer(duration(actor.swing_time(CombatUnit.SWING_RAISED_FRAME, CombatUnit.SWING_RAISED_FRAME + 1)), false).timeout
+
+
+## 치켜든 칼을 내려친다. 칼이 닿는 그림이 나오는 순간에 돌아가므로 뒤따르는 피해·소리·흔들림이 그 순간에 맞는다.
+func _strike() -> void:
+	var actor: CombatUnit = _raised
+	_raised = null
+	if not is_instance_valid(actor):
+		return
+	var first: int = CombatUnit.SWING_RAISED_FRAME + 1
+	actor.set_swing_frame(first)
+	await get_tree().create_timer(duration(actor.swing_time(first, CombatUnit.SWING_STRIKE_FRAME)), false).timeout
+	if is_instance_valid(actor):
+		actor.set_swing_frame(CombatUnit.SWING_STRIKE_FRAME)
+		_play_pending_sweep()
 
 
 ## 궁수의 활 후려치기. 화살을 쏘지 않고 활을 치켜들었다가 대상 쪽으로 나가며 휘두른다.
@@ -369,10 +435,15 @@ func animate_bash(actor: CombatUnit, target: CombatUnit) -> void:
 
 
 ## 아군이 굴릴 때만 보인다. 몬스터의 굴림과 이어하기로 다시 실행하는 굴림은 보이지 않는다.
+## 칼을 치켜들고 기다리던 유닛은 굴림이 끝나면 내려친다. 공격보다 먼저 시작한 배경 굴림이 끝나는 것은 기다리던 굴림이 아니다.
 func animate_roll(roll: CombatDiceRoll) -> void:
-	if _is_muted() or not roll.roller.is_ally:
+	if _is_muted():
 		return
-	await _dice_view.play(roll)
+	var raised: CombatUnit = _raised
+	if roll.roller.is_ally:
+		await _dice_view.play(roll)
+	if raised != null and raised == _raised:
+		await _strike()
 
 
 ## 빈 칸을 겨눈 화살 연출.
@@ -401,6 +472,10 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 
 
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
+	if actor.has_swing():
+		await _raise_swing(actor, destination)
+		await _strike()
+		return
 	actor.face_toward(destination)
 	actor.play_attack()
 	var lob_effect: String = str(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("lob_effect", ""))

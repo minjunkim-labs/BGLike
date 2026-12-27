@@ -127,7 +127,7 @@
         "prompt": "not kept: the v1 description was overwritten when the prompt file moved to v2; v1 asked for a young human warrior in steel plate with a short grey cape and a one-handed sword, cute chibi proportions",
         "post": "restored from the floor comparison (4x) because the raw file stayed on the generating machine: shrunk to 1x on the grid, kept only pixels that matched on two floors and are in the 32-colour palette, mirrored to face right, cape recoloured to #20222E/#44478E/#7270C8 with the silhouette unchanged",
         "base_source": "units/warrior-base.png",
-        "frames": "expand_unit_base.py units/warrior-base.png warrior <units> --keep-x --drawn-dx -5 --frame move/0=units/warrior-move0.png --frame move/1=units/warrior-move1.png --frame attack/0=units/warrior-attack0.png --frame attack/1=units/warrior-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py units/warrior-base.png warrior <units> --keep-x --drawn-dx -5 --frame move/0=units/warrior-move0.png --frame move/1=units/warrior-move1.png --placed attack/0=units/warrior-attack0.png --placed attack/1=units/warrior-attack1.png --placed attack/2=units/warrior-attack2.png --placed attack/3=units/warrior-attack3.png --placed attack/4=units/warrior-attack4.png --placed attack/5=units/warrior-attack5.png; idle is a script transform, move is the drawn frames on their own columns moved by --drawn-dx, attack is the six frames of swing used where they were drawn, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-16",
@@ -140,7 +140,24 @@
           "start_pose": "standing upright, sword held upright in the right hand",
           "walk": "walking in place, feet step clearly with alternating legs, cape sways; keep the same character, helmet and proportions; feet step clearly; keep facing south-east",
           "attack": "raises the one-handed sword with the right hand and slashes it down, then recovers; keep facing south-east the whole time, body does not turn, small short slash trail inside the canvas",
-          "picked": "move 0 = walk 7, move 1 = walk 3, attack 0 = attack 1, attack 1 = attack 7 (8 frames each, counted from 0)"
+          "picked": "move 0 = walk 7, move 1 = walk 3 (8 frames each, counted from 0); attack 1 and 7 were the two attack frames until the swing below replaced them"
+        },
+        "swing": {
+          "tool": "Codex CLI (codex exec), built-in image generation",
+          "date": "2026-12-27",
+          "model": "not exposed by the tool",
+          "images": "3 generated: two sheets of key poses, then one clean sheet at the size of the base",
+          "reference": "warrior idle/right/000.png and the key poses made from it",
+          "prompt_helper": "painted_motion.py of agent-sprite-forge (MIT) wrote the pose sheets' prompts and read the drawings back to the 64x64 grid; it is not part of this repository",
+          "poses": [
+            "0 ready: the warrior's own sword upright in front",
+            "1 raised: the sword over the helmet, its tip pointing back",
+            "2 forward: the weight falls on the front knee, the sword points up and forward",
+            "3 strike: the back leg stretched, the hips low, the sword down and forward",
+            "4 recovery: the feet come together, the sword halfway up",
+            "5 recovery: standing, the sword almost upright"
+          ],
+          "post": "repaired pixel by pixel with scripts by Claude Code: helmet and face from idle/right/000.png, indigo cape lining, sword lengthened to the base sword, feet on the pivot, 16 colours of the unit; frame 1 was then redrawn so that the blade clears the helmet (knees 3 px lower, forearm longer, new blade)"
         }
       },
       "generator": {

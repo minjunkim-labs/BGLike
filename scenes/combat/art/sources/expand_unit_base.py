@@ -1,6 +1,7 @@
-"""Expand one right-facing unit base image into the 12 BGLike unit frames. Requires Pillow.
+"""Expand one right-facing unit base image into the BGLike unit frames (12, or more with --placed). Requires Pillow.
 
 usage: python3 expand_unit_base.py BASE.png UNIT_ID OUT_DIR [--frame STATE/INDEX=PNG ...] [--keep-x [--drawn-dx N]]
+       [--placed STATE/INDEX=PNG ...]
        [--breath N] [--bob N] [--lean N] [--windup N] [--strike N] [--lunge N]
 
 BASE.png is one standing pose that faces right (east or south-east), drawn on a 64x64 pixel grid with the
@@ -19,6 +20,8 @@ frame, get the same feet placement and checks, and are mirrored to the left like
 drawing made on the in-game idle frame keeps its columns, so a step or a lunge stays where it was drawn;
 only its lowest row moves to the feet row. If the idle frame has moved N px since the drawing was made, --drawn-dx N
 moves every drawn frame by the same amount, so the body does not jump between idle, move and attack.
+A drawing made on today's in-game idle frame goes in with --placed instead: it is used exactly where it was drawn.
+--placed also takes indexes above 1, for a state with more than two frames (the warrior's six-frame attack).
 Spider units (unit_rim.py RIM_UNITS) get the 1px ivory top rim on every frame, as normalize_units.py does.
 The base is placed on the ground line y = 56 and the axis x = 32: the lowest opaque row becomes row 55 and the
 middle between both feet becomes x = 32. The front foot of a 3/4 figure stands lower than the back foot, so the feet
@@ -195,6 +198,8 @@ def right_frames(base, args):
         base = frames["idle", 0] = translate(base, push)
         for key in args.frame:
             frames[key] = translate(frames[key], args.drawn_dx + push)
+    for key, path in args.placed.items():
+        frames[key] = binary_alpha(Image.open(path))
     for key, make in made_up.items():
         if key not in frames:  # a drawn frame skips the transform, which may not fit the canvas
             frames[key] = make()
@@ -205,13 +210,18 @@ def right_frames(base, args):
     return frames
 
 
-def frame_override(text):
+def frame_override(text, last_index=1):
     """STATE/INDEX=PATH, for example attack/1=slash.png."""
     name, separator, path = text.partition("=")
     state, _, index = name.partition("/")
-    if not separator or state not in STATES or index not in ("0", "1"):
-        raise argparse.ArgumentTypeError(f"expected STATE/INDEX=PNG with STATE in {STATES} and INDEX 0 or 1: {text!r}")
+    if not separator or state not in STATES or index not in [str(number) for number in range(last_index + 1)]:
+        raise argparse.ArgumentTypeError(
+            f"expected STATE/INDEX=PNG with STATE in {STATES} and INDEX 0 to {last_index}: {text!r}")
     return (state, int(index)), Path(path)
+
+
+def placed_frame(text):
+    return frame_override(text, last_index=7)
 
 
 def check(frames, unit_id, palette):
@@ -239,7 +249,7 @@ def check(frames, unit_id, palette):
             problems.append(f"{name}: no outline colour")
         colours |= used
     if len(colours) > RULES["resampling"]["max_colours"]:
-        problems.append(f"{len(colours)} colours over the 12 frames, more than {RULES['resampling']['max_colours']}")
+        problems.append(f"{len(colours)} colours over the {len(frames)} frames, more than {RULES['resampling']['max_colours']}")
     return problems, len(colours)
 
 
@@ -251,6 +261,8 @@ def main():
     parser.add_argument("--palette", type=Path, default=HERE / "palettes/unit_palette.hex")
     parser.add_argument("--frame", type=frame_override, action="append", default=[],
                         help="a drawn right-facing frame that replaces a made-up one, as STATE/INDEX=PNG")
+    parser.add_argument("--placed", type=placed_frame, action="append", default=[],
+                        help="a drawn right-facing frame made on today's in-game idle frame; --keep-x and --drawn-dx leave it alone")
     parser.add_argument("--keep-x", action="store_true",
                         help="drawn frames keep their columns (drawn on the in-game idle frame); only the feet row moves")
     parser.add_argument("--drawn-dx", type=int, default=0,
@@ -263,6 +275,7 @@ def main():
     parser.add_argument("--lunge", type=int, default=3, help="forward move of the whole body in the strike in px")
     args = parser.parse_args()
     args.frame = dict(args.frame)
+    args.placed = dict(args.placed)
     if not args.unit_id.replace("_", "").isalnum() or not args.unit_id.islower():
         parser.error(f"invalid unit id {args.unit_id!r}")
     if args.drawn_dx and not (args.keep_x and args.frame):
@@ -272,6 +285,10 @@ def main():
     for (state, index), frame in right_frames(base, args).items():
         frames[f"{state}/right/{index:03}"] = frame
         frames[f"{state}/left/{index:03}"] = ImageOps.mirror(frame)
+    for state in STATES:
+        indexes = sorted(index for name, index in args.placed if name == state)
+        if any(index > 1 and ("%s/right/%03d" % (state, index - 1)) not in frames for index in indexes):
+            parser.error(f"{state} frames must be numbered without a gap: {indexes}")
     problems, colour_count = check(frames, args.unit_id, read_palette(args.palette))
     if problems:
         print("\n".join(problems), file=sys.stderr)
@@ -282,7 +299,7 @@ def main():
         frame.save(path)
     print(json.dumps({"unit_id": args.unit_id, "frames": len(frames), "colours": colour_count,
                       "canvas": [CANVAS, CANVAS], "pivot": list(PIVOT),
-                      "drawn": sorted(f"{state}/{index}" for state, index in args.frame), "keep_x": args.keep_x, "drawn_dx": args.drawn_dx,
+                      "drawn": sorted(f"{state}/{index}" for state, index in (*args.frame, *args.placed)), "keep_x": args.keep_x, "drawn_dx": args.drawn_dx,
                       "moves": {key: getattr(args, key) for key in ("breath", "bob", "lean", "windup", "strike", "lunge")}}))
     return 0
 

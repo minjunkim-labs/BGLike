@@ -140,6 +140,7 @@ func _run() -> void:
 	await _test_camera_follow_enemy_turn(true)
 	await _test_camera_centers_after_end_turn()
 	await _test_bow_bash_swing()
+	await _test_warrior_swing()
 	await _test_reaction_flow()
 	await _test_reaction_focus()
 	_test_presentation_speed()
@@ -5311,7 +5312,9 @@ func _test_camera_shake() -> void:
 	camera.advance(total - step * 2.0)
 	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home),
 		"겹친 흔들림은 늘어나지 않고 원래 자리로 돌아옴")
+	# 동작 중이 아니면 기다릴 타격이 없어 바로 흔들린다. 실제 휩쓸기의 시점은 _test_warrior_swing()이 본다.
 	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT)
+	actions.changed.emit()
 	camera.advance(0.001)
 	_check(camera.shake_offset() == Vector2i(1, 0), "휩쓸기에 1 논리 px 흔들림")
 	# 약한 흔들림 중에 강한 타격(전투 불능)이 오면 세기만 올린다.
@@ -6086,6 +6089,98 @@ func _test_bow_bash_swing() -> void:
 		battle.child_entered_tree.disconnect(seen["_callable"])
 		_check(seen.has("origin") != bash and ("bash" in states) == bash,
 			"%s: 화살 %s, 자세 %s" % ["활 후려치기" if bash else "기본 공격", seen.has("origin"), states])
+	_reset_units()
+	battle.call("_update_turn_ui")
+
+
+## 전사는 칼을 치켜들고 굴림을 기다렸다가, 칼이 닿는 그림이 나오는 순간에 피해를 준다. 굴림이 없는 반격과 상자는 멈추지 않는다.
+func _test_warrior_swing() -> void:
+	_reset_units()
+	actions.grid.props.clear()
+	var warrior: CombatUnit = units[0]
+	var target: CombatUnit = units[2]
+	var sprite: AnimatedSprite2D = warrior.get_node("Sprite")
+	var frames: SpriteFrames = sprite.sprite_frames
+	_check(frames.get_frame_count("attack_right") == 6 and frames.get_frame_count("attack_left") == 6, "전사 공격은 좌우 6장")
+	for unit: CombatUnit in units.slice(1):
+		_check((unit.get_node("Sprite") as AnimatedSprite2D).sprite_frames.get_frame_count("attack_right") == 2 and not unit.has_swing(),
+			"다른 유닛의 공격은 그대로 2장: %s" % unit.get_display_name())
+	var seconds: float = 0.0
+	for frame: int in range(6):
+		seconds += frames.get_frame_duration("attack_right", frame) / frames.get_animation_speed("attack_right")
+	_check(absf(seconds - 0.41) < 0.001, "전사 공격 전체 길이 0.41초: %s" % seconds)
+	var strikes: Array[Array] = []
+	var on_struck: Callable = func(_attacker: CombatUnit, _target: CombatUnit, _cell: Vector2i, hit: bool) -> void:
+		strikes.append([String(sprite.animation), sprite.frame, hit])
+	actions.struck.connect(on_struck)
+	var sweeps: Array[int] = []
+	var on_effect: Callable = func(_node: Node) -> void:
+		if (battle.get("presentation") as CombatPresentation).get("_pending_sweep").is_valid():
+			return
+		if sweeps.is_empty() and sprite.animation.begins_with("attack"):
+			sweeps.append(sprite.frame)
+	for case: String in ["attack", "miss", "cross_slash", "sweep", "counter", "abort"]:
+		_reset_units()
+		for index: int in range(units.size()):
+			units[index].cell = Vector2i(index, 0)
+		warrior.cell = Vector2i(5, 5)
+		# 화면 왼쪽 위의 대상이라 왼쪽을 보고 휘두른다. 휩쓸기는 오른쪽을 본다.
+		target.cell = Vector2i(6, 5) if case == "sweep" else Vector2i(4, 5)
+		target.hit_points = 1000
+		target.reaction_left = 0
+		if case == "sweep":
+			units[3].cell = Vector2i(5, 4)
+			units[3].hit_points = 1000
+		turns.select_unit(warrior)
+		battle.call("_update_turn_ui")
+		strikes.clear()
+		# 명중굴림은 가장 큰 눈(맞음)이나 1(빗나감)이다. 대상이 둘이거나 두 번 베면 명중·피해를 한 벌 더 굴린다.
+		var rolls: Array[int] = [ScriptedDice.attack_sides(warrior)[0], 3]
+		if case == "miss":
+			rolls = [1]
+		elif case in ["cross_slash", "sweep"]:
+			rolls.append_array(rolls.duplicate())
+		elif case in ["counter", "abort"]:
+			rolls = []
+		actions.dice = ScriptedDice.new(rolls)
+		# 굴림이 도는 동안의 자세와 그때까지의 타격 수.
+		var waiting: Array[int] = []
+		var watch: Callable = func() -> void:
+			if battle.dice_view.visible and strikes.is_empty() and sprite.animation.begins_with("attack") and not sprite.is_playing():
+				waiting.append(sprite.frame)
+		process_frame.connect(watch)
+		var side: String = "attack_right" if case == "sweep" else "attack_left"
+		match case:
+			"attack", "miss":
+				await actions.attack(warrior, target)
+				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, case == "attack"]], "%s: 칼이 닿는 그림에서 판정: %s" % [case, strikes])
+			"cross_slash":
+				await actions.cross_slash(warrior, target)
+				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, true], [side, CombatUnit.SWING_STRIKE_FRAME, true]],
+					"십자 베기는 두 번 모두 칼이 닿는 그림에서 판정: %s" % [strikes])
+			"sweep":
+				var effects: Node = battle.get("presentation").get("_hit_effects")
+				effects.child_entered_tree.connect(on_effect)
+				await actions.sweep(warrior, target.cell)
+				effects.child_entered_tree.disconnect(on_effect)
+				_check(strikes.size() == 2 and sweeps == [CombatUnit.SWING_STRIKE_FRAME],
+					"휩쓸기의 베기 효과는 처음 내려칠 때 보인다: %s %s" % [strikes, sweeps])
+			"counter":
+				await actions.counter_animation.call(warrior, target)
+				_check(sprite.animation == side and sprite.frame == CombatUnit.SWING_STRIKE_FRAME and sprite.is_playing(),
+					"반격은 굴림을 기다리지 않고 칼이 닿는 그림까지 휘두른다")
+			"abort":
+				await actions.attack_animation.call(warrior, target)
+				_check(sprite.frame == CombatUnit.SWING_RAISED_FRAME and not sprite.is_playing(), "굴림 전에는 칼을 치켜들고 멈춘다")
+				actions.changed.emit()
+				_check(sprite.animation == &"idle_left", "굴림 없이 끝난 동작은 치켜든 자세를 푼다")
+		process_frame.disconnect(watch)
+		if case in ["attack", "miss", "cross_slash", "sweep"]:
+			_check(not waiting.is_empty() and waiting.all(func(frame: int) -> bool: return frame == CombatUnit.SWING_RAISED_FRAME),
+				"%s: 굴림이 도는 동안 칼을 치켜든 자세로 기다린다" % case)
+		await create_timer(CombatPresentation.duration(warrior.swing_time_left()) + 0.1).timeout
+		_check(sprite.animation.begins_with("idle") and warrior.swing_time_left() == 0.0, "%s: 휘두른 뒤 대기로 돌아온다" % case)
+	actions.struck.disconnect(on_struck)
 	_reset_units()
 	battle.call("_update_turn_ui")
 
