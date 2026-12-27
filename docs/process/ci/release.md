@@ -52,6 +52,7 @@ git push origin v0.x.y
 1. **버전과 변경 요약**: 출시 태그(`v0.x.y`)와 이번 버전에서 바뀐 핵심 내용.
 2. **최소 사양**: Windows 10 64비트, Intel UHD 620급 내장 GPU(OpenGL 3.3 이상), RAM 8GB, 1920×1080 화면.
 3. **비서명 실행 안내**:
-   - macOS: 앱 아이콘을 우클릭한 뒤 **열기**를 선택해 실행합니다.
+   - macOS: 앱을 한 번 두 번 클릭해 열고, 경고 창을 닫습니다. **시스템 설정 → 개인정보 보호 및 보안**을 맨 아래까지 내려 **그래도 열기**를 누르고 로그인 암호를 입력합니다. 이 버튼은 앱을 열어 본 뒤 약 1시간만 보입니다. 다음부터는 바로 열립니다.
+     - 우클릭 → 열기는 안내하지 않습니다. macOS 15부터 이 방법으로는 경고를 넘길 수 없습니다([Apple 공지](https://developer.apple.com/news/?id=saqachfa), [Apple 안내](https://support.apple.com/guide/mac-help/open-an-app-by-overriding-security-settings-mh40617/mac)).
    - Windows: SmartScreen 경고가 뜨면 **추가 정보**를 누른 뒤 **실행**을 선택합니다.
 4. **저장 호환 안내**: 0.x 버전 동안에는 저장 형식이 바뀌면 이전 버전의 저장 파일을 이어할 수 없을 수 있습니다.
