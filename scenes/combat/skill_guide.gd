@@ -98,6 +98,35 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"moving_shot": TranslationServer.tr("쏘고 나서 한 걸음 가볍게 물러납니다."),
 	"mole_feet": TranslationServer.tr("모래와 기름에 발이 걸리지 않습니다.")
 })
+## 적 스킬의 한 줄 요약. 누구를 노리는지 또는 언제 쓰는지다. 순서 초상의 설명에 쓴다.
+## 그 적이 늘 따르는 규칙(CombatEnemyAi)이고 이번 턴의 행동 예고가 아니다.
+static var ENEMY_BRIEFS: Dictionary[String, String]:
+	get:
+		return _enemy_briefs.value()
+static var _enemy_briefs: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
+	"attack": TranslationServer.tr("HP가 낮은 아군부터"),
+	"second_wind": TranslationServer.tr("HP가 절반 이하이면 회복"),
+	"disengage": TranslationServer.tr("옆에 붙으면 물러나서 쏨"),
+	"spawn": TranslationServer.tr("턴마다 새끼 거미 1마리"),
+	"pull": TranslationServer.tr("가장 먼 아군을 끌어옴"),
+	"spin": TranslationServer.tr("옆에 2명 이상 모이면 씀"),
+	"fog": TranslationServer.tr("가까운 아군 쪽에 깖")
+})
+## 적 스킬의 규칙 줄(`조건: 결과`). 수치는 facts가 뒤에 붙인다.
+static var ENEMY_RULES: Dictionary[String, String]:
+	get:
+		return _enemy_rules.value()
+static var _enemy_rules: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
+	"attack": TranslationServer.tr("대상: 닿는 아군 중 HP가 가장 낮은 쪽\n닿는 아군이 없으면: 가까운 아군 쪽으로 다가감"),
+	"second_wind": TranslationServer.tr("쓸 때: HP가 절반 이하이면 공격보다 먼저"),
+	"disengage": TranslationServer.tr("쓸 때: 아군이 주변에 붙으면\n효과: 기회 공격을 받지 않고 물러난 뒤 쏨"),
+	"spawn": TranslationServer.tr("쓸 때: 턴마다 공격 대신\n효과: 인접한 빈 칸에 새끼 거미 1마리\n빈 칸이 없으면: 공격함"),
+	"pull": TranslationServer.tr("쓸 때: 공격보다 먼저\n대상: 사거리 안에서 가장 먼 아군\n효과: 옆으로 끌어옴, 피해 없음\n쓴 다음 턴: 쓸 수 없음"),
+	"spin": TranslationServer.tr("쓸 때: 둘레 3×3칸에 아군 2명 이상\n대상: 그 안의 모든 아군"),
+	"fog": TranslationServer.tr("쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n대상: 걸어서 가장 가까운 아군 쪽\n들어가거나 그 위에서 턴을 시작하면: 내성굴림")
+})
 static var RANGED_ATTACK_INTRO: String:
 	get:
 		return TranslationServer.tr("멀리 있는 적에게 화살을 쏩니다.")
@@ -160,6 +189,30 @@ static func rules(actor: CombatUnit, skill: String) -> PackedStringArray:
 	if skill not in CombatActionRules.PASSIVES:
 		text = CombatActionRules.effect(actor, skill)
 	return text.split("\n", false)
+
+
+## 적이 쓰는 동작. 유닛 정보 칸과 초상 설명이 이 순서로 보인다. 아군이면 비어 있다.
+static func enemy_skills(unit: CombatUnit) -> Array[String]:
+	var skills: Array[String] = []
+	if not unit.is_ally:
+		skills.assign(CombatUnitDefinitions.for_unit(unit.kind, false)["actions"])
+	return skills
+
+
+## 화면에 적는 적 스킬 이름. 독안개는 아군 화면에 나올 일이 없어 NAMES에 없다.
+static func enemy_skill_name(skill: String) -> String:
+	return TranslationServer.tr("독안개") if skill == "fog" else CombatActionRules.NAMES[skill]
+
+
+## 적 스킬의 호버 설명: 이름, 누구에게 언제 쓰는지, 수치, 남은 횟수.
+static func enemy_tip(unit: CombatUnit, skill: String) -> String:
+	var lines: Array[String] = [enemy_skill_name(skill), ENEMY_RULES[skill]]
+	var details: String = CombatActionRules.details(unit, skill)
+	if not details.is_empty():
+		lines.append(details)
+	if skill in CombatActionRules.USES_PER_ACT:
+		lines.append(TranslationServer.tr("전투마다 %d회 · %d회 남음") % [CombatActionRules.USES_PER_ACT[skill], CombatActionRules.uses_left(unit, skill)])
+	return "\n".join(lines)
 
 
 ## 유닛이 능력치를 쓰는 곳. 한 줄이 `쓰임: 무엇`이다. 지금 가진 동작과 장비, 이 유닛이 받을 수 있는 내성굴림만 적는다.
@@ -341,6 +394,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 					chances.append(CombatActionRules.save_chance_text(actor, unit, skill))
 			if not chances.is_empty():
 				found.append(Fact.new("", TranslationServer.tr("내성 성공률"), "", " · ".join(chances)))
+		"fog":
+			found.append(_save(actor, skill, TranslationServer.tr("실패하면 독 1중첩")))
 		"shove", "pull", "vine_pull":
 			found.append(_save(actor, skill, TranslationServer.tr("성공하면 버팀")))
 		"aegisal":

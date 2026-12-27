@@ -294,6 +294,9 @@ var _threat_active: bool = false
 var _status_buttons: Array[Button] = []
 var _status_signature: Array[PackedStringArray] = []
 var _status_display_text: String = ""
+## 유닛 정보 칸의 적 스킬 줄. 능력치를 접어 두어도 보인다.
+var enemy_skill_row: HFlowContainer = HFlowContainer.new()
+var _enemy_skill_tips: PackedStringArray = []
 # 기본 툴팁 창 대신 같은 HUD의 최상단에 설명을 그린다.
 var _tooltip: HoverTooltip = HoverTooltip.new()
 ## 스킬 버튼 설명을 지연 생성할 때 쓰는 마지막 refresh_actions의 상태(#840).
@@ -539,6 +542,8 @@ func _ready() -> void:
 		# 다른 능력치나 상태를 덮지 않게 유닛 정보 칸의 마지막 줄 아래에 둔다.
 		if status_row.is_ancestor_of(target) or ability_grid.is_ancestor_of(target):
 			return Vector2(target.get_global_rect().position.x, status_row.get_global_rect().end.y + TOOLTIP_GAP)
+		if enemy_skill_row.is_ancestor_of(target):
+			return Vector2(target.get_global_rect().position.x, enemy_skill_row.get_global_rect().end.y + TOOLTIP_GAP)
 		if target == unit_label or target == gold_amount:
 			var rect: Rect2 = (gold_badge if target == gold_amount else target).get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
@@ -788,6 +793,11 @@ func _configure_unit_card() -> void:
 	title_row.add_child(stats_toggle_button)
 	health_bar.reparent(header_right)
 	vitals_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	enemy_skill_row.name = "EnemySkills"
+	enemy_skill_row.add_theme_constant_override("h_separation", 2)
+	enemy_skill_row.add_theme_constant_override("v_separation", 2)
+	enemy_skill_row.hide()
+	info.add_child(enemy_skill_row)
 	stats_details_box.name = "StatsDetails"
 	stats_details_box.add_theme_constant_override("separation", 2)
 	stats_details_box.visible = false
@@ -1657,7 +1667,7 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	UiFrames.paint_button(end_button, "button" if has_available_action else "button_prompt", 6)
 
 
-## 순서 초상의 설명: 이름과 걸린 상태. HP와 AC는 같은 때에 유닛 정보 칸에 보이므로 되풀이하지 않는다.
+## 순서 초상의 설명: 이름과 걸린 상태, 적이면 스킬마다 한 줄. HP와 AC는 같은 때에 유닛 정보 칸에 보이므로 되풀이하지 않는다.
 func _portrait_tip(unit: CombatUnit) -> String:
 	var lines: PackedStringArray = [unit.get_display_name()]
 	# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503). 그 글의 첫 줄이 과부하 상태다.
@@ -1669,6 +1679,8 @@ func _portrait_tip(unit: CombatUnit) -> String:
 			states.append(entry["label"])
 	if not states.is_empty():
 		lines.append(tr("상태: %s") % ", ".join(states))
+	for skill: String in CombatSkillGuide.enemy_skills(unit):
+		lines.append("%s: %s" % [CombatSkillGuide.enemy_skill_name(skill), CombatSkillGuide.ENEMY_BRIEFS[skill]])
 	if not overload.is_empty():
 		lines.append(overload)
 	return "\n".join(lines)
@@ -1754,6 +1766,22 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 		_status_buttons.append(button)
 
 
+## 적이면 가진 스킬을 이름 버튼으로 보이고, 올리면 누구를 노리고 얼마나 아픈지 알린다. 같은 내용이면 다시 만들지 않는다.
+func _rebuild_enemy_skills(unit: CombatUnit) -> void:
+	var skills: Array[String] = CombatSkillGuide.enemy_skills(unit)
+	var tips: PackedStringArray = []
+	for skill: String in skills:
+		tips.append(CombatSkillGuide.enemy_tip(unit, skill))
+	enemy_skill_row.visible = not skills.is_empty()
+	if tips == _enemy_skill_tips:
+		return
+	_enemy_skill_tips = tips
+	for child: Node in enemy_skill_row.get_children():
+		child.free()
+	for index: int in skills.size():
+		enemy_skill_row.add_child(_make_status_button(CombatSkillGuide.enemy_skill_name(skills[index]), tips[index]))
+
+
 ## 마우스가 머무는 유닛을 유닛 정보 칸에 잠깐 보인다. null이면 원래 보이던 유닛으로 돌아간다.
 func peek_unit(unit: CombatUnit) -> void:
 	if _peeked == unit:
@@ -1806,6 +1834,7 @@ func show_unit(shown: CombatUnit) -> void:
 		tr("사거리 %d칸") % unit.get_attack_range(),
 	]
 	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
+	_rebuild_enemy_skills(unit)
 	_fit_details()
 
 

@@ -2661,7 +2661,8 @@ func _test_layout() -> void:
 				"%s: 상단 좌측 런 트랙·중앙 턴 순서·우측 유닛 카드가 서로 겹치지 않음" % size)
 			_check(order_scroll.position.x > top_left.end.x and order_scroll.end.x < details.position.x,
 				"%s: 턴 순서 띠는 상단 중앙에 배치됨 %s / %s / %s" % [size, top_left, order_scroll, details])
-			_check(not (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
+			# 숨은 예측은 배치되지 않아 옛 자리에 남는다.
+			_check(not hud.preview_label.visible or not (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().intersects(
 				hud.preview_label.get_global_rect()), "유닛 정보와 공격 예측은 겹치지 않음")
 			var skills: Rect2 = (hud.get_node("Skills") as Control).get_global_rect()
 			var end_turn: Rect2 = hud.end_button.get_global_rect()
@@ -6145,13 +6146,13 @@ func _test_overload_and_water_guidance() -> void:
 	battle.call("_update_turn_ui")
 	var portraits: Dictionary = hud.get("_portraits")
 	var robot_lines: PackedStringArray = (portraits[robot] as Button).tooltip_text.split("\n")
-	_check(robot_lines.size() == 7 and robot_lines[0] == "고철로봇-1000"
-		and robot_lines[1] == "상태: 기절 면역"
-		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하에서 켜짐"
-		and robot_lines[4] == "턴마다: 행동 2번"
-		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
-		and robot_lines[6] == "물 칸: 화상이 걸리지 않고 풀림",
-		"로봇 초상 호버는 이름과 상태 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
+	_check(robot_lines.size() == 8 and robot_lines[0] == "고철로봇-1000"
+		and robot_lines[1] == "상태: 기절 면역" and robot_lines[2] == "공격: HP가 낮은 아군부터"
+		and robot_lines[3] == "과부하 (꺼짐)" and robot_lines[4] == "HP 20 이하에서 켜짐"
+		and robot_lines[5] == "턴마다: 행동 2번"
+		and robot_lines[6] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
+		and robot_lines[7] == "물 칸: 화상이 걸리지 않고 풀림",
+		"로봇 초상 호버는 이름과 상태, 스킬 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
 	for ally: CombatUnit in [units[0], units[1]]:
 		var text: String = (portraits[ally] as Button).tooltip_text
 		_check(text == ally.get_display_name(), "상태가 없는 아군 초상 호버는 이름만: " + text)
