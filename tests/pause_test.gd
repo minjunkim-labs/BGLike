@@ -31,6 +31,7 @@ func _run() -> void:
 	GameSave.path = directory + "/save.bin"
 	GameSettings.path = directory + "/settings.cfg"
 	GameSave.autosave = true
+	GameSettings.end_turn_check_enabled = false
 	root.size = WINDOWS[0]
 	var battle: Node2D = await _open_game()
 	var menu: PauseMenu = battle.get("pause_menu") as PauseMenu
@@ -45,6 +46,8 @@ func _run() -> void:
 	await _check_after_combat(battle, menu)
 	await _check_to_title(menu)
 	await _check_split_groups(await _open_game())
+	battle = await _open_game()
+	await _check_end_turn(battle, battle.get("pause_menu") as PauseMenu)
 	battle = await _open_game()
 	await _check_enemy_turn(battle, battle.get("pause_menu") as PauseMenu)
 	_finish()
@@ -321,6 +324,78 @@ func _check_split_groups(battle: Node2D) -> void:
 	_check(actions.is_over() and not actions.is_victory() and enemy.hit_points == 2 and hud.result_label.text == "패배",
 		"아군 묶음 사이의 적 턴 시작 효과 없이 패배: HP %d, %s" % [enemy.hit_points, hud.result_label.text])
 	_check(hud.message_label.get_parsed_text().ends_with("전투 포기"), "전투 포기가 전투 기록의 마지막 줄")
+
+
+## 때릴 수 있는 적을 두고 행동이 남은 채 `턴 종료`를 누르면 한 번 더 묻는다. 확인하면 넘어가고, 다시 묻지 않기는 설정에 남는다.
+func _check_end_turn(battle: Node2D, menu: PauseMenu) -> void:
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var turns: CombatTurns = battle.get("turns") as CombatTurns
+	var dialog: ConfirmationDialog = hud.end_turn_dialog
+	var ally: CombatUnit = turns.current_unit
+	var enemies: Array = (battle.get("units") as Array).filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)
+	var enemy: CombatUnit = enemies[0]
+	GameSettings.end_turn_check_enabled = true
+	# 적이 닿지 않는 곳에만 있으면 행동이 남아도 묻지 않는다.
+	var reach: Array[Vector2i] = actions.attack_reach_cells(ally, CombatActionRules.basic_attack(ally))
+	var near: Vector2i = reach.filter(func(cell: Vector2i) -> bool: return actions.grid.is_floor(cell) and actions.grid.unit_at(cell) == null)[0]
+	var far: Array[Vector2i] = []
+	for other: CombatUnit in enemies:
+		far.append(other.cell)
+		other.cell = Vector2i(-9, -9)
+	_check(not battle.call("_can_still_attack", ally), "닿는 적이 없으면 묻지 않음")
+	for index: int in enemies.size():
+		enemies[index].cell = far[index]
+	enemy.cell = near
+	ally.action_left = 0
+	_check(not battle.call("_can_still_attack", ally), "행동을 썼으면 묻지 않음")
+	ally.action_left = 1
+	# 넘어졌어도 일어서서 칠 수 있으면 묻고, 일어설 이동력이 없으면 묻지 않는다.
+	var stood: Vector2i = enemy.cell
+	var movement: int = ally.movement_left
+	enemy.cell = CombatGrid.surrounding_cells(ally.cell).filter(func(cell: Vector2i) -> bool:
+		return actions.grid.is_floor(cell) and actions.grid.unit_at(cell) == null and actions.grid.are_surrounding(ally.cell, cell))[0]
+	ally.fallen = true
+	_check(battle.call("_can_still_attack", ally), "넘어졌어도 일어서서 칠 수 있으면 물음")
+	ally.movement_left = 0
+	_check(not battle.call("_can_still_attack", ally), "일어설 수 없으면 묻지 않음")
+	ally.movement_left = movement
+	ally.fallen = false
+	enemy.cell = stood
+	hud.end_button.grab_focus()
+	await _tap(_action("ui_accept"))
+	_check(dialog.visible and turns.current_unit == ally and not turns.is_turn_finished(ally)
+		and dialog.get_cancel_button().has_focus() and ally.get_display_name() in _dialog_text(dialog),
+		"행동이 남으면 턴을 넘기기 전에 누구의 행동인지 알리고 물음: %s" % _dialog_text(dialog))
+	hud.end_turn_requested.emit()
+	_check(dialog.visible and turns.current_unit == ally, "묻는 동안 다시 눌러도 넘어가지 않음")
+	await _tap(_key(KEY_SPACE, KEY_SPACE))
+	_check(dialog.visible, "적 턴 가속 키(Space)는 창을 닫지 않음")
+	await _tap(_key(KEY_ESCAPE))
+	_check(not dialog.visible and not menu.visible and turns.current_unit == ally and not turns.is_turn_finished(ally),
+		"Esc는 창만 닫고 턴을 유지")
+	hud.end_turn_requested.emit()
+	await _tap(_action("ui_accept"))
+	_check(not dialog.visible and not turns.is_turn_finished(ally), "Enter를 한 번 더 눌러도 기본 선택은 취소")
+	for window: Vector2i in WINDOWS + EXTRA_WINDOWS:
+		root.size = window
+		await process_frame
+		hud.end_turn_requested.emit()
+		await process_frame
+		_check(Rect2(Vector2.ZERO, hud.get_viewport_rect().size).encloses(Rect2(dialog.position, dialog.size)), "%s: 확인 창이 화면 안" % window)
+		dialog.canceled.emit()
+	root.size = WINDOWS[0]
+	await process_frame
+	hud.end_turn_requested.emit()
+	hud.skip_end_turn_check.button_pressed = true
+	dialog.get_ok_button().grab_focus()
+	await _tap(_action("ui_accept"))
+	_check(not dialog.visible and (turns.current_unit != ally or turns.is_turn_finished(ally)), "확인하면 턴이 넘어감")
+	_check(not GameSettings.end_turn_check_enabled and not GameSettings.end_turn_check(), "다시 묻지 않기는 설정에 남음")
+
+
+func _dialog_text(dialog: ConfirmationDialog) -> String:
+	return (dialog.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.visible)[0] as Label).text
 
 
 ## 적 턴 중에도 메뉴를 연다. 열린 동안 적 연출·타이머가 멈추고, 포기하면 적 턴이 끝난 뒤 결과 버튼이 풀린다.

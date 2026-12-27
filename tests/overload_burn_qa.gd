@@ -264,6 +264,7 @@ func _real_ai_flow() -> void:
 	popups.clear()
 	ScriptedDice.arrange_turns(turns, units, [warrior, archer, boss])
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	GameSettings.end_turn_check_enabled = false
 	hud.end_turn_requested.emit()
 	hud.end_turn_requested.emit()
 	var deadline: int = Time.get_ticks_msec() + 20000

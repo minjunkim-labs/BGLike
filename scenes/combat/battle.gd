@@ -124,7 +124,8 @@ func _ready() -> void:
 	edge_marks.hud = hud
 	hud.unit_selected.connect(_on_unit_selected)
 	hud.unit_hovered.connect(_on_unit_hovered)
-	hud.end_turn_requested.connect(_end_turn)
+	hud.end_turn_requested.connect(_request_end_turn)
+	hud.end_turn_confirmed.connect(_end_turn)
 	hud.action_selected.connect(_on_action_selected)
 	hud.action_hovered.connect(func(action: String) -> void:
 		if selection.set_hover_action(action):
@@ -727,6 +728,33 @@ func _on_unit_selected(unit: CombatUnit) -> void:
 	_update_turn_ui()
 
 
+## `턴 종료`를 눌렀을 때. 때릴 수 있는 적을 두고 행동이 남았으면 한 번 더 묻는다. 설정에서 끈다.
+## 튜토리얼이 `턴 종료`를 누르라고 짚는 동안에는 묻지 않는다.
+func _request_end_turn() -> void:
+	if hud.is_end_turn_open():
+		return
+	if (GameSettings.end_turn_check_enabled and _ally_input_open()
+			and tutorial.current_step() != TutorialContent.END_TURN and _can_still_attack(turns.current_unit)):
+		hud.ask_end_turn(turns.current_unit)
+	else:
+		_end_turn()
+
+
+## 행동이 남았고, 지금 자리나 걸어갈 수 있는 자리에서 기본 공격 사거리에 드는 적이 있는지. 엄폐는 보지 않는다.
+## 넘어졌으면 일어설 이동력이 있을 때 지금 자리의 사거리만 본다.
+func _can_still_attack(unit: CombatUnit) -> bool:
+	var skill: String = CombatActionRules.basic_attack(unit)
+	if unit.action_left <= 0 or not CombatActionRules.is_ready(unit, skill):
+		return false
+	var attack_range: int = CombatActionRules.range_bounds(unit, skill).y
+	var can_rise: bool = actions.can_stand_up(unit)
+	var reach: Array[Vector2i] = actions.attack_reach_cells(unit, skill)
+	return units.any(func(enemy: CombatUnit) -> bool:
+		return (not enemy.is_ally and enemy.hit_points > 0 and (enemy.cell in reach
+			or can_rise and CombatGrid.in_range(unit.cell, enemy.cell, attack_range)
+			and (attack_range > 1 or actions.grid.are_surrounding(unit.cell, enemy.cell)))))
+
+
 func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
@@ -1148,7 +1176,7 @@ func _ally_input_open() -> bool:
 	var actor: CombatUnit = turns.current_unit
 	return (not waiting_for_start and actor != null and actor.is_ally and not actions.busy and not actions.is_over()
 		and not _victory_waiting
-		and not hud.is_reaction_open() and not hud.is_result_open() and not _is_screen_open())
+		and not hud.is_reaction_open() and not hud.is_end_turn_open() and not hud.is_result_open() and not _is_screen_open())
 
 
 ## 방향 동작(휩쓸기·효시)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.

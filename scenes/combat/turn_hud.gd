@@ -6,6 +6,8 @@ signal unit_selected(unit: CombatUnit)
 ## 턴 순서 초상에 마우스가 올라가면 그 유닛, 떠나면 null(#556).
 signal unit_hovered(unit: CombatUnit)
 signal end_turn_requested
+## 행동이 남은 채 턴을 끝내겠다고 확인했을 때.
+signal end_turn_confirmed
 signal action_selected(action: String)
 ## 스킬 바 동작 칸에 마우스가 올라가면 그 동작, 떠나면 빈 문자열(#976).
 signal action_hovered(action: String)
@@ -17,7 +19,7 @@ signal threat_toggled
 ## `[Esc] 메뉴`를 눌렀을 때. 전투 화면이 Esc와 같은 규칙으로 일시정지 메뉴를 연다.
 signal menu_requested
 
-# Space는 적 턴 가속 키다. 반응 확인 창의 포커스된 버튼을 누르지 않는다.
+# Space는 적 턴 가속 키다. 반응·턴 종료 확인 창의 포커스된 버튼을 누르지 않는다.
 class SpaceBlocker extends Node:
 	func _input(event: InputEvent) -> void:
 		if event is InputEventKey and event.keycode == KEY_SPACE:
@@ -366,6 +368,10 @@ var grid: CombatGrid
 @onready var status_row: HFlowContainer = $UnitDetails/UnitPanel/Info/StatusRow
 @onready var health_bar: ProgressBar = $UnitDetails/UnitPanel/Info/Health
 @onready var end_button: Button = $EndTurn
+## 행동이 남은 턴 종료를 한 번 더 묻는 창과 다시 묻지 않기 칸.
+var end_turn_dialog: ConfirmationDialog = ConfirmationDialog.new()
+var skip_end_turn_check: CheckBox = CheckBox.new()
+var _end_turn_text: Label = Label.new()
 @onready var preview_label: CombatActionNoteView = $UnitDetails/AttackPreview
 @onready var action_bar: VBoxContainer = $Skills/Groups
 @onready var message_label: RichTextLabel = $CombatLog/Message
@@ -394,6 +400,53 @@ func action_button(action: String) -> Button:
 
 func is_reaction_open() -> bool:
 	return reaction_dialog.visible or reflex_banner.visible
+
+
+func is_end_turn_open() -> bool:
+	return end_turn_dialog.visible
+
+
+func _build_end_turn_dialog() -> void:
+	end_turn_dialog.name = "EndTurnCheck"
+	end_turn_dialog.theme = UI_THEME
+	end_turn_dialog.title = tr("턴 종료 확인")
+	end_turn_dialog.ok_button_text = tr("턴 종료")
+	end_turn_dialog.cancel_button_text = tr("취소")
+	end_turn_dialog.dialog_hide_on_ok = false
+	end_turn_dialog.get_label().hide()
+	var content: VBoxContainer = VBoxContainer.new()
+	end_turn_dialog.add_child(content)
+	end_turn_dialog.add_child(SpaceBlocker.new())
+	content.add_child(_end_turn_text)
+	skip_end_turn_check.text = tr("더 이상 이 메시지를 띄우지 않음")
+	content.add_child(skip_end_turn_check)
+	end_turn_dialog.confirmed.connect(_confirm_end_turn)
+	end_turn_dialog.canceled.connect(_close_end_turn)
+	UiText.prepare_dialog(end_turn_dialog)
+	add_child(end_turn_dialog)
+	UiText.shade_behind(end_turn_dialog)
+
+
+## unit이 때릴 수 있는 적을 두고 턴을 끝내려 할 때 한 번 더 묻는다. 연속 Enter로 넘어가지 않게 `취소`를 기본 선택한다.
+func ask_end_turn(unit: CombatUnit) -> void:
+	_end_turn_text.text = tr("%s의 행동이 남았습니다.\n턴을 종료하시겠습니까?") % unit.get_display_name()
+	skip_end_turn_check.button_pressed = false
+	end_turn_dialog.exclusive = true
+	end_turn_dialog.popup_centered(Vector2i(280, 100))
+	end_turn_dialog.get_cancel_button().grab_focus()
+
+
+func _close_end_turn() -> void:
+	# 접근성이 제거 중인 exclusive child에 포커스를 보내지 않게 한다(PauseMenu와 같다).
+	end_turn_dialog.exclusive = false
+	end_turn_dialog.hide()
+
+
+func _confirm_end_turn() -> void:
+	if skip_end_turn_check.button_pressed:
+		GameSettings.set_end_turn_check(false)
+	_close_end_turn()
+	end_turn_confirmed.emit()
 
 
 func is_result_open() -> bool:
@@ -548,7 +601,7 @@ func _ready() -> void:
 			var rect: Rect2 = (gold_badge if target == gold_amount else target).get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
-	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
+	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
 		_build_stale_tooltip(target)
@@ -576,7 +629,7 @@ func _ready() -> void:
 	_status_tip_anchor.focus_mode = Control.FOCUS_NONE
 	add_child(_status_tip_anchor)
 	_status_tooltip.name = "StatusTooltip"
-	_status_tooltip.hidden_when = func() -> bool: return is_reaction_open() or $Result.visible
+	_status_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
 	_status_tooltip.format = func(target: Control) -> String: return target.get_meta(&"tooltip_bbcode", "") as String
 	add_child(_status_tooltip)
 	_status_tooltip.attach(_status_tip_anchor)
@@ -593,6 +646,7 @@ func _ready() -> void:
 	UiText.prepare_dialog(reaction_dialog)
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
 	reaction_dialog.canceled.connect(_finish_reaction.bind(false))
+	_build_end_turn_dialog()
 	_build_reflex_banner()
 	# 결과 창의 어두운 막이 코드로 붙인 배지·안내까지 모두 덮는다(#1083).
 	move_child($Result, -1)

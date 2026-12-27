@@ -33,6 +33,8 @@ const LANGUAGE_NAMES: Dictionary[String, String] = {
 static var path: String = "user://settings.cfg"
 ## 적용한 화면 흔들림(#982). apply()와 설정 칸이 바꾸고, 파일 쓰기에 실패해도 이 값을 따른다.
 static var shake_enabled: bool = true
+## 적용한 턴 종료 확인. apply()와 설정 칸, 확인 창의 다시 묻지 않기가 바꾸고, 파일 쓰기에 실패해도 이 값을 따른다.
+static var end_turn_check_enabled: bool = true
 
 
 ## 저장한 값. 파일이 없거나 읽을 수 없거나 값의 타입이 fallback과 다르면 fallback이다.
@@ -70,6 +72,16 @@ static func fill_screen() -> bool:
 ## 강한 타격의 화면 흔들림(#982). 처음은 켬이다.
 static func screen_shake() -> bool:
 	return read("screen_shake", true)
+
+
+## 때릴 수 있는 적을 두고 턴을 끝낼 때 한 번 더 묻기. 처음은 켬이다.
+static func end_turn_check() -> bool:
+	return read("end_turn_check", true)
+
+
+static func set_end_turn_check(on: bool) -> void:
+	write("end_turn_check", on)
+	end_turn_check_enabled = on
 
 
 ## 이미 본 튜토리얼 단계와 한 줄 안내의 이름(#1095). 게임 저장 삭제와 무관하게 유지한다.
@@ -143,6 +155,7 @@ static func apply(window: Window) -> void:
 	apply_window_mode(fullscreen())
 	apply_screen_fit(window, fill_screen())
 	shake_enabled = screen_shake()
+	end_turn_check_enabled = end_turn_check()
 
 
 static func apply_volume(percent: int, bus: StringName = BUS_MASTER) -> void:

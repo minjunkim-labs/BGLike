@@ -472,6 +472,16 @@ func _test_steps_out_of_order() -> void:
 	await _follow_step()
 	await _follow_step()
 	_check(_tutorial.current_step() == TutorialContent.END_TURN, "먼저 쓴 스킬 단계는 건너뜀: " + _tutorial.current_step())
+	# 안내대로 누를 때는 행동이 남아 있어도 턴 종료를 다시 묻지 않는다.
+	var hud: CombatTurnHud = _battle.get_node("UI/TurnHud") as CombatTurnHud
+	var actor: CombatUnit = _turns.current_unit
+	actor.action_left = 1
+	var enemy: CombatUnit = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally and unit.hit_points > 0)[0]
+	enemy.cell = _actions.attack_reach_cells(actor, CombatActionRules.basic_attack(actor)).filter(func(cell: Vector2i) -> bool:
+		return _actions.grid.is_floor(cell) and _actions.grid.unit_at(cell) == null)[0]
+	_check(GameSettings.end_turn_check_enabled and _battle.call("_can_still_attack", actor), "튜토리얼이 아니면 물을 상황")
+	hud.end_turn_requested.emit()
+	_check(not hud.is_end_turn_open() and _turns.current_unit != actor, "튜토리얼이 턴 종료를 짚으면 묻지 않고 넘어감")
 	await _close()
 
 
