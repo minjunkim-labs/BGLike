@@ -3,7 +3,7 @@
   "generator": {
     "tool": "draw_mage_effects.py",
     "mode": "pixels placed by code; no generative model, no input image, no external effect pack (docs/planning/dev-request-mage-sprite.md 3-5)",
-    "date": "2026-12-08; redrawn 2026-12-22 (#967); fissure frames redrawn 2026-12-22 (#953)",
+    "date": "2026-12-08; redrawn 2026-12-22 (#967)",
     "command": "python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art/effects"
   },
   "spec": {
@@ -11,7 +11,7 @@
     "fps": 24,
     "loop": false,
     "margin": 2,
-    "alpha": "0 or 255 only in effect frames; glow frames use one colour with stepped soft alpha and are drawn with additive blending (#1045, #967)",
+    "alpha": "0 or 255 only",
     "filter": "nearest; no resampling after drawing",
     "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex)"
   },
@@ -62,136 +62,6 @@
         [255, 229, 154]
       ],
       "placement": "Lobbed arc projectile from caster to target tile."
-    },
-    "fissure_open": {
-      "canvas": [64, 64],
-      "frames": [
-        {
-          "file": "fissure_open/000.png",
-          "brief": "Empty; the game draws the crack and only the light layer shows."
-        },
-        {
-          "file": "fissure_open/001.png",
-          "brief": "Clods jump up along the crack, first dust."
-        },
-        {
-          "file": "fissure_open/002.png",
-          "brief": "Clods rise, dust rolls away from both sides."
-        },
-        {
-          "file": "fissure_open/003.png",
-          "brief": "Clods near the top of their arc."
-        },
-        {
-          "file": "fissure_open/004.png",
-          "brief": "Clods fall back, dust shrinks."
-        },
-        {
-          "file": "fissure_open/005.png",
-          "brief": "Last clods land."
-        },
-        {
-          "file": "fissure_open/006.png",
-          "brief": "Empty; the game draws the crack and only the light layer shows."
-        },
-        {
-          "file": "fissure_open/007.png",
-          "brief": "Empty; the game draws the crack and only the light layer shows."
-        }
-      ],
-      "palette": [
-        [9, 11, 14],
-        [74, 46, 38],
-        [104, 94, 98],
-        [138, 92, 56],
-        [150, 140, 121],
-        [176, 120, 72],
-        [226, 208, 160],
-        [229, 169, 82],
-        [242, 233, 216]
-      ],
-      "placement": "Centered on each tile turned into a chasm, anchored to tile surface; mirrored for a crack to the lower left."
-    },
-    "fissure_close": {
-      "canvas": [64, 64],
-      "frames": [
-        {
-          "file": "fissure_close/000.png",
-          "brief": "Empty; the game draws the crack and only the light layer shows."
-        },
-        {
-          "file": "fissure_close/001.png",
-          "brief": "Empty; the game draws the crack and only the light layer shows."
-        },
-        {
-          "file": "fissure_close/002.png",
-          "brief": "Empty; the game draws the crack and only the light layer shows."
-        },
-        {
-          "file": "fissure_close/003.png",
-          "brief": "Empty; the game draws the crack and only the light layer shows."
-        },
-        {
-          "file": "fissure_close/004.png",
-          "brief": "The edges have met; dust and small lumps burst out along the seam."
-        },
-        {
-          "file": "fissure_close/005.png",
-          "brief": "Dust spreads."
-        },
-        {
-          "file": "fissure_close/006.png",
-          "brief": "Small lumps fall."
-        },
-        {
-          "file": "fissure_close/007.png",
-          "brief": "Last specks of dust."
-        }
-      ],
-      "palette": [
-        [9, 11, 14],
-        [74, 46, 38],
-        [104, 94, 98],
-        [138, 92, 56],
-        [150, 140, 121],
-        [176, 120, 72],
-        [226, 208, 160],
-        [229, 169, 82],
-        [242, 233, 216]
-      ],
-      "placement": "Centered on each chasm tile restored to ground when concentration ends; mirrored like fissure_open."
-    }
-  },
-  "glows": {
-    "fissure_open_glow": {
-      "colour": [229, 169, 82],
-      "frames": [
-        "fissure_open_glow/000.png",
-        "fissure_open_glow/001.png",
-        "fissure_open_glow/002.png",
-        "fissure_open_glow/003.png",
-        "fissure_open_glow/004.png",
-        "fissure_open_glow/005.png",
-        "fissure_open_glow/006.png",
-        "fissure_open_glow/007.png"
-      ],
-      "canvas": [64, 64],
-      "brief": "Gold light along the crack that fades as the hole settles. The ends of neighbouring cells add up to one beam."
-    },
-    "fissure_close_glow": {
-      "colour": [229, 169, 82],
-      "frames": [
-        "fissure_close_glow/000.png",
-        "fissure_close_glow/001.png",
-        "fissure_close_glow/002.png",
-        "fissure_close_glow/003.png",
-        "fissure_close_glow/004.png",
-        "fissure_close_glow/005.png",
-        "fissure_close_glow/006.png",
-        "fissure_close_glow/007.png"
-      ],
-      "canvas": [64, 64],
-      "brief": "Gold light along the seam that peaks when the edges meet. The ends of neighbouring cells add up to one beam."
     }
   }
 }

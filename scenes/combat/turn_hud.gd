@@ -1220,7 +1220,7 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
 	spell_slot_label.custom_minimum_size.x = _dock_header.tab_width(tr("마법"), 0) - float(GROUP_GAP)
-	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·갈라진 대지·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
 		left, slots]
 
 

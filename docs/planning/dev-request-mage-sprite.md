@@ -102,7 +102,7 @@ palette restraint, pixel density and proportions, no character copying.
 기존 이펙트처럼 표준 라이브러리 Python으로 직접 찍습니다([스킬 효과](../design/pixel-art.md#스킬-효과-634)).
 
 - 쐐기돌 투사체(곡사로 날아가는 작은 돌)
-- 갈라진 대지가 열리고 닫히는 순간
+- 갈라진 대지가 열리고 닫히는 순간(2026-12-26에 스킬과 함께 없앰)
 
 ### 3-6. 유닛 납품 규격 요약
 
