@@ -20,6 +20,8 @@ const ROUND_KINDS: Array[String] = ["crate", "rock", "tree", "enemy"]
 ## 반지름 0.4의 제곱(4/25). 정수로만 견주려고 분자와 분모로 둔다.
 const BODY_RADIUS_SQUARED: Vector2i = Vector2i(4, 25)
 const PIT_TOP4: int = -1000000
+## 무엇을 들었든 엄폐에 막히는 원거리 동작(#1202). 앞의 넷은 겨누는 칸을, 효시는 띠 안의 적 하나하나를 본다.
+const DIRECT_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "whistle"]
 
 
 class Result extends RefCounted:
@@ -42,12 +44,17 @@ static func object_height(kind: String) -> int:
 	return OBJECT_HEIGHTS.get(kind, DEFAULT_WALL_HEIGHT)
 
 
-## 직사 공격 대상인지: 기본 공격("attack")과 애기살 퍼붓기("arrow_barrage")에서 유닛 정의의 direct_fire와 장착 무기의 direct_fire 덮어쓰기를 반영한다.
+## 엄폐에 막히는 동작인지. DIRECT_ACTIONS는 늘 막히고, 기본 공격("attack")과 애기살 퍼붓기("arrow_barrage")는 유닛 정의의 direct_fire를 따른다.
+## 장착 무기의 direct_fire(바람 활)는 기본 공격만 바꾼다.
 static func is_direct_fire(actor: CombatUnit, action: String) -> bool:
-	if actor == null or action not in ["attack", "arrow_barrage"]:
+	if actor == null:
+		return false
+	if action in DIRECT_ACTIONS:
+		return true
+	if action not in ["attack", "arrow_barrage"]:
 		return false
 	var base: bool = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)
-	return bool(CombatLoot.weapon_property(actor, "direct_fire", base))
+	return bool(CombatLoot.weapon_property(actor, "direct_fire", base)) if action == "attack" else base
 
 
 static func floor_height(grid: CombatGrid, cell: Vector2i) -> int:
@@ -70,6 +77,22 @@ static func check_prop(grid: CombatGrid, attacker: CombatUnit, prop: CombatGrid.
 		return Result.new()
 	var origin: Vector2i = attacker.cell if from_cell == Vector2i(-1, -1) else from_cell
 	return evaluate(grid, origin, unit_height(attacker), prop.cell, object_height(prop.kind), attacker.is_ally)
+
+
+## 칸을 겨누는 동작의 판정(#1202). 끝 높이는 그 칸에 있는 유닛이나 물체의 것이고, 빈 칸은 키 2인 유닛이 선 것으로 본다(cover.md 2-1).
+static func check_cell(grid: CombatGrid, attacker: CombatUnit, cell: Vector2i,
+		from_cell: Vector2i = Vector2i(-1, -1)) -> Result:
+	if grid == null or attacker == null:
+		return Result.new()
+	var origin: Vector2i = attacker.cell if from_cell == Vector2i(-1, -1) else from_cell
+	return evaluate(grid, origin, unit_height(attacker), cell, _aimed_height(grid, cell), attacker.is_ally)
+
+
+static func _aimed_height(grid: CombatGrid, cell: Vector2i) -> int:
+	var prop: CombatGrid.Prop = grid.prop_at(cell)
+	if prop != null:
+		return object_height(prop.kind)
+	return OBJECT_HEIGHTS["tree"] if grid.is_tree(cell) else unit_height(grid.unit_at(cell))
 
 
 ## 공격자(origin, attacker_height)에서 대상(target_cell, target_height)까지의 3차원 선분 엄폐 판정.

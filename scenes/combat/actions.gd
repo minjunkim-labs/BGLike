@@ -275,6 +275,13 @@ func cover_for_prop(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "
 	return CombatCover.check_prop(grid, actor, prop, from_cell)
 
 
+func cover_for_cell(actor: CombatUnit, cell: Vector2i, action: String,
+	from_cell: Vector2i = Vector2i(-1, -1)) -> CombatCover.Result:
+	if not CombatCover.is_direct_fire(actor, action):
+		return CombatCover.Result.new()
+	return CombatCover.check_cell(grid, actor, cell, from_cell)
+
+
 func can_attack_prop(actor: CombatUnit, prop: CombatGrid.Prop, action: String = "attack") -> bool:
 	return props.can_attack(actor, prop, action)
 
@@ -833,8 +840,14 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 	return true
 
 
-## 칸 조준 동작이 고를 수 있는 칸 목록. 칸 조준 항목이 없는 동작은 비어 있다.
+## 칸 조준 동작이 고를 수 있는 칸 목록. 칸 조준 항목이 없는 동작은 비어 있다. 엄폐에 가려진 칸은 빠진다(#1202).
 func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
+	return open_aim_cells(actor, action, from_cell).filter(func(cell: Vector2i) -> bool:
+		return not cover_for_cell(actor, cell, action, from_cell).blocked)
+
+
+## 엄폐만 빼고 본 aim_cells. 가려져서 못 고르는 칸을 가려낼 때 쓴다.
+func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
 	if (actor != null and action in CombatActionRules.GROUNDED_ACTIONS
 			and (actor.cell if from_cell == Vector2i(-1, -1) else from_cell) in grid.water_cells):
 		return []
@@ -926,7 +939,7 @@ func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vec
 
 
 func can_aim(actor: CombatUnit, action: String, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
-	return cell in aim_cells(actor, action, from_cell)
+	return cell in open_aim_cells(actor, action, from_cell) and not cover_for_cell(actor, cell, action, from_cell).blocked
 
 
 ## 목표 칸 기준 영역: 반경 안에서 목표 칸 바닥과 높이 차 1 이하인 고를 수 있는 칸. 목표 칸이 유효하지 않으면 비어 있다.
@@ -1707,8 +1720,14 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 	return true
 
 
-## 효시의 대상: 겨눈 방향의 띠 안의 살아 있는 적. 전투 유닛 목록 순서다 (궁수 문서).
+## 효시의 대상: 겨눈 방향의 띠 안에서 엄폐에 가려지지 않은 살아 있는 적. 전투 유닛 목록 순서다 (궁수 문서).
 func whistle_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
+	return whistle_band_enemies(actor, facing).filter(func(unit: CombatUnit) -> bool:
+		return not cover_for_unit(actor, unit, "whistle").blocked)
+
+
+## 엄폐를 보지 않은, 띠 안의 살아 있는 적 전부.
+func whistle_band_enemies(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
 	var band: Array[Vector2i] = grid.band_cells(actor.cell, facing)
 	for unit: CombatUnit in units:
@@ -1723,7 +1742,7 @@ func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 		and actor.cell != facing and grid.is_inside(facing))
 
 
-## 효시(궁수, 행동, 전투마다 1): 겨눈 방향의 띠 안의 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
+## 효시(궁수, 행동, 전투마다 1): 겨눈 방향의 띠 안에서 가려지지 않은 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
 ## DC는 시전자의 솜씨로 계산한다(주사위 레벨 0·장비 없음 기준 11).
 ## 대상은 시전 때 정하고 전투 유닛 목록 순서로 한 명씩 굴린다. 무빙샷은 켜지 않는다.
 func whistle(actor: CombatUnit, facing: Vector2i) -> bool:

@@ -13,7 +13,11 @@ func _run() -> void:
 	_test_cover_20_cases()
 	_test_round_bodies()
 	_test_prop_target_and_dynamic_updates()
-	_test_direct_vs_indirect_actions()
+	await _test_direct_vs_indirect_actions()
+	_test_aimed_cell_height()
+	await _test_blast_reaches_behind_cover()
+	_test_wind_bow_only_lifts_basic_attack()
+	await _test_whistle_skips_covered()
 	await _test_enemy_archer_ai()
 	await _test_ui_preview_and_selection_block()
 	await _test_all_nine_stages_opening_cover()
@@ -243,37 +247,165 @@ func _test_prop_target_and_dynamic_updates() -> void:
 	rear_enemy.free()
 
 
-func _test_direct_vs_indirect_actions() -> void:
+## (0, 0)의 궁수와 (4, 0)의 적, 그 사이 (2, 0)의 바위.
+func _rock_fixture(kind: CombatUnit.Kind = CombatUnit.Kind.ARCHER) -> Dictionary:
 	var g: CombatGrid = CombatGrid.new()
 	var turns: CombatTurns = CombatTurns.new()
 	var actions: CombatActions = CombatActions.new()
 	actions.grid = g
-	var archer: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(0, 0))
-	var enemy: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 0))
-	var units: Array[CombatUnit] = [archer, enemy]
-	var dice: CombatDice = CombatDice.new()
-	dice.seed = 358
-	turns.start(units, dice)
+	actions.dice = CombatDice.new()
+	actions.dice.seed = 358
+	var units: Array[CombatUnit] = [_make_unit(kind, true, Vector2i(0, 0)), _make_unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 0))]
+	turns.start(units, actions.dice)
 	actions.initialize(units, turns)
+	turns.current_unit = units[0]
 	g.props.append(CombatGrid.Prop.new(Vector2i(2, 0), "rock"))
+	return {"grid": g, "actions": actions, "units": units}
+
+
+func _test_direct_vs_indirect_actions() -> void:
+	var f: Dictionary = _rock_fixture()
+	var actions: CombatActions = f["actions"]
+	var archer: CombatUnit = f["units"][0]
+	var enemy: CombatUnit = f["units"][1]
 	_check(not actions.can_target(archer, enemy, "attack"), "바위 뒤 적은 궁수 기본 공격(직사) 대상 불가")
-	_check(actions.can_aim(archer, "trick_arrow", enemy.cell), "장난스러운 화살(곡사)은 바위 뒤 칸 조준 가능")
-	_check(actions.can_aim(archer, "firework_arrow", enemy.cell), "폭죽 화살(곡사)은 바위 뒤 칸 조준 가능")
-	_check(actions.can_aim(archer, "oil_throw", Vector2i(3, 0)), "기름병 던지기(곡사)는 바위 뒤 칸 조준 가능")
+	archer.potions.assign(["oil_bottle"])
+	for action: String in ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle"]:
+		# 기름병의 사거리는 3이라 바위 바로 뒤의 빈 칸을, 두 화살은 빈 칸과 적의 칸을 겨눈다.
+		for cell: Vector2i in ([Vector2i(3, 0)] if action.begins_with("oil") else [Vector2i(3, 0), enemy.cell]) as Array[Vector2i]:
+			var cover: CombatCover.Result = actions.cover_for_cell(archer, cell, action)
+			_check(not actions.can_aim(archer, action, cell) and cell not in actions.aim_cells(archer, action)
+				and cell in actions.open_aim_cells(archer, action)
+				and cover.reason == "바위에 가려짐" and cover.blocking_cells == [Vector2i(2, 0)],
+				"%s: 바위 뒤 %s은 겨눌 수 없음" % [action, cell])
+		_check(actions.can_aim(archer, action, Vector2i(2, 0)) and actions.can_aim(archer, action, Vector2i(3, 2)),
+			"%s: 바위 칸과 옆으로 비킨 칸은 겨눔" % action)
+	_check(not await actions.trick_arrow(archer, enemy.cell) and not await actions.firework_arrow(archer, enemy.cell)
+		and not actions.throw_oil(archer, Vector2i(3, 0)) and not actions.throw_oil(archer, Vector2i(3, 0), "oil_bottle")
+		and archer.action_left == 1 and archer.bonus_action_left == 1 and archer.potions == ["oil_bottle"]
+		and archer.firework_arrow_left == 1 and archer.oil_throw_left == 1, "가려진 칸에 쓰면 거부하고 아무것도 쓰지 않음")
+	_check(actions.can_aim(archer, "firework_arrow", archer.cell), "폭죽 화살은 자기 발밑을 겨눔")
+	_check(actions.can_aim(archer, "fog", enemy.cell) and not actions.cover_for_cell(archer, enemy.cell, "keystone").blocked,
+		"독안개와 쐐기돌은 엄폐를 보지 않음")
+	(f["grid"] as CombatGrid).props.clear()
+	_check(actions.can_aim(archer, "trick_arrow", enemy.cell) and actions.can_aim(archer, "oil_throw", Vector2i(3, 0)),
+		"바위가 없어지면 바로 겨눌 수 있음")
 	var ally_warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(0, 1))
 	var novice_archer: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, false, Vector2i(7, 0))
 	_check(CombatCover.is_direct_fire(archer, "attack") and CombatCover.is_direct_fire(novice_archer, "attack")
-		and not CombatCover.is_direct_fire(archer, "trick_arrow")
+		and CombatCover.is_direct_fire(archer, "whistle") and CombatCover.is_direct_fire(ally_warrior, "oil_bottle")
 		and not CombatCover.is_direct_fire(archer, "bow_bash")
 		and not CombatCover.is_direct_fire(novice_archer, "disengage")
+		and not CombatCover.is_direct_fire(novice_archer, "fog")
 		and not CombatCover.is_direct_fire(ally_warrior, "attack")
 		and not CombatCover.is_direct_fire(enemy, "attack")
-		and not CombatCover.is_direct_fire(null, "attack"),
-		"is_direct_fire는 아군·적 궁수의 기본 공격에만 참")
+		and not CombatCover.is_direct_fire(null, "trick_arrow"),
+		"엄폐에 막히는 것은 궁수의 원거리 동작과 기름병, 풋내기 궁수의 기본 공격")
 	ally_warrior.free()
 	novice_archer.free()
-	archer.free()
-	enemy.free()
+	_free_fixture(f)
+	# 기름병 아이템은 전사와 마법사가 던져도 막힌다.
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE] as Array[CombatUnit.Kind]:
+		var thrower: Dictionary = _rock_fixture(kind)
+		var props: Array[CombatGrid.Prop] = (thrower["grid"] as CombatGrid).props
+		props[0].cell = Vector2i(1, 0)
+		_check(not (thrower["actions"] as CombatActions).can_aim(thrower["units"][0], "oil_bottle", Vector2i(2, 0)),
+			"기름병은 직업 %d이 던져도 바위에 막힘" % kind)
+		props.clear()
+		_check((thrower["actions"] as CombatActions).can_aim(thrower["units"][0], "oil_bottle", Vector2i(2, 0)),
+			"기름병은 직업 %d이 던져도 바위가 없으면 닿음" % kind)
+		_free_fixture(thrower)
+
+
+## 칸을 겨눌 때의 끝 높이(cover.md 2-4): 유닛과 물체는 그 높이의 절반, 빈 칸은 키 2인 유닛과 같다.
+func _test_aimed_cell_height() -> void:
+	var f: Dictionary = _rock_fixture()
+	var actions: CombatActions = f["actions"]
+	var g: CombatGrid = f["grid"]
+	var archer: CombatUnit = f["units"][0]
+	var enemy: CombatUnit = f["units"][1]
+	var front: CombatGrid.Prop = CombatGrid.Prop.new(Vector2i(3, 0), "crate")
+	g.props = [front]
+	enemy.cell = Vector2i(4, 5)
+	_check(actions.can_aim(archer, "trick_arrow", Vector2i(4, 0)), "케이스 27: 상자 바로 뒤의 빈 칸 -> 통과")
+	enemy.cell = Vector2i(4, 0)
+	_check(actions.can_aim(archer, "trick_arrow", enemy.cell), "케이스 28: 상자 바로 뒤의 키 2 유닛 -> 통과")
+	enemy.kind = CombatUnit.Kind.SPIDERLING
+	_check(not actions.can_aim(archer, "trick_arrow", enemy.cell), "케이스 29: 상자 바로 뒤의 새끼 거미 -> 막힘")
+	enemy.cell = Vector2i(4, 5)
+	g.props.append(CombatGrid.Prop.new(Vector2i(4, 0), "crate"))
+	_check(not actions.can_aim(archer, "trick_arrow", Vector2i(4, 0)), "케이스 30: 상자 바로 뒤의 상자 -> 막힘")
+	g.props = [front]
+	front.kind = "rock"
+	g.blocked_cells = [Vector2i(4, 0)]
+	g.trees = [Vector2i(4, 0)]
+	g.heights[Vector2i(4, 0)] = 1
+	_check(actions.can_aim(archer, "trick_arrow", Vector2i(4, 0)), "케이스 31: 바닥 1의 나무(끝 높이 2.5)는 앞의 바위 너머로 겨눔")
+	g.blocked_cells = []
+	g.trees = []
+	_check(not actions.can_aim(archer, "trick_arrow", Vector2i(4, 0)), "케이스 32: 나무가 타서 빈 칸(끝 높이 2)이 되면 앞의 바위에 막힘")
+	_free_fixture(f)
+
+
+## 폭발과 기름은 목표 칸이 보이면 그 주변의 가려진 칸에도 닿는다.
+func _test_blast_reaches_behind_cover() -> void:
+	var f: Dictionary = _rock_fixture()
+	var actions: CombatActions = f["actions"]
+	var archer: CombatUnit = f["units"][0]
+	var enemy: CombatUnit = f["units"][1]
+	enemy.cell = Vector2i(3, 0)
+	enemy.hit_points = 40
+	var center: Vector2i = Vector2i(3, 1)
+	_check(not actions.can_aim(archer, "firework_arrow", enemy.cell) and actions.can_aim(archer, "firework_arrow", center)
+		and enemy.cell in actions.aim_area(archer, "firework_arrow", center), "폭죽 화살: 보이는 옆 칸을 겨누면 가려진 적도 범위 안")
+	_check(actions.throw_oil(archer, center) and actions.grounds.oil_at(enemy.cell) != null, "기름병: 가려진 칸에도 기름이 깔림")
+	await actions.firework_arrow(archer, center)
+	_check(enemy.hit_points < 40 and enemy.get_status_count("burn") == 2, "폭죽 화살: 가려진 적도 폭발과 점화에 맞음")
+	_free_fixture(f)
+
+
+## 바람 활은 기본 공격만 엄폐를 넘긴다.
+func _test_wind_bow_only_lifts_basic_attack() -> void:
+	var f: Dictionary = _rock_fixture()
+	var actions: CombatActions = f["actions"]
+	var archer: CombatUnit = f["units"][0]
+	var enemy: CombatUnit = f["units"][1]
+	enemy.cell = Vector2i(3, 0)
+	archer.weapon = CombatLoot.new().make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1})
+	_check(actions.can_target(archer, enemy, "attack"), "바람 활의 기본 공격은 바위를 넘김")
+	for action: String in ["trick_arrow", "firework_arrow", "oil_throw"]:
+		_check(not actions.can_aim(archer, action, enemy.cell), "바람 활을 껴도 %s은 바위에 막힘" % action)
+	_check(actions.whistle_targets(archer, enemy.cell).is_empty(), "바람 활을 껴도 효시는 바위 뒤 적에게 닿지 않음")
+	_check(CombatCover.is_direct_fire(archer, "arrow_barrage"), "바람 활은 애기살 퍼붓기를 바꾸지 않음")
+	_free_fixture(f)
+
+
+## 효시는 아무 방향으로나 쏘고, 띠 안이라도 가려진 적은 내성굴림을 하지 않고 산만함도 받지 않는다.
+func _test_whistle_skips_covered() -> void:
+	var f: Dictionary = _rock_fixture()
+	var actions: CombatActions = f["actions"]
+	var units: Array[CombatUnit] = f["units"]
+	var archer: CombatUnit = units[0]
+	var covered: CombatUnit = units[1]
+	var open: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, false, Vector2i(3, 1))
+	units.append(open)
+	var east: Vector2i = Vector2i(9, 0)
+	_check(actions.whistle_band_enemies(archer, east) == [covered, open] and actions.whistle_targets(archer, east) == [open],
+		"띠 안의 두 적 가운데 바위 뒤의 적은 대상이 아님")
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(archer, actions, "whistle")
+	selection.choose_facing(archer, actions, east)
+	var preview: CombatSelection.Preview = selection.build_preview(archer, actions, units)
+	_check(preview.previewed_units == [open] and preview.blocked_units == [covered]
+		and preview.target_note.count("%") == 1, "쏘기 전 미리보기에서 가려진 적이 빠지고 회색이 됨: " + preview.target_note)
+	var hover: CombatSelection.CoverHover = selection.evaluate_cover_hover(archer, actions, units, covered, null)
+	_check(hover.active and hover.result.reason == "바위에 가려짐" and not selection.evaluate_cover_hover(archer, actions, units, open, null).active,
+		"띠 안의 가려진 적에만 막힌 이유를 알림")
+	var sides: int = open.get_ability_sides(CombatUnit.Ability.WILL)
+	actions.dice = preload("res://tests/scripted_dice.gd").new([1], [sides])
+	_check(await actions.whistle(archer, east) and open.distracted_turns == 2 and covered.distracted_turns == 0,
+		"내성굴림은 보이는 적만 한 번, 가려진 적은 산만함을 받지 않음")
+	_free_fixture(f)
 
 
 func _setup_ai_fixture(archer_cell: Vector2i, ally_cells: Array[Vector2i], rocks: Array[Vector2i],
@@ -446,7 +578,49 @@ func _test_ui_preview_and_selection_block() -> void:
 	battle.call("_unhandled_input", click)
 	await process_frame
 	_check(selection.preview_target == null, "바람 활 해제 시 바위 뒤 적은 다시 선택 불가")
+	await _check_aimed_cell_hover(battle, archer, enemy)
 	battle.queue_free()
+	await process_frame
+
+
+## 칸을 겨누는 동작과 효시도 기본 공격처럼 막힌 칸과 적에 이유와 선분을 보인다(#1202). 궁수 (1, 4), 바위 (3, 4), 적 (5, 4)이다.
+func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUnit) -> void:
+	var map: CombatMap = battle.get_node("Map") as CombatMap
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	var tip: PanelContainer = hud.get("_cover_tooltip") as PanelContainer
+	var tip_label: Label = hud.get("_cover_tooltip_label") as Label
+	archer.potions.assign(["oil_bottle"])
+	for action: String in ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "whistle"]:
+		battle.call("_on_action_selected", action)
+		await _hover_cell(battle, Vector2i(5, 4) if action == "whistle" else Vector2i(4, 4))
+		_check((map.get("_cover_lines") as Array).size() == 2 and tip.visible and tip_label.text == "바위에 가려짐",
+			"%s: 막힌 곳에 올리면 이유와 막는 곳까지의 선분" % action)
+		_check(enemy.is_cover_blocked == (not action.begins_with("oil")), "%s: 사거리 안의 가려진 적만 회색" % action)
+		if action == "whistle":
+			continue
+		await _hover_cell(battle, Vector2i(3, 6))
+		_check((map.get("_cover_lines") as Array).size() == 1 and not tip.visible, "%s: 보이는 칸은 초록 선분만" % action)
+		await _hover_cell(battle, archer.cell)
+		_check((map.get("_cover_lines") as Array).is_empty() and not tip.visible, "%s: 자기 칸에는 선분이 없음" % action)
+		await _hover_cell(battle, Vector2i(9, 9))
+		_check((map.get("_cover_lines") as Array).is_empty() and not tip.visible, "%s: 사거리 밖에는 선분이 없음" % action)
+		battle.call("_select_aim_cell", Vector2i(4, 4))
+		battle.call("_select_aim_cell", Vector2i(4, 4))
+		_check(archer.action_left == 1 and archer.bonus_action_left == 1 and Vector2i(4, 4) not in battle.get("action_range_cells"),
+			"%s: 막힌 칸은 두 번 눌러도 쓰지 않음" % action)
+	battle.call("_on_action_selected", "firework_arrow")
+	battle.call("_select_aim_cell", Vector2i(4, 5))
+	_check(selection.preview_cell == Vector2i(4, 5) and Vector2i(5, 4) in battle.get("action_range_cells") and not enemy.is_cover_blocked,
+		"폭죽 화살로 고른 폭발 범위 안의 적은 가려졌어도 회색이 아님")
+
+
+func _hover_cell(battle: Node2D, cell: Vector2i) -> void:
+	var map: CombatMap = battle.get_node("Map") as CombatMap
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = battle.get_canvas_transform() * map.to_global(map.map_to_surface(cell))
+	motion.global_position = motion.position
+	battle.call("_input", motion)
 	await process_frame
 
 

@@ -430,6 +430,8 @@ func _test_oil_clock() -> void:
 func _test_oil_throw() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
+	# 앞의 적이 (6, 4)를 가리지 않게 비켜 세운다(#1202).
+	f.units[2].cell = Vector2i(5, 7)
 	_check(CombatActionRules.belongs_to(archer, "oil_throw") and not CombatActionRules.belongs_to(f.units[3], "oil_throw"),
 		"기름병 던지기는 궁수만 씀")
 	_check(f.actions.can_aim(archer, "oil_throw", Vector2i(6, 4)) and not f.actions.can_aim(archer, "oil_throw", Vector2i(7, 4))
@@ -472,6 +474,7 @@ func _test_oil_throw() -> void:
 	# 다른 동작을 실행하면 무빙샷 준비가 사라진다(궁수 문서).
 	var g: Fixture = _fixture()
 	g.units[0].moving_shot_ready = true
+	g.units[2].cell = Vector2i(5, 7)
 	_check(g.actions.throw_oil(g.units[0], Vector2i(6, 4)) and not g.units[0].moving_shot_ready,
 		"기름병을 던지면 무빙샷 준비가 사라짐")
 
@@ -505,6 +508,7 @@ func _test_oil_bottle_item() -> void:
 	var g: Fixture = _fixture()
 	var shooter: CombatUnit = g.units[0]
 	shooter.potions.assign(["oil_bottle"])
+	g.units[2].cell = Vector2i(5, 7)
 	_check(g.actions.throw_oil(shooter, Vector2i(6, 4)) and shooter.oil_throw_left == 0 and shooter.potions == ["oil_bottle"],
 		"스킬 던지기는 물약 칸을 쓰지 않음")
 	shooter.bonus_action_left = 1
@@ -513,6 +517,7 @@ func _test_oil_bottle_item() -> void:
 	var h: Fixture = _fixture()
 	h.units[0].moving_shot_ready = true
 	h.units[0].potions.assign(["oil_bottle"])
+	h.units[2].cell = Vector2i(5, 7)
 	_check(h.actions.throw_oil(h.units[0], Vector2i(6, 4), "oil_bottle") and not h.units[0].moving_shot_ready
 		and h.units[0].oil_throw_left == 1, "아이템 던지기도 무빙샷 준비를 지우고 스킬 횟수는 그대로")
 	var k: Fixture = _fixture()
