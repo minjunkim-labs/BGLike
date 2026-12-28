@@ -51,7 +51,7 @@ GitHub 품질 운영은 1인 개발 기준입니다. 필수 승인 인원은 0�
 1. 최신 `main`에서 `feat/4-combat-prototype`처럼 짧은 브랜치를 만듭니다. 브랜치 이름, 커밋 메시지, PR 제목은 [브랜치와 커밋 규칙](git-conventions.md)을 따릅니다.
 2. 한 PR은 한 목표에 집중합니다. 가능하면 하루 안에 검토할 수 있는 크기로 나눕니다.
 3. 작성자는 PR 양식에 관련 Issue, 변경 내용, 검증 결과를 기록합니다. 필요하면 상대방에게 검토를 요청합니다.
-4. 필수 CI를 확인하고 지적을 처리합니다. 구현과 다른 컨텍스트의 리뷰어가 [REVIEW.md](../../REVIEW.md)로 변경분을 봅니다([리뷰 절차](../agents/review.md)). 필수 CI와 Issue 합격 기준을 충족하면 리뷰한 head를 머지 큐에 넣고, 큐가 squash merge합니다. 에이전트는 [AGENTS.md](../../AGENTS.md#병합)의 상시 지시(리뷰가 끝난 자동 병합 PR)나 소유자의 직접 지시가 있을 때만 큐에 넣고 GitHub의 auto-merge는 쓰지 않습니다. 소유자 병합 PR은 소유자가 넣습니다. 절차는 [병합 실행](../agents/review.md#병합-실행)입니다. PR 브랜치에 `main`을 합치지 않습니다. 되돌리기 어려움이거나 민감한 파일을 건드리면 소유자 병합이고, 소유자가 diff를 읽고 그 head에서 병합합니다. 동료 승인(GitHub 승인 리뷰)은 필수가 아닙니다. 병합한 브랜치는 삭제합니다.
+4. 필수 CI를 확인하고 지적을 처리합니다. 구현과 다른 컨텍스트의 리뷰어가 [REVIEW.md](../../REVIEW.md)로 변경분을 봅니다([리뷰 절차](../agents/review.md)). 필수 CI와 Issue 합격 기준을 충족하면 리뷰한 head를 머지 큐에 넣고, 큐가 squash merge합니다. 에이전트는 [AGENTS.md](../../AGENTS.md#병합)의 상시 지시(리뷰가 끝난 자동 병합 PR)나 소유자의 직접 지시가 있을 때만 큐에 넣고 GitHub의 auto-merge는 쓰지 않습니다. 소유자 병합 PR은 소유자가 넣거나, 소유자가 PR 번호로 지시하면 로컬 에이전트가 넣습니다(지목 병합). 절차는 [병합 실행](../agents/review.md#병합-실행)입니다. PR 브랜치에 `main`을 합치지 않습니다. 되돌리기 어려움이거나 민감한 파일을 건드리면 소유자 병합이고, 소유자가 diff를 읽고 그 head에서 병합합니다. 동료 승인(GitHub 승인 리뷰)은 필수가 아닙니다. 병합한 브랜치는 삭제합니다.
 5. `main`이 깨지면 다음 기능보다 복구를 우선합니다. 문제가 있는 변경은 작은 수정 PR 또는 revert로 되돌립니다.
 
 ### PR 생성과 CI 대기
@@ -110,7 +110,7 @@ ChatGPT·Codex Cloud 계정 설정과 서비스의 저장소 목록 탐색은 �
 
 **GitHub의 외부 리뷰**
 
-PR을 연 세션이 PR마다 한 번, Review 칸을 쓰기 전에 `@coderabbitai review` 댓글로 리뷰를 요청합니다. 다른 봇과 앱에는 요청하지 않습니다. 이 리뷰는 선택이라 기다리지 않고, 없거나 실패해도 병합을 막지 않습니다. 달린 지적은 repo-baseline [POLICY §3](https://github.com/minjunkim-labs/repo-baseline/blob/main/POLICY.md)대로 판정합니다. 로컬 독립 리뷰·직접 수정·최종 CI를 기본 흐름으로 사용합니다. 소유자 병합 PR의 Security 검토는 [독립 리뷰 절차](../agents/review.md)로 합니다.
+PR을 연 세션이 PR마다 한 번, Review 칸을 쓰기 전에 `@coderabbitai review` 댓글로 리뷰를 요청합니다. 자동 병합하는 문서 PR과 upgrade PR에는 요청하지 않습니다. 다른 봇과 앱에는 요청하지 않습니다. 이 리뷰는 선택이라 기다리지 않고, 없거나 실패해도 병합을 막지 않습니다. 달린 지적은 repo-baseline [POLICY §3](https://github.com/minjunkim-labs/repo-baseline/blob/main/POLICY.md)대로 판정합니다. 로컬 독립 리뷰·직접 수정·최종 CI를 기본 흐름으로 사용합니다. 소유자 병합 PR의 Security 검토는 [독립 리뷰 절차](../agents/review.md)로 합니다.
 
 **Codex의 GitHub 연결 확인**
 
