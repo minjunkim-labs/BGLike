@@ -335,6 +335,9 @@ func _test_aimed_cell_height() -> void:
 	enemy.cell = Vector2i(4, 5)
 	g.props.append(CombatGrid.Prop.new(Vector2i(4, 0), "crate"))
 	_check(not actions.can_aim(archer, "trick_arrow", Vector2i(4, 0)), "케이스 30: 상자 바로 뒤의 상자 -> 막힘")
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(archer, actions, "trick_arrow")
+	_check(selection.build_preview(archer, actions, f["units"]).blocked_props == [g.prop_at(Vector2i(4, 0))], "가려진 상자만 회색이 됨")
 	g.props = [front]
 	front.kind = "rock"
 	g.blocked_cells = [Vector2i(4, 0)]
@@ -394,6 +397,11 @@ func _test_whistle_skips_covered() -> void:
 		"띠 안의 두 적 가운데 바위 뒤의 적은 대상이 아님")
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(archer, actions, "whistle")
+	covered.cell = Vector2i(3, 0)
+	open.cell = Vector2i(0, 5)
+	_check(selection.build_preview(archer, actions, units).previewed_units == [open], "마우스가 맵 밖이면 더 가까워도 가려진 적 대신 맞을 적 쪽을 보임")
+	covered.cell = Vector2i(4, 0)
+	open.cell = Vector2i(3, 1)
 	selection.choose_facing(archer, actions, east)
 	var preview: CombatSelection.Preview = selection.build_preview(archer, actions, units)
 	_check(preview.previewed_units == [open] and preview.blocked_units == [covered]
@@ -599,6 +607,7 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 		_check(enemy.is_cover_blocked == (not action.begins_with("oil")), "%s: 사거리 안의 가려진 적만 회색" % action)
 		if action == "whistle":
 			continue
+		_check(battle.get("actions").can_use(archer, action), "%s: 일부 칸만 막혔으면 쓸 수 있음" % action)
 		await _hover_cell(battle, Vector2i(3, 6))
 		_check((map.get("_cover_lines") as Array).size() == 1 and not tip.visible, "%s: 보이는 칸은 초록 선분만" % action)
 		await _hover_cell(battle, archer.cell)

@@ -597,7 +597,7 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 
 
 ## 현재 위치에서 선택한 동작의 사거리(또는 대상·조준·방향·착지 가능) 칸 목록(#761).
-## 엄폐(#358)는 반영하지 않는다.
+## 엄폐는 칸을 겨누는 동작에만 반영한다(#1202).
 func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if actor == null or not status_clock.can_act(actor):
@@ -998,7 +998,8 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 					return true
 		return false
 	if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
-		return CombatActionRules.is_ready(actor, action) and not aim_cells(actor, action).is_empty()
+		return CombatActionRules.is_ready(actor, action) and open_aim_cells(actor, action).any(func(cell: Vector2i) -> bool:
+			return not cover_for_cell(actor, cell, action).blocked)
 	match action:
 		"sweep":
 			return not facing_cells(actor, action).is_empty()

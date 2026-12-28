@@ -479,12 +479,17 @@ func _facing_cell(actor: CombatUnit, actions: CombatActions) -> Vector2i:
 
 
 ## 마우스가 맵 밖에 있어 효시의 방향이 없을 때 보기로 겨누는 칸. 어디까지 닿는지 처음부터 보이게 한다. 쏠 방향은 누른 칸이 정한다.
+## 가려지지 않은 적을 먼저 고르고, 모두 가려졌으면 가장 가까운 적을 고른다.
 func _nearest_enemy_cell(actor: CombatUnit, actions: CombatActions) -> Vector2i:
 	var nearest: Vector2i = Vector2i(-1, -1)
+	var nearest_rank: Vector2i = Vector2i.ZERO
 	for unit: CombatUnit in actions.units:
-		if (not unit.is_ally and unit.hit_points > 0 and actions.can_whistle(actor, unit.cell)
-				and (nearest == Vector2i(-1, -1) or actor.cell.distance_squared_to(unit.cell) < actor.cell.distance_squared_to(nearest))):
+		if unit.is_ally or unit.hit_points <= 0 or not actions.can_whistle(actor, unit.cell):
+			continue
+		var rank: Vector2i = Vector2i(int(actions.cover_for_unit(actor, unit, "whistle").blocked), actor.cell.distance_squared_to(unit.cell))
+		if nearest == Vector2i(-1, -1) or rank < nearest_rank:
 			nearest = unit.cell
+			nearest_rank = rank
 	return nearest
 
 
@@ -563,11 +568,13 @@ func _fill_cover_blocks(snapshot: Preview, actor: CombatUnit, actions: CombatAct
 	match CombatActionRules.target_mode(_selected_action):
 		CombatActionRules.TargetMode.AIM_CELL:
 			# 칸을 고른 뒤에는 폭발이나 기름이 닿는 칸이 action_range_cells다. 가려졌어도 휘말리는 것은 회색으로 두지 않는다.
-			var hidden: Array[Vector2i] = actions.open_aim_cells(actor, _selected_action).filter(func(cell: Vector2i) -> bool:
-				return cell not in snapshot.action_range_cells and actions.cover_for_cell(actor, cell, _selected_action).blocked)
-			snapshot.blocked_props = actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.cell in hidden)
+			var open_cells: Array[Vector2i] = actions.open_aim_cells(actor, _selected_action)
+			var is_hidden: Callable = func(cell: Vector2i) -> bool:
+				return (cell in open_cells and cell not in snapshot.action_range_cells
+					and actions.cover_for_cell(actor, cell, _selected_action).blocked)
+			snapshot.blocked_props = actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return is_hidden.call(prop.cell))
 			snapshot.blocked_units = units.filter(func(unit: CombatUnit) -> bool:
-				return not unit.is_ally and unit.hit_points > 0 and not unit.stealthed and unit.cell in hidden)
+				return not unit.is_ally and unit.hit_points > 0 and not unit.stealthed and is_hidden.call(unit.cell))
 			return
 		CombatActionRules.TargetMode.FACING:
 			if facing != Vector2i(-1, -1):
