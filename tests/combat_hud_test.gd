@@ -173,6 +173,7 @@ func _run() -> void:
 	await _test_spawned_portrait_input()
 	await _test_overload_and_water_guidance()
 	await _test_skills_panel_clear_of_units()
+	await _test_ranged_release()
 	var dice_problems: Array[String] = ScriptedDice.finish()
 	_check(dice_problems.is_empty(), "준비한 주사위 값을 요청대로 모두 굴림 " + str(dice_problems))
 	for file: String in [GameSettings.path, GameSettings.path + ".tmp"]:
@@ -6062,7 +6063,7 @@ func _test_camera_centers_after_end_turn() -> void:
 	await process_frame
 
 
-## 활 후려치기는 화살을 쏘지 않고 활을 휘두르는 그림을 쓴다. 기본 공격은 그대로 화살을 쏜다.
+## 활 후려치기는 화살을 쏘지 않고 활을 휘두르는 그림을 쓴다. 굴림 없이 칸을 쏘는 공격은 공격 그림으로 화살을 쏜다.
 func _test_bow_bash_swing() -> void:
 	_reset_units()
 	var archer: CombatUnit = null
@@ -6085,11 +6086,11 @@ func _test_bow_bash_swing() -> void:
 		if bash:
 			await actions.bash_animation.call(archer, target)
 		else:
-			await actions.attack_animation.call(archer, target)
+			await actions.cell_attack_animation.call(archer, target.cell)
 		process_frame.disconnect(watch)
 		battle.child_entered_tree.disconnect(seen["_callable"])
 		_check(seen.has("origin") != bash and ("bash" in states) == bash,
-			"%s: 화살 %s, 자세 %s" % ["활 후려치기" if bash else "기본 공격", seen.has("origin"), states])
+			"%s: 화살 %s, 자세 %s" % ["활 후려치기" if bash else "칸 쏘기", seen.has("origin"), states])
 	_reset_units()
 	battle.call("_update_turn_ui")
 
@@ -6103,9 +6104,9 @@ func _test_warrior_swing() -> void:
 	var sprite: AnimatedSprite2D = warrior.get_node("Sprite")
 	var frames: SpriteFrames = sprite.sprite_frames
 	_check(frames.get_frame_count("attack_right") == 6 and frames.get_frame_count("attack_left") == 6, "전사 공격은 좌우 6장")
-	for unit: CombatUnit in units.slice(1):
-		_check((unit.get_node("Sprite") as AnimatedSprite2D).sprite_frames.get_frame_count("attack_right") == 2 and not unit.has_swing(),
-			"다른 유닛의 공격은 그대로 2장: %s" % unit.get_display_name())
+	for unit: CombatUnit in units:
+		_check((unit.get_node("Sprite") as AnimatedSprite2D).sprite_frames.get_frame_count("attack_right") == (6 if unit.is_ally else 2)
+			and unit.has_swing() == unit.is_ally, "전사와 궁수의 공격만 6장이고 적은 그대로 2장: %s" % unit.get_display_name())
 	var seconds: float = 0.0
 	for frame: int in range(6):
 		seconds += frames.get_frame_duration("attack_right", frame) / frames.get_animation_speed("attack_right")
@@ -6165,10 +6166,10 @@ func _test_warrior_swing() -> void:
 		match case:
 			"attack", "miss":
 				await actions.attack(warrior, target)
-				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, case == "attack"]], "%s: 칼이 닿는 그림에서 판정: %s" % [case, strikes])
+				_check(strikes == [[side, warrior.swing_strike_frame(), case == "attack"]], "%s: 칼이 닿는 그림에서 판정: %s" % [case, strikes])
 			"cross_slash":
 				await actions.cross_slash(warrior, target)
-				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, true], [side, CombatUnit.SWING_STRIKE_FRAME, true]],
+				_check(strikes == [[side, warrior.swing_strike_frame(), true], [side, warrior.swing_strike_frame(), true]],
 					"십자 베기는 두 번 모두 칼이 닿는 그림에서 판정: %s" % [strikes])
 			"sweep":
 				var effects: Node = battle.get("presentation").get("_hit_effects")
@@ -6176,16 +6177,16 @@ func _test_warrior_swing() -> void:
 				await actions.sweep(warrior, target.cell)
 				effects.child_entered_tree.disconnect(on_effect)
 				_check(strikes.size() == 2 and not sweeps.is_empty()
-					and sweeps.all(func(frame: int) -> bool: return frame == CombatUnit.SWING_STRIKE_FRAME),
+					and sweeps.all(func(frame: int) -> bool: return frame == warrior.swing_strike_frame()),
 					"휩쓸기의 베기 효과는 처음 내려칠 때 보인다: %s %s" % [strikes, sweeps])
 			"background":
 				# 먼저 시작한 배경 굴림이 끝나도 자기 명중굴림을 마저 기다린다.
 				actions.resolution.show_roll_in_background(other_roll)
 				await actions.attack(warrior, target)
-				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, true]], "배경 굴림이 아니라 명중굴림이 끝난 뒤 내려친다: %s" % [strikes])
+				_check(strikes == [[side, warrior.swing_strike_frame(), true]], "배경 굴림이 아니라 명중굴림이 끝난 뒤 내려친다: %s" % [strikes])
 			"counter":
 				await actions.call("_counter", warrior, target)
-				_check(strikes == [[side, CombatUnit.SWING_STRIKE_FRAME, true]], "반격은 굴림을 기다리지 않고 칼이 닿는 그림에서 맞는다: %s" % [strikes])
+				_check(strikes == [[side, warrior.swing_strike_frame(), true]], "반격은 굴림을 기다리지 않고 칼이 닿는 그림에서 맞는다: %s" % [strikes])
 			"crate":
 				target.cell = Vector2i(0, 9)
 				var touched: Array[int] = []
@@ -6195,7 +6196,7 @@ func _test_warrior_swing() -> void:
 				battle.map.child_entered_tree.connect(on_touch)
 				await actions.attack_prop(warrior, actions.create_prop(Vector2i(4, 5), "crate"))
 				battle.map.child_entered_tree.disconnect(on_touch)
-				_check(touched == [CombatUnit.SWING_STRIKE_FRAME], "상자는 멈추지 않고 휘둘러 칼이 닿는 그림에서 흔들린다: %s" % [touched])
+				_check(touched == [warrior.swing_strike_frame()], "상자는 멈추지 않고 휘둘러 칼이 닿는 그림에서 흔들린다: %s" % [touched])
 				actions.grid.props.clear()
 			"move_away":
 				await actions.attack(warrior, target)
@@ -6239,6 +6240,151 @@ func _test_warrior_swing() -> void:
 	actions.reaction_requested.disconnect(on_reaction)
 	_reset_units()
 	battle.call("_update_turn_ui")
+
+
+## 궁수와 마법사는 시위를 당기거나 지팡이를 치켜든 채 굴림을 기다린다. 굴림이 끝나 화살·쐐기돌이 떠나는 그림이 나오는 순간에
+## 그림 속 그 자리에서 투사체가 날아가고, 닿을 때 피해가 난다. 상자와 빈 칸은 굴림이 없어 멈추지 않는다.
+func _test_ranged_release() -> void:
+	battle = (load("res://scenes/combat/battle.tscn") as PackedScene).instantiate() as Node2D
+	battle.set("party_kinds", [CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE] as Array[CombatUnit.Kind])
+	root.add_child(battle)
+	battle.set_process(false)
+	battle.call("start_battle")
+	await process_frame
+	units = battle.get("units")
+	turns = battle.get("turns") as CombatTurns
+	actions = battle.get("actions") as CombatActions
+	actions.initialize(units, turns)
+	hud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var effects: Node = battle.get("presentation").get("_hit_effects")
+	var target: CombatUnit = units[2]
+	for actor: CombatUnit in units.slice(0, 2):
+		var archer: bool = actor.kind == CombatUnit.Kind.ARCHER
+		var action: String = "attack" if archer else "keystone"
+		# 오른쪽을 볼 때 그림에서 투사체가 떠나는 자리(칸 표면 기준 논리 px). 궁수는 화살의 가운데, 마법사는 지팡이 위의 쐐기돌이다.
+		var point: Vector2 = Vector2(8.5, -11.5) if archer else Vector2(13, -20)
+		var sprite: AnimatedSprite2D = actor.get_node("Sprite")
+		_check(sprite.sprite_frames.get_frame_count("attack_right") == 6 and sprite.sprite_frames.get_frame_count("attack_left") == 6,
+			"궁수·마법사 공격은 좌우 6장: %s" % actor.get_display_name())
+		# [방향, 장, 떠난 자리, 떠날 때 대상 HP]와 판정이 난 순간 남아 있던 투사체 수.
+		var shots: Array[Array] = []
+		var flying: Array[Node] = []
+		var strikes: Array[Array] = []
+		var on_shot: Callable = func(node: Node) -> void:
+			var lob: AnimatedSprite2D = node as AnimatedSprite2D
+			if node.name == &"Arrow" or lob != null and "/keystone/" in lob.sprite_frames.get_frame_texture(&"play", 0).resource_path:
+				shots.append([String(sprite.animation), sprite.frame, (node as Node2D).position - actor.position - Vector2(0, actor.floor_offset_y), target.hit_points])
+				flying.append(node)
+		var on_struck: Callable = func(_attacker: CombatUnit, _target: CombatUnit, _cell: Vector2i, hit: bool) -> void:
+			strikes.append([hit, flying.filter(func(node: Variant) -> bool: return is_instance_valid(node) and not (node as Node).is_queued_for_deletion()).size()])
+		battle.child_entered_tree.connect(on_shot)
+		effects.child_entered_tree.connect(on_shot)
+		actions.struck.connect(on_struck)
+		var cases: Array[String] = ["right", "left", "miss", "crate", "abort"]
+		if archer:
+			cases.append_array(["empty_cell", "barrage", "bash_after"])
+		cases.append("over")
+		for case: String in cases:
+			for index: int in range(units.size()):
+				units[index].cell = Vector2i(index, 0)
+				units[index].hit_points = units[index].get_max_hit_points()
+				units[index].clear_unit_effects()
+				CombatActionRules.restore_combat_uses(units[index])
+			actions.grid.props.clear()
+			actions.grid.water_cells.clear()
+			actor.cell = Vector2i(5, 5)
+			var to_left: bool = case != "right"
+			target.cell = Vector2i(3, 5) if to_left else Vector2i(7, 5)
+			if case == "bash_after":
+				target.cell = Vector2i(4, 5)
+			target.hit_points = 1000
+			target.reaction_left = 0
+			ScriptedDice.arrange_turns(turns, units, [actor])
+			battle.call("_update_turn_ui")
+			shots.clear()
+			flying.clear()
+			strikes.clear()
+			var best: int = ScriptedDice.attack_sides(actor)[0]
+			var rolls: Array[int] = [best, 3]
+			match case:
+				"miss":
+					rolls = [1]
+				"crate":
+					rolls = [3]
+				"abort", "over", "bash_after":
+					rolls = []
+				"empty_cell":
+					rolls = [1]
+				"barrage":
+					actor.aegisal_left = 2
+					actor.weapon = actions.loot.make_item("oji_bow", {"attack_bonus": 0, "damage_bonus": 0, "barrage_cap": 2})
+					rolls = [best, 3, 3, best, 3, 3]
+			actions.dice = ScriptedDice.new(rolls)
+			var waiting: Array[Array] = []
+			var watch: Callable = func() -> void:
+				if battle.dice_view.visible and strikes.is_empty() and not sprite.is_playing():
+					waiting.append([String(sprite.animation), sprite.frame])
+			process_frame.connect(watch)
+			var side: String = "attack_left" if to_left else "attack_right"
+			var shot: Array = [side, 2 if archer else 3, point * Vector2(-1, 1) if to_left else point, 1000]
+			var place: String = "%s %s" % [actor.get_display_name(), case]
+			match case:
+				"right", "left", "miss":
+					if archer:
+						await actions.attack(actor, target)
+					else:
+						await actions.keystone(actor, target.cell)
+					_check(shots == [shot], "%s: 떠나는 그림이 나오는 순간 그림 속 자리에서 한 번 날아간다: %s" % [place, shots])
+					_check(strikes == [[case != "miss", 0]], "%s: 투사체가 닿은 뒤에 판정이 난다: %s" % [place, strikes])
+					_check(not waiting.is_empty() and waiting.all(func(seen: Array) -> bool: return seen == [side, CombatUnit.SWING_RAISED_FRAME]),
+						"%s: 굴림이 도는 동안 겨눈 자세로 기다린다: %s" % [place, waiting])
+				"crate":
+					target.cell = Vector2i(0, 9)
+					var crate: CombatGrid.Prop = actions.create_prop(Vector2i(3, 5), "crate")
+					if archer:
+						await actions.attack_prop(actor, crate)
+					else:
+						await actions.keystone(actor, crate.cell)
+					_check(shots == [shot] and waiting.is_empty() and strikes == [[true, 0]], "%s: 굴림 없이 바로 쏜다: %s %s" % [place, shots, strikes])
+				"empty_cell":
+					target.cell = Vector2i(0, 9)
+					await actions.trick_arrow(actor, Vector2i(3, 5))
+					_check(shots == [shot] and waiting.is_empty(), "%s: 굴림 없이 바로 쏜다: %s" % [place, shots])
+				"barrage":
+					await actions.arrow_barrage(actor, target)
+					_check(shots.size() == 2 and shots.all(func(seen: Array) -> bool: return seen.slice(0, 3) == shot.slice(0, 3))
+						and strikes == [[true, 0], [true, 0]], "%s: 발마다 다시 당겨 쏜다: %s %s" % [place, shots, strikes])
+					actor.weapon = {}
+				"bash_after":
+					# 쏜 자세를 거두는 중에 이어서 후려쳐도 활 후려치기 그림으로 바뀌고, 남은 시간은 세지 않는다.
+					actor.play_attack()
+					await actions.bash_animation.call(actor, target)
+					_check(shots.is_empty() and actor.swing_time_left() == 0.0, "%s: 후려치기는 쏘지 않는다: %s" % [place, shots])
+				"abort":
+					await actions.attack_animation.call(actor, target)
+					_check(sprite.frame == CombatUnit.SWING_RAISED_FRAME and not sprite.is_playing() and shots.is_empty(), "%s: 굴림 전에는 쏘지 않는다" % place)
+					actions.changed.emit()
+					_check(sprite.animation == &"idle_left", "%s: 굴림 없이 끝난 동작은 자세를 푼다" % place)
+				"over":
+					await actions.attack_animation.call(actor, target)
+					for unit: CombatUnit in units:
+						if not unit.is_ally:
+							unit.hit_points = 0
+					var result: CombatChecks.RollResult = CombatChecks.RollResult.new()
+					result.rolls = [5]
+					result.selected_roll = 5
+					result.total = 5
+					await actions.roll_animation.call(CombatDiceRoll.save(actor, 20, result, 0, "DC", 9))
+					_check(actions.is_over() and shots.is_empty() and sprite.animation == &"idle_left", "%s: 전투가 끝났으면 쏘지 않고 자세를 푼다" % place)
+			process_frame.disconnect(watch)
+			await create_timer(CombatPresentation.duration(actor.swing_time_left()) + 0.15).timeout
+			_check(sprite.animation.begins_with("idle") and actor.swing_time_left() == 0.0, "%s: 쏜 뒤 대기로 돌아온다: %s" % [place, sprite.animation])
+		battle.child_entered_tree.disconnect(on_shot)
+		effects.child_entered_tree.disconnect(on_shot)
+		actions.struck.disconnect(on_struck)
+	(battle.get("sounds") as CombatSounds).stop_all()
+	battle.queue_free()
+	await process_frame
 
 
 ## #624: 이어하기로 연 전투는 처음 배율의 맵 가운데에서 출발해 행동 유닛으로 턴 이동이 돈다.
@@ -6688,8 +6834,8 @@ func _test_action_animations() -> void:
 			and not await actions.attack(actor, target), "공격 연출 중 중복 입력 거부")
 		_check(await _arrow_released(seen, finished) and seen["busy"] and seen["hp"] == hp,
 			"아군·적 궁수 기본 공격은 비행 중 피해 적용 전: %s" % side)
-		# 두 궁수 모두 공격 그림에서 시위에 건 화살의 자리(아군 64px 그림 (42, 24), 풋내기 왼쪽 그림 (20, 22))에서 쏜다.
-		var muzzle: Vector2 = Vector2(5, -12) if side else Vector2(-6, -13)
+		# 두 궁수 모두 공격 그림에서 시위에 건 화살의 자리(아군 64px 그림 (49, 25), 풋내기 왼쪽 그림 (20, 22))에서 쏜다.
+		var muzzle: Vector2 = Vector2(8.5, -11.5) if side else Vector2(-6, -13)
 		_check(seen.get("origin") == actor.position + Vector2(
 			0, actor.floor_offset_y) + muzzle,
 			"실제 도트 활의 손잡이 높이 출발점과 좌우를 화살에 적용: %s" % side)

@@ -48,8 +48,8 @@ PIVOT = (32, 56)
 FEET_ROWS = 6  # reaches the back foot, which stands about 4 px above the front foot
 HIP = 0.6  # rows in the top 60 % of the content height count as the upper body
 RULES = json.loads((HERE / "unit_generation.json").read_text(encoding="utf-8"))["normalization"]
-# Widest and tallest frame of each unit's committed 12 frames (#1014); the rest use RULES["max_content"].
-MAX_CONTENT = {"stone_fairy": (32, 44), "mage": (44, 49),
+# Widest and tallest frame of each unit's committed frames (#1014, the mage with its six-frame attack); the rest use RULES["max_content"].
+MAX_CONTENT = {"stone_fairy": (32, 44), "mage": (52, 55),
                "spiderling": (34, 26), "mother_spider": (52, 50), "fog_spider": (54, 49),
                "novice_barbarian": (47, 56), "novice_archer": (43, 51),
                "scrap_robot_1000": (49, 40), "scrap_robot_2000": (48, 54), "scrap_robot_3000": (55, 56)}

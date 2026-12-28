@@ -681,6 +681,30 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	_check(view.get("_offscreen") == false and not beside.intersects(over) and screen.encloses(beside)
 		and (beside.position.x > current_head.x or beside.end.x < current_head.x),
 		"머리 위가 가렸으면 판정 창을 유닛 옆에 둔다: over=%s beside=%s head=%s" % [over, beside, current_head])
+	# 쏘는 유닛은 겨눈 쪽의 반대편에 두어 날아가는 화살과 대상을 덮지 않는다. 근접 유닛은 어느 쪽을 봐도 오른쪽이 먼저다.
+	var melee: CombatUnit.Kind = ally.kind
+	var faced: bool = ally.facing_left
+	# 머리 위가 비어 있으면(마지막 값) 근접 유닛은 머리 위(0), 쏘는 유닛은 그대로 반대편이다.
+	for case: Array in [[melee, false, 1.0, false], [melee, true, 1.0, false], [CombatUnit.Kind.ARCHER, false, -1.0, false],
+			[CombatUnit.Kind.ARCHER, true, 1.0, false], [melee, false, 0.0, true], [CombatUnit.Kind.ARCHER, false, -1.0, true],
+			[CombatUnit.Kind.ARCHER, true, 1.0, true]]:
+		ally.kind = case[0]
+		ally.facing_left = case[1]
+		view.set("_behind", CombatDiceRollView._behind_side(view.get("_roll")))
+		view.obstacles = usual if case[3] else func() -> Array[Rect2]: return [over] as Array[Rect2]
+		await process_frame
+		var side_box: Rect2 = view.get("_backdrop_rect")
+		_check(view.get("_beside") == (case[2] != 0.0) and (case[2] == 0.0 or signf(side_box.get_center().x - current_head.x) == case[2]),
+			"판정 창이 서는 쪽(직업, 왼쪽을 봄, 기대, 머리 위가 빔): %s %s" % [case, side_box])
+	# 창이 사라지는 동안 유닛이 돌아서도 창은 건너뛰지 않는다.
+	ally.facing_left = false
+	await process_frame
+	var kept_box: Rect2 = view.get("_backdrop_rect")
+	_check(kept_box.get_center().x > current_head.x, "굴린 뒤 유닛이 돌아서도 판정 창은 자리를 지킨다: %s" % kept_box)
+	ally.kind = melee
+	ally.facing_left = faced
+	view.set("_behind", 0.0)
+	await process_frame
 	# 옆도 모두 가렸으면 정해진 자리로 가고, 그 자리도 가렸으면 아래로 내린다.
 	var wall: Rect2 = Rect2(0, 0, screen.size.x, screen.size.y - 90.0)
 	view.obstacles = func() -> Array[Rect2]: return [wall] as Array[Rect2]
@@ -708,6 +732,17 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	var near: float = (view.get("_head") as Vector2).x - CombatDiceRollView.BESIDE_GAP * canvas_scale_x
 	_check(spans.size() == 1 and absf((spans.keys()[0] as Vector2).y - near) <= 1.0,
 		"옆에 둔 판정 창은 폭이 그대로이고 유닛 바로 옆에 붙어 있다: %s, 유닛 쪽 끝 %s" % [spans.keys(), near])
+	# 굴림을 시작할 때 쏘는 유닛이 본 쪽으로 자리를 정한다.
+	ally.position = home
+	ally.kind = CombatUnit.Kind.ARCHER
+	ally.facing_left = false
+	play.call(CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12))
+	await process_frame
+	_check(view.get("_beside") == true and (view.get("_backdrop_rect") as Rect2).end.x < (view.get("_head") as Vector2).x,
+		"궁수가 오른쪽으로 쏘면 판정 창은 왼쪽에 뜬다: %s" % view.get("_backdrop_rect"))
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	ally.kind = melee
+	ally.facing_left = faced
 	# 실제 전투에서 위쪽 HUD 바로 아래에 선 유닛의 굴림은 HUD를 덮지 않는다. 장애물을 바꾸지 않아 전투 화면의 연결도 함께 본다.
 	var hud: CombatTurnHud = battle.get("hud") as CombatTurnHud
 	var bar: Rect2 = (hud.get_node("OrderScroll") as Control).get_global_rect()

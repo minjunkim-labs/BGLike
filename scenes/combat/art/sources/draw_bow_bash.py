@@ -1,11 +1,12 @@
-"""Draw the archer's bow-bash frames from the committed attack frame. Requires Pillow.
+"""Draw the archer's bow-bash frames from units/archer-bash-source.png. Requires Pillow.
 
 usage: python3 draw_bow_bash.py UNITS_DIR
 
-Bow Bash used the shooting frames, so it looked like a shot. This script takes attack/right/001 (the arm held out, no arrow),
-lifts the bow off it and draws the same bow turned around the hand: raised for the wind-up, then swung down in
-front like a club. It writes UNITS_DIR/archer/bash/{right,left}/{000,001}.png with the frame rules of
-docs/design/pixel-art.md: 64x64, alpha 0 or 255, feet on row 55, colours of the source frame only, left mirrored.
+Bow Bash used the shooting frames, so it looked like a shot. This script takes units/archer-bash-source.png
+(the second frame of the old two-frame shot: the arm held out, no arrow), lifts the bow off it and draws the same bow
+turned around the hand: raised for the wind-up, then swung down in front like a club. It writes
+UNITS_DIR/archer/bash/{right,left}/{000,001}.png with the frame rules of docs/design/pixel-art.md: 64x64, alpha 0 or 255,
+feet on row 55, colours of the source frame only, left mirrored.
 """
 import argparse
 import math
@@ -15,6 +16,7 @@ import sys
 from PIL import Image, ImageOps
 
 HERE = Path(__file__).resolve().parent
+SOURCE = HERE / "units/archer-bash-source.png"
 sys.path.insert(0, str(HERE))
 from pixel_rules import NEIGHBORS  # noqa: E402
 
@@ -24,7 +26,7 @@ OUTLINE = (0x09, 0x0B, 0x0E, 255)
 LIGHT = (0xB0, 0x78, 0x48, 255)
 DARK = (0x8A, 0x5C, 0x38, 255)
 TIP = (0xE5, 0xA9, 0x52, 255)
-# The hand that holds the bow, and the rows and columns that hold the bow and nothing else in attack/right/001.
+# The hand that holds the bow, and the rows and columns that hold the bow and nothing else in the source frame.
 GRIP = (48, 26)
 UPPER_LIMB = (range(5, 23), 41)
 LOWER_LIMB = (range(29, 47), 39)
@@ -114,7 +116,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("units", type=Path)
     archer = parser.parse_args().units / "archer"
-    source = Image.open(archer / "attack/right/001.png").convert("RGBA")
+    source = Image.open(SOURCE).convert("RGBA")
     for index, frame in enumerate(bash_frames(source)):
         for direction, image in (("right", frame), ("left", ImageOps.mirror(frame))):
             path = archer / "bash" / direction / f"{index:03}.png"
