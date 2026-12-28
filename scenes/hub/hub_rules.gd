@@ -11,7 +11,7 @@ var loot: CombatLoot
 var party: Array[CombatUnit] = []
 ## 전투와 같은 주사위다. 굴림 순서가 저장되므로 이어해도 같은 결과가 나온다.
 var dice: CombatDice
-## 막 깬 막(1 또는 2).
+## 막 깬 막(1 또는 2). 여기서 얻는 아이템의 얻은 막이라 사는 값, 판매가, 분해 재련석의 기준이다. 수치는 gear_act()로 굴린다.
 var act: int = 1
 
 
@@ -48,9 +48,27 @@ func unique_offers(_data: Dictionary) -> Dictionary[String, bool]:
 	return {}
 
 
-## 후보에서 유니크 하나를 뽑아 빼고 이 막의 수치로 굴린다. 후보가 없으면 빈 Dictionary다.
+## 장비의 수치를 굴리는 막. 거점에서 얻은 장비는 다음 막에서 쓰므로 다음 막의 범위다(#1201). 거점은 2막 뒤까지만 있다.
+func gear_act() -> int:
+	return act + 1
+
+
+## 유니크가 아닌 아이템 하나를 다음 막의 수치로 굴린다. upper_half면 범위의 위쪽 절반만 쓴다.
+func draw_normal(kind: String, upper_half: bool = false) -> Dictionary:
+	return _earned_here(loot.roll_normal(kind, dice, gear_act(), party, upper_half))
+
+
+## 후보에서 유니크 하나를 뽑아 빼고 다음 막의 수치로 굴린다. 후보가 없으면 빈 Dictionary다.
 func draw_unique(candidates: Array[String]) -> Dictionary:
-	return {} if candidates.is_empty() else loot.roll_unique(candidates.pop_at(dice.roll(candidates.size()) - 1), dice, act)
+	return {} if candidates.is_empty() else _earned_here(
+		loot.roll_unique(candidates.pop_at(dice.roll(candidates.size()) - 1), dice, gear_act()))
+
+
+## 얻은 막을 이 거점의 막으로 적는다. 굴린 막을 그대로 두면 값과 재련석까지 오른다.
+func _earned_here(item: Dictionary) -> Dictionary:
+	if not item.is_empty():
+		item.act = act
+	return item
 
 
 ## 쓰러진 아군의 주사위는 굴릴 수 없다.

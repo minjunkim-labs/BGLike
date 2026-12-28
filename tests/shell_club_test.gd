@@ -125,8 +125,11 @@ func _test_expected_values() -> void:
 func _test_opening() -> void:
 	var potions: Dictionary[String, int] = {}
 	for act: int in [1, 2]:
-		var defense_low: int = 2 if act == 1 else 4
-		var health_low: int = 3 if act == 1 else 7
+		# 다음 막의 범위다(#1201). 방어구는 그 위쪽 절반만 나온다.
+		var expected: Dictionary[String, Array] = {"attack_bonus": [3, 4], "damage_bonus": [4, 5, 6], "defense_bonus": [4], "max_hit_points": [7, 8]}
+		if act == 2:
+			expected = {"attack_bonus": [5, 6], "damage_bonus": [7, 8, 9], "defense_bonus": [6, 7], "max_hit_points": [12, 13, 14]}
+		var seen: Dictionary[String, Dictionary] = {}
 		for seed_value: int in range(60):
 			var club: ShellClubRules = _visit(CombatLoot.new(), _party([CombatUnit.Kind.WARRIOR, CombatUnit.Kind.WARRIOR]), seed_value, act)
 			_check(club.shells == 2 and club.rounds_left == 5, "무료 조개 2개와 5라운드")
@@ -137,12 +140,30 @@ func _test_opening() -> void:
 						potions[item.id] = potions.get(item.id, 0) + 1
 					elif club.loot.kind_of(item) == "weapon" and not club.loot.is_unique(item):
 						_check(item.id == "trial_weapon", "파티가 쓸 수 있는 무기만")
-			for prize: ShellClubRules.Prize in [ShellClubRules.Prize.ARMOR, ShellClubRules.Prize.WEAPON_AND_ARMOR]:
-				var armor: Dictionary = club.prizes[prize].back()
-				_check(armor.stats.defense_bonus >= defense_low and armor.stats.max_hit_points >= health_low,
-					"%d막 방어구는 범위의 위쪽 절반: %s" % [act, armor.stats])
+			for prize: ShellClubRules.Prize in [ShellClubRules.Prize.WEAPON, ShellClubRules.Prize.ARMOR, ShellClubRules.Prize.WEAPON_AND_ARMOR]:
+				for item: Dictionary in club.prizes[prize]:
+					for stat: String in item.stats:
+						seen.get_or_add(stat, {})[item.stats[stat]] = true
+			for unique: Dictionary in club.prizes[ShellClubRules.Prize.UNIQUE] + [club.jackpot]:
+				_check_unique_values(unique, act)
+			_check(club.prizes.all(func(items: Array) -> bool: return items.all(func(item: Dictionary) -> bool: return item.act == act))
+				and club.jackpot.act == act, "얻은 막은 이 거점의 막")
+		for stat: String in expected:
+			var values: Array = seen[stat].keys()
+			values.sort()
+			_check(values == expected[stat], "%d막 뒤 일반 상품의 %s: %s" % [act, stat, values])
 	var ratio: float = potions["healing_potion"] / float(potions["healing_potion"] + potions["oil_bottle"])
 	_check(potions["oil_bottle"] > 0 and absf(ratio - 0.75) < 0.1, "회복 물약과 기름병은 3:1: %.2f" % ratio)
+
+
+## 상품과 절대성공 칸의 유니크도 다음 막의 범위다. 회복 주사위 모양과 능력치 가감처럼 유니크만 갖는 값도 같다(#1201).
+func _check_unique_values(item: Dictionary, act: int) -> void:
+	var bounds: Dictionary[String, Array] = {"attack_bonus": [[3, 4], [5, 6]], "damage_bonus": [[4, 6], [7, 9]], "defense_bonus": [[3, 4], [5, 7]],
+		"max_hit_points": [[5, 8], [9, 14]], "intelligence_modifier": [[3, 4], [4, 6]], "heal_die": [[6, 10], [8, 12]]}
+	for stat: String in item.stats:
+		if stat in bounds:
+			_check(item.stats[stat] >= bounds[stat][act - 1][0] and item.stats[stat] <= bounds[stat][act - 1][1],
+				"%d막 뒤 %s의 %s: %d" % [act, item.id, stat, item.stats[stat]])
 
 
 func _test_uniques() -> void:
