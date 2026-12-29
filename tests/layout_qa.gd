@@ -165,7 +165,10 @@ func _measure(map: CombatMap, actor: CombatUnit, portraits: Dictionary, skill_bu
 			longest_length = tip_length
 	measured["tooltips"] = {}
 	await _hover_capture("skill-hover", "skill", longest, center)
-	await _hover_capture("portrait-hover", "portrait", portraits[actor] as Button, center)
+	# 초상에는 이름 상자가 뜨지 않고 오른쪽 위 유닛 정보만 바뀐다.
+	await _point_at(portraits[actor] as Button)
+	ck(not (hud.get("_tooltip") as Control).visible and hud.unit_label.text == actor.get_display_name(), "portrait-hover: 이름 상자 없이 유닛 정보만 보임")
+	await _capture("portrait-hover")
 
 func camera_zoom() -> float:
 	return (battle.get("camera") as CombatCamera).zoom.x
@@ -173,14 +176,17 @@ func camera_zoom() -> float:
 func camera_offset() -> Vector2:
 	return (battle.get("camera") as CombatCamera).offset
 
-func _hover_capture(label: String, key: String, control: Control, center: Rect2) -> void:
-	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
+func _point_at(control: Control) -> void:
 	await _settle()
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
 	motion.position = root.get_final_transform() * control.get_global_rect().get_center()
 	motion.global_position = motion.position
 	Input.parse_input_event(motion)
 	await create_timer(0.8).timeout
+
+func _hover_capture(label: String, key: String, control: Control, center: Rect2) -> void:
+	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
+	await _point_at(control)
 	if not ck(tooltip.visible, label + ": 호버 설명이 뜸"):
 		return
 	var rect: Rect2 = tooltip.get_global_rect()

@@ -738,9 +738,12 @@ func _show_skipped_turns() -> void:
 		if unit.hit_points <= 0:
 			continue
 		_skip_shown = unit
-		_refresh_turn_tile()
-		_refresh_camera_follow()
-		await _show_idle_note(unit, "stun", tr("기절"))
+		_update_turn_ui()
+		hud.show_unit(unit)
+		# 적 턴처럼 누구의 차례인지 먼저 보이고 까닭을 띄운다. 둘을 더하면 ENEMY_TURN_MIN_TIME이다.
+		await get_tree().create_timer(CombatPresentation.duration(ENEMY_TURN_MIN_TIME - IDLE_NOTE_TIME), false).timeout
+		if is_inside_tree() and generation == map.revision and not actions.is_over():
+			await _show_idle_note(unit, "stun", tr("기절"))
 		# 기다리는 동안 전투를 떠났거나 새 스테이지를 만들었으면 새 상태를 건드리지 않는다.
 		if not is_inside_tree() or generation != map.revision:
 			return
@@ -1639,12 +1642,12 @@ func _update_turn_ui() -> void:
 	_threat_cache.clear()
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
-		not waiting_for_start and not _is_screen_open() and not actions.is_over())
+		not waiting_for_start and not _is_screen_open() and not actions.is_over() and _skip_shown == null)
 	for unit: CombatUnit in units:
 		if not unit.is_moving:
 			map.place_unit(unit, unit.cell)
 		unit.visible = unit.hit_points > 0
-		unit.is_selected = unit == turns.current_unit
+		unit.is_selected = unit == (_skip_shown if _skip_shown != null else turns.current_unit)
 		unit.is_previewed = unit in preview.previewed_units
 		unit.queue_redraw()
 	# 마지막 아군은 파티 유닛이다. 소환수는 사라질 수 있어 적 턴의 스킬 칸 표시에 쓰지 않는다.

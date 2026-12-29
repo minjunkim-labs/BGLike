@@ -623,7 +623,11 @@ func _test_enemy_turn_speed() -> void:
 func _check_idle_turn(battle: Node2D, unit: CombatUnit, reason: String, play: Callable) -> void:
 	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-	var least: float = CombatPresentation.duration(0.7)
+	# 기본 1.05초를 전체 속도 0.7로 나눈 1.5초.
+	var least: float = 1.5
+	# 장면을 연 긴 첫 프레임이 대기 시간에서 빠지지 않게 화면이 고르게 돌기 시작한 뒤 잰다.
+	for _frame: int in 5:
+		await process_frame
 	var started: int = Time.get_ticks_msec()
 	play.call()
 	var shown: bool = false

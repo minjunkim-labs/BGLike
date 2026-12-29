@@ -1333,7 +1333,7 @@ msgstr "Stunned"
 
 #: scenes/combat/battle.gd
 msgid "적 %d명이 때릴 수 있는 칸"
-msgstr "%d enemies can hit this tile"
+msgstr "Enemies that can hit this tile: %d"
 
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"

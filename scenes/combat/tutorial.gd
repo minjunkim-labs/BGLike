@@ -706,16 +706,19 @@ func _hint_marks(id: String, actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
 	return marks
 
 
-## 고른 공격의 미리보기에 유리나 불리가 보이는지와 그 까닭. 쐐기돌은 칸을 겨누지만 미리보기에 유리·불리를 보인다.
+## 고른 공격의 미리보기에 유리나 불리가 보이는지와 그 까닭. 쐐기돌·재주 화살·휩쓸기는 칸을 겨누지만 맞을 유닛 옆에 유리·불리를 보인다.
 func _read_roll(preview: CombatSelection.Preview) -> void:
 	var attack: CombatChecks.AttackPreview = preview.attack_preview if preview.preview_target != null else null
 	var actor: CombatUnit = _turns.current_unit
+	for shown: CombatChecks.AttackPreview in preview.chances.values():
+		if attack == null or attack.mode == CombatChecks.RollMode.NORMAL:
+			attack = shown
 	if attack == null and actor != null and actor.is_ally:
 		var aimed: CombatUnit = _picked_target(actor) as CombatUnit
 		if aimed != null:
 			attack = _actions.grid.attack_preview(actor, aimed, CombatActionRules.basic_attack(actor))
 	_roll_biased = attack != null and attack.blocked_reason.is_empty() and attack.mode != CombatChecks.RollMode.NORMAL
-	_roll_plain = attack != null and attack.mode == CombatChecks.RollMode.NORMAL
+	_roll_plain = attack != null and not attack.is_blocked() and attack.mode == CombatChecks.RollMode.NORMAL
 	if _roll_biased:
 		# 그 턴에 미리보기를 거두어도 안내 문구가 바뀌지 않게, 유리·불리가 보일 때만 새로 읽는다.
 		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("옆에 적") in attack.reasons

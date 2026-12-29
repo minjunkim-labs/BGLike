@@ -252,6 +252,9 @@ func _select_next_or_advance() -> void:
 			return
 		_finished_units.append(unit)
 		turn_skipped.emit(unit)
+		# 신호를 받은 쪽이 순서를 바꿨으면 이 묶음을 더 진행하지 않는다.
+		if unit not in ordered_units or current_unit != unit:
+			return
 	for unit: CombatUnit in get_current_group():
 		if unit not in _deferred_units or is_turn_finished(unit):
 			continue
@@ -263,6 +266,9 @@ func _select_next_or_advance() -> void:
 			return
 		_finished_units.append(unit)
 		turn_skipped.emit(unit)
+		# 신호를 받은 쪽이 순서를 바꿨으면 이 묶음을 더 진행하지 않는다.
+		if unit not in ordered_units or current_unit != unit:
+			return
 	_pending_finished_units.clear()
 	_confirm_group()
 	_start_group_at(_group_end + 1)
