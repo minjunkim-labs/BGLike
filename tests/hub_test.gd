@@ -494,8 +494,18 @@ func _test_shown_values() -> void:
 	# 고르지 않아도 진열대의 수치 색과 얼굴 옆 화살표로 낫고 못함이 보인다.
 	var sword: Control = shop.find_child("Stock0", true, false) as Control
 	_check(_color_of(sword, "+2") == ItemComparison.BETTER_COLOR and _color_of(sword, "+1") == ItemComparison.WORSE_COLOR, "오르는 명중은 초록, 내리는 피해는 빨강")
-	_check(sword.find_child("Wearers", true, false).get_child_count() == 1 and _arrows(sword) == 0 and sword.find_children("*", "", true, false).filter(
-		func(node: Node) -> bool: return node is UiType.Glyph).size() == 2, "낄 수 있는 전사만 세우고 오르내림은 수치 옆에 한 번만 보임")
+	_check(sword.find_child("Wearers", true, false).get_child_count() == 1 and _arrows(sword) == 2, "낄 수 있는 전사만 세우고 얼굴 아래에 ▲와 ▼가 하나씩")
+	# 회복을 주는 무기를 끼고 있으면 물건의 두 수치가 모두 올라도 잃는 회복이 얼굴 아래 ▼로 남는다.
+	battle.party[0].weapon = battle.loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 0, "heal_die": 6})
+	shop.refresh()
+	sword = shop.find_child("Stock0", true, false) as Control
+	_check(_color_of(sword, "+1") == ItemComparison.BETTER_COLOR and _arrows(sword) == 2, "바꾸면 잃는 수치를 진열대에서도 알림")
+	shop.shop.sold[0] = true
+	shop.refresh()
+	sword = shop.find_child("Stock0", true, false) as Control
+	_check(sword.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is UiType.Glyph).size() == _arrows(sword),
+		"산 물건은 수치 옆에 화살표가 없음")
+	shop.shop.sold[0] = false
 	for kind: CombatUnit.Kind in CombatUnitDefinitions.playable_allies():
 		_check(ItemComparison.FACES.has(CombatUnitDefinitions.for_unit(kind, true)["art_id"]), "고를 수 있는 직업마다 진열대에 세울 얼굴이 있음")
 	shop.shop.stock[1] = same.duplicate(true)
@@ -573,7 +583,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 	await _close(battle)
 
 
-## 재련한 몫은 견준 값에 없으므로 설명에 수치를 남긴다. 가방이 가득 차도 보상을 낄 수 있는 캐릭터는 보인다.
+## 재련해도 견주는 수치는 강화까지 더한 값이다. 가방이 가득 차도 보상을 낄 수 있는 캐릭터는 보인다.
 func _test_receivers() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	var loot: CombatLoot = battle.loot

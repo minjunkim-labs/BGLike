@@ -790,8 +790,12 @@ static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 static func stat_icon_path(stat: String) -> String:
 	if stat.ends_with("_modifier"):
 		return CombatUnit.ability_icon_path(CombatUnit.ABILITY_MODIFIER_KEYS.find(stat) as CombatUnit.Ability)
+	if stat == "barrage_cap":
+		return "res://scenes/combat/art/icons/skills/aegisal.png"
+	if stat == "heal_die":
+		return "res://scenes/combat/art/icons/skills/potion.png"
 	return CombatUnit.stat_icon_path({"attack_bonus": "attack", "damage_bonus": "damage", "defense_bonus": "ac",
-		"max_hit_points": "hp", "heal_die": "hp", "max_movement": "movement"}.get(stat, "attack"))
+		"max_hit_points": "hp", "max_movement": "movement"}.get(stat, "attack"))
 
 
 ## 화면에 보일 수치. 발수 상한처럼 효과 설명에 든 수치와 내부 상태는 뺀다.

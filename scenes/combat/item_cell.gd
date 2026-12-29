@@ -13,7 +13,7 @@ const TIP_META: StringName = &"item_tip_text"
 
 ## item이 비어 있으면 빈 칸이다. frame은 `slot_inset`이나 받지 않은 보상의 `slot_gold`, 상점 진열의 `slot`이고, 고르면 두꺼운 금색 테두리가 남는다.
 static func create(node_name: String, loot: CombatLoot, item: Dictionary, tooltip: HoverTooltip, group: ButtonGroup,
-		frame: String = "slot_inset", unit_id: String = "", owner: CombatUnit = null) -> Button:
+		frame: String = "slot_inset", unit_id: String = "") -> Button:
 	var cell: Button = HoverTooltip.HoverButton.new()
 	tooltip.attach(cell)
 	cell.name = node_name
@@ -27,7 +27,7 @@ static func create(node_name: String, loot: CombatLoot, item: Dictionary, toolti
 		tint(cell, USED_ICON_TINT)
 	cell.material = PIXEL_ART
 	if not item.is_empty() and loot != null:
-		cell.tooltip_text = loot.describe(item, owner)
+		cell.tooltip_text = loot.describe(item)
 		cell.set_meta(TIP_META, tip(loot, item))
 		CombatEnhanceBadge.put(cell, item)
 	for state: String in ["normal", "disabled"]:

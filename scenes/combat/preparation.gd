@@ -438,8 +438,7 @@ func _render_card(index: int) -> void:
 	for slot: int in range(2):
 		var kind: String = "armor" if slot == 1 else "weapon"
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
-		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index,
-			false, unit)
+		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index)
 		cell.position = Vector2(CARD_SLOT_X + slot * 42.0, 8)
 		if item.is_empty():
 			_show_empty_slot(cell, _icon(loot.make_item(loot.item_ids(kind)[0]), unit.get_art_id()),
@@ -594,7 +593,7 @@ func _render_detail() -> void:
 
 
 ## 상세 패널은 왼쪽 아래라 16:9 창의 기하 탐색이 가방 칸에서 진행 버튼으로 건너뛰고,
-## 수치 비교 글자로 벌어진 버튼 사이에서는 위 캐릭터 카드로 빠진다(#272). 그래서 이웃을 직접 잇는다.
+## 떨어져 있는 버튼 사이에서는 위 캐릭터 카드로 빠진다(#272). 그래서 이웃을 직접 잇는다.
 ## 아래 끝 칸 → 첫 버튼 → 진행 버튼, 위로는 반대로 고른 칸까지. 좌우는 버튼 순서대로, 끝에서 멈춘다(#248 스킬 바와 같다).
 ## 동작이 없으면 기하 탐색에 맡긴다.
 func _link_detail_focus(buttons: Array[Button]) -> void:
@@ -886,9 +885,9 @@ func _icon(item: Dictionary, unit_id: String) -> Texture2D:
 
 
 ## 아이템 칸. 받지 않은 보상(is_reward)은 금색 테두리다.
-func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, is_reward: bool = false, owner: CombatUnit = null) -> Button:
+func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, is_reward: bool = false) -> Button:
 	var cell: Button = ItemCell.create(node_name, loot, item, _tooltip, _cells,
-		"slot_gold" if is_reward else "slot_inset", unit_id, owner)
+		"slot_gold" if is_reward else "slot_inset", unit_id)
 	parent.add_child(cell)
 	return cell
 

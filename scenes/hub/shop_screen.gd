@@ -106,10 +106,10 @@ func _goods_card(index: int) -> Button:
 		var amount: Label = UiType.value(lines[line][1])
 		var tone: Color = ItemComparison.stat_color(rules.loot, rules.party, item, keys[line])
 		amount.add_theme_color_override("font_color", tone)
-		# 수치가 셋이면 이름 대신 그림으로 줄여 한 줄에 세운다. 이름은 칸의 설명과 아래 칸에 있다.
-		var stat_name: Control = _dim(lines[line][0]) if lines.size() < 3 else UiType.icon(load(CombatLoot.stat_icon_path(keys[line])) as Texture2D, 12)
-		var stat: HBoxContainer = UiType.row([stat_name, amount], 1)
-		if tone != UiType.VALUE_COLOR:
+		# 칸이 좁아 이름 대신 그림을 세운다. 이름은 칸의 설명과 아래 칸에 같은 그림과 함께 있다.
+		var stat: HBoxContainer = UiType.row([UiType.icon(load(CombatLoot.stat_icon_path(keys[line])) as Texture2D, 12), amount], 2)
+		# 이미 산 물건은 견줄 것이 없다.
+		if tone != UiType.VALUE_COLOR and not shop.sold[index]:
 			stat.add_child(UiType.Glyph.new("up" if tone == ItemComparison.BETTER_COLOR else "down", tone))
 		stats.add_child(stat)
 	column.add_child(stats)
@@ -137,8 +137,8 @@ func _goods_card(index: int) -> Button:
 	return card
 
 
-## 물건 그림 옆에 낄 수 있는 아군의 얼굴을 세운다. 둘이 낄 수 있으면 얼굴 아래 화살표로 저마다 오르는 수치(▲)와 내리는 수치(▼)가 있는지 알린다.
-## 혼자 낄 수 있으면 수치 옆의 화살표가 그 말을 이미 한다.
+## 물건 그림 옆에 낄 수 있는 아군의 얼굴을 세운다. 얼굴 아래 화살표로 저마다 오르는 수치(▲)와 내리는 수치(▼)가 있는지 알린다.
+## 바꾸면 잃는 수치는 이 물건에 줄이 없어 얼굴 아래의 ▼로만 보인다.
 func _wearers(item: Dictionary) -> VBoxContainer:
 	var stack: VBoxContainer = UiType.column([], 0)
 	stack.name = "Wearers"
@@ -147,7 +147,7 @@ func _wearers(item: Dictionary) -> VBoxContainer:
 	for unit: CombatUnit in units:
 		var arrows: HBoxContainer = UiType.row([], 0)
 		arrows.alignment = BoxContainer.ALIGNMENT_CENTER
-		var change: Vector2i = ItemComparison.changes(rules.loot, unit, item) if units.size() > 1 else Vector2i.ZERO
+		var change: Vector2i = ItemComparison.changes(rules.loot, unit, item)
 		if change.x > 0:
 			arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
 		if change.y > 0:

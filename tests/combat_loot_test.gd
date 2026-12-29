@@ -2183,14 +2183,15 @@ func _test_preparation_badge_and_run_track() -> void:
 	_check(_detail_compares(prep) == ["= = ▼"] and _compare_color(prep, 0, "▼") == ItemComparison.WORSE_COLOR and _detail_shows(prep, "회복"),
 		"변화 없는 수치와, 바꾸면 잃는 회복 표시: %s" % [_detail_compares(prep)])
 
-	# 3. 수치가 같으면 `=`이고, 수치가 없는 장비끼리는 표가 없다.
+	# 3. 수치가 같으면 `=`이고, 수치가 없는 장비끼리는 낄 수 있는 캐릭터의 얼굴만 남는다.
 	var trial: Dictionary = {"id": "trial_armor", "kind": "armor", "rarity": "common", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
 	var granary: Dictionary = {"id": "nolbu_granary", "kind": "armor", "rarity": "unique", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
 	warrior.armor = trial
 	for armor: Dictionary in [trial, granary]:
 		_check(_changes(loot, armor, warrior) == ["=", "="], "수치가 같은 방어구는 같음으로 표시: %s" % [_changes(loot, armor, warrior)])
 	warrior.armor = {}
-	_check(ItemComparison.table(loot, {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {"used": 1}}, party).is_empty(), "수치가 없으면 표도 없음")
+	_check(ItemComparison.table(loot, {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {"used": 1}}, party).count("[img=18x18") == 1
+		and ItemComparison.rows(loot, {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {"used": 1}}, party).is_empty(), "수치가 없으면 낄 수 있는 캐릭터의 얼굴만 보임")
 	var archer: CombatUnit = CombatUnit.new()
 	archer.kind = CombatUnit.Kind.ARCHER
 	var better_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4}}
@@ -2328,14 +2329,14 @@ func _changes(loot: CombatLoot, item: Dictionary, unit: CombatUnit) -> Array:
 
 ## 정비 상세의 Ally 버튼 상태를 검사하고, 서야 할 비교 칸의 개수를 돌려준다.
 func _check_receive_buttons(prep: CombatPreparation, loot: CombatLoot, party: Array[CombatUnit],
-		item: Dictionary, has_stats: bool) -> int:
+		item: Dictionary) -> int:
 	var expected: int = 0
 	for ally: int in range(party.size()):
 		var button: Button = prep.detail.find_child("Ally%d" % ally, true, false) as Button
 		var blocked: bool = not loot.equip_requirement_blocker(party[ally], item).is_empty()
 		_check(button != null and button.disabled == blocked,
 			"%s: 착용 조건 버튼 상태 Ally%d" % [item["id"], ally])
-		if not blocked and has_stats:
+		if not blocked:
 			expected += 1
 	return expected
 
@@ -2395,7 +2396,6 @@ func _test_preparation_detail_fits_catalog() -> void:
 			stats[stat] = entry["stats"][stat][2][-1]
 		for stat: String in entry.get("choice_stats", {}):
 			stats[stat] = entry["choice_stats"][stat][2][-1]
-		var has_stats: bool = stats.keys().any(func(stat: String) -> bool: return stat in CombatLoot.STAT_NAMES or stat == "heal_die")
 		for from_bag: bool in [false, true]:
 			var item: Dictionary = loot.make_item(entry["id"], stats)
 			loot.bag.clear()
@@ -2418,7 +2418,7 @@ func _test_preparation_detail_fits_catalog() -> void:
 			cell.pressed.emit()
 			await process_frame
 			var compares: Array[String] = _detail_compares(prep)
-			var expected: int = _check_receive_buttons(prep, loot, party, item, has_stats)
+			var expected: int = _check_receive_buttons(prep, loot, party, item)
 			_check(compares.size() == expected,
 				"%s(%s): 비교 칸은 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
 			await _check_preparation_layout(prep)

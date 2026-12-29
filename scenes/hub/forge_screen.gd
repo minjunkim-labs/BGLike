@@ -112,7 +112,7 @@ func _gear_cell(slot_place: String, slot_index: int, unit: CombatUnit) -> Contro
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return empty
 	var cell: Button = ItemCell.create(_cell_name(slot_place, slot_index), forge.loot, item, tooltip, cells, "slot_inset",
-		unit.get_art_id() if unit != null else "", unit)
+		unit.get_art_id() if unit != null else "")
 	cell.set_pressed_no_signal(cell.name == selected)
 	# 결과를 고르기 전에는 다른 장비로 옮기지 못한다.
 	cell.disabled = not forge.pending.is_empty() and not cell.button_pressed

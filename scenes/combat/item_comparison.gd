@@ -58,12 +58,13 @@ static func rows(loot: CombatLoot, item: Dictionary, units: Array[CombatUnit] = 
 	return found
 
 
-## 칸의 설명에 넣는 수치표(BBCode). units가 있으면 캐릭터마다 얼굴을 세우고 그 아래에 비교를 적는다. 보일 수치가 없으면 빈 글이다.
+## 칸의 설명에 넣는 수치표(BBCode). units가 있으면 캐릭터마다 얼굴을 세우고 그 아래에 비교를 적는다. 보일 수치도 낄 캐릭터도 없으면 빈 글이다.
 static func table(loot: CombatLoot, item: Dictionary, units: Array[CombatUnit] = []) -> String:
 	var lines: Array[Row] = rows(loot, item, units)
-	if lines.is_empty():
+	if lines.is_empty() and units.is_empty():
 		return ""
-	var enhanced: bool = lines.any(func(row: Row) -> bool: return row.bonus > 0)
+	# 둘과 견주면 설명 창의 폭이 모자라 강화의 몫은 뺀다. 아이템을 고르면 설명 칸에 보인다.
+	var enhanced: bool = units.size() < 2 and lines.any(func(row: Row) -> bool: return row.bonus > 0)
 	var columns: int = 4 if enhanced else 3
 	var cells: PackedStringArray = []
 	if not units.is_empty():
@@ -103,7 +104,7 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 		facts.move_child(grid, 1)
 	var panel: HBoxContainer = UiType.row([facts], 6)
 	panel.name = "Stats"
-	for index: int in range(units.size() if not lines.is_empty() else 0):
+	for index: int in range(units.size()):
 		var column: VBoxContainer = UiType.column([], 0)
 		column.name = "Compare%d" % index
 		if titled:
