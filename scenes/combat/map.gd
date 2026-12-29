@@ -1051,7 +1051,7 @@ func _add_turn_pips(cell: Vector2i, kinds: Dictionary) -> void:
 	_ground_markers.append(marker)
 
 
-## 개미지옥은 칸 전체를 덮는 바닥 그림이다. 시전자마다 3×3 전체가 구덩이 하나로 이어진다.
+## 개미지옥은 칸 전체를 덮는 바닥 그림이다. 시전자마다 3×3 전체가 구덩이 하나로 이어지고, 막힌 칸의 나무나 상자는 그 위에 선다.
 func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
 	var pits: Dictionary[CombatUnit, Array] = {}
 	for ground: CombatGrounds.Ground in grounds:
@@ -1062,7 +1062,7 @@ func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
 	for source: CombatUnit in pits:
 		var cells: Array[Vector2i] = pits[source]
 		var center: Vector2i = CombatGroundArt.antlion_center(cells, grid)
-		for cell: Vector2i in cells:
+		for cell: Vector2i in CombatGroundArt.antlion_drawn(cells, center, grid):
 			var sprite: Sprite2D = _add_ground_sprite("Antlion", cell, CombatGroundArt.ANTLION_PIT)
 			sprite.region_enabled = true
 			sprite.region_filter_clip_enabled = true
