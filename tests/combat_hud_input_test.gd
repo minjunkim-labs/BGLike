@@ -836,6 +836,7 @@ func _test_whistle_input() -> void:
 	await _click(point)
 	_check(units[2].distracted_turns == 2 and actor.action_left == 0 and actor.whistle_left == 0 and units[0].distracted_turns == 0
 		and selection.selected_action == "attack", "같은 칸을 다시 좌클릭하면 실행: 띠 안의 적만 산만함, 아군 제외")
+	hud.peek_unit(null)  # 마우스가 머문 유닛 대신 고른 유닛을 본다.
 	hud.show_unit(units[2])
 	_check("산만함 2턴" in hud.status_text(), "유닛 패널 상태 줄에 산만함 2턴: " + hud.status_text())
 	actions.dice = saved_dice
