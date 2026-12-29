@@ -1808,8 +1808,7 @@ func _portrait_tip(unit: CombatUnit) -> String:
 	# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503). 그 글의 첫 줄이 과부하 상태다.
 	var overload: String = CombatActionRules.overload_text(unit)
 	var states: PackedStringArray = []
-	for entry: Dictionary in CombatStatusClock.status_entries(unit, grid.phalanx_bonus(unit) if grid != null else 0,
-			grid != null and unit.cell in grid.antlion_cells):
+	for entry: Dictionary in CombatStatusClock.status_entries(unit, grid.phalanx_bonus(unit) if grid != null else 0, _ground_effects(unit)):
 		if overload.is_empty() or entry["label"] != CombatActionRules.overload_status(unit):
 			states.append(entry["label"])
 	if not states.is_empty():
@@ -1817,6 +1816,10 @@ func _portrait_tip(unit: CombatUnit) -> String:
 	if not overload.is_empty():
 		lines.append(overload)
 	return "\n".join(lines)
+
+
+func _ground_effects(unit: CombatUnit) -> Array[String]:
+	return [] if grid == null else grid.ground_effects(unit)
 
 
 ## 유닛 패널 상태 줄의 현재 표시 문자열("상태: 없음" 또는 "상태: ...").
@@ -1964,7 +1967,7 @@ func show_unit(shown: CombatUnit) -> void:
 		CombatUnit.stat_icon_path("range"),
 		tr("사거리 %d칸") % unit.get_attack_range(),
 	]
-	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit)))
 	_rebuild_enemy_skills(unit)
 	_fit_details()
 

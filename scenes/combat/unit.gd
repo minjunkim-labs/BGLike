@@ -31,9 +31,11 @@ static var _ability_names: LocalizedValue = LocalizedValue.new(func() -> Array[S
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 static var _stat_icons: Dictionary[String, Texture2D] = {}
 ## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 최대 STATUS_ICON_LIMIT개 보이고 나머지는 "+n"이다.
-## 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
+## 다음 행동을 고르는 데 필요한 것만 둔다: 움직이지 못함, 턴마다 피해, 명중 불리, 겨눌 수 없음, 막아 줌, 명중 이로움.
+## 칸을 보면 아는 것(개미지옥, 물)과 특성, 쉬는 턴은 유닛 정보에만 둔다. 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
 const STATUS_ICON_DIR: String = "res://scenes/combat/art/icons/statuses/"
-const STATUS_ICON_ORDER: Array[String] = ["stun", "fallen", "burn", "poison", "distracted", "stealth", "shield", "battle_cry"]
+const POPUP_ICON_DIR: String = "res://scenes/combat/art/icons/popups/"
+const STATUS_ICON_ORDER: Array[String] = ["stun", "fallen", "concentration", "overload", "burn", "poison", "distracted", "stealth", "shield", "stone_armor", "battle_cry"]
 const STATUS_ICON_LIMIT: int = 3
 const STATUS_ICON_SIZE: float = 8.0
 ## 상태가 새로 걸리면 그 아이콘이 STATUS_FLASH_LIFT만큼 떠서 빛나다가 제자리로 내려온다. 시간은 초.
@@ -689,9 +691,11 @@ func status_slot_at(local_point: Vector2) -> Dictionary:
 	return {}
 
 
+## 상태 그림. 유닛 정보에만 보이는 상태도 같은 폴더에 있고, 팝업과 뜻이 같은 것(팔랑크스, 애기살)은 팝업 그림을 쓴다.
 static func status_icon(status_id: String) -> Texture2D:
 	if not _status_icons.has(status_id):
-		_status_icons[status_id] = load("%s%s.png" % [STATUS_ICON_DIR, status_id]) as Texture2D
+		var path: String = "%s%s.png" % [STATUS_ICON_DIR, status_id]
+		_status_icons[status_id] = load(path if ResourceLoader.exists(path) else "%s%s.png" % [POPUP_ICON_DIR, status_id]) as Texture2D
 	return _status_icons[status_id]
 
 

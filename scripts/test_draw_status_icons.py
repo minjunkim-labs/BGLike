@@ -17,10 +17,11 @@ COMMITTED = ROOT / "scenes/combat/art/icons/statuses"
 OUTLINE = (9, 11, 14)
 SIZE = 16
 UNIT_PALETTE = ROOT / "scenes/combat/art/sources/palettes/unit_palette.hex"
-# The unit palette has no true green or sky, so these two keep the UI colors of the hp and ac stat icons (#1040).
+# The unit palette has no true green or sky, so these keep the UI colors of the hp and ac stat icons (#1040).
 UI_COLORS = {
     "poison": {(56, 132, 62), (112, 199, 109), (178, 240, 174)},
     "shield": {(34, 128, 196), (92, 200, 255), (186, 236, 255)},
+    "water": {(34, 128, 196), (92, 200, 255), (186, 236, 255)},
 }
 # Two icons must differ in at least this many shape pixels, so no pair is told apart by color alone.
 MIN_SHAPE_DIFFERENCE = 24
@@ -34,8 +35,13 @@ def record():
     return json.loads(RECORD.read_text())
 
 
+def icons():
+    """The icons over units, then the ones only the unit card shows."""
+    return record()["icons"] + record()["panel_icons"]
+
+
 def ids():
-    return [icon["id"] for icon in record()["icons"]]
+    return [icon["id"] for icon in icons()]
 
 
 class DrawStatusIconsTest(unittest.TestCase):
@@ -73,7 +79,7 @@ class DrawStatusIconsTest(unittest.TestCase):
             self.assertEqual(alphas, {0, 255}, name)
 
     def test_colors_stay_inside_the_recorded_palette(self):
-        for icon in record()["icons"]:
+        for icon in icons():
             palette = {tuple(color) for color in icon["palette"]}
             self.assertIn(OUTLINE, palette, icon["id"])
             self.assertLessEqual(len(palette), 16, icon["id"])
@@ -85,7 +91,7 @@ class DrawStatusIconsTest(unittest.TestCase):
         lines = UNIT_PALETTE.read_text().split()
         unit = {tuple(bytes.fromhex(line)) for line in lines}
         self.assertEqual(len(unit), 32)
-        for icon in record()["icons"]:
+        for icon in icons():
             extra = {tuple(color) for color in icon["palette"]} - unit
             self.assertEqual(extra, UI_COLORS.get(icon["id"], set()), icon["id"])
 
@@ -112,7 +118,7 @@ class DrawStatusIconsTest(unittest.TestCase):
         gd = (ROOT / "scenes/combat/unit.gd").read_text()
         line = re.search(r"const STATUS_ICON_ORDER: Array\[String\] = \[([^\]]*)\]", gd)
         self.assertIsNotNone(line)
-        self.assertEqual(re.findall(r'"(\w+)"', line.group(1)), ids())
+        self.assertEqual(re.findall(r'"(\w+)"', line.group(1)), [icon["id"] for icon in record()["icons"]])
         harmful = [icon["harmful"] for icon in record()["icons"]]
         self.assertEqual(harmful, sorted(harmful, reverse=True))
 

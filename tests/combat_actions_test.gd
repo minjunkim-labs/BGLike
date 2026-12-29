@@ -918,6 +918,21 @@ func _test_status_clock() -> void:
 	_check(entries.any(func(e: Dictionary) -> bool: return e.get("label") == "기절")
 		and entries.any(func(e: Dictionary) -> bool: return e.get("label") == "팔랑크스 AC +1"),
 		"CombatStatusClock HUD 상태 항목 생성")
+	# 다음 선택을 바꾸는 것만 머리 위에, 걸린 것은 모두 유닛 정보에 보인다.
+	var full: CombatUnit = f.units[1]
+	full.concentration_turns = 2
+	full.stone_armored = true
+	full.pull_cooldown = 1
+	full.honor_recovery_hits = 1
+	var panel: Array = CombatStatusClock.status_entries(full, 1, ["antlion", "water"]).map(func(e: Dictionary) -> String: return e["id"])
+	_check(panel == ["concentration", "antlion", "water", "stone_armor", "phalanx", "honor_recovery", "cooldown"],
+		"유닛 정보는 해로운 것, 이로운 것, 특성의 순서로 모두 보인다: %s" % str(panel))
+	_check(full.get_status_icons().map(func(e: Dictionary) -> String: return e["id"]) == ["concentration", "stone_armor"],
+		"머리 위에는 집중과 돌갑옷만 보인다")
+	for id: String in panel:
+		var icons: Array = CombatStatusClock.status_entries(full, 1, ["antlion", "water"]).filter(func(e: Dictionary) -> bool: return e["id"] == id)
+		_check(CombatUnit.status_icon(icons[0]["icon"]) != null, "%s의 그림이 있다" % id)
+	full.clear_unit_effects()
 	warrior.disengaged = true
 	warrior.honor_recovery_hits = 2
 	CombatStatusClock.on_group_confirmed([warrior])

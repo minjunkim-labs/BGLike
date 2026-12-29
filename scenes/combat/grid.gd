@@ -463,6 +463,16 @@ func phalanx_bonus(unit: CombatUnit) -> int:
 	return 0
 
 
+## 유닛이 선 칸이 거는 효과의 이름. 유닛 정보의 상태 칸이 보인다(CombatStatusClock.status_entries).
+func ground_effects(unit: CombatUnit) -> Array[String]:
+	var effects: Array[String] = []
+	if unit.cell in antlion_cells:
+		effects.append("antlion")
+	if unit.cell in water_cells:
+		effects.append("water")
+	return effects
+
+
 ## 지금 위치의 AC. 유닛 AC에 팔랑크스를 더한다.
 func armor_class(unit: CombatUnit) -> int:
 	return unit.get_armor_class() + phalanx_bonus(unit)
