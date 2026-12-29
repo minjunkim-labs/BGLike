@@ -1,6 +1,7 @@
 extends SceneTree
 ## 조개 수집 동아리(#1167): 판·배당·상품·절대성공 칸·면 저당·저장 검증을 골드와 거점 4장의 표와 대조한다.
 
+const HubItems = preload("res://tests/hub_items.gd")
 const ScriptedDice: GDScript = preload("res://tests/scripted_dice.gd")
 const FINESSE: CombatUnit.Ability = CombatUnit.Ability.FINESSE
 
@@ -126,9 +127,9 @@ func _test_opening() -> void:
 	var potions: Dictionary[String, int] = {}
 	for act: int in [1, 2]:
 		# 다음 막의 범위다(#1201). 방어구는 그 위쪽 절반만 나온다.
-		var expected: Dictionary[String, Array] = {"attack_bonus": [3, 4], "damage_bonus": [4, 5, 6], "defense_bonus": [4], "max_hit_points": [7, 8]}
-		if act == 2:
-			expected = {"attack_bonus": [5, 6], "damage_bonus": [7, 8, 9], "defense_bonus": [6, 7], "max_hit_points": [12, 13, 14]}
+		var expected: Dictionary[String, Array] = {"attack_bonus": HubItems.GEAR_VALUES["attack_bonus"][act - 1],
+			"damage_bonus": HubItems.GEAR_VALUES["damage_bonus"][act - 1], "defense_bonus": [[4], [6, 7]][act - 1],
+			"max_hit_points": [[7, 8], [12, 13, 14]][act - 1]}
 		var seen: Dictionary[String, Dictionary] = {}
 		for seed_value: int in range(60):
 			var club: ShellClubRules = _visit(CombatLoot.new(), _party([CombatUnit.Kind.WARRIOR, CombatUnit.Kind.WARRIOR]), seed_value, act)
@@ -158,12 +159,9 @@ func _test_opening() -> void:
 
 ## 상품과 절대성공 칸의 유니크도 다음 막의 범위다. 회복 주사위 모양과 능력치 가감처럼 유니크만 갖는 값도 같다(#1201).
 func _check_unique_values(item: Dictionary, act: int) -> void:
-	var bounds: Dictionary[String, Array] = {"attack_bonus": [[3, 4], [5, 6]], "damage_bonus": [[4, 6], [7, 9]], "defense_bonus": [[3, 4], [5, 7]],
-		"max_hit_points": [[5, 8], [9, 14]], "intelligence_modifier": [[3, 4], [4, 6]], "heal_die": [[6, 10], [8, 12]]}
 	for stat: String in item.stats:
-		if stat in bounds:
-			_check(item.stats[stat] >= bounds[stat][act - 1][0] and item.stats[stat] <= bounds[stat][act - 1][1],
-				"%d막 뒤 %s의 %s: %d" % [act, item.id, stat, item.stats[stat]])
+		if stat != "used":
+			_check(item.stats[stat] in HubItems.GEAR_VALUES[stat][act - 1], "%d막 뒤 %s의 %s: %d" % [act, item.id, stat, item.stats[stat]])
 
 
 func _test_uniques() -> void:
