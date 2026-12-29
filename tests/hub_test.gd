@@ -2,6 +2,7 @@ extends SceneTree
 ## 막 사이의 거점과 상점(#1166). 시설 뽑기, 가격과 흥정, 거래, 저장을 규칙만으로 보고, 실제 게임 장면에서
 ## 정비 → 거점 → 장착 정비의 순서, 거래마다 하는 저장, 이어하기, 키보드 조작을 본다. 글자 크기와 넘침은 readability_test와 ui_theme_test가 본다.
 
+const HubItems = preload("res://tests/hub_items.gd")
 const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
 const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
@@ -36,6 +37,7 @@ func _run() -> void:
 	_test_deal_table()
 	_test_prices()
 	_test_stock()
+	_test_next_act_gear()
 	_test_unique_slot()
 	_test_trades()
 	_test_deal()
@@ -47,6 +49,7 @@ func _run() -> void:
 	await _test_no_hub()
 	await _test_receivers()
 	await _test_unique_once_a_run()
+	await _test_older_stock()
 	await _test_bad_saves()
 	for file: String in [GameSave.path, GameSettings.path, GameSettings.path + ".tmp"]:
 		DirAccess.remove_absolute(file)
@@ -154,6 +157,37 @@ func _test_stock() -> void:
 	_check(first.stock == second.stock, "같은 주사위면 같은 진열")
 	_free_party(first)
 	_free_party(second)
+
+
+## #1201: 진열한 장비의 수치는 다음 막의 범위를 모두 쓰고, 사는 값, 판매가, 분해 재련석은 얻은 거점의 막을 따른다.
+func _test_next_act_gear() -> void:
+	for act: int in [1, 2]:
+		var seen: Dictionary[String, Dictionary] = {}
+		for index: int in range(400):
+			var shop: ShopRules = _shop([WARRIOR, ARCHER, MAGE], act, index + 1)
+			for slot: int in range(3):
+				var item: Dictionary = shop.stock[slot]
+				for stat: String in item.stats:
+					if stat != "used":
+						seen.get_or_add(stat, {})[item.stats[stat]] = true
+				_check(shop.buy_price(slot) == ([120, 160] if slot == 2 else [40, 60])[act - 1], "%d막 뒤 %s의 값은 그대로: %d" % [act, item.id, shop.buy_price(slot)])
+			_free_party(shop)
+		for stat: String in HubItems.GEAR_VALUES:
+			var values: Array = seen.get(stat, {}).keys()
+			values.sort()
+			_check(values == HubItems.GEAR_VALUES[stat][act - 1], "%d막 뒤 거점의 %s: %s" % [act, stat, values])
+		_check(seen.size() == HubItems.GEAR_VALUES.size(), "표에 없는 수치가 없음: %s" % [seen.keys()])
+		# 산 무기를 되팔면 반값이고, 분해하면 얻은 거점의 막만큼 재련석이 나온다.
+		var shop: ShopRules = _shop([WARRIOR, MAGE], act)
+		shop.loot.gold = 1000
+		_check(shop.buy(0) and shop.buy(1) and shop.buy(2), "장비 셋을 삼")
+		var forge: ForgeRules = ForgeRules.new()
+		forge.enter(shop.loot, shop.party, shop.dice, act)
+		_check([0, 1, 2].map(func(slot: int) -> int: return shop.sell_price(shop.loot.bag[slot])) == [[20, 20, 60], [30, 30, 80]][act - 1],
+			"%d막 뒤에 산 장비는 반값에 팔림" % act)
+		_check([forge.dismantle("bag", 0), forge.dismantle("bag", 0), forge.dismantle("bag", 0)] == [[2, 2, 8], [3, 3, 8]][act - 1],
+			"%d막 뒤에 산 장비의 재련석" % act)
+		_free_party(shop)
 
 
 ## 3-1: 유니크 칸은 파티가 쓸 수 있고 이번 런에 얻은 적 없는 것 하나다. 팔아도 다시 나오지 않고, 후보가 없으면 빈 칸이다(#1169).
@@ -627,6 +661,25 @@ func _test_unique_once_a_run() -> void:
 	await _close(battle)
 
 
+## #1201 전에 연 상점의 저장은 진열이 1막 수치다. 모양이 같아 그대로 이어지고, 다시 굴리지 않으며, 산 물건도 그 수치다.
+func _test_older_stock() -> void:
+	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	battle.loot.gold = 100
+	GameSave.autosave = true
+	await _win(battle)
+	_to_hub(battle)
+	var sections: Dictionary = GameSave.read().sections
+	var older: Dictionary = {"id": "trial_weapon", "stats": {"attack_bonus": 1, "damage_bonus": 2}, "act": 1}
+	sections.hub.stock[0] = older
+	GameSave.write(1, 3, sections)
+	battle = await _resume(battle)
+	var shop: ShopRules = battle.hub_screen.rules
+	_check(shop.stock == sections.hub.stock and shop.buy(0) and battle.loot.bag.back() == older and shop.sell_price(older) == 20,
+		"다음 막 수치로 바꾸기 전에 연 상점도 그대로 이어지고 삼: %s" % shop.stock[0])
+	GameSave.autosave = false
+	await _close(battle)
+
+
 ## 깨지거나 고친 거점 저장은 게임을 시작하지 않고 거부한다.
 func _test_bad_saves() -> void:
 	var battle: Node2D = await _battle([WARRIOR, ARCHER], 2)
@@ -695,7 +748,11 @@ func _test_bad_saves() -> void:
 		await _win(battle)
 		var other: Dictionary = {"combat": battle.combat_state(), "party": [WARRIOR, ARCHER]}
 		_check(_loads(battle, other), "거점 칸이 없는 스테이지 %d의 저장은 정상" % stage)
-		var shop: ShopRules = _shop([WARRIOR, ARCHER], stage / 3 + 1)
+		# 3막 뒤에는 거점이 없어 그 진열을 굴릴 수 없다. 얻은 막만 맞춰, 거부한 까닭이 막이 아니라 거점이 열리지 않는 스테이지이게 한다.
+		var act: int = stage / 3 + 1
+		var shop: ShopRules = _shop([WARRIOR, ARCHER], mini(act, 2))
+		for item: Dictionary in shop.stock:
+			item.act = act
 		other.hub = shop.save_state()
 		_check(_error(battle, other) == HUB_ERROR, "거점이 열리지 않는 스테이지 %d의 거점 저장 거부" % stage)
 		_free_party(shop)
