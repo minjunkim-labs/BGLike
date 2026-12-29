@@ -897,9 +897,15 @@ func _test_status_clock() -> void:
 	f.actions.apply_status(enemy, warrior, "burn")
 	var overhead: Array = warrior.get_status_icons().map(func(entry: Dictionary) -> String: return entry["id"])
 	var layout: Array[Dictionary] = warrior.get_status_layout(warrior.get_status_icons())
-	_check(overhead == ["stun", "fallen", "burn", "stealth"] and layout.size() == 4
-		and layout[3].get("text") == "+1" and layout[3]["entries"].size() == 1 and layout[3]["entries"][0]["id"] == "stealth",
-		"머리 위 상태 아이콘은 해로운 상태부터 3개, 나머지는 +1 (#963): %s" % str(overhead))
+	_check(overhead == ["stun", "fallen", "burn", "stealth"] and layout.size() == 3
+		and layout[2].get("text") == "+2" and layout[2]["entries"].map(func(entry: Dictionary) -> String: return entry["id"]) == ["burn", "stealth"],
+		"머리 위 상태 아이콘은 해로운 상태부터 2개, 나머지는 +2 (#963): %s" % str(overhead))
+	_check((layout[2]["rect"] as Rect2).end.x - (layout[0]["rect"] as Rect2).position.x <= 32.0,
+		"상태 아이콘 줄은 칸 하나의 폭을 넘지 않아 옆 유닛의 아이콘을 덮지 않음")
+	warrior.stealthed = false
+	var three: Array[Dictionary] = warrior.get_status_layout(warrior.get_status_icons())
+	_check(three.size() == 3 and not three[2].has("text"), "셋까지는 모두 아이콘으로 보임")
+	warrior.stealthed = true
 	var ink: Image = CombatUnit.STATUS_DIGITS.get_texture_image(0, Vector2i(CombatUnit.STATUS_DIGITS_SIZE, 0), 0)
 	_check(Array("0123456789+".split("")).all(func(letter: String) -> bool: return CombatUnit.STATUS_DIGITS.has_char(letter.unicode_at(0)))
 		and ink.get_size() == Vector2i(72, 8), "상태 숫자와 +는 도트 숫자 그림에 모두 있음: %s" % ink.get_size())
@@ -908,9 +914,9 @@ func _test_status_clock() -> void:
 	var drop: float = cell.y + ink.get_height()
 	_check(drop == CombatUnit.STATUS_DIGITS_DROP and CombatUnit.status_digits_y(layout[2]["rect"]) + drop <= bar_top,
 		"상태 숫자는 HP 바를 가리지 않음: 숫자 아랫변 %s, 바 윗변 %s" % [CombatUnit.status_digits_y(layout[2]["rect"]) + drop, bar_top])
-	var hidden_slot: Dictionary = warrior.status_slot_at((layout[3]["rect"] as Rect2).get_center())
+	var hidden_slot: Dictionary = warrior.status_slot_at((layout[2]["rect"] as Rect2).get_center())
 	var stun_slot: Dictionary = warrior.status_slot_at((layout[0]["rect"] as Rect2).get_center())
-	_check(hidden_slot.get("text") == "+1" and (hidden_slot["entries"][0]["tooltip"] as String).begins_with("은신")
+	_check(hidden_slot.get("text") == "+2" and (hidden_slot["entries"][1]["tooltip"] as String).begins_with("은신")
 		and (stun_slot["entries"][0]["tooltip"] as String).begins_with("기절")
 		and warrior.status_slot_at(Vector2(0, 40)).is_empty(),
 		"상태 아이콘 호버 대상: 아이콘은 그 상태, +n은 숨은 상태")

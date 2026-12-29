@@ -30,7 +30,7 @@ static var _ability_names: LocalizedValue = LocalizedValue.new(func() -> Array[S
 		TranslationServer.tr("지능"), TranslationServer.tr("의지"), TranslationServer.tr("건강")])
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 static var _stat_icons: Dictionary[String, Texture2D] = {}
-## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 최대 STATUS_ICON_LIMIT개 보이고 나머지는 "+n"이다.
+## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 STATUS_ICON_LIMIT칸까지 보이고, 넘치면 마지막 칸이 "+n"이다.
 ## 다음 행동을 고르는 데 필요한 것만 둔다: 움직이지 못함, 턴마다 피해, 명중 불리, 겨눌 수 없음, 막아 줌, 명중 이로움.
 ## 칸을 보면 아는 것(개미지옥, 물)과 특성, 쉬는 턴은 유닛 정보에만 둔다. 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
 const STATUS_ICON_DIR: String = "res://scenes/combat/art/icons/statuses/"
@@ -649,7 +649,8 @@ func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
 	if entries.is_empty():
 		return slots
-	var shown: int = mini(entries.size(), STATUS_ICON_LIMIT)
+	# 줄의 폭이 칸 하나(32 논리px)를 넘으면 옆 칸 유닛의 아이콘을 덮는다. 그래서 "+n"도 한 칸으로 센다.
+	var shown: int = entries.size() if entries.size() <= STATUS_ICON_LIMIT else STATUS_ICON_LIMIT - 1
 	var hidden: Array[Dictionary] = []
 	hidden.assign(entries.slice(shown))
 	var more: String = "+%d" % hidden.size()
