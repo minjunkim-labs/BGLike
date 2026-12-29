@@ -233,11 +233,10 @@ func _check_battle(locale: String, kinds: Array) -> void:
 	await process_frame
 
 
-## 조개 수집 동아리(#1167)의 고르기 전, 판을 가리킨 때, 상품·주사위를 고른 때, 굴린 뒤와 정비의 면 되찾기.
+## 조개 수집 동아리(#1167)의 고르기 전, 판을 가리킨 때, 상품·주사위를 고른 때, 굴린 뒤.
 func _check_shell_club(battle: Node, locale: String) -> void:
 	battle.call("_open_hub", "shell_club")
 	var screen: ShellClubScreen = battle.get("hub_screen")
-	var party: Array[CombatUnit] = battle.get("party")
 	await _settle()
 	_audit(screen, locale + " 조개 수집 동아리")
 	await _check_keyboard(screen, locale + " 조개 수집 동아리")
@@ -252,8 +251,6 @@ func _check_shell_club(battle: Node, locale: String) -> void:
 		await _settle()
 		_audit(screen, "%s 조개 수집 동아리 %s" % [locale, cell])
 		await _check_keyboard(screen, "%s 조개 수집 동아리 %s" % [locale, cell])
-	screen.club.pawn(party[0])
-	screen.club.pawn(party[1])
 	screen.board.locked = false
 	screen._result = screen.club.roll()
 	screen.selected = ""
@@ -262,12 +259,7 @@ func _check_shell_club(battle: Node, locale: String) -> void:
 	_audit(screen, locale + " 조개 수집 동아리에서 굴린 뒤")
 	battle.call("_leave_hub")
 	await _settle()
-	var preparation: CombatPreparation = battle.get("preparation")
-	_audit(preparation, locale + " 정비의 면 되찾기")
-	await _check_keyboard(preparation, locale + " 정비의 면 되찾기")
-	for ally: CombatUnit in party:
-		ally.pawned_finesse_face = 0
-	preparation.hide()
+	(battle.get("preparation") as CombatPreparation).hide()
 
 
 ## 상점(#1166)의 고르기 전, 물건·가방·주사위를 고른 때, 살 수 없는 때, 굴린 뒤(이득과 손해).

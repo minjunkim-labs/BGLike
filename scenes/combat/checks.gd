@@ -106,16 +106,7 @@ static func face_text(sides: int, face: int, absolutes: int = 0) -> String:
 	return FAILURE_MARK if face == 1 else str(face_value(sides, face, absolutes))
 
 
-## 능력치 주사위를 굴린 면. `pawned`는 조개 수집 동아리에 맡긴 면이다(0이면 없음). 갚을 때까지 절대실패면과 같다 (골드와 거점 4-6).
-static func roll_face(sides: int, dice: CombatDice, pawned: int = 0) -> int:
-	return _unpawned(dice.roll(sides), pawned)
-
-
-static func _unpawned(face: int, pawned: int) -> int:
-	return 1 if face == pawned else face
-
-
-## 면 값 평균의 반올림(.5는 올림). AC·DC의 기반이다 (4-3). 주사위의 모양만 보며, 맡긴 면은 굴림이 아니므로 반영하지 않는다.
+## 면 값 평균의 반올림(.5는 올림). AC·DC의 기반이다 (4-3). 주사위의 모양만 본다.
 ## 절대성공면은 반올림한 평균을 바꾸지 않아 세지 않는다.
 static func standard_value(sides: int) -> int:
 	var total: int = 0
@@ -126,14 +117,14 @@ static func standard_value(sides: int) -> int:
 
 ## 명중굴림: 절대면 외에는 공격 능력치 굴림값 + 명중 가산 + 전투의 함성 효과가 AC 이상이면 명중. 방어자는 굴리지 않는다.
 static func hit_roll(sides: int, bonus: int, armor_class: int, mode: RollMode, dice: CombatDice,
-		modifier: int = 0, pawned: int = 0, absolutes: int = 0) -> RollResult:
-	return _roll_against(sides, bonus, armor_class, mode, dice, modifier, pawned, absolutes)
+		modifier: int = 0, absolutes: int = 0) -> RollResult:
+	return _roll_against(sides, bonus, armor_class, mode, dice, modifier, absolutes)
 
 
 ## 내성굴림: 절대면 외에는 대상의 내성 능력치 굴림값 + 방어 가산이 DC 이상이면 성공. 시전자는 굴리지 않는다 (4-1).
 static func saving_throw(sides: int, bonus: int, dc: int, mode: RollMode, dice: CombatDice,
-		modifier: int = 0, pawned: int = 0, absolutes: int = 0) -> RollResult:
-	return _roll_against(sides, bonus, dc, mode, dice, modifier, pawned, absolutes)
+		modifier: int = 0, absolutes: int = 0) -> RollResult:
+	return _roll_against(sides, bonus, dc, mode, dice, modifier, absolutes)
 
 
 ## DC = max(1, max(1, 시전 능력치 표준값 + 주사위 레벨 + 장비의 해당 능력치 가감) + 명중 가산 + 스킬의 DC 보정).
@@ -149,36 +140,35 @@ static func halve_damage(amount: int) -> int:
 
 ## 면 열거로 구한 실제 명중률. 유리/불리는 두 면의 모든 조합을 센다.
 static func hit_chance(sides: int, bonus: int, armor_class: int, mode: RollMode, modifier: int = 0,
-		pawned: int = 0, absolutes: int = 0) -> float:
-	return _chance_against(sides, bonus, armor_class, mode, modifier, pawned, absolutes)
+		absolutes: int = 0) -> float:
+	return _chance_against(sides, bonus, armor_class, mode, modifier, absolutes)
 
 
 ## 면 열거로 구한 실제 내성 성공률 (4-10).
 static func save_chance(sides: int, bonus: int, dc: int, mode: RollMode, modifier: int = 0,
-		pawned: int = 0, absolutes: int = 0) -> float:
-	return _chance_against(sides, bonus, dc, mode, modifier, pawned, absolutes)
+		absolutes: int = 0) -> float:
+	return _chance_against(sides, bonus, dc, mode, modifier, absolutes)
 
 
 ## 명중굴림과 내성굴림 모두 절대면 외에는 합계가 기준값 이상이면 성공한다.
 static func _roll_against(sides: int, bonus: int, target: int, mode: RollMode, dice: CombatDice,
-		modifier: int, pawned: int, absolutes: int) -> RollResult:
-	var result: RollResult = attack_roll(sides, bonus, mode, dice, modifier, pawned, absolutes)
+		modifier: int, absolutes: int) -> RollResult:
+	var result: RollResult = attack_roll(sides, bonus, mode, dice, modifier, absolutes)
 	result.face = face_kind(sides, result.faces[result.selected], absolutes)
 	result.success = _hits(result.face, result.total, target)
 	return result
 
 
 static func _chance_against(sides: int, bonus: int, target: int, mode: RollMode, modifier: int,
-		pawned: int, absolutes: int) -> float:
+		absolutes: int) -> float:
 	assert(sides > 0)
 	var hits: int = 0
 	var second_faces: int = 1 if mode == RollMode.NORMAL else sides
 	for first: int in range(1, sides + 1):
 		for second: int in range(1, second_faces + 1):
-			var face: int = _unpawned(first, pawned)
+			var face: int = first
 			if mode != RollMode.NORMAL:
-				var other: int = _unpawned(second, pawned)
-				face = maxi(face, other) if mode == RollMode.ADVANTAGE else mini(face, other)
+				face = maxi(first, second) if mode == RollMode.ADVANTAGE else mini(first, second)
 			if _hits(face_kind(sides, face, absolutes), maxi(1, face_value(sides, face, absolutes) + modifier) + bonus, target):
 				hits += 1
 	return hits / float(sides * second_faces)
@@ -186,9 +176,9 @@ static func _chance_against(sides: int, bonus: int, target: int, mode: RollMode,
 
 ## 일반 피해 굴림값 = max(1, 새로 굴린 눈 + 주사위 레벨 + 장비의 피해 능력치 가감). 유리/불리는 적용하지 않는다 (4-9).
 ## 폭죽 화살은 modifier를 0으로 두고 호출자가 두 눈의 합에 레벨과 장비 가감을 한 번씩 더한다.
-static func damage_roll(sides: int, dice: CombatDice, modifier: int = 0, pawned: int = 0, absolutes: int = 0) -> int:
+static func damage_roll(sides: int, dice: CombatDice, modifier: int = 0, absolutes: int = 0) -> int:
 	assert(sides > 0)
-	return maxi(1, face_value(sides, roll_face(sides, dice, pawned), absolutes) + modifier)
+	return maxi(1, face_value(sides, dice.roll(sides), absolutes) + modifier)
 
 
 static func _hits(face: Face, total: int, target: int) -> bool:
@@ -200,19 +190,19 @@ static func _hits(face: Face, total: int, target: int) -> bool:
 ## 능력치 주사위로 눈을 고른다(유리/불리면 두 번 굴림). 합계 = max(1, 고른 눈 + 주사위 레벨 + 장비의 해당 능력치 가감) + 가산.
 ## 기준값 비교는 호출자가 한다. 절대면은 가감과 무관하게 눈 기준이다.
 static func attack_roll(sides: int, bonus: int, mode: RollMode, dice: CombatDice, modifier: int = 0,
-		pawned: int = 0, absolutes: int = 0) -> RollResult:
+		absolutes: int = 0) -> RollResult:
 	assert(sides > 0)
-	var result: RollResult = _roll_die(sides, mode, dice, pawned, absolutes)
+	var result: RollResult = _roll_die(sides, mode, dice, absolutes)
 	result.total = maxi(1, result.selected_roll + modifier) + bonus
 	return result
 
 
 ## 유리면 높은 면을, 불리면 낮은 면을 고른다. 숫자가 같으면 절대실패보다 일반면이, 일반면보다 절대성공면이 높다.
-static func _roll_die(sides: int, mode: RollMode, dice: CombatDice, pawned: int, absolutes: int) -> RollResult:
+static func _roll_die(sides: int, mode: RollMode, dice: CombatDice, absolutes: int) -> RollResult:
 	var result: RollResult = RollResult.new()
 	result.mode = mode
 	for index: int in 1 if mode == RollMode.NORMAL else 2:
-		result.faces.append(roll_face(sides, dice, pawned))
+		result.faces.append(dice.roll(sides))
 		result.rolls.append(face_value(sides, result.faces[index], absolutes))
 	if mode != RollMode.NORMAL:
 		result.selected = result.faces.find(result.faces.max() if mode == RollMode.ADVANTAGE else result.faces.min())

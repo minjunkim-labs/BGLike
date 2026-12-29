@@ -468,7 +468,7 @@ func apply_holy_veil(actor: CombatUnit) -> void:
 	# 건강 굴림값 = max(1, 눈 + 주사위 레벨 + 장비의 건강 가감). 기타 가산치는 더하지 않는다.
 	var health_sides: int = actor.get_ability_sides(CombatUnit.Ability.HEALTH)
 	var rolled: int = CombatChecks.damage_roll(health_sides, _resolution.dice, actor.get_ability_modifier(CombatUnit.Ability.HEALTH),
-		0, actor.get_absolute_faces(CombatUnit.Ability.HEALTH))
+		actor.get_absolute_faces(CombatUnit.Ability.HEALTH))
 	var had_shield: bool = actor.shield_points > 0
 	var nolbu_granary: bool = _resolution.loot.stacks_shield_on_reapply(actor)
 	if nolbu_granary:
@@ -492,7 +492,7 @@ func apply_obsidian_robe(unit: CombatUnit) -> void:
 		return
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
 	var start_revision: int = _resolution.revision
-	var rolled: int = CombatChecks.damage_roll(sides, _resolution.dice, 0, 0, unit.get_absolute_faces(CombatUnit.Ability.INTELLIGENCE))
+	var rolled: int = CombatChecks.damage_roll(sides, _resolution.dice, 0, unit.get_absolute_faces(CombatUnit.Ability.INTELLIGENCE))
 	unit.shield_points = rolled
 	unit.shield_turns = 0
 	_resolution.logged.emit(tr("흑요석 로브: 방어막 d%d [%d] → +%d") % [sides, rolled, rolled])
@@ -511,7 +511,7 @@ func clear_lasting_shields() -> void:
 func apply_battle_cry(actor: CombatUnit) -> void:
 	var will_sides: int = actor.get_ability_sides(CombatUnit.Ability.WILL)
 	var bonus: int = CombatChecks.damage_roll(will_sides, _resolution.dice, actor.get_ability_modifier(CombatUnit.Ability.WILL),
-		0, actor.get_absolute_faces(CombatUnit.Ability.WILL))
+		actor.get_absolute_faces(CombatUnit.Ability.WILL))
 	for unit: CombatUnit in _resolution.units:
 		if unit.hit_points > 0 and unit.is_ally == actor.is_ally:
 			unit.battle_cry_bonus = bonus

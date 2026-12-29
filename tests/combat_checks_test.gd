@@ -295,22 +295,22 @@ func _test_absolute_success() -> void:
 		var label: String = "d%d 절대성공면 %d개" % [sides, absolutes]
 		var numbers: Array[int] = []
 		for face: int in range(1, sides + 1):
-			var result: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, 99, normal, ScriptedDice.new([face], [sides]), 0, 0, absolutes)
-			var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, 0, 99, normal, ScriptedDice.new([face], [sides]), 0, 0, absolutes)
+			var result: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, 99, normal, ScriptedDice.new([face], [sides]), 0, absolutes)
+			var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, 0, 99, normal, ScriptedDice.new([face], [sides]), 0, absolutes)
 			_check(result.success == saved.success and result.success == (result.face == CombatChecks.Face.ABSOLUTE_SUCCESS),
 				"%s: %d째 면은 절대성공일 때만 AC·DC 99에 성공" % [label, face])
 			if result.success:
 				numbers.append(CombatChecks.face_value(sides, face))
 				_check(result.total == highest and result.selected_text() == str(highest)
-					and CombatChecks.damage_roll(sides, ScriptedDice.new([face], [sides]), 0, 0, absolutes) == highest,
+					and CombatChecks.damage_roll(sides, ScriptedDice.new([face], [sides]), 0, absolutes) == highest,
 					"%s: %d째 면은 가장 높은 숫자 %d로 셈" % [label, face, highest])
 		_check(numbers == row[2], "%s: 절대성공이 되는 숫자 %s (실제 %s)" % [label, row[2], numbers])
 		_check(CombatChecks.face_value(sides, sides - absolutes, absolutes) == int(row[2][0]) - 1,
 			"%s: 바로 아래 일반면은 적힌 숫자 그대로" % label)
 		var attacker: CombatUnit = warrior if sides == 20 else robot
 		attacker.absolute_faces[strength] = absolutes
-		var percents: Array[float] = [CombatChecks.hit_chance(sides, 0, 99, normal, 0, 0, absolutes) * 100.0,
-			CombatChecks.save_chance(sides, 0, 99, normal, 0, 0, absolutes) * 100.0,
+		var percents: Array[float] = [CombatChecks.hit_chance(sides, 0, 99, normal, 0, absolutes) * 100.0,
+			CombatChecks.save_chance(sides, 0, 99, normal, 0, absolutes) * 100.0,
 			_preview_percent(attacker, robot if sides == 20 else warrior)]
 		_check(percents.all(func(percent: float) -> bool: return absf(percent - row[3]) < 0.05),
 			"%s: 닿을 수 없는 AC·DC와 실제 미리보기에서 %.1f%% (실제 %s)" % [label, row[3], percents])
@@ -425,15 +425,15 @@ func _test_hit_chances() -> void:
 		"풋내기 야만인 힘 d10+3은 전사 AC6에 90%, 궁수 AC10에 60%")
 	_check(is_equal_approx(CombatChecks.hit_chance(10, 30, 1, normal), 0.9),
 		"가산이 아무리 커도 절대실패면은 빗나감")
-	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, normal, 0, 0, 3), 0.15)
-		and is_equal_approx(CombatChecks.hit_chance(12, -30, 99, normal, 0, 0, 1), 1.0 / 12.0)
+	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, normal, 0, 3), 0.15)
+		and is_equal_approx(CombatChecks.hit_chance(12, -30, 99, normal, 0, 1), 1.0 / 12.0)
 		and CombatChecks.hit_chance(10, 0, 99, normal) == 0.0,
 		"강화한 절대성공면(d20 3개, d12 1개)은 AC와 무관하게 명중, d10은 없음")
 	# 단일 성공률 p에서 유리는 1-(1-p)², 불리는 p²이다.
 	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 8, CombatChecks.RollMode.ADVANTAGE), 0.9775)
 		and is_equal_approx(CombatChecks.hit_chance(20, 0, 8, CombatChecks.RollMode.DISADVANTAGE), 0.7225),
 		"유리/불리 명중률은 두 번 굴린 면의 열거 (85% → 97.75% / 72.25%)")
-	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, CombatChecks.RollMode.DISADVANTAGE, 0, 0, 3), 0.0225),
+	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, CombatChecks.RollMode.DISADVANTAGE, 0, 3), 0.0225),
 		"불리에서도 두 면이 모두 절대성공이면 명중")
 
 
@@ -449,7 +449,7 @@ func _test_saving_throws() -> void:
 	_check(not result.success, "내성 굴림이 DC보다 1 낮으면 실패")
 	result = CombatChecks.saving_throw(6, 0, 99, normal, ScriptedDice.new([6], [6]))
 	_check(not result.success and result.face == CombatChecks.Face.NORMAL, "d6에는 절대성공면이 없어 DC를 넘지 못하면 실패")
-	result = CombatChecks.saving_throw(12, 0, 99, normal, ScriptedDice.new([12], [12]), 0, 0, 1)
+	result = CombatChecks.saving_throw(12, 0, 99, normal, ScriptedDice.new([12], [12]), 0, 1)
 	_check(result.success and result.face == CombatChecks.Face.ABSOLUTE_SUCCESS, "절대성공면은 DC와 무관하게 성공")
 	result = CombatChecks.saving_throw(8, 30, 2, normal, ScriptedDice.new([1], [8]))
 	_check(not result.success and result.face == CombatChecks.Face.ABSOLUTE_FAILURE, "절대실패면은 방어 가산이 있어도 실패")
@@ -479,7 +479,7 @@ func _test_hit_rolls() -> void:
 		and result.face == CombatChecks.Face.NORMAL, "공격 굴림이 AC와 같으면 명중")
 	result = CombatChecks.hit_roll(20, 1, 9, normal, ScriptedDice.new([3], [20]))
 	_check(not result.success, "공격 굴림이 AC보다 1 낮으면 빗나감")
-	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 0, 0, 3)
+	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 0, 3)
 	_check(result.success and result.rolls == [24] and result.total == 24
 		and result.face == CombatChecks.Face.ABSOLUTE_SUCCESS, "d20 절대성공면은 숫자 24이며 AC와 무관하게 명중")
 	result = CombatChecks.hit_roll(10, 30, 2, normal, ScriptedDice.new([1], [10]))
@@ -492,7 +492,7 @@ func _test_hit_rolls() -> void:
 		result = CombatChecks.hit_roll(20, 0, 10, mode, ScriptedDice.new([3, 17], [20, 20]))
 		_check(result.rolls == [7, 21] and result.selected_roll == (21 if advantage else 7)
 			and result.success == advantage and result.mode == mode, "유리는 높은 값, 불리는 낮은 값을 고름")
-		result = CombatChecks.hit_roll(20, 30, 2, mode, ScriptedDice.new([1, 19], [20, 20]), 0, 0, 3)
+		result = CombatChecks.hit_roll(20, 30, 2, mode, ScriptedDice.new([1, 19], [20, 20]), 0, 3)
 		_check(result.rolls == [6, 24] and result.success == advantage
 			and result.face == (CombatChecks.Face.ABSOLUTE_SUCCESS if advantage else CombatChecks.Face.ABSOLUTE_FAILURE),
 			"고른 굴림이 절대면이면 절대면 효과 적용")
@@ -509,7 +509,7 @@ func _test_ability_modifier_math() -> void:
 		"굴림값은 가감 뒤에도 최소 1이고 가산은 그 밖에 더함, 절대실패는 눈 기준")
 	result = CombatChecks.saving_throw(20, 1, 10, normal, ScriptedDice.new([3], [20]), 2)
 	_check(result.total == 10 and result.success, "내성굴림에도 능력치 가감")
-	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), -5, 0, 3)
+	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), -5, 3)
 	_check(result.success and result.face == CombatChecks.Face.ABSOLUTE_SUCCESS, "음수 가감이어도 절대성공은 눈 기준으로 명중")
 	_check(is_equal_approx(CombatChecks.hit_chance(10, 1, 9, normal, 2), CombatChecks.hit_chance(10, 3, 9, normal)),
 		"명중률은 가감만큼 이동")
@@ -639,7 +639,7 @@ func _test_party_level_attack() -> void:
 		"레벨 2와 힘 가감 +1을 각각 한 번 반영: 공격 굴림 13+3+명중 가산 2, 피해 9+3+피해 보정 1")
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	var failure: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 5, normal, ScriptedDice.new([1], [20]), 2)
-	var success: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 2, 0, 3)
+	var success: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 2, 3)
 	_check(not failure.success and failure.face == CombatChecks.Face.ABSOLUTE_FAILURE and failure.total == 8
 		and success.success and success.face == CombatChecks.Face.ABSOLUTE_SUCCESS and success.total == 26,
 		"절대실패는 레벨과 무관하게 실패, 절대성공은 성공, 숫자로는 가장 높은 숫자 24와 가장 낮은 숫자 6에 레벨")
@@ -1248,7 +1248,7 @@ func _test_damage_table() -> void:
 	var values: Array[int] = []
 	# d20은 절대성공면 3개, d12는 1개로 강화한 주사위다.
 	for pair: Array in [[20, 3], [20, 3], [20, 3], [12, 1], [12, 1], [4, 0]]:
-		values.append(CombatChecks.damage_roll(pair[0], dice, 0, 0, pair[1]))
+		values.append(CombatChecks.damage_roll(pair[0], dice, 0, pair[1]))
 	_check(values == [24, 6, 21, 15, 14, 3], "피해 굴림은 절대성공면을 가장 높은 숫자, 절대실패면을 가장 낮은 숫자, 일반면은 적힌 숫자로 센다 " + str(values))
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i.ZERO)
 	_check(CombatActionRules.details(archer, "attack").ends_with("\n피해: 솜씨 d20")

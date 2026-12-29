@@ -1,6 +1,6 @@
 class_name ShellClubRules
 extends HubRules
-## 조개 수집 동아리의 규칙(docs/design/growth/gold-hub.md 4장, #1167). 조개, 판과 배당, 상품 교환, 절대성공 칸, 면 저당을 정한다.
+## 조개 수집 동아리의 규칙(docs/design/growth/gold-hub.md 4장, #1167). 조개, 판과 배당, 상품 교환, 절대성공 칸을 정한다.
 ## 수치는 최종 튜닝 전의 임시값이다. 바꾸는 함수는 규칙에 맞지 않으면 아무것도 바꾸지 않는다.
 
 const FREE_SHELLS: int = 2
@@ -9,9 +9,6 @@ const SHELLS_FOR_SALE: int = 2
 const ROUNDS: int = 5
 ## 절대성공 칸에 올려야 하는 가장 적은 조개.
 const JACKPOT_STAKE: int = 4
-const PAWN_GOLD: int = 20
-const REDEEM_GOLD: int = 25
-const PAWNS_PER_VISIT: int = 2
 ## 조개의 상한. 저장도 이 값까지만 받아들이므로 딸 때 넘기지 않는다.
 const SHELL_LIMIT: int = CombatLoot.CURRENCY_LIMIT
 
@@ -32,7 +29,7 @@ const PRICES: Array[int] = [1, 3, 5, 8, 12, 25]
 const PRIZE_KINDS: Array[Array] = [["potion"], ["potion", "potion"], ["weapon"], ["armor"], ["weapon", "armor"], []]
 
 
-## 주사위 하나의 결과. rolled는 나온 면(맡긴 면은 절대실패면)이고 value는 레벨을 더하지 않은 그 면의 숫자다.
+## 주사위 하나의 결과. rolled는 나온 면이고 value는 레벨을 더하지 않은 그 면의 숫자다.
 class Throw extends RefCounted:
 	var unit: CombatUnit
 	var rolled: int
@@ -58,7 +55,6 @@ class RoundResult extends RefCounted:
 var shells: int = FREE_SHELLS
 var shells_bought: int = 0
 var rounds_left: int = ROUNDS
-var pawns_made: int = 0
 ## 상품마다 든 아이템과 이미 바꿨는지. Prize 순서다.
 var prizes: Array[Array] = []
 var prizes_taken: Array[bool] = []
@@ -118,14 +114,12 @@ static func _count_faces(unit: CombatUnit, spot: Vector2i) -> int:
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 	var absolutes: int = unit.get_absolute_faces(CombatUnit.Ability.FINESSE)
 	return range(1, sides + 1).filter(func(face: int) -> bool:
-		if face == unit.pawned_finesse_face:
-			return false
 		var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face, absolutes)
 		return kind == CombatChecks.Face.ABSOLUTE_SUCCESS if spot == JACKPOT else (
 			kind == CombatChecks.Face.NORMAL and payout(spot, CombatChecks.face_value(sides, face)) > 0)).size()
 
 
-## 이번 라운드에 자리에서 조개를 한 번이라도 받을 확률. 맡긴 면을 반영하고, 나누어 0개가 되는 눈은 세지 않는다.
+## 이번 라운드에 자리에서 조개를 한 번이라도 받을 확률. 나누어 0개가 되는 눈은 세지 않는다.
 func hit_chance(spot: Vector2i) -> float:
 	var miss: float = 1.0
 	for unit: CombatUnit in players():
@@ -222,7 +216,7 @@ func roll() -> RoundResult:
 		var thrown: Throw = Throw.new()
 		var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 		thrown.unit = unit
-		thrown.rolled = CombatChecks.roll_face(sides, dice, unit.pawned_finesse_face)
+		thrown.rolled = dice.roll(sides)
 		var absolutes: int = unit.get_absolute_faces(CombatUnit.Ability.FINESSE)
 		thrown.value = CombatChecks.face_value(sides, thrown.rolled, absolutes)
 		thrown.face = CombatChecks.face_kind(sides, thrown.rolled, absolutes)
@@ -289,53 +283,11 @@ func buy_shell() -> bool:
 	return true
 
 
-## 솜씨 주사위의 면을 맡길 수 없는 이유. 맡길 수 있으면 빈 문자열이다.
-func pawn_blocker(unit: CombatUnit) -> String:
-	if unit.hit_points <= 0:
-		return TranslationServer.tr("전투 불능")
-	if unit.pawned_finesse_face != 0:
-		return TranslationServer.tr("이미 맡긴 면이 있음")
-	if pawns_made >= PAWNS_PER_VISIT:
-		return TranslationServer.tr("한 방문에 두 면까지")
-	return ""
-
-
-## 주사위를 굴려 맡길 면을 정하고 골드를 받는다. 절대면이 나오면 다시 굴린다. 맡긴 면을 돌려주며, 맡길 수 없으면 0이다.
-func pawn(unit: CombatUnit) -> int:
-	if not pawn_blocker(unit).is_empty():
-		return 0
-	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
-	var face: int = dice.roll(sides)
-	while CombatChecks.face_kind(sides, face, unit.get_absolute_faces(CombatUnit.Ability.FINESSE)) != CombatChecks.Face.NORMAL:
-		face = dice.roll(sides)
-	unit.pawned_finesse_face = face
-	loot.earn_gold(PAWN_GOLD)
-	pawns_made += 1
-	committed.emit()
-	return face
-
-
-## 정비에서 맡긴 면을 되찾을 수 없는 이유. 되찾을 수 있으면 빈 문자열이다.
-static func redeem_blocker(model: CombatLoot, unit: CombatUnit) -> String:
-	if unit.pawned_finesse_face == 0:
-		return TranslationServer.tr("맡긴 면 없음")
-	return TranslationServer.tr("골드 부족") if model.gold < REDEEM_GOLD else ""
-
-
-static func redeem(model: CombatLoot, unit: CombatUnit) -> bool:
-	if not redeem_blocker(model, unit).is_empty():
-		return false
-	model.spend_gold(REDEEM_GOLD)
-	unit.pawned_finesse_face = 0
-	return true
-
-
-## 맡긴 면은 유닛의 저장에 있다.
 func save_state() -> Dictionary:
 	var placed: Array = []
 	for spot: Vector2i in stakes:
 		placed.append([spot, stakes[spot]])
-	return {"shells": shells, "bought": shells_bought, "rounds_left": rounds_left, "pawns": pawns_made,
+	return {"shells": shells, "bought": shells_bought, "rounds_left": rounds_left,
 		"prizes": prizes.duplicate(true), "taken": prizes_taken.duplicate(),
 		"jackpot": jackpot.duplicate(true), "jackpot_taken": jackpot_taken, "stakes": placed}
 
@@ -344,7 +296,6 @@ func load_state(data: Dictionary) -> void:
 	shells = data.shells
 	shells_bought = data.bought
 	rounds_left = data.rounds_left
-	pawns_made = data.pawns
 	prizes.assign(data.prizes.duplicate(true))
 	prizes_taken.assign(data.taken)
 	jackpot = data.jackpot.duplicate(true)
@@ -354,17 +305,15 @@ func load_state(data: Dictionary) -> void:
 		stakes[placed[0]] = placed[1]
 
 
-func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, saved_party: Array) -> bool:
-	if not (data.size() == 9 and _in_range(data.get("shells"), 0, SHELL_LIMIT)
+func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, _saved_party: Array) -> bool:
+	# 면 저당이 있던 때의 저장에는 맡긴 수 `pawns`가 더 있다. 읽고 버린다(#1220, ADR 0003).
+	if not (data.size() == (9 if data.has("pawns") else 8) and _in_range(data.get("shells"), 0, SHELL_LIMIT)
 			and _in_range(data.get("bought"), 0, SHELLS_FOR_SALE) and _in_range(data.get("rounds_left"), 0, ROUNDS)
-			and _in_range(data.get("pawns"), 0, PAWNS_PER_VISIT) and data.get("jackpot_taken") is bool
+			and data.get("jackpot_taken") is bool
 			and data.get("taken") is Array and data.taken.size() == PRICES.size()
 			and data.taken.all(func(taken: Variant) -> bool: return taken is bool)
 			and data.get("prizes") is Array and data.prizes.size() == PRICES.size()
 			and data.get("jackpot") is Dictionary and data.get("stakes") is Array):
-		return false
-	# 이 방문에 맡긴 면은 나가기 전에 되찾을 수 없다.
-	if saved_party.filter(func(unit: Dictionary) -> bool: return unit.get("pawned_finesse_face", 0) != 0).size() < data.pawns:
 		return false
 	for prize: int in range(PRICES.size()):
 		if not _is_valid_prize(data.prizes[prize], prize, catalog, act_number) or data.taken[prize] and data.prizes[prize].is_empty():

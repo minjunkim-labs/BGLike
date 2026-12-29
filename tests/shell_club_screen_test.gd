@@ -1,5 +1,5 @@
 extends SceneTree
-## 조개 수집 동아리 화면(#1167): 판의 자리를 마우스·방향키로 고르고, 굴림·교환·면 맡기기가 규칙과 같은지, 설명이 칸을 넘지 않는지 확인한다.
+## 조개 수집 동아리 화면(#1167): 판의 자리를 마우스·방향키로 고르고, 굴림·교환이 규칙과 같은지, 설명이 칸을 넘지 않는지 확인한다.
 
 const HubItems = preload("res://tests/hub_items.gd")
 
@@ -185,9 +185,9 @@ func _test_actions() -> void:
 	_button("Exchange").pressed.emit()
 	_check(club.shells == 2 and loot.bag.size() == 1 and _button("Exchange").disabled, "상품은 한 번만 바꿈")
 	screen.choose(ShellClubScreen.DIE % 0)
-	_button("Pawn").pressed.emit()
-	_check(party[0].pawned_finesse_face != 0 and loot.gold == 70 and _button("Pawn").disabled, "면을 맡기고 20G를 받음")
-	party[0].pawned_finesse_face = 0
+	var shown: Array = screen.detail.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	_check(shown == ["전사의 솜씨 주사위", "×", "2", "3", "4", "5", "6"] and screen.detail.find_children("*", "Button", true, false).is_empty(),
+		"주사위를 고르면 면만 보이고 누를 것은 없음: %s" % [shown])
 	await process_frame
 
 
@@ -259,8 +259,6 @@ func _test_one_standing() -> void:
 	_check(screen.board._numbers[0].get_theme_color("font_color") == UiType.VALUE_COLOR
 		and screen.board._numbers[15].get_theme_color("font_color") == UiType.DIM_COLOR, "d6으로 나올 수 없는 17은 흐림")
 	_check(club.jackpot_blocker() == "절대성공 면이 있는 주사위 없음", "전사 혼자는 절대성공이 없음")
-	screen.choose(ShellClubScreen.DIE % 1)
-	_check(_button("Pawn").disabled, "쓰러진 아군의 면은 못 맡김")
 	_click(Vector2i(0, 0))
 	screen.roll()
 	while screen.locked:

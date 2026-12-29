@@ -520,5 +520,5 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		var ability: CombatUnit.Ability = CombatActionRules.hit_ability(attacker, action)
 		preview.chance = CombatChecks.hit_chance(attacker.get_ability_sides(ability),
 			attacker.get_hit_bonus(), armor_class(target), preview.mode, attacker.get_ability_modifier(ability),
-			attacker.get_pawned_face(ability), attacker.get_absolute_faces(ability))
+			attacker.get_absolute_faces(ability))
 	return preview

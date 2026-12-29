@@ -676,7 +676,7 @@ static func shove_saves(actor: CombatUnit, target: CombatUnit) -> bool:
 static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -> float:
 	return CombatChecks.save_chance(target.get_ability_sides(SAVE_ABILITIES[action]), target.get_defense_bonus(),
 		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]),
-		target.get_pawned_face(SAVE_ABILITIES[action]), target.get_absolute_faces(SAVE_ABILITIES[action]))
+		target.get_absolute_faces(SAVE_ABILITIES[action]))
 
 
 ## 피해 수치. 명중 능력치는 명중 수치가 따로 보인다 (4-9).
