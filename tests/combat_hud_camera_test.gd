@@ -44,7 +44,6 @@ func _open_second_stage() -> void:
 
 ## #393: 확대·이동 뒤에도 클릭·미리보기·피해 팝업이 같은 맵 위치에 맞고, 화면 원점은 정수 논리 px에 남는다.
 func _test_camera() -> void:
-	print("TST _test_camera %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -205,7 +204,6 @@ func _test_camera() -> void:
 ## #393: 3배로 확대·이동해도 가린 유닛의 윤곽은 유닛 그림과 같은 맵 자리에 3배로 그리고, 윤곽 클릭은 앞 바위가 아닌 그 유닛을 고른다.
 ## HP 막대는 유닛 _draw가 유닛 캔버스에 그리므로 유닛 캔버스가 3배인지로 확인한다(headless에서는 픽셀을 읽지 않는다).
 func _test_zoomed_occlusion() -> void:
-	print("TST _test_zoomed_occlusion %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -259,7 +257,6 @@ func _test_zoomed_occlusion() -> void:
 
 ## #393: 적 턴에도 드래그·WASD로 맵을 옮기고 적 턴은 끝까지 진행한다. Space 가속 중에도 WASD는 실제 시간 기준 속도다.
 func _test_camera_during_enemy_turn() -> void:
-	print("TST _test_camera_during_enemy_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -347,7 +344,6 @@ func _test_camera_during_enemy_turn() -> void:
 
 ## #840: 적 턴이 끝나 다음 차례로 넘어가는 프레임에 화면 갱신(_update_turn_ui)은 한 번만 돈다.
 func _test_enemy_turn_single_ui_update() -> void:
-	print("TST _test_enemy_turn_single_ui_update %d %s" % [Time.get_ticks_msec(), _digest()])
 	_check(battle.has_signal("turn_ui_updated"), "battle은 화면 갱신마다 turn_ui_updated를 알림")
 	if not battle.has_signal("turn_ui_updated"):
 		return
@@ -399,7 +395,6 @@ func _test_enemy_turn_single_ui_update() -> void:
 
 ## 집기는 손가락을 따라 부드럽게 확대하고, 멈추면 확대 단계에 맞춘다. 휠은 기기가 값을 어떻게 나눠 주든 한 칸에 한 단계다.
 func _test_camera_zoom_input(camera: CombatCamera) -> void:
-	print("TST _test_camera_zoom_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	camera.set_process(false)
 	camera.reset()
@@ -503,7 +498,6 @@ func _test_camera_zoom_input(camera: CombatCamera) -> void:
 
 ## 맵 위에서 왼쪽 버튼을 누른 채 끌면 맵이 움직이고 아무것도 고르지 않는다. 조금 흔들린 누름은 클릭이다.
 func _test_map_left_drag(camera: CombatCamera, map: TileMapLayer, selection: CombatSelection) -> void:
-	print("TST _test_map_left_drag %d %s" % [Time.get_ticks_msec(), _digest()])
 	selection.clear_preview()
 	battle.call("_on_action_selected", "attack")
 	var enemy_point: Callable = func() -> Vector2:
@@ -639,7 +633,6 @@ func _drag(point: Vector2, delta: Vector2, button_index: MouseButton = MOUSE_BUT
 ## #982: 치명타·휩쓸기 신호에 카메라가 정수 논리 px로 짧게 흔들리고 제자리로 돌아온다.
 ## 시간은 게임 시간과 전체 속도 계수를 따르고, 겹쳐 와도 늘어나지 않는다. 설정에서 끄면 흔들리지 않는다.
 func _test_camera_shake() -> void:
-	print("TST _test_camera_shake %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	camera.set_process(false)
 	camera.reset()
@@ -778,7 +771,6 @@ func _end_follow_fixture() -> void:
 
 ## #624·#1102: 턴이 시작될 때 행동 유닛이 안전 영역 밖이면 카메라가 0.4초 동안 그만큼만 옮긴다. 안이면 맵 가운데에 머문다.
 func _test_camera_follow_turn() -> void:
-	print("TST _test_camera_follow_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(2, 7), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	battle.set("waiting_for_start", false)
@@ -835,7 +827,6 @@ func _stop_walking(unit: CombatUnit) -> void:
 
 ## #624: 같은 아군 묶음에서 Tab·초상으로 유닛을 바꾸면 턴 이동이 돈다. 손으로 옮긴 화면에서도 돈다.
 func _test_camera_follow_switch() -> void:
-	print("TST _test_camera_follow_switch %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	_start_follow(camera)
@@ -858,7 +849,6 @@ func _test_camera_follow_switch() -> void:
 
 ## #624: 드래그·휠·C 키는 진행 중인 턴 이동을 멈추고 그 유닛의 턴 동안 따라잡기를 끈다. 다음 유닛에서는 다시 돈다.
 func _test_camera_follow_hand() -> void:
-	print("TST _test_camera_follow_hand %d %s" % [Time.get_ticks_msec(), _digest()])
 	var focus: Vector2 = _camera_focus_screen()
 	for kind: String in ["drag", "wheel", "key"]:
 		var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(1, 0), Vector2i(5, 4), Vector2i(4, 5)])
@@ -903,7 +893,6 @@ func _test_camera_follow_hand() -> void:
 
 ## #624: 걸어서 안전 영역 밖으로 나가면 카메라가 따라잡고, 이동이 끝난 뒤 곧 안전 영역에 들어온다. 점프 높이는 목표에 넣지 않는다.
 func _test_camera_follow_walk() -> void:
-	print("TST _test_camera_follow_walk %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 9), Vector2i(7, 0), Vector2i(8, 0)])
 	_start_follow(camera)
 	var home: Vector2 = camera.position
@@ -939,7 +928,6 @@ func _test_camera_follow_walk() -> void:
 
 ## #624: 턴 이동 도중 행동 유닛이 움직이기 시작하면 턴 이동을 그 자리에서 멈추고 지금 위치에서 유닛을 따라간다.
 func _test_camera_follow_takeover() -> void:
-	print("TST _test_camera_follow_takeover %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	_start_follow(camera)
@@ -961,7 +949,6 @@ func _test_camera_follow_takeover() -> void:
 
 ## #624: 3배 확대에서도 배율은 그대로이고 유닛이 안전 영역에 들어온다.
 func _test_camera_follow_zoomed() -> void:
-	print("TST _test_camera_follow_zoomed %d %s" % [Time.get_ticks_msec(), _digest()])
 	root.size = Vector2i(1920, 1080)
 	await process_frame
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
@@ -1004,7 +991,6 @@ func _test_camera_follow_zoomed() -> void:
 ## #1119: 턴이 시작될 때 상대편도 함께 담는다. 행동 유닛은 보이는 영역에 남기고, 함께 못 담는 먼 상대는 건너뛴다.
 ## 턴 도중에 상대가 움직여도 화면은 그대로다.
 func _test_camera_follow_rivals() -> void:
-	print("TST _test_camera_follow_rivals %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(3, 4), Vector2i(9, 9), Vector2i(5, 4)])
 	camera.pan(Vector2(0, -40))
 	var panned: Vector2 = camera.position
@@ -1042,7 +1028,6 @@ func _seen(unit: CombatUnit) -> bool:
 
 ## #1119: 꽉 채우기의 소수 창 배율에서는 화면 원점을 실제 화면 픽셀에 맞춘다. 맵을 옮겨도 도트 경계가 떨리지 않는다.
 func _test_camera_fractional_origin() -> void:
-	print("TST _test_camera_fractional_origin %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var saved_stretch: Window.ContentScaleStretch = root.content_scale_stretch
 	GameSettings.apply_screen_fit(root, true)
@@ -1086,7 +1071,6 @@ func _body_rect(unit: CombatUnit) -> Rect2:
 
 ## #1119: 화면 밖이나 HUD 뒤의 적만 가장자리에 알린다. 가까운 표시는 하나로 묶고 수를 센다.
 func _test_edge_marks() -> void:
-	print("TST _test_edge_marks %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(0, 9), Vector2i(1, 9)])
 	var edge_marks: CombatEdgeMarks = battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
 	_start_follow(camera)
@@ -1173,7 +1157,6 @@ func _test_edge_marks() -> void:
 
 ## 고정한 스킬 설명 뒤의 적도 알리고, 표시는 창을 비킨다. 창이 화면 높이를 거의 채우면 옆으로 비킨다.
 func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks) -> void:
-	print("TST _test_marks_beside_pinned %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	var button: Button = hud.action_button("attack")
 	button.grab_focus()
@@ -1207,7 +1190,6 @@ func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks
 
 ## 팝업은 맵 위에 그려진 화면 끝 초상과 호버 설명 뒤에 숨지 않는다. 화면이 옮겨 가는 중이면 도착한 뒤의 초상 자리도 피한다.
 func _test_popups_clear_of_overlays() -> void:
-	print("TST _test_popups_clear_of_overlays %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(0, 9), Vector2i(1, 9)])
 	var edge_marks: CombatEdgeMarks = battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
 	var callbacks: CombatPresentation.HostCallbacks = (battle.get("presentation") as CombatPresentation).get("_callbacks")
@@ -1283,7 +1265,6 @@ func _popup_rect_near(unit: CombatUnit, spot: Vector2) -> Rect2:
 
 ## #624: 전투 시작 전, 전투가 끝난 뒤, 행동 유닛이 전투 불능일 때는 따라가지 않고 진행 중인 따라가기도 멈춘다.
 func _test_camera_follow_idle() -> void:
-	print("TST _test_camera_follow_idle %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	battle.call("_update_turn_ui")
@@ -1318,7 +1299,6 @@ func _test_camera_follow_idle() -> void:
 
 ## #624: 실제 적 턴. 적의 첫 이동 전에 카메라가 목표 자리에 닿아 있다(4배속도 같다). 적 턴은 끝까지 진행한다.
 func _test_camera_follow_enemy_turn(fast: bool) -> void:
-	print("TST _test_camera_follow_enemy_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var saved_dice: CombatDice = actions.dice
 	var saved_cells: Array = units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell)
@@ -1380,7 +1360,6 @@ func _test_camera_follow_enemy_turn(fast: bool) -> void:
 
 ## 턴 종료를 누르면 화면을 손으로 옮겨 두었어도 맵 가운데로 돌아간다. 배율은 그대로다.
 func _test_camera_centers_after_end_turn() -> void:
-	print("TST _test_camera_centers_after_end_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(8, 7), Vector2i(7, 8), Vector2i(5, 6), Vector2i(6, 5)])
 	var center: Vector2 = camera.position
 	_start_follow(camera)
@@ -1400,7 +1379,6 @@ func _test_camera_centers_after_end_turn() -> void:
 
 ## #624: 이어하기로 연 전투는 처음 배율의 맵 가운데에서 출발해 행동 유닛으로 턴 이동이 돈다.
 func _test_camera_follow_restore() -> void:
-	print("TST _test_camera_follow_restore %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	_reset_units()
 	battle.set("waiting_for_start", false)
@@ -1429,7 +1407,6 @@ func _test_camera_follow_restore() -> void:
 ## #744·#1119: 9개 전투에서 어느 유닛의 차례에도 스킬 패널 같은 HUD가 상대편을 가리지 않게 카메라가 옮긴다.
 ## 못 담은 적은 가장자리 표시로 알린다. 세로가 짧은 16:9 창에서 더 많다.
 func _test_skills_panel_clear_of_units() -> void:
-	print("TST _test_skills_panel_clear_of_units %d %s" % [Time.get_ticks_msec(), _digest()])
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	var stage_battle: Node2D = main.get_node("Battle") as Node2D

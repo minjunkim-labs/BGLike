@@ -24,7 +24,6 @@ func _initialize() -> void:
 
 func _check(condition: bool, message: String) -> void:
 	checks += 1
-	print("CHK %d %s" % [int(condition), message.replace("\n", "⏎")])
 	if not condition:
 		failures += 1
 		push_error(message)
@@ -252,15 +251,3 @@ func _click(point: Vector2, button_index: MouseButton = MOUSE_BUTTON_LEFT) -> vo
 			return
 		await process_frame
 	_check(false, "포인터 입력 후 연출이 제한 시간 안에 끝나지 않음")
-
-
-func _digest() -> String:
-	if not is_instance_valid(battle) or units.is_empty() or not is_instance_valid(units[0]):
-		return "-"
-	var cam: CombatCamera = battle.get_node("Camera") as CombatCamera
-	var sel: CombatSelection = battle.get("selection") as CombatSelection
-	var guide: CombatTutorial = battle.get("tutorial") as CombatTutorial
-	var seen: Array = guide.get("_seen").keys()
-	seen.sort()
-	var who: Array = units.map(func(u: CombatUnit) -> Array: return [u.kind, u.cell, u.hit_points, u.movement_left, u.action_left, u.bonus_action_left, u.reaction_left, u.armor.get("id", ""), u.weapon.get("id", ""), u.potions, u.status_effects.size(), u.stealthed, u.fallen, u.is_stunned, u.moving_shot_ready])
-	return JSON.stringify({"units": str(who), "cur": units.find(turns.current_unit), "round": turns.round_number, "wait": battle.get("waiting_for_start"), "busy": actions.busy, "dice": str(actions.dice.get_script().resource_path) + str(actions.dice.get("_seeded")), "props": actions.grid.props.size(), "heights": actions.grid.heights.size(), "blocked": actions.grid.blocked_cells.size(), "water": actions.grid.water_cells.size(), "cam": str(cam.position), "zoom": str(cam.zoom), "covered": cam.top_covered, "size": str(root.size), "locale": TranslationServer.get_locale(), "log": hud.is_log_expanded(), "stats": hud.is_stats_expanded(), "sel": sel.selected_action, "preview": hud.preview_label.visible, "prect": str(hud.preview_label.get_global_rect()), "seen": str(seen), "threat": battle.get("threat_visible"), "stage": battle.progress.stage_index, "logs": hud._log_lines.size(), "fx": battle.get_child_count(), "scale": Engine.time_scale, "grounds": actions.grounds._entries.size(), "loot": actions.floor_loot.drops.size()})

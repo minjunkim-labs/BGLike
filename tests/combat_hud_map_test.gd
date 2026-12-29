@@ -29,7 +29,6 @@ func _run_tests() -> void:
 
 ## 떨어진 아이템의 칸 아이콘, 마우스 오버 수치, 이동·점프 미리보기의 줍기 표시(#529).
 func _test_floor_loot_ui() -> void:
-	print("TST _test_floor_loot_ui %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
 	var weapon: Dictionary = {"id": "shortbow", "stats": {"attack_bonus": 2, "damage_bonus": 3}}
@@ -90,7 +89,6 @@ func _floor_loot_markers(map: CombatMap) -> Array[Node]:
 
 ## 경로 띠의 폭과 높이 경사(#1009). 가운데 칸이 한 칸 높고, 네 방향 이웃과 오가는 반 칸 띠를 본다.
 func _test_floor_path_geometry() -> void:
-	print("TST _test_floor_path_geometry %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 3)
 	var center: Vector2i = Vector2i(1, 1)
@@ -158,7 +156,6 @@ func _pixels_connected(pixels: Dictionary[Vector2i, bool]) -> bool:
 
 ## 막마다 지형·소품 색 변형을 쓴다(#1041). 원본 TileSet은 바꾸지 않고, 변형이 없는 소품은 1막 그림을 쓴다.
 func _test_act_map_art() -> void:
-	print("TST _test_act_map_art %d %s" % [Time.get_ticks_msec(), _digest()])
 	var floors: TileSet = load("res://scenes/combat/floor_tiles.tres") as TileSet
 	var original: Texture2D = (floors.get_source(0) as TileSetAtlasSource).texture
 	var grid: CombatGrid = CombatGrid.new()
@@ -189,7 +186,6 @@ func _test_act_map_art() -> void:
 ## 비네트는 맵 위·HUD 아래에 놓여 클릭을 막지 않고, 맵 바깥 색을 쓰는 곳이 모두 같다(#961, #986).
 ## 부트 화면 배경은 scripts/test_draw_app_icon.py가 배경색과 맞춘다.
 func _test_map_surroundings() -> void:
-	print("TST _test_map_surroundings %d %s" % [Time.get_ticks_msec(), _digest()])
 	var ui: CanvasLayer = battle.get_node("UI") as CanvasLayer
 	var vignette: ColorRect = ui.get_node("Vignette") as ColorRect
 	_check(vignette.get_index() == 0 and vignette.mouse_filter == Control.MOUSE_FILTER_IGNORE
@@ -234,7 +230,6 @@ func _test_map_surroundings() -> void:
 
 ## 풀은 맞닿은 두 칸이 같은 변 무늬를 쓰고, 다른 재질은 제 열 안에서만 고른다. 음수 칸(맵 바깥 풍경)도 같다.
 func _test_ground_columns() -> void:
-	print("TST _test_ground_columns %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grass: Dictionary[int, bool] = {}
 	for y: int in range(-20, 20):
 		for x: int in range(-20, 20):
@@ -255,7 +250,6 @@ func _test_ground_columns() -> void:
 
 ## 가장자리 풀은 높이가 같은 풀 이웃과 맞닿은 변에만 놓이고, 다른 바닥 표시보다 아래에 있다.
 func _test_grass_fringes() -> void:
-	print("TST _test_grass_fringes %d %s" % [Time.get_ticks_msec(), _digest()])
 	var stage: CombatStage = CombatStage.new()
 	stage.path_cells = [Vector2i(1, 1)]
 	stage.stone_cells = [Vector2i(1, 2)]
@@ -288,7 +282,6 @@ func _test_grass_fringes() -> void:
 
 ## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
 func _test_hazard_grounds(map: CombatMap) -> void:
-	print("TST _test_hazard_grounds %d %s" % [Time.get_ticks_msec(), _digest()])
 	var cell: Vector2i = Vector2i(1, 1)
 	var grounds: Array[CombatGrounds.Ground] = []
 	for kind: String in ["fog", "oil", "burn", "fog"]:
@@ -322,7 +315,6 @@ func _test_hazard_grounds(map: CombatMap) -> void:
 
 ## 맞닿은 독안개와 기름은 높이가 달라도 한 덩이로 이어진다. 다른 종류나 사이가 비어 닿지 않는 모서리 칸과는 잇지 않는다. 다른 장판과 겹친 독안개는 성긴 그림이다.
 func _test_linked_grounds(map: CombatMap) -> void:
-	print("TST _test_linked_grounds %d %s" % [Time.get_ticks_msec(), _digest()])
 	_check(CombatGroundArt.HAZARDS.get_size() == Vector2(CombatGroundArt.LINKED.size(), CombatGroundArt.THIN_FOG_ROW + 1) * Vector2(CombatGroundArt.TILE),
 		"그림의 열은 이어진 모양의 수와 같다")
 	for links: int in range(256):
@@ -370,7 +362,6 @@ func _test_linked_grounds(map: CombatMap) -> void:
 
 ## 바위가 구를 길은 칸마다 이어진 띠이고, 부딪힐 유닛의 칸마다 붉은 마름모 하나를 둔다. 제자리에서 멈추면 그 칸에만 마름모를 둔다.
 func _test_rock_preview(map: CombatMap) -> void:
-	print("TST _test_rock_preview %d %s" % [Time.get_ticks_msec(), _digest()])
 	var counts: Callable = func() -> Array[int]:
 		var names: Array = map._overlays.map(func(node: Node2D) -> String: return node.name)
 		return [names.filter(func(name: String) -> bool: return name.begins_with("RockPath")).size(),
@@ -391,7 +382,6 @@ func _test_rock_preview(map: CombatMap) -> void:
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.
 func _test_map_motion() -> void:
-	print("TST _test_map_motion %d %s" % [Time.get_ticks_msec(), _digest()])
 	var sway: Shader = load("res://scenes/combat/art/tree_sway.gdshader") as Shader
 	var stage: CombatStage = CombatStage.new()
 	stage.scenery[Vector2i(0, 0)] = "tree"
@@ -423,7 +413,6 @@ func _test_map_motion() -> void:
 
 
 func _test_movement_overlay() -> void:
-	print("TST _test_movement_overlay %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 2)
 	grid.heights[Vector2i(1, 0)] = 1
@@ -504,7 +493,6 @@ func _test_movement_overlay() -> void:
 
 ## 도달 외곽선은 범위의 바깥 둘레 한 줄이다. 안쪽 칸·벽·낭떠러지 둘레와 맵 가장자리에는 긋지 않는다(대각 이동 문서 1-7).
 func _test_reach_outline() -> void:
-	print("TST _test_reach_outline %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(6, 6)
 	grid.pits = [Vector2i(1, 1)]
@@ -532,7 +520,6 @@ func _test_reach_outline() -> void:
 ## #762: 이동 경로의 기회 공격 사전 경고 아이콘 및 안내 문구(#733).
 ## 위협 칸 노드는 칸별로 재사용하고, _threat_overlays에는 보이는 노드만 담는다(#840).
 func _test_threat_overlay_pool() -> void:
-	print("TST _test_threat_overlay_pool %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
 	var map: CombatMap = CombatMap.new()
@@ -558,7 +545,6 @@ func _test_threat_overlay_pool() -> void:
 
 
 func _test_opportunity_attack_warning() -> void:
-	print("TST _test_opportunity_attack_warning %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
 	var ally: CombatUnit = units[0]
@@ -694,7 +680,6 @@ func _test_opportunity_attack_warning() -> void:
 
 ## #623: 행동 유닛 발밑 칸 표시(#516 1절). 맵 함수 단독 검사.
 func _test_turn_tile_map() -> void:
-	print("TST _test_turn_tile_map %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
 	grid.heights[Vector2i(1, 0)] = 1
@@ -777,7 +762,6 @@ func _edge_count(border: int) -> int:
 
 ## 높은 땅 뒤: 한 단 낮은 뒤 칸은 보이므로 그 칸이 둘레를 긋고, 두 단 낮은 뒤 칸은 가리므로 높은 칸의 모서리에도 긋는다.
 func _test_threat_behind_height() -> void:
-	print("TST _test_threat_behind_height %d %s" % [Time.get_ticks_msec(), _digest()])
 	for drop: int in [1, 2]:
 		var grid: CombatGrid = CombatGrid.new()
 		grid.map_size = Vector2i(1, 3)
@@ -812,7 +796,6 @@ func _test_threat_behind_height() -> void:
 
 ## 낭떠러지마다 테두리를 하나 두고, 높은 땅에 가린 둘레는 뛰거나 미는 동작을 고를 때만 비춘다.
 func _test_pit_rims() -> void:
-	print("TST _test_pit_rims %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 4)
 	grid.pits = [Vector2i(1, 1), Vector2i(2, 1)]
@@ -835,7 +818,6 @@ func _test_pit_rims() -> void:
 
 ## 기름이나 위험한 칸을 앞의 사물이 가리면 비쳐 보이고, 상태가 사라지면 되돌아온다.
 func _test_cells_behind_props() -> void:
-	print("TST _test_cells_behind_props %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 4)
 	var map: CombatMap = CombatMap.new()
@@ -870,7 +852,6 @@ func _test_cells_behind_props() -> void:
 
 
 func _test_threat_overlay() -> void:
-	print("TST _test_threat_overlay %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
 	var map: CombatMap = CombatMap.new()
@@ -924,7 +905,6 @@ func _test_threat_overlay() -> void:
 
 ## #392: 높이가 다른 이웃 칸의 윗면 경계. 실제로 그린 두 배 밀도 텍스처의 가장자리 도트를 읽는다.
 func _test_height_edges() -> void:
-	print("TST _test_height_edges %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 4)
 	grid.heights[Vector2i(1, 1)] = 1
@@ -994,7 +974,6 @@ func _edge_bands(map: CombatMap, markers: Dictionary[Vector2i, Node2D], cell: Ve
 
 
 func _test_square_map() -> void:
-	print("TST _test_square_map %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	_check(map.get_used_cells().size() == 100, "사각 맵은100칸")
 	var source: TileSetAtlasSource = map.tile_set.get_source(map.get_cell_source_id(Vector2i.ZERO)) as TileSetAtlasSource
@@ -1044,7 +1023,6 @@ func _test_square_map() -> void:
 ## 옮기는 동안 앞 칸의 바닥이 발을 가리지 않게 깊이 기준점은 앞 칸에 있고, 그림은 두 칸 사이를 지난다(CombatMap.slide_unit).
 ## 앞쪽에 뒤 칸보다 높은 칸이나 사물이 있으면 그것이 유닛을 가려야 하므로 기준점도 함께 옮긴다.
 func _test_step_depth() -> void:
-	print("TST _test_step_depth %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.map
 	var grid: CombatGrid = actions.grid
 	var unit: CombatUnit = units[0]
@@ -1087,7 +1065,6 @@ func _test_step_depth() -> void:
 
 ## #1102: 맵 바깥 풍경은 맵 칸을 비우고, 막이 바뀌면 옛 그림을 지우고 다시 그린다.
 func _test_backdrop() -> void:
-	print("TST _test_backdrop %d %s" % [Time.get_ticks_msec(), _digest()])
 	var backdrop: CombatBackdrop = battle.get_node("Backdrop") as CombatBackdrop
 	var map: CombatMap = battle.get("map")
 	var size: Vector2i = battle.get("map_size")

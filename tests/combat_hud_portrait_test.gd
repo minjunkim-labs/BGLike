@@ -21,7 +21,6 @@ func _run_tests() -> void:
 
 
 func _test_unit_art() -> void:
-	print("TST _test_unit_art %d %s" % [Time.get_ticks_msec(), _digest()])
 	for definitions: Dictionary in [CombatUnitDefinitions.ALLY_DEFINITIONS, CombatUnitDefinitions.ENEMY_DEFINITIONS,
 		CombatUnitDefinitions.SUMMON_DEFINITIONS]:
 		for definition: Dictionary in definitions.values():
@@ -117,7 +116,6 @@ func _check_face(unit_id: String) -> void:
 
 ## #910: 상단 중앙 턴 순서 초상은 아군/적 글자를 빼고 팀색 테두리와 적 오른쪽 위의 작은 칼로 구분한다.
 func _test_portrait_card_names() -> void:
-	print("TST _test_portrait_card_names %d %s" % [Time.get_ticks_msec(), _digest()])
 	var original_kind: CombatUnit.Kind = units[2].kind
 	var enemy_kinds: Array[CombatUnit.Kind] = [
 		CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.SPIDERLING,
@@ -163,7 +161,6 @@ func _test_portrait_card_names() -> void:
 
 
 func _test_joined_group_hud() -> void:
-	print("TST _test_joined_group_hud %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[3], units[1]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -199,7 +196,6 @@ func _test_joined_group_hud() -> void:
 
 
 func _test_incapacitated_portrait_join() -> void:
-	print("TST _test_incapacitated_portrait_join %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[1], units[3]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -253,7 +249,6 @@ func _test_incapacitated_portrait_join() -> void:
 
 
 func _test_portrait_stage_reset() -> void:
-	print("TST _test_portrait_stage_reset %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	await process_frame
 	await process_frame
@@ -273,7 +268,6 @@ func _test_portrait_stage_reset() -> void:
 
 
 func _test_portrait_join_interrupted_by_order_change(wait_for_start: bool, remove_another: bool = false) -> void:
-	print("TST _test_portrait_join_interrupted_by_order_change %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[1], units[3]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -325,7 +319,6 @@ func _test_portrait_join_interrupted_by_order_change(wait_for_start: bool, remov
 
 
 func _test_boundary_incapacitated_portrait_join() -> void:
-	print("TST _test_boundary_incapacitated_portrait_join %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[1], units[3]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -350,7 +343,6 @@ func _test_boundary_incapacitated_portrait_join() -> void:
 
 
 func _test_order_bar_input() -> void:
-	print("TST _test_order_bar_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	# #618: 바가 F.x − 65에서 끝나 640 폭에서는 초상 4개가 바를 채운다. 빈 영역이 생기는 넓은 창(논리 폭 1147)에서 검사한다.
 	root.size = Vector2i(3440, 1080)
 	_reset_units()
@@ -404,7 +396,6 @@ func _test_order_bar_input() -> void:
 
 
 func _test_transparent_order_input() -> void:
-	print("TST _test_transparent_order_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	for window_size: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1080)]:
 		root.size = window_size
 		_reset_units()
@@ -441,7 +432,6 @@ func _test_transparent_order_input() -> void:
 
 
 func _test_spawned_portrait_input() -> void:
-	print("TST _test_spawned_portrait_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	root.size = Vector2i(1280, 720)
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)

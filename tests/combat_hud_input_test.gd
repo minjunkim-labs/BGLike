@@ -18,7 +18,6 @@ func _run_tests() -> void:
 
 
 func _test_mouse_controls_and_inspection() -> void:
-	print("TST _test_mouse_controls_and_inspection %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -120,7 +119,6 @@ func _test_mouse_controls_and_inspection() -> void:
 
 ## #761: 아군 기본 선택(파랑 이동 + 빨간 기본 공격 도달 윤곽)과 명시적 동작 선택(해당 동작 사거리만 표시).
 func _test_ally_range_and_action_display() -> void:
-	print("TST _test_ally_range_and_action_display %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var warrior: CombatUnit = units[0]
@@ -257,7 +255,6 @@ func _shows_counts(expected: Dictionary[Vector2i, int]) -> bool:
 ## 고정한 스킬 설명: Esc는 메뉴를 열지 않고 창만 닫고, 창 아래 유닛은 호버하지 않으며, 차례가 바뀌면 닫힌다.
 ## 부르기 전과 같은 자리(적 위)에 마우스를 되돌린다.
 func _test_pinned_card() -> void:
-	print("TST _test_pinned_card %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	var button: Button = hud.action_button("attack")
 	var enemy_at: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
@@ -285,7 +282,6 @@ func _test_pinned_card() -> void:
 
 
 func _test_threat_range_input() -> void:
-	print("TST _test_threat_range_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
@@ -443,7 +439,6 @@ func _test_threat_range_input() -> void:
 
 ## 위협 범위 갱신은 행동 중(busy)에는 건너뛰고 행동이 끝나면 한 번 반영한다(#840).
 func _test_threat_skipped_while_busy() -> void:
-	print("TST _test_threat_skipped_while_busy %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
@@ -496,7 +491,6 @@ func _test_threat_skipped_while_busy() -> void:
 
 
 func _test_group_keyboard() -> void:
-	print("TST _test_group_keyboard %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var portraits: Dictionary = hud.get("_portraits")
 	hud.end_button.grab_focus()
@@ -546,7 +540,6 @@ func _test_group_keyboard() -> void:
 
 
 func _test_skill_bar_keys() -> void:
-	print("TST _test_skill_bar_keys %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].potions.assign(["healing_potion"])
 	turns.select_unit(units[0])
@@ -695,7 +688,6 @@ func _joypad(button: JoyButton) -> void:
 
 
 func _test_rock_preview_guidance() -> void:
-	print("TST _test_rock_preview_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var actor: CombatUnit = units[0]
 	var origin: Vector2i = Vector2i(5, 5)
@@ -728,7 +720,6 @@ func _test_rock_preview_guidance() -> void:
 
 ## 휩쓸기(#426): 주변 칸을 좌클릭하면 영향 칸과 대상별 명중률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_sweep_input() -> void:
-	print("TST _test_sweep_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[0]
@@ -795,7 +786,6 @@ func _test_sweep_input() -> void:
 
 ## 효시(#500): 아무 칸이나 좌클릭해 방향을 고르면 겨눈 선과 띠, 대상별 의지 내성 성공률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_whistle_input() -> void:
-	print("TST _test_whistle_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[1]

@@ -13,7 +13,6 @@ func _run_tests() -> void:
 
 
 func _test_high_ground_guidance() -> void:
-	print("TST _test_high_ground_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	turns.select_unit(units[1])
 	units[1].cell = Vector2i(4, 4)
@@ -34,7 +33,6 @@ func _test_high_ground_guidance() -> void:
 
 ## 환경요소 6장: 물 위 공격자의 명중률 미리보기에 불리와 `물 위: 불리`를 보이고, 고지대와 겹치면 상쇄로 보인다.
 func _test_water_guidance() -> void:
-	print("TST _test_water_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	turns.select_unit(units[1])
 	units[1].cell = Vector2i(4, 4)
@@ -54,7 +52,6 @@ func _test_water_guidance() -> void:
 
 
 func _test_guidance() -> void:
-	print("TST _test_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(1, 1)
 	units[1].cell = Vector2i(0, 0)
@@ -282,7 +279,6 @@ func _test_guidance() -> void:
 
 # 키보드·컨트롤러 포커스로도 같은 설명이 화면과 HUD 안, 스킬 패널 위에 뜬다.
 func _test_focus_tooltips(buttons: Dictionary) -> void:
-	print("TST _test_focus_tooltips %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var timer: Timer = hud.get("_tooltip").get("_timer") as Timer
 	turns.select_unit(units[0])
@@ -341,7 +337,6 @@ func _test_focus_tooltips(buttons: Dictionary) -> void:
 
 # 평문 설명의 줄 순서(#620)와 초상·상태 설명의 색. 쓸 수 없을 때의 이유는 효과 바로 뒤이고 세부(사거리~횟수)는 그 뒤다.
 func _test_hover_order_and_colors() -> void:
-	print("TST _test_hover_order_and_colors %d %s" % [Time.get_ticks_msec(), _digest()])
 	var unusable: String = hud.action_details(actions, units[0], "potion")
 	_check(unusable.contains("회복량: 최대 HP를 넘지 않음\n지금 사용 불가: HP가 이미 최대\n사거리: 자신")
 		and unusable.find("지금 사용 불가") < unusable.find("사거리:"),
@@ -353,7 +348,6 @@ func _test_hover_order_and_colors() -> void:
 
 # 초상·패시브 호버도 왼쪽 열에 뜬다(#619). 스킬 설명 창은 폭이 248로 늘 같고 높이만 내용에 따라 다르다.
 func _test_tooltip_column(buttons: Dictionary) -> void:
-	print("TST _test_tooltip_column %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var screen: Vector2 = hud.get_global_rect().size
 	turns.select_unit(units[0])
@@ -410,7 +404,6 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 
 # 유닛 패널 상태 줄 14종 개별 호버·포커스 설명, 없음 제외, 클릭 무동작, 왼쪽 열 배치·비겹침(#796).
 func _test_unit_panel_status_hover() -> void:
-	print("TST _test_unit_panel_status_hover %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	hud.set_stats_expanded(true)
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
@@ -592,7 +585,6 @@ func _has_tooltip(node: Node, text: String) -> bool:
 
 ## #503: 실제 1-3(고철로봇-1000)에서 과부하 조건·효과를 켜지기 전부터 읽는다.
 func _test_overload_and_water_guidance() -> void:
-	print("TST _test_overload_and_water_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	root.size = Vector2i(1280, 720)
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
