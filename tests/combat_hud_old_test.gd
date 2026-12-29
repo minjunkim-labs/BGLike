@@ -7152,13 +7152,13 @@ func _test_whistle_input() -> void:
 	await _hover_point(Vector2(-4000, -4000))
 	battle.call("_on_action_selected", "whistle")
 	var overlays: Array = map.get("_overlays")
-	_check(selection.selected_action == "whistle" and "방향만 정함" in hud.preview_label.text and "띠 안의 적 1명" in hud.preview_label.text
+	_check(selection.selected_action == "whistle" and "방향만 정함" in hud.preview_label.text and "맞을 적 1명" in hud.preview_label.text
 		and selection.preview_cell == Vector2i(-1, -1)
 		and overlays.size() == actions.grid.band_cells(actor.cell, units[2].cell).size() + 1,
 		"효시를 고르면 마우스를 올리기 전에도 가장 가까운 적 쪽으로 닿는 띠를 보기로 보임: " + hud.preview_label.text)
 	# 누르기 전에도 마우스가 올라간 먼 칸 쪽으로 겨눈 선과 띠, 적 수를 보인다. 동쪽 세 줄에는 (6, 4)의 적만 있다.
 	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(7, 4)))
-	_check(selection.preview_cell == Vector2i(-1, -1) and "띠 안의 적 1명" in hud.preview_label.text and map.has_node("AimLine")
+	_check(selection.preview_cell == Vector2i(-1, -1) and "맞을 적 1명" in hud.preview_label.text and map.has_node("AimLine")
 		and overlays.size() == actions.grid.band_cells(actor.cell, Vector2i(7, 4)).size() + 1,
 		"마우스만 올려도 겨눈 선과 띠, 적 수를 표시: " + hud.preview_label.text)
 	var facing: Vector2i = Vector2i(5, 4)

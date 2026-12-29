@@ -3,7 +3,7 @@ extends "res://tests/combat_hud_base.gd"
 
 
 func _run_tests() -> void:
-	await _open_battle()
+	await _open_played_battle()
 	await _test_guidance()
 	await _test_unit_panel_status_hover()
 	_test_high_ground_guidance()

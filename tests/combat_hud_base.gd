@@ -83,11 +83,15 @@ func _open_battle() -> void:
 	await process_frame
 
 
-## 첫 전투 튜토리얼을 끝낸다. 안내 창이 위쪽을 덮으면 카메라가 유닛을 두는 자리와 누를 칸이 달라진다.
-func _finish_tutorial() -> void:
+## 1280×720 창에서 튜토리얼과 처음 만날 때의 안내를 모두 본 전투를 연다. 화면 밖 실행의 처음 창은 64×64다.
+## 안내 창이 떠 있으면 카메라가 유닛을 더 아래에 두어 화면 자리를 재는 검사가 달라진다.
+func _open_played_battle() -> void:
+	root.size = Vector2i(1280, 720)
+	await _open_battle()
 	var tutorial: CombatTutorial = battle.get("tutorial") as CombatTutorial
+	for hint: String in TutorialContent.HINTS:
+		tutorial.call("_mark", hint)
 	tutorial.skip()
-	tutorial.threat_used()
 
 
 ## 궁수에게 유유자적을 입힌다. 사격 뒤 무빙샷이 켜지고 방어력과 최대 HP가 오른다.

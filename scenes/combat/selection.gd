@@ -7,7 +7,7 @@ extends RefCounted
 const Command = CombatActions.Command
 
 
-## 직사 기본 공격의 마우스 호버 엄폐 판정 결과.
+## 엄폐에 막히는 동작의 마우스 호버 엄폐 판정 결과.
 class CoverHover extends RefCounted:
 	var active: bool = false
 	var origin: Vector2i = Vector2i(-1, -1)
@@ -377,17 +377,33 @@ func choose_unit(actor: CombatUnit, actions: CombatActions, unit: CombatUnit) ->
 	return Command.new()
 
 
-## 현재 선택이 아군의 직사 기본 공격 상태인지 돌려준다.
+## 현재 선택이 엄폐에 막히는 아군의 동작인지 돌려준다.
 func is_direct_fire_active(actor: CombatUnit) -> bool:
 	return (actor != null and actor.is_ally and CombatCover.is_direct_fire(actor, _selected_action))
 
 
-## 직사 기본 공격 중 마우스가 올라간 적 유닛이나 환경 오브젝트의 엄폐 판정을 돌려준다.
+## 엄폐에 막히는 동작 중 마우스가 올라간 적 유닛이나 환경 오브젝트의 엄폐 판정을 돌려준다.
+## 칸을 겨누는 동작은 누르면 골라질 hovered_cell을 본다. 효시는 겨눈 선이 이미 보이므로 띠 안의 가려진 적만 알린다.
 func evaluate_cover_hover(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
-		hovered_unit: CombatUnit, hovered_prop: CombatGrid.Prop) -> CoverHover:
+		hovered_unit: CombatUnit, hovered_prop: CombatGrid.Prop, hovered_cell: Vector2i = Vector2i(-1, -1)) -> CoverHover:
 	var hover: CoverHover = CoverHover.new()
 	if not is_direct_fire_active(actor):
 		return hover
+	match CombatActionRules.target_mode(_selected_action):
+		CombatActionRules.TargetMode.AIM_CELL:
+			if hovered_cell != actor.cell and hovered_cell in actions.open_aim_cells(actor, _selected_action):
+				hover.active = true
+				hover.origin = actor.cell
+				hover.target_cell = hovered_cell
+				hover.result = actions.cover_for_cell(actor, hovered_cell, _selected_action)
+			return hover
+		CombatActionRules.TargetMode.FACING:
+			if hovered_unit != null and hovered_unit in actions.whistle_band_enemies(actor, _facing_cell(actor, actions)):
+				hover.origin = actor.cell
+				hover.target_cell = hovered_unit.cell
+				hover.result = actions.cover_for_unit(actor, hovered_unit, _selected_action)
+				hover.active = hover.result.blocked
+			return hover
 	if (hovered_unit != null and hovered_unit in units and hovered_unit.hit_points > 0
 			and not hovered_unit.is_ally and not hovered_unit.stealthed
 			and actions.grid.in_range(actor.cell, hovered_unit.cell, actor.get_attack_range())):
@@ -429,7 +445,7 @@ func build_preview(actor: CombatUnit, actions: CombatActions, units: Array[Comba
 				or unit in sweep_targets or unit in vine_targets):
 			snapshot.previewed_units.append(unit)
 	_fill_highlights(snapshot, actor, actions, mode, facing, direct_fire_open)
-	_fill_cover_blocks(snapshot, actor, actions, units, direct_fire_open)
+	_fill_cover_blocks(snapshot, actor, actions, units, direct_fire_open, facing)
 	_fill_notes(snapshot, actor, actions, units, mode, facing_preview, sweep_targets)
 	return snapshot
 
@@ -463,12 +479,17 @@ func _facing_cell(actor: CombatUnit, actions: CombatActions) -> Vector2i:
 
 
 ## 마우스가 맵 밖에 있어 효시의 방향이 없을 때 보기로 겨누는 칸. 어디까지 닿는지 처음부터 보이게 한다. 쏠 방향은 누른 칸이 정한다.
+## 가려지지 않은 적을 먼저 고르고, 모두 가려졌으면 가장 가까운 적을 고른다.
 func _nearest_enemy_cell(actor: CombatUnit, actions: CombatActions) -> Vector2i:
 	var nearest: Vector2i = Vector2i(-1, -1)
+	var nearest_rank: Vector2i = Vector2i.ZERO
 	for unit: CombatUnit in actions.units:
-		if (not unit.is_ally and unit.hit_points > 0 and actions.can_whistle(actor, unit.cell)
-				and (nearest == Vector2i(-1, -1) or actor.cell.distance_squared_to(unit.cell) < actor.cell.distance_squared_to(nearest))):
+		if unit.is_ally or unit.hit_points <= 0 or not actions.can_whistle(actor, unit.cell):
+			continue
+		var rank: Vector2i = Vector2i(int(actions.cover_for_unit(actor, unit, "whistle").blocked), actor.cell.distance_squared_to(unit.cell))
+		if nearest == Vector2i(-1, -1) or rank < nearest_rank:
 			nearest = unit.cell
+			nearest_rank = rank
 	return nearest
 
 
@@ -540,10 +561,26 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 
 
 func _fill_cover_blocks(snapshot: Preview, actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
-		direct_fire_open: bool) -> void:
+		direct_fire_open: bool, facing: Vector2i) -> void:
 	snapshot.direct_fire = direct_fire_open and is_direct_fire_active(actor)
 	if not snapshot.direct_fire:
 		return
+	match CombatActionRules.target_mode(_selected_action):
+		CombatActionRules.TargetMode.AIM_CELL:
+			# 칸을 고른 뒤에는 폭발이나 기름이 닿는 칸이 action_range_cells다. 가려졌어도 휘말리는 것은 회색으로 두지 않는다.
+			var open_cells: Array[Vector2i] = actions.open_aim_cells(actor, _selected_action)
+			var is_hidden: Callable = func(cell: Vector2i) -> bool:
+				return (cell in open_cells and cell not in snapshot.action_range_cells
+					and actions.cover_for_cell(actor, cell, _selected_action).blocked)
+			snapshot.blocked_props = actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return is_hidden.call(prop.cell))
+			snapshot.blocked_units = units.filter(func(unit: CombatUnit) -> bool:
+				return not unit.is_ally and unit.hit_points > 0 and not unit.stealthed and is_hidden.call(unit.cell))
+			return
+		CombatActionRules.TargetMode.FACING:
+			if facing != Vector2i(-1, -1):
+				snapshot.blocked_units = actions.whistle_band_enemies(actor, facing).filter(func(unit: CombatUnit) -> bool:
+					return unit not in snapshot.previewed_units)
+			return
 	if _selected_action == "attack":
 		for prop_item: CombatGrid.Prop in actions.get_props():
 			if (actions.grid.in_range(actor.cell, prop_item.cell, actor.get_attack_range())
@@ -774,11 +811,11 @@ func _sweep_note(actor: CombatUnit, actions: CombatActions, facing_preview: bool
 	return note
 
 
-## 효시는 누른 칸이 목표가 아니라 방향만 정하므로, 방향을 고정하기 전에는 그 사실과 띠에 걸리는 적 수를 보인다(대각 이동 문서 2장).
+## 효시는 누른 칸이 목표가 아니라 방향만 정하므로, 방향을 고정하기 전에는 그 사실과 띠 안에서 맞을 적 수를 보인다(대각 이동 문서 2장).
 func _whistle_note(actor: CombatUnit, facing_preview: bool, locked: bool, sweep_targets: Array[CombatUnit]) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of("whistle")
 	if not locked:
-		return note.fact(tr("띠 안의 적 %d명") % sweep_targets.size() if facing_preview else "").pick(tr("겨눌 쪽의 칸 (방향만 정함)"))
+		return note.fact(tr("맞을 적 %d명") % sweep_targets.size() if facing_preview else "").pick(tr("겨눌 쪽의 칸 (방향만 정함)"))
 	note.confirm(tr("쏘기"))
 	if sweep_targets.is_empty():
 		return note.warn(tr("맞을 적이 없음"))

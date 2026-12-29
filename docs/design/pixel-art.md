@@ -816,7 +816,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 - **초상·주사위 도트 밀도 규칙**:
   - `scenes/combat/art/dice/`의 `48×48` 원본은 `0.5배(24 논리 px)` 그대로 쓴다. `16 논리 px` 자리가 필요하면 `draw_dice.py`에 `32×32`(0.5배 = `16 논리 px`) 전용 미니 주사위 세트를 추가한다(`48×48`을 `0.33배`로 임의 축소하지 않는다).
   - 정비·캐릭터 선택의 전신 `64 논리 px`, 턴 순서의 얼굴 `30 논리 px`, 유닛 정보 칸의 얼굴 `24 논리 px`(편 색 틀)는 1텍셀 = 1 논리 px로 고정한다. 턴 순서는 누구 차례인지 한눈에 읽는 자리라 2026-12-27에 전신(0.5배)에서 얼굴로 바꿨다. 30은 36 논리 px 칸에서 `조작 중` 테두리의 안쪽 폭이다. [전과 후](images/turn_faces_before_after.png).
-  - 얼굴의 자리는 유닛마다 `CombatUnit.FACES`(`scenes/combat/unit.gd`)에 적는다. 새 유닛을 더하면 눈이 칸 안에 들어오는 자리를 한 줄 더한다. 빠지면 `tests/combat_hud_test.gd`가 실패한다. 새 그림 파일은 없다.
+  - 얼굴의 자리는 유닛마다 `CombatUnit.FACES`(`scenes/combat/unit.gd`)에 적는다. 새 유닛을 더하면 눈이 칸 안에 들어오는 자리를 한 줄 더한다. 빠지면 `tests/combat_hud_portrait_test.gd`가 실패한다. 새 그림 파일은 없다.
   - 화면 끝의 적 초상(`scenes/combat/edge_marks.gd`)은 전신 0.5배 그대로다. 칸 안이 18 논리 px라 1배 얼굴은 눈이나 투구가 잘려 누구인지 알기 어렵다.
   - 현재 예외: 능력치·판정 아이콘은 48px 원본을 12 논리 px로 써서 1 논리 px에 4텍셀이다. 바닥 전리품 표시 아이콘은 배율 0.22(`scenes/combat/map.gd`)다. 재련소(24), 셸 클럽(32), 도움말(16~32), 정비의 맡긴 면 줄(20)의 작은 초상은 64px 전신을 줄여 쓴다. 이 항목은 [도트 규칙](#도트-규칙)([#959](https://github.com/minjunkim-labs/BGLike/issues/959))의 밀도 예외로 남긴다.
 - **맵 바깥 어둠과 비네트 (#961)**:
@@ -836,7 +836,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 
 ## 검증과 현재 상태
 
-#194의 유닛10종과120개 프레임(`scenes/combat/art/units/`의 10종 × 12프레임. 독안개 거미는 [#462](https://github.com/minjunkim-labs/BGLike/issues/462)에서 더한 열 번째다. 지금은 마법사·돌멩이 요정을 더해 12종 × 12프레임에 궁수의 활 후려치기 4장과 전사 공격의 늘어난 8장을 더한 156장이다)·애니메이션·초상 연결을 포함한다. #195의 [실제 도트 지형과9개 맵](stages/terrain-maps.md)을 함께 통합한다. 각 티켓의 최종 Evidence가 직접 확인·독립 리뷰·CI·병합의 근거다. 파일 존재만으로 그 절차를 완료했다고 판단하지 않는다.
+#194의 유닛10종과120개 프레임(`scenes/combat/art/units/`의 10종 × 12프레임. 독안개 거미는 [#462](https://github.com/minjunkim-labs/BGLike/issues/462)에서 더한 열 번째다. 지금은 마법사·돌멩이 요정을 더해 12종 × 12프레임에 궁수의 활 후려치기 4장과 전사·궁수·마법사 공격의 늘어난 8장씩을 더한 172장이다)·애니메이션·초상 연결을 포함한다. #195의 [실제 도트 지형과9개 맵](stages/terrain-maps.md)을 함께 통합한다. 각 티켓의 최종 Evidence가 직접 확인·독립 리뷰·CI·병합의 근거다. 파일 존재만으로 그 절차를 완료했다고 판단하지 않는다.
 
 자동 검사는 실제 로드한 프레임 크기·투명 여백·서로 다른 애니메이션 프레임과 실제 전투 동작을 확인한다. 직접 검수는 [해상도 ADR](../adr/0002-resolution.md#결정)의 검증 해상도에서 수행한다. #194·#195의640×360 캡처는 당시 기록이다. 비활성 Godot 창에 연결한 입력만 보낸다. 원본 Viewport를 `RenderingServer.frame_post_draw` 뒤에 저장한다. 움직임·발밑·선택·HP·가림 윤곽·화살을 확인한다. 9개 맵의 표시와 이동·점프·환경 상호작용도 확인한다. 자동 검사 성공을 시각 검수로 대신하지 않는다.
 

@@ -83,13 +83,13 @@
 
 ## `tests/` 검사 스크립트
 
-`*_test.gd` 40개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
+`*_test.gd` 46개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
 
 | 영역 | 스크립트 |
 | --- | --- |
 | 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
-| 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`, `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
+| 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`(유닛 정보·스킬 칸·기록·배치·결과)와 `combat_hud_guidance_test.gd`(설명 창·안내 문구)·`combat_hud_input_test.gd`(마우스·키보드 입력)·`combat_hud_portrait_test.gd`(턴 순서 초상)·`combat_hud_camera_test.gd`(카메라)·`combat_hud_map_test.gd`(지형·칸 표시)·`combat_hud_presentation_test.gd`(이동·공격·반응 연출), `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
 | 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
 | 화면·메뉴·테마·배경음 | `title_test.gd`, `help_test.gd`(도움말의 글과 숫자를 실제 규칙과 대조), `pause_test.gd`, `ui_theme_test.gd`, `readability_test.gd`, `skill_card_test.gd`, `music_test.gd` |
 
@@ -107,4 +107,5 @@
 | `movement_qa.gd` | PCK 이동 후조건 검증(`qa_movement.py`) |
 | `frame_time_qa.gd` | 전투 프레임 시간 측정(#836·#840). `godot --headless --language ko --path . --script res://tests/frame_time_qa.gd -- --stage=0 [--scenario=move\|enemy\|fast\|hover\|effects] [--large] [--threat] [--actor=<n>]` |
 | `scripted_dice.gd`, `monster_baseline.gd`, `capture_observer.gd`, `large_map_battle.gd` | 테스트용 주사위·튜닝 전 기준 수치·뷰포트 캡처·28×20 큰 맵 진입점 |
+| `combat_hud_base.gd` | `combat_hud_*_test.gd`가 이어받는 바탕. 전투 장면 열기·닫기와 입력 도우미. 새 HUD 검사는 주제가 맞는 파일의 `_run_tests()`에 더한다 |
 | `hub_items.gd` | 거점 화면의 넘침 검사가 함께 쓰는 수치가 가장 긴 아이템. 새 거점 화면의 검사도 이것을 쓴다 |
