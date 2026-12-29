@@ -4,7 +4,7 @@ extends Control
 ## 조작을 막지 않으며, 짚은 곳을 직접 눌러도 다음으로 넘어간다.
 ## 짚을 곳을 노드 이름으로 매번 다시 찾아, 화면이 칸을 새로 만들거나 자리를 옮겨도 따라간다.
 
-## 짚은 곳이 이만큼(프레임) 내내 없으면 안내 창을 감춘다. 화면이 칸을 새로 만들면 한두 프레임은 넓이가 0이다.
+## 짚은 곳이 이만큼(프레임) 내내 없으면 다른 걸음을 찾는다. 화면이 칸을 새로 만들면 한두 프레임은 넓이가 0이다.
 const LOST_FRAMES: int = 4
 ## 이번 실행에서 다 본 안내와 그때의 `GameSettings.tutorial_revision`. 자동 저장이 꺼진 테스트 진입은 설정 파일을 건드리지 않으므로 여기에만 적는다.
 static var _finished: Dictionary[String, int] = {}
@@ -14,7 +14,7 @@ var overlay: TutorialOverlay = TutorialOverlay.new()
 ## 이번에 보일 걸음의 번호들과 그중 지금 것. 보이지 않는 동안 _now는 -1이다.
 var _due: Array[int] = []
 var _now: int = -1
-## 짚을 곳이 화면에 없어 안내 창을 감추고 기다리는 중이다. 재련소가 굴리는 동안에는 버튼이 모두 사라진다.
+## 남은 걸음이 짚을 곳이 하나도 화면에 없어 안내 창을 감추고 기다리는 중이다. 재련소가 굴리는 동안에는 버튼이 모두 사라진다.
 var _waiting: bool = false
 var _lost: int = 0
 ## 짚은 곳 위에서 왼쪽 버튼을 누르기 시작했다. 다른 곳에서 끌어다 놓은 것은 누름으로 치지 않는다.
@@ -83,9 +83,15 @@ func next() -> void:
 
 func _show_step() -> void:
 	_lost = 0
-	_waiting = not target_rect(_due[_now]).has_area()
+	_waiting = false
+	# 안내대로 아이템을 옮기면 짚던 칸이 없어진다. 그때는 짚을 수 있는 다음 걸음으로 간다.
+	for index: int in range(_now, _due.size()):
+		if target_rect(_due[index]).has_area():
+			_now = index
+			break
+		_waiting = index == _due.size() - 1
 	if _waiting:
-		overlay.hide_all()
+		_hide_panel()
 		return
 	overlay.show_guide(step().text, _now + 1, _due.size(), _spot())
 	overlay.next_button.grab_focus()
@@ -99,10 +105,14 @@ func finish() -> void:
 		GameSettings.mark_tutorial_seen(id)
 
 
-## 안내를 걷고, 안내 창이 가졌던 포커스를 화면에 돌려준다.
 func _close() -> void:
 	_now = -1
 	_waiting = false
+	_hide_panel()
+
+
+## 안내 창을 감추고, 창이 가졌던 포커스를 화면에 돌려준다.
+func _hide_panel() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var returns: bool = overlay.panel.visible and (focused == null or is_ancestor_of(focused))
 	overlay.hide_all()

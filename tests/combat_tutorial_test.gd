@@ -961,6 +961,7 @@ func _test_hints() -> void:
 	_turns.round_number += 1
 	_battle.call("_update_turn_ui")
 	_check(_text() != TutorialContent.HINTS[TutorialContent.THREAT] and not _seen(TutorialContent.THREAT), "본 안내는 다시 나오지 않고 1-1에는 위협 범위 안내가 없음: " + _text())
+	_check(_seen(TutorialContent.PIT) or _seen(TutorialContent.ROCK), "1-1도 2라운드부터는 낭떠러지와 바위를 알림: " + _text())
 	await _close()
 	# 위협 범위는 적이 멀리서 오는 1-2에서 알려 준다.
 	await _open(ARCHER, WARRIOR, 1)

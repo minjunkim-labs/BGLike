@@ -40,6 +40,7 @@ func _run() -> void:
 	TranslationServer.set_locale("ko")
 	await _test_press_and_skip()
 	await _test_press_through_refining()
+	await _test_target_used_up()
 	await _test_switch()
 	GameSave.delete()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
@@ -108,6 +109,37 @@ func _test_press_through_refining() -> void:
 	var hub: HubScreen = guide.get_parent() as HubScreen
 	_check(hub.locked and guide.is_showing() and not guide.overlay.panel.visible and TutorialContent.FORGE not in GameSettings.tutorial_seen(),
 		"굴리는 동안에는 안내 창을 감추고 기다림")
+	for frame: int in range(1200):
+		if not hub.locked:
+			break
+		await process_frame
+	await _settle()
+	var take: Button = hub.find_child("Take", true, false) as Button
+	if take != null:
+		take.pressed.emit()
+	await _settle()
+	await _settle()
+	# 파손되면 장비를 다시 골라야 분해 단추가 나온다.
+	if hub.find_child("Dismantle", true, false) == null:
+		(hub.find_children("Gear_*", "Button", true, false)[0] as Button).pressed.emit()
+		await _settle()
+	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == steps[3], "버튼이 돌아오면 남은 걸음을 보임")
+	guide.finish()
+	await _close(game)
+
+
+## 안내대로 아이템을 옮겨 짚던 칸이 없어지면 다음 걸음으로 간다.
+func _test_target_used_up() -> void:
+	GameSettings.set_tutorial(true)
+	var game: Node = await _open(TutorialContent.PREPARATION)
+	var guide: ScreenGuide = _guide(game)
+	var prep: CombatPreparation = guide.get_parent() as CombatPreparation
+	(game.get_node("Battle").get("loot") as CombatLoot).bag.clear()
+	prep.refresh()
+	for frame: int in range(12):
+		await process_frame
+	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][1],
+		"아이템이 없어지면 HP 걸음으로 감")
 	guide.finish()
 	await _close(game)
 

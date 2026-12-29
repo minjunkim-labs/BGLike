@@ -148,7 +148,7 @@ static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 
 ## 정비와 거점 화면 안내의 한 걸음. 화면이 바뀌어도 살아남게 누를 것을 노드 이름으로 찾는다.
 class GuideStep extends RefCounted:
-	## 짚을 버튼이나 칸의 이름. 끝에 `*`를 붙이면 그 이름으로 시작하는 것을 모두 감싼다. 여럿이면 함께 감싸고, 화면에 하나도 없으면 이 걸음을 건너뛴다.
+	## 짚을 버튼이나 칸의 이름. 끝에 `*`를 붙이면 그 이름으로 시작하는 것을 모두 감싼다. 여럿이면 함께 감싸고, 화면에 하나도 없으면 짚을 수 있는 다음 걸음으로 간다.
 	var targets: PackedStringArray
 	## 첫 줄은 할 일, 줄바꿈 뒤 둘째 줄은 까닭이다. 창이 글에 맞춰 넓어지므로 한 줄을 짧게 적는다.
 	var text: String
