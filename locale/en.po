@@ -3298,14 +3298,14 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid "기회 공격 면제"
-msgstr "Safe from Opportunity Attacks"
+msgstr "No Opportunity Attacks"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "기회 공격 면제\n"
 "이번 턴에는 적의 옆을 벗어나도 기회 공격을 받지 않습니다."
 msgstr ""
-"Safe from Opportunity Attacks\n"
+"No Opportunity Attacks\n"
 "Leaving an enemy's side this turn draws no opportunity attacks."
 
 #: scenes/combat/status_clock.gd

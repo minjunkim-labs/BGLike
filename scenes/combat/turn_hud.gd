@@ -298,6 +298,7 @@ var _status_display_text: String = ""
 ## 유닛 정보 칸의 적 스킬 줄. 능력치를 접어 두어도 보인다.
 var enemy_skill_row: HFlowContainer = HFlowContainer.new()
 var _enemy_skill_tips: PackedStringArray = []
+var _enemy_skill_buttons: Array[Button] = []
 # 기본 툴팁 창 대신 같은 HUD의 최상단에 설명을 그린다.
 var _tooltip: HoverTooltip = HoverTooltip.new()
 ## 스킬 버튼 설명을 지연 생성할 때 쓰는 마지막 refresh_actions의 상태(#840).
@@ -1845,8 +1846,8 @@ func status_buttons() -> Array[Button]:
 
 
 func _clear_status_row() -> void:
-	for child: Node in status_row.get_children():
-		child.free()
+	for chip: Button in _status_buttons:
+		chip.free()
 	_status_buttons.clear()
 	_status_shown = []
 	_status_display_text = ""
@@ -1865,18 +1866,22 @@ func _make_tip_button(label: String, tooltip: String) -> Button:
 
 
 func _rebuild_status_row(entries: Array[Dictionary]) -> void:
+	if entries != _status_shown:
+		_clear_status_row()
+		_status_shown = entries
+		_add_status_chips(entries)
 	_status_display_text = ", ".join(entries.map(func(entry: Dictionary) -> String: return entry["label"]))
-	if entries == _status_shown:
-		return
-	_clear_status_row()
-	_status_shown = entries
-	_status_display_text = ", ".join(entries.map(func(entry: Dictionary) -> String: return entry["label"]))
-	status_row.visible = not entries.is_empty()
+
+
+## 적의 특성은 늘 있는 것이라 스킬 옆에 두고, 상태 줄에는 지금 걸린 것만 둔다. 아군의 특성은 상태 줄 끝에 온다.
+func _add_status_chips(entries: Array[Dictionary]) -> void:
 	for entry: Dictionary in entries:
 		var chip: CombatUnitCard.StatusChip = CombatUnitCard.StatusChip.new(entry)
 		_tooltip.attach(chip)
-		status_row.add_child(chip)
+		var beside_skills: bool = enemy_skill_row.visible and entry["group"] == CombatStatusClock.Group.TRAIT
+		(enemy_skill_row if beside_skills else status_row).add_child(chip)
 		_status_buttons.append(chip)
+	status_row.visible = status_row.get_child_count() > 0
 
 
 ## 적이면 가진 스킬을 이름 버튼으로 보이고, 올리면 누구를 노리고 얼마나 아픈지 알린다. 같은 내용이면 다시 만들지 않는다.
@@ -1889,10 +1894,14 @@ func _rebuild_enemy_skills(unit: CombatUnit) -> void:
 	if tips == _enemy_skill_tips:
 		return
 	_enemy_skill_tips = tips
-	for child: Node in enemy_skill_row.get_children():
-		child.free()
+	for button: Button in _enemy_skill_buttons:
+		button.free()
+	_enemy_skill_buttons.clear()
 	for index: int in skills.size():
-		enemy_skill_row.add_child(_make_tip_button(CombatSkillGuide.enemy_skill_name(skills[index]), tips[index]))
+		var button: Button = _make_tip_button(CombatSkillGuide.enemy_skill_name(skills[index]), tips[index])
+		enemy_skill_row.add_child(button)
+		enemy_skill_row.move_child(button, index)
+		_enemy_skill_buttons.append(button)
 
 
 ## 마우스가 머무는 유닛을 유닛 정보 칸에 잠깐 보인다. null이면 원래 보이던 유닛으로 돌아간다.
@@ -1920,8 +1929,8 @@ func show_unit(shown: CombatUnit) -> void:
 	ability_grid.visible = true
 	for index: int in range(_ability_slots.size()):
 		_ability_slots[index].show_die(unit)
-	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit)))
 	_rebuild_enemy_skills(unit)
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit)))
 	_fit_details()
 
 

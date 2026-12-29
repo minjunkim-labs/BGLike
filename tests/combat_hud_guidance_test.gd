@@ -638,11 +638,13 @@ func _test_overload_and_water_guidance() -> void:
 	await process_frame
 	var long_status: String = hud.status_text()
 	var robot_status_buttons: Array[Button] = hud.status_buttons()
-	var status_row_rect: Rect2 = hud.status_row.get_global_rect()
 	var wrapped_cleanly: bool = robot_status_buttons.size() == 5 and robot_status_buttons.all(
-		func(button: Button) -> bool: return status_row_rect.encloses(button.get_global_rect()))
+		func(button: Button) -> bool:
+			var trait_chip: bool = button.name in [&"Status_overload_wait", &"Status_cooldown", &"Status_immune"]
+			var row: Control = hud.enemy_skill_row if trait_chip else hud.status_row
+			return button.get_parent() == row and row.get_global_rect().encloses(button.get_global_rect()))
 	_check("기절·밀림 면역" in long_status and wrapped_cleanly,
-		"가장 긴 상태 줄은 HFlowContainer 항목 단위로 줄바꿈: " + long_status)
+		"가장 긴 상태 줄은 항목 단위로 줄바꿈하고, 적의 특성은 스킬 옆에 둠: " + long_status)
 	hud.set_stats_expanded(false)
 	robot.status_effects.clear()
 	robot.pull_cooldown = 0
