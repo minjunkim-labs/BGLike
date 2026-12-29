@@ -72,8 +72,6 @@ var _save_pending: bool = false
 ## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭 대신 런이 끝났다는 줄만 보인다.
 var _gave_up: bool = false
 var _gave_up_round: int = 0
-## 방금 깬 막의 성장으로 강해진 아군과 오르기 전의 최대 HP(x)와 AC(y). 승리 창이 전과 후를 보인다.
-var _grown: Dictionary[CombatUnit, Vector2i] = {}
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.
 var _turn_start: Dictionary = {}
 var _turn_actions: int = 0
@@ -282,7 +280,6 @@ func _exit_tree() -> void:
 func _start_stage(restore_act: bool) -> void:
 	waiting_for_start = true
 	_gave_up = false
-	_grown.clear()
 	sounds.stop_ambient()
 	_replay_actions = 0
 	actions.replay_answers.clear()
@@ -1388,9 +1385,6 @@ func _on_actions_changed() -> void:
 				monster_count += 1
 		# 전투 주사위로 굴려 이어하기가 마지막 공격을 다시 해도 드랍이 바뀌지 않는다.
 		progress.record_victory(loot, monster_count, actions.dice, actions.floor_loot.picked, party)
-		for unit: CombatUnit in party:
-			if unit.dice_level < progress.level:
-				_grown[unit] = Vector2i(unit.get_max_hit_points(), unit.get_armor_class())
 		_sync_party_level()
 	_update_turn_ui()
 
@@ -1411,7 +1405,8 @@ func _show_gains() -> void:
 		items.append(ItemCell.icon(loot, item))
 	var grown: Dictionary[CombatUnit, Vector2i] = {}
 	if progress.is_last_in_act() and not progress.is_final_stage():
-		grown = _grown
+		for unit: CombatUnit in party:
+			grown[unit] = Vector2i(unit.get_max_hit_points(progress.level - 1), unit.get_armor_class(progress.level - 1))
 	hud.show_gains(progress.stage_gold(), items, grown, progress.level)
 
 

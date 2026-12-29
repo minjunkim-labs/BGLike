@@ -200,8 +200,9 @@ func _role_note(kind: CombatUnit.Kind) -> String:
 			return tr("앞에서 버팀")
 		CombatUnit.Kind.ARCHER:
 			return tr("멀리서 쏨")
-		_:
+		CombatUnit.Kind.MAGE:
 			return tr("땅과 바위를 부림")
+	return ""
 
 
 ## 세 직업을 나란히 견줄 수치. 그림과 이름은 전투의 유닛 정보와 같다. 셋 가운데 가장 높은 값은 초록이다.

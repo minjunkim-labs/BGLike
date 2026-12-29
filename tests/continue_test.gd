@@ -273,6 +273,10 @@ func _test_victory_gains() -> void:
 					"%d번째 스테이지 %s: 승리 창의 %s가 화면 안" % [stage + 1, size, part])
 		root.size = WINDOWS[0]
 		await process_frame
+		battle.call("_process", 0.0)
+		battle = await _continue(await _open_title())
+		hud = battle.get_node("UI/TurnHud") as CombatTurnHud
+		_check(_gain_texts(hud) == expected, "이어하기로 다시 연 %d번째 스테이지의 승리 창도 같음: %s" % [stage + 1, _gain_texts(hud)])
 
 
 func _gain_texts(hud: CombatTurnHud) -> Array[String]:

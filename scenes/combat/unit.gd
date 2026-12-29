@@ -471,8 +471,9 @@ static func face_texture(art_id: String, to_left: bool, side: int = FACE_SIDE) -
 
 
 ## 눈과 표준값에 더하는 값. 주사위 레벨(파티 공통)과 장비의 능력치 가감 합이다 (주사위 육성 4장, 아이템 기획 폼 3장).
-func get_ability_modifier(ability: Ability) -> int:
-	return dice_level + get_equipment_modifier(ability)
+## level은 다른 레벨이었을 때의 값을 물을 때만 준다.
+func get_ability_modifier(ability: Ability, level: int = dice_level) -> int:
+	return level + get_equipment_modifier(ability)
 
 
 ## 장비의 능력치 가감 합. 레벨은 포함하지 않는다.
@@ -528,19 +529,19 @@ func get_defense_bonus() -> int:
 ## 기본 AC = max(1, max(1, 민첩 표준값 + 주사위 레벨 + 장비의 민첩 가감) + 방어 가산).
 ## 몬스터 정의에 armor_class가 있으면 기본 AC를 대체한다. 돌갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
 ## 팔랑크스 보너스는 CombatGrid.armor_class에서 별도로 더한다.
-func get_armor_class() -> int:
+func get_armor_class(level: int = dice_level) -> int:
 	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
-		+ get_ability_modifier(Ability.AGILITY)) + get_defense_bonus())
+		+ get_ability_modifier(Ability.AGILITY, level)) + get_defense_bonus())
 	if has_fixed_stats():
 		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally).get("armor_class", armor_class))
 	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
 
 
 ## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 직업 기본값에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
-func get_max_hit_points() -> int:
+func get_max_hit_points(level: int = dice_level) -> int:
 	if has_fixed_stats():
 		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, is_ally)["max_hit_points"]))
-	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (dice_level + 1)
+	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (level + 1)
 		+ CombatUnitDefinitions.ally_base_hit_points + _equipment_stat("max_hit_points"))
 
 
