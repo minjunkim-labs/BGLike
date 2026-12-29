@@ -214,8 +214,8 @@ func _run() -> void:
 	await _test_dimming_redraws()
 	await _test_english_fits()
 	await _test_roll_hint_for_keystone()
-	await _test_reaction_and_preparation_hints()
-	await _test_replay()
+	await _test_reaction_hints()
+	await _test_switch()
 
 	for file: String in [GameSettings.path, GameSettings.path + ".tmp", GameSave.path, GameSave.path + ".tmp"]:
 		DirAccess.remove_absolute(file)
@@ -347,7 +347,7 @@ func _test_first_layout_until_won() -> void:
 	await _open(WARRIOR, MAGE)
 	_check_layout_kind(false, "1-2에서 진 뒤 새 런")
 	await _close()
-	GameSettings.request_tutorial_replay()
+	GameSettings.set_tutorial(true)
 	await _open(WARRIOR, MAGE)
 	await _start()
 	_check(_tutorial.current_step() == TutorialContent.MOVE and GameSettings.first_stage_won(), "다시 보기로 이동 단계부터")
@@ -428,7 +428,7 @@ func _test_first_layout_after_earlier_win() -> void:
 	await _open(WARRIOR, MAGE)
 	_check_layout_kind(false, "전에 이긴 사람")
 	await _close()
-	GameSettings.request_tutorial_replay()
+	GameSettings.set_tutorial(true)
 	await _open(WARRIOR, MAGE)
 	_check(GameSettings.tutorial_seen().is_empty(), "본 안내를 지움")
 	_check_layout_kind(false, "전에 이긴 사람의 튜토리얼 다시 보기")
@@ -783,7 +783,8 @@ func _test_skip() -> void:
 	root.size = Vector2i(640, 360)
 	await process_frame
 	await _click(_tutorial.overlay.skip_button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
-	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "건너뛰기를 누르면 안내와 막이 사라짐")
+	_check(_text() == TutorialContent.HINTS[TutorialContent.SWITCH] and _tutorial.overlay.spots().is_empty(),
+		"건너뛰면 단계와 막이 사라지고 끄는 곳만 한 번 알림: " + _text())
 	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
 		_check(_seen(id), "건너뛰면 다시 나오지 않음: " + id)
 	_check(not _seen(TutorialContent.SKILL_INFO), "건너뛰어도 처음 만날 때 한 줄 안내는 남음")
@@ -798,7 +799,8 @@ func _test_skip() -> void:
 	await _click(_tutorial.overlay.skip_button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	_check(_text().is_empty() and _tutorial.overlay.spots().is_empty(), "목표 안내에서 건너뛰기")
 	await _start()
-	_check(_text().is_empty() and _tutorial.current_step().is_empty(), "목표에서 건너뛰면 첫 턴에도 안내 없음: " + _text())
+	_check(_text() == TutorialContent.HINTS[TutorialContent.SWITCH] and _tutorial.current_step().is_empty(),
+		"목표에서 건너뛰면 첫 턴에 단계 대신 끄는 곳을 알림: " + _text())
 	await _close()
 
 
@@ -881,7 +883,7 @@ func _test_hidden_when_seen_or_later_stage() -> void:
 		"1-2에서는 단계 대신 위협 범위 안내: " + _text())
 	_battle.call("_end_turn")
 	await process_frame
-	_check(_text().is_empty() and Array(GameSettings.tutorial_seen()) == [TutorialContent.THREAT], "1-2에서 턴을 끝내도 단계를 끝낸 것으로 적지 않음")
+	_check(TutorialContent.STEPS.all(func(step: String) -> bool: return not _seen(step)), "1-2에서 턴을 끝내도 단계를 끝낸 것으로 적지 않음")
 	await _close()
 	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
 		GameSettings.mark_tutorial_seen(id)
@@ -1039,7 +1041,7 @@ func _test_roll_hint_for_keystone() -> void:
 	await _close()
 
 
-func _test_reaction_and_preparation_hints() -> void:
+func _test_reaction_hints() -> void:
 	_reset_settings()
 	for id: String in TutorialContent.STEPS + [TutorialContent.SECOND_ALLY]:
 		GameSettings.mark_tutorial_seen(id)
@@ -1065,53 +1067,43 @@ func _test_reaction_and_preparation_hints() -> void:
 			and not _tutorial.overlay.panel.visible, "반사신경 설명도 첫 배너 안에만 한 줄로 보임")
 		_actions.reaction_decided.emit(false)
 		await process_frame
-	var preparation: CombatPreparation = _battle.get("preparation")
-	var rewards: Array[Dictionary] = []
-	for expected: bool in [true, false]:
-		preparation.first_hint = _tutorial.take_preparation_hint()
-		preparation.open_rewards(_battle.get("loot"), _battle.get("party"), rewards, false, false)
-		_check((preparation.hint_label.text == TutorialContent.HINTS[TutorialContent.PREPARATION]) == expected,
-			"정비 안내는 첫 정비 화면에만: " + preparation.hint_label.text)
-		preparation.hide()
 	await _close()
 
 
-func _test_replay() -> void:
+func _test_switch() -> void:
 	_reset_settings()
 	var help: HelpScreen = (load("res://scenes/help.tscn") as PackedScene).instantiate() as HelpScreen
 	root.add_child(help)
 	help.open()
 	_check(help.replay_button.disabled, "본 안내가 없으면 다시 보기를 누를 수 없음")
-	for id: String in TutorialContent.STEPS + [TutorialContent.THREAT]:
-		GameSettings.mark_tutorial_seen(id)
-	help.open()
-	_check(not help.replay_button.disabled, "본 안내가 있으면 다시 보기를 누를 수 있음")
-	help.replay_button.pressed.emit()
-	_check(GameSettings.tutorial_replay() and help.replay_button.disabled, "다시 보기를 누르면 예약하고 잠김")
 	await _open(WARRIOR, MAGE)
 	await _start()
-	_check(_tutorial.current_step() == TutorialContent.MOVE and Array(GameSettings.tutorial_seen()) == [GOAL]
-		and not GameSettings.tutorial_replay(), "다음 1-1은 이동 단계부터이고 예약이 풀림")
-	# 1-1 도중에 누르면 이번 판은 이어지고 그다음 1-1이 처음부터 다시 나온다.
 	await _follow_step()
-	help.open()
-	help.replay_button.pressed.emit()
-	for step: int in range(3):
-		await _follow_step()
-	_check(_seen(TutorialContent.END_TURN), "눌러 둔 뒤에도 이번 판의 단계는 이어짐")
-	var state: Dictionary = _battle.call("combat_state")
-	_battle.call("restore_combat", state)
-	_check(GameSettings.tutorial_replay() and _seen(TutorialContent.END_TURN), "이어하기는 예약을 쓰지 않음")
-	await _close()
-	# 1-2에서는 예약을 쓰지 않고, 그사이 본 안내도 다음 1-1에서 함께 지운다.
-	await _open(WARRIOR, MAGE, 1)
-	await _start()
+	# 전투 도중에 끄면 바로 사라지고, 끈 동안 한 일은 본 것으로 적지 않는다.
+	GameSettings.set_tutorial(false)
+	await process_frame
+	await process_frame
+	_check(_tutorial.current_step().is_empty() and _text().is_empty(), "끄면 안내가 바로 사라짐: " + _text())
+	var seen: Array = Array(GameSettings.tutorial_seen())
 	_battle.call("_toggle_threat")
-	_check(_seen(TutorialContent.THREAT) and GameSettings.tutorial_replay(), "1-2에서는 예약이 남음")
+	_battle.call("_toggle_threat")
+	_check(Array(GameSettings.tutorial_seen()) == seen, "끈 동안에는 본 것으로 적지 않음")
+	help.open()
+	_check(not help.replay_button.disabled, "끈 동안에는 다시 보기로 켤 수 있음")
+	help.replay_button.pressed.emit()
+	_check(GameSettings.tutorial_enabled and GameSettings.tutorial_seen().is_empty() and help.replay_button.disabled,
+		"다시 보기를 누르면 켜고 처음부터 보임")
+	await process_frame
+	await process_frame
+	_check(not _tutorial.current_step().is_empty() and not _text().is_empty(), "켜면 지금 턴부터 바로 나옴")
 	await _close()
+	# 끈 것은 파일에 남아 게임을 다시 켜도 그대로다.
+	GameSettings.set_tutorial(false)
+	_check(not GameSettings.tutorial(), "끈 설정이 파일에 남음")
 	await _open(WARRIOR, MAGE)
+	_check(not _tutorial.overlay.panel.visible, "끄면 목표 안내도 없음")
 	await _start()
-	_check(_tutorial.current_step() == TutorialContent.MOVE and Array(GameSettings.tutorial_seen()) == [GOAL],
-		"그다음 1-1은 모든 안내가 다시 나옴")
+	_check(_tutorial.current_step().is_empty() and _text().is_empty(), "끄면 1-1에서도 안내가 없음")
 	await _close()
+	GameSettings.set_tutorial(true)
 	help.queue_free()

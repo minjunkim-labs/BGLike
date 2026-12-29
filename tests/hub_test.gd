@@ -31,6 +31,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(directory)
 	GameSave.path = directory + "/save.bin"
 	GameSettings.path = directory + "/settings.cfg"
+	# 처음 여는 화면의 안내는 screen_guide_test.gd가 본다.
+	GameSettings.set_tutorial(false)
 	GameSave.autosave = false
 	root.size = Vector2i(1280, 720)
 	_test_pick()

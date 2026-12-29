@@ -1435,7 +1435,6 @@ func _test_english_preparation_layout() -> void:
 			(loot.bag if from_bag else rewards).append(item)
 			var prep: CombatPreparation = CombatPreparation.new()
 			root.add_child(prep)
-			prep.first_hint = TutorialContent.HINTS[TutorialContent.PREPARATION]
 			prep.open_rewards(loot, party, rewards, false, false)
 			prep.select_cell("bag" if from_bag else "reward", 0)
 			await _check_preparation_layout(prep, "영어 %s %s" % ["가방" if from_bag else "보상", entry["id"]])
@@ -2260,11 +2259,10 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 	var kept: String = TranslationServer.get_locale()
 	for locale: String in ["ko", "en"]:
 		TranslationServer.set_locale(locale)
-		for case: Array in [["", true], [TutorialContent.HINTS[TutorialContent.PREPARATION], true], ["", false],
-				[TutorialContent.HINTS[TutorialContent.PREPARATION], false]]:
-			prep.first_hint = case[0]
+		for case: Array in [["", true], [_long_drag_hint(), true], ["", false], [_long_drag_hint(), false]]:
 			prep.state.confirm_finish = case[1]
 			prep.refresh()
+			_show_drag_hint(prep, case[0])
 			await process_frame
 			await process_frame
 			var header: Control = prep.run_track.get_parent() as Control
@@ -2274,7 +2272,6 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 				"%s: 안내와 버튼이 함께 보여도 정비 위 줄이 화면 안이고 다음 칸이 보임: %s %s" % [locale, case, header.get_global_rect()])
 		_check(prep.run_track.cells().size() == 3, "%s: 안내와 버튼이 모두 보이면 다음에 갈 막만 보임" % locale)
 	TranslationServer.set_locale(kept)
-	prep.first_hint = ""
 	prep.enable_button.pressed.emit()
 	prep.refresh()
 	_check(prep.run_track.cells().size() == 9, "자리가 나면 3막 전체로 돌아옴")
@@ -2303,8 +2300,7 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	root.gui_cancel_drag()
 	await process_frame
 	_check(prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 9, "en: 놓으면 3막 전체로 돌아옴")
-	prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
-	prep.refresh()
+	_show_drag_hint(prep, _long_drag_hint())
 	var before: int = prep.run_track.cells().size()
 	var full: Vector2 = prep.size
 	prep.size = full * Vector2(1.5 if before == 3 else 0.7, 1.0)
@@ -2314,8 +2310,8 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	prep.state.confirm_finish = false
 	for locale: String in ["ko", "en"]:
 		TranslationServer.set_locale(locale)
-		prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
 		prep.refresh()
+		_show_drag_hint(prep, _long_drag_hint())
 		var wrong: Array[int] = []
 		for width: int in range(640, 901):
 			prep.size.x = width
@@ -2326,9 +2322,18 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	prep.state.confirm_finish = true
 	prep.size = full
 	await process_frame
-	prep.first_hint = ""
 	prep.refresh()
 	TranslationServer.set_locale(kept)
+
+
+## 끄는 동안 위 줄에 뜨는 문구 가운데 가장 긴 꼴.
+func _long_drag_hint() -> String:
+	return tr("%s에게 %s 넘기기") % [tr("돌멩이 요정"), tr("고사리 갑주")] + tr(" · 기존 장비는 가방으로")
+
+
+func _show_drag_hint(prep: CombatPreparation, text: String) -> void:
+	prep.hint_label.text = text
+	prep.call("_refresh_run_track")
 
 
 ## 정비 상세의 비교 문구(RichTextLabel·Label)를 파싱된 문자열로 모은다.

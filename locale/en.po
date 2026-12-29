@@ -100,6 +100,7 @@
 # res://scenes/ui/gold_amount.gd
 # res://scenes/ui/localized_value.gd
 # res://scenes/ui/pointer_input.gd
+# res://scenes/ui/screen_guide.gd
 # res://scenes/ui/ui_frames.gd
 # res://scenes/ui/ui_sounds.gd
 # res://scenes/ui/ui_text.gd
@@ -3523,37 +3524,45 @@ msgid "건너뛰기"
 msgstr "Skip"
 
 #: scenes/combat/tutorial_content.gd
+msgid "다음"
+msgstr "Next"
+
+#: scenes/combat/tutorial_content.gd
+msgid "확인"
+msgstr "Got it"
+
+#: scenes/combat/tutorial_content.gd
 msgid "적을 모두 쓰러뜨리면 이깁니다."
 msgstr "Defeat every enemy to win."
 
 #: scenes/combat/tutorial_content.gd
-msgid "밝은 칸을 우클릭합니다."
+msgid "밝은 칸을 우클릭하세요."
 msgstr "Right-click a bright tile."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"밝은 칸을 우클릭합니다.\n"
-"거기서 거미에게 공격이 닿습니다."
+"밝은 칸을 우클릭하세요.\n"
+"거기서 거미를 공격할 수 있습니다."
 msgstr ""
 "Right-click the bright tile.\n"
 "The spiderling is in reach from there."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"밝은 칸을 우클릭합니다.\n"
-"거기서 나무 상자에 공격이 닿습니다."
+"밝은 칸을 우클릭하세요.\n"
+"거기서 나무 상자를 공격할 수 있습니다."
 msgstr ""
 "Right-click the bright tile.\n"
 "The wooden crate is in reach from there."
 
 #: scenes/combat/tutorial_content.gd
-msgid "가고 싶은 칸을 우클릭합니다."
+msgid "가고 싶은 칸을 우클릭하세요."
 msgstr "Right-click the tile you want to go to."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "한 번 더 우클릭하면 이동합니다.\n"
-"한 턴에 %d칸까지 움직입니다."
+"한 턴에 %d칸까지 갈 수 있습니다."
 msgstr ""
 "Right-click again to move.\n"
 "Move up to %d tiles a turn."
@@ -3564,40 +3573,40 @@ msgstr "Or use your chosen action first."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"거미를 좌클릭합니다.\n"
-"공격에는 행동을 씁니다."
+"거미를 좌클릭하세요.\n"
+"공격하면 이번 턴의 행동을 씁니다."
 msgstr ""
 "Left-click the spiderling.\n"
-"Attacking uses your action."
+"An attack uses this turn's action."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "한 번 더 좌클릭하면 주사위를 굴립니다.\n"
-"거미의 AC(방어 수치) 이상이 나오면 맞습니다."
+"거미의 AC(방어력) 이상이 나오면 맞습니다."
 msgstr ""
 "Left-click again to roll the die.\n"
 "Reach its AC (defense) or higher to hit."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"나무 상자를 좌클릭합니다.\n"
-"공격에는 행동을 씁니다."
+"나무 상자를 좌클릭하세요.\n"
+"공격하면 이번 턴의 행동을 씁니다."
 msgstr ""
 "Left-click the wooden crate.\n"
-"Attacking uses your action."
+"An attack uses this turn's action."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "한 번 더 좌클릭하면 공격합니다.\n"
-"상자는 반드시 맞습니다."
+"상자는 빗나가지 않습니다."
 msgstr ""
 "Left-click again to attack.\n"
-"Attacks on crates always hit."
+"Attacks on crates never miss."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"밝은 버튼을 누릅니다.\n"
-"보조 행동은 행동과 따로 한 번 더 씁니다."
+"밝은 버튼을 누르세요.\n"
+"보조 행동은 행동과 별개로 한 번 쓸 수 있습니다."
 msgstr ""
 "Press the bright button.\n"
 "A bonus action is separate from your action."
@@ -3605,54 +3614,58 @@ msgstr ""
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "한 번 더 누르면 씁니다.\n"
-"보조 행동은 행동과 따로 한 번 더 씁니다."
+"보조 행동은 행동과 별개로 한 번 쓸 수 있습니다."
 msgstr ""
 "Press it again to use it.\n"
 "A bonus action is separate from your action."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"%s 자신을 좌클릭합니다.\n"
-"보조 행동은 행동과 따로 한 번 더 씁니다."
+"%s를 좌클릭하세요.\n"
+"보조 행동은 행동과 별개로 한 번 쓸 수 있습니다."
 msgstr ""
-"Left-click %s to target them.\n"
+"Left-click %s.\n"
 "A bonus action is separate from your action."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "한 번 더 좌클릭하면 씁니다.\n"
-"보조 행동은 행동과 따로 한 번 더 씁니다."
+"보조 행동은 행동과 별개로 한 번 쓸 수 있습니다."
 msgstr ""
 "Left-click again to use it.\n"
 "A bonus action is separate from your action."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"턴 종료를 누릅니다.\n"
-"다음 내 턴에 행동과 보조 행동이 다시 찹니다."
+"턴 종료를 누르세요.\n"
+"다음 턴이 오면 행동과 보조 행동이 다시 찹니다."
 msgstr ""
 "Press End Turn.\n"
-"Your action and bonus action refill for your next turn."
+"Your action and bonus action refill next turn."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"적이 바로 옆에 있으면 멀리 쏘는 공격이 불리합니다.\n"
-"두 번 굴려 낮은 값을 씁니다."
+"적이 바로 옆에 있으면 활과 마법이 불리합니다.\n"
+"주사위를 두 번 굴려 낮은 쪽을 씁니다."
 msgstr ""
-"Shooting is at a disadvantage next to an enemy.\n"
-"You roll twice and keep the lower result."
-
-#: scenes/combat/tutorial_content.gd
-msgid "맨 위 줄의 왼쪽부터 차례가 옵니다. 이번에는 %s입니다."
-msgstr "Turns run left to right along the top. Now it's %s's turn."
+"Bows and spells have disadvantage next to an enemy.\n"
+"You roll twice and use the lower die."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"버튼에 마우스를 올리면 무엇을 하는지 보입니다.\n"
-"F를 누르면 고정되고, 밑줄 친 말에 올리면 뜻이 보입니다."
+"맨 위 줄이 차례입니다.\n"
+"왼쪽부터 움직이고, 지금은 %s입니다."
 msgstr ""
-"Hover over a button to see what it does.\n"
-"Press F to pin it, then hover underlined words."
+"The top row is the turn order, left to right.\n"
+"It's %s's turn now."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"스킬에 마우스를 올리면 설명이 나옵니다.\n"
+"F를 누르면 설명이 고정되고, 밑줄 친 말의 뜻도 볼 수 있습니다."
+msgstr ""
+"Hover over a skill to see what it does.\n"
+"Press F to pin it, then hover over the underlined words."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
@@ -3663,22 +3676,144 @@ msgstr ""
 "Their jumps and skills are not counted."
 
 #: scenes/combat/tutorial_content.gd
-msgid "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
+msgid ""
+"불리하면 주사위를 두 번 굴려 낮은 쪽을 씁니다.\n"
+"유리하면 높은 쪽을 씁니다."
 msgstr ""
-"Disadvantage rolls twice and keeps the lower result.\n"
-"(Advantage keeps the higher.)"
+"With disadvantage, you roll twice and use the lower die.\n"
+"With advantage, you use the higher one."
 
 #: scenes/combat/tutorial_content.gd
-msgid "적의 턴에 한 번 끼어드는 기회입니다."
-msgstr "Step in once during an enemy's turn."
+msgid "적의 턴에 한 번 끼어들 수 있습니다."
+msgstr "Step in once during the enemy's turn."
 
 #: scenes/combat/tutorial_content.gd
-msgid "빨간 ! 칸을 떠나면 적의 기회 공격을 받습니다."
-msgstr "Leaving a red ! tile draws an opportunity attack."
+msgid "빨간 ! 칸을 떠나면 옆의 적에게 한 번 맞을 수 있습니다."
+msgstr "Leaving a red ! tile gives the enemy a free attack."
 
 #: scenes/combat/tutorial_content.gd
-msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
-msgstr "Drag items onto a character. HP refills fully next act."
+msgid ""
+"적을 낭떠러지로 밀면 바로 쓰러집니다.\n"
+"보스는 밀리지 않습니다."
+msgstr ""
+"Push an enemy into a pit to defeat it at once.\n"
+"Bosses can't be pushed."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"바위를 공격하면 굴러가서 부딪힌 유닛을 다치게 합니다.\n"
+"아군도 다칩니다."
+msgstr ""
+"Attack a boulder to roll it into others and hurt them.\n"
+"It hurts allies too."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"쓰러진 아군은 이번 막이 끝날 때까지 싸울 수 없습니다.\n"
+"다음 막에서 HP가 가득 찬 채 돌아옵니다."
+msgstr ""
+"A downed ally is out until this act ends.\n"
+"They return with full HP in the next act."
+
+#: scenes/combat/tutorial_content.gd
+msgid "안내는 [Esc] 메뉴의 설정에서 언제든 끄고 켤 수 있습니다."
+msgstr "Turn tips off or on any time: [Esc] Menu, then Settings."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"아이템을 캐릭터에게 끌어다 놓으세요.\n"
+"받을 수 있는 캐릭터는 초록 테두리로 보입니다."
+msgstr ""
+"Drag an item onto a character.\n"
+"A green frame shows who can take it."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"다친 HP는 다음 전투로 이어집니다.\n"
+"막이 끝나면 가득 찹니다."
+msgstr ""
+"Lost HP carries over to the next battle.\n"
+"It refills when the act ends."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"모은 골드는 거점에서 씁니다.\n"
+"거점은 막이 끝나면 들릅니다."
+msgstr ""
+"Spend your gold at the Hub.\n"
+"You visit it when an act ends."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"사고 싶은 물건을 누르세요.\n"
+"산 장비는 상점을 나간 뒤에 낄 수 있습니다."
+msgstr ""
+"Click something you want to buy.\n"
+"Equip it after you leave the shop."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"주사위를 굴려 물건값을 바꿀 수 있습니다.\n"
+"기회는 한 번이고, 실패하면 손해를 봅니다."
+msgstr ""
+"Roll a die to change the prices.\n"
+"You get one try, and failing costs you."
+
+#: scenes/combat/tutorial_content.gd
+msgid "안 쓰는 아이템은 눌러서 파세요."
+msgstr "Click items you don't use to sell them."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"주사위에서 나올 것 같은 숫자에 조개를 놓으세요.\n"
+"맞히면 ×에 적힌 만큼 돌려받습니다."
+msgstr ""
+"Place shells on the numbers you expect to roll.\n"
+"A hit pays back the × number."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"다 놓았으면 주사위를 굴리세요.\n"
+"빗나간 조개는 사라집니다."
+msgstr ""
+"Then roll the dice.\n"
+"Shells that miss are lost."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"모은 조개는 상품과 바꾸세요.\n"
+"쓰지 않은 조개는 나갈 때 사라집니다."
+msgstr ""
+"Trade your shells for prizes.\n"
+"Unused shells are gone when you leave."
+
+#: scenes/combat/tutorial_content.gd
+msgid "더 강하게 만들 장비를 고르세요."
+msgstr "Pick the gear you want to make stronger."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"힘 주사위를 굴릴 캐릭터를 고르세요.\n"
+"파손이 나오면 장비가 사라집니다."
+msgstr ""
+"Pick who rolls their Strength die.\n"
+"If it breaks, the gear is gone."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"재련석과 골드를 내고 굴립니다.\n"
+"결과가 마음에 안 들면 원래 수치로 둘 수 있습니다."
+msgstr ""
+"Pay refining stones and gold to roll.\n"
+"Don't like the result? Keep the old stats."
+
+#: scenes/combat/tutorial_content.gd
+msgid ""
+"안 쓰는 장비는 분해하세요.\n"
+"재련석이 나옵니다."
+msgstr ""
+"Dismantle gear you don't use.\n"
+"You get refining stones."
 
 #: scenes/combat/unit.gd
 msgid "굴림"
@@ -3795,8 +3930,8 @@ msgid "스킬"
 msgstr "Skills"
 
 #: scenes/help.gd
-msgid "다음 1-1부터 다시 보입니다"
-msgstr "Shows again from your next stage 1-1"
+msgid "튜토리얼이 처음부터 나옵니다"
+msgstr "Tutorial starts over"
 
 #: scenes/help.gd
 #: scenes/help.tscn
@@ -4775,6 +4910,14 @@ msgstr "Shake on Heavy Hits"
 #: scenes/settings.tscn
 msgid "행동이 남으면 묻기"
 msgstr "Ask If Action Is Left"
+
+#: scenes/settings.tscn
+msgid "튜토리얼"
+msgstr "Tutorial"
+
+#: scenes/settings.tscn
+msgid "안내 보기"
+msgstr "Show Tips"
 
 #: scenes/settings.tscn
 msgid "언어 (Language)"

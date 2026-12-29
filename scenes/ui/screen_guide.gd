@@ -1,0 +1,142 @@
+class_name ScreenGuide
+extends Control
+## 정비나 거점 화면을 처음 열 때 누를 곳을 하나씩 짚는 안내. 문구와 짚을 곳은 `TutorialContent.GUIDES`가 갖는다.
+## 조작을 막지 않으며, 짚은 곳을 직접 눌러도 다음으로 넘어간다.
+## 짚을 곳을 노드 이름으로 매번 다시 찾아, 화면이 칸을 새로 만들거나 자리를 옮겨도 따라간다.
+
+## 짚은 곳이 이만큼(프레임) 내내 없으면 다음으로 넘어간다. 화면이 칸을 새로 만들면 한두 프레임은 넓이가 0이다.
+const LOST_FRAMES: int = 10
+## 이번 실행에서 다 본 안내와 그때의 `GameSettings.tutorial_revision`. 자동 저장이 꺼진 테스트 진입은 설정 파일을 건드리지 않으므로 여기에만 적는다.
+static var _finished: Dictionary[String, int] = {}
+
+var id: String
+var overlay: TutorialOverlay = TutorialOverlay.new()
+## 이번에 보일 걸음의 번호들과 그중 지금 것. 보이지 않는 동안 _now는 -1이다.
+var _due: Array[int] = []
+var _now: int = -1
+var _lost: int = 0
+## 화면의 칸이 자리를 잡은 다음 프레임에 시작한다.
+var _starting: bool = false
+var _revision: int = GameSettings.tutorial_revision
+## 안내가 끝나면 포커스를 돌려줄 칸의 이름. 화면이 칸을 새로 만들 수 있어 노드 대신 이름을 든다.
+var _focus_back: String = ""
+
+
+## screen이 열릴 때마다 부른다. 이미 봤거나 튜토리얼을 껐거나 안내가 없는 화면이면 아무것도 보이지 않는다.
+static func open_on(screen: Control, guide_id: String) -> ScreenGuide:
+	if not TutorialContent.GUIDES.has(guide_id):
+		return null
+	var guide: ScreenGuide = screen.get_node_or_null("ScreenGuide") as ScreenGuide
+	if guide == null:
+		guide = ScreenGuide.new(guide_id)
+		screen.add_child(guide)
+	guide.open()
+	return guide
+
+
+func _init(guide_id: String) -> void:
+	id = guide_id
+	name = "ScreenGuide"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(overlay)
+	overlay.next_requested.connect(next)
+	overlay.skip_requested.connect(finish)
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func open() -> void:
+	_now = -1
+	overlay.hide_all()
+	_starting = is_due()
+
+
+func is_due() -> bool:
+	return GameSettings.tutorial_enabled and _finished.get(id, -1) != GameSettings.tutorial_revision and id not in GameSettings.tutorial_seen()
+
+
+func is_showing() -> bool:
+	return _now >= 0
+
+
+func _start() -> void:
+	_starting = false
+	_due.assign(range(TutorialContent.GUIDES[id].size()).filter(func(index: int) -> bool: return target_rect(index).has_area()))
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	_focus_back = String(focused.name) if focused != null and get_parent().is_ancestor_of(focused) else ""
+	next()
+
+
+func next() -> void:
+	_now += 1
+	_lost = 0
+	if _now >= _due.size():
+		finish()
+		return
+	overlay.show_guide(step().text, _now + 1, _due.size(), _spot())
+	overlay.next_button.grab_focus()
+
+
+## 끝까지 봤거나 건너뛰었다.
+func finish() -> void:
+	_now = -1
+	overlay.hide_all()
+	_finished[id] = GameSettings.tutorial_revision
+	if GameSave.autosave:
+		GameSettings.mark_tutorial_seen(id)
+	var back: Control = get_parent().find_child(_focus_back, true, false) as Control if not _focus_back.is_empty() else null
+	if back != null and back.is_visible_in_tree() and back.focus_mode == Control.FOCUS_ALL:
+		back.grab_focus()
+
+
+func step() -> TutorialContent.GuideStep:
+	return TutorialContent.GUIDES[id][_due[_now]]
+
+
+func _spot() -> TutorialOverlay.Spot:
+	var spot: TutorialOverlay.Spot = TutorialOverlay.Spot.new()
+	spot.rect = target_rect(_due[_now]).grow(1.0)
+	spot.pressed_here = true
+	return spot
+
+
+## index번째 걸음이 짚는 칸들을 모두 감싸는 사각형. 화면에 없으면 넓이가 0이다.
+func target_rect(index: int) -> Rect2:
+	var area: Rect2 = Rect2()
+	for pattern: String in (TutorialContent.GUIDES[id][index] as TutorialContent.GuideStep).targets:
+		for node: Node in get_parent().find_children(pattern, "Control", true, false):
+			var control: Control = node as Control
+			if control.is_visible_in_tree() and not is_ancestor_of(control):
+				area = control.get_global_rect() if not area.has_area() else area.merge(control.get_global_rect())
+	return Rect2((area.position - global_position).round(), area.size.round())
+
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	if _revision != GameSettings.tutorial_revision:
+		# 일시정지 메뉴의 설정이나 도움말에서 끄거나 다시 켰다.
+		_revision = GameSettings.tutorial_revision
+		open()
+	elif _starting:
+		_start()
+	elif is_showing():
+		if target_rect(_due[_now]).has_area():
+			_lost = 0
+			overlay.set_spots([_spot()])
+		else:
+			_lost += 1
+			if _lost >= LOST_FRAMES:
+				next()
+
+
+## 짚은 곳을 직접 누르면 그 누름이 처리된 뒤 다음을 짚는다.
+func _input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click == null or click.pressed or click.button_index != MOUSE_BUTTON_LEFT or not is_showing() or not is_visible_in_tree():
+		return
+	var at: Vector2 = click.position - global_position
+	if target_rect(_due[_now]).has_point(at) and not overlay.panel.get_rect().has_point(at):
+		next.call_deferred()

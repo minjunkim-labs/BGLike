@@ -4,6 +4,8 @@ extends Control
 ## `건너뛰기` 버튼 말고는 입력을 받지 않아 막 아래의 맵과 버튼을 그대로 누를 수 있다.
 
 signal skip_requested
+## 화면 안내의 `다음`이나 `확인`을 눌렀다.
+signal next_requested
 
 const DIM_COLOR: Color = Color(Color("090b0e"), 0.5)
 const GOLD_COLOR: Color = Color("e5a952")
@@ -16,6 +18,11 @@ const PANEL_CENTER: float = -12.0
 const PANEL_RIGHT_LIMIT: float = 114.0
 const PANEL_TOP: float = 54.0
 const STEP_PANEL_WIDTH: float = 216.0
+## 화면 안내 창의 가장 좁은 폭, 짚은 곳과의 간격, 화살표가 들 자리, 화면 가장자리 여백(논리 px).
+const GUIDE_WIDTH: float = 176.0
+const GUIDE_GAP: float = 6.0
+const POINTER_ROOM: float = 12.0
+const GUIDE_MARGIN: float = 6.0
 ## 화살표가 1px 오르내리는 간격(초).
 const POINTER_STEP_TIME: float = 0.4
 
@@ -128,6 +135,11 @@ var chip_row: ChipRow = ChipRow.new()
 var text: Label = Label.new()
 var reason: Label = Label.new()
 var skip_button: Button = Button.new()
+## 화면 안내의 아랫줄: 몇 번째인지, `건너뛰기`, `다음`.
+var footer: HBoxContainer = HBoxContainer.new()
+var progress: Label
+var guide_skip_button: Button = Button.new()
+var next_button: Button = Button.new()
 var _header: HBoxContainer = HBoxContainer.new()
 var _spots: Array[Spot] = []
 var _ghosts: Array[Sprite2D] = []
@@ -183,11 +195,33 @@ func _init() -> void:
 	reason.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	reason.add_theme_color_override("font_color", REASON_COLOR)
 	box.add_child(reason)
+	_build_footer(box)
+
+
+func _build_footer(box: VBoxContainer) -> void:
+	footer.name = "Footer"
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer.visible = false
+	footer.add_theme_constant_override("separation", 6)
+	progress = UiType.note("")
+	progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	footer.add_child(progress)
+	guide_skip_button.name = "GuideSkip"
+	guide_skip_button.text = TutorialContent.SKIP
+	guide_skip_button.pressed.connect(func() -> void: skip_requested.emit())
+	footer.add_child(guide_skip_button)
+	next_button.name = "GuideNext"
+	next_button.custom_minimum_size.x = 48.0
+	next_button.pressed.connect(func() -> void: next_requested.emit())
+	footer.add_child(next_button)
+	box.add_child(footer)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	UiFrames.paint_button(skip_button, "button", 6, 2)
+	for button: Button in [skip_button, guide_skip_button, next_button]:
+		UiFrames.paint_button(button, "button", 6, 2)
 	resized.connect(_place_panel)
 
 
@@ -210,6 +244,22 @@ func show_hint(message: String, top: float = PANEL_TOP, marks: Array[Spot] = [])
 	_set_dimmed(false)
 	set_spots(marks)
 	_show_panel(message, 0.0, top)
+
+
+## 화면 안내. 짚은 곳만 밝히고 그 바로 아래(모자라면 위)에 창을 둔다. 창 안의 버튼은 키보드와 컨트롤러로도 누른다.
+func show_guide(message: String, step: int, count: int, spot: Spot) -> void:
+	title.visible = false
+	_header.visible = false
+	footer.visible = true
+	progress.text = "%d/%d" % [step, count]
+	var last: bool = step == count
+	guide_skip_button.visible = not last
+	next_button.text = TutorialContent.DONE if last else TutorialContent.NEXT
+	# 창에 가린 버튼이 창을 뚫고 눌리지 않게 한다.
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_set_dimmed(true)
+	set_spots([spot])
+	_show_panel(message, GUIDE_WIDTH, PANEL_TOP)
 
 
 ## 밝힌 자리가 그대로여도 막을 다시 그린다.
@@ -249,8 +299,23 @@ func message() -> String:
 
 ## 창 크기가 바뀌면 화면 가운데를 따라 옮긴다.
 func _place_panel() -> void:
+	if footer.visible:
+		if not _spots.is_empty():
+			_place_beside(_spots[0].rect)
+		return
 	var right: float = minf(PANEL_CENTER + panel.size.x / 2.0, PANEL_RIGHT_LIMIT)
 	panel.position = Vector2(size.x / 2.0 + right - panel.size.x, _panel_top).round()
+
+
+## 짚은 곳의 아래에 두고, 자리가 없으면 화살표 위, 그래도 없으면 짚은 곳 안의 아래쪽에 겹쳐 둔다. 화면 밖으로 나가지 않는다.
+func _place_beside(target: Rect2) -> void:
+	var limit: Vector2 = size - panel.size - Vector2.ONE * GUIDE_MARGIN
+	var at: Vector2 = Vector2(target.get_center().x - panel.size.x / 2.0, target.end.y + GUIDE_GAP)
+	if at.y > limit.y:
+		at.y = target.position.y - POINTER_ROOM - GUIDE_GAP - panel.size.y
+	if at.y < GUIDE_MARGIN:
+		at.y = limit.y
+	panel.position = at.clamp(Vector2.ONE * GUIDE_MARGIN, limit.max(Vector2.ONE * GUIDE_MARGIN)).round()
 
 
 func spots() -> Array[Spot]:
@@ -267,6 +332,8 @@ func set_spots(next: Array[Spot]) -> void:
 	if not changed:
 		return
 	queue_redraw()
+	if footer.visible:
+		_place_panel()
 	_pointer.visible = false
 	for spot: Spot in _spots:
 		if spot.pressed_here and spot.arrow:

@@ -29,6 +29,8 @@ var _staging: Callable
 
 var _first_stage: bool = false
 var _seen: Dictionary[String, bool] = {}
+## 마지막으로 읽은 `GameSettings.tutorial_revision`.
+var _revision: int = 0
 ## 지금 보이는 단계. 없으면 빈 문자열이다.
 var _step: String = ""
 ## 마지막으로 단계를 보인 유닛 턴. 그 턴에는 `second_ally` 안내가 필요 없다.
@@ -80,19 +82,10 @@ func _aim_tag_obstacles() -> Array[Rect2]:
 	return panels
 
 
-## `튜토리얼 다시 보기`를 눌러 두었으면 본 것을 지운다. 1-1을 새로 시작할 때 `begin_stage`보다 먼저 부른다.
-## 이어하기는 늦은 라운드일 수 있어 예약을 쓰지 않는다.
-func apply_replay() -> void:
-	if GameSettings.tutorial_replay() and GameSave.autosave:
-		GameSettings.reset_tutorial()
-
-
 ## 새 스테이지나 이어하기로 전투를 열 때 부른다.
 func begin_stage(first_stage: bool) -> void:
 	_first_stage = first_stage
-	_seen.clear()
-	for id: String in GameSettings.tutorial_seen():
-		_seen[id] = true
+	_read_seen()
 	_step = ""
 	_guided_turn = ""
 	_ally_turn_ended = false
@@ -102,12 +95,20 @@ func begin_stage(first_stage: bool) -> void:
 	overlay.hide_all()
 
 
+func _read_seen() -> void:
+	_revision = GameSettings.tutorial_revision
+	_seen.clear()
+	for id: String in GameSettings.tutorial_seen():
+		_seen[id] = true
+
+
 func current_step() -> String:
 	return _step
 
 
+## 튜토리얼을 껐으면 모두 본 것으로 친다. 끈 동안 한 일은 적지 않는다.
 func is_seen(id: String) -> bool:
-	return _seen.has(id)
+	return not GameSettings.tutorial_enabled or _seen.has(id)
 
 
 ## 화면 갱신(`_update_turn_ui`)마다 지금 보일 안내를 다시 고른다.
@@ -127,8 +128,7 @@ func covered_top() -> float:
 		return 0.0
 	if _first_stage and _turns.round_number <= TutorialContent.LAST_ROUND and not TutorialContent.STEPS.all(is_seen):
 		return COVERED_TOP
-	# 겨누는 도중에 뜨는 안내는 화면을 움직이면 누르려던 칸이 달아나므로 뺀다.
-	return HINT_COVERED_TOP if _due_hint(actor) in [TutorialContent.THREAT, TutorialContent.SKILL_INFO] else 0.0
+	return HINT_COVERED_TOP if _due_hint(actor) in TutorialContent.TURN_START_HINTS else 0.0
 
 
 ## `전투 시작`을 눌렀다.
@@ -166,6 +166,10 @@ func skip() -> void:
 	for step: String in TutorialContent.STEPS:
 		_finish_step(step)
 	_mark(TutorialContent.SECOND_ALLY)
+	# 남은 안내까지 끄고 싶은 사람에게 끄는 곳을 알린다. 전투 준비 화면에는 한 줄 안내가 나오지 않아 첫 아군 턴에 보인다.
+	if _turns.current_unit != null and not is_seen(TutorialContent.SWITCH):
+		_mark(TutorialContent.SWITCH)
+		_turn_hints[_turn_key(_turns.current_unit)] = TutorialContent.SWITCH
 	skipped.emit()
 
 
@@ -192,14 +196,6 @@ func threat_used() -> void:
 		if _turn_hints[key] == TutorialContent.THREAT:
 			_turn_hints[key] = ""
 	_refresh()
-
-
-## 첫 정비 화면의 안내 문구. 이미 봤으면 빈 문자열이다.
-func take_preparation_hint() -> String:
-	if is_seen(TutorialContent.PREPARATION):
-		return ""
-	_mark(TutorialContent.PREPARATION)
-	return TutorialContent.HINTS[TutorialContent.PREPARATION]
 
 
 func _finish_step(step: String) -> void:
@@ -258,6 +254,12 @@ func _refresh() -> void:
 
 ## 카메라와 버튼이 움직여도 밝은 구멍과 테두리가 따라간다.
 func _process(_delta: float) -> void:
+	if _revision != GameSettings.tutorial_revision:
+		# 일시정지 메뉴의 설정이나 도움말에서 튜토리얼을 끄거나 다시 켰다.
+		_read_seen()
+		_turn_hints.clear()
+		_refresh()
+		return
 	if _step.is_empty():
 		if _dice_view.visible:
 			_waits_for_dice = _waits_for_dice or overlay.panel.visible
@@ -732,4 +734,10 @@ func _hint_applies(id: String, actor: CombatUnit) -> bool:
 		TutorialContent.THREAT:
 			# 1-1의 거미는 한 턴에 거의 모든 칸에 닿아 볼 것이 없다. 물러설 자리가 있는 1-2부터 보인다.
 			return not _first_stage
+		TutorialContent.DOWNED:
+			return _actions.units.any(func(unit: CombatUnit) -> bool: return unit.is_ally and not unit.is_summon() and unit.hit_points <= 0)
+		TutorialContent.PIT:
+			return not _first_stage and not _actions.grid.pits.is_empty()
+		TutorialContent.ROCK:
+			return not _first_stage and _actions.get_props().any(func(prop: CombatGrid.Prop) -> bool: return prop.kind == TutorialContent.ROCK)
 	return false

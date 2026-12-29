@@ -50,8 +50,6 @@ var final_stage: bool:
 var last_in_act: bool:
 	get: return state.last_in_act
 	set(value): state.last_in_act = value
-## 처음 여는 정비 화면에서 기본 안내 대신 보일 문구(#1095). 비었으면 기본 안내를 보인다.
-var first_hint: String = ""
 ## 첫 전투 전에 연 정비인지(디버그 테스트 진입). 마치면 다음 스테이지가 아니라 이 스테이지의 전투 준비로 간다.
 var before_battle: bool = false
 ## 마치면 거점 시설이 열리는지. 어느 시설인지는 도착해야 안다.
@@ -322,8 +320,7 @@ func refresh() -> void:
 	_exits.clear()
 	state.clear_selection()
 	title_label.text = tr("정비")
-	hint_label.text = first_hint
-	hint_label.add_theme_color_override("font_color", DIM_COLOR if first_hint.is_empty() else GOLD_COLOR)
+	hint_label.text = ""
 	continue_button.text = (tr("전투 준비") if before_battle
 		else tr("3막 졸업") if final_stage else tr("거점으로") if hub_next else tr("다음 막 시작") if last_in_act
 		else tr("다음 스테이지"))

@@ -17,6 +17,7 @@
 | `scenes/hub/shell_club_screen.gd` | `ShellClubScreen` | 조개 수집 동아리 화면 |
 | `scenes/hub/shell_board.gd` | `ShellBoard` | 조개를 올리는 판(자리 고르기, 올린 조개와 결과 표시) |
 | `scenes/ui/gold_amount.gd` | `GoldAmount` | 골드 아이콘과 수. 전투·거점·정비가 함께 씀 |
+| `scenes/ui/screen_guide.gd` | `ScreenGuide` | 정비와 거점 화면을 처음 열 때 누를 곳을 하나씩 짚는 안내 |
 | `scenes/ui/ui_type.gd` | `UiType` | 글의 종류마다 정한 라벨과 키·마우스 그림. 글자 모양은 공용 테마에 있다 |
 | `scenes/audio/game_music.gd` | `GameMusic` | 화면별 배경음 재생·전환 유지 |
 | `scenes/audio/sound_variants.gd` | `SoundVariants` | 효과음 갈래 묶음·피치 흔들기 |
@@ -56,7 +57,7 @@
 | `scenes/combat/run_track.gd` | `CombatRunTrack` | 막 문양과 스테이지 칸(깬 곳·지금·보스). 전투 HUD와 정비, 막 시작 문양이 함께 씀 |
 | `scenes/combat/act_card.gd` | `CombatActCard` | 막이 시작될 때 잠깐 뜨는 큰 막 문양 |
 | `scenes/combat/tutorial.gd` | `CombatTutorial` | 첫 전투 다섯 단계 안내와 한 줄 안내의 진행·대상 찾기 |
-| `scenes/combat/tutorial_content.gd` | `TutorialContent` | 튜토리얼 문구·순서·조건 값(기획이 고치는 곳) |
+| `scenes/combat/tutorial_content.gd` | `TutorialContent` | 튜토리얼과 화면 안내의 문구·순서·조건 값(기획이 고치는 곳) |
 | `scenes/combat/tutorial_overlay.gd` | `TutorialOverlay` | 튜토리얼 막·밝은 구멍·안내 창·남은 행동 칸·`건너뛰기` |
 | `scenes/combat/turn_order_scroll.gd` | (컨테이너) | 턴 순서 스크롤 영역 입력 필터 |
 | `scenes/combat/hover_tooltip.gd` | `HoverTooltip` | 0.5초 지연 마우스·포커스 호버 설명. 스킬이면 짧은 설명을 띄우고 `F`로 고정한다 |
@@ -90,7 +91,7 @@
 | 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`(유닛 정보·스킬 칸·기록·배치·결과)와 `combat_hud_guidance_test.gd`(설명 창·안내 문구)·`combat_hud_input_test.gd`(마우스·키보드 입력)·`combat_hud_portrait_test.gd`(턴 순서 초상)·`combat_hud_camera_test.gd`(카메라)·`combat_hud_map_test.gd`(지형·칸 표시)·`combat_hud_presentation_test.gd`(이동·공격·반응 연출), `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
-| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
+| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `screen_guide_test.gd`(정비와 거점을 처음 열 때의 안내), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
 | 화면·메뉴·테마·배경음 | `title_test.gd`, `help_test.gd`(도움말의 글과 숫자를 실제 규칙과 대조), `pause_test.gd`, `ui_theme_test.gd`, `readability_test.gd`, `skill_card_test.gd`, `music_test.gd` |
 
 ## `tests/` 수동 QA·보조 스크립트
