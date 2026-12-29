@@ -6,6 +6,7 @@ extends RefCounted
 const DIR: String = "res://scenes/combat/art/dice/"
 ## 그림의 한 변(논리 px). 1 텍셀이 1 논리 px이다.
 const SIDE: float = 48.0
+const BADGE_SIDE: float = 24.0
 const RESULTS: Array[String] = ["success", "failure", "absolute_success", "absolute_failure"]
 const ROLLING_FRAMES: int = 4
 ## 눈을 쓰는 앞면의 가운데(48칸 기준).
@@ -30,7 +31,7 @@ static func rolling(sides: int, frame: int) -> Texture2D:
 	return _load("d%d_rolling" % sides if frame == 0 else "d%d_rolling_%d" % [sides, frame])
 
 
-## 면 수를 적은 24 논리 px 그림. 능력치 줄이나 카드에 쓴다.
+## 면 수를 적은 작은 그림. 어떤 주사위인지만 알리는 자리에 쓴다.
 static func badge(sides: int) -> Texture2D:
 	return _load("d%d_badge" % sides)
 

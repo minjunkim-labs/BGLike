@@ -190,7 +190,7 @@ func _deal_result() -> Control:
 	var line: HBoxContainer = UiType.row([_die], 8)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	var words: VBoxContainer = UiType.column([UiType.row([UiType.value(_deal_name(shop.deal)),
-		_dim(rules.party[shop.deal_ally].get_short_name())], 6)], 2)
+		_dim("%s d%d" % [rules.party[shop.deal_ally].get_short_name(), _die.sides])], 6)], 2)
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(words)
 	if _rolling:

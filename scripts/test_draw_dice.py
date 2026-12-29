@@ -2,7 +2,9 @@
 
 from pathlib import Path
 import hashlib
+import importlib.util
 import itertools
+import re
 import struct
 import subprocess
 import sys
@@ -106,6 +108,14 @@ class DrawDiceTest(unittest.TestCase):
                 shared = colors(bodies[first]) & colors(bodies[second])
                 # 외곽선, 반짝임, 가장 밝은 모서리만 함께 쓴다.
                 self.assertTrue(shared <= {OUTLINE, GLINT, EDGE}, f"d{first}, d{second} 색 {shared}")
+
+    def test_the_cross_sits_where_the_game_draws_the_number(self):
+        generator = importlib.util.spec_from_file_location("draw_dice", GENERATOR)
+        module = importlib.util.module_from_spec(generator)
+        generator.loader.exec_module(module)
+        block = re.search(r"NUMBER_CENTERS[^{]*\{(.*?)\}", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8"), re.S).group(1)
+        centers = {int(s): (int(x), int(y)) for s, x, y in re.findall(r"(\d+): Vector2\((\d+), (\d+)\)", block)}
+        self.assertEqual(module.MARKS, centers)
 
     def test_results_put_a_ring_around_the_same_body(self):
         rings = dict(zip(RESULTS, (SUCCESS, FAILURE, GOLD, PURPLE)))

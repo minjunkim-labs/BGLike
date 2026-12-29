@@ -135,8 +135,6 @@ var _settled_elapsed: float = 0.0
 var _lift: int = 0
 var _tumbling: bool = false
 var _selected: int = 0
-## 멈춘 뒤에만 눈과 합계를 보인다.
-var _settled: bool = false
 ## 패널 왼쪽 위(화면 논리 좌표)와 화면 밖 자리에 있는지. 굴리는 유닛을 따라 매 프레임 다시 정한다.
 var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
@@ -391,7 +389,6 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_settled_elapsed = 0.0
 	_lift = 0
 	_tumbling = true
-	_settled = false
 	_behind = _behind_side(roll)
 	_reserved_rect = _measure_reserved()
 	_target.text = "%s %d" % [roll.target_label, roll.target_value]
@@ -464,7 +461,6 @@ func _settle() -> void:
 			# 버린 주사위는 결과의 색을 받지 않는다. 절대실패면에는 숫자가 없으므로 ×가 있는 그림을 쓴다.
 			die.result = "absolute_failure" if die.shown == CombatChecks.FAILURE_MARK else ""
 			die.alpha = DISCARDED_ALPHA
-	_settled = true
 	_total.text = total_text(result, true)
 	_total.add_theme_color_override("font_color", color)
 	_summary_text = _result_text(absolute)
