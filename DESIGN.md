@@ -169,8 +169,8 @@
 | --- | --- |
 | `Pretendard-Medium.otf` | 본문, 규칙, 버튼, 보조 글 |
 | `Pretendard-Bold.otf` | 제목, 이름, 값, 핵심 숫자, 경고, 확인 창의 제목 |
-| `Galmuri11.ttf` | Pretendard에 없는 기호 |
-| `Galmuri11-Bold.ttf` | 맵 위 팝업 가운데 도트 글자표에 없는 문구, Pretendard에 없는 굵은 기호 |
+| `Galmuri11.ttf` | Pretendard에 없는 기호(굵은 글 포함) |
+| `Galmuri11-Bold.ttf` | 맵 위 팝업 가운데 도트 글자표에 없는 문구 |
 | `Galmuri9.ttf` | 맵 칸에 찍는 적의 수 |
 | `slot_digits.png` | 스킬 칸의 단축키와 남은 횟수, 유닛 위 상태 아이콘의 중첩 수와 `+n`, 아이템 칸의 강화 합계 `+n`. 8로 줄이면 획이 빠져 6×8 칸에 따로 찍은 도트 숫자다. 1280×720에서 12px이라 [읽기 기준](#읽기-기준)의 글자 크기에는 못 미친다 |
 

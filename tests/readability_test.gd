@@ -355,7 +355,8 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 		# 아이템 칸의 강화 합계 `+n`도 같은 도트 숫자다.
 		if not _is_symbol(text) and control is not CombatEnhanceBadge:
 			var main_font: Font = control.get_theme_font("normal_font" if control is RichTextLabel else "font")
-			_check(_missing_letters(main_font, text).is_empty(), "%s: 글꼴에 없는 글자 '%s'" % [where, _missing_letters(main_font, text)])
+			for font: Font in [main_font, control.get_theme_font("bold_font")] if control is RichTextLabel else [main_font]:
+				_check(_missing_letters(font, text).is_empty(), "%s: 글꼴에 없는 글자 '%s'" % [where, _missing_letters(font, text)])
 			var body: float = font_size * FONT_BODIES.get(_font_file(main_font), 0.0) * SMALLEST_SCALE
 			_check(body >= MIN_BODY, "%s: 1280×720 창에서 글자 몸통 %.0fpx < %.0fpx" % [where, body, MIN_BODY])
 		var relaxed: bool = unavailable or font_size >= LARGE_FONT_SIZE or _is_unavailable(control)
