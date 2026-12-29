@@ -97,6 +97,8 @@
 # res://scenes/settings.tscn
 # res://scenes/title.gd
 # res://scenes/title_backdrop.gd
+# res://scenes/ui/dice_art.gd
+# res://scenes/ui/die_face.gd
 # res://scenes/ui/gold_amount.gd
 # res://scenes/ui/localized_value.gd
 # res://scenes/ui/pointer_input.gd
