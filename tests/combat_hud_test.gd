@@ -553,11 +553,20 @@ func _test_resources() -> void:
 		and units[0].shield_points == 7 and units[0].shield_turns == CombatActionRules.SHIELD_TURNS,
 		"성스러운 장막은 보조 행동 기호 한 개만 쓰고 건강 굴림값만큼 방어막")
 	_check("방어막 7 (3턴)" in hud.status_text(), "유닛 정보에 방어막 값과 남은 턴 표시")
+	var fractions: Vector2 = units[0].get_bar_fractions()
+	var shield: Rect2 = hud.shield_bar.shield_rect()
+	var room: float = hud.health_bar.size.x - 2.0
+	_check("HP %d/%d+7" % [units[0].hit_points, units[0].get_max_hit_points()] in hud.vitals_label.get_parsed_text(),
+		"유닛 정보의 HP 옆에 방어막 수치: " + hud.vitals_label.get_parsed_text())
+	_check(absf(shield.size.x - room * fractions.y) <= 1.0 and shield.position.x >= room * fractions.x
+		and absf(hud.health_bar.ratio - fractions.x) < 0.01 and shield.end.x <= hud.health_bar.size.x - 1.0,
+		"유닛 정보 HP 막대의 HP와 방어막 구간은 맵 위 막대와 같은 비율: %s / %s" % [shield, fractions])
 	_check((buttons["holy_veil"] as Button).disabled, "보조 행동 소진 비활성화")
 	units[0].clear_unit_effects()
 	units[0].movement_left = 0
 	units[0].action_left = 0
 	battle.call("_update_turn_ui")
+	_check(not hud.shield_bar.shield_rect().has_area() and "+" not in hud.vitals_label.get_parsed_text(), "방어막이 사라지면 막대와 수치도 사라짐")
 	_check(FramePixels.face(hud.end_button.get_theme_stylebox("normal")) == PROMPT_FACE and turns.current_unit == units[0],
 		"할 일이 없으면 색만 변경하고 턴 유지")
 	await process_frame

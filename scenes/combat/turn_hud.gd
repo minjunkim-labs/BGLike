@@ -68,6 +68,34 @@ class AbilitySlot extends HBoxContainer:
 			draw_rect(Rect2(Vector2.ZERO, size), FOCUS_COLOR, false, 1.0)
 
 
+## HP 막대에서 HP 뒤에 이어지는 방어막 구간. 맵 위 막대와 같은 색이고, 채움처럼 바탕의 1px 외곽선 안에만 그린다.
+class ShieldBar extends Control:
+	var _fractions: Vector2 = Vector2.ZERO
+
+	func _init() -> void:
+		name = "Shield"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	## fractions는 CombatUnit.get_bar_fractions()의 (HP, 방어막) 비율이다.
+	func show_shield(fractions: Vector2) -> void:
+		_fractions = fractions
+		queue_redraw()
+
+	## 방어막 구간. 방어막이 없으면 빈 사각형이다. 조금만 남아도 1px은 보인다.
+	func shield_rect() -> Rect2:
+		if _fractions.y <= 0.0:
+			return Rect2()
+		var room: float = size.x - 2.0
+		var from: float = minf(roundf(room * _fractions.x), room - 1.0)
+		var to: float = maxf(roundf(room * (_fractions.x + _fractions.y)), from + 1.0)
+		return Rect2(1.0 + from, 1.0, to - from, size.y - 2.0)
+
+	func _draw() -> void:
+		if _fractions.y > 0.0:
+			draw_rect(shield_rect(), CombatUnit.SHIELD_COLOR)
+
+
 ## 스킬 독 위에 그룹마다 자원 기호와 이름을 적은 이름표를 세운다. 색을 몰라도 무엇을 쓰는 칸인지 읽힌다.
 ## 행동: 초록(#4ADE80) ●, 보조 행동: 호박(#F59E0B) ▲, 반응: 보라(#A78BFA) ◆, 마법 슬롯: 하늘(#67E8F9).
 class DockGroupHeader extends Control:
@@ -379,6 +407,8 @@ var grid: CombatGrid
 @onready var resource_label: RichTextLabel = $UnitDetails/UnitPanel/Info/Resources
 @onready var status_row: HFlowContainer = $UnitDetails/UnitPanel/Info/StatusRow
 @onready var health_bar: ProgressBar = $UnitDetails/UnitPanel/Info/Health
+## 유닛 정보 HP 막대의 방어막 구간.
+var shield_bar: ShieldBar = ShieldBar.new()
 @onready var end_button: Button = $EndTurn
 ## 행동이 남은 턴 종료를 한 번 더 묻는 창과 다시 묻지 않기 칸.
 var end_turn_dialog: ConfirmationDialog = ConfirmationDialog.new()
@@ -868,6 +898,7 @@ func _configure_unit_card() -> void:
 	stats_toggle_button.pressed.connect(func() -> void: set_stats_expanded(not _stats_expanded))
 	title_row.add_child(stats_toggle_button)
 	health_bar.reparent(header_right)
+	health_bar.add_child(shield_bar)
 	vitals_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	enemy_skill_row.name = "EnemySkills"
 	enemy_skill_row.add_theme_constant_override("h_separation", 2)
@@ -1933,12 +1964,15 @@ func show_unit(shown: CombatUnit) -> void:
 	unit_portrait.texture = CombatUnit.face_texture(unit.get_art_id(), not unit.is_ally, UNIT_CARD_FACE)
 	UiFrames.put(_portrait_tile, "panel", _portrait_frames[unit.is_ally])
 	_portrait_tile.show()
-	health_bar.max_value = unit.get_max_hit_points()
+	# 방어막이 있으면 머리 위 막대와 같은 비율로 HP 뒤에 이어 붙인다.
+	health_bar.max_value = maxi(unit.get_max_hit_points(), unit.hit_points + unit.shield_points)
 	health_bar.value = unit.hit_points
+	shield_bar.show_shield(unit.get_bar_fractions())
 	var phalanx: int = grid.phalanx_bonus(unit) if grid != null else 0
-	vitals_label.text = "[img=12x12]%s[/img] %s  [img=12x12]%s[/img] %s  [img=12x12]%s[/img] %d/%d" % [
+	vitals_label.text = "[img=12x12]%s[/img] %s%s  [img=12x12]%s[/img] %s  [img=12x12]%s[/img] %d/%d" % [
 		CombatUnit.stat_icon_path("hp"),
 		tr("HP %d/%d") % [unit.hit_points, unit.get_max_hit_points()],
+		"" if unit.shield_points == 0 else "[color=#%s]+%d[/color]" % [CombatUnit.SHIELD_COLOR.to_html(false), unit.shield_points],
 		CombatUnit.stat_icon_path("ac"),
 		tr("AC %d") % (unit.get_armor_class() + phalanx),
 		CombatUnit.stat_icon_path("movement"),
