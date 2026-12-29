@@ -4,7 +4,7 @@ set -euo pipefail
 # An entry may carry Godot user arguments after a space; the save test takes its share as "index/count".
 tests=(
   tests/combat_hud_old_test.gd
-  tests/combat_hud{,_camera,_presentation,_input,_portrait,_map}_test.gd
+  tests/combat_hud{,_guidance,_camera,_presentation,_input,_portrait,_map}_test.gd
 )
 check_qa=true
 if [ "$#" -gt 0 ]; then

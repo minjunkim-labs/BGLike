@@ -4,7 +4,8 @@ extends "res://tests/combat_hud_base.gd"
 
 func _run_tests() -> void:
 	await _open_battle()
-	await _test_archer_moving_shot_input()
+	_finish_tutorial()
+	_dress_archer()
 	await _test_mouse_controls_and_inspection()
 	await _test_ally_range_and_action_display()
 	await _test_threat_range_input()
@@ -17,179 +18,8 @@ func _run_tests() -> void:
 	await _close_battle()
 
 
-## 궁수 스킬 패널과 무빙샷 입력(#528): 공격 뒤 선택이 무빙샷으로 바뀌고, 같은 빈 칸을 두 번 좌클릭하면 도약한다.
-func _test_archer_moving_shot_input() -> void:
-	print("TST _test_archer_moving_shot_input %d" % Time.get_ticks_msec())
-	_reset_units()
-	var archer: CombatUnit = units[1]
-	archer.armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
-	var target: CombatUnit = units[3]
-	units[0].cell = Vector2i(0, 9)
-	archer.cell = Vector2i(4, 4)
-	units[2].cell = Vector2i(9, 9)
-	target.cell = Vector2i(4, 7)
-	target.reaction_left = 0
-	turns.select_unit(archer)
-	battle.call("_update_turn_ui")
-	await process_frame
-	var buttons: Dictionary = hud.get("_actions")
-	var passives: Dictionary = hud.get("_passives")
-	var dots: Dictionary = hud.get("_passive_dots")
-	var shown: Array[String] = []
-	for action: String in buttons:
-		if (buttons[action] as Button).is_visible_in_tree():
-			shown.append(action)
-	_check(shown == ["attack", "trick_arrow", "firework_arrow", "whistle", "aegisal", "bow_bash", "shove", "jump", "oil_throw", "stealth", "reflex"], "궁수 스킬 패널의 버튼(공용 밀치기 포함, 물약 칸이 비면 물약류 버튼은 숨김): " + str(shown))
-	# 기름병 던지기: 버튼을 고르고 칸을 한 번 누르면 십자 범위를 보이고, 같은 칸을 다시 누르면 던진다(#500 2a).
-	var oil_cells: Array[Vector2i] = []
-	oil_cells.assign(actions.aim_cells(archer, "oil_throw").filter(func(cell: Vector2i) -> bool:
-		return cell != archer.cell and actions.grounds.oil_site_ok(cell, cell)))
-	_check(not oil_cells.is_empty(), "기름병 검사 전제: 던질 수 있는 칸이 있음")
-	if not oil_cells.is_empty():
-		battle.call("_on_action_selected", "oil_throw")
-		var oil_selection: CombatSelection = battle.get("selection") as CombatSelection
-		_check(oil_selection.selected_action == "oil_throw", "기름병 던지기 버튼은 칸 조준 모드로 들어감")
-		battle.call("_select_aim_cell", oil_cells[0])
-		_check(actions.get_grounds().all(func(ground: CombatGrounds.Ground) -> bool: return ground.kind != "oil")
-			and oil_selection.preview_cell == oil_cells[0], "첫 클릭은 칸만 고르고 던지지 않음")
-		battle.call("_select_aim_cell", oil_cells[0])
-		_check(actions.get_grounds().any(func(ground: CombatGrounds.Ground) -> bool:
-			return ground.kind == "oil" and ground.cell == oil_cells[0]) and archer.oil_throw_left == 0,
-			"같은 칸을 다시 누르면 그 칸에 기름을 던짐")
-		actions.grounds.remove_kind("oil")
-		archer.oil_throw_left = 1
-		archer.bonus_action_left = 1
-		battle.call("_update_turn_ui")
-	# 물약류 버튼(#576): 가진 종류만 보이고 개수를 배지로 보이며 기름병 던지기 앞에 놓인다.
-	var potion_button: Button = buttons["potion"]
-	var bottle_button: Button = buttons["oil_bottle"]
-	_check(not potion_button.is_visible_in_tree() and not bottle_button.is_visible_in_tree(), "물약 칸이 비면 두 종류 버튼 모두 숨김")
-	archer.potions.assign(["healing_potion", "oil_bottle", "oil_bottle"])
-	battle.call("_update_turn_ui")
-	var badges: Dictionary = hud.get("_badges")
-	_check(potion_button.is_visible_in_tree() and bottle_button.is_visible_in_tree()
-		and (badges["potion"] as Label).text == "×1" and (badges["oil_bottle"] as Label).text == "×2",
-		"가진 종류마다 버튼과 남은 개수 배지")
-	_check(potion_button.get_index() < bottle_button.get_index() and bottle_button.get_index() < (buttons["oil_throw"] as Button).get_index(),
-		"버튼 순서는 회복 물약, 기름병, 기름병 던지기")
-	var bottle_icon: Texture2D = bottle_button.icon
-	_check(bottle_icon != null and bottle_icon != (buttons["oil_throw"] as Button).icon and bottle_icon != potion_button.icon,
-		"기름병 버튼은 던지기·회복 물약과 다른 그림")
-	archer.potions.assign(["oil_bottle"])
-	battle.call("_update_turn_ui")
-	_check(not potion_button.is_visible_in_tree() and bottle_button.is_visible_in_tree(), "회복 물약이 없으면 그 버튼만 숨김")
-	var bottle_cells: Array[Vector2i] = []
-	bottle_cells.assign(actions.aim_cells(archer, "oil_bottle").filter(func(cell: Vector2i) -> bool:
-		return cell != archer.cell and actions.grounds.oil_site_ok(cell, cell)))
-	_check(not bottle_cells.is_empty(), "기름병 검사 전제: 던질 수 있는 칸이 있음")
-	if not bottle_cells.is_empty():
-		battle.call("_on_action_selected", "oil_bottle")
-		var bottle_selection: CombatSelection = battle.get("selection") as CombatSelection
-		_check(bottle_selection.selected_action == "oil_bottle", "기름병 버튼은 칸 조준 모드로 들어감")
-		battle.call("_select_aim_cell", bottle_cells[0])
-		_check(archer.potions == ["oil_bottle"] and bottle_selection.preview_cell == bottle_cells[0], "첫 클릭은 칸만 고름")
-		battle.call("_select_aim_cell", bottle_cells[0])
-		_check(actions.get_grounds().any(func(ground: CombatGrounds.Ground) -> bool:
-			return ground.kind == "oil" and ground.cell == bottle_cells[0]) and archer.potions.is_empty() and archer.oil_throw_left == 1
-			and not bottle_button.is_visible_in_tree(), "같은 칸을 다시 누르면 던지고 마지막 기름병이면 버튼이 사라짐")
-		actions.grounds.remove_kind("oil")
-		archer.bonus_action_left = 1
-		battle.call("_update_turn_ui")
-	# 장난스러운 화살·폭죽 화살(#500 2b): 첫 클릭은 칸만 고르고 같은 칸을 다시 누르면 쏜다.
-	var free_cells: Array[Vector2i] = []
-	free_cells.assign(actions.aim_cells(archer, "trick_arrow").filter(func(cell: Vector2i) -> bool:
-		return actions.grid.unit_at(cell) == null and actions.grid.prop_at(cell) == null))
-	_check(not free_cells.is_empty(), "화살 검사 전제: 빈 칸이 있음")
-	if not free_cells.is_empty():
-		var arrow_selection: CombatSelection = battle.get("selection") as CombatSelection
-		for arrow: String in ["trick_arrow", "firework_arrow"]:
-			archer.action_left = 1
-			archer.firework_arrow_left = 1
-			actions.dice = ScriptedDice.new([], []).then_seeded()
-			battle.call("_on_action_selected", arrow)
-			_check(arrow_selection.selected_action == arrow, "%s 버튼은 칸 조준 모드로 들어감" % arrow)
-			await battle.call("_select_aim_cell", free_cells[0])
-			_check(archer.action_left == 1 and arrow_selection.preview_cell == free_cells[0], "%s 첫 클릭은 칸만 고름" % arrow)
-			await battle.call("_select_aim_cell", free_cells[0])
-			_check(archer.action_left == 0 and (arrow != "firework_arrow" or archer.firework_arrow_left == 0),
-				"%s 같은 칸을 다시 누르면 쏨" % arrow)
-		archer.action_left = 1
-		archer.firework_arrow_left = 1
-		archer.moving_shot_ready = false
-		archer.moving_shot_spent = false
-		arrow_selection.finish_execution()
-		battle.call("_update_turn_ui")
-	_check((passives["moving_shot"] as Button).visible and not (passives["phalanx"] as Button).visible
-		and not (dots["moving_shot"] as Label).visible and (passives["moving_shot"] as Button).disabled,
-		"궁수 패시브 칸의 무빙샷은 도약할 수 없는 동안 꺼짐")
-	var selection: CombatSelection = battle.get("selection") as CombatSelection
-	# 활 후려치기를 고르고 주변의 적을 처음 누르면, 필드 미리보기가 힘 d6 근접 판정(원거리 불리 없음)을 보인다.
-	target.cell = Vector2i(4, 5)
-	battle.call("_update_turn_ui")
-	await process_frame
-	(buttons["bow_bash"] as Button).pressed.emit()
-	await _click(target.get_global_transform_with_canvas() * Vector2(0, target.floor_offset_y))
-	var bash: CombatChecks.AttackPreview = actions.grid.attack_preview(archer, target, "bow_bash")
-	_check(selection.selected_action == "bow_bash" and selection.preview_target == target and archer.bonus_action_left == 1
-		and actions.grid.attack_preview(archer, target).mode == CombatChecks.RollMode.DISADVANTAGE
-		and hud.preview_label.text == tr("명중률 %.1f%% · %s") % [bash.chance * 100.0, tr("일반")],
-		"활 후려치기 필드 미리보기는 그 동작의 명중률과 일반 판정: " + hud.preview_label.text)
-	(buttons["attack"] as Button).pressed.emit()
-	target.cell = Vector2i(4, 7)
-	battle.call("_update_turn_ui")
-	await process_frame
-	actions.dice = ScriptedDice.new([15, 2], [20, 20])
-	var point: Vector2 = target.get_global_transform_with_canvas() * Vector2(0, target.floor_offset_y)
-	await _click(point)
-	await _click(point)
-	_check(archer.action_left == 0 and archer.moving_shot_ready and selection.selected_action == "moving_shot",
-		"공격 뒤 선택이 무빙샷으로 바뀜")
-	var cells: Array[Vector2i] = battle.get("movement_cells")
-	_check(cells.size() == 8 and CombatGrid.surrounding_cells(archer.cell).all(func(cell: Vector2i) -> bool: return cell in cells),
-		"도약할 주변 빈 칸 8개를 표시: " + str(cells))
-	_check((dots["moving_shot"] as Label).visible and not (passives["moving_shot"] as Button).disabled,
-		"도약할 수 있는 동안 무빙샷 켜짐 점")
-	(buttons["aegisal"] as Button).pressed.emit()
-	_check(selection.selected_action == "aegisal" and archer.moving_shot_ready and archer.bonus_action_left == 1,
-		"다른 버튼을 고르기만 하면 도약 기회가 남음")
-	(passives["moving_shot"] as Button).pressed.emit()
-	_check(selection.selected_action == "moving_shot", "무빙샷 패시브 버튼으로 다시 도약 선택")
-	var map: CombatMap = battle.get_node("Map") as CombatMap
-	var leap: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(5, 4))
-	# 도약 미리보기의 미끌거림 안내(#600): 기름 칸에 착지하면 보이고, 기름이 없으면 보이지 않는다.
-	var slip_note: String = "미끌거림: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
-	var dry: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(4, 3))
-	await _click(dry)
-	_check(selection.preview_cell == Vector2i(4, 3) and slip_note not in hud.preview_label.text,
-		"기름이 없는 도약 미리보기에는 미끌거림 안내가 없음: " + hud.preview_label.text)
-	actions.grounds.add(archer, Vector2i(5, 4), "oil")
-	await _click(leap)
-	_check(archer.cell == Vector2i(4, 4) and selection.preview_cell == Vector2i(5, 4), "첫 좌클릭은 착지 칸 미리보기")
-	_check(slip_note in hud.preview_label.text, "기름 칸으로 도약하는 미리보기에 미끌거림 안내: " + hud.preview_label.text)
-	actions.grounds.clear()
-	await _click(leap)
-	_check(archer.cell == Vector2i(5, 4) and archer.movement_left == archer.get_movement() and not archer.moving_shot_ready
-		and selection.selected_action == "attack" and not (dots["moving_shot"] as Label).visible,
-		"같은 칸 두 번째 좌클릭으로 이동력 없이 도약하고 선택을 되돌림")
-	# 걷기 미리보기의 미끌거림 안내는 그대로다(#600 회귀).
-	actions.grounds.add(archer, Vector2i(5, 5), "oil")
-	var walk: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(5, 6))
-	await _click(walk, MOUSE_BUTTON_RIGHT)
-	_check(selection.selected_action == "move" and not selection.preview_path.is_empty() and slip_note in hud.preview_label.text,
-		"걷기 미리보기는 기름 칸 경로에 미끌거림 안내: " + hud.preview_label.text)
-	actions.grounds.clear()
-	selection.clear_preview()
-	# 뒤 검사가 쓰는 처음 배치로 되돌린다.
-	units[0].cell = Vector2i(4, 9)
-	archer.cell = Vector2i(5, 9)
-	units[2].cell = Vector2i(4, 8)
-	target.cell = Vector2i(7, 9)
-	_reset_units()
-	battle.call("_update_turn_ui")
-
-
 func _test_mouse_controls_and_inspection() -> void:
-	print("TST _test_mouse_controls_and_inspection %d" % Time.get_ticks_msec())
+	print("TST _test_mouse_controls_and_inspection %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -291,7 +121,7 @@ func _test_mouse_controls_and_inspection() -> void:
 
 ## #761: 아군 기본 선택(파랑 이동 + 빨간 기본 공격 도달 윤곽)과 명시적 동작 선택(해당 동작 사거리만 표시).
 func _test_ally_range_and_action_display() -> void:
-	print("TST _test_ally_range_and_action_display %d" % Time.get_ticks_msec())
+	print("TST _test_ally_range_and_action_display %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var warrior: CombatUnit = units[0]
@@ -428,7 +258,7 @@ func _shows_counts(expected: Dictionary[Vector2i, int]) -> bool:
 ## 고정한 스킬 설명: Esc는 메뉴를 열지 않고 창만 닫고, 창 아래 유닛은 호버하지 않으며, 차례가 바뀌면 닫힌다.
 ## 부르기 전과 같은 자리(적 위)에 마우스를 되돌린다.
 func _test_pinned_card() -> void:
-	print("TST _test_pinned_card %d" % Time.get_ticks_msec())
+	print("TST _test_pinned_card %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	var button: Button = hud.action_button("attack")
 	var enemy_at: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
@@ -456,7 +286,7 @@ func _test_pinned_card() -> void:
 
 
 func _test_threat_range_input() -> void:
-	print("TST _test_threat_range_input %d" % Time.get_ticks_msec())
+	print("TST _test_threat_range_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
@@ -614,7 +444,7 @@ func _test_threat_range_input() -> void:
 
 ## 위협 범위 갱신은 행동 중(busy)에는 건너뛰고 행동이 끝나면 한 번 반영한다(#840).
 func _test_threat_skipped_while_busy() -> void:
-	print("TST _test_threat_skipped_while_busy %d" % Time.get_ticks_msec())
+	print("TST _test_threat_skipped_while_busy %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
@@ -667,7 +497,7 @@ func _test_threat_skipped_while_busy() -> void:
 
 
 func _test_group_keyboard() -> void:
-	print("TST _test_group_keyboard %d" % Time.get_ticks_msec())
+	print("TST _test_group_keyboard %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var portraits: Dictionary = hud.get("_portraits")
 	hud.end_button.grab_focus()
@@ -717,7 +547,7 @@ func _test_group_keyboard() -> void:
 
 
 func _test_skill_bar_keys() -> void:
-	print("TST _test_skill_bar_keys %d" % Time.get_ticks_msec())
+	print("TST _test_skill_bar_keys %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].potions.assign(["healing_potion"])
 	turns.select_unit(units[0])
@@ -866,7 +696,7 @@ func _joypad(button: JoyButton) -> void:
 
 
 func _test_rock_preview_guidance() -> void:
-	print("TST _test_rock_preview_guidance %d" % Time.get_ticks_msec())
+	print("TST _test_rock_preview_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var actor: CombatUnit = units[0]
 	var origin: Vector2i = Vector2i(5, 5)
@@ -899,7 +729,7 @@ func _test_rock_preview_guidance() -> void:
 
 ## 휩쓸기(#426): 주변 칸을 좌클릭하면 영향 칸과 대상별 명중률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_sweep_input() -> void:
-	print("TST _test_sweep_input %d" % Time.get_ticks_msec())
+	print("TST _test_sweep_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[0]
@@ -966,7 +796,7 @@ func _test_sweep_input() -> void:
 
 ## 효시(#500): 아무 칸이나 좌클릭해 방향을 고르면 겨눈 선과 띠, 대상별 의지 내성 성공률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_whistle_input() -> void:
-	print("TST _test_whistle_input %d" % Time.get_ticks_msec())
+	print("TST _test_whistle_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[1]

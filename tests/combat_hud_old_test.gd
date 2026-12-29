@@ -196,7 +196,7 @@ func _button_lines(panel: Control) -> int:
 
 ## 떨어진 아이템의 칸 아이콘, 마우스 오버 수치, 이동·점프 미리보기의 줍기 표시(#529).
 func _test_floor_loot_ui() -> void:
-	print("TST _test_floor_loot_ui %d" % Time.get_ticks_msec())
+	print("TST _test_floor_loot_ui %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
 	var weapon: Dictionary = {"id": "shortbow", "stats": {"attack_bonus": 2, "damage_bonus": 3}}
@@ -257,7 +257,7 @@ func _floor_loot_markers(map: CombatMap) -> Array[Node]:
 
 ## 경로 띠의 폭과 높이 경사(#1009). 가운데 칸이 한 칸 높고, 네 방향 이웃과 오가는 반 칸 띠를 본다.
 func _test_floor_path_geometry() -> void:
-	print("TST _test_floor_path_geometry %d" % Time.get_ticks_msec())
+	print("TST _test_floor_path_geometry %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 3)
 	var center: Vector2i = Vector2i(1, 1)
@@ -325,7 +325,7 @@ func _pixels_connected(pixels: Dictionary[Vector2i, bool]) -> bool:
 
 ## 막마다 지형·소품 색 변형을 쓴다(#1041). 원본 TileSet은 바꾸지 않고, 변형이 없는 소품은 1막 그림을 쓴다.
 func _test_act_map_art() -> void:
-	print("TST _test_act_map_art %d" % Time.get_ticks_msec())
+	print("TST _test_act_map_art %d %s" % [Time.get_ticks_msec(), _digest()])
 	var floors: TileSet = load("res://scenes/combat/floor_tiles.tres") as TileSet
 	var original: Texture2D = (floors.get_source(0) as TileSetAtlasSource).texture
 	var grid: CombatGrid = CombatGrid.new()
@@ -356,7 +356,7 @@ func _test_act_map_art() -> void:
 ## 비네트는 맵 위·HUD 아래에 놓여 클릭을 막지 않고, 맵 바깥 색을 쓰는 곳이 모두 같다(#961, #986).
 ## 부트 화면 배경은 scripts/test_draw_app_icon.py가 배경색과 맞춘다.
 func _test_map_surroundings() -> void:
-	print("TST _test_map_surroundings %d" % Time.get_ticks_msec())
+	print("TST _test_map_surroundings %d %s" % [Time.get_ticks_msec(), _digest()])
 	var ui: CanvasLayer = battle.get_node("UI") as CanvasLayer
 	var vignette: ColorRect = ui.get_node("Vignette") as ColorRect
 	_check(vignette.get_index() == 0 and vignette.mouse_filter == Control.MOUSE_FILTER_IGNORE
@@ -401,7 +401,7 @@ func _test_map_surroundings() -> void:
 
 ## 풀은 맞닿은 두 칸이 같은 변 무늬를 쓰고, 다른 재질은 제 열 안에서만 고른다. 음수 칸(맵 바깥 풍경)도 같다.
 func _test_ground_columns() -> void:
-	print("TST _test_ground_columns %d" % Time.get_ticks_msec())
+	print("TST _test_ground_columns %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grass: Dictionary[int, bool] = {}
 	for y: int in range(-20, 20):
 		for x: int in range(-20, 20):
@@ -422,7 +422,7 @@ func _test_ground_columns() -> void:
 
 ## 가장자리 풀은 높이가 같은 풀 이웃과 맞닿은 변에만 놓이고, 다른 바닥 표시보다 아래에 있다.
 func _test_grass_fringes() -> void:
-	print("TST _test_grass_fringes %d" % Time.get_ticks_msec())
+	print("TST _test_grass_fringes %d %s" % [Time.get_ticks_msec(), _digest()])
 	var stage: CombatStage = CombatStage.new()
 	stage.path_cells = [Vector2i(1, 1)]
 	stage.stone_cells = [Vector2i(1, 2)]
@@ -455,7 +455,7 @@ func _test_grass_fringes() -> void:
 
 ## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
 func _test_hazard_grounds(map: CombatMap) -> void:
-	print("TST _test_hazard_grounds %d" % Time.get_ticks_msec())
+	print("TST _test_hazard_grounds %d %s" % [Time.get_ticks_msec(), _digest()])
 	var cell: Vector2i = Vector2i(1, 1)
 	var grounds: Array[CombatGrounds.Ground] = []
 	for kind: String in ["fog", "oil", "burn", "fog"]:
@@ -489,7 +489,7 @@ func _test_hazard_grounds(map: CombatMap) -> void:
 
 ## 맞닿은 독안개와 기름은 높이가 달라도 한 덩이로 이어진다. 다른 종류나 사이가 비어 닿지 않는 모서리 칸과는 잇지 않는다. 다른 장판과 겹친 독안개는 성긴 그림이다.
 func _test_linked_grounds(map: CombatMap) -> void:
-	print("TST _test_linked_grounds %d" % Time.get_ticks_msec())
+	print("TST _test_linked_grounds %d %s" % [Time.get_ticks_msec(), _digest()])
 	_check(CombatGroundArt.HAZARDS.get_size() == Vector2(CombatGroundArt.LINKED.size(), CombatGroundArt.THIN_FOG_ROW + 1) * Vector2(CombatGroundArt.TILE),
 		"그림의 열은 이어진 모양의 수와 같다")
 	for links: int in range(256):
@@ -537,7 +537,7 @@ func _test_linked_grounds(map: CombatMap) -> void:
 
 ## 바위가 구를 길은 칸마다 이어진 띠이고, 부딪힐 유닛의 칸마다 붉은 마름모 하나를 둔다. 제자리에서 멈추면 그 칸에만 마름모를 둔다.
 func _test_rock_preview(map: CombatMap) -> void:
-	print("TST _test_rock_preview %d" % Time.get_ticks_msec())
+	print("TST _test_rock_preview %d %s" % [Time.get_ticks_msec(), _digest()])
 	var counts: Callable = func() -> Array[int]:
 		var names: Array = map._overlays.map(func(node: Node2D) -> String: return node.name)
 		return [names.filter(func(name: String) -> bool: return name.begins_with("RockPath")).size(),
@@ -558,7 +558,7 @@ func _test_rock_preview(map: CombatMap) -> void:
 
 ## 물과 나무만 움직인다(#1048). 나무는 막별 흔들림 재질을, 다른 소품은 멈춘 재질을 쓴다. 물결은 높이마다 다른 윗면 시작 줄을 따른다.
 func _test_map_motion() -> void:
-	print("TST _test_map_motion %d" % Time.get_ticks_msec())
+	print("TST _test_map_motion %d %s" % [Time.get_ticks_msec(), _digest()])
 	var sway: Shader = load("res://scenes/combat/art/tree_sway.gdshader") as Shader
 	var stage: CombatStage = CombatStage.new()
 	stage.scenery[Vector2i(0, 0)] = "tree"
@@ -590,7 +590,7 @@ func _test_map_motion() -> void:
 
 
 func _test_movement_overlay() -> void:
-	print("TST _test_movement_overlay %d" % Time.get_ticks_msec())
+	print("TST _test_movement_overlay %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 2)
 	grid.heights[Vector2i(1, 0)] = 1
@@ -686,7 +686,7 @@ func _reach_edges(map: CombatMap) -> Array:
 
 ## 도달 외곽선은 범위의 바깥 둘레 한 줄이다. 안쪽 칸·벽·낭떠러지 둘레와 맵 가장자리에는 긋지 않는다(대각 이동 문서 1-7).
 func _test_reach_outline() -> void:
-	print("TST _test_reach_outline %d" % Time.get_ticks_msec())
+	print("TST _test_reach_outline %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(6, 6)
 	grid.pits = [Vector2i(1, 1)]
@@ -714,7 +714,7 @@ func _test_reach_outline() -> void:
 ## #762: 이동 경로의 기회 공격 사전 경고 아이콘 및 안내 문구(#733).
 ## 위협 칸 노드는 칸별로 재사용하고, _threat_overlays에는 보이는 노드만 담는다(#840).
 func _test_threat_overlay_pool() -> void:
-	print("TST _test_threat_overlay_pool %d" % Time.get_ticks_msec())
+	print("TST _test_threat_overlay_pool %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
 	var map: CombatMap = CombatMap.new()
@@ -740,7 +740,7 @@ func _test_threat_overlay_pool() -> void:
 
 
 func _test_opportunity_attack_warning() -> void:
-	print("TST _test_opportunity_attack_warning %d" % Time.get_ticks_msec())
+	print("TST _test_opportunity_attack_warning %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
 	var ally: CombatUnit = units[0]
@@ -876,7 +876,7 @@ func _test_opportunity_attack_warning() -> void:
 
 ## #623: 행동 유닛 발밑 칸 표시(#516 1절). 맵 함수 단독 검사.
 func _test_turn_tile_map() -> void:
-	print("TST _test_turn_tile_map %d" % Time.get_ticks_msec())
+	print("TST _test_turn_tile_map %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
 	grid.heights[Vector2i(1, 0)] = 1
@@ -959,7 +959,7 @@ func _edge_count(border: int) -> int:
 
 ## 높은 땅 뒤: 한 단 낮은 뒤 칸은 보이므로 그 칸이 둘레를 긋고, 두 단 낮은 뒤 칸은 가리므로 높은 칸의 모서리에도 긋는다.
 func _test_threat_behind_height() -> void:
-	print("TST _test_threat_behind_height %d" % Time.get_ticks_msec())
+	print("TST _test_threat_behind_height %d %s" % [Time.get_ticks_msec(), _digest()])
 	for drop: int in [1, 2]:
 		var grid: CombatGrid = CombatGrid.new()
 		grid.map_size = Vector2i(1, 3)
@@ -994,7 +994,7 @@ func _test_threat_behind_height() -> void:
 
 ## 낭떠러지마다 테두리를 하나 두고, 높은 땅에 가린 둘레는 뛰거나 미는 동작을 고를 때만 비춘다.
 func _test_pit_rims() -> void:
-	print("TST _test_pit_rims %d" % Time.get_ticks_msec())
+	print("TST _test_pit_rims %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 4)
 	grid.pits = [Vector2i(1, 1), Vector2i(2, 1)]
@@ -1017,7 +1017,7 @@ func _test_pit_rims() -> void:
 
 ## 기름이나 위험한 칸을 앞의 사물이 가리면 비쳐 보이고, 상태가 사라지면 되돌아온다.
 func _test_cells_behind_props() -> void:
-	print("TST _test_cells_behind_props %d" % Time.get_ticks_msec())
+	print("TST _test_cells_behind_props %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 4)
 	var map: CombatMap = CombatMap.new()
@@ -1052,7 +1052,7 @@ func _test_cells_behind_props() -> void:
 
 
 func _test_threat_overlay() -> void:
-	print("TST _test_threat_overlay %d" % Time.get_ticks_msec())
+	print("TST _test_threat_overlay %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(3, 2)
 	var map: CombatMap = CombatMap.new()
@@ -1106,7 +1106,7 @@ func _test_threat_overlay() -> void:
 
 ## #392: 높이가 다른 이웃 칸의 윗면 경계. 실제로 그린 두 배 밀도 텍스처의 가장자리 도트를 읽는다.
 func _test_height_edges() -> void:
-	print("TST _test_height_edges %d" % Time.get_ticks_msec())
+	print("TST _test_height_edges %d %s" % [Time.get_ticks_msec(), _digest()])
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 4)
 	grid.heights[Vector2i(1, 1)] = 1
@@ -1185,7 +1185,7 @@ func _cost_text(marks: Control) -> String:
 
 ## 고정 28×28 스킬 칸(#910)은 이름표의 자원 말고 더 쓰는 비용만 오른쪽 아래에 표시하고, 단축키와 남은 횟수는 도트 숫자다.
 func _test_cost_slot_and_face() -> void:
-	print("TST _test_cost_slot_and_face %d" % Time.get_ticks_msec())
+	print("TST _test_cost_slot_and_face %d %s" % [Time.get_ticks_msec(), _digest()])
 	var buttons: Dictionary = hud.get("_actions")
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
@@ -1278,7 +1278,7 @@ func _test_cost_slot_and_face() -> void:
 
 ## 비용 기호 목록은 묶음의 자원에 복합 비용의 보조 행동만 더한다. 이동력은 기호가 없다(#517).
 func _test_cost_marks() -> void:
-	print("TST _test_cost_marks %d" % Time.get_ticks_msec())
+	print("TST _test_cost_marks %d %s" % [Time.get_ticks_msec(), _digest()])
 	_check(CombatActionRules.cost_marks("attack") == [0] and CombatActionRules.cost_marks("cross_slash") == [0, 1]
 		and CombatActionRules.cost_marks("steel_charge") == [1] and CombatActionRules.cost_marks("opportunity") == [2]
 		and CombatActionRules.cost_marks("reflex") == [2], "비용 기호 목록: 복합 비용은 보조 행동을 더하고 이동력은 기호 없음")
@@ -1286,7 +1286,7 @@ func _test_cost_marks() -> void:
 
 ## 윤곽 안쪽 칠, 검 계열의 모양, 공격과 장비 검의 같음을 원본 픽셀로 본다(#517).
 func _test_skill_icon_pixels() -> void:
-	print("TST _test_skill_icon_pixels %d" % Time.get_ticks_msec())
+	print("TST _test_skill_icon_pixels %d %s" % [Time.get_ticks_msec(), _digest()])
 	var masks: Dictionary[String, Array] = {}
 	for action: String in CombatActionRules.NAMES.keys() + ["attack_bow"]:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
@@ -1333,7 +1333,7 @@ func _mask_overlap(first: Array, second: Array) -> float:
 
 
 func _test_skill_icons() -> void:
-	print("TST _test_skill_icons %d" % Time.get_ticks_msec())
+	print("TST _test_skill_icons %d %s" % [Time.get_ticks_msec(), _digest()])
 	# 새 아군 동작을 NAMES에 추가하면 아이콘도 함께 요구한다.
 	for action: String in CombatActionRules.NAMES:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
@@ -1348,7 +1348,7 @@ func _test_skill_icons() -> void:
 
 
 func _test_square_map() -> void:
-	print("TST _test_square_map %d" % Time.get_ticks_msec())
+	print("TST _test_square_map %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	_check(map.get_used_cells().size() == 100, "사각 맵은100칸")
 	var source: TileSetAtlasSource = map.tile_set.get_source(map.get_cell_source_id(Vector2i.ZERO)) as TileSetAtlasSource
@@ -1396,7 +1396,7 @@ func _test_square_map() -> void:
 
 
 func _test_unit_art() -> void:
-	print("TST _test_unit_art %d" % Time.get_ticks_msec())
+	print("TST _test_unit_art %d %s" % [Time.get_ticks_msec(), _digest()])
 	for definitions: Dictionary in [CombatUnitDefinitions.ALLY_DEFINITIONS, CombatUnitDefinitions.ENEMY_DEFINITIONS,
 		CombatUnitDefinitions.SUMMON_DEFINITIONS]:
 		for definition: Dictionary in definitions.values():
@@ -1493,7 +1493,7 @@ func _check_face(unit_id: String) -> void:
 ## 옮기는 동안 앞 칸의 바닥이 발을 가리지 않게 깊이 기준점은 앞 칸에 있고, 그림은 두 칸 사이를 지난다(CombatMap.slide_unit).
 ## 앞쪽에 뒤 칸보다 높은 칸이나 사물이 있으면 그것이 유닛을 가려야 하므로 기준점도 함께 옮긴다.
 func _test_step_depth() -> void:
-	print("TST _test_step_depth %d" % Time.get_ticks_msec())
+	print("TST _test_step_depth %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.map
 	var grid: CombatGrid = actions.grid
 	var unit: CombatUnit = units[0]
@@ -1536,7 +1536,7 @@ func _test_step_depth() -> void:
 
 ## 패시브 아이콘(#517): 32px 원본이 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
 func _test_passive_icons(passives: Dictionary) -> void:
-	print("TST _test_passive_icons %d" % Time.get_ticks_msec())
+	print("TST _test_passive_icons %d %s" % [Time.get_ticks_msec(), _digest()])
 	for passive: String in CombatActionRules.PASSIVES:
 		var icon: Texture2D = CombatActionRules.passive_icon_of(passive)
 		_check(icon != null and icon.get_size() == Vector2(32, 32)
@@ -1580,7 +1580,7 @@ func _check_dock_tabs(label: String, dock_rect: Rect2) -> void:
 
 
 func _test_spell_slot_tooltip() -> void:
-	print("TST _test_spell_slot_tooltip %d" % Time.get_ticks_msec())
+	print("TST _test_spell_slot_tooltip %d %s" % [Time.get_ticks_msec(), _digest()])
 	var actor: CombatUnit = units[0]
 	var original_kind := actor.kind
 	var original_slots: int = actor.spell_slots
@@ -1616,7 +1616,7 @@ func _test_spell_slot_tooltip() -> void:
 
 ## 패시브 칸(#457): 전사에만 보이고 팔랑크스는 인접 아군이 있을 때만 켜진다. 수치 색은 가감 부호만 칠한다.
 func _test_passive_slot_and_number_colors() -> void:
-	print("TST _test_passive_slot_and_number_colors %d" % Time.get_ticks_msec())
+	print("TST _test_passive_slot_and_number_colors %d %s" % [Time.get_ticks_msec(), _digest()])
 	var passives: Dictionary = hud.get("_passives")
 	var dots: Dictionary = hud.get("_passive_dots")
 	hud.refresh_actions(actions, "attack", units[0])
@@ -1664,7 +1664,7 @@ func _test_passive_slot_and_number_colors() -> void:
 
 
 func _test_ability_icons() -> void:
-	print("TST _test_ability_icons %d" % Time.get_ticks_msec())
+	print("TST _test_ability_icons %d %s" % [Time.get_ticks_msec(), _digest()])
 	const OUTLINE: Color = Color("090b0e")
 	var expected_colors: Array[Color] = [
 		Color("be5a64"), Color("8f8d42"), Color("e5a952"),
@@ -1709,7 +1709,7 @@ func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 
 
 func _test_ability_panel_tooltips() -> void:
-	print("TST _test_ability_panel_tooltips %d" % Time.get_ticks_msec())
+	print("TST _test_ability_panel_tooltips %d %s" % [Time.get_ticks_msec(), _digest()])
 	hud.set_stats_expanded(true)
 	var slots: Array = hud.get("_ability_slots")
 	var saved_weapon: Dictionary = units[0].weapon
@@ -1796,7 +1796,7 @@ func _track_states(track: CombatRunTrack) -> Array:
 
 
 func _test_warrior() -> void:
-	print("TST _test_warrior %d" % Time.get_ticks_msec())
+	print("TST _test_warrior %d %s" % [Time.get_ticks_msec(), _digest()])
 	var buttons: Dictionary = hud.get("_actions")
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
@@ -1884,7 +1884,7 @@ func _test_warrior() -> void:
 
 
 func _test_resources() -> void:
-	print("TST _test_resources %d" % Time.get_ticks_msec())
+	print("TST _test_resources %d %s" % [Time.get_ticks_msec(), _digest()])
 	var buttons: Dictionary = hud.get("_actions")
 	var titles: Array = hud.get("_titles")
 	units[0].action_left = 0
@@ -1920,7 +1920,7 @@ func _test_resources() -> void:
 
 ## 반사신경 비모달 안내 배너(#824): 맵 클릭을 막지 않고 배너와 넘기기 버튼만 표시한다. 호버 미리보기·맵 좌클릭 확정·Esc 넘기기를 검증한다.
 func _test_reflex_dialog() -> void:
-	print("TST _test_reflex_dialog %d" % Time.get_ticks_msec())
+	print("TST _test_reflex_dialog %d %s" % [Time.get_ticks_msec(), _digest()])
 	var cells: Array[Vector2i] = [Vector2i(3, 9), Vector2i(5, 9)]
 	var skipped: Array[bool] = []
 	hud.reaction_selected.connect(func(use_reaction: bool) -> void: skipped.append(use_reaction))
@@ -1995,7 +1995,7 @@ func _test_reflex_dialog() -> void:
 
 
 func _test_archer_and_enemy() -> void:
-	print("TST _test_archer_and_enemy %d" % Time.get_ticks_msec())
+	print("TST _test_archer_and_enemy %d %s" % [Time.get_ticks_msec(), _digest()])
 	var buttons: Dictionary = hud.get("_actions")
 	var containers: Array = hud.get("_containers")
 	var before: int = units[0].movement_left
@@ -2041,7 +2041,7 @@ func _test_archer_and_enemy() -> void:
 
 ## 나무 불타기 안내와 그림(#529): 화살 안내 줄과, 탄 나무의 그림이 사라짐.
 func _test_tree_burn_ui() -> void:
-	print("TST _test_tree_burn_ui %d" % Time.get_ticks_msec())
+	print("TST _test_tree_burn_ui %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var archer: CombatUnit = units[1]
 	var grid: CombatGrid = actions.grid
@@ -2103,7 +2103,7 @@ func _test_tree_burn_ui() -> void:
 
 ## 궁수 스킬 패널과 무빙샷 입력(#528): 공격 뒤 선택이 무빙샷으로 바뀌고, 같은 빈 칸을 두 번 좌클릭하면 도약한다.
 func _test_archer_moving_shot_input() -> void:
-	print("TST _test_archer_moving_shot_input %d" % Time.get_ticks_msec())
+	print("TST _test_archer_moving_shot_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var archer: CombatUnit = units[1]
 	archer.armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
@@ -2281,7 +2281,7 @@ func _contrast_ratio(a: Color, b: Color) -> float:
 
 ## 기록은 결과를 밝게, 굴림식을 흐리게 보이고 접힌 칸에서는 굴림식을 뺀다.
 func _test_log_style() -> void:
-	print("TST _test_log_style %d" % Time.get_ticks_msec())
+	print("TST _test_log_style %d %s" % [Time.get_ticks_msec(), _digest()])
 	hud._log_names = {"아군 궁수": CombatLogStyle.ALLY_COLOR, "새끼 거미": CombatLogStyle.ENEMY_COLOR}
 	hud.set_log_expanded(false)
 	hud.add_log("아군 궁수 공격: 명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)")
@@ -2301,7 +2301,7 @@ func _test_log_style() -> void:
 
 
 func _test_log_and_status() -> void:
-	print("TST _test_log_and_status %d" % Time.get_ticks_msec())
+	print("TST _test_log_and_status %d %s" % [Time.get_ticks_msec(), _digest()])
 	# 라운드는 이 검사 안에서 직접 정한다.
 	hud._log_lines.clear()
 	hud._log_details.clear()
@@ -2577,7 +2577,7 @@ func _test_log_and_status() -> void:
 
 
 func _test_hit_sound_mix() -> void:
-	print("TST _test_hit_sound_mix %d" % Time.get_ticks_msec())
+	print("TST _test_hit_sound_mix %d %s" % [Time.get_ticks_msec(), _digest()])
 	var sound: AudioStreamPlayer = (battle.get("sounds") as CombatSounds).player(&"hit_flesh")
 	sound.stop()
 	# 반복 재생 중인 환경음이 믹서 출력을 채우지 않게 끈다. 타격음만 잰다.
@@ -2609,7 +2609,7 @@ func _has_feedback(unit: CombatUnit, text: String) -> bool:
 
 
 func _test_roll_popups() -> void:
-	print("TST _test_roll_popups %d" % Time.get_ticks_msec())
+	print("TST _test_roll_popups %d %s" % [Time.get_ticks_msec(), _digest()])
 	var warrior: CombatUnit = units[0]
 	var target: CombatUnit = units[2]
 	turns.select_unit(warrior)
@@ -2712,7 +2712,7 @@ func _dice_for_miss(attacker: CombatUnit) -> CombatDice:
 
 
 func _test_layout() -> void:
-	print("TST _test_layout %d" % Time.get_ticks_msec())
+	print("TST _test_layout %d %s" % [Time.get_ticks_msec(), _digest()])
 	# 측정한 가장 긴 로그 줄로 접힘·펼침 모두에서 겹치지 않아야 한다.
 	hud.set_log_expanded(false)
 	hud.set_stats_expanded(false)
@@ -2820,7 +2820,7 @@ func _test_layout() -> void:
 
 # 640×360 하단 1줄 스킬 독 픽셀 예산 계산(#910).
 func _test_dock_budget() -> void:
-	print("TST _test_dock_budget %d" % Time.get_ticks_msec())
+	print("TST _test_dock_budget %d %s" % [Time.get_ticks_msec(), _digest()])
 	_check(CombatTurnHud.dock_body_width([1, 5, 8, 1]) == 468, "최악 15칸(1+5+8+1) 독 본체 폭은 정확히 468px")
 	_check(CombatTurnHud.dock_body_width([1, 6, 8, 1]) == 498, "상한 16칸(1+6+8+1) 독 본체 폭은 정확히 498px")
 	for who: CombatUnit in [units[0], units[1]]:
@@ -2838,7 +2838,7 @@ func _test_dock_budget() -> void:
 
 # 하단 1줄 스킬 독은 최악 구성(궁수 물약+기름병+유유자적)에서도 28×28 고정, 전체 높이 49px, 턴 종료와 12px 이상 떨어진다(#910).
 func _test_skill_panel_fixed() -> void:
-	print("TST _test_skill_panel_fixed %d" % Time.get_ticks_msec())
+	print("TST _test_skill_panel_fixed %d %s" % [Time.get_ticks_msec(), _digest()])
 	_test_dock_budget()
 	_reset_units()
 	var skills: Control = hud.get_node("Skills") as Control
@@ -2895,7 +2895,7 @@ func _test_skill_panel_fixed() -> void:
 
 ## #910: 상단 중앙 턴 순서 초상은 아군/적 글자를 빼고 팀색 테두리와 적 오른쪽 위의 작은 칼로 구분한다.
 func _test_portrait_card_names() -> void:
-	print("TST _test_portrait_card_names %d" % Time.get_ticks_msec())
+	print("TST _test_portrait_card_names %d %s" % [Time.get_ticks_msec(), _digest()])
 	var original_kind: CombatUnit.Kind = units[2].kind
 	var enemy_kinds: Array[CombatUnit.Kind] = [
 		CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.SPIDERLING,
@@ -2941,7 +2941,7 @@ func _test_portrait_card_names() -> void:
 
 
 func _test_high_ground_guidance() -> void:
-	print("TST _test_high_ground_guidance %d" % Time.get_ticks_msec())
+	print("TST _test_high_ground_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	turns.select_unit(units[1])
 	units[1].cell = Vector2i(4, 4)
@@ -2962,7 +2962,7 @@ func _test_high_ground_guidance() -> void:
 
 ## 환경요소 6장: 물 위 공격자의 명중률 미리보기에 불리와 `물 위: 불리`를 보이고, 고지대와 겹치면 상쇄로 보인다.
 func _test_water_guidance() -> void:
-	print("TST _test_water_guidance %d" % Time.get_ticks_msec())
+	print("TST _test_water_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	turns.select_unit(units[1])
 	units[1].cell = Vector2i(4, 4)
@@ -2982,7 +2982,7 @@ func _test_water_guidance() -> void:
 
 
 func _test_guidance() -> void:
-	print("TST _test_guidance %d" % Time.get_ticks_msec())
+	print("TST _test_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(1, 1)
 	units[1].cell = Vector2i(0, 0)
@@ -3210,7 +3210,7 @@ func _test_guidance() -> void:
 
 # 키보드·컨트롤러 포커스로도 같은 설명이 화면과 HUD 안, 스킬 패널 위에 뜬다.
 func _test_focus_tooltips(buttons: Dictionary) -> void:
-	print("TST _test_focus_tooltips %d" % Time.get_ticks_msec())
+	print("TST _test_focus_tooltips %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var timer: Timer = hud.get("_tooltip").get("_timer") as Timer
 	turns.select_unit(units[0])
@@ -3269,7 +3269,7 @@ func _test_focus_tooltips(buttons: Dictionary) -> void:
 
 # 평문 설명의 줄 순서(#620)와 초상·상태 설명의 색. 쓸 수 없을 때의 이유는 효과 바로 뒤이고 세부(사거리~횟수)는 그 뒤다.
 func _test_hover_order_and_colors() -> void:
-	print("TST _test_hover_order_and_colors %d" % Time.get_ticks_msec())
+	print("TST _test_hover_order_and_colors %d %s" % [Time.get_ticks_msec(), _digest()])
 	var unusable: String = hud.action_details(actions, units[0], "potion")
 	_check(unusable.contains("회복량: 최대 HP를 넘지 않음\n지금 사용 불가: HP가 이미 최대\n사거리: 자신")
 		and unusable.find("지금 사용 불가") < unusable.find("사거리:"),
@@ -3291,7 +3291,7 @@ func _hover(control: Control) -> void:
 
 # 초상·패시브 호버도 왼쪽 열에 뜬다(#619). 스킬 설명 창은 폭이 248로 늘 같고 높이만 내용에 따라 다르다.
 func _test_tooltip_column(buttons: Dictionary) -> void:
-	print("TST _test_tooltip_column %d" % Time.get_ticks_msec())
+	print("TST _test_tooltip_column %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var screen: Vector2 = hud.get_global_rect().size
 	turns.select_unit(units[0])
@@ -3348,7 +3348,7 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 
 # 유닛 패널 상태 줄 14종 개별 호버·포커스 설명, 없음 제외, 클릭 무동작, 왼쪽 열 배치·비겹침(#796).
 func _test_unit_panel_status_hover() -> void:
-	print("TST _test_unit_panel_status_hover %d" % Time.get_ticks_msec())
+	print("TST _test_unit_panel_status_hover %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	hud.set_stats_expanded(true)
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
@@ -3550,7 +3550,7 @@ func _has_tooltip(node: Node, text: String) -> bool:
 
 
 func _test_results() -> void:
-	print("TST _test_results %d" % Time.get_ticks_msec())
+	print("TST _test_results %d %s" % [Time.get_ticks_msec(), _digest()])
 	for unit: CombatUnit in units:
 		if not unit.is_ally:
 			actions.incapacitate(unit)
@@ -3600,7 +3600,7 @@ func _reset_units() -> void:
 
 
 func _test_mouse_controls_and_inspection() -> void:
-	print("TST _test_mouse_controls_and_inspection %d" % Time.get_ticks_msec())
+	print("TST _test_mouse_controls_and_inspection %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -3702,7 +3702,7 @@ func _test_mouse_controls_and_inspection() -> void:
 
 ## #761: 아군 기본 선택(파랑 이동 + 빨간 기본 공격 도달 윤곽)과 명시적 동작 선택(해당 동작 사거리만 표시).
 func _test_ally_range_and_action_display() -> void:
-	print("TST _test_ally_range_and_action_display %d" % Time.get_ticks_msec())
+	print("TST _test_ally_range_and_action_display %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var warrior: CombatUnit = units[0]
@@ -3838,7 +3838,7 @@ func _shows_counts(expected: Dictionary[Vector2i, int]) -> bool:
 
 ## 마우스를 멈춘 채 상태·카메라·유닛이 바뀌면 상태 아이콘 설명도 따라 바뀐다. 겹치면 앞에 그려진 유닛의 것이다(#986).
 func _test_status_hover_refresh() -> void:
-	print("TST _test_status_hover_refresh %d" % Time.get_ticks_msec())
+	print("TST _test_status_hover_refresh %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tip: Control = hud.get_node("StatusTooltip") as Control
 	var unit: CombatUnit = units[2]
 	var was_stunned: bool = unit.is_stunned
@@ -3979,7 +3979,7 @@ func _threat_dwell() -> void:
 ## 고정한 스킬 설명: Esc는 메뉴를 열지 않고 창만 닫고, 창 아래 유닛은 호버하지 않으며, 차례가 바뀌면 닫힌다.
 ## 부르기 전과 같은 자리(적 위)에 마우스를 되돌린다.
 func _test_pinned_card() -> void:
-	print("TST _test_pinned_card %d" % Time.get_ticks_msec())
+	print("TST _test_pinned_card %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	var button: Button = hud.action_button("attack")
 	var enemy_at: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y)
@@ -4007,7 +4007,7 @@ func _test_pinned_card() -> void:
 
 
 func _test_threat_range_input() -> void:
-	print("TST _test_threat_range_input %d" % Time.get_ticks_msec())
+	print("TST _test_threat_range_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
@@ -4165,7 +4165,7 @@ func _test_threat_range_input() -> void:
 
 ## 위협 범위 갱신은 행동 중(busy)에는 건너뛰고 행동이 끝나면 한 번 반영한다(#840).
 func _test_threat_skipped_while_busy() -> void:
-	print("TST _test_threat_skipped_while_busy %d" % Time.get_ticks_msec())
+	print("TST _test_threat_skipped_while_busy %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
@@ -4219,7 +4219,7 @@ func _test_threat_skipped_while_busy() -> void:
 
 ## 반응을 UI 밖에서 직접 결정해도 열린 반응 창이 닫힌다(#840).
 func _test_reaction_closed_by_direct_resolve() -> void:
-	print("TST _test_reaction_closed_by_direct_resolve %d" % Time.get_ticks_msec())
+	print("TST _test_reaction_closed_by_direct_resolve %d %s" % [Time.get_ticks_msec(), _digest()])
 	actions.pending_reactor = units[1]
 	actions.pending_kind = "opportunity"
 	actions.reaction_requested.emit("opportunity", "직접 결정 확인")
@@ -4230,7 +4230,7 @@ func _test_reaction_closed_by_direct_resolve() -> void:
 
 
 func _test_group_keyboard() -> void:
-	print("TST _test_group_keyboard %d" % Time.get_ticks_msec())
+	print("TST _test_group_keyboard %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var portraits: Dictionary = hud.get("_portraits")
 	hud.end_button.grab_focus()
@@ -4280,7 +4280,7 @@ func _test_group_keyboard() -> void:
 
 
 func _test_joined_group_hud() -> void:
-	print("TST _test_joined_group_hud %d" % Time.get_ticks_msec())
+	print("TST _test_joined_group_hud %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[3], units[1]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -4316,7 +4316,7 @@ func _test_joined_group_hud() -> void:
 
 
 func _test_incapacitated_portrait_join() -> void:
-	print("TST _test_incapacitated_portrait_join %d" % Time.get_ticks_msec())
+	print("TST _test_incapacitated_portrait_join %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[1], units[3]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -4370,7 +4370,7 @@ func _test_incapacitated_portrait_join() -> void:
 
 
 func _test_portrait_stage_reset() -> void:
-	print("TST _test_portrait_stage_reset %d" % Time.get_ticks_msec())
+	print("TST _test_portrait_stage_reset %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	await process_frame
 	await process_frame
@@ -4390,7 +4390,7 @@ func _test_portrait_stage_reset() -> void:
 
 
 func _test_portrait_join_interrupted_by_order_change(wait_for_start: bool, remove_another: bool = false) -> void:
-	print("TST _test_portrait_join_interrupted_by_order_change %d" % Time.get_ticks_msec())
+	print("TST _test_portrait_join_interrupted_by_order_change %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[1], units[3]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -4442,7 +4442,7 @@ func _test_portrait_join_interrupted_by_order_change(wait_for_start: bool, remov
 
 
 func _test_boundary_incapacitated_portrait_join() -> void:
-	print("TST _test_boundary_incapacitated_portrait_join %d" % Time.get_ticks_msec())
+	print("TST _test_boundary_incapacitated_portrait_join %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var desired: Array[CombatUnit] = [units[0], units[2], units[1], units[3]]
 	ScriptedDice.arrange_turns(turns, units, desired)
@@ -4467,7 +4467,7 @@ func _test_boundary_incapacitated_portrait_join() -> void:
 
 
 func _test_skill_bar_keys() -> void:
-	print("TST _test_skill_bar_keys %d" % Time.get_ticks_msec())
+	print("TST _test_skill_bar_keys %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].potions.assign(["healing_potion"])
 	turns.select_unit(units[0])
@@ -4646,7 +4646,7 @@ func _tab(backwards: bool = false) -> void:
 
 
 func _test_order_bar_input() -> void:
-	print("TST _test_order_bar_input %d" % Time.get_ticks_msec())
+	print("TST _test_order_bar_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	# #618: 바가 F.x − 65에서 끝나 640 폭에서는 초상 4개가 바를 채운다. 빈 영역이 생기는 넓은 창(논리 폭 1147)에서 검사한다.
 	root.size = Vector2i(3440, 1080)
 	_reset_units()
@@ -4700,7 +4700,7 @@ func _test_order_bar_input() -> void:
 
 
 func _test_transparent_order_input() -> void:
-	print("TST _test_transparent_order_input %d" % Time.get_ticks_msec())
+	print("TST _test_transparent_order_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	for window_size: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1080)]:
 		root.size = window_size
 		_reset_units()
@@ -4738,7 +4738,7 @@ func _test_transparent_order_input() -> void:
 
 ## #393: 확대·이동 뒤에도 클릭·미리보기·피해 팝업이 같은 맵 위치에 맞고, 화면 원점은 정수 논리 px에 남는다.
 func _test_camera() -> void:
-	print("TST _test_camera %d" % Time.get_ticks_msec())
+	print("TST _test_camera %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -4899,7 +4899,7 @@ func _test_camera() -> void:
 ## #393: 3배로 확대·이동해도 가린 유닛의 윤곽은 유닛 그림과 같은 맵 자리에 3배로 그리고, 윤곽 클릭은 앞 바위가 아닌 그 유닛을 고른다.
 ## HP 막대는 유닛 _draw가 유닛 캔버스에 그리므로 유닛 캔버스가 3배인지로 확인한다(headless에서는 픽셀을 읽지 않는다).
 func _test_zoomed_occlusion() -> void:
-	print("TST _test_zoomed_occlusion %d" % Time.get_ticks_msec())
+	print("TST _test_zoomed_occlusion %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -4953,7 +4953,7 @@ func _test_zoomed_occlusion() -> void:
 
 ## #393: 적 턴에도 드래그·WASD로 맵을 옮기고 적 턴은 끝까지 진행한다. Space 가속 중에도 WASD는 실제 시간 기준 속도다.
 func _test_camera_during_enemy_turn() -> void:
-	print("TST _test_camera_during_enemy_turn %d" % Time.get_ticks_msec())
+	print("TST _test_camera_during_enemy_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
@@ -5041,7 +5041,7 @@ func _test_camera_during_enemy_turn() -> void:
 
 ## #840: 적 턴이 끝나 다음 차례로 넘어가는 프레임에 화면 갱신(_update_turn_ui)은 한 번만 돈다.
 func _test_enemy_turn_single_ui_update() -> void:
-	print("TST _test_enemy_turn_single_ui_update %d" % Time.get_ticks_msec())
+	print("TST _test_enemy_turn_single_ui_update %d %s" % [Time.get_ticks_msec(), _digest()])
 	_check(battle.has_signal("turn_ui_updated"), "battle은 화면 갱신마다 turn_ui_updated를 알림")
 	if not battle.has_signal("turn_ui_updated"):
 		return
@@ -5093,7 +5093,7 @@ func _test_enemy_turn_single_ui_update() -> void:
 
 ## #840: 스킬 바 설명 본문은 갱신 때 만들지 않고 호버·포커스·action_tooltip_text 때 만든다. 낡으면 한 번만 다시 만든다.
 func _test_action_tooltip_lazy() -> void:
-	print("TST _test_action_tooltip_lazy %d" % Time.get_ticks_msec())
+	print("TST _test_action_tooltip_lazy %d %s" % [Time.get_ticks_msec(), _digest()])
 	var saved_cells: Array = units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell)
 	_reset_units()
 	units[0].cell = Vector2i(1, 1)
@@ -5135,7 +5135,7 @@ func _test_action_tooltip_lazy() -> void:
 
 ## 집기는 손가락을 따라 부드럽게 확대하고, 멈추면 확대 단계에 맞춘다. 휠은 기기가 값을 어떻게 나눠 주든 한 칸에 한 단계다.
 func _test_camera_zoom_input(camera: CombatCamera) -> void:
-	print("TST _test_camera_zoom_input %d" % Time.get_ticks_msec())
+	print("TST _test_camera_zoom_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: TileMapLayer = battle.get_node("Map") as TileMapLayer
 	camera.set_process(false)
 	camera.reset()
@@ -5239,7 +5239,7 @@ func _test_camera_zoom_input(camera: CombatCamera) -> void:
 
 ## 맵 위에서 왼쪽 버튼을 누른 채 끌면 맵이 움직이고 아무것도 고르지 않는다. 조금 흔들린 누름은 클릭이다.
 func _test_map_left_drag(camera: CombatCamera, map: TileMapLayer, selection: CombatSelection) -> void:
-	print("TST _test_map_left_drag %d" % Time.get_ticks_msec())
+	print("TST _test_map_left_drag %d %s" % [Time.get_ticks_msec(), _digest()])
 	selection.clear_preview()
 	battle.call("_on_action_selected", "attack")
 	var enemy_point: Callable = func() -> Vector2:
@@ -5375,7 +5375,7 @@ func _drag(point: Vector2, delta: Vector2, button_index: MouseButton = MOUSE_BUT
 ## #982: 치명타·휩쓸기 신호에 카메라가 정수 논리 px로 짧게 흔들리고 제자리로 돌아온다.
 ## 시간은 게임 시간과 전체 속도 계수를 따르고, 겹쳐 와도 늘어나지 않는다. 설정에서 끄면 흔들리지 않는다.
 func _test_camera_shake() -> void:
-	print("TST _test_camera_shake %d" % Time.get_ticks_msec())
+	print("TST _test_camera_shake %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	camera.set_process(false)
 	camera.reset()
@@ -5514,7 +5514,7 @@ func _end_follow_fixture() -> void:
 
 ## #624·#1102: 턴이 시작될 때 행동 유닛이 안전 영역 밖이면 카메라가 0.4초 동안 그만큼만 옮긴다. 안이면 맵 가운데에 머문다.
 func _test_camera_follow_turn() -> void:
-	print("TST _test_camera_follow_turn %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(2, 7), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	battle.set("waiting_for_start", false)
@@ -5571,7 +5571,7 @@ func _stop_walking(unit: CombatUnit) -> void:
 
 ## #624: 같은 아군 묶음에서 Tab·초상으로 유닛을 바꾸면 턴 이동이 돈다. 손으로 옮긴 화면에서도 돈다.
 func _test_camera_follow_switch() -> void:
-	print("TST _test_camera_follow_switch %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_switch %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	_start_follow(camera)
@@ -5594,7 +5594,7 @@ func _test_camera_follow_switch() -> void:
 
 ## #624: 드래그·휠·C 키는 진행 중인 턴 이동을 멈추고 그 유닛의 턴 동안 따라잡기를 끈다. 다음 유닛에서는 다시 돈다.
 func _test_camera_follow_hand() -> void:
-	print("TST _test_camera_follow_hand %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_hand %d %s" % [Time.get_ticks_msec(), _digest()])
 	var focus: Vector2 = _camera_focus_screen()
 	for kind: String in ["drag", "wheel", "key"]:
 		var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(1, 0), Vector2i(5, 4), Vector2i(4, 5)])
@@ -5639,7 +5639,7 @@ func _test_camera_follow_hand() -> void:
 
 ## #624: 걸어서 안전 영역 밖으로 나가면 카메라가 따라잡고, 이동이 끝난 뒤 곧 안전 영역에 들어온다. 점프 높이는 목표에 넣지 않는다.
 func _test_camera_follow_walk() -> void:
-	print("TST _test_camera_follow_walk %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_walk %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 9), Vector2i(7, 0), Vector2i(8, 0)])
 	_start_follow(camera)
 	var home: Vector2 = camera.position
@@ -5675,7 +5675,7 @@ func _test_camera_follow_walk() -> void:
 
 ## #624: 턴 이동 도중 행동 유닛이 움직이기 시작하면 턴 이동을 그 자리에서 멈추고 지금 위치에서 유닛을 따라간다.
 func _test_camera_follow_takeover() -> void:
-	print("TST _test_camera_follow_takeover %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_takeover %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	_start_follow(camera)
@@ -5697,7 +5697,7 @@ func _test_camera_follow_takeover() -> void:
 
 ## #624: 3배 확대에서도 배율은 그대로이고 유닛이 안전 영역에 들어온다.
 func _test_camera_follow_zoomed() -> void:
-	print("TST _test_camera_follow_zoomed %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_zoomed %d %s" % [Time.get_ticks_msec(), _digest()])
 	root.size = Vector2i(1920, 1080)
 	await process_frame
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
@@ -5740,7 +5740,7 @@ func _test_camera_follow_zoomed() -> void:
 ## #1119: 턴이 시작될 때 상대편도 함께 담는다. 행동 유닛은 보이는 영역에 남기고, 함께 못 담는 먼 상대는 건너뛴다.
 ## 턴 도중에 상대가 움직여도 화면은 그대로다.
 func _test_camera_follow_rivals() -> void:
-	print("TST _test_camera_follow_rivals %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_rivals %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(3, 4), Vector2i(9, 9), Vector2i(5, 4)])
 	camera.pan(Vector2(0, -40))
 	var panned: Vector2 = camera.position
@@ -5778,7 +5778,7 @@ func _seen(unit: CombatUnit) -> bool:
 
 ## #1119: 꽉 채우기의 소수 창 배율에서는 화면 원점을 실제 화면 픽셀에 맞춘다. 맵을 옮겨도 도트 경계가 떨리지 않는다.
 func _test_camera_fractional_origin() -> void:
-	print("TST _test_camera_fractional_origin %d" % Time.get_ticks_msec())
+	print("TST _test_camera_fractional_origin %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var saved_stretch: Window.ContentScaleStretch = root.content_scale_stretch
 	GameSettings.apply_screen_fit(root, true)
@@ -5822,7 +5822,7 @@ func _body_rect(unit: CombatUnit) -> Rect2:
 
 ## #1119: 화면 밖이나 HUD 뒤의 적만 가장자리에 알린다. 가까운 표시는 하나로 묶고 수를 센다.
 func _test_edge_marks() -> void:
-	print("TST _test_edge_marks %d" % Time.get_ticks_msec())
+	print("TST _test_edge_marks %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(0, 9), Vector2i(1, 9)])
 	var edge_marks: CombatEdgeMarks = battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
 	_start_follow(camera)
@@ -5909,7 +5909,7 @@ func _test_edge_marks() -> void:
 
 ## 고정한 스킬 설명 뒤의 적도 알리고, 표시는 창을 비킨다. 창이 화면 높이를 거의 채우면 옆으로 비킨다.
 func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks) -> void:
-	print("TST _test_marks_beside_pinned %d" % Time.get_ticks_msec())
+	print("TST _test_marks_beside_pinned %d %s" % [Time.get_ticks_msec(), _digest()])
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	var button: Button = hud.action_button("attack")
 	button.grab_focus()
@@ -5943,7 +5943,7 @@ func _test_marks_beside_pinned(camera: CombatCamera, edge_marks: CombatEdgeMarks
 
 ## 팝업은 맵 위에 그려진 화면 끝 초상과 호버 설명 뒤에 숨지 않는다. 화면이 옮겨 가는 중이면 도착한 뒤의 초상 자리도 피한다.
 func _test_popups_clear_of_overlays() -> void:
-	print("TST _test_popups_clear_of_overlays %d" % Time.get_ticks_msec())
+	print("TST _test_popups_clear_of_overlays %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(4, 4), Vector2i(0, 0), Vector2i(0, 9), Vector2i(1, 9)])
 	var edge_marks: CombatEdgeMarks = battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
 	var callbacks: CombatPresentation.HostCallbacks = (battle.get("presentation") as CombatPresentation).get("_callbacks")
@@ -6019,7 +6019,7 @@ func _popup_rect_near(unit: CombatUnit, spot: Vector2) -> Rect2:
 
 ## #1102: 맵 바깥 풍경은 맵 칸을 비우고, 막이 바뀌면 옛 그림을 지우고 다시 그린다.
 func _test_backdrop() -> void:
-	print("TST _test_backdrop %d" % Time.get_ticks_msec())
+	print("TST _test_backdrop %d %s" % [Time.get_ticks_msec(), _digest()])
 	var backdrop: CombatBackdrop = battle.get_node("Backdrop") as CombatBackdrop
 	var map: CombatMap = battle.get("map")
 	var size: Vector2i = battle.get("map_size")
@@ -6042,7 +6042,7 @@ func _test_backdrop() -> void:
 
 ## #624: 전투 시작 전, 전투가 끝난 뒤, 행동 유닛이 전투 불능일 때는 따라가지 않고 진행 중인 따라가기도 멈춘다.
 func _test_camera_follow_idle() -> void:
-	print("TST _test_camera_follow_idle %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_idle %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(0, 0), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)])
 	var home: Vector2 = camera.position
 	battle.call("_update_turn_ui")
@@ -6077,7 +6077,7 @@ func _test_camera_follow_idle() -> void:
 
 ## #624: 실제 적 턴. 적의 첫 이동 전에 카메라가 목표 자리에 닿아 있다(4배속도 같다). 적 턴은 끝까지 진행한다.
 func _test_camera_follow_enemy_turn(fast: bool) -> void:
-	print("TST _test_camera_follow_enemy_turn %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_enemy_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	var saved_dice: CombatDice = actions.dice
 	var saved_cells: Array = units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell)
@@ -6139,7 +6139,7 @@ func _test_camera_follow_enemy_turn(fast: bool) -> void:
 
 ## 턴 종료를 누르면 화면을 손으로 옮겨 두었어도 맵 가운데로 돌아간다. 배율은 그대로다.
 func _test_camera_centers_after_end_turn() -> void:
-	print("TST _test_camera_centers_after_end_turn %d" % Time.get_ticks_msec())
+	print("TST _test_camera_centers_after_end_turn %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = _begin_follow_fixture([Vector2i(8, 7), Vector2i(7, 8), Vector2i(5, 6), Vector2i(6, 5)])
 	var center: Vector2 = camera.position
 	_start_follow(camera)
@@ -6159,7 +6159,7 @@ func _test_camera_centers_after_end_turn() -> void:
 
 ## 활 후려치기는 화살을 쏘지 않고 활을 휘두르는 그림을 쓴다. 굴림 없이 칸을 쏘는 공격은 공격 그림으로 화살을 쏜다.
 func _test_bow_bash_swing() -> void:
-	print("TST _test_bow_bash_swing %d" % Time.get_ticks_msec())
+	print("TST _test_bow_bash_swing %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var archer: CombatUnit = null
 	for unit: CombatUnit in units:
@@ -6192,7 +6192,7 @@ func _test_bow_bash_swing() -> void:
 
 ## 전사는 칼을 치켜들고 굴림을 기다렸다가, 칼이 닿는 그림이 나오는 순간에 피해를 준다. 굴림이 없는 반격과 상자는 멈추지 않는다.
 func _test_warrior_swing() -> void:
-	print("TST _test_warrior_swing %d" % Time.get_ticks_msec())
+	print("TST _test_warrior_swing %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var warrior: CombatUnit = units[0]
@@ -6341,7 +6341,7 @@ func _test_warrior_swing() -> void:
 ## 궁수와 마법사는 시위를 당기거나 지팡이를 치켜든 채 굴림을 기다린다. 굴림이 끝나 화살·쐐기돌이 떠나는 그림이 나오는 순간에
 ## 그림 속 그 자리에서 투사체가 날아가고, 닿을 때 피해가 난다. 상자와 빈 칸은 굴림이 없어 멈추지 않는다.
 func _test_ranged_release() -> void:
-	print("TST _test_ranged_release %d" % Time.get_ticks_msec())
+	print("TST _test_ranged_release %d %s" % [Time.get_ticks_msec(), _digest()])
 	battle = (load("res://scenes/combat/battle.tscn") as PackedScene).instantiate() as Node2D
 	battle.set("party_kinds", [CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE] as Array[CombatUnit.Kind])
 	root.add_child(battle)
@@ -6486,7 +6486,7 @@ func _test_ranged_release() -> void:
 
 ## #624: 이어하기로 연 전투는 처음 배율의 맵 가운데에서 출발해 행동 유닛으로 턴 이동이 돈다.
 func _test_camera_follow_restore() -> void:
-	print("TST _test_camera_follow_restore %d" % Time.get_ticks_msec())
+	print("TST _test_camera_follow_restore %d %s" % [Time.get_ticks_msec(), _digest()])
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
 	_reset_units()
 	battle.set("waiting_for_start", false)
@@ -6514,7 +6514,7 @@ func _test_camera_follow_restore() -> void:
 
 ## #503: 실제 1-3(고철로봇-1000)에서 과부하 조건·효과를 켜지기 전부터 읽는다.
 func _test_overload_and_water_guidance() -> void:
-	print("TST _test_overload_and_water_guidance %d" % Time.get_ticks_msec())
+	print("TST _test_overload_and_water_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	root.size = Vector2i(1280, 720)
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -6636,7 +6636,7 @@ func _test_overload_and_water_guidance() -> void:
 
 
 func _test_spawned_portrait_input() -> void:
-	print("TST _test_spawned_portrait_input %d" % Time.get_ticks_msec())
+	print("TST _test_spawned_portrait_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	root.size = Vector2i(1280, 720)
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -6879,7 +6879,7 @@ func _click(point: Vector2, button_index: MouseButton = MOUSE_BUTTON_LEFT) -> vo
 
 
 func _test_action_animations() -> void:
-	print("TST _test_action_animations %d" % Time.get_ticks_msec())
+	print("TST _test_action_animations %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -7032,7 +7032,7 @@ func _test_action_animations() -> void:
 
 
 func _test_rock_preview_guidance() -> void:
-	print("TST _test_rock_preview_guidance %d" % Time.get_ticks_msec())
+	print("TST _test_rock_preview_guidance %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var actor: CombatUnit = units[0]
 	var origin: Vector2i = Vector2i(5, 5)
@@ -7065,7 +7065,7 @@ func _test_rock_preview_guidance() -> void:
 
 ## 휩쓸기(#426): 주변 칸을 좌클릭하면 영향 칸과 대상별 명중률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_sweep_input() -> void:
-	print("TST _test_sweep_input %d" % Time.get_ticks_msec())
+	print("TST _test_sweep_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[0]
@@ -7132,7 +7132,7 @@ func _test_sweep_input() -> void:
 
 ## 효시(#500): 아무 칸이나 좌클릭해 방향을 고르면 겨눈 선과 띠, 대상별 의지 내성 성공률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_whistle_input() -> void:
-	print("TST _test_whistle_input %d" % Time.get_ticks_msec())
+	print("TST _test_whistle_input %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[1]
@@ -7208,7 +7208,7 @@ func _test_whistle_input() -> void:
 
 
 func _test_rock_presentation() -> void:
-	print("TST _test_rock_presentation %d" % Time.get_ticks_msec())
+	print("TST _test_rock_presentation %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[0]
@@ -7329,7 +7329,7 @@ func _animated_attack(actor: CombatUnit, target: CombatUnit, finished: Array[boo
 
 
 func _test_reaction_flow() -> void:
-	print("TST _test_reaction_flow %d" % Time.get_ticks_msec())
+	print("TST _test_reaction_flow %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -7399,7 +7399,7 @@ func _test_reaction_flow() -> void:
 
 
 func _test_reaction_focus() -> void:
-	print("TST _test_reaction_focus %d" % Time.get_ticks_msec())
+	print("TST _test_reaction_focus %d %s" % [Time.get_ticks_msec(), _digest()])
 	var choices: Array[bool] = []
 	var stale_focus_requests: Array[int] = [0]
 	var on_choice: Callable = func(use_reaction: bool) -> void: choices.append(use_reaction)
@@ -7447,7 +7447,7 @@ func _test_reaction_focus() -> void:
 
 ## #622: 전체 속도 계수의 환산과 적용 범위.
 func _test_presentation_speed() -> void:
-	print("TST _test_presentation_speed %d" % Time.get_ticks_msec())
+	print("TST _test_presentation_speed %d %s" % [Time.get_ticks_msec(), _digest()])
 	var speed: float = CombatPresentation.PRESENTATION_SPEED
 	_check(speed >= 0.5 and speed <= 0.75, "전체 속도 계수는 Issue가 정한 0.5~0.75 안: %s" % speed)
 	_check(is_equal_approx(CombatPresentation.duration(0.09), 0.09 / speed), "시간은 계수로 나눠 늘어남")
@@ -7464,7 +7464,7 @@ func _test_presentation_speed() -> void:
 
 ## 대기 동작은 유닛마다 박자가 다르다(#1042). 같은 순간에 대기로 돌아와도 그림이 함께 바뀌지 않고, 방향만 바꾸면 이어진다.
 func _test_idle_offbeat() -> void:
-	print("TST _test_idle_offbeat %d" % Time.get_ticks_msec())
+	print("TST _test_idle_offbeat %d %s" % [Time.get_ticks_msec(), _digest()])
 	var group: Array[CombatUnit] = []
 	for index: int in range(9):
 		var unit: CombatUnit = CombatUnit.new()
@@ -7511,7 +7511,7 @@ func _turn_tile_on(unit: CombatUnit) -> bool:
 
 ## #623: 전투 장면에서 발밑 칸 표시가 행동 유닛을 따라간다.
 func _test_turn_tile_battle() -> void:
-	print("TST _test_turn_tile_battle %d" % Time.get_ticks_msec())
+	print("TST _test_turn_tile_battle %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.map
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
@@ -7572,7 +7572,7 @@ func _test_turn_tile_battle() -> void:
 
 ## #623: 이동·점프 연출이 칸마다 도착한 칸으로 표시를 옮긴다.
 func _test_turn_tile_steps() -> void:
-	print("TST _test_turn_tile_steps %d" % Time.get_ticks_msec())
+	print("TST _test_turn_tile_steps %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.map
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
@@ -7629,7 +7629,7 @@ func _test_turn_tile_steps() -> void:
 
 
 func _test_presentation_move_time() -> void:
-	print("TST _test_presentation_move_time %d" % Time.get_ticks_msec())
+	print("TST _test_presentation_move_time %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -7665,7 +7665,7 @@ func _test_presentation_move_time() -> void:
 ## #744·#1119: 9개 전투에서 어느 유닛의 차례에도 스킬 패널 같은 HUD가 상대편을 가리지 않게 카메라가 옮긴다.
 ## 못 담은 적은 가장자리 표시로 알린다. 세로가 짧은 16:9 창에서 더 많다.
 func _test_skills_panel_clear_of_units() -> void:
-	print("TST _test_skills_panel_clear_of_units %d" % Time.get_ticks_msec())
+	print("TST _test_skills_panel_clear_of_units %d %s" % [Time.get_ticks_msec(), _digest()])
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	var stage_battle: Node2D = main.get_node("Battle") as Node2D
@@ -7698,3 +7698,15 @@ func _test_skills_panel_clear_of_units() -> void:
 	await create_timer(0.08).timeout
 	main.queue_free()
 	await process_frame
+
+
+func _digest() -> String:
+	if not is_instance_valid(battle) or units.is_empty() or not is_instance_valid(units[0]):
+		return "-"
+	var cam: CombatCamera = battle.get_node("Camera") as CombatCamera
+	var sel: CombatSelection = battle.get("selection") as CombatSelection
+	var guide: CombatTutorial = battle.get("tutorial") as CombatTutorial
+	var seen: Array = guide.get("_seen").keys()
+	seen.sort()
+	var who: Array = units.map(func(u: CombatUnit) -> Array: return [u.kind, u.cell, u.hit_points, u.movement_left, u.action_left, u.bonus_action_left, u.reaction_left, u.armor.get("id", ""), u.weapon.get("id", ""), u.potions, u.status_effects.size(), u.stealthed, u.fallen, u.is_stunned, u.moving_shot_ready])
+	return JSON.stringify({"units": str(who), "cur": units.find(turns.current_unit), "round": turns.round_number, "wait": battle.get("waiting_for_start"), "busy": actions.busy, "dice": str(actions.dice.get_script().resource_path) + str(actions.dice.get("_seeded")), "props": actions.grid.props.size(), "heights": actions.grid.heights.size(), "blocked": actions.grid.blocked_cells.size(), "water": actions.grid.water_cells.size(), "cam": str(cam.position), "zoom": str(cam.zoom), "covered": cam.top_covered, "size": str(root.size), "locale": TranslationServer.get_locale(), "log": hud.is_log_expanded(), "stats": hud.is_stats_expanded(), "sel": sel.selected_action, "preview": hud.preview_label.visible, "prect": str(hud.preview_label.get_global_rect()), "seen": str(seen), "threat": battle.get("threat_visible"), "stage": battle.progress.stage_index, "logs": hud._log_lines.size(), "fx": battle.get_child_count(), "scale": Engine.time_scale, "grounds": actions.grounds._entries.size(), "loot": actions.floor_loot.drops.size()})

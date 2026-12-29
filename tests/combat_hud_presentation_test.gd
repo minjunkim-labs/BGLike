@@ -4,6 +4,7 @@ extends "res://tests/combat_hud_base.gd"
 
 func _run_tests() -> void:
 	await _open_battle()
+	_finish_tutorial()
 	_dress_archer()
 	await _test_bow_bash_swing()
 	await _test_warrior_swing()
@@ -30,7 +31,7 @@ func _run_tests() -> void:
 
 ## 활 후려치기는 화살을 쏘지 않고 활을 휘두르는 그림을 쓴다. 굴림 없이 칸을 쏘는 공격은 공격 그림으로 화살을 쏜다.
 func _test_bow_bash_swing() -> void:
-	print("TST _test_bow_bash_swing %d" % Time.get_ticks_msec())
+	print("TST _test_bow_bash_swing %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	var archer: CombatUnit = null
 	for unit: CombatUnit in units:
@@ -63,7 +64,7 @@ func _test_bow_bash_swing() -> void:
 
 ## 전사는 칼을 치켜들고 굴림을 기다렸다가, 칼이 닿는 그림이 나오는 순간에 피해를 준다. 굴림이 없는 반격과 상자는 멈추지 않는다.
 func _test_warrior_swing() -> void:
-	print("TST _test_warrior_swing %d" % Time.get_ticks_msec())
+	print("TST _test_warrior_swing %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var warrior: CombatUnit = units[0]
@@ -212,7 +213,7 @@ func _test_warrior_swing() -> void:
 ## 궁수와 마법사는 시위를 당기거나 지팡이를 치켜든 채 굴림을 기다린다. 굴림이 끝나 화살·쐐기돌이 떠나는 그림이 나오는 순간에
 ## 그림 속 그 자리에서 투사체가 날아가고, 닿을 때 피해가 난다. 상자와 빈 칸은 굴림이 없어 멈추지 않는다.
 func _test_ranged_release() -> void:
-	print("TST _test_ranged_release %d" % Time.get_ticks_msec())
+	print("TST _test_ranged_release %d %s" % [Time.get_ticks_msec(), _digest()])
 	battle = (load("res://scenes/combat/battle.tscn") as PackedScene).instantiate() as Node2D
 	battle.set("party_kinds", [CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE] as Array[CombatUnit.Kind])
 	root.add_child(battle)
@@ -356,7 +357,7 @@ func _test_ranged_release() -> void:
 
 
 func _test_action_animations() -> void:
-	print("TST _test_action_animations %d" % Time.get_ticks_msec())
+	print("TST _test_action_animations %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -509,7 +510,7 @@ func _test_action_animations() -> void:
 
 
 func _test_rock_presentation() -> void:
-	print("TST _test_rock_presentation %d" % Time.get_ticks_msec())
+	print("TST _test_rock_presentation %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	actions.grid.props.clear()
 	var actor: CombatUnit = units[0]
@@ -630,7 +631,7 @@ func _animated_attack(actor: CombatUnit, target: CombatUnit, finished: Array[boo
 
 
 func _test_reaction_flow() -> void:
-	print("TST _test_reaction_flow %d" % Time.get_ticks_msec())
+	print("TST _test_reaction_flow %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)
@@ -700,7 +701,7 @@ func _test_reaction_flow() -> void:
 
 
 func _test_reaction_focus() -> void:
-	print("TST _test_reaction_focus %d" % Time.get_ticks_msec())
+	print("TST _test_reaction_focus %d %s" % [Time.get_ticks_msec(), _digest()])
 	var choices: Array[bool] = []
 	var stale_focus_requests: Array[int] = [0]
 	var on_choice: Callable = func(use_reaction: bool) -> void: choices.append(use_reaction)
@@ -748,7 +749,7 @@ func _test_reaction_focus() -> void:
 
 ## #622: 전체 속도 계수의 환산과 적용 범위.
 func _test_presentation_speed() -> void:
-	print("TST _test_presentation_speed %d" % Time.get_ticks_msec())
+	print("TST _test_presentation_speed %d %s" % [Time.get_ticks_msec(), _digest()])
 	var speed: float = CombatPresentation.PRESENTATION_SPEED
 	_check(speed >= 0.5 and speed <= 0.75, "전체 속도 계수는 Issue가 정한 0.5~0.75 안: %s" % speed)
 	_check(is_equal_approx(CombatPresentation.duration(0.09), 0.09 / speed), "시간은 계수로 나눠 늘어남")
@@ -765,7 +766,7 @@ func _test_presentation_speed() -> void:
 
 ## 대기 동작은 유닛마다 박자가 다르다(#1042). 같은 순간에 대기로 돌아와도 그림이 함께 바뀌지 않고, 방향만 바꾸면 이어진다.
 func _test_idle_offbeat() -> void:
-	print("TST _test_idle_offbeat %d" % Time.get_ticks_msec())
+	print("TST _test_idle_offbeat %d %s" % [Time.get_ticks_msec(), _digest()])
 	var group: Array[CombatUnit] = []
 	for index: int in range(9):
 		var unit: CombatUnit = CombatUnit.new()
@@ -812,7 +813,7 @@ func _turn_tile_on(unit: CombatUnit) -> bool:
 
 ## #623: 전투 장면에서 발밑 칸 표시가 행동 유닛을 따라간다.
 func _test_turn_tile_battle() -> void:
-	print("TST _test_turn_tile_battle %d" % Time.get_ticks_msec())
+	print("TST _test_turn_tile_battle %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.map
 	_reset_units()
 	units[0].cell = Vector2i(4, 9)
@@ -873,7 +874,7 @@ func _test_turn_tile_battle() -> void:
 
 ## #623: 이동·점프 연출이 칸마다 도착한 칸으로 표시를 옮긴다.
 func _test_turn_tile_steps() -> void:
-	print("TST _test_turn_tile_steps %d" % Time.get_ticks_msec())
+	print("TST _test_turn_tile_steps %d %s" % [Time.get_ticks_msec(), _digest()])
 	var map: CombatMap = battle.map
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
@@ -930,7 +931,7 @@ func _test_turn_tile_steps() -> void:
 
 
 func _test_presentation_move_time() -> void:
-	print("TST _test_presentation_move_time %d" % Time.get_ticks_msec())
+	print("TST _test_presentation_move_time %d %s" % [Time.get_ticks_msec(), _digest()])
 	_reset_units()
 	units[0].cell = Vector2i(4, 4)
 	units[1].cell = Vector2i(0, 0)

@@ -83,6 +83,13 @@ func _open_battle() -> void:
 	await process_frame
 
 
+## 첫 전투 튜토리얼을 끝낸다. 안내 창이 위쪽을 덮으면 카메라가 유닛을 두는 자리와 누를 칸이 달라진다.
+func _finish_tutorial() -> void:
+	var tutorial: CombatTutorial = battle.get("tutorial") as CombatTutorial
+	tutorial.skip()
+	tutorial.threat_used()
+
+
 ## 궁수에게 유유자적을 입힌다. 사격 뒤 무빙샷이 켜지고 방어력과 최대 HP가 오른다.
 func _dress_archer() -> void:
 	units[1].armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
@@ -130,6 +137,30 @@ func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 ## 공격자의 절대실패면 1이라 AC와 가산에 관계없이 빗나간다.
 func _dice_for_miss(attacker: CombatUnit) -> CombatDice:
 	return ScriptedDice.new([1], ScriptedDice.attack_sides(attacker))
+
+
+func _hover(control: Control) -> void:
+	await process_frame
+	await process_frame
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = root.get_final_transform() * control.get_global_rect().get_center()
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	await create_timer(0.8).timeout
+
+
+# 호버 설명이 어절을 잇는 폭 0 글자(HoverTooltip.WORD_JOINER)는 원문에 없으므로 뺀다.
+func _plain_rich_text(rtl: RichTextLabel) -> String:
+	if not rtl.text.contains("[img"):
+		return rtl.get_parsed_text().replace(HoverTooltip.WORD_JOINER, "")
+	var stripped: RichTextLabel = RichTextLabel.new()
+	stripped.bbcode_enabled = true
+	var re: RegEx = RegEx.new()
+	re.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]")
+	stripped.text = re.sub(rtl.text, "", true)
+	var plain: String = stripped.get_parsed_text().replace(HoverTooltip.WORD_JOINER, "")
+	stripped.free()
+	return plain
 
 
 # 스킬 설명 창이 그 스킬의 이름과 소개를 보이는지.
@@ -217,3 +248,15 @@ func _click(point: Vector2, button_index: MouseButton = MOUSE_BUTTON_LEFT) -> vo
 			return
 		await process_frame
 	_check(false, "포인터 입력 후 연출이 제한 시간 안에 끝나지 않음")
+
+
+func _digest() -> String:
+	if not is_instance_valid(battle) or units.is_empty() or not is_instance_valid(units[0]):
+		return "-"
+	var cam: CombatCamera = battle.get_node("Camera") as CombatCamera
+	var sel: CombatSelection = battle.get("selection") as CombatSelection
+	var guide: CombatTutorial = battle.get("tutorial") as CombatTutorial
+	var seen: Array = guide.get("_seen").keys()
+	seen.sort()
+	var who: Array = units.map(func(u: CombatUnit) -> Array: return [u.kind, u.cell, u.hit_points, u.movement_left, u.action_left, u.bonus_action_left, u.reaction_left, u.armor.get("id", ""), u.weapon.get("id", ""), u.potions, u.status_effects.size(), u.stealthed, u.fallen, u.is_stunned, u.moving_shot_ready])
+	return JSON.stringify({"units": str(who), "cur": units.find(turns.current_unit), "round": turns.round_number, "wait": battle.get("waiting_for_start"), "busy": actions.busy, "dice": str(actions.dice.get_script().resource_path) + str(actions.dice.get("_seeded")), "props": actions.grid.props.size(), "heights": actions.grid.heights.size(), "blocked": actions.grid.blocked_cells.size(), "water": actions.grid.water_cells.size(), "cam": str(cam.position), "zoom": str(cam.zoom), "covered": cam.top_covered, "size": str(root.size), "locale": TranslationServer.get_locale(), "log": hud.is_log_expanded(), "stats": hud.is_stats_expanded(), "sel": sel.selected_action, "preview": hud.preview_label.visible, "prect": str(hud.preview_label.get_global_rect()), "seen": str(seen), "threat": battle.get("threat_visible"), "stage": battle.progress.stage_index, "logs": hud._log_lines.size(), "fx": battle.get_child_count(), "scale": Engine.time_scale, "grounds": actions.grounds._entries.size(), "loot": actions.floor_loot.drops.size()})
