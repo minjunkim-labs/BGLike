@@ -3519,32 +3519,32 @@ msgid "상태: %s"
 msgstr "상태: %s"
 
 #: scenes/combat/turn_hud.gd
-msgid "0이 되면 쓰러집니다."
-msgstr "0이 되면 쓰러집니다."
+msgid "HP가 0이 되면 쓰러집니다."
+msgstr "HP가 0이 되면 쓰러집니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
-msgid "적의 명중굴림이 이 수보다 낮으면 빗나갑니다."
-msgstr "적의 명중굴림이 이 수보다 낮으면 빗나갑니다."
+msgid "이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr "이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "이동력 %s"
 msgstr "이동력 %s"
 
 #: scenes/combat/turn_hud.gd
-msgid "이번 턴에 더 움직일 수 있는 칸 수입니다."
-msgstr "이번 턴에 더 움직일 수 있는 칸 수입니다."
+msgid "남은 이동력과 한 턴의 이동력입니다."
+msgstr "남은 이동력과 한 턴의 이동력입니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
 msgstr "명중 %+d"
 
 #: scenes/combat/turn_hud.gd
-msgid "기본 공격의 명중굴림에 더합니다."
-msgstr "기본 공격의 명중굴림에 더합니다."
+msgid "모든 명중굴림에 더합니다."
+msgstr "모든 명중굴림에 더합니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "사거리 %d칸"

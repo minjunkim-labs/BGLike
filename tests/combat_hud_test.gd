@@ -454,6 +454,24 @@ func _test_warrior() -> void:
 		and "이동력 3/3" in hud.stats_text(),
 		"현재 유닛 정보: HP·AC(민첩 d8 표준값 6 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
+	var shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.value_label.text)
+	_check(shown == ["11/11", "AC 7", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
+	var ac_label: Label = hud.stat_cells["ac"].value_label
+	var hit_label: Label = hud.stat_cells["attack"].value_label
+	_check(ac_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
+		and hit_label.get_theme_color("font_color") != CombatActionRules.GOOD_COLOR,
+		"걸린 효과(팔랑크스)로 오른 AC만 초록이고 명중 +0은 칠하지 않음")
+	units[0].weapon = {"stats": {"attack_bonus": 1}}
+	hud.show_unit(units[0])
+	_check(hit_label.text == "+1" and hit_label.get_theme_color("font_color") != CombatActionRules.GOOD_COLOR, "장비의 명중은 칠하지 않음")
+	units[0].battle_cry_bonus = 2
+	units[0].battle_cry_turns = 2
+	hud.show_unit(units[0])
+	_check(hit_label.text == "+3" and hit_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR, "전투의 함성으로 오른 명중은 초록")
+	units[0].weapon = {}
+	units[0].battle_cry_bonus = 0
+	units[0].battle_cry_turns = 0
+	hud.show_unit(units[0])
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
 	_check("자연" not in hud.stats_text() and "정신" not in hud.stats_text(),
 		"폐지한 능력치는 유닛 정보에서 제거")

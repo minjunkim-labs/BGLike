@@ -3528,32 +3528,32 @@ msgid "상태: %s"
 msgstr "Status: %s"
 
 #: scenes/combat/turn_hud.gd
-msgid "0이 되면 쓰러집니다."
-msgstr "At 0, the unit goes down."
+msgid "HP가 0이 되면 쓰러집니다."
+msgstr "At 0 HP, this unit goes down."
 
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
-msgid "적의 명중굴림이 이 수보다 낮으면 빗나갑니다."
-msgstr "An enemy's attack roll below this number misses."
+msgid "이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr "Attack rolls against this unit miss if they are lower than this number."
 
 #: scenes/combat/turn_hud.gd
 msgid "이동력 %s"
 msgstr "Movement %s"
 
 #: scenes/combat/turn_hud.gd
-msgid "이번 턴에 더 움직일 수 있는 칸 수입니다."
-msgstr "How many more tiles the unit can move this turn."
+msgid "남은 이동력과 한 턴의 이동력입니다."
+msgstr "Movement left, and movement per turn."
 
 #: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
 msgstr "Hit %+d"
 
 #: scenes/combat/turn_hud.gd
-msgid "기본 공격의 명중굴림에 더합니다."
-msgstr "Added to the basic attack's attack roll."
+msgid "모든 명중굴림에 더합니다."
+msgstr "Added to all of this unit's attack rolls."
 
 #: scenes/combat/turn_hud.gd
 msgid "사거리 %d칸"

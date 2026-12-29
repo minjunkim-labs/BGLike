@@ -18,6 +18,8 @@ signal start_battle_requested
 signal threat_toggled
 ## `[Esc] 메뉴`를 눌렀을 때. 전투 화면이 Esc와 같은 규칙으로 일시정지 메뉴를 연다.
 signal menu_requested
+## 유닛 정보 창의 크기가 달라졌다. 걸린 효과의 수에 따라 길어진다.
+signal card_resized
 
 # Space는 적 턴 가속 키다. 반응·턴 종료 확인 창의 포커스된 버튼을 누르지 않는다.
 class SpaceBlocker extends Node:
@@ -817,6 +819,7 @@ func _configure_unit_card() -> void:
 	details.grow_vertical = Control.GROW_DIRECTION_END
 	# 유닛을 바꿔 볼 때마다 창의 크기가 달라지지 않게 폭을 고정한다. HP가 세 자리인 보스만 조금 더 넓다.
 	($UnitDetails/UnitPanel as Control).custom_minimum_size.x = DETAILS_LEFT - DETAILS_MARGIN
+	($UnitDetails/UnitPanel as Control).resized.connect(card_resized.emit)
 	var info: VBoxContainer = $UnitDetails/UnitPanel/Info as VBoxContainer
 	var header_row: HBoxContainer = HBoxContainer.new()
 	header_row.name = "HeaderRow"
@@ -1114,7 +1117,7 @@ func _build_staging() -> void:
 	staging_bar.add_child(start_button)
 
 
-## 유닛 패널의 2열 3줄 능력치 칸 6개를 만든다(#795, #824).
+## 유닛 정보의 능력치 주사위 6칸을 만든다(#795, #824).
 func _build_ability_slots() -> void:
 	for index: int in range(CombatUnit.ABILITY_IDS.size()):
 		var slot: CombatUnitCard.AbilitySlot = CombatUnitCard.AbilitySlot.new(index as CombatUnit.Ability)
@@ -1870,6 +1873,7 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 		_clear_status_row()
 		_status_shown = entries
 		_add_status_chips(entries)
+	status_row.visible = status_row.get_child_count() > 0
 	_status_display_text = ", ".join(entries.map(func(entry: Dictionary) -> String: return entry["label"]))
 
 
@@ -1881,7 +1885,6 @@ func _add_status_chips(entries: Array[Dictionary]) -> void:
 		var beside_skills: bool = enemy_skill_row.visible and entry["group"] == CombatStatusClock.Group.TRAIT
 		(enemy_skill_row if beside_skills else status_row).add_child(chip)
 		_status_buttons.append(chip)
-	status_row.visible = status_row.get_child_count() > 0
 
 
 ## 적이면 가진 스킬을 이름 버튼으로 보이고, 올리면 누구를 노리고 얼마나 아픈지 알린다. 같은 내용이면 다시 만들지 않는다.
@@ -1913,6 +1916,16 @@ func peek_unit(unit: CombatUnit) -> void:
 		show_unit(_unit_shown)
 
 
+## 유닛 정보 창이 지금 그 유닛을 보이는지.
+func shows(unit: CombatUnit) -> bool:
+	return unit != null and _unit_shown == unit and not is_instance_valid(_peeked)
+
+
+## 유닛 정보 창이 덮는 자리.
+func card_rect() -> Rect2:
+	return ($UnitDetails/UnitPanel as Control).get_global_rect()
+
+
 func show_unit(shown: CombatUnit) -> void:
 	_unit_shown = shown
 	var unit: CombatUnit = _peeked if is_instance_valid(_peeked) and _peeked.hit_points > 0 else shown
@@ -1934,22 +1947,22 @@ func show_unit(shown: CombatUnit) -> void:
 	_fit_details()
 
 
-## 수치 칸의 값과 설명. 걸린 효과로 달라진 값은 색으로 알린다.
+## 수치 칸의 값과 설명. 걸린 효과로 달라진 값은 초록이다. 장비와 레벨로 달라진 값은 늘 그 값이라 칠하지 않는다.
 func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 	for cell: CombatUnitCard.StatCell in stat_cells.values():
 		cell.show()
 	var health: String = "%d/%d" % [unit.hit_points, unit.get_max_hit_points()]
-	var shield: String = "" if unit.shield_points == 0 else "\n" + tr("방어막 %d") % unit.shield_points
-	stat_cells["hp"].show_value(health, "HP %s%s\n%s" % [health, shield, tr("0이 되면 쓰러집니다.")])
+	var shield: String = "" if unit.shield_points == 0 else ", " + tr("방어막 %d") % unit.shield_points
+	stat_cells["hp"].show_value(health, "HP %s%s\n%s" % [health, shield, tr("HP가 0이 되면 쓰러집니다.")])
 	stat_cells["hp"].show_extra("" if unit.shield_points == 0 else "+%d" % unit.shield_points, CombatUnit.SHIELD_COLOR)
 	var armor_class: String = tr("AC %d") % (unit.get_armor_class() + phalanx)
-	stat_cells["ac"].show_value(armor_class, "%s\n%s" % [armor_class, tr("적의 명중굴림이 이 수보다 낮으면 빗나갑니다.")],
-		phalanx + int(unit.stone_armored))
+	stat_cells["ac"].show_value(armor_class, "%s\n%s" % [armor_class, tr("이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다.")],
+		phalanx > 0 or unit.stone_armored)
 	var movement: String = "%d/%d" % [unit.movement_left, unit.get_movement()]
-	stat_cells["movement"].show_value(movement, "%s\n%s" % [tr("이동력 %s") % movement, tr("이번 턴에 더 움직일 수 있는 칸 수입니다.")])
+	stat_cells["movement"].show_value(movement, "%s\n%s" % [tr("이동력 %s") % movement, tr("남은 이동력과 한 턴의 이동력입니다.")])
 	var hit_bonus: int = unit.get_hit_bonus()
-	stat_cells["attack"].show_value("%+d" % hit_bonus, "%s\n%s" % [tr("명중 %+d") % hit_bonus, tr("기본 공격의 명중굴림에 더합니다.")],
-		hit_bonus)
+	stat_cells["attack"].show_value("%+d" % hit_bonus, "%s\n%s" % [tr("명중 %+d") % hit_bonus, tr("모든 명중굴림에 더합니다.")],
+		unit.battle_cry_bonus > 0)
 	var reach: int = unit.get_attack_range()
 	stat_cells["range"].show_value(tr_n("%d칸", "%d칸", reach) % reach, "%s\n%s" % [tr("사거리 %d칸") % reach, tr("기본 공격이 닿는 거리입니다.")])
 

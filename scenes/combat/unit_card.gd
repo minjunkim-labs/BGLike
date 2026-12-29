@@ -25,15 +25,15 @@ class StatCell extends HBoxContainer:
 		focus_entered.connect(queue_redraw)
 		focus_exited.connect(queue_redraw)
 
-	## change는 이 값이 이로우면 양수, 해로우면 음수다. 색으로 알리고 값은 그대로 보인다.
-	func show_value(text: String, tooltip: String, change: int = 0) -> void:
+	## helped는 걸린 효과로 이 값이 좋아졌는지다. 초록으로 알린다.
+	func show_value(text: String, tooltip: String, helped: bool = false) -> void:
 		value_label.text = text
 		tooltip_text = tooltip
 		accessibility_name = tooltip.get_slice("\n", 0)
-		if change == 0:
-			value_label.remove_theme_color_override("font_color")
+		if helped:
+			value_label.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR)
 		else:
-			value_label.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if change > 0 else CombatActionRules.BAD_COLOR)
+			value_label.remove_theme_color_override("font_color")
 
 	## 값 뒤에 다른 색으로 붙는 수. 비면 숨는다.
 	func show_extra(text: String, color: Color) -> void:

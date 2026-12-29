@@ -172,6 +172,7 @@ func _ready() -> void:
 		tutorial.reaction_closed())
 	hud.grid = actions.grid
 	hud.grounds = actions.grounds
+	hud.card_resized.connect(_refresh_camera_card)
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
@@ -1495,7 +1496,14 @@ func _refresh_turn_tile() -> void:
 ## 카메라가 따라갈 행동 유닛을 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 카메라가 새로 시작한다.
 func _refresh_camera_follow() -> void:
 	camera.top_covered = tutorial.covered_top()
+	_refresh_camera_card()
 	camera.follow_turn(_acting_unit(), turns.round_number, units)
+
+
+## 행동 유닛의 정보 창이 덮는 자리를 카메라에 알린다. 다른 유닛을 가리키는 동안에는 화면이 움직이지 않게 그대로 둔다.
+func _refresh_camera_card() -> void:
+	if hud.shows(_acting_unit()):
+		camera.card = hud.card_rect()
 
 
 ## 팝업 자리를 정하기 전에 남은 턴 이동을 잰다. 턴 시작 화상·독 팝업은 화면 갱신보다 먼저 떠서 여기서 먼저 따라가기를 알린다.

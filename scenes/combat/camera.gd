@@ -34,6 +34,8 @@ const SEEN_TOP: float = 62.0
 const SEEN_TOP_ZOOMED: float = 24.0
 const SEEN_BOTTOM: float = 44.0
 const SEEN_BOTTOM_ZOOMED: float = 8.0
+## 유닛 정보 창 옆에 선 유닛의 몸 반 폭. 배율을 곱한다.
+const CARD_SIDE_ZOOMED: float = 12.0
 ## 유닛이 이미 안전 영역 안이고 옮길 거리가 이보다 짧으면 그대로 둔다(논리 화면 px, 2배에서 칸 하나 반).
 ## 턴마다 화면이 조금씩 흔들리지 않게 한다. 옮기면 상대편이 더 보일 때는 옮긴다(#1119).
 const FRAME_SLACK: float = 96.0
@@ -101,6 +103,8 @@ var _glance_left: float = 0.0
 var _glance_home: Vector2
 ## 튜토리얼 안내 창이 덮는 아래 끝(화면 위에서 잰 논리 px, 없으면 0). 유닛이 그 아래에 보이게 위쪽 영역을 줄인다.
 var top_covered: float = 0.0
+## 행동 유닛의 정보 창이 덮는 자리(논리 화면 px, 없으면 빈 값). 주사위와 걸린 효과가 늘 보여 창이 커서, 유닛이 그 뒤로 들어가면 비켜 비춘다.
+var card: Rect2
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0
 var _shake_elapsed: float = 0.0
@@ -391,7 +395,7 @@ func _off_frame() -> bool:
 	var point: Vector2 = _target_point()
 	var target: Vector2 = _framed_focus(point)
 	var remaining: float = (target - _focus).length() * zoom.x
-	if remaining <= FRAME_SLACK and _outside_safe(point, _focus) == Vector2.ZERO \
+	if remaining <= FRAME_SLACK and _outside_safe(point, _focus) == Vector2.ZERO and not _behind_card(point, _focus) \
 			and _seen_rivals(_focus) >= _seen_rivals(target):
 		return false
 	return remaining >= FOLLOW_SNAP
@@ -424,7 +428,7 @@ func _framed_focus(point: Vector2) -> Vector2:
 		if rival_low.x <= rival_high.x and rival_low.y <= rival_high.y:
 			low = rival_low
 			high = rival_high
-	return _clamp_focus(focus.clamp(low, high))
+	return _beside_card(point, _clamp_focus(focus.clamp(low, high)))
 
 
 ## 기준점이 focus일 때 보이는 영역에 드는 상대편 수. 경계의 반올림 오차는 1 논리 px까지 받는다.
@@ -438,6 +442,38 @@ func _outside_safe(point: Vector2, focus: Vector2) -> Vector2:
 	var safe: Rect2 = _safe_area()
 	var from_anchor: Vector2 = (point - focus) * zoom.x
 	return from_anchor - from_anchor.clamp(safe.position, safe.end)
+
+
+## 기준점이 focus일 때 point에 선 유닛의 몸이 유닛 정보 창 뒤에 있는지.
+func _behind_card(point: Vector2, focus: Vector2) -> bool:
+	return _card_zone(Vector2(CARD_SIDE_ZOOMED, SEEN_TOP_ZOOMED)).has_point((point - focus) * zoom.x)
+
+
+## 유닛이 유닛 정보 창 뒤에 있으면 왼쪽이나 아래 가운데 덜 옮기는 쪽으로 빼낸 기준점.
+## 맵 끝이라 몸을 다 빼낼 수 없으면 발밑만이라도 빼내고, 그것도 안 되면 그대로다.
+func _beside_card(point: Vector2, focus: Vector2) -> Vector2:
+	if not _behind_card(point, focus):
+		return focus
+	var spot: Vector2 = (point - focus) * zoom.x
+	var seen: Rect2 = _seen_area().grow(1.0)
+	for body: Vector2 in [Vector2(CARD_SIDE_ZOOMED, SEEN_TOP_ZOOMED), Vector2.ZERO]:
+		var zone: Rect2 = _card_zone(body)
+		var moves: Array[Vector2] = [Vector2(zone.position.x - 1.0 - spot.x, 0.0), Vector2(0.0, zone.end.y - spot.y)]
+		moves.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+		for move: Vector2 in moves:
+			var moved: Vector2 = _clamp_focus(focus - move / zoom.x)
+			var landed: Vector2 = (point - moved) * zoom.x
+			if not zone.has_point(landed) and seen.has_point(landed):
+				return moved
+	return focus
+
+
+## 유닛의 발밑이 들어가면 몸이 유닛 정보 창에 가리는 자리. body는 배율을 곱할 몸의 반 폭과 키다. 기준점 F가 원점인 논리 화면 px다.
+func _card_zone(body: Vector2) -> Rect2:
+	if not card.has_area():
+		return Rect2()
+	var reach: Vector2 = body * zoom.x
+	return Rect2(card.position - get_viewport_rect().size / 2.0 + FOCUS_OFFSET - Vector2(reach.x, 0.0), card.size + Vector2(reach.x * 2.0, reach.y))
 
 
 ## 행동 유닛의 칸을 두는 안전 영역. 기준점 F가 원점인 논리 화면 px다.
