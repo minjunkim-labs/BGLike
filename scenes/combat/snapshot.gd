@@ -115,7 +115,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		var agility_sides: int = int(
 			CombatUnitDefinitions.for_unit(saved.kind, saved.ally)["abilities"][CombatUnit.Ability.AGILITY])
 		# 생성한 새끼는 굴리지 않고 엄마 앞에 삽입되므로 원본 값 0을 보존한다.
-		if saved.initiative_roll < (1 if index < identities.size() else 0) or saved.initiative_roll > agility_sides:
+		if saved.initiative_roll < (1 if index < identities.size() else 0) or saved.initiative_roll > CombatChecks.highest_value(agility_sides):
 			return false
 	# 돌멩이 요정은 전투마다 한 번이라 부른 마법사의 남은 횟수가 0이다.
 	if fairies > 1 or fairies == 1 and saved_units.slice(0, identities.size()).any(func(saved: Dictionary) -> bool:

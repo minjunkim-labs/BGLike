@@ -57,12 +57,15 @@ func _run() -> void:
 	units[1].cell = Vector2i(4, 5)
 	boss.cell = Vector2i(3, 5)
 	boss.hit_points = 25
+	# 회전회오리 피해는 가장 낮아도 5 + 2 = 7이라, 두 번 맞고 화상까지 받아도 남도록 최대 HP를 8씩 올린다.
+	for ally: CombatUnit in [units[0], units[1]]:
+		ally.armor = {"kind": "armor", "stats": {"max_hit_points": 8}}
 	turns = battle.get("turns") as CombatTurns
 	ScriptedDice.arrange_turns(turns, units, units)
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	# 내성 실패·성공 피해가 같은 반복 광역에서 발생하는 통제된 재현이다.
-	# 회전회오리 두 번. 대상마다 민첩 내성(#528) → 피해: 첫 번째는 둘 다 실패, 두 번째는 궁수만 절대성공면 12로 성공.
-	# 전사 민첩 d8은 DC 10에 닿지 못한다. 과부하 고철로봇의 턴 시작 화상(#464)이 전사의 다음 턴 시작에 d4 하나를 굴린다.
+	# 회전회오리 두 번. 대상마다 민첩 내성(#528) → 피해: 첫 번째는 둘 다 실패, 두 번째는 궁수만 눈 15로 성공.
+	# 전사 민첩 d8은 DC 13에 닿지 못한다. 과부하 고철로봇의 턴 시작 화상(#464)이 전사의 다음 턴 시작에 d4 하나를 굴린다.
 	actions.dice = ScriptedDice.new([1, 1, 1, 1, 8, 1, 12, 1, 4], [8, 12, 12, 12, 8, 12, 12, 12, 4])
 	for unit: CombatUnit in units:
 		if unit.is_ally:
@@ -105,10 +108,12 @@ func _run() -> void:
 		"공격자 판정 합계 팝업과 피해 부호 없음: %s" % str(popup_styles.keys()))
 	_check(messages.filter(func(line: String) -> bool: return "회전회오리:" in line).size() == 2,
 		"과부하 중 회전 공격 두 번 유지")
-	_check(units[0].hit_points == 1 and units[1].hit_points == 5 and boss.hit_points == 23
+	_check(units[0].hit_points == 1 and units[1].hit_points == 7 and boss.hit_points == 23
 		and messages.any(func(line: String) -> bool: return "(내성 성공으로 절반 · " in line),
 		"내성 실패 피해·내성 성공 절반 피해와 과부하 자해 유지")
 	_check(_popups().is_empty(), "마지막 피드백 이후 팝업 제거")
+	for ally: CombatUnit in [units[0], units[1]]:
+		ally.armor = {}
 	actions.dice = ScriptedDice.new([], []).then_seeded()
 	await _test_stunned_target_feedback()
 	await _test_phalanx_popup()
@@ -193,7 +198,7 @@ func _test_stunned_target_feedback() -> void:
 	actions.dice = ScriptedDice.new([15, 15, 2], ScriptedDice.attack_sides(archer, 2) + ScriptedDice.damage_sides(archer))
 	battle.call("_update_turn_ui")
 	_check(await actions.attack(archer, target), "기절한 대상에게 실제 기본 공격")
-	_check(target.is_stunned and target.hit_points == 10, "기절 유지와 피해 2")
+	_check(target.is_stunned and target.hit_points == 6, "기절 유지와 피해 6")
 	await create_timer(1.0).timeout
 	_check(collisions.is_empty(), "피해 팝업·기절 상태 표시 겹침 없음: %s" % str(collisions))
 	_check(_popups().is_empty(), "피해 팝업 제거")
@@ -329,7 +334,9 @@ func _test_crowded_feedback() -> void:
 	# 턴을 맞추면 반응이 다시 찬다. 대각선 칸이 비어 있어 반사신경을 묻지 않게 끈다.
 	archer.reaction_left = 0
 	var actions: CombatActions = battle.get("actions") as CombatActions
-	# 새끼 거미 힘 4+3은 궁수 AC 7과 같아 두 번 모두 명중하고, 피해 힘 d4의 1 + 1 = 2다.
+	# 힘 d4의 가장 높은 눈 3 + 3은 궁수 AC 10에 닿지 않아 방어 가산 -4로 AC 6을 만든다.
+	archer.armor = {"kind": "armor", "stats": {"defense_bonus": -4}}
+	# 새끼 거미 힘 3+3은 궁수 AC 6과 같아 두 번 모두 명중하고, 피해 힘 d4의 1 + 1 = 2다.
 	var sides: Array[int] = ScriptedDice.attack_sides(attacker) + ScriptedDice.damage_sides(attacker)
 	actions.dice = ScriptedDice.new([4, 1, 4, 1], sides + sides)
 	battle.call("_update_turn_ui")
@@ -373,6 +380,7 @@ func _test_crowded_feedback() -> void:
 	await create_timer(1.0).timeout
 	_check(collisions.is_empty(), "밀집 배치 팝업 겹침·화면 밖·HUD 침범 없음: %s" % str(collisions))
 	_check(_popups().is_empty(), "밀집 배치 팝업 제거")
+	archer.armor = {}
 
 
 ## 명중 섬광·히트스톱·빗나감 잔상(#559). actions.struck 신호를 보내 전투 장면의 연결을 본다.
@@ -1211,6 +1219,7 @@ func _test_last_kill_slowmo() -> void:
 	target.reaction_left = 0
 	ScriptedDice.arrange_turns(turns, units, [warrior, allies[1], target])
 	battle.set_process(true)
+	warrior.absolute_faces[CombatUnit.Ability.STRENGTH] = 3
 	actions.dice = ScriptedDice.new([20, 1], ScriptedDice.attack_sides(warrior) + ScriptedDice.damage_sides(warrior)).then_seeded()
 	battle.call("_update_turn_ui")
 	var dice_view: CombatDiceRollView = battle.get_node("UI/DiceRollView") as CombatDiceRollView

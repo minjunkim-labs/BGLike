@@ -230,8 +230,8 @@ func _test_50_shield_absorbs_and_label() -> void:
 	mage.hit_points = mage.get_max_hit_points()
 	actions.dice = ScriptedDice.new([1], [20])
 	actions.apply_battle_start_effects()
-	_check(mage.shield_points == 1, "눈 1도 레벨·가감 없이 그대로 1")
-	actions.dice = ScriptedDice.new([7], [20])
+	_check(mage.shield_points == 6, "절대실패면도 레벨·가감 없이 가장 낮은 숫자 6")
+	actions.dice = ScriptedDice.new([3], [20])
 	actions.apply_battle_start_effects()
 	_check(mage.shield_points == 7 and mage.shield_turns == 0, "눈 7이면 방어막 7")
 	_check(logs.has("흑요석 로브: 방어막 d20 [7] → +7"), "로그에 눈과 방어막: " + str(logs))
@@ -253,10 +253,10 @@ func _test_51_shield_save_limits() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var units: Array[CombatUnit] = [mage]
 	mage.armor = _robe(loot)
-	mage.shield_points = 20
+	mage.shield_points = 24
 	var data: Dictionary = mage.save_state(units)
-	_check(CombatUnit.is_valid_state(data, 1, MAP_SIZE), "로브의 기간 없는 방어막 20은 유효하다")
-	data["shield_points"] = 21
+	_check(CombatUnit.is_valid_state(data, 1, MAP_SIZE), "로브의 기간 없는 방어막 24는 유효하다")
+	data["shield_points"] = 25
 	_check(not CombatUnit.is_valid_state(data, 1, MAP_SIZE), "지능 d20 눈을 넘는 방어막 거부")
 	data["shield_points"] = 5
 	data["armor"] = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
@@ -301,7 +301,7 @@ func _test_44_49_52_battle_flow() -> void:
 	battle.loot.earned_uniques.assign([mage.weapon.id, mage.armor.id])
 	_check(mage.shield_points == 0, "전투 시작 전에는 방어막이 없다")
 	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
-	actions.dice = ScriptedDice.new([13], [20])
+	actions.dice = ScriptedDice.new([9], [20])
 	battle.start_battle()
 	battle.start_battle()
 	_check(mage.shield_points == 13 and mage.shield_turns == 0, "전투 시작에 한 번 굴려 방어막 13")
@@ -325,7 +325,7 @@ func _test_44_49_52_battle_flow() -> void:
 	# 막 시작은 턴 순서를 새로 굴린다. 마지막에 쓰러지는 적이 첫 턴 묶음에 있으면 턴이 넘어가며
 	# 승리 보상까지 굴려 준비한 주사위가 모자란다.
 	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
-	battle.actions.dice = ScriptedDice.new([20], [20])
+	battle.actions.dice = ScriptedDice.new([16], [20])
 	battle.start_battle()
 	_check(mage.shield_points == 20, "새로 시작한 전투는 다시 굴린다")
 	for unit: CombatUnit in battle.units.duplicate():

@@ -1,13 +1,14 @@
 extends RefCounted
 ## 몬스터 수치 튜닝(2026-11, #702) 이전의 몬스터 수치와 독 틱 피해, 아군 최대 HP의 직업 기본값(#1104 이전).
 ## 기존 회귀 검사는 판정·AI·장판 규칙을 검증하려고 이 값을 가정한다. `apply()`로 실제 정의를 이 값으로 되돌린 뒤 검사한다.
+## AC도 그때 민첩 주사위로 계산하던 값으로 고정한다. 주사위 면이 바뀌어(#1221) 표준값이 달라졌다.
 ## 지금 쓰는 실제 값은 tests/combat_monster_stats_test.gd가 따로 검사한다.
 
 
 static func _novice_barbarian() -> Dictionary:
 	return {
 		"abilities": [10, 6, 4, 4, 4, 4], "defense_bonus": 0,
-		"art_id": "novice_barbarian", "max_hit_points": 12,
+		"art_id": "novice_barbarian", "max_hit_points": 12, "armor_class": 4,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 		"actions": ["attack", "second_wind"]
@@ -17,7 +18,7 @@ static func _novice_barbarian() -> Dictionary:
 static func _novice_archer() -> Dictionary:
 	return {
 		"abilities": [4, 10, 4, 4, 4, 4], "defense_bonus": 0,
-		"art_id": "novice_archer", "max_hit_points": 14,
+		"art_id": "novice_archer", "max_hit_points": 14, "armor_class": 6,
 		"attack_bonus": 0, "damage_bonus": 1, "attack_range": 8,
 		"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
 		# 능력치가 아닌 연출 값이라 unit_definitions.gd와 같게 둔다(공격 그림의 화살 자리).
@@ -29,7 +30,7 @@ static func _novice_archer() -> Dictionary:
 static func _scrap_robot_1000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 2,
-		"art_id": "scrap_robot_1000", "boss": true, "max_hit_points": 40,
+		"art_id": "scrap_robot_1000", "boss": true, "max_hit_points": 40, "armor_class": 5,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -40,7 +41,7 @@ static func _scrap_robot_1000() -> Dictionary:
 static func _scrap_robot_2000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
-		"art_id": "scrap_robot_2000", "boss": true, "max_hit_points": 45,
+		"art_id": "scrap_robot_2000", "boss": true, "max_hit_points": 45, "armor_class": 6,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -51,7 +52,7 @@ static func _scrap_robot_2000() -> Dictionary:
 static func _scrap_robot_3000() -> Dictionary:
 	return {
 		"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
-		"art_id": "scrap_robot_3000", "boss": true, "max_hit_points": 50,
+		"art_id": "scrap_robot_3000", "boss": true, "max_hit_points": 50, "armor_class": 7,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -62,7 +63,7 @@ static func _scrap_robot_3000() -> Dictionary:
 static func _spiderling() -> Dictionary:
 	return {
 		"abilities": [4, 8, 4, 4, 4, 4], "defense_bonus": 0,
-		"art_id": "spiderling", "max_hit_points": 1,
+		"art_id": "spiderling", "max_hit_points": 1, "armor_class": 5,
 		"poison_immune": true, "extra_reward": false,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -73,7 +74,7 @@ static func _spiderling() -> Dictionary:
 static func _mother_spider() -> Dictionary:
 	return {
 		"abilities": [8, 6, 4, 4, 6, 8], "defense_bonus": 1,
-		"art_id": "mother_spider", "max_hit_points": 20, "poison_immune": true,
+		"art_id": "mother_spider", "max_hit_points": 20, "armor_class": 5, "poison_immune": true,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -84,7 +85,7 @@ static func _mother_spider() -> Dictionary:
 static func _fog_spider() -> Dictionary:
 	return {
 		"abilities": [6, 6, 4, 4, 4, 8], "defense_bonus": 0,
-		"art_id": "fog_spider", "max_hit_points": 12, "poison_immune": true,
+		"art_id": "fog_spider", "max_hit_points": 12, "armor_class": 4, "poison_immune": true,
 		"movement": 6,
 		"attack_bonus": 3, "damage_bonus": 1, "attack_range": 1,
 		"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,

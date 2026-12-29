@@ -7,14 +7,17 @@ const STONE_COST: int = 3
 const GOLD_COST: int = 20
 const UNIQUE_STONES: int = 8
 const ACT_STONES: Array[int] = [2, 3, 4]
-## 일반 눈의 총점. 총점 n을 받는 가장 높은 눈이다(2~3은 0점, 4~5는 1점, … 16~17은 6점).
+## 일반 눈의 총점. 총점 n을 받는 가장 높은 눈이다(1~3은 0점, 4~5는 1점, …). 마지막보다 높은 눈은 모두 6점이다.
 const TOTAL_TOP_FACES: Array[int] = [3, 5, 8, 10, 13, 15, 17]
 
 
 ## 확정한 굴림 하나. 장비는 부서졌거나(broken) 새 강화를 받을지 고르기를 기다린다.
 class Roll extends RefCounted:
 	var sides: int = 0
+	var absolutes: int = 0
+	## 나온 면(1~sides)과 그 숫자.
 	var face: int = 0
+	var value: int = 0
 	var kind: CombatChecks.Face = CombatChecks.Face.NORMAL
 	var broken: bool = false
 	## 새 결과를 받으면 갖게 될 강화 점수. 부서졌으면 비어 있다.
@@ -116,8 +119,10 @@ func refine(place: String, index: int, ally: int, held: Array[String] = []) -> R
 		return null
 	var roll: Roll = Roll.new()
 	roll.sides = party[ally].get_ability_sides(CombatUnit.Ability.STRENGTH)
-	roll.face = CombatChecks.face_value(roll.sides, dice.roll(roll.sides))
-	roll.kind = CombatChecks.face_kind(roll.sides, roll.face)
+	roll.absolutes = party[ally].get_absolute_faces(CombatUnit.Ability.STRENGTH)
+	roll.face = dice.roll(roll.sides)
+	roll.value = CombatChecks.face_value(roll.sides, roll.face, roll.absolutes)
+	roll.kind = CombatChecks.face_kind(roll.sides, roll.face, roll.absolutes)
 	roll.broken = roll.kind == CombatChecks.Face.ABSOLUTE_FAILURE
 	# 절대성공은 쓴 비용을 그대로 돌려받는다.
 	if roll.kind != CombatChecks.Face.ABSOLUTE_SUCCESS:
@@ -160,12 +165,12 @@ func dismantle(place: String, index: int) -> int:
 	return stones
 
 
-## sides 주사위로 수치 stat_count개 가운데 open_count개를 굴릴 때의 결과.
-static func odds(sides: int, stat_count: int, open_count: int) -> Odds:
+## 절대성공이 absolutes면인 sides 주사위로 수치 stat_count개 가운데 open_count개를 굴릴 때의 결과.
+static func odds(sides: int, stat_count: int, open_count: int, absolutes: int = 0) -> Odds:
 	var result: Odds = Odds.new()
 	var sum: float = 0.0
 	for face: int in range(1, sides + 1):
-		var kind: CombatChecks.Face = CombatChecks.face_kind(sides, CombatChecks.face_value(sides, face))
+		var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face, absolutes)
 		if kind == CombatChecks.Face.ABSOLUTE_FAILURE:
 			result.faces.append(-1)
 			result.break_chance += 1.0 / sides
@@ -174,7 +179,7 @@ static func odds(sides: int, stat_count: int, open_count: int) -> Odds:
 			# 모두 +3이고, 무작위 한 수치의 +1은 고정한 수치가 뽑히면 사라진다.
 			sum += open_count * CombatLoot.ENHANCE_LIMIT + float(open_count) / stat_count
 		else:
-			var total: int = total_of(face)
+			var total: int = total_of(CombatChecks.face_value(sides, face))
 			result.faces.append(total)
 			sum += _average_kept(total, stat_count, open_count)
 	result.average = sum / sides
@@ -182,9 +187,9 @@ static func odds(sides: int, stat_count: int, open_count: int) -> Odds:
 
 
 ## 일반 눈의 총점.
-static func total_of(face: int) -> int:
+static func total_of(value: int) -> int:
 	for total: int in range(TOTAL_TOP_FACES.size()):
-		if face <= TOTAL_TOP_FACES[total]:
+		if value <= TOTAL_TOP_FACES[total]:
 			return total
 	return TOTAL_TOP_FACES.size() - 1
 
@@ -206,7 +211,7 @@ func _new_enhancement(item: Dictionary, stats: Array[String], held: Array[String
 		shares.fill(CombatLoot.ENHANCE_LIMIT)
 		shares[dice.roll(stats.size()) - 1] = CombatLoot.ENHANCE_BONUS_LIMIT
 	else:
-		var total: int = total_of(roll.face)
+		var total: int = total_of(roll.value)
 		shares.append(total if stats.size() == 1 else dice.roll_between(0, total))
 		if stats.size() > 1:
 			shares.append(total - shares[0])

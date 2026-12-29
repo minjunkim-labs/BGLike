@@ -455,10 +455,10 @@ func _test_warrior() -> void:
 	var costs: Dictionary = hud.get("_costs")
 	var titles: Array = hud.get("_titles")
 	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.vitals_label.text
-		and "AC 6" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
+		and "AC 7" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
 		and "3/3" in hud.vitals_label.text and "이동" not in hud.resource_label.get_parsed_text()
 		and not hud.actor_label.visible,
-		"현재 유닛 정보: HP·AC(민첩 d8 표준값 5 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
+		"현재 유닛 정보: HP·AC(민첩 d8 표준값 6 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
 	_check("자연" not in hud.resource_label.get_parsed_text() and "정신" not in hud.resource_label.get_parsed_text(),
@@ -554,7 +554,7 @@ func _test_resources() -> void:
 	battle.call("_update_turn_ui")
 	(buttons["holy_veil"] as Button).pressed.emit()
 	_check(units[0].bonus_action_left == 1 and units[0].shield_points == 0, "자기 대상 첫 클릭은 미리보기")
-	actions.dice = ScriptedDice.new([7], [12])
+	actions.dice = ScriptedDice.new([4], [12])
 	(buttons["holy_veil"] as Button).pressed.emit()
 	_check((titles[0] as Label).text == "행동 ○" and (titles[1] as Label).text == "보조 행동 △"
 		and units[0].shield_points == 7 and units[0].shield_turns == CombatActionRules.SHIELD_TURNS,
@@ -1194,11 +1194,11 @@ func _test_log_and_status() -> void:
 	ScriptedDice.arrange_turns(turns, units, units)
 	turns.select_unit(units[1])
 	units[2].cell = Vector2i(5, 8)
-	# 불리는 낮은 값 2를 골라 야만인 AC 4에 빗나간다.
-	actions.dice = ScriptedDice.new([3, 2], ScriptedDice.attack_sides(units[1], 2))
+	# 불리는 낮은 면인 절대실패를 골라 빗나간다.
+	actions.dice = ScriptedDice.new([3, 1], ScriptedDice.attack_sides(units[1], 2))
 	await actions.attack(units[1], units[2])
 	_check(not hit_sound.playing and hit_played.is_empty(), "실제 장면의 빗나감은 타격음 무음")
-	_check(_has_two_dice_log("불리"),
+	_check(hud.log_lines().any(func(line: String) -> bool: return " · 불리: " in line and "7, ✕ 중 ✕" in line),
 		"불리 판정은 로그에 주사위 두 값을 모두 표시")
 	var has_popup: bool = false
 	for child: CombatPopup in (battle.get("presentation") as CombatPresentation).feedback_popups():

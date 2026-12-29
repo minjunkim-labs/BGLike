@@ -541,7 +541,7 @@ func _test_signed_stats_and_max_hp_floor(loot: CombatLoot) -> void:
 	_check(unit.get_max_hit_points() == 1 and unit.hit_points == 1,
 		"막 복구는 하한 1 보정된 최대 HP까지 회복")
 	unit.armor = {}
-	unit.weapon = loot.make_item("trial_weapon", {"damage_bonus": -5})
+	unit.weapon = loot.make_item("trial_weapon", {"damage_bonus": -9})
 	var target: CombatUnit = CombatUnit.new()
 	target.is_ally = false
 	target.hit_points = target.get_max_hit_points()
@@ -1720,8 +1720,8 @@ func _test_scaled_combat() -> void:
 	ScriptedDice.arrange_turns(turns, units, [actor, target])
 	_check(turns.current_unit == actor, "장비 전투 fixture는 검사 대상 적이 먼저 행동")
 	var preview: CombatChecks.AttackPreview = (battle.get("actions") as CombatActions).grid.attack_preview(actor, target)
-	_check(target.get_armor_class() == 5 and is_equal_approx(preview.chance, 0.9),
-		"3막 야만인 힘d10+3 대 장비 없는 전사 AC 5 미리보기 90%% (AC %d, %.4f)" % [target.get_armor_class(), preview.chance])
+	_check(target.get_armor_class() == 6 and is_equal_approx(preview.chance, 0.9),
+		"3막 야만인 힘d10+3 대 장비 없는 전사 AC 6 미리보기 90%% (AC %d, %.4f)" % [target.get_armor_class(), preview.chance])
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	target.reaction_left = 0
 	actions.dice = ScriptedDice.new([10, 2], ScriptedDice.attack_sides(actor) + ScriptedDice.damage_sides(actor))
@@ -1786,10 +1786,13 @@ func _test_equipped_attack(battle: Node2D) -> void:
 	turns.select_unit(party[0])
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	target.reaction_left = 0
-	# 힘 2는 AC 4에 모자라지만 무기 공격 가산 +2로 같아져 명중한다.
+	# d20의 일반면은 6부터라, 무기 공격 가산이 결과를 가르도록 야만인 AC 8, 궁수 AC 10으로 둔다.
+	CombatUnitDefinitions.NOVICE_BARBARIAN["armor_class"] = 8
+	CombatUnitDefinitions.NOVICE_ARCHER["armor_class"] = 10
+	# 힘 6은 AC 8에 모자라지만 무기 공격 가산 +2로 같아져 명중한다.
 	actions.dice = ScriptedDice.new([2, 2], ScriptedDice.attack_sides(party[0]) + ScriptedDice.damage_sides(party[0]))
 	await actions.attack(party[0], target)
-	_check(target.get_armor_class() == 4 and actions.last_attack.success and actions.last_attack.total == 4,
+	_check(target.get_armor_class() == 8 and actions.last_attack.success and actions.last_attack.total == 8,
 		"실제 명중굴림은 무기 공격 가산 +2를 공격 굴림에 더함 (AC %d)" % target.get_armor_class())
 	var damage_dice: int = 0
 	for value: int in actions.last_damage_rolls:
@@ -1801,8 +1804,9 @@ func _test_equipped_attack(battle: Node2D) -> void:
 	party[0].cell = Vector2i(4, 1)
 	units[3].cell = Vector2i(4, 0)
 	var preview: CombatChecks.AttackPreview = actions.grid.attack_preview(party[0], units[3])
-	_check(units[3].get_armor_class() == 6 and is_equal_approx(preview.chance, 0.85),
-		"명중 미리보기도 힘d20+2 대 풋내기 궁수 AC 6은 85%% (%.4f)" % preview.chance)
+	_check(units[3].get_armor_class() == 10 and is_equal_approx(preview.chance, 0.85),
+		"명중 미리보기도 힘d20+2 대 풋내기 궁수 AC 10은 85%% (%.4f)" % preview.chance)
+	MonsterBaseline.apply()
 
 
 func _enter_dialog(dialog: ConfirmationDialog) -> void:

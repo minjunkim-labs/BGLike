@@ -346,7 +346,8 @@ func _add_rollers(stats: Array[String]) -> void:
 	work.add_child(line)
 	var group: ButtonGroup = ButtonGroup.new()
 	for ally: int in allies:
-		line.add_child(_roller_card(ally, ForgeRules.odds(_sides(ally), stats.size(), stats.size() - held.size()), stats.size(), group))
+		line.add_child(_roller_card(ally, ForgeRules.odds(_sides(ally), stats.size(), stats.size() - held.size(),
+			forge.party[ally].get_absolute_faces(CombatUnit.Ability.STRENGTH)), stats.size(), group))
 
 
 func _sides(ally: int) -> int:
@@ -386,11 +387,16 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, stat_count: int, group: Butt
 func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds, stat_count: int) -> String:
 	var sides: int = odds.faces.size()
 	var absolute: int = odds.faces.count(ForgeRules.Odds.ABSOLUTE)
-	var highest: int = sides - absolute
+	var lowest: int = CombatChecks.step(sides)
+	var highest: int = CombatChecks.face_value(sides, sides - absolute)
 	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), sides],
-		tr("눈 1은 파손입니다. 장비가 사라집니다."),
-		(tr("눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다.") if stat_count > 1
-			else tr("눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다.")) % [highest, ForgeRules.total_of(highest)]]
+		tr("절대실패는 파손입니다. 장비가 사라집니다.")]
+	if ForgeRules.total_of(highest) == 0:
+		lines.append(tr("눈 %d~%d로는 강화가 오르지 않습니다.") % [lowest, highest])
+	else:
+		lines.append((tr("눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 두 수치에 무작위로 나눕니다.") if stat_count > 1
+			else tr("눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 받고 +3에서 멈춥니다.")) % [
+				lowest, highest, ForgeRules.total_of(lowest), ForgeRules.total_of(highest)])
 	if absolute > 0:
 		lines.append((tr("절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다.") if stat_count == 1
 			else tr("절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다.") if held.is_empty()
@@ -403,7 +409,7 @@ func _add_result() -> void:
 	work.add_child(UiType.subject(tr("재련 결과")))
 	if last_roll == null:
 		return
-	die = HubDie.new(last_roll.sides)
+	die = HubDie.new(last_roll.sides, last_roll.absolutes)
 	var words: VBoxContainer = UiType.column([], 2)
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# 구르는 동안에도 말의 자리를 비워 두어 멈출 때 주사위가 옆으로 밀리지 않게 한다.
@@ -419,7 +425,7 @@ func _add_result() -> void:
 
 ## 핵심 한 마디를 크게, 그 뜻을 한 줄로 적는다.
 func _add_verdict(words: VBoxContainer) -> void:
-	var total: int = ForgeRules.total_of(last_roll.face)
+	var total: int = ForgeRules.total_of(last_roll.value)
 	var head: String = tr("강화 %d점") % total
 	var meaning: String = ""
 	var tone: Color = UiType.LIT_COLOR if total > 0 else UiType.TEXT_COLOR

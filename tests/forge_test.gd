@@ -75,9 +75,9 @@ func _sword(forge: ForgeRules, enhance: Dictionary = {}) -> Dictionary:
 	return CombatLoot.with_enhancement(forge.loot.make_item("trial_weapon", {"attack_bonus": 5, "damage_bonus": 7}), enhance)
 
 
-## 기획 표 5-2의 파손 확률과 평균 강화합.
+## 기획 표 5-2의 파손 확률과, 점수표로 손으로 센 평균 강화합.
 func _test_odds() -> void:
-	for row: Array in [[4, 0.25, 0.25], [6, 1.0 / 6.0, 0.67], [10, 0.1, 1.40], [12, 1.0 / 12.0, 2.05], [20, 0.05, 3.12]]:
+	for row: Array in [[4, 0.25, 0.0], [6, 1.0 / 6.0, 0.67], [10, 0.1, 2.12], [12, 1.0 / 12.0, 2.65], [20, 0.05, 3.47]]:
 		var odds: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2)
 		_check(is_equal_approx(odds.break_chance, row[1]) and absf(odds.average - row[2]) < 0.006 and odds.faces.size() == row[0],
 			"d%d: 파손 %.3f, 평균 %.3f가 기획 표와 같음" % [row[0], odds.break_chance, odds.average])
@@ -102,19 +102,19 @@ func _test_odds() -> void:
 
 
 func _test_totals() -> void:
-	var expected: Array[int] = [0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6]
-	for face: int in range(2, 18):
-		_check(ForgeRules.total_of(face) == expected[face - 2], "눈 %d의 총점은 %d" % [face, expected[face - 2]])
+	var expected: Array[int] = [0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+	for value: int in range(1, 25):
+		_check(ForgeRules.total_of(value) == expected[value - 1], "눈 %d의 총점은 %d" % [value, expected[value - 1]])
 
 
-## 눈 13은 총점 4다. 첫째가 받은 몫의 나머지를 둘째가 받고, 3을 넘은 몫은 사라진다.
+## d20의 면 9는 눈 13이고 총점 4다. 첫째가 받은 몫의 나머지를 둘째가 받고, 3을 넘은 몫은 사라진다.
 func _test_split_and_cap() -> void:
-	var forge: ForgeRules = _forge([13, 1, 17, 6], [20, 4, 20, 6])
+	var forge: ForgeRules = _forge([9, 1, 13, 6], [20, 4, 20, 6])
 	forge.loot.bag.append(_sword(forge))
 	var saves: Array[int] = [0]
 	forge.committed.connect(func() -> void: saves[0] += 1)
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 0)
-	_check(roll.face == 13 and roll.sides == 20 and not roll.broken and roll.enhance == {"attack_bonus": 1, "damage_bonus": 3},
+	_check(roll.face == 9 and roll.value == 13 and roll.sides == 20 and not roll.broken and roll.enhance == {"attack_bonus": 1, "damage_bonus": 3},
 		"총점 4를 1과 3으로 나눔")
 	_check(forge.loot.gold == 20 and forge.loot.refining_stones == 3 and saves[0] == 1, "굴리는 순간 비용을 내고 저장을 알림")
 	_check(not forge.loot.bag[0].has("enhance"), "고르기 전에는 장비가 그대로")
@@ -132,7 +132,7 @@ func _test_split_and_cap() -> void:
 
 
 func _test_locks() -> void:
-	var forge: ForgeRules = _forge([10, 3], [20, 3])
+	var forge: ForgeRules = _forge([6, 3], [20, 3])
 	forge.loot.bag.append(_sword(forge, {"attack_bonus": 1, "damage_bonus": 2}))
 	_check(forge.refine("bag", 0, 0, WEAPON_STATS) == null and forge.loot.gold == 40, "모든 수치를 고정하면 재련하지 않음")
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 0, ["attack_bonus"] as Array[String])
@@ -156,9 +156,10 @@ func _test_break() -> void:
 	_free(forge)
 
 
-## d20의 18~20과 d12의 12. 고정하지 않은 수치는 +3, 무작위 하나는 +4가 되고 비용을 돌려받는다.
+## 절대성공면을 3개로 강화한 d20의 면 18~20. 고정하지 않은 수치는 +3, 무작위 하나는 +4가 되고 비용을 돌려받는다.
 func _test_absolute_success() -> void:
 	var forge: ForgeRules = _forge([18, 2, 20, 1], [20, 2, 20, 2])
+	forge.party[0].absolute_faces[CombatUnit.Ability.STRENGTH] = 3
 	forge.loot.bag.append(_sword(forge, {"attack_bonus": 1}))
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 0)
 	_check(roll.kind == CombatChecks.Face.ABSOLUTE_SUCCESS and roll.enhance == {"attack_bonus": 3, "damage_bonus": 4},
@@ -173,16 +174,17 @@ func _test_absolute_success() -> void:
 
 ## 수치가 하나뿐인 지하수의 인도자는 총점 전부를 받고 +3에서 멈춘다.
 func _test_single_stat() -> void:
-	var forge: ForgeRules = _forge([16, 4, 19, 1], [20, 4, 20, 1])
+	var forge: ForgeRules = _forge([12, 4, 19, 1], [20, 4, 20, 1])
 	forge.loot.bag.append(forge.loot.make_item("groundwater_guide", {"attack_bonus": 5}))
 	_check(forge.loot.enhanceable_stats(forge.loot.bag[0]) == (["attack_bonus"] as Array[String]), "있는 수치만 올림")
 	_check(forge.refine("bag", 0, 0).enhance == {"attack_bonus": 3}, "총점 6이 +3에서 멈춤")
 	forge.resolve(true)
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 1)
-	_check(roll.sides == 4 and roll.enhance == {"attack_bonus": 1}, "고른 캐릭터의 힘 주사위를 굴림")
+	_check(roll.sides == 4 and roll.enhance == {"attack_bonus": 0}, "고른 캐릭터의 힘 주사위를 굴림. d4는 가장 높은 눈 3도 0점")
 	forge.resolve(false)
 	forge.loot.gold = 20
 	forge.loot.refining_stones = 3
+	forge.party[0].absolute_faces[CombatUnit.Ability.STRENGTH] = 3
 	_check(forge.refine("bag", 0, 0).enhance == {"attack_bonus": 4}, "하나뿐인 수치도 절대성공이면 +4")
 	_free(forge)
 
@@ -209,7 +211,7 @@ func _test_blockers() -> void:
 
 ## 최대 HP는 1점에 2씩 오른다. 착용 중에 오르거나 부서져도 잃은 HP는 그대로다.
 func _test_worn_armor_hit_points() -> void:
-	var forge: ForgeRules = _forge([10, 1, 1], [20, 3, 20])
+	var forge: ForgeRules = _forge([6, 1, 1], [20, 3, 20])
 	var warrior: CombatUnit = forge.party[0]
 	var bare: int = warrior.get_max_hit_points()
 	var bare_defense: int = warrior.get_armor_class()
@@ -293,7 +295,7 @@ func _test_item_data() -> void:
 
 ## 값을 치르고 고르기를 기다리는 결과는 저장을 지나도 그대로 남는다.
 func _test_pending_state() -> void:
-	var forge: ForgeRules = _forge([10, 1], [20, 3])
+	var forge: ForgeRules = _forge([6, 1], [20, 3])
 	var loot: CombatLoot = forge.loot
 	loot.bag.assign([_sword(forge), loot.make_item("healing_potion")])
 	forge.party[0].weapon = _sword(forge)
@@ -365,7 +367,7 @@ func _wait_roll(screen: ForgeScreen) -> void:
 
 
 func _test_screen_refine() -> void:
-	var forge: ForgeRules = _forge([10, 1], [20, 3])
+	var forge: ForgeRules = _forge([6, 1], [20, 3])
 	forge.party[0].weapon = _sword(forge, {"attack_bonus": 2})
 	forge.party[0].armor = forge.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	var screen: ForgeScreen = await _open(forge)
@@ -403,7 +405,7 @@ func _test_screen_refine() -> void:
 
 ## 구르는 동안 연 일시정지 메뉴의 포커스를 뺏지 않고, 닫으면 장비 칸으로 돌아온다.
 func _test_screen_pause() -> void:
-	var forge: ForgeRules = _forge([4, 1], [20, 1])
+	var forge: ForgeRules = _forge([2, 1], [20, 2])
 	forge.party[0].weapon = _sword(forge)
 	var screen: ForgeScreen = await _open(forge)
 	var menu: Button = Button.new()
@@ -538,8 +540,8 @@ func _test_run() -> void:
 		return
 	var gold: int = loot.gold
 	screen.select("weapon", 0)
-	# d20의 11~13은 4점이고, 두 수치로 나누므로 강화가 반드시 생긴다.
-	_seed_dice(battle.actions.dice, func(dice: CombatDice) -> bool: return dice.roll(20) == 12)
+	# d20의 면 7~9(눈 11~13)는 4점이고, 두 수치로 나누므로 강화가 반드시 생긴다.
+	_seed_dice(battle.actions.dice, func(dice: CombatDice) -> bool: return dice.roll(20) == 8)
 	screen.refine()
 	var pending: Dictionary = screen.forge.pending.duplicate(true)
 	var saved: Dictionary = GameSave.read()

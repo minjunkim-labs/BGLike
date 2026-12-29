@@ -755,7 +755,7 @@ func _test_sweep_input() -> void:
 		and not units[1].is_previewed and not units[3].is_previewed and actor.action_left == 1,
 		"빈 칸 첫 좌클릭은 영향 칸과 대상별 명중률 미리보기: " + hud.preview_label.text)
 	var saved_dice: CombatDice = actions.dice
-	actions.dice = ScriptedDice.new([15, 8], [20, 20])
+	actions.dice = ScriptedDice.new([15, 4], [20, 20])
 	await _click(point)
 	_check(units[2].hit_points == units[2].get_max_hit_points() - 4 and actor.action_left == 0
 		and units[1].hit_points == units[1].get_max_hit_points() and selection.selected_action == "attack",
@@ -798,7 +798,7 @@ func _test_whistle_input() -> void:
 	units[3].cell = Vector2i(6, 8)
 	battle.call("_update_turn_ui")
 	var button: Button = (hud.get("_actions") as Dictionary)["whistle"] as Button
-	_check(button.icon != null and "DC 11" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
+	_check(button.icon != null and "DC 15" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
 		and "산만함 2턴" in hud.action_tooltip_text("whistle")
 		and "산만함: 명중과 내성이 불리" in hud.action_tooltip_text("whistle"),
 		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))

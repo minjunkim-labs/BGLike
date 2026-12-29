@@ -26,6 +26,10 @@ func _run() -> void:
 	_test_modes()
 	_test_unit_definitions()
 	_test_ability_dice()
+	_test_face_table()
+	_test_absolute_failure()
+	_test_absolute_success()
+	await _test_monster_absolute_attack()
 	_test_standard_values()
 	_test_hit_chances()
 	_test_hit_rolls()
@@ -205,8 +209,142 @@ func _test_modes() -> void:
 	_check(CombatChecks.roll_mode(2, 2) == CombatChecks.RollMode.NORMAL, "유리와 불리 요인 수가 같으면 일반")
 
 
+## 4-11: 첫 면은 숫자 없는 절대실패, 나머지는 주사위 단계(d4 1 ~ d20 6)부터 1씩 커진다. 절대실패면을 숫자로 쓰면 가장 낮은 숫자다.
+func _test_face_table() -> void:
+	var table: Dictionary = {
+		4: [1, 1, 2, 3],
+		6: [2, 2, 3, 4, 5, 6],
+		8: [3, 3, 4, 5, 6, 7, 8, 9],
+		10: [4, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+		12: [5, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+		20: [6, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+	}
+	for sides: int in table:
+		var values: Array[int] = []
+		var texts: Array[String] = []
+		var kinds: Array[CombatChecks.Face] = []
+		var damages: Array[int] = []
+		for face: int in range(1, sides + 1):
+			values.append(CombatChecks.face_value(sides, face))
+			texts.append(CombatChecks.face_text(sides, face))
+			kinds.append(CombatChecks.face_kind(sides, face))
+			damages.append(CombatChecks.damage_roll(sides, ScriptedDice.new([face], [sides])))
+		_check(values == table[sides] and damages == table[sides], "d%d 면의 숫자와 피해 %s (실제 %s, %s)" % [sides, table[sides], values, damages])
+		_check(texts[0] == "✕" and texts.slice(1) == table[sides].slice(1).map(str), "d%d 면의 글: 절대실패면만 ✕ %s" % [sides, texts])
+		_check(kinds[0] == CombatChecks.Face.ABSOLUTE_FAILURE and kinds.count(CombatChecks.Face.NORMAL) == sides - 1,
+			"d%d는 첫 면만 절대실패이고 나머지는 모두 일반면" % sides)
+
+
+## 절대실패면은 가장 낮은 일반면과 숫자가 같아도 판정은 늘 실패한다. 두 번 굴리면 숫자가 같은 일반면보다 낮다.
+func _test_absolute_failure() -> void:
+	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
+	var advantage: CombatChecks.RollMode = CombatChecks.RollMode.ADVANTAGE
+	var disadvantage: CombatChecks.RollMode = CombatChecks.RollMode.DISADVANTAGE
+	for row: Array in [[4, 1], [6, 2], [8, 3], [10, 4], [12, 5], [20, 6]]:
+		var sides: int = row[0]
+		var lowest: int = row[1]
+		var failed: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, lowest, normal, ScriptedDice.new([1], [sides]))
+		var hit: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, lowest, normal, ScriptedDice.new([2], [sides]))
+		_check(failed.total == lowest and hit.total == lowest and not failed.success and hit.success
+			and failed.face == CombatChecks.Face.ABSOLUTE_FAILURE and hit.face == CombatChecks.Face.NORMAL
+			and failed.selected_text() == "✕" and hit.selected_text() == str(lowest),
+			"d%d 절대실패면과 가장 낮은 일반면은 숫자 %d로 같지만 절대실패만 빗나감" % [sides, lowest])
+		var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, 30, lowest, normal, ScriptedDice.new([1], [sides]))
+		_check(not saved.success and saved.face == CombatChecks.Face.ABSOLUTE_FAILURE, "d%d 절대실패면은 내성 가산이 커도 실패" % sides)
+		for faces: Array[int] in [[1, 2] as Array[int], [2, 1] as Array[int]]:
+			var best: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, lowest, advantage, ScriptedDice.new(faces, [sides, sides]))
+			var worst: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, lowest, disadvantage, ScriptedDice.new(faces, [sides, sides]))
+			_check(best.rolls == [lowest, lowest] and best.faces == faces and best.selected == faces.find(2)
+				and best.success and best.face == CombatChecks.Face.NORMAL,
+				"d%d 유리는 숫자가 같으면 절대실패면 대신 일반면을 고름 %s" % [sides, faces])
+			_check(worst.rolls == [lowest, lowest] and worst.faces == faces and worst.selected == faces.find(1)
+				and not worst.success and worst.face == CombatChecks.Face.ABSOLUTE_FAILURE,
+				"d%d 불리는 숫자가 같으면 절대실패면을 골라 빗나감 %s" % [sides, faces])
+		var miss: float = 1.0 / sides
+		_check(is_equal_approx(CombatChecks.hit_chance(sides, 0, lowest, normal), 1.0 - miss)
+			and is_equal_approx(CombatChecks.hit_chance(sides, 0, lowest, advantage), 1.0 - miss * miss)
+			and is_equal_approx(CombatChecks.hit_chance(sides, 0, lowest, disadvantage), (1.0 - miss) * (1.0 - miss)),
+			"d%d 명중률도 가장 낮은 숫자와 같은 AC에서 절대실패면만 뺌" % sides)
+
+
+## 절대성공면은 강화로만 생긴다. 높은 면부터 그 수만큼 가장 높은 숫자로 세고 AC·DC와 무관하게 성공한다.
+func _test_absolute_success() -> void:
+	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
+	var strength: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
+	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false, Vector2i.ZERO)
+	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 99}}
+	CombatUnitDefinitions.SCRAP_ROBOT_1000["armor_class"] = 99
+	_check(warrior.get_ability_sides(strength) == 20 and robot.get_ability_sides(strength) == 12
+		and _preview_percent(warrior, robot) == 0.0 and _preview_percent(robot, warrior) == 0.0,
+		"기본 d20(아군)과 d12(몬스터)에는 절대성공면이 없어 닿을 수 없는 AC에 0%")
+	for sides: int in [12, 20]:
+		var top: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, 99, normal, ScriptedDice.new([sides], [sides]))
+		_check(not top.success and top.face == CombatChecks.Face.NORMAL, "기본 d%d의 가장 높은 면은 일반면" % sides)
+	# [주사위, 절대성공면 수, 절대성공이 되는 면에 원래 적힌 숫자, 닿을 수 없는 AC의 명중률]
+	for row: Array in [
+		[12, 1, [15], 8.3],
+		[20, 1, [24], 5.0],
+		[20, 2, [23, 24], 10.0],
+		[20, 3, [22, 23, 24], 15.0],
+	]:
+		var sides: int = row[0]
+		var absolutes: int = row[1]
+		var highest: int = row[2].back()
+		var label: String = "d%d 절대성공면 %d개" % [sides, absolutes]
+		var numbers: Array[int] = []
+		for face: int in range(1, sides + 1):
+			var result: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, 99, normal, ScriptedDice.new([face], [sides]), 0, 0, absolutes)
+			var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, 0, 99, normal, ScriptedDice.new([face], [sides]), 0, 0, absolutes)
+			_check(result.success == saved.success and result.success == (result.face == CombatChecks.Face.ABSOLUTE_SUCCESS),
+				"%s: %d째 면은 절대성공일 때만 AC·DC 99에 성공" % [label, face])
+			if result.success:
+				numbers.append(CombatChecks.face_value(sides, face))
+				_check(result.total == highest and result.selected_text() == str(highest)
+					and CombatChecks.damage_roll(sides, ScriptedDice.new([face], [sides]), 0, 0, absolutes) == highest,
+					"%s: %d째 면은 가장 높은 숫자 %d로 셈" % [label, face, highest])
+		_check(numbers == row[2], "%s: 절대성공이 되는 숫자 %s (실제 %s)" % [label, row[2], numbers])
+		_check(CombatChecks.face_value(sides, sides - absolutes, absolutes) == int(row[2][0]) - 1,
+			"%s: 바로 아래 일반면은 적힌 숫자 그대로" % label)
+		var attacker: CombatUnit = warrior if sides == 20 else robot
+		attacker.absolute_faces[strength] = absolutes
+		var percents: Array[float] = [CombatChecks.hit_chance(sides, 0, 99, normal, 0, 0, absolutes) * 100.0,
+			CombatChecks.save_chance(sides, 0, 99, normal, 0, 0, absolutes) * 100.0,
+			_preview_percent(attacker, robot if sides == 20 else warrior)]
+		_check(percents.all(func(percent: float) -> bool: return absf(percent - row[3]) < 0.05),
+			"%s: 닿을 수 없는 AC·DC와 실제 미리보기에서 %.1f%% (실제 %s)" % [label, row[3], percents])
+	MonsterBaseline.apply()
+
+
+## 절대성공면이 있는 몬스터도 AC와 무관하게 명중하고, 피해는 따로 굴린 눈 그대로다.
+func _test_monster_absolute_attack() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(4, 4))
+	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false, Vector2i(5, 4))
+	var units: Array[CombatUnit] = [robot, warrior]
+	var turns: CombatTurns = CombatTurns.new()
+	var actions: CombatActions = CombatActions.new()
+	actions.initialize(units, turns)
+	ScriptedDice.arrange_turns(turns, units, [robot, warrior])
+	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 99}}
+	# 빗나간 공격에 반격을 묻지 않게 한다.
+	warrior.reaction_left = 0
+	var before: int = warrior.hit_points
+	actions.dice = ScriptedDice.new([12], ScriptedDice.attack_sides(robot))
+	_check(await actions.attack(robot, warrior) and not actions.last_attack.success and warrior.hit_points == before,
+		"절대성공면이 없는 몬스터는 가장 높은 면도 AC 105에 빗나감")
+	robot.absolute_faces[CombatUnit.Ability.STRENGTH] = 1
+	robot.action_left = 1
+	actions.dice = ScriptedDice.new([12, 2], ScriptedDice.attack_sides(robot) + ScriptedDice.damage_sides(robot))
+	_check(await actions.attack(robot, warrior) and actions.last_attack.success
+		and actions.last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS and actions.grid.armor_class(warrior) == 105,
+		"몬스터의 절대성공면은 AC 105에도 명중")
+	_check(actions.last_damage_rolls == [5] and actions.last_damage == 7 and warrior.hit_points == before - 7,
+		"절대성공으로 명중해도 추가 피해 없이 힘 d12 5 + 피해 보정 2")
+	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
+
+
 func _test_standard_values() -> void:
-	for expected: Array in [[4, 3], [6, 4], [8, 5], [10, 6], [12, 7], [20, 11]]:
+	for expected: Array in [[4, 2], [6, 4], [8, 6], [10, 8], [12, 10], [20, 15]]:
 		_check(CombatChecks.standard_value(expected[0]) == expected[1],
 			"기획서 4-3 표준값 d%d = %d" % expected)
 
@@ -216,12 +354,12 @@ func _test_hit_chances() -> void:
 	# 기획서 4-13 확률 감각 표: 시작 상태 주사위, 가산 0으로 N 이상.
 	var thresholds: Array[int] = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20]
 	var table: Dictionary = {
-		4: [75.0, 50.0, 25.0, 0, 0, 0, 0, 0, 0, 0],
+		4: [50.0, 25.0, 0, 0, 0, 0, 0, 0, 0, 0],
 		6: [83.3, 66.7, 50.0, 33.3, 16.7, 0, 0, 0, 0, 0],
-		8: [87.5, 75.0, 62.5, 50.0, 37.5, 12.5, 0, 0, 0, 0],
-		10: [90.0, 80.0, 70.0, 60.0, 50.0, 30.0, 10.0, 0, 0, 0],
-		12: [91.7, 83.3, 75.0, 66.7, 58.3, 41.7, 25.0, 8.3, 8.3, 8.3],
-		20: [95.0, 90.0, 85.0, 80.0, 75.0, 65.0, 55.0, 45.0, 25.0, 15.0],
+		8: [87.5, 87.5, 75.0, 62.5, 50.0, 25.0, 0, 0, 0, 0],
+		10: [90.0, 90.0, 90.0, 80.0, 70.0, 50.0, 30.0, 10.0, 0, 0],
+		12: [91.7, 91.7, 91.7, 91.7, 83.3, 66.7, 50.0, 33.3, 0, 0],
+		20: [95.0, 95.0, 95.0, 95.0, 95.0, 85.0, 75.0, 65.0, 45.0, 25.0],
 	}
 	for sides: int in table:
 		for index: int in thresholds.size():
@@ -231,52 +369,52 @@ func _test_hit_chances() -> void:
 	for sides: int in table:
 		_check(is_equal_approx(CombatChecks.hit_chance(sides, 0, CombatChecks.standard_value(sides), normal), 0.5),
 			"같은 모양 d%d와 가산 0이면 명중률 50%%" % sides)
-	_check(is_equal_approx(CombatChecks.hit_chance(10, 3, 5, normal), 0.9)
-		and is_equal_approx(CombatChecks.hit_chance(10, 3, 7, normal), 0.7),
-		"풋내기 야만인 힘 d10+3은 전사 AC5에 90%, 궁수 AC7에 70%")
+	_check(is_equal_approx(CombatChecks.hit_chance(10, 3, 6, normal), 0.9)
+		and is_equal_approx(CombatChecks.hit_chance(10, 3, 10, normal), 0.6),
+		"풋내기 야만인 힘 d10+3은 전사 AC6에 90%, 궁수 AC10에 60%")
 	_check(is_equal_approx(CombatChecks.hit_chance(10, 30, 1, normal), 0.9),
 		"가산이 아무리 커도 절대실패면은 빗나감")
-	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, normal), 0.15)
-		and is_equal_approx(CombatChecks.hit_chance(12, -30, 99, normal), 1.0 / 12.0)
+	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, normal, 0, 0, 3), 0.15)
+		and is_equal_approx(CombatChecks.hit_chance(12, -30, 99, normal, 0, 0, 1), 1.0 / 12.0)
 		and CombatChecks.hit_chance(10, 0, 99, normal) == 0.0,
-		"절대성공면(d20 3개, d12 1개)은 AC와 무관하게 명중, d10은 없음")
+		"강화한 절대성공면(d20 3개, d12 1개)은 AC와 무관하게 명중, d10은 없음")
 	# 단일 성공률 p에서 유리는 1-(1-p)², 불리는 p²이다.
-	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 4, CombatChecks.RollMode.ADVANTAGE), 0.9775)
-		and is_equal_approx(CombatChecks.hit_chance(20, 0, 4, CombatChecks.RollMode.DISADVANTAGE), 0.7225),
+	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 8, CombatChecks.RollMode.ADVANTAGE), 0.9775)
+		and is_equal_approx(CombatChecks.hit_chance(20, 0, 8, CombatChecks.RollMode.DISADVANTAGE), 0.7225),
 		"유리/불리 명중률은 두 번 굴린 면의 열거 (85% → 97.75% / 72.25%)")
-	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, CombatChecks.RollMode.DISADVANTAGE), 0.0225),
+	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 99, CombatChecks.RollMode.DISADVANTAGE, 0, 0, 3), 0.0225),
 		"불리에서도 두 면이 모두 절대성공이면 명중")
 
 
 ## 4-1·4-3: 절대면 외에는 대상의 내성 능력치 굴림값 + 방어 가산이 시전자의 DC 이상이면 성공한다.
 func _test_saving_throws() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
-	_check(CombatChecks.save_dc(12, 3) == 10 and CombatChecks.save_dc(12, 3, 2) == 12 and CombatChecks.save_dc(20, 0) == 11,
+	_check(CombatChecks.save_dc(12, 3) == 13 and CombatChecks.save_dc(12, 3, 2) == 15 and CombatChecks.save_dc(20, 0) == 15,
 		"레벨 0·능력치 가감 0인 표본의 DC = 시전 능력치 표준값 + 명중 가산 + 스킬의 DC 보정(기본 0)")
-	var result: CombatChecks.RollResult = CombatChecks.saving_throw(20, 1, 10, normal, ScriptedDice.new([9], [20]))
+	var result: CombatChecks.RollResult = CombatChecks.saving_throw(20, 1, 10, normal, ScriptedDice.new([5], [20]))
 	_check(result.rolls == [9] and result.total == 10 and result.success
 		and result.face == CombatChecks.Face.NORMAL, "내성 굴림이 DC와 같으면 성공, 시전자는 굴리지 않음")
-	result = CombatChecks.saving_throw(20, 0, 10, normal, ScriptedDice.new([9], [20]))
+	result = CombatChecks.saving_throw(20, 0, 10, normal, ScriptedDice.new([5], [20]))
 	_check(not result.success, "내성 굴림이 DC보다 1 낮으면 실패")
 	result = CombatChecks.saving_throw(6, 0, 99, normal, ScriptedDice.new([6], [6]))
 	_check(not result.success and result.face == CombatChecks.Face.NORMAL, "d6에는 절대성공면이 없어 DC를 넘지 못하면 실패")
-	result = CombatChecks.saving_throw(12, 0, 99, normal, ScriptedDice.new([12], [12]))
+	result = CombatChecks.saving_throw(12, 0, 99, normal, ScriptedDice.new([12], [12]), 0, 0, 1)
 	_check(result.success and result.face == CombatChecks.Face.ABSOLUTE_SUCCESS, "절대성공면은 DC와 무관하게 성공")
 	result = CombatChecks.saving_throw(8, 30, 2, normal, ScriptedDice.new([1], [8]))
 	_check(not result.success and result.face == CombatChecks.Face.ABSOLUTE_FAILURE, "절대실패면은 방어 가산이 있어도 실패")
 	for mode: CombatChecks.RollMode in [CombatChecks.RollMode.ADVANTAGE, CombatChecks.RollMode.DISADVANTAGE]:
 		result = CombatChecks.saving_throw(20, 0, 10, mode, ScriptedDice.new([3, 17], [20, 20]))
-		_check(result.rolls == [3, 17] and result.success == (mode == CombatChecks.RollMode.ADVANTAGE)
+		_check(result.rolls == [7, 21] and result.success == (mode == CombatChecks.RollMode.ADVANTAGE)
 			and result.mode == mode, "내성굴림의 유리/불리는 굴리는 대상이 두 번 굴림")
-	# 8장: 회전회오리 DC 10(고철로봇-3000 힘 d12 표준값 7 + 공격 가산 3), 독 제거 고정 DC 4.
-	_check(is_equal_approx(CombatChecks.save_chance(20, 0, 10, normal), 0.55)
-		and CombatChecks.save_chance(6, 0, 10, normal) == 0.0,
-		"회전회오리 DC 10 민첩 내성 표본: d20 55%, d6 0%")
-	_check(is_equal_approx(CombatChecks.save_chance(12, 0, 4, normal), 0.75)
-		and is_equal_approx(CombatChecks.save_chance(8, 0, 4, normal), 0.625),
-		"독 DC 4: 전사 건강 d12 75%, 궁수 건강 d8 62.5%")
-	_check(is_equal_approx(CombatChecks.save_chance(8, 1, 4, normal), 0.75), "방어 가산 +1은 내성 확률에 반영")
-	_check(is_equal_approx(CombatChecks.save_chance(20, 0, 10, CombatChecks.RollMode.ADVANTAGE), 1.0 - 0.45 * 0.45),
+	# 8장: 회전회오리 DC 13(고철로봇-3000 힘 d12 표준값 10 + 공격 가산 3), 독 제거 고정 DC 4.
+	_check(is_equal_approx(CombatChecks.save_chance(20, 0, 13, normal), 0.6)
+		and CombatChecks.save_chance(6, 0, 13, normal) == 0.0,
+		"회전회오리 DC 13 민첩 내성 표본: d20 60%, d6 0%")
+	_check(is_equal_approx(CombatChecks.save_chance(12, 0, 4, normal), 11.0 / 12.0)
+		and is_equal_approx(CombatChecks.save_chance(8, 0, 4, normal), 0.75),
+		"독 DC 4: 전사 건강 d12 91.7%, 궁수 건강 d8 75%")
+	_check(is_equal_approx(CombatChecks.save_chance(8, 1, 4, normal), 0.875), "방어 가산 +1은 내성 확률에 반영")
+	_check(is_equal_approx(CombatChecks.save_chance(20, 0, 13, CombatChecks.RollMode.ADVANTAGE), 1.0 - 0.4 * 0.4),
 		"유리 내성 확률은 두 면의 열거")
 	_check(CombatChecks.halve_damage(11) == 5 and CombatChecks.halve_damage(10) == 5
 		and CombatChecks.halve_damage(1) == 1 and CombatChecks.halve_damage(3) == 1,
@@ -285,26 +423,26 @@ func _test_saving_throws() -> void:
 
 func _test_hit_rolls() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
-	var result: CombatChecks.RollResult = CombatChecks.hit_roll(20, 1, 8, normal, ScriptedDice.new([7], [20]))
+	var result: CombatChecks.RollResult = CombatChecks.hit_roll(20, 1, 8, normal, ScriptedDice.new([3], [20]))
 	_check(result.rolls == [7] and result.selected_roll == 7 and result.total == 8 and result.success
 		and result.face == CombatChecks.Face.NORMAL, "공격 굴림이 AC와 같으면 명중")
-	result = CombatChecks.hit_roll(20, 1, 9, normal, ScriptedDice.new([7], [20]))
+	result = CombatChecks.hit_roll(20, 1, 9, normal, ScriptedDice.new([3], [20]))
 	_check(not result.success, "공격 굴림이 AC보다 1 낮으면 빗나감")
-	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]))
-	_check(result.success and result.rolls == [20] and result.total == 20
-		and result.face == CombatChecks.Face.ABSOLUTE_SUCCESS, "d20 절대성공면은 숫자 20이며 AC와 무관하게 명중")
+	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 0, 0, 3)
+	_check(result.success and result.rolls == [24] and result.total == 24
+		and result.face == CombatChecks.Face.ABSOLUTE_SUCCESS, "d20 절대성공면은 숫자 24이며 AC와 무관하게 명중")
 	result = CombatChecks.hit_roll(10, 30, 2, normal, ScriptedDice.new([1], [10]))
-	_check(not result.success and result.total == 31 and result.face == CombatChecks.Face.ABSOLUTE_FAILURE,
+	_check(not result.success and result.total == 34 and result.face == CombatChecks.Face.ABSOLUTE_FAILURE,
 		"절대실패면은 가산이 있어도 빗나감")
 	result = CombatChecks.hit_roll(10, 0, 1, normal, ScriptedDice.new([10], [10]))
-	_check(result.success and result.face == CombatChecks.Face.NORMAL, "d10의 최댓값은 일반면")
+	_check(result.success and result.face == CombatChecks.Face.NORMAL, "d10의 가장 높은 면은 일반면")
 	for mode: CombatChecks.RollMode in [CombatChecks.RollMode.ADVANTAGE, CombatChecks.RollMode.DISADVANTAGE]:
 		var advantage: bool = mode == CombatChecks.RollMode.ADVANTAGE
 		result = CombatChecks.hit_roll(20, 0, 10, mode, ScriptedDice.new([3, 17], [20, 20]))
-		_check(result.rolls == [3, 17] and result.selected_roll == (17 if advantage else 3)
+		_check(result.rolls == [7, 21] and result.selected_roll == (21 if advantage else 7)
 			and result.success == advantage and result.mode == mode, "유리는 높은 값, 불리는 낮은 값을 고름")
-		result = CombatChecks.hit_roll(20, 30, 2, mode, ScriptedDice.new([1, 19], [20, 20]))
-		_check(result.rolls == [1, 20] and result.success == advantage
+		result = CombatChecks.hit_roll(20, 30, 2, mode, ScriptedDice.new([1, 19], [20, 20]), 0, 0, 3)
+		_check(result.rolls == [6, 24] and result.success == advantage
 			and result.face == (CombatChecks.Face.ABSOLUTE_SUCCESS if advantage else CombatChecks.Face.ABSOLUTE_FAILURE),
 			"고른 굴림이 절대면이면 절대면 효과 적용")
 
@@ -313,16 +451,16 @@ func _test_hit_rolls() -> void:
 ## 가산은 굴림값에 더한다. 절대면은 눈 기준이다 (item-form.md 3장).
 func _test_ability_modifier_math() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
-	var result: CombatChecks.RollResult = CombatChecks.hit_roll(20, 1, 8, normal, ScriptedDice.new([5], [20]), 2)
-	_check(result.selected_roll == 5 and result.total == 8 and result.success, "눈 5에 능력치 가감 +2를 더한 굴림값 7에 명중 가산 +1")
-	result = CombatChecks.hit_roll(20, 2, 3, normal, ScriptedDice.new([1], [20]), -3)
+	var result: CombatChecks.RollResult = CombatChecks.hit_roll(20, 1, 12, normal, ScriptedDice.new([5], [20]), 2)
+	_check(result.selected_roll == 9 and result.total == 12 and result.success, "눈 9에 능력치 가감 +2를 더한 굴림값 11에 명중 가산 +1")
+	result = CombatChecks.hit_roll(20, 2, 3, normal, ScriptedDice.new([1], [20]), -8)
 	_check(result.total == 3 and result.face == CombatChecks.Face.ABSOLUTE_FAILURE and not result.success,
 		"굴림값은 가감 뒤에도 최소 1이고 가산은 그 밖에 더함, 절대실패는 눈 기준")
-	result = CombatChecks.saving_throw(20, 1, 10, normal, ScriptedDice.new([7], [20]), 2)
+	result = CombatChecks.saving_throw(20, 1, 10, normal, ScriptedDice.new([3], [20]), 2)
 	_check(result.total == 10 and result.success, "내성굴림에도 능력치 가감")
-	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), -5)
+	result = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), -5, 0, 3)
 	_check(result.success and result.face == CombatChecks.Face.ABSOLUTE_SUCCESS, "음수 가감이어도 절대성공은 눈 기준으로 명중")
-	_check(is_equal_approx(CombatChecks.hit_chance(10, 1, 5, normal, 2), CombatChecks.hit_chance(10, 3, 5, normal)),
+	_check(is_equal_approx(CombatChecks.hit_chance(10, 1, 9, normal, 2), CombatChecks.hit_chance(10, 3, 9, normal)),
 		"명중률은 가감만큼 이동")
 	_check(is_equal_approx(CombatChecks.save_chance(8, 0, 4, normal, 1), CombatChecks.save_chance(8, 1, 4, normal)),
 		"내성 성공률은 가감만큼 이동")
@@ -330,7 +468,7 @@ func _test_ability_modifier_math() -> void:
 		"굴림값 하한 1이라 아주 낮은 음수 가감은 같은 확률")
 	_check(CombatChecks.damage_roll(6, ScriptedDice.new([4], [6]), 2) == 6
 		and CombatChecks.damage_roll(6, ScriptedDice.new([2], [6]), -9) == 1, "피해 굴림값도 가감을 더하고 최소 1")
-	_check(CombatChecks.save_dc(12, 3, 2, 1) == 13 and CombatChecks.save_dc(4, 0, 0, -9) == 1,
+	_check(CombatChecks.save_dc(12, 3, 2, 1) == 16 and CombatChecks.save_dc(4, 0, 0, -9) == 1,
 		"DC는 표준값에 가감을 먼저 더해 최소 1을 지킨 뒤 가산을 더함")
 
 
@@ -382,10 +520,10 @@ func _test_ability_modifier_attack() -> void:
 	robot.is_stunned = true
 	actions.dice = ScriptedDice.new([3, 9, 5], ScriptedDice.attack_sides(warrior, 2) + ScriptedDice.damage_sides(warrior))
 	var before: int = robot.hit_points
-	_check(await actions.attack(warrior, robot) and actions.last_attack.total == 12
-		and actions.last_damage_rolls == [8] and actions.last_damage == 8 + warrior.get_damage_bonus()
-		and robot.hit_points == before - 8 - warrior.get_damage_bonus(),
-		"실제 공격: 명중 굴림값 9+3, 피해 굴림값 5+3")
+	_check(await actions.attack(warrior, robot) and actions.last_attack.total == 16
+		and actions.last_damage_rolls == [12] and actions.last_damage == 12 + warrior.get_damage_bonus()
+		and robot.hit_points == before - 12 - warrior.get_damage_bonus(),
+		"실제 공격: 명중 굴림값 13+3, 피해 굴림값 9+3")
 
 
 ## 파티 주사위 레벨(#477): 레벨과 장비의 능력치 가감을 합한다. 장비 없는 아군의 최대 HP는 (건강 면 수 ÷ 2) × (레벨 + 1) + 5다.
@@ -404,8 +542,8 @@ func _test_party_level_units() -> void:
 	_check(warrior.get_max_hit_points() == 17 and archer.get_max_hit_points() == 13, "레벨 1 최대 HP는 전사 17, 궁수 13")
 	for ability: int in range(6):
 		_check(warrior.get_ability_modifier(ability) == 1, "레벨 1은 6개 능력치 모두 굴림값에 +1")
-	_check(warrior.get_armor_class() == 6, "장비 없는 전사 AC = 민첩 표준값 5 + 레벨 1")
-	_check(CombatActionRules.save_dc(warrior, "spin") == 12, "장비 없는 전사 회전회오리 DC = 힘 표준값 11 + 레벨 1")
+	_check(warrior.get_armor_class() == 7, "장비 없는 전사 AC = 민첩 표준값 6 + 레벨 1")
+	_check(CombatActionRules.save_dc(warrior, "spin") == 16, "장비 없는 전사 회전회오리 DC = 힘 표준값 15 + 레벨 1")
 	warrior.initiative_roll = 5
 	_check(warrior.get_initiative() == 6, "장비 없는 전사 이니셔티브 = 눈 5 + 레벨 1")
 	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 2}}
@@ -415,10 +553,13 @@ func _test_party_level_units() -> void:
 		and CombatUnit.ability_text(archer, CombatUnit.Ability.FINESSE) == "솜씨 d20 +1",
 		"패널 표기는 기본 주사위 옆에 레벨: " + CombatUnit.ability_text(warrior, CombatUnit.Ability.STRENGTH))
 	warrior.armor = {"kind": "armor", "stats": {"agility_modifier": -2, "defense_bonus": 3}}
-	_check(warrior.get_armor_class() == 7, "전사 AC = 민첩 표준값 5 + 레벨 1 − 민첩 가감 2 + 방어 가산 3")
-	_check(CombatActionRules.save_dc(warrior, "shove") == 14, "밀치기 DC = 힘 표준값 11 + 레벨 1 + 힘 가감 2")
-	_check(robot.dice_level == 2 and robot.get_armor_class() == robot_armor + 2 and robot.get_max_hit_points() == robot_hit_points,
-		"몬스터 최대 HP는 정의 값 그대로")
+	_check(warrior.get_armor_class() == 8, "전사 AC = 민첩 표준값 6 + 레벨 1 − 민첩 가감 2 + 방어 가산 3")
+	_check(CombatActionRules.save_dc(warrior, "shove") == 18, "밀치기 DC = 힘 표준값 15 + 레벨 1 + 힘 가감 2")
+	_check(robot.dice_level == 2 and robot.get_armor_class() == robot_armor and robot.get_max_hit_points() == robot_hit_points,
+		"몬스터 AC와 최대 HP는 정의 값 그대로")
+	CombatUnitDefinitions.SCRAP_ROBOT_1000.erase("armor_class")
+	_check(robot.get_armor_class() == 6, "정의에 AC가 없는 몬스터의 AC = 민첩 d4 표준값 2 + 레벨 2 + 방어 가산 2")
+	MonsterBaseline.apply()
 	# 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 는다. 쓰러진 유닛은 0 그대로다.
 	var hurt: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(3, 0))
 	hurt.hit_points = 5
@@ -442,21 +583,23 @@ func _test_party_level_attack() -> void:
 	robot.is_stunned = true
 	actions.dice = ScriptedDice.new([3, 9, 5], ScriptedDice.attack_sides(warrior, 2) + ScriptedDice.damage_sides(warrior))
 	var before: int = robot.hit_points
-	_check(await actions.attack(warrior, robot) and actions.last_attack.selected_roll == 9 and actions.last_attack.total == 14
-		and actions.last_damage_rolls == [8] and robot.hit_points == before - 9,
-		"레벨 2와 힘 가감 +1을 각각 한 번 반영: 공격 굴림 9+3+명중 가산 2, 피해 5+3+피해 보정 1")
+	_check(await actions.attack(warrior, robot) and actions.last_attack.selected_roll == 13 and actions.last_attack.total == 18
+		and actions.last_damage_rolls == [12] and robot.hit_points == before - 13,
+		"레벨 2와 힘 가감 +1을 각각 한 번 반영: 공격 굴림 13+3+명중 가산 2, 피해 9+3+피해 보정 1")
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	var failure: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 5, normal, ScriptedDice.new([1], [20]), 2)
-	var success: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 2)
-	_check(not failure.success and failure.face == CombatChecks.Face.ABSOLUTE_FAILURE and failure.total == 3
-		and success.success and success.face == CombatChecks.Face.ABSOLUTE_SUCCESS and success.total == 22,
-		"절대실패는 레벨과 무관하게 실패, 절대성공은 성공, 숫자로는 최댓값·1에 레벨")
+	var success: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 2, 0, 3)
+	_check(not failure.success and failure.face == CombatChecks.Face.ABSOLUTE_FAILURE and failure.total == 8
+		and success.success and success.face == CombatChecks.Face.ABSOLUTE_SUCCESS and success.total == 26,
+		"절대실패는 레벨과 무관하게 실패, 절대성공은 성공, 숫자로는 가장 높은 숫자 24와 가장 낮은 숫자 6에 레벨")
 
 
 func _test_battle_rolls() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(4, 4))
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(3, 4))
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 4))
+	# d20의 일반면은 6부터라, AC와 같은 눈으로 명중하는 경계를 보려고 AC를 8로 둔다.
+	CombatUnitDefinitions.NOVICE_BARBARIAN["armor_class"] = 8
 	var units: Array[CombatUnit] = [warrior, archer, barbarian]
 	var turns: CombatTurns = CombatTurns.new()
 	var actions: CombatActions = CombatActions.new()
@@ -468,34 +611,38 @@ func _test_battle_rolls() -> void:
 	var strength: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
 	actions.dice = ScriptedDice.new([4, 2], ScriptedDice.attack_sides(warrior) + ScriptedDice.damage_sides(warrior))
 	var before: int = barbarian.hit_points
-	_check(barbarian.get_armor_class() == 4 and warrior.get_ability_sides(strength) == 20, "풋내기 야만인 AC 4, 전사 힘 d20")
-	_check(await actions.attack(warrior, barbarian) and barbarian.hit_points == before - 2 - warrior.get_damage_bonus()
-		and actions.last_attack.rolls == [4] and actions.last_attack.total == 4
-		and actions.last_damage_rolls == [2], "전사 힘 4가 야만인 AC 4와 같으면 명중, 야만인은 굴리지 않음")
-	_check(logs.any(func(message: String) -> bool: return "명중 · 힘 d20 4 + 0 = 4 (필요 AC 4)" in message),
+	_check(barbarian.get_armor_class() == 8 and warrior.get_ability_sides(strength) == 20, "풋내기 야만인 AC 8, 전사 힘 d20")
+	_check(await actions.attack(warrior, barbarian) and barbarian.hit_points == before - 6 - warrior.get_damage_bonus()
+		and actions.last_attack.rolls == [8] and actions.last_attack.total == 8
+		and actions.last_damage_rolls == [6], "전사 힘 8이 야만인 AC 8과 같으면 명중, 야만인은 굴리지 않음")
+	_check(logs.any(func(message: String) -> bool: return "명중 · 힘 d20 8 + 0 = 8 (필요 AC 8)" in message),
 		"로그에 전사의 힘 d20 굴림 하나와 AC " + str(logs))
 	barbarian.cell = Vector2i(3, 7)
+	barbarian.hit_points = barbarian.get_max_hit_points()
 	turns.select_unit(archer)
 	actions.dice = ScriptedDice.new([4, 1], ScriptedDice.attack_sides(archer) + ScriptedDice.damage_sides(archer))
 	_check(archer.get_attack_ability() == CombatUnit.Ability.FINESSE, "아군 궁수는 솜씨로 공격")
 	_check(await actions.attack(archer, barbarian)
-		and actions.last_attack.rolls == [4] and actions.last_damage == 1 + archer.get_damage_bonus(),
-		"궁수 기본 공격은 솜씨 4가 AC 4와 같으면 명중")
+		and actions.last_attack.rolls == [8] and actions.last_damage == 6 + archer.get_damage_bonus(),
+		"궁수 기본 공격은 솜씨 8이 AC 8과 같으면 명중")
 	barbarian.cell = Vector2i(5, 4)
 	ScriptedDice.arrange_turns(turns, units, [barbarian, warrior, archer])
 	actions.dice = ScriptedDice.new([7, 2], ScriptedDice.attack_sides(barbarian) + ScriptedDice.damage_sides(barbarian))
 	before = warrior.hit_points
-	_check(await actions.attack(barbarian, warrior) and warrior.hit_points == before - 2 - barbarian.get_damage_bonus()
-		and actions.last_attack.total == 10 and actions.last_damage_rolls == [2] and actions.grid.armor_class(warrior) == 6,
-		"야만인 힘7+3이 궁수 옆 전사(팔랑크스 AC6)에 명중하면 반응 없이 피해 굴림")
+	_check(await actions.attack(barbarian, warrior) and warrior.hit_points == before - 4 - barbarian.get_damage_bonus()
+		and actions.last_attack.total == 12 and actions.last_damage_rolls == [4] and actions.grid.armor_class(warrior) == 7,
+		"야만인 힘9+3이 궁수 옆 전사(팔랑크스 AC7)에 명중하면 반응 없이 피해 굴림")
 	before = warrior.hit_points
 	_check(actions.apply_status(barbarian, warrior, "poison") and warrior.status_effects[0].dc == 4, "DC 4 독 부여")
-	actions.dice = ScriptedDice.new([4], [warrior.get_ability_sides(CombatUnit.Ability.HEALTH)])
+	# d12의 일반면은 5부터라 건강 가감 -1로 DC 4와 같은 합계를 만든다.
+	warrior.armor = {"kind": "armor", "stats": {"health_modifier": -1}}
+	actions.dice = ScriptedDice.new([2], [warrior.get_ability_sides(CombatUnit.Ability.HEALTH)])
 	turns.end_turn()
+	warrior.armor = {}
 	_check(warrior.get_status_count("poison") == 0 and warrior.hit_points == before,
-		"턴 시작 건강 d12의 4가 독 DC 4와 같으면 제거하고 독 피해 없음")
+		"턴 시작 건강 d12의 5 - 1이 독 DC 4와 같으면 제거하고 독 피해 없음")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "아군 전사 독 제거 건강 내성굴림: 성공 · 건강 d12 4 + 0 = 4 (필요 DC 4)"),
+			return message == "아군 전사 독 제거 건강 내성굴림: 성공 · 건강 d12 5 - 1 = 4 (필요 DC 4)"),
 		"독 제거 로그에 건강 내성 굴림과 DC " + str(logs))
 	actions.logged.disconnect(observe)
 	logs.clear()
@@ -510,27 +657,28 @@ func _test_battle_rolls() -> void:
 	# 회전회오리에는 반응을 묻지 않는다. 물으면 준비한 답을 쓴다.
 	actions.replay_answers = [true]
 	warrior.reaction_left = 1
-	_check(CombatActionRules.save_dc(boss, "spin") == 10, "고철로봇-3000 회전회오리 DC = 힘 d12 표준값 7 + 공격 가산 3")
+	_check(CombatActionRules.save_dc(boss, "spin") == 13, "고철로봇-3000 회전회오리 DC = 힘 d12 표준값 10 + 공격 가산 3")
 	# 소비 순서: 전사 민첩 내성·피해 → 궁수 민첩 내성·피해(#528). 시전자는 굴리지 않는다.
 	archer.dice_level = 1
 	archer.armor = {"kind": "armor", "stats": {"agility_modifier": 2}}
-	actions.dice = ScriptedDice.new([8, 2, 7, 3], [8, 12, 12, 12])
+	actions.dice = ScriptedDice.new([8, 3, 7, 2], [8, 12, 12, 12])
 	var warrior_before: int = warrior.hit_points
 	var archer_before: int = archer.hit_points
-	_check(await actions.spin(boss) and warrior.hit_points == warrior_before - 4
-		and archer.hit_points == archer_before - 2 and actions.last_save.total == 10,
-		"회전회오리는 대상마다 민첩 내성: 전사 8은 실패해 피해 2+2, 궁수 눈 7 + 레벨 1 + 민첩 가감 2 = DC 10이면 피해 5의 절반 2")
+	_check(await actions.spin(boss) and warrior.hit_points == warrior_before - 8
+		and archer.hit_points == archer_before - 3 and actions.last_save.total == 13,
+		"회전회오리는 대상마다 민첩 내성: 전사 9는 실패해 피해 6+2, 궁수 눈 10 + 레벨 1 + 민첩 가감 2 = DC 13이면 피해 7의 절반 3")
 	_check(actions.replay_answers == [true] and warrior.reaction_left == 1, "내성굴림 피해에는 반응을 묻지 않음")
 	actions.replay_answers.clear()
-	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · DC 10",
-			"아군 전사 민첩 내성굴림: 실패 · 민첩 d8 8 + 0 = 8 (필요 DC 10)",
-			"아군 전사에게 피해 4 (힘 d12 2 + 2) · 남은 HP %d" % warrior.hit_points,
-			"아군 궁수 민첩 내성굴림: 성공 · 민첩 d12 7 + 3 = 10 (필요 DC 10)",
-			"아군 궁수에게 피해 2 (내성 성공으로 절반 · 힘 d12 3 + 2) · 남은 HP %d" % archer.hit_points]:
+	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · DC 13",
+			"아군 전사 민첩 내성굴림: 실패 · 민첩 d8 9 + 0 = 9 (필요 DC 13)",
+			"아군 전사에게 피해 8 (힘 d12 6 + 2) · 남은 HP %d" % warrior.hit_points,
+			"아군 궁수 민첩 내성굴림: 성공 · 민첩 d12 10 + 3 = 13 (필요 DC 13)",
+			"아군 궁수에게 피해 3 (내성 성공으로 절반 · 힘 d12 5 + 2) · 남은 HP %d" % archer.hit_points]:
 		_check(expected in logs, "회전회오리 로그에 대상마다 내성 굴림과 DC: %s %s" % [expected, logs])
 	_check(not logs.any(func(message: String) -> bool: return "공통 공격" in message),
 		"개정 전 공통 공격 로그가 남지 않음")
 	actions.logged.disconnect(observe)
+	MonsterBaseline.apply()
 	# 신호가 actions와 turns를 함께 붙잡지 않게 연결을 해제한다.
 	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 
@@ -551,24 +699,25 @@ func _test_damage_rolls() -> void:
 	var observe: Callable = func(message: String) -> void: logs.append(message)
 	actions.logged.connect(observe)
 	robot.is_stunned = true
-	# 기절 대상은 명중굴림만 유리(두 번)이고 피해는 힘 d20 한 번이다. 18은 절대성공면이라 20으로 센다.
+	# 기절 대상은 명중굴림만 유리(두 번)이고 피해는 힘 d20 한 번이다. 절대성공면이 셋이면 18째 면은 24로 센다.
+	warrior.absolute_faces[CombatUnit.Ability.STRENGTH] = 3
 	actions.dice = ScriptedDice.new([3, 9, 18], ScriptedDice.attack_sides(warrior, 2) + ScriptedDice.damage_sides(warrior))
 	var before: int = robot.hit_points
-	_check(await actions.attack(warrior, robot) and actions.last_attack.rolls == [3, 9]
-		and actions.last_attack.selected_roll == 9 and actions.last_damage_rolls == [20]
-		and actions.last_damage == 20 + warrior.get_damage_bonus()
-		and robot.hit_points == before - 20 - warrior.get_damage_bonus(),
-		"유리 명중굴림 뒤 피해는 힘 d20을 한 번 새로 굴리고 절대성공면은 최댓값")
+	_check(await actions.attack(warrior, robot) and actions.last_attack.rolls == [7, 13]
+		and actions.last_attack.selected_roll == 13 and actions.last_damage_rolls == [24]
+		and actions.last_damage == 24 + warrior.get_damage_bonus()
+		and robot.hit_points == before - 24 - warrior.get_damage_bonus(),
+		"유리 명중굴림 뒤 피해는 힘 d20을 한 번 새로 굴리고 절대성공면은 가장 높은 숫자")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "고철로봇-1000에게 피해 20 (힘 d20 20 + 0) · 남은 HP %d" % robot.hit_points),
+			return message == "고철로봇-1000에게 피해 24 (힘 d20 24 + 0) · 남은 HP %d" % robot.hit_points),
 		"피해 로그에 능력치 주사위·굴림·피해 보정 " + str(logs))
 	robot.is_stunned = false
 	turns.select_unit(archer)
 	actions.dice = ScriptedDice.new([15, 1], ScriptedDice.attack_sides(archer) + ScriptedDice.damage_sides(archer))
 	before = robot.hit_points
-	_check(await actions.attack(archer, robot) and actions.last_damage_rolls == [1]
-		and robot.hit_points == before - 1 - archer.get_damage_bonus(),
-		"피해 굴림의 절대실패면은 1")
+	_check(await actions.attack(archer, robot) and actions.last_damage_rolls == [6]
+		and robot.hit_points == before - 6 - archer.get_damage_bonus(),
+		"피해 굴림의 절대실패면은 가장 낮은 숫자 6")
 	ScriptedDice.arrange_turns(turns, units, [archer, warrior, robot])
 	# 동작이 지정한 피해 능력치는 명중 능력치와 따로 굴린다. 기본 공격에 잠시 힘을 지정해 확인한다.
 	CombatActionRules.DAMAGE_ABILITIES["attack"] = CombatUnit.Ability.STRENGTH
@@ -607,7 +756,7 @@ func _test_spin_saves() -> void:
 				defenders.reverse()
 			var values: Array[int] = []
 			var sides: Array[int] = []
-			# 소비 순서: 대상마다 민첩 내성(한 번) → 피해. 절대실패면 1은 실패, 피해 1+2 = 3.
+			# 소비 순서: 대상마다 민첩 내성(한 번) → 피해. 절대실패면은 실패, 피해 5+2 = 7.
 			for defender: CombatUnit in defenders:
 				values.append_array([1, 1])
 				sides.append_array([defender.get_ability_sides(CombatUnit.Ability.AGILITY),
@@ -622,12 +771,15 @@ func _test_spin_saves() -> void:
 			_check(actions.can_use(boss, "spin") and (actions.dice as ScriptedDice).unused() == values,
 				"기절한 대상이 섞여도 사용 가능하고 사용 가능 확인은 난수를 쓰지 않음")
 			_check(await actions.spin(boss), "대상별 내성 광역 실행")
-			var failed: Dictionary = {"rolls": [1], "mode": CombatChecks.RollMode.NORMAL,
-				"face": CombatChecks.Face.ABSOLUTE_FAILURE}
-			_check(saves == [failed, failed],
+			# 절대실패면은 숫자로 전사 민첩 d8의 3, 궁수 민첩 d12의 5다.
+			var failed: Array = [3, 5].map(func(lowest: int) -> Dictionary:
+				return {"rolls": [lowest], "mode": CombatChecks.RollMode.NORMAL, "face": CombatChecks.Face.ABSOLUTE_FAILURE})
+			if reversed:
+				failed.reverse()
+			_check(saves == failed,
 				"정순·역순, 기절 조합과 무관하게 대상마다 일반 내성 한 번")
-			_check(warrior.hit_points == warrior.get_max_hit_points() - 3
-				and archer.hit_points == archer.get_max_hit_points() - 3,
+			_check(warrior.hit_points == warrior.get_max_hit_points() - 7
+				and archer.hit_points == archer.get_max_hit_points() - 7,
 				"내성에 실패한 대상마다 피해를 따로 굴림")
 			_check(boss.action_left == 0 and boss.bonus_action_left == 1 and boss.reaction_left == 1
 				and boss.movement_left == 6 and not actions.busy and actions.pending_reactor == null,
@@ -636,11 +788,11 @@ func _test_spin_saves() -> void:
 			actions.logged.disconnect(observe)
 			turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_3000, false, Vector2i(4, 4))
-	_check(CombatActionRules.save_dc(robot, "spin") == 10
+	_check(CombatActionRules.save_dc(robot, "spin") == 13
 		and CombatActionRules.damage_ability(robot, "spin") == CombatUnit.Ability.STRENGTH,
 		"회전회오리의 DC와 피해는 시전 능력치(힘)를 씀")
 	CombatActionRules.DC_BONUSES["spin"] = 2
-	_check(CombatActionRules.save_dc(robot, "spin") == 12, "스킬의 DC 보정을 더함")
+	_check(CombatActionRules.save_dc(robot, "spin") == 15, "스킬의 DC 보정을 더함")
 	CombatActionRules.DC_BONUSES.erase("spin")
 
 
@@ -654,7 +806,7 @@ func _test_spin_preview() -> void:
 	var other: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 5))
 	var units: Array[CombatUnit] = [boss, warrior, archer, fallen, other]
 	_check(CombatActionRules.details(boss, "spin", units) == "\n".join([
-			"사거리: 주변 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 DC 10, 성공하면 피해 절반",
+			"사거리: 주변 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 DC 13, 성공하면 피해 절반",
 			"내성 성공률: 아군 전사 0.0% · 아군 궁수 25.0%"]),
 		"회전회오리 호버의 DC와 장비 없는 전사(민첩 d8) 0%, 궁수(민첩 d12) 25% " + CombatActionRules.details(boss, "spin", units))
 	_check(not CombatActionRules.details(boss, "spin").contains("내성 성공률"), "대상 목록이 없으면 성공률 줄 생략")
@@ -667,16 +819,16 @@ func _test_shove_pull_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 7))
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 7))
 	_check(CombatActionRules.details(robot, "pull") == "\n".join([
-			"사거리: 2~3칸", "내성: 대상의 힘 DC 10, 성공하면 버팀"]),
-		"만능팔 호버는 DC 10(힘 d12 표준값 7 + 공격 가산 3) " + CombatActionRules.details(robot, "pull"))
-	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "pull"), 0.55)
+			"사거리: 2~3칸", "내성: 대상의 힘 DC 13, 성공하면 버팀"]),
+		"만능팔 호버는 DC 13(힘 d12 표준값 10 + 공격 가산 3) " + CombatActionRules.details(robot, "pull"))
+	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "pull"), 0.6)
 		and CombatActionRules.save_chance(robot, archer, "pull") == 0.0,
-		"만능팔 내성 성공률: 전사 힘 d20 55%, 궁수 힘 d6 0%")
-	_check(CombatActionRules.save_dc(warrior, "shove") == 11 and CombatActionRules.save_dc(archer, "shove") == 4,
-		"밀치기 DC = 시전자 힘 표준값 + 공격 가산: 전사 11, 궁수 4")
+		"만능팔 내성 성공률: 전사 힘 d20 60%, 궁수 힘 d6 0%")
+	_check(CombatActionRules.save_dc(warrior, "shove") == 15 and CombatActionRules.save_dc(archer, "shove") == 4,
+		"밀치기 DC = 시전자 힘 표준값 + 공격 가산: 전사 15, 궁수 4")
 	_check(CombatActionRules.save_chance(warrior, barbarian, "shove") == 0.0
-		and is_equal_approx(CombatActionRules.save_chance(archer, barbarian, "shove"), 0.7),
-		"야만인 힘 d10의 밀치기 내성: 전사 DC 11에 0%, 궁수 DC 4에 70%")
+		and is_equal_approx(CombatActionRules.save_chance(archer, barbarian, "shove"), 0.9),
+		"야만인 힘 d10의 밀치기 내성: 전사 DC 15에 0%, 궁수 DC 4에 90%")
 	_check(CombatActionRules.shove_saves(archer, barbarian) and not CombatActionRules.shove_saves(archer, warrior),
 		"적에게는 내성굴림, 아군은 판정 없이 밀림")
 	barbarian.is_stunned = true
@@ -712,7 +864,7 @@ func _test_preview_conditions() -> void:
 	grid.units = units
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(archer, target)
 	_check(preview.in_range and preview.mode == CombatChecks.RollMode.DISADVANTAGE
-		and is_equal_approx(preview.chance, 0.5625) and "옆에 적" in preview.reasons, "주변의 적은 원거리 불리 (75% → 56.25%)")
+		and is_equal_approx(preview.chance, 0.9025) and "옆에 적" in preview.reasons, "주변의 적은 원거리 불리 (95% → 90.25%)")
 	nearby.cell = Vector2i(5, 5)
 	preview = grid.attack_preview(archer, target)
 	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and "옆에 적" in preview.reasons, "대각선에 선 주변 적도 원거리 불리")
@@ -743,11 +895,11 @@ func _test_preview_conditions() -> void:
 	_check(preview.mode == CombatChecks.RollMode.NORMAL, "주변의 아군은 불리 아님")
 	target.is_stunned = true
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.ADVANTAGE and is_equal_approx(preview.chance, 0.9375), "기절 대상은 유리 (75% → 93.75%)")
+	_check(preview.mode == CombatChecks.RollMode.ADVANTAGE and is_equal_approx(preview.chance, 0.9975), "기절 대상은 유리 (95% → 99.75%)")
 	nearby.is_ally = false
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.NORMAL and is_equal_approx(preview.chance, 0.75)
-		and preview.reasons.size() == 2, "솜씨 d20 대 풋내기 궁수 AC6은 75%, 기절 대상과 주변 적 하나씩이면 상쇄")
+	_check(preview.mode == CombatChecks.RollMode.NORMAL and is_equal_approx(preview.chance, 0.95)
+		and preview.reasons.size() == 2, "솜씨 d20 대 풋내기 궁수 AC6은 95%, 기절 대상과 주변 적 하나씩이면 상쇄")
 	archer.is_stunned = true
 	preview = grid.attack_preview(archer, target)
 	_check(preview.chance == 0.0 and not preview.blocked_reason.is_empty(), "기절한 공격자는 공격 불가")
@@ -792,8 +944,8 @@ func _test_water_preview() -> void:
 	grid.units = units
 	grid.water_cells = [Vector2i(4, 4)]
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and is_equal_approx(preview.chance, 0.5625)
-		and "물 위: 불리" in preview.reasons, "물 위 아군 궁수의 원거리 공격은 불리 (75% → 56.25%) " + str(preview.reasons))
+	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and is_equal_approx(preview.chance, 0.9025)
+		and "물 위: 불리" in preview.reasons, "물 위 아군 궁수의 원거리 공격은 불리 (95% → 90.25%) " + str(preview.reasons))
 	grid.water_cells = [Vector2i(7, 4)]
 	preview = grid.attack_preview(archer, target)
 	_check(preview.mode == CombatChecks.RollMode.NORMAL and preview.reasons.is_empty(), "물 위의 대상을 겨누는 쪽은 불리 아님")
@@ -822,9 +974,9 @@ func _test_distracted_preview() -> void:
 	archer.distracted_turns = 2
 	archer.distracted_source = target
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and is_equal_approx(preview.chance, 0.5625)
+	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and is_equal_approx(preview.chance, 0.9025)
 		and preview.reasons == PackedStringArray(["산만함"]) and preview.factors.disadvantages == PackedStringArray(["산만함"]),
-		"산만함 공격자는 불리 (75% → 56.25%)와 이유 `산만함` " + str(preview.reasons))
+		"산만함 공격자는 불리 (95% → 90.25%)와 이유 `산만함` " + str(preview.reasons))
 	target.cell = Vector2i(5, 4)
 	preview = grid.attack_preview(archer, target, "bow_bash")
 	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and "산만함" in preview.reasons, "근접 동작도 산만함이면 불리")
@@ -918,13 +1070,14 @@ func _test_water_actions() -> void:
 	ScriptedDice.arrange_turns(turns, units, [warrior, archer, barbarian])
 	actions.dice = ScriptedDice.new([9, 5, 2], ScriptedDice.attack_sides(warrior, 2) + ScriptedDice.damage_sides(warrior))
 	_check(await actions.attack(warrior, barbarian) and actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE
-		and actions.last_attack.rolls == [9, 5] and actions.last_attack.selected_roll == 5,
+		and actions.last_attack.rolls == [13, 9] and actions.last_attack.selected_roll == 9,
 		"물 위 전사의 기본 공격은 두 번 굴려 낮은 값")
-	# 휩쓸기도 _perform_attack를 지난다. 같은 물 칸에서 행동을 다시 주고 낮은 눈을 고르는지 본다.
+	# 휩쓸기도 _perform_attack를 지난다. 같은 물 칸에서 행동과 대상의 HP를 다시 주고 낮은 눈을 고르는지 본다.
 	warrior.action_left = 1
+	barbarian.hit_points = barbarian.get_max_hit_points()
 	actions.dice = ScriptedDice.new([9, 5, 4], ScriptedDice.attack_sides(warrior, 2) + ScriptedDice.damage_sides(warrior, "sweep"))
 	_check(await actions.sweep(warrior, Vector2i(5, 4)) and actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE
-		and actions.last_attack.rolls == [9, 5] and actions.last_attack.selected_roll == 5,
+		and actions.last_attack.rolls == [13, 9] and actions.last_attack.selected_roll == 9,
 		"물 위 전사의 휩쓸기도 두 번 굴려 낮은 값")
 	# 물 위의 야만인이 물러나는 궁수에게 기회 공격한다. 절대실패 두 면이라 빗나가고, 궁수는 반격이 없다.
 	warrior.cell = Vector2i(0, 0)
@@ -934,7 +1087,7 @@ func _test_water_actions() -> void:
 	turns.select_unit(archer)
 	actions.dice = ScriptedDice.new([1, 1], ScriptedDice.attack_sides(barbarian, 2))
 	_check(await actions.move_to(archer, Vector2i(3, 5)) and actions.last_attack != null
-		and actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE and actions.last_attack.rolls == [1, 1],
+		and actions.last_attack.mode == CombatChecks.RollMode.DISADVANTAGE and actions.last_attack.rolls == [4, 4],
 		"물 위 반응자의 기회 공격도 불리")
 	actions.grid.water_cells = [Vector2i(7, 7), Vector2i(2, 3)]
 	_check(not actions.create_ground(barbarian, Vector2i(7, 7), "burn") and actions.get_grounds().is_empty(),
@@ -976,16 +1129,16 @@ func _test_water_actions() -> void:
 func _test_monster_hit_table() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i.ZERO)
-	_check(warrior.get_armor_class() == 5 and archer.get_armor_class() == 7, "장비 없는 전사 AC 5, 궁수 AC 7")
+	_check(warrior.get_armor_class() == 6 and archer.get_armor_class() == 10, "장비 없는 전사 AC 6, 궁수 AC 10")
 	for row: Array in [
-		[CombatUnit.Kind.WARRIOR, 4, 85.0, 90.0, 70.0],
-		[CombatUnit.Kind.ARCHER, 6, 75.0, 60.0, 40.0],
-		[CombatUnit.Kind.SCRAP_ROBOT_1000, 5, 80.0, 91.7, 75.0],
-		[CombatUnit.Kind.SCRAP_ROBOT_2000, 6, 75.0, 91.7, 75.0],
-		[CombatUnit.Kind.SCRAP_ROBOT_3000, 7, 70.0, 91.7, 75.0],
-		[CombatUnit.Kind.SPIDERLING, 5, 80.0, 75.0, 25.0],
-		[CombatUnit.Kind.MOTHER_SPIDER, 5, 80.0, 87.5, 62.5],
-		[CombatUnit.Kind.FOG_SPIDER, 4, 85.0, 83.3, 50.0],
+		[CombatUnit.Kind.WARRIOR, 4, 95.0, 90.0, 60.0],
+		[CombatUnit.Kind.ARCHER, 6, 95.0, 70.0, 30.0],
+		[CombatUnit.Kind.SCRAP_ROBOT_1000, 5, 95.0, 91.7, 75.0],
+		[CombatUnit.Kind.SCRAP_ROBOT_2000, 6, 95.0, 91.7, 75.0],
+		[CombatUnit.Kind.SCRAP_ROBOT_3000, 7, 90.0, 91.7, 75.0],
+		[CombatUnit.Kind.SPIDERLING, 5, 95.0, 25.0, 0.0],
+		[CombatUnit.Kind.MOTHER_SPIDER, 5, 95.0, 87.5, 37.5],
+		[CombatUnit.Kind.FOG_SPIDER, 4, 95.0, 66.7, 0.0],
 	]:
 		var monster: CombatUnit = _unit(row[0], false, Vector2i.ZERO)
 		_check(monster.get_armor_class() == row[1], "%s AC %d" % [monster.get_display_name(), row[1]])
@@ -994,19 +1147,20 @@ func _test_monster_hit_table() -> void:
 			var percent: float = _preview_percent(pair[0], pair[1])
 			_check(absf(percent - pair[2]) < 0.05, "7장 명중률 %s → %s %.1f%% (실제 %.2f%%)" % [
 				pair[0].get_display_name(), pair[1].get_display_name(), pair[2], percent])
-	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i.ZERO)
+	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_3000, false, Vector2i.ZERO)
+	var novice_archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, false, Vector2i.ZERO)
 	warrior.weapon = {"kind": "weapon", "stats": {"attack_bonus": 1}}
 	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 1}}
-	_check(warrior.get_armor_class() == 6 and is_equal_approx(_preview_percent(warrior, barbarian), 90.0)
-		and is_equal_approx(_preview_percent(barbarian, warrior), 80.0),
-		"장비 공격 가산 +1은 공격 굴림(85% → 90%), 방어 가산 +1은 AC(5 → 6, 90% → 80%)에 더함")
+	_check(warrior.get_armor_class() == 7 and is_equal_approx(_preview_percent(warrior, robot), 95.0)
+		and is_equal_approx(_preview_percent(novice_archer, warrior), 60.0),
+		"장비 공격 가산 +1은 공격 굴림(90% → 95%), 방어 가산 +1은 AC(6 → 7, 70% → 60%)에 더함")
 	warrior.weapon = {}
 	warrior.armor = {}
 	CombatUnitDefinitions.NOVICE_BARBARIAN["armor_class"] = 9
 	var overridden: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i.ZERO)
-	_check(overridden.get_armor_class() == 9 and is_equal_approx(_preview_percent(warrior, overridden), 60.0),
+	_check(overridden.get_armor_class() == 9 and is_equal_approx(_preview_percent(warrior, overridden), 80.0),
 		"몬스터 정의에 직접 지정한 AC가 민첩 표준값 + 방어 가산을 덮어씀")
-	CombatUnitDefinitions.NOVICE_BARBARIAN.erase("armor_class")
+	MonsterBaseline.apply()
 
 
 
@@ -1041,9 +1195,10 @@ func _test_damage_table() -> void:
 		and not _created_units[0].has_method("get_damage_sides"), "별도 피해 주사위 데이터 없음")
 	var dice: CombatDice = ScriptedDice.new([18, 1, 17, 12, 11, 4], [20, 20, 20, 12, 12, 4])
 	var values: Array[int] = []
-	for sides: int in [20, 20, 20, 12, 12, 4]:
-		values.append(CombatChecks.damage_roll(sides, dice))
-	_check(values == [20, 1, 17, 12, 11, 4], "피해 굴림은 절대성공면을 최댓값, 절대실패면을 1, 일반면은 그대로 센다 " + str(values))
+	# d20은 절대성공면 3개, d12는 1개로 강화한 주사위다.
+	for pair: Array in [[20, 3], [20, 3], [20, 3], [12, 1], [12, 1], [4, 0]]:
+		values.append(CombatChecks.damage_roll(pair[0], dice, 0, 0, pair[1]))
+	_check(values == [24, 6, 21, 15, 14, 3], "피해 굴림은 절대성공면을 가장 높은 숫자, 절대실패면을 가장 낮은 숫자, 일반면은 적힌 숫자로 센다 " + str(values))
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i.ZERO)
 	_check(CombatActionRules.details(archer, "attack").ends_with("\n피해: 솜씨 d20")
 		and "→" not in CombatActionRules.details(archer, "attack"),
@@ -1083,7 +1238,8 @@ func _test_scene_input() -> void:
 	await process_frame
 	var turns: CombatTurns = battle.get("turns") as CombatTurns
 	var units: Array[CombatUnit] = battle.get("units")
-	# 확률·입력 fixture는 이전과 같은 거리에서 비교한다.
+	# 확률·입력 fixture는 이전과 같은 거리에서 비교한다. AC 10이면 솜씨 d20의 명중률이 75%라 유리·불리의 차이가 화면에 드러난다.
+	CombatUnitDefinitions.NOVICE_ARCHER["armor_class"] = 10
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
@@ -1114,7 +1270,7 @@ func _test_scene_input() -> void:
 	units[3].position = map.map_to_local(units[3].cell)
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
-	_check("75.0%" in hud.preview_label.text and "AC 6" in hud.vitals_label.text
+	_check("75.0%" in hud.preview_label.text and "AC 10" in hud.vitals_label.text
 		and "HP 14/14" in hud.vitals_label.text, "사거리 안 대상의 명중률과 능력치 표시")
 	units[3].is_stunned = true
 	(battle.get("selection") as CombatSelection).clear_preview()
@@ -1163,6 +1319,7 @@ func _test_scene_input() -> void:
 	_check((battle.get("selection") as CombatSelection).preview_target == null, "아군 도형 클릭은 공격 미리보기 대상 아님")
 	turns.end_turn()
 	_check(not battle.call("preview_enemy", units[0]), "적 턴에는 아군 조작 미리보기 불가")
+	MonsterBaseline.apply()
 	battle.queue_free()
 	await process_frame
 
@@ -1195,7 +1352,8 @@ func _test_scene_spin() -> void:
 	units[0].reaction_left = 0
 	units[1].reaction_left = 0
 	var damage_sides: int = ScriptedDice.damage_sides(boss, "spin")[0]
-	var damage: int = 1 + boss.get_damage_bonus()
+	# 힘 d12의 절대실패면은 피해에서 5로 센다.
+	var damage: int = 5 + boss.get_damage_bonus()
 	var ready: bool = (boss.action_left == 1 and actions.grid.opponents_in_area(boss, 1).size() == 2
 		and damage_sides >= 1 and units[0].hit_points > damage and units[1].hit_points > damage)
 	_check(ready, "행동 1개·주변 아군2명, 실제 능력치·가산값에서 생존하는 통제 장면")
@@ -1203,7 +1361,7 @@ func _test_scene_spin() -> void:
 		battle.queue_free()
 		await process_frame
 		return
-	# 소비 순서: 전사 민첩 내성·피해 → 궁수 민첩 내성·피해(#528). 절대실패면 1은 실패.
+	# 소비 순서: 전사 민첩 내성·피해 → 궁수 민첩 내성·피해(#528). 절대실패면은 실패.
 	actions.dice = ScriptedDice.new([1, 1, 1, 1], [units[0].get_ability_sides(CombatUnit.Ability.AGILITY), damage_sides,
 		units[1].get_ability_sides(CombatUnit.Ability.AGILITY), damage_sides])
 	var logs: Array[String] = []
@@ -1211,7 +1369,7 @@ func _test_scene_spin() -> void:
 	actions.logged.connect(observe)
 	await CombatEnemyAi.new().play_turn(boss, actions)
 	_check(logs.filter(func(message: String) -> bool: return "회전회오리:" in message).size() == 1
-		and logs.filter(func(message: String) -> bool: return " 민첩 내성굴림: 실패" in message and "(필요 DC 10)" in message).size() == 2
+		and logs.filter(func(message: String) -> bool: return " 민첩 내성굴림: 실패" in message and "(필요 DC 13)" in message).size() == 2
 		and not logs.any(func(message: String) -> bool: return "공통 공격" in message),
 		"실제 장면의 직접 AI 호출이 회전회오리를 한 번 실행하고 대상마다 내성 " + str(logs))
 	_check(units[0].hit_points == units[0].get_max_hit_points() - damage

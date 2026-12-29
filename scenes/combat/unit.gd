@@ -302,6 +302,8 @@ var armor: Dictionary = {}:
 ## 조개 수집 동아리에 맡긴 솜씨 주사위의 면(#1167). 정비에서 갚을 때까지 모든 솜씨 굴림에서 절대실패면이다. 0이면 없다.
 ## 전투와 막이 바뀌어도 남고, 런이 끝나면 유닛과 함께 사라진다.
 var pawned_finesse_face: int = 0
+## 능력치마다 절대성공이 되는 면의 수. 주사위 강화(#1223)가 채우고, 그전에는 비어 있다.
+var absolute_faces: Dictionary[Ability, int] = {}
 ## 파티 주사위 레벨(#477). 파티의 값을 battle이 아군에 맞추며 저장하지 않는다. 몬스터는 늘 0이다.
 ## 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 오른다. 쓰러진 유닛은 0 그대로다.
 var dice_level: int = 0:
@@ -337,9 +339,14 @@ static var _idle_order: int = 0
 var _art_top_y: float = -28.0
 
 
-## 능력치의 면은 1~n이다. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321).
+## 능력치 주사위의 모양. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321). 면의 숫자는 CombatChecks가 정한다.
 func get_ability_sides(ability: Ability) -> int:
 	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["abilities"][ability])
+
+
+## 그 능력치 주사위에서 절대성공이 되는 면의 수. 강화로만 생기며(#1223), 기본 주사위에는 없다 (4-11).
+func get_absolute_faces(ability: Ability) -> int:
+	return absolute_faces.get(ability, 0)
 
 
 ## 그 능력치 주사위에서 조개 수집 동아리에 맡긴 면. 없으면 0이다. 솜씨 주사위만 맡긴다 (골드와 거점 4-6).
@@ -887,7 +894,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
 	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
 	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
-		and data.shield_points <= int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE]))
+		and data.shield_points <= CombatChecks.highest_value(int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE])))
 	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
 			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)
 			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
@@ -910,7 +917,7 @@ static func _is_pawnable_face(unit_kind: Kind, ally: bool, face: int) -> bool:
 	var definition: Dictionary = CombatUnitDefinitions.for_unit(unit_kind, ally)
 	var sides: int = int(definition["abilities"][Ability.FINESSE])
 	return (ally and not CombatUnitDefinitions.is_summon(unit_kind) and face <= sides
-		and CombatChecks.face_kind(sides, CombatChecks.face_value(sides, face)) == CombatChecks.Face.NORMAL)
+		and CombatChecks.face_kind(sides, face) == CombatChecks.Face.NORMAL)
 
 
 static func _valid_index(value: Variant, count: int, optional: bool) -> bool:

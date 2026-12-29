@@ -1,6 +1,6 @@
 extends SceneTree
 ## 마법사 1단계(#946): 수치, 기본 공격 쐐기돌(곡사·사거리·피해식·불리·대상 제한·오브젝트), 피해 유형 필드, 직업 목록.
-## 2단계(#947): 바위벽 세우기(칸 조건·동시 2개·막힘·엄폐), 기본 공격으로 부수기(55%), 바위벽 해제(보조 행동·미리보기).
+## 2단계(#947): 바위벽 세우기(칸 조건·동시 2개·막힘·엄폐), 기본 공격으로 부수기(75%), 바위벽 해제(보조 행동·미리보기).
 ## 마법사 3단계(#949): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리), 집중(막는 것·끝나는 때), 저장.
 ## 돌갑옷(#951): 보조 행동·전투마다 2회, 아군(본인 포함) AC +2, 중첩 없음, 스스로 이동하면 해제·강제 이동은 유지, 저장.
 ## 바위 썰매(#954): 행동·마법 슬롯 1, 아군(본인 포함)·거리 제한 없음, 걸어서 5칸 안의 빈 칸, 이동력·기회 공격·장판 이탈 판정 없음,
@@ -136,8 +136,8 @@ func _test_stats() -> void:
 		hit_points.append(mage.get_max_hit_points())
 	_check(hit_points == [8, 11, 14], "최대 HP 3 × (레벨 + 1) + 5: %s" % [hit_points])
 	mage.dice_level = 0
-	_check(mage.get_armor_class() == 5 and mage.get_movement() == 3 and mage.get_attack_range() == 3,
-		"AC 5, 이동력 3, 쐐기돌 사거리 3")
+	_check(mage.get_armor_class() == 6 and mage.get_movement() == 3 and mage.get_attack_range() == 3,
+		"AC 6, 이동력 3, 쐐기돌 사거리 3")
 	_check(mage.get_attack_ability() == CombatUnit.Ability.INTELLIGENCE and mage.is_ranged_attack()
 		and mage.get_art_id() == "mage", "지능으로 굴리는 원거리 공격, 도트는 mage")
 	for art_state: String in ["idle", "move", "attack"]:
@@ -193,32 +193,33 @@ func _test_range() -> void:
 
 func _test_damage_formula() -> void:
 	# 면 번호, 주사위 레벨, 기대 피해. 장비가 없어 지능 가감과 피해 보정은 0이다.
-	# 절대성공면은 눈 20으로 센다. 굴림값 = max(1, 눈 + 레벨), 피해 = ⌈굴림값 ÷ 2⌉이다.
-	var cases: Array[Array] = [[1, 0, 1], [2, 0, 1], [7, 0, 4], [8, 0, 4], [20, 0, 10], [7, 1, 4], [8, 1, 5], [19, 2, 11]]
+	# d20의 눈은 면 번호 + 4이고 절대실패면은 6, 절대성공면(여기서는 18~20)은 24로 센다. 굴림값 = max(1, 눈 + 레벨), 피해 = ⌈굴림값 ÷ 2⌉이다.
+	var cases: Array[Array] = [[1, 0, 3], [2, 0, 3], [3, 0, 4], [4, 0, 4], [18, 0, 12], [20, 0, 12], [3, 1, 4], [4, 1, 5], [15, 2, 11]]
 	for case: Array in cases:
 		var f: Fixture = _fixture()
 		var mage: CombatUnit = f.units[0]
 		var target: CombatUnit = f.units[2]
 		mage.dice_level = case[1]
+		mage.absolute_faces[CombatUnit.Ability.INTELLIGENCE] = 3
 		f.actions.dice = _dice([15, case[0]], [20, 20])
 		_check(await f.actions.keystone(mage, target.cell), "면 번호 %d 레벨 %d 쐐기돌 실행" % [case[0], case[1]])
 		_check(target.hit_points == target.get_max_hit_points() - case[2] and f.actions.last_damage == case[2],
 			"면 번호 %d 레벨 %d 피해 %d: %d" % [case[0], case[1], case[2], f.actions.last_damage])
 		_check(mage.action_left == 0, "쐐기돌은 행동 1을 씀")
 	var logged: Fixture = _fixture()
-	logged.actions.dice = _dice([15, 7], [20, 20])
+	logged.actions.dice = _dice([15, 3], [20, 20])
 	await logged.actions.keystone(logged.units[0], logged.units[2].cell)
 	_check(logged.logs.any(func(line: String) -> bool: return "에게 피해 4 (쐐기돌 · 지능 d20 7 ÷ 2 → 4 + 0)" in line),
 		"피해식을 로그에 기록")
 	var armed: Fixture = _fixture()
 	armed.units[0].dice_level = 2
 	armed.units[0].weapon = {"stats": {"intelligence_modifier": 3, "damage_bonus": 2}}
-	armed.actions.dice = _dice([15, 8], [20, 20])
+	armed.actions.dice = _dice([15, 4], [20, 20])
 	await armed.actions.keystone(armed.units[0], armed.units[2].cell)
 	_check(armed.actions.last_damage_rolls == [13] and armed.actions.last_damage == 9,
 		"지능 눈 8 + 주사위 레벨 2 + 장비 지능 가감 3 = 13을 절반으로 올린 뒤 피해 보정 +2를 더함: %d" % armed.actions.last_damage)
 	var miss: Fixture = _fixture()
-	miss.actions.dice = _dice([2], [20])
+	miss.actions.dice = _dice([1], [20])
 	await miss.actions.keystone(miss.units[0], miss.units[2].cell)
 	_check(miss.units[2].hit_points == miss.units[2].get_max_hit_points() and miss.units[0].action_left == 0,
 		"빗나가면 피해 없이 행동만 씀")
@@ -234,9 +235,9 @@ func _test_adjacent_disadvantage() -> void:
 	var near: CombatChecks.AttackPreview = f.actions.grid.attack_preview(mage, target, "keystone")
 	_check(near.in_range and near.mode == CombatChecks.RollMode.DISADVANTAGE and Array(near.factors.disadvantages) == ["옆에 적"],
 		"주변에 적이 있으면 불리(거리 1은 사거리 안)")
-	f.actions.dice = _dice([18, 2], ScriptedDice.attack_sides(mage, 2))
+	f.actions.dice = _dice([18, 1], ScriptedDice.attack_sides(mage, 2))
 	_check(await f.actions.keystone(mage, target.cell), "주변의 적에게 쐐기돌")
-	_check(target.hit_points == target.get_max_hit_points(), "불리 굴림은 낮은 눈 2를 써 빗나감")
+	_check(target.hit_points == target.get_max_hit_points(), "불리 굴림은 낮은 면(절대실패)을 써 빗나감")
 	# 다른 적이 주변에 있으면 먼 적을 겨눠도 불리다(원거리 공통 규칙).
 	var other: Fixture = _fixture()
 	other.units[3].cell = Vector2i(3, 5)
@@ -304,7 +305,7 @@ func _test_default_click_attack() -> void:
 		and preview.attack_preview.mode == CombatChecks.RollMode.DISADVANTAGE,
 		"첫 클릭 미리보기는 쐐기돌의 명중률과 옆에 적 불리를 보임")
 	var shot: CombatSelection.Command = selection.choose_unit(mage, f.actions, target)
-	f.actions.dice = _dice([15, 12, 9], [20, 20, 20])
+	f.actions.dice = _dice([15, 12, 5], [20, 20, 20])
 	_check(await f.actions.execute_command(mage, shot) and mage.action_left == 0
 		and target.hit_points == target.get_max_hit_points() - 5, "명령을 실행하면 ⌈9 ÷ 2⌉ = 5 피해, 행동 1 소비")
 
@@ -347,7 +348,7 @@ func _test_default_click_props() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	_check(selection.choose_prop(mage, f.actions, crate).is_empty() and selection.preview_prop == crate, "상자 첫 클릭은 미리보기")
 	var note: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check("피해 1~10" in note, "상자 안내는 쐐기돌 피해 ⌈지능 d20 ÷ 2⌉ 범위: " + note)
+	_check("피해 3~12" in note, "상자 안내는 쐐기돌 피해 ⌈지능 d20 ÷ 2⌉ 범위: " + note)
 	var command: CombatSelection.Command = selection.choose_prop(mage, f.actions, crate)
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "keystone" and command.cell == crate.cell,
 		"같은 상자 재클릭은 그 칸에 쐐기돌")
@@ -397,7 +398,7 @@ func _test_props() -> void:
 	var mage: CombatUnit = f.units[0]
 	var crate: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
 	_check(Vector2i(4, 5) in f.actions.aim_cells(mage, "keystone"), "나무 상자 칸은 대상")
-	f.actions.dice = _dice([7], [20])
+	f.actions.dice = _dice([3], [20])
 	_check(await f.actions.keystone(mage, crate.cell), "나무 상자에 쐐기돌")
 	_check(crate.hit_points == 2 and f.actions.last_damage == 4 and mage.action_left == 0,
 		"상자는 명중굴림 없이 ⌈7 ÷ 2⌉ = 4 피해, 행동 1 소비: 내구도 %d" % crate.hit_points)
@@ -488,7 +489,7 @@ func _test_rock_wall_limit_and_blocking() -> void:
 	_check(cover.blocked and cover.reason == "바위벽에 가려짐", "평지 유닛 사이의 바위벽은 전엄폐: " + cover.reason)
 
 
-## 상자처럼 기본 공격의 대상이다. 전사(힘 d20)·궁수(솜씨 d20)의 한 번 공격으로 부술 확률은 20면 중 11면(55%), 상자는 15면(75%).
+## 상자처럼 기본 공격의 대상이다. 전사(힘 d20)·궁수(솜씨 d20)의 한 번 공격으로 부술 확률은 20면 중 15면(75%), 상자는 20면(100%).
 func _test_rock_wall_break_chance() -> void:
 	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER]:
 		var breaks: Dictionary[String, int] = {"rock_wall": 0, "crate": 0}
@@ -509,8 +510,8 @@ func _test_rock_wall_break_chance() -> void:
 					_check(prop not in f.actions.grid.props, "부서진 오브젝트는 판에서 빠짐")
 				if prop_kind == "rock_wall":
 					_check(f.actions.floor_loot.drops.is_empty(), "바위벽은 드랍이 없음")
-					_check(prop.hit_points == maxi(0, 10 - face), "바위벽 내구도는 피해만큼 줄어듦: 눈 %d" % face)
-		_check(breaks == {"rock_wall": 11, "crate": 15}, "%s 한 번에 부술 확률 바위벽 55%%·상자 75%%: %s" % [
+					_check(prop.hit_points == maxi(0, 10 - maxi(6, face + 4)), "바위벽 내구도는 피해(면 번호 + 4, 가장 낮은 숫자 6)만큼 줄어듦: 면 %d" % face)
+		_check(breaks == {"rock_wall": 15, "crate": 20}, "%s 한 번에 부술 확률 바위벽 75%%·상자 100%%: %s" % [
 			CombatUnit.Kind.keys()[kind], breaks])
 
 
@@ -696,7 +697,7 @@ func _test_antlion_movement() -> void:
 	_check(f.actions.move_budget(warrior) == 2 and f.actions.can_move(warrior, Vector2i(3, 5))
 		and not f.actions.can_move(warrior, Vector2i(6, 7)), "이동력 3은 개미지옥에서 2(올림)로 줄어 보임")
 	_check("힘 내성 DC 10" in f.actions.leave_note(warrior), "걷기 미리보기에 탈출 판정 안내")
-	f.actions.dice = _dice([15], [20])
+	f.actions.dice = _dice([11], [20])
 	_check(await f.actions.move_to(warrior, Vector2i(3, 5)) and warrior.cell == Vector2i(3, 5) and warrior.movement_left == 0,
 		"탈출 성공: 절반 이동력으로 개미지옥 안 칸(3,6)을 지나도 다시 굴리지 않음")
 	_check(f.logs.any(func(line: String) -> bool: return "개미지옥 탈출 힘 내성굴림: 성공 · 힘 d20 15" in line and "DC 10" in line),
@@ -1438,7 +1439,8 @@ func _opportunity_fixture(mage_initiative: int, warrior_initiative: int) -> Fixt
 	var f: Fixture = _fixture()
 	f.units[0].initiative_roll = mage_initiative
 	f.units[1].initiative_roll = warrior_initiative
-	_summon(f)
+	# 요정의 힘 d4는 3이 가장 높다. 전투의 함성 +1을 받아야 야만인 AC 4에 닿는다.
+	_summon(f).battle_cry_bonus = 1
 	f.units[2].cell = Vector2i(4, 7)
 	f.turns.current_unit = f.units[2]
 	return f
@@ -1458,16 +1460,16 @@ func _test_opportunity_order() -> void:
 	var fairy: CombatUnit = f.units[4]
 	var enemy: CombatUnit = f.units[2]
 	f.actions.replay_answers = [true, true]
-	# 요정(마법사 이니셔티브 6) 먼저: 힘 d4 명중 4·피해 2, 다음 전사: 힘 d20 빗나감 1.
-	f.actions.dice = _dice([4, 2, 1], [4, 4, 20])
+	# 요정(마법사 이니셔티브 6) 먼저: 힘 d4 명중 3+1·피해 2, 다음 전사: 힘 d20 빗나감(절대실패).
+	f.actions.dice = _dice([4, 3, 1], [4, 4, 20])
 	_check(await f.actions.move_to(enemy, Vector2i(5, 8)) and enemy.cell == Vector2i(5, 8), "기회 공격을 버티고 이동을 마침")
 	_check(_opportunity_logs(f) == ["돌멩이 요정 기회 공격: 사용", "아군 전사 기회 공격: 사용"],
 		"마법사가 빠르면 요정이 먼저: " + str(_opportunity_logs(f)))
 	_check(fairy.reaction_left == 0 and f.units[1].reaction_left == 0, "둘 다 각자의 반응을 씀")
 	var g: Fixture = _opportunity_fixture(2, 7)
 	g.actions.replay_answers = [false, true]
-	# 전사(7)가 먼저 묻고 넘김, 요정은 명중 4·피해 3.
-	g.actions.dice = _dice([4, 3], [4, 4])
+	# 전사(7)가 먼저 묻고 넘김, 요정은 명중 3+1·피해 3.
+	g.actions.dice = _dice([4, 4], [4, 4])
 	_check(await g.actions.move_to(g.units[2], Vector2i(5, 8)), "이동")
 	_check(_opportunity_logs(g) == ["아군 전사 기회 공격: 넘기기", "돌멩이 요정 기회 공격: 사용"],
 		"전사가 빠르면 전사부터 묻고, 넘겨도 다음 유닛에게 묻는다: " + str(_opportunity_logs(g)))
@@ -1503,6 +1505,8 @@ func _test_opportunity_toward_summon() -> void:
 	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and fairy.reaction_left == 1,
 		"다가오는 적에게 요정은 반응하지 않음: " + str(_opportunity_logs(f)))
 	enemy.movement_left = 4
+	# 요정의 힘 d4 3 + 전투의 함성 1은 야만인 AC 4와 같아 명중한다.
+	fairy.battle_cry_bonus = 1
 	f.actions.replay_answers = [true]
 	f.actions.dice = _dice([4, 1], [4, 4])
 	_check(await f.actions.move_to(enemy, Vector2i(4, 4)), "적이 요정 곁을 떠남")
@@ -1514,7 +1518,7 @@ func _test_opportunity_toward_summon() -> void:
 func _test_opportunity_after_stop() -> void:
 	var f: Fixture = _opportunity_fixture(2, 7)
 	f.actions.replay_answers = [true]
-	# 전사 명중 19·피해 1 → 괴력의 사내로 이동 정지.
+	# 전사 명중 23·피해 6 → 괴력의 사내로 이동 정지.
 	f.actions.dice = _dice([19, 1], [20, 20])
 	_check(await f.actions.move_to(f.units[2], Vector2i(5, 8)), "이동 시도")
 	_check(f.units[2].cell == Vector2i(4, 7) and f.units[2].movement_left == 0, "명중하면 이동 정지")

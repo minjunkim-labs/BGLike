@@ -117,25 +117,23 @@ func _equation(help: HelpScreen, index: int) -> Array[String]:
 
 
 func _check_dice(help: HelpScreen) -> void:
-	# 식의 수를 화면에서 읽어 같은 눈으로 굴린다.
+	# 식의 수를 화면에서 읽어 같은 눈으로 굴린다. d20의 눈은 면 번호보다 4, d8의 눈은 1 크다.
 	var line: Array[String] = _equation(help, 0)
-	var hit: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int()], [20]), line[1].to_int())
+	var hit: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int() - 4], [20]), line[1].to_int())
 	_says("명중: 때리는 쪽이 굴립니다", str(hit.total) == line[2] and hit.success and line[3] == "≥" and line[5] == "명중")
 	line = _equation(help, 1)
-	var save: CombatChecks.RollResult = CombatChecks.saving_throw(8, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int()], [8]), line[1].to_int())
+	var save: CombatChecks.RollResult = CombatChecks.saving_throw(8, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int() - 1], [8]), line[1].to_int())
 	_says("내성: 버티는 쪽이 굴립니다", str(save.total) == line[2] and not save.success and line[3] == "<" and line[5] == "실패")
-	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([13], [20]), 2)
+	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([9], [20]), 2)
 	_says("AC 막는 수치", even.success and "≥" in texts)
-	_says("DC 필요한 수치", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([5], [8]), 1).success)
-	_says("언제나 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
+	_says("DC 필요한 수치", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
+	_says("✕: 언제나 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
 		and not CombatChecks.saving_throw(4, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [4])).success)
-	_says("맨 위 1면은 언제나 성공", CombatChecks.absolute_success_faces(12) == 1
-		and CombatChecks.hit_roll(12, 0, 99, CombatChecks.RollMode.NORMAL, ScriptedDice.new([12], [12])).success)
-	_says("맨 위 3면은 언제나 성공", CombatChecks.absolute_success_faces(20) == 3
-		and CombatChecks.saving_throw(20, 0, 99, CombatChecks.RollMode.NORMAL, ScriptedDice.new([18], [20])).success
-		and not CombatChecks.saving_throw(20, 0, 99, CombatChecks.RollMode.NORMAL, ScriptedDice.new([17], [20])).success)
-	for sides: int in [4, 6, 8, 10]:
-		_check(CombatChecks.absolute_success_faces(sides) == 0, "언제나 성공하는 눈은 d12와 d20뿐: d%d" % sides)
+	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
+	_says("주사위마다 한 면이 ✕입니다.", [4, 6, 8, 10, 12, 20].all(func(sides: int) -> bool:
+		return CombatChecks.hit_chance(sides, 50, 1, normal) == (sides - 1) / float(sides)))
+	_says("피해에서는 가장 낮은 눈으로 셉니다.", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
+	_check("절대성공" not in " ".join(texts), "강화로 얻기 전에는 절대성공을 말하지 않음")
 	var warrior: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.WARRIOR)
 	created.append(warrior)
 	var plain: int = warrior.get_armor_class()
@@ -148,15 +146,17 @@ func _check_dice(help: HelpScreen) -> void:
 	_says("스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비", shove == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.STRENGTH))
 		and CombatActionRules.save_dc(warrior, "shove") == shove + 2)
 	var shown: Array = help.sections[2].find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-	for pair: Array in [[4, 3], [6, 4], [8, 5], [10, 6], [12, 7], [20, 11]]:
-		_check(CombatChecks.standard_value(pair[0]) == pair[1] and str(pair[1]) in shown and "d%d" % pair[0] in shown, "d%d의 표준값 %d" % pair)
+	for pair: Array in [[4, 2, 1, 3], [6, 4, 2, 6], [8, 6, 3, 9], [10, 8, 4, 12], [12, 10, 5, 15], [20, 15, 6, 24]]:
+		_check(CombatChecks.standard_value(pair[0]) == pair[1] and str(pair[1]) in shown and "d%d" % pair[0] in shown, "d%d의 표준값 %d" % pair.slice(0, 2))
+		_check("눈 %d~%d" % pair.slice(2) in shown and CombatChecks.damage_roll(pair[0], ScriptedDice.new([2], [pair[0]])) == pair[2]
+			and CombatChecks.damage_roll(pair[0], ScriptedDice.new([pair[0]], [pair[0]])) == pair[3], "d%d의 눈 %d~%d" % [pair[0], pair[2], pair[3]])
 
 
 func _check_odds() -> void:
-	var high: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 1, CombatChecks.RollMode.ADVANTAGE, ScriptedDice.new([5, 14], [20, 20]))
+	var high: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 1, CombatChecks.RollMode.ADVANTAGE, ScriptedDice.new([3, 10], [20, 20]))
 	_says("유리 ▲ 높은 값", high.selected_roll == 14)
-	var low: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 1, CombatChecks.RollMode.DISADVANTAGE, ScriptedDice.new([5, 14], [20, 20]))
-	_says("불리 ▼ 낮은 값", low.selected_roll == 5)
+	var low: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 1, CombatChecks.RollMode.DISADVANTAGE, ScriptedDice.new([3, 10], [20, 20]))
+	_says("불리 ▼ 낮은 값", low.selected_roll == 7)
 	_says("많은 쪽을 따릅니다.", CombatChecks.roll_mode(2, 1) == CombatChecks.RollMode.ADVANTAGE and CombatChecks.roll_mode(1, 2) == CombatChecks.RollMode.DISADVANTAGE)
 	_says("같으면 한 번만 굴립니다.", CombatChecks.roll_mode(1, 1) == CombatChecks.RollMode.NORMAL)
 	var actions: CombatActions = _fight()
@@ -267,7 +267,8 @@ func _check_oil_and_rock() -> void:
 		victim.hit_points = 40
 		victim.cell = HERE + Vector2i(3, 0)
 		var rock: CombatGrid.Prop = actions.create_prop(HERE + Vector2i(1, 0), "rock")
-		actions.dice = ScriptedDice.new([rolled], [victim.get_ability_sides(CombatUnit.Ability.AGILITY)])
+		var agility: int = victim.get_ability_sides(CombatUnit.Ability.AGILITY)
+		actions.dice = ScriptedDice.new([rolled - CombatChecks.step(agility) + 2], [agility])
 		await actions.attack_prop(warrior, rock)
 		_check(victim.is_stunned == (rolled < 10), "3칸 앞까지 구른 바위에 맞고 민첩 굴림 %d" % rolled)
 	_says("치면 구릅니다. 맞고 민첩 굴림이 10보다 낮으면 기절합니다.", CombatProps.ROCK_STUN_DC == 10)

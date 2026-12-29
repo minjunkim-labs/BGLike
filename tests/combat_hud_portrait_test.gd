@@ -422,7 +422,7 @@ func _test_transparent_order_input() -> void:
 		await _click(enemy_point)
 		actions.dice = ScriptedDice.new([15, 2], ScriptedDice.attack_sides(units[0]) + ScriptedDice.damage_sides(units[0]))
 		await _click(enemy_point)
-		_check(units[0].action_left == 0 and units[2].hit_points == 10,
+		_check(units[0].action_left == 0 and units[2].hit_points == 6,
 			"상단 유닛 몸통 두 번째 클릭은 공격 확정: %s" % window_size)
 	root.size = Vector2i(1280, 720)
 	_reset_units()

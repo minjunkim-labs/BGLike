@@ -11,7 +11,7 @@ const POTION_PRICES: Dictionary[String, int] = {"healing_potion": 15, "oil_bottl
 const EQUIPMENT_PRICES: Array[int] = [40, 60]
 const UNIQUE_PRICES: Array[int] = [120, 160]
 const SELL_PERCENT: int = 50
-## 눈 1과 절대성공이 바꾸는 값의 크기(%). 나머지 눈은 (눈 - 1)%다.
+## 절대실패와 절대성공이 바꾸는 값의 크기(%). 나머지 눈은 (눈 - 1)%다.
 const FAILURE_PERCENT: int = 20
 const CRITICAL_PERCENT: int = 25
 ## 흥정은 구매가를, 감정은 판매가를 바꾼다. 한 방문에 둘 중 하나만 한 번 한다.
@@ -21,7 +21,7 @@ const APPRAISE: String = "appraise"
 var stock: Array[Dictionary] = []
 ## 진열 칸마다 샀는지. 산 칸은 다시 채우지 않는다.
 var sold: Array[bool] = []
-## 이번 방문에 한 행동(HAGGLE·APPRAISE)과 굴린 아군, 나온 눈. 아직 굴리지 않았으면 빈 글, -1, 0이다.
+## 이번 방문에 한 행동(HAGGLE·APPRAISE)과 굴린 아군, 나온 면(1~n). 아직 굴리지 않았으면 빈 글, -1, 0이다.
 var deal: String = ""
 var deal_ally: int = -1
 var deal_face: int = 0
@@ -65,8 +65,7 @@ func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, save
 		return false
 	var roller: Dictionary = saved_party[data.deal_ally]
 	var sides: int = int(CombatUnitDefinitions.for_unit(roller.kind, true)["abilities"][CombatUnit.Ability.INTELLIGENCE])
-	return (roller.hit_points > 0 and data.deal_face >= 1 and data.deal_face <= sides
-		and CombatChecks.face_value(sides, data.deal_face) == data.deal_face)
+	return (roller.hit_points > 0 and data.deal_face >= 1 and data.deal_face <= sides)
 
 
 func unique_offers(data: Dictionary) -> Dictionary[String, bool]:
@@ -90,31 +89,39 @@ func die_sides(ally: int) -> int:
 func make_deal(kind: String, ally: int) -> bool:
 	if has_dealt() or kind not in [HAGGLE, APPRAISE] or not can_roll(ally):
 		return false
-	var sides: int = die_sides(ally)
 	deal = kind
 	deal_ally = ally
-	deal_face = CombatChecks.face_value(sides, dice.roll(sides))
+	deal_face = dice.roll(die_sides(ally))
 	committed.emit()
 	return true
 
 
-## 눈 하나가 플레이어에게 이로운 쪽으로 바꾸는 비율(%). 절대실패는 음수다.
-static func gain_percent(sides: int, face: int) -> int:
-	match CombatChecks.face_kind(sides, face):
+## 그 지능 주사위에서 절대성공이 되는 면의 수.
+func die_absolutes(ally: int) -> int:
+	return party[ally].get_absolute_faces(CombatUnit.Ability.INTELLIGENCE)
+
+
+## 나온 면이 플레이어에게 이로운 쪽으로 바꾸는 비율(%). 절대실패는 음수다.
+static func gain_percent(sides: int, face: int, absolutes: int = 0) -> int:
+	match CombatChecks.face_kind(sides, face, absolutes):
 		CombatChecks.Face.ABSOLUTE_FAILURE:
 			return -FAILURE_PERCENT
 		CombatChecks.Face.ABSOLUTE_SUCCESS:
 			return CRITICAL_PERCENT
-	return face - 1
+	return CombatChecks.face_value(sides, face) - 1
+
+
+func _deal_gain() -> int:
+	return gain_percent(die_sides(deal_ally), deal_face, die_absolutes(deal_ally))
 
 
 ## 이번 방문의 구매가와 판매가에 더하는 비율(%). 흥정은 구매가를 깎고 감정은 판매가를 올린다.
 func buy_percent() -> int:
-	return -gain_percent(die_sides(deal_ally), deal_face) if deal == HAGGLE else 0
+	return -_deal_gain() if deal == HAGGLE else 0
 
 
 func sell_percent() -> int:
-	return gain_percent(die_sides(deal_ally), deal_face) if deal == APPRAISE else 0
+	return _deal_gain() if deal == APPRAISE else 0
 
 
 ## 흥정과 감정 전의 값. 장비는 수치와 상관없이 종류와 얻은 막으로만 정한다. 거점은 2막 뒤까지만 있다.

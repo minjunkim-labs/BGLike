@@ -316,11 +316,7 @@ func _check_split_groups(battle: Node2D) -> void:
 				enemy = unit
 			else:
 				actions.incapacitate(unit)
-	var living: Array[CombatUnit] = [party[0], party[1], enemy]
-	var dice: CombatDice = CombatDice.new()
-	while turns.ordered_units != [turns.current_unit, enemy, turns.ordered_units[2]] or not turns.current_unit.is_ally:
-		dice.seed += 1
-		turns.start(living, dice)
+	ScriptedDice.arrange_turns(turns, [party[0], party[1], enemy], [party[0], enemy, party[1]])
 	enemy.overloaded = true
 	enemy.hit_points = 2
 	battle.call("_give_up")

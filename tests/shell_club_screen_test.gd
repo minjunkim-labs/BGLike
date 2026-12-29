@@ -31,7 +31,7 @@ func _run() -> void:
 	await _test_first_click()
 	await _test_roll()
 	await _test_one_standing()
-	# 절대성공 면이 있는 궁수가 없는 파티는 절대성공 칸에 가장 긴 이유가 뜬다.
+	# 절대성공 면이 있는 아군이 없는 파티는 절대성공 칸에 가장 긴 이유가 뜬다.
 	for kinds: Array in [[CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER], [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE],
 			[CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]]:
 		_close()
@@ -51,6 +51,9 @@ func _open(kinds: Array[CombatUnit.Kind]) -> void:
 	loot.earn_gold(100)
 	for kind: CombatUnit.Kind in kinds:
 		party.append(CombatUnit.new_ally(kind))
+		# 절대성공 면은 강화로만 생긴다. 절대성공 칸의 여러 상태를 보려고 궁수에게만 준다.
+		if kind == CombatUnit.Kind.ARCHER:
+			party[-1].absolute_faces = {CombatUnit.Ability.FINESSE: 3}
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 11
 	club = ShellClubRules.new()
@@ -232,7 +235,7 @@ func _test_roll() -> void:
 	while screen.locked:
 		await process_frame
 	_check(screen.board.result != null and screen.roll_button.disabled, "판에 결과가 남음")
-	_check(screen._dice[0].value == screen._result.throws[0].value and screen._dice[1].value == screen._result.throws[1].value, "주사위가 확정한 눈에서 멈춤")
+	_check(screen._dice[0].value == screen._result.throws[0].rolled and screen._dice[1].value == screen._result.throws[1].rolled, "주사위가 확정한 눈에서 멈춤")
 	club.committed.disconnect(keep)
 	screen.leave_button.pressed.emit()
 	_check(left[0], "멈춘 뒤에는 나감")
@@ -301,7 +304,7 @@ func _test_jackpot_fit(locale: String) -> void:
 		var downed: Dictionary[CombatUnit, int] = {}
 		if state == "절대성공 없음":
 			for unit: CombatUnit in party:
-				if CombatChecks.absolute_success_faces(unit.get_ability_sides(CombatUnit.Ability.FINESSE)) > 0:
+				if unit.get_absolute_faces(CombatUnit.Ability.FINESSE) > 0:
 					downed[unit] = unit.hit_points
 					unit.hit_points = 0
 		while state == "가방 가득" and loot.bag.size() < loot.bag_limit():
