@@ -397,6 +397,8 @@ func _test_trick_arrow() -> void:
 	var archer: CombatUnit = f.units[0]
 	archer.armor = _wanderer_armor()
 	var target: CombatUnit = f.units[3]
+	# 앞의 적이 (7, 4)를 가리지 않게 비켜 세운다(#1202).
+	f.units[2].cell = Vector2i(5, 7)
 	archer.dice_level = 1
 	archer.weapon = {"stats": {"intelligence_modifier": 2, "damage_bonus": 4}}
 	# 속성과 피해는 지능 눈 그대로 쓴다. 주사위 레벨 1, 장비 지능 가감 +2, 피해 보정 +4는 제외한다.
@@ -455,6 +457,7 @@ func _test_trick_arrow() -> void:
 	_check(h.units[0].aegisal_left == 0, "장난스러운 화살은 애기살과 무관")
 	var armed: Fixture = _fixture()
 	armed.units[0].aegisal_left = 2
+	armed.units[2].cell = Vector2i(5, 7)
 	armed.actions.dice = _dice([5, 15], [6, 20])
 	await armed.actions.trick_arrow(armed.units[0], Vector2i(7, 4))
 	_check(armed.units[0].aegisal_left == 2 and armed.actions.last_damage == 5, "애기살을 쓰지도 소모하지도 않음")
@@ -647,8 +650,8 @@ func _test_firework_arrow() -> void:
 	ally.cell = Vector2i(4, 5)
 	for unit: CombatUnit in f.units:
 		unit.hit_points = 40
-	_check(f.actions.can_aim(archer, "firework_arrow", archer.cell) and f.actions.can_aim(archer, "firework_arrow", Vector2i(7, 4))
-		and not f.actions.can_aim(archer, "firework_arrow", Vector2i(8, 4)), "사거리 0~4, 자기 발밑도 고름")
+	_check(f.actions.can_aim(archer, "firework_arrow", archer.cell) and f.actions.can_aim(archer, "firework_arrow", Vector2i(3, 0))
+		and not f.actions.can_aim(archer, "firework_arrow", Vector2i(8, 1)), "사거리 0~4, 자기 발밑도 고름")
 	_check(f.actions.aim_area(archer, "firework_arrow", Vector2i(4, 4)).size() == 9, "반경 1은 3×3 9칸")
 	# 중심 (4,4): 궁수 자신, 아군 전사 (4,5), 적 (5,4)가 모두 맞는다. 유닛 순서대로 내성(민첩 d12, d8, d6)과 d20 두 번.
 	# 궁수 내성 12(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 5(성공) 피해 4,4 → 8 절반 4 / 적 내성 1(절대실패) 피해 3,2 → 5.
@@ -667,6 +670,7 @@ func _test_firework_arrow() -> void:
 	shooter.weapon = {"stats": {"finesse_modifier": 3, "damage_bonus": 5}}
 	var foe: CombatUnit = g.units[3]
 	foe.hit_points = 40
+	g.units[2].cell = Vector2i(5, 7)
 	g.actions.dice = _dice([1, 8, 6], [10, 20, 20])
 	await g.actions.firework_arrow(shooter, foe.cell)
 	_check(foe.hit_points == 40 - (8 + 6 + 3) and g.actions.last_damage_rolls == [8, 6],
@@ -674,6 +678,7 @@ func _test_firework_arrow() -> void:
 	var combined: Fixture = _fixture()
 	combined.units[0].dice_level = 2
 	combined.units[0].weapon = {"stats": {"finesse_modifier": -3, "damage_bonus": 5}}
+	combined.units[2].cell = Vector2i(5, 7)
 	combined.actions.dice = _dice([1, 8, 6], [10, 20, 20])
 	await combined.actions.firework_arrow(combined.units[0], combined.units[3].cell)
 	_check(combined.actions.last_damage_rolls == [8, 6] and combined.actions.last_damage == 13,
@@ -681,6 +686,7 @@ func _test_firework_arrow() -> void:
 	# 내성 성공 시 절반 내림.
 	var m: Fixture = _fixture()
 	m.units[3].hit_points = 40
+	m.units[2].cell = Vector2i(5, 7)
 	m.actions.dice = _dice([10, 2, 2], [10, 20, 20])
 	await m.actions.firework_arrow(m.units[0], m.units[3].cell)
 	_check(m.units[3].hit_points == 40 - 2, "내성 성공으로 피해 절반: 합 4 → 2")
@@ -906,10 +912,12 @@ func _test_distraction_logs() -> void:
 
 
 ## 나무 불타기(환경요소 5장, #529): 서 있는 나무는 벽 (4,3), 나무 (5,3)·(6,3)·(8,8)이다.
+## 궁수는 벽에 가려지지 않고 (5,3)이 보이는 (5,1)에 선다.
 func _tree_fixture() -> Fixture:
 	var f: Fixture = _fixture()
 	f.actions.grid.blocked_cells = [Vector2i(4, 3), Vector2i(5, 3), Vector2i(6, 3), Vector2i(8, 8)]
 	f.actions.grid.trees = [Vector2i(5, 3), Vector2i(6, 3), Vector2i(8, 8)]
+	f.units[0].cell = Vector2i(5, 1)
 	return f
 
 
@@ -984,7 +992,7 @@ func _test_arrow_usability() -> void:
 	_check(CombatActionRules.belongs_to(archer, "trick_arrow") and CombatActionRules.belongs_to(archer, "firework_arrow")
 		and not CombatActionRules.belongs_to(f.units[1], "trick_arrow") and not CombatActionRules.belongs_to(f.units[1], "firework_arrow")
 		and not CombatActionRules.belongs_to(f.units[3], "firework_arrow"), "두 화살은 아군 궁수만의 동작")
-	_check(f.actions.can_aim(archer, "trick_arrow", Vector2i(7, 4)) and not f.actions.can_aim(archer, "trick_arrow", Vector2i(8, 4))
+	_check(f.actions.can_aim(archer, "trick_arrow", Vector2i(3, 0)) and not f.actions.can_aim(archer, "trick_arrow", Vector2i(8, 1))
 		and not f.actions.can_aim(archer, "trick_arrow", archer.cell) and f.actions.can_aim(archer, "trick_arrow", f.units[1].cell),
 		"장난스러운 화살 사거리 1~4")
 	_check(f.actions.can_use(archer, "trick_arrow") and f.actions.can_use(archer, "firework_arrow"), "행동이 있으면 사용 가능")

@@ -454,7 +454,11 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 		"antlion":
 			return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
 		"oil_throw", "oil_bottle":
-			return _range(cells, TranslationServer.tr("%s 곡사, 십자 5칸") % cells)
+			return _range(cells, TranslationServer.tr("%s, 십자 5칸") % cells)
+		"trick_arrow":
+			return _range(cells)
+		"firework_arrow":
+			return _range(cells, TranslationServer.tr("%s, 범위 3×3") % cells)
 	match CombatActionRules.range_kind(skill):
 		CombatActionRules.RangeKind.WEAPON, CombatActionRules.RangeKind.ADJACENT:
 			return _range(TranslationServer.tr("주변 1칸") if bounds.y == 1 else cells)

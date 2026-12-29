@@ -312,7 +312,7 @@ func is_aimable(cell: Vector2i, trees_open: bool = false) -> bool:
 	return is_floor(cell) and not _is_wall_for(cell, trees_open)
 
 
-## origin에서 거리 minimum~maximum인 고를 수 있는 칸. 장애물과 시야는 보지 않는다(곡사).
+## origin에서 거리 minimum~maximum인 고를 수 있는 칸. 장애물과 엄폐는 보지 않는다(CombatActions.aim_cells가 뺀다).
 func aim_cells(origin: Vector2i, maximum: int, minimum: int = 0, trees_open: bool = false) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for y: int in range(maxi(0, origin.y - maximum), mini(map_size.y, origin.y + maximum + 1)):
