@@ -20,7 +20,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	_test_odds()
+	await _test_odds()
 	_test_totals()
 	_test_split_and_cap()
 	_test_locks()
@@ -107,6 +107,13 @@ func _test_odds() -> void:
 			"고정 %d개, 절대성공 %d면일 때 굴린 평균 %.3f가 보인 평균 %.3f와 같음" % [locked.size(), case[1], sum / float(count),
 				ForgeRules.odds(20, 2, 2 - locked.size(), case[1]).average])
 		_free(forge)
+	var shown: ForgeRules = _forge([])
+	shown.party[0].weapon = _sword(shown)
+	shown.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: 3}
+	var screen: ForgeScreen = await _open(shown)
+	var texts: Array = _button(screen, "Roller_0").find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	_check("평균 +%.1f" % snappedf(ForgeRules.odds(20, 2, 2, 3).average, 0.1) in texts, "주사위 카드의 평균도 절대성공면을 셈: %s" % [texts])
+	_close(screen, shown)
 
 
 func _test_totals() -> void:

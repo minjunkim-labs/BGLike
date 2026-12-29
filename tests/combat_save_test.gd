@@ -628,6 +628,17 @@ func _test_rejects_bad_saves() -> void:
 	var burned: Dictionary = good.duplicate(true)
 	burned.burned_trees = [tree]
 	_check(battle.call("restore_combat", burned), "실제 나무 칸 하나를 태운 저장은 복원")
+	# 옛 면(1~n)으로 굴린 d4의 4는 지금 최댓값 3보다 크지만 진행하던 저장이라 받는다(#1221). 실제 새끼 거미의 민첩은 d4다.
+	var spider: Array = CombatUnitDefinitions.for_unit(good.units[enemy].kind, false)["abilities"]
+	var agility: int = spider[CombatUnit.Ability.AGILITY]
+	spider[CombatUnit.Ability.AGILITY] = 4
+	for value: int in [3, 4, 5]:
+		var old: Dictionary = good.duplicate(true)
+		for unit: Dictionary in old.units:
+			if unit.kind == good.units[enemy].kind:
+				unit.initiative_roll = value
+		_check(battle.call("restore_combat", old) == (value <= 4), "민첩 d4 적의 이니셔티브 %d인 저장" % value)
+	spider[CombatUnit.Ability.AGILITY] = agility
 	_check(battle.call("restore_combat", good), "고치지 않은 저장은 복원")
 	var before: Dictionary = battle.call("combat_state")
 	for name: String in cases:

@@ -359,6 +359,11 @@ func _test_absolute_faces_everywhere() -> void:
 	turns.select_unit(archer)
 	actions.dice = ScriptedDice.new([2, 19, 19], [4, 20, 20])
 	_check(await actions.firework_arrow(archer, robot.cell) and actions.last_damage_rolls == [24, 24], "폭죽 화살의 두 눈")
+	archer.action_left = 1
+	archer.aegisal_left = 1
+	archer.weapon = {}
+	actions.dice = ScriptedDice.new([19, 2, 19], [20, 20, 20])
+	_check(await actions.attack(archer, robot) and actions.last_damage_rolls == [6, 24], "애기살의 두 번째 눈")
 	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 
 
