@@ -187,7 +187,7 @@ func _dim(text: String) -> Label:
 	return label
 
 
-## 아군마다 초상과 솜씨 주사위. 고르면 면을 맡길 수 있다.
+## 아군마다 초상과 솜씨 주사위. 고르면 그 주사위의 면을 보인다.
 func _dice_row() -> Control:
 	var row: HBoxContainer = UiType.row([], 6)
 	for index: int in range(club.party.size()):
@@ -216,11 +216,6 @@ func _die_cell(index: int) -> Button:
 	var kind: Label = UiType.body("d%d" % sides)
 	kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var left: VBoxContainer = UiType.column([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 32), kind], 0)
-	if unit.pawned_finesse_face != 0:
-		var pawned: Label = UiType.value("✕%d" % unit.pawned_finesse_face)
-		pawned.add_theme_color_override("font_color", UiType.BAD_COLOR)
-		pawned.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		left.add_child(pawned)
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	var row: HBoxContainer = UiType.row([left, die], 0)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -296,7 +291,7 @@ func _fill_detail() -> void:
 		detail.add_child(_dim(tr("칸 사이의 선에 올리면 두 눈을, 모서리에 올리면 네 눈을 함께 노립니다.")))
 
 
-## 설명과 오른쪽의 동작 버튼. reason이 있으면 버튼을 끄고 까닭을 그 아래에 보인다. 골드를 주고받는 버튼에는 골드 그림을 붙인다.
+## 설명과 오른쪽의 동작 버튼. reason이 있으면 버튼을 끄고 까닭을 그 아래에 보인다. 골드를 내는 버튼에는 골드 그림을 붙인다.
 func _show_action(info: Control, text: String, node_name: String, reason: String, act: Callable, icon: String = "gold") -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var button: Button = make_button(text, node_name)
@@ -363,33 +358,26 @@ func _item_info(item: Dictionary) -> VBoxContainer:
 	return info
 
 
-## 고른 아군의 솜씨 주사위. 면을 모두 늘어놓아 어느 면을 맡겼는지 보인다.
+## 고른 아군의 솜씨 주사위. 나올 수 있는 면을 모두 늘어놓는다.
 func _fill_die(unit: CombatUnit) -> void:
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 	var faces: HBoxContainer = UiType.row([], 1)
 	for face: int in range(1, sides + 1):
-		faces.add_child(_face_box(sides, face, face == unit.pawned_finesse_face))
-	var note: Label = _dim(tr("맡긴 면은 전투에서도 절대실패가 됩니다. 정비에서 %dG로 되찾습니다.") % ShellClubRules.REDEEM_GOLD)
-	_show_action(UiType.column([UiType.subject(tr("%s의 솜씨 주사위") % unit.get_short_name()), faces, UiType.wrapped(note)], 3),
-		tr("면 맡기기 +%d") % ShellClubRules.PAWN_GOLD, "Pawn", club.pawn_blocker(unit), _pawn.bind(unit))
+		faces.add_child(_face_box(sides, face))
+	detail.add_child(UiType.column([UiType.subject(tr("%s의 솜씨 주사위") % unit.get_short_name()), faces], 3))
 
 
-func _pawn(unit: CombatUnit) -> bool:
-	_result = null
-	return club.pawn(unit) != 0
-
-
-## 면 하나. 맡긴 면은 빨간 ✕, 절대성공은 노랑, 절대실패는 어두운 글자다.
-func _face_box(sides: int, face: int, pawned: bool) -> PanelContainer:
+## 면 하나. 절대성공은 노랑, 절대실패는 어두운 글자다.
+func _face_box(sides: int, face: int) -> PanelContainer:
 	var box: PanelContainer = PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.custom_minimum_size = Vector2(17, 17)
-	box.add_theme_stylebox_override("panel", UiFrames.box("slot_idle" if pawned else "button"))
+	box.add_theme_stylebox_override("panel", UiFrames.box("button"))
 	var value: int = CombatChecks.face_value(sides, face)
-	var label: Label = UiType.value("✕" if pawned else str(value))
+	var label: Label = UiType.value(str(value))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var kind: CombatChecks.Face = CombatChecks.face_kind(sides, value)
-	label.add_theme_color_override("font_color", UiType.BAD_COLOR if pawned else UiType.LIT_COLOR if kind == CombatChecks.Face.ABSOLUTE_SUCCESS
+	label.add_theme_color_override("font_color", UiType.LIT_COLOR if kind == CombatChecks.Face.ABSOLUTE_SUCCESS
 		else UiType.DIM_COLOR if kind == CombatChecks.Face.ABSOLUTE_FAILURE else UiType.VALUE_COLOR)
 	box.add_child(label)
 	return box

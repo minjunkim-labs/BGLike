@@ -517,8 +517,6 @@ func _test_run() -> void:
 	var sword: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
 	battle.party[0].weapon = sword.duplicate(true)
 	loot.refining_stones = 5
-	# 조개 수집 동아리에 맡긴 면(#1167)과 강화가 한 저장에서 함께 이어진다. 전사의 솜씨는 d6이다.
-	battle.party[0].pawned_finesse_face = 4
 	for unit: CombatUnit in battle.units.duplicate():
 		if not unit.is_ally:
 			unit.hit_points = 0
@@ -558,8 +556,8 @@ func _test_run() -> void:
 	saved = GameSave.read()
 	_check(battle.hub_screen == null and battle.preparation.visible and not saved.sections.has("hub"), "나가면 정비로 감")
 	battle = await _start_battle(saved.sections)
-	_check(battle.preparation.visible and battle.party[0].weapon == refined and battle.loot.refining_stones == 2
-		and battle.party[0].pawned_finesse_face == 4, "정비에서 이어해도 강화와 재련석, 맡긴 면이 남음")
+	_check(battle.preparation.visible and battle.party[0].weapon == refined and battle.loot.refining_stones == 2,
+		"정비에서 이어해도 강화와 재련석이 남음")
 	current_scene.free()
 	GameSave.delete()
 	GameSave.autosave = false

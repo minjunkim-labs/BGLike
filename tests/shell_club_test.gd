@@ -1,9 +1,8 @@
 extends SceneTree
-## 조개 수집 동아리(#1167): 판·배당·상품·절대성공 칸·면 저당·저장 검증을 골드와 거점 4장의 표와 대조한다.
+## 조개 수집 동아리(#1167): 판·배당·상품·절대성공 칸·저장 검증을 골드와 거점 4장의 표와 대조한다.
 
 const HubItems = preload("res://tests/hub_items.gd")
 const ScriptedDice: GDScript = preload("res://tests/scripted_dice.gd")
-const FINESSE: CombatUnit.Ability = CombatUnit.Ability.FINESSE
 
 var checks: int = 0
 var failures: int = 0
@@ -30,8 +29,6 @@ func _run() -> void:
 	_test_rounds()
 	_test_jackpot()
 	_test_shop_side()
-	_test_pawn()
-	_test_pawned_rolls()
 	_test_state()
 	for unit: CombatUnit in _units:
 		unit.free()
@@ -64,12 +61,8 @@ func _visit(loot: CombatLoot, party: Array[CombatUnit], seed_value: int, act: in
 	return club
 
 
-## pawned는 저장한 파티에서 면을 맡긴 아군의 수다.
-func _is_valid(state: Dictionary, act: int = 1, pawned: int = 2) -> bool:
-	var saved_party: Array = [{}, {}]
-	for index: int in range(pawned):
-		saved_party[index] = {"pawned_finesse_face": 2}
-	return ShellClubRules.new().is_valid_state(state, CombatLoot.new(), act, saved_party)
+func _is_valid(state: Dictionary, act: int = 1) -> bool:
+	return ShellClubRules.new().is_valid_state(state, CombatLoot.new(), act, [{}, {}])
 
 
 func _seeded(seed_value: int) -> CombatDice:
@@ -304,63 +297,6 @@ func _test_shop_side() -> void:
 		and club.shells == 35, "가방이 차면 조개를 잃지 않고 거부")
 
 
-func _test_pawn() -> void:
-	# 전사 d6: 1은 다시 굴림. 궁수 d20: 1과 18~20은 다시 굴림.
-	var club: ShellClubRules = _club([1, 4, 1, 18, 20, 17], [6, 6, 20, 20, 20, 20])
-	_check(club.pawn(club.party[0]) == 4 and club.loot.gold == 20, "절대실패면은 다시 굴리고 20G를 받음")
-	_check(club.pawn_blocker(club.party[0]) == "이미 맡긴 면이 있음" and club.pawn(club.party[0]) == 0 and club.loot.gold == 20,
-		"주사위당 한 면")
-	_check(club.pawn(club.party[1]) == 17 and club.pawns_made == 2, "절대성공면도 다시 굴림")
-	club.party[1].pawned_finesse_face = 0
-	_check(club.pawn_blocker(club.party[1]) == "한 방문에 두 면까지", "방문당 두 면")
-	club.party[1].pawned_finesse_face = 17
-	_check(ShellClubRules.redeem_blocker(club.loot, club.party[0]).is_empty() and ShellClubRules.redeem(club.loot, club.party[0])
-		and club.loot.gold == 15 and club.party[0].pawned_finesse_face == 0, "25G에 되찾음")
-	_check(not ShellClubRules.redeem(club.loot, club.party[0]) and club.loot.gold == 15, "맡긴 면이 없으면 받지 않음")
-	_check(ShellClubRules.redeem_blocker(club.loot, club.party[1]) == "골드 부족" and not ShellClubRules.redeem(club.loot, club.party[1])
-		and club.party[1].pawned_finesse_face == 17, "골드가 모자라면 그대로")
-	var down: ShellClubRules = _club()
-	down.party[0].hit_points = 0
-	_check(down.pawn(down.party[0]) == 0 and down.pawn_blocker(down.party[0]) == "전투 불능", "쓰러진 아군의 주사위는 못 맡김")
-	# 맡긴 면은 동아리의 굴림에서도 빗나간다.
-	var rolled: ShellClubRules = _club([4, 17], [6, 20])
-	rolled.party[1].pawned_finesse_face = 17
-	_check(is_zero_approx(rolled.hit_chance(_spot(17))), "맡긴 면의 칸은 맞힐 수 없음")
-	rolled.stake(_spot(17))
-	var result: ShellClubRules.RoundResult = rolled.roll()
-	_check(result.returned.is_empty() and result.throws[1].face == CombatChecks.Face.ABSOLUTE_FAILURE, "맡긴 면은 절대실패")
-
-
-## 전투의 판정·확률·피해도 맡긴 면을 절대실패로 센다.
-func _test_pawned_rolls() -> void:
-	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
-	var hit: CombatChecks.RollResult = CombatChecks.hit_roll(20, 5, 1, normal, _scripted([17]), 3, 17)
-	_check(not hit.success and hit.selected_roll == 1 and hit.face == CombatChecks.Face.ABSOLUTE_FAILURE, "맡긴 면의 명중굴림은 절대실패")
-	_check(not CombatChecks.saving_throw(6, 9, 2, normal, _scripted([6]), 0, 6).success, "내성굴림도 같다")
-	_check(CombatChecks.damage_roll(20, _scripted([17]), 2, 17) == 3, "피해는 1로 센 눈에 가감을 더함")
-	_check(CombatChecks.hit_roll(20, 0, 5, CombatChecks.RollMode.ADVANTAGE, _scripted([17, 9]), 0, 17).selected_roll == 9,
-		"유리하면 다른 눈을 고름")
-	_check(is_equal_approx(CombatChecks.hit_chance(20, 0, 10, normal), 0.55)
-		and is_equal_approx(CombatChecks.hit_chance(20, 0, 10, normal, 0, 17), 0.5), "명중률에서 면 하나가 빠짐")
-	_check(is_equal_approx(CombatChecks.save_chance(6, 0, 4, normal, 0, 5), 2.0 / 6.0), "내성 성공률도 같다")
-	_check(CombatChecks.standard_value(20) == 11, "AC와 DC의 표준값은 그대로")
-	var archer: CombatUnit = _party([CombatUnit.Kind.ARCHER])[0]
-	archer.pawned_finesse_face = 9
-	_check(archer.get_pawned_face(FINESSE) == 9 and archer.get_pawned_face(CombatUnit.Ability.AGILITY) == 0, "솜씨 주사위에만 있음")
-	var units: Array[CombatUnit] = [archer]
-	var saved: Dictionary = archer.save_state(units)
-	_check(CombatUnit.is_valid_state(saved, 1, Vector2i(8, 8)), "맡긴 면이 있는 유닛의 저장")
-	var restored: CombatUnit = _party([CombatUnit.Kind.ARCHER])[0]
-	restored.load_state(saved, [restored])
-	_check(restored.pawned_finesse_face == 9, "이어해도 맡긴 면이 남음")
-	restored.begin_stage(true)
-	_check(restored.pawned_finesse_face == 9, "막이 바뀌어도 남음")
-	for face: Variant in [1, 18, 20, 21, "9", -1]:
-		var broken: Dictionary = saved.duplicate(true)
-		broken["pawned_finesse_face"] = face
-		_check(not CombatUnit.is_valid_state(broken, 1, Vector2i(8, 8)), "맡길 수 없는 면의 저장은 거부: %s" % [face])
-
-
 func _test_state() -> void:
 	var club: ShellClubRules = _club([], [], 2)
 	club.shells = 12
@@ -383,7 +319,7 @@ func _test_state() -> void:
 	_check(first == other.roll().throws.map(func(thrown: ShellClubRules.Throw) -> int: return thrown.value), "이어해도 같은 눈")
 	_check(club.save_state() == other.save_state(), "정산도 같음")
 	var broken: Array[Array] = [["shells", -1], ["shells", 1.5], ["shells", ShellClubRules.SHELL_LIMIT], ["bought", 3], ["rounds_left", 6],
-		["pawns", 3], ["taken", [true]], ["prizes", []], ["jackpot", {"id": "healing_potion", "stats": {}, "act": 2}], ["jackpot", {}],
+		["taken", [true]], ["prizes", []], ["jackpot", {"id": "healing_potion", "stats": {}, "act": 2}], ["jackpot", {}],
 		["jackpot_taken", true], ["jackpot", saved.prizes[ShellClubRules.Prize.UNIQUE][0]], ["stakes", [[Vector2i(9, 9), 1]]],
 		["stakes", [[ShellClubRules.JACKPOT, 3]]], ["stakes", [[Vector2i.ZERO, 1], [Vector2i.ZERO, 1]]], ["stakes", [[Vector2i.ZERO, 0]]],
 		["stakes", 3], ["rounds_left", 0]]
@@ -396,5 +332,8 @@ func _test_state() -> void:
 	_check(not _is_valid(swapped, 2), "다른 종류가 든 상품을 거부")
 	_check(not _is_valid({}, 2), "빈 값을 거부")
 	var pawned: Dictionary = saved.duplicate(true)
-	pawned.pawns = 1
-	_check(_is_valid(pawned, 2, 1) and not _is_valid(pawned, 2, 0), "맡긴 수와 파티의 맡긴 면이 맞아야 함")
+	pawned.pawns = 2
+	_check(_is_valid(pawned, 2), "면 저당이 있던 때의 저장도 받아들임")
+	other.load_state(pawned)
+	_check(other.save_state() == saved, "맡긴 수는 이어한 뒤 저장에 남지 않음")
+	_check(not _is_valid(saved.merged({"unknown": 1}), 2), "모르는 칸이 있는 저장은 거부")
