@@ -437,6 +437,8 @@ func _test_screen_pause() -> void:
 	paused = false
 	await _wait_roll(screen)
 	_check(root.gui_get_focus_owner() == _button(screen, "Gear_weapon_0"), "메뉴를 닫으면 장비 칸에 포커스가 돌아옴")
+	_check(screen.work.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "d%d" % screen.last_roll.sides),
+		"굴린 주사위의 면 수가 결과에 남음")
 	_close(screen, forge)
 
 

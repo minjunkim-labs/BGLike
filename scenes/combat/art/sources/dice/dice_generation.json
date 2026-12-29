@@ -32,7 +32,7 @@
       "failure": "#DF6256 (CombatUnit.ENEMY_COLOR)",
       "absolute_success": "#F4CF69 (ABSOLUTE_COLOR)",
       "absolute_failure": "#7A4A94 (SHARD_COLOR)",
-      "materials": "MATERIALS and DRAINED in draw_dice.py, from the unit and master palettes"
+      "materials": "MATERIALS and DRAINED in draw_dice.py"
     }
   },
   "pictures": [

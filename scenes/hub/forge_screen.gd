@@ -369,7 +369,8 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, stat_count: int, group: Butt
 	var unit_name: Label = UiType.body(unit.get_short_name())
 	unit_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head: HBoxContainer = UiType.row([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), PORTRAIT_SIDE), unit_name,
-		UiType.icon(load(CombatUnit.ABILITY_ICON_DIR + "strength.png") as Texture2D, 12.0), UiType.value("d%d" % odds.faces.size())])
+		UiType.icon(load(CombatUnit.ABILITY_ICON_DIR + "strength.png") as Texture2D, 12.0),
+		UiType.icon(DiceArt.badge(odds.faces.size()), DiceArt.BADGE_SIDE)])
 	var chance: Label = UiType.value(tr("파손 %d%%") % roundi(odds.break_chance * 100.0))
 	chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
 	chance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -414,7 +415,11 @@ func _add_result() -> void:
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# 구르는 동안에도 말의 자리를 비워 두어 멈출 때 주사위가 옆으로 밀리지 않게 한다.
 	words.custom_minimum_size.x = VERDICT_WIDTH
-	var line: HBoxContainer = UiType.row([die, words], 16)
+	var sides: Label = UiType.body("d%d" % die.sides)
+	sides.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rolled: VBoxContainer = UiType.column([die, sides], 0)
+	rolled.alignment = BoxContainer.ALIGNMENT_CENTER
+	var line: HBoxContainer = UiType.row([rolled, words], 16)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	work.add_child(line)
