@@ -814,7 +814,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 
 - **기준 우선순위**: `문서·코드 > 640×360 픽셀 예산 > Stitch 시각 시안`. 외부 목업(Stitch)은 배치·질감·톤만 참고하며, 마름모 격자·수치·문구는 항상 이 문서와 실제 코드를 따른다.
 - **초상·주사위 도트 밀도 규칙**:
-  - `scenes/combat/art/dice/`의 `48×48` 원본은 `1배(48 논리 px)`, 면 수를 적은 `d{N}_badge.png`(`24×24`)는 `1배(24 논리 px)`로 쓴다. 더 작은 자리가 필요하면 줄이지 말고 `draw_dice.py`에 그 크기의 그림을 더한다.
+  - `scenes/combat/art/dice/`의 `48×48` 원본은 `1배(48 논리 px)`, 면 수를 적은 `d{N}_badge.png`(`24×24`)는 `1배(24 논리 px)`로 쓴다. 더 작은 자리가 필요하면 줄이지 말고 `draw_dice.py`에 그 크기의 그림을 더한다. 스킬 설명의 내성 표시만 다른 판정 아이콘과 같은 예외(아래)로 `d20.png`를 12 논리 px로 쓴다.
   - 정비·캐릭터 선택의 전신 `64 논리 px`, 턴 순서의 얼굴 `30 논리 px`, 유닛 정보 칸의 얼굴 `24 논리 px`(편 색 틀)는 1텍셀 = 1 논리 px로 고정한다. 턴 순서는 누구 차례인지 한눈에 읽는 자리라 2026-12-27에 전신(0.5배)에서 얼굴로 바꿨다. 30은 36 논리 px 칸에서 `조작 중` 테두리의 안쪽 폭이다. [전과 후](images/turn_faces_before_after.png).
   - 얼굴의 자리는 유닛마다 `CombatUnit.FACES`(`scenes/combat/unit.gd`)에 적는다. 새 유닛을 더하면 눈이 칸 안에 들어오는 자리를 한 줄 더한다. 빠지면 `tests/combat_hud_portrait_test.gd`가 실패한다. 새 그림 파일은 없다.
   - 화면 끝의 적 초상(`scenes/combat/edge_marks.gd`)은 전신 0.5배 그대로다. 칸 안이 18 논리 px라 1배 얼굴은 눈이나 투구가 잘려 누구인지 알기 어렵다.
