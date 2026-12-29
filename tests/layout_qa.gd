@@ -166,8 +166,10 @@ func _measure(map: CombatMap, actor: CombatUnit, portraits: Dictionary, skill_bu
 	measured["tooltips"] = {}
 	await _hover_capture("skill-hover", "skill", longest, center)
 	# 초상에는 이름 상자가 뜨지 않고 오른쪽 위 유닛 정보만 바뀐다.
-	await _point_at(portraits[actor] as Button)
-	ck(not (hud.get("_tooltip") as Control).visible and hud.unit_label.text == actor.get_display_name(), "portrait-hover: 이름 상자 없이 유닛 정보만 보임")
+	var enemy: CombatUnit = portraits.keys().filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)[0]
+	ck(hud.unit_label.text == actor.get_display_name(), "portrait-hover: 올리기 전에는 차례인 아군의 정보")
+	await _point_at(portraits[enemy] as Button)
+	ck(not (hud.get("_tooltip") as Control).visible and hud.unit_label.text == enemy.get_display_name(), "portrait-hover: 이름 상자 없이 유닛 정보만 보임")
 	await _capture("portrait-hover")
 
 func camera_zoom() -> float:

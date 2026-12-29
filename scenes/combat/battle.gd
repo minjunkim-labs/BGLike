@@ -4,7 +4,7 @@ extends Node2D
 const ENEMY_PAUSE_TIME: float = 0.35
 ## 적 한 명의 턴이 화면에 머무는 가장 짧은 시간(기본 초). 할 수 있는 일이 없던 적도 이만큼은 보인다.
 const ENEMY_TURN_MIN_TIME: float = 1.05
-## 아무것도 못 한 까닭을 머리 위에 띄우고, 기절해 건너뛴 턴을 보이는 시간(기본 초).
+## 아무것도 못 한 까닭을 머리 위에 띄우는 시간(기본 초).
 const IDLE_NOTE_TIME: float = 0.7
 ## 적 턴에 Space를 누르고 있는 동안의 시간 배율. 규칙이 아니라 표시 속도다.
 const ENEMY_FAST_SPEED: float = 4.0
