@@ -4,8 +4,8 @@ extends Control
 ## 조작을 막지 않으며, 짚은 곳을 직접 눌러도 다음으로 넘어간다.
 ## 짚을 곳을 노드 이름으로 매번 다시 찾아, 화면이 칸을 새로 만들거나 자리를 옮겨도 따라간다.
 
-## 짚은 곳이 이만큼(프레임) 내내 없으면 다음으로 넘어간다. 화면이 칸을 새로 만들면 한두 프레임은 넓이가 0이다.
-const LOST_FRAMES: int = 10
+## 짚은 곳이 이만큼(프레임) 내내 없으면 안내 창을 감춘다. 화면이 칸을 새로 만들면 한두 프레임은 넓이가 0이다.
+const LOST_FRAMES: int = 4
 ## 이번 실행에서 다 본 안내와 그때의 `GameSettings.tutorial_revision`. 자동 저장이 꺼진 테스트 진입은 설정 파일을 건드리지 않으므로 여기에만 적는다.
 static var _finished: Dictionary[String, int] = {}
 
@@ -14,7 +14,11 @@ var overlay: TutorialOverlay = TutorialOverlay.new()
 ## 이번에 보일 걸음의 번호들과 그중 지금 것. 보이지 않는 동안 _now는 -1이다.
 var _due: Array[int] = []
 var _now: int = -1
+## 짚을 곳이 화면에 없어 안내 창을 감추고 기다리는 중이다. 재련소가 굴리는 동안에는 버튼이 모두 사라진다.
+var _waiting: bool = false
 var _lost: int = 0
+## 짚은 곳 위에서 왼쪽 버튼을 누르기 시작했다. 다른 곳에서 끌어다 놓은 것은 누름으로 치지 않는다.
+var _pressed: bool = false
 ## 화면의 칸이 자리를 잡은 다음 프레임에 시작한다.
 var _starting: bool = false
 var _revision: int = GameSettings.tutorial_revision
@@ -48,8 +52,7 @@ func _ready() -> void:
 
 
 func open() -> void:
-	_now = -1
-	overlay.hide_all()
+	_close()
 	_starting = is_due()
 
 
@@ -65,15 +68,24 @@ func _start() -> void:
 	_starting = false
 	_due.assign(range(TutorialContent.GUIDES[id].size()).filter(func(index: int) -> bool: return target_rect(index).has_area()))
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	_focus_back = String(focused.name) if focused != null and get_parent().is_ancestor_of(focused) else ""
+	if focused != null and get_parent().is_ancestor_of(focused):
+		_focus_back = String(focused.name)
 	next()
 
 
 func next() -> void:
 	_now += 1
-	_lost = 0
 	if _now >= _due.size():
 		finish()
+		return
+	_show_step()
+
+
+func _show_step() -> void:
+	_lost = 0
+	_waiting = not target_rect(_due[_now]).has_area()
+	if _waiting:
+		overlay.hide_all()
 		return
 	overlay.show_guide(step().text, _now + 1, _due.size(), _spot())
 	overlay.next_button.grab_focus()
@@ -81,13 +93,25 @@ func next() -> void:
 
 ## 끝까지 봤거나 건너뛰었다.
 func finish() -> void:
-	_now = -1
-	overlay.hide_all()
+	_close()
 	_finished[id] = GameSettings.tutorial_revision
 	if GameSave.autosave:
 		GameSettings.mark_tutorial_seen(id)
+
+
+## 안내를 걷고, 안내 창이 가졌던 포커스를 화면에 돌려준다.
+func _close() -> void:
+	_now = -1
+	_waiting = false
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var returns: bool = overlay.panel.visible and (focused == null or is_ancestor_of(focused))
+	overlay.hide_all()
+	if not returns:
+		return
 	var back: Control = get_parent().find_child(_focus_back, true, false) as Control if not _focus_back.is_empty() else null
-	if back != null and back.is_visible_in_tree() and back.focus_mode == Control.FOCUS_ALL:
+	if back == null or not back.is_visible_in_tree() or back.focus_mode != Control.FOCUS_ALL:
+		back = (get_parent() as Control).find_next_valid_focus()
+	if back != null:
 		back.grab_focus()
 
 
@@ -122,21 +146,33 @@ func _process(_delta: float) -> void:
 		open()
 	elif _starting:
 		_start()
+	elif _waiting:
+		_show_step()
 	elif is_showing():
 		if target_rect(_due[_now]).has_area():
 			_lost = 0
 			overlay.set_spots([_spot()])
-		else:
-			_lost += 1
-			if _lost >= LOST_FRAMES:
-				next()
+			return
+		_lost += 1
+		if _lost >= LOST_FRAMES:
+			_show_step()
 
 
 ## 짚은 곳을 직접 누르면 그 누름이 처리된 뒤 다음을 짚는다.
 func _input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or click.pressed or click.button_index != MOUSE_BUTTON_LEFT or not is_showing() or not is_visible_in_tree():
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT or not is_showing() or not is_visible_in_tree():
 		return
 	var at: Vector2 = click.position - global_position
-	if target_rect(_due[_now]).has_point(at) and not overlay.panel.get_rect().has_point(at):
-		next.call_deferred()
+	var inside: bool = target_rect(_due[_now]).has_point(at) and not overlay.panel.get_rect().has_point(at)
+	if not click.pressed and _pressed and inside:
+		(func() -> void:
+			if is_showing():
+				next()).call_deferred()
+	_pressed = click.pressed and inside
+
+
+## 짚을 곳이 다시 나오기 전에 화면을 나갔으면 본 것으로 친다. 남은 걸음 때문에 처음부터 되풀이하지 않는다.
+func _exit_tree() -> void:
+	if _waiting:
+		finish()

@@ -176,6 +176,9 @@ func _ready() -> void:
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
 		func() -> bool: return waiting_for_start and not _is_screen_open())
 	tutorial.skipped.connect(_update_turn_ui)
+	tutorial.switched.connect(func() -> void:
+		camera.follow_again()
+		_update_turn_ui())
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
 	if _entry_plan != null:

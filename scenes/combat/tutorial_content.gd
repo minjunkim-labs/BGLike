@@ -38,8 +38,8 @@ const PRACTICE_SKILLS: Dictionary[CombatUnit.Kind, String] = {
 	CombatUnit.Kind.ARCHER: "aegisal",
 	CombatUnit.Kind.MAGE: "stone_armor",
 }
-## 한 턴에 하나만 보이는 안내를 고르는 순서. 앞의 것이 먼저다. 반응 안내는 반응 창에서, SWITCH는 `건너뛰기`를 누른 턴에 나온다.
-const HINT_ORDER: Array[String] = [OPPORTUNITY, ROLL_MODE, SECOND_ALLY, DOWNED, THREAT, SKILL_INFO, PIT, ROCK]
+## 한 턴에 하나만 보이는 안내를 고르는 순서. 앞의 것이 먼저다. SWITCH는 `건너뛰기`를 누른 뒤에만, 반응 안내는 반응 창에서 나온다.
+const HINT_ORDER: Array[String] = [SWITCH, OPPORTUNITY, ROLL_MODE, SECOND_ALLY, DOWNED, THREAT, SKILL_INFO, PIT, ROCK]
 ## 턴이 시작할 때 뜨는 안내. 카메라가 안내 창이 덮을 자리를 비운다. 겨누는 도중에 뜨는 안내는 화면을 움직이면 누르려던 칸이 달아나므로 뺀다.
 const TURN_START_HINTS: Array[String] = [DOWNED, THREAT, SKILL_INFO, PIT, ROCK, SWITCH]
 ## 스킬 설명 안내를 보이기 시작하는 라운드.
@@ -141,7 +141,7 @@ static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸을 떠나면 옆의 적에게 한 번 맞을 수 있습니다."),
 	PIT: TranslationServer.tr("적을 낭떠러지로 밀면 바로 쓰러집니다.\n보스는 밀리지 않습니다."),
 	ROCK: TranslationServer.tr("바위를 공격하면 굴러가서 부딪힌 유닛을 다치게 합니다.\n아군도 다칩니다."),
-	DOWNED: TranslationServer.tr("쓰러진 아군은 이번 막이 끝날 때까지 싸울 수 없습니다.\n다음 막에서 HP가 가득 찬 채 돌아옵니다."),
+	DOWNED: TranslationServer.tr("쓰러진 아군은 이번 막이 끝날 때까지 싸울 수 없습니다."),
 	SWITCH: TranslationServer.tr("안내는 [Esc] 메뉴의 설정에서 언제든 끄고 켤 수 있습니다."),
 })
 
@@ -166,12 +166,12 @@ static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	return {
 	PREPARATION: [
 		GuideStep.new(["Item*", "BagItem*"], TranslationServer.tr("아이템을 캐릭터에게 끌어다 놓으세요.\n받을 수 있는 캐릭터는 초록 테두리로 보입니다.")),
-		GuideStep.new(["Health0"], TranslationServer.tr("다친 HP는 다음 전투로 이어집니다.\n막이 끝나면 가득 찹니다.")),
+		GuideStep.new(["Health0"], TranslationServer.tr("다친 HP는 다음 전투로 이어집니다.\n다음 막이 시작되면 가득 찹니다.")),
 		GuideStep.new(["Gold"], TranslationServer.tr("모은 골드는 거점에서 씁니다.\n거점은 막이 끝나면 들릅니다.")),
 	],
 	SHOP: [
 		GuideStep.new(["Stock*"], TranslationServer.tr("사고 싶은 물건을 누르세요.\n산 장비는 상점을 나간 뒤에 낄 수 있습니다.")),
-		GuideStep.new(["Haggle*", "Appraise*"], TranslationServer.tr("주사위를 굴려 물건값을 바꿀 수 있습니다.\n기회는 한 번이고, 실패하면 손해를 봅니다.")),
+		GuideStep.new(["Haggle*", "Appraise*"], TranslationServer.tr("주사위를 굴려 물건값을 바꿀 수 있습니다.\n기회는 한 번이고, 크게 실패하면 손해를 봅니다.")),
 		GuideStep.new(["Bag*"], TranslationServer.tr("안 쓰는 아이템은 눌러서 파세요.")),
 	],
 	SHELL_CLUB: [

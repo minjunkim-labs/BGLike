@@ -39,6 +39,7 @@ func _run() -> void:
 			await _test_steps(id, locale)
 	TranslationServer.set_locale("ko")
 	await _test_press_and_skip()
+	await _test_press_through_refining()
 	await _test_switch()
 	GameSave.delete()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
@@ -92,6 +93,25 @@ func _test_press_and_skip() -> void:
 	await _close(game)
 
 
+## 짚은 `재련`을 바로 눌러 굴리는 동안 버튼이 사라져도, 돌아온 뒤 남은 걸음을 보인다.
+func _test_press_through_refining() -> void:
+	GameSettings.set_tutorial(true)
+	var game: Node = await _open(TutorialContent.FORGE)
+	var guide: ScreenGuide = _guide(game)
+	var steps: Array = TutorialContent.GUIDES[TutorialContent.FORGE]
+	while guide.is_showing() and guide.step() != steps[2]:
+		guide.next()
+		await _settle()
+	await _click(guide.target_rect(2).get_center())
+	for frame: int in range(20):
+		await process_frame
+	var hub: HubScreen = guide.get_parent() as HubScreen
+	_check(hub.locked and guide.is_showing() and not guide.overlay.panel.visible and TutorialContent.FORGE not in GameSettings.tutorial_seen(),
+		"굴리는 동안에는 안내 창을 감추고 기다림")
+	guide.finish()
+	await _close(game)
+
+
 ## 끄면 열려 있는 안내가 사라지고, 켜면 처음부터 나온다.
 func _test_switch() -> void:
 	GameSettings.set_tutorial(true)
@@ -105,6 +125,8 @@ func _test_switch() -> void:
 	GameSettings.set_tutorial(false)
 	await _settle()
 	_check(not guide.is_showing() and not guide.overlay.panel.visible, "보던 안내도 끄면 사라짐")
+	var focused: Control = root.gui_get_focus_owner()
+	_check(focused != null and focused.is_visible_in_tree() and not guide.is_ancestor_of(focused), "끄면 포커스가 화면으로 돌아감: %s" % focused)
 	await _close(game)
 	GameSettings.set_tutorial(true)
 

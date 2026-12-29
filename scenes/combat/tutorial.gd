@@ -6,6 +6,8 @@ extends Node
 
 ## `건너뛰기`를 눌러 단계를 모두 끝냈다. 전투 화면이 다시 그려 비쳐 보이던 건물을 되돌린다.
 signal skipped
+## 조작할 수 있는 동안 설정에서 튜토리얼을 끄거나 켰다. 전투 화면이 카메라와 비쳐 보이던 건물까지 다시 맞춘다.
+signal switched
 
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 ## 카메라가 행동 유닛을 두지 않을 위쪽 높이(논리 px). 두 줄짜리 단계 안내 창의 아래 끝 112에 HP 바가 들 자리를 더했다.
@@ -31,6 +33,8 @@ var _first_stage: bool = false
 var _seen: Dictionary[String, bool] = {}
 ## 마지막으로 읽은 `GameSettings.tutorial_revision`.
 var _revision: int = 0
+## 단계를 건너뛰어, 다음 아군 턴에 끄는 곳을 알릴 차례인지.
+var _tell_switch: bool = false
 ## 지금 보이는 단계. 없으면 빈 문자열이다.
 var _step: String = ""
 ## 마지막으로 단계를 보인 유닛 턴. 그 턴에는 `second_ally` 안내가 필요 없다.
@@ -86,6 +90,7 @@ func _aim_tag_obstacles() -> Array[Rect2]:
 func begin_stage(first_stage: bool) -> void:
 	_first_stage = first_stage
 	_read_seen()
+	_tell_switch = false
 	_step = ""
 	_guided_turn = ""
 	_ally_turn_ended = false
@@ -166,10 +171,8 @@ func skip() -> void:
 	for step: String in TutorialContent.STEPS:
 		_finish_step(step)
 	_mark(TutorialContent.SECOND_ALLY)
-	# 남은 안내까지 끄고 싶은 사람에게 끄는 곳을 알린다. 전투 준비 화면에는 한 줄 안내가 나오지 않아 첫 아군 턴에 보인다.
-	if _turns.current_unit != null and not is_seen(TutorialContent.SWITCH):
-		_mark(TutorialContent.SWITCH)
-		_turn_hints[_turn_key(_turns.current_unit)] = TutorialContent.SWITCH
+	# 남은 안내까지 끄고 싶은 사람에게 끄는 곳을 알린다. 전투 준비 화면에서 건너뛰었으면 첫 아군 턴에 보인다.
+	_tell_switch = true
 	skipped.emit()
 
 
@@ -258,7 +261,11 @@ func _process(_delta: float) -> void:
 		# 일시정지 메뉴의 설정이나 도움말에서 튜토리얼을 끄거나 다시 켰다.
 		_read_seen()
 		_turn_hints.clear()
-		_refresh()
+		_tell_switch = false
+		if _input_open.call():
+			switched.emit()
+		else:
+			_refresh()
 		return
 	if _step.is_empty():
 		if _dice_view.visible:
@@ -722,6 +729,8 @@ func _read_roll(preview: CombatSelection.Preview) -> void:
 
 func _hint_applies(id: String, actor: CombatUnit) -> bool:
 	match id:
+		TutorialContent.SWITCH:
+			return _tell_switch
 		TutorialContent.OPPORTUNITY:
 			return _path_warned
 		TutorialContent.ROLL_MODE:
@@ -737,7 +746,12 @@ func _hint_applies(id: String, actor: CombatUnit) -> bool:
 		TutorialContent.DOWNED:
 			return _actions.units.any(func(unit: CombatUnit) -> bool: return unit.is_ally and not unit.is_summon() and unit.hit_points <= 0)
 		TutorialContent.PIT:
-			return not _first_stage and not _actions.grid.pits.is_empty()
+			return _knows_basics() and not _actions.grid.pits.is_empty()
 		TutorialContent.ROCK:
-			return not _first_stage and _actions.get_props().any(func(prop: CombatGrid.Prop) -> bool: return prop.kind == TutorialContent.ROCK)
+			return _knows_basics() and _actions.get_props().any(func(prop: CombatGrid.Prop) -> bool: return prop.kind == TutorialContent.ROCK)
 	return false
+
+
+## 1-1의 첫 라운드는 이동과 공격을 익히는 데 쓴다. 맵의 다른 것은 그다음에 알린다.
+func _knows_basics() -> bool:
+	return not _first_stage or _turns.round_number >= TutorialContent.SKILL_INFO_ROUND

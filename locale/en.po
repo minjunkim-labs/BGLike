@@ -3708,12 +3708,8 @@ msgstr ""
 "It hurts allies too."
 
 #: scenes/combat/tutorial_content.gd
-msgid ""
-"쓰러진 아군은 이번 막이 끝날 때까지 싸울 수 없습니다.\n"
-"다음 막에서 HP가 가득 찬 채 돌아옵니다."
-msgstr ""
-"A downed ally is out until this act ends.\n"
-"They return with full HP in the next act."
+msgid "쓰러진 아군은 이번 막이 끝날 때까지 싸울 수 없습니다."
+msgstr "A downed ally can't fight again until this act ends."
 
 #: scenes/combat/tutorial_content.gd
 msgid "안내는 [Esc] 메뉴의 설정에서 언제든 끄고 켤 수 있습니다."
@@ -3730,10 +3726,10 @@ msgstr ""
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "다친 HP는 다음 전투로 이어집니다.\n"
-"막이 끝나면 가득 찹니다."
+"다음 막이 시작되면 가득 찹니다."
 msgstr ""
 "Lost HP carries over to the next battle.\n"
-"It refills when the act ends."
+"It refills when the next act starts."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
@@ -3754,10 +3750,10 @@ msgstr ""
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "주사위를 굴려 물건값을 바꿀 수 있습니다.\n"
-"기회는 한 번이고, 실패하면 손해를 봅니다."
+"기회는 한 번이고, 크게 실패하면 손해를 봅니다."
 msgstr ""
 "Roll a die to change the prices.\n"
-"You get one try, and failing costs you."
+"You get one try, and a very bad roll costs you."
 
 #: scenes/combat/tutorial_content.gd
 msgid "안 쓰는 아이템은 눌러서 파세요."
@@ -3797,7 +3793,7 @@ msgid ""
 "파손이 나오면 장비가 사라집니다."
 msgstr ""
 "Pick who rolls their Strength die.\n"
-"If it breaks, the gear is gone."
+"On a break, the gear is gone."
 
 #: scenes/combat/tutorial_content.gd
 msgid ""

@@ -260,6 +260,11 @@ func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] =
 		_turn_to = _framed_focus(_turn_goal)
 
 
+## 다음 follow_turn()이 같은 유닛이어도 자리를 다시 잰다. 전투 도중 안내 창이 생겨 유닛을 가릴 수 있을 때 부른다.
+func follow_again() -> void:
+	_followed = null
+
+
 ## 유닛을 잠깐 비춘다(#1044 마지막 일격·보스 등장). 턴 이동과 같은 곡선으로 옮긴 뒤 hold초 머문다.
 ## 그동안 행동 유닛 따라가기는 쉰다. 픽셀 격자를 지키려고 확대는 바꾸지 않고 기준점만 옮긴다.
 func glance_at(unit: CombatUnit, hold: float) -> void:

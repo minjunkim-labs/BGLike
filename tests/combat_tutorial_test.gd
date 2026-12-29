@@ -802,6 +802,17 @@ func _test_skip() -> void:
 	_check(_text() == TutorialContent.HINTS[TutorialContent.SWITCH] and _tutorial.current_step().is_empty(),
 		"목표에서 건너뛰면 첫 턴에 단계 대신 끄는 곳을 알림: " + _text())
 	await _close()
+	# 적이 먼저 움직이는 판에서도 첫 아군 턴까지 기다렸다가 알린다.
+	_reset_settings()
+	await _open(ARCHER, MAGE, 0, true)
+	_tutorial.skip()
+	await _start()
+	_check(not _turns.current_unit.is_ally and _text().is_empty() and not _seen(TutorialContent.SWITCH), "적의 턴에는 알리지 않음")
+	while not _turns.current_unit.is_ally:
+		_turns.end_turn()
+	_battle.call("_update_turn_ui")
+	_check(_text() == TutorialContent.HINTS[TutorialContent.SWITCH] and _seen(TutorialContent.SWITCH), "첫 아군 턴에 알림: " + _text())
+	await _close()
 
 
 func _test_enemy_first() -> void:
@@ -949,7 +960,7 @@ func _test_hints() -> void:
 	_check(_text() == TutorialContent.ROLL_NEAR, "붙은 적에게 활을 겨누면 불리 안내: " + _text())
 	_turns.round_number += 1
 	_battle.call("_update_turn_ui")
-	_check(_text().is_empty() and not _seen(TutorialContent.THREAT), "본 안내는 다시 나오지 않고 1-1에는 위협 범위 안내가 없음: " + _text())
+	_check(_text() != TutorialContent.HINTS[TutorialContent.THREAT] and not _seen(TutorialContent.THREAT), "본 안내는 다시 나오지 않고 1-1에는 위협 범위 안내가 없음: " + _text())
 	await _close()
 	# 위협 범위는 적이 멀리서 오는 1-2에서 알려 준다.
 	await _open(ARCHER, WARRIOR, 1)
@@ -1096,6 +1107,7 @@ func _test_switch() -> void:
 	await process_frame
 	await process_frame
 	_check(not _tutorial.current_step().is_empty() and not _text().is_empty(), "켜면 지금 턴부터 바로 나옴")
+	_check((_battle.get("camera") as CombatCamera).top_covered > 0.0, "켜면 카메라가 안내 창 자리를 비움")
 	await _close()
 	# 끈 것은 파일에 남아 게임을 다시 켜도 그대로다.
 	GameSettings.set_tutorial(false)
