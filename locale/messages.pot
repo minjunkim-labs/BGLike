@@ -1857,7 +1857,7 @@ msgid "아홉 번째 목숨: %s 부활 · HP %d"
 msgstr ""
 
 #: scenes/combat/resolution.gd
-msgid "%s 중 %d"
+msgid "%s 중 %s"
 msgstr ""
 
 #: scenes/combat/resolution.gd
@@ -3727,6 +3727,10 @@ msgid "맞기 직전에 이동력 1로 옆 칸에 피합니다."
 msgstr ""
 
 #: scenes/help_pages.gd
+msgid "눈 %d~%d"
+msgstr ""
+
+#: scenes/help_pages.gd
 msgid "막는 수치"
 msgstr ""
 
@@ -3743,19 +3747,15 @@ msgid "내성: 버티는 쪽이 굴립니다"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "언제나 성공, 언제나 실패"
-msgstr ""
-
-#: scenes/help_pages.gd
 msgid "언제나 실패"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "맨 위 1면은 언제나 성공"
+msgid "주사위마다 한 면이 ×입니다."
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "맨 위 3면은 언제나 성공"
+msgid "피해에서는 가장 낮은 눈으로 셉니다."
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -3990,15 +3990,19 @@ msgid "%s의 힘 d%d"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 1은 파손입니다. 장비가 사라집니다."
+msgid "절대실패는 파손입니다. 장비가 사라집니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다."
+msgid "눈 %d~%d에서는 강화가 오르지 않습니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다."
+msgid "눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 두 수치에 무작위로 나눕니다."
+msgstr ""
+
+#: scenes/hub/forge_screen.gd
+msgid "눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 받고 +3에서 멈춥니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -4289,7 +4293,7 @@ msgid "%d~%d"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
-msgid "%+d ~ %+d%%"
+msgid "%s ~ %+d%%"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd

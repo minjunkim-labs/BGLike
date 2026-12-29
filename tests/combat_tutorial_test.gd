@@ -961,6 +961,7 @@ func _test_hints() -> void:
 	var dice: CombatDiceRollView = _battle.get("dice_view") as CombatDiceRollView
 	var result: CombatChecks.RollResult = CombatChecks.RollResult.new()
 	result.rolls = [14] as Array[int]
+	result.faces = [10] as Array[int]
 	result.selected_roll = 14
 	result.total = 17
 	result.success = true

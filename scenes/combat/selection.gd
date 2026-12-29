@@ -753,9 +753,10 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 		return note.warn(reason)
 	if prop.kind != "rock":
 		var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
+		var sides: int = actor.get_ability_sides(ability)
 		var modifier: int = actor.get_ability_modifier(ability)
-		var minimum: int = CombatActionRules.prop_damage(actor, action, maxi(1, 1 + modifier))
-		var maximum: int = CombatActionRules.prop_damage(actor, action, maxi(1, actor.get_ability_sides(ability) + modifier))
+		var minimum: int = CombatActionRules.prop_damage(actor, action, maxi(1, CombatChecks.step(sides) + modifier))
+		var maximum: int = CombatActionRules.prop_damage(actor, action, maxi(1, CombatChecks.highest_value(sides) + modifier))
 		return note.fact(tr("피해 %d~%d · 자동 명중") % [minimum, maximum]).confirm(tr("공격"))
 	note.fact(tr("%s %d칸 · %s") % [CombatGrid.direction_name(roll.direction), roll.cells.size(), roll.reason])
 	for unit: CombatUnit in roll.collisions:

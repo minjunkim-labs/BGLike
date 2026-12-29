@@ -114,8 +114,8 @@ func _test_warrior_swing() -> void:
 		elif case in ["abort", "over", "sweep_over"]:
 			rolls = []
 		var scripted: ScriptedDice = ScriptedDice.new(rolls)
-		# 이긴 전투는 전리품을 굴린다. 이 검사가 볼 값이 아니다.
-		actions.dice = scripted.then_seeded() if case == "sweep_over" else scripted
+		# 이긴 전투와 부서진 상자는 전리품을 굴린다. 이 검사가 볼 값이 아니다.
+		actions.dice = scripted.then_seeded() if case in ["sweep_over", "crate"] else scripted
 		# 굴림이 도는 동안의 자세와 그때까지의 타격 수.
 		var waiting: Array[int] = []
 		var watch: Callable = func() -> void:
@@ -124,9 +124,10 @@ func _test_warrior_swing() -> void:
 		process_frame.connect(watch)
 		var side: String = "attack_right" if case == "sweep" else "attack_left"
 		var other_result: CombatChecks.RollResult = CombatChecks.RollResult.new()
-		other_result.rolls = [5]
-		other_result.selected_roll = 5
-		other_result.total = 5
+		other_result.rolls = [6]
+		other_result.faces = [2]
+		other_result.selected_roll = 6
+		other_result.total = 6
 		var other_roll: CombatDiceRoll = CombatDiceRoll.save(warrior, 20, other_result, 0, "DC", 9)
 		match case:
 			"attack", "miss":
@@ -284,7 +285,7 @@ func _test_ranged_release() -> void:
 					actor.aegisal_left = 2
 					actor.weapon = actions.loot.make_item("oji_bow", {"attack_bonus": 0, "damage_bonus": 0, "barrage_cap": 2})
 					rolls = [best, 3, 3, best, 3, 3]
-			actions.dice = ScriptedDice.new(rolls)
+			actions.dice = ScriptedDice.new(rolls).then_seeded() if case == "crate" else ScriptedDice.new(rolls)
 			var waiting: Array[Array] = []
 			var watch: Callable = func() -> void:
 				if battle.dice_view.visible and strikes.is_empty() and not sprite.is_playing():
@@ -336,9 +337,10 @@ func _test_ranged_release() -> void:
 						if not unit.is_ally:
 							unit.hit_points = 0
 					var result: CombatChecks.RollResult = CombatChecks.RollResult.new()
-					result.rolls = [5]
-					result.selected_roll = 5
-					result.total = 5
+					result.rolls = [6]
+					result.faces = [2]
+					result.selected_roll = 6
+					result.total = 6
 					await actions.roll_animation.call(CombatDiceRoll.save(actor, 20, result, 0, "DC", 9))
 					_check(actions.is_over() and shots.is_empty() and sprite.animation == &"idle_left", "%s: 전투가 끝났으면 쏘지 않고 자세를 푼다" % place)
 			process_frame.disconnect(watch)
@@ -681,7 +683,7 @@ func _test_reaction_flow() -> void:
 	var opp_probe: RichTextLabel = RichTextLabel.new()
 	opp_probe.bbcode_enabled = true
 	opp_probe.text = "\n".join(hud.log_lines())
-	_check("힘 d20 1 + 0 = 1" in opp_probe.get_parsed_text(), "최근 로그에 기회 공격 판정이 남음")
+	_check("힘 d20 ×" in opp_probe.get_parsed_text(), "최근 로그에 기회 공격 판정이 남음")
 	opp_probe.free()
 	_check(choices[0] == 2 and not hud.reaction_dialog.visible and not actions.busy, "두 선택의 연결과 입력 잠금 해제")
 	actions.logged.disconnect(on_log)

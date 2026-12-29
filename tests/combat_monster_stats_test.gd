@@ -126,10 +126,10 @@ func _test_overload_thresholds() -> void:
 		_check(boss.is_boss() and boss.overload_threshold() == pair[1], "%s 과부하 기준 HP %d" % [boss.get_display_name(), pair[1]])
 
 
-## 기름 미끌거림 버팀 확률(DC 4). 일반 몬스터는 솜씨 d8이라 62.5%, 엄마 거미는 방어 가산 +1로 75%다.
+## 기름 미끌거림 버팀 확률(DC 4). 일반 몬스터는 솜씨 d8이라 75%, 엄마 거미는 방어 가산 +1로 87.5%다.
 func _test_slip_chances() -> void:
-	for pair: Array in [[CombatUnit.Kind.SPIDERLING, 0.625], [CombatUnit.Kind.WARRIOR, 0.625],
-			[CombatUnit.Kind.ARCHER, 0.625], [CombatUnit.Kind.FOG_SPIDER, 0.625], [CombatUnit.Kind.MOTHER_SPIDER, 0.75]]:
+	for pair: Array in [[CombatUnit.Kind.SPIDERLING, 0.75], [CombatUnit.Kind.WARRIOR, 0.75],
+			[CombatUnit.Kind.ARCHER, 0.75], [CombatUnit.Kind.FOG_SPIDER, 0.75], [CombatUnit.Kind.MOTHER_SPIDER, 0.875]]:
 		var unit: CombatUnit = _enemy(pair[0])
 		var chance: float = CombatChecks.save_chance(unit.get_ability_sides(CombatUnit.Ability.FINESSE),
 			unit.get_defense_bonus(), CombatGrounds.SLIP_DC, CombatChecks.RollMode.NORMAL,
@@ -137,10 +137,10 @@ func _test_slip_chances() -> void:
 		_check(is_equal_approx(chance, pair[1]), "%s 미끌거림 버팀 %.3f (실제 %.3f)" % [unit.get_display_name(), pair[1], chance])
 
 
-## 새끼 거미의 명중률. 힘 d4의 1은 절대실패면이라 상한은 75%이고, 명중 가산 +5면 AC 8 전사도 50%로 맞힌다.
+## 새끼 거미의 명중률. 힘 d4의 첫 면은 절대실패면이라 상한은 75%이고, 명중 가산 +5면 AC 8 전사도 25%로 맞힌다.
 func _test_spiderling_hit_chances() -> void:
 	var spiderling: CombatUnit = _enemy(CombatUnit.Kind.SPIDERLING)
-	for pair: Array in [[5, 0.75], [6, 0.75], [7, 0.75], [8, 0.5], [9, 0.25], [10, 0.0]]:
+	for pair: Array in [[5, 0.75], [6, 0.75], [7, 0.5], [8, 0.25], [9, 0.0], [10, 0.0]]:
 		var chance: float = CombatChecks.hit_chance(spiderling.get_ability_sides(CombatUnit.Ability.STRENGTH),
 			spiderling.get_hit_bonus(), pair[0], CombatChecks.RollMode.NORMAL,
 			spiderling.get_ability_modifier(CombatUnit.Ability.STRENGTH))

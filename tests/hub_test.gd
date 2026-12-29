@@ -88,20 +88,21 @@ func _open_facilities() -> Array[String]:
 	return ids
 
 
-## 3-3: 눈 1은 20% 손해, 2부터는 (눈-1)% 이득, 절대성공은 25% 이득.
+## 3-3: 절대실패는 20% 손해, 나머지는 (눈-1)% 이득, 절대성공은 25% 이득.
 func _test_deal_table() -> void:
 	_check(ShopRules.gain_percent(4, 1) == -20 and ShopRules.gain_percent(20, 1) == -20, "절대실패는 20% 손해")
-	for sides: int in [4, 6, 8, 10]:
-		_check(ShopRules.gain_percent(sides, sides) == sides - 1, "d%d의 최댓값은 절대성공이 아니라 %d%%" % [sides, sides - 1])
-	_check(ShopRules.gain_percent(12, 11) == 10 and ShopRules.gain_percent(12, 12) == 25, "d12는 12만 절대성공")
+	for row: Array in [[4, 2], [6, 5], [8, 8], [10, 11]]:
+		_check(ShopRules.gain_percent(row[0], row[0]) == row[1], "d%d의 최댓값은 절대성공이 아니라 %d%%" % row)
+	_check(ShopRules.gain_percent(12, 11, 1) == 13 and ShopRules.gain_percent(12, 12, 1) == 25, "절대성공 1면인 d12는 면 12만 절대성공")
 	for face: int in range(2, 18):
-		_check(ShopRules.gain_percent(20, face) == face - 1, "d20의 눈 %d는 %d%%" % [face, face - 1])
+		_check(ShopRules.gain_percent(20, face, 3) == face + 3, "d20의 눈 %d는 %d%%" % [face + 4, face + 3])
 	for face: int in [18, 19, 20]:
-		_check(ShopRules.gain_percent(20, CombatChecks.face_value(20, face)) == 25, "d20의 눈 %d는 25%%" % face)
+		_check(ShopRules.gain_percent(20, face, 3) == 25, "절대성공 3면인 d20의 면 %d는 25%%" % face)
 
 
 func _test_prices() -> void:
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
+	shop.party[1].absolute_faces[CombatUnit.Ability.INTELLIGENCE] = 3
 	for id: String in PRICES:
 		for act: int in [1, 2]:
 			var price: int = PRICES[id][act - 1]
@@ -115,22 +116,21 @@ func _test_prices() -> void:
 	for ally: int in [0, 1]:
 		var sides: int = shop.die_sides(ally)
 		for face: int in range(1, sides + 1):
-			var value: int = CombatChecks.face_value(sides, face)
-			var gain: int = ShopRules.gain_percent(sides, value)
+			var gain: int = ShopRules.gain_percent(sides, face, shop.die_absolutes(ally))
 			for id: String in PRICES:
 				for act: int in [1, 2]:
 					var item: Dictionary = _item(shop.loot, id, act)
 					var base: int = PRICES[id][act - 1]
 					shop.stock[0] = item
 					shop.deal_ally = ally
-					shop.deal_face = value
+					shop.deal_face = face
 					shop.deal = ShopRules.HAGGLE
 					var haggled: Array[int] = [shop.buy_price(0), shop.sell_price(item)]
 					shop.deal = ShopRules.APPRAISE
 					var appraised: Array[int] = [shop.buy_price(0), shop.sell_price(item)]
 					_check(haggled == [_floor(base * (100 - gain), 100), _floor(base, 2)]
 						and appraised == [base, _floor(base * (100 + gain), 200)],
-						"%s %d막, d%d의 눈 %d: 흥정 %s, 감정 %s" % [id, act, sides, face, haggled, appraised])
+						"%s %d막, d%d의 면 %d: 흥정 %s, 감정 %s" % [id, act, sides, face, haggled, appraised])
 	_free_party(shop)
 
 
@@ -273,7 +273,7 @@ func _test_deal() -> void:
 		faces[shop.deal_face] = true
 	var rolled: Array = faces.keys()
 	rolled.sort()
-	_check(rolled == [1, 2, 3, 4], "레벨 2여도 d4의 눈 그대로: %s" % [rolled])
+	_check(rolled == [1, 2, 3, 4], "레벨 2여도 d4의 면 그대로: %s" % [rolled])
 	var face: int = shop.deal_face
 	_check(not shop.make_deal(ShopRules.HAGGLE, 0) and not shop.make_deal(ShopRules.APPRAISE, 0) and shop.deal == ShopRules.APPRAISE
 		and shop.deal_face == face, "흥정과 감정은 합쳐서 한 번")
@@ -301,8 +301,8 @@ func _test_state_validation() -> void:
 	_check(not shop.is_valid_state(fresh, shop.loot, 2, party), "다른 막의 진열 거부")
 	party[1].hit_points = 9
 	_check(shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 20}, true), shop.loot, 1, party)
-		and not shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 18}, true), shop.loot, 1, party),
-		"d20의 절대성공은 20으로만 저장")
+		and not shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 21}, true), shop.loot, 1, party),
+		"d20의 면은 20까지만 저장")
 	var again: ShopRules = ShopRules.new()
 	again.load_state(dealt)
 	_check(again.save_state() == dealt, "저장한 상태로 되돌림")
@@ -466,18 +466,19 @@ func _test_pause_while_rolling() -> void:
 ## 눈마다의 결과, 굴린 결과, 장비 비교처럼 플레이어가 믿고 고르는 글이 규칙과 같다.
 func _test_shown_values() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	battle.party[1].absolute_faces[CombatUnit.Ability.INTELLIGENCE] = 3
 	battle.party[0].weapon = battle.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
 	await _win(battle)
 	var same: Dictionary = battle.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	battle.party[0].armor = same.duplicate(true)
 	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
-	for case: Array in [["Haggle0", ["1", "+20%", "2~4", "-1 ~ -3%"]], ["Haggle1", ["1", "+20%", "2~17", "-1 ~ -16%", "18~20", "-25%"]],
-			["Appraise1", ["1", "-20%", "2~17", "+1 ~ +16%", "18~20", "+25%"]]]:
+	for case: Array in [["Haggle0", ["×", "+20%", "1~3", "0 ~ -2%"]], ["Haggle1", ["×", "+20%", "6~21", "-5 ~ -20%", "22~24", "-25%"]],
+			["Appraise1", ["×", "-20%", "6~21", "+5 ~ +20%", "22~24", "+25%"]]]:
 		shop.choose(case[0])
 		var shown: Array[String] = _texts(shop.detail)
 		_check(case[1].all(func(text: String) -> bool: return text in shown), "%s의 눈마다의 결과: %s" % [case[0], shown])
-	for case: Array in [["haggle", 1, "구매가 +20%", UiType.BAD_COLOR], ["haggle", 5, "구매가 -4%", UiType.GOOD_COLOR],
+	for case: Array in [["haggle", 1, "구매가 +20%", UiType.BAD_COLOR], ["haggle", 5, "구매가 -8%", UiType.GOOD_COLOR],
 			["appraise", 1, "판매가 -20%", UiType.BAD_COLOR], ["appraise", 20, "판매가 +25%", UiType.GOOD_COLOR]]:
 		shop.shop.deal = case[0]
 		shop.shop.deal_ally = 1

@@ -33,7 +33,7 @@ func _check(condition: bool, message: String) -> void:
 		push_error(message)
 
 
-## 만능팔은 대상인 아군 궁수가 힘 d6으로 한 번 내성굴림한다. 여기서는 레벨·장비 가감·방어 가산이 0이라 DC 10에 못 미친다.
+## 만능팔은 대상인 아군 궁수가 힘 d6으로 한 번 내성굴림한다. 여기서는 레벨·장비 가감·방어 가산이 0이라 DC 13에 못 미친다.
 func _pull_sides() -> Array[int]:
 	return [6]
 
@@ -375,7 +375,7 @@ func _test_scrap_robot() -> void:
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	boss.hit_points = 40
 	ScriptedDice.start_turn(boss)
-	normal.actions.dice = ScriptedDice.new([11, 8], ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
+	normal.actions.dice = ScriptedDice.new([11, 5], ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, normal.actions)
 	_check(normal.units[0].hit_points == 1 and boss.action_left == 0
 		and boss.bonus_action_left == 1 and boss.movement_left == 6,
@@ -389,7 +389,7 @@ func _test_scrap_robot() -> void:
 	overloaded.units[1].cell = Vector2i(6, 4)
 	overloaded.actions.dice = ScriptedDice.new([11, 1, 10, 3], ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss) + ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, overloaded.actions)
-	_check(overloaded.units[0].hit_points == 0 and overloaded.units[1].hit_points == 4,
+	_check(overloaded.units[0].hit_points == 0 and overloaded.units[1].hit_points == 1,
 		"과부하 첫 행동으로 전투 불능 뒤 두 번째 행동 대상을 다시 선택")
 	_check(boss.cell == Vector2i(5, 3) and boss.movement_left == 5
 		and boss.action_left == 0 and boss.bonus_action_left == 1,
@@ -461,7 +461,7 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 	stopped.actions.dice = ScriptedDice.new([12, 4, 1], ScriptedDice.attack_sides(stopped.units[0])
 		+ ScriptedDice.damage_sides(stopped.units[0]) + ScriptedDice.attack_sides(boss))
 	await ai.play_turn(boss, stopped.actions)
-	_check(boss.cell == Vector2i(4, 4) and boss.movement_left == 0 and boss.hit_points == 41
+	_check(boss.cell == Vector2i(4, 4) and boss.movement_left == 0 and boss.hit_points == 37
 		and stopped.units[1].cell == Vector2i(9, 4) and boss.pull_cooldown == 0
 		and boss.action_left == 0 and not stopped.actions.busy,
 		"괴력의 사내로 멈춘 로봇은 그 칸에서 만능팔 없이 주변 아군을 공격하고 턴을 마침")
@@ -474,7 +474,7 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 	combo.units[1].cell = Vector2i(7, 4)
 	combo.actions.dice = ScriptedDice.new([6, 10, 3], _pull_sides() + ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, combo.actions)
-	_check(combo.units[1].cell == Vector2i(5, 4) and combo.units[1].hit_points == 4
+	_check(combo.units[1].cell == Vector2i(5, 4) and combo.units[1].hit_points == 1
 		and boss.action_left == 0, "과부하 첫 행동 만능팔 뒤 두 번째 행동으로 끌려온 아군 기본 공격")
 	ScriptedDice.start_turn(boss)
 	# 이동 6칸을 다 써도 치지 못하는 거리 8에 둔다.
@@ -498,7 +498,7 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 	unreachable.actions.dice = ScriptedDice.new([12, 1], ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, unreachable.actions)
 	_check(boss.cell == Vector2i(0, 0) and boss.movement_left == 6
-		and unreachable.units[0].hit_points == 8,
+		and unreachable.units[0].hit_points == 4,
 		"이번 턴 이동으로 만능팔 사거리에 못 들면 주변 아군을 기본 공격")
 
 
@@ -512,7 +512,7 @@ func _test_scrap_robot_spin_combos() -> void:
 	pull_basic.units[1].cell = Vector2i(7, 4)
 	pull_basic.actions.dice = ScriptedDice.new([6, 10, 3], _pull_sides() + ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, pull_basic.actions)
-	_check(pull_basic.units[1].cell == Vector2i(5, 4) and pull_basic.units[1].hit_points == 4
+	_check(pull_basic.units[1].cell == Vector2i(5, 4) and pull_basic.units[1].hit_points == 1
 		and boss.action_left == 0, "3000 주변에 아무도 없는 과부하는 만능팔 뒤 끌려온 대상 기본 공격")
 	var pull_spin: Fixture = _fixture()
 	boss = pull_spin.units[2]
@@ -521,9 +521,9 @@ func _test_scrap_robot_spin_combos() -> void:
 	ScriptedDice.start_turn(boss)
 	pull_spin.units[0].cell = Vector2i(3, 4)
 	pull_spin.units[1].cell = Vector2i(7, 4)
-	pull_spin.actions.dice = ScriptedDice.new([6, 1, 1, 1, 2], _pull_sides() + _spin_sides())
+	pull_spin.actions.dice = ScriptedDice.new([6, 1, 1, 1, 3], _pull_sides() + _spin_sides())
 	await ai.play_turn(boss, pull_spin.actions)
-	_check(pull_spin.units[0].hit_points == 8 and pull_spin.units[1].hit_points == 5
+	_check(pull_spin.units[0].hit_points == 4 and pull_spin.units[1].hit_points == 1
 		and pull_spin.units[1].cell == Vector2i(5, 4) and boss.action_left == 0,
 		"3000 한 명이 주변에 있는 과부하는 만능팔 뒤 두 명에게 회전회오리")
 	var spin_twice: Fixture = _fixture()
@@ -533,6 +533,9 @@ func _test_scrap_robot_spin_combos() -> void:
 	ScriptedDice.start_turn(boss)
 	spin_twice.units[0].cell = Vector2i(3, 4)
 	spin_twice.units[1].cell = Vector2i(5, 4)
+	# 한 번에 5+2 피해라 두 번을 버티게 HP를 올린다.
+	spin_twice.units[0].hit_points = 19
+	spin_twice.units[1].hit_points = 17
 	spin_twice.actions.dice = ScriptedDice.new([1, 1, 1, 1, 1, 1, 1, 1], _spin_sides() + _spin_sides())
 	await ai.play_turn(boss, spin_twice.actions)
 	_check(spin_twice.units[0].hit_points == 5 and spin_twice.units[1].hit_points == 3
@@ -554,7 +557,7 @@ func _test_scrap_robot_spin_height() -> void:
 	f.actions.grid.heights[f.units[1].cell] = 2
 	f.actions.dice = ScriptedDice.new([11, 1], ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 	await ai.play_turn(boss, f.actions)
-	_check(f.units[0].hit_points == 8 and f.units[1].hit_points == 9
+	_check(f.units[0].hit_points == 4 and f.units[1].hit_points == 9
 		and boss.action_left == 0 and boss.movement_left == 6,
 		"높이2 대상을 제외한 로봇AI는 유효 대상 하나를 기본 공격하고 이동·제외 대상HP를 보존")
 	_check(f.logs.filter(func(line: String) -> bool: return "회전회오리:" in line).is_empty(),
@@ -571,7 +574,7 @@ func _test_scrap_robot_spin_reevaluation() -> void:
 		f.units[0].cell = Vector2i(3, 4)
 		f.units[0].hit_points = 3
 		f.units[1].cell = Vector2i(5, 4)
-		f.units[1].hit_points = 14 if survivors == 1 else 3
+		f.units[1].hit_points = 22 if survivors == 1 else 3
 		if survivors == 1:
 			f.actions.dice = ScriptedDice.new([1, 1, 1, 1, 10, 1], _spin_sides() + ScriptedDice.attack_sides(boss) + ScriptedDice.damage_sides(boss))
 		else:
@@ -609,7 +612,7 @@ func _test_mother() -> void:
 	blocked.actions.grid.map_size = Vector2i(2, 2)
 	blocked.units[0].cell = Vector2i(1, 0)
 	blocked.units[1].cell = Vector2i(0, 1)
-	blocked.units[1].hit_points = 5
+	blocked.units[1].hit_points = 7
 	blocked.units[3].cell = Vector2i(9, 9)
 	blocked.actions.dice = ScriptedDice.new([8, 1], ScriptedDice.attack_sides(mother) + ScriptedDice.damage_sides(mother))
 	await ai.play_turn(mother, blocked.actions)
@@ -855,8 +858,8 @@ func _test_spiderling() -> void:
 	reacting.units[2].kind = CombatUnit.Kind.SPIDERLING
 	reacting.turns.end_turn()
 	reacting.turns.end_turn()
-	# 근접 기본 공격은 예외 없이 기회 공격을 한다 (#434). 힘 d4 2+3은 전사 AC 5와 같아 명중, 피해 1+1.
-	reacting.actions.dice = ScriptedDice.new([2, 1], ScriptedDice.attack_sides(reacting.units[2])
+	# 근접 기본 공격은 예외 없이 기회 공격을 한다 (#434). 힘 d4 3+3은 전사 AC 6과 같아 명중, 피해 1+1.
+	reacting.actions.dice = ScriptedDice.new([4, 1], ScriptedDice.attack_sides(reacting.units[2])
 		+ ScriptedDice.damage_sides(reacting.units[2]))
 	_check(await reacting.actions.move_to(reacting.units[0], Vector2i(6, 4))
 		and reacting.units[0].hit_points == 9 and reacting.units[0].cell == Vector2i(6, 4)

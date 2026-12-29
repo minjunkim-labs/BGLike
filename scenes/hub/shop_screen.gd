@@ -186,7 +186,7 @@ func _deal_choices() -> Control:
 
 ## 굴린 뒤에는 고를 것이 없으므로 나온 눈과 바뀐 값만 보인다.
 func _deal_result() -> Control:
-	_die = HubDie.new(shop.die_sides(shop.deal_ally))
+	_die = HubDie.new(shop.die_sides(shop.deal_ally), shop.die_absolutes(shop.deal_ally))
 	var line: HBoxContainer = UiType.row([_die], 8)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	var words: VBoxContainer = UiType.column([UiType.row([UiType.value(_deal_name(shop.deal)),
@@ -196,10 +196,10 @@ func _deal_result() -> Control:
 	if _rolling:
 		return line
 	_die.settle(shop.deal_face)
-	var gain: int = ShopRules.gain_percent(shop.die_sides(shop.deal_ally), shop.deal_face)
+	var gain: int = shop.sell_percent() - shop.buy_percent()
 	var result: Label = UiType.subject(_percent_text(shop.deal, shop.buy_percent() + shop.sell_percent()))
 	result.name = "DealResult"
-	UiType.as_subject(result, UiType.GOOD_COLOR if gain > 0 else UiType.BAD_COLOR)
+	UiType.as_subject(result, UiType.GOOD_COLOR if gain > 0 else UiType.BAD_COLOR if gain < 0 else UiType.VALUE_COLOR)
 	words.add_child(result)
 	return line
 
@@ -291,11 +291,15 @@ func _fill_deal(kind: String, ally: int) -> void:
 	# 눈마다 바뀌는 값이 구매가인지 판매가인지는 앞에 한 번만 적는다.
 	var outcomes: HBoxContainer = UiType.row([_dim(tr("구매가") if kind == ShopRules.HAGGLE else tr("판매가"))], 6)
 	info.add_child(outcomes)
-	outcomes.add_child(_outcome("1", _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
-	var top: int = sides - CombatChecks.absolute_success_faces(sides)
-	outcomes.add_child(_outcome(tr("%d~%d") % [2, top], tr("%+d ~ %+d%%") % [_signed(kind, 1), _signed(kind, top - 1)], UiType.GOOD_COLOR))
-	if top < sides:
-		var faces: String = str(sides) if top + 1 == sides else tr("%d~%d") % [top + 1, sides]
+	outcomes.add_child(_outcome(CombatChecks.FAILURE_MARK, _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
+	var absolutes: int = shop.die_absolutes(ally)
+	var low: int = CombatChecks.step(sides)
+	var top: int = CombatChecks.face_value(sides, sides - absolutes)
+	outcomes.add_child(_outcome(tr("%d~%d") % [low, top], tr("%s ~ %+d%%") % [
+		"0" if low == 1 else "%+d" % _signed(kind, low - 1), _signed(kind, top - 1)], UiType.GOOD_COLOR))
+	if absolutes > 0:
+		var highest: int = CombatChecks.highest_value(sides)
+		var faces: String = str(highest) if absolutes == 1 else tr("%d~%d") % [top + 1, highest]
 		outcomes.add_child(_outcome(faces, _percent(_signed(kind, ShopRules.CRITICAL_PERCENT)), UiType.LIT_COLOR))
 	var roll: Button = make_button(tr("주사위 굴리기"), "Roll")
 	roll.pressed.connect(_roll.bind(kind, ally))

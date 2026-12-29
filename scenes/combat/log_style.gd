@@ -7,8 +7,8 @@ const ALLY_COLOR: Color = Color("8fb8ff")
 const ENEMY_COLOR: Color = Color("ff8a80")
 const DIM_COLOR: Color = UiType.DIM_COLOR
 
-## 굴림식: `· 힘 d20 4 + 0 = 4 (필요 AC 4)`처럼 줄 끝까지 이어지거나, 피해 뒤의 괄호다.
-static var _check_formula: RegEx = RegEx.create_from_string(" · [^·]*(?: · [^·]*)*= -?\\d+ \\([^()]*\\)$")
+## 굴림식: `· 힘 d20 4 + 0 = 4 (필요 AC 4)`처럼 줄 끝까지 이어지거나, 피해 뒤의 괄호다. 절대실패면이면 식 없이 `×`로 끝난다.
+static var _check_formula: RegEx = RegEx.create_from_string(" · [^·]*(?: · [^·]*)*(?:= -?\\d+|×) \\([^()]*\\)$")
 static var _damage_formula: RegEx = RegEx.create_from_string(" \\(.*\\)(?= · )")
 
 

@@ -86,8 +86,9 @@ func turn() -> Control:
 func dice() -> Control:
 	var standard: Array[Control] = []
 	for sides: int in [4, 6, 8, 10, 12, 20]:
-		var die: Control = _die(sides, "rolling", CombatChecks.standard_value(sides))
-		var cell: VBoxContainer = UiType.column([die, _centered(UiType.note("d%d" % sides))], 0)
+		var die: Control = _die(sides, "rolling", str(CombatChecks.standard_value(sides)))
+		var cell: VBoxContainer = UiType.column([die, _centered(UiType.note("d%d" % sides)),
+			_centered(UiType.note(tr("눈 %d~%d") % [CombatChecks.step(sides), CombatChecks.highest_value(sides)]))], 0)
 		die.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		standard.append(cell)
@@ -97,10 +98,9 @@ func dice() -> Control:
 			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("필요한 수치"), 10), tr("내성: 버티는 쪽이 굴립니다"), []),
 		]),
 		_cards([
-			_card(_faces(), tr("언제나 성공, 언제나 실패"), [
-				_does([UiType.value("1")], tr("언제나 실패")),
-				_does([UiType.value("d12")], tr("맨 위 1면은 언제나 성공")),
-				_does([UiType.value("d20")], tr("맨 위 3면은 언제나 성공"))]),
+			_card(_failure_face(), tr("언제나 실패"), [
+				_line(tr("주사위마다 한 면이 ×입니다.")),
+				_line(tr("피해에서는 가장 낮은 눈으로 셉니다."))]),
 			_card(UiType.row(standard, 0), tr("AC와 DC: 굴리지 않고 표준값을 씁니다"), [
 				_line(tr("AC = 민첩 표준값 + 레벨 + 장비")),
 				_line(tr("스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비")),
@@ -124,8 +124,8 @@ func odds() -> Control:
 		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("fallen", Vector2i(1, 1)), tr("넘어짐: 민첩 내성")),
 	]
 	var sides: HBoxContainer = _cards([
-		_card(_pair(5, 14, true), tr("유리 ▲ 높은 값"), [_cards(good)], 2.0),
-		_card(_pair(5, 14, false), tr("불리 ▼ 낮은 값"), [_cards(bad)], 5.0),
+		_card(_pair(7, 14, true), tr("유리 ▲ 높은 값"), [_cards(good)], 2.0),
+		_card(_pair(7, 14, false), tr("불리 ▼ 낮은 값"), [_cards(bad)], 5.0),
 	])
 	return UiType.column([
 		UiType.heading(tr("두 번 굴려 하나를 고릅니다")),
@@ -313,7 +313,7 @@ func _equation(sides: int, face: String, rolled: int, bonus: String, total: int,
 	result.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
 	var verdict: Label = UiType.value(tr("명중") if won else tr("실패"))
 	verdict.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
-	var line: HBoxContainer = UiType.row([_named(_die(sides, face, rolled), tr("굴린 눈")), _named(UiType.number(bonus), tr("더하는 값")), _named(UiType.number("="), ""),
+	var line: HBoxContainer = UiType.row([_named(_die(sides, face, str(rolled)), tr("굴린 눈")), _named(UiType.number(bonus), tr("더하는 값")), _named(UiType.number("="), ""),
 		_named(result, tr("합")), _named(UiType.number(compare), ""), _named(UiType.number(str(goal)), "%s %s" % [goal_name, goal_meaning]), _named(verdict, "")], 6)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
@@ -328,23 +328,23 @@ func _named(item: Control, meaning: String) -> VBoxContainer:
 
 ## 두 번 굴린 주사위. 쓰지 않는 쪽은 흐리다.
 func _pair(low: int, high: int, keeps_high: bool) -> HBoxContainer:
-	var lower: Control = _die(20, "failure" if not keeps_high else "rolling", low)
-	var higher: Control = _die(20, "success" if keeps_high else "rolling", high)
+	var lower: Control = _die(20, "failure" if not keeps_high else "rolling", str(low))
+	var higher: Control = _die(20, "success" if keeps_high else "rolling", str(high))
 	(lower if keeps_high else higher).modulate.a = 0.55
 	var line: HBoxContainer = UiType.row([lower, higher], 4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
 
 
-func _faces() -> HBoxContainer:
-	var line: HBoxContainer = UiType.row([_die(20, "absolute_failure", 1), _die(20, "absolute_success", 20)], 4)
+func _failure_face() -> HBoxContainer:
+	var line: HBoxContainer = UiType.row([_die(20, "absolute_failure", CombatChecks.FAILURE_MARK)], 4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
 
 
-func _die(sides: int, face: String, rolled: int) -> Control:
+func _die(sides: int, face: String, rolled: String) -> Control:
 	var die: TextureRect = UiType.icon(load(DIE_ART % [sides, face]) as Texture2D, DIE_SIZE)
-	var label: Label = UiType.value(str(rolled))
+	var label: Label = UiType.value(rolled)
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

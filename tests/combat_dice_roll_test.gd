@@ -82,8 +82,10 @@ func _test_total_text() -> void:
 	_check(CombatDiceRollView.total_text(_result([14], 14, 17, true)) == "14 + 3 = 17", "합계 옆 식은 14 + 3 = 17")
 	_check(CombatDiceRollView.total_text(_result([11], 11, 9, false)) == "11 - 2 = 9", "음수 보정은 11 - 2 = 9")
 	_check(CombatDiceRollView.total_text(_result([14], 14, 14, true)) == "14 + 0 = 14", "0 보정은 14 + 0 = 14")
-	_check(CombatDiceRollView.total_text(_result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS)) == "20",
-		"절대면은 굴린 눈만 보인다")
+	_check(CombatDiceRollView.total_text(_result([24], 24, 27, true, CombatChecks.Face.ABSOLUTE_SUCCESS)) == "24",
+		"절대성공면은 굴린 눈만 보인다")
+	_check(CombatDiceRollView.total_text(_result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)) == "×",
+		"숫자가 없는 절대실패면은 ×로 보인다")
 
 
 func _test_textures() -> void:
@@ -183,8 +185,8 @@ func _test_rolling_frames() -> void:
 func _test_die_offset() -> void:
 	var success: CombatChecks.RollResult = _result([9], 9, 12, true)
 	var failure: CombatChecks.RollResult = _result([3], 3, 6, false)
-	var absolute_success: CombatChecks.RollResult = _result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS)
-	var absolute_failure: CombatChecks.RollResult = _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE)
+	var absolute_success: CombatChecks.RollResult = _result([24], 24, 27, true, CombatChecks.Face.ABSOLUTE_SUCCESS)
+	var absolute_failure: CombatChecks.RollResult = _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)
 	_check(CombatDiceRollView.die_offset(success, true, 1, 0.0) == Vector2i(0, -1)
 		and CombatDiceRollView.die_offset(success, true, 2, 0.0) == Vector2i.ZERO
 		and CombatDiceRollView.die_offset(success, true, 7, 0.0) == Vector2i(0, -1),
@@ -244,6 +246,10 @@ func _result(rolls: Array[int], selected: int, total: int, success: bool,
 		face: CombatChecks.Face = CombatChecks.Face.NORMAL) -> CombatChecks.RollResult:
 	var result: CombatChecks.RollResult = CombatChecks.RollResult.new()
 	result.rolls = rolls
+	# 면은 절대실패(1)인지만 화면에 드러나므로 나머지는 가장 낮은 일반면으로 채운다.
+	result.faces.resize(rolls.size())
+	result.faces.fill(1 if face == CombatChecks.Face.ABSOLUTE_FAILURE else 2)
+	result.selected = rolls.find(selected)
 	result.selected_roll = selected
 	result.total = total
 	result.success = success
@@ -305,11 +311,11 @@ func _test_spin_save_is_awaited_before_damage() -> void:
 	boss.begin_turn()
 	f.turns.current_unit = boss
 	f.units[1].cell = Vector2i(5, 3)
-	# 전사 민첩 d8 8은 DC 10에 실패하고 궁수 민첩 d12 10은 성공한다 (#528).
-	f.actions.dice = _dice_for([8, 6, 10, 6], [8, 12, 12, 12])
+	# 전사 민첩 d8의 9는 DC 13에 실패하고 궁수 민첩 d12의 13은 성공한다 (#528).
+	f.actions.dice = _dice_for([8, 3, 10, 3], [8, 12, 12, 12])
 	_check(await f.actions.spin(boss), "회전회오리 실행")
 	_check(f.rolls.size() == 2 and f.rolls.all(func(roll: CombatDiceRoll) -> bool:
-			return roll.category == CombatDiceRoll.Category.SAVE and roll.target_label == tr("DC") and roll.target_value == 10)
+			return roll.category == CombatDiceRoll.Category.SAVE and roll.target_label == tr("DC") and roll.target_value == 13)
 		and f.rolls[0].roller == f.units[0] and f.rolls[0].sides == 8 and not f.rolls[0].result.success
 		and f.rolls[1].roller == f.units[1] and f.rolls[1].sides == 12 and f.rolls[1].result.success,
 		"회전회오리는 대상마다 민첩 내성굴림을 DC 기준으로 전달한다")
@@ -509,14 +515,14 @@ func _test_scene() -> void:
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
 	# 유리: 두 주사위를 함께 보이고 버려지는 쪽을 흐리게 한다.
-	var advantage: CombatChecks.RollResult = _result([4, 15], 15, 18, true)
+	var advantage: CombatChecks.RollResult = _result([7, 15], 15, 18, true)
 	play.call(CombatDiceRoll.hit(ally, 20, advantage, 3, 12))
 	await process_frame
 	_check((view.get("_dice") as Array).size() == 2, "유리·불리는 주사위 두 개를 함께 굴린다")
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	var dice: Array = view.get("_dice")
 	_check(dice[0].alpha < dice[1].alpha and not dice[0].applied and dice[1].applied
-		and dice[0].shown == 4 and dice[1].shown == 15 and dice[0].state == dice[1].state,
+		and dice[0].shown == "7" and dice[1].shown == "15" and dice[0].state == dice[1].state,
 		"적용되는 쪽만 액체를 받고 버려지는 쪽은 같은 그림을 흐리게 한다")
 	_check(total.text == "15 + 3 = 18", "버린 주사위의 눈은 합계 식에 넣지 않는다: " + total.text)
 	var adv_backdrop: Rect2 = view.get("_backdrop_rect")
@@ -524,27 +530,37 @@ func _test_scene() -> void:
 		and adv_backdrop.end.x >= total.position.x + total.get_minimum_size().x,
 		"유리·불리 주사위 2개와 합계도 배경 패널 안에 들어간다(#727): " + str(adv_backdrop))
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
+	# 절대실패와 가장 낮은 일반면은 숫자가 같다. 숫자가 아니라 고른 차례로 강조한다.
+	var tied: CombatChecks.RollResult = _result([6, 6], 6, 9, true)
+	tied.faces = [1, 2]
+	tied.selected = 1
+	play.call(CombatDiceRoll.hit(ally, 20, tied, 3, 5))
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
+	dice = view.get("_dice")
+	_check(not dice[0].applied and dice[1].applied and dice[0].shown == "×" and dice[1].shown == "6" and total.text == "6 + 3 = 9",
+		"숫자가 같아도 절대실패가 아닌 주사위를 강조한다: %s, %s, %s" % [dice[0].shown, dice[1].shown, total.text])
+	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
 	_check(GameMusic.duck_level(self) == 0.0, "보통 굴림과 내성굴림은 배경음을 낮추지 않는다")
 	# 절대성공: 비교 대신 이름을 보이고 강조한다.
-	play.call(CombatDiceRoll.hit(ally, 20, _result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS), 3, 30))
+	play.call(CombatDiceRoll.hit(ally, 20, _result([24], 24, 27, true, CombatChecks.Face.ABSOLUTE_SUCCESS), 3, 30))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	_check(GameMusic.duck_level(self) < 0.0, "명중굴림의 절대성공이 멈추면 배경음을 낮춘다: %s" % GameMusic.duck_level(self))
 	dice = view.get("_dice")
-	_check(summary.text.ends_with(tr("절대성공")) and dice[0].state == "absolute_success" and total.text == "20",
+	_check(summary.text.ends_with(tr("절대성공")) and dice[0].state == "absolute_success" and total.text == "24",
 		"절대성공은 절대성공 그림과 굴린 눈만 보인다: " + summary.text + " / " + total.text)
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 	_check(view.visible and view.modulate.a == 1.0, "명중굴림의 절대성공은 일반 표시 시간이 지나도 흐려지지 않고 보인다")
 	await create_timer(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME - CombatDiceRollView.HOLD_TIME).timeout
 	_check(view.modulate.a < 1.0, "명중굴림의 절대성공은 늘어난 표시 시간 뒤에 페이드아웃한다")
 
-	play.call(CombatDiceRoll.hit(ally, 20, _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 2))
+	play.call(CombatDiceRoll.hit(ally, 20, _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 2))
 	# 절대면 바로 뒤에 일반 굴림을 이어 붙여, 뒤 굴림이 늘어난 표시 시간만큼 기다리는지 본다.
 	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	dice = view.get("_dice")
-	_check(summary.text.ends_with(tr("절대실패")) and dice[0].state == "absolute_failure" and total.text == "1",
-		"절대실패는 절대실패 그림과 굴린 눈만 보인다: " + summary.text + " / " + total.text)
+	_check(summary.text.ends_with(tr("절대실패")) and dice[0].state == "absolute_failure" and total.text == "×",
+		"절대실패는 절대실패 그림과 ×만 보인다: " + summary.text + " / " + total.text)
 	# 머리 위 점(원점 + PANEL_SIZE.y)에서 상태 아이콘 윗변까지는 1배 확대에서 가장 가깝다.
 	var below_head: float = (view.get("_backdrop_rect") as Rect2).end.y - (view.get("_origin") as Vector2).y - CombatDiceRollView.PANEL_SIZE.y
 	var icon_top: float = (ally.get_status_layout([{}])[0]["rect"] as Rect2).position.y - ally.floor_offset_y - ally.get_status_label_y()
@@ -718,7 +734,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	var spots: Dictionary[Vector2, bool] = {}
 	var spans: Dictionary[Vector2, bool] = {}
-	for result: CombatChecks.RollResult in [_result([14], 14, 17, true), _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE)]:
+	for result: CombatChecks.RollResult in [_result([14], 14, 17, true), _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)]:
 		play.call(CombatDiceRoll.hit(ally, 20, result, 3, 12))
 		_check(summary.get_theme_font_size("font_size") == CombatDiceRollView.WORD_FONT_SIZE
 			and summary.get_theme_color("font_color") == CombatDiceRollView.NEUTRAL_COLOR, "굴리는 동안 이름의 크기와 색은 결과를 알리지 않는다")
@@ -774,7 +790,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		"가림막 아래에 붙은 판정 창은 떠올라도 가림막을 덮지 않는다: 창 %s, 가림막 %s" % [risen, lid])
 	view.obstacles = usual
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
-	play.call(CombatDiceRoll.hit(ally, 20, _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 12))
+	play.call(CombatDiceRoll.hit(ally, 20, _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	var number: Label = view.get_node("Total") as Label
 	var ink_top: float = summary.position.y + (summary.size.y - CombatDiceRollView.ABSOLUTE_WORD_FONT_SIZE) * 0.5
@@ -793,7 +809,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 func _test_animation(view: CombatDiceRollView, ally: CombatUnit, play: Callable, finished: Array[bool]) -> void:
 	var screen: Rect2 = view.get_viewport_rect()
 	var frames: Dictionary[int, bool] = {}
-	play.call(CombatDiceRoll.hit(ally, 20, _result([3], 3, 6, false), 3, 12))
+	play.call(CombatDiceRoll.hit(ally, 20, _result([6], 6, 9, false), 3, 12))
 	var started: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - started < int(CombatDiceRollView.TUMBLE_TIME * 1000.0) - 30:
 		frames[view.get("_frame") as int] = true
@@ -863,7 +879,7 @@ func _test_grades() -> void:
 	for entry: Array in cases:
 		var result: CombatChecks.RollResult = _result([entry[0] - 3], entry[0] - 3, entry[0], entry[1], entry[2])
 		_check(CombatDiceRollView.grade(result, 12) == entry[3], "등급: " + str(entry[4]))
-	var absolute_result: CombatChecks.RollResult = _result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS)
+	var absolute_result: CombatChecks.RollResult = _result([24], 24, 27, true, CombatChecks.Face.ABSOLUTE_SUCCESS)
 	var normal_result: CombatChecks.RollResult = _result([9], 9, 12, true)
 	var hit_absolute: CombatDiceRoll = CombatDiceRoll.hit(null, 20, absolute_result, 3, 30)
 	var save_absolute: CombatDiceRoll = CombatDiceRoll.save(null, 20, absolute_result, 3, tr("DC"), 10)
@@ -874,7 +890,7 @@ func _test_grades() -> void:
 		and is_equal_approx(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME, 1.1)
 		and CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME > CombatDiceRollView.HOLD_TIME,
 		"표시 시간은 일반 0.8초·명중 절대면 1.1초이며 명중굴림의 절대면만 늘어난다(#727)")
-	var absolute_failure: CombatChecks.RollResult = _result([1], 1, 4, false, CombatChecks.Face.ABSOLUTE_FAILURE)
+	var absolute_failure: CombatChecks.RollResult = _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)
 	_check(CombatDiceRollView.ducks_music(hit_absolute)
 		and CombatDiceRollView.ducks_music(CombatDiceRoll.hit(null, 20, absolute_failure, 3, 2))
 		and not CombatDiceRollView.ducks_music(CombatDiceRoll.hit(null, 20, normal_result, 3, 12))
@@ -906,7 +922,7 @@ func _test_overlapping_rolls(actions: CombatActions, view: CombatDiceRollView, a
 		var length: float = SoundVariants.longest((view.get_node(player_name) as AudioStreamPlayer).stream)
 		_check(length > 0.0 and length <= float(limits[player_name]),
 			"%s는 비어 있지 않고 표시 시간(%.2f초) 안에 끝난다: %.3f초" % [player_name, limits[player_name], length])
-	actions.roll_animation.call(CombatDiceRoll.save(ally, 4, _result([4], 4, 4, true), 0, tr("DC"), 3))
+	actions.roll_animation.call(CombatDiceRoll.save(ally, 4, _result([3], 3, 4, true), 1, tr("DC"), 3))
 	actions.roll_animation.call(CombatDiceRoll.save(ally, 4, _result([1], 1, 1, false), 0, tr("DC"), 3))
 	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout

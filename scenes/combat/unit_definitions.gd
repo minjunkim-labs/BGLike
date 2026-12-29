@@ -120,7 +120,7 @@ static var NOVICE_ARCHER: Dictionary = {
 static var SCRAP_ROBOT_1000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
 	"art_id": "scrap_robot_1000",
-	"boss": true, "max_hit_points": 50,
+	"boss": true, "max_hit_points": 50, "armor_class": 6,
 	"movement": 4,
 	"attack_bonus": 3, "damage_bonus": 5, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -129,7 +129,7 @@ static var SCRAP_ROBOT_1000: Dictionary = {
 static var SCRAP_ROBOT_2000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
 	"art_id": "scrap_robot_2000",
-	"boss": true, "max_hit_points": 130,
+	"boss": true, "max_hit_points": 130, "armor_class": 7,
 	"movement": 4,
 	"attack_bonus": 6, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
@@ -138,7 +138,7 @@ static var SCRAP_ROBOT_2000: Dictionary = {
 static var SCRAP_ROBOT_3000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 5,
 	"art_id": "scrap_robot_3000",
-	"boss": true, "max_hit_points": 200,
+	"boss": true, "max_hit_points": 200, "armor_class": 8,
 	"movement": 4,
 	"attack_bonus": 10, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,

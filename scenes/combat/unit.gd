@@ -299,6 +299,8 @@ var armor: Dictionary = {}:
 		var lost: int = _current_lost_hit_points()
 		armor = value
 		_restore_lost_hit_points(lost)
+## 능력치마다 절대성공이 되는 면의 수. 주사위 강화(#1223)가 채우고, 그전에는 비어 있다.
+var absolute_faces: Dictionary[Ability, int] = {}
 ## 파티 주사위 레벨(#477). 파티의 값을 battle이 아군에 맞추며 저장하지 않는다. 몬스터는 늘 0이다.
 ## 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 오른다. 쓰러진 유닛은 0 그대로다.
 var dice_level: int = 0:
@@ -334,9 +336,14 @@ static var _idle_order: int = 0
 var _art_top_y: float = -28.0
 
 
-## 능력치의 면은 1~n이다. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321).
+## 능력치 주사위의 모양. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321). 면의 숫자는 CombatChecks가 정한다.
 func get_ability_sides(ability: Ability) -> int:
 	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["abilities"][ability])
+
+
+## 그 능력치 주사위에서 절대성공이 되는 면의 수. 강화로만 생기며(#1223), 기본 주사위에는 없다 (4-11).
+func get_absolute_faces(ability: Ability) -> int:
+	return absolute_faces.get(ability, 0)
 
 
 ## 장비가 없는 새 아군. 새 게임을 시작했을 때의 수치와 같아, 캐릭터 선택과 도움말이 스킬 수치를 보일 때 쓴다. 부른 쪽이 free한다.
@@ -877,7 +884,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
 	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
 	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
-		and data.shield_points <= int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE]))
+		and data.shield_points <= CombatChecks.highest_value(int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE])))
 	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
 			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)
 			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)

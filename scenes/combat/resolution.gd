@@ -245,12 +245,12 @@ static func rolled_die_text(actor: CombatUnit, ability: CombatUnit.Ability) -> S
 ## 로그의 굴림식. 예: `힘 d20 14 + 0`. 두 번 굴려 하나를 골랐으면 `힘 d20 3, 14 중 14 + 0`처럼 고른 눈을 함께 적는다.
 static func dice_text(die_text: String, rolls: Array[int], bonus: int, best_of_two: bool = false) -> String:
 	if best_of_two:
-		return _with_bonus("%s %s" % [die_text, _picked_text(rolls, rolls.max())], bonus)
+		return _with_bonus("%s %s" % [die_text, _picked_text(rolls.map(str), str(rolls.max()))], bonus)
 	return _with_bonus("%s %s" % [die_text, " + ".join(rolls.map(str))], bonus)
 
 
-static func _picked_text(rolls: Array[int], picked: int) -> String:
-	return TranslationServer.tr("%s 중 %d") % [", ".join(rolls.map(str)), picked]
+static func _picked_text(rolls: Array, picked: String) -> String:
+	return TranslationServer.tr("%s 중 %s") % [", ".join(rolls), picked]
 
 
 static func _with_bonus(text: String, bonus: int) -> String:
@@ -260,9 +260,13 @@ static func _with_bonus(text: String, bonus: int) -> String:
 ## 명중굴림과 내성굴림의 로그 식. 유리·불리가 붙으면 앞에 까닭을 적는다. 예: `불리: 산만함 · 힘 d20 3, 14 중 3 + 1 = 4`.
 static func check_text(unit: CombatUnit, ability: CombatUnit.Ability, result: CombatChecks.RollResult,
 		factors: CombatChecks.RollFactors) -> String:
-	var rolled: String = str(result.selected_roll) if result.rolls.size() == 1 else _picked_text(result.rolls, result.selected_roll)
-	var text: String = "%s = %d" % [_with_bonus("%s d%d %s" % [
-		CombatUnit.ability_name(ability), unit.get_ability_sides(ability), rolled], result.added()), result.total]
+	var rolled: String = result.selected_text()
+	if result.rolls.size() > 1:
+		rolled = _picked_text(range(result.rolls.size()).map(result.roll_text), rolled)
+	var text: String = "%s d%d %s" % [CombatUnit.ability_name(ability), unit.get_ability_sides(ability), rolled]
+	# 절대실패면에는 숫자가 없고 가산도 소용없어 식을 적지 않는다.
+	if result.face != CombatChecks.Face.ABSOLUTE_FAILURE:
+		text = "%s = %d" % [_with_bonus(text, result.added()), result.total]
 	if factors.advantages.is_empty() and factors.disadvantages.is_empty():
 		return text
 	return CombatActionRules.roll_mode_text(result.mode, factors) + " · " + text
@@ -289,10 +293,12 @@ static func cause_text(actor: CombatUnit, action: String) -> String:
 func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, best_of_two: bool = false) -> void:
 	var damage_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
 	var damage_sides: int = actor.get_ability_sides(damage_ability)
-	last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability)))
+	last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability),
+		actor.get_absolute_faces(damage_ability)))
 	# 애기살: 피해 굴림을 두 번 해서 높은 값을 쓴다.
 	if best_of_two:
-		last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability)))
+		last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability),
+			actor.get_absolute_faces(damage_ability)))
 	var damage_bonus: int = CombatActionRules.damage_bonus(actor, action)
 	var rolled_total: int = damage_bonus + (int(last_damage_rolls.max()) if best_of_two else 0)
 	if not best_of_two:
@@ -350,7 +356,8 @@ func show_roll_in_background(roll: CombatDiceRoll) -> void:
 func perform_background_save(unit: CombatUnit, ability: CombatUnit.Ability, dc: int) -> CombatChecks.RollResult:
 	var sides: int = unit.get_ability_sides(ability)
 	var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, unit.get_defense_bonus(),
-		dc, CombatActionRules.save_mode(unit, ability), dice, unit.get_ability_modifier(ability))
+		dc, CombatActionRules.save_mode(unit, ability), dice, unit.get_ability_modifier(ability),
+		unit.get_absolute_faces(ability))
 	show_roll_in_background(CombatDiceRoll.save(unit, sides, saved, saved.added(), tr("DC"), dc, ability))
 	return saved
 
@@ -360,7 +367,7 @@ func roll_save(target: CombatUnit, action: String, dc: int) -> CombatChecks.Roll
 	var ability: CombatUnit.Ability = CombatActionRules.SAVE_ABILITIES[action]
 	var sides: int = target.get_ability_sides(ability)
 	last_save = CombatChecks.saving_throw(sides, target.get_defense_bonus(), dc, CombatActionRules.save_mode(target, ability, action), dice,
-		target.get_ability_modifier(ability))
+		target.get_ability_modifier(ability), target.get_absolute_faces(ability))
 	log_save(target, tr("%s 내성굴림") % CombatUnit.ability_name(ability), ability, last_save, dc,
 		CombatActionRules.save_factors(target, ability, action))
 	return last_save

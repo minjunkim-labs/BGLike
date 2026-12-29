@@ -1977,8 +1977,8 @@ msgid "아홉 번째 목숨: %s 부활 · HP %d"
 msgstr "Ninth Life: %s revives · HP %d"
 
 #: scenes/combat/resolution.gd
-msgid "%s 중 %d"
-msgstr "%s, kept %d"
+msgid "%s 중 %s"
+msgstr "%s, kept %s"
 
 #: scenes/combat/resolution.gd
 msgid "%s에게 피해 %d (%s) · 남은 HP %d"
@@ -3964,6 +3964,10 @@ msgid "맞기 직전에 이동력 1로 옆 칸에 피합니다."
 msgstr "Spend 1 movement to slip aside before a hit lands."
 
 #: scenes/help_pages.gd
+msgid "눈 %d~%d"
+msgstr "%d–%d"
+
+#: scenes/help_pages.gd
 msgid "막는 수치"
 msgstr "to reach"
 
@@ -3980,20 +3984,16 @@ msgid "내성: 버티는 쪽이 굴립니다"
 msgstr "To Save: The Target Rolls"
 
 #: scenes/help_pages.gd
-msgid "언제나 성공, 언제나 실패"
-msgstr "Always Succeed, Always Fail"
-
-#: scenes/help_pages.gd
 msgid "언제나 실패"
-msgstr "Always fails"
+msgstr "Always Fails"
 
 #: scenes/help_pages.gd
-msgid "맨 위 1면은 언제나 성공"
-msgstr "Top face always succeeds"
+msgid "주사위마다 한 면이 ×입니다."
+msgstr "Every die has one × face."
 
 #: scenes/help_pages.gd
-msgid "맨 위 3면은 언제나 성공"
-msgstr "Top 3 faces always succeed"
+msgid "피해에서는 가장 낮은 눈으로 셉니다."
+msgstr "For damage, it counts as the lowest face."
 
 #: scenes/help_pages.gd
 msgid "AC와 DC: 굴리지 않고 표준값을 씁니다"
@@ -4233,16 +4233,20 @@ msgid "%s의 힘 d%d"
 msgstr "%s's Strength d%d"
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 1은 파손입니다. 장비가 사라집니다."
-msgstr "On a 1, the gear breaks and is gone."
+msgid "절대실패는 파손입니다. 장비가 사라집니다."
+msgstr "On an absolute failure, the gear breaks and is gone."
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 두 수치에 무작위로 나눕니다."
-msgstr "From 2 to %d, higher is better: 0–%d points, split at random between the two stats."
+msgid "눈 %d~%d에서는 강화가 오르지 않습니다."
+msgstr "From %d to %d, the gear gains nothing."
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 2~%d에서는 높을수록 강화가 큽니다. 0~%d점을 받고 +3에서 멈춥니다."
-msgstr "From 2 to %d, higher is better: 0–%d points, stopping at +3."
+msgid "눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 두 수치에 무작위로 나눕니다."
+msgstr "From %d to %d, higher is better: %d–%d points, split at random between the two stats."
+
+#: scenes/hub/forge_screen.gd
+msgid "눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 받고 +3에서 멈춥니다."
+msgstr "From %d to %d, higher is better: %d–%d points, stopping at +3."
 
 #: scenes/hub/forge_screen.gd
 msgid "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
@@ -4540,8 +4544,8 @@ msgid "%d~%d"
 msgstr "%d–%d"
 
 #: scenes/hub/shop_screen.gd
-msgid "%+d ~ %+d%%"
-msgstr "%+d to %+d%%"
+msgid "%s ~ %+d%%"
+msgstr "%s to %+d%%"
 
 #: scenes/hub/shop_screen.gd
 msgid "주사위 굴리기"

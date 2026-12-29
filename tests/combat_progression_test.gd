@@ -311,11 +311,13 @@ func _test_spiderling_placement_and_turns() -> void:
 			and units[index + 2].cell == cells[index] and units[index + 2].hit_points == 1,
 			"처음 배치한 새끼 거미의 종류·HP·좌표 순서")
 	var turns: CombatTurns = battle.get("turns") as CombatTurns
-	turns.start(units, ScriptedDice.new([8, 7, 8, 8, 8, 8, 8, 8], [8, 12, 8, 8, 8, 8, 8, 8]))
+	# 궁수(민첩 d12)는 눈 8, 나머지(민첩 d8)는 모두 눈 9다.
+	turns.start(units, ScriptedDice.new([8, 5, 8, 8, 8, 8, 8, 8], [8, 12, 8, 8, 8, 8, 8, 8]))
 	_check(turns.ordered_units == [units[0], units[2], units[3], units[4], units[5], units[6], units[7], units[1]],
 		"이니셔티브 동점은 민첩을 먼저 비교하고 새끼끼리는 배치 좌표 순서")
-	var rolls: Array[int] = [2, 1, 8, 7, 6, 5, 4, 3]
-	turns.start(units, ScriptedDice.new(rolls, [8, 12, 8, 8, 8, 8, 8, 8]))
+	# 궁수의 가장 낮은 눈이 5라 새끼 거미는 모두 6 이상이다. 눈이 같은 마지막 셋은 배치 순서로 행동한다.
+	var rolls: Array[int] = [3, 5, 9, 8, 7, 6, 6, 6]
+	turns.start(units, ScriptedDice.new([2, 1, 8, 7, 6, 5, 5, 5], [8, 12, 8, 8, 8, 8, 8, 8]))
 	for index: int in range(units.size()):
 		var unit: CombatUnit = units[index]
 		_check(unit.initiative_roll == rolls[index] and unit.get_initiative() == rolls[index],
@@ -806,8 +808,8 @@ func _test_scrap_robot_3000_stage() -> void:
 	_check(not actions.grid.is_blocked(units[0].cell) and not actions.grid.is_blocked(units[1].cell)
 		and actions.grid.are_surrounding(boss.cell, units[0].cell) and actions.grid.are_surrounding(boss.cell, units[1].cell),
 		"3000 회전 fixture의 두 아군은 장애물 없는 주변 바닥에 배치")
-	actions.dice = ScriptedDice.new([1, 3, 1, 3], [8, 12, 12, 12])
-	_check(await actions.spin(boss) and units[0].hit_points == 6 and units[1].hit_points == 4
+	actions.dice = ScriptedDice.new([1, 2, 1, 2], [8, 12, 12, 12])
+	_check(await actions.spin(boss) and units[0].hit_points == 4 and units[1].hit_points == 2
 		and boss.action_left == 1 and boss.hit_points == 23,
 		"실제 3000 과부하 턴 시작 자기 피해 뒤 회전회오리가 두 아군과 화면을 갱신")
 	# 이후 승리 보상은 판정 fixture와 별도 RNG로 생성한다.

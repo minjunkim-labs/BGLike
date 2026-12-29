@@ -120,7 +120,7 @@ const ABSOLUTE_WORD_DROP: float = 6.0
 
 
 class Die extends RefCounted:
-	var shown: int = 1
+	var shown: String = ""
 	var alpha: float = 1.0
 	## 그림 상태: rolling 또는 success·failure·absolute_success·absolute_failure.
 	var state: String = "rolling"
@@ -339,10 +339,10 @@ static func liquid_surface(top: int, bottom: int, gap: int) -> int:
 	return bottom + 1 - roundi((bottom + 1 - top) * (clamped + GAUGE_RANGE) / float(2 * GAUGE_RANGE))
 
 
-## 멈춘 뒤 합계 옆에 보이는 식. 보정이 음수여도 0이어도 늘 같은 꼴이다. 절대면은 굴린 눈만 보인다.
+## 멈춘 뒤 합계 옆에 보이는 식. 보정이 음수여도 0이어도 늘 같은 꼴이다. 절대면은 굴린 눈만 보이고, 숫자가 없는 절대실패면은 ×다.
 static func total_text(result: CombatChecks.RollResult) -> String:
 	if result.face != CombatChecks.Face.NORMAL:
-		return str(result.selected_roll)
+		return result.selected_text()
 	var added: int = result.added()
 	return "%d %s %d = %d" % [result.selected_roll, "-" if added < 0 else "+", absi(added), result.total]
 
@@ -476,7 +476,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_dice.clear()
 	for index: int in range(roll.result.rolls.size()):
 		_dice.append(Die.new())
-	_selected = maxi(0, roll.result.rolls.find(roll.result.selected_roll))
+	_selected = roll.result.selected
 	_elapsed = 0.0
 	_last_step = -1
 	_frame = 0
@@ -489,7 +489,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_final_margin = clampf(margin(roll.result, roll.target_value), -GAUGE_RANGE, GAUGE_RANGE)
 	_target.text = "%s %d" % [roll.target_label, roll.target_value]
 	_target.add_theme_color_override("font_color", NEUTRAL_COLOR)
-	_total.text = str(_dice[_selected].shown)
+	_total.text = _dice[_selected].shown
 	_total.add_theme_color_override("font_color", NEUTRAL_COLOR)
 	_summary_text = ""
 	_summary.text = ""
@@ -535,8 +535,8 @@ func _process(delta: float) -> void:
 			_last_step = step
 			_frame = rolling_frame(_elapsed)
 			for die: Die in _dice:
-				die.shown = _visual_rng.randi_range(1, _roll.sides)
-			_total.text = str(_dice[_selected].shown)
+				die.shown = CombatChecks.face_text(_roll.sides, _visual_rng.randi_range(1, _roll.sides))
+			_total.text = _dice[_selected].shown
 	else:
 		_settled_elapsed += delta
 	_update_layout()
@@ -557,7 +557,7 @@ func _settle() -> void:
 	if absolute:
 		state = "absolute_" + state
 	for index: int in range(_dice.size()):
-		_dice[index].shown = result.rolls[index]
+		_dice[index].shown = result.roll_text(index)
 		_dice[index].state = state
 		_dice[index].applied = index == _selected
 		if _dice.size() > 1 and index != _selected:

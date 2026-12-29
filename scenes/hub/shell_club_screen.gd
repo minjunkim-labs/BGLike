@@ -209,7 +209,7 @@ func _die_cell(index: int) -> Button:
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 	var cell: Button = item_cell(DIE % index, {}, "slot_inset")
 	cell.custom_minimum_size = Vector2(110, 66)
-	var die: HubDie = HubDie.new(sides)
+	var die: HubDie = HubDie.new(sides, unit.get_absolute_faces(CombatUnit.Ability.FINESSE))
 	# 주사위 그림의 빈 가장자리만큼 눈을 당겨 칸을 좁힌다.
 	die.add_theme_constant_override("separation", -4)
 	_dice[index] = die
@@ -226,7 +226,7 @@ func _die_cell(index: int) -> Button:
 	elif _result != null:
 		for thrown: ShellClubRules.Throw in _result.throws:
 			if thrown.unit == unit:
-				die.settle(thrown.value)
+				die.settle(thrown.rolled)
 	return cell
 
 
@@ -259,7 +259,7 @@ func roll() -> void:
 	board.result = rolled
 	board.update()
 	for thrown: ShellClubRules.Throw in rolled.throws:
-		await _dice[club.party.find(thrown.unit)].roll_to(thrown.value)
+		await _dice[club.party.find(thrown.unit)].roll_to(thrown.rolled)
 		if not is_inside_tree():
 			return
 	_result = rolled
@@ -373,10 +373,9 @@ func _face_box(sides: int, face: int) -> PanelContainer:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.custom_minimum_size = Vector2(17, 17)
 	box.add_theme_stylebox_override("panel", UiFrames.box("button"))
-	var value: int = CombatChecks.face_value(sides, face)
-	var label: Label = UiType.value(str(value))
+	var label: Label = UiType.value(CombatChecks.face_text(sides, face))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var kind: CombatChecks.Face = CombatChecks.face_kind(sides, value)
+	var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face)
 	label.add_theme_color_override("font_color", UiType.LIT_COLOR if kind == CombatChecks.Face.ABSOLUTE_SUCCESS
 		else UiType.DIM_COLOR if kind == CombatChecks.Face.ABSOLUTE_FAILURE else UiType.VALUE_COLOR)
 	box.add_child(label)

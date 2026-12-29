@@ -29,9 +29,10 @@ const PRICES: Array[int] = [1, 3, 5, 8, 12, 25]
 const PRIZE_KINDS: Array[Array] = [["potion"], ["potion", "potion"], ["weapon"], ["armor"], ["weapon", "armor"], []]
 
 
-## 주사위 하나의 결과. value는 레벨을 더하지 않은 눈이고 절대성공은 최댓값, 절대실패는 1이다.
+## 주사위 하나의 결과. rolled는 나온 면이고 value는 레벨을 더하지 않은 그 면의 숫자다.
 class Throw extends RefCounted:
 	var unit: CombatUnit
+	var rolled: int
 	var value: int
 	var face: CombatChecks.Face
 
@@ -108,22 +109,21 @@ func players() -> Array[CombatUnit]:
 	return party.filter(func(unit: CombatUnit) -> bool: return unit.hit_points > 0)
 
 
-## 이 유닛의 솜씨 주사위에서 조건에 맞는 면의 수.
-static func _count_faces(unit: CombatUnit, matches: Callable) -> int:
+## 이 유닛의 솜씨 주사위에서 자리를 맞히는 면의 수. 판에 없는 눈은 맞히지 못한다.
+static func _count_faces(unit: CombatUnit, spot: Vector2i) -> int:
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
+	var absolutes: int = unit.get_absolute_faces(CombatUnit.Ability.FINESSE)
 	return range(1, sides + 1).filter(func(face: int) -> bool:
-		return matches.call(CombatChecks.face_value(sides, face), sides)).size()
+		var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face, absolutes)
+		return kind == CombatChecks.Face.ABSOLUTE_SUCCESS if spot == JACKPOT else (
+			kind == CombatChecks.Face.NORMAL and payout(spot, CombatChecks.face_value(sides, face)) > 0)).size()
 
 
 ## 이번 라운드에 자리에서 조개를 한 번이라도 받을 확률. 나누어 0개가 되는 눈은 세지 않는다.
 func hit_chance(spot: Vector2i) -> float:
 	var miss: float = 1.0
 	for unit: CombatUnit in players():
-		var hits: int = _count_faces(unit, func(value: int, sides: int) -> bool:
-			var face: CombatChecks.Face = CombatChecks.face_kind(sides, value)
-			return face == CombatChecks.Face.ABSOLUTE_SUCCESS if spot == JACKPOT else (
-				face == CombatChecks.Face.NORMAL and payout(spot, value) > 0))
-		miss *= 1.0 - hits / float(unit.get_ability_sides(CombatUnit.Ability.FINESSE))
+		miss *= 1.0 - _count_faces(unit, spot) / float(unit.get_ability_sides(CombatUnit.Ability.FINESSE))
 	return 1.0 - miss
 
 
@@ -216,8 +216,10 @@ func roll() -> RoundResult:
 		var thrown: Throw = Throw.new()
 		var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 		thrown.unit = unit
-		thrown.value = CombatChecks.face_value(sides, dice.roll(sides))
-		thrown.face = CombatChecks.face_kind(sides, thrown.value)
+		thrown.rolled = dice.roll(sides)
+		var absolutes: int = unit.get_absolute_faces(CombatUnit.Ability.FINESSE)
+		thrown.value = CombatChecks.face_value(sides, thrown.rolled, absolutes)
+		thrown.face = CombatChecks.face_kind(sides, thrown.rolled, absolutes)
 		result.throws.append(thrown)
 	for spot: Vector2i in stakes:
 		var won: int = 0
