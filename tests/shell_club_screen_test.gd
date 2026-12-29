@@ -30,6 +30,8 @@ func _run() -> void:
 	await _test_actions()
 	await _test_first_click()
 	await _test_roll()
+	await _test_lost_bet()
+	await _test_collect()
 	await _test_one_standing()
 	# 절대성공 면이 있는 아군이 없는 파티는 절대성공 칸에 가장 긴 이유가 뜬다.
 	for kinds: Array in [[CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER], [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE],
@@ -232,8 +234,7 @@ func _test_roll() -> void:
 	screen.left.connect(func() -> void: left[0] = true)
 	screen.leave_button.pressed.emit()
 	_check(not left[0], "굴리는 동안 나가지 않음")
-	while screen.locked:
-		await process_frame
+	await _finish_roll()
 	_check(screen.board.result != null and screen.roll_button.disabled, "판에 결과가 남음")
 	_check(screen._dice[0].value == screen._result.throws[0].rolled and screen._dice[1].value == screen._result.throws[1].rolled, "주사위가 확정한 눈에서 멈춤")
 	club.committed.disconnect(keep)
@@ -252,6 +253,84 @@ func _test_roll() -> void:
 	_check(club.stakes.is_empty() and club.shells == 12, "모두 거둠")
 
 
+## 주사위가 멈추고, 딴 조개가 있으면 받을 때까지 기다린다.
+func _finish_roll() -> void:
+	while screen.locked and screen._due == 0:
+		await process_frame
+	if screen._due > 0:
+		_button("Collect").pressed.emit()
+	while screen.locked:
+		await process_frame
+
+
+## 전사와 궁수가 바라는 눈을 내도록 난수 씨앗을 고른다.
+func _seed_faces(faces: Array[int]) -> void:
+	var dice: CombatDice = club.dice
+	for candidate: int in range(20000):
+		dice.seed = candidate
+		var state: int = dice.state
+		var rolled: Array = party.map(func(unit: CombatUnit) -> int:
+			var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
+			return CombatChecks.face_value(sides, dice.roll(sides), unit.get_absolute_faces(CombatUnit.Ability.FINESSE)))
+		dice.state = state
+		if rolled == faces:
+			return
+	_check(false, "눈 %s이 나오는 씨앗이 없음" % [faces])
+
+
+## 눈이 높아도 걸지 않은 칸이면 실패로 보이고 들린다(#1167). 받을 것이 없으면 받기 단계도 없다.
+func _test_lost_bet() -> void:
+	club.shells = 5
+	club.stakes.clear()
+	screen._step = 0
+	screen._result = null
+	screen.refresh()
+	_click(Vector2i(4, 0))
+	screen.board.stop_pointing()
+	_seed_faces([5, 14])
+	screen.roll()
+	await _finish_roll()
+	_check(screen._result.throws.map(func(thrown: ShellClubRules.Throw) -> int: return thrown.value) == [5, 14] and club.shells == 4, "걸지 않은 눈만 나와 조개를 잃음: %s, %d" % [screen._result.throws.map(func(thrown: ShellClubRules.Throw) -> int: return thrown.value), club.shells])
+	for index: int in range(party.size()):
+		_check(HubDie.sounds_like_failure(screen._result.throws[index].rolled, ShellClubScreen._outcome(screen._result, screen._result.throws[index])),
+			"빗나간 주사위는 실패 소리: %d번째" % index)
+	_check(screen.board._landed().values() == [false, false], "빗나간 눈의 칸은 맞힌 칸으로 표시하지 않음: %s" % [screen.board._landed()])
+	_check(_button("Collect") == null and not screen.leave_button.disabled, "받을 조개가 없으면 받기 단계가 없음")
+	_check(_detail_texts().has("빗나감"), "결과에 빗나감이 뜸: %s" % [_detail_texts()])
+
+
+## 땄으면 `받기`를 눌러야 지갑의 수가 오른다. 그동안 다른 입력과 나가기는 막히지만, 저장에는 이미 들어 있다.
+func _test_collect() -> void:
+	club.shells = 5
+	screen.refresh()
+	_click(Vector2i(4, 0))
+	screen.board.stop_pointing()
+	_seed_faces([4, 14])
+	screen.roll()
+	while screen._due == 0:
+		await process_frame
+	_check(club.shells == 6 and club.save_state().shells == 6 and screen._due == 2, "딴 조개는 받기 전에 이미 규칙과 저장에 있음")
+	_check((screen.find_child("Shells", true, false) as Label).text == "4", "지갑에는 받기 전의 수가 보임")
+	_check(not HubDie.sounds_like_failure(4, ShellClubScreen._outcome(screen._result, screen._result.throws[0]))
+		and HubDie.sounds_like_failure(14, ShellClubScreen._outcome(screen._result, screen._result.throws[1])), "맞힌 주사위만 성공 소리")
+	_check(_detail_texts().has("적중") and _button("Collect") != null, "결과에 적중과 받기 버튼이 뜸: %s" % [_detail_texts()])
+	_click(Vector2i(0, 0))
+	screen.choose(ShellClubScreen.BUY)
+	screen.board._point_at(Vector2i(2, 2))
+	_check(club.stakes.is_empty() and screen.selected.is_empty() and _button("Collect") != null and screen.leave_button.disabled, "받기 전에는 걸기·고르기·나가기가 막히고 받기 버튼이 남음")
+	_button("Collect").pressed.emit()
+	screen.collect()
+	while screen.locked:
+		await process_frame
+	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
+		and not screen.leave_button.disabled, "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
+	club.rounds_left = ShellClubRules.ROUNDS
+
+
+func _detail_texts() -> Array:
+	return screen.detail.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+
+
 ## 한 명만 서 있으면 그 주사위만 굴리고, 나올 수 없는 눈과 절대성공 칸은 흐리다.
 func _test_one_standing() -> void:
 	party[1].hit_points = 0
@@ -261,8 +340,7 @@ func _test_one_standing() -> void:
 	_check(club.jackpot_blocker() == "절대성공 면이 있는 주사위 없음", "전사 혼자는 절대성공이 없음")
 	_click(Vector2i(0, 0))
 	screen.roll()
-	while screen.locked:
-		await process_frame
+	await _finish_roll()
 	_check(screen._result.throws.size() == 1 and screen._dice[1].value == 0, "쓰러진 아군의 주사위는 그대로")
 	party[1].hit_points = 10
 
@@ -292,7 +370,7 @@ func _test_fit(locale: String) -> void:
 		_check(screen.body.get_global_rect().end.x <= root.get_visible_rect().size.x, "%s: 오른쪽 여백 안" % locale)
 
 
-## 절대성공 칸의 설명은 가리키는 동안만 떠서 스크롤할 수 없다. 어느 유니크든, 오른쪽에 올리기 안내가 뜨든 올릴 수 없는 이유가 뜨든 끝까지 보인다.
+## 절대성공 칸의 설명은 가리키는 동안만 떠서 스크롤할 수 없다. 어느 유니크든, 오른쪽에 걸기 안내가 뜨든 올릴 수 없는 이유가 뜨든 끝까지 보인다.
 func _test_jackpot_fit(locale: String) -> void:
 	var room: float = (screen.detail.get_parent() as Control).size.y
 	var shells: int = club.shells
@@ -312,7 +390,7 @@ func _test_jackpot_fit(locale: String) -> void:
 		if reason not in seen:
 			seen.append(reason)
 			for id: String in loot.item_ids().filter(loot.is_unique):
-				# 올린 조개가 없으면 `4개부터 올리기`가, 있으면 `되돌리기`가 뜬다.
+				# 올린 조개가 없으면 `4개부터 걸기`가, 있으면 `되돌리기`가 뜬다.
 				for staked: int in [0, ShellClubRules.JACKPOT_STAKE]:
 					await _check_jackpot_fit(id, staked, room, "%s, %s와 %s, 이유 '%s', 올린 조개 %d개, %s" % [
 						locale, party[0].get_short_name(), party[1].get_short_name(), reason, staked, id])

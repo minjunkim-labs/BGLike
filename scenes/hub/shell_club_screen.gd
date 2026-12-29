@@ -1,7 +1,8 @@
 class_name ShellClubScreen
 extends HubScreen
-## 조개 수집 동아리 화면(#1167). 왼쪽 판에 조개를 올리고, 오른쪽에서 상품·주사위를 고른다.
+## 조개 수집 동아리 화면(#1167). 왼쪽 판에 조개를 걸고(1), 주사위를 굴리고(2), 모은 조개를 상품으로 바꾼다(3).
 ## 아래 설명 칸은 판을 가리키는 동안 그 자리의 확률과 배당을, 그 밖에는 고른 칸이나 방금 굴린 결과를 보인다.
+## 조개를 땄으면 `조개 받기`를 누를 때까지 다른 입력을 받지 않는다. 저장에는 굴린 순간 이미 들어가 있다.
 
 const BUY: String = "BuyShell"
 const PRIZE: String = "Prize%d"
@@ -13,6 +14,10 @@ const STEP_BUTTON_FROM: int = 10
 const PAIR_WIDTH: float = 58.0
 ## 주사위가 모두 멈춘 뒤 다시 누를 수 있을 때까지의 시간.
 const RESULT_HOLD: float = 0.35
+## 딴 조개가 판에서 지갑으로 날아가는 시간과 사이, 한 번에 날리는 가장 많은 수.
+const FLIGHT_TIME: float = 0.4
+const FLIGHT_GAP: float = 0.05
+const FLIGHT_LIMIT: int = 10
 
 var club: ShellClubRules:
 	get: return rules as ShellClubRules
@@ -22,7 +27,9 @@ var leave_note: Label
 var _result: ShellClubRules.RoundResult
 var _step: int = 0
 var _dice: Dictionary[int, HubDie] = {}
-var _rounds: Label
+## 땄지만 아직 받지 않아 지갑에 더해 보이지 않는 조개. 규칙에는 이미 들어 있다.
+var _due: int = 0
+var _collecting: bool = false
 var _step_button: Button
 var _clear_button: Button
 
@@ -35,7 +42,8 @@ func _ready() -> void:
 	board = ShellBoard.new(club)
 	board.spot_used.connect(_use_spot)
 	board.spot_pointed.connect(func() -> void:
-		if is_node_ready():
+		# 받을 조개가 있으면 받기 버튼이 있는 결과를 그대로 둔다.
+		if is_node_ready() and _due == 0:
 			refresh_detail())
 	super()
 	# 이 화면에서 가장 중요한 버튼은 `굴리기`다.
@@ -67,6 +75,8 @@ func _show_leave_note() -> void:
 	if leave_note == null:
 		return
 	var left_over: int = club.shells + club.staked()
+	leave_button.disabled = _due > 0
+	leave_button.tooltip_text = tr("딴 조개를 아직 받지 않음") if _due > 0 else ""
 	leave_note.text = "" if left_over == 0 else tr_n("나가면 남은 조개 %d개가 사라집니다.", "나가면 남은 조개 %d개가 사라집니다.", left_over) % left_over
 
 
@@ -86,8 +96,8 @@ func _place_board() -> void:
 	layout.remove_child(body)
 	area.add_child(body)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rounds = UiType.body("")
-	_rounds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var step: HBoxContainer = make_step(1, tr("조개 걸기"))
+	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_step_button = make_button("", "Step")
 	_step_button.pressed.connect(func() -> void:
 		if not locked:
@@ -98,16 +108,14 @@ func _place_board() -> void:
 		if not locked:
 			club.take_back_all()
 			refresh())
-	left.add_child(UiType.column([UiType.row([_rounds, _step_button, _clear_button], 4), board], 4))
+	left.add_child(UiType.column([UiType.row([step, _step_button, _clear_button], 4), board], 4))
 
 
 func _refresh_board() -> void:
-	_rounds.text = tr("남은 라운드 %d") % club.rounds_left
 	_step_button.text = tr("한 번에 모두") if STEPS[_step] == 0 else tr("한 번에 %d개") % STEPS[_step]
 	_step_button.visible = club.shells + club.staked() >= STEP_BUTTON_FROM or _step > 0
 	_clear_button.disabled = club.stakes.is_empty()
-	board.result = _result
-	board.update()
+	board.show_result(_result, 0 if _result == null else _result.throws.size())
 
 
 func _fill_body() -> void:
@@ -118,21 +126,32 @@ func _fill_body() -> void:
 	var right: VBoxContainer = UiType.column([], 4)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(right)
+	var table: PanelContainer = make_panel()
+	table.add_child(UiType.column([_roll_heading(), _dice_row()], 3))
+	right.add_child(table)
 	var prize_panel: PanelContainer = make_panel()
 	prize_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	prize_panel.add_child(UiType.column([_wallet(), _prize_row()], 6))
 	right.add_child(prize_panel)
-	var table: PanelContainer = make_panel()
-	table.add_child(_dice_row())
-	right.add_child(table)
 
 
-## 가진 조개와 조개를 사는 칸.
+## 굴릴 차례의 이름과 이번 방문에 남은 굴림. 쓴 만큼 칸이 꺼진다.
+func _roll_heading() -> Control:
+	var step: HBoxContainer = make_step(2, tr("솜씨 주사위 굴리기"))
+	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var chances: Chances = Chances.new(club.rounds_left)
+	chances.name = "Chances"
+	return UiType.row([step, _dim(tr("남은 굴림")), chances], 6)
+
+
+## 상품 위의 지갑. 가진 조개와 조개를 사는 버튼이다. 딴 조개는 받을 때까지 더해 보이지 않는다.
 func _wallet() -> Control:
-	var count: Label = UiType.number(str(club.shells))
+	var step: HBoxContainer = make_step(3, tr("상품으로 바꾸기"))
+	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var purse: TextureRect = UiType.icon(CombatUnit.stat_icon("shell"), 24)
+	purse.name = "Purse"
+	var count: Label = UiType.number(str(club.shells - _due))
 	count.name = "Shells"
-	var unit: Label = UiType.body(tr("가진 조개"))
-	unit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var buy: Button = make_button(tr("조개 구매"), BUY)
 	buy.toggle_mode = true
 	buy.button_group = cells
@@ -140,7 +159,7 @@ func _wallet() -> Control:
 	buy.disabled = club.shells_bought >= ShellClubRules.SHELLS_FOR_SALE
 	buy.tooltip_text = club.buy_blocker() if buy.disabled else ""
 	buy.pressed.connect(choose.bind(BUY))
-	return UiType.row([UiType.icon(CombatUnit.stat_icon("shell"), 24), count, unit, buy], 6)
+	return UiType.row([step, purse, count, buy], 6)
 
 
 func _prize_row() -> Control:
@@ -208,7 +227,7 @@ func _die_cell(index: int) -> Button:
 	var unit: CombatUnit = club.party[index]
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 	var cell: Button = item_cell(DIE % index, {}, "slot_inset")
-	cell.custom_minimum_size = Vector2(110, 66)
+	cell.custom_minimum_size = Vector2(110, 58)
 	var die: HubDie = HubDie.new(sides, unit.get_absolute_faces(CombatUnit.Ability.FINESSE))
 	# 주사위 그림의 빈 가장자리만큼 눈을 당겨 칸을 좁힌다.
 	die.add_theme_constant_override("separation", -4)
@@ -226,8 +245,13 @@ func _die_cell(index: int) -> Button:
 	elif _result != null:
 		for thrown: ShellClubRules.Throw in _result.throws:
 			if thrown.unit == unit:
-				die.settle(thrown.rolled)
+				die.settle(thrown.rolled, _outcome(_result, thrown))
 	return cell
+
+
+## 주사위는 건 조개를 맞혔을 때만 성공이다. 눈이 높아도 걸지 않은 칸이면 빗나간 것이다.
+static func _outcome(rolled: ShellClubRules.RoundResult, thrown: ShellClubRules.Throw) -> HubDie.Outcome:
+	return HubDie.Outcome.MISS if rolled.returned_by(thrown).is_empty() else HubDie.Outcome.HIT
 
 
 func _use_spot(spot: Vector2i, placing: bool) -> void:
@@ -236,10 +260,7 @@ func _use_spot(spot: Vector2i, placing: bool) -> void:
 	_result = null
 	var changed: bool = (club.stake(spot, club.shells if STEPS[_step] == 0 else STEPS[_step]) if placing
 		else club.take_back(spot, club.staked() if STEPS[_step] == 0 else STEPS[_step]))
-	# 판은 버튼이 아니라 소리를 직접 낸다. 자동 로드를 이름으로 쓰면 --script 검사가 이 스크립트를 읽지 못한다.
-	var sounds: Node = get_node_or_null("/root/UiSounds")
-	if sounds != null:
-		sounds.call("play", &"ui_click" if changed else &"ui_disabled")
+	_play_cue(&"ui_click" if changed else &"ui_disabled")
 	selected = ""
 	refresh()
 
@@ -255,27 +276,82 @@ func roll() -> void:
 	refresh()
 	locked = true
 	board.locked = true
+	var before: int = club.shells
 	var rolled: ShellClubRules.RoundResult = club.roll()
-	board.result = rolled
-	board.update()
+	board.show_result(rolled, 0)
 	for thrown: ShellClubRules.Throw in rolled.throws:
-		await _dice[club.party.find(thrown.unit)].roll_to(thrown.rolled)
+		await _dice[club.party.find(thrown.unit)].roll_to(thrown.rolled, _outcome(rolled, thrown))
+		if not is_inside_tree():
+			return
+		board.reveal_next()
+		await get_tree().create_timer(RESULT_HOLD, false).timeout
 		if not is_inside_tree():
 			return
 	_result = rolled
+	_due = club.shells - before
 	board.locked = false
 	board.stop_pointing()
 	refresh()
-	# 연달아 누르던 손이 결과를 지나쳐 다음 것을 누르지 않게 잠깐 더 받지 않는다.
-	await get_tree().create_timer(RESULT_HOLD).timeout
-	if is_inside_tree():
+	if _due > 0:
+		# 받을 때까지 잠가 둔다. 연달아 누르던 손이 딴 조개를 보지도 않고 받지 않게 버튼은 조금 뒤에 고른다.
+		await get_tree().create_timer(RESULT_HOLD, false).timeout
+		if is_inside_tree() and _due > 0:
+			(detail.find_child("Collect", true, false) as Button).grab_focus()
+	else:
 		locked = false
+
+
+## 딴 조개를 받는다. 맞힌 자리에서 지갑으로 조개가 날아가고, 닿을 때마다 가진 수가 오른다.
+func collect() -> void:
+	if _due <= 0 or _collecting:
+		return
+	_collecting = true
+	(detail.find_child("Collect", true, false) as Button).disabled = true
+	var purse: Control = body.find_child("Purse", true, false) as Control
+	var count: Label = body.find_child("Shells", true, false) as Label
+	var goal: Vector2 = purse.get_global_rect().get_center() - Vector2.ONE * GoldAmount.ICON_SIDE / 2.0
+	var starts: Array[Vector2] = []
+	for spot: Vector2i in _result.returned:
+		starts.append(board.get_global_transform() * ShellBoard.chip_center(spot) - Vector2.ONE * GoldAmount.ICON_SIDE / 2.0)
+	var flights: int = mini(_due, FLIGHT_LIMIT)
+	var before: int = club.shells - _due
+	for index: int in range(flights):
+		var shell: TextureRect = UiType.icon(CombatUnit.stat_icon("shell"), GoldAmount.ICON_SIDE)
+		add_child(shell)
+		shell.size = Vector2.ONE * GoldAmount.ICON_SIDE
+		shell.global_position = starts[index % starts.size()]
+		var shown: int = before + roundi(_due * (index + 1) / float(flights))
+		var flight: Tween = shell.create_tween()
+		flight.tween_interval(index * FLIGHT_GAP)
+		flight.tween_property(shell, "global_position", goal, FLIGHT_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		flight.tween_callback(func() -> void:
+			shell.hide()
+			count.text = str(shown)
+			_play_cue(&"ui_click"))
+		flight.tween_callback(shell.queue_free)
+	await get_tree().create_timer(FLIGHT_TIME + flights * FLIGHT_GAP, false).timeout
+	if not is_inside_tree():
+		return
+	_collecting = false
+	_due = 0
+	locked = false
+	refresh()
+	focus_first()
+
+
+## 판은 버튼이 아니라 소리를 직접 낸다. 자동 로드를 이름으로 쓰면 --script 검사가 이 스크립트를 읽지 못한다.
+func _play_cue(cue: StringName) -> void:
+	var sounds: Node = get_node_or_null("/root/UiSounds")
+	if sounds != null:
+		sounds.call("play", cue)
 
 
 ## 판을 가리키면 그 자리, 아니면 고른 칸, 방금 굴린 결과 순으로 보인다.
 func _fill_detail() -> void:
 	paint_panel(detail_panel, not selected.is_empty() and not board.is_pointing())
-	if board.is_pointing():
+	if _due > 0:
+		_fill_result()
+	elif board.is_pointing():
 		_fill_spot(board.pointed())
 	elif selected == BUY:
 		_fill_buy()
@@ -286,9 +362,25 @@ func _fill_detail() -> void:
 	elif _result != null:
 		_fill_result()
 	else:
-		detail.add_child(UiType.subject(tr("주사위에 나올 눈에 조개를 올립니다")))
-		detail.add_child(_dim(tr("맞힌 조개 1개는 ×에 적힌 수만큼 돌아오고, 빗나간 조개는 사라집니다.")))
-		detail.add_child(_dim(tr("칸 사이의 선에 올리면 두 눈을, 모서리에 올리면 네 눈을 함께 노립니다.")))
+		_fill_guide()
+
+
+## 아무것도 고르지 않았을 때의 안내. 규칙은 지금 파티가 낼 수 있는 눈 하나를 예로 들어 그림으로 보인다.
+func _fill_guide() -> void:
+	if club.rounds_left <= 0:
+		detail.add_child(UiType.subject(tr("굴릴 기회를 모두 썼습니다")))
+		detail.add_child(_dim(tr("남은 조개를 상품으로 바꾸고 나갑니다.")))
+		return
+	detail.add_child(UiType.subject(tr("주사위에 나올 눈을 골라 조개를 겁니다")))
+	var spots: Array = range(ShellClubRules.PAYOUTS.size()).map(func(index: int) -> Vector2i:
+		return Vector2i(index % ShellClubRules.COLUMNS, index / ShellClubRules.COLUMNS) * 2).filter(func(spot: Vector2i) -> bool:
+		return club.hit_chance(spot) > 0.0)
+	if not spots.is_empty():
+		var face: int = ShellClubRules.faces_at(spots[-1])[0]
+		detail.add_child(UiType.row([_dim(tr("예:")), UiType.body(tr("눈 %d에") % face), _shell_count("1"), UiType.Glyph.new("then", UiType.DIM_COLOR),
+			UiType.body(tr("%d 나옴") % face), UiType.Glyph.new("then", UiType.DIM_COLOR),
+			_shell_count("+%d" % ShellClubRules.payout(spots[-1], face), UiType.GOOD_COLOR)], 6))
+	detail.add_child(_dim(tr("빗나간 조개는 사라집니다. 칸 사이에 걸면 맞닿은 눈을 함께 노립니다.")))
 
 
 ## 설명과 오른쪽의 동작 버튼. reason이 있으면 버튼을 끄고 까닭을 그 아래에 보인다. 골드를 내는 버튼에는 골드 그림을 붙인다.
@@ -402,7 +494,7 @@ func _fill_spot(spot: Vector2i) -> void:
 	var reason: String = club.stake_blocker(spot)
 	if reason.is_empty() and not locked:
 		hints.add_child(UiType.row([UiType.Glyph.new("mouse_left"), UiType.body(
-			tr("%d개부터 올리기") % ShellClubRules.JACKPOT_STAKE if spot == ShellClubRules.JACKPOT and not club.stakes.has(spot) else tr("올리기"))], 5))
+			tr("%d개부터 걸기") % ShellClubRules.JACKPOT_STAKE if spot == ShellClubRules.JACKPOT and not club.stakes.has(spot) else tr("걸기"))], 5))
 	elif not locked:
 		hints.add_child(make_blocker(reason))
 	if club.stakes.has(spot):
@@ -411,16 +503,64 @@ func _fill_spot(spot: Vector2i) -> void:
 	detail.add_child(line)
 
 
-## 방금 굴린 라운드의 결과.
+## 방금 굴린 라운드의 결과. 건 조개와 돌아온 조개를 나란히 보여, 일부만 돌아온 판을 딴 것으로 읽지 않게 한다.
 func _fill_result() -> void:
-	var staked: int = _result.stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
+	var staked: int = _result.total_staked()
 	var won: int = _result.total_returned()
-	var amount: Label = UiType.number("+%d" % won if won > 0 else "0")
-	amount.add_theme_color_override("font_color", UiType.GOOD_COLOR if won > 0 else UiType.DIM_COLOR)
-	var info: VBoxContainer = UiType.column([UiType.row([UiType.icon(CombatUnit.stat_icon("shell"), 24), amount], 6),
-		UiType.body(tr("올린 조개 %d개 중 돌아온 조개 %d개") % [staked, won] if won < staked else tr("조개 %d개를 올려 %d개를 받았습니다.") % [staked, won])], 2)
-	var line: HBoxContainer = UiType.row([info], 24)
-	if not _result.unique.is_empty():
-		line.add_child(UiType.icon(ItemCell.icon(club.loot, _result.unique), 32))
-		line.add_child(UiType.column([UiType.subject(club.loot.name_of(_result.unique)), UiType.body(tr("절대성공으로 받아 가방에 넣었습니다."))], 2))
+	paint_panel(detail_panel, _due > 0)
+	var verdict: Label = UiType.number(tr("적중") if won > 0 else tr("빗나감"))
+	verdict.add_theme_color_override("font_color", UiType.LIT_COLOR if won > 0 else UiType.BAD_COLOR)
+	var tone: Color = UiType.GOOD_COLOR if won > staked else UiType.BAD_COLOR if won < staked else UiType.VALUE_COLOR
+	var sums: HBoxContainer = UiType.row([_dim(tr("건 조개")), _shell_count(str(staked)), UiType.Glyph.new("then", UiType.DIM_COLOR),
+		_dim(tr("돌아온 조개")), _shell_count(str(won), tone)], 5)
+	var info: VBoxContainer = UiType.column([verdict, sums], 3)
+	var line: HBoxContainer = UiType.row([info], 20)
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var hits: VBoxContainer = _hit_lines()
+	hits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(hits)
+	if _due > 0:
+		var button: Button = make_button(tr("조개 %d개 받기") % _due, "Collect")
+		button.theme_type_variation = &"AccentButton"
+		button.icon = CombatUnit.stat_icon("shell")
+		button.add_theme_constant_override("icon_max_width", int(GoldAmount.ICON_SIDE))
+		button.custom_minimum_size = Vector2(132, 30)
+		button.pressed.connect(collect)
+		line.add_child(button)
 	detail.add_child(line)
+
+
+## 맞힌 주사위마다 어느 눈이 조개를 얼마나 불렸는지. 절대성공 칸은 받은 유니크를 보인다.
+func _hit_lines() -> VBoxContainer:
+	var lines: VBoxContainer = UiType.column([], 1)
+	for thrown: ShellClubRules.Throw in _result.throws:
+		var won: Dictionary[Vector2i, int] = _result.returned_by(thrown)
+		won.erase(ShellClubRules.JACKPOT)
+		if not won.is_empty():
+			lines.add_child(UiType.row([_dim(thrown.unit.get_short_name()), UiType.value(tr("눈 %d") % thrown.value),
+				_shell_count("+%d" % won.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0), UiType.GOOD_COLOR)], 6))
+	if not _result.unique.is_empty():
+		var prize: HBoxContainer = UiType.row([UiType.icon(ItemCell.icon(club.loot, _result.unique), CombatActionRules.ICON_SIZE),
+			UiType.subject(club.loot.name_of(_result.unique)), UiType.body(tr("가방에 들어감"))], 6)
+		lines.add_child(prize)
+	return lines
+
+
+## 남은 굴림. 쓸 수 있는 칸은 밝고, 쓴 칸은 비어 있다.
+class Chances extends Control:
+	const SIDE: float = 8.0
+	const GAP: float = 3.0
+	var left: int
+
+	func _init(count: int) -> void:
+		left = count
+		custom_minimum_size = Vector2((SIDE + GAP) * ShellClubRules.ROUNDS - GAP, SIDE)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		for index: int in range(ShellClubRules.ROUNDS):
+			var cell: Rect2 = Rect2(index * (SIDE + GAP), 0.0, SIDE, SIDE)
+			draw_rect(cell, UiType.LIT_COLOR if index < left else UiType.LINE_COLOR)
+			if index >= left:
+				draw_rect(cell.grow(-1.0), HubScreen.VOID_COLOR)

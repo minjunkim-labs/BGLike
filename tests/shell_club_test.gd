@@ -199,7 +199,7 @@ func _test_stakes() -> void:
 	_check(not club.take_back(_spot(2)), "없는 자리는 되돌릴 것이 없음")
 	club.take_back_all()
 	_check(club.shells == 2 and club.stakes.is_empty(), "모두 되돌림")
-	_check(club.roll_blocker() == "판에 올린 조개 없음" and club.roll() == null and club.rounds_left == 5, "빈 판은 굴리지 않음")
+	_check(club.roll_blocker() == "건 조개 없음" and club.roll() == null and club.rounds_left == 5, "빈 판은 굴리지 않음")
 	var saves: Array[int] = [0]
 	club.committed.connect(func() -> void: saves[0] += 1)
 	club.stake(_spot(3))

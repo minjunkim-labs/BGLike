@@ -47,6 +47,22 @@ class RoundResult extends RefCounted:
 	## 절대성공 칸으로 받은 유니크. 없으면 비어 있다.
 	var unique: Dictionary = {}
 
+	## 이 주사위가 맞힌 자리마다 돌아온 조개. 하나도 못 맞혔으면 비어 있다. 절대성공 칸은 올린 만큼이다.
+	func returned_by(thrown: Throw) -> Dictionary[Vector2i, int]:
+		var won: Dictionary[Vector2i, int] = {}
+		for spot: Vector2i in stakes:
+			var count: int = 0
+			if spot == JACKPOT:
+				count = stakes[spot] if thrown.face == CombatChecks.Face.ABSOLUTE_SUCCESS else 0
+			elif thrown.face == CombatChecks.Face.NORMAL:
+				count = stakes[spot] * ShellClubRules.payout(spot, thrown.value)
+			if count > 0:
+				won[spot] = count
+		return won
+
+	func total_staked() -> int:
+		return stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
+
 	func total_returned() -> int:
 		return returned.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 
@@ -199,7 +215,7 @@ func roll_blocker() -> String:
 	if rounds_left <= 0:
 		return TranslationServer.tr("라운드를 모두 씀")
 	if stakes.is_empty():
-		return TranslationServer.tr("판에 올린 조개 없음")
+		return TranslationServer.tr("건 조개 없음")
 	# 올린 뒤 상품을 바꾸면 가방이 찰 수 있다.
 	if stakes.has(JACKPOT) and not jackpot_blocker().is_empty():
 		return jackpot_blocker()
@@ -221,15 +237,11 @@ func roll() -> RoundResult:
 		thrown.value = CombatChecks.face_value(sides, thrown.rolled, absolutes)
 		thrown.face = CombatChecks.face_kind(sides, thrown.rolled, absolutes)
 		result.throws.append(thrown)
-	for spot: Vector2i in stakes:
-		var won: int = 0
-		for thrown: Throw in result.throws:
-			if spot == JACKPOT:
-				won = maxi(won, stakes[spot] if thrown.face == CombatChecks.Face.ABSOLUTE_SUCCESS else 0)
-			elif thrown.face == CombatChecks.Face.NORMAL:
-				won += stakes[spot] * payout(spot, thrown.value)
-		if won > 0:
-			result.returned[spot] = won
+	for thrown: Throw in result.throws:
+		var won: Dictionary[Vector2i, int] = result.returned_by(thrown)
+		for spot: Vector2i in won:
+			# 절대성공 칸은 주사위가 몇 개 맞혀도 올린 만큼만 돌려받는다.
+			result.returned[spot] = won[spot] if spot == JACKPOT else result.returned.get(spot, 0) + won[spot]
 	if result.returned.has(JACKPOT):
 		result.unique = jackpot
 		loot.earn_item(jackpot)

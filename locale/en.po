@@ -1267,6 +1267,7 @@ msgstr "%s Quick Reflexes: dodged to the next tile"
 #: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
+#: scenes/hub/shell_club_screen.gd
 msgid "빗나감"
 msgstr "Miss"
 
@@ -2227,8 +2228,9 @@ msgid "%s AC %d → %d"
 msgstr "%s AC %d → %d"
 
 #: scenes/combat/selection.gd
+#: scenes/hub/shell_club_screen.gd
 msgid "걸기"
-msgstr "cast it"
+msgstr "Bet"
 
 #: scenes/combat/selection.gd
 msgid "빈 땅"
@@ -4352,6 +4354,10 @@ msgstr "Dismantle Gear"
 msgid "나가기"
 msgstr "Leave"
 
+#: scenes/hub/shell_board.gd
+msgid "%d개부터"
+msgstr "%d or more"
+
 #: scenes/hub/shell_club_rules.gd
 msgid "유니크를 이미 받음"
 msgstr "Unique already won"
@@ -4378,7 +4384,7 @@ msgid "조개 부족"
 msgstr "Not enough shells"
 
 #: scenes/hub/shell_club_rules.gd
-msgid "판에 올린 조개 없음"
+msgid "건 조개 없음"
 msgstr "No shells on the board"
 
 #: scenes/hub/shell_club_rules.gd
@@ -4398,18 +4404,22 @@ msgid "조개 수집 동아리"
 msgstr "Shell Club"
 
 #: scenes/hub/shell_club_screen.gd
+msgid "딴 조개를 아직 받지 않음"
+msgstr "Collect your shells first"
+
+#: scenes/hub/shell_club_screen.gd
 msgid "나가면 남은 조개 %d개가 사라집니다."
 msgid_plural "나가면 남은 조개 %d개가 사라집니다."
 msgstr[0] "%d shell is lost when you leave."
 msgstr[1] "%d shells are lost when you leave."
 
 #: scenes/hub/shell_club_screen.gd
-msgid "모두 거두기"
-msgstr "Take Back All"
+msgid "조개 걸기"
+msgstr "Bet Shells"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "남은 라운드 %d"
-msgstr "Rounds left %d"
+msgid "모두 거두기"
+msgstr "Take Back All"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "한 번에 모두"
@@ -4420,8 +4430,16 @@ msgid "한 번에 %d개"
 msgstr "%d at a Time"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "가진 조개"
-msgstr "Shells"
+msgid "솜씨 주사위 굴리기"
+msgstr "Roll Finesse"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "남은 굴림"
+msgstr "Rolls left"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "상품으로 바꾸기"
+msgstr "Trade for Prizes"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 구매"
@@ -4436,16 +4454,32 @@ msgid "모두 굴리기"
 msgstr "Roll All"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "주사위에 나올 눈에 조개를 올립니다"
-msgstr "Place shells on the numbers you expect to roll"
+msgid "굴릴 기회를 모두 썼습니다"
+msgstr "No rolls left"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "맞힌 조개 1개는 ×에 적힌 수만큼 돌아오고, 빗나간 조개는 사라집니다."
-msgstr "Each shell that hits pays back the × number. Shells that miss are lost."
+msgid "남은 조개를 상품으로 바꾸고 나갑니다."
+msgstr "Trade your remaining shells for prizes, then leave."
 
 #: scenes/hub/shell_club_screen.gd
-msgid "칸 사이의 선에 올리면 두 눈을, 모서리에 올리면 네 눈을 함께 노립니다."
-msgstr "Place on a line to cover two numbers, or on a corner to cover four."
+msgid "주사위에 나올 눈을 골라 조개를 겁니다"
+msgstr "Bet shells on the numbers you expect to roll"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "예:"
+msgstr "Example:"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "눈 %d에"
+msgstr "On %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%d 나옴"
+msgstr "rolled %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "빗나간 조개는 사라집니다. 칸 사이에 걸면 맞닿은 눈을 함께 노립니다."
+msgstr "Shells that miss are lost. Bet between tiles to cover every number they touch."
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 1개"
@@ -4488,28 +4522,36 @@ msgid "눈 %s"
 msgstr "Roll %s"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "%d개부터 올리기"
-msgstr "Place at least %d"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "올리기"
-msgstr "Place"
+msgid "%d개부터 걸기"
+msgstr "Bet %d or more"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "되돌리기"
 msgstr "Take back"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "올린 조개 %d개 중 돌아온 조개 %d개"
-msgstr "Placed %d, got back %d"
+msgid "적중"
+msgstr "Hit"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "조개 %d개를 올려 %d개를 받았습니다."
-msgstr "Shells placed: %d, returned: %d"
+msgid "건 조개"
+msgstr "Bet"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "절대성공으로 받아 가방에 넣었습니다."
-msgstr "Won with an absolute success. It is in your bag."
+msgid "돌아온 조개"
+msgstr "Returned"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "조개 %d개 받기"
+msgstr "Collect %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "눈 %d"
+msgstr "Rolled %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "가방에 들어감"
+msgstr "Added to your bag"
 
 #: scenes/hub/shop_screen.gd
 msgid "상점"
