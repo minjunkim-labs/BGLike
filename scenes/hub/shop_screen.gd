@@ -127,6 +127,8 @@ func _goods_card(index: int) -> Button:
 		card.disabled = true
 		card.tooltip_text = ""
 		(column.get_child(0) as Control).modulate = SOLD_TINT
+		for stat_icon: Node in stats.find_children("*", "TextureRect", true, false):
+			(stat_icon as TextureRect).modulate = SOLD_TINT
 		UiType.as_subject(item_name, SOLD_TEXT_COLOR)
 		for label: Node in column.find_children("*", "Label", true, false):
 			(label as Label).add_theme_color_override("font_color", SOLD_TEXT_COLOR)
