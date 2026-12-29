@@ -816,7 +816,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 - **초상·주사위 도트 밀도 규칙**:
   - `scenes/combat/art/dice/`의 `48×48` 원본은 `0.5배(24 논리 px)` 그대로 쓴다. `16 논리 px` 자리가 필요하면 `draw_dice.py`에 `32×32`(0.5배 = `16 논리 px`) 전용 미니 주사위 세트를 추가한다(`48×48`을 `0.33배`로 임의 축소하지 않는다).
   - 정비·캐릭터 선택의 전신 `64 논리 px`, 턴 순서의 얼굴 `30 논리 px`, 유닛 정보 칸의 얼굴 `24 논리 px`(편 색 틀)는 1텍셀 = 1 논리 px로 고정한다. 턴 순서는 누구 차례인지 한눈에 읽는 자리라 2026-12-27에 전신(0.5배)에서 얼굴로 바꿨다. 30은 36 논리 px 칸에서 `조작 중` 테두리의 안쪽 폭이다. [전과 후](images/turn_faces_before_after.png).
-  - 얼굴의 자리는 유닛마다 `CombatUnit.FACES`(`scenes/combat/unit.gd`)에 적는다. 새 유닛을 더하면 눈이 칸 안에 들어오는 자리를 한 줄 더한다. 빠지면 `tests/combat_hud_test.gd`가 실패한다. 새 그림 파일은 없다.
+  - 얼굴의 자리는 유닛마다 `CombatUnit.FACES`(`scenes/combat/unit.gd`)에 적는다. 새 유닛을 더하면 눈이 칸 안에 들어오는 자리를 한 줄 더한다. 빠지면 `tests/combat_hud_portrait_test.gd`가 실패한다. 새 그림 파일은 없다.
   - 화면 끝의 적 초상(`scenes/combat/edge_marks.gd`)은 전신 0.5배 그대로다. 칸 안이 18 논리 px라 1배 얼굴은 눈이나 투구가 잘려 누구인지 알기 어렵다.
   - 현재 예외: 능력치·판정 아이콘은 48px 원본을 12 논리 px로 써서 1 논리 px에 4텍셀이다. 바닥 전리품 표시 아이콘은 배율 0.22(`scenes/combat/map.gd`)다. 재련소(24), 셸 클럽(32), 도움말(16~32), 정비의 맡긴 면 줄(20)의 작은 초상은 64px 전신을 줄여 쓴다. 이 항목은 [도트 규칙](#도트-규칙)([#959](https://github.com/minjunkim-labs/BGLike/issues/959))의 밀도 예외로 남긴다.
 - **맵 바깥 어둠과 비네트 (#961)**:

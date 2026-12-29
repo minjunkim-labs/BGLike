@@ -1,6 +1,6 @@
 extends SceneTree
 ## 도움말의 글·숫자·그림이 실제 규칙과 같은지 본다. 적힌 규칙을 바꾸면 여기서 어긋나므로 도움말도 함께 고친다.
-## 마우스·키보드 조작은 combat_hud_test, 컨트롤러와 일시정지는 pause_test가 실제 입력으로 본다.
+## 마우스·키보드 조작은 combat_hud_input_test와 combat_hud_camera_test, 컨트롤러와 일시정지는 pause_test가 실제 입력으로 본다.
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const HERE: Vector2i = Vector2i(4, 4)
@@ -73,7 +73,7 @@ func _fight() -> CombatActions:
 
 
 ## 조작 탭의 키와 뜻. 입력 코드(battle.gd, camera.gd, project.godot)의 키를 손으로 옮겼다.
-## 키를 누르면 그 일이 되는지는 combat_hud_test와 pause_test가 실제 입력으로 본다.
+## 키를 누르면 그 일이 되는지는 combat_hud_input_test, combat_hud_camera_test, pause_test가 실제 입력으로 본다.
 const KEYS: Dictionary[String, String] = {
 	"1~9": "스킬 고르기", "Tab": "다음 아군 (Shift: 이전)", "Space": "누르는 동안 적 턴 4배속", "T": "칸마다 때릴 수 있는 적의 수",
 	"WASD": "맵 옮기기", "C": "맵을 처음 크기와 자리로", "↑↓←→": "버튼 사이 옮기기", "Enter A": "누르기", "F Y": "스킬 설명 고정 (우클릭)",

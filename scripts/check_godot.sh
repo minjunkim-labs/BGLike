@@ -5,7 +5,7 @@ set -euo pipefail
 tests=(
   "tests/combat_save_test.gd 0/2"
   "tests/combat_save_test.gd 1/2"
-  tests/combat_{hud,tutorial,ai,turns,checks,actions,selection,snapshot,progression,loot,capture,feedback,preparation_save,staging,dice_roll,warrior,unique_warrior,unique_shared,unique_mage,archer,mage,oil,sound,cover,monster_stats}_test.gd
+  tests/combat_{hud,hud_guidance,hud_camera,hud_presentation,hud_input,hud_portrait,hud_map,tutorial,ai,turns,checks,actions,selection,snapshot,progression,loot,capture,feedback,preparation_save,staging,dice_roll,warrior,unique_warrior,unique_shared,unique_mage,archer,mage,oil,sound,cover,monster_stats}_test.gd
   tests/{save,hub,forge,title,help,pause,continue,ui_theme,readability,music,skill_card,shell_club,shell_club_screen,shell_club_battle}_test.gd
 )
 check_qa=true
