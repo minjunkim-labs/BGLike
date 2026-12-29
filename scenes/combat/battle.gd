@@ -822,6 +822,8 @@ var _cover_hover_screen: Vector2 = Vector2.INF
 var _status_hovering: bool = false
 var _cover_hover_unit: CombatUnit
 var _cover_hover_prop: CombatGrid.Prop
+## 칸을 겨누는 동작을 고른 동안, 누르면 골라질 칸.
+var _cover_hover_cell: Vector2i = Vector2i(-1, -1)
 
 
 func _on_unit_hovered(unit: CombatUnit) -> void:
@@ -953,9 +955,20 @@ func _direct_fire_active() -> bool:
 
 func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_unit: CombatUnit) -> void:
 	_cover_hover_screen = screen_position
-	_cover_hover_unit = hovered_unit
-	_cover_hover_prop = map.prop_at_point(map.to_local(world_position)) if _direct_fire_active() else null
+	_find_cover_hover(world_position, hovered_unit)
 	_refresh_cover_hover(false)
+
+
+func _find_cover_hover(world_position: Vector2, hovered_unit: CombatUnit) -> void:
+	_cover_hover_unit = hovered_unit
+	_cover_hover_prop = null
+	_cover_hover_cell = Vector2i(-1, -1)
+	if not _direct_fire_active():
+		return
+	var local_point: Vector2 = map.to_local(world_position)
+	_cover_hover_prop = map.prop_at_point(local_point)
+	if CombatActionRules.target_mode(selection.selected_action) == CombatActionRules.TargetMode.AIM_CELL:
+		_cover_hover_cell = _aimed_cell_at(local_point)
 
 
 ## 마우스 아래 유닛·사물을 다시 찾는다. 마우스가 막 움직여 호출자가 이미 구한 값이면 recompute를 false로 재사용한다(#840).
@@ -963,15 +976,15 @@ func _refresh_cover_hover(recompute: bool = true) -> void:
 	if not _direct_fire_active() or _cover_hover_screen == Vector2.INF:
 		_cover_hover_unit = null
 		_cover_hover_prop = null
+		_cover_hover_cell = Vector2i(-1, -1)
 		map.clear_cover_line()
 		hud.hide_cover_reason()
 		return
 	if recompute:
 		var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
-		_cover_hover_unit = _hovered_unit_at(world_position)
-		_cover_hover_prop = map.prop_at_point(map.to_local(world_position))
+		_find_cover_hover(world_position, _hovered_unit_at(world_position))
 	var hover: CombatSelection.CoverHover = selection.evaluate_cover_hover(
-		turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop)
+		turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop, _cover_hover_cell)
 	if hover.active:
 		map.show_cover_line(hover.origin, hover.target_cell, hover.result)
 		if hover.result.blocked:
@@ -1219,6 +1232,18 @@ func _facing_at(actor: CombatUnit, local_point: Vector2) -> Vector2i:
 	return facing
 
 
+## 칸 조준 동작이 가리키는 칸. 유닛의 몸이나 사물을 가리켜도 그 칸이다. 기름병은 바닥에 까는 것이라 바닥 칸만 본다.
+func _aimed_cell_at(local_point: Vector2) -> Vector2i:
+	if selection.selected_action not in CombatActionRules.OIL_ACTIONS:
+		var candidates: Array[CombatUnit] = _units_at_point(local_point)
+		if not candidates.is_empty():
+			return candidates[0].cell
+		var prop: CombatGrid.Prop = map.prop_at_point(local_point)
+		if prop != null:
+			return prop.cell
+	return map.surface_to_map(local_point)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if (event is not InputEventMouseButton or not event.pressed
 		or event.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]):
@@ -1260,19 +1285,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var candidates: Array[CombatUnit] = _units_at_point(local_point)
 	var prop: CombatGrid.Prop = map.prop_at_point(local_point)
 	var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(selection.selected_action)
-	if selection.selected_action in CombatActionRules.OIL_ACTIONS:
-		get_viewport().set_input_as_handled()
-		await _select_aim_cell(cell)
-		return
 	if mode == CombatActionRules.TargetMode.AIM_CELL:
 		get_viewport().set_input_as_handled()
-		# 유닛 칸이나 사물 칸을 눌러도 그 칸을 고른다.
-		var aimed_cell: Vector2i = cell
-		if not candidates.is_empty():
-			aimed_cell = candidates[0].cell
-		elif prop != null:
-			aimed_cell = prop.cell
-		await _select_aim_cell(aimed_cell)
+		await _select_aim_cell(_aimed_cell_at(local_point))
 		return
 	if mode == CombatActionRules.TargetMode.FACING:
 		get_viewport().set_input_as_handled()
