@@ -71,11 +71,11 @@ PR의 실행 검증은 GitHub Actions가 수행합니다. [Godot 캐시 설명](
 | 막과 스테이지 진행, 저장과 이어하기, 막마다 회복하는 것 | [게임 구조 기획서](docs/design/game-structure.md) |
 | 맵의 높이, 걷기, 점프, 낙하, 낭떠러지 | [사각 높이 격자](docs/design/game-structure.md#6-사각-높이-격자) |
 | 상자·바위·물, 엄폐, 대각 이동 | [환경요소](docs/design/combat/environment.md), [은/엄폐](docs/design/combat/cover.md), [대각 이동](docs/design/combat/diagonal.md) |
-| 턴 순서, 동작, 기회 공격, 상태 이상, 적 AI | [전투 시스템 기획서](docs/design/combat/combat.md) |
+| 턴 순서, 동작, 기회 공격, 상태 이상, 적의 공통 행동 규칙 | [전투 시스템 기획서](docs/design/combat/combat.md) |
 | 명중굴림, 내성굴림, 피해 계산 | [능력치와 주사위 판정 기획서](docs/design/combat/ability.md) |
 | 전투 화면의 배치와 조작 | [전투 화면 정보 정리](docs/design/combat/combat-ui.md#화면과-조작) |
-| 직업별 스킬 | [캐릭터](docs/design/characters/README.md) |
-| 몬스터의 수치와 행동 | [몬스터](docs/design/monsters/README.md#6-몬스터-목록) |
+| 직업별 능력치와 스킬 | [전사](docs/design/characters/warrior.md), [궁수](docs/design/characters/archer.md), [마법사](docs/design/characters/mage.md) |
+| 몬스터마다의 수치와 행동 | [몬스터 목록](docs/design/monsters/README.md#6-몬스터-목록) |
 | 스테이지별 적과 시작 위치, 지형 | [스테이지 배치](docs/design/stages/README.md), [맵 기준](docs/design/stages/terrain-maps.md) |
 | 드랍, 장착, 가방, 물약, 정비 | [드랍·장착과 정비](docs/design/growth/items-loot.md) |
 | 골드, 상점, 조개 수집 동아리, 재련소 | [골드와 거점](docs/design/growth/gold-hub.md) |
