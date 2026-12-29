@@ -14,8 +14,9 @@ var overlay: TutorialOverlay = TutorialOverlay.new()
 ## 이번에 보일 걸음의 번호들과 그중 지금 것. 보이지 않는 동안 _now는 -1이다.
 var _due: Array[int] = []
 var _now: int = -1
-## 남은 걸음이 짚을 곳이 하나도 화면에 없어 안내 창을 감추고 기다리는 중이다. 재련소가 굴리는 동안에는 버튼이 모두 사라진다.
-var _waiting: bool = false
+## 안내 창에 보이는 걸음. 창을 감추고 있으면 -1이다.
+var _shown: int = -1
+## 지금 걸음이 짚을 곳이 화면에 없는 채로 지난 프레임 수.
 var _lost: int = 0
 ## 짚은 곳 위에서 왼쪽 버튼을 누르기 시작했다. 다른 곳에서 끌어다 놓은 것은 누름으로 치지 않는다.
 var _pressed: bool = false
@@ -78,21 +79,13 @@ func next() -> void:
 	if _now >= _due.size():
 		finish()
 		return
-	_show_step()
+	_lost = 0
+	if target_rect(_due[_now]).has_area():
+		_show_step()
 
 
 func _show_step() -> void:
-	_lost = 0
-	_waiting = false
-	# 안내대로 아이템을 옮기면 짚던 칸이 없어진다. 그때는 짚을 수 있는 다음 걸음으로 간다.
-	for index: int in range(_now, _due.size()):
-		if target_rect(_due[index]).has_area():
-			_now = index
-			break
-		_waiting = index == _due.size() - 1
-	if _waiting:
-		_hide_panel()
-		return
+	_shown = _now
 	overlay.show_guide(step().text, _now + 1, _due.size(), _spot())
 	overlay.next_button.grab_focus()
 
@@ -107,7 +100,7 @@ func finish() -> void:
 
 func _close() -> void:
 	_now = -1
-	_waiting = false
+	_lost = 0
 	_hide_panel()
 
 
@@ -116,6 +109,7 @@ func _hide_panel() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var returns: bool = overlay.panel.visible and (focused == null or is_ancestor_of(focused))
 	overlay.hide_all()
+	_shown = -1
 	if not returns:
 		return
 	var back: Control = get_parent().find_child(_focus_back, true, false) as Control if not _focus_back.is_empty() else null
@@ -156,16 +150,28 @@ func _process(_delta: float) -> void:
 		open()
 	elif _starting:
 		_start()
-	elif _waiting:
-		_show_step()
 	elif is_showing():
-		if target_rect(_due[_now]).has_area():
-			_lost = 0
+		_follow_target()
+
+
+## 짚은 곳이 옮겨 가면 따라가고, 사라졌으면 짚을 수 있는 다음 걸음으로 간다. 그런 걸음도 없으면(재련소가 굴리는 동안) 창을 감추고 기다린다.
+func _follow_target() -> void:
+	if target_rect(_due[_now]).has_area():
+		_lost = 0
+		if _shown == _now:
 			overlay.set_spots([_spot()])
-			return
-		_lost += 1
-		if _lost >= LOST_FRAMES:
+		else:
 			_show_step()
+		return
+	_lost += 1
+	if _lost < LOST_FRAMES:
+		return
+	if _shown >= 0:
+		_hide_panel()
+	for index: int in range(_now + 1, _due.size()):
+		if target_rect(_due[index]).has_area():
+			_now = index
+			return
 
 
 ## 짚은 곳을 직접 누르면 그 누름이 처리된 뒤 다음을 짚는다.
@@ -184,5 +190,5 @@ func _input(event: InputEvent) -> void:
 
 ## 짚을 곳이 다시 나오기 전에 화면을 나갔으면 본 것으로 친다. 남은 걸음 때문에 처음부터 되풀이하지 않는다.
 func _exit_tree() -> void:
-	if _waiting:
+	if _lost >= LOST_FRAMES and _revision == GameSettings.tutorial_revision:
 		finish()

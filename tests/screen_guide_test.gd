@@ -100,6 +100,9 @@ func _test_press_through_refining() -> void:
 	var game: Node = await _open(TutorialContent.FORGE)
 	var guide: ScreenGuide = _guide(game)
 	var steps: Array = TutorialContent.GUIDES[TutorialContent.FORGE]
+	# 장비를 누르면 화면이 칸을 새로 만들어 한두 프레임은 다음 걸음의 칸에 넓이가 없다.
+	await _click((guide.get_parent().find_children("Gear_*", "Button", true, false)[1] as Button).get_global_rect().get_center())
+	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == steps[1], "장비를 누르면 굴릴 캐릭터 걸음")
 	while guide.is_showing() and guide.step() != steps[2]:
 		guide.next()
 		await _settle()
