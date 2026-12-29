@@ -303,7 +303,7 @@ func _fill_deal(kind: String, ally: int) -> void:
 		outcomes.add_child(_outcome(faces, _percent(_signed(kind, ShopRules.CRITICAL_PERCENT)), UiType.LIT_COLOR))
 	var roll: Button = make_button(tr("주사위 굴리기"), "Roll")
 	roll.pressed.connect(_roll.bind(kind, ally))
-	_place_detail(UiType.icon(CombatDiceRollView.die_texture(sides, "rolling"), GOODS_ICON), info, roll, "")
+	_place_detail(UiType.icon(DiceArt.resting(sides), GOODS_ICON), info, roll, "")
 
 
 func _outcome(faces: String, result: String, tone: Color) -> Control:

@@ -210,8 +210,6 @@ func _die_cell(index: int) -> Button:
 	var cell: Button = item_cell(DIE % index, {}, "slot_inset")
 	cell.custom_minimum_size = Vector2(110, 66)
 	var die: HubDie = HubDie.new(sides, unit.get_absolute_faces(CombatUnit.Ability.FINESSE))
-	# 주사위 그림의 빈 가장자리만큼 눈을 당겨 칸을 좁힌다.
-	die.add_theme_constant_override("separation", -4)
 	_dice[index] = die
 	var kind: Label = UiType.body("d%d" % sides)
 	kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
