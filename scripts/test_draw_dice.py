@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import hashlib
+import itertools
 import struct
 import subprocess
 import sys
@@ -13,11 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/combat/art/sources/dice/draw_dice.py"
 SHEET = ROOT / "docs/design/combat/images/dice_states.png"
 SIDES = (4, 6, 8, 10, 12, 20)
-STATES = ("rolling", "success", "failure", "absolute_success", "absolute_failure")
+RESULTS = ("success", "failure", "absolute_success", "absolute_failure")
 SUCCESS = (0x70, 0xC7, 0x6D)
 FAILURE = (0xDF, 0x62, 0x56)
 GOLD = (0xF4, 0xCF, 0x69)
-PURPLE = (0x4A, 0x2A, 0x5C)
+PURPLE = (0x7A, 0x4A, 0x94)
+OUTLINE = (0x09, 0x0B, 0x0E)
+GLINT = (0xFF, 0xFF, 0xFF)
+EDGE = (0xF2, 0xE9, 0xD8)
 
 
 def run_generator(*args):
@@ -68,9 +72,8 @@ ART = ROOT / "scenes/combat/art/dice"
 
 
 def names():
-    return ([f"d{sides}_{state}.png" for sides in SIDES for state in STATES]
-            + [f"d{sides}_rolling_{frame}.png" for sides in SIDES for frame in (1, 2, 3)]
-            + [f"d{sides}_liquid.png" for sides in SIDES])
+    return ([f"d{sides}.png" for sides in SIDES]
+            + [f"d{sides}_{state}.png" for sides in SIDES for state in RESULTS + ROLLING_FRAMES + ("badge",)])
 
 
 class DrawDiceTest(unittest.TestCase):
@@ -83,67 +86,59 @@ class DrawDiceTest(unittest.TestCase):
                 digest_second = hashlib.sha256((Path(second) / name).read_bytes()).hexdigest()
                 self.assertEqual(digest_first, digest_second, name)
 
-    def test_writes_54_files_of_48_by_48_rgba(self):
+    def test_every_picture_fits_its_canvas(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(output)
             self.assertEqual(sorted(path.name for path in Path(output).iterdir()), sorted(names()))
-            self.assertEqual(len(names()), 54)
             for name in names():
-                width, height, _ = read_pixels(Path(output) / name)
-                self.assertEqual((width, height), (48, 48), name)
+                side = 24 if name.endswith("_badge.png") else 48
+                width, height, rows = read_pixels(Path(output) / name)
+                self.assertEqual((width, height), (side, side), name)
+                self.assertTrue(opaque(rows), name)
 
-    def test_liquid_mask_stays_inside_the_body(self):
-        with tempfile.TemporaryDirectory() as output:
-            for_sides = Path(output)
-            run_generator(output)
-            for sides in SIDES:
-                _, _, mask = read_pixels(for_sides / f"d{sides}_liquid.png")
-                _, _, body = read_pixels(for_sides / f"d{sides}_success.png")
-                mask_pixels = opaque(mask)
-                self.assertTrue(mask_pixels, sides)
-                self.assertTrue(all(6 <= x <= 41 and 6 <= y <= 41 for x, y in mask_pixels), sides)
-                self.assertTrue(mask_pixels <= opaque(body), sides)
-
-    def test_states_differ_by_color_and_bytes(self):
+    def test_every_size_has_its_own_outline_and_material(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(output)
+            bodies = {sides: read_pixels(Path(output) / f"d{sides}.png")[2] for sides in SIDES}
+            for first, second in itertools.combinations(SIDES, 2):
+                apart = len(opaque(bodies[first]) ^ opaque(bodies[second]))
+                self.assertGreater(apart, 80, f"d{first}, d{second} 윤곽")
+                shared = colors(bodies[first]) & colors(bodies[second])
+                # 외곽선, 반짝임, 가장 밝은 모서리만 함께 쓴다.
+                self.assertTrue(shared <= {OUTLINE, GLINT, EDGE}, f"d{first}, d{second} 색 {shared}")
+
+    def test_results_put_a_ring_around_the_same_body(self):
+        rings = dict(zip(RESULTS, (SUCCESS, FAILURE, GOLD, PURPLE)))
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(output)
             for sides in SIDES:
-                found = {}
-                for state in STATES:
-                    _, _, rows = read_pixels(Path(output) / f"d{sides}_{state}.png")
-                    found[state] = colors(rows)
-                self.assertIn(SUCCESS, found["success"], sides)
-                self.assertIn(FAILURE, found["failure"], sides)
-                self.assertIn(GOLD, found["absolute_success"], sides)
-                self.assertIn(PURPLE, found["absolute_failure"], sides)
-                digests = {hashlib.sha256((Path(output) / f"d{sides}_{state}.png").read_bytes()).hexdigest()
-                           for state in STATES}
-                self.assertEqual(len(digests), 5, sides)
+                resting = read_pixels(Path(output) / f"d{sides}.png")[2]
+                body = opaque(resting)
+                for result, ring in rings.items():
+                    rows = read_pixels(Path(output) / f"d{sides}_{result}.png")[2]
+                    around = {(x + dx, y + dy) for x, y in body for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - body
+                    self.assertTrue(all(rows[y][x][:3] == ring for x, y in around if 0 <= x < 48 and 0 <= y < 48), f"d{sides} {result}")
+                    if result != "absolute_failure":
+                        self.assertTrue(all(rows[y][x] == resting[y][x] for x, y in body), f"d{sides} {result} 재질")
 
     def test_rolling_frames_differ_and_all_outputs_match_the_repository(self):
         with tempfile.TemporaryDirectory() as output:
             run_generator(output)
             for sides in SIDES:
-                digests = set()
-                for frame in ROLLING_FRAMES:
-                    path = Path(output) / f"d{sides}_{frame}.png"
-                    digests.add(hashlib.sha256(path.read_bytes()).hexdigest())
-                    _, _, rows = read_pixels(path)
-                    _, _, body = read_pixels(Path(output) / f"d{sides}_liquid.png")
-                    trail = opaque(rows) - opaque(read_pixels(Path(output) / f"d{sides}_success.png")[2])
-                    self.assertTrue(trail, f"{sides} {frame}: 몸체 밖 잔상 픽셀")
+                digests = {hashlib.sha256((Path(output) / f"d{sides}_{frame}.png").read_bytes()).hexdigest()
+                           for frame in ROLLING_FRAMES}
                 self.assertEqual(len(digests), 4, sides)
             for name in names():
                 self.assertEqual((Path(output) / name).read_bytes(), (ART / name).read_bytes(), name)
 
-    def test_sheet_is_6_rows_by_5_columns_and_matches_the_repository_copy(self):
+    def test_sheet_is_6_rows_by_6_columns_and_matches_the_repository_copy(self):
         with tempfile.TemporaryDirectory() as output:
             first = Path(output) / "first.png"
             second = Path(output) / "second.png"
             run_generator("--sheet", first)
             run_generator("--sheet", second)
             width, height, _ = read_pixels(first)
-            self.assertEqual((width, height), (4 * 48 * 5, 4 * 48 * 6))
+            self.assertEqual((width, height), (4 * 48 * 6, 4 * 48 * 6))
             self.assertEqual(first.read_bytes(), second.read_bytes())
             self.assertEqual(first.read_bytes(), SHEET.read_bytes(), "docs/design/combat/images/dice_states.png를 다시 만든다")
 

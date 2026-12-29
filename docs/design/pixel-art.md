@@ -774,7 +774,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 
 ## 주사위
 
-[#519](https://github.com/minjunkim-labs/BGLike/issues/519): 판정 주사위 그림은 48×48 RGBA 원본을 0.5배로 쓴다(24 논리px). 2px 어두운 윤곽과 왼쪽 위 광원을 쓰고 그림 안에는 숫자를 넣지 않는다. 면 수(d4~d20)×다섯 상태 그림, 굴림 회전 프레임(`rolling_1`~`rolling_3`)과 액체 마스크를 `scenes/combat/art/dice/`에 둔다. `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 같은 파일을 만들고, 규격은 `sources/dice/dice_generation.json`에 있다. 상태·게이지·숫자 배치의 결정은 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
+판정 주사위 그림은 48×48 RGBA 원본을 1배로 쓴다(48 논리px). 면 수마다 실제 다면체의 모양과 재질(흙·강철·옥·사파이어·자수정·황금)이 다르고, 나온 눈은 런타임이 앞면에 쓴다. `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 같은 파일을 만들고, 규격은 `sources/dice/dice_generation.json`에 있다. 결과의 테, 숫자, 배치는 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
 
 ## 표시 크기 (#362)
 
@@ -826,7 +826,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 
 - **기준 우선순위**: `문서·코드 > 640×360 픽셀 예산 > Stitch 시각 시안`. 외부 목업(Stitch)은 배치·질감·톤만 참고하며, 마름모 격자·수치·문구는 항상 이 문서와 실제 코드를 따른다.
 - **초상·주사위 도트 밀도 규칙**:
-  - `scenes/combat/art/dice/`의 `48×48` 원본은 `0.5배(24 논리 px)` 그대로 쓴다. `16 논리 px` 자리가 필요하면 `draw_dice.py`에 `32×32`(0.5배 = `16 논리 px`) 전용 미니 주사위 세트를 추가한다(`48×48`을 `0.33배`로 임의 축소하지 않는다).
+  - `scenes/combat/art/dice/`의 `48×48` 원본은 `1배(48 논리 px)`, 면 수를 적은 `d{N}_badge.png`(`24×24`)는 `1배(24 논리 px)`로 쓴다. 더 작은 자리가 필요하면 줄이지 말고 `draw_dice.py`에 그 크기의 그림을 더한다.
   - 정비·캐릭터 선택의 전신 `64 논리 px`, 턴 순서의 얼굴 `30 논리 px`, 유닛 정보 칸의 얼굴 `24 논리 px`(편 색 틀)는 1텍셀 = 1 논리 px로 고정한다. 턴 순서는 누구 차례인지 한눈에 읽는 자리라 2026-12-27에 전신(0.5배)에서 얼굴로 바꿨다. 30은 36 논리 px 칸에서 `조작 중` 테두리의 안쪽 폭이다. [전과 후](images/turn_faces_before_after.png).
   - 얼굴의 자리는 유닛마다 `CombatUnit.FACES`(`scenes/combat/unit.gd`)에 적는다. 새 유닛을 더하면 눈이 칸 안에 들어오는 자리를 한 줄 더한다. 빠지면 `tests/combat_hud_portrait_test.gd`가 실패한다. 새 그림 파일은 없다.
   - 화면 끝의 적 초상(`scenes/combat/edge_marks.gd`)은 전신 0.5배 그대로다. 칸 안이 18 논리 px라 1배 얼굴은 눈이나 투구가 잘려 누구인지 알기 어렵다.
@@ -843,7 +843,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 - **지형 팔레트 치환과 CC0 선별 편입 기준**:
   - 1차는 기존 `64×32` 파이프라인(`floor_tiles.png`, `wall.png`, `normalize_terrain.py`)과 소품에 어두운 팔레트를 적용해 텍셀 밀도를 지킨다.
   - 경사·변주 타일이 필요할 때만 `Tiny Tactics - Battle Kit I`(CC0 1.0 Universal, No AI)을 `64×32` 정수 밀도로 정규화해 선별 편입하고 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md)와 게임 안 `출처` 화면에 기록한다.
-- **코드 생성 이펙트·아이콘 팔레트 (#912)**: `draw_*_effects.py`·`draw_*_icons.py`·`draw_dice.py`의 윤곽색은 `#090B0E`, 이펙트 흰색은 `#F2E9D8`, 황동 중간색은 강조 `#E5A952`로 맞췄다. #1010 뒤로 스킬·아이템·패시브·능력치·전투 수치 아이콘은, [#1040](https://github.com/minjunkim-labs/BGLike/issues/1040) 뒤로 상태 아이콘도 이 절이 아니라 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)(유닛 팔레트, HP·AC·이동 수치와 독·방어막 상태 아이콘만 UI 색)을 따른다. [#967](https://github.com/minjunkim-labs/BGLike/issues/967) 뒤로 전투 효과도 이 절이 아니라 [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045)(유닛 팔레트)을 따른다. 토큰에 없는 색은 색상을 두고, 어두운 바닥(바닥 평균 상대 휘도 약 5~10%)에서 묻히는 가장 어두운 몸체 톤만 올렸다: 흙 어두운 톤 `#8A5C38`, 돌 어두운 톤 `#685E62`, 청록 `#2C545C`·`#488084`, 아이템 남색은 석재 `#3A4354`·`#525E75`로 바꿨다(#1010 전 아이콘과 #967 전 효과). 체력·치유 초록, 방어 하늘색, 불·독 계열은 토큰이 없고 이미 밝아 그대로 둔다. 능력치 6색은 유닛 팔레트 안의 색이다([능력치 아이콘](#능력치-아이콘-795)). 주사위 몸체색 중 성공 `#70C76D`·실패 `#DF6256`·절대성공 `#F4CF69`는 `unit.gd`·`dice_roll_view.gd` 상수와 값을 맞춰 두므로 그 코드가 토큰으로 바뀔 때 함께 바꾼다. 절대실패 보라 `#4A2A5C`는 `draw_dice.py`에만 있는 색이고 그대로 둔다.
+- **코드 생성 이펙트·아이콘 팔레트 (#912)**: `draw_*_effects.py`·`draw_*_icons.py`·`draw_dice.py`의 윤곽색은 `#090B0E`, 이펙트 흰색은 `#F2E9D8`, 황동 중간색은 강조 `#E5A952`로 맞췄다. #1010 뒤로 스킬·아이템·패시브·능력치·전투 수치 아이콘은, [#1040](https://github.com/minjunkim-labs/BGLike/issues/1040) 뒤로 상태 아이콘도 이 절이 아니라 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)(유닛 팔레트, HP·AC·이동 수치와 독·방어막 상태 아이콘만 UI 색)을 따른다. [#967](https://github.com/minjunkim-labs/BGLike/issues/967) 뒤로 전투 효과도 이 절이 아니라 [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045)(유닛 팔레트)을 따른다. 토큰에 없는 색은 색상을 두고, 어두운 바닥(바닥 평균 상대 휘도 약 5~10%)에서 묻히는 가장 어두운 몸체 톤만 올렸다: 흙 어두운 톤 `#8A5C38`, 돌 어두운 톤 `#685E62`, 청록 `#2C545C`·`#488084`, 아이템 남색은 석재 `#3A4354`·`#525E75`로 바꿨다(#1010 전 아이콘과 #967 전 효과). 체력·치유 초록, 방어 하늘색, 불·독 계열은 토큰이 없고 이미 밝아 그대로 둔다. 능력치 6색은 유닛 팔레트 안의 색이다([능력치 아이콘](#능력치-아이콘-795)). 주사위 테의 색 중 성공 `#70C76D`·실패 `#DF6256`·절대성공 `#F4CF69`·절대실패 `#7A4A94`는 `unit.gd`·`dice_roll_view.gd` 상수와 값을 맞춰 두므로 그 코드가 토큰으로 바뀔 때 함께 바꾼다. 주사위의 재질 색은 `draw_dice.py`의 `MATERIALS`에 있다.
 - **유닛 외형 기준 충돌**: 전사·궁수 도트의 외형 정리(`pixel-art.md` [방향](#방향)과 `warrior.md`·`archer.md`의 어긋남)는 [#913](https://github.com/minjunkim-labs/BGLike/issues/913)에서 최신 캐릭터 기획서 기준으로 정리하기로 정했고, [방향](#방향)의 유닛 설명에 반영했다.
 
 ## 검증과 현재 상태

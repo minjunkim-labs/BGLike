@@ -109,9 +109,10 @@ func _labels(node: Node) -> Array[String]:
 
 ## 화면의 식에서 차례대로 읽은 [굴린 눈, 더하는 값, 합, 비교, 목표, 결과]. 식의 라벨은 수와 이름표가 번갈아 온다.
 func _equation(help: HelpScreen, index: int) -> Array[String]:
-	var found: Array[String] = []
-	var labels: Array[Node] = help.sections[2].get_child(0).get_child(index).find_children("*", "Label", true, false)
-	for position: int in [0, 2, 6, 8, 10, 12]:
+	var card: Node = help.sections[2].get_child(0).get_child(index)
+	var found: Array[String] = [(card.find_children("*", "DieFace", true, false)[0] as DieFace).number]
+	var labels: Array[Node] = card.find_children("*", "Label", true, false)
+	for position: int in [1, 5, 7, 9, 11]:
 		found.append((labels[position] as Label).text)
 	return found
 
@@ -146,8 +147,12 @@ func _check_dice(help: HelpScreen) -> void:
 	_says("스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비", shove == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.STRENGTH))
 		and CombatActionRules.save_dc(warrior, "shove") == shove + 2)
 	var shown: Array = help.sections[2].find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	var faces: Dictionary[int, String] = {}
+	for die: DieFace in help.sections[2].get_child(1).find_children("*", "DieFace", true, false):
+		if die.number != "":
+			faces[die.sides] = die.number
 	for pair: Array in [[4, 2, 1, 3], [6, 4, 2, 6], [8, 6, 3, 9], [10, 8, 4, 12], [12, 10, 5, 15], [20, 15, 6, 24]]:
-		_check(CombatChecks.standard_value(pair[0]) == pair[1] and str(pair[1]) in shown and "d%d" % pair[0] in shown, "d%d의 표준값 %d" % pair.slice(0, 2))
+		_check(CombatChecks.standard_value(pair[0]) == pair[1] and faces.get(pair[0]) == str(pair[1]) and "d%d" % pair[0] in shown, "d%d의 표준값 %d" % pair.slice(0, 2))
 		_check("눈 %d~%d" % pair.slice(2) in shown and CombatChecks.damage_roll(pair[0], ScriptedDice.new([2], [pair[0]])) == pair[2]
 			and CombatChecks.damage_roll(pair[0], ScriptedDice.new([pair[0]], [pair[0]])) == pair[3], "d%d의 눈 %d~%d" % [pair[0], pair[2], pair[3]])
 

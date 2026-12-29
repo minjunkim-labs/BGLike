@@ -13,8 +13,6 @@ const HEAD: float = 30.0
 const RESOURCE_SCALE: float = 2.0
 const SKILL_ICON: String = "res://scenes/combat/art/icons/skills/%s.png"
 const ITEM_ICON: String = "res://scenes/combat/art/icons/items/%s.png"
-const DIE_ART: String = "res://scenes/combat/art/dice/d%d_%s.png"
-const DIE_SIZE: float = 48.0
 
 
 func controls() -> Control:
@@ -86,7 +84,7 @@ func turn() -> Control:
 func dice() -> Control:
 	var standard: Array[Control] = []
 	for sides: int in [4, 6, 8, 10, 12, 20]:
-		var die: Control = _die(sides, "rolling", str(CombatChecks.standard_value(sides)))
+		var die: Control = DieFace.new(sides, "", str(CombatChecks.standard_value(sides)))
 		var cell: VBoxContainer = UiType.column([die, _centered(UiType.note("d%d" % sides)),
 			_centered(UiType.note(tr("눈 %d~%d") % [CombatChecks.step(sides), CombatChecks.highest_value(sides)]))], 0)
 		die.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -313,7 +311,7 @@ func _equation(sides: int, face: String, rolled: int, bonus: String, total: int,
 	result.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
 	var verdict: Label = UiType.value(tr("명중") if won else tr("실패"))
 	verdict.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
-	var line: HBoxContainer = UiType.row([_named(_die(sides, face, str(rolled)), tr("굴린 눈")), _named(UiType.number(bonus), tr("더하는 값")), _named(UiType.number("="), ""),
+	var line: HBoxContainer = UiType.row([_named(DieFace.new(sides, face, str(rolled)), tr("굴린 눈")), _named(UiType.number(bonus), tr("더하는 값")), _named(UiType.number("="), ""),
 		_named(result, tr("합")), _named(UiType.number(compare), ""), _named(UiType.number(str(goal)), "%s %s" % [goal_name, goal_meaning]), _named(verdict, "")], 6)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
@@ -328,8 +326,8 @@ func _named(item: Control, meaning: String) -> VBoxContainer:
 
 ## 두 번 굴린 주사위. 쓰지 않는 쪽은 흐리다.
 func _pair(low: int, high: int, keeps_high: bool) -> HBoxContainer:
-	var lower: Control = _die(20, "failure" if not keeps_high else "rolling", str(low))
-	var higher: Control = _die(20, "success" if keeps_high else "rolling", str(high))
+	var lower: Control = DieFace.new(20, "failure" if not keeps_high else "", str(low))
+	var higher: Control = DieFace.new(20, "success" if keeps_high else "", str(high))
 	(lower if keeps_high else higher).modulate.a = 0.55
 	var line: HBoxContainer = UiType.row([lower, higher], 4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -337,21 +335,9 @@ func _pair(low: int, high: int, keeps_high: bool) -> HBoxContainer:
 
 
 func _failure_face() -> HBoxContainer:
-	var line: HBoxContainer = UiType.row([_die(20, "absolute_failure", CombatChecks.FAILURE_MARK)], 4)
+	var line: HBoxContainer = UiType.row([DieFace.new(20, "absolute_failure")], 4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
-
-
-func _die(sides: int, face: String, rolled: String) -> Control:
-	var die: TextureRect = UiType.icon(load(DIE_ART % [sides, face]) as Texture2D, DIE_SIZE)
-	var label: Label = UiType.value(rolled)
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_outline_color", HelpPicture.EDGE_COLOR)
-	label.add_theme_constant_override("outline_size", 4)
-	die.add_child(label)
-	return die
 
 
 ## 유리나 불리가 붙는 까닭 하나. 작은 장면과 그 아래 한마디다.
