@@ -149,7 +149,7 @@ func on_turn_started(unit: CombatUnit) -> void:
 	unit.oil_slipped = false
 	if unit.stealthed:
 		unit.stealthed = false
-		_resolution.logged.emit(tr("%s 은신 해제") % unit.get_display_name())
+		_resolution.logged.emit(tr("%s 은신 끝") % unit.get_display_name())
 	_clear_stun_from(unit)
 	# 집중은 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계). 살아 있는 시전자만 집중하므로 시계 슬롯이 없다.
 	if unit.concentration_turns == 1:
@@ -461,7 +461,7 @@ func break_stone_armor(unit: CombatUnit) -> void:
 func break_stealth(actor: CombatUnit) -> void:
 	if actor.stealthed:
 		actor.stealthed = false
-		_resolution.logged.emit(tr("%s 은신 해제") % actor.get_display_name())
+		_resolution.logged.emit(tr("%s 은신 끝") % actor.get_display_name())
 
 
 func apply_holy_veil(actor: CombatUnit) -> void:

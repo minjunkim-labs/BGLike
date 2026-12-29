@@ -700,7 +700,7 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	# 괴력의 사내로 멈춘 점프는 비용을 돌려주지 않고 출발 칸에 남는다 (전사 문서).
 	if actor.movement_left == 0:
 		CombatActionRules.pay(actor, "jump")
-		logged.emit(tr("%s 점프: 맞고 멈춤, 보조 행동 1 사용") % actor.get_display_name())
+		logged.emit(tr("%s 점프: 멈춤, 보조 행동 1 사용") % actor.get_display_name())
 		_finish()
 		return true
 	actor.spend_movement(cells[destination])

@@ -59,12 +59,12 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
 	"sweep": TranslationServer.tr("정면: 고른 주변 칸 쪽. 대각선도 됩니다.\n맞는 쪽: 적만, 시계방향으로 한 명씩\n적이 없어도: 쓸 수 있습니다."),
 	"cross_slash": TranslationServer.tr("명중과 피해: 벨 때마다 따로 굴립니다.\n한 번에 쓰러지면: 두 번째는 베지 않습니다."),
-	"steel_charge": TranslationServer.tr("명중하면: 1칸 밀치고 그 자리로 따라갑니다.\n대상이 쓰러져도: 그 자리로 갑니다.\n막혔거나 보스면: 피해만 줍니다.\n따라갈 때: 기회 공격을 받지 않습니다."),
+	"steel_charge": TranslationServer.tr("명중하면: 1칸 밀치고 그 자리로 따라갑니다.\n대상이 쓰러져도: 그 자리로 갑니다.\n밀어낼 곳이 없거나 보스면: 피해만 줍니다.\n따라갈 때: 기회 공격을 받지 않습니다."),
 	"holy_veil": TranslationServer.tr("피해를 받으면: 방어막이 HP보다 먼저 깎입니다.\n다시 쓰면: 더 큰 방어막만 남습니다."),
 	"battle_cry": TranslationServer.tr("받는 쪽: 지금 서 있는 아군\n전사가 쓰러져도: 이어집니다."),
-	"aegisal": TranslationServer.tr("기본 공격마다: 1발을 쓰고, 피해를 2번 굴려 높은 값을 씁니다.\n전투가 끝나면: 사라집니다."),
-	"bow_bash": TranslationServer.tr("명중하면: 반드시 1칸 밀칩니다.\n막혔거나 보스면: 피해만 줍니다.\n옆에 적이 있어도: 불리하지 않습니다."),
-	"pull": TranslationServer.tr("%d~%d칸 떨어진 대상을 끌어옵니다.\n대상이 힘 내성굴림에 성공하면 버팁니다.\n피해는 없고, 기회 공격도 일어나지 않습니다.\n다음 턴에는 쓸 수 없습니다.") % [PULL_MIN_RANGE, PULL_RANGE],
+	"aegisal": TranslationServer.tr("기본 공격마다: 1발을 쓰고 피해를 2번 굴려 높은 값을 씁니다.\n전투가 끝나면: 사라집니다."),
+	"bow_bash": TranslationServer.tr("명중하면: 대상이 버티지 못하고 1칸 밀려납니다.\n밀어낼 곳이 없거나 보스면: 피해만 줍니다.\n옆에 적이 있어도: 불리하지 않습니다."),
+	"pull": TranslationServer.tr("%d~%d칸 떨어진 대상을 끌어옵니다.\n대상이 힘 내성굴림에 성공하면 버팁니다.\n피해는 없고 기회 공격도 일어나지 않습니다.\n다음 턴에는 쓸 수 없습니다.") % [PULL_MIN_RANGE, PULL_RANGE],
 	"disengage": TranslationServer.tr("이번 턴이 끝날 때까지 이동해도 기회 공격을 받지 않습니다.\n이 스킬로 쏘지는 않습니다."),
 	"shove": TranslationServer.tr("내성굴림에 실패하면: 1칸 밀려납니다. 대각선도 됩니다.\n기절했거나 아군이면: 반드시 밀려납니다.\n보스: 밀리지 않습니다."),
 	"potion": TranslationServer.tr("최대 HP까지만 회복합니다."),
@@ -73,17 +73,17 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"oil_throw": TranslationServer.tr("겨눌 수 없는 칸: 지형, 물체, 적에 가려진 칸\n기름을 드나들면: 턴마다 한 번 내성굴림을 합니다.\n기름병: 쓰지 않습니다."),
 	"oil_bottle": TranslationServer.tr("겨눌 수 없는 칸: 지형, 물체, 적에 가려진 칸\n기름을 드나들면: 턴마다 한 번 내성굴림을 합니다.\n기름병: 물약 칸에서 1개를 씁니다."),
 	"trick_arrow": TranslationServer.tr("눈 | 속성 | 맞은 대상 | 칸 (빗나가도)\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상이 꺼짐 | 기름과 불이 씻김\n4~6 | 화염 | 화상 1중첩 | 기름에 불이 붙음\n아군이 있는 칸: 겨눌 수 있습니다.\n겨눌 수 없는 칸: 지형, 물체, 적에 가려진 칸"),
-	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n내 발밑: 겨눌 수 있습니다.\n겨눌 수 없는 칸: 지형, 물체, 적에 가려진 칸\n폭발: 가려진 칸에도 닿습니다.\n피해 보너스: 주사위를 여러 개 굴려도 한 번만 더합니다.\n기름에 닿으면: 불이 붙습니다."),
+	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n내 발밑: 겨눌 수 있습니다.\n겨눌 수 없는 칸: 지형, 물체, 적에 가려진 칸\n폭발: 가려진 칸에도 닿습니다.\n레벨과 솜씨 보너스: 주사위를 두 번 굴려도 한 번만 더합니다.\n기름에 닿으면: 불이 붙습니다."),
 	"reflex": TranslationServer.tr("공격에 맞기 직전: 피하면서 주변의 빈 칸으로 옮깁니다.\n쓸 수 없을 때: 명중을 굴리지 않는 공격, 넘어져 있는 동안"),
 	"whistle": TranslationServer.tr("방향: 아무 칸이나 누르면 그쪽으로 쏩니다.\n맞지 않는 적: 지형, 물체, 다른 적에 가려진 적"),
 	"stealth": TranslationServer.tr("적의 공격과 스킬: 나를 노리지 못합니다.\n기회 공격: 받지 않습니다.\n범위 공격과 장판: 그대로 맞습니다.\n풀릴 때: 피해를 주는 공격을 하면"),
 	"vine_pull": TranslationServer.tr("내성굴림에 실패하면: 내 주변의 빈 칸으로 끌려옵니다.\n기절한 적: 반드시 끌려옵니다.\n보스: 끌려오지 않습니다."),
 	"keystone": TranslationServer.tr("겨누는 칸: 적이나 물체가 있는 칸만\n주변에 적이 있으면: 공격이 불리합니다. 기절한 적은 괜찮습니다."),
 	"rock_wall": TranslationServer.tr("세울 곳: 유닛, 물체, 장판이 없는 땅\n개수: 2개까지. 더 세우면 먼저 세운 벽이 사라집니다.\n적: 길과 조준이 모두 막혔을 때만 벽을 칩니다."),
-	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위에서: 공격이 불리합니다.\n함정에서 떠날 때: 이동력이 절반(올림)이 되고 탈출을 굴립니다.\n탈출에 실패하면: 그 턴에는 더 이동하지 못합니다.\n지나가기만 하면: 걸리지 않습니다."),
+	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위에서: 공격이 불리합니다.\n함정에서 출발하면: 이동력이 절반(올림)이 되고 탈출을 굴립니다.\n탈출에 실패하면: 그 턴의 이동력이 0이 됩니다.\n지나가기만 하면: 걸리지 않습니다."),
 	"rock_sled": TranslationServer.tr("대상의 이동력: 쓰지 않습니다.\n기회 공격: 받지 않습니다.\n개미지옥과 기름: 굴리지 않고 빠져나옵니다.\n돌갑옷: 그대로 남습니다."),
-	"stone_armor": TranslationServer.tr("스스로 이동하면: 사라집니다.\n밀리거나 끌려가면: 남습니다."),
-	"stone_fairy": TranslationServer.tr("하는 일: 이동과 근접 기본 공격\n차례: 마법사 바로 뒤. Tab으로 고릅니다.\n사라질 때: 쓰러지거나 전투가 끝나면")
+	"stone_armor": TranslationServer.tr("이동력을 써서 이동하면: 사라집니다.\n밀리거나 끌려가면: 남습니다."),
+	"stone_fairy": TranslationServer.tr("할 수 있는 일: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤. Tab으로 고릅니다.\n사라질 때: 쓰러지거나 전투가 끝나면")
 })
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot", "mole_feet"]
@@ -103,7 +103,7 @@ static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dicti
 	"phalanx": TranslationServer.tr("아군과 인접하면: 전사와 그 아군의 AC가 1 오릅니다.\n아군이 여럿이어도: 더 오르지 않습니다.\n전사가 기절하면: 꺼집니다."),
 	"brawn": TranslationServer.tr("기회 공격이 명중하면: 대상의 이동력이 0이 되어 멈춥니다."),
 	"moving_shot": TranslationServer.tr("쓸 때: 턴마다 행동으로 하는 첫 원거리 공격 뒤\n효과: 주변의 빈 칸으로 1칸 뜁니다.\n이동력: 쓰지 않습니다.\n기회 공격: 받지 않습니다.\n다른 일을 하면: 뛸 기회가 사라집니다."),
-	"mole_feet": TranslationServer.tr("개미지옥에서: 이동력이 줄지 않고, 굴리지 않고 나옵니다.\n공격할 때: 개미지옥의 불리는 그대로 받습니다.\n기름에서: 미끄러지지 않습니다.")
+	"mole_feet": TranslationServer.tr("개미지옥에서: 이동력이 줄지 않고 탈출도 굴리지 않습니다.\n공격할 때: 개미지옥의 불리는 그대로 받습니다.\n기름에서: 미끄러지지 않습니다.")
 })
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
 const OVERLOAD_SELF_DAMAGE: int = 2

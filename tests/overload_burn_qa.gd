@@ -136,7 +136,7 @@ func _core_flow(kind: CombatUnit.Kind) -> void:
 		"%s 전제조건: 과부하 전, 전사 인접, 궁수 대각선" % tag)
 	# 항목 1: 과부하 전에는 근접해도 화상이 붙지 않는다.
 	await _boss_turn(boss)
-	_check(turns.current_unit == boss and _burns(warrior).is_empty() and not _has_log("화상 부여"),
+	_check(turns.current_unit == boss and _burns(warrior).is_empty() and not _has_log("화상에 걸림"),
 		"%s 과부하 전 보스 턴: 인접 전사에게 화상 없음" % tag)
 	# 항목 3: 이 턴 도중 과부하가 켜져도 이 턴에는 방출이 없다.
 	boss.hit_points = boss.get_max_hit_points() / 2
@@ -148,13 +148,13 @@ func _core_flow(kind: CombatUnit.Kind) -> void:
 	await _boss_turn(boss)
 	_check(_burns(warrior) == [2], "%s 다음 보스 턴: 전사 화상 1중첩, 기간 2: %s" % [tag, str(_burns(warrior))])
 	_check(boss.hit_points == hp_before - 2, "%s 과부하 자기 피해 2" % tag)
-	_check(_has_log("과부하: 자기 피해 2") and _has_log("과부하: ") and _has_log("화상 부여"),
-		"%s 과부하 자해·화상 부여 로그: %s" % [tag, str(log_lines)])
+	_check(_has_log("과부하: 자기 피해 2") and _has_log("과부하: ") and _has_log("화상에 걸림"),
+		"%s 과부하 자해·화상에 걸림 로그: %s" % [tag, str(log_lines)])
 	_check(popups.any(func(p: String) -> bool: return p.ends_with("|burn")) and popups.any(func(p: String) -> bool: return p.ends_with("|overload 2")),
 		"%s 화상 표시와 '과부하 2' 팝업 발생: %s" % [tag, str(popups)])
 	var own: int = log_lines.find_custom(func(l: String) -> bool: return "자기 피해" in l)
-	var burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상 부여" in l)
-	_check(own >= 0 and burn > own, "%s 로그 순서: 자기 피해 다음 화상 부여" % tag)
+	var burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상에 걸림" in l)
+	_check(own >= 0 and burn > own, "%s 로그 순서: 자기 피해 다음 화상에 걸림" % tag)
 	# 항목 6: 주변은 대각선을 포함한 8칸이라(diagonal.md 1-3) 대각선 궁수도 걸리고, 보스 자신은 걸리지 않는다.
 	_check(_burns(archer) == [2] and _burns(boss).is_empty(), "%s 대각선 궁수도 화상, 보스 자신은 화상 없음" % tag)
 	# 항목 4: 대상 턴 시작에 1d4 틱, 보스 다음 턴에 기존 화상 기간이 줄어든다.
@@ -178,7 +178,7 @@ func _edge_cases() -> void:
 	for _i: int in range(3):
 		actions.apply_status(boss, warrior, "burn")
 	await _boss_turn(boss)
-	_check(_burns(warrior).size() == 3 and not _has_log("아군 전사 화상 부여"), "화상 상한 3: 방출이 더 걸지 않음")
+	_check(_burns(warrior).size() == 3 and not _has_log("아군 전사 화상에 걸림"), "화상 상한 3: 방출이 더 걸지 않음")
 	# 항목 5: 물 위 유닛에게는 걸리지 않는다.
 	await _open_stage(8)
 	boss = units[2]
@@ -186,7 +186,7 @@ func _edge_cases() -> void:
 	_place(boss, 20)
 	actions.grid.water_cells = [warrior.cell]
 	await _boss_turn(boss)
-	_check(_burns(warrior).is_empty() and not _has_log("아군 전사 화상 부여"), "물 위 전사에게는 화상 없음")
+	_check(_burns(warrior).is_empty() and not _has_log("아군 전사 화상에 걸림"), "물 위 전사에게는 화상 없음")
 	# 항목 6: 2칸 이상 떨어진 아군, 높이 차 2인 아군.
 	await _open_stage(8)
 	boss = units[2]
@@ -213,7 +213,7 @@ func _edge_cases() -> void:
 	warrior = units[0]
 	_place(boss, 2)
 	await _boss_turn(boss)
-	_check(actions.is_over() and boss.hit_points <= 0 and _burns(warrior).is_empty() and not _has_log("화상 부여"),
+	_check(actions.is_over() and boss.hit_points <= 0 and _burns(warrior).is_empty() and not _has_log("화상에 걸림"),
 		"자기 피해로 보스 쓰러짐: 방출 없이 전투 종료")
 	# 항목 7: 보스 자신의 화상 틱으로 전투가 끝나도(자기 피해 2 뒤 HP 1) 방출 없이 승리 처리된다.
 	await _open_stage(8)
@@ -222,7 +222,7 @@ func _edge_cases() -> void:
 	_place(boss, 3)
 	actions.apply_status(warrior, boss, "burn")
 	await _boss_turn(boss)
-	_check(actions.is_over() and boss.hit_points <= 0 and _burns(warrior).is_empty() and not _has_log("화상 부여"),
+	_check(actions.is_over() and boss.hit_points <= 0 and _burns(warrior).is_empty() and not _has_log("화상에 걸림"),
 		"자기 피해 뒤 화상 틱으로 보스 쓰러짐: 방출 없이 전투 종료: %s" % str(log_lines))
 
 
@@ -277,9 +277,9 @@ func _real_ai_flow() -> void:
 	print("[OVERLOAD_BURN] AI 로그: %s" % str(log_lines))
 	print("[OVERLOAD_BURN] AI 팝업: %s" % str(popups))
 	var own: int = log_lines.find_custom(func(l: String) -> bool: return "자기 피해" in l)
-	var first_burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상 부여" in l)
+	var first_burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상에 걸림" in l)
 	var spin: int = log_lines.find_custom(func(l: String) -> bool: return "회전회오리" in l)
-	_check(own == 0 and first_burn > own and spin > first_burn, "AI 턴 로그 순서: 자기 피해 → 화상 부여 → 회전회오리")
-	_check(_has_log("과부하: 아군 전사 화상 부여") and _has_log("과부하: 아군 궁수 화상 부여"), "주변의 두 아군 모두 방출 로그")
+	_check(own == 0 and first_burn > own and spin > first_burn, "AI 턴 로그 순서: 자기 피해 → 화상에 걸림 → 회전회오리")
+	_check(_has_log("과부하: 아군 전사 화상에 걸림") and _has_log("과부하: 아군 궁수 화상에 걸림"), "주변의 두 아군 모두 방출 로그")
 	_check(popups.count("아군 전사|burn") == 1 and popups.count("아군 궁수|burn") == 1, "주변의 두 아군 모두 화상 표시 1번씩")
 	battle.set_process(false)

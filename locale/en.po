@@ -346,12 +346,12 @@ msgstr ""
 msgid ""
 "명중하면: 1칸 밀치고 그 자리로 따라갑니다.\n"
 "대상이 쓰러져도: 그 자리로 갑니다.\n"
-"막혔거나 보스면: 피해만 줍니다.\n"
+"밀어낼 곳이 없거나 보스면: 피해만 줍니다.\n"
 "따라갈 때: 기회 공격을 받지 않습니다."
 msgstr ""
 "On a hit: Push the target 1 tile and follow into its place\n"
 "Target down: You still move into its place\n"
-"Blocked or a boss: Deals damage only\n"
+"No room or a boss: Deals damage only\n"
 "Following: Draws no opportunity attacks"
 
 #: scenes/combat/action_rules.gd
@@ -372,7 +372,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"기본 공격마다: 1발을 쓰고, 피해를 2번 굴려 높은 값을 씁니다.\n"
+"기본 공격마다: 1발을 쓰고 피해를 2번 굴려 높은 값을 씁니다.\n"
 "전투가 끝나면: 사라집니다."
 msgstr ""
 "Each basic attack: Uses 1, rolls damage 2 times and keeps the higher result\n"
@@ -380,19 +380,19 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"명중하면: 반드시 1칸 밀칩니다.\n"
-"막혔거나 보스면: 피해만 줍니다.\n"
+"명중하면: 대상이 버티지 못하고 1칸 밀려납니다.\n"
+"밀어낼 곳이 없거나 보스면: 피해만 줍니다.\n"
 "옆에 적이 있어도: 불리하지 않습니다."
 msgstr ""
-"On a hit: Always pushes 1 tile\n"
-"Blocked or a boss: Deals damage only\n"
+"On a hit: Pushes 1 tile with no save\n"
+"No room or a boss: Deals damage only\n"
 "Enemy near: No disadvantage"
 
 #: scenes/combat/action_rules.gd
 msgid ""
 "%d~%d칸 떨어진 대상을 끌어옵니다.\n"
 "대상이 힘 내성굴림에 성공하면 버팁니다.\n"
-"피해는 없고, 기회 공격도 일어나지 않습니다.\n"
+"피해는 없고 기회 공격도 일어나지 않습니다.\n"
 "다음 턴에는 쓸 수 없습니다."
 msgstr ""
 "Pull in a target %d–%d tiles away.\n"
@@ -476,14 +476,14 @@ msgid ""
 "내 발밑: 겨눌 수 있습니다.\n"
 "겨눌 수 없는 칸: 지형, 물체, 적에 가려진 칸\n"
 "폭발: 가려진 칸에도 닿습니다.\n"
-"피해 보너스: 주사위를 여러 개 굴려도 한 번만 더합니다.\n"
+"레벨과 솜씨 보너스: 주사위를 두 번 굴려도 한 번만 더합니다.\n"
 "기름에 닿으면: 불이 붙습니다."
 msgstr ""
 "Allies and you are hit too.\n"
 "Aim: Your own tile works too\n"
 "Can't aim at: Tiles behind cover or enemies\n"
 "Blast: Reaches tiles behind cover\n"
-"Damage bonus: Added once, however many dice you roll\n"
+"Level and Finesse bonus: Added once, not per die\n"
 "On oil: It catches fire"
 
 #: scenes/combat/action_rules.gd
@@ -546,14 +546,14 @@ msgstr ""
 msgid ""
 "아군도 걸립니다.\n"
 "함정 위에서: 공격이 불리합니다.\n"
-"함정에서 떠날 때: 이동력이 절반(올림)이 되고 탈출을 굴립니다.\n"
-"탈출에 실패하면: 그 턴에는 더 이동하지 못합니다.\n"
+"함정에서 출발하면: 이동력이 절반(올림)이 되고 탈출을 굴립니다.\n"
+"탈출에 실패하면: 그 턴의 이동력이 0이 됩니다.\n"
 "지나가기만 하면: 걸리지 않습니다."
 msgstr ""
 "Allies are caught too.\n"
 "On the pit: Disadvantage on attack rolls\n"
-"Leaving it: Movement is halved (rounded up) and you roll to escape\n"
-"Escape fails: No more movement this turn\n"
+"Starting on it: Movement is halved (rounded up) and you roll to escape\n"
+"Escape fails: Movement drops to 0 this turn\n"
 "Passing through: No roll"
 
 #: scenes/combat/action_rules.gd
@@ -570,19 +570,19 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"스스로 이동하면: 사라집니다.\n"
+"이동력을 써서 이동하면: 사라집니다.\n"
 "밀리거나 끌려가면: 남습니다."
 msgstr ""
-"Moves on its own: Stone Armor ends\n"
+"Spends movement to move: Stone Armor ends\n"
 "Pushed or pulled: Stone Armor stays"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"하는 일: 이동과 근접 기본 공격\n"
+"할 수 있는 일: 이동과 근접 기본 공격만\n"
 "차례: 마법사 바로 뒤. Tab으로 고릅니다.\n"
 "사라질 때: 쓰러지거나 전투가 끝나면"
 msgstr ""
-"Can do: Move and make melee basic attacks\n"
+"Can do: Move and make melee basic attacks only\n"
 "Turn: Right after the Mage. Pick it with Tab\n"
 "Leaves: When it goes down or the battle ends"
 
@@ -632,7 +632,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"개미지옥에서: 이동력이 줄지 않고, 굴리지 않고 나옵니다.\n"
+"개미지옥에서: 이동력이 줄지 않고 탈출도 굴리지 않습니다.\n"
 "공격할 때: 개미지옥의 불리는 그대로 받습니다.\n"
 "기름에서: 미끄러지지 않습니다."
 msgstr ""
@@ -799,8 +799,8 @@ msgid "%s 점프: 회피하느라 취소, 보조 행동 1 사용"
 msgstr "%s Jump: canceled by a dodge, 1 bonus action spent"
 
 #: scenes/combat/actions.gd
-msgid "%s 점프: 맞고 멈춤, 보조 행동 1 사용"
-msgstr "%s Jump: hit and stopped, 1 bonus action spent"
+msgid "%s 점프: 멈춤, 보조 행동 1 사용"
+msgstr "%s Jump: stopped, 1 bonus action spent"
 
 #: scenes/combat/actions.gd
 msgid "%s 점프: 이동 %d, 보조 행동 1 · 남은 이동 %d"
@@ -1089,7 +1089,7 @@ msgstr "%s hatches 1 %s"
 
 #: scenes/combat/actions.gd
 msgid "%s 은신: 다음 턴이 시작될 때까지 적이 노리지 못함"
-msgstr "%s Stealth: enemies can't target them until their next turn"
+msgstr "%s Stealth: enemies can't target this unit until its next turn starts"
 
 #: scenes/combat/actions.gd
 msgid "%s 애기살 급조: 애기살 %d발"
@@ -2486,7 +2486,7 @@ msgstr "Sand and oil don't catch your feet."
 #: scenes/combat/skill_guide.gd
 msgid ""
 "대상: 닿는 아군 중 HP가 가장 낮은 쪽\n"
-"닿는 아군이 없으면: 가까운 아군에게 걸어가고, 닿으면 공격합니다."
+"닿는 아군이 없으면: 가까운 아군에게 걸어가고 닿으면 공격합니다."
 msgstr ""
 "Target: The ally in reach with the lowest HP\n"
 "No ally in reach: Walks to the nearest ally and attacks if it can"
@@ -2517,7 +2517,7 @@ msgstr ""
 msgid ""
 "쓸 때: 공격하기 전에\n"
 "대상: 사거리 안에서 가장 먼 아군\n"
-"사거리 안에 없으면: 걸어가고, 닿으면 끌어옵니다.\n"
+"사거리 안에 없으면: 걸어가고 닿으면 끌어옵니다.\n"
 "효과: 옆으로 끌어옵니다.\n"
 "끌려간 칸이 낭떠러지면: 떨어져 쓰러집니다.\n"
 "쓴 다음 턴: 쓸 수 없습니다."
@@ -2541,7 +2541,7 @@ msgstr ""
 msgid ""
 "쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n"
 "대상: 가장 가까운 아군 쪽, 독안개 밖의 아군부터\n"
-"사거리 밖이면: 걸어가고, 닿으면 깝니다.\n"
+"사거리 밖이면: 걸어가고 닿으면 깝니다.\n"
 "깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림을 합니다."
 msgstr ""
 "When: It has fewer than 2 fogs down\n"
@@ -2566,7 +2566,7 @@ msgid "아군과 자신도 맞습니다."
 msgstr "Allies and you are hit too."
 
 #: scenes/combat/skill_guide.gd
-msgid "집중하는 동안 이동만 할 수 있고, 이동하면 집중이 끝납니다."
+msgid "집중하는 동안 이동만 할 수 있고 이동하면 집중이 끝납니다."
 msgstr "While concentrating you can only move, and moving ends it."
 
 #: scenes/combat/skill_guide.gd
@@ -2574,7 +2574,7 @@ msgid "집중"
 msgstr "Concentration"
 
 #: scenes/combat/skill_guide.gd
-msgid "행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고, 피해를 받아도 이어집니다."
+msgid "행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고 피해를 받아도 이어집니다."
 msgstr "No actions, bonus actions or reactions. Moving or being stunned ends it. Damage doesn't"
 
 #: scenes/combat/skill_guide.gd
@@ -2610,7 +2610,7 @@ msgid "대각선을 뺀 옆 4칸"
 msgstr "The 4 tiles beside you, not diagonals"
 
 #: scenes/combat/skill_guide.gd
-msgid "이 유닛의 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."
+msgid "걸린 유닛의 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 꺼집니다."
 msgstr "Each stack deals damage at the start of the unit's turn. Entering water ends it"
 
 #: scenes/combat/skill_guide.gd
@@ -2952,7 +2952,7 @@ msgid "집중 최대 %d턴"
 msgstr "Concentration, up to %d turns"
 
 #: scenes/combat/status_clock.gd
-msgid "%s 은신 해제"
+msgid "%s 은신 끝"
 msgstr "%s leaves Stealth"
 
 #: scenes/combat/status_clock.gd

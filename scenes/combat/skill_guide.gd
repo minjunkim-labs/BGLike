@@ -104,13 +104,13 @@ static var ENEMY_RULES: Dictionary[String, String]:
 		return _enemy_rules.value()
 static var _enemy_rules: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"attack": TranslationServer.tr("대상: 닿는 아군 중 HP가 가장 낮은 쪽\n닿는 아군이 없으면: 가까운 아군에게 걸어가고, 닿으면 공격합니다."),
+	"attack": TranslationServer.tr("대상: 닿는 아군 중 HP가 가장 낮은 쪽\n닿는 아군이 없으면: 가까운 아군에게 걸어가고 닿으면 공격합니다."),
 	"second_wind": TranslationServer.tr("쓸 때: HP가 절반 이하면, 공격하기 전에"),
 	"disengage": TranslationServer.tr("쓸 때: 아군이 주변에 붙으면\n효과: 기회 공격을 받지 않고 물러난 뒤 쏩니다."),
 	"spawn": TranslationServer.tr("쓸 때: 턴마다 공격 대신\n효과: 인접한 빈 칸에 새끼 거미 1마리를 낳습니다.\n빈 칸이 없거나 새끼 거미가 %d마리면: 공격합니다.") % CombatActionRules.MAX_SPIDERLINGS,
-	"pull": TranslationServer.tr("쓸 때: 공격하기 전에\n대상: 사거리 안에서 가장 먼 아군\n사거리 안에 없으면: 걸어가고, 닿으면 끌어옵니다.\n효과: 옆으로 끌어옵니다.\n끌려간 칸이 낭떠러지면: 떨어져 쓰러집니다.\n쓴 다음 턴: 쓸 수 없습니다."),
+	"pull": TranslationServer.tr("쓸 때: 공격하기 전에\n대상: 사거리 안에서 가장 먼 아군\n사거리 안에 없으면: 걸어가고 닿으면 끌어옵니다.\n효과: 옆으로 끌어옵니다.\n끌려간 칸이 낭떠러지면: 떨어져 쓰러집니다.\n쓴 다음 턴: 쓸 수 없습니다."),
 	"spin": TranslationServer.tr("쓸 때: 둘레 3×3칸, 높이 차 1 이하에 아군 2명 이상\n대상: 그 아군 모두"),
-	"fog": TranslationServer.tr("쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n대상: 가장 가까운 아군 쪽, 독안개 밖의 아군부터\n사거리 밖이면: 걸어가고, 닿으면 깝니다.\n깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림을 합니다.")
+	"fog": TranslationServer.tr("쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n대상: 가장 가까운 아군 쪽, 독안개 밖의 아군부터\n사거리 밖이면: 걸어가고 닿으면 깝니다.\n깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림을 합니다.")
 })
 static var RANGED_ATTACK_INTRO: String:
 	get:
@@ -130,7 +130,7 @@ static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[S
 ## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
 static var CONCENTRATION_WARNING: String:
 	get:
-		return TranslationServer.tr("집중하는 동안 이동만 할 수 있고, 이동하면 집중이 끝납니다.")
+		return TranslationServer.tr("집중하는 동안 이동만 할 수 있고 이동하면 집중이 끝납니다.")
 ## 규칙 표에서 그림과 색으로 구분하는 속성.
 const WATER_COLOR: Color = Color("5cc8ff")
 const FIRE_COLOR: Color = Color("ffb454")
@@ -145,13 +145,13 @@ static var TERMS: Dictionary[String, String]:
 		return _terms.value()
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고, 피해를 받아도 이어집니다."),
+	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고 피해를 받아도 이어집니다."),
 	TranslationServer.tr("산만함"): TranslationServer.tr("공격과 내성굴림이 불리합니다."),
 	TranslationServer.tr("곡사"): TranslationServer.tr("높이 날아가 엄폐와 막힌 길을 넘습니다."),
 	TranslationServer.tr("불리"): TranslationServer.tr("두 번 굴려 낮은 값을 씁니다."),
 	TranslationServer.tr("주변"): TranslationServer.tr("둘러싼 8칸, 높이 차 1까지. 모서리 양쪽이 벽이면 닿지 않습니다."),
 	TranslationServer.tr("인접"): TranslationServer.tr("대각선을 뺀 옆 4칸"),
-	TranslationServer.tr("화상"): TranslationServer.tr("이 유닛의 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 풀립니다."),
+	TranslationServer.tr("화상"): TranslationServer.tr("걸린 유닛의 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 꺼집니다."),
 	"AC": TranslationServer.tr("공격이 이 값 이상 나오면 맞습니다."),
 	TranslationServer.tr("내성굴림"): TranslationServer.tr("효과를 버티는 굴림. DC 이상 나오면 버팁니다.")
 })
