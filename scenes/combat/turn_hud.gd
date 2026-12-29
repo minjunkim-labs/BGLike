@@ -1973,16 +1973,18 @@ func show_unit(shown: CombatUnit) -> void:
 	health_bar.value = unit.hit_points
 	shield_bar.show_shield(unit.get_bar_fractions())
 	var phalanx: int = grid.phalanx_bonus(unit) if grid != null else 0
-	# 방어막 수치가 붙으면 하트 그림만 남기고 `HP`를 뺀다. 창의 폭과 왼쪽 끝이 그대로다.
+	# 방어막 수치가 붙으면 하트 그림만 남기고 `HP`를 빼고 칸 사이도 좁힌다. 창의 폭과 왼쪽 끝이 그대로다.
+	var gap: String = "  "
 	var hit_points_text: String = tr("HP %d/%d") % [unit.hit_points, unit.get_max_hit_points()]
 	if unit.shield_points > 0:
 		hit_points_text = "%d/%d[color=#%s]+%d[/color]" % [unit.hit_points, unit.get_max_hit_points(),
 			CombatUnit.SHIELD_COLOR.to_html(false), unit.shield_points]
-	vitals_label.text = "[img=12x12]%s[/img] %s  [img=12x12]%s[/img] %s  [img=12x12]%s[/img] %d/%d" % [
+		gap = " "
+	vitals_label.text = "[img=12x12]%s[/img] %s%s[img=12x12]%s[/img] %s%s[img=12x12]%s[/img] %d/%d" % [
 		CombatUnit.stat_icon_path("hp"),
-		hit_points_text,
+		hit_points_text, gap,
 		CombatUnit.stat_icon_path("ac"),
-		tr("AC %d") % (unit.get_armor_class() + phalanx),
+		tr("AC %d") % (unit.get_armor_class() + phalanx), gap,
 		CombatUnit.stat_icon_path("movement"),
 		unit.movement_left,
 		unit.get_movement(),

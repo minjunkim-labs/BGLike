@@ -562,9 +562,15 @@ func _test_resources() -> void:
 		and absf(hud.health_bar.ratio - fractions.x) < 0.01 and shield.end.x <= hud.health_bar.size.x - 1.0,
 		"유닛 정보 HP 막대의 HP와 방어막 구간은 맵 위 막대와 같은 비율: %s / %s" % [shield, fractions])
 	var card: Control = hud.get_node("UnitDetails") as Control
+	# 네 수가 모두 두 자리인 가장 넓은 때.
 	units[0].shield_points = 24
+	units[0].stone_armored = true
+	units[0].armor = {"stats": {"defense_bonus": 5, "max_hit_points": 13}}
+	units[0].hit_points = units[0].get_max_hit_points()
 	hud.show_unit(units[0])
-	_check(card.position.x == hud.size.x - CombatTurnHud.DETAILS_LEFT, "방어막 수치가 붙어도 유닛 정보의 왼쪽 끝은 그대로: %s" % card.position.x)
+	_check(card.position.x == hud.size.x - CombatTurnHud.DETAILS_LEFT,
+		"방어막 수치가 붙어도 유닛 정보의 왼쪽 끝은 그대로: %s, %s" % [card.position.x, hud.vitals_label.get_parsed_text()])
+	units[0].armor = {}
 	_check((buttons["holy_veil"] as Button).disabled, "보조 행동 소진 비활성화")
 	units[0].clear_unit_effects()
 	units[0].movement_left = 0
