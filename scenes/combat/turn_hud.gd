@@ -18,8 +18,6 @@ signal start_battle_requested
 signal threat_toggled
 ## `[Esc] 메뉴`를 눌렀을 때. 전투 화면이 Esc와 같은 규칙으로 일시정지 메뉴를 연다.
 signal menu_requested
-## 유닛 정보 창의 크기가 달라졌다. 걸린 효과의 수에 따라 길어진다.
-signal card_resized
 
 # Space는 적 턴 가속 키다. 반응·턴 종료 확인 창의 포커스된 버튼을 누르지 않는다.
 class SpaceBlocker extends Node:
@@ -819,7 +817,6 @@ func _configure_unit_card() -> void:
 	details.grow_vertical = Control.GROW_DIRECTION_END
 	# 유닛을 바꿔 볼 때마다 창의 크기가 달라지지 않게 폭을 고정한다. HP가 세 자리인 보스만 조금 더 넓다.
 	($UnitDetails/UnitPanel as Control).custom_minimum_size.x = DETAILS_LEFT - DETAILS_MARGIN
-	($UnitDetails/UnitPanel as Control).resized.connect(card_resized.emit)
 	var info: VBoxContainer = $UnitDetails/UnitPanel/Info as VBoxContainer
 	var header_row: HBoxContainer = HBoxContainer.new()
 	header_row.name = "HeaderRow"

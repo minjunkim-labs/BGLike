@@ -104,7 +104,14 @@ var _glance_home: Vector2
 ## 튜토리얼 안내 창이 덮는 아래 끝(화면 위에서 잰 논리 px, 없으면 0). 유닛이 그 아래에 보이게 위쪽 영역을 줄인다.
 var top_covered: float = 0.0
 ## 행동 유닛의 정보 창이 덮는 자리(논리 화면 px, 없으면 빈 값). 주사위와 걸린 효과가 늘 보여 창이 커서, 유닛이 그 뒤로 들어가면 비켜 비춘다.
-var card: Rect2
+## 창의 크기는 턴이 넘어온 다음 프레임에 정해지므로, 턴 이동 중에 바뀌면 도착할 자리를 다시 잡는다.
+var card: Rect2:
+	set(value):
+		if card == value:
+			return
+		card = value
+		if _turning and _glance_left <= 0.0 and is_instance_valid(_followed):
+			_turn_to = _framed_focus(_turn_goal)
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0
 var _shake_elapsed: float = 0.0
@@ -458,7 +465,9 @@ func _beside_card(point: Vector2, focus: Vector2) -> Vector2:
 	var seen: Rect2 = _seen_area().grow(1.0)
 	for body: Vector2 in [Vector2(CARD_SIDE_ZOOMED, SEEN_TOP_ZOOMED), Vector2.ZERO]:
 		var zone: Rect2 = _card_zone(body)
-		var moves: Array[Vector2] = [Vector2(zone.position.x - 1.0 - spot.x, 0.0), Vector2(0.0, zone.end.y - spot.y)]
+		if not zone.has_point(spot):
+			break
+		var moves: Array[Vector2] = [Vector2(zone.position.x - 1.0 - spot.x, 0.0), Vector2(0.0, zone.end.y + 1.0 - spot.y)]
 		moves.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
 		for move: Vector2 in moves:
 			var moved: Vector2 = _clamp_focus(focus - move / zoom.x)

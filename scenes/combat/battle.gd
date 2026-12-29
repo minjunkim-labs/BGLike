@@ -172,7 +172,6 @@ func _ready() -> void:
 		tutorial.reaction_closed())
 	hud.grid = actions.grid
 	hud.grounds = actions.grounds
-	hud.card_resized.connect(_refresh_camera_card)
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
@@ -640,6 +639,7 @@ func _process(delta: float) -> void:
 		_autosave(combat_state())
 	_sync_time_scale()
 	_refresh_status_hover()
+	_refresh_camera_card()
 	var actor: CombatUnit = turns.current_unit
 	if (not waiting_for_start and actor != null and not actor.is_ally and not actions.busy
 		and not actions.is_over() and not _enemy_turn_running):
@@ -1496,7 +1496,6 @@ func _refresh_turn_tile() -> void:
 ## 카메라가 따라갈 행동 유닛을 알린다(#516 2절). 유닛이나 순환이 바뀔 때만 카메라가 새로 시작한다.
 func _refresh_camera_follow() -> void:
 	camera.top_covered = tutorial.covered_top()
-	_refresh_camera_card()
 	camera.follow_turn(_acting_unit(), turns.round_number, units)
 
 
