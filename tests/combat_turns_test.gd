@@ -576,10 +576,12 @@ func _test_scene() -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	var enemy_archer: CombatUnit = scene_units[3]
 	hud.show_unit(enemy_archer)
+	hud.set_stats_expanded(false)
 	var chips: Array[Node] = hud.enemy_skill_row.get_children()
 	_check(hud.enemy_skill_row.is_visible_in_tree() and not hud.stats_details_box.visible
 		and chips.map(func(chip: Button) -> String: return chip.text) == ["공격", "물러서며 쏘기"],
 		"능력치를 접어 두어도 적의 스킬 이름이 보임: %s" % [chips.map(func(chip: Button) -> String: return chip.text)])
+	hud.set_stats_expanded(true)
 	_check((chips[1] as Button).tooltip_text == CombatSkillGuide.enemy_tip(enemy_archer, "disengage"), "스킬 이름의 호버는 그 적의 설명")
 	hud.show_unit(enemy_archer)
 	_check(hud.enemy_skill_row.get_children() == chips, "같은 적을 다시 보이면 버튼을 새로 만들지 않음")

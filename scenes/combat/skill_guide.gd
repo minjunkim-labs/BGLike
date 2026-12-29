@@ -199,6 +199,14 @@ static func enemy_tip(unit: CombatUnit, skill: String) -> String:
 	return "\n".join(lines)
 
 
+## 능력치 칸의 설명: 주사위 이름, 나오는 눈, 쓰는 곳.
+static func ability_tip(unit: CombatUnit, ability: CombatUnit.Ability) -> String:
+	var sides: int = unit.get_ability_sides(ability)
+	return "%s\n%s\n%s" % [CombatUnit.ability_text(unit, ability),
+		TranslationServer.tr("%d면 주사위: ×(절대실패) 한 면과 %d~%d") % [sides, CombatChecks.step(sides), CombatChecks.highest_value(sides)],
+		"\n".join(ability_uses(unit, ability))]
+
+
 ## 유닛이 능력치를 쓰는 곳. 한 줄이 `쓰임: 무엇`이다. 지금 가진 동작과 장비, 이 유닛이 받을 수 있는 내성굴림만 적는다.
 static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
 	var lines: PackedStringArray = []

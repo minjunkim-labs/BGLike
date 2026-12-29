@@ -67,6 +67,7 @@
 # res://scenes/combat/tutorial_content.gd
 # res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
+# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit.tscn
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
@@ -1527,7 +1528,6 @@ msgstr ""
 
 #: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
-#: scenes/combat/turn_hud.gd
 #: scenes/hub/shell_club_screen.gd
 msgid "없음"
 msgstr ""
@@ -2489,6 +2489,10 @@ msgid "DC 이상이면 버팀"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+msgid "%d면 주사위: ×(절대실패) 한 면과 %d~%d"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
 msgid "차례 순서"
 msgstr ""
 
@@ -2717,6 +2721,7 @@ msgid "모든 아군"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 msgid "%d칸"
 msgid_plural "%d칸"
 msgstr[0] ""
@@ -2807,6 +2812,7 @@ msgid "대상의 %s"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "%d턴"
 msgstr ""
 
@@ -3080,6 +3086,7 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
+#: scenes/combat/turn_hud.gd
 msgid "방어막 %d"
 msgstr ""
 
@@ -3157,11 +3164,11 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "능력치 ▴"
+msgid "능력치 접기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "능력치 ▾"
+msgid "능력치 펼치기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3269,23 +3276,11 @@ msgid "적 턴 묶음 · Space: 빠르게"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "조작: %s"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "진행: %s"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
 msgid "상태: %s"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "상태:"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "HP %d/%d"
+msgid "0이 되면 쓰러집니다."
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3293,11 +3288,31 @@ msgid "AC %d"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "적의 명중굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "이동력 %s"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "이번 턴에 더 움직일 수 있는 칸 수입니다."
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "기본 공격의 명중굴림에 더합니다."
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "사거리 %d칸"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "기본 공격이 닿는 거리입니다."
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

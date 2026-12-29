@@ -67,6 +67,7 @@
 # res://scenes/combat/tutorial_content.gd
 # res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
+# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit.tscn
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
@@ -1641,7 +1642,6 @@ msgstr " (Refined +%d)"
 
 #: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
-#: scenes/combat/turn_hud.gd
 #: scenes/hub/shell_club_screen.gd
 msgid "없음"
 msgstr "None"
@@ -2628,6 +2628,10 @@ msgid "DC 이상이면 버팀"
 msgstr "Roll the DC or higher to resist"
 
 #: scenes/combat/skill_guide.gd
+msgid "%d면 주사위: ×(절대실패) 한 면과 %d~%d"
+msgstr "%d-sided die: one × (absolute failure) face, then %d–%d"
+
+#: scenes/combat/skill_guide.gd
 msgid "차례 순서"
 msgstr "turn order"
 
@@ -2856,6 +2860,7 @@ msgid "모든 아군"
 msgstr "All allies"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 msgid "%d칸"
 msgid_plural "%d칸"
 msgstr[0] "%d tile"
@@ -2946,6 +2951,7 @@ msgid "대상의 %s"
 msgstr "Target's %s"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "%d턴"
 msgstr "%d turns"
 
@@ -3264,6 +3270,7 @@ msgstr ""
 "Leaving an enemy's side this turn draws no opportunity attacks."
 
 #: scenes/combat/status_clock.gd
+#: scenes/combat/turn_hud.gd
 msgid "방어막 %d"
 msgstr "Shield %d"
 
@@ -3350,12 +3357,12 @@ msgstr ""
 "End your turn?"
 
 #: scenes/combat/turn_hud.gd
-msgid "능력치 ▴"
-msgstr "Stats ▴"
+msgid "능력치 접기"
+msgstr "Hide ability dice"
 
 #: scenes/combat/turn_hud.gd
-msgid "능력치 ▾"
-msgstr "Stats ▾"
+msgid "능력치 펼치기"
+msgstr "Show ability dice"
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 범위 켜짐"
@@ -3464,36 +3471,44 @@ msgid "적 턴 묶음 · Space: 빠르게"
 msgstr "Enemies' turn · Space: faster"
 
 #: scenes/combat/turn_hud.gd
-msgid "조작: %s"
-msgstr "Controlling: %s"
-
-#: scenes/combat/turn_hud.gd
-msgid "진행: %s"
-msgstr "Acting: %s"
-
-#: scenes/combat/turn_hud.gd
 msgid "상태: %s"
 msgstr "Status: %s"
 
 #: scenes/combat/turn_hud.gd
-msgid "상태:"
-msgstr "Status:"
-
-#: scenes/combat/turn_hud.gd
-msgid "HP %d/%d"
-msgstr "HP %d/%d"
+msgid "0이 되면 쓰러집니다."
+msgstr "At 0, the unit goes down."
 
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
+msgid "적의 명중굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr "An enemy's attack roll below this number misses."
+
+#: scenes/combat/turn_hud.gd
+msgid "이동력 %s"
+msgstr "Movement %s"
+
+#: scenes/combat/turn_hud.gd
+msgid "이번 턴에 더 움직일 수 있는 칸 수입니다."
+msgstr "How many more tiles the unit can move this turn."
+
+#: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
 msgstr "Hit %+d"
 
 #: scenes/combat/turn_hud.gd
+msgid "기본 공격의 명중굴림에 더합니다."
+msgstr "Added to the basic attack's attack roll."
+
+#: scenes/combat/turn_hud.gd
 msgid "사거리 %d칸"
 msgstr "Range %d"
+
+#: scenes/combat/turn_hud.gd
+msgid "기본 공격이 닿는 거리입니다."
+msgstr "How far the basic attack reaches."
 
 #: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"

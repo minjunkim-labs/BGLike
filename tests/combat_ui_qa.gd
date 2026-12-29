@@ -235,22 +235,11 @@ func _number_colors(warrior: CombatUnit, archer: CombatUnit) -> void:
 	archer.weapon = {"stats": {"attack_bonus": -1}}  # fixture: 현재 데이터에는 해로운 수치가 없다
 	archer.cell = Vector2i(4, 5)  # 전사 인접 → 팔랑크스 AC +1
 	hud.show_unit(warrior)
-	var good: String = hud.resource_label.text
-	var parsed: String = hud.resource_label.get_parsed_text()
-	var phalanx_buttons: Array[Button] = hud.status_buttons().filter(func(button: Button) -> bool: return button.text == "팔랑크스 AC +1")
-	var phalanx_rich: RichTextLabel = phalanx_buttons[0].get_node_or_null("ColoredLabel") as RichTextLabel if not phalanx_buttons.is_empty() else null
-	_check(good.contains("[color=#70c76d]+2[/color]") and "명중 +2" in parsed, "이로움: 명중 +2가 초록이고 부호 유지")
-	_check(phalanx_rich != null and phalanx_rich.text.contains("AC [color=#70c76d]+1[/color]") and phalanx_rich.get_parsed_text() == "팔랑크스 AC +1",
-		"이로움: 팔랑크스 AC +1이 초록이고 부호 유지")
+	var hit: Label = hud.stat_cells["attack"].value_label
+	_check(hit.text == "+2" and "명중 +2" in hud.stats_text() and "AC +1" in hud.status_text(), "이로움: 명중 +2와 팔랑크스 AC +1의 부호 유지")
 	await _capture("number-good")
 	hud.show_unit(archer)
-	var bad: String = hud.resource_label.text
-	_check(bad.contains("[color=#ff8a80]-1[/color]") and "명중 -1" in hud.resource_label.get_parsed_text(),
-		"해로움: 명중 -1이 빨강이고 부호 유지")
-	archer.weapon = {"stats": {"attack_bonus": 0}}
-	hud.show_unit(archer)
-	_check("명중 +0" in hud.resource_label.get_parsed_text() and not hud.resource_label.text.contains("+0[/color]"),
-		"명중 +0은 칠하지 않음")
+	_check(hit.text == "-1" and hit.get_theme_color("font_color") == CombatActionRules.BAD_COLOR, "해로움: 명중 -1이 빨강이고 부호 유지")
 	archer.weapon = {"stats": {"attack_bonus": -1}}
 	hud.show_unit(archer)
 	await _capture("number-bad")

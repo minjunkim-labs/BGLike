@@ -63,12 +63,12 @@ func _test_mouse_controls_and_inspection() -> void:
 	_check(turns.current_unit == units[0] and units[0].action_left == 1
 		and units[2].hit_points == 12 and (battle.get("selection") as CombatSelection).preview_target == null,
 		"적 초상을 반복 클릭해도 공격 준비·실행·조작 전환 없음")
-	_check(hud.unit_label.text == "풋내기 야만인" and hud.actor_label.text == "조작: 아군 전사" and hud.actor_label.visible
-		and "자연" not in hud.resource_label.get_parsed_text() and "정신" not in hud.resource_label.get_parsed_text()
-		and "명중 +3" in hud.resource_label.get_parsed_text() and "사거리 1칸" in hud.resource_label.get_parsed_text(),
-		"정보 대상·조작 유닛을 구분하고 실제 능력치·공격 수치 표시")
+	_check(hud.unit_label.text == "풋내기 야만인"
+		and "자연" not in hud.stats_text() and "정신" not in hud.stats_text()
+		and "명중 +3" in hud.stats_text() and "사거리 1칸" in hud.stats_text(),
+		"조회한 유닛의 실제 공격 수치 표시")
 	_check_ability_slots(["d10", "d6", "d4", "d4", "d4", "d4"], "풋내기 야만인 능력치 주사위 표시")
-	_check("행동" not in hud.resource_label.get_parsed_text() and "반응" not in hud.resource_label.get_parsed_text()
+	_check("행동" not in hud.stats_text() and "반응" not in hud.stats_text()
 		and (hud.get("_titles") as Array)[0].text == "행동 ●"
 		and (hud.get("_actions") as Dictionary).has("cross_slash"), "적 정보에도 현재 아군 자원 마크 유지")
 	battle.call("_update_turn_ui")
@@ -81,8 +81,8 @@ func _test_mouse_controls_and_inspection() -> void:
 	_check(units[0].action_left == 0, "필드 적 두 번째 좌클릭은 공격 확정")
 	await _click((portraits[units[1]] as Button).get_global_rect().get_center())
 	_check(turns.current_unit == units[1] and units[0].action_left == 0
-		and (hud.get("_ability_slots")[0] as CombatTurnHud.AbilitySlot).die_label.get_parsed_text() == "힘 d6"
-		and "사거리 4칸" in hud.resource_label.get_parsed_text(),
+		and (hud.get("_ability_slots")[0] as CombatUnitCard.AbilitySlot).accessibility_name == "힘 d6"
+		and "사거리 4칸" in hud.stats_text(),
 		"조작 가능한 아군 초상은 정보와 조작 전환, 기존 자원 유지")
 	turns.select_unit(units[0])
 	turns.end_turn()
@@ -94,8 +94,7 @@ func _test_mouse_controls_and_inspection() -> void:
 	turns.end_turn()
 	var enemy_actor: CombatUnit = turns.current_unit
 	await _click((portraits[units[1]] as Button).get_global_rect().get_center())
-	_check(turns.current_unit == enemy_actor and hud.unit_label.text == "아군 궁수"
-		and hud.actor_label.text == "진행: " + enemy_actor.get_display_name(), "적 턴에도 아군 정보만 조회")
+	_check(turns.current_unit == enemy_actor and hud.unit_label.text == "아군 궁수", "적 턴에도 아군 정보만 조회")
 	await _click(point, MOUSE_BUTTON_RIGHT)
 	await _click(enemy_point)
 	_check(turns.current_unit == enemy_actor and units[0].cell == Vector2i(4, 4),
@@ -320,7 +319,7 @@ func _test_threat_range_input() -> void:
 	var only_first: Dictionary[Vector2, bool] = _expected_threat([units[2]])
 	_check(battle.map._threat_overlays.is_empty() and hud.unit_label.text == units[0].get_display_name(), "적 위를 스치기만 하면 범위도 정보도 띄우지 않음")
 	await _threat_dwell()
-	_check(hud.unit_label.text == units[2].get_display_name() and "AC %d" % units[2].get_armor_class() in hud.vitals_label.get_parsed_text(),
+	_check(hud.unit_label.text == units[2].get_display_name() and "AC %d" % units[2].get_armor_class() in hud.stats_text(),
 		"적 위에 머물면 누르지 않아도 유닛 정보 칸에 그 적이 보임: " + hud.unit_label.text)
 	battle.call("_update_turn_ui")
 	_check(hud.unit_label.text == units[2].get_display_name(), "머무는 동안 화면을 갱신해도 그대로임")

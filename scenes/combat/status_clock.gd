@@ -727,6 +727,11 @@ static func _trait_entries(unit: CombatUnit) -> Array[Dictionary]:
 	return entries
 
 
+## 상태 칸에서 이름 옆에 흐리게 붙는 남은 턴.
+static func turns_text(turns: int) -> String:
+	return TranslationServer.tr("%d턴") % turns
+
+
 ## 유닛 위에 아이콘으로 보이는 상태(#963). status_entries 중 STATUS_ICON_ORDER에 있는 것만, 급한 것부터 그 순서다.
 static func overhead_status_entries(unit: CombatUnit) -> Array[Dictionary]:
 	var shown: Array[Dictionary] = []

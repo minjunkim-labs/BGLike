@@ -370,17 +370,19 @@ func _test_ability_panel_tooltips() -> void:
 	units[0].weapon = {"stats": {"strength_modifier": 2}}
 	hud.show_unit(units[0])
 	await process_frame
-	var str_slot: CombatTurnHud.AbilitySlot = slots[CombatUnit.Ability.STRENGTH] as CombatTurnHud.AbilitySlot
-	_check(str_slot.die_label.get_parsed_text() == "힘 d20+2"
-		and str_slot.die_label.text.contains("[color=#70c76d]+2[/color]")
-		and str_slot.tooltip_text == "힘 · d20+2\n공격: 명중과 피해\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기",
-		"장비 가감이 있는 능력치 칸은 [아이콘] 힘 d20+2(초록)과 호버 '힘 · d20+2'를 표시한다: " + str_slot.tooltip_text)
+	var str_slot: CombatUnitCard.AbilitySlot = slots[CombatUnit.Ability.STRENGTH]
+	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
+		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
+		and str_slot.tooltip_text == "힘 d20+2\n20면 주사위: ×(절대실패) 한 면과 6~24\n공격: 명중과 피해\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기",
+		"장비 가감은 주사위 위에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
+	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
+		"기본 공격에 쓰는 주사위 하나에만 칼 표시")
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	str_slot.grab_focus()
 	tooltip.call("_update")
-	_check(tooltip.visible and tooltip.shown_text().begins_with("힘 · d20+2")
+	_check(tooltip.visible and "힘 d20+2" in tooltip.shown_text()
 		and hud.get_viewport_rect().encloses(tooltip.get_global_rect()),
-		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다")
+		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다: %s %s" % [tooltip.shown_text(), tooltip.get_global_rect()])
 	str_slot.release_focus()
 	tooltip.hide()
 	var unit_panel: Control = hud.get_node("UnitDetails/UnitPanel") as Control
@@ -404,8 +406,8 @@ func _test_ability_panel_tooltips() -> void:
 	for unit: CombatUnit in units:
 		hud.show_unit(unit)
 		right_edges.append(details.position.x + details.size.x)
-	_check("Intelligence" in slots[3].die_label.get_parsed_text() and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
-		"영어 정보 패널도 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
+	_check(slots.all(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.icon_rect.visible and not slot.name_label.visible) and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
+		"영어는 능력치 이름 대신 그림을 쓰고 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
 	var enemy_turn: bool = hud.get("_current_enemy_turn")
 	var round_before: int = hud.get("_current_round")
 	hud.set("_current_round", 28)
@@ -447,14 +449,13 @@ func _test_warrior() -> void:
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
 	var titles: Array = hud.get("_titles")
-	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.vitals_label.text
-		and "AC 7" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
-		and "3/3" in hud.vitals_label.text and "이동" not in hud.resource_label.get_parsed_text()
-		and not hud.actor_label.visible,
-		"현재 유닛 정보: HP·AC(민첩 d8 표준값 6 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
+	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.stats_text()
+		and "AC 7" in hud.stats_text() and "팔랑크스 AC +1" in hud.status_text()
+		and "이동력 3/3" in hud.stats_text(),
+		"현재 유닛 정보: HP·AC(민첩 d8 표준값 6 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
-	_check("자연" not in hud.resource_label.get_parsed_text() and "정신" not in hud.resource_label.get_parsed_text(),
+	_check("자연" not in hud.stats_text() and "정신" not in hud.stats_text(),
 		"폐지한 능력치는 유닛 정보에서 제거")
 	var warrior_actions: Array[String] = ["attack", "sweep", "cross_slash", "battle_cry", "holy_veil", "steel_charge",
 		"shove", "opportunity", "counter"]
@@ -466,9 +467,9 @@ func _test_warrior() -> void:
 		_check(not (buttons[action] as Button).visible, "궁수·몬스터 동작 숨김: " + action)
 	_check(not buttons.has("mark") and not buttons.has("shock"), "옛 궁수 스킬 버튼 없음(#528)")
 	_check(not (buttons["second_wind"] as Button).visible, "아군 전사는 몬스터 전용 숨 고르기 숨김")
-	_check(not hud.is_stats_expanded() and hud.stats_toggle_button.text == "능력치 ▾"
-		and hud.unit_portrait.texture != null and "3/3" in hud.vitals_label.get_parsed_text(),
-		"#910: 유닛 카드는 기본 접힘(초상·이름·HP·AC·이동·능력치 ▾)")
+	_check(hud.is_stats_expanded() and hud.stats_toggle_button.text == "▴"
+		and hud.unit_portrait.texture != null and "3/3" in hud.stats_text(),
+		"유닛 카드는 기본 펼침")
 	const CELL := CombatRunTrack.StageCell.State
 	_check(hud.round_state_label.text == "1라운드" and (hud.run_track.get_node("ActName") as Label).text == "1막"
 		and _track_states(hud.run_track) == [CELL.NOW, CELL.AHEAD, CELL.AHEAD],
@@ -495,11 +496,11 @@ func _test_warrior() -> void:
 		"지면 이번 칸이 그대로임: %s" % [_track_states(hud.run_track)])
 	hud.call("_refresh_run_track")
 	hud.stats_toggle_button.pressed.emit()
-	_check(hud.is_stats_expanded() and hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▴",
-		"#910: 능력치 ▾ 클릭 시 6종 능력치·공격·사거리·상태 블록 펼침")
+	_check(not hud.is_stats_expanded() and not hud.ability_grid.is_visible_in_tree() and hud.stats_toggle_button.text == "▾"
+		and hud.stat_cells["attack"].is_visible_in_tree() and hud.status_row.is_visible_in_tree(),
+		"접으면 능력치 주사위만 숨고 수치와 걸린 효과는 남음")
 	hud.stats_toggle_button.pressed.emit()
-	_check(not hud.is_stats_expanded() and not hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▾",
-		"#910: 능력치 ▴ 재클릭 시 접힘")
+	_check(hud.is_stats_expanded() and hud.ability_grid.is_visible_in_tree() and hud.stats_toggle_button.text == "▴", "다시 누르면 펼침")
 	for action: String in warrior_actions:
 		var button: Button = buttons[action]
 		_check(button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE), "#910 스킬 버튼 고정 28×28: " + action)
@@ -556,8 +557,8 @@ func _test_resources() -> void:
 	var fractions: Vector2 = units[0].get_bar_fractions()
 	var shield: Rect2 = hud.shield_bar.shield_rect()
 	var room: float = hud.health_bar.size.x - 2.0
-	_check("%d/%d+7" % [units[0].hit_points, units[0].get_max_hit_points()] in hud.vitals_label.get_parsed_text(),
-		"유닛 정보의 HP 옆에 방어막 수치: " + hud.vitals_label.get_parsed_text())
+	_check(hud.stat_cells["hp"].extra_label.text == "+7" and "방어막 7" in hud.stats_text(),
+		"유닛 정보의 HP 옆에 방어막 수치: " + hud.stats_text())
 	_check(absf(shield.size.x - room * fractions.y) <= 1.0 and shield.position.x >= room * fractions.x
 		and absf(hud.health_bar.ratio - fractions.x) < 0.01 and shield.end.x <= hud.health_bar.size.x - 1.0,
 		"유닛 정보 HP 막대의 HP와 방어막 구간은 맵 위 막대와 같은 비율: %s / %s" % [shield, fractions])
@@ -570,7 +571,7 @@ func _test_resources() -> void:
 	units[0].movement_left = 0
 	units[0].action_left = 0
 	battle.call("_update_turn_ui")
-	_check(not hud.shield_bar.shield_rect().has_area() and "+" not in hud.vitals_label.get_parsed_text(), "방어막이 사라지면 막대와 수치도 사라짐")
+	_check(not hud.shield_bar.shield_rect().has_area() and not hud.stat_cells["hp"].extra_label.visible, "방어막이 사라지면 막대와 수치도 사라짐")
 	_check(FramePixels.face(hud.end_button.get_theme_stylebox("normal")) == PROMPT_FACE and turns.current_unit == units[0],
 		"할 일이 없으면 색만 변경하고 턴 유지")
 	await process_frame
@@ -674,7 +675,7 @@ func _test_archer_and_enemy() -> void:
 	_check(not (buttons["cross_slash"] as Button).visible and not (buttons["disengage"] as Button).visible,
 		"궁수 스킬만 표시")
 	_check(battle.call("preview_enemy", units[2]), "적 미리보기 연결")
-	_check(hud.unit_label.text == "풋내기 야만인" and "AC 4" in hud.vitals_label.text,
+	_check(hud.unit_label.text == "풋내기 야만인" and "AC 4" in hud.stats_text(),
 		"미리보기는 유닛 정보 자리를 사용하고 대상 AC를 표시")
 	_check((buttons["aegisal"] as Button).visible, "미리보기에도 현재 아군의 스킬 유지")
 	hud.unit_selected.emit(units[0])
@@ -1173,7 +1174,7 @@ func _test_log_and_status() -> void:
 		"기존 상태 정보에 화상/독 중첩 수를 함께 표시")
 	hud.set_stats_expanded(true)
 	await process_frame
-	_check(hud.get_viewport_rect().encloses(hud.resource_label.get_global_rect())
+	_check(hud.get_viewport_rect().encloses(hud.stat_cells["range"].get_global_rect())
 		and hud.get_viewport_rect().encloses(hud.status_row.get_global_rect()),
 		"기절/화상/독의 상태 정보를 함께 표시해도 화면 안에 배치")
 	hud.set_stats_expanded(false)

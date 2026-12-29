@@ -67,6 +67,7 @@
 # res://scenes/combat/tutorial_content.gd
 # res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
+# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit.tscn
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
@@ -1638,7 +1639,6 @@ msgstr "(강화 +%d)"
 
 #: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
-#: scenes/combat/turn_hud.gd
 #: scenes/hub/shell_club_screen.gd
 msgid "없음"
 msgstr "없음"
@@ -2620,6 +2620,10 @@ msgid "DC 이상이면 버팀"
 msgstr "DC 이상이면 버팀"
 
 #: scenes/combat/skill_guide.gd
+msgid "%d면 주사위: ×(절대실패) 한 면과 %d~%d"
+msgstr "%d면 주사위: ×(절대실패) 한 면과 %d~%d"
+
+#: scenes/combat/skill_guide.gd
 msgid "차례 순서"
 msgstr "차례 순서"
 
@@ -2848,6 +2852,7 @@ msgid "모든 아군"
 msgstr "모든 아군"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 msgid "%d칸"
 msgid_plural "%d칸"
 msgstr[0] "%d칸"
@@ -2937,6 +2942,7 @@ msgid "대상의 %s"
 msgstr "대상의 %s"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "%d턴"
 msgstr "%d턴"
 
@@ -3255,6 +3261,7 @@ msgstr ""
 "이번 턴에는 적의 옆을 벗어나도 기회 공격을 받지 않습니다."
 
 #: scenes/combat/status_clock.gd
+#: scenes/combat/turn_hud.gd
 msgid "방어막 %d"
 msgstr "방어막 %d"
 
@@ -3341,12 +3348,12 @@ msgstr ""
 "턴을 종료하시겠습니까?"
 
 #: scenes/combat/turn_hud.gd
-msgid "능력치 ▴"
-msgstr "능력치 ▴"
+msgid "능력치 접기"
+msgstr "능력치 접기"
 
 #: scenes/combat/turn_hud.gd
-msgid "능력치 ▾"
-msgstr "능력치 ▾"
+msgid "능력치 펼치기"
+msgstr "능력치 펼치기"
 
 #: scenes/combat/turn_hud.gd
 msgid "[T] 적 범위 켜짐"
@@ -3455,36 +3462,44 @@ msgid "적 턴 묶음 · Space: 빠르게"
 msgstr "적 턴 묶음 · Space: 빠르게"
 
 #: scenes/combat/turn_hud.gd
-msgid "조작: %s"
-msgstr "조작: %s"
-
-#: scenes/combat/turn_hud.gd
-msgid "진행: %s"
-msgstr "진행: %s"
-
-#: scenes/combat/turn_hud.gd
 msgid "상태: %s"
 msgstr "상태: %s"
 
 #: scenes/combat/turn_hud.gd
-msgid "상태:"
-msgstr "상태:"
-
-#: scenes/combat/turn_hud.gd
-msgid "HP %d/%d"
-msgstr "HP %d/%d"
+msgid "0이 되면 쓰러집니다."
+msgstr "0이 되면 쓰러집니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
+msgid "적의 명중굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr "적의 명중굴림이 이 수보다 낮으면 빗나갑니다."
+
+#: scenes/combat/turn_hud.gd
+msgid "이동력 %s"
+msgstr "이동력 %s"
+
+#: scenes/combat/turn_hud.gd
+msgid "이번 턴에 더 움직일 수 있는 칸 수입니다."
+msgstr "이번 턴에 더 움직일 수 있는 칸 수입니다."
+
+#: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
 msgstr "명중 %+d"
 
 #: scenes/combat/turn_hud.gd
+msgid "기본 공격의 명중굴림에 더합니다."
+msgstr "기본 공격의 명중굴림에 더합니다."
+
+#: scenes/combat/turn_hud.gd
 msgid "사거리 %d칸"
 msgstr "사거리 %d칸"
+
+#: scenes/combat/turn_hud.gd
+msgid "기본 공격이 닿는 거리입니다."
+msgstr "기본 공격이 닿는 거리입니다."
 
 #: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"
