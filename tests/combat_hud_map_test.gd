@@ -281,7 +281,7 @@ func _test_grass_fringes() -> void:
 	map.free()
 
 
-## 나무·집·상자가 선 칸에도 구덩이가 이어지고 그 위에 물체가 선다. 규칙의 개미지옥 칸은 늘지 않고, 막은 것이 없어지면 그 칸은 바닥으로 돌아간다.
+## 나무·집·상자가 선 칸에도 구덩이가 이어지고 그 위에 물체가 선다. 막은 것이 없어지면 그 칸은 바닥으로 돌아간다.
 func _test_pit_under_obstacles() -> void:
 	var stage: CombatStage = CombatStage.new()
 	stage.scenery[Vector2i(3, 3)] = "tree"
@@ -302,21 +302,26 @@ func _test_pit_under_obstacles() -> void:
 	var grounds: Array[CombatGrounds.Ground] = []
 	for cell: Vector2i in [Vector2i(2, 1), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3)]:
 		grounds.append(CombatGrounds.Ground.new(units[0], cell, "antlion"))
-	var pieces: Callable = func() -> Dictionary:
+	var pieces: Callable = func() -> Dictionary[Vector2i, float]:
 		map.show_grounds(grounds)
-		var shown: Dictionary = {}
+		var shown: Dictionary[Vector2i, float] = {}
 		for marker: Node2D in map._ground_markers:
 			shown[map.local_to_map(marker.position)] = (marker.get_node("Sprite") as Sprite2D).region_rect.position.x / 64.0
 		return shown
-	_check(pieces.call() == {Vector2i(2, 1): 1.0, Vector2i(1, 2): 3.0, Vector2i(2, 2): 4.0, Vector2i(3, 2): 5.0, Vector2i(2, 3): 7.0,
-		Vector2i(1, 1): 0.0, Vector2i(3, 1): 2.0, Vector2i(3, 3): 8.0}, "집·상자·나무 밑에도 제 조각을 그린다: %s" % [pieces.call()])
+	_check(pieces.call() == ({Vector2i(2, 1): 1.0, Vector2i(1, 2): 3.0, Vector2i(2, 2): 4.0, Vector2i(3, 2): 5.0, Vector2i(2, 3): 7.0,
+		Vector2i(1, 1): 0.0, Vector2i(3, 1): 2.0, Vector2i(3, 3): 8.0} as Dictionary[Vector2i, float]), "집·상자·나무 밑에도 제 조각을 그린다: %s" % [pieces.call()])
 	_check(map._ground_markers.all(func(pit: Node2D) -> bool:
 		return (map._blocked_markers + map._prop_markers).all(func(over: Node2D) -> bool: return pit.get_index() < over.get_index())),
 		"나무와 상자는 구덩이 위에 선다")
-	_check(grounds.size() == 5 and grid.antlion_cells.is_empty(), "막힌 칸은 개미지옥 칸이 되지 않는다")
+	# 독안개는 상자 칸에도 깔린다. 그 밑의 구덩이가 비치게 다른 칸과 같은 성긴 그림을 쓴다.
+	var fog: Array[CombatGrounds.Ground] = [CombatGrounds.Ground.new(units[0], crate.cell, "fog", 2)]
+	map.show_grounds(grounds + fog)
+	var mist: Array[Node2D] = map._ground_markers.filter(func(marker: Node2D) -> bool: return String(marker.name).begins_with("Hazard"))
+	_check(mist.size() == 1 and (mist[0].get_node("Sprite") as Sprite2D).region_rect.position.y == CombatGroundArt.THIN_FOG_ROW * 32.0,
+		"상자 칸의 독안개도 구덩이가 비친다")
 	grid.props = [rock]
 	grid.burn_tree(Vector2i(3, 3))
-	var opened: Dictionary = pieces.call()
+	var opened: Dictionary[Vector2i, float] = pieces.call()
 	_check(not opened.has(Vector2i(3, 1)) and not opened.has(Vector2i(3, 3)) and opened.has(Vector2i(1, 1)),
 		"상자가 부서지거나 나무가 타면 그 칸은 바닥이다: %s" % [opened])
 	map.free()

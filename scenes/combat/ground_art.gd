@@ -41,8 +41,7 @@ static func antlion_center(cells: Array[Vector2i], grid: CombatGrid) -> Vector2i
 			for dy: int in range(-1, 2):
 				for dx: int in range(-1, 2):
 					var cell: Vector2i = center + Vector2i(dx, dy)
-					if (cell not in cells and grid.is_floor(cell) and not grid.is_blocked(cell)
-							and absi(grid.height_at(cell) - grid.height_at(center)) <= 1):
+					if cell not in cells and not grid.is_blocked(cell) and _pit_reaches(cell, center, grid):
 						missing += 2
 			if missing < fewest:
 				fewest = missing
@@ -56,10 +55,14 @@ static func antlion_drawn(cells: Array[Vector2i], center: Vector2i, grid: Combat
 	for dy: int in range(-1, 2):
 		for dx: int in range(-1, 2):
 			var cell: Vector2i = center + Vector2i(dx, dy)
-			if (cell not in cells and grid.is_floor(cell) and grid.is_blocked(cell)
-					and absi(grid.height_at(cell) - grid.height_at(center)) <= 1):
+			if cell not in cells and grid.is_blocked(cell) and _pit_reaches(cell, center, grid):
 				drawn.append(cell)
 	return drawn
+
+
+## 구덩이는 가운데와 한 단까지 차이 나는 바닥으로만 이어진다.
+static func _pit_reaches(cell: Vector2i, center: Vector2i, grid: CombatGrid) -> bool:
+	return grid.is_floor(cell) and absi(grid.height_at(cell) - grid.height_at(center)) <= 1
 
 
 static func antlion_region(cell: Vector2i, center: Vector2i) -> Rect2:

@@ -990,18 +990,15 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 	for marker: Node2D in _ground_markers:
 		marker.free()
 	_ground_markers.clear()
-	_show_hazards(grounds)
-	_show_antlions(grounds)
+	var pits: Array[Dictionary] = _antlion_pits(grounds)
+	_show_hazards(grounds, pits)
+	_show_antlions(pits)
 
 
 ## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 맞닿은 독안개와 기름은 한 덩이로 이어진다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
-func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
+func _show_hazards(grounds: Array[CombatGrounds.Ground], pits: Array[Dictionary]) -> void:
 	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
 	_hazard_cells.assign(turns.keys())
-	var antlions: Array[Vector2i] = []
-	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind == "antlion":
-			antlions.append(ground.cell)
 	for cell: Vector2i in turns:
 		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
 		for kind: String in ["fog", "burn", "oil"]:
@@ -1013,7 +1010,8 @@ func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 			sprite.region_filter_clip_enabled = true
 			# 높이가 달라도 잇는다. 불이 이어진 기름 칸을 높이와 상관없이 함께 태우기 때문이다.
 			var joined: Callable = func(near: Vector2i) -> bool: return turns.has(near) and turns[near].has(kind)
-			var thin: bool = kind == "fog" and (turns[cell].size() > 1 or cell in antlions)
+			var over_pit: bool = pits.any(func(pit: Dictionary) -> bool: return pit.has(cell))
+			var thin: bool = kind == "fog" and (turns[cell].size() > 1 or over_pit)
 			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell, CombatGroundArt.ground_links(cell, joined), thin)
 			move_child(sprite.get_parent(), _grass_fringes.size())
 		_add_turn_pips(cell, turns[cell])
@@ -1051,22 +1049,33 @@ func _add_turn_pips(cell: Vector2i, kinds: Dictionary) -> void:
 	_ground_markers.append(marker)
 
 
-## 개미지옥은 칸 전체를 덮는 바닥 그림이다. 시전자마다 3×3 전체가 구덩이 하나로 이어지고, 막힌 칸의 나무나 상자는 그 위에 선다.
-func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
-	var pits: Dictionary[CombatUnit, Array] = {}
+## 구덩이마다 그릴 칸과 그 칸에 쓸 조각. 시전자마다 3×3 전체가 구덩이 하나로 이어지고, 막힌 칸의 나무나 상자는 그 위에 선다.
+func _antlion_pits(grounds: Array[CombatGrounds.Ground]) -> Array[Dictionary]:
+	var cells_by_source: Dictionary[CombatUnit, Array] = {}
 	for ground: CombatGrounds.Ground in grounds:
 		if ground.kind == "antlion":
-			if not pits.has(ground.source):
-				pits[ground.source] = [] as Array[Vector2i]
-			pits[ground.source].append(ground.cell)
-	for source: CombatUnit in pits:
-		var cells: Array[Vector2i] = pits[source]
+			if not cells_by_source.has(ground.source):
+				cells_by_source[ground.source] = [] as Array[Vector2i]
+			cells_by_source[ground.source].append(ground.cell)
+	var pits: Array[Dictionary] = []
+	for source: CombatUnit in cells_by_source:
+		var cells: Array[Vector2i] = cells_by_source[source]
 		var center: Vector2i = CombatGroundArt.antlion_center(cells, grid)
+		var pieces: Dictionary[Vector2i, Rect2] = {}
 		for cell: Vector2i in CombatGroundArt.antlion_drawn(cells, center, grid):
+			pieces[cell] = CombatGroundArt.antlion_region(cell, center)
+		pits.append(pieces)
+	return pits
+
+
+## 개미지옥은 칸 전체를 덮는 바닥 그림이다.
+func _show_antlions(pits: Array[Dictionary]) -> void:
+	for pit: Dictionary in pits:
+		for cell: Vector2i in pit:
 			var sprite: Sprite2D = _add_ground_sprite("Antlion", cell, CombatGroundArt.ANTLION_PIT)
 			sprite.region_enabled = true
 			sprite.region_filter_clip_enabled = true
-			sprite.region_rect = CombatGroundArt.antlion_region(cell, center)
+			sprite.region_rect = pit[cell]
 			# 바닥 그림이므로 같은 칸의 높이 선·이동·사거리·위협 표시가 그 위에 보이게 맨 아래로 보낸다. 가장자리 풀만 덮는다.
 			move_child(sprite.get_parent(), _grass_fringes.size())
 
