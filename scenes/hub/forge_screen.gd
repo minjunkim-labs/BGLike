@@ -369,7 +369,7 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, stat_count: int, now: int, g
 	var chance: Label = UiType.value(tr("파손 %d%%") % roundi(odds.break_chance * 100.0))
 	chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
 	chance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var gain: Label = UiType.value(tr("평균 +%.1f") % snappedf(odds.average, 0.1))
+	var gain: Label = UiType.value(tr("평균 %.1f점") % snappedf(odds.average, 0.1))
 	var step: float = snappedf(odds.average, 0.1) - now
 	# 글의 색은 막대와 짝이다. 초록은 강화, 빨강은 파손이다.
 	gain.add_theme_color_override("font_color", UiType.GOOD_COLOR)

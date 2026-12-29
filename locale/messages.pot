@@ -3985,7 +3985,7 @@ msgid "파손 %d%%"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "평균 +%.1f"
+msgid "평균 %.1f점"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd

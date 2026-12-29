@@ -114,7 +114,7 @@ func _test_odds() -> void:
 	shown.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: 3}
 	var screen: ForgeScreen = await _open(shown)
 	var texts: Array = _button(screen, "Roller_0").find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-	_check("평균 +%.1f" % snappedf(ForgeRules.odds(20, 2, 2, 3).average, 0.1) in texts, "주사위 카드의 평균도 절대성공면을 셈: %s" % [texts])
+	_check("평균 %.1f점" % snappedf(ForgeRules.odds(20, 2, 2, 3).average, 0.1) in texts, "주사위 카드의 평균도 절대성공면을 셈: %s" % [texts])
 	_close(screen, shown)
 
 

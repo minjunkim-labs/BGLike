@@ -4228,12 +4228,12 @@ msgid "파손 %d%%"
 msgstr "Break %d%%"
 
 #: scenes/hub/forge_screen.gd
-msgid "평균 +%.1f"
-msgstr "Average +%.1f"
+msgid "평균 %.1f점"
+msgstr "Average %.1f"
 
 #: scenes/hub/forge_screen.gd
 msgid "지금보다"
-msgstr "vs. now"
+msgstr "Compared to now"
 
 #: scenes/hub/forge_screen.gd
 msgid "%s의 힘 d%d"
@@ -4301,7 +4301,7 @@ msgstr "The cost was refunded."
 
 #: scenes/hub/forge_screen.gd
 msgid "%d점"
-msgstr "%d pts"
+msgstr "%d"
 
 #: scenes/hub/forge_screen.gd
 msgid "고정해서 사라짐"
