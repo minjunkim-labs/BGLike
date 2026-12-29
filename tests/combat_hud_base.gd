@@ -24,6 +24,7 @@ func _initialize() -> void:
 
 func _check(condition: bool, message: String) -> void:
 	checks += 1
+	print("CHK %d %s" % [int(condition), message.replace("\n", "⏎")])
 	if not condition:
 		failures += 1
 		push_error(message)

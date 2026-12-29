@@ -67,6 +67,7 @@ func _cost_text(marks: Control) -> String:
 
 ## 고정 28×28 스킬 칸(#910)은 이름표의 자원 말고 더 쓰는 비용만 오른쪽 아래에 표시하고, 단축키와 남은 횟수는 도트 숫자다.
 func _test_cost_slot_and_face() -> void:
+	print("TST _test_cost_slot_and_face %d" % Time.get_ticks_msec())
 	var buttons: Dictionary = hud.get("_actions")
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
@@ -159,6 +160,7 @@ func _test_cost_slot_and_face() -> void:
 
 ## 비용 기호 목록은 묶음의 자원에 복합 비용의 보조 행동만 더한다. 이동력은 기호가 없다(#517).
 func _test_cost_marks() -> void:
+	print("TST _test_cost_marks %d" % Time.get_ticks_msec())
 	_check(CombatActionRules.cost_marks("attack") == [0] and CombatActionRules.cost_marks("cross_slash") == [0, 1]
 		and CombatActionRules.cost_marks("steel_charge") == [1] and CombatActionRules.cost_marks("opportunity") == [2]
 		and CombatActionRules.cost_marks("reflex") == [2], "비용 기호 목록: 복합 비용은 보조 행동을 더하고 이동력은 기호 없음")
@@ -166,6 +168,7 @@ func _test_cost_marks() -> void:
 
 ## 윤곽 안쪽 칠, 검 계열의 모양, 공격과 장비 검의 같음을 원본 픽셀로 본다(#517).
 func _test_skill_icon_pixels() -> void:
+	print("TST _test_skill_icon_pixels %d" % Time.get_ticks_msec())
 	var masks: Dictionary[String, Array] = {}
 	for action: String in CombatActionRules.NAMES.keys() + ["attack_bow"]:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
@@ -212,6 +215,7 @@ func _mask_overlap(first: Array, second: Array) -> float:
 
 
 func _test_skill_icons() -> void:
+	print("TST _test_skill_icons %d" % Time.get_ticks_msec())
 	# 새 아군 동작을 NAMES에 추가하면 아이콘도 함께 요구한다.
 	for action: String in CombatActionRules.NAMES:
 		var icon: Texture2D = CombatActionRules.icon_of(action)
@@ -227,6 +231,7 @@ func _test_skill_icons() -> void:
 
 ## 패시브 아이콘(#517): 32px 원본이 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
 func _test_passive_icons(passives: Dictionary) -> void:
+	print("TST _test_passive_icons %d" % Time.get_ticks_msec())
 	for passive: String in CombatActionRules.PASSIVES:
 		var icon: Texture2D = CombatActionRules.passive_icon_of(passive)
 		_check(icon != null and icon.get_size() == Vector2(32, 32)
@@ -270,6 +275,7 @@ func _check_dock_tabs(label: String, dock_rect: Rect2) -> void:
 
 
 func _test_spell_slot_tooltip() -> void:
+	print("TST _test_spell_slot_tooltip %d" % Time.get_ticks_msec())
 	var actor: CombatUnit = units[0]
 	var original_kind := actor.kind
 	var original_slots: int = actor.spell_slots
@@ -305,6 +311,7 @@ func _test_spell_slot_tooltip() -> void:
 
 ## 패시브 칸(#457): 전사에만 보이고 팔랑크스는 인접 아군이 있을 때만 켜진다. 수치 색은 가감 부호만 칠한다.
 func _test_passive_slot_and_number_colors() -> void:
+	print("TST _test_passive_slot_and_number_colors %d" % Time.get_ticks_msec())
 	var passives: Dictionary = hud.get("_passives")
 	var dots: Dictionary = hud.get("_passive_dots")
 	hud.refresh_actions(actions, "attack", units[0])
@@ -352,6 +359,7 @@ func _test_passive_slot_and_number_colors() -> void:
 
 
 func _test_ability_icons() -> void:
+	print("TST _test_ability_icons %d" % Time.get_ticks_msec())
 	const OUTLINE: Color = Color("090b0e")
 	var expected_colors: Array[Color] = [
 		Color("be5a64"), Color("8f8d42"), Color("e5a952"),
@@ -379,6 +387,7 @@ func _test_ability_icons() -> void:
 
 
 func _test_ability_panel_tooltips() -> void:
+	print("TST _test_ability_panel_tooltips %d" % Time.get_ticks_msec())
 	hud.set_stats_expanded(true)
 	var slots: Array = hud.get("_ability_slots")
 	var saved_weapon: Dictionary = units[0].weapon
@@ -465,6 +474,7 @@ func _track_states(track: CombatRunTrack) -> Array:
 
 
 func _test_warrior() -> void:
+	print("TST _test_warrior %d" % Time.get_ticks_msec())
 	var buttons: Dictionary = hud.get("_actions")
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
@@ -552,6 +562,7 @@ func _test_warrior() -> void:
 
 
 func _test_resources() -> void:
+	print("TST _test_resources %d" % Time.get_ticks_msec())
 	var buttons: Dictionary = hud.get("_actions")
 	var titles: Array = hud.get("_titles")
 	units[0].action_left = 0
@@ -587,6 +598,7 @@ func _test_resources() -> void:
 
 ## 반사신경 비모달 안내 배너(#824): 맵 클릭을 막지 않고 배너와 넘기기 버튼만 표시한다. 호버 미리보기·맵 좌클릭 확정·Esc 넘기기를 검증한다.
 func _test_reflex_dialog() -> void:
+	print("TST _test_reflex_dialog %d" % Time.get_ticks_msec())
 	var cells: Array[Vector2i] = [Vector2i(3, 9), Vector2i(5, 9)]
 	var skipped: Array[bool] = []
 	hud.reaction_selected.connect(func(use_reaction: bool) -> void: skipped.append(use_reaction))
@@ -661,6 +673,7 @@ func _test_reflex_dialog() -> void:
 
 
 func _test_archer_and_enemy() -> void:
+	print("TST _test_archer_and_enemy %d" % Time.get_ticks_msec())
 	var buttons: Dictionary = hud.get("_actions")
 	var containers: Array = hud.get("_containers")
 	var before: int = units[0].movement_left
@@ -706,6 +719,7 @@ func _test_archer_and_enemy() -> void:
 
 ## 나무 불타기 안내와 그림(#529): 화살 안내 줄과, 탄 나무의 그림이 사라짐.
 func _test_tree_burn_ui() -> void:
+	print("TST _test_tree_burn_ui %d" % Time.get_ticks_msec())
 	_reset_units()
 	var archer: CombatUnit = units[1]
 	var grid: CombatGrid = actions.grid
@@ -774,6 +788,7 @@ func _contrast_ratio(a: Color, b: Color) -> float:
 
 ## 기록은 결과를 밝게, 굴림식을 흐리게 보이고 접힌 칸에서는 굴림식을 뺀다.
 func _test_log_style() -> void:
+	print("TST _test_log_style %d" % Time.get_ticks_msec())
 	hud._log_names = {"아군 궁수": CombatLogStyle.ALLY_COLOR, "새끼 거미": CombatLogStyle.ENEMY_COLOR}
 	hud.set_log_expanded(false)
 	hud.add_log("아군 궁수 공격: 명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)")
@@ -793,6 +808,7 @@ func _test_log_style() -> void:
 
 
 func _test_log_and_status() -> void:
+	print("TST _test_log_and_status %d" % Time.get_ticks_msec())
 	# 라운드는 이 검사 안에서 직접 정한다.
 	hud._log_lines.clear()
 	hud._log_details.clear()
@@ -1068,6 +1084,7 @@ func _test_log_and_status() -> void:
 
 
 func _test_hit_sound_mix() -> void:
+	print("TST _test_hit_sound_mix %d" % Time.get_ticks_msec())
 	var sound: AudioStreamPlayer = (battle.get("sounds") as CombatSounds).player(&"hit_flesh")
 	sound.stop()
 	# 반복 재생 중인 환경음이 믹서 출력을 채우지 않게 끈다. 타격음만 잰다.
@@ -1099,6 +1116,7 @@ func _has_feedback(unit: CombatUnit, text: String) -> bool:
 
 
 func _test_roll_popups() -> void:
+	print("TST _test_roll_popups %d" % Time.get_ticks_msec())
 	var warrior: CombatUnit = units[0]
 	var target: CombatUnit = units[2]
 	turns.select_unit(warrior)
@@ -1196,6 +1214,7 @@ func _has_two_dice_log(mode: String) -> bool:
 
 
 func _test_layout() -> void:
+	print("TST _test_layout %d" % Time.get_ticks_msec())
 	# 측정한 가장 긴 로그 줄로 접힘·펼침 모두에서 겹치지 않아야 한다.
 	hud.set_log_expanded(false)
 	hud.set_stats_expanded(false)
@@ -1303,6 +1322,7 @@ func _test_layout() -> void:
 
 # 640×360 하단 1줄 스킬 독 픽셀 예산 계산(#910).
 func _test_dock_budget() -> void:
+	print("TST _test_dock_budget %d" % Time.get_ticks_msec())
 	_check(CombatTurnHud.dock_body_width([1, 5, 8, 1]) == 468, "최악 15칸(1+5+8+1) 독 본체 폭은 정확히 468px")
 	_check(CombatTurnHud.dock_body_width([1, 6, 8, 1]) == 498, "상한 16칸(1+6+8+1) 독 본체 폭은 정확히 498px")
 	for who: CombatUnit in [units[0], units[1]]:
@@ -1320,6 +1340,7 @@ func _test_dock_budget() -> void:
 
 # 하단 1줄 스킬 독은 최악 구성(궁수 물약+기름병+유유자적)에서도 28×28 고정, 전체 높이 49px, 턴 종료와 12px 이상 떨어진다(#910).
 func _test_skill_panel_fixed() -> void:
+	print("TST _test_skill_panel_fixed %d" % Time.get_ticks_msec())
 	_test_dock_budget()
 	_reset_units()
 	var skills: Control = hud.get_node("Skills") as Control
@@ -1375,6 +1396,7 @@ func _test_skill_panel_fixed() -> void:
 
 
 func _test_high_ground_guidance() -> void:
+	print("TST _test_high_ground_guidance %d" % Time.get_ticks_msec())
 	_reset_units()
 	turns.select_unit(units[1])
 	units[1].cell = Vector2i(4, 4)
@@ -1395,6 +1417,7 @@ func _test_high_ground_guidance() -> void:
 
 ## 환경요소 6장: 물 위 공격자의 명중률 미리보기에 불리와 `물 위: 불리`를 보이고, 고지대와 겹치면 상쇄로 보인다.
 func _test_water_guidance() -> void:
+	print("TST _test_water_guidance %d" % Time.get_ticks_msec())
 	_reset_units()
 	turns.select_unit(units[1])
 	units[1].cell = Vector2i(4, 4)
@@ -1414,6 +1437,7 @@ func _test_water_guidance() -> void:
 
 
 func _test_guidance() -> void:
+	print("TST _test_guidance %d" % Time.get_ticks_msec())
 	_reset_units()
 	units[0].cell = Vector2i(1, 1)
 	units[1].cell = Vector2i(0, 0)
@@ -1641,6 +1665,7 @@ func _test_guidance() -> void:
 
 # 키보드·컨트롤러 포커스로도 같은 설명이 화면과 HUD 안, 스킬 패널 위에 뜬다.
 func _test_focus_tooltips(buttons: Dictionary) -> void:
+	print("TST _test_focus_tooltips %d" % Time.get_ticks_msec())
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var timer: Timer = hud.get("_tooltip").get("_timer") as Timer
 	turns.select_unit(units[0])
@@ -1699,6 +1724,7 @@ func _test_focus_tooltips(buttons: Dictionary) -> void:
 
 # 평문 설명의 줄 순서(#620)와 초상·상태 설명의 색. 쓸 수 없을 때의 이유는 효과 바로 뒤이고 세부(사거리~횟수)는 그 뒤다.
 func _test_hover_order_and_colors() -> void:
+	print("TST _test_hover_order_and_colors %d" % Time.get_ticks_msec())
 	var unusable: String = hud.action_details(actions, units[0], "potion")
 	_check(unusable.contains("회복량: 최대 HP를 넘지 않음\n지금 사용 불가: HP가 이미 최대\n사거리: 자신")
 		and unusable.find("지금 사용 불가") < unusable.find("사거리:"),
@@ -1720,6 +1746,7 @@ func _hover(control: Control) -> void:
 
 # 초상·패시브 호버도 왼쪽 열에 뜬다(#619). 스킬 설명 창은 폭이 248로 늘 같고 높이만 내용에 따라 다르다.
 func _test_tooltip_column(buttons: Dictionary) -> void:
+	print("TST _test_tooltip_column %d" % Time.get_ticks_msec())
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
 	var screen: Vector2 = hud.get_global_rect().size
 	turns.select_unit(units[0])
@@ -1776,6 +1803,7 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 
 # 유닛 패널 상태 줄 14종 개별 호버·포커스 설명, 없음 제외, 클릭 무동작, 왼쪽 열 배치·비겹침(#796).
 func _test_unit_panel_status_hover() -> void:
+	print("TST _test_unit_panel_status_hover %d" % Time.get_ticks_msec())
 	_reset_units()
 	hud.set_stats_expanded(true)
 	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
@@ -1970,6 +1998,7 @@ func _has_tooltip(node: Node, text: String) -> bool:
 
 
 func _test_results() -> void:
+	print("TST _test_results %d" % Time.get_ticks_msec())
 	for unit: CombatUnit in units:
 		if not unit.is_ally:
 			actions.incapacitate(unit)
@@ -2006,6 +2035,7 @@ func _test_results() -> void:
 
 ## 마우스를 멈춘 채 상태·카메라·유닛이 바뀌면 상태 아이콘 설명도 따라 바뀐다. 겹치면 앞에 그려진 유닛의 것이다(#986).
 func _test_status_hover_refresh() -> void:
+	print("TST _test_status_hover_refresh %d" % Time.get_ticks_msec())
 	var tip: Control = hud.get_node("StatusTooltip") as Control
 	var unit: CombatUnit = units[2]
 	var was_stunned: bool = unit.is_stunned
@@ -2131,6 +2161,7 @@ func _test_status_hover_refresh() -> void:
 
 ## 반응을 UI 밖에서 직접 결정해도 열린 반응 창이 닫힌다(#840).
 func _test_reaction_closed_by_direct_resolve() -> void:
+	print("TST _test_reaction_closed_by_direct_resolve %d" % Time.get_ticks_msec())
 	actions.pending_reactor = units[1]
 	actions.pending_kind = "opportunity"
 	actions.reaction_requested.emit("opportunity", "직접 결정 확인")
@@ -2142,6 +2173,7 @@ func _test_reaction_closed_by_direct_resolve() -> void:
 
 ## #840: 스킬 바 설명 본문은 갱신 때 만들지 않고 호버·포커스·action_tooltip_text 때 만든다. 낡으면 한 번만 다시 만든다.
 func _test_action_tooltip_lazy() -> void:
+	print("TST _test_action_tooltip_lazy %d" % Time.get_ticks_msec())
 	var saved_cells: Array = units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell)
 	_reset_units()
 	units[0].cell = Vector2i(1, 1)
@@ -2183,6 +2215,7 @@ func _test_action_tooltip_lazy() -> void:
 
 ## #503: 실제 1-3(고철로봇-1000)에서 과부하 조건·효과를 켜지기 전부터 읽는다.
 func _test_overload_and_water_guidance() -> void:
+	print("TST _test_overload_and_water_guidance %d" % Time.get_ticks_msec())
 	root.size = Vector2i(1280, 720)
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
