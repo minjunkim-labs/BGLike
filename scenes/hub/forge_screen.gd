@@ -53,7 +53,7 @@ func _ready() -> void:
 	tooltip.attach(stones)
 	tooltip.hidden_when = func() -> bool: return dismantle_dialog.visible
 	tooltip.format = func(target: Control) -> String:
-		return ItemCell.format_tooltip(target) if target.has_meta(ItemCell.ITEM_META) else HoverTooltip.headed(target.tooltip_text)
+		return ItemCell.format_tooltip(target) if target.has_meta(ItemCell.TIP_META) else HoverTooltip.headed(target.tooltip_text)
 
 
 func _title() -> String:

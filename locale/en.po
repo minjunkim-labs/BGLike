@@ -1548,16 +1548,14 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "Antlion Pit escape Strength save"
 
 #: scenes/combat/item_comparison.gd
-msgid "애기살 최대 %d발→%d발"
-msgstr "Max baby arrows %d→%d"
+#: scenes/hub/forge_screen.gd
+msgid "강화 +%d"
+msgstr "Refined +%d"
 
 #: scenes/combat/item_comparison.gd
-msgid "변화 없음"
-msgstr "No change"
-
-#: scenes/combat/item_comparison.gd
-msgid "수치는 그대로, 효과만 바뀜"
-msgstr "Only the effect changes"
+#: scenes/combat/skill_guide.gd
+msgid "%d발"
+msgstr "%d"
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
@@ -1635,6 +1633,12 @@ msgstr "The shared bag is full, so this can't be unequipped."
 #: scenes/combat/skill_guide.gd
 msgid "회복"
 msgstr "Healing"
+
+#: scenes/combat/loot.gd
+#: scenes/combat/resolution.gd
+#: scenes/combat/skill_guide.gd
+msgid "애기살"
+msgstr "Baby arrows"
 
 #: scenes/combat/loot.gd
 msgid "(강화 +%d)"
@@ -1992,11 +1996,6 @@ msgstr "%s %s: %s · %s (needs DC %d)"
 #: scenes/combat/resolution.gd
 msgid "반격, 반드시 명중"
 msgstr "counter, always hits"
-
-#: scenes/combat/resolution.gd
-#: scenes/combat/skill_guide.gd
-msgid "애기살"
-msgstr "Baby arrows"
 
 #: scenes/combat/resolution.gd
 msgid "%s %s: HP +%d → %d"
@@ -2818,10 +2817,6 @@ msgstr "HP 10 · AC 5 · Movement 3"
 #: scenes/combat/skill_guide.gd
 msgid "힘 d4"
 msgstr "Strength d4"
-
-#: scenes/combat/skill_guide.gd
-msgid "%d발"
-msgstr "%d"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d발, 피해 굴림 2번 중 높은 값"
@@ -4290,10 +4285,6 @@ msgid "재련 결과를 고르지 않음"
 msgstr "Refining result not chosen"
 
 #: scenes/hub/forge_screen.gd
-msgid "강화 +%d"
-msgstr "Refined +%d"
-
-#: scenes/hub/forge_screen.gd
 msgid "분해"
 msgstr "Dismantle"
 
@@ -4569,8 +4560,16 @@ msgid "물건이나 주사위를 고릅니다."
 msgstr "Pick an item or a die."
 
 #: scenes/hub/shop_screen.gd
-msgid "흥정과 감정 중 하나를 한 번만 할 수 있습니다."
-msgstr "Haggle or appraise, once per visit."
+msgid "흥정과 감정 중 하나를 골라 값을 바꿉니다. 어느 쪽이든 지능 주사위를 한 번 굴립니다."
+msgstr "Pick one, haggle or appraise, to change prices. Either way, you roll the Intelligence die once."
+
+#: scenes/hub/shop_screen.gd
+msgid "눈이 높을수록 싸게 삽니다."
+msgstr "The higher the roll, the less you pay."
+
+#: scenes/hub/shop_screen.gd
+msgid "눈이 높을수록 비싸게 팝니다."
+msgstr "The higher the roll, the more you earn."
 
 #: scenes/hub/shop_screen.gd
 msgid "구매가"

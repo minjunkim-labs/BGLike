@@ -778,27 +778,20 @@ func icon_path(item: Dictionary, unit_id: String = "") -> String:
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 	if stat == "heal_die":
 		return TranslationServer.tr("회복")
+	if stat == "barrage_cap":
+		return TranslationServer.tr("애기살")
 	var base: String = str(STAT_NAMES.get(stat, stat))
 	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
 		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]
 	return base
 
 
-static func format_stat_comparison(current_stats: Dictionary, next_stats: Dictionary, owner: CombatUnit = null) -> String:
-	var parts: PackedStringArray = []
-	for stat: String in current_stats.merged(next_stats):
-		if stat not in STAT_NAMES and stat != "heal_die":
-			continue
-		if stat == "heal_die":
-			var prev_die: int = int(current_stats.get(stat, 0))
-			var next_die: int = int(next_stats.get(stat, 0))
-			parts.append("%s %s→%s" % [stat_label(stat, owner),
-				"d%d" % prev_die if prev_die > 0 else "0",
-				"d%d" % next_die if next_die > 0 else "0"])
-		else:
-			parts.append("%s %+d→%+d" % [stat_label(stat, owner),
-				int(current_stats.get(stat, 0)), int(next_stats.get(stat, 0))])
-	return " · ".join(parts)
+## 수치 이름 앞에 붙는 그림. 능력치 가감은 그 능력치의 그림이다.
+static func stat_icon_path(stat: String) -> String:
+	if stat.ends_with("_modifier"):
+		return CombatUnit.ability_icon_path(CombatUnit.ABILITY_MODIFIER_KEYS.find(stat) as CombatUnit.Ability)
+	return CombatUnit.stat_icon_path({"attack_bonus": "attack", "damage_bonus": "damage", "defense_bonus": "ac",
+		"max_hit_points": "hp", "heal_die": "hp", "max_movement": "movement"}.get(stat, "attack"))
 
 
 ## 화면에 보일 수치. 발수 상한처럼 효과 설명에 든 수치와 내부 상태는 뺀다.

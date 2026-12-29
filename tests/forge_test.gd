@@ -339,19 +339,28 @@ func _test_pending_state() -> void:
 	_free(forge)
 
 
-## 정비와 상점의 비교 글은 강화를 더한 실제 수치끼리 견준다.
+## 수치표는 강화를 더한 실제 수치끼리 견주고, 강화의 몫을 따로 적는다.
 func _test_comparison() -> void:
 	var forge: ForgeRules = _forge([])
 	var unit: CombatUnit = forge.party[0]
 	var plain: Dictionary = _sword(forge)
 	var refined: Dictionary = _sword(forge, {"attack_bonus": 3})
-	var better: String = ItemComparison.text(forge.loot, unit, plain, refined)
-	_check("+5→+8" in better and ItemComparison.BETTER_COLOR.to_html(false) in better and "+7→+7" in better, "강화한 무기로 바꾸면 오른 수치가 보임: " + better)
-	_check("+8→+5" in ItemComparison.text(forge.loot, unit, refined, plain), "강화하지 않은 무기로 바꾸면 내린 수치가 보임")
-	var armor: Dictionary = forge.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
-	_check("+2→+6" in ItemComparison.text(forge.loot, unit, armor, CombatLoot.with_enhancement(armor, {"max_hit_points": 2})), "최대 HP는 강화 1점에 2씩 견줌")
-	_check(tr("변화 없음") == ItemComparison.text(forge.loot, unit, refined, refined.duplicate(true)), "같은 강화끼리는 변화 없음")
+	unit.weapon = plain
+	_check(_shown(forge.loot, unit, refined) == ["+8 ▲3 강화 3", "+7 = 강화 0"], "강화한 무기로 바꾸면 오른 수치와 강화의 몫이 보임: %s" % [_shown(forge.loot, unit, refined)])
+	unit.weapon = refined
+	_check(_shown(forge.loot, unit, plain) == ["+5 ▼3 강화 0", "+7 = 강화 0"], "강화하지 않은 무기로 바꾸면 내린 수치가 보임: %s" % [_shown(forge.loot, unit, plain)])
+	_check(_shown(forge.loot, unit, refined.duplicate(true)) == ["+8 = 강화 3", "+7 = 강화 0"], "같은 강화끼리는 변화 없음")
+	unit.armor = forge.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	_check(_shown(forge.loot, unit, CombatLoot.with_enhancement(unit.armor, {"max_hit_points": 2})) == ["+1 = 강화 0", "+6 ▲4 강화 4"], "최대 HP는 강화 1점에 2씩 견줌")
+	unit.weapon = {}
+	unit.armor = {}
 	_free(forge)
+
+
+func _shown(loot: CombatLoot, unit: CombatUnit, item: Dictionary) -> Array:
+	var units: Array[CombatUnit] = [unit]
+	return ItemComparison.rows(loot, item, units).map(func(row: ItemComparison.Row) -> String:
+		return "%s %s 강화 %d" % [row.value, row.changes[0], row.bonus])
 
 
 ## 화면을 열고 두 프레임 기다린다.

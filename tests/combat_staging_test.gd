@@ -118,7 +118,7 @@ func _run() -> void:
 	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop") and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_drop")
 		and cards[1].get_theme_stylebox("panel") != UiFrames.box("slot_drop"), "철검에 올리면 전사만 밝힘")
 	var tip: String = ItemCell.format_tooltip(preparation.find_child("BagItem0", true, false))
-	ck("전사" in tip and "→+" in tip and "궁수" not in tip, "올린 무기의 설명에 낄 수 있는 캐릭터의 지금 장비와 견준 수치: " + tip)
+	ck("warrior" in tip and "▲" in tip and "archer" not in tip, "올린 무기의 설명에 낄 수 있는 캐릭터의 지금 장비와 견준 수치: " + tip)
 	await _motion(_point("BagItem1"), Vector2.ZERO)
 	ck(cards.all(func(card: Control) -> bool: return card.get_theme_stylebox("panel") == UiFrames.box("slot_drop"))
 		and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "방어구에 올리면 둘 다 밝히고 무기 칸은 되돌림")

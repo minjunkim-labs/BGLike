@@ -141,11 +141,10 @@ func _test_input() -> void:
 		var items: Array = ids.map(func(id: String) -> Dictionary: return loot.make_item(id, {"trial_weapon": {"attack_bonus": 6, "damage_bonus": 9},
 			"trial_armor": {"defense_bonus": 7, "max_hit_points": 14}}.get(id, {})))
 		cell.tooltip_text = loot.describe(items[0])
-		cell.set_meta(ItemCell.ITEM_META, true)
 		ItemCell.compare_pair(cell, loot, items, club.party)
 		var tip: String = ItemCell.format_tooltip(cell)
 		var second: int = tip.find(loot.name_of(items[1]))
-		var expected: Dictionary[String, String] = {"healing_potion": "회복합니다", "oil_bottle": "미끄럽게", "trial_weapon": "→+6", "trial_armor": "→+7"}
+		var expected: Dictionary[String, String] = {"healing_potion": "회복합니다", "oil_bottle": "미끄럽게", "trial_weapon": "▲6", "trial_armor": "▲7"}
 		_check(second > 0 and expected[ids[0]] in tip.left(second) and expected[ids[1]] in tip.substr(second)
 			and expected[ids[1]] not in tip.left(second), "두 개짜리 상품의 설명: " + tip)
 		cell.free()

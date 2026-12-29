@@ -1545,16 +1545,14 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "개미지옥 탈출 힘 내성굴림"
 
 #: scenes/combat/item_comparison.gd
-msgid "애기살 최대 %d발→%d발"
-msgstr "애기살 최대 %d발→%d발"
+#: scenes/hub/forge_screen.gd
+msgid "강화 +%d"
+msgstr "강화 +%d"
 
 #: scenes/combat/item_comparison.gd
-msgid "변화 없음"
-msgstr "변화 없음"
-
-#: scenes/combat/item_comparison.gd
-msgid "수치는 그대로, 효과만 바뀜"
-msgstr "수치는 그대로, 효과만 바뀜"
+#: scenes/combat/skill_guide.gd
+msgid "%d발"
+msgstr "%d발"
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
@@ -1632,6 +1630,12 @@ msgstr "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
 #: scenes/combat/skill_guide.gd
 msgid "회복"
 msgstr "회복"
+
+#: scenes/combat/loot.gd
+#: scenes/combat/resolution.gd
+#: scenes/combat/skill_guide.gd
+msgid "애기살"
+msgstr "애기살"
 
 #: scenes/combat/loot.gd
 msgid "(강화 +%d)"
@@ -1984,11 +1988,6 @@ msgstr "%s %s: %s · %s (필요 DC %d)"
 #: scenes/combat/resolution.gd
 msgid "반격, 반드시 명중"
 msgstr "반격, 반드시 명중"
-
-#: scenes/combat/resolution.gd
-#: scenes/combat/skill_guide.gd
-msgid "애기살"
-msgstr "애기살"
 
 #: scenes/combat/resolution.gd
 msgid "%s %s: HP +%d → %d"
@@ -2810,10 +2809,6 @@ msgstr "HP 10 · AC 5 · 이동력 3"
 #: scenes/combat/skill_guide.gd
 msgid "힘 d4"
 msgstr "힘 d4"
-
-#: scenes/combat/skill_guide.gd
-msgid "%d발"
-msgstr "%d발"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d발, 피해 굴림 2번 중 높은 값"
@@ -4279,10 +4274,6 @@ msgid "재련 결과를 고르지 않음"
 msgstr "재련 결과를 고르지 않음"
 
 #: scenes/hub/forge_screen.gd
-msgid "강화 +%d"
-msgstr "강화 +%d"
-
-#: scenes/hub/forge_screen.gd
 msgid "분해"
 msgstr "분해"
 
@@ -4556,8 +4547,16 @@ msgid "물건이나 주사위를 고릅니다."
 msgstr "물건이나 주사위를 고릅니다."
 
 #: scenes/hub/shop_screen.gd
-msgid "흥정과 감정 중 하나를 한 번만 할 수 있습니다."
-msgstr "흥정과 감정 중 하나를 한 번만 할 수 있습니다."
+msgid "흥정과 감정 중 하나를 골라 값을 바꿉니다. 어느 쪽이든 지능 주사위를 한 번 굴립니다."
+msgstr "흥정과 감정 중 하나를 골라 값을 바꿉니다. 어느 쪽이든 지능 주사위를 한 번 굴립니다."
+
+#: scenes/hub/shop_screen.gd
+msgid "눈이 높을수록 싸게 삽니다."
+msgstr "눈이 높을수록 싸게 삽니다."
+
+#: scenes/hub/shop_screen.gd
+msgid "눈이 높을수록 비싸게 팝니다."
+msgstr "눈이 높을수록 비싸게 팝니다."
 
 #: scenes/hub/shop_screen.gd
 msgid "구매가"

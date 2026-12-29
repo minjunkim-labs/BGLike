@@ -1434,15 +1434,13 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
-msgid "애기살 최대 %d발→%d발"
+#: scenes/hub/forge_screen.gd
+msgid "강화 +%d"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
-msgid "변화 없음"
-msgstr ""
-
-#: scenes/combat/item_comparison.gd
-msgid "수치는 그대로, 효과만 바뀜"
+#: scenes/combat/skill_guide.gd
+msgid "%d발"
 msgstr ""
 
 #: scenes/combat/loot.gd
@@ -1520,6 +1518,12 @@ msgstr ""
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
 msgid "회복"
+msgstr ""
+
+#: scenes/combat/loot.gd
+#: scenes/combat/resolution.gd
+#: scenes/combat/skill_guide.gd
+msgid "애기살"
 msgstr ""
 
 #: scenes/combat/loot.gd
@@ -1871,11 +1875,6 @@ msgstr ""
 
 #: scenes/combat/resolution.gd
 msgid "반격, 반드시 명중"
-msgstr ""
-
-#: scenes/combat/resolution.gd
-#: scenes/combat/skill_guide.gd
-msgid "애기살"
 msgstr ""
 
 #: scenes/combat/resolution.gd
@@ -2678,10 +2677,6 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "힘 d4"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "%d발"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -4047,10 +4042,6 @@ msgid "재련 결과를 고르지 않음"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "강화 +%d"
-msgstr ""
-
-#: scenes/hub/forge_screen.gd
 msgid "분해"
 msgstr ""
 
@@ -4318,7 +4309,15 @@ msgid "물건이나 주사위를 고릅니다."
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
-msgid "흥정과 감정 중 하나를 한 번만 할 수 있습니다."
+msgid "흥정과 감정 중 하나를 골라 값을 바꿉니다. 어느 쪽이든 지능 주사위를 한 번 굴립니다."
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid "눈이 높을수록 싸게 삽니다."
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid "눈이 높을수록 비싸게 팝니다."
 msgstr ""
 
 #: scenes/hub/shop_screen.gd

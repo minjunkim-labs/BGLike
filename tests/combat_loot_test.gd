@@ -1442,7 +1442,7 @@ func _test_english_preparation_layout() -> void:
 			if entry["id"] == "bracken_armor":
 				party[0].armor = item
 			if entry["id"] == "ninth_life" and from_bag:
-				# 고사리 갑주와 바꿀 때 비교 줄이 가장 길다. 버리기는 첫 줄이라 처음부터 보인다.
+				# 고사리 갑주와 바꿀 때 수치표의 줄이 가장 많다.
 				root.size = Vector2i(1280, 720)
 				await process_frame
 				await process_frame
@@ -1452,12 +1452,12 @@ func _test_english_preparation_layout() -> void:
 					"영어 버리기는 스크롤하지 않아도 다 보임: %s %s" % [scroll.get_global_rect(), discard.get_global_rect()])
 				var wrapped: Button = prep.find_child("Ally%d" % (party.size() - 1), true, false) as Button
 				_check(scroll.get_global_rect().encloses(wrapped.get_global_rect()),
-					"영어로 비교 줄이 가장 길어도 장착 버튼까지 다 보임: %s %s" % [scroll.get_global_rect(), wrapped.get_global_rect()])
+					"영어로 수치표가 가장 길어도 장착 버튼까지 다 보임: %s %s" % [scroll.get_global_rect(), wrapped.get_global_rect()])
 				# 설명이 더 길어져 넘치면 포커스한 버튼을 따라간다. 빈 칸으로 긴 설명을 대신한다.
 				var filler: Control = Control.new()
 				filler.custom_minimum_size.y = 60
 				prep.detail.add_child(filler)
-				prep.detail.move_child(filler, 1)
+				prep.detail.move_child(filler, 0)
 				await process_frame
 				await process_frame
 				wrapped.grab_focus()
@@ -1490,7 +1490,7 @@ func _check_preparation_focus(preparation: CombatPreparation, cell_name: String)
 		cell.grab_focus()
 		await _action("ui_accept")
 		var buttons: Array[Node] = preparation.detail.find_children("*", "Button", true, false)
-		# 버리기는 이름 줄에 있지만 방향키 순서는 장착 버튼 다음이다.
+		# 버리기는 장착 버튼과 떨어져 있지만 방향키 순서는 장착 버튼 다음이다.
 		var discard: Node = preparation.detail.find_child("DiscardItem", true, false)
 		if discard != null:
 			buttons.erase(discard)
@@ -1643,8 +1643,9 @@ func _tooltip_rect(preparation: CombatPreparation, text: String) -> Rect2:
 	# 호버 설명은 수치 색을 위해 RichTextLabel이며, 글자는 태그와 어절을 잇는 폭 0 글자를 뺀 원문으로 비교한다.
 	for label: Node in root.find_children("*", "RichTextLabel", true, false):
 		var panel: Node = label.get_parent()
-		# 아이템 설명은 이름과 수치 사이의 첫 가운뎃점에서 줄을 바꾼다.
-		if (label as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "") in [text, "\n".join(text.split(" · ", true, 1))] \
+		# 아이템 설명은 첫 줄이 이름이고, 수치는 그 아래 표로 보인다.
+		var shown: String = (label as RichTextLabel).get_parsed_text().replace(HoverTooltip.WORD_JOINER, "")
+		if (shown == text or shown.begins_with(text.get_slice(" · ", 0) + "\n")) \
 			and (label as RichTextLabel).is_visible_in_tree() and panel is PanelContainer and panel.get_parent() == preparation:
 			return (panel as Control).get_global_rect()
 	return Rect2()
@@ -2105,24 +2106,9 @@ func _test_archer_unique_preparation_ui() -> void:
 		_check(prep.state.can_drop("reward", idx, items[idx], "ally", allowed_ally),
 			"드래그 드롭 허용 캐릭터 승인: %s" % items[idx]["id"])
 		if idx == 3:
-			var detail_texts: Array[String] = _detail_compare_texts(prep)
-			var detail_buttons: Array[Node] = prep.detail.find_children("*", "Button", true, false)
-			var has_raw_barrage_cap: bool = false
-			var has_archer_compare: bool = false
-			for text: String in detail_texts:
-				if "barrage_cap" in text:
-					has_raw_barrage_cap = true
-				if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
-					has_archer_compare = true
-			for btn: Node in detail_buttons:
-				if "barrage_cap" in (btn as Button).text:
-					has_raw_barrage_cap = true
-			var compare_node: RichTextLabel = prep.detail.find_child("CompareAlly1", true, false) as RichTextLabel
-			_check(compare_node != null and "#4ade80" in compare_node.text
-				and "+1→+2" in compare_node.get_parsed_text() and "(+1)" not in compare_node.get_parsed_text(),
-				"상승 수치는 초록(#4ADE80)이고 전후 값만 표시")
-			_check(not has_raw_barrage_cap and has_archer_compare,
-				"오죽 통아 각궁 비교 문구에 raw barrage_cap 없이 무기 수치 비교 표시")
+			_check(_detail_compares(prep) == ["= ▲1"] and _compare_color(prep, 0, "▲1") == ItemComparison.BETTER_COLOR,
+				"낄 수 있는 궁수의 비교만 서고 상승 수치는 초록: %s" % [_detail_compares(prep)])
+			_check(not _detail_shows(prep, "barrage_cap") and _detail_shows(prep, "+2"), "오죽 통아 각궁의 수치표에 raw barrage_cap 없이 새 수치 표시")
 			await _check_preparation_layout(prep)
 
 	# 기존 오죽 통아 각궁(2발) 장착 중 새 오죽 통아 각궁(4발) 비교 시에도 raw barrage_cap 미노출
@@ -2131,12 +2117,8 @@ func _test_archer_unique_preparation_ui() -> void:
 	await process_frame
 	(prep.content.find_child("Item3", true, false) as Button).pressed.emit()
 	await process_frame
-	var has_oji_compare: bool = false
-	for text: String in _detail_compare_texts(prep):
-		_check("barrage_cap" not in text, "각궁끼리 비교에서도 raw barrage_cap 미노출")
-		if "솜씨 명중 +1→+1 · 솜씨 피해 +1→+2" in text:
-			has_oji_compare = true
-	_check(has_oji_compare, "각궁끼리 비교 시에도 raw barrage_cap 없이 무기 수치 비교 표시")
+	_check(not _detail_shows(prep, "barrage_cap") and _detail_compares(prep) == ["= ▲1 ▲2"],
+		"각궁끼리 비교 시에도 raw barrage_cap 없이 수치와 발수 비교 표시: %s" % [_detail_compares(prep)])
 
 	prep.queue_free()
 	await process_frame
@@ -2149,7 +2131,7 @@ class _RunTrackHost extends Node:
 	var progress: CombatActProgress
 
 
-## #911: 비교 배지의 부호(+/-) 델타와 진행 트랙을 검사한다.
+## #911: 수치표의 오르내림(▲▼)과 진행 트랙을 검사한다.
 func _test_preparation_badge_and_run_track() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = CombatUnit.new()
@@ -2187,46 +2169,34 @@ func _test_preparation_badge_and_run_track() -> void:
 	prep.refresh()
 	await process_frame
 
-	# 1. 비교 배지: 상승(+3)·하락(-2)·heal_die 상승(+)
+	# 1. 하락(3→1)·상승(2→5)·heal_die 상승(d4→d6). 주사위는 차이를 수로 적지 않는다.
 	(prep.content.find_child("Item0", true, false) as Button).pressed.emit()
 	await process_frame
-	var badge: RichTextLabel = prep.detail.find_child("CompareAlly0", true, false) as RichTextLabel
-	_check(badge != null, "비교 배지 CompareAlly0 존재")
-	if badge != null:
-		var parsed: String = badge.get_parsed_text()
-		_check("힘 명중 +3→+1" in parsed and "힘 피해 +2→+5" in parsed and "회복 d4→d6" in parsed,
-			"비교 배지에 상승·하락·heal_die의 전후 값 표시: %s" % parsed)
-		_check("#ef4444" in badge.text and "#4ade80" in badge.text,
-			"비교 배지에 하락(#EF4444)·상승(#4ADE80) 의미 색 포함")
+	_check(_detail_compares(prep) == ["▼2 ▲3 ▲"], "수치마다 얼마나 오르내리는지 표시: %s" % [_detail_compares(prep)])
+	_check(_compare_color(prep, 0, "▼2") == ItemComparison.WORSE_COLOR and _compare_color(prep, 0, "▲3") == ItemComparison.BETTER_COLOR,
+		"하락은 빨강, 상승은 초록")
+	_check(_detail_shows(prep, "+1") and _detail_shows(prep, "+5") and _detail_shows(prep, "d6"), "바꾼 뒤의 값도 함께 보임")
 
-	# 2. 비교 배지: 변화 없음 + heal_die 하락
+	# 2. 변화 없음 + 새 장비에는 없는 heal_die를 잃음
 	(prep.content.find_child("Item1", true, false) as Button).pressed.emit()
 	await process_frame
-	var drop_badge: RichTextLabel = prep.detail.find_child("CompareAlly0", true, false) as RichTextLabel
-	_check(drop_badge != null, "하락 비교 배지 CompareAlly0 존재")
-	if drop_badge != null:
-		var drop_parsed: String = drop_badge.get_parsed_text()
-		_check("힘 명중 +3→+3" in drop_parsed and "힘 피해 +2→+2" in drop_parsed and "회복 d4→0" in drop_parsed
-			and "#ef4444" in drop_badge.text, "변화 없는 수치와 heal_die 하락의 전후 값 표시: %s" % drop_parsed)
-		_check("#ef4444" in drop_badge.text, "heal_die 하락에 빨강(#EF4444) 의미 색 포함")
+	_check(_detail_compares(prep) == ["= = ▼"] and _compare_color(prep, 0, "▼") == ItemComparison.WORSE_COLOR and _detail_shows(prep, "회복"),
+		"변화 없는 수치와, 바꾸면 잃는 회복 표시: %s" % [_detail_compares(prep)])
 
-	# 3. 수치가 같아도 효과가 다르면 "변화 없음"이라 하지 않는다.
-	var ninth: Dictionary = {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {}}
-	var spent: Dictionary = {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {"used": 1}}
+	# 3. 수치가 같으면 `=`이고, 수치가 없는 장비끼리는 표가 없다.
 	var trial: Dictionary = {"id": "trial_armor", "kind": "armor", "rarity": "common", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
 	var granary: Dictionary = {"id": "nolbu_granary", "kind": "armor", "rarity": "unique", "stats": {"defense_bonus": 1, "max_hit_points": 2}}
-	for pair: Array in [[{}, ninth, true], [trial, granary, true], [ninth, ninth, false], [trial, trial, false], [{}, spent, false]]:
-		var pair_badge: RichTextLabel = ItemComparison.badge(loot, warrior, pair[0], pair[1])
-		_check(pair_badge.text == ("수치는 그대로, 효과만 바뀜" if pair[2] else "변화 없음"),
-			"수치가 같은 장비의 비교 문구: %s → %s = %s" % [pair[0], pair[1], pair_badge.text])
-		pair_badge.free()
+	warrior.armor = trial
+	for armor: Dictionary in [trial, granary]:
+		_check(_changes(loot, armor, warrior) == ["=", "="], "수치가 같은 방어구는 같음으로 표시: %s" % [_changes(loot, armor, warrior)])
+	warrior.armor = {}
+	_check(ItemComparison.table(loot, {"id": "ninth_life", "kind": "armor", "rarity": "unique", "stats": {"used": 1}}, party).is_empty(), "수치가 없으면 표도 없음")
 	var archer: CombatUnit = CombatUnit.new()
 	archer.kind = CombatUnit.Kind.ARCHER
 	var better_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4}}
 	var worse_bow: Dictionary = {"id": "oji_bow", "kind": "weapon", "stats": {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2}}
-	var cap_badge: RichTextLabel = ItemComparison.badge(loot, archer, better_bow, worse_bow)
-	_check("애기살 최대 4발→2발" in cap_badge.text, "각궁끼리는 발수 상한의 변화를 수치로 보인다: " + cap_badge.text)
-	cap_badge.free()
+	archer.weapon = better_bow
+	_check(_changes(loot, worse_bow, archer) == ["=", "=", "▼2"], "각궁끼리는 발수 상한의 변화를 수치로 보인다: %s" % [_changes(loot, worse_bow, archer)])
 	archer.free()
 
 	await _check_run_track(host, prep)
@@ -2331,39 +2301,46 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	TranslationServer.set_locale(kept)
 
 
-## 정비 상세의 비교 문구(RichTextLabel·Label)를 파싱된 문자열로 모은다.
-func _detail_compare_texts(prep: CombatPreparation) -> Array[String]:
+## 정비 상세에서 낄 수 있는 캐릭터마다 선 비교 칸. 위에서부터 이어 적는다.
+func _detail_compares(prep: CombatPreparation) -> Array[String]:
 	var result: Array[String] = []
-	for node: Node in prep.detail.find_children("*", "RichTextLabel", true, false):
-		var parsed: String = (node as RichTextLabel).get_parsed_text()
-		if "→" in parsed:
-			result.append(parsed)
-	for node: Node in prep.detail.find_children("*", "Label", true, false):
-		var text: String = (node as Label).text
-		if "→" in text:
-			result.append(text)
+	for column: Node in prep.detail.find_children("Compare*", "", true, false):
+		result.append(" ".join(column.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)))
 	return result
 
 
-## 정비 상세의 Ally 버튼 상태와 비교 문구 개수를 검사하고, 기대한 비교 문구 개수를 돌려준다.
+func _compare_color(prep: CombatPreparation, column: int, text: String) -> Color:
+	for label: Node in prep.detail.find_child("Compare%d" % column, true, false).find_children("*", "Label", true, false):
+		if (label as Label).text == text:
+			return (label as Label).get_theme_color("font_color")
+	return Color.TRANSPARENT
+
+
+func _detail_shows(prep: CombatPreparation, text: String) -> bool:
+	return prep.detail.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return text in label.text)
+
+
+## item으로 바꿀 때 unit의 수치마다 오르내림.
+func _changes(loot: CombatLoot, item: Dictionary, unit: CombatUnit) -> Array:
+	var units: Array[CombatUnit] = [unit]
+	return ItemComparison.rows(loot, item, units).map(func(row: ItemComparison.Row) -> String: return row.changes[0])
+
+
+## 정비 상세의 Ally 버튼 상태를 검사하고, 서야 할 비교 칸의 개수를 돌려준다.
 func _check_receive_buttons(prep: CombatPreparation, loot: CombatLoot, party: Array[CombatUnit],
-		item: Dictionary, first_compared_stat: String, label: String, compares: Array[String]) -> int:
+		item: Dictionary, has_stats: bool) -> int:
 	var expected: int = 0
 	for ally: int in range(party.size()):
 		var button: Button = prep.detail.find_child("Ally%d" % ally, true, false) as Button
 		var blocked: bool = not loot.equip_requirement_blocker(party[ally], item).is_empty()
 		_check(button != null and button.disabled == blocked,
 			"%s: 착용 조건 버튼 상태 Ally%d" % [item["id"], ally])
-		if not blocked and not first_compared_stat.is_empty():
+		if not blocked and has_stats:
 			expected += 1
-			var prefix: String = CombatLoot.stat_label(first_compared_stat, party[ally])
-			var compare: RichTextLabel = prep.detail.find_child("CompareAlly%d" % ally, true, false) as RichTextLabel
-			_check(compare != null and prefix in compare.get_parsed_text() and compare.get_parsed_text() in compares,
-				"%s(%s): 착용 가능 Ally%d 비교 문구 '%s'" % [item["id"], label, ally, prefix])
 	return expected
 
 
-## #878: 가방이 가득 차 꺼진 버튼에도 착용 조건을 만족하면 비교 문구가 남고, 조건 때문에 꺼진 버튼에는 없다.
+## #878: 가방이 가득 차 버튼이 꺼져도 착용 조건을 만족하면 비교 칸이 남고, 조건 때문에 못 끼는 캐릭터에게는 없다.
 func _test_preparation_full_bag_compare() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = CombatUnit.new()
@@ -2374,7 +2351,7 @@ func _test_preparation_full_bag_compare() -> void:
 	warrior.weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 	while loot.bag.size() < loot.bag_limit():
 		loot.bag.append(loot.make_item("trial_armor", {}))
-	var item: Dictionary = loot.make_item("honor_recovery", {})
+	var item: Dictionary = loot.make_item("honor_recovery", {"attack_bonus": 2})
 	var rewards: Array[Dictionary] = [item]
 	var prep: CombatPreparation = CombatPreparation.new()
 	root.add_child(prep)
@@ -2385,13 +2362,12 @@ func _test_preparation_full_bag_compare() -> void:
 	await process_frame
 	var ally0: Button = prep.detail.find_child("Ally0", true, false) as Button
 	var ally1: Button = prep.detail.find_child("Ally1", true, false) as Button
-	var compares: Array[String] = _detail_compare_texts(prep)
+	var compares: Array[String] = _detail_compares(prep)
 	_check(ally0 != null and ally0.disabled and loot.equip_requirement_blocker(warrior, item).is_empty(),
 		"가방이 가득 차면 전사 버튼은 조건 충족이어도 꺼진다")
 	_check(ally1 != null and ally1.disabled and not loot.equip_requirement_blocker(archer, item).is_empty(),
 		"궁수 버튼은 착용 조건 때문에 꺼진다")
-	_check(compares.size() == 1 and CombatLoot.stat_label("attack_bonus", warrior) in compares[0],
-		"가방이 가득 찬 전사에게만 비교 문구 1개: %s" % [compares])
+	_check(compares.size() == 1 and compares[0].begins_with("▲1"), "가방이 가득 찬 전사에게만 비교 칸 1개: %s" % [compares])
 	await _check_preparation_layout(prep)
 	prep.queue_free()
 	await process_frame
@@ -2400,7 +2376,7 @@ func _test_preparation_full_bag_compare() -> void:
 	archer.free()
 
 
-## #878: 모든 무기·방어구를 최대 수치로 골라도 상세 패널이 화면 안에 들어오고, 비교 문구는 착용할 수 있는 캐릭터에게만 붙는다.
+## #878: 모든 무기·방어구를 최대 수치로 골라도 상세 패널이 화면 안에 들어오고, 비교 칸은 착용할 수 있는 캐릭터에게만 선다.
 func _test_preparation_detail_fits_catalog() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenes/combat/item_data.json"))
 	var loot: CombatLoot = CombatLoot.new()
@@ -2419,11 +2395,7 @@ func _test_preparation_detail_fits_catalog() -> void:
 			stats[stat] = entry["stats"][stat][2][-1]
 		for stat: String in entry.get("choice_stats", {}):
 			stats[stat] = entry["choice_stats"][stat][2][-1]
-		var first_compared_stat: String = ""
-		for stat: String in stats:
-			if stat in CombatLoot.STAT_NAMES or stat == "heal_die":
-				first_compared_stat = stat
-				break
+		var has_stats: bool = stats.keys().any(func(stat: String) -> bool: return stat in CombatLoot.STAT_NAMES or stat == "heal_die")
 		for from_bag: bool in [false, true]:
 			var item: Dictionary = loot.make_item(entry["id"], stats)
 			loot.bag.clear()
@@ -2445,10 +2417,10 @@ func _test_preparation_detail_fits_catalog() -> void:
 				continue
 			cell.pressed.emit()
 			await process_frame
-			var compares: Array[String] = _detail_compare_texts(prep)
-			var expected: int = _check_receive_buttons(prep, loot, party, item, first_compared_stat, cell_name, compares)
+			var compares: Array[String] = _detail_compares(prep)
+			var expected: int = _check_receive_buttons(prep, loot, party, item, has_stats)
 			_check(compares.size() == expected,
-				"%s(%s): 비교 문구는 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
+				"%s(%s): 비교 칸은 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
 			await _check_preparation_layout(prep)
 			var window: Vector2i = root.size
 			root.size = Vector2i(1280, 720)
@@ -2554,23 +2526,6 @@ func _test_unique_effect_hooks(loot: CombatLoot) -> void:
 	_check(spent_entries.size() == 1 and spent_entries[0]["label"] == expected_spent.get_slice("\n", 0)
 		and spent_entries[0]["tooltip"] == expected_spent,
 		"사용된 아홉 번째 목숨의 패시브 상태 항목은 사용됨 표시를 돌려준다")
-
-	# 6. 장비 수치 비교 문자열
-	var warrior_cmp: String = CombatLoot.format_stat_comparison(
-		{"attack_bonus": 1, "damage_bonus": 2},
-		{"attack_bonus": 2, "damage_bonus": 3, "heal_die": 8, "barrage_cap": 4},
-		warrior)
-	_check(warrior_cmp == "힘 명중 +1→+2 · 힘 피해 +2→+3 · 회복 0→d8",
-		"비교 문구는 일반 수치·heal_die를 순서대로 적고 barrage_cap은 건너뛴다: " + warrior_cmp)
-	var die_to_die_cmp: String = CombatLoot.format_stat_comparison(
-		{"heal_die": 6, "used": 0},
-		{"heal_die": 10, "used": 1},
-		warrior)
-	_check(die_to_die_cmp == "회복 d6→d10",
-		"heal_die끼리 비교하고 used 같은 비표시 키는 건너뛴다: " + die_to_die_cmp)
-	var drop_die_cmp: String = CombatLoot.format_stat_comparison({"heal_die": 6}, {}, warrior)
-	_check(drop_die_cmp == "회복 d6→0",
-		"heal_die가 없는 무기로 바꿀 때는 d6→0으로 표시한다: " + drop_die_cmp)
 
 	warrior.free()
 	archer.free()

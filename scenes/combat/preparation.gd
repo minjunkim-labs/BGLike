@@ -468,7 +468,7 @@ func _render_card(index: int) -> void:
 		else:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
 			cell.tooltip_text = loot.describe(loot.make_item(id))
-			cell.set_meta(ItemCell.ITEM_META, true)
+			cell.set_meta(ItemCell.TIP_META, ItemCell.tip(loot, loot.make_item(id)))
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
 
@@ -530,32 +530,37 @@ func _render_detail() -> void:
 		icon.modulate = ItemCell.USED_ICON_TINT
 	icon.material = preload("res://scenes/combat/art/pixel_art.tres")
 	row.add_child(icon)
+	# 왼쪽은 이름과 수치표, 오른쪽은 효과나 안내와 그 아래의 버튼이다.
+	var party_compared: Array[CombatUnit] = []
+	if selected_kind in ["reward", "bag"]:
+		party_compared = ItemComparison.wearers(loot, item, party)
+	if item.is_empty():
+		var empty: Label = _label(row, tr("빈 물약 칸") if selected_kind == "potion"
+			else tr("무기 없음") if selected_kind == "weapon" else tr("방어구 없음"), UiType.HEADING_BAR_COLOR, false)
+		UiType.as_subject(empty)
+	else:
+		row.add_child(ItemComparison.stat_panel(loot, item, party_compared))
 	var info: VBoxContainer = VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 0)
+	info.add_theme_constant_override("separation", 2)
 	row.add_child(info)
-	var texts: PackedStringArray = _equipment_text(item, tr("빈 물약 칸") if selected_kind == "potion"
-		else tr("무기 없음") if selected_kind == "weapon" else tr("방어구 없음"), owner_unit).split("\n", true, 1)
-	# 버리기는 이름 줄 끝에 둔다. 장착 줄은 비교 글이 폭을 다 쓰고, 상세가 스크롤되어도 버리기는 처음부터 보인다.
-	var title_row: HBoxContainer = HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 8)
-	info.add_child(title_row)
-	_item_title(title_row, texts[0])
-	if texts.size() > 1:
-		_label(info, texts[1])
-	var discard: Button
+	if not item.is_empty() and not loot.effect_description_of(item).is_empty():
+		_label(info, loot.effect_description_of(item))
 	var actions: HFlowContainer = HFlowContainer.new()
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 2)
+	# 되돌릴 수 없는 버리기는 장착 버튼과 떨어뜨려 줄의 오른쪽 끝에 둔다.
+	var foot: HBoxContainer = UiType.row([actions], 8)
+	var discard: Button
 	match selected_kind:
 		"reward", "bag":
 			var from_bag: bool = selected_kind == "bag"
 			for ally: int in range(party.size()):
 				_receive_button(actions, item, selected_index, ally, from_bag)
 			if from_bag:
-				discard = _button(title_row, tr("버리기"), "DiscardItem")
-				discard.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+				discard = _button(foot, tr("버리기"), "DiscardItem")
+				discard.size_flags_vertical = Control.SIZE_SHRINK_END
 				UiFrames.paint_button(discard, "button_danger", 6)
 				discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
 				var index: int = selected_index
@@ -579,12 +584,12 @@ func _render_detail() -> void:
 			unequip.pressed.connect(func() -> void: unequip_armor(ally))
 	var buttons: Array[Button] = []
 	if actions.get_child_count() > 0:
-		detail.add_child(actions)
+		info.add_child(foot)
 		buttons.assign(actions.get_children().filter(func(child: Node) -> bool: return child is Button))
+		if discard != null:
+			buttons.append(discard)
 	else:
-		actions.free()
-	if discard != null:
-		buttons.append(discard)
+		foot.free()
 	_link_detail_focus(buttons)
 
 
@@ -617,7 +622,7 @@ func _transfer_button(parent: Node, source: int, slot: int, target: int) -> void
 	_label(parent, tr("물약 %d/%d") % [party[target].potions.size(), loot.potion_limit()], DIM_COLOR, false)
 
 
-## 상세 패널의 장착·물약 받기 버튼과 지금 장비 비교.
+## 상세 패널의 장착·물약 받기 버튼. 지금 장비와의 비교는 옆의 수치표가 보인다.
 func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from_bag: bool) -> void:
 	var unit: CombatUnit = party[ally]
 	var item_kind: String = loot.kind_of(item)
@@ -637,10 +642,6 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 	_connect_receive(button, index, ally, from_bag)
 	if potion:
 		_label(parent, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false)
-	else:
-		var compare_badge: RichTextLabel = ItemComparison.badge(loot, unit, ItemComparison.worn(loot, unit, item), item)
-		compare_badge.name = "CompareAlly%d" % ally
-		parent.add_child(compare_badge)
 
 
 ## 다음에 갈 곳까지 온 길. 3막 전체를 보이고, 옆의 안내가 두 줄에 들지 않거나 버튼까지 자리가 모자라면(주로 영어) 다음에 갈 막만 보인다.
@@ -880,12 +881,6 @@ func _short_name(unit: CombatUnit) -> String:
 	return unit.get_short_name()
 
 
-func _equipment_text(item: Dictionary, empty: String, owner: CombatUnit = null) -> String:
-	if item.is_empty() or loot == null:
-		return empty
-	return loot.describe(item, owner)
-
-
 func _icon(item: Dictionary, unit_id: String) -> Texture2D:
 	return ItemCell.icon(loot, item, unit_id)
 
@@ -935,15 +930,6 @@ func _themed_panel_style(variation: String, padding: int) -> StyleBoxTexture:
 	var style: StyleBoxTexture = UI_THEME.get_stylebox("panel", variation).duplicate() as StyleBoxTexture
 	style.set_content_margin_all(padding)
 	return style
-
-
-## 아이템 이름은 큰 금색, 뒤따르는 수치는 본문으로 나눠 적는다.
-func _item_title(parent: Node, text: String) -> void:
-	var parts: PackedStringArray = text.split(" · ", true, 1)
-	var item_name: Label = _label(parent, parts[0], UiType.HEADING_BAR_COLOR, parts.size() == 1)
-	UiType.as_subject(item_name)
-	if parts.size() > 1:
-		_label(parent, parts[1])
 
 
 ## wrap이 거짓이면 한 줄 글자다. 고정 배치 카드 안에서는 줄바꿈 폭이 없어 한 줄로 쓴다.
