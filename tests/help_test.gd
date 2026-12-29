@@ -1,6 +1,6 @@
 extends SceneTree
 ## 도움말의 글·숫자·그림이 실제 규칙과 같은지 본다. 적힌 규칙을 바꾸면 여기서 어긋나므로 도움말도 함께 고친다.
-## 마우스·키보드 조작은 combat_hud_input_test, 컨트롤러와 일시정지는 pause_test가 실제 입력으로 본다.
+## 마우스·키보드 조작은 combat_hud_input_test와 combat_hud_camera_test, 컨트롤러와 일시정지는 pause_test가 실제 입력으로 본다.
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const HERE: Vector2i = Vector2i(4, 4)

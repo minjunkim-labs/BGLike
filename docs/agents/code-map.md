@@ -107,5 +107,5 @@
 | `movement_qa.gd` | PCK 이동 후조건 검증(`qa_movement.py`) |
 | `frame_time_qa.gd` | 전투 프레임 시간 측정(#836·#840). `godot --headless --language ko --path . --script res://tests/frame_time_qa.gd -- --stage=0 [--scenario=move\|enemy\|fast\|hover\|effects] [--large] [--threat] [--actor=<n>]` |
 | `scripted_dice.gd`, `monster_baseline.gd`, `capture_observer.gd`, `large_map_battle.gd` | 테스트용 주사위·튜닝 전 기준 수치·뷰포트 캡처·28×20 큰 맵 진입점 |
-| `combat_hud_base.gd` | `combat_hud_*_test.gd`가 이어받는 바탕. 전투 장면 열기·닫기와 입력 도우미. 새 HUD 검사는 주제가 맞는 파일의 `_run_tests()`에 더한다 |
+| `combat_hud_base.gd` | `combat_hud_test.gd`와 `combat_hud_*_test.gd`가 이어받는 바탕. 전투 장면 열기·닫기와 입력 도우미. 새 HUD 검사는 주제가 맞는 파일의 `_run_tests()`에 더한다 |
 | `hub_items.gd` | 거점 화면의 넘침 검사가 함께 쓰는 수치가 가장 긴 아이템. 새 거점 화면의 검사도 이것을 쓴다 |

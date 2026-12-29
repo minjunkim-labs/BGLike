@@ -35,10 +35,7 @@ func _open_second_stage() -> void:
 	battle.progress.stage_index = 1
 	battle.call("_start_stage", true)
 	battle.call("start_battle")
-	units = battle.get("units")
-	turns = battle.get("turns") as CombatTurns
-	actions = battle.get("actions") as CombatActions
-	hud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	_bind_battle()
 	await process_frame
 
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## combat_hud_*_test.gd가 함께 쓰는 전투 장면과 입력 도우미. 이 파일은 검사가 아니라 바탕이라 혼자 실행하지 않는다.
+## combat_hud_test.gd와 combat_hud_*_test.gd가 함께 쓰는 전투 장면과 입력 도우미. 이 파일은 검사가 아니라 바탕이라 혼자 실행하지 않는다.
 ## 파일마다 프로세스와 전투 장면이 따로라서, 검사는 같은 파일의 앞 검사가 남긴 상태에만 기댈 수 있다.
 
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
@@ -67,10 +67,7 @@ func _open_battle() -> void:
 	current_scene = main
 	await process_frame
 	battle = current_scene.get_node("Battle") as Node2D
-	units = battle.get("units")
-	turns = battle.get("turns") as CombatTurns
-	actions = battle.get("actions") as CombatActions
-	hud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	_bind_battle()
 	# HUD fixture의 사거리와 입력 조건을 고정한다.
 	units[0].cell = Vector2i(4, 9)
 	units[1].cell = Vector2i(5, 9)
@@ -82,7 +79,7 @@ func _open_battle() -> void:
 	await process_frame
 
 
-## 1280×720 창에서 튜토리얼과 처음 만날 때의 안내를 모두 본 전투를 연다. 화면 밖 실행의 처음 창은 64×64다.
+## 1280×720 창에서 튜토리얼과 처음 만날 때의 안내를 모두 본 전투를 연다. headless 실행의 처음 창은 64×64다.
 ## 안내 창이 떠 있으면 카메라가 유닛을 더 아래에 두어 화면 자리를 재는 검사가 달라진다.
 func _open_played_battle() -> void:
 	root.size = Vector2i(1280, 720)
@@ -91,6 +88,16 @@ func _open_played_battle() -> void:
 	for hint: String in TutorialContent.HINTS:
 		tutorial.call("_mark", hint)
 	tutorial.skip()
+	# 값을 준비하지 않은 검사가 주사위를 굴리면 마지막 주사위 검사가 실패한다.
+	actions.dice = ScriptedDice.new([])
+
+
+## 전투 장면을 새로 열거나 스테이지를 넘긴 뒤 부른다.
+func _bind_battle() -> void:
+	units = battle.get("units")
+	turns = battle.get("turns") as CombatTurns
+	actions = battle.get("actions") as CombatActions
+	hud = battle.get_node("UI/TurnHud") as CombatTurnHud
 
 
 ## 궁수에게 유유자적을 입힌다. 사격 뒤 무빙샷이 켜지고 방어력과 최대 HP가 오른다.
