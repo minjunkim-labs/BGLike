@@ -81,14 +81,15 @@ func _check_font(theme: Theme) -> void:
 func _check_font_files(theme: Theme) -> void:
 	for index: int in range(FONT_FILES.size()):
 		var look: FontVariation = load([FONT_PATH, BOLD_FONT_PATH][index]) as FontVariation
-		_check(look != null and look.base_font.resource_path == FONT_FILES[index] and look.fallbacks[0].resource_path == MARK_FONT_FILES[index],
+		_check(look != null and look.base_font.resource_path == FONT_FILES[index] and look.fallbacks[0].resource_path == MARK_FONT_FILES[index]
+			and look.fallbacks.back().resource_path == MARK_FONT_FILES[0],
 			"글꼴 파일과 대신 쓸 글꼴: " + FONT_FILES[index])
 		var font: FontFile = load(FONT_FILES[index]) as FontFile
 		_check(font.antialiasing == TextServer.FONT_ANTIALIASING_GRAY and font.allow_system_fallback, "부드러운 가장자리와 운영체제 글꼴 대체: " + FONT_FILES[index])
 		var marks: FontFile = load(MARK_FONT_FILES[index]) as FontFile
 		_check(marks.antialiasing == TextServer.FONT_ANTIALIASING_NONE, "도트 글꼴은 안티앨리어싱 없음: " + MARK_FONT_FILES[index])
-	for letter: String in "가힣AZaz09▲▼●◆★×→…▾▸":
-		_check(theme.default_font.has_char(letter.unicode_at(0)) or (load(MARK_FONT_FILES[0]) as Font).has_char(letter.unicode_at(0)), "글자가 있음: " + letter)
+		for letter: String in "가힣AZaz09▲▼●◆★×→…▾▴≡":
+			_check(look.has_char(letter.unicode_at(0)), "%s에 글자가 있음: %s" % [FONT_FILES[index], letter])
 
 
 ## seam B: 버튼 네 상태는 색을 직접 구운 StyleBoxTexture이고, 포커스는 #E5A952이다(#911).

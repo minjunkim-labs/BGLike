@@ -176,7 +176,8 @@ def verify_bundle(directory, version, sha, engine_hash, allow_missing_font_licen
     with zipfile.ZipFile(archive) as bundle:
         expected = {"bglike.pck", "metadata.json", "RUN.txt", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "kenney_license.txt",
                     *FONT_LICENSES}
-        if allow_missing_font_license:
+        # Pretendard shipped last, so a bundle that has it must have both.
+        if allow_missing_font_license and "LICENSE-Pretendard.txt" not in bundle.namelist():
             expected -= FONT_LICENSES - set(bundle.namelist())
         if set(bundle.namelist()) != expected or len(bundle.namelist()) != len(expected) or bundle.testzip() is not None:
             raise ValueError("Unexpected or corrupt archive members")

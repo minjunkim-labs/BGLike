@@ -2,8 +2,9 @@
 
 [ext_resource type="FontFile" uid="uid://b1dfu8a1d5fgo" path="res://scenes/ui/fonts/Pretendard-Bold.otf" id="1_bold"]
 [ext_resource type="FontFile" uid="uid://dyf7x6b6gench" path="res://scenes/ui/fonts/Galmuri11-Bold.ttf" id="2_marks"]
+[ext_resource type="FontFile" uid="3_plain_marks" path="res://scenes/ui/fonts/Galmuri11.ttf" id="3_plain_marks"]
 
 [resource]
-fallbacks = Array[Font]([ExtResource("2_marks")])
+fallbacks = Array[Font]([ExtResource("2_marks"), ExtResource("3_plain_marks")])
 base_font = ExtResource("1_bold")
 spacing_top = -1
