@@ -945,6 +945,15 @@ func _test_hints() -> void:
 	_turns.round_number += 1
 	_battle.call("preview_enemy", enemy)
 	_check(_text() == TutorialContent.ROLL_NEAR, "붙은 적에게 활을 겨누면 불리 안내: " + _text())
+	# 같은 턴에 불리하지 않은 공격을 겨누면, 눈앞의 명중률과 어긋나는 불리 안내를 감춘다.
+	var near: Vector2i = enemy.cell
+	enemy.cell = _units[0].cell + Vector2i(3, 0)
+	_battle.get("selection").clear_preview()
+	_battle.call("preview_enemy", enemy)
+	_check(_hud.aim_tag.visible and "불리" not in _hud.aim_tag.shown_text() and _text().is_empty(),
+		"유리도 불리도 없는 공격을 겨누면 불리 안내를 감춤: %s / %s" % [_hud.aim_tag.shown_text(), _text()])
+	enemy.cell = near
+	_battle.get("selection").clear_preview()
 	_turns.round_number += 1
 	_battle.call("_update_turn_ui")
 	_check(_text().is_empty() and not _seen(TutorialContent.THREAT), "본 안내는 다시 나오지 않고 1-1에는 위협 범위 안내가 없음: " + _text())

@@ -258,8 +258,10 @@ func _test_preview_note() -> void:
 	_check(selection.choose_aim(mage, f.actions, target.cell).is_empty(), "첫 클릭은 칸 미리보기")
 	var note: String = selection.build_preview(mage, f.actions, f.units).target_note
 	var preview: CombatChecks.AttackPreview = f.actions.grid.attack_preview(mage, target, "keystone")
-	_check(("명중률 %.1f%%" % (preview.chance * 100.0)) in note and "불리: 옆에 적" in note,
-		"겨눈 적의 명중률과 불리 요인을 확정 전에 보임: " + note)
+	var shown: CombatChecks.AttackPreview = selection.build_preview(mage, f.actions, f.units).chances.get(target)
+	_check(shown != null and is_equal_approx(shown.chance, preview.chance) and Array(shown.factors.disadvantages) == ["옆에 적"],
+		"겨눈 적의 명중률과 불리 요인을 확정 전에 그 적 옆 표에 보임")
+	_check("명중률" not in note and "던지기" in note, "안내에는 명중률을 다시 적지 않음: " + note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, target.cell)
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "keystone", "같은 칸 재클릭은 AIM 명령")
 

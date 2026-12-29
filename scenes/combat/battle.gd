@@ -2,6 +2,10 @@ extends Node2D
 ## 전투 화면과 3막 진행. 적 묶음은 이니셔티브 순서대로 실행한다.
 
 const ENEMY_PAUSE_TIME: float = 0.35
+## 적 한 명의 턴이 화면에 머무는 가장 짧은 시간(기본 초). 할 수 있는 일이 없던 적도 이만큼은 보인다.
+const ENEMY_TURN_MIN_TIME: float = 1.05
+## 아무것도 못 한 까닭을 머리 위에 띄우고, 기절해 건너뛴 턴을 보이는 시간(기본 초).
+const IDLE_NOTE_TIME: float = 0.7
 ## 적 턴에 Space를 누르고 있는 동안의 시간 배율. 규칙이 아니라 표시 속도다.
 const ENEMY_FAST_SPEED: float = 4.0
 ## 마지막 적 처치 슬로우모션 길이(실제 초, #799). 일시정지 메뉴를 열면 함께 멈춘다.
@@ -54,7 +58,10 @@ var _enemy_turn_running: bool = false
 var _ui_batch: int = 0
 var _ui_dirty: bool = false
 var _enemy_shown: bool = false
-var _enemy_acted: bool = false
+## 기절해 턴을 건너뛴 유닛. 다음 차례로 넘어가기 전에 누가 왜 쉬었는지 보인다.
+var _skipped_units: Array[CombatUnit] = []
+## 지금 건너뛴 턴을 보이는 유닛. 발밑 칸 표시와 카메라가 이 유닛을 따라간다.
+var _skip_shown: CombatUnit
 var selection: CombatSelection = CombatSelection.new()
 var movement_cells: Array[Vector2i] = []
 var attack_reach_cells: Array[Vector2i] = []
@@ -177,6 +184,7 @@ func _ready() -> void:
 		func() -> bool: return waiting_for_start and not _is_screen_open())
 	tutorial.skipped.connect(_update_turn_ui)
 	turns.changed.connect(_on_turn_changed)
+	turns.turn_skipped.connect(_on_turn_skipped)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
 	if _entry_plan != null:
 		var plan: CombatSnapshot.SavePlan = _entry_plan
@@ -405,6 +413,8 @@ func _build_stage() -> CombatStage:
 	actions.loot = loot
 	actions.act_number = progress.act_number()
 	actions.initialize(units, turns)
+	_skipped_units.clear()
+	_skip_shown = null
 	return stage
 
 
@@ -638,6 +648,8 @@ func _process(delta: float) -> void:
 		_autosave(combat_state())
 	_sync_time_scale()
 	_refresh_status_hover()
+	if not _skipped_units.is_empty() and not _enemy_turn_running and not actions.busy:
+		_show_skipped_turns()
 	var actor: CombatUnit = turns.current_unit
 	if (not waiting_for_start and actor != null and not actor.is_ally and not actions.busy
 		and not actions.is_over() and not _enemy_turn_running):
@@ -648,7 +660,7 @@ func _desired_time_scale() -> float:
 	if _last_kill_slowmo:
 		return LAST_KILL_SLOWMO_SCALE
 	# 반응 확인 창과 전투 종료·승리 대기 중에는 가속하지 않고 보통 속도로 둔다.
-	if (_enemy_turn_running and not actions.is_over() and not _victory_waiting
+	if ((_enemy_turn_running or _skip_shown != null) and not actions.is_over() and not _victory_waiting
 			and not hud.is_reaction_open() and Input.is_key_pressed(KEY_SPACE)):
 		return ENEMY_FAST_SPEED
 	return 1.0
@@ -661,12 +673,21 @@ func _sync_time_scale() -> void:
 func _play_enemy_turn(actor: CombatUnit) -> void:
 	_enemy_turn_running = true
 	_enemy_shown = false
-	_enemy_acted = false
 	_turn_actions = 0
 	actions.reaction_answers.clear()
 	if GameSave.autosave:
 		_turn_start = combat_state()
+	# 연출이 없는 적도 누구의 차례인지 먼저 보인다. 이어하기로 다시 실행하는 행동 앞에서는 멈추지 않는다.
+	var turn_timer: SceneTreeTimer = null
+	if not _replaying():
+		turn_timer = get_tree().create_timer(CombatPresentation.duration(ENEMY_TURN_MIN_TIME), false)
+		await _show_enemy_action()
+	var before: Array = _action_state(actor)
 	await enemy_ai.play_turn(actor, actions, _pause_enemy_action)
+	if turn_timer != null and is_inside_tree() and not actions.is_over():
+		await _explain_idle_turn(actor, _action_state(actor) == before)
+		if turn_timer.time_left > 0.0:
+			await turn_timer.timeout
 	_replay_actions = 0
 	actions.replay_answers.clear()
 	_turn_start = {}
@@ -677,7 +698,59 @@ func _play_enemy_turn(actor: CombatUnit) -> void:
 		_update_turn_ui())
 
 
-## 적 행동 하나가 끝날 때마다 AI가 부른다. 저장한 뒤, 이동·공격하지 않은 적 행동 뒤에는 기다리지 않는다.
+## 유닛이 턴에 무엇이든 했는지 견줄 값. 자리와 남은 행동·보조 행동이 그대로면 아무것도 하지 못한 것이다.
+func _action_state(unit: CombatUnit) -> Array:
+	return [unit.cell, unit.action_left, unit.bonus_action_left]
+
+
+## 넘어졌거나 아무것도 하지 못한 적의 까닭을 머리 위에 띄우고 기록에 남긴다. 읽을 만큼 기다린다.
+func _explain_idle_turn(actor: CombatUnit, idle: bool) -> void:
+	if actor.hit_points <= 0 or not (idle or actor.fallen):
+		return
+	if actor.fallen or actor.oil_slipped:
+		await _show_idle_note(actor, "fallen", tr("넘어짐"))
+	elif actor.movement_left <= 0:
+		await _show_idle_note(actor, "halt", tr("이동 불가"))
+	else:
+		await _show_idle_note(actor, "", tr("대기"))
+
+
+## 유닛이 쉰 까닭 하나를 IDLE_NOTE_TIME 동안 보인다. icon은 팝업 아이콘이나 상태의 이름이다.
+func _show_idle_note(unit: CombatUnit, icon: String, reason: String) -> void:
+	hud.add_log(tr("%s 턴 넘김: %s") % [unit.get_display_name(), reason])
+	var popup: CombatPopup = presentation.show_feedback(unit, reason, hud.feedback_obstacles(), icon)
+	var hold: float = CombatPresentation.duration(IDLE_NOTE_TIME)
+	popup.hold = hold - CombatPopup.FADE
+	await get_tree().create_timer(hold, false).timeout
+
+
+func _on_turn_skipped(unit: CombatUnit) -> void:
+	if not _replaying() and not waiting_for_start:
+		_skipped_units.append(unit)
+
+
+## 기절해 건너뛴 턴을 차례대로 보인다. 그동안은 다음 유닛이 움직이지 않는다.
+func _show_skipped_turns() -> void:
+	var generation: int = map.revision
+	actions.busy = true
+	while not _skipped_units.is_empty() and not actions.is_over():
+		var unit: CombatUnit = _skipped_units.pop_front()
+		if unit.hit_points <= 0:
+			continue
+		_skip_shown = unit
+		_refresh_turn_tile()
+		_refresh_camera_follow()
+		await _show_idle_note(unit, "stun", tr("기절"))
+		# 기다리는 동안 전투를 떠났거나 새 스테이지를 만들었으면 새 상태를 건드리지 않는다.
+		if not is_inside_tree() or generation != map.revision:
+			return
+	_skipped_units.clear()
+	_skip_shown = null
+	actions.busy = false
+	_update_turn_ui()
+
+
+## 적 행동 하나가 끝날 때마다 AI가 부른다. 저장한 뒤 무엇을 했는지 볼 만큼 기다린다.
 func _pause_enemy_action() -> void:
 	_turn_actions += 1
 	if _turn_actions < _replay_actions:
@@ -691,18 +764,16 @@ func _pause_enemy_action() -> void:
 		var state: Dictionary = _turn_start.duplicate()
 		state["replay"] = {"actions": _turn_actions, "reactions": actions.reaction_answers.duplicate()}
 		_autosave(state)
-	if actions.is_over() or not _enemy_acted:
+	if actions.is_over():
 		return
-	_enemy_acted = false
 	# 연출 타이머는 일시정지 메뉴가 열린 동안 멈춘다.
 	await get_tree().create_timer(CombatPresentation.duration(ENEMY_PAUSE_TIME), false).timeout
 
 
-## 적 턴의 첫 이동·공격 연출 전에 한 번 멈춰 행동할 적을 보여 준다.
+## 적 턴의 첫 행동 전에 한 번 멈춰 행동할 적을 보여 준다. 이어하기로 다시 실행한 턴에서는 새 행동의 연출 앞에서 멈춘다.
 func _show_enemy_action() -> void:
 	if not _enemy_turn_running:
 		return
-	_enemy_acted = true
 	if not _enemy_shown:
 		_enemy_shown = true
 		await get_tree().create_timer(CombatPresentation.duration(ENEMY_PAUSE_TIME), false).timeout
@@ -883,7 +954,8 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 	if not in_place:
 		_status_hovering = false
 	# 창이 설명을 가린 동안에는 글도 비워, 창이 닫히면 설명을 새로 띄운다.
-	if get_viewport().gui_get_hovered_control() == null and not _is_screen_open() and not hud.is_status_tip_blocked():
+	if (get_viewport().gui_get_hovered_control() == null and not _is_screen_open()
+			and not hud.is_status_tip_blocked() and not hud.is_aiming()):
 		var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
 		var front: CombatUnit = null
 		var front_slot: Dictionary = {}
@@ -931,10 +1003,18 @@ func _hover_antlion() -> void:
 			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
 		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
 		unit = _hovered_unit_at(get_global_mouse_position())
-	if unit == null or unit.cell not in actions.grid.antlion_cells:
+	if unit == null or unit.cell not in actions.grid.antlion_cells or hud.is_aiming():
 		hud.hide_unit_tip()
 		return
-	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String)
+	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String,
+		unit.get_global_transform_with_canvas() * Rect2(-32, unit.floor_offset_y - 64, 64, 84))
+
+
+## 아군이 동작을 골랐거나 대상·칸을 한 번 눌러 미리 보는 중인지.
+func _is_aiming() -> bool:
+	return (turns.current_unit != null and turns.current_unit.is_ally and not waiting_for_start
+		and (not selection.is_default_mode() or selection.preview_target != null
+			or selection.preview_prop != null or not selection.preview_path.is_empty()))
 
 
 ## 마우스가 맵을 가린 고정 설명 위로 갔을 때, 그 아래 유닛과 칸의 호버 표시를 모두 거둔다.
@@ -1039,24 +1119,25 @@ func _show_threat_hover() -> void:
 var _threat_cache: Dictionary[Array, Array] = {}
 
 
-## 적 하나에 머물면 그 적의 공격 범위를, T를 켜 두면 갈 수 있는 칸마다 때릴 수 있는 적의 수를 보인다.
-## 전투 시작 전에는 아직 갈 칸이 없으므로 T가 적 전체의 공격 범위를 겹쳐 보인다.
+## 붉은 칸은 거기 서면 맞는 칸이다. 조작하는 아군이 갈 수 있는 칸만 칠해, 넓은 범위가 맵을 덮지 않게 한다.
+## T를 켜 두면 적 모두를, 적 하나에 머물면 그 적만 센다. 적 하나에는 지금 선 자리에서 바로 닿는 칸의 둘레도 두른다.
+## 전투 시작 전에는 아군들이 첫 턴에 갈 수 있는 칸에서 같은 뜻으로 보인다.
 func _refresh_threat() -> void:
 	var cells: Dictionary[Vector2i, bool] = {}
 	var counts: Dictionary[Vector2i, int] = {}
 	if not _is_screen_open() and not actions.is_over():
+		var picked: Array[CombatUnit] = []
 		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
-			for cell: Vector2i in _threat_of(_threat_unit):
+			picked.append(_threat_unit)
+			for cell: Vector2i in actions.strike_cells(_threat_unit):
 				cells[cell] = true
-		elif threat_visible and waiting_for_start:
-			for enemy: CombatUnit in _threat_enemies():
-				for cell: Vector2i in _threat_of(enemy):
-					cells[cell] = true
 		elif threat_visible:
-			counts = _threat_counts()
+			picked = _threat_enemies()
+		if not picked.is_empty():
+			counts = _opening_threat_counts(picked) if waiting_for_start else _threat_counts(picked)
 	map.show_threat(cells.keys())
-	map.show_threat_counts(counts, turns.current_unit.cell if turns.current_unit != null else Vector2i(-1, -1),
-		selection.preview_cell if not selection.preview_path.is_empty() else Vector2i(-1, -1))
+	var acting: CombatUnit = _acting_unit()
+	map.show_threat_counts(counts, acting.cell if acting != null else Vector2i(-1, -1))
 	hud.set_threat_active(threat_visible)
 
 
@@ -1065,16 +1146,16 @@ func _threat_enemies() -> Array[CombatUnit]:
 		return not unit.is_ally and unit.visible and unit.hit_points > 0 and not unit.stealthed)
 
 
-func _threat_of(enemy: CombatUnit, vacated: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
+func _threat_of(enemy: CombatUnit, vacated: Vector2i) -> Array[Vector2i]:
 	var key: Array = [enemy.get_instance_id(), vacated]
 	if not _threat_cache.has(key):
 		_threat_cache[key] = actions.threat_cells(enemy, vacated)
 	return _threat_cache[key]
 
 
-## 조작하는 아군이 갈 수 있는 칸과 서 있는 칸에서 때릴 수 있는 적의 수. 적의 차례와 행동 중에는 비어 있다.
+## 조작하는 아군이 갈 수 있는 칸과 서 있는 칸에서 enemies 가운데 때릴 수 있는 적의 수. 적의 차례와 행동 중에는 비어 있다.
 ## 아군이 떠나면 선 칸이 비므로, 적이 그 칸으로 들어와 때리는 경우까지 센다.
-func _threat_counts() -> Dictionary[Vector2i, int]:
+func _threat_counts(enemies: Array[CombatUnit]) -> Dictionary[Vector2i, int]:
 	var counts: Dictionary[Vector2i, int] = {}
 	var actor: CombatUnit = _acting_unit()
 	if actor == null or not actor.is_ally or actions.busy:
@@ -1084,11 +1165,42 @@ func _threat_counts() -> Dictionary[Vector2i, int]:
 	if CombatActionRules.target_mode(selection.selected_action) != CombatActionRules.TargetMode.AIM_CELL:
 		for cell: Vector2i in movement_cells:
 			reachable[cell] = true
-	for enemy: CombatUnit in _threat_enemies():
-		for cell: Vector2i in _threat_of(enemy, actor.cell):
+	_count_threats(enemies, actor.cell, reachable, counts)
+	return counts
+
+
+## 전투 시작 전에 아군마다 서 있는 칸과 첫 턴에 걸어갈 수 있는 칸에서 때릴 수 있는 적의 수. 두 아군이 갈 수 있는 칸은 큰 쪽을 쓴다.
+func _opening_threat_counts(enemies: Array[CombatUnit]) -> Dictionary[Vector2i, int]:
+	var counts: Dictionary[Vector2i, int] = {}
+	for ally: CombatUnit in units:
+		if not ally.is_ally or ally.hit_points <= 0:
+			continue
+		var reachable: Dictionary[Vector2i, bool] = {ally.cell: true}
+		for cell: Vector2i in actions.grid.reachable_cells(ally, ally.get_movement()):
+			reachable[cell] = true
+		var own: Dictionary[Vector2i, int] = {}
+		_count_threats(enemies, ally.cell, reachable, own)
+		for cell: Vector2i in own:
+			counts[cell] = maxi(own[cell], counts.get(cell, 0))
+	return counts
+
+
+func _count_threats(enemies: Array[CombatUnit], vacated: Vector2i, reachable: Dictionary[Vector2i, bool],
+		counts: Dictionary[Vector2i, int]) -> void:
+	for enemy: CombatUnit in enemies:
+		for cell: Vector2i in _threat_of(enemy, vacated):
 			if reachable.has(cell):
 				counts[cell] = counts.get(cell, 0) + 1
-	return counts
+
+
+## T를 켠 채 옮겨 갈 칸을 고르면, 그 칸에서 때릴 수 있는 적의 수를 안내에 적는다. 칸마다 숫자를 깔지 않고 고른 칸에만 알린다.
+func _note_danger(preview: CombatSelection.Preview) -> void:
+	if not threat_visible or preview.path.is_empty() or selection.preview_path.is_empty() or actions.busy:
+		return
+	var count: int = _threat_counts(_threat_enemies()).get(selection.preview_cell, 0)
+	if count > 0:
+		preview.note.warn(tr("적 %d명이 때릴 수 있는 칸") % count)
+		preview.show_move_mode = false
 
 
 func _toggle_threat() -> void:
@@ -1096,7 +1208,7 @@ func _toggle_threat() -> void:
 		return
 	threat_visible = not threat_visible
 	tutorial.threat_used()
-	_refresh_threat()
+	_update_turn_ui()
 
 
 ## Esc·Start와 화면의 `[Esc] 메뉴` 버튼이 함께 쓴다.
@@ -1474,7 +1586,7 @@ func _on_turn_changed() -> void:
 
 ## 발밑 칸 표시와 카메라가 따라가는 행동 유닛. 전투 시작 전·전투 끝·전투 불능이면 null이다.
 func _acting_unit() -> CombatUnit:
-	var unit: CombatUnit = turns.current_unit
+	var unit: CombatUnit = _skip_shown if _skip_shown != null else turns.current_unit
 	if unit == null or unit.hit_points <= 0 or waiting_for_start or actions.is_over():
 		return null
 	return unit
@@ -1592,9 +1704,12 @@ func _update_turn_ui() -> void:
 		hud.show_unit(preview.inspected_unit)
 	hud.refresh_actions(actions, "" if selection.is_default_mode() else preview.selected_action, _last_ally)
 	hud.set_staging(waiting_for_start)
+	hud.set_aiming(_is_aiming())
+	_note_danger(preview)
 	hud.show_move_mode(preview.show_move_mode)
 	if not preview.target_note.is_empty():
 		hud.show_target_note(preview.note)
+	hud.show_chances(preview.chances)
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():

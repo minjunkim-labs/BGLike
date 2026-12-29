@@ -207,8 +207,9 @@ func _test_aim_and_facing_commands() -> void:
 	var face_first: CombatSelection.Command = f.selection.choose_facing(warrior, f.actions, face_cell)
 	_check(face_first.is_empty() and f.selection.preview_cell == face_cell, "휩쓸기 첫 좌클릭은 방향 미리보기")
 	var face_preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
-	_check(f.units[2] in face_preview.previewed_units and "시계방향 명중률" in face_preview.target_note,
-		"휩쓸기 방향 미리보기에 대상과 명중률이 담긴다")
+	_check(f.units[2] in face_preview.previewed_units and face_preview.chances.keys() == f.actions.sweep_targets(warrior, face_cell)
+		and "맞을 적 %d명" % face_preview.chances.size() in face_preview.target_note,
+		"휩쓸기 방향 미리보기에 맞을 적의 수와 적마다의 명중률이 담긴다: " + face_preview.target_note)
 	var face_second: CombatSelection.Command = f.selection.choose_facing(warrior, f.actions, face_cell)
 	_check(face_second.kind == CombatSelection.Command.Kind.FACING and face_second.action == "sweep"
 		and face_second.cell == face_cell, "휩쓸기 재좌클릭은 FACING 명령 반환")

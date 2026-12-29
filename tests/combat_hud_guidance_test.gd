@@ -141,8 +141,8 @@ func _test_guidance() -> void:
 	for unit: CombatUnit in portraits:
 		var portrait: Button = portraits[unit] as Button
 		_check(portrait.text.is_empty() and portrait.accessibility_name == unit.get_display_name()
-			and portrait.tooltip_text.split("\n")[0] == unit.get_display_name() and "순서 굴림" not in portrait.tooltip_text,
-			"초상 글자 제거, 호버는 이름으로 시작하고 순서 굴림 계산식은 없음")
+			and portrait.tooltip_text.is_empty(),
+			"초상에는 글자도 이름 상자도 없음. 이름은 오른쪽 위 유닛 정보에만 보임")
 	await battle.call("_select_move_cell", Vector2i(2, 1))
 	var cells: Array[Vector2i] = battle.get("movement_cells")
 	_check(cells.has(Vector2i(2, 1)) and not cells.has(units[2].cell)
@@ -356,8 +356,12 @@ func _test_tooltip_column(buttons: Dictionary) -> void:
 		(hud.get_node("OrderScroll") as Control).get_global_rect().end.y,
 		hud.top_left_badge.get_global_rect().end.y)
 	var portraits: Dictionary = hud.get("_portraits")
+	await _hover(portraits[units[1]] as Button)
+	_check(not tooltip.visible, "초상에 머물러도 왼쪽 위에 이름 상자가 뜨지 않음")
+	# 설명이 있는 초상(고철로봇의 과부하)의 자리.
 	for unit: CombatUnit in [units[0], units[2]]:
 		var portrait: Button = portraits[unit] as Button
+		portrait.tooltip_text = "과부하 (꺼짐)\nHP 20 이하에서 켜짐"
 		await _hover(portrait)
 		var rect: Rect2 = tooltip.get_global_rect()
 		_check(tooltip.visible and _has_tooltip(root, portrait.tooltip_text) and _in_left_column(rect, screen)
@@ -647,23 +651,18 @@ func _test_overload_and_water_guidance() -> void:
 	battle.call("_update_turn_ui")
 	var portraits: Dictionary = hud.get("_portraits")
 	var robot_lines: PackedStringArray = (portraits[robot] as Button).tooltip_text.split("\n")
-	_check(robot_lines.size() == 7 and robot_lines[0] == "고철로봇-1000"
-		and robot_lines[1] == "상태: 기절 면역, 밀림 면역"
-		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하에서 켜짐"
-		and robot_lines[4] == "턴마다: 행동 2번"
-		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
-		and robot_lines[6] == "물 칸: 화상이 걸리지 않고 풀림",
-		"로봇 초상 호버는 이름과 상태 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
+	_check(robot_lines.size() == 5
+		and robot_lines[0] == "과부하 (꺼짐)" and robot_lines[1] == "HP 20 이하에서 켜짐"
+		and robot_lines[2] == "턴마다: 행동 2번"
+		and robot_lines[3] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
+		and robot_lines[4] == "물 칸: 화상이 걸리지 않고 풀림",
+		"로봇 초상 호버는 유닛 정보에 없는 과부하 조건·효과·물 칸 규칙만: " + " | ".join(robot_lines))
 	for ally: CombatUnit in [units[0], units[1]]:
 		var text: String = (portraits[ally] as Button).tooltip_text
-		_check(text == ally.get_display_name(), "상태가 없는 아군 초상 호버는 이름만: " + text)
-	units[0].fallen = true
-	battle.call("_update_turn_ui")
-	_check((portraits[units[0]] as Button).tooltip_text == units[0].get_display_name() + "\n상태: 넘어짐", "초상 호버에 걸린 상태: " + (portraits[units[0]] as Button).tooltip_text)
-	units[0].fallen = false
+		_check(text.is_empty(), "아군 초상에는 호버 설명이 없음: " + text)
 	robot.hit_points = 20
 	battle.call("_update_turn_ui")
-	_check("\n과부하 (켜짐)\nHP 20 이하에서 켜짐\n" in (portraits[robot] as Button).tooltip_text,
+	_check("과부하 (켜짐)\nHP 20 이하에서 켜짐\n" in (portraits[robot] as Button).tooltip_text,
 		"켜진 뒤 로봇 초상 호버는 켜짐 표시")
 	robot.hit_points = robot.get_max_hit_points()
 	robot.overloaded = false

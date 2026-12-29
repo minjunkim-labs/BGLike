@@ -3,7 +3,7 @@ extends Control
 ## 유닛 위로 떠오르는 결과 팝업 하나(docs/design/pixel-art.md 팝업 숫자와 글자). 도트 숫자·글자와 아이콘을 그리고 종류마다 다르게 움직인 뒤 스스로 사라진다.
 ## 자리는 CombatPresentation이 정한다. 그림은 자기 자리에서 움직이고, 위로는 rise까지만 올라간다.
 
-## HOLD초 동안 또렷하고 FADE초 동안 흐려진다.
+## HOLD초 동안 또렷하고 FADE초 동안 흐려진다. 더 오래 읽힐 팝업은 hold를 늘린다.
 const HOLD: float = 0.45
 const FADE: float = 0.35
 ## 피해가 이 값 이상이면 큰 숫자와 별빛으로 보인다.
@@ -39,6 +39,8 @@ var kind: String = "plain"
 var rise: float = 8.0
 ## 빗나감·회피가 비켜나는 쪽. 오른쪽이 1이다.
 var side: float = 1.0
+## 또렷하게 보이는 시간(초).
+var hold: float = HOLD
 
 var _time: float = 0.0
 var _art: Node2D = Node2D.new()
@@ -129,7 +131,7 @@ func art_rect() -> Rect2:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _time >= HOLD + FADE:
+	if _time >= hold + FADE:
 		queue_free()
 		return
 	pose()
@@ -189,7 +191,7 @@ static func _snap(value: float) -> float:
 
 ## 지금 시각의 자리·크기·밝기. 자리·rise·side를 정한 뒤 한 번 불러 첫 화면부터 맞게 보인다.
 func pose() -> void:
-	var fade: float = clampf((_time - HOLD) / FADE, 0.0, 1.0)
+	var fade: float = clampf((_time - hold) / FADE, 0.0, 1.0)
 	var offset: Vector2 = Vector2.ZERO
 	var zoom: float = 1.0
 	var flash: bool = false
@@ -211,11 +213,11 @@ func pose() -> void:
 			zoom = 1.25 if _time < 0.05 else 1.0
 			offset.y = fade * fade * FALL_DROP if kind == "fall" else 0.0
 		"heal":
-			offset.y = -rise * HEAL_RISE * (1.0 - pow(1.0 - _time / (HOLD + FADE), 2.0))
+			offset.y = -rise * HEAL_RISE * (1.0 - pow(1.0 - _time / (hold + FADE), 2.0))
 		"poison":
 			offset.y = -minf(rise, 2.0) * (1.0 - clampf(_time / 0.6, 0.0, 1.0))
 		"burn":
-			offset = Vector2(0.5 if int(_time * 12.0) % 2 == 0 and _time < 0.4 else 0.0, -rise * 0.6 * _time / (HOLD + FADE))
+			offset = Vector2(0.5 if int(_time * 12.0) % 2 == 0 and _time < 0.4 else 0.0, -rise * 0.6 * _time / (hold + FADE))
 	# 커지는 순간에도 비워 둔 높이와 폭을 넘지 않는다.
 	zoom = minf(zoom, 1.0 + maxf(0.0, rise + offset.y) / maxf(1.0, _art_size.y))
 	zoom = minf(zoom, 1.0 + maxf(0.0, _margin + PADDING - absf(offset.x)) * 2.0 / maxf(1.0, _art_size.x))

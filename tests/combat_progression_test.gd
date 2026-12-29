@@ -430,7 +430,7 @@ func _test_mother_stages() -> void:
 			"실제 AI가 만든 새끼를 장면·점유 칸·대기 중 턴에 함께 연결")
 		var portraits: Dictionary = (battle.get_node("UI/TurnHud") as CombatTurnHud).get("_portraits")
 		var tooltip: String = (portraits[child] as Button).tooltip_text
-		_check(tooltip == child.get_display_name(), "생성한 새끼의 초상은 가짜 주사위 없이 이름만 보인다: " + tooltip)
+		_check(tooltip.is_empty() and (portraits[child] as Button).accessibility_name == child.get_display_name(), "생성한 새끼의 초상도 이름 상자 없이 접근성 이름만 가진다: " + tooltip)
 		var loot: CombatLoot = battle.get("loot") as CombatLoot
 		# 검사용으로 드랍 풀을 물약 하나로 좁힌다. 카탈로그 조회는 그대로 둔다.
 		loot._data["extra_drop_chance"] = 1.0
@@ -590,11 +590,21 @@ func _test_enemy_turn_speed() -> void:
 		turns.end_turn()
 	var stuck: CombatUnit = turns.current_unit
 	stuck.movement_left = 0
-	# 대기 타이머를 기다리지 않으면 호출이 반환될 때 이미 턴이 끝나 있다.
-	battle.call("_play_enemy_turn", stuck)
+	# 아무것도 하지 못한 적도 누구의 차례였고 왜 쉬었는지 볼 만큼 머문다.
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	await _check_idle_turn(battle, stuck, "이동 불가", func() -> void: battle.call("_play_enemy_turn", stuck))
 	_check(not stuck.is_ally and stuck.kind == CombatUnit.Kind.SPIDERLING
-		and not battle.get("_enemy_turn_running") and turns.current_unit != stuck,
-		"갈 곳이 막혀 이동도 공격도 하지 않은 새끼 거미 턴은 기다리지 않음")
+		and not battle.get("_enemy_turn_running") and turns.current_unit != stuck, "까닭을 보인 뒤 차례를 넘김")
+	# 기절해 건너뛴 턴도 그 유닛을 비추고 까닭을 보인 다음 넘어간다.
+	var stunned: CombatUnit = turns.current_unit
+	stunned.is_stunned = true
+	battle.call("_on_turn_skipped", stunned)
+	await _check_idle_turn(battle, stunned, "기절", func() -> void:
+		battle.call("_show_skipped_turns")
+		_check(battle.call("_acting_unit") == stunned and (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보이는 동안 다른 유닛은 움직이지 않음"))
+	_check(battle.get("_skip_shown") == null and not (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보인 뒤 입력이 풀림")
+	_check(hud != null and presentation.feedback_popups().size() <= 1, "까닭은 한 번만 띄움")
 	main.queue_free()
 	await process_frame
 	var normal: Dictionary = await _play_three_one_rounds(false)
@@ -607,6 +617,25 @@ func _test_enemy_turn_speed() -> void:
 	_check(fast.msec * 4 < normal.msec * 3, "Space를 누르고 있으면 3-1 적 턴 시간이 4분의 3 아래로 줄어듦")
 	_check(fast.reaction_waits, "반응 확인 창이 열리면 가속을 멈추고 새로 누른 Space로도 선택하지 않음")
 	_check(fast.get("released", false), "적 턴 중 Space를 떼면 보통 속도로 돌아옴")
+
+
+## play로 연 쉰 턴이 까닭을 머리 위와 기록에 보이고, 읽을 시간(기본 초를 전체 속도로 바꾼 값)이 지난 뒤 끝나는지 본다.
+func _check_idle_turn(battle: Node2D, unit: CombatUnit, reason: String, play: Callable) -> void:
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var least: float = CombatPresentation.duration(0.7)
+	var started: int = Time.get_ticks_msec()
+	play.call()
+	var shown: bool = false
+	while battle.get("_enemy_turn_running") or battle.get("_skip_shown") != null:
+		shown = shown or presentation.feedback_popups().any(func(popup: CombatPopup) -> bool: return popup.text == reason)
+		if Time.get_ticks_msec() - started > 10000:
+			break
+		await process_frame
+	var seconds: float = (Time.get_ticks_msec() - started) / 1000.0
+	_check(shown, "쉰 까닭을 유닛 위에 띄움: " + reason)
+	_check(seconds >= least - 0.05 and seconds < 10.0, "쉰 턴도 읽을 시간만큼 머묾: %s %.2f초" % [reason, seconds])
+	_check("%s 턴 넘김: %s" % [unit.get_display_name(), reason] in "\n".join(PackedStringArray(hud.log_lines())), "쉰 까닭을 기록에 남김: " + reason)
 
 
 ## 아군이 먼저, 적은 배치 순서로 행동하는 3-1을 준비한다.

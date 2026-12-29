@@ -222,10 +222,11 @@ func _threat_marks() -> Dictionary[Vector2, bool]:
 	return marks
 
 
-func _expected_threat(enemies: Array[CombatUnit]) -> Dictionary[Vector2, bool]:
+## 적이 움직이지 않고 지금 때릴 수 있는 칸. 둘레로 보인다.
+func _expected_strike(enemies: Array[CombatUnit]) -> Dictionary[Vector2, bool]:
 	var marks: Dictionary[Vector2, bool] = {}
 	for enemy: CombatUnit in enemies:
-		for cell: Vector2i in actions.threat_cells(enemy):
+		for cell: Vector2i in actions.strike_cells(enemy):
 			marks[battle.map.map_to_local(cell)] = true
 	return marks
 
@@ -246,7 +247,12 @@ func _expected_counts(enemies: Array[CombatUnit]) -> Dictionary[Vector2i, int]:
 	return counts
 
 
-## 칸마다의 수만 보이고, 적의 공격 범위 둘레는 보이지 않는다.
+## 적 하나에 머물 때: 지금 자리에서 닿는 칸의 둘레와, 아군이 갈 수 있는 칸 가운데 그 적에게 맞는 칸.
+func _shows_enemy(enemy: CombatUnit) -> bool:
+	return _threat_marks() == _expected_strike([enemy]) and battle.map.threat_counts.counts == _expected_counts([enemy])
+
+
+## 갈 수 있는 칸 가운데 맞을 수 있는 칸만 붉고, 적의 공격 범위 둘레는 보이지 않는다.
 func _shows_counts(expected: Dictionary[Vector2i, int]) -> bool:
 	var shown: CombatThreatCounts = battle.map.threat_counts
 	return battle.map._threat_overlays.is_empty() and shown.counts == expected and shown.get_child_count() == expected.size()
@@ -311,13 +317,29 @@ func _test_threat_range_input() -> void:
 	var both: Dictionary[Vector2i, int] = _expected_counts(enemies)
 	_check(battle.threat_visible and hud.is_threat_active() and hud.threat_button.text == "[T] 적 범위 켜짐"
 		and not both.is_empty() and _shows_counts(both),
-		"T로 켜면 갈 수 있는 칸마다 때릴 수 있는 적의 수가 보이고 버튼도 ON으로 동기화됨: %s" % [both])
+		"T로 켜면 갈 수 있는 칸 가운데 맞을 수 있는 칸이 붉게 보이고 버튼도 ON으로 동기화됨: %s" % [both])
+	var reachable: Array[Vector2i] = [units[0].cell]
+	reachable.append_array(battle.get("movement_cells"))
+	_check(both.keys().all(func(cell: Vector2i) -> bool: return cell in reachable)
+		and actions.threat_cells(units[3]).size() > both.size(), "갈 수 없는 칸은 적의 범위 안이어도 칠하지 않음")
+	var shades: CombatThreatCounts = battle.map.threat_counts
+	for cell: Vector2i in both:
+		for other: Vector2i in both:
+			_check((both[cell] > both[other]) == (shades.fill_alpha(cell) > shades.fill_alpha(other)), "때릴 수 있는 적이 많은 칸일수록 짙음")
 	_check(turns.current_unit == current_before and (battle.get("selection") as CombatSelection).selected_action == action_before,
 		"T는 선택 동작과 현재 턴을 바꾸지 않음")
+	# 몇 명인지는 갈 칸을 골랐을 때만 안내에 적는다.
+	var picker: CombatSelection = battle.get("selection") as CombatSelection
+	var danger_cell: Vector2i = both.keys().filter(func(cell: Vector2i) -> bool: return cell != units[0].cell)[0]
+	picker.choose_move(units[0], actions, danger_cell)
+	battle.call("_update_turn_ui")
+	_check("적 %d명이 때릴 수 있는 칸" % both[danger_cell] in hud.preview_label.text and hud.preview_label.visible,
+		"T를 켜고 갈 칸을 고르면 때릴 수 있는 적의 수를 안내에 적음: " + hud.preview_label.text)
+	picker.reset()
+	battle.call("_update_turn_ui")
 	await _key(KEY_T)
 	_check(not battle.threat_visible and _shows_counts({}), "T를 다시 누르면 꺼짐")
 	await _hover_point(units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y))
-	var only_first: Dictionary[Vector2, bool] = _expected_threat([units[2]])
 	_check(battle.map._threat_overlays.is_empty() and hud.unit_label.text == units[0].get_display_name(), "적 위를 스치기만 하면 범위도 정보도 띄우지 않음")
 	await _threat_dwell()
 	_check(hud.unit_label.text == units[2].get_display_name() and "AC %d" % units[2].get_armor_class() in hud.vitals_label.get_parsed_text(),
@@ -405,18 +427,18 @@ func _test_threat_range_input() -> void:
 	await _hover_point(enemy_at + Vector2.ONE)
 	await _threat_dwell()
 	await _test_pinned_card()
-	_check(not battle.threat_visible and _threat_marks() == only_first and battle.map.threat_counts.counts.is_empty(),
-		"꺼진 상태에서도 적 칸에 마우스가 머물면 그 적의 범위만 보임")
+	_check(not battle.threat_visible and _shows_enemy(units[2]),
+		"꺼진 상태에서도 적 칸에 마우스가 머물면 그 적만 보임")
 	await _key(KEY_T)
-	_check(_threat_marks() == only_first and battle.map.threat_counts.counts.is_empty(), "켠 채로 적에 올리면 그 적의 범위만 보임")
+	_check(_shows_enemy(units[2]), "켠 채로 적에 올리면 그 적만 보임")
 	await _hover_point(Vector2(-4000, -4000))
-	_check(_shows_counts(both), "마우스가 적에서 떠나면 칸마다의 수로 돌아감")
+	_check(_shows_counts(both), "마우스가 적에서 떠나면 모든 적의 붉은 칸으로 돌아감")
 	hud.unit_hovered.emit(units[3])
-	_check(_shows_counts(both), "초상도 스치기만 하면 칸마다의 수 그대로")
+	_check(_shows_counts(both), "초상도 스치기만 하면 붉은 칸 그대로")
 	await _threat_dwell()
-	_check(_threat_marks() == _expected_threat([units[3]]), "턴 순서 초상 위에 머물면 그 적의 범위만 보임")
+	_check(_shows_enemy(units[3]), "턴 순서 초상 위에 머물면 그 적만 보임")
 	hud.unit_hovered.emit(null)
-	_check(_shows_counts(both), "초상에서 떠나면 칸마다의 수로 돌아감")
+	_check(_shows_counts(both), "초상에서 떠나면 모든 적의 붉은 칸으로 돌아감")
 	hud.unit_hovered.emit(units[3])
 	await _threat_dwell()
 	hud.call("_build_portraits", turns)
@@ -449,14 +471,14 @@ func _test_threat_skipped_while_busy() -> void:
 	battle.call("_update_turn_ui")
 	await _key(KEY_T)
 	var before: Dictionary[Vector2i, int] = battle.map.threat_counts.counts
-	_check(not before.is_empty() and _shows_counts(_expected_counts([units[2], units[3]])), "위협 켬: 칸마다의 수 표시")
+	_check(not before.is_empty() and _shows_counts(_expected_counts([units[2], units[3]])), "위협 켬: 붉은 칸 표시")
 	actions.busy = true
 	units[3].hit_points = 0
 	battle.call("_update_turn_ui")
-	_check(_shows_counts({}), "행동 중에는 칸마다의 수를 지우고 다시 계산하지 않음")
+	_check(_shows_counts({}), "행동 중에는 붉은 칸을 지우고 다시 계산하지 않음")
 	await _key(KEY_T)
 	await _key(KEY_T)
-	_check(battle.threat_visible and _shows_counts({}), "행동 중에 T를 껐다 켜도 수가 나타나지 않음")
+	_check(battle.threat_visible and _shows_counts({}), "행동 중에 T를 껐다 켜도 붉은 칸이 나타나지 않음")
 	actions.busy = false
 	battle.call("_update_turn_ui")
 	_check(_shows_counts(_expected_counts([units[2]])) and battle.map.threat_counts.counts != before,
@@ -465,9 +487,9 @@ func _test_threat_skipped_while_busy() -> void:
 	var selection: CombatSelection = battle.get("selection") as CombatSelection
 	# 야만인은 (4, 8)까지 닿고 전사가 선 (4, 9)에는 닿지 않는다.
 	battle.set("movement_cells", [Vector2i(4, 8)] as Array[Vector2i])
-	_check((battle.call("_threat_counts") as Dictionary).keys() == [Vector2i(4, 8)], "걸어갈 칸은 셈: " + str(battle.call("_threat_counts")))
+	_check((battle.call("_threat_counts", battle.call("_threat_enemies")) as Dictionary).keys() == [Vector2i(4, 8)], "걸어갈 칸은 셈: " + str(battle.call("_threat_counts", battle.call("_threat_enemies"))))
 	selection.set("_selected_action", "rock_sled")
-	_check((battle.call("_threat_counts") as Dictionary).is_empty(), "다른 유닛을 옮길 칸은 세지 않음: " + str(battle.call("_threat_counts")))
+	_check((battle.call("_threat_counts", battle.call("_threat_enemies")) as Dictionary).is_empty(), "다른 유닛을 옮길 칸은 세지 않음: " + str(battle.call("_threat_counts", battle.call("_threat_enemies"))))
 	selection.reset()
 	battle.call("_update_turn_ui")
 	# 낭떠러지의 가린 둘레는 뛰거나 미는 동작을 고른 동안에만 비춘다.
@@ -478,11 +500,17 @@ func _test_threat_skipped_while_busy() -> void:
 	selection.reset()
 	battle.call("_update_turn_ui")
 	_check(not hidden.visible, "점프를 그만두면 다시 감춤")
-	# 전투 시작 전에는 갈 칸이 없으므로 적 전체의 공격 범위를 겹쳐 보인다.
+	# 전투 시작 전에는 아군들이 첫 턴에 갈 수 있는 칸에서 같은 뜻으로 보인다.
 	battle.waiting_for_start = true
 	battle.call("_update_turn_ui")
-	_check(battle.map.threat_counts.counts.is_empty() and _threat_marks() == _expected_threat([units[2]]),
-		"전투 시작 전의 T는 적의 공격 범위를 보임")
+	var opening: Dictionary[Vector2i, int] = {}
+	for ally: CombatUnit in [units[0], units[1]]:
+		var stands: Array[Vector2i] = [ally.cell]
+		stands.append_array(actions.grid.reachable_cells(ally, ally.get_movement()).keys())
+		for cell: Vector2i in stands:
+			if cell in actions.threat_cells(units[2], ally.cell):
+				opening[cell] = 1
+	_check(_shows_counts(opening), "전투 시작 전의 T는 아군이 첫 턴에 갈 수 있는 칸 가운데 맞을 수 있는 칸을 보임: %s" % [opening])
 	battle.waiting_for_start = false
 	battle.call("_update_turn_ui")
 	units[3].hit_points = units[3].get_max_hit_points()
@@ -739,6 +767,10 @@ func _test_sweep_input() -> void:
 	await _click(units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y))
 	_check(selection.preview_cell == units[2].cell and units[2].is_previewed and units[3].is_previewed
 		and actor.action_left == 1, "적 칸을 눌러도 그 칸을 정면으로 미리보기")
+	await process_frame
+	var chance_tags: Array[CombatAimTag] = hud.get("_chance_tags")
+	_check(chance_tags.size() == 2 and not hud.aim_tag.visible and chance_tags.all(func(tag: CombatAimTag) -> bool:
+		return tag.visible and tag.shown_text().ends_with("%")), "여러 적을 겨누면 적마다 작은 명중률 표가 붙음")
 	# 전사 자신의 스프라이트가 주변 칸 바닥에 걸쳐도 마름모 칸 위치로 그 칸을 고른다(#735).
 	var covered_cell: Vector2i = actor.cell - Vector2i(1, 0)
 	var covered: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(covered_cell)
@@ -748,12 +780,12 @@ func _test_sweep_input() -> void:
 	var facing: Vector2i = Vector2i(4, 5)
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(facing)
 	await _click(point)
-	var chance: String = "%s %.1f%%" % [units[2].get_display_name(), actions.sweep_chance(actor, units[2]) * 100.0]
+	var chance: String = "명중 %d%%" % roundi(actions.sweep_preview(actor, units[2]).chance * 100.0)
 	overlays = map.get("_overlays")
-	_check(selection.preview_cell == facing and chance in hud.preview_label.text and "시계방향 명중률" in hud.preview_label.text
+	_check(selection.preview_cell == facing and hud.aim_tag.visible and chance in hud.aim_tag.shown_text() and "맞을 적 1명" in hud.preview_label.text
 		and overlays.size() == actions.grid.sweep_cells(actor.cell, facing).size() and units[2].is_previewed
 		and not units[1].is_previewed and not units[3].is_previewed and actor.action_left == 1,
-		"빈 칸 첫 좌클릭은 영향 칸과 대상별 명중률 미리보기: " + hud.preview_label.text)
+		"빈 칸 첫 좌클릭은 영향 칸과 맞을 적 옆의 명중률 미리보기: " + hud.preview_label.text)
 	var saved_dice: CombatDice = actions.dice
 	actions.dice = ScriptedDice.new([15, 4], [20, 20])
 	await _click(point)

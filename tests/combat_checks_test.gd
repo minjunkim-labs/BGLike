@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_ability_dice()
 	_test_face_table()
 	_test_absolute_failure()
+	_test_face_results()
 	_test_absolute_success()
 	await _test_monster_absolute_attack()
 	await _test_absolute_faces_everywhere()
@@ -268,6 +269,22 @@ func _test_absolute_failure() -> void:
 			"d%d 명중률도 가장 낮은 숫자와 같은 AC에서 절대실패면만 뺌" % sides)
 
 
+## 명중률의 까닭으로 보일 면마다의 결과. 켜진 면의 수가 명중률과 같다.
+func _test_face_results() -> void:
+	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
+	for sides: int in [4, 6, 8, 10, 12, 20]:
+		for armor_class: int in range(1, 32):
+			for modifier: int in [-2, 0, 3]:
+				for absolutes: int in [0, 1]:
+					var faces: Array[CombatChecks.FaceResult] = CombatChecks.face_results(sides, 1, armor_class, modifier, absolutes)
+					var hits: int = faces.size() - faces.count(CombatChecks.FaceResult.MISS)
+					_check(faces.size() == sides and faces[0] == CombatChecks.FaceResult.MISS
+						and is_equal_approx(hits / float(sides), CombatChecks.hit_chance(sides, 1, armor_class, normal, modifier, absolutes)),
+						"d%d AC %d 가감 %d 절대성공 %d: 켜진 면의 비율이 명중률" % [sides, armor_class, modifier, absolutes])
+	_check(CombatChecks.face_results(6, 0, 99, 0, 1)[5] == CombatChecks.FaceResult.ABSOLUTE_HIT, "절대성공면은 따로 표시")
+	_check(CombatChecks.face_total(20, 1, 2, 1, 0) == 9 and CombatChecks.face_total(20, 20, 2, 1, 0) == 27, "가감까지 더한 가장 낮은 값과 높은 값")
+
+
 ## 절대성공면은 강화로만 생긴다. 높은 면부터 그 수만큼 가장 높은 숫자로 세고 AC·DC와 무관하게 성공한다.
 func _test_absolute_success() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
@@ -343,7 +360,7 @@ func _test_absolute_faces_everywhere() -> void:
 	_check(actions.resolution.roll_save(robot, "whistle", 999).success and not actions.resolution.roll_save(robot, "whistle", 999).success, "스킬의 내성")
 	_check(is_equal_approx(CombatActionRules.save_chance(archer, robot, "whistle"), 2.0 / 12.0), "내성 성공률 미리보기")
 	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 99}}
-	_check(is_equal_approx(actions.sweep_chance(robot, warrior), 2.0 / 12.0), "휩쓸기 명중률 미리보기")
+	_check(is_equal_approx(actions.sweep_preview(robot, warrior).chance, 2.0 / 12.0), "휩쓸기 명중률 미리보기")
 	warrior.armor = {}
 	actions.dice = ScriptedDice.new([11, 7, 19], [12, 8, 20])
 	actions.status_clock.apply_holy_veil(warrior)
@@ -1328,10 +1345,10 @@ func _test_scene_input() -> void:
 	await _click_unit(units[3])
 	await process_frame
 	var tag: Rect2 = hud.aim_tag.get_global_rect()
-	var tag_text: String = (hud.aim_tag.get_child(0) as RichTextLabel).get_parsed_text()
+	var tag_text: String = hud.aim_tag.shown_text()
 	var foot: Vector2 = units[3].get_global_transform_with_canvas() * Vector2(0, units[3].floor_offset_y)
 	_check(hud.aim_tag.visible and not hud.preview_label.visible, "적을 겨누면 명중률은 적 옆 표에만 보임")
-	_check("명중 94%  유리" in tag_text and "기절한 대상" in tag_text, "표에 명중률·유리와 이유: " + tag_text)
+	_check(tag_text == "명중 94% 유리 ▲ 높은 값\n굴림 6~24 AC 10 이상\n기절한 대상", "표에 명중률·유리, 나올 수 있는 값과 넘길 AC, 이유: " + tag_text)
 	_check(absf(tag.get_center().x - foot.x) < tag.size.x and absf(tag.get_center().y - foot.y) < 80.0
 		and hud.get_viewport_rect().encloses(tag), "표는 화면 안에서 겨눈 적 가까이에 있음: %s / %s" % [tag, foot])
 	_check(hud.panel_rects().all(func(panel: Rect2) -> bool: return not panel.intersects(tag)), "표는 고정 패널과 겹치지 않음: %s" % tag)

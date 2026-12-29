@@ -32,6 +32,8 @@ class HoverButton extends Button:
 
 ## 참이면 설명을 숨긴다. 앞을 가리는 창이 열렸을 때 쓴다.
 var hidden_when: Callable = func() -> bool: return false
+## 참이면 마우스를 쓰는 동안 설명을 거둔다. 대상은 그대로라 F로 고정할 수 있다. 맵에서 겨눌 때 스킬 설명이 대상을 가리지 않게 한다.
+var yields_when: Callable = func() -> bool: return false
 ## 마지막 입력이 마우스인가. 포커스에만 띄우는 설명은 마우스를 쓰는 동안 숨긴다.
 var _mouse_used: bool = false
 ## 포커스에만 띄우는 대상과 그 설명을 숨기는 함수, 띄우는 함수.
@@ -306,7 +308,7 @@ func _update() -> void:
 		hide()
 		return
 	var text: String = text_of(_owner)
-	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner):
+	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner) or (_mouse_used and yields_when.call()):
 		hide()
 		return
 	var bounds: Rect2 = room()

@@ -516,9 +516,16 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		preview.reasons.append(tr("산만함"))
 		preview.factors.add_disadvantage(tr("산만함"))
 	preview.mode = CombatChecks.roll_mode(advantages, disadvantages)
+	var ability: CombatUnit.Ability = CombatActionRules.hit_ability(attacker, action)
+	preview.ability = ability
+	preview.sides = attacker.get_ability_sides(ability)
+	preview.armor_class = armor_class(target)
+	var bonus: int = attacker.get_hit_bonus()
+	var modifier: int = attacker.get_ability_modifier(ability)
+	var absolutes: int = attacker.get_absolute_faces(ability)
+	preview.lowest = CombatChecks.face_total(preview.sides, 1, bonus, modifier, absolutes)
+	preview.highest = CombatChecks.face_total(preview.sides, preview.sides, bonus, modifier, absolutes)
+	preview.faces = CombatChecks.face_results(preview.sides, bonus, preview.armor_class, modifier, absolutes)
 	if preview.in_range and preview.blocked_reason.is_empty():
-		var ability: CombatUnit.Ability = CombatActionRules.hit_ability(attacker, action)
-		preview.chance = CombatChecks.hit_chance(attacker.get_ability_sides(ability),
-			attacker.get_hit_bonus(), armor_class(target), preview.mode, attacker.get_ability_modifier(ability),
-			attacker.get_absolute_faces(ability))
+		preview.chance = CombatChecks.hit_chance(preview.sides, bonus, preview.armor_class, preview.mode, modifier, absolutes)
 	return preview

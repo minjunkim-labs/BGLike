@@ -22,6 +22,7 @@
 # res://scenes/combat/enemies.tscn
 # res://scenes/combat/enemy_ai.gd
 # res://scenes/combat/enhance_badge.gd
+# res://scenes/combat/face_strip.gd
 # res://scenes/combat/floor_loot.gd
 # res://scenes/combat/grid.gd
 # res://scenes/combat/ground_art.gd
@@ -568,6 +569,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/actions.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
@@ -613,6 +615,7 @@ msgid "전투마다 %d회 · %d회 남음"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/battle.gd
 #: scenes/combat/status_clock.gd
 msgid "넘어짐"
 msgstr ""
@@ -624,13 +627,11 @@ msgid "산만함"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "유리"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
 msgid "불리"
@@ -1173,8 +1174,22 @@ msgid "명중 %s"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-#: scenes/combat/turn_hud.gd
-msgid "유리/불리 상쇄"
+#: scenes/help_pages.gd
+msgid "유리 ▲ 높은 값"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
+#: scenes/help_pages.gd
+msgid "불리 ▼ 낮은 값"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
+msgid "AC %d 이상"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
+#: scenes/combat/unit.gd
+msgid "굴림"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
@@ -1183,6 +1198,27 @@ msgstr ""
 
 #: scenes/combat/battle.gd
 msgid "앞서 쓰러짐"
+msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "이동 불가"
+msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "대기"
+msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "%s 턴 넘김: %s"
+msgstr ""
+
+#: scenes/combat/battle.gd
+#: scenes/combat/status_clock.gd
+msgid "기절"
+msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "적 %d명이 때릴 수 있는 칸"
 msgstr ""
 
 #: scenes/combat/battle.tscn
@@ -2051,10 +2087,6 @@ msgid "맞을 적이 없음"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "시계방향 명중률"
-msgstr ""
-
-#: scenes/combat/selection.gd
 msgid "맞을 적 %d명"
 msgstr ""
 
@@ -2072,10 +2104,6 @@ msgstr ""
 
 #: scenes/combat/selection.gd
 msgid "적이나 오브젝트가 있는 칸"
-msgstr ""
-
-#: scenes/combat/selection.gd
-msgid "%s 명중률 %.1f%%"
 msgstr ""
 
 #: scenes/combat/selection.gd
@@ -2850,10 +2878,6 @@ msgid "산만함 만료: %s"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "기절"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
 msgid "%s 넘어짐"
 msgstr ""
 
@@ -3294,6 +3318,10 @@ msgid "사거리 %d칸"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "유리/불리 상쇄"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"
 msgstr ""
 
@@ -3423,8 +3451,8 @@ msgstr ""
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"T를 누르면 갈 수 있는 칸마다 때릴 수 있는 적의 수가 보입니다.\n"
-"적의 점프와 스킬은 세지 않습니다."
+"T를 누르면 적에게 맞을 수 있는 칸이 붉게 보입니다.\n"
+"적의 점프와 스킬은 빠져 있습니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
@@ -3441,10 +3469,6 @@ msgstr ""
 
 #: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
-msgstr ""
-
-#: scenes/combat/unit.gd
-msgid "굴림"
 msgstr ""
 
 #: scenes/combat/unit.gd
@@ -3635,7 +3659,7 @@ msgid "누르는 동안 적 턴 4배속"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "칸마다 때릴 수 있는 적의 수"
+msgid "적에게 맞을 수 있는 칸"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -3800,14 +3824,6 @@ msgstr ""
 
 #: scenes/help_pages.gd
 msgid "넘어짐: 민첩 내성"
-msgstr ""
-
-#: scenes/help_pages.gd
-msgid "유리 ▲ 높은 값"
-msgstr ""
-
-#: scenes/help_pages.gd
-msgid "불리 ▼ 낮은 값"
 msgstr ""
 
 #: scenes/help_pages.gd

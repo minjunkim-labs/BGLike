@@ -9,6 +9,9 @@ enum RollMode { NORMAL, ADVANTAGE, DISADVANTAGE }
 ## 절대면(능력치 기획서 4-11). 숫자로는 절대성공이 가장 높은 숫자, 절대실패가 가장 낮은 숫자다.
 enum Face { NORMAL, ABSOLUTE_SUCCESS, ABSOLUTE_FAILURE }
 
+## 주사위의 면 하나가 나왔을 때의 결과. 명중률의 까닭을 면마다 보일 때 쓴다.
+enum FaceResult { MISS, HIT, ABSOLUTE_HIT }
+
 ## 숫자가 없는 절대실패면을 화면과 로그에 적는 글자.
 const FAILURE_MARK: String = "×"
 
@@ -65,6 +68,17 @@ class AttackPreview extends RefCounted:
 	var blocked_reason: String = ""
 	## 사거리 안처럼 보이는데 닿지 않는 이유(벽 모서리). 비어 있으면 화면이 `사거리 밖`으로 안내한다.
 	var range_reason: String = ""
+	## 명중률을 만든 수치. 굴림에 가감을 모두 더한 값(lowest~highest)이 armor_class 이상이면 맞는다. sides가 0이면 굴림이 없다.
+	var ability: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
+	var sides: int = 0
+	var lowest: int = 0
+	var highest: int = 0
+	var armor_class: int = 0
+	var faces: Array[FaceResult] = []
+
+	## 공격할 수 없거나 닿지 않아 굴리지 못하는 상태.
+	func is_blocked() -> bool:
+		return not valid_target or not blocked_reason.is_empty() or not in_range
 
 
 ## 굴림 하나에 붙은 유리·불리 요인 수를 비교한다. 같으면 일반이다 (4-7).
@@ -150,6 +164,23 @@ static func save_chance(sides: int, bonus: int, dc: int, mode: RollMode, modifie
 	return _chance_against(sides, bonus, dc, mode, modifier, absolutes)
 
 
+## 면 하나가 나왔을 때 모든 가감을 더한 값.
+static func face_total(sides: int, face: int, bonus: int, modifier: int, absolutes: int) -> int:
+	return maxi(1, face_value(sides, face, absolutes) + modifier) + bonus
+
+
+## 면마다 맞는지. 낮은 면부터 순서대로다.
+static func face_results(sides: int, bonus: int, target: int, modifier: int, absolutes: int) -> Array[FaceResult]:
+	var results: Array[FaceResult] = []
+	for face: int in range(1, sides + 1):
+		var kind: Face = face_kind(sides, face, absolutes)
+		if not _hits(kind, face_total(sides, face, bonus, modifier, absolutes), target):
+			results.append(FaceResult.MISS)
+		else:
+			results.append(FaceResult.ABSOLUTE_HIT if kind == Face.ABSOLUTE_SUCCESS else FaceResult.HIT)
+	return results
+
+
 ## 명중굴림과 내성굴림 모두 절대면 외에는 합계가 기준값 이상이면 성공한다.
 static func _roll_against(sides: int, bonus: int, target: int, mode: RollMode, dice: CombatDice,
 		modifier: int, absolutes: int) -> RollResult:
@@ -169,7 +200,7 @@ static func _chance_against(sides: int, bonus: int, target: int, mode: RollMode,
 			var face: int = first
 			if mode != RollMode.NORMAL:
 				face = maxi(first, second) if mode == RollMode.ADVANTAGE else mini(first, second)
-			if _hits(face_kind(sides, face, absolutes), maxi(1, face_value(sides, face, absolutes) + modifier) + bonus, target):
+			if _hits(face_kind(sides, face, absolutes), face_total(sides, face, bonus, modifier, absolutes), target):
 				hits += 1
 	return hits / float(sides * second_faces)
 

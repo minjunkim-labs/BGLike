@@ -201,7 +201,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 		add_child(pit_rims)
 		threat_counts = CombatThreatCounts.new()
 		add_child(threat_counts)
-	threat_counts.show_counts(self, {}, Vector2i(-1, -1), [])
+	threat_counts.show_counts(self, {}, Vector2i(-1, -1))
 	pit_rims.build(self, grid)
 	var occupied: Array[Vector2i] = []
 	if stage != null:
@@ -420,15 +420,11 @@ func _reveal_cells() -> void:
 				break
 
 
-## 갈 수 있는 칸마다 때릴 수 있는 적의 수를 보인다. 빈 사전이면 지운다. standing은 행동 유닛이 선 칸, target은 미리 보는 도착 칸이다.
-func show_threat_counts(counts: Dictionary[Vector2i, int], standing: Vector2i = Vector2i(-1, -1), target: Vector2i = Vector2i(-1, -1)) -> void:
+## 갈 수 있는 칸 가운데 적이 때릴 수 있는 칸을 붉게 칠한다. 빈 사전이면 지운다. standing은 행동 유닛이 선 칸이다.
+func show_threat_counts(counts: Dictionary[Vector2i, int], standing: Vector2i = Vector2i(-1, -1)) -> void:
 	if counts.is_empty() and threat_counts.counts.is_empty():
 		return
-	# 유닛·미리 보기 그림·떨어진 아이템이 칸 가운데를 덮는 칸이다.
-	var covered: Array[Vector2i] = [standing, target]
-	for loot: Node2D in _loot_markers:
-		covered.append(loot.get_meta("cell"))
-	threat_counts.show_counts(self, counts, standing, covered)
+	threat_counts.show_counts(self, counts, standing)
 	_reveal_cells()
 
 

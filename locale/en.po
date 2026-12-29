@@ -22,6 +22,7 @@
 # res://scenes/combat/enemies.tscn
 # res://scenes/combat/enemy_ai.gd
 # res://scenes/combat/enhance_badge.gd
+# res://scenes/combat/face_strip.gd
 # res://scenes/combat/floor_loot.gd
 # res://scenes/combat/grid.gd
 # res://scenes/combat/ground_art.gd
@@ -673,6 +674,7 @@ msgstr "Off"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/actions.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
@@ -718,6 +720,7 @@ msgid "전투마다 %d회 · %d회 남음"
 msgstr "Uses per battle: %d · %d left"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/battle.gd
 #: scenes/combat/status_clock.gd
 msgid "넘어짐"
 msgstr "Toppled"
@@ -729,13 +732,11 @@ msgid "산만함"
 msgstr "Distracted"
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "유리"
 msgstr "Advantage"
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
 msgid "불리"
@@ -1287,9 +1288,23 @@ msgid "명중 %s"
 msgstr "Hit %s"
 
 #: scenes/combat/aim_tag.gd
-#: scenes/combat/turn_hud.gd
-msgid "유리/불리 상쇄"
-msgstr "Advantage and disadvantage cancel out"
+#: scenes/help_pages.gd
+msgid "유리 ▲ 높은 값"
+msgstr "Advantage ▲ High"
+
+#: scenes/combat/aim_tag.gd
+#: scenes/help_pages.gd
+msgid "불리 ▼ 낮은 값"
+msgstr "Disadvantage ▼ Low"
+
+#: scenes/combat/aim_tag.gd
+msgid "AC %d 이상"
+msgstr "AC %d or more"
+
+#: scenes/combat/aim_tag.gd
+#: scenes/combat/unit.gd
+msgid "굴림"
+msgstr "roll"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"
@@ -1298,6 +1313,27 @@ msgstr "Durability %s"
 #: scenes/combat/battle.gd
 msgid "앞서 쓰러짐"
 msgstr "Fell earlier"
+
+#: scenes/combat/battle.gd
+msgid "이동 불가"
+msgstr "Can't move"
+
+#: scenes/combat/battle.gd
+msgid "대기"
+msgstr "Waiting"
+
+#: scenes/combat/battle.gd
+msgid "%s 턴 넘김: %s"
+msgstr "%s skips the turn: %s"
+
+#: scenes/combat/battle.gd
+#: scenes/combat/status_clock.gd
+msgid "기절"
+msgstr "Stunned"
+
+#: scenes/combat/battle.gd
+msgid "적 %d명이 때릴 수 있는 칸"
+msgstr "%d enemies can hit this tile"
 
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
@@ -2171,10 +2207,6 @@ msgid "맞을 적이 없음"
 msgstr "No enemy to hit"
 
 #: scenes/combat/selection.gd
-msgid "시계방향 명중률"
-msgstr "Hit chance, clockwise"
-
-#: scenes/combat/selection.gd
 msgid "맞을 적 %d명"
 msgstr "Enemies to hit: %d"
 
@@ -2193,10 +2225,6 @@ msgstr "Will save chance"
 #: scenes/combat/selection.gd
 msgid "적이나 오브젝트가 있는 칸"
 msgstr "Tile with an enemy or object"
-
-#: scenes/combat/selection.gd
-msgid "%s 명중률 %.1f%%"
-msgstr "%s hit chance %.1f%%"
 
 #: scenes/combat/selection.gd
 msgid "오브젝트는 자동 명중"
@@ -2989,10 +3017,6 @@ msgid "산만함 만료: %s"
 msgstr "Distracted ended: %s"
 
 #: scenes/combat/status_clock.gd
-msgid "기절"
-msgstr "Stunned"
-
-#: scenes/combat/status_clock.gd
 msgid "%s 넘어짐"
 msgstr "%s toppled"
 
@@ -3499,6 +3523,10 @@ msgid "사거리 %d칸"
 msgstr "Range %d"
 
 #: scenes/combat/turn_hud.gd
+msgid "유리/불리 상쇄"
+msgstr "Advantage and disadvantage cancel out"
+
+#: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"
 msgstr "Can't attack this target"
 
@@ -3656,11 +3684,11 @@ msgstr ""
 
 #: scenes/combat/tutorial_content.gd
 msgid ""
-"T를 누르면 갈 수 있는 칸마다 때릴 수 있는 적의 수가 보입니다.\n"
-"적의 점프와 스킬은 세지 않습니다."
+"T를 누르면 적에게 맞을 수 있는 칸이 붉게 보입니다.\n"
+"적의 점프와 스킬은 빠져 있습니다."
 msgstr ""
-"Press T to see how many enemies can hit each tile.\n"
-"Their jumps and skills are not counted."
+"Press T to mark in red the tiles where enemies can hit you.\n"
+"Their jumps and skills are not included."
 
 #: scenes/combat/tutorial_content.gd
 msgid "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
@@ -3679,10 +3707,6 @@ msgstr "Leaving a red ! tile draws an opportunity attack."
 #: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
 msgstr "Drag items onto a character. HP refills fully next act."
-
-#: scenes/combat/unit.gd
-msgid "굴림"
-msgstr "roll"
 
 #: scenes/combat/unit.gd
 msgid "보너스"
@@ -3872,8 +3896,8 @@ msgid "누르는 동안 적 턴 4배속"
 msgstr "Hold for 4× enemy turns"
 
 #: scenes/help_pages.gd
-msgid "칸마다 때릴 수 있는 적의 수"
-msgstr "Enemies that can hit each tile"
+msgid "적에게 맞을 수 있는 칸"
+msgstr "Tiles where enemies can hit you"
 
 #: scenes/help_pages.gd
 msgid "맵 옮기기"
@@ -4038,14 +4062,6 @@ msgstr "Distracted: attacks, saves"
 #: scenes/help_pages.gd
 msgid "넘어짐: 민첩 내성"
 msgstr "Toppled: Agility saves"
-
-#: scenes/help_pages.gd
-msgid "유리 ▲ 높은 값"
-msgstr "Advantage ▲ High"
-
-#: scenes/help_pages.gd
-msgid "불리 ▼ 낮은 값"
-msgstr "Disadvantage ▼ Low"
 
 #: scenes/help_pages.gd
 msgid "두 번 굴려 하나를 고릅니다"

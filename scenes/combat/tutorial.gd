@@ -43,6 +43,8 @@ var _waits_for_dice: bool = false
 ## 미리보기에서 읽은 조건.
 var _path_warned: bool = false
 var _roll_biased: bool = false
+## 지금 겨눈 공격에 유리도 불리도 없는지. 앞서 띄운 불리 안내가 눈앞의 명중률과 어긋나지 않게 감출 때 읽는다.
+var _roll_plain: bool = false
 ## 불리한 까닭이 바로 옆의 적인지. 유리·불리 안내를 고를 때 읽는다.
 var _roll_near_enemy: bool = false
 ## 이동 단계에서 권할 칸을 권하는 순서로 늘어놓은 것과 그때의 전장 상태. 갈 수 있는 칸을 모두 훑는 계산이라 상태가 바뀔 때만 다시 고른다.
@@ -250,7 +252,7 @@ func _refresh() -> void:
 		_waits_for_dice = true
 		return
 	var hint: String = _pick_hint(actor)
-	if hint.is_empty():
+	if hint.is_empty() or (hint == TutorialContent.ROLL_MODE and _roll_plain):
 		overlay.hide_all()
 	else:
 		overlay.show_hint(_hint_text(hint, actor), TutorialOverlay.PANEL_TOP, _hint_marks(hint, actor))
@@ -713,6 +715,7 @@ func _read_roll(preview: CombatSelection.Preview) -> void:
 		if aimed != null:
 			attack = _actions.grid.attack_preview(actor, aimed, CombatActionRules.basic_attack(actor))
 	_roll_biased = attack != null and attack.blocked_reason.is_empty() and attack.mode != CombatChecks.RollMode.NORMAL
+	_roll_plain = attack != null and attack.mode == CombatChecks.RollMode.NORMAL
 	if _roll_biased:
 		# 그 턴에 미리보기를 거두어도 안내 문구가 바뀌지 않게, 유리·불리가 보일 때만 새로 읽는다.
 		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("옆에 적") in attack.reasons

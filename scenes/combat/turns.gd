@@ -4,6 +4,8 @@ extends RefCounted
 
 signal changed
 signal turn_started(unit: CombatUnit)
+## 기절해 아무것도 하지 못하고 턴이 끝났다. 표시용이다.
+signal turn_skipped(unit: CombatUnit)
 signal order_rotated(units: Array[CombatUnit])
 
 ## 저장 키와 그 키에 담는 내부 목록.
@@ -249,6 +251,7 @@ func _select_next_or_advance() -> void:
 		if not unit.is_stunned:
 			return
 		_finished_units.append(unit)
+		turn_skipped.emit(unit)
 	for unit: CombatUnit in get_current_group():
 		if unit not in _deferred_units or is_turn_finished(unit):
 			continue
@@ -259,6 +262,7 @@ func _select_next_or_advance() -> void:
 		if not unit.is_stunned:
 			return
 		_finished_units.append(unit)
+		turn_skipped.emit(unit)
 	_pending_finished_units.clear()
 	_confirm_group()
 	_start_group_at(_group_end + 1)
