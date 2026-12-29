@@ -263,6 +263,8 @@ func follow_turn(unit: CombatUnit, round_number: int, units: Array[CombatUnit] =
 		_focus = _glance_home
 		_apply()
 	_stop_following()
+	# 창은 아직 앞 유닛의 크기다. 새 유닛의 크기는 다음 프레임에 들어온다.
+	card = Rect2()
 	if unit != null and (_centering or _off_frame()):
 		_turning = true
 		_turn_elapsed = 0.0

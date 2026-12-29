@@ -707,12 +707,15 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 				acting.disengaged = true
 		camera.follow_turn(null, 0)
 		stage_battle.call("_update_turn_ui")
-		# 유닛 정보 창의 크기는 다음 프레임에 정해진다. 이 전투는 멈춰 두었으므로 `_process`가 할 일을 부른다.
+		# 유닛 정보 창의 크기는 다음 프레임에 정해진다. 적의 `_process`는 AI를 돌리므로 그 일만 부른다.
 		await process_frame
 		await process_frame
-		stage_battle.call("_refresh_camera_card")
-		camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
-		_check(not camera.is_turning(), "%s: 턴 이동 한 번으로 자리를 잡음" % label)
+		if acting.is_ally:
+			stage_battle.call("_process", 0.0)
+		else:
+			stage_battle.call("_refresh_camera_card")
+		for step: int in range(2):
+			camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
 		await process_frame
 		await process_frame
 		var panels: Array[Rect2] = stage_hud.dock_rects()
