@@ -265,7 +265,7 @@ static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> Packed
 			if not unit.is_boss():
 				found.append(TranslationServer.tr("구르는 바위"))
 		CombatUnit.Ability.FINESSE:
-			if not unit.is_boss() and not unit.has_mole_feet():
+			if not unit.is_slip_immune():
 				found.append(TranslationServer.tr("기름 바닥"))
 		CombatUnit.Ability.HEALTH:
 			if not unit.is_poison_immune():

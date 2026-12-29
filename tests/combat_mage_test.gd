@@ -750,7 +750,7 @@ func _test_antlion_attack_disadvantage() -> void:
 	_check(before.mode == CombatChecks.RollMode.NORMAL and inside.mode == CombatChecks.RollMode.DISADVANTAGE
 		and Array(inside.factors.disadvantages) == ["개미지옥"] and outside.mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥 칸의 공격자만 불리(대상의 칸은 보지 않음)")
-	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, f.actions.grid.ground_effects(warrior))
+	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, f.actions.grounds.effects_on(warrior))
 	var tip: String = entries.filter(func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
 	_check("명중굴림이 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
 	f.actions.grounds.remove_antlion(f.units[0])
@@ -774,7 +774,7 @@ func _test_mole_feet() -> void:
 	f.actions.grounds.place_antlion(f.units[1], Vector2i(3, 7))
 	_check(f.actions.move_budget(mage) == 3 and f.actions.leave_note(mage).is_empty(),
 		"개미지옥 위 마법사: 이동력 그대로, 탈출 안내 없음")
-	var tip: String = CombatStatusClock.status_entries(mage, 0, f.actions.grid.ground_effects(mage)).filter(
+	var tip: String = CombatStatusClock.status_entries(mage, 0, f.actions.grounds.effects_on(mage)).filter(
 		func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
 	_check("명중굴림이 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
 	_check(f.actions.grid.attack_preview(mage, enemy).mode == CombatChecks.RollMode.DISADVANTAGE, "명중굴림 불리는 받음")

@@ -692,7 +692,7 @@ func status_slot_at(local_point: Vector2) -> Dictionary:
 	return {}
 
 
-## 상태 그림. 유닛 정보에만 보이는 상태도 같은 폴더에 있고, 팝업과 뜻이 같은 것(팔랑크스, 애기살)은 팝업 그림을 쓴다.
+## 상태 그림. 유닛 정보에만 보이는 상태도 같은 폴더에 있고, 팝업과 뜻이 같은 것(팔랑크스, 애기살, 명예 회복, 독 면역)은 팝업 그림을 쓴다.
 static func status_icon(status_id: String) -> Texture2D:
 	if not _status_icons.has(status_id):
 		var path: String = "%s%s.png" % [STATUS_ICON_DIR, status_id]
@@ -735,6 +735,11 @@ func overload_threshold() -> int:
 ## 두더지 발(마법사 패시브): 개미지옥의 이동력 반감·탈출 판정과 기름 장판의 미끌거림을 받지 않는다.
 func has_mole_feet() -> bool:
 	return "mole_feet" in CombatUnitDefinitions.for_unit(kind, is_ally).get("class_actions", [])
+
+
+## 기름 장판에 미끄러지지 않는지. 보스와 두더지 발이 그렇다.
+func is_slip_immune() -> bool:
+	return is_boss() or has_mole_feet()
 
 
 func is_poison_immune() -> bool:

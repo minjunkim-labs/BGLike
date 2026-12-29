@@ -458,7 +458,7 @@ func _test_unit_panel_status_hover() -> void:
 		"은신": "겨눌 수 없습니다",
 		"화상2": "중첩마다 피해를 1d4",
 		"독2": "건강 내성굴림(DC 4)에 성공하면 독 1중첩이 풀립니다",
-		"만능팔 대기": "만능팔을 쓸 수 없습니다",
+		"만능팔 대기": "0이 되면 그 턴부터 만능팔을 씁니다",
 		"애기살 2발": "피해 주사위를 2번",
 		"기회 공격 면제": "적의 옆을 벗어나도",
 		"방어막 7 (3턴)": "HP보다 먼저 피해를 받습니다",
@@ -472,6 +472,16 @@ func _test_unit_panel_status_hover() -> void:
 		_check(button != null and button.get_parent() == hud.status_row
 			and expected_snippets[label] in button.tooltip_text,
 			"#796: 상태 항목 %s 문구 확인: %s" % [label, "" if button == null else button.tooltip_text])
+	# 상태 칸이 그리는 글: 이름이나 값, 중첩 수, 남은 턴. 특성은 그림만 둔다.
+	var drawn: Dictionary[String, String] = {}
+	for label: String in by_label:
+		drawn[label] = " ".join(by_label[label].find_children("*", "Label", true, false).map(
+			func(text: Node) -> String: return (text as Label).text))
+	_check(drawn["화상2"].begins_with("화상 ×2") and drawn["방어막 7 (3턴)"] == "방어막 7 3턴" and drawn["전투의 함성 명중 +3 (2턴)"] == "명중 +3 2턴"
+		and drawn["넘어짐"] == "넘어짐" and drawn["만능팔 대기"] == "1턴", "상태 칸이 그리는 글: %s" % str(drawn))
+	_check(by_label.values().all(func(button: Button) -> bool:
+		return button.find_children("*", "TextureRect", true, false).any(func(icon: Node) -> bool: return (icon as TextureRect).texture != null)),
+		"상태 칸마다 그림이 있음")
 	# 산만함 2턴 마우스 호버: 상태 줄 바로 아래, HoverTooltip.headed() 형식, 클릭 무동작.
 	var distracted_button: Button = by_label["산만함 2턴"]
 	var before_action: int = ally.action_left

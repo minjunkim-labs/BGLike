@@ -570,7 +570,7 @@ func _test_resources() -> void:
 	units[0].hit_points = units[0].get_max_hit_points()
 	hud.show_unit(units[0])
 	_check(card.position.x == hud.size.x - CombatTurnHud.DETAILS_LEFT,
-		"방어막 수치가 붙어도 유닛 정보의 왼쪽 끝은 그대로: %s, %s" % [card.position.x, hud.vitals_label.get_parsed_text()])
+		"방어막 수치가 붙어도 유닛 정보의 왼쪽 끝은 그대로: %s, %s" % [card.position.x, hud.stats_text()])
 	units[0].armor = {}
 	_check((buttons["holy_veil"] as Button).disabled, "보조 행동 소진 비활성화")
 	units[0].clear_unit_effects()

@@ -11,7 +11,7 @@ const STATUS_ICON_SIDE: float = 16.0
 
 ## 그림 하나와 값 하나로 된 칸. 올리거나 포커스하면 HUD가 설명을 띄운다.
 class StatCell extends HBoxContainer:
-	var value_label: Label = Label.new()
+	var value_label: Label = UiType.body("")
 	var extra_label: Label
 
 	func _init(stat_id: String) -> void:
@@ -21,7 +21,6 @@ class StatCell extends HBoxContainer:
 		add_theme_constant_override("separation", 2)
 		add_child(UiType.icon(CombatUnit.stat_icon(stat_id), STAT_ICON_SIDE))
 		value_label.name = "Value"
-		value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(value_label)
 		focus_entered.connect(queue_redraw)
 		focus_exited.connect(queue_redraw)
@@ -39,9 +38,8 @@ class StatCell extends HBoxContainer:
 	## 값 뒤에 다른 색으로 붙는 수. 비면 숨는다.
 	func show_extra(text: String, color: Color) -> void:
 		if extra_label == null:
-			extra_label = Label.new()
+			extra_label = UiType.body("")
 			extra_label.name = "Extra"
-			extra_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(extra_label)
 		extra_label.text = text
 		extra_label.visible = not text.is_empty()
@@ -59,10 +57,10 @@ class StatCell extends HBoxContainer:
 class AbilitySlot extends VBoxContainer:
 	var ability: CombatUnit.Ability
 	var die_rect: TextureRect = UiType.icon(null, DIE_SIDE)
-	var name_label: Label = Label.new()
+	var name_label: Label = UiType.body("")
 	## 이름이 칸보다 넓은 언어에서 이름 대신 보이는 능력치 그림.
 	var icon_rect: TextureRect
-	var modifier_label: Label = Label.new()
+	var modifier_label: Label = UiType.note("")
 	## 기본 공격에 쓰는 주사위의 칼 표시.
 	var attack_mark: TextureRect = UiType.icon(CombatUnit.stat_icon("attack"), STAT_ICON_SIDE)
 
@@ -77,17 +75,13 @@ class AbilitySlot extends VBoxContainer:
 		die_rect.name = "Die"
 		add_child(die_rect)
 		name_label.name = "Name"
-		name_label.add_theme_font_size_override("font_size", 12)
 		name_label.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(name_label)
 		icon_rect = UiType.icon(CombatUnit.ability_icon(ability), float(CombatUnit.ABILITY_ICON_SIZE))
 		icon_rect.name = "Icon"
 		add_child(icon_rect)
 		modifier_label.name = "Modifier"
-		modifier_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		modifier_label.add_theme_font_size_override("font_size", 10)
 		modifier_label.add_theme_color_override("font_outline_color", Color("090b0e"))
 		modifier_label.add_theme_constant_override("outline_size", 2)
 		modifier_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -134,11 +128,9 @@ class StatusChip extends HoverTooltip.HoverButton:
 		CombatStatusClock.Group.HELPFUL: Color("70c76d"),
 		CombatStatusClock.Group.TRAIT: Color("525e75"),
 	}
-	var id: String
 
 	func _init(entry: Dictionary) -> void:
-		id = entry["id"]
-		name = "Status_" + id
+		name = "Status_" + (entry["id"] as String)
 		tooltip_text = entry["tooltip"]
 		accessibility_name = entry["label"]
 		focus_mode = Control.FOCUS_ALL
@@ -150,9 +142,14 @@ class StatusChip extends HoverTooltip.HoverButton:
 		# 특성은 늘 그대로라 그림만 둔다. 이름은 올렸을 때 보인다.
 		if group != CombatStatusClock.Group.TRAIT:
 			var count: int = entry.get("count", 1)
-			row.add_child(_text(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count], UiType.TEXT_COLOR))
+			var effect: Label = UiType.body(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count])
+			if "+" in effect.text:  # 이로운 수치는 초록이다(#457).
+				effect.add_theme_color_override("font_color", STRIPES[CombatStatusClock.Group.HELPFUL])
+			row.add_child(effect)
 		if entry["turns"] > 0:
-			row.add_child(_text(CombatStatusClock.turns_text(entry["turns"]), UiType.DIM_COLOR))
+			var turns: Label = UiType.body(CombatStatusClock.turns_text(entry["turns"]))
+			turns.add_theme_color_override("font_color", UiType.DIM_COLOR)
+			row.add_child(turns)
 		if entry.get("spent", false):
 			row.modulate.a = 0.4
 		add_child(row)
@@ -169,11 +166,3 @@ class StatusChip extends HoverTooltip.HoverButton:
 			stripe.size = Vector2(2.0, custom_minimum_size.y - 4.0)
 		row.minimum_size_changed.connect(fit)
 		row.ready.connect(fit)
-
-	static func _text(text: String, color: Color) -> Label:
-		var label: Label = Label.new()
-		label.text = text
-		label.add_theme_font_size_override("font_size", 12)
-		label.add_theme_color_override("font_color", color)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return label
