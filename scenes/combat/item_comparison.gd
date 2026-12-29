@@ -33,13 +33,21 @@ class Row extends RefCounted:
 	var tones: PackedColorArray = []
 
 
-## item의 수치마다 한 줄. units의 지금 장비에만 있는 수치도 잃는 것으로 넣는다.
+## item을 units의 지금 장비와 견준 줄.
 static func rows(loot: CombatLoot, item: Dictionary, units: Array[CombatUnit] = []) -> Array[Row]:
+	var current: Array[Dictionary] = []
+	for unit: CombatUnit in units:
+		current.append(worn(loot, unit, item))
+	return rows_against(item, current)
+
+
+## item의 수치마다 한 줄. others의 아이템마다 견준 결과를 담고, 거기에만 있는 수치도 잃는 것으로 넣는다.
+static func rows_against(item: Dictionary, others: Array[Dictionary] = []) -> Array[Row]:
 	var after: Dictionary = CombatLoot.total_stats(item)
 	var stats: Array[String] = CombatLoot.shown_stats(item)
 	var before: Array[Dictionary] = []
-	for unit: CombatUnit in units:
-		before.append(CombatLoot.total_stats(worn(loot, unit, item)))
+	for other: Dictionary in others:
+		before.append(CombatLoot.total_stats(other))
 		for stat: String in _compared_stats(before[-1], after):
 			if stat not in stats:
 				stats.append(stat)

@@ -1545,7 +1545,6 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "개미지옥 탈출 힘 내성굴림"
 
 #: scenes/combat/item_comparison.gd
-#: scenes/hub/forge_screen.gd
 msgid "강화 +%d"
 msgstr "강화 +%d"
 
@@ -4158,6 +4157,10 @@ msgid "재련소"
 msgstr "재련소"
 
 #: scenes/hub/forge_screen.gd
+msgid "장비 고르기"
+msgstr "장비 고르기"
+
+#: scenes/hub/forge_screen.gd
 msgid "착용 장비"
 msgstr "착용 장비"
 
@@ -4190,6 +4193,10 @@ msgid "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
 msgstr "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
 
 #: scenes/hub/forge_screen.gd
+msgid "강화"
+msgstr "강화"
+
+#: scenes/hub/forge_screen.gd
 msgid "고정"
 msgstr "고정"
 
@@ -4202,8 +4209,8 @@ msgstr ""
 "이번 재련에서 이 수치를 지킵니다. 이 수치가 받을 점수는 사라지고, 파손은 막지 못합니다."
 
 #: scenes/hub/forge_screen.gd
-msgid "굴릴 힘 주사위"
-msgstr "굴릴 힘 주사위"
+msgid "힘 주사위 고르기"
+msgstr "힘 주사위 고르기"
 
 #: scenes/hub/forge_screen.gd
 msgid "파손 %d%%"
@@ -4246,16 +4253,32 @@ msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이�
 msgstr "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
 
 #: scenes/hub/forge_screen.gd
+msgid "평균이 지금 강화보다 높습니다."
+msgstr "평균이 지금 강화보다 높습니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "평균이 지금 강화보다 낮습니다."
+msgstr "평균이 지금 강화보다 낮습니다."
+
+#: scenes/hub/forge_screen.gd
 msgid "재련 결과"
 msgstr "재련 결과"
+
+#: scenes/hub/forge_screen.gd
+msgid "이전 수치"
+msgstr "이전 수치"
+
+#: scenes/hub/forge_screen.gd
+msgid "새 수치"
+msgstr "새 수치"
 
 #: scenes/hub/forge_screen.gd
 msgid "강화 %d점"
 msgstr "강화 %d점"
 
 #: scenes/hub/forge_screen.gd
-msgid "나머지 %d점은 사라졌습니다."
-msgstr "나머지 %d점은 사라졌습니다."
+msgid "눈이 낮아 강화를 얻지 못했습니다."
+msgstr "눈이 낮아 강화를 얻지 못했습니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "파손"
@@ -4270,8 +4293,20 @@ msgid "비용을 돌려받았습니다."
 msgstr "비용을 돌려받았습니다."
 
 #: scenes/hub/forge_screen.gd
+msgid "고정해서 사라짐"
+msgstr "고정해서 사라짐"
+
+#: scenes/hub/forge_screen.gd
+msgid "+%d까지만 받음"
+msgstr "+%d까지만 받음"
+
+#: scenes/hub/forge_screen.gd
 msgid "재련 결과를 고르지 않음"
 msgstr "재련 결과를 고르지 않음"
+
+#: scenes/hub/forge_screen.gd
+msgid "새 수치는 이전 강화에 더해지지 않습니다. 강화를 새로 굴린 값입니다."
+msgstr "새 수치는 이전 강화에 더해지지 않습니다. 강화를 새로 굴린 값입니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "분해"
@@ -4302,6 +4337,18 @@ msgid "장비를 분해하면 재련석을 얻습니다."
 msgstr "장비를 분해하면 재련석을 얻습니다."
 
 #: scenes/hub/forge_screen.gd
+msgid "강화를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
+msgstr "강화를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "비용 내기"
+msgstr "비용 내기"
+
+#: scenes/hub/forge_screen.gd
+msgid "유지"
+msgstr "유지"
+
+#: scenes/hub/forge_screen.gd
 msgid "이전 수치 유지"
 msgstr "이전 수치 유지"
 
@@ -4320,6 +4367,10 @@ msgid ""
 msgstr ""
 "이전 수치 유지\n"
 "장비는 그대로입니다."
+
+#: scenes/hub/forge_screen.gd
+msgid "받기"
+msgstr "받기"
 
 #: scenes/hub/forge_screen.gd
 msgid "새 수치 받기"

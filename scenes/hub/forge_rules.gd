@@ -22,6 +22,8 @@ class Roll extends RefCounted:
 	var broken: bool = false
 	## 새 결과를 받으면 갖게 될 강화 점수. 부서졌으면 비어 있다.
 	var enhance: Dictionary = {}
+	## 수치마다 나뉜 몫. 고정과 +3 한도로 사라진 점수까지 센다. 일반 눈에만 있다.
+	var shares: Dictionary[String, int] = {}
 
 
 ## 굴리기 전에 보이는 주사위 하나의 결과.
@@ -215,6 +217,8 @@ func _new_enhancement(item: Dictionary, stats: Array[String], held: Array[String
 		shares.append(total if stats.size() == 1 else dice.roll_between(0, total))
 		if stats.size() > 1:
 			shares.append(total - shares[0])
+		for index: int in range(stats.size()):
+			roll.shares[stats[index]] = shares[index]
 		for index: int in range(shares.size()):
 			shares[index] = mini(shares[index], CombatLoot.ENHANCE_LIMIT)
 	# 고정한 수치의 몫은 버린다. 나머지 수치로 옮기지 않는다.

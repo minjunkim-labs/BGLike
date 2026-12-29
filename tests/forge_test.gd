@@ -36,6 +36,8 @@ func _run() -> void:
 	_test_comparison()
 	await _test_screen_refine()
 	await _test_screen_pause()
+	await _test_screen_result()
+	await _test_screen_average()
 	await _test_screen_break()
 	await _test_screen_dismantle()
 	await _test_screen_resume()
@@ -131,6 +133,7 @@ func _test_split_and_cap() -> void:
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 0)
 	_check(roll.face == 9 and roll.value == 13 and roll.sides == 20 and not roll.broken and roll.enhance == {"attack_bonus": 1, "damage_bonus": 3},
 		"총점 4를 1과 3으로 나눔")
+	_check(roll.shares == {"attack_bonus": 1, "damage_bonus": 3}, "수치마다 받은 몫을 남김")
 	_check(forge.loot.gold == 20 and forge.loot.refining_stones == 3 and saves[0] == 1, "굴리는 순간 비용을 내고 저장을 알림")
 	_check(not forge.loot.bag[0].has("enhance"), "고르기 전에는 장비가 그대로")
 	_check(forge.refine("bag", 0, 0) == null and forge.dismantle("bag", 0) == 0 and forge.loot.gold == 20,
@@ -140,6 +143,7 @@ func _test_split_and_cap() -> void:
 		"새 결과를 받으면 장비에 붙음")
 	roll = forge.refine("bag", 0, 0)
 	_check(roll.enhance == {"attack_bonus": 3, "damage_bonus": 0}, "한 수치는 3을 넘지 않고 넘친 몫은 사라짐")
+	_check(roll.shares == {"attack_bonus": 6, "damage_bonus": 0}, "몫에는 3을 넘어 사라진 점수도 보임")
 	forge.resolve(false)
 	_check(forge.loot.bag[0]["enhance"] == {"attack_bonus": 1, "damage_bonus": 3} and forge.loot.gold == 0
 		and forge.loot.refining_stones == 0, "이전 상태를 유지해도 비용은 돌려받지 않음")
@@ -152,6 +156,7 @@ func _test_locks() -> void:
 	_check(forge.refine("bag", 0, 0, WEAPON_STATS) == null and forge.loot.gold == 40, "모든 수치를 고정하면 재련하지 않음")
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 0, ["attack_bonus"] as Array[String])
 	_check(roll.enhance == {"attack_bonus": 1, "damage_bonus": 0}, "고정한 수치는 그대로고 그 몫 3점은 버림")
+	_check(roll.shares == {"attack_bonus": 3, "damage_bonus": 0}, "고정한 수치의 버린 몫도 보임: %s" % [roll.shares])
 	forge.resolve(true)
 	_check(forge.loot.bag[0]["enhance"] == {"attack_bonus": 1}, "새 값이 이전보다 낮아질 수 있음")
 	_free(forge)
@@ -447,6 +452,60 @@ func _test_screen_pause() -> void:
 	await _wait_roll(screen)
 	_check(root.gui_get_focus_owner() == _button(screen, "Gear_weapon_0"), "메뉴를 닫으면 장비 칸에 포커스가 돌아옴")
 	_close(screen, forge)
+
+
+## 결과 화면은 나온 점수가 어디로 갔는지와, 이전 수치와 새 수치의 차이를 보인다. 강화가 줄면 주사위도 실패로 보인다.
+func _test_screen_result() -> void:
+	var forge: ForgeRules = _forge([9, 3, 9, 4], [20, 4, 20, 4])
+	forge.party[0].weapon = _sword(forge, {"attack_bonus": 3, "damage_bonus": 3})
+	var screen: ForgeScreen = await _open(forge)
+	_check(not _words(screen.detail).any(func(text: String) -> bool: return "+6" in text), "두 수치의 강화를 더한 수를 적지 않음")
+	_button(screen, "Hold_attack_bonus").button_pressed = true
+	screen.refine()
+	_check(_words(screen.work).has("이전 수치") and not _words(screen.work).has("새 수치"), "구르는 동안에는 이전 수치만 보임")
+	await _wait_roll(screen)
+	var shown: Array = _words(screen.work)
+	_check(shown.has("강화 4점") and shown.has("고정해서 사라짐") and not shown.has("+3까지만 받음"), "고정한 수치의 몫이 사라진 까닭: %s" % [shown])
+	_check(_words(_button(screen, "Keep").get_parent()) == ["이전 수치", "명중", "+8", "피해", "+10"]
+		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "=", "피해", "+8", "▼2"],
+		"이전 수치와 새 수치를 나란히 견줌: %s" % [shown])
+	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "failure"), "강화가 줄면 주사위도 실패 그림")
+	_button(screen, "Take").pressed.emit()
+	screen.held.clear()
+	screen.refresh()
+	screen.refine()
+	await _wait_roll(screen)
+	shown = _words(screen.work)
+	_check(shown.has("+3까지만 받음") and not shown.has("고정해서 사라짐"), "한도를 넘어 사라진 까닭: %s" % [shown])
+	_close(screen, forge)
+	# 강화가 없던 장비는 1점만 받아도 성공이다.
+	forge = _forge([9, 2], [20, 4])
+	forge.party[0].weapon = _sword(forge)
+	screen = await _open(forge)
+	screen.refine()
+	await _wait_roll(screen)
+	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "success"), "강화가 늘면 주사위도 성공 그림")
+	_close(screen, forge)
+
+
+## 평균이 지금 강화보다 높은지 주사위 카드의 화살표로 알린다. 고정한 수치의 강화는 견주지 않는다.
+func _test_screen_average() -> void:
+	for case: Array in [[{}, false, "▲"], [{"attack_bonus": 3, "damage_bonus": 3}, false, "▼"], [{"attack_bonus": 4}, false, "▼"], [{"attack_bonus": 4}, true, "▲"]]:
+		var forge: ForgeRules = _forge([])
+		forge.party[0].weapon = _sword(forge, case[0])
+		var screen: ForgeScreen = await _open(forge)
+		_button(screen, "Hold_attack_bonus").button_pressed = case[1]
+		var arrows: Array[Node] = _button(screen, "Roller_0").find_children("*", "Control", true, false).filter(func(node: Node) -> bool: return node is UiType.Glyph)
+		_check(arrows.size() == 1 and (arrows[0] as UiType.Glyph).body == (UiType.GOOD_COLOR if case[2] == "▲" else UiType.BAD_COLOR), "%s: 평균 옆 화살표" % [case])
+		_close(screen, forge)
+
+
+func _words(top: Node) -> Array:
+	return top.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+
+
+func _die_picture(screen: ForgeScreen) -> Texture2D:
+	return (screen.die.get_child(0) as TextureRect).texture
 
 
 func _test_screen_break() -> void:
