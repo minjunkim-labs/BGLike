@@ -2821,7 +2821,7 @@ func _test_scrap_robot_overload_text() -> void:
 	boss.hit_points = boss.get_max_hit_points()
 	_check(CombatActionRules.overload_status(boss) == "과부하 대기(HP 20 이하)", "켜지기 전 상태 줄에 과부하 조건")
 	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하에서 켜짐\n턴마다: 행동 2번\n"
-		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
+		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 굴리지 않고 화상 1중첩\n물 칸: 화상이 꺼지고 새로 걸리지 않음", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
 	boss.hit_points = 20
 	_check(CombatActionRules.overload_status(boss) == "과부하", "켜진 뒤 상태 줄은 과부하")
 	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하에서 켜짐\n"),

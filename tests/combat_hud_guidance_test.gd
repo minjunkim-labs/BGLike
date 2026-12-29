@@ -651,8 +651,8 @@ func _test_overload_and_water_guidance() -> void:
 		and robot_lines[1] == "상태: 기절 면역, 밀림 면역"
 		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하에서 켜짐"
 		and robot_lines[4] == "턴마다: 행동 2번"
-		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
-		and robot_lines[6] == "물 칸: 화상이 걸리지 않고 풀림",
+		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 굴리지 않고 화상 1중첩"
+		and robot_lines[6] == "물 칸: 화상이 꺼지고 새로 걸리지 않음",
 		"로봇 초상 호버는 이름과 상태 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
 	for ally: CombatUnit in [units[0], units[1]]:
 		var text: String = (portraits[ally] as Button).tooltip_text
