@@ -357,13 +357,13 @@ func _test_blast_reaches_behind_cover() -> void:
 	var archer: CombatUnit = f["units"][0]
 	var enemy: CombatUnit = f["units"][1]
 	enemy.cell = Vector2i(3, 0)
-	enemy.hit_points = 40
+	enemy.hit_points = 100
 	var center: Vector2i = Vector2i(3, 1)
 	_check(not actions.can_aim(archer, "firework_arrow", enemy.cell) and actions.can_aim(archer, "firework_arrow", center)
 		and enemy.cell in actions.aim_area(archer, "firework_arrow", center), "폭죽 화살: 보이는 옆 칸을 겨누면 가려진 적도 범위 안")
 	_check(actions.throw_oil(archer, center) and actions.grounds.oil_at(enemy.cell) != null, "기름병: 가려진 칸에도 기름이 깔림")
 	await actions.firework_arrow(archer, center)
-	_check(enemy.hit_points < 40 and enemy.get_status_count("burn") == 2, "폭죽 화살: 가려진 적도 폭발과 점화에 맞음")
+	_check(enemy.hit_points < 100 and enemy.get_status_count("burn") == 2, "폭죽 화살: 가려진 적도 폭발과 점화에 맞음")
 	_free_fixture(f)
 
 

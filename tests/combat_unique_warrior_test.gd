@@ -997,7 +997,7 @@ func _test_20_bracken_distance_order_and_occupancy() -> void:
 	ortho_enemy.cell = Vector2i(6, 4)
 	for diagonal: Vector2i in [Vector2i(3, 3), Vector2i(5, 3), Vector2i(3, 5), Vector2i(5, 5)]:
 		f.actions.create_prop(diagonal, "crate")
-	# 일직선(힘 d4 ✕) 먼저, 대각선(힘 d10 ✕) 나중 → 주사위 면 수 [4, 10]으로 처리 순서까지 엄격 검증
+	# 일직선(힘 d4 ×) 먼저, 대각선(힘 d10 ×) 나중 → 주사위 면 수 [4, 10]으로 처리 순서까지 엄격 검증
 	f.actions.dice = _dice([1, 1], [4, 10])
 	_check(await f.actions.vine_pull(warrior), "20번: 대각선·일직선 동시 덩굴 끌기")
 	_check(ortho_enemy.cell == Vector2i(5, 4) and diag_enemy.cell == Vector2i(3, 4),

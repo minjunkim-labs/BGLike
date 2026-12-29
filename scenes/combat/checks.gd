@@ -10,7 +10,7 @@ enum RollMode { NORMAL, ADVANTAGE, DISADVANTAGE }
 enum Face { NORMAL, ABSOLUTE_SUCCESS, ABSOLUTE_FAILURE }
 
 ## 숫자가 없는 절대실패면을 화면과 로그에 적는 글자.
-const FAILURE_MARK: String = "✕"
+const FAILURE_MARK: String = "×"
 
 
 class RollResult extends RefCounted:
@@ -101,7 +101,7 @@ static func face_kind(sides: int, face: int, absolutes: int = 0) -> Face:
 	return Face.ABSOLUTE_SUCCESS if face > sides - absolutes else Face.NORMAL
 
 
-## 면에 적힌 글. 절대실패면에는 숫자가 없어 ✕로 적는다.
+## 면에 적힌 글. 절대실패면에는 숫자가 없어 ×로 적는다.
 static func face_text(sides: int, face: int, absolutes: int = 0) -> String:
 	return FAILURE_MARK if face == 1 else str(face_value(sides, face, absolutes))
 

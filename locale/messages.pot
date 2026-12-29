@@ -3760,11 +3760,11 @@ msgid "내성: 버티는 쪽이 굴립니다"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "✕: 언제나 실패"
+msgid "언제나 실패"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "주사위마다 한 면이 ✕입니다."
+msgid "주사위마다 한 면이 ×입니다."
 msgstr ""
 
 #: scenes/help_pages.gd

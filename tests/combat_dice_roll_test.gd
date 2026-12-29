@@ -84,8 +84,8 @@ func _test_total_text() -> void:
 	_check(CombatDiceRollView.total_text(_result([14], 14, 14, true)) == "14 + 0 = 14", "0 보정은 14 + 0 = 14")
 	_check(CombatDiceRollView.total_text(_result([24], 24, 27, true, CombatChecks.Face.ABSOLUTE_SUCCESS)) == "24",
 		"절대성공면은 굴린 눈만 보인다")
-	_check(CombatDiceRollView.total_text(_result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)) == "✕",
-		"숫자가 없는 절대실패면은 ✕로 보인다")
+	_check(CombatDiceRollView.total_text(_result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)) == "×",
+		"숫자가 없는 절대실패면은 ×로 보인다")
 
 
 func _test_textures() -> void:
@@ -549,8 +549,8 @@ func _test_scene() -> void:
 	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	dice = view.get("_dice")
-	_check(summary.text.ends_with(tr("절대실패")) and dice[0].state == "absolute_failure" and total.text == "✕",
-		"절대실패는 절대실패 그림과 ✕만 보인다: " + summary.text + " / " + total.text)
+	_check(summary.text.ends_with(tr("절대실패")) and dice[0].state == "absolute_failure" and total.text == "×",
+		"절대실패는 절대실패 그림과 ×만 보인다: " + summary.text + " / " + total.text)
 	# 머리 위 점(원점 + PANEL_SIZE.y)에서 상태 아이콘 윗변까지는 1배 확대에서 가장 가깝다.
 	var below_head: float = (view.get("_backdrop_rect") as Rect2).end.y - (view.get("_origin") as Vector2).y - CombatDiceRollView.PANEL_SIZE.y
 	var icon_top: float = (ally.get_status_layout([{}])[0]["rect"] as Rect2).position.y - ally.floor_offset_y - ally.get_status_label_y()

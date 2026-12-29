@@ -127,10 +127,10 @@ func _check_dice(help: HelpScreen) -> void:
 	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([9], [20]), 2)
 	_says("AC 막는 수치", even.success and "≥" in texts)
 	_says("DC 필요한 수치", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
-	_says("✕: 언제나 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
+	_says("언제나 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
 		and not CombatChecks.saving_throw(4, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [4])).success)
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
-	_says("주사위마다 한 면이 ✕입니다.", [4, 6, 8, 10, 12, 20].all(func(sides: int) -> bool:
+	_says("주사위마다 한 면이 ×입니다.", [4, 6, 8, 10, 12, 20].all(func(sides: int) -> bool:
 		return CombatChecks.hit_chance(sides, 50, 1, normal) == (sides - 1) / float(sides)))
 	_says("피해에서는 가장 낮은 눈으로 셉니다.", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
 	_check("절대성공" not in " ".join(texts), "강화로 얻기 전에는 절대성공을 말하지 않음")

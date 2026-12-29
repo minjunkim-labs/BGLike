@@ -3986,12 +3986,12 @@ msgid "내성: 버티는 쪽이 굴립니다"
 msgstr "내성: 버티는 쪽이 굴립니다"
 
 #: scenes/help_pages.gd
-msgid "✕: 언제나 실패"
-msgstr "✕: 언제나 실패"
+msgid "언제나 실패"
+msgstr "언제나 실패"
 
 #: scenes/help_pages.gd
-msgid "주사위마다 한 면이 ✕입니다."
-msgstr "주사위마다 한 면이 ✕입니다."
+msgid "주사위마다 한 면이 ×입니다."
+msgstr "주사위마다 한 면이 ×입니다."
 
 #: scenes/help_pages.gd
 msgid "피해에서는 가장 낮은 눈으로 셉니다."

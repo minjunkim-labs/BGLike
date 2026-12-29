@@ -156,18 +156,18 @@ func _test_format_state() -> void:
 	for index: int in range(actions.units.size()):
 		var unit: CombatUnit = actions.units[index]
 		_check(state.units[index].initiative_roll == unit.initiative_roll
-			and unit.initiative_roll >= 1 and unit.initiative_roll <= unit.get_ability_sides(CombatUnit.Ability.AGILITY),
+			and unit.initiative_roll >= 1 and unit.initiative_roll <= CombatChecks.highest_value(unit.get_ability_sides(CombatUnit.Ability.AGILITY)),
 			"주사위 레벨과 장비의 민첩 가감을 더하기 전 눈을 저장: %d" % index)
 	var restored: Node2D = _battle(-1)
 	_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
 		"형식 3의 DC·장비·이니셔티브를 포함한 상태 왕복")
-	for value: int in [1, 8]:
+	for value: int in [1, 9]:
 		state.units[0].initiative_roll = value
 		_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
 			"전사 민첩 d8의 유효한 저장 경계: %d" % value)
-	state.units[1].initiative_roll = 12
+	state.units[1].initiative_roll = 15
 	_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
-		"궁수 민첩 d12의 유효한 저장 경계: 12")
+		"궁수 민첩 d12의 유효한 저장 경계: 15")
 	# 상자를 부수고 떨어진 아이템과 주운 아이템이 있는 상태(#529).
 	var floor_state: Dictionary = state.duplicate(true)
 	floor_state.props = floor_state.props.filter(func(saved: Array) -> bool: return saved[0] != "crate")
@@ -362,12 +362,12 @@ func _test_stage(stage_index: int) -> void:
 		var spawned: Dictionary = points[kinds.after_spawn].state.duplicate(true)
 		_check(spawned.units[base_count].initiative_roll == 0, label + " 생성한 새끼는 이니셔티브를 굴리지 않음")
 		var restored: Node2D = _battle(-1)
-		for value: int in [0, 8]:
+		for value: int in [0, 9]:
 			spawned.units[base_count].initiative_roll = value
 			_check(restored.call("restore_combat", spawned) and restored.call("combat_state") == spawned,
 				"%s 생성한 새끼 민첩 d8의 유효한 저장 경계: %d" % [label, value])
 		var before: Dictionary = restored.call("combat_state")
-		for value: int in [-1, 9]:
+		for value: int in [-1, 10]:
 			spawned.units[base_count].initiative_roll = value
 			_check(not restored.call("restore_combat", spawned) and restored.call("combat_state") == before,
 				"%s 생성한 새끼 이니셔티브 범위 밖 거부: %d" % [label, value])
@@ -518,10 +518,10 @@ func _test_rejects_bad_saves() -> void:
 		"유닛 칸이 지도 밖": func(state: Dictionary) -> void: state.units[0].cell = Vector2i(99, 0),
 		"유닛 변수 타입이 다름": func(state: Dictionary) -> void: state.units[0].action_left = 1.0,
 		"초기 전사 이니셔티브가 0": func(state: Dictionary) -> void: state.units[0].initiative_roll = 0,
-		"전사 민첩 d8 밖 이니셔티브": func(state: Dictionary) -> void: state.units[0].initiative_roll = 9,
-		"궁수 민첩 d12 밖 이니셔티브": func(state: Dictionary) -> void: state.units[1].initiative_roll = 13,
+		"전사 민첩 d8 밖 이니셔티브": func(state: Dictionary) -> void: state.units[0].initiative_roll = 10,
+		"궁수 민첩 d12 밖 이니셔티브": func(state: Dictionary) -> void: state.units[1].initiative_roll = 16,
 		"초기 새끼 거미 이니셔티브가 0": func(state: Dictionary) -> void: state.units[enemy].initiative_roll = 0,
-		"새끼 거미 민첩 d8 밖 이니셔티브": func(state: Dictionary) -> void: state.units[enemy].initiative_roll = 9,
+		"새끼 거미 민첩 d8 밖 이니셔티브": func(state: Dictionary) -> void: state.units[enemy].initiative_roll = 10,
 		"기본 배치와 다른 적 종류": func(state: Dictionary) -> void: state.units[enemy].kind = CombatUnit.Kind.SCRAP_ROBOT_3000,
 		"새끼 거미가 아닌 늘어난 유닛": func(state: Dictionary) -> void:
 			var extra: Dictionary = state.units[enemy].duplicate(true)

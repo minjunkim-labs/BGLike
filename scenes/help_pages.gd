@@ -98,8 +98,8 @@ func dice() -> Control:
 			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("필요한 수치"), 10), tr("내성: 버티는 쪽이 굴립니다"), []),
 		]),
 		_cards([
-			_card(_failure_face(), tr("✕: 언제나 실패"), [
-				_line(tr("주사위마다 한 면이 ✕입니다.")),
+			_card(_failure_face(), tr("언제나 실패"), [
+				_line(tr("주사위마다 한 면이 ×입니다.")),
 				_line(tr("피해에서는 가장 낮은 눈으로 셉니다."))]),
 			_card(UiType.row(standard, 0), tr("AC와 DC: 굴리지 않고 표준값을 씁니다"), [
 				_line(tr("AC = 민첩 표준값 + 레벨 + 장비")),

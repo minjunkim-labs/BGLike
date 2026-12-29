@@ -683,7 +683,7 @@ func _test_reaction_flow() -> void:
 	var opp_probe: RichTextLabel = RichTextLabel.new()
 	opp_probe.bbcode_enabled = true
 	opp_probe.text = "\n".join(hud.log_lines())
-	_check("힘 d20 ✕" in opp_probe.get_parsed_text(), "최근 로그에 기회 공격 판정이 남음")
+	_check("힘 d20 ×" in opp_probe.get_parsed_text(), "최근 로그에 기회 공격 판정이 남음")
 	opp_probe.free()
 	_check(choices[0] == 2 and not hud.reaction_dialog.visible and not actions.busy, "두 선택의 연결과 입력 잠금 해제")
 	actions.logged.disconnect(on_log)

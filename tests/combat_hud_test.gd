@@ -1198,7 +1198,7 @@ func _test_log_and_status() -> void:
 	actions.dice = ScriptedDice.new([3, 1], ScriptedDice.attack_sides(units[1], 2))
 	await actions.attack(units[1], units[2])
 	_check(not hit_sound.playing and hit_played.is_empty(), "실제 장면의 빗나감은 타격음 무음")
-	_check(hud.log_lines().any(func(line: String) -> bool: return " · 불리: " in line and "7, ✕ 중 ✕" in line),
+	_check(hud.log_lines().any(func(line: String) -> bool: return " · 불리: " in line and "7, × 중 ×" in line),
 		"불리 판정은 로그에 주사위 두 값을 모두 표시")
 	var has_popup: bool = false
 	for child: CombatPopup in (battle.get("presentation") as CombatPresentation).feedback_popups():

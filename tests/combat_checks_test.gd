@@ -230,7 +230,7 @@ func _test_face_table() -> void:
 			kinds.append(CombatChecks.face_kind(sides, face))
 			damages.append(CombatChecks.damage_roll(sides, ScriptedDice.new([face], [sides])))
 		_check(values == table[sides] and damages == table[sides], "d%d 면의 숫자와 피해 %s (실제 %s, %s)" % [sides, table[sides], values, damages])
-		_check(texts[0] == "✕" and texts.slice(1) == table[sides].slice(1).map(str), "d%d 면의 글: 절대실패면만 ✕ %s" % [sides, texts])
+		_check(texts[0] == "×" and texts.slice(1) == table[sides].slice(1).map(str), "d%d 면의 글: 절대실패면만 × %s" % [sides, texts])
 		_check(kinds[0] == CombatChecks.Face.ABSOLUTE_FAILURE and kinds.count(CombatChecks.Face.NORMAL) == sides - 1,
 			"d%d는 첫 면만 절대실패이고 나머지는 모두 일반면" % sides)
 
@@ -247,7 +247,7 @@ func _test_absolute_failure() -> void:
 		var hit: CombatChecks.RollResult = CombatChecks.hit_roll(sides, 0, lowest, normal, ScriptedDice.new([2], [sides]))
 		_check(failed.total == lowest and hit.total == lowest and not failed.success and hit.success
 			and failed.face == CombatChecks.Face.ABSOLUTE_FAILURE and hit.face == CombatChecks.Face.NORMAL
-			and failed.selected_text() == "✕" and hit.selected_text() == str(lowest),
+			and failed.selected_text() == "×" and hit.selected_text() == str(lowest),
 			"d%d 절대실패면과 가장 낮은 일반면은 숫자 %d로 같지만 절대실패만 빗나감" % [sides, lowest])
 		var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, 30, lowest, normal, ScriptedDice.new([1], [sides]))
 		_check(not saved.success and saved.face == CombatChecks.Face.ABSOLUTE_FAILURE, "d%d 절대실패면은 내성 가산이 커도 실패" % sides)

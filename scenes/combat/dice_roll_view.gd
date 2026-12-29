@@ -339,7 +339,7 @@ static func liquid_surface(top: int, bottom: int, gap: int) -> int:
 	return bottom + 1 - roundi((bottom + 1 - top) * (clamped + GAUGE_RANGE) / float(2 * GAUGE_RANGE))
 
 
-## 멈춘 뒤 합계 옆에 보이는 식. 보정이 음수여도 0이어도 늘 같은 꼴이다. 절대면은 굴린 눈만 보이고, 숫자가 없는 절대실패면은 ✕다.
+## 멈춘 뒤 합계 옆에 보이는 식. 보정이 음수여도 0이어도 늘 같은 꼴이다. 절대면은 굴린 눈만 보이고, 숫자가 없는 절대실패면은 ×다.
 static func total_text(result: CombatChecks.RollResult) -> String:
 	if result.face != CombatChecks.Face.NORMAL:
 		return result.selected_text()

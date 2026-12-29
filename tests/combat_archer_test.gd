@@ -658,7 +658,7 @@ func _test_firework_arrow() -> void:
 		and not f.actions.can_aim(archer, "firework_arrow", Vector2i(8, 1)), "사거리 0~4, 자기 발밑도 고름")
 	_check(f.actions.aim_area(archer, "firework_arrow", Vector2i(4, 4)).size() == 9, "반경 1은 3×3 9칸")
 	# 중심 (4,4): 궁수 자신, 아군 전사 (4,5), 적 (5,4)가 모두 맞는다. 유닛 순서대로 내성(민첩 d12, d8, d6)과 d20 두 번.
-	# 궁수 내성 15(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 6(성공) 피해 6,6 → 12 절반 6 / 적 내성 ✕(절대실패) 피해 7,6 → 13.
+	# 궁수 내성 15(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 6(성공) 피해 6,6 → 12 절반 6 / 적 내성 ×(절대실패) 피해 7,6 → 13.
 	f.actions.dice = _dice([12, 4, 2, 5, 2, 2, 1, 3, 2], [12, 20, 20, 8, 20, 20, 6, 20, 20])
 	_check(await f.actions.firework_arrow(archer, Vector2i(4, 4)), "폭죽 화살을 쏨")
 	_check(archer.hit_points == 40 - 7 and ally.hit_points == 40 - 6 and barbarian.hit_points == 40 - 13,
@@ -880,13 +880,13 @@ func _test_distraction_logs() -> void:
 	var archer: CombatUnit = f.units[0]
 	f.actions.dice = _dice([1], [20])
 	await f.actions.attack(archer, f.units[2])
-	_check(_logged(f, "공격: 빗나감(절대실패) · 솜씨 d20 ✕ (필요 AC 4)") and not _logged(f, "산만함"), "요인이 없는 굴림은 이유 없음")
+	_check(_logged(f, "공격: 빗나감(절대실패) · 솜씨 d20 × (필요 AC 4)") and not _logged(f, "산만함"), "요인이 없는 굴림은 이유 없음")
 	var g: Fixture = _fixture()
 	g.units[0].distracted_turns = 2
 	g.units[0].distracted_source = g.units[3]
 	g.actions.dice = _dice([1, 1], ScriptedDice.attack_sides(g.units[0], 2))
 	await g.actions.attack(g.units[0], g.units[2])
-	_check(_logged(g, "공격: 빗나감(절대실패) · 불리: 산만함 · 솜씨 d20 ✕, ✕ 중 ✕ (필요 AC 4)"), "산만함 공격자의 공격 로그 " + str(g.logs))
+	_check(_logged(g, "공격: 빗나감(절대실패) · 불리: 산만함 · 솜씨 d20 ×, × 중 × (필요 AC 4)"), "산만함 공격자의 공격 로그 " + str(g.logs))
 	# 넘어짐과 산만함이 함께인 대상의 폭죽 화살 민첩 내성.
 	var h: Fixture = _fixture()
 	var target: CombatUnit = h.units[2]

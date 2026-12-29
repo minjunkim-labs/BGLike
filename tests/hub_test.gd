@@ -473,8 +473,8 @@ func _test_shown_values() -> void:
 	battle.party[0].armor = same.duplicate(true)
 	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
-	for case: Array in [["Haggle0", ["✕", "+20%", "1~3", "0 ~ -2%"]], ["Haggle1", ["✕", "+20%", "6~21", "-5 ~ -20%", "22~24", "-25%"]],
-			["Appraise1", ["✕", "-20%", "6~21", "+5 ~ +20%", "22~24", "+25%"]]]:
+	for case: Array in [["Haggle0", ["×", "+20%", "1~3", "0 ~ -2%"]], ["Haggle1", ["×", "+20%", "6~21", "-5 ~ -20%", "22~24", "-25%"]],
+			["Appraise1", ["×", "-20%", "6~21", "+5 ~ +20%", "22~24", "+25%"]]]:
 		shop.choose(case[0])
 		var shown: Array[String] = _texts(shop.detail)
 		_check(case[1].all(func(text: String) -> bool: return text in shown), "%s의 눈마다의 결과: %s" % [case[0], shown])

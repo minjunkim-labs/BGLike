@@ -586,7 +586,7 @@ func _test_rock_stun() -> void:
 		"살아남은 적은 민첩 내성에 실패하면 굴린 아군을 시전자로 기절하고 충돌 피해 뒤 밀린다")
 	var name: String = target.get_display_name()
 	var hit_index: int = f.logs.find("%s 바위 충돌: 피해 4 · HP %d" % [name, target.hit_points])
-	var save_index: int = f.logs.find("%s 바위 충돌 민첩 내성굴림: 실패(절대실패) · 민첩 d%d ✕ (필요 DC 10)" % [name, target.get_ability_sides(agility)])
+	var save_index: int = f.logs.find("%s 바위 충돌 민첩 내성굴림: 실패(절대실패) · 민첩 d%d × (필요 DC 10)" % [name, target.get_ability_sides(agility)])
 	_check(hit_index >= 0 and save_index == hit_index + 1 and f.logs.find("%s: 기절" % name) == save_index + 1,
 		"로그는 기존 충돌 줄 뒤에 민첩 내성 줄과 기절 결과 줄을 남긴다")
 	# 기절 상태와 시전자는 유닛 저장에 그대로 실려 이어하기로 돌아온다.
@@ -3896,7 +3896,7 @@ func _test_attacks() -> void:
 	_check(actor.action_left == 0 and target.hit_points == 12 and f.actions.last_damage == 0
 		and f.actions.last_attack.face == CombatChecks.Face.ABSOLUTE_FAILURE,
 		"절대실패면은 빗나가고 행동을 소비하며 피해 없음")
-	_check(f.logs.any(func(line: String) -> bool: return "빗나감(절대실패) · 힘 d20 ✕ (필요 AC 4)" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "빗나감(절대실패) · 힘 d20 × (필요 AC 4)" in line),
 		"절대실패 빗나감은 로그에 절대실패로 표시")
 	_check(f.hits.is_empty(), "빗나감은 타격음을 요청하지 않음")
 	_check(not await f.actions.attack(actor, target), "행동 없는 재공격 거부")
