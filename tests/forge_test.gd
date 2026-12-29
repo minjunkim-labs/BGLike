@@ -465,7 +465,7 @@ func _test_screen_result() -> void:
 	_check(_words(screen.work).has("이전 수치") and not _words(screen.work).has("새 수치"), "구르는 동안에는 이전 수치만 보임")
 	await _wait_roll(screen)
 	var shown: Array = _words(screen.work)
-	_check(shown.has("강화 4점") and shown.has("고정해서 사라짐") and not shown.has("+3까지만 받음"), "고정한 수치의 몫이 사라진 까닭: %s" % [shown])
+	_check(shown.has("강화 4점") and shown.has("고정해서 사라짐") and not shown.has("3점까지만 받음"), "고정한 수치의 몫이 사라진 까닭: %s" % [shown])
 	_check(_words(_button(screen, "Keep").get_parent()) == ["이전 수치", "명중", "+8", "피해", "+10"]
 		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "=", "피해", "+8", "▼2"],
 		"이전 수치와 새 수치를 나란히 견줌: %s" % [shown])
@@ -476,7 +476,7 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	shown = _words(screen.work)
-	_check(shown.has("+3까지만 받음") and not shown.has("고정해서 사라짐"), "한도를 넘어 사라진 까닭: %s" % [shown])
+	_check(shown.has("3점까지만 받음") and not shown.has("고정해서 사라짐"), "한도를 넘어 사라진 까닭: %s" % [shown])
 	_close(screen, forge)
 	# 강화가 없던 장비는 1점만 받아도 성공이다.
 	forge = _forge([9, 2], [20, 4])
@@ -486,17 +486,35 @@ func _test_screen_result() -> void:
 	await _wait_roll(screen)
 	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "success"), "강화가 늘면 주사위도 성공 그림")
 	_close(screen, forge)
+	# 최대 HP는 1점에 2씩 오른다. 받은 몫은 점수로, 두 칸의 수치는 실제 값으로 적는다.
+	forge = _forge([13, 1], [20, 6])
+	forge.party[0].armor = forge.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	screen = await _open(forge)
+	screen.refine()
+	await _wait_roll(screen)
+	shown = _words(screen.work)
+	_check(shown.has("1점") and shown.has("5점") and shown.has("3점까지만 받음"), "최대 HP의 몫도 점수로 적음: %s" % [shown])
+	_check(_words(_button(screen, "Take").get_parent()) == ["새 수치", "방어", "+2", "▲1", "최대 HP", "+8", "▲6"], "최대 HP는 1점에 2씩 오른 실제 값")
+	_close(screen, forge)
+	# 절대성공은 합이 그대로여도 성공이다.
+	forge = _forge([20, 2], [20, 2])
+	forge.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: 1}
+	forge.party[0].weapon = _sword(forge, {"attack_bonus": 3, "damage_bonus": 4})
+	screen = await _open(forge)
+	screen.refine()
+	await _wait_roll(screen)
+	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "absolute_success"), "절대성공은 늘 성공 그림")
+	_close(screen, forge)
 
 
-## 평균이 지금 강화보다 높은지 주사위 카드의 화살표로 알린다. 고정한 수치의 강화는 견주지 않는다.
+## 평균이 지금 강화보다 높은지 주사위 카드에 적는다. 고정한 수치의 강화는 견주지 않는다.
 func _test_screen_average() -> void:
-	for case: Array in [[{}, false, "▲"], [{"attack_bonus": 3, "damage_bonus": 3}, false, "▼"], [{"attack_bonus": 4}, false, "▼"], [{"attack_bonus": 4}, true, "▲"]]:
+	for case: Array in [[{}, false, "▲3.5"], [{"attack_bonus": 3, "damage_bonus": 3}, false, "▼2.5"], [{"attack_bonus": 4}, true, "▲1.7"]]:
 		var forge: ForgeRules = _forge([])
 		forge.party[0].weapon = _sword(forge, case[0])
 		var screen: ForgeScreen = await _open(forge)
 		_button(screen, "Hold_attack_bonus").button_pressed = case[1]
-		var arrows: Array[Node] = _button(screen, "Roller_0").find_children("*", "Control", true, false).filter(func(node: Node) -> bool: return node is UiType.Glyph)
-		_check(arrows.size() == 1 and (arrows[0] as UiType.Glyph).body == (UiType.GOOD_COLOR if case[2] == "▲" else UiType.BAD_COLOR), "%s: 평균 옆 화살표" % [case])
+		_check(_words(_button(screen, "Roller_0"))[-1] == case[2], "지금 강화와 견준 평균: %s %s" % [case, _words(_button(screen, "Roller_0"))])
 		_close(screen, forge)
 
 

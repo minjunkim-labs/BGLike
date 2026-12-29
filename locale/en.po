@@ -4232,6 +4232,10 @@ msgid "평균 +%.1f"
 msgstr "Average +%.1f"
 
 #: scenes/hub/forge_screen.gd
+msgid "지금보다"
+msgstr "vs. now"
+
+#: scenes/hub/forge_screen.gd
 msgid "%s의 힘 d%d"
 msgstr "%s's Strength d%d"
 
@@ -4262,14 +4266,6 @@ msgstr "Absolute success faces: %d. Every stat becomes +3, one becomes +4, and t
 #: scenes/hub/forge_screen.gd
 msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
 msgstr "Absolute success faces: %d. The stat that is not held becomes +3 or +4, and the cost is refunded."
-
-#: scenes/hub/forge_screen.gd
-msgid "평균이 지금 강화보다 높습니다."
-msgstr "The average beats what you have now."
-
-#: scenes/hub/forge_screen.gd
-msgid "평균이 지금 강화보다 낮습니다."
-msgstr "The average is lower than what you have now."
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과"
@@ -4304,20 +4300,24 @@ msgid "비용을 돌려받았습니다."
 msgstr "The cost was refunded."
 
 #: scenes/hub/forge_screen.gd
+msgid "%d점"
+msgstr "%d pts"
+
+#: scenes/hub/forge_screen.gd
 msgid "고정해서 사라짐"
 msgstr "Lost, held stat"
 
 #: scenes/hub/forge_screen.gd
-msgid "+%d까지만 받음"
-msgstr "Capped at +%d"
+msgid "%d점까지만 받음"
+msgstr "Capped at %d"
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과를 고르지 않음"
 msgstr "Refining result not chosen"
 
 #: scenes/hub/forge_screen.gd
-msgid "새 수치는 이전 강화에 더해지지 않습니다. 강화를 새로 굴린 값입니다."
-msgstr "New stats don't add to the old refining. They replace it with a fresh roll."
+msgid "받으면 이전 강화에 더해지지 않고 새 수치로 바뀝니다."
+msgstr "Taking them replaces the old refining. It doesn't add to it."
 
 #: scenes/hub/forge_screen.gd
 msgid "분해"
@@ -4334,14 +4334,6 @@ msgstr ""
 #: scenes/hub/forge_screen.gd
 msgid "재련"
 msgstr "Refine"
-
-#: scenes/hub/forge_screen.gd
-msgid ""
-"재련\n"
-"강화 점수를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
-msgstr ""
-"Refine\n"
-"Roll new refining points. Then take the new stats or keep the old ones."
 
 #: scenes/hub/forge_screen.gd
 msgid "장비를 분해하면 재련석을 얻습니다."

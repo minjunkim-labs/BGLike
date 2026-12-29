@@ -4221,6 +4221,10 @@ msgid "평균 +%.1f"
 msgstr "평균 +%.1f"
 
 #: scenes/hub/forge_screen.gd
+msgid "지금보다"
+msgstr "지금보다"
+
+#: scenes/hub/forge_screen.gd
 msgid "%s의 힘 d%d"
 msgstr "%s의 힘 d%d"
 
@@ -4251,14 +4255,6 @@ msgstr "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 �
 #: scenes/hub/forge_screen.gd
 msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
 msgstr "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "평균이 지금 강화보다 높습니다."
-msgstr "평균이 지금 강화보다 높습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "평균이 지금 강화보다 낮습니다."
-msgstr "평균이 지금 강화보다 낮습니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과"
@@ -4293,20 +4289,24 @@ msgid "비용을 돌려받았습니다."
 msgstr "비용을 돌려받았습니다."
 
 #: scenes/hub/forge_screen.gd
+msgid "%d점"
+msgstr "%d점"
+
+#: scenes/hub/forge_screen.gd
 msgid "고정해서 사라짐"
 msgstr "고정해서 사라짐"
 
 #: scenes/hub/forge_screen.gd
-msgid "+%d까지만 받음"
-msgstr "+%d까지만 받음"
+msgid "%d점까지만 받음"
+msgstr "%d점까지만 받음"
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과를 고르지 않음"
 msgstr "재련 결과를 고르지 않음"
 
 #: scenes/hub/forge_screen.gd
-msgid "새 수치는 이전 강화에 더해지지 않습니다. 강화를 새로 굴린 값입니다."
-msgstr "새 수치는 이전 강화에 더해지지 않습니다. 강화를 새로 굴린 값입니다."
+msgid "받으면 이전 강화에 더해지지 않고 새 수치로 바뀝니다."
+msgstr "받으면 이전 강화에 더해지지 않고 새 수치로 바뀝니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "분해"
@@ -4323,14 +4323,6 @@ msgstr ""
 #: scenes/hub/forge_screen.gd
 msgid "재련"
 msgstr "재련"
-
-#: scenes/hub/forge_screen.gd
-msgid ""
-"재련\n"
-"강화 점수를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
-msgstr ""
-"재련\n"
-"강화 점수를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "장비를 분해하면 재련석을 얻습니다."
