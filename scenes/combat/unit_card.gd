@@ -13,11 +13,9 @@ class StatusChip extends HoverTooltip.HoverButton:
 		CombatStatusClock.Group.HELPFUL: Color("70c76d"),
 		CombatStatusClock.Group.TRAIT: Color("525e75"),
 	}
-	var id: String
 
 	func _init(entry: Dictionary) -> void:
-		id = entry["id"]
-		name = "Status_" + id
+		name = "Status_" + (entry["id"] as String)
 		tooltip_text = entry["tooltip"]
 		accessibility_name = entry["label"]
 		focus_mode = Control.FOCUS_ALL
@@ -29,9 +27,14 @@ class StatusChip extends HoverTooltip.HoverButton:
 		# 특성은 늘 그대로라 그림만 둔다. 이름은 올렸을 때 보인다.
 		if group != CombatStatusClock.Group.TRAIT:
 			var count: int = entry.get("count", 1)
-			row.add_child(_text(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count], UiType.TEXT_COLOR))
+			var effect: Label = UiType.body(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count])
+			if "+" in effect.text:  # 이로운 수치는 초록이다(#457).
+				effect.add_theme_color_override("font_color", STRIPES[CombatStatusClock.Group.HELPFUL])
+			row.add_child(effect)
 		if entry["turns"] > 0:
-			row.add_child(_text(CombatStatusClock.turns_text(entry["turns"]), UiType.DIM_COLOR))
+			var turns: Label = UiType.body(CombatStatusClock.turns_text(entry["turns"]))
+			turns.add_theme_color_override("font_color", UiType.DIM_COLOR)
+			row.add_child(turns)
 		if entry.get("spent", false):
 			row.modulate.a = 0.4
 		add_child(row)
@@ -48,11 +51,3 @@ class StatusChip extends HoverTooltip.HoverButton:
 			stripe.size = Vector2(2.0, custom_minimum_size.y - 4.0)
 		row.minimum_size_changed.connect(fit)
 		row.ready.connect(fit)
-
-	static func _text(text: String, color: Color) -> Label:
-		var label: Label = Label.new()
-		label.text = text
-		label.add_theme_font_size_override("font_size", 12)
-		label.add_theme_color_override("font_color", color)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return label

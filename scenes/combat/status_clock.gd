@@ -633,7 +633,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	var entries: Array[Dictionary] = []
 	if unit.is_stunned:
 		entries.append(_entry("stun", Group.HARMFUL, TranslationServer.tr("기절"), TranslationServer.tr("기절"),
-			TranslationServer.tr("기절\n이동을 포함해 아무것도 할 수 없습니다.\n이 유닛을 노린 공격이 유리합니다.\n기절시킨 유닛의 다음 턴이 시작되면 풀립니다.")))
+			TranslationServer.tr("기절\n이동을 포함해 아무것도 할 수 없습니다.\n이 유닛을 노린 공격이 유리하고, 밀치기와 덩굴 끌기를 내성굴림 없이 받습니다.\n기절시킨 유닛의 다음 턴이 시작되면 풀립니다.")))
 	if unit.fallen:
 		var cost: int = CombatActionRules.standing_cost(unit.get_movement())
 		entries.append(_entry("fallen", Group.HARMFUL, TranslationServer.tr("넘어짐"), TranslationServer.tr("넘어짐"),
@@ -660,13 +660,13 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	# 장판은 그 칸이 거는 상태의 그림을 쓴다.
 	if "burn" in ground:
 		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),
-			TranslationServer.tr("불 장판\n이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다."), 0, "burn"))
+			TranslationServer.tr("불 장판\n이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다.\n들어올 때는 다음 턴까지 한 번만 걸립니다."), 0, "burn"))
 	if "fog" in ground:
 		entries.append(_entry("fog", Group.HARMFUL, TranslationServer.tr("독안개"), TranslationServer.tr("독안개"),
-			TranslationServer.tr("독안개\n이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다."), 0, "poison"))
+			TranslationServer.tr("독안개\n이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다.\n들어올 때는 다음 턴까지 한 번만 굴립니다."), 0, "poison"))
 	if "oil" in ground:
 		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),
-			TranslationServer.tr("기름 장판\n이 칸에 들어오거나 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n턴마다 한 번만 굴립니다.") % CombatGrounds.SLIP_DC, 0, "fallen"))
+			TranslationServer.tr("기름 장판\n이 칸에 들어오거나 스스로 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n턴마다 한 번만 굴립니다.") % CombatGrounds.SLIP_DC, 0, "fallen"))
 	if unit.stealthed:
 		entries.append(_entry("stealth", Group.HELPFUL, TranslationServer.tr("은신"), TranslationServer.tr("은신"),
 			TranslationServer.tr("은신\n적이 공격이나 스킬로 겨눌 수 없습니다. 범위 공격과 장판은 맞습니다.\n피해를 주는 공격을 하거나 이 유닛의 다음 턴이 시작되면 풀립니다.")))
@@ -730,7 +730,7 @@ static func _trait_entries(unit: CombatUnit) -> Array[Dictionary]:
 		entries.append(_overload_entry(unit))
 	if unit.pull_cooldown > 0:
 		entries.append(_entry("cooldown", Group.TRAIT, TranslationServer.tr("만능팔 대기"), TranslationServer.tr("만능팔 대기"),
-			TranslationServer.tr("만능팔 대기 %d턴\n그동안 만능팔을 쓸 수 없습니다.") % unit.pull_cooldown, unit.pull_cooldown))
+			TranslationServer.tr("만능팔 대기 %d턴\n이 유닛의 턴이 시작될 때 1씩 줄고, 0이 되면 그 턴부터 만능팔을 씁니다.") % unit.pull_cooldown, unit.pull_cooldown))
 	if unit.is_poison_immune():
 		entries.append(_entry("poison_immune", Group.TRAIT, TranslationServer.tr("독 면역"), TranslationServer.tr("독 면역"),
 			TranslationServer.tr("독 면역\n독에 걸리지 않습니다."), 0, "poison_cleared"))

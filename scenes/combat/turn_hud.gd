@@ -1845,7 +1845,7 @@ func _clear_status_row() -> void:
 	_status_display_text = ""
 
 
-func _make_status_button(label: String, tooltip: String) -> Button:
+func _make_tip_button(label: String, tooltip: String) -> Button:
 	var button: Button = HoverTooltip.HoverButton.new()
 	button.text = label
 	button.tooltip_text = tooltip
@@ -1853,24 +1853,6 @@ func _make_status_button(label: String, tooltip: String) -> Button:
 	button.focus_mode = Control.FOCUS_ALL
 	UiFrames.paint_button(button, "button", 4)
 	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 2))
-	var colored: String = CombatActionRules.colorize(label)
-	if colored != CombatActionRules.escape_bbcode(label):
-		# 수치 가감(+/-)이 있는 상태 항목은 초록·빨강 색(#457)을 유지하면서 버튼 크기는 text로 맞춘다.
-		var transparent: Color = Color(0.0, 0.0, 0.0, 0.0)
-		for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(color_name, transparent)
-		var rich: RichTextLabel = RichTextLabel.new()
-		rich.name = "ColoredLabel"
-		rich.bbcode_enabled = true
-		rich.scroll_active = false
-		rich.autowrap_mode = TextServer.AUTOWRAP_OFF
-		rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rich.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rich.set_anchors_preset(Control.PRESET_FULL_RECT)
-		rich.offset_left = 3
-		rich.offset_right = -3
-		rich.text = colored
-		button.add_child(rich)
 	_tooltip.attach(button)
 	return button
 
@@ -1921,7 +1903,7 @@ func _rebuild_enemy_skills(unit: CombatUnit) -> void:
 	for child: Node in enemy_skill_row.get_children():
 		child.free()
 	for index: int in skills.size():
-		enemy_skill_row.add_child(_make_status_button(CombatSkillGuide.enemy_skill_name(skills[index]), tips[index]))
+		enemy_skill_row.add_child(_make_tip_button(CombatSkillGuide.enemy_skill_name(skills[index]), tips[index]))
 
 
 ## 마우스가 머무는 유닛을 유닛 정보 칸에 잠깐 보인다. null이면 원래 보이던 유닛으로 돌아간다.
