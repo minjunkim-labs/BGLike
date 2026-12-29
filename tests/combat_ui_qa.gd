@@ -216,7 +216,7 @@ func _shield_bar(warrior: CombatUnit) -> void:
 	hud.show_unit(warrior)
 	_check(warrior.shield_points == shield - small and warrior.hit_points == hp, "작은 피해: 방어막만 %d 줄고 HP 그대로" % small)
 	_check(warrior.get_bar_fractions().y < bar.y and warrior.get_bar_fractions().y > 0.0, "방어막 구간이 줄어듦")
-	_check(log_lines.any(func(line: String) -> bool: return "방어막: %d 흡수 · 남은 방어막 %d" % [small, shield - small] in line),
+	_check(log_lines.any(func(line: String) -> bool: return "방어막: %d 막음 · %d 남음" % [small, shield - small] in line),
 		"로그: 방어막 흡수 문구: %s" % str(log_lines))
 	await _capture("shield-reduced")
 	actions.resolution.damage(warrior, warrior.shield_points + 1)

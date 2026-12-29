@@ -180,7 +180,7 @@ func _test_cross_slash() -> void:
 	killed.units[2].hit_points = 3
 	killed.actions.dice = _dice([15, 5], [20, 20])
 	await killed.actions.cross_slash(killed.units[0], killed.units[2])
-	_check(killed.units[2].hit_points == 0 and killed.logs.any(func(line: String) -> bool: return "둘째 타격 취소" in line),
+	_check(killed.units[2].hit_points == 0 and killed.logs.any(func(line: String) -> bool: return "두 번째는 베지 않음" in line),
 		"첫 타격으로 쓰러지면 둘째 타격 취소")
 	_check(killed.units[0].cross_slash_left == 0 and killed.units[0].bonus_action_left == 0, "취소돼도 자원과 횟수는 소비")
 	var far: Fixture = _fixture()
@@ -394,7 +394,7 @@ func _test_holy_veil() -> void:
 		"건강 d12 굴림값만큼 방어막, 3턴, 보조 행동 소비")
 	f.actions.resolution.damage(warrior, 5)
 	_check(warrior.shield_points == 6 and warrior.hit_points == 11, "방어막이 HP보다 먼저 피해를 받음")
-	_check(f.logs.any(func(line: String) -> bool: return "방어막: 5 흡수" in line), "흡수한 피해를 로그에 기록")
+	_check(f.logs.any(func(line: String) -> bool: return "방어막: 5 막음" in line), "흡수한 피해를 로그에 기록")
 	warrior.bonus_action_left = 1
 	f.actions.dice = _dice([2], [12])
 	f.actions.use_self(warrior, "holy_veil")
@@ -771,7 +771,7 @@ func _test_counter() -> void:
 	_check(not f.actions.busy, "반격 뒤 입력 잠금 해제")
 	var hover: String = CombatActionRules.details(warrior, "counter")
 	_check("사거리: 주변 1칸" in hover and "피해: 민첩 d8+2" in hover and "판정: 반드시 명중" in hover
-		and "명중굴림" in CombatActionRules.effect(warrior, "counter"), "반격 호버: 사거리, 민첩 피해식, 판정 없음: " + hover)
+		and "빗나가면 반격" in CombatActionRules.effect(warrior, "counter"), "반격 호버: 사거리, 민첩 피해식, 판정 없음: " + hover)
 	# 반격 연출 중 전투를 포기하면 반격 피해를 주지 않고 입력 잠금을 푼다.
 	prompts.clear()
 	var abandoned: Fixture = _counter_fixture(true, prompts)

@@ -694,13 +694,13 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	# 반사신경으로 회피한 점프는 취소된다. 보조 행동은 쓰고 점프의 이동력은 쓰지 않는다(회피의 이동력 1만 쓴 상태).
 	if _dodged(actor, origin):
 		CombatActionRules.pay(actor, "jump")
-		logged.emit(tr("%s 점프: 회피로 취소, 보조 행동 1 소비") % actor.get_display_name())
+		logged.emit(tr("%s 점프: 회피하느라 취소, 보조 행동 1 사용") % actor.get_display_name())
 		_finish()
 		return true
 	# 괴력의 사내로 멈춘 점프는 비용을 돌려주지 않고 출발 칸에 남는다 (전사 문서).
 	if actor.movement_left == 0:
 		CombatActionRules.pay(actor, "jump")
-		logged.emit(tr("%s 점프: 이동 정지, 보조 행동 1 소비") % actor.get_display_name())
+		logged.emit(tr("%s 점프: 맞고 멈춤, 보조 행동 1 사용") % actor.get_display_name())
 		_finish()
 		return true
 	actor.spend_movement(cells[destination])
@@ -788,7 +788,7 @@ func shove_landing(target: CombatUnit, destination: Vector2i) -> String:
 		return tr("낙사")
 	var notes: Array[String] = []
 	if destination in grid.water_cells and target.get_status_count("burn") > 0:
-		notes.append(tr("물: 화상 해제"))
+		notes.append(tr("물: 화상이 꺼짐"))
 	var fall: int = fall_damage(target, destination)
 	if fall > 0:
 		notes.append(tr("낙하 피해 %d") % fall)
@@ -818,7 +818,7 @@ func leave_note(unit: CombatUnit) -> String:
 func water_note(cell: Vector2i) -> String:
 	if cell not in grid.water_cells:
 		return ""
-	return tr("물 칸: 화상 해제 · 새 화상 걸리지 않음") + "\n" + tr("물: 명중굴림 불리")
+	return tr("물 칸: 화상이 꺼지고 새로 걸리지 않음") + "\n" + tr("물 위: 공격이 불리함")
 
 
 func rock_landing(roll: CombatProps.RockRoll, target: CombatUnit) -> String:
@@ -1053,7 +1053,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 	if not reaction and (actor != turns.current_unit or not actor.is_ally):
 		return tr("이 캐릭터의 턴에만 쓸 수 있음")
 	if busy and not reaction:
-		return tr("지금 동작이 끝날 때까지 쓸 수 없음")
+		return tr("지금 동작이 끝난 뒤에 쓸 수 있음")
 	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
 	if shortfall == CombatActionRules.Shortfall.CONCENTRATING:
 		return tr("집중 중에는 쓸 수 없음")
@@ -1105,7 +1105,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		if action == "shove" and units.any(func(unit: CombatUnit) -> bool:
 				return unit.hit_points > 0 and unit.is_push_immune() and grid.are_surrounding(actor.cell, unit.cell)):
 			return tr("보스는 밀리지 않음")
-		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("고를 대상이나 칸이 없음")
+		return tr("이동력이 없거나 이미 쓴 상태") if action == "disengage" else tr("고를 대상이나 칸이 없음")
 	return ""
 
 
@@ -1233,7 +1233,7 @@ func arrow_barrage(actor: CombatUnit, target: CombatUnit) -> bool:
 	if revision != resolution.revision:
 		return true
 	if not (is_over() and fired == 0):
-		logged.emit(tr("애기살 퍼붓기 종료: %d발 발사 · %d발 소모") % [fired, shots])
+		logged.emit(tr("애기살 퍼붓기 끝: %d발 쏨 · 애기살 %d발 씀") % [fired, shots])
 	if revision != resolution.revision:
 		return true
 	if resolution.is_same_combat(actor, revision):
@@ -1705,7 +1705,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			status_clock.apply_battle_cry(actor)
 		"stealth":
 			actor.stealthed = true
-			logged.emit(tr("%s 은신: 다음 턴 시작까지 적이 지정할 수 없음") % actor.get_display_name())
+			logged.emit(tr("%s 은신: 다음 턴이 시작될 때까지 적이 노리지 못함") % actor.get_display_name())
 			resolution.status_applied.emit(actor, "stealth")
 		"aegisal":
 			# 상한 없이 누적한다(궁수 문서). 기본 공격마다 1발을 쓴다.
@@ -1714,7 +1714,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			icon_feedback.emit(actor, "aegisal", str(actor.aegisal_left))
 		"disengage":
 			actor.disengaged = true
-			logged.emit(tr("%s 물러서며 쏘기: 이번 턴 이동은 기회 공격 제외") % actor.get_display_name())
+			logged.emit(tr("%s 물러서며 쏘기: 이번 턴에는 기회 공격을 받지 않음") % actor.get_display_name())
 		"potion":
 			resolution.heal(actor, dice.roll(4) + dice.roll(4) + 2, tr("물약"))
 	self_used.emit(actor, action)
@@ -1813,7 +1813,7 @@ func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 		if actor.hit_points <= 0 or is_over():
 			break
 		if target.hit_points <= 0:
-			logged.emit(tr("십자 베기: 대상이 쓰러져 둘째 타격 취소"))
+			logged.emit(tr("십자 베기: 대상이 쓰러져 두 번째는 베지 않음"))
 			break
 		await _perform_attack(actor, target, "cross_slash")
 	_finish()
@@ -1835,14 +1835,14 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 			if actor.hit_points > 0 and grid.unit_at(origin) == null:
 				resolution.land(actor, origin)
 				status_clock.break_stone_armor(actor)
-				logged.emit(tr("%s 강철 돌진: 쓰러진 대상의 칸으로 전진") % actor.get_display_name())
+				logged.emit(tr("%s 강철 돌진: 쓰러진 대상의 자리로 감") % actor.get_display_name())
 		elif grid.can_shove(actor, target):
 			resolution.land(target, grid.push_destination(actor.cell, origin))
 			if actor.hit_points > 0 and not is_over() and grid.unit_at(origin) == null:
 				# 돌갑옷 해제 로그는 착지 뒤에 낸다. 로그 관찰자가 전투를 바꿔도 이전 전투의 칸으로 옮기지 않는다.
 				resolution.land(actor, origin)
 				status_clock.break_stone_armor(actor)
-			logged.emit(tr("%s 강철 돌진: 밀치고 전진") % actor.get_display_name())
+			logged.emit(tr("%s 강철 돌진: 밀치고 따라감") % actor.get_display_name())
 		else:
 			logged.emit((tr("%s 강철 돌진: 보스는 밀리지 않아 피해만") if target.is_push_immune()
 				else tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
@@ -1952,7 +1952,7 @@ func vine_pull(actor: CombatUnit) -> bool:
 		if target.hit_points <= 0:
 			continue
 		if target.is_stunned:
-			logged.emit(tr("%s 기절 — 내성 판정 없음") % target.get_display_name())
+			logged.emit(tr("%s 기절해 버티지 못함") % target.get_display_name())
 			if revision != resolution.revision:
 				return true
 			if is_over():
@@ -2141,7 +2141,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_surrounding(reactor.cell, attacker.cell)):
 		return
-	var prompt: String = tr("%s의 공격이 빗나갔습니다.\n반드시 명중 · 피해 %s") % [
+	var prompt: String = tr("%s의 공격이 빗나갔습니다.\n반격은 반드시 명중 · 피해 %s") % [
 		attacker.get_display_name(), CombatActionRules.counter_damage_text(reactor)]
 	if not await _ask_reaction(reactor, "counter", prompt):
 		return

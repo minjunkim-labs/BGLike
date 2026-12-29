@@ -1320,7 +1320,7 @@ func _test_roll_popups() -> void:
 	await actions.attack(units[3], target)
 	var absorbed: int = actions.last_damage
 	_check(absorbed > 0 and target.hit_points == target.get_max_hit_points() and target.shield_points == 20 - absorbed
-		and "아군 전사 방어막: %d 흡수 · 남은 방어막 %d" % [absorbed, 20 - absorbed] in "\n".join(hud.log_lines()),
+		and "아군 전사 방어막: %d 막음 · %d 남음" % [absorbed, 20 - absorbed] in "\n".join(hud.log_lines()),
 		"방어막은 HP보다 먼저 피해를 받고 흡수량을 로그에 표시")
 	_check(str(absorbed) in emitted, "방어막이 받은 피해도 피해 팝업 표시: %s" % str(emitted))
 	target.clear_unit_effects()

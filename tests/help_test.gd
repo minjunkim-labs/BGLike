@@ -157,8 +157,8 @@ func _check_odds() -> void:
 	_says("유리 ▲ 높은 값", high.selected_roll == 14)
 	var low: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 1, CombatChecks.RollMode.DISADVANTAGE, ScriptedDice.new([3, 10], [20, 20]))
 	_says("불리 ▼ 낮은 값", low.selected_roll == 7)
-	_says("많은 쪽을 따릅니다.", CombatChecks.roll_mode(2, 1) == CombatChecks.RollMode.ADVANTAGE and CombatChecks.roll_mode(1, 2) == CombatChecks.RollMode.DISADVANTAGE)
-	_says("같으면 한 번만 굴립니다.", CombatChecks.roll_mode(1, 1) == CombatChecks.RollMode.NORMAL)
+	_says("둘이 겹치면 많은 쪽을 따릅니다.", CombatChecks.roll_mode(2, 1) == CombatChecks.RollMode.ADVANTAGE and CombatChecks.roll_mode(1, 2) == CombatChecks.RollMode.DISADVANTAGE)
+	_says("수가 같으면 한 번만 굴립니다.", CombatChecks.roll_mode(1, 1) == CombatChecks.RollMode.NORMAL)
 	var actions: CombatActions = _fight()
 	var grid: CombatGrid = actions.grid
 	var warrior: CombatUnit = actions.units[0]

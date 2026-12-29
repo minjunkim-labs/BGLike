@@ -216,7 +216,7 @@ func _emit_overload_burn(robot: CombatUnit, start_revision: int) -> void:
 		if apply_status(robot, target, "burn"):
 			if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
 				return
-			_resolution.logged.emit(tr("%s 과부하: %s 화상 부여") % [robot.get_display_name(), target.get_display_name()])
+			_resolution.logged.emit(tr("%s 과부하: %s 화상에 걸림") % [robot.get_display_name(), target.get_display_name()])
 
 
 ## unit이 시전자인 유닛 효과·상태 이상·장판의 기간을 1 줄이고 0이면 해제한다.
@@ -243,7 +243,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 		caster.shield_turns -= 1
 		if caster.shield_turns == 0:
 			caster.shield_points = 0
-			_resolution.logged.emit(tr("%s 성스러운 장막 만료") % caster.get_display_name())
+			_resolution.logged.emit(tr("%s 성스러운 장막 끝") % caster.get_display_name())
 	var expired: Array[String] = []
 	for target: CombatUnit in units:
 		if target.battle_cry_source == caster and target.battle_cry_turns > 0:
@@ -253,7 +253,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 				target.battle_cry_source = null
 				expired.append(target.get_display_name())
 	if not expired.is_empty():
-		_resolution.logged.emit(tr("전투의 함성 만료: %s") % ", ".join(expired))
+		_resolution.logged.emit(tr("전투의 함성 끝: %s") % ", ".join(expired))
 	var calmed: Array[String] = []
 	for target: CombatUnit in units:
 		if target.distracted_source == caster and target.distracted_turns > 0:
@@ -262,7 +262,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 				target.distracted_source = null
 				calmed.append(target.get_display_name())
 	if not calmed.is_empty():
-		_resolution.logged.emit(tr("산만함 만료: %s") % ", ".join(calmed))
+		_resolution.logged.emit(tr("산만함 끝: %s") % ", ".join(calmed))
 	# 화상과 기간이 있는 독 상태 이상도 시전자가 쓰러졌어도 시계 슬롯으로 줄인다(#698, #359). 장판 만료 로그 전에 정리한다.
 	for target: CombatUnit in units:
 		for effect: CombatUnit.StatusEffect in target.status_effects.duplicate():
@@ -387,7 +387,7 @@ func apply_fallen(unit: CombatUnit) -> void:
 func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int) -> void:
 	target.status_effects.append(CombatUnit.StatusEffect.new("poison", source, 0, dc))
 	_resolution.status_applied.emit(target, "poison")
-	_resolution.logged.emit(tr("%s 독안개: 독 부여") % target.get_display_name())
+	_resolution.logged.emit(tr("%s 독안개: 독에 걸림") % target.get_display_name())
 	_resolution.changed.emit()
 
 
@@ -427,7 +427,7 @@ func clear_burn_in_water(unit: CombatUnit) -> void:
 	_resolution.changed.emit()
 	if not _resolution.is_same_combat(unit, start_revision):
 		return
-	_resolution.logged.emit(tr("%s 물: 화상 해제") % unit.get_display_name())
+	_resolution.logged.emit(tr("%s 물: 화상이 꺼짐") % unit.get_display_name())
 	if not _resolution.is_same_combat(unit, start_revision):
 		return
 	_resolution.icon_feedback.emit(unit, "burn_cleared", "")
@@ -455,7 +455,7 @@ func stand_up(actor: CombatUnit) -> bool:
 func break_stone_armor(unit: CombatUnit) -> void:
 	if unit.stone_armored:
 		unit.stone_armored = false
-		_resolution.logged.emit(tr("%s 돌갑옷 해제: 이동") % unit.get_display_name())
+		_resolution.logged.emit(tr("%s 돌갑옷 사라짐: 이동함") % unit.get_display_name())
 
 
 func break_stealth(actor: CombatUnit) -> void:

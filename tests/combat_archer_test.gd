@@ -181,7 +181,7 @@ func _test_spin_save() -> void:
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "spin"),
 		CombatChecks.save_chance(8, 0, 13, CombatChecks.RollMode.NORMAL)), "내성 성공률은 대상의 민첩 d8")
 	var details: String = CombatActionRules.details(robot, "spin", f.units)
-	_check("대상의 민첩 DC 13" in details and "각자 민첩 내성굴림" in CombatActionRules.effect(robot, "spin"),
+	_check("대상의 민첩 DC 13" in details and "모두 민첩 내성굴림" in CombatActionRules.effect(robot, "spin"),
 		"회전회오리 호버 문구: " + details)
 	_check("대상의 힘 DC" in CombatActionRules.details(robot, "pull"), "만능팔 호버는 힘 내성")
 	# 민첩 d8 9는 DC 13에 실패해 피해 힘 d12 6 + 2를 모두 받는다.
@@ -826,7 +826,7 @@ func _test_distraction_clock() -> void:
 	f.turns.turn_started.emit(barbarian)
 	_check(barbarian.distracted_turns == 1, "대상의 턴 시작에는 줄지 않음")
 	f.turns.turn_started.emit(archer)
-	_check(barbarian.distracted_turns == 0 and barbarian.distracted_source == null and _logged(f, "산만함 만료"),
+	_check(barbarian.distracted_turns == 0 and barbarian.distracted_source == null and _logged(f, "산만함 끝"),
 		"2턴 뒤 소멸하고 만료 로그")
 	var g: Fixture = _fixture()
 	var caster: CombatUnit = g.units[0]
@@ -1696,7 +1696,7 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 		"상한 2·애기살 6이면 2발(명중 12피해·빗나감 0피해)을 쏘고 4발이 남는다.")
 	_check(f1.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 12" in entry)
 		and f1.logs.any(func(entry: String) -> bool: return "애기살 2발째: 피해 없음" in entry)
-		and f1.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 종료: 2발 발사 · 2발 소모" in entry),
+		and f1.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 끝: 2발 쏨 · 애기살 2발 씀" in entry),
 		"명중·빗나감 각 발 결과와 종료 요약 로그를 남긴다.")
 
 	# 2) cap=4, aegisal=2, 주변 적 불리 매 발 적용 -> 2발 발사, 0발 잔여
@@ -1744,7 +1744,7 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 		a4.hit_points = 0
 	_check(await f4.actions.arrow_barrage(a4, t4) and a4.hit_points == 0 and not f4.actions.busy
 		and not f4.logs.any(func(entry: String) -> bool: return "애기살 1발째" in entry)
-		and f4.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 종료: 0발 발사 · 2발 소모" in entry),
+		and f4.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 끝: 0발 쏨 · 애기살 2발 씀" in entry),
 		"명중 연출 중 시전자가 쓰러지면 중단된 발 로그 없이 종료하고 입력 잠금을 푼다.")
 	f4.actions.roll_animation = Callable()
 

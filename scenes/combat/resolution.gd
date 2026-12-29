@@ -200,11 +200,11 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false, cause: String
 		elif target.shield_points == 0:
 			target.shield_turns = 0
 		amount -= absorbed
-		logged.emit(tr("%s 방어막: %d 흡수 · 남은 방어막 %d") % [target.get_display_name(), absorbed, remaining_shield])
+		logged.emit(tr("%s 방어막: %d 막음 · %d 남음") % [target.get_display_name(), absorbed, remaining_shield])
 		if not is_same_combat(target, start_revision):
 			return
 		if shattered:
-			logged.emit(tr("%s 방어막 소멸(남은 %d)") % [target.get_display_name(), remaining_shield])
+			logged.emit(tr("%s 방어막 사라짐 (남아 있던 %d)") % [target.get_display_name(), remaining_shield])
 			if not is_same_combat(target, start_revision):
 				return
 	var before: int = target.hit_points

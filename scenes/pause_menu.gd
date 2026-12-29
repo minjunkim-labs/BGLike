@@ -36,7 +36,7 @@ func _ready() -> void:
 	help_button.pressed.connect(_open_screen.bind(help.open))
 	help.closed.connect(_back_to_menu.bind(help_button))
 	give_up_button.pressed.connect(_ask.bind(give_up_button, tr("전투 포기"),
-		tr("전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."), tr("포기"), _give_up, true))
+		tr("전투를 포기하면 지금까지의 진행이 모두 사라집니다."), tr("포기"), _give_up, true))
 	# 자동 저장이 있으므로 "진행이 저장되지 않습니다" 안내는 하지 않는다 (#209 7번).
 	title_button.pressed.connect(_ask.bind(title_button, tr("타이틀로"),
 		tr("타이틀 화면으로 돌아가시겠습니까?"), tr("타이틀로"), _to_title))

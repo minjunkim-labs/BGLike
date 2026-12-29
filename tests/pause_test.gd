@@ -8,7 +8,7 @@ const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640
 	Vector2i(1920, 1080): Vector2(640, 360), Vector2i(1440, 900): Vector2(640, 400)}
 ## ADR 0002의 레이아웃 자동 검사 창: 16:10 4배, 넓은 비율, 비정수 배율.
 const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]
-const GIVE_UP_TEXT: String = "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."
+const GIVE_UP_TEXT: String = "전투를 포기하면 지금까지의 진행이 모두 사라집니다."
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/pause/%d" % OS.get_process_id()
 

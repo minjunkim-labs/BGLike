@@ -350,7 +350,7 @@ func apply_to_unit(unit: CombatUnit, entering: bool, slip: bool = true) -> void:
 				continue
 			ground.entered.append(unit)
 		if _status_clock.apply_status(ground.source, unit, "burn", 0, true):
-			_resolution.logged.emit(tr("%s %s 장판: %s 부여") % [unit.get_display_name(), tr("불"), tr("화상")])
+			_resolution.logged.emit(tr("%s %s 장판: %s에 걸림") % [unit.get_display_name(), tr("불"), tr("화상")])
 
 
 ## 독안개 칸의 건강 내성굴림. 칸 단위로 한 번 굴리고 그 칸의 모든 독안개 기록에 진입을 남긴다.
@@ -409,7 +409,7 @@ func tick_persistent(caster: CombatUnit) -> void:
 				expired[ground.kind] = expired.get(ground.kind, 0) + 1
 	for kind: String in expired:
 		var kind_name: String = {"burn": tr("불 장판"), "fog": tr("독안개"), "oil": tr("기름 장판")}[kind]
-		_resolution.logged.emit(tr("%s %s 만료: %d칸") % [caster.get_display_name(), kind_name, expired[kind]])
+		_resolution.logged.emit(tr("%s %s 사라짐: %d칸") % [caster.get_display_name(), kind_name, expired[kind]])
 
 
 func has_persistent_for(caster: CombatUnit) -> bool:

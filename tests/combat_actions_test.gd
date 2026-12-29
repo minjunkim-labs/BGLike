@@ -478,7 +478,7 @@ func _test_rock_pit_reset_callbacks() -> void:
 			ScriptedDice.arrange_turns(f.turns, f.units, f.units)
 			f.actions.create_prop(Vector2i(1, 1), "rock")
 		var on_log: Callable = func(message: String) -> void:
-			if reset_at == "ground_log" and "장판 해제" in message:
+			if reset_at == "ground_log" and "장판 사라짐" in message:
 				reset.call()
 			elif reset_done[0] and "낙사" in message:
 				stale.append(message)
@@ -964,7 +964,7 @@ func _test_status_clock() -> void:
 	r.actions.status_applied.disconnect(restart_on_burn)
 	_check(triggered == [r.units[0]] and r.units[0].get_status_count("burn") == 1
 		and r.units[1].get_status_count("burn") == 0
-		and not r.logs.any(func(line: String) -> bool: return "화상 부여" in line),
+		and not r.logs.any(func(line: String) -> bool: return "화상에 걸림" in line),
 		"과부하 화상 부여 중 revision이 바뀌면 남은 대상 처리와 로그를 즉시 중단")
 
 
@@ -3627,7 +3627,7 @@ func _test_forced_move_landing_preview() -> void:
 		var before: int = target.hit_points
 		f.actions.dice = _dice_for([], [])
 		_check(f.actions.shove(f.units[0], target) and before > target.hit_points
-			and note == ("물: 화상 해제 · " if burning else "") + "낙하 피해 %d" % (before - target.hit_points)
+			and note == ("물: 화상이 꺼짐 · " if burning else "") + "낙하 피해 %d" % (before - target.hit_points)
 			and target.get_status_count("burn") == 0,
 			"높이 차3 밀치기 미리보기는 실제 낙하 피해와 물의 화상 해제를 보인다")
 	f = _fixture()
@@ -4019,7 +4019,7 @@ func _test_self_actions() -> void:
 		and not f.actions.use_self(warrior, "potion") and warrior.potions == ["oil_bottle"], "기름병만 있으면 회복 물약을 쓸 수 없다")
 	# 적의 동작이 끝나도 아군은 쓸 수 없으니, 바쁜 동안에도 턴이 먼저다.
 	f.actions.busy = true
-	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝날 때까지 쓸 수 없음")
+	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝난 뒤에 쓸 수 있음")
 		and f.actions.unavailable_reason(f.units[1], "attack") == tr("이 캐릭터의 턴에만 쓸 수 있음"),
 		"내 동작 중에만 곧 쓸 수 있다고 알린다")
 	f.actions.busy = false
@@ -4526,7 +4526,7 @@ func _test_fog_clock() -> void:
 		f.turns.end_turn()
 	_check(_fog_count(f) == 6, "쓰러진 시전자의 슬롯은 네 번째 순서 전에 지우지 않음")
 	f.turns.end_turn()
-	_check(_fog_count(f) == 0 and f.logs.any(func(message: String) -> bool: return "독안개 만료" in message),
+	_check(_fog_count(f) == 0 and f.logs.any(func(message: String) -> bool: return "독안개 사라짐" in message),
 		"쓰러진 시전자의 시계 슬롯이 네 번째 순서에 소멸")
 	var h: Fixture = _fixture()
 	h.actions.dice = _dice_for([], [])
@@ -4592,7 +4592,7 @@ func _test_ground_expiry_observers() -> void:
 	f.actions.dice = _dice_for([2], [4])
 	var observed: Array[int] = []
 	var observer: Callable = func(message: String) -> void:
-		if "장판 만료" in message:
+		if "장판 사라짐" in message:
 			observed.append(f.units[0].get_status_count("burn"))
 	f.actions.logged.connect(observer)
 	for index: int in range(5):

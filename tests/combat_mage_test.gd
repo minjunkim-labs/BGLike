@@ -995,7 +995,7 @@ func _test_stone_armor_movement() -> void:
 	_check(warrior.cell == Vector2i(2, 7) and warrior.stone_armored, "강제 이동으로는 돌갑옷이 유지됨")
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.move_to(warrior, Vector2i(2, 8)) and not warrior.stone_armored, "스스로 걸으면 돌갑옷이 사라짐")
-	_check(f.logs.any(func(line: String) -> bool: return "돌갑옷 해제" in line), "해제를 로그에 남김")
+	_check(f.logs.any(func(line: String) -> bool: return "돌갑옷 사라짐" in line), "해제를 로그에 남김")
 	var g: Fixture = _fixture(1)
 	var jumper: CombatUnit = g.units[1]
 	jumper.stone_armored = true

@@ -115,7 +115,7 @@ func _test_move_and_jump_preview_and_confirm() -> void:
 	_check(first.is_empty() and f.selection.selected_action == "move" and f.selection.preview_cell == dest,
 		"이동 첫 우클릭은 경로 미리보기")
 	var preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
-	_check(not preview.show_move_mode and "물:" in preview.target_note,
+	_check(not preview.show_move_mode and "물 위:" in preview.target_note,
 		"물 칸 도착 미리보기는 안내 표시를 켜고 물 규칙을 적는다: " + preview.target_note)
 	var second: CombatSelection.Command = f.selection.choose_move(warrior, f.actions, dest)
 	_check(second.kind == CombatSelection.Command.Kind.MOVE and second.cell == dest

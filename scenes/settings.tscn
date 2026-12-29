@@ -45,7 +45,7 @@ columns = 2
 
 [node name="VolumeName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1298250284]
 layout_mode = 2
-text = "마스터 음량"
+text = "전체 음량"
 
 [node name="VolumeRow" type="HBoxContainer" parent="Center/Panel/Layout/Grid" unique_id=1548583433]
 layout_mode = 2
