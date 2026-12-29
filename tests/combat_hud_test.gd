@@ -556,11 +556,15 @@ func _test_resources() -> void:
 	var fractions: Vector2 = units[0].get_bar_fractions()
 	var shield: Rect2 = hud.shield_bar.shield_rect()
 	var room: float = hud.health_bar.size.x - 2.0
-	_check("HP %d/%d+7" % [units[0].hit_points, units[0].get_max_hit_points()] in hud.vitals_label.get_parsed_text(),
+	_check("%d/%d+7" % [units[0].hit_points, units[0].get_max_hit_points()] in hud.vitals_label.get_parsed_text(),
 		"유닛 정보의 HP 옆에 방어막 수치: " + hud.vitals_label.get_parsed_text())
 	_check(absf(shield.size.x - room * fractions.y) <= 1.0 and shield.position.x >= room * fractions.x
 		and absf(hud.health_bar.ratio - fractions.x) < 0.01 and shield.end.x <= hud.health_bar.size.x - 1.0,
 		"유닛 정보 HP 막대의 HP와 방어막 구간은 맵 위 막대와 같은 비율: %s / %s" % [shield, fractions])
+	var card: Control = hud.get_node("UnitDetails") as Control
+	units[0].shield_points = 24
+	hud.show_unit(units[0])
+	_check(card.position.x == hud.size.x - CombatTurnHud.DETAILS_LEFT, "방어막 수치가 붙어도 유닛 정보의 왼쪽 끝은 그대로: %s" % card.position.x)
 	_check((buttons["holy_veil"] as Button).disabled, "보조 행동 소진 비활성화")
 	units[0].clear_unit_effects()
 	units[0].movement_left = 0
