@@ -72,7 +72,7 @@ func begin() -> void:
 	for kinds: Array in PRIZE_KINDS:
 		var items: Array[Dictionary] = []
 		for kind: String in kinds:
-			items.append(loot.roll_normal(kind, dice, act, party, kind == "armor"))
+			items.append(draw_normal(kind, kind == "armor"))
 		prizes.append(items)
 		prizes_taken.append(false)
 	# 한 방문에 같은 유니크가 겹치지 않게 상품을 먼저 정하고 그 후보를 뺀다. 하나뿐이면 상품에만 내놓는다 (4-5).

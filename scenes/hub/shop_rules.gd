@@ -29,7 +29,7 @@ var deal_face: int = 0
 
 func begin() -> void:
 	for kind: String in STOCK_KINDS:
-		stock.append(draw_unique(loot.unique_candidates(party)) if kind == UNIQUE else loot.roll_normal(kind, dice, act, party))
+		stock.append(draw_unique(loot.unique_candidates(party)) if kind == UNIQUE else draw_normal(kind))
 		sold.append(false)
 
 
