@@ -408,14 +408,14 @@ func _test_english_width() -> void:
 	TranslationServer.set_locale(locale_before)
 
 
-## 글자 위계: 이름은 15, 수치와 규칙은 12, 용어 풀이와 `닫기`는 10이다. 값과 문장 속의 수만 굵고, 값 뒤에 덧붙인 조건은 굵지 않다.
+## 글자 위계: 이름은 14, 수치와 규칙은 12, 용어 풀이와 `닫기`는 11이다. 값과 문장 속의 수만 굵고, 값 뒤에 덧붙인 조건은 굵지 않다.
 func _test_type() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var open: CombatSkillCard = _card("antlion", mage, true)
 	for node: Node in open.find_children("*", "Label", true, false):
 		var label: Label = node
 		if label.text != CombatSkillCard.TOGGLE_KEY_LABEL:
-			var expected: int = 15 if label.text == CombatActionRules.NAMES["antlion"] else 10 if label.text == "접기" else 12
+			var expected: int = 14 if label.text == CombatActionRules.NAMES["antlion"] else 11 if label.text == "접기" else 12
 			_check(label.get_theme_font_size("font_size") == expected, "글자 크기 %d: %s" % [expected, label.text])
 	var bold: Array[String] = []
 	var plain_tails: Array[String] = []
@@ -423,8 +423,8 @@ func _test_type() -> void:
 		var text: RichTextLabel = node
 		var plain: String = text.get_meta(&"plain_text")
 		var is_term: bool = CombatSkillGuide.TERMS.keys().any(func(term: String) -> bool: return plain == "%s %s" % [term, CombatSkillGuide.TERMS[term]])
-		_check(text.get_theme_font_size("normal_font_size") == (10 if is_term else 12) and text.get_theme_font_size("bold_font_size") == 12,
-			"용어 풀이는 10, 나머지는 12: " + plain)
+		_check(text.get_theme_font_size("normal_font_size") == (11 if is_term else 12) and text.get_theme_font_size("bold_font_size") == 12,
+			"용어 풀이는 11, 나머지는 12: " + plain)
 		if text.text.begins_with("[b]"):
 			bold.append(text.get_meta(&"plain_text"))
 			plain_tails.append(text.text.replace(HoverTooltip.WORD_JOINER, "").get_slice("[/b]", 1))

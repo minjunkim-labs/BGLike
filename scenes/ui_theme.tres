@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://bwtbk221sxkce"]
 
-[ext_resource type="FontFile" uid="uid://by30ncfhnlyqv" path="res://scenes/ui/fonts/Galmuri11.ttf" id="1_font"]
+[ext_resource type="FontVariation" path="res://scenes/ui/fonts/ui_font.tres" id="1_font"]
 [ext_resource type="Texture2D" uid="uid://c70m368tw0skx" path="res://scenes/ui/art/frames/panel.png" id="2_panel"]
 [ext_resource type="Texture2D" uid="uid://bif3waknjr7vu" path="res://scenes/ui/art/frames/button.png" id="3_button"]
 [ext_resource type="Texture2D" uid="uid://wbp3ohv8jon0" path="res://scenes/ui/art/frames/accent_panel.png" id="4_accent"]
@@ -16,9 +16,7 @@
 [ext_resource type="Texture2D" uid="uid://cw1ucl1n2reec" path="res://scenes/ui/art/frames/check_on.png" id="check_on"]
 [ext_resource type="Texture2D" uid="uid://c5ono3aa0uejd" path="res://scenes/ui/art/frames/check_off.png" id="check_off"]
 [ext_resource type="Texture2D" uid="uid://bbqun5ngsg2os" path="res://scenes/ui/art/frames/close.png" id="close"]
-[ext_resource type="FontFile" uid="uid://dyf7x6b6gench" path="res://scenes/ui/fonts/Galmuri11-Bold.ttf" id="bold"]
-[ext_resource type="FontFile" uid="uid://c81pxo2mh37bj" path="res://scenes/ui/fonts/Galmuri14.ttf" id="heading"]
-[ext_resource type="FontFile" uid="uid://da48pl6ms4w87" path="res://scenes/ui/fonts/Galmuri9.ttf" id="note"]
+[ext_resource type="FontVariation" path="res://scenes/ui/fonts/ui_font_bold.tres" id="bold"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 6.0
@@ -364,11 +362,8 @@ HSlider/styles/grabber_area_highlight = SubResource("StyleBoxTexture_grabber_are
 HSlider/styles/slider = SubResource("StyleBoxTexture_slider")
 HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-HeadingLabel/colors/font_shadow_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-HeadingLabel/constants/shadow_offset_x = 1
-HeadingLabel/constants/shadow_offset_y = 0
-HeadingLabel/font_sizes/font_size = 15
-HeadingLabel/fonts/font = ExtResource("heading")
+HeadingLabel/font_sizes/font_size = 14
+HeadingLabel/fonts/font = ExtResource("bold")
 HudAccentFrame/base_type = &"PanelContainer"
 HudAccentFrame/styles/panel = SubResource("StyleBoxTexture_hud_accent")
 HudPanel/base_type = &"PanelContainer"
@@ -378,12 +373,10 @@ MenuPanel/base_type = &"PanelContainer"
 MenuPanel/styles/panel = SubResource("StyleBoxTexture_menu_panel")
 NoteLabel/base_type = &"Label"
 NoteLabel/colors/font_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
-NoteLabel/font_sizes/font_size = 10
-NoteLabel/fonts/font = ExtResource("note")
+NoteLabel/font_sizes/font_size = 11
 NoteText/base_type = &"RichTextLabel"
 NoteText/colors/default_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
-NoteText/font_sizes/normal_font_size = 10
-NoteText/fonts/normal_font = ExtResource("note")
+NoteText/font_sizes/normal_font_size = 11
 NumberLabel/base_type = &"Label"
 NumberLabel/colors/font_color = Color(1, 0.8980392, 0.6039216, 1)
 NumberLabel/font_sizes/font_size = 24
@@ -404,7 +397,8 @@ TabBar/styles/tab_hovered = SubResource("StyleBoxTexture_tab_hovered")
 TabBar/styles/tab_selected = SubResource("StyleBoxTexture_tab_selected")
 TabBar/styles/tab_unselected = SubResource("StyleBoxTexture_tab_unselected")
 TitleLabel/base_type = &"Label"
-TitleLabel/font_sizes/font_size = 24
+TitleLabel/font_sizes/font_size = 20
+TitleLabel/fonts/font = ExtResource("bold")
 ValueLabel/base_type = &"Label"
 ValueLabel/colors/font_color = Color(1, 1, 1, 1)
 ValueLabel/fonts/font = ExtResource("bold")

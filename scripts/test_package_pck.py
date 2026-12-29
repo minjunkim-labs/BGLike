@@ -68,6 +68,7 @@ class PackageIntegrationTests(unittest.TestCase):
         self.files = {"COPYRIGHT.md": b"copyright", "THIRD_PARTY_NOTICES.md": b"notices",
                       "scenes/combat/audio/kenney_license.txt": b"CC0",
                       "scenes/ui/fonts/LICENSE-Galmuri.txt": b"OFL",
+                      "scenes/ui/fonts/LICENSE-Pretendard.txt": b"OFL",
                       "scenes/combat/item_data.json": b'{"items": []}\n',
                       "export_presets.cfg": b'[preset.0]\nname="Verification PCK"\n'}
         for name, data in self.files.items():
@@ -104,7 +105,8 @@ class PackageIntegrationTests(unittest.TestCase):
         payloads = {"bglike.pck": self.pck, "COPYRIGHT.md": self.files["COPYRIGHT.md"],
                     "THIRD_PARTY_NOTICES.md": self.files["THIRD_PARTY_NOTICES.md"],
                     "kenney_license.txt": self.files["scenes/combat/audio/kenney_license.txt"],
-                    "LICENSE-Galmuri.txt": self.files["scenes/ui/fonts/LICENSE-Galmuri.txt"]}
+                    "LICENSE-Galmuri.txt": self.files["scenes/ui/fonts/LICENSE-Galmuri.txt"],
+                    "LICENSE-Pretendard.txt": self.files["scenes/ui/fonts/LICENSE-Pretendard.txt"]}
         with zipfile.ZipFile(archive) as bundle:
             self.assertCountEqual(bundle.namelist(), [*payloads, "metadata.json", "RUN.txt"])
             self.assertIsNone(bundle.testzip())

@@ -94,12 +94,10 @@ static func subject(text: String) -> Label:
 	return _label(text, &"HeadingLabel")
 
 
-## 이미 만든 라벨을 이름 글로 바꾼다. Galmuri14에는 굵은 글꼴이 없어 테마가 같은 색 그림자를 1px 옆에 겹쳐 굵게 보인다.
-## 그래서 글자색을 바꿀 때는 그림자색도 함께 바꿔야 한다.
+## 이미 만든 라벨을 이름 글로 바꾼다.
 static func as_subject(label: Label, color: Color = HEADING_BAR_COLOR) -> Label:
 	label.theme_type_variation = &"HeadingLabel"
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", color)
 	return label
 
 

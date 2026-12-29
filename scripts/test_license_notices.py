@@ -13,8 +13,9 @@ class ProjectNoticesTests(unittest.TestCase):
         notices = {name: data.decode("utf-8") for name, data in project_notices(ROOT).items()}
         for name, phrases in {
             "COPYRIGHT.md": ["All rights reserved"],
-            "THIRD_PARTY_NOTICES.md": ["System Reference Document 5.1", "Galmuri11", "GODOT_LICENSES.txt"],
+            "THIRD_PARTY_NOTICES.md": ["System Reference Document 5.1", "Galmuri11", "Pretendard", "GODOT_LICENSES.txt"],
             "LICENSE-Galmuri.txt": ["Lee Minseo", "SIL OPEN FONT LICENSE Version 1.1", "PERMISSION & CONDITIONS"],
+            "LICENSE-Pretendard.txt": ["Kil Hyung-jin", "SIL OPEN FONT LICENSE Version 1.1", "PERMISSION & CONDITIONS"],
             "kenney_license.txt": ["Kenney", "CC0"],
         }.items():
             for phrase in phrases:

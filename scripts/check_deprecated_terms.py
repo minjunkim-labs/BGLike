@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 SCAN_TARGETS = ("docs", "GLOSSARY.md", "README.md", "scenes", "tests", "locale")
-SKIP_SUFFIXES = (".png", ".ogg", ".ttf", ".bin", ".import", ".uid")
+SKIP_SUFFIXES = (".png", ".ogg", ".ttf", ".otf", ".bin", ".import", ".uid")
 
 # Ratchet ceiling per removed term. Lower these numbers as stale references are cleaned up.
 BASELINE = {

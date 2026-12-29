@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" uid="uid://b1dfu8a1d5fgo" path="res://scenes/ui/fonts/Pretendard-Bold.otf" id="1_bold"]
+[ext_resource type="FontFile" uid="uid://dyf7x6b6gench" path="res://scenes/ui/fonts/Galmuri11-Bold.ttf" id="2_marks"]
+
+[resource]
+fallbacks = Array[Font]([ExtResource("2_marks")])
+base_font = ExtResource("1_bold")
+spacing_top = -1

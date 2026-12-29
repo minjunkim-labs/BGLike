@@ -2298,7 +2298,7 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	prep.force_drag({"owner": prep.get_instance_id()}, null)
 	await process_frame
 	await process_frame
-	_check(not prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 3, "en: 끄는 동안 안내가 두 줄에 들지 않으면 다음에 갈 막만 보임")
+	_check(not prep.hint_label.text.is_empty() and prep.hint_label.get_line_count() <= 2, "en: 끄는 동안의 안내는 두 줄 안")
 	_check(prep.menu_button.get_global_rect().end.x <= prep.size.x, "en: 끄는 동안에도 메뉴 버튼이 화면 안")
 	root.gui_cancel_drag()
 	await process_frame

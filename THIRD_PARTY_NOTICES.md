@@ -16,7 +16,7 @@
 | `docs/agents/`의 `domain.md`, `issue-tracker.md`, `triage-labels.md` | 위 Matt Pocock 스킬의 양식을 BGLike에 맞게 고친 스킬 설정 문서 | 원래 양식은 MIT, Copyright (c) 2026 Matt Pocock. `docs/agents/LICENSE` |
 
 Godot의 MIT 조건은 BGLike 자체 코드에 MIT를 부여하는 의미가 아닙니다.
-엔진과 엔진의 외부 라이브러리를 포함한 게임 배포물에는 원래 요구되는 고지를 포함합니다. 출시 빌드는 `licenses/GODOT_LICENSES.txt`에 엔진 라이선스와 외부 부품 고지를, `licenses/LICENSE-Galmuri.txt`에 글꼴 라이선스 전문을 넣습니다([출시 빌드의 라이선스 고지](docs/process/ci/itch-release.md#라이선스-고지)).
+엔진과 엔진의 외부 라이브러리를 포함한 게임 배포물에는 원래 요구되는 고지를 포함합니다. 출시 빌드는 `licenses/GODOT_LICENSES.txt`에 엔진 라이선스와 외부 부품 고지를, `licenses/LICENSE-Pretendard.txt`와 `licenses/LICENSE-Galmuri.txt`에 글꼴 라이선스 전문을 넣습니다([출시 빌드의 라이선스 고지](docs/process/ci/itch-release.md#라이선스-고지)).
 
 ## 게임 규칙
 
@@ -110,10 +110,12 @@ Git 기여 기록만으로 제3자 자료의 원저작권을 확정하지 않습
 
 | 파일 | 버전·용도 | 조건과 출처 |
 | --- | --- | --- |
-| `scenes/ui/fonts/Galmuri11.ttf` | Galmuri v2.40.4의 `dist/Galmuri11.ttf`. 게임 UI 글꼴(기본 크기 11). 한글 도트 글꼴 | SIL Open Font License 1.1. 원본 라이선스 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`(Galmuri 저장소의 `ofl.md` 그대로, Copyright © 2019–2025 Lee Minseo). 예약 글꼴 이름(Reserved Font Name) 지정은 없습니다. 출처는 Galmuri v2.40.4 태그입니다. [OFL 1.1 전문](https://openfontlicense.org/open-font-license-official-text/). 2026-11-13 leader 확인 |
-| `scenes/ui/fonts/Galmuri11-Bold.ttf` | Galmuri v2.40.4의 `dist/Galmuri11-Bold.ttf`. 원본 그대로 사용. 값, 핵심 숫자, 경고, 확인 창 제목(`scenes/ui_theme.tres`)과 스킬 설명 창의 핵심 수치([#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5265b2f437fe81f0c8095b44c0173dd9a276b58a42552bf983f21c0e69e6e8af`. 2026-12-23 확인 |
-| `scenes/ui/fonts/Galmuri14.ttf` | Galmuri v2.40.4의 `dist/Galmuri14.ttf`. 원본 그대로 사용. 소제목과 이름(`scenes/ui_theme.tres`) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `d3818c0f2898a3b2d79ccd04ec1e4de5e8940aa26abee261f73e315a44ce8df9`. 2026-12-24 확인 |
-| `scenes/ui/fonts/Galmuri9.ttf` | Galmuri v2.40.4의 `dist/Galmuri9.ttf`. 원본 그대로 사용. 용어 풀이 같은 보조 글(`scenes/ui_theme.tres`) | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5cb68052ee0a15571747e91c20f145e24b51bb459c6cd58226fafee78d9c0b16`. 2026-12-24 확인 |
+| `scenes/ui/fonts/Pretendard-Medium.otf` | Pretendard v1.3.9의 배포 파일. 원본 그대로 사용. 화면의 본문과 보조 글(`scenes/ui/fonts/ui_font.tres`) | SIL Open Font License 1.1. 원본 라이선스 전문은 `scenes/ui/fonts/LICENSE-Pretendard.txt`(Copyright (c) 2021, Kil Hyung-jin). 예약 글꼴 이름(Reserved Font Name)은 Pretendard라 글꼴을 고쳐 배포하면 이름을 바꿔야 합니다. 출처는 [Pretendard 저장소](https://github.com/orioncactus/pretendard)의 v1.3.9 배포입니다. 원본 sha256 `d39e50e4bb52b4993b6a4eeb821a171254745bd824446af01e1f616b89fface0`. 2026-12-30 확인 |
+| `scenes/ui/fonts/Pretendard-Bold.otf` | Pretendard v1.3.9의 배포 파일. 원본 그대로 사용. 제목, 이름, 값, 핵심 숫자(`scenes/ui/fonts/ui_font_bold.tres`) | 위 Pretendard-Medium과 같은 묶음이고 조건도 같습니다. 원본 sha256 `2e91915fab54df71cc9598ebf608b2bdb54c6fe3c066ac61dff0bc44fca71cc7`. 2026-12-30 확인 |
+| `scenes/ui/fonts/Galmuri11.ttf` | Galmuri v2.40.4의 `dist/Galmuri11.ttf`. 한글 도트 글꼴. 화면 글꼴에 없는 기호 | SIL Open Font License 1.1. 원본 라이선스 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`(Galmuri 저장소의 `ofl.md` 그대로, Copyright © 2019–2025 Lee Minseo). 예약 글꼴 이름(Reserved Font Name) 지정은 없습니다. 출처는 Galmuri v2.40.4 태그입니다. [OFL 1.1 전문](https://openfontlicense.org/open-font-license-official-text/). 2026-11-13 leader 확인 |
+| `scenes/ui/fonts/Galmuri11-Bold.ttf` | Galmuri v2.40.4의 `dist/Galmuri11-Bold.ttf`. 원본 그대로 사용. 맵 위 팝업 가운데 도트 글자표에 없는 문구 | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5265b2f437fe81f0c8095b44c0173dd9a276b58a42552bf983f21c0e69e6e8af`. 2026-12-23 확인 |
+| `scenes/ui/fonts/Galmuri14.ttf` | Galmuri v2.40.4의 `dist/Galmuri14.ttf`. 원본 그대로 사용. 2026-12-30부터 쓰는 화면이 없음 | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `d3818c0f2898a3b2d79ccd04ec1e4de5e8940aa26abee261f73e315a44ce8df9`. 2026-12-24 확인 |
+| `scenes/ui/fonts/Galmuri9.ttf` | Galmuri v2.40.4의 `dist/Galmuri9.ttf`. 원본 그대로 사용. 맵 칸에 찍는 적의 수 | 위 Galmuri11과 같은 묶음이고 조건도 같습니다(SIL Open Font License 1.1, 전문은 `scenes/ui/fonts/LICENSE-Galmuri.txt`). 원본 sha256 `5cb68052ee0a15571747e91c20f145e24b51bb459c6cd58226fafee78d9c0b16`. 2026-12-24 확인 |
 
 글꼴 파일을 수정하거나 나누어 배포하면 OFL 1.1의 조건을 따릅니다. 게임 안 `출처` 화면에도 같은 고지를 둡니다.
 

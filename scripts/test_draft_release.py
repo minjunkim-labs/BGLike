@@ -68,9 +68,9 @@ class API:
 
 def bundle(directory, font_license=True):
     files = {"bglike.pck": b"packed game", "COPYRIGHT.md": b"copyright", "THIRD_PARTY_NOTICES.md": b"notices", "kenney_license.txt": b"CC0",
-             "LICENSE-Galmuri.txt": b"OFL"}
-    if not font_license:  # Drafts made before the font license shipped.
-        del files["LICENSE-Galmuri.txt"]
+             "LICENSE-Galmuri.txt": b"OFL", "LICENSE-Pretendard.txt": b"OFL"}
+    if not font_license:  # Drafts made before the font licenses shipped.
+        del files["LICENSE-Galmuri.txt"], files["LICENSE-Pretendard.txt"]
     metadata = {"version": VERSION, "source_sha": SHA, "engine_archive_sha256": ENGINE_HASH,
                 "engine": "4.8.stable.official.test", "preset": "Verification PCK",
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}

@@ -4652,8 +4652,8 @@ msgid "글꼴"
 msgstr "글꼴"
 
 #: scenes/main.tscn
-msgid "UI 글꼴: Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
-msgstr "UI 글꼴: Galmuri9, Galmuri11, Galmuri11 Bold, Galmuri14 v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgid "UI 글꼴: Pretendard v1.3.9 (Copyright © 2021 Kil Hyung-jin, SIL Open Font License 1.1), Galmuri v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
+msgstr "UI 글꼴: Pretendard v1.3.9 (Copyright © 2021 Kil Hyung-jin, SIL Open Font License 1.1), Galmuri v2.40.4 (Copyright © 2019–2025 Lee Minseo, SIL Open Font License 1.1)"
 
 #: scenes/main.tscn
 msgid "버그 제보"
