@@ -945,6 +945,12 @@ func _test_log_style() -> void:
 		and "피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0" in hud.message_label.get_parsed_text()
 		and "[color=#%s] · 불리: 산만함" % CombatLogStyle.DIM_COLOR.to_html(false) in hud.message_label.text, "펼치면 흐린 굴림식까지 모두 보임")
 	hud.set_log_expanded(false)
+	# 절대실패면은 식 없이 ×로 끝나지만 굴림식이다.
+	hud.add_log("새끼 거미 공격: 빗나감(절대실패) · 힘 d4 × (필요 AC 6)")
+	_check(hud.message_label.get_parsed_text().ends_with("새끼 거미 공격: 빗나감(절대실패)"), "접으면 절대실패의 굴림식도 숨김: " + hud.message_label.get_parsed_text().right(40))
+	hud.set_log_expanded(true)
+	_check("[color=#%s] · 힘 d4 × (필요 AC 6)" % CombatLogStyle.DIM_COLOR.to_html(false) in hud.message_label.text, "절대실패의 굴림식도 흐림")
+	hud.set_log_expanded(false)
 
 
 func _test_log_and_status() -> void:
@@ -1274,7 +1280,7 @@ func _test_roll_popups() -> void:
 	actions.shove(warrior, target)
 	_check(emitted.is_empty() and "밀치기: 성공" in "\n".join(hud.log_lines()),
 		"기절 대상의 자동 밀치기도 팝업 없이 로그에만 남음: %s" % str(emitted))
-	# 버틴 대상은 제자리라 결과가 안 보이므로 `버팀`을 띄운다. 전사의 DC 11은 d10으로 못 넘어 궁수가 민다.
+	# 버틴 대상은 제자리라 결과가 안 보이므로 `버팀`을 띄운다. 전사의 DC 15는 d10으로 못 넘어 궁수가 민다.
 	var archer: CombatUnit = units[1]
 	var archer_cell: Vector2i = archer.cell
 	turns.select_unit(archer)
@@ -1316,7 +1322,7 @@ func _test_roll_popups() -> void:
 	target.reaction_left = 1
 	target.shield_points = 20
 	target.shield_turns = CombatActionRules.SHIELD_TURNS
-	# 풋내기 궁수 공격 7은 전사 AC 5에 명중하고, 피해는 모두 방어막이 받는다.
+	# 풋내기 궁수의 공격 눈 9는 전사 AC에 명중하고, 피해는 모두 방어막이 받는다.
 	actions.dice = ScriptedDice.new([7, 2], ScriptedDice.attack_sides(units[3]) + ScriptedDice.damage_sides(units[3]))
 	await actions.attack(units[3], target)
 	var absorbed: int = actions.last_damage

@@ -4250,7 +4250,7 @@ msgid "절대실패는 파손입니다. 장비가 사라집니다."
 msgstr "On an absolute failure, the gear breaks and is gone."
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 %d~%d로는 강화가 오르지 않습니다."
+msgid "눈 %d~%d에서는 강화가 오르지 않습니다."
 msgstr "From %d to %d, the gear gains nothing."
 
 #: scenes/hub/forge_screen.gd

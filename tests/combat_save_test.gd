@@ -164,7 +164,7 @@ func _test_format_state() -> void:
 	for value: int in [1, 9]:
 		state.units[0].initiative_roll = value
 		_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
-			"전사 민첩 d8의 유효한 저장 경계: %d" % value)
+			"전사 민첩 d8의 저장 경계(1은 옛 주사위 면으로 진행하던 저장): %d" % value)
 	state.units[1].initiative_roll = 15
 	_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
 		"궁수 민첩 d12의 유효한 저장 경계: 15")

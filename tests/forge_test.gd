@@ -81,9 +81,17 @@ func _test_odds() -> void:
 		var odds: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2)
 		_check(is_equal_approx(odds.break_chance, row[1]) and absf(odds.average - row[2]) < 0.006 and odds.faces.size() == row[0],
 			"d%d: 파손 %.3f, 평균 %.3f가 기획 표와 같음" % [row[0], odds.break_chance, odds.average])
-	# 보이는 평균은 실제로 굴린 결과의 평균이다. 고정한 때도 같다.
-	for locked: Array[String] in [[] as Array[String], ["damage_bonus"] as Array[String]]:
+	# 절대성공면은 두 수치를 +3과 +4로 만들어 합이 7이다. 얻은 만큼 총점 6인 면을 대신한다.
+	for row: Array in [[12, 1], [20, 1], [20, 3]]:
+		var plain: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2)
+		var odds: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2, row[1])
+		_check(odds.faces.count(ForgeRules.Odds.ABSOLUTE) == row[1] and odds.faces.slice(-row[1]).all(func(face: int) -> bool: return face == ForgeRules.Odds.ABSOLUTE)
+			and odds.average > plain.average and odds.break_chance == plain.break_chance, "d%d 절대성공 %d면의 확률" % row)
+	# 보이는 평균은 실제로 굴린 결과의 평균이다. 고정한 때와 절대성공면이 있을 때도 같다.
+	for case: Array in [[[] as Array[String], 0], [["damage_bonus"] as Array[String], 0], [[] as Array[String], 3], [["damage_bonus"] as Array[String], 3]]:
+		var locked: Array[String] = case[0]
 		var forge: ForgeRules = _forge([])
+		forge.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: case[1]}
 		(forge.dice as ScriptedDice).then_seeded()
 		forge.loot.gold = CombatLoot.CURRENCY_LIMIT
 		forge.loot.refining_stones = CombatLoot.CURRENCY_LIMIT
@@ -95,9 +103,9 @@ func _test_odds() -> void:
 			for stat: String in roll.enhance:
 				sum += roll.enhance[stat]
 			forge.resolve(false)
-		_check(absf(sum / float(count) - ForgeRules.odds(20, 2, 2 - locked.size()).average) < 0.05,
-			"고정 %d개일 때 굴린 평균 %.3f가 보인 평균 %.3f와 같음" % [locked.size(), sum / float(count),
-				ForgeRules.odds(20, 2, 2 - locked.size()).average])
+		_check(absf(sum / float(count) - ForgeRules.odds(20, 2, 2 - locked.size(), case[1]).average) < 0.05,
+			"고정 %d개, 절대성공 %d면일 때 굴린 평균 %.3f가 보인 평균 %.3f와 같음" % [locked.size(), case[1], sum / float(count),
+				ForgeRules.odds(20, 2, 2 - locked.size(), case[1]).average])
 		_free(forge)
 
 

@@ -530,6 +530,16 @@ func _test_scene() -> void:
 		and adv_backdrop.end.x >= total.position.x + total.get_minimum_size().x,
 		"유리·불리 주사위 2개와 합계도 배경 패널 안에 들어간다(#727): " + str(adv_backdrop))
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
+	# 절대실패와 가장 낮은 일반면은 숫자가 같다. 숫자가 아니라 고른 차례로 강조한다.
+	var tied: CombatChecks.RollResult = _result([6, 6], 6, 9, true)
+	tied.faces = [1, 2]
+	tied.selected = 1
+	play.call(CombatDiceRoll.hit(ally, 20, tied, 3, 5))
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
+	dice = view.get("_dice")
+	_check(not dice[0].applied and dice[1].applied and dice[0].shown == "×" and dice[1].shown == "6" and total.text == "6 + 3 = 9",
+		"숫자가 같아도 절대실패가 아닌 주사위를 강조한다: %s, %s, %s" % [dice[0].shown, dice[1].shown, total.text])
+	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
 	_check(GameMusic.duck_level(self) == 0.0, "보통 굴림과 내성굴림은 배경음을 낮추지 않는다")
 	# 절대성공: 비교 대신 이름을 보이고 강조한다.

@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_absolute_failure()
 	_test_absolute_success()
 	await _test_monster_absolute_attack()
+	await _test_absolute_faces_everywhere()
 	_test_standard_values()
 	_test_hit_chances()
 	_test_hit_rolls()
@@ -314,6 +315,51 @@ func _test_absolute_success() -> void:
 		_check(percents.all(func(percent: float) -> bool: return absf(percent - row[3]) < 0.05),
 			"%s: 닿을 수 없는 AC·DC와 실제 미리보기에서 %.1f%% (실제 %s)" % [label, row[3], percents])
 	MonsterBaseline.apply()
+
+
+## 절대성공면을 얻은 유닛은 능력치 주사위를 굴리는 모든 곳에서 그 면을 쓴다. 두 면이면 위에서 둘째 면도 가장 높은 숫자다.
+func _test_absolute_faces_everywhere() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(4, 4))
+	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(8, 8))
+	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE, true, Vector2i(8, 9))
+	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false, Vector2i(5, 4))
+	var units: Array[CombatUnit] = [warrior, archer, mage, robot]
+	for unit: CombatUnit in units:
+		for ability: CombatUnit.Ability in CombatUnit.Ability.values():
+			unit.absolute_faces[ability] = 2
+	var turns: CombatTurns = CombatTurns.new()
+	var actions: CombatActions = CombatActions.new()
+	actions.initialize(units, turns)
+	turns.start(units, ScriptedDice.new([7, 11, 7, 3], [8, 12, 8, 4]))
+	_check(units.map(func(unit: CombatUnit) -> int: return unit.initiative_roll) == [9, 15, 9, 3], "이니셔티브")
+	ScriptedDice.arrange_turns(turns, units, [warrior, archer, mage, robot])
+	for unit: CombatUnit in [archer, robot]:
+		var sides: int = unit.get_ability_sides(CombatUnit.Ability.HEALTH)
+		actions.dice = ScriptedDice.new([sides - 1, sides - 2], [sides, sides])
+		_check(actions.resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, 999).success
+			and not actions.resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, 999).success, "장판과 독의 내성: %s" % unit.get_display_name())
+	archer.weapon = {"kind": "weapon", "stats": {"attack_bonus": 99}}
+	actions.dice = ScriptedDice.new([11, 10], [12, 12])
+	_check(actions.resolution.roll_save(robot, "whistle", 999).success and not actions.resolution.roll_save(robot, "whistle", 999).success, "스킬의 내성")
+	_check(is_equal_approx(CombatActionRules.save_chance(archer, robot, "whistle"), 2.0 / 12.0), "내성 성공률 미리보기")
+	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 99}}
+	_check(is_equal_approx(actions.sweep_chance(robot, warrior), 2.0 / 12.0), "휩쓸기 명중률 미리보기")
+	warrior.armor = {}
+	actions.dice = ScriptedDice.new([11, 7, 19], [12, 8, 20])
+	actions.status_clock.apply_holy_veil(warrior)
+	actions.status_clock.apply_battle_cry(warrior)
+	mage.armor = actions.loot.make_item(CombatLoot.OBSIDIAN_ROBE, {"defense_bonus": 1, "max_hit_points": 2})
+	actions.status_clock.apply_obsidian_robe(mage)
+	_check([warrior.shield_points, archer.battle_cry_bonus, mage.shield_points] == [15, 9, 24], "성스러운 장막, 전투의 함성, 흑요석 로브")
+	var crate: CombatGrid.Prop = actions.create_prop(Vector2i(4, 5), "crate")
+	actions.dice = ScriptedDice.new([19], [20]).then_seeded()
+	_check(await actions.attack_prop(warrior, crate) and actions.last_damage_rolls == [24], "물체를 때린 피해")
+	robot.cell = Vector2i(8, 5)
+	robot.hit_points = 999
+	turns.select_unit(archer)
+	actions.dice = ScriptedDice.new([2, 19, 19], [4, 20, 20])
+	_check(await actions.firework_arrow(archer, robot.cell) and actions.last_damage_rolls == [24, 24], "폭죽 화살의 두 눈")
+	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
 
 
 ## 절대성공면이 있는 몬스터도 AC와 무관하게 명중하고, 피해는 따로 굴린 눈 그대로다.

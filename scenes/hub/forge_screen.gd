@@ -392,7 +392,7 @@ func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds, stat_count: int) -> Str
 	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), sides],
 		tr("절대실패는 파손입니다. 장비가 사라집니다.")]
 	if ForgeRules.total_of(highest) == 0:
-		lines.append(tr("눈 %d~%d로는 강화가 오르지 않습니다.") % [lowest, highest])
+		lines.append(tr("눈 %d~%d에서는 강화가 오르지 않습니다.") % [lowest, highest])
 	else:
 		lines.append((tr("눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 두 수치에 무작위로 나눕니다.") if stat_count > 1
 			else tr("눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 받고 +3에서 멈춥니다.")) % [
