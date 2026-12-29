@@ -258,8 +258,9 @@ func _landed() -> Dictionary[int, bool]:
 func _draw() -> void:
 	var covered: Array[int] = []
 	# 결과가 떠 있는 동안에는 포커스만 있는 자리를 칠하지 않는다. 노리던 칸이 나온 칸처럼 읽힌다.
-	if pointed() != NOWHERE and (result == null or is_pointing()):
-		covered = ShellClubRules.faces_at(pointed())
+	var aimed: Vector2i = pointed() if result == null or is_pointing() else NOWHERE
+	if aimed != NOWHERE:
+		covered = ShellClubRules.faces_at(aimed)
 	var landed: Dictionary[int, bool] = _landed()
 	for index: int in range(ShellClubRules.PAYOUTS.size()):
 		var face: int = ShellClubRules.LOWEST_FACE + index
@@ -271,7 +272,7 @@ func _draw() -> void:
 		draw_style_box(UiFrames.box(frame), _cell_rect(index))
 		if landed.has(face) and not landed[face]:
 			draw_rect(_cell_rect(index).grow(-0.5), UiType.TEXT_COLOR, false, 1.0)
-	draw_style_box(UiFrames.box("slot_drop" if _is_jackpot_hit() else "slot_gold" if pointed() == ShellClubRules.JACKPOT
+	draw_style_box(UiFrames.box("slot_drop" if _is_jackpot_hit() else "slot_gold" if aimed == ShellClubRules.JACKPOT
 		else "button" if _is_jackpot_open() else "slot_idle"), _jackpot_rect())
 
 
