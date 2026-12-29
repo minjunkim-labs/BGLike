@@ -13,7 +13,7 @@
 | `scenes/settings.gd` | `SettingsScreen` | 음량·창 모드·화면 맞춤 설정 UI |
 | `scenes/help.gd` | `HelpScreen` | 주제별 6탭 도움말 화면의 틀과 입력 |
 | `scenes/help_pages.gd`, `help_picture.gd`, `help_skills.gd` | `HelpPages`, `HelpPicture`, `HelpSkills` | 도움말의 규칙 탭, 작은 전투 장면 그림, 스킬 탭 |
-| `scenes/hub/shell_club_rules.gd` | `ShellClubRules` | 조개 수집 동아리의 규칙과 방문 저장, 정비의 면 되찾기 |
+| `scenes/hub/shell_club_rules.gd` | `ShellClubRules` | 조개 수집 동아리의 규칙과 방문 저장 |
 | `scenes/hub/shell_club_screen.gd` | `ShellClubScreen` | 조개 수집 동아리 화면 |
 | `scenes/hub/shell_board.gd` | `ShellBoard` | 조개를 올리는 판(자리 고르기, 올린 조개와 결과 표시) |
 | `scenes/ui/gold_amount.gd` | `GoldAmount` | 골드 아이콘과 수. 전투·거점·정비가 함께 씀 |

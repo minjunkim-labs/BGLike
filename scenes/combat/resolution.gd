@@ -289,12 +289,10 @@ static func cause_text(actor: CombatUnit, action: String) -> String:
 func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, best_of_two: bool = false) -> void:
 	var damage_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
 	var damage_sides: int = actor.get_ability_sides(damage_ability)
-	last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability),
-		actor.get_pawned_face(damage_ability)))
+	last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability)))
 	# 애기살: 피해 굴림을 두 번 해서 높은 값을 쓴다.
 	if best_of_two:
-		last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability),
-			actor.get_pawned_face(damage_ability)))
+		last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability)))
 	var damage_bonus: int = CombatActionRules.damage_bonus(actor, action)
 	var rolled_total: int = damage_bonus + (int(last_damage_rolls.max()) if best_of_two else 0)
 	if not best_of_two:
@@ -352,8 +350,7 @@ func show_roll_in_background(roll: CombatDiceRoll) -> void:
 func perform_background_save(unit: CombatUnit, ability: CombatUnit.Ability, dc: int) -> CombatChecks.RollResult:
 	var sides: int = unit.get_ability_sides(ability)
 	var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, unit.get_defense_bonus(),
-		dc, CombatActionRules.save_mode(unit, ability), dice, unit.get_ability_modifier(ability),
-		unit.get_pawned_face(ability))
+		dc, CombatActionRules.save_mode(unit, ability), dice, unit.get_ability_modifier(ability))
 	show_roll_in_background(CombatDiceRoll.save(unit, sides, saved, saved.added(), tr("DC"), dc, ability))
 	return saved
 
@@ -363,7 +360,7 @@ func roll_save(target: CombatUnit, action: String, dc: int) -> CombatChecks.Roll
 	var ability: CombatUnit.Ability = CombatActionRules.SAVE_ABILITIES[action]
 	var sides: int = target.get_ability_sides(ability)
 	last_save = CombatChecks.saving_throw(sides, target.get_defense_bonus(), dc, CombatActionRules.save_mode(target, ability, action), dice,
-		target.get_ability_modifier(ability), target.get_pawned_face(ability))
+		target.get_ability_modifier(ability))
 	log_save(target, tr("%s 내성굴림") % CombatUnit.ability_name(ability), ability, last_save, dc,
 		CombatActionRules.save_factors(target, ability, action))
 	return last_save
