@@ -1,5 +1,5 @@
 extends SceneTree
-## #621 반복 검수. 14×14 1-1의 처음 화면과 호버 설명 두 장을 원본 Viewport로 저장하고,
+## #621 반복 검수. 14×14 1-1의 처음 화면과 스킬 설명 호버와 초상 호버 두 장을 원본 Viewport로 저장하고,
 ## 전투 화면 배치 명세(#555)의 수치를 논리 px로 잰다. 아군 차례만 통제하고 카메라는 턴 시작의 행동 유닛 따라가기(#516)가 끝난 처음 화면 그대로 둔다.
 ## 스크립트 입력이라 OS 입력 경로는 거치지 않는다. 창 크기를 바꾸지 않는다.
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
@@ -153,7 +153,7 @@ func _measure(map: CombatMap, actor: CombatUnit, portraits: Dictionary, skill_bu
 		"min_y": ys.min() - half.y, "max_y": ys.max() + half.y}
 	ck(true, "측정 기록")
 	await _capture("initial")
-	# 가장 긴 설명의 스킬 버튼과 첫 아군 초상. 마우스를 움직이고 0.5초 지연을 기다린다.
+	# 가장 긴 설명의 스킬 버튼과 첫 적 초상. 마우스를 움직이고 0.5초 지연을 기다린다.
 	# 설명 본문은 지연 생성이라 button.tooltip_text는 이름뿐이다. action_tooltip_text로 본문 길이를 잰다(#840).
 	var longest: Button = skill_buttons[0]
 	var longest_length: int = 0
