@@ -422,13 +422,13 @@ func _test_unit_panel_status_hover() -> void:
 	hud.show_unit(ally)
 	await process_frame
 	var warrior_phalanx: Array[Button] = hud.status_buttons().filter(
-		func(button: Button) -> bool: return button.text == "팔랑크스 AC +1")
+		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
 	_check(warrior_phalanx.size() == 1 and "붙어 서서 AC가 1 오릅니다." in warrior_phalanx[0].tooltip_text,
 		"#796: 전사 본인 팔랑크스 AC +1 호버 문구 확인")
 	hud.show_unit(units[1])
 	await process_frame
 	var archer_phalanx: Array[Button] = hud.status_buttons().filter(
-		func(button: Button) -> bool: return button.text == "팔랑크스 AC +1")
+		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
 	_check(archer_phalanx.size() == 1 and "붙어 서서 AC가 1 오릅니다." in archer_phalanx[0].tooltip_text,
 		"#796: 인접 아군 팔랑크스 AC +1 호버 문구 확인")
 	# 나머지 아군·적 상태 11종(기절·넘어짐·은신·화상·독·만능팔 대기·애기살·기회 공격 면제·방어막·전투의 함성·산만함)을 검사한다.
@@ -451,7 +451,7 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	var by_label: Dictionary[String, Button] = {}
 	for button: Button in hud.status_buttons():
-		by_label[button.text] = button
+		by_label[button.accessibility_name] = button
 	var expected_snippets: Dictionary[String, String] = {
 		"기절": "기절시킨 유닛의 다음 턴이 시작되면 풀립니다",
 		"넘어짐": "민첩 내성굴림이 불리",
@@ -502,7 +502,7 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	var boss_buttons: Dictionary[String, Button] = {}
 	for button: Button in hud.status_buttons():
-		boss_buttons[button.text] = button
+		boss_buttons[button.accessibility_name] = button
 	_check("독1(기간 없음)" in boss_buttons and "과부하 대기(HP 20 이하)" in boss_buttons and "기절·밀림 면역" in boss_buttons,
 		"#796: 보스 상태 줄에 독(기간 없음)·과부하 대기·기절·밀림 면역 표시: %s" % [boss_buttons.keys()])
 	var overload_wait_btn: Button = boss_buttons["과부하 대기(HP 20 이하)"]
@@ -517,7 +517,7 @@ func _test_unit_panel_status_hover() -> void:
 	hud.show_unit(boss)
 	await process_frame
 	var updated_poison_buttons: Array[Button] = hud.status_buttons().filter(
-		func(button: Button) -> bool: return button.text == "독1(기간 없음)")
+		func(button: Button) -> bool: return button.accessibility_name == "독1(기간 없음)")
 	_check(updated_poison_buttons.size() == 1
 		and "중첩마다 피해를 3" in updated_poison_buttons[0].tooltip_text,
 		"#702: poison_tick_damage 변경 후 독 상태 툴팁도 새 수치(3)로 갱신됨")
@@ -527,7 +527,7 @@ func _test_unit_panel_status_hover() -> void:
 	hud.show_unit(boss)
 	await process_frame
 	var active_overload_btn: Button = hud.status_buttons().filter(
-		func(button: Button) -> bool: return button.text == "과부하")[0]
+		func(button: Button) -> bool: return button.accessibility_name == "과부하")[0]
 	_check(active_overload_btn.tooltip_text == CombatActionRules.overload_text(boss),
 		"#796: 과부하 켜짐 설명도 CombatActionRules.overload_text()를 재사용")
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1440, 900),

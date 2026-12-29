@@ -368,6 +368,8 @@ var staging_bar: HBoxContainer
 var start_button: Button
 ## 유닛 패널의 AC와 팔랑크스 상태를 위치로 계산한다. 없으면 유닛 AC만 보인다.
 var grid: CombatGrid
+## 선 칸이 거는 효과를 유닛 정보에 보인다. 없으면 유닛에 걸린 것만 보인다.
+var grounds: CombatGrounds
 
 @onready var round_label: Label = $Round
 @onready var progress_label: Label = $Progress
@@ -1819,7 +1821,10 @@ func _portrait_tip(unit: CombatUnit) -> String:
 
 
 func _ground_effects(unit: CombatUnit) -> Array[String]:
-	return [] if grid == null else grid.ground_effects(unit)
+	var effects: Array[String] = []
+	if grounds != null:
+		effects = grounds.effects_on(unit)
+	return effects
 
 
 ## 유닛 패널 상태 줄의 현재 표시 문자열("상태: 없음" 또는 "상태: ...").
@@ -1897,7 +1902,8 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 		status_row.add_child(none_label)
 		return
 	for entry: Dictionary in entries:
-		var button: Button = _make_status_button(entry["label"] as String, entry["tooltip"] as String)
+		var button: CombatUnitCard.StatusChip = CombatUnitCard.StatusChip.new(entry)
+		_tooltip.attach(button)
 		status_row.add_child(button)
 		_status_buttons.append(button)
 

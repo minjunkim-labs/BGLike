@@ -325,6 +325,19 @@ func _slip_roll(unit: CombatUnit) -> bool:
 	return false
 
 
+## 유닛이 선 칸이 그 유닛에게 거는 것의 이름. 면역인 것은 뺀다. 유닛 정보의 상태 칸이 보인다(CombatStatusClock.status_entries).
+func effects_on(unit: CombatUnit) -> Array[String]:
+	var found: Array[String] = []
+	for ground: Ground in _entries:
+		var ignored: bool = (unit.is_poison_immune() if ground.kind == "fog"
+			else (unit.is_boss() or unit.has_mole_feet()) if ground.kind == "oil" else false)
+		if ground.cell == unit.cell and not ignored and ground.kind not in found:
+			found.append(ground.kind)
+	if unit.cell in _resolution.grid.water_cells:
+		found.append("water")
+	return found
+
+
 ## 유닛 칸의 장판 효과. slip이 거짓이면 들어가도 기름 미끌거림을 굴리지 않는다(바위 썰매).
 func apply_to_unit(unit: CombatUnit, entering: bool, slip: bool = true) -> void:
 	var start_revision: int = _resolution.revision

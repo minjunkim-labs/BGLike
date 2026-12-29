@@ -67,6 +67,7 @@
 # res://scenes/combat/tutorial_content.gd
 # res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
+# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit.tscn
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
@@ -1400,15 +1401,18 @@ msgid "%s 독안개 시전: DC %d"
 msgstr ""
 
 #: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
 msgid "불 장판"
 msgstr ""
 
 #: scenes/combat/grounds.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "독안개"
 msgstr ""
 
 #: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
 msgid "기름 장판"
 msgstr ""
 
@@ -2807,6 +2811,7 @@ msgid "대상의 %s"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "%d턴"
 msgstr ""
 
@@ -2960,7 +2965,7 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "기절\n"
-"이동, 공격, 스킬, 반응을 모두 할 수 없습니다.\n"
+"이동을 포함해 아무것도 할 수 없습니다.\n"
 "이 유닛을 노린 공격이 유리합니다.\n"
 "기절시킨 유닛의 다음 턴이 시작되면 풀립니다."
 msgstr ""
@@ -2968,7 +2973,7 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "넘어짐\n"
-"공격, 스킬, 반응을 할 수 없고 민첩 내성굴림이 불리합니다.\n"
+"일어서기 전에는 아무것도 할 수 없고 민첩 내성굴림이 불리합니다.\n"
 "이동력 %d로 일어서거나 이 유닛의 다음 턴이 시작되면 풀립니다."
 msgstr ""
 
@@ -2979,7 +2984,7 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "집중 %d턴\n"
-"개미지옥을 유지하느라 공격, 스킬, 반응을 할 수 없습니다.\n"
+"개미지옥을 유지하느라 이동 말고는 아무것도 할 수 없습니다.\n"
 "스스로 이동하거나 기절하거나 쓰러지면 개미지옥이 사라집니다.\n"
 "피해를 받아도 풀리지 않습니다."
 msgstr ""
@@ -3002,6 +3007,29 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
+msgid "바위와 흙을 다루는 스킬을 쓸 수 없습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"불 장판\n"
+"이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"독안개\n"
+"이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기름 장판\n"
+"이 칸에 들어오거나 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n"
+"턴마다 한 번만 굴립니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
 msgid ""
 "은신\n"
 "적이 공격이나 스킬로 겨눌 수 없습니다. 범위 공격과 장판은 맞습니다.\n"
@@ -3020,7 +3048,7 @@ msgstr ""
 msgid ""
 "돌갑옷\n"
 "AC가 %d 오릅니다.\n"
-"스스로 이동하면 사라집니다. 밀려나거나 끌려갈 때는 사라지지 않습니다."
+"이동력을 써서 움직이면 사라집니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3045,7 +3073,7 @@ msgstr ""
 msgid ""
 "팔랑크스\n"
 "전사와 아군이 붙어 서서 AC가 %d 오릅니다. 대각선은 세지 않습니다.\n"
-"떨어지면 바로 사라집니다."
+"떨어지거나 전사가 기절하면 바로 사라집니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3092,7 +3120,7 @@ msgid "방어막 %d (%d턴 · 피격 소멸)"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "한 번 맞으면 남은 방어막도 모두 사라집니다."
+msgid "피해를 한 번이라도 받으면 남은 방어막도 모두 사라집니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3125,13 +3153,24 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
+msgid "독 면역"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"독 면역\n"
+"독에 걸리지 않습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
 msgid "기절·밀림 면역"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "기절·밀림 면역\n"
-"기절하지 않고, 밀려나거나 끌려가지 않습니다."
+"기절하지 않고, 밀려나거나 끌려가지 않습니다.\n"
+"기름에도 미끄러지지 않습니다."
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

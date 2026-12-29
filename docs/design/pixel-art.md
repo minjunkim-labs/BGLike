@@ -411,11 +411,11 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 | 은신 | `stealth.png` | 이로움 | 사선으로 가린 눈 | 청록 `#6FB0A8` |
 | 방어막 | `shield.png` | 이로움 | 강철 테를 두른 방패 | UI 하늘색 `#5CC8FF` |
 | 전투의 함성 | `battle_cry.png` | 이로움 | 위 꺾쇠 둘 | 금색 `#E5A952` |
-| 집중 | `concentration.png` | 해로움 | 빛나는 점을 둘러싼 모서리 넷 | 남보라 `#7270C8` |
+| 집중 | `concentration.png` | 해로움 | 빛나는 점을 둘러싼 모서리 넷 | 유닛 팔레트의 돌색 |
 | 과부하 | `overload.png` | 해로움 | 번개 | 금색 `#E5A952` |
 | 돌갑옷 | `stone_armor.png` | 이로움 | 돌 흉갑 | 유닛 팔레트의 돌색 |
 
-유닛 정보에만 쓰는 그림도 같은 폴더와 같은 규격이다(2026-12-29). 유닛 정보에서는 1배(16 논리px)로 보인다. `status_icon_generation.json`의 `panel_icons`에 기록한다.
+유닛 정보에만 쓰는 그림도 같은 폴더와 같은 규격이다(2026-12-29). 유닛 정보에서는 1배(16 논리px)로 보인다. `status_icon_generation.json`의 `panel_icons`에 기록한다. `불 장판`·`독안개`·`기름 장판`은 그 칸이 거는 화상·독·넘어짐의 그림을 쓴다.
 
 | 상태 | 파일 | 모양 |
 |---|---|---|
