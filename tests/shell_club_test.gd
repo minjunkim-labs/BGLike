@@ -3,7 +3,6 @@ extends SceneTree
 
 const HubItems = preload("res://tests/hub_items.gd")
 const ScriptedDice: GDScript = preload("res://tests/scripted_dice.gd")
-const FINESSE: CombatUnit.Ability = CombatUnit.Ability.FINESSE
 
 var checks: int = 0
 var failures: int = 0

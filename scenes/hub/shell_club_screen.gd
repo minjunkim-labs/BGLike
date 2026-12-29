@@ -291,7 +291,7 @@ func _fill_detail() -> void:
 		detail.add_child(_dim(tr("칸 사이의 선에 올리면 두 눈을, 모서리에 올리면 네 눈을 함께 노립니다.")))
 
 
-## 설명과 오른쪽의 동작 버튼. reason이 있으면 버튼을 끄고 까닭을 그 아래에 보인다. 골드를 주고받는 버튼에는 골드 그림을 붙인다.
+## 설명과 오른쪽의 동작 버튼. reason이 있으면 버튼을 끄고 까닭을 그 아래에 보인다. 골드를 내는 버튼에는 골드 그림을 붙인다.
 func _show_action(info: Control, text: String, node_name: String, reason: String, act: Callable, icon: String = "gold") -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var button: Button = make_button(text, node_name)
