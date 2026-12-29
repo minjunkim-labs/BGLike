@@ -2220,7 +2220,6 @@ msgid "%s AC %d → %d"
 msgstr "%s AC %d → %d"
 
 #: scenes/combat/selection.gd
-#: scenes/hub/shell_club_screen.gd
 msgid "걸기"
 msgstr "걸기"
 
@@ -4365,8 +4364,8 @@ msgid "공용 가방에 빈 칸 없음"
 msgstr "공용 가방에 빈 칸 없음"
 
 #: scenes/hub/shell_club_rules.gd
-msgid "라운드를 모두 씀"
-msgstr "라운드를 모두 씀"
+msgid "굴릴 기회를 모두 씀"
+msgstr "굴릴 기회를 모두 씀"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "조개 부족"

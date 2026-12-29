@@ -257,7 +257,8 @@ func _landed() -> Dictionary[int, bool]:
 ## 나온 눈의 칸은 조개를 맞혔을 때만 초록이다. 못 맞혔으면 어디가 나왔는지만 흰 테두리로 알린다.
 func _draw() -> void:
 	var covered: Array[int] = []
-	if pointed() != NOWHERE:
+	# 결과가 떠 있는 동안에는 포커스만 있는 자리를 칠하지 않는다. 노리던 칸이 나온 칸처럼 읽힌다.
+	if pointed() != NOWHERE and (result == null or is_pointing()):
 		covered = ShellClubRules.faces_at(pointed())
 	var landed: Dictionary[int, bool] = _landed()
 	for index: int in range(ShellClubRules.PAYOUTS.size()):
@@ -280,10 +281,8 @@ func _draw_chips() -> void:
 		_chips.draw_rect(_flash_area, Color(UiType.LIT_COLOR, _flash * 0.6))
 	var shown: Dictionary[Vector2i, int] = rules.stakes if result == null else result.stakes
 	var won: Dictionary[Vector2i, int] = {}
-	for thrown: ShellClubRules.Throw in _shown_throws():
-		var by_die: Dictionary[Vector2i, int] = result.returned_by(thrown)
-		for spot: Vector2i in by_die:
-			won[spot] = by_die[spot] if spot == ShellClubRules.JACKPOT else won.get(spot, 0) + by_die[spot]
+	if result != null:
+		won = result.returned_after(revealed)
 	for spot: Vector2i in shown:
 		if won.has(spot):
 			_draw_chip(chip_center(spot), "+%d" % won[spot], UiType.GOOD_COLOR, 1.0)

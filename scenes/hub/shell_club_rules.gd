@@ -60,6 +60,15 @@ class RoundResult extends RefCounted:
 				won[spot] = count
 		return won
 
+	## 앞에서부터 dice_count개의 주사위까지 자리마다 돌아온 조개. 절대성공 칸은 주사위가 몇 개 맞혀도 올린 만큼만이다.
+	func returned_after(dice_count: int) -> Dictionary[Vector2i, int]:
+		var won: Dictionary[Vector2i, int] = {}
+		for thrown: Throw in throws.slice(0, dice_count):
+			var by_die: Dictionary[Vector2i, int] = returned_by(thrown)
+			for spot: Vector2i in by_die:
+				won[spot] = by_die[spot] if spot == JACKPOT else won.get(spot, 0) + by_die[spot]
+		return won
+
 	func total_staked() -> int:
 		return stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 
@@ -163,7 +172,7 @@ func jackpot_blocker() -> String:
 ## 자리에 조개를 올릴 수 없는 이유. 올릴 수 있으면 빈 문자열이다.
 func stake_blocker(spot: Vector2i) -> String:
 	if rounds_left <= 0:
-		return TranslationServer.tr("라운드를 모두 씀")
+		return TranslationServer.tr("굴릴 기회를 모두 씀")
 	if spot == JACKPOT and not jackpot_blocker().is_empty():
 		return jackpot_blocker()
 	if shells < _smallest_stake(spot):
@@ -213,7 +222,7 @@ func take_back_all() -> void:
 ## 굴릴 수 없는 이유. 굴릴 수 있으면 빈 문자열이다.
 func roll_blocker() -> String:
 	if rounds_left <= 0:
-		return TranslationServer.tr("라운드를 모두 씀")
+		return TranslationServer.tr("굴릴 기회를 모두 씀")
 	if stakes.is_empty():
 		return TranslationServer.tr("건 조개 없음")
 	# 올린 뒤 상품을 바꾸면 가방이 찰 수 있다.
@@ -237,11 +246,7 @@ func roll() -> RoundResult:
 		thrown.value = CombatChecks.face_value(sides, thrown.rolled, absolutes)
 		thrown.face = CombatChecks.face_kind(sides, thrown.rolled, absolutes)
 		result.throws.append(thrown)
-	for thrown: Throw in result.throws:
-		var won: Dictionary[Vector2i, int] = result.returned_by(thrown)
-		for spot: Vector2i in won:
-			# 절대성공 칸은 주사위가 몇 개 맞혀도 올린 만큼만 돌려받는다.
-			result.returned[spot] = won[spot] if spot == JACKPOT else result.returned.get(spot, 0) + won[spot]
+	result.returned = result.returned_after(result.throws.size())
 	if result.returned.has(JACKPOT):
 		result.unique = jackpot
 		loot.earn_item(jackpot)

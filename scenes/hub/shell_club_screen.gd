@@ -77,7 +77,7 @@ func _show_leave_note() -> void:
 	var left_over: int = club.shells + club.staked()
 	leave_button.disabled = _due > 0
 	leave_button.tooltip_text = tr("딴 조개를 아직 받지 않음") if _due > 0 else ""
-	leave_note.text = "" if left_over == 0 else tr_n("나가면 남은 조개 %d개가 사라집니다.", "나가면 남은 조개 %d개가 사라집니다.", left_over) % left_over
+	leave_note.text = "" if left_over == 0 or _due > 0 else tr_n("나가면 남은 조개 %d개가 사라집니다.", "나가면 남은 조개 %d개가 사라집니다.", left_over) % left_over
 
 
 func _first_focus() -> Control:
@@ -166,10 +166,11 @@ func _prize_row() -> Control:
 	var row: HBoxContainer = UiType.row([], 8)
 	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	for prize: int in range(ShellClubRules.PRICES.size()):
+		var affordable: bool = club.shells - _due >= ShellClubRules.PRICES[prize]
 		var items: Array = club.prizes[prize]
 		var taken: bool = club.prizes_taken[prize]
 		var cell: Button = item_cell(PRIZE % prize, {} if items.is_empty() else items[0],
-			"slot_gold" if club.exchange_blocker(prize).is_empty() else "slot_inset")
+			"slot_gold" if affordable and club.exchange_blocker(prize).is_empty() else "slot_inset")
 		if items.size() > 1:
 			_show_pair(cell, items)
 			ItemCell.compare_pair(cell, club.loot, items, club.party)
@@ -182,7 +183,7 @@ func _prize_row() -> Control:
 			tag = UiType.row([_dim(tr("바꿈") if taken else tr("없음"))])
 		else:
 			tag = _shell_count(str(ShellClubRules.PRICES[prize]),
-				UiType.LIT_COLOR if club.shells >= ShellClubRules.PRICES[prize] else UiType.DIM_COLOR)
+				UiType.LIT_COLOR if affordable else UiType.DIM_COLOR)
 		tag.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(UiType.column([cell, tag], 2))
 	return row
@@ -367,7 +368,8 @@ func _fill_detail() -> void:
 
 ## 아무것도 고르지 않았을 때의 안내. 규칙은 지금 파티가 낼 수 있는 눈 하나를 예로 들어 그림으로 보인다.
 func _fill_guide() -> void:
-	if club.rounds_left <= 0:
+	# 마지막 주사위가 구르는 동안에는 아직 끝났다고 하지 않는다. 규칙은 굴리는 순간 이미 한 번을 쓴 뒤다.
+	if club.rounds_left <= 0 and not board.locked:
 		detail.add_child(UiType.subject(tr("굴릴 기회를 모두 썼습니다")))
 		detail.add_child(_dim(tr("남은 조개를 상품으로 바꾸고 나갑니다.")))
 		return
@@ -377,7 +379,7 @@ func _fill_guide() -> void:
 		return club.hit_chance(spot) > 0.0)
 	if not spots.is_empty():
 		var face: int = ShellClubRules.faces_at(spots[-1])[0]
-		detail.add_child(UiType.row([_dim(tr("예:")), UiType.body(tr("눈 %d에") % face), _shell_count("1"), UiType.Glyph.new("then", UiType.DIM_COLOR),
+		detail.add_child(UiType.row([_dim(tr("예:")), UiType.Glyph.new("mouse_left"), UiType.body(tr("눈 %d에") % face), _shell_count("1"), UiType.Glyph.new("then", UiType.DIM_COLOR),
 			UiType.body(tr("%d 나옴") % face), UiType.Glyph.new("then", UiType.DIM_COLOR),
 			_shell_count("+%d" % ShellClubRules.payout(spots[-1], face), UiType.GOOD_COLOR)], 6))
 	detail.add_child(_dim(tr("빗나간 조개는 사라집니다. 칸 사이에 걸면 맞닿은 눈을 함께 노립니다.")))
@@ -494,7 +496,7 @@ func _fill_spot(spot: Vector2i) -> void:
 	var reason: String = club.stake_blocker(spot)
 	if reason.is_empty() and not locked:
 		hints.add_child(UiType.row([UiType.Glyph.new("mouse_left"), UiType.body(
-			tr("%d개부터 걸기") % ShellClubRules.JACKPOT_STAKE if spot == ShellClubRules.JACKPOT and not club.stakes.has(spot) else tr("걸기"))], 5))
+			tr("%d개부터 걸기") % ShellClubRules.JACKPOT_STAKE if spot == ShellClubRules.JACKPOT and not club.stakes.has(spot) else tr("조개 걸기"))], 5))
 	elif not locked:
 		hints.add_child(make_blocker(reason))
 	if club.stakes.has(spot):

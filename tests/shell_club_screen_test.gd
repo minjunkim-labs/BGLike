@@ -9,6 +9,7 @@ var loot: CombatLoot
 var party: Array[CombatUnit] = []
 var club: ShellClubRules
 var screen: ShellClubScreen
+var _heard: Array[AudioStream] = []
 
 
 func _initialize() -> void:
@@ -288,12 +289,16 @@ func _test_lost_bet() -> void:
 	_click(Vector2i(4, 0))
 	screen.board.stop_pointing()
 	_seed_faces([5, 14])
+	club.rounds_left = 1
+	_listen()
 	screen.roll()
+	screen.board._point_at(Vector2i(2, 2))
+	screen.board._point_at(ShellBoard.NOWHERE)
+	_check("굴릴 기회를 모두 썼습니다" not in _detail_texts(), "마지막 주사위가 구르는 동안에는 끝났다고 하지 않음")
 	await _finish_roll()
 	_check(screen._result.throws.map(func(thrown: ShellClubRules.Throw) -> int: return thrown.value) == [5, 14] and club.shells == 4, "걸지 않은 눈만 나와 조개를 잃음: %s, %d" % [screen._result.throws.map(func(thrown: ShellClubRules.Throw) -> int: return thrown.value), club.shells])
 	for index: int in range(party.size()):
-		_check(HubDie.sounds_like_failure(screen._result.throws[index].rolled, ShellClubScreen._outcome(screen._result, screen._result.throws[index])),
-			"빗나간 주사위는 실패 소리: %d번째" % index)
+		_check(_die_reads(index, "failure") and _heard == [CombatDiceRollView.FAILURE_SOUND, CombatDiceRollView.FAILURE_SOUND], "빗나간 주사위는 그림도 소리도 실패: %d번째" % index)
 	_check(screen.board._landed().values() == [false, false], "빗나간 눈의 칸은 맞힌 칸으로 표시하지 않음: %s" % [screen.board._landed()])
 	_check(_button("Collect") == null and not screen.leave_button.disabled, "받을 조개가 없으면 받기 단계가 없음")
 	_check(_detail_texts().has("빗나감"), "결과에 빗나감이 뜸: %s" % [_detail_texts()])
@@ -301,18 +306,22 @@ func _test_lost_bet() -> void:
 
 ## 땄으면 `받기`를 눌러야 지갑의 수가 오른다. 그동안 다른 입력과 나가기는 막히지만, 저장에는 이미 들어 있다.
 func _test_collect() -> void:
+	club.rounds_left = ShellClubRules.ROUNDS
 	club.shells = 5
+	screen._result = null
 	screen.refresh()
 	_click(Vector2i(4, 0))
 	screen.board.stop_pointing()
 	_seed_faces([4, 14])
+	_listen()
 	screen.roll()
 	while screen._due == 0:
 		await process_frame
 	_check(club.shells == 6 and club.save_state().shells == 6 and screen._due == 2, "딴 조개는 받기 전에 이미 규칙과 저장에 있음")
 	_check((screen.find_child("Shells", true, false) as Label).text == "4", "지갑에는 받기 전의 수가 보임")
-	_check(not HubDie.sounds_like_failure(4, ShellClubScreen._outcome(screen._result, screen._result.throws[0]))
-		and HubDie.sounds_like_failure(14, ShellClubScreen._outcome(screen._result, screen._result.throws[1])), "맞힌 주사위만 성공 소리")
+	_check(_die_reads(0, "success") and _die_reads(1, "failure") and _heard == [CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND],
+		"맞힌 주사위만 그림도 소리도 성공")
+	_check(not _prize_is_gold(ShellClubRules.Prize.WEAPON), "받기 전에는 받을 조개로 살 상품을 켜지 않음")
 	_check(_detail_texts().has("적중") and _button("Collect") != null, "결과에 적중과 받기 버튼이 뜸: %s" % [_detail_texts()])
 	_click(Vector2i(0, 0))
 	screen.choose(ShellClubScreen.BUY)
@@ -325,6 +334,30 @@ func _test_collect() -> void:
 	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
 		and not screen.leave_button.disabled, "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
 	club.rounds_left = ShellClubRules.ROUNDS
+
+
+## 주사위 그림이 state 그림인지.
+func _die_reads(index: int, state: String) -> bool:
+	var die: HubDie = screen._dice[index]
+	return die.find_children("*", "TextureRect", true, false).any(func(art: TextureRect) -> bool:
+		return art.texture == CombatDiceRollView.die_texture(die.sides, state))
+
+
+func _prize_is_gold(prize: ShellClubRules.Prize) -> bool:
+	return (_button(ShellClubScreen.PRIZE % prize).get_theme_stylebox("normal") as StyleBoxTexture).texture == (UiFrames.box("slot_gold") as StyleBoxTexture).texture
+
+
+## 이제부터 화면에서 나는 성공·실패 소리를 차례로 적는다.
+func _listen() -> void:
+	_heard.clear()
+	if not node_added.is_connected(_hear):
+		node_added.connect(_hear)
+
+
+func _hear(node: Node) -> void:
+	var player: AudioStreamPlayer = node as AudioStreamPlayer
+	if player != null and player.stream in [CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND]:
+		_heard.append(player.stream)
 
 
 func _detail_texts() -> Array:

@@ -234,8 +234,8 @@ func _test_rounds() -> void:
 	club.dice = _scripted([2], [20])
 	club.stake(_spot(2))
 	_check(club.roll().throws.size() == 1, "쓰러진 아군은 굴리지 않음")
-	_check(club.rounds_left == 0 and club.stake_blocker(_spot(2)) == "라운드를 모두 씀"
-		and club.roll_blocker() == "라운드를 모두 씀", "다섯 라운드 뒤에는 못 올림")
+	_check(club.rounds_left == 0 and club.stake_blocker(_spot(2)) == "굴릴 기회를 모두 씀"
+		and club.roll_blocker() == "굴릴 기회를 모두 씀", "다섯 라운드 뒤에는 못 올림")
 	_check(club.exchange(ShellClubRules.Prize.POTION), "라운드가 끝나도 상품은 바꿈")
 	var rich: ShellClubRules = _club([1, 13])
 	rich.shells = ShellClubRules.SHELL_LIMIT
