@@ -367,8 +367,17 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	await process_frame
 	_check(select.start_button.theme_type_variation == &"AccentButton", "파티 선택 시작 버튼은 AccentButton")
 	_check(select.find_child("RunTrack", true, false) == null, "파티 선택에는 진행 트랙이 없음")
+	_check(select.hint.text.ends_with("(0/2)") and select.start_button.disabled, "아직 고르지 않았음을 수로 보임: %s" % select.hint.text)
 	select.cards[0].button_pressed = true
 	await process_frame
+	_check(select.hint.text.ends_with("(1/2)") and select.start_button.disabled, "한 명을 고르면 수가 오름: %s" % select.hint.text)
+	for card: Button in select.cards:
+		var unit: CombatUnit = CombatUnit.new_ally(card.get_meta("kind"))
+		var values: Array = (card.find_child("Stats", true, false) as Control).find_children("*", "Label", true, false).filter(
+			func(label: Label) -> bool: return label.theme_type_variation == &"ValueLabel").map(func(label: Label) -> String: return label.text)
+		_check(values == [str(unit.get_max_hit_points()), str(unit.get_armor_class()), str(unit.get_movement()), str(unit.get_attack_range())],
+			"카드의 수치는 그 직업의 새 유닛과 같음: %s" % [values])
+		unit.free()
 	var badge: Label = select.cards[0].find_child("Badge", true, false) as Label
 	_check(badge != null and badge.text == "✓ 선택됨", "고른 카드에 선택됨 배지 표시")
 	_check(select.cards.all(func(card: Button) -> bool: return card.modulate == Color.WHITE), "한 명만 고르면 남은 카드도 밝음")
@@ -930,7 +939,7 @@ func _check_result_window(hud: Control) -> void:
 		var where: String = (hud.get("progress_label") as Label).text + ("" if outcome[1] else " · 1라운드")
 		_check((result.get_node("Panel/Contents/Stage") as Label).text == where
 			and not (hud.get("progress_label") as Label).text.is_empty(), "결과 창에 막과 스테이지 표시: %s" % outcome[0])
-		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] == "패배"), "런이 끝났다는 말은 패배에만: %s" % outcome[0])
+		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] != "승리"), "이어지지 않는 결과에만 다음에 어떻게 되는지 알림: %s" % outcome[0])
 		emblems[emblem.texture.resource_path] = true
 		colors[title.get_theme_color("font_color")] = true
 		for size: Vector2i in TEXT_WINDOWS:
@@ -938,7 +947,7 @@ func _check_result_window(hud: Control) -> void:
 			await process_frame
 			await process_frame
 			_audit_text(result, size, "결과 창 " + outcome[0])
-			_check(panel.size == Vector2(200, 128 if outcome[0] == "패배" else 112), "까닭이 없으면 결과 창 크기가 그대로: %s %s" % [outcome[0], panel.size])
+			_check(panel.size == Vector2(200, 112 if outcome[0] == "승리" else 137), "까닭과 얻은 것이 없으면 결과 창 크기가 그대로: %s %s" % [outcome[0], panel.size])
 			var frame: Rect2 = panel.get_global_rect()
 			var art: Rect2 = emblem.get_global_rect()
 			_check(is_equal_approx(frame.get_center().x, art.get_center().x)

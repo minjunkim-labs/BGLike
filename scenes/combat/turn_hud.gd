@@ -212,6 +212,8 @@ const RESULT_HEIGHT: float = 112.0
 const RESULT_TOP: float = -34.0
 const EMBLEM_TOP: float = -69.0
 const GLOW_TOP: float = -92.0
+## 결과 창에 그림으로 보이는 아이템의 수. 넘으면 나머지를 `+n`으로 적는다.
+const RESULT_ITEMS: int = 5
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28
 const SLOT_GAP: int = 2
@@ -361,6 +363,9 @@ var stats_details_box: VBoxContainer = VBoxContainer.new()
 var _fallen_box: VBoxContainer = VBoxContainer.new()
 var _fallen_grid: GridContainer = GridContainer.new()
 var _fallen_shown: Dictionary[CombatUnit, String] = {}
+## 결과 창에 보이는 이번 전투로 얻은 것(show_gains).
+var _gains_box: VBoxContainer = VBoxContainer.new()
+var _gains_shown: Array = []
 ## 우측 하단 접힘 로그의 펼침 버튼(≡, #910).
 var log_toggle_button: Button = Button.new()
 ## 전투 시작 전 지도 준비 하단 막대와 시작 버튼.
@@ -1552,8 +1557,10 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false,
 	($Result/Panel/Contents/Stage as Label).text = progress_label.text if victory else "%s · %s" % [
 		progress_label.text, tr("%d라운드") % lost_round]
 	_show_fallen(fallen)
-	# 전멸·전투 포기는 런이 끝난다는 말을 한 줄로 알린다 (#1164).
-	($Result/Panel/Contents/Note as Label).visible = not victory
+	# 전멸·전투 포기는 무엇을 잃었고 다음에 어디서 시작하는지(#1164), 졸업은 게임을 다 깼다는 뜻을 알린다.
+	var note: Label = $Result/Panel/Contents/Note as Label
+	note.visible = complete or not victory
+	note.text = tr("마지막 보스를 쓰러뜨렸습니다.\n모든 막을 깼습니다.") if complete else tr("이번 진행은 모두 사라집니다.\n새 게임은 1막부터 시작합니다.")
 	UiFrames.put($Result/Panel as PanelContainer, "panel",
 		UiFrames.box("accent_panel" if victory else "defeat_panel", RESULT_MARGIN.x, RESULT_MARGIN.y))
 	($Result/Emblem as TextureRect).texture = load(RESULT_ART % outcome) as Texture2D
@@ -1585,6 +1592,11 @@ func _build_fallen_box() -> void:
 	_fallen_box.add_child(_fallen_grid)
 	$Result/Panel/Contents.add_child(_fallen_box)
 	$Result/Panel/Contents.move_child(_fallen_box, $Result/Panel/Contents/Stage.get_index() + 1)
+	_gains_box.name = "Gains"
+	_gains_box.add_theme_constant_override("separation", 3)
+	_gains_box.hide()
+	$Result/Panel/Contents.add_child(_gains_box)
+	$Result/Panel/Contents.move_child(_gains_box, $Result/Panel/Contents/Stage.get_index() + 1)
 
 
 ## 결과 창의 쓰러진 유닛 줄: 초상, 이름, 까닭. 같은 내용이면 다시 만들지 않는다.
@@ -1612,11 +1624,60 @@ func _show_fallen(fallen: Dictionary[CombatUnit, String]) -> void:
 	_fallen_box.visible = not fallen.is_empty()
 
 
-## 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
+## 결과 창에 이번 전투로 얻은 골드와 아이템, 막을 깨서 오른 수치를 보인다. show_result()보다 먼저 부른다.
+## grown은 강해진 아군과 오르기 전의 최대 HP(x)와 AC(y)이고, 비어 있으면 자라지 않았다. level은 오른 뒤의 파티 주사위 레벨이다.
+func show_gains(gold: int, items: Array[Texture2D], grown: Dictionary[CombatUnit, Vector2i] = {}, level: int = 0) -> void:
+	var gains: Array = [gold, items, grown, level]
+	if gains == _gains_shown:
+		return
+	_gains_shown = [gold, items.duplicate(), grown.duplicate(), level]
+	for child: Node in _gains_box.get_children():
+		_gains_box.remove_child(child)
+		child.free()
+	var got: Array[Control] = []
+	if gold > 0:
+		var amount: GoldAmount = GoldAmount.new()
+		amount.show_gain(gold)
+		got.append(UiType.row([UiType.body(tr("골드")), amount]))
+	if not items.is_empty():
+		var shown: Array[Control] = [UiType.body(tr("아이템"))]
+		for texture: Texture2D in items.slice(0, RESULT_ITEMS):
+			shown.append(UiType.icon(texture, CombatActionRules.ICON_SIZE))
+		if items.size() > RESULT_ITEMS:
+			shown.append(UiType.value("+%d" % (items.size() - RESULT_ITEMS)))
+		got.append(UiType.row(shown))
+	if not got.is_empty():
+		_gains_box.add_child(UiType.row(got, 12))
+	if not grown.is_empty():
+		_gains_box.add_child(UiType.row([UiType.subject(tr("막을 깨서 강해짐"))]))
+		_gains_box.add_child(UiType.row([UiType.body(tr("모든 능력치 주사위")), _raised("%+d" % (level - 1), "%+d" % level)], 6))
+		var numbers: GridContainer = GridContainer.new()
+		numbers.columns = 5
+		numbers.add_theme_constant_override("h_separation", 6)
+		numbers.add_theme_constant_override("v_separation", 0)
+		for unit: CombatUnit in grown:
+			for cell: Control in [UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 24.0),
+					UiType.body(tr("최대 HP")), _raised(str(grown[unit].x), str(unit.get_max_hit_points())),
+					UiType.body("AC"), _raised(str(grown[unit].y), str(unit.get_armor_class()))]:
+				numbers.add_child(cell)
+		_gains_box.add_child(numbers)
+	for line: Node in _gains_box.get_children():
+		(line as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_gains_box.visible = _gains_box.get_child_count() > 0
+
+
+## 오른 수치 하나. `▲ 16 → 22`처럼 전과 후를 함께 보인다.
+func _raised(before: String, after: String) -> HBoxContainer:
+	var now: Label = UiType.value(after)
+	now.add_theme_color_override("font_color", UiType.GOOD_COLOR)
+	return UiType.row([UiType.Glyph.new("up", UiType.GOOD_COLOR), UiType.body(before + " →"), now])
+
+
+## 얻은 것이나 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
 func _center_result() -> void:
 	var panel: Control = $Result/Panel
 	panel.reset_size()
-	var lift: float = floorf((panel.size.y - RESULT_HEIGHT) / 2.0) if _fallen_box.visible else 0.0
+	var lift: float = maxf(floorf((panel.size.y - RESULT_HEIGHT) / 2.0), 0.0)
 	panel.position = Vector2(floorf((size.x - panel.size.x) / 2.0), size.y / 2.0 + RESULT_TOP - lift)
 	($Result/Emblem as Control).position.y = size.y / 2.0 + EMBLEM_TOP - lift
 	($Result/Glow as Control).position.y = size.y / 2.0 + GLOW_TOP - lift

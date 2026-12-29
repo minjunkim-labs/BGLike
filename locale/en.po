@@ -975,6 +975,7 @@ msgstr "No movement left, or already active"
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
+#: scenes/party_select.gd
 msgid "이동"
 msgstr "Move"
 
@@ -1313,10 +1314,6 @@ msgstr "Start Battle"
 msgid "턴 종료"
 msgstr "End Turn"
 
-#: scenes/combat/battle.tscn
-msgid "이번 런이 끝났습니다."
-msgstr "This run is over."
-
 #: scenes/combat/cover.gd
 msgid "지형에 가려짐"
 msgstr "Blocked by terrain"
@@ -1569,6 +1566,7 @@ msgstr "Defense"
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 msgid "최대 HP"
 msgstr "Max HP"
 
@@ -2933,6 +2931,7 @@ msgid "도약"
 msgstr "Leap"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/party_select.gd
 msgid "사거리"
 msgstr "Range"
 
@@ -3437,6 +3436,22 @@ msgid "패배"
 msgstr "Defeat"
 
 #: scenes/combat/turn_hud.gd
+msgid ""
+"마지막 보스를 쓰러뜨렸습니다.\n"
+"모든 막을 깼습니다."
+msgstr ""
+"The last boss is down.\n"
+"Every act is cleared."
+
+#: scenes/combat/turn_hud.gd
+msgid ""
+"이번 진행은 모두 사라집니다.\n"
+"새 게임은 1막부터 시작합니다."
+msgstr ""
+"This run's progress is gone.\n"
+"A new game starts from Act 1."
+
+#: scenes/combat/turn_hud.gd
 msgid "보상 확인"
 msgstr "See Rewards"
 
@@ -3449,6 +3464,22 @@ msgstr "To Title"
 #: scenes/combat/turn_hud.gd
 msgid "쓰러진 까닭"
 msgstr "How they fell"
+
+#: scenes/combat/turn_hud.gd
+msgid "골드"
+msgstr "Gold"
+
+#: scenes/combat/turn_hud.gd
+msgid "아이템"
+msgstr "Items"
+
+#: scenes/combat/turn_hud.gd
+msgid "막을 깨서 강해짐"
+msgstr "Stronger after the Act"
+
+#: scenes/combat/turn_hud.gd
+msgid "모든 능력치 주사위"
+msgstr "All ability dice"
 
 #: scenes/combat/turn_hud.gd
 msgid "유닛 없음"
@@ -4685,8 +4716,36 @@ msgid "시작"
 msgstr "Start"
 
 #: scenes/party_select.gd
+msgid "앞에서 버팀"
+msgstr "Holds the front"
+
+#: scenes/party_select.gd
+msgid "멀리서 쏨"
+msgstr "Shoots far"
+
+#: scenes/party_select.gd
+msgid "땅과 바위를 부림"
+msgstr "Moves earth"
+
+#: scenes/party_select.gd
+msgid "0이 되면 쓰러집니다."
+msgstr "At 0, the character is downed."
+
+#: scenes/party_select.gd
+msgid "적의 명중 굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr "Enemy attack rolls below this number miss."
+
+#: scenes/party_select.gd
+msgid "한 턴에 걸을 수 있는 칸 수입니다."
+msgstr "Tiles this character can walk each turn."
+
+#: scenes/party_select.gd
+msgid "기본 공격이 닿는 칸 수입니다."
+msgstr "Tiles the basic attack can reach."
+
+#: scenes/party_select.gd
 msgid "선택됨"
-msgstr "Selected"
+msgstr "Picked"
 
 #: scenes/party_select.gd
 msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다."

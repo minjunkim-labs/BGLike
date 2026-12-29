@@ -72,6 +72,8 @@ var _save_pending: bool = false
 ## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭 대신 런이 끝났다는 줄만 보인다.
 var _gave_up: bool = false
 var _gave_up_round: int = 0
+## 방금 깬 막의 성장으로 강해진 아군과 오르기 전의 최대 HP(x)와 AC(y). 승리 창이 전과 후를 보인다.
+var _grown: Dictionary[CombatUnit, Vector2i] = {}
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.
 var _turn_start: Dictionary = {}
 var _turn_actions: int = 0
@@ -280,6 +282,7 @@ func _exit_tree() -> void:
 func _start_stage(restore_act: bool) -> void:
 	waiting_for_start = true
 	_gave_up = false
+	_grown.clear()
 	sounds.stop_ambient()
 	_replay_actions = 0
 	actions.replay_answers.clear()
@@ -1385,6 +1388,9 @@ func _on_actions_changed() -> void:
 				monster_count += 1
 		# 전투 주사위로 굴려 이어하기가 마지막 공격을 다시 해도 드랍이 바뀌지 않는다.
 		progress.record_victory(loot, monster_count, actions.dice, actions.floor_loot.picked, party)
+		for unit: CombatUnit in party:
+			if unit.dice_level < progress.level:
+				_grown[unit] = Vector2i(unit.get_max_hit_points(), unit.get_armor_class())
 		_sync_party_level()
 	_update_turn_ui()
 
@@ -1393,6 +1399,20 @@ func _on_actions_changed() -> void:
 func _sync_party_level() -> void:
 	for unit: CombatUnit in party:
 		unit.dice_level = progress.level
+
+
+## 승리 창에 이번 전투로 얻은 것을 보인다. 마지막 스테이지 뒤에는 쓸 전투가 없어 성장을 알리지 않는다.
+func _show_gains() -> void:
+	var items: Array[Texture2D] = []
+	if not actions.is_victory() or progress.graduated:
+		hud.show_gains(0, items)
+		return
+	for item: Dictionary in progress.rewards:
+		items.append(ItemCell.icon(loot, item))
+	var grown: Dictionary[CombatUnit, Vector2i] = {}
+	if progress.is_last_in_act() and not progress.is_final_stage():
+		grown = _grown
+	hud.show_gains(progress.stage_gold(), items, grown, progress.level)
 
 
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.
@@ -1598,6 +1618,7 @@ func _update_turn_ui() -> void:
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():
+			_show_gains()
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy, _fallen_party(),
 				_gave_up_round if _gave_up else actions.resolution.fallen_round)
 			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).
