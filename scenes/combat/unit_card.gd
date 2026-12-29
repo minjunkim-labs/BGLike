@@ -24,7 +24,7 @@ class StatusChip extends HoverTooltip.HoverButton:
 		var row: HBoxContainer = UiType.row([UiType.icon(CombatUnit.status_icon(entry["icon"]), STATUS_ICON_SIDE)], 3)
 		row.position = Vector2(5.0, 1.0)
 		var group: CombatStatusClock.Group = entry["group"]
-		# 특성은 늘 그대로라 그림만 둔다. 이름은 올렸을 때 보인다.
+		# 특성은 이름을 빼고 그림과 남은 턴만 둔다. 이름은 올렸을 때 보인다.
 		if group != CombatStatusClock.Group.TRAIT:
 			var count: int = entry.get("count", 1)
 			var effect: Label = UiType.body(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count])

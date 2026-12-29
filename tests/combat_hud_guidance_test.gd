@@ -472,7 +472,7 @@ func _test_unit_panel_status_hover() -> void:
 		_check(button != null and button.get_parent() == hud.status_row
 			and expected_snippets[label] in button.tooltip_text,
 			"#796: 상태 항목 %s 문구 확인: %s" % [label, "" if button == null else button.tooltip_text])
-	# 상태 칸이 그리는 글: 이름이나 값, 중첩 수, 남은 턴. 특성은 그림만 둔다.
+	# 상태 칸이 그리는 글: 이름이나 값, 중첩 수, 남은 턴. 특성은 그림과 남은 턴만 둔다.
 	var drawn: Dictionary[String, String] = {}
 	for label: String in by_label:
 		drawn[label] = " ".join(by_label[label].find_children("*", "Label", true, false).map(

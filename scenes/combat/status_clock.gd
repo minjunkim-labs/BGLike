@@ -660,13 +660,13 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	# 장판은 그 칸이 거는 상태의 그림을 쓴다.
 	if "burn" in ground:
 		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),
-			TranslationServer.tr("불 장판\n이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다.\n들어올 때는 다음 턴까지 한 번만 걸립니다."), 0, "burn"))
+			TranslationServer.tr("불 장판\n이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다.\n이 칸에 다시 들어와도 다음 턴까지는 더 걸리지 않습니다."), 0, "burn"))
 	if "fog" in ground:
 		entries.append(_entry("fog", Group.HARMFUL, TranslationServer.tr("독안개"), TranslationServer.tr("독안개"),
-			TranslationServer.tr("독안개\n이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다.\n들어올 때는 다음 턴까지 한 번만 굴립니다."), 0, "poison"))
+			TranslationServer.tr("독안개\n이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다.\n이 칸에서는 턴마다 한 번만 굴립니다."), 0, "poison"))
 	if "oil" in ground:
 		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),
-			TranslationServer.tr("기름 장판\n이 칸에 들어오거나 스스로 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n턴마다 한 번만 굴립니다.") % CombatGrounds.SLIP_DC, 0, "fallen"))
+			TranslationServer.tr("기름 장판\n이 칸에 들어오거나, 걷거나 점프해서 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n턴마다 한 번만 굴립니다.") % CombatGrounds.SLIP_DC, 0, "fallen"))
 	if unit.stealthed:
 		entries.append(_entry("stealth", Group.HELPFUL, TranslationServer.tr("은신"), TranslationServer.tr("은신"),
 			TranslationServer.tr("은신\n적이 공격이나 스킬로 겨눌 수 없습니다. 범위 공격과 장판은 맞습니다.\n피해를 주는 공격을 하거나 이 유닛의 다음 턴이 시작되면 풀립니다.")))
