@@ -518,7 +518,7 @@ func _hit_lines() -> VBoxContainer:
 				_shell_count("+%d" % won.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0), UiType.GOOD_COLOR)], 6))
 	if not _result.unique.is_empty():
 		var prize: HBoxContainer = UiType.row([UiType.icon(ItemCell.icon(club.loot, _result.unique), CombatActionRules.ICON_SIZE),
-			UiType.subject(club.loot.name_of(_result.unique)), UiType.body(tr("가방에 들어감"))], 6)
+			UiType.column([UiType.subject(club.loot.name_of(_result.unique)), UiType.body(tr("가방에 들어감"))], 0)], 6)
 		lines.add_child(prize)
 	return lines
 
