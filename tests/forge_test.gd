@@ -531,7 +531,7 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	_check(_die_picture(screen) == DiceArt.resting(20, "absolute_success"), "절대성공은 늘 성공 그림")
-	_check(_words(screen.work).slice(1, 6) == ["24", "절대성공", "비용 환급", "+3", "+20"], "돌려받은 비용을 그림과 수로 보임: %s" % [_words(screen.work)])
+	_check(_words(screen.work).slice(1, 6) == ["d20", "절대성공", "비용 환급", "+3", "+20"], "돌려받은 비용을 그림과 수로 보임: %s" % [_words(screen.work)])
 	_close(screen, forge)
 
 

@@ -451,7 +451,11 @@ func _add_result(item: Dictionary) -> void:
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		# 구르는 동안에도 말의 자리를 비워 두어 멈출 때 주사위가 옆으로 밀리지 않게 한다.
 		words.custom_minimum_size.x = VERDICT_WIDTH
-		var line: HBoxContainer = UiType.row([die, UiType.Glyph.new("then", UiType.DIM_COLOR), words], 10)
+		var sides: Label = UiType.body("d%d" % die.sides)
+		sides.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var rolled: VBoxContainer = UiType.column([die, sides], 0)
+		rolled.alignment = BoxContainer.ALIGNMENT_CENTER
+		var line: HBoxContainer = UiType.row([rolled, UiType.Glyph.new("then", UiType.DIM_COLOR), words], 10)
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		work.add_child(line)

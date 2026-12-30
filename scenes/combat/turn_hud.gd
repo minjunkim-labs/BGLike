@@ -202,6 +202,8 @@ const RESULT_HEIGHT: float = 112.0
 const RESULT_TOP: float = -34.0
 const EMBLEM_TOP: float = -69.0
 const GLOW_TOP: float = -92.0
+## 결과 창에 그림으로 보이는 아이템의 수. 넘으면 나머지를 `+n`으로 적는다.
+const RESULT_ITEMS: int = 5
 ## 하단 1줄 스킬 독 고정 픽셀 예산(#910).
 const SLOT_SIZE: int = 28
 const SLOT_GAP: int = 2
@@ -233,9 +235,13 @@ const DETAILS_LEFT: float = 202.0
 const DETAILS_MARGIN: float = 6.0
 ## 유닛 정보 칸에 보이는 얼굴의 한 변(논리 px).
 const UNIT_CARD_FACE: int = 24
+## 결과 창의 「모든 주사위 +1」 그림. 오른 숫자와 같은 초록 테의 d20이다.
+const RAISED_DIE: Texture2D = preload("res://scenes/combat/art/dice/d20_success.png")
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
+## 맵 설명과 가리킨 칸의 간격. 앞의 간격에 빈 자리가 없을 때만 다음 간격을 본다.
+const UNIT_TIP_GAPS: Array[int] = [TOOLTIP_GAP, 28, 52]
 
 var _shown_order: Array[CombatUnit] = []
 ## 순서 띠가 마지막으로 보여 준 현재 유닛. 차례가 바뀐 때만 띠를 움직이려고 기억한다.
@@ -318,8 +324,17 @@ var _cover_tooltip_label: Label
 var _status_tip_anchor: Control = Control.new()
 ## 맵 위 유닛의 호버 설명을 HUD 설명(_tooltip)으로 띄우는 보이지 않는 대상.
 var _unit_tip_anchor: Control = Control.new()
+var _unit_tip_bodies: Array[Rect2] = []
+## 맵 설명이 피할 고정 자리(Array[Rect2]를 돌려준다). 튜토리얼이 안내 창을 더한다.
+var unit_tip_obstacles: Callable = panel_rects
+## 지금 설명을 둔 자리의 번호(_beside_unit_tip_anchor의 차례).
+var _unit_tip_place: int = 0
 var _status_tooltip: HoverTooltip = HoverTooltip.new()
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
+## 확인 창의 글. 첫 줄에 두 유닛의 초상을 함께 그린다. dialog_text는 화면 읽기용으로 같은 글을 갖는다.
+var _reaction_text: RichTextLabel = RichTextLabel.new()
+## 확인 창 첫 줄에 초상으로 보이는 반응할 유닛과 그 상대. 모르면 비어 있다.
+var _reaction_units: Array[CombatUnit] = []
 ## 반사신경 비모달 안내 배너(#824). 맵 클릭을 막지 않고 후보 칸 선택과 넘기기를 안내한다.
 var reflex_banner: PanelContainer = PanelContainer.new()
 var _reflex_prompt_label: Label = Label.new()
@@ -354,6 +369,9 @@ var stats_details_box: VBoxContainer = VBoxContainer.new()
 var _fallen_box: VBoxContainer = VBoxContainer.new()
 var _fallen_grid: GridContainer = GridContainer.new()
 var _fallen_shown: Dictionary[CombatUnit, String] = {}
+## 결과 창에 보이는 이번 전투로 얻은 것(show_gains).
+var _gains_box: VBoxContainer = VBoxContainer.new()
+var _gains_shown: Array = []
 ## 우측 하단 접힘 로그의 펼침 버튼(≡, #910).
 var log_toggle_button: Button = Button.new()
 ## 전투 시작 전 지도 준비 하단 막대와 시작 버튼.
@@ -596,7 +614,9 @@ func _ready() -> void:
 	# 유닛 정보 안의 수치·주사위·상태·적 스킬 설명은 그 칸 바로 아래다. "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
-		if order_bar.is_ancestor_of(target) or target == _unit_tip_anchor:
+		if target == _unit_tip_anchor:
+			return _beside_unit_tip_anchor(tooltip_size)
+		if order_bar.is_ancestor_of(target):
 			var top_end: float = maxf(
 				($OrderScroll as Control).get_global_rect().end.y,
 				top_left_badge.get_global_rect().end.y)
@@ -612,6 +632,8 @@ func _ready() -> void:
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
+		if target == _unit_tip_anchor:
+			return target.get_meta(&"tooltip_bbcode", "") as String
 		_build_stale_tooltip(target)
 		return _tooltip.headed_layers(target.tooltip_text)
 	_tooltip.card = _skill_card
@@ -651,6 +673,15 @@ func _ready() -> void:
 	reaction_dialog.theme = UI_THEME
 	reaction_dialog.add_child(SpaceBlocker.new())
 	reaction_dialog.dialog_autowrap = true
+	reaction_dialog.get_label().hide()
+	_reaction_text.bbcode_enabled = true
+	_reaction_text.fit_content = true
+	_reaction_text.add_theme_font_override("bold_font", CombatSkillCard.BOLD_FONT)
+	_reaction_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 폭이 없으면 처음 열 때 한 글자씩 줄을 바꿔 창이 화면보다 길어진다.
+	_reaction_text.custom_minimum_size.x = REACTION_DIALOG_SIZE.x - 20.0
+	_reaction_text.size.x = _reaction_text.custom_minimum_size.x
+	reaction_dialog.add_child(_reaction_text)
 	reaction_dialog.dialog_hide_on_ok = false
 	UiText.prepare_dialog(reaction_dialog)
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
@@ -1080,14 +1111,8 @@ func _build_reflex_banner() -> void:
 	_reflex_lesson_label.name = "Lesson"
 	_reflex_lesson_label.hide()
 	text_box.add_child(_reflex_lesson_label)
-	var hint: Label = Label.new()
-	hint.name = "Hint"
-	hint.text = tr("이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다.")
-	hint.add_theme_color_override("font_color", Color("9aa3b2"))
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_box.add_child(hint)
 	reflex_skip_button.name = "SkipReflex"
-	reflex_skip_button.text = tr("넘기기")
+	reflex_skip_button.text = tr("[Esc] 넘기기")
 	reflex_skip_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reflex_skip_button.pressed.connect(_finish_reaction.bind(false))
 	row.add_child(reflex_skip_button)
@@ -1484,7 +1509,11 @@ func add_log(message: String) -> void:
 	_refresh_log_view()
 
 
-func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -> void:
+## reactor와 target이 있으면 창의 첫 줄(`이름 → 이름`)에 두 유닛의 초상을 함께 보인다.
+func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = [], reactor: CombatUnit = null, target: CombatUnit = null) -> void:
+	_reaction_units.clear()
+	if reactor != null and target != null:
+		_reaction_units.assign([reactor, target])
 	_reflex_lesson_label.hide()
 	if kind == "reflex":
 		hide_reaction()
@@ -1495,7 +1524,7 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -
 		return
 	reflex_banner.visible = false
 	reaction_dialog.title = tr("반격하시겠습니까?") if kind == "counter" else tr("기회 공격하시겠습니까?")
-	reaction_dialog.dialog_text = prompt
+	_set_reaction_text(prompt)
 	reaction_dialog.get_ok_button().text = tr("반격") if kind == "counter" else tr("공격")
 	reaction_dialog.get_ok_button().visible = true
 	reaction_dialog.get_cancel_button().text = tr("넘기기")
@@ -1517,7 +1546,23 @@ func explain_reaction(lesson: String) -> void:
 		_reflex_lesson_label.text = lesson
 		_reflex_lesson_label.show()
 	else:
-		reaction_dialog.dialog_text += "\n" + lesson
+		_set_reaction_text(reaction_dialog.dialog_text + "\n" + lesson)
+
+
+func _set_reaction_text(text: String) -> void:
+	reaction_dialog.dialog_text = text
+	var lines: PackedStringArray = text.split("\n")
+	_reaction_text.clear()
+	_reaction_text.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+	if not _reaction_units.is_empty():
+		for unit: CombatUnit in _reaction_units:
+			if unit != _reaction_units[0]:
+				_reaction_text.append_text("  →  ")
+			_reaction_text.add_image(CombatUnit.portrait_texture(unit.get_art_id()), 32, 32)
+			_reaction_text.append_text("\u00a0[b]%s[/b]" % HoverTooltip.paint(unit.get_short_name().replace(" ", "\u00a0"), HoverTooltip.BODY_COLOR))
+		_reaction_text.append_text("\n")
+		lines = lines.slice(1)
+	_reaction_text.append_text(UiType.bold_numbers(HoverTooltip.paint("\n".join(lines), HoverTooltip.BODY_COLOR)))
 
 
 func _hide_reaction() -> void:
@@ -1565,8 +1610,10 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false,
 	($Result/Panel/Contents/Stage as Label).text = progress_label.text if victory else "%s · %s" % [
 		progress_label.text, tr("%d라운드") % lost_round]
 	_show_fallen(fallen)
-	# 전멸·전투 포기는 런이 끝난다는 말을 한 줄로 알린다 (#1164).
-	($Result/Panel/Contents/Note as Label).visible = not victory
+	# 전멸·전투 포기는 진행이 남지 않는다(#1164).
+	var note: Label = $Result/Panel/Contents/Note as Label
+	note.visible = not victory
+	note.text = tr("1막부터 다시 시작합니다.")
 	UiFrames.put($Result/Panel as PanelContainer, "panel",
 		UiFrames.box("accent_panel" if victory else "defeat_panel", RESULT_MARGIN.x, RESULT_MARGIN.y))
 	($Result/Emblem as TextureRect).texture = load(RESULT_ART % outcome) as Texture2D
@@ -1584,13 +1631,7 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false,
 func _build_fallen_box() -> void:
 	($Result/Panel as Control).custom_minimum_size = ($Result/Panel as Control).size
 	_fallen_box.name = "Fallen"
-	_fallen_box.add_theme_constant_override("separation", 4)
 	_fallen_box.hide()
-	var heading: Label = Label.new()
-	heading.text = tr("쓰러진 까닭")
-	heading.theme_type_variation = &"NoteLabel"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_fallen_box.add_child(heading)
 	_fallen_grid.columns = 3
 	_fallen_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_fallen_grid.add_theme_constant_override("h_separation", 8)
@@ -1598,6 +1639,11 @@ func _build_fallen_box() -> void:
 	_fallen_box.add_child(_fallen_grid)
 	$Result/Panel/Contents.add_child(_fallen_box)
 	$Result/Panel/Contents.move_child(_fallen_box, $Result/Panel/Contents/Stage.get_index() + 1)
+	_gains_box.name = "Gains"
+	_gains_box.add_theme_constant_override("separation", 3)
+	_gains_box.hide()
+	$Result/Panel/Contents.add_child(_gains_box)
+	$Result/Panel/Contents.move_child(_gains_box, $Result/Panel/Contents/Stage.get_index() + 1)
 
 
 ## 결과 창의 쓰러진 유닛 줄: 초상, 이름, 까닭. 같은 내용이면 다시 만들지 않는다.
@@ -1625,11 +1671,67 @@ func _show_fallen(fallen: Dictionary[CombatUnit, String]) -> void:
 	_fallen_box.visible = not fallen.is_empty()
 
 
-## 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
+## 결과 창에 이번 전투로 얻은 골드와 아이템, 막을 깨서 오른 수치를 그림과 숫자로 보인다. show_result()보다 먼저 부른다.
+## grown은 강해진 아군과 오르기 전의 최대 HP(x)와 AC(y)이고, 비어 있으면 자라지 않았다.
+func show_gains(gold: int, items: Array[Texture2D], grown: Dictionary[CombatUnit, Vector2i] = {}) -> void:
+	var gains: Array = [gold, items, grown]
+	if gains == _gains_shown:
+		return
+	_gains_shown = [gold, items.duplicate(), grown.duplicate()]
+	for child: Node in _gains_box.get_children():
+		_gains_box.remove_child(child)
+		child.free()
+	var got: Array[Control] = []
+	if gold > 0:
+		var amount: GoldAmount = GoldAmount.new()
+		amount.show_gain(gold)
+		got.append(amount)
+	for texture: Texture2D in items.slice(0, RESULT_ITEMS):
+		got.append(UiType.icon(texture, CombatActionRules.ICON_SIZE))
+	if items.size() > RESULT_ITEMS:
+		got.append(UiType.value("+%d" % (items.size() - RESULT_ITEMS)))
+	if not got.is_empty():
+		_gains_box.add_child(UiType.row(got, 6))
+	if not grown.is_empty():
+		var numbers: GridContainer = GridContainer.new()
+		numbers.columns = 4
+		numbers.add_theme_constant_override("h_separation", 10)
+		numbers.add_theme_constant_override("v_separation", 0)
+		for unit: CombatUnit in grown:
+			for cell: Control in [UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 24.0),
+					_raised("hp", "HP", grown[unit].x, unit.get_max_hit_points()),
+					_raised("ac", "AC", grown[unit].y, unit.get_armor_class()), _raised_dice()]:
+				numbers.add_child(cell)
+		_gains_box.add_child(numbers)
+	for line: Node in _gains_box.get_children():
+		(line as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_gains_box.visible = _gains_box.get_child_count() > 0
+
+
+## 오른 수치 하나. `HP 16 → 22`처럼 전과 후를 함께 보인다.
+func _raised(stat: String, title: String, before: int, after: int) -> HBoxContainer:
+	var old: Label = UiType.body(str(before))
+	var now: Label = UiType.value(str(after))
+	now.add_theme_color_override("font_color", UiType.GOOD_COLOR)
+	# 두 자리까지 자리를 잡아 유닛마다 화살표가 세로로 맞는다.
+	for number: Label in [old, now]:
+		number.custom_minimum_size.x = 14.0
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return UiType.row([UiType.icon(CombatUnit.stat_icon(stat), 12.0), UiType.body(title), old, UiType.body("→"), now], 3)
+
+
+## 막을 깰 때마다 모든 주사위에 더하는 1. 주사위 그림과 숫자만 보인다.
+func _raised_dice() -> HBoxContainer:
+	var bonus: Label = UiType.value("+1")
+	bonus.add_theme_color_override("font_color", UiType.GOOD_COLOR)
+	return UiType.row([UiType.icon(RAISED_DIE, 24.0), bonus], 0)
+
+
+## 얻은 것이나 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
 func _center_result() -> void:
 	var panel: Control = $Result/Panel
 	panel.reset_size()
-	var lift: float = floorf((panel.size.y - RESULT_HEIGHT) / 2.0) if _fallen_box.visible else 0.0
+	var lift: float = maxf(floorf((panel.size.y - RESULT_HEIGHT) / 2.0), 0.0)
 	panel.position = Vector2(floorf((size.x - panel.size.x) / 2.0), size.y / 2.0 + RESULT_TOP - lift)
 	($Result/Emblem as Control).position.y = size.y / 2.0 + EMBLEM_TOP - lift
 	($Result/Glow as Control).position.y = size.y / 2.0 + GLOW_TOP - lift
@@ -1732,17 +1834,61 @@ func status_tip_text() -> String:
 	return _status_tip_anchor.tooltip_text
 
 
-## 맵 위 유닛에 마우스를 올렸을 때의 설명. 조준할 칸을 가리지 않게 초상 설명과 같은 왼쪽 열에 띄운다.
+## 맵 위 유닛이나 칸(화면 자리 spot)에 마우스를 올렸을 때의 설명. 그 옆에 띄우고 spot과 bodies(유닛들의 화면 자리)를 가리지 않는다.
+## tips는 하나가 글 하나이고 첫 줄이 이름이다. details는 F를 누르면 그 아래에 펼친다.
 ## 키보드·컨트롤러로 연 버튼 설명은 빼앗지 않는다. 창이나 버튼 설명에 가려 사라졌으면 다시 부를 때 새로 띄운다.
-func show_unit_tip(text: String) -> void:
+func show_unit_tip(tips: PackedStringArray, details: PackedStringArray, spot: Rect2, bodies: Array[Rect2]) -> void:
+	var text: String = "\n".join(tips)
+	_unit_tip_anchor.global_position = spot.position
+	_unit_tip_anchor.size = spot.size
+	_unit_tip_bodies = bodies
 	if _tooltip.is_active() and (_unit_tip_anchor.tooltip_text == text or not _tooltip.is_active(_unit_tip_anchor)):
 		return
 	hide_unit_tip()
 	_unit_tip_anchor.tooltip_text = text
+	_unit_tip_anchor.set_meta(&"tooltip_bbcode", "\n".join(Array(tips).map(
+		func(tip: String) -> String: return HoverTooltip.headed(tip))))
+	_unit_tip_anchor.set_meta(HoverTooltip.DETAIL_META, UiType.bold_numbers(HoverTooltip.paint("\n".join(details), HoverTooltip.BODY_COLOR)))
 	_unit_tip_anchor.mouse_entered.emit()
 
 
+## 가리킨 곳의 아래, 위, 오른쪽, 왼쪽 가운데 고정 패널과 유닛을 덮지 않는 첫 자리. 가운데를 먼저 보고 양 끝에 맞춘 자리를 본다.
+## 바로 옆에 빈 자리가 없으면 조금 더 떨어진 자리를 본다.
+## 모두 무언가를 덮으면 가리킨 곳, 패널, 유닛의 차례로 덜 덮는 자리다. 유닛이 지나가도 설명이 옮겨 다니지 않게, 지금 자리가 비어 있으면 그대로 둔다.
+func _beside_unit_tip_anchor(tip_size: Vector2) -> Vector2:
+	var spot: Rect2 = _unit_tip_anchor.get_global_rect()
+	var room: Rect2 = _tooltip.room()
+	var slack: Vector2 = spot.size - tip_size
+	var places: Array[Vector2] = []
+	for gap: int in UNIT_TIP_GAPS:
+		for along: float in [0.5, 0.0, 1.0]:
+			places.append(Vector2(spot.position.x + slack.x * along, spot.end.y + gap))
+			places.append(Vector2(spot.position.x + slack.x * along, spot.position.y - gap - tip_size.y))
+			places.append(Vector2(spot.end.x + gap, spot.position.y + slack.y * along))
+			places.append(Vector2(spot.position.x - gap - tip_size.x, spot.position.y + slack.y * along))
+	var panels: Array[Rect2] = unit_tip_obstacles.call()
+	var best: int = -1
+	var best_cost: float = INF
+	for index: int in [_unit_tip_place] + range(places.size()):
+		var at: Vector2 = places[index].clamp(room.position, (room.end - tip_size).max(room.position)).round()
+		places[index] = at
+		var rect: Rect2 = Rect2(at, tip_size)
+		var cost: float = 10000.0 * float(rect.intersects(spot))
+		for panel: Rect2 in panels:
+			cost += 100.0 * float(rect.intersects(panel))
+		for body: Rect2 in _unit_tip_bodies:
+			cost += float(rect.intersects(body))
+		if cost < best_cost:
+			best_cost = cost
+			best = index
+		if cost == 0.0:
+			break
+	_unit_tip_place = best
+	return places[best]
+
+
 func hide_unit_tip() -> void:
+	_unit_tip_place = 0
 	if not _unit_tip_anchor.tooltip_text.is_empty():
 		_unit_tip_anchor.mouse_exited.emit()
 		_unit_tip_anchor.tooltip_text = ""
@@ -1806,8 +1952,9 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 		var frame: String = "portrait_%s_done" % team if finished else "portrait_%s" % team
 		if unit == current or in_group:
 			frame = "portrait_%s_%s" % ["done" if finished else team, "current" if unit == current else "group"]
-		for state: String in ["normal", "disabled", "hover", "pressed"]:
+		for state: String in ["normal", "disabled", "pressed"]:
 			UiFrames.put(button, state, UiFrames.box(frame, 2, 1))
+		UiFrames.put(button, "hover", UiFrames.lit(frame, 2, 1))
 	# 남은 동작이 없으면 턴 종료를 누를 차례라 황동색 프레임으로 바꾼다. 있으면 보통 버튼이다.
 	UiFrames.paint_button(end_button, "button" if has_available_action else "button_prompt", 6)
 

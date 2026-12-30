@@ -848,6 +848,70 @@ msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d"
 msgstr "Antlion Pit: half movement · Strength save DC %d to leave"
 
 #: scenes/combat/actions.gd
+msgid "내구도 %d/%d"
+msgstr "Durability %d/%d"
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무 상자\n"
+"기본 공격으로 부수면 아이템이 떨어짐"
+msgstr ""
+"Wooden Crate\n"
+"Break it with basic attacks to drop an item"
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위\n"
+"기본 공격으로 굴리기 (최대 3칸)"
+msgstr ""
+"Rock\n"
+"Rolls when hit by a basic attack (up to 3 tiles)"
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위벽\n"
+"기본 공격으로 부술 수 있음"
+msgstr ""
+"Rock Wall\n"
+"Can be broken with basic attacks"
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무\n"
+"불이 닿으면 소멸"
+msgstr ""
+"Tree\n"
+"Burns away when fire touches it"
+
+#: scenes/combat/actions.gd
+msgid ""
+"낭떠러지\n"
+"떨어지면 전투 불능"
+msgstr ""
+"Cliff\n"
+"Falling means Downed"
+
+#: scenes/combat/actions.gd
+msgid ""
+"물 칸\n"
+"명중굴림 불리 · 화상 해제"
+msgstr ""
+"Water Tile\n"
+"Hit roll disadvantage · clears Burn"
+
+#: scenes/combat/actions.gd
+msgid ""
+"충돌: 피해 4 · 1칸 밀림\n"
+"민첩 내성 DC %d, 실패 시 기절"
+msgstr ""
+"Collision: 4 damage · pushed 1 tile\n"
+"Agility save DC %d, Stunned on a failure"
+
+#: scenes/combat/actions.gd
+msgid "물 칸: 화상 면역"
+msgstr "Water: immune to Burn"
+
+#: scenes/combat/actions.gd
 msgid "물 칸: 화상 해제 · 새 화상 걸리지 않음"
 msgstr "Water tile: removes Burn · blocks new Burn"
 
@@ -929,6 +993,7 @@ msgid "이동력을 이미 씀"
 msgstr "Movement already spent"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/battle.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
 #: scenes/hub/shop_screen.gd
@@ -982,6 +1047,7 @@ msgstr "No movement left, or already active"
 #: scenes/combat/turn_hud.gd
 #: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
+#: scenes/party_select.gd
 msgid "이동"
 msgstr "Move"
 
@@ -1210,20 +1276,13 @@ msgid "밀치기: %s"
 msgstr "Shove: %s"
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s 곁을 벗어납니다.\n"
-"명중률 %.1f%%"
-msgstr ""
-"%s is leaving your side.\n"
-"Hit chance %.1f%%"
+#: scenes/combat/aim_tag.gd
+msgid "명중 %s"
+msgstr "Hit %s"
 
 #: scenes/combat/actions.gd
-msgid "명중하면 이동 정지"
-msgstr "a hit stops it"
-
-#: scenes/combat/actions.gd
-msgid "%s의 기회 공격"
-msgstr "Opportunity attack by %s"
+msgid "명중 시 이동 정지"
+msgstr "Stops movement on a hit"
 
 #: scenes/combat/actions.gd
 msgid "%s 기회 공격: 반응 사용"
@@ -1234,12 +1293,12 @@ msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr "%s Brute Strength: %s stopped"
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s의 공격이 빗나갔습니다.\n"
-"반드시 명중 · 피해 %s"
-msgstr ""
-"%s missed.\n"
-"Always hits · damage %s"
+msgid "반드시 명중 · 피해 %s"
+msgstr "Always hits · %s damage"
+
+#: scenes/combat/actions.gd
+msgid "반응 1 소모 · 내 턴에 회복"
+msgstr "Uses 1 reaction · back on your turn"
 
 #: scenes/combat/actions.gd
 msgid "사용"
@@ -1251,8 +1310,12 @@ msgid "넘기기"
 msgstr "Skip"
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 명중했습니다. 피하시겠습니까?"
-msgstr "%s hit. Dodge?"
+msgid ""
+"이동할 칸을 누르면 %s의 공격을 피합니다.\n"
+"반응 1, 이동력 1 소모 · 남은 횟수 %d → %d"
+msgstr ""
+"Pick a tile to dodge the attack by %s.\n"
+"Uses 1 reaction, 1 movement · uses left %d → %d"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
@@ -1292,10 +1355,6 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
 
 #: scenes/combat/aim_tag.gd
-msgid "명중 %s"
-msgstr "Hit %s"
-
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "유리/불리 상쇄"
 msgstr "Advantage and disadvantage cancel out"
@@ -1303,10 +1362,6 @@ msgstr "Advantage and disadvantage cancel out"
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"
 msgstr "Durability %s"
-
-#: scenes/combat/battle.gd
-msgid "앞서 쓰러짐"
-msgstr "Fell earlier"
 
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
@@ -1321,10 +1376,6 @@ msgstr "Start Battle"
 #: scenes/combat/turn_hud.gd
 msgid "턴 종료"
 msgstr "End Turn"
-
-#: scenes/combat/battle.tscn
-msgid "이번 런이 끝났습니다."
-msgstr "This run is over."
 
 #: scenes/combat/cover.gd
 msgid "지형에 가려짐"
@@ -1533,6 +1584,62 @@ msgstr "%s %s ended · tiles: %d"
 #: scenes/combat/grounds.gd
 msgid "미끌거림: 솜씨 내성 DC %d"
 msgstr "Slippery: Finesse save DC %d"
+
+#: scenes/combat/grounds.gd
+msgid "%d턴 지속"
+msgstr "Turns left: %d"
+
+#: scenes/combat/grounds.gd
+msgid "진입, 턴 시작: 화상 1중첩"
+msgstr "Enter or start turn: 1 Burn stack"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"진입, 턴 시작: 건강 내성\n"
+"실패 시 독 1중첩"
+msgstr ""
+"Enter or start turn: Health save\n"
+"Fail: 1 Poison stack"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"진입, 이탈: 솜씨 내성 DC %d\n"
+"실패 시 넘어짐"
+msgstr ""
+"Enter or leave: Finesse save DC %d\n"
+"Fail: Toppled"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"개미지옥\n"
+"명중굴림 불리 · 이동력 절반"
+msgstr ""
+"Antlion Pit\n"
+"Hit roll disadvantage · half movement"
+
+#: scenes/combat/grounds.gd
+msgid "불 장판: 진입 화상은 칸마다 턴당 1회"
+msgstr "Fire: entering burns once per tile each turn"
+
+#: scenes/combat/grounds.gd
+msgid "독안개: 진입 판정은 칸마다 턴당 1회"
+msgstr "Poison Fog: entering rolls once per tile each turn"
+
+#: scenes/combat/grounds.gd
+msgid "기름 장판: 판정은 턴당 1회"
+msgstr "Oil: rolls once each turn"
+
+#: scenes/combat/grounds.gd
+msgid "기름 장판: 불이 닿으면 이어진 칸까지 연소"
+msgstr "Oil: fire burns all connected tiles"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"개미지옥: 나갈 때 힘 내성 DC %d\n"
+"실패 시 이동력 모두 소모"
+msgstr ""
+"Antlion Pit: Strength save DC %d to leave\n"
+"Fail: lose all movement"
 
 #: scenes/combat/grounds.gd
 msgid "%s 개미지옥: %d칸"
@@ -2944,6 +3051,7 @@ msgstr "Leap"
 
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/party_select.gd
 msgid "사거리"
 msgstr "Range"
 
@@ -3525,8 +3633,8 @@ msgid "전투 로그 펼치기"
 msgstr "Expand Battle Log"
 
 #: scenes/combat/turn_hud.gd
-msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
-msgstr "Click a tile to move there (1 movement), or press Esc to skip."
+msgid "[Esc] 넘기기"
+msgstr "[Esc] Skip"
 
 #: scenes/combat/turn_hud.gd
 msgid "●"
@@ -3569,6 +3677,10 @@ msgid "패배"
 msgstr "Defeat"
 
 #: scenes/combat/turn_hud.gd
+msgid "1막부터 다시 시작합니다."
+msgstr "You start again from Act 1."
+
+#: scenes/combat/turn_hud.gd
 msgid "보상 확인"
 msgstr "See Rewards"
 
@@ -3577,10 +3689,6 @@ msgstr "See Rewards"
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
 msgstr "To Title"
-
-#: scenes/combat/turn_hud.gd
-msgid "쓰러진 까닭"
-msgstr "How they fell"
 
 #: scenes/combat/turn_hud.gd
 msgid "유닛 없음"
@@ -4081,6 +4189,7 @@ msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
 msgstr "Leave a melee enemy's side and it attacks you."
 
 #: scenes/help_pages.gd
+#: scenes/party_select.gd
 msgid "근접"
 msgstr "Melee"
 
@@ -4752,16 +4861,40 @@ msgid "시작"
 msgstr "Start"
 
 #: scenes/party_select.gd
+msgid "원거리"
+msgstr "Ranged"
+
+#: scenes/party_select.gd
+msgid "지형 조작"
+msgstr "Terrain"
+
+#: scenes/party_select.gd
+msgid "0이 되면 쓰러집니다."
+msgstr "At 0, the character is downed."
+
+#: scenes/party_select.gd
+msgid "적의 명중 굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr "Enemy attack rolls below this number miss."
+
+#: scenes/party_select.gd
+msgid "한 턴에 걸을 수 있는 칸 수입니다."
+msgstr "Tiles this character can walk each turn."
+
+#: scenes/party_select.gd
+msgid "기본 공격이 닿는 칸 수입니다."
+msgstr "Tiles the basic attack can reach."
+
+#: scenes/party_select.gd
 msgid "선택됨"
-msgstr "Selected"
+msgstr "Picked"
 
 #: scenes/party_select.gd
-msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다."
-msgstr "You already have 2 characters. Deselect one to swap."
+msgid "고른 캐릭터를 누르면 해제됩니다."
+msgstr "Press a picked character to unpick it."
 
 #: scenes/party_select.gd
-msgid "함께할 캐릭터 2명을 고릅니다."
-msgstr "Choose 2 characters to bring."
+msgid "캐릭터 2명을 고릅니다."
+msgstr "Pick two characters."
 
 #: scenes/pause_menu.gd
 msgid "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."

@@ -35,7 +35,6 @@ const DIGIT_OUTLINE: Color = Color("090b0e")
 ## 알고 있는 미달과 지금 값. 이보다 나빠지면 실패한다. 고치면 줄을 지우고, 새로 더하지 않는다.
 const KNOWN_LOW: Dictionary[String, float] = {
 	"Hotkey": 2.9,  # 적 턴에 어두워진 단축키
-	"Concept": 2.6,  # 두 명을 고른 뒤 어두워진 나머지 카드의 소개. 마우스를 올렸을 때
 }
 
 ## DESIGN.md의 색 표와 글자 표에 적힌 값. 색은 소문자 rrggbb다.

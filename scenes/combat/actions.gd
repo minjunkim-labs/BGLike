@@ -100,6 +100,8 @@ var busy: bool:
 	set(value):
 		resolution.busy = value
 var pending_reactor: CombatUnit
+## 기회 공격이나 반격을 받을 유닛. 반사신경이면 null이다.
+var pending_target: CombatUnit
 var pending_kind: String = ""
 ## 지금 반사신경 확인 창이 묻는 후보 칸.
 var pending_cells: Array[Vector2i] = []
@@ -812,6 +814,40 @@ func leave_note(unit: CombatUnit) -> String:
 	if grounds.antlion_holds(unit):
 		notes.append(tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d") % CombatGrounds.ESCAPE_DC)
 	return "\n".join(notes)
+
+
+## 유닛이 없는 칸에 마우스를 올렸을 때 그 칸의 사물, 장판, 지형. 하나가 글 하나이고 첫 줄이 이름이다. 평지는 비어 있다.
+## 예외와 횟수 규칙은 place_details()에 둔다.
+func place_tips(cell: Vector2i) -> PackedStringArray:
+	var tips: PackedStringArray = []
+	var prop: CombatGrid.Prop = grid.prop_at(cell)
+	if prop != null:
+		var durability: String = "\n" + tr("내구도 %d/%d") % [prop.hit_points, CombatProps.max_hit_points(prop.kind)]
+		match prop.kind:
+			"crate":
+				tips.append(tr("나무 상자\n기본 공격으로 부수면 아이템이 떨어짐") + durability)
+			"rock":
+				tips.append(tr("바위\n기본 공격으로 굴리기 (최대 3칸)"))
+			"rock_wall":
+				tips.append(tr("바위벽\n기본 공격으로 부술 수 있음") + durability)
+	elif cell in grid.trees:
+		tips.append(tr("나무\n불이 닿으면 소멸"))
+	if cell in grid.pits:
+		tips.append(tr("낭떠러지\n떨어지면 전투 불능"))
+	if cell in grid.water_cells:
+		tips.append(tr("물 칸\n명중굴림 불리 · 화상 해제"))
+	return tips + grounds.place_tips(cell)
+
+
+## place_tips()의 칸을 자세히 볼 때(F) 더 보이는 줄.
+func place_details(cell: Vector2i) -> PackedStringArray:
+	var details: PackedStringArray = []
+	var prop: CombatGrid.Prop = grid.prop_at(cell)
+	if prop != null and prop.kind == "rock":
+		details.append(tr("충돌: 피해 4 · 1칸 밀림\n민첩 내성 DC %d, 실패 시 기절") % ROCK_STUN_DC)
+	if cell in grid.water_cells:
+		details.append(tr("물 칸: 화상 면역"))
+	return details + grounds.place_details(cell)
 
 
 ## 걷기·점프 도착 칸이 물이면 서기 전에 읽는 물 칸 화상 규칙(#503)과 명중굴림 불리(#532). 물이 아니면 빈 문자열이다.
@@ -2043,6 +2079,7 @@ func resolve_reaction(use_reaction: bool) -> bool:
 	# 중복 클릭은 같은 반응을 두 번 소비하지 않는다.
 	var reactor: CombatUnit = pending_reactor
 	pending_reactor = null
+	pending_target = null
 	# 칸 없이 참으로만 답한 반사신경은 첫 후보 칸으로 회피한다.
 	if use_reaction and pending_kind == "reflex" and not pending_cells.is_empty():
 		_reflex_cell = pending_cells[0]
@@ -2056,6 +2093,7 @@ func resolve_reflex(cell: Vector2i) -> bool:
 		return false
 	var reactor: CombatUnit = pending_reactor
 	pending_reactor = null
+	pending_target = null
 	_reflex_cell = cell
 	reaction_decided.emit(status_clock.can_react(reactor))
 	return true
@@ -2117,14 +2155,16 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 ## 괴력의 사내: 전사의 기회 공격이 명중하면 actor의 이동력을 즉시 0으로 만든다. 묶음 확정의 자원 회복으로 돌아온다.
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
-	var prompt: String = tr("%s 곁을 벗어납니다.\n명중률 %.1f%%") % [
-		CombatUnit.with_subject_particle(actor.get_display_name()), grid.attack_preview(reactor, actor).chance * 100.0]
+	var preview: CombatChecks.AttackPreview = grid.attack_preview(reactor, actor)
+	# 조준할 때 적 옆에 붙는 표처럼 소수 없이 적는다. 빗나갈 수 있으면 100%라고, 맞을 수 있으면 0%라고 적지 않는다.
+	var certain: bool = preview.chance <= 0.0 or preview.chance >= 1.0
+	var percent: int = roundi(preview.chance * 100.0)
+	var prompt: String = tr("명중 %s") % ("%d%%" % (percent if certain else clampi(percent, 1, 99)))
+	if not (preview.factors.advantages.is_empty() and preview.factors.disadvantages.is_empty()):
+		prompt += " · " + CombatActionRules.roll_mode_text(preview.mode, preview.factors)
 	if brawn:
-		prompt += " · " + tr("명중하면 이동 정지")
-	# 근접 아군이 둘 이상(소환수가 있을 때)이면 창이 차례로 뜨므로 누구의 기회 공격인지 앞에 적는다(#1025).
-	if reactor.is_ally and living_stone_fairy(reactor) != null:
-		prompt = tr("%s의 기회 공격") % reactor.get_display_name() + "\n" + prompt
-	if not await _ask_reaction(reactor, "opportunity", prompt):
+		prompt += "\n" + tr("명중 시 이동 정지")
+	if not await _ask_reaction(reactor, "opportunity", _versus(reactor, actor) + prompt + "\n" + _reaction_cost_note(), [], actor):
 		return
 	CombatActionRules.pay(reactor, "opportunity")
 	if not reactor.is_ally:
@@ -2141,9 +2181,8 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_surrounding(reactor.cell, attacker.cell)):
 		return
-	var prompt: String = tr("%s의 공격이 빗나갔습니다.\n반드시 명중 · 피해 %s") % [
-		attacker.get_display_name(), CombatActionRules.counter_damage_text(reactor)]
-	if not await _ask_reaction(reactor, "counter", prompt):
+	var prompt: String = tr("반드시 명중 · 피해 %s") % CombatActionRules.counter_damage_text(reactor)
+	if not await _ask_reaction(reactor, "counter", _versus(reactor, attacker) + prompt + "\n" + _reaction_cost_note(), [], attacker):
 		return
 	CombatActionRules.pay(reactor, "counter")
 	if attack_animation.is_valid():
@@ -2153,7 +2192,17 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 	resolution.deal_damage(reactor, attacker, "counter", false)
 
 
-func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Array[Vector2i] = []) -> bool:
+## 반응 창의 첫 줄. 근접 아군이 둘 이상(소환수가 있을 때)이면 창이 차례로 뜨므로 누가 누구를 치는지 적는다(#1025).
+func _versus(reactor: CombatUnit, target: CombatUnit) -> String:
+	return "%s → %s\n" % [reactor.get_short_name(), target.get_short_name()]
+
+
+## 기회 공격과 반격이 하나를 나눠 쓰므로, 지금 쓰면 언제 다시 쓰는지 알린다.
+func _reaction_cost_note() -> String:
+	return tr("반응 1 소모 · 내 턴에 회복")
+
+
+func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Array[Vector2i] = [], target: CombatUnit = null) -> bool:
 	if not reactor.is_ally:
 		return true
 	var accepted: bool
@@ -2171,6 +2220,7 @@ func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Arr
 		pending_reactor = reactor
 		pending_kind = kind
 		pending_cells = cells
+		pending_target = target
 		_emit_reaction.call_deferred(kind, prompt)
 		accepted = await reaction_decided
 	reaction_answers.append(_reflex_cell if accepted and kind == "reflex" else accepted)
@@ -2186,7 +2236,9 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	var cells: Array[Vector2i] = reflex_cells(target)
 	if cells.is_empty() or target.is_ally == attacker.is_ally:
 		return false
-	var prompt: String = tr("%s의 공격이 명중했습니다. 피하시겠습니까?") % attacker.get_display_name()
+	var left: int = CombatActionRules.uses_left(target, "reflex")
+	var prompt: String = tr("이동할 칸을 누르면 %s의 공격을 피합니다.\n반응 1, 이동력 1 소모 · 남은 횟수 %d → %d") % [
+		attacker.get_display_name(), left, left - 1]
 	if not await _ask_reaction(target, "reflex", prompt, cells):
 		return false
 	var cell: Vector2i = _reflex_cell

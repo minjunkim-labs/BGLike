@@ -69,7 +69,7 @@ var preparation: CombatPreparation
 ## 막 사이에 열린 거점 시설 화면(#1166). 닫혀 있으면 null이다.
 var hub_screen: HubScreen
 var _save_pending: bool = false
-## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭 대신 런이 끝났다는 줄만 보인다.
+## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭을 보이지 않는다.
 var _gave_up: bool = false
 var _gave_up_round: int = 0
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.
@@ -241,7 +241,7 @@ var _reflex_index: int = -1
 func _on_reaction_requested(kind: String, prompt: String) -> void:
 	_reflex_index = -1
 	camera.drop_press()
-	hud.show_reaction(kind, prompt, actions.pending_cells)
+	hud.show_reaction(kind, prompt, actions.pending_cells, actions.pending_reactor, actions.pending_target)
 	tutorial.reaction_opened()
 	if kind == "reflex":
 		_update_turn_ui()
@@ -593,7 +593,7 @@ func _fallen_party() -> Dictionary[CombatUnit, String]:
 	var fallen: Dictionary[CombatUnit, String] = {}
 	if _is_run_lost() and not _gave_up:
 		for unit: CombatUnit in party:
-			fallen[unit] = actions.resolution.fallen_causes.get(unit, tr("앞서 쓰러짐"))
+			fallen[unit] = actions.resolution.fallen_causes.get(unit, tr("전투 불능"))
 	return fallen
 
 
@@ -906,7 +906,7 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 
 
 ## 마우스가 멈춘 채 상태가 바뀌거나 유닛이 쓰러지거나 카메라가 움직여도 설명이 지금 화면과 맞게 한다(#986).
-## 마우스가 아이콘 위에서 멈춘 동안이나 개미지옥이 깔린 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
+## 마우스가 아이콘 위에서 멈춘 동안이나 개미지옥이 깔렸거나 맵 설명이 떠 있는 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
 ## 화면이 흔들리는 순간(#982)에는 아이콘이 몇 px 밀렸다 돌아오므로 설명을 그대로 둔다.
 ## 반응 창·정비 화면·일시정지는 마우스 이동을 가로채므로 마지막 이동 입력이 아니라 지금 마우스 자리를 본다.
 func _refresh_status_hover() -> void:
@@ -915,28 +915,69 @@ func _refresh_status_hover() -> void:
 	if get_canvas_transform() != _hover_view:
 		_hover_view = get_canvas_transform()
 		_refresh_body_hover()
+		_hover_place()
 	# 마우스를 둔 채 키로 고정하면 이동 입력 없이 창이 유닛을 덮는다.
 	if _cover_hover_screen != Vector2.INF and hud.is_over_pinned(get_viewport().get_mouse_position()):
 		_leave_field()
 	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
-	# 개미지옥 안내도 지금 마우스 아래 유닛과 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 장판이 없으면 찾지 않는다.
-	if not actions.grid.antlion_cells.is_empty():
-		_hover_antlion()
+	# 칸 설명도 지금 마우스 아래와 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 설명이 떠 있는 동안에는 걸어가는 유닛도 피한다.
+	# 떠 있는 설명도 개미지옥도 없으면 찾지 않는다.
+	if not actions.grid.antlion_cells.is_empty() or not hud.unit_tip_text().is_empty():
+		_hover_place()
 
 
-## 개미지옥에 선 유닛의 칸(#735의 호버 판정)에 마우스를 올리면 그 칸의 제약을 띄운다(마법사 문서 「개미지옥」 표시).
+## 유닛이 없는 칸에 마우스를 올리면 그 칸의 사물, 장판, 지형이 하는 일을 띄운다. 유닛이 있으면 개미지옥의 제약만 띄운다(마법사 문서 「개미지옥」 표시).
 ## 마우스가 멈춘 채 장판이나 유닛이 바뀌어도 맞도록 화면 갱신에서도 부른다. 상태 아이콘 설명이 있으면 그것을 먼저 보인다.
-func _hover_antlion() -> void:
-	var unit: CombatUnit = null
-	if (_cover_hover_screen != Vector2.INF and not _is_screen_open() and not actions.grid.antlion_cells.is_empty()
+func _hover_place() -> void:
+	var tips: PackedStringArray = []
+	var details: PackedStringArray = []
+	var spot: Rect2
+	if (_cover_hover_screen != Vector2.INF and not _is_screen_open() and not _is_aiming()
 			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
 		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
-		unit = _hovered_unit_at(get_global_mouse_position())
-	if unit == null or unit.cell not in actions.grid.antlion_cells:
+		var unit: CombatUnit = _hovered_unit_at(get_global_mouse_position())
+		if unit == null:
+			var point: Vector2 = map.to_local(get_global_mouse_position())
+			var cell: Vector2i = map.surface_to_map(point)
+			# 낭떠러지에는 바닥이 없어 윗면으로 찾지 못한다.
+			if cell == Vector2i(-1, -1) and map.local_to_map(point) in actions.grid.pits:
+				cell = map.local_to_map(point)
+			if cell != Vector2i(-1, -1):
+				tips = actions.place_tips(cell)
+				details = actions.place_details(cell)
+				# 칸 윗면에, 그 위로 솟은 사물이나 나무의 높이를 더한다.
+				var top: Vector2 = Vector2(map.tile_set.tile_size) / 2.0
+				var rise: float = 24.0 if cell in actions.grid.trees else 14.0 if actions.grid.prop_at(cell) != null else 0.0
+				spot = map.get_global_transform_with_canvas() * Rect2(
+					map.map_to_surface(cell) - top - Vector2(0, rise), top * 2.0 + Vector2(0, rise))
+		elif unit.cell in actions.grid.antlion_cells:
+			var layers: PackedStringArray = (CombatStatusClock.antlion_entry(unit)["tooltip"] as String).split(HoverTooltip.DETAIL_BREAK)
+			tips = [layers[0]]
+			details = layers.slice(1)
+			spot = _body_screen_rect(unit)
+	if tips.is_empty():
 		hud.hide_unit_tip()
-		return
-	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String)
+	else:
+		var bodies: Array[Rect2] = []
+		for other: CombatUnit in units:
+			if other.is_visible_in_tree():
+				bodies.append(_body_screen_rect(other))
+		hud.show_unit_tip(tips, details, spot, bodies)
+
+
+## 유닛의 몸과 머리 위 HP 바, 상태 아이콘이 차지하는 화면 자리.
+func _body_screen_rect(unit: CombatUnit) -> Rect2:
+	var body: Rect2 = (unit.get_global_transform_with_canvas() * Rect2(-12, unit.floor_offset_y - 24, 24, 30)).merge(unit.bar_screen_rect())
+	var icons: Rect2 = unit.get_status_area(0.0)
+	return body.merge(icons) if icons.has_area() else body
+
+
+## 아군이 동작을 골랐거나 대상·칸을 한 번 눌러 미리 보는 중인지.
+func _is_aiming() -> bool:
+	return (turns.current_unit != null and turns.current_unit.is_ally and not waiting_for_start
+		and (not selection.is_default_mode() or selection.preview_target != null
+			or selection.preview_prop != null or not selection.preview_path.is_empty()))
 
 
 ## 마우스가 맵을 가린 고정 설명 위로 갔을 때, 그 아래 유닛과 칸의 호버 표시를 모두 거둔다.
@@ -1154,7 +1195,7 @@ func _input(event: InputEvent) -> void:
 		_hover_floor(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)
-		_hover_antlion()
+		_hover_place()
 	if (event is InputEventKey and event.physical_keycode == KEY_T and not _is_screen_open()
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()
@@ -1397,6 +1438,21 @@ func _sync_party_level() -> void:
 		unit.dice_level = progress.level
 
 
+## 승리 창에 이번 전투로 얻은 것을 보인다. 마지막 스테이지 뒤에는 쓸 전투가 없어 성장을 알리지 않는다.
+func _show_gains() -> void:
+	var items: Array[Texture2D] = []
+	if not actions.is_victory() or progress.graduated:
+		hud.show_gains(0, items)
+		return
+	for item: Dictionary in progress.rewards:
+		items.append(ItemCell.icon(loot, item))
+	var grown: Dictionary[CombatUnit, Vector2i] = {}
+	if progress.is_last_in_act() and not progress.is_final_stage():
+		for unit: CombatUnit in party:
+			grown[unit] = Vector2i(unit.get_max_hit_points(progress.level - 1), unit.get_armor_class(progress.level - 1))
+	hud.show_gains(progress.stage_gold(), items, grown)
+
+
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.
 func _begin_victory_wait(last_enemy: CombatUnit = null) -> void:
 	_victory_revision += 1
@@ -1591,7 +1647,7 @@ func _update_turn_ui() -> void:
 		unit.is_occluded = map.body_occluded(unit)
 		unit.is_cover_blocked = unit in preview.blocked_units
 	_refresh_cover_hover()
-	_hover_antlion()
+	_hover_place()
 	if preview.preview_target != null:
 		hud.show_attack_preview(preview.preview_target, preview.attack_preview)
 	elif preview.rock_roll != null:
@@ -1606,6 +1662,7 @@ func _update_turn_ui() -> void:
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():
+			_show_gains()
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy, _fallen_party(),
 				_gave_up_round if _gave_up else actions.resolution.fallen_round)
 			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).

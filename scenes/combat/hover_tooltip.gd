@@ -127,9 +127,7 @@ static func brief_of(text: String) -> String:
 func headed_layers(text: String) -> String:
 	if DETAIL_BREAK not in text:
 		return headed(text)
-	var brief: PackedStringArray = headed(brief_of(text)).split("\n", true, 1)
-	var hint: String = "  " + paint("[F] " + (tr("접기") if _detailed else tr("자세히")), UiType.DIM_COLOR)
-	var result: String = brief[0] + hint + ("" if brief.size() == 1 else "\n" + brief[1])
+	var result: String = _with_hint(headed(brief_of(text)), tr("접기") if _detailed else tr("자세히"))
 	return result + ("\n" + paint(text.get_slice(DETAIL_BREAK, 1), UiType.DIM_COLOR) if _detailed else "")
 
 
@@ -383,11 +381,16 @@ func text_of(target: Control) -> String:
 		return ""
 	var text: String = format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
 	if _has_detail(target) and _unfolded:
-		text += "\n" + target.get_meta(DETAIL_META)
-	elif _has_detail(target) and not pinned.is_open():
-		# 고정한 창이 있으면 F는 그 창을 먼저 닫는다.
-		text += "\n" + paint("[F] " + tr("자세히"), UiType.DIM_COLOR)
-	return text
+		return _with_hint(text, tr("접기")) + "\n" + target.get_meta(DETAIL_META)
+	# 고정한 창이 있으면 F는 그 창을 먼저 닫는다.
+	return _with_hint(text, tr("자세히")) if _has_detail(target) and not pinned.is_open() else text
+
+
+## 첫 줄(이름) 옆에 F가 하는 일을 흐리게 적는다.
+static func _with_hint(text: String, act: String) -> String:
+	var lines: PackedStringArray = text.split("\n", true, 1)
+	lines[0] += "  " + paint("[F] " + act, UiType.DIM_COLOR)
+	return "\n".join(lines)
 
 
 # 대상에 내용(card)이 있으면 글 대신 요약을 보이고 true를 돌려준다. 요약은 늘 부모 영역보다 작아 스크롤하지 않는다.

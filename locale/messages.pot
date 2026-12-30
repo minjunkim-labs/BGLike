@@ -738,6 +738,56 @@ msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
+msgid "내구도 %d/%d"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무 상자\n"
+"기본 공격으로 부수면 아이템이 떨어짐"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위\n"
+"기본 공격으로 굴리기 (최대 3칸)"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위벽\n"
+"기본 공격으로 부술 수 있음"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무\n"
+"불이 닿으면 소멸"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"낭떠러지\n"
+"떨어지면 전투 불능"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"물 칸\n"
+"명중굴림 불리 · 화상 해제"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"충돌: 피해 4 · 1칸 밀림\n"
+"민첩 내성 DC %d, 실패 시 기절"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "물 칸: 화상 면역"
+msgstr ""
+
+#: scenes/combat/actions.gd
 msgid "물 칸: 화상 해제 · 새 화상 걸리지 않음"
 msgstr ""
 
@@ -819,6 +869,7 @@ msgid "이동력을 이미 씀"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/battle.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
 #: scenes/hub/shop_screen.gd
@@ -872,6 +923,7 @@ msgstr ""
 #: scenes/combat/turn_hud.gd
 #: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
+#: scenes/party_select.gd
 msgid "이동"
 msgstr ""
 
@@ -1100,17 +1152,12 @@ msgid "밀치기: %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s 곁을 벗어납니다.\n"
-"명중률 %.1f%%"
+#: scenes/combat/aim_tag.gd
+msgid "명중 %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "명중하면 이동 정지"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "%s의 기회 공격"
+msgid "명중 시 이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1122,9 +1169,11 @@ msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s의 공격이 빗나갔습니다.\n"
-"반드시 명중 · 피해 %s"
+msgid "반드시 명중 · 피해 %s"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "반응 1 소모 · 내 턴에 회복"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1137,7 +1186,9 @@ msgid "넘기기"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 명중했습니다. 피하시겠습니까?"
+msgid ""
+"이동할 칸을 누르면 %s의 공격을 피합니다.\n"
+"반응 1, 이동력 1 소모 · 남은 횟수 %d → %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1178,20 +1229,12 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "명중 %s"
-msgstr ""
-
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "유리/불리 상쇄"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"
-msgstr ""
-
-#: scenes/combat/battle.gd
-msgid "앞서 쓰러짐"
 msgstr ""
 
 #: scenes/combat/battle.tscn
@@ -1206,10 +1249,6 @@ msgstr ""
 #: scenes/combat/battle.tscn
 #: scenes/combat/turn_hud.gd
 msgid "턴 종료"
-msgstr ""
-
-#: scenes/combat/battle.tscn
-msgid "이번 런이 끝났습니다."
 msgstr ""
 
 #: scenes/combat/cover.gd
@@ -1418,6 +1457,54 @@ msgstr ""
 
 #: scenes/combat/grounds.gd
 msgid "미끌거림: 솜씨 내성 DC %d"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "%d턴 지속"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "진입, 턴 시작: 화상 1중첩"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"진입, 턴 시작: 건강 내성\n"
+"실패 시 독 1중첩"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"진입, 이탈: 솜씨 내성 DC %d\n"
+"실패 시 넘어짐"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"개미지옥\n"
+"명중굴림 불리 · 이동력 절반"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "불 장판: 진입 화상은 칸마다 턴당 1회"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "독안개: 진입 판정은 칸마다 턴당 1회"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "기름 장판: 판정은 턴당 1회"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "기름 장판: 불이 닿으면 이어진 칸까지 연소"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"개미지옥: 나갈 때 힘 내성 DC %d\n"
+"실패 시 이동력 모두 소모"
 msgstr ""
 
 #: scenes/combat/grounds.gd
@@ -2803,6 +2890,7 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/turn_hud.gd
+#: scenes/party_select.gd
 msgid "사거리"
 msgstr ""
 
@@ -3309,7 +3397,7 @@ msgid "전투 로그 펼치기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
+msgid "[Esc] 넘기기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3351,6 +3439,10 @@ msgid "패배"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "1막부터 다시 시작합니다."
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "보상 확인"
 msgstr ""
 
@@ -3358,10 +3450,6 @@ msgstr ""
 #: scenes/pause_menu.gd
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "쓰러진 까닭"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3831,6 +3919,7 @@ msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
 msgstr ""
 
 #: scenes/help_pages.gd
+#: scenes/party_select.gd
 msgid "근접"
 msgstr ""
 
@@ -4484,15 +4573,39 @@ msgid "시작"
 msgstr ""
 
 #: scenes/party_select.gd
+msgid "원거리"
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "지형 조작"
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "0이 되면 쓰러집니다."
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "적의 명중 굴림이 이 수보다 낮으면 빗나갑니다."
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "한 턴에 걸을 수 있는 칸 수입니다."
+msgstr ""
+
+#: scenes/party_select.gd
+msgid "기본 공격이 닿는 칸 수입니다."
+msgstr ""
+
+#: scenes/party_select.gd
 msgid "선택됨"
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다."
+msgid "고른 캐릭터를 누르면 해제됩니다."
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "함께할 캐릭터 2명을 고릅니다."
+msgid "캐릭터 2명을 고릅니다."
 msgstr ""
 
 #: scenes/pause_menu.gd
