@@ -468,7 +468,7 @@ func _test_screen_pause() -> void:
 	_close(screen, forge)
 
 
-## 결과 화면은 나온 점수가 어디로 갔는지와, 이전 수치와 새 수치의 차이를 보인다. 강화가 줄면 주사위도 실패로 보인다.
+## 결과 화면은 결과의 이름과, 이전 수치와 새 수치의 차이를 보인다. 강화가 줄면 주사위도 실패로 보인다.
 func _test_screen_result() -> void:
 	var forge: ForgeRules = _forge([9, 3, 9, 4], [20, 4, 20, 4])
 	forge.party[0].weapon = _sword(forge, {"attack_bonus": 3, "damage_bonus": 3})
@@ -563,7 +563,12 @@ func _test_screen_fates() -> void:
 	_check("명중 +2, 피해 +2" in tip and "무작위로 나뉩니다" in tip, "d6의 가장 높은 강화: %s" % tip)
 	_button(opened, "Hold_attack_bonus").button_pressed = true
 	tip = _button(opened, "Roller_1").tooltip_text
-	_check("명중" not in tip and "피해 +2" in tip and "고정한 수치의 몫은 사라집니다" in tip, "고정했을 때의 설명: %s" % tip)
+	_check("명중" not in tip and "피해 +2" in tip and "고정한 쪽에 나온 강화는 버립니다" in tip, "고정했을 때의 설명: %s" % tip)
+	small.party[0].free()
+	small.party[0] = _unit(CombatUnit.Kind.MAGE)
+	small.party[0].weapon = _sword(small)
+	opened.refresh()
+	_check(_button(opened, "Roller_0").tooltip_text == "마법사의 힘 d4\n강화 없음", "d4는 강화가 없다고만 알림: %s" % _button(opened, "Roller_0").tooltip_text)
 	_check((_button(opened, "Hold_attack_bonus") as Button).text == "고정됨", "고정한 버튼은 글도 바뀜")
 	_close(opened, small)
 
@@ -587,6 +592,7 @@ func _test_screen_break() -> void:
 	_check(_button(screen, "Gear_weapon_0") == null and _button(screen, "Take") == null and _button(screen, "Refine") == null
 		and not screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Gear_bag_0"),
 		"부서지면 칸이 비고 고를 것이 없으며 포커스는 다음 장비에 감")
+	_check(_words(screen.work).slice(-2) == ["파손", forge.loot.name_of(forge.loot.bag[0])], "무엇이 부서졌는지 보임: %s" % [_words(screen.work)])
 	_button(screen, "Gear_bag_0").pressed.emit()
 	_check(_button(screen, "Refine") != null and screen.last_roll == null, "다음 장비를 고르면 다시 재련할 수 있음")
 	_close(screen, forge)

@@ -8,9 +8,9 @@ const ROLLER_HEIGHT: float = 94.0
 const PORTRAIT_SIDE: float = 24.0
 const FOCUS_GAP: float = 2.0
 ## 고정을 켜고 꺼도 버튼의 자리가 그대로인 폭.
-const HOLD_WIDTH: float = 46.0
+const HOLD_WIDTH: float = 48.0
 const FATE_TONES: Array[Color] = [UiType.BAD_COLOR, UiType.TEXT_COLOR, UiType.GOOD_COLOR]
-const VERDICT_WIDTH: float = 230.0
+const VERDICT_WIDTH: float = 234.0
 const RESULT_CARD_HEIGHT: float = 84.0
 const CHOICE_HEIGHT: float = 22.0
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
@@ -269,14 +269,11 @@ func _fill_work() -> void:
 		_add_rollers(item)
 
 
-## 강화할 수 있는 수치마다 한 줄. 실제 수치, 그 가운데 강화의 몫과 한도, 이번 재련에서 지키는 버튼이다.
+## 강화할 수 있는 수치마다 한 줄. 실제 수치, 강화가 찬 칸, 이번 재련에서 지키는 버튼이다.
 func _add_stats(item: Dictionary) -> void:
 	var lines: Array[ItemComparison.Row] = _refinable_rows(item)
 	work.add_child(_stat_grid(lines, func(row: ItemComparison.Row) -> Array[Control]:
-		var limit: int = maxi(CombatLoot.enhancement(item, row.stat), CombatLoot.ENHANCE_LIMIT)
-		var refined: Label = UiType.body(tr("강화 +%d (최대 +%d)") % [row.bonus, CombatLoot.enhance_value(row.stat, limit)])
-		refined.add_theme_color_override("font_color", UiType.LIT_COLOR if row.bonus > 0 else UiType.DIM_COLOR)
-		var tail: Array[Control] = [refined]
+		var tail: Array[Control] = [_dim_label(tr("강화")), ForgeMarks.Pips.new(CombatLoot.enhancement(item, row.stat))]
 		if lines.size() > 1:
 			tail.append(_hold_button(row.stat))
 		return tail))
@@ -413,17 +410,21 @@ func _fate_name(fate: ForgeMarks.Fate) -> String:
 func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 	var stats: Array[String] = forge.loot.enhanceable_stats(_shown_item())
 	var most: int = mini(ForgeRules.total_of(CombatChecks.face_value(odds.sides, odds.sides - odds.absolutes)), CombatLoot.ENHANCE_LIMIT)
+	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), odds.sides]]
 	var limits: PackedStringArray = []
 	for stat: String in stats:
 		if stat not in held:
 			limits.append("%s +%d" % [CombatLoot.stat_label(stat), CombatLoot.enhance_value(stat, most)])
-	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), odds.sides], tr("최대 강화: %s") % ", ".join(limits)]
-	if not held.is_empty():
-		lines.append(tr("고정한 수치의 몫은 사라집니다."))
-	elif stats.size() > 1:
-		lines.append(tr("두 수치에 무작위로 나뉩니다."))
+	if most == 0:
+		lines.append(tr("강화 없음"))
+	else:
+		lines.append(tr("최대 강화: %s") % ", ".join(limits))
+		if not held.is_empty():
+			lines.append(tr("고정한 쪽에 나온 강화는 버립니다."))
+		elif stats.size() > 1:
+			lines.append(tr("두 수치에 무작위로 나뉩니다."))
 	if odds.absolutes > 0:
-		lines.append(tr("절대성공 면 %d개: 가장 큰 강화, 비용 환급") % odds.absolutes)
+		lines.append(tr("절대성공 면 %d개: 모두 최대치, 비용 환급") % odds.absolutes)
 	return "\n".join(lines)
 
 
@@ -437,7 +438,7 @@ func _step(before: Dictionary, enhance: Dictionary) -> int:
 	return enhance.values().reduce(func(sum: int, points: int) -> int: return sum + points, 0) - _points(before, forge.loot.enhanceable_stats(before))
 
 
-## 위에는 주사위 ▶ 나온 강화와 수치마다 받은 몫, 아래에는 고를 두 수치. 이어한 화면에는 주사위가 없고 고르기만 남는다.
+## 위에는 주사위 ▶ 결과의 이름, 아래에는 고를 두 수치. 이어한 화면에는 주사위가 없고 고르기만 남는다.
 func _add_result(item: Dictionary) -> void:
 	work.add_child(UiType.subject(tr("재련 결과")))
 	if last_roll != null:
@@ -473,7 +474,7 @@ func _add_result(item: Dictionary) -> void:
 	var next: Dictionary = CombatLoot.with_enhancement(item, forge.pending.enhance)
 	var after: PanelContainer = _result_card(tr("새 수치"), _stat_grid(_refinable_rows(next, others), _change_label))
 	choice.add_child(after)
-	_add_choice(before.get_child(0) as VBoxContainer, after.get_child(0) as VBoxContainer)
+	_add_choice(before.get_child(0) as VBoxContainer, after.get_child(0) as VBoxContainer, _step(item, forge.pending.enhance) > 0)
 
 
 ## 새 수치 줄 끝의 오르내림. 견주지 않은 줄에는 없고, 고정한 수치에는 고정했다고 적는다.
@@ -577,7 +578,8 @@ func _price(icon: String, cost: int, owned: int) -> HBoxContainer:
 	return UiType.row([UiType.icon(CombatUnit.stat_icon(icon), 12.0), number], 2)
 
 
-func _add_choice(before: VBoxContainer, after: VBoxContainer) -> void:
+## 고르는 버튼 둘. 더 나은 쪽을 금색으로 두드러지게 한다.
+func _add_choice(before: VBoxContainer, after: VBoxContainer, better: bool) -> void:
 	var keep: Button = make_button(tr("유지"), "Keep")
 	keep.accessibility_name = tr("이전 수치 유지")
 	# 절대성공은 비용을 이미 돌려받았고, 이어한 화면은 무엇이 나왔는지 모른다.
@@ -589,6 +591,7 @@ func _add_choice(before: VBoxContainer, after: VBoxContainer) -> void:
 	take.accessibility_name = tr("새 수치 받기")
 	take.pressed.connect(resolve.bind(true))
 	after.add_child(take)
+	(take if better else keep).theme_type_variation = &"AccentButton"
 	for button: Button in [keep, take]:
 		button.custom_minimum_size.y = CHOICE_HEIGHT
 

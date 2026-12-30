@@ -4205,8 +4205,8 @@ msgid "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
 msgstr "This has no stat to refine, so it can only be dismantled."
 
 #: scenes/hub/forge_screen.gd
-msgid "강화 +%d (최대 +%d)"
-msgstr "Refined +%d (max +%d)"
+msgid "강화"
+msgstr "Refined"
 
 #: scenes/hub/forge_screen.gd
 msgid "고정됨"
@@ -4241,20 +4241,24 @@ msgid "%s의 힘 d%d"
 msgstr "%s's Strength d%d"
 
 #: scenes/hub/forge_screen.gd
+msgid "강화 없음"
+msgstr "No refining"
+
+#: scenes/hub/forge_screen.gd
 msgid "최대 강화: %s"
 msgstr "Max refining: %s"
 
 #: scenes/hub/forge_screen.gd
-msgid "고정한 수치의 몫은 사라집니다."
-msgstr "The held stat's share is lost."
+msgid "고정한 쪽에 나온 강화는 버립니다."
+msgstr "Refining rolled for the held stat is discarded."
 
 #: scenes/hub/forge_screen.gd
 msgid "두 수치에 무작위로 나뉩니다."
 msgstr "Split between the two stats at random."
 
 #: scenes/hub/forge_screen.gd
-msgid "절대성공 면 %d개: 가장 큰 강화, 비용 환급"
-msgstr "Absolute success faces: %d. Highest refining, cost refunded"
+msgid "절대성공 면 %d개: 모두 최대치, 비용 환급"
+msgstr "Absolute success faces: %d. Everything at max, cost refunded"
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과"
