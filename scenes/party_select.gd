@@ -297,11 +297,10 @@ func _notification(what: int) -> void:
 func _skill_tooltip(action_id: String, kind: CombatUnit.Kind) -> String:
 	if CombatActionRules.NAMES.has(action_id):
 		var title: String = CombatActionRules.NAMES[action_id]
-		return "%s\n%s\n%s" % [title, CombatSkillGuide.plain(CombatActionRules.effect(_sample_of(kind), action_id)), CombatActionRules.details(_sample_of(kind), action_id)]
+		return "%s\n%s\n%s" % [title, CombatSkillGuide.summary(_sample_of(kind), action_id), CombatActionRules.details(_sample_of(kind), action_id)]
 	if CombatActionRules.PASSIVE_NAMES.has(action_id):
 		var title: String = CombatActionRules.PASSIVE_NAMES[action_id]
-		var effect: String = str(CombatActionRules.PASSIVE_EFFECTS.get(action_id, ""))
-		return title if effect.is_empty() else "%s\n%s" % [title, effect]
+		return "%s\n%s" % [title, CombatSkillGuide.summary(_sample_of(kind), action_id)]
 	return action_id
 
 
@@ -352,7 +351,7 @@ func _update(over: bool) -> void:
 	for card: Button in cards:
 		_apply_card_style(card, card.button_pressed)
 	hint.text = (tr("고른 캐릭터를 누르면 해제됩니다.") if over
-		else tr("캐릭터 2명을 고릅니다.") + " (%d/%d)" % [selected().size(), CombatUnitDefinitions.PARTY_SIZE])
+		else tr("캐릭터 2명을 고르세요.") + " (%d/%d)" % [selected().size(), CombatUnitDefinitions.PARTY_SIZE])
 	start_button.disabled = selected().size() != CombatUnitDefinitions.PARTY_SIZE
 
 

@@ -231,8 +231,8 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	f.actions.dice = _dice([1, 1, 1, 1, 1, 1, 1, 1, 1], [4, 4, 4, 4, 4, 4, 4, 4, 4])
 	for turn: int in range(6):
 		f.turns.end_turn()
-	_check(_grounds_of(f, "burn") == 0 and f.logs.filter(func(message: String) -> bool: return "불 장판 만료" in message)
-		== ["%s 불 장판 만료: 5칸" % archer.get_display_name()],
+	_check(_grounds_of(f, "burn") == 0 and f.logs.filter(func(message: String) -> bool: return "불 장판 종료" in message)
+		== ["%s 불 장판 종료: 5칸" % archer.get_display_name()],
 		"쓰러진 시전자의 시계 슬롯 두 번째 순서에 불 장판 만료, 로그는 한 줄: " + str(f.logs))
 
 
@@ -422,7 +422,7 @@ func _test_oil_clock() -> void:
 	f.actions.status_clock.tick_unit_effects(archer)
 	_check(_grounds_of(f, "oil") == 5, "쓰러진 시전자의 시계 슬롯이 한 번 줄여도 아직 남음")
 	f.actions.status_clock.tick_unit_effects(archer)
-	_check(_grounds_of(f, "oil") == 0 and f.logs.any(func(message: String) -> bool: return "기름 장판 만료" in message),
+	_check(_grounds_of(f, "oil") == 0 and f.logs.any(func(message: String) -> bool: return "기름 장판 종료" in message),
 		"시계 두 번째에 기름 장판이 사라짐(남은 기간 2)")
 
 

@@ -696,13 +696,13 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	# 반사신경으로 회피한 점프는 취소된다. 보조 행동은 쓰고 점프의 이동력은 쓰지 않는다(회피의 이동력 1만 쓴 상태).
 	if _dodged(actor, origin):
 		CombatActionRules.pay(actor, "jump")
-		logged.emit(tr("%s 점프: 회피로 취소, 보조 행동 1 소비") % actor.get_display_name())
+		logged.emit(tr("%s 점프: 회피로 취소, 보조 행동 1 소모") % actor.get_display_name())
 		_finish()
 		return true
 	# 괴력의 사내로 멈춘 점프는 비용을 돌려주지 않고 출발 칸에 남는다 (전사 문서).
 	if actor.movement_left == 0:
 		CombatActionRules.pay(actor, "jump")
-		logged.emit(tr("%s 점프: 이동 정지, 보조 행동 1 소비") % actor.get_display_name())
+		logged.emit(tr("%s 점프: 이동 정지, 보조 행동 1 소모") % actor.get_display_name())
 		_finish()
 		return true
 	actor.spend_movement(cells[destination])
@@ -854,7 +854,7 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 func water_note(cell: Vector2i) -> String:
 	if cell not in grid.water_cells:
 		return ""
-	return tr("물 칸: 화상 해제 · 새 화상 걸리지 않음") + "\n" + tr("물: 명중굴림 불리")
+	return tr("물 칸: 화상 해제 · 화상 면역") + "\n" + tr("물: 명중굴림 불리")
 
 
 func rock_landing(roll: CombatProps.RockRoll, target: CombatUnit) -> String:
@@ -1141,7 +1141,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		if action == "shove" and units.any(func(unit: CombatUnit) -> bool:
 				return unit.hit_points > 0 and unit.is_push_immune() and grid.are_surrounding(actor.cell, unit.cell)):
 			return tr("보스는 밀리지 않음")
-		return tr("이동이 없거나 이미 효과 적용 중") if action == "disengage" else tr("고를 대상이나 칸이 없음")
+		return tr("이동력이 없거나 이미 사용 중") if action == "disengage" else tr("고를 대상이나 칸이 없음")
 	return ""
 
 
@@ -1722,7 +1722,7 @@ func spawn_spiderling(actor: CombatUnit) -> bool:
 	# 새끼는 쓰러진 자리와 엄마 사이에 들어오므로 그 자리 바로 뒤가 된다.
 	status_clock.reassign_anchor(actor, child)
 	CombatActionRules.pay(actor, "spawn")
-	logged.emit(tr("%s: %s 1마리를 낳음") % [actor.get_display_name(), child.get_display_name()])
+	logged.emit(tr("%s: %s 1마리 소환") % [actor.get_display_name(), child.get_display_name()])
 	_finish()
 	return true
 
@@ -1741,7 +1741,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			status_clock.apply_battle_cry(actor)
 		"stealth":
 			actor.stealthed = true
-			logged.emit(tr("%s 은신: 다음 턴 시작까지 적이 지정할 수 없음") % actor.get_display_name())
+			logged.emit(tr("%s 은신") % actor.get_display_name())
 			resolution.status_applied.emit(actor, "stealth")
 		"aegisal":
 			# 상한 없이 누적한다(궁수 문서). 기본 공격마다 1발을 쓴다.
@@ -1750,7 +1750,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			icon_feedback.emit(actor, "aegisal", str(actor.aegisal_left))
 		"disengage":
 			actor.disengaged = true
-			logged.emit(tr("%s 물러서며 쏘기: 이번 턴 이동은 기회 공격 제외") % actor.get_display_name())
+			logged.emit(tr("%s 물러서며 쏘기: 이번 턴 기회 공격 면제") % actor.get_display_name())
 		"potion":
 			resolution.heal(actor, dice.roll(4) + dice.roll(4) + 2, tr("물약"))
 	self_used.emit(actor, action)
@@ -1810,7 +1810,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 		if target.hit_points <= 0:
 			continue
 		if saved.success:
-			logged.emit(tr("%s: 버팀") % target.get_display_name())
+			logged.emit(tr("%s: 저항") % target.get_display_name())
 			continue
 		status_clock.apply_distraction(actor, target)
 	if revision != resolution.revision:
@@ -1988,7 +1988,7 @@ func vine_pull(actor: CombatUnit) -> bool:
 		if target.hit_points <= 0:
 			continue
 		if target.is_stunned:
-			logged.emit(tr("%s 기절 — 내성 판정 없음") % target.get_display_name())
+			logged.emit(tr("%s 기절: 내성굴림 없음") % target.get_display_name())
 			if revision != resolution.revision:
 				return true
 			if is_over():
@@ -2008,7 +2008,7 @@ func vine_pull(actor: CombatUnit) -> bool:
 			if target.hit_points <= 0:
 				continue
 			if saved.success:
-				logged.emit(tr("%s 버팀") % target.get_display_name())
+				logged.emit(tr("%s 저항") % target.get_display_name())
 				continue
 		var dests: Array[Vector2i] = vine_pull_destinations(actor, target)
 		if dests.is_empty():
@@ -2047,7 +2047,7 @@ func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 		resolution.land(target, cells[0] if cells.size() == 1 else cells[dice.roll(cells.size()) - 1])
 	logged.emit(tr("만능팔: %s") % (tr("성공") if pulled else tr("실패")))
 	if not pulled:
-		feedback.emit(target, tr("버팀"))
+		feedback.emit(target, tr("저항"))
 	changed.emit()
 	return true
 
@@ -2065,7 +2065,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 		logged.emit(tr("%s 밀치기: %s · DC %d") % [actor.get_display_name(), target.get_display_name(), dc])
 		won = not resolution.roll_save(target, "shove", dc).success
 	if not won:
-		feedback.emit(target, tr("버팀"))
+		feedback.emit(target, tr("저항"))
 	if won:
 		resolution.land(target, grid.push_destination(actor.cell, target.cell))
 	logged.emit(tr("밀치기: %s") % (tr("성공") if won else tr("실패")))
@@ -2260,7 +2260,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 		await jump_animation.call(target, cell)
 	if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
 		return true
-	logged.emit(tr("%s 반사신경: 옆 칸으로 회피") % target.get_display_name())
+	logged.emit(tr("%s 반사신경: 주변 칸으로 회피") % target.get_display_name())
 	resolution.land(target, cell)
 	return true
 

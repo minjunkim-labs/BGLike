@@ -232,7 +232,7 @@ func _trace_rock(prop: CombatGrid.Prop, direction: Vector2i, limit: int,
 			step.reason = tr("맵 끝에서 멈춤")
 		elif grid.is_blocked(next):
 			step.advance = false
-			step.reason = tr("물체에 막혀 멈춤") if grid.prop_at(next) != null else tr("벽에 막혀 멈춤")
+			step.reason = tr("오브젝트에 막혀 멈춤") if grid.prop_at(next) != null else tr("벽에 막혀 멈춤")
 		elif grid.height_at(next) > grid.height_at(cell):
 			step.advance = false
 			step.reason = tr("오르막에서 멈춤")
@@ -376,7 +376,7 @@ func _roll_rock_stun(actor: CombatUnit, target: CombatUnit) -> void:
 	var factors: CombatChecks.RollFactors = CombatActionRules.save_factors(target, ability)
 	var stunned: bool = not saved.success and _status_clock.apply_status(actor, target, "stun")
 	_resolution.log_save(target, tr("바위 충돌 민첩 내성굴림"), ability, saved, ROCK_STUN_DC, factors)
-	_resolution.logged.emit((tr("%s: 기절") if stunned else tr("%s: 버팀")) % target.get_display_name())
+	_resolution.logged.emit((tr("%s: 기절") if stunned else tr("%s: 저항")) % target.get_display_name())
 
 
 ## 미리보기용: 충돌 피해 뒤에도 살아 있는 비보스 대상인지. 방어막이 먼저 흡수한다 (CombatResolution.damage와 같은 순서).

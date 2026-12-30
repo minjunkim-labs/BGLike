@@ -660,7 +660,7 @@ func _test_rock_stun() -> void:
 	f.actions.dice = _dice_for([8], [archer.get_ability_sides(agility)])
 	_check(await f.actions.attack_prop(f.units[0], rock) and not archer.is_stunned and archer.hit_points == before - 4
 		and archer.cell == Vector2i(4, 9), "민첩 내성에 성공한 적은 기절하지 않고 충돌 피해 뒤 밀린다")
-	_check(f.logs.find("%s: 버팀" % archer.get_display_name()) >= 0,
+	_check(f.logs.find("%s: 저항" % archer.get_display_name()) >= 0,
 		"민첩 내성 성공은 버팀 결과 줄을 남긴다")
 
 	# 실패: 풋내기 궁수는 민첩 d10의 눈 9로 실패해 기절한다.
@@ -2888,11 +2888,11 @@ func _test_scrap_robot_overload_text() -> void:
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	boss.hit_points = boss.get_max_hit_points()
 	_check(CombatActionRules.overload_status(boss) == "과부하 대기(HP 20 이하)", "켜지기 전 상태 줄에 과부하 조건")
-	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하에서 켜짐\n턴마다: 행동 2번\n"
-		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상이 걸리지 않고 풀림", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
+	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하: 발동\n턴마다: 행동 2번\n"
+		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상 해제, 화상 면역", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
 	boss.hit_points = 20
 	_check(CombatActionRules.overload_status(boss) == "과부하", "켜진 뒤 상태 줄은 과부하")
-	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하에서 켜짐\n"),
+	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하: 발동\n"),
 		"켜진 뒤 호버는 켜짐 표시")
 	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, 22], [CombatUnit.Kind.SCRAP_ROBOT_3000, 25]]:
 		var robot: CombatUnit = f.units[3]
@@ -2900,7 +2900,7 @@ func _test_scrap_robot_overload_text() -> void:
 		robot.overloaded = false
 		robot.hit_points = robot.get_max_hit_points()
 		_check(CombatActionRules.overload_status(robot) == "과부하 대기(HP %d 이하)" % pair[1]
-			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐)\nHP %d 이하에서 켜짐\n" % pair[1]),
+			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐)\nHP %d 이하: 발동\n" % pair[1]),
 			"모델마다 과부하 조건 숫자: %d" % pair[1])
 	for unit: CombatUnit in [f.units[0], f.units[1]]:
 		_check(CombatActionRules.overload_status(unit).is_empty() and CombatActionRules.overload_text(unit).is_empty(),
@@ -4594,7 +4594,7 @@ func _test_fog_clock() -> void:
 		f.turns.end_turn()
 	_check(_fog_count(f) == 6, "쓰러진 시전자의 슬롯은 네 번째 순서 전에 지우지 않음")
 	f.turns.end_turn()
-	_check(_fog_count(f) == 0 and f.logs.any(func(message: String) -> bool: return "독안개 만료" in message),
+	_check(_fog_count(f) == 0 and f.logs.any(func(message: String) -> bool: return "독안개 종료" in message),
 		"쓰러진 시전자의 시계 슬롯이 네 번째 순서에 소멸")
 	var h: Fixture = _fixture()
 	h.actions.dice = _dice_for([], [])
@@ -4660,7 +4660,7 @@ func _test_ground_expiry_observers() -> void:
 	f.actions.dice = _dice_for([2], [4])
 	var observed: Array[int] = []
 	var observer: Callable = func(message: String) -> void:
-		if "장판 만료" in message:
+		if "장판 종료" in message:
 			observed.append(f.units[0].get_status_count("burn"))
 	f.actions.logged.connect(observer)
 	for index: int in range(5):

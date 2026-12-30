@@ -173,11 +173,11 @@ func _plain_rich_text(rtl: RichTextLabel) -> String:
 	return plain
 
 
-# 스킬 설명 창이 그 스킬의 이름과 소개를 보이는지.
+# 스킬 설명 창이 그 스킬의 이름과 핵심 효과를 보이는지.
 func _shows_card(tooltip: HoverTooltip, skill: String) -> bool:
 	var title: String = CombatActionRules.PASSIVE_NAMES[skill] if skill in CombatActionRules.PASSIVES else CombatActionRules.NAMES[skill]
 	return tooltip.visible and tooltip.shown_text().begins_with(title + "\n") \
-		and CombatSkillGuide.intro(hud.get("_tip_actor") as CombatUnit, skill) in tooltip.shown_text()
+		and (CombatSkillGuide.intro(skill).is_empty() or CombatSkillGuide.intro(skill) in tooltip.shown_text())
 
 
 func _reset_units() -> void:

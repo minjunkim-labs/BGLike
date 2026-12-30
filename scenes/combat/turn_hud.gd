@@ -1295,7 +1295,7 @@ func _build_passives() -> void:
 			button.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		button.focus_mode = Control.FOCUS_NONE
 		button.accessibility_name = CombatActionRules.PASSIVE_NAMES[passive]
-		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatActionRules.PASSIVE_EFFECTS[passive]
+		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(null, passive)
 		button.set_meta(HoverTooltip.SKILL_META, passive)
 		if passive == "moving_shot":
 			button.pressed.connect(func() -> void: action_selected.emit("moving_shot"))
@@ -1487,7 +1487,7 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 		return ""
 	var reason: String = actions.unavailable_reason(actor, action)
 	var lines: Array[String] = []
-	for part: String in [CombatSkillGuide.plain(CombatActionRules.effect(actor, action)), "" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
+	for part: String in [CombatSkillGuide.summary(actor, action), "" if reason.is_empty() else tr("지금 사용 불가: %s") % reason,
 			CombatActionRules.details(actor, action, actions.units)]:
 		if not part.is_empty():
 			lines.append(part)

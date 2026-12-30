@@ -827,7 +827,7 @@ func _test_concentration_ends() -> void:
 	_check(mage.concentration_turns == 1 and _antlions(f).size() == 9, "턴 시작 두 번 뒤에도 남음")
 	f.actions.status_clock.on_turn_started(mage)
 	_check(mage.concentration_turns == 0 and _antlions(f).is_empty() and f.actions.grid.antlion_cells.is_empty()
-		and f.logs.any(func(line: String) -> bool: return "집중 끝: 3턴 지남" in line), "세 번째 턴 시작에 집중이 끝나고 개미지옥이 사라짐")
+		and f.logs.any(func(line: String) -> bool: return "집중 종료: 3턴 지남" in line), "세 번째 턴 시작에 집중이 끝나고 개미지옥이 사라짐")
 	_check(CombatActionRules.shortfall(mage, "keystone") != CombatActionRules.Shortfall.CONCENTRATING,
 		"집중이 끝나면 집중 때문에 막히지 않음")
 	var moved: Fixture = _fixture()

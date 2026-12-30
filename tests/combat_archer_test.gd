@@ -766,7 +766,7 @@ func _test_whistle() -> void:
 	g.units[3].cell = Vector2i(7, 8)
 	g.actions.dice = _dice([3], [target.get_ability_sides(CombatUnit.Ability.WILL)])
 	await g.actions.whistle(g.units[0], Vector2i(9, 4))
-	_check(target.distracted_turns == 0 and _logged(g, "버팀"), "내성에 성공하면 걸리지 않고 로그는 버팀")
+	_check(target.distracted_turns == 0 and _logged(g, "저항"), "내성에 성공하면 걸리지 않고 로그는 저항")
 	# 이미 산만함인 대상이 다시 실패하면 기간만 되돌린다.
 	var h: Fixture = _fixture()
 	h.units[2].distracted_turns = 1
@@ -826,7 +826,7 @@ func _test_distraction_clock() -> void:
 	f.turns.turn_started.emit(barbarian)
 	_check(barbarian.distracted_turns == 1, "대상의 턴 시작에는 줄지 않음")
 	f.turns.turn_started.emit(archer)
-	_check(barbarian.distracted_turns == 0 and barbarian.distracted_source == null and _logged(f, "산만함 만료"),
+	_check(barbarian.distracted_turns == 0 and barbarian.distracted_source == null and _logged(f, "산만함 종료"),
 		"2턴 뒤 소멸하고 만료 로그")
 	var g: Fixture = _fixture()
 	var caster: CombatUnit = g.units[0]

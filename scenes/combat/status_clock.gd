@@ -243,7 +243,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 		caster.shield_turns -= 1
 		if caster.shield_turns == 0:
 			caster.shield_points = 0
-			_resolution.logged.emit(tr("%s 성스러운 장막 만료") % caster.get_display_name())
+			_resolution.logged.emit(tr("%s 성스러운 장막 종료") % caster.get_display_name())
 	var expired: Array[String] = []
 	for target: CombatUnit in units:
 		if target.battle_cry_source == caster and target.battle_cry_turns > 0:
@@ -253,7 +253,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 				target.battle_cry_source = null
 				expired.append(target.get_display_name())
 	if not expired.is_empty():
-		_resolution.logged.emit(tr("전투의 함성 만료: %s") % ", ".join(expired))
+		_resolution.logged.emit(tr("전투의 함성 종료: %s") % ", ".join(expired))
 	var calmed: Array[String] = []
 	for target: CombatUnit in units:
 		if target.distracted_source == caster and target.distracted_turns > 0:
@@ -262,7 +262,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 				target.distracted_source = null
 				calmed.append(target.get_display_name())
 	if not calmed.is_empty():
-		_resolution.logged.emit(tr("산만함 만료: %s") % ", ".join(calmed))
+		_resolution.logged.emit(tr("산만함 종료: %s") % ", ".join(calmed))
 	# 화상과 기간이 있는 독 상태 이상도 시전자가 쓰러졌어도 시계 슬롯으로 줄인다(#698, #359). 장판 만료 로그 전에 정리한다.
 	for target: CombatUnit in units:
 		for effect: CombatUnit.StatusEffect in target.status_effects.duplicate():
@@ -402,7 +402,7 @@ func end_concentration(unit: CombatUnit, reason: String) -> void:
 	if unit.concentration_turns == 0:
 		return
 	unit.concentration_turns = 0
-	_resolution.logged.emit(tr("%s 집중 끝: %s") % [unit.get_display_name(), reason])
+	_resolution.logged.emit(tr("%s 집중 종료: %s") % [unit.get_display_name(), reason])
 	if _end_concentration_effects.is_valid():
 		_end_concentration_effects.call(unit)
 	_resolution.changed.emit()

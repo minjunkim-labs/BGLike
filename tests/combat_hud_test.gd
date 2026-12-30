@@ -225,7 +225,7 @@ func _test_passive_icons(passives: Dictionary) -> void:
 			and button.material == preload("res://scenes/combat/art/pixel_art.tres"),
 			"패시브 칸은 첫 글자 대신 16 논리px 아이콘과 도트 셰이더: " + passive)
 		_check(button.accessibility_name == CombatActionRules.PASSIVE_NAMES[passive]
-			and button.tooltip_text == CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatActionRules.PASSIVE_EFFECTS[passive],
+			and button.tooltip_text == CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(null, passive),
 			"패시브 칸 이름·설명 그대로: " + passive)
 		if button.visible:
 			# 숨은 칸은 갱신 때 건너뛰므로 스타일은 보이는 칸만 본다.
@@ -1375,7 +1375,7 @@ func _test_roll_popups() -> void:
 	target.is_stunned = false
 	# 뒤의 두 값은 아래 회복 물약이 쓴다.
 	actions.dice = ScriptedDice.new([10, 2, 3], [target.get_ability_sides(CombatUnit.Ability.STRENGTH), 4, 4])
-	_check(actions.shove(archer, target) and target.cell == Vector2i(5, 4) and emitted == ["버팀"],
+	_check(actions.shove(archer, target) and target.cell == Vector2i(5, 4) and emitted == ["저항"],
 		"버틴 대상 위에는 `버팀`만 표시: %s" % str(emitted))
 	archer.cell = archer_cell
 	turns.select_unit(warrior)

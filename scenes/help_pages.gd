@@ -67,16 +67,16 @@ func turn() -> Control:
 			_resource(-1, tr("이동력"), tr("한 칸에 1, 대각선도 1")),
 			_resource(0, tr("행동"), tr("공격과 큰 스킬")),
 			_resource(1, tr("보조 행동"), tr("점프, 물약, 작은 스킬")),
-			_resource(2, tr("반응"), tr("남의 턴에 끼어들기")),
+			_resource(2, tr("반응"), tr("적의 행동에 대응")),
 		]),
 		UiType.row([UiType.icon(CombatUnit.portrait_texture("warrior"), 20.0), UiType.keycap("Tab"),
 			UiType.icon(CombatUnit.portrait_texture("archer"), 20.0),
-			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다.")))], GAP),
-		UiType.heading(tr("반응: 턴마다 하나만")),
+			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능")))], GAP),
+		UiType.heading(tr("반응: 1회, 내 턴이 끝나면 회복")),
 		_cards([
-			_card(leave, tr("기회 공격"), [_line(tr("근접 상대의 주변을 스스로 벗어나면 공격받습니다."))], 1.0, tr("근접")),
-			_card(counter, tr("반격"), [_line(tr("주변 적이 전사를 노리다 빗나가면 되받아칩니다."))], 1.0, tr("전사")),
-			_card(dodge, tr("반사신경"), [_line(tr("맞기 직전에 이동력 1로 옆 칸에 피합니다."))], 1.0, tr("궁수")),
+			_card(leave, tr("기회 공격"), [_line(tr("근접 유닛의 주변을 스스로 벗어나면 공격받음"))], 1.0, tr("근접")),
+			_card(counter, tr("반격"), [_line(tr("전사를 노린 주변 적의 공격이 빗나가면 반격"))], 1.0, tr("전사")),
+			_card(dodge, tr("반사신경"), [_line(tr("이동력 1로 명중한 공격을 피해 주변 칸으로 이동"))], 1.0, tr("궁수")),
 		]),
 	], GAP)
 
@@ -92,17 +92,15 @@ func dice() -> Control:
 		standard.append(cell)
 	return UiType.column([
 		_cards([
-			_card(_equation(20, "success", 13, "+2", 15, "≥", "AC", tr("막는 수치"), 12), tr("명중: 때리는 쪽이 굴립니다"), []),
-			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("필요한 수치"), 10), tr("내성: 버티는 쪽이 굴립니다"), []),
+			_card(_equation(20, "success", 13, "+2", 15, "≥", "AC", tr("방어 수치"), 12), tr("명중굴림: 공격하는 쪽이 굴림"), []),
+			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("난이도"), 10), tr("내성굴림: 대상이 굴림"), []),
 		]),
 		_cards([
-			_card(_failure_face(), tr("언제나 실패"), [
-				_line(tr("주사위마다 한 면이 ×입니다.")),
-				_line(tr("피해에서는 가장 낮은 눈으로 셉니다."))]),
-			_card(UiType.row(standard, 0), tr("AC와 DC: 굴리지 않고 표준값을 씁니다"), [
-				_line(tr("AC = 민첩 표준값 + 레벨 + 장비")),
-				_line(tr("스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비")),
-				_line(tr("피해 굴림에는 유리와 불리가 없습니다."))], 1.6),
+			_card(_failure_face(), tr("절대실패: 수치와 상관없이 실패"), [
+				_line(tr("주사위마다 × 한 면")),
+				_line(tr("피해 굴림에서는 가장 낮은 눈"))]),
+			_card(UiType.row(standard, 0), tr("표준값: AC와 DC의 바탕이 되는 수"), [
+				_line(tr("피해 굴림에는 유리와 불리 없음"))], 1.6),
 		]),
 	], GAP)
 
@@ -128,7 +126,7 @@ func odds() -> Control:
 	return UiType.column([
 		UiType.heading(tr("두 번 굴려 하나를 고릅니다")),
 		sides,
-		_cards([_weigh(2, 1, tr("많은 쪽을 따릅니다.")), _weigh(1, 1, tr("같으면 한 번만 굴립니다."))]),
+		_cards([_weigh(2, 1, tr("많은 쪽 적용")), _weigh(1, 1, tr("같으면 한 번만 굴림"))]),
 	], GAP)
 
 
@@ -144,20 +142,20 @@ func cells() -> Control:
 			_card(HelpPicture.new(field, HEADROOM).tiles(beside, UiType.GOOD_COLOR).unit("warrior", Vector2i(1, 1)),
 				tr("인접 4칸"), [_line(tr("팔랑크스가 통하는 칸"))]),
 			_card(HelpPicture.new(field, HEADROOM).arrow([Vector2i(0, 1), Vector2i(1, 0)]).prop("crate", Vector2i(0, 0)).unit("warrior", Vector2i(0, 1)),
-				tr("모서리 지나기"), [_line(tr("한쪽만 막히면 대각선으로 지나갑니다."))]),
+				tr("모서리 지나기"), [_line(tr("한쪽만 막히면 대각선 통과 가능"))]),
 			_card(HelpPicture.new(field, HEADROOM).prop("crate", Vector2i(0, 0)).cross(Vector2i(1, 0)).unit("warrior", Vector2i(0, 1)).prop("rock", Vector2i(1, 1)),
-				tr("막힌 모서리"), [_line(tr("양쪽이 막히면 못 지나갑니다."))]),
+				tr("막힌 모서리"), [_line(tr("양쪽이 막히면 통과 불가"))]),
 		]),
 		_cards([
 			_card(HelpPicture.new(["ggg", "gww", "gww"], HEADROOM).unit("spiderling", Vector2i(1, 0), true, true).unit("warrior", Vector2i(1, 1)).mark("▼", Vector2i(1, 1), UiType.BAD_COLOR, 30.0),
-				tr("물"), [_line(tr("공격이 불리합니다. 마법사 고유 스킬은 쐐기돌만 됩니다."))]),
+				tr("물"), [_line(tr("명중굴림 불리. 마법사 고유 스킬은 쐐기돌만 가능"))]),
 			_card(HelpPicture.new(field, HEADROOM).oil(puddle).unit("spiderling", Vector2i(1, 1), true).status("fallen", Vector2i(1, 1), 32.0),
-				tr("기름"), [_line(tr("드나들 때 솜씨 굴림이 %d보다 낮으면 넘어집니다.") % CombatGrounds.SLIP_DC)]),
+				tr("기름"), [_line(tr("드나들 때 솜씨 내성(DC %d) 실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
 			_card(HelpPicture.new(["gggg", "gggg"], HEADROOM).unit("warrior", Vector2i(0, 0)).arrow([Vector2i(1, 0), Vector2i(2, 0)], HelpPicture.HIT_COLOR, true).prop(
 				"rock", Vector2i(1, 0)).unit("novice_barbarian", Vector2i(3, 0), true, true).status("stun", Vector2i(3, 0)),
-				tr("바위"), [_line(tr("치면 구릅니다. 맞고 민첩 굴림이 %d보다 낮으면 기절합니다.") % CombatProps.ROCK_STUN_DC)]),
+				tr("바위"), [_line(tr("공격하면 굴러감. 맞고 민첩 내성(DC %d) 실패 시 기절") % CombatProps.ROCK_STUN_DC)]),
 			_card(HelpPicture.new(field, HEADROOM).prop("rock_wall", Vector2i(1, 0)).prop("crate", Vector2i(1, 2)),
-				tr("상자와 바위벽"), [_line(tr("길을 막고, 기본 공격으로 부숩니다."))]),
+				tr("상자와 바위벽"), [_line(tr("길을 막음. 기본 공격으로 파괴 가능"))]),
 		]),
 	], GAP)
 

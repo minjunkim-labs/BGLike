@@ -258,7 +258,7 @@ func touch_attribute(cell: Vector2i, attribute: String, source: CombatUnit) -> b
 				_entries.erase(ground)
 				removed = true
 	if removed:
-		_resolution.logged.emit(tr("물: 바닥의 기름과 불을 지움"))
+		_resolution.logged.emit(tr("물: 바닥의 기름과 불 제거"))
 		_resolution.changed.emit()
 	return removed
 
@@ -422,7 +422,7 @@ func tick_persistent(caster: CombatUnit) -> void:
 				expired[ground.kind] = expired.get(ground.kind, 0) + 1
 	for kind: String in expired:
 		var kind_name: String = {"burn": tr("불 장판"), "fog": tr("독안개"), "oil": tr("기름 장판")}[kind]
-		_resolution.logged.emit(tr("%s %s 만료: %d칸") % [caster.get_display_name(), kind_name, expired[kind]])
+		_resolution.logged.emit(tr("%s %s 종료: %d칸") % [caster.get_display_name(), kind_name, expired[kind]])
 
 
 func has_persistent_for(caster: CombatUnit) -> bool:
@@ -558,7 +558,7 @@ func remove_antlion(caster: CombatUnit) -> void:
 		return
 	_entries = kept
 	_sync_antlion()
-	_resolution.logged.emit(tr("%s 개미지옥 사라짐") % caster.get_display_name())
+	_resolution.logged.emit(tr("%s 개미지옥 종료") % caster.get_display_name())
 	_resolution.changed.emit()
 
 

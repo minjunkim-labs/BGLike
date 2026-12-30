@@ -586,7 +586,7 @@ static func popup_texture(icon: String) -> Texture2D:
 
 ## 유닛 위 피드백 팝업을 만들고 다른 팝업·상태 줄·HUD를 피해 배치한다. icon이 있으면 숫자 앞에 그린다.
 func show_feedback(unit: CombatUnit, text: String, obstacles: Array[Rect2] = [], icon: String = "") -> CombatPopup:
-	var words: Dictionary[String, String] = {tr("빗나감"): "miss", tr("회피"): "dodge", tr("버팀"): "resist", tr("낙사"): "fall"}
+	var words: Dictionary[String, String] = {tr("빗나감"): "miss", tr("회피"): "dodge", tr("저항"): "resist", tr("낙사"): "fall"}
 	var popup: CombatPopup = CombatPopup.new()
 	popup.z_index = 10
 	popup.set_meta("feedback_unit", unit.get_instance_id())

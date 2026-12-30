@@ -763,7 +763,7 @@ func _test_12_bracken_saves_and_overflow() -> void:
 	_check(await f.actions.vine_pull(warrior), "12번: 덩굴 끌기 실행")
 	_check(enemy_near.cell == Vector2i(6, 4) and enemy_far.cell == Vector2i(5, 5),
 		"12번: 동점(5==5)은 버티고 미만(4<5)은 가장 가까운 주변 빈 칸(5,5)으로 끌림")
-	_check(f.logs.any(func(line: String) -> bool: return "버팀" in line)
+	_check(f.logs.any(func(line: String) -> bool: return "저항" in line)
 		and f.logs.any(func(line: String) -> bool: return "끌려옴" in line),
 		"12번: 버팀·끌려옴 로그 기록")
 
@@ -963,7 +963,7 @@ func _test_19_bracken_stunned_incapacitated_and_allies() -> void:
 	_check(await f.actions.vine_pull(warrior), "19번: 기절 적 대상 덩굴 끌기")
 	_check(stunned_enemy.cell == Vector2i(5, 4) and ally.cell == Vector2i(4, 6) and dead_enemy.cell == Vector2i(2, 4),
 		"19번: 기절 적은 판정 없이 (5,4)로 끌리고 아군·전투 불능 적은 제자리")
-	_check(f.logs.any(func(line: String) -> bool: return "기절 — 내성 판정 없음" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "기절: 내성굴림 없음" in line),
 		"19번: 기절 무판정 로그 기록")
 
 
