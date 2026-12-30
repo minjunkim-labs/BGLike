@@ -130,10 +130,9 @@ func play_break(kind: String) -> void:
 	play(&"crate_break" if kind == "crate" else &"rock_break")
 
 
-## 보스가 있는 전투의 시작. 같은 순간에 나는 첫 턴 신호를 대신한다.
-func play_boss_intro() -> void:
-	for cue: StringName in [&"turn_ally", &"turn_enemy"]:
-		_players[cue].stop()
+## 보스가 있는 전투의 시작. first의 턴 신호를 대신하므로 그 진영만 기억해 다음 신호는 진영이 바뀔 때 낸다.
+func play_boss_intro(first: CombatUnit) -> void:
+	_last_side = 1 if first.is_ally else 0
 	play(&"boss_intro")
 
 

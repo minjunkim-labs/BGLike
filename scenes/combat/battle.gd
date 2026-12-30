@@ -370,7 +370,9 @@ func start_battle() -> void:
 	_save_pending = true
 	get_viewport().gui_release_focus()
 	sounds.start_ambient(actions.grid)
-	presentation.on_turn_started(turns.current_unit)
+	# 보스가 있으면 보스 등장 소리가 첫 턴 신호를 대신한다.
+	if _boss_to_introduce() == null:
+		presentation.on_turn_started(turns.current_unit)
 	actions.apply_battle_start_effects()
 	_update_turn_ui()
 	_show_boss_intro()
@@ -1611,16 +1613,22 @@ func _victory_hop() -> void:
 ## 보스가 있는 전투를 시작할 때 카메라가 보스를 비추고 지금 쓰는 표시 이름으로 이름표를 잠깐 띄운다(#1044).
 ## 아군 입력은 막지 않는다. 적이 먼저 행동하면 첫 행동 전 멈춤이 비추기가 끝날 때까지 기다린다. 이어하기 재실행에서는 하지 않는다.
 func _show_boss_intro() -> void:
-	if _replaying():
+	var boss: CombatUnit = _boss_to_introduce()
+	if boss == null:
 		return
-	for unit: CombatUnit in units:
-		if unit.is_boss() and unit.hit_points > 0:
-			# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표만 띄운다.
-			if GameSettings.shake_enabled:
-				camera.glance_at(unit, BOSS_INTRO_HOLD)
-			presentation.show_nameplate(unit, unit.get_display_name(), BOSS_INTRO_HOLD)
-			sounds.play_boss_intro()
-			return
+	# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표와 소리만 낸다.
+	if GameSettings.shake_enabled:
+		camera.glance_at(boss, BOSS_INTRO_HOLD)
+	presentation.show_nameplate(boss, boss.get_display_name(), BOSS_INTRO_HOLD)
+	sounds.play_boss_intro(turns.current_unit)
+
+
+func _boss_to_introduce() -> CombatUnit:
+	if not _replaying():
+		for unit: CombatUnit in units:
+			if unit.is_boss() and unit.hit_points > 0:
+				return unit
+	return null
 
 
 func _cancel_victory_wait() -> void:

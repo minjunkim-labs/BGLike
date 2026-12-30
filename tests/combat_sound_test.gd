@@ -282,13 +282,10 @@ func _test_battle_events() -> void:
 	_expect("밀치기·효시·기름병·줍기(잇달아 주우면 한 번, 나머지 동작은 없음)", [&"shove", &"whistle_arrow", &"bottle_oil", &"pickup"])
 	(battle.get("presentation") as CombatPresentation).call("_on_reaction_requested", "counter", "")
 	_expect("반응 확인", [&"reaction_alert"])
-	turns.turn_started.emit(ally)
-	heard.clear()
+	sounds.play_boss_intro(enemy)
 	turns.turn_started.emit(enemy)
-	sounds.play_boss_intro()
-	_check(heard == [&"turn_enemy", &"boss_intro"] and not sounds.player(&"turn_enemy").playing and sounds.player(&"boss_intro").playing,
-		"보스 등장 소리가 턴 신호를 대신함: %s" % [heard])
-	heard.clear()
+	turns.turn_started.emit(ally)
+	_expect("보스 등장 소리가 첫 턴 신호를 대신하고, 진영이 바뀌면 다시 턴 신호", [&"boss_intro", &"turn_ally"])
 	# 화상·독 틱은 때린 소리 대신 제 소리만 낸다.
 	enemy.hit_points = 30
 	enemy.status_effects.clear()
