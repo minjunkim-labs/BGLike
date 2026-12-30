@@ -639,6 +639,7 @@ func _process(delta: float) -> void:
 		_autosave(combat_state())
 	_sync_time_scale()
 	_refresh_status_hover()
+	_refresh_camera_card()
 	var actor: CombatUnit = turns.current_unit
 	if (not waiting_for_start and actor != null and not actor.is_ally and not actions.busy
 		and not actions.is_over() and not _enemy_turn_running):
@@ -878,7 +879,7 @@ func _refresh_body_hover() -> void:
 	_sync_threat_hover()
 
 
-## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
+## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, 점 셋이면 숨은 상태 모두의 설명을 띄운다(#963).
 ## 아이콘이 겹치면 앞에 그려진 유닛의 것을 고른다(#986).
 func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> void:
 	if not in_place:
@@ -898,7 +899,7 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 			_status_hovering = true
 			var tips: PackedStringArray = []
 			for entry: Dictionary in front_slot["entries"]:
-				tips.append(entry["tooltip"] as String)
+				tips.append(CombatStatusClock.map_tip(entry))
 			hud.show_status_tip(tips, front.get_global_transform_with_canvas() * (front_slot["rect"] as Rect2), in_place)
 			return
 	hud.hide_status_tip()
@@ -1496,6 +1497,12 @@ func _refresh_turn_tile() -> void:
 func _refresh_camera_follow() -> void:
 	camera.top_covered = tutorial.covered_top()
 	camera.follow_turn(_acting_unit(), turns.round_number, units)
+
+
+## 행동 유닛의 정보 창이 덮는 자리를 카메라에 알린다. 다른 유닛을 가리키는 동안에는 화면이 움직이지 않게 그대로 둔다.
+func _refresh_camera_card() -> void:
+	if hud.shows(_acting_unit()):
+		camera.card = hud.card_rect()
 
 
 ## 팝업 자리를 정하기 전에 남은 턴 이동을 잰다. 턴 시작 화상·독 팝업은 화면 갱신보다 먼저 떠서 여기서 먼저 따라가기를 알린다.

@@ -319,14 +319,14 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	var nolbu_shield: Array = nolbu_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(nolbu_shield.size() == 1
 		and "피격 소멸" in str(nolbu_shield[0].get("label", ""))
-		and "피해를 한 번이라도 받으면 남은 방어막도 모두 사라집니다." in str(nolbu_shield[0].get("tooltip", "")),
+		and "피해를 받으면 모두 소멸" in str(nolbu_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 장착 시 HUD 방어막 라벨·툴팁에 소멸 규칙 포함")
 	warrior.armor = {}
 	var plain_entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0)
 	var plain_shield: Array = plain_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(plain_shield.size() == 1
 		and "피격 소멸" not in str(plain_shield[0].get("label", ""))
-		and "남은 방어막이 전부 사라집니다" not in str(plain_shield[0].get("tooltip", "")),
+		and "모두 소멸" not in str(plain_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 해제 시 HUD 방어막 라벨·툴팁은 기본 문구")
 
 

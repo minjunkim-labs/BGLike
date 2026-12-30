@@ -291,7 +291,7 @@ func _test_lost_bet() -> void:
 	_seed_faces([5, 14])
 	club.rounds_left = 2
 	screen.refresh()
-	_check(screen.detail.find_children("*", "TextureRect", true, false).any(func(art: TextureRect) -> bool: return art.texture == CombatDiceRollView.die_texture((screen._dice[1] as HubDie).sides, "failure")),
+	_check(screen.detail.find_children("*", "TextureRect", true, false).any(func(art: TextureRect) -> bool: return art.texture == DiceArt.resting((screen._dice[1] as HubDie).sides, "failure")),
 		"고른 것이 없으면 맞힐 때와 빗나갈 때를 주사위 그림으로 보임")
 	_listen()
 	screen.roll()
@@ -351,8 +351,7 @@ func _test_collect() -> void:
 ## 주사위 그림이 state 그림인지.
 func _die_reads(index: int, state: String) -> bool:
 	var die: HubDie = screen._dice[index]
-	return die.find_children("*", "TextureRect", true, false).any(func(art: TextureRect) -> bool:
-		return art.texture == CombatDiceRollView.die_texture(die.sides, state))
+	return die.get("_texture") == DiceArt.resting(die.sides, state)
 
 
 func _prize_is_gold(prize: ShellClubRules.Prize) -> bool:

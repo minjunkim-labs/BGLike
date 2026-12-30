@@ -751,6 +751,9 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	# 실제 전투에서 위쪽 HUD 바로 아래에 선 유닛의 굴림은 HUD를 덮지 않는다. 장애물을 바꾸지 않아 전투 화면의 연결도 함께 본다.
 	var hud: CombatTurnHud = battle.get("hud") as CombatTurnHud
 	var bar: Rect2 = (hud.get_node("OrderScroll") as Control).get_global_rect()
+	# 유닛 정보 창은 보이는 유닛에 따라 높이가 달라 판정 창을 더 내릴 수 있다. 여기서는 순서 바만 보려고 접는다.
+	hud.set_stats_expanded(false)
+	await process_frame
 	ally.position = home + (Vector2(bar.get_center().x, bar.end.y + 4.0) - current_head) / Vector2(canvas_scale_x, canvas_scale_y)
 	play.call(CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12))
 	await process_frame

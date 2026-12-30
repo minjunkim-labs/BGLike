@@ -149,7 +149,7 @@ func _test_guidance() -> void:
 		and not cells.has(Vector2i(5, 1)) and not cells.has(units[0].cell),
 		"이동 가능 범위는 남은 이동·점유 칸·현재 칸을 반영")
 	_check(hud.preview_label.text.is_empty() and not hud.preview_label.visible
-		and "%d/%d" % [units[0].movement_left, units[0].get_movement()] in hud.vitals_label.text and units[2].is_previewed,
+		and "%d/%d" % [units[0].movement_left, units[0].get_movement()] in hud.stats_text() and units[2].is_previewed,
 		"이동 설명·남은 이동은 제거하고 도착 시 공격 대상 테두리 유지")
 	_check(units[0].cell == Vector2i(1, 1) and units[0].movement_left == 2 and units[0].action_left == 1
 		and not actions.can_target(units[0], units[2], "attack")
@@ -412,8 +412,8 @@ func _test_unit_panel_status_hover() -> void:
 	# 상태가 없을 때의 `없음`은 호버·포커스 대상에서 제외한다.
 	hud.show_unit(units[2])
 	await process_frame
-	_check(hud.status_text() == "상태: 없음" and hud.status_buttons().is_empty(),
-		"#796: 상태가 없으면 `상태: 없음`이고 호버 버튼이 없음: " + hud.status_text())
+	_check(hud.status_text().is_empty() and not hud.status_row.visible and hud.status_buttons().is_empty(),
+		"상태가 없으면 상태 줄이 없음: " + hud.status_text())
 	# 팔랑크스(인접 아군이 있는 전사 본인 / 전사와 인접한 아군)는 기절 전 상태에서 각각 검증한다.
 	var ally: CombatUnit = units[0]
 	var saved_cells: Array[Vector2i] = [units[0].cell, units[1].cell]
@@ -423,13 +423,13 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	var warrior_phalanx: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
-	_check(warrior_phalanx.size() == 1 and "붙어 서서 AC가 1 오릅니다." in warrior_phalanx[0].tooltip_text,
+	_check(warrior_phalanx.size() == 1 and "인접한 동안 AC +1" in warrior_phalanx[0].tooltip_text,
 		"#796: 전사 본인 팔랑크스 AC +1 호버 문구 확인")
 	hud.show_unit(units[1])
 	await process_frame
 	var archer_phalanx: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
-	_check(archer_phalanx.size() == 1 and "붙어 서서 AC가 1 오릅니다." in archer_phalanx[0].tooltip_text,
+	_check(archer_phalanx.size() == 1 and "인접한 동안 AC +1" in archer_phalanx[0].tooltip_text,
 		"#796: 인접 아군 팔랑크스 AC +1 호버 문구 확인")
 	# 나머지 아군·적 상태 11종(기절·넘어짐·은신·화상·독·만능팔 대기·애기살·기회 공격 면제·방어막·전투의 함성·산만함)을 검사한다.
 	ally.is_stunned = true
@@ -453,17 +453,17 @@ func _test_unit_panel_status_hover() -> void:
 	for button: Button in hud.status_buttons():
 		by_label[button.accessibility_name] = button
 	var expected_snippets: Dictionary[String, String] = {
-		"기절": "기절시킨 유닛의 다음 턴이 시작되면 풀립니다",
-		"넘어짐": "민첩 내성굴림이 불리",
-		"은신": "겨눌 수 없습니다",
-		"화상2": "중첩마다 피해를 1d4",
-		"독2": "건강 내성굴림(DC 4)에 성공하면 독 1중첩이 풀립니다",
-		"만능팔 대기": "0이 되면 그 턴부터 만능팔을 씁니다",
-		"애기살 2발": "피해 주사위를 2번",
+		"기절": "기절시킨 유닛의 다음 턴 시작 시 해제",
+		"넘어짐": "민첩 내성 불리",
+		"은신": "대상 지정 불가",
+		"화상2": "중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제\n\f남은 턴: 2, 1",
+		"독2": "건강 내성(DC 4) 성공: 1중첩 해제\n남은 턴: 4, 3",
+		"만능팔 대기": "대기 종료 후 만능팔 사용 가능",
+		"애기살 2발": "피해 주사위 2번 중 높은 값",
 		"기회 공격 면제": "적의 옆을 벗어나도",
-		"방어막 7 (3턴)": "HP보다 먼저 피해를 받습니다",
-		"전투의 함성 명중 +3 (2턴)": "모든 명중굴림에 +3",
-		"산만함 2턴": "명중굴림과 내성굴림이 불리"
+		"방어막 7 (3턴)": "HP보다 먼저 피해 흡수",
+		"전투의 함성 명중 +3 (2턴)": "모든 명중굴림 +3",
+		"산만함 2턴": "명중과 내성 불리"
 	}
 	_check(by_label.size() == expected_snippets.size(),
 		"#796: 화상·독을 분리해 11개 개별 호버 항목이 HFlowContainer에 배치됨: %s" % [by_label.keys()])
@@ -472,13 +472,13 @@ func _test_unit_panel_status_hover() -> void:
 		_check(button != null and button.get_parent() == hud.status_row
 			and expected_snippets[label] in button.tooltip_text,
 			"#796: 상태 항목 %s 문구 확인: %s" % [label, "" if button == null else button.tooltip_text])
-	# 상태 칸이 그리는 글: 이름이나 값, 중첩 수, 남은 턴. 특성은 그림과 남은 턴만 둔다.
+	# 상태 칸이 그리는 글: 이름이나 값, 중첩 수, 남은 턴. 특성도 이름을 둔다.
 	var drawn: Dictionary[String, String] = {}
 	for label: String in by_label:
 		drawn[label] = " ".join(by_label[label].find_children("*", "Label", true, false).map(
 			func(text: Node) -> String: return (text as Label).text))
 	_check(drawn["화상2"].begins_with("화상 ×2") and drawn["방어막 7 (3턴)"] == "방어막 7 3턴" and drawn["전투의 함성 명중 +3 (2턴)"] == "명중 +3 2턴"
-		and drawn["넘어짐"] == "넘어짐" and drawn["만능팔 대기"] == "1턴", "상태 칸이 그리는 글: %s" % str(drawn))
+		and drawn["넘어짐"] == "넘어짐" and drawn["만능팔 대기"] == "만능팔 대기 1턴", "상태 칸이 그리는 글: %s" % str(drawn))
 	_check(by_label.values().all(func(button: Button) -> bool:
 		return button.find_children("*", "TextureRect", true, false).any(func(icon: Node) -> bool: return (icon as TextureRect).texture != null)),
 		"상태 칸마다 그림이 있음")
@@ -494,10 +494,10 @@ func _test_unit_panel_status_hover() -> void:
 	await _hover(distracted_button)
 	var hover_rect: Rect2 = tooltip.get_global_rect()
 	_check(tooltip.visible and _has_tooltip(root, distracted_button.tooltip_text)
-		and "명중굴림과 내성굴림이 불리" in tooltip.shown_text()
+		and "명중과 내성 불리" in tooltip.shown_text()
 		and tooltip.shown_text(true) == HoverTooltip.headed(distracted_button.tooltip_text)
 		and hud.get_global_rect().encloses(hover_rect)
-		and is_equal_approx(hover_rect.position.y, hud.status_row.get_global_rect().end.y + 4.0)
+		and is_equal_approx(hover_rect.position.y, (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().end.y + 4.0)
 		and hover_rect.end.x > distracted_button.get_global_rect().position.x
 		and not hover_rect.intersects(skills_panel.get_global_rect()),
 		"#796: 산만함 2턴 마우스 호버는 상태 줄 바로 아래에 headed 형식으로 표시: %s" % hover_rect)
@@ -516,12 +516,12 @@ func _test_unit_panel_status_hover() -> void:
 	_check("독1(기간 없음)" in boss_buttons and "과부하 대기(HP 20 이하)" in boss_buttons and "기절·밀림 면역" in boss_buttons,
 		"#796: 보스 상태 줄에 독(기간 없음)·과부하 대기·기절·밀림 면역 표시: %s" % [boss_buttons.keys()])
 	var overload_wait_btn: Button = boss_buttons["과부하 대기(HP 20 이하)"]
-	_check(overload_wait_btn.tooltip_text == CombatActionRules.overload_text(boss),
-		"#796: 과부하 대기 설명은 CombatActionRules.overload_text()를 재사용")
-	_check("기절하지 않고" in boss_buttons["기절·밀림 면역"].tooltip_text,
+	var overload_brief: String = "\n턴마다 행동 2번\n턴 시작 시 피해 %d, 주변 모두 화상" % CombatActionRules.OVERLOAD_SELF_DAMAGE
+	_check(HoverTooltip.brief_of(overload_wait_btn.tooltip_text) == "과부하: HP 20 이하" + overload_brief, "과부하 대기 설명의 핵심: " + overload_wait_btn.tooltip_text)
+	_check("기절과 강제 이동 면역" in boss_buttons["기절·밀림 면역"].tooltip_text,
 		"#796: 기절 면역 설명 포함")
 	var previous_poison_tick: int = CombatActionRules.poison_tick_damage
-	_check(("중첩마다 피해를 %d" % previous_poison_tick) in boss_buttons["독1(기간 없음)"].tooltip_text,
+	_check(("중첩당 피해 %d" % previous_poison_tick) in boss_buttons["독1(기간 없음)"].tooltip_text,
 		"#702: 독 상태 툴팁이 현재 poison_tick_damage(%d)를 표시" % previous_poison_tick)
 	CombatActionRules.poison_tick_damage = 3
 	hud.show_unit(boss)
@@ -529,7 +529,7 @@ func _test_unit_panel_status_hover() -> void:
 	var updated_poison_buttons: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "독1(기간 없음)")
 	_check(updated_poison_buttons.size() == 1
-		and "중첩마다 피해를 3" in updated_poison_buttons[0].tooltip_text,
+		and "중첩당 피해 3" in updated_poison_buttons[0].tooltip_text,
 		"#702: poison_tick_damage 변경 후 독 상태 툴팁도 새 수치(3)로 갱신됨")
 	CombatActionRules.poison_tick_damage = previous_poison_tick
 	# 키보드·컨트롤러 포커스로도 같은 위치에 설명을 띄우고, 6개 해상도에서 화면 안·C/로그 비겹침을 확인한다.
@@ -538,8 +538,7 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	var active_overload_btn: Button = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "과부하")[0]
-	_check(active_overload_btn.tooltip_text == CombatActionRules.overload_text(boss),
-		"#796: 과부하 켜짐 설명도 CombatActionRules.overload_text()를 재사용")
+	_check(HoverTooltip.brief_of(active_overload_btn.tooltip_text) == "과부하" + overload_brief, "과부하 켜짐 설명의 핵심: " + active_overload_btn.tooltip_text)
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1440, 900),
 		Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]:
 		root.size = size
@@ -549,9 +548,9 @@ func _test_unit_panel_status_hover() -> void:
 		await create_timer(0.6).timeout
 		var view: Rect2 = hud.get_global_rect()
 		var tip_rect: Rect2 = tooltip.get_global_rect()
-		_check(tooltip.visible and tooltip.shown_text(true) == HoverTooltip.headed(active_overload_btn.tooltip_text)
+		_check(tooltip.visible and tooltip.shown_text().begins_with("과부하  [F] 자세히\n턴마다 행동 2번\n") and "물 칸" not in tooltip.shown_text()
 			and view.encloses(tip_rect)
-			and is_equal_approx(tip_rect.position.y, hud.status_row.get_global_rect().end.y + 4.0),
+			and is_equal_approx(tip_rect.position.y, (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().end.y + 4.0),
 			"#796 %s: 과부하 포커스 툴팁이 화면 안, 상태 줄 바로 아래: %s" % [size, tip_rect])
 		hud.end_button.grab_focus()
 		await process_frame
@@ -620,7 +619,7 @@ func _test_overload_and_water_guidance() -> void:
 	battle.call("_update_turn_ui")
 	await process_frame
 	hud.show_unit(robot)
-	_check("상태: 과부하 대기(HP 20 이하)" in hud.status_text(),
+	_check("과부하 대기(HP 20 이하)" in hud.status_text(),
 		"켜지기 전 로봇 조회의 상태 줄에 과부하 조건")
 	robot.hit_points = 20
 	hud.show_unit(robot)
@@ -638,17 +637,19 @@ func _test_overload_and_water_guidance() -> void:
 	await process_frame
 	var long_status: String = hud.status_text()
 	var robot_status_buttons: Array[Button] = hud.status_buttons()
-	var status_row_rect: Rect2 = hud.status_row.get_global_rect()
 	var wrapped_cleanly: bool = robot_status_buttons.size() == 5 and robot_status_buttons.all(
-		func(button: Button) -> bool: return status_row_rect.encloses(button.get_global_rect()))
+		func(button: Button) -> bool:
+			var trait_chip: bool = button.name in [&"Status_overload_wait", &"Status_cooldown", &"Status_immune"]
+			var row: Control = hud.enemy_skill_row if trait_chip else hud.status_row
+			return button.get_parent() == row and row.get_global_rect().encloses(button.get_global_rect()))
 	_check("기절·밀림 면역" in long_status and wrapped_cleanly,
-		"가장 긴 상태 줄은 HFlowContainer 항목 단위로 줄바꿈: " + long_status)
+		"가장 긴 상태 줄은 항목 단위로 줄바꿈하고, 적의 특성은 스킬 옆에 둠: " + long_status)
 	hud.set_stats_expanded(false)
 	robot.status_effects.clear()
 	robot.pull_cooldown = 0
 	robot.hit_points = 20
 	hud.show_unit(units[0])
-	_check("상태: 없음" in hud.status_text() and "과부하" not in hud.status_text()
+	_check(hud.status_text().is_empty()
 		and hud.status_buttons().is_empty(),
 		"아군 상태 줄에는 과부하 글이 없고 없음은 호버 대상에서 제외")
 	robot.hit_points = robot.get_max_hit_points()

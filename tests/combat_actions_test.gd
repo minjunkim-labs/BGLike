@@ -898,13 +898,13 @@ func _test_status_clock() -> void:
 	var overhead: Array = warrior.get_status_icons().map(func(entry: Dictionary) -> String: return entry["id"])
 	var layout: Array[Dictionary] = warrior.get_status_layout(warrior.get_status_icons())
 	_check(overhead == ["stun", "fallen", "burn", "stealth"] and layout.size() == 3
-		and layout[2].get("text") == "+2" and layout[2]["entries"].map(func(entry: Dictionary) -> String: return entry["id"]) == ["burn", "stealth"],
-		"머리 위 상태 아이콘은 해로운 상태부터 2개, 나머지는 +2 (#963): %s" % str(overhead))
+		and layout[2].has("more") and layout[2]["entries"].map(func(entry: Dictionary) -> String: return entry["id"]) == ["burn", "stealth"],
+		"머리 위 상태 아이콘은 해로운 상태부터 2개, 나머지는 점 셋 (#963): %s" % str(overhead))
 	_check((layout[2]["rect"] as Rect2).end.x - (layout[0]["rect"] as Rect2).position.x <= 32.0,
 		"상태 아이콘 줄은 칸 하나의 폭을 넘지 않아 옆 유닛의 아이콘을 덮지 않음")
 	warrior.stealthed = false
 	var three: Array[Dictionary] = warrior.get_status_layout(warrior.get_status_icons())
-	_check(three.size() == 3 and not three[2].has("text"), "셋까지는 모두 아이콘으로 보임")
+	_check(three.size() == 3 and not three[2].has("more"), "셋까지는 모두 아이콘으로 보임")
 	warrior.stealthed = true
 	var ink: Image = CombatUnit.STATUS_DIGITS.get_texture_image(0, Vector2i(CombatUnit.STATUS_DIGITS_SIZE, 0), 0)
 	_check(Array("0123456789+".split("")).all(func(letter: String) -> bool: return CombatUnit.STATUS_DIGITS.has_char(letter.unicode_at(0)))
@@ -916,10 +916,10 @@ func _test_status_clock() -> void:
 		"상태 숫자는 HP 바를 가리지 않음: 숫자 아랫변 %s, 바 윗변 %s" % [CombatUnit.status_digits_y(layout[2]["rect"]) + drop, bar_top])
 	var hidden_slot: Dictionary = warrior.status_slot_at((layout[2]["rect"] as Rect2).get_center())
 	var stun_slot: Dictionary = warrior.status_slot_at((layout[0]["rect"] as Rect2).get_center())
-	_check(hidden_slot.get("text") == "+2" and (hidden_slot["entries"][1]["tooltip"] as String).begins_with("은신")
+	_check(hidden_slot.has("more") and (hidden_slot["entries"][1]["tooltip"] as String).begins_with("은신")
 		and (stun_slot["entries"][0]["tooltip"] as String).begins_with("기절")
 		and warrior.status_slot_at(Vector2(0, 40)).is_empty(),
-		"상태 아이콘 호버 대상: 아이콘은 그 상태, +n은 숨은 상태")
+		"상태 아이콘 호버 대상: 아이콘은 그 상태, 점 셋은 숨은 상태")
 	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 1)
 	_check(entries.any(func(e: Dictionary) -> bool: return e.get("label") == "기절")
 		and entries.any(func(e: Dictionary) -> bool: return e.get("label") == "팔랑크스 AC +1"),

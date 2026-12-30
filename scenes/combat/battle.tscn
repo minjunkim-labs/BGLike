@@ -159,9 +159,6 @@ theme_type_variation = &"HudPanel"
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="Actor" type="Label" parent="UI/TurnHud/UnitDetails/UnitPanel/Info" unique_id=1746528992]
-layout_mode = 2
-
 [node name="CurrentUnit" type="Label" parent="UI/TurnHud/UnitDetails/UnitPanel/Info" unique_id=275994367]
 layout_mode = 2
 
@@ -171,31 +168,16 @@ layout_mode = 2
 mouse_filter = 2
 show_percentage = false
 
-[node name="Vitals" type="RichTextLabel" parent="UI/TurnHud/UnitDetails/UnitPanel/Info" unique_id=1017516901]
-layout_mode = 2
-mouse_filter = 2
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-
 [node name="Abilities" type="GridContainer" parent="UI/TurnHud/UnitDetails/UnitPanel/Info" unique_id=1879003315]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 1
-columns = 2
-
-[node name="Resources" type="RichTextLabel" parent="UI/TurnHud/UnitDetails/UnitPanel/Info" unique_id=347928763]
-layout_mode = 2
-mouse_filter = 2
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
+theme_override_constants/h_separation = 2
+columns = 6
 
 [node name="StatusRow" type="HFlowContainer" parent="UI/TurnHud/UnitDetails/UnitPanel/Info" unique_id=406888720]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/h_separation = 4
+theme_override_constants/h_separation = 2
 theme_override_constants/v_separation = 2
 
 [node name="AttackPreview" type="PanelContainer" parent="UI/TurnHud/UnitDetails" unique_id=344673745]

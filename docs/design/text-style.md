@@ -22,6 +22,7 @@
 | 직업 소개 | 명사로 끝냅니다. 마침표 없음. `서툰 마법 화살을 쏘는 말괄량이 활잡이` | 명사구, 마침표 없음. `A tomboy archer whose magic arrows rarely behave` |
 | 스킬 소개 한 줄 | `~합니다` 한 문장. `한 적을 연달아 두 번 벱니다.` | 동사로 시작하는 한 문장. `Cut one enemy twice in a row.` |
 | 스킬 규칙 | `조건: 결과`. 조건은 짧게, 결과는 `~함`이나 명사로 끝내고 마침표 없음. `탈출 실패: 그 턴의 이동력을 모두 잃음` | `When: result`. 조건은 한두 낱말, 마침표 없음. `Escape fails: Lose all movement this turn` |
+| 상태·적 스킬 설명 | 명사로 짧게 끊고 마침표 없음. 흔한 게임 용어(부여, 해제, 소멸, 판정)를 그대로 씁니다. `턴 시작 시 중첩당 피해 1d4` | 짧은 구, 마침표 없음. `Turn start: 1d4 damage per stack` |
 | 용어 풀이 | `~함`이나 명사. 마지막 마침표 없음. `두 번 굴려 낮은 값을 씀` | 평서문. 마지막 마침표 없음. `Roll twice and keep the lower result` |
 | 아이템 규칙·스킬 경고 | `~합니다` 온전한 문장. `아군도 걸립니다.` | 현재형 온전한 문장, 상대는 `the target`, 플레이어 쪽은 `you`. `Allies are caught too.` |
 | 수치 줄 | `이름: 값`. 마침표 없음. `사거리: 1~4칸` | `Name: value`. `Range: 1–4 tiles` |

@@ -112,6 +112,19 @@ static var _enemy_rules: LocalizedValue = LocalizedValue.new(func() -> Dictionar
 	"spin": TranslationServer.tr("쓸 때: 둘레 3×3칸, 높이 차 1 이하에 아군 2명 이상\n대상: 그 아군 모두"),
 	"fog": TranslationServer.tr("쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n대상: 가장 가까운 아군 쪽, 독안개 밖의 아군부터\n사거리 밖이면: 걸어가서 닿으면 깖\n깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림")
 })
+## 적 스킬이 하는 일 한 줄. 공격은 이름과 수치로 충분하다.
+static var ENEMY_EFFECTS: Dictionary[String, String]:
+	get:
+		return _enemy_effects.value()
+static var _enemy_effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
+	return {
+	"second_wind": TranslationServer.tr("HP 절반 이하에서 회복"),
+	"disengage": TranslationServer.tr("붙은 아군에게서 물러난 뒤 발사"),
+	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리 소환"),
+	"pull": TranslationServer.tr("가장 먼 아군을 끌어옴\n낭떠러지로 끌리면 낙사"),
+	"spin": TranslationServer.tr("둘레 3×3칸의 아군 모두 공격"),
+	"fog": TranslationServer.tr("3×3칸에 독안개 장판")
+})
 static var RANGED_ATTACK_INTRO: String:
 	get:
 		return TranslationServer.tr("멀리 있는 적에게 화살을 쏩니다.")
@@ -188,15 +201,27 @@ static func enemy_skill_name(skill: String) -> String:
 	return TranslationServer.tr("독안개") if skill == "fog" else CombatActionRules.NAMES[skill]
 
 
-## 적 스킬의 호버 설명: 이름, 누구에게 언제 쓰는지, 수치, 남은 횟수.
+## 적 스킬의 호버 설명. 올리면 이름, 하는 일, 수치, 남은 횟수가, F를 누르면 언제 누구에게 쓰는지가 보인다.
 static func enemy_tip(unit: CombatUnit, skill: String) -> String:
-	var lines: Array[String] = [enemy_skill_name(skill), ENEMY_RULES[skill]]
-	var details: String = CombatActionRules.details(unit, skill)
-	if not details.is_empty():
-		lines.append(details)
+	var lines: Array[String] = [enemy_skill_name(skill)]
+	if ENEMY_EFFECTS.has(skill):
+		lines.append(ENEMY_EFFECTS[skill])
+	for line: String in CombatActionRules.details(unit, skill).split("\n", false):
+		# 자신에게 쓰는 스킬의 거리는 하는 일에 이미 들어 있다.
+		if not line.ends_with(TranslationServer.tr("자신")):
+			lines.append(line)
 	if skill in CombatActionRules.USES_PER_ACT:
 		lines.append(TranslationServer.tr("전투마다 %d회 · %d회 남음") % [CombatActionRules.USES_PER_ACT[skill], CombatActionRules.uses_left(unit, skill)])
-	return "\n".join(lines)
+	return HoverTooltip.layered("\n".join(lines), ENEMY_RULES[skill])
+
+
+## 능력치 칸의 설명. 올리면 주사위 이름, 나오는 눈, 가장 큰 쓰임 하나가, F를 누르면 나머지 쓰임이 보인다.
+static func ability_tip(unit: CombatUnit, ability: CombatUnit.Ability) -> String:
+	var sides: int = unit.get_ability_sides(ability)
+	var uses: PackedStringArray = ability_uses(unit, ability)
+	return HoverTooltip.layered("%s\n%s\n%s" % [CombatUnit.ability_text(unit, ability),
+		TranslationServer.tr("눈: ×(절대실패), %d~%d") % [CombatChecks.step(sides), CombatChecks.highest_value(sides)], uses[0]],
+		"\n".join(uses.slice(1)))
 
 
 ## 유닛이 능력치를 쓰는 곳. 한 줄이 `쓰임: 무엇`이다. 지금 가진 동작과 장비, 이 유닛이 받을 수 있는 내성굴림만 적는다.
@@ -229,7 +254,7 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 	if ability == CombatUnit.Ability.STRENGTH and CombatActionRules.belongs_to(unit, "oil_bottle"):
 		lines.append(TranslationServer.tr("거리: 기름병 던지기"))
 	if lines.is_empty():
-		lines.append(TranslationServer.tr("지금은 쓰는 곳이 없습니다."))
+		lines.append(TranslationServer.tr("쓰는 곳 없음"))
 	return lines
 
 

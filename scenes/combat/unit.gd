@@ -30,7 +30,7 @@ static var _ability_names: LocalizedValue = LocalizedValue.new(func() -> Array[S
 		TranslationServer.tr("지능"), TranslationServer.tr("의지"), TranslationServer.tr("건강")])
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 static var _stat_icons: Dictionary[String, Texture2D] = {}
-## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 STATUS_ICON_LIMIT칸까지 보이고, 넘치면 마지막 칸이 "+n"이다.
+## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 STATUS_ICON_LIMIT칸까지 보이고, 넘치면 마지막 칸이 점 셋이다.
 ## 다음 행동을 고르는 데 필요한 것만 둔다: 움직이지 못함, 턴마다 피해, 명중 불리, 겨눌 수 없음, 막아 줌, 명중 이로움.
 ## 칸을 보면 아는 것(개미지옥, 물)과 특성, 쉬는 턴은 유닛 정보에만 둔다. 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
 const STATUS_ICON_DIR: String = "res://scenes/combat/art/icons/statuses/"
@@ -44,11 +44,15 @@ const STATUS_FLASH_LIFT: float = 3.0
 const STATUS_FLASH_HOLD: float = 0.32
 const STATUS_FLASH_DROP: float = 0.12
 const STATUS_FLASH_FADE: float = 0.25
-## 중첩 수와 "+n"은 외곽선까지 찍은 도트 숫자로 그린다. 스킬 칸의 횟수와 같은 그림이다.
+## 중첩 수는 외곽선까지 찍은 도트 숫자로 그린다. 스킬 칸의 횟수와 같은 그림이다.
 const STATUS_DIGITS: Font = preload("res://scenes/ui/art/frames/slot_digits.png")
 const STATUS_DIGITS_SIZE: int = 8
-## 마지막 아이콘의 중첩 수와 "+n"이 한 숫자로 붙어 읽히지 않게 띄우는 간격.
-const STATUS_MORE_GAP: float = 4.0
+## 더 걸린 상태가 있다는 점 셋. 수를 적으면 능력치가 오른 것처럼 읽혀, 몇 개인지는 유닛 정보에서 본다. 점의 한 변과 점 사이 간격은 논리 px이다.
+const STATUS_MORE_DOT: float = 2.0
+const STATUS_MORE_STEP: float = 3.0
+const STATUS_MORE_WIDTH: float = STATUS_MORE_STEP * 2.0 + STATUS_MORE_DOT + 2.0
+## 마지막 아이콘의 중첩 수가 점에 붙지 않게 띄우는 간격.
+const STATUS_MORE_GAP: float = 3.0
 ## 도트 숫자 칸(높이 8)은 글자 기준선 아래로 4 논리px 내려온다.
 const STATUS_DIGITS_DROP: float = 4.0
 static var _status_icons: Dictionary[String, Texture2D] = {}
@@ -321,7 +325,7 @@ var is_selected: bool = false:
 var is_occluded: bool = false
 var _silhouette: Sprite2D
 var _sprite: AnimatedSprite2D
-## 상태 아이콘은 pixel_art 셰이더를 쓰는 자식에, 그 위의 "+n"과 중첩 수는 셰이더 없는 자식에 그린다.
+## 상태 아이콘은 pixel_art 셰이더를 쓰는 자식에, 그 위의 점과 중첩 수는 셰이더 없는 자식에 그린다.
 var _status_glow_layer: Node2D
 ## 반짝이는 상태 id별 경과 시간(초)과 그 Tween.
 var _status_flashes: Dictionary[String, float] = {}
@@ -643,20 +647,17 @@ func get_status_icons() -> Array[Dictionary]:
 	return CombatStatusClock.overhead_status_entries(self)
 
 
-## 상태 아이콘 줄의 칸. rect는 유닛 좌표(floor_offset_y 포함)이고, 아이콘 칸은 항목 하나, "+n" 칸은 숨은 항목 모두를 가진다.
+## 상태 아이콘 줄의 칸. rect는 유닛 좌표(floor_offset_y 포함)이고, 아이콘 칸은 항목 하나, 점 셋 칸(more)은 숨은 항목 모두를 가진다.
 ## 그리기·호버·팝업 배치가 모두 이 배치를 쓴다.
 func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
 	if entries.is_empty():
 		return slots
-	# 줄의 폭이 칸 하나(32 논리px)를 넘으면 옆 칸 유닛의 아이콘을 덮는다. 그래서 "+n"도 한 칸으로 센다.
+	# 줄의 폭이 칸 하나(32 논리px)를 넘으면 옆 칸 유닛의 아이콘을 덮는다. 그래서 점 셋도 한 칸으로 센다.
 	var shown: int = entries.size() if entries.size() <= STATUS_ICON_LIMIT else STATUS_ICON_LIMIT - 1
 	var hidden: Array[Dictionary] = []
 	hidden.assign(entries.slice(shown))
-	var more: String = "+%d" % hidden.size()
-	var more_width: float = 0.0 if hidden.is_empty() else ceilf(STATUS_DIGITS.get_string_size(
-		more, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE).x)
-	var width: float = shown * (STATUS_ICON_SIZE + 1.0) - 1.0 + (0.0 if hidden.is_empty() else STATUS_MORE_GAP + more_width)
+	var width: float = shown * (STATUS_ICON_SIZE + 1.0) - 1.0 + (0.0 if hidden.is_empty() else STATUS_MORE_GAP + STATUS_MORE_WIDTH)
 	# 아이콘 아래 1 논리px을 비우고 HP 바(get_status_label_y() + 4) 위에 둔다.
 	var top: float = floor_offset_y + get_status_label_y() - 5.0
 	var x: float = floorf(-width / 2.0)
@@ -665,12 +666,12 @@ func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 		x += STATUS_ICON_SIZE + 1.0
 	if not hidden.is_empty():
 		x += STATUS_MORE_GAP - 1.0
-		slots.append({"rect": Rect2(x, top, more_width, STATUS_ICON_SIZE), "entries": hidden, "text": more})
+		slots.append({"rect": Rect2(x, top, STATUS_MORE_WIDTH, STATUS_ICON_SIZE), "entries": hidden, "more": true})
 	return slots
 
 
 ## 상태 아이콘 줄이 차지할 화면 영역을 padding만큼 넓힌다. 팝업 배치가 피한다.
-## with_new_status면 상태 하나가 새로 걸렸을 때의 영역이다(새 아이콘 또는 "+n"이 생길 자리). 아이콘이 없으면 빈 Rect2다.
+## with_new_status면 상태 하나가 새로 걸렸을 때의 영역이다(새 아이콘 또는 점 셋이 생길 자리). 아이콘이 없으면 빈 Rect2다.
 func get_status_area(padding: float, with_new_status: bool = false) -> Rect2:
 	var entries: Array[Dictionary] = get_status_icons()
 	if with_new_status:
@@ -684,7 +685,7 @@ func get_status_area(padding: float, with_new_status: bool = false) -> Rect2:
 	return (get_global_transform_with_canvas() * area).grow(padding)
 
 
-## local_point(유닛 좌표) 아래 상태 아이콘 칸. 없으면 빈 Dictionary다. "+n" 칸은 숨은 상태 모두를 가진다.
+## local_point(유닛 좌표) 아래 상태 아이콘 칸. 없으면 빈 Dictionary다. 점 셋 칸은 숨은 상태 모두를 가진다.
 func status_slot_at(local_point: Vector2) -> Dictionary:
 	for slot: Dictionary in get_status_layout(get_status_icons()):
 		if (slot["rect"] as Rect2).has_point(local_point):
@@ -1158,7 +1159,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## 새로 걸린 상태의 머리 위 아이콘을 잠깐 띄워 빛나게 한다. 아이콘이 `+n` 안에 숨어 있으면 `+n`이 빛난다.
+## 새로 걸린 상태의 머리 위 아이콘을 잠깐 띄워 빛나게 한다. 아이콘이 점 셋 안에 숨어 있으면 점이 빛난다.
 func flash_status(status_id: String) -> void:
 	if not is_inside_tree() or status_id not in STATUS_ICON_ORDER:
 		return
@@ -1215,7 +1216,7 @@ func _draw_status_glow() -> void:
 
 func _draw_status_icons() -> void:
 	for slot: Dictionary in get_status_layout(get_status_icons()):
-		if not slot.has("text"):
+		if not slot.has("more"):
 			_status_icon_layer.draw_texture_rect(status_icon(slot["entries"][0]["id"]), _slot_draw_rect(slot), false)
 
 
@@ -1224,16 +1225,23 @@ static func status_digits_y(icon: Rect2) -> float:
 	return icon.end.y + 1.0 - STATUS_DIGITS_DROP
 
 
-## 화상·독 중첩 수(2 이상)는 아이콘 오른쪽 아래에, 숨은 상태 수는 "+n"으로 그린다.
+func _draw_status_more(rect: Rect2) -> void:
+	var dot: Rect2 = Rect2(rect.position.x + 1.0, rect.position.y + (rect.size.y - STATUS_MORE_DOT) / 2.0, STATUS_MORE_DOT, STATUS_MORE_DOT)
+	for layer: Array in [[1.0, OUTLINE_COLOR], [0.0, WEAPON_COLOR]]:
+		for index: int in range(3):
+			_status_text_layer.draw_rect(Rect2(dot.position + Vector2(STATUS_MORE_STEP * index, 0.0), dot.size).grow(layer[0]), layer[1])
+
+
+## 화상·독 중첩 수(2 이상)는 아이콘 오른쪽 아래에, 숨은 상태가 있으면 점 셋을 그린다.
 func _draw_status_text() -> void:
 	for slot: Dictionary in get_status_layout(get_status_icons()):
 		var rect: Rect2 = _slot_draw_rect(slot)
-		var text: String = slot.get("text", "")
-		var at: Vector2 = Vector2(rect.position.x, status_digits_y(rect))
-		if text.is_empty():
-			var count: int = int(slot["entries"][0].get("count", 0))
-			if count < 2:
-				continue
-			text = str(count)
-			at = Vector2(rect.end.x - STATUS_DIGITS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE).x + 2.0, at.y)
+		if slot.has("more"):
+			_draw_status_more(rect)
+			continue
+		var count: int = int(slot["entries"][0].get("count", 0))
+		if count < 2:
+			continue
+		var text: String = str(count)
+		var at: Vector2 = Vector2(rect.end.x - STATUS_DIGITS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE).x + 2.0, status_digits_y(rect))
 		_status_text_layer.draw_string(STATUS_DIGITS, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_DIGITS_SIZE, WEAPON_COLOR)

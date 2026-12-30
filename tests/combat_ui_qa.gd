@@ -229,25 +229,13 @@ func _shield_bar(warrior: CombatUnit) -> void:
 	await _capture("shield-gone")
 
 
-## 항목 3: 이로움은 초록·해로움은 빨강으로 칠하고 부호를 함께 쓴다.
+## 항목 3: 걸린 효과로 오른 수는 초록이고, 장비로 낮은 명중은 부호만 붙는다.
 func _number_colors(warrior: CombatUnit, archer: CombatUnit) -> void:
-	warrior.weapon = {"stats": {"attack_bonus": 2}}
+	warrior.battle_cry_bonus = 2
+	warrior.battle_cry_turns = 2
 	archer.weapon = {"stats": {"attack_bonus": -1}}  # fixture: 현재 데이터에는 해로운 수치가 없다
 	archer.cell = Vector2i(4, 5)  # 전사 인접 → 팔랑크스 AC +1
 	hud.show_unit(warrior)
-	var good: String = hud.resource_label.text
-	var parsed: String = hud.resource_label.get_parsed_text()
-	_check(good.contains("[color=#70c76d]+2[/color]") and "명중 +2" in parsed, "이로움: 명중 +2가 초록이고 부호 유지")
-	_check("팔랑크스 AC +1" in hud.status_text(), "이로움: 팔랑크스 AC +1의 부호 유지")
 	await _capture("number-good")
-	hud.show_unit(archer)
-	var bad: String = hud.resource_label.text
-	_check(bad.contains("[color=#ff8a80]-1[/color]") and "명중 -1" in hud.resource_label.get_parsed_text(),
-		"해로움: 명중 -1이 빨강이고 부호 유지")
-	archer.weapon = {"stats": {"attack_bonus": 0}}
-	hud.show_unit(archer)
-	_check("명중 +0" in hud.resource_label.get_parsed_text() and not hud.resource_label.text.contains("+0[/color]"),
-		"명중 +0은 칠하지 않음")
-	archer.weapon = {"stats": {"attack_bonus": -1}}
 	hud.show_unit(archer)
 	await _capture("number-bad")
