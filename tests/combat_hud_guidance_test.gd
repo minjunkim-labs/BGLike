@@ -456,7 +456,7 @@ func _test_unit_panel_status_hover() -> void:
 		"기절": "기절시킨 유닛의 다음 턴 시작 시 해제",
 		"넘어짐": "민첩 내성 불리",
 		"은신": "대상 지정 불가",
-		"화상2": "중첩당 피해 1d4\n\f물 칸이나 물 속성에 닿으면 모두 해제\n남은 턴: 2, 1",
+		"화상2": "중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제\n\f남은 턴: 2, 1",
 		"독2": "건강 내성(DC 4) 성공: 1중첩 해제\n남은 턴: 4, 3",
 		"만능팔 대기": "대기 종료 후 만능팔 사용 가능",
 		"애기살 2발": "피해 주사위 2번 중 높은 값",
@@ -516,8 +516,8 @@ func _test_unit_panel_status_hover() -> void:
 	_check("독1(기간 없음)" in boss_buttons and "과부하 대기(HP 20 이하)" in boss_buttons and "기절·밀림 면역" in boss_buttons,
 		"#796: 보스 상태 줄에 독(기간 없음)·과부하 대기·기절·밀림 면역 표시: %s" % [boss_buttons.keys()])
 	var overload_wait_btn: Button = boss_buttons["과부하 대기(HP 20 이하)"]
-	var overload_brief: String = "과부하\n턴마다 행동 2번\n턴 시작 시 피해 %d, 주변 모두 화상" % CombatActionRules.OVERLOAD_SELF_DAMAGE
-	_check(HoverTooltip.brief_of(overload_wait_btn.tooltip_text) == overload_brief, "과부하 대기 설명의 핵심: " + overload_wait_btn.tooltip_text)
+	var overload_brief: String = "\n턴마다 행동 2번\n턴 시작 시 피해 %d, 주변 모두 화상" % CombatActionRules.OVERLOAD_SELF_DAMAGE
+	_check(HoverTooltip.brief_of(overload_wait_btn.tooltip_text) == "과부하: HP 20 이하" + overload_brief, "과부하 대기 설명의 핵심: " + overload_wait_btn.tooltip_text)
 	_check("기절과 강제 이동 면역" in boss_buttons["기절·밀림 면역"].tooltip_text,
 		"#796: 기절 면역 설명 포함")
 	var previous_poison_tick: int = CombatActionRules.poison_tick_damage
@@ -538,7 +538,7 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	var active_overload_btn: Button = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "과부하")[0]
-	_check(HoverTooltip.brief_of(active_overload_btn.tooltip_text) == overload_brief, "과부하 켜짐 설명의 핵심: " + active_overload_btn.tooltip_text)
+	_check(HoverTooltip.brief_of(active_overload_btn.tooltip_text) == "과부하" + overload_brief, "과부하 켜짐 설명의 핵심: " + active_overload_btn.tooltip_text)
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1440, 900),
 		Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]:
 		root.size = size

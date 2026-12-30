@@ -12,6 +12,7 @@ func _run_tests() -> void:
 	await _open_battle()
 	_check("이니셔티브" not in hud.message_label.text, "전투 시작 로그에 이니셔티브 계산식 없음")
 	_test_warrior()
+	_test_map_tip()
 	await _test_ability_panel_tooltips()
 	await _test_action_tooltip_lazy()
 	await _test_cost_slot_and_face()
@@ -392,6 +393,25 @@ func _test_ability_panel_tooltips() -> void:
 		"F를 누르면 나머지 쓰임을 펼침: " + tooltip.shown_text())
 	tooltip.call("_input", detail_key)
 	_check("스킬:" not in tooltip.shown_text(), "F를 다시 누르면 접음: " + tooltip.shown_text())
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_Y
+	pad.pressed = true
+	tooltip.call("_input", pad)
+	_check("스킬:" in tooltip.shown_text(), "컨트롤러 Y로도 펼침")
+	(slots[CombatUnit.Ability.AGILITY] as Control).grab_focus()
+	tooltip.call("_update")
+	_check("민첩" in tooltip.shown_text() and "내성:" not in tooltip.shown_text(), "대상을 옮기면 접힘: " + tooltip.shown_text())
+	str_slot.grab_focus()
+	tooltip.call("_update")
+	var right_click: InputEventMouseButton = InputEventMouseButton.new()
+	right_click.button_index = MOUSE_BUTTON_RIGHT
+	right_click.pressed = true
+	right_click.position = str_slot.get_global_rect().get_center()
+	tooltip.call("_input", right_click)
+	_check("스킬:" in tooltip.shown_text(), "대상을 우클릭해도 펼침: " + tooltip.shown_text())
+	str_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_check(not tooltip.call("_toggle_pin", true) and "스킬:" in tooltip.shown_text(), "마우스를 받지 않는 대상(맵 위 유닛)의 우클릭은 빼앗지 않음")
+	str_slot.mouse_filter = Control.MOUSE_FILTER_STOP
 	str_slot.release_focus()
 	tooltip.hide()
 	var unit_panel: Control = hud.get_node("UnitDetails/UnitPanel") as Control
@@ -1746,6 +1766,23 @@ func _test_reaction_closed_by_direct_resolve() -> void:
 	_check(actions.resolve_reaction(false) and not hud.is_reaction_open(),
 		"UI 밖에서 반응을 직접 결정하면 반응 창도 닫힘")
 	actions.pending_kind = ""
+
+
+## 맵의 상태 아이콘 설명은 제목에 수와 턴을 붙이고 핵심만 적는다.
+func _test_map_tip() -> void:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.is_ally = true
+	for turns: int in [2, 1]:
+		unit.status_effects.append(CombatUnit.StatusEffect.new("burn", unit, turns))
+	unit.stone_armored = true
+	unit.shield_points = 7
+	unit.shield_turns = 3
+	unit.battle_cry_bonus = 3
+	unit.battle_cry_turns = 2
+	var tips: Array = CombatStatusClock.status_entries(unit, 0).map(CombatStatusClock.map_tip)
+	_check(tips == ["화상 ×2 · 2턴\n턴 시작 시 중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제", "방어막 7 · 3턴\nHP보다 먼저 피해 흡수",
+		"돌갑옷 · AC +2\n이동 시 해제", "전투의 함성 · 명중 +3 · 2턴\n모든 명중굴림 +3"], "맵 상태 아이콘 설명: %s" % str(tips))
+	unit.free()
 
 
 ## #840: 스킬 바 설명 본문은 갱신 때 만들지 않고 호버·포커스·action_tooltip_text 때 만든다. 낡으면 한 번만 다시 만든다.

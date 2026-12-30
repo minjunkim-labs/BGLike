@@ -2566,7 +2566,7 @@ msgstr "Recovers at half HP or less"
 
 #: scenes/combat/skill_guide.gd
 msgid "붙은 아군에게서 물러난 뒤 발사"
-msgstr "Steps away from an adjacent ally, then shoots"
+msgstr "Backs away from a nearby ally, then shoots"
 
 #: scenes/combat/skill_guide.gd
 msgid "인접한 빈 칸에 새끼 거미 1마리 소환"
@@ -2578,7 +2578,7 @@ msgid ""
 "낭떠러지로 끌리면 낙사"
 msgstr ""
 "Pulls in the farthest ally\n"
-"Pulled over a cliff: falls to its death"
+"Pulled into a pit: fatal fall"
 
 #: scenes/combat/skill_guide.gd
 msgid "둘레 3×3칸의 아군 모두 공격"
@@ -3088,20 +3088,18 @@ msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr "Honor Restored: healing d%d [%d] → HP +%d"
 
 #: scenes/combat/status_clock.gd
-msgid "물 칸이나 물 속성에 닿으면 모두 해제"
-msgstr "Touching water clears it all"
-
-#: scenes/combat/status_clock.gd
 msgid "화상%d"
 msgstr "Burn %d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "화상\n"
-"턴 시작 시 중첩당 피해 1d4"
+"턴 시작 시 중첩당 피해 1d4\n"
+"물 칸이나 물 속성에 닿으면 해제"
 msgstr ""
 "Burn\n"
-"Turn start: 1d4 damage per stack"
+"Turn start: 1d4 damage per stack\n"
+"Touching water clears it"
 
 #: scenes/combat/status_clock.gd
 msgid "독%d"
@@ -3147,19 +3145,15 @@ msgstr "Mole Feet: movement isn't limited"
 msgid ""
 "개미지옥\n"
 "명중 불리, 이동력 절반\n"
-"나갈 때 힘 내성(DC %d)"
+"나갈 때 힘 내성(DC %d), 실패 시 이동력 0"
 msgstr ""
 "Antlion Pit\n"
 "Attack rolls have disadvantage, movement is halved\n"
-"Leaving: Strength save (DC %d)"
+"Leaving: Strength save (DC %d), or movement drops to 0"
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"내성 실패: 그 턴의 이동력 모두 소모\n"
-"이동력은 이동을 시작할 때 절반(올림)"
-msgstr ""
-"Failed save: all movement for that turn is lost\n"
-"Movement is halved (rounded up) when it starts moving"
+msgid "이동력은 이동을 시작할 때 절반(올림)"
+msgstr "Movement is halved (rounded up) when it starts moving"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3173,9 +3167,11 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
+"보조 행동과 반응도 불가\n"
 "밀치기, 덩굴 끌기: 내성굴림 없음\n"
 "기절시킨 유닛의 다음 턴 시작 시 해제"
 msgstr ""
+"No bonus actions or reactions either\n"
 "Shove, Vine Pull: no save\n"
 "Ends when the unit that caused it starts its next turn"
 
@@ -3191,9 +3187,11 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
+"보조 행동과 반응도 불가\n"
 "민첩 내성 불리\n"
 "다음 턴 시작 시 해제"
 msgstr ""
+"No bonus actions or reactions either\n"
 "Agility saves have disadvantage\n"
 "Ends when its next turn starts"
 
@@ -3256,8 +3254,8 @@ msgstr ""
 "Entering or turn start: 1 burn stack"
 
 #: scenes/combat/status_clock.gd
-msgid "같은 칸에서는 다음 턴까지 추가 부여 없음"
-msgstr "No more from this same tile until its next turn"
+msgid "같은 칸 재진입: 다음 턴까지 1회만 부여"
+msgstr "Re-entering this same tile adds a stack only once until its next turn"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3285,28 +3283,28 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"나갈 때는 걷기와 점프만 판정\n"
+"강제 이동으로 나갈 때는 판정 없음\n"
 "턴당 1회 판정"
 msgstr ""
-"Leaving rolls only when walking or jumping\n"
+"No roll when forced off it\n"
 "Rolls once per turn"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "은신\n"
 "적의 대상 지정 불가\n"
-"범위 공격과 장판은 적용"
+"피해를 주는 공격 시 해제"
 msgstr ""
 "Stealth\n"
 "Enemies can't target it\n"
-"Area and ground effects still hit"
+"Making an attack that deals damage ends it"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"피해를 주는 공격을 하면 해제\n"
+"범위 공격과 장판은 적용\n"
 "다음 턴 시작 시 해제"
 msgstr ""
-"Ends when it makes an attack that deals damage\n"
+"Area and ground effects still hit\n"
 "Ends when its next turn starts"
 
 #: scenes/combat/status_clock.gd
@@ -3326,8 +3324,8 @@ msgstr ""
 "Moving ends it"
 
 #: scenes/combat/status_clock.gd
-msgid "강제 이동에는 유지"
-msgstr "Forced movement doesn't end it"
+msgid "이동력을 쓰지 않는 이동에는 유지"
+msgstr "Moving without spending movement doesn't end it"
 
 #: scenes/combat/status_clock.gd
 msgid "전투의 함성 명중 +%d (%d턴)"
@@ -3427,6 +3425,10 @@ msgstr "Any damage ends all of it"
 #: scenes/combat/status_clock.gd
 msgid "방어막 %d (%d턴)"
 msgstr "Shield %d (turns: %d)"
+
+#: scenes/combat/status_clock.gd
+msgid "과부하: HP %d 이하"
+msgstr "Overload at HP %d"
 
 #: scenes/combat/status_clock.gd
 msgid ""

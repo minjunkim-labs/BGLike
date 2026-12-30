@@ -2947,17 +2947,14 @@ msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "물 칸이나 물 속성에 닿으면 모두 해제"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
 msgid "화상%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "화상\n"
-"턴 시작 시 중첩당 피해 1d4"
+"턴 시작 시 중첩당 피해 1d4\n"
+"물 칸이나 물 속성에 닿으면 해제"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3000,13 +2997,11 @@ msgstr ""
 msgid ""
 "개미지옥\n"
 "명중 불리, 이동력 절반\n"
-"나갈 때 힘 내성(DC %d)"
+"나갈 때 힘 내성(DC %d), 실패 시 이동력 0"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"내성 실패: 그 턴의 이동력 모두 소모\n"
-"이동력은 이동을 시작할 때 절반(올림)"
+msgid "이동력은 이동을 시작할 때 절반(올림)"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3018,6 +3013,7 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
+"보조 행동과 반응도 불가\n"
 "밀치기, 덩굴 끌기: 내성굴림 없음\n"
 "기절시킨 유닛의 다음 턴 시작 시 해제"
 msgstr ""
@@ -3031,6 +3027,7 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
+"보조 행동과 반응도 불가\n"
 "민첩 내성 불리\n"
 "다음 턴 시작 시 해제"
 msgstr ""
@@ -3083,7 +3080,7 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "같은 칸에서는 다음 턴까지 추가 부여 없음"
+msgid "같은 칸 재진입: 다음 턴까지 1회만 부여"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3106,7 +3103,7 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"나갈 때는 걷기와 점프만 판정\n"
+"강제 이동으로 나갈 때는 판정 없음\n"
 "턴당 1회 판정"
 msgstr ""
 
@@ -3114,12 +3111,12 @@ msgstr ""
 msgid ""
 "은신\n"
 "적의 대상 지정 불가\n"
-"범위 공격과 장판은 적용"
+"피해를 주는 공격 시 해제"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"피해를 주는 공격을 하면 해제\n"
+"범위 공격과 장판은 적용\n"
 "다음 턴 시작 시 해제"
 msgstr ""
 
@@ -3138,7 +3135,7 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "강제 이동에는 유지"
+msgid "이동력을 쓰지 않는 이동에는 유지"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3225,6 +3222,10 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid "방어막 %d (%d턴)"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "과부하: HP %d 이하"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
