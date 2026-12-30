@@ -670,10 +670,13 @@ func _test_screen_layout() -> void:
 			forge.loot.refining_stones = 2
 			forge.loot.gold = 19
 			screen.refresh()
+			await process_frame
+			await process_frame
 			_check_inside(screen, "%s %s 비용이 모자람" % [locale, window])
 			forge.loot.refining_stones = owned[0]
 			forge.loot.gold = owned[1]
 			screen.refresh()
+			await process_frame
 			_button(screen, "Refine").pressed.emit()
 			await _wait_roll(screen)
 			await process_frame
