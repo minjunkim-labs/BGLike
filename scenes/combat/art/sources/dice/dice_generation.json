@@ -1,12 +1,42 @@
 {
   "issue": "https://github.com/minjunkim-dev/BGLike/issues/519",
   "generator": {
-    "tool": "draw_dice.py",
-    "mode": "upright facets laid out by hand on the pixel grid (at rest, badge) and real polyhedra projected by code (tumbling); no generative image model and no input image",
+    "tool": "cut_dice_sheets.py, then draw_dice.py",
+    "mode": "cut_dice_sheets.py reads the two generated sheets into 48x48 bodies with a silhouette laid out on the pixel grid; draw_dice.py adds rings, stars, cracks, speed marks and numbers, tumbles the five dice the sheet does not show, and draws the badges",
     "date": "2026-12-30",
+    "cut_command": "python3 -I scenes/combat/art/sources/dice/cut_dice_sheets.py scenes/combat/art/sources/dice/bodies",
     "command": "python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice",
     "sheet_command": "python3 scenes/combat/art/sources/dice/draw_dice.py --sheet docs/design/combat/images/dice_states.png"
   },
+  "sheets": [
+    {
+      "file": "sheets/dice_rest.png",
+      "tool": "Codex CLI, built-in image generation",
+      "date": "2026-12-30",
+      "picked_from": "four sets drawn for this game: by code, by agy CLI (Nano Banana), by Codex and as 3D solids; the project owner picked this one on 2026-12-30",
+      "prompt": "The six dice at rest without numbers on flat #FF00FF, d4 clay, d6 steel, d8 jade, d10 sapphire, d12 amethyst, d20 gold. The exact words were not kept with the file."
+    },
+    {
+      "file": "sheets/d20_roll.png",
+      "tool": "Codex CLI, built-in image generation",
+      "date": "2026-12-30",
+      "input_image": "sheets/dice_rest.png, as the reference for the gold d20",
+      "prompt": [
+        "Pixel art animation sheet: ONE yellow gold d20 die (an icosahedron) tumbling through the air, 4 frames in a strict grid of 2 columns and 2 rows, read left to right, top to bottom. One die centered in each equal cell, wide empty margins, nothing overlapping. The die has exactly the same size in all 4 frames and fills about 80 percent of the cell height.",
+        "It is the same die as the yellow gold d20 at the bottom right of the attached dice sheet: same gold material, same colors, same light face color #FFE59A, same chunky pixel size, same thick near-black outline (#090B0E), same shading and bevel highlights.",
+        "Each frame shows the solid turned about 30 degrees further around a tilted axis, so the triangle faces have moved to clearly different places and the outline changes a little:",
+        "Frame 1: one triangle face has just begun to turn away to the lower right.",
+        "Frame 2: an edge between two triangle faces points at the viewer, tilted diagonally.",
+        "Frame 3: a corner where five triangle faces meet points at the viewer, slightly off center.",
+        "Frame 4: a new large triangle face comes in from the upper left, tilted, not upright.",
+        "All faces are flat equilateral triangles of one correct icosahedron with straight edges. The light stays fixed at the upper left in every frame: faces turned to the upper left are bright, faces turned to the lower right are dark, 4 or 5 tones.",
+        "Absolutely no numbers, no letters, no pips, no symbols, no engraving. No motion lines, no speed streaks, no motion blur, no dust, no cast shadow, no sparkles, no glow, no text, no frame, no grid lines.",
+        "Crisp square pixels on one grid. No anti-aliasing, no blur, no smooth gradients, no dithering.",
+        "Background: one flat solid color #FF00FF everywhere outside the dice. Draw only the 4 gold d20 frames, nothing else from the reference sheet.",
+        "Canvas: 3:2 landscape if available, otherwise the widest landscape option."
+      ]
+    }
+  ],
   "spec": {
     "canvas": [
       48,
@@ -32,13 +62,13 @@
       "failure": "#DF6256 (CombatUnit.ENEMY_COLOR)",
       "absolute_success": "#F4CF69 (ABSOLUTE_COLOR)",
       "absolute_failure": "#7A4A94 (SHARD_COLOR)",
-      "materials": "MATERIALS and DRAINED in draw_dice.py"
+      "materials": "eight colors for each die: COLORS in cut_dice_sheets.py, the same as MATERIALS in draw_dice.py; DRAINED for the absolute failure"
     }
   },
   "pictures": [
     {
       "id": "d{N}",
-      "brief": "The die at rest."
+      "brief": "The die at rest, cut from sheets/dice_rest.png."
     },
     {
       "id": "d{N}_success, d{N}_failure",
@@ -46,7 +76,7 @@
     },
     {
       "id": "d{N}_absolute_success",
-      "brief": "The same body with a gold ring and four small stars."
+      "brief": "The same body with a gold ring and small stars in the free corners."
     },
     {
       "id": "d{N}_absolute_failure",
@@ -54,7 +84,7 @@
     },
     {
       "id": "d{N}_rolling, d{N}_rolling_1..3",
-      "brief": "The body turned four different ways with six speed marks around it. The d4 has its own four turns that keep its lit color in front."
+      "brief": "Four turns with six speed marks around them. The d20 is cut from sheets/d20_roll.png (the third frame is the first one flipped over the diagonal). The others are the real polyhedra, turned by code."
     },
     {
       "id": "digits",
@@ -73,6 +103,6 @@
     "12": "dodecahedron, amethyst",
     "20": "icosahedron, gold"
   },
-  "unused": "d{N}_liquid.png are the glass masks of the 2026-11-16 pictures. The current script does not write them and the game does not load them.",
+  "unused": "d{N}_liquid.png are the glass masks of the 2026-11-16 pictures. The current scripts do not write them and the game does not load them.",
   "references": "Direction only: the #516 comment (issuecomment-6797626606) reference image summary and the way Baldur's Gate 3 shows a check die. No image or asset of either was an input or copied."
 }

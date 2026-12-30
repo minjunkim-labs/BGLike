@@ -12,6 +12,8 @@ class Fixture extends RefCounted:
 const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 
+## 주사위 그림의 윤곽.
+const DICE_OUTLINE: Color = Color("090b0e")
 var _checks: int = 0
 var _failures: int = 0
 var _created: Array[CombatUnit] = []
@@ -93,18 +95,35 @@ func _test_textures() -> void:
 		_check(DiceArt.NUMBER_CENTERS.has(sides), "d%d의 눈을 쓸 자리가 있다" % sides)
 
 
-## 나올 수 있는 모든 눈이 앞면 하나 안에 다 들어간다. 숫자 자리의 그림이 한 색이면 모서리 선이나 옆면에 걸치지 않은 것이다.
+## 나올 수 있는 모든 눈이 앞면 하나 안에 다 들어간다. 숫자와 그 검은 둘레가 면 사이의 이음선이나 그림 밖을 덮지 않아야 한다.
 func _test_numbers_stay_on_the_front_facet() -> void:
+	var digits: Image = DiceArt.DIGITS.get_image()
 	for sides: int in CombatChecks.DIE_SIDES:
 		var body: Image = DiceArt.resting(sides).get_image()
+		var seam: Color = _seam_color(body)
 		for face: int in range(2, sides + 1):
 			var text: String = CombatChecks.face_text(sides, face)
-			var rect: Rect2i = DiceArt.number_rect(sides, text)
-			var colors: Dictionary[Color, bool] = {}
-			for y: int in range(rect.position.y, rect.end.y):
-				for x: int in range(rect.position.x, rect.end.x):
-					colors[body.get_pixel(x, y)] = true
-			_check(colors.size() == 1 and colors.keys()[0].a == 1.0, "d%d의 %s이 앞면 안에 다 들어간다: %s, 색 %d개" % [sides, text, rect, colors.size()])
+			var at: Vector2i = DiceArt.number_rect(sides, text).position
+			var covered: int = 0
+			for digit: String in text:
+				for y: int in range(DiceArt.DIGIT_CELL.y):
+					for x: int in range(DiceArt.DIGIT_WIDTHS[int(digit)]):
+						if digits.get_pixel(int(digit) * DiceArt.DIGIT_CELL.x + x, y).a > 0.0:
+							var under: Color = body.get_pixelv(at + Vector2i(x, y))
+							covered += int(under.a < 1.0 or under == seam or under == DICE_OUTLINE)
+				at.x += DiceArt.DIGIT_WIDTHS[int(digit)] - 1
+			_check(covered == 0, "d%d의 %s이 앞면 안에 다 들어간다: 이음선이나 바깥을 %d칸 덮음" % [sides, text, covered])
+
+
+## 면 사이의 이음선은 윤곽 다음으로 어두운 색이다.
+func _seam_color(body: Image) -> Color:
+	var darkest: Color = Color.WHITE
+	for y: int in range(body.get_height()):
+		for x: int in range(body.get_width()):
+			var color: Color = body.get_pixel(x, y)
+			if color.a == 1.0 and color != DICE_OUTLINE and color.get_luminance() < darkest.get_luminance():
+				darkest = color
+	return darkest
 
 
 func _test_panel_placement() -> void:

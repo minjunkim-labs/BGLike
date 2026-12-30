@@ -1,4 +1,4 @@
-"""Seam: the public CLI of scenes/combat/art/sources/dice/draw_dice.py (docs/design/combat/dice-presentation.md, 도트 디자인 절)."""
+"""Seam: the public CLIs of cut_dice_sheets.py and draw_dice.py in scenes/combat/art/sources/dice (docs/design/combat/dice-presentation.md, 도트 디자인 절)."""
 
 from pathlib import Path
 import hashlib
@@ -13,7 +13,9 @@ import unittest
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-GENERATOR = ROOT / "scenes/combat/art/sources/dice/draw_dice.py"
+SOURCES = ROOT / "scenes/combat/art/sources/dice"
+GENERATOR = SOURCES / "draw_dice.py"
+CUTTER = SOURCES / "cut_dice_sheets.py"
 SHEET = ROOT / "docs/design/combat/images/dice_states.png"
 SIDES = (4, 6, 8, 10, 12, 20)
 RESULTS = ("success", "failure", "absolute_success", "absolute_failure")
@@ -22,7 +24,7 @@ FAILURE = (0xDF, 0x62, 0x56)
 GOLD = (0xF4, 0xCF, 0x69)
 PURPLE = (0x7A, 0x4A, 0x94)
 OUTLINE = (0x09, 0x0B, 0x0E)
-EDGE = (0xF2, 0xE9, 0xD8)
+TRAIL = (0x9A, 0xA3, 0xB2)
 
 
 def run_generator(*args):
@@ -104,9 +106,7 @@ class DrawDiceTest(unittest.TestCase):
             for first, second in itertools.combinations(SIDES, 2):
                 apart = len(opaque(bodies[first]) ^ opaque(bodies[second]))
                 self.assertGreater(apart, 80, f"d{first}, d{second} 윤곽")
-                shared = colors(bodies[first]) & colors(bodies[second])
-                # 외곽선과 가장 밝은 모서리만 함께 쓴다.
-                self.assertTrue(shared <= {OUTLINE, EDGE}, f"d{first}, d{second} 색 {shared}")
+                self.assertEqual(colors(bodies[first]) & colors(bodies[second]), {OUTLINE}, f"d{first}, d{second} 색")
 
     def test_upright_dice_mirror_and_keep_the_whole_ring(self):
         with tempfile.TemporaryDirectory() as output:
@@ -160,13 +160,39 @@ class DrawDiceTest(unittest.TestCase):
             for name in names():
                 self.assertEqual((Path(output) / name).read_bytes(), (ART / name).read_bytes(), name)
 
-    def test_rolling_d4_keeps_the_color_it_rests_in(self):
-        def main_color(name):
-            colors = [pixel[:3] for row in read_pixels(ART / name)[2] for pixel in row if pixel[3]]
-            return max(set(colors), key=colors.count)
+    def test_a_rolling_die_keeps_the_colors_it_rests_in(self):
+        for sides in SIDES:
+            rest = colors(read_pixels(ART / f"d{sides}.png")[2])
+            for frame in ROLLING_FRAMES:
+                shown = colors(read_pixels(ART / f"d{sides}_{frame}.png")[2])
+                self.assertTrue(shown <= rest | {TRAIL}, f"d{sides} {frame} {shown - rest}")
 
-        for frame in ROLLING_FRAMES:
-            self.assertEqual(main_color(f"d4_{frame}.png"), main_color("d4.png"), frame)
+    def test_all_dice_look_equally_large(self):
+        for sides in SIDES:
+            for name in ("", *(f"_{frame}" for frame in ROLLING_FRAMES)):
+                rows = read_pixels(ART / f"d{sides}{name}.png")[2]
+                # 구르는 그림의 속도 표시는 빼고 잰다.
+                body = {(x, y) for x, y in opaque(rows) if rows[y][x][:3] != TRAIL}
+                wide, high = (max(p[i] for p in body) - min(p[i] for p in body) + 1 for i in (0, 1))
+                self.assertGreaterEqual(min(wide, high), 35, f"d{sides}{name} {wide}×{high}")
+                self.assertLessEqual(max(wide, high), 45, f"d{sides}{name} {wide}×{high}")
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Cutting the sheets requires Pillow")
+    def test_the_bodies_are_cut_from_the_kept_sheets(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as output:
+            subprocess.run([sys.executable, "-I", str(CUTTER), output], check=True, capture_output=True)
+            made = sorted(path.name for path in Path(output).iterdir())
+            self.assertEqual(made, sorted(path.name for path in (SOURCES / "bodies").iterdir()))
+            for name in made:
+                with Image.open(Path(output) / name) as cut, Image.open(SOURCES / "bodies" / name) as kept:
+                    self.assertEqual((cut.size, cut.tobytes()), (kept.size, kept.tobytes()), name)
+
+    def test_both_scripts_use_the_same_colors(self):
+        tables = [re.search(rf"^{name} = (\{{.*?^\}})", path.read_text(encoding="utf-8"), re.S | re.M).group(1)
+                  for name, path in (("COLORS", CUTTER), ("MATERIALS", GENERATOR))]
+        self.assertEqual(*tables)
 
     def test_sheet_is_6_rows_by_6_columns_and_matches_the_repository_copy(self):
         with tempfile.TemporaryDirectory() as output:

@@ -132,7 +132,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
   - 외곽선은 어두운 바닥 위의 어두운 선이다. 바닥이 어두워서(평균 상대 휘도 약 5%) 사물 외곽선과 바닥 색의 대비비는 1.1~3.0:1이다. 사물은 외곽선 대신 지형보다 밝은 톤(밝기 0.7 대 0.5)으로 바닥과 구분한다. 유닛은 바닥보다 밝고 채도 높은 톤으로 바닥과 구분하는 것이 목표다([레퍼런스별 역할](#레퍼런스별-역할)).
 - 광원: 왼쪽 위.
 - 비율: 이 재처리는 원본 디자인을 바꾸지 않는다. 목표는 2.5~3등신이다([레퍼런스별 역할](#레퍼런스별-역할)). 유닛 12종은 [#1014](https://github.com/minjunkim-labs/BGLike/issues/1014)에서 이 비율의 PixelLab 기준 그림으로 바꿨다. 예전 시트 원본은 5~6등신이었다(전사는 #978에서 약 4등신).
-- 예외: UI 프레임과 글꼴(1배 밀도), 코드로 찍는 아이콘·이펙트·주사위(각 절의 팔레트와 윤곽), 게임 화면 밖에 쓰는 앱 아이콘(전사는 유닛 팔레트, 배경과 주사위 색은 `sources/icons/app_icon_generation.json`), 밀도가 다른 표시 항목(능력치·판정 아이콘 0.25배, 바닥 전리품 표시 0.22배, 턴 순서·유닛 정보 칸의 얼굴과 정비·캐릭터 선택의 초상 1:1).
+- 예외: UI 프레임과 글꼴(1배 밀도), 코드로 찍는 아이콘·이펙트와 생성 시트에서 오린 주사위(각 절의 팔레트와 윤곽), 게임 화면 밖에 쓰는 앱 아이콘(전사는 유닛 팔레트, 배경과 주사위 색은 `sources/icons/app_icon_generation.json`), 밀도가 다른 표시 항목(능력치·판정 아이콘 0.25배, 바닥 전리품 표시 0.22배, 턴 순서·유닛 정보 칸의 얼굴과 정비·캐릭터 선택의 초상 1:1).
 
 ### 막별 지형 색
 
@@ -806,7 +806,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 
 ## 주사위
 
-판정 주사위 그림은 48×48 RGBA 원본을 1배로 쓴다(48 논리px). 면 수마다 다면체의 모양과 재질(흙·강철·옥·사파이어·자수정·황금)이 다르고, 나온 눈은 런타임이 앞면에 쓴다. `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 같은 파일을 만들고, 규격은 `sources/dice/dice_generation.json`에 있다. 결과의 테, 숫자, 배치는 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
+판정 주사위 그림은 48×48 RGBA 원본을 1배로 쓴다(48 논리px). 면 수마다 다면체의 모양과 재질(흙·강철·옥·사파이어·자수정·황금)이 다르고, 나온 눈은 런타임이 앞면에 쓴다. 몸체는 2026-12-30에 고른 Codex 생성 시트에서 오렸고(`sources/dice/cut_dice_sheets.py`), `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 결과의 테와 구르는 모습을 더해 같은 파일을 만든다. 규격과 프롬프트는 `sources/dice/dice_generation.json`에 있다. 결과의 테, 숫자, 배치는 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
 
 ## 표시 크기 (#362)
 
