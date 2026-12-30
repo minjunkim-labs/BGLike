@@ -4289,6 +4289,10 @@ msgid "비용 환급"
 msgstr "비용 환급"
 
 #: scenes/hub/forge_screen.gd
+msgid "결과를 먼저 고르세요"
+msgstr "결과를 먼저 고르세요"
+
+#: scenes/hub/forge_screen.gd
 msgid "분해"
 msgstr "분해"
 

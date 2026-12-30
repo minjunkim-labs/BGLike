@@ -393,10 +393,6 @@ func _open(forge: ForgeRules, window: Vector2i = Vector2i(1280, 720)) -> ForgeSc
 	return screen
 
 
-func _labels(node: Node) -> Array:
-	return node.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-
-
 func _button(screen: ForgeScreen, node_name: String) -> Button:
 	return screen.find_child(node_name, true, false) as Button
 
@@ -622,7 +618,7 @@ func _test_screen_dismantle() -> void:
 	loot.bag.assign([loot.make_item("healing_potion"), _sword(forge), loot.make_item("ninth_life")])
 	var screen: ForgeScreen = await _open(forge)
 	_check(screen.selected == "Gear_bag_1" and _button(screen, "Refine").disabled, "재련석이 없으면 착용 장비보다 가방 장비를 먼저 고름")
-	_check(_labels(_button(screen, "Refine")) == ["재련", "0/%d" % ForgeRules.STONE_COST, str(ForgeRules.GOLD_COST)]
+	_check(_words(_button(screen, "Refine")) == ["재련", "0/%d" % ForgeRules.STONE_COST, str(ForgeRules.GOLD_COST)]
 		and "분해" in _button(screen, "Refine").tooltip_text, "모자란 값은 재련 버튼 안에 가진 수와 함께 보이고 얻는 법은 호버 설명에 있음")
 	_button(screen, "Dismantle").pressed.emit()
 	_check(screen.dismantle_dialog.visible and loot.bag.size() == 3 and screen.dismantle_dialog.get_cancel_button().has_focus(),
@@ -633,11 +629,11 @@ func _test_screen_dismantle() -> void:
 	screen.dismantle_dialog.confirmed.emit()
 	_check(loot.bag.size() == 2 and loot.refining_stones == 2 and screen.selected == "Gear_bag_1", "분해하고 당겨진 다음 장비를 고름")
 	_check(_button(screen, "Refine") == null and _button(screen, "Dismantle") != null, "네 수치가 없는 유니크는 분해만 할 수 있음")
-	_check(_labels(screen.work) == ["재련 불가"], "재련할 수 없는 장비는 그렇다고만 적음")
+	_check(_words(screen.work) == ["재련 불가"], "재련할 수 없는 장비는 그렇다고만 적음")
 	_button(screen, "Dismantle").pressed.emit()
 	screen.dismantle_dialog.confirmed.emit()
 	_check(loot.refining_stones == 10 and screen.selected == "Gear_weapon_0", "가방 장비가 없으면 착용 장비를 고름")
-	_check(_labels(_button(screen, "Refine")) == ["재련", str(ForgeRules.STONE_COST), str(ForgeRules.GOLD_COST)]
+	_check(_words(_button(screen, "Refine")) == ["재련", str(ForgeRules.STONE_COST), str(ForgeRules.GOLD_COST)]
 		and "파손되면" in _button(screen, "Refine").tooltip_text, "값은 재련 버튼 안에, 하는 일은 호버 설명에 있음")
 	_button(screen, "Dismantle").pressed.emit()
 	screen.dismantle_dialog.confirmed.emit()
@@ -651,7 +647,7 @@ func _test_screen_resume() -> void:
 	forge.loot.bag.append(_sword(forge))
 	forge.load_state({"pending": {"place": "bag", "index": 0, "enhance": {"attack_bonus": 3, "damage_bonus": 1}}})
 	var screen: ForgeScreen = await _open(forge)
-	_check(screen.selected == "Gear_bag_0" and screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Gear_bag_0"),
+	_check(screen.selected == "Gear_bag_0" and screen.leave_button.disabled and screen.leave_button.tooltip_text == "결과를 먼저 고르세요" and root.gui_get_focus_owner() == _button(screen, "Gear_bag_0"),
 		"이어하면 고르기부터 보임")
 	_button(screen, "Keep").pressed.emit()
 	_check(not forge.loot.bag[0].has("enhance") and forge.pending.is_empty(), "이전 수치 유지")
@@ -686,6 +682,9 @@ func _check_inside(screen: ForgeScreen, where: String) -> void:
 		var panel: Control = screen.work.get_parent_control() if screen.work.is_ancestor_of(control) else screen.detail_panel
 		if control.is_visible_in_tree():
 			_check(panel.get_global_rect().grow(0.5).encloses(control.get_global_rect()), "%s: %s가 판 안에 있음" % [where, control.name])
+	var refine: Button = _button(screen, "Refine")
+	if refine != null:
+		_check((refine.get_child(0) as Control).get_combined_minimum_size().x + 12.0 <= refine.size.x, "%s: 값이 재련 버튼 안에 있음" % where)
 
 
 ## 1막을 깨고 재련소에 들른 전투를 처음부터 끝까지 이어 본다. 저장은 실제 파일로 주고받는다.

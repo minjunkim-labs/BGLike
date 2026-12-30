@@ -13,7 +13,7 @@ const FATE_TONES: Array[Color] = [UiType.BAD_COLOR, UiType.TEXT_COLOR, UiType.GO
 const VERDICT_WIDTH: float = 234.0
 const RESULT_CARD_HEIGHT: float = 84.0
 const CHOICE_HEIGHT: float = 22.0
-const REFINE_SIZE: Vector2 = Vector2(150.0, 26.0)
+const REFINE_SIZE: Vector2 = Vector2(166.0, 26.0)
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
 
 var forge: ForgeRules
@@ -527,6 +527,7 @@ func _add_verdict(words: VBoxContainer, before: Dictionary) -> void:
 ## 아래 칸. 고른 장비의 이름과 효과, 드는 값과 동작 버튼이다.
 func _fill_detail() -> void:
 	leave_button.disabled = locked or not forge.pending.is_empty()
+	leave_button.tooltip_text = tr("결과를 먼저 고르세요") if leave_button.disabled else ""
 	var item: Dictionary = _shown_item()
 	var gone: bool = last_roll != null and last_roll.broken and not locked
 	paint_panel(detail_panel, not item.is_empty() and not gone)
@@ -571,9 +572,10 @@ func _add_cost(item: Dictionary) -> void:
 		button.tooltip_text = blocker
 	button.pressed.connect(refine)
 	var name_label: Label = UiType.value(tr("재련"))
-	name_label.add_theme_color_override("font_color", UiType.DIM_COLOR if button.disabled else UiType.VALUE_COLOR)
+	var tone: Color = UI_THEME.get_color("font_disabled_color", "Button") if button.disabled else UiType.VALUE_COLOR
+	name_label.add_theme_color_override("font_color", tone)
 	var content: HBoxContainer = UiType.row([name_label,
-		_price("refining_stone", ForgeRules.STONE_COST, forge.loot.refining_stones), _price("gold", ForgeRules.GOLD_COST, forge.loot.gold)], 10)
+		_price("refining_stone", ForgeRules.STONE_COST, forge.loot.refining_stones, tone), _price("gold", ForgeRules.GOLD_COST, forge.loot.gold, tone)], 10)
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	button.add_child(content)
@@ -583,10 +585,10 @@ func _add_cost(item: Dictionary) -> void:
 
 
 ## 드는 값. 모자라면 빨강이고 가진 수를 함께 보인다.
-func _price(icon: String, cost: int, owned: int) -> HBoxContainer:
+func _price(icon: String, cost: int, owned: int, tone: Color) -> HBoxContainer:
 	var short: bool = owned < cost
 	var number: Label = UiType.value("%d/%d" % [owned, cost] if short else str(cost))
-	number.add_theme_color_override("font_color", UiType.BAD_COLOR if short else UiType.VALUE_COLOR)
+	number.add_theme_color_override("font_color", UiType.BAD_COLOR if short else tone)
 	return UiType.row([UiType.icon(CombatUnit.stat_icon(icon), 12.0), number], 2)
 
 

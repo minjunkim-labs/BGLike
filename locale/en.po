@@ -4300,6 +4300,10 @@ msgid "비용 환급"
 msgstr "Refund"
 
 #: scenes/hub/forge_screen.gd
+msgid "결과를 먼저 고르세요"
+msgstr "Choose a result first"
+
+#: scenes/hub/forge_screen.gd
 msgid "분해"
 msgstr "Dismantle"
 
