@@ -526,6 +526,19 @@ func _test_tutorial() -> void:
 	_battle.call("_undo_move")
 	_check(tutorial.current_step().is_empty(), "건너뛴 뒤에는 취소해도 안내가 나오지 않음")
 	await _close()
+	# 단계가 끝난 라운드에 한 줄로 다시 알린 이동은, 걸었다가 취소해도 또 알리지 않는다.
+	DirAccess.remove_absolute(GameSettings.path)
+	await _open(WARRIOR, ARCHER, 0, true)
+	tutorial = _battle.get("tutorial")
+	_turns.round_number = TutorialContent.LAST_ROUND + 1
+	_battle.call("_update_turn_ui")
+	_check(tutorial.overlay.message() == TutorialContent.HINTS[TutorialContent.MOVE], "놓친 이동을 한 줄로 알림: " + tutorial.overlay.message())
+	await _walk(_calm_cell(1))
+	_battle.call("_undo_move")
+	_check(tutorial.current_step().is_empty() and tutorial.overlay.spots().is_empty(), "취소해도 화면을 어둡게 하는 단계는 돌아오지 않음")
+	_battle.call("_on_unit_selected", _units[1])
+	_check(tutorial.overlay.message() != TutorialContent.HINTS[TutorialContent.MOVE], "이동은 한 번만 다시 알림: " + tutorial.overlay.message())
+	await _close()
 
 
 ## 9개 스테이지에서 되는대로 걷고 뛴 뒤 모두 취소하면 처음 상태와 같다. 굴린 이동에서는 막힌다.
