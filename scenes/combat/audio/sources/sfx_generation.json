@@ -434,6 +434,66 @@
             "prompt": "Dry close studio recording of acoustic instruments for a fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 3 seconds, isolated by complete silence. Each take: one hard stick hit on a tight rawhide frame drum with a loud skin crack, at the same moment a rough animal horn blows a menacing note A3 sliding up to B-flat 3 for 0.8 seconds, and a cracked bronze bell rings once. About 1.3 seconds, ominous, strong midrange, clearly audible on laptop speakers. No sub bass, no synthesizer, no voices, no background music, no hiss."
           }
         }
+      },
+      "fire_burst": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 8021,
+            "takes": {
+              "fire_burst": {
+                "start": 0.13,
+                "seconds": 1.0
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate loud takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: dry straw and oil catch fire at once: a bright rushing flame burst in the midrange and treble, immediately followed by many sharp crackles and pops of burning twigs for half a second. About 0.8 seconds. No low rumble, no bass, no explosion, no reverb, no hiss between takes, no music, no voices."
+          }
+        }
+      },
+      "absolute_failure": {
+        "recordings": {
+          "A": {
+            "seconds": 19.0,
+            "seed": 8041,
+            "takes": {
+              "absolute_failure": {
+                "start": 4.04,
+                "seconds": 0.95
+              }
+            },
+            "prompt": "Dry close studio recording of small acoustic instruments for a cozy fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 3 seconds, isolated by complete silence. Each take: one dry wooden crack, and with no pause three quick wooden xylophone notes stepping down D5, B-flat 4, F4, all four sounds within 0.8 seconds, the last note damped by hand. Bright wooden midrange, clearly audible on laptop speakers, serious, not comical. No bass, no synthesizer, no 8-bit tones, no voices, no background music, no hiss, a very short natural decay."
+          }
+        }
+      },
+      "shield_block": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 8061,
+            "takes": {
+              "shield_block": {
+                "start": 4.962,
+                "seconds": 0.45
+              }
+            },
+            "prompt": "Dry close studio recording of small acoustic instruments for a cozy fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a soft mallet hits a small bronze gong plate that is damped at once: a clear protective ring, no body hit. About 0.4 seconds. Warm wood, plucked harp and small brass bells only. No synthesizer, no 8-bit tones, no voices, no background music, no hiss, a very short natural decay."
+          }
+        }
+      },
+      "jackpot": {
+        "recordings": {
+          "C": {
+            "seconds": 19.0,
+            "seed": 8073,
+            "takes": {
+              "jackpot": {
+                "start": 14.862,
+                "seconds": 1.15
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate loud takes of the same action, evenly spaced, one take about every 3 seconds, isolated by complete silence. Each take: a big handful of about twenty small seashells is poured quickly into a wooden bowl, a bright dense clattering rush that starts at full strength and thins out into the last few single clicks. About 1.0 second. No instruments, no bells, no bass, no reverb, no hiss, no music, no voices."
+          }
+        }
       }
     }
   }

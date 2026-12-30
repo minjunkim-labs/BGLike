@@ -1670,9 +1670,12 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if revision != resolution.revision or is_over():
 		return true
 	exploded.emit(area)
+	acted.emit(actor, "firework_arrow")
 	if revision != resolution.revision:
 		return true
 	for area_cell: Vector2i in area:
+		if revision != resolution.revision or is_over():
+			return true
 		touch_attribute(area_cell, "fire", actor)
 	for target: CombatUnit in targets:
 		if revision != resolution.revision or is_over():

@@ -246,11 +246,12 @@ func _on_damaged(target: Object) -> void:
 		and not _low_units.has(unit.get_instance_id()))
 	if newly_low:
 		_low_units[unit.get_instance_id()] = true
-	# 기다리는 사이 다음 피해가 시작될 수 있어, 무엇이 준 피해인지 먼저 적어 둔다.
+	# 기다리는 사이 다음 피해가 시작될 수 있어, 무엇이 준 피해인지, 방어막이 다 막았는지 먼저 적어 둔다.
 	var ticking: String = _actions.resolution.ticking
+	var shielded: bool = _actions.resolution.shielded
 	if _is_muted() or (unit != null and not await _arrived(unit)):
 		return
-	_sounds.play_hit(target, ticking)
+	_sounds.play_hit(target, ticking, shielded)
 	if newly_low:
 		show_reaction(unit, "sweat")
 
@@ -532,6 +533,7 @@ func _on_status_ticked(unit: CombatUnit, kind: String, _amount: int) -> void:
 func _on_oil_ignited(cells: Array[Vector2i]) -> void:
 	if _is_muted():
 		return
+	_sounds.play(&"fire_burst")
 	for cell: Vector2i in cells:
 		_hit_effects.play_ignite(_map.map_to_surface(cell))
 

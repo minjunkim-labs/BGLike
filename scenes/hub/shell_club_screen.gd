@@ -295,6 +295,7 @@ func roll() -> void:
 	board.stop_pointing()
 	refresh()
 	if _due > 0:
+		_play_cue(&"jackpot")
 		# 받을 때까지 잠가 둔다. 연달아 누르던 손이 딴 조개를 보지도 않고 받지 않게 버튼은 조금 뒤에 고른다.
 		await get_tree().create_timer(RESULT_HOLD, false).timeout
 		if is_inside_tree() and _due > 0:

@@ -25,7 +25,8 @@ func _check(condition: bool, message: String) -> void:
 func _hear(node: Node) -> void:
 	var player: AudioStreamPlayer = node as AudioStreamPlayer
 	if player != null and player.stream in [ForgeScreen.SUCCESS_SOUND, ForgeScreen.BREAK_SOUND,
-			CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND, CombatDiceRollView.ABSOLUTE_SUCCESS_SOUND]:
+			CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND,
+			CombatDiceRollView.ABSOLUTE_SUCCESS_SOUND, CombatDiceRollView.ABSOLUTE_FAILURE_SOUND]:
 		_heard.append(player.stream)
 
 
