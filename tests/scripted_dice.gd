@@ -94,6 +94,7 @@ func chance() -> float:
 		if not _seeded:
 			_mismatches.append("확률 준비값 부족")
 		return super()
+	rolls += 1
 	var value: float = _chances.pop_front()
 	if value < 0.0 or value >= 1.0:
 		_mismatches.append("확률 %s은 0 이상 1 미만 밖" % value)
@@ -105,6 +106,7 @@ func roll_between(low: int, high: int) -> int:
 		if not _seeded:
 			_mismatches.append("준비값 부족 d%d" % high)
 		return super(low, high)
+	rolls += 1
 	var value: int = _values.pop_front()
 	var expected_high: int = _sides.pop_front() if not _sides.is_empty() else high
 	if expected_high != high:

@@ -36,6 +36,7 @@
 | `scenes/combat/cover.gd` | `CombatCover` | 3차원 중심 선분 전엄폐 판정 |
 | `scenes/combat/checks.gd` | `CombatChecks` | 명중·내성·유리/불리·절대면 판정 |
 | `scenes/combat/dice.gd` | `CombatDice` | 주사위 RNG seam |
+| `scenes/combat/move_undo.gd` | `CombatMoveUndo` | 주사위를 굴리기 전의 이동 취소. 이동 앞뒤 상태를 견주어 되돌린다 |
 | `scenes/combat/dice_roll.gd` | `CombatDiceRoll` | 머리 위 굴림 연출 데이터 |
 | `scenes/combat/dice_roll_view.gd` | `CombatDiceRollView` | 머리 위 주사위 굴림 UI·연출 |
 | `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름·개미지옥 장판, 점화·나무 불탐·저장 검증 |
@@ -87,11 +88,11 @@
 
 ## `tests/` 검사 스크립트
 
-`*_test.gd` 46개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
+`*_test.gd` 48개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
 
 | 영역 | 스크립트 |
 | --- | --- |
-| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
+| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_undo_test.gd`(이동 취소), `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`(유닛 정보·스킬 칸·기록·배치·결과)와 `combat_hud_guidance_test.gd`(설명 창·안내 문구)·`combat_hud_input_test.gd`(마우스·키보드 입력)·`combat_hud_portrait_test.gd`(턴 순서 초상)·`combat_hud_camera_test.gd`(카메라)·`combat_hud_map_test.gd`(지형·칸 표시)·`combat_hud_presentation_test.gd`(이동·공격·반응 연출), `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
 | 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `screen_guide_test.gd`(정비와 거점을 처음 열 때의 안내), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
