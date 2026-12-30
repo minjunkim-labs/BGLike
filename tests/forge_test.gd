@@ -480,6 +480,7 @@ func _test_screen_result() -> void:
 	await _wait_roll(screen)
 	var shown: Array = _words(screen.work)
 	_check(shown.has("유지") and shown.count("고정됨") == 1, "더 낫지 않으면 유지로 알리고 고정한 수치를 표시: %s" % [shown])
+	_check(_accented(screen) == ["Keep"], "더 낫지 않으면 유지 버튼이 두드러짐")
 	_check(_words(_button(screen, "Keep").get_parent()) == ["이전 수치", "명중", "+8", "피해", "+10"]
 		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "고정됨", "피해", "+8", "▼2"],
 		"이전 수치와 새 수치를 나란히 견줌: %s" % [shown])
@@ -500,6 +501,7 @@ func _test_screen_result() -> void:
 	await _wait_roll(screen)
 	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "success"), "강화가 늘면 주사위도 성공 그림")
 	_check(_words(screen.work).has("성공"), "굴리기 전에 본 이름으로 결과를 알림: %s" % [_words(screen.work)])
+	_check(_accented(screen) == ["Take"], "더 나으면 받기 버튼이 두드러짐")
 	_close(screen, forge)
 	# 합은 같고 받는 수치만 바뀌면 유지로 센다.
 	forge = _forge([2, 1], [20, 2])
@@ -539,6 +541,8 @@ func _test_screen_fates() -> void:
 		var screen: ForgeScreen = await _open(forge)
 		_button(screen, "Hold_attack_bonus").button_pressed = case[1]
 		var shown: Array = _words(_button(screen, "Roller_0")).slice(-6)
+		var pips: Array = screen.work.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is ForgeMarks.Pips)
+		_check(pips.map(func(pip: ForgeMarks.Pips) -> int: return pip.points) == [case[0].get("attack_bonus", 0), case[0].get("damage_bonus", 0)], "강화만큼 칸을 채움: %s" % [case[0]])
 		_check([shown[1], shown[3], shown[5]] == case[2], "지금 강화와 견준 확률: %s %s" % [case, shown])
 		_close(screen, forge)
 	# 수치 하나, 하나를 고정한 때, 절대성공면이 있을 때도 셋을 더하면 100이고 띠의 칸을 더하면 띠의 폭이다.
@@ -569,8 +573,16 @@ func _test_screen_fates() -> void:
 	small.party[0].weapon = _sword(small)
 	opened.refresh()
 	_check(_button(opened, "Roller_0").tooltip_text == "마법사의 힘 d4\n강화 없음", "d4는 강화가 없다고만 알림: %s" % _button(opened, "Roller_0").tooltip_text)
+	small.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: 1}
+	opened.refresh()
+	_check(_button(opened, "Roller_0").tooltip_text.ends_with("절대성공 면 1개: 피해 +3 이상, 비용 환급"), "고정하지 않은 수치의 절대성공 값: %s" % _button(opened, "Roller_0").tooltip_text)
 	_check((_button(opened, "Hold_attack_bonus") as Button).text == "고정됨", "고정한 버튼은 글도 바뀜")
 	_close(opened, small)
+
+
+## 금색으로 두드러진 고르기 버튼.
+func _accented(screen: ForgeScreen) -> Array:
+	return ["Keep", "Take"].filter(func(button: String) -> bool: return _button(screen, button).theme_type_variation == &"AccentButton")
 
 
 func _words(top: Node) -> Array:

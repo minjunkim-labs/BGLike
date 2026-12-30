@@ -4014,7 +4014,7 @@ msgid "두 수치에 무작위로 나뉩니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "절대성공 면 %d개: 모두 최대치, 비용 환급"
+msgid "절대성공 면 %d개: %s 이상, 비용 환급"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd

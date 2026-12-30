@@ -412,9 +412,11 @@ func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 	var most: int = mini(ForgeRules.total_of(CombatChecks.face_value(odds.sides, odds.sides - odds.absolutes)), CombatLoot.ENHANCE_LIMIT)
 	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), odds.sides]]
 	var limits: PackedStringArray = []
+	var highest: PackedStringArray = []
 	for stat: String in stats:
 		if stat not in held:
 			limits.append("%s +%d" % [CombatLoot.stat_label(stat), CombatLoot.enhance_value(stat, most)])
+			highest.append("%s +%d" % [CombatLoot.stat_label(stat), CombatLoot.enhance_value(stat, CombatLoot.ENHANCE_LIMIT)])
 	if most == 0:
 		lines.append(tr("강화 없음"))
 	else:
@@ -424,7 +426,7 @@ func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 		elif stats.size() > 1:
 			lines.append(tr("두 수치에 무작위로 나뉩니다."))
 	if odds.absolutes > 0:
-		lines.append(tr("절대성공 면 %d개: 모두 최대치, 비용 환급") % odds.absolutes)
+		lines.append(tr("절대성공 면 %d개: %s 이상, 비용 환급") % [odds.absolutes, ", ".join(highest)])
 	return "\n".join(lines)
 
 
@@ -594,6 +596,7 @@ func _add_choice(before: VBoxContainer, after: VBoxContainer, better: bool) -> v
 	(take if better else keep).theme_type_variation = &"AccentButton"
 	for button: Button in [keep, take]:
 		button.custom_minimum_size.y = CHOICE_HEIGHT
+		button.add_theme_stylebox_override("focus", _focus_ring())
 
 
 func _owner_unit() -> CombatUnit:
