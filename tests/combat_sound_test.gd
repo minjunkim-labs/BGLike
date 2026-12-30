@@ -4,8 +4,8 @@ extends SceneTree
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const MAX_SHORT_SECONDS: float = 1.2
-## 막이 시작될 때 한 번 나는 소리는 막 문양이 떠 있는 동안 이어진다.
-const LONG_CUES: Dictionary[StringName, float] = {&"act_start": 2.0}
+## 막과 보스전이 시작될 때 한 번 나는 소리는 문양과 이름표가 떠 있는 동안 이어진다.
+const LONG_CUES: Dictionary[StringName, float] = {&"act_start": 2.0, &"boss_intro": 1.5}
 ## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, 주사위 굴림은 1.06.
 const VARIANT_CUES: Array[StringName] = [
 	&"hit_flesh", &"hit_metal", &"hit_wood", &"hit_stone", &"miss",
@@ -144,7 +144,7 @@ func _test_fast_skips() -> void:
 		_check(not CombatSounds.fast_skips(cue, INF, 4.0), "처음 나는 cue는 건너뛰지 않음: %s" % cue)
 	for cue: StringName in [&"turn_enemy", &"turn_ally", &"downed", &"heal", &"shield", &"shout", &"critical"]:
 		_check(not CombatSounds.fast_skips(cue, inside, 4.0), "신호음은 4배속에서도 남: %s" % cue)
-	for cue: StringName in [&"bow_shot", &"poison_tick", &"pickup"]:
+	for cue: StringName in [&"bow_shot", &"poison_tick", &"burn_tick", &"pickup"]:
 		var gap: float = CombatSounds.CUES[cue]["gap"]
 		for speed: float in [1.0, 4.0]:
 			_check(CombatSounds.fast_skips(cue, gap * 0.9, speed), "간격이 있는 cue는 %d배속에서도 잇달아 나지 않음: %s" % [speed, cue])
@@ -282,12 +282,19 @@ func _test_battle_events() -> void:
 	_expect("밀치기·효시·기름병·줍기(잇달아 주우면 한 번, 나머지 동작은 없음)", [&"shove", &"whistle_arrow", &"bottle_oil", &"pickup"])
 	(battle.get("presentation") as CombatPresentation).call("_on_reaction_requested", "counter", "")
 	_expect("반응 확인", [&"reaction_alert"])
-	# 독 틱은 때린 소리 대신 독 소리만 낸다. 화상은 그대로다.
+	turns.turn_started.emit(ally)
+	heard.clear()
+	turns.turn_started.emit(enemy)
+	sounds.play_boss_intro()
+	_check(heard == [&"turn_enemy", &"boss_intro"] and not sounds.player(&"turn_enemy").playing and sounds.player(&"boss_intro").playing,
+		"보스 등장 소리가 턴 신호를 대신함: %s" % [heard])
+	heard.clear()
+	# 화상·독 틱은 때린 소리 대신 제 소리만 낸다.
 	enemy.hit_points = 30
 	enemy.status_effects.clear()
 	actions.apply_status(ally, enemy, "burn")
 	actions.status_clock.on_turn_started(enemy)
-	_expect("화상 틱", [&"hit_flesh"])
+	_expect("화상 틱", [&"burn_tick"])
 	enemy.status_effects.clear()
 	actions.apply_status(ally, enemy, "poison")
 	actions.dice = ScriptedDice.new([1], [20])

@@ -404,6 +404,36 @@
             "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a steel blade snaps under a hammer: one harsh metal crack, then two broken pieces fall and clatter on stone. About 0.9 seconds, decisive. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
           }
         }
+      },
+      "burn_tick": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 8031,
+            "takes": {
+              "burn_tick": {
+                "start": 0.465,
+                "seconds": 0.42
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate loud takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a splash of water hits a very hot iron pan: one bright continuous frying sizzle that starts at full strength and dies away smoothly over 0.4 seconds. No tap, no knock, no bass, no reverb, no hiss between takes, no music, no voices."
+          }
+        }
+      },
+      "boss_intro": {
+        "recordings": {
+          "A": {
+            "seconds": 19.0,
+            "seed": 8051,
+            "takes": {
+              "boss_intro": {
+                "start": 0.705,
+                "seconds": 1.44
+              }
+            },
+            "prompt": "Dry close studio recording of acoustic instruments for a fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 3 seconds, isolated by complete silence. Each take: one hard stick hit on a tight rawhide frame drum with a loud skin crack, at the same moment a rough animal horn blows a menacing note A3 sliding up to B-flat 3 for 0.8 seconds, and a cracked bronze bell rings once. About 1.3 seconds, ominous, strong midrange, clearly audible on laptop speakers. No sub bass, no synthesizer, no voices, no background music, no hiss."
+          }
+        }
       }
     }
   }

@@ -38,6 +38,7 @@ const CUES: Dictionary = {
 	&"bow_shot": {"file": "bow_shot.ogg", "db": 0.0, "variants": VARIANTS, "pitch": PITCH, "gap": 0.15},
 	&"shove": {"file": "shove.ogg", "db": 0.0, "variants": VARIANTS, "pitch": PITCH},
 	&"poison_tick": {"file": "poison_tick.ogg", "db": 0.0, "variants": 2, "pitch": PITCH, "gap": 0.3},
+	&"burn_tick": {"file": "burn_tick.ogg", "db": 0.0, "gap": 0.3},
 	&"bottle_oil": {"file": "bottle_oil.ogg", "db": 0.0},
 	&"crate_break": {"file": "crate_break.ogg", "db": 0.0, "variants": 2, "pitch": PITCH},
 	&"rock_break": {"file": "rock_break.ogg", "db": 0.0, "variants": 2, "pitch": PITCH},
@@ -46,6 +47,7 @@ const CUES: Dictionary = {
 	&"pickup": {"file": "pickup.ogg", "db": 0.0, "gap": 0.3},
 	&"reaction_alert": {"file": "reaction_alert.ogg", "db": 0.0},
 	&"act_start": {"file": "act_start.ogg", "db": 0.0},
+	&"boss_intro": {"file": "boss_intro.ogg", "db": 0.0},
 	&"ambient_water": {"file": "ambient_water.ogg", "db": AMBIENT_VOLUME_DB, "loop": true},
 	&"ambient_wind": {"file": "ambient_wind.ogg", "db": AMBIENT_VOLUME_DB, "loop": true},
 }
@@ -54,6 +56,8 @@ const ACTION_CUES: Dictionary[String, StringName] = {
 	"shove": &"shove", "whistle": &"whistle_arrow", "oil_throw": &"bottle_oil", "oil_bottle": &"bottle_oil",
 	"pick_up": &"pickup",
 }
+## 턴 시작 틱(CombatResolution.ticking) → 타격음을 대신하는 cue.
+const TICK_CUES: Dictionary[String, StringName] = {"burn": &"burn_tick", "poison": &"poison_tick"}
 ## 고철로봇 세 종류. 이 밖의 유닛은 살로 듣는다.
 const ROBOT_KINDS: Array[CombatUnit.Kind] = [
 	CombatUnit.Kind.SCRAP_ROBOT_1000, CombatUnit.Kind.SCRAP_ROBOT_2000, CombatUnit.Kind.SCRAP_ROBOT_3000,
@@ -112,11 +116,11 @@ func play(cue: StringName) -> void:
 	played.emit(cue)
 
 
-## 피해를 받은 쪽(유닛 또는 상자·바위)의 재질 소리. ticking이 poison이면 독 소리가 대신한다.
+## 피해를 받은 쪽(유닛 또는 상자·바위)의 재질 소리. 화상·독 틱(ticking)이면 그 소리가 대신한다.
 ## 방금 부서진 오브젝트는 이어서 부서지는 소리가 나므로 때린 소리를 겹치지 않는다.
 func play_hit(target: Object, ticking: String = "") -> void:
-	if ticking == "poison":
-		play(&"poison_tick")
+	if TICK_CUES.has(ticking):
+		play(TICK_CUES[ticking])
 	elif not (target is CombatGrid.Prop and (target as CombatGrid.Prop).hit_points <= 0):
 		play(hit_cue(target))
 
@@ -124,6 +128,13 @@ func play_hit(target: Object, ticking: String = "") -> void:
 ## 나무 상자나 바위·바위벽이 부서지는 소리.
 func play_break(kind: String) -> void:
 	play(&"crate_break" if kind == "crate" else &"rock_break")
+
+
+## 보스가 있는 전투의 시작. 같은 순간에 나는 첫 턴 신호를 대신한다.
+func play_boss_intro() -> void:
+	for cue: StringName in [&"turn_ally", &"turn_enemy"]:
+		_players[cue].stop()
+	play(&"boss_intro")
 
 
 func play_action(action: String) -> void:

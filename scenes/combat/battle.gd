@@ -1619,6 +1619,7 @@ func _show_boss_intro() -> void:
 			if GameSettings.shake_enabled:
 				camera.glance_at(unit, BOSS_INTRO_HOLD)
 			presentation.show_nameplate(unit, unit.get_display_name(), BOSS_INTRO_HOLD)
+			sounds.play_boss_intro()
 			return
 
 

@@ -2,7 +2,7 @@
 """전투·UI 효과음(#628)과 승리 곡(#1046)을 OGG로 쓴다.
 
 발소리(흙·돌)·점프는 Kenney CC0 원본(kenney/ 폴더)을 잘라 다듬어 만든다.
-전투 불능·착지(#558)와 CODEX_VARIANTS의 15종은 OpenAI Codex Sound로 만든 AI 효과음(codex_sound/ 폴더)의 크기만 맞춘다. 갈래도 각각 생성한 소리다.
+전투 불능·착지(#558)와 CODEX_VARIANTS의 17종은 OpenAI Codex Sound로 만든 AI 효과음(codex_sound/ 폴더)의 크기만 맞춘다. 갈래도 각각 생성한 소리다.
 타격·치명타(#1046)는 Kenney CC0 원본에 합성한 중간 음역(짧은 파열음, 나무·금속 울림)을 겹친다.
 턴 신호·주사위·회복·방어막·함성·UI(#1046)는 나무·종·하프·뿔피리의 진동을 흉내 내 numpy로 합성한다(외부 샘플 없음).
 빗나감과 물 발소리(#1046)는 합성음에 Kenney CC0 원본을 조금 섞는다. 환경음은 순환 잡음이다.
@@ -386,7 +386,7 @@ def land(v=1):
 ## Codex Sound로 만든 나머지 소리(#558, 2026-12-30)와 갈래 수. 원본의 크기를 이미 맞춰 두어 CODEX_GAIN에 있는 것만 바꾼다
 CODEX_VARIANTS = {"bow_shot": 3, "shove": 3, "poison_tick": 2, "bottle_oil": 1, "crate_break": 2, "rock_break": 2,
                   "wall_rise": 1, "whistle_arrow": 1, "pickup": 1, "reaction_alert": 1, "absolute_success": 1,
-                  "act_start": 1, "forge_success": 1, "forge_break": 1, "coins": 1}
+                  "act_start": 1, "forge_success": 1, "forge_break": 1, "coins": 1, "burn_tick": 1, "boss_intro": 1}
 ## bow_shot 1번은 피크 때문에 작은 2번에 맞춘다. absolute_success는 다른 주사위 소리처럼 -10dB로 재생하므로 그만큼 키운다
 CODEX_GAIN = {"bow_shot": -2.0, "absolute_success": 10.0}
 
