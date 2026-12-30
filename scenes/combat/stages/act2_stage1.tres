@@ -33,9 +33,9 @@ stone_cells = Array[Vector2i]([Vector2i(6, 3), Vector2i(10, 0), Vector2i(11, 0),
 scenery = Dictionary[Vector2i, String]({
 Vector2i(3, 9): "ruin_wall",
 Vector2i(5, 5): "tree",
-Vector2i(5, 9): "tree",
-Vector2i(7, 2): "tree"
+Vector2i(5, 9): "tree"
 })
+removed_tree_cells = Array[Vector2i]([Vector2i(7, 2)])
 tile_set = ExtResource("2_tiles")
 ally_cells = Array[Vector2i]([Vector2i(2, 7), Vector2i(1, 8)])
 enemies = ExtResource("3_enemies")

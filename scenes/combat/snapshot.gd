@@ -18,7 +18,7 @@ class StageMeta extends RefCounted:
 		for child: Node in enemies.get_children():
 			meta.identities.append([(child as CombatUnit).kind, false])
 		enemies.free()
-		meta.tree_cells = stage.tree_cells()
+		meta.tree_cells = stage.tree_cells() + stage.removed_tree_cells
 		meta.crate_count = stage.crate_cells.size()
 		return meta
 

@@ -276,6 +276,27 @@ func _test_tree_save() -> void:
 		"전투를 다시 열면 나무가 초기 배치로 돌아옴")
 	await _free(restored)
 	await _free(battle)
+	await _test_removed_tree_save()
+
+
+## 지도에서 뺀 나무를 빼기 전에 태운 저장도 이어지고, 그 칸은 그냥 바닥이다.
+func _test_removed_tree_save() -> void:
+	var found: int = 0
+	for index: int in range(9):
+		var battle: Node2D = _battle(index)
+		var stage: CombatStage = (battle.get("stages") as Array)[index]
+		for cell: Vector2i in stage.removed_tree_cells:
+			found += 1
+			var state: Dictionary = battle.call("combat_state")
+			state.burned_trees = [cell]
+			var restored: Node2D = _battle(-1)
+			_check(restored.call("restore_combat", state), "뺀 나무를 태운 저장도 복원: %d %s" % [index, cell])
+			var actions: CombatActions = restored.get("actions")
+			_check(actions.burned_trees.is_empty() and not actions.grid.is_tree(cell) and not actions.grid.is_blocked(cell),
+				"뺀 나무 칸은 열린 바닥: %d %s" % [index, cell])
+			await _free(restored)
+		await _free(battle)
+	_check(found == 3, "뺀 나무 세 칸을 모두 검사: %d" % found)
 
 
 ## 자동 저장마다 파일에서 다시 읽은 저장과 그 순간의 전투 상태를 모은다.
