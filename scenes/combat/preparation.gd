@@ -572,9 +572,10 @@ func _render_detail() -> void:
 			unequip.pressed.connect(func() -> void: unequip_armor(ally))
 		"weapon":
 			# 방어구에는 있는 버튼이 말없이 빠지지 않게, 끈 채로 두고 까닭은 가리킬 때 보인다.
-			var fixed: Button = _button(actions, tr("가방으로 해제"), "UnequipWeapon%d" % selected_index)
-			fixed.tooltip_text = tr("무기는 해제할 수 없습니다.")
-			fixed.disabled = true
+			if not item.is_empty():
+				var fixed: Button = _button(actions, tr("가방으로 해제"), "UnequipWeapon%d" % selected_index)
+				fixed.tooltip_text = tr("무기는 해제할 수 없습니다.")
+				fixed.disabled = true
 	var buttons: Array[Button] = []
 	if actions.get_child_count() > 0:
 		info.add_child(foot)
