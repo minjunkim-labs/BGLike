@@ -28,6 +28,8 @@ const RUIN_RATE: float = 0.14
 ## 무너진 벽끼리 비우는 칸 수. 같은 그림이 줄지어 서면 찍어 낸 것처럼 보인다.
 const RUIN_GAP: int = 1
 const LONE_RATE: float = 0.006
+## 돌바닥의 무너진 벽 사이에 바위가 섞이는 비율.
+const RUIN_ROCK_RATE: float = 0.048
 ## 맵 끝에서 이어지는 길과 물길이 옆으로 한 칸 꺾이는 비율.
 const BEND_RATE: float = 0.3
 const GROUND_SHADER: Shader = preload("res://scenes/combat/art/backdrop_ground.gdshader")
@@ -125,7 +127,7 @@ func _soften_edges(map: CombatMap, ground: TileMapLayer, floors: Dictionary[Vect
 			ground.add_child(fringe)
 
 
-## 숲·바위밭·폐허마다 소품을 무리 지어 두고 그 사이는 비운다. 길과 물에는 두지 않는다.
+## 숲·바위밭·폐허마다 소품을 무리 지어 두고 그 사이는 비운다. 무너진 벽끼리는 붙지 않는다. 길과 물에는 두지 않는다.
 func _place_props(map: CombatMap, props: Node2D, floors: Dictionary[Vector2i, int], stage: CombatStage, act: int,
 		random: RandomNumberGenerator) -> void:
 	var material: ShaderMaterial = _shaded(PROP_SHADER, act)
@@ -145,7 +147,7 @@ func _place_props(map: CombatMap, props: Node2D, floors: Dictionary[Vector2i, in
 			if roll < RUIN_RATE and not crowded:
 				id = "ruin_wall"
 				walls.append(cell)
-			elif roll > 1.0 - LONE_RATE * 8.0:
+			elif roll > 1.0 - RUIN_ROCK_RATE:
 				id = "rock"
 		elif groves.get_noise_2dv(cell) > GROVE_LEVELS[act - 1]:
 			id = "tree" if roll < GROVE_RATE else ""
