@@ -82,6 +82,7 @@ func _ready() -> void:
 			left.emit())
 	layout.add_child(leave_button)
 	tooltip.format = ItemCell.format_tooltip
+	tooltip.place = _tooltip_spot
 	add_child(tooltip)
 	refresh()
 	focus_first()
@@ -150,9 +151,26 @@ func choose(cell_name: String) -> void:
 	var cell: Button = body.find_child(cell_name, true, false) as Button if not cell_name.is_empty() else null
 	if cell != null:
 		cell.button_pressed = true
+		# 앞서 포커스를 받던 칸의 설명을 닫는다. 눌러서 고른 칸은 이미 포커스가 있다.
+		cell.grab_focus()
 	elif cells.get_pressed_button() != null:
 		cells.get_pressed_button().set_pressed_no_signal(false)
 	refresh_detail()
+
+
+## 설명을 둘 자리. 위에 자리가 없는 본문의 칸은 아래 대신 옆에 두어, 그 아래 판과 설명 칸의 제목을 가리지 않는다.
+func _tooltip_spot(target: Control, tooltip_size: Vector2) -> Vector2:
+	var bounds: Rect2 = tooltip.room()
+	var rect: Rect2 = target.get_global_rect()
+	var above: float = rect.position.y - tooltip_size.y - 4
+	if above >= bounds.position.y:
+		return Vector2(rect.position.x, above)
+	if not body.is_ancestor_of(target):
+		return Vector2(rect.position.x, rect.end.y + 4)
+	var beside: float = rect.end.x + 4
+	if beside + tooltip_size.x > bounds.end.x:
+		beside = rect.position.x - tooltip_size.x - 4
+	return Vector2(beside, minf(rect.position.y, detail_panel.global_position.y - tooltip_size.y - 4))
 
 
 ## 시설의 이름.

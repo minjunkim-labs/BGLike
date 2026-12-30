@@ -45,6 +45,7 @@ func _run() -> void:
 	await _test_flow()
 	await _test_pause_while_rolling()
 	await _test_shown_values()
+	await _test_tooltip_spot()
 	await _test_fallen_ally_and_full_bag()
 	await _test_no_hub()
 	await _test_receivers()
@@ -521,6 +522,37 @@ func _test_shown_values() -> void:
 	var threat: bool = battle.get("threat_visible")
 	await _press(KEY_T)
 	_check(battle.get("threat_visible") == threat, "상점에서 T는 적 공격 범위를 켜지 않음")
+	await _close(battle)
+
+
+## 물건의 설명은 흥정·감정 칸과 아래 설명 칸을 가리지 않는다. F로 펼친 동안만 흥정·감정 칸의 위 끝에 닿을 수 있다. 흥정이나 감정을 고르면 물건의 설명을 닫는다.
+func _test_tooltip_spot() -> void:
+	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	battle.party[0].armor = battle.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 3})
+	await _win(battle)
+	_to_hub(battle)
+	var shop: ShopScreen = battle.hub_screen
+	shop.shop.stock[2] = battle.loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6, "intelligence_modifier": 1})
+	for locale: String in ["en", "ko"]:
+		TranslationServer.set_locale(locale)
+		shop.refresh()
+		var deals: Control = shop.body.get_child(0).get_child(1) as Control
+		for index: int in range(shop.shop.stock.size()):
+			var cell: Control = shop.find_child("Stock%d" % index, true, false) as Control
+			shop.leave_button.grab_focus()
+			cell.grab_focus()
+			await create_timer(0.7).timeout
+			for unfold: bool in [false, true]:
+				if unfold:
+					shop.tooltip._toggle_pin(false)
+				var tip: Rect2 = shop.tooltip.get_global_rect()
+				_check(shop.tooltip.is_active(cell) and not tip.intersects(shop.detail_panel.get_global_rect())
+					and (unfold or not tip.intersects(deals.get_global_rect())) and not tip.intersects(cell.get_global_rect()),
+					"%s, 물건 %d의 설명이 아래 칸을 가리지 않음: %s" % [locale, index, tip])
+		(shop.find_child("Stock0", true, false) as Control).grab_focus()
+		await create_timer(0.7).timeout
+		shop.choose("Haggle1")
+		_check(not shop.tooltip.visible, "흥정을 고르면 물건의 설명을 닫음")
 	await _close(battle)
 
 
