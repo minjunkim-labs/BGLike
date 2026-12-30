@@ -75,7 +75,7 @@ ART = ROOT / "scenes/combat/art/dice"
 
 def names():
     return ([f"d{sides}.png" for sides in SIDES]
-            + [f"d{sides}_{state}.png" for sides in SIDES for state in RESULTS + ROLLING_FRAMES + ("badge",)])
+            + [f"d{sides}_{state}.png" for sides in SIDES for state in RESULTS + ROLLING_FRAMES + ("badge",)] + ["digits.png"])
 
 
 class DrawDiceTest(unittest.TestCase):
@@ -93,9 +93,9 @@ class DrawDiceTest(unittest.TestCase):
             run_generator(output)
             self.assertEqual(sorted(path.name for path in Path(output).iterdir()), sorted(names()))
             for name in names():
-                side = 24 if name.endswith("_badge.png") else 48
+                size = (80, 11) if name == "digits.png" else (24, 24) if name.endswith("_badge.png") else (48, 48)
                 width, height, rows = read_pixels(Path(output) / name)
-                self.assertEqual((width, height), (side, side), name)
+                self.assertEqual((width, height), size, name)
                 self.assertTrue(opaque(rows), name)
 
     def test_every_size_has_its_own_outline_and_material(self):
@@ -113,8 +113,9 @@ class DrawDiceTest(unittest.TestCase):
         generator = importlib.util.spec_from_file_location("draw_dice", GENERATOR)
         module = importlib.util.module_from_spec(generator)
         generator.loader.exec_module(module)
-        block = re.search(r"NUMBER_CENTERS[^{]*\{(.*?)\}", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8"), re.S).group(1)
-        centers = {int(s): (int(x), int(y)) for s, x, y in re.findall(r"(\d+): Vector2\((\d+), (\d+)\)", block)}
+        block = re.search(r"const NUMBER_CENTERS[^{]*\{(.*?)\}", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8"), re.S).group(1)
+        centers = {int(sides): tuple((int(x), int(y)) for x, y in re.findall(r"Vector2i\((\d+), (\d+)\)", spots))
+                   for sides, spots in re.findall(r"(\d+): \[(.*?)\]", block)}
         self.assertEqual(module.MARKS, centers)
 
     def test_results_put_a_ring_around_the_same_body(self):

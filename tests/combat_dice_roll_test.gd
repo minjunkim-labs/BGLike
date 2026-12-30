@@ -38,6 +38,8 @@ func _run() -> void:
 	_test_total_text()
 	_test_textures()
 	_test_rolling_frames()
+	_test_numbers_stay_on_the_front_facet()
+	_test_bounce_height()
 	_test_die_offset()
 	_test_effect_pixels()
 	_test_panel_placement()
@@ -85,10 +87,20 @@ func _test_textures() -> void:
 			_check(DiceArt.resting(sides, result).get_size() == Vector2(48, 48), "d%d %s 그림은 48×48이다" % [sides, result])
 		_check(DiceArt.badge(sides).get_size() == Vector2(24, 24), "d%d 면 수 그림은 24×24이다" % sides)
 		_check(DiceArt.NUMBER_CENTERS.has(sides), "d%d의 눈을 쓸 자리가 있다" % sides)
-	var glyphs: Dictionary = (load("res://scenes/combat/art/popups/glyphs.json") as JSON).data["sheets"]["numbers_small"]
-	_check(DiceArt.DIGIT_CELL == Vector2(glyphs["cell"][0], glyphs["cell"][1]) and glyphs["rows"][DiceArt.DIGIT_ROW] == "plain"
-		and DiceArt.DIGIT_WIDTHS == Array((glyphs["widths"] as Array).slice(0, 10), TYPE_INT, &"", null),
-		"주사위의 눈은 전투 숫자 그림의 칸과 폭을 그대로 쓴다")
+
+
+## 나올 수 있는 모든 눈이 앞면 하나 안에 다 들어간다. 숫자 자리의 그림이 한 색이면 모서리 선이나 옆면에 걸치지 않은 것이다.
+func _test_numbers_stay_on_the_front_facet() -> void:
+	for sides: int in CombatChecks.DIE_SIDES:
+		var body: Image = DiceArt.resting(sides).get_image()
+		for face: int in range(2, sides + 1):
+			var text: String = CombatChecks.face_text(sides, face)
+			var rect: Rect2i = DiceArt.number_rect(sides, text)
+			var colors: Dictionary[Color, bool] = {}
+			for y: int in range(rect.position.y, rect.end.y):
+				for x: int in range(rect.position.x, rect.end.x):
+					colors[body.get_pixel(x, y)] = true
+			_check(colors.size() == 1 and colors.keys()[0].a == 1.0, "d%d의 %s이 앞면 안에 다 들어간다: %s, 색 %d개" % [sides, text, rect, colors.size()])
 
 
 func _test_panel_placement() -> void:
@@ -167,26 +179,38 @@ func _test_rolling_frames() -> void:
 		_check(seen.size() == 4, "d%d 굴림 프레임 4장은 서로 다르다" % sides)
 
 
+func _test_bounce_height() -> void:
+	var peaks: Array[int] = []
+	var from: float = 0.0
+	for landing: float in CombatDiceRollView.BOUNCE_LANDINGS:
+		var peak: int = 0
+		for step: int in range(20):
+			peak = maxi(peak, CombatDiceRollView.bounce_height(lerpf(from, landing, step / 20.0)))
+		peaks.append(peak)
+		_check(CombatDiceRollView.bounce_height(landing) == 0, "%.2f초에 바닥에 닿는다" % landing)
+		from = landing
+	_check(peaks[0] > peaks[1] and peaks[1] > peaks[2] and peaks[2] > 0, "튈수록 낮아진다: %s" % [peaks])
+	_check(CombatDiceRollView.BOUNCE_LANDINGS[-1] < CombatDiceRollView.TUMBLE_TIME and CombatDiceRollView.bounce_height(CombatDiceRollView.TUMBLE_TIME) == 0,
+		"결과가 나올 때는 바닥에 멈춰 있다")
+
+
 func _test_die_offset() -> void:
 	var success: CombatChecks.RollResult = _result([9], 9, 12, true)
 	var failure: CombatChecks.RollResult = _result([3], 3, 6, false)
 	var absolute_success: CombatChecks.RollResult = _result([24], 24, 27, true, CombatChecks.Face.ABSOLUTE_SUCCESS)
 	var absolute_failure: CombatChecks.RollResult = _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)
-	_check(CombatDiceRollView.die_offset(success, true, 1, 0.0) == Vector2i(0, -CombatDiceRollView.HOP)
-		and CombatDiceRollView.die_offset(success, true, 2, 0.0) == Vector2i.ZERO
-		and CombatDiceRollView.die_offset(success, true, 7, 0.0) == Vector2i(0, -CombatDiceRollView.HOP),
-		"굴리는 동안 홀수 단계에 위로 튄다")
 	var shake: Array = [[0.015, Vector2i(1, 0)], [0.045, Vector2i(-1, 0)], [0.075, Vector2i(1, 0)], [0.105, Vector2i.ZERO]]
 	for entry: Array in shake:
-		_check(CombatDiceRollView.die_offset(failure, false, 8, entry[0]) == entry[1], "실패 흔들림 %.3f초" % entry[0])
-	_check(CombatDiceRollView.die_offset(absolute_failure, false, 8, 0.03) == Vector2i(0, 1)
-		and CombatDiceRollView.die_offset(absolute_failure, false, 8, 0.07) == Vector2i.ZERO,
+		_check(CombatDiceRollView.die_offset(failure, entry[0]) == entry[1], "실패 흔들림 %.3f초" % entry[0])
+	_check(CombatDiceRollView.die_offset(absolute_failure, 0.03) == Vector2i(0, 1)
+		and CombatDiceRollView.die_offset(absolute_failure, 0.07) == Vector2i.ZERO,
 		"절대실패는 1 논리px 내려앉았다 돌아온다")
-	_check(CombatDiceRollView.die_offset(success, false, 8, 0.03) == Vector2i.ZERO
-		and CombatDiceRollView.die_offset(absolute_success, false, 8, 0.03) == Vector2i.ZERO,
-		"성공·절대성공은 흔들리지 않는다")
+	for result: CombatChecks.RollResult in [success, absolute_success]:
+		_check(CombatDiceRollView.die_offset(result, 0.03) == Vector2i(0, -CombatDiceRollView.POP)
+			and CombatDiceRollView.die_offset(result, CombatDiceRollView.POP_TIME + 0.01) == Vector2i.ZERO,
+			"성공·절대성공은 한 번 튀고 흔들리지 않는다")
 	for result: CombatChecks.RollResult in [success, failure, absolute_success, absolute_failure]:
-		_check(CombatDiceRollView.die_offset(result, false, 8, CombatDiceRollView.EFFECT_TIME + 0.01) == Vector2i.ZERO,
+		_check(CombatDiceRollView.die_offset(result, CombatDiceRollView.EFFECT_TIME + 0.01) == Vector2i.ZERO,
 			"효과 시간이 지나면 모두 0이다")
 
 
@@ -195,20 +219,20 @@ func _test_effect_pixels() -> void:
 	_check(normal.is_empty(), "일반 면은 불티·파편이 없다")
 	var sparks_start: PackedVector2Array = CombatDiceRollView.effect_pixels(CombatChecks.Face.ABSOLUTE_SUCCESS, 0.0)
 	var sparks_late: PackedVector2Array = CombatDiceRollView.effect_pixels(CombatChecks.Face.ABSOLUTE_SUCCESS, 0.2)
-	_check(sparks_start.size() == 5 and sparks_late.size() == 5, "절대성공은 불티 5개다")
+	_check(sparks_start.size() == 9 and sparks_late.size() == 9, "절대성공은 불티 9개다")
 	var integers: bool = true
 	for point: Vector2 in sparks_late:
 		integers = integers and point == point.round()
 	_check(integers, "불티 좌표는 정수 논리 px다")
-	_check(sparks_start.size() == 5 and sparks_late.size() == 5 and sparks_late[2].length() > sparks_start[2].length(),
+	_check(sparks_late[4].length() > sparks_start[4].length(),
 		"불티는 시간이 지날수록 바깥으로 나간다")
-	_check(sparks_start[2].y < 0.0, "가운데 불티는 주사위 위쪽으로 나간다")
+	_check(sparks_start[4].y < 0.0, "가운데 불티는 주사위 위쪽으로 나간다")
 	var shards_start: PackedVector2Array = CombatDiceRollView.effect_pixels(CombatChecks.Face.ABSOLUTE_FAILURE, 0.0)
 	var shards_late: PackedVector2Array = CombatDiceRollView.effect_pixels(CombatChecks.Face.ABSOLUTE_FAILURE, 0.2)
-	_check(shards_start.size() == 3 and shards_late.size() == 3 and shards_late[0].y - shards_start[0].y >= 2.0,
-		"절대실패는 파편 3개가 아래로 떨어진다")
+	_check(shards_start.size() == 5 and shards_late.size() == 5 and shards_late[0].y - shards_start[0].y >= 2.0,
+		"절대실패는 파편 5개가 아래로 떨어진다")
 	for face: CombatChecks.Face in [CombatChecks.Face.ABSOLUTE_SUCCESS, CombatChecks.Face.ABSOLUTE_FAILURE]:
-		_check(CombatDiceRollView.effect_pixels(face, CombatDiceRollView.EFFECT_TIME + 0.01).is_empty(),
+		_check(CombatDiceRollView.effect_pixels(face, CombatDiceRollView.ABSOLUTE_EFFECT_TIME + 0.01).is_empty(),
 			"효과 시간이 지나면 불티·파편이 사라진다")
 
 
@@ -439,7 +463,7 @@ func _test_scene() -> void:
 		"굴리는 동안 기준값, 면 수, 더할 값이 먼저 보이고 판정 단어는 아직 없다: %s %s %s" % [target.text, sides.text, total.text])
 	_check((view.get("_dice") as Array)[0].shown == "", "굴리는 동안 주사위에는 눈이 없다")
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
-	_check(summary.text.ends_with(tr("간신히 성공") + " · " + tr("딱 맞음")) and target.text == "AC 12"
+	_check(summary.text.ends_with(tr("간신히 성공")) and target.text == "AC 12"
 		and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
 		"멈추면 판정 단어와 여유를 성공 색으로 보인다: " + summary.text)
 	_check(total.text == "+ 3 = 12" and (view.get("_dice") as Array)[0].shown == "9" and total.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
@@ -471,7 +495,7 @@ func _test_scene() -> void:
 		"페이드아웃 중에 다음 굴림이 오면 페이드를 끊고 바로 새 굴림을 보인다: %.2f" % view.modulate.a)
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	_check(view.visible and view.modulate.a == 1.0, "끊긴 페이드는 끝난 뒤에도 새 굴림을 숨기지 않는다")
-	_check(summary.text.ends_with(tr("실패") + " · " + tr("%d 낮음") % 2) and target.text == "DC 8"
+	_check(summary.text.ends_with(tr("실패")) and target.text == "DC 8"
 		and summary.get_theme_color("font_color") == CombatDiceRollView.FAILURE_COLOR
 		and (view.get_node("FailureSound") as AudioStreamPlayer).playing,
 		"기준에 못 미치면 실패 색과 실패 결과음을 쓴다: " + summary.text)
@@ -537,11 +561,11 @@ func _test_scene() -> void:
 		"뒤 굴림은 늘어난 표시 시간이 끝난 뒤 페이드를 기다리지 않고 굴린다: " + summary.text)
 	await create_timer(CombatDiceRollView.TUMBLE_TIME).timeout
 
-	# 절대면 다음 일반 굴림은 그림 상태·글자 크기를 이어받지 않는다.
+	# 절대면 다음 일반 굴림은 그림 상태·글꼴을 이어받지 않는다.
 	dice = view.get("_dice")
-	_check(dice[0].result == "success" and summary.get_theme_font_size("font_size") == CombatDiceRollView.WORD_FONT_SIZE
-		and summary.text.ends_with(tr("간신히 성공") + " · " + tr("딱 맞음")),
-		"절대면 다음 일반 굴림은 그림 상태와 글자 크기를 이어받지 않는다: " + summary.text)
+	_check(dice[0].result == "success" and summary.get_theme_font("font") != CombatDiceRollView.ABSOLUTE_WORD_FONT
+		and summary.text.ends_with(tr("간신히 성공")),
+		"절대면 다음 일반 굴림은 그림 상태와 글꼴을 이어받지 않는다: " + summary.text)
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
 	_test_grades()
@@ -614,10 +638,9 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		and summary.text.begins_with(ally.get_display_name() + " · "),
 		"유닛이 화면 밖이면 정해진 자리에 유닛 이름과 함께 보인다: %s %s" % [spot, summary.text])
 	var saved_summary: String = view.get("_summary_text")
-	var word_size: int = summary.get_theme_font_size("font_size")
 	view.call("_measure_reserved")
-	_check(word_size == CombatDiceRollView.WORD_FONT_SIZE and summary.get_theme_font_size("font_size") == word_size,
-		"자리를 재고 나면 글자 크기를 굴리는 모습으로 되돌린다")
+	_check(summary.get_theme_font("font") != CombatDiceRollView.ABSOLUTE_WORD_FONT,
+		"자리를 재고 나면 글꼴을 굴리는 모습으로 되돌린다")
 	view.set("_offscreen", true)
 	view.set("_summary_text", "아주 긴 판정 문구가 들어가는 경우  +12")
 	await process_frame
@@ -702,8 +725,8 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	var spans: Dictionary[Vector2, bool] = {}
 	for result: CombatChecks.RollResult in [_result([14], 14, 17, true), _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)]:
 		play.call(CombatDiceRoll.hit(ally, 20, result, 3, 12))
-		_check(summary.get_theme_font_size("font_size") == CombatDiceRollView.WORD_FONT_SIZE
-			and summary.get_theme_color("font_color") == CombatDiceRollView.NEUTRAL_COLOR, "굴리는 동안 이름의 크기와 색은 결과를 알리지 않는다")
+		_check(summary.get_theme_font("font") != CombatDiceRollView.ABSOLUTE_WORD_FONT
+			and summary.get_theme_color("font_color") == CombatDiceRollView.NEUTRAL_COLOR, "굴리는 동안 이름의 글꼴과 색은 결과를 알리지 않는다")
 		while view.visible and view.modulate.a == 1.0:
 			spots[view.get("_origin")] = true
 			var shown: Rect2 = view.get("_backdrop_rect")
@@ -759,11 +782,11 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	play.call(CombatDiceRoll.hit(ally, 20, _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	var number: Label = view.get_node("Total") as Label
-	var ink_top: float = summary.position.y + (summary.size.y - CombatDiceRollView.ABSOLUTE_WORD_FONT_SIZE) * 0.5
-	_check(summary.text == CombatDiceRollView.grade_word(CombatDiceRollView.Grade.ABSOLUTE_FAILURE)
+	var ink_top: float = summary.position.y + (summary.size.y - summary.get_theme_font_size("font_size")) * 0.5
+	_check(summary.get_theme_font("font") == CombatDiceRollView.ABSOLUTE_WORD_FONT and summary.text == CombatDiceRollView.grade_word(CombatDiceRollView.Grade.ABSOLUTE_FAILURE)
 		and ink_top >= (view.get("_origin") as Vector2).y + CombatDiceRollView.DIE_SIZE - 1.0
 		and number.position.y + number.size.y * 0.5 < ink_top - 6.0,
-		"절대면의 큰 글자는 주사위와 숫자를 덮지 않음: 글자 윗변 %s, 숫자 %s" % [ink_top, Rect2(number.position, number.size)])
+		"절대면의 굵은 글자는 주사위와 숫자를 덮지 않음: 글자 윗변 %s, 숫자 %s" % [ink_top, Rect2(number.position, number.size)])
 	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
 	ally.position = home
 	await process_frame
@@ -892,14 +915,14 @@ func _test_overlapping_rolls(actions: CombatActions, view: CombatDiceRollView, a
 	actions.roll_animation.call(CombatDiceRoll.save(ally, 4, _result([1], 1, 1, false), 0, tr("DC"), 3))
 	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
-	_check(summary.text.ends_with(tr("간신히 성공") + " · " + tr("%d 높음") % 1) and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR
+	_check(summary.text.ends_with(tr("간신히 성공")) and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR
 		and (view.get_node("SuccessSound") as AudioStreamPlayer).playing,
 		"뒤 굴림이 와도 첫 굴림의 결과 숫자·색·결과음이 나온다: " + summary.text)
 	await create_timer(CombatDiceRollView.HOLD_TIME).timeout
 	_check(view.visible and view.modulate.a == 1.0 and target.text == "DC 3" and summary.text == "",
 		"첫 결과가 닫힌 뒤 페이드를 기다리지 않고 두 번째 굴림을 굴린다: " + summary.text)
 	await create_timer(CombatDiceRollView.TUMBLE_TIME).timeout
-	_check(summary.text.ends_with(tr("실패") + " · " + tr("%d 낮음") % 2) and summary.get_theme_color("font_color") == CombatDiceRollView.FAILURE_COLOR
+	_check(summary.text.ends_with(tr("실패")) and summary.get_theme_color("font_color") == CombatDiceRollView.FAILURE_COLOR
 		and (view.get_node("FailureSound") as AudioStreamPlayer).playing,
 		"두 번째 굴림도 결과 숫자·색·결과음이 나온다: " + summary.text)
 	await create_timer(CombatDiceRollView.HOLD_TIME).timeout

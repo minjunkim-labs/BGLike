@@ -3,7 +3,7 @@
   "generator": {
     "tool": "draw_dice.py",
     "mode": "real polyhedra projected and flat shaded by code; no generative image model and no input image",
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "command": "python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice",
     "sheet_command": "python3 scenes/combat/art/sources/dice/draw_dice.py --sheet docs/design/combat/images/dice_states.png"
   },
@@ -23,7 +23,7 @@
     ],
     "outline": "1 px of #090B0E, like the unit frames",
     "result_ring": "2 px of the result color outside the outline; the material stays the same",
-    "numbers": "the runtime draws the rolled number on the front facet (DiceArt.draw_number); only the badge has its number of faces and the absolute failure its cross in the picture",
+    "numbers": "the camera stands close (EYE), so the front facet holds two digits whole; the runtime writes the rolled number there from digits.png (DiceArt.draw_number); only the badge has its number of faces and the absolute failure its cross in the picture",
     "light": "upper left",
     "filter": "nearest; no anti-aliasing",
     "palette": {
@@ -55,6 +55,10 @@
     {
       "id": "d{N}_rolling, d{N}_rolling_1..3",
       "brief": "The body turned four different ways with six speed marks around it."
+    },
+    {
+      "id": "digits",
+      "brief": "80x11. The ten rolled digits, 9 px tall with two pixel strokes and a one pixel outline."
     },
     {
       "id": "d{N}_badge",

@@ -9,15 +9,16 @@ const SIDE: float = 48.0
 const BADGE_SIDE: float = 24.0
 const RESULTS: Array[String] = ["success", "failure", "absolute_success", "absolute_failure"]
 const ROLLING_FRAMES: int = 4
-## 눈을 쓰는 앞면의 가운데(48칸 기준).
-const NUMBER_CENTERS: Dictionary[int, Vector2] = {
-	4: Vector2(21, 30), 6: Vector2(21, 27), 8: Vector2(25, 20), 10: Vector2(24, 24), 12: Vector2(24, 24), 20: Vector2(24, 25)
+## 눈의 가운데를 두는 자리(48칸 기준). 앞의 것은 한 자리, 뒤의 것은 두 자리 숫자다. 숫자가 앞면 안에 다 들어가고
+## 모서리 선에 닿지 않는 자리를 draw_dice.py의 앞면에서 골랐다. 두 자리 눈이 나오지 않는 주사위에는 하나뿐이다.
+const NUMBER_CENTERS: Dictionary[int, Array] = {
+	4: [Vector2i(20, 28)], 6: [Vector2i(20, 27)], 8: [Vector2i(24, 20)],
+	10: [Vector2i(24, 23), Vector2i(24, 24)], 12: [Vector2i(24, 24), Vector2i(24, 24)], 20: [Vector2i(24, 25), Vector2i(24, 26)],
 }
-## 전투 숫자 팝업과 같은 도트 숫자(numbers_small.png의 plain 줄). 폭은 glyphs.json과 같다.
-const DIGITS: Texture2D = preload("res://scenes/combat/art/popups/numbers_small.png")
-const DIGIT_CELL: Vector2 = Vector2(11, 15)
-const DIGIT_ROW: int = 2
-const DIGIT_WIDTHS: Array[int] = [10, 8, 10, 10, 10, 10, 10, 10, 10, 10]
+## 앞면에 쓰는 도트 숫자. 0부터 9까지 한 칸씩이고, 칸의 왼쪽부터 폭만큼 그린다.
+const DIGITS: Texture2D = preload("res://scenes/combat/art/dice/digits.png")
+const DIGIT_CELL: Vector2i = Vector2i(8, 11)
+const DIGIT_WIDTHS: Array[int] = [8, 5, 8, 8, 8, 8, 8, 8, 8, 8]
 
 static var _textures: Dictionary[String, Texture2D] = {}
 
@@ -36,18 +37,24 @@ static func badge(sides: int) -> Texture2D:
 	return _load("d%d_badge" % sides)
 
 
+## 숫자를 그릴 칸(48칸 기준). 글자끼리 테두리 한 줄을 나눠 쓴다.
+static func number_rect(sides: int, text: String) -> Rect2i:
+	var width: int = 1
+	for digit: String in text:
+		width += DIGIT_WIDTHS[int(digit)] - 1
+	var centers: Array = NUMBER_CENTERS[sides]
+	var center: Vector2i = centers[mini(text.length(), centers.size()) - 1]
+	return Rect2i(center.x - width / 2, center.y - DIGIT_CELL.y / 2, width, DIGIT_CELL.y)
+
+
 ## die는 주사위 그림을 놓은 48칸 자리다. 숫자가 아닌 글(×)은 그림에 이미 있어 쓰지 않는다.
 static func draw_number(canvas: CanvasItem, sides: int, text: String, die: Vector2, tint: Color = Color.WHITE) -> void:
 	if not text.is_valid_int():
 		return
-	# 글자끼리 테두리 한 줄을 나눠 쓴다.
-	var width: float = 1.0
-	for digit: String in text:
-		width += DIGIT_WIDTHS[int(digit)] - 1
-	var at: Vector2 = (die + NUMBER_CENTERS[sides] - Vector2(width, DIGIT_CELL.y - 1.0) * 0.5).round()
+	var at: Vector2 = die + Vector2(number_rect(sides, text).position)
 	for digit: String in text:
 		var size: Vector2 = Vector2(DIGIT_WIDTHS[int(digit)], DIGIT_CELL.y)
-		canvas.draw_texture_rect_region(DIGITS, Rect2(at, size), Rect2(Vector2(int(digit), DIGIT_ROW) * DIGIT_CELL, size), tint)
+		canvas.draw_texture_rect_region(DIGITS, Rect2(at, size), Rect2(Vector2(int(digit) * DIGIT_CELL.x, 0), size), tint)
 		at.x += size.x - 1.0
 
 

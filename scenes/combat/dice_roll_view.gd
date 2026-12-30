@@ -1,7 +1,7 @@
 class_name CombatDiceRollView
 extends Control
 ## 굴림 하나를 굴리는 유닛 머리 위의 주사위 그림으로 보인다. 기준값, 주사위의 면 수, 더할 값은 굴리기 전부터 보이고,
-## 멈추면 나온 눈이 주사위 앞면에, 합계가 그 옆에, 판정 단어와 여유가 아래에 나온다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
+## 멈추면 나온 눈이 주사위 앞면에, 합계가 그 옆에, 판정 단어가 아래에 나온다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
 ## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD에 걸리거나 유닛이 쏘려는 참이면 유닛 옆에 둔다.
 
 ## 보이던 굴림이 닫혀 다음 차례로 넘어갔다.
@@ -26,23 +26,32 @@ const FADE_TIME: float = 0.3
 const FACE_CHANGES: int = 8
 ## 결과 효과 전체 시간. HOLD_TIME보다 짧아 표시 시간·차례·페이드 시점을 바꾸지 않는다. 임시값이며 플레이 후 정한다(#626).
 const EFFECT_TIME: float = 0.25
+## 절대면의 불티와 파편은 더 오래 퍼진다. 그래도 HOLD_TIME보다 짧다.
+const ABSOLUTE_EFFECT_TIME: float = 0.45
 ## 실패 흔들림 한 칸의 시간. +1, -1, +1, 0 논리px로 이어진다.
 const SHAKE_STEP_TIME: float = 0.03
 ## 절대실패 내려앉음 시간.
 const SINK_TIME: float = 0.06
+## 성공한 주사위가 멈추며 한 번 튀는 높이(논리px)와 시간, 절대성공이 하얗게 번쩍이는 시간.
+const POP: int = 2
+const POP_TIME: float = 0.08
+const FLASH_TIME: float = 0.07
+const FLASH_TINT: Color = Color(2.2, 2.2, 2.2)
 const SHAKE_PATTERN: Array[int] = [1, -1, 1, 0]
-## 절대성공 불티가 나가는 반지름(논리px)과 방향(도, 위쪽 다섯 방향).
+## 절대성공 불티가 나가는 반지름(논리px)과 방향(도, 위쪽 아홉 방향).
 const SPARK_RADIUS_FROM: float = 24.0
-const SPARK_RADIUS_TO: float = 32.0
-const SPARK_DEGREES: Array[int] = [-150, -120, -90, -60, -30]
+const SPARK_RADIUS_TO: float = 38.0
+const SPARK_DEGREES: Array[int] = [-180, -157, -135, -112, -90, -67, -45, -22, 0]
 ## 절대실패 파편의 출발점(주사위 가운데 기준 논리px)과 떨어지는 거리.
-const SHARD_START: Array[Vector2i] = [Vector2i(-9, 19), Vector2i(0, 21), Vector2i(9, 19)]
-const SHARD_FALL: float = 5.0
+const SHARD_START: Array[Vector2i] = [Vector2i(-15, 12), Vector2i(-9, 18), Vector2i(0, 20), Vector2i(9, 18), Vector2i(15, 12)]
+const SHARD_FALL: float = 9.0
 const SHARD_COLOR: Color = Color("7a4a94")
 ## 불티와 파편 한 점의 크기.
 const EFFECT_DOT: Vector2 = Vector2(2.0, 2.0)
-## 굴리는 동안 홀수 단계마다 위로 튀는 높이(논리px).
-const HOP: int = 3
+## 굴리는 동안의 튐: 바닥에 닿는 때(초)와 그 앞에 떠오른 높이(논리px). 갈수록 낮아지고, 닿는 때는 굴림 소리의 틱
+## (0.05초마다, 마지막은 0.40초의 큰 틱)에 맞췄다. 첫 튐은 던진 주사위가 떨어지는 반쪽만 보인다.
+const BOUNCE_LANDINGS: Array[float] = [0.10, 0.28, 0.40]
+const BOUNCE_HEIGHTS: Array[float] = [12.0, 9.0, 4.0]
 ## 사라지는 동안 위로 떠오르는 거리(논리px)와 한 칸 시간. 페이드(FADE_TIME)와 같은 Tween 안에서 돈다.
 const LIFT_MAX: int = 2
 const LIFT_STEP_TIME: float = 0.1
@@ -105,12 +114,10 @@ const BIG_MARGIN: int = 5
 ## 성공의 여유가 이 값 이하면 아슬아슬한 성공, 실패의 여유가 이 값 이상(음수)이면 아슬아슬한 실패다.
 const NARROW_SUCCESS_MARGIN: int = 1
 const NARROW_FAILURE_MARGIN: int = -1
-const WORD_FONT_SIZE: int = 12
-## 자리를 잴 때 합계 식과 여유에 넣는 가장 넓은 수. 게임의 가감·합계·여유는 두 자리를 넘지 않는다.
+## 자리를 잴 때 합계 식에 넣는 가장 넓은 수. 게임의 가감·합계는 두 자리를 넘지 않는다.
 const WIDEST: int = 88
-const ABSOLUTE_WORD_FONT_SIZE: int = 24
-## 절대면의 큰 글자를 주사위와 숫자 아래로 내리는 거리(논리px).
-const ABSOLUTE_WORD_DROP: float = 6.0
+## 절대면의 단어는 크기를 그대로 두고 굵은 글꼴로 쓴다. 특별함은 주사위 그림과 효과가 알린다.
+const ABSOLUTE_WORD_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
 
 
 class Die extends RefCounted:
@@ -128,7 +135,6 @@ var obstacles: Callable = Callable()
 var _roll: CombatDiceRoll
 var _dice: Array[Die] = []
 var _elapsed: float = 0.0
-var _last_step: int = -1
 ## 지금 굴림 프레임(0~3)과 멈춘 뒤 지난 시간, 사라지는 동안 떠오른 논리px. 화면에만 있다.
 var _frame: int = 0
 var _settled_elapsed: float = 0.0
@@ -241,40 +247,51 @@ static func rolling_step(elapsed: float) -> int:
 	return int(clampf(elapsed / TUMBLE_TIME, 0.0, 1.0) * FACE_CHANGES)
 
 
-## 주사위 칸의 움직임(논리px). 굴리는 동안은 홀수 단계에 위로 튀고,
-## 멈춘 뒤에는 실패가 가로로 흔들리고 절대실패가 한 번 내려앉으며 EFFECT_TIME 뒤에는 0이다.
-static func die_offset(result: CombatChecks.RollResult, tumbling: bool, step: int, settled_elapsed: float) -> Vector2i:
-	if tumbling:
-		return Vector2i(0, -HOP if step % 2 == 1 else 0)
+## 굴린 지 elapsed초일 때 바닥에서 뜬 높이(논리px). 마지막으로 닿은 뒤에는 0이다.
+static func bounce_height(elapsed: float) -> int:
+	var from: float = -BOUNCE_LANDINGS[0]
+	for index: int in range(BOUNCE_LANDINGS.size()):
+		var landing: float = BOUNCE_LANDINGS[index]
+		if elapsed < landing:
+			var along: float = (elapsed - from) / (landing - from)
+			return roundi(BOUNCE_HEIGHTS[index] * 4.0 * along * (1.0 - along))
+		from = landing
+	return 0
+
+
+## 멈춘 뒤 주사위의 움직임(논리px). 성공은 한 번 튀고, 실패는 가로로 흔들리고, 절대실패는 내려앉으며 EFFECT_TIME 뒤에는 0이다.
+static func die_offset(result: CombatChecks.RollResult, settled_elapsed: float) -> Vector2i:
 	if settled_elapsed < 0.0 or settled_elapsed >= EFFECT_TIME:
 		return Vector2i.ZERO
 	if result.face == CombatChecks.Face.ABSOLUTE_FAILURE:
 		return Vector2i(0, 1 if settled_elapsed < SINK_TIME else 0)
 	if result.face == CombatChecks.Face.ABSOLUTE_SUCCESS or result.success:
-		return Vector2i.ZERO
+		return Vector2i(0, -POP if settled_elapsed < POP_TIME else 0)
 	var index: int = int(settled_elapsed / SHAKE_STEP_TIME)
 	return Vector2i(SHAKE_PATTERN[index] if index < SHAKE_PATTERN.size() else 0, 0)
 
 
-## 절대면의 불티(절대성공)·파편(절대실패) 위치. 주사위 가운데 기준 정수 논리px이고 EFFECT_TIME 뒤에는 비어 있다.
+## 절대면의 불티(절대성공)·파편(절대실패) 위치. 주사위 가운데 기준 정수 논리px이고 ABSOLUTE_EFFECT_TIME 뒤에는 비어 있다.
 static func effect_pixels(face: CombatChecks.Face, settled_elapsed: float) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
-	if settled_elapsed < 0.0 or settled_elapsed >= EFFECT_TIME:
+	if settled_elapsed < 0.0 or settled_elapsed >= ABSOLUTE_EFFECT_TIME:
 		return points
-	var progress: float = settled_elapsed / EFFECT_TIME
+	var progress: float = settled_elapsed / ABSOLUTE_EFFECT_TIME
 	match face:
 		CombatChecks.Face.ABSOLUTE_SUCCESS:
-			var radius: float = lerpf(SPARK_RADIUS_FROM, SPARK_RADIUS_TO, progress)
-			for degrees: int in SPARK_DEGREES:
-				points.append((Vector2.from_angle(deg_to_rad(degrees)) * radius).round())
+			# 빠르게 튀어 나가 느려진다. 하나 걸러 덜 나가 고른 고리로 보이지 않는다.
+			var out: float = 1.0 - (1.0 - progress) * (1.0 - progress)
+			for index: int in range(SPARK_DEGREES.size()):
+				var radius: float = lerpf(SPARK_RADIUS_FROM, SPARK_RADIUS_TO - 6.0 * (index % 2), out)
+				points.append((Vector2.from_angle(deg_to_rad(SPARK_DEGREES[index])) * radius).round())
 		CombatChecks.Face.ABSOLUTE_FAILURE:
 			for start: Vector2i in SHARD_START:
-				points.append(Vector2(start.x, start.y + roundf(SHARD_FALL * progress)))
+				points.append(Vector2(start.x, start.y + roundf(SHARD_FALL * progress * progress)))
 	return points
 
 
 ## 판정 단어의 등급. 절대면은 기준값과 상관없고, 나머지는 규칙의 성공/실패를 따라 여유로 세분한다.
-## 여유의 부호가 규칙 결과와 어긋나도(성공인데 여유가 음수 등) 규칙을 따르고 여유는 있는 그대로 보인다.
+## 여유의 부호가 규칙 결과와 어긋나도(성공인데 여유가 음수 등) 규칙을 따른다.
 static func grade(result: CombatChecks.RollResult, target_value: int) -> Grade:
 	match result.face:
 		CombatChecks.Face.ABSOLUTE_SUCCESS:
@@ -384,7 +401,6 @@ func _begin(roll: CombatDiceRoll) -> void:
 		_dice.append(Die.new())
 	_selected = roll.result.selected
 	_elapsed = 0.0
-	_last_step = -1
 	_frame = 0
 	_settled_elapsed = 0.0
 	_lift = 0
@@ -415,15 +431,21 @@ func _measure_reserved() -> Rect2:
 	var rect: Rect2 = Rect2()
 	for value: Grade in Grade.values():
 		var absolute: bool = value in [Grade.ABSOLUTE_SUCCESS, Grade.ABSOLUTE_FAILURE]
-		_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
-		for gap: String in [""] if absolute else [tr("딱 맞음"), tr("%d 높음") % WIDEST, tr("%d 낮음") % WIDEST]:
-			_summary_text = grade_word(value) if absolute else "%s · %s" % [grade_word(value), gap]
-			var laid: Rect2 = _layout_elements(Vector2.ZERO)
-			rect = laid if rect.size == Vector2.ZERO else rect.merge(laid)
-	# 큰 글자나 앞 굴림의 색이 남으면 굴리는 동안 보이는 유닛 이름이 결과처럼 보인다.
-	_summary.add_theme_font_size_override("font_size", WORD_FONT_SIZE)
-	_summary.add_theme_color_override("font_color", NEUTRAL_COLOR)
+		_style_word(absolute, NEUTRAL_COLOR)
+		_summary_text = grade_word(value)
+		var laid: Rect2 = _layout_elements(Vector2.ZERO)
+		rect = laid if rect.size == Vector2.ZERO else rect.merge(laid)
+	# 굵은 글꼴이나 앞 굴림의 색이 남으면 굴리는 동안 보이는 유닛 이름이 결과처럼 보인다.
+	_style_word(false, NEUTRAL_COLOR)
 	return rect
+
+
+func _style_word(absolute: bool, color: Color) -> void:
+	_summary.add_theme_color_override("font_color", color)
+	if absolute:
+		_summary.add_theme_font_override("font", ABSOLUTE_WORD_FONT)
+	else:
+		_summary.remove_theme_font_override("font")
 
 
 func _process(delta: float) -> void:
@@ -431,10 +453,7 @@ func _process(delta: float) -> void:
 		return
 	if _tumbling:
 		_elapsed += delta
-		var step: int = rolling_step(_elapsed)
-		if step != _last_step:
-			_last_step = step
-			_frame = rolling_frame(_elapsed)
+		_frame = rolling_frame(_elapsed)
 	else:
 		_settled_elapsed += delta
 	_update_layout()
@@ -463,25 +482,13 @@ func _settle() -> void:
 			die.alpha = DISCARDED_ALPHA
 	_total.text = total_text(result, true)
 	_total.add_theme_color_override("font_color", color)
-	_summary_text = _result_text(absolute)
-	_summary.add_theme_color_override("font_color", color)
-	_summary.add_theme_font_size_override("font_size", ABSOLUTE_WORD_FONT_SIZE if absolute else WORD_FONT_SIZE)
+	_summary_text = grade_word(grade(result, _roll.target_value))
+	_style_word(absolute, ABSOLUTE_COLOR if absolute and result.success else color)
 	(_success_player if result.success else _failure_player).play()
 	if ducks_music(_roll):
 		GameMusic.duck(get_tree())
 	_update_layout()
 	_art.queue_redraw()
-
-
-## 판정 단어와 여유. 식은 보이지 않는다. 절대면은 여유가 의미 없어 단어만 보인다.
-func _result_text(absolute: bool) -> String:
-	var word: String = grade_word(grade(_roll.result, _roll.target_value))
-	if absolute:
-		return word
-	var gap: int = margin(_roll.result, _roll.target_value)
-	if gap == 0:
-		return "%s · %s" % [word, tr("딱 맞음")]
-	return "%s · %s" % [word, (tr("%d 높음") if gap > 0 else tr("%d 낮음")) % absi(gap)]
 
 
 ## 굴리는 유닛 머리 위 점(화면 논리 좌표). 유닛이 없거나 장면 밖이면 INF다.
@@ -609,7 +616,6 @@ func _ability_icon_rect(base: Vector2, left: float) -> Rect2:
 func _layout_elements(base: Vector2) -> Rect2:
 	var group: float = _group_width()
 	var left: float = base.x + PANEL_SIZE.x * 0.5 - group * 0.5
-	var absolute: bool = _summary.get_theme_font_size("font_size") == ABSOLUTE_WORD_FONT_SIZE
 	for row: Array in [[_target, TARGET_ROW_Y], [_sides, SIDES_ROW_Y]]:
 		var label: Label = row[0]
 		label.size.x = SIDE_LABEL_WIDTH
@@ -625,7 +631,7 @@ func _layout_elements(base: Vector2) -> Rect2:
 	var summary_box_height: float = maxf(WORD_ROW_HEIGHT, ceilf(_summary.get_minimum_size().y))
 	_summary.size = Vector2(summary_box_width, summary_box_height)
 	_summary.position = Vector2(roundf(base.x + (PANEL_SIZE.x - summary_box_width) * 0.5),
-		roundf(base.y + WORD_ROW_Y + (WORD_ROW_HEIGHT - summary_box_height) * 0.5 + (ABSOLUTE_WORD_DROP if absolute else 0.0)))
+		roundf(base.y + WORD_ROW_Y + (WORD_ROW_HEIGHT - summary_box_height) * 0.5))
 	return _compute_backdrop_rect(base, left, group, summary_width)
 
 
@@ -673,7 +679,7 @@ func _draw_art() -> void:
 	var icon: Texture2D = _ability_icon()
 	if icon != null:
 		_art.draw_texture_rect(icon, _ability_icon_rect(base, left), false)
-	var offset: Vector2 = Vector2(die_offset(_roll.result, _tumbling, _last_step, _settled_elapsed))
+	var offset: Vector2 = Vector2(0, -bounce_height(_elapsed)) if _tumbling else Vector2(die_offset(_roll.result, _settled_elapsed))
 	for index: int in range(_dice.size()):
 		var die: Die = _dice[index]
 		var at: Vector2 = Vector2(left + index * (DIE_SIZE + DIE_SPACING), base.y)
@@ -684,6 +690,8 @@ func _draw_art() -> void:
 		if die.applied:
 			at += offset
 		var tint: Color = Color(1.0, 1.0, 1.0, die.alpha)
+		if die.result == "absolute_success" and _settled_elapsed < FLASH_TIME:
+			tint = FLASH_TINT
 		_art.draw_texture(DiceArt.resting(_roll.sides, die.result), at, tint)
 		DiceArt.draw_number(_art, _roll.sides, die.shown, at, tint)
 		if die.applied:
@@ -694,7 +702,7 @@ func _draw_art() -> void:
 func _draw_effect(center: Vector2) -> void:
 	var face: CombatChecks.Face = _roll.result.face
 	var color: Color = ABSOLUTE_COLOR if face == CombatChecks.Face.ABSOLUTE_SUCCESS else SHARD_COLOR
-	color.a = 1.0 - _settled_elapsed / EFFECT_TIME
+	color.a = 1.0 - _settled_elapsed / ABSOLUTE_EFFECT_TIME
 	for point: Vector2 in effect_pixels(face, _settled_elapsed):
 		_art.draw_rect(Rect2(center + point - EFFECT_DOT * 0.5, EFFECT_DOT), color)
 

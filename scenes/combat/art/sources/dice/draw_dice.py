@@ -10,10 +10,12 @@ The first form writes, for each die d{4,6,8,10,12,20}:
     d{N}_{success,failure,absolute_success,absolute_failure}.png   48x48, at rest with the result ring
     d{N}_rolling.png, d{N}_rolling_{1,2,3}.png                     48x48, tumbling frames
     d{N}_badge.png                                                 24x24, with the number of faces
+and digits.png, the ten numbers that DiceArt writes on the front facet.
 The second form writes a 4x comparison sheet (rows: sides, columns: the five resting pictures and one
 tumbling frame). Each body is the real polyhedron, projected and flat shaded, so every size has its own
-outline and its own facets. The material goes up with the size: clay, steel, jade, sapphire, amethyst, gold.
-The rolled number is not drawn here: DiceArt draws it on top at run time. The absolute failure face has no
+outline and its own facets. The camera stands close, so the front facet is large enough to hold the rolled
+number whole. The material goes up with the size: clay, steel, jade, sapphire, amethyst, gold.
+The rolled number is not in the die picture: DiceArt draws it on top at run time. The absolute failure face has no
 number, so its cross is part of the picture.
 Standard library only (zlib, struct, binascii), so the same command writes the same bytes without Pillow.
 Settings are recorded in dice_generation.json next to this script.
@@ -56,24 +58,41 @@ MATERIALS = {
 }
 # The absolute failure drains the material.
 DRAINED = ("1A1024", "2B1C38", "4A2A5C", "5E4068", "7A4A94")
-RADII = {4: 20.5, 6: 19.0, 8: 19.6, 10: 19.4, 12: 18.6, 20: 19.0}
-CENTERS = {4: (24.0, 28.0), 6: (24.0, 24.0), 8: (24.0, 24.0), 10: (24.0, 24.0), 12: (24.0, 24.0), 20: (24.0, 24.0)}
-POSES = {4: (("y", -42), ("x", 10)), 6: (("y", -24), ("x", 22)), 8: (("y", 14), ("x", 17)), 10: (("x", 24),), 12: (), 20: ()}
+RADII = {4: 21.5, 6: 19.5, 8: 20.5, 10: 20.5, 12: 19.5, 20: 19.5}
+CENTERS = {4: (23.0, 28.0), 6: (24.0, 24.0), 8: (24.0, 24.0), 10: (24.0, 24.0), 12: (24.0, 24.0), 20: (24.0, 24.0)}
+POSES = {4: (("y", -36), ("x", 9)), 6: (("y", -20), ("x", 22)), 8: (("y", 7), ("x", 13)), 10: (("x", 17),), 12: (), 20: ()}
 TUMBLES = ((("z", 35), ("x", 30)), (("y", 50), ("z", -40)), (("x", 65), ("z", 20)), (("y", -70), ("x", 40), ("z", 75)))
+# Distance of the camera in body radii. Nearer makes the front facet larger.
+EYE = {4: 4.5, 6: 4.5, 8: 3.0, 10: 3.2, 12: 3.4, 20: 2.0}
 LIGHT = (-0.633, 0.652, 0.416)
 GLINTS = {12: ((14, 14, 1),), 20: ((12, 14, 1), (33, 12, 1))}
 STARS = ((5, 6), (42, 5), (4, 40), (43, 41))
 SHARDS = ((7, 44), (8, 44), (8, 45), (24, 46), (25, 46), (40, 44), (39, 44), (39, 45))
 CRACK = ((25, 9), (21, 18), (27, 26), (22, 39))
-# Center of the cross on the absolute failure, the same place as DiceArt.NUMBER_CENTERS.
-MARKS = {4: (21, 30), 6: (21, 27), 8: (25, 20), 10: (24, 24), 12: (24, 24), 20: (24, 25)}
+# Center of the numbers of one and of two digits on the front facet, the same place as DiceArt.NUMBER_CENTERS.
+# The first is also the center of the cross on the absolute failure.
+MARKS = {4: ((20, 28),), 6: ((20, 27),), 8: ((24, 20),), 10: ((24, 23), (24, 24)), 12: ((24, 24), (24, 24)), 20: ((24, 25), (24, 26))}
+# Rolled numbers: two pixel strokes, 9 pixels tall, with a one pixel outline around them.
+NUMBERS = (
+    (".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."),
+    (".##", "###", ".##", ".##", ".##", ".##", ".##", ".##", ".##"),
+    (".####.", "##..##", "....##", "....##", "...##.", "..##..", ".##...", "##....", "######"),
+    (".####.", "##..##", "....##", "....##", "..###.", "....##", "....##", "##..##", ".####."),
+    ("...##.", "..###.", ".####.", "##.##.", "##.##.", "######", "...##.", "...##.", "...##."),
+    ("######", "##....", "##....", "#####.", "....##", "....##", "....##", "##..##", ".####."),
+    (".####.", "##..##", "##....", "#####.", "##..##", "##..##", "##..##", "##..##", ".####."),
+    ("######", "....##", "....##", "...##.", "...##.", "..##..", "..##..", "..##..", "..##.."),
+    (".####.", "##..##", "##..##", "##..##", ".####.", "##..##", "##..##", "##..##", ".####."),
+    (".####.", "##..##", "##..##", "##..##", "##..##", ".#####", "....##", "##..##", ".####."),
+)
+NUMBER_CELL = (8, 11)
 # Digits of the badge, 6 pixels tall. The outline is drawn around them.
 DIGITS = {
     "0": (".##.", "#..#", "#..#", "#..#", "#..#", ".##."), "1": (".#", "##", ".#", ".#", ".#", ".#"),
     "2": ("###.", "...#", ".##.", "#...", "#...", "####"), "4": ("#..#", "#..#", "####", "...#", "...#", "...#"),
     "6": (".##.", "#...", "###.", "#..#", "#..#", ".##."), "8": (".##.", "#..#", ".##.", "#..#", "#..#", ".##."),
 }
-BADGE_NUMBERS = {4: (10, 16), 6: (11, 13), 8: (12, 12), 10: (12, 12), 12: (12, 12), 20: (12, 12)}
+BADGE_NUMBERS = {4: (9, 15), 6: (10, 13), 8: (12, 10), 10: (12, 12), 12: (12, 12), 20: (12, 13)}
 
 
 def dot(a, b):
@@ -192,13 +211,17 @@ def paint(sides, tumble=(), size=SIZE, zoom=1.0, ramp=None):
     center = CENTERS[sides] if not tumble else (SIZE / 2, SIZE / 2)
     cx, cy = center[0] * size / SIZE, center[1] * size / SIZE
     radius = RADII[sides] * size / SIZE * zoom
+    eye = EYE[sides]
+    see = lambda p: (cx + p[0] * radius * (eye - 0.2) / (eye - p[2]), cy - p[1] * radius * (eye - 0.2) / (eye - p[2]))
     colors = [rgb(value) for value in ramp or MATERIALS[sides]]
     shown = []
     for on, normal in facets(points):
-        if normal[2] > 0.03:
-            polygon = [(cx + p[0] * radius, cy - p[1] * radius) for p in corners_in_order(points, on, normal)]
+        if dot(normal, minus((0, 0, eye), points[on[0]])) > 0.03:
+            polygon = [see(p) for p in corners_in_order(points, on, normal)]
             tone = int((dot(normal, LIGHT) + 0.35) / 1.3 * (len(colors) - 1))
-            shown.append((polygon, max(0, min(len(colors) - 2, tone))))
+            shown.append((polygon, max(0, min(len(colors) - 2, tone)), normal[2]))
+    front = max(range(len(shown)), key=lambda i: shown[i][2])
+    shown = [(p, min(t, 2) if i == front else t) for i, (p, t, _) in enumerate(shown)]
     owner = {}
     for y in range(size):
         for x in range(size):
@@ -253,7 +276,7 @@ def resting(sides, result=""):
         put(canvas, {(x + 1, y) for x, y in crack} & whole, rgb(DRAINED[4]))
         put(canvas, crack & whole, OUTLINE)
         put(canvas, set(SHARDS) - whole, RINGS[result])
-        x0, y0 = MARKS[sides]
+        x0, y0 = MARKS[sides][0]
         ink = {(x0 + d + dx, y0 + side * d) for d in range(-4, 5) for side in (1, -1) for dx in (-1, 0, 1)}
         put(canvas, {(x + dx, y + dy) for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)}, OUTLINE)
         put(canvas, ink, rgb("F2E9D8"))
@@ -296,6 +319,16 @@ def badge(sides):
     return canvas
 
 
+def digits():
+    """The ten rolled digits side by side, each in its own cell from the left: {(x, y): color}."""
+    canvas = {}
+    for index, rows in enumerate(NUMBERS):
+        ink = {(index * NUMBER_CELL[0] + 1 + x, 1 + y) for y, row in enumerate(rows) for x, dot_ in enumerate(row) if dot_ == "#"}
+        canvas.update({(x + dx, y + dy): OUTLINE for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)})
+        canvas.update({(x, y): rgb("F2E9D8") if y < 7 else rgb("B4BCC8") for x, y in ink})
+    return canvas
+
+
 def png_chunk(kind, data):
     payload = kind + data
     return struct.pack(">I", len(data)) + payload + struct.pack(">I", binascii.crc32(payload) & 0xFFFFFFFF)
@@ -313,8 +346,8 @@ def encode_png(width, height, pixel_at):
             + png_chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + png_chunk(b"IEND", b""))
 
 
-def canvas_png(canvas, size=SIZE):
-    return encode_png(size, size, lambda x, y: (*canvas[(x, y)], 255) if (x, y) in canvas else (0, 0, 0, 0))
+def canvas_png(canvas, width=SIZE, height=0):
+    return encode_png(width, height or width, lambda x, y: (*canvas[(x, y)], 255) if (x, y) in canvas else (0, 0, 0, 0))
 
 
 def pictures(sides):
@@ -354,6 +387,8 @@ def main(argv):
         for name, (canvas, size) in pictures(sides).items():
             (output / name).write_bytes(canvas_png(canvas, size))
             print(output / name)
+    (output / "digits.png").write_bytes(canvas_png(digits(), NUMBER_CELL[0] * 10, NUMBER_CELL[1]))
+    print(output / "digits.png")
     return 0
 
 

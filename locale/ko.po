@@ -1379,18 +1379,6 @@ msgstr "큰 실패"
 msgid "절대실패"
 msgstr "절대실패"
 
-#: scenes/combat/dice_roll_view.gd
-msgid "딱 맞음"
-msgstr "딱 맞음"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "%d 높음"
-msgstr "%d 높음"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "%d 낮음"
-msgstr "%d 낮음"
-
 #: scenes/combat/grid.gd
 #: scenes/combat/props.gd
 msgid "방향 없음"

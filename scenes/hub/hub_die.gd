@@ -24,13 +24,9 @@ func settle(face: int) -> void:
 func roll_to(face: int) -> void:
 	_play(SoundVariants.build(SoundVariants.variant_paths("res://scenes/combat/audio/", "dice_roll",
 		CombatDiceRollView.ROLL_SOUND_VARIANTS), CombatDiceRollView.ROLL_SOUND_PITCH))
-	var last: int = -1
 	var elapsed: float = 0.0
 	while elapsed < CombatDiceRollView.TUMBLE_TIME:
-		var step: int = CombatDiceRollView.rolling_step(elapsed)
-		if step != last:
-			last = step
-			show_rolling(CombatDiceRollView.rolling_frame(elapsed))
+		show_rolling(CombatDiceRollView.rolling_frame(elapsed), Vector2(0.0, -CombatDiceRollView.bounce_height(elapsed)))
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
