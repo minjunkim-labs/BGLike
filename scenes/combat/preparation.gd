@@ -17,6 +17,7 @@ const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 카드 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
 const CARD_TEXT_X: float = 80.0
 const CARD_SLOT_X: float = 212.0
+const HIT_POINTS_WIDTH: float = 34.0
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
 ## 강조 단일 색(DESIGN.md의 「글자와 강조」, #911).
@@ -408,7 +409,7 @@ func _render_card(index: int) -> void:
 	if down:
 		name_line.text += "  " + tr("전투 불능")
 	_fit_card_text(name_line)
-	# 상태창처럼 HP는 막대와 한 줄에, AC와 이동은 그 아래에 이름을 붙여 둔다.
+	# HP는 막대와 한 줄에, AC와 이동은 그 아래에 이름을 붙여 둔다.
 	var bar: ProgressBar = ProgressBar.new()
 	bar.name = "Health%d" % index
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -422,8 +423,10 @@ func _render_card(index: int) -> void:
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var health: HBoxContainer = UiType.row([bar, _card_stat("hp", "HP", "%d/%d" % [unit.hit_points, unit.get_max_hit_points()])], 6)
 	health.name = "HealthRow%d" % index
-	health.position = Vector2(CARD_TEXT_X, 21)
-	health.size.x = CARD_SLOT_X - CARD_TEXT_X - 6.0
+	health.position = Vector2(CARD_TEXT_X, 23)
+	health.custom_minimum_size.x = CARD_SLOT_X - CARD_TEXT_X - 6.0
+	# 두 캐릭터의 막대를 길이로 견줄 수 있게 수의 폭을 맞춘다.
+	health.get_child(1).get_child(2).custom_minimum_size.x = HIT_POINTS_WIDTH
 	area.add_child(health)
 	var vitals: HBoxContainer = UiType.row([_card_stat("ac", "AC", str(unit.get_armor_class())),
 		_card_stat("movement", tr("이동"), str(unit.get_movement()))], 12)
