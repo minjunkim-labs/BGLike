@@ -71,6 +71,9 @@ func _play(stream: AudioStream, volume_db: float = CombatDiceRollView.SOUND_VOLU
 	player.volume_db = volume_db
 	player.bus = GameSettings.BUS_SFX
 	player.finished.connect(player.queue_free)
-	# 결과가 나오는 순간 화면이 주사위를 새로 그리므로, 결과음이 끊기지 않게 주사위 밖에 둔다.
-	get_tree().root.add_child(player)
+	# 결과가 나오는 순간 화면이 주사위를 새로 그리므로, 결과음이 끊기지 않게 시설 화면에 둔다. 화면을 떠나면 함께 멈춘다.
+	var host: Node = self
+	while host is not HubScreen and host.get_parent() is Control:
+		host = host.get_parent()
+	host.add_child(player)
 	player.play()

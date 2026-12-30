@@ -218,6 +218,8 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false, cause: String
 	if lost_hp or absorbed > 0:
 		hit_landed.emit()
 		damaged.emit(target)
+	# 이 피해로 쓰러지면 같은 호출 안에서 다음 유닛의 턴이 시작될 수 있어, 그 피해까지 틱으로 듣지 않게 먼저 비운다.
+	ticking = ""
 	if not is_same_combat(target, start_revision):
 		return
 	if revived:

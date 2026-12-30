@@ -523,6 +523,8 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	_check(_heard_only(ForgeScreen.SUCCESS_SOUND), "성공은 주사위 소리와 겹치지 않는 대장간 소리")
+	_check(screen.get_children().any(func(node: Node) -> bool: return node is AudioStreamPlayer and (node as AudioStreamPlayer).playing),
+		"결과를 다시 그린 뒤에도 소리가 이어지고, 화면과 함께 지워짐")
 	_check(_die_picture(screen) == DiceArt.resting(20, "success"), "강화가 늘면 주사위도 성공 그림")
 	_check(_words(screen.work).has("성공"), "굴리기 전에 본 이름으로 결과를 알림: %s" % [_words(screen.work)])
 	_check(_accented(screen) == ["Take"], "더 나으면 받기 버튼이 두드러짐")

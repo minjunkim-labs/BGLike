@@ -294,6 +294,7 @@ func _test_battle_events() -> void:
 	actions.status_clock.on_turn_started(enemy)
 	actions.dice = CombatDice.new()
 	_expect("독 틱", [&"poison_tick"])
+	_check(actions.resolution.ticking.is_empty(), "틱이 끝나면 다음 피해는 틱으로 듣지 않음")
 	enemy.status_effects.clear()
 	# 부서지면 때린 소리 대신 부서지는 소리만 난다. 바위벽은 세울 때와 무너질 때 난다.
 	var prop_cell: Vector2i = actions.grid.empty_bordering_cells(ally.cell)[0]

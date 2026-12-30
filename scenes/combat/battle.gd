@@ -199,6 +199,9 @@ func _ready() -> void:
 			hud.focus_start_battle()
 	else:
 		_start_stage(true)
+		# 다른 화면을 먼저 여는 시험용 진입에서는 가려진 전투의 막 시작 소리를 내지 않는다.
+		if _test_loadout or not _test_facility.is_empty():
+			sounds.stop_all()
 		if not _test_facility.is_empty():
 			_open_test_facility()
 		elif _test_loadout:

@@ -191,7 +191,6 @@ func on_turn_started(unit: CombatUnit) -> void:
 		var amount: int = _resolution.dice.roll(4) if effect.kind == "burn" else CombatActionRules.poison_tick_damage
 		_resolution.ticking = effect.kind
 		_resolution.damage(unit, amount, false, status_name)
-		_resolution.ticking = ""
 		_resolution.logged.emit(tr("%s %s: %d · HP %d") % [unit.get_display_name(), status_name, amount, unit.hit_points])
 		_resolution.icon_feedback.emit(unit, effect.kind, str(amount))
 		if start_revision == _resolution.revision and is_instance_valid(unit):
