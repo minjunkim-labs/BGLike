@@ -14,7 +14,10 @@
       "tool": "Codex CLI, built-in image generation",
       "date": "2026-12-30",
       "picked_from": "four sets drawn for this game: by code, by agy CLI (Nano Banana), by Codex and as 3D solids; the project owner picked this one on 2026-12-30",
-      "prompt": "The six dice at rest without numbers on flat #FF00FF, d4 clay, d6 steel, d8 jade, d10 sapphire, d12 amethyst, d20 gold. The exact words were not kept with the file."
+      "input_image": "not recorded",
+      "subject": "The six dice at rest without numbers on flat #FF00FF, d4 clay, d6 steel, d8 jade, d10 sapphire, d12 amethyst, d20 gold.",
+      "prompt": "not kept",
+      "model": "gpt-image, from the C2PA record inside the file; the exact version is unknown"
     },
     {
       "file": "sheets/d20_roll.png",
@@ -34,7 +37,8 @@
         "Crisp square pixels on one grid. No anti-aliasing, no blur, no smooth gradients, no dithering.",
         "Background: one flat solid color #FF00FF everywhere outside the dice. Draw only the 4 gold d20 frames, nothing else from the reference sheet.",
         "Canvas: 3:2 landscape if available, otherwise the widest landscape option."
-      ]
+      ],
+      "model": "gpt-image, from the C2PA record inside the file; the exact version is unknown"
     }
   ],
   "spec": {
@@ -104,5 +108,5 @@
     "20": "icosahedron, gold"
   },
   "unused": "d{N}_liquid.png are the glass masks of the 2026-11-16 pictures. The current scripts do not write them and the game does not load them.",
-  "references": "Direction only: the #516 comment (issuecomment-6797626606) reference image summary and the way Baldur's Gate 3 shows a check die. No image or asset of either was an input or copied."
+  "references": "Direction only: the #516 comment (issuecomment-6797626606) reference image summary and the way Baldur's Gate 3 shows a check die. The scripts read no image or asset of either. Whether sheets/dice_rest.png had an input image was not recorded."
 }

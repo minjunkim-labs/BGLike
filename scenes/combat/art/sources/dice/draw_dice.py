@@ -65,7 +65,7 @@ POSES = {4: (("y", -36), ("x", 9)), 6: (("y", -20), ("x", 22)), 8: (("y", 7), ("
 # Turns around y, x and z for each tumbling frame. Each shows at least two facets and a lit one.
 TUMBLES = {
     4: ((105, -15, 45), (135, -15, 15), (90, 15, 195), (315, -30, 30)),
-    6: ((90, -45, 135), (210, -15, 60), (135, 60, 90), (330, -30, 120)),
+    6: ((90, -45, 135), (345, 15, 225), (135, 60, 90), (330, -30, 120)),
     8: ((165, -60, 285), (315, -45, 285), (30, -15, 345), (105, 30, 120)),
     10: ((330, -15, 240), (30, -15, 345), (150, -60, 15), (285, -15, 195)),
     12: ((240, 45, 165), (135, 75, 345), (330, -15, 240), (255, 75, 225)),
@@ -77,11 +77,12 @@ EYE = {4: 4.5, 6: 4.5, 8: 3.0, 10: 3.2, 12: 3.4}
 LIGHT = (-0.551, 0.652, 0.521)
 # Stars in the corners of the canvas. One that would touch the ring is left out.
 STARS = ((3, 3), (44, 3), (3, 44), (44, 44))
-SHARDS = ((7, 44), (8, 44), (8, 45), (24, 46), (25, 46), (40, 44), (39, 44), (39, 45))
+# Splinters below the absolute failure. One that would touch the ring is left out.
+SHARDS = (((7, 44), (8, 44), (8, 45)), ((24, 46), (25, 46)), ((40, 44), (39, 44), (39, 45)))
 CRACK = ((25, 9), (21, 18), (27, 26), (22, 39))
 # Center of the numbers of one and of two digits on the front facet, the same place as DiceArt.NUMBER_CENTERS.
 # The first is also the center of the cross on the absolute failure.
-MARKS = {4: ((24, 31),), 6: ((21, 28),), 8: ((24, 19),), 10: ((24, 26), (24, 26)), 12: ((24, 26), (24, 26)), 20: ((24, 26), (24, 28))}
+MARKS = {4: ((24, 31),), 6: ((21, 28),), 8: ((24, 19),), 10: ((24, 26), (24, 26)), 12: ((24, 26), (24, 26)), 20: ((24, 26), (24, 27))}
 # Rolled numbers: two pixel strokes, 9 pixels tall, with a one pixel outline around them.
 NUMBERS = (
     (".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."),
@@ -181,7 +182,8 @@ def facets(points):
 
 
 def body(sides):
-    """Vertices of the die in the pose it tumbles from, scaled to radius 1."""
+    """Vertices of the die in the pose it tumbles from, scaled to radius 1. The d20 has none: its frames come from the sheet."""
+    assert sides in RADII, sides
     if sides == 4:
         points = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
     elif sides == 6:
@@ -234,18 +236,18 @@ def corners_in_order(points, on, normal):
     return sorted(corners, key=lambda p: math.atan2(dot(minus(p, center), w), dot(minus(p, center), u)))
 
 
-def shade(facets, colors, size):
-    """Flat facets, given as (place in colors, corners), with dark seams, lit upper left edges and a one pixel outline."""
+def shade(polygons, colors, size):
+    """Flat facets, given in polygons as (place in colors, corners), with dark seams, lit upper left edges and a one pixel outline."""
     owner = {}
     for y in range(size):
         for x in range(size):
-            for index, (_, polygon) in enumerate(facets):
+            for index, (_, polygon) in enumerate(polygons):
                 if inside(polygon, x + 0.5, y + 0.5):
                     owner[(x, y)] = index
                     break
     canvas = {}
     for (x, y), index in owner.items():
-        tone = facets[index][0]
+        tone = polygons[index][0]
         if any(owner.get(p, index) != index for p in ((x + 1, y), (x, y + 1))):
             tone = 0
         elif any(owner.get(p) != index for p in ((x - 1, y), (x, y - 1))):
@@ -310,7 +312,6 @@ def resting(sides, result=""):
         crack = {p for a, b in zip(CRACK, CRACK[1:]) for p in line(a, b)}
         put(canvas, {(x + 1, y) for x, y in crack} & whole, rgb(DRAINED[7]))
         put(canvas, crack & whole, OUTLINE)
-        put(canvas, set(SHARDS) - whole, RINGS[result])
         x0, y0 = MARKS[sides][0]
         ink = {(x0 + d + dx, y0 + side * d) for d in range(-4, 5) for side in (1, -1) for dx in (-1, 0, 1)}
         put(canvas, {(x + dx, y + dy) for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)}, OUTLINE)
@@ -319,6 +320,10 @@ def resting(sides, result=""):
     ring = around(whole)
     ring |= around(whole | ring)
     put(canvas, ring, RINGS[result])
+    if result == "absolute_failure":
+        for shard in SHARDS:
+            if not (set(shard) | around(set(shard))) & (whole | ring):
+                put(canvas, shard, RINGS[result])
     if result == "absolute_success":
         for x, y in STARS:
             shape = star(x, y, 2)

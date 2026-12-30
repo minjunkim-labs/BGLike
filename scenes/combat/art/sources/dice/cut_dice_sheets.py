@@ -55,7 +55,7 @@ ROLLING_SCALE = 10
 
 def is_background(color):
     r, g, b = color
-    return r > 150 and b > 120 and g < 90
+    return r > 150 and b > 120 and g < 60  # The amethyst of the d12 is close to it, with a green of 80 or more.
 
 
 def inside(polygon, x, y):

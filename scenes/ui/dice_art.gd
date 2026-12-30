@@ -10,10 +10,10 @@ const BADGE_SIDE: float = 24.0
 const RESULTS: Array[String] = ["success", "failure", "absolute_success", "absolute_failure"]
 const ROLLING_FRAMES: int = 4
 ## 눈의 가운데를 두는 자리(48칸 기준). 앞의 것은 한 자리, 뒤의 것은 두 자리 숫자다. 숫자가 앞면 안에 다 들어가고
-## 모서리 선에 닿지 않는 자리를 draw_dice.py의 앞면에서 골랐다. 두 자리 눈이 나오지 않는 주사위에는 하나뿐이다.
+## 모서리 선에 닿지 않는 자리를 멈춘 그림의 앞면에서 골랐다. 두 자리 눈이 나오지 않는 주사위에는 하나뿐이다.
 const NUMBER_CENTERS: Dictionary[int, Array] = {
 	4: [Vector2i(24, 31)], 6: [Vector2i(21, 28)], 8: [Vector2i(24, 19)],
-	10: [Vector2i(24, 26), Vector2i(24, 26)], 12: [Vector2i(24, 26), Vector2i(24, 26)], 20: [Vector2i(24, 26), Vector2i(24, 28)],
+	10: [Vector2i(24, 26), Vector2i(24, 26)], 12: [Vector2i(24, 26), Vector2i(24, 26)], 20: [Vector2i(24, 26), Vector2i(24, 27)],
 }
 ## 앞면에 쓰는 도트 숫자. 0부터 9까지 한 칸씩이고, 칸의 왼쪽부터 폭만큼 그린다.
 ## 밝은 앞면(d20)에서도 읽히게 숫자의 아래쪽 그늘을 밝힌다.

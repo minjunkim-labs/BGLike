@@ -189,10 +189,20 @@ class DrawDiceTest(unittest.TestCase):
                 with Image.open(Path(output) / name) as cut, Image.open(SOURCES / "bodies" / name) as kept:
                     self.assertEqual((cut.size, cut.tobytes()), (kept.size, kept.tobytes()), name)
 
-    def test_both_scripts_use_the_same_colors(self):
-        tables = [re.search(rf"^{name} = (\{{.*?^\}})", path.read_text(encoding="utf-8"), re.S | re.M).group(1)
-                  for name, path in (("COLORS", CUTTER), ("MATERIALS", GENERATOR))]
-        self.assertEqual(*tables)
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Cutting the sheets requires Pillow")
+    def test_no_die_is_taken_for_the_sheets_background(self):
+        from PIL import Image
+
+        cutter = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location("cut_dice_sheets", CUTTER))
+        spec.loader.exec_module(cutter)
+        with Image.open(SOURCES / "sheets/dice_rest.png") as image:
+            sheet = image.convert("RGB")
+        for sides, shape in cutter.SHAPES.items():
+            # 윤곽에서 네 칸 안쪽만 본다. 시트의 테두리는 도트 칸에 맞춘 모양과 조금 다르다.
+            for y, x in itertools.product(range(48), repeat=2):
+                if all(cutter.inside(shape, x + 0.5 + dx, y + 0.5 + dy) for dx, dy in ((4, 0), (-4, 0), (0, 4), (0, -4))):
+                    color = sheet.getpixel((cutter.at(cutter.ACROSS[sides], x + 0.5), cutter.at(cutter.DOWN[sides], y + 0.5)))
+                    self.assertFalse(cutter.is_background(color), f"d{sides} ({x}, {y}) {color}")
 
     def test_sheet_is_6_rows_by_6_columns_and_matches_the_repository_copy(self):
         with tempfile.TemporaryDirectory() as output:
