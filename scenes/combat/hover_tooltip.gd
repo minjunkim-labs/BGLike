@@ -348,8 +348,11 @@ func text_of(target: Control) -> String:
 	if target.tooltip_text.is_empty():
 		return ""
 	var text: String = format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
-	if _has_detail(target):
-		text += "\n" + (target.get_meta(DETAIL_META) as String if _unfolded else paint("[F] " + tr("자세히"), UiType.DIM_COLOR))
+	if _has_detail(target) and _unfolded:
+		text += "\n" + target.get_meta(DETAIL_META)
+	elif _has_detail(target) and not pinned.is_open():
+		# 고정한 창이 있으면 F는 그 창을 먼저 닫는다.
+		text += "\n" + paint("[F] " + tr("자세히"), UiType.DIM_COLOR)
 	return text
 
 

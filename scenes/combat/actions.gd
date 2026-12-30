@@ -825,7 +825,7 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 		var durability: String = "\n" + tr("내구도 %d/%d") % [prop.hit_points, CombatProps.max_hit_points(prop.kind)]
 		match prop.kind:
 			"crate":
-				tips.append(tr("나무 상자\n기본 공격으로 부수면 아이템 획득") + durability)
+				tips.append(tr("나무 상자\n기본 공격으로 부수면 아이템이 떨어짐") + durability)
 			"rock":
 				tips.append(tr("바위\n기본 공격으로 굴리기 (최대 3칸)"))
 			"rock_wall":
@@ -844,9 +844,9 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 	var details: PackedStringArray = []
 	var prop: CombatGrid.Prop = grid.prop_at(cell)
 	if prop != null and prop.kind == "rock":
-		details.append(tr("충돌: 피해 4 · 민첩 내성 DC %d\n실패 시 기절") % ROCK_STUN_DC)
+		details.append(tr("충돌: 피해 4 · 1칸 밀림\n민첩 내성 DC %d, 실패 시 기절") % ROCK_STUN_DC)
 	if cell in grid.water_cells:
-		details.append(tr("화상 면역"))
+		details.append(tr("물 칸: 화상 면역"))
 	return details + grounds.place_details(cell)
 
 
@@ -2079,6 +2079,7 @@ func resolve_reaction(use_reaction: bool) -> bool:
 	# 중복 클릭은 같은 반응을 두 번 소비하지 않는다.
 	var reactor: CombatUnit = pending_reactor
 	pending_reactor = null
+	pending_target = null
 	# 칸 없이 참으로만 답한 반사신경은 첫 후보 칸으로 회피한다.
 	if use_reaction and pending_kind == "reflex" and not pending_cells.is_empty():
 		_reflex_cell = pending_cells[0]
@@ -2092,6 +2093,7 @@ func resolve_reflex(cell: Vector2i) -> bool:
 		return false
 	var reactor: CombatUnit = pending_reactor
 	pending_reactor = null
+	pending_target = null
 	_reflex_cell = cell
 	reaction_decided.emit(status_clock.can_react(reactor))
 	return true
@@ -2159,7 +2161,7 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 		prompt += " · " + CombatActionRules.roll_mode_text(preview.mode, preview.factors)
 	if brawn:
 		prompt += "\n" + tr("명중 시 이동 정지")
-	if not await _ask_reaction(reactor, "opportunity", _versus(reactor, actor) + prompt + "\n" + _reaction_cost_note()):
+	if not await _ask_reaction(reactor, "opportunity", _versus(reactor, actor) + prompt + "\n" + _reaction_cost_note(), [], actor):
 		return
 	CombatActionRules.pay(reactor, "opportunity")
 	if not reactor.is_ally:
@@ -2177,7 +2179,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		and attacker.hit_points > 0 and grid.are_surrounding(reactor.cell, attacker.cell)):
 		return
 	var prompt: String = tr("반드시 명중 · 피해 %s") % CombatActionRules.counter_damage_text(reactor)
-	if not await _ask_reaction(reactor, "counter", _versus(reactor, attacker) + prompt + "\n" + _reaction_cost_note()):
+	if not await _ask_reaction(reactor, "counter", _versus(reactor, attacker) + prompt + "\n" + _reaction_cost_note(), [], attacker):
 		return
 	CombatActionRules.pay(reactor, "counter")
 	if attack_animation.is_valid():
@@ -2189,8 +2191,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 
 ## 반응 창의 첫 줄. 근접 아군이 둘 이상(소환수가 있을 때)이면 창이 차례로 뜨므로 누가 누구를 치는지 적는다(#1025).
 func _versus(reactor: CombatUnit, target: CombatUnit) -> String:
-	pending_target = target
-	return "%s → %s\n" % [reactor.get_display_name(), target.get_display_name()]
+	return "%s → %s\n" % [reactor.get_short_name(), target.get_short_name()]
 
 
 ## 기회 공격과 반격이 하나를 나눠 쓰므로, 지금 쓰면 언제 다시 쓰는지 알린다.
@@ -2198,7 +2199,7 @@ func _reaction_cost_note() -> String:
 	return tr("반응 1 소모 · 내 턴에 회복")
 
 
-func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Array[Vector2i] = []) -> bool:
+func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Array[Vector2i] = [], target: CombatUnit = null) -> bool:
 	if not reactor.is_ally:
 		return true
 	var accepted: bool
@@ -2216,13 +2217,13 @@ func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Arr
 		pending_reactor = reactor
 		pending_kind = kind
 		pending_cells = cells
+		pending_target = target
 		_emit_reaction.call_deferred(kind, prompt)
 		accepted = await reaction_decided
 	reaction_answers.append(_reflex_cell if accepted and kind == "reflex" else accepted)
 	logged.emit("%s %s: %s" % [reactor.get_display_name(), CombatActionRules.NAMES[kind], tr("사용") if accepted else tr("넘기기")])
 	pending_kind = ""
 	pending_cells = []
-	pending_target = null
 	return accepted
 
 

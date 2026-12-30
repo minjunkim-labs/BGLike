@@ -348,6 +348,10 @@ func _check_settings(title: TitleScreen) -> void:
 		and not GameSettings.shake_enabled, "Enter로 화면 흔들림을 끄고 파일에 쓰고 적용")
 	await _tap(_action("ui_down"))
 	_check(settings.end_turn_box.has_focus() and settings.end_turn_box.button_pressed, "아래로 턴 종료 확인 칸, 처음은 켬")
+	for state: String in ["hover", "hover_pressed"]:
+		_check(settings.end_turn_box.get_theme_stylebox(state) is StyleBoxTexture
+			and settings.end_turn_box.get_theme_stylebox(state).get_minimum_size() == settings.end_turn_box.get_theme_stylebox("normal").get_minimum_size(),
+			"켜고 끄는 칸에 마우스를 올리면 바탕이 보이고 글자는 움직이지 않음: %s" % state)
 	await _tap(_action("ui_accept"))
 	_check(not settings.end_turn_box.button_pressed and not GameSettings.end_turn_check()
 		and not GameSettings.end_turn_check_enabled, "Enter로 턴 종료 확인을 끄고 파일에 쓰고 적용")

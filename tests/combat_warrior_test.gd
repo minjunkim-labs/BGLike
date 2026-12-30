@@ -763,7 +763,7 @@ func _test_counter() -> void:
 	_check(await f.actions.attack(barbarian, warrior), "야만인이 전사를 공격")
 	_check(f.actions.last_attack.face == CombatChecks.Face.NORMAL and not f.actions.last_attack.success,
 		"보통 빗나감에도 반격")
-	_check(prompts.size() == 1 and prompts[0][0] == "counter" and "아군 전사 → 풋내기 야만인" in prompts[0][1]
+	_check(prompts.size() == 1 and prompts[0][0] == "counter" and "전사 → 풋내기 야만인" in prompts[0][1]
 		and "반드시 명중 · 피해 민첩 d8+2" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
 	_check(barbarian.hit_points == 12 - 5 and warrior.reaction_left == 0,
 		"반격 피해 = 민첩 굴림값 3 + 피해 보정 2, 반응 소비")

@@ -60,6 +60,21 @@ func _fixture() -> Fixture:
 	return f
 
 
+## 묻지 않는 적의 기회 공격은 창에 보일 상대를 남기지 않는다. 남으면 다음 스테이지에서 해제된 유닛을 가리킨다.
+func _test_reaction_target_is_cleared() -> void:
+	var f: Fixture = _fixture()
+	f.units[2].reaction_left = 1
+	await f.actions._opportunity_attack(f.units[2], f.units[0])
+	_check(f.actions.pending_target == null, "적의 기회 공격 뒤 pending_target이 비어 있음")
+	f.units[0].reaction_left = 1
+	var shown: Array = []
+	f.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
+		shown.append(f.actions.pending_target)
+		f.actions.resolve_reaction(false))
+	await f.actions._opportunity_attack(f.units[0], f.units[2])
+	_check(shown == [f.units[2]] and f.actions.pending_target == null, "아군의 기회 공격 창은 상대를 알고, 답하면 비움")
+
+
 ## 빈 칸에 마우스를 올렸을 때의 설명. 사물·장판·지형마다 이름과 하는 일을 적고 평지는 비운다.
 func _test_place_tips() -> void:
 	var f: Fixture = _fixture()
@@ -79,15 +94,15 @@ func _test_place_tips() -> void:
 		Vector2i(1, 1): ["나무 상자\n", "아이템", "내구도 2/6"], Vector2i(2, 1): ["바위\n", "굴리기"],
 		Vector2i(3, 1): ["바위벽\n", "내구도 10/10"], Vector2i(1, 2): ["나무\n", "불이 닿으면"],
 		Vector2i(2, 2): ["낭떠러지\n", "전투 불능"], Vector2i(3, 2): ["물 칸\n", "불리"],
-		Vector2i(1, 3): ["불 장판\n", "2턴 지속", "기름 장판\n", "DC 4", "3턴 지속", "개미지옥\n"],
-		Vector2i(2, 3): ["독안개\n", "건강 내성", "4턴 지속"],
+		Vector2i(1, 3): ["불 장판 · 2턴 지속\n", "기름 장판 · 3턴 지속\n", "DC 4", "개미지옥\n"],
+		Vector2i(2, 3): ["독안개 · 4턴 지속\n", "건강 내성"],
 	}
 	for cell: Vector2i in cases:
 		var text: String = "\n".join(f.actions.place_tips(cell))
 		_check(cases[cell].all(func(part: String) -> bool: return part in text), "%s 칸 설명에 %s: %s" % [cell, cases[cell], text])
 	_check(f.actions.place_tips(Vector2i(8, 8)).is_empty() and f.actions.place_details(Vector2i(8, 8)).is_empty(), "평지에는 설명 없음")
-	_check(Array(f.actions.place_details(Vector2i(1, 3))) == ["유닛마다 턴당 1회", "불이 닿으면 이어진 기름 모두 연소",
-		"이탈: 힘 내성 DC 10\n실패 시 이동력 모두 소모"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
+	_check(Array(f.actions.place_details(Vector2i(1, 3))) == ["불 장판: 진입 화상은 칸마다 턴당 1회", "기름 장판: 판정은 턴당 1회",
+		"기름 장판: 불이 닿으면 이어진 칸까지 연소", "개미지옥: 나갈 때 힘 내성 DC 10\n실패 시 이동력 모두 소모"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
 
 
 func _dice_for(expected: Array[int], sides: Array, chances: Array[float] = []) -> ScriptedDice:
@@ -1990,6 +2005,7 @@ func _run() -> void:
 	await _test_rock_stun()
 	_test_rock_stun_preview()
 	_test_place_tips()
+	await _test_reaction_target_is_cleared()
 	await _test_boss_push_immunity()
 	await _test_rock_scene_input()
 	_test_crate_creation()
@@ -3416,7 +3432,7 @@ func _test_jump_opportunity() -> void:
 			actor.hit_points = 1
 		f.actions.reaction_requested.connect(func(kind: String, prompt: String) -> void:
 			asked.append(kind)
-			_check(prompt.begins_with("아군 전사 → 풋내기 궁수\n명중률 "), "점프 기회 공격 확인 창에 누가 누구를 치는지: %s" % prompt)
+			_check(prompt.begins_with("전사 → 풋내기 궁수\n명중률 "), "점프 기회 공격 확인 창에 누가 누구를 치는지: %s" % prompt)
 			_check(actor.cell == origin and actor.movement_left == 6 and actor.bonus_action_left == 1,
 				"점프 기회 공격은 출발과 비용 소비 전에 확인")
 			_check(f.actions.busy and f.actions.jump_cells(actor).is_empty(), "점프 반응 대기 중 입력 잠금")
@@ -5298,7 +5314,7 @@ func _test_reactions() -> void:
 	)
 	await barbarian.actions.move_to(barbarian.units[2], Vector2i(6, 4))
 	_check(barbarian.turns.current_unit == barbarian.units[2] and prompts.size() == 1
-		and prompts[0].begins_with("아군 전사 → 풋내기 야만인\n명중률 ")
+		and prompts[0].begins_with("전사 → 풋내기 야만인\n명중률 ")
 		and prompts[0].ends_with("반응 1 소모 · 내 턴에 회복"), "기회 공격 확인 창에 누가 누구를 치는지와 쓰는 것: %s" % [prompts])
 	var ranged: Fixture = _fixture()
 	_enemy_archer(ranged)

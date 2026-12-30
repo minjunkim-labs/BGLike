@@ -209,13 +209,13 @@ Galmuri는 글꼴마다 정해진 격자에 그린 도트 글꼴이라, 아래 �
 | 스킬 독의 바탕 | `dock` |
 | 막과 스테이지 | `CombatRunTrack`(`scenes/combat/run_track.gd`). 깬 칸 `slot`, 지금 `slot_gold`, 아직 `slot_idle`. [런 트랙](docs/design/combat/combat-ui.md#전투-hud-개편-기준-907909-910-구현) |
 | 정비 칸 | `slot_inset`, 받지 않은 보상 `slot_gold`, 고른 칸 `slot_selected`, 놓을 수 있는 칸 `slot_drop` |
-| 턴 순서 초상 | `portrait_*`. 면은 편 색이나 끝난 턴의 회색, 테두리는 편 색·지금 묶음·조작 중 |
+| 턴 순서 초상 | `portrait_*`. 면은 편 색이나 끝난 턴의 회색, 테두리는 편 색·지금 묶음·조작 중. 올리면 같은 그림을 밝게 한다(`UiFrames.lit`) |
 | 유닛 정보 칸의 얼굴 | 편 색만 뜻하는 `portrait_ally`·`portrait_enemy` |
 | HP 막대(높이 5) | `bar_trough`, `bar_fill`, 30% 이하 `bar_fill_low`. 정수 논리 px로만 줄어든다 |
 | 결과 창의 테두리 | 승리·졸업 `accent_panel`, 패배 `defeat_panel` |
 | 고정한 스킬 설명의 테두리 | `accent_panel`. 고정하지 않은 설명과 구분한다 |
 | 포커스 | 금색 `focus`. 금색 테두리가 다른 뜻인 곳은 바깥에 `focus_light`를 두른다(캐릭터 카드 3, 턴 순서 초상과 재련소의 주사위 카드·`고정` 2 논리 px) |
-| 켜고 끄는 칸, 닫기 | `check_on`·`check_off`(12×12), `close`(9×9) |
+| 켜고 끄는 칸, 닫기 | `check_on`·`check_off`(12×12), `close`(9×9). 켜고 끄는 칸은 올리면 `button_hover`를 깐다 |
 | 세로 스크롤 | `slot_inset` 홈과 버튼 손잡이. 턴 순서의 가로 스크롤만 3px 띠(`OrderScrollBar`) |
 | 볼륨 | `HSlider`(`slider_track`, `slider_grabber`) |
 | 탭 | `TabBar`. 고른 탭은 올린 버튼의 면에 강조색 글자 |

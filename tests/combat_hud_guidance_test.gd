@@ -140,6 +140,9 @@ func _test_guidance() -> void:
 	var portraits: Dictionary = hud.get("_portraits")
 	for unit: CombatUnit in portraits:
 		var portrait: Button = portraits[unit] as Button
+		var lit: StyleBoxTexture = portrait.get_theme_stylebox("hover") as StyleBoxTexture
+		var still: StyleBoxTexture = portrait.get_theme_stylebox("normal") as StyleBoxTexture
+		_check(lit.texture == still.texture and lit.modulate_color != still.modulate_color, "순서 초상에 마우스를 올리면 같은 테두리가 밝아짐: " + unit.get_display_name())
 		_check(portrait.text.is_empty() and portrait.accessibility_name == unit.get_display_name()
 			and portrait.tooltip_text.split("\n")[0] == unit.get_display_name() and "순서 굴림" not in portrait.tooltip_text,
 			"초상 글자 제거, 호버는 이름으로 시작하고 순서 굴림 계산식은 없음")

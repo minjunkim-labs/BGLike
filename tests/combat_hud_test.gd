@@ -1137,14 +1137,14 @@ func _test_log_and_status() -> void:
 	_check(hud.unit_tip_text().is_empty(), "평지에는 설명이 없음: %s" % hud.unit_tip_text())
 	actions.grounds.add(units[2], beside, "burn")
 	battle.call("_update_turn_ui")
-	_check(hud.unit_tip_text().begins_with("불 장판\n") and hud.unit_tip_text().ends_with("2턴 지속"), "불이 깔린 빈 칸에 올리면 하는 일과 남은 턴: " + hud.unit_tip_text())
+	_check(hud.unit_tip_text() == "불 장판 · 2턴 지속\n진입, 턴 시작: 화상 1중첩", "불이 깔린 빈 칸에 올리면 하는 일과 남은 턴: " + hud.unit_tip_text())
 	await create_timer(0.6).timeout
 	_check(hud_tooltip.visible and hud_tooltip.shown_text().ends_with("[F] 자세히"), "더 볼 규칙이 있으면 F를 알림: " + hud_tooltip.shown_text())
 	var unfold: InputEventKey = InputEventKey.new()
 	unfold.physical_keycode = KEY_F
 	unfold.pressed = true
 	hud_tooltip._input(unfold)
-	_check(hud_tooltip.shown_text().ends_with("2턴 지속\n유닛마다 턴당 1회"), "F를 누르면 자세한 규칙을 펼침: " + hud_tooltip.shown_text())
+	_check(hud_tooltip.shown_text().ends_with("화상 1중첩\n불 장판: 진입 화상은 칸마다 턴당 1회"), "F를 누르면 자세한 규칙을 펼침: " + hud_tooltip.shown_text())
 	hud_tooltip._input(unfold)
 	_check(hud_tooltip.shown_text().ends_with("[F] 자세히"), "다시 누르면 접음")
 	actions.grounds.remove_kind("burn")

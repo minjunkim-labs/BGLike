@@ -17,8 +17,6 @@ const SKILL_ICON_SIZE: float = 16.0
 ## 포커스 고리와 카드 사이의 틈(논리 px).
 const FOCUS_GAP: float = 3.0
 const LOCKED_TINT: Color = Color("9999a6")
-## 고른 카드에 마우스를 올렸을 때의 밝기. 어두운 바탕이라 버튼의 1.1로는 보이지 않는다.
-const PICKED_HOVER: Color = Color(1.5, 1.5, 1.5)
 
 ## 엔진 기본 툴팁 창 대신 설명 창을 쓰는 그림.
 class HoverIcon extends TextureRect:
@@ -328,7 +326,7 @@ func _apply_card_style(card: Button, is_selected: bool) -> void:
 	if is_selected:
 		var selected_style: StyleBox = UI_THEME.get_stylebox("normal", "AccentButton")
 		var hovered_style: StyleBoxTexture = selected_style.duplicate() as StyleBoxTexture
-		hovered_style.modulate_color = PICKED_HOVER
+		hovered_style.modulate_color = UiFrames.LIT
 		for state: String in ["normal", "pressed"]:
 			card.add_theme_stylebox_override(state, selected_style)
 		# 고른 카드도 마우스를 올리면 달라 보인다.

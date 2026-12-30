@@ -464,14 +464,15 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 			left[ground.kind] = maxi(ground.turns_left, left.get(ground.kind, 0))
 	var tips: PackedStringArray = []
 	for kind: String in left:
-		var remaining: String = tr("%d턴 지속") % left[kind]
+		# 남은 턴은 이름 옆에 둔다. 효과 옆에 두면 걸린 상태가 그만큼 가는 것으로 읽힌다.
+		var turns: String = " · " + tr("%d턴 지속") % left[kind] + "\n"
 		match kind:
 			"burn":
-				tips.append(tr("불 장판\n진입, 턴 시작: 화상 1중첩") + "\n" + remaining)
+				tips.append(tr("불 장판") + turns + tr("진입, 턴 시작: 화상 1중첩"))
 			"fog":
-				tips.append(tr("독안개\n진입, 턴 시작: 건강 내성\n실패 시 독 1중첩") + " · " + remaining)
+				tips.append(tr("독안개") + turns + tr("진입, 턴 시작: 건강 내성\n실패 시 독 1중첩"))
 			"oil":
-				tips.append(tr("기름 장판\n진입, 이탈: 솜씨 내성 DC %d\n실패 시 넘어짐") % SLIP_DC + " · " + remaining)
+				tips.append(tr("기름 장판") + turns + tr("진입, 이탈: 솜씨 내성 DC %d\n실패 시 넘어짐") % SLIP_DC)
 			"antlion":
 				tips.append(tr("개미지옥\n명중굴림 불리 · 이동력 절반"))
 	return tips
@@ -484,12 +485,15 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 		if ground.cell == cell and ground.kind not in kinds:
 			kinds.append(ground.kind)
 	var details: PackedStringArray = []
-	if "burn" in kinds or "fog" in kinds or "oil" in kinds:
-		details.append(tr("유닛마다 턴당 1회"))
+	if "burn" in kinds:
+		details.append(tr("불 장판: 진입 화상은 칸마다 턴당 1회"))
+	if "fog" in kinds:
+		details.append(tr("독안개: 진입 판정은 칸마다 턴당 1회"))
 	if "oil" in kinds:
-		details.append(tr("불이 닿으면 이어진 기름 모두 연소"))
+		details.append(tr("기름 장판: 판정은 턴당 1회"))
+		details.append(tr("기름 장판: 불이 닿으면 이어진 칸까지 연소"))
 	if "antlion" in kinds:
-		details.append(tr("이탈: 힘 내성 DC %d\n실패 시 이동력 모두 소모") % ESCAPE_DC)
+		details.append(tr("개미지옥: 나갈 때 힘 내성 DC %d\n실패 시 이동력 모두 소모") % ESCAPE_DC)
 	return details
 
 

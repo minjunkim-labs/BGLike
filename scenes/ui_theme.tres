@@ -127,6 +127,18 @@ content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_check_hover"]
+content_margin_left = 0.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("8_button_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+expand_margin_left = 4.0
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_check_focus"]
 content_margin_left = 4.0
 content_margin_top = 4.0
@@ -352,8 +364,8 @@ CheckBox/icons/checked = ExtResource("check_on")
 CheckBox/icons/unchecked = ExtResource("check_off")
 CheckBox/styles/disabled = SubResource("StyleBoxEmpty_check")
 CheckBox/styles/focus = SubResource("StyleBoxTexture_check_focus")
-CheckBox/styles/hover = SubResource("StyleBoxEmpty_check")
-CheckBox/styles/hover_pressed = SubResource("StyleBoxEmpty_check")
+CheckBox/styles/hover = SubResource("StyleBoxTexture_check_hover")
+CheckBox/styles/hover_pressed = SubResource("StyleBoxTexture_check_hover")
 CheckBox/styles/normal = SubResource("StyleBoxEmpty_check")
 CheckBox/styles/pressed = SubResource("StyleBoxEmpty_check")
 HSlider/icons/grabber = ExtResource("6_grabber")

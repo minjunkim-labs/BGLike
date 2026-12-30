@@ -852,10 +852,10 @@ msgstr "내구도 %d/%d"
 #: scenes/combat/actions.gd
 msgid ""
 "나무 상자\n"
-"기본 공격으로 부수면 아이템 획득"
+"기본 공격으로 부수면 아이템이 떨어짐"
 msgstr ""
 "나무 상자\n"
-"기본 공격으로 부수면 아이템 획득"
+"기본 공격으로 부수면 아이템이 떨어짐"
 
 #: scenes/combat/actions.gd
 msgid ""
@@ -899,15 +899,15 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid ""
-"충돌: 피해 4 · 민첩 내성 DC %d\n"
-"실패 시 기절"
+"충돌: 피해 4 · 1칸 밀림\n"
+"민첩 내성 DC %d, 실패 시 기절"
 msgstr ""
-"충돌: 피해 4 · 민첩 내성 DC %d\n"
-"실패 시 기절"
+"충돌: 피해 4 · 1칸 밀림\n"
+"민첩 내성 DC %d, 실패 시 기절"
 
 #: scenes/combat/actions.gd
-msgid "화상 면역"
-msgstr "화상 면역"
+msgid "물 칸: 화상 면역"
+msgstr "물 칸: 화상 면역"
 
 #: scenes/combat/actions.gd
 msgid "물 칸: 화상 해제 · 새 화상 걸리지 않음"
@@ -1594,30 +1594,22 @@ msgid "%d턴 지속"
 msgstr "%d턴 지속"
 
 #: scenes/combat/grounds.gd
-msgid ""
-"불 장판\n"
-"진입, 턴 시작: 화상 1중첩"
-msgstr ""
-"불 장판\n"
-"진입, 턴 시작: 화상 1중첩"
+msgid "진입, 턴 시작: 화상 1중첩"
+msgstr "진입, 턴 시작: 화상 1중첩"
 
 #: scenes/combat/grounds.gd
 msgid ""
-"독안개\n"
 "진입, 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 msgstr ""
-"독안개\n"
 "진입, 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 
 #: scenes/combat/grounds.gd
 msgid ""
-"기름 장판\n"
 "진입, 이탈: 솜씨 내성 DC %d\n"
 "실패 시 넘어짐"
 msgstr ""
-"기름 장판\n"
 "진입, 이탈: 솜씨 내성 DC %d\n"
 "실패 시 넘어짐"
 
@@ -1630,19 +1622,27 @@ msgstr ""
 "명중굴림 불리 · 이동력 절반"
 
 #: scenes/combat/grounds.gd
-msgid "유닛마다 턴당 1회"
-msgstr "유닛마다 턴당 1회"
+msgid "불 장판: 진입 화상은 칸마다 턴당 1회"
+msgstr "불 장판: 진입 화상은 칸마다 턴당 1회"
 
 #: scenes/combat/grounds.gd
-msgid "불이 닿으면 이어진 기름 모두 연소"
-msgstr "불이 닿으면 이어진 기름 모두 연소"
+msgid "독안개: 진입 판정은 칸마다 턴당 1회"
+msgstr "독안개: 진입 판정은 칸마다 턴당 1회"
+
+#: scenes/combat/grounds.gd
+msgid "기름 장판: 판정은 턴당 1회"
+msgstr "기름 장판: 판정은 턴당 1회"
+
+#: scenes/combat/grounds.gd
+msgid "기름 장판: 불이 닿으면 이어진 칸까지 연소"
+msgstr "기름 장판: 불이 닿으면 이어진 칸까지 연소"
 
 #: scenes/combat/grounds.gd
 msgid ""
-"이탈: 힘 내성 DC %d\n"
+"개미지옥: 나갈 때 힘 내성 DC %d\n"
 "실패 시 이동력 모두 소모"
 msgstr ""
-"이탈: 힘 내성 DC %d\n"
+"개미지옥: 나갈 때 힘 내성 DC %d\n"
 "실패 시 이동력 모두 소모"
 
 #: scenes/combat/grounds.gd
