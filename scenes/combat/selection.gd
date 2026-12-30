@@ -31,6 +31,8 @@ class Preview extends RefCounted:
 	var blocked_units: Array[CombatUnit] = []
 	var preview_target: CombatUnit
 	var attack_preview: CombatChecks.AttackPreview
+	## 안내(note)가 따로 있는 동작이 겨눈 유닛마다의 명중률. 맵의 그 유닛 옆에 붙는다.
+	var chances: Dictionary[CombatUnit, CombatChecks.AttackPreview] = {}
 	## 겨눈 물체. 금색 윤곽을 두르고 상자·바위벽이면 남은 내구도를 적는다. 쐐기돌·바위벽 해제처럼 칸을 겨누는 동작은 그 칸의 물체다.
 	var preview_prop: CombatGrid.Prop
 	var rock_roll: CombatProps.RockRoll
@@ -603,6 +605,8 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 			snapshot.note = _shove_note(actor, actions, _preview_target)
 		elif _selected_action == "steel_charge":
 			snapshot.note = _steel_charge_note(actor, actions, _preview_target)
+			if actions.can_target(actor, _preview_target, "steel_charge"):
+				snapshot.chances[_preview_target] = snapshot.attack_preview
 	elif _preview_prop != null:
 		snapshot.preview_prop = _preview_prop
 		if _selected_action == "attack" and actor != null and _preview_prop.kind == "rock":
@@ -651,7 +655,7 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 		facing_preview: bool, sweep_targets: Array[CombatUnit]) -> CombatActionNote:
 	match _selected_action:
 		"sweep":
-			return _sweep_note(actor, actions, facing_preview, sweep_targets)
+			return _sweep_note(snapshot, actor, actions, facing_preview, sweep_targets)
 		"whistle":
 			return _whistle_note(actor, facing_preview, _preview_cell != Vector2i(-1, -1), sweep_targets)
 		"oil_throw", "oil_bottle":
@@ -660,9 +664,9 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 				return oil.pick(tr("기름을 깔 칸"))
 			return oil.fact(tr("십자 5칸, 3턴")).confirm(tr("던지기"))
 		"trick_arrow", "firework_arrow":
-			return _arrow_note(actor, actions, units, _selected_action, _preview_cell)
+			return _arrow_note(snapshot, actor, actions, units, _selected_action, _preview_cell)
 		"keystone":
-			return _keystone_note(actor, actions, _preview_cell)
+			return _keystone_note(snapshot, actor, actions, _preview_cell)
 		"rock_wall":
 			var wall: CombatActionNote = CombatActionNote.of("rock_wall")
 			if not actions.can_aim(actor, "rock_wall", _preview_cell):
@@ -798,7 +802,7 @@ func _leap_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
 	return note.fact(actions.pickup_note(actor, _preview_path)).confirm(tr("뛰기"))
 
 
-func _sweep_note(actor: CombatUnit, actions: CombatActions, facing_preview: bool,
+func _sweep_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, facing_preview: bool,
 		sweep_targets: Array[CombatUnit]) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of("sweep")
 	if not facing_preview:
@@ -806,10 +810,9 @@ func _sweep_note(actor: CombatUnit, actions: CombatActions, facing_preview: bool
 	note.confirm(tr("베기"))
 	if sweep_targets.is_empty():
 		return note.warn(tr("맞을 적이 없음"))
-	note.head(tr("시계방향 명중률"))
 	for target: CombatUnit in sweep_targets:
-		note.fact("%s %.1f%%" % [target.get_display_name(), actions.sweep_chance(actor, target) * 100.0])
-	return note
+		snapshot.chances[target] = actions.sweep_preview(actor, target)
+	return note.fact(tr("맞을 적 %d명") % sweep_targets.size())
 
 
 ## 효시는 누른 칸이 목표가 아니라 방향만 정하므로, 방향을 고정하기 전에는 그 사실과 띠 안에서 맞을 적 수를 보인다(대각 이동 문서 2장).
@@ -827,16 +830,15 @@ func _whistle_note(actor: CombatUnit, facing_preview: bool, locked: bool, sweep_
 
 
 ## 쐐기돌은 칸을 겨누지만 기본 공격이라 확정 전에 명중률과 유리·불리 요인을 보인다(전투 기획서 4-2).
-func _keystone_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
+func _keystone_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of("keystone")
 	if not actions.can_aim(actor, "keystone", cell):
 		return note.pick(tr("적이나 오브젝트가 있는 칸"))
 	note.confirm(tr("던지기"))
 	var target: Object = actions.keystone_target(actor, cell)
 	if target is CombatUnit:
-		var preview: CombatChecks.AttackPreview = actions.grid.attack_preview(actor, target as CombatUnit, "keystone")
-		note.fact(tr("%s 명중률 %.1f%%") % [(target as CombatUnit).get_display_name(), preview.chance * 100.0])
-		return note.fact(CombatActionRules.roll_mode_text(preview.mode, preview.factors))
+		snapshot.chances[target as CombatUnit] = actions.grid.attack_preview(actor, target as CombatUnit, "keystone")
+		return note
 	return note.fact(tr("오브젝트는 자동 명중"))
 
 
@@ -895,7 +897,7 @@ func _rock_sled_note(actor: CombatUnit, actions: CombatActions) -> CombatActionN
 
 
 ## 두 화살의 안내. 칸을 고르기 전에는 고를 칸을, 고른 뒤에는 확률과 맞는 유닛을 보인다.
-func _arrow_note(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
+func _arrow_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
 		action: String, cell: Vector2i) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of(action)
 	if not actions.can_aim(actor, action, cell):
@@ -904,8 +906,7 @@ func _arrow_note(actor: CombatUnit, actions: CombatActions, units: Array[CombatU
 	if action == "trick_arrow":
 		var target: CombatUnit = actions.grid.unit_at(cell)
 		if target != null and target.hit_points > 0:
-			var preview: CombatChecks.AttackPreview = actions.grid.attack_preview(actor, target, action)
-			note.fact(tr("%s 명중률 %.1f%%") % [target.get_display_name(), preview.chance * 100.0])
+			snapshot.chances[target] = actions.grid.attack_preview(actor, target, action)
 			note.warn(tr("아군을 겨눔") if target.is_ally else "")
 		note.fact(tr("삐끗 17%  물 33%  화염 50%"))
 		return note.fact(tr("화염이 나오면 나무가 타서 길이 열림") if actions.grid.is_tree(cell) else "")

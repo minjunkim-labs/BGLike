@@ -173,7 +173,7 @@ func _build_header() -> void:
 	if pinned:
 		toggle.add_child(PinMark.new())
 		_make_close_button(toggle)
-	toggle.add_child(_keycap(TOGGLE_KEY_LABEL))
+	toggle.add_child(keycap(TOGGLE_KEY_LABEL))
 	var hint: Label = _label(tr("닫기") if pinned else tr("접기") if _expanded else tr("자세히"), LABEL_COLOR)
 	hint.theme_type_variation = &"NoteLabel"
 	hint.remove_theme_font_size_override("font_size")
@@ -375,7 +375,7 @@ func _build_rules() -> void:
 		if keyboard and not term_order().is_empty():
 			var keys: HBoxContainer = _row(2)
 			for key: String in ["↑", "↓"]:
-				keys.add_child(_keycap(key))
+				keys.add_child(keycap(key))
 			var help: Label = _label(tr("용어 뜻 보기"), LABEL_COLOR)
 			help.theme_type_variation = &"NoteLabel"
 			help.remove_theme_font_size_override("font_size")
@@ -412,7 +412,7 @@ func _add_table_row(table: GridContainer, rule: String, heading: bool) -> void:
 	var cells: PackedStringArray = rule.split(TABLE_MARK)
 	for index: int in range(cells.size()):
 		if index == 0 and not heading:
-			var chip: PanelContainer = _keycap(cells[index], FONT_SIZE)
+			var chip: PanelContainer = keycap(cells[index], FONT_SIZE)
 			chip.get_child(0).set_meta(&"plain_text", rule)
 			table.add_child(chip)
 			continue
@@ -572,7 +572,7 @@ func _note(text: String) -> RichTextLabel:
 	return label
 
 
-static func _keycap(text: String, font_size: int = KEYCAP_SIZE) -> PanelContainer:
+static func keycap(text: String, font_size: int = KEYCAP_SIZE) -> PanelContainer:
 	var cap: PanelContainer = PanelContainer.new()
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER

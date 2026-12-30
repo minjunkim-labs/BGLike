@@ -330,7 +330,7 @@ func _test_sweep() -> void:
 		"호버에 범위·피해식·판정 " + details)
 	_check(f.actions.sweep_targets(warrior, Vector2i(5, 4)) == [enemy_archer, barbarian], "영향 칸의 적만 시계방향 순서로, 아군은 제외")
 	_check(f.actions.can_sweep(warrior, Vector2i(4, 5)), "빈 칸을 정면으로 골라도 반달 안에 적이 있으면 쓸 수 있음")
-	var diagonal: float = f.actions.sweep_chance(warrior, enemy_archer)
+	var diagonal: float = f.actions.sweep_preview(warrior, enemy_archer).chance
 	var preview: CombatChecks.AttackPreview = f.actions.grid.attack_preview(warrior, enemy_archer)
 	_check(diagonal > 0.0 and is_equal_approx(diagonal, CombatChecks.hit_chance(20, warrior.get_hit_bonus(),
 		f.actions.grid.armor_class(enemy_archer), preview.mode)), "기본 공격 사거리 밖의 반달 칸도 명중률을 보임")

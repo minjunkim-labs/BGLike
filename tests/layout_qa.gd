@@ -1,5 +1,5 @@
 extends SceneTree
-## #621 반복 검수. 14×14 1-1의 처음 화면과 호버 설명 두 장을 원본 Viewport로 저장하고,
+## #621 반복 검수. 14×14 1-1의 처음 화면과 스킬 설명 호버와 초상 호버 두 장을 원본 Viewport로 저장하고,
 ## 전투 화면 배치 명세(#555)의 수치를 논리 px로 잰다. 아군 차례만 통제하고 카메라는 턴 시작의 행동 유닛 따라가기(#516)가 끝난 처음 화면 그대로 둔다.
 ## 스크립트 입력이라 OS 입력 경로는 거치지 않는다. 창 크기를 바꾸지 않는다.
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
@@ -153,7 +153,7 @@ func _measure(map: CombatMap, actor: CombatUnit, portraits: Dictionary, skill_bu
 		"min_y": ys.min() - half.y, "max_y": ys.max() + half.y}
 	ck(true, "측정 기록")
 	await _capture("initial")
-	# 가장 긴 설명의 스킬 버튼과 첫 아군 초상. 마우스를 움직이고 0.5초 지연을 기다린다.
+	# 가장 긴 설명의 스킬 버튼과 첫 적 초상. 마우스를 움직이고 0.5초 지연을 기다린다.
 	# 설명 본문은 지연 생성이라 button.tooltip_text는 이름뿐이다. action_tooltip_text로 본문 길이를 잰다(#840).
 	var longest: Button = skill_buttons[0]
 	var longest_length: int = 0
@@ -165,7 +165,12 @@ func _measure(map: CombatMap, actor: CombatUnit, portraits: Dictionary, skill_bu
 			longest_length = tip_length
 	measured["tooltips"] = {}
 	await _hover_capture("skill-hover", "skill", longest, center)
-	await _hover_capture("portrait-hover", "portrait", portraits[actor] as Button, center)
+	# 초상에는 이름 상자가 뜨지 않고 오른쪽 위 유닛 정보만 바뀐다.
+	var enemy: CombatUnit = portraits.keys().filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)[0]
+	ck(hud.unit_label.text == actor.get_display_name(), "portrait-hover: 올리기 전에는 차례인 아군의 정보")
+	await _point_at(portraits[enemy] as Button)
+	ck(not (hud.get("_tooltip") as Control).visible and hud.unit_label.text == enemy.get_display_name(), "portrait-hover: 이름 상자 없이 유닛 정보만 보임")
+	await _capture("portrait-hover")
 
 func camera_zoom() -> float:
 	return (battle.get("camera") as CombatCamera).zoom.x
@@ -173,14 +178,17 @@ func camera_zoom() -> float:
 func camera_offset() -> Vector2:
 	return (battle.get("camera") as CombatCamera).offset
 
-func _hover_capture(label: String, key: String, control: Control, center: Rect2) -> void:
-	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
+func _point_at(control: Control) -> void:
 	await _settle()
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
 	motion.position = root.get_final_transform() * control.get_global_rect().get_center()
 	motion.global_position = motion.position
 	Input.parse_input_event(motion)
 	await create_timer(0.8).timeout
+
+func _hover_capture(label: String, key: String, control: Control, center: Rect2) -> void:
+	var tooltip: PanelContainer = hud.get("_tooltip") as PanelContainer
+	await _point_at(control)
 	if not ck(tooltip.visible, label + ": 호버 설명이 뜸"):
 		return
 	var rect: Rect2 = tooltip.get_global_rect()

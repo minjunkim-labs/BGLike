@@ -245,7 +245,7 @@ func _test_bow_bash() -> void:
 	var preview: CombatChecks.AttackPreview = f.actions.grid.attack_preview(archer, barbarian, "bow_bash")
 	_check(preview.mode == CombatChecks.RollMode.NORMAL and is_equal_approx(preview.chance, 0.5)
 		and f.actions.grid.attack_preview(archer, barbarian).mode == CombatChecks.RollMode.DISADVANTAGE,
-		"근접 동작이라 옆에 적 불리가 없고 명중률은 힘 d6 대 AC 4 = 50%")
+		"근접 동작이라 주변 적 불리가 없고 명중률은 힘 d6 대 AC 4 = 50%")
 	var details: String = CombatActionRules.details(archer, "bow_bash")
 	_check("힘 d6" in details and "사거리: 주변 1칸" in details, "호버의 힘 d6 판정 " + details)
 	f.actions.dice = _dice([4, 3], [6, 6])

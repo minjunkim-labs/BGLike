@@ -503,6 +503,19 @@ func threat_cells(enemy: CombatUnit, vacated: Vector2i = Vector2i(-1, -1)) -> Ar
 		return result
 	var stands: Array[Vector2i] = [enemy.cell]
 	stands.append_array(grid.reachable_cells(enemy, enemy.get_movement(), vacated).keys())
+	return _cells_hit_from(enemy, stands)
+
+
+## 적이 움직이지 않고 지금 선 칸에서 기본 공격으로 때릴 수 있는 칸.
+func strike_cells(enemy: CombatUnit) -> Array[Vector2i]:
+	if enemy == null or enemy.is_ally or enemy.hit_points <= 0 or enemy.stealthed:
+		return []
+	return _cells_hit_from(enemy, [enemy.cell])
+
+
+## stands의 어느 칸에서든 기본 공격이 닿는 바닥 칸.
+func _cells_hit_from(enemy: CombatUnit, stands: Array[Vector2i]) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
 	var attack_range: int = enemy.get_attack_range()
 	if attack_range >= 2:
 		return _ranged_threat_cells(stands, attack_range)
@@ -1008,14 +1021,13 @@ func can_sweep(actor: CombatUnit, facing: Vector2i) -> bool:
 		and CombatGrid.distance(actor.cell, facing) == 1 and grid.is_inside(facing))
 
 
-## 휩쓸기 대상의 명중률. 반달에는 모서리에 막힌 대각선 칸도 들어가 기본 공격 사거리 밖일 수 있으므로 attack_preview의 chance를 쓰지 않는다.
-func sweep_chance(actor: CombatUnit, target: CombatUnit) -> float:
+## 휩쓸기 대상의 명중 미리보기. 반달에는 모서리에 막힌 대각선 칸도 들어가 기본 공격 사거리 밖일 수 있으므로 사거리는 보지 않는다.
+func sweep_preview(actor: CombatUnit, target: CombatUnit) -> CombatChecks.AttackPreview:
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(actor, target)
-	if not preview.blocked_reason.is_empty():
-		return 0.0
-	return CombatChecks.hit_chance(actor.get_ability_sides(actor.get_attack_ability()), actor.get_hit_bonus(),
-		grid.armor_class(target), preview.mode, actor.get_ability_modifier(actor.get_attack_ability()),
-		actor.get_absolute_faces(actor.get_attack_ability()))
+	if preview.blocked_reason.is_empty():
+		preview.in_range = true
+		grid.fill_chances(preview, actor, actor.get_attack_ability())
+	return preview
 
 
 func can_use(actor: CombatUnit, action: String) -> bool:
@@ -2156,10 +2168,7 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(reactor, actor)
-	# 조준할 때 적 옆에 붙는 표처럼 소수 없이 적는다. 빗나갈 수 있으면 100%라고, 맞을 수 있으면 0%라고 적지 않는다.
-	var certain: bool = preview.chance <= 0.0 or preview.chance >= 1.0
-	var percent: int = roundi(preview.chance * 100.0)
-	var prompt: String = tr("명중 %s") % ("%d%%" % (percent if certain else clampi(percent, 1, 99)))
+	var prompt: String = tr("명중 %s") % ("%d%%" % CombatAimTag.percent(preview.chance))
 	if not (preview.factors.advantages.is_empty() and preview.factors.disadvantages.is_empty()):
 		prompt += " · " + CombatActionRules.roll_mode_text(preview.mode, preview.factors)
 	if brawn:

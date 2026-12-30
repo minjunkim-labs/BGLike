@@ -38,14 +38,14 @@ func controls() -> Control:
 				[["1", "~", "9"], "", tr("스킬 고르기")],
 				[["Tab"], "", tr("다음 아군 (Shift: 이전)")],
 				[["Space"], "", tr("누르는 동안 적 턴 4배속")],
-				[["T"], "", tr("칸마다 때릴 수 있는 적의 수")],
+				[["T"], "", tr("적 공격 범위")],
 				[["W", "A", "S", "D"], "", tr("맵 옮기기")],
 				[["C"], "", tr("맵을 처음 크기와 자리로")],
 			]),
 			_keys(tr("모든 화면"), [
 				[["↑", "↓", "←", "→"], "dpad", tr("버튼 사이 옮기기")],
 				[["Enter"], "A", tr("누르기")],
-				[["F"], "Y", tr("스킬 설명 고정 (우클릭)")],
+				[["F"], "Y", tr("자세히 (스킬은 우클릭)")],
 				[["PgUp", "PgDn"], "RS", tr("긴 설명 넘기기")],
 				[["hover"], "", tr("버튼에 올려 두면 설명")],
 				[["Esc"], "Start", tr("메뉴 열기 (전투·거점·정비)")],
@@ -113,7 +113,7 @@ func odds() -> Control:
 		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높이 2 위에서 원거리")),
 	]
 	var bad: Array[Control] = [
-		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("옆에 적 (기절 제외), 원거리")),
+		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("주변 적 (기절 제외), 원거리")),
 		_reason(HelpPicture.new(wet, HEAD).unit("warrior", Vector2i(0, 1)), tr("물 위에서 공격")),
 		_reason(HelpPicture.new(field, HEAD).antlion().unit("warrior", Vector2i(1, 1)), tr("개미지옥에서 공격")),
 		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("distracted", Vector2i(1, 1)), tr("산만함: 공격과 내성")),

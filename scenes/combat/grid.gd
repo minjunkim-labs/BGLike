@@ -498,8 +498,8 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		for unit: CombatUnit in opponents_in_range(attacker, 1):
 			if not unit.is_stunned and are_surrounding(attacker.cell, unit.cell):
 				disadvantages += 1
-				preview.reasons.append(tr("옆에 적"))
-				preview.factors.add_disadvantage(tr("옆에 적"))
+				preview.reasons.append(tr("주변 적"))
+				preview.factors.add_disadvantage(tr("주변 적"))
 				break
 	# 물 험지(환경요소 6장): 굴림 순간 공격자가 선 칸만 본다. 근접·원거리·스킬·기회 공격 모두다.
 	if attacker.cell in water_cells:
@@ -516,9 +516,21 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		preview.reasons.append(tr("산만함"))
 		preview.factors.add_disadvantage(tr("산만함"))
 	preview.mode = CombatChecks.roll_mode(advantages, disadvantages)
+	preview.armor_class = armor_class(target)
 	if preview.in_range and preview.blocked_reason.is_empty():
-		var ability: CombatUnit.Ability = CombatActionRules.hit_ability(attacker, action)
-		preview.chance = CombatChecks.hit_chance(attacker.get_ability_sides(ability),
-			attacker.get_hit_bonus(), armor_class(target), preview.mode, attacker.get_ability_modifier(ability),
-			attacker.get_absolute_faces(ability))
+		fill_chances(preview, attacker, CombatActionRules.hit_ability(attacker, action))
 	return preview
+
+
+## 유리·불리를 넣은 명중률과 뺀 명중률, 그것을 셈할 수 있는 굴림의 범위와 면 수.
+func fill_chances(preview: CombatChecks.AttackPreview, attacker: CombatUnit, ability: CombatUnit.Ability) -> void:
+	var sides: int = attacker.get_ability_sides(ability)
+	var bonus: int = attacker.get_hit_bonus()
+	var modifier: int = attacker.get_ability_modifier(ability)
+	var absolutes: int = attacker.get_absolute_faces(ability)
+	preview.base_chance = CombatChecks.hit_chance(sides, bonus, preview.armor_class, CombatChecks.RollMode.NORMAL, modifier, absolutes)
+	preview.chance = CombatChecks.hit_chance(sides, bonus, preview.armor_class, preview.mode, modifier, absolutes)
+	preview.lowest_roll = maxi(1, CombatChecks.step(sides) + modifier) + bonus
+	preview.highest_roll = maxi(1, CombatChecks.highest_value(sides) + modifier) + bonus
+	preview.sides = sides
+	preview.absolute_faces = absolutes

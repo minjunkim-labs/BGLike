@@ -45,6 +45,8 @@ var _waits_for_dice: bool = false
 ## 미리보기에서 읽은 조건.
 var _path_warned: bool = false
 var _roll_biased: bool = false
+## 지금 겨눈 공격에 유리도 불리도 없는지. 앞서 띄운 불리 안내가 눈앞의 명중률과 어긋나지 않게 감출 때 읽는다.
+var _roll_plain: bool = false
 ## 불리한 까닭이 바로 옆의 적인지. 유리·불리 안내를 고를 때 읽는다.
 var _roll_near_enemy: bool = false
 ## 이동 단계에서 권할 칸을 권하는 순서로 늘어놓은 것과 그때의 전장 상태. 갈 수 있는 칸을 모두 훑는 계산이라 상태가 바뀔 때만 다시 고른다.
@@ -230,7 +232,7 @@ func _refresh() -> void:
 		_waits_for_dice = true
 		return
 	var hint: String = _pick_hint(actor)
-	if hint.is_empty():
+	if hint.is_empty() or (hint == TutorialContent.ROLL_MODE and _roll_plain):
 		overlay.hide_all()
 	else:
 		overlay.show_hint(TutorialContent.ROLL_NEAR if hint == TutorialContent.ROLL_MODE and _roll_near_enemy else TutorialContent.HINTS[hint])
@@ -649,18 +651,22 @@ func _due_hint(actor: CombatUnit) -> String:
 	return ""
 
 
-## 고른 공격의 미리보기에 유리나 불리가 보이는지와 그 까닭. 쐐기돌은 칸을 겨누지만 미리보기에 유리·불리를 보인다.
+## 고른 공격의 미리보기에 유리나 불리가 보이는지와 그 까닭. 쐐기돌·재주 화살·휩쓸기는 칸을 겨누지만 맞을 유닛 옆에 유리·불리를 보인다.
 func _read_roll(preview: CombatSelection.Preview) -> void:
 	var attack: CombatChecks.AttackPreview = preview.attack_preview if preview.preview_target != null else null
 	var actor: CombatUnit = _turns.current_unit
+	for shown: CombatChecks.AttackPreview in preview.chances.values():
+		if attack == null or attack.mode == CombatChecks.RollMode.NORMAL:
+			attack = shown
 	if attack == null and actor != null and actor.is_ally:
 		var aimed: CombatUnit = _picked_target(actor) as CombatUnit
 		if aimed != null:
 			attack = _actions.grid.attack_preview(actor, aimed, CombatActionRules.basic_attack(actor))
 	_roll_biased = attack != null and attack.blocked_reason.is_empty() and attack.mode != CombatChecks.RollMode.NORMAL
+	_roll_plain = attack != null and not attack.is_blocked() and attack.mode == CombatChecks.RollMode.NORMAL
 	if _roll_biased:
 		# 그 턴에 미리보기를 거두어도 안내 문구가 바뀌지 않게, 유리·불리가 보일 때만 새로 읽는다.
-		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("옆에 적") in attack.reasons
+		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("주변 적") in attack.reasons
 
 
 func _hint_applies(id: String, actor: CombatUnit) -> bool:

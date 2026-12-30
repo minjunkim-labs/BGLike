@@ -901,6 +901,21 @@ func _test_hints() -> void:
 	_turns.round_number += 1
 	_battle.call("preview_enemy", enemy)
 	_check(_text() == TutorialContent.ROLL_NEAR, "붙은 적에게 활을 겨누면 불리 안내: " + _text())
+	# 같은 턴에 불리하지 않은 공격을 겨누면, 눈앞의 명중률과 어긋나는 불리 안내를 감춘다.
+	enemy.cell = _plain_shot_cell(enemy)
+	for action: String in ["attack", "trick_arrow"]:
+		_battle.get("selection").reset()
+		_battle.call("_update_turn_ui")
+		_check(_text() == TutorialContent.ROLL_NEAR, "겨누기 전에는 앞서 띄운 안내가 남아 있음: " + _text())
+		if action == "attack":
+			_battle.call("preview_enemy", enemy)
+		else:
+			_battle.call("_on_action_selected", action)
+			_battle.get("selection").choose_aim(_units[0], _actions, enemy.cell)
+			_battle.call("_update_turn_ui")
+		_check("명중" in _hud.aim_tag.shown_text() and "주변 적" not in _hud.aim_tag.shown_text() and _text().is_empty(),
+			"유리도 불리도 없는 공격을 겨누면 불리 안내를 감춤: %s %s / %s" % [action, _hud.aim_tag.shown_text(), _text()])
+	_battle.get("selection").reset()
 	await _close()
 	# 쓰러진 아군 안내는 턴이 시작할 때 떠서 카메라가 자리를 비운다.
 	await _open(ARCHER, WARRIOR, 1)
@@ -950,6 +965,25 @@ func _test_english_fits() -> void:
 		_check(Rect2(0.0, 0.0, 640.0, 360.0).encloses(panel), "영어 안내가 화면 안에 있음 %s: %s" % [panel, hint])
 	TranslationServer.set_locale(locale)
 	await _close()
+
+
+## 궁수의 기본 공격과 재주 화살이 유리도 불리도 없이 닿는 칸.
+func _plain_shot_cell(enemy: CombatUnit) -> Vector2i:
+	var home: Vector2i = enemy.cell
+	for y: int in 14:
+		for x: int in 14:
+			var cell: Vector2i = Vector2i(x, y)
+			if not _actions.grid.is_floor(cell) or _actions.grid.unit_at(cell) != null:
+				continue
+			enemy.cell = cell
+			var plain: bool = _actions.can_aim(_units[0], "trick_arrow", cell) and ["attack", "trick_arrow"].all(func(action: String) -> bool:
+				var preview: CombatChecks.AttackPreview = _actions.grid.attack_preview(_units[0], enemy, action)
+				return not preview.is_blocked() and preview.mode == CombatChecks.RollMode.NORMAL)
+			enemy.cell = home
+			if plain:
+				return cell
+	_check(false, "유리도 불리도 없이 닿는 칸을 찾음")
+	return home
 
 
 ## 칸을 겨누는 쐐기돌도 미리보기에 불리가 보이면 안내한다.

@@ -1186,6 +1186,15 @@ func _test_log_and_status() -> void:
 	_check(not hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "유닛이 마우스 밑으로 돌아오면 안내를 새로 기다림")
 	await create_timer(0.6).timeout
 	_check(hud_tooltip.visible, "돌아온 유닛의 안내가 다시 뜸")
+	# 동작을 골라 겨누는 동안에는 맞을 적을 덮지 않게 거두고, 고르기를 그만두면 다시 띄운다.
+	battle.call("_on_action_selected", "sweep")
+	battle._process(0.0)
+	_check(hud.is_aiming() and hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "휩쓸기로 겨누는 동안에는 개미지옥 안내가 뜨지 않음")
+	battle.selection.reset()
+	battle.call("_update_turn_ui")
+	battle._process(0.0)
+	await create_timer(0.6).timeout
+	_check(not hud.is_aiming() and hud_tooltip.visible, "겨누기를 그만두면 안내가 다시 뜸")
 	# 유닛이 없는 칸에서는 그 칸의 사물과 장판을 설명하고, 평지에서는 비운다.
 	var beside: Vector2i = actions.grid.empty_surrounding_cells(units[2].cell)[-1]
 	await _hover_point(battle.map.get_global_transform_with_canvas() * (battle.map.map_to_surface(beside) + Vector2(0, 4)))
@@ -1528,7 +1537,7 @@ func _test_layout() -> void:
 	actions.apply_status(units[1], units[2], "burn")
 	actions.apply_status(units[0], units[2], "poison")
 	_check(battle.call("preview_enemy", units[2]), "긴 유닛 정보 fixture: 아군 턴의 적 미리보기")
-	hud.preview_label.text = "명중률 37.5% · 유리\n고지대, 기절한 대상, 애기살, 옆에 적"
+	hud.preview_label.text = "명중률 37.5% · 유리\n고지대, 기절한 대상, 애기살, 주변 적"
 	await process_frame
 	await process_frame
 	_check(hud.unit_label.text == units[2].get_display_name() and "기절" in hud.status_text()

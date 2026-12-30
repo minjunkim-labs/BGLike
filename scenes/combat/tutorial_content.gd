@@ -120,7 +120,7 @@ static var HINTS: Dictionary[String, String]:
 		return _hints.value()
 static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	ROLL_MODE: TranslationServer.tr("유리하면 두 번 굴려 높은 값, 불리하면 낮은 값을 씁니다."),
+	ROLL_MODE: TranslationServer.tr("▼ 불리: 두 번 굴려 낮은 값. ▲ 유리: 높은 값."),
 	REACTION: TranslationServer.tr("반응: 1회, 내 턴이 끝나면 회복"),
 	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸을 벗어나면 기회 공격을 받습니다."),
 	PIT: TranslationServer.tr("적을 낭떠러지로 밀면 바로 쓰러집니다."),

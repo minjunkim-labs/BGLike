@@ -55,6 +55,8 @@
 | `scenes/combat/hit_effects.gd` | `CombatHitEffects` | 타격 섬광·히트스톱·빗나감 잔상·상태 효과 |
 | `scenes/combat/combat_sounds.gd` | `CombatSounds` | 전투 사건별 SFX 재생·4배속 간격 억제 |
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
+| `scenes/combat/aim_tag.gd` | `CombatAimTag` | 겨눈 적 옆의 명중률과 유리·불리의 까닭(F로 계산), 쉰 유닛 위의 까닭 |
+| `scenes/combat/threat_counts.gd` | `CombatThreatCounts` | T를 켜거나 적에 머물 때 갈 수 있는 칸 가운데 맞을 수 있는 칸 |
 | `scenes/combat/run_track.gd` | `CombatRunTrack` | 막 문양과 스테이지 칸(깬 곳·지금·보스). 전투 HUD와 정비, 막 시작 문양이 함께 씀 |
 | `scenes/combat/act_card.gd` | `CombatActCard` | 막이 시작될 때 잠깐 뜨는 큰 막 문양 |
 | `scenes/combat/tutorial.gd` | `CombatTutorial` | 첫 전투 다섯 단계 안내와 한 줄 안내의 진행·대상 찾기 |

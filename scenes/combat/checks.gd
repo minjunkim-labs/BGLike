@@ -65,6 +65,23 @@ class AttackPreview extends RefCounted:
 	var blocked_reason: String = ""
 	## 사거리 안처럼 보이는데 닿지 않는 이유(벽 모서리). 비어 있으면 화면이 `사거리 밖`으로 안내한다.
 	var range_reason: String = ""
+	## 명중률의 까닭. 대상의 AC와, 유리·불리가 없을 때의 명중률이다. chance와의 차이가 유리·불리의 몫이다.
+	var armor_class: int = 0
+	var base_chance: float = 0.0
+	## 플레이어가 base_chance를 셈할 수 있는 수. 눈에 레벨·장비·명중 가산을 모두 더한 굴림의 범위(절대실패면은 숫자가 없어 뺀다)와 주사위의 면 수다.
+	var lowest_roll: int = 0
+	var highest_roll: int = 0
+	var sides: int = 0
+	## 절대성공면의 수. AC와 관계없이 맞는다.
+	var absolute_faces: int = 0
+
+	## 공격할 수 없거나 닿지 않아 굴리지 못하는 상태.
+	func is_blocked() -> bool:
+		return not valid_target or not blocked_reason.is_empty() or not in_range
+
+	## 한 번 굴릴 때 맞는 면의 수. 절대실패면과 절대성공면까지 센 것이라 면 수로 나누면 base_chance다.
+	func hit_faces() -> int:
+		return roundi(base_chance * sides)
 
 
 ## 굴림 하나에 붙은 유리·불리 요인 수를 비교한다. 같으면 일반이다 (4-7).

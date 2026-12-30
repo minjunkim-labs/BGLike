@@ -315,6 +315,10 @@ var _tip_default: bool = false
 var _cover_tooltip: PanelContainer
 ## 겨눈 적 아래의 명중률 표. 보이는 동안 오른쪽 위 안내 줄은 숨긴다.
 var aim_tag: CombatAimTag = CombatAimTag.new()
+## 휩쓸기처럼 여러 적을 겨눌 때 적마다 붙는 작은 표.
+var _chance_tags: Array[CombatAimTag] = []
+## 쉰 유닛 위에 붙는 까닭(넘어짐·기절 등).
+var note_tag: CombatAimTag = CombatAimTag.new()
 ## 겨눈 상자·바위벽의 남은 내구도. 유닛 카드 아래 안내 줄은 그대로 보인다.
 var prop_tag: CombatAimTag = CombatAimTag.new()
 var _showing_move: bool = false
@@ -330,6 +334,7 @@ var unit_tip_obstacles: Callable = panel_rects
 ## 지금 설명을 둔 자리의 번호(_beside_unit_tip_anchor의 차례).
 var _unit_tip_place: int = 0
 var _status_tooltip: HoverTooltip = HoverTooltip.new()
+var _aiming: bool = false
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
 ## 확인 창의 글. 첫 줄에 두 유닛의 초상을 함께 그린다. dialog_text는 화면 읽기용으로 같은 글을 갖는다.
 var _reaction_text: RichTextLabel = RichTextLabel.new()
@@ -353,7 +358,7 @@ var run_track: CombatRunTrack = CombatRunTrack.new()
 var round_state_label: Label = Label.new()
 ## 막이 시작될 때 잠깐 뜨는 큰 막 문양.
 var act_card: CombatActCard = CombatActCard.new()
-var threat_button: Button = Button.new()
+var threat_button: Button = HoverTooltip.HoverButton.new()
 var menu_button: Button = Button.new()
 ## 결과 창의 어두운 막이 `menu_button`을 덮으므로, 막 위 같은 자리에 하나 더 둔다.
 var result_menu_button: Button = Button.new()
@@ -536,7 +541,7 @@ func focus_start_battle() -> void:
 ## 전투 팝업이 피하는 자리. 고정 패널과 지금 떠 있는 호버 설명이다. 둘 다 맵 위에 그려져 팝업을 가린다.
 func feedback_obstacles() -> Array[Rect2]:
 	var result: Array[Rect2] = panel_rects()
-	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip, aim_tag, prop_tag]:
+	for tip: Control in [_tooltip, _status_tooltip, _cover_tooltip, aim_tag, prop_tag, note_tag] + _chance_tags:
 		if tip.is_visible_in_tree():
 			result.append(tip.get_global_rect())
 	return result
@@ -607,6 +612,9 @@ func _ready() -> void:
 	_configure_combat_log()
 	aim_tag.obstacles = panel_rects
 	add_child(aim_tag)
+	note_tag.name = "NoteTag"
+	note_tag.obstacles = panel_rects
+	add_child(note_tag)
 	prop_tag.name = "PropTag"
 	prop_tag.obstacles = panel_rects
 	add_child(prop_tag)
@@ -624,12 +632,16 @@ func _ready() -> void:
 		if target == unit_label or target == gold_amount:
 			var rect: Rect2 = (gold_badge if target == gold_amount else target).get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
+		if target == threat_button:
+			return Vector2(left, top_left_badge.get_global_rect().end.y + TOOLTIP_GAP)
 		# 다른 수치나 상태를 덮지 않게 유닛 정보 바로 아래에 둔다.
 		var card: Control = $UnitDetails/UnitPanel
 		if card.is_ancestor_of(target):
 			return Vector2(target.get_global_rect().position.x, card.get_global_rect().end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
+	_tooltip.yields_when = func() -> bool: return _aiming and get_viewport().gui_get_hovered_control() == null
+	_tooltip.key_taken = aim_tag.can_expand
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
 		if target == _unit_tip_anchor:
@@ -720,6 +732,8 @@ func _build_top_left_badge() -> void:
 	threat_button.focus_mode = Control.FOCUS_NONE
 	threat_button.custom_minimum_size = Vector2(0.0, 16.0)
 	threat_button.pressed.connect(func() -> void: threat_toggled.emit())
+	threat_button.tooltip_text = tr("적이 이동해 기본 공격할 수 있는 칸\n점프와 스킬은 제외")
+	_tooltip.attach(threat_button)
 	for button: Button in [menu_button, result_menu_button]:
 		button.name = "MenuButton"
 		button.text = tr("[Esc] 메뉴")
@@ -1834,6 +1848,18 @@ func status_tip_text() -> String:
 	return _status_tip_anchor.tooltip_text
 
 
+## 동작을 골라 겨누는 중인지. 그동안 마우스가 맵 위에 있으면 설명이 대상을 가리지 않게 물러난다.
+func set_aiming(aiming: bool) -> void:
+	_aiming = aiming
+	if aiming:
+		hide_unit_tip()
+		hide_status_tip()
+
+
+func is_aiming() -> bool:
+	return _aiming
+
+
 ## 맵 위 유닛이나 칸(화면 자리 spot)에 마우스를 올렸을 때의 설명. 그 옆에 띄우고 spot과 bodies(유닛들의 화면 자리)를 가리지 않는다.
 ## tips는 하나가 글 하나이고 첫 줄이 이름이다. details는 F를 누르면 그 아래에 펼친다.
 ## 키보드·컨트롤러로 연 버튼 설명은 빼앗지 않는다. 창이나 버튼 설명에 가려 사라졌으면 다시 부를 때 새로 띄운다.
@@ -1903,7 +1929,7 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	for unit: CombatUnit in turns.ordered_units:
 		_log_names[unit.get_display_name()] = CombatLogStyle.ALLY_COLOR if unit.is_ally else CombatLogStyle.ENEMY_COLOR
 	preview_label.text = ""
-	aim_tag.clear()
+	_clear_chances()
 	_refresh_preview_place()
 	if _shown_order != turns.ordered_units:
 		for unit: CombatUnit in _shown_order:
@@ -1959,20 +1985,10 @@ func refresh(turns: CombatTurns, has_available_action: bool) -> void:
 	UiFrames.paint_button(end_button, "button" if has_available_action else "button_prompt", 6)
 
 
-## 순서 초상의 설명: 이름과 걸린 상태. HP와 AC는 같은 때에 유닛 정보 칸에 보이므로 되풀이하지 않는다.
+## 순서 초상의 설명. 이름·HP·상태는 같은 때에 오른쪽 유닛 정보 칸에 보이므로 되풀이하지 않는다. 없으면 설명을 띄우지 않는다.
+## 고철로봇만 켜지기 전부터 과부하의 조건과 효과, 물 칸 규칙을 읽는다(#503).
 func _portrait_tip(unit: CombatUnit) -> String:
-	var lines: PackedStringArray = [unit.get_display_name()]
-	# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503). 그 글의 첫 줄이 과부하 상태다.
-	var overload: String = CombatActionRules.overload_text(unit)
-	var states: PackedStringArray = []
-	for entry: Dictionary in CombatStatusClock.status_entries(unit, grid.phalanx_bonus(unit) if grid != null else 0, _ground_effects(unit)):
-		if overload.is_empty() or entry["label"] != CombatActionRules.overload_status(unit):
-			states.append(entry["label"])
-	if not states.is_empty():
-		lines.append(tr("상태: %s") % ", ".join(states))
-	if not overload.is_empty():
-		lines.append(overload)
-	return "\n".join(lines)
+	return CombatActionRules.overload_text(unit)
 
 
 func _ground_effects(unit: CombatUnit) -> Array[String]:
@@ -2144,6 +2160,29 @@ func show_attack_preview(target: CombatUnit, preview: CombatChecks.AttackPreview
 	preview_label.text = tr("명중률 %.1f%% · %s") % [preview.chance * 100.0, mode_text] + ("" if detail.is_empty() else "\n" + detail)
 	aim_tag.show_for(target, preview, detail)
 	_refresh_preview_place()
+
+
+## 유닛 정보 아래의 안내와 함께, 겨눈 유닛 옆에 명중률을 붙인다. 하나면 까닭까지, 여럿이면 저마다 확률만 보인다.
+func show_chances(chances: Dictionary[CombatUnit, CombatChecks.AttackPreview]) -> void:
+	if chances.size() == 1:
+		var target: CombatUnit = chances.keys()[0]
+		aim_tag.show_for(target, chances[target], "")
+		return
+	for target: CombatUnit in chances:
+		var tag: CombatAimTag = CombatAimTag.new()
+		tag.obstacles = panel_rects
+		add_child(tag)
+		# 겨눈 적의 표와 같은 층이라 창과 설명이 위에 그려진다.
+		move_child(tag, aim_tag.get_index())
+		tag.show_chance(target, chances[target])
+		_chance_tags.append(tag)
+
+
+func _clear_chances() -> void:
+	aim_tag.clear()
+	for tag: CombatAimTag in _chance_tags:
+		tag.free()
+	_chance_tags.clear()
 
 
 func prepare_order_rotation(units: Array[CombatUnit]) -> void:

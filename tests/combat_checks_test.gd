@@ -49,6 +49,7 @@ func _run() -> void:
 	_test_preview_conditions()
 	_test_water_preview()
 	_test_distracted_preview()
+	_test_preview_roll_range()
 	_test_save_factors()
 	_test_roll_mode_text()
 	await _test_water_actions()
@@ -268,6 +269,24 @@ func _test_absolute_failure() -> void:
 			"d%d 명중률도 가장 낮은 숫자와 같은 AC에서 절대실패면만 뺌" % sides)
 
 
+## 명중률 표에 그린 주사위 면의 이름을 왼쪽부터 모은다.
+func _die_faces(tag: CombatAimTag) -> PackedStringArray:
+	var names: PackedStringArray = []
+	for node: Node in tag.find_children("*", "Control", true, false):
+		if node is UiType.Glyph:
+			for face: String in ["die_failure", "die_success"]:
+				if (node as UiType.Glyph).rows == UiType.GLYPHS[face]:
+					names.append(face)
+	return names
+
+
+func _press_detail_key() -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.physical_keycode = KEY_F
+	event.pressed = true
+	root.push_input(event)
+
+
 ## 절대성공면은 강화로만 생긴다. 높은 면부터 그 수만큼 가장 높은 숫자로 세고 AC·DC와 무관하게 성공한다.
 func _test_absolute_success() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
@@ -343,7 +362,7 @@ func _test_absolute_faces_everywhere() -> void:
 	_check(actions.resolution.roll_save(robot, "whistle", 999).success and not actions.resolution.roll_save(robot, "whistle", 999).success, "스킬의 내성")
 	_check(is_equal_approx(CombatActionRules.save_chance(archer, robot, "whistle"), 2.0 / 12.0), "내성 성공률 미리보기")
 	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 99}}
-	_check(is_equal_approx(actions.sweep_chance(robot, warrior), 2.0 / 12.0), "휩쓸기 명중률 미리보기")
+	_check(is_equal_approx(actions.sweep_preview(robot, warrior).chance, 2.0 / 12.0), "휩쓸기 명중률 미리보기")
 	warrior.armor = {}
 	actions.dice = ScriptedDice.new([11, 7, 19], [12, 8, 20])
 	actions.status_clock.apply_holy_veil(warrior)
@@ -915,10 +934,10 @@ func _test_preview_conditions() -> void:
 	grid.units = units
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(archer, target)
 	_check(preview.in_range and preview.mode == CombatChecks.RollMode.DISADVANTAGE
-		and is_equal_approx(preview.chance, 0.9025) and "옆에 적" in preview.reasons, "주변의 적은 원거리 불리 (95% → 90.25%)")
+		and is_equal_approx(preview.chance, 0.9025) and "주변 적" in preview.reasons, "주변의 적은 원거리 불리 (95% → 90.25%)")
 	nearby.cell = Vector2i(5, 5)
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and "옆에 적" in preview.reasons, "대각선에 선 주변 적도 원거리 불리")
+	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and "주변 적" in preview.reasons, "대각선에 선 주변 적도 원거리 불리")
 	nearby.cell = Vector2i(5, 6)
 	preview = grid.attack_preview(archer, target)
 	_check(preview.mode == CombatChecks.RollMode.NORMAL, "체비쇼프 거리 2인 적은 불리를 주지 않음")
@@ -1016,6 +1035,30 @@ func _test_water_preview() -> void:
 		"물 위의 적도 같은 불리 " + str(preview.reasons))
 
 
+## 명중률 표의 `내 굴림`과 `20면 중 n면`. 플레이어가 이 수로 셈한 값이 표의 확률과 같아야 한다.
+func _test_preview_roll_range() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
+	warrior.dice_level = 1
+	warrior.battle_cry_bonus = 2
+	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 2, "attack_bonus": 1}}
+	var preview: CombatChecks.AttackPreview = CombatChecks.AttackPreview.new()
+	var fill: Callable = func(armor_class: int) -> String:
+		preview.armor_class = armor_class
+		CombatGrid.new().fill_chances(preview, warrior, CombatUnit.Ability.STRENGTH)
+		return "%d~%d %d/%d" % [preview.lowest_roll, preview.highest_roll, preview.hit_faces(), preview.sides]
+	# d20의 눈 6~24에 레벨 1 + 힘 가감 2 + 명중 가산 1 + 전투의 함성 2.
+	_check(fill.call(15) == "12~30 16/20" and is_equal_approx(preview.base_chance, 0.8), "굴림의 범위에 레벨·장비·명중 가산을 모두 더함: " + fill.call(15))
+	_check(fill.call(1) == "12~30 19/20", "절대실패면은 AC가 낮아도 맞는 면이 아님: " + fill.call(1))
+	_check(fill.call(31) == "12~30 0/20" and is_zero_approx(preview.chance), "AC를 넘길 수 없으면 맞는 면이 없음: " + fill.call(31))
+	warrior.absolute_faces = {CombatUnit.Ability.STRENGTH: 2}
+	_check(fill.call(31) == "12~30 2/20", "절대성공면은 AC를 못 넘어도 맞는 면: " + fill.call(31))
+	warrior.absolute_faces = {}
+	warrior.dice_level = 0
+	warrior.battle_cry_bonus = 0
+	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": -9}}
+	_check(fill.call(10) == "1~15 6/20", "가감을 더한 눈은 최소 1: " + fill.call(10))
+
+
 ## 산만함(효시, 능력치 기획서 4-7): 걸린 유닛이 하는 명중굴림에 불리 요인 1개. 공격 받는 쪽의 산만함은 공격자의 요인이 아니다.
 func _test_distracted_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 4))
@@ -1048,7 +1091,7 @@ func _test_distracted_preview() -> void:
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 5))
 	grid.units = [archer, target, barbarian] as Array[CombatUnit]
 	preview = grid.attack_preview(archer, target)
-	_check(preview.reasons == PackedStringArray(["옆에 적"]) and preview.factors.disadvantages == PackedStringArray(["옆에 적"]),
+	_check(preview.reasons == PackedStringArray(["주변 적"]) and preview.factors.disadvantages == PackedStringArray(["주변 적"]),
 		"기존 요인의 이유 문구는 그대로")
 
 
@@ -1092,12 +1135,12 @@ func _test_save_factors() -> void:
 func _test_roll_mode_text() -> void:
 	var factors: CombatChecks.RollFactors = CombatChecks.RollFactors.new()
 	_check(CombatActionRules.roll_mode_text(CombatChecks.RollMode.NORMAL, factors) == "일반", "요인 없음은 일반")
-	factors.add_disadvantage("옆에 적")
+	factors.add_disadvantage("주변 적")
 	factors.add_disadvantage("산만함")
 	factors.add_disadvantage("산만함")
-	_check(factors.disadvantages == PackedStringArray(["옆에 적", "산만함"]) and factors.mode() == CombatChecks.RollMode.DISADVANTAGE,
+	_check(factors.disadvantages == PackedStringArray(["주변 적", "산만함"]) and factors.mode() == CombatChecks.RollMode.DISADVANTAGE,
 		"같은 요인은 한 번만 센다")
-	_check(CombatActionRules.roll_mode_text(factors.mode(), factors) == "불리: 옆에 적, 산만함", "불리만")
+	_check(CombatActionRules.roll_mode_text(factors.mode(), factors) == "불리: 주변 적, 산만함", "불리만")
 	var good: CombatChecks.RollFactors = CombatChecks.RollFactors.new()
 	good.add_advantage("고지대")
 	_check(CombatActionRules.roll_mode_text(good.mode(), good) == "유리: 고지대", "유리만")
@@ -1328,10 +1371,27 @@ func _test_scene_input() -> void:
 	await _click_unit(units[3])
 	await process_frame
 	var tag: Rect2 = hud.aim_tag.get_global_rect()
-	var tag_text: String = (hud.aim_tag.get_child(0) as RichTextLabel).get_parsed_text()
+	var tag_text: String = hud.aim_tag.shown_text()
 	var foot: Vector2 = units[3].get_global_transform_with_canvas() * Vector2(0, units[3].floor_offset_y)
 	_check(hud.aim_tag.visible and not hud.preview_label.visible, "적을 겨누면 명중률은 적 옆 표에만 보임")
-	_check("명중 94%  유리" in tag_text and "기절한 대상" in tag_text, "표에 명중률·유리와 이유: " + tag_text)
+	_check(tag_text == "명중 94% F\n기절한 대상 +19%", "표에 명중률과 까닭, 바뀐 확률만: " + tag_text)
+	# F를 누르면 계산이 아래에 펼쳐지고 한 번 더 누르면 접힌다.
+	_press_detail_key()
+	await process_frame
+	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중 (20면 중 15면)\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
+	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
+	# 숫자만 읽고 100%로 여기지 않게, 굴림 옆에 절대실패면을 그림으로 둔다. 절대성공면은 있을 때만 둔다.
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "내 굴림 옆에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
+	units[1].absolute_faces = {CombatUnit.Ability.AGILITY: 1, CombatUnit.Ability.FINESSE: 1, CombatUnit.Ability.STRENGTH: 1}
+	battle.call("_update_turn_ui")
+	await process_frame
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure", "die_success"]), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
+	units[1].absolute_faces = {}
+	battle.call("_update_turn_ui")
+	await process_frame
+	_press_detail_key()
+	await process_frame
+	_check(hud.aim_tag.shown_text() == tag_text, "F를 한 번 더 누르면 계산을 접음: " + hud.aim_tag.shown_text())
 	_check(absf(tag.get_center().x - foot.x) < tag.size.x and absf(tag.get_center().y - foot.y) < 80.0
 		and hud.get_viewport_rect().encloses(tag), "표는 화면 안에서 겨눈 적 가까이에 있음: %s / %s" % [tag, foot])
 	_check(hud.panel_rects().all(func(panel: Rect2) -> bool: return not panel.intersects(tag)), "표는 고정 패널과 겹치지 않음: %s" % tag)
@@ -1358,11 +1418,11 @@ func _test_scene_input() -> void:
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
 	_check("75.0% · 유리/불리 상쇄" in hud.preview_label.text
-		and "기절한 대상, 옆에 적" in hud.preview_label.text, "상쇄 확률과 양쪽 이유 표시")
+		and "기절한 대상, 주변 적" in hud.preview_label.text, "상쇄 확률과 양쪽 이유 표시")
 	units[3].is_stunned = false
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
-	_check("56.2% · 불리" in hud.preview_label.text and "옆에 적" in hud.preview_label.text,
+	_check("56.2% · 불리" in hud.preview_label.text and "주변 적" in hud.preview_label.text,
 		"주변 적에 따른 불리 확률과 이유 표시")
 	hud.end_button.pressed.emit()
 	_check((battle.get("selection") as CombatSelection).preview_target == null and hud.unit_label.text == "아군 전사", "턴 종료 후 미리보기 해제")

@@ -36,6 +36,10 @@ class HoverButton extends Button:
 
 ## 참이면 설명을 숨긴다. 앞을 가리는 창이 열렸을 때 쓴다.
 var hidden_when: Callable = func() -> bool: return false
+## 참이면 마우스를 쓰는 동안 설명을 거둔다. 대상은 그대로라 F로 고정할 수 있다. 맵에서 겨눌 때 스킬 설명이 대상을 가리지 않게 한다.
+var yields_when: Callable = func() -> bool: return false
+## 참이면 설명이 떠 있지 않은 동안 F를 가로채지 않는다. 겨눈 적의 명중률 표가 그 키로 계산을 펼친다.
+var key_taken: Callable = func() -> bool: return false
 ## 마지막 입력이 마우스인가. 포커스에만 띄우는 설명은 마우스를 쓰는 동안 숨긴다.
 var _mouse_used: bool = false
 ## 포커스에만 띄우는 대상과 그 설명을 숨기는 함수, 띄우는 함수.
@@ -226,20 +230,27 @@ func _is_over_owner(event: InputEvent) -> bool:
 	return is_instance_valid(_owner) and Rect2(Vector2.ZERO, _owner.size).has_point(_owner.make_input_local(event).position)
 
 
-func _is_toggle(event: InputEvent) -> bool:
+## 자세히 보는 키: F와 컨트롤러 위쪽 버튼.
+static func is_detail_key(event: InputEvent) -> bool:
 	if not event.is_pressed() or event.is_echo():
 		return false
 	if event is InputEventKey:
 		return event.physical_keycode == KEY_F
-	if event is InputEventJoypadButton:
-		return event.button_index == JOY_BUTTON_Y
-	return event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and _is_over_owner(event)
+	return event is InputEventJoypadButton and event.button_index == JOY_BUTTON_Y
+
+
+func _is_toggle(event: InputEvent) -> bool:
+	return is_detail_key(event) or event.is_pressed() and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and _is_over_owner(event)
 
 
 ## 지금 대상의 자세한 설명을 고정한다. 두 층의 글이면 고정하지 않고 그 자리에서 펼치거나 접는다. 이미 고정한 대상이거나 대상이 스킬이 아니면 고정을 푼다. 할 일이 없으면 false다.
 ## on_owner는 대상을 눌렀다는 뜻이다. 펼칠 것도 고정할 것도 없는 대상의 우클릭은 가로채지 않는다.
 func _toggle_pin(on_owner: bool) -> bool:
 	if hidden_when.call():
+		return false
+	if not on_owner and not visible and not pinned.is_open() and key_taken.call():
+		# 단축키로 고른 스킬의 설명이 뒤늦게 떠서 다음 F를 가로채지 않게, 기다리던 것도 거둔다.
+		_timer.stop()
 		return false
 	# 고정한 창이 있으면 F는 먼저 그 창을 닫는다. 대상을 직접 우클릭하면 창을 둔 채 펼친다.
 	if is_instance_valid(_owner) and DETAIL_BREAK in _owner.tooltip_text and not _has_card() and (on_owner or not pinned.is_open()):
@@ -352,7 +363,7 @@ func _update() -> void:
 		hide()
 		return
 	var text: String = text_of(_owner)
-	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner):
+	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner) or (_mouse_used and yields_when.call()):
 		hide()
 		return
 	var bounds: Rect2 = room()
