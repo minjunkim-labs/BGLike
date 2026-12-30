@@ -1284,10 +1284,6 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
 
 #: scenes/combat/aim_tag.gd
-msgid "내 굴림"
-msgstr "My roll"
-
-#: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
 msgstr "Hit if roll ≥ AC %d"
 
@@ -1302,6 +1298,10 @@ msgstr "Advantage: higher of two rolls"
 #: scenes/combat/aim_tag.gd
 msgid "불리: 두 번 굴려 낮은 값"
 msgstr "Disadvantage: lower of two rolls"
+
+#: scenes/combat/aim_tag.gd
+msgid "내 굴림"
+msgstr "My roll"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"

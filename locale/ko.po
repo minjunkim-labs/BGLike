@@ -1281,10 +1281,6 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s 공격: %s · %s (필요 AC %d)"
 
 #: scenes/combat/aim_tag.gd
-msgid "내 굴림"
-msgstr "내 굴림"
-
-#: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
 msgstr "AC %d 이상이면 명중"
 
@@ -1299,6 +1295,10 @@ msgstr "유리: 두 번 굴려 높은 값"
 #: scenes/combat/aim_tag.gd
 msgid "불리: 두 번 굴려 낮은 값"
 msgstr "불리: 두 번 굴려 낮은 값"
+
+#: scenes/combat/aim_tag.gd
+msgid "내 굴림"
+msgstr "내 굴림"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"

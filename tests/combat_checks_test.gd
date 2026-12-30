@@ -269,6 +269,17 @@ func _test_absolute_failure() -> void:
 			"d%d 명중률도 가장 낮은 숫자와 같은 AC에서 절대실패면만 뺌" % sides)
 
 
+## 명중률 표에 그린 주사위 면의 이름을 왼쪽부터 모은다.
+func _die_faces(tag: CombatAimTag) -> PackedStringArray:
+	var names: PackedStringArray = []
+	for node: Node in tag.find_children("*", "Control", true, false):
+		if node is UiType.Glyph:
+			for face: String in ["die_failure", "die_success"]:
+				if (node as UiType.Glyph).rows == UiType.GLYPHS[face]:
+					names.append(face)
+	return names
+
+
 func _press_detail_key() -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = KEY_F
@@ -1369,6 +1380,15 @@ func _test_scene_input() -> void:
 	await process_frame
 	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중 (20면 중 15면)\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
+	# 숫자만 읽고 100%로 여기지 않게, 굴림 옆에 절대실패면을 그림으로 둔다. 절대성공면은 있을 때만 둔다.
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "내 굴림 옆에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
+	units[1].absolute_faces = {CombatUnit.Ability.AGILITY: 1, CombatUnit.Ability.FINESSE: 1, CombatUnit.Ability.STRENGTH: 1}
+	battle.call("_update_turn_ui")
+	await process_frame
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure", "die_success"]), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
+	units[1].absolute_faces = {}
+	battle.call("_update_turn_ui")
+	await process_frame
 	_press_detail_key()
 	await process_frame
 	_check(hud.aim_tag.shown_text() == tag_text, "F를 한 번 더 누르면 계산을 접음: " + hud.aim_tag.shown_text())

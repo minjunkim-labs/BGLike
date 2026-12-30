@@ -533,3 +533,4 @@ func fill_chances(preview: CombatChecks.AttackPreview, attacker: CombatUnit, abi
 	preview.lowest_roll = maxi(1, CombatChecks.step(sides) + modifier) + bonus
 	preview.highest_roll = maxi(1, CombatChecks.highest_value(sides) + modifier) + bonus
 	preview.sides = sides
+	preview.absolute_faces = absolutes

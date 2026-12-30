@@ -1170,10 +1170,6 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "내 굴림"
-msgstr ""
-
-#: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
 msgstr ""
 
@@ -1187,6 +1183,10 @@ msgstr ""
 
 #: scenes/combat/aim_tag.gd
 msgid "불리: 두 번 굴려 낮은 값"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
+msgid "내 굴림"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd

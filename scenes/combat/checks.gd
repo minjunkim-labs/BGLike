@@ -72,6 +72,8 @@ class AttackPreview extends RefCounted:
 	var lowest_roll: int = 0
 	var highest_roll: int = 0
 	var sides: int = 0
+	## 절대성공면의 수. AC와 관계없이 맞는다.
+	var absolute_faces: int = 0
 
 	## 공격할 수 없거나 닿지 않아 굴리지 못하는 상태.
 	func is_blocked() -> bool:
