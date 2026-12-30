@@ -57,7 +57,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
 	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
 	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
-	"sweep": TranslationServer.tr("방향: 대각선 가능\n순서: 시계방향\n맞는 대상: 적만\n적이 없어도: 사용 가능"),
+	"sweep": TranslationServer.tr("방향: 대각선 가능\n순서: 시계방향\n맞는 대상: 적만, 높이 차 1 이하\n적이 없어도: 사용 가능"),
 	"cross_slash": TranslationServer.tr("명중과 피해: 타격마다 따로 굴림\n첫 타격에 쓰러지면: 둘째 타격 취소"),
 	"steel_charge": TranslationServer.tr("빗나가면: 밀치기와 전진 없음\n대상이 쓰러져도: 그 칸으로 전진\n막힌 칸, 보스: 피해만\n전진 중: 기회 공격 받지 않음"),
 	"holy_veil": TranslationServer.tr("피해: HP보다 방어막이 먼저 흡수\n다시 쓰면: 더 큰 값 유지"),

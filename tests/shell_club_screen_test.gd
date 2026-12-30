@@ -142,7 +142,7 @@ func _test_input() -> void:
 		ItemCell.compare_pair(cell, loot, items, club.party)
 		var tip: String = ItemCell.format_tooltip(cell)
 		var second: int = tip.find(loot.name_of(items[1]))
-		var expected: Dictionary[String, String] = {"healing_potion": "회복합니다", "oil_bottle": "미끄럽게", "trial_weapon": "→+6", "trial_armor": "→+7"}
+		var expected: Dictionary[String, String] = {"healing_potion": "회복합니다", "oil_bottle": "기름 장판", "trial_weapon": "→+6", "trial_armor": "→+7"}
 		_check(second > 0 and expected[ids[0]] in tip.left(second) and expected[ids[1]] in tip.substr(second)
 			and expected[ids[1]] not in tip.left(second), "두 개짜리 상품의 설명: " + tip)
 		cell.free()

@@ -105,7 +105,7 @@ static var _enemy_effects: LocalizedValue = LocalizedValue.new(func() -> Diction
 	"disengage": TranslationServer.tr("기회 공격 없이 물러난 뒤 공격"),
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리 소환"),
 	"pull": TranslationServer.tr("아군 1명을 주변으로 끌어옴. 낭떠러지면 낙사"),
-	"spin": TranslationServer.tr("자신 중심 3×3칸의 아군 모두 공격"),
+	"spin": TranslationServer.tr("자신 중심 3×3칸(높이 차 1 이하)의 아군 모두 공격"),
 	"fog": TranslationServer.tr("3×3칸에 독안개 장판")
 })
 ## 적 스킬을 쓰는 조건과 대상(`조건: 결과`). 그 적이 늘 따르는 규칙(CombatEnemyAi)이고 이번 턴의 행동 예고가 아니다.
@@ -120,7 +120,7 @@ static var _enemy_rules: LocalizedValue = LocalizedValue.new(func() -> Dictionar
 	"disengage": TranslationServer.tr("조건: 주변에 아군이 있음"),
 	"spawn": TranslationServer.tr("조건: 매 턴 공격 대신\n빈 칸이 없거나 새끼 거미가 %d마리면: 공격") % CombatActionRules.MAX_SPIDERLINGS,
 	"pull": TranslationServer.tr("순서: 공격보다 먼저\n대상: 사거리 안에서 가장 먼 아군\n없으면: 이동 후, 닿으면 사용\n쓴 다음 턴: 사용 불가"),
-	"spin": TranslationServer.tr("조건: 3×3칸에 아군 2명 이상 (높이 차 1 이하)"),
+	"spin": TranslationServer.tr("조건: 그 칸에 아군 2명 이상"),
 	"fog": TranslationServer.tr("조건: 이 유닛이 깐 독안개가 2곳 미만\n대상: 가까운 아군, 독안개 밖부터\n멀면: 이동 후, 닿으면 사용\n내성굴림: 깔릴 때, 들어갈 때, 안에서 턴을 시작할 때")
 })
 ## 아군이나 자신까지 휘말리는 스킬의 경고. 짧은 설명에도 보인다.

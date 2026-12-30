@@ -328,12 +328,12 @@ msgstr ""
 msgid ""
 "방향: 대각선 가능\n"
 "순서: 시계방향\n"
-"맞는 대상: 적만\n"
+"맞는 대상: 적만, 높이 차 1 이하\n"
 "적이 없어도: 사용 가능"
 msgstr ""
 "방향: 대각선 가능\n"
 "순서: 시계방향\n"
-"맞는 대상: 적만\n"
+"맞는 대상: 적만, 높이 차 1 이하\n"
 "적이 없어도: 사용 가능"
 
 #: scenes/combat/action_rules.gd
@@ -2471,8 +2471,8 @@ msgid "아군 1명을 주변으로 끌어옴. 낭떠러지면 낙사"
 msgstr "아군 1명을 주변으로 끌어옴. 낭떠러지면 낙사"
 
 #: scenes/combat/skill_guide.gd
-msgid "자신 중심 3×3칸의 아군 모두 공격"
-msgstr "자신 중심 3×3칸의 아군 모두 공격"
+msgid "자신 중심 3×3칸(높이 차 1 이하)의 아군 모두 공격"
+msgstr "자신 중심 3×3칸(높이 차 1 이하)의 아군 모두 공격"
 
 #: scenes/combat/skill_guide.gd
 msgid "3×3칸에 독안개 장판"
@@ -2519,8 +2519,8 @@ msgstr ""
 "쓴 다음 턴: 사용 불가"
 
 #: scenes/combat/skill_guide.gd
-msgid "조건: 3×3칸에 아군 2명 이상 (높이 차 1 이하)"
-msgstr "조건: 3×3칸에 아군 2명 이상 (높이 차 1 이하)"
+msgid "조건: 그 칸에 아군 2명 이상"
+msgstr "조건: 그 칸에 아군 2명 이상"
 
 #: scenes/combat/skill_guide.gd
 msgid ""
@@ -3939,80 +3939,72 @@ msgid "점프, 물약, 작은 스킬"
 msgstr "점프, 물약, 작은 스킬"
 
 #: scenes/help_pages.gd
-msgid "남의 턴에 끼어들기"
-msgstr "남의 턴에 끼어들기"
+msgid "적의 턴에 사용"
+msgstr "적의 턴에 사용"
 
 #: scenes/help_pages.gd
-msgid "순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다."
-msgstr "순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다."
+msgid "순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능"
+msgstr "순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능"
 
 #: scenes/help_pages.gd
-msgid "반응: 턴마다 하나만"
-msgstr "반응: 턴마다 하나만"
+msgid "반응: 내 턴이 다시 올 때까지 1회"
+msgstr "반응: 내 턴이 다시 올 때까지 1회"
 
 #: scenes/help_pages.gd
-msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
-msgstr "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
+msgid "근접 유닛의 주변을 벗어나면 공격받음"
+msgstr "근접 유닛의 주변을 벗어나면 공격받음"
 
 #: scenes/help_pages.gd
 msgid "근접"
 msgstr "근접"
 
 #: scenes/help_pages.gd
-msgid "주변 적이 전사를 노리다 빗나가면 되받아칩니다."
-msgstr "주변 적이 전사를 노리다 빗나가면 되받아칩니다."
+msgid "전사를 노린 주변 적의 공격이 빗나가면 반격"
+msgstr "전사를 노린 주변 적의 공격이 빗나가면 반격"
 
 #: scenes/help_pages.gd
-msgid "맞기 직전에 이동력 1로 주변 칸에 피합니다."
-msgstr "맞기 직전에 이동력 1로 주변 칸에 피합니다."
+msgid "이동력 1로 명중한 공격을 피해 주변 칸으로 이동"
+msgstr "이동력 1로 명중한 공격을 피해 주변 칸으로 이동"
 
 #: scenes/help_pages.gd
 msgid "눈 %d~%d"
 msgstr "눈 %d~%d"
 
 #: scenes/help_pages.gd
-msgid "막는 수치"
-msgstr "막는 수치"
+msgid "방어 수치"
+msgstr "방어 수치"
 
 #: scenes/help_pages.gd
-msgid "명중: 때리는 쪽이 굴립니다"
-msgstr "명중: 때리는 쪽이 굴립니다"
+msgid "명중굴림: 공격하는 쪽이 굴림"
+msgstr "명중굴림: 공격하는 쪽이 굴림"
 
 #: scenes/help_pages.gd
-msgid "필요한 수치"
-msgstr "필요한 수치"
+msgid "난이도"
+msgstr "난이도"
 
 #: scenes/help_pages.gd
-msgid "내성: 버티는 쪽이 굴립니다"
-msgstr "내성: 버티는 쪽이 굴립니다"
+msgid "내성굴림: 공격받는 쪽이 굴림"
+msgstr "내성굴림: 공격받는 쪽이 굴림"
 
 #: scenes/help_pages.gd
-msgid "언제나 실패"
-msgstr "언제나 실패"
+msgid "절대실패: 수치와 상관없이 실패"
+msgstr "절대실패: 수치와 상관없이 실패"
 
 #: scenes/help_pages.gd
-msgid "주사위마다 한 면이 ×입니다."
-msgstr "주사위마다 한 면이 ×입니다."
+msgid "주사위마다 × 한 면"
+msgstr "주사위마다 × 한 면"
 
 #: scenes/help_pages.gd
-msgid "피해에서는 가장 낮은 눈으로 셉니다."
-msgstr "피해에서는 가장 낮은 눈으로 셉니다."
+msgid "피해 굴림에서는 가장 낮은 눈"
+msgstr "피해 굴림에서는 가장 낮은 눈"
 
 #: scenes/help_pages.gd
-msgid "AC와 DC: 굴리지 않고 표준값을 씁니다"
-msgstr "AC와 DC: 굴리지 않고 표준값을 씁니다"
+msgid "표준값: AC와 DC의 바탕이 되는 수"
+msgstr "표준값: AC와 DC의 바탕이 되는 수"
 
 #: scenes/help_pages.gd
-msgid "AC = 민첩 표준값 + 레벨 + 장비"
-msgstr "AC = 민첩 표준값 + 레벨 + 장비"
-
-#: scenes/help_pages.gd
-msgid "스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비"
-msgstr "스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비"
-
-#: scenes/help_pages.gd
-msgid "피해 굴림에는 유리와 불리가 없습니다."
-msgstr "피해 굴림에는 유리와 불리가 없습니다."
+msgid "피해 굴림에는 유리와 불리 없음"
+msgstr "피해 굴림에는 유리와 불리 없음"
 
 #: scenes/help_pages.gd
 msgid "기절한 상대"
@@ -4055,12 +4047,12 @@ msgid "두 번 굴려 하나를 고릅니다"
 msgstr "두 번 굴려 하나를 고릅니다"
 
 #: scenes/help_pages.gd
-msgid "많은 쪽을 따릅니다."
-msgstr "많은 쪽을 따릅니다."
+msgid "많은 쪽 적용"
+msgstr "많은 쪽 적용"
 
 #: scenes/help_pages.gd
-msgid "같으면 한 번만 굴립니다."
-msgstr "같으면 한 번만 굴립니다."
+msgid "같으면 한 번만 굴림"
+msgstr "같으면 한 번만 굴림"
 
 #: scenes/help_pages.gd
 msgid "주변 8칸"
@@ -4083,40 +4075,40 @@ msgid "모서리 지나기"
 msgstr "모서리 지나기"
 
 #: scenes/help_pages.gd
-msgid "한쪽만 막히면 대각선으로 지나갑니다."
-msgstr "한쪽만 막히면 대각선으로 지나갑니다."
+msgid "한쪽만 막히면 대각선 통과 가능"
+msgstr "한쪽만 막히면 대각선 통과 가능"
 
 #: scenes/help_pages.gd
 msgid "막힌 모서리"
 msgstr "막힌 모서리"
 
 #: scenes/help_pages.gd
-msgid "양쪽이 막히면 못 지나갑니다."
-msgstr "양쪽이 막히면 못 지나갑니다."
+msgid "양쪽이 막히면 통과 불가"
+msgstr "양쪽이 막히면 통과 불가"
 
 #: scenes/help_pages.gd
-msgid "공격이 불리합니다. 마법사 고유 스킬은 쐐기돌만 됩니다."
-msgstr "공격이 불리합니다. 마법사 고유 스킬은 쐐기돌만 됩니다."
+msgid "명중굴림 불리. 마법사 고유 스킬은 쐐기돌만 가능"
+msgstr "명중굴림 불리. 마법사 고유 스킬은 쐐기돌만 가능"
 
 #: scenes/help_pages.gd
 msgid "기름"
 msgstr "기름"
 
 #: scenes/help_pages.gd
-msgid "드나들 때 솜씨 굴림이 %d보다 낮으면 넘어집니다."
-msgstr "드나들 때 솜씨 굴림이 %d보다 낮으면 넘어집니다."
+msgid "솜씨 내성(DC %d) 실패 시 넘어짐"
+msgstr "솜씨 내성(DC %d) 실패 시 넘어짐"
 
 #: scenes/help_pages.gd
-msgid "치면 구릅니다. 맞고 민첩 굴림이 %d보다 낮으면 기절합니다."
-msgstr "치면 구릅니다. 맞고 민첩 굴림이 %d보다 낮으면 기절합니다."
+msgid "공격하면 굴러감. 맞고 민첩 내성(DC %d) 실패 시 기절"
+msgstr "공격하면 굴러감. 맞고 민첩 내성(DC %d) 실패 시 기절"
 
 #: scenes/help_pages.gd
 msgid "상자와 바위벽"
 msgstr "상자와 바위벽"
 
 #: scenes/help_pages.gd
-msgid "길을 막고, 기본 공격으로 부숩니다."
-msgstr "길을 막고, 기본 공격으로 부숩니다."
+msgid "길을 막음. 기본 공격으로 파괴 가능"
+msgstr "길을 막음. 기본 공격으로 파괴 가능"
 
 #: scenes/help_pages.gd
 msgid "옮기기"
@@ -4814,36 +4806,44 @@ msgid "방어구"
 msgstr "방어구"
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 마시면 HP를 2d4+2 회복합니다."
-msgstr "보조 행동으로 마시면 HP를 2d4+2 회복합니다."
+msgid "보조 행동으로 HP를 2d4+2 회복합니다."
+msgstr "보조 행동으로 HP를 2d4+2 회복합니다."
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다."
-msgstr "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다."
+msgid "보조 행동으로 십자 5칸에 3턴 동안 기름 장판을 깝니다."
+msgstr "보조 행동으로 십자 5칸에 3턴 동안 기름 장판을 깝니다."
 
 #: scenes/combat/item_data.json
 msgid "놀부네 곳간"
 msgstr "놀부네 곳간"
 
 #: scenes/combat/item_data.json
-msgid "성스러운 장막을 다시 켜면 방어막이 더해집니다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 모두 사라집니다."
-msgstr "성스러운 장막을 다시 켜면 방어막이 더해집니다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 모두 사라집니다."
+msgid ""
+"성스러운 장막의 방어막이 누적됩니다. (최대 HP까지)\n"
+"피해를 받으면 남은 방어막도 소멸합니다."
+msgstr ""
+"성스러운 장막의 방어막이 누적됩니다. (최대 HP까지)\n"
+"피해를 받으면 남은 방어막도 소멸합니다."
 
 #: scenes/combat/item_data.json
 msgid "명예 회복"
 msgstr "명예 회복"
 
 #: scenes/combat/item_data.json
-msgid "내 턴에 공격을 두 번째로 맞히면 HP를 d%d만큼 회복합니다. 턴마다 한 번 작동합니다."
-msgstr "내 턴에 공격을 두 번째로 맞히면 HP를 d%d만큼 회복합니다. 턴마다 한 번 작동합니다."
+msgid "내 턴에 두 번째로 명중하면 HP를 d%d 회복합니다. (턴마다 1회)"
+msgstr "내 턴에 두 번째로 명중하면 HP를 d%d 회복합니다. (턴마다 1회)"
 
 #: scenes/combat/item_data.json
 msgid "고사리 갑주"
 msgstr "고사리 갑주"
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 2칸 떨어진 적을 모두 끌어당깁니다. 힘 내성굴림에 실패한 적은 전사 주변으로 끌려옵니다. 보스는 끌려오지 않습니다. 전투마다 한 번 쓸 수 있습니다."
-msgstr "보조 행동으로 2칸 떨어진 적을 모두 끌어당깁니다. 힘 내성굴림에 실패한 적은 전사 주변으로 끌려옵니다. 보스는 끌려오지 않습니다. 전투마다 한 번 쓸 수 있습니다."
+msgid ""
+"보조 행동으로 2칸 떨어진 적을 모두 끌어옵니다. (전투마다 1회)\n"
+"힘 내성굴림에 성공하면 저항합니다. 보스는 면역입니다."
+msgstr ""
+"보조 행동으로 2칸 떨어진 적을 모두 끌어옵니다. (전투마다 1회)\n"
+"힘 내성굴림에 성공하면 저항합니다. 보스는 면역입니다."
 
 #: scenes/combat/item_data.json
 msgid "단궁"
@@ -4854,45 +4854,61 @@ msgid "바람 활"
 msgstr "바람 활"
 
 #: scenes/combat/item_data.json
-msgid "기본 공격이 곡사가 되어 엄폐와 막힌 경로를 무시합니다. 기본 공격 사거리가 1 줄어듭니다."
-msgstr "기본 공격이 곡사가 되어 엄폐와 막힌 경로를 무시합니다. 기본 공격 사거리가 1 줄어듭니다."
+msgid ""
+"기본 공격이 엄폐와 막힌 길을 넘어갑니다. (곡사)\n"
+"기본 공격 사거리가 1 줄어듭니다."
+msgstr ""
+"기본 공격이 엄폐와 막힌 길을 넘어갑니다. (곡사)\n"
+"기본 공격 사거리가 1 줄어듭니다."
 
 #: scenes/combat/item_data.json
 msgid "오죽 통아 각궁"
 msgstr "오죽 통아 각궁"
 
 #: scenes/combat/item_data.json
-msgid "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
-msgstr "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
+msgid ""
+"행동으로 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n"
+"대상이 쓰러지면 남은 화살은 소멸합니다."
+msgstr ""
+"행동으로 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n"
+"대상이 쓰러지면 남은 화살은 소멸합니다."
 
 #: scenes/combat/item_data.json
 msgid "유유자적"
 msgstr "유유자적"
 
 #: scenes/combat/item_data.json
-msgid "턴마다 행동으로 하는 첫 원거리 공격을 마치면 1칸 도약할 수 있습니다. 이동력을 쓰지 않고 기회 공격을 받지 않습니다."
-msgstr "턴마다 행동으로 하는 첫 원거리 공격을 마치면 1칸 도약할 수 있습니다. 이동력을 쓰지 않고 기회 공격을 받지 않습니다."
+msgid ""
+"턴마다 첫 행동 원거리 공격 뒤 1칸 이동할 수 있습니다.\n"
+"이동력을 소모하지 않고 기회 공격을 받지 않습니다."
+msgstr ""
+"턴마다 첫 행동 원거리 공격 뒤 1칸 이동할 수 있습니다.\n"
+"이동력을 소모하지 않고 기회 공격을 받지 않습니다."
 
 #: scenes/combat/item_data.json
 msgid "지하수의 인도자"
 msgstr "지하수의 인도자"
 
 #: scenes/combat/item_data.json
-msgid "마법 슬롯이 막마다 4칸으로 늘어납니다."
-msgstr "마법 슬롯이 막마다 4칸으로 늘어납니다."
+msgid "막마다 마법 슬롯이 4칸입니다."
+msgstr "막마다 마법 슬롯이 4칸입니다."
 
 #: scenes/combat/item_data.json
 msgid "흑요석 로브"
 msgstr "흑요석 로브"
 
 #: scenes/combat/item_data.json
-msgid "전투가 시작될 때 지능 주사위를 한 번 굴려 나온 눈만큼 방어막을 얻습니다."
-msgstr "전투가 시작될 때 지능 주사위를 한 번 굴려 나온 눈만큼 방어막을 얻습니다."
+msgid "전투가 시작되면 지능 주사위를 굴려 나온 눈만큼 방어막을 얻습니다."
+msgstr "전투가 시작되면 지능 주사위를 굴려 나온 눈만큼 방어막을 얻습니다."
 
 #: scenes/combat/item_data.json
 msgid "아홉 번째 목숨"
 msgstr "아홉 번째 목숨"
 
 #: scenes/combat/item_data.json
-msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아납니다. 이번 도전에서 한 번만 작동하고, 낭떠러지로 떨어지면 작동하지 않습니다."
-msgstr "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아납니다. 이번 도전에서 한 번만 작동하고, 낭떠러지로 떨어지면 작동하지 않습니다."
+msgid ""
+"전투 불능이 되면 최대 HP의 절반(올림)으로 부활합니다. (이번 런에 1회)\n"
+"낙사에는 발동하지 않습니다."
+msgstr ""
+"전투 불능이 되면 최대 HP의 절반(올림)으로 부활합니다. (이번 런에 1회)\n"
+"낙사에는 발동하지 않습니다."
