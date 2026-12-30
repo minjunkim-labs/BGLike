@@ -2867,7 +2867,7 @@ msgid "사거리"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "%s의 절반%s"
+msgid "%s 절반%s"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3935,8 +3935,7 @@ msgstr ""
 #: scenes/help_pages.gd
 msgid ""
 "주변 적:\n"
-"원거리 공격\n"
-"(기절 제외)"
+"원거리 공격"
 msgstr ""
 
 #: scenes/help_pages.gd

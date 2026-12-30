@@ -112,7 +112,7 @@ func odds() -> Control:
 		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높이 2 위:\n원거리 공격")),
 	]
 	var bad: Array[Control] = [
-		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("주변 적:\n원거리 공격\n(기절 제외)")),
+		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("주변 적:\n원거리 공격")),
 		_reason(HelpPicture.new(wet, HEAD).unit("warrior", Vector2i(0, 1)), tr("물 위:\n모든 공격")),
 		_reason(HelpPicture.new(field, HEAD).antlion().unit("warrior", Vector2i(1, 1)), tr("개미지옥 위:\n모든 공격")),
 		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("distracted", Vector2i(1, 1)), tr("산만함:\n공격과 내성")),

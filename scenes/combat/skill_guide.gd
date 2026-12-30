@@ -518,7 +518,7 @@ static func _damage(value: String, full: String = "") -> Fact:
 
 static func _halved_damage(actor: CombatUnit, skill: String, rounding: String = "") -> String:
 	var bonus: int = CombatActionRules.damage_bonus(actor, skill)
-	return TranslationServer.tr("%s의 절반%s") % [CombatUnit.ability_text(actor, CombatActionRules.damage_ability(actor, skill)),
+	return TranslationServer.tr("%s 절반%s") % [CombatUnit.ability_text(actor, CombatActionRules.damage_ability(actor, skill)),
 		rounding + ("" if bonus == 0 else " %+d" % bonus)]
 
 

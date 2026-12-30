@@ -304,7 +304,7 @@ func _test_party_select() -> void:
 	party.open()
 	var tooltip: HoverTooltip = party.get("_tooltip")
 	# 직업마다 다른 수치. 다른 직업의 유닛을 쓰면 걸린다.
-	var own: Dictionary[String, String] = {"sweep": "힘 d20의 절반(올림)", "trick_arrow": "명중\n솜씨 d20\n", "keystone": "명중\n지능 d20\n"}
+	var own: Dictionary[String, String] = {"sweep": "힘 d20 절반(올림)", "trick_arrow": "명중\n솜씨 d20\n", "keystone": "명중\n지능 d20\n"}
 	for skill: String in own:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()
