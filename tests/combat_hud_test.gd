@@ -19,7 +19,7 @@ func _run_tests() -> void:
 	_test_passive_slot_and_number_colors()
 	await _test_resources()
 	_test_archer_and_enemy()
-	_test_reflex_dialog()
+	await _test_reflex_dialog()
 	_test_reaction_closed_by_direct_resolve()
 	await _test_archer_moving_shot_input()
 	await _test_log_and_status()
@@ -587,8 +587,11 @@ func _test_reflex_dialog() -> void:
 	var cells: Array[Vector2i] = [Vector2i(3, 9), Vector2i(5, 9)]
 	var skipped: Array[bool] = []
 	hud.reaction_selected.connect(func(use_reaction: bool) -> void: skipped.append(use_reaction))
-	hud.show_reaction("reflex", "적의 공격이 명중했습니다.", cells)
+	hud.show_reaction("reflex", "이동할 칸을 누르면 새끼 거미의 공격을 피합니다.\n반응 1, 이동력 1 소모 · 남은 횟수 2 → 1", cells)
 	var dialog: ConfirmationDialog = hud.reaction_dialog
+	await process_frame
+	_check(not hud.reflex_banner.get_global_rect().intersects((hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect())
+		and hud.get_viewport_rect().encloses(hud.reflex_banner.get_global_rect()), "반사신경 배너가 유닛 정보 칸을 가리지 않고 화면 안: %s" % hud.reflex_banner.get_global_rect())
 	_check(hud.reflex_banner.visible and not dialog.visible and hud.is_reaction_open()
 		and hud.reflex_skip_button.text == "[Esc] 넘기기", "반사신경: 중앙 모달 대신 비모달 배너와 넘기기 버튼 표시")
 	hud.reflex_skip_button.pressed.emit()

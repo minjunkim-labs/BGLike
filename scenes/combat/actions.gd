@@ -2199,7 +2199,7 @@ func _versus(reactor: CombatUnit, target: CombatUnit) -> String:
 
 ## 기회 공격과 반격이 하나를 나눠 쓰므로, 지금 쓰면 언제 다시 쓰는지 알린다.
 func _reaction_cost_note() -> String:
-	return tr("반응 1 소모 · 내 턴에 회복")
+	return tr("반응 1 소모 · 내 턴이 끝나면 회복")
 
 
 func _ask_reaction(reactor: CombatUnit, kind: String, prompt: String, cells: Array[Vector2i] = [], target: CombatUnit = null) -> bool:

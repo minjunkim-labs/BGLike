@@ -1290,8 +1290,8 @@ msgid "반드시 명중 · 피해 %s"
 msgstr "Always hits · %s damage"
 
 #: scenes/combat/actions.gd
-msgid "반응 1 소모 · 내 턴에 회복"
-msgstr "Uses 1 reaction · back on your turn"
+msgid "반응 1 소모 · 내 턴이 끝나면 회복"
+msgstr "Uses 1 reaction · back after your turn"
 
 #: scenes/combat/actions.gd
 msgid "사용"
