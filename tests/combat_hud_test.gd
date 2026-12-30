@@ -374,7 +374,7 @@ func _test_ability_panel_tooltips() -> void:
 	var str_slot: CombatUnitCard.AbilitySlot = slots[CombatUnit.Ability.STRENGTH]
 	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
 		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
-		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n눈: ×(절대실패), 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기"),
+		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: ×(절대실패), 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기"),
 		"장비 가감은 주사위 위에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
 	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
 		"기본 공격에 쓰는 주사위 하나에만 칼 표시")
@@ -384,7 +384,7 @@ func _test_ability_panel_tooltips() -> void:
 	_check(tooltip.visible and "힘 d20+2" in tooltip.shown_text()
 		and hud.get_viewport_rect().encloses(tooltip.get_global_rect()),
 		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다: %s %s" % [tooltip.shown_text(), tooltip.get_global_rect()])
-	_check(tooltip.shown_text().ends_with("힘 d20+2  [F] 자세히\n눈: ×(절대실패), 6~24\n공격: 명중과 피해"), "처음에는 핵심만 보임: " + tooltip.shown_text())
+	_check(tooltip.shown_text().ends_with("힘 d20+2  [F] 자세히\n주사위: ×(절대실패), 6~24\n공격: 명중과 피해"), "처음에는 핵심만 보임: " + tooltip.shown_text())
 	var detail_key: InputEventKey = InputEventKey.new()
 	detail_key.physical_keycode = KEY_F
 	detail_key.pressed = true
@@ -490,7 +490,7 @@ func _test_warrior() -> void:
 	var shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.value_label.text)
 	_check(shown == ["11/11", "7", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
 	var titles_shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return (cell.get_node("Title") as Label).text)
-	_check(titles_shown == ["HP", "AC", "명중", "사거리", "이동"], "수치마다 이름을 붙임: %s" % str(titles_shown))
+	_check(titles_shown == ["HP", "AC", "명중", "사거리", "이동력"], "수치마다 이름을 붙임: %s" % str(titles_shown))
 	var ac_label: Label = hud.stat_cells["ac"].value_label
 	var hit_label: Label = hud.stat_cells["attack"].value_label
 	_check(ac_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
@@ -641,7 +641,7 @@ func _test_reflex_dialog() -> void:
 	var cells: Array[Vector2i] = [Vector2i(3, 9), Vector2i(5, 9)]
 	var skipped: Array[bool] = []
 	hud.reaction_selected.connect(func(use_reaction: bool) -> void: skipped.append(use_reaction))
-	hud.show_reaction("reflex", "이동할 칸을 누르면 새끼 거미의 공격을 피합니다.\n반응 1, 이동력 1 소모 · 남은 횟수 2 → 1", cells)
+	hud.show_reaction("reflex", "이동할 칸을 누르면 새끼 거미의 공격을 피합니다.\n남은 횟수 2 → 1", cells)
 	var dialog: ConfirmationDialog = hud.reaction_dialog
 	await process_frame
 	_check(not hud.reflex_banner.get_global_rect().intersects((hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect())
@@ -786,7 +786,7 @@ func _test_tree_burn_ui() -> void:
 	selection.choose_action(archer, actions, "trick_arrow")
 	selection.choose_aim(archer, actions, tree)
 	var trick_note: String = selection.build_preview(archer, actions, units).target_note
-	_check(tr("화염이 나오면 나무가 타서 길이 열림") in trick_note, "장난스러운 화살이 나무를 겨누면 안내: " + trick_note)
+	_check(tr("화염: 나무가 타서 길이 열림") in trick_note, "장난스러운 화살이 나무를 겨누면 안내: " + trick_note)
 	var plain: Vector2i = Vector2i(-1, -1)
 	for cell: Vector2i in actions.aim_cells(archer, "firework_arrow"):
 		if actions.aim_area(archer, "firework_arrow", cell).all(func(area_cell: Vector2i) -> bool: return not grid.is_tree(area_cell)):
@@ -957,7 +957,7 @@ func _test_archer_moving_shot_input() -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var leap: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(5, 4))
 	# 도약 미리보기의 미끌거림 안내(#600): 기름 칸에 착지하면 보이고, 기름이 없으면 보이지 않는다.
-	var slip_note: String = "미끌거림: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
+	var slip_note: String = "기름 장판: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
 	var dry: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(4, 3))
 	await _click(dry)
 	_check(selection.preview_cell == Vector2i(4, 3) and slip_note not in hud.preview_label.text,
@@ -1141,7 +1141,7 @@ func _test_log_and_status() -> void:
 	await create_timer(0.6).timeout
 	var hud_tooltip: HoverTooltip = hud._tooltip
 	_check(hud_tooltip.visible and "이동력 절반" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
-		and "명중 불리" in hud_tooltip.shown_text(),
+		and "명중굴림 불리" in hud_tooltip.shown_text(),
 		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
 	_check_tip_beside(battle, hud, "개미지옥 유닛")
 	# 반응 안내에 가렸다가 닫히면 마우스가 그대로여도 다음 화면 갱신에서 다시 뜬다.
@@ -1168,7 +1168,7 @@ func _test_log_and_status() -> void:
 	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
 	# 스킬 설명 창(#1115)을 고정한 채로도 유닛 안내는 글로 보이고, F는 고정만 푼다.
 	root.push_input(toggle, true)
-	_check(card_opened and not hud_tooltip.pinned.is_open() and hud_tooltip.shown_text().begins_with("개미지옥  [F] 자세히\n명중 불리"),
+	_check(card_opened and not hud_tooltip.pinned.is_open() and hud_tooltip.shown_text().begins_with("개미지옥  [F] 자세히\n명중굴림 불리"),
 		"스킬 설명 창 다음의 개미지옥 안내는 글만 보임: " + hud_tooltip.shown_text())
 	# 마우스를 멈춘 채 카메라만 움직여도 지금 마우스 아래와 맞춘다. 흔들리는 동안에는 그대로 둔다.
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
@@ -1424,7 +1424,7 @@ func _test_roll_popups() -> void:
 	await actions.attack(units[3], target)
 	var absorbed: int = actions.last_damage
 	_check(absorbed > 0 and target.hit_points == target.get_max_hit_points() and target.shield_points == 20 - absorbed
-		and "아군 전사 방어막: %d 흡수 · 남은 방어막 %d" % [absorbed, 20 - absorbed] in "\n".join(hud.log_lines()),
+		and "아군 전사 방어막: 피해 %d 흡수 · 남은 방어막 %d" % [absorbed, 20 - absorbed] in "\n".join(hud.log_lines()),
 		"방어막은 HP보다 먼저 피해를 받고 흡수량을 로그에 표시")
 	_check(str(absorbed) in emitted, "방어막이 받은 피해도 피해 팝업 표시: %s" % str(emitted))
 	target.clear_unit_effects()
@@ -1836,7 +1836,7 @@ func _test_action_tooltip_lazy() -> void:
 		"갱신 직후 스킬 버튼 설명은 이름만 두고 본문을 만들지 않음: " + attack.tooltip_text)
 	# 고른 동작이 없을 때는 호버가 맵에 외곽선을 그리므로 그 뜻을 끝에 덧붙인다(대각 이동 문서 1-7).
 	var expected: String = (CombatActionRules.NAMES["attack"] + "\n" + hud.action_details(actions, units[0], "attack")
-		+ "\n맵의 주황 선은 이동한 뒤에 닿는 거리입니다.")
+		+ "\n주황 선: 이동하면 닿는 곳")
 	_check(hud.action_tooltip_text("attack") == expected and attack.tooltip_text == expected,
 		"action_tooltip_text는 이름 + action_details + 외곽선 안내를 만들어 둠: " + hud.action_tooltip_text("attack"))
 	_check(hud.action_tooltip_text("attack") == expected and (buttons["shove"] as Button).tooltip_text == CombatActionRules.NAMES["shove"],

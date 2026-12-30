@@ -234,10 +234,10 @@ func _stats_grid(kind: CombatUnit.Kind) -> GridContainer:
 ## 수치마다 그림, 이름, 값, 뜻.
 func _stats_of(kind: CombatUnit.Kind) -> Array[Array]:
 	var unit: CombatUnit = _sample_of(kind)
-	return [["hp", "HP", unit.get_max_hit_points(), tr("0이 되면 쓰러집니다.")],
-		["ac", "AC", unit.get_armor_class(), tr("적의 명중 굴림이 이 수보다 낮으면 빗나갑니다.")],
-		["movement", tr("이동"), unit.get_movement(), tr("한 턴에 걸을 수 있는 칸 수입니다.")],
-		["range", tr("사거리"), unit.get_attack_range(), tr("기본 공격이 닿는 칸 수입니다.")]]
+	return [["hp", "HP", unit.get_max_hit_points(), tr("0이 되면 전투 불능")],
+		["ac", "AC", unit.get_armor_class(), tr("명중굴림이 이보다 낮으면 빗나감")],
+		["movement", tr("이동력"), unit.get_movement(), tr("한 턴에 이동할 수 있는 칸 수")],
+		["range", tr("사거리"), unit.get_attack_range(), tr("기본 공격이 닿는 거리")]]
 
 
 func _focus_ring() -> StyleBoxTexture:

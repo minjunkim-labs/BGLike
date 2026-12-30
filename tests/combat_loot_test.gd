@@ -469,7 +469,7 @@ func _test_modifier_items(loot: CombatLoot) -> void:
 	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 음수 가감은 무효")
 	rolled["stats"] = {"agility_modifier": 2, "max_movement": -1}
 	_check(not mod_loot.is_valid_item(rolled), "범위 밖의 양수 가감은 무효")
-	_check(mod_loot.describe(rolled).contains("민첩 +2") and mod_loot.describe(rolled).contains("최대 이동 -1"),
+	_check(mod_loot.describe(rolled).contains("민첩 +2") and mod_loot.describe(rolled).contains("이동력 -1"),
 		"설명은 수치에서 자동 생성: " + mod_loot.describe(rolled))
 
 
@@ -887,8 +887,8 @@ func _test_oil_bottle_scene() -> void:
 	_check(bag_button != null and bag_button.disabled and "기름병" in bag_button.text, "가방의 기름병도 한도 3칸에서 잠기고 종류 이름을 보인다")
 	_check(preparation.find_child("Transfer1To0", true, false) == null, "카드의 물약 1개 → 버튼은 없다")
 	var transfer: Button = await _pick(preparation, "PotionSlot1_2", "TransferSlot1_2To0")
-	_check(transfer != null and preparation.detail.find_children("*", "Label", true, false).any(func(label: Node) -> bool: return "기름병" in (label as Label).text) and "전사에게 넘기기" in transfer.text,
-		"고른 칸의 상세에 종류와 넘기기 버튼: " + (transfer.text if transfer else "-"))
+	_check(transfer != null and preparation.detail.find_children("*", "Label", true, false).any(func(label: Node) -> bool: return "기름병" in (label as Label).text) and "전사에게 건네기" in transfer.text,
+		"고른 칸의 상세에 종류와 건네기 버튼: " + (transfer.text if transfer else "-"))
 	await _click(transfer)
 	_check(party[1].potions == ["healing_potion", "healing_potion"] and party[0].potions == ["oil_bottle"], "넘기기는 고른 칸의 기름병을 옮긴다")
 	await _click(await _pick(preparation, "BagItem0", "Ally1"))
@@ -966,7 +966,7 @@ func _test_armor_unequip_scene() -> void:
 		party[0].weapon = loot.make_item("honor_recovery")
 		preparation.refresh()
 		var fixed: Button = await _pick(preparation, "Weapon0", "UnequipWeapon0")
-		_check(fixed != null and fixed.disabled and fixed.tooltip_text == "무기는 해제할 수 없습니다.", "낀 무기의 해제 버튼은 꺼져 있고 까닭은 호버 설명에 표시")
+		_check(fixed != null and fixed.disabled and fixed.tooltip_text == "무기는 해제 불가", "낀 무기의 해제 버튼은 꺼져 있고 까닭은 호버 설명에 표시")
 		await _check_preparation_focus(preparation, "Weapon0")
 		# 비활성 버튼만 있는 상세 패널도 방향키로 오간다.
 		await _check_preparation_focus(preparation, "Armor1")
@@ -1101,7 +1101,7 @@ func _test_finish_preference() -> void:
 		preparation.discard_dialog.get_ok_button().grab_focus()
 		await _enter_dialog(preparation.discard_dialog)
 		var enable: Button = preparation.find_child("EnableConfirmation", true, false) as Button
-		_check(enable != null and not enable.disabled and enable.text == "정비 종료 확인 다시 켜기",
+		_check(enable != null and not enable.disabled and enable.text == "정비를 마칠 때 다시 묻기",
 			"현재 실행의 확인 생략을 복원하는 정비 버튼")
 		await _click(preparation.continue_button)
 		_check(not preparation.visible and battle.progress.stage_index == 2
@@ -2311,7 +2311,7 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 
 ## 끄는 동안 위 줄에 뜨는 문구 가운데 가장 긴 꼴.
 func _long_drag_hint() -> String:
-	return tr("%s에게 %s 넘기기") % [tr("돌멩이 요정"), tr("고사리 갑주")] + tr(" · 기존 장비는 가방으로")
+	return tr("%s에게 %s 건네기") % [tr("돌멩이 요정"), tr("고사리 갑주")] + tr(" · 기존 장비는 가방으로")
 
 
 func _show_drag_hint(prep: CombatPreparation, text: String) -> void:

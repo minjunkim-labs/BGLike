@@ -25,7 +25,7 @@
       "name": "회복 물약",
       "kind": "potion",
       "icon": "potion",
-      "effect_description": "보조 행동: HP 2d4+2 회복",
+      "effect_description": "보조 행동: HP 4~10 회복",
       "weight": 3,
       "stats": {}
     },
@@ -152,7 +152,7 @@
       "unique": true,
       "effect_id": "obsidian_robe",
       "equip_requirements": {"intelligence": 20, "health": 6},
-      "effect_description": "전투 시작 시 지능 주사위 눈만큼 방어막 획득",
+      "effect_description": "전투 시작 시 지능 주사위를 굴려 나온 수만큼 방어막 획득",
       "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },
     {

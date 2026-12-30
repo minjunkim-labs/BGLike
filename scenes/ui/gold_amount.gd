@@ -13,7 +13,7 @@ func _init() -> void:
 	add_child(UiType.icon(CombatUnit.stat_icon("gold"), ICON_SIDE))
 	add_child(number)
 	# 아이콘의 뜻은 HoverTooltip이 보인다.
-	tooltip_text = tr("골드\n런이 끝나면 사라집니다.")
+	tooltip_text = tr("골드\n런이 끝나면 소멸")
 
 
 ## 기본 툴팁 창 대신 HoverTooltip을 쓴다.

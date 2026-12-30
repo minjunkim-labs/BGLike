@@ -628,8 +628,8 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 ## 개미지옥 칸에 선 유닛의 상태 항목. 유닛 정보 상태 줄과 유닛 위 호버 설명이 함께 쓴다(마법사 문서 「개미지옥」 표시).
 static func antlion_entry(unit: CombatUnit) -> Dictionary:
 	return _entry("antlion", Group.HARMFUL, TranslationServer.tr("개미지옥"), TranslationServer.tr("개미지옥"),
-		HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중 불리"), TranslationServer.tr("두더지 발: 이동 제약 없음")) if unit.has_mole_feet()
-		else HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중 불리, 이동력 절반\n나갈 때 힘 내성(DC %d), 실패 시 이동력 0") % CombatGrounds.ESCAPE_DC,
+		HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리"), TranslationServer.tr("두더지 발: 이동 제약 없음")) if unit.has_mole_feet()
+		else HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리, 이동력 절반\n나갈 때 힘 내성(DC %d), 실패 시 이동력 0") % CombatGrounds.ESCAPE_DC,
 			TranslationServer.tr("이동력은 이동을 시작할 때 절반(올림)\n강제 이동과 바위 썰매로 나갈 때는 판정 없음")))
 
 
@@ -639,7 +639,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	var entries: Array[Dictionary] = []
 	if unit.is_stunned:
 		entries.append(_entry("stun", Group.HARMFUL, TranslationServer.tr("기절"), TranslationServer.tr("기절"),
-			HoverTooltip.layered(TranslationServer.tr("기절\n행동과 이동 불가\n상대의 공격이 유리"),
+			HoverTooltip.layered(TranslationServer.tr("기절\n행동과 이동 불가\n이 유닛을 노린 명중굴림 유리"),
 				TranslationServer.tr("보조 행동과 반응도 불가\n밀치기, 덩굴 끌기: 내성굴림 없음\n기절시킨 유닛의 다음 턴 시작 시 해제"))))
 	if unit.fallen:
 		var cost: int = CombatActionRules.standing_cost(unit.get_movement())
@@ -659,27 +659,27 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 			entries.append(periodic)
 	if unit.distracted_turns > 0:
 		entries.append(_entry("distracted", Group.HARMFUL, TranslationServer.tr("산만함 %d턴") % unit.distracted_turns, TranslationServer.tr("산만함"),
-			TranslationServer.tr("산만함\n명중과 내성 불리"), unit.distracted_turns))
+			TranslationServer.tr("산만함\n명중굴림과 내성굴림 불리"), unit.distracted_turns))
 	if "antlion" in ground:
 		entries.append(antlion_entry(unit))
 	if "water" in ground:
 		entries.append(_entry("water", Group.HARMFUL, TranslationServer.tr("물 칸"), TranslationServer.tr("물 칸"),
-			HoverTooltip.layered(TranslationServer.tr("물 칸\n명중 불리") + ("\n" + TranslationServer.tr("바위와 흙 스킬 사용 불가")
+			HoverTooltip.layered(TranslationServer.tr("물 칸\n명중굴림 불리") + ("\n" + TranslationServer.tr("바위와 흙 스킬 사용 불가")
 				if CombatActionRules.GROUNDED_ACTIONS.any(func(action: String) -> bool: return CombatActionRules.belongs_to(unit, action)) else ""),
 				TranslationServer.tr("화상 면역"))))
 	# 장판은 그 칸이 거는 상태의 그림을 쓴다.
 	if "burn" in ground:
 		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),
-			HoverTooltip.layered(TranslationServer.tr("불 장판\n진입하거나 턴 시작 시 화상 1중첩"),
-				TranslationServer.tr("같은 칸 진입: 다음 턴까지 1회만 부여")), 0, "burn"))
+			HoverTooltip.layered(TranslationServer.tr("불 장판\n진입, 턴 시작: 화상 1중첩"),
+				TranslationServer.tr("진입 화상은 칸마다 턴당 1회")), 0, "burn"))
 	if "fog" in ground:
 		entries.append(_entry("fog", Group.HARMFUL, TranslationServer.tr("독안개"), TranslationServer.tr("독안개"),
-			HoverTooltip.layered(TranslationServer.tr("독안개\n진입하거나 턴 시작 시 건강 내성\n실패 시 독 1중첩"),
-				TranslationServer.tr("같은 칸에서는 턴당 1회 판정")), 0, "poison"))
+			HoverTooltip.layered(TranslationServer.tr("독안개\n진입, 턴 시작: 건강 내성\n실패 시 독 1중첩"),
+				TranslationServer.tr("진입 판정은 칸마다 턴당 1회")), 0, "poison"))
 	if "oil" in ground:
 		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),
-			HoverTooltip.layered(TranslationServer.tr("기름 장판\n진입하거나 나갈 때 솜씨 내성(DC %d)\n실패 시 넘어짐") % CombatGrounds.SLIP_DC,
-				TranslationServer.tr("강제 이동과 바위 썰매로 나갈 때는 판정 없음\n턴당 1회 판정")), 0, "fallen"))
+			HoverTooltip.layered(TranslationServer.tr("기름 장판\n진입, 이탈: 솜씨 내성 DC %d\n실패 시 넘어짐") % CombatGrounds.SLIP_DC,
+				TranslationServer.tr("강제 이동과 바위 썰매로 나갈 때는 판정 없음\n판정은 턴당 1회")), 0, "fallen"))
 	if unit.stealthed:
 		entries.append(_entry("stealth", Group.HELPFUL, TranslationServer.tr("은신"), TranslationServer.tr("은신"),
 			HoverTooltip.layered(TranslationServer.tr("은신\n적의 대상 지정 불가\n피해를 주는 공격 시 해제"),
@@ -709,7 +709,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 			TranslationServer.tr("명예 회복\n이번 턴에 한 번 더 명중 시 HP 회복"), 0, "heal"))
 	if unit.disengaged:
 		entries.append(_entry("disengaged", Group.HELPFUL, TranslationServer.tr("기회 공격 면제"), TranslationServer.tr("기회 공격 면제"),
-			TranslationServer.tr("기회 공격 면제\n이번 턴에는 적의 옆을 벗어나도 안전")))
+			TranslationServer.tr("기회 공격 면제\n이번 턴에는 이동해도 기회 공격을 받지 않음")))
 	entries.append_array(_trait_entries(unit))
 	return entries
 
@@ -747,7 +747,7 @@ static func _trait_entries(unit: CombatUnit) -> Array[Dictionary]:
 		entries.append(_overload_entry(unit))
 	if unit.pull_cooldown > 0:
 		entries.append(_entry("cooldown", Group.TRAIT, TranslationServer.tr("만능팔 대기"), TranslationServer.tr("만능팔 대기"),
-			HoverTooltip.layered(TranslationServer.tr("만능팔 대기\n대기 종료 후 만능팔 사용 가능"),
+			HoverTooltip.layered(TranslationServer.tr("만능팔 대기\n끝나면 다시 사용 가능"),
 				TranslationServer.tr("턴 시작 시 1 감소")), unit.pull_cooldown))
 	if unit.is_poison_immune():
 		entries.append(_entry("poison_immune", Group.TRAIT, TranslationServer.tr("독 면역"), TranslationServer.tr("독 면역"),

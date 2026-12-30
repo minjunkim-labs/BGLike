@@ -66,15 +66,18 @@ func _ready() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(body)
 	detail_panel = make_panel()
-	detail_panel.custom_minimum_size.y = DETAIL_HEIGHT
 	detail = UiType.column([], 2)
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# 긴 설명이 본문을 밀어 올리지 않게 높이를 고정하고, 넘치면 스크롤한다.
+	# 긴 설명이 본문을 밀어 올리지 않게 자리의 높이를 고정하고, 넘치면 스크롤한다. 적을 것이 없으면 자리만 남기고 칸을 숨긴다.
+	var slot: MarginContainer = MarginContainer.new()
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.custom_minimum_size.y = DETAIL_HEIGHT
+	slot.add_child(detail_panel)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(detail)
 	detail_panel.add_child(scroll)
-	layout.add_child(detail_panel)
+	layout.add_child(slot)
 	leave_button = make_button(tr("나가기"), "Leave")
 	leave_button.theme_type_variation = &"AccentButton"
 	leave_button.custom_minimum_size = Vector2(132, 26)
@@ -112,6 +115,7 @@ func _redraw_detail() -> void:
 	_empty(detail)
 	_fill_detail()
 	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
+	detail_panel.visible = detail.get_child_count() > 0
 
 
 func _empty(box: Container) -> void:

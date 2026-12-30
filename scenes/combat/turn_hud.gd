@@ -903,7 +903,7 @@ func _configure_unit_card() -> void:
 	stats_toggle_button.add_theme_color_override("font_color", TEXT_PRIMARY)
 	stats_toggle_button.pressed.connect(func() -> void: set_stats_expanded(not _stats_expanded))
 	title_row.add_child(stats_toggle_button)
-	var stat_titles: Dictionary[String, String] = {"hp": "HP", "ac": "AC", "movement": tr("이동"), "attack": tr("명중"), "range": tr("사거리")}
+	var stat_titles: Dictionary[String, String] = {"hp": "HP", "ac": "AC", "movement": tr("이동력"), "attack": tr("명중"), "range": tr("사거리")}
 	for stat_id: String in CombatUnit.STAT_IDS:
 		stat_cells[stat_id] = CombatUnitCard.StatCell.new(stat_id, stat_titles[stat_id])
 		_tooltip.attach(stat_cells[stat_id])
@@ -1359,7 +1359,7 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
 	spell_slot_label.custom_minimum_size.x = _dock_header.tab_width(tr("마법"), 0) - float(GROUP_GAP)
-	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥·바위 썰매가 1칸씩 씁니다. 막이 시작될 때 가득 찹니다.") % [
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥, 바위 썰매: 1칸 소모\n막이 시작될 때 모두 회복") % [
 		left, slots]
 
 
@@ -1493,7 +1493,7 @@ func _skill_card(target: Control, expanded: bool, room: float) -> CombatSkillCar
 func _reach_note(skill: String) -> String:
 	if not _tip_default or skill in CombatActionRules.PASSIVES or _tip_actions.attack_reach_cells(_tip_actor, skill).is_empty():
 		return ""
-	return tr("맵의 주황 선은 이동한 뒤에 닿는 거리입니다.")
+	return tr("주황 선: 이동하면 닿는 곳")
 
 
 ## 이름 뒤의 설명 평문. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부, 용어 풀이 순서다(#620, #1115).
@@ -2116,10 +2116,10 @@ func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 	stat_cells["hp"].show_extra("+%d" % unit.shield_points if shielded else "", CombatUnit.SHIELD_COLOR)
 	if shielded:
 		stat_cells["hp"].accessibility_name += ", " + tr("방어막 %d") % unit.shield_points
-	stat_cells["ac"].show_value(str(unit.get_armor_class() + phalanx), "AC\n%s" % tr("이보다 낮은 명중굴림은 빗나감"),
+	stat_cells["ac"].show_value(str(unit.get_armor_class() + phalanx), "AC\n%s" % tr("명중굴림이 이보다 낮으면 빗나감"),
 		phalanx > 0 or unit.stone_armored)
-	stat_cells["movement"].show_value("%d/%d" % [unit.movement_left, unit.get_movement()], "%s\n%s" % [tr("이동력"), tr("남은 이동력 / 한 턴의 이동력")])
-	stat_cells["attack"].show_value("%+d" % unit.get_hit_bonus(), "%s\n%s" % [tr("명중"), tr("모든 명중굴림의 보정")],
+	stat_cells["movement"].show_value("%d/%d" % [unit.movement_left, unit.get_movement()], "%s\n%s" % [tr("이동력"), tr("남은 칸 / 한 턴에 이동할 수 있는 칸")])
+	stat_cells["attack"].show_value("%+d" % unit.get_hit_bonus(), "%s\n%s" % [tr("명중"), tr("명중굴림에 더하는 값")],
 		unit.battle_cry_bonus > 0)
 	var reach: int = unit.get_attack_range()
 	stat_cells["range"].show_value(tr_n("%d칸", "%d칸", reach) % reach, "%s\n%s" % [tr("사거리"), tr("기본 공격이 닿는 거리")])

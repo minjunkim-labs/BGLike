@@ -102,7 +102,7 @@ func _test_place_tips() -> void:
 		_check(cases[cell].all(func(part: String) -> bool: return part in text), "%s 칸 설명에 %s: %s" % [cell, cases[cell], text])
 	_check(f.actions.place_tips(Vector2i(8, 8)).is_empty() and f.actions.place_details(Vector2i(8, 8)).is_empty(), "평지에는 설명 없음")
 	_check(Array(f.actions.place_details(Vector2i(1, 3))) == ["불 장판: 진입 화상은 칸마다 턴당 1회", "기름 장판: 판정은 턴당 1회",
-		"기름 장판: 불이 닿으면 이어진 칸까지 연소", "개미지옥: 나갈 때 힘 내성 DC 10\n실패 시 이동력 모두 소모"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
+		"기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음", "개미지옥: 나갈 때 힘 내성 DC 10\n실패 시 이동력 모두 소모"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
 
 
 func _dice_for(expected: Array[int], sides: Array, chances: Array[float] = []) -> ScriptedDice:
@@ -5566,10 +5566,10 @@ func _test_scene_ally_shove() -> void:
 	_check((battle.get("selection") as CombatSelection).preview_target == units[1]
 		and units[0].bonus_action_left == 1 and turns.current_unit == units[0],
 		"실제 아군 칸 첫 클릭은 조작 유닛을 바꾸지 않고 밀치기 미리보기")
-	_check("밀칠 확률 100.0%\n밀려나는 쪽: 오른쪽 아래" in hud.preview_label.text, "아군 밀치기도 같은 방향 표시와 판정 없는 확률 안내")
+	_check("밀치기 확률 100%\n밀치는 방향: 오른쪽 아래" in hud.preview_label.text, "아군 밀치기도 같은 방향 표시와 판정 없는 확률 안내")
 	actions.grid.pits.append(Vector2i(3, 4))
 	battle.call("_update_turn_ui")
-	_check("밀려나는 쪽: 오른쪽 아래\n낙사" in hud.preview_label.text, "밀치기 안내는 방향 다음에 낙사를 경고한다")
+	_check("밀치는 방향: 오른쪽 아래\n낙사" in hud.preview_label.text, "밀치기 안내는 방향 다음에 낙사를 경고한다")
 	actions.grid.pits.erase(Vector2i(3, 4))
 	battle.call("_update_turn_ui")
 	await _click(point)
@@ -6060,7 +6060,7 @@ func _test_jump_scene_input() -> void:
 	_check(selection.selected_action == "jump" and selection.preview_path == [Vector2i(1, 5), destination]
 		and jumper.cell == Vector2i(1, 4) and jumper.movement_left == 4,
 		"첫 좌클릭은 낭떠러지를 넘는 선택 경로와 상승2 착지를 미리보기")
-	_check(hud.preview_label.visible and hud.preview_label.text == "점프\n이동력 4\n좌클릭 한 번 더: 뛰기",
+	_check(hud.preview_label.visible and hud.preview_label.text == "점프\n이동력 4\n좌클릭 한 번 더: 점프",
 		"점프 미리보기는 비용만 보이고, 없는 기회 공격·낙하 위험은 적지 않음: " + hud.preview_label.text)
 	await _click(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i.ZERO), MOUSE_BUTTON_RIGHT)
 	_check(selection.selected_action == "move" and jumper.cell == Vector2i(1, 4)
@@ -6103,7 +6103,7 @@ func _test_jump_slip_note() -> void:
 	actions.dice = _dice_for([], [])
 	var button: Button = (hud.get("_actions") as Dictionary)["jump"] as Button
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(destination)
-	var note: String = "미끌거림: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
+	var note: String = "기름 장판: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
 	var cases: Array = [
 		["기름이 없으면", [], false, false],
 		["착지 칸이 기름이면", [destination], false, true],
