@@ -482,7 +482,8 @@ func _fill_spot(spot: Vector2i) -> void:
 	elif club.jackpot.is_empty():
 		info = UiType.column([_dim(tr("유니크 없음"))])
 	else:
-		info = ItemComparison.summary(club.loot, club.jackpot, club.party)
+		# 판의 그림에는 F로 펼칠 설명 창이 없어 조건과 예외를 함께 적는다.
+		info = ItemComparison.summary(club.loot, club.jackpot, club.party, true)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hints: VBoxContainer = UiType.column([], 4)
 	var reason: String = club.stake_blocker(spot)

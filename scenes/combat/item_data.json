@@ -46,7 +46,7 @@
       "unique": true,
       "effect_id": "nolbu_granary",
       "equip_requirements": {"strength": 20, "health": 12},
-      "effect_description": "성스러운 장막의 방어막 누적, 피격 시 모두 소멸\n최대 HP까지 누적\n피해는 방어막이 먼저 흡수한 뒤 소멸",
+      "effect_description": "성스러운 장막의 방어막 누적, 피해를 받으면 모두 소멸\n최대 HP까지 누적\n피해는 방어막이 먼저 흡수한 뒤 소멸",
       "weight": 1,
       "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },

@@ -848,6 +848,10 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 		text += " · " + effect_text
 	elif not effect_text.is_empty():
 		text += "\n" + effect_text
+		# F로 펼칠 수 없는 전투 화면에서도 예외를 잃지 않는다.
+		var detail: String = effect_detail_of(item)
+		if not detail.is_empty():
+			text += "\n" + detail
 	return text
 
 
