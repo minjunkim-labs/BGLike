@@ -534,14 +534,14 @@ func _test_preparation_state() -> void:
 	panel.refresh()
 	await process_frame  # 지운 카드가 트리에서 빠진 뒤 새 카드를 잰다.
 	for index: int in range(allies.size()):
-		var dice_row: RichTextLabel = panel.find_child("Abilities%d" % index, true, false)
+		var dice_row: Control = panel.find_child("Abilities%d" % index, true, false)
 		var potion_row: Control = panel.find_child("Potions%d" % index, true, false)
-		ck(dice_row.get_content_width() > 0 and dice_row.get_content_width() <= dice_row.size.x,
-			"주사위 레벨 2의 능력치 줄이 카드 칸에 다 들어감: %d / %d" % [dice_row.get_content_width(), dice_row.size.x])
+		ck(dice_row.get_child_count() == 6 and dice_row.get_children().all(func(slot: Control) -> bool: return slot.size.x <= CombatPreparation.ABILITY_WIDTH),
+			"주사위 레벨 2의 능력치 여섯 칸이 모두 제 폭에 들어감: %s" % [dice_row.get_children().map(func(slot: Control) -> float: return slot.size.x)])
 		ck(potion_row.position.x + potion_row.get_combined_minimum_size().x <= dice_row.position.x,
 			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
-		ck(dice_row.position.x + dice_row.get_content_width() <= (dice_row.get_parent() as Control).size.x,
-			"능력치 줄이 카드 안에서 끝남: %s + %d" % [dice_row.position, dice_row.get_content_width()])
+		ck(Rect2(Vector2.ZERO, (dice_row.get_parent() as Control).size).encloses(dice_row.get_rect()), "능력치 줄이 카드 안에서 끝남: %s" % dice_row.get_rect())
+		ck((dice_row.get_child(0) as Control).tooltip_text.begins_with("Strength"), "영어에서도 올리면 능력치 이름이 보임")
 		var health_row: Control = panel.find_child("HealthRow%d" % index, true, false)
 		var vitals: Control = panel.find_child("Vitals%d" % index, true, false)
 		for stat_row: Control in [health_row, vitals]:

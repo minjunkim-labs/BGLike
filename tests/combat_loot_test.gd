@@ -605,8 +605,13 @@ func _test_armor_hit_points(loot: CombatLoot) -> void:
 	drinker.is_ally = true
 	var catalog: CombatLoot = CombatLoot.new()
 	var healing: String = catalog.describe(catalog.make_item("healing_potion"))
-	_check(CombatSkillGuide.facts(drinker, "potion").any(func(fact: CombatSkillGuide.Fact) -> bool: return fact.icon == "hp" and "HP를 %s 회복" % fact.full in healing),
+	_check(CombatSkillGuide.facts(drinker, "potion").any(func(fact: CombatSkillGuide.Fact) -> bool: return fact.icon == "hp" and "HP %s 회복" % fact.full in healing),
 		"회복 물약 효과: " + healing)
+	# 조건과 예외는 한 줄 핵심에서 빠지고 F로 펼친다.
+	for id: String in ["bracken_armor", "ninth_life", "oji_bow"]:
+		var rare: Dictionary = catalog.make_item(id, {"barrage_cap": 3} if id == "oji_bow" else {})
+		_check("\n" not in catalog.effect_description_of(rare) and not catalog.effect_detail_of(rare).is_empty() and "%d" not in catalog.effect_description_of(rare), "효과는 한 줄이고 예외가 따로 있음: " + id)
+	_check("보스 제외" in catalog.effect_detail_of(catalog.make_item("bracken_armor")) and "낙사" in catalog.effect_detail_of(catalog.make_item("ninth_life")), "예외에 보스와 낙사가 남음")
 	var oil: String = catalog.describe(catalog.make_item("oil_bottle"))
 	_check("십자 %d칸" % CombatGrounds.cross_cells(Vector2i.ZERO).size() in oil and "%d턴" % CombatGrounds.TURNS in oil,
 		"기름병 효과: " + oil)

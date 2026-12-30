@@ -29,6 +29,7 @@ static func create(node_name: String, loot: CombatLoot, item: Dictionary, toolti
 	if not item.is_empty() and loot != null:
 		cell.tooltip_text = loot.describe(item)
 		cell.set_meta(TIP_META, tip(loot, item))
+		put_detail(cell, loot, [item])
 		CombatEnhanceBadge.put(cell, item)
 	for state: String in ["normal", "disabled"]:
 		cell.add_theme_stylebox_override(state, UiFrames.box(frame))
@@ -47,6 +48,17 @@ static func compare_with(cell: Button, loot: CombatLoot, item: Dictionary, party
 ## 두 아이템을 함께 주는 칸은 아이템마다 이름·수치표·효과를 차례로 설명한다.
 static func compare_pair(cell: Button, loot: CombatLoot, items: Array, party: Array[CombatUnit]) -> void:
 	cell.set_meta(TIP_META, tip(loot, items[0], party) + "\n" + tip(loot, items[1], party))
+	put_detail(cell, loot, items)
+
+
+## 효과의 조건과 예외를 F로 펼치게 한다.
+static func put_detail(cell: Control, loot: CombatLoot, items: Array) -> void:
+	var details: PackedStringArray = []
+	for item: Dictionary in items:
+		var detail: String = loot.effect_detail_of(item)
+		if not detail.is_empty():
+			details.append(HoverTooltip.paint(CombatActionRules.escape_bbcode(detail), UiType.DIM_COLOR))
+	cell.set_meta(HoverTooltip.DETAIL_META, "\n".join(details))
 
 
 ## 아이템 하나의 설명(BBCode). party를 주면 낄 수 있는 캐릭터마다 지금 장비와 견주고, 아무도 못 끼면 착용 조건을 적는다.
