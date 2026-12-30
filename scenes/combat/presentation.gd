@@ -30,10 +30,9 @@ const FEEDBACK_STATUS_GAP: float = 8.4
 const FEEDBACK_BODY_GAP: float = 8.0
 const FEEDBACK_NEAR: float = 40.0
 ## 같은 동작에서 뒤이어 상태가 걸리지 않아 빈 상태 줄에 내려와도 새 아이콘과 겹치지 않는 팝업.
-const FEEDBACK_LOW_ICONS: Array[String] = ["heal", "phalanx", "stone_armor", "aegisal"]
+const FEEDBACK_LOW_ICONS: Array[String] = ["heal", "phalanx", "aegisal"]
 ## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
-const POPUP_ICON_DIR: String = "res://scenes/combat/art/icons/popups/"
-const POPUP_ICONS: Array[String] = ["heal", "overload", "phalanx", "stone_armor", "aegisal", "halt", "poison_cleared", "burn_cleared"]
+const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "poison_cleared", "burn_cleared"]
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
 const SHIFT_PARTS: int = 6
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
@@ -582,7 +581,7 @@ func refresh_phalanx() -> void:
 static func popup_texture(icon: String) -> Texture2D:
 	if icon in CombatUnit.STATUS_ICON_ORDER:
 		return CombatUnit.status_icon(icon)
-	return load("%s%s.png" % [POPUP_ICON_DIR, icon] if icon in POPUP_ICONS else icon) as Texture2D
+	return load("%s%s.png" % [CombatUnit.POPUP_ICON_DIR, icon] if icon in POPUP_ICONS else icon) as Texture2D
 
 
 ## 유닛 위 피드백 팝업을 만들고 다른 팝업·상태 줄·HUD를 피해 배치한다. icon이 있으면 숫자 앞에 그린다.

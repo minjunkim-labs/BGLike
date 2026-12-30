@@ -171,6 +171,7 @@ func _ready() -> void:
 		hud.hide_reaction()
 		tutorial.reaction_closed())
 	hud.grid = actions.grid
+	hud.grounds = actions.grounds
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
