@@ -13,7 +13,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import icon_style as S  # noqa: E402
 from icon_style import arc, canvas, finish, line, oval, point, poly  # noqa: E402
 
-SIZE = 48
 PIP_SIZE = 32
 
 

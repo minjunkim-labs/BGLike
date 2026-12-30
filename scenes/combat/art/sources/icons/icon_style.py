@@ -44,6 +44,34 @@ def gem(x, y, r=3):
     line(6,x-1,y,x,y-1)
 
 
+def shield(x=24,y=4,r=17,h=39):
+    for i,c in enumerate([2,5,4,3,0,17,18]):
+        a,b,t,z=x-r+i,x+r-i,y+i,y+h-i
+        poly(c,x,t,a,t+5,a+1,t+h//3,a+4,z-9,x,z,b-4,z-9,b-1,t+h//3,b,t+5)
+    line(6,x-r+1,y+6,x-1,y+1,x+8,y+4)
+    line(6,x-r+2,y+9,x-r+3,y+15)
+    line(3,x+r-3,y+7,x+r-4,y+14)
+    poly(17,x,y+7,x+r-5,y+10,x+r-8,y+h-14,x,y+h-5)
+    for s in [-1,1]:
+        for u,v in [(r-3,7),(r-5,h//2),(6,h-8)]:
+            oval(2,x+s*u-1,y+v-1,x+s*u+1,y+v+1)
+            line(8,x+s*u-1,y+v,x+s*u,y+v-1)
+    m=y+h//2-1
+    for i,c in [(3,1),(2,7),(1,8)]:
+        poly(c,x-i,y+6,x+i,y+6,x+i,m-i,x+r-6,m-i,x+r-7,m+i,x+i,m+i,x,y+h-5,x-i,m+i,x-r+7,m+i,x-r+6,m-i,x-i,m-i)
+    line(0,x+3,y+8,x+3,m-4)
+    line(0,x+2,m+5,x+1,y+h-7)
+    line(6,x-1,y+7,x-1,m-2)
+    line(6,x-r+7,m-1,x-2,m-1)
+    gem(x,m,4)
+
+
+def restore(base):
+    global im,d
+    im=base
+    d=ImageDraw.Draw(im)
+
+
 def fist(x,y,w):
     # Four curled fingers, bound wrist and thumb.
     h=w*2
