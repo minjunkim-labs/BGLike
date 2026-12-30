@@ -15,6 +15,19 @@ class CoverHover extends RefCounted:
 	var result: CombatCover.Result
 
 
+## 이동 칸 하나(stand)에 섰을 때 action으로 닿는 칸과 맞힐 수 있는 적. 볼 칸이 없으면 stand가 (-1, -1)이다.
+class StandReach extends RefCounted:
+	var stand: Vector2i = Vector2i(-1, -1)
+	var action: String = ""
+	var cells: Array[Vector2i] = []
+	var targets: Array[CombatUnit] = []
+
+	func target_cells() -> Array[Vector2i]:
+		var result: Array[Vector2i] = []
+		result.assign(targets.map(func(unit: CombatUnit) -> Vector2i: return unit.cell))
+		return result
+
+
 ## 현재 선택 상태와 전투 상태를 바탕으로 계산한 UI·맵 표시용 스냅샷.
 class Preview extends RefCounted:
 	var selected_action: String = "attack"
@@ -22,6 +35,7 @@ class Preview extends RefCounted:
 	var movement_cells: Array[Vector2i] = []
 	var attack_reach_cells: Array[Vector2i] = []
 	var action_range_cells: Array[Vector2i] = []
+	var stand_reach: StandReach = StandReach.new()
 	var path: Array[Vector2i] = []
 	var warning_cells: Array[Vector2i] = []
 	var origin: Vector2i = Vector2i.ZERO
@@ -81,6 +95,9 @@ var preview_prop: CombatGrid.Prop:
 var preview_cell: Vector2i:
 	get:
 		return _preview_cell
+var hover_cell: Vector2i:
+	get:
+		return _hover_cell
 var preview_path: Array[Vector2i]:
 	get:
 		return _preview_path.duplicate()
@@ -129,6 +146,42 @@ func set_hover_action(action: String) -> bool:
 		return false
 	_hover_action = action
 	return true
+
+
+## 고른 도착 칸이 있으면 그 칸에서, 없으면 마우스가 가리키는 이동 칸에서 닿는 곳. 기본 공격으로 재고,
+## 도착 칸을 고른 채 스킬 칸에 마우스를 올린 동안에는 그 스킬로 잰다.
+func stand_reach(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit]) -> StandReach:
+	var reach: StandReach = StandReach.new()
+	if (actor == null or not actor.is_ally or actions.busy or actions.is_over() or not actions.pending_kind.is_empty()
+			or not (is_default_mode() or CombatActionRules.target_mode(_selected_action) == CombatActionRules.TargetMode.MOVE)
+			or _preview_target != null or _preview_prop != null):
+		return reach
+	var landings: Dictionary[Vector2i, int] = _landing_costs(actor, actions)
+	if not _preview_path.is_empty():
+		reach.stand = _preview_cell
+	elif _hover_action.is_empty() and _hover_cell != actor.cell and landings.has(_hover_cell):
+		reach.stand = _hover_cell
+	else:
+		return reach
+	reach.action = _hover_action if not _hover_action.is_empty() else CombatActionRules.basic_attack(actor)
+	reach.cells = actions.reach_from(actor, reach.action, reach.stand, landings.get(reach.stand, 0))
+	if not reach.cells.is_empty():
+		for unit: CombatUnit in units:
+			if not unit.is_ally and unit.hit_points > 0 and _can_hit_unit(actor, actions, unit, reach.action, reach.stand):
+				reach.targets.append(unit)
+	return reach
+
+
+## 지금 고르는 이동 동작으로 갈 수 있는 칸과 거기까지 드는 이동력.
+func _landing_costs(actor: CombatUnit, actions: CombatActions) -> Dictionary[Vector2i, int]:
+	if _selected_action == "jump":
+		return actions.jump_cells(actor)
+	if _selected_action != "moving_shot":
+		return actions.reachable_cells(actor)
+	var costs: Dictionary[Vector2i, int] = {}
+	for cell: Vector2i in actions.moving_shot_cells(actor):
+		costs[cell] = 0
+	return costs
 
 
 ## 바닥 호버 칸을 갱신한다. 바닥 아이템 표시나 효시의 겨눈 방향이 바뀔 때만 true를 돌려준다.
@@ -441,10 +494,10 @@ func build_preview(actor: CombatUnit, actions: CombatActions, units: Array[Comba
 	var vine_targets: Array[CombatUnit] = []
 	if _selected_action == "vine_pull" and actor != null and actor.is_ally:
 		vine_targets = actions.vine_pull_targets(actor)
+	if direct_fire_open:
+		snapshot.stand_reach = stand_reach(actor, actions, units)
 	for unit: CombatUnit in units:
-		if (unit == _preview_target
-				or (not _preview_path.is_empty() and _can_hit_unit(actor, actions, unit, CombatActionRules.basic_attack(actor), _preview_cell))
-				or unit in sweep_targets or unit in vine_targets):
+		if unit == _preview_target or unit in snapshot.stand_reach.targets or unit in sweep_targets or unit in vine_targets:
 			snapshot.previewed_units.append(unit)
 	_fill_highlights(snapshot, actor, actions, mode, facing, direct_fire_open)
 	_fill_cover_blocks(snapshot, actor, actions, units, direct_fire_open, facing)
@@ -512,7 +565,7 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 	if combat_active and not actions.is_over() and actor != null and actor.is_ally:
 		if is_default_mode():
 			snapshot.movement_cells.assign(actions.reachable_cells(actor).keys())
-			if _hover_action != "":
+			if _hover_action != "" and _preview_path.is_empty():
 				snapshot.attack_reach_cells = actions.attack_reach_cells(actor, _hover_action)
 		elif _selected_action == "jump":
 			snapshot.movement_cells.assign(actions.jump_cells(actor).keys())

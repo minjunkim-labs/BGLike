@@ -65,6 +65,8 @@ var _skip_shown: CombatUnit
 var selection: CombatSelection = CombatSelection.new()
 var movement_cells: Array[Vector2i] = []
 var attack_reach_cells: Array[Vector2i] = []
+## 닿는 칸을 보이고 있는 이동 칸. 없으면 (-1, -1)이다.
+var _reach_stand: Vector2i = Vector2i(-1, -1)
 var action_range_cells: Array[Vector2i] = []
 var _last_ally: CombatUnit
 var loot: CombatLoot = CombatLoot.new():
@@ -887,9 +889,32 @@ func _hover_floor(screen_position: Vector2) -> void:
 	var local_point: Vector2 = map.to_local(get_canvas_transform().affine_inverse() * screen_position)
 	# 효시는 누르기 전에도 마우스가 가리키는 쪽의 띠를 보이므로, 누를 때와 같은 칸을 읽는다.
 	var aiming: bool = selection.selected_action == "whistle" and turns.current_unit != null
-	var cell: Vector2i = _facing_at(turns.current_unit, local_point) if aiming else map.surface_to_map(local_point)
+	var cell: Vector2i = map.surface_to_map(local_point)
+	if aiming:
+		cell = _facing_at(turns.current_unit, local_point)
+	# 창이나 버튼 위에서는 그 아래 깔린 칸을 가리키는 것이 아니다.
+	elif get_viewport().gui_get_hovered_control() != null:
+		cell = Vector2i(-1, -1)
+	if cell == selection.hover_cell:
+		return
 	if selection.set_hover_cell(cell, actions):
 		_update_turn_ui()
+	else:
+		_refresh_stand_reach()
+
+
+## 마우스가 이동 칸을 옮겨 갈 때 그 칸에서 닿는 칸과 맞힐 수 있는 적만 다시 보인다. 화면 전체 갱신을 되풀이하지 않는다.
+func _refresh_stand_reach() -> void:
+	if waiting_for_start or _skip_shown != null:
+		return
+	var reach: CombatSelection.StandReach = selection.stand_reach(turns.current_unit, actions, units)
+	# 가리킨 칸도 방금까지 가리키던 칸도 없으면 다른 동작의 강조를 건드리지 않는다.
+	if reach.stand == _reach_stand:
+		return
+	_reach_stand = reach.stand
+	map.show_stand_reach(reach.cells, reach.target_cells(), reach.stand)
+	for unit: CombatUnit in units:
+		unit.is_previewed = unit in reach.targets
 
 
 ## 적 위협 범위(#556). T로 켜고 끄며 기본은 꺼짐이다. 저장하지 않는다.
@@ -1775,6 +1800,9 @@ func _update_turn_ui() -> void:
 			ghost = turns.current_unit
 	map.show_movement(preview.movement_cells, preview.attack_reach_cells, preview.path, preview.origin,
 		preview.warning_cells, preview.action_range_cells, ghost, preview.aim_line)
+	_reach_stand = preview.stand_reach.stand
+	map.show_stand_reach(preview.stand_reach.cells, preview.stand_reach.target_cells(),
+		_reach_stand if selection.preview_path.is_empty() else Vector2i(-1, -1))
 	map.show_grounds(actions.get_grounds())
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)

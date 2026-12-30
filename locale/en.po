@@ -3628,8 +3628,8 @@ msgid "일어나기 · 이동력 %d"
 msgstr "Get up · %d movement"
 
 #: scenes/combat/turn_hud.gd
-msgid "주황 선: 이동하면 닿는 곳"
-msgstr "Orange line: reach after moving"
+msgid "주황색: 이동하면 닿는 곳"
+msgstr "Orange: reach after moving"
 
 #: scenes/combat/turn_hud.gd
 msgid "반격하시겠습니까?"

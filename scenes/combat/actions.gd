@@ -51,6 +51,8 @@ signal status_applied(target: CombatUnit, kind: String)
 signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 ## 기름이 점화되어 이어진 칸이 탔다(#635, 표시용). cells는 탄 기름 칸이다.
 signal oil_ignited(cells: Array[Vector2i])
+## 폭죽 화살이 칸들에 닿아 터졌다.
+signal exploded(cells: Array[Vector2i])
 ## 환경 오브젝트(나무 상자·바위)에 타격·이동·파괴 충격이 발생했다. 표시용이다.
 signal prop_impacted(cell: Vector2i, broken: bool)
 ## 유닛이 스스로 걷지 않고 옮겨졌다. 표시용이다(CombatResolution.displaced).
@@ -620,6 +622,28 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 	return result
 
 
+## 아군이 이동력 spent를 들여 stand에 섰을 때 action으로 고를 수 있는 칸(엄폐 반영). 칸 하나를 가리키거나 골랐을 때만 부르므로 칸마다 엄폐를 본다.
+## 걸어가면 쓸 수 없게 되는 동작, 이동·자기 대상 동작, 사거리가 없는 동작이면 비어 있다.
+func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int = 0) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if (actor == null or not actor.is_ally or not status_clock.can_act(actor)
+			or not CombatActionRules.is_ready(actor, action, true, stand != actor.cell)
+			or spent > actor.movement_left - CombatActionRules.movement_cost(action)
+			or (action in CombatActionRules.GROUNDED_ACTIONS and stand in grid.water_cells)):
+		return cells
+	match CombatActionRules.target_mode(action):
+		CombatActionRules.TargetMode.TARGET_UNIT:
+			cells = _range_cells_for(actor, action, stand)
+		CombatActionRules.TargetMode.AIM_CELL:
+			if CombatActionRules.aim_range(actor, action) >= 0:
+				cells = grid.aim_cells(stand, CombatActionRules.aim_range(actor, action), CombatActionRules.aim_min_range(action),
+					action in CombatActionRules.FIRE_ACTIONS)
+		CombatActionRules.TargetMode.FACING:
+			if action == "sweep":
+				cells = _adjacent_cells(stand)
+	return cells.filter(func(cell: Vector2i) -> bool: return not cover_for_cell(actor, cell, action, stand).blocked)
+
+
 ## 현재 위치에서 선택한 동작의 사거리(또는 대상·조준·방향·착지 가능) 칸 목록(#761).
 ## 엄폐는 칸을 겨누는 동작에만 반영한다(#1202).
 func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
@@ -630,7 +654,7 @@ func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 		return vine_pull_area_cells(actor)
 	match CombatActionRules.target_mode(action):
 		CombatActionRules.TargetMode.TARGET_UNIT:
-			return _range_cells_for(actor, action)
+			return _range_cells_for(actor, action, actor.cell)
 		CombatActionRules.TargetMode.AIM_CELL:
 			return aim_cells(actor, action)
 		CombatActionRules.TargetMode.FACING:
@@ -643,21 +667,26 @@ func action_range_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	return cells
 
 
-func _range_cells_for(actor: CombatUnit, action: String) -> Array[Vector2i]:
+func _adjacent_cells(origin: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cell: Vector2i in CombatGrid.surrounding_cells(origin):
+		if grid.is_floor(cell) and not grid.is_wall(cell) and grid.are_surrounding(origin, cell):
+			cells.append(cell)
+	return cells
+
+
+func _range_cells_for(actor: CombatUnit, action: String, origin: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var bounds: Vector2i = CombatActionRules.range_bounds(actor, action)
 	var kind: CombatActionRules.RangeKind = CombatActionRules.range_kind(action)
 	if kind == CombatActionRules.RangeKind.ADJACENT or (kind == CombatActionRules.RangeKind.WEAPON and bounds.y == 1):
-		for cell: Vector2i in CombatGrid.surrounding_cells(actor.cell):
-			if grid.is_floor(cell) and not grid.is_wall(cell) and grid.are_surrounding(actor.cell, cell):
-				cells.append(cell)
-		return cells
+		return _adjacent_cells(origin)
 	if bounds.y < 0:
 		return cells
-	for y: int in range(maxi(0, actor.cell.y - bounds.y), mini(grid.map_size.y, actor.cell.y + bounds.y + 1)):
-		for x: int in range(maxi(0, actor.cell.x - bounds.y), mini(grid.map_size.x, actor.cell.x + bounds.y + 1)):
+	for y: int in range(maxi(0, origin.y - bounds.y), mini(grid.map_size.y, origin.y + bounds.y + 1)):
+		for x: int in range(maxi(0, origin.x - bounds.y), mini(grid.map_size.x, origin.x + bounds.y + 1)):
 			var cell: Vector2i = Vector2i(x, y)
-			if grid.is_floor(cell) and not grid.is_wall(cell) and CombatGrid.in_range(actor.cell, cell, bounds.y, bounds.x):
+			if grid.is_floor(cell) and not grid.is_wall(cell) and CombatGrid.in_range(origin, cell, bounds.y, bounds.x):
 				cells.append(cell)
 	return cells
 
@@ -1636,6 +1665,9 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if cell_attack_animation.is_valid():
 		await cell_attack_animation.call(actor, cell)
 	if revision != resolution.revision or is_over():
+		return true
+	exploded.emit(area)
+	if revision != resolution.revision:
 		return true
 	for area_cell: Vector2i in area:
 		touch_attribute(area_cell, "fire", actor)

@@ -265,7 +265,7 @@ func _test_basic_terms() -> void:
 
 ## 맵에 외곽선이 함께 보일 때만 그 뜻을 접힌 창과 펼친 창에 알린다(대각 이동 문서 1-7).
 func _test_reach_note() -> void:
-	var note: String = "주황 선: 이동하면 닿는 곳"
+	var note: String = "주황색: 이동하면 닿는 곳"
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
 	var padding: Vector2 = UI_THEME.get_stylebox("panel", "HudPanel").get_minimum_size()
 	for expanded: bool in [false, true]:

@@ -10,6 +10,7 @@ var _animation_marker: Node2D
 var _prop_effects: Array[Node2D] = []
 var grid: CombatGrid
 var _overlays: Array[Node2D] = []
+var _stand_overlays: Array[Node2D] = []
 var _threat_overlays: Array[ThreatCell] = []
 ## 면 없이 둘레만 그리는 범위 밖 칸: 둘러싸인 집·벽·낭떠러지, 범위 앞을 막은 높은 땅.
 var _threat_gaps: Array[ThreatCell] = []
@@ -36,6 +37,8 @@ var _height_edges: Array[Node2D] = []
 var _grass_fringes: Array[Node2D] = []
 ## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
 var _cover_lines: Array[Line2D] = []
+## 막는 것이 선 칸의 붉은 테두리.
+var _cover_marks: Array[Node2D] = []
 ## 낭떠러지 테두리와, T로 켜는 위험한 칸. 맵을 다시 만들어도 노드는 그대로 쓴다.
 var pit_rims: CombatPitRims
 var threat_counts: CombatThreatCounts
@@ -85,6 +88,9 @@ const CORNER_LENGTH: float = 0.25
 const MOVE_OVERLAY_COLOR: Color = Color(Color("388feb"), 0.1)
 const ACTION_RANGE_COLOR: Color = Color(Color("f59e0b"), 0.12)
 const REACH_OUTLINE_COLOR: Color = Color(Color("f59e0b"), 0.85)
+## 가리킨 이동 칸에서 닿는 칸의 옅은 면과, 거기서 맞힐 수 있는 적 칸의 면. 파란 이동 칸 위에 겹쳐도 보여야 한다.
+const STAND_REACH_COLOR: Color = Color(Color("f59e0b"), 0.24)
+const STAND_TARGET_COLOR: Color = Color(Color("f59e0b"), 0.42)
 ## 효시로 겨눈 방향의 선.
 const AIM_LINE_COLOR: Color = Color(Color("ffe59a"), 0.9)
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
@@ -164,6 +170,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	show_turn_tile(Vector2i(-1, -1), false)
 	clear()
 	show_movement([], [], [], Vector2i.ZERO)
+	show_stand_reach([], [])
 	# 칸 높이가 바뀔 수 있어 위협 면 풀은 비운다.
 	_threat_overlays.clear()
 	_threat_gaps.clear()
@@ -688,6 +695,28 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		_overlays.append(warning)
 
 
+## 가리키거나 고른 이동 칸(stand)에 섰을 때 닿는 칸을 옅게 칠하고 맞힐 수 있는 적의 칸(targets)에 테두리를 두른다.
+## 고른 칸은 이동 경로가 이미 테두리를 그리므로, 가리키기만 한 칸(pointed)에만 테두리를 더한다.
+## 마우스가 칸을 옮길 때마다 바뀌므로 다른 표시와 따로 지운다.
+func show_stand_reach(cells: Array[Vector2i], targets: Array[Vector2i], pointed: Vector2i = Vector2i(-1, -1)) -> void:
+	for overlay: Node2D in _stand_overlays:
+		overlay.free()
+	_stand_overlays.clear()
+	if tile_set == null:
+		return
+	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+	for cell: Vector2i in cells:
+		if cell not in targets:
+			var overlay: ThreatCell = _new_edge_cell(cell)
+			overlay.name = "StandReach"
+			overlay.color = STAND_REACH_COLOR
+			_stand_overlays.append(overlay)
+	for cell: Vector2i in targets:
+		_add_tile_overlay(cell, half, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0), _stand_overlays)
+	if pointed != Vector2i(-1, -1):
+		_add_tile_overlay(pointed, half, Color(PATH_COLOR, 0.12), PATH_COLOR, _stand_overlays)
+
+
 ## 스킬 버튼에 마우스를 올렸을 때 이동한 뒤 닿는 범위를 바깥 외곽선 한 줄로 그린다(대각 이동 문서 1-7).
 ## 범위 안의 벽·낭떠러지·빈 칸 둘레와 맵 가장자리에는 긋지 않는다. 높은 땅에 가리는 변은 위협 범위처럼 높은 칸의 모서리로 옮긴다.
 func _add_reach_outline(cells: Array[Vector2i]) -> void:
@@ -780,7 +809,7 @@ func opportunity_warning_cells() -> Array[Vector2i]:
 
 
 func _add_tile_overlay(cell: Vector2i, half: Vector2, fill_color: Color,
-		edge_color: Color) -> void:
+		edge_color: Color, into: Array[Node2D] = _overlays) -> void:
 	var overlay: Polygon2D = Polygon2D.new()
 	overlay.position = map_to_local(cell)
 	var center: Vector2 = map_to_surface(cell) - overlay.position
@@ -808,7 +837,7 @@ func _add_tile_overlay(cell: Vector2i, half: Vector2, fill_color: Color,
 		mark.default_color = corner_color
 		overlay.add_child(mark)
 	add_child(overlay)
-	_overlays.append(overlay)
+	into.append(overlay)
 
 
 ## 행동 유닛이 선 칸의 윗면 마름모에 금색 테두리와 옅은 채움을 그린다(#516 1절).
@@ -1193,9 +1222,13 @@ func clear_cover_line() -> void:
 	for line: Line2D in _cover_lines:
 		line.free()
 	_cover_lines.clear()
+	for mark: Node2D in _cover_marks:
+		mark.free()
+	_cover_marks.clear()
 
 
 ## 직사 대상 호버 선분(#358): 통과 구간은 초록, 막히는 지점(hit_t)부터는 빨강으로 그린다.
+## 무엇에 막히는지 바로 보이게 막는 것이 선 칸에도 붉은 테두리를 두른다.
 func show_cover_line(origin_cell: Vector2i, target_cell: Vector2i, result: CombatCover.Result) -> void:
 	clear_cover_line()
 	if result == null or origin_cell == Vector2i(-1, -1) or target_cell == Vector2i(-1, -1):
@@ -1211,6 +1244,10 @@ func show_cover_line(origin_cell: Vector2i, target_cell: Vector2i, result: Comba
 	if result.hit_t > 0.0:
 		_add_cover_segment(start, split, clear_color, "CoverLineClear")
 	_add_cover_segment(split, end, blocked_color, "CoverLineBlocked")
+	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+	for cell: Vector2i in result.blocking_cells:
+		_add_tile_overlay(cell, half, Color(blocked_color, 0.2), blocked_color, _cover_marks)
+		_cover_marks.back().z_index = 4
 
 
 func _add_cover_segment(from_point: Vector2, to_point: Vector2, color: Color, line_name: String) -> void:

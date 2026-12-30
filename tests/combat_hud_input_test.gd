@@ -7,6 +7,7 @@ func _run_tests() -> void:
 	_dress_archer()
 	await _test_mouse_controls_and_inspection()
 	await _test_ally_range_and_action_display()
+	await _test_reach_from_pointed_cell()
 	await _test_threat_range_input()
 	await _test_threat_skipped_while_busy()
 	await _test_group_keyboard()
@@ -114,6 +115,71 @@ func _test_mouse_controls_and_inspection() -> void:
 	_check(hud.unit_label.text == "아군 궁수" and ((battle.get("selection") as CombatSelection).preview_path as Array).is_empty(),
 		"반응 대기 중 초상·우클릭은 기존 잠금을 유지")
 	actions.busy = false
+	_reset_units()
+
+
+## 파란 칸을 가리키거나 고르면 그 칸에 섰을 때 닿는 칸과 맞힐 수 있는 적을 보인다. 엄폐를 반영하고, 스킬 칸 호버는 그 스킬로 바꾼다.
+func _test_reach_from_pointed_cell() -> void:
+	_reset_units()
+	actions.grid.props.clear()
+	var archer: CombatUnit = units[1]
+	var enemy: CombatUnit = units[2]
+	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	var map: CombatMap = battle.map
+	archer.kind = CombatUnit.Kind.ARCHER
+	archer.cell = Vector2i(3, 5)
+	archer.movement_left = 2
+	archer.action_left = 1
+	archer.bonus_action_left = 1
+	units[0].cell = Vector2i(0, 9)
+	enemy.cell = Vector2i(9, 5)
+	units[3].cell = Vector2i(9, 9)
+	turns.select_unit(archer)
+	selection.reset()
+	battle.call("_update_turn_ui")
+	battle.camera.position = map.to_global(map.map_to_surface(Vector2i(5, 5)))
+	await process_frame
+	var point: Callable = func(cell: Vector2i) -> Vector2:
+		return map.get_global_transform_with_canvas() * map.map_to_surface(cell)
+	var tinted: Callable = func() -> Array:
+		return map._stand_overlays.map(func(overlay: Node2D) -> Vector2i: return map.local_to_map(overlay.position))
+	var near: Vector2i = Vector2i(5, 5)
+	_check(near in actions.reachable_cells(archer) and map._stand_overlays.is_empty() and not enemy.is_previewed, "가리키기 전에는 칠하지 않음")
+	var overlays: Array = map._overlays.duplicate()
+	await _hover_point(point.call(near))
+	var cells: Array = tinted.call()
+	_check(selection.hover_cell == near and enemy.cell in cells and enemy.is_previewed and near in cells, "가리킨 칸에서 닿는 칸과 맞힐 적: %s" % [cells])
+	_check(cells.all(func(cell: Vector2i) -> bool: return CombatGrid.distance(near, cell) <= archer.get_attack_range())
+		and Vector2i(4, 5) in cells, "그 칸에서 사거리 안만 칠함")
+	_check(map._overlays == overlays, "칸을 옮길 때 이동 칸까지 다시 그리지 않음")
+	await _hover_point(point.call(Vector2i(2, 5)))
+	_check(enemy.cell not in tinted.call() and not enemy.is_previewed, "먼 칸으로 옮기면 적 강조가 풀림")
+	# 엄폐: 바위 뒤의 칸과 적은 빠진다.
+	actions.create_prop(Vector2i(7, 5), "rock")
+	await _hover_point(point.call(near))
+	cells = tinted.call()
+	_check(enemy.cell not in cells and Vector2i(8, 5) not in cells and not enemy.is_previewed, "바위에 가리는 칸은 칠하지 않음: %s" % [cells])
+	actions.grid.props.clear()
+	# 갈 수 없는 칸, 그리고 버튼 위에서는 보이지 않는다.
+	await _hover_point(point.call(Vector2i(8, 7)))
+	_check(map._stand_overlays.is_empty(), "갈 수 없는 칸은 보이지 않음")
+	# 고른 칸은 다른 칸을 가리켜도 남고, 스킬 칸 호버는 그 스킬로 바꾼다.
+	await _click(point.call(near), MOUSE_BUTTON_RIGHT)
+	_check(selection.preview_cell == near and enemy.is_previewed, "고른 칸에서 맞힐 적")
+	await _hover_point(point.call(Vector2i(2, 5)))
+	_check(enemy.is_previewed and enemy.cell in tinted.call(), "고른 칸이 있으면 다른 칸을 가리켜도 그대로")
+	var dock: Dictionary = hud.get("_actions")
+	(dock["bow_bash"] as Button).mouse_entered.emit()
+	cells = tinted.call()
+	_check(not enemy.is_previewed and not cells.is_empty() and cells.all(func(cell: Vector2i) -> bool: return CombatGrid.distance(near, cell) == 1)
+		and (battle.get("attack_reach_cells") as Array).is_empty(), "스킬 칸 호버는 고른 칸에서 그 스킬이 닿는 칸으로 바꿈: %s" % [cells])
+	(dock["bow_bash"] as Button).mouse_exited.emit()
+	_check(enemy.is_previewed, "호버가 끝나면 기본 공격으로 돌아옴")
+	archer.action_left = 0
+	battle.call("_update_turn_ui")
+	_check(map._stand_overlays.is_empty() and not enemy.is_previewed, "행동이 없으면 칠하지 않음")
+	selection.reset()
+	selection.set_hover_cell(Vector2i(-1, -1), actions)
 	_reset_units()
 
 
