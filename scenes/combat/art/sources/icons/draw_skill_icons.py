@@ -1,7 +1,8 @@
 """Draw the skill and common action icons (48px) with the shared icon kit icon_style.py (#1010).
 
-Pixels are placed by code; no generative model and no input image. Attack is the item sword and potion the item
-potion, drawn the same way as draw_item_icons.py. The arrow skills share arrow() so they read as one set, and the
+Pixels are placed by code; no generative model and no input image. The icons listed in icon_sheets.json are not
+drawn here: cut_icon_sheets.py cuts them from generated sheets. Potion is the item potion, drawn the same way as
+draw_item_icons.py. The arrow skills share arrow() so they read as one set, and the
 bow skill uses the kit bow(). Attack, cross slash, opportunity and counter keep distinct silhouettes (mask IoU <= 0.5,
 tests/combat_hud_test.gd).
 """
@@ -92,27 +93,6 @@ def heart(x, y, r):
     line(0, x, y - r + 3, x, y - 1)
 
 
-def flat(points):
-    """[(x, y), ...] as the flat x, y, x, y arguments poly() and line() take."""
-    return [v for point_xy in points for v in point_xy]
-
-
-def burst(cx, cy, r1, r2):
-    """Eight-point gold impact star with a cream core: points at r1, notches at r2."""
-    for inset, c in ((0, 0), (1.6, 8), (3.4, 30)):
-        star = []
-        for i in range(16):
-            a = math.pi * i / 8 + 0.39
-            r = r1 - inset if i % 2 == 0 else r2 - inset * 0.7
-            star.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-        poly(c, *flat(star))
-    oval(6, cx - 2, cy - 2, cx + 1, cy + 1)
-
-
-def attack():
-    S.sword()
-
-
 def attack_bow():
     """The kit bow drawn with an arrow nocked, mirrored so it aims up-right like the sword and the other arrows."""
     S.bow(False)
@@ -147,10 +127,6 @@ def second_wind():
     point(6, 25, 21)
 
 
-def sweep():
-    S.sweep()
-
-
 def cross_slash():
     # Kit cross() with 38px blades: a slightly smaller X keeps it apart from the attack and counter silhouettes.
     S.blade(True, 38, 5, 5)
@@ -158,48 +134,8 @@ def cross_slash():
     gem(24, 23, 3)
 
 
-def helmet():
-    """Closed steel helmet facing right: indigo plume, gold crest band and hinge, dark eye slit and breaths."""
-    poly(18, 4, 14, 10, 5, 20, 3, 27, 5, 25, 10, 14, 12, 9, 20, 3, 23)
-    poly(17, 4, 17, 9, 20, 3, 23)
-    poly(17, 14, 12, 25, 10, 24, 8, 13, 9, 8, 14, 6, 19)
-    line(5, 9, 8, 18, 5)
-    # Skull: base, light upper left, shade along the bottom, glint.
-    poly(4, 10, 22, 13, 13, 20, 8, 28, 8, 35, 12, 38, 20, 38, 24, 43, 29, 38, 39, 30, 43, 16, 41, 12, 34)
-    poly(5, 13, 21, 15, 14, 21, 10, 28, 10, 33, 13, 20, 17, 16, 25)
-    poly(3, 30, 43, 16, 41, 12, 34, 11, 28, 20, 35, 30, 36, 40, 34, 38, 39)
-    poly(6, 16, 17, 19, 12, 25, 11, 20, 14)
-    # Visor.
-    poly(4, 22, 20, 38, 20, 43, 29, 38, 37, 25, 34)
-    poly(5, 23, 21, 37, 21, 39, 24, 24, 24)
-    poly(3, 25, 33, 41, 31, 38, 37)
-    line(0, 21, 19, 38, 19)
-    line(0, 21, 19, 24, 35, 38, 38)
-    poly(0, 26, 24, 40, 24, 41, 27, 27, 27)
-    for x in (30, 34, 38):
-        line(0, x, 30, x, 33)
-    poly(7, 17, 9, 21, 8, 23, 19, 20, 20)
-    line(30, 19, 10, 21, 18)
-    oval(7, 20, 20, 24, 24)
-    point(30, 21, 21)
-
-
-def steel_charge():
-    # A helmet rams into an impact burst on the right, gold speed streaks behind it. No shield: that is Holy Veil.
-    for x, y, w in ((4, 21, 8), (3, 27, 10), (5, 33, 8)):
-        poly(7, x, y, x + w, y - 1, x + w, y + 3)
-        line(8, x + 3, y, x + w - 1, y)
-        line(6, x + w // 2, y, x + w - 2, y)
-    burst(35, 29, 10.5, 5)
-    part(helmet, 38, 2, 3)
-
-
 def holy_veil():
     S.shield()
-
-
-def battle_cry():
-    S.horn()
 
 
 def opportunity():
@@ -271,38 +207,6 @@ def potion():
     S.bottle()
 
 
-def amber_bottle():
-    # The kit bottle with amber oil in place of the red potion and no cross.
-    S.bottle()
-    rgb = S.palette_rgb()
-    px = S.im.load()
-    for x in range(48):
-        for y in range(48):
-            if not px[x, y][3]:
-                continue
-            k = rgb.index(px[x, y][:3])
-            if 15 <= x <= 29 and 25 <= y <= 38 and k == 6:
-                k = 8
-            k = {19: 7, 20: 8, 29: 30}.get(k, k)
-            px[x, y] = rgb[k] + (255,)
-
-
-def oil_throw():
-    # Oil stain on the floor, stream from the tipped bottle.
-    oval(0, 12, 33, 45, 45)
-    oval(12, 13, 34, 44, 44)
-    oval(7, 14, 34, 41, 42)
-    oval(8, 17, 35, 36, 40)
-    line(30, 20, 37, 27, 37)
-    line(6, 21, 37, 23, 37)
-    _band([(34, 18), (37, 24), (36, 31), (34, 38)], 5, 0)
-    _band([(34, 18), (37, 24), (36, 31), (34, 37)], 3, 8)
-    _band([(34, 19), (36, 25), (35, 31)], 1, 30)
-    oval(0, 38, 27, 42, 31)
-    oval(8, 39, 28, 41, 30)
-    part(amber_bottle, 32, 2, 2, Image.Transpose.ROTATE_270)
-
-
 def trick_arrow():
     arrow((8, 40), (40, 8), head=(19, 20, 20), head_low=(25, 31))
     spark(11, 12, 5)
@@ -311,22 +215,6 @@ def trick_arrow():
     # A loose swirl at the lower right: the arrow does something unexpected.
     curl(36, 33, 6, 180, 470)
     spark(42, 42, 2, 31)
-
-
-def firework_arrow():
-    cx, cy = 31, 17
-    for i in range(8):
-        a = math.pi * i / 4 + math.pi / 8
-        x, y = cx + 12 * math.cos(a), cy + 12 * math.sin(a)
-        _band([(cx, cy), (x, y)], 5, 0)
-        _band([(cx, cy), (x, y)], 3, 20 if i % 2 else 8)
-        _band([(cx, cy), (x, y)], 1, 19 if i % 2 else 30)
-        point(30 if i % 2 == 0 else 6, round(x), round(y))
-    for k, c in enumerate((0, 7, 8)):
-        oval(c, cx - 6 + k, cy - 6 + k, cx + 6 - k, cy + 6 - k)
-    oval(30, cx - 3, cy - 3, cx + 1, cy + 1)
-    point(6, cx - 2, cy - 2)
-    arrow((7, 41), (24, 24))
 
 
 def whistle():
@@ -640,24 +528,17 @@ def stone_fairy():
     spark(41, 27, 2)
 
 ICONS = {
-    "attack": (attack, False),
     "attack_bow": (attack_bow, False),
     "second_wind": (second_wind, True),
-    "sweep": (sweep, False),
     "cross_slash": (cross_slash, False),
-    "steel_charge": (steel_charge, False),
     "holy_veil": (holy_veil, False),
-    "battle_cry": (battle_cry, False),
     "opportunity": (opportunity, False),
     "counter": (counter, False),
     "aegisal": (aegisal, True),
     "bow_bash": (bow_bash, True),
-    "shove": (S.shove, True),
     "jump": (S.jump, True),
     "potion": (potion, False),
-    "oil_throw": (oil_throw, False),
     "trick_arrow": (trick_arrow, True),
-    "firework_arrow": (firework_arrow, True),
     "whistle": (whistle, True),
     "reflex": (reflex, False),
     "stealth": (stealth, False),

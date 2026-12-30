@@ -159,42 +159,6 @@ def restore(base):
     d=ImageDraw.Draw(im)
 
 
-def cross():
-    blade(True)
-    blade()
-    gem(23,23,3)
-    line(2,14,15,19,20)
-    line(2,28,20,33,15)
-
-
-def horn():
-    poly(12,5,28,18,25,24,20,28,9,39,26,30,33,19,35,5,32)
-    poly(7,6,28,18,26,26,17,29,10,37,26,27,32,16,33,6,31)
-    poly(8,7,28,18,26,27,15,32,23,23,29,16,31,7,30)
-    line(4,9,28,18,26,25,19)
-    for x,y in [(6,27),(15,25),(22,21)]:
-        line(2,x-1,y,x+2,y+8)
-        line(3,x,y,x+3,y+8)
-        line(5,x+1,y,x+3,y+6)
-        line(3,x+2,y,x+5,y+7)
-    poly(19,16,33,22,31,26,42,21,39,18,43)
-    line(20,18,34,19,39,21,36,24,39)
-    gem(20,32,3)
-    for i,c in enumerate([0,4,5,0,12,9]):
-        poly(c,26+i,10,32,7+i,39-i,14,42-i,25,36,28-i,30+i,21)
-    line(6,28,11,30,18,34,23)
-    line(8,37,7,39,4)
-    line(8,41,11,44,9)
-    line(8,43,16,44,16)
-
-
-def streaks():
-    for x,y,w in [(4,12,14),(8,18,17),(3,25,17),(7,34,15)]:
-        poly(7,x,y,x+w,y-1,x+w,y+3)
-        line(8,x+3,y,x+w-1,y)
-        line(6,x+w//2,y,x+w-2,y)
-
-
 def fist(x,y,w):
     # Four curled fingers, bound wrist and thumb.
     h=w*2
@@ -215,11 +179,6 @@ def fist(x,y,w):
         d.rectangle((x+j,y+3*w+j,x+4*w-j,y+5*w-j),colors[c])
     line(5,x+2,y+3*w+2,x+3*w,y+3*w+2)
     gem(x+2*w,y+4*w,w-2)
-
-
-def shove():
-    streaks()
-    fist(15,6,7)
 
 
 def brawn():
@@ -266,20 +225,6 @@ def _band(pts, w, c):
         r=(w-1)/2
         if r>0.6:
             d.ellipse((x-r,y-r,x+r,y+r),colors[c])
-
-
-def sweep():
-    # Wide crescent slash (gold-cream) with a sword finishing the swing at lower left.
-    m=Image.new('L',(48,48),0); md=ImageDraw.Draw(m)
-    md.ellipse((3,3,45,45),255); md.ellipse((7,0,49,40),0)
-    m2=Image.new('L',(48,48),0); ImageDraw.Draw(m2).polygon([(0,10),(48,10),(48,48),(0,48)],255)
-    m=ImageChops.multiply(m,m2)
-    im.paste(colors[8],(0,0),m)
-    edge=Image.new('L',(48,48),0); ImageDraw.Draw(edge).ellipse((5,3,46,43),255)
-    im.paste(colors[30],(0,0),ImageChops.multiply(m,edge))
-    edge2=Image.new('L',(48,48),0); ImageDraw.Draw(edge2).ellipse((6,2,47,42),255)
-    im.paste(colors[6],(0,0),ImageChops.multiply(m,edge2))
-    blade(size=33,x=1,y=14)
 
 
 def jump():
@@ -387,7 +332,6 @@ def rim(keys=RIM):
             lite=any(k(x+i,y+j)!=c for i,j in ((-1,0),(0,-1)))
             if dark and not lite: d.point((x,y),colors[keys[c][0]])
             elif lite and not dark: d.point((x,y),colors[keys[c][1]])
-
 
 
 def point(c, x, y):

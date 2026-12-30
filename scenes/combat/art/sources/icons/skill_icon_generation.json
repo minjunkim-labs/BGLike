@@ -22,12 +22,6 @@
   },
   "icons": [
     {
-      "id": "attack",
-      "name": "공격",
-      "effect": "기본 공격",
-      "brief": "The item sword (kit sword(), finish()): steel blade up-right, gold guard with a gem, wrapped grip. Same picture as items/sword.png."
-    },
-    {
       "id": "attack_bow",
       "name": "공격",
       "effect": "활을 쓰는 아군의 기본 공격",
@@ -40,13 +34,6 @@
       "brief": "Round red heart at the lower right, shaded like a ball (deep red to brown lower right, warm glow upper left, cream glint), with two teal breath strokes curling up at their ends at the upper left."
     },
     {
-      "id": "sweep",
-      "name": "휩쓸기",
-      "effect": "정면 반달 5칸의 적을 시계방향으로 각각 공격",
-      "brief": "Kit sweep(): gold-cream crescent slash with a sword finishing the swing at the lower left.",
-      "issue": "https://github.com/minjunkim-dev/BGLike/issues/426"
-    },
-    {
       "id": "cross_slash",
       "name": "십자 베기",
       "effect": "인접한 적을 기본 공격 2회",
@@ -54,24 +41,10 @@
       "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
     },
     {
-      "id": "steel_charge",
-      "name": "강철 돌진",
-      "effect": "공격 뒤 1칸 밀치고 전진",
-      "brief": "Closed steel helmet with an indigo plume and a gold crest band, facing right and ramming into a gold impact burst, three gold speed streaks behind it. No shield, so it stays apart from Holy Veil.",
-      "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
-    },
-    {
       "id": "holy_veil",
       "name": "성스러운 장막",
       "effect": "HP보다 먼저 피해를 받는 방어막",
       "brief": "Kit shield(): steel-rimmed indigo heater shield with a gold cross and gem.",
-      "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
-    },
-    {
-      "id": "battle_cry",
-      "name": "전투의 함성",
-      "effect": "모든 아군의 명중굴림에 의지 굴림값",
-      "brief": "Kit horn(): gold war horn with steel bands and a red tassel, shout marks at the bell.",
       "issue": "https://github.com/minjunkim-dev/BGLike/issues/423"
     },
     {
@@ -102,12 +75,6 @@
       "issue": "https://github.com/minjunkim-dev/BGLike/issues/528"
     },
     {
-      "id": "shove",
-      "name": "밀치기",
-      "effect": "1칸 밀기",
-      "brief": "Kit shove(): leather fist over a steel cuff with gold speed streaks."
-    },
-    {
       "id": "jump",
       "name": "점프",
       "effect": "1~2칸의 빈 바닥으로 점프",
@@ -120,24 +87,10 @@
       "brief": "Kit bottle(): round red potion flask with cork and white cross. Same picture as items/potion.png."
     },
     {
-      "id": "oil_throw",
-      "name": "기름병 던지기",
-      "effect": "칸 하나에 기름 장판 생성",
-      "brief": "The kit bottle with amber oil, tipped on its side at the upper left, a gold oil stream pouring onto an amber stain on the floor.",
-      "issue": "https://github.com/minjunkim-dev/BGLike/issues/560"
-    },
-    {
       "id": "trick_arrow",
       "name": "장난스러운 화살",
       "effect": "칸을 겨눠 지능 d6으로 삐끗·물·화염 중 하나가 닿음",
       "brief": "Arrow up-right with a two-colour head (red upper half, teal lower half), gold and teal sparks and a teal swirl.",
-      "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"
-    },
-    {
-      "id": "firework_arrow",
-      "name": "폭죽 화살",
-      "effect": "반경 1 화염 폭발, 민첩 내성, 점화",
-      "brief": "Short arrow rising up-right into a starburst: gold core, alternating gold and red rays.",
       "issue": "https://github.com/minjunkim-dev/BGLike/issues/500"
     },
     {

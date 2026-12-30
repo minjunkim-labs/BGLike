@@ -1,6 +1,7 @@
 """Draw the item icons with the shared icon kit (#1010). Requires Pillow; no generative model and no input image.
 
-Common items (sword, bow, armor, potion, oil bottle) and the 10 unique item icons on a 48px canvas, plus the potion
+The icons listed in icon_sheets.json (sword, armor) come from cut_icon_sheets.py instead.
+Common items (bow, potion, oil bottle) and the 10 unique item icons on a 48px canvas, plus the potion
 and oil bottle counters on a 32px canvas for the 16 logical px slots (#577), drawn for that size, not shrunk.
 Style rules live in icon_style.py; directions for the uniques come from docs/design/growth/unique-items.md.
 """
@@ -65,19 +66,6 @@ def torso(ramp, belt=True, tassets=True):
             line(ramp[0], 14, y, 34, y)
         line(0, 24, 35, 24, 42)
         line(ramp[3], 15, 36, 20, 36)
-
-
-def armor():
-    torso([2, 3, 4, 5])
-    pauldron(10, 14, [2, 3, 4, 5])
-    pauldron(38, 14, [2, 3, 4, 5], True)
-    # Indigo collar of the warrior cloak.
-    poly(0, 17, 7, 24, 11, 31, 7, 31, 10, 24, 15, 17, 10)
-    poly(17, 18, 8, 24, 12, 30, 8, 30, 9, 24, 14, 18, 9)
-    line(18, 18, 8, 23, 11)
-    for x in (8, 36):
-        point(8, x, 12)
-        point(30, x - 1, 11)
 
 
 def oil_bottle():
@@ -538,9 +526,7 @@ def oil_bottle_pip():
 
 # name: (size, draw, rim shade)
 ICONS = {
-    "sword": (SIZE, S.sword, False),
     "bow": (SIZE, plain_bow, False),
-    "armor": (SIZE, armor, True),
     "potion": (SIZE, S.bottle, False),
     "oil_bottle": (SIZE, oil_bottle, True),
     "nolbu_granary": (SIZE, nolbu_granary, True),
