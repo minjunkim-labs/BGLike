@@ -254,7 +254,6 @@ func _process(_delta: float) -> void:
 			return
 		if _waits_for_dice:
 			_refresh()
-			return
 		return
 	if _step == TutorialContent.GOAL:
 		if _shows_goal():

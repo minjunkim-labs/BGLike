@@ -3603,7 +3603,7 @@ msgstr "Or use your chosen action first."
 
 #: scenes/combat/tutorial_content.gd
 msgid "거미를 좌클릭하세요."
-msgstr "Left-click the spider."
+msgstr "Left-click the spiderling."
 
 #: scenes/combat/tutorial_content.gd
 msgid "나무 상자를 좌클릭하세요."
@@ -3658,8 +3658,8 @@ msgid "공격한 바위는 굴러가며 아군도 다치게 합니다."
 msgstr "Attack a boulder and it rolls, hurting allies too."
 
 #: scenes/combat/tutorial_content.gd
-msgid "쓰러진 아군은 다음 막에 돌아옵니다."
-msgstr "A downed ally returns in the next act."
+msgid "쓰러진 아군은 이번 막 동안 싸울 수 없습니다."
+msgstr "A downed ally is out until the act ends."
 
 #: scenes/combat/tutorial_content.gd
 msgid "안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."
@@ -3670,8 +3670,8 @@ msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "Drag an item onto a character."
 
 #: scenes/combat/tutorial_content.gd
-msgid "HP는 다음 막에 가득 찹니다."
-msgstr "HP refills in the next act."
+msgid "HP는 막이 바뀔 때만 가득 찹니다."
+msgstr "HP refills only between acts."
 
 #: scenes/combat/tutorial_content.gd
 msgid "살 물건을 고르세요."

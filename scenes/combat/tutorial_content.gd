@@ -125,7 +125,7 @@ static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸을 벗어나면 기회 공격을 받습니다."),
 	PIT: TranslationServer.tr("적을 낭떠러지로 밀면 바로 쓰러집니다."),
 	ROCK: TranslationServer.tr("공격한 바위는 굴러가며 아군도 다치게 합니다."),
-	DOWNED: TranslationServer.tr("쓰러진 아군은 다음 막에 돌아옵니다."),
+	DOWNED: TranslationServer.tr("쓰러진 아군은 이번 막 동안 싸울 수 없습니다."),
 	SWITCH: TranslationServer.tr("안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."),
 })
 
@@ -141,7 +141,7 @@ class GuideStep extends RefCounted:
 		text = step_text
 
 
-## 화면을 처음 열 때 차례로 보일 안내. 맨 먼저 할 일만 짚고, 그다음은 화면의 번호와 설명이 이끈다. 새 화면은 여기에 id와 걸음을 더하고, 그 화면에 `ScreenGuide`를 붙인다.
+## 화면을 처음 열 때 차례로 보일 안내. 맨 먼저 할 일만 짚고, 그다음은 화면의 설명이 이끈다. 새 화면은 여기에 id와 걸음을 더하고, 그 화면에 `ScreenGuide`를 붙인다.
 static var GUIDES: Dictionary[String, Array]:
 	get:
 		return _guides.value()
@@ -149,7 +149,7 @@ static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	return {
 	PREPARATION: [
 		GuideStep.new(["Item*", "BagItem*"], TranslationServer.tr("아이템을 캐릭터에게 끌어다 놓으세요.")),
-		GuideStep.new(["Health0"], TranslationServer.tr("HP는 다음 막에 가득 찹니다.")),
+		GuideStep.new(["Health0"], TranslationServer.tr("HP는 막이 바뀔 때만 가득 찹니다.")),
 	],
 	SHOP: [
 		GuideStep.new(["Stock*"], TranslationServer.tr("살 물건을 고르세요.")),
