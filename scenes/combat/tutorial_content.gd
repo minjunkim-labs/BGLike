@@ -18,6 +18,7 @@ const PIT: String = "pit"
 const ROCK: String = "rock"
 const DOWNED: String = "downed"
 const SWITCH: String = "switch"
+const FREE: String = "free"
 ## 정비와 거점 화면의 안내(GUIDES). 거점 시설은 `HubFacilities.FACILITIES`의 id와 같다.
 const PREPARATION: String = "preparation"
 const SHOP: String = "shop"
@@ -37,9 +38,9 @@ const PRACTICE_SKILLS: Dictionary[CombatUnit.Kind, String] = {
 	CombatUnit.Kind.MAGE: "stone_armor",
 }
 ## 한 턴에 하나만 보이는 안내를 고르는 순서. 앞의 것이 먼저다. SWITCH는 `건너뛰기`를 누른 뒤에만, 반응 안내는 반응 창에서 나온다.
-const HINT_ORDER: Array[String] = [SWITCH, OPPORTUNITY, ROLL_MODE, DOWNED, PIT, ROCK]
+const HINT_ORDER: Array[String] = [SWITCH, FREE, OPPORTUNITY, ROLL_MODE, DOWNED, PIT, ROCK]
 ## 턴이 시작할 때 뜨는 안내. 카메라가 안내 창이 덮을 자리를 비운다. 겨누는 도중에 뜨는 안내는 화면을 움직이면 누르려던 칸이 달아나므로 뺀다.
-const TURN_START_HINTS: Array[String] = [DOWNED, PIT, ROCK, SWITCH]
+const TURN_START_HINTS: Array[String] = [DOWNED, PIT, ROCK, SWITCH, FREE]
 ## 1-1에서 맵의 낭떠러지와 바위를 알리기 시작하는 라운드. 첫 라운드는 이동과 공격을 익히는 데 쓴다.
 const MAP_HINT_ROUND: int = 2
 
@@ -59,9 +60,6 @@ static var BONUS_NAME: String:
 static var SKIP: String:
 	get:
 		return TranslationServer.tr("건너뛰기")
-static var NEXT: String:
-	get:
-		return TranslationServer.tr("다음")
 static var DONE: String:
 	get:
 		return TranslationServer.tr("확인")
@@ -80,10 +78,17 @@ static var MOVE_ANYWHERE: String:
 static var MOVE_AGAIN: String:
 	get:
 		return TranslationServer.tr("한 번 더 우클릭하면 이동합니다.")
-## 공격·스킬 단계에서 안내와 다른 동작을 골랐을 때.
-static var OTHER_ACTION: String:
+## 안내와 다른 동작을 골랐을 때. 고른 동작을 쓰는 법을 이어서 알린다. 처음에는 겨눌 것을, 겨눈 뒤에는 SKILL_ON_SELF_AGAIN을 보인다.
+static var AIM_UNIT: String:
 	get:
-		return TranslationServer.tr("고른 동작을 먼저 써도 됩니다.")
+		return TranslationServer.tr("대상을 좌클릭하세요.")
+## 고른 스킬이 닿는 대상이 하나도 없을 때.
+static var NO_TARGET: String:
+	get:
+		return TranslationServer.tr("닿는 대상이 없습니다. 다른 스킬을 누르세요.")
+static var AIM_CELL: String:
+	get:
+		return TranslationServer.tr("쓸 칸을 좌클릭하세요.")
 static var ENEMY_FIRST: String:
 	get:
 		return TranslationServer.tr("거미를 좌클릭하세요.")
@@ -126,6 +131,7 @@ static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	PIT: TranslationServer.tr("적을 낭떠러지로 밀면 바로 쓰러집니다."),
 	ROCK: TranslationServer.tr("공격한 바위는 굴러가며 아군도 다치게 합니다."),
 	DOWNED: TranslationServer.tr("쓰러진 아군은 이번 막 동안 싸울 수 없습니다."),
+	FREE: TranslationServer.tr("이제 남은 적을 직접 쓰러뜨려 보세요."),
 	SWITCH: TranslationServer.tr("안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."),
 })
 
@@ -135,10 +141,13 @@ class GuideStep extends RefCounted:
 	## 짚을 버튼이나 칸의 이름. 끝에 `*`를 붙이면 그 이름으로 시작하는 것을 모두 감싼다. 여럿이면 함께 감싸고, 화면에 하나도 없으면 짚을 수 있는 다음 걸음으로 간다.
 	var targets: PackedStringArray
 	var text: String
+	## 첫 이름의 칸만 짚고 그 오른쪽에 자리가 있으면 창을 그 옆에 둔다. 아래에 두면 다음 줄의 제목을 가리는 곳에 쓴다.
+	var beside: bool
 
-	func _init(step_targets: Array[String], step_text: String) -> void:
+	func _init(step_targets: Array[String], step_text: String, step_beside: bool = false) -> void:
 		targets = PackedStringArray(step_targets)
 		text = step_text
+		beside = step_beside
 
 
 ## 화면을 처음 열 때 차례로 보일 안내. 맨 먼저 할 일이나 화면만 봐서는 모를 것 하나만 짚고, 그다음은 화면의 설명이 이끈다. 새 화면은 여기에 id와 걸음을 더하고, 그 화면에 `ScreenGuide`를 붙인다.
@@ -148,7 +157,7 @@ static var GUIDES: Dictionary[String, Array]:
 static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, Array]:
 	return {
 	PREPARATION: [
-		GuideStep.new(["Item*", "BagItem*"], TranslationServer.tr("아이템을 캐릭터에게 끌어다 놓으세요.")),
+		GuideStep.new(["Item*", "BagItem*"], TranslationServer.tr("아이템을 캐릭터에게 끌어다 놓으세요."), true),
 		GuideStep.new(["Health0"], TranslationServer.tr("막이 바뀌면 HP가 가득 찹니다.")),
 	],
 	SHOP: [

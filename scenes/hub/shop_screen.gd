@@ -111,6 +111,12 @@ func _goods_card(index: int) -> Button:
 		# 이미 산 물건은 견줄 것이 없다.
 		if tone != UiType.VALUE_COLOR and not shop.sold[index]:
 			stat.add_child(UiType.Glyph.new("up" if tone == ItemComparison.BETTER_COLOR else "down", tone))
+			# 아래 칸의 비교와 같은 수를 붙인다. 화살표만 있으면 옆의 수가 오른 만큼으로 읽힌다.
+			var step: int = ItemComparison.shared_step(rules.loot, rules.party, item, keys[line])
+			if step != 0:
+				var amount_changed: Label = UiType.note(str(absi(step)))
+				amount_changed.add_theme_color_override("font_color", tone)
+				stat.add_child(amount_changed)
 		stats.add_child(stat)
 	column.add_child(stats)
 	if rules.loot.kind_of(item) != "potion":

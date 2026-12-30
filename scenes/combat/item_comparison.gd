@@ -212,6 +212,15 @@ static func changes(loot: CombatLoot, unit: CombatUnit, item: Dictionary, stat: 
 	return count
 
 
+## 낄 수 있는 캐릭터 모두에게 똑같이 바뀌는 만큼. 캐릭터마다 다르거나 주사위 면이라 셀 수 없으면 0이다.
+static func shared_step(loot: CombatLoot, party: Array[CombatUnit], item: Dictionary, stat: String) -> int:
+	if stat == "heal_die":
+		return 0
+	var steps: Array = wearers(loot, item, party).map(func(unit: CombatUnit) -> int:
+		return int(CombatLoot.total_stats(item).get(stat, 0)) - int(CombatLoot.total_stats(worn(loot, unit, item)).get(stat, 0)))
+	return 0 if steps.is_empty() or steps.any(func(step: int) -> bool: return step != steps[0]) else steps[0]
+
+
 ## 물건에 적힌 수치 하나의 색. 낄 수 있는 캐릭터 모두에게 지금보다 낫거나 같으면 초록, 못하거나 같으면 빨강이다.
 ## 캐릭터마다 다르거나 모두 같거나 아무도 못 끼면 값의 색 그대로다.
 static func stat_color(loot: CombatLoot, party: Array[CombatUnit], item: Dictionary, stat: String) -> Color:

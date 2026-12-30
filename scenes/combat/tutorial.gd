@@ -35,6 +35,8 @@ var _seen: Dictionary[String, bool] = {}
 var _revision: int = 0
 ## 단계를 건너뛰어, 다음 아군 턴에 끄는 곳을 알릴 차례인지.
 var _tell_switch: bool = false
+## 이번 전투에서 단계를 직접 끝까지 해, 이제 스스로 싸울 차례임을 알릴지.
+var _tell_free: bool = false
 ## 지금 보이는 단계. 없으면 빈 문자열이다.
 var _step: String = ""
 ## 유닛 턴마다 고른 한 줄 안내의 이름. 키는 라운드와 유닛이다. 한 턴에 하나만 보이고 그 턴이 끝날 때까지 남는다.
@@ -90,6 +92,7 @@ func begin_stage(first_stage: bool) -> void:
 	_first_stage = first_stage
 	_read_seen()
 	_tell_switch = false
+	_tell_free = false
 	_step = ""
 	_turn_hints.clear()
 	_advice_key = []
@@ -157,6 +160,7 @@ func battle_won() -> void:
 	if _first_stage:
 		for step: String in TutorialContent.STEPS:
 			_finish_step(step)
+		_tell_free = false
 		if GameSave.autosave:
 			GameSettings.mark_first_stage_won()
 
@@ -164,6 +168,7 @@ func battle_won() -> void:
 func skip() -> void:
 	for step: String in TutorialContent.STEPS:
 		_finish_step(step)
+	_tell_free = false
 	# 남은 안내까지 끄고 싶은 사람에게 끄는 곳을 알린다. 전투 준비 화면에서 건너뛰었으면 첫 아군 턴에 보인다.
 	_tell_switch = true
 	skipped.emit()
@@ -187,7 +192,9 @@ func reaction_closed() -> void:
 
 func _finish_step(step: String) -> void:
 	if _first_stage:
+		var had_steps: bool = not TutorialContent.STEPS.all(is_seen)
 		_mark(step)
+		_tell_free = _tell_free or had_steps and TutorialContent.STEPS.all(is_seen)
 
 
 func _mark(id: String) -> void:
@@ -482,13 +489,28 @@ func _picks_landing() -> bool:
 	return _selection.selected_action in ["jump", "moving_shot"]
 
 
+## 안내와 다른 동작을 골랐을 때 그 동작을 쓰는 법. 단계는 무엇을 쓰든 끝나므로 되돌아오라고 하지 않는다.
+func _chosen_action_text(actor: CombatUnit) -> String:
+	if _selection.preview_target != null or _selection.preview_prop != null or _selection.preview_cell != NO_CELL \
+			or not _selection.preview_path.is_empty():
+		return TutorialContent.SKILL_ON_SELF_AGAIN
+	match CombatActionRules.target_mode(_selection.selected_action):
+		CombatActionRules.TargetMode.SELF, CombatActionRules.TargetMode.NONE:
+			return TutorialContent.SKILL_AGAIN
+		CombatActionRules.TargetMode.TARGET_UNIT:
+			var action: String = _selection.selected_action
+			return (TutorialContent.AIM_UNIT if _actions.units.any(func(unit: CombatUnit) -> bool: return _actions.can_target(actor, unit, action))
+				else TutorialContent.NO_TARGET)
+	return TutorialContent.AIM_CELL
+
+
 func _step_text(actor: CombatUnit) -> String:
 	if _step in [TutorialContent.ATTACK, TutorialContent.SKILL] and _other_action_chosen(actor):
-		return TutorialContent.OTHER_ACTION
+		return _chosen_action_text(actor)
 	match _step:
 		TutorialContent.MOVE:
 			if _picks_landing():
-				return TutorialContent.OTHER_ACTION
+				return _chosen_action_text(actor)
 			return TutorialContent.MOVE_FIRST if _selection.preview_path.is_empty() else TutorialContent.MOVE_AGAIN
 		TutorialContent.ATTACK:
 			if _picked_target(actor) != null:
@@ -673,6 +695,9 @@ func _hint_applies(id: String, actor: CombatUnit) -> bool:
 	match id:
 		TutorialContent.SWITCH:
 			return _tell_switch
+		TutorialContent.FREE:
+			# 건너뛰었으면 SWITCH가 대신 뜬다.
+			return _tell_free
 		TutorialContent.OPPORTUNITY:
 			return _path_warned
 		TutorialContent.ROLL_MODE:
@@ -680,10 +705,38 @@ func _hint_applies(id: String, actor: CombatUnit) -> bool:
 		TutorialContent.DOWNED:
 			return _actions.units.any(func(unit: CombatUnit) -> bool: return unit.is_ally and not unit.is_summon() and unit.hit_points <= 0)
 		TutorialContent.PIT:
-			return _knows_basics() and not _actions.grid.pits.is_empty()
+			return _knows_basics() and _can_push_into_pit(actor)
 		TutorialContent.ROCK:
-			return _knows_basics() and _actions.get_props().any(func(prop: CombatGrid.Prop) -> bool: return prop.kind == TutorialContent.ROCK)
+			return _knows_basics() and _can_hit_rock(actor)
 	return false
+
+
+## 이번 턴에 갈 수 있는 칸에서 적을 낭떠러지로 밀 수 있는지.
+func _can_push_into_pit(actor: CombatUnit) -> bool:
+	var grid: CombatGrid = _actions.grid
+	if grid.pits.is_empty() or actor == null or not _actions.can_use(actor, "shove"):
+		return false
+	var stands: Array[Vector2i] = _stands(actor)
+	return _actions.units.any(func(unit: CombatUnit) -> bool:
+		return (not unit.is_ally and unit.hit_points > 0 and not unit.stealthed and not unit.is_push_immune()
+			and stands.any(func(from: Vector2i) -> bool:
+				return (grid.are_surrounding(from, unit.cell) and grid.pits.has(grid.push_destination(from, unit.cell))
+					and not grid.is_corner_blocked(unit.cell, grid.push_destination(from, unit.cell))))))
+
+
+## 이번 턴에 갈 수 있는 칸에서 바위를 공격할 수 있는지.
+func _can_hit_rock(actor: CombatUnit) -> bool:
+	if actor == null or actor.action_left <= 0:
+		return false
+	var rocks: Array = _actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == TutorialContent.ROCK)
+	return not rocks.is_empty() and _stands(actor).any(func(from: Vector2i) -> bool:
+		return rocks.any(func(rock: CombatGrid.Prop) -> bool: return _can_hit_prop(actor, rock, from)))
+
+
+func _stands(actor: CombatUnit) -> Array[Vector2i]:
+	var stands: Array[Vector2i] = [actor.cell]
+	stands.append_array(_actions.reachable_cells(actor).keys())
+	return stands
 
 
 ## 1-1의 첫 라운드는 이동과 공격을 익히는 데 쓴다. 맵의 다른 것은 그다음에 알린다.

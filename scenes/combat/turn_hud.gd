@@ -290,6 +290,8 @@ var _log_face: StyleBoxFlat = StyleBoxFlat.new()
 var _log_line_height: float = 13.0
 var _turns: CombatTurns
 var _stats_expanded: bool = true
+## 전투 준비 화면에서만 쓰는 값. 맵을 둘러보는 때라 접어 두어, 오른쪽 위의 적을 가리지 않는다.
+var _staging_expanded: bool = false
 var _current_act: int = 1
 var _current_stage: int = 1
 var _current_round: int = 1
@@ -481,11 +483,19 @@ func is_result_open() -> bool:
 
 
 func is_stats_expanded() -> bool:
-	return _stats_expanded
+	return _staging_expanded if _is_staging else _stats_expanded
 
 
 func set_stats_expanded(expanded: bool) -> void:
-	_stats_expanded = expanded
+	if _is_staging:
+		_staging_expanded = expanded
+	else:
+		_stats_expanded = expanded
+	_refresh_stats()
+
+
+func _refresh_stats() -> void:
+	var expanded: bool = is_stats_expanded()
 	stats_details_box.visible = expanded
 	stats_toggle_button.text = "▴" if expanded else "▾"
 	stats_toggle_button.accessibility_name = tr("능력치 접기") if expanded else tr("능력치 펼치기")
@@ -520,7 +530,10 @@ func set_threat_active(active: bool) -> void:
 
 
 func set_staging(waiting: bool) -> void:
-	_is_staging = waiting
+	if _is_staging != waiting:
+		_is_staging = waiting
+		_staging_expanded = false
+		_refresh_stats()
 	staging_bar.visible = waiting
 	if not waiting:
 		act_card.dismiss()
@@ -901,7 +914,7 @@ func _configure_unit_card() -> void:
 	stats_toggle_button.custom_minimum_size = Vector2(0.0, 15.0)
 	UiFrames.paint_button(stats_toggle_button, "button", 4)
 	stats_toggle_button.add_theme_color_override("font_color", TEXT_PRIMARY)
-	stats_toggle_button.pressed.connect(func() -> void: set_stats_expanded(not _stats_expanded))
+	stats_toggle_button.pressed.connect(func() -> void: set_stats_expanded(not is_stats_expanded()))
 	title_row.add_child(stats_toggle_button)
 	var stat_titles: Dictionary[String, String] = {"hp": "HP", "ac": "AC", "movement": tr("이동"), "attack": tr("명중"), "range": tr("사거리")}
 	for stat_id: String in CombatUnit.STAT_IDS:
@@ -937,7 +950,7 @@ func _configure_unit_card() -> void:
 	# 걸린 효과와 적의 스킬은 주사위를 접어 두어도 보인다.
 	info.move_child(status_row, -1)
 	info.add_child(enemy_skill_row)
-	set_stats_expanded(_stats_expanded)
+	_refresh_stats()
 	details.reset_size()
 
 

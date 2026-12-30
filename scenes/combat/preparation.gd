@@ -21,6 +21,8 @@ const ABILITY_WIDTH: float = 36.0
 ## 이름을 칸 안에 적을 수 있는 가장 긴 능력치 이름의 글자 수.
 const ABILITY_NAME_LENGTH: int = 2
 const HIT_POINTS_WIDTH: float = 38.0
+## 회복할 막을 알리는 띠의 바탕.
+const RECOVERY_GROUND: Color = Color(Color("090b0e"), 0.85)
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
 ## 강조 단일 색(DESIGN.md의 「글자와 강조」, #911).
@@ -212,6 +214,7 @@ func _ready() -> void:
 	UiText.shade_behind(discard_dialog)
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
 	_tooltip.format = ItemCell.format_tooltip
+	_tooltip.shown_elsewhere = ItemCell.is_picked
 	add_child(_tooltip)
 	hide()
 
@@ -409,6 +412,9 @@ func _render_card(index: int) -> void:
 	if down:
 		portrait.modulate = Color("595959")
 	area.add_child(portrait)
+	var recovery: String = _recovery_text(unit)
+	if not recovery.is_empty():
+		_add_recovery_band(area, recovery, index, portrait_well)
 	var name_line: Label = _label(area, _short_name(unit), GOLD_COLOR, false)
 	UiType.as_subject(name_line, DOWN_COLOR if down else GOLD_COLOR)
 	name_line.name = "Name%d" % index
@@ -492,6 +498,32 @@ func _show_empty_slot(cell: Button, icon: Texture2D, tip: String) -> void:
 
 
 ## 그림, 작고 흐린 이름, 수.
+## 이 캐릭터의 HP가 언제 가득 차는지. 쓰러졌거나, 막을 깨서 바로 다음에 차는 때만 말한다. 마지막 막에는 찰 일이 없다.
+func _recovery_text(unit: CombatUnit) -> String:
+	if before_battle or final_stage or (unit.hit_points > 0 and not (last_in_act and unit.hit_points < unit.get_max_hit_points())):
+		return ""
+	var next_act: int = (_next_stage_index() - 1) / CombatRunTrack.STAGES_PER_ACT + 2
+	return "" if next_act > CombatRunTrack.ACT_COUNT else tr("%d막에 회복") % next_act
+
+
+## 초상의 아래쪽을 덮는 띠. 쓰러진 캐릭터의 어두운 초상 위에서도 읽힌다.
+func _add_recovery_band(parent: Control, text: String, index: int, well: Control) -> void:
+	var band: PanelContainer = PanelContainer.new()
+	band.name = "Recovery%d" % index
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ground: StyleBoxFlat = StyleBoxFlat.new()
+	ground.bg_color = RECOVERY_GROUND
+	band.add_theme_stylebox_override("panel", ground)
+	var words: Label = UiType.note(text)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.add_theme_color_override("font_color", UiType.GOOD_COLOR)
+	band.add_child(words)
+	# 테마의 글꼴로 폭을 재도록 붙인 다음에 크기를 정한다.
+	parent.add_child(band)
+	band.size = Vector2(well.size.x - 4, 14)
+	band.position = well.position + Vector2((well.size.x - band.size.x) / 2.0, well.size.y - 16).round()
+
+
 func _card_stat(icon: String, title: String, value: String) -> HBoxContainer:
 	var name_label: Label = UiType.note(title)
 	name_label.add_theme_color_override("font_color", UiType.DIM_COLOR)

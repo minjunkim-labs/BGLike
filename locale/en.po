@@ -1913,6 +1913,10 @@ msgid "빈 물약 칸"
 msgstr "Empty Potion Slot"
 
 #: scenes/combat/preparation.gd
+msgid "%d막에 회복"
+msgstr "Back in act %d"
+
+#: scenes/combat/preparation.gd
 msgid "되돌릴 수 없습니다."
 msgstr "This can't be undone."
 
@@ -3735,10 +3739,6 @@ msgid "건너뛰기"
 msgstr "Skip"
 
 #: scenes/combat/tutorial_content.gd
-msgid "다음"
-msgstr "Next"
-
-#: scenes/combat/tutorial_content.gd
 msgid "확인"
 msgstr "Got it"
 
@@ -3759,8 +3759,16 @@ msgid "한 번 더 우클릭하면 이동합니다."
 msgstr "Right-click again to move."
 
 #: scenes/combat/tutorial_content.gd
-msgid "고른 동작을 먼저 써도 됩니다."
-msgstr "Or use your chosen action first."
+msgid "대상을 좌클릭하세요."
+msgstr "Left-click a target."
+
+#: scenes/combat/tutorial_content.gd
+msgid "닿는 대상이 없습니다. 다른 스킬을 누르세요."
+msgstr "No target in reach. Pick another skill."
+
+#: scenes/combat/tutorial_content.gd
+msgid "쓸 칸을 좌클릭하세요."
+msgstr "Left-click a tile."
 
 #: scenes/combat/tutorial_content.gd
 msgid "거미를 좌클릭하세요."
@@ -3822,6 +3830,10 @@ msgstr "Attack a boulder and it rolls, hurting allies too."
 #: scenes/combat/tutorial_content.gd
 msgid "쓰러진 아군은 이번 막 동안 싸울 수 없습니다."
 msgstr "A downed ally is out until the act ends."
+
+#: scenes/combat/tutorial_content.gd
+msgid "이제 남은 적을 직접 쓰러뜨려 보세요."
+msgstr "Now defeat the remaining enemies on your own."
 
 #: scenes/combat/tutorial_content.gd
 msgid "안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."
@@ -4604,6 +4616,10 @@ msgstr "%s's Finesse Die"
 #: scenes/hub/shell_club_screen.gd
 msgid "적중률"
 msgstr "Hit chance"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "지금 주사위로는 나오지 않는 숫자"
+msgstr "Your dice can't roll this number"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 최소 %d개"

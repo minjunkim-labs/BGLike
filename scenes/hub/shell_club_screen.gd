@@ -471,7 +471,11 @@ func _fill_spot(spot: Vector2i) -> void:
 	var odds: VBoxContainer = UiType.column([chance, _dim(tr("적중률"))], 0)
 	odds.custom_minimum_size.x = 64
 	var info: BoxContainer
-	if spot != ShellClubRules.JACKPOT:
+	if spot != ShellClubRules.JACKPOT and club.hit_chance(spot) <= 0.0:
+		# 규칙은 걸기를 막지 않는다. 맞힐 수 없다는 것만 배당 대신 알린다.
+		chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
+		info = UiType.column([make_blocker(tr("지금 주사위로는 나오지 않는 숫자"))])
+	elif spot != ShellClubRules.JACKPOT:
 		var pays: HBoxContainer = UiType.row([], 12)
 		for face: int in ShellClubRules.faces_at(spot):
 			pays.add_child(UiType.row([UiType.value(str(face)), UiType.Glyph.new("then", UiType.DIM_COLOR),
