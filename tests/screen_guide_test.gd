@@ -97,6 +97,12 @@ func _test_press_and_skip() -> void:
 	guide = _guide(game)
 	await _click(Vector2(320, 340))
 	_check(guide.is_showing() and guide.overlay.panel.visible, "걸음이 남았으면 다른 곳을 눌러도 그대로 있음")
+	var next_at: Vector2 = guide.overlay.next_button.get_global_rect().get_center()
+	await _click(next_at)
+	await _click(next_at, true)
+	_check(guide.is_showing() and guide.overlay.progress.text == "2/2", "다음을 더블클릭해도 둘째 걸음이 남음")
+	await _click(guide.overlay.panel.get_global_rect().position + Vector2(4, 4))
+	_check(guide.is_showing(), "안내 창 안을 누르면 닫히지 않음")
 	guide.overlay.guide_skip_button.pressed.emit()
 	await _settle()
 	_check(not guide.is_showing() and TutorialContent.PREPARATION in GameSettings.tutorial_seen(), "건너뛰면 닫고 기억함")
@@ -183,11 +189,12 @@ func _guide(game: Node) -> ScreenGuide:
 	return game.find_child("ScreenGuide", true, false) as ScreenGuide
 
 
-func _click(at: Vector2) -> void:
+func _click(at: Vector2, double_click: bool = false) -> void:
 	for pressed: bool in [true, false]:
 		var event: InputEventMouseButton = InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = pressed
+		event.double_click = double_click and pressed
 		event.position = root.get_final_transform() * at
 		event.global_position = event.position
 		root.push_input(event)

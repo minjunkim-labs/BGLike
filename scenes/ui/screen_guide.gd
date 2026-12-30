@@ -18,7 +18,7 @@ var _now: int = -1
 var _shown: int = -1
 ## 지금 걸음이 짚을 곳이 화면에 없는 채로 지난 프레임 수.
 var _lost: int = 0
-## 짚은 곳 위에서 왼쪽 버튼을 누르기 시작했다. 다른 곳에서 끌어다 놓은 것은 누름으로 치지 않는다.
+## 지금 걸음을 넘길 수 있는 곳에서 왼쪽 버튼을 누르기 시작했다. 그 밖의 곳에서 끌어다 놓은 것은 누름으로 치지 않는다.
 var _pressed: bool = false
 ## 화면의 칸이 자리를 잡은 다음 프레임에 시작한다.
 var _starting: bool = false
@@ -177,13 +177,15 @@ func _follow_target() -> void:
 
 
 ## 짚은 곳을 직접 누르면 그 누름이 처리된 뒤 다음을 짚는다. 마지막 걸음에서는 다른 곳을 눌러도 끝낸다. 남은 창이 방금 고른 것의 설명을 가리지 않는다.
+## 더블클릭의 둘째 누름은 세지 않는다. 방금 나온 다음 걸음을 읽기 전에 닫지 않는다.
 func _input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click == null or click.button_index != MOUSE_BUTTON_LEFT or not is_showing() or not is_visible_in_tree():
 		return
 	var at: Vector2 = click.position - global_position
 	var on_panel: bool = overlay.panel.visible and overlay.panel.get_rect().has_point(at)
-	var inside: bool = not on_panel and (target_rect(_due[_now]).has_point(at) or _now == _due.size() - 1)
+	var last: bool = overlay.panel.visible and _now == _due.size() - 1
+	var inside: bool = not on_panel and not click.double_click and (last or target_rect(_due[_now]).has_point(at))
 	if not click.pressed and _pressed and inside:
 		(func() -> void:
 			if is_showing():
