@@ -34,7 +34,7 @@ class StatCell extends HBoxContainer:
 	func show_value(text: String, tooltip: String, helped: bool = false) -> void:
 		value_label.text = text
 		tooltip_text = tooltip
-		accessibility_name = tooltip.get_slice("\n", 0)
+		accessibility_name = "%s %s" % [tooltip.get_slice("\n", 0), text]
 		if helped:
 			value_label.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR)
 		else:
@@ -144,13 +144,11 @@ class StatusChip extends HoverTooltip.HoverButton:
 		var row: HBoxContainer = UiType.row([UiType.icon(CombatUnit.status_icon(entry["icon"]), STATUS_ICON_SIDE)], 3)
 		row.position = Vector2(5.0, 1.0)
 		var group: CombatStatusClock.Group = entry["group"]
-		# 특성은 이름을 빼고 그림과 남은 턴만 둔다. 이름은 올렸을 때 보인다.
-		if group != CombatStatusClock.Group.TRAIT:
-			var count: int = entry.get("count", 1)
-			var effect: Label = UiType.body(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count])
-			if "+" in effect.text:  # 이로운 수치는 초록이다(#457).
-				effect.add_theme_color_override("font_color", STRIPES[CombatStatusClock.Group.HELPFUL])
-			row.add_child(effect)
+		var count: int = entry.get("count", 1)
+		var effect: Label = UiType.body(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count])
+		if "+" in effect.text:  # 이로운 수치는 초록이다(#457).
+			effect.add_theme_color_override("font_color", STRIPES[CombatStatusClock.Group.HELPFUL])
+		row.add_child(effect)
 		if entry["turns"] > 0:
 			var turns: Label = UiType.body(CombatStatusClock.turns_text(entry["turns"]))
 			turns.add_theme_color_override("font_color", UiType.DIM_COLOR)

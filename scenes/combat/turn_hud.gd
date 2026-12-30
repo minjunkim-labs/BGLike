@@ -613,7 +613,7 @@ func _ready() -> void:
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
 		_build_stale_tooltip(target)
-		return HoverTooltip.headed(target.tooltip_text)
+		return _tooltip.headed_layers(target.tooltip_text)
 	_tooltip.card = _skill_card
 	add_child(_tooltip)
 	_unit_tip_anchor.name = "UnitTipAnchor"
@@ -1711,8 +1711,7 @@ func show_status_tip(tips: PackedStringArray, screen_rect: Rect2, in_place: bool
 	_status_tip_anchor.global_position = screen_rect.position
 	_status_tip_anchor.size = screen_rect.size
 	_status_tip_anchor.tooltip_text = text
-	_status_tip_anchor.set_meta(&"tooltip_bbcode", "\n".join(Array(tips).map(
-		func(tip: String) -> String: return HoverTooltip.headed(tip))))
+	_status_tip_anchor.set_meta(&"tooltip_bbcode", "\n".join(Array(tips).map(HoverTooltip.headed)))
 	if not keep:
 		_status_tip_anchor.mouse_entered.emit()
 
@@ -1950,24 +1949,23 @@ func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 	for cell: CombatUnitCard.StatCell in stat_cells.values():
 		cell.show()
 	var health: String = "%d/%d" % [unit.hit_points, unit.get_max_hit_points()]
-	var shield: String = "" if unit.shield_points == 0 else ", " + tr("방어막 %d") % unit.shield_points
-	stat_cells["hp"].show_value(health, "HP %s%s\n%s" % [health, shield, tr("HP가 0이 되면 쓰러집니다.")])
-	stat_cells["hp"].show_extra("" if unit.shield_points == 0 else "+%d" % unit.shield_points, CombatUnit.SHIELD_COLOR)
-	var armor_class: String = tr("AC %d") % (unit.get_armor_class() + phalanx)
-	stat_cells["ac"].show_value(str(unit.get_armor_class() + phalanx), "%s\n%s" % [armor_class, tr("이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다.")],
+	var shielded: bool = unit.shield_points > 0
+	stat_cells["hp"].show_value(health, "HP\n%s" % tr("0이 되면 전투 불능") + ("\n" + tr("하늘색: 방어막, HP보다 먼저 피해 흡수") if shielded else ""))
+	stat_cells["hp"].show_extra("+%d" % unit.shield_points if shielded else "", CombatUnit.SHIELD_COLOR)
+	if shielded:
+		stat_cells["hp"].accessibility_name += ", " + tr("방어막 %d") % unit.shield_points
+	stat_cells["ac"].show_value(str(unit.get_armor_class() + phalanx), "AC\n%s" % tr("이보다 낮은 명중굴림은 빗나감"),
 		phalanx > 0 or unit.stone_armored)
-	var movement: String = "%d/%d" % [unit.movement_left, unit.get_movement()]
-	stat_cells["movement"].show_value(movement, "%s\n%s" % [tr("이동력 %s") % movement, tr("남은 이동력과 한 턴의 이동력입니다.")])
-	var hit_bonus: int = unit.get_hit_bonus()
-	stat_cells["attack"].show_value("%+d" % hit_bonus, "%s\n%s" % [tr("명중 %+d") % hit_bonus, tr("모든 명중굴림에 더합니다.")],
+	stat_cells["movement"].show_value("%d/%d" % [unit.movement_left, unit.get_movement()], "%s\n%s" % [tr("이동력"), tr("남은 이동력 / 한 턴의 이동력")])
+	stat_cells["attack"].show_value("%+d" % unit.get_hit_bonus(), "%s\n%s" % [tr("명중"), tr("모든 명중굴림의 보정")],
 		unit.battle_cry_bonus > 0)
 	var reach: int = unit.get_attack_range()
-	stat_cells["range"].show_value(tr_n("%d칸", "%d칸", reach) % reach, "%s\n%s" % [tr("사거리 %d칸") % reach, tr("기본 공격이 닿는 거리입니다.")])
+	stat_cells["range"].show_value(tr_n("%d칸", "%d칸", reach) % reach, "%s\n%s" % [tr("사거리"), tr("기본 공격이 닿는 거리")])
 
 
 ## 유닛 정보의 수치 칸을 한 줄로 이은 글.
 func stats_text() -> String:
-	return ", ".join(stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.tooltip_text.replace("\n", " ")))
+	return ", ".join(stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.accessibility_name))
 
 
 ## 상세 창을 내용 크기로 줄인다. 왼쪽 끝은 늘 같은 자리이고, 긴 언어로 화면 오른쪽 여백을 넘을 때만 넘친 만큼 왼쪽으로 민다.

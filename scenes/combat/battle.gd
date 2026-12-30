@@ -899,7 +899,7 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 			_status_hovering = true
 			var tips: PackedStringArray = []
 			for entry: Dictionary in front_slot["entries"]:
-				tips.append(entry["tooltip"] as String)
+				tips.append(CombatStatusClock.map_tip(entry))
 			hud.show_status_tip(tips, front.get_global_transform_with_canvas() * (front_slot["rect"] as Rect2), in_place)
 			return
 	hud.hide_status_tip()

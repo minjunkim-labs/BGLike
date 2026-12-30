@@ -373,7 +373,7 @@ func _test_ability_panel_tooltips() -> void:
 	var str_slot: CombatUnitCard.AbilitySlot = slots[CombatUnit.Ability.STRENGTH]
 	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
 		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
-		and str_slot.tooltip_text == "힘 d20+2\n20면 주사위: ×(절대실패) 한 면과 6~24\n공격: 명중과 피해\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기",
+		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n눈: ×(절대실패), 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기"),
 		"장비 가감은 주사위 위에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
 	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
 		"기본 공격에 쓰는 주사위 하나에만 칼 표시")
@@ -383,6 +383,15 @@ func _test_ability_panel_tooltips() -> void:
 	_check(tooltip.visible and "힘 d20+2" in tooltip.shown_text()
 		and hud.get_viewport_rect().encloses(tooltip.get_global_rect()),
 		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다: %s %s" % [tooltip.shown_text(), tooltip.get_global_rect()])
+	_check(tooltip.shown_text().ends_with("힘 d20+2  [F] 자세히\n눈: ×(절대실패), 6~24\n공격: 명중과 피해"), "처음에는 핵심만 보임: " + tooltip.shown_text())
+	var detail_key: InputEventKey = InputEventKey.new()
+	detail_key.physical_keycode = KEY_F
+	detail_key.pressed = true
+	tooltip.call("_input", detail_key)
+	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기"),
+		"F를 누르면 나머지 쓰임을 펼침: " + tooltip.shown_text())
+	tooltip.call("_input", detail_key)
+	_check("스킬:" not in tooltip.shown_text(), "F를 다시 누르면 접음: " + tooltip.shown_text())
 	str_slot.release_focus()
 	tooltip.hide()
 	var unit_panel: Control = hud.get_node("UnitDetails/UnitPanel") as Control
@@ -1105,8 +1114,8 @@ func _test_log_and_status() -> void:
 	await _hover_point(antlion_point)
 	await create_timer(0.6).timeout
 	var hud_tooltip: HoverTooltip = hud._tooltip
-	_check(hud_tooltip.visible and "이동력이 절반(올림)" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
-		and "명중굴림이 불리" in hud_tooltip.shown_text(),
+	_check(hud_tooltip.visible and "이동력 절반" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
+		and "명중 불리" in hud_tooltip.shown_text(),
 		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
 	# 반응 안내에 가렸다가 닫히면 마우스가 그대로여도 다음 화면 갱신에서 다시 뜬다.
 	hud.reflex_banner.show()
@@ -1132,7 +1141,7 @@ func _test_log_and_status() -> void:
 	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
 	# 스킬 설명 창(#1115)을 고정한 채로도 유닛 안내는 글로 보이고, F는 고정만 푼다.
 	root.push_input(toggle, true)
-	_check(card_opened and not hud_tooltip.pinned.is_open() and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
+	_check(card_opened and not hud_tooltip.pinned.is_open() and hud_tooltip.shown_text().begins_with("개미지옥  [F] 자세히\n명중 불리"),
 		"스킬 설명 창 다음의 개미지옥 안내는 글만 보임: " + hud_tooltip.shown_text())
 	# 마우스를 멈춘 채 카메라만 움직여도 지금 마우스 아래와 맞춘다. 흔들리는 동안에는 그대로 둔다.
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
@@ -1622,7 +1631,7 @@ func _test_status_hover_refresh() -> void:
 	unit.shield_points = 2
 	battle._process(0.0)
 	_check(tip.visible and hud.status_tip_text() != before
-		and hud.status_tip_text() == unit.get_status_icons()[0]["tooltip"],
+		and hud.status_tip_text() == CombatStatusClock.map_tip(unit.get_status_icons()[0]),
 		"마우스를 멈춰도 바뀐 상태를 다시 기다리지 않고 보임: %s" % hud.status_tip_text())
 	# 같은 자리에 겹친 두 유닛은 units 순서와 상관없이 나중에 그려진 유닛을 고른다.
 	var other: CombatUnit = units[3]
@@ -1719,7 +1728,7 @@ func _test_status_hover_refresh() -> void:
 	await process_frame
 	battle._process(0.0)
 	await create_timer(0.6).timeout
-	_check(tip.visible and hud.status_tip_text() == unit.get_status_icons()[0]["tooltip"],
+	_check(tip.visible and hud.status_tip_text() == CombatStatusClock.map_tip(unit.get_status_icons()[0]),
 		"창이 닫히면 마우스를 움직이지 않아도 지금 상태의 설명이 뜸: %s" % hud.status_tip_text())
 	unit.shield_points = 0
 	battle._process(0.0)

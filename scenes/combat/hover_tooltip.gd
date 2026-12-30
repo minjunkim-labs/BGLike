@@ -9,6 +9,8 @@ extends PanelContainer
 ## 줄 역할별 글자 색(#620). 값은 DESIGN.md의 색 표에 있다.
 const TITLE_COLOR: Color = Color("e5a952")
 const BODY_COLOR: Color = Color("f2e9d8")
+## 설명을 두 층으로 가르는 표시. 앞은 올리면 보이는 핵심, 뒤는 F를 눌러야 보이는 조건과 예외다. layered()로 만들고 brief_of()로 앞만 꺼낸다.
+const DETAIL_BREAK: String = "\n\f"
 ## 설명 패널의 바깥 최대 폭·높이(#619, #964). 부모 영역이 더 작으면 그 영역까지 줄인다.
 const MAX_WIDTH: float = 240.0
 const MAX_HEIGHT: float = 240.0
@@ -54,6 +56,8 @@ var card: Callable = Callable()
 var pinned: CombatPinnedCard = CombatPinnedCard.new()
 
 var _owner: Control
+## 지금 대상의 둘째 층(조건과 예외)을 펼쳤는지. 대상을 떠나면 접힌다.
+var _detailed: bool = false
 var _card: CombatSkillCard
 var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
@@ -105,6 +109,26 @@ static func headed(text: String) -> String:
 	return result
 
 
+## 올리면 보일 brief와 F를 눌러야 보일 detail을 한 글로 잇는다. detail이 비면 brief만이다.
+static func layered(brief: String, detail: String) -> String:
+	return brief if detail.is_empty() else brief + DETAIL_BREAK + detail
+
+
+## 두 층의 글에서 올리면 보이는 앞부분.
+static func brief_of(text: String) -> String:
+	return text.get_slice(DETAIL_BREAK, 0)
+
+
+## headed와 같되 두 층의 글은 앞만 보이고, 제목 옆에 F를 적는다. F를 누르면 뒤도 흐린 글자로 보인다.
+func headed_layers(text: String) -> String:
+	if DETAIL_BREAK not in text:
+		return headed(text)
+	var brief: PackedStringArray = headed(brief_of(text)).split("\n", true, 1)
+	var hint: String = "  " + paint("[F] " + (tr("접기") if _detailed else tr("자세히")), UiType.DIM_COLOR)
+	var result: String = brief[0] + hint + ("" if brief.size() == 1 else "\n" + brief[1])
+	return result + ("\n" + paint(text.get_slice(DETAIL_BREAK, 1), UiType.DIM_COLOR) if _detailed else "")
+
+
 ## "…"로 줄인 글자인가. 글자 칸보다 넓은 줄이 하나라도 있으면 참이다.
 static func is_trimmed(label: Label) -> bool:
 	if label.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING:
@@ -131,6 +155,7 @@ func attach(control: Control, by_mouse: bool = true) -> void:
 		if not by_mouse and _mouse_used:
 			return
 		_owner = control
+		_detailed = false
 		_scroll_bar().value = 0.0
 		if prepare.is_valid():
 			prepare.call(control)
@@ -208,11 +233,20 @@ func _is_toggle(event: InputEvent) -> bool:
 	return event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and _is_over_owner(event)
 
 
-## 지금 대상의 자세한 설명을 고정한다. 이미 고정한 대상이거나 대상이 스킬이 아니면 고정을 푼다. 할 일이 없으면 false다.
+## 지금 대상의 자세한 설명을 고정한다. 두 층의 글이면 고정하지 않고 그 자리에서 펼치거나 접는다. 이미 고정한 대상이거나 대상이 스킬이 아니면 고정을 푼다. 할 일이 없으면 false다.
 ## on_owner는 대상을 눌렀다는 뜻이다. 이때는 스킬이 아닌 대상의 우클릭을 가로채지 않는다.
 func _toggle_pin(on_owner: bool) -> bool:
 	if hidden_when.call():
 		return false
+	# 고정한 창이 있으면 F는 먼저 그 창을 닫는다.
+	if is_instance_valid(_owner) and DETAIL_BREAK in _owner.tooltip_text and not _has_card() and not pinned.is_open():
+		# 맵 위 유닛의 우클릭은 이동과 취소의 것이라 빼앗지 않는다. 그런 대상은 마우스를 받지 않는다.
+		if on_owner and _owner.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			return false
+		_detailed = not _detailed
+		_timer.stop()
+		_update()
+		return true
 	if _has_card() and not pinned.is_open_for(_owner):
 		_pin()
 		return true

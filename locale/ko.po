@@ -647,6 +647,7 @@ msgstr ""
 "기름 장판: 미끄러지지 않음"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/status_clock.gd
 msgid "과부하"
 msgstr "과부하"
 
@@ -1551,6 +1552,16 @@ msgstr "%s 개미지옥 사라짐"
 msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "개미지옥 탈출 힘 내성굴림"
 
+#: scenes/combat/hover_tooltip.gd
+#: scenes/combat/skill_card.gd
+msgid "접기"
+msgstr "접기"
+
+#: scenes/combat/hover_tooltip.gd
+#: scenes/combat/skill_card.gd
+msgid "자세히"
+msgstr "자세히"
+
 #: scenes/combat/item_comparison.gd
 msgid "애기살 최대 %d발→%d발"
 msgstr "애기살 최대 %d발→%d발"
@@ -2294,14 +2305,6 @@ msgid "닫기"
 msgstr "닫기"
 
 #: scenes/combat/skill_card.gd
-msgid "접기"
-msgstr "접기"
-
-#: scenes/combat/skill_card.gd
-msgid "자세히"
-msgstr "자세히"
-
-#: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
 msgid "패시브"
 msgstr "패시브"
@@ -2550,6 +2553,34 @@ msgstr ""
 "깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림"
 
 #: scenes/combat/skill_guide.gd
+msgid "HP 절반 이하에서 회복"
+msgstr "HP 절반 이하에서 회복"
+
+#: scenes/combat/skill_guide.gd
+msgid "붙은 아군에게서 물러난 뒤 발사"
+msgstr "붙은 아군에게서 물러난 뒤 발사"
+
+#: scenes/combat/skill_guide.gd
+msgid "인접한 빈 칸에 새끼 거미 1마리 소환"
+msgstr "인접한 빈 칸에 새끼 거미 1마리 소환"
+
+#: scenes/combat/skill_guide.gd
+msgid ""
+"가장 먼 아군을 끌어옴\n"
+"낭떠러지로 끌리면 낙사"
+msgstr ""
+"가장 먼 아군을 끌어옴\n"
+"낭떠러지로 끌리면 낙사"
+
+#: scenes/combat/skill_guide.gd
+msgid "둘레 3×3칸의 아군 모두 공격"
+msgstr "둘레 3×3칸의 아군 모두 공격"
+
+#: scenes/combat/skill_guide.gd
+msgid "3×3칸에 독안개 장판"
+msgstr "3×3칸에 독안개 장판"
+
+#: scenes/combat/skill_guide.gd
 msgid "멀리 있는 적에게 화살을 쏩니다."
 msgstr "멀리 있는 적에게 화살을 쏩니다."
 
@@ -2627,8 +2658,12 @@ msgid "DC 이상이면 버팀"
 msgstr "DC 이상이면 버팀"
 
 #: scenes/combat/skill_guide.gd
-msgid "%d면 주사위: ×(절대실패) 한 면과 %d~%d"
-msgstr "%d면 주사위: ×(절대실패) 한 면과 %d~%d"
+msgid "자신"
+msgstr "자신"
+
+#: scenes/combat/skill_guide.gd
+msgid "눈: ×(절대실패), %d~%d"
+msgstr "눈: ×(절대실패), %d~%d"
 
 #: scenes/combat/skill_guide.gd
 msgid "차례 순서"
@@ -2656,8 +2691,8 @@ msgid "거리: 기름병 던지기"
 msgstr "거리: 기름병 던지기"
 
 #: scenes/combat/skill_guide.gd
-msgid "지금은 쓰는 곳이 없습니다."
-msgstr "지금은 쓰는 곳이 없습니다."
+msgid "쓰는 곳 없음"
+msgstr "쓰는 곳 없음"
 
 #: scenes/combat/skill_guide.gd
 msgid "구르는 바위"
@@ -2742,6 +2777,7 @@ msgid "+%d발 (지금 %d발)"
 msgstr "+%d발 (지금 %d발)"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "방어막"
 msgstr "방어막"
 
@@ -2921,10 +2957,6 @@ msgid "%s 곡사"
 msgstr "%s 곡사"
 
 #: scenes/combat/skill_guide.gd
-msgid "자신"
-msgstr "자신"
-
-#: scenes/combat/skill_guide.gd
 msgid "인접 1칸"
 msgstr "인접 1칸"
 
@@ -3047,12 +3079,8 @@ msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr "명예 회복: 회복 d%d [%d] → HP +%d"
 
 #: scenes/combat/status_clock.gd
-msgid "화상 %d중첩 (최대 %d턴)"
-msgstr "화상 %d중첩 (최대 %d턴)"
-
-#: scenes/combat/status_clock.gd
-msgid "화상 %d중첩"
-msgstr "화상 %d중첩"
+msgid "물 칸이나 물 속성에 닿으면 모두 해제"
+msgstr "물 칸이나 물 속성에 닿으면 모두 해제"
 
 #: scenes/combat/status_clock.gd
 msgid "화상%d"
@@ -3060,11 +3088,11 @@ msgstr "화상%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"이 유닛의 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n"
-"물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다."
+"화상\n"
+"턴 시작 시 중첩당 피해 1d4"
 msgstr ""
-"이 유닛의 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n"
-"물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다."
+"화상\n"
+"턴 시작 시 중첩당 피해 1d4"
 
 #: scenes/combat/status_clock.gd
 msgid "독%d"
@@ -3075,64 +3103,90 @@ msgid "기간 없음"
 msgstr "기간 없음"
 
 #: scenes/combat/status_clock.gd
-msgid "독 %d중첩 (기간 없음)"
-msgstr "독 %d중첩 (기간 없음)"
+msgid "턴 시작 시 건강 내성(DC %d) 성공: 1중첩 해제"
+msgstr "턴 시작 시 건강 내성(DC %d) 성공: 1중첩 해제"
 
 #: scenes/combat/status_clock.gd
-msgid "독 %d중첩 (최대 %d턴)"
-msgstr "독 %d중첩 (최대 %d턴)"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"이 유닛의 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n"
-"그때 건강 내성굴림(DC %d)에 성공하면 독 1중첩이 풀립니다."
-msgstr ""
-"이 유닛의 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n"
-"그때 건강 내성굴림(DC %d)에 성공하면 독 1중첩이 풀립니다."
+msgid "지속 시간 제한 없음"
+msgstr "지속 시간 제한 없음"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"개미지옥\n"
-"명중굴림이 불리합니다.\n"
-"두더지 발이 있어 이동 제약은 받지 않습니다."
+"독\n"
+"턴 시작 시 중첩당 피해 %d"
 msgstr ""
-"개미지옥\n"
-"명중굴림이 불리합니다.\n"
-"두더지 발이 있어 이동 제약은 받지 않습니다."
+"독\n"
+"턴 시작 시 중첩당 피해 %d"
+
+#: scenes/combat/status_clock.gd
+msgid "남은 턴: %s"
+msgstr "남은 턴: %s"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "개미지옥\n"
-"명중굴림이 불리합니다.\n"
-"여기서 움직이기 시작하면 이동력이 절반(올림)이 됩니다.\n"
-"나가려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다."
+"명중 불리"
 msgstr ""
 "개미지옥\n"
-"명중굴림이 불리합니다.\n"
-"여기서 움직이기 시작하면 이동력이 절반(올림)이 됩니다.\n"
-"나가려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다."
+"명중 불리"
+
+#: scenes/combat/status_clock.gd
+msgid "두더지 발: 이동 제약 없음"
+msgstr "두더지 발: 이동 제약 없음"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"개미지옥\n"
+"명중 불리, 이동력 절반\n"
+"나갈 때 힘 내성(DC %d)"
+msgstr ""
+"개미지옥\n"
+"명중 불리, 이동력 절반\n"
+"나갈 때 힘 내성(DC %d)"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"내성 실패: 그 턴의 이동력 모두 소모\n"
+"이동력은 이동을 시작할 때 절반(올림)"
+msgstr ""
+"내성 실패: 그 턴의 이동력 모두 소모\n"
+"이동력은 이동을 시작할 때 절반(올림)"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "기절\n"
-"이동을 포함해 아무것도 할 수 없습니다.\n"
-"이 유닛을 노린 공격이 유리하고, 밀치기와 덩굴 끌기를 내성굴림 없이 받습니다.\n"
-"기절시킨 유닛의 다음 턴이 시작되면 풀립니다."
+"행동과 이동 불가\n"
+"상대의 공격이 유리"
 msgstr ""
 "기절\n"
-"이동을 포함해 아무것도 할 수 없습니다.\n"
-"이 유닛을 노린 공격이 유리하고, 밀치기와 덩굴 끌기를 내성굴림 없이 받습니다.\n"
-"기절시킨 유닛의 다음 턴이 시작되면 풀립니다."
+"행동과 이동 불가\n"
+"상대의 공격이 유리"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"밀치기, 덩굴 끌기: 내성굴림 없음\n"
+"기절시킨 유닛의 다음 턴 시작 시 해제"
+msgstr ""
+"밀치기, 덩굴 끌기: 내성굴림 없음\n"
+"기절시킨 유닛의 다음 턴 시작 시 해제"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "넘어짐\n"
-"일어서기 전에는 아무것도 할 수 없고 민첩 내성굴림이 불리합니다.\n"
-"이동력 %d로 일어서거나 이 유닛의 다음 턴이 시작되면 풀립니다."
+"일어서기 전까지 행동 불가\n"
+"일어서기: 이동력 %d 소모"
 msgstr ""
 "넘어짐\n"
-"일어서기 전에는 아무것도 할 수 없고 민첩 내성굴림이 불리합니다.\n"
-"이동력 %d로 일어서거나 이 유닛의 다음 턴이 시작되면 풀립니다."
+"일어서기 전까지 행동 불가\n"
+"일어서기: 이동력 %d 소모"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"민첩 내성 불리\n"
+"다음 턴 시작 시 해제"
+msgstr ""
+"민첩 내성 불리\n"
+"다음 턴 시작 시 해제"
 
 #: scenes/combat/status_clock.gd
 msgid "집중 %d턴"
@@ -3140,23 +3194,29 @@ msgstr "집중 %d턴"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"집중 %d턴\n"
-"개미지옥을 유지하느라 이동 말고는 아무것도 할 수 없습니다.\n"
-"스스로 이동하거나 기절하거나 쓰러지면 개미지옥이 사라집니다.\n"
-"피해를 받아도 풀리지 않습니다."
+"집중\n"
+"이동만 가능\n"
+"이동 시 개미지옥 소멸"
 msgstr ""
-"집중 %d턴\n"
-"개미지옥을 유지하느라 이동 말고는 아무것도 할 수 없습니다.\n"
-"스스로 이동하거나 기절하거나 쓰러지면 개미지옥이 사라집니다.\n"
-"피해를 받아도 풀리지 않습니다."
+"집중\n"
+"이동만 가능\n"
+"이동 시 개미지옥 소멸"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"산만함 %d턴\n"
-"명중굴림과 내성굴림이 불리합니다."
+"기절, 전투 불능 시에도 소멸\n"
+"피해로는 해제되지 않음"
 msgstr ""
-"산만함 %d턴\n"
-"명중굴림과 내성굴림이 불리합니다."
+"기절, 전투 불능 시에도 소멸\n"
+"피해로는 해제되지 않음"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"산만함\n"
+"명중과 내성 불리"
+msgstr ""
+"산만함\n"
+"명중과 내성 불리"
 
 #: scenes/combat/status_clock.gd
 msgid "물 칸"
@@ -3165,56 +3225,80 @@ msgstr "물 칸"
 #: scenes/combat/status_clock.gd
 msgid ""
 "물 칸\n"
-"명중굴림이 불리합니다.\n"
-"화상이 걸리지 않습니다."
+"명중 불리"
 msgstr ""
 "물 칸\n"
-"명중굴림이 불리합니다.\n"
-"화상이 걸리지 않습니다."
+"명중 불리"
 
 #: scenes/combat/status_clock.gd
-msgid "바위와 흙을 다루는 스킬을 쓸 수 없습니다."
-msgstr "바위와 흙을 다루는 스킬을 쓸 수 없습니다."
+msgid "바위와 흙 스킬 사용 불가"
+msgstr "바위와 흙 스킬 사용 불가"
+
+#: scenes/combat/status_clock.gd
+msgid "화상 면역"
+msgstr "화상 면역"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "불 장판\n"
-"이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다.\n"
-"이 칸에 다시 들어와도 다음 턴까지는 더 걸리지 않습니다."
+"진입하거나 턴 시작 시 화상 1중첩"
 msgstr ""
 "불 장판\n"
-"이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다.\n"
-"이 칸에 다시 들어와도 다음 턴까지는 더 걸리지 않습니다."
+"진입하거나 턴 시작 시 화상 1중첩"
+
+#: scenes/combat/status_clock.gd
+msgid "같은 칸에서는 다음 턴까지 추가 부여 없음"
+msgstr "같은 칸에서는 다음 턴까지 추가 부여 없음"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "독안개\n"
-"이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다.\n"
-"이 칸에서는 턴마다 한 번만 굴립니다."
+"진입하거나 턴 시작 시 건강 내성\n"
+"실패 시 독 1중첩"
 msgstr ""
 "독안개\n"
-"이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다.\n"
-"이 칸에서는 턴마다 한 번만 굴립니다."
+"진입하거나 턴 시작 시 건강 내성\n"
+"실패 시 독 1중첩"
+
+#: scenes/combat/status_clock.gd
+msgid "같은 칸에서는 턴당 1회 판정"
+msgstr "같은 칸에서는 턴당 1회 판정"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "기름 장판\n"
-"이 칸에 들어오거나, 걷거나 점프해서 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n"
-"턴마다 한 번만 굴립니다."
+"진입하거나 나갈 때 솜씨 내성(DC %d)\n"
+"실패 시 넘어짐"
 msgstr ""
 "기름 장판\n"
-"이 칸에 들어오거나, 걷거나 점프해서 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n"
-"턴마다 한 번만 굴립니다."
+"진입하거나 나갈 때 솜씨 내성(DC %d)\n"
+"실패 시 넘어짐"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"나갈 때는 걷기와 점프만 판정\n"
+"턴당 1회 판정"
+msgstr ""
+"나갈 때는 걷기와 점프만 판정\n"
+"턴당 1회 판정"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "은신\n"
-"적이 공격이나 스킬로 겨눌 수 없습니다. 범위 공격과 장판은 맞습니다.\n"
-"피해를 주는 공격을 하거나 이 유닛의 다음 턴이 시작되면 풀립니다."
+"적의 대상 지정 불가\n"
+"범위 공격과 장판은 적용"
 msgstr ""
 "은신\n"
-"적이 공격이나 스킬로 겨눌 수 없습니다. 범위 공격과 장판은 맞습니다.\n"
-"피해를 주는 공격을 하거나 이 유닛의 다음 턴이 시작되면 풀립니다."
+"적의 대상 지정 불가\n"
+"범위 공격과 장판은 적용"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"피해를 주는 공격을 하면 해제\n"
+"다음 턴 시작 시 해제"
+msgstr ""
+"피해를 주는 공격을 하면 해제\n"
+"다음 턴 시작 시 해제"
 
 #: scenes/combat/status_clock.gd
 msgid "돌갑옷 AC +%d"
@@ -3227,12 +3311,14 @@ msgstr "AC +%d"
 #: scenes/combat/status_clock.gd
 msgid ""
 "돌갑옷\n"
-"AC가 %d 오릅니다.\n"
-"이동력을 써서 움직이면 사라집니다."
+"이동 시 해제"
 msgstr ""
 "돌갑옷\n"
-"AC가 %d 오릅니다.\n"
-"이동력을 써서 움직이면 사라집니다."
+"이동 시 해제"
+
+#: scenes/combat/status_clock.gd
+msgid "강제 이동에는 유지"
+msgstr "강제 이동에는 유지"
 
 #: scenes/combat/status_clock.gd
 msgid "전투의 함성 명중 +%d (%d턴)"
@@ -3244,11 +3330,11 @@ msgstr "명중 +%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"전투의 함성 %d턴\n"
-"모든 명중굴림에 +%d를 더합니다."
+"전투의 함성\n"
+"모든 명중굴림 +%d"
 msgstr ""
-"전투의 함성 %d턴\n"
-"모든 명중굴림에 +%d를 더합니다."
+"전투의 함성\n"
+"모든 명중굴림 +%d"
 
 #: scenes/combat/status_clock.gd
 msgid "팔랑크스 AC +%d"
@@ -3257,12 +3343,18 @@ msgstr "팔랑크스 AC +%d"
 #: scenes/combat/status_clock.gd
 msgid ""
 "팔랑크스\n"
-"전사와 아군이 붙어 서서 AC가 %d 오릅니다. 대각선은 세지 않습니다.\n"
-"떨어지거나 전사가 기절하면 바로 사라집니다."
+"전사와 아군이 인접한 동안 AC +%d"
 msgstr ""
 "팔랑크스\n"
-"전사와 아군이 붙어 서서 AC가 %d 오릅니다. 대각선은 세지 않습니다.\n"
-"떨어지거나 전사가 기절하면 바로 사라집니다."
+"전사와 아군이 인접한 동안 AC +%d"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"대각선 제외\n"
+"전사 기절 시 해제"
+msgstr ""
+"대각선 제외\n"
+"전사 기절 시 해제"
 
 #: scenes/combat/status_clock.gd
 msgid "애기살 %d발"
@@ -3270,13 +3362,17 @@ msgstr "애기살 %d발"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"애기살 %d발\n"
-"기본 공격마다 1발을 쓰고 피해 주사위를 2번 굴려 높은 값을 씁니다.\n"
-"전투가 끝나면 사라집니다."
+"애기살\n"
+"기본 공격마다 1발 소모\n"
+"피해 주사위 2번 중 높은 값"
 msgstr ""
-"애기살 %d발\n"
-"기본 공격마다 1발을 쓰고 피해 주사위를 2번 굴려 높은 값을 씁니다.\n"
-"전투가 끝나면 사라집니다."
+"애기살\n"
+"기본 공격마다 1발 소모\n"
+"피해 주사위 2번 중 높은 값"
+
+#: scenes/combat/status_clock.gd
+msgid "전투 종료 시 소멸"
+msgstr "전투 종료 시 소멸"
 
 #: scenes/combat/status_clock.gd
 msgid "명예 회복 1/2"
@@ -3284,11 +3380,11 @@ msgstr "명예 회복 1/2"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"명예 회복 1/2\n"
-"이번 턴에 공격을 한 번 더 맞히면 HP를 회복합니다."
+"명예 회복\n"
+"이번 턴에 한 번 더 명중 시 HP 회복"
 msgstr ""
-"명예 회복 1/2\n"
-"이번 턴에 공격을 한 번 더 맞히면 HP를 회복합니다."
+"명예 회복\n"
+"이번 턴에 한 번 더 명중 시 HP 회복"
 
 #: scenes/combat/status_clock.gd
 msgid "기회 공격 면제"
@@ -3297,10 +3393,10 @@ msgstr "기회 공격 면제"
 #: scenes/combat/status_clock.gd
 msgid ""
 "기회 공격 면제\n"
-"이번 턴에는 적의 옆을 벗어나도 기회 공격을 받지 않습니다."
+"이번 턴에는 적의 옆을 벗어나도 안전"
 msgstr ""
 "기회 공격 면제\n"
-"이번 턴에는 적의 옆을 벗어나도 기회 공격을 받지 않습니다."
+"이번 턴에는 적의 옆을 벗어나도 안전"
 
 #: scenes/combat/status_clock.gd
 #: scenes/combat/turn_hud.gd
@@ -3308,38 +3404,36 @@ msgid "방어막 %d"
 msgstr "방어막 %d"
 
 #: scenes/combat/status_clock.gd
-msgid "HP보다 먼저 피해를 받습니다."
-msgstr "HP보다 먼저 피해를 받습니다."
+msgid "HP보다 먼저 피해 흡수"
+msgstr "HP보다 먼저 피해 흡수"
 
 #: scenes/combat/status_clock.gd
 msgid "방어막 %d (%d턴 · 피격 소멸)"
 msgstr "방어막 %d (%d턴 · 피격 소멸)"
 
 #: scenes/combat/status_clock.gd
-msgid "피해를 한 번이라도 받으면 남은 방어막도 모두 사라집니다."
-msgstr "피해를 한 번이라도 받으면 남은 방어막도 모두 사라집니다."
+msgid "피해를 받으면 모두 소멸"
+msgstr "피해를 받으면 모두 소멸"
 
 #: scenes/combat/status_clock.gd
 msgid "방어막 %d (%d턴)"
 msgstr "방어막 %d (%d턴)"
 
 #: scenes/combat/status_clock.gd
-msgid "%d턴이 지나면 사라집니다."
-msgstr "%d턴이 지나면 사라집니다."
-
-#: scenes/combat/status_clock.gd
-msgid "전투가 끝나면 사라집니다."
-msgstr "전투가 끝나면 사라집니다."
+msgid ""
+"턴마다 행동 2번\n"
+"턴 시작 시 피해 %d, 주변 모두 화상"
+msgstr ""
+"턴마다 행동 2번\n"
+"턴 시작 시 피해 %d, 주변 모두 화상"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"과부하\n"
-"턴마다 행동을 2번 합니다.\n"
-"턴이 시작될 때 피해를 %d 받습니다."
+"화상: 판정 없이 1중첩, 아군과 적 모두\n"
+"물 칸: 화상 면역, 걸린 화상 해제"
 msgstr ""
-"과부하\n"
-"턴마다 행동을 2번 합니다.\n"
-"턴이 시작될 때 피해를 %d 받습니다."
+"화상: 판정 없이 1중첩, 아군과 적 모두\n"
+"물 칸: 화상 면역, 걸린 화상 해제"
 
 #: scenes/combat/status_clock.gd
 msgid "만능팔 대기"
@@ -3347,11 +3441,15 @@ msgstr "만능팔 대기"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"만능팔 대기 %d턴\n"
-"이 유닛의 턴이 시작될 때 1씩 줄고, 0이 되면 그 턴부터 만능팔을 씁니다."
+"만능팔 대기\n"
+"대기 종료 후 만능팔 사용 가능"
 msgstr ""
-"만능팔 대기 %d턴\n"
-"이 유닛의 턴이 시작될 때 1씩 줄고, 0이 되면 그 턴부터 만능팔을 씁니다."
+"만능팔 대기\n"
+"대기 종료 후 만능팔 사용 가능"
+
+#: scenes/combat/status_clock.gd
+msgid "턴 시작 시 1 감소"
+msgstr "턴 시작 시 1 감소"
 
 #: scenes/combat/status_clock.gd
 msgid "독 면역"
@@ -3360,10 +3458,10 @@ msgstr "독 면역"
 #: scenes/combat/status_clock.gd
 msgid ""
 "독 면역\n"
-"독에 걸리지 않습니다."
+"독이 부여되지 않음"
 msgstr ""
 "독 면역\n"
-"독에 걸리지 않습니다."
+"독이 부여되지 않음"
 
 #: scenes/combat/status_clock.gd
 msgid "기절·밀림 면역"
@@ -3372,12 +3470,14 @@ msgstr "기절·밀림 면역"
 #: scenes/combat/status_clock.gd
 msgid ""
 "기절·밀림 면역\n"
-"기절하지 않고, 밀려나거나 끌려가지 않습니다.\n"
-"기름에도 미끄러지지 않습니다."
+"기절과 강제 이동 면역"
 msgstr ""
 "기절·밀림 면역\n"
-"기절하지 않고, 밀려나거나 끌려가지 않습니다.\n"
-"기름에도 미끄러지지 않습니다."
+"기절과 강제 이동 면역"
+
+#: scenes/combat/status_clock.gd
+msgid "기름에 미끄러지지 않음"
+msgstr "기름에 미끄러지지 않음"
 
 #: scenes/combat/turn_hud.gd
 msgid "마법"
@@ -3522,40 +3622,33 @@ msgid "상태: %s"
 msgstr "상태: %s"
 
 #: scenes/combat/turn_hud.gd
-msgid "HP가 0이 되면 쓰러집니다."
-msgstr "HP가 0이 되면 쓰러집니다."
+msgid "0이 되면 전투 불능"
+msgstr "0이 되면 전투 불능"
 
 #: scenes/combat/turn_hud.gd
-msgid "AC %d"
-msgstr "AC %d"
+msgid "하늘색: 방어막, HP보다 먼저 피해 흡수"
+msgstr "하늘색: 방어막, HP보다 먼저 피해 흡수"
 
 #: scenes/combat/turn_hud.gd
-msgid "이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다."
-msgstr "이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다."
+msgid "이보다 낮은 명중굴림은 빗나감"
+msgstr "이보다 낮은 명중굴림은 빗나감"
 
 #: scenes/combat/turn_hud.gd
-msgid "이동력 %s"
-msgstr "이동력 %s"
+#: scenes/help_pages.gd
+msgid "이동력"
+msgstr "이동력"
 
 #: scenes/combat/turn_hud.gd
-msgid "남은 이동력과 한 턴의 이동력입니다."
-msgstr "남은 이동력과 한 턴의 이동력입니다."
+msgid "남은 이동력 / 한 턴의 이동력"
+msgstr "남은 이동력 / 한 턴의 이동력"
 
 #: scenes/combat/turn_hud.gd
-msgid "명중 %+d"
-msgstr "명중 %+d"
+msgid "모든 명중굴림의 보정"
+msgstr "모든 명중굴림의 보정"
 
 #: scenes/combat/turn_hud.gd
-msgid "모든 명중굴림에 더합니다."
-msgstr "모든 명중굴림에 더합니다."
-
-#: scenes/combat/turn_hud.gd
-msgid "사거리 %d칸"
-msgstr "사거리 %d칸"
-
-#: scenes/combat/turn_hud.gd
-msgid "기본 공격이 닿는 거리입니다."
-msgstr "기본 공격이 닿는 거리입니다."
+msgid "기본 공격이 닿는 거리"
+msgstr "기본 공격이 닿는 거리"
 
 #: scenes/combat/turn_hud.gd
 msgid "공격할 수 없는 대상"
@@ -3975,10 +4068,6 @@ msgstr "창 닫기, 반응 넘기기"
 #: scenes/help_pages.gd
 msgid "턴마다 다시 차는 것"
 msgstr "턴마다 다시 차는 것"
-
-#: scenes/help_pages.gd
-msgid "이동력"
-msgstr "이동력"
 
 #: scenes/help_pages.gd
 msgid "한 칸에 1, 대각선도 1"
