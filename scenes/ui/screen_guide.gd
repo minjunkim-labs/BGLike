@@ -176,13 +176,14 @@ func _follow_target() -> void:
 			return
 
 
-## 짚은 곳을 직접 누르면 그 누름이 처리된 뒤 다음을 짚는다.
+## 짚은 곳을 직접 누르면 그 누름이 처리된 뒤 다음을 짚는다. 마지막 걸음에서는 다른 곳을 눌러도 끝낸다. 남은 창이 방금 고른 것의 설명을 가리지 않는다.
 func _input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click == null or click.button_index != MOUSE_BUTTON_LEFT or not is_showing() or not is_visible_in_tree():
 		return
 	var at: Vector2 = click.position - global_position
-	var inside: bool = target_rect(_due[_now]).has_point(at) and not overlay.panel.get_rect().has_point(at)
+	var on_panel: bool = overlay.panel.visible and overlay.panel.get_rect().has_point(at)
+	var inside: bool = not on_panel and (target_rect(_due[_now]).has_point(at) or _now == _due.size() - 1)
 	if not click.pressed and _pressed and inside:
 		(func() -> void:
 			if is_showing():
