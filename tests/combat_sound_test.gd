@@ -2,11 +2,15 @@ extends SceneTree
 ## 전투·UI 효과음(#628): cue 표, 재질·지형 판정, 사건 연결, 치명타, 재실행 무음, UI 소리를 검사한다.
 ## headless는 Dummy 오디오라 들리는 것은 확인하지 못한다. 무엇이 났는지는 played 신호로 본다.
 
+const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const MAX_SHORT_SECONDS: float = 1.2
+## 막과 보스전이 시작될 때 한 번 나는 소리는 문양과 이름표가 떠 있는 동안 이어진다.
+const LONG_CUES: Dictionary[StringName, float] = {&"act_start": 2.0, &"boss_intro": 1.5}
 ## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, 주사위 굴림은 1.06.
 const VARIANT_CUES: Array[StringName] = [
 	&"hit_flesh", &"hit_metal", &"hit_wood", &"hit_stone", &"miss",
 	&"step_dirt", &"step_stone", &"step_water", &"jump", &"land",
+	&"bow_shot", &"shove", &"poison_tick", &"crate_break", &"rock_break",
 ]
 
 var checks: int = 0
@@ -122,7 +126,7 @@ func _test_cue_table() -> void:
 		if String(cue).begins_with("ambient_"):
 			_check(stream.loop and stream.get_length() >= 4.0, "환경음은 4초 이상 반복: %s" % cue)
 		elif stream != null:
-			_check(not stream.loop and stream.get_length() < MAX_SHORT_SECONDS, "짧고 반복 없음: %s" % cue)
+			_check(not stream.loop and stream.get_length() < float(LONG_CUES.get(cue, MAX_SHORT_SECONDS)), "짧고 반복 없음: %s" % cue)
 	_check(sounds.player(&"hit_flesh").max_polyphony == 4, "타격음 동시 4개")
 	_check(AudioServer.get_bus_index(GameSettings.BUS_SFX) >= 0, "SFX 버스가 있음")
 	_check(AudioServer.get_bus_send(AudioServer.get_bus_index(GameSettings.BUS_UI)) == GameSettings.BUS_SFX,
@@ -140,6 +144,11 @@ func _test_fast_skips() -> void:
 		_check(not CombatSounds.fast_skips(cue, INF, 4.0), "처음 나는 cue는 건너뛰지 않음: %s" % cue)
 	for cue: StringName in [&"turn_enemy", &"turn_ally", &"downed", &"heal", &"shield", &"shout", &"critical"]:
 		_check(not CombatSounds.fast_skips(cue, inside, 4.0), "신호음은 4배속에서도 남: %s" % cue)
+	for cue: StringName in [&"bow_shot", &"poison_tick", &"burn_tick", &"pickup"]:
+		var gap: float = CombatSounds.CUES[cue]["gap"]
+		for speed: float in [1.0, 4.0]:
+			_check(CombatSounds.fast_skips(cue, gap * 0.9, speed), "간격이 있는 cue는 %d배속에서도 잇달아 나지 않음: %s" % [speed, cue])
+			_check(not CombatSounds.fast_skips(cue, gap, speed), "간격이 지나면 다시 남: %s" % cue)
 	_check(not CombatSounds.fast_skips(&"no_such_cue", inside, 4.0), "없는 cue는 건너뛰지 않음")
 
 
@@ -266,6 +275,45 @@ func _test_battle_events() -> void:
 	actions.self_used.emit(ally, "battle_cry")
 	actions.self_used.emit(ally, "stealth")
 	_expect("회복·방어막·함성(은신은 없음)", [&"heal", &"shield", &"shout"])
+	# 동작·반응 확인.
+	for action: String in ["shove", "whistle", "oil_throw", "pick_up", "attack"]:
+		actions.acted.emit(ally, action)
+	actions.acted.emit(ally, "pick_up")
+	_expect("밀치기·기름병·줍기(잇달아 주우면 한 번, 나머지 동작은 없음)", [&"shove", &"bottle_oil", &"pickup"])
+	await create_timer(CombatPresentation.duration(ally.swing_time(0, ally.swing_strike_frame())) + 0.1).timeout
+	_expect("효시는 화살을 놓는 순간에 남", [&"whistle_arrow"])
+	(battle.get("presentation") as CombatPresentation).call("_on_reaction_requested", "counter", "")
+	_expect("반응 확인", [&"reaction_alert"])
+	sounds.play_boss_intro(enemy)
+	turns.turn_started.emit(enemy)
+	turns.turn_started.emit(ally)
+	_expect("보스 등장 소리가 첫 턴 신호를 대신하고, 진영이 바뀌면 다시 턴 신호", [&"boss_intro", &"turn_ally"])
+	# 화상·독 틱은 때린 소리 대신 제 소리만 낸다.
+	enemy.hit_points = 30
+	enemy.status_effects.clear()
+	actions.apply_status(ally, enemy, "burn")
+	actions.status_clock.on_turn_started(enemy)
+	_expect("화상 틱", [&"burn_tick"])
+	enemy.status_effects.clear()
+	actions.apply_status(ally, enemy, "poison")
+	actions.dice = ScriptedDice.new([1], [20])
+	actions.status_clock.on_turn_started(enemy)
+	actions.dice = CombatDice.new()
+	_expect("독 틱", [&"poison_tick"])
+	_check(actions.resolution.ticking.is_empty(), "틱이 끝나면 다음 피해는 틱으로 듣지 않음")
+	enemy.status_effects.clear()
+	# 부서지면 때린 소리 대신 부서지는 소리만 난다. 바위벽은 세울 때와 무너질 때 난다.
+	var prop_cell: Vector2i = actions.grid.empty_bordering_cells(ally.cell)[0]
+	var crate: CombatGrid.Prop = actions.create_prop(prop_cell, "crate")
+	crate.hit_points = 1
+	ScriptedDice.arrange_turns(turns, units, [ally])
+	ally.action_left = 1
+	heard.clear()
+	_check(await actions.attack_prop(ally, crate), "상자를 부숨")
+	_expect("상자 부서짐", [&"crate_break"])
+	actions.floor_loot.clear()
+	actions.props.remove(actions.props.place_wall(ally, prop_cell))
+	_expect("바위벽 세우기와 무너짐", [&"wall_rise", &"rock_break"])
 	# 이동·점프.
 	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
 	var cell: Vector2i = ally.cell
@@ -280,6 +328,9 @@ func _test_battle_events() -> void:
 	actions.healed.emit(ally, 1)
 	actions.self_used.emit(ally, "holy_veil")
 	actions.critical_hit.emit(enemy)
+	actions.acted.emit(ally, "shove")
+	actions.prop_impacted.emit(ally.cell, true)
+	presentation.call("_on_reaction_requested", "counter", "")
 	await presentation.animate_movement(ally, cell)
 	_expect("재실행은 무음", [])
 	battle.set("_replay_actions", 0)
@@ -315,6 +366,10 @@ func _test_ui_sounds() -> void:
 		button.pressed.emit()
 		_check(click_player.stream == click_stream and is_equal_approx(click_player.pitch_scale, 1.0),
 			"거듭 눌러도 같은 소리와 높낮이: %d번째" % [press + 2])
+	uiheard.clear()
+	button.set_meta(&"press_cue", &"coins")
+	button.pressed.emit()
+	_check(uiheard == [&"coins"], "골드 버튼은 클릭 대신 동전 소리만: %s" % [uiheard])
 	uiheard.clear()
 	button.disabled = true
 	button.mouse_entered.emit()

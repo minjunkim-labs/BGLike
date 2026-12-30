@@ -19,6 +19,7 @@ signal prop_impacted(cell: Vector2i, broken: bool)
 ## 유닛이 스스로 걷지 않고 옮겨졌다(밀치기·끌기·돌진·바위). 표시용이며 칸은 이미 바뀌어 있다. 도약처럼 연출이 먼저 옮긴 착지에서도 나온다.
 signal displaced(unit: CombatUnit)
 signal prop_raised(prop: CombatGrid.Prop)
+signal acted(unit: CombatUnit, action: String)
 
 var grid: CombatGrid = CombatGrid.new()
 var units: Array[CombatUnit]:
@@ -32,6 +33,8 @@ var act_number: int = 1
 ## 상자에서 떨어진 아이템과 이번 전투에서 주운 아이템.
 var floor_loot: CombatFloorLoot = CombatFloorLoot.new()
 var busy: bool = false
+## 지금 주는 피해가 턴 시작 틱이면 그 상태(burn·poison). damaged를 받는 쪽이 소리를 고른다.
+var ticking: String = ""
 ## 마지막 내성굴림. 회전회오리처럼 시전자가 굴리지 않는 동작의 대상 굴림이다.
 var last_save: CombatChecks.RollResult
 var last_damage_rolls: Array[int] = []
@@ -134,6 +137,7 @@ func pick_up(unit: CombatUnit) -> void:
 	var item_name: String = loot.name_of(item)
 	logged.emit(tr("%s: %s 획득") % [unit.get_display_name(), item_name])
 	icon_feedback.emit(unit, loot.icon_path(item), "")
+	acted.emit(unit, "pick_up")
 	changed.emit()
 
 
@@ -219,6 +223,8 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false, cause: String
 	if lost_hp or absorbed > 0:
 		hit_landed.emit()
 		damaged.emit(target)
+	# 이 피해로 쓰러지면 같은 호출 안에서 다음 유닛의 턴이 시작될 수 있어, 그 피해까지 틱으로 듣지 않게 먼저 비운다.
+	ticking = ""
 	if not is_same_combat(target, start_revision):
 		return
 	if revived:

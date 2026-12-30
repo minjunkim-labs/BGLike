@@ -79,7 +79,7 @@ func _show_leave_note() -> void:
 	leave_button.disabled = _due > 0
 	leave_button.tooltip_text = tr("조개를 먼저 받으세요") if leave_button.disabled else ""
 	leave_note.visible = left_over > 0 and _due == 0
-	(leave_note.get_child(1) as Label).text = tr("나가면 조개 %d개 소멸") % left_over
+	(leave_note.get_child(1) as Label).text = tr("나가면 조개 모두 소멸")
 
 
 func _first_focus() -> Control:
@@ -186,6 +186,7 @@ func _prize_row() -> Control:
 		else:
 			tag = _shell_count(str(ShellClubRules.PRICES[prize]),
 				UiType.LIT_COLOR if affordable else UiType.DIM_COLOR)
+		tag.name = "PrizeTag_%d" % prize
 		tag.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(UiType.column([cell, tag], 2))
 	return row
@@ -413,6 +414,8 @@ func _show_action(info: Control, text: String, node_name: String, reason: String
 	button.custom_minimum_size = Vector2(ACTION_WIDTH, 24)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	button.disabled = not reason.is_empty()
+	if icon == "gold":
+		button.set_meta(&"press_cue", &"coins")
 	button.pressed.connect(func() -> void:
 		if not locked and act.call():
 			refresh())

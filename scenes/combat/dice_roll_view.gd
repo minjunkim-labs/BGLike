@@ -16,6 +16,8 @@ const ROLL_SOUND_VARIANTS: int = 3
 const ROLL_SOUND_PITCH: float = 1.06
 const SUCCESS_SOUND: AudioStream = preload("res://scenes/combat/audio/roll_success.ogg")
 const FAILURE_SOUND: AudioStream = preload("res://scenes/combat/audio/roll_fail.ogg")
+## 절대성공이면 성공 소리 대신 낸다.
+const ABSOLUTE_SUCCESS_SOUND: AudioStream = preload("res://scenes/combat/audio/absolute_success.ogg")
 
 ## 굴림 하나의 시간. 매우 빠르게 끝나야 하며 정확한 값은 직접 플레이로 정한다.
 const TUMBLE_TIME: float = 0.45
@@ -180,6 +182,7 @@ var _pointer: Control
 var _roll_player: AudioStreamPlayer
 var _success_player: AudioStreamPlayer
 var _failure_player: AudioStreamPlayer
+var _absolute_player: AudioStreamPlayer
 var _fade: Tween
 
 
@@ -203,6 +206,7 @@ func _ready() -> void:
 		SoundVariants.variant_paths("res://scenes/combat/audio/", "dice_roll", ROLL_SOUND_VARIANTS), ROLL_SOUND_PITCH))
 	_success_player = _make_player("SuccessSound", SUCCESS_SOUND)
 	_failure_player = _make_player("FailureSound", FAILURE_SOUND)
+	_absolute_player = _make_player("AbsoluteSuccessSound", ABSOLUTE_SUCCESS_SOUND)
 
 
 ## 굴리고 결과를 읽을 만큼 멈춘 뒤 돌아간다. 창은 뒤에 남아 있다가 스스로 사라진다(_close_later).
@@ -376,13 +380,13 @@ static func grade(result: CombatChecks.RollResult, target_value: int) -> Grade:
 	return Grade.NARROW_FAILURE if gap >= NARROW_FAILURE_MARGIN else Grade.FAILURE
 
 
-## 판정 단어. 명중이든 내성이든 같은 말을 쓴다.
+## 판정 단어. 크게 넘기거나 모자라도 결과는 같으므로 따로 부르지 않는다. 명중이든 내성이든 같은 말을 쓴다.
 static func grade_word(value: Grade) -> String:
 	match value:
 		Grade.ABSOLUTE_SUCCESS:
 			return TranslationServer.tr("절대성공")
 		Grade.BIG_SUCCESS:
-			return TranslationServer.tr("큰 성공")
+			return TranslationServer.tr("성공")
 		Grade.SUCCESS:
 			return TranslationServer.tr("성공")
 		Grade.NARROW_SUCCESS:
@@ -392,7 +396,7 @@ static func grade_word(value: Grade) -> String:
 		Grade.FAILURE:
 			return TranslationServer.tr("실패")
 		Grade.BIG_FAILURE:
-			return TranslationServer.tr("큰 실패")
+			return TranslationServer.tr("실패")
 		_:
 			return TranslationServer.tr("절대실패")
 
@@ -555,7 +559,7 @@ func _settle() -> void:
 	_total.add_theme_color_override("font_color", color)
 	_summary_text = grade_word(grade(result, _roll.target_value))
 	_style_word(absolute, ABSOLUTE_COLOR if absolute and result.success else color)
-	(_success_player if result.success else _failure_player).play()
+	(_failure_player if not result.success else _absolute_player if absolute else _success_player).play()
 	if ducks_music(_roll):
 		GameMusic.duck(get_tree())
 	_update_layout()

@@ -1044,14 +1044,21 @@ func _test_boss_intro() -> void:
 	battle.call("start_battle")
 	await process_frame
 	_check(presentation.get_node_or_null("Nameplate") == null, "보스가 없는 전투는 이름표를 띄우지 않는다(#1044)")
+	var sounds: CombatSounds = battle.get("sounds") as CombatSounds
+	var heard: Array[StringName] = []
+	var hear: Callable = func(cue: StringName) -> void: heard.append(cue)
 	(battle.get("progress") as CombatActProgress).stage_index = 2
 	battle.call("_start_stage", true)
+	sounds.played.connect(hear)
 	var bosses: Array[CombatUnit] = (battle.get("units") as Array[CombatUnit]).filter(func(u: CombatUnit) -> bool: return u.is_boss())
 	battle.call("start_battle")
 	await process_frame
 	var plate: Label = presentation.get_node_or_null("Nameplate") as Label
 	_check(bosses.size() == 1 and plate != null and plate.text == bosses[0].get_display_name() and camera.is_glancing(),
 		"보스 전투를 시작하면 카메라가 보스를 비추고 보스 표시 이름 이름표가 뜬다(#1044): %s" % (plate.text if plate != null else ""))
+	sounds.played.disconnect(hear)
+	_check(heard.has(&"boss_intro") and not heard.has(&"turn_ally") and not heard.has(&"turn_enemy"),
+		"보스 이름표가 뜨면 첫 턴 신호 대신 보스 등장 소리가 난다: %s" % [heard])
 	_check(plate != null and plate.get_theme_font("font").resource_path.ends_with("Galmuri11-Bold.ttf"), "보스 이름표는 굵은 도트 글꼴이다")
 	# 이름표와 비추기는 따로 끝나므로 둘 다 끝날 때까지 기다린다.
 	var gone: bool = await _wait_for(func() -> bool:

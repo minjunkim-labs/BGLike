@@ -142,5 +142,299 @@
       "seed": "#1046. hit_*(파열음)·miss·step_water·dice_roll은 갈래마다 씨앗을 바꾼다. dice_roll은 628, 629(1번 627)"
     }
   },
-  "level": "#1046. 다시 만든 효과음은 K 가중 뒤 100ms 창의 가장 큰 RMS를, 인코딩 전 모노에서, cue마다 정한 값으로 맞춘다(make_sfx.py의 finish). 갈래도 1번과 같다"
+  "level": "#1046. 다시 만든 효과음은 K 가중 뒤 100ms 창의 가장 큰 RMS를, 인코딩 전 모노에서, cue마다 정한 값으로 맞춘다(make_sfx.py의 finish). 갈래도 1번과 같다",
+  "codex_sound_more": {
+    "issue": "https://github.com/minjunkim-labs/BGLike/issues/558",
+    "tool": "OpenAI Codex CLI 0.180.0의 Sound 플러그인(audiogen 1.0.25)",
+    "generated": "2026-12-30",
+    "input": "글로 쓴 프롬프트만 넣었다. 기존 게임 소리나 외부 소리는 넣지 않았다",
+    "originals": "sources/codex_sound/*.flac(모노 48kHz 24비트). 긴 녹음에서 한 번의 동작을 잘라 크기를 맞춘 것이다. takes의 start(초)에서 seconds만큼이다. 자르기 전 녹음은 저장소에 없다",
+    "edit": "앞 2ms를 올리고 끝의 35%(많아도 0.3초)를 줄였다. EQ와 리미터는 쓰지 않았다",
+    "loudness": "FLAC의 순간 라우드니스(M) 최댓값이 게임에서 나는 크기다(-23~-29 LUFS). 트루 피크 -1dBTP를 지키려고 bow_shot_2·_3과 shove_3은 2~4.7dB 작다. 만들 때 바꾸는 크기는 make_sfx.py의 CODEX_GAIN에 있다",
+    "cues": {
+      "bow_shot": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 7011,
+            "takes": {
+              "bow_shot": {
+                "start": 3.05,
+                "seconds": 0.34
+              },
+              "bow_shot_2": {
+                "start": 5.91,
+                "seconds": 0.34
+              },
+              "bow_shot_3": {
+                "start": 9.16,
+                "seconds": 0.33
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a short wooden bow is released: one tight bowstring snap with a light wooden limb knock, then a very brief arrow whoosh leaving. About 0.3 seconds, crisp midrange, no impact at the end. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "shove": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 7021,
+            "takes": {
+              "shove": {
+                "start": 10.96,
+                "seconds": 0.2
+              },
+              "shove_2": {
+                "start": 8.14,
+                "seconds": 0.22
+              },
+              "shove_3": {
+                "start": 4.75,
+                "seconds": 0.27
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: two leather-gloved palms shove a padded leather body once, followed at once by boots scraping backward over firm dirt. About 0.35 seconds, dull and short, no fall. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "poison_tick": {
+        "recordings": {
+          "B": {
+            "seconds": 13.0,
+            "seed": 7062,
+            "takes": {
+              "poison_tick": {
+                "start": 2.09,
+                "seconds": 0.23
+              },
+              "poison_tick_2": {
+                "start": 5.93,
+                "seconds": 0.26
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: thick liquid bubbles once in a small clay jar: three quick low-mid bubbles popping close together, slightly sticky. About 0.45 seconds, quiet. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "bottle_oil": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 7071,
+            "takes": {
+              "bottle_oil": {
+                "start": 0.66,
+                "seconds": 0.77
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a small thin glass bottle breaks on packed earth and thick oil splashes out: one light glass crack, then a wet heavy splat. About 0.7 seconds, no long glass tail. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "crate_break": {
+        "recordings": {
+          "B": {
+            "seconds": 13.0,
+            "seed": 7082,
+            "takes": {
+              "crate_break": {
+                "start": 0.43,
+                "seconds": 0.73
+              },
+              "crate_break_2": {
+                "start": 7.37,
+                "seconds": 0.58
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a small wooden crate is smashed open with one blow: a sharp crack of thin planks, then a few splinters and boards clatter down. About 0.6 seconds. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "rock_break": {
+        "recordings": {
+          "B": {
+            "seconds": 13.0,
+            "seed": 7092,
+            "takes": {
+              "rock_break": {
+                "start": 3.93,
+                "seconds": 0.6
+              },
+              "rock_break_2": {
+                "start": 11.16,
+                "seconds": 0.25
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a head-sized dry stone block cracks and crumbles into rubble: one hard stone crack, then small rocks tumbling onto dirt. About 0.7 seconds, no low rumble. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "wall_rise": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 7101,
+            "takes": {
+              "wall_rise": {
+                "start": 3.39,
+                "seconds": 0.66
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a heavy stone slab grinds upward out of the ground and locks into place: a short rough stone scrape rising, ending with one firm stone knock. About 0.5 seconds. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "whistle_arrow": {
+        "recordings": {
+          "B": {
+            "seconds": 13.0,
+            "seed": 7112,
+            "takes": {
+              "whistle_arrow": {
+                "start": 7.07,
+                "seconds": 0.88
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: an antique whistling arrow with a carved hollow bone head flies past: one clear airy whistle that rises quickly and then falls away. About 0.9 seconds, breathy, not shrill, no impact. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "pickup": {
+        "recordings": {
+          "B": {
+            "seconds": 13.0,
+            "seed": 7122,
+            "takes": {
+              "pickup": {
+                "start": 4.09,
+                "seconds": 0.85
+              }
+            },
+            "prompt": "Dry close studio recording of small acoustic instruments for a cozy fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a tiny leather pouch is picked up with a light cloth rustle, then two quick soft bell notes going up, A5 to E6. About 0.4 seconds, gentle. Warm wood, plucked harp and small brass bells only. No synthesizer, no 8-bit tones, no voices, no background music, no hiss, a very short natural decay."
+          }
+        }
+      },
+      "reaction_alert": {
+        "recordings": {
+          "B": {
+            "seconds": 13.0,
+            "seed": 7132,
+            "takes": {
+              "reaction_alert": {
+                "start": 6.8,
+                "seconds": 0.95
+              }
+            },
+            "prompt": "Dry close studio recording of small acoustic instruments for a cozy fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: one quick plucked harp note D5 answered at once by a small wooden block tap and a higher harp note A5, like a polite question. About 0.45 seconds. Warm wood, plucked harp and small brass bells only. No synthesizer, no 8-bit tones, no voices, no background music, no hiss, a very short natural decay."
+          }
+        }
+      },
+      "absolute_success": {
+        "recordings": {
+          "A": {
+            "seconds": 19.0,
+            "seed": 7141,
+            "takes": {
+              "absolute_success": {
+                "start": 0.05,
+                "seconds": 1.35
+              }
+            },
+            "prompt": "Dry close studio recording of small acoustic instruments for a cozy fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 3 seconds, isolated by complete silence. Each take: a bright celebratory flourish: a fast rising harp run A4, D5, E5, A5 landing on two shimmering brass bells. About 1.0 seconds, sparkling but warm, clearly bigger than a normal success chime. Warm wood, plucked harp and small brass bells only. No synthesizer, no 8-bit tones, no voices, no background music, no hiss, a very short natural decay."
+          }
+        }
+      },
+      "act_start": {
+        "recordings": {
+          "A": {
+            "seconds": 19.0,
+            "seed": 7171,
+            "takes": {
+              "act_start": {
+                "start": 6.14,
+                "seconds": 1.95
+              }
+            },
+            "prompt": "Dry close studio recording of small acoustic instruments for a cozy fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 3 seconds, isolated by complete silence. Each take: an opening flourish: a soft frame drum tap, then a slow harp chord D4, A4, D5, E5 spreading upward and one small bell on top. About 1.6 seconds, hopeful, calm. Warm wood, plucked harp and small brass bells only. No synthesizer, no 8-bit tones, no voices, no background music, no hiss, a very short natural decay."
+          }
+        }
+      },
+      "coins": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 7181,
+            "takes": {
+              "coins": {
+                "start": 8.08,
+                "seconds": 0.34
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: four or five small old bronze coins drop into a leather purse in one quick motion. About 0.45 seconds, soft metal, no table ring. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "forge_success": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 7191,
+            "takes": {
+              "forge_success": {
+                "start": 2.29,
+                "seconds": 0.72
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a blacksmith strikes hot metal once on an anvil: one clean bright hammer ring, then a short pleasant shimmer. About 0.9 seconds, warm midrange, not piercing. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "forge_break": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 7201,
+            "takes": {
+              "forge_break": {
+                "start": 10.75,
+                "seconds": 0.45
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a steel blade snaps under a hammer: one harsh metal crack, then two broken pieces fall and clatter on stone. About 0.9 seconds, decisive. Each take differs slightly like a natural performance. No room echo, no reverb, no hiss, no music, no voices, no breathing."
+          }
+        }
+      },
+      "burn_tick": {
+        "recordings": {
+          "A": {
+            "seconds": 13.0,
+            "seed": 8031,
+            "takes": {
+              "burn_tick": {
+                "start": 0.465,
+                "seconds": 0.42
+              }
+            },
+            "prompt": "Dry studio foley recording session, close mono microphone in a dead-quiet, heavily damped booth. 6 separate loud takes of the same action, evenly spaced, one take about every 2 seconds, isolated by complete silence. Each take: a splash of water hits a very hot iron pan: one bright continuous frying sizzle that starts at full strength and dies away smoothly over 0.4 seconds. No tap, no knock, no bass, no reverb, no hiss between takes, no music, no voices."
+          }
+        }
+      },
+      "boss_intro": {
+        "recordings": {
+          "A": {
+            "seconds": 19.0,
+            "seed": 8051,
+            "takes": {
+              "boss_intro": {
+                "start": 0.705,
+                "seconds": 1.44
+              }
+            },
+            "prompt": "Dry close studio recording of acoustic instruments for a fantasy board game. 6 separate takes of the same short signal, evenly spaced, one take about every 3 seconds, isolated by complete silence. Each take: one hard stick hit on a tight rawhide frame drum with a loud skin crack, at the same moment a rough animal horn blows a menacing note A3 sliding up to B-flat 3 for 0.8 seconds, and a cracked bronze bell rings once. About 1.3 seconds, ominous, strong midrange, clearly audible on laptop speakers. No sub bass, no synthesizer, no voices, no background music, no hiss."
+          }
+        }
+      }
+    }
+  }
 }

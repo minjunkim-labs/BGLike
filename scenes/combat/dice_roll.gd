@@ -43,6 +43,12 @@ static func _create(category: Category, roller: CombatUnit, sides: int, result: 
 	return roll
 
 
-## 굴림이 넘어야 하는 값. 내성은 처음 보는 사람이 모르는 DC 대신 뜻을 적는다.
+## 굴림이 넘어야 하는 값. 내성은 처음 보는 사람이 모르는 DC 대신 뜻을 적는다. 두 번 굴렸으면 어느 눈을 쓰는지 덧붙인다.
 func goal_text() -> String:
-	return TranslationServer.tr("%d 이상") % target_value if category == Category.SAVE else "%s %d" % [target_label, target_value]
+	var goal: String = TranslationServer.tr("%d 이상") % target_value if category == Category.SAVE else "%s %d" % [target_label, target_value]
+	match result.mode:
+		CombatChecks.RollMode.ADVANTAGE:
+			return goal + " · " + TranslationServer.tr("높은 눈")
+		CombatChecks.RollMode.DISADVANTAGE:
+			return goal + " · " + TranslationServer.tr("낮은 눈")
+	return goal

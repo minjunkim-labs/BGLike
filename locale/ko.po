@@ -1434,15 +1434,19 @@ msgstr "AC"
 msgid "%d 이상"
 msgstr "%d 이상"
 
+#: scenes/combat/dice_roll.gd
+msgid "높은 눈"
+msgstr "높은 눈"
+
+#: scenes/combat/dice_roll.gd
+msgid "낮은 눈"
+msgstr "낮은 눈"
+
 #: scenes/combat/dice_roll_view.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "절대성공"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "큰 성공"
-msgstr "큰 성공"
 
 #: scenes/combat/dice_roll_view.gd
 msgid "간신히 성공"
@@ -1451,10 +1455,6 @@ msgstr "간신히 성공"
 #: scenes/combat/dice_roll_view.gd
 msgid "아깝게 실패"
 msgstr "아깝게 실패"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "큰 실패"
-msgstr "큰 실패"
 
 #: scenes/combat/dice_roll_view.gd
 msgid "절대실패"
@@ -2860,6 +2860,10 @@ msgid "내성"
 msgstr "내성"
 
 #: scenes/combat/skill_guide.gd
+msgid "대상의 %s이면 저항"
+msgstr "대상의 %s이면 저항"
+
+#: scenes/combat/skill_guide.gd
 msgid "솜씨 %d 이상"
 msgstr "솜씨 %d 이상"
 
@@ -3732,6 +3736,7 @@ msgid "건너뛰기"
 msgstr "건너뛰기"
 
 #: scenes/combat/tutorial_content.gd
+#: scenes/hub/forge_screen.gd
 msgid "확인"
 msgstr "확인"
 
@@ -3855,10 +3860,10 @@ msgstr "사고팔기 전에 흥정이나 감정을 할 수 있습니다."
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "주사위에서 나올 숫자에 조개를 베팅하세요.\n"
-"맞히면 배수만큼 늘어납니다."
+"맞히면 배수만큼 받습니다."
 msgstr ""
 "주사위에서 나올 숫자에 조개를 베팅하세요.\n"
-"맞히면 배수만큼 늘어납니다."
+"맞히면 배수만큼 받습니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "조개를 모아 상품과 바꾸세요."
@@ -4415,20 +4420,20 @@ msgid "강화"
 msgstr "강화"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로 둠"
-msgstr "그대로 둠"
+msgid "잠금 중"
+msgstr "잠금 중"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로 두기"
-msgstr "그대로 두기"
+msgid "수치 잠금"
+msgstr "수치 잠금"
 
 #: scenes/hub/forge_screen.gd
 msgid ""
-"그대로 두기\n"
+"수치 잠금\n"
 "이번 재련에서 이 수치는 바뀌지 않음\n"
 "파손은 막지 못함"
 msgstr ""
-"그대로 두기\n"
+"수치 잠금\n"
 "이번 재련에서 이 수치는 바뀌지 않음\n"
 "파손은 막지 못함"
 
@@ -4461,8 +4466,8 @@ msgid "성공 시 최대 %s"
 msgstr "성공 시 최대 %s"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로 둔 수치에 나온 강화는 버림"
-msgstr "그대로 둔 수치에 나온 강화는 버림"
+msgid "잠근 수치에 나온 강화는 버림"
+msgstr "잠근 수치에 나온 강화는 버림"
 
 #: scenes/hub/forge_screen.gd
 msgid "어느 쪽이 더 오를지는 무작위"
@@ -4477,6 +4482,10 @@ msgid "재련 결과"
 msgstr "재련 결과"
 
 #: scenes/hub/forge_screen.gd
+msgid "변화 없음"
+msgstr "변화 없음"
+
+#: scenes/hub/forge_screen.gd
 msgid "이전 수치"
 msgstr "이전 수치"
 
@@ -4485,12 +4494,20 @@ msgid "새 수치"
 msgstr "새 수치"
 
 #: scenes/hub/forge_screen.gd
+msgid "잠금"
+msgstr "잠금"
+
+#: scenes/hub/forge_screen.gd
 msgid "비용 환급"
 msgstr "비용 환급"
 
 #: scenes/hub/forge_screen.gd
 msgid "결과를 먼저 고르세요"
 msgstr "결과를 먼저 고르세요"
+
+#: scenes/hub/forge_screen.gd
+msgid "수치가 그대로입니다."
+msgstr "수치가 그대로입니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "이전 수치와 새 수치 중 하나를 고르세요."
@@ -4602,8 +4619,8 @@ msgid "조개를 먼저 받으세요"
 msgstr "조개를 먼저 받으세요"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "나가면 조개 %d개 소멸"
-msgstr "나가면 조개 %d개 소멸"
+msgid "나가면 조개 모두 소멸"
+msgstr "나가면 조개 모두 소멸"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅"

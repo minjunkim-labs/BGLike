@@ -343,6 +343,7 @@ func _trade_button(text: String, node_name: String) -> Button:
 	var button: Button = make_button(text, node_name)
 	button.icon = CombatUnit.stat_icon("gold")
 	button.add_theme_constant_override("icon_max_width", int(GoldAmount.ICON_SIDE))
+	button.set_meta(&"press_cue", &"coins")
 	return button
 
 

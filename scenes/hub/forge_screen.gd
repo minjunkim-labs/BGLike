@@ -15,6 +15,9 @@ const RESULT_CARD_HEIGHT: float = 84.0
 const CHOICE_HEIGHT: float = 22.0
 const REFINE_SIZE: Vector2 = Vector2(166.0, 26.0)
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
+## 성공과 파손은 주사위의 결과음 대신 대장간 소리를 낸다. 유지는 주사위의 실패음 그대로다.
+const SUCCESS_SOUND: AudioStream = preload("res://scenes/combat/audio/forge_success.ogg")
+const BREAK_SOUND: AudioStream = preload("res://scenes/combat/audio/forge_break.ogg")
 
 var forge: ForgeRules
 ## 고른 장비의 자리. 없으면 빈 글과 -1이다.
@@ -199,7 +202,8 @@ func refine() -> void:
 	stones.show_amount(forge.loot.refining_stones)
 	_fill_work()
 	_redraw_detail()
-	await die.roll_to(roll.face, _outcome(roll, item))
+	var outcome: HubDie.Outcome = _outcome(roll, item)
+	await die.roll_to(roll.face, outcome, BREAK_SOUND if roll.broken else SUCCESS_SOUND if outcome == HubDie.Outcome.HIT else null)
 	if not is_inside_tree():
 		return
 	locked = false
@@ -306,12 +310,12 @@ func _refinable_rows(item: Dictionary, others: Array[Dictionary] = []) -> Array[
 
 
 func _hold_button(stat: String) -> Button:
-	var button: Button = make_button(tr("그대로 둠") if stat in held else tr("그대로 두기"), "Hold_" + stat)
+	var button: Button = make_button(tr("잠금 중") if stat in held else tr("수치 잠금"), "Hold_" + stat)
 	button.custom_minimum_size.x = HOLD_WIDTH
 	button.toggle_mode = true
 	button.set_pressed_no_signal(stat in held)
 	button.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	button.tooltip_text = tr("그대로 두기\n이번 재련에서 이 수치는 바뀌지 않음\n파손은 막지 못함")
+	button.tooltip_text = tr("수치 잠금\n이번 재련에서 이 수치는 바뀌지 않음\n파손은 막지 못함")
 	UiFrames.put(button, "pressed", UiFrames.box("slot_gold", 6, 2))
 	UiFrames.put(button, "hover_pressed", UiFrames.box("slot_gold_hover", 6, 2))
 	button.add_theme_stylebox_override("focus", _focus_ring())
@@ -434,7 +438,7 @@ func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 	else:
 		lines.append(tr("성공 시 최대 %s") % ", ".join(limits))
 		if not held.is_empty():
-			lines.append(tr("그대로 둔 수치에 나온 강화는 버림"))
+			lines.append(tr("잠근 수치에 나온 강화는 버림"))
 		elif stats.size() > 1:
 			lines.append(tr("어느 쪽이 더 오를지는 무작위"))
 	if odds.absolutes > 0:
@@ -480,7 +484,7 @@ func _add_result(item: Dictionary) -> void:
 		work.add_child(gone)
 		return
 	var others: Array[Dictionary] = [item]
-	var before: PanelContainer = _result_card(tr("이전 수치"), _stat_grid(_refinable_rows(item), _change_label))
+	var before: PanelContainer = _result_card(tr("변화 없음") if not locked and _is_unchanged(item) else tr("이전 수치"), _stat_grid(_refinable_rows(item), _change_label))
 	var choice: HBoxContainer = UiType.row([before], 6)
 	work.add_child(choice)
 	if locked:
@@ -488,6 +492,10 @@ func _add_result(item: Dictionary) -> void:
 		var room: Control = Control.new()
 		room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		choice.add_child(room)
+		return
+	if _is_unchanged(item):
+		# 똑같은 두 벌 가운데 고르게 하지 않는다.
+		_add_confirm(before.get_child(0) as VBoxContainer)
 		return
 	var next: Dictionary = CombatLoot.with_enhancement(item, forge.pending.enhance)
 	var after: PanelContainer = _result_card(tr("새 수치"), _stat_grid(_refinable_rows(next, others), _change_label))
@@ -499,7 +507,7 @@ func _add_result(item: Dictionary) -> void:
 func _change_label(row: ItemComparison.Row) -> Array[Control]:
 	var labels: Array[Control] = []
 	if row.stat in held and not row.changes.is_empty():
-		labels.append(_dim_label(tr("그대로 둠")))
+		labels.append(_dim_label(tr("잠금")))
 		return labels
 	for index: int in range(row.changes.size()):
 		var change: Label = UiType.value(row.changes[index])
@@ -554,7 +562,7 @@ func _fill_detail() -> void:
 		if not forge.pending.is_empty() and not locked:
 			paint_panel(detail_panel, false)
 			detail.add_child(UiType.row([UiType.icon(ItemCell.icon(forge.loot, item), CombatActionRules.ICON_SIZE),
-				UiType.body(tr("이전 수치와 새 수치 중 하나를 고르세요."))], 8))
+				UiType.body(tr("수치가 그대로입니다.") if _is_unchanged(item) else tr("이전 수치와 새 수치 중 하나를 고르세요."))], 8))
 		return
 	paint_panel(detail_panel, true)
 	var item_name: Label = UiType.subject(forge.loot.name_of(item))
@@ -640,6 +648,21 @@ func _add_choice(before: VBoxContainer, after: VBoxContainer, better: bool) -> v
 	for button: Button in [keep, take]:
 		button.custom_minimum_size.y = CHOICE_HEIGHT
 		button.add_theme_stylebox_override("focus", _focus_ring())
+
+
+## 굴린 결과가 지금 강화와 똑같은지. 고를 것이 없다.
+func _is_unchanged(item: Dictionary) -> bool:
+	return forge.loot.enhanceable_stats(item).all(func(stat: String) -> bool:
+		return CombatLoot.enhancement(item, stat) == int(forge.pending.enhance.get(stat, 0)))
+
+
+func _add_confirm(card: VBoxContainer) -> void:
+	var confirm: Button = make_button(tr("확인"), "Keep")
+	confirm.pressed.connect(resolve.bind(false))
+	confirm.theme_type_variation = &"AccentButton"
+	confirm.custom_minimum_size.y = CHOICE_HEIGHT
+	confirm.add_theme_stylebox_override("focus", _focus_ring())
+	card.add_child(confirm)
 
 
 func _owner_unit() -> CombatUnit:

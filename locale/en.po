@@ -1440,15 +1440,19 @@ msgstr "AC"
 msgid "%d 이상"
 msgstr "%d+"
 
+#: scenes/combat/dice_roll.gd
+msgid "높은 눈"
+msgstr "higher die"
+
+#: scenes/combat/dice_roll.gd
+msgid "낮은 눈"
+msgstr "lower die"
+
 #: scenes/combat/dice_roll_view.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "Absolute Success"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "큰 성공"
-msgstr "Great Success"
 
 #: scenes/combat/dice_roll_view.gd
 msgid "간신히 성공"
@@ -1457,10 +1461,6 @@ msgstr "Narrow Success"
 #: scenes/combat/dice_roll_view.gd
 msgid "아깝게 실패"
 msgstr "Narrow Failure"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "큰 실패"
-msgstr "Bad Failure"
 
 #: scenes/combat/dice_roll_view.gd
 msgid "절대실패"
@@ -2871,6 +2871,10 @@ msgid "내성"
 msgstr "Save"
 
 #: scenes/combat/skill_guide.gd
+msgid "대상의 %s이면 저항"
+msgstr "Target resists on %s"
+
+#: scenes/combat/skill_guide.gd
 msgid "솜씨 %d 이상"
 msgstr "Finesse %d+"
 
@@ -3744,6 +3748,7 @@ msgid "건너뛰기"
 msgstr "Skip"
 
 #: scenes/combat/tutorial_content.gd
+#: scenes/hub/forge_screen.gd
 msgid "확인"
 msgstr "Got it"
 
@@ -3867,10 +3872,10 @@ msgstr "Before you trade, you can haggle or appraise."
 #: scenes/combat/tutorial_content.gd
 msgid ""
 "주사위에서 나올 숫자에 조개를 베팅하세요.\n"
-"맞히면 배수만큼 늘어납니다."
+"맞히면 배수만큼 받습니다."
 msgstr ""
 "Bet shells on numbers your dice may roll.\n"
-"A hit multiplies them."
+"A hit pays that many times your bet."
 
 #: scenes/combat/tutorial_content.gd
 msgid "조개를 모아 상품과 바꾸세요."
@@ -4427,20 +4432,20 @@ msgid "강화"
 msgstr "Refined"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로 둠"
-msgstr "Held"
+msgid "잠금 중"
+msgstr "Locked"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로 두기"
-msgstr "Hold"
+msgid "수치 잠금"
+msgstr "Lock"
 
 #: scenes/hub/forge_screen.gd
 msgid ""
-"그대로 두기\n"
+"수치 잠금\n"
 "이번 재련에서 이 수치는 바뀌지 않음\n"
 "파손은 막지 못함"
 msgstr ""
-"Hold\n"
+"Lock\n"
 "This stat won't change in this refine\n"
 "The gear can still break"
 
@@ -4473,8 +4478,8 @@ msgid "성공 시 최대 %s"
 msgstr "On success, up to %s"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로 둔 수치에 나온 강화는 버림"
-msgstr "Refining rolled for the held stat is discarded"
+msgid "잠근 수치에 나온 강화는 버림"
+msgstr "Refining rolled for the locked stat is discarded"
 
 #: scenes/hub/forge_screen.gd
 msgid "어느 쪽이 더 오를지는 무작위"
@@ -4489,6 +4494,10 @@ msgid "재련 결과"
 msgstr "Result"
 
 #: scenes/hub/forge_screen.gd
+msgid "변화 없음"
+msgstr "No change"
+
+#: scenes/hub/forge_screen.gd
 msgid "이전 수치"
 msgstr "Old Stats"
 
@@ -4497,12 +4506,20 @@ msgid "새 수치"
 msgstr "New Stats"
 
 #: scenes/hub/forge_screen.gd
+msgid "잠금"
+msgstr "Locked"
+
+#: scenes/hub/forge_screen.gd
 msgid "비용 환급"
 msgstr "Refund"
 
 #: scenes/hub/forge_screen.gd
 msgid "결과를 먼저 고르세요"
 msgstr "Choose a result first"
+
+#: scenes/hub/forge_screen.gd
+msgid "수치가 그대로입니다."
+msgstr "The stats stayed the same."
 
 #: scenes/hub/forge_screen.gd
 msgid "이전 수치와 새 수치 중 하나를 고르세요."
@@ -4614,8 +4631,8 @@ msgid "조개를 먼저 받으세요"
 msgstr "Collect your shells first"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "나가면 조개 %d개 소멸"
-msgstr "Leaving loses %d shells"
+msgid "나가면 조개 모두 소멸"
+msgstr "Leaving loses all shells"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅"

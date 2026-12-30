@@ -157,6 +157,8 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.displaced.connect(_on_displaced)
 	actions.gestured.connect(_on_gestured)
 	dice_view.settled.connect(_on_roll_settled)
+	actions.acted.connect(_on_acted)
+	actions.reaction_requested.connect(_on_reaction_requested)
 	actions.movement_animation = animate_movement
 	actions.jump_animation = animate_jump
 	actions.attack_animation = animate_attack
@@ -234,9 +236,11 @@ func _on_damaged(target: Object) -> void:
 		and not _low_units.has(unit.get_instance_id()))
 	if newly_low:
 		_low_units[unit.get_instance_id()] = true
+	# 기다리는 사이 다음 피해가 시작될 수 있어, 무엇이 준 피해인지 먼저 적어 둔다.
+	var ticking: String = _actions.resolution.ticking
 	if _is_muted() or (unit != null and not await _arrived(unit)):
 		return
-	_sounds.play_hit(target)
+	_sounds.play_hit(target, ticking)
 	if newly_low:
 		show_reaction(unit, "sweat")
 
@@ -522,7 +526,9 @@ func _on_oil_ignited(cells: Array[Vector2i]) -> void:
 func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
 	if _is_muted():
 		return
-	_map.prop_impact(cell, broken)
+	var kind: String = _map.prop_impact(cell, broken)
+	if broken:
+		_sounds.play_break(kind)
 	# 맞은 상자와 바위벽은 피해·소리와 같은 순간부터 흔들린다. 바위는 굴러가는 연출이 따로 있다.
 	var prop: CombatGrid.Prop = _actions.grid.prop_at(cell)
 	if not broken and prop != null and prop.kind != "rock":
@@ -533,6 +539,27 @@ func _on_prop_raised(prop: CombatGrid.Prop) -> void:
 	if _is_muted():
 		return
 	_map.raise_prop(prop)
+	_sounds.play(&"wall_rise")
+
+
+## 소리는 몸짓에 맞춘다. 밀치기는 몸이 닿고 굴림이 끝난 순간, 효시는 화살을 놓는 순간에 난다.
+func _on_acted(unit: CombatUnit, action: String) -> void:
+	if _is_muted():
+		return
+	var generation: int = _map.revision
+	if action == "shove":
+		while _is_running(_touch) or not _open_rolls.is_empty():
+			await get_tree().process_frame
+	elif action == "whistle" and unit.has_swing():
+		await get_tree().create_timer(duration(unit.swing_time(0, unit.swing_strike_frame())), false).timeout
+	if generation == _map.revision:
+		_sounds.play_action(action)
+
+
+## 적의 턴 중에 플레이어에게 묻는 창이 뜬다.
+func _on_reaction_requested(_kind: String, _prompt: String) -> void:
+	if not _is_muted():
+		_sounds.play(&"reaction_alert")
 
 
 ## 타격 섬광·히트스톱·빗나감 잔상(#559). 이어하기 재실행에서는 피해 팝업·피격음처럼 생략한다.
@@ -788,6 +815,7 @@ func _shoot(actor: CombatUnit, destination: Vector2) -> void:
 		return
 	if not bool(definition.get("direct_fire", false)):
 		return
+	_sounds.play(&"bow_shot")
 	# 오른쪽을 향한 16×5 도트 화살(위아래 대칭). 유닛처럼 0.5배로 그리고, 왼쪽은 회전으로 뒤집힌다.
 	var arrow: Sprite2D = Sprite2D.new()
 	arrow.name = "Arrow"

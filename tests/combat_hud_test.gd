@@ -654,6 +654,21 @@ func _test_reflex_dialog() -> void:
 		and hud.get_viewport_rect().encloses(hud.reflex_banner.get_global_rect()), "반사신경 배너가 유닛 정보 칸을 가리지 않고 화면 안: %s" % hud.reflex_banner.get_global_rect())
 	_check(hud.reflex_banner.visible and not dialog.visible and hud.is_reaction_open()
 		and hud.reflex_skip_button.text == "[Esc] 넘기기", "반사신경: 중앙 모달 대신 비모달 배너와 넘기기 버튼 표시")
+	# 피할 유닛이 배너 뒤에 있으면 배너가 아래로 비킨다.
+	var camera: Camera2D = root.get_camera_2d()
+	var camera_at: Vector2 = camera.position
+	var covered: Vector2 = hud.reflex_banner.get_global_rect().get_center()
+	var stands: Vector2 = units[1].get_global_transform_with_canvas().origin
+	camera.position += (stands - covered) / camera.zoom
+	camera.force_update_scroll()
+	hud.show_reaction("reflex", "밝은 칸을 좌클릭하면 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 2 → 1", cells, units[1])
+	await process_frame
+	_check(not hud.reflex_banner.get_global_rect().has_point(units[1].get_global_transform_with_canvas().origin - Vector2(0, 16))
+		and hud.get_viewport_rect().encloses(hud.reflex_banner.get_global_rect())
+		and not hud.reflex_banner.get_global_rect().intersects((hud.get_node("CombatLog") as Control).get_global_rect())
+		and hud.reflex_banner.find_child("Portrait", true, false).visible, "피할 유닛을 가리지 않고 초상으로 누구인지 보임: %s" % hud.reflex_banner.get_global_rect())
+	camera.position = camera_at
+	camera.force_update_scroll()
 	hud.reflex_skip_button.pressed.emit()
 	_check(not hud.reflex_banner.visible and not hud.is_reaction_open() and skipped == [false],
 		"넘기기 버튼을 누르면 배너를 닫고 반응을 넘김")
@@ -1083,6 +1098,9 @@ func _test_log_and_status() -> void:
 	_check(hud.message_label.get_parsed_text().replace("\u00a0", " ") == "새끼 거미 공격: 명중\n아군 전사에게 피해 4 · 남은 HP 7"
 		and hud.message_label.size.y >= hud.message_label.get_content_height() and log_panel.size.y <= collapsed_height + 4.0,
 		"굵은 글자가 든 두 기록: %s %.1f" % [hud.message_label.get_parsed_text(), log_panel.size.y])
+	hud.add_log("풋내기 야만인에게 피해 18 · 남은 HP 128")
+	_check(not hud.message_label.get_parsed_text().split("\n")[-2].ends_with("·") and "\n남은" in hud.message_label.get_parsed_text(), "넘치는 기록은 가운뎃점 없이 줄을 바꾼다: " + hud.message_label.get_parsed_text())
+	hud.add_log("아군 전사에게 피해 4 (힘 d4 1 + 3) · 남은 HP 7")
 	# 긴 기록은 줄을 바꿔 세 줄까지 쓰고, 그래도 넘치면 앞 기록을 통째로 뺀다.
 	hud.add_log("아군 궁수 공격 대상이 없어 다음 차례까지 주변에서 기다림")
 	_check(hud.message_label.get_line_count() == 3 and hud.message_label.get_parsed_text().begins_with("아군 전사에게 피해 4")

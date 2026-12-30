@@ -201,6 +201,9 @@ func _ready() -> void:
 			hud.focus_start_battle()
 	else:
 		_start_stage(true)
+		# 다른 화면을 먼저 여는 시험용 진입에서는 가려진 전투의 막 시작 소리를 내지 않는다.
+		if _test_loadout or not _test_facility.is_empty():
+			sounds.stop_all()
 		if not _test_facility.is_empty():
 			_open_test_facility()
 		elif _test_loadout:
@@ -329,6 +332,7 @@ func _start_stage(restore_act: bool) -> void:
 	# 첫 전투 안내가 화면을 어둡게 하고 누를 곳을 짚는 동안에는 겹치지 않게 띄우지 않는다.
 	if progress.starts_act() and tutorial.current_step().is_empty():
 		hud.act_card.play(progress.act_number())
+		sounds.play(&"act_start")
 
 
 ## 유니크를 모두 지금 막의 수치로 굴려 가방에 넣고 정비를 연다. 마치면 `_finish_preparation()`이 이 스테이지를 새로 시작한다.
@@ -373,7 +377,9 @@ func start_battle() -> void:
 	_save_pending = true
 	get_viewport().gui_release_focus()
 	sounds.start_ambient(actions.grid)
-	presentation.on_turn_started(turns.current_unit)
+	# 보스가 있으면 보스 등장 소리가 첫 턴 신호를 대신한다.
+	if _boss_to_introduce() == null:
+		presentation.on_turn_started(turns.current_unit)
 	actions.apply_battle_start_effects()
 	_update_turn_ui()
 	_show_boss_intro()
@@ -1637,15 +1643,22 @@ func _victory_hop() -> void:
 ## 보스가 있는 전투를 시작할 때 카메라가 보스를 비추고 지금 쓰는 표시 이름으로 이름표를 잠깐 띄운다(#1044).
 ## 아군 입력은 막지 않는다. 적이 먼저 행동하면 첫 행동 전 멈춤이 비추기가 끝날 때까지 기다린다. 이어하기 재실행에서는 하지 않는다.
 func _show_boss_intro() -> void:
-	if _replaying():
+	var boss: CombatUnit = _boss_to_introduce()
+	if boss == null:
 		return
-	for unit: CombatUnit in units:
-		if unit.is_boss() and unit.hit_points > 0:
-			# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표만 띄운다.
-			if GameSettings.shake_enabled:
-				camera.glance_at(unit, BOSS_INTRO_HOLD)
-			presentation.show_nameplate(unit, unit.get_display_name(), BOSS_INTRO_HOLD)
-			return
+	# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표와 소리만 낸다.
+	if GameSettings.shake_enabled:
+		camera.glance_at(boss, BOSS_INTRO_HOLD)
+	presentation.show_nameplate(boss, boss.get_display_name(), BOSS_INTRO_HOLD)
+	sounds.play_boss_intro(turns.current_unit)
+
+
+func _boss_to_introduce() -> CombatUnit:
+	if not _replaying():
+		for unit: CombatUnit in units:
+			if unit.is_boss() and unit.hit_points > 0:
+				return unit
+	return null
 
 
 func _cancel_victory_wait() -> void:

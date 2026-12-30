@@ -4360,6 +4360,19 @@ func _test_poison_tick() -> void:
 	f.turns.end_turn()
 	f.turns.end_turn()
 	_check(target.hit_points == 11, "건강 d4의 눈 3은 DC 4 미달이라 독 고정1 피해")
+	# 독으로 쓰러지면 같은 호출 안에서 다음 턴이 시작된다. 소리를 고르는 ticking은 그 전에 비어야 한다.
+	f = _fixture()
+	target = f.units[2]
+	target.hit_points = 1
+	f.turns.select_unit(f.units[1])
+	f.actions.apply_status(f.units[1], target, "poison")
+	f.actions.dice = _dice_for([4], [4])
+	var ticks: Array[String] = []
+	f.actions.damaged.connect(func(_unit: Object) -> void: ticks.append(f.actions.resolution.ticking))
+	f.actions.downed.connect(func(_unit: CombatUnit) -> void: ticks.append(f.actions.resolution.ticking))
+	f.turns.end_turn()
+	f.turns.end_turn()
+	_check(ticks == ["poison", ""], "독 피해만 독으로 알리고 쓰러질 때는 비움: %s" % [ticks])
 
 
 func _test_status_fifo() -> void:

@@ -168,7 +168,7 @@ static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 		GuideStep.new(["Haggle*", "Appraise*"], TranslationServer.tr("사고팔기 전에 흥정이나 감정을 할 수 있습니다.")),
 	],
 	SHELL_CLUB: [
-		GuideStep.new(["Board"], TranslationServer.tr("주사위에서 나올 숫자에 조개를 베팅하세요.\n맞히면 배수만큼 늘어납니다.")),
+		GuideStep.new(["Board"], TranslationServer.tr("주사위에서 나올 숫자에 조개를 베팅하세요.\n맞히면 배수만큼 받습니다.")),
 		GuideStep.new(["Prize*"], TranslationServer.tr("조개를 모아 상품과 바꾸세요.")),
 	],
 	FORGE: [

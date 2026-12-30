@@ -419,7 +419,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"stealth":
 			found.append(Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("다음 내 턴까지"), TranslationServer.tr("다음 내 턴 시작까지")))
 		"oil_throw", "oil_bottle":
-			found.append_array([Fact.new("fallen", TranslationServer.tr("내성"), TranslationServer.tr("솜씨 %d 이상") % CombatGrounds.SLIP_DC,
+			found.append_array([Fact.new("fallen", TranslationServer.tr("내성"), TranslationServer.tr("대상의 %s이면 저항") % (TranslationServer.tr("솜씨 %d 이상") % CombatGrounds.SLIP_DC),
 				TranslationServer.tr("솜씨 %d 이상, 실패하면 넘어짐") % CombatGrounds.SLIP_DC), _turns(CombatGrounds.TURNS)])
 		"rock_wall":
 			found.append_array([Fact.new("hp", TranslationServer.tr("내구도"), "10"), Fact.new("area", TranslationServer.tr("높이"), "2")])
@@ -524,7 +524,7 @@ static func _halved_damage(actor: CombatUnit, skill: String, rounding: String = 
 ## 대상의 내성굴림. 펼치면 성공했을 때의 결과를 덧붙인다.
 static func _save(actor: CombatUnit, skill: String, on_success: String = "") -> Fact:
 	var short_text: String = TranslationServer.tr("%s %d 이상") % [CombatUnit.ability_name(CombatActionRules.SAVE_ABILITIES[skill]), CombatActionRules.save_dc(actor, skill)]
-	return Fact.new("save", TranslationServer.tr("내성"), TranslationServer.tr("대상의 %s") % short_text,
+	return Fact.new("save", TranslationServer.tr("내성"), TranslationServer.tr("대상의 %s이면 저항") % short_text,
 		TranslationServer.tr("대상의 %s") % short_text + ("" if on_success.is_empty() else ", " + on_success))
 
 

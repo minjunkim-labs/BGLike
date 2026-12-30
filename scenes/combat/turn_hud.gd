@@ -227,6 +227,7 @@ const ENEMY_TURN_COLOR: Color = Color("ff8a80")
 const LOG_SHADOW_COLOR: Color = Color(Color("090b0e"), 0.85)
 ## 기록 뒤의 어두운 판과 안쪽 여백. 밝은 지형이나 유닛 위에서도 글자가 4.5:1을 넘는다.
 const LOG_FACE_COLOR: Color = Color("0d0f14e0")
+const REFLEX_BANNER_TOP: float = 56.0
 const LOG_WIDTH: float = 240.0
 const REACTION_DIALOG_SIZE: Vector2i = Vector2i(280, 90)
 ## 묻는 창을 옮길 때 화면 끝에서 떨어뜨리는 거리.
@@ -345,6 +346,7 @@ var _reaction_units: Array[CombatUnit] = []
 ## 반사신경 비모달 안내 배너(#824). 맵 클릭을 막지 않고 후보 칸 선택과 넘기기를 안내한다.
 var reflex_banner: PanelContainer = PanelContainer.new()
 var _reflex_prompt_label: Label = Label.new()
+var _reflex_portrait: TextureRect = UiType.icon(null, 32.0)
 ## 반응이 처음 뜰 때만 질문 아래에 붙는 한 줄 설명.
 var _reflex_lesson_label: Label = UiType.note("")
 var reflex_skip_button: Button = Button.new()
@@ -1127,11 +1129,13 @@ func _build_reflex_banner() -> void:
 	reflex_banner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	reflex_banner.offset_right = ($UnitDetails as Control).offset_left - TOOLTIP_GAP
 	reflex_banner.offset_left = reflex_banner.offset_right
-	reflex_banner.offset_top = 56.0
+	reflex_banner.offset_top = REFLEX_BANNER_TOP
 	reflex_banner.visible = false
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	reflex_banner.add_child(row)
+	_reflex_portrait.name = "Portrait"
+	row.add_child(_reflex_portrait)
 	var text_box: VBoxContainer = VBoxContainer.new()
 	text_box.add_theme_constant_override("separation", 1)
 	row.add_child(text_box)
@@ -1529,7 +1533,7 @@ func action_details(actions: CombatActions, actor: CombatUnit, action: String) -
 func add_log(message: String) -> void:
 	_log_lines.append(message.replace("\n", " "))
 	_log_details.append(CombatLogStyle.paint(message, _log_names))
-	_log_results.append(CombatLogStyle.paint(message, _log_names, false))
+	_log_results.append(_broken_at_dot(CombatLogStyle.paint(message, _log_names, false)))
 	_log_rounds.append(_log_round())
 	while _log_lines.size() > LOG_MAX_LINES:
 		_log_lines.pop_front()
@@ -1537,6 +1541,13 @@ func add_log(message: String) -> void:
 		_log_results.pop_front()
 		_log_rounds.pop_front()
 	_refresh_log_view()
+
+
+## 한 줄에 다 들어가지 않는 기록은 마지막 ` · `에서 줄을 바꾼다. 가운뎃점이 줄 끝에 홀로 남지 않는다.
+func _broken_at_dot(line: String) -> String:
+	message_label.text = line
+	var dot: int = line.rfind(" · ")
+	return line if dot < 0 or message_label.get_line_count() < 2 else line.substr(0, dot) + "\n" + line.substr(dot + 3)
 
 
 ## reactor와 target이 있으면 창의 첫 줄(`이름 → 이름`)에 두 유닛의 초상을 함께 보인다.
@@ -1548,7 +1559,10 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = [], r
 	if kind == "reflex":
 		hide_reaction()
 		_reflex_prompt_label.text = prompt
+		_reflex_portrait.visible = reactor != null
+		_reflex_portrait.texture = CombatUnit.portrait_texture(reactor.get_art_id()) if reactor != null else null
 		reflex_banner.visible = true
+		_place_reflex_banner(reactor)
 		# 반응을 고르는 동안에는 컨트롤러 Start처럼 메뉴를 열지 않는다. Esc는 반응을 넘긴다.
 		menu_button.disabled = true
 		return
@@ -1561,6 +1575,24 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = [], r
 	reaction_dialog.exclusive = true
 	reaction_dialog.popup_centered(REACTION_DIALOG_SIZE)
 	reaction_dialog.position = _clear_of_fighters(Rect2i(reaction_dialog.position, reaction_dialog.size))
+
+
+## 배너는 위쪽에 둔다. 피할 유닛과 옆 칸이 그 뒤에 있으면 아래 기록 칸의 왼쪽으로 내린다.
+func _place_reflex_banner(reactor: CombatUnit) -> void:
+	var size_needed: Vector2 = reflex_banner.get_combined_minimum_size()
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var right: float = ($UnitDetails as Control).offset_left - TOOLTIP_GAP
+	var top: float = REFLEX_BANNER_TOP
+	if reactor != null and reactor.is_inside_tree():
+		var around: Rect2 = reactor.get_global_transform_with_canvas() * Rect2(-64, reactor.floor_offset_y - 48, 128, 80)
+		if around.intersects(Rect2(Vector2(view.x + right - size_needed.x, top), size_needed)):
+			right = -LOG_WIDTH - 6.0 - TOOLTIP_GAP
+			top = view.y - DOCK_TOTAL_HEIGHT - 8.0 - size_needed.y
+	reflex_banner.offset_right = right
+	reflex_banner.offset_left = right
+	reflex_banner.offset_top = top
+	reflex_banner.offset_bottom = top
+	reflex_banner.reset_size()
 
 
 ## 반격과 기회 공격을 묻는 창이 싸우는 두 유닛을 덜 가리는 자리. 가운데에서 가까운 자리부터 본다.

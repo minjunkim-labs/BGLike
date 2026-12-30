@@ -197,9 +197,11 @@ func _test_input() -> void:
 func _test_actions() -> void:
 	screen.choose(ShellClubScreen.BUY)
 	_check(not screen.board.is_pointing() and club.shells == 2, "고르기만 해서는 사지 않음")
+	_check(_button("Buy").get_meta(&"press_cue", &"") == &"coins", "골드로 사는 버튼은 동전 소리를 냄")
 	_button("Buy").pressed.emit()
 	_check(club.shells == 3 and loot.gold == 50, "버튼을 눌러야 50G에 삼")
 	screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.POTION)
+	_check(not _button("Exchange").has_meta(&"press_cue"), "조개로 바꾸는 버튼은 보통 클릭 소리")
 	_button("Exchange").pressed.emit()
 	_check(club.shells == 2 and loot.bag.size() == 1 and _button("Exchange").disabled, "상품은 한 번만 바꿈")
 	screen.choose(ShellClubScreen.DIE % 0)
@@ -354,7 +356,7 @@ func _test_collect() -> void:
 	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
 		and not screen.leave_button.disabled and screen.leave_button.tooltip_text.is_empty(), "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
 	_check(screen._result == null and screen.board._landed().is_empty() and screen.roll_button.disabled, "받은 조개는 판에 남아 보이지 않음")
-	_check(screen.leave_note.visible and (screen.leave_note.get_child(1) as Label).text == "나가면 조개 6개 소멸", "나가면 사라질 조개 수를 버튼 옆에 보임")
+	_check(screen.leave_note.visible and (screen.leave_note.get_child(1) as Label).text == "나가면 조개 모두 소멸", "나가면 조개가 사라지는 것을 버튼 옆에 보임")
 	club.shells = 0
 	screen.refresh()
 	_check(not screen.leave_note.visible, "조개가 없으면 사라질 것도 알리지 않음")
