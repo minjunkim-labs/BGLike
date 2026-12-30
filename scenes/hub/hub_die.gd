@@ -6,6 +6,9 @@ extends HBoxContainer
 const DIE_SIDE: float = 48.0
 const NUMBER_WIDTH: float = 30.0
 
+## 멈춘 눈이 좋은 결과인지. 눈이 높아도 건 것을 못 맞혔으면 MISS다. 걸거나 노린 것이 없는 굴림만 PLAIN이다.
+enum Outcome { PLAIN, HIT, MISS }
+
 var sides: int
 ## 절대성공이 되는 면의 수.
 var absolutes: int
@@ -30,15 +33,16 @@ func _init(die_sides: int, absolute_faces: int = 0) -> void:
 
 
 ## 굴림 없이 멈춘 면을 보인다. 이어한 화면이 쓴다.
-func settle(face: int) -> void:
+func settle(face: int, outcome: Outcome = Outcome.PLAIN) -> void:
 	value = face
 	_number.text = CombatChecks.face_text(sides, face, absolutes)
-	_number.add_theme_color_override("font_color", UiType.BAD_COLOR if face == 1 else UiType.LIT_COLOR)
-	_art.texture = CombatDiceRollView.die_texture(sides, _state(face))
+	_number.add_theme_color_override("font_color", UiType.BAD_COLOR if face == 1
+		else UiType.TEXT_COLOR if outcome == Outcome.MISS else UiType.LIT_COLOR)
+	_art.texture = CombatDiceRollView.die_texture(sides, state_of(face, outcome))
 
 
 ## 굴리다가 face에서 멈춘다. 끝날 때까지 기다릴 수 있다.
-func roll_to(face: int) -> void:
+func roll_to(face: int, outcome: Outcome = Outcome.PLAIN) -> void:
 	_play(SoundVariants.build(SoundVariants.variant_paths("res://scenes/combat/audio/", "dice_roll",
 		CombatDiceRollView.ROLL_SOUND_VARIANTS), CombatDiceRollView.ROLL_SOUND_PITCH))
 	var last: int = -1
@@ -56,18 +60,23 @@ func roll_to(face: int) -> void:
 		if not can_process():
 			continue
 		elapsed += get_process_delta_time()
-	settle(face)
-	_play(CombatDiceRollView.FAILURE_SOUND if face == 1 else CombatDiceRollView.SUCCESS_SOUND)
+	settle(face, outcome)
+	_play(CombatDiceRollView.FAILURE_SOUND if sounds_like_failure(face, outcome) else CombatDiceRollView.SUCCESS_SOUND)
 
 
-## 눈에 맞는 주사위 그림 이름. 전투와 달리 기준값이 없어 절대실패가 아니면 성공 그림이다.
-func _state(face: int) -> String:
+## 멈출 때 실패 소리를 낼지. 소리와 그림은 늘 같은 결과를 말한다.
+static func sounds_like_failure(face: int, outcome: Outcome) -> bool:
+	return face == 1 or outcome == Outcome.MISS
+
+
+## 눈과 결과에 맞는 주사위 그림 이름. 절대성공 눈도 건 것을 못 맞혔으면 실패 그림이다.
+func state_of(face: int, outcome: Outcome) -> String:
 	match CombatChecks.face_kind(sides, face, absolutes):
-		CombatChecks.Face.ABSOLUTE_SUCCESS:
-			return "absolute_success"
 		CombatChecks.Face.ABSOLUTE_FAILURE:
 			return "absolute_failure"
-	return "success"
+		CombatChecks.Face.ABSOLUTE_SUCCESS:
+			return "failure" if outcome == Outcome.MISS else "absolute_success"
+	return "failure" if outcome == Outcome.MISS else "success"
 
 
 func _play(stream: AudioStream) -> void:

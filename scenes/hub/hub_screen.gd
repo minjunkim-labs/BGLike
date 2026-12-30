@@ -15,6 +15,8 @@ const SCREEN_MARGIN: int = 6
 const DETAIL_HEIGHT: float = 80.0
 ## 설명 칸 오른쪽의 동작 버튼과, 그것을 할 수 없는 이유의 폭.
 const ACTION_WIDTH: float = 104.0
+## 순서 숫자가 든 네모의 한 변.
+const STEP_SIDE: float = 14.0
 
 var rules: HubRules
 var title_label: Label
@@ -180,6 +182,22 @@ func make_button(text: String, node_name: String) -> Button:
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tooltip.attach(button)
 	return button
+
+
+## 처음 온 사람도 어디부터 볼지 알게, 판마다 할 일의 순서를 금색 숫자와 짧은 이름으로 단다.
+func make_step(order: int, text: String) -> HBoxContainer:
+	var mark: PanelContainer = PanelContainer.new()
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.custom_minimum_size = Vector2(STEP_SIDE, STEP_SIDE)
+	var face: StyleBoxFlat = StyleBoxFlat.new()
+	face.bg_color = UiType.HEADING_BAR_COLOR
+	mark.add_theme_stylebox_override("panel", face)
+	var number: Label = UiType.value(str(order))
+	number.add_theme_color_override("font_color", VOID_COLOR)
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.add_child(number)
+	return UiType.row([mark, UiType.subject(text)], 5)
 
 
 ## 설명 칸 오른쪽에 적는, 할 수 없는 이유. 한 줄로 두면 영어에서 설명이 좁아져 잘리거나 화면 폭을 넘어 `나가기`를 밀어내므로 버튼 폭 안에서 줄을 바꾼다(#1183).
