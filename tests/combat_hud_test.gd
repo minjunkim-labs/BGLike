@@ -375,9 +375,9 @@ func _test_ability_panel_tooltips() -> void:
 	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
 		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
 		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기\n절대실패(20면 중 1면): 명중·내성 실패"),
-		"장비 가감은 주사위 위에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
+		"장비 가감은 주사위 뒤에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
 	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
-		"기본 공격에 쓰는 주사위 하나에만 칼 표시")
+		"기본 공격에 쓰는 능력치 하나에만 칼 표시")
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	str_slot.grab_focus()
 	tooltip.call("_update")
@@ -439,8 +439,8 @@ func _test_ability_panel_tooltips() -> void:
 	for unit: CombatUnit in units:
 		hud.show_unit(unit)
 		right_edges.append(details.position.x + details.size.x)
-	_check(slots.all(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.icon_rect.visible and not slot.name_label.visible) and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
-		"영어는 능력치 이름 대신 그림을 쓰고 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
+	_check(slots.all(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.icon_rect.visible and slot.die_label.visible and not slot.name_label.visible) and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
+		"영어는 능력치 이름을 빼고 그림과 주사위만 쓰고 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
 	var enemy_turn: bool = hud.get("_current_enemy_turn")
 	var round_before: int = hud.get("_current_round")
 	hud.set("_current_round", 28)
@@ -557,7 +557,7 @@ func _test_warrior() -> void:
 	hud.stats_toggle_button.pressed.emit()
 	_check(not hud.is_stats_expanded() and not hud.ability_grid.is_visible_in_tree() and hud.stats_toggle_button.text == "▾"
 		and hud.stat_cells["attack"].is_visible_in_tree() and hud.status_row.is_visible_in_tree(),
-		"접으면 능력치 주사위만 숨고 수치와 걸린 효과는 남음")
+		"접으면 능력치만 숨고 수치와 걸린 효과는 남음")
 	hud.stats_toggle_button.pressed.emit()
 	_check(hud.is_stats_expanded() and hud.ability_grid.is_visible_in_tree() and hud.stats_toggle_button.text == "▴", "다시 누르면 펼침")
 	for action: String in warrior_actions:

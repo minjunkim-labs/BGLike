@@ -375,7 +375,7 @@ var menu_button: Button = Button.new()
 ## 결과 창의 어두운 막이 `menu_button`을 덮으므로, 막 위 같은 자리에 하나 더 둔다.
 var result_menu_button: Button = Button.new()
 var speed_hint: Label = Label.new()
-## 상단 우측 유닛 정보의 초상·능력치 접기 버튼·접히는 능력치 주사위(#910).
+## 상단 우측 유닛 정보의 초상·능력치 접기 버튼·접히는 능력치(#910).
 var unit_portrait: TextureRect = TextureRect.new()
 var _portrait_tile: PanelContainer = PanelContainer.new()
 ## 유닛 정보 칸의 얼굴 뒤에 까는 편 색 틀. 키는 아군인지다.
@@ -642,7 +642,7 @@ func _ready() -> void:
 	prop_tag.obstacles = panel_rects
 	add_child(prop_tag)
 	# 호버 설명은 왼쪽 열(x 8, 최대 폭 240, 스킬 설명 창은 248) 전용이다. 스킬·패시브는 독 위, 초상은 상단 아래다(#555, #619, #910).
-	# 유닛 정보 안의 수치·주사위·상태·적 스킬 설명은 그 칸 바로 아래다. "…"로 줄인 이름은 그 칸 바로 아래다(#964).
+	# 유닛 정보 안의 수치·능력치·상태·적 스킬 설명은 그 칸 바로 아래다. "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
 		if target == _unit_tip_anchor:
@@ -873,7 +873,7 @@ func _order_strip_width(limit: float) -> float:
 	return limit
 
 
-## 상단 우측 유닛 정보: 얼굴·이름·HP, 수치 한 줄, 능력치 주사위 한 줄, 걸린 효과, 적의 스킬(#910).
+## 상단 우측 유닛 정보: 얼굴·이름·HP, 수치 두 줄, 능력치 두 줄, 걸린 효과, 적의 스킬(#910).
 func _configure_unit_card() -> void:
 	var details: VBoxContainer = $UnitDetails as VBoxContainer
 	details.anchor_left = 1.0
@@ -962,7 +962,7 @@ func _configure_unit_card() -> void:
 	stats_details_box.name = "StatsDetails"
 	stats_details_box.add_theme_constant_override("separation", 2)
 	ability_grid.reparent(stats_details_box)
-	# 걸린 효과와 적의 스킬은 주사위를 접어 두어도 보인다.
+	# 걸린 효과와 적의 스킬은 능력치를 접어 두어도 보인다.
 	info.move_child(status_row, -1)
 	info.add_child(enemy_skill_row)
 	_refresh_stats()
@@ -1228,7 +1228,7 @@ func _build_staging() -> void:
 	staging_bar.add_child(start_button)
 
 
-## 유닛 정보의 능력치 주사위 6칸을 만든다(#795, #824).
+## 유닛 정보의 능력치 6칸을 만든다(#795, #824).
 func _build_ability_slots() -> void:
 	for index: int in range(CombatUnit.ABILITY_IDS.size()):
 		var slot: CombatUnitCard.AbilitySlot = CombatUnitCard.AbilitySlot.new(index as CombatUnit.Ability)

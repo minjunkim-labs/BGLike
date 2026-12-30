@@ -10,20 +10,17 @@ const BADGE_SIDE: float = 24.0
 const RESULTS: Array[String] = ["success", "failure", "absolute_success", "absolute_failure"]
 const ROLLING_FRAMES: int = 4
 ## 눈의 가운데를 두는 자리(48칸 기준). 앞의 것은 한 자리, 뒤의 것은 두 자리 숫자다. 숫자가 앞면 안에 다 들어가고
-## 모서리 선에 닿지 않는 자리를 draw_dice.py의 앞면에서 골랐다. 두 자리 눈이 나오지 않는 주사위에는 하나뿐이다.
+## 모서리 선에 닿지 않는 자리를 멈춘 그림의 앞면에서 골랐다. 두 자리 눈이 나오지 않는 주사위에는 하나뿐이다.
 const NUMBER_CENTERS: Dictionary[int, Array] = {
-	4: [Vector2i(20, 28)], 6: [Vector2i(20, 27)], 8: [Vector2i(24, 20)],
-	10: [Vector2i(24, 23), Vector2i(24, 24)], 12: [Vector2i(24, 24), Vector2i(24, 24)], 20: [Vector2i(24, 25), Vector2i(24, 26)],
+	4: [Vector2i(24, 31)], 6: [Vector2i(21, 28)], 8: [Vector2i(24, 19)],
+	10: [Vector2i(24, 26), Vector2i(24, 26)], 12: [Vector2i(24, 26), Vector2i(24, 26)], 20: [Vector2i(24, 26), Vector2i(24, 27)],
 }
 ## 앞면에 쓰는 도트 숫자. 0부터 9까지 한 칸씩이고, 칸의 왼쪽부터 폭만큼 그린다.
-## 밝은 앞면(d20)에서도 읽히게 숫자 둘레를 한 텍셀 더 어둡게 두르고 숫자의 아래쪽 그늘을 밝힌다.
+## 밝은 앞면(d20)에서도 읽히게 숫자의 아래쪽 그늘을 밝힌다.
 const DIGITS: Texture2D = preload("res://scenes/combat/art/dice/digits.png")
 const DIGIT_CELL: Vector2i = Vector2i(8, 11)
 const DIGIT_WIDTHS: Array[int] = [8, 5, 8, 8, 8, 8, 8, 8, 8, 8]
-const DIGIT_EDGE_COLOR: Color = Color("090b0e")
 const DIGIT_LIGHT: Color = Color(1.35, 1.35, 1.35)
-const DIGIT_EDGE: Array[Vector2] = [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0),
-	Vector2(1, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]
 
 static var _textures: Dictionary[String, Texture2D] = {}
 
@@ -56,10 +53,7 @@ static func number_rect(sides: int, text: String) -> Rect2i:
 static func draw_number(canvas: CanvasItem, sides: int, text: String, die: Vector2, tint: Color = Color.WHITE) -> void:
 	if not text.is_valid_int():
 		return
-	var at: Vector2 = die + Vector2(number_rect(sides, text).position)
-	for edge: Vector2 in DIGIT_EDGE:
-		_draw_digits(canvas, text, at + edge, Color(DIGIT_EDGE_COLOR, tint.a))
-	_draw_digits(canvas, text, at, tint * DIGIT_LIGHT)
+	_draw_digits(canvas, text, die + Vector2(number_rect(sides, text).position), tint * DIGIT_LIGHT)
 
 
 static func _draw_digits(canvas: CanvasItem, text: String, at: Vector2, tint: Color) -> void:

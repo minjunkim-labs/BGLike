@@ -1,4 +1,4 @@
-"""Seam: the public CLI of scenes/combat/art/sources/dice/draw_dice.py (docs/design/combat/dice-presentation.md, 도트 디자인 절)."""
+"""Seam: the public CLIs of cut_dice_sheets.py and draw_dice.py in scenes/combat/art/sources/dice (docs/design/combat/dice-presentation.md, 도트 디자인 절)."""
 
 from pathlib import Path
 import hashlib
@@ -13,7 +13,9 @@ import unittest
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-GENERATOR = ROOT / "scenes/combat/art/sources/dice/draw_dice.py"
+SOURCES = ROOT / "scenes/combat/art/sources/dice"
+GENERATOR = SOURCES / "draw_dice.py"
+CUTTER = SOURCES / "cut_dice_sheets.py"
 SHEET = ROOT / "docs/design/combat/images/dice_states.png"
 SIDES = (4, 6, 8, 10, 12, 20)
 RESULTS = ("success", "failure", "absolute_success", "absolute_failure")
@@ -22,12 +24,18 @@ FAILURE = (0xDF, 0x62, 0x56)
 GOLD = (0xF4, 0xCF, 0x69)
 PURPLE = (0x7A, 0x4A, 0x94)
 OUTLINE = (0x09, 0x0B, 0x0E)
-GLINT = (0xFF, 0xFF, 0xFF)
-EDGE = (0xF2, 0xE9, 0xD8)
+TRAIL = (0x9A, 0xA3, 0xB2)
 
 
 def run_generator(*args):
     subprocess.run([sys.executable, str(GENERATOR), *map(str, args)], check=True, capture_output=True)
+
+
+def load(script):
+    spec = importlib.util.spec_from_file_location(script.stem, script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def read_pixels(path):
@@ -105,18 +113,26 @@ class DrawDiceTest(unittest.TestCase):
             for first, second in itertools.combinations(SIDES, 2):
                 apart = len(opaque(bodies[first]) ^ opaque(bodies[second]))
                 self.assertGreater(apart, 80, f"d{first}, d{second} 윤곽")
-                shared = colors(bodies[first]) & colors(bodies[second])
-                # 외곽선, 반짝임, 가장 밝은 모서리만 함께 쓴다.
-                self.assertTrue(shared <= {OUTLINE, GLINT, EDGE}, f"d{first}, d{second} 색 {shared}")
+                self.assertEqual(colors(bodies[first]) & colors(bodies[second]), {OUTLINE}, f"d{first}, d{second} 색")
+
+    def test_upright_dice_mirror_and_keep_the_whole_ring(self):
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(output)
+            for sides in SIDES:
+                body = opaque(read_pixels(Path(output) / f"d{sides}.png")[2])
+                if sides != 6:  # 정육면체는 오른쪽 옆면이 보인다.
+                    self.assertEqual(body, {(47 - x, y) for x, y in body}, f"d{sides}은 좌우가 같다")
+                ring = {(x, y) for y, row in enumerate(read_pixels(Path(output) / f"d{sides}_success.png")[2])
+                        for x, pixel in enumerate(row) if pixel[:3] == SUCCESS and pixel[3]}
+                near = {(x + dx, y + dy) for x, y in body for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - body
+                far = {(x + dx, y + dy) for x, y in near for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - body
+                self.assertEqual(ring, near | far, f"d{sides}의 테 두 줄이 캔버스 안에 있다")
 
     def test_the_cross_sits_where_the_game_draws_the_number(self):
-        generator = importlib.util.spec_from_file_location("draw_dice", GENERATOR)
-        module = importlib.util.module_from_spec(generator)
-        generator.loader.exec_module(module)
         block = re.search(r"const NUMBER_CENTERS[^{]*\{(.*?)\}", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8"), re.S).group(1)
         centers = {int(sides): tuple((int(x), int(y)) for x, y in re.findall(r"Vector2i\((\d+), (\d+)\)", spots))
                    for sides, spots in re.findall(r"(\d+): \[(.*?)\]", block)}
-        self.assertEqual(module.MARKS, centers)
+        self.assertEqual(load(GENERATOR).MARKS, centers)
 
     def test_the_game_reads_the_digits_at_their_drawn_width(self):
         widths = re.search(r"DIGIT_WIDTHS: Array\[int\] = \[(.*?)\]", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8")).group(1)
@@ -148,13 +164,52 @@ class DrawDiceTest(unittest.TestCase):
             for name in names():
                 self.assertEqual((Path(output) / name).read_bytes(), (ART / name).read_bytes(), name)
 
-    def test_rolling_d4_keeps_the_color_it_rests_in(self):
-        def main_color(name):
-            colors = [pixel[:3] for row in read_pixels(ART / name)[2] for pixel in row if pixel[3]]
-            return max(set(colors), key=colors.count)
+    def test_a_rolling_die_keeps_the_colors_it_rests_in(self):
+        for sides in SIDES:
+            rest = colors(read_pixels(ART / f"d{sides}.png")[2])
+            for frame in ROLLING_FRAMES:
+                shown = colors(read_pixels(ART / f"d{sides}_{frame}.png")[2])
+                self.assertTrue(shown <= rest | {TRAIL}, f"d{sides} {frame} {shown - rest}")
 
-        for frame in ROLLING_FRAMES:
-            self.assertEqual(main_color(f"d4_{frame}.png"), main_color("d4.png"), frame)
+    def test_all_dice_look_equally_large(self):
+        for sides in SIDES:
+            for name in ("", *(f"_{frame}" for frame in ROLLING_FRAMES)):
+                rows = read_pixels(ART / f"d{sides}{name}.png")[2]
+                # 구르는 그림의 속도 표시는 빼고 잰다.
+                body = {(x, y) for x, y in opaque(rows) if rows[y][x][:3] != TRAIL}
+                wide, high = (max(p[i] for p in body) - min(p[i] for p in body) + 1 for i in (0, 1))
+                self.assertGreaterEqual(min(wide, high), 35, f"d{sides}{name} {wide}×{high}")
+                self.assertLessEqual(max(wide, high), 45, f"d{sides}{name} {wide}×{high}")
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Cutting the sheets requires Pillow")
+    def test_the_bodies_are_cut_from_the_kept_sheets(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as output:
+            subprocess.run([sys.executable, "-I", str(CUTTER), output], check=True, capture_output=True)
+            made = sorted(path.name for path in Path(output).iterdir())
+            self.assertEqual(made, sorted(path.name for path in (SOURCES / "bodies").iterdir()))
+            for name in made:
+                with Image.open(Path(output) / name) as cut, Image.open(SOURCES / "bodies" / name) as kept:
+                    self.assertEqual((cut.size, cut.tobytes()), (kept.size, kept.tobytes()), name)
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Cutting the sheets requires Pillow")
+    def test_both_scripts_use_the_same_colors(self):
+        self.assertEqual(load(CUTTER).COLORS, load(GENERATOR).MATERIALS)
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Cutting the sheets requires Pillow")
+    def test_no_die_is_taken_for_the_sheets_background(self):
+        from PIL import Image
+
+        cutter = load(CUTTER)
+        with Image.open(SOURCES / "sheets/dice_rest.png") as image:
+            sheet = image.convert("RGB")
+        for sides, shape in cutter.SHAPES.items():
+            # 윤곽에서 네 칸 안쪽만 본다. 시트의 테두리는 도트 칸에 맞춘 모양과 조금 다르다.
+            for y, x in itertools.product(range(48), repeat=2):
+                if all(cutter.inside(shape, x + 0.5 + dx, y + 0.5 + dy) for dx, dy in ((4, 0), (-4, 0), (0, 4), (0, -4))):
+                    color = sheet.getpixel((cutter.at(cutter.ACROSS[sides], x + 0.5), cutter.at(cutter.DOWN[sides], y + 0.5)))
+                    self.assertFalse(cutter.is_background(color), f"d{sides} ({x}, {y}) {color}")
 
     def test_sheet_is_6_rows_by_6_columns_and_matches_the_repository_copy(self):
         with tempfile.TemporaryDirectory() as output:

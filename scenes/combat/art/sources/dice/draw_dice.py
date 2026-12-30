@@ -12,9 +12,11 @@ The first form writes, for each die d{4,6,8,10,12,20}:
     d{N}_badge.png                                                 24x24, with the number of faces
 and digits.png, the ten numbers that DiceArt writes on the front facet.
 The second form writes a 4x comparison sheet (rows: sides, columns: the five resting pictures and one
-tumbling frame). Each body is the real polyhedron, projected and flat shaded, so every size has its own
-outline and its own facets. The camera stands close, so the front facet is large enough to hold the rolled
-number whole. The material goes up with the size: clay, steel, jade, sapphire, amethyst, gold.
+tumbling frame). The resting bodies and three tumbling d20 come from bodies/, which cut_dice_sheets.py cuts out of the
+generated sheets. This script adds the result rings, stars, cracks, speed marks and numbers. The generated sheet shows
+only the d20 tumbling, so the other dice tumble as real polyhedra, projected and shaded here in the same colors, with the
+same dark seams and lit edges. The badges are laid out by hand on the pixel grid (RESTING_BADGE).
+The material goes up with the size: clay, steel, jade, sapphire, amethyst, gold.
 The rolled number is not in the die picture: DiceArt draws it on top at run time. The absolute failure face has no
 number, so its cross is part of the picture.
 Standard library only (zlib, struct, binascii), so the same command writes the same bytes without Pillow.
@@ -29,6 +31,7 @@ import struct
 import sys
 import zlib
 
+HERE = Path(__file__).resolve().parent
 SIZE = 48
 BADGE = 24
 SIDES = (4, 6, 8, 10, 12, 20)
@@ -44,36 +47,42 @@ def rgb(value):
 
 OUTLINE = rgb("090B0E")
 SHEET_BACKGROUND = rgb("161A22")
-GLINT = rgb("FFFFFF")
 TRAIL = rgb("9AA3B2")
 RINGS = {"success": rgb("70C76D"), "failure": rgb("DF6256"), "absolute_success": rgb("F4CF69"), "absolute_failure": rgb("7A4A94")}
-# Dark to light. The last step is only for facet edges.
+# The colors of each die, the facet seam first and then dark to light. cut_dice_sheets.py uses the same ones.
 MATERIALS = {
-    4: ("4A2E26", "8A5C38", "B07848", "C88E6A", "EDC39C"),
-    6: ("3A4354", "525E75", "7F8A9C", "B4BCC8", "F2E9D8"),
-    8: ("205053", "488084", "6FB0A8", "9EF0E6", "F2E9D8"),
-    10: ("2D3168", "44478E", "7270C8", "8FB8FF", "F2E9D8"),
-    12: ("42294C", "5E4068", "9A72AA", "C4B5FD", "F2E9D8"),
-    20: ("6E4A24", "A06A30", "E5A952", "FFE59A", "F2E9D8"),
+    4: ("5E3326", "874C34", "B56F48", "C17B50", "D59263", "E5AA76", "F8CE9B", "FDE8C2"),
+    6: ("323D54", "465572", "61738B", "7E8FA5", "9EAABF", "B5C1CF", "D0D9E1", "F5F7F7"),
+    8: ("145B5C", "2B8B89", "42A2A1", "6DC9C8", "84DFDB", "9DE9E5", "B8F4F0", "EAFCFB"),
+    10: ("162676", "3145AF", "4D66D2", "7EA0F8", "90AFFA", "A1BCFA", "B8CFFB", "F1F6FD"),
+    12: ("461F7C", "6C35AE", "9651D7", "B26CEB", "C688F3", "D696FB", "E5B3FB", "F8E3FC"),
+    20: ("5E3A18", "996627", "C88F34", "DDA740", "F0C158", "FBD67B", "FCE296", "FDF9E1"),
 }
-# The absolute failure drains the material.
-DRAINED = ("1A1024", "2B1C38", "4A2A5C", "5E4068", "7A4A94")
-RADII = {4: 21.5, 6: 19.5, 8: 20.5, 10: 20.5, 12: 19.5, 20: 19.5}
-CENTERS = {4: (23.0, 28.0), 6: (24.0, 24.0), 8: (24.0, 24.0), 10: (24.0, 24.0), 12: (24.0, 24.0), 20: (24.0, 24.0)}
-POSES = {4: (("y", -36), ("x", 9)), 6: (("y", -20), ("x", 22)), 8: (("y", 7), ("x", 13)), 10: (("x", 17),), 12: (), 20: ()}
-TUMBLES = ((("z", 35), ("x", 30)), (("y", 50), ("z", -40)), (("x", 65), ("z", 20)), (("y", -70), ("x", 40), ("z", 75)))
-# The d4 shows only a few facets. These turns keep its lit color in front, so it rolls in the color it rests in.
-D4_TUMBLES = ((("z", 60), ("y", 30), ("x", -75)), (("z", -60), ("y", 90), ("x", 105)), (("z", 45), ("x", 45)), (("z", -120), ("y", -120), ("x", -30)))
+# The absolute failure drains the material: each color becomes the one at the same place here.
+DRAINED = ("1A1024", "2B1C38", "2B1C38", "4A2A5C", "4A2A5C", "5E4068", "5E4068", "7A4A94")
+RADII = {4: 26, 6: 22, 8: 22, 10: 22, 12: 21}
+POSES = {4: (("y", -36), ("x", 9)), 6: (("y", -20), ("x", 22)), 8: (("y", 7), ("x", 13)), 10: (("x", 17),), 12: ()}
+# Turns around y, x and z for each tumbling frame. Each shows at least two facets and a lit one.
+TUMBLES = {
+    4: ((105, -15, 45), (135, -15, 15), (90, 15, 195), (315, -30, 30)),
+    6: ((90, -45, 135), (345, 15, 225), (135, 60, 90), (330, -30, 120)),
+    8: ((165, -60, 285), (315, -45, 285), (30, -15, 345), (105, 30, 120)),
+    10: ((330, -15, 240), (30, -15, 345), (150, -60, 15), (285, -15, 195)),
+    12: ((240, 45, 165), (135, 75, 345), (330, -15, 240), (255, 75, 225)),
+}
+# The d20 frames: the three cut from the sheet, and the first one flipped over the diagonal, which keeps the light upper left.
+D20_ROLLING = ((0, False), (1, False), (0, True), (2, False))
 # Distance of the camera in body radii. Nearer makes the front facet larger.
-EYE = {4: 4.5, 6: 4.5, 8: 3.0, 10: 3.2, 12: 3.4, 20: 2.0}
-LIGHT = (-0.633, 0.652, 0.416)
-GLINTS = {12: ((14, 14, 1),), 20: ((12, 14, 1), (33, 12, 1))}
-STARS = ((5, 6), (42, 5), (4, 40), (43, 41))
-SHARDS = ((7, 44), (8, 44), (8, 45), (24, 46), (25, 46), (40, 44), (39, 44), (39, 45))
+EYE = {4: 4.5, 6: 4.5, 8: 3.0, 10: 3.2, 12: 3.4}
+LIGHT = (-0.551, 0.652, 0.521)
+# Stars in the corners of the canvas. One that would touch the ring is left out.
+STARS = ((3, 3), (44, 3), (3, 44), (44, 44))
+# Splinters below the absolute failure. One that would touch the ring is left out.
+SHARDS = (((7, 44), (8, 44), (8, 45)), ((24, 46), (25, 46)), ((40, 44), (39, 44), (39, 45)))
 CRACK = ((25, 9), (21, 18), (27, 26), (22, 39))
 # Center of the numbers of one and of two digits on the front facet, the same place as DiceArt.NUMBER_CENTERS.
 # The first is also the center of the cross on the absolute failure.
-MARKS = {4: ((20, 28),), 6: ((20, 27),), 8: ((24, 20),), 10: ((24, 23), (24, 24)), 12: ((24, 24), (24, 24)), 20: ((24, 25), (24, 26))}
+MARKS = {4: ((24, 31),), 6: ((21, 28),), 8: ((24, 19),), 10: ((24, 26), (24, 26)), 12: ((24, 26), (24, 26)), 20: ((24, 26), (24, 27))}
 # Rolled numbers: two pixel strokes, 9 pixels tall, with a one pixel outline around them.
 NUMBERS = (
     (".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."),
@@ -88,13 +97,36 @@ NUMBERS = (
     (".####.", "##..##", "##..##", "##..##", "##..##", ".#####", "....##", "##..##", ".####."),
 )
 NUMBER_CELL = (8, 11)
-# Digits of the badge, 6 pixels tall. The outline is drawn around them.
+# Digits of the badge, 7 pixels tall, cut into the front facet in the outline color.
 DIGITS = {
-    "0": (".##.", "#..#", "#..#", "#..#", "#..#", ".##."), "1": (".#", "##", ".#", ".#", ".#", ".#"),
-    "2": ("###.", "...#", ".##.", "#...", "#...", "####"), "4": ("#..#", "#..#", "####", "...#", "...#", "...#"),
-    "6": (".##.", "#...", "###.", "#..#", "#..#", ".##."), "8": (".##.", "#..#", ".##.", "#..#", "#..#", ".##."),
+    "0": (".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."), "1": (".#.", "##.", ".#.", ".#.", ".#.", ".#.", "###"),
+    "2": (".##.", "#..#", "...#", "..#.", ".#..", "#...", "####"), "4": ("#..#", "#..#", "#..#", "####", "...#", "...#", "...#"),
+    "6": (".##.", "#...", "#...", "###.", "#..#", "#..#", ".##."), "8": (".##.", "#..#", "#..#", ".##.", "#..#", "#..#", ".##."),
 }
-BADGE_NUMBERS = {4: (9, 15), 6: (10, 13), 8: (12, 10), 10: (12, 12), 12: (12, 12), 20: (12, 13)}
+# Middle of the badge number.
+BADGE_NUMBERS = {4: (12, 15), 6: (10, 15), 8: (12, 11), 10: (12, 11), 12: (12, 12), 20: (12, 14)}
+
+
+def twelve(center, outer, inner, tones):
+    """Facets of the d12: the front pentagon and the five around it, clockwise from the upper right."""
+    ring = lambda count, radius: [(center[0] + radius * math.sin(math.tau * i / count), center[1] - radius * math.cos(math.tau * i / count))
+                                  for i in range(count)]
+    rim, front = ring(10, outer), ring(5, inner)
+    return ((tones[0], front),) + tuple(
+        (tone, (front[i], rim[2 * i], rim[2 * i + 1], rim[(2 * i + 2) % 10], front[(i + 1) % 5])) for i, tone in enumerate(tones[1:]))
+
+
+# Facets of the badge as (place in MATERIALS, corners), the front facet first.
+RESTING_BADGE = {
+    4: ((5, ((12, 1), (22, 21), (2, 21))),),
+    6: ((5, ((2, 7), (17, 7), (17, 22), (2, 22))), (3, ((2, 7), (7, 2), (22, 2), (17, 7))), (2, ((17, 7), (22, 2), (22, 17), (17, 22)))),
+    8: ((5, ((12, 1), (23, 17), (1, 17))), (2, ((1, 17), (23, 17), (12, 23)))),
+    10: ((5, ((12, 1), (20, 15), (12, 19), (4, 15))), (3, ((12, 1), (4, 15), (1, 13))), (2, ((12, 1), (20, 15), (23, 13))),
+         (1, ((1, 13), (4, 15), (12, 19), (20, 15), (23, 13), (12, 23)))),
+    12: twelve((12, 12.25), 11.2, 8, (5, 2, 2, 1, 2, 3)),
+    20: ((5, ((12, 2), (22, 19), (2, 19))), (3, ((12, 2), (2, 19), (2, 6), (12, 1))),
+         (2, ((12, 2), (12, 1), (22, 6), (22, 19))), (1, ((2, 19), (22, 19), (12, 23)))),
+}
 
 
 def dot(a, b):
@@ -150,7 +182,8 @@ def facets(points):
 
 
 def body(sides):
-    """Vertices of the die, turned to its resting pose and scaled to radius 1."""
+    """Vertices of the die in the pose it tumbles from, scaled to radius 1. The d20 has none: its frames come from the sheet."""
+    assert sides in RADII, sides
     if sides == 4:
         points = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
     elif sides == 6:
@@ -160,11 +193,9 @@ def body(sides):
     elif sides == 10:
         points = [(math.cos(math.radians(36 * i)), 0.105 if i % 2 else -0.105, math.sin(math.radians(36 * i))) for i in range(10)]
         points += [(0, 1, 0), (0, -1, 0)]
-    elif sides == 12:
+    else:
         points = list(product((-1, 1), repeat=3))
         points += [p for a in (-1 / GOLDEN, 1 / GOLDEN) for b in (-GOLDEN, GOLDEN) for p in ((0, a, b), (a, b, 0), (b, 0, a))]
-    else:
-        points = [p for a in (-1, 1) for b in (-GOLDEN, GOLDEN) for p in ((0, a, b), (a, b, 0), (b, 0, a))]
     longest = max(math.sqrt(dot(p, p)) for p in points)
     points = [tuple(v / longest for v in p) for p in points]
     if sides == 4:
@@ -174,7 +205,7 @@ def body(sides):
         points = turn(points, "y", 45)
     elif sides == 10:
         points = turn(points, "y", -azimuth(points, lambda normal: normal[1] > 0))
-    elif sides in (12, 20):
+    elif sides == 12:
         on, normal = facets(points)[0]
         corners = [points[i] for i in on]
         points = face_viewer(points, normal, minus(corners[0], middle(corners)))
@@ -205,43 +236,48 @@ def corners_in_order(points, on, normal):
     return sorted(corners, key=lambda p: math.atan2(dot(minus(p, center), w), dot(minus(p, center), u)))
 
 
-def paint(sides, tumble=(), size=SIZE, zoom=1.0, ramp=None):
-    """Flat shaded body with bright facet edges and a one pixel outline: {(x, y): color}."""
-    points = body(sides)
-    for axis, degrees in tumble:
-        points = turn(points, axis, degrees)
-    center = CENTERS[sides] if not tumble else (SIZE / 2, SIZE / 2)
-    cx, cy = center[0] * size / SIZE, center[1] * size / SIZE
-    radius = RADII[sides] * size / SIZE * zoom
-    eye = EYE[sides]
-    see = lambda p: (cx + p[0] * radius * (eye - 0.2) / (eye - p[2]), cy - p[1] * radius * (eye - 0.2) / (eye - p[2]))
-    colors = [rgb(value) for value in ramp or MATERIALS[sides]]
-    shown = []
-    for on, normal in facets(points):
-        if dot(normal, minus((0, 0, eye), points[on[0]])) > 0.03:
-            polygon = [see(p) for p in corners_in_order(points, on, normal)]
-            tone = int((dot(normal, LIGHT) + 0.35) / 1.3 * (len(colors) - 1))
-            shown.append((polygon, max(0, min(len(colors) - 2, tone)), normal[2]))
-    front = max(range(len(shown)), key=lambda i: shown[i][2])
-    shown = [(p, min(t, 2) if i == front else t) for i, (p, t, _) in enumerate(shown)]
+def shade(polygons, colors, size):
+    """Flat facets, given in polygons as (place in colors, corners), with dark seams, lit upper left edges and a one pixel outline."""
     owner = {}
     for y in range(size):
         for x in range(size):
-            for index, (polygon, _) in enumerate(shown):
+            for index, (_, polygon) in enumerate(polygons):
                 if inside(polygon, x + 0.5, y + 0.5):
                     owner[(x, y)] = index
                     break
     canvas = {}
     for (x, y), index in owner.items():
-        tone = shown[index][1]
-        beside = [owner[p] for p in ((x + 1, y), (x, y + 1)) if owner.get(p, index) != index]
-        if beside:
-            tone = max([tone] + [shown[i][1] for i in beside]) + 1
-        canvas[(x, y)] = colors[tone]
-    for p in around(set(canvas)):
-        if 0 <= p[0] < size and 0 <= p[1] < size:
-            canvas[p] = OUTLINE
+        tone = polygons[index][0]
+        if any(owner.get(p, index) != index for p in ((x + 1, y), (x, y + 1))):
+            tone = 0
+        elif any(owner.get(p) != index for p in ((x - 1, y), (x, y - 1))):
+            tone = 7 if tone >= 4 else tone + 1
+        canvas[(x, y)] = rgb(colors[tone])
+    canvas.update({p: OUTLINE for p in around(set(canvas))})
     return canvas
+
+
+def tumbled(sides, turns):
+    """The real polyhedron, turned, projected to the middle of the canvas and shaded: {(x, y): color}."""
+    points = body(sides)
+    for axis, degrees in zip("yxz", turns):
+        points = turn(points, axis, degrees)
+    radius, eye = RADII[sides], EYE[sides]
+    see = lambda p: (p[0] * radius * (eye - 0.2) / (eye - p[2]), -p[1] * radius * (eye - 0.2) / (eye - p[2]))
+    flat = [see(p) for p in points]
+    shift = [SIZE / 2 - (min(p[i] for p in flat) + max(p[i] for p in flat)) / 2 for i in (0, 1)]
+    shown = []
+    for on, normal in facets(points):
+        if dot(normal, minus((0, 0, eye), points[on[0]])) > 0.03:
+            tone = max(1, min(5, 1 + round((dot(normal, LIGHT) + 0.3) / 1.3 * 4)))
+            shown.append((tone, [(see(p)[0] + shift[0], see(p)[1] + shift[1]) for p in corners_in_order(points, on, normal)]))
+    return shade(shown, MATERIALS[sides], SIZE)
+
+
+def cut_body(name):
+    """A body that cut_dice_sheets.py cut out of a generated sheet: {(x, y): color}."""
+    width, _, rows = read_png(HERE / f"bodies/{name}.png")
+    return {(i % width, i // width): pixel[:3] for i, pixel in enumerate(pixel for row in rows for pixel in row) if pixel[3]}
 
 
 def around(mask):
@@ -266,18 +302,16 @@ def line(start, end):
 
 def resting(sides, result=""):
     """The die at rest. A result adds a two pixel ring in its color; the material stays, so the size stays readable."""
-    canvas = paint(sides, ramp=DRAINED if result == "absolute_failure" else None)
-    if result != "absolute_failure":
-        for x, y, arm in GLINTS.get(sides, ()):
-            put(canvas, star(x, y, arm), GLINT)
+    canvas = cut_body(f"d{sides}")
     if not result:
         return canvas
     whole = set(canvas)
     if result == "absolute_failure":
+        drained = {rgb(color): rgb(gone) for color, gone in zip(MATERIALS[sides], DRAINED)}
+        canvas = {p: drained.get(color, color) for p, color in canvas.items()}
         crack = {p for a, b in zip(CRACK, CRACK[1:]) for p in line(a, b)}
-        put(canvas, {(x + 1, y) for x, y in crack} & whole, rgb(DRAINED[4]))
+        put(canvas, {(x + 1, y) for x, y in crack} & whole, rgb(DRAINED[7]))
         put(canvas, crack & whole, OUTLINE)
-        put(canvas, set(SHARDS) - whole, RINGS[result])
         x0, y0 = MARKS[sides][0]
         ink = {(x0 + d + dx, y0 + side * d) for d in range(-4, 5) for side in (1, -1) for dx in (-1, 0, 1)}
         put(canvas, {(x + dx, y + dy) for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)}, OUTLINE)
@@ -286,15 +320,25 @@ def resting(sides, result=""):
     ring = around(whole)
     ring |= around(whole | ring)
     put(canvas, ring, RINGS[result])
+    if result == "absolute_failure":
+        for shard in SHARDS:
+            if not (set(shard) | around(set(shard))) & (whole | ring):
+                put(canvas, shard, RINGS[result])
     if result == "absolute_success":
         for x, y in STARS:
-            put(canvas, star(x, y, 2) - whole - ring, RINGS[result])
+            shape = star(x, y, 2)
+            if not (shape | around(shape)) & (whole | ring):
+                put(canvas, shape, RINGS[result])
     return canvas
 
 
 def rolling(sides, frame):
     """One tumbling frame with speed marks behind it."""
-    canvas = paint(sides, (D4_TUMBLES if sides == 4 else TUMBLES)[frame])
+    if sides == 20:
+        source, flipped = D20_ROLLING[frame]
+        canvas = {(y, x) if flipped else (x, y): color for (x, y), color in cut_body(f"d20_rolling_{source}").items()}
+    else:
+        canvas = tumbled(sides, TUMBLES[sides][frame])
     marks = set()
     for index in range(6):
         angle = math.radians(index * 60 + 15 + frame * 15)
@@ -305,8 +349,8 @@ def rolling(sides, frame):
 
 
 def badge(sides):
-    """Small die with its number of faces, for stat rows and cards."""
-    canvas = paint(sides, size=BADGE, zoom=1.16)
+    """Small die with its number of faces, for the forge's character cards."""
+    canvas = shade(RESTING_BADGE[sides], MATERIALS[sides], BADGE)
     x0, y0 = BADGE_NUMBERS[sides]
     text = str(sides)
     width = sum(len(DIGITS[c][0]) for c in text) + len(text) - 1
@@ -315,9 +359,10 @@ def badge(sides):
     for c in text:
         ink |= {(left + x, top + y) for y, row in enumerate(DIGITS[c]) for x, dot_ in enumerate(row) if dot_ == "#"}
         left += len(DIGITS[c][0]) + 1
+    # Facet edges and the lit edge stop one pixel before the number.
     halo = {(x + dx, y + dy) for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
-    put(canvas, halo, OUTLINE)
-    put(canvas, ink, GLINT)
+    put(canvas, {p for p in halo if canvas.get(p, OUTLINE) != OUTLINE}, rgb(MATERIALS[sides][RESTING_BADGE[sides][0][0]]))
+    put(canvas, ink, OUTLINE)
     return canvas
 
 
@@ -329,6 +374,36 @@ def digits():
         canvas.update({(x + dx, y + dy): OUTLINE for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)})
         canvas.update({(x, y): rgb("F2E9D8") if y < 7 else rgb("B4BCC8") for x, y in ink})
     return canvas
+
+
+def read_png(path):
+    """(width, height, rows of (r, g, b, a)) of an 8 bit RGBA picture that is not interlaced."""
+    data = path.read_bytes()
+    position, packed = 8, b""
+    while position < len(data):
+        length, kind = struct.unpack(">I4s", data[position:position + 8])
+        chunk = data[position + 8:position + 8 + length]
+        if kind == b"IHDR":
+            width, height, *form = struct.unpack(">IIBBBBB", chunk)
+            assert form == [8, 6, 0, 0, 0], path
+        elif kind == b"IDAT":
+            packed += chunk
+        position += 12 + length
+    raw, stride = zlib.decompress(packed), width * 4
+    rows, above = [], bytes(stride)
+    for y in range(height):
+        kind, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            left, up, corner = line[i - 4] if i > 3 else 0, above[i], above[i - 4] if i > 3 else 0
+            line[i] = line[i] + (0, left, up, (left + up) // 2, paeth(left, up, corner))[kind] & 255
+        rows.append([tuple(line[i:i + 4]) for i in range(0, stride, 4)])
+        above = line
+    return width, height, rows
+
+
+def paeth(left, up, corner):
+    guess = left + up - corner
+    return min((left, up, corner), key=lambda value: abs(guess - value))
 
 
 def png_chunk(kind, data):

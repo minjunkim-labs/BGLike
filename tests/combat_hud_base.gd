@@ -129,7 +129,7 @@ func _reach_edges(map: CombatMap) -> Array:
 
 func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 	var slots: Array = hud.get("_ability_slots")
-	_check(slots.size() == 6 and hud.ability_grid.columns == 6, "%s: 한 줄 능력치 주사위 6개" % label)
+	_check(slots.size() == 6 and hud.ability_grid.columns == 3, "%s: 두 줄에 세 칸씩 능력치 6개" % label)
 	for index: int in range(expected_dice.size()):
 		var slot: CombatUnitCard.AbilitySlot = slots[index]
 		var ability: CombatUnit.Ability = index as CombatUnit.Ability
@@ -137,11 +137,11 @@ func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 		var sides: int = expected_dice[index].substr(1).to_int()
 		_check(slot.accessibility_name == expected and slot.tooltip_text.begins_with(expected + "\n주사위: %d~" % CombatChecks.step(sides)),
 			"%s [%s]: 설명은 능력치 이름과 주사위로 시작: %s != %s" % [label, CombatUnit.ABILITY_IDS[index], slot.tooltip_text, expected])
-		_check(slot.die_rect.texture == DiceArt.badge(sides) and slot.die_rect.texture.get_size() == slot.die_rect.custom_minimum_size
-			and slot.die_rect.material == preload("res://scenes/combat/art/pixel_art.tres"),
-			"%s [%s]: 면의 수가 적힌 주사위 그림을 1배로 보임" % [label, CombatUnit.ABILITY_IDS[index]])
-		_check(slot.name_label.visible and slot.name_label.text == CombatUnit.ability_name(ability) and not slot.icon_rect.visible,
-			"%s [%s]: 그림 아래 능력치 이름" % [label, CombatUnit.ABILITY_IDS[index]])
+		_check(slot.icon_rect.texture == CombatUnit.ability_icon(ability) and slot.icon_rect.texture.get_size() == slot.icon_rect.custom_minimum_size * 2.0
+			and slot.icon_rect.material == preload("res://scenes/combat/art/pixel_art.tres"),
+			"%s [%s]: 능력치 그림을 0.5배로 보임" % [label, CombatUnit.ABILITY_IDS[index]])
+		_check(slot.name_label.visible and slot.name_label.text == CombatUnit.ability_name(ability) and slot.die_label.text == "d%d" % sides,
+			"%s [%s]: 그림 옆에 이름과 주사위 %s" % [label, CombatUnit.ABILITY_IDS[index], slot.die_label.text])
 
 
 ## 공격자의 절대실패면 1이라 AC와 가산에 관계없이 빗나간다.

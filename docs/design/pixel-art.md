@@ -132,7 +132,7 @@ HP·상태·피해 팝업은 그 유닛의 실제 그림 높이를 기준으로 
   - 외곽선은 어두운 바닥 위의 어두운 선이다. 바닥이 어두워서(평균 상대 휘도 약 5%) 사물 외곽선과 바닥 색의 대비비는 1.1~3.0:1이다. 사물은 외곽선 대신 지형보다 밝은 톤(밝기 0.7 대 0.5)으로 바닥과 구분한다. 유닛은 바닥보다 밝고 채도 높은 톤으로 바닥과 구분하는 것이 목표다([레퍼런스별 역할](#레퍼런스별-역할)).
 - 광원: 왼쪽 위.
 - 비율: 이 재처리는 원본 디자인을 바꾸지 않는다. 목표는 2.5~3등신이다([레퍼런스별 역할](#레퍼런스별-역할)). 유닛 12종은 [#1014](https://github.com/minjunkim-labs/BGLike/issues/1014)에서 이 비율의 PixelLab 기준 그림으로 바꿨다. 예전 시트 원본은 5~6등신이었다(전사는 #978에서 약 4등신).
-- 예외: UI 프레임과 글꼴(1배 밀도), 코드로 찍는 아이콘·이펙트·주사위(각 절의 팔레트와 윤곽), 게임 화면 밖에 쓰는 앱 아이콘(전사는 유닛 팔레트, 배경과 주사위 색은 `sources/icons/app_icon_generation.json`), 밀도가 다른 표시 항목(능력치·판정 아이콘 0.25배, 바닥 전리품 표시 0.22배, 턴 순서·유닛 정보 칸의 얼굴과 정비·캐릭터 선택의 초상 1:1).
+- 예외: UI 프레임과 글꼴(1배 밀도), 코드로 찍는 아이콘·이펙트와 생성 시트에서 오린 주사위(각 절의 팔레트와 윤곽), 게임 화면 밖에 쓰는 앱 아이콘(전사는 유닛 팔레트, 배경과 주사위 색은 `sources/icons/app_icon_generation.json`), 밀도가 다른 표시 항목(능력치·판정 아이콘 0.25배, 바닥 전리품 표시 0.22배, 턴 순서·유닛 정보 칸의 얼굴과 정비·캐릭터 선택의 초상 1:1).
 
 ### 막별 지형 색
 
@@ -286,7 +286,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 - 윤곽: 그림의 모든 바깥 가장자리에 1px `#090B0E` 윤곽을 두고, 부품 사이(검날과 손잡이, 방패 테와 면 등)에 어두운 안쪽 선을 넣는다. 예전 2px 윤곽은 쓰지 않는다.
 - 팔레트: [유닛 팔레트](#유닛-팔레트) 32색(`scenes/combat/art/sources/palettes/unit_palette.hex`)만 쓴다. 알파는 0 또는 255이고 안티앨리어싱이 없다. 팀 색은 쓰지 않는다.
 - 광원과 음영: 빛은 왼쪽 위에서 온다. 재질마다 팔레트 램프의 3~4단계를 매끈한 띠로 칠한다(왼쪽 위 가장자리를 따라 밝은 띠, 오른쪽 아래 가장자리를 따라 어두운 띠). 디더링·체크무늬·외톨이 점은 쓰지 않는다. 작고 옅은 하이라이트는 하나만 둔다.
-- 작게 보이는 아이콘([#1037](https://github.com/minjunkim-labs/BGLike/issues/1037)): 능력치와 전투 수치 아이콘은 0.25배(12 논리px)로 보인다. 원본 1px 선은 이 크기에서 뭉개지므로 윤곽만으로 알아보게 그리고, 안쪽 무늬는 원본 2px 이상으로 몇 개만 둔다. `strength.png`와 `stats/attack.png`를 이 기준으로 다시 그렸다.
+- 작게 보이는 아이콘([#1037](https://github.com/minjunkim-labs/BGLike/issues/1037)): 능력치와 전투 수치 아이콘은 0.25배(12 논리px)로 보인다. 전투의 유닛 정보에서만 능력치 아이콘을 0.5배(24 논리px)로 크게 보인다(2026-12-30). 원본 1px 선은 이 크기에서 뭉개지므로 윤곽만으로 알아보게 그리고, 안쪽 무늬는 원본 2px 이상으로 몇 개만 둔다. `strength.png`와 `stats/attack.png`를 이 기준으로 다시 그렸다.
 - 예외: 전투 수치 아이콘 중 `hp`·`ac`·`movement`는 화면 UI 색을 쓴다. 유닛 팔레트에 진짜 초록과 하늘색이 없어서다. HP는 HP 바 초록(`#38843E`·`#70C76D`·`#B2F0AE`, 가운데가 `CombatUnit.HEAL_COLOR`), AC와 이동력은 UI 하늘색 `AC_SKY`(`#2280C4`·`#5CC8FF`·`#BAECFF`)다. 이 색은 `draw_stat_icons.py`에서 아이콘마다 따로 허용한다(`hp`는 초록만, `ac`·`movement`는 하늘색만, 나머지는 유닛 팔레트만). 윤곽·강철·금색·가죽은 유닛 팔레트 그대로다.
 - 검사: 생성기는 저장 전에 `icon_style.check_palette`로 팔레트를 확인한다. `scripts/test_icon_palette.py`는 `scenes/combat/art/icons/`의 다섯 폴더(`skills`, `items`, `passives`, `stats`, `abilities`)에서 모든 불투명 픽셀이 유닛 팔레트 색(위 세 수치 아이콘은 각자의 UI 색 포함)이고 알파가 255인지, 캔버스가 48×48(패시브와 `*_pip`는 32×32)인지, `skills/attack.png`와 `items/sword.png`가 같은 바이트인지 본다.
 
@@ -379,7 +379,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 ## 능력치 아이콘 (#795)
 
-[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. 유닛 패널 능력치 줄(2026-12-29까지. 지금은 [주사위 그림](combat/combat-ui.md#유닛-정보-창-2026-12-29) 아래에 이름을 적고, 이름이 긴 언어에서만 이 아이콘을 쓴다. 전에는 2열 3줄, `[아이콘] 이름 d20` + 고대비 능력치 색), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
+[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px. 유닛 정보만 0.5배)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. [유닛 정보](combat/combat-ui.md#유닛-정보-창-2026-12-29)의 능력치 줄(2026-12-30부터 0.5배인 24 논리px. 옆에 고대비 능력치 색의 이름과 `d20`), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
 
 `scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다.
 
@@ -806,7 +806,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
 
 ## 주사위
 
-판정 주사위 그림은 48×48 RGBA 원본을 1배로 쓴다(48 논리px). 면 수마다 실제 다면체의 모양과 재질(흙·강철·옥·사파이어·자수정·황금)이 다르고, 나온 눈은 런타임이 앞면에 쓴다. `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 같은 파일을 만들고, 규격은 `sources/dice/dice_generation.json`에 있다. 결과의 테, 숫자, 배치는 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
+판정 주사위 그림은 48×48 RGBA 원본을 1배로 쓴다(48 논리px). 면 수마다 다면체의 모양과 재질(흙·강철·옥·사파이어·자수정·황금)이 다르고, 나온 눈은 런타임이 앞면에 쓴다. 몸체는 2026-12-30에 고른 Codex 생성 시트에서 오렸고(`sources/dice/cut_dice_sheets.py`), `python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice`가 결과의 테와 구르는 모습을 더해 같은 파일을 만든다. 규격과 프롬프트는 `sources/dice/dice_generation.json`에 있다. 결과의 테, 숫자, 배치는 [주사위 굴림 연출](combat/dice-presentation.md#도트-디자인-519)에 있다.
 
 ## 표시 크기 (#362)
 
@@ -862,7 +862,7 @@ python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/a
   - 정비·캐릭터 선택의 전신 `64 논리 px`, 턴 순서의 얼굴 `30 논리 px`, 유닛 정보 칸의 얼굴 `24 논리 px`(편 색 틀)는 1텍셀 = 1 논리 px로 고정한다. 턴 순서는 누구 차례인지 한눈에 읽는 자리라 2026-12-27에 전신(0.5배)에서 얼굴로 바꿨다. 30은 36 논리 px 칸에서 `조작 중` 테두리의 안쪽 폭이다. [전과 후](images/turn_faces_before_after.png).
   - 얼굴의 자리는 유닛마다 `CombatUnit.FACES`(`scenes/combat/unit.gd`)에 적는다. 새 유닛을 더하면 눈이 칸 안에 들어오는 자리를 한 줄 더한다. 빠지면 `tests/combat_hud_portrait_test.gd`가 실패한다. 새 그림 파일은 없다.
   - 화면 끝의 적 초상(`scenes/combat/edge_marks.gd`)은 전신 0.5배 그대로다. 칸 안이 18 논리 px라 1배 얼굴은 눈이나 투구가 잘려 누구인지 알기 어렵다.
-  - 현재 예외: 능력치·판정 아이콘은 48px 원본을 12 논리 px로 써서 1 논리 px에 4텍셀이다. 바닥 전리품 표시 아이콘은 배율 0.22(`scenes/combat/map.gd`)다. 재련소(24), 셸 클럽(32), 도움말(16~32)의 작은 초상은 64px 전신을 줄여 쓴다. 이 항목은 [도트 규칙](#도트-규칙)([#959](https://github.com/minjunkim-labs/BGLike/issues/959))의 밀도 예외로 남긴다.
+  - 현재 예외: 능력치·판정 아이콘은 48px 원본을 12 논리 px로 써서 1 논리 px에 4텍셀이다(전투의 유닛 정보에서는 능력치 아이콘을 24 논리 px로 쓴다). 바닥 전리품 표시 아이콘은 배율 0.22(`scenes/combat/map.gd`)다. 재련소(24), 셸 클럽(32), 도움말(16~32)의 작은 초상은 64px 전신을 줄여 쓴다. 이 항목은 [도트 규칙](#도트-규칙)([#959](https://github.com/minjunkim-labs/BGLike/issues/959))의 밀도 예외로 남긴다.
 - **맵 바깥 어둠과 비네트 (#961)**:
   - 낭떠러지는 깨진 바위 턱, 빛을 받는 윗모서리, 아래로 갈수록 어두워져 `#0D0F14`로 사라지는 벽을 칸마다 도트로 찍는다(`scenes/combat/pit_rims.gd`, 2026-12-30 플레이 피드백). 검은 구멍만 있으면 그늘과 헷갈리고(2026-12-26 기획자 피드백), 그래서 넣었던 밝은 선과 빗금은 눈금처럼 보였다. 턱은 1~3텍셀 나오고 벽은 15텍셀까지 보이며, 바위 색은 막마다 땅 색에 맞춘다(`terrain/cliff_colors.png`, `sources/terrain/draw_cliff_colors.py`가 마스터 팔레트에서 만든다). 뒤쪽 이웃이 물이면 물이 벽을 타고 떨어진다(4장, 초당 5장). 맵의 도트 좌표로 찍어 이어진 구멍은 벽과 턱이 끊기지 않는다. 뒤쪽 이웃이 높으면 턱 없이 그 벽이 아래로 이어진다. [전후 그림](images/pit_before_after.png).
   - 높은 땅 뒤에 가린 낭떠러지(3-3)는 점프·밀치기·강철 돌진·활 후려치기를 고른 동안에만 둘레를 점선(`#F2E9D8`)으로 비춘다. 늘 비추면 높은 땅을 가로지르는 선이 지형을 어지럽힌다. 9개 맵에는 높은 땅에 완전히 가린 밟을 수 있는 칸이 없다.

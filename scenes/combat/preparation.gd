@@ -548,7 +548,7 @@ func _card_stat(icon: String, title: String, value: String) -> HBoxContainer:
 	return UiType.row([UiType.icon(CombatUnit.stat_icon(icon), 12.0), name_label, UiType.body(value)], 3)
 
 
-## 능력치 하나. 위는 주사위와 가감, 아래는 이름이다. 이름이 칸보다 넓은 언어에서는 이름 대신 그림을 두고 이름은 올렸을 때 보인다.
+## 능력치 하나. 위는 주사위와 가감, 아래는 전투의 유닛 정보와 같은 그림과 이름이다. 이름이 칸보다 넓은 언어에서는 이름을 빼고 올렸을 때 보인다.
 func _ability_slot(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
 	var die: HBoxContainer = UiType.row([UiType.body("d%d" % unit.get_ability_sides(ability))], 0)
 	var modifier: int = unit.get_equipment_modifier(ability) + unit.dice_level
@@ -556,11 +556,11 @@ func _ability_slot(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
 		var change: Label = UiType.note("%+d" % modifier)
 		change.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if modifier > 0 else CombatActionRules.BAD_COLOR)
 		die.add_child(change)
-	var title: Control = UiType.icon(CombatUnit.ability_icon(ability), 12.0)
+	var title: HBoxContainer = UiType.row([UiType.icon(CombatUnit.ability_icon(ability), 12.0)], 1)
 	if CombatUnit.ABILITY_NAMES.all(func(text: String) -> bool: return text.length() <= ABILITY_NAME_LENGTH):
-		title.free()
-		title = UiType.note(CombatUnit.ability_name(ability))
-		title.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
+		var name_label: Label = UiType.note(CombatUnit.ability_name(ability))
+		name_label.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
+		title.add_child(name_label)
 	for part: Control in [die, title]:
 		part.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var slot: AbilitySlot = AbilitySlot.new()
