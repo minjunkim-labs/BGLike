@@ -1378,7 +1378,7 @@ func _test_scene_input() -> void:
 	# F를 누르면 계산이 아래에 펼쳐지고 한 번 더 누르면 접힌다.
 	_press_detail_key()
 	await process_frame
-	_check(hud.aim_tag.shown_text() == tag_text + "\n내 주사위 6~24\nAC 10 이상이면 명중\n절대실패: 20면 중 1면\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
+	_check(hud.aim_tag.shown_text() == tag_text + "\n내 주사위 6~24\nAC 10 이상이면 명중\n절대실패(20면 중 1면): 빗나감\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
 	# 굴림이 AC보다 늘 높아도 100%로 여기지 않게, 절대실패면의 그림 옆에 뜻을 적는다. 절대성공면은 있을 때만 둔다.
 	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "무조건 빗나가는 줄에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
@@ -1386,7 +1386,7 @@ func _test_scene_input() -> void:
 	battle.call("_update_turn_ui")
 	await process_frame
 	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure", "die_success"])
-		and "\n절대성공: 20면 중 1면" in hud.aim_tag.shown_text(), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
+		and "\n절대성공(20면 중 1면): 명중" in hud.aim_tag.shown_text(), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
 	units[1].absolute_faces = {}
 	battle.call("_update_turn_ui")
 	await process_frame

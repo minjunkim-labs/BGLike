@@ -161,7 +161,7 @@ func _factor_rows(preview: CombatChecks.AttackPreview, change: int) -> Array[Con
 	return rows
 
 
-## 명중률을 직접 셈할 수 있는 수: `내 굴림 6~24`, `(방패) AC 10 이상이면 명중 (20면 중 15면)`, `(× 면) 절대실패: 20면 중 1면`, 그리고 두 번 굴리는 규칙.
+## 명중률을 직접 셈할 수 있는 수: `내 굴림 6~24`, `(방패) AC 10 이상이면 명중 (20면 중 15면)`, `(× 면) 절대실패(20면 중 1면): 빗나감`, 그리고 두 번 굴리는 규칙.
 func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
 	var line: ColorRect = ColorRect.new()
 	line.color = EDGE_COLOR
@@ -171,10 +171,10 @@ func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
 		UiType.row([_dim(tr("내 주사위")), UiType.body("%d~%d" % [preview.lowest_roll, preview.highest_roll])]),
 		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), UiType.body(tr("AC %d 이상이면 명중") % preview.armor_class)]),
 		_face_row(UiType.Glyph.new("die_failure", FAILURE_FACE_COLOR, UiType.TEXT_COLOR),
-			tr("절대실패: %d면 중 1면") % preview.sides)]
+			tr("절대실패(%d면 중 1면): 빗나감") % preview.sides)]
 	if preview.absolute_faces > 0:
 		rows.append(_face_row(UiType.Glyph.new("die_success", SUCCESS_FACE_COLOR, OUTLINE_COLOR),
-			tr("절대성공: %d면 중 %d면") % [preview.sides, preview.absolute_faces]))
+			tr("절대성공(%d면 중 %d면): 명중") % [preview.sides, preview.absolute_faces]))
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		rows.append(_dim(tr("유리: 두 번 굴려 높은 값") if preview.mode == CombatChecks.RollMode.ADVANTAGE else tr("불리: 두 번 굴려 낮은 값")))
 	return rows

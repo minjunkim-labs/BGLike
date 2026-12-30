@@ -1227,12 +1227,11 @@ msgid "AC %d 이상이면 명중"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-#: scenes/combat/skill_guide.gd
-msgid "절대실패: %d면 중 1면"
+msgid "절대실패(%d면 중 1면): 빗나감"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "절대성공: %d면 중 %d면"
+msgid "절대성공(%d면 중 %d면): 명중"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
@@ -2580,6 +2579,10 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "주사위: %d~%d"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "절대실패(%d면 중 1면): 명중·내성 실패"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd

@@ -1347,13 +1347,12 @@ msgid "AC %d 이상이면 명중"
 msgstr "Hit if roll ≥ AC %d"
 
 #: scenes/combat/aim_tag.gd
-#: scenes/combat/skill_guide.gd
-msgid "절대실패: %d면 중 1면"
-msgstr "Absolute failure: 1 in %d"
+msgid "절대실패(%d면 중 1면): 빗나감"
+msgstr "Absolute failure (1 in %d): Miss"
 
 #: scenes/combat/aim_tag.gd
-msgid "절대성공: %d면 중 %d면"
-msgstr "Absolute success: Of %d faces, %d"
+msgid "절대성공(%d면 중 %d면): 명중"
+msgstr "Absolute success (%d faces, %d): Hit"
 
 #: scenes/combat/aim_tag.gd
 msgid "유리: 두 번 굴려 높은 값"
@@ -2732,6 +2731,10 @@ msgstr "Yourself"
 #: scenes/combat/skill_guide.gd
 msgid "주사위: %d~%d"
 msgstr "Die: %d–%d"
+
+#: scenes/combat/skill_guide.gd
+msgid "절대실패(%d면 중 1면): 명중·내성 실패"
+msgstr "Absolute failure (1 in %d): Fails"
 
 #: scenes/combat/skill_guide.gd
 msgid "차례 순서"
