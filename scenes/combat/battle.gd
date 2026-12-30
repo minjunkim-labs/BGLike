@@ -593,7 +593,7 @@ func _fallen_party() -> Dictionary[CombatUnit, String]:
 	var fallen: Dictionary[CombatUnit, String] = {}
 	if _is_run_lost() and not _gave_up:
 		for unit: CombatUnit in party:
-			fallen[unit] = actions.resolution.fallen_causes.get(unit, tr("앞서 쓰러짐"))
+			fallen[unit] = actions.resolution.fallen_causes.get(unit, tr("전투 불능"))
 	return fallen
 
 
@@ -1408,7 +1408,7 @@ func _show_gains() -> void:
 	if progress.is_last_in_act() and not progress.is_final_stage():
 		for unit: CombatUnit in party:
 			grown[unit] = Vector2i(unit.get_max_hit_points(progress.level - 1), unit.get_armor_class(progress.level - 1))
-	hud.show_gains(progress.stage_gold(), items, grown, progress.level)
+	hud.show_gains(progress.stage_gold(), items, grown)
 
 
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.

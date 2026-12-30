@@ -389,12 +389,6 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		"포커스는 카드 바깥 고리라 고른 카드의 금색 테두리와 구분됨")
 	select.cards[2].button_pressed = false
 	_check(select.cards[1].modulate == Color.WHITE, "선택을 풀면 남은 카드가 다시 밝음")
-	for card: Button in select.cards:
-		var concept: Label = card.find_child("Concept", true, false) as Label
-		_check(concept != null and _clip_reason(concept, _drawn_text_rect(concept)).is_empty(),
-			"파티 선택 컨셉 글자가 잘리지 않음: %s" % (concept.text if concept else ""))
-		_check(concept != null and not _splits_word(concept),
-			"파티 선택 컨셉 글이 단어 중간에서 줄을 바꾸지 않음: %s" % (concept.text if concept else ""))
 	var tooltip: HoverTooltip = select.get("_tooltip") as HoverTooltip
 	var moved: InputEventMouseMotion = InputEventMouseMotion.new()
 	var pressed_key: InputEventKey = InputEventKey.new()
@@ -408,6 +402,11 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	select.cards[0].grab_focus()
 	select.cards[1].mouse_entered.emit()
 	_check(not tooltip.is_active(), "마우스를 쓰는 동안에는 포커스나 카드 호버로 이름을 늘어놓지 않음")
+	var portrait: Control = select.cards[0].find_child("Portrait", true, false) as Control
+	portrait.mouse_entered.emit()
+	_check(tooltip.is_active(portrait) and portrait.tooltip_text == "전사\n정식 검술을 익힌 명예로운 귀족 지휘관",
+		"소개 글은 카드에 두지 않고 그림에 올리면 보임: %s" % portrait.tooltip_text)
+	portrait.mouse_exited.emit()
 	tooltip._input(pressed_key)
 	_check(tooltip.is_active(select.cards[0]), "키보드로 돌아오면 포커스를 옮기지 않아도 고른 카드의 이름을 다시 띄움")
 	# 카드에 포커스가 있어도 마우스로 띄운 스킬 설명은 F로 고정하고, 고정한 동안 카드의 이름이 끼어들지 않는다.
@@ -928,7 +927,7 @@ func _check_result_window(hud: Control) -> void:
 	var emblems: Dictionary[String, bool] = {}
 	var colors: Dictionary[Color, bool] = {}
 	for outcome: Array in [["승리", true, false, "victory", "accent_panel"], ["패배", false, false, "defeat", "defeat_panel"],
-			["3막 졸업", true, true, "graduated", "accent_panel"]]:
+			["게임 클리어", true, true, "graduated", "accent_panel"]]:
 		hud.call("show_result", outcome[1], outcome[2])
 		var title: Label = hud.get("result_label")
 		_check(title.text == outcome[0] and emblem.texture.resource_path.get_file() == outcome[3] + ".png"
@@ -939,7 +938,7 @@ func _check_result_window(hud: Control) -> void:
 		var where: String = (hud.get("progress_label") as Label).text + ("" if outcome[1] else " · 1라운드")
 		_check((result.get_node("Panel/Contents/Stage") as Label).text == where
 			and not (hud.get("progress_label") as Label).text.is_empty(), "결과 창에 막과 스테이지 표시: %s" % outcome[0])
-		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] != "승리"), "이어지지 않는 결과에만 다음에 어떻게 되는지 알림: %s" % outcome[0])
+		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] == "패배"), "패배에만 다음에 어떻게 되는지 알림: %s" % outcome[0])
 		emblems[emblem.texture.resource_path] = true
 		colors[title.get_theme_color("font_color")] = true
 		for size: Vector2i in TEXT_WINDOWS:
@@ -947,7 +946,7 @@ func _check_result_window(hud: Control) -> void:
 			await process_frame
 			await process_frame
 			_audit_text(result, size, "결과 창 " + outcome[0])
-			_check(panel.size == Vector2(200, 112 if outcome[0] == "승리" else 137), "까닭과 얻은 것이 없으면 결과 창 크기가 그대로: %s %s" % [outcome[0], panel.size])
+			_check(panel.size == Vector2(200, 128 if outcome[0] == "패배" else 112), "까닭과 얻은 것이 없으면 결과 창 크기가 그대로: %s %s" % [outcome[0], panel.size])
 			var frame: Rect2 = panel.get_global_rect()
 			var art: Rect2 = emblem.get_global_rect()
 			_check(is_equal_approx(frame.get_center().x, art.get_center().x)

@@ -10,7 +10,7 @@ signal confirmed(party: Array[CombatUnit.Kind])
 signal canceled
 
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
-const CARD_SIZE: Vector2 = Vector2(164, 212)
+const CARD_SIZE: Vector2 = Vector2(164, 188)
 const DIM_COLOR: Color = Color("9aa3b2")
 const GOLD_COLOR: Color = Color("e5a952")
 const SKILL_ICON_SIZE: float = 16.0
@@ -18,7 +18,7 @@ const SKILL_ICON_SIZE: float = 16.0
 const FOCUS_GAP: float = 3.0
 const LOCKED_TINT: Color = Color("9999a6")
 
-## 엔진 기본 툴팁 창 대신 설명 창을 쓰는 스킬 그림.
+## 엔진 기본 툴팁 창 대신 설명 창을 쓰는 그림.
 class SkillIcon extends TextureRect:
 	func _get_tooltip(_at_position: Vector2) -> String:
 		return ""
@@ -162,26 +162,25 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 6)
 	card.add_child(badge)
-	var portrait: TextureRect = TextureRect.new()
+	var portrait: SkillIcon = SkillIcon.new()
 	portrait.name = "Portrait"
 	portrait.texture = CombatUnit.portrait_texture(str(definition.get("art_id", "")))
 	portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
 	portrait.custom_minimum_size = Vector2(64, 64)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.mouse_filter = Control.MOUSE_FILTER_PASS
+	# 소개 글은 고르는 데 쓰지 않으므로 그림에 올렸을 때만 보인다.
+	portrait.tooltip_text = CombatUnitDefinitions.text_of(definition, "short_name") + "\n" + CombatUnitDefinitions.text_of(definition, "concept")
+	_tooltip.attach(portrait)
 	content.add_child(portrait)
 	# 정의의 문구는 이미 번역했다.
 	var name_label: Label = _label("Name", CombatUnitDefinitions.text_of(definition, "short_name"), 0)
 	UiType.as_subject(name_label)
 	content.add_child(name_label)
-	var role_label: Label = _label("Role", "%s · %s" % [CombatUnitDefinitions.text_of(definition, "role"), _role_note(kind)], 0)
+	var role_label: Label = _label("Role", CombatUnitDefinitions.text_of(definition, "role"), 0)
 	content.add_child(role_label)
 	content.add_child(_stats_grid(kind))
-	var concept_label: Label = _label("Concept", HoverTooltip.join_words(CombatUnitDefinitions.text_of(definition, "concept")), 0, Vector2(148, 26))
-	concept_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	concept_label.theme_type_variation = &"NoteLabel"
-	content.add_child(concept_label)
 	var skills_row: HFlowContainer = _skills_row(kind, definition)
 	if skills_row.get_child_count() > 0:
 		content.add_child(skills_row)
@@ -193,19 +192,7 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	return card
 
 
-## 역할 이름만으로 무엇을 하는지 모르는 사람을 위해 역할 뒤에 붙이는 말.
-func _role_note(kind: CombatUnit.Kind) -> String:
-	match kind:
-		CombatUnit.Kind.WARRIOR:
-			return tr("앞에서 버팀")
-		CombatUnit.Kind.ARCHER:
-			return tr("멀리서 쏨")
-		CombatUnit.Kind.MAGE:
-			return tr("땅과 바위를 부림")
-	return ""
-
-
-## 세 직업을 나란히 견줄 수치. 그림과 이름은 전투의 유닛 정보와 같다. 셋 가운데 가장 높은 값은 초록이다.
+## 세 직업을 나란히 견줄 수치. 그림과 이름은 전투의 유닛 정보와 같다.
 func _stats_grid(kind: CombatUnit.Kind) -> GridContainer:
 	var grid: GridContainer = GridContainer.new()
 	grid.name = "Stats"
@@ -216,12 +203,7 @@ func _stats_grid(kind: CombatUnit.Kind) -> GridContainer:
 	grid.add_theme_constant_override("v_separation", 0)
 	var stats: Array[Array] = _stats_of(kind)
 	for index: int in stats.size():
-		var amount: int = stats[index][2]
-		var best: bool = CombatUnitDefinitions.playable_allies().all(
-			func(other: CombatUnit.Kind) -> bool: return amount >= int(_stats_of(other)[index][2]))
-		var number: Label = UiType.value(str(amount))
-		if best:
-			number.add_theme_color_override("font_color", UiType.GOOD_COLOR)
+		var number: Label = UiType.value(str(stats[index][2]))
 		var title: Label = UiType.body(stats[index][1])
 		var row: StatRow = StatRow.new()
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -350,8 +332,8 @@ func _on_card_toggled(pressed: bool, card: Button) -> void:
 func _update(over: bool) -> void:
 	for card: Button in cards:
 		_apply_card_style(card, card.button_pressed)
-	hint.text = (tr("이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다.") if over
-		else tr("함께할 캐릭터 2명을 고릅니다.") + " (%d/%d)" % [selected().size(), CombatUnitDefinitions.PARTY_SIZE])
+	hint.text = (tr("고른 캐릭터를 누르면 해제됩니다.") if over
+		else tr("캐릭터 2명을 고릅니다.") + " (%d/%d)" % [selected().size(), CombatUnitDefinitions.PARTY_SIZE])
 	start_button.disabled = selected().size() != CombatUnitDefinitions.PARTY_SIZE
 
 

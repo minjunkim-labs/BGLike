@@ -234,7 +234,7 @@ func _test_unreadable() -> void:
 	_check(not GameSave.autosave and FileAccess.get_file_as_bytes(GameSave.path) == bytes, "맞지 않는 저장을 덮지 않음")
 
 
-## 승리 창은 받은 골드와 아이템을 보이고, 막을 깬 때에만 오른 주사위·최대 HP·AC의 전과 후를 보인다.
+## 승리 창은 받은 골드와 아이템을 보이고, 막을 깬 때에만 오른 최대 HP·AC의 전과 후를 보인다.
 func _test_victory_gains() -> void:
 	for stage: int in [0, 2, 5]:
 		var title: TitleScreen = await _open_title()
@@ -254,13 +254,12 @@ func _test_victory_gains() -> void:
 			if not unit.is_ally:
 				actions.incapacitate(unit)
 		actions.changed.emit()
-		var expected: Array[String] = ["골드", "+%d" % CombatActProgress.STAGE_GOLD[stage / 3], "아이템"]
+		var expected: Array[String] = ["+%d" % CombatActProgress.STAGE_GOLD[stage / 3]]
 		if progress.is_last_in_act():
-			expected.append_array(["막을 깨서 강해짐", "모든 능력치 주사위", "%+d →" % (progress.level - 1), "%+d" % progress.level])
 			for index: int in party.size():
 				_check(party[index].get_max_hit_points() > before[index][0], "막을 깨면 최대 HP가 오름")
-				expected.append_array(["최대 HP", "%d →" % before[index][0], str(party[index].get_max_hit_points()),
-					"AC", "%d →" % before[index][1], str(party[index].get_armor_class())])
+				expected.append_array(["HP", str(before[index][0]), "→", str(party[index].get_max_hit_points()),
+					"AC", str(before[index][1]), "→", str(party[index].get_armor_class())])
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 		_check(not progress.rewards.is_empty() and _gain_texts(hud) == expected, "%d번째 스테이지의 승리 창: %s" % [stage + 1, _gain_texts(hud)])
 		for size: Vector2i in WINDOWS + EXTRA_WINDOWS:
@@ -304,7 +303,7 @@ func _test_graduation() -> void:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
-	_check(_gain_texts(hud) == ["아이템"], "마지막 스테이지는 골드도 성장도 없이 아이템만 보임: %s" % [_gain_texts(hud)])
+	_check((hud.get_node("Result/Panel/Contents/Gains") as Control).is_visible_in_tree() and _gain_texts(hud).is_empty(), "마지막 스테이지는 골드도 성장도 없이 아이템만 보임: %s" % [_gain_texts(hud)])
 	hud.result_button.pressed.emit()
 	battle.call("_process", 0.0)
 	var preparation: CombatPreparation = battle.get("preparation")
@@ -314,10 +313,10 @@ func _test_graduation() -> void:
 	preparation.continue_button.pressed.emit()
 	if preparation.discard_dialog.visible:
 		preparation.discard_dialog.confirmed.emit()
-	_check(progress.graduated and hud.result_label.text == "3막 졸업" and not GameSave.has_save()
+	_check(progress.graduated and hud.result_label.text == "게임 클리어" and not GameSave.has_save()
 		and not FileAccess.file_exists(GameSave.path + ".tmp"), "졸업 화면이 뜨는 순간 저장을 지움")
-	_check((hud.get_node("Result/Panel/Contents/Note") as Label).visible and _gain_texts(hud).is_empty(),
-		"졸업 화면은 모든 막을 깼다고 알리고 얻은 것은 되풀이하지 않음")
+	_check(not (hud.get_node("Result/Panel/Contents/Note") as Label).visible and _gain_texts(hud).is_empty(),
+		"졸업 화면은 얻은 것을 되풀이하지 않음")
 	await process_frame
 	_check(GameMusic.current(self) == GameMusic.VICTORY, "졸업 화면은 승리 곡")
 	var buttons: Array = hud.get_node("Result").find_children("*", "Button", true, false).filter(
@@ -384,7 +383,7 @@ func _test_run_end() -> void:
 		_check(not GameSave.has_save() and not FileAccess.file_exists(GameSave.path + ".tmp"), way + ": 결과 화면이 뜨는 순간 저장을 지움")
 		_check(hud.get_node("Result").visible and hud.result_label.text == "패배" and hud.result_button.text == "타이틀로"
 			and (hud.get_node("Result/Panel/Contents/Note") as Label).is_visible_in_tree()
-			and (hud.get_node("Result/Panel/Contents/Note") as Label).text == "이번 진행은 모두 사라집니다.\n새 게임은 1막부터 시작합니다."
+			and (hud.get_node("Result/Panel/Contents/Note") as Label).text == "1막부터 다시 시작합니다."
 			and not (hud.get_node("Result/Panel/Contents/Gains") as Control).visible, way + ": 결과 화면의 문구")
 		battle.set_process(true)
 		await _settle()
@@ -493,9 +492,8 @@ func _test_party_select() -> void:
 		"직업 목록 순서의 카드, 시작은 꺼짐, 첫 카드에 포커스: %s" % [names])
 	for card: Button in select.cards:
 		_check((card.find_child("Portrait", true, false) as TextureRect).texture != null
-			and not (card.find_child("Role", true, false) as Label).text.is_empty()
-			and not (card.find_child("Concept", true, false) as Label).text.is_empty(), "%s 카드에 도트·이름·역할·컨셉" % card.name)
-	_check((select.cards[2].find_child("Role", true, false) as Label).text == "서포터 · 땅과 바위를 부림", "마법사 카드의 역할과 그 뜻")
+			and not (card.find_child("Role", true, false) as Label).text.is_empty(), "%s 카드에 도트·이름·역할" % card.name)
+	_check((select.cards[2].find_child("Role", true, false) as Label).text == "서포터", "마법사 카드의 역할")
 	await _tap(_action("ui_accept"))
 	_check(select.cards[0].button_pressed and select.start_button.disabled, "키보드로 카드를 고름, 한 명이면 시작 불가")
 	select.cards[2].button_pressed = true

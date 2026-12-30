@@ -925,6 +925,7 @@ msgid "이동력을 이미 씀"
 msgstr "Movement already spent"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/battle.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
 #: scenes/hub/shop_screen.gd
@@ -1297,10 +1298,6 @@ msgstr "Advantage and disadvantage cancel out"
 msgid "내구도 %s"
 msgstr "Durability %s"
 
-#: scenes/combat/battle.gd
-msgid "앞서 쓰러짐"
-msgstr "Fell earlier"
-
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr "Act 1 · Stage 1"
@@ -1570,7 +1567,6 @@ msgstr "Defense"
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
-#: scenes/combat/turn_hud.gd
 msgid "최대 HP"
 msgstr "Max HP"
 
@@ -1729,7 +1725,6 @@ msgid "전투 준비"
 msgstr "Prepare"
 
 #: scenes/combat/preparation.gd
-#: scenes/combat/turn_hud.gd
 msgid "3막 졸업"
 msgstr "Finish Act 3"
 
@@ -3478,6 +3473,10 @@ msgid "%d막 · %d스테이지"
 msgstr "Act %d · Stage %d"
 
 #: scenes/combat/turn_hud.gd
+msgid "게임 클리어"
+msgstr "Game Complete"
+
+#: scenes/combat/turn_hud.gd
 msgid "승리"
 msgstr "Victory"
 
@@ -3486,20 +3485,8 @@ msgid "패배"
 msgstr "Defeat"
 
 #: scenes/combat/turn_hud.gd
-msgid ""
-"마지막 보스를 쓰러뜨렸습니다.\n"
-"모든 막을 깼습니다."
-msgstr ""
-"The last boss is down.\n"
-"Every act is cleared."
-
-#: scenes/combat/turn_hud.gd
-msgid ""
-"이번 진행은 모두 사라집니다.\n"
-"새 게임은 1막부터 시작합니다."
-msgstr ""
-"This run's progress is gone.\n"
-"A new game starts from Act 1."
+msgid "1막부터 다시 시작합니다."
+msgstr "You start again from Act 1."
 
 #: scenes/combat/turn_hud.gd
 msgid "보상 확인"
@@ -3510,26 +3497,6 @@ msgstr "See Rewards"
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
 msgstr "To Title"
-
-#: scenes/combat/turn_hud.gd
-msgid "쓰러진 까닭"
-msgstr "How they fell"
-
-#: scenes/combat/turn_hud.gd
-msgid "골드"
-msgstr "Gold"
-
-#: scenes/combat/turn_hud.gd
-msgid "아이템"
-msgstr "Items"
-
-#: scenes/combat/turn_hud.gd
-msgid "막을 깨서 강해짐"
-msgstr "Stronger after the Act"
-
-#: scenes/combat/turn_hud.gd
-msgid "모든 능력치 주사위"
-msgstr "All ability dice"
 
 #: scenes/combat/turn_hud.gd
 msgid "유닛 없음"
@@ -4766,18 +4733,6 @@ msgid "시작"
 msgstr "Start"
 
 #: scenes/party_select.gd
-msgid "앞에서 버팀"
-msgstr "Holds the front"
-
-#: scenes/party_select.gd
-msgid "멀리서 쏨"
-msgstr "Shoots far"
-
-#: scenes/party_select.gd
-msgid "땅과 바위를 부림"
-msgstr "Moves earth"
-
-#: scenes/party_select.gd
 msgid "0이 되면 쓰러집니다."
 msgstr "At 0, the character is downed."
 
@@ -4798,12 +4753,12 @@ msgid "선택됨"
 msgstr "Picked"
 
 #: scenes/party_select.gd
-msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다."
-msgstr "You already have 2 characters. Deselect one to swap."
+msgid "고른 캐릭터를 누르면 해제됩니다."
+msgstr "Press a picked character to unpick it."
 
 #: scenes/party_select.gd
-msgid "함께할 캐릭터 2명을 고릅니다."
-msgstr "Choose 2 characters to bring."
+msgid "캐릭터 2명을 고릅니다."
+msgstr "Pick two characters."
 
 #: scenes/pause_menu.gd
 msgid "전투를 포기하면 이번 런이 끝나고 모든 진행이 사라집니다."

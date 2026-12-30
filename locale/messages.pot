@@ -815,6 +815,7 @@ msgid "이동력을 이미 씀"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/battle.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
 #: scenes/hub/shop_screen.gd
@@ -1183,10 +1184,6 @@ msgstr ""
 msgid "내구도 %s"
 msgstr ""
 
-#: scenes/combat/battle.gd
-msgid "앞서 쓰러짐"
-msgstr ""
-
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
 msgstr ""
@@ -1456,7 +1453,6 @@ msgstr ""
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
-#: scenes/combat/turn_hud.gd
 msgid "최대 HP"
 msgstr ""
 
@@ -1609,7 +1605,6 @@ msgid "전투 준비"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-#: scenes/combat/turn_hud.gd
 msgid "3막 졸업"
 msgstr ""
 
@@ -3271,6 +3266,10 @@ msgid "%d막 · %d스테이지"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "게임 클리어"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "승리"
 msgstr ""
 
@@ -3279,15 +3278,7 @@ msgid "패배"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid ""
-"마지막 보스를 쓰러뜨렸습니다.\n"
-"모든 막을 깼습니다."
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid ""
-"이번 진행은 모두 사라집니다.\n"
-"새 게임은 1막부터 시작합니다."
+msgid "1막부터 다시 시작합니다."
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3298,26 +3289,6 @@ msgstr ""
 #: scenes/pause_menu.gd
 #: scenes/pause_menu.tscn
 msgid "타이틀로"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "쓰러진 까닭"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "골드"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "아이템"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "막을 깨서 강해짐"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
-msgid "모든 능력치 주사위"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -4503,18 +4474,6 @@ msgid "시작"
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "앞에서 버팀"
-msgstr ""
-
-#: scenes/party_select.gd
-msgid "멀리서 쏨"
-msgstr ""
-
-#: scenes/party_select.gd
-msgid "땅과 바위를 부림"
-msgstr ""
-
-#: scenes/party_select.gd
 msgid "0이 되면 쓰러집니다."
 msgstr ""
 
@@ -4535,11 +4494,11 @@ msgid "선택됨"
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 먼저 해제해야 합니다."
+msgid "고른 캐릭터를 누르면 해제됩니다."
 msgstr ""
 
 #: scenes/party_select.gd
-msgid "함께할 캐릭터 2명을 고릅니다."
+msgid "캐릭터 2명을 고릅니다."
 msgstr ""
 
 #: scenes/pause_menu.gd
