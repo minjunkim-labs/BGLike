@@ -2502,7 +2502,7 @@ msgstr "Enemies can't target you."
 
 #: scenes/combat/skill_guide.gd
 msgid "명중한 공격을 피해 1칸 이동합니다."
-msgstr "Dodge a hit and move 1 tile."
+msgstr "Dodge a hit, moving 1 tile."
 
 #: scenes/combat/skill_guide.gd
 msgid "엄폐를 넘는 돌로 공격합니다."
@@ -4137,7 +4137,7 @@ msgstr "Save: The target rolls"
 
 #: scenes/help_pages.gd
 msgid "절대실패: 무조건 실패"
-msgstr "Absolute failure"
+msgstr "Absolute failure: Fails"
 
 #: scenes/help_pages.gd
 msgid "피해 굴림에서는 가장 낮은 수로 침"
@@ -4169,11 +4169,13 @@ msgstr ""
 
 #: scenes/help_pages.gd
 msgid ""
-"주변 적(기절 제외):\n"
-"원거리 공격"
+"주변 적:\n"
+"원거리 공격\n"
+"(기절 제외)"
 msgstr ""
-"Enemy near, not\n"
-"stunned: ranged"
+"Enemy near:\n"
+"ranged\n"
+"(not stunned)"
 
 #: scenes/help_pages.gd
 msgid ""
@@ -4266,8 +4268,8 @@ msgid ""
 "쐐기돌만 가능"
 msgstr ""
 "Attack disadvantage\n"
-"Only 1 Mage skill:\n"
-"Keystone"
+"Mage skills:\n"
+"Keystone only"
 
 #: scenes/help_pages.gd
 msgid "기름"
@@ -4794,8 +4796,8 @@ msgid "버그 제보"
 msgstr "Report a Bug"
 
 #: scenes/main.tscn
-msgid "버그를 찾으면 게임의 itch.io 페이지 댓글에 알려 주세요. 게임 버전, 운영체제, 재현 방법을 함께 적어 주세요."
-msgstr "Found a bug? Leave a comment on the game's itch.io page with your game version, operating system and the steps that cause it."
+msgid "버그를 찾으면 itch.io 페이지 댓글로 알려 주세요. 게임 버전, 운영체제, 재현 방법도 적어 주세요."
+msgstr "Found a bug? Leave a comment on the itch.io page with your game version, OS, and steps to reproduce it."
 
 #: scenes/party_select.gd
 msgid "캐릭터 선택"

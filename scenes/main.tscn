@@ -251,7 +251,7 @@ text = "버그 제보"
 
 [node name="BugReport" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1388276930]
 layout_mode = 2
-text = "버그를 찾으면 게임의 itch.io 페이지 댓글에 알려 주세요. 게임 버전, 운영체제, 재현 방법을 함께 적어 주세요."
+text = "버그를 찾으면 itch.io 페이지 댓글로 알려 주세요. 게임 버전, 운영체제, 재현 방법도 적어 주세요."
 autowrap_mode = 3
 
 [node name="Back" type="Button" parent="Credits/Margin/Panel/Layout" unique_id=2059356165]

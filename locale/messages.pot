@@ -3934,8 +3934,9 @@ msgstr ""
 
 #: scenes/help_pages.gd
 msgid ""
-"주변 적(기절 제외):\n"
-"원거리 공격"
+"주변 적:\n"
+"원거리 공격\n"
+"(기절 제외)"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -4517,7 +4518,7 @@ msgid "버그 제보"
 msgstr ""
 
 #: scenes/main.tscn
-msgid "버그를 찾으면 게임의 itch.io 페이지 댓글에 알려 주세요. 게임 버전, 운영체제, 재현 방법을 함께 적어 주세요."
+msgid "버그를 찾으면 itch.io 페이지 댓글로 알려 주세요. 게임 버전, 운영체제, 재현 방법도 적어 주세요."
 msgstr ""
 
 #: scenes/party_select.gd

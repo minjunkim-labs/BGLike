@@ -1380,8 +1380,8 @@ func _test_scene_input() -> void:
 	await process_frame
 	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중 (20면 중 15면)\n무조건 빗나감\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
-	# 숫자만 읽고 100%로 여기지 않게, 굴림 옆에 절대실패면을 그림으로 둔다. 절대성공면은 있을 때만 둔다.
-	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "내 굴림 옆에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
+	# 숫자만 읽고 100%로 여기지 않게, 늘 빗나가는 절대실패면을 그림과 뜻으로 둔다. 절대성공면은 있을 때만 둔다.
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "늘 빗나가는 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
 	units[1].absolute_faces = {CombatUnit.Ability.AGILITY: 1, CombatUnit.Ability.FINESSE: 1, CombatUnit.Ability.STRENGTH: 1}
 	battle.call("_update_turn_ui")
 	await process_frame
