@@ -17,6 +17,7 @@
 | `scenes/hub/shell_club_screen.gd` | `ShellClubScreen` | 조개 수집 동아리 화면 |
 | `scenes/hub/shell_board.gd` | `ShellBoard` | 조개를 올리는 판(자리 고르기, 올린 조개와 결과 표시) |
 | `scenes/ui/gold_amount.gd` | `GoldAmount` | 골드 아이콘과 수. 전투·거점·정비가 함께 씀 |
+| `scenes/ui/dice_art.gd`, `die_face.gd` | `DiceArt`, `DieFace` | 면 수마다의 주사위 그림과 앞면의 눈, 화면에 놓는 주사위 하나 |
 | `scenes/ui/ui_type.gd` | `UiType` | 글의 종류마다 정한 라벨과 키·마우스 그림. 글자 모양은 공용 테마에 있다 |
 | `scenes/audio/game_music.gd` | `GameMusic` | 화면별 배경음 재생·전환 유지 |
 | `scenes/audio/sound_variants.gd` | `SoundVariants` | 효과음 갈래 묶음·피치 흔들기 |

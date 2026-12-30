@@ -371,7 +371,8 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, now: int, group: ButtonGroup
 	var unit_name: Label = UiType.body(unit.get_short_name())
 	unit_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head: HBoxContainer = UiType.row([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), PORTRAIT_SIDE), unit_name,
-		UiType.icon(load(CombatUnit.ABILITY_ICON_DIR + "strength.png") as Texture2D, 12.0), UiType.value("d%d" % odds.sides)])
+		UiType.icon(load(CombatUnit.ABILITY_ICON_DIR + "strength.png") as Texture2D, 12.0),
+		UiType.icon(DiceArt.badge(odds.sides), DiceArt.BADGE_SIDE)])
 	var percents: Array[int] = _fate_percents(odds, now)
 	var fates: GridContainer = GridContainer.new()
 	fates.columns = 3

@@ -194,7 +194,7 @@ func _deal_result() -> Control:
 	var line: HBoxContainer = UiType.row([_die], 8)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	var words: VBoxContainer = UiType.column([UiType.row([UiType.value(_deal_name(shop.deal)),
-		_dim(rules.party[shop.deal_ally].get_short_name())], 6)], 2)
+		_dim("%s d%d" % [rules.party[shop.deal_ally].get_short_name(), _die.sides])], 6)], 2)
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(words)
 	if _rolling:
@@ -282,7 +282,7 @@ func _fill_deal(kind: String, ally: int) -> void:
 		outcomes.add_child(_outcome(sides, "absolute_success", absolutes, _percent(_signed(kind, ShopRules.CRITICAL_PERCENT)), UiType.LIT_COLOR))
 	var roll: Button = make_button(tr("주사위 굴리기"), "Roll")
 	roll.pressed.connect(_roll.bind(kind, ally))
-	_place_detail(UiType.icon(CombatDiceRollView.die_texture(sides, "rolling"), GOODS_ICON), info, roll, "")
+	_place_detail(UiType.icon(DiceArt.resting(sides), GOODS_ICON), info, roll, "")
 
 
 ## 결과 하나. faces개의 면이 나올 확률과 그때 바뀌는 값이다. 결과의 종류는 주사위 그림이 알린다.
@@ -292,7 +292,7 @@ func _outcome(sides: int, state: String, faces: int, result: String, tone: Color
 	var chip: PanelContainer = PanelContainer.new()
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_theme_stylebox_override("panel", UiFrames.box("slot_inset", 6, 3))
-	chip.add_child(UiType.row([UiType.icon(CombatDiceRollView.die_texture(sides, state), CombatActionRules.ICON_SIZE),
+	chip.add_child(UiType.row([UiType.icon(DiceArt.resting(sides, state), CombatActionRules.ICON_SIZE),
 		UiType.value("%d%%" % roundi(faces * 100.0 / sides)), UiType.Glyph.new("then"), words], 6))
 	return chip
 

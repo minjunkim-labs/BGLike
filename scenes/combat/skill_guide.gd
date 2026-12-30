@@ -52,7 +52,7 @@ const FACT_ICONS: Dictionary[String, String] = {
 	"damage": "res://scenes/combat/art/icons/stats/damage.png", "hp": "res://scenes/combat/art/icons/stats/hp.png",
 	"ac": "res://scenes/combat/art/icons/stats/ac.png", "movement": "res://scenes/combat/art/icons/stats/movement.png",
 	"time": "res://scenes/combat/art/icons/stats/time.png", "area": "res://scenes/combat/art/icons/stats/area.png",
-	"save": "res://scenes/combat/art/dice/d20_rolling.png",
+	"save": "res://scenes/combat/art/dice/d20.png",
 	"fallen": "res://scenes/combat/art/icons/statuses/fallen.png",
 	"distracted": "res://scenes/combat/art/icons/statuses/distracted.png",
 	"burn": "res://scenes/combat/art/icons/statuses/burn.png"

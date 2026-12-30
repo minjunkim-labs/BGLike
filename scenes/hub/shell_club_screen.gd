@@ -232,8 +232,6 @@ func _die_cell(index: int) -> Button:
 	var cell: Button = item_cell(DIE % index, {}, "slot_inset")
 	cell.custom_minimum_size = Vector2(110, 58)
 	var die: HubDie = HubDie.new(sides, unit.get_absolute_faces(CombatUnit.Ability.FINESSE))
-	# 주사위 그림의 빈 가장자리만큼 눈을 당겨 칸을 좁힌다.
-	die.add_theme_constant_override("separation", -4)
 	_dice[index] = die
 	var kind: Label = UiType.body("d%d" % sides)
 	kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -397,7 +395,7 @@ func _fill_guide() -> void:
 func _guide_outcome(sides: int, state: String, outcome: String, shells: String, tone: Color) -> HBoxContainer:
 	var words: Label = UiType.body(outcome)
 	words.custom_minimum_size.x = OUTCOME_WIDTH
-	return UiType.row([UiType.icon(CombatDiceRollView.die_texture(sides, state), CombatActionRules.ICON_SIZE),
+	return UiType.row([UiType.icon(DiceArt.resting(sides, state), CombatActionRules.ICON_SIZE),
 		words, _shell_count(shells, tone)], 6)
 
 

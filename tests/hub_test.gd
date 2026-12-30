@@ -391,6 +391,8 @@ func _test_flow() -> void:
 	await _until_rolled(shop)
 	_check(not shop.locked and (shop.find_child("Price0", true, false) as Label).text == str(shop.shop.buy_price(0))
 		and shop.find_child("DealResult", true, false) != null and shop.find_child("Haggle0", true, false) == null, "굴린 뒤에는 결과와 바뀐 값만 보임")
+	_check(shop.find_child("DealResult", true, false).get_parent().find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+		return label.text.ends_with(" d%d" % shop.shop.die_sides(shop.shop.deal_ally))), "굴린 주사위의 면 수가 결과에 남음")
 
 	# 이어하면 같은 진열, 산 칸, 흥정이 남고 다시 굴릴 수 없다.
 	battle = await _check_saved(battle, "흥정")

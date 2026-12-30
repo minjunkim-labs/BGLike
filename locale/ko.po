@@ -67,8 +67,8 @@
 # res://scenes/combat/tutorial_content.gd
 # res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
-# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit.tscn
+# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
 # res://scenes/help.gd
@@ -98,6 +98,8 @@
 # res://scenes/settings.tscn
 # res://scenes/title.gd
 # res://scenes/title_backdrop.gd
+# res://scenes/ui/dice_art.gd
+# res://scenes/ui/die_face.gd
 # res://scenes/ui/gold_amount.gd
 # res://scenes/ui/localized_value.gd
 # res://scenes/ui/pointer_input.gd
@@ -929,7 +931,6 @@ msgstr "이동력을 이미 씀"
 #: scenes/combat/actions.gd
 #: scenes/combat/preparation.gd
 #: scenes/combat/status_clock.gd
-#: scenes/hub/shop_screen.gd
 msgid "전투 불능"
 msgstr "전투 불능"
 
@@ -1267,7 +1268,6 @@ msgstr "%s 반사신경: 옆 칸으로 회피"
 #: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
-#: scenes/hub/shell_club_screen.gd
 msgid "빗나감"
 msgstr "빗나감"
 
@@ -1379,18 +1379,6 @@ msgstr "큰 실패"
 #: scenes/combat/dice_roll_view.gd
 msgid "절대실패"
 msgstr "절대실패"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "딱 맞음"
-msgstr "딱 맞음"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "%d 높음"
-msgstr "%d 높음"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "%d 낮음"
-msgstr "%d 낮음"
 
 #: scenes/combat/grid.gd
 #: scenes/combat/props.gd
@@ -1654,7 +1642,6 @@ msgstr "(강화 +%d)"
 #: scenes/combat/loot.gd
 #: scenes/combat/selection.gd
 #: scenes/combat/turn_hud.gd
-#: scenes/hub/shell_club_screen.gd
 msgid "없음"
 msgstr "없음"
 
@@ -1763,7 +1750,6 @@ msgid_plural "받지 않은 보상 %d개"
 msgstr[0] "받지 않은 보상 %d개"
 
 #: scenes/combat/preparation.gd
-#: scenes/hub/shop_screen.gd
 msgid "가방 %d/%d"
 msgstr "가방 %d/%d"
 
@@ -3357,7 +3343,6 @@ msgid "턴 종료 확인"
 msgstr "턴 종료 확인"
 
 #: scenes/combat/turn_hud.gd
-#: scenes/hub/shell_club_screen.gd
 #: scenes/party_select.gd
 #: scenes/pause_menu.gd
 #: scenes/title.gd
@@ -4359,8 +4344,6 @@ msgid "획득함"
 msgstr "획득함"
 
 #: scenes/hub/shell_club_rules.gd
-#: scenes/hub/shell_club_screen.gd
-#: scenes/hub/shop_screen.gd
 msgid "유니크 없음"
 msgstr "유니크 없음"
 
@@ -4369,7 +4352,6 @@ msgid "절대성공 면이 있는 주사위 없음"
 msgstr "절대성공 면이 있는 주사위 없음"
 
 #: scenes/hub/shell_club_rules.gd
-#: scenes/hub/shop_screen.gd
 msgid "가방에 빈 칸 없음"
 msgstr "가방에 빈 칸 없음"
 
@@ -4382,7 +4364,6 @@ msgid "조개 부족"
 msgstr "조개 부족"
 
 #: scenes/hub/shell_club_rules.gd
-#: scenes/hub/shell_club_screen.gd
 msgid "교환함"
 msgstr "교환함"
 
@@ -4393,151 +4374,6 @@ msgstr "가방에 빈 칸 2개 필요"
 #: scenes/hub/shell_club_rules.gd
 msgid "품절"
 msgstr "품절"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "조개 수집 동아리"
-msgstr "조개 수집 동아리"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "조개를 먼저 받으세요"
-msgstr "조개를 먼저 받으세요"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "%d개 소멸"
-msgstr "%d개 소멸"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "베팅"
-msgstr "베팅"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "베팅 취소"
-msgstr "베팅 취소"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "전부"
-msgstr "전부"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "%d개씩"
-msgstr "%d개씩"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "솜씨 주사위"
-msgstr "솜씨 주사위"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "남은 굴림"
-msgstr "남은 굴림"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "상품 교환"
-msgstr "상품 교환"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "조개 구매"
-msgstr "조개 구매"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "모두 굴리기"
-msgstr "모두 굴리기"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "적중"
-msgstr "적중"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "조개 1개"
-msgstr "조개 1개"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "남은 수량 %d"
-msgstr "남은 수량 %d"
-
-#: scenes/hub/shell_club_screen.gd
-#: scenes/hub/shop_screen.gd
-msgid "구매 %d"
-msgstr "구매 %d"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "교환 %d"
-msgstr "교환 %d"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "%s의 솜씨 주사위"
-msgstr "%s의 솜씨 주사위"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "적중률"
-msgstr "적중률"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "베팅 최소 %d개"
-msgstr "베팅 최소 %d개"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "조개 %d개 받기"
-msgstr "조개 %d개 받기"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "눈 %d"
-msgstr "눈 %d"
-
-#: scenes/hub/shell_club_screen.gd
-msgid "획득"
-msgstr "획득"
-
-#: scenes/hub/shop_screen.gd
-msgid "상점"
-msgstr "상점"
-
-#: scenes/hub/shop_screen.gd
-msgid "구매함"
-msgstr "구매함"
-
-#: scenes/hub/shop_screen.gd
-msgid "구매가"
-msgstr "구매가"
-
-#: scenes/hub/shop_screen.gd
-msgid "판매가"
-msgstr "판매가"
-
-#: scenes/hub/shop_screen.gd
-msgid "흥정·감정 중 1회"
-msgstr "흥정·감정 중 1회"
-
-#: scenes/hub/shop_screen.gd
-msgid "%s ~ %+d%%"
-msgstr "%s ~ %+d%%"
-
-#: scenes/hub/shop_screen.gd
-msgid "주사위 굴리기"
-msgstr "주사위 굴리기"
-
-#: scenes/hub/shop_screen.gd
-msgid "골드 %d 부족"
-msgstr "골드 %d 부족"
-
-#: scenes/hub/shop_screen.gd
-msgid "판매 %d"
-msgstr "판매 %d"
-
-#: scenes/hub/shop_screen.gd
-msgid "흥정"
-msgstr "흥정"
-
-#: scenes/hub/shop_screen.gd
-msgid "감정"
-msgstr "감정"
-
-#: scenes/hub/shop_screen.gd
-msgid "구매가 %s"
-msgstr "구매가 %s"
-
-#: scenes/hub/shop_screen.gd
-msgid "판매가 %s"
-msgstr "판매가 %s"
 
 #: scenes/main.tscn
 msgid "이어하기"
