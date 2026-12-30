@@ -973,6 +973,7 @@ msgid "이동이 없거나 이미 효과 적용 중"
 msgstr "No movement left, or already active"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/preparation.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd

@@ -408,11 +408,7 @@ func _render_card(index: int) -> void:
 	if down:
 		name_line.text += "  " + tr("전투 불능")
 	_fit_card_text(name_line)
-	var vitals: RichTextLabel = _card_rich(area, "Vitals%d" % index, Vector2(CARD_TEXT_X, 23))
-	vitals.text = "[img=12x12]%s[/img] %d/%d  [img=12x12]%s[/img] %d  [img=12x12]%s[/img] %d" % [
-		CombatUnit.stat_icon_path("hp"), unit.hit_points, unit.get_max_hit_points(),
-		CombatUnit.stat_icon_path("ac"), unit.get_armor_class(),
-		CombatUnit.stat_icon_path("movement"), unit.get_movement()]
+	# 상태창처럼 HP는 막대와 한 줄에, AC와 이동은 그 아래에 이름을 붙여 둔다.
 	var bar: ProgressBar = ProgressBar.new()
 	bar.name = "Health%d" % index
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -421,9 +417,19 @@ func _render_card(index: int) -> void:
 	bar.value = unit.hit_points
 	bar.add_theme_stylebox_override("background", UiFrames.bar("bar_trough"))
 	bar.add_theme_stylebox_override("fill", UiFrames.bar("bar_fill_low" if bar.ratio <= 0.3 else "bar_fill"))
-	bar.position = Vector2(CARD_TEXT_X, 41)
-	bar.size = Vector2(118, 5)
-	area.add_child(bar)
+	bar.custom_minimum_size.y = 5
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var health: HBoxContainer = UiType.row([bar, _card_stat("hp", "HP", "%d/%d" % [unit.hit_points, unit.get_max_hit_points()])], 6)
+	health.name = "HealthRow%d" % index
+	health.position = Vector2(CARD_TEXT_X, 21)
+	health.size.x = CARD_SLOT_X - CARD_TEXT_X - 6.0
+	area.add_child(health)
+	var vitals: HBoxContainer = UiType.row([_card_stat("ac", "AC", str(unit.get_armor_class())),
+		_card_stat("movement", tr("이동"), str(unit.get_movement()))], 12)
+	vitals.name = "Vitals%d" % index
+	vitals.position = Vector2(CARD_TEXT_X, 39)
+	area.add_child(vitals)
 	# 표로 그려 글자 수가 다른 주사위(`d4`, `d20 +2`)도 아래위로 가지런하다.
 	# 막이 오르면 여섯 칸 모두 ` +2`가 붙으므로 장비 칸 아래까지 넓게 비워 둔다.
 	var abilities: RichTextLabel = _card_rich(area, "Abilities%d" % index, Vector2(CARD_TEXT_X, 56))
@@ -475,6 +481,13 @@ func _show_empty_slot(cell: Button, icon: Texture2D, tip: String) -> void:
 	cell.icon = icon
 	cell.tooltip_text = tip
 	ItemCell.tint(cell, EMPTY_ICON_TINT)
+
+
+## 그림, 작고 흐린 이름, 수.
+func _card_stat(icon: String, title: String, value: String) -> HBoxContainer:
+	var name_label: Label = UiType.note(title)
+	name_label.add_theme_color_override("font_color", UiType.DIM_COLOR)
+	return UiType.row([UiType.icon(CombatUnit.stat_icon(icon), 12.0), name_label, UiType.body(value)], 3)
 
 
 func _card_rich(parent: Node, node_name: String, at: Vector2) -> RichTextLabel:
