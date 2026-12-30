@@ -17,7 +17,7 @@ const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 카드 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
 const CARD_TEXT_X: float = 80.0
 const CARD_SLOT_X: float = 212.0
-const HIT_POINTS_WIDTH: float = 34.0
+const HIT_POINTS_WIDTH: float = 38.0
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
 ## 강조 단일 색(DESIGN.md의 「글자와 강조」, #911).
