@@ -148,6 +148,14 @@ class DrawDiceTest(unittest.TestCase):
             for name in names():
                 self.assertEqual((Path(output) / name).read_bytes(), (ART / name).read_bytes(), name)
 
+    def test_rolling_d4_keeps_the_color_it_rests_in(self):
+        def main_color(name):
+            colors = [pixel[:3] for row in read_pixels(ART / name)[2] for pixel in row if pixel[3]]
+            return max(set(colors), key=colors.count)
+
+        for frame in ROLLING_FRAMES:
+            self.assertEqual(main_color(f"d4_{frame}.png"), main_color("d4.png"), frame)
+
     def test_sheet_is_6_rows_by_6_columns_and_matches_the_repository_copy(self):
         with tempfile.TemporaryDirectory() as output:
             first = Path(output) / "first.png"

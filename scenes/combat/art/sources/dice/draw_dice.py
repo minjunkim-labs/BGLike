@@ -62,6 +62,8 @@ RADII = {4: 21.5, 6: 19.5, 8: 20.5, 10: 20.5, 12: 19.5, 20: 19.5}
 CENTERS = {4: (23.0, 28.0), 6: (24.0, 24.0), 8: (24.0, 24.0), 10: (24.0, 24.0), 12: (24.0, 24.0), 20: (24.0, 24.0)}
 POSES = {4: (("y", -36), ("x", 9)), 6: (("y", -20), ("x", 22)), 8: (("y", 7), ("x", 13)), 10: (("x", 17),), 12: (), 20: ()}
 TUMBLES = ((("z", 35), ("x", 30)), (("y", 50), ("z", -40)), (("x", 65), ("z", 20)), (("y", -70), ("x", 40), ("z", 75)))
+# The d4 shows only a few facets. These turns keep its lit color in front, so it rolls in the color it rests in.
+D4_TUMBLES = ((("z", 60), ("y", 30), ("x", -75)), (("z", -60), ("y", 90), ("x", 105)), (("z", 45), ("x", 45)), (("z", -120), ("y", -120), ("x", -30)))
 # Distance of the camera in body radii. Nearer makes the front facet larger.
 EYE = {4: 4.5, 6: 4.5, 8: 3.0, 10: 3.2, 12: 3.4, 20: 2.0}
 LIGHT = (-0.633, 0.652, 0.416)
@@ -292,7 +294,7 @@ def resting(sides, result=""):
 
 def rolling(sides, frame):
     """One tumbling frame with speed marks behind it."""
-    canvas = paint(sides, TUMBLES[frame])
+    canvas = paint(sides, (D4_TUMBLES if sides == 4 else TUMBLES)[frame])
     marks = set()
     for index in range(6):
         angle = math.radians(index * 60 + 15 + frame * 15)
