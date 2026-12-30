@@ -1013,13 +1013,13 @@ func _test_reaction_hints() -> void:
 	var hint: String = TutorialContent.HINTS[TutorialContent.REACTION]
 	_battle.call("_on_reaction_requested", "opportunity", "기회 공격을 사용하시겠습니까?")
 	await process_frame
-	_check(_hud.reaction_dialog.dialog_text == "기회 공격을 사용하시겠습니까?\n" + hint and _text().is_empty() and _seen(TutorialContent.REACTION),
-		"첫 반응 창의 질문 아래에 설명을 더하고 안내 창은 따로 띄우지 않음: " + _hud.reaction_dialog.dialog_text)
-	_check(root.get_visible_rect().encloses(Rect2(_hud.reaction_dialog.position, _hud.reaction_dialog.size)), "설명을 더한 반응 창이 화면 안")
+	_check(_hud.reaction_dialog.dialog_text == "기회 공격을 사용하시겠습니까?" and _text().is_empty() and _seen(TutorialContent.REACTION),
+		"회복 시점은 질문 창에 이미 있으므로 첫 반응 창에 설명을 더하거나 안내 창을 띄우지 않음: " + _hud.reaction_dialog.dialog_text)
+	_check(root.get_visible_rect().encloses(Rect2(_hud.reaction_dialog.position, _hud.reaction_dialog.size)), "반응 창이 화면 안")
 	_actions.reaction_decided.emit(false)
 	await process_frame
 	_battle.call("_on_reaction_requested", "opportunity", "기회 공격을 사용하시겠습니까?")
-	_check(_hud.reaction_dialog.dialog_text == "기회 공격을 사용하시겠습니까?", "두 번째 반응 창에는 설명 없음")
+	_check(_hud.reaction_dialog.dialog_text == "기회 공격을 사용하시겠습니까?", "두 번째 반응 창도 그대로")
 	_actions.reaction_decided.emit(false)
 	_tutorial.set("_seen", {} as Dictionary[String, bool])
 	for first: bool in [true, false]:

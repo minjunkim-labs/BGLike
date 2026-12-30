@@ -1552,13 +1552,11 @@ func hide_reaction() -> void:
 	menu_button.disabled = false
 
 
-## 처음 뜬 반응이 무엇인지 질문과 같은 창에 한 줄로 알린다. 안내 창을 따로 띄우면 맵 위의 두 유닛을 가린다.
+## 처음 뜬 반응이 언제 회복하는지 반사신경 배너에 한 줄로 알린다. 반격과 기회 공격은 질문 창이 늘 같은 말을 하므로 더하지 않는다.
 func explain_reaction(lesson: String) -> void:
 	if reflex_banner.visible:
 		_reflex_lesson_label.text = lesson
 		_reflex_lesson_label.show()
-	else:
-		_set_reaction_text(reaction_dialog.dialog_text + "\n" + lesson)
 
 
 func _set_reaction_text(text: String) -> void:
