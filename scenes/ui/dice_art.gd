@@ -16,14 +16,11 @@ const NUMBER_CENTERS: Dictionary[int, Array] = {
 	10: [Vector2i(24, 23), Vector2i(24, 24)], 12: [Vector2i(24, 25), Vector2i(24, 25)], 20: [Vector2i(24, 26), Vector2i(24, 27)],
 }
 ## 앞면에 쓰는 도트 숫자. 0부터 9까지 한 칸씩이고, 칸의 왼쪽부터 폭만큼 그린다.
-## 밝은 앞면(d20)에서도 읽히게 숫자 둘레를 한 텍셀 더 어둡게 두르고 숫자의 아래쪽 그늘을 밝힌다.
+## 밝은 앞면(d20)에서도 읽히게 숫자의 아래쪽 그늘을 밝힌다.
 const DIGITS: Texture2D = preload("res://scenes/combat/art/dice/digits.png")
 const DIGIT_CELL: Vector2i = Vector2i(8, 11)
 const DIGIT_WIDTHS: Array[int] = [8, 5, 8, 8, 8, 8, 8, 8, 8, 8]
-const DIGIT_EDGE_COLOR: Color = Color("090b0e")
 const DIGIT_LIGHT: Color = Color(1.35, 1.35, 1.35)
-const DIGIT_EDGE: Array[Vector2] = [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0),
-	Vector2(1, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]
 
 static var _textures: Dictionary[String, Texture2D] = {}
 
@@ -56,10 +53,7 @@ static func number_rect(sides: int, text: String) -> Rect2i:
 static func draw_number(canvas: CanvasItem, sides: int, text: String, die: Vector2, tint: Color = Color.WHITE) -> void:
 	if not text.is_valid_int():
 		return
-	var at: Vector2 = die + Vector2(number_rect(sides, text).position)
-	for edge: Vector2 in DIGIT_EDGE:
-		_draw_digits(canvas, text, at + edge, Color(DIGIT_EDGE_COLOR, tint.a))
-	_draw_digits(canvas, text, at, tint * DIGIT_LIGHT)
+	_draw_digits(canvas, text, die + Vector2(number_rect(sides, text).position), tint * DIGIT_LIGHT)
 
 
 static func _draw_digits(canvas: CanvasItem, text: String, at: Vector2, tint: Color) -> void:

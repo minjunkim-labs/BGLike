@@ -109,6 +109,19 @@ class DrawDiceTest(unittest.TestCase):
                 # 외곽선, 반짝임, 가장 밝은 모서리만 함께 쓴다.
                 self.assertTrue(shared <= {OUTLINE, GLINT, EDGE}, f"d{first}, d{second} 색 {shared}")
 
+    def test_upright_dice_mirror_and_keep_the_whole_ring(self):
+        with tempfile.TemporaryDirectory() as output:
+            run_generator(output)
+            for sides in SIDES:
+                body = opaque(read_pixels(Path(output) / f"d{sides}.png")[2])
+                if sides != 6:  # 정육면체는 오른쪽 옆면이 보인다.
+                    self.assertEqual(body, {(47 - x, y) for x, y in body}, f"d{sides}은 좌우가 같다")
+                ring = {(x, y) for y, row in enumerate(read_pixels(Path(output) / f"d{sides}_success.png")[2])
+                        for x, pixel in enumerate(row) if pixel[:3] == SUCCESS and pixel[3]}
+                near = {(x + dx, y + dy) for x, y in body for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - body
+                far = {(x + dx, y + dy) for x, y in near for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - body
+                self.assertEqual(ring, near | far, f"d{sides}의 테 두 줄이 캔버스 안에 있다")
+
     def test_the_cross_sits_where_the_game_draws_the_number(self):
         generator = importlib.util.spec_from_file_location("draw_dice", GENERATOR)
         module = importlib.util.module_from_spec(generator)
