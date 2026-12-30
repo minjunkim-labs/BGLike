@@ -305,7 +305,7 @@ func _test_lost_bet() -> void:
 		_check(_die_reads(index, "failure") and _heard == [CombatDiceRollView.FAILURE_SOUND, CombatDiceRollView.FAILURE_SOUND], "빗나간 주사위는 그림도 소리도 실패: %d번째" % index)
 	_check(screen.board._landed().values() == [false, false], "빗나간 눈의 칸은 맞힌 칸으로 표시하지 않음: %s" % [screen.board._landed()])
 	_check(_button("Collect") == null and not screen.leave_button.disabled, "받을 조개가 없으면 받기 단계가 없음")
-	_check(_detail_texts().has("빗나감"), "결과에 빗나감이 뜸: %s" % [_detail_texts()])
+	_check(_detail_texts().has("빗나감") and not _detail_texts().has("적중"), "결과에 빗나감만 뜸: %s" % [_detail_texts()])
 
 
 ## 땄으면 `받기`를 눌러야 지갑의 수가 오른다. 그동안 다른 입력과 나가기는 막히지만, 저장에는 이미 들어 있다.
