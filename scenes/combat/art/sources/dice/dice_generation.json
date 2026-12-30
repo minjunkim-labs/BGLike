@@ -2,7 +2,7 @@
   "issue": "https://github.com/minjunkim-dev/BGLike/issues/519",
   "generator": {
     "tool": "draw_dice.py",
-    "mode": "real polyhedra projected and flat shaded by code; no generative image model and no input image",
+    "mode": "upright facets laid out by hand on the pixel grid (at rest, badge) and real polyhedra projected by code (tumbling); no generative image model and no input image",
     "date": "2026-12-30",
     "command": "python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice",
     "sheet_command": "python3 scenes/combat/art/sources/dice/draw_dice.py --sheet docs/design/combat/images/dice_states.png"
@@ -23,7 +23,7 @@
     ],
     "outline": "1 px of #090B0E, like the unit frames",
     "result_ring": "2 px of the result color outside the outline; the material stays the same",
-    "numbers": "the camera stands close (EYE), so the front facet holds two digits whole; the runtime writes the rolled number there from digits.png (DiceArt.draw_number); only the badge has its number of faces and the absolute failure its cross in the picture",
+    "numbers": "the front facet is large enough to hold two digits whole; the runtime writes the rolled number there from digits.png (DiceArt.draw_number); only the badge has its number of faces and the absolute failure its cross in the picture",
     "light": "upper left",
     "filter": "nearest; no anti-aliasing",
     "palette": {

@@ -5,7 +5,9 @@ extends RefCounted
 
 const FOCUS_COLOR: Color = Color("e5a952")
 const STAT_ICON_SIDE: float = 12.0
-const DIE_SIDE: float = 24.0
+const ABILITY_SIDE: float = 24.0
+## 능력치 그림 오른쪽에 이름을 쓸 수 있는 폭.
+const ABILITY_NAME_WIDTH: float = 32.0
 const STATUS_ICON_SIDE: float = 16.0
 
 
@@ -58,15 +60,14 @@ class StatCell extends HBoxContainer:
 			draw_rect(Rect2(Vector2.ZERO, size), FOCUS_COLOR, false, 1.0)
 
 
-## 능력치 하나의 주사위 그림. 면의 수는 그림 위에, 능력치는 아래에 적는다. 장비와 레벨의 가감은 오른쪽 위에 붙는다.
-class AbilitySlot extends VBoxContainer:
+## 능력치 하나. 왼쪽에 능력치 그림을, 오른쪽에 이름과 굴리는 주사위를 두 줄로 적는다. 장비와 레벨의 가감은 주사위 뒤에 붙는다.
+class AbilitySlot extends HBoxContainer:
 	var ability: CombatUnit.Ability
-	var die_rect: TextureRect = UiType.icon(null, DIE_SIDE)
-	var name_label: Label = UiType.body("")
-	## 이름이 칸보다 넓은 언어에서 이름 대신 보이는 능력치 그림.
-	var icon_rect: TextureRect
+	var icon_rect: TextureRect = UiType.icon(null, ABILITY_SIDE)
+	var name_label: Label = UiType.note("")
+	var die_label: Label = UiType.body("")
 	var modifier_label: Label = UiType.note("")
-	## 기본 공격에 쓰는 주사위의 칼 표시.
+	## 기본 공격에 쓰는 능력치의 칼 표시.
 	var attack_mark: TextureRect = UiType.icon(CombatUnit.stat_icon("attack"), STAT_ICON_SIDE)
 
 	func _init(slot_ability: CombatUnit.Ability) -> void:
@@ -75,48 +76,39 @@ class AbilitySlot extends VBoxContainer:
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size.x = DIE_SIDE
-		add_theme_constant_override("separation", 0)
-		die_rect.name = "Die"
-		add_child(die_rect)
-		name_label.name = "Name"
-		name_label.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_child(name_label)
-		icon_rect = UiType.icon(CombatUnit.ability_icon(ability), float(CombatUnit.ABILITY_ICON_SIZE))
+		add_theme_constant_override("separation", 3)
+		icon_rect.texture = CombatUnit.ability_icon(ability)
 		icon_rect.name = "Icon"
 		add_child(icon_rect)
-		modifier_label.name = "Modifier"
-		modifier_label.add_theme_color_override("font_outline_color", Color("090b0e"))
-		modifier_label.add_theme_constant_override("outline_size", 2)
-		modifier_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		modifier_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		modifier_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		die_rect.add_child(modifier_label)
 		attack_mark.name = "AttackMark"
-		attack_mark.position = Vector2(15.0, 13.0)
-		die_rect.add_child(attack_mark)
+		attack_mark.position = Vector2.ONE * (ABILITY_SIDE - STAT_ICON_SIDE)
+		icon_rect.add_child(attack_mark)
+		name_label.name = "Name"
+		name_label.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
+		die_label.name = "Die"
+		modifier_label.name = "Modifier"
+		var words: VBoxContainer = UiType.column([name_label, UiType.row([die_label, modifier_label], 1)], 0)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		add_child(words)
 		focus_entered.connect(queue_redraw)
 		focus_exited.connect(queue_redraw)
 
 	func show_die(unit: CombatUnit) -> void:
-		var sides: int = unit.get_ability_sides(ability)
-		die_rect.texture = DiceArt.badge(sides)
+		die_label.text = "d%d" % unit.get_ability_sides(ability)
 		attack_mark.visible = ability == unit.get_attack_ability()
 		var modifier: int = unit.get_equipment_modifier(ability) + unit.dice_level
 		modifier_label.visible = modifier != 0
 		modifier_label.text = "%+d" % modifier
 		modifier_label.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if modifier > 0 else CombatActionRules.BAD_COLOR)
 		name_label.text = CombatUnit.ability_name(ability)
-		name_label.visible = _names_fit(name_label.get_theme_font("font"))
-		icon_rect.visible = not name_label.visible
+		name_label.visible = _names_fit(name_label.get_theme_font("font", &"NoteLabel"), name_label.get_theme_font_size("font_size", &"NoteLabel"))
 		accessibility_name = CombatUnit.ability_text(unit, ability)
 		tooltip_text = CombatSkillGuide.ability_tip(unit, ability)
 
-	## 여섯 이름이 모두 칸에 들어가는 언어에서만 이름을 쓴다. 하나라도 넓으면 모두 그림으로 바꿔 줄이 고르다.
-	static func _names_fit(font: Font) -> bool:
+	## 여섯 이름이 모두 칸에 들어가는 언어에서만 이름을 쓴다. 하나라도 넓으면 모두 빼고 그림과 설명이 알려 줄이 고르다.
+	static func _names_fit(font: Font, font_size: int) -> bool:
 		return CombatUnit.ABILITY_NAMES.all(func(ability_name: String) -> bool:
-			return font.get_string_size(ability_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= DIE_SIDE + 4.0)
+			return font.get_string_size(ability_name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= ABILITY_NAME_WIDTH)
 
 	func _get_tooltip(_at_position: Vector2) -> String:
 		return ""

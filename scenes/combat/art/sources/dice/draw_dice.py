@@ -12,9 +12,10 @@ The first form writes, for each die d{4,6,8,10,12,20}:
     d{N}_badge.png                                                 24x24, with the number of faces
 and digits.png, the ten numbers that DiceArt writes on the front facet.
 The second form writes a 4x comparison sheet (rows: sides, columns: the five resting pictures and one
-tumbling frame). Each body is the real polyhedron, projected and flat shaded, so every size has its own
-outline and its own facets. The camera stands close, so the front facet is large enough to hold the rolled
-number whole. The material goes up with the size: clay, steel, jade, sapphire, amethyst, gold.
+tumbling frame). At rest every die stands upright: its facets are laid out by hand on the pixel grid (RESTING,
+RESTING_BADGE), so both sides match, the edges step evenly and the front facet holds the number in its middle.
+The tumbling frames are the real polyhedron, projected and flat shaded.
+The material goes up with the size: clay, steel, jade, sapphire, amethyst, gold.
 The rolled number is not in the die picture: DiceArt draws it on top at run time. The absolute failure face has no
 number, so its cross is part of the picture.
 Standard library only (zlib, struct, binascii), so the same command writes the same bytes without Pillow.
@@ -59,7 +60,6 @@ MATERIALS = {
 # The absolute failure drains the material.
 DRAINED = ("1A1024", "2B1C38", "4A2A5C", "5E4068", "7A4A94")
 RADII = {4: 21.5, 6: 19.5, 8: 20.5, 10: 20.5, 12: 19.5, 20: 19.5}
-CENTERS = {4: (23.0, 28.0), 6: (24.0, 24.0), 8: (24.0, 24.0), 10: (24.0, 24.0), 12: (24.0, 24.0), 20: (24.0, 24.0)}
 POSES = {4: (("y", -36), ("x", 9)), 6: (("y", -20), ("x", 22)), 8: (("y", 7), ("x", 13)), 10: (("x", 17),), 12: (), 20: ()}
 TUMBLES = ((("z", 35), ("x", 30)), (("y", 50), ("z", -40)), (("x", 65), ("z", 20)), (("y", -70), ("x", 40), ("z", 75)))
 # The d4 shows only a few facets. These turns keep its lit color in front, so it rolls in the color it rests in.
@@ -67,13 +67,12 @@ D4_TUMBLES = ((("z", 60), ("y", 30), ("x", -75)), (("z", -60), ("y", 90), ("x", 
 # Distance of the camera in body radii. Nearer makes the front facet larger.
 EYE = {4: 4.5, 6: 4.5, 8: 3.0, 10: 3.2, 12: 3.4, 20: 2.0}
 LIGHT = (-0.633, 0.652, 0.416)
-GLINTS = {12: ((14, 14, 1),), 20: ((12, 14, 1), (33, 12, 1))}
 STARS = ((5, 6), (42, 5), (4, 40), (43, 41))
 SHARDS = ((7, 44), (8, 44), (8, 45), (24, 46), (25, 46), (40, 44), (39, 44), (39, 45))
 CRACK = ((25, 9), (21, 18), (27, 26), (22, 39))
 # Center of the numbers of one and of two digits on the front facet, the same place as DiceArt.NUMBER_CENTERS.
 # The first is also the center of the cross on the absolute failure.
-MARKS = {4: ((20, 28),), 6: ((20, 27),), 8: ((24, 20),), 10: ((24, 23), (24, 24)), 12: ((24, 24), (24, 24)), 20: ((24, 25), (24, 26))}
+MARKS = {4: ((24, 30),), 6: ((21, 29),), 8: ((24, 22),), 10: ((24, 23), (24, 24)), 12: ((24, 25), (24, 25)), 20: ((24, 26), (24, 27))}
 # Rolled numbers: two pixel strokes, 9 pixels tall, with a one pixel outline around them.
 NUMBERS = (
     (".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."),
@@ -88,13 +87,47 @@ NUMBERS = (
     (".####.", "##..##", "##..##", "##..##", "##..##", ".#####", "....##", "##..##", ".####."),
 )
 NUMBER_CELL = (8, 11)
-# Digits of the badge, 6 pixels tall. The outline is drawn around them.
+# Digits of the badge, 7 pixels tall, cut into the front facet in the outline color.
 DIGITS = {
-    "0": (".##.", "#..#", "#..#", "#..#", "#..#", ".##."), "1": (".#", "##", ".#", ".#", ".#", ".#"),
-    "2": ("###.", "...#", ".##.", "#...", "#...", "####"), "4": ("#..#", "#..#", "####", "...#", "...#", "...#"),
-    "6": (".##.", "#...", "###.", "#..#", "#..#", ".##."), "8": (".##.", "#..#", ".##.", "#..#", "#..#", ".##."),
+    "0": (".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."), "1": (".#.", "##.", ".#.", ".#.", ".#.", ".#.", "###"),
+    "2": (".##.", "#..#", "...#", "..#.", ".#..", "#...", "####"), "4": ("#..#", "#..#", "#..#", "####", "...#", "...#", "...#"),
+    "6": (".##.", "#...", "#...", "###.", "#..#", "#..#", ".##."), "8": (".##.", "#..#", "#..#", ".##.", "#..#", "#..#", ".##."),
 }
-BADGE_NUMBERS = {4: (9, 15), 6: (10, 13), 8: (12, 10), 10: (12, 12), 12: (12, 12), 20: (12, 13)}
+# Middle of the badge number.
+BADGE_NUMBERS = {4: (12, 15), 6: (10, 15), 8: (12, 12), 10: (12, 12), 12: (12, 12), 20: (12, 14)}
+
+
+def twelve(center, outer, inner, tones):
+    """Facets of the d12: the front pentagon and the five around it, clockwise from the upper right."""
+    ring = lambda count, radius: [(center[0] + radius * math.sin(math.tau * i / count), center[1] - radius * math.cos(math.tau * i / count))
+                                  for i in range(count)]
+    rim, front = ring(10, outer), ring(5, inner)
+    return ((tones[0], front),) + tuple(
+        (tone, (front[i], rim[2 * i], rim[2 * i + 1], rim[(2 * i + 2) % 10], front[(i + 1) % 5])) for i, tone in enumerate(tones[1:]))
+
+
+# Facets at rest as (tone, corners), the front facet first. The outline is the same on the left and on the right, except
+# for the cube, which shows its right side. Slopes of 1:1 and 2:1 step evenly.
+RESTING = {
+    4: ((2, ((24, 4), (43, 42), (5, 42))),),
+    6: ((2, ((6, 14), (35, 14), (35, 43), (6, 43))), (3, ((6, 14), (14, 6), (43, 6), (35, 14))), (0, ((35, 14), (43, 6), (43, 35), (35, 43)))),
+    8: ((2, ((24, 3), (44, 31), (4, 31))), (0, ((4, 31), (44, 31), (24, 45)))),
+    10: ((2, ((24, 3), (38, 30), (24, 37), (10, 30))), (3, ((24, 3), (10, 30), (3, 25))), (1, ((24, 3), (38, 30), (45, 25))),
+         (1, ((3, 25), (10, 30), (24, 37), (24, 45))), (0, ((45, 25), (38, 30), (24, 37), (24, 45)))),
+    12: twelve((24, 24.5), 21, 14.5, (2, 2, 1, 0, 1, 3)),
+    20: ((2, ((24, 5), (41, 36), (7, 36))), (3, ((24, 5), (7, 36), (4, 36), (4, 13), (24, 3))),
+         (1, ((24, 5), (24, 3), (44, 13), (44, 36), (41, 36))), (0, ((4, 36), (44, 36), (24, 46)))),
+}
+RESTING_BADGE = {
+    4: ((3, ((12, 1), (22, 21), (2, 21))),),
+    6: ((3, ((2, 7), (17, 7), (17, 22), (2, 22))), (2, ((2, 7), (7, 2), (22, 2), (17, 7))), (1, ((17, 7), (22, 2), (22, 17), (17, 22)))),
+    8: ((3, ((12, 1), (23, 17), (1, 17))), (1, ((1, 17), (23, 17), (12, 23)))),
+    10: ((3, ((12, 1), (20, 15), (12, 19), (4, 15))), (2, ((12, 1), (4, 15), (1, 13))), (1, ((12, 1), (20, 15), (23, 13))),
+         (0, ((1, 13), (4, 15), (12, 19), (20, 15), (23, 13), (12, 23)))),
+    12: twelve((12, 12.25), 11.2, 8, (3, 1, 1, 0, 1, 2)),
+    20: ((3, ((12, 2), (21, 18), (3, 18))), (2, ((12, 2), (3, 18), (2, 18), (2, 6), (12, 1))),
+         (1, ((12, 2), (12, 1), (22, 6), (22, 18), (21, 18))), (0, ((2, 18), (22, 18), (12, 23)))),
+}
 
 
 def dot(a, b):
@@ -205,17 +238,16 @@ def corners_in_order(points, on, normal):
     return sorted(corners, key=lambda p: math.atan2(dot(minus(p, center), w), dot(minus(p, center), u)))
 
 
-def paint(sides, tumble=(), size=SIZE, zoom=1.0, ramp=None):
-    """Flat shaded body with bright facet edges and a one pixel outline: {(x, y): color}."""
+def paint(sides, tumble):
+    """Flat shaded tumbling body with bright facet edges and a one pixel outline: {(x, y): color}."""
     points = body(sides)
     for axis, degrees in tumble:
         points = turn(points, axis, degrees)
-    center = CENTERS[sides] if not tumble else (SIZE / 2, SIZE / 2)
-    cx, cy = center[0] * size / SIZE, center[1] * size / SIZE
-    radius = RADII[sides] * size / SIZE * zoom
+    cx = cy = SIZE / 2
+    radius = RADII[sides]
     eye = EYE[sides]
     see = lambda p: (cx + p[0] * radius * (eye - 0.2) / (eye - p[2]), cy - p[1] * radius * (eye - 0.2) / (eye - p[2]))
-    colors = [rgb(value) for value in ramp or MATERIALS[sides]]
+    colors = [rgb(value) for value in MATERIALS[sides]]
     shown = []
     for on, normal in facets(points):
         if dot(normal, minus((0, 0, eye), points[on[0]])) > 0.03:
@@ -225,8 +257,8 @@ def paint(sides, tumble=(), size=SIZE, zoom=1.0, ramp=None):
     front = max(range(len(shown)), key=lambda i: shown[i][2])
     shown = [(p, min(t, 2) if i == front else t) for i, (p, t, _) in enumerate(shown)]
     owner = {}
-    for y in range(size):
-        for x in range(size):
+    for y in range(SIZE):
+        for x in range(SIZE):
             for index, (polygon, _) in enumerate(shown):
                 if inside(polygon, x + 0.5, y + 0.5):
                     owner[(x, y)] = index
@@ -239,8 +271,33 @@ def paint(sides, tumble=(), size=SIZE, zoom=1.0, ramp=None):
             tone = max([tone] + [shown[i][1] for i in beside]) + 1
         canvas[(x, y)] = colors[tone]
     for p in around(set(canvas)):
-        if 0 <= p[0] < size and 0 <= p[1] < size:
+        if 0 <= p[0] < SIZE and 0 <= p[1] < SIZE:
             canvas[p] = OUTLINE
+    return canvas
+
+
+def upright(facets, colors, size):
+    """The die at rest: flat facets with bright inner edges and a one pixel outline: {(x, y): color}."""
+    owner = {}
+    for y in range(size):
+        for x in range(size):
+            for index, (_, polygon) in enumerate(facets):
+                if inside(polygon, x + 0.5, y + 0.5):
+                    owner[(x, y)] = index
+                    break
+    canvas = {}
+    for (x, y), index in owner.items():
+        tone = facets[index][0]
+        # The edge pixel lies on the outer side of each half, so the edges mirror each other.
+        beside = [owner[p] for p in ((x + (1 if x < size / 2 else -1), y), (x, y + 1)) if owner.get(p, index) != index]
+        if beside:
+            tone = min(len(colors) - 1, max([tone] + [facets[i][0] for i in beside]) + 1)
+        elif len(facets) == 1 and (x - 1, y) not in owner:
+            tone += 1
+        elif len(facets) == 1 and ((x + size // BADGE, y) not in owner or (x, y + size // BADGE) not in owner):
+            tone -= 1
+        canvas[(x, y)] = colors[tone]
+    canvas.update({p: OUTLINE for p in around(set(canvas))})
     return canvas
 
 
@@ -266,10 +323,7 @@ def line(start, end):
 
 def resting(sides, result=""):
     """The die at rest. A result adds a two pixel ring in its color; the material stays, so the size stays readable."""
-    canvas = paint(sides, ramp=DRAINED if result == "absolute_failure" else None)
-    if result != "absolute_failure":
-        for x, y, arm in GLINTS.get(sides, ()):
-            put(canvas, star(x, y, arm), GLINT)
+    canvas = upright(RESTING[sides], [rgb(value) for value in (DRAINED if result == "absolute_failure" else MATERIALS[sides])], SIZE)
     if not result:
         return canvas
     whole = set(canvas)
@@ -306,7 +360,8 @@ def rolling(sides, frame):
 
 def badge(sides):
     """Small die with its number of faces, for stat rows and cards."""
-    canvas = paint(sides, size=BADGE, zoom=1.16)
+    colors = [rgb(value) for value in MATERIALS[sides]]
+    canvas = upright(RESTING_BADGE[sides], colors, BADGE)
     x0, y0 = BADGE_NUMBERS[sides]
     text = str(sides)
     width = sum(len(DIGITS[c][0]) for c in text) + len(text) - 1
@@ -315,9 +370,10 @@ def badge(sides):
     for c in text:
         ink |= {(left + x, top + y) for y, row in enumerate(DIGITS[c]) for x, dot_ in enumerate(row) if dot_ == "#"}
         left += len(DIGITS[c][0]) + 1
+    # Facet edges stop one pixel before the number.
     halo = {(x + dx, y + dy) for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
-    put(canvas, halo, OUTLINE)
-    put(canvas, ink, GLINT)
+    put(canvas, {p for p in halo if canvas.get(p, OUTLINE) != OUTLINE}, colors[RESTING_BADGE[sides][0][0]])
+    put(canvas, ink, OUTLINE)
     return canvas
 
 

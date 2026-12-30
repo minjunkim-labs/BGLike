@@ -234,8 +234,8 @@ func _die_cell(index: int) -> Button:
 	cell.custom_minimum_size = Vector2(110, 58)
 	var die: HubDie = HubDie.new(sides, unit.get_absolute_faces(CombatUnit.Ability.FINESSE))
 	_dice[index] = die
-	var kind: Label = UiType.body("d%d" % sides)
-	kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var kind: HBoxContainer = UiType.row([UiType.icon(CombatUnit.ability_icon(CombatUnit.Ability.FINESSE), 12.0), UiType.body("d%d" % sides)], 2)
+	kind.alignment = BoxContainer.ALIGNMENT_CENTER
 	var left: VBoxContainer = UiType.column([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 32), kind], 0)
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	var row: HBoxContainer = UiType.row([left, die], 0)

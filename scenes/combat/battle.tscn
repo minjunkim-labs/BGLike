@@ -172,7 +172,8 @@ show_percentage = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 2
-columns = 6
+theme_override_constants/v_separation = 1
+columns = 3
 
 [node name="StatusRow" type="HFlowContainer" parent="UI/TurnHud/UnitDetails/UnitPanel/Info" unique_id=406888720]
 layout_mode = 2
