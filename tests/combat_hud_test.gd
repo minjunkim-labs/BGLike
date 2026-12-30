@@ -1464,7 +1464,7 @@ func _test_layout() -> void:
 	actions.apply_status(units[1], units[2], "burn")
 	actions.apply_status(units[0], units[2], "poison")
 	_check(battle.call("preview_enemy", units[2]), "긴 유닛 정보 fixture: 아군 턴의 적 미리보기")
-	hud.preview_label.text = "명중률 37.5% · 유리\n고지대, 기절한 대상, 애기살, 옆에 적"
+	hud.preview_label.text = "명중률 37.5% · 유리\n고지대, 기절한 대상, 애기살, 주변 적"
 	await process_frame
 	await process_frame
 	_check(hud.unit_label.text == units[2].get_display_name() and "기절" in hud.status_text()

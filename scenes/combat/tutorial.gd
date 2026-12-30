@@ -721,7 +721,7 @@ func _read_roll(preview: CombatSelection.Preview) -> void:
 	_roll_plain = attack != null and not attack.is_blocked() and attack.mode == CombatChecks.RollMode.NORMAL
 	if _roll_biased:
 		# 그 턴에 미리보기를 거두어도 안내 문구가 바뀌지 않게, 유리·불리가 보일 때만 새로 읽는다.
-		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("옆에 적") in attack.reasons
+		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("주변 적") in attack.reasons
 
 
 func _hint_applies(id: String, actor: CombatUnit) -> bool:

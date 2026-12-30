@@ -498,8 +498,8 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		for unit: CombatUnit in opponents_in_range(attacker, 1):
 			if not unit.is_stunned and are_surrounding(attacker.cell, unit.cell):
 				disadvantages += 1
-				preview.reasons.append(tr("옆에 적"))
-				preview.factors.add_disadvantage(tr("옆에 적"))
+				preview.reasons.append(tr("주변 적"))
+				preview.factors.add_disadvantage(tr("주변 적"))
 				break
 	# 물 험지(환경요소 6장): 굴림 순간 공격자가 선 칸만 본다. 근접·원거리·스킬·기회 공격 모두다.
 	if attacker.cell in water_cells:

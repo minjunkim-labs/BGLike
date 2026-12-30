@@ -1265,6 +1265,7 @@ msgid "%s 반사신경: 옆 칸으로 회피"
 msgstr "%s Quick Reflexes: dodged to the next tile"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
@@ -1286,10 +1287,6 @@ msgstr "%s attack: %s · %s (needs AC %d)"
 #: scenes/combat/aim_tag.gd
 msgid "절대성공만 명중"
 msgstr "Only an Absolute Success hits"
-
-#: scenes/combat/aim_tag.gd
-msgid "주사위 %s만 빗나감"
-msgstr "Only a rolled %s misses"
 
 #: scenes/combat/aim_tag.gd
 msgid "주사위 %d 이상 (%d~%d)"
@@ -1486,8 +1483,8 @@ msgstr "high ground"
 
 #: scenes/combat/grid.gd
 #: scenes/combat/tutorial.gd
-msgid "옆에 적"
-msgstr "adjacent enemy"
+msgid "주변 적"
+msgstr "nearby enemy"
 
 #: scenes/combat/grid.gd
 msgid "물 위: 불리"
@@ -4097,7 +4094,7 @@ msgid "높이 2 위에서 원거리"
 msgstr "Ranged, 2+ higher"
 
 #: scenes/help_pages.gd
-msgid "옆에 적 (기절 제외), 원거리"
+msgid "주변 적 (기절 제외), 원거리"
 msgstr "Ranged, awake enemy nearby"
 
 #: scenes/help_pages.gd

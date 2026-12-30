@@ -1151,6 +1151,7 @@ msgid "%s 반사신경: 옆 칸으로 회피"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
@@ -1171,10 +1172,6 @@ msgstr ""
 
 #: scenes/combat/aim_tag.gd
 msgid "절대성공만 명중"
-msgstr ""
-
-#: scenes/combat/aim_tag.gd
-msgid "주사위 %s만 빗나감"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
@@ -1372,7 +1369,7 @@ msgstr ""
 
 #: scenes/combat/grid.gd
 #: scenes/combat/tutorial.gd
-msgid "옆에 적"
+msgid "주변 적"
 msgstr ""
 
 #: scenes/combat/grid.gd
@@ -3860,7 +3857,7 @@ msgid "높이 2 위에서 원거리"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "옆에 적 (기절 제외), 원거리"
+msgid "주변 적 (기절 제외), 원거리"
 msgstr ""
 
 #: scenes/help_pages.gd

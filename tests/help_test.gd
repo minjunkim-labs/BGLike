@@ -181,7 +181,7 @@ func _check_odds() -> void:
 	far.cell = Vector2i(5, 0)
 	_check(grid.attack_preview(archer, far).mode == CombatChecks.RollMode.DISADVANTAGE, "옆에 적이 있으면 멀리 쏘아도 불리")
 	spider.is_stunned = true
-	_says("옆에 적 (기절 제외), 원거리", grid.attack_preview(archer, far).mode == CombatChecks.RollMode.NORMAL)
+	_says("주변 적 (기절 제외), 원거리", grid.attack_preview(archer, far).mode == CombatChecks.RollMode.NORMAL)
 	spider.is_stunned = false
 	grid.water_cells = [warrior.cell]
 	_says("물 위에서 공격", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE)

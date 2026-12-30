@@ -937,10 +937,10 @@ func _test_preview_conditions() -> void:
 	grid.units = units
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(archer, target)
 	_check(preview.in_range and preview.mode == CombatChecks.RollMode.DISADVANTAGE
-		and is_equal_approx(preview.chance, 0.9025) and "옆에 적" in preview.reasons, "주변의 적은 원거리 불리 (95% → 90.25%)")
+		and is_equal_approx(preview.chance, 0.9025) and "주변 적" in preview.reasons, "주변의 적은 원거리 불리 (95% → 90.25%)")
 	nearby.cell = Vector2i(5, 5)
 	preview = grid.attack_preview(archer, target)
-	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and "옆에 적" in preview.reasons, "대각선에 선 주변 적도 원거리 불리")
+	_check(preview.mode == CombatChecks.RollMode.DISADVANTAGE and "주변 적" in preview.reasons, "대각선에 선 주변 적도 원거리 불리")
 	nearby.cell = Vector2i(5, 6)
 	preview = grid.attack_preview(archer, target)
 	_check(preview.mode == CombatChecks.RollMode.NORMAL, "체비쇼프 거리 2인 적은 불리를 주지 않음")
@@ -1070,7 +1070,7 @@ func _test_distracted_preview() -> void:
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 5))
 	grid.units = [archer, target, barbarian] as Array[CombatUnit]
 	preview = grid.attack_preview(archer, target)
-	_check(preview.reasons == PackedStringArray(["옆에 적"]) and preview.factors.disadvantages == PackedStringArray(["옆에 적"]),
+	_check(preview.reasons == PackedStringArray(["주변 적"]) and preview.factors.disadvantages == PackedStringArray(["주변 적"]),
 		"기존 요인의 이유 문구는 그대로")
 
 
@@ -1114,12 +1114,12 @@ func _test_save_factors() -> void:
 func _test_roll_mode_text() -> void:
 	var factors: CombatChecks.RollFactors = CombatChecks.RollFactors.new()
 	_check(CombatActionRules.roll_mode_text(CombatChecks.RollMode.NORMAL, factors) == "일반", "요인 없음은 일반")
-	factors.add_disadvantage("옆에 적")
+	factors.add_disadvantage("주변 적")
 	factors.add_disadvantage("산만함")
 	factors.add_disadvantage("산만함")
-	_check(factors.disadvantages == PackedStringArray(["옆에 적", "산만함"]) and factors.mode() == CombatChecks.RollMode.DISADVANTAGE,
+	_check(factors.disadvantages == PackedStringArray(["주변 적", "산만함"]) and factors.mode() == CombatChecks.RollMode.DISADVANTAGE,
 		"같은 요인은 한 번만 센다")
-	_check(CombatActionRules.roll_mode_text(factors.mode(), factors) == "불리: 옆에 적, 산만함", "불리만")
+	_check(CombatActionRules.roll_mode_text(factors.mode(), factors) == "불리: 주변 적, 산만함", "불리만")
 	var good: CombatChecks.RollFactors = CombatChecks.RollFactors.new()
 	good.add_advantage("고지대")
 	_check(CombatActionRules.roll_mode_text(good.mode(), good) == "유리: 고지대", "유리만")
@@ -1388,11 +1388,11 @@ func _test_scene_input() -> void:
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
 	_check("75.0% · 유리/불리 상쇄" in hud.preview_label.text
-		and "기절한 대상, 옆에 적" in hud.preview_label.text, "상쇄 확률과 양쪽 이유 표시")
+		and "기절한 대상, 주변 적" in hud.preview_label.text, "상쇄 확률과 양쪽 이유 표시")
 	units[3].is_stunned = false
 	(battle.get("selection") as CombatSelection).clear_preview()
 	await _click_unit(units[3])
-	_check("56.2% · 불리" in hud.preview_label.text and "옆에 적" in hud.preview_label.text,
+	_check("56.2% · 불리" in hud.preview_label.text and "주변 적" in hud.preview_label.text,
 		"주변 적에 따른 불리 확률과 이유 표시")
 	hud.end_button.pressed.emit()
 	_check((battle.get("selection") as CombatSelection).preview_target == null and hud.unit_label.text == "아군 전사", "턴 종료 후 미리보기 해제")

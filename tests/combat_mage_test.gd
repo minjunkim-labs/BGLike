@@ -233,7 +233,7 @@ func _test_adjacent_disadvantage() -> void:
 	_check(far.in_range and far.mode == CombatChecks.RollMode.NORMAL, "떨어진 적은 일반 굴림")
 	target.cell = Vector2i(4, 4)
 	var near: CombatChecks.AttackPreview = f.actions.grid.attack_preview(mage, target, "keystone")
-	_check(near.in_range and near.mode == CombatChecks.RollMode.DISADVANTAGE and Array(near.factors.disadvantages) == ["옆에 적"],
+	_check(near.in_range and near.mode == CombatChecks.RollMode.DISADVANTAGE and Array(near.factors.disadvantages) == ["주변 적"],
 		"주변에 적이 있으면 불리(거리 1은 사거리 안)")
 	f.actions.dice = _dice([18, 1], ScriptedDice.attack_sides(mage, 2))
 	_check(await f.actions.keystone(mage, target.cell), "주변의 적에게 쐐기돌")
@@ -259,7 +259,7 @@ func _test_preview_note() -> void:
 	var note: String = selection.build_preview(mage, f.actions, f.units).target_note
 	var preview: CombatChecks.AttackPreview = f.actions.grid.attack_preview(mage, target, "keystone")
 	var shown: CombatChecks.AttackPreview = selection.build_preview(mage, f.actions, f.units).chances.get(target)
-	_check(shown != null and is_equal_approx(shown.chance, preview.chance) and Array(shown.factors.disadvantages) == ["옆에 적"],
+	_check(shown != null and is_equal_approx(shown.chance, preview.chance) and Array(shown.factors.disadvantages) == ["주변 적"],
 		"겨눈 적의 명중률과 불리 요인을 확정 전에 그 적 옆 표에 보임")
 	_check("명중률" not in note and "던지기" in note, "안내에는 명중률을 다시 적지 않음: " + note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, target.cell)
@@ -305,7 +305,7 @@ func _test_default_click_attack() -> void:
 	_check(preview.preview_target == target and preview.attack_preview.in_range
 		and is_equal_approx(preview.attack_preview.chance, f.actions.grid.attack_preview(mage, target, "keystone").chance)
 		and preview.attack_preview.mode == CombatChecks.RollMode.DISADVANTAGE,
-		"첫 클릭 미리보기는 쐐기돌의 명중률과 옆에 적 불리를 보임")
+		"첫 클릭 미리보기는 쐐기돌의 명중률과 주변 적 불리를 보임")
 	var shot: CombatSelection.Command = selection.choose_unit(mage, f.actions, target)
 	f.actions.dice = _dice([15, 12, 5], [20, 20, 20])
 	_check(await f.actions.execute_command(mage, shot) and mage.action_left == 0

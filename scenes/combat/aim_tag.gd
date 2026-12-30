@@ -137,7 +137,7 @@ func _chance_row(chance: int) -> HBoxContainer:
 	return UiType.row([_dim(tr("명중")), UiType.subject("%d%%" % chance)], 5)
 
 
-## `▼ 옆에 적 −5%`. 유리·불리는 까닭이 몇이든 한 번만 적용되므로 까닭을 한 줄에 잇고, 바뀐 확률은 한 번만 적는다.
+## `▼ 주변 적 −5%`. 유리·불리는 까닭이 몇이든 한 번만 적용되므로 까닭을 한 줄에 잇고, 바뀐 확률은 한 번만 적는다.
 ## 유리와 불리가 비겨 서로 지우면 두 까닭을 한 줄에 두고 ±0%로 적는다.
 func _factor_rows(preview: CombatChecks.AttackPreview, change: int) -> Array[Control]:
 	var good: Array[Control] = _factor(preview.factors.advantages, true)
@@ -154,17 +154,18 @@ func _factor_rows(preview: CombatChecks.AttackPreview, change: int) -> Array[Con
 
 ## `(방패) AC 10  주사위 10 이상 (6~24)`과 두 번 굴리는 규칙.
 func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
-	var need: String = tr("절대성공만 명중")
+	var need: Control = _dim(tr("절대성공만 명중"))
 	if preview.needed_value == preview.lowest_value:
-		need = tr("주사위 %s만 빗나감") % CombatChecks.FAILURE_MARK
+		# 절대실패면 하나만 빗나간다. ×는 곱하기로 읽히므로 주사위 그림으로 보인다.
+		need = UiType.row([UiType.Glyph.new("die_miss", UiType.KEY_FACE_COLOR, BAD_COLOR), _dim(tr("빗나감"))], 4)
 	elif preview.needed_value > 0:
-		need = tr("주사위 %d 이상 (%d~%d)") % [preview.needed_value, preview.lowest_value, preview.highest_value]
+		need = _dim(tr("주사위 %d 이상 (%d~%d)") % [preview.needed_value, preview.lowest_value, preview.highest_value])
 	var line: ColorRect = ColorRect.new()
 	line.color = EDGE_COLOR
 	line.custom_minimum_size.y = 1.0
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rows: Array[Control] = [line, UiType.row([UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE),
-		UiType.body(tr("AC %d") % preview.armor_class)], 3), _dim(need)], 7)]
+		UiType.body(tr("AC %d") % preview.armor_class)], 3), need], 7)]
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		rows.append(_dim(tr("유리: 두 번 굴려 높은 값") if preview.mode == CombatChecks.RollMode.ADVANTAGE else tr("불리: 두 번 굴려 낮은 값")))
 	return rows

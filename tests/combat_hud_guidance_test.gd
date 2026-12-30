@@ -22,7 +22,7 @@ func _test_high_ground_guidance() -> void:
 	actions.grid.heights = {units[1].cell: 2, units[3].cell: 1}
 	battle.call("preview_enemy", units[2])
 	_check(" · 유리\n" in hud.preview_label.text and "기절한 대상" in hud.preview_label.text
-		and "고지대" in hud.preview_label.text and "옆에 적" in hud.preview_label.text,
+		and "고지대" in hud.preview_label.text and "주변 적" in hud.preview_label.text,
 		"고지대·기절 유리 둘이 주변 적 불리 하나보다 많아 실제 HUD에서 유리와 세 원인을 표시")
 	units[3].is_stunned = true
 	battle.call("preview_enemy", units[2])
