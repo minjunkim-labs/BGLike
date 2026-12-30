@@ -1552,6 +1552,11 @@ msgstr "%s Antlion Pit gone"
 msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "Antlion Pit escape Strength save"
 
+#: scenes/combat/hover_tooltip.gd
+#: scenes/combat/skill_card.gd
+msgid "자세히"
+msgstr "More"
+
 #: scenes/combat/item_comparison.gd
 #: scenes/hub/forge_screen.gd
 msgid "강화 +%d"
@@ -2282,10 +2287,6 @@ msgstr "Close"
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "Less"
-
-#: scenes/combat/skill_card.gd
-msgid "자세히"
-msgstr "More"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
@@ -4795,36 +4796,52 @@ msgid "방어구"
 msgstr "Armor"
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 마시면 HP를 2d4+2 회복합니다."
-msgstr "Drink it as a bonus action to heal 2d4+2 HP."
+msgid "보조 행동: HP 2d4+2 회복"
+msgstr "Bonus action: heal 2d4+2 HP"
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다."
-msgstr "Throw it as a bonus action to make a 5-tile cross slippery for 3 turns. Failing a Finesse save means falling."
+msgid ""
+"보조 행동: 십자 5칸에 기름, 3턴 지속\n"
+"솜씨 내성 실패 시 넘어짐"
+msgstr ""
+"Bonus action: oil a 5-tile cross for 3 turns\n"
+"Failing a Finesse save means falling"
 
 #: scenes/combat/item_data.json
 msgid "놀부네 곳간"
 msgstr "Nolbu's Granary"
 
 #: scenes/combat/item_data.json
-msgid "성스러운 장막을 다시 켜면 방어막이 더해집니다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 모두 사라집니다."
-msgstr "Using Holy Veil again adds to its shield, up to max HP. When you take damage, the shield absorbs what it can, then the rest of it disappears."
+msgid ""
+"성스러운 장막의 방어막 누적, 피격 시 모두 소멸\n"
+"최대 HP까지 누적\n"
+"피해는 방어막이 먼저 흡수한 뒤 소멸"
+msgstr ""
+"Holy Veil's shield stacks, but any damage ends it\n"
+"Stacks up to max HP\n"
+"The shield absorbs the damage before it ends"
 
 #: scenes/combat/item_data.json
 msgid "명예 회복"
 msgstr "Honor Restored"
 
 #: scenes/combat/item_data.json
-msgid "내 턴에 공격을 두 번째로 맞히면 HP를 d%d만큼 회복합니다. 턴마다 한 번 작동합니다."
-msgstr "The second time you land an attack on your turn, heal d%d HP. Works once per turn."
+msgid "내 턴의 두 번째 명중 시 HP d%d 회복 (턴마다 1회)"
+msgstr "Heal d%d HP on your second hit each turn"
 
 #: scenes/combat/item_data.json
 msgid "고사리 갑주"
 msgstr "Bracken Armor"
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 2칸 떨어진 적을 모두 끌어당깁니다. 힘 내성굴림에 실패한 적은 전사 곁으로 끌려옵니다. 보스는 끌려오지 않습니다. 전투마다 한 번 쓸 수 있습니다."
-msgstr "Once per battle, as a bonus action, drag every enemy 2 tiles away to you. A Strength save resists it. Bosses can't be pulled."
+msgid ""
+"보조 행동: 2칸 거리의 적을 모두 끌어옴 (전투마다 1회)\n"
+"힘 내성 성공 시 저항\n"
+"보스 제외"
+msgstr ""
+"Bonus action: pull every enemy 2 tiles away to you (once per battle)\n"
+"A Strength save resists it\n"
+"Bosses can't be pulled"
 
 #: scenes/combat/item_data.json
 msgid "단궁"
@@ -4835,45 +4852,65 @@ msgid "바람 활"
 msgstr "Wind Bow"
 
 #: scenes/combat/item_data.json
-msgid "기본 공격이 곡사가 되어 엄폐와 막힌 경로를 무시합니다. 기본 공격 사거리가 1 줄어듭니다."
-msgstr "Basic attacks arc over cover and blocked paths. Basic attack range is 1 shorter."
+msgid ""
+"기본 공격이 곡사로 변경, 사거리 -1\n"
+"곡사는 엄폐와 막힌 경로를 무시"
+msgstr ""
+"Basic attacks become arcing shots, range -1\n"
+"Arcing shots ignore cover and blocked paths"
 
 #: scenes/combat/item_data.json
 msgid "오죽 통아 각궁"
 msgstr "Black Bamboo Horn Bow"
 
 #: scenes/combat/item_data.json
-msgid "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
-msgstr "Once per act, as an action, fire up to %d stored baby arrows at one target. Any arrows left when it goes down are lost."
+msgid ""
+"행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (막마다 1회)\n"
+"대상이 쓰러지면 남은 발 소멸"
+msgstr ""
+"Action: fire up to %d stored baby arrows at one target (once per act)\n"
+"Any arrows left when the target goes down are lost"
 
 #: scenes/combat/item_data.json
 msgid "유유자적"
 msgstr "Wanderer's Ease"
 
 #: scenes/combat/item_data.json
-msgid "턴마다 행동으로 하는 첫 원거리 공격을 마치면 1칸 도약할 수 있습니다. 이동력을 쓰지 않고 기회 공격을 받지 않습니다."
-msgstr "After your first ranged attack made as an action each turn, you can leap 1 tile. The leap costs no movement and draws no opportunity attacks."
+msgid ""
+"첫 원거리 공격 후 1칸 도약 가능 (턴마다 1회)\n"
+"행동으로 한 공격만 해당\n"
+"이동력 소모 없음, 기회 공격 면제"
+msgstr ""
+"Leap 1 tile after your first ranged attack each turn\n"
+"Only attacks made as an action count\n"
+"Costs no movement and draws no opportunity attacks"
 
 #: scenes/combat/item_data.json
 msgid "지하수의 인도자"
 msgstr "Groundwater Guide"
 
 #: scenes/combat/item_data.json
-msgid "마법 슬롯이 막마다 4칸으로 늘어납니다."
-msgstr "You have 4 spell slots per act."
+msgid "마법 슬롯이 막마다 4칸으로 증가"
+msgstr "4 magic slots per act"
 
 #: scenes/combat/item_data.json
 msgid "흑요석 로브"
 msgstr "Obsidian Robe"
 
 #: scenes/combat/item_data.json
-msgid "전투가 시작될 때 지능 주사위를 한 번 굴려 나온 눈만큼 방어막을 얻습니다."
-msgstr "At the start of battle, roll your Intelligence die once and gain that much shield."
+msgid "전투 시작 시 지능 주사위 눈만큼 방어막 획득"
+msgstr "Gain shield equal to an Intelligence die roll when battle starts"
 
 #: scenes/combat/item_data.json
 msgid "아홉 번째 목숨"
 msgstr "Ninth Life"
 
 #: scenes/combat/item_data.json
-msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아납니다. 이번 도전에서 한 번만 작동하고, 낭떠러지로 떨어지면 작동하지 않습니다."
-msgstr "When you are downed, revive with half your max HP, rounded up. Works once per run, and not if you fall into a pit."
+msgid ""
+"전투 불능 시 최대 HP 절반으로 부활 (런마다 1회)\n"
+"최대 HP의 절반은 올림\n"
+"낙사 시 발동하지 않음"
+msgstr ""
+"Revive with half your max HP when downed (once per run)\n"
+"Half is rounded up\n"
+"Doesn't work if you fall into a pit"

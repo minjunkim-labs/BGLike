@@ -24,6 +24,8 @@ const WORD_JOINER: String = "\u2060"
 
 ## 스킬 설명을 card로 보일 대상에 스킬 이름을 담는 메타.
 const SKILL_META: StringName = &"skill"
+## 설명 아래에 F로 펼칠 글(BBCode)을 담는 메타. 비어 있으면 펼칠 것이 없다.
+const DETAIL_META: StringName = &"detail"
 
 ## 기본 툴팁 창 대신 이 설명을 쓰는 버튼.
 class HoverButton extends Button:
@@ -58,6 +60,8 @@ var _card: CombatSkillCard
 var _label: RichTextLabel = RichTextLabel.new()
 var _timer: Timer = Timer.new()
 var _shown_text: String = ""
+## DETAIL_META의 글을 펼쳤는지. 대상이 바뀌면 접는다.
+var _unfolded: bool = false
 var _shown_room: Vector2 = Vector2.ZERO
 ## 스크롤 막대는 1px 단위라, 움직일 때마다 남는 소수를 모아 둔다.
 var _scroll_rest: float = 0.0
@@ -131,6 +135,7 @@ func attach(control: Control, by_mouse: bool = true) -> void:
 		if not by_mouse and _mouse_used:
 			return
 		_owner = control
+		_unfolded = false
 		_scroll_bar().value = 0.0
 		if prepare.is_valid():
 			prepare.call(control)
@@ -216,10 +221,19 @@ func _toggle_pin(on_owner: bool) -> bool:
 	if _has_card() and not pinned.is_open_for(_owner):
 		_pin()
 		return true
+	if not pinned.is_open() and not on_owner and is_instance_valid(_owner) and _has_detail(_owner):
+		_unfolded = not _unfolded
+		_timer.stop()
+		_update()
+		return true
 	if not pinned.is_open() or on_owner and not _has_card():
 		return false
 	unpin()
 	return true
+
+
+func _has_detail(target: Control) -> bool:
+	return not (target.get_meta(DETAIL_META, "") as String).is_empty()
 
 
 func _has_card() -> bool:
@@ -333,7 +347,13 @@ func text_of(target: Control) -> String:
 		return CombatActionRules.escape_bbcode(label.text) if is_trimmed(label) else ""
 	if target.tooltip_text.is_empty():
 		return ""
-	return format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
+	var text: String = format.call(target) if format.is_valid() else CombatActionRules.escape_bbcode(target.tooltip_text)
+	if _has_detail(target) and _unfolded:
+		text += "\n" + target.get_meta(DETAIL_META)
+	elif _has_detail(target) and not pinned.is_open():
+		# 고정한 창이 있으면 F는 그 창을 먼저 닫는다.
+		text += "\n" + paint("[F] " + tr("자세히"), UiType.DIM_COLOR)
+	return text
 
 
 # 대상에 내용(card)이 있으면 글 대신 요약을 보이고 true를 돌려준다. 요약은 늘 부모 영역보다 작아 스크롤하지 않는다.

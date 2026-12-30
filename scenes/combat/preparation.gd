@@ -17,6 +17,9 @@ const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 카드 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
 const CARD_TEXT_X: float = 80.0
 const CARD_SLOT_X: float = 212.0
+const ABILITY_WIDTH: float = 36.0
+## 이름을 칸 안에 적을 수 있는 가장 긴 능력치 이름의 글자 수.
+const ABILITY_NAME_LENGTH: int = 2
 const HIT_POINTS_WIDTH: float = 38.0
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
@@ -433,15 +436,12 @@ func _render_card(index: int) -> void:
 	vitals.name = "Vitals%d" % index
 	vitals.position = Vector2(CARD_TEXT_X, 39)
 	area.add_child(vitals)
-	# 표로 그려 글자 수가 다른 주사위(`d4`, `d20 +2`)도 아래위로 가지런하다.
-	# 막이 오르면 여섯 칸 모두 ` +2`가 붙으므로 장비 칸 아래까지 넓게 비워 둔다.
-	var abilities: RichTextLabel = _card_rich(area, "Abilities%d" % index, Vector2(CARD_TEXT_X, 56))
-	var cells: PackedStringArray = []
+	var abilities: HBoxContainer = UiType.row([], 0)
+	abilities.name = "Abilities%d" % index
+	abilities.position = Vector2(CARD_TEXT_X, 58)
 	for ability: int in range(CombatUnit.ABILITY_IDS.size()):
-		cells.append("[cell][img=12x12]%s[/img]%s  [/cell]" % [
-			CombatUnit.ABILITY_ICON_DIR + CombatUnit.ABILITY_IDS[ability] + ".png",
-			CombatActionRules.colorize(CombatUnit.ability_die_text(unit, ability as CombatUnit.Ability))])
-	abilities.text = "[table=3]%s[/table]" % "".join(cells)
+		abilities.add_child(_ability_slot(unit, ability as CombatUnit.Ability))
+	area.add_child(abilities)
 	for slot: int in range(2):
 		var kind: String = "armor" if slot == 1 else "weapon"
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
@@ -475,6 +475,7 @@ func _render_card(index: int) -> void:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
 			cell.tooltip_text = loot.describe(loot.make_item(id))
 			cell.set_meta(ItemCell.TIP_META, ItemCell.tip(loot, loot.make_item(id)))
+			ItemCell.put_detail(cell, loot, [loot.make_item(id)])
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
 
@@ -493,17 +494,28 @@ func _card_stat(icon: String, title: String, value: String) -> HBoxContainer:
 	return UiType.row([UiType.icon(CombatUnit.stat_icon(icon), 12.0), name_label, UiType.body(value)], 3)
 
 
-func _card_rich(parent: Node, node_name: String, at: Vector2) -> RichTextLabel:
-	var rich: RichTextLabel = RichTextLabel.new()
-	rich.name = node_name
-	rich.bbcode_enabled = true
-	rich.fit_content = true
-	rich.scroll_active = false
-	rich.autowrap_mode = TextServer.AUTOWRAP_OFF
-	rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rich.position = at
-	parent.add_child(rich)
-	return rich
+## 능력치 하나. 위는 주사위와 가감, 아래는 이름이다. 이름이 칸보다 넓은 언어에서는 이름 대신 그림을 두고 이름은 올렸을 때 보인다.
+func _ability_slot(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
+	var die: HBoxContainer = UiType.row([UiType.body("d%d" % unit.get_ability_sides(ability))], 0)
+	var modifier: int = unit.get_equipment_modifier(ability) + unit.dice_level
+	if modifier != 0:
+		var change: Label = UiType.note("%+d" % modifier)
+		change.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if modifier > 0 else CombatActionRules.BAD_COLOR)
+		die.add_child(change)
+	var title: Control = UiType.icon(CombatUnit.ability_icon(ability), 12.0)
+	if CombatUnit.ABILITY_NAMES.all(func(text: String) -> bool: return text.length() <= ABILITY_NAME_LENGTH):
+		title.free()
+		title = UiType.note(CombatUnit.ability_name(ability))
+		title.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
+	for part: Control in [die, title]:
+		part.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var slot: VBoxContainer = UiType.column([die, title], 0)
+	slot.name = "Ability_" + CombatUnit.ABILITY_IDS[ability]
+	slot.custom_minimum_size.x = ABILITY_WIDTH
+	slot.mouse_filter = Control.MOUSE_FILTER_PASS
+	slot.tooltip_text = CombatUnit.ability_text(unit, ability)
+	_tooltip.attach(slot)
+	return slot
 
 
 func select_cell(kind: String, index: int, slot: int = -1) -> void:

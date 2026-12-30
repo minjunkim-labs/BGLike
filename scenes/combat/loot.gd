@@ -278,7 +278,19 @@ static func with_enhancement(item: Dictionary, points: Dictionary) -> Dictionary
 	return changed
 
 
+## 한 줄로 줄인 효과. 조건과 예외는 effect_detail_of가 준다.
 func effect_description_of(item: Dictionary) -> String:
+	return _effect_text(item).get_slice("\n", 0)
+
+
+## 효과의 조건과 예외. 없으면 빈 글이다. 화면은 F로 펼쳤을 때만 보인다.
+func effect_detail_of(item: Dictionary) -> String:
+	var lines: PackedStringArray = _effect_text(item).split("\n", true, 1)
+	return lines[1] if lines.size() > 1 else ""
+
+
+## item_data.json의 effect_description. 첫 줄이 핵심이고 다음 줄부터 조건과 예외다.
+func _effect_text(item: Dictionary) -> String:
 	var entry: Dictionary = _catalog_entry(item)
 	if entry.is_empty():
 		return ""
