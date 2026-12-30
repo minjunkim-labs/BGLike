@@ -299,7 +299,7 @@ func _check_turn() -> void:
 	foe.kind = CombatUnit.Kind.ARCHER
 	_check(actions.move_opportunity_cells(warrior, [HERE + Vector2i(-1, 0)] as Array[Vector2i]).is_empty(), "원거리 상대는 기회 공격을 하지 않음")
 	_says("주변 적이 전사를 노리다 빗나가면 되받아칩니다.", CombatActionRules.belongs_to(warrior, "counter") and not CombatActionRules.belongs_to(archer, "counter"))
-	_says("맞기 직전에 이동력 1로 옆 칸에 피합니다.", CombatActionRules.belongs_to(archer, "reflex") and not CombatActionRules.belongs_to(warrior, "reflex")
+	_says("맞기 직전에 이동력 1로 주변 칸에 피합니다.", CombatActionRules.belongs_to(archer, "reflex") and not CombatActionRules.belongs_to(warrior, "reflex")
 		and CombatActionRules.EXTRA_COSTS["reflex"] == CombatActionRules.ExtraCost.MOVEMENT)
 
 

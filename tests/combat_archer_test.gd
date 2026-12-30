@@ -766,7 +766,7 @@ func _test_whistle() -> void:
 	g.units[3].cell = Vector2i(7, 8)
 	g.actions.dice = _dice([3], [target.get_ability_sides(CombatUnit.Ability.WILL)])
 	await g.actions.whistle(g.units[0], Vector2i(9, 4))
-	_check(target.distracted_turns == 0 and _logged(g, "저항"), "내성에 성공하면 걸리지 않고 로그는 버팀")
+	_check(target.distracted_turns == 0 and _logged(g, "저항"), "내성에 성공하면 걸리지 않고 로그는 저항")
 	# 이미 산만함인 대상이 다시 실패하면 기간만 되돌린다.
 	var h: Fixture = _fixture()
 	h.units[2].distracted_turns = 1

@@ -423,13 +423,13 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	var warrior_phalanx: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
-	_check(warrior_phalanx.size() == 1 and "AC +1. 전사와 아군이 인접할 때만" in warrior_phalanx[0].tooltip_text,
+	_check(warrior_phalanx.size() == 1 and "붙어 서서 AC가 1 오릅니다." in warrior_phalanx[0].tooltip_text,
 		"#796: 전사 본인 팔랑크스 AC +1 호버 문구 확인")
 	hud.show_unit(units[1])
 	await process_frame
 	var archer_phalanx: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
-	_check(archer_phalanx.size() == 1 and "AC +1. 전사와 아군이 인접할 때만" in archer_phalanx[0].tooltip_text,
+	_check(archer_phalanx.size() == 1 and "붙어 서서 AC가 1 오릅니다." in archer_phalanx[0].tooltip_text,
 		"#796: 인접 아군 팔랑크스 AC +1 호버 문구 확인")
 	# 나머지 아군·적 상태 11종(기절·넘어짐·은신·화상·독·만능팔 대기·애기살·기회 공격 면제·방어막·전투의 함성·산만함)을 검사한다.
 	ally.is_stunned = true
@@ -453,17 +453,17 @@ func _test_unit_panel_status_hover() -> void:
 	for button: Button in hud.status_buttons():
 		by_label[button.accessibility_name] = button
 	var expected_snippets: Dictionary[String, String] = {
-		"기절": "기절시킨 유닛의 다음 턴 시작 시 해제",
-		"넘어짐": "민첩 내성굴림 불리",
-		"은신": "대상으로 지정 불가",
-		"화상2": "중첩마다 피해 1d4",
-		"독2": "건강 내성(DC 4) 성공: 1중첩 해제",
-		"만능팔 대기": "0이 되면 다시 사용",
-		"애기살 2발": "피해를 2번 굴려 높은 값",
-		"기회 공격 면제": "기회 공격을 받지 않음",
-		"방어막 7 (3턴)": "HP보다 먼저 피해 흡수",
-		"전투의 함성 명중 +3 (2턴)": "명중굴림 +3",
-		"산만함 2턴": "명중굴림과 내성굴림 불리"
+		"기절": "기절시킨 유닛의 다음 턴이 시작되면 풀립니다",
+		"넘어짐": "민첩 내성굴림이 불리",
+		"은신": "겨눌 수 없습니다",
+		"화상2": "중첩마다 피해를 1d4",
+		"독2": "건강 내성굴림(DC 4)에 성공하면 독 1중첩이 풀립니다",
+		"만능팔 대기": "0이 되면 그 턴부터 만능팔을 씁니다",
+		"애기살 2발": "피해 주사위를 2번",
+		"기회 공격 면제": "적의 옆을 벗어나도",
+		"방어막 7 (3턴)": "HP보다 먼저 피해를 받습니다",
+		"전투의 함성 명중 +3 (2턴)": "모든 명중굴림에 +3",
+		"산만함 2턴": "명중굴림과 내성굴림이 불리"
 	}
 	_check(by_label.size() == expected_snippets.size(),
 		"#796: 화상·독을 분리해 11개 개별 호버 항목이 HFlowContainer에 배치됨: %s" % [by_label.keys()])
@@ -494,7 +494,7 @@ func _test_unit_panel_status_hover() -> void:
 	await _hover(distracted_button)
 	var hover_rect: Rect2 = tooltip.get_global_rect()
 	_check(tooltip.visible and _has_tooltip(root, distracted_button.tooltip_text)
-		and "명중굴림과 내성굴림 불리" in tooltip.shown_text()
+		and "명중굴림과 내성굴림이 불리" in tooltip.shown_text()
 		and tooltip.shown_text(true) == HoverTooltip.headed(distracted_button.tooltip_text)
 		and hud.get_global_rect().encloses(hover_rect)
 		and is_equal_approx(hover_rect.position.y, hud.status_row.get_global_rect().end.y + 4.0)
@@ -518,10 +518,10 @@ func _test_unit_panel_status_hover() -> void:
 	var overload_wait_btn: Button = boss_buttons["과부하 대기(HP 20 이하)"]
 	_check(overload_wait_btn.tooltip_text == CombatActionRules.overload_text(boss),
 		"#796: 과부하 대기 설명은 CombatActionRules.overload_text()를 재사용")
-	_check("기절과 강제 이동 면역" in boss_buttons["기절·밀림 면역"].tooltip_text,
+	_check("기절하지 않고" in boss_buttons["기절·밀림 면역"].tooltip_text,
 		"#796: 기절 면역 설명 포함")
 	var previous_poison_tick: int = CombatActionRules.poison_tick_damage
-	_check(("중첩마다 피해 %d" % previous_poison_tick) in boss_buttons["독1(기간 없음)"].tooltip_text,
+	_check(("중첩마다 피해를 %d" % previous_poison_tick) in boss_buttons["독1(기간 없음)"].tooltip_text,
 		"#702: 독 상태 툴팁이 현재 poison_tick_damage(%d)를 표시" % previous_poison_tick)
 	CombatActionRules.poison_tick_damage = 3
 	hud.show_unit(boss)
@@ -529,7 +529,7 @@ func _test_unit_panel_status_hover() -> void:
 	var updated_poison_buttons: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "독1(기간 없음)")
 	_check(updated_poison_buttons.size() == 1
-		and "중첩마다 피해 3" in updated_poison_buttons[0].tooltip_text,
+		and "중첩마다 피해를 3" in updated_poison_buttons[0].tooltip_text,
 		"#702: poison_tick_damage 변경 후 독 상태 툴팁도 새 수치(3)로 갱신됨")
 	CombatActionRules.poison_tick_damage = previous_poison_tick
 	# 키보드·컨트롤러 포커스로도 같은 위치에 설명을 띄우고, 6개 해상도에서 화면 안·C/로그 비겹침을 확인한다.
@@ -660,8 +660,8 @@ func _test_overload_and_water_guidance() -> void:
 		and robot_lines[1] == "상태: 기절·밀림 면역"
 		and robot_lines[2] == "과부하 (꺼짐)" and robot_lines[3] == "HP 20 이하: 발동"
 		and robot_lines[4] == "턴마다: 행동 2번"
-		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩"
-		and robot_lines[6] == "물 칸: 화상 면역",
+		and robot_lines[5] == "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)"
+		and robot_lines[6] == "물 칸: 화상 해제, 화상 면역",
 		"로봇 초상 호버는 이름과 상태 아래 과부하 조건·효과·물 칸 규칙: " + " | ".join(robot_lines))
 	for ally: CombatUnit in [units[0], units[1]]:
 		var text: String = (portraits[ally] as Button).tooltip_text

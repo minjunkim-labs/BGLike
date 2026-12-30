@@ -239,7 +239,7 @@ func _test_50_shield_absorbs_and_label() -> void:
 		actions.status_clock.on_turn_started(mage)
 	_check(mage.shield_points == 7, "턴이 지나도 줄지 않는다")
 	var shown: Array = CombatStatusClock.status_entries(mage, 0).filter(func(entry: Dictionary) -> bool: return entry["id"] == "shield")
-	_check(shown.size() == 1 and shown[0]["label"] == "방어막 7" and "전투가 끝나면 소멸" in shown[0]["tooltip"],
+	_check(shown.size() == 1 and shown[0]["label"] == "방어막 7" and "전투가 끝나면 사라집니다" in shown[0]["tooltip"],
 		"상태 표시에 턴 수가 없다: " + str(shown))
 	var full: int = mage.hit_points
 	actions.resolution.damage(mage, 5)

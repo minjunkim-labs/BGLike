@@ -7,13 +7,13 @@ const ALLIES: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind
 ## 펼친 창에서 빠지면 안 되는 말. 옛 설명(#1115 전)과 캐릭터 기획 문서의 규칙과 수치를 손으로 옮겨, 문장을 다듬다 규칙이 사라지면 걸린다.
 const KEY_RULES: Dictionary[String, Array] = {
 	"attack": ["사거리", "명중", "피해", "상자: 파괴", "바위: 굴리기"],
-	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "시계방향", "맞는 대상: 주변의 적만", "÷2"],
+	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "시계방향", "맞는 대상: 적만", "적이 없어도: 사용 가능", "÷2"],
 	"cross_slash": ["적 하나를 두 번", "주변 1칸", "× 2회", "타격마다 따로", "첫 타격에 쓰러지면: 둘째 타격 취소", "전투마다 1/1", "행동\n보조"],
-	"steel_charge": ["1칸 밀치고 그 칸으로 전진", "쓰러져도: 그 칸으로 전진", "막힌 칸, 보스: 피해만", "기회 공격 받지 않", "전투마다 1/1", "보조\n1\n"],
+	"steel_charge": ["1칸 밀치고 그 칸으로 전진", "빗나가면: 밀치기와 전진 없", "쓰러져도: 그 칸으로 전진", "막힌 칸, 보스: 피해만", "기회 공격 받지 않", "전투마다 1/1", "보조\n1\n"],
 	"holy_veil": ["방어막\n건강 d12", "방어막이 먼저 흡수", "3턴", "더 큰 값"],
 	"battle_cry": ["명중 보너스\n의지 d8", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도: 유지", "전투마다 1/1"],
 	"shove": ["대상의 힘 DC", "1칸 밀칩니다", "성공하면 저항", "기절한 대상, 아군: 판정 없이", "보스: 면역", "주변 1칸", "대각선 가능"],
-	"jump": ["1~2칸의 빈 바닥", "높이\n2까지", "높이 3 이상이면 피해", "칸 수만큼", "칸 수 + 오르는 높이"],
+	"jump": ["1~2칸의 빈 바닥", "오르기\n높이 2까지", "높이 3 이상이면 피해", "칸 수만큼", "칸 수 + 오르는 높이"],
 	"opportunity": ["주변을 벗어나는 적", "강제 이동: 공격하지 않", "주변 안에서 이동: 공격하지 않", "피해"],
 	"counter": ["주변 적", "나를 노린 명중굴림이 빗나감", "반드시 명중"],
 	"potion": ["2d4+2", "최대 HP까지"],
@@ -24,10 +24,10 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"whistle": ["세 줄 띠", "맞지 않는 적: 지형, 오브젝트, 다른 적에 가려진 적", "맵 끝까지", "의지", "산만함 2턴", "피해 없음", "불리", "전투마다 1/1"],
 	"aegisal": ["+2발", "1발 소모", "2번 굴려 높은 값", "전투가 끝나면: 소멸"],
 	"arrow_barrage": ["애기살", "적 하나에게", "대상이 쓰러지면: 남은 화살은 소멸", "막당 1/1"],
-	"bow_bash": ["1칸 밀칩니다", "밀치기: 내성굴림 없", "막힌 칸, 보스: 피해만", "주변에 적이 있어도: 불리 없"],
-	"oil_throw": ["십자 5칸", "조준 불가: 지형, 오브젝트, 적에 가려진 칸", "3턴", "솜씨 DC 4", "기름을 드나들면: 턴마다 한 번", "넘어짐", "기름병 아이템: 소모하지 않"],
-	"oil_bottle": ["십자 5칸", "조준 불가: 지형, 오브젝트, 적에 가려진 칸", "3턴", "솜씨 DC 4", "기름을 드나들면: 턴마다 한 번", "넘어짐", "소모: 기름병 1개"],
-	"reflex": ["공격을 피해 주변 빈 칸으로 이동", "사용 불가: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
+	"bow_bash": ["1칸 밀칩니다", "명중하면: 내성굴림 없이 밀림", "막힌 칸, 보스: 피해만", "주변에 적이 있어도: 불리 없"],
+	"oil_throw": ["십자 5칸", "조준 불가: 지형, 오브젝트, 적에 가려진 칸", "3턴", "솜씨 DC 4", "기름에 들어가거나 나오면: 턴마다 한 번", "넘어짐", "기름병 아이템: 소모하지 않"],
+	"oil_bottle": ["십자 5칸", "조준 불가: 지형, 오브젝트, 적에 가려진 칸", "3턴", "솜씨 DC 4", "기름에 들어가거나 나오면: 턴마다 한 번", "넘어짐", "소모: 기름병 1개"],
+	"reflex": ["명중한 공격을 피해 주변 빈 칸으로 이동", "사용 불가: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 공격, 장판: 맞", "해제: 피해를 주는 공격", "기회 공격: 받지 않", "전투마다 1/1"],
 	"vine_pull": ["2칸(주변의 적 제외)", "적을 모두 끌어옵니다", "주변의 빈 칸", "힘", "성공하면 저항", "기절한 적: 판정 없이", "보스: 면역"],
 	"keystone": ["1~3칸", "적이나 오브젝트가 있는 칸만", "엄폐와 막힌 길을 넘", "주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)", "÷2"],
@@ -40,7 +40,7 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"phalanx": ["인접한 아군과 함께", "인접 1칸", "AC +1", "중첩: 없", "전사가 기절하면: 해제"],
 	"brawn": ["기회 공격", "명중하면: 대상의 이동력 0"],
 	"moving_shot": ["첫 행동 원거리 공격", "주변 빈 칸으로 이동", "이동력: 소모하지 않", "기회 공격: 받지 않", "바로 쓰지 않으면: 소멸"],
-	"mole_feet": ["개미지옥과 기름에 걸리지 않", "개미지옥 위: 명중굴림은 불리"]
+	"mole_feet": ["개미지옥: 이동력 절반과 탈출 판정 없", "기름: 미끄러지지 않", "개미지옥 위: 명중굴림은 불리"]
 }
 ## 사용 불가 이유 가운데 가장 긴 문구. 붙어도 펼친 창이 잘리지 않아야 한다.
 const LONGEST_REASON: String = "지금 동작이 끝날 때까지 쓸 수 없음"
@@ -285,9 +285,9 @@ func _test_reach_note() -> void:
 ## 주변(8칸)과 인접(4칸)은 뜻이 달라, 그 말을 쓰는 스킬의 펼친 창이 각각 풀이한다(대각 이동 문서 1-1).
 func _test_near_terms() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
-	var around: String = "주변 옆 8칸, 높이 차 1까지. 양쪽 벽 모서리에 막히면 닿지 않음"
-	var beside: String = "인접 대각선을 뺀 옆 4칸"
-	for skill: String in ["attack", "sweep", "shove", "opportunity"]:
+	var around: String = "주변 대각선을 포함한 8칸, 높이 차 1까지. 양쪽 벽 모서리에 막히면 닿지 않음"
+	var beside: String = "인접 대각선을 뺀 4칸"
+	for skill: String in ["attack", "shove", "opportunity"]:
 		var card: CombatSkillCard = _card(skill, warrior, true)
 		_check(around in card.shown_text() and beside not in card.shown_text(), "%s: 주변만 풀이함: %s" % [skill, card.shown_text()])
 		card.free()
@@ -549,7 +549,7 @@ func _test_toggle() -> void:
 		return CombatSkillCard.new(target.get_meta(HoverTooltip.SKILL_META), unit, expanded, room)
 	var pinned: CombatPinnedCard = _tooltip.pinned
 	var targets: Array[Button] = []
-	for skill: String in ["attack", "sweep", ""]:
+	for skill: String in ["attack", "shove", ""]:
 		var target: Button = HoverTooltip.HoverButton.new()
 		target.size = Vector2(36, 36)
 		target.position = Vector2(20 + 50 * targets.size(), 310)
@@ -573,11 +573,11 @@ func _test_toggle() -> void:
 	# 고정한 채 다른 스킬에 올리면 요약이 옆에 뜨고, F를 누르면 그 스킬로 바꾼다.
 	targets[1].grab_focus()
 	_tooltip.call("_update")
-	_check("휩쓸기" in _tooltip.shown_text() and "자세히" in _tooltip.shown_text() and _tooltip.visible
+	_check("밀치기" in _tooltip.shown_text() and "자세히" in _tooltip.shown_text() and _tooltip.visible
 		and not _tooltip.get_global_rect().intersects(pinned.get_global_rect()), "다른 스킬은 요약으로 고정한 창 옆에 보임: %s %s" % [
 			_tooltip.get_global_rect(), pinned.get_global_rect()])
 	_press_key(KEY_F)
-	_check(pinned.is_open_for(targets[1]) and "시계방향" in pinned.card.shown_text() and not _tooltip.visible, "다른 스킬에서 F를 누르면 그 스킬을 고정함")
+	_check(pinned.is_open_for(targets[1]) and "판정 없이 밀림" in pinned.card.shown_text() and not _tooltip.visible, "다른 스킬에서 F를 누르면 그 스킬을 고정함")
 	# 마우스 없이 연 창은 위아래로 용어를 고른다.
 	_check("용어 뜻 보기" in pinned.card.shown_text(), "키보드로 연 창에는 용어를 고르는 키가 보임")
 	var order: Array[int] = pinned.card.term_order()

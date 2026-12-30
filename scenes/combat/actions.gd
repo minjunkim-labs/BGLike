@@ -2117,7 +2117,7 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 ## 괴력의 사내: 전사의 기회 공격이 명중하면 actor의 이동력을 즉시 0으로 만든다. 묶음 확정의 자원 회복으로 돌아온다.
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
-	var prompt: String = tr("%s 곁을 벗어납니다.\n명중률 %.1f%%") % [
+	var prompt: String = tr("%s 내 주변을 벗어납니다.\n명중률 %.1f%%") % [
 		CombatUnit.with_subject_particle(actor.get_display_name()), grid.attack_preview(reactor, actor).chance * 100.0]
 	if brawn:
 		prompt += " · " + tr("명중하면 이동 정지")
@@ -2208,7 +2208,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 		await jump_animation.call(target, cell)
 	if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
 		return true
-	logged.emit(tr("%s 반사신경: 옆 칸으로 회피") % target.get_display_name())
+	logged.emit(tr("%s 반사신경: 주변 칸으로 회피") % target.get_display_name())
 	resolution.land(target, cell)
 	return true
 

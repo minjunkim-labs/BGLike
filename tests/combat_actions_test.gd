@@ -2842,7 +2842,7 @@ func _test_scrap_robot_overload_text() -> void:
 	boss.hit_points = boss.get_max_hit_points()
 	_check(CombatActionRules.overload_status(boss) == "과부하 대기(HP 20 이하)", "켜지기 전 상태 줄에 과부하 조건")
 	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하: 발동\n턴마다: 행동 2번\n"
-		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩\n물 칸: 화상 면역", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
+		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상 해제, 화상 면역", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
 	boss.hit_points = 20
 	_check(CombatActionRules.overload_status(boss) == "과부하", "켜진 뒤 상태 줄은 과부하")
 	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하: 발동\n"),
@@ -3385,7 +3385,7 @@ func _test_jump_opportunity() -> void:
 			actor.hit_points = 1
 		f.actions.reaction_requested.connect(func(kind: String, prompt: String) -> void:
 			asked.append(kind)
-			_check(prompt.begins_with("풋내기 궁수가 곁을 벗어납니다."), "점프 기회 공격 확인 창의 주격 조사: %s" % prompt)
+			_check(prompt.begins_with("풋내기 궁수가 내 주변을 벗어납니다."), "점프 기회 공격 확인 창의 주격 조사: %s" % prompt)
 			_check(actor.cell == origin and actor.movement_left == 6 and actor.bonus_action_left == 1,
 				"점프 기회 공격은 출발과 비용 소비 전에 확인")
 			_check(f.actions.busy and f.actions.jump_cells(actor).is_empty(), "점프 반응 대기 중 입력 잠금")
@@ -5267,7 +5267,7 @@ func _test_reactions() -> void:
 	)
 	await barbarian.actions.move_to(barbarian.units[2], Vector2i(6, 4))
 	_check(barbarian.turns.current_unit == barbarian.units[2] and prompts.size() == 1
-		and prompts[0].begins_with("풋내기 야만인이 곁을 벗어납니다."), "기회 공격 확인 창의 주격 조사: %s" % [prompts])
+		and prompts[0].begins_with("풋내기 야만인이 내 주변을 벗어납니다."), "기회 공격 확인 창의 주격 조사: %s" % [prompts])
 	var ranged: Fixture = _fixture()
 	_enemy_archer(ranged)
 	ranged.units[0].kind = CombatUnit.Kind.ARCHER

@@ -57,21 +57,21 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
 	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
 	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
-	"sweep": TranslationServer.tr("방향: 대각선 가능\n순서: 시계방향\n맞는 대상: 주변의 적만"),
+	"sweep": TranslationServer.tr("방향: 대각선 가능\n순서: 시계방향\n맞는 대상: 적만\n적이 없어도: 사용 가능"),
 	"cross_slash": TranslationServer.tr("명중과 피해: 타격마다 따로 굴림\n첫 타격에 쓰러지면: 둘째 타격 취소"),
-	"steel_charge": TranslationServer.tr("대상이 쓰러져도: 그 칸으로 전진\n막힌 칸, 보스: 피해만\n전진 중: 기회 공격 받지 않음"),
+	"steel_charge": TranslationServer.tr("빗나가면: 밀치기와 전진 없음\n대상이 쓰러져도: 그 칸으로 전진\n막힌 칸, 보스: 피해만\n전진 중: 기회 공격 받지 않음"),
 	"holy_veil": TranslationServer.tr("피해: HP보다 방어막이 먼저 흡수\n다시 쓰면: 더 큰 값 유지"),
 	"battle_cry": TranslationServer.tr("대상: 지금 서 있는 아군만\n전사가 쓰러져도: 유지"),
 	"aegisal": TranslationServer.tr("기본 공격마다: 1발 소모, 피해를 2번 굴려 높은 값 적용\n전투가 끝나면: 소멸"),
-	"bow_bash": TranslationServer.tr("밀치기: 내성굴림 없음\n막힌 칸, 보스: 피해만\n주변에 적이 있어도: 불리 없음"),
+	"bow_bash": TranslationServer.tr("명중하면: 내성굴림 없이 밀림\n막힌 칸, 보스: 피해만\n주변에 적이 있어도: 불리 없음"),
 	"pull": TranslationServer.tr("%d~%d칸 떨어진 대상을 끌어옵니다.\n대상이 힘 내성굴림에 성공하면 버팁니다.\n피해를 주지 않고, 기회 공격이 일어나지 않습니다.\n다음 턴에는 쓸 수 없습니다.") % [PULL_MIN_RANGE, PULL_RANGE],
 	"disengage": TranslationServer.tr("이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n공격은 하지 않습니다."),
 	"shove": TranslationServer.tr("방향: 대각선 가능\n기절한 대상, 아군: 판정 없이 밀림\n보스: 면역"),
 	"potion": TranslationServer.tr("회복량: 최대 HP까지"),
 	"opportunity": TranslationServer.tr("강제 이동: 공격하지 않음\n주변 안에서 이동: 공격하지 않음"),
 	"counter": TranslationServer.tr("조건: 나를 노린 명중굴림이 빗나감"),
-	"oil_throw": TranslationServer.tr("조준 불가: 지형, 오브젝트, 적에 가려진 칸\n기름을 드나들면: 턴마다 한 번 내성굴림\n기름병 아이템: 소모하지 않음"),
-	"oil_bottle": TranslationServer.tr("조준 불가: 지형, 오브젝트, 적에 가려진 칸\n기름을 드나들면: 턴마다 한 번 내성굴림\n소모: 기름병 1개"),
+	"oil_throw": TranslationServer.tr("조준 불가: 지형, 오브젝트, 적에 가려진 칸\n기름에 들어가거나 나오면: 턴마다 한 번 내성굴림\n기름병 아이템: 소모하지 않음"),
+	"oil_bottle": TranslationServer.tr("조준 불가: 지형, 오브젝트, 적에 가려진 칸\n기름에 들어가거나 나오면: 턴마다 한 번 내성굴림\n소모: 기름병 1개"),
 	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중 | 칸 (빗나가도)\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 해제 | 기름, 불 제거\n4~6 | 화염 | 화상 1중첩 | 기름에 점화\n아군이 있는 칸: 조준 가능\n조준 불가: 지형, 오브젝트, 적에 가려진 칸"),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n조준 불가: 지형, 오브젝트, 적에 가려진 칸\n폭발: 가려진 칸에도 닿음\n기름: 점화\n피해 보너스: 레벨과 솜씨를 한 번씩만 적용"),
 	"reflex": TranslationServer.tr("사용 불가: 명중굴림이 없는 공격, 넘어진 동안"),
@@ -103,7 +103,7 @@ static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dicti
 	"phalanx": TranslationServer.tr("중첩: 없음\n전사가 기절하면: 해제"),
 	"brawn": TranslationServer.tr("명중하면: 대상의 이동력 0"),
 	"moving_shot": TranslationServer.tr("조건: 턴마다 첫 행동 원거리 공격 뒤\n이동력: 소모하지 않음\n기회 공격: 받지 않음\n바로 쓰지 않으면: 소멸"),
-	"mole_feet": TranslationServer.tr("개미지옥 위: 명중굴림은 불리")
+	"mole_feet": TranslationServer.tr("개미지옥: 이동력 절반과 탈출 판정 없음\n개미지옥 위: 명중굴림은 불리\n기름: 미끄러지지 않음")
 })
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
 const OVERLOAD_SELF_DAMAGE: int = 2
@@ -128,7 +128,7 @@ static func overload_status(unit: CombatUnit) -> String:
 static func overload_text(unit: CombatUnit) -> String:
 	if not unit.is_boss():
 		return ""
-	return TranslationServer.tr("과부하 (%s)\nHP %d 이하: 발동\n턴마다: 행동 2번\n턴 시작: 자신은 피해 %d, 주변의 모든 유닛은 화상 1중첩\n물 칸: 화상 면역") % [
+	return TranslationServer.tr("과부하 (%s)\nHP %d 이하: 발동\n턴마다: 행동 2번\n턴 시작: 자신은 피해 %d, 주변의 모든 유닛은 화상 1중첩 (판정 없음)\n물 칸: 화상 해제, 화상 면역") % [
 		TranslationServer.tr("켜짐") if unit.overloaded else TranslationServer.tr("꺼짐"),
 		unit.overload_threshold(), OVERLOAD_SELF_DAMAGE]
 
