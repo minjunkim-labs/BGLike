@@ -79,7 +79,7 @@
 | `scenes/hub/hub_die.gd` | `HubDie` | 거점에서 굴리는 주사위 하나 |
 | `scenes/hub/shop_rules.gd`, `shop_screen.gd` | `ShopRules`, `ShopScreen` | 상점의 진열·가격·흥정·판매와 그 화면 |
 | `scenes/hub/forge_rules.gd` | `ForgeRules` | 재련소의 비용·굴림·고르기·분해 규칙과 저장 |
-| `scenes/hub/forge_screen.gd`, `forge_marks.gd` | `ForgeScreen`, `ForgeMarks` | 재련소 화면과 강화 칸·면 막대 그림 |
+| `scenes/hub/forge_screen.gd`, `forge_marks.gd` | `ForgeScreen`, `ForgeMarks` | 재련소 화면과 결과 확률 띠·강화 칸 그림 |
 
 ## `tests/` 검사 스크립트
 

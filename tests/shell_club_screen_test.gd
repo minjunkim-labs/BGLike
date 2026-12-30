@@ -43,6 +43,7 @@ func _run() -> void:
 			TranslationServer.set_locale(locale)
 			await _test_fit(locale)
 			await _test_jackpot_fit(locale)
+			await _test_jackpot_result_fit(locale)
 	_close()
 	await process_frame
 	print("Shell club screen: %d checks, %d failures" % [checks, failures])
@@ -444,6 +445,40 @@ func _test_jackpot_fit(locale: String) -> void:
 	club.shells = shells
 	_check(seen.size() == (3 if party.any(func(unit: CombatUnit) -> bool: return unit.kind == CombatUnit.Kind.ARCHER) else 1),
 		"%s: 절대성공 칸의 이유를 모두 봄: %s" % [locale, seen])
+
+
+## 절대성공 칸으로 유니크를 받으면 이름이 가장 길어도 받기 버튼이 화면 안에 온전히 보인다.
+func _test_jackpot_result_fit(locale: String) -> void:
+	# 빈 아이템은 조개만 딴 결과다.
+	var items: Array[Dictionary] = [{}]
+	for id: String in loot.item_ids().filter(loot.is_unique):
+		items.append(HubItems.best(loot, id))
+	for item: Dictionary in items:
+		var result: ShellClubRules.RoundResult = ShellClubRules.RoundResult.new()
+		for unit: CombatUnit in party:
+			var thrown: ShellClubRules.Throw = ShellClubRules.Throw.new()
+			thrown.unit = unit
+			thrown.value = ShellClubRules.faces_at(Vector2i.ZERO)[0]
+			thrown.face = CombatChecks.Face.NORMAL
+			result.throws.append(thrown)
+		result.stakes = {Vector2i.ZERO: 3}
+		if not item.is_empty():
+			result.throws[-1].face = CombatChecks.Face.ABSOLUTE_SUCCESS
+			result.stakes[ShellClubRules.JACKPOT] = 12
+			result.unique = item
+		result.returned = result.returned_after(result.throws.size())
+		screen._result = result
+		screen._due = result.total_returned()
+		screen.refresh()
+		await process_frame
+		await process_frame
+		var button: Control = screen.find_child("Collect", true, false) as Control
+		_check(button != null and button.get_global_rect().end.x <= root.get_visible_rect().size.x,
+			"%s: %s를 받은 결과의 받기 버튼이 화면 안에 있음 %s" % [locale, item.get("id", "조개만"), button.get_global_rect() if button != null else Rect2()])
+		_check(screen.detail.size.y <= (screen.detail.get_parent() as Control).size.y, "%s: %s를 받은 결과가 스크롤 없이 보임" % [locale, item.get("id", "조개만")])
+	screen._result = null
+	screen._due = 0
+	screen.refresh()
 
 
 func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> void:
