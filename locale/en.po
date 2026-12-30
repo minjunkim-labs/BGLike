@@ -1630,8 +1630,8 @@ msgid "장착한 방어구가 없습니다."
 msgstr "No armor equipped."
 
 #: scenes/combat/loot.gd
-msgid "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
-msgstr "The shared bag is full, so this can't be unequipped."
+msgid "가방에 빈 칸이 없어 해제할 수 없습니다."
+msgstr "The bag is full, so this can't be unequipped."
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
@@ -1688,8 +1688,8 @@ msgid "받지 않은 아이템이 있습니다."
 msgstr "Some items are still unclaimed."
 
 #: scenes/combat/preparation.gd
-msgid "가방의 물약 %d개: 전투 중 사용 불가"
-msgstr "Potions left in the bag: %d. They can't be used in battle."
+msgid "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
+msgstr "Potions in the bag: %d. Move them to a potion slot to use them."
 
 #: scenes/combat/preparation.gd
 msgid "마치시겠습니까?"
@@ -1790,6 +1790,10 @@ msgid "가방으로 해제"
 msgstr "Unequip to Bag"
 
 #: scenes/combat/preparation.gd
+msgid "무기는 해제할 수 없습니다."
+msgstr "Weapons can't be unequipped."
+
+#: scenes/combat/preparation.gd
 msgid "%s에게 넘기기"
 msgstr "Give to %s"
 
@@ -1806,8 +1810,8 @@ msgid "물약을 더 가질 수 없습니다."
 msgstr "Can't carry more potions."
 
 #: scenes/combat/preparation.gd
-msgid "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
-msgstr "The shared bag is full, so the current gear can't be stored."
+msgid "가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
+msgstr "The bag is full, so the current gear can't be stored."
 
 #: scenes/combat/preparation.gd
 msgid "%s: %s 받기"
@@ -4391,8 +4395,8 @@ msgstr "No die has an absolute success face"
 
 #: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shop_screen.gd
-msgid "공용 가방에 빈 칸 없음"
-msgstr "The shared bag is full"
+msgid "가방에 빈 칸 없음"
+msgstr "The bag is full"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "남은 굴림 0"
@@ -4408,7 +4412,7 @@ msgid "교환함"
 msgstr "Traded"
 
 #: scenes/hub/shell_club_rules.gd
-msgid "공용 가방에 빈 칸 2개 필요"
+msgid "가방에 빈 칸 2개 필요"
 msgstr "Needs 2 free slots"
 
 #: scenes/hub/shell_club_rules.gd
@@ -4514,7 +4518,7 @@ msgstr "Bought"
 
 #: scenes/hub/shop_screen.gd
 msgid "구매가"
-msgstr "Buy prices"
+msgstr "Buy price"
 
 #: scenes/hub/shop_screen.gd
 msgid "판매가"
@@ -4550,11 +4554,11 @@ msgstr "Appraise"
 
 #: scenes/hub/shop_screen.gd
 msgid "구매가 %s"
-msgstr "Buy prices %s"
+msgstr "Buy price %s"
 
 #: scenes/hub/shop_screen.gd
 msgid "판매가 %s"
-msgstr "Sell prices %s"
+msgstr "Sell price %s"
 
 #: scenes/main.tscn
 msgid "이어하기"

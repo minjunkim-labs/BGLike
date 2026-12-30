@@ -167,7 +167,7 @@ func _deal_choices() -> Control:
 	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for kind: String in DEALS:
 		var label: HBoxContainer = UiType.row([UiType.value(_deal_name(kind)), _dim(tr("구매가") if kind == ShopRules.HAGGLE else tr("판매가")),
-			UiType.Glyph.new("down" if kind == ShopRules.HAGGLE else "up", UiType.GOOD_COLOR)], 6)
+			UiType.Glyph.new("down" if kind == ShopRules.HAGGLE else "up", UiType.DIM_COLOR)], 6)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(label)
 		for ally: int in range(rules.party.size()):
@@ -318,7 +318,7 @@ func _buy_button(index: int) -> Button:
 
 func _buy_blocker(index: int) -> String:
 	if not shop.has_bag_room():
-		return tr("공용 가방에 빈 칸 없음")
+		return tr("가방에 빈 칸 없음")
 	var short: int = shop.buy_price(index) - rules.loot.gold
 	return tr("골드 %d 부족") % short if short > 0 else ""
 

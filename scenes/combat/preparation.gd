@@ -236,7 +236,7 @@ func advance() -> void:
 			var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
 			var unassigned_potions: int = state.unassigned_bag_potion_count()
 			if unassigned_potions > 0:
-				lines.append(tr("가방의 물약 %d개: 전투 중 사용 불가") % unassigned_potions)
+				lines.append(tr("가방의 물약 %d개: 물약 칸에 넣어야 사용 가능") % unassigned_potions)
 			lines.append(tr("마치시겠습니까?"))
 			discard_dialog.title = tr("정비 종료 확인")
 			discard_dialog.ok_button_text = tr("마치기")
@@ -370,7 +370,7 @@ func refresh() -> void:
 	var unassigned_potions: int = state.unassigned_bag_potion_count()
 	potion_notice.visible = unassigned_potions > 0
 	if unassigned_potions > 0:
-		potion_notice.text = tr("가방의 물약 %d개: 전투 중 사용 불가") % unassigned_potions
+		potion_notice.text = tr("가방의 물약 %d개: 물약 칸에 넣어야 사용 가능") % unassigned_potions
 	_render_detail()
 	# 상태를 바꾸는 동작과 화면 단계 전환만 다시 그린다.
 	changed.emit()
@@ -570,6 +570,11 @@ func _render_detail() -> void:
 			unequip.tooltip_text = loot.armor_unequip_blocker(owner_unit)
 			unequip.disabled = not unequip.tooltip_text.is_empty()
 			unequip.pressed.connect(func() -> void: unequip_armor(ally))
+		"weapon":
+			# 방어구에는 있는 버튼이 말없이 빠지지 않게, 끈 채로 두고 까닭은 가리킬 때 보인다.
+			var fixed: Button = _button(actions, tr("가방으로 해제"), "UnequipWeapon%d" % selected_index)
+			fixed.tooltip_text = tr("무기는 해제할 수 없습니다.")
+			fixed.disabled = true
 	var buttons: Array[Button] = []
 	if actions.get_child_count() > 0:
 		info.add_child(foot)
@@ -625,7 +630,7 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		return
 	var full: bool = not state.can_receive(ally, item, from_bag)
 	button.tooltip_text = "" if not full else (tr("물약을 더 가질 수 없습니다.") if potion
-		else tr("공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
+		else tr("가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
 	button.disabled = full
 	_connect_receive(button, index, ally, from_bag)
 	if potion:

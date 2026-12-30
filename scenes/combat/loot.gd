@@ -648,7 +648,7 @@ func armor_unequip_blocker(unit: CombatUnit) -> String:
 	if unit.armor.is_empty():
 		return tr("장착한 방어구가 없습니다.")
 	if bag.size() >= bag_limit():
-		return tr("공용 가방에 빈 칸이 없어 해제할 수 없습니다.")
+		return tr("가방에 빈 칸이 없어 해제할 수 없습니다.")
 	return ""
 
 

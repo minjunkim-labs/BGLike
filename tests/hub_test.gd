@@ -564,7 +564,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 	_check(not (shop.find_child("Haggle0", true, false) as Button).disabled and (shop.find_child("Haggle1", true, false) as Button).disabled
 		and (shop.find_child("Appraise1", true, false) as Button).disabled, "쓰러진 아군의 주사위는 고를 수 없음")
 	shop.choose("Stock0")
-	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "공용 가방에 빈 칸 없음",
+	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "가방에 빈 칸 없음",
 		"가방이 가득 차면 구매 버튼을 끄고 이유를 보임")
 	loot.gold = 0
 	loot.bag.remove_at(0)

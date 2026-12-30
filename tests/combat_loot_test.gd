@@ -926,8 +926,10 @@ func _test_armor_unequip_scene() -> void:
 	var weapon_cell: Button = preparation.find_child("Weapon0", true, false) as Button
 	weapon_cell.grab_focus()
 	await _action("ui_accept")
-	_check(weapon_cell.button_pressed and preparation.detail.find_children("*", "Button", true, false).is_empty(),
-		"Enter로 무기 칸을 고르면 해제 버튼 없이 수치만 표시")
+	var weapon_actions: Array[Node] = preparation.detail.find_children("*", "Button", true, false)
+	_check(weapon_cell.button_pressed and weapon_actions.size() == 1 and (weapon_actions[0] as Button).disabled
+		and (weapon_actions[0] as Button).tooltip_text == "무기는 해제할 수 없습니다.",
+		"Enter로 무기 칸을 고르면 해제 버튼은 꺼져 있고 까닭은 호버 설명에 표시")
 	var detail_icon: TextureRect = preparation.detail.find_child("DetailIcon", true, false) as TextureRect
 	_check(weapon_cell.size == Vector2(36, 36), "#362 장비 칸 입력 36×36 유지")
 	var pip: Button = preparation.find_child("PotionSlot0_0", true, false) as Button

@@ -1627,8 +1627,8 @@ msgid "장착한 방어구가 없습니다."
 msgstr "장착한 방어구가 없습니다."
 
 #: scenes/combat/loot.gd
-msgid "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
-msgstr "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
+msgid "가방에 빈 칸이 없어 해제할 수 없습니다."
+msgstr "가방에 빈 칸이 없어 해제할 수 없습니다."
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
@@ -1685,8 +1685,8 @@ msgid "받지 않은 아이템이 있습니다."
 msgstr "받지 않은 아이템이 있습니다."
 
 #: scenes/combat/preparation.gd
-msgid "가방의 물약 %d개: 전투 중 사용 불가"
-msgstr "가방의 물약 %d개: 전투 중 사용 불가"
+msgid "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
+msgstr "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
 
 #: scenes/combat/preparation.gd
 msgid "마치시겠습니까?"
@@ -1782,6 +1782,10 @@ msgid "가방으로 해제"
 msgstr "가방으로 해제"
 
 #: scenes/combat/preparation.gd
+msgid "무기는 해제할 수 없습니다."
+msgstr "무기는 해제할 수 없습니다."
+
+#: scenes/combat/preparation.gd
 msgid "%s에게 넘기기"
 msgstr "%s에게 넘기기"
 
@@ -1798,8 +1802,8 @@ msgid "물약을 더 가질 수 없습니다."
 msgstr "물약을 더 가질 수 없습니다."
 
 #: scenes/combat/preparation.gd
-msgid "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
-msgstr "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
+msgid "가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
+msgstr "가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
 
 #: scenes/combat/preparation.gd
 msgid "%s: %s 받기"
@@ -4380,8 +4384,8 @@ msgstr "절대성공 면이 있는 주사위 없음"
 
 #: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shop_screen.gd
-msgid "공용 가방에 빈 칸 없음"
-msgstr "공용 가방에 빈 칸 없음"
+msgid "가방에 빈 칸 없음"
+msgstr "가방에 빈 칸 없음"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "남은 굴림 0"
@@ -4397,8 +4401,8 @@ msgid "교환함"
 msgstr "교환함"
 
 #: scenes/hub/shell_club_rules.gd
-msgid "공용 가방에 빈 칸 2개 필요"
-msgstr "공용 가방에 빈 칸 2개 필요"
+msgid "가방에 빈 칸 2개 필요"
+msgstr "가방에 빈 칸 2개 필요"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "품절"
