@@ -277,9 +277,9 @@ const DETAILS_LEFT: float = 202.0
 const DETAILS_MARGIN: float = 6.0
 ## 유닛 정보 칸에 보이는 얼굴의 한 변(논리 px).
 const UNIT_CARD_FACE: int = 24
-## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 ## 결과 창의 「모든 주사위 +1」 그림. 오른 숫자와 같은 초록 테의 d20이다.
 const RAISED_DIE: Texture2D = preload("res://scenes/combat/art/dice/d20_success.png")
+## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
 ## 맵 설명과 가리킨 칸의 간격. 앞의 간격에 빈 자리가 없을 때만 다음 간격을 본다.
@@ -364,6 +364,8 @@ var _status_tip_anchor: Control = Control.new()
 ## 맵 위 유닛의 호버 설명을 HUD 설명(_tooltip)으로 띄우는 보이지 않는 대상.
 var _unit_tip_anchor: Control = Control.new()
 var _unit_tip_bodies: Array[Rect2] = []
+## 맵 설명이 피할 고정 자리(Array[Rect2]를 돌려준다). 튜토리얼이 안내 창을 더한다.
+var unit_tip_obstacles: Callable = panel_rects
 ## 지금 설명을 둔 자리의 번호(_beside_unit_tip_anchor의 차례).
 var _unit_tip_place: int = 0
 var _status_tooltip: HoverTooltip = HoverTooltip.new()
@@ -1889,7 +1891,7 @@ func _beside_unit_tip_anchor(tip_size: Vector2) -> Vector2:
 			places.append(Vector2(spot.position.x + slack.x * along, spot.position.y - gap - tip_size.y))
 			places.append(Vector2(spot.end.x + gap, spot.position.y + slack.y * along))
 			places.append(Vector2(spot.position.x - gap - tip_size.x, spot.position.y + slack.y * along))
-	var panels: Array[Rect2] = panel_rects()
+	var panels: Array[Rect2] = unit_tip_obstacles.call()
 	var best: int = -1
 	var best_cost: float = INF
 	for index: int in [_unit_tip_place] + range(places.size()):

@@ -152,6 +152,7 @@ func _check_hit_chance_lit() -> void:
 		return
 	for control: Control in [_hud.aim_tag, _hud.get_node("UnitDetails/UnitPanel") as Control]:
 		_check(control.is_visible_in_tree() and control.get_global_rect().grow(1.0) in lit, "공격 대상을 고르면 %s도 밝힘" % control.name)
+	_check(_tutorial.overlay.panel.get_global_rect() in (_hud.unit_tip_obstacles.call() as Array[Rect2]), "맵 설명도 안내 창을 피함")
 	_check(not _hud.aim_tag.get_global_rect().intersects(_tutorial.overlay.panel.get_global_rect()), "명중률 이름표가 안내 창과 겹치지 않음 %s vs %s" % [
 		_hud.aim_tag.get_global_rect(), _tutorial.overlay.panel.get_global_rect()])
 

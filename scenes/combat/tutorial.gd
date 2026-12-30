@@ -68,11 +68,12 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	overlay.skip_requested.connect(skip)
 	hud.aim_tag.obstacles = _aim_tag_obstacles
 	hud.prop_tag.obstacles = _aim_tag_obstacles
+	hud.unit_tip_obstacles = _aim_tag_obstacles
 	# 안내 창은 주사위가 떠 있는 동안 숨으므로(_refresh, _process) 고정 패널만 피한다.
 	dice_view.obstacles = hud.panel_rects
 
 
-## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
+## 명중률 이름표와 맵 설명이 피할 자리. 고정 패널에 안내 창을 더한다.
 func _aim_tag_obstacles() -> Array[Rect2]:
 	var panels: Array[Rect2] = _hud.panel_rects()
 	if overlay.panel.is_visible_in_tree():

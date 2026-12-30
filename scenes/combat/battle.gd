@@ -905,7 +905,7 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 
 
 ## 마우스가 멈춘 채 상태가 바뀌거나 유닛이 쓰러지거나 카메라가 움직여도 설명이 지금 화면과 맞게 한다(#986).
-## 마우스가 아이콘 위에서 멈춘 동안이나 개미지옥이 깔린 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
+## 마우스가 아이콘 위에서 멈춘 동안이나 개미지옥이 깔렸거나 맵 설명이 떠 있는 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
 ## 화면이 흔들리는 순간(#982)에는 아이콘이 몇 px 밀렸다 돌아오므로 설명을 그대로 둔다.
 ## 반응 창·정비 화면·일시정지는 마우스 이동을 가로채므로 마지막 이동 입력이 아니라 지금 마우스 자리를 본다.
 func _refresh_status_hover() -> void:
@@ -920,8 +920,9 @@ func _refresh_status_hover() -> void:
 		_leave_field()
 	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
-	# 칸 설명도 지금 마우스 아래와 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 개미지옥이 없으면 찾지 않는다.
-	if not actions.grid.antlion_cells.is_empty():
+	# 칸 설명도 지금 마우스 아래와 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 설명이 떠 있는 동안에는 걸어가는 유닛도 피한다.
+	# 떠 있는 설명도 개미지옥도 없으면 찾지 않는다.
+	if not actions.grid.antlion_cells.is_empty() or not hud.unit_tip_text().is_empty():
 		_hover_place()
 
 
@@ -962,9 +963,11 @@ func _hover_place() -> void:
 		hud.show_unit_tip(tips, details, spot, bodies)
 
 
-## 유닛의 몸과 머리 위 HP 바가 차지하는 화면 자리.
+## 유닛의 몸과 머리 위 HP 바, 상태 아이콘이 차지하는 화면 자리.
 func _body_screen_rect(unit: CombatUnit) -> Rect2:
-	return (unit.get_global_transform_with_canvas() * Rect2(-12, unit.floor_offset_y - 24, 24, 30)).merge(unit.bar_screen_rect())
+	var body: Rect2 = (unit.get_global_transform_with_canvas() * Rect2(-12, unit.floor_offset_y - 24, 24, 30)).merge(unit.bar_screen_rect())
+	var icons: Rect2 = unit.get_status_area(0.0)
+	return body.merge(icons) if icons.has_area() else body
 
 
 ## 아군이 동작을 골랐거나 대상·칸을 한 번 눌러 미리 보는 중인지.
