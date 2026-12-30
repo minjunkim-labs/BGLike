@@ -1109,6 +1109,11 @@ func _test_backdrop_lands(backdrop: CombatBackdrop, map: CombatMap) -> void:
 			_check((counts.get(CombatMap.WATER_COLUMN, 0) * 10 > total) == (act == 2), "2막만 물가: %s %s" % [name, counts])
 			_check((counts.get(CombatMap.STONE_COLUMN, 0) > 0) == (act == 3), "3막만 폐허 돌바닥: %s %s" % [name, counts])
 			var trees: int = 0
+			var walls: Array = backdrop.get_node("Props").get_children().filter(func(prop: Sprite2D) -> bool:
+				return prop.texture.resource_path.ends_with("/ruin_wall.png")).map(func(prop: Sprite2D) -> Vector2i:
+					return ground.local_to_map(prop.position))
+			_check(walls.all(func(wall: Vector2i) -> bool: return walls.all(func(other: Vector2i) -> bool:
+				return wall == other or maxi(absi(wall.x - other.x), absi(wall.y - other.y)) > 1)), "무너진 벽은 붙어 서지 않음: " + name)
 			for prop: Sprite2D in backdrop.get_node("Props").get_children():
 				trees += int(prop.texture.resource_path.ends_with("/tree.png"))
 			_check(trees * 100 < total * 15, "나무는 바깥 칸의 15%% 아래: %s %d/%d" % [name, trees, total])

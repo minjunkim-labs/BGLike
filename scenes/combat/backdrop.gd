@@ -24,7 +24,9 @@ const ROCK_LEVELS: Array[float] = [0.44, 0.44, 0.28]
 ## 숲·바위밭·돌바닥 안에서 나무·바위·무너진 벽이 서는 비율과, 그 밖의 빈 땅에 홀로 서는 비율.
 const GROVE_RATE: float = 0.42
 const ROCK_RATE: float = 0.16
-const RUIN_RATE: float = 0.2
+const RUIN_RATE: float = 0.14
+## 무너진 벽끼리 비우는 칸 수. 같은 그림이 줄지어 서면 찍어 낸 것처럼 보인다.
+const RUIN_GAP: int = 1
 const LONE_RATE: float = 0.006
 ## 맵 끝에서 이어지는 길과 물길이 옆으로 한 칸 꺾이는 비율.
 const BEND_RATE: float = 0.3
@@ -129,6 +131,7 @@ func _place_props(map: CombatMap, props: Node2D, floors: Dictionary[Vector2i, in
 	var material: ShaderMaterial = _shaded(PROP_SHADER, act)
 	var groves: FastNoiseLite = _noise(_seed(stage) + 1, 0.08)
 	var rocks: FastNoiseLite = _noise(_seed(stage) + 2, 0.12)
+	var walls: Array[Vector2i] = []
 	for cell: Vector2i in floors:
 		var front: bool = cell.x >= stage.map_size.x or cell.y >= stage.map_size.y
 		var roll: float = random.randf()
@@ -137,7 +140,13 @@ func _place_props(map: CombatMap, props: Node2D, floors: Dictionary[Vector2i, in
 			continue
 		var id: String = ""
 		if floors[cell] == CombatMap.STONE_COLUMN:
-			id = "ruin_wall" if roll < RUIN_RATE else ""
+			var crowded: bool = walls.any(func(wall: Vector2i) -> bool:
+				return maxi(absi(wall.x - cell.x), absi(wall.y - cell.y)) <= RUIN_GAP)
+			if roll < RUIN_RATE and not crowded:
+				id = "ruin_wall"
+				walls.append(cell)
+			elif roll > 1.0 - LONE_RATE * 8.0:
+				id = "rock"
 		elif groves.get_noise_2dv(cell) > GROVE_LEVELS[act - 1]:
 			id = "tree" if roll < GROVE_RATE else ""
 		elif rocks.get_noise_2dv(cell) > ROCK_LEVELS[act - 1]:
