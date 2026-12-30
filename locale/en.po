@@ -4410,16 +4410,16 @@ msgstr "%d or more"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
-msgstr ""
+msgstr "Already won"
 
 #: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shell_club_screen.gd
 msgid "유니크 없음"
-msgstr ""
+msgstr "No unique"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "절대성공 면이 있는 주사위 없음"
-msgstr ""
+msgstr "No die has an absolute success face"
 
 #: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shop_screen.gd
@@ -4428,80 +4428,80 @@ msgstr "The shared bag is full"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "남은 굴림 0"
-msgstr ""
+msgstr "Rolls left: 0"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "조개 부족"
-msgstr ""
+msgstr "Not enough shells"
 
 #: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shell_club_screen.gd
 msgid "교환함"
-msgstr ""
+msgstr "Traded"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "공용 가방에 빈 칸 2개 필요"
-msgstr ""
+msgstr "Needs 2 free slots"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "품절"
-msgstr ""
+msgstr "Sold out"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 수집 동아리"
-msgstr ""
+msgstr "Shell Club"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "%d개 소멸"
-msgstr ""
+msgstr "Lose %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅"
-msgstr ""
+msgstr "Bet"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 취소"
-msgstr ""
+msgstr "Clear Bets"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "전부"
-msgstr ""
+msgstr "All"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "%d개씩"
-msgstr ""
+msgstr "%d each"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "솜씨 주사위"
-msgstr ""
+msgstr "Finesse Dice"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "남은 굴림"
-msgstr ""
+msgstr "Rolls left"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "상품 교환"
-msgstr ""
+msgstr "Prizes"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 구매"
-msgstr ""
+msgstr "Buy Shells"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "모두 굴리기"
-msgstr ""
+msgstr "Roll All"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "적중"
-msgstr ""
+msgstr "Hit"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 1개"
-msgstr ""
+msgstr "1 Shell"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "남은 수량 %d"
-msgstr ""
+msgstr "%d left"
 
 #: scenes/hub/shell_club_screen.gd
 #: scenes/hub/shop_screen.gd
@@ -4510,31 +4510,31 @@ msgstr "Buy %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "교환 %d"
-msgstr ""
+msgstr "Trade %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "%s의 솜씨 주사위"
-msgstr ""
+msgstr "%s's Finesse Die"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "적중률"
-msgstr ""
+msgstr "Hit chance"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 최소 %d개"
-msgstr ""
+msgstr "Min bet %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 %d개 받기"
-msgstr ""
+msgstr "Collect %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "눈 %d"
-msgstr ""
+msgstr "Rolled %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "획득"
-msgstr ""
+msgstr "Won"
 
 #: scenes/hub/shop_screen.gd
 msgid "상점"
