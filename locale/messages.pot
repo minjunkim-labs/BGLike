@@ -3001,7 +3001,9 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "이동력은 이동을 시작할 때 절반(올림)"
+msgid ""
+"이동력은 이동을 시작할 때 절반(올림)\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3080,7 +3082,7 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "같은 칸 재진입: 다음 턴까지 1회만 부여"
+msgid "같은 칸 진입: 다음 턴까지 1회만 부여"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3103,7 +3105,7 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"강제 이동으로 나갈 때는 판정 없음\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음\n"
 "턴당 1회 판정"
 msgstr ""
 

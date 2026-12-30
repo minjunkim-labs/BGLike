@@ -409,6 +409,10 @@ func _test_ability_panel_tooltips() -> void:
 	right_click.position = str_slot.get_global_rect().get_center()
 	tooltip.call("_input", right_click)
 	_check("스킬:" in tooltip.shown_text(), "대상을 우클릭해도 펼침: " + tooltip.shown_text())
+	tooltip.pinned.show()
+	_check(tooltip.call("_toggle_pin", true) and tooltip.pinned.is_open() and "스킬:" not in tooltip.shown_text(), "스킬 설명을 고정한 채 대상을 우클릭하면 고정은 두고 접거나 펼침")
+	_check(tooltip.call("_toggle_pin", false) and not tooltip.pinned.is_open() and "스킬:" not in tooltip.shown_text(), "F는 고정한 창을 먼저 닫음")
+	tooltip.call("_toggle_pin", false)
 	str_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_check(not tooltip.call("_toggle_pin", true) and "스킬:" in tooltip.shown_text(), "마우스를 받지 않는 대상(맵 위 유닛)의 우클릭은 빼앗지 않음")
 	str_slot.mouse_filter = Control.MOUSE_FILTER_STOP

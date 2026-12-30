@@ -3143,8 +3143,12 @@ msgstr ""
 "나갈 때 힘 내성(DC %d), 실패 시 이동력 0"
 
 #: scenes/combat/status_clock.gd
-msgid "이동력은 이동을 시작할 때 절반(올림)"
-msgstr "이동력은 이동을 시작할 때 절반(올림)"
+msgid ""
+"이동력은 이동을 시작할 때 절반(올림)\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음"
+msgstr ""
+"이동력은 이동을 시작할 때 절반(올림)\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3245,8 +3249,8 @@ msgstr ""
 "진입하거나 턴 시작 시 화상 1중첩"
 
 #: scenes/combat/status_clock.gd
-msgid "같은 칸 재진입: 다음 턴까지 1회만 부여"
-msgstr "같은 칸 재진입: 다음 턴까지 1회만 부여"
+msgid "같은 칸 진입: 다음 턴까지 1회만 부여"
+msgstr "같은 칸 진입: 다음 턴까지 1회만 부여"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3274,10 +3278,10 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"강제 이동으로 나갈 때는 판정 없음\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음\n"
 "턴당 1회 판정"
 msgstr ""
-"강제 이동으로 나갈 때는 판정 없음\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음\n"
 "턴당 1회 판정"
 
 #: scenes/combat/status_clock.gd

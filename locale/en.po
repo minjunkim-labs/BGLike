@@ -3152,8 +3152,12 @@ msgstr ""
 "Leaving: Strength save (DC %d), or movement drops to 0"
 
 #: scenes/combat/status_clock.gd
-msgid "이동력은 이동을 시작할 때 절반(올림)"
-msgstr "Movement is halved (rounded up) when it starts moving"
+msgid ""
+"이동력은 이동을 시작할 때 절반(올림)\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음"
+msgstr ""
+"Movement is halved (rounded up) when it starts moving\n"
+"No roll when forced out or riding Rock Sled"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3254,8 +3258,8 @@ msgstr ""
 "Entering or turn start: 1 burn stack"
 
 #: scenes/combat/status_clock.gd
-msgid "같은 칸 재진입: 다음 턴까지 1회만 부여"
-msgstr "Re-entering this same tile adds a stack only once until its next turn"
+msgid "같은 칸 진입: 다음 턴까지 1회만 부여"
+msgstr "Entering this same tile adds a stack only once until its next turn"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3283,10 +3287,10 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"강제 이동으로 나갈 때는 판정 없음\n"
+"강제 이동과 바위 썰매로 나갈 때는 판정 없음\n"
 "턴당 1회 판정"
 msgstr ""
-"No roll when forced off it\n"
+"No roll when forced off it or riding Rock Sled\n"
 "Rolls once per turn"
 
 #: scenes/combat/status_clock.gd

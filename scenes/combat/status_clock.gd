@@ -630,7 +630,7 @@ static func antlion_entry(unit: CombatUnit) -> Dictionary:
 	return _entry("antlion", Group.HARMFUL, TranslationServer.tr("개미지옥"), TranslationServer.tr("개미지옥"),
 		HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중 불리"), TranslationServer.tr("두더지 발: 이동 제약 없음")) if unit.has_mole_feet()
 		else HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중 불리, 이동력 절반\n나갈 때 힘 내성(DC %d), 실패 시 이동력 0") % CombatGrounds.ESCAPE_DC,
-			TranslationServer.tr("이동력은 이동을 시작할 때 절반(올림)")))
+			TranslationServer.tr("이동력은 이동을 시작할 때 절반(올림)\n강제 이동과 바위 썰매로 나갈 때는 판정 없음")))
 
 
 ## 유닛에 걸린 효과를 해로운 것, 이로운 것, 특성의 순서로 모두 모은다. 유닛 정보와 초상 설명이 이 목록을 그대로 보인다.
@@ -671,7 +671,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	if "burn" in ground:
 		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),
 			HoverTooltip.layered(TranslationServer.tr("불 장판\n진입하거나 턴 시작 시 화상 1중첩"),
-				TranslationServer.tr("같은 칸 재진입: 다음 턴까지 1회만 부여")), 0, "burn"))
+				TranslationServer.tr("같은 칸 진입: 다음 턴까지 1회만 부여")), 0, "burn"))
 	if "fog" in ground:
 		entries.append(_entry("fog", Group.HARMFUL, TranslationServer.tr("독안개"), TranslationServer.tr("독안개"),
 			HoverTooltip.layered(TranslationServer.tr("독안개\n진입하거나 턴 시작 시 건강 내성\n실패 시 독 1중첩"),
@@ -679,7 +679,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	if "oil" in ground:
 		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),
 			HoverTooltip.layered(TranslationServer.tr("기름 장판\n진입하거나 나갈 때 솜씨 내성(DC %d)\n실패 시 넘어짐") % CombatGrounds.SLIP_DC,
-				TranslationServer.tr("강제 이동으로 나갈 때는 판정 없음\n턴당 1회 판정")), 0, "fallen"))
+				TranslationServer.tr("강제 이동과 바위 썰매로 나갈 때는 판정 없음\n턴당 1회 판정")), 0, "fallen"))
 	if unit.stealthed:
 		entries.append(_entry("stealth", Group.HELPFUL, TranslationServer.tr("은신"), TranslationServer.tr("은신"),
 			HoverTooltip.layered(TranslationServer.tr("은신\n적의 대상 지정 불가\n피해를 주는 공격 시 해제"),
