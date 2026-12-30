@@ -181,7 +181,7 @@ func _noise(noise_seed: int, frequency: float) -> FastNoiseLite:
 ## 막의 바닥 그림을 맵과 같은 칸 모양으로 그리는 타일. 맵처럼 논리 크기 타일에 두 배 밀도 원본을 셰이더로 입힌다.
 func _ground_tiles(map_tiles: TileSet, act: int) -> TileSet:
 	var art: Texture2D = load(CombatMap.act_art_path("terrain/floor_tiles.png", act)) as Texture2D
-	var proxy: Image = art.get_image()
+	var proxy: Image = art.get_image().duplicate()
 	proxy.resize(art.get_width() / 2, art.get_height() / 2, Image.INTERPOLATE_NEAREST)
 	var material: ShaderMaterial = _ground_material(art, act)
 	var tiles: TileSet = TileSet.new()

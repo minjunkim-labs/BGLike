@@ -852,6 +852,17 @@ func _test_pit_rims() -> void:
 	map.build_grid(grid, floors)
 	var rims: Array = map.pit_rims.get_children().filter(func(node: Node) -> bool: return node.name != &"Hidden")
 	_check(rims.size() == 2 and rims[0].position == map.map_to_local(Vector2i(1, 1)), "낭떠러지 칸마다 테두리 하나")
+	var hole: Image = _rim_image(rims[0])
+	_check(hole.get_pixel(32, 24).is_equal_approx(CombatMap.OUTER_COLOR) and hole.get_pixel(48, 12).get_luminance() > hole.get_pixel(48, 20).get_luminance(),
+		"낭떠러지 벽은 아래로 갈수록 어두워져 바닥이 보이지 않음")
+	_check(hole.get_pixel(63, 0).a == 0.0, "낭떠러지 그림은 제 칸 밖을 칠하지 않음")
+	_check(rims[0].sprite_frames.get_frame_count(&"default") == 1, "물이 닿지 않는 낭떠러지는 움직이지 않음")
+	grid.water_cells = [Vector2i(0, 1)]
+	map.build_grid(grid, floors)
+	var falls: AnimatedSprite2D = map.pit_rims.get_child(1) as AnimatedSprite2D
+	_check(falls.is_playing() and falls.sprite_frames.get_frame_count(&"default") == CombatPitRims.FALL_FRAMES, "물이 닿은 낭떠러지에는 물이 떨어짐")
+	grid.water_cells = []
+	map.build_grid(grid, floors)
 	_check(map.pit_rims.hidden_dots.is_empty(), "평지의 낭떠러지에는 가린 둘레가 없음")
 	grid.heights = {Vector2i(1, 2): 2, Vector2i(2, 2): 2, Vector2i(3, 2): 2, Vector2i(2, 3): 2, Vector2i(3, 3): 2}
 	map.build_grid(grid, floors)
@@ -861,6 +872,10 @@ func _test_pit_rims() -> void:
 	for action: String in ["jump", "shove", "steel_charge", "bow_bash"]:
 		_check(CombatPitRims.hints_for(action), "%s: 낭떠러지가 중요한 동작" % action)
 	_check(not CombatPitRims.hints_for("move") and not CombatPitRims.hints_for("attack"), "걷기와 공격에는 비추지 않음")
+
+
+func _rim_image(rim: AnimatedSprite2D) -> Image:
+	return rim.sprite_frames.get_frame_texture(&"default", 0).get_image()
 
 
 ## 기름이나 위험한 칸을 앞의 사물이 가리면 비쳐 보이고, 상태가 사라지면 되돌아온다.
