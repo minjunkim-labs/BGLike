@@ -4171,6 +4171,10 @@ msgid "조개 수집 동아리"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
+msgid "조개를 먼저 받으세요"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
 msgid "%d개 소멸"
 msgstr ""
 

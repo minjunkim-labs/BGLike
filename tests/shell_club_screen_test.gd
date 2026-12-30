@@ -329,13 +329,14 @@ func _test_collect() -> void:
 	_click(Vector2i(0, 0))
 	screen.choose(ShellClubScreen.BUY)
 	screen.board._point_at(Vector2i(2, 2))
-	_check(club.stakes.is_empty() and screen.selected.is_empty() and _button("Collect") != null and screen.leave_button.disabled, "받기 전에는 걸기·고르기·나가기가 막히고 받기 버튼이 남음")
+	_check(club.stakes.is_empty() and screen.selected.is_empty() and _button("Collect") != null and screen.leave_button.disabled
+		and screen.leave_button.tooltip_text == "조개를 먼저 받으세요", "받기 전에는 걸기·고르기·나가기가 막히고 받기 버튼이 남음")
 	_button("Collect").pressed.emit()
 	screen.collect()
 	while screen.locked:
 		await process_frame
 	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
-		and not screen.leave_button.disabled, "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
+		and not screen.leave_button.disabled and screen.leave_button.tooltip_text.is_empty(), "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
 	_check(screen._result == null and screen.board._landed().is_empty() and screen.roll_button.disabled, "받은 조개는 판에 남아 보이지 않음")
 	_check(screen.leave_note.visible and (screen.leave_note.get_child(1) as Label).text == "6개 소멸", "나가면 사라질 조개 수를 버튼 옆에 보임")
 	club.shells = 0
