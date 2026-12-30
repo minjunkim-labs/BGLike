@@ -118,7 +118,7 @@ func _run() -> void:
 	ck(cards[0].get_theme_stylebox("panel") == UiFrames.box("slot_drop") and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_drop")
 		and cards[1].get_theme_stylebox("panel") != UiFrames.box("slot_drop"), "철검에 올리면 전사만 밝힘")
 	var tip: String = ItemCell.format_tooltip(preparation.find_child("BagItem0", true, false))
-	ck("전사" in tip and "→+" in tip and "궁수" not in tip, "올린 무기의 설명에 낄 수 있는 캐릭터의 지금 장비와 견준 수치: " + tip)
+	ck("warrior" in tip and "▲" in tip and "archer" not in tip, "올린 무기의 설명에 낄 수 있는 캐릭터의 지금 장비와 견준 수치: " + tip)
 	await _motion(_point("BagItem1"), Vector2.ZERO)
 	ck(cards.all(func(card: Control) -> bool: return card.get_theme_stylebox("panel") == UiFrames.box("slot_drop"))
 		and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "방어구에 올리면 둘 다 밝히고 무기 칸은 되돌림")
@@ -534,16 +534,24 @@ func _test_preparation_state() -> void:
 	panel.refresh()
 	await process_frame  # 지운 카드가 트리에서 빠진 뒤 새 카드를 잰다.
 	for index: int in range(allies.size()):
-		var dice_row: RichTextLabel = panel.find_child("Abilities%d" % index, true, false)
+		var dice_row: Control = panel.find_child("Abilities%d" % index, true, false)
 		var potion_row: Control = panel.find_child("Potions%d" % index, true, false)
-		ck(dice_row.get_content_width() > 0 and dice_row.get_content_width() <= dice_row.size.x,
-			"주사위 레벨 2의 능력치 줄이 카드 칸에 다 들어감: %d / %d" % [dice_row.get_content_width(), dice_row.size.x])
+		ck(dice_row.get_child_count() == 6 and dice_row.get_children().all(func(slot: Control) -> bool: return slot.size.x <= CombatPreparation.ABILITY_WIDTH),
+			"주사위 레벨 2의 능력치 여섯 칸이 모두 제 폭에 들어감: %s" % [dice_row.get_children().map(func(slot: Control) -> float: return slot.size.x)])
 		ck(potion_row.position.x + potion_row.get_combined_minimum_size().x <= dice_row.position.x,
 			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
-		ck(dice_row.position.x + dice_row.get_content_width() <= (dice_row.get_parent() as Control).size.x,
-			"능력치 줄이 카드 안에서 끝남: %s + %d" % [dice_row.position, dice_row.get_content_width()])
-		var vitals: RichTextLabel = panel.find_child("Vitals%d" % index, true, false)
-		ck(vitals.position.x + vitals.get_content_width() <= CombatPreparation.CARD_SLOT_X, "HP·AC·이동 줄이 장비 칸 앞에서 끝남")
+		ck(Rect2(Vector2.ZERO, (dice_row.get_parent() as Control).size).encloses(dice_row.get_rect()), "능력치 줄이 카드 안에서 끝남: %s" % dice_row.get_rect())
+		ck((dice_row.get_child(0) as Control).tooltip_text.begins_with("Strength"), "영어에서도 올리면 능력치 이름이 보임")
+		var health_row: Control = panel.find_child("HealthRow%d" % index, true, false)
+		var vitals: Control = panel.find_child("Vitals%d" % index, true, false)
+		for stat_row: Control in [health_row, vitals]:
+			ck(stat_row.position.x + stat_row.get_combined_minimum_size().x <= CombatPreparation.CARD_SLOT_X, "HP·AC·이동 줄이 장비 칸 앞에서 끝남: %s" % stat_row.name)
+		ck((panel.find_child("Health%d" % index, true, false) as Control).size.x >= 40.0, "HP 막대가 수에 밀려 사라지지 않음")
+		ck(health_row.position.y + health_row.size.y <= vitals.position.y, "HP 줄이 AC·이동 줄을 덮지 않음: %s" % health_row.get_rect())
+		ck(vitals.position.y + vitals.get_combined_minimum_size().y <= dice_row.position.y, "AC·이동 줄이 능력치 줄을 덮지 않음")
+		var titles: Array = (health_row.find_children("*", "Label", true, false) + vitals.find_children("*", "Label", true, false)).map(
+			func(label: Label) -> String: return label.text)
+		ck(titles[0] == "HP" and titles[2] == "AC" and titles[4] == "Move", "HP·AC·이동에 이름이 붙음: %s" % [titles])
 		var name_line: Label = panel.find_child("Name%d" % index, true, false)
 		ck(name_line.text == ["Warrior", "Archer"][index] and not HoverTooltip.is_trimmed(name_line), "영어 이름 줄이 잘리지 않음: " + name_line.text)
 	TranslationServer.set_locale(locale)
@@ -555,6 +563,18 @@ func _test_preparation_state() -> void:
 	await process_frame
 	ck(panel.potion_notice.visible and "물약 1개" in panel.potion_notice.text and not panel.enable_button.visible,
 		"가방에 물약이 있으면 진행 버튼 옆에 안내를 보임: " + panel.potion_notice.text)
+	# 칸에 올리면 효과 한 줄만, F를 누르면 조건과 예외까지 보인다. 다른 칸으로 가면 접힌다.
+	panel.loot.bag.append(panel.loot.make_item("bracken_armor"))
+	panel.refresh()
+	var tip: HoverTooltip = panel._tooltip
+	var armor_cell: Control = panel.find_child("BagItem1", true, false)
+	armor_cell.grab_focus()
+	ck("자세히" in tip.text_of(armor_cell) and "보스 제외" not in tip.text_of(armor_cell), "올리면 핵심과 F 안내만 보임: " + tip.text_of(armor_cell))
+	tip._toggle_pin(false)
+	ck("보스 제외" in tip.text_of(armor_cell), "F를 누르면 예외가 보임: " + tip.text_of(armor_cell))
+	(panel.find_child("BagItem0", true, false) as Control).grab_focus()
+	ck("보스 제외" not in tip.text_of(armor_cell), "다른 칸으로 가면 접힘")
+	ck((panel.find_child("Ability_strength", true, false) as Control).get_tooltip(Vector2.ZERO).is_empty(), "능력치 칸은 기본 툴팁을 함께 띄우지 않음")
 	panel.queue_free()
 	warrior.free()
 	archer.free()

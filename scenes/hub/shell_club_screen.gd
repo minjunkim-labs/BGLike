@@ -438,34 +438,9 @@ func _fill_prize(prize: ShellClubRules.Prize) -> void:
 	if items.is_empty():
 		info.add_child(_dim(tr("유니크 없음")))
 	for item: Dictionary in items:
-		info.add_child(_item_info(item))
+		info.add_child(ItemComparison.summary(club.loot, item, club.party))
 	_show_action(info, tr("교환 %d") % ShellClubRules.PRICES[prize], "Exchange", club.exchange_blocker(prize),
 		club.exchange.bind(prize), "shell")
-
-
-## 아이템의 이름과 수치, 효과. 수치는 상점처럼 지금 장비보다 나으면 초록, 못하면 빨강이다. 효과가 긴 유니크도 설명 칸에 들어가게 수치를 이름 옆에 둔다.
-func _item_info(item: Dictionary) -> VBoxContainer:
-	var lines: PackedStringArray = club.loot.describe(item).split("\n", true, 1)
-	var head: PackedStringArray = lines[0].split(" · ", true, 1)
-	var title: HBoxContainer = UiType.row([UiType.subject(head[0])], 8)
-	if head.size() > 1:
-		var stats: HFlowContainer = HFlowContainer.new()
-		stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		stats.add_theme_constant_override("h_separation", 8)
-		stats.add_theme_constant_override("v_separation", 0)
-		title.add_child(stats)
-		var keys: Array[String] = CombatLoot.shown_stats(item)
-		var amounts: Array[PackedStringArray] = club.loot.stat_lines(item)
-		for index: int in range(amounts.size()):
-			var amount: Label = UiType.value(" ".join(amounts[index]))
-			amount.add_theme_color_override("font_color", ItemComparison.stat_color(club.loot, club.party, item, keys[index]))
-			stats.add_child(amount)
-	var info: VBoxContainer = UiType.column([title], 1)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if lines.size() > 1:
-		info.add_child(UiType.wrapped(UiType.body(lines[1])))
-	return info
 
 
 ## 고른 아군의 솜씨 주사위. 나올 수 있는 면을 모두 늘어놓는다.
@@ -497,7 +472,7 @@ func _fill_spot(spot: Vector2i) -> void:
 	var chance: Label = UiType.number("%d%%" % roundi(club.hit_chance(spot) * 100.0))
 	var odds: VBoxContainer = UiType.column([chance, _dim(tr("적중률"))], 0)
 	odds.custom_minimum_size.x = 64
-	var info: VBoxContainer
+	var info: BoxContainer
 	if spot != ShellClubRules.JACKPOT:
 		var pays: HBoxContainer = UiType.row([], 12)
 		for face: int in ShellClubRules.faces_at(spot):
@@ -507,7 +482,8 @@ func _fill_spot(spot: Vector2i) -> void:
 	elif club.jackpot.is_empty():
 		info = UiType.column([_dim(tr("유니크 없음"))])
 	else:
-		info = _item_info(club.jackpot)
+		# 판의 그림에는 F로 펼칠 설명 창이 없어 조건과 예외를 함께 적는다.
+		info = ItemComparison.summary(club.loot, club.jackpot, club.party, true)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hints: VBoxContainer = UiType.column([], 4)
 	var reason: String = club.stake_blocker(spot)

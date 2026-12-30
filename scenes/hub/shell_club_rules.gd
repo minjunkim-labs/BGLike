@@ -165,7 +165,7 @@ func jackpot_blocker() -> String:
 	if hit_chance(JACKPOT) <= 0.0:
 		return TranslationServer.tr("절대성공 면이 있는 주사위 없음")
 	if loot.bag.size() >= loot.bag_limit():
-		return TranslationServer.tr("공용 가방에 빈 칸 없음")
+		return TranslationServer.tr("가방에 빈 칸 없음")
 	return ""
 
 
@@ -260,7 +260,7 @@ func exchange_blocker(prize: Prize) -> String:
 	if shells < PRICES[prize]:
 		return TranslationServer.tr("조개 부족")
 	if loot.bag.size() + prizes[prize].size() > loot.bag_limit():
-		return TranslationServer.tr("공용 가방에 빈 칸 없음") if prizes[prize].size() == 1 else TranslationServer.tr("공용 가방에 빈 칸 2개 필요")
+		return TranslationServer.tr("가방에 빈 칸 없음") if prizes[prize].size() == 1 else TranslationServer.tr("가방에 빈 칸 2개 필요")
 	return ""
 
 

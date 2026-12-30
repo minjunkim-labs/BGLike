@@ -43,10 +43,10 @@
 | `scenes/combat/status_clock.gd` | `CombatStatusClock` | 상태 이상·잔류 효과·시계 슬롯 생명주기·상태 투영 |
 | `scenes/combat/floor_loot.gd` | `CombatFloorLoot` | 상자 드랍 바닥 아이템·줍기 |
 | `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방, 골드·재련석, 장비의 강화 수치 |
-| `scenes/combat/enhance_badge.gd` | `CombatEnhanceBadge` | 아이템 칸 오른쪽 아래의 강화 합계 `+n` |
+| `scenes/combat/enhance_badge.gd` | `CombatEnhanceBadge` | 재련한 장비의 칸 오른쪽 아래에 붙는 금색 반짝임 |
 | `scenes/combat/preparation.gd` | `CombatPreparation` | 승리 뒤 보상·정비 화면 UI. 테스트 진입은 첫 전투 전에도 엶 |
 | `scenes/combat/preparation_state.gd` | `CombatPreparationState` | 보상·정비 도메인 상태·아이템 이동/폐기 |
-| `scenes/combat/item_cell.gd`, `item_comparison.gd` | `ItemCell`, `ItemComparison` | 아이템 칸과 그 설명 글, 지금 장비와 견주는 글. 정비와 거점이 함께 씀 |
+| `scenes/combat/item_cell.gd`, `item_comparison.gd` | `ItemCell`, `ItemComparison` | 아이템 칸과 그 설명 글, 수치표와 지금 장비의 비교(▲▼). 정비와 거점이 함께 씀 |
 | `scenes/combat/selection.gd` | `CombatSelection` | 2클릭 선택·취소·확정·미리보기 스냅샷 |
 | `scenes/combat/presentation.gd` | `CombatPresentation` | `PRESENTATION_SPEED`·SFX/VFX 라우팅·팝업 배치 |
 | `scenes/combat/popup.gd` | `CombatPopup` | 결과 팝업의 도트 숫자·글자와 움직임 |

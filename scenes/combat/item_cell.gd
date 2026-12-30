@@ -2,24 +2,18 @@ class_name ItemCell
 extends RefCounted
 ## 아이템 하나를 보이는 36×36 칸 버튼과 그 설명 글. 정비와 거점 시설 화면이 같은 모양을 쓴다.
 
-## 설명 글이 아이템(CombatLoot.describe)인 칸의 표시.
-const ITEM_META: StringName = &"item_tip"
 const USED_ICON_TINT: Color = Color("8a939b")
 const SIDE: float = 36.0
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 const ICON_COLORS: Array[String] = ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color",
 	"icon_hover_pressed_color"]
-## 설명에 덧붙일, 캐릭터마다 지금 장비와 견준 줄(BBCode). compare_with()가 넣는다.
-const COMPARE_META: StringName = &"item_compare"
-## 견준 줄에 새 수치가 모두 있어 설명의 수치 줄을 되풀이하지 않아도 되는지.
-const COMPARE_FULL_META: StringName = &"item_compare_full"
-## 두 아이템을 함께 주는 칸에서 둘째 아이템의 설명(BBCode).
-const SECOND_META: StringName = &"second_item"
+## 칸의 설명 글 전체(BBCode). 이름, 수치표, 효과 순서다.
+const TIP_META: StringName = &"item_tip_text"
 
 
 ## item이 비어 있으면 빈 칸이다. frame은 `slot_inset`이나 받지 않은 보상의 `slot_gold`, 상점 진열의 `slot`이고, 고르면 두꺼운 금색 테두리가 남는다.
 static func create(node_name: String, loot: CombatLoot, item: Dictionary, tooltip: HoverTooltip, group: ButtonGroup,
-		frame: String = "slot_inset", unit_id: String = "", owner: CombatUnit = null) -> Button:
+		frame: String = "slot_inset", unit_id: String = "") -> Button:
 	var cell: Button = HoverTooltip.HoverButton.new()
 	tooltip.attach(cell)
 	cell.name = node_name
@@ -33,8 +27,9 @@ static func create(node_name: String, loot: CombatLoot, item: Dictionary, toolti
 		tint(cell, USED_ICON_TINT)
 	cell.material = PIXEL_ART
 	if not item.is_empty() and loot != null:
-		cell.tooltip_text = loot.describe(item, owner)
-		cell.set_meta(ITEM_META, true)
+		cell.tooltip_text = loot.describe(item)
+		cell.set_meta(TIP_META, tip(loot, item))
+		put_detail(cell, loot, [item])
 		CombatEnhanceBadge.put(cell, item)
 	for state: String in ["normal", "disabled"]:
 		cell.add_theme_stylebox_override(state, UiFrames.box(frame))
@@ -45,25 +40,43 @@ static func create(node_name: String, loot: CombatLoot, item: Dictionary, toolti
 	return cell
 
 
-## 아직 끼지 않은 장비 칸의 설명에 party의 누가 낄 수 있고 지금 장비보다 나은지를 더한다. 장비가 아니면 아무것도 하지 않는다.
+## 아직 끼지 않은 장비 칸의 설명에 party의 누가 낄 수 있고 지금 장비보다 나은지를 더한다. 장비가 아니면 아무것도 달라지지 않는다.
 static func compare_with(cell: Button, loot: CombatLoot, item: Dictionary, party: Array[CombatUnit]) -> void:
-	var lines: PackedStringArray = ItemComparison.party_lines(loot, item, party)
-	if not lines.is_empty():
-		cell.set_meta(COMPARE_META, lines)
-		cell.set_meta(COMPARE_FULL_META, _is_told_by(lines, item))
+	cell.set_meta(TIP_META, tip(loot, item, party))
 
 
-## 두 아이템을 함께 주는 칸은 아이템마다 이름·비교·효과를 차례로 설명한다.
+## 두 아이템을 함께 주는 칸은 아이템마다 이름·수치표·효과를 차례로 설명한다.
 static func compare_pair(cell: Button, loot: CombatLoot, items: Array, party: Array[CombatUnit]) -> void:
-	compare_with(cell, loot, items[0], party)
-	var lines: PackedStringArray = ItemComparison.party_lines(loot, items[1], party)
-	cell.set_meta(SECOND_META, _described(loot.describe(items[1]), lines, _is_told_by(lines, items[1])))
+	cell.set_meta(TIP_META, tip(loot, items[0], party) + "\n" + tip(loot, items[1], party))
+	put_detail(cell, loot, items)
 
 
-## 비교 줄만 보여도 아이템의 수치가 모두 드러나는지. 재련한 몫과 효과를 다 쓴 표시는 비교 줄에 없다.
-static func _is_told_by(lines: PackedStringArray, item: Dictionary) -> bool:
-	return (not lines.is_empty() and not CombatLoot.is_item_spent(item) and not item.has("enhance")
-		and Array(lines).all(ItemComparison.shows_values))
+## 효과의 조건과 예외를 F로 펼치게 한다.
+static func put_detail(cell: Control, loot: CombatLoot, items: Array) -> void:
+	var details: PackedStringArray = []
+	for item: Dictionary in items:
+		var detail: String = loot.effect_detail_of(item)
+		if not detail.is_empty():
+			# 둘을 함께 설명할 때는 누구의 조건인지 이름을 붙인다.
+			if items.size() > 1:
+				detail = "%s: %s" % [loot.name_of(item), detail.replace("\n", " · ")]
+			details.append(HoverTooltip.paint(detail, UiType.DIM_COLOR))
+	cell.set_meta(HoverTooltip.DETAIL_META, "\n".join(details))
+
+
+## 아이템 하나의 설명(BBCode). party를 주면 낄 수 있는 캐릭터마다 지금 장비와 견주고, 아무도 못 끼면 착용 조건을 적는다.
+static func tip(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = []) -> String:
+	var units: Array[CombatUnit] = ItemComparison.wearers(loot, item, party)
+	var lines: PackedStringArray = [HoverTooltip.headed(loot.name_of(item))]
+	var table: String = ItemComparison.table(loot, item, units)
+	if not table.is_empty():
+		lines.append(table)
+	if units.is_empty() and not party.is_empty() and loot.kind_of(item) in ["weapon", "armor"]:
+		lines.append("[color=#%s]%s[/color]" % [UiType.BAD_COLOR.to_html(false), loot.equip_requirement_blocker(party[0], item)])
+	var effect: String = loot.effect_description_of(item)
+	if not effect.is_empty():
+		lines.append(_effect(effect))
+	return "\n".join(lines)
 
 
 static func icon(loot: CombatLoot, item: Dictionary, unit_id: String = "") -> Texture2D:
@@ -82,23 +95,10 @@ static func tint(cell: Button, color: Color) -> void:
 static func format_tooltip(target: Control) -> String:
 	if target is GoldAmount:
 		return HoverTooltip.headed(target.tooltip_text)
-	if not target.has_meta(ITEM_META):
-		return CombatActionRules.escape_bbcode(target.tooltip_text)
-	var shown: String = _described(target.tooltip_text, target.get_meta(COMPARE_META, PackedStringArray()), target.get_meta(COMPARE_FULL_META, false))
-	return shown + "\n" + target.get_meta(SECOND_META) if target.has_meta(SECOND_META) else shown
+	return target.get_meta(TIP_META) if target.has_meta(TIP_META) else CombatActionRules.escape_bbcode(target.tooltip_text)
 
 
-## 아이템 하나의 설명. compared는 견준 줄이고, 그 줄에 수치가 다 있으면(told) 수치 줄을 뺀다.
-static func _described(text: String, compared: PackedStringArray, told: bool) -> String:
-	var lines: PackedStringArray = text.split("\n", true, 1)
-	var head: PackedStringArray = lines[0].split(" · ", true, 1)
-	if told:
-		head.resize(1)
-	var shown: String = HoverTooltip.headed("\n".join(head))
-	if not compared.is_empty():
-		shown += "\n" + "\n".join(compared)
-	if lines.size() > 1:
-		# 효과 글의 `2d4+2`는 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
-		shown += "\n[color=#%s]%s[/color]" % [HoverTooltip.BODY_COLOR.to_html(false),
-			UiType.bold_numbers(CombatUnit.decorate_abilities(CombatActionRules.escape_bbcode(lines[1])))]
-	return shown
+## 효과 글의 `2d4+2`는 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
+static func _effect(text: String) -> String:
+	return "[color=#%s]%s[/color]" % [HoverTooltip.BODY_COLOR.to_html(false),
+		UiType.bold_numbers(CombatUnit.decorate_abilities(CombatActionRules.escape_bbcode(text)))]

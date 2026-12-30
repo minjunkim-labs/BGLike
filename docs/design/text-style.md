@@ -89,7 +89,7 @@
 | 엄폐 | cover | 곡사 | arcing shot |
 | 중첩 | stack | 전투 불능 | downed |
 | 낭떠러지 | pit | 장판 | ground effect |
-| 정비 | gear up | 공용 가방 | shared bag |
+| 정비 | gear up | 가방 | bag |
 | 골드 | gold | 재련석 | refining stone |
 | 상점 | shop | 흥정 / 감정 | haggle / appraise |
 | 조개 수집 동아리 | Shell Club | 조개 | shell |

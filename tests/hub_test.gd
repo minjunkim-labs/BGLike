@@ -45,6 +45,7 @@ func _run() -> void:
 	await _test_flow()
 	await _test_pause_while_rolling()
 	await _test_shown_values()
+	await _test_tooltip_spot()
 	await _test_fallen_ally_and_full_bag()
 	await _test_no_hub()
 	await _test_receivers()
@@ -473,8 +474,8 @@ func _test_shown_values() -> void:
 	battle.party[0].armor = same.duplicate(true)
 	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
-	for case: Array in [["Haggle0", ["×", "+20%", "1~3", "0 ~ -2%"]], ["Haggle1", ["×", "+20%", "6~21", "-5 ~ -20%", "22~24", "-25%"]],
-			["Appraise1", ["×", "-20%", "6~21", "+5 ~ +20%", "22~24", "+25%"]]]:
+	for case: Array in [["Haggle0", ["25%", "+20%", "75%", "0 ~ -2%"]], ["Haggle1", ["5%", "+20%", "80%", "-5 ~ -20%", "15%", "-25%"]],
+			["Appraise1", ["5%", "-20%", "80%", "+5 ~ +20%", "15%", "+25%"]]]:
 		shop.choose(case[0])
 		var shown: Array[String] = _texts(shop.detail)
 		_check(case[1].all(func(text: String) -> bool: return text in shown), "%s의 눈마다의 결과: %s" % [case[0], shown])
@@ -489,15 +490,25 @@ func _test_shown_values() -> void:
 	shop.shop.stock[0] = battle.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 1})
 	shop.refresh()
 	shop.choose("Stock0")
-	var badges: Array[Node] = shop.detail.find_children("*", "RichTextLabel", true, false)
-	_check(badges.size() == 1 and "힘 명중 +1→+2" in (badges[0] as RichTextLabel).get_parsed_text()
-		and "힘 피해 +3→+1" in (badges[0] as RichTextLabel).get_parsed_text(), "살 무기는 낄 수 있는 아군의 지금 무기와 견줌")
+	_check(shop.detail.find_child("Compare1", true, false) == null and _texts(shop.detail.find_child("Compare0", true, false)) == ["▲1", "▼2"],
+		"살 무기는 낄 수 있는 아군의 지금 무기와 견줌")
 	# 고르지 않아도 진열대의 수치 색과 얼굴 옆 화살표로 낫고 못함이 보인다.
 	var sword: Control = shop.find_child("Stock0", true, false) as Control
 	_check(_color_of(sword, "+2") == ItemComparison.BETTER_COLOR and _color_of(sword, "+1") == ItemComparison.WORSE_COLOR, "오르는 명중은 초록, 내리는 피해는 빨강")
-	_check(sword.find_child("Wearers", true, false).get_child_count() == 1 and _arrows(sword) == 2, "낄 수 있는 전사만 세우고 오르내림을 함께 보임")
+	_check(sword.find_child("Wearers", true, false).get_child_count() == 1 and _arrows(sword) == 2, "낄 수 있는 전사만 세우고 얼굴 아래에 ▲와 ▼가 하나씩")
+	# 회복을 주는 무기를 끼고 있으면 물건의 두 수치가 모두 올라도 잃는 회복이 얼굴 아래 ▼로 남는다.
+	battle.party[0].weapon = battle.loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 0, "heal_die": 6})
+	shop.refresh()
+	sword = shop.find_child("Stock0", true, false) as Control
+	_check(_color_of(sword, "+1") == ItemComparison.BETTER_COLOR and _arrows(sword) == 2, "바꾸면 잃는 수치를 진열대에서도 알림")
+	shop.shop.sold[0] = true
+	shop.refresh()
+	sword = shop.find_child("Stock0", true, false) as Control
+	_check(sword.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is UiType.Glyph).size() == _arrows(sword),
+		"산 물건은 수치 옆에 화살표가 없음")
+	shop.shop.sold[0] = false
 	for kind: CombatUnit.Kind in CombatUnitDefinitions.playable_allies():
-		_check(ShopScreen.FACES.has(CombatUnitDefinitions.for_unit(kind, true)["art_id"]), "고를 수 있는 직업마다 진열대에 세울 얼굴이 있음")
+		_check(ItemComparison.FACES.has(CombatUnitDefinitions.for_unit(kind, true)["art_id"]), "고를 수 있는 직업마다 진열대에 세울 얼굴이 있음")
 	shop.shop.stock[1] = same.duplicate(true)
 	shop.refresh()
 	var armor: Control = shop.find_child("Stock1", true, false) as Control
@@ -511,6 +522,48 @@ func _test_shown_values() -> void:
 	var threat: bool = battle.get("threat_visible")
 	await _press(KEY_T)
 	_check(battle.get("threat_visible") == threat, "상점에서 T는 적 공격 범위를 켜지 않음")
+	await _close(battle)
+
+
+## 진열대와 가방의 설명은 다른 판과 아래 칸의 제목을 가리지 않는다. F로 펼친 동안만 흥정·감정 판의 위 끝에 닿을 수 있다.
+func _test_tooltip_spot() -> void:
+	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	var loot: CombatLoot = battle.loot
+	battle.party[0].armor = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 3})
+	await _win(battle)
+	_to_hub(battle)
+	var unique: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6, "intelligence_modifier": 1})
+	loot.bag.clear()
+	for index: int in range(ShopScreen.BAG_COLUMNS + 1):
+		loot.bag.append(unique)
+	var shop: ShopScreen = battle.hub_screen
+	shop.shop.stock[2] = unique
+	for locale: String in ["en", "ko"]:
+		TranslationServer.set_locale(locale)
+		shop.refresh()
+		var shelf: Control = shop.body.get_child(0).get_child(0) as Control
+		var deals: Control = shop.body.get_child(0).get_child(1) as Control
+		for cell_name: String in ["Stock0", "Stock1", "Stock2", "Stock3", "Bag0", "Bag5", "Bag6"]:
+			var cell: Control = shop.find_child(cell_name, true, false) as Control
+			var in_bag: bool = cell_name.begins_with("Bag")
+			shop.leave_button.grab_focus()
+			cell.grab_focus()
+			await create_timer(0.7).timeout
+			for unfold: bool in [false, true]:
+				if unfold:
+					shop.tooltip._toggle_pin(false)
+				var tip: Rect2 = shop.tooltip.get_global_rect()
+				# 제목은 아래 칸의 왼쪽 반에 있다.
+				var heading: Rect2 = shop.detail_panel.get_global_rect()
+				heading.size.x *= 0.5
+				_check(shop.tooltip.is_active(cell) and not tip.intersects(cell.get_global_rect()) and not tip.intersects(heading) and (unfold and not in_bag or not tip.intersects(deals.get_global_rect()))
+					and not (in_bag and tip.intersects(shelf.get_global_rect())), "%s, %s의 설명이 다른 판을 가리지 않음: %s" % [locale, cell_name, tip])
+		(shop.find_child("Stock0", true, false) as Control).grab_focus()
+		await create_timer(0.7).timeout
+		_check(shop.tooltip.visible, "물건의 설명이 뜸")
+		(shop.find_child("Haggle1", true, false) as Control).grab_focus()
+		await _press(KEY_ENTER)
+		_check(shop.selected == "Haggle1" and not shop.tooltip.visible, "흥정을 고르면 물건의 설명을 닫음")
 	await _close(battle)
 
 
@@ -554,7 +607,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 	_check(not (shop.find_child("Haggle0", true, false) as Button).disabled and (shop.find_child("Haggle1", true, false) as Button).disabled
 		and (shop.find_child("Appraise1", true, false) as Button).disabled, "쓰러진 아군의 주사위는 고를 수 없음")
 	shop.choose("Stock0")
-	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "공용 가방에 빈 칸 없음",
+	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "가방에 빈 칸 없음",
 		"가방이 가득 차면 구매 버튼을 끄고 이유를 보임")
 	loot.gold = 0
 	loot.bag.remove_at(0)
@@ -573,7 +626,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 	await _close(battle)
 
 
-## 재련한 몫은 견준 값에 없으므로 설명에 수치를 남긴다. 가방이 가득 차도 보상을 낄 수 있는 캐릭터는 보인다.
+## 재련해도 견주는 수치는 강화까지 더한 값이다. 가방이 가득 차도 보상을 낄 수 있는 캐릭터는 보인다.
 func _test_receivers() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	var loot: CombatLoot = battle.loot
@@ -656,7 +709,7 @@ func _test_unique_once_a_run() -> void:
 	shop.shop.sold.assign([true, true, false, false])
 	shop.refresh()
 	shop.focus_first()
-	_check((shop.find_child("Stock2", true, false) as Button).disabled and "내놓을 유니크가 없습니다." in _texts(shop.find_child("Stock2", true, false))
+	_check((shop.find_child("Stock2", true, false) as Button).disabled and "유니크 없음" in _texts(shop.find_child("Stock2", true, false))
 		and (shop.find_child("Stock3", true, false) as Control).has_focus(), "빈 유니크 칸은 고를 수 없음")
 	GameSave.autosave = false
 	await _close(battle)

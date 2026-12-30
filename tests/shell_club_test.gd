@@ -276,7 +276,7 @@ func _test_jackpot() -> void:
 	club.stake(ShellClubRules.JACKPOT)
 	while club.loot.bag.size() < club.loot.bag_limit():
 		club.loot.bag.append(club.loot.make_item("healing_potion"))
-	_check(not club.ready_to_roll() and club.jackpot_blocker() == "공용 가방에 빈 칸 없음" and club.roll() == null, "올린 뒤 가방이 차면 굴리지 않음")
+	_check(not club.ready_to_roll() and club.jackpot_blocker() == "가방에 빈 칸 없음" and club.roll() == null, "올린 뒤 가방이 차면 굴리지 않음")
 	club.party[1].hit_points = 0
 	_check(club.jackpot_blocker() == "절대성공 면이 있는 주사위 없음", "d6만 남으면 맞힐 수 없음")
 
@@ -296,10 +296,10 @@ func _test_shop_side() -> void:
 	_check(not club.exchange(ShellClubRules.Prize.TWO_POTIONS) and club.shells == 60, "한 상품은 한 번만")
 	while club.loot.bag.size() < club.loot.bag_limit() - 1:
 		club.loot.bag.append(club.loot.make_item("healing_potion"))
-	_check(club.exchange_blocker(ShellClubRules.Prize.WEAPON_AND_ARMOR) == "공용 가방에 빈 칸 2개 필요", "두 개짜리는 빈 칸 2개")
+	_check(club.exchange_blocker(ShellClubRules.Prize.WEAPON_AND_ARMOR) == "가방에 빈 칸 2개 필요", "두 개짜리는 빈 칸 2개")
 	_check(club.exchange(ShellClubRules.Prize.UNIQUE) and club.shells == 35, "유니크는 조개 25개")
 	_check(club.loot.earned_uniques == [club.prizes[ShellClubRules.Prize.UNIQUE][0].id], "바꾼 유니크만 기록함")
-	_check(club.exchange_blocker(ShellClubRules.Prize.ARMOR) == "공용 가방에 빈 칸 없음" and not club.exchange(ShellClubRules.Prize.ARMOR)
+	_check(club.exchange_blocker(ShellClubRules.Prize.ARMOR) == "가방에 빈 칸 없음" and not club.exchange(ShellClubRules.Prize.ARMOR)
 		and club.shells == 35, "가방이 차면 조개를 잃지 않고 거부")
 
 

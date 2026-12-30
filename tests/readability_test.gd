@@ -354,8 +354,7 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 			_check(size in design["size"], "%s: 글자 크기 %s가 DESIGN.md에 있음" % [where, size])
 			var font: String = _font_file(control.get_theme_font(kind + "font"))
 			_check(font in design["font"], "%s: 글꼴 %s가 DESIGN.md에 있음" % [where, font])
-		# 아이템 칸의 강화 합계 `+n`도 같은 도트 숫자다.
-		if not _is_symbol(text) and control is not CombatEnhanceBadge:
+		if not _is_symbol(text):
 			var main_font: Font = control.get_theme_font("normal_font" if control is RichTextLabel else "font")
 			var grid: Array = FONT_BODIES.get(_font_file(main_font), [1, 0.0])
 			_check(font_size * roundi(SMALLEST_SCALE) % (grid[0] as int) == 0, "%s: 1280×720 창에서 도트가 정수 px인 크기(기준 %d): %d" % [where, grid[0], font_size])

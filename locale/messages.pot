@@ -863,6 +863,7 @@ msgid "이동이 없거나 이미 효과 적용 중"
 msgstr ""
 
 #: scenes/combat/actions.gd
+#: scenes/combat/preparation.gd
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
@@ -1437,16 +1438,19 @@ msgstr ""
 msgid "개미지옥 탈출 힘 내성굴림"
 msgstr ""
 
-#: scenes/combat/item_comparison.gd
-msgid "애기살 최대 %d발→%d발"
+#: scenes/combat/hover_tooltip.gd
+#: scenes/combat/skill_card.gd
+msgid "자세히"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
-msgid "변화 없음"
+#: scenes/hub/forge_screen.gd
+msgid "강화 +%d"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
-msgid "수치는 그대로, 효과만 바뀜"
+#: scenes/combat/skill_guide.gd
+msgid "%d발"
 msgstr ""
 
 #: scenes/combat/loot.gd
@@ -1518,12 +1522,18 @@ msgid "장착한 방어구가 없습니다."
 msgstr ""
 
 #: scenes/combat/loot.gd
-msgid "공용 가방에 빈 칸이 없어 해제할 수 없습니다."
+msgid "가방에 빈 칸이 없어 해제할 수 없습니다."
 msgstr ""
 
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
 msgid "회복"
+msgstr ""
+
+#: scenes/combat/loot.gd
+#: scenes/combat/resolution.gd
+#: scenes/combat/skill_guide.gd
+msgid "애기살"
 msgstr ""
 
 #: scenes/combat/loot.gd
@@ -1570,7 +1580,7 @@ msgid "받지 않은 아이템이 있습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다."
+msgid "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1642,7 +1652,7 @@ msgstr[1] ""
 
 #: scenes/combat/preparation.gd
 #: scenes/hub/shop_screen.gd
-msgid "공용 가방 · %d/%d칸"
+msgid "가방 %d/%d"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1658,35 +1668,15 @@ msgid "빈 물약 칸"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "전투 보상이 공용 가방에 모입니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "아이템을 끌어다 놓거나, 눌러서 고릅니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "보상·가방의 물약을 받으면 채워집니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "%s의 무기 · 무기는 해제할 수 없습니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다."
+msgid "되돌릴 수 없습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
 msgid "가방으로 해제"
+msgstr ""
+
+#: scenes/combat/preparation.gd
+msgid "무기는 해제할 수 없습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1706,7 +1696,7 @@ msgid "물약을 더 가질 수 없습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
+msgid "가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1875,11 +1865,6 @@ msgstr ""
 
 #: scenes/combat/resolution.gd
 msgid "반격, 반드시 명중"
-msgstr ""
-
-#: scenes/combat/resolution.gd
-#: scenes/combat/skill_guide.gd
-msgid "애기살"
 msgstr ""
 
 #: scenes/combat/resolution.gd
@@ -2181,10 +2166,6 @@ msgstr ""
 
 #: scenes/combat/skill_card.gd
 msgid "접기"
-msgstr ""
-
-#: scenes/combat/skill_card.gd
-msgid "자세히"
 msgstr ""
 
 #: scenes/combat/skill_card.gd
@@ -2683,10 +2664,6 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "힘 d4"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "%d발"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -4096,10 +4073,6 @@ msgid "재련 결과를 고르지 않음"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "강화 +%d"
-msgstr ""
-
-#: scenes/hub/forge_screen.gd
 msgid "분해"
 msgstr ""
 
@@ -4161,6 +4134,7 @@ msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "유니크 없음"
 msgstr ""
 
@@ -4170,7 +4144,7 @@ msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
 #: scenes/hub/shop_screen.gd
-msgid "공용 가방에 빈 칸 없음"
+msgid "가방에 빈 칸 없음"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
@@ -4187,7 +4161,7 @@ msgid "교환함"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
-msgid "공용 가방에 빈 칸 2개 필요"
+msgid "가방에 빈 칸 2개 필요"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
@@ -4292,23 +4266,7 @@ msgid "상점"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
-msgid "내놓을 유니크가 없습니다."
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
 msgid "구매함"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "파는 값"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "물건이나 주사위를 고릅니다."
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "흥정과 감정 중 하나를 한 번만 할 수 있습니다."
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
@@ -4320,7 +4278,7 @@ msgid "판매가"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
-msgid "%d~%d"
+msgid "흥정·감정 중 1회"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
@@ -4345,14 +4303,6 @@ msgstr ""
 
 #: scenes/hub/shop_screen.gd
 msgid "감정"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "싸게 사기"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "비싸게 팔기"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
@@ -4583,11 +4533,13 @@ msgid "방어구"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 마시면 HP를 2d4+2 회복합니다."
+msgid "보조 행동: HP 2d4+2 회복"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 던져 십자 5칸을 3턴 동안 미끄럽게 합니다. 솜씨 내성굴림에 실패하면 넘어집니다."
+msgid ""
+"보조 행동: 십자 5칸에 기름, 3턴 지속\n"
+"솜씨 내성 실패 시 넘어짐"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4595,7 +4547,10 @@ msgid "놀부네 곳간"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "성스러운 장막을 다시 켜면 방어막이 더해집니다(최대 HP까지). 피해를 받으면 방어막이 깎인 뒤 남은 방어막이 모두 사라집니다."
+msgid ""
+"성스러운 장막의 방어막 누적, 피해를 받으면 모두 소멸\n"
+"최대 HP까지 누적\n"
+"피해는 방어막이 먼저 흡수한 뒤 소멸"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4603,7 +4558,7 @@ msgid "명예 회복"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "내 턴에 공격을 두 번째로 맞히면 HP를 d%d만큼 회복합니다. 턴마다 한 번 작동합니다."
+msgid "내 턴의 두 번째 명중 시 HP d%d 회복 (턴마다 1회)"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4611,7 +4566,10 @@ msgid "고사리 갑주"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 2칸 떨어진 적을 모두 끌어당깁니다. 힘 내성굴림에 실패한 적은 전사 곁으로 끌려옵니다. 보스는 끌려오지 않습니다. 전투마다 한 번 쓸 수 있습니다."
+msgid ""
+"보조 행동: 2칸 거리의 적을 모두 끌어옴 (전투마다 1회)\n"
+"힘 내성 성공 시 저항\n"
+"보스 제외"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4623,7 +4581,9 @@ msgid "바람 활"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "기본 공격이 곡사가 되어 엄폐와 막힌 경로를 무시합니다. 기본 공격 사거리가 1 줄어듭니다."
+msgid ""
+"기본 공격이 곡사로 변경, 사거리 -1\n"
+"곡사는 엄폐와 막힌 경로를 무시"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4631,7 +4591,9 @@ msgid "오죽 통아 각궁"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "모은 애기살을 행동 한 번으로 최대 %d발까지 한 대상에게 쏟아붓습니다. 대상이 쓰러지면 남은 발은 사라집니다. 막마다 한 번 쓸 수 있습니다."
+msgid ""
+"행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (막마다 1회)\n"
+"대상이 쓰러지면 남은 발 소멸"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4639,7 +4601,10 @@ msgid "유유자적"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "턴마다 행동으로 하는 첫 원거리 공격을 마치면 1칸 도약할 수 있습니다. 이동력을 쓰지 않고 기회 공격을 받지 않습니다."
+msgid ""
+"첫 원거리 공격 후 1칸 도약 가능 (턴마다 1회)\n"
+"행동으로 한 공격만 해당\n"
+"이동력 소모 없음, 기회 공격 면제"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4647,7 +4612,7 @@ msgid "지하수의 인도자"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "마법 슬롯이 막마다 4칸으로 늘어납니다."
+msgid "마법 슬롯이 막마다 4칸으로 증가"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4655,7 +4620,7 @@ msgid "흑요석 로브"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "전투가 시작될 때 지능 주사위를 한 번 굴려 나온 눈만큼 방어막을 얻습니다."
+msgid "전투 시작 시 지능 주사위 눈만큼 방어막 획득"
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4663,5 +4628,8 @@ msgid "아홉 번째 목숨"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "착용자가 전투 불능이 되면 최대 HP의 절반(올림)으로 되살아납니다. 이번 도전에서 한 번만 작동하고, 낭떠러지로 떨어지면 작동하지 않습니다."
+msgid ""
+"전투 불능 시 최대 HP 절반으로 부활 (런마다 1회)\n"
+"최대 HP의 절반은 올림\n"
+"낙사 시 발동하지 않음"
 msgstr ""

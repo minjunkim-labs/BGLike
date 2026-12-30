@@ -7,9 +7,6 @@ const CARD_WIDTH: float = 79.0
 const UNIQUE_CARD_WIDTH: float = 121.0
 const GOODS_ICON: float = 48.0
 const BAG_COLUMNS: int = 6
-## 물건 옆에 세우는 아군 얼굴의 한 변(논리 px)과 서 있는 그림에서 얼굴이 시작하는 자리. 전신을 줄이면 누구인지 알아볼 수 없어 얼굴만 제 크기로 보인다.
-const FACE_SIDE: int = 18
-const FACES: Dictionary[String, Vector2i] = {"warrior": Vector2i(21, 6), "archer": Vector2i(24, 7), "mage": Vector2i(23, 11)}
 ## 진열대 나무판. 색은 DESIGN.md의 황동 면이다.
 const PLANK_COLOR: Color = Color("533d29")
 const PLANK_LIGHT_COLOR: Color = Color("6e5638")
@@ -83,7 +80,7 @@ func _goods_card(index: int) -> Button:
 	card.icon = null
 	ItemCell.compare_with(card, rules.loot, item, rules.party)
 	card.custom_minimum_size = Vector2(UNIQUE_CARD_WIDTH if ShopRules.STOCK_KINDS[index] == ShopRules.UNIQUE else CARD_WIDTH, CARD_HEIGHT)
-	var item_name: Label = UiType.wrapped(_dim(tr("내놓을 유니크가 없습니다.")) if item.is_empty() else UiType.subject(rules.loot.name_of(item)))
+	var item_name: Label = UiType.wrapped(_dim(tr("유니크 없음")) if item.is_empty() else UiType.subject(rules.loot.name_of(item)))
 	var picture: Control = UiType.icon(ItemCell.icon(rules.loot, item), GOODS_ICON)
 	picture.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	var display: HBoxContainer = UiType.row([picture], 0)
@@ -107,8 +104,14 @@ func _goods_card(index: int) -> Button:
 	var lines: Array[PackedStringArray] = rules.loot.stat_lines(item)
 	for line: int in range(lines.size()):
 		var amount: Label = UiType.value(lines[line][1])
-		amount.add_theme_color_override("font_color", ItemComparison.stat_color(rules.loot, rules.party, item, keys[line]))
-		stats.add_child(UiType.row([_dim(lines[line][0]), amount]))
+		var tone: Color = ItemComparison.stat_color(rules.loot, rules.party, item, keys[line])
+		amount.add_theme_color_override("font_color", tone)
+		# 칸이 좁아 이름 대신 그림을 세운다. 이름은 칸의 설명과 아래 칸에 같은 그림과 함께 있다.
+		var stat: HBoxContainer = UiType.row([UiType.icon(load(CombatLoot.stat_icon_path(keys[line])) as Texture2D, 12), amount], 2)
+		# 이미 산 물건은 견줄 것이 없다.
+		if tone != UiType.VALUE_COLOR and not shop.sold[index]:
+			stat.add_child(UiType.Glyph.new("up" if tone == ItemComparison.BETTER_COLOR else "down", tone))
+		stats.add_child(stat)
 	column.add_child(stats)
 	if rules.loot.kind_of(item) != "potion":
 		display.add_child(_wearers(item))
@@ -124,6 +127,8 @@ func _goods_card(index: int) -> Button:
 		card.disabled = true
 		card.tooltip_text = ""
 		(column.get_child(0) as Control).modulate = SOLD_TINT
+		for stat_icon: Node in stats.find_children("*", "TextureRect", true, false):
+			(stat_icon as TextureRect).modulate = SOLD_TINT
 		UiType.as_subject(item_name, SOLD_TEXT_COLOR)
 		for label: Node in column.find_children("*", "Label", true, false):
 			(label as Label).add_theme_color_override("font_color", SOLD_TEXT_COLOR)
@@ -134,24 +139,22 @@ func _goods_card(index: int) -> Button:
 	return card
 
 
-## 물건 그림 옆에 낄 수 있는 아군의 얼굴을 세운다. 그 아래 화살표는 지금 장비보다 오르는 수치(▲)와 내리는 수치(▼)가 있는지다.
+## 물건 그림 옆에 낄 수 있는 아군의 얼굴을 세운다. 얼굴 아래 화살표로 저마다 오르는 수치(▲)와 내리는 수치(▼)가 있는지 알린다.
+## 바꾸면 잃는 수치는 이 물건에 줄이 없어 얼굴 아래의 ▼로만 보인다.
 func _wearers(item: Dictionary) -> VBoxContainer:
 	var stack: VBoxContainer = UiType.column([], 0)
 	stack.name = "Wearers"
-	stack.custom_minimum_size.x = FACE_SIDE
-	for unit: CombatUnit in rules.party:
-		if rules.loot.can_equip(unit, item):
-			var change: Vector2i = ItemComparison.changes(rules.loot, unit, item)
-			var arrows: HBoxContainer = UiType.row([], 0)
-			arrows.alignment = BoxContainer.ALIGNMENT_CENTER
-			if change.x > 0:
-				arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
-			if change.y > 0:
-				arrows.add_child(UiType.Glyph.new("down", ItemComparison.WORSE_COLOR))
-			var face: AtlasTexture = AtlasTexture.new()
-			face.atlas = load(CombatUnit.PORTRAIT_FRAME % [unit.get_art_id(), "right"]) as Texture2D
-			face.region = Rect2(FACES[unit.get_art_id()], Vector2.ONE * FACE_SIDE)
-			stack.add_child(UiType.column([UiType.icon(face, FACE_SIDE), arrows], 0))
+	stack.custom_minimum_size.x = ItemComparison.FACE_SIDE
+	var units: Array[CombatUnit] = ItemComparison.wearers(rules.loot, item, rules.party)
+	for unit: CombatUnit in units:
+		var arrows: HBoxContainer = UiType.row([], 0)
+		arrows.alignment = BoxContainer.ALIGNMENT_CENTER
+		var change: Vector2i = ItemComparison.changes(rules.loot, unit, item)
+		if change.x > 0:
+			arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
+		if change.y > 0:
+			arrows.add_child(UiType.Glyph.new("down", ItemComparison.WORSE_COLOR))
+		stack.add_child(UiType.column([ItemComparison.face(unit), arrows], 0))
 	return stack
 
 
@@ -163,7 +166,8 @@ func _deal_choices() -> Control:
 	grid.add_theme_constant_override("v_separation", 4)
 	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for kind: String in DEALS:
-		var label: HBoxContainer = UiType.row([UiType.value(_deal_name(kind)), _dim(_deal_goal(kind))], 6)
+		var label: HBoxContainer = UiType.row([UiType.value(_deal_name(kind)), _dim(tr("구매가") if kind == ShopRules.HAGGLE else tr("판매가")),
+			UiType.Glyph.new("down" if kind == ShopRules.HAGGLE else "up", UiType.DIM_COLOR)], 6)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(label)
 		for ally: int in range(rules.party.size()):
@@ -206,10 +210,10 @@ func _deal_result() -> Control:
 
 func _bag_column() -> Control:
 	var loot: CombatLoot = rules.loot
-	var legend: Label = _dim(tr("파는 값"))
+	var legend: Label = _dim(tr("판매가"))
 	legend.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	var column: VBoxContainer = UiType.column([
-		UiType.row([UiType.subject(tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]), legend,
+		UiType.row([UiType.subject(tr("가방 %d/%d") % [loot.bag.size(), loot.bag_limit()]), legend,
 			UiType.icon(CombatUnit.stat_icon("gold"), GoldAmount.ICON_SIDE)])], 2)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = BAG_COLUMNS
@@ -242,7 +246,7 @@ func _fill_detail() -> void:
 			return
 	for index: int in range(rules.loot.bag.size()):
 		if selected == "Bag%d" % index:
-			_fill_item(rules.loot.bag[index], _sell_button(index), "", false)
+			_fill_item(rules.loot.bag[index], _sell_button(index), "")
 			return
 	if not shop.has_dealt():
 		for kind: String in DEALS:
@@ -251,68 +255,45 @@ func _fill_detail() -> void:
 					_fill_deal(kind, ally)
 					return
 	paint_panel(detail_panel, false)
-	detail.add_child(_dim(tr("물건이나 주사위를 고릅니다.")))
-	if not shop.has_dealt():
-		detail.add_child(_dim(tr("흥정과 감정 중 하나를 한 번만 할 수 있습니다.")))
 
 
-## 고른 아이템의 이름·수치·효과. 살 장비의 수치는 진열 칸에 있으므로 그 자리에 캐릭터마다 지금 장비와 견준 값을 보인다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
-func _fill_item(item: Dictionary, action: Button, blocker: String, compare: bool = true) -> void:
-	var loot: CombatLoot = rules.loot
-	var texts: PackedStringArray = loot.describe(item).split("\n", true, 1)
-	var title: PackedStringArray = texts[0].split(" · ", true, 1)
-	var head: HFlowContainer = HFlowContainer.new()
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_theme_constant_override("h_separation", 12)
-	head.add_theme_constant_override("v_separation", 2)
-	head.add_child(UiType.subject(title[0]))
-	var info: VBoxContainer = UiType.column([head], 2)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var kind: String = loot.kind_of(item)
-	var compares: bool = compare and kind != "potion"
-	if title.size() > 1 and not compares:
-		head.add_child(UiType.body(title[1]))
-	if compares:
-		for unit: CombatUnit in rules.party:
-			if loot.can_equip(unit, item):
-				head.add_child(UiType.row([_dim(unit.get_short_name()),
-					ItemComparison.badge(loot, unit, ItemComparison.worn(loot, unit, item), item)], 6))
-	if texts.size() > 1:
-		info.add_child(UiType.wrapped(UiType.body(texts[1])))
-	_place_detail(UiType.icon(ItemCell.icon(loot, item), CombatActionRules.ICON_SIZE), info, action, blocker)
+## 고른 아이템의 이름과 수치표, 효과. 수치표는 낄 수 있는 캐릭터의 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
+func _fill_item(item: Dictionary, action: Button, blocker: String) -> void:
+	_place_detail(UiType.icon(ItemCell.icon(rules.loot, item), CombatActionRules.ICON_SIZE),
+		ItemComparison.summary(rules.loot, item, rules.party), action, blocker)
 
 
-## 흥정이나 감정의 눈마다 나올 결과. 굴리기 전에 모두 보인다.
+## 흥정이나 감정의 결과마다 확률과 바뀌는 값. 굴리기 전에 모두 보인다.
 func _fill_deal(kind: String, ally: int) -> void:
 	var sides: int = shop.die_sides(ally)
+	var absolutes: int = shop.die_absolutes(ally)
 	var info: VBoxContainer = UiType.column([UiType.row([UiType.subject(_deal_name(kind)),
-		UiType.body(rules.party[ally].get_short_name())], 8)], 4)
+		UiType.body(rules.party[ally].get_short_name()), _dim(tr("흥정·감정 중 1회"))], 8)], 4)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# 눈마다 바뀌는 값이 구매가인지 판매가인지는 앞에 한 번만 적는다.
+	# 바뀌는 값이 구매가인지 판매가인지는 앞에 한 번만 적는다.
 	var outcomes: HBoxContainer = UiType.row([_dim(tr("구매가") if kind == ShopRules.HAGGLE else tr("판매가"))], 6)
 	info.add_child(outcomes)
-	outcomes.add_child(_outcome(CombatChecks.FAILURE_MARK, _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
-	var absolutes: int = shop.die_absolutes(ally)
+	outcomes.add_child(_outcome(sides, "failure", 1, _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
 	var low: int = CombatChecks.step(sides)
 	var top: int = CombatChecks.face_value(sides, sides - absolutes)
-	outcomes.add_child(_outcome(tr("%d~%d") % [low, top], tr("%s ~ %+d%%") % [
+	outcomes.add_child(_outcome(sides, "success", sides - 1 - absolutes, tr("%s ~ %+d%%") % [
 		"0" if low == 1 else "%+d" % _signed(kind, low - 1), _signed(kind, top - 1)], UiType.GOOD_COLOR))
 	if absolutes > 0:
-		var highest: int = CombatChecks.highest_value(sides)
-		var faces: String = str(highest) if absolutes == 1 else tr("%d~%d") % [top + 1, highest]
-		outcomes.add_child(_outcome(faces, _percent(_signed(kind, ShopRules.CRITICAL_PERCENT)), UiType.LIT_COLOR))
+		outcomes.add_child(_outcome(sides, "absolute_success", absolutes, _percent(_signed(kind, ShopRules.CRITICAL_PERCENT)), UiType.LIT_COLOR))
 	var roll: Button = make_button(tr("주사위 굴리기"), "Roll")
 	roll.pressed.connect(_roll.bind(kind, ally))
 	_place_detail(UiType.icon(CombatDiceRollView.die_texture(sides, "rolling"), GOODS_ICON), info, roll, "")
 
 
-func _outcome(faces: String, result: String, tone: Color) -> Control:
+## 결과 하나. faces개의 면이 나올 확률과 그때 바뀌는 값이다. 결과의 종류는 주사위 그림이 알린다.
+func _outcome(sides: int, state: String, faces: int, result: String, tone: Color) -> Control:
 	var words: Label = UiType.value(result)
 	words.add_theme_color_override("font_color", tone)
 	var chip: PanelContainer = PanelContainer.new()
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_theme_stylebox_override("panel", UiFrames.box("slot_inset", 6, 3))
-	chip.add_child(UiType.row([UiType.value(faces), UiType.Glyph.new("then"), words], 6))
+	chip.add_child(UiType.row([UiType.icon(CombatDiceRollView.die_texture(sides, state), CombatActionRules.ICON_SIZE),
+		UiType.value("%d%%" % roundi(faces * 100.0 / sides)), UiType.Glyph.new("then"), words], 6))
 	return chip
 
 
@@ -337,7 +318,7 @@ func _buy_button(index: int) -> Button:
 
 func _buy_blocker(index: int) -> String:
 	if not shop.has_bag_room():
-		return tr("공용 가방에 빈 칸 없음")
+		return tr("가방에 빈 칸 없음")
 	var short: int = shop.buy_price(index) - rules.loot.gold
 	return tr("골드 %d 부족") % short if short > 0 else ""
 
@@ -424,10 +405,6 @@ func _deal_cell(kind: String, ally: int) -> String:
 
 func _deal_name(kind: String) -> String:
 	return tr("흥정") if kind == ShopRules.HAGGLE else tr("감정")
-
-
-func _deal_goal(kind: String) -> String:
-	return tr("싸게 사기") if kind == ShopRules.HAGGLE else tr("비싸게 팔기")
 
 
 ## 이로운 쪽 비율을 구매가나 판매가에 더하는 부호로 바꾼다.

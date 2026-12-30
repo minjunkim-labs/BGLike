@@ -17,6 +17,10 @@ const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 카드 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
 const CARD_TEXT_X: float = 80.0
 const CARD_SLOT_X: float = 212.0
+const ABILITY_WIDTH: float = 36.0
+## 이름을 칸 안에 적을 수 있는 가장 긴 능력치 이름의 글자 수.
+const ABILITY_NAME_LENGTH: int = 2
+const HIT_POINTS_WIDTH: float = 38.0
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
 ## 강조 단일 색(DESIGN.md의 「글자와 강조」, #911).
@@ -29,6 +33,13 @@ const VOID_COLOR: Color = Color("0d0f14")
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
 ## 화면 가장자리 여백(논리 px).
 const SCREEN_MARGIN: int = 6
+
+
+## 정비 카드의 능력치 칸. 기본 툴팁 창 대신 공용 설명을 쓴다.
+class AbilitySlot extends VBoxContainer:
+	func _get_tooltip(_at_position: Vector2) -> String:
+		return ""
+
 
 var state: CombatPreparationState = CombatPreparationState.new()
 var loot: CombatLoot:
@@ -236,7 +247,7 @@ func advance() -> void:
 			var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
 			var unassigned_potions: int = state.unassigned_bag_potion_count()
 			if unassigned_potions > 0:
-				lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.") % unassigned_potions)
+				lines.append(tr("가방의 물약 %d개: 물약 칸에 넣어야 사용 가능") % unassigned_potions)
 			lines.append(tr("마치시겠습니까?"))
 			discard_dialog.title = tr("정비 종료 확인")
 			discard_dialog.ok_button_text = tr("마치기")
@@ -350,7 +361,7 @@ func refresh() -> void:
 			_exits.append(reward)
 	for cell: Node in find_child("Potions%d" % (party.size() - 1), true, false).get_children():
 		_exits.append(cell as Button)
-	_gold(_heading(tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
+	_gold(_heading(tr("가방 %d/%d") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
 	var bag_grid: GridContainer = _grid(content, 6)
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
@@ -370,9 +381,7 @@ func refresh() -> void:
 	var unassigned_potions: int = state.unassigned_bag_potion_count()
 	potion_notice.visible = unassigned_potions > 0
 	if unassigned_potions > 0:
-		# 문장마다 줄을 나눠 끝 낱말 하나만 다음 줄로 넘어가지 않게 한다.
-		potion_notice.text = (tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.")
-			% unassigned_potions).replace(". ", ".\n")
+		potion_notice.text = tr("가방의 물약 %d개: 물약 칸에 넣어야 사용 가능") % unassigned_potions
 	_render_detail()
 	# 상태를 바꾸는 동작과 화면 단계 전환만 다시 그린다.
 	changed.emit()
@@ -410,11 +419,7 @@ func _render_card(index: int) -> void:
 	if down:
 		name_line.text += "  " + tr("전투 불능")
 	_fit_card_text(name_line)
-	var vitals: RichTextLabel = _card_rich(area, "Vitals%d" % index, Vector2(CARD_TEXT_X, 23))
-	vitals.text = "[img=12x12]%s[/img] %d/%d  [img=12x12]%s[/img] %d  [img=12x12]%s[/img] %d" % [
-		CombatUnit.stat_icon_path("hp"), unit.hit_points, unit.get_max_hit_points(),
-		CombatUnit.stat_icon_path("ac"), unit.get_armor_class(),
-		CombatUnit.stat_icon_path("movement"), unit.get_movement()]
+	# HP는 막대와 한 줄에, AC와 이동은 그 아래에 이름을 붙여 둔다.
 	var bar: ProgressBar = ProgressBar.new()
 	bar.name = "Health%d" % index
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -423,23 +428,31 @@ func _render_card(index: int) -> void:
 	bar.value = unit.hit_points
 	bar.add_theme_stylebox_override("background", UiFrames.bar("bar_trough"))
 	bar.add_theme_stylebox_override("fill", UiFrames.bar("bar_fill_low" if bar.ratio <= 0.3 else "bar_fill"))
-	bar.position = Vector2(CARD_TEXT_X, 41)
-	bar.size = Vector2(118, 5)
-	area.add_child(bar)
-	# 표로 그려 글자 수가 다른 주사위(`d4`, `d20 +2`)도 아래위로 가지런하다.
-	# 막이 오르면 여섯 칸 모두 ` +2`가 붙으므로 장비 칸 아래까지 넓게 비워 둔다.
-	var abilities: RichTextLabel = _card_rich(area, "Abilities%d" % index, Vector2(CARD_TEXT_X, 56))
-	var cells: PackedStringArray = []
+	bar.custom_minimum_size.y = 5
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var health: HBoxContainer = UiType.row([bar, _card_stat("hp", "HP", "%d/%d" % [unit.hit_points, unit.get_max_hit_points()])], 6)
+	health.name = "HealthRow%d" % index
+	health.position = Vector2(CARD_TEXT_X, 23)
+	health.custom_minimum_size.x = CARD_SLOT_X - CARD_TEXT_X - 6.0
+	# 두 캐릭터의 막대를 길이로 견줄 수 있게 수의 폭을 맞춘다.
+	health.get_child(1).get_child(2).custom_minimum_size.x = HIT_POINTS_WIDTH
+	area.add_child(health)
+	var vitals: HBoxContainer = UiType.row([_card_stat("ac", "AC", str(unit.get_armor_class())),
+		_card_stat("movement", tr("이동"), str(unit.get_movement()))], 12)
+	vitals.name = "Vitals%d" % index
+	vitals.position = Vector2(CARD_TEXT_X, 39)
+	area.add_child(vitals)
+	var abilities: HBoxContainer = UiType.row([], 0)
+	abilities.name = "Abilities%d" % index
+	abilities.position = Vector2(CARD_TEXT_X, 58)
 	for ability: int in range(CombatUnit.ABILITY_IDS.size()):
-		cells.append("[cell][img=12x12]%s[/img]%s  [/cell]" % [
-			CombatUnit.ABILITY_ICON_DIR + CombatUnit.ABILITY_IDS[ability] + ".png",
-			CombatActionRules.colorize(CombatUnit.ability_die_text(unit, ability as CombatUnit.Ability))])
-	abilities.text = "[table=3]%s[/table]" % "".join(cells)
+		abilities.add_child(_ability_slot(unit, ability as CombatUnit.Ability))
+	area.add_child(abilities)
 	for slot: int in range(2):
 		var kind: String = "armor" if slot == 1 else "weapon"
 		var item: Dictionary = unit.armor if slot == 1 else unit.weapon
-		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index,
-			false, unit)
+		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index)
 		cell.position = Vector2(CARD_SLOT_X + slot * 42.0, 8)
 		if item.is_empty():
 			_show_empty_slot(cell, _icon(loot.make_item(loot.item_ids(kind)[0]), unit.get_art_id()),
@@ -468,7 +481,8 @@ func _render_card(index: int) -> void:
 		else:
 			cell.icon = load(loot.pip_icon_path(id)) as Texture2D
 			cell.tooltip_text = loot.describe(loot.make_item(id))
-			cell.set_meta(ItemCell.ITEM_META, true)
+			cell.set_meta(ItemCell.TIP_META, ItemCell.tip(loot, loot.make_item(id)))
+			ItemCell.put_detail(cell, loot, [loot.make_item(id)])
 		_drag_slot(cell, "potion", index, slot)
 		cell.pressed.connect(func() -> void: select_cell("potion", index, slot))
 
@@ -480,17 +494,38 @@ func _show_empty_slot(cell: Button, icon: Texture2D, tip: String) -> void:
 	ItemCell.tint(cell, EMPTY_ICON_TINT)
 
 
-func _card_rich(parent: Node, node_name: String, at: Vector2) -> RichTextLabel:
-	var rich: RichTextLabel = RichTextLabel.new()
-	rich.name = node_name
-	rich.bbcode_enabled = true
-	rich.fit_content = true
-	rich.scroll_active = false
-	rich.autowrap_mode = TextServer.AUTOWRAP_OFF
-	rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rich.position = at
-	parent.add_child(rich)
-	return rich
+## 그림, 작고 흐린 이름, 수.
+func _card_stat(icon: String, title: String, value: String) -> HBoxContainer:
+	var name_label: Label = UiType.note(title)
+	name_label.add_theme_color_override("font_color", UiType.DIM_COLOR)
+	return UiType.row([UiType.icon(CombatUnit.stat_icon(icon), 12.0), name_label, UiType.body(value)], 3)
+
+
+## 능력치 하나. 위는 주사위와 가감, 아래는 이름이다. 이름이 칸보다 넓은 언어에서는 이름 대신 그림을 두고 이름은 올렸을 때 보인다.
+func _ability_slot(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
+	var die: HBoxContainer = UiType.row([UiType.body("d%d" % unit.get_ability_sides(ability))], 0)
+	var modifier: int = unit.get_equipment_modifier(ability) + unit.dice_level
+	if modifier != 0:
+		var change: Label = UiType.note("%+d" % modifier)
+		change.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if modifier > 0 else CombatActionRules.BAD_COLOR)
+		die.add_child(change)
+	var title: Control = UiType.icon(CombatUnit.ability_icon(ability), 12.0)
+	if CombatUnit.ABILITY_NAMES.all(func(text: String) -> bool: return text.length() <= ABILITY_NAME_LENGTH):
+		title.free()
+		title = UiType.note(CombatUnit.ability_name(ability))
+		title.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
+	for part: Control in [die, title]:
+		part.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var slot: AbilitySlot = AbilitySlot.new()
+	slot.add_theme_constant_override("separation", 0)
+	slot.add_child(die)
+	slot.add_child(title)
+	slot.name = "Ability_" + CombatUnit.ABILITY_IDS[ability]
+	slot.custom_minimum_size.x = ABILITY_WIDTH
+	slot.mouse_filter = Control.MOUSE_FILTER_PASS
+	slot.tooltip_text = CombatUnit.ability_text(unit, ability)
+	_tooltip.attach(slot)
+	return slot
 
 
 func select_cell(kind: String, index: int, slot: int = -1) -> void:
@@ -507,9 +542,6 @@ func _render_detail() -> void:
 	detail_panel.add_theme_stylebox_override("panel",
 		_themed_panel_style("HudAccentFrame" if state.has_selection() else "HudPanel", 6))
 	if not state.has_selection():
-		# 가방과 보상이 모두 비었으면 고르는 법 대신 물건이 어디에 생기는지 알린다.
-		_label(detail, tr("전투 보상이 공용 가방에 모입니다.") if loot.bag.is_empty() and rewards.is_empty()
-			else tr("아이템을 끌어다 놓거나, 눌러서 고릅니다."), DIM_COLOR)
 		_link_detail_focus([])
 		return
 	var selected_kind: String = state.selected_kind
@@ -530,66 +562,71 @@ func _render_detail() -> void:
 		icon.modulate = ItemCell.USED_ICON_TINT
 	icon.material = preload("res://scenes/combat/art/pixel_art.tres")
 	row.add_child(icon)
+	# 왼쪽은 이름과 수치표, 오른쪽은 효과나 안내와 그 아래의 버튼이다.
+	var party_compared: Array[CombatUnit] = []
+	if selected_kind in ["reward", "bag"]:
+		party_compared = ItemComparison.wearers(loot, item, party)
+	if item.is_empty():
+		var empty: Label = _label(row, tr("빈 물약 칸") if selected_kind == "potion"
+			else tr("무기 없음") if selected_kind == "weapon" else tr("방어구 없음"), UiType.HEADING_BAR_COLOR, false)
+		UiType.as_subject(empty)
+	else:
+		row.add_child(ItemComparison.stat_panel(loot, item, party_compared))
 	var info: VBoxContainer = VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 0)
+	info.add_theme_constant_override("separation", 2)
 	row.add_child(info)
-	var texts: PackedStringArray = _equipment_text(item, tr("빈 물약 칸") if selected_kind == "potion"
-		else tr("무기 없음") if selected_kind == "weapon" else tr("방어구 없음"), owner_unit).split("\n", true, 1)
-	# 버리기는 이름 줄 끝에 둔다. 장착 줄은 비교 글이 폭을 다 쓰고, 상세가 스크롤되어도 버리기는 처음부터 보인다.
-	var title_row: HBoxContainer = HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 8)
-	info.add_child(title_row)
-	_item_title(title_row, texts[0])
-	if texts.size() > 1:
-		_label(info, texts[1])
-	var discard: Button
+	if not item.is_empty() and not loot.effect_description_of(item).is_empty():
+		_label(info, loot.effect_description_of(item))
 	var actions: HFlowContainer = HFlowContainer.new()
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 2)
+	# 되돌릴 수 없는 버리기는 장착 버튼과 떨어뜨려 줄의 오른쪽 끝에 둔다.
+	var foot: HBoxContainer = UiType.row([actions], 8)
+	var discard: Button
 	match selected_kind:
 		"reward", "bag":
 			var from_bag: bool = selected_kind == "bag"
 			for ally: int in range(party.size()):
 				_receive_button(actions, item, selected_index, ally, from_bag)
 			if from_bag:
-				discard = _button(title_row, tr("버리기"), "DiscardItem")
-				discard.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+				discard = _button(foot, tr("버리기"), "DiscardItem")
+				discard.size_flags_vertical = Control.SIZE_SHRINK_END
 				UiFrames.paint_button(discard, "button_danger", 6)
-				discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
+				discard.tooltip_text = tr("되돌릴 수 없습니다.")
 				var index: int = selected_index
 				discard.pressed.connect(func() -> void: request_discard(index))
 		"potion":
-			if item.is_empty():
-				_label(info, tr("보상·가방의 물약을 받으면 채워집니다."), DIM_COLOR)
-			else:
-				_label(info, tr("%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다.") % _short_name(owner_unit), DIM_COLOR)
+			if not item.is_empty():
 				for target: int in range(party.size()):
 					if target != selected_index:
 						_transfer_button(actions, selected_index, selected_slot, target)
-		"weapon":
-			_label(info, tr("%s의 무기 · 무기는 해제할 수 없습니다.") % _short_name(owner_unit), DIM_COLOR)
 		"armor":
-			_label(info, tr("%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다.") % _short_name(owner_unit), DIM_COLOR)
 			var ally: int = selected_index
 			var unequip: Button = _button(actions, tr("가방으로 해제"), "UnequipArmor%d" % ally)
 			unequip.tooltip_text = loot.armor_unequip_blocker(owner_unit)
 			unequip.disabled = not unequip.tooltip_text.is_empty()
 			unequip.pressed.connect(func() -> void: unequip_armor(ally))
+		"weapon":
+			# 방어구에는 있는 버튼이 말없이 빠지지 않게, 끈 채로 두고 까닭은 가리킬 때 보인다.
+			if not item.is_empty():
+				var fixed: Button = _button(actions, tr("가방으로 해제"), "UnequipWeapon%d" % selected_index)
+				fixed.tooltip_text = tr("무기는 해제할 수 없습니다.")
+				fixed.disabled = true
 	var buttons: Array[Button] = []
 	if actions.get_child_count() > 0:
-		detail.add_child(actions)
+		info.add_child(foot)
 		buttons.assign(actions.get_children().filter(func(child: Node) -> bool: return child is Button))
+		if discard != null:
+			buttons.append(discard)
 	else:
-		actions.free()
-	if discard != null:
-		buttons.append(discard)
+		foot.free()
 	_link_detail_focus(buttons)
 
 
 ## 상세 패널은 왼쪽 아래라 16:9 창의 기하 탐색이 가방 칸에서 진행 버튼으로 건너뛰고,
-## 수치 비교 글자로 벌어진 버튼 사이에서는 위 캐릭터 카드로 빠진다(#272). 그래서 이웃을 직접 잇는다.
+## 떨어져 있는 버튼 사이에서는 위 캐릭터 카드로 빠진다(#272). 그래서 이웃을 직접 잇는다.
 ## 아래 끝 칸 → 첫 버튼 → 진행 버튼, 위로는 반대로 고른 칸까지. 좌우는 버튼 순서대로, 끝에서 멈춘다(#248 스킬 바와 같다).
 ## 동작이 없으면 기하 탐색에 맡긴다.
 func _link_detail_focus(buttons: Array[Button]) -> void:
@@ -617,7 +654,7 @@ func _transfer_button(parent: Node, source: int, slot: int, target: int) -> void
 	_label(parent, tr("물약 %d/%d") % [party[target].potions.size(), loot.potion_limit()], DIM_COLOR, false)
 
 
-## 상세 패널의 장착·물약 받기 버튼과 지금 장비 비교.
+## 상세 패널의 장착·물약 받기 버튼. 지금 장비와의 비교는 옆의 수치표가 보인다.
 func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from_bag: bool) -> void:
 	var unit: CombatUnit = party[ally]
 	var item_kind: String = loot.kind_of(item)
@@ -632,15 +669,11 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		return
 	var full: bool = not state.can_receive(ally, item, from_bag)
 	button.tooltip_text = "" if not full else (tr("물약을 더 가질 수 없습니다.") if potion
-		else tr("공용 가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
+		else tr("가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
 	button.disabled = full
 	_connect_receive(button, index, ally, from_bag)
 	if potion:
 		_label(parent, tr("물약 %d/%d") % [unit.potions.size(), loot.potion_limit()], DIM_COLOR, false)
-	else:
-		var compare_badge: RichTextLabel = ItemComparison.badge(loot, unit, ItemComparison.worn(loot, unit, item), item)
-		compare_badge.name = "CompareAlly%d" % ally
-		parent.add_child(compare_badge)
 
 
 ## 다음에 갈 곳까지 온 길. 3막 전체를 보이고, 옆의 안내가 두 줄에 들지 않거나 버튼까지 자리가 모자라면(주로 영어) 다음에 갈 막만 보인다.
@@ -880,20 +913,14 @@ func _short_name(unit: CombatUnit) -> String:
 	return unit.get_short_name()
 
 
-func _equipment_text(item: Dictionary, empty: String, owner: CombatUnit = null) -> String:
-	if item.is_empty() or loot == null:
-		return empty
-	return loot.describe(item, owner)
-
-
 func _icon(item: Dictionary, unit_id: String) -> Texture2D:
 	return ItemCell.icon(loot, item, unit_id)
 
 
 ## 아이템 칸. 받지 않은 보상(is_reward)은 금색 테두리다.
-func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, is_reward: bool = false, owner: CombatUnit = null) -> Button:
+func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, is_reward: bool = false) -> Button:
 	var cell: Button = ItemCell.create(node_name, loot, item, _tooltip, _cells,
-		"slot_gold" if is_reward else "slot_inset", unit_id, owner)
+		"slot_gold" if is_reward else "slot_inset", unit_id)
 	parent.add_child(cell)
 	return cell
 
@@ -935,15 +962,6 @@ func _themed_panel_style(variation: String, padding: int) -> StyleBoxTexture:
 	var style: StyleBoxTexture = UI_THEME.get_stylebox("panel", variation).duplicate() as StyleBoxTexture
 	style.set_content_margin_all(padding)
 	return style
-
-
-## 아이템 이름은 큰 금색, 뒤따르는 수치는 본문으로 나눠 적는다.
-func _item_title(parent: Node, text: String) -> void:
-	var parts: PackedStringArray = text.split(" · ", true, 1)
-	var item_name: Label = _label(parent, parts[0], UiType.HEADING_BAR_COLOR, parts.size() == 1)
-	UiType.as_subject(item_name)
-	if parts.size() > 1:
-		_label(parent, parts[1])
 
 
 ## wrap이 거짓이면 한 줄 글자다. 고정 배치 카드 안에서는 줄바꿈 폭이 없어 한 줄로 쓴다.

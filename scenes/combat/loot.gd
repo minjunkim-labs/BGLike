@@ -278,7 +278,19 @@ static func with_enhancement(item: Dictionary, points: Dictionary) -> Dictionary
 	return changed
 
 
+## 한 줄로 줄인 효과. 조건과 예외는 effect_detail_of가 준다.
 func effect_description_of(item: Dictionary) -> String:
+	return _effect_text(item).get_slice("\n", 0)
+
+
+## 효과의 조건과 예외. 없으면 빈 글이다. 칸의 설명 창은 F로 펼쳤을 때만 보인다.
+func effect_detail_of(item: Dictionary) -> String:
+	var lines: PackedStringArray = _effect_text(item).split("\n", true, 1)
+	return lines[1] if lines.size() > 1 else ""
+
+
+## item_data.json의 effect_description. 첫 줄이 핵심이고 다음 줄부터 조건과 예외다.
+func _effect_text(item: Dictionary) -> String:
 	var entry: Dictionary = _catalog_entry(item)
 	if entry.is_empty():
 		return ""
@@ -648,7 +660,7 @@ func armor_unequip_blocker(unit: CombatUnit) -> String:
 	if unit.armor.is_empty():
 		return tr("장착한 방어구가 없습니다.")
 	if bag.size() >= bag_limit():
-		return tr("공용 가방에 빈 칸이 없어 해제할 수 없습니다.")
+		return tr("가방에 빈 칸이 없어 해제할 수 없습니다.")
 	return ""
 
 
@@ -780,27 +792,24 @@ func icon_path(item: Dictionary, unit_id: String = "") -> String:
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 	if stat == "heal_die":
 		return TranslationServer.tr("회복")
+	if stat == "barrage_cap":
+		return TranslationServer.tr("애기살")
 	var base: String = str(STAT_NAMES.get(stat, stat))
 	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
 		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]
 	return base
 
 
-static func format_stat_comparison(current_stats: Dictionary, next_stats: Dictionary, owner: CombatUnit = null) -> String:
-	var parts: PackedStringArray = []
-	for stat: String in current_stats.merged(next_stats):
-		if stat not in STAT_NAMES and stat != "heal_die":
-			continue
-		if stat == "heal_die":
-			var prev_die: int = int(current_stats.get(stat, 0))
-			var next_die: int = int(next_stats.get(stat, 0))
-			parts.append("%s %s→%s" % [stat_label(stat, owner),
-				"d%d" % prev_die if prev_die > 0 else "0",
-				"d%d" % next_die if next_die > 0 else "0"])
-		else:
-			parts.append("%s %+d→%+d" % [stat_label(stat, owner),
-				int(current_stats.get(stat, 0)), int(next_stats.get(stat, 0))])
-	return " · ".join(parts)
+## 수치 이름 앞에 붙는 그림. 능력치 가감은 그 능력치의 그림이다.
+static func stat_icon_path(stat: String) -> String:
+	if stat.ends_with("_modifier"):
+		return CombatUnit.ability_icon_path(CombatUnit.ABILITY_MODIFIER_KEYS.find(stat) as CombatUnit.Ability)
+	if stat == "barrage_cap":
+		return "res://scenes/combat/art/icons/skills/aegisal.png"
+	if stat == "heal_die":
+		return "res://scenes/combat/art/icons/skills/potion.png"
+	return CombatUnit.stat_icon_path({"attack_bonus": "attack", "damage_bonus": "damage", "defense_bonus": "ac",
+		"max_hit_points": "hp", "max_movement": "movement"}.get(stat, "attack"))
 
 
 ## 화면에 보일 수치. 발수 상한처럼 효과 설명에 든 수치와 내부 상태는 뺀다.
@@ -839,6 +848,10 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 		text += " · " + effect_text
 	elif not effect_text.is_empty():
 		text += "\n" + effect_text
+		# F로 펼칠 수 없는 전투 화면에서도 예외를 잃지 않는다.
+		var detail: String = effect_detail_of(item)
+		if not detail.is_empty():
+			text += "\n" + detail
 	return text
 
 
