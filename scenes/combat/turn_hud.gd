@@ -1572,7 +1572,7 @@ func _set_reaction_text(text: String) -> void:
 			if unit != _reaction_units[0]:
 				_reaction_text.append_text("  →  ")
 			_reaction_text.add_image(CombatUnit.portrait_texture(unit.get_art_id()), 32, 32)
-			_reaction_text.append_text(" [b]%s[/b]" % HoverTooltip.paint(unit.get_short_name().replace(" ", "\u00a0"), HoverTooltip.BODY_COLOR))
+			_reaction_text.append_text("\u00a0[b]%s[/b]" % HoverTooltip.paint(unit.get_short_name().replace(" ", "\u00a0"), HoverTooltip.BODY_COLOR))
 		_reaction_text.append_text("\n")
 		lines = lines.slice(1)
 	_reaction_text.append_text(UiType.bold_numbers(HoverTooltip.paint("\n".join(lines), HoverTooltip.BODY_COLOR)))
