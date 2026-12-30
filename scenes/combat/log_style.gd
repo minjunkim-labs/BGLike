@@ -11,6 +11,8 @@ const DIM_COLOR: Color = UiType.DIM_COLOR
 ## 굴림식: `· 힘 d20 4 + 0 = 4 (필요 AC 4)`처럼 줄 끝까지 이어지거나, 피해 뒤의 괄호다. 절대실패면이면 식 없이 `×`로 끝난다.
 static var _check_formula: RegEx = RegEx.create_from_string(" · [^·]*(?: · [^·]*)*(?:= -?\\d+|×) \\([^()]*\\)$")
 static var _short_ending: RegEx = RegEx.create_from_string("(?: · |, )([^·,()=]{1,16})$")
+## `성스러운 장막: 건강 d12 [14] · 방어막 14`처럼 결과 앞에 오는 굴림식.
+static var _roll_ahead: RegEx = RegEx.create_from_string("(?<=: )[^:·]* \\[\\d+\\] · ")
 static var _damage_formula: RegEx = RegEx.create_from_string(" \\(.*\\)(?= · )")
 
 
@@ -20,6 +22,8 @@ static func paint(message: String, names: Dictionary[String, Color], with_formul
 	var found: RegExMatch = _check_formula.search(line)
 	if found == null:
 		found = _damage_formula.search(line)
+	if found == null:
+		found = _roll_ahead.search(line)
 	if found == null:
 		return _bright(line, names)
 	return (_bright(line.substr(0, found.get_start()), names)

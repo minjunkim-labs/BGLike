@@ -1129,6 +1129,7 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
+#: scenes/combat/skill_guide.gd
 msgid "저항"
 msgstr ""
 
@@ -1317,6 +1318,7 @@ msgid "AC"
 msgstr ""
 
 #: scenes/combat/dice_roll.gd
+#: scenes/combat/unit.gd
 msgid "%d 이상"
 msgstr ""
 
@@ -2678,10 +2680,6 @@ msgid "실패하면 독 1중첩"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "성공하면 저항"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
 msgid "+%d발 (지금 %d발)"
 msgstr ""
 
@@ -2715,12 +2713,7 @@ msgid "다음 내 턴 시작까지"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-#: scenes/combat/unit.gd
-msgid "내성"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "대상의 %s이면 저항"
+msgid "대상의 %s"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -2882,10 +2875,6 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "%s %d 이상"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "대상의 %s"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3648,6 +3637,10 @@ msgstr ""
 
 #: scenes/combat/tutorial_content.gd
 msgid "강화할 장비를 고르세요."
+msgstr ""
+
+#: scenes/combat/unit.gd
+msgid "내성"
 msgstr ""
 
 #: scenes/combat/unit.gd

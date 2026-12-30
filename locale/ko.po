@@ -1241,6 +1241,7 @@ msgstr "실패"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
+#: scenes/combat/skill_guide.gd
 msgid "저항"
 msgstr "저항"
 
@@ -1431,6 +1432,7 @@ msgid "AC"
 msgstr "AC"
 
 #: scenes/combat/dice_roll.gd
+#: scenes/combat/unit.gd
 msgid "%d 이상"
 msgstr "%d 이상"
 
@@ -2818,10 +2820,6 @@ msgid "실패하면 독 1중첩"
 msgstr "실패하면 독 1중첩"
 
 #: scenes/combat/skill_guide.gd
-msgid "성공하면 저항"
-msgstr "성공하면 저항"
-
-#: scenes/combat/skill_guide.gd
 msgid "+%d발 (지금 %d발)"
 msgstr "+%d발 (지금 %d발)"
 
@@ -2855,13 +2853,8 @@ msgid "다음 내 턴 시작까지"
 msgstr "다음 내 턴 시작까지"
 
 #: scenes/combat/skill_guide.gd
-#: scenes/combat/unit.gd
-msgid "내성"
-msgstr "내성"
-
-#: scenes/combat/skill_guide.gd
-msgid "대상의 %s이면 저항"
-msgstr "대상의 %s이면 저항"
+msgid "대상의 %s"
+msgstr "대상의 %s"
 
 #: scenes/combat/skill_guide.gd
 msgid "솜씨 %d 이상"
@@ -3022,10 +3015,6 @@ msgstr "%s 절반%s"
 #: scenes/combat/skill_guide.gd
 msgid "%s %d 이상"
 msgstr "%s %d 이상"
-
-#: scenes/combat/skill_guide.gd
-msgid "대상의 %s"
-msgstr "대상의 %s"
 
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/status_clock.gd
@@ -3872,6 +3861,10 @@ msgstr "조개를 모아 상품과 바꾸세요."
 #: scenes/combat/tutorial_content.gd
 msgid "강화할 장비를 고르세요."
 msgstr "강화할 장비를 고르세요."
+
+#: scenes/combat/unit.gd
+msgid "내성"
+msgstr "내성"
 
 #: scenes/combat/unit.gd
 msgid "굴림"

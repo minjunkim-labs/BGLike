@@ -876,7 +876,7 @@ func _test_spin_preview() -> void:
 	var other: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 5))
 	var units: Array[CombatUnit] = [boss, warrior, archer, fallen, other]
 	_check(CombatActionRules.details(boss, "spin", units) == "\n".join([
-			"사거리: 주변 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 13 이상, 성공하면 피해 절반",
+			"사거리: 주변 1칸", "피해: 힘 d12+2", "저항: 대상의 민첩 13 이상, 성공하면 피해 절반",
 			"내성 성공률: 아군 전사 0% · 아군 궁수 25%"]),
 		"회전회오리 호버의 DC와 장비 없는 전사(민첩 d8) 0%, 궁수(민첩 d12) 25% " + CombatActionRules.details(boss, "spin", units))
 	_check(not CombatActionRules.details(boss, "spin").contains("내성 성공률"), "대상 목록이 없으면 성공률 줄 생략")
@@ -889,7 +889,7 @@ func _test_shove_pull_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 7))
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 7))
 	_check(CombatActionRules.details(robot, "pull") == "\n".join([
-			"사거리: 2~3칸", "내성: 대상의 힘 13 이상, 성공하면 저항"]),
+			"사거리: 2~3칸", "저항: 대상의 힘 13 이상"]),
 		"만능팔 호버는 DC 13(힘 d12 표준값 10 + 공격 가산 3) " + CombatActionRules.details(robot, "pull"))
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "pull"), 0.6)
 		and CombatActionRules.save_chance(robot, archer, "pull") == 0.0,

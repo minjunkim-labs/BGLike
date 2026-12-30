@@ -581,7 +581,7 @@ func _test_screen_fates() -> void:
 		_button(screen, "Hold_attack_bonus").button_pressed = case[1]
 		var shown: Array = _words(_button(screen, "Roller_0")).slice(-6)
 		var pips: Array = screen.work.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is ForgeMarks.Pips)
-		_check(pips.map(func(pip: ForgeMarks.Pips) -> int: return pip.points) == [case[0].get("attack_bonus", 0), case[0].get("damage_bonus", 0)], "강화만큼 칸을 채움: %s" % [case[0]])
+		_check(pips.map(func(pip: ForgeMarks.Pips) -> int: return pip.points) == ([] if case[0].is_empty() else [case[0].get("attack_bonus", 0), case[0].get("damage_bonus", 0)]), "강화만큼 칸을 채우고, 강화한 적이 없으면 칸도 없음: %s" % [case[0]])
 		_check([shown[1], shown[3], shown[5]] == case[2], "지금 강화와 견준 확률: %s %s" % [case, shown])
 		_close(screen, forge)
 	# 수치 하나, 하나를 고정한 때, 절대성공면이 있을 때도 셋을 더하면 100이고 띠의 칸을 더하면 띠의 폭이다.

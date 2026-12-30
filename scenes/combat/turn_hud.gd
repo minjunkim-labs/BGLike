@@ -1588,6 +1588,11 @@ func _place_reflex_banner(reactor: CombatUnit) -> void:
 		if around.intersects(Rect2(Vector2(view.x + right - size_needed.x, top), size_needed)):
 			right = -LOG_WIDTH - 6.0 - TOOLTIP_GAP
 			top = view.y - DOCK_TOTAL_HEIGHT - 8.0 - size_needed.y
+	# 아래에 두면 글이 늘어날 때 위로 자란다. 아래의 행동 칸을 덮지 않는다.
+	var below: bool = top != REFLEX_BANNER_TOP
+	reflex_banner.grow_vertical = Control.GROW_DIRECTION_BEGIN if below else Control.GROW_DIRECTION_END
+	if below:
+		top += size_needed.y
 	reflex_banner.offset_right = right
 	reflex_banner.offset_left = right
 	reflex_banner.offset_top = top

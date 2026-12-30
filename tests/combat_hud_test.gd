@@ -662,7 +662,10 @@ func _test_reflex_dialog() -> void:
 	camera.position += (stands - covered) / camera.zoom
 	camera.force_update_scroll()
 	hud.show_reaction("reflex", "밝은 칸을 좌클릭하면 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 2 → 1", cells, units[1])
+	hud.explain_reaction("반응: 1회, 내 턴이 끝나면 회복")
 	await process_frame
+	_check(hud.reflex_banner.get_global_rect().end.y <= (hud.get_node("Skills") as Control).get_global_rect().position.y,
+		"한 줄 늘어도 아래의 행동 칸을 덮지 않음: %s" % hud.reflex_banner.get_global_rect())
 	_check(not hud.reflex_banner.get_global_rect().has_point(units[1].get_global_transform_with_canvas().origin - Vector2(0, 16))
 		and hud.get_viewport_rect().encloses(hud.reflex_banner.get_global_rect())
 		and not hud.reflex_banner.get_global_rect().intersects((hud.get_node("CombatLog") as Control).get_global_rect())

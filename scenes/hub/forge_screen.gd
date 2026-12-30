@@ -278,10 +278,14 @@ func _fill_work() -> void:
 
 
 ## 강화할 수 있는 수치마다 한 줄. 실제 수치, 강화가 찬 칸, 이번 재련에서 지키는 버튼이다.
+## 아직 강화한 적이 없으면 빈 칸 셋은 뜻이 없어 보이지 않는다.
 func _add_stats(item: Dictionary) -> void:
 	var lines: Array[ItemComparison.Row] = _refinable_rows(item)
+	var enhanced: bool = _points(item, forge.loot.enhanceable_stats(item)) > 0
 	work.add_child(_stat_grid(lines, func(row: ItemComparison.Row) -> Array[Control]:
-		var tail: Array[Control] = [_dim_label(tr("강화")), ForgeMarks.Pips.new(CombatLoot.enhancement(item, row.stat))]
+		var tail: Array[Control] = []
+		if enhanced:
+			tail.append_array([_dim_label(tr("강화")), ForgeMarks.Pips.new(CombatLoot.enhancement(item, row.stat))])
 		if lines.size() > 1:
 			tail.append(_hold_button(row.stat))
 		return tail))

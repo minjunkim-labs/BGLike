@@ -234,8 +234,8 @@ func _test_guidance() -> void:
 				"호버는 동작 실행·자원 소비 없음: " + action)
 	_check("사거리: 주변 1칸\n명중: 힘 d6\n피해: 힘 d6" in hud.action_tooltip_text("bow_bash")
 		and "사거리: 1~4칸\n명중: 솜씨 d20\n피해: 솜씨 d20" in hud.action_tooltip_text("attack")
-		and "내성: 대상의 힘 4 이상, 성공하면 저항" in hud.action_tooltip_text("shove"),
-		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~4, 밀치기 호버에 대상의 힘 내성과 DC 표시")
+		and "저항: 대상의 힘 4 이상" in hud.action_tooltip_text("shove"),
+		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~4, 밀치기 호버에 대상의 저항 조건 표시")
 	await _test_focus_tooltips(buttons)
 	await _test_tooltip_column(buttons)
 	# 비활성 버튼은 비용 소진·횟수 소진·효과 없음의 이유를 호버에 유지한다.
