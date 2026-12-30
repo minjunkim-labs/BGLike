@@ -860,8 +860,9 @@ func _configure_unit_card() -> void:
 	stats_toggle_button.add_theme_color_override("font_color", TEXT_PRIMARY)
 	stats_toggle_button.pressed.connect(func() -> void: set_stats_expanded(not _stats_expanded))
 	title_row.add_child(stats_toggle_button)
+	var stat_titles: Dictionary[String, String] = {"hp": "HP", "ac": "AC", "movement": tr("이동"), "attack": tr("명중"), "range": tr("사거리")}
 	for stat_id: String in CombatUnit.STAT_IDS:
-		stat_cells[stat_id] = CombatUnitCard.StatCell.new(stat_id)
+		stat_cells[stat_id] = CombatUnitCard.StatCell.new(stat_id, stat_titles[stat_id])
 		_tooltip.attach(stat_cells[stat_id])
 	# HP 막대와 수를 한 줄에 둔다. 남은 양과 정확한 수를 한 번에 읽는다.
 	var health_row: HBoxContainer = UiType.row([], 4)
@@ -872,16 +873,16 @@ func _configure_unit_card() -> void:
 	health_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	health_row.add_child(stat_cells["hp"])
 	health_bar.add_child(shield_bar)
-	var stat_row: HBoxContainer = UiType.row([], 0)
-	stat_row.name = "StatRow"
-	for stat_id: String in ["ac", "movement", "attack", "range"]:
-		if stat_row.get_child_count() > 0:
-			var gap: Control = Control.new()
-			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			stat_row.add_child(gap)
-		stat_row.add_child(stat_cells[stat_id])
-	info.add_child(stat_row)
+	# 두 칸씩 두 줄이라 이름과 수가 세로로 맞는다.
+	var stat_grid: GridContainer = GridContainer.new()
+	stat_grid.name = "StatGrid"
+	stat_grid.columns = 2
+	stat_grid.add_theme_constant_override("h_separation", 4)
+	stat_grid.add_theme_constant_override("v_separation", 0)
+	for stat_id: String in ["ac", "attack", "movement", "range"]:
+		stat_cells[stat_id].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stat_grid.add_child(stat_cells[stat_id])
+	info.add_child(stat_grid)
 	info.add_child(stats_details_box)
 	enemy_skill_row.name = "EnemySkills"
 	enemy_skill_row.add_theme_constant_override("h_separation", 2)
@@ -1953,7 +1954,7 @@ func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 	stat_cells["hp"].show_value(health, "HP %s%s\n%s" % [health, shield, tr("HP가 0이 되면 쓰러집니다.")])
 	stat_cells["hp"].show_extra("" if unit.shield_points == 0 else "+%d" % unit.shield_points, CombatUnit.SHIELD_COLOR)
 	var armor_class: String = tr("AC %d") % (unit.get_armor_class() + phalanx)
-	stat_cells["ac"].show_value(armor_class, "%s\n%s" % [armor_class, tr("이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다.")],
+	stat_cells["ac"].show_value(str(unit.get_armor_class() + phalanx), "%s\n%s" % [armor_class, tr("이 유닛을 노린 명중굴림이 이 수보다 낮으면 빗나갑니다.")],
 		phalanx > 0 or unit.stone_armored)
 	var movement: String = "%d/%d" % [unit.movement_left, unit.get_movement()]
 	stat_cells["movement"].show_value(movement, "%s\n%s" % [tr("이동력 %s") % movement, tr("남은 이동력과 한 턴의 이동력입니다.")])

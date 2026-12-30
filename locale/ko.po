@@ -681,6 +681,7 @@ msgstr "꺼짐"
 #: scenes/combat/log_style.gd
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 #: scenes/help_pages.gd
 msgid "명중"
 msgstr "명중"
@@ -978,6 +979,7 @@ msgstr "이동이 없거나 이미 효과 적용 중"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 #: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
 msgid "이동"
@@ -2935,6 +2937,7 @@ msgid "도약"
 msgstr "도약"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 msgid "사거리"
 msgstr "사거리"
 

@@ -1,7 +1,7 @@
 class_name CombatUnitCard
 extends RefCounted
 ## 전투 화면 오른쪽 위 유닛 정보의 조각들. 배치와 값은 CombatTurnHud가 정한다.
-## 자주 보는 수는 그림과 값만 두고, 뜻은 올렸을 때의 설명이 맡는다.
+## 수마다 이름을 붙이고, 자세한 뜻은 올렸을 때의 설명이 맡는다.
 
 const FOCUS_COLOR: Color = Color("e5a952")
 const STAT_ICON_SIDE: float = 12.0
@@ -9,17 +9,22 @@ const DIE_SIDE: float = 24.0
 const STATUS_ICON_SIDE: float = 16.0
 
 
-## 그림 하나와 값 하나로 된 칸. 올리거나 포커스하면 HUD가 설명을 띄운다.
+## 그림, 이름, 값으로 된 칸. 올리거나 포커스하면 HUD가 설명을 띄운다.
 class StatCell extends HBoxContainer:
 	var value_label: Label = UiType.body("")
 	var extra_label: Label
 
-	func _init(stat_id: String) -> void:
+	## title은 수 앞에 작고 흐리게 적는 이름이다.
+	func _init(stat_id: String, title: String) -> void:
 		name = "Stat_" + stat_id
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		add_theme_constant_override("separation", 2)
+		add_theme_constant_override("separation", 3)
 		add_child(UiType.icon(CombatUnit.stat_icon(stat_id), STAT_ICON_SIDE))
+		var title_label: Label = UiType.note(title)
+		title_label.name = "Title"
+		title_label.add_theme_color_override("font_color", UiType.DIM_COLOR)
+		add_child(title_label)
 		value_label.name = "Value"
 		add_child(value_label)
 		focus_entered.connect(queue_redraw)

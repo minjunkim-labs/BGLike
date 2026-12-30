@@ -678,6 +678,7 @@ msgstr "Off"
 #: scenes/combat/log_style.gd
 #: scenes/combat/loot.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 #: scenes/help_pages.gd
 msgid "명중"
 msgstr "Hit"
@@ -976,6 +977,7 @@ msgstr "No movement left, or already active"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 #: scenes/combat/tutorial_content.gd
 #: scenes/help_pages.gd
 msgid "이동"
@@ -2944,6 +2946,7 @@ msgid "도약"
 msgstr "Leap"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/turn_hud.gd
 msgid "사거리"
 msgstr "Range"
 

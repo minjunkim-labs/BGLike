@@ -455,7 +455,9 @@ func _test_warrior() -> void:
 		"현재 유닛 정보: HP·AC(민첩 d8 표준값 6 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	var shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.value_label.text)
-	_check(shown == ["11/11", "AC 7", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
+	_check(shown == ["11/11", "7", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
+	var titles_shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return (cell.get_node("Title") as Label).text)
+	_check(titles_shown == ["HP", "AC", "명중", "사거리", "이동"], "수치마다 이름을 붙임: %s" % str(titles_shown))
 	var ac_label: Label = hud.stat_cells["ac"].value_label
 	var hit_label: Label = hud.stat_cells["attack"].value_label
 	_check(ac_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
