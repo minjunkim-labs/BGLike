@@ -68,6 +68,7 @@ SRD 5.1은 CC-BY-4.0과 OGL 1.0a 중 하나를 고를 수 있습니다. BGLike�
 | `docs/design/combat/images/combat_ui_reaction.png` | 같은 기획 문서의 화면 참고 이미지 | 같은 기준을 적용합니다. |
 | `docs/design/combat/images/combat_ui_warrior_turn.png` | 같은 기획 문서의 화면 참고 이미지 | 같은 기준을 적용합니다. |
 | `scenes/combat/art/terrain/hazard_grounds.png`, `scenes/combat/art/sources/terrain/draw_hazard_grounds.py`, `docs/design/images/hazard_grounds_redraw.png` | 2026-12-24 불·독안개·기름의 바닥 그림. 2026-12-27에 독안개와 기름을, `draw_mage_grounds.py`로 개미지옥을 다시 그렸고 확인 그림을 더했다. 표준 라이브러리 Python 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물 | 색은 프로젝트 마스터 팔레트(`palettes/master_palette.hex`)에서만 가져왔습니다. 확인 그림은 이 저장소의 게임을 캡처한 것입니다. 생성 모델·외부 이미지·레퍼런스 게임 이미지를 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. |
+| `scenes/combat/art/terrain/cliff_colors.png`, `scenes/combat/art/sources/terrain/draw_cliff_colors.py`, `docs/design/images/pit_before_after.png` | 2026-12-30 낭떠러지 벽과 떨어지는 물의 색 견본과 확인 그림. 표준 라이브러리 Python 코드로 픽셀을 찍어 만든 프로젝트 자체 제작물. 낭떠러지 그림은 `scenes/combat/pit_rims.gd`가 이 색으로 실행 중에 찍는다 | 색은 프로젝트 마스터 팔레트(`palettes/master_palette.hex`)에서만 가져왔습니다. 확인 그림은 이 저장소의 게임을 캡처한 것입니다. 생성 모델·외부 이미지·레퍼런스 게임 이미지를 입력하지 않았습니다. 스크립트를 다시 실행하면 같은 PNG를 만듭니다. |
 
 표에 따로 적지 않은 `docs/`의 PNG·GIF·SVG는 이 게임의 실행 화면, 위 자산으로 만든 비교 그림과 규격 그림입니다. 권리 상태는 화면에 나온 자산의 행을 따릅니다.
 

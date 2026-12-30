@@ -856,6 +856,7 @@ func _test_pit_rims() -> void:
 	_check(hole.get_pixel(32, 24).is_equal_approx(CombatMap.OUTER_COLOR) and hole.get_pixel(48, 12).get_luminance() > hole.get_pixel(48, 20).get_luminance(),
 		"낭떠러지 벽은 아래로 갈수록 어두워져 바닥이 보이지 않음")
 	_check(hole.get_pixel(63, 0).a == 0.0, "낭떠러지 그림은 제 칸 밖을 칠하지 않음")
+	_check(rims[0].material == CombatPitRims.PIXEL_ART, "낭떠러지 도트도 땅과 같은 셰이더로 그림")
 	_check(rims[0].sprite_frames.get_frame_count(&"default") == 1, "물이 닿지 않는 낭떠러지는 움직이지 않음")
 	grid.water_cells = [Vector2i(0, 1)]
 	map.build_grid(grid, floors)
@@ -864,6 +865,12 @@ func _test_pit_rims() -> void:
 	grid.water_cells = []
 	map.build_grid(grid, floors)
 	_check(map.pit_rims.hidden_dots.is_empty(), "평지의 낭떠러지에는 가린 둘레가 없음")
+	grid.heights = {Vector2i(0, 1): 1, Vector2i(1, 0): 2}
+	map.build_grid(grid, floors)
+	var walled: Image = _rim_image(map.pit_rims.get_child(1))
+	var lip: Color = CombatPitRims.COLORS.get_image().get_pixel(0, 0)
+	_check(range(20, 44).all(func(x: int) -> bool: return range(0, 12).all(func(y: int) -> bool: return not walled.get_pixel(x, y).is_equal_approx(lip))),
+		"뒤쪽 땅이 모두 높으면 그 벽이 턱 없이 아래로 이어짐")
 	grid.heights = {Vector2i(1, 2): 2, Vector2i(2, 2): 2, Vector2i(3, 2): 2, Vector2i(2, 3): 2, Vector2i(3, 3): 2}
 	map.build_grid(grid, floors)
 	_check(not map.pit_rims.hidden_dots.is_empty() and not (map.pit_rims.get_node("Hidden") as Node2D).visible,

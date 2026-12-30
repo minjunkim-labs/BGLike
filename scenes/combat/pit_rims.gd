@@ -15,15 +15,11 @@ const DEPTH: int = 15
 const LEDGE_WIDTH: float = 6.0
 const LEDGE_MIN: int = 1
 const LEDGE_MAX: int = 4
-## 막별 바위 색. 빛을 받는 모서리부터 가장 깊은 벽까지다.
-const ROCKS: Array[Array] = [
-	[Color("968c79"), Color("615e50"), Color("4f4a3e"), Color("3c372e"), Color("2b251f"), Color("1a1716")],
-	[Color("968c79"), Color("615e50"), Color("4f4a3e"), Color("363c2a"), Color("1f271c"), Color("151816")],
-	[Color("968c79"), Color("615e50"), Color("4f4a3e"), Color("37281d"), Color("21150f"), Color("16100d")]]
-## 물이 떨어지기 시작하는 줄, 밝은 물줄기, 어두운 물줄기.
-const FALL_FOAM: Color = Color("6fb0a8")
-const FALL_LIGHT: Color = Color("488084")
-const FALL_DARK: Color = Color("17444a")
+## 막마다 한 줄씩 빛을 받는 모서리부터 바닥까지의 바위 색, 마지막 줄은 물의 거품·밝은 줄기·어두운 줄기다. draw_cliff_colors.py가 만든다.
+const COLORS: Texture2D = preload("res://scenes/combat/art/terrain/cliff_colors.png")
+const ROCK_SHADES: int = 6
+const WATER_ROW: int = 3
+const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 ## 떨어지는 물의 그림 수와 초당 그림 수(물 칸의 잔물결과 같다). 물줄기 무늬는 FALL_PERIOD 도트마다 되풀이된다.
 const FALL_FRAMES: int = 4
 const FALL_SPEED: float = 5.0
@@ -36,6 +32,10 @@ const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vect
 ## 높은 땅에 가린 둘레의 점(맵 좌표).
 var hidden_dots: PackedVector2Array = []
 var _hidden: Node2D
+## 칠하는 동안 읽는 그림. get_image()는 텍스처를 통째로 복사하므로 build()에서 한 번만 읽는다.
+var _colors: Image
+var _floors: Image
+var _bricks: Image
 
 
 static func hints_for(action: String) -> bool:
@@ -52,6 +52,11 @@ func build(map: CombatMap, grid: CombatGrid) -> void:
 	add_child(_hidden)
 	y_sort_enabled = true
 	hidden_dots.clear()
+	if grid.pits.is_empty():
+		return
+	_colors = COLORS.get_image()
+	_floors = (load(CombatMap.act_art_path("terrain/floor_tiles.png", map.art_act)) as Texture2D).get_image()
+	_bricks = (load(CombatMap.act_art_path("terrain/wall.png", map.art_act)) as Texture2D).get_image()
 	for pit: Vector2i in grid.pits:
 		for side: int in range(SIDES.size()):
 			var beyond: Vector2i = pit + SIDES[side]
@@ -92,16 +97,14 @@ func _add_pit(map: CombatMap, grid: CombatGrid, pit: Vector2i) -> void:
 	sprite.position = map.map_to_local(pit)
 	sprite.scale = Vector2.ONE * 0.5
 	sprite.sprite_frames = frames
+	sprite.material = PIXEL_ART
 	add_child(sprite)
 	if falls:
 		sprite.play()
 
 
 ## 구멍 한 칸의 그림. 세로줄마다 뒤쪽 땅부터 내려오며, 마지막 땅에서 몇 도트 떨어졌는지로 벽의 색을 정한다.
-static func _paint(map: CombatMap, grid: CombatGrid, pit: Vector2i, flow: int) -> Image:
-	var rocks: Array = ROCKS[clampi(map.art_act, 1, ROCKS.size()) - 1]
-	var floors: Image = (load(CombatMap.act_art_path("terrain/floor_tiles.png", map.art_act)) as Texture2D).get_image()
-	var bricks: Image = (load(CombatMap.act_art_path("terrain/wall.png", map.art_act)) as Texture2D).get_image()
+func _paint(map: CombatMap, grid: CombatGrid, pit: Vector2i, flow: int) -> Image:
 	var image: Image = Image.create(TILE.x, TILE.y, false, Image.FORMAT_RGBA8)
 	var corner: Vector2i = _corner(pit)
 	for x: int in range(TILE.x):
@@ -117,8 +120,13 @@ static func _paint(map: CombatMap, grid: CombatGrid, pit: Vector2i, flow: int) -
 				side = _ledge_side(grid, cell, spot)
 				if side < 0:
 					fall += 1
+					# 뒤쪽 꼭짓점에서 내려온 줄은 대각선 칸이 아니라 벽을 이루는 옆 칸을 따른다.
+					var behind: Vector2i = cell + (Vector2i.LEFT if x < TILE.x / 2 else Vector2i.UP)
+					if fall == 0 and ground == cell - Vector2i.ONE and not grid.pits.has(behind):
+						ground = behind
+						lit = x >= TILE.x / 2
 					if cell == pit:
-						image.set_pixel(x, y, _wall_color(grid, bricks, rocks, ground, lit, at.x, fall, flow))
+						image.set_pixel(x, y, _wall_color(map, grid, ground, lit, at.x, fall, flow))
 					continue
 				ground = cell + SIDES[side]
 				lit = side == 1
@@ -128,9 +136,9 @@ static func _paint(map: CombatMap, grid: CombatGrid, pit: Vector2i, flow: int) -
 				lit = spot.y - cell.y > spot.x - cell.x
 			if cell == pit:
 				var front: bool = fall >= 0 and side >= 2
-				var color: Color = _ground_color(map, grid, floors, ground, at, side)
+				var color: Color = _ground_color(map, grid, ground, at, side)
 				if front:
-					color = FALL_FOAM if grid.water_cells.has(ground) else rocks[0 if _noise(floori(at.x / LEDGE_WIDTH), 5) > 0.3 else 1]
+					color = _colors.get_pixel(0, WATER_ROW) if grid.water_cells.has(ground) else _rock(map, 0 if _noise(floori(at.x / LEDGE_WIDTH), 5) > 0.3 else 1)
 				image.set_pixel(x, y, color)
 			fall = -1
 	return image
@@ -165,36 +173,40 @@ static func _is_high(grid: CombatGrid, cell: Vector2i) -> bool:
 
 
 ## 턱 위의 땅 색. 이웃 칸 바닥 그림에서 가장 가까운 줄을 읽어 땅이 그대로 이어진다.
-static func _ground_color(map: CombatMap, grid: CombatGrid, floors: Image, ground: Vector2i, at: Vector2i, side: int) -> Color:
+func _ground_color(map: CombatMap, grid: CombatGrid, ground: Vector2i, at: Vector2i, side: int) -> Color:
 	var column: int = map.get_cell_atlas_coords(ground).x if grid.is_inside(ground) else CombatMap.GRASS_COLUMN
 	var inside: Vector2i = at - _corner(ground)
 	for step: int in range(TILE.y):
 		var from: Vector2i = Vector2i(inside.x, inside.y + (-step if side < 2 else step))
 		if Rect2i(Vector2i.ZERO, TILE).has_point(from):
-			var color: Color = floors.get_pixel(column * TILE.x + from.x, from.y)
+			var color: Color = _floors.get_pixel(column * TILE.x + from.x, from.y)
 			if color.a > 0.0:
 				return color
-	return floors.get_pixel(column * TILE.x + TILE.x / 2, TILE.y / 2)
+	return _floors.get_pixel(column * TILE.x + TILE.x / 2, TILE.y / 2)
 
 
 ## 뒤쪽 땅의 끝에서 fall 도트 아래의 벽. lit은 빛을 받는 왼쪽 아래를 보는 벽이다.
-static func _wall_color(grid: CombatGrid, bricks: Image, rocks: Array, ground: Vector2i, lit: bool, x: int, fall: int, flow: int) -> Color:
+func _wall_color(map: CombatMap, grid: CombatGrid, ground: Vector2i, lit: bool, x: int, fall: int, flow: int) -> Color:
 	var deep: float = float(fall) / DEPTH
 	if deep >= 1.0:
 		return CombatMap.OUTER_COLOR
 	if grid.water_cells.has(ground):
 		var streak: int = posmod(fall - flow + int(_noise(x, 7) * FALL_PERIOD), FALL_PERIOD)
-		return FALL_FOAM if fall == 0 else (FALL_LIGHT if streak < 4 else FALL_DARK).lerp(CombatMap.OUTER_COLOR, deep)
+		return _colors.get_pixel(0 if fall == 0 else 1 if streak < 4 else 2, WATER_ROW).lerp(CombatMap.OUTER_COLOR, deep)
 	if _is_high(grid, ground):
-		var brick: Color = bricks.get_pixel(posmod(x, bricks.get_width()), (grid.height_at(ground) * TILE.y / 2 + fall) % bricks.get_height())
+		var brick: Color = _bricks.get_pixel(x - _corner(ground).x, (grid.height_at(ground) * TILE.y / 2 + fall) % _bricks.get_height())
 		return brick.darkened(CombatMap.SIDE_SHADE_LEFT if lit else CombatMap.SIDE_SHADE_RIGHT).lerp(CombatMap.OUTER_COLOR, deep)
 	if fall == 0:
-		return rocks[0]
+		return _rock(map, 0)
 	# 세로로 갈라진 바위 면마다 밝기가 다르고, 면 사이의 금은 한 단계 어둡다.
 	var facet: int = floori(x / 5.0)
 	var rough: float = _noise(facet, floori((fall + 4.0 * _noise(facet, 11)) / 6.0))
 	var shade: int = 1 + floori(deep * 5.0 + (0.0 if lit else 0.7) + (rough - 0.4) * 1.4 + (0.8 if posmod(x, 5) == 0 else 0.0))
-	return rocks[clampi(shade, 1, rocks.size() - 1)]
+	return _rock(map, clampi(shade, 1, ROCK_SHADES - 1))
+
+
+func _rock(map: CombatMap, shade: int) -> Color:
+	return _colors.get_pixel(shade, clampi(map.art_act, 1, WATER_ROW) - 1)
 
 
 static func _noise(a: int, b: int) -> float:
