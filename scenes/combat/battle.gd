@@ -177,6 +177,9 @@ func _ready() -> void:
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
 		func() -> bool: return waiting_for_start and not _is_screen_open())
 	tutorial.skipped.connect(_update_turn_ui)
+	tutorial.switched.connect(func() -> void:
+		camera.follow_again()
+		_update_turn_ui())
 	turns.changed.connect(_on_turn_changed)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
 	if _entry_plan != null:
@@ -286,8 +289,6 @@ func _start_stage(restore_act: bool) -> void:
 	actions.replay_answers.clear()
 	for unit: CombatUnit in party:
 		unit.begin_stage(restore_act)
-	if _is_first_stage():
-		tutorial.apply_replay()
 	# 1-1을 이긴 적이 없으면 첫 판용 배치로 연다(#900). 자동 저장이 꺼진 검사·테스트 진입은 늘 지금 배치다.
 	progress.first_layout = _is_first_stage() and GameSave.autosave and not GameSettings.first_stage_won()
 	var stage: CombatStage = _build_stage()
@@ -324,6 +325,7 @@ func _open_test_loadout() -> void:
 	# 뒤에 가려진 `전투 시작` 버튼으로 방향키 포커스가 넘어가지 않게 한다.
 	hud.hide()
 	preparation.open_before_battle(loot, party)
+	ScreenGuide.open_on(preparation, TutorialContent.PREPARATION)
 
 
 ## 앞 막을 막 깬 것처럼 일반 장비를 끼고 재화를 가진 채 거점 시설을 연다(기획자 플레이 피드백 9번).
@@ -514,11 +516,11 @@ func _is_screen_open() -> bool:
 
 
 func _open_preparation() -> void:
-	preparation.first_hint = tutorial.take_preparation_hint()
 	preparation.hub_next = progress.opens_hub() and not HubFacilities.left(progress.facilities).is_empty()
 	# 거점을 다녀온 뒤의 정비는 거기서 얻은 것을 끼는 자리다. 사라진 아이템은 앞의 정비에서 이미 알렸다.
 	preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(), progress.is_last_in_act(),
 		0 if progress.hub_visited else actions.floor_loot.cells().size(), progress.stage_gold())
+	ScreenGuide.open_on(preparation, TutorialContent.PREPARATION)
 	hud.hide_result()
 	_sync_music()
 
@@ -555,6 +557,7 @@ func _open_hub(facility: String, saved: Variant = null) -> void:
 	# 뒤에 가려진 전투 버튼으로 방향키 포커스가 넘어가지 않게 한다.
 	hud.hide()
 	$UI.add_child(hub_screen)
+	ScreenGuide.open_on(hub_screen, facility)
 	_sync_music()
 
 
@@ -1138,7 +1141,6 @@ func _toggle_threat() -> void:
 	if _is_screen_open():
 		return
 	threat_visible = not threat_visible
-	tutorial.threat_used()
 	_refresh_threat()
 
 

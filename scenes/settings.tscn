@@ -40,7 +40,7 @@ horizontal_alignment = 1
 [node name="Grid" type="GridContainer" parent="Center/Panel/Layout" unique_id=633847618]
 layout_mode = 2
 theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 5
 columns = 2
 
 [node name="VolumeName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1298250284]
@@ -177,10 +177,26 @@ layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../ScreenShake")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../../Back")
-focus_next = NodePath("../../Back")
+focus_neighbor_bottom = NodePath("../Tutorial")
+focus_next = NodePath("../Tutorial")
 focus_previous = NodePath("../ScreenShake")
 text = "행동이 남으면 묻기"
+
+[node name="TutorialName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=1162670358]
+layout_mode = 2
+text = "튜토리얼"
+
+[node name="Tutorial" type="CheckBox" parent="Center/Panel/Layout/Grid" unique_id=1860661166]
+custom_minimum_size = Vector2(0, 20)
+unique_name_in_owner = true
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../EndTurnCheck")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../../Back")
+focus_next = NodePath("../../Back")
+focus_previous = NodePath("../EndTurnCheck")
+text = "안내 보기"
 
 [node name="LanguageName" type="Label" parent="Center/Panel/Layout/Grid" unique_id=327305703]
 unique_name_in_owner = true
@@ -194,11 +210,11 @@ custom_minimum_size = Vector2(80, 20)
 layout_mode = 2
 size_flags_horizontal = 0
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../EndTurnCheck")
+focus_neighbor_top = NodePath("../Tutorial")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../../Back")
 focus_next = NodePath("../../Back")
-focus_previous = NodePath("../EndTurnCheck")
+focus_previous = NodePath("../Tutorial")
 
 [node name="Gap" type="Control" parent="Center/Panel/Layout" unique_id=2091123219]
 custom_minimum_size = Vector2(0, 6)
@@ -210,9 +226,9 @@ custom_minimum_size = Vector2(80, 20)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../Grid/EndTurnCheck")
+focus_neighbor_top = NodePath("../Grid/Tutorial")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath(".")
 focus_next = NodePath(".")
-focus_previous = NodePath("../Grid/EndTurnCheck")
+focus_previous = NodePath("../Grid/Tutorial")
 text = "뒤로"
