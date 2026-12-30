@@ -16,10 +16,8 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 RECORD = HERE / "icon_sheets.json"
-PALETTE = [tuple(bytes.fromhex(c)) for c in (HERE.parent / "palettes/unit_palette.hex").read_text().split()]
+PALETTE = {tuple(bytes.fromhex(c)) for c in (HERE.parent / "palettes/unit_palette.hex").read_text().split()}
 OUTLINE = (9, 11, 14)
-GRID = 24
-BODY = 22
 COLUMNS, ROWS = 4, 2
 
 
@@ -110,51 +108,82 @@ def squeeze(dots, axis, size):
     return {((i, k) if axis == 0 else (k, i)): c for i, line in enumerate(raw) for k, c in line.items()}
 
 
-def cut(sheet, dot, index, options):
-    dots = biggest(peel(read_dots(sheet, dot, index), options.get("peel", 0.36)))
+def line(x0, y0, x1, y1):
+    """The dots of a one dot wide line, for a bow string that the squeezing broke."""
+    steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+    return [(round(x0 + (x1 - x0) * i / steps), round(y0 + (y1 - y0) * i / steps)) for i in range(steps + 1)]
+
+
+def outlined(icon):
+    body = {p for p, c in icon.items() if c != OUTLINE}
+    return dict.fromkeys(around(body), OUTLINE) | icon
+
+
+def cut(sheet, dot, index, options, materials):
+    if "drawn" in options:
+        icon = {(x, y): tuple(bytes.fromhex(materials["letters"][c]))
+                for y, row in enumerate(options["drawn"]) for x, c in enumerate(row) if c != "."}
+        return outlined(icon)
+    dots = biggest(peel(read_dots(sheet, dot, index), options.get("peel", 0.36)), options.get("least", 3))
     if options.get("flip") == "vertical":
         dots = {(x, -y): c for (x, y), c in dots.items()}
+    grid = options.get("grid", 24)
     for axis in (0, 1):
-        dots = squeeze(dots, axis, BODY)
+        dots = squeeze(dots, axis, options.get("size", (grid - 2, grid - 2))[axis])
     x0, y0 = min(p[0] for p in dots), min(p[1] for p in dots)
     wide, high = max(p[0] for p in dots) - x0 + 1, max(p[1] for p in dots) - y0 + 1
-    left, top = (GRID - wide) // 2, (GRID - high) // 2
-    banned = {tuple(bytes.fromhex(c)) for c in options.get("without", [])}
-    colors = [(c, lab(c)) for c in PALETTE if c not in banned]
+    left, top = (grid - wide) // 2, (grid - high) // 2
+    colors = [tuple(bytes.fromhex(c)) for name in options["materials"] for c in materials[name]]
+    assert set(colors) <= PALETTE, options["name"]
+    colors = [(c, lab(c)) for c in colors]
     icon = {}
     for (x, y), c in dots.items():
         here = lab(c)
         icon[(x - x0 + left, y - y0 + top)] = min(colors, key=lambda e: far(here, e[1]))[0]
-    for x, y, c in options.get("touch", []):
-        if c:
-            icon[(x, y)] = tuple(bytes.fromhex(c))
-        else:
-            icon.pop((x, y), None)
-    for p in around(icon):
-        icon[p] = OUTLINE
-    return icon
+    for *points, c in options.get("touch", []):
+        for p in line(*points) if len(points) == 4 else [tuple(points)]:
+            if c:
+                icon[p] = tuple(bytes.fromhex(c))
+            else:
+                icon.pop(p, None)
+    for dx, dy in options.get("behind", []):
+        icon = {(x + dx, y + dy): c for (x, y), c in icon.items() if y + dy < grid - 1} | icon
+    return outlined(icon)
 
 
-def png(icon):
-    image = Image.new("RGBA", (GRID, GRID))
+def drained(icon, materials):
+    """The used up copy: the same picture in steel greys, with the gold studs gone out."""
+    steel = [tuple(bytes.fromhex(c)) for c in materials["steel"]]
+    gold = {tuple(bytes.fromhex(c)) for c in materials["gold"]}
+    grey = {c: steel[0] if c in gold else min(steel[1:5], key=lambda s: abs(lab(s)[0] - lab(c)[0]))
+            for c in set(icon.values()) - {OUTLINE}}
+    return {p: grey.get(c, c) for p, c in icon.items()}
+
+
+def png(icon, grid):
+    image = Image.new("RGBA", (grid, grid))
     for (x, y), c in icon.items():
-        assert 0 <= x < GRID and 0 <= y < GRID, (x, y)
+        assert 0 <= x < grid and 0 <= y < grid, (x, y)
         image.putpixel((x, y), c + (255,))
-    return image.resize((GRID * 2, GRID * 2), Image.Resampling.NEAREST)
+    return image.resize((grid * 2, grid * 2), Image.Resampling.NEAREST)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("destination", type=Path)
     args = parser.parse_args(argv)
-    for entry in json.loads(RECORD.read_text())["sheets"]:
+    record = json.loads(RECORD.read_text())
+    for entry in record["sheets"]:
         sheet = Image.open(HERE / "sheets" / entry["file"]).convert("RGB")
         for index, options in enumerate(entry["icons"]):
-            image = png(cut(sheet, entry["dot"], index, options))
-            for name in options["files"]:
+            icon = cut(sheet, entry["dot"], index, options, record["materials"])
+            pictures = dict.fromkeys(options["files"], icon)
+            if "used" in options:
+                pictures[options["used"]] = drained(icon, record["materials"])
+            for name, picture in pictures.items():
                 path = args.destination / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                image.save(path)
+                png(picture, options.get("grid", 24)).save(path)
                 print(path)
 
 

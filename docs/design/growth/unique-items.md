@@ -439,7 +439,7 @@
 | 사용됨 표시(런 전체 사용 기록) | `stats.used` 정수 0 또는 1 (#848) | 아홉 번째 목숨 | 아이템 인스턴스에 저장한다. 사용됨 상태가 되면 아이콘과 설명이 바뀐다 |
 | 무기가 더하는 막당 마법 슬롯 칸 수 | `spell_slot_bonus` (구현: #1026) | 지하수의 인도자 | `CombatActionRules.max_spell_slots()`가 기본 3칸에 더한다. 저장 복원 검사도 같은 값을 쓴다 |
 | 발수 상한 후보(2, 3, 4) | `choice_stats.barrage_cap` (구현: #846) | 오죽 통아 각궁 | 아이템을 만들 때 하나를 뽑아 **아이템 인스턴스에 저장** |
-| 아이콘 | `icon`·`used_icon` 문자열(전용 아이콘: [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)) | 모든 유니크 | 아이템마다 전용 아이콘을 연결한다: `nolbu_granary`, `honor_recovery`, `bracken_armor`, `wind_bow`, `oji_bow`, `wanderer_armor`, `groundwater_guide`, `obsidian_robe`, `ninth_life`(`used_icon`은 점이 모두 꺼지고 색이 바랜 `ninth_life_used`). 파일은 `scenes/combat/art/icons/items/<icon>.png`(48×48 도트)이고 `sources/icons/item_icon_generation.json`의 설명문대로 `draw_item_icons.py`가 만든다([아이템 아이콘 규격](../pixel-art.md#아이템-아이콘)). 아이콘 파일이 없으면 데이터 검증이 아이템을 거부한다 |
+| 아이콘 | `icon`·`used_icon` 문자열(전용 아이콘: [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)) | 모든 유니크 | 아이템마다 전용 아이콘을 연결한다: `nolbu_granary`, `honor_recovery`, `bracken_armor`, `wind_bow`, `oji_bow`, `wanderer_armor`, `groundwater_guide`, `obsidian_robe`, `ninth_life`(`used_icon`은 점이 모두 꺼지고 색이 바랜 `ninth_life_used`). 파일은 `scenes/combat/art/icons/items/<icon>.png`(48×48 도트)이고 `sources/icons/icon_sheets.json`대로 `cut_icon_sheets.py`가 만든다([아이템 아이콘 규격](../pixel-art.md#아이템-아이콘)). 아이콘 파일이 없으면 데이터 검증이 아이템을 거부한다 |
 
 - 방어 가산·최대 HP·명중 가산·피해 보정은 기존 `stats` 범위를 일반 무기·방어구와 같은 값으로 쓴다(단, 명예 회복은 3막 명중 +5~6·피해 +7~9를 선반영했고 #846에서 모든 무기의 3막 범위를 이 값으로 맞췄다).
 - 이전 형식 저장은 변환하지 않는다([ADR 0003](../../adr/0003-save-files.md) 선례). 새 형식이 되면 이전 저장은 이어하기에서 거부된다.

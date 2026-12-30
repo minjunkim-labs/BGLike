@@ -13,10 +13,20 @@ SOURCES = ROOT / "scenes/combat/art/sources/icons"
 ICONS = ROOT / "scenes/combat/art/icons"
 OUTLINE = (9, 11, 14, 255)
 RECORD = json.loads((SOURCES / "icon_sheets.json").read_text(encoding="utf-8"))
-FILES = [name for sheet in RECORD["sheets"] for icon in sheet["icons"] for name in icon["files"]]
+FILES = [name for sheet in RECORD["sheets"] for icon in sheet["icons"] for name in [*icon["files"], icon.get("used")] if name]
 
 
 class SheetRecordTest(unittest.TestCase):
+    def test_colours_are_palette_colours(self):
+        palette = set((SOURCES.parent / "palettes/unit_palette.hex").read_text(encoding="utf-8").upper().split())
+        used = set()
+        for name, colors in RECORD["materials"].items():
+            used.update(colors.values() if name == "letters" else colors)
+        for sheet in RECORD["sheets"]:
+            for icon in sheet["icons"]:
+                used.update(dot[-1] for dot in icon.get("touch", []) if dot[-1])
+        self.assertEqual(used - palette, set())
+
     def test_every_sheet_names_eight_pictures_and_each_file_once(self):
         for sheet in RECORD["sheets"]:
             self.assertTrue((SOURCES / "sheets" / sheet["file"]).is_file(), sheet["file"])
@@ -24,7 +34,7 @@ class SheetRecordTest(unittest.TestCase):
         self.assertEqual(len(FILES), len(set(FILES)))
 
     def test_no_drawing_script_makes_the_same_file(self):
-        for script, folder in (("skill", "skills"), ("item", "items"), ("passive", "passives")):
+        for script, folder in (("skill", "skills"), ("item", "items")):
             record = json.loads((SOURCES / f"{script}_icon_generation.json").read_text(encoding="utf-8"))
             for icon in record["icons"]:
                 self.assertNotIn(f"{folder}/{icon['id']}.png", FILES)

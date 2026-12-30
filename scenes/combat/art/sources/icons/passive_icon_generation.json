@@ -5,7 +5,8 @@
     "mode": "pixels placed by code with icon_style.py, no generative model and no input image",
     "author": "Claude Code for Issue #1010",
     "date": "2026-12-17",
-    "command": "python3 scenes/combat/art/sources/icons/draw_passive_icons.py scenes/combat/art/icons/passives"
+    "command": "python3 scenes/combat/art/sources/icons/draw_passive_icons.py scenes/combat/art/icons/passives",
+    "status": "not used since 2026-12-30: cut_icon_sheets.py makes the passive icons (icon_sheets.json)"
   },
   "spec": {
     "canvas": [32, 32],
