@@ -1347,8 +1347,12 @@ msgid "AC %d 이상이면 명중"
 msgstr "Hit if roll ≥ AC %d"
 
 #: scenes/combat/aim_tag.gd
-msgid "(%d면 중 %d면)"
-msgstr "(%d sides: %d hit)"
+msgid "%d면 중 %d면은 무조건 빗나감"
+msgstr "Of %d faces, %d always misses"
+
+#: scenes/combat/aim_tag.gd
+msgid "%d면 중 %d면은 무조건 명중"
+msgstr "Of %d faces, %d always hits"
 
 #: scenes/combat/aim_tag.gd
 msgid "유리: 두 번 굴려 높은 값"
@@ -1357,14 +1361,6 @@ msgstr "Advantage: higher of two rolls"
 #: scenes/combat/aim_tag.gd
 msgid "불리: 두 번 굴려 낮은 값"
 msgstr "Disadvantage: lower of two rolls"
-
-#: scenes/combat/aim_tag.gd
-msgid "무조건 빗나감"
-msgstr "Always misses"
-
-#: scenes/combat/aim_tag.gd
-msgid "무조건 명중"
-msgstr "Always hits"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"

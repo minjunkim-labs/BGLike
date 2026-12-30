@@ -64,6 +64,8 @@ func _fixture() -> Fixture:
 func _test_reaction_target_is_cleared() -> void:
 	var f: Fixture = _fixture()
 	f.units[2].reaction_left = 1
+	# 빗나가면 전사가 반격할지 묻고 답을 기다린다. 이 검사는 답하지 않으므로 묻지 않게 한다.
+	f.units[0].reaction_left = 0
 	await f.actions._opportunity_attack(f.units[2], f.units[0])
 	_check(f.actions.pending_target == null, "적의 기회 공격 뒤 pending_target이 비어 있음")
 	f.units[0].reaction_left = 1
@@ -6300,14 +6302,22 @@ func _test_scene_fall_feedback() -> void:
 	turns.select_unit(units[0])
 	actions.dice = _dice_for([], [])
 	var feedback_feet: Array[Vector2] = []
-	actions.feedback.connect(func(unit: CombatUnit, text: String) -> void:
-		if unit == units[1] and text == "2":
-			feedback_feet.append(unit.position + Vector2(0, unit.floor_offset_y)))
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	presentation.child_entered_tree.connect(func(node: Node) -> void:
+		if node is CombatPopup:
+			feedback_feet.append(units[1].position + Vector2(0, units[1].floor_offset_y)))
 	_check(actions.shove(units[0], units[1]) and units[1].cell == Vector2i(3, 4)
 		and units[1].hit_points == 7 and units[0].bonus_action_left == 0,
 		"실제 장면의3칸 낙하는 최대HP9 기준 고정 피해2와 밀치기 비용을 적용")
-	_check(feedback_feet == [map.map_to_surface(Vector2i(3, 4))],
-		"실제 낙하 피해 피드백은 착지 바닥의 유닛 위치에서 발생")
+	var from: Vector2 = units[1].position + Vector2(0, units[1].floor_offset_y)
+	_check(presentation.is_gliding(units[1]) and from != map.map_to_surface(Vector2i(3, 4)) and feedback_feet.is_empty(),
+		"밀린 유닛은 떠난 칸에서 미끄러져 내려가고, 닿기 전에는 낙하 피해를 띄우지 않음")
+	for _frame: int in range(600):
+		if not feedback_feet.is_empty():
+			break
+		await process_frame
+	_check(feedback_feet == [map.map_to_surface(Vector2i(3, 4))] and not presentation.is_gliding(units[1]),
+		"실제 낙하 피해 피드백은 착지 바닥의 유닛 위치에서 발생: %s" % [feedback_feet])
 	battle.queue_free()
 	await process_frame
 

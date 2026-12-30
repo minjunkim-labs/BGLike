@@ -79,10 +79,6 @@ class AttackPreview extends RefCounted:
 	func is_blocked() -> bool:
 		return not valid_target or not blocked_reason.is_empty() or not in_range
 
-	## 한 번 굴릴 때 맞는 면의 수. 절대실패면과 절대성공면까지 센 것이라 면 수로 나누면 base_chance다.
-	func hit_faces() -> int:
-		return roundi(base_chance * sides)
-
 
 ## 굴림 하나에 붙은 유리·불리 요인 수를 비교한다. 같으면 일반이다 (4-7).
 static func roll_mode(advantage_count: int, disadvantage_count: int) -> RollMode:

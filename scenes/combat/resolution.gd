@@ -16,6 +16,8 @@ signal status_applied(target: CombatUnit, kind: String)
 signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
 signal prop_impacted(cell: Vector2i, broken: bool)
+## 유닛이 스스로 걷지 않고 옮겨졌다(밀치기·끌기·돌진·바위). 표시용이며 칸은 이미 바뀌어 있다. 도약처럼 연출이 먼저 옮긴 착지에서도 나온다.
+signal displaced(unit: CombatUnit)
 signal prop_raised(prop: CombatGrid.Prop)
 
 var grid: CombatGrid = CombatGrid.new()
@@ -151,6 +153,9 @@ func land(target: CombatUnit, destination: Vector2i) -> void:
 	var start_revision: int = revision
 	var amount: int = fall_damage(target, destination)
 	target.cell = destination
+	displaced.emit(target)
+	if not is_same_combat(target, start_revision):
+		return
 	if grid.pits.has(destination):
 		# 낙사는 피해가 아니라 전투 불능이라 방어막이 받지 않는다.
 		damage(target, target.hit_points, true, tr("낙사"))

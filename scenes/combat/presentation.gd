@@ -8,21 +8,29 @@ extends Node2D
 const PRESENTATION_SPEED: float = 0.7
 const MOVE_STEP_TIME: float = 0.09
 const ARROW_FLIGHT_TIME: float = 0.16
-## 공격이 두 장인 유닛이 화살을 놓는 시점. 공격 그림 000(시위를 당김)이 12fps로 한 장 보인 뒤 001(쏜 뒤)로 바뀔 때다.
-const ARROW_RELEASE_TIME: float = 1.0 / 12.0
 ## 정의에 arrow_point가 없는 직사 유닛의 화살 출발점(오른쪽을 보는 유닛 그림의 px).
 const DEFAULT_ARROW_POINT: Vector2 = Vector2(48, 32)
 ## 궁수 화살 도트(공용 팔레트, 손으로 찍음, #1014).
 const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
-## 근접 공격 뒤 기다리는 시간(기본값). 전체 속도 계수로 늘어난다. 공격이 여러 장인 유닛은 CombatUnit.SWING_FRAME_TIMES를 쓴다.
-const MELEE_ATTACK_TIME: float = 1.0 / 6.0
-## 활 후려치기(기본값). 활을 치켜드는 동안 물러서는 거리와, 휘두르며 대상 쪽으로 나가는 거리(논리 px).
-const BASH_WINDUP_STEP: float = 1.5
-const BASH_STRIKE_STEP: float = 6.0
-const BASH_STRIKE_TIME: float = 0.05
-const BASH_RETURN_TIME: float = 0.08
+## 두 장짜리 공격(적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
+const WINDUP_TIME: float = 0.16
+const STRIKE_TIME: float = 0.035
+const STRIKE_HOLD_TIME: float = 0.09
+const RETURN_TIME: float = 0.07
+## 준비하며 물러서는 거리와 때리며 대상 쪽으로 나가는 거리(논리 px). 쏘는 유닛은 나가지 않고 쏜 뒤 조금 밀린다.
+const WINDUP_STEP: float = 2.0
+const STRIKE_STEP: float = 6.0
+const SHOT_RECOIL_STEP: float = 1.5
+## 굴림을 기다리는 동안의 숨쉬기 반 박자(초)와 결과가 나온 뒤 힘을 모으며 물러서는 거리(논리 px).
+const BREATH_TIME: float = 0.18
+const BREATH_STEP: float = 0.5
+const GATHER_STEP: float = 1.0
+## 밀리거나 끌려가는 유닛이 한 칸을 미끄러지는 기본 시간.
+const GLIDE_STEP_TIME: float = 0.07
+## 휘두르기 연출이 없는 동작 중 대상 쪽으로 몸을 내미는 동작. 나머지는 공격 그림을 한 번 보인다.
+const PUSH_ACTIONS: Array[String] = ["shove"]
 const FEEDBACK_RISE: float = 8.0
 ## 팝업 아래쪽 끝과 get_status_label_y() 사이. 상태 아이콘 줄과 그 여백을 비운다. 더 좁으면 기준 자리가 늘 막힌다.
 const FEEDBACK_STATUS_GAP: float = 8.4
@@ -66,6 +74,7 @@ class HostCallbacks extends RefCounted:
 	var camera_shift: Callable
 	## 화면 끝 초상이 차지하는 자리. 턴 이동이 남은 거리를 받는다(#1119).
 	var edge_mark_rects: Callable
+	## 마지막 적일 수 있는 유닛이 쓰러졌다. 둘째 인자는 쓰러지는 그림이 지금 시작되는지다. 거짓이면 시작될 때 다시 부른다.
 	var on_victory_downed: Callable
 
 
@@ -85,9 +94,25 @@ var _phalanx_seeded: bool = false
 var _low_units: Dictionary[int, bool] = {}
 ## 방금 빗나간 공격의 반대쪽(오른쪽 1, 왼쪽 -1). `빗나감`이 잔상과 같은 쪽으로 비켜나게 한다.
 var _miss_side: float = 1.0
-## 칼을 치켜들거나 시위를 당긴 채 명중굴림을 기다리는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
+## 칼을 치켜들거나 시위를 당긴 채 굴림을 기다리는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
 var _raised: CombatUnit
 var _raised_destination: Vector2
+## 활 후려치기로 치켜들었는가. 활을 쏘지 않고 휘두른다.
+var _raised_bash: bool = false
+## 몸을 젖히거나 내미는 중인 유닛의 instance id와 그 Tween.
+var _poses: Dictionary[int, Tween] = {}
+## 밀리거나 끌려가는 중인 유닛의 instance id. 이 동안 전투 화면은 유닛을 칸에 바로 놓지 않는다.
+var _gliding: Dictionary[int, bool] = {}
+## 바위 연출이 이미 옮긴 유닛의 instance id와 마지막 칸. 판정이 뒤따라 한 칸씩 옮겨 그 칸에 닿을 때까지 다시 미끄러뜨리지 않는다.
+var _carried: Dictionary[int, Vector2i] = {}
+## 결과가 아직 나오지 않은 굴림과 시작한 프레임. 결과보다 먼저 끌려가거나 팝업이 뜨지 않게 한다.
+var _open_rolls: Dictionary[CombatDiceRoll, int] = {}
+## 밀치는 몸이 대상에 닿기까지의 타이머. 밀린 유닛은 그때부터 미끄러지고 `저항`도 그때 뜬다.
+var _touch: SceneTreeTimer
+## 맞은 순간의 멈춤이 끝나기까지의 타이머. 맞으며 밀린 유닛은 그때부터 미끄러진다.
+var _hitstop: SceneTreeTimer
+## 치켜든 몸이 젖힌 거리. 숨쉬기는 이 자리를 중심으로 한다.
+var _raised_lean: Vector2 = Vector2.ZERO
 ## 휩쓸기를 시전한 유닛이 처음 내려칠 때 보일 베기 효과.
 var _pending_sweep: Callable
 static var _reaction_textures: Dictionary[String, Texture2D] = {}
@@ -129,6 +154,9 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.struck.connect(_on_struck)
 	actions.prop_impacted.connect(_on_prop_impacted)
 	actions.prop_raised.connect(_on_prop_raised)
+	actions.displaced.connect(_on_displaced)
+	actions.gestured.connect(_on_gestured)
+	dice_view.settled.connect(_on_roll_settled)
 	actions.movement_animation = animate_movement
 	actions.jump_animation = animate_jump
 	actions.attack_animation = animate_attack
@@ -162,17 +190,26 @@ func on_turn_started(unit: CombatUnit) -> void:
 
 
 func _on_feedback(unit: CombatUnit, text: String) -> void:
-	if _is_muted():
+	if _is_muted() or not await _arrived(unit):
 		return
-	show_feedback(unit, text, _hud.feedback_obstacles())
+	show_feedback(unit, text, _feedback_obstacles())
 
 
 func _on_icon_feedback(unit: CombatUnit, icon: String, text: String) -> void:
-	if _is_muted():
+	if _is_muted() or not await _arrived(unit):
 		return
-	show_feedback(unit, text, _hud.feedback_obstacles(), icon)
+	show_feedback(unit, text, _feedback_obstacles(), icon)
 	if icon == "stone_armor":
 		_hit_effects.play_stone_armor(unit)
+
+
+## 팝업이 피할 자리. 남아 있는 판정 창도 덮지 않는다.
+func _feedback_obstacles() -> Array[Rect2]:
+	var obstacles: Array[Rect2] = _hud.feedback_obstacles()
+	var window: Rect2 = _dice_view.window_rect()
+	if window.has_area():
+		obstacles.append(window)
+	return obstacles
 
 
 func _on_summoned(unit: CombatUnit) -> void:
@@ -186,7 +223,7 @@ func _on_healed(unit: CombatUnit, amount: int) -> void:
 		_low_units.erase(unit.get_instance_id())
 	if _is_muted():
 		return
-	show_feedback(unit, str(amount), _hud.feedback_obstacles(), "heal")
+	show_feedback(unit, str(amount), _feedback_obstacles(), "heal")
 	_sounds.play(&"heal")
 	_hit_effects.play_heal(unit)
 
@@ -197,7 +234,7 @@ func _on_damaged(target: Object) -> void:
 		and not _low_units.has(unit.get_instance_id()))
 	if newly_low:
 		_low_units[unit.get_instance_id()] = true
-	if _is_muted():
+	if _is_muted() or (unit != null and not await _arrived(unit)):
 		return
 	_sounds.play_hit(target)
 	if newly_low:
@@ -214,16 +251,28 @@ func _on_critical_hit(_target: CombatUnit) -> void:
 func _on_downed(unit: CombatUnit) -> void:
 	if _is_muted():
 		return
+	# 밀려난 칸에서 쓰러지면 서 있던 자리부터 그 칸까지 미끄러지며 쓰러진다. 유닛은 이미 사라졌으므로 잔상이 대신 서서 기다린다.
+	var at: Vector2 = _map.map_to_surface(unit.cell)
+	var slides: bool = _gliding.has(unit.get_instance_id())
+	var ghost: Sprite2D = _hit_effects.leave_ghost(unit, unit.position + Vector2(0, unit.floor_offset_y) if slides else at)
+	if slides or not _fresh_rolls(unit).is_empty():
+		# 승리는 바로 확정하고, 마지막 일격의 슬로모션은 쓰러지는 순간에 맞춘다.
+		if _callbacks.on_victory_downed.is_valid():
+			_callbacks.on_victory_downed.call(unit, false)
+		if not await _released(unit):
+			if is_instance_valid(ghost):
+				ghost.queue_free()
+			return
 	# 바로 옆(8칸)에 선 같은 편 유닛이 놀란다.
 	for other: CombatUnit in _units():
 		if (other != unit and other.is_ally == unit.is_ally and other.hit_points > 0
 				and maxi(absi(other.cell.x - unit.cell.x), absi(other.cell.y - unit.cell.y)) == 1):
 			show_reaction(other, "shock")
-	_sounds.play(&"downed")
-	_hit_effects.play_down(unit, _map.map_to_surface(unit.cell))
-	_hit_effects.shake(CombatHitEffects.SHAKE_DOWN)
 	if _callbacks.on_victory_downed.is_valid():
-		_callbacks.on_victory_downed.call(unit)
+		_callbacks.on_victory_downed.call(unit, true)
+	_sounds.play(&"downed")
+	_hit_effects.play_down(ghost, at, duration(GLIDE_STEP_TIME) if slides else 0.0)
+	_hit_effects.shake(CombatHitEffects.SHAKE_DOWN)
 
 
 func _on_self_used(actor: CombatUnit, action: String) -> void:
@@ -260,6 +309,7 @@ func _play_pending_sweep() -> void:
 func _on_actions_changed() -> void:
 	if _actions.busy:
 		return
+	_carried.clear()
 	if _actions.is_over():
 		_pending_sweep = Callable()
 	_play_pending_sweep()
@@ -269,8 +319,184 @@ func _on_actions_changed() -> void:
 ## 치켜든 칼이나 당긴 시위를 때리거나 쏘지 않고 내린다.
 func _lower_swing() -> void:
 	if is_instance_valid(_raised):
-		_raised.cancel_attack()
+		_drop_pose(_raised)
 	_raised = null
+
+
+## 하던 몸짓을 끊고 제자리에 선다.
+func _drop_pose(unit: CombatUnit) -> void:
+	_kill_pose(unit)
+	unit.pose_offset = Vector2.ZERO
+	unit.cancel_attack()
+
+
+func _kill_pose(unit: CombatUnit) -> void:
+	var pose: Tween = _poses.get(unit.get_instance_id())
+	if pose != null:
+		pose.kill()
+	_poses.erase(unit.get_instance_id())
+
+
+func _new_pose(unit: CombatUnit) -> Tween:
+	_kill_pose(unit)
+	var pose: Tween = unit.create_tween()
+	_poses[unit.get_instance_id()] = pose
+	return pose
+
+
+## 화면에서 유닛의 몸이 향할 방향. 겨눈 자리가 제자리면 움직이지 않는다.
+static func _toward(actor: CombatUnit, destination: Vector2) -> Vector2:
+	var from: Vector2 = actor.position + Vector2(0, actor.floor_offset_y) + CombatUnit.frame_offset(CombatUnit.BODY_POINT)
+	return (destination - from).normalized()
+
+
+## 유닛의 몸 가운데(맵 좌표).
+static func _body_of(unit: CombatUnit) -> Vector2:
+	return unit.position + Vector2(0, unit.floor_offset_y) + CombatUnit.frame_offset(CombatUnit.BODY_POINT)
+
+
+## 밀리거나 끌려가는 중인가. 이 동안은 칸이 아니라 미끄러지는 자리에 보인다.
+func is_gliding(unit: CombatUnit) -> bool:
+	return _gliding.has(unit.get_instance_id())
+
+
+## 이 유닛이 방금(이번 프레임에) 시작한 굴림. 지금 알리는 일은 이 굴림의 결과이고, 먼저 차례를 기다리던 굴림과는 관계없다.
+## 바위가 이미 낭떠러지로 옮긴 유닛은 충돌 굴림을 기다리지 않고 떨어진다.
+func _fresh_rolls(unit: CombatUnit) -> Array[CombatDiceRoll]:
+	var rolls: Array[CombatDiceRoll] = []
+	if _actions.grid.pits.has(unit.cell) and not is_gliding(unit):
+		return rolls
+	for roll: CombatDiceRoll in _open_rolls:
+		if roll.roller == unit and _open_rolls[roll] == Engine.get_process_frames():
+			rolls.append(roll)
+	return rolls
+
+
+func _is_open(roll: CombatDiceRoll) -> bool:
+	return _open_rolls.has(roll)
+
+
+static func _is_running(timer: SceneTreeTimer) -> bool:
+	return timer != null and timer.time_left > 0.0
+
+
+## 옮겨질 유닛이 움직여도 될 때까지, 곧 방금 시작한 굴림이 결과를 보이고 밀치는 몸이 닿고 맞은 순간의 멈춤이 끝날 때까지 기다린다.
+## 기다리는 사이 유닛이 사라지거나 맵이 바뀌면 false다.
+func _released(unit: CombatUnit) -> bool:
+	var generation: int = _map.revision
+	var rolls: Array[CombatDiceRoll] = _fresh_rolls(unit)
+	while _is_running(_touch) or _is_running(_hitstop) or rolls.any(_is_open):
+		await get_tree().process_frame
+		if not is_instance_valid(unit) or generation != _map.revision:
+			return false
+	return true
+
+
+## 방금 시작한 굴림이 결과를 보이고 밀치는 몸이 닿고 유닛이 칸에 닿을 때까지 기다린다. 기다리는 사이 유닛이 사라지거나 맵이 바뀌면 false다.
+func _arrived(unit: CombatUnit) -> bool:
+	var id: int = unit.get_instance_id()
+	var generation: int = _map.revision
+	var rolls: Array[CombatDiceRoll] = _fresh_rolls(unit)
+	while _gliding.has(id) or _is_running(_touch) or rolls.any(_is_open):
+		await get_tree().process_frame
+		if not is_instance_valid(unit) or generation != _map.revision:
+			return false
+	return true
+
+
+## 앞선 밀림이 끝난 뒤에 다음 움직임을 시작한다. 겨눈 자리가 미끄러지는 중간이 되지 않는다.
+func _glides_done() -> void:
+	while not _gliding.is_empty():
+		await get_tree().process_frame
+
+
+## 밀리거나 끌려간 유닛을 떠난 자리에서 새 칸까지 미끄러뜨린다. 연출이 이미 옮겨 놓은 착지(도약·회피)는 그대로 둔다.
+func _on_displaced(unit: CombatUnit) -> void:
+	var id: int = unit.get_instance_id()
+	var shown: Vector2 = unit.position + Vector2(0, unit.floor_offset_y)
+	if _carried.has(id):
+		if _carried[id] == unit.cell:
+			_carried.erase(id)
+		return
+	if _is_muted() or _gliding.has(id) or shown.is_equal_approx(_map.map_to_surface(unit.cell)):
+		return
+	_gliding[id] = true
+	var generation: int = _map.revision
+	if not await _released(unit):
+		if generation == _map.revision:
+			_gliding.erase(id)
+		return
+	# 기다리는 사이 한 번 더 옮겨졌을 수 있으므로 지금 칸으로 간다.
+	var steps: float = maxf(1.0, CombatGrid.distance(_map.local_to_map(unit.position), unit.cell))
+	var tween: Tween = unit.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var time: float = duration(GLIDE_STEP_TIME) * steps
+	# 맞으며 밀린 유닛의 피해 숫자가 떠난 칸에 남으면 그 칸으로 들어온 유닛이 맞은 것처럼 보인다.
+	var slide: Vector2 = _map.map_to_surface(unit.cell) - unit.position - Vector2(0, unit.floor_offset_y)
+	for popup: CombatPopup in feedback_popups():
+		if popup.get_meta("feedback_unit") == id:
+			popup.create_tween().tween_property(popup, "position", popup.position + slide, time)
+	_map.slide_unit(tween, unit, unit.cell, time)
+	# 유닛이 사라지면 Tween은 끝났다는 신호 없이 무효가 된다.
+	while tween.is_valid() and tween.is_running():
+		await get_tree().process_frame
+	if generation != _map.revision:
+		return
+	_gliding.erase(id)
+	if is_instance_valid(unit):
+		_map.place_unit(unit, unit.cell)
+
+
+## 밀치기는 몸을 대상 쪽으로 내밀고, 시전과 신호는 공격 그림을 한 번 보인다. 판정은 기다리지 않는다.
+func _on_gestured(actor: CombatUnit, cell: Vector2i, action: String) -> void:
+	# 다시 실행할 때도 방향은 저장하는 상태라 그대로 바꾼다.
+	actor.face_toward(_map.map_to_local(cell))
+	if _is_muted():
+		return
+	var destination: Vector2 = _map.map_to_surface(cell) + CombatUnit.frame_offset(CombatUnit.BODY_POINT)
+	if action not in PUSH_ACTIONS:
+		_play_cast(actor)
+		return
+	var toward: Vector2 = _toward(actor, destination)
+	_drop_pose(actor)
+	_touch = get_tree().create_timer(duration(STRIKE_TIME * 3.0), false)
+	var pose: Tween = _new_pose(actor)
+	pose.tween_property(actor, "pose_offset", -toward * WINDUP_STEP, duration(STRIKE_TIME * 2.0))
+	pose.tween_property(actor, "pose_offset", toward * STRIKE_STEP, duration(STRIKE_TIME))
+	pose.tween_interval(duration(STRIKE_HOLD_TIME))
+	pose.tween_property(actor, "pose_offset", Vector2.ZERO, duration(RETURN_TIME))
+
+
+## 피해 없이 부리는 동작의 몸짓. 공격 그림을 한 번 보이고 돌아온다.
+func _play_cast(actor: CombatUnit) -> void:
+	_drop_pose(actor)
+	actor.play_attack()
+	if actor.has_swing():
+		return
+	actor.set_swing_frame(CombatUnit.SIMPLE_RAISED_FRAME, true)
+	var pose: Tween = _new_pose(actor)
+	pose.tween_interval(duration(WINDUP_TIME * 0.5))
+	pose.tween_callback(actor.set_swing_frame.bind(CombatUnit.SIMPLE_STRIKE_FRAME, true))
+	pose.tween_interval(duration(STRIKE_HOLD_TIME))
+	pose.tween_callback(actor.cancel_attack)
+
+
+func _on_roll_settled(roll: CombatDiceRoll) -> void:
+	_open_rolls.erase(roll)
+	# 결과가 나오면 때리기 직전에 힘을 모은다.
+	if is_instance_valid(roll.roller) and roll.roller == _raised:
+		_raised_lean -= _toward(_raised, _raised_destination) * GATHER_STEP
+		_breathe(_raised)
+
+
+## 치켜든 채 굴림을 기다리는 동안 한 텍셀씩 오르내린다. 멈춘 그림처럼 보이지 않는다.
+func _breathe(actor: CombatUnit) -> void:
+	var lean: Vector2 = _raised_lean.snapped(Vector2.ONE * BREATH_STEP)
+	actor.pose_offset = lean
+	var breath: Tween = _new_pose(actor).set_loops()
+	breath.tween_interval(BREATH_TIME)
+	breath.tween_callback(actor.set.bind("pose_offset", lean + Vector2(0, BREATH_STEP)))
+	breath.tween_interval(BREATH_TIME)
+	breath.tween_callback(actor.set.bind("pose_offset", lean))
 
 
 func _on_status_applied(target: CombatUnit, kind: String) -> void:
@@ -297,6 +523,10 @@ func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
 	if _is_muted():
 		return
 	_map.prop_impact(cell, broken)
+	# 맞은 상자와 바위벽은 피해·소리와 같은 순간부터 흔들린다. 바위는 굴러가는 연출이 따로 있다.
+	var prop: CombatGrid.Prop = _actions.grid.prop_at(cell)
+	if not broken and prop != null and prop.kind != "rock":
+		_map.animate_prop(prop, null, func() -> bool: return true)
 
 
 func _on_prop_raised(prop: CombatGrid.Prop) -> void:
@@ -316,7 +546,9 @@ func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: b
 	elif target == null:
 		_hit_effects.play_hit(attacker, null, _map.map_to_surface(cell) + Vector2(0, -8))
 	else:
-		_hit_effects.play_hit(attacker, target, target.position + Vector2(0, target.floor_offset_y) + CombatUnit.frame_offset(CombatUnit.BODY_POINT))
+		_hit_effects.play_hit(attacker, target, _body_of(target))
+		# 맞은 순간의 멈춤이 끝난 뒤에 밀려난다.
+		_hitstop = get_tree().create_timer(duration(CombatHitEffects.HITSTOP_TIME), false)
 
 
 func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
@@ -327,7 +559,8 @@ func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
 		return
 	if _callbacks.show_enemy_action.is_valid():
 		await _callbacks.show_enemy_action.call()
-	unit.cancel_attack()
+	await _glides_done()
+	_drop_pose(unit)
 	unit.face_toward(destination)
 	_sounds.play(CombatSounds.step_cue(_actions.grid, _callbacks.get_stage.call(), cell))
 	unit.is_moving = true
@@ -351,9 +584,10 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 		return
 	if _callbacks.show_enemy_action.is_valid():
 		await _callbacks.show_enemy_action.call()
+	await _glides_done()
 	var step_duration: float = duration(MOVE_STEP_TIME * 2.0)
 	var apex: float = -float(_map.tile_set.tile_size.y)
-	unit.cancel_attack()
+	_drop_pose(unit)
 	unit.face_toward(destination)
 	_sounds.play(&"jump")
 	unit.is_moving = true
@@ -371,17 +605,14 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	_hit_effects.play_land(_map.map_to_surface(cell))
 
 
+## 대상 쪽으로 무기를 치켜들고 멈춘다. 때리거나 쏘는 것은 굴림이 끝난 뒤다(animate_roll).
 func animate_attack(actor: CombatUnit, target: CombatUnit) -> void:
-	var destination: Vector2 = target.position + Vector2(0, target.floor_offset_y) + CombatUnit.frame_offset(CombatUnit.BODY_POINT)
-	if _is_muted():
-		actor.face_toward(destination)
-		return
-	if _callbacks.show_enemy_action.is_valid():
-		await _callbacks.show_enemy_action.call()
-	if actor.has_swing():
-		await _raise_swing(actor, destination)
-		return
-	await animate_attack_at(actor, destination)
+	await _animate_raise(actor, target, false)
+
+
+## 궁수의 활 후려치기. 화살을 쏘지 않고 활을 치켜들었다가 대상 쪽으로 나가며 휘두른다.
+func animate_bash(actor: CombatUnit, target: CombatUnit) -> void:
+	await _animate_raise(actor, target, true)
 
 
 ## 명중굴림이 없는 반격. 굴림을 기다리지 않고 한 번에 휘두른다.
@@ -390,32 +621,72 @@ func animate_counter(actor: CombatUnit, target: CombatUnit) -> void:
 	await _strike()
 
 
+func _animate_raise(actor: CombatUnit, target: CombatUnit, bash: bool) -> void:
+	if _is_muted():
+		actor.face_toward(_body_of(target))
+		return
+	if _callbacks.show_enemy_action.is_valid():
+		await _callbacks.show_enemy_action.call()
+	await _glides_done()
+	if is_instance_valid(actor) and is_instance_valid(target):
+		await _raise_swing(actor, _body_of(target), bash)
+
+
+## 여러 장으로 휘두르지 않는 공격인가. 두 장(준비, 타격)과 몸의 움직임으로 보인다.
+static func _is_simple(actor: CombatUnit, bash: bool) -> bool:
+	return bash or not actor.has_swing()
+
+
 ## 앞선 공격 자세를 거둔 뒤 대상 쪽으로 칼을 치켜들거나 시위를 당기고 멈춘다.
-func _raise_swing(actor: CombatUnit, destination: Vector2) -> void:
+func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false) -> void:
+	_lower_swing()
 	var left: float = actor.swing_time_left()
 	if left > 0.0:
 		await get_tree().create_timer(duration(left), false).timeout
+	while is_instance_valid(actor) and _is_posing(actor):
+		await get_tree().process_frame
 	if not is_instance_valid(actor):
 		return
 	actor.face_toward(destination)
-	actor.play_attack()
-	await get_tree().create_timer(duration(actor.swing_time(0, CombatUnit.SWING_RAISED_FRAME)), false).timeout
-	if not is_instance_valid(actor):
-		return
-	actor.set_swing_frame(CombatUnit.SWING_RAISED_FRAME, true)
+	actor.play_attack(bash)
+	_raised_lean = Vector2.ZERO
+	if _is_simple(actor, bash):
+		actor.set_swing_frame(CombatUnit.SIMPLE_RAISED_FRAME, true)
+		_raised_lean = -_toward(actor, destination) * WINDUP_STEP
+		_new_pose(actor).tween_property(actor, "pose_offset", _raised_lean, duration(WINDUP_TIME * 0.5))
+	else:
+		await get_tree().create_timer(duration(actor.swing_time(0, CombatUnit.SWING_RAISED_FRAME)), false).timeout
+		if not is_instance_valid(actor):
+			return
+		actor.set_swing_frame(CombatUnit.SWING_RAISED_FRAME, true)
 	_raised = actor
 	_raised_destination = destination
-	await get_tree().create_timer(duration(actor.swing_time(CombatUnit.SWING_RAISED_FRAME, CombatUnit.SWING_RAISED_FRAME + 1)), false).timeout
+	_raised_bash = bash
+	await get_tree().create_timer(duration(WINDUP_TIME if _is_simple(actor, bash)
+		else actor.swing_time(CombatUnit.SWING_RAISED_FRAME, CombatUnit.SWING_RAISED_FRAME + 1)), false).timeout
+	if is_instance_valid(actor) and actor == _raised:
+		_breathe(actor)
+
+
+func _is_posing(unit: CombatUnit) -> bool:
+	var pose: Tween = _poses.get(unit.get_instance_id())
+	return pose != null and pose.is_running()
 
 
 ## 치켜든 칼을 내려치거나 겨눈 것을 쏜다. 칼이 닿는 그림이 나오는 순간이나 화살·쐐기돌이 닿는 순간에 돌아가므로
 ## 뒤따르는 피해·소리·흔들림이 그 순간에 맞는다.
 func _strike() -> void:
 	var actor: CombatUnit = _raised
+	var bash: bool = _raised_bash
 	_raised = null
 	if not is_instance_valid(actor):
 		return
 	var destination: Vector2 = _raised_destination
+	if _is_simple(actor, bash):
+		await _strike_simple(actor, destination, bash)
+		return
+	_kill_pose(actor)
+	actor.pose_offset = Vector2.ZERO
 	var first: int = CombatUnit.SWING_RAISED_FRAME + 1
 	var strike: int = actor.swing_strike_frame()
 	actor.set_swing_frame(first)
@@ -428,24 +699,22 @@ func _strike() -> void:
 	await _shoot(actor, destination)
 
 
-## 궁수의 활 후려치기. 화살을 쏘지 않고 활을 치켜들었다가 대상 쪽으로 나가며 휘두른다.
-func animate_bash(actor: CombatUnit, target: CombatUnit) -> void:
-	if _is_muted():
-		actor.face_toward(target.position)
-		return
-	if _callbacks.show_enemy_action.is_valid():
-		await _callbacks.show_enemy_action.call()
-	actor.face_toward(target.position)
-	actor.play_attack(true)
-	var toward: Vector2 = (target.position - actor.position).normalized()
-	var swing: Tween = create_tween()
-	swing.tween_property(actor, "recoil_offset", -toward * BASH_WINDUP_STEP, duration(ARROW_RELEASE_TIME))
-	swing.tween_property(actor, "recoil_offset", toward * BASH_STRIKE_STEP, duration(BASH_STRIKE_TIME))
-	swing.tween_interval(duration(MELEE_ATTACK_TIME - ARROW_RELEASE_TIME - BASH_STRIKE_TIME))
-	await swing.finished
-	# 제자리로 돌아오는 것은 표시만이라 판정이 기다리지 않는다.
-	if is_instance_valid(actor):
-		create_tween().tween_property(actor, "recoil_offset", Vector2.ZERO, duration(BASH_RETURN_TIME))
+## 두 장짜리 공격의 타격. 붙어서 때리는 유닛은 몸을 내밀어 가장 나간 순간에 닿고, 쏘는 유닛은 쏜 뒤 조금 밀린다.
+## 닿은 자세로 잠깐 멈췄다가 제자리로 돌아온다. 돌아오는 것은 표시만이라 판정이 기다리지 않는다.
+func _strike_simple(actor: CombatUnit, destination: Vector2, bash: bool) -> void:
+	var toward: Vector2 = _toward(actor, destination)
+	var shoots: bool = not bash and _shoots(actor)
+	var pose: Tween = _new_pose(actor)
+	actor.set_swing_frame(CombatUnit.SIMPLE_STRIKE_FRAME, true)
+	pose.tween_property(actor, "pose_offset", -toward * SHOT_RECOIL_STEP if shoots else toward * STRIKE_STEP, duration(STRIKE_TIME))
+	pose.tween_interval(duration(STRIKE_HOLD_TIME))
+	pose.tween_property(actor, "pose_offset", Vector2.ZERO, duration(RETURN_TIME))
+	pose.tween_callback(actor.cancel_attack)
+	_play_pending_sweep()
+	if shoots:
+		await _shoot(actor, destination)
+	else:
+		await get_tree().create_timer(duration(STRIKE_TIME), false).timeout
 
 
 ## 아군이 굴릴 때만 보인다. 몬스터의 굴림과 이어하기로 다시 실행하는 굴림은 보이지 않는다.
@@ -455,6 +724,7 @@ func animate_roll(roll: CombatDiceRoll) -> void:
 		return
 	var raised: CombatUnit = _raised
 	if roll.roller.is_ally:
+		_open_rolls[roll] = Engine.get_process_frames()
 		await _dice_view.play(roll)
 	if raised == null or raised != _raised:
 		return
@@ -485,25 +755,27 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 	await animate_attack_at(actor, destination)
 	if generation != _map.revision:
 		return false
-	if _actions.is_over():
+	if _actions.is_over() or roll == null:
 		return true
 	await _map.animate_prop(prop, roll, func() -> bool: return not _actions.is_over())
-	return generation == _map.revision
+	if generation != _map.revision:
+		return false
+	for step: CombatProps.RockStep in roll.steps:
+		if step.push and is_instance_valid(step.target):
+			_carried[step.target.get_instance_id()] = step.push_cell
+	return true
 
 
+## 굴림 없이 한 자리를 치거나 쏜다.
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
-	if actor.has_swing():
-		await _raise_swing(actor, destination)
-		await _strike()
-		return
-	actor.face_toward(destination)
-	actor.play_attack()
-	if not bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)):
-		await get_tree().create_timer(duration(MELEE_ATTACK_TIME), false).timeout
-		return
-	# 그림 속 화살이 시위를 떠나는 순간에 날아가는 화살을 만든다(000 프레임에는 화살이 아직 활에 있다).
-	await get_tree().create_timer(duration(ARROW_RELEASE_TIME), false).timeout
-	await _shoot(actor, destination)
+	await _glides_done()
+	await _raise_swing(actor, destination)
+	await _strike()
+
+
+static func _shoots(actor: CombatUnit) -> bool:
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
+	return definition.has("lob_effect") or bool(definition.get("direct_fire", false))
 
 
 ## 그림 속 화살이나 쐐기돌이 있던 자리에서 투사체를 날리고 닿을 때까지 기다린다. 쏘지 않는 유닛이면 바로 돌아간다.
@@ -550,6 +822,15 @@ func clear_feedback() -> void:
 	for icon: Sprite2D in reaction_icons():
 		icon.free()
 	_low_units.clear()
+	_gliding.clear()
+	_carried.clear()
+	_open_rolls.clear()
+	_lower_swing()
+	for id: int in _poses.keys():
+		var unit: CombatUnit = instance_from_id(id) as CombatUnit
+		if unit != null:
+			_drop_pose(unit)
+	_poses.clear()
 	var plate: Node = get_node_or_null("Nameplate")
 	if plate != null:
 		plate.free()
@@ -573,7 +854,7 @@ func refresh_phalanx() -> void:
 		var id: int = unit.get_instance_id()
 		now[id] = true
 		if not silent and not _phalanx_on.has(id):
-			show_feedback(unit, "+%d" % bonus, _hud.feedback_obstacles(), "phalanx")
+			show_feedback(unit, "+%d" % bonus, _feedback_obstacles(), "phalanx")
 	_phalanx_on = now
 
 

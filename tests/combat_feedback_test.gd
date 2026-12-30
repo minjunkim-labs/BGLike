@@ -1166,6 +1166,32 @@ func _test_last_kill_slowmo() -> void:
 	_check(not battle.get("_last_kill_slowmo") and absf(Engine.time_scale - 1.0) < 0.001,
 		"승리 대기 취소 시 슬로우모션과 배속을 즉시 복구한다(#799)")
 
+	# 밀쳐서 낙사시키면 승리는 바로 정해져 입력을 막고, 슬로우모션은 몸이 닿아 떨어지기 시작할 때 나온다.
+	battle.set_process(false)
+	battle.call("_start_stage", true)
+	battle.call("start_battle")
+	units = battle.get("units")
+	allies = units.filter(func(u: CombatUnit) -> bool: return u.is_ally)
+	enemies = units.filter(func(u: CombatUnit) -> bool: return not u.is_ally)
+	ScriptedDice.arrange_turns(turns, units, allies)
+	turns.select_unit(allies[0])
+	for index: int in range(1, enemies.size()):
+		enemies[index].hit_points = 0
+	allies[0].cell = Vector2i(5, 5)
+	enemies[0].cell = Vector2i(6, 5)
+	enemies[0].is_stunned = true
+	actions.grid.pits.append(Vector2i(7, 5))
+	battle.call("_update_turn_ui")
+	battle.set_process(true)
+	_check(actions.shove(allies[0], enemies[0]) and actions.is_victory() and battle.get("_victory_waiting")
+		and not battle.get("_last_kill_slowmo"), "낙사로 이기면 떨어지기 전까지 승리 대기만 잡고 슬로우모션은 아직 시작하지 않는다")
+	await process_frame
+	_check(not hud.get_node("Result").visible, "떨어지기를 기다리는 동안 결과 창을 열지 않는다")
+	var fall_slowed: bool = await _wait_for(func() -> bool: return battle.get("_last_kill_slowmo"), 1.0)
+	_check(fall_slowed and battle.get("_victory_waiting"), "떨어지기 시작하면 슬로우모션이 나온다: %s, 잔상 %d" % [fall_slowed, _ghosts(battle.hit_effects).size()])
+	battle.call("_cancel_victory_wait")
+	actions.grid.pits.erase(Vector2i(7, 5))
+
 	# 3. 공격이 아닌 처치(적 턴 시작 화상 틱) + 적 턴 4배속 충돌 처리 및 1.0초 후 복귀.
 	battle.set_process(false)
 	battle.call("_start_stage", true)
