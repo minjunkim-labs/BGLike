@@ -141,7 +141,7 @@ class GuideStep extends RefCounted:
 		text = step_text
 
 
-## 화면을 처음 열 때 차례로 보일 안내. 맨 먼저 할 일만 짚고, 그다음은 화면의 설명이 이끈다. 새 화면은 여기에 id와 걸음을 더하고, 그 화면에 `ScreenGuide`를 붙인다.
+## 화면을 처음 열 때 차례로 보일 안내. 맨 먼저 할 일이나 화면만 봐서는 모를 것 하나만 짚고, 그다음은 화면의 설명이 이끈다. 새 화면은 여기에 id와 걸음을 더하고, 그 화면에 `ScreenGuide`를 붙인다.
 static var GUIDES: Dictionary[String, Array]:
 	get:
 		return _guides.value()
@@ -152,7 +152,7 @@ static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 		GuideStep.new(["Health0"], TranslationServer.tr("막이 바뀌면 HP가 가득 찹니다.")),
 	],
 	SHOP: [
-		GuideStep.new(["Stock*"], TranslationServer.tr("살 물건을 고르세요.")),
+		GuideStep.new(["Haggle*", "Appraise*"], TranslationServer.tr("사고팔기 전에 흥정이나 감정을 할 수 있습니다.")),
 	],
 	SHELL_CLUB: [
 		GuideStep.new(["Board"], TranslationServer.tr("나올 것 같은 숫자에 조개를 베팅하세요.")),
