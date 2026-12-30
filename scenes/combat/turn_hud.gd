@@ -245,6 +245,8 @@ const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
 ## 이동을 취소할 수 없을 때 버튼에 붙는 주사위 그림의 크기(논리 px).
 const UNDO_DIE_SIZE: int = 16
+## 이동을 취소하면 같은 자리에 일어나기 버튼이 나올 수 있다. 이 시간(밀리초) 안에 이어진 클릭은 받지 않는다.
+const UNDO_CLICK_GUARD: int = 400
 ## 맵 설명과 가리킨 칸의 간격. 앞의 간격에 빈 자리가 없을 때만 다음 간격을 본다.
 const UNIT_TIP_GAPS: Array[int] = [TOOLTIP_GAP, 28, 52]
 
@@ -357,6 +359,7 @@ var reflex_skip_button: Button = Button.new()
 ## 기름에서 넘어진 아군이 자기 턴에 이동력을 내고 일어나는 버튼(#500 2a). 턴 종료 버튼 바로 위에 둔다.
 var stand_button: Button = Button.new()
 var undo_button: Button = HoverTooltip.HoverButton.new()
+var _undo_clicked_at: int = -UNDO_CLICK_GUARD
 ## 상단 좌측 3막 런 트랙 배지와 [T] 적 공격 범위 토글 버튼(#910).
 var top_left_badge: PanelContainer = PanelContainer.new()
 ## 왼쪽 위 칸 바로 아래의 가진 골드(#1165). 0이면 숨긴다. 첫 전투에 쓸 일 없는 숫자를 보이지 않는다.
@@ -1002,7 +1005,9 @@ func _configure_end_and_stand() -> void:
 	stand_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	stand_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	stand_button.visible = false
-	stand_button.pressed.connect(func() -> void: action_selected.emit("stand_up"))
+	stand_button.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() - _undo_clicked_at >= UNDO_CLICK_GUARD:
+			action_selected.emit("stand_up"))
 	add_child(stand_button)
 
 
@@ -1026,7 +1031,9 @@ func _configure_undo() -> void:
 	undo_button.add_theme_color_override("icon_disabled_color", Color.WHITE)
 	# 소리는 단축키와 함께 전투 화면이 낸다.
 	undo_button.set_meta(&"press_cue", &"")
-	undo_button.pressed.connect(func() -> void: undo_requested.emit())
+	undo_button.pressed.connect(func() -> void:
+		_undo_clicked_at = Time.get_ticks_msec()
+		undo_requested.emit())
 	undo_button.hide()
 	add_child(undo_button)
 	_tooltip.attach(undo_button)

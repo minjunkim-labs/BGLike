@@ -197,6 +197,19 @@ func _test_restores_everything() -> void:
 	_check(not actor.fallen, "넘어진 유닛은 일어나 걸음")
 	_battle.call("_undo_move")
 	_check(actor.fallen and _state() == before, "취소하면 일어서기도 되돌림")
+	await _walk(cell)
+	_hud.undo_button.pressed.emit()
+	_check(_hud.stand_button.visible, "넘어진 상태로 돌아가면 같은 자리에 일어나기가 나옴")
+	_hud.stand_button.pressed.emit()
+	_check(actor.fallen and _state() == before, "취소를 두 번 눌러도 일어서지 않음")
+	# 고정 프레임으로 돌면 타이머가 실제 시간보다 먼저 끝난다.
+	var waited_until: int = Time.get_ticks_msec() + CombatTurnHud.UNDO_CLICK_GUARD
+	while Time.get_ticks_msec() < waited_until:
+		await process_frame
+	_hud.stand_button.pressed.emit()
+	_check(not actor.fallen, "잠시 뒤에는 일어나기를 누를 수 있음")
+	_undo.clear()
+	actor.movement_left = actor.get_movement()
 	actor.fallen = false
 
 	# 나무가 탄 기록은 이동이 바꾸지 않으므로 취소 뒤에도 남아야 한다.
