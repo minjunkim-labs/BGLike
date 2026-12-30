@@ -107,8 +107,17 @@ func save_state(units: Array[CombatUnit]) -> Dictionary:
 
 
 func load_state(data: Dictionary, units: Array[CombatUnit], grid: CombatGrid) -> void:
+	load_entries(data.grounds, units)
+	burned_trees.clear()
+	for saved: Vector2i in data.burned_trees:
+		if grid.burn_tree(saved):
+			burned_trees.append(saved)
+
+
+## 탄 나무는 그대로 두고 장판만 save_state()의 `grounds`로 되돌린다.
+func load_entries(saved_grounds: Array, units: Array[CombatUnit]) -> void:
 	_entries.clear()
-	for saved: Array in data.grounds:
+	for saved: Array in saved_grounds:
 		var ground: Ground = Ground.new(units[saved[0]], saved[1], saved[2])
 		ground.turns_left = saved[3]
 		ground.dc = saved[5]
@@ -116,10 +125,6 @@ func load_state(data: Dictionary, units: Array[CombatUnit], grid: CombatGrid) ->
 			ground.entered.append(units[index])
 		_entries.append(ground)
 	_sync_antlion()
-	burned_trees.clear()
-	for saved: Vector2i in data.burned_trees:
-		if grid.burn_tree(saved):
-			burned_trees.append(saved)
 
 
 static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_cells: Array[Vector2i] = []) -> bool:

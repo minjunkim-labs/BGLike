@@ -33,6 +33,7 @@
 # res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
+# res://scenes/combat/move_undo.gd
 # res://scenes/combat/pinned_card.gd
 # res://scenes/combat/pit_rims.gd
 # res://scenes/combat/popup.gd
@@ -1386,6 +1387,10 @@ msgstr "Stunned"
 #: scenes/combat/battle.gd
 msgid "적 %d명의 공격 범위"
 msgstr "Within reach of enemies: %d"
+
+#: scenes/combat/battle.gd
+msgid "%s 이동 취소"
+msgstr "%s takes back a move"
 
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
@@ -3598,6 +3603,34 @@ msgid "[Space] 빨리 보기"
 msgstr "[Space] Faster"
 
 #: scenes/combat/turn_hud.gd
+msgid "취소 불가"
+msgstr "Can't Undo"
+
+#: scenes/combat/turn_hud.gd
+msgid "[Z] 이동 취소"
+msgstr "[Z] Undo Move"
+
+#: scenes/combat/turn_hud.gd
+msgid ""
+"취소 불가\n"
+"이동하며 주사위를 굴림"
+msgstr ""
+"Can't Undo\n"
+"That move rolled a die"
+
+#: scenes/combat/turn_hud.gd
+msgid ""
+"이동 취소\n"
+"마지막 이동을 되돌림"
+msgstr ""
+"Undo Move\n"
+"Take back your last move"
+
+#: scenes/combat/turn_hud.gd
+msgid "주사위 굴림, 공격, 스킬, 턴 종료 뒤에는 취소 불가"
+msgstr "Not after a die roll, an attack, a skill, or ending the turn"
+
+#: scenes/combat/turn_hud.gd
 msgid "≡"
 msgstr "≡"
 
@@ -4073,6 +4106,10 @@ msgstr "Hold for 4× enemy turns"
 #: scenes/help_pages.gd
 msgid "적 공격 범위"
 msgstr "Enemy range"
+
+#: scenes/help_pages.gd
+msgid "이동 취소 (주사위를 굴리기 전)"
+msgstr "Undo a move (before any roll)"
 
 #: scenes/help_pages.gd
 msgid "맵 이동"

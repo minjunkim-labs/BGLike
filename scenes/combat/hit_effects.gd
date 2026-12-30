@@ -79,6 +79,11 @@ func shake(strength: int) -> void:
 
 
 func play_miss(attacker: CombatUnit, target: CombatUnit) -> void:
+	play_afterimage(target, away(attacker, target) * AFTERIMAGE_OFFSET)
+
+
+## 유닛이 지금 보이는 자리에서 shift(논리 px)만큼 옆에 푸른 잔상을 남기고 흐려지게 한다.
+func play_afterimage(target: CombatUnit, shift: float = 0.0) -> void:
 	var ghost: Sprite2D = Sprite2D.new()
 	ghost.texture = target.current_frame_texture()
 	ghost.material = target.art_material()
@@ -86,8 +91,7 @@ func play_miss(attacker: CombatUnit, target: CombatUnit) -> void:
 	ghost.offset = -CombatUnit.SPRITE_PIVOT
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
 	ghost.modulate = AFTERIMAGE_COLOR
-	ghost.position = (target.position + Vector2(0, target.floor_offset_y + target.body_offset_y)
-		+ Vector2(away(attacker, target) * AFTERIMAGE_OFFSET, 0))
+	ghost.position = target.position + Vector2(shift, target.floor_offset_y + target.body_offset_y)
 	add_child(ghost)
 	var tween: Tween = ghost.create_tween()
 	tween.tween_property(ghost, "modulate:a", 0.0, CombatPresentation.duration(AFTERIMAGE_TIME))

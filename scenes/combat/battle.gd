@@ -53,6 +53,7 @@ var units: Array[CombatUnit] = []
 var turns: CombatTurns = CombatTurns.new()
 var actions: CombatActions = CombatActions.new()
 var enemy_ai: CombatEnemyAi = CombatEnemyAi.new()
+var move_undo: CombatMoveUndo = CombatMoveUndo.new()
 var _enemy_turn_running: bool = false
 ## _batch_turn_ui 안에서 요청된 화면 갱신을 끝에 한 번만 하려고 세는 값.
 var _ui_batch: int = 0
@@ -146,6 +147,7 @@ func _ready() -> void:
 	hud.result_confirmed.connect(_confirm_result)
 	hud.start_battle_requested.connect(start_battle)
 	hud.threat_toggled.connect(_toggle_threat)
+	hud.undo_requested.connect(_undo_move)
 	hud.menu_requested.connect(_open_pause_menu)
 	preparation.menu_requested.connect(_open_pause_menu)
 	_threat_hover_timer.name = "ThreatHoverTimer"
@@ -429,6 +431,7 @@ func _build_stage() -> CombatStage:
 	actions.loot = loot
 	actions.act_number = progress.act_number()
 	actions.initialize(units, turns)
+	move_undo.bind(actions)
 	_skipped_units.clear()
 	_skip_shown = null
 	return stage
@@ -1263,6 +1266,29 @@ func _toggle_threat() -> void:
 	_update_turn_ui()
 
 
+## 마지막 이동 하나를 되돌린다. 버튼과 `Z`가 함께 쓴다.
+func _undo_move() -> void:
+	var actor: CombatUnit = turns.current_unit
+	if not _ally_input_open():
+		return
+	if not move_undo.can_undo(actor):
+		if move_undo.is_locked(actor):
+			UiSounds.play(&"ui_disabled")
+		return
+	UiSounds.play(&"ui_cancel")
+	presentation.leave_undone(actor)
+	move_undo.undo()
+	presentation.settle_undone(actor)
+	hud.add_log(tr("%s 이동 취소") % actor.get_display_name())
+	selection.reset()
+	# 취소한 것이 무빙샷이면 다시 도약할 칸을 고르게 한다.
+	selection.offer_moving_shot(actor, actor)
+	tutorial.move_undone(actor)
+	camera.follow_again()
+	_save_pending = true
+	_update_turn_ui()
+
+
 ## Esc·Start와 화면의 `[Esc] 메뉴` 버튼이 함께 쓴다.
 func _open_pause_menu() -> void:
 	# 졸업 화면에는 `타이틀로`만 둔다.
@@ -1325,6 +1351,12 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
 			_toggle_threat()
+		return
+	# Ctrl+Z와 Cmd+Z도 받는다.
+	if event is InputEventKey and event.physical_keycode == KEY_Z and not _is_screen_open():
+		get_viewport().set_input_as_handled()
+		if event.pressed and not event.echo:
+			_undo_move()
 		return
 	if HoverTooltip.is_detail_key(event) and not _is_screen_open() and hud.aim_tag.toggle_detail():
 		get_viewport().set_input_as_handled()
@@ -1537,10 +1569,15 @@ func _run_or_preview(actor: CombatUnit, command: CombatSelection.Command) -> voi
 
 func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> void:
 	var generation: int = map.revision
+	var moves: bool = command.kind in [CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT]
+	if moves:
+		move_undo.begin()
 	hud.prop_tag.clear()
 	var executed: bool = await actions.execute_command(actor, command)
 	if generation != map.revision:
 		return
+	if moves and executed:
+		move_undo.finish(actor)
 	match command.kind:
 		CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT:
 			if executed:
@@ -1739,6 +1776,16 @@ func _batch_turn_ui(work: Callable) -> void:
 		_update_turn_ui()
 
 
+## 연출하는 동안에는 지금 모습 그대로 두고 누르지만 못하게 해, 이어 걸을 때 버튼이 깜빡이지 않게 한다.
+func _refresh_undo() -> void:
+	if actions.busy:
+		hud.undo_button.disabled = true
+	elif _ally_input_open():
+		hud.show_undo(move_undo.can_undo(turns.current_unit), move_undo.is_locked(turns.current_unit))
+	else:
+		hud.show_undo(false, false)
+
+
 func _update_turn_ui() -> void:
 	if _ui_batch > 0:
 		_ui_dirty = true
@@ -1812,6 +1859,7 @@ func _update_turn_ui() -> void:
 		hud.show_unit(preview.inspected_unit)
 	hud.refresh_actions(actions, "" if selection.is_default_mode() else preview.selected_action, _last_ally)
 	hud.set_staging(waiting_for_start)
+	_refresh_undo()
 	hud.set_aiming(_is_aiming())
 	_note_danger(preview)
 	hud.show_move_mode(preview.show_move_mode)

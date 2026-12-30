@@ -16,6 +16,8 @@ signal result_confirmed
 signal start_battle_requested
 ## 상단 좌측 [T] 적 공격 범위 토글 버튼을 누를 때 낸다(#910).
 signal threat_toggled
+## `[Z] 이동 취소`를 눌렀을 때.
+signal undo_requested
 ## `[Esc] 메뉴`를 눌렀을 때. 전투 화면이 Esc와 같은 규칙으로 일시정지 메뉴를 연다.
 signal menu_requested
 
@@ -241,6 +243,9 @@ const UNIT_CARD_FACE: int = 24
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
+## 이동 취소 버튼과 턴 종료 사이, 취소할 수 없을 때 붙는 주사위 그림의 크기(논리 px).
+const UNDO_GAP: float = 4.0
+const UNDO_DIE_SIZE: int = 20
 ## 맵 설명과 가리킨 칸의 간격. 앞의 간격에 빈 자리가 없을 때만 다음 간격을 본다.
 const UNIT_TIP_GAPS: Array[int] = [TOOLTIP_GAP, 28, 52]
 
@@ -352,6 +357,7 @@ var _reflex_lesson_label: Label = UiType.note("")
 var reflex_skip_button: Button = Button.new()
 ## 기름에서 넘어진 아군이 자기 턴에 이동력을 내고 일어나는 버튼(#500 2a). 턴 종료 버튼 바로 위에 둔다.
 var stand_button: Button = Button.new()
+var undo_button: Button = HoverTooltip.HoverButton.new()
 ## 상단 좌측 3막 런 트랙 배지와 [T] 적 공격 범위 토글 버튼(#910).
 var top_left_badge: PanelContainer = PanelContainer.new()
 ## 왼쪽 위 칸 바로 아래의 가진 골드(#1165). 0이면 숨긴다. 첫 전투에 쓸 일 없는 숫자를 보이지 않는다.
@@ -565,7 +571,7 @@ func feedback_obstacles() -> Array[Rect2]:
 ## 지금 보이는 고정 패널과 고정한 스킬 설명의 자리. 잠깐 뜨는 호버 설명은 넣지 않는다.
 func panel_rects() -> Array[Rect2]:
 	var result: Array[Rect2] = []
-	for panel: Control in [top_left_badge, gold_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, stand_button, reflex_banner, _tooltip.pinned]:
+	for panel: Control in [top_left_badge, gold_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, undo_button, stand_button, reflex_banner, _tooltip.pinned]:
 		if panel.is_visible_in_tree():
 			result.append(panel.get_global_rect())
 	if preview_label.is_visible_in_tree() and not preview_label.text.is_empty():
@@ -590,7 +596,7 @@ func is_over_panel(point: Vector2) -> bool:
 	var order: CombatTurnOrderScroll = $OrderScroll
 	if order.is_visible_in_tree() and order.covers(order.get_global_transform().affine_inverse() * point):
 		return true
-	for panel: Control in [top_left_badge, gold_badge, $UnitDetails/UnitPanel, $CombatLog, $EndTurn, stand_button, reflex_banner]:
+	for panel: Control in [top_left_badge, gold_badge, $UnitDetails/UnitPanel, $CombatLog, $EndTurn, undo_button, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
 			return true
 	return false
@@ -647,6 +653,9 @@ func _ready() -> void:
 		if target == unit_label or target == gold_amount:
 			var rect: Rect2 = (gold_badge if target == gold_amount else target).get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
+		if target == undo_button:
+			var beside: Rect2 = undo_button.get_global_rect()
+			return Vector2(minf(beside.position.x, get_global_rect().end.x - TOOLTIP_LEFT - tooltip_size.x), beside.position.y - TOOLTIP_GAP - tooltip_size.y)
 		if target == threat_button:
 			return Vector2(left, top_left_badge.get_global_rect().end.y + TOOLTIP_GAP)
 		# 다른 수치나 상태를 덮지 않게 유닛 정보 바로 아래에 둔다.
@@ -984,6 +993,7 @@ func _configure_end_and_stand() -> void:
 	speed_hint.add_theme_constant_override("shadow_offset_y", 1)
 	speed_hint.hide()
 	add_child(speed_hint)
+	_configure_undo()
 	stand_button.name = "StandUp"
 	stand_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	stand_button.offset_left = -124.0
@@ -995,6 +1005,42 @@ func _configure_end_and_stand() -> void:
 	stand_button.visible = false
 	stand_button.pressed.connect(func() -> void: action_selected.emit("stand_up"))
 	add_child(stand_button)
+
+
+## 턴 종료 왼쪽의 이동 취소. 취소할 이동이 있거나 주사위를 굴려 취소할 수 없게 된 바로 뒤에만 보인다.
+func _configure_undo() -> void:
+	undo_button.name = "UndoMove"
+	undo_button.focus_mode = Control.FOCUS_NONE
+	undo_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	undo_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	undo_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	undo_button.offset_left = end_button.offset_left - UNDO_GAP
+	undo_button.offset_right = undo_button.offset_left
+	undo_button.offset_top = end_button.offset_bottom
+	undo_button.offset_bottom = end_button.offset_bottom
+	undo_button.custom_minimum_size.y = end_button.offset_bottom - end_button.offset_top
+	undo_button.add_theme_constant_override("icon_max_width", UNDO_DIE_SIZE)
+	UiFrames.paint_button(undo_button, "button", 6)
+	# 누를 수 없을 때는 까닭을 알리는 자리라 그림과 글이 읽혀야 한다.
+	undo_button.add_theme_color_override("font_disabled_color", TEXT_SECONDARY)
+	undo_button.add_theme_color_override("icon_disabled_color", Color.WHITE)
+	# 소리는 단축키와 함께 전투 화면이 낸다.
+	undo_button.set_meta(&"press_cue", &"")
+	undo_button.pressed.connect(func() -> void: undo_requested.emit())
+	undo_button.hide()
+	add_child(undo_button)
+	_tooltip.attach(undo_button)
+
+
+## 이동 취소 버튼. locked면 주사위 그림으로 까닭을 보인다.
+func show_undo(available: bool, locked: bool) -> void:
+	undo_button.visible = available or locked
+	undo_button.disabled = locked
+	undo_button.icon = DiceArt.badge(20) if locked else null
+	undo_button.text = tr("취소 불가") if locked else tr("[Z] 이동 취소")
+	undo_button.tooltip_text = (tr("취소 불가\n이동하며 주사위를 굴림") if locked
+		else tr("이동 취소\n마지막 이동을 되돌림") + HoverTooltip.DETAIL_BREAK + tr("주사위 굴림, 공격, 스킬, 턴 종료 뒤에는 취소 불가"))
+	undo_button.reset_size()
 
 
 ## 우측 하단 턴 종료 위의 기록과 ≡ 펼침(#910, #962). 맵을 덜 가리게 틀 없이 어두운 판만 깐다.

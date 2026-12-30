@@ -604,6 +604,19 @@ func animate_movement(unit: CombatUnit, cell: Vector2i) -> void:
 		_callbacks.follow_turn_tile.call(unit, cell)
 
 
+## 이동을 취소하기 직전. 서 있던 자리에 잔상을 남겨 어디에서 돌아갔는지 보인다.
+func leave_undone(unit: CombatUnit) -> void:
+	_drop_pose(unit)
+	_hit_effects.play_afterimage(unit)
+
+
+## 이동을 취소한 직후. 되돌아온 자리에서 팔랑크스가 다시 켜져도 새로 켜진 것으로 알리지 않는다.
+func settle_undone(unit: CombatUnit) -> void:
+	_phalanx_seeded = false
+	if not _is_low(unit):
+		_low_units.erase(unit.get_instance_id())
+
+
 func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	var destination: Vector2 = _map.map_to_local(cell)
 	if _is_muted():

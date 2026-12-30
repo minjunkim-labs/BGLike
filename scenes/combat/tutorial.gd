@@ -42,6 +42,8 @@ var _step: String = ""
 ## 유닛 턴마다 고른 한 줄 안내의 이름. 키는 라운드와 유닛이다. 한 턴에 하나만 보이고 그 턴이 끝날 때까지 남는다.
 var _turn_hints: Dictionary[String, String] = {}
 var _reacting: bool = false
+## 이동 단계를 이번 전투의 이동으로 끝냈는지. 그 이동을 취소하면 다시 안내한다.
+var _learned_move: bool = false
 ## 주사위가 떠 있어 한 줄 안내를 미뤘다. 사라지면 다시 고른다.
 var _waits_for_dice: bool = false
 ## 미리보기에서 읽은 조건.
@@ -97,6 +99,7 @@ func begin_stage(first_stage: bool) -> void:
 	_turn_hints.clear()
 	_advice_key = []
 	_reacting = false
+	_learned_move = false
 	overlay.hide_all()
 
 
@@ -142,6 +145,7 @@ func battle_started() -> void:
 func command_done(actor: CombatUnit, command: CombatSelection.Command) -> void:
 	match command.kind:
 		CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT:
+			_learned_move = _learned_move or not is_seen(TutorialContent.MOVE)
 			_finish_step(TutorialContent.MOVE)
 		CombatSelection.Command.Kind.STAND_UP:
 			pass
@@ -150,8 +154,16 @@ func command_done(actor: CombatUnit, command: CombatSelection.Command) -> void:
 			_finish_step(TutorialContent.ATTACK if basic else TutorialContent.SKILL)
 
 
+## 이동을 취소했다. 이동 단계를 끝낸 이동까지 모두 취소해 제자리면 그 단계부터 다시 안내한다.
+func move_undone(actor: CombatUnit) -> void:
+	if _learned_move and _first_stage and actor.movement_left == actor.get_movement():
+		_learned_move = false
+		_seen.erase(TutorialContent.MOVE)
+
+
 ## 아군이 `턴 종료`를 누를 때, 턴이 넘어가기 전에 부른다.
 func turn_ending() -> void:
+	_learned_move = false
 	_finish_step(TutorialContent.END_TURN)
 
 
@@ -166,6 +178,7 @@ func battle_won() -> void:
 
 
 func skip() -> void:
+	_learned_move = false
 	for step: String in TutorialContent.STEPS:
 		_finish_step(step)
 	_tell_free = false

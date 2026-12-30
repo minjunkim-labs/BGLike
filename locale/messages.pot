@@ -33,6 +33,7 @@
 # res://scenes/combat/log_style.gd
 # res://scenes/combat/loot.gd
 # res://scenes/combat/map.gd
+# res://scenes/combat/move_undo.gd
 # res://scenes/combat/pinned_card.gd
 # res://scenes/combat/pit_rims.gd
 # res://scenes/combat/popup.gd
@@ -1265,6 +1266,10 @@ msgstr ""
 
 #: scenes/combat/battle.gd
 msgid "적 %d명의 공격 범위"
+msgstr ""
+
+#: scenes/combat/battle.gd
+msgid "%s 이동 취소"
 msgstr ""
 
 #: scenes/combat/battle.tscn
@@ -3370,6 +3375,30 @@ msgid "[Space] 빨리 보기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "취소 불가"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "[Z] 이동 취소"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid ""
+"취소 불가\n"
+"이동하며 주사위를 굴림"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid ""
+"이동 취소\n"
+"마지막 이동을 되돌림"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "주사위 굴림, 공격, 스킬, 턴 종료 뒤에는 취소 불가"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid "≡"
 msgstr ""
 
@@ -3837,6 +3866,10 @@ msgstr ""
 
 #: scenes/help_pages.gd
 msgid "적 공격 범위"
+msgstr ""
+
+#: scenes/help_pages.gd
+msgid "이동 취소 (주사위를 굴리기 전)"
 msgstr ""
 
 #: scenes/help_pages.gd
