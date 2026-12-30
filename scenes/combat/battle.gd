@@ -67,7 +67,7 @@ var movement_cells: Array[Vector2i] = []
 var attack_reach_cells: Array[Vector2i] = []
 ## 닿는 칸을 보이고 있는 이동 칸. 없으면 (-1, -1)이다.
 var _reach_stand: Vector2i = Vector2i(-1, -1)
-## 마우스가 맵을 떠났는데 효시의 띠를 위해 마지막으로 가리킨 칸을 남겨 두었는지.
+## 마우스가 버튼이나 설명 위에 있는데 효시의 띠를 위해 가리킨 칸을 남겨 두었는지.
 var _whistle_kept: bool = false
 var action_range_cells: Array[Vector2i] = []
 var _last_ally: CombatUnit
@@ -897,7 +897,7 @@ func _hover_floor(screen_position: Vector2) -> void:
 	# 창이나 버튼 위에서는 그 아래 깔린 칸을 가리키는 것이 아니다.
 	elif get_viewport().gui_get_hovered_control() != null:
 		cell = Vector2i(-1, -1)
-	_whistle_kept = false
+	_whistle_kept = aiming and get_viewport().gui_get_hovered_control() != null
 	_point_at(cell)
 
 

@@ -212,6 +212,17 @@ func _test_reach_from_pointed_cell() -> void:
 	selection.reset()
 	battle.call("_update_turn_ui")
 	_check(selection.hover_cell == Vector2i(-1, -1) and map._stand_overlays.is_empty(), "효시를 그만두면 옛 칸을 칠하지 않음")
+	selection.choose_action(archer, actions, "whistle")
+	var button: Vector2 = (hud.get("_portraits")[archer] as Button).get_global_rect().get_center()
+	battle.camera.pan((point.call(Vector2i(2, 2)) as Vector2) - button)
+	await process_frame
+	await process_frame
+	await _hover_point(button)
+	var beneath: Vector2i = selection.hover_cell
+	selection.reset()
+	battle.call("_update_turn_ui")
+	_check(beneath != Vector2i(-1, -1) and selection.hover_cell == Vector2i(-1, -1), "턴 순서 초상 위에서 효시가 끝나도 그 밑 칸을 비움: %s" % beneath)
+	battle.camera.reset()
 	_reset_units()
 
 
