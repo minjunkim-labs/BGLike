@@ -3661,8 +3661,8 @@ msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "아이템을 캐릭터에게 끌어다 놓으세요."
 
 #: scenes/combat/tutorial_content.gd
-msgid "HP는 막이 바뀔 때만 가득 찹니다."
-msgstr "HP는 막이 바뀔 때만 가득 찹니다."
+msgid "막이 바뀌면 HP가 가득 찹니다."
+msgstr "막이 바뀌면 HP가 가득 찹니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "살 물건을 고르세요."

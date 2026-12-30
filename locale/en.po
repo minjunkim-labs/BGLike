@@ -3670,8 +3670,8 @@ msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "Drag an item onto a character."
 
 #: scenes/combat/tutorial_content.gd
-msgid "HP는 막이 바뀔 때만 가득 찹니다."
-msgstr "HP refills only between acts."
+msgid "막이 바뀌면 HP가 가득 찹니다."
+msgstr "HP refills between acts."
 
 #: scenes/combat/tutorial_content.gd
 msgid "살 물건을 고르세요."

@@ -149,7 +149,7 @@ static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	return {
 	PREPARATION: [
 		GuideStep.new(["Item*", "BagItem*"], TranslationServer.tr("아이템을 캐릭터에게 끌어다 놓으세요.")),
-		GuideStep.new(["Health0"], TranslationServer.tr("HP는 막이 바뀔 때만 가득 찹니다.")),
+		GuideStep.new(["Health0"], TranslationServer.tr("막이 바뀌면 HP가 가득 찹니다.")),
 	],
 	SHOP: [
 		GuideStep.new(["Stock*"], TranslationServer.tr("살 물건을 고르세요.")),
