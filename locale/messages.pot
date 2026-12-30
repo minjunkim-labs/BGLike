@@ -1434,6 +1434,7 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
+#: scenes/hub/forge_screen.gd
 msgid "강화 +%d"
 msgstr ""
 
@@ -3963,7 +3964,7 @@ msgid "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "강화"
+msgid "최대 +%d"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -3973,7 +3974,7 @@ msgstr ""
 #: scenes/hub/forge_screen.gd
 msgid ""
 "고정\n"
-"이번 재련에서 이 수치를 지킵니다. 이 수치가 받을 점수는 사라지고, 파손은 막지 못합니다."
+"이번 재련에서 이 수치를 지킵니다. 이 수치에 나온 강화는 사라지고, 부서지는 것은 막지 못합니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -3981,15 +3982,15 @@ msgid "힘 주사위 고르기"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "파손 %d%%"
+msgid "부서짐"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "평균 %.1f점"
+msgid "그대로"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "지금보다"
+msgid "좋아짐"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -3997,19 +3998,19 @@ msgid "%s의 힘 d%d"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "절대실패는 파손입니다. 장비가 사라집니다."
+msgid "이 주사위로는 강화가 나오지 않습니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 %d~%d에서는 강화가 오르지 않습니다."
+msgid "눈이 높을수록 강화가 큽니다. 한 번에 %s까지 나옵니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 두 수치에 무작위로 나눕니다."
+msgid "지금보다 좋아지지 않으면 이전 수치를 지킬 수 있습니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 받고 +3에서 멈춥니다."
+msgid "절대실패가 나오면 장비가 부서져 사라집니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -4037,15 +4038,11 @@ msgid "새 수치"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "강화 %d점"
+msgid "나빠짐"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "눈이 낮아 강화를 얻지 못했습니다."
-msgstr ""
-
-#: scenes/hub/forge_screen.gd
-msgid "파손"
+msgid "한쪽만 오름"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -4057,7 +4054,11 @@ msgid "비용을 돌려받았습니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "%d점"
+msgid "눈이 낮아 강화가 나오지 않았습니다."
+msgstr ""
+
+#: scenes/hub/forge_screen.gd
+msgid "새로 나온 강화"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -4065,7 +4066,7 @@ msgid "고정해서 사라짐"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "%d점까지만 받음"
+msgid "중 +%d만 받음"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
@@ -4073,7 +4074,7 @@ msgid "재련 결과를 고르지 않음"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
-msgid "받으면 이전 강화에 더해지지 않고 새 수치로 바뀝니다."
+msgid "유지하면 이전 수치 그대로입니다. 받으면 새 수치로 바뀝니다."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd

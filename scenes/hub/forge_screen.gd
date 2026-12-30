@@ -1,12 +1,13 @@
 class_name ForgeScreen
 extends HubScreen
 ## 재련소 화면(#1168). 왼쪽에서 장비를, 오른쪽에서 굴릴 주사위를 고르고 아래 칸에서 재련하거나 분해한다.
-## 굴리기 전에 파손 확률과 얻을 강화를 막대로 보이고, 자세한 규칙은 올렸을 때만 보인다.
+## 굴리기 전에 부서질지, 그대로일지, 더 좋아질지를 확률로 보이고, 자세한 규칙은 올렸을 때만 보인다.
 
 const BAG_COLUMNS: int = 6
-const ROLLER_HEIGHT: float = 110.0
+const ROLLER_HEIGHT: float = 94.0
 const PORTRAIT_SIDE: float = 24.0
 const FOCUS_GAP: float = 2.0
+const FATE_TONES: Array[Color] = [UiType.BAD_COLOR, UiType.TEXT_COLOR, UiType.GOOD_COLOR]
 const VERDICT_WIDTH: float = 230.0
 const RESULT_CARD_HEIGHT: float = 84.0
 const CHOICE_HEIGHT: float = 22.0
@@ -264,26 +265,28 @@ func _fill_work() -> void:
 		_add_rollers(item)
 
 
-## 강화할 수 있는 수치마다 한 줄. 실제 수치와 강화 칸, 이번 재련에서 지키는 버튼이다.
+## 강화할 수 있는 수치마다 한 줄. 실제 수치, 그 가운데 강화의 몫과 한도, 이번 재련에서 지키는 버튼이다.
 func _add_stats(item: Dictionary) -> void:
 	var lines: Array[ItemComparison.Row] = _refinable_rows(item)
-	work.add_child(_stat_grid(item, lines, func(row: ItemComparison.Row) -> Array[Control]:
-		return [_hold_button(row.stat)] if lines.size() > 1 else [] as Array[Control], true))
+	work.add_child(_stat_grid(lines, func(row: ItemComparison.Row) -> Array[Control]:
+		var refined: Label = UiType.body(tr("강화 +%d") % row.bonus)
+		refined.add_theme_color_override("font_color", UiType.LIT_COLOR if row.bonus > 0 else UiType.DIM_COLOR)
+		var limit: int = maxi(CombatLoot.enhancement(item, row.stat), CombatLoot.ENHANCE_LIMIT)
+		var tail: Array[Control] = [refined, _dim_label(tr("최대 +%d") % CombatLoot.enhance_value(row.stat, limit))]
+		if lines.size() > 1:
+			tail.append(_hold_button(row.stat))
+		return tail))
 
 
-## 그림, 이름, 값, 강화 칸을 세로로 맞춘 표. tail은 줄마다 끝에 붙일 것을 만든다. 모든 줄이 같은 수를 돌려준다.
-## named이면 강화 칸 앞에 이름을 적는다. 좁은 결과 칸에서는 굴리기 전에 본 칸이라 그림만 둔다.
-func _stat_grid(item: Dictionary, lines: Array[ItemComparison.Row], tail: Callable, named: bool = false) -> GridContainer:
+## 그림, 이름, 값을 세로로 맞춘 표. tail은 줄마다 끝에 붙일 것을 만든다. 모든 줄이 같은 수를 돌려준다.
+func _stat_grid(lines: Array[ItemComparison.Row], tail: Callable) -> GridContainer:
 	var grid: GridContainer = GridContainer.new()
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 4)
 	for row: ItemComparison.Row in lines:
 		var parts: Array[Control] = [UiType.icon(load(CombatLoot.stat_icon_path(row.stat)) as Texture2D, 12.0),
-			_dim_label(CombatLoot.stat_label(row.stat)), UiType.value(row.value),
-			ForgeMarks.Pips.new(CombatLoot.enhancement(item, row.stat))]
-		if named:
-			parts.insert(3, _dim_label(tr("강화")))
+			_dim_label(CombatLoot.stat_label(row.stat)), UiType.value(row.value)]
 		parts.append_array(tail.call(row))
 		grid.columns = parts.size()
 		for part: Control in parts:
@@ -302,7 +305,7 @@ func _hold_button(stat: String) -> Button:
 	button.toggle_mode = true
 	button.set_pressed_no_signal(stat in held)
 	button.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	button.tooltip_text = tr("고정\n이번 재련에서 이 수치를 지킵니다. 이 수치가 받을 점수는 사라지고, 파손은 막지 못합니다.")
+	button.tooltip_text = tr("고정\n이번 재련에서 이 수치를 지킵니다. 이 수치에 나온 강화는 사라지고, 부서지는 것은 막지 못합니다.")
 	UiFrames.put(button, "pressed", UiFrames.box("slot_gold", 6, 2))
 	UiFrames.put(button, "hover_pressed", UiFrames.box("slot_gold_hover", 6, 2))
 	button.add_theme_stylebox_override("focus", _focus_ring())
@@ -337,7 +340,7 @@ func _add_rollers(item: Dictionary) -> void:
 	var now: int = _points(item, stats.filter(func(stat: String) -> bool: return stat not in held))
 	for ally: int in allies:
 		line.add_child(_roller_card(ally, ForgeRules.odds(_sides(ally), stats.size(), stats.size() - held.size(),
-			forge.party[ally].get_absolute_faces(CombatUnit.Ability.STRENGTH)), stats.size(), now, group))
+			forge.party[ally].get_absolute_faces(CombatUnit.Ability.STRENGTH)), now, group))
 
 
 func _sides(ally: int) -> int:
@@ -349,8 +352,8 @@ static func _points(item: Dictionary, stats: Array[String]) -> int:
 	return stats.reduce(func(sum: int, stat: String) -> int: return sum + CombatLoot.enhancement(item, stat), 0)
 
 
-## now는 고정하지 않은 수치의 지금 강화다. 평균이 그보다 얼마나 높고 낮은지 ▲▼로 적는다.
-func _roller_card(ally: int, odds: ForgeRules.Odds, stat_count: int, now: int, group: ButtonGroup) -> Button:
+## now는 고정하지 않은 수치의 지금 강화다. 이 주사위로 재련하면 어떻게 되는지를 띠와 확률로 보인다.
+func _roller_card(ally: int, odds: ForgeRules.Odds, now: int, group: ButtonGroup) -> Button:
 	var unit: CombatUnit = forge.party[ally]
 	var card: Button = make_button("", "Roller_%d" % ally)
 	card.custom_minimum_size = Vector2(0.0, ROLLER_HEIGHT)
@@ -366,42 +369,59 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, stat_count: int, now: int, g
 	unit_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head: HBoxContainer = UiType.row([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), PORTRAIT_SIDE), unit_name,
 		UiType.icon(load(CombatUnit.ABILITY_ICON_DIR + "strength.png") as Texture2D, 12.0), UiType.value("d%d" % odds.faces.size())])
-	var chance: Label = UiType.value(tr("파손 %d%%") % roundi(odds.break_chance * 100.0))
-	chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
-	chance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var gain: Label = UiType.value(tr("평균 %.1f점") % snappedf(odds.average, 0.1))
-	var step: float = snappedf(odds.average, 0.1) - now
-	# 글의 색은 막대와 짝이다. 초록은 강화, 빨강은 파손이다.
-	gain.add_theme_color_override("font_color", UiType.GOOD_COLOR)
-	var change: Label = UiType.value("=" if is_zero_approx(step) else "%s%.1f" % ["▲" if step > 0.0 else "▼", absf(step)])
-	change.add_theme_color_override("font_color", ItemComparison.SAME_COLOR if is_zero_approx(step)
-		else ItemComparison.BETTER_COLOR if step > 0.0 else ItemComparison.WORSE_COLOR)
-	var against: HBoxContainer = UiType.row([_dim_label(tr("지금보다")), change], 4)
-	against.alignment = BoxContainer.ALIGNMENT_END
-	var lines: VBoxContainer = UiType.column([head, ForgeMarks.FaceBars.new(odds), UiType.row([chance, gain], 2), against], 1)
+	var percents: Array[int] = _fate_percents(odds, now)
+	var fates: GridContainer = GridContainer.new()
+	fates.columns = 3
+	fates.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fates.add_theme_constant_override("h_separation", 5)
+	fates.add_theme_constant_override("v_separation", 0)
+	for fate: ForgeMarks.Fate in [ForgeMarks.Fate.BETTER, ForgeMarks.Fate.SAME, ForgeMarks.Fate.BROKEN]:
+		var fate_name: Label = UiType.body(_fate_name(fate))
+		fate_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var percent: Label = UiType.value("%d%%" % percents[fate])
+		percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var tone: Color = FATE_TONES[fate] if percents[fate] > 0 else UiType.DIM_COLOR
+		percent.add_theme_color_override("font_color", tone)
+		for part: Control in [ForgeMarks.FateMark.new(fate), fate_name, percent]:
+			fates.add_child(part)
+	var lines: VBoxContainer = UiType.column([head, ForgeMarks.FateBar.new(percents), fates], 3)
 	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 	card.add_child(lines)
-	card.tooltip_text = _odds_text(unit, odds, stat_count)
+	card.tooltip_text = _odds_text(unit, odds)
 	card.pressed.connect(func() -> void: roller = ally)
 	return card
 
 
-## 올렸을 때 보이는 규칙. 면마다의 점수는 막대가 이미 보인다.
-func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds, stat_count: int) -> String:
+## 결과마다의 백분율. 반올림해도 셋을 더하면 100이다.
+static func _fate_percents(odds: ForgeRules.Odds, now: int) -> Array[int]:
+	var broken: int = roundi(odds.break_chance * 100.0)
+	var better: int = mini(roundi(odds.better_chance(now) * 100.0), 100 - broken)
+	return [broken, 100 - broken - better, better]
+
+
+func _fate_name(fate: ForgeMarks.Fate) -> String:
+	return {ForgeMarks.Fate.BROKEN: tr("부서짐"), ForgeMarks.Fate.SAME: tr("그대로"), ForgeMarks.Fate.BETTER: tr("좋아짐")}[fate]
+
+
+## 올렸을 때 보이는 규칙.
+func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 	var sides: int = odds.faces.size()
 	var absolute: int = odds.faces.count(ForgeRules.Odds.ABSOLUTE)
-	var lowest: int = CombatChecks.step(sides)
-	var highest: int = CombatChecks.face_value(sides, sides - absolute)
-	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), sides],
-		tr("절대실패는 파손입니다. 장비가 사라집니다.")]
-	if ForgeRules.total_of(highest) == 0:
-		lines.append(tr("눈 %d~%d에서는 강화가 오르지 않습니다.") % [lowest, highest])
+	var stats: Array[String] = forge.loot.enhanceable_stats(_shown_item())
+	var lines: PackedStringArray = [tr("%s의 힘 d%d") % [unit.get_short_name(), sides]]
+	var most: int = mini(ForgeRules.total_of(CombatChecks.face_value(sides, sides - absolute)), CombatLoot.ENHANCE_LIMIT)
+	if most == 0:
+		lines.append(tr("이 주사위로는 강화가 나오지 않습니다."))
 	else:
-		lines.append((tr("눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 두 수치에 무작위로 나눕니다.") if stat_count > 1
-			else tr("눈 %d~%d에서는 높을수록 강화가 큽니다. %d~%d점을 받고 +3에서 멈춥니다.")) % [
-				lowest, highest, ForgeRules.total_of(lowest), ForgeRules.total_of(highest)])
+		var limits: PackedStringArray = []
+		for stat: String in stats:
+			if stat not in held:
+				limits.append("%s +%d" % [CombatLoot.stat_label(stat), CombatLoot.enhance_value(stat, most)])
+		lines.append(tr("눈이 높을수록 강화가 큽니다. 한 번에 %s까지 나옵니다.") % ", ".join(limits))
+	lines.append(tr("지금보다 좋아지지 않으면 이전 수치를 지킬 수 있습니다."))
+	lines.append(tr("절대실패가 나오면 장비가 부서져 사라집니다."))
 	if absolute > 0:
-		lines.append((tr("절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다.") if stat_count == 1
+		lines.append((tr("절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다.") if stats.size() == 1
 			else tr("절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다.") if held.is_empty()
 			else tr("절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다.")) % absolute)
 	return "\n".join(lines)
@@ -432,7 +452,7 @@ func _add_result(item: Dictionary) -> void:
 		if not locked:
 			var outcome: HubDie.Outcome = _outcome(last_roll, item)
 			die.settle(last_roll.face, outcome)
-			_add_verdict(words, outcome)
+			_add_verdict(words, item)
 	if last_roll != null and last_roll.broken and not locked:
 		# 고를 수치가 없어도 자리를 비워 두어 주사위가 멈추면서 내려가지 않게 한다.
 		var gone: Control = Control.new()
@@ -440,7 +460,7 @@ func _add_result(item: Dictionary) -> void:
 		work.add_child(gone)
 		return
 	var others: Array[Dictionary] = [item]
-	var before: PanelContainer = _result_card(tr("이전 수치"), _stat_grid(item, _refinable_rows(item), _change_label))
+	var before: PanelContainer = _result_card(tr("이전 수치"), _stat_grid(_refinable_rows(item), _change_label))
 	var choice: HBoxContainer = UiType.row([before], 6)
 	work.add_child(choice)
 	if locked:
@@ -450,7 +470,7 @@ func _add_result(item: Dictionary) -> void:
 		choice.add_child(room)
 		return
 	var next: Dictionary = CombatLoot.with_enhancement(item, forge.pending.enhance)
-	var after: PanelContainer = _result_card(tr("새 수치"), _stat_grid(next, _refinable_rows(next, others), _change_label))
+	var after: PanelContainer = _result_card(tr("새 수치"), _stat_grid(_refinable_rows(next, others), _change_label))
 	choice.add_child(after)
 	_add_choice(before.get_child(0) as VBoxContainer, after.get_child(0) as VBoxContainer)
 
@@ -479,42 +499,48 @@ func _result_card(title: String, stats: GridContainer) -> PanelContainer:
 	return card
 
 
-## 나온 강화를 크게 적고, 아래에 수치마다 받은 몫과 사라진 까닭을 적는다.
-func _add_verdict(words: VBoxContainer, outcome: HubDie.Outcome) -> void:
-	var total: int = ForgeRules.total_of(last_roll.value)
-	var head: String = tr("강화 %d점") % total
-	var tone: Color = UiType.LIT_COLOR if outcome == HubDie.Outcome.HIT else UiType.TEXT_COLOR
-	var big: Label = UiType.number("")
-	words.add_child(big)
+## 전보다 어떻게 되었는지 크게 적고, 아래에 수치마다 새로 나온 강화와 사라진 까닭을 적는다. 굴리기 전에 본 이름을 그대로 쓴다.
+func _add_verdict(words: VBoxContainer, before: Dictionary) -> void:
+	var head: String = tr("절대성공")
+	var tone: Color = UiType.LIT_COLOR
 	match last_roll.kind:
 		CombatChecks.Face.NORMAL:
-			if total == 0:
-				words.add_child(UiType.wrapped(UiType.body(tr("눈이 낮아 강화를 얻지 못했습니다."))))
-			else:
-				for stat: String in last_roll.shares:
-					words.add_child(_share_line(stat))
+			var stats: Array[String] = forge.loot.enhanceable_stats(before)
+			var step: int = -_points(before, stats)
+			for stat: String in stats:
+				step += int(last_roll.enhance[stat])
+			var moved: bool = stats.any(func(stat: String) -> bool: return last_roll.enhance[stat] != CombatLoot.enhancement(before, stat))
+			head = tr("좋아짐") if step > 0 else tr("나빠짐") if step < 0 else tr("한쪽만 오름") if moved else tr("그대로")
+			tone = UiType.GOOD_COLOR if step > 0 else UiType.BAD_COLOR if step < 0 else UiType.TEXT_COLOR
 		CombatChecks.Face.ABSOLUTE_FAILURE:
-			head = tr("파손")
-			words.add_child(UiType.wrapped(UiType.body(tr("장비가 부서져 사라졌습니다."))))
+			head = tr("부서짐")
 			tone = UiType.BAD_COLOR
-		CombatChecks.Face.ABSOLUTE_SUCCESS:
-			head = tr("절대성공")
-			words.add_child(UiType.wrapped(UiType.body(tr("비용을 돌려받았습니다."))))
-			tone = ForgeMarks.BONUS_COLOR
-	big.text = head
+	var big: Label = UiType.number(head)
 	big.add_theme_color_override("font_color", tone)
+	words.add_child(big)
+	if last_roll.kind == CombatChecks.Face.ABSOLUTE_FAILURE:
+		words.add_child(UiType.wrapped(UiType.body(tr("장비가 부서져 사라졌습니다."))))
+	elif last_roll.kind == CombatChecks.Face.ABSOLUTE_SUCCESS:
+		words.add_child(UiType.wrapped(UiType.body(tr("비용을 돌려받았습니다."))))
+	elif ForgeRules.total_of(last_roll.value) == 0:
+		words.add_child(UiType.wrapped(UiType.body(tr("눈이 낮아 강화가 나오지 않았습니다."))))
+	else:
+		words.add_child(_dim(tr("새로 나온 강화")))
+		for stat: String in last_roll.shares:
+			words.add_child(_share_line(stat))
 
 
-## 수치 하나가 받은 몫. 고정했거나 한도를 넘어 사라진 점수는 까닭을 붙인다.
+## 수치 하나에 새로 나온 강화. 고정했거나 한도를 넘어 사라진 몫은 까닭을 붙인다.
 func _share_line(stat: String) -> HBoxContainer:
 	var share: int = last_roll.shares[stat]
 	var kept: int = 0 if stat in held else mini(share, CombatLoot.ENHANCE_LIMIT)
-	var amount: Label = UiType.value(tr("%d점") % share)
+	var amount: Label = UiType.value("+%d" % CombatLoot.enhance_value(stat, share))
 	amount.add_theme_color_override("font_color", UiType.LIT_COLOR if kept > 0 else UiType.DIM_COLOR)
 	var line: HBoxContainer = UiType.row([UiType.icon(load(CombatLoot.stat_icon_path(stat)) as Texture2D, 12.0),
 		_dim_label(CombatLoot.stat_label(stat)), amount], 4)
 	if kept < share:
-		line.add_child(UiType.body(tr("고정해서 사라짐") if stat in held else tr("%d점까지만 받음") % CombatLoot.ENHANCE_LIMIT))
+		line.add_child(UiType.body(tr("고정해서 사라짐") if stat in held
+			else tr("중 +%d만 받음") % CombatLoot.enhance_value(stat, CombatLoot.ENHANCE_LIMIT)))
 	return line
 
 
@@ -536,7 +562,7 @@ func _fill_detail() -> void:
 		return
 	if _has_result():
 		if not locked:
-			detail.add_child(_dim(tr("받으면 이전 강화에 더해지지 않고 새 수치로 바뀝니다.")))
+			detail.add_child(_dim(tr("유지하면 이전 수치 그대로입니다. 받으면 새 수치로 바뀝니다.")))
 		return
 	head.add_child(_dismantle_button(item))
 	if not stats.is_empty():
