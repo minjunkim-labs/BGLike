@@ -393,7 +393,7 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 
 ## 상태 아이콘 (#963)
 
-[#963](https://github.com/minjunkim-labs/BGLike/issues/963), 2026-12-13: 유닛 머리 위 상태 표시를 글자에서 아이콘으로 바꾼다. 표시 규칙(자리·3칸과 `+n`·순서·호버)은 [전투 화면 정보 정리](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 있다. 아래는 그림 규칙이다.
+[#963](https://github.com/minjunkim-labs/BGLike/issues/963), 2026-12-13: 유닛 머리 위 상태 표시를 글자에서 아이콘으로 바꾼다. 표시 규칙(자리·3칸과 점 셋·순서·호버)은 [전투 화면 정보 정리](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 있다. 아래는 그림 규칙이다.
 
 - 밀도: 16×16 RGBA 원본을 최종 크기로 찍고 0.5배(8 논리px)로 표시한다. [도트 규칙](#도트-규칙)의 밀도와 같아 1280×720에서 텍셀 1개가 창 1px이다. 축소·재표본화를 하지 않는다. 표시는 `pixel_art.tres`를 쓰는 자식 노드(`StatusIcons`)가 맡아 배율 3에서도 텍셀 폭이 고르다.
 - 외곽선: 모양의 비어 있는 4방향 이웃 1px을 `#090B0E`로 칠한다. [상태 이상 효과](#상태-이상-효과-635)와 같은 방식이다. 16px에서는 2px 윤곽이 모양을 덮으므로 쓰지 않는다.

@@ -879,7 +879,7 @@ func _refresh_body_hover() -> void:
 	_sync_threat_hover()
 
 
-## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
+## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, 점 셋이면 숨은 상태 모두의 설명을 띄운다(#963).
 ## 아이콘이 겹치면 앞에 그려진 유닛의 것을 고른다(#986).
 func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> void:
 	if not in_place:
