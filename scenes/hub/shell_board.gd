@@ -1,6 +1,6 @@
 class_name ShellBoard
 extends Control
-## 조개를 올리는 판(#1167). 눈 2~17의 칸 16개와 오른쪽의 절대성공 칸을 그리고, 가리킨 자리를 알린다.
+## 조개를 올리는 판(#1167). 눈 2~17의 칸 16개와, 절대성공 면이 있는 아군이 있으면 오른쪽의 절대성공 칸을 그리고, 가리킨 자리를 알린다.
 ## 규칙은 ShellClubRules가 갖고 여기서는 자리를 고르고 보이기만 한다. 자리는 규칙의 반 칸 좌표다.
 
 ## 자리에 조개를 올리거나(참) 되돌리려(거짓) 할 때.
@@ -9,7 +9,8 @@ signal spot_used(spot: Vector2i, placing: bool)
 signal spot_pointed
 
 const NOWHERE: Vector2i = Vector2i(-2, -2)
-const CELL: Vector2 = Vector2(50, 39)
+## 판의 크기. 절대성공 칸이 없으면 눈의 칸이 그 자리까지 넓어진다.
+const SIZE: Vector2 = Vector2(286, 168)
 const GAP: float = 4.0
 ## 두 칸 사이의 선과 모서리로 치는 폭. 틈의 가운데에서 이만큼까지다.
 const LINE_REACH: float = 8.0
@@ -19,7 +20,7 @@ const CHIP_ICON: float = 12.0
 const CHIP_DROP: float = 10.0
 ## 절대성공 칸의 바닥에서 조개까지의 높이.
 const JACKPOT_CHIP_RISE: float = 40.0
-const BOLD: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
+const BOLD: Font = preload("res://scenes/ui/fonts/value_font.tres")
 const TEXT_SIZE: int = 12
 const CHIP_FILL: Color = Color("161a22")
 const CHIP_EDGE: Color = Color("e5a952")
@@ -30,6 +31,9 @@ const FLASH_TIME: float = 0.4
 const LOST_TIME: float = 0.5
 
 var rules: ShellClubRules
+## 절대성공 칸을 보이는지.
+var has_jackpot: bool
+var cell_size: Vector2
 ## 방금 굴린 라운드. 멈춘 주사위(revealed)까지만 나온 눈의 칸과 딴 조개를 보이고, 아직 구르는 주사위의 결과는 감춘다.
 var result: ShellClubRules.RoundResult
 var revealed: int = 0
@@ -54,7 +58,10 @@ func _init(club: ShellClubRules) -> void:
 	rules = club
 	name = "Board"
 	focus_mode = Control.FOCUS_ALL
-	custom_minimum_size = Vector2(_grid_size().x + JACKPOT_GAP + JACKPOT_WIDTH, _grid_size().y)
+	has_jackpot = club.offers_jackpot()
+	var grid_width: float = SIZE.x - (JACKPOT_WIDTH + JACKPOT_GAP if has_jackpot else 0.0)
+	cell_size = ((Vector2(grid_width, SIZE.y) - Vector2.ONE * GAP * (ShellClubRules.COLUMNS - 1)) / ShellClubRules.COLUMNS).floor()
+	custom_minimum_size = SIZE
 	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	for index: int in range(ShellClubRules.PAYOUTS.size()):
 		var cell: Rect2 = _cell_rect(index)
@@ -62,7 +69,7 @@ func _init(club: ShellClubRules) -> void:
 		number.position = cell.position + Vector2(3, 3)
 		var payout: Label = UiType.value("×%d" % ShellClubRules.PAYOUTS[index])
 		payout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		payout.size = Vector2(CELL.x - 6, 14)
+		payout.size = Vector2(cell_size.x - 6, 14)
 		payout.position = cell.position + Vector2(3, 6)
 		add_child(number)
 		add_child(payout)
@@ -80,6 +87,8 @@ func _init(club: ShellClubRules) -> void:
 	_prize_label.position = area.position + Vector2(2, 4)
 	_prize_label.size = Vector2(JACKPOT_WIDTH - 4, 34)
 	add_child(_prize_label)
+	_prize_art.visible = has_jackpot
+	_prize_label.visible = has_jackpot
 	_chips = Control.new()
 	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chips.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -90,34 +99,34 @@ func _init(club: ShellClubRules) -> void:
 	focus_exited.connect(_on_focus_exited)
 
 
-static func _grid_size() -> Vector2:
-	return CELL * ShellClubRules.COLUMNS + Vector2.ONE * GAP * (ShellClubRules.COLUMNS - 1)
+func _grid_size() -> Vector2:
+	return cell_size * ShellClubRules.COLUMNS + Vector2.ONE * GAP * (ShellClubRules.COLUMNS - 1)
 
 
-static func _cell_rect(index: int) -> Rect2:
-	return Rect2(Vector2(index % ShellClubRules.COLUMNS, index / ShellClubRules.COLUMNS) * (CELL + Vector2.ONE * GAP), CELL)
+func _cell_rect(index: int) -> Rect2:
+	return Rect2(Vector2(index % ShellClubRules.COLUMNS, index / ShellClubRules.COLUMNS) * (cell_size + Vector2.ONE * GAP), cell_size)
 
 
-static func _jackpot_rect() -> Rect2:
+func _jackpot_rect() -> Rect2:
 	return Rect2(_grid_size().x + JACKPOT_GAP, 0, JACKPOT_WIDTH, _grid_size().y)
 
 
 ## 조개를 그릴 자리. 선과 모서리는 칸 사이 틈의 가운데고, 칸과 세로선은 눈과 배당 글을 가리지 않게 아래쪽이다.
-static func chip_center(spot: Vector2i) -> Vector2:
+func chip_center(spot: Vector2i) -> Vector2:
 	if spot == ShellClubRules.JACKPOT:
 		return Vector2(_jackpot_rect().get_center().x, _jackpot_rect().end.y - JACKPOT_CHIP_RISE)
-	return CELL / 2.0 + Vector2(spot) * (CELL + Vector2.ONE * GAP) / 2.0 + Vector2(0, CHIP_DROP if spot.y % 2 == 0 else 0.0)
+	return cell_size / 2.0 + Vector2(spot) * (cell_size + Vector2.ONE * GAP) / 2.0 + Vector2(0, CHIP_DROP if spot.y % 2 == 0 else 0.0)
 
 
 ## 점이 가리키는 자리. 칸 사이 틈의 가까이는 선이나 모서리다.
-static func spot_at(point: Vector2) -> Vector2i:
-	if _jackpot_rect().has_point(point):
+func spot_at(point: Vector2) -> Vector2i:
+	if has_jackpot and _jackpot_rect().has_point(point):
 		return ShellClubRules.JACKPOT
 	if not Rect2(Vector2.ZERO, _grid_size()).has_point(point):
 		return NOWHERE
 	var spot: Vector2i = Vector2i.ZERO
 	for axis: int in range(2):
-		var pitch: float = CELL[axis] + GAP
+		var pitch: float = cell_size[axis] + GAP
 		var line: int = roundi((point[axis] + GAP / 2.0) / pitch)
 		var near_line: bool = absf(line * pitch - GAP / 2.0 - point[axis]) <= LINE_REACH
 		if near_line and line > 0 and line < ShellClubRules.COLUMNS:
@@ -272,8 +281,9 @@ func _draw() -> void:
 		draw_style_box(UiFrames.box(frame), _cell_rect(index))
 		if landed.has(face) and not landed[face]:
 			draw_rect(_cell_rect(index).grow(-0.5), UiType.TEXT_COLOR, false, 1.0)
-	draw_style_box(UiFrames.box("slot_drop" if _is_jackpot_hit() else "slot_gold" if aimed == ShellClubRules.JACKPOT
-		else "button" if _is_jackpot_open() else "slot_idle"), _jackpot_rect())
+	if has_jackpot:
+		draw_style_box(UiFrames.box("slot_drop" if _is_jackpot_hit() else "slot_gold" if aimed == ShellClubRules.JACKPOT
+			else "button" if _is_jackpot_open() else "slot_idle"), _jackpot_rect())
 
 
 ## 올린 조개. 주사위가 멈출 때마다 맞힌 조개는 딴 수 `+`로 바뀌고, 끝까지 못 맞힌 조개는 사라진다.
@@ -292,11 +302,11 @@ func _draw_chips() -> void:
 		elif _lost > 0.0:
 			_draw_chip(chip_center(spot), str(shown[spot]), UiType.BAD_COLOR, _lost)
 	# 비어 있는 절대성공 칸은 몇 개부터 올리는지, 지금 걸 수 없으면 잠긴 것을 알린다. 까닭은 가리키면 나온다.
-	if not _is_jackpot_open():
+	if has_jackpot and not _is_jackpot_open():
 		var lock: String = tr("잠김")
 		var lock_width: float = BOLD.get_string_size(lock, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
 		_chips.draw_string(BOLD, (chip_center(ShellClubRules.JACKPOT) + Vector2(-lock_width / 2.0, 5.0)).round(), lock, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, UiType.DIM_COLOR)
-	if not shown.has(ShellClubRules.JACKPOT) and _is_jackpot_open() and pointed() != ShellClubRules.JACKPOT:
+	if has_jackpot and not shown.has(ShellClubRules.JACKPOT) and _is_jackpot_open() and pointed() != ShellClubRules.JACKPOT:
 		_draw_chip(chip_center(ShellClubRules.JACKPOT), tr("%d개부터") % ShellClubRules.JACKPOT_STAKE, UiType.DIM_COLOR, 1.0)
 	if result == null and pointed() != NOWHERE and not shown.has(pointed()) and rules.stake_blocker(pointed()).is_empty() and not locked:
 		_draw_chip(chip_center(pointed()), str(ShellClubRules.JACKPOT_STAKE if pointed() == ShellClubRules.JACKPOT else 1), UiType.VALUE_COLOR, PREVIEW_ALPHA)
@@ -347,7 +357,7 @@ func _move_cursor(action: String) -> void:
 		if action != "ui_left":
 			return
 		next = Vector2i(ShellClubRules.SPOT_LAST, 0)
-	elif next.x > ShellClubRules.SPOT_LAST:
+	elif next.x > ShellClubRules.SPOT_LAST and has_jackpot:
 		next = ShellClubRules.JACKPOT
 	elif not ShellClubRules.is_spot(next):
 		return

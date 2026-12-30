@@ -49,7 +49,7 @@ func _title() -> String:
 
 
 func _first_focus() -> Control:
-	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이고, 그것도 없으면 `나가기`다.
+	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이고, 그것도 없으면 `정비로 이동`이다.
 	for index: int in range(shop.stock.size()):
 		if not shop.sold[index] and not shop.stock[index].is_empty():
 			return find_child("Stock%d" % index, true, false) as Control
@@ -281,7 +281,7 @@ func _fill_deal(kind: String, ally: int) -> void:
 	# 바뀌는 값이 구매가인지 판매가인지는 앞에 한 번만 적는다.
 	var outcomes: HBoxContainer = UiType.row([_dim(tr("구매가") if kind == ShopRules.HAGGLE else tr("판매가"))], 6)
 	info.add_child(outcomes)
-	outcomes.add_child(_outcome(sides, "failure", 1, _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
+	outcomes.add_child(_outcome(sides, "absolute_failure", 1, _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
 	var low: int = CombatChecks.step(sides)
 	var top: int = CombatChecks.face_value(sides, sides - absolutes)
 	outcomes.add_child(_outcome(sides, "success", sides - 1 - absolutes, tr("%s ~ %+d%%") % [

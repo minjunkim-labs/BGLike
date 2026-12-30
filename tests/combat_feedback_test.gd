@@ -1059,7 +1059,7 @@ func _test_boss_intro() -> void:
 	sounds.played.disconnect(hear)
 	_check(heard.has(&"boss_intro") and not heard.has(&"turn_ally") and not heard.has(&"turn_enemy"),
 		"보스 이름표가 뜨면 첫 턴 신호 대신 보스 등장 소리가 난다: %s" % [heard])
-	_check(plate != null and plate.get_theme_font("font").resource_path.ends_with("Galmuri11-Bold.ttf"), "보스 이름표는 굵은 도트 글꼴이다")
+	_check(plate != null and plate.get_theme_font("font").resource_path.ends_with("value_font.tres"), "보스 이름표는 값과 같은 도트 글꼴이다")
 	# 이름표와 비추기는 따로 끝나므로 둘 다 끝날 때까지 기다린다.
 	var gone: bool = await _wait_for(func() -> bool:
 		return presentation.get_node_or_null("Nameplate") == null and not camera.is_glancing(), 3.0)

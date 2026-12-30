@@ -85,8 +85,11 @@ static func title(text: String) -> Label:
 	return _label(text, &"TitleLabel")
 
 
-static func number(text: String) -> Label:
-	return _label(text, &"NumberLabel")
+## 거점에서 굴린 결과 한마디처럼 그 화면에 하나뿐인 글. 화면 제목과 같은 크기에 결과의 색을 입힌다.
+static func outcome(text: String, color: Color) -> Label:
+	var label: Label = title(text)
+	label.add_theme_color_override("font_color", color)
+	return label
 
 
 static func value(text: String) -> Label:

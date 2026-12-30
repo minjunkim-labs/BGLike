@@ -97,8 +97,8 @@ func dice() -> Control:
 			_card(_equation(8, "failure", 5, "+1", 6, "<", tr("성공 기준"), 10), tr("내성굴림: 대상이 굴림"), []),
 		])),
 		_tall(_cards([
-			_card(_failure_face(), tr("절대실패: 무조건 실패"), [
-				_line(tr("피해 굴림에서는 가장 낮은 수로 침"))]),
+			_card(_failure_face(), tr("절대실패"), [
+				_line(tr("능력치 주사위마다 1면")), _line(tr("명중·내성굴림: 무조건 실패")), _line(tr("피해 굴림: 가장 낮은 수"))]),
 			_card(UiType.row(standard, 0), tr("주사위마다 나오는 수"), [
 				_line(tr("피해 굴림에는 유리와 불리 없음"))], 1.6),
 		])),
@@ -319,14 +319,17 @@ func _resource(index: int, heading: String, meaning: String) -> PanelContainer:
 ## 굴림 식. 전투의 판정 창처럼 주사위 그림 위에 눈을 쓰고, 수마다 아래에 무엇인지 적는다.
 func _equation(sides: int, face: String, rolled: int, bonus: String, total: int, compare: String, goal_name: String, goal: int) -> HBoxContainer:
 	var won: bool = compare == "≥"
-	var result: Label = UiType.number(str(total))
-	result.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
-	var verdict: Label = UiType.value(tr("명중") if won else tr("실패"))
-	verdict.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
-	var line: HBoxContainer = UiType.row([_named(DieFace.new(sides, face, str(rolled)), tr("주사위")), _named(UiType.number(bonus), tr("더하는 값")), _named(UiType.number("="), ""),
-		_named(result, tr("합")), _named(UiType.number(compare), ""), _named(UiType.number(str(goal)), goal_name), _named(verdict, "")], 6)
+	var tone: Color = UiType.GOOD_COLOR if won else UiType.BAD_COLOR
+	var line: HBoxContainer = UiType.row([_named(DieFace.new(sides, face, str(rolled)), tr("주사위")), _named(_term(bonus), tr("더하는 값")), _named(UiType.value("="), ""),
+		_named(_term(str(total), tone), tr("합")), _named(UiType.value(compare), ""), _named(_term(str(goal)), goal_name),
+		_named(_term(tr("명중") if won else tr("실패"), tone), "")], 6)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
+
+
+## 굴림 식의 수 하나.
+func _term(text: String, color: Color = UiType.VALUE_COLOR) -> Label:
+	return UiType.as_subject(UiType.body(text), color)
 
 
 ## 수나 그림과 그 아래의 이름표. 이름이 없어도 자리를 남겨 한 줄의 수가 나란하다.

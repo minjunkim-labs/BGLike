@@ -156,6 +156,11 @@ func staked() -> int:
 	return stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 
 
+## 절대성공 칸을 보일지. 절대성공 면은 주사위 강화로만 생기므로(#1223), 그 면이 있는 아군이 없으면 판에서 뺀다.
+func offers_jackpot() -> bool:
+	return stakes.has(JACKPOT) or party.any(func(unit: CombatUnit) -> bool: return unit.get_absolute_faces(CombatUnit.Ability.FINESSE) > 0)
+
+
 ## 절대성공 칸을 이번 방문에 쓸 수 없는 이유. 쓸 수 있으면 빈 문자열이다.
 func jackpot_blocker() -> String:
 	if jackpot_taken:

@@ -128,9 +128,10 @@ func _check_dice(help: HelpScreen) -> void:
 	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([9], [20]), 2)
 	_says("대상의 AC", even.success and "≥" in texts)
 	_says("성공 기준", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
-	_says("절대실패: 무조건 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
+	_says("능력치 주사위마다 1면", range(1, 21).filter(func(face: int) -> bool: return CombatChecks.face_kind(20, face) == CombatChecks.Face.ABSOLUTE_FAILURE).size() == 1)
+	_says("명중·내성굴림: 무조건 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
 		and not CombatChecks.saving_throw(4, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [4])).success)
-	_says("피해 굴림에서는 가장 낮은 수로 침", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
+	_says("피해 굴림: 가장 낮은 수", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
 	_check("절대성공" not in " ".join(texts), "강화로 얻기 전에는 절대성공을 말하지 않음")
 	var warrior: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.WARRIOR)
 	created.append(warrior)

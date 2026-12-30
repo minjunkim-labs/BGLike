@@ -374,7 +374,7 @@ func _test_ability_panel_tooltips() -> void:
 	var str_slot: CombatUnitCard.AbilitySlot = slots[CombatUnit.Ability.STRENGTH]
 	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
 		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
-		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: ×(절대실패), 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기"),
+		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기\n절대실패(20면 중 1면): 명중·내성 실패"),
 		"장비 가감은 주사위 위에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
 	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
 		"기본 공격에 쓰는 주사위 하나에만 칼 표시")
@@ -384,12 +384,12 @@ func _test_ability_panel_tooltips() -> void:
 	_check(tooltip.visible and "힘 d20+2" in tooltip.shown_text()
 		and hud.get_viewport_rect().encloses(tooltip.get_global_rect()),
 		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다: %s %s" % [tooltip.shown_text(), tooltip.get_global_rect()])
-	_check(tooltip.shown_text().ends_with("힘 d20+2  [F] 자세히\n주사위: ×(절대실패), 6~24\n공격: 명중과 피해"), "처음에는 핵심만 보임: " + tooltip.shown_text())
+	_check(tooltip.shown_text().ends_with("힘 d20+2  [F] 자세히\n주사위: 6~24\n공격: 명중과 피해"), "처음에는 핵심만 보임: " + tooltip.shown_text())
 	var detail_key: InputEventKey = InputEventKey.new()
 	detail_key.physical_keycode = KEY_F
 	detail_key.pressed = true
 	tooltip.call("_input", detail_key)
-	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기"),
+	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기\n절대실패(20면 중 1면): 명중·내성 실패"),
 		"F를 누르면 나머지 쓰임을 펼침: " + tooltip.shown_text())
 	tooltip.call("_input", detail_key)
 	_check("스킬:" not in tooltip.shown_text(), "F를 다시 누르면 접음: " + tooltip.shown_text())

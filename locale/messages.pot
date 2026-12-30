@@ -1228,11 +1228,11 @@ msgid "AC %d 이상이면 명중"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "%d면 중 %d면은 무조건 빗나감"
+msgid "절대실패(%d면 중 1면): 빗나감"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "%d면 중 %d면은 무조건 명중"
+msgid "절대성공(%d면 중 %d면): 명중"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
@@ -1342,14 +1342,7 @@ msgid "절대성공"
 msgstr ""
 
 #: scenes/combat/dice_roll_view.gd
-msgid "간신히 성공"
-msgstr ""
-
-#: scenes/combat/dice_roll_view.gd
-msgid "아깝게 실패"
-msgstr ""
-
-#: scenes/combat/dice_roll_view.gd
+#: scenes/help_pages.gd
 msgid "절대실패"
 msgstr ""
 
@@ -2590,7 +2583,11 @@ msgid "자신"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "주사위: ×(절대실패), %d~%d"
+msgid "주사위: %d~%d"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "절대실패(%d면 중 1면): 명중·내성 실패"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3982,11 +3979,15 @@ msgid "내성굴림: 대상이 굴림"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "절대실패: 무조건 실패"
+msgid "능력치 주사위마다 1면"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "피해 굴림에서는 가장 낮은 수로 침"
+msgid "명중·내성굴림: 무조건 실패"
+msgstr ""
+
+#: scenes/help_pages.gd
+msgid "피해 굴림: 가장 낮은 수"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -4339,7 +4340,7 @@ msgid "장비 분해"
 msgstr ""
 
 #: scenes/hub/hub_screen.gd
-msgid "나가기"
+msgid "정비로 이동"
 msgstr ""
 
 #: scenes/hub/shell_board.gd
@@ -4394,7 +4395,7 @@ msgid "조개를 먼저 받으세요"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "나가면 조개 모두 소멸"
+msgid "떠나면 조개 모두 소멸"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd

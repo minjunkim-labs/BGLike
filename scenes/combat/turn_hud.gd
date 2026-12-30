@@ -1808,6 +1808,7 @@ func _show_fallen(fallen: Dictionary[CombatUnit, String]) -> void:
 		_fallen_grid.add_child(unit_name)
 		var cause: Label = Label.new()
 		cause.text = fallen[unit]
+		cause.add_theme_color_override("font_color", UiType.DIM_COLOR)
 		_fallen_grid.add_child(cause)
 	_fallen_box.visible = not fallen.is_empty()
 
