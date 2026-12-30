@@ -39,6 +39,8 @@ const CUES: Dictionary = {
 	&"shove": {"file": "shove.ogg", "db": 0.0, "variants": VARIANTS, "pitch": PITCH},
 	&"poison_tick": {"file": "poison_tick.ogg", "db": 0.0, "variants": 2, "pitch": PITCH, "gap": 0.3},
 	&"burn_tick": {"file": "burn_tick.ogg", "db": 0.0, "gap": 0.3},
+	&"shield_block": {"file": "shield_block.ogg", "db": 0.0},
+	&"fire_burst": {"file": "fire_burst.ogg", "db": 0.0, "gap": 0.3},
 	&"bottle_oil": {"file": "bottle_oil.ogg", "db": 0.0},
 	&"crate_break": {"file": "crate_break.ogg", "db": 0.0, "variants": 2, "pitch": PITCH},
 	&"rock_break": {"file": "rock_break.ogg", "db": 0.0, "variants": 2, "pitch": PITCH},
@@ -54,7 +56,7 @@ const CUES: Dictionary = {
 ## 동작(CombatResolution.acted) → cue.
 const ACTION_CUES: Dictionary[String, StringName] = {
 	"shove": &"shove", "whistle": &"whistle_arrow", "oil_throw": &"bottle_oil", "oil_bottle": &"bottle_oil",
-	"pick_up": &"pickup",
+	"pick_up": &"pickup", "firework_arrow": &"fire_burst",
 }
 ## 턴 시작 틱(CombatResolution.ticking) → 타격음을 대신하는 cue.
 const TICK_CUES: Dictionary[String, StringName] = {"burn": &"burn_tick", "poison": &"poison_tick"}
@@ -117,10 +119,13 @@ func play(cue: StringName) -> void:
 
 
 ## 피해를 받은 쪽(유닛 또는 상자·바위)의 재질 소리. 화상·독 틱(ticking)이면 그 소리가 대신한다.
+## 방어막이 다 막아 HP가 그대로면(shielded) 몸을 때린 소리 대신 막은 소리를 낸다.
 ## 방금 부서진 오브젝트는 이어서 부서지는 소리가 나므로 때린 소리를 겹치지 않는다.
-func play_hit(target: Object, ticking: String = "") -> void:
+func play_hit(target: Object, ticking: String = "", shielded: bool = false) -> void:
 	if TICK_CUES.has(ticking):
 		play(TICK_CUES[ticking])
+	elif shielded:
+		play(&"shield_block")
 	elif not (target is CombatGrid.Prop and (target as CombatGrid.Prop).hit_points <= 0):
 		play(hit_cue(target))
 

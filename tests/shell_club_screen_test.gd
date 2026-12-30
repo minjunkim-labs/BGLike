@@ -32,6 +32,7 @@ func _run() -> void:
 	await _test_first_click()
 	await _test_roll()
 	await _test_lost_bet()
+	_test_die_sounds()
 	await _test_collect()
 	await _test_one_standing()
 	# 절대성공 면이 있는 아군이 없는 파티는 절대성공 칸에 가장 긴 이유가 뜬다.
@@ -325,6 +326,14 @@ func _test_lost_bet() -> void:
 	_check(_detail_texts().has("빗나감") and not _detail_texts().has("적중"), "결과에 빗나감만 뜸: %s" % [_detail_texts()])
 
 
+## 절대실패 그림이면 소리도 절대실패다. 건 조개를 못 맞힌 것은 보통 실패음이다.
+func _test_die_sounds() -> void:
+	var die: HubDie = HubDie.new(20)
+	_check(die._result_sound(1, HubDie.Outcome.PLAIN) == CombatDiceRollView.ABSOLUTE_FAILURE_SOUND
+		and die._result_sound(9, HubDie.Outcome.MISS) == CombatDiceRollView.FAILURE_SOUND, "거점 주사위의 절대실패음과 실패음")
+	die.free()
+
+
 ## 땄으면 `받기`를 눌러야 지갑의 수가 오른다. 그동안 다른 입력과 나가기는 막히지만, 저장에는 이미 들어 있다.
 func _test_collect() -> void:
 	club.rounds_left = ShellClubRules.ROUNDS
@@ -335,9 +344,14 @@ func _test_collect() -> void:
 	screen.board.stop_pointing()
 	_seed_faces([4, 14])
 	_listen()
+	var cues: Array[StringName] = []
+	var hear_cue: Callable = func(cue: StringName) -> void: cues.append(cue)
+	root.get_node("UiSounds").played.connect(hear_cue)
 	screen.roll()
 	while screen._due == 0:
 		await process_frame
+	_check(cues == [&"jackpot"], "조개를 따면 조개가 쏟아지는 소리를 한 번 냄: %s" % [cues])
+	root.get_node("UiSounds").played.disconnect(hear_cue)
 	_check(club.shells == 6 and club.save_state().shells == 6 and screen._due == 2, "딴 조개는 받기 전에 이미 규칙과 저장에 있음")
 	_check((screen.find_child("Shells", true, false) as Label).text == "4", "지갑에는 받기 전의 수가 보임")
 	_check(_die_reads(0, "success") and _die_reads(1, "failure") and _heard == [CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND],

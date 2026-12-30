@@ -3,6 +3,7 @@ extends Node
 ## UI 버스(SFX로 나간다)로 내보내므로 효과음 음량을 따른다. 입력을 소비하지 않는다.
 ## 마우스를 올리거나 키보드 포커스를 옮길 때는 소리를 내지 않는다. 카드나 초상을 훑으면 소리가 줄지어 나기 때문이다.
 ## 골드를 주고받는 버튼은 `press_cue` 메타에 `coins`를 적어 클릭 대신 동전 소리를 낸다.
+## `jackpot`은 조개 동아리에서 조개를 땄을 때 그 화면이 직접 낸다.
 ## 소리마다 파일 하나를 높낮이를 바꾸지 않고 낸다. 같은 입력은 언제나 같은 소리다.
 
 const AUDIO_DIR: String = "res://scenes/ui/audio/"
@@ -13,6 +14,7 @@ const CUES: Dictionary = {
 	&"ui_cancel": -10.0,
 	&"ui_disabled": -10.0,
 	&"coins": 0.0,
+	&"jackpot": 0.0,
 }
 
 signal played(cue: StringName)

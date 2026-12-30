@@ -144,7 +144,7 @@ func _test_fast_skips() -> void:
 		_check(not CombatSounds.fast_skips(cue, INF, 4.0), "처음 나는 cue는 건너뛰지 않음: %s" % cue)
 	for cue: StringName in [&"turn_enemy", &"turn_ally", &"downed", &"heal", &"shield", &"shout", &"critical"]:
 		_check(not CombatSounds.fast_skips(cue, inside, 4.0), "신호음은 4배속에서도 남: %s" % cue)
-	for cue: StringName in [&"bow_shot", &"poison_tick", &"burn_tick", &"pickup"]:
+	for cue: StringName in [&"bow_shot", &"poison_tick", &"burn_tick", &"fire_burst", &"pickup"]:
 		var gap: float = CombatSounds.CUES[cue]["gap"]
 		for speed: float in [1.0, 4.0]:
 			_check(CombatSounds.fast_skips(cue, gap * 0.9, speed), "간격이 있는 cue는 %d배속에서도 잇달아 나지 않음: %s" % [speed, cue])
@@ -302,6 +302,23 @@ func _test_battle_events() -> void:
 	_expect("독 틱", [&"poison_tick"])
 	_check(actions.resolution.ticking.is_empty(), "틱이 끝나면 다음 피해는 틱으로 듣지 않음")
 	enemy.status_effects.clear()
+	# 방어막이 다 막으면 때린 소리 대신 막은 소리, HP까지 닿으면 때린 소리다. 틱은 막아도 제 소리다.
+	enemy.shield_points = 5
+	actions.resolution.damage(enemy, 3)
+	_expect("방어막이 다 막음", [&"shield_block"])
+	actions.resolution.damage(enemy, 3)
+	_expect("방어막을 넘어 HP가 줆", [&"hit_flesh"])
+	enemy.shield_points = 5
+	actions.apply_status(ally, enemy, "burn")
+	(sounds.get("_last_played_usec") as Dictionary).erase(&"burn_tick")
+	actions.status_clock.on_turn_started(enemy)
+	_expect("방어막이 막은 화상 틱", [&"burn_tick"])
+	enemy.shield_points = 0
+	enemy.status_effects.clear()
+	# 폭죽 화살이 기름에 불을 붙여도 불길 소리는 한 번이다.
+	actions.oil_ignited.emit([enemy.cell] as Array[Vector2i])
+	actions.acted.emit(ally, "firework_arrow")
+	_expect("불길", [&"fire_burst"])
 	# 부서지면 때린 소리 대신 부서지는 소리만 난다. 바위벽은 세울 때와 무너질 때 난다.
 	var prop_cell: Vector2i = actions.grid.empty_bordering_cells(ally.cell)[0]
 	var crate: CombatGrid.Prop = actions.create_prop(prop_cell, "crate")
@@ -329,6 +346,8 @@ func _test_battle_events() -> void:
 	actions.self_used.emit(ally, "holy_veil")
 	actions.critical_hit.emit(enemy)
 	actions.acted.emit(ally, "shove")
+	actions.acted.emit(ally, "firework_arrow")
+	actions.oil_ignited.emit([ally.cell] as Array[Vector2i])
 	actions.prop_impacted.emit(ally.cell, true)
 	presentation.call("_on_reaction_requested", "counter", "")
 	await presentation.animate_movement(ally, cell)

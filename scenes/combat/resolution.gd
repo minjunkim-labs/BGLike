@@ -35,6 +35,8 @@ var floor_loot: CombatFloorLoot = CombatFloorLoot.new()
 var busy: bool = false
 ## 지금 주는 피해가 턴 시작 틱이면 그 상태(burn·poison). damaged를 받는 쪽이 소리를 고른다.
 var ticking: String = ""
+## 지금 주는 피해를 방어막이 다 막았는지. ticking처럼 damaged를 받는 쪽이 소리를 고른다.
+var shielded: bool = false
 ## 마지막 내성굴림. 회전회오리처럼 시전자가 굴리지 않는 동작의 대상 굴림이다.
 var last_save: CombatChecks.RollResult
 var last_damage_rolls: Array[int] = []
@@ -220,11 +222,13 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false, cause: String
 	target.hit_points = maxi(0, target.hit_points - amount)
 	var lost_hp: bool = target.hit_points < before
 	var revived: bool = lost_hp and target.hit_points == 0 and not pierce and _revive_with_ninth_life(target)
+	shielded = absorbed > 0 and not lost_hp
 	if lost_hp or absorbed > 0:
 		hit_landed.emit()
 		damaged.emit(target)
 	# 이 피해로 쓰러지면 같은 호출 안에서 다음 유닛의 턴이 시작될 수 있어, 그 피해까지 틱으로 듣지 않게 먼저 비운다.
 	ticking = ""
+	shielded = false
 	if not is_same_combat(target, start_revision):
 		return
 	if revived:

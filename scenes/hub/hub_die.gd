@@ -46,7 +46,7 @@ func roll_to(face: int, outcome: Outcome = Outcome.PLAIN, sound: AudioStream = n
 
 func _result_sound(face: int, outcome: Outcome) -> AudioStream:
 	if sounds_like_failure(face, outcome):
-		return CombatDiceRollView.FAILURE_SOUND
+		return CombatDiceRollView.ABSOLUTE_FAILURE_SOUND if state_of(face, outcome) == "absolute_failure" else CombatDiceRollView.FAILURE_SOUND
 	return CombatDiceRollView.ABSOLUTE_SUCCESS_SOUND if state_of(face, outcome) == "absolute_success" else CombatDiceRollView.SUCCESS_SOUND
 
 

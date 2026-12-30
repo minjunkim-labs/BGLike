@@ -1637,6 +1637,7 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		await cell_attack_animation.call(actor, cell)
 	if revision != resolution.revision or is_over():
 		return true
+	acted.emit(actor, "firework_arrow")
 	for area_cell: Vector2i in area:
 		touch_attribute(area_cell, "fire", actor)
 	for target: CombatUnit in targets:

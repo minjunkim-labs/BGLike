@@ -638,7 +638,9 @@ func _test_firework_arrow() -> void:
 	# 중심 (4,4): 궁수 자신, 아군 전사 (4,5), 적 (5,4)가 모두 맞는다. 유닛 순서대로 내성(민첩 d12, d8, d6)과 d20 두 번.
 	# 궁수 내성 15(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 6(성공) 피해 6,6 → 12 절반 6 / 적 내성 ×(절대실패) 피해 7,6 → 13.
 	f.actions.dice = _dice([12, 4, 2, 5, 2, 2, 1, 3, 2], [12, 20, 20, 8, 20, 20, 6, 20, 20])
-	_check(await f.actions.firework_arrow(archer, Vector2i(4, 4)), "폭죽 화살을 쏨")
+	var acts: Array[String] = []
+	f.actions.acted.connect(func(_unit: CombatUnit, action: String) -> void: acts.append(action))
+	_check(await f.actions.firework_arrow(archer, Vector2i(4, 4)) and acts == ["firework_arrow"], "폭죽 화살을 쏘고 터지는 순간을 한 번 알림: %s" % [acts])
 	_check(archer.hit_points == 40 - 7 and ally.hit_points == 40 - 6 and barbarian.hit_points == 40 - 13,
 		"대상마다 내성: 성공은 절반(내림), 실패는 전부. 궁수와 아군도 맞음 %d %d %d" % [archer.hit_points, ally.hit_points, barbarian.hit_points])
 	_check(_burns(archer) == 0 and _burns(ally) == 0 and _burns(barbarian) == 0, "화상은 주지 않음")
