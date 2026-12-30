@@ -926,10 +926,8 @@ func _test_armor_unequip_scene() -> void:
 	var weapon_cell: Button = preparation.find_child("Weapon0", true, false) as Button
 	weapon_cell.grab_focus()
 	await _action("ui_accept")
-	var weapon_actions: Array[Node] = preparation.detail.find_children("*", "Button", true, false)
-	_check(weapon_cell.button_pressed and weapon_actions.size() == 1 and (weapon_actions[0] as Button).disabled
-		and (weapon_actions[0] as Button).tooltip_text == "무기는 해제할 수 없습니다.",
-		"Enter로 무기 칸을 고르면 해제 버튼은 꺼져 있고 까닭은 호버 설명에 표시")
+	_check(weapon_cell.button_pressed and preparation.detail.find_children("*", "Button", true, false).is_empty(),
+		"빈 무기 칸을 Enter로 고르면 버튼 없음")
 	var detail_icon: TextureRect = preparation.detail.find_child("DetailIcon", true, false) as TextureRect
 	_check(weapon_cell.size == Vector2(36, 36), "#362 장비 칸 입력 36×36 유지")
 	var pip: Button = preparation.find_child("PotionSlot0_0", true, false) as Button
@@ -960,6 +958,11 @@ func _test_armor_unequip_scene() -> void:
 		unequip = await _pick(preparation, "Armor0", "UnequipArmor0")
 		_check(unequip != null and unequip.disabled and not unequip.tooltip_text.is_empty(),
 			"방어구가 없으면 해제 버튼 비활성과 이유 표시")
+		party[0].weapon = loot.make_item("honor_recovery")
+		preparation.refresh()
+		var fixed: Button = await _pick(preparation, "Weapon0", "UnequipWeapon0")
+		_check(fixed != null and fixed.disabled and fixed.tooltip_text == "무기는 해제할 수 없습니다.", "낀 무기의 해제 버튼은 꺼져 있고 까닭은 호버 설명에 표시")
+		await _check_preparation_focus(preparation, "Weapon0")
 		# 비활성 버튼만 있는 상세 패널도 방향키로 오간다.
 		await _check_preparation_focus(preparation, "Armor1")
 		var blocked: Button = await _pick(preparation, "Armor1", "UnequipArmor1")
