@@ -590,8 +590,7 @@ func _test_reflex_dialog() -> void:
 	hud.show_reaction("reflex", "적의 공격이 명중했습니다.", cells)
 	var dialog: ConfirmationDialog = hud.reaction_dialog
 	_check(hud.reflex_banner.visible and not dialog.visible and hud.is_reaction_open()
-		and hud.reflex_skip_button.text == "넘기기", "반사신경: 중앙 모달 대신 비모달 배너와 넘기기 버튼 표시")
-	_check("이동력 1" in (hud.reflex_banner.find_child("Hint", true, false) as Label).text, "반사신경 배너의 조작 줄에 비용")
+		and hud.reflex_skip_button.text == "[Esc] 넘기기", "반사신경: 중앙 모달 대신 비모달 배너와 넘기기 버튼 표시")
 	hud.reflex_skip_button.pressed.emit()
 	_check(not hud.reflex_banner.visible and not hud.is_reaction_open() and skipped == [false],
 		"넘기기 버튼을 누르면 배너를 닫고 반응을 넘김")
@@ -1132,8 +1131,24 @@ func _test_log_and_status() -> void:
 	_check(not hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "유닛이 마우스 밑으로 돌아오면 안내를 새로 기다림")
 	await create_timer(0.6).timeout
 	_check(hud_tooltip.visible, "돌아온 유닛의 안내가 다시 뜸")
-	# 유닛을 벗어나면 사라진다.
-	await _hover_point(antlion_point + Vector2(0, 40))
+	# 유닛이 없는 칸에서는 그 칸의 사물과 장판을 설명하고, 평지에서는 비운다.
+	var beside: Vector2i = actions.grid.empty_surrounding_cells(units[2].cell)[-1]
+	await _hover_point(battle.map.get_global_transform_with_canvas() * (battle.map.map_to_surface(beside) + Vector2(0, 4)))
+	_check(hud.unit_tip_text().is_empty(), "평지에는 설명이 없음: %s" % hud.unit_tip_text())
+	actions.grounds.add(units[2], beside, "burn")
+	battle.call("_update_turn_ui")
+	_check(hud.unit_tip_text().begins_with("불 장판\n") and hud.unit_tip_text().ends_with("2턴 지속"), "불이 깔린 빈 칸에 올리면 하는 일과 남은 턴: " + hud.unit_tip_text())
+	await create_timer(0.6).timeout
+	_check(hud_tooltip.visible and hud_tooltip.shown_text().ends_with("[F] 자세히"), "더 볼 규칙이 있으면 F를 알림: " + hud_tooltip.shown_text())
+	var unfold: InputEventKey = InputEventKey.new()
+	unfold.physical_keycode = KEY_F
+	unfold.pressed = true
+	hud_tooltip._input(unfold)
+	_check(hud_tooltip.shown_text().ends_with("2턴 지속\n유닛마다 턴당 1회"), "F를 누르면 자세한 규칙을 펼침: " + hud_tooltip.shown_text())
+	hud_tooltip._input(unfold)
+	_check(hud_tooltip.shown_text().ends_with("[F] 자세히"), "다시 누르면 접음")
+	actions.grounds.remove_kind("burn")
+	battle.call("_update_turn_ui")
 	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
 	# 상태 아이콘 설명이 있으면 그것만 보인다.
 	units[2].stealthed = true

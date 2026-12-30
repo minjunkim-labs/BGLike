@@ -844,6 +844,70 @@ msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d"
 msgstr "Antlion Pit: half movement · Strength save DC %d to leave"
 
 #: scenes/combat/actions.gd
+msgid "내구도 %d/%d"
+msgstr "Durability %d/%d"
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무 상자\n"
+"기본 공격으로 부수면 아이템 획득"
+msgstr ""
+"Wooden Crate\n"
+"Break it with basic attacks to get an item"
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위\n"
+"기본 공격으로 굴리기 (최대 3칸)"
+msgstr ""
+"Rock\n"
+"Rolls when hit by a basic attack (up to 3 tiles)"
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위벽\n"
+"기본 공격으로 부술 수 있음"
+msgstr ""
+"Rock Wall\n"
+"Can be broken with basic attacks"
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무\n"
+"불이 닿으면 소멸"
+msgstr ""
+"Tree\n"
+"Burns away when fire touches it"
+
+#: scenes/combat/actions.gd
+msgid ""
+"낭떠러지\n"
+"떨어지면 전투 불능"
+msgstr ""
+"Cliff\n"
+"Falling means Downed"
+
+#: scenes/combat/actions.gd
+msgid ""
+"물 칸\n"
+"명중굴림 불리 · 화상 해제"
+msgstr ""
+"Water Tile\n"
+"Hit roll disadvantage · clears Burn"
+
+#: scenes/combat/actions.gd
+msgid ""
+"충돌: 피해 4 · 민첩 내성 DC %d\n"
+"실패 시 기절"
+msgstr ""
+"Collision: 4 damage · Agility save DC %d\n"
+"Fail: Stunned"
+
+#: scenes/combat/actions.gd
+msgid "화상 면역"
+msgstr "Immune to Burn"
+
+#: scenes/combat/actions.gd
 msgid "물 칸: 화상 해제 · 새 화상 걸리지 않음"
 msgstr "Water tile: removes Burn · blocks new Burn"
 
@@ -1205,20 +1269,12 @@ msgid "밀치기: %s"
 msgstr "Shove: %s"
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s 곁을 벗어납니다.\n"
-"명중률 %.1f%%"
-msgstr ""
-"%s is leaving your side.\n"
-"Hit chance %.1f%%"
+msgid "명중률 %.1f%%"
+msgstr "Hit chance %.1f%%"
 
 #: scenes/combat/actions.gd
-msgid "명중하면 이동 정지"
-msgstr "a hit stops it"
-
-#: scenes/combat/actions.gd
-msgid "%s의 기회 공격"
-msgstr "Opportunity attack by %s"
+msgid "명중 시 이동 정지"
+msgstr "Stops movement on a hit"
 
 #: scenes/combat/actions.gd
 msgid "%s 기회 공격: 반응 사용"
@@ -1229,12 +1285,12 @@ msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr "%s Brute Strength: %s stopped"
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s의 공격이 빗나갔습니다.\n"
-"반드시 명중 · 피해 %s"
-msgstr ""
-"%s missed.\n"
-"Always hits · damage %s"
+msgid "반드시 명중 · 피해 %s"
+msgstr "Always hits · %s damage"
+
+#: scenes/combat/actions.gd
+msgid "반응 1 소모 · 내 턴에 회복"
+msgstr "Uses 1 reaction · back on your turn"
 
 #: scenes/combat/actions.gd
 msgid "사용"
@@ -1246,8 +1302,12 @@ msgid "넘기기"
 msgstr "Skip"
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 명중했습니다. 피하시겠습니까?"
-msgstr "%s hit. Dodge?"
+msgid ""
+"이동할 칸을 누르면 %s의 공격을 피합니다.\n"
+"반응 1, 이동력 1 소모 · 남은 횟수 %d → %d"
+msgstr ""
+"Pick a tile to dodge the attack by %s.\n"
+"Uses 1 reaction, 1 movement · uses left %d → %d"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
@@ -1533,6 +1593,62 @@ msgid "미끌거림: 솜씨 내성 DC %d"
 msgstr "Slippery: Finesse save DC %d"
 
 #: scenes/combat/grounds.gd
+msgid "%d턴 지속"
+msgstr "Turns left: %d"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"불 장판\n"
+"진입, 턴 시작: 화상 1중첩"
+msgstr ""
+"Fire\n"
+"Enter or start turn: 1 Burn stack"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"독안개\n"
+"진입, 턴 시작: 건강 내성\n"
+"실패 시 독 1중첩"
+msgstr ""
+"Poison Fog\n"
+"Enter or start turn: Health save\n"
+"Fail: 1 Poison stack"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"기름 장판\n"
+"진입, 이탈: 솜씨 내성 DC %d\n"
+"실패 시 넘어짐"
+msgstr ""
+"Oil\n"
+"Enter or leave: Finesse save DC %d\n"
+"Fail: Toppled"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"개미지옥\n"
+"명중굴림 불리 · 이동력 절반"
+msgstr ""
+"Antlion Pit\n"
+"Hit roll disadvantage · half movement"
+
+#: scenes/combat/grounds.gd
+msgid "유닛마다 턴당 1회"
+msgstr "Once per unit each turn"
+
+#: scenes/combat/grounds.gd
+msgid "불이 닿으면 이어진 기름 모두 연소"
+msgstr "Fire burns all connected oil"
+
+#: scenes/combat/grounds.gd
+msgid ""
+"이탈: 힘 내성 DC %d\n"
+"실패 시 이동력 모두 소모"
+msgstr ""
+"Leave: Strength save DC %d\n"
+"Fail: lose all movement"
+
+#: scenes/combat/grounds.gd
 msgid "%s 개미지옥: %d칸"
 msgstr "%s Antlion Pit · tiles: %d"
 
@@ -1543,6 +1659,11 @@ msgstr "%s Antlion Pit gone"
 #: scenes/combat/grounds.gd
 msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "Antlion Pit escape Strength save"
+
+#: scenes/combat/hover_tooltip.gd
+#: scenes/combat/skill_card.gd
+msgid "자세히"
+msgstr "More"
 
 #: scenes/combat/item_comparison.gd
 msgid "애기살 최대 %d발→%d발"
@@ -2295,10 +2416,6 @@ msgstr "Close"
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "Less"
-
-#: scenes/combat/skill_card.gd
-msgid "자세히"
-msgstr "More"
 
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
@@ -3438,8 +3555,8 @@ msgid "전투 로그 펼치기"
 msgstr "Expand Battle Log"
 
 #: scenes/combat/turn_hud.gd
-msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
-msgstr "Click a tile to move there (1 movement), or press Esc to skip."
+msgid "[Esc] 넘기기"
+msgstr "[Esc] Skip"
 
 #: scenes/combat/turn_hud.gd
 msgid "●"

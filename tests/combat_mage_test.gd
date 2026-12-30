@@ -1488,7 +1488,7 @@ func _test_opportunity_order() -> void:
 	h.actions.dice = _dice([], [])
 	_check(await h.actions.move_to(h.units[2], Vector2i(5, 8)) and prompts.size() == 2, "확인 창이 유닛마다 하나씩 뜸")
 	h.actions.reaction_requested.disconnect(answer)
-	_check(prompts.size() == 2 and prompts[0].begins_with("돌멩이 요정의 기회 공격") and prompts[1].begins_with("아군 전사의 기회 공격"),
+	_check(prompts.size() == 2 and prompts[0].begins_with("돌멩이 요정 → ") and prompts[1].begins_with("아군 전사 → "),
 		"창마다 누구의 기회 공격인지 적음: " + str(prompts))
 
 

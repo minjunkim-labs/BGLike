@@ -734,6 +734,56 @@ msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
+msgid "내구도 %d/%d"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무 상자\n"
+"기본 공격으로 부수면 아이템 획득"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위\n"
+"기본 공격으로 굴리기 (최대 3칸)"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"바위벽\n"
+"기본 공격으로 부술 수 있음"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"나무\n"
+"불이 닿으면 소멸"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"낭떠러지\n"
+"떨어지면 전투 불능"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"물 칸\n"
+"명중굴림 불리 · 화상 해제"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid ""
+"충돌: 피해 4 · 민첩 내성 DC %d\n"
+"실패 시 기절"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "화상 면역"
+msgstr ""
+
+#: scenes/combat/actions.gd
 msgid "물 칸: 화상 해제 · 새 화상 걸리지 않음"
 msgstr ""
 
@@ -1095,17 +1145,11 @@ msgid "밀치기: %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s 곁을 벗어납니다.\n"
-"명중률 %.1f%%"
+msgid "명중률 %.1f%%"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "명중하면 이동 정지"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "%s의 기회 공격"
+msgid "명중 시 이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1117,9 +1161,11 @@ msgid "%s 괴력의 사내: %s 이동 정지"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid ""
-"%s의 공격이 빗나갔습니다.\n"
-"반드시 명중 · 피해 %s"
+msgid "반드시 명중 · 피해 %s"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "반응 1 소모 · 내 턴에 회복"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1132,7 +1178,9 @@ msgid "넘기기"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s의 공격이 명중했습니다. 피하시겠습니까?"
+msgid ""
+"이동할 칸을 누르면 %s의 공격을 피합니다.\n"
+"반응 1, 이동력 1 소모 · 남은 횟수 %d → %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1419,6 +1467,50 @@ msgid "미끌거림: 솜씨 내성 DC %d"
 msgstr ""
 
 #: scenes/combat/grounds.gd
+msgid "%d턴 지속"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"불 장판\n"
+"진입, 턴 시작: 화상 1중첩"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"독안개\n"
+"진입, 턴 시작: 건강 내성\n"
+"실패 시 독 1중첩"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"기름 장판\n"
+"진입, 이탈: 솜씨 내성 DC %d\n"
+"실패 시 넘어짐"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"개미지옥\n"
+"명중굴림 불리 · 이동력 절반"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "유닛마다 턴당 1회"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "불이 닿으면 이어진 기름 모두 연소"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid ""
+"이탈: 힘 내성 DC %d\n"
+"실패 시 이동력 모두 소모"
+msgstr ""
+
+#: scenes/combat/grounds.gd
 msgid "%s 개미지옥: %d칸"
 msgstr ""
 
@@ -1428,6 +1520,11 @@ msgstr ""
 
 #: scenes/combat/grounds.gd
 msgid "개미지옥 탈출 힘 내성굴림"
+msgstr ""
+
+#: scenes/combat/hover_tooltip.gd
+#: scenes/combat/skill_card.gd
+msgid "자세히"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
@@ -2174,10 +2271,6 @@ msgstr ""
 
 #: scenes/combat/skill_card.gd
 msgid "접기"
-msgstr ""
-
-#: scenes/combat/skill_card.gd
-msgid "자세히"
 msgstr ""
 
 #: scenes/combat/skill_card.gd
@@ -3233,7 +3326,7 @@ msgid "전투 로그 펼치기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다."
+msgid "[Esc] 넘기기"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

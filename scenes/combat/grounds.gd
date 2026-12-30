@@ -456,6 +456,43 @@ func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
 	return tr("미끌거림: 솜씨 내성 DC %d") % SLIP_DC
 
 
+## 칸에 깔린 장판마다 하는 일과 남은 턴.
+func place_tips(cell: Vector2i) -> PackedStringArray:
+	var left: Dictionary[String, int] = {}
+	for ground: Ground in _entries:
+		if ground.cell == cell:
+			left[ground.kind] = maxi(ground.turns_left, left.get(ground.kind, 0))
+	var tips: PackedStringArray = []
+	for kind: String in left:
+		var remaining: String = tr("%d턴 지속") % left[kind]
+		match kind:
+			"burn":
+				tips.append(tr("불 장판\n진입, 턴 시작: 화상 1중첩") + "\n" + remaining)
+			"fog":
+				tips.append(tr("독안개\n진입, 턴 시작: 건강 내성\n실패 시 독 1중첩") + " · " + remaining)
+			"oil":
+				tips.append(tr("기름 장판\n진입, 이탈: 솜씨 내성 DC %d\n실패 시 넘어짐") % SLIP_DC + " · " + remaining)
+			"antlion":
+				tips.append(tr("개미지옥\n명중굴림 불리 · 이동력 절반"))
+	return tips
+
+
+## place_tips()의 장판을 자세히 볼 때 더 보이는 줄.
+func place_details(cell: Vector2i) -> PackedStringArray:
+	var kinds: Array[String] = []
+	for ground: Ground in _entries:
+		if ground.cell == cell and ground.kind not in kinds:
+			kinds.append(ground.kind)
+	var details: PackedStringArray = []
+	if "burn" in kinds or "fog" in kinds or "oil" in kinds:
+		details.append(tr("유닛마다 턴당 1회"))
+	if "oil" in kinds:
+		details.append(tr("불이 닿으면 이어진 기름 모두 연소"))
+	if "antlion" in kinds:
+		details.append(tr("이탈: 힘 내성 DC %d\n실패 시 이동력 모두 소모") % ESCAPE_DC)
+	return details
+
+
 ## 시전자의 독안개 중 남은 기간 값의 종류 수. 한 턴에 한 번만 시전하므로 같은 시전의 칸은 같은 값이라 유효한 시전 수가 된다.
 func fog_cast_count(caster: CombatUnit) -> int:
 	var durations: Array[int] = []

@@ -361,6 +361,10 @@ var _status_tip_anchor: Control = Control.new()
 var _unit_tip_anchor: Control = Control.new()
 var _status_tooltip: HoverTooltip = HoverTooltip.new()
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
+## 확인 창의 글. 첫 줄에 두 유닛의 초상을 함께 그린다. dialog_text는 화면 읽기용으로 같은 글을 갖는다.
+var _reaction_text: RichTextLabel = RichTextLabel.new()
+## 확인 창 첫 줄에 초상으로 보이는 반응할 유닛과 그 상대. 모르면 비어 있다.
+var _reaction_units: Array[CombatUnit] = []
 ## 반사신경 비모달 안내 배너(#824). 맵 클릭을 막지 않고 후보 칸 선택과 넘기기를 안내한다.
 var reflex_banner: PanelContainer = PanelContainer.new()
 var _reflex_prompt_label: Label = Label.new()
@@ -659,6 +663,8 @@ func _ready() -> void:
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
+		if target == _unit_tip_anchor:
+			return target.get_meta(&"tooltip_bbcode", "") as String
 		_build_stale_tooltip(target)
 		return HoverTooltip.headed(target.tooltip_text)
 	_tooltip.card = _skill_card
@@ -698,6 +704,15 @@ func _ready() -> void:
 	reaction_dialog.theme = UI_THEME
 	reaction_dialog.add_child(SpaceBlocker.new())
 	reaction_dialog.dialog_autowrap = true
+	reaction_dialog.get_label().hide()
+	_reaction_text.bbcode_enabled = true
+	_reaction_text.fit_content = true
+	_reaction_text.add_theme_font_override("bold_font", CombatSkillCard.BOLD_FONT)
+	_reaction_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 폭이 없으면 처음 열 때 한 글자씩 줄을 바꿔 창이 화면보다 길어진다.
+	_reaction_text.custom_minimum_size.x = REACTION_DIALOG_SIZE.x - 20.0
+	_reaction_text.size.x = _reaction_text.custom_minimum_size.x
+	reaction_dialog.add_child(_reaction_text)
 	reaction_dialog.dialog_hide_on_ok = false
 	UiText.prepare_dialog(reaction_dialog)
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
@@ -1109,14 +1124,8 @@ func _build_reflex_banner() -> void:
 	_reflex_lesson_label.name = "Lesson"
 	_reflex_lesson_label.hide()
 	text_box.add_child(_reflex_lesson_label)
-	var hint: Label = Label.new()
-	hint.name = "Hint"
-	hint.text = tr("이동력 1로 옮길 칸을 클릭하거나 Esc로 넘깁니다.")
-	hint.add_theme_color_override("font_color", Color("9aa3b2"))
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_box.add_child(hint)
 	reflex_skip_button.name = "SkipReflex"
-	reflex_skip_button.text = tr("넘기기")
+	reflex_skip_button.text = tr("[Esc] 넘기기")
 	reflex_skip_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reflex_skip_button.pressed.connect(_finish_reaction.bind(false))
 	row.add_child(reflex_skip_button)
@@ -1513,7 +1522,11 @@ func add_log(message: String) -> void:
 	_refresh_log_view()
 
 
-func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -> void:
+## reactor와 target이 있으면 창의 첫 줄(`이름 → 이름`)에 두 유닛의 초상을 함께 보인다.
+func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = [], reactor: CombatUnit = null, target: CombatUnit = null) -> void:
+	_reaction_units.clear()
+	if reactor != null and target != null:
+		_reaction_units.assign([reactor, target])
 	_reflex_lesson_label.hide()
 	if kind == "reflex":
 		hide_reaction()
@@ -1524,7 +1537,7 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = []) -
 		return
 	reflex_banner.visible = false
 	reaction_dialog.title = tr("반격하시겠습니까?") if kind == "counter" else tr("기회 공격하시겠습니까?")
-	reaction_dialog.dialog_text = prompt
+	_set_reaction_text(prompt)
 	reaction_dialog.get_ok_button().text = tr("반격") if kind == "counter" else tr("공격")
 	reaction_dialog.get_ok_button().visible = true
 	reaction_dialog.get_cancel_button().text = tr("넘기기")
@@ -1546,7 +1559,23 @@ func explain_reaction(lesson: String) -> void:
 		_reflex_lesson_label.text = lesson
 		_reflex_lesson_label.show()
 	else:
-		reaction_dialog.dialog_text += "\n" + lesson
+		_set_reaction_text(reaction_dialog.dialog_text + "\n" + lesson)
+
+
+func _set_reaction_text(text: String) -> void:
+	reaction_dialog.dialog_text = text
+	var lines: PackedStringArray = text.split("\n")
+	_reaction_text.clear()
+	_reaction_text.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+	if not _reaction_units.is_empty():
+		for unit: CombatUnit in _reaction_units:
+			if unit != _reaction_units[0]:
+				_reaction_text.append_text("  →  ")
+			_reaction_text.add_image(CombatUnit.portrait_texture(unit.get_art_id()), 32, 32)
+			_reaction_text.append_text(" [b]%s[/b]" % HoverTooltip.paint(unit.get_display_name(), HoverTooltip.BODY_COLOR))
+		_reaction_text.append_text("\n")
+		lines = lines.slice(1)
+	_reaction_text.append_text(UiType.bold_numbers(HoverTooltip.paint("\n".join(lines), HoverTooltip.BODY_COLOR)))
 
 
 func _hide_reaction() -> void:
@@ -1812,13 +1841,18 @@ func status_tip_text() -> String:
 	return _status_tip_anchor.tooltip_text
 
 
-## 맵 위 유닛에 마우스를 올렸을 때의 설명. 조준할 칸을 가리지 않게 초상 설명과 같은 왼쪽 열에 띄운다.
+## 맵 위 유닛이나 칸에 마우스를 올렸을 때의 설명. 조준할 칸을 가리지 않게 초상 설명과 같은 왼쪽 열에 띄운다.
+## tips는 하나가 글 하나이고 첫 줄이 이름이다. details는 F를 누르면 그 아래에 펼친다.
 ## 키보드·컨트롤러로 연 버튼 설명은 빼앗지 않는다. 창이나 버튼 설명에 가려 사라졌으면 다시 부를 때 새로 띄운다.
-func show_unit_tip(text: String) -> void:
+func show_unit_tip(tips: PackedStringArray, details: PackedStringArray = []) -> void:
+	var text: String = "\n".join(tips)
 	if _tooltip.is_active() and (_unit_tip_anchor.tooltip_text == text or not _tooltip.is_active(_unit_tip_anchor)):
 		return
 	hide_unit_tip()
 	_unit_tip_anchor.tooltip_text = text
+	_unit_tip_anchor.set_meta(&"tooltip_bbcode", "\n".join(Array(tips).map(
+		func(tip: String) -> String: return HoverTooltip.headed(tip))))
+	_unit_tip_anchor.set_meta(HoverTooltip.DETAIL_META, UiType.bold_numbers(HoverTooltip.paint("\n".join(details), HoverTooltip.BODY_COLOR)))
 	_unit_tip_anchor.mouse_entered.emit()
 
 
