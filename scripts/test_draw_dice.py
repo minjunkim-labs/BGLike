@@ -22,7 +22,6 @@ FAILURE = (0xDF, 0x62, 0x56)
 GOLD = (0xF4, 0xCF, 0x69)
 PURPLE = (0x7A, 0x4A, 0x94)
 OUTLINE = (0x09, 0x0B, 0x0E)
-GLINT = (0xFF, 0xFF, 0xFF)
 EDGE = (0xF2, 0xE9, 0xD8)
 
 
@@ -106,8 +105,8 @@ class DrawDiceTest(unittest.TestCase):
                 apart = len(opaque(bodies[first]) ^ opaque(bodies[second]))
                 self.assertGreater(apart, 80, f"d{first}, d{second} 윤곽")
                 shared = colors(bodies[first]) & colors(bodies[second])
-                # 외곽선, 반짝임, 가장 밝은 모서리만 함께 쓴다.
-                self.assertTrue(shared <= {OUTLINE, GLINT, EDGE}, f"d{first}, d{second} 색 {shared}")
+                # 외곽선과 가장 밝은 모서리만 함께 쓴다.
+                self.assertTrue(shared <= {OUTLINE, EDGE}, f"d{first}, d{second} 색 {shared}")
 
     def test_upright_dice_mirror_and_keep_the_whole_ring(self):
         with tempfile.TemporaryDirectory() as output:
