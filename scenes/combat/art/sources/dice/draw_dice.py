@@ -358,7 +358,7 @@ def rolling(sides, frame):
 
 
 def badge(sides):
-    """Small die with its number of faces, for stat rows and cards."""
+    """Small die with its number of faces, for the forge's character cards."""
     colors = [rgb(value) for value in MATERIALS[sides]]
     canvas = upright(RESTING_BADGE[sides], colors, BADGE)
     x0, y0 = BADGE_NUMBERS[sides]
