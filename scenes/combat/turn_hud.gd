@@ -235,8 +235,6 @@ const DETAILS_LEFT: float = 202.0
 const DETAILS_MARGIN: float = 6.0
 ## 유닛 정보 칸에 보이는 얼굴의 한 변(논리 px).
 const UNIT_CARD_FACE: int = 24
-## 결과 창의 「모든 주사위 +1」 그림. 오른 숫자와 같은 초록 테의 d20이다.
-const RAISED_DIE: Texture2D = preload("res://scenes/combat/art/dice/d20_success.png")
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
@@ -1738,7 +1736,7 @@ func _raised(stat: String, title: String, before: int, after: int) -> HBoxContai
 func _raised_dice() -> HBoxContainer:
 	var bonus: Label = UiType.value("+1")
 	bonus.add_theme_color_override("font_color", UiType.GOOD_COLOR)
-	return UiType.row([UiType.icon(RAISED_DIE, 24.0), bonus], 0)
+	return UiType.row([UiType.icon(DiceArt.resting(20), 24.0), bonus], 0)
 
 
 ## 얻은 것이나 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
