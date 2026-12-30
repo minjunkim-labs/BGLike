@@ -3836,8 +3836,8 @@ msgid "막이 바뀌면 HP가 가득 찹니다."
 msgstr "HP refills between acts."
 
 #: scenes/combat/tutorial_content.gd
-msgid "살 물건을 고르세요."
-msgstr "Pick something to buy."
+msgid "사고팔기 전에 흥정이나 감정을 할 수 있습니다."
+msgstr "You can haggle or appraise before you trade."
 
 #: scenes/combat/tutorial_content.gd
 msgid "나올 것 같은 숫자에 조개를 베팅하세요."
