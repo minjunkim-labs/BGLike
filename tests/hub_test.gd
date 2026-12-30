@@ -556,7 +556,7 @@ func _test_tooltip_spot() -> void:
 				# 제목은 아래 칸의 왼쪽 반에 있다.
 				var heading: Rect2 = shop.detail_panel.get_global_rect()
 				heading.size.x *= 0.5
-				_check(shop.tooltip.is_active(cell) and not tip.intersects(heading) and (unfold and not in_bag or not tip.intersects(deals.get_global_rect()))
+				_check(shop.tooltip.is_active(cell) and not tip.intersects(cell.get_global_rect()) and not tip.intersects(heading) and (unfold and not in_bag or not tip.intersects(deals.get_global_rect()))
 					and not (in_bag and tip.intersects(shelf.get_global_rect())), "%s, %s의 설명이 다른 판을 가리지 않음: %s" % [locale, cell_name, tip])
 		(shop.find_child("Stock0", true, false) as Control).grab_focus()
 		await create_timer(0.7).timeout
