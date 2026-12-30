@@ -3814,6 +3814,18 @@ msgid "주변에 적이 있으면 원거리 공격이 불리합니다."
 msgstr "Ranged attacks have disadvantage with an enemy nearby."
 
 #: scenes/combat/tutorial_content.gd
+msgid "파란 칸을 두 번 우클릭하면 이동합니다."
+msgstr "Right-click a blue tile twice to move."
+
+#: scenes/combat/tutorial_content.gd
+msgid "적을 두 번 좌클릭하면 공격합니다."
+msgstr "Left-click an enemy twice to attack."
+
+#: scenes/combat/tutorial_content.gd
+msgid "아래에서 스킬을 골라 써 보세요."
+msgstr "Pick a skill below and try it."
+
+#: scenes/combat/tutorial_content.gd
 msgid "▼ 불리: 두 번 굴려 낮은 값. ▲ 유리: 높은 값."
 msgstr "▼ Disadvantage: lower of two rolls. ▲ Advantage: the higher."
 

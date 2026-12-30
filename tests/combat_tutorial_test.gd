@@ -206,6 +206,7 @@ func _run() -> void:
 	await _test_enemy_first()
 	await _test_defeat_resumes()
 	await _test_win_finishes()
+	await _test_free_play()
 	await _test_continue_resumes()
 	await _test_last_round()
 	await _test_hidden_when_seen_or_later_stage()
@@ -509,7 +510,7 @@ func _test_guide_while_busy_or_other_action() -> void:
 	await _start()
 	_battle.call("_on_action_selected", "sweep")
 	await process_frame
-	_check(_text() == TutorialContent.MOVE_ANYWHERE and _tutorial.overlay.spots().is_empty(),
+	_check(_text() == TutorialContent.AIM_CELL and _tutorial.overlay.spots().is_empty(),
 		"이동 단계에서 다른 동작을 고르면 밝은 칸을 말하지 않음: " + _text())
 	# 점프는 좌클릭으로 정하므로 걷기의 "한 번 더 우클릭"을 말하지 않는다.
 	var actor: CombatUnit = (_battle.get("turns") as CombatTurns).current_unit
@@ -803,8 +804,52 @@ func _test_win_finishes() -> void:
 	_actions.changed.emit()
 	await process_frame
 	_check(_actions.is_victory(), "1-1 승리 준비")
-	for step: String in TutorialContent.STEPS:
-		_check(_seen(step), "1-1을 이기면 남은 단계도 끝남: " + step)
+	for step: String in [TutorialContent.GOAL, TutorialContent.END_TURN]:
+		_check(_seen(step), "1-1을 이기면 끝남: " + step)
+	_check(not _seen(TutorialContent.MOVE) and not _seen(TutorialContent.SKILL), "해 보지 않은 조작은 이겨도 배운 것으로 적지 않음")
+	await _close()
+	# 다음 전투에서는 화면을 어둡게 하지 않고 한 턴에 한 줄씩 알린다.
+	await _open(WARRIOR, MAGE, 1)
+	await _start()
+	_check(_tutorial.current_step().is_empty() and _text() == TutorialContent.HINTS[TutorialContent.MOVE] and _tutorial.overlay.spots().is_empty(),
+		"1-1에서 안 한 이동을 1-2에서 한 줄로 알림: " + _text())
+	await _check_layout("놓친 이동 안내")
+	_battle.call("_end_turn")
+	await process_frame
+	while not _turns.current_unit.is_ally:
+		_turns.end_turn()
+	_battle.call("_update_turn_ui")
+	_check(_text() in [TutorialContent.HINTS[TutorialContent.ATTACK], TutorialContent.HINTS[TutorialContent.SKILL]],
+		"다음 턴에는 다음 조작을 알림: " + _text())
+	await _close()
+	# 이미 해 본 조작은 다시 알리지 않는다.
+	for id: String in TutorialContent.STEPS:
+		GameSettings.mark_tutorial_seen(id)
+	await _open(WARRIOR, MAGE, 1)
+	await _start()
+	_check(_text().is_empty(), "모두 해 본 사람에게는 1-2에서 조작을 알리지 않음: " + _text())
+	await _close()
+
+
+## 안내와 다르게 해도 지금 고른 동작에 맞는 말을 한다.
+func _test_free_play() -> void:
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	_check(_tutorial.current_step() == TutorialContent.MOVE, "첫 단계는 이동")
+	await _battle.call("_on_action_selected", "sweep")
+	_check(_text() == TutorialContent.AIM_CELL, "이동 단계에서 휩쓸기를 고르면 우클릭하라고 하지 않음: " + _text())
+	await _close()
+	_reset_settings()
+	await _open(WARRIOR, MAGE)
+	await _start()
+	var actor: CombatUnit = _turns.current_unit
+	var enemy: CombatUnit = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally and unit.hit_points > 0)[0]
+	enemy.cell = _actions.attack_reach_cells(actor, CombatActionRules.basic_attack(actor)).filter(func(cell: Vector2i) -> bool:
+		return _actions.grid.is_floor(cell) and _actions.grid.unit_at(cell) == null)[0]
+	_battle.call("preview_enemy", enemy)
+	_check(_tutorial.current_step() == TutorialContent.ATTACK and "%d" % enemy.get_armor_class() in _text(),
+		"이동보다 먼저 적을 겨누면 공격을 이어서 알림: " + _text())
 	await _close()
 
 
@@ -831,7 +876,9 @@ func _test_last_round() -> void:
 	_check(_tutorial.current_step() == TutorialContent.MOVE, "%d라운드까지는 못 끝낸 단계를 보임" % TutorialContent.LAST_ROUND)
 	_turns.round_number = TutorialContent.LAST_ROUND + 1
 	_battle.call("_update_turn_ui")
-	_check(_tutorial.current_step().is_empty(), "그 뒤 라운드에는 단계를 보이지 않음")
+	_check(_tutorial.current_step().is_empty() and _tutorial.overlay.spots().is_empty(), "그 뒤 라운드에는 화면을 어둡게 하지 않음")
+	_check(_text() == TutorialContent.HINTS[TutorialContent.MOVE], "못 끝낸 이동은 한 줄로 알림: " + _text())
+	_check(not _seen(TutorialContent.MOVE), "1-1에서 한 줄로 알린 단계는 지고 다시 하면 또 보임")
 	await _close()
 
 
@@ -842,7 +889,6 @@ func _test_hidden_when_seen_or_later_stage() -> void:
 	_check(_tutorial.current_step().is_empty(), "1-2에서는 단계를 보이지 않음: " + _tutorial.current_step())
 	_battle.call("_end_turn")
 	await process_frame
-	_check(TutorialContent.STEPS.all(func(step: String) -> bool: return not _seen(step)), "1-2에서 턴을 끝내도 단계를 끝낸 것으로 적지 않음")
 	await _close()
 	for id: String in TutorialContent.STEPS:
 		GameSettings.mark_tutorial_seen(id)

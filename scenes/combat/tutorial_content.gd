@@ -27,7 +27,7 @@ const FORGE: String = "forge"
 
 ## 1-1에서 차례로 보일 단계. 목표는 `전투 시작`을 누르기 전에, 나머지는 첫 아군의 턴에 나온다.
 const STEPS: Array[String] = [GOAL, MOVE, ATTACK, SKILL, END_TURN]
-## 이 라운드까지만 단계를 보인다. 못 끝낸 단계는 다음에 1-1을 할 때 다시 보인다.
+## 이 라운드까지만 화면을 어둡게 하고 단계를 짚는다. 그 뒤와 다음 전투에서는 해 보지 않은 단계만 HINTS의 한 줄로 알린다.
 const LAST_ROUND: int = 3
 ## 닿는 적이 없을 때 대신 칠 공격 연습 상대. 첫 판용 배치에는 닿는 거미가 있어 쓰지 않는다.
 const PRACTICE_PROP: String = "crate"
@@ -38,9 +38,9 @@ const PRACTICE_SKILLS: Dictionary[CombatUnit.Kind, String] = {
 	CombatUnit.Kind.MAGE: "stone_armor",
 }
 ## 한 턴에 하나만 보이는 안내를 고르는 순서. 앞의 것이 먼저다. SWITCH는 `건너뛰기`를 누른 뒤에만, 반응 안내는 반응 창에서 나온다.
-const HINT_ORDER: Array[String] = [SWITCH, FREE, OPPORTUNITY, ROLL_MODE, DOWNED, PIT, ROCK]
+const HINT_ORDER: Array[String] = [SWITCH, FREE, ATTACK, MOVE, SKILL, OPPORTUNITY, ROLL_MODE, DOWNED, PIT, ROCK]
 ## 턴이 시작할 때 뜨는 안내. 카메라가 안내 창이 덮을 자리를 비운다. 겨누는 도중에 뜨는 안내는 화면을 움직이면 누르려던 칸이 달아나므로 뺀다.
-const TURN_START_HINTS: Array[String] = [DOWNED, PIT, ROCK, SWITCH, FREE]
+const TURN_START_HINTS: Array[String] = [DOWNED, PIT, ROCK, SWITCH, FREE, MOVE, ATTACK, SKILL]
 ## 1-1에서 맵의 낭떠러지와 바위를 알리기 시작하는 라운드. 첫 라운드는 이동과 공격을 익히는 데 쓴다.
 const MAP_HINT_ROUND: int = 2
 
@@ -129,6 +129,9 @@ static var HINTS: Dictionary[String, String]:
 		return _hints.value()
 static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
+	MOVE: TranslationServer.tr("파란 칸을 두 번 우클릭하면 이동합니다."),
+	ATTACK: TranslationServer.tr("적을 두 번 좌클릭하면 공격합니다."),
+	SKILL: TranslationServer.tr("아래에서 스킬을 골라 써 보세요."),
 	ROLL_MODE: TranslationServer.tr("▼ 불리: 두 번 굴려 낮은 값. ▲ 유리: 높은 값."),
 	REACTION: TranslationServer.tr("반응: 1회, 내 턴이 끝나면 회복"),
 	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸을 벗어나면 기회 공격을 받습니다."),
