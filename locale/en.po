@@ -1289,7 +1289,7 @@ msgstr "My roll"
 
 #: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
-msgstr "Hits on AC %d or more"
+msgstr "Hit if roll ≥ AC %d"
 
 #: scenes/combat/aim_tag.gd
 msgid "(%d면 중 %d면)"

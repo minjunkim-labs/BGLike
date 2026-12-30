@@ -49,6 +49,7 @@ func _run() -> void:
 	_test_preview_conditions()
 	_test_water_preview()
 	_test_distracted_preview()
+	_test_preview_roll_range()
 	_test_save_factors()
 	_test_roll_mode_text()
 	await _test_water_actions()
@@ -1024,6 +1025,30 @@ func _test_water_preview() -> void:
 
 
 ## 산만함(효시, 능력치 기획서 4-7): 걸린 유닛이 하는 명중굴림에 불리 요인 1개. 공격 받는 쪽의 산만함은 공격자의 요인이 아니다.
+## 명중률 표의 `내 굴림`과 `20면 중 n면`. 플레이어가 이 수로 셈한 값이 표의 확률과 같아야 한다.
+func _test_preview_roll_range() -> void:
+	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
+	warrior.dice_level = 1
+	warrior.battle_cry_bonus = 2
+	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 2, "attack_bonus": 1}}
+	var preview: CombatChecks.AttackPreview = CombatChecks.AttackPreview.new()
+	var fill: Callable = func(armor_class: int) -> String:
+		preview.armor_class = armor_class
+		CombatGrid.new().fill_chances(preview, warrior, CombatUnit.Ability.STRENGTH)
+		return "%d~%d %d/%d" % [preview.lowest_roll, preview.highest_roll, preview.hit_faces(), preview.sides]
+	# d20의 눈 6~24에 레벨 1 + 힘 가감 2 + 명중 가산 1 + 전투의 함성 2.
+	_check(fill.call(15) == "12~30 16/20" and is_equal_approx(preview.base_chance, 0.8), "굴림의 범위에 레벨·장비·명중 가산을 모두 더함: " + fill.call(15))
+	_check(fill.call(1) == "12~30 19/20", "절대실패면은 AC가 낮아도 맞는 면이 아님: " + fill.call(1))
+	_check(fill.call(31) == "12~30 0/20" and is_zero_approx(preview.chance), "AC를 넘길 수 없으면 맞는 면이 없음: " + fill.call(31))
+	warrior.absolute_faces = {CombatUnit.Ability.STRENGTH: 2}
+	_check(fill.call(31) == "12~30 2/20", "절대성공면은 AC를 못 넘어도 맞는 면: " + fill.call(31))
+	warrior.absolute_faces = {}
+	warrior.dice_level = 0
+	warrior.battle_cry_bonus = 0
+	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": -9}}
+	_check(fill.call(10) == "1~15 6/20", "가감을 더한 눈은 최소 1: " + fill.call(10))
+
+
 func _test_distracted_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 4))
 	var target: CombatUnit = _unit(CombatUnit.Kind.ARCHER, false, Vector2i(7, 4))
