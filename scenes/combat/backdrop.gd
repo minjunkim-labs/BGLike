@@ -1,6 +1,6 @@
 class_name CombatBackdrop
 extends Node2D
-## 맵 바깥 풍경(#1102). 막의 바닥·물·나무 그림을 어둡게 이어 그리고 멀어질수록 바깥 색으로 사라지게 한다.
+## 맵 바깥 풍경(#1102). 막의 바닥·길·물과 나무·바위·벽 그림을 어둡게 이어 그리고 멀어질수록 바깥 색으로 사라지게 한다.
 ## 그림만 그린다. 갈 수 있는 칸·가림·클릭 판정에는 쓰지 않는다.
 
 ## 맵 끝에서 풍경을 그리는 칸 수. 1배로 줄여 맵 모서리까지 끌어도 끝이 화면에 보이지 않는다.
@@ -31,7 +31,7 @@ const BEND_RATE: float = 0.3
 const GROUND_SHADER: Shader = preload("res://scenes/combat/art/backdrop_ground.gdshader")
 const PROP_SHADER: Shader = preload("res://scenes/combat/art/backdrop_prop.gdshader")
 
-## 지금 그린 스테이지와 막. 같으면 다시 만들지 않는다.
+## 지금 그린 땅 모양과 막. 같으면 다시 만들지 않는다.
 var _built: Array = []
 var _center: Vector2
 var _half_size: Vector2
@@ -39,9 +39,10 @@ var _half_size: Vector2
 
 ## 스테이지와 막에 맞는 풍경을 그린다. 배치는 스테이지마다 정해져 있어 이어하기에서도 같다. 전투 난수를 쓰지 않는다.
 func build(map: CombatMap, stage: CombatStage, act: int) -> void:
-	if _built == [stage, act]:
+	var key: Array = [stage.map_size, stage.path_cells, stage.stone_cells, stage.water_cells, act]
+	if _built == key:
 		return
-	_built = [stage, act]
+	_built = key
 	for child: Node in get_children():
 		child.free()
 	var size: Vector2i = stage.map_size

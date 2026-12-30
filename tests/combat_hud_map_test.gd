@@ -1071,7 +1071,8 @@ func _test_backdrop() -> void:
 	var act: int = (battle.get("progress") as CombatActProgress).act_number()
 	var first: Node = backdrop.get_child(0)
 	backdrop.build(map, stage, act)
-	_check(backdrop.get_child(0) == first, "같은 스테이지와 막이면 풍경을 다시 만들지 않음")
+	backdrop.build(map, stage.duplicate() as CombatStage, act)
+	_check(backdrop.get_child(0) == first, "같은 땅 모양과 막이면 풍경을 다시 만들지 않음")
 	var arts: Array[Texture2D] = []
 	for other: int in [act % 3 + 1, act]:
 		backdrop.build(map, stage, other)
@@ -1094,6 +1095,11 @@ func _test_backdrop_lands(backdrop: CombatBackdrop, map: CombatMap) -> void:
 			var stage: CombatStage = load("res://scenes/combat/stages/act%d_stage%d.tres" % [act, number]) as CombatStage
 			backdrop.build(map, stage, act)
 			var name: String = "%d-%d" % [act, number]
+			var drawn: Array = _backdrop_layout(backdrop)
+			backdrop.build(map, load("res://scenes/combat/stages/act%d_stage%d.tres" % [act, number % 3 + 1]) as CombatStage, act)
+			_check(_backdrop_layout(backdrop) != drawn, "스테이지마다 다른 풍경: " + name)
+			backdrop.build(map, stage, act)
+			_check(_backdrop_layout(backdrop) == drawn, "같은 스테이지는 늘 같은 풍경: " + name)
 			var ground: TileMapLayer = backdrop.get_node("Ground") as TileMapLayer
 			var counts: Dictionary[int, int] = {}
 			for cell: Vector2i in ground.get_used_cells():
@@ -1110,7 +1116,31 @@ func _test_backdrop_lands(backdrop: CombatBackdrop, map: CombatMap) -> void:
 				for cell: Vector2i in kind[0]:
 					for step: Vector2i in CombatGrid.bordering_cells(Vector2i.ZERO):
 						if ground.get_cell_source_id(cell + step) >= 0:
-							_check(_backdrop_material(ground, cell + step) == kind[1], "맵 끝의 길과 물길은 바깥으로 이어짐: %s %s" % [name, cell])
+							_check(_backdrop_reaches(ground, cell + step, kind[1], stage.map_size),
+								"맵 끝의 길과 물길은 끊기지 않고 멀리 이어짐: %s %s" % [name, cell])
+
+
+func _backdrop_layout(backdrop: CombatBackdrop) -> Array:
+	var ground: TileMapLayer = backdrop.get_node("Ground") as TileMapLayer
+	return [ground.tile_map_data, backdrop.get_node("Props").get_children().map(func(prop: Sprite2D) -> Array:
+		return [prop.position, prop.texture])]
+
+
+## 같은 재질로 이어진 칸을 따라가 맵에서 8칸 넘게 떨어진 곳에 닿는지 본다. 길이 강을 건너도 물길은 이어진 것으로 본다.
+func _backdrop_reaches(ground: TileMapLayer, start: Vector2i, material: int, size: Vector2i) -> bool:
+	var open: Array[Vector2i] = [start]
+	var seen: Dictionary[Vector2i, bool] = {start: true}
+	while not open.is_empty():
+		var cell: Vector2i = open.pop_back()
+		if _backdrop_material(ground, cell) not in [material, CombatMap.PATH_COLUMN]:
+			continue
+		if maxi(maxi(-cell.x, cell.x - size.x + 1), maxi(-cell.y, cell.y - size.y + 1)) > 8:
+			return true
+		for step: Vector2i in CombatGrid.bordering_cells(cell):
+			if ground.get_cell_source_id(step) >= 0 and not seen.has(step):
+				seen[step] = true
+				open.append(step)
+	return false
 
 
 func _backdrop_material(ground: TileMapLayer, cell: Vector2i) -> int:
