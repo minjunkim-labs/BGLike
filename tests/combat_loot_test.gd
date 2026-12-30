@@ -2530,6 +2530,7 @@ func _test_unique_effect_hooks(loot: CombatLoot) -> void:
 	_check(active_entries.size() == 1 and active_entries[0]["label"] == expected_active.get_slice("\n", 0)
 		and active_entries[0]["tooltip"] == expected_active,
 		"미사용 아홉 번째 목숨의 패시브 상태 항목은 이름 라벨과 전체 설명 툴팁을 돌려준다")
+	_check("낙사 시 발동하지 않음" in expected_active, "전투의 상태 설명에는 낙사 예외가 남음")
 	loot.consume_revival_armor(archer)
 	var spent_entries: Array[Dictionary] = CombatLoot.passive_status_entries(archer)
 	var expected_spent: String = CombatLoot.ninth_life_description(archer)

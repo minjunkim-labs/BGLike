@@ -57,6 +57,9 @@ static func put_detail(cell: Control, loot: CombatLoot, items: Array) -> void:
 	for item: Dictionary in items:
 		var detail: String = loot.effect_detail_of(item)
 		if not detail.is_empty():
+			# 둘을 함께 설명할 때는 누구의 조건인지 이름을 붙인다.
+			if items.size() > 1:
+				detail = "%s: %s" % [loot.name_of(item), detail.replace("\n", " · ")]
 			details.append(HoverTooltip.paint(CombatActionRules.escape_bbcode(detail), UiType.DIM_COLOR))
 	cell.set_meta(HoverTooltip.DETAIL_META, "\n".join(details))
 

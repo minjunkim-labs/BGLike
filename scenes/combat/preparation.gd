@@ -34,6 +34,13 @@ const CONFIRMATION_TEXT_WIDTH: float = 336.0
 ## 화면 가장자리 여백(논리 px).
 const SCREEN_MARGIN: int = 6
 
+
+## 정비 카드의 능력치 칸. 기본 툴팁 창 대신 공용 설명을 쓴다.
+class AbilitySlot extends VBoxContainer:
+	func _get_tooltip(_at_position: Vector2) -> String:
+		return ""
+
+
 var state: CombatPreparationState = CombatPreparationState.new()
 var loot: CombatLoot:
 	get: return state.loot
@@ -509,7 +516,10 @@ func _ability_slot(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
 		title.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
 	for part: Control in [die, title]:
 		part.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var slot: VBoxContainer = UiType.column([die, title], 0)
+	var slot: AbilitySlot = AbilitySlot.new()
+	slot.add_theme_constant_override("separation", 0)
+	slot.add_child(die)
+	slot.add_child(title)
 	slot.name = "Ability_" + CombatUnit.ABILITY_IDS[ability]
 	slot.custom_minimum_size.x = ABILITY_WIDTH
 	slot.mouse_filter = Control.MOUSE_FILTER_PASS

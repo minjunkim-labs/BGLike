@@ -116,10 +116,13 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 
 
 ## 설명 칸에 놓는 아이템 하나. 왼쪽에 이름과 수치표, 오른쪽에 효과를 둔다.
+## with_detail은 효과의 조건과 예외까지 적는다. F로 펼칠 칸이 없는 자리에 쓴다.
 ## 혼자 끼는 장비의 이름이 표보다 훨씬 길면 효과 글이 좁아지지 않게 효과를 이름 아래로 내린다.
-static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = []) -> BoxContainer:
+static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = [], with_detail: bool = false) -> BoxContainer:
 	var units: Array[CombatUnit] = wearers(loot, item, party)
 	var effect: Label = UiType.wrapped(UiType.body(loot.effect_description_of(item)))
+	if with_detail and not loot.effect_detail_of(item).is_empty():
+		effect.text += "\n" + loot.effect_detail_of(item).replace("\n", " · ")
 	effect.visible = not effect.text.is_empty()
 	var title: Label = name_label(loot, item)
 	var shown: BoxContainer

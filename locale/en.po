@@ -4813,7 +4813,7 @@ msgstr "Nolbu's Granary"
 
 #: scenes/combat/item_data.json
 msgid ""
-"성스러운 장막의 방어막 누적, 피격 시 모두 소멸\n"
+"성스러운 장막의 방어막 누적, 피해를 받으면 모두 소멸\n"
 "최대 HP까지 누적\n"
 "피해는 방어막이 먼저 흡수한 뒤 소멸"
 msgstr ""
@@ -4827,7 +4827,7 @@ msgstr "Honor Restored"
 
 #: scenes/combat/item_data.json
 msgid "내 턴의 두 번째 명중 시 HP d%d 회복 (턴마다 1회)"
-msgstr "Heal d%d HP on your second hit each turn"
+msgstr "Heal d%d HP on your second hit during your turn (once per turn)"
 
 #: scenes/combat/item_data.json
 msgid "고사리 갑주"
@@ -4868,8 +4868,8 @@ msgid ""
 "행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (막마다 1회)\n"
 "대상이 쓰러지면 남은 발 소멸"
 msgstr ""
-"Action: fire up to %d stored baby arrows at one target (once per act)\n"
-"Any arrows left when the target goes down are lost"
+"Action: fire up to %d stored baby arrows at a target (once per act)\n"
+"Extra arrows are lost if it goes down"
 
 #: scenes/combat/item_data.json
 msgid "유유자적"
@@ -4882,8 +4882,8 @@ msgid ""
 "이동력 소모 없음, 기회 공격 면제"
 msgstr ""
 "Leap 1 tile after your first ranged attack each turn\n"
-"Only attacks made as an action count\n"
-"Costs no movement and draws no opportunity attacks"
+"Attacks made as an action only\n"
+"No movement cost or opportunity attacks"
 
 #: scenes/combat/item_data.json
 msgid "지하수의 인도자"
@@ -4891,7 +4891,7 @@ msgstr "Groundwater Guide"
 
 #: scenes/combat/item_data.json
 msgid "마법 슬롯이 막마다 4칸으로 증가"
-msgstr "4 magic slots per act"
+msgstr "4 spell slots per act"
 
 #: scenes/combat/item_data.json
 msgid "흑요석 로브"
