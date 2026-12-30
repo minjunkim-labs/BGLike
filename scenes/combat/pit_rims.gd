@@ -194,8 +194,10 @@ func _wall_color(map: CombatMap, grid: CombatGrid, ground: Vector2i, lit: bool, 
 		var streak: int = posmod(fall - flow + int(_noise(x, 7) * FALL_PERIOD), FALL_PERIOD)
 		return _colors.get_pixel(0 if fall == 0 else 1 if streak < 4 else 2, WATER_ROW).lerp(CombatMap.OUTER_COLOR, deep)
 	if _is_high(grid, ground):
-		var brick: Color = _bricks.get_pixel(x - _corner(ground).x, (grid.height_at(ground) * TILE.y / 2 + fall) % _bricks.get_height())
-		return brick.darkened(CombatMap.SIDE_SHADE_LEFT if lit else CombatMap.SIDE_SHADE_RIGHT).lerp(CombatMap.OUTER_COLOR, deep)
+		# CombatMap._side_art와 같은 자리와 밝기로 읽어 위쪽 벽과 이어진다.
+		var depth: int = grid.height_at(ground) * TILE.y / 2 + fall
+		var brick: Color = _bricks.get_pixel(x - _corner(ground).x, depth % _bricks.get_height())
+		return brick.darkened((CombatMap.SIDE_SHADE_LEFT if lit else CombatMap.SIDE_SHADE_RIGHT) + minf(depth * 0.003, 0.12)).lerp(CombatMap.OUTER_COLOR, deep)
 	if fall == 0:
 		return _rock(map, 0)
 	# 세로로 갈라진 바위 면마다 밝기가 다르고, 면 사이의 금은 한 단계 어둡다.

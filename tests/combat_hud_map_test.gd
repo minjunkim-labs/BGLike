@@ -871,6 +871,9 @@ func _test_pit_rims() -> void:
 	var lip: Color = CombatPitRims.COLORS.get_image().get_pixel(0, 0)
 	_check(range(20, 44).all(func(x: int) -> bool: return range(0, 12).all(func(y: int) -> bool: return not walled.get_pixel(x, y).is_equal_approx(lip))),
 		"뒤쪽 땅이 모두 높으면 그 벽이 턱 없이 아래로 이어짐")
+	# 구멍의 x=40은 뒤쪽 칸 (1, 0) 그림의 x=8이고, 높이 2의 벽 32도트 바로 아래다.
+	var bricks: Image = (load("res://scenes/combat/art/terrain/wall.png") as Texture2D).get_image()
+	_check(walled.get_pixel(40, 4).to_html() == bricks.get_pixel(8, 32).darkened(CombatMap.SIDE_SHADE_LEFT + 32 * 0.003).to_html(), "구멍 속 벽돌은 위쪽 벽의 줄과 밝기를 이어 감")
 	grid.heights = {Vector2i(1, 2): 2, Vector2i(2, 2): 2, Vector2i(3, 2): 2, Vector2i(2, 3): 2, Vector2i(3, 3): 2}
 	map.build_grid(grid, floors)
 	_check(not map.pit_rims.hidden_dots.is_empty() and not (map.pit_rims.get_node("Hidden") as Node2D).visible,
