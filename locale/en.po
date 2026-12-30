@@ -1347,12 +1347,13 @@ msgid "AC %d 이상이면 명중"
 msgstr "Hit if roll ≥ AC %d"
 
 #: scenes/combat/aim_tag.gd
-msgid "%d면 중 %d면은 무조건 빗나감"
-msgstr "Of %d faces, %d always misses"
+#: scenes/combat/skill_guide.gd
+msgid "절대실패: %d면 중 1면"
+msgstr "Absolute failure: 1 in %d"
 
 #: scenes/combat/aim_tag.gd
-msgid "%d면 중 %d면은 무조건 명중"
-msgstr "Of %d faces, %d always hits"
+msgid "절대성공: %d면 중 %d면"
+msgstr "Absolute success: Of %d faces, %d"
 
 #: scenes/combat/aim_tag.gd
 msgid "유리: 두 번 굴려 높은 값"
@@ -1455,14 +1456,6 @@ msgstr "lower die"
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "Absolute Success"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "간신히 성공"
-msgstr "Narrow Success"
-
-#: scenes/combat/dice_roll_view.gd
-msgid "아깝게 실패"
-msgstr "Narrow Failure"
 
 #: scenes/combat/dice_roll_view.gd
 msgid "절대실패"
@@ -2736,8 +2729,8 @@ msgid "자신"
 msgstr "Yourself"
 
 #: scenes/combat/skill_guide.gd
-msgid "주사위: ×(절대실패), %d~%d"
-msgstr "Die: × (absolute failure), %d–%d"
+msgid "주사위: %d~%d"
+msgstr "Die: %d–%d"
 
 #: scenes/combat/skill_guide.gd
 msgid "차례 순서"
@@ -4172,12 +4165,16 @@ msgid "내성굴림: 대상이 굴림"
 msgstr "Save: The target rolls"
 
 #: scenes/help_pages.gd
-msgid "절대실패: 무조건 실패"
-msgstr "Absolute failure: Fails"
+msgid "절대실패: 주사위마다 1면"
+msgstr "Absolute failure: 1 per die"
 
 #: scenes/help_pages.gd
-msgid "피해 굴림에서는 가장 낮은 수로 침"
-msgstr "Damage rolls: the lowest face"
+msgid "명중·내성굴림: 무조건 실패"
+msgstr "Attack rolls, saves: Always fail"
+
+#: scenes/help_pages.gd
+msgid "피해 굴림: 가장 낮은 수"
+msgstr "Damage rolls: The lowest face"
 
 #: scenes/help_pages.gd
 msgid "주사위마다 나오는 수"
@@ -4569,8 +4566,8 @@ msgid "장비 분해"
 msgstr "Dismantle Gear"
 
 #: scenes/hub/hub_screen.gd
-msgid "나가기"
-msgstr "Leave"
+msgid "정비로 이동"
+msgstr "To Gear Up"
 
 #: scenes/hub/shell_board.gd
 msgid "잠김"
@@ -4624,7 +4621,7 @@ msgid "조개를 먼저 받으세요"
 msgstr "Collect your shells first"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "나가면 조개 모두 소멸"
+msgid "떠나면 조개 모두 소멸"
 msgstr "Leaving loses all shells"
 
 #: scenes/hub/shell_club_screen.gd

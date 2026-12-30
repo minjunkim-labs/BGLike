@@ -150,13 +150,12 @@
 | 골드 | gold | 재련석 | refining stone |
 | 상점 | shop | 흥정 / 감정 | haggle / appraise |
 | 조개 수집 동아리 | Shell Club | 조개 | shell |
-| 구매가 / 판매가 | buy price / sell price | 나가기(거점 시설) | Leave |
+| 구매가 / 판매가 | buy price / sell price | 정비로 이동(거점 시설) | To Gear Up |
 | 재련소 | Forge | 재련 / 분해 | refine / dismantle |
 | 강화(수치에 붙은 합) | refined | 고정 / 고정됨(재련) | hold / held |
 | 파손(재련) | break, broken | 유지 / 성공(재련) | keep / success |
 | 착용 조건 | requires | 내구도 | durability |
 | 낙사 | fatal fall | 저항(내성굴림 성공) | resisted |
-| 간신히 성공 | Narrow Success | 아깝게 실패 | Narrow Failure |
 | 나무 상자 / 바위 | wooden crate / boulder | 적 공격 범위(문서의 위협 범위) | enemy attack range |
 | 삐끗(장난스러운 화살) | Fizzle | N발 | arrows |
 | 턴 묶음 | turn group | 명중 가산, 명중 보너스(전투의 함성) | hit bonus (칸에는 `Hit +1`) |

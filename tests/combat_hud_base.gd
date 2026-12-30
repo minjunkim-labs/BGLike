@@ -135,7 +135,7 @@ func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 		var ability: CombatUnit.Ability = index as CombatUnit.Ability
 		var expected: String = "%s %s" % [CombatUnit.ability_name(ability), expected_dice[index]]
 		var sides: int = expected_dice[index].substr(1).to_int()
-		_check(slot.accessibility_name == expected and slot.tooltip_text.begins_with(expected + "\n주사위: ×(절대실패), %d~" % CombatChecks.step(sides)),
+		_check(slot.accessibility_name == expected and slot.tooltip_text.begins_with(expected + "\n주사위: %d~" % CombatChecks.step(sides)),
 			"%s [%s]: 설명은 능력치 이름과 주사위로 시작: %s != %s" % [label, CombatUnit.ABILITY_IDS[index], slot.tooltip_text, expected])
 		_check(slot.die_rect.texture == DiceArt.badge(sides) and slot.die_rect.texture.get_size() == slot.die_rect.custom_minimum_size
 			and slot.die_rect.material == preload("res://scenes/combat/art/pixel_art.tres"),

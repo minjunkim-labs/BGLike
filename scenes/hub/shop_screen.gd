@@ -281,7 +281,7 @@ func _fill_deal(kind: String, ally: int) -> void:
 	# 바뀌는 값이 구매가인지 판매가인지는 앞에 한 번만 적는다.
 	var outcomes: HBoxContainer = UiType.row([_dim(tr("구매가") if kind == ShopRules.HAGGLE else tr("판매가"))], 6)
 	info.add_child(outcomes)
-	outcomes.add_child(_outcome(sides, "failure", 1, _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
+	outcomes.add_child(_outcome(sides, "absolute_failure", 1, _percent(_signed(kind, -ShopRules.FAILURE_PERCENT)), UiType.BAD_COLOR))
 	var low: int = CombatChecks.step(sides)
 	var top: int = CombatChecks.face_value(sides, sides - absolutes)
 	outcomes.add_child(_outcome(sides, "success", sides - 1 - absolutes, tr("%s ~ %+d%%") % [

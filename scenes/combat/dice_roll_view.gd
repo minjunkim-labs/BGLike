@@ -105,27 +105,17 @@ const SOUND_VOLUME_DB: float = -10.0
 ## 4배속에서는 다음 굴림이 앞 소리가 끝나기 전에 와서, 같은 소리를 겹쳐 재생한다(누적 규칙).
 const SOUND_POLYPHONY: int = 4
 
-## 판정 단어의 등급. 합계와 기준값의 차이(여유)로 가르며 규칙 결과(성공/실패)는 바꾸지 않는다.
+## 판정 단어. 절대면은 더하는 값과 상관없이 정해지므로 따로 부르고, 나머지는 규칙의 성공/실패다.
 enum Grade {
 	ABSOLUTE_SUCCESS,
-	BIG_SUCCESS,
 	SUCCESS,
-	NARROW_SUCCESS,
-	NARROW_FAILURE,
 	FAILURE,
-	BIG_FAILURE,
 	ABSOLUTE_FAILURE,
 }
 
-## 여유가 이 값 이상이면 큰 성공, 이 값 이하(음수)면 큰 실패다.
-const BIG_MARGIN: int = 5
-## 성공의 여유가 이 값 이하면 아슬아슬한 성공, 실패의 여유가 이 값 이상(음수)이면 아슬아슬한 실패다.
-const NARROW_SUCCESS_MARGIN: int = 1
-const NARROW_FAILURE_MARGIN: int = -1
 ## 자리를 잴 때 합계 식에 넣는 가장 넓은 수. 게임의 가감·합계는 두 자리를 넘지 않는다.
 const WIDEST: int = 88
 ## 절대면의 단어는 크기를 그대로 두고 굵은 글꼴로 쓴다. 특별함은 주사위 그림과 효과가 알린다.
-const ABSOLUTE_WORD_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
 
 
 class Die extends RefCounted:
@@ -304,11 +294,6 @@ static func linger_time(roll: CombatDiceRoll) -> float:
 	return ABSOLUTE_HIT_LINGER_TIME if is_absolute_hit(roll) else LINGER_TIME
 
 
-## 합계와 기준값의 차이. 양수면 기준을 넘긴 만큼이다.
-static func margin(result: CombatChecks.RollResult, target_value: int) -> int:
-	return result.total - target_value
-
-
 ## 굴린 지 elapsed초일 때의 굴림 프레임. 단계(FACE_CHANGES)마다 다음 그림으로 넘어간다.
 static func rolling_frame(elapsed: float) -> int:
 	return rolling_step(elapsed) % DiceArt.ROLLING_FRAMES
@@ -362,40 +347,23 @@ static func effect_pixels(face: CombatChecks.Face, settled_elapsed: float) -> Pa
 	return points
 
 
-## 판정 단어의 등급. 절대면은 기준값과 상관없고, 나머지는 규칙의 성공/실패를 따라 여유로 세분한다.
-## 여유의 부호가 규칙 결과와 어긋나도(성공인데 여유가 음수 등) 규칙을 따른다.
-static func grade(result: CombatChecks.RollResult, target_value: int) -> Grade:
+static func grade(result: CombatChecks.RollResult) -> Grade:
 	match result.face:
 		CombatChecks.Face.ABSOLUTE_SUCCESS:
 			return Grade.ABSOLUTE_SUCCESS
 		CombatChecks.Face.ABSOLUTE_FAILURE:
 			return Grade.ABSOLUTE_FAILURE
-	var gap: int = margin(result, target_value)
-	if result.success:
-		if gap >= BIG_MARGIN:
-			return Grade.BIG_SUCCESS
-		return Grade.NARROW_SUCCESS if gap <= NARROW_SUCCESS_MARGIN else Grade.SUCCESS
-	if gap <= -BIG_MARGIN:
-		return Grade.BIG_FAILURE
-	return Grade.NARROW_FAILURE if gap >= NARROW_FAILURE_MARGIN else Grade.FAILURE
+	return Grade.SUCCESS if result.success else Grade.FAILURE
 
 
-## 판정 단어. 크게 넘기거나 모자라도 결과는 같으므로 따로 부르지 않는다. 명중이든 내성이든 같은 말을 쓴다.
+## 판정 단어. 크게 넘기거나 아깝게 모자라도 결과는 같으므로 따로 부르지 않는다. 명중이든 내성이든 같은 말을 쓴다.
 static func grade_word(value: Grade) -> String:
 	match value:
 		Grade.ABSOLUTE_SUCCESS:
 			return TranslationServer.tr("절대성공")
-		Grade.BIG_SUCCESS:
-			return TranslationServer.tr("성공")
 		Grade.SUCCESS:
 			return TranslationServer.tr("성공")
-		Grade.NARROW_SUCCESS:
-			return TranslationServer.tr("간신히 성공")
-		Grade.NARROW_FAILURE:
-			return TranslationServer.tr("아깝게 실패")
 		Grade.FAILURE:
-			return TranslationServer.tr("실패")
-		Grade.BIG_FAILURE:
 			return TranslationServer.tr("실패")
 		_:
 			return TranslationServer.tr("절대실패")
@@ -501,22 +469,12 @@ func _measure_reserved() -> Rect2:
 	_total.text = "" if _roll.result.added() == 0 else "%d + %d = %d" % [WIDEST, WIDEST, WIDEST]
 	var rect: Rect2 = Rect2()
 	for value: Grade in Grade.values():
-		var absolute: bool = value in [Grade.ABSOLUTE_SUCCESS, Grade.ABSOLUTE_FAILURE]
-		_style_word(absolute, NEUTRAL_COLOR)
 		_summary_text = grade_word(value)
 		var laid: Rect2 = _layout_elements(Vector2.ZERO)
 		rect = laid if rect.size == Vector2.ZERO else rect.merge(laid)
-	# 굵은 글꼴이나 앞 굴림의 색이 남으면 굴리는 동안 보이는 유닛 이름이 결과처럼 보인다.
-	_style_word(false, NEUTRAL_COLOR)
+	# 앞 굴림의 색이 남으면 굴리는 동안 보이는 글이 결과처럼 보인다.
+	_summary.add_theme_color_override("font_color", NEUTRAL_COLOR)
 	return rect
-
-
-func _style_word(absolute: bool, color: Color) -> void:
-	_summary.add_theme_color_override("font_color", color)
-	if absolute:
-		_summary.add_theme_font_override("font", ABSOLUTE_WORD_FONT)
-	else:
-		_summary.remove_theme_font_override("font")
 
 
 func _process(delta: float) -> void:
@@ -557,8 +515,8 @@ func _settle() -> void:
 			die.alpha = DISCARDED_ALPHA
 	_total.text = total_text(result, true)
 	_total.add_theme_color_override("font_color", color)
-	_summary_text = grade_word(grade(result, _roll.target_value))
-	_style_word(absolute, ABSOLUTE_COLOR if absolute and result.success else color)
+	_summary_text = grade_word(grade(result))
+	_summary.add_theme_color_override("font_color", ABSOLUTE_COLOR if absolute and result.success else color)
 	(_failure_player if not result.success else _absolute_player if absolute else _success_player).play()
 	if ducks_music(_roll):
 		GameMusic.duck(get_tree())

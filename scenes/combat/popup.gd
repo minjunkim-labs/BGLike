@@ -30,7 +30,7 @@ const ART_DIR: String = "res://scenes/combat/art/popups/"
 ## draw_popup_glyphs.py가 그림과 함께 쓴다.
 const GLYPHS: JSON = preload("res://scenes/combat/art/popups/glyphs.json")
 ## 글자표에 없는 문구는 게임 글꼴로 보인다.
-const FALLBACK_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
+const FALLBACK_FONT: Font = preload("res://scenes/ui/fonts/value_font.tres")
 
 var text: String = ""
 ## 색과 움직임을 고르는 종류. 글자표의 rows 가운데 하나다.

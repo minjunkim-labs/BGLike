@@ -7,7 +7,7 @@ const ScriptedDice = preload("res://tests/scripted_dice.gd")
 ## Xbox 접근성 지침 101(PC): 1080p에서 글자 몸통이 18px 이상. 창이 작아져도 모니터의 픽셀은 그대로라 가장 작은 창에서도 이 값을 쓴다.
 const MIN_BODY: float = 18.0
 ## 글꼴마다 도트 하나가 1 논리 px인 크기와, 그 크기에서 한글 몸통의 높이. 가장 작은 창에서 도트가 정수 px인 크기로만 쓴다.
-const FONT_BODIES: Dictionary[String, Array] = {"galmuri9.ttf": [10, 9.0], "galmuri11.ttf": [12, 11.0],
+const FONT_BODIES: Dictionary[String, Array] = {"galmuri9.ttf": [10, 9.0], "galmuri11-bolddigits.ttf": [12, 11.0], "galmuri11.ttf": [12, 11.0],
 	"galmuri11-bold.ttf": [12, 11.0], "galmuri14.ttf": [15, 14.0]}
 const BODY_PER_SIZE: float = 11.0 / 12.0
 ## 가장 작은 창 1280×720은 논리 화면 640×360의 2배다 (docs/adr/0002-resolution.md).

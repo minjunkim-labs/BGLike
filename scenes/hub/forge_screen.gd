@@ -539,9 +539,7 @@ func _add_verdict(words: VBoxContainer, before: Dictionary) -> void:
 	var fate: ForgeMarks.Fate = (ForgeMarks.Fate.BROKEN if last_roll.broken else ForgeMarks.Fate.BETTER if _step(before, last_roll.enhance) > 0
 		else ForgeMarks.Fate.SAME)
 	var absolute: bool = last_roll.kind == CombatChecks.Face.ABSOLUTE_SUCCESS
-	var big: Label = UiType.number(tr("절대성공") if absolute else _fate_name(fate))
-	big.add_theme_color_override("font_color", UiType.LIT_COLOR if absolute else FATE_TONES[fate])
-	words.add_child(big)
+	words.add_child(UiType.outcome(tr("절대성공") if absolute else _fate_name(fate), UiType.LIT_COLOR if absolute else FATE_TONES[fate]))
 	if last_roll.broken:
 		var picture: TextureRect = UiType.icon(ItemCell.icon(forge.loot, before), CombatActionRules.ICON_SIZE)
 		picture.modulate = Color("595959")

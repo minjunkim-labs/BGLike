@@ -33,6 +33,7 @@ func _run() -> void:
 	await _test_roll()
 	await _test_lost_bet()
 	await _test_collect()
+	await _test_without_jackpot()
 	await _test_one_standing()
 	# 절대성공 면이 있는 아군이 없는 파티는 절대성공 칸에 가장 긴 이유가 뜬다.
 	for kinds: Array in [[CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER], [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.MAGE],
@@ -101,8 +102,8 @@ func _click(spot: Vector2i, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 ## 자리의 한가운데. 조개 그림은 칸의 글을 피해 내려가 있어 그 위치를 쓰지 않는다.
 func _point(spot: Vector2i) -> Vector2:
 	if spot == ShellClubRules.JACKPOT:
-		return ShellBoard._jackpot_rect().get_center()
-	return ShellBoard.CELL / 2.0 + Vector2(spot) * (ShellBoard.CELL + Vector2.ONE * ShellBoard.GAP) / 2.0
+		return screen.board._jackpot_rect().get_center()
+	return screen.board.cell_size / 2.0 + Vector2(spot) * (screen.board.cell_size + Vector2.ONE * ShellBoard.GAP) / 2.0
 
 
 func _press(action: StringName) -> void:
@@ -124,10 +125,10 @@ func _push(key: Key) -> void:
 func _test_spots() -> void:
 	for y: int in range(ShellClubRules.SPOT_LAST + 1):
 		for x: int in range(ShellClubRules.SPOT_LAST + 1):
-			_check(ShellBoard.spot_at(_point(Vector2i(x, y))) == Vector2i(x, y), "가리킨 자리 (%d, %d)" % [x, y])
-	_check(ShellBoard.spot_at(_point(ShellClubRules.JACKPOT)) == ShellClubRules.JACKPOT, "절대성공 칸")
-	_check(ShellBoard.spot_at(Vector2(1, 1)) == Vector2i.ZERO, "판의 바깥 모서리는 칸")
-	_check(ShellBoard.spot_at(Vector2(-1, 5)) == ShellBoard.NOWHERE, "판 밖")
+			_check(screen.board.spot_at(_point(Vector2i(x, y))) == Vector2i(x, y), "가리킨 자리 (%d, %d)" % [x, y])
+	_check(screen.board.spot_at(_point(ShellClubRules.JACKPOT)) == ShellClubRules.JACKPOT, "절대성공 칸")
+	_check(screen.board.spot_at(Vector2(1, 1)) == Vector2i.ZERO, "판의 바깥 모서리는 칸")
+	_check(screen.board.spot_at(Vector2(-1, 5)) == ShellBoard.NOWHERE, "판 밖")
 
 
 func _test_input() -> void:
@@ -206,7 +207,8 @@ func _test_actions() -> void:
 	_check(club.shells == 2 and loot.bag.size() == 1 and _button("Exchange").disabled, "상품은 한 번만 바꿈")
 	screen.choose(ShellClubScreen.DIE % 0)
 	var shown: Array = screen.detail.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-	_check(shown == ["전사의 솜씨 주사위", "×", "2", "3", "4", "5", "6"] and screen.detail.find_children("*", "Button", true, false).is_empty(),
+	_check(screen.detail.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is UiType.Glyph).size() == 1
+		and shown == ["전사의 솜씨 주사위", "2", "3", "4", "5", "6"] and screen.detail.find_children("*", "Button", true, false).is_empty(),
 		"주사위를 고르면 면만 보이고 누를 것은 없음: %s" % [shown])
 	await process_frame
 
@@ -356,7 +358,7 @@ func _test_collect() -> void:
 	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
 		and not screen.leave_button.disabled and screen.leave_button.tooltip_text.is_empty(), "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
 	_check(screen._result == null and screen.board._landed().is_empty() and screen.roll_button.disabled, "받은 조개는 판에 남아 보이지 않음")
-	_check(screen.leave_note.visible and (screen.leave_note.get_child(1) as Label).text == "나가면 조개 모두 소멸", "나가면 조개가 사라지는 것을 버튼 옆에 보임")
+	_check(screen.leave_note.visible and (screen.leave_note.get_child(1) as Label).text == "떠나면 조개 모두 소멸", "나가면 조개가 사라지는 것을 버튼 옆에 보임")
 	club.shells = 0
 	screen.refresh()
 	_check(not screen.leave_note.visible, "조개가 없으면 사라질 것도 알리지 않음")
@@ -390,6 +392,24 @@ func _hear(node: Node) -> void:
 
 func _detail_texts() -> Array:
 	return screen.detail.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+
+
+## 절대성공 면이 있는 아군이 없으면 얻을 방법이 없는 절대성공 칸을 보이지 않고, 눈의 칸이 그 자리까지 넓어진다.
+func _test_without_jackpot() -> void:
+	var kept: Dictionary = party[1].absolute_faces.duplicate()
+	party[1].absolute_faces.clear()
+	await _show()
+	var board: ShellBoard = screen.board
+	_check(not board.has_jackpot and not board._prize_art.visible and not board._prize_label.visible, "절대성공 칸을 감춤")
+	_check(board._cell_rect(3).end.x > ShellBoard.SIZE.x - 4.0 and board._cell_rect(15).end.y <= ShellBoard.SIZE.y, "눈의 칸이 판을 채움: %s" % board._cell_rect(3))
+	for x: int in range(int(ShellBoard.SIZE.x) + 1):
+		_check(board.spot_at(Vector2(x, 80)) != ShellClubRules.JACKPOT, "가리킬 절대성공 칸이 없음: %d" % x)
+	board._cursor = Vector2i(ShellClubRules.SPOT_LAST, 0)
+	_press(&"ui_right")
+	_check(board._cursor == Vector2i(ShellClubRules.SPOT_LAST, 0), "오른쪽 끝에서 없는 칸으로 가지 않음")
+	party[1].absolute_faces.assign(kept)
+	await _show()
+	_check(screen.board.has_jackpot, "절대성공 면이 생기면 칸이 돌아옴")
 
 
 ## 한 명만 서 있으면 그 주사위만 굴리고, 나올 수 없는 눈과 절대성공 칸은 흐리다.
@@ -427,7 +447,7 @@ func _test_fit(locale: String) -> void:
 		await process_frame
 		_check(screen.detail.size.y <= (screen.detail.get_parent() as Control).size.y, "%s: 설명 칸 높이 %s (%d번째, %s)" % [
 			locale, screen.detail.size.y, index, screen.selected])
-		_check(is_equal_approx(screen.leave_button.get_global_rect().end.y, bottom), "%s: 나가기 자리가 그대로 (%d번째)" % [locale, index])
+		_check(is_equal_approx(screen.leave_button.get_global_rect().end.y, bottom), "%s: 정비로 이동 버튼의 자리가 그대로 (%d번째)" % [locale, index])
 		_check(screen.body.get_global_rect().end.x <= root.get_visible_rect().size.x, "%s: 오른쪽 여백 안" % locale)
 
 

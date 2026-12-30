@@ -85,7 +85,7 @@ func _ready() -> void:
 	scroll.add_child(detail)
 	detail_panel.add_child(scroll)
 	layout.add_child(slot)
-	leave_button = make_button(tr("나가기"), "Leave")
+	leave_button = make_button(tr("정비로 이동"), "Leave")
 	leave_button.theme_type_variation = &"AccentButton"
 	leave_button.custom_minimum_size = Vector2(132, 26)
 	leave_button.size_flags_horizontal = Control.SIZE_SHRINK_END

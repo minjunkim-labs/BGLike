@@ -7,13 +7,15 @@ const HubItems = preload("res://tests/hub_items.gd")
 const THEME_PATH: String = "res://scenes/ui_theme.tres"
 const FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf"
 const FONT_IMPORT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf.import"
-const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-Bold.ttf"
+const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-BoldDigits.ttf"
+## 숫자와 로마자만 굵고 한글은 보통인 글꼴.
+const VALUE_FONT_PATH: String = "res://scenes/ui/fonts/value_font.tres"
 ## Galmuri14의 획을 조금 굵게 한 글꼴.
 const NAME_FONT_PATH: String = "res://scenes/ui/fonts/name_font.tres"
 const NOTE_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri9.ttf"
 ## 테마 라벨 변형의 글꼴과 크기(DESIGN.md 「글자의 위계」). 그 밖의 라벨은 Galmuri11 12다.
-const LABEL_LOOKS: Dictionary[StringName, Array] = {&"TitleLabel": [BOLD_FONT_PATH, 18], &"HeadingLabel": [NAME_FONT_PATH, 15], &"NumberLabel": [BOLD_FONT_PATH, 24], &"NoteLabel": [NOTE_FONT_PATH, 10], &"NoteText": [NOTE_FONT_PATH, 10],
-	&"ValueLabel": [BOLD_FONT_PATH, 12], &"WarningLabel": [BOLD_FONT_PATH, 12]}
+const LABEL_LOOKS: Dictionary[StringName, Array] = {&"TitleLabel": [FONT_PATH, 18], &"HeadingLabel": [NAME_FONT_PATH, 15], &"ResultLabel": [FONT_PATH, 24], &"NoteLabel": [NOTE_FONT_PATH, 10], &"NoteText": [NOTE_FONT_PATH, 10],
+	&"ValueLabel": [VALUE_FONT_PATH, 12], &"WarningLabel": [VALUE_FONT_PATH, 12]}
 const LICENSE_PATH: String = "res://scenes/ui/fonts/LICENSE-Galmuri.txt"
 const NOTICES_PATH: String = "res://THIRD_PARTY_NOTICES.md"
 const FRAME_PATHS: Array[String] = [
@@ -78,6 +80,10 @@ func _check_font(theme: Theme) -> void:
 		_check(theme.get_font(kind + "font", variation).resource_path == LABEL_LOOKS[variation][0]
 			and theme.get_font_size(kind + "font_size", variation) == LABEL_LOOKS[variation][1], "%s의 글꼴과 크기" % variation)
 	_check(not theme.has_color("font_shadow_color", "HeadingLabel") and not theme.has_constant("shadow_offset_x", "HeadingLabel"), "이름은 겹쳐 그리지 않음")
+	var bold: Font = load(BOLD_FONT_PATH) as Font
+	_check(bold.has_char("7".unicode_at(0)) and bold.has_char("A".unicode_at(0)) and not bold.has_char("새".unicode_at(0)) and not bold.has_char("ㄲ".unicode_at(0)),
+		"굵은 글꼴에는 한글이 없음")
+	_check((load(VALUE_FONT_PATH) as Font).has_char("새".unicode_at(0)) and (load(NAME_FONT_PATH) as FontVariation).variation_embolden == 0.0, "한글은 보통 굵기로 그림")
 
 
 ## 다른 글꼴도 보통 글꼴과 같은 import 설정이다(#1115).
@@ -113,11 +119,11 @@ func _check_font_import(theme: Theme) -> void:
 ## 제목 18은 3배 창에서 도트가 4.5px이라 뺀다(DESIGN.md 「글자」).
 func _check_whole_scale() -> void:
 	var server: TextServer = TextServerManager.get_primary_interface()
-	for look: Array in [[FONT_PATH, 12], [NOTE_FONT_PATH, 10], [BOLD_FONT_PATH, 12], [BOLD_FONT_PATH, 18], [BOLD_FONT_PATH, 24]]:
+	for look: Array in [[FONT_PATH, 12], [NOTE_FONT_PATH, 10], [BOLD_FONT_PATH, 12], [FONT_PATH, 18], [FONT_PATH, 24]]:
 		var font: RID = (load(look[0]) as FontFile).get_rids()[0]
 		for scale: int in ([2, 4] if look[1] == 18 else [2, 3, 4]):
 			var size: Vector2i = Vector2i((look[1] as int) * scale, 0)
-			for letter: String in "굴림칸7":
+			for letter: String in ("AC7" if look[0] == BOLD_FONT_PATH else "굴림칸7"):
 				server.font_render_glyph(font, size, server.font_get_glyph_index(font, size.x, letter.unicode_at(0), 0))
 			var soft: int = 0
 			var solid: int = 0

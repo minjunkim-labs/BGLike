@@ -79,7 +79,7 @@ func _show_leave_note() -> void:
 	leave_button.disabled = _due > 0
 	leave_button.tooltip_text = tr("조개를 먼저 받으세요") if leave_button.disabled else ""
 	leave_note.visible = left_over > 0 and _due == 0
-	(leave_note.get_child(1) as Label).text = tr("나가면 조개 모두 소멸")
+	(leave_note.get_child(1) as Label).text = tr("떠나면 조개 모두 소멸")
 
 
 func _first_focus() -> Control:
@@ -150,9 +150,9 @@ func _roll_heading() -> Control:
 func _wallet() -> Control:
 	var step: HBoxContainer = make_step(3, tr("상품 교환"))
 	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var purse: TextureRect = UiType.icon(CombatUnit.stat_icon("shell"), 24)
+	var purse: TextureRect = UiType.icon(CombatUnit.stat_icon("shell"), GoldAmount.ICON_SIDE)
 	purse.name = "Purse"
-	var count: Label = UiType.number(str(club.shells - _due))
+	var count: Label = UiType.value(str(club.shells - _due))
 	count.name = "Shells"
 	var buy: Button = make_button(tr("조개 구매"), BUY)
 	buy.toggle_mode = true
@@ -161,7 +161,7 @@ func _wallet() -> Control:
 	buy.disabled = club.shells_bought >= ShellClubRules.SHELLS_FOR_SALE
 	buy.tooltip_text = club.buy_blocker() if buy.disabled else ""
 	buy.pressed.connect(choose.bind(BUY))
-	return UiType.row([step, purse, count, buy], 6)
+	return UiType.row([step, UiType.row([purse, count], 3), buy], 8)
 
 
 func _prize_row() -> Control:
@@ -314,7 +314,7 @@ func collect() -> void:
 	var goal: Vector2 = purse.get_global_rect().get_center() - Vector2.ONE * GoldAmount.ICON_SIDE / 2.0
 	var starts: Array[Vector2] = []
 	for spot: Vector2i in _result.returned:
-		starts.append(board.get_global_transform() * ShellBoard.chip_center(spot) - Vector2.ONE * GoldAmount.ICON_SIDE / 2.0)
+		starts.append(board.get_global_transform() * board.chip_center(spot) - Vector2.ONE * GoldAmount.ICON_SIDE / 2.0)
 	var flights: int = mini(_due, FLIGHT_LIMIT)
 	var before: int = club.shells - _due
 	for index: int in range(flights):
@@ -388,7 +388,7 @@ func _fill_guide() -> void:
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	spot.add_theme_stylebox_override("panel", UiFrames.box("slot_gold", 8, 6))
-	spot.add_child(UiType.row([UiType.number(str(face)), _shell_count("1")], 6))
+	spot.add_child(UiType.row([UiType.as_subject(UiType.body(str(face)), UiType.VALUE_COLOR), _shell_count("1")], 6))
 	var outcomes: VBoxContainer = UiType.column([
 		_guide_outcome(sides, "success", tr("적중"), "+%d" % ShellClubRules.payout(spots[-1], face), UiType.GOOD_COLOR),
 		_guide_outcome(sides, "failure", tr("빗나감"), "-1", UiType.BAD_COLOR)], 0)
@@ -463,24 +463,29 @@ func _fill_die(unit: CombatUnit) -> void:
 	detail.add_child(UiType.column([UiType.subject(tr("%s의 솜씨 주사위") % unit.get_short_name()), faces], 3))
 
 
-## 면 하나. 절대성공은 노랑, 절대실패는 어두운 글자다.
+## 면 하나. 절대성공은 노랑이다. 절대실패는 배당의 ×와 헷갈리지 않게 글자 대신 ×가 그려진 주사위로 보인다.
 func _face_box(sides: int, face: int) -> PanelContainer:
 	var box: PanelContainer = PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.custom_minimum_size = Vector2(17, 17)
 	box.add_theme_stylebox_override("panel", UiFrames.box("button"))
+	var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face)
+	if kind == CombatChecks.Face.ABSOLUTE_FAILURE:
+		var mark: UiType.Glyph = UiType.Glyph.new("die_failure", CombatAimTag.FAILURE_FACE_COLOR, UiType.TEXT_COLOR)
+		mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(mark)
+		return box
 	var label: Label = UiType.value(CombatChecks.face_text(sides, face))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face)
-	label.add_theme_color_override("font_color", UiType.LIT_COLOR if kind == CombatChecks.Face.ABSOLUTE_SUCCESS
-		else UiType.DIM_COLOR if kind == CombatChecks.Face.ABSOLUTE_FAILURE else UiType.VALUE_COLOR)
+	if kind == CombatChecks.Face.ABSOLUTE_SUCCESS:
+		label.add_theme_color_override("font_color", UiType.LIT_COLOR)
 	box.add_child(label)
 	return box
 
 
 ## 판의 자리. 닿은 눈마다 배당과, 이번 라운드에 맞힐 확률을 보인다.
 func _fill_spot(spot: Vector2i) -> void:
-	var chance: Label = UiType.number("%d%%" % roundi(club.hit_chance(spot) * 100.0))
+	var chance: Label = UiType.subject("%d%%" % roundi(club.hit_chance(spot) * 100.0))
 	var odds: VBoxContainer = UiType.column([chance, _dim(tr("적중률"))], 0)
 	odds.custom_minimum_size.x = 64
 	var info: BoxContainer
@@ -518,8 +523,7 @@ func _fill_result() -> void:
 	var staked: int = _result.total_staked()
 	var won: int = _result.total_returned()
 	paint_panel(detail_panel, _due > 0)
-	var verdict: Label = UiType.number(tr("적중") if won > 0 else tr("빗나감"))
-	verdict.add_theme_color_override("font_color", UiType.LIT_COLOR if won > 0 else UiType.BAD_COLOR)
+	var verdict: Label = UiType.outcome(tr("적중") if won > 0 else tr("빗나감"), UiType.LIT_COLOR if won > 0 else UiType.BAD_COLOR)
 	var tone: Color = UiType.GOOD_COLOR if won > staked else UiType.BAD_COLOR if won < staked else UiType.VALUE_COLOR
 	var sums: HBoxContainer = UiType.row([_shell_count(str(staked)), UiType.Glyph.new("then", UiType.DIM_COLOR),
 		_shell_count(str(won), tone)], 5)
