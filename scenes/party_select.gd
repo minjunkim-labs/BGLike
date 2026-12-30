@@ -17,6 +17,8 @@ const SKILL_ICON_SIZE: float = 16.0
 ## 포커스 고리와 카드 사이의 틈(논리 px).
 const FOCUS_GAP: float = 3.0
 const LOCKED_TINT: Color = Color("9999a6")
+## 고른 카드에 마우스를 올렸을 때의 밝기. 어두운 바탕이라 버튼의 1.1로는 보이지 않는다.
+const PICKED_HOVER: Color = Color(1.5, 1.5, 1.5)
 
 ## 엔진 기본 툴팁 창 대신 설명 창을 쓰는 그림.
 class HoverIcon extends TextureRect:
@@ -115,12 +117,13 @@ func selected() -> Array[CombatUnit.Kind]:
 	return party
 
 
-## 카드와 캐릭터 그림의 설명은 버튼 아래 빈 띠 가운데에 둔다. 카드 위에 두면 제목과 안내를 가린다(#1082).
-## 스킬 아이콘 설명은 아이콘 바로 위에 둔다.
+## 설명을 대상 위가 아니라 버튼 아래에 두는지.
 func _is_below(target: Control) -> bool:
 	return target.has_meta("kind") or target.name == &"Portrait"
 
 
+## 카드와 캐릭터 그림의 설명은 버튼 아래 빈 띠 가운데에 둔다. 카드 위에 두면 제목과 안내를 가린다(#1082).
+## 스킬 아이콘 설명은 아이콘 바로 위에 둔다.
 func _tooltip_place(target: Control, tooltip_size: Vector2) -> Vector2:
 	if _is_below(target):
 		return Vector2(
@@ -323,13 +326,14 @@ func _apply_card_style(card: Button, is_selected: bool) -> void:
 	if badge != null:
 		badge.text = "✓ " + tr("선택됨") if is_selected else ""
 	if is_selected:
-		var selected_style: StyleBoxTexture = UI_THEME.get_stylebox("normal", "AccentButton").duplicate() as StyleBoxTexture
-		selected_style.modulate_color = Color(1.1, 1.1, 1.1, 1.0)
+		var selected_style: StyleBox = UI_THEME.get_stylebox("normal", "AccentButton")
+		var hovered_style: StyleBoxTexture = selected_style.duplicate() as StyleBoxTexture
+		hovered_style.modulate_color = PICKED_HOVER
 		for state: String in ["normal", "pressed"]:
 			card.add_theme_stylebox_override(state, selected_style)
 		# 고른 카드도 마우스를 올리면 달라 보인다.
 		for state: String in ["hover", "hover_pressed"]:
-			card.add_theme_stylebox_override(state, UI_THEME.get_stylebox("hover", "AccentButton"))
+			card.add_theme_stylebox_override(state, hovered_style)
 	else:
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			card.remove_theme_stylebox_override(state)

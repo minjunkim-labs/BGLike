@@ -391,6 +391,12 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		unit.free()
 	var badge: Label = select.cards[0].find_child("Badge", true, false) as Label
 	_check(badge != null and badge.text == "✓ 선택됨", "고른 카드에 선택됨 배지 표시")
+	for card: Button in select.cards:
+		var states: Array = ["pressed", "hover_pressed"] if card.button_pressed else ["normal", "hover"]
+		var looks: Array = states.map(func(state: String) -> Array:
+			var style: StyleBoxTexture = card.get_theme_stylebox(state) as StyleBoxTexture
+			return [style.texture, style.modulate_color])
+		_check(looks[0] != looks[1], "카드에 마우스를 올리면 고르기 전에도 뒤에도 달라 보임: %s" % card.name)
 	_check(select.cards.all(func(card: Button) -> bool: return card.modulate == Color.WHITE), "한 명만 고르면 남은 카드도 밝음")
 	select.cards[2].button_pressed = true
 	_check(select.cards[1].modulate != Color.WHITE and select.cards[0].modulate == Color.WHITE and select.cards[2].modulate == Color.WHITE,
@@ -474,9 +480,8 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 				tooltip._input(moved)
 				var picture: Control = card.find_child("Portrait", true, false) as Control
 				picture.mouse_entered.emit()
-				await process_frame
-				await process_frame
-				_check(tooltip.is_active(picture), "캐릭터 그림에 올리면 소개 글 표시: %s %s %s" % [language, size, card.name])
+				await create_timer(0.6).timeout
+				_check(tooltip.is_active(picture) and tooltip.visible, "캐릭터 그림에 올리면 소개 글 표시: %s %s %s" % [language, size, card.name])
 				for covered: Control in [select.heading, select.hint, select.cancel_button, select.start_button]:
 					_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
 						"소개 글이 %s 가리지 않음: %s %s %s" % [covered.name, language, size, card.name])
