@@ -13,12 +13,17 @@ const OBJECT_HEIGHTS: Dictionary[String, int] = {
 	"tree": 3,
 	"cottage": 4,
 }
+## `_wall_entry`가 벽에 들지 않았음을 알리는 값.
+const NO_ENTRY: Vector2i = Vector2i(-1, 1)
 const DEFAULT_WALL_HEIGHT: int = 3
-## 칸 가운데에 서 있고 가장자리가 비어 보이는 것. 선분이 가운데에서 BODY_RADIUS(칸의 0.4)보다 멀리 지나가면 막지 않는다.
-## 벽·집·바위벽·높은 바닥은 칸을 꽉 채우므로 여기에 없다.
-const ROUND_KINDS: Array[String] = ["crate", "rock", "tree", "enemy"]
-## 반지름 0.4의 제곱(4/25). 정수로만 견주려고 분자와 분모로 둔다.
-const BODY_RADIUS_SQUARED: Vector2i = Vector2i(4, 25)
+## 그림이 칸을 다 채우지 않는 것은 그려진 만큼만 가린다. 여기에도 무너진 벽에도 들지 않는 집·바위벽·높은 바닥은 칸 전체가 가린다.
+## 칸 가운데에 선 둥근 것의 반지름(칸의 1/10). 나무는 잎이 화살보다 위에 있어 줄기와 뿌리만 본다.
+const ROUND_RADII: Dictionary[String, int] = {"crate": 4, "rock": 4, "enemy": 4, "tree": 3}
+## 무너진 벽은 칸을 가로로 가로지르는 얇은 벽이다. 벽 그림에 겹쳐 보이는 땅(벽과 그 뒤)만 가리고, 벽 앞과 화면 오른쪽 모서리의 땅은 비어 보인다.
+## 가려진 땅은 칸 가운데를 (0, 0)으로 두었을 때 y < 1/10이고 x - y < 1/2인 곳이다. 둘 다 [x의 계수, y의 계수, 이보다 작아야 하는 값]이다.
+const WALL_BOUNDS: Array[Vector3i] = [Vector3i(0, 10, 1), Vector3i(2, -2, 1)]
+## 나란히 서면 그림이 맞닿아 그 사이로 쏠 수 없는 둥근 것. 나무 줄기 사이는 눈에 띄게 비어 있어 여기에 없다.
+const TOUCHING_KINDS: Array[String] = ["crate", "rock", "enemy"]
 const PIT_TOP4: int = -1000000
 ## 무엇을 들었든 엄폐에 막히는 원거리 동작(#1202). 앞의 넷은 겨누는 칸을, 효시는 띠 안의 적 하나하나를 본다.
 const DIRECT_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "whistle"]
@@ -131,15 +136,18 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 			var floor4: int = info["floor4"]
 			var z_prev_q: int = z_start4 * q + dz4 * p_prev
 			var z_next_q: int = z_start4 * q + dz4 * p_next
-			# 둥근 것을 비껴 지나가면 몸은 막지 않고 바닥 높이만 본다. 양옆의 두 개 사이로 지나가면 모서리 규칙처럼 막는다.
-			var side: int = _missed_side(info, Vector2i(dx, dy), cell - origin)
-			if side != 0:
-				if (not grazed.is_empty() and grazed[1] == -side
+			# 그려진 몸을 비껴 지나가면 바닥 높이만 본다. 맞닿아 선 둥근 것 두 개 사이로 지나가면 모서리 규칙처럼 막는다.
+			var line: Vector2i = Vector2i(dx, dy)
+			var offset: Vector2i = cell - origin
+			var missed: bool = _misses_body(info, line, offset, p_prev, p_next, q)
+			if missed:
+				var side: int = signi(line.x * offset.y - line.y * offset.x)
+				if (not grazed.is_empty() and info["kind"] in TOUCHING_KINDS and grazed[1] == -side
 					and z_prev_q < top4 * q and z_prev_q < int(grazed[2]) * q):
 					_block_pair(result, grazed[0], cell, grazed[3], info, z_prev_q, q)
 					result.hit_t = float(p_prev) / float(q)
 					return result
-				grazed = [cell, side, top4, info]
+				grazed = [cell, side, top4, info] if info["kind"] in TOUCHING_KINDS else []
 				top4 = floor4
 			else:
 				grazed = []
@@ -153,6 +161,14 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 					result.hit_t = float(p_prev) / float(q)
 				else:
 					result.hit_t = clampf(float(z_start4 - top4) / float(-dz4), float(p_prev) / float(q), float(p_next) / float(q))
+				if not missed:
+					# 몸에 닿기 전에 바닥보다 낮아지면 땅에 먼저 막힌 것이다.
+					var ground_t: float = INF
+					if z_prev_q < floor4 * q:
+						ground_t = float(p_prev) / float(q)
+					elif dz4 < 0:
+						ground_t = float(z_start4 - floor4) / float(-dz4)
+					result.hit_t = minf(ground_t, maxf(result.hit_t, _body_entry(info, line, offset, p_prev, p_next, q)))
 				return result
 		if p_next == q:
 			break
@@ -163,7 +179,7 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 			var info_a: Dictionary = _cell_blocker(grid, side_a, attacker_is_ally)
 			var info_b: Dictionary = _cell_blocker(grid, side_b, attacker_is_ally)
 			var z_corner_q: int = z_start4 * q + dz4 * p_next
-			if z_corner_q < int(info_a["top4"]) * q and z_corner_q < int(info_b["top4"]) * q:
+			if z_corner_q < _corner_top4(info_a, Vector2i(-sx, sy)) * q and z_corner_q < _corner_top4(info_b, Vector2i(sx, -sy)) * q:
 				_block_pair(result, side_a, side_b, info_a, info_b, z_corner_q, q)
 				result.hit_t = float(p_next) / float(q)
 				return result
@@ -182,15 +198,59 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 	return result
 
 
-## 선분이 둥근 것의 가운데에서 반지름 이상 떨어져 지나가면 그것이 선분의 어느 쪽에 있는지(±1). 몸에 닿거나 칸을 채우는 것이면 0이다.
-## 가운데에서 선분까지의 거리는 |선분 × 칸| ÷ |선분|이고, 딱 반지름이면 스치는 것이라 비껴간 것으로 본다.
-static func _missed_side(info: Dictionary, line: Vector2i, offset: Vector2i) -> int:
-	if info["kind"] not in ROUND_KINDS:
-		return 0
-	var cross: int = line.x * offset.y - line.y * offset.x
-	if cross * cross * BODY_RADIUS_SQUARED.y < line.length_squared() * BODY_RADIUS_SQUARED.x:
-		return 0
-	return signi(cross)
+## 선분이 칸 안에 그려진 몸을 비껴 지나가는지. 칸을 채우는 것이면 거짓이다. 딱 가장자리를 스치면 비껴간 것으로 본다.
+static func _misses_body(info: Dictionary, line: Vector2i, offset: Vector2i, p_prev: int, p_next: int, q: int) -> bool:
+	var kind: String = info["kind"]
+	if ROUND_RADII.has(kind):
+		# 가운데에서 선분까지의 거리는 |선분 × 칸| ÷ |선분|이다.
+		var cross: int = line.x * offset.y - line.y * offset.x
+		var radius: int = ROUND_RADII[kind]
+		return cross * cross * 100 >= line.length_squared() * radius * radius
+	if kind == "ruin_wall":
+		return _wall_entry(line, offset, p_prev, p_next, q) == NO_ENTRY
+	return false
+
+
+## 선분이 칸 안(p_prev/q..p_next/q)에서 무너진 벽이 가리는 땅에 처음 드는 위치를 분수(분자, 분모)로 준다. 들지 않으면 NO_ENTRY다.
+## 가장자리를 스치기만 하면 들지 않은 것이다.
+static func _wall_entry(line: Vector2i, offset: Vector2i, p_prev: int, p_next: int, q: int) -> Vector2i:
+	var from: Vector2i = Vector2i(p_prev, q)
+	var to: Vector2i = Vector2i(p_next, q)
+	for bound: Vector3i in WALL_BOUNDS:
+		# 선분 매개변수 t에서 slope × t < room이어야 한다.
+		var slope: int = bound.x * line.x + bound.y * line.y
+		var room: int = bound.z + bound.x * offset.x + bound.y * offset.y
+		if slope == 0:
+			if room <= 0:
+				return NO_ENTRY
+		elif slope > 0:
+			if room * to.y < to.x * slope:
+				to = Vector2i(room, slope)
+		elif -room * from.y > from.x * -slope:
+			from = Vector2i(-room, -slope)
+	return from if from.x * to.y < to.x * from.y else NO_ENTRY
+
+
+## 선분이 그려진 몸에 처음 닿는 위치(선분 매개변수). 막히는 지점을 그릴 때만 쓴다. 칸을 채우는 것은 0이라 칸에 드는 곳이 그대로 남는다.
+static func _body_entry(info: Dictionary, line: Vector2i, offset: Vector2i, p_prev: int, p_next: int, q: int) -> float:
+	var kind: String = info["kind"]
+	if ROUND_RADII.has(kind):
+		var length: float = Vector2(line).length()
+		var miss: float = float(line.x * offset.y - line.y * offset.x) / length
+		var radius: float = ROUND_RADII[kind] / 10.0
+		return (Vector2(line).dot(Vector2(offset)) / length - sqrt(maxf(0.0, radius * radius - miss * miss))) / length
+	if kind == "ruin_wall":
+		var entry: Vector2i = _wall_entry(line, offset, p_prev, p_next, q)
+		return float(entry.x) / entry.y
+	return 0.0
+
+
+## 칸 모서리 점까지 닿는 윗면. 나무 줄기 둘레와, 무너진 벽의 뒤쪽 끝(-1, -1)이 아닌 모서리는 비어 있어 바닥 높이만 본다.
+static func _corner_top4(info: Dictionary, corner: Vector2i) -> int:
+	var kind: String = info["kind"]
+	if (kind == "ruin_wall" and corner != Vector2i(-1, -1)) or (ROUND_RADII.has(kind) and kind not in TOUCHING_KINDS):
+		return info["floor4"]
+	return info["top4"]
 
 
 ## 두 칸이 함께 막음. 앞 칸(가로, 세로 순)의 이름을 이유로 쓴다.

@@ -12,6 +12,7 @@ func _init() -> void:
 func _run() -> void:
 	_test_cover_20_cases()
 	_test_round_bodies()
+	_test_thin_walls()
 	_test_prop_target_and_dynamic_updates()
 	await _test_direct_vs_indirect_actions()
 	_test_aimed_cell_height()
@@ -180,36 +181,96 @@ func _test_cover_20_cases() -> void:
 	_check(r.blocked and r.blocking_cells == [Vector2i(2, 0)] and r.reason == "나무에 가려짐", "케이스 20: 나무 중간·공격자 바닥 3 -> 막힘 (2,0)")
 
 
-## 가운데에 서 있는 것(나무·바위·상자·적)은 반지름 0.4칸만 가린다. 칸을 채우는 벽·집·높은 바닥은 그대로다(cover.md 2-3).
+## 가운데에 서 있는 것은 몸만 가린다(바위·상자·적은 반지름 0.4칸, 나무는 0.3칸). 칸을 채우는 집·바위벽·높은 바닥은 그대로다(cover.md 2-3).
 func _test_round_bodies() -> void:
 	var from: Vector2i = Vector2i(0, 0)
-	# 21. 한 칸 옆으로 비낀 선(가운데에서 0.447칸) -> 통과. 같은 자리의 벽은 막힌다.
+	# 21. 한 칸 옆으로 비낀 선(가운데에서 0.447칸) -> 통과. 같은 자리에 칸을 채우는 집이 있으면 막힌다.
 	var g: CombatGrid = _tree_grid([Vector2i(1, 1)])
 	_check(not CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true).blocked, "케이스 21: 나무를 비낀 선 -> 통과")
-	g.trees = []
+	g = _scenery_grid([Vector2i(1, 1)], "cottage")
 	var r: CombatCover.Result = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
-	_check(r.blocked and r.blocking_cells == [Vector2i(1, 1)], "케이스 22: 같은 자리의 벽 -> 막힘 (1,1)")
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 1)], "케이스 22: 같은 자리의 집 -> 막힘 (1,1)")
 
-	# 23. 양옆 두 그루 사이 -> 막힘
-	g = _tree_grid([Vector2i(1, 0), Vector2i(1, 1)])
+	# 23. 양옆 두 바위는 그림이 맞닿아 막히고, 두 나무는 줄기 사이가 비어 통과한다.
+	g = CombatGrid.new()
+	for cell: Vector2i in [Vector2i(1, 0), Vector2i(1, 1)]:
+		g.props.append(CombatGrid.Prop.new(cell, "rock"))
 	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
-	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0), Vector2i(1, 1)] and r.reason == "나무에 가려짐",
-		"케이스 23: 두 나무 사이 -> 막힘 (1,0), (1,1)")
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0), Vector2i(1, 1)] and r.reason == "바위에 가려짐",
+		"케이스 23: 두 바위 사이 -> 막힘 (1,0), (1,1)")
+	_check(not CombatCover.evaluate(_tree_grid([Vector2i(1, 0), Vector2i(1, 1)]), from, 2, Vector2i(2, 1), 2, true).blocked,
+		"케이스 33: 두 나무 줄기 사이 -> 통과")
+	_check(not CombatCover.evaluate(_tree_grid([Vector2i(1, 0), Vector2i(0, 1)]), from, 2, Vector2i(2, 2), 2, true).blocked,
+		"케이스 34: 정대각선으로 두 나무 사이 -> 통과")
 
 	# 24. 모서리만 스치는 긴 선(0.6칸) -> 통과. 15번 피드백의 배치.
 	g = _tree_grid([Vector2i(1, 0)])
 	_check(not CombatCover.evaluate(g, from, 2, Vector2i(4, -3), 2, true).blocked, "케이스 24: 나무 모서리를 스치는 선 -> 통과")
 
-	# 25. 가운데에서 0.243칸 -> 막힘
+	# 25. 가운데에서 0.243칸 -> 줄기에 막힘
 	g = _tree_grid([Vector2i(1, 0)])
 	r = CombatCover.evaluate(g, from, 2, Vector2i(4, 1), 2, true)
-	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0)], "케이스 25: 나무 가운데 가까이 -> 막힘 (1,0)")
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0)], "케이스 25: 나무 줄기에 닿는 선 -> 막힘 (1,0)")
+	_check(r.hit_t > 0.125 and r.hit_t < 0.25, "막히는 지점은 칸 가장자리가 아니라 줄기에 닿는 곳이다: %f" % r.hit_t)
+
+	# 나무가 선 바닥이 높아 땅에 먼저 막히면 막히는 지점도 땅이다. 칸에 들며 막히는 선과 칸 안에서 땅으로 내려가는 선.
+	g = _tree_grid([Vector2i(1, 0)])
+	g.heights[Vector2i(1, 0)] = 3
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 0.25), "높은 바닥의 나무: 칸 가장자리의 땅에 막힘 %f" % r.hit_t)
+	g.heights = {from: 1, Vector2i(1, 0): 2}
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 1.0 / 3.0), "높은 바닥의 나무: 줄기 앞의 땅에 막힘 %f" % r.hit_t)
 
 	# 26. 비껴가도 나무가 선 바닥이 높으면 지형이 막는다.
 	g = _tree_grid([Vector2i(1, 1)])
 	g.heights[Vector2i(1, 1)] = 2
 	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
 	_check(r.blocked and r.reason == "지형에 가려짐", "케이스 26: 높은 바닥의 나무를 비낀 선 -> 지형에 막힘")
+
+	# 35. 가운데에서 0.316칸은 줄기(0.3)를 비끼지만 바위(0.4)에는 닿는다.
+	_check(not CombatCover.evaluate(_tree_grid([Vector2i(1, 0)]), from, 2, Vector2i(3, 1), 2, true).blocked,
+		"케이스 35: 줄기 바로 옆을 지나는 선 -> 통과")
+	g = CombatGrid.new()
+	g.props.append(CombatGrid.Prop.new(Vector2i(1, 0), "rock"))
+	_check(CombatCover.evaluate(g, from, 2, Vector2i(3, 1), 2, true).blocked, "케이스 36: 같은 선 앞의 바위 -> 막힘")
+
+
+## 무너진 벽은 벽 그림에 겹쳐 보이는 땅만 가린다. 벽 앞과 오른쪽 끝 바깥을 지나는 선은 통과하고, 벽을 건너거나 왼쪽 끝 바로 뒤를 지나는 선은 막힌다.
+func _test_thin_walls() -> void:
+	var wall: CombatGrid = _scenery_grid([Vector2i(2, 2)], "ruin_wall")
+	var r: CombatCover.Result = CombatCover.evaluate(wall, Vector2i(2, 4), 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and r.blocking_cells == [Vector2i(2, 2)] and r.reason == "벽에 가려짐" and is_equal_approx(r.hit_t, 0.475),
+		"케이스 37: 앞에서 벽을 건너는 선 -> 앞면에서 막힘: %f" % r.hit_t)
+	r = CombatCover.evaluate(wall, Vector2i(2, 0), 2, Vector2i(2, 4), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 0.375), "케이스 38: 뒤에서 건너는 선 -> 칸에 들며 막힘: %f" % r.hit_t)
+	_check(CombatCover.evaluate(wall, Vector2i(0, 2), 2, Vector2i(4, 2), 2, true).blocked, "케이스 39: 벽을 따라 쏘는 선 -> 막힘")
+	# (0,2)에서 (4,1)로 가는 선은 (2,2)의 왼쪽 반에서 세로 -0.375..-0.5를 지난다. (0,3)에서 (4,2)는 앞쪽 0.375..0.5다.
+	_check(CombatCover.evaluate(wall, Vector2i(0, 2), 2, Vector2i(4, 1), 2, true).blocked, "케이스 40: 벽 왼쪽 끝 바로 뒤를 지나는 선 -> 막힘")
+	_check(not CombatCover.evaluate(wall, Vector2i(0, 3), 2, Vector2i(4, 2), 2, true).blocked, "케이스 41: 벽 앞 빈 땅을 지나는 선 -> 통과")
+	# (0,4)에서 (3,1)로 가는 정대각선은 (2,2)의 가운데를 지나고, (1,3)에서 (3,2)는 앞면에서 0.15칸 떨어져 지난다.
+	_check(CombatCover.evaluate(wall, Vector2i(0, 4), 2, Vector2i(4, 0), 2, true).blocked, "케이스 42: 벽 가운데를 비스듬히 건너는 선 -> 막힘")
+	_check(not CombatCover.evaluate(wall, Vector2i(1, 3), 2, Vector2i(3, 2), 2, true).blocked, "케이스 43: 벽 앞면을 스치듯 지나는 선 -> 통과")
+	# (1,1)에서 (5,3)으로 가는 선은 벽 오른쪽 끝 바깥의 모서리만 지난다. 화면에서 벽 그림에 겹치지 않는다.
+	_check(not CombatCover.evaluate(wall, Vector2i(1, 1), 2, Vector2i(5, 3), 2, true).blocked, "케이스 45: 벽 오른쪽 끝 바깥을 지나는 선 -> 통과")
+	# 정대각선이 두 벽의 모서리 점을 지난다. 한 벽의 앞쪽 모서리와 다른 벽의 오른쪽 모서리라 비어 있다.
+	_check(not CombatCover.evaluate(_scenery_grid([Vector2i(1, 0), Vector2i(0, 1)], "ruin_wall"), Vector2i(0, 0), 2, Vector2i(2, 2), 2, true).blocked,
+		"케이스 44: 두 벽의 모서리 사이 -> 통과")
+	# 벽은 칸의 (-x, -y) 모서리만 막는다. 그 모서리가 집과 맞닿으면 사이로 지나갈 수 없다.
+	for wall_first: bool in [true, false]:
+		var corner: CombatGrid = _scenery_grid([Vector2i(3, 3), Vector2i(2, 2)], "ruin_wall")
+		corner.scenery_kinds[Vector2i(2, 2) if wall_first else Vector2i(3, 3)] = "cottage"
+		for ends: Array in [[Vector2i(2, 3), Vector2i(3, 2)], [Vector2i(3, 2), Vector2i(2, 3)]]:
+			_check(CombatCover.evaluate(corner, ends[0], 2, ends[1], 2, true).blocked == wall_first,
+				"케이스 %d: 벽 모서리와 집 사이 %s" % [46 if wall_first else 47, ends])
+
+
+func _scenery_grid(cells: Array[Vector2i], kind: String) -> CombatGrid:
+	var g: CombatGrid = CombatGrid.new()
+	g.blocked_cells = cells.duplicate()
+	for cell: Vector2i in cells:
+		g.scenery_kinds[cell] = kind
+	return g
 
 
 func _tree_grid(cells: Array[Vector2i]) -> CombatGrid:
@@ -467,6 +528,9 @@ func _test_enemy_archer_ai() -> void:
 	for y: int in range(0, 8):
 		walls.append(Vector2i(5, y))
 	var f3: Dictionary = _setup_ai_fixture(Vector2i(7, 1), [Vector2i(2, 1)], [], walls)
+	# 무너진 벽은 옆 칸과의 사이가 비어 있으므로 칸을 채우는 집으로 이어진 벽을 세운다.
+	for cell: Vector2i in walls:
+		(f3["grid"] as CombatGrid).scenery_kinds[cell] = "cottage"
 	var archer3: CombatUnit = f3["archer"]
 	var visited: Array[Vector2i] = [archer3.cell]
 	var revisited: bool = false
@@ -539,12 +603,16 @@ func _test_ui_preview_and_selection_block() -> void:
 	var tip_label: Label = hud.get("_cover_tooltip_label") as Label
 	_check(lines.size() == 2 and tip.visible and tip_label.text == "바위에 가려짐",
 		"막힌 대상 호버 시 통과(초록)·차단(빨강) 2구간 선분과 사유 툴팁 표시")
+	var marks: Array = map.get("_cover_marks")
+	_check(marks.map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [actions.grid.props[0].cell],
+		"막는 바위가 선 칸에 붉은 테두리를 두른다: %s" % [marks])
 	# 바위 제거 뒤 즉시 해제 및 같은 좌표 좌클릭 시 미리보기 선택 가능
 	actions.grid.props.clear()
 	battle.call("_update_turn_ui")
 	await process_frame
 	_check(not enemy.is_cover_blocked and (map.get("_cover_lines") as Array).size() == 1 and not tip.visible,
 		"바위가 없어지면 회색·툴팁이 풀리고 초록 단일 선분으로 갱신")
+	_check((map.get("_cover_marks") as Array).is_empty(), "막는 것이 없으면 테두리도 없음")
 	battle.call("_unhandled_input", click)
 	await process_frame
 	_check(selection.preview_target == enemy,
@@ -692,8 +760,9 @@ func _test_all_nine_stages_opening_cover() -> void:
 		enemy_root.free()
 
 
-## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선 가운데 2% 이상을 하나하나가 가린다.
-## 칸 가운데 0.4칸만 가리는 나무는 1.5% 이상이면 된다(cover.md 2-1).
+## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선을 하나하나가 가린다.
+## 칸을 채우는 집은 2%, 그려진 만큼만 가리는 나무는 1.2%, 무너진 벽은 1.4% 이상이다(cover.md 2-1).
+## 지금 가장 적게 가리는 것은 나무 1.33%(3-1), 벽 1.46%(3-2)다.
 ## 가장자리로 밀려난 장식은 1%도 가리지 못해 여기서 걸린다.
 func _test_scenery_stands_in_the_fight() -> void:
 	for index: int in range(9):
@@ -739,7 +808,7 @@ func _test_scenery_stands_in_the_fight() -> void:
 					if Rect2i(anchor, CombatStage.SCENERY_SIZE[stage.scenery[anchor]]).has_point(cover.blocking_cells[0]):
 						hidden[anchor] = hidden.get(anchor, 0) + 1
 		for anchor: Vector2i in stage.scenery:
-			var needed: float = 0.015 if stage.scenery[anchor] == "tree" else 0.02
+			var needed: float = {"cottage": 0.02, "tree": 0.012, "ruin_wall": 0.014}[stage.scenery[anchor]]
 			_check(hidden.get(anchor, 0) >= lines * needed, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
 				index / 3 + 1, index % 3 + 1, stage.scenery[anchor], anchor, hidden.get(anchor, 0), lines])
 		units[0].free()

@@ -7,7 +7,10 @@ extends Node2D
 ## 피해 팝업·주사위·HUD 시간과 Engine.time_scale에는 적용하지 않는다.
 const PRESENTATION_SPEED: float = 0.7
 const MOVE_STEP_TIME: float = 0.09
-const ARROW_FLIGHT_TIME: float = 0.16
+## 화살이 날아가는 기본 속도(논리 px/초)와 가장 짧고 긴 비행 시간(기본값). 거리가 달라도 빠르기가 같아 보인다.
+const ARROW_SPEED: float = 450.0
+const ARROW_FLIGHT_MIN: float = 0.08
+const ARROW_FLIGHT_MAX: float = 0.24
 ## 정의에 arrow_point가 없는 직사 유닛의 화살 출발점(오른쪽을 보는 유닛 그림의 px).
 const DEFAULT_ARROW_POINT: Vector2 = Vector2(48, 32)
 ## 궁수 화살 도트(공용 팔레트, 손으로 찍음, #1014).
@@ -27,6 +30,12 @@ const SHOT_RECOIL_STEP: float = 1.5
 const BREATH_TIME: float = 0.18
 const BREATH_STEP: float = 0.5
 const GATHER_STEP: float = 1.0
+## 굴림을 기다리는 여러 장 공격의 준비. 주사위가 구르는 동안 무기를 들고(5장), 메기거나 겨누고(0장), 끝까지 당기거나 치켜든다(1장).
+## 장마다 [그림 번호, 시작하는 때]이고 때는 구르는 시간에 대한 비율이다. 마지막 장에서는 CHARGE_LEAN만큼 조금씩 물러선다.
+const CHARGE_FRAMES: Array[Array] = [[5, 0.0], [0, 0.2], [CombatUnit.SWING_RAISED_FRAME, 0.65]]
+const CHARGE_LEAN: float = 1.0
+## 굴림 없이 쏘는 유닛이 시위를 당기거나 지팡이를 치켜드는 기본 시간. 0.12초 만에 쏘면 당기는 것이 보이지 않는다.
+const SHOT_CHARGE_TIME: float = 0.2
 ## 밀리거나 끌려가는 유닛이 한 칸을 미끄러지는 기본 시간.
 const GLIDE_STEP_TIME: float = 0.07
 ## 휘두르기 연출이 없는 동작 중 대상 쪽으로 몸을 내미는 동작. 나머지는 공격 그림을 한 번 보인다.
@@ -94,7 +103,7 @@ var _phalanx_seeded: bool = false
 var _low_units: Dictionary[int, bool] = {}
 ## 방금 빗나간 공격의 반대쪽(오른쪽 1, 왼쪽 -1). `빗나감`이 잔상과 같은 쪽으로 비켜나게 한다.
 var _miss_side: float = 1.0
-## 칼을 치켜들거나 시위를 당긴 채 굴림을 기다리는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
+## 칼을 치켜들거나 시위를 당기고 있는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
 var _raised: CombatUnit
 var _raised_destination: Vector2
 ## 활 후려치기로 치켜들었는가. 활을 쏘지 않고 휘두른다.
@@ -151,6 +160,7 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.status_applied.connect(_on_status_applied)
 	actions.status_ticked.connect(_on_status_ticked)
 	actions.oil_ignited.connect(_on_oil_ignited)
+	actions.exploded.connect(_on_exploded)
 	actions.struck.connect(_on_struck)
 	actions.prop_impacted.connect(_on_prop_impacted)
 	actions.prop_raised.connect(_on_prop_raised)
@@ -488,6 +498,9 @@ func _on_roll_settled(roll: CombatDiceRoll) -> void:
 	_open_rolls.erase(roll)
 	# 결과가 나오면 때리기 직전에 힘을 모은다.
 	if is_instance_valid(roll.roller) and roll.roller == _raised:
+		if not _is_simple(_raised, _raised_bash):
+			_raised.set_swing_frame(CombatUnit.SWING_RAISED_FRAME, true)
+		_raised_lean = -_toward(_raised, _raised_destination) * _charge_lean(_raised, _raised_bash)
 		_raised_lean -= _toward(_raised, _raised_destination) * GATHER_STEP
 		_breathe(_raised)
 
@@ -521,6 +534,14 @@ func _on_oil_ignited(cells: Array[Vector2i]) -> void:
 		return
 	for cell: Vector2i in cells:
 		_hit_effects.play_ignite(_map.map_to_surface(cell))
+
+
+## 폭죽 화살이 터진다. 내성굴림이 이어지는 동안 화살이 어디에 떨어졌는지 보인다.
+func _on_exploded(cells: Array[Vector2i]) -> void:
+	if _is_muted():
+		return
+	_on_oil_ignited(cells)
+	_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
 
 
 func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
@@ -644,11 +665,12 @@ func animate_bash(actor: CombatUnit, target: CombatUnit) -> void:
 
 ## 명중굴림이 없는 반격. 굴림을 기다리지 않고 한 번에 휘두른다.
 func animate_counter(actor: CombatUnit, target: CombatUnit) -> void:
-	await animate_attack(actor, target)
+	await _animate_raise(actor, target, false, false)
 	await _strike()
 
 
-func _animate_raise(actor: CombatUnit, target: CombatUnit, bash: bool) -> void:
+## rolls가 참이면 이어서 굴림이 온다. 아군의 굴림은 주사위가 보이므로 자세를 다 잡기를 기다리지 않고 구르는 동안 잡는다.
+func _animate_raise(actor: CombatUnit, target: CombatUnit, bash: bool, rolls: bool = true) -> void:
 	if _is_muted():
 		actor.face_toward(_body_of(target))
 		return
@@ -656,7 +678,7 @@ func _animate_raise(actor: CombatUnit, target: CombatUnit, bash: bool) -> void:
 		await _callbacks.show_enemy_action.call()
 	await _glides_done()
 	if is_instance_valid(actor) and is_instance_valid(target):
-		await _raise_swing(actor, _body_of(target), bash)
+		await _raise_swing(actor, _body_of(target), bash, rolls and actor.is_ally)
 
 
 ## 여러 장으로 휘두르지 않는 공격인가. 두 장(준비, 타격)과 몸의 움직임으로 보인다.
@@ -665,7 +687,7 @@ static func _is_simple(actor: CombatUnit, bash: bool) -> bool:
 
 
 ## 앞선 공격 자세를 거둔 뒤 대상 쪽으로 칼을 치켜들거나 시위를 당기고 멈춘다.
-func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false) -> void:
+func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false, during_roll: bool = false) -> void:
 	_lower_swing()
 	var left: float = actor.swing_time_left()
 	if left > 0.0:
@@ -677,6 +699,15 @@ func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false) -
 	actor.face_toward(destination)
 	actor.play_attack(bash)
 	_raised_lean = Vector2.ZERO
+	if during_roll or (not _is_simple(actor, bash) and _shoots(actor)):
+		_raised = actor
+		_raised_destination = destination
+		_raised_bash = bash
+		var time: float = CombatDiceRollView.TUMBLE_TIME if during_roll else duration(SHOT_CHARGE_TIME)
+		_charge(actor, time)
+		if not during_roll:
+			await get_tree().create_timer(time, false).timeout
+		return
 	if _is_simple(actor, bash):
 		actor.set_swing_frame(CombatUnit.SIMPLE_RAISED_FRAME, true)
 		_raised_lean = -_toward(actor, destination) * WINDUP_STEP
@@ -692,6 +723,41 @@ func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false) -
 	await get_tree().create_timer(duration(WINDUP_TIME if _is_simple(actor, bash)
 		else actor.swing_time(CombatUnit.SWING_RAISED_FRAME, CombatUnit.SWING_RAISED_FRAME + 1)), false).timeout
 	if is_instance_valid(actor) and actor == _raised:
+		_breathe(actor)
+
+
+## 자세를 다 잡았을 때 대상 반대쪽으로 젖힌 거리.
+static func _charge_lean(actor: CombatUnit, bash: bool) -> float:
+	return WINDUP_STEP if _is_simple(actor, bash) else CHARGE_LEAN
+
+
+## time초에 걸쳐 자세를 잡는다. 그림을 차례로 넘기고 한 텍셀씩 물러서며, 다 잡은 뒤에도 기다리면 숨을 쉰다.
+func _charge(actor: CombatUnit, time: float) -> void:
+	var back: Vector2 = -_toward(actor, _raised_destination)
+	var steps: int = roundi(_charge_lean(actor, _raised_bash) / BREATH_STEP)
+	var pose: Tween = _new_pose(actor)
+	var lean_from: float = 0.0
+	if _is_simple(actor, _raised_bash):
+		actor.set_swing_frame(CombatUnit.SIMPLE_RAISED_FRAME, true)
+	else:
+		for index: int in range(CHARGE_FRAMES.size()):
+			var next: float = CHARGE_FRAMES[index + 1][1] if index + 1 < CHARGE_FRAMES.size() else -1.0
+			if index == 0:
+				actor.set_swing_frame(CHARGE_FRAMES[0][0], true)
+			else:
+				pose.tween_callback(actor.set_swing_frame.bind(CHARGE_FRAMES[index][0], true))
+			if next >= 0.0:
+				pose.tween_interval(time * (next - float(CHARGE_FRAMES[index][1])))
+			lean_from = CHARGE_FRAMES[index][1]
+	for step: int in range(1, steps + 1):
+		pose.tween_interval(time * (1.0 - lean_from) / (steps + 1))
+		pose.tween_callback(actor.set.bind("pose_offset", (back * BREATH_STEP * step).snapped(Vector2.ONE * BREATH_STEP)))
+	pose.tween_callback(_on_charged.bind(actor, back * BREATH_STEP * steps))
+
+
+func _on_charged(actor: CombatUnit, lean: Vector2) -> void:
+	if actor == _raised:
+		_raised_lean = lean
 		_breathe(actor)
 
 
@@ -712,8 +778,12 @@ func _strike() -> void:
 	if _is_simple(actor, bash):
 		await _strike_simple(actor, destination, bash)
 		return
-	_kill_pose(actor)
-	actor.pose_offset = Vector2.ZERO
+	if _shoots(actor):
+		# 물러섰던 몸은 쏘는 동안 천천히 돌아온다.
+		_new_pose(actor).tween_property(actor, "pose_offset", Vector2.ZERO, duration(RETURN_TIME))
+	else:
+		_kill_pose(actor)
+		actor.pose_offset = Vector2.ZERO
 	var first: int = CombatUnit.SWING_RAISED_FRAME + 1
 	var strike: int = actor.swing_strike_frame()
 	actor.set_swing_frame(first)
@@ -797,7 +867,16 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	await _glides_done()
 	await _raise_swing(actor, destination)
+	if _actions.is_over():
+		# 당기는 사이에 전투를 포기했으면 쏘지 않는다.
+		_lower_swing()
+		return
 	await _strike()
+
+
+## 화살이 distance(논리 px)를 날아가는 기본 시간.
+static func arrow_flight(distance: float) -> float:
+	return clampf(distance / ARROW_SPEED, ARROW_FLIGHT_MIN, ARROW_FLIGHT_MAX)
 
 
 static func _shoots(actor: CombatUnit) -> bool:
@@ -829,7 +908,7 @@ func _shoot(actor: CombatUnit, destination: Vector2) -> void:
 	var arrow_host: Node = get_parent() if get_parent() != null else self
 	arrow_host.add_child(arrow)
 	var tween: Tween = create_tween()
-	tween.tween_property(arrow, "position", destination, duration(ARROW_FLIGHT_TIME))
+	tween.tween_property(arrow, "position", destination, duration(arrow_flight(arrow.position.distance_to(destination))))
 	await tween.finished
 	arrow.queue_free()
 

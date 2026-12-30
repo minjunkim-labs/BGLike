@@ -3397,7 +3397,7 @@ msgid "일어나기 · 이동력 %d"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-msgid "주황 선: 이동하면 닿는 곳"
+msgid "주황색: 이동하면 닿는 곳"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd

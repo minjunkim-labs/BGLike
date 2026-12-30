@@ -388,6 +388,11 @@ static func resource_of(action: String) -> CombatUnit.TurnResource:
 	return CombatUnit.TurnResource.ACTION
 
 
+## 동작 하나가 쓰는 보조 행동의 수. 이동과 무빙샷처럼 묶음에 없는 것은 0이다.
+static func bonus_cost(action: String) -> int:
+	return cost_marks(action).count(CombatUnit.TurnResource.BONUS_ACTION)
+
+
 ## 칸에 그릴 비용 기호의 자원 번호(0 행동, 1 보조 행동, 2 반응). 묶음의 자원에 함께 쓰는 보조 행동을 잇고 이동력은 기호가 없다(#517).
 static func cost_marks(action: String) -> Array[int]:
 	var marks: Array[int] = [GROUPS.find_custom(func(group: Array) -> bool: return action in group)]

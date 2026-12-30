@@ -299,7 +299,7 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 				and (not check_cover or not CombatCover.is_direct_fire(actor, action)
 					or not CombatCover.check_unit(self, actor, target, origin).blocked))
 		CombatActionRules.RangeKind.ADJACENT:
-			return are_surrounding(origin, target.cell) and (action != "shove" or can_shove(actor, target))
+			return are_surrounding(origin, target.cell) and (action != "shove" or can_shove(actor, target, origin))
 		CombatActionRules.RangeKind.FIXED:
 			return in_range(origin, target.cell, bounds.y, bounds.x) and (action != "pull" or not pull_cells(actor, target, origin).is_empty())
 		CombatActionRules.RangeKind.AIM:
@@ -432,11 +432,15 @@ func pull_cells(actor: CombatUnit, target: CombatUnit,
 	return cells
 
 
-func can_shove(actor: CombatUnit, target: CombatUnit) -> bool:
-	if actor == null or target == null or target.is_push_immune() or not are_surrounding(actor.cell, target.cell):
+## from_cell을 주면 그 칸에 가서 미는 것으로 본다. 떠난 자리는 비어 있으므로 그리로도 밀 수 있다.
+func can_shove(actor: CombatUnit, target: CombatUnit, from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
+	if actor == null or target == null:
 		return false
-	var destination: Vector2i = push_destination(actor.cell, target.cell)
-	return (not is_blocked(destination) and not is_corner_blocked(target.cell, destination) and unit_at(destination) == null
+	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
+	if target.is_push_immune() or not are_surrounding(origin, target.cell):
+		return false
+	var destination: Vector2i = push_destination(origin, target.cell)
+	return (not is_blocked(destination) and not is_corner_blocked(target.cell, destination) and unit_at(destination) in [null, actor]
 		and (pits.has(destination) or height_at(destination) <= height_at(target.cell)))
 
 

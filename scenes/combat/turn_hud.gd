@@ -1512,7 +1512,7 @@ func _skill_card(target: Control, expanded: bool, room: float) -> CombatSkillCar
 func _reach_note(skill: String) -> String:
 	if not _tip_default or skill in CombatActionRules.PASSIVES or _tip_actions.attack_reach_cells(_tip_actor, skill).is_empty():
 		return ""
-	return tr("주황 선: 이동하면 닿는 곳")
+	return tr("주황색: 이동하면 닿는 곳")
 
 
 ## 이름 뒤의 설명 평문. 효과, 쓸 수 없을 때만 그 이유, 사거리~횟수 세부, 용어 풀이 순서다(#620, #1115).

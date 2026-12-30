@@ -1865,7 +1865,7 @@ func _test_action_tooltip_lazy() -> void:
 		"갱신 직후 스킬 버튼 설명은 이름만 두고 본문을 만들지 않음: " + attack.tooltip_text)
 	# 고른 동작이 없을 때는 호버가 맵에 외곽선을 그리므로 그 뜻을 끝에 덧붙인다(대각 이동 문서 1-7).
 	var expected: String = (CombatActionRules.NAMES["attack"] + "\n" + hud.action_details(actions, units[0], "attack")
-		+ "\n주황 선: 이동하면 닿는 곳")
+		+ "\n주황색: 이동하면 닿는 곳")
 	_check(hud.action_tooltip_text("attack") == expected and attack.tooltip_text == expected,
 		"action_tooltip_text는 이름 + action_details + 외곽선 안내를 만들어 둠: " + hud.action_tooltip_text("attack"))
 	_check(hud.action_tooltip_text("attack") == expected and (buttons["shove"] as Button).tooltip_text == CombatActionRules.NAMES["shove"],
