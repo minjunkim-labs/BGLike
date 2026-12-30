@@ -870,6 +870,7 @@ func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
 		tutorial.turn_ending()
+		move_undo.clear()
 		camera.center_after_turn()
 		_batch_turn_ui(turns.end_turn)
 
@@ -1271,11 +1272,13 @@ func _undo_move() -> void:
 	var actor: CombatUnit = turns.current_unit
 	if not _ally_input_open():
 		return
+	# UiSounds 이름을 바로 쓰면 자동 로드 없이 이 스크립트만 읽는 검사가 컴파일되지 않는다.
+	var sounds: Node = get_node("/root/UiSounds")
 	if not move_undo.can_undo(actor):
 		if move_undo.is_locked(actor):
-			UiSounds.play(&"ui_disabled")
+			sounds.call("play", &"ui_disabled")
 		return
-	UiSounds.play(&"ui_cancel")
+	sounds.call("play", &"ui_cancel")
 	presentation.leave_undone(actor)
 	move_undo.undo()
 	presentation.settle_undone(actor)

@@ -59,7 +59,7 @@ func is_locked(actor: CombatUnit) -> bool:
 	return _is_latest(actor) and _steps.back().before.is_empty()
 
 
-## 마지막 이동 하나를 되돌린다. can_undo()를 먼저 확인한다. 걷기·점프·무빙샷이 바꾸는 유닛·장판·바닥 아이템만 다시 쓴다.
+## 마지막 이동 하나를 되돌린다. can_undo()를 먼저 확인한다. 걷기·점프·무빙샷이 바꾸는 것만 다시 쓴다.
 func undo() -> void:
 	var state: Dictionary = _steps.pop_back().before
 	var units: Array[CombatUnit] = _actions.units
@@ -68,6 +68,8 @@ func undo() -> void:
 			units[index].load_state(state.units[index], units)
 	_actions.grounds.load_entries(state.grounds, units)
 	_actions.floor_loot.load_state(state.floor_loot)
+	# 낙하로 쓰러졌다가 부활하면 쓰러진 시전자의 시계도 정리된다.
+	_actions.status_clock.load_slots(state.clock_slots, units)
 
 
 ## 마지막 이동이 actor의 것이고 그 뒤로 아무 일도 없었는지.

@@ -49,6 +49,7 @@ func _run() -> void:
 	await _test_switching_units()
 	await _test_jumps()
 	await _test_input()
+	await _test_layout()
 	await _test_save()
 	await _test_tutorial()
 	await _test_wandering()
@@ -204,6 +205,29 @@ func _test_restores_everything() -> void:
 	await _walk(cell if far == NONE else far)
 	_battle.call("_undo_move")
 	_check(_state() == before and _actions.burned_trees == ([Vector2i(0, 0)] as Array[Vector2i]), "탄 나무의 기록이 남음")
+
+	# 낙하 피해로 쓰러졌다가 부활하면 쓰러진 시전자의 시계까지 정리된다. 굴림이 없으므로 취소할 수 있어야 한다.
+	var enemy: CombatUnit = _units[4]
+	_actions.status_clock.apply_status(enemy, actor, "burn")
+	enemy.hit_points = 0
+	_actions.status_clock.keep_clock_slot(enemy)
+	_turns.remove_unit(enemy)
+	before = _state()
+	_check(not _actions.save_state().clock_slots.is_empty(), "쓰러진 시전자의 시계가 있음")
+	_undo.begin()
+	actor.cell = cell
+	_actions.status_clock.on_revived(actor)
+	_undo.finish(actor)
+	_check(_actions.save_state().clock_slots.is_empty() and _undo.can_undo(actor), "부활하며 시계가 정리됨")
+	_undo.undo()
+	_check(_state() == before, "취소하면 시계도 돌아옴")
+
+	# 이동하다 누군가 쓰러지면 턴 순서가 바뀌므로 취소할 수 없다.
+	_undo.begin()
+	actor.cell = cell
+	_turns.remove_unit(_units[5])
+	_undo.finish(actor)
+	_check(_undo.is_locked(actor) and not _undo.can_undo(actor), "누군가 쓰러진 이동은 막힘")
 	await _close()
 
 
@@ -232,6 +256,16 @@ func _test_rolled_moves() -> void:
 	_battle.call("_undo_move")
 	_battle.call("_undo_move")
 	_check(actor.cell == oil and not _undo.can_undo(actor), "굴린 이동보다 앞으로는 가지 않음")
+	await _close()
+
+	# 기름에서 미끄러져 넘어졌으면 같은 자리에 일어나기 버튼이 나온다.
+	await _open(ARCHER, WARRIOR)
+	actor = _turns.current_unit
+	oil = _calm_cell(1)
+	_actions.grounds.add(_units[2], oil, "oil")
+	_actions.dice = ScriptedDice.new([1])
+	await _walk(oil)
+	_check(actor.fallen and _undo.is_locked(actor) and _hud.stand_button.visible and not _hud.undo_button.visible, "넘어지면 일어나기만 보임")
 	await _close()
 
 	# 적의 기회 공격은 빗나가도 명중굴림을 한 것이다.
@@ -272,6 +306,9 @@ func _test_other_actions() -> void:
 	await _walk(_calm_cell(1))
 	_battle.call("_end_turn")
 	_shows(false, false, "턴을 마치면 다른 아군에게는 보이지 않음")
+	_battle.call("_on_unit_selected", actor)
+	_check(_turns.current_unit == actor and not _undo.can_undo(actor), "턴 종료를 눌렀으면 다시 골라도 취소할 수 없음")
+	_battle.call("_end_turn")
 	_battle.call("_end_turn")
 	_check(not _turns.current_unit.is_ally, "적의 차례")
 	_shows(false, false, "적의 차례에는 보이지 않음")
@@ -360,9 +397,6 @@ func _test_input() -> void:
 		cues.clear()
 		if way == "버튼":
 			var button: Rect2 = _hud.undo_button.get_global_rect()
-			var dock: Rect2 = _hud.dock_rects()[0]
-			_check(button.position.x - dock.end.x >= float(CombatTurnHud.DOCK_SAFETY_GAP) and not button.intersects(_hud.end_button.get_global_rect()),
-				"칸이 가장 많은 독과 턴 종료 사이에 들어감: %s, %s" % [dock, button])
 			_check(_hud.is_over_panel(button.get_center()) and button in _hud.panel_rects(), "버튼 위에서는 맵을 가리키지 않음")
 			for pressed: bool in [true, false]:
 				var click: InputEventMouseButton = InputEventMouseButton.new()
@@ -385,7 +419,49 @@ func _test_input() -> void:
 	await _press(KEY_Z)
 	_actions.busy = false
 	_check(_state() == moved, "연출 중에는 Z가 듣지 않음")
+	_battle.call("_update_turn_ui")
+	for screen: CanvasItem in [_battle.get("preparation"), _hud.get_node("Result")]:
+		screen.visible = true
+		await _press(KEY_Z)
+		_check(_state() == moved, "%s 화면이 열려 있으면 Z가 듣지 않음" % screen.name)
+		screen.visible = false
+	for dialog: Window in [_hud.reaction_dialog, _hud.end_turn_dialog]:
+		dialog.visible = true
+		_battle.call("_undo_move")
+		_check(_state() == moved, "%s 창이 열려 있으면 취소하지 않음" % dialog.name)
+		dialog.visible = false
+	_battle.set("_victory_waiting", true)
+	_battle.call("_undo_move")
+	_check(_state() == moved, "이긴 뒤 결과를 기다리는 동안에는 취소하지 않음")
+	_battle.set("_victory_waiting", false)
+	await _press(KEY_Z)
+	_check(_state() == before, "창이 모두 닫히면 다시 들음")
 	await _close()
+
+
+## 스킬 독이 가장 길어지는 장비와 물약을 들려도 버튼이 다른 HUD와 겹치지 않는다. 영어는 글자가 더 길다.
+func _test_layout() -> void:
+	var gears: Array[Array] = [["weapon", "oji_bow", ARCHER], ["armor", "wanderer_armor", ARCHER], ["armor", "bracken_armor", WARRIOR]]
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for kind: CombatUnit.Kind in [WARRIOR, ARCHER, MAGE]:
+			await _open(kind, ARCHER if kind != ARCHER else WARRIOR)
+			var actor: CombatUnit = _turns.current_unit
+			actor.potions.assign(["healing_potion", "oil_bottle"])
+			for gear: Array in gears:
+				if gear[2] == kind:
+					actor.set(gear[0], _actions.loot.make_item(gear[1]))
+			await _walk(_calm_cell(1))
+			for locked: bool in [false, true]:
+				_hud.show_undo(not locked, locked)
+				await process_frame
+				var button: Rect2 = _hud.undo_button.get_global_rect()
+				var others: Array[Rect2] = _hud.dock_rects()
+				others.append_array([_hud.end_button.get_global_rect(), (_hud.get_node("CombatLog") as Control).get_global_rect()])
+				_check(_hud.undo_button.is_visible_in_tree() and others.all(func(other: Rect2) -> bool: return not button.intersects(other))
+					and _hud.get_global_rect().encloses(button), "%s %s 막힘 %s: 버튼 %s, 다른 자리 %s" % [locale, kind, locked, button, others])
+			await _close()
+	TranslationServer.set_locale("ko")
 
 
 ## 취소한 상태가 자동 저장되고, 이어하면 이동 전 상태에서 시작하며 그전 이동은 취소할 수 없다.
@@ -403,6 +479,11 @@ func _test_save() -> void:
 	await _walk(_calm_cell(1))
 	_check(_battle.call("restore_save", saved), "취소한 저장으로 이어함")
 	_check(_state() == before and not _undo.can_undo(_turns.current_unit), "이어한 상태는 이동 전과 같고 취소할 이동이 없음")
+	await _walk(_calm_cell(1))
+	_battle.call("_process", 0.0)
+	saved = GameSave.read().sections
+	_check(_battle.call("restore_save", saved), "이동한 뒤의 저장으로 이어함")
+	_check(_state() == saved.combat and not _undo.can_undo(_turns.current_unit), "이어하기 전의 이동은 취소할 수 없음")
 	GameSave.autosave = false
 	await _close()
 
@@ -422,6 +503,12 @@ func _test_tutorial() -> void:
 	_check(tutorial.current_step() == TutorialContent.MOVE, "모두 취소하면 이동 단계로 돌아감")
 	await _walk(_calm_cell(1))
 	_check(tutorial.current_step() != TutorialContent.MOVE, "다시 걸으면 다음 단계")
+	# 다른 아군의 이동을 취소해도 이동 단계를 끝낸 이동은 남아 있다.
+	_battle.call("_on_unit_selected", _units[1])
+	await _walk(_calm_cell(1))
+	_battle.call("_undo_move")
+	_check(tutorial.current_step() != TutorialContent.MOVE, "다른 아군의 이동만 취소하면 돌아가지 않음")
+	_battle.call("_on_unit_selected", _units[0])
 	tutorial.skip()
 	_battle.call("_undo_move")
 	_check(tutorial.current_step().is_empty(), "건너뛴 뒤에는 취소해도 안내가 나오지 않음")

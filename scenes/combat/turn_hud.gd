@@ -243,9 +243,8 @@ const UNIT_CARD_FACE: int = 24
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
-## 이동 취소 버튼과 턴 종료 사이, 취소할 수 없을 때 붙는 주사위 그림의 크기(논리 px).
-const UNDO_GAP: float = 4.0
-const UNDO_DIE_SIZE: int = 20
+## 이동을 취소할 수 없을 때 버튼에 붙는 주사위 그림의 크기(논리 px).
+const UNDO_DIE_SIZE: int = 16
 ## 맵 설명과 가리킨 칸의 간격. 앞의 간격에 빈 자리가 없을 때만 다음 간격을 본다.
 const UNIT_TIP_GAPS: Array[int] = [TOOLTIP_GAP, 28, 52]
 
@@ -1007,20 +1006,21 @@ func _configure_end_and_stand() -> void:
 	add_child(stand_button)
 
 
-## 턴 종료 왼쪽의 이동 취소. 취소할 이동이 있거나 주사위를 굴려 취소할 수 없게 된 바로 뒤에만 보인다.
+## 턴 종료 바로 위의 이동 취소. 취소할 이동이 있거나 주사위를 굴려 취소할 수 없게 된 바로 뒤에만 보인다.
+## 스킬 독은 장비가 많으면 턴 종료 옆까지 길어져 옆에는 둘 수 없다.
 func _configure_undo() -> void:
 	undo_button.name = "UndoMove"
 	undo_button.focus_mode = Control.FOCUS_NONE
 	undo_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	undo_button.offset_left = end_button.offset_left
+	undo_button.offset_right = end_button.offset_right
+	undo_button.offset_bottom = -42.0
+	undo_button.offset_top = -64.0
 	undo_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	undo_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	undo_button.offset_left = end_button.offset_left - UNDO_GAP
-	undo_button.offset_right = undo_button.offset_left
-	undo_button.offset_top = end_button.offset_bottom
-	undo_button.offset_bottom = end_button.offset_bottom
-	undo_button.custom_minimum_size.y = end_button.offset_bottom - end_button.offset_top
+	undo_button.custom_minimum_size = Vector2(undo_button.offset_right - undo_button.offset_left, undo_button.offset_bottom - undo_button.offset_top)
 	undo_button.add_theme_constant_override("icon_max_width", UNDO_DIE_SIZE)
-	UiFrames.paint_button(undo_button, "button", 6)
+	UiFrames.paint_button(undo_button, "button", 2)
 	# 누를 수 없을 때는 까닭을 알리는 자리라 그림과 글이 읽혀야 한다.
 	undo_button.add_theme_color_override("font_disabled_color", TEXT_SECONDARY)
 	undo_button.add_theme_color_override("icon_disabled_color", Color.WHITE)
@@ -1032,15 +1032,16 @@ func _configure_undo() -> void:
 	_tooltip.attach(undo_button)
 
 
-## 이동 취소 버튼. locked면 주사위 그림으로 까닭을 보인다.
+## 이동 취소 버튼. locked면 주사위 그림으로 까닭을 보인다. 굴려서 넘어졌으면 그 자리에 일어나기 버튼이 나온다.
 func show_undo(available: bool, locked: bool) -> void:
-	undo_button.visible = available or locked
+	undo_button.visible = (available or locked) and not stand_button.visible
 	undo_button.disabled = locked
 	undo_button.icon = DiceArt.badge(20) if locked else null
 	undo_button.text = tr("취소 불가") if locked else tr("[Z] 이동 취소")
 	undo_button.tooltip_text = (tr("취소 불가\n이동하며 주사위를 굴림") if locked
 		else tr("이동 취소\n마지막 이동을 되돌림") + HoverTooltip.DETAIL_BREAK + tr("주사위 굴림, 공격, 스킬, 턴 종료 뒤에는 취소 불가"))
 	undo_button.reset_size()
+	_refresh_log_position()
 
 
 ## 우측 하단 턴 종료 위의 기록과 ≡ 펼침(#910, #962). 맵을 덜 가리게 틀 없이 어두운 판만 깐다.
@@ -1106,7 +1107,7 @@ func _log_round() -> int:
 func _refresh_log_position() -> void:
 	var log_panel: PanelContainer = $CombatLog as PanelContainer
 	var open: bool = _log_expanded or _log_hovered
-	var bottom: float = -68.0 if stand_button.visible else -float(DOCK_TOTAL_HEIGHT) - 8.0
+	var bottom: float = -68.0 if stand_button.visible or undo_button.visible else -float(DOCK_TOTAL_HEIGHT) - 8.0
 	var max_lines: float = floorf((bottom - LOG_EXPANDED_TOP) / _log_line_height)
 	var height: float = max_lines * _log_line_height
 	if not open:

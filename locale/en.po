@@ -3608,7 +3608,7 @@ msgstr "Can't Undo"
 
 #: scenes/combat/turn_hud.gd
 msgid "[Z] 이동 취소"
-msgstr "[Z] Undo Move"
+msgstr "[Z] Undo"
 
 #: scenes/combat/turn_hud.gd
 msgid ""
