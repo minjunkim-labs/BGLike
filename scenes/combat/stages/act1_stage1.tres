@@ -36,7 +36,7 @@ Vector2i(4, 6): "tree",
 Vector2i(4, 8): "tree",
 Vector2i(4, 10): "ruin_wall",
 Vector2i(7, 7): "tree",
-Vector2i(7, 10): "cottage"
+Vector2i(7, 10): "ruin_wall"
 })
 tile_set = ExtResource("2_tiles")
 ally_cells = Array[Vector2i]([Vector2i(2, 8), Vector2i(1, 9)])
