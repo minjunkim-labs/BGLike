@@ -391,7 +391,7 @@ func _build_stage() -> CombatStage:
 	actions.grid.scenery_kinds = stage.scenery_cell_kinds()
 	actions.grid.water_cells = stage.water_cells.duplicate()
 	map.build_grid(actions.grid, stage.tile_set, stage, progress.act_number())
-	backdrop.build(map, map_size, progress.act_number())
+	backdrop.build(map, stage, progress.act_number())
 	var enemies: Node = stage.enemies.instantiate()
 	$Units.add_child(enemies)
 	for child: Node in enemies.get_children():

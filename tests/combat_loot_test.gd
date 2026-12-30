@@ -1665,7 +1665,9 @@ func _check_pixel_art(scene: Node, classes: Array[String]) -> void:
 	var allowed: Array[Shader] = [preload("res://scenes/combat/art/pixel_art.gdshader"),
 		preload("res://scenes/combat/art/unit_outline.gdshader"),
 		preload("res://scenes/combat/art/tree_sway.gdshader"),
-		preload("res://scenes/combat/art/backdrop_prop.gdshader")]
+		preload("res://scenes/combat/art/backdrop_prop.gdshader"),
+		# 맵 바깥 물·길 가장자리의 풀은 바깥 바닥과 같은 셰이더로 그린다.
+		preload("res://scenes/combat/art/backdrop_ground.gdshader")]
 	var terrain: Array[Shader] = [preload("res://scenes/combat/art/terrain_detail.gdshader"),
 		preload("res://scenes/combat/art/backdrop_ground.gdshader")]
 	for shader: Shader in allowed + terrain:
