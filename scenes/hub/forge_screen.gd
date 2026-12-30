@@ -48,7 +48,7 @@ func _ready() -> void:
 	stones = GoldAmount.new()
 	stones.name = "RefiningStone"
 	(stones.get_child(0) as TextureRect).texture = CombatUnit.stat_icon("refining_stone")
-	stones.tooltip_text = tr("재련석\n장비를 분해해서 얻고 재련소에서만 씁니다. 런이 끝나면 사라집니다.")
+	stones.tooltip_text = tr("재련석\n장비를 분해하면 획득, 재련할 때 소모\n런이 끝나면 소멸")
 	_build_dialog()
 	super()
 	# 이 화면에서 가장 중요한 버튼은 `재련`이다.
@@ -80,7 +80,7 @@ func _fill_body() -> void:
 	stones.show_amount(forge.loot.refining_stones)
 	var list: PanelContainer = make_panel()
 	body.add_child(list)
-	var gear: VBoxContainer = UiType.column([make_step(1, tr("장비 선택")), _dim(tr("착용 장비"))], 4)
+	var gear: VBoxContainer = UiType.column([make_step(1, tr("장비 선택")), _dim(tr("장착 중"))], 4)
 	list.add_child(gear)
 	var worn: HBoxContainer = UiType.row([], 4)
 	for ally: int in range(forge.party.size()):
@@ -93,7 +93,7 @@ func _fill_body() -> void:
 		for kind: String in ["weapon", "armor"]:
 			worn.add_child(_gear_cell(kind, ally, unit))
 	gear.add_child(worn)
-	gear.add_child(_dim(tr("가방 장비")))
+	gear.add_child(_dim(tr("가방")))
 	var bag: GridContainer = GridContainer.new()
 	bag.columns = BAG_COLUMNS
 	bag.add_theme_constant_override("h_separation", 4)
@@ -313,7 +313,7 @@ func _hold_button(stat: String) -> Button:
 	button.toggle_mode = true
 	button.set_pressed_no_signal(stat in held)
 	button.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	button.tooltip_text = tr("고정\n이번 재련에서 이 수치를 지킵니다. 파손은 막지 못합니다.")
+	button.tooltip_text = tr("고정\n이번 재련에서 이 수치 유지\n파손은 막지 못함")
 	UiFrames.put(button, "pressed", UiFrames.box("slot_gold", 6, 2))
 	UiFrames.put(button, "hover_pressed", UiFrames.box("slot_gold_hover", 6, 2))
 	button.add_theme_stylebox_override("focus", _focus_ring())
@@ -349,6 +349,7 @@ func _add_rollers(item: Dictionary) -> void:
 	for ally: int in allies:
 		line.add_child(_roller_card(ally, ForgeRules.odds(_sides(ally), stats.size(), stats.size() - held.size(),
 			forge.party[ally].get_absolute_faces(CombatUnit.Ability.STRENGTH)), now, group))
+	work.add_child(UiType.row([ForgeMarks.FateMark.new(ForgeMarks.Fate.BROKEN), _dim_label(tr("파손되면 장비가 소멸합니다."))], 5))
 
 
 func _sides(ally: int) -> int:
@@ -429,9 +430,9 @@ func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 	else:
 		lines.append(tr("최대 강화: %s") % ", ".join(limits))
 		if not held.is_empty():
-			lines.append(tr("고정한 쪽에 나온 강화는 버립니다."))
+			lines.append(tr("고정한 수치에 나온 강화는 버림"))
 		elif stats.size() > 1:
-			lines.append(tr("두 수치에 무작위로 나뉩니다."))
+			lines.append(tr("강화 합계가 두 수치에 무작위로 나뉨"))
 	if odds.absolutes > 0:
 		lines.append(tr("절대성공 면 %d개: %s 이상, 비용 환급") % [odds.absolutes, ", ".join(highest)])
 	return "\n".join(lines)
@@ -449,7 +450,7 @@ func _step(before: Dictionary, enhance: Dictionary) -> int:
 
 ## 위에는 주사위 ▶ 결과의 이름, 아래에는 고를 두 수치. 이어한 화면에는 주사위가 없고 고르기만 남는다.
 func _add_result(item: Dictionary) -> void:
-	work.add_child(UiType.subject(tr("재련 결과")))
+	work.add_child(UiType.row([UiType.subject(tr("재련 결과")), _dim_label(forge.loot.name_of(item))], 8))
 	if last_roll != null:
 		die = HubDie.new(last_roll.sides, last_roll.absolutes)
 		var words: VBoxContainer = UiType.column([], 0)
@@ -539,17 +540,14 @@ func _fill_detail() -> void:
 	leave_button.disabled = locked or not forge.pending.is_empty()
 	leave_button.tooltip_text = tr("결과를 먼저 고르세요") if leave_button.disabled and not locked else ""
 	var item: Dictionary = _shown_item()
-	var gone: bool = last_roll != null and last_roll.broken and not locked
-	paint_panel(detail_panel, not item.is_empty() and not gone)
-	# 부서진 장비는 굴린 결과가 이미 보인다.
-	if item.is_empty() or gone:
+	# 굴린 결과가 나온 장비는 위의 결과 칸이 이미 보인다.
+	if item.is_empty() or _has_result():
 		return
+	paint_panel(detail_panel, true)
 	var item_name: Label = UiType.subject(forge.loot.name_of(item))
 	var stats: Array[String] = forge.loot.enhanceable_stats(item)
 	var head: HBoxContainer = UiType.row([UiType.icon(ItemCell.icon(forge.loot, item), CombatActionRules.ICON_SIZE), item_name], 8)
 	detail.add_child(head)
-	if _has_result():
-		return
 	head.add_child(_dismantle_button(item))
 	if not stats.is_empty():
 		_add_cost(item)
@@ -560,7 +558,7 @@ func _dismantle_button(item: Dictionary) -> Button:
 	button.icon = CombatUnit.stat_icon("refining_stone")
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.add_theme_constant_override("icon_max_width", 12)
-	button.tooltip_text = tr("분해\n장비를 없애고 재련석을 얻습니다. 되돌릴 수 없습니다.")
+	button.tooltip_text = tr("분해\n장비를 없애고 재련석 획득\n되돌릴 수 없음")
 	UiFrames.paint_button(button, "button_danger", 6)
 	button.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	button.pressed.connect(request_dismantle)
@@ -575,9 +573,9 @@ func _add_cost(item: Dictionary) -> void:
 	button.custom_minimum_size = REFINE_SIZE
 	button.disabled = not blocker.is_empty() or roller < 0
 	button.accessibility_name = tr("재련")
-	button.tooltip_text = tr("재련\n강화를 새로 굴립니다. 파손되면 장비가 사라집니다.")
+	button.tooltip_text = tr("재련\n강화를 새로 굴림")
 	if forge.loot.refining_stones < ForgeRules.STONE_COST:
-		button.tooltip_text = tr("재련석 부족\n장비를 분해하면 재련석을 얻습니다.")
+		button.tooltip_text = tr("재련석 부족\n장비를 분해하면 획득")
 	elif not blocker.is_empty():
 		button.tooltip_text = blocker
 	button.pressed.connect(refine)
@@ -604,14 +602,12 @@ func _price(icon: String, cost: int, owned: int, tone: Color) -> HBoxContainer:
 
 ## 고르는 버튼 둘. 더 나은 쪽을 금색으로 두드러지게 한다.
 func _add_choice(before: VBoxContainer, after: VBoxContainer, better: bool) -> void:
-	var keep: Button = make_button(tr("유지"), "Keep")
-	keep.accessibility_name = tr("이전 수치 유지")
+	var keep: Button = make_button(tr("이전 수치로"), "Keep")
 	# 절대성공은 비용을 이미 돌려받았고, 이어한 화면은 무엇이 나왔는지 모른다.
 	keep.tooltip_text = tr("비용 환급 없음") if last_roll != null and last_roll.kind == CombatChecks.Face.NORMAL else ""
 	keep.pressed.connect(resolve.bind(false))
 	before.add_child(keep)
-	var take: Button = make_button(tr("받기"), "Take")
-	take.accessibility_name = tr("새 수치 받기")
+	var take: Button = make_button(tr("새 수치로"), "Take")
 	take.pressed.connect(resolve.bind(true))
 	after.add_child(take)
 	(take if better else keep).theme_type_variation = &"AccentButton"

@@ -129,7 +129,7 @@ static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	REACTION: TranslationServer.tr("반응: 1회, 내 턴이 끝나면 회복"),
 	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸을 벗어나면 기회 공격을 받습니다."),
 	PIT: TranslationServer.tr("적을 낭떠러지로 밀면 바로 쓰러집니다."),
-	ROCK: TranslationServer.tr("공격한 바위는 굴러가며 아군도 다치게 합니다."),
+	ROCK: TranslationServer.tr("바위는 공격하면 굴러갑니다. 아군도 맞습니다."),
 	DOWNED: TranslationServer.tr("쓰러진 아군은 이번 막 동안 싸울 수 없습니다."),
 	FREE: TranslationServer.tr("이제 남은 적을 직접 쓰러뜨려 보세요."),
 	SWITCH: TranslationServer.tr("안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."),

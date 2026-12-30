@@ -79,7 +79,7 @@ func _show_leave_note() -> void:
 	leave_button.disabled = _due > 0
 	leave_button.tooltip_text = tr("조개를 먼저 받으세요") if leave_button.disabled else ""
 	leave_note.visible = left_over > 0 and _due == 0
-	(leave_note.get_child(1) as Label).text = tr("%d개 소멸") % left_over
+	(leave_note.get_child(1) as Label).text = tr("나가면 조개 %d개 소멸") % left_over
 
 
 func _first_focus() -> Control:
@@ -534,7 +534,7 @@ func _hit_lines() -> VBoxContainer:
 		var won: Dictionary[Vector2i, int] = _result.returned_by(thrown)
 		won.erase(ShellClubRules.JACKPOT)
 		if not won.is_empty():
-			lines.add_child(UiType.row([_dim(thrown.unit.get_short_name()), UiType.value(tr("눈 %d") % thrown.value),
+			lines.add_child(UiType.row([_dim(thrown.unit.get_short_name()), UiType.value(tr("주사위 %d") % thrown.value),
 				_shell_count("+%d" % won.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0), UiType.GOOD_COLOR)], 6))
 	if not _result.unique.is_empty():
 		var prize: HBoxContainer = UiType.row([UiType.icon(ItemCell.icon(club.loot, _result.unique), CombatActionRules.ICON_SIZE),

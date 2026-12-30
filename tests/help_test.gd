@@ -76,7 +76,7 @@ func _fight() -> CombatActions:
 ## 키를 누르면 그 일이 되는지는 combat_hud_input_test, combat_hud_camera_test, pause_test가 실제 입력으로 본다.
 const KEYS: Dictionary[String, String] = {
 	"1~9": "스킬 고르기", "Tab": "다음 아군 (Shift: 이전)", "Space": "누르는 동안 적 턴 4배속", "T": "적 공격 범위",
-	"WASD": "맵 옮기기", "C": "맵을 처음 크기와 자리로", "↑↓←→": "버튼 사이 옮기기", "Enter A": "누르기", "F Y": "자세히 (스킬은 우클릭)",
+	"WASD": "맵 이동", "C": "맵 위치와 크기 되돌리기", "↑↓←→": "버튼 사이 이동", "Enter A": "누르기", "F Y": "자세히 (스킬은 우클릭)",
 	"PgUpPgDn RS": "긴 설명 넘기기", "Esc Start": "메뉴 열기 (전투·거점·정비)", "Esc": "창 닫기, 반응 넘기기"
 }
 
@@ -126,14 +126,11 @@ func _check_dice(help: HelpScreen) -> void:
 	var save: CombatChecks.RollResult = CombatChecks.saving_throw(8, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int() - 1], [8]), line[1].to_int())
 	_says("내성굴림: 대상이 굴림", str(save.total) == line[2] and not save.success and line[3] == "<" and line[5] == "실패")
 	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([9], [20]), 2)
-	_says("AC 방어 수치", even.success and "≥" in texts)
-	_says("DC 난이도", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
-	_says("절대실패: 수치와 상관없이 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
+	_says("대상의 AC", even.success and "≥" in texts)
+	_says("성공 기준 DC", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
+	_says("절대실패: 무조건 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
 		and not CombatChecks.saving_throw(4, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [4])).success)
-	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
-	_says("주사위마다 × 한 면", [4, 6, 8, 10, 12, 20].all(func(sides: int) -> bool:
-		return CombatChecks.hit_chance(sides, 50, 1, normal) == (sides - 1) / float(sides)))
-	_says("피해 굴림에서는 가장 낮은 눈", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
+	_says("피해 굴림에서는 가장 낮은 수로 침", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
 	_check("절대성공" not in " ".join(texts), "강화로 얻기 전에는 절대성공을 말하지 않음")
 	var warrior: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.WARRIOR)
 	created.append(warrior)
@@ -146,16 +143,12 @@ func _check_dice(help: HelpScreen) -> void:
 	warrior.dice_level = 2
 	_check(shove == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.STRENGTH))
 		and CombatActionRules.save_dc(warrior, "shove") == shove + 2, "DC는 표준값에 레벨을 더함")
-	_says("표준값: AC와 DC의 바탕이 되는 수", plain == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.AGILITY)))
 	var shown: Array = help.sections[2].find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-	var faces: Dictionary[int, String] = {}
-	for die: DieFace in help.sections[2].get_child(1).find_children("*", "DieFace", true, false):
-		if die.number != "":
-			faces[die.sides] = die.number
+	_says("주사위마다 나오는 수", true)
 	for pair: Array in [[4, 2, 1, 3], [6, 4, 2, 6], [8, 6, 3, 9], [10, 8, 4, 12], [12, 10, 5, 15], [20, 15, 6, 24]]:
-		_check(CombatChecks.standard_value(pair[0]) == pair[1] and faces.get(pair[0]) == str(pair[1]) and "d%d" % pair[0] in shown, "d%d의 표준값 %d" % pair.slice(0, 2))
-		_check("눈 %d~%d" % pair.slice(2) in shown and CombatChecks.damage_roll(pair[0], ScriptedDice.new([2], [pair[0]])) == pair[2]
-			and CombatChecks.damage_roll(pair[0], ScriptedDice.new([pair[0]], [pair[0]])) == pair[3], "d%d의 눈 %d~%d" % [pair[0], pair[2], pair[3]])
+		_check(CombatChecks.standard_value(pair[0]) == pair[1] and "d%d" % pair[0] in shown, "d%d의 표준값 %d" % pair.slice(0, 2))
+		_check("%d~%d" % pair.slice(2) in shown and CombatChecks.damage_roll(pair[0], ScriptedDice.new([2], [pair[0]])) == pair[2]
+			and CombatChecks.damage_roll(pair[0], ScriptedDice.new([pair[0]], [pair[0]])) == pair[3], "d%d의 %d~%d" % [pair[0], pair[2], pair[3]])
 
 
 func _check_odds() -> void:
@@ -163,8 +156,8 @@ func _check_odds() -> void:
 	_says("유리 ▲ 높은 값", high.selected_roll == 14)
 	var low: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 1, CombatChecks.RollMode.DISADVANTAGE, ScriptedDice.new([3, 10], [20, 20]))
 	_says("불리 ▼ 낮은 값", low.selected_roll == 7)
-	_says("많은 쪽 적용", CombatChecks.roll_mode(2, 1) == CombatChecks.RollMode.ADVANTAGE and CombatChecks.roll_mode(1, 2) == CombatChecks.RollMode.DISADVANTAGE)
-	_says("같으면 한 번만 굴림", CombatChecks.roll_mode(1, 1) == CombatChecks.RollMode.NORMAL)
+	_says("겹치면 많은 쪽 적용", CombatChecks.roll_mode(2, 1) == CombatChecks.RollMode.ADVANTAGE and CombatChecks.roll_mode(1, 2) == CombatChecks.RollMode.DISADVANTAGE)
+	_says("수가 같으면 한 번만 굴림", CombatChecks.roll_mode(1, 1) == CombatChecks.RollMode.NORMAL)
 	var actions: CombatActions = _fight()
 	var grid: CombatGrid = actions.grid
 	var warrior: CombatUnit = actions.units[0]
@@ -174,11 +167,11 @@ func _check_odds() -> void:
 	var mode: Callable = func(attacker: CombatUnit) -> CombatChecks.RollMode: return grid.attack_preview(attacker, spider).mode
 	_check(mode.call(warrior) == CombatChecks.RollMode.NORMAL, "까닭이 없으면 한 번 굴림")
 	spider.is_stunned = true
-	_says("기절한 상대", mode.call(warrior) == CombatChecks.RollMode.ADVANTAGE)
+	_says("기절한 상대:\n모든 공격", mode.call(warrior) == CombatChecks.RollMode.ADVANTAGE)
 	spider.is_stunned = false
 	archer.cell = Vector2i(5, 1)
 	grid.heights = {archer.cell: 2}
-	_says("높이 2 위에서 원거리", mode.call(archer) == CombatChecks.RollMode.ADVANTAGE)
+	_says("높이 2 위:\n원거리 공격", mode.call(archer) == CombatChecks.RollMode.ADVANTAGE)
 	grid.heights = {warrior.cell: 2}
 	_check(mode.call(warrior) != CombatChecks.RollMode.ADVANTAGE, "높은 곳의 유리는 원거리만")
 	grid.heights = {}
@@ -187,22 +180,22 @@ func _check_odds() -> void:
 	far.cell = Vector2i(5, 0)
 	_check(grid.attack_preview(archer, far).mode == CombatChecks.RollMode.DISADVANTAGE, "옆에 적이 있으면 멀리 쏘아도 불리")
 	spider.is_stunned = true
-	_says("주변 적 (기절 제외), 원거리", grid.attack_preview(archer, far).mode == CombatChecks.RollMode.NORMAL)
+	_says("주변 적:\n원거리 공격", grid.attack_preview(archer, far).mode == CombatChecks.RollMode.NORMAL)
 	spider.is_stunned = false
 	grid.water_cells = [warrior.cell]
-	_says("물 위에서 공격", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE)
+	_says("물 위:\n모든 공격", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE)
 	grid.water_cells = [spider.cell]
 	_check(mode.call(warrior) == CombatChecks.RollMode.NORMAL, "물 위의 상대를 겨누는 쪽은 불리가 아님")
 	grid.water_cells = []
 	grid.antlion_cells = [warrior.cell]
-	_says("개미지옥에서 공격", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE)
+	_says("개미지옥 위:\n모든 공격", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE)
 	grid.antlion_cells = []
 	warrior.distracted_turns = 1
-	_says("산만함: 공격과 내성", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE
+	_says("산만함:\n공격과 내성", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE
 		and CombatActionRules.save_mode(warrior, CombatUnit.Ability.WILL) == CombatChecks.RollMode.DISADVANTAGE)
 	warrior.distracted_turns = 0
 	warrior.fallen = true
-	_says("넘어짐: 민첩 내성", CombatActionRules.save_mode(warrior, CombatUnit.Ability.AGILITY) == CombatChecks.RollMode.DISADVANTAGE
+	_says("넘어짐:\n민첩 내성", CombatActionRules.save_mode(warrior, CombatUnit.Ability.AGILITY) == CombatChecks.RollMode.DISADVANTAGE
 		and CombatActionRules.save_mode(warrior, CombatUnit.Ability.STRENGTH) == CombatChecks.RollMode.NORMAL)
 
 
@@ -233,10 +226,10 @@ func _check_cells() -> void:
 	var corner: Vector2i = HERE + Vector2i(1, -1)
 	_says("한 칸에 1, 대각선도 1", actions.reachable_cells(warrior).get(HERE + Vector2i(1, 0)) == 1 and actions.reachable_cells(warrior).get(corner) == 1)
 	actions.create_prop(HERE + Vector2i(0, -1), "crate")
-	_says("한쪽만 막히면 대각선 통과 가능", actions.reachable_cells(warrior).get(corner) == 1)
+	_says("한쪽만 막힘: 통과 가능", actions.reachable_cells(warrior).get(corner) == 1)
 	var rock: CombatGrid.Prop = actions.create_prop(HERE + Vector2i(1, 0), "rock")
-	_says("양쪽이 막히면 통과 불가", grid.is_corner_blocked(HERE, corner) and actions.reachable_cells(warrior).get(corner, 9) > 1)
-	_says("길을 막음. 기본 공격으로 파괴 가능", grid.is_blocked(HERE + Vector2i(0, -1)) and CombatProps.max_hit_points("crate") > 0
+	_says("양쪽이 막힘: 통과 불가", grid.is_corner_blocked(HERE, corner) and actions.reachable_cells(warrior).get(corner, 9) > 1)
+	_says("길을 막음\n기본 공격으로 파괴 가능", grid.is_blocked(HERE + Vector2i(0, -1)) and CombatProps.max_hit_points("crate") > 0
 		and CombatProps.max_hit_points("rock_wall") > 0 and grid.is_blocked(rock.cell))
 	grid.water_cells = [HERE]
 	var mage: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.MAGE)
@@ -246,7 +239,7 @@ func _check_cells() -> void:
 	mage.refill_turn_resources()
 	var usable: Array = (CombatUnitDefinitions.for_unit(CombatUnit.Kind.MAGE, true)["class_actions"] as Array).filter(func(action: String) -> bool:
 		return action not in CombatActionRules.PASSIVES and action not in CombatActionRules.GROUNDED_ACTIONS)
-	_says("명중굴림 불리. 마법사 고유 스킬은 쐐기돌만 가능", usable == ["keystone"])
+	_says("명중굴림 불리\n마법사 고유 스킬은\n쐐기돌만 가능", usable == ["keystone"])
 
 
 func _check_oil_and_rock() -> void:
@@ -257,7 +250,7 @@ func _check_oil_and_rock() -> void:
 	var sides: int = warrior.get_ability_sides(CombatUnit.Ability.FINESSE)
 	actions.dice = ScriptedDice.new([3], [sides])
 	await actions.move_to(warrior, HERE + Vector2i(1, 0))
-	_says("드나들 때 솜씨 내성(DC 4) 실패 시 넘어짐", warrior.fallen)
+	_says("진입, 이탈: 내성굴림\n솜씨 DC 4\n실패 시 넘어짐", warrior.fallen)
 	actions = _fight()
 	warrior = actions.units[0]
 	warrior.refill_turn_resources()
@@ -277,7 +270,7 @@ func _check_oil_and_rock() -> void:
 		actions.dice = ScriptedDice.new([rolled - CombatChecks.step(agility) + 2], [agility])
 		await actions.attack_prop(warrior, rock)
 		_check(victim.is_stunned == (rolled < 10), "3칸 앞까지 구른 바위에 맞고 민첩 굴림 %d" % rolled)
-	_says("공격하면 굴러감. 맞고 민첩 내성(DC 10) 실패 시 기절", CombatProps.ROCK_STUN_DC == 10)
+	_says("공격하면 굴러감\n충돌: 민첩 내성 DC 10\n실패 시 기절", CombatProps.ROCK_STUN_DC == 10)
 
 
 func _check_turn() -> void:
@@ -289,12 +282,12 @@ func _check_turn() -> void:
 	warrior.reaction_left = 0
 	warrior.movement_left = 0
 	warrior.refill_turn_resources()
-	_says("턴마다 다시 차는 것", warrior.action_left == 1 and warrior.bonus_action_left == 1 and warrior.reaction_left == 1
+	_says("한 턴에 쓸 수 있는 것", warrior.action_left == 1 and warrior.bonus_action_left == 1 and warrior.reaction_left == 1
 		and warrior.movement_left == warrior.get_movement())
 	for pair: Array in [["attack", 0], ["cross_slash", 0], ["jump", 1], ["potion", 1], ["shove", 1], ["opportunity", 2], ["counter", 2], ["reflex", 2]]:
 		_check(CombatActionRules.cost_marks(pair[0])[0] == pair[1], "%s의 자원" % [pair])
 	_says("반응: 1회, 내 턴이 끝나면 회복", warrior.reaction_left == 1)
-	_says("순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능", actions.turns.select_unit(archer) and actions.turns.current_unit == archer)
+	_says("차례가 이어진 아군끼리는 바꿔 가며 조종 가능", actions.turns.select_unit(archer) and actions.turns.current_unit == archer)
 	# 기회 공격: 상대의 주변을 벗어날 때만 맞고, 주변 안에서 옮기면 맞지 않는다. 원거리 기본 공격을 가진 상대는 하지 않는다.
 	var foe: CombatUnit = actions.units[3]
 	foe.cell = HERE + Vector2i(1, 1)

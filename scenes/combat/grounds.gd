@@ -318,7 +318,7 @@ func _slip_roll(unit: CombatUnit) -> bool:
 	var ability: CombatUnit.Ability = CombatUnit.Ability.FINESSE
 	_status_clock.mark_oil_slipped(unit)
 	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, SLIP_DC)
-	_resolution.log_save(unit, tr("미끌거림 솜씨 내성굴림"), ability, saved, SLIP_DC, CombatActionRules.save_factors(unit, ability))
+	_resolution.log_save(unit, tr("기름 장판 솜씨 내성굴림"), ability, saved, SLIP_DC, CombatActionRules.save_factors(unit, ability))
 	if saved.success:
 		return true
 	_status_clock.apply_fallen(unit)
@@ -453,7 +453,7 @@ func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
 	var leaving: bool = oil_at(unit.cell) != null
 	if not leaving and not path.any(func(cell: Vector2i) -> bool: return oil_at(cell) != null):
 		return ""
-	return tr("미끌거림: 솜씨 내성 DC %d") % SLIP_DC
+	return tr("기름 장판: 솜씨 내성 DC %d") % SLIP_DC
 
 
 ## 칸에 깔린 장판마다 하는 일과 남은 턴.
@@ -493,7 +493,7 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 				details.append(tr("독안개: 진입 판정은 칸마다 턴당 1회"))
 			"oil":
 				details.append(tr("기름 장판: 판정은 턴당 1회"))
-				details.append(tr("기름 장판: 불이 닿으면 이어진 칸까지 연소"))
+				details.append(tr("기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음"))
 			"antlion":
 				details.append(tr("개미지옥: 나갈 때 힘 내성 DC %d\n실패 시 이동력 모두 소모") % ESCAPE_DC)
 	return details

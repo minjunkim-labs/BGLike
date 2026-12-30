@@ -2246,7 +2246,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	if cells.is_empty() or target.is_ally == attacker.is_ally:
 		return false
 	var left: int = CombatActionRules.uses_left(target, "reflex")
-	var prompt: String = tr("이동할 칸을 누르면 %s의 공격을 피합니다.\n반응 1, 이동력 1 소모 · 남은 횟수 %d → %d") % [
+	var prompt: String = tr("이동할 칸을 누르면 %s의 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 %d → %d") % [
 		attacker.get_display_name(), left, left - 1]
 	if not await _ask_reaction(target, "reflex", prompt, cells):
 		return false

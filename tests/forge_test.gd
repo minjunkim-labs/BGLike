@@ -531,7 +531,7 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	_check(_die_picture(screen) == DiceArt.resting(20, "absolute_success"), "절대성공은 늘 성공 그림")
-	_check(_words(screen.work).slice(1, 6) == ["d20", "절대성공", "비용 환급", "+3", "+20"], "돌려받은 비용을 그림과 수로 보임: %s" % [_words(screen.work)])
+	_check(_words(screen.work).slice(2, 7) == ["d20", "절대성공", "비용 환급", "+3", "+20"], "돌려받은 비용을 그림과 수로 보임: %s" % [_words(screen.work)])
 	_close(screen, forge)
 
 
@@ -567,10 +567,10 @@ func _test_screen_fates() -> void:
 	small.party[0].weapon = _sword(small)
 	var opened: ForgeScreen = await _open(small)
 	var tip: String = _button(opened, "Roller_1").tooltip_text
-	_check("명중 +2, 피해 +2" in tip and "무작위로 나뉩니다" in tip, "d6의 가장 높은 강화: %s" % tip)
+	_check("명중 +2, 피해 +2" in tip and "무작위로 나뉨" in tip, "d6의 가장 높은 강화: %s" % tip)
 	_button(opened, "Hold_attack_bonus").button_pressed = true
 	tip = _button(opened, "Roller_1").tooltip_text
-	_check("명중" not in tip and "피해 +2" in tip and "고정한 쪽에 나온 강화는 버립니다" in tip, "고정했을 때의 설명: %s" % tip)
+	_check("명중" not in tip and "피해 +2" in tip and "고정한 수치에 나온 강화는 버림" in tip, "고정했을 때의 설명: %s" % tip)
 	small.party[0].free()
 	small.party[0] = _unit(CombatUnit.Kind.MAGE)
 	small.party[0].weapon = _sword(small)
@@ -637,7 +637,8 @@ func _test_screen_dismantle() -> void:
 	screen.dismantle_dialog.confirmed.emit()
 	_check(loot.refining_stones == 10 and screen.selected == "Gear_weapon_0", "가방 장비가 없으면 착용 장비를 고름")
 	_check(_words(_button(screen, "Refine")) == ["재련", str(ForgeRules.STONE_COST), str(ForgeRules.GOLD_COST)]
-		and "파손되면" in _button(screen, "Refine").tooltip_text, "값은 재련 버튼 안에, 하는 일은 호버 설명에 있음")
+		and "강화를 새로" in _button(screen, "Refine").tooltip_text and "파손되면 장비가 소멸합니다." in _words(screen.work),
+		"값은 재련 버튼 안에, 하는 일은 호버 설명에, 파손의 결과는 주사위 아래에 있음")
 	_button(screen, "Dismantle").pressed.emit()
 	screen.dismantle_dialog.confirmed.emit()
 	_check(forge.gear_slots().is_empty() and screen.selected.is_empty() and root.gui_get_focus_owner() == screen.leave_button, "장비가 하나도 없어도 화면이 열려 있음")

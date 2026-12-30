@@ -96,7 +96,7 @@ func _test_43_48_requirements_and_drops() -> void:
 	_check(loot.range_type_of("groundwater_guide") == "ranged"
 		and loot.definition("groundwater_guide")["stats"].keys() == ["attack_bonus"], "지하수의 인도자는 원거리이고 피해 보정이 없다")
 	_check("마법 슬롯이 막마다 4칸으로 증가" in loot.describe(_staff(loot))
-		and "전투 시작 시 지능 주사위 눈만큼 방어막 획득" in loot.describe(_robe(loot)), "효과 설명 문장")
+		and "전투 시작 시 지능 주사위를 굴려 나온 수만큼 방어막 획득" in loot.describe(_robe(loot)), "효과 설명 문장")
 	var expected: Array = [
 		[[warrior, archer] as Array[CombatUnit], []],
 		[[warrior, mage] as Array[CombatUnit], ["groundwater_guide", "obsidian_robe"]],
@@ -166,7 +166,7 @@ func _test_45_four_casts() -> void:
 	mage.weapon = _staff(CombatLoot.new())
 	mage.begin_stage(true)
 	var actions: CombatActions = _actions(mage, _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(9, 9)))
-	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 막당 4칸 · 4칸 남음",
+	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 막마다 4칸 · 4칸 남음",
 		"호버의 최대 칸: " + CombatActionRules.act_uses_text(mage, "antlion"))
 	_check(actions.rock_wall(mage, Vector2i(4, 4)) and mage.spell_slots == 4, "소마법은 슬롯을 쓰지 않는다")
 	for step: int in range(4):

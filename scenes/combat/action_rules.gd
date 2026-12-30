@@ -55,9 +55,9 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"arrow_barrage": TranslationServer.tr("발사: 최대 %d발\n대상이 쓰러지면: 남은 화살은 소멸"),
 	"jump": TranslationServer.tr("내려가기: 높이 3 이상이면 피해\n이동력: 칸 수 + 오르는 높이"),
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
-	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 차 1 이하인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
+	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 ±1인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
 	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
-	"sweep": TranslationServer.tr("방향: 대각선 가능\n순서: 시계방향\n맞는 대상: 적만, 높이 차 1 이하\n적이 없어도: 사용 가능"),
+	"sweep": TranslationServer.tr("방향: 대각선 가능\n순서: 시계방향\n맞는 대상: 적만, 높이 ±1\n적이 없어도: 사용 가능"),
 	"cross_slash": TranslationServer.tr("명중과 피해: 타격마다 따로 굴림\n첫 타격에 쓰러지면: 둘째 타격 취소"),
 	"steel_charge": TranslationServer.tr("빗나가면: 밀치기와 전진 없음\n대상이 쓰러져도: 그 칸으로 전진\n막힌 칸, 보스: 피해만\n전진 중: 기회 공격 받지 않음"),
 	"holy_veil": TranslationServer.tr("피해: HP보다 방어막이 먼저 흡수\n다시 쓰면: 더 큰 값 유지"),
@@ -70,16 +70,16 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"potion": TranslationServer.tr("회복량: 최대 HP까지"),
 	"opportunity": TranslationServer.tr("강제 이동: 공격하지 않음\n주변 안에서 이동: 공격하지 않음"),
 	"counter": TranslationServer.tr("조건: 나를 노린 명중굴림이 빗나감"),
-	"oil_throw": TranslationServer.tr("조준 불가: 지형, 오브젝트, 적에 가려진 칸\n기름에 들어가거나 나오면: 턴마다 한 번 내성굴림\n기름병 아이템: 소모하지 않음"),
-	"oil_bottle": TranslationServer.tr("조준 불가: 지형, 오브젝트, 적에 가려진 칸\n기름에 들어가거나 나오면: 턴마다 한 번 내성굴림\n소모: 기름병 1개"),
-	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중 | 칸 (빗나가도)\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 해제 | 기름, 불 제거\n4~6 | 화염 | 화상 1중첩 | 기름에 점화\n아군이 있는 칸: 조준 가능\n조준 불가: 지형, 오브젝트, 적에 가려진 칸"),
-	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n조준 불가: 지형, 오브젝트, 적에 가려진 칸\n폭발: 가려진 칸에도 닿음\n기름: 점화\n피해 보너스: 레벨과 솜씨를 한 번씩만 적용"),
+	"oil_throw": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n기름병 아이템: 소모하지 않음"),
+	"oil_bottle": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n소모: 기름병 1개"),
+	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중 | 칸 (빗나가도)\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 해제 | 기름, 불 제거\n4~6 | 화염 | 화상 1중첩 | 기름에 점화\n아군이 있는 칸: 조준 가능\n조준 불가: 가려진 칸"),
+	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n조준 불가: 가려진 칸\n폭발: 가려진 칸에도 닿음\n기름: 점화\n피해 보너스: 레벨과 솜씨를 한 번씩만 적용"),
 	"reflex": TranslationServer.tr("사용 불가: 명중굴림이 없는 공격, 넘어진 동안"),
-	"whistle": TranslationServer.tr("맞지 않는 적: 지형, 오브젝트, 다른 적에 가려진 적"),
+	"whistle": TranslationServer.tr("맞지 않는 적: 가려진 적"),
 	"stealth": TranslationServer.tr("기회 공격: 받지 않음\n범위 공격, 장판: 맞음\n해제: 피해를 주는 공격을 쓰면"),
 	"vine_pull": TranslationServer.tr("도착: 내 주변의 빈 칸\n기절한 적: 판정 없이 끌려옴\n보스: 면역"),
-	"keystone": TranslationServer.tr("조준: 적이나 오브젝트가 있는 칸만\n주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)"),
-	"rock_wall": TranslationServer.tr("위치: 유닛, 오브젝트, 장판이 없는 땅\n개수: 최대 2개. 더 세우면 가장 오래된 벽 소멸\n적: 길과 조준이 모두 막혔을 때만 벽 공격"),
+	"keystone": TranslationServer.tr("조준: 적, 오브젝트만\n주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)"),
+	"rock_wall": TranslationServer.tr("위치: 유닛, 오브젝트, 장판이 없는 땅\n개수: 최대 2개, 넘으면 오래된 벽부터 소멸\n적: 길과 조준이 모두 막히면 벽 공격"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력 0\n지나갈 때: 판정 없음"),
 	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n돌갑옷: 유지"),
 	"stone_armor": TranslationServer.tr("이동력으로 이동: 해제\n강제 이동: 유지"),
@@ -556,10 +556,10 @@ static func cost_text(action: String) -> String:
 ## 막당 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다.
 static func act_uses_text(actor: CombatUnit, action: String) -> String:
 	if action in SPELL_SLOT_ACTIONS:
-		return TranslationServer.tr("마법 슬롯 1 · 막당 %d칸 · %d칸 남음") % [max_spell_slots(actor), actor.spell_slots]
+		return TranslationServer.tr("마법 슬롯 1 · 막마다 %d칸 · %d칸 남음") % [max_spell_slots(actor), actor.spell_slots]
 	if action not in ["firework_arrow", "arrow_barrage"]:
 		return ""
-	return TranslationServer.tr("막당 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]
+	return TranslationServer.tr("막마다 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]
 
 
 ## 전투마다 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다 (5-3).
@@ -658,9 +658,9 @@ static func roll_mode_text(mode: CombatChecks.RollMode, factors: CombatChecks.Ro
 	return TranslationServer.tr("%s · 유리: %s · 불리: %s") % [name, good, bad]
 
 
-## 내성 성공률 글. 요인이 붙은 대상은 이유를 괄호로 덧붙인다(개발 결정, #500). 예: `풋내기 야만인 0.0% (불리: 산만함)`.
+## 내성 성공률 글. 요인이 붙은 대상은 이유를 괄호로 덧붙인다(개발 결정, #500). 예: `풋내기 야만인 35% (불리: 산만함)`.
 static func save_chance_text(actor: CombatUnit, target: CombatUnit, action: String) -> String:
-	var text: String = "%s %.1f%%" % [target.get_display_name(), save_chance(actor, target, action) * 100.0]
+	var text: String = "%s %d%%" % [target.get_display_name(), CombatAimTag.percent(save_chance(actor, target, action))]
 	var factors: CombatChecks.RollFactors = save_factors(target, SAVE_ABILITIES[action], action)
 	if factors.advantages.is_empty() and factors.disadvantages.is_empty():
 		return text
@@ -701,7 +701,7 @@ static func effect(actor: CombatUnit, action: String) -> String:
 		return TranslationServer.tr("상자: 파괴 가능\n바위: 굴리기 가능") if actor.get_attack_range() == 1 else TranslationServer.tr("주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)\n상자: 파괴 가능\n바위: 굴리기 가능")
 	# 패시브 칸이 정해지기 전까지 괴력의 사내는 기회 공격 호버로 안내한다 (#434).
 	if action == "opportunity" and belongs_to(actor, "brawn"):
-		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중하면 대상의 이동력 0")
+		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중 시 이동력 0")
 	if action == "arrow_barrage":
 		return EFFECTS[action] % barrage_cap(actor)
 	return EFFECTS.get(action, "")

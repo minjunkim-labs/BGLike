@@ -7,7 +7,7 @@ const ALLIES: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind
 ## 펼친 창에서 빠지면 안 되는 말. 옛 설명(#1115 전)과 캐릭터 기획 문서의 규칙과 수치를 손으로 옮겨, 문장을 다듬다 규칙이 사라지면 걸린다.
 const KEY_RULES: Dictionary[String, Array] = {
 	"attack": ["사거리", "명중", "피해", "상자: 파괴", "바위: 굴리기"],
-	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "시계방향", "맞는 대상: 적만, 높이 차 1 이하", "적이 없어도: 사용 가능", "÷2"],
+	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "시계방향", "맞는 대상: 적만, 높이 ±1", "적이 없어도: 사용 가능", "절반(올림)"],
 	"cross_slash": ["적 하나를 두 번", "주변 1칸", "× 2회", "타격마다 따로", "첫 타격에 쓰러지면: 둘째 타격 취소", "전투마다 1/1", "행동\n보조"],
 	"steel_charge": ["1칸 밀치고 그 칸으로 전진", "빗나가면: 밀치기와 전진 없", "쓰러져도: 그 칸으로 전진", "막힌 칸, 보스: 피해만", "기회 공격 받지 않", "전투마다 1/1", "보조\n1\n"],
 	"holy_veil": ["방어막\n건강 d12", "방어막이 먼저 흡수", "3턴", "더 큰 값"],
@@ -16,27 +16,27 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"jump": ["1~2칸의 빈 바닥", "오르기\n높이 2까지", "높이 3 이상이면 피해", "칸 수만큼", "칸 수 + 오르는 높이"],
 	"opportunity": ["주변을 벗어나는 적", "강제 이동: 공격하지 않", "주변 안에서 이동: 공격하지 않", "피해"],
 	"counter": ["주변 적", "나를 노린 명중굴림이 빗나감", "반드시 명중"],
-	"potion": ["2d4+2", "최대 HP까지"],
+	"potion": ["4~10", "최대 HP까지"],
 	"second_wind": ["1d10+1", "최대 HP를 넘지"],
 	"disengage": ["이번 턴", "기회 공격을 받지 않"],
-	"trick_arrow": ["주사위에 따라", "아군이 있는 칸: 조준 가능", "조준 불가: 지형, 오브젝트, 적에 가려진 칸", "지능 d6, 명중하면 나온 눈만큼", "명중 | 칸 (빗나가도)", "1 | 삐끗 | 피해만 | -", "2~3 | 물 | 화상 해제 | 기름, 불 제거", "4~6 | 화염 | 화상 1중첩 | 기름에 점화", "1~4칸"],
-	"firework_arrow": ["조준 불가: 지형, 오브젝트, 적에 가려진 칸", "폭발: 가려진 칸에도", "0~4칸", "3×3", "민첩", "두 번의 합", "피해 보너스: 레벨과 솜씨를 한 번씩만", "절반", "아군과 자신도", "기름: 점화", "막당 1/1"],
-	"whistle": ["세 줄 띠", "맞지 않는 적: 지형, 오브젝트, 다른 적에 가려진 적", "맵 끝까지", "의지", "산만함 2턴", "피해 없음", "불리", "전투마다 1/1"],
+	"trick_arrow": ["주사위에 따라", "아군이 있는 칸: 조준 가능", "조준 불가: 가려진 칸", "지능 d6, 명중하면 나온 수만큼", "명중 | 칸 (빗나가도)", "1 | 삐끗 | 피해만 | -", "2~3 | 물 | 화상 해제 | 기름, 불 제거", "4~6 | 화염 | 화상 1중첩 | 기름에 점화", "1~4칸"],
+	"firework_arrow": ["조준 불가: 가려진 칸", "폭발: 가려진 칸에도", "0~4칸", "3×3", "민첩", "두 번의 합", "피해 보너스: 레벨과 솜씨를 한 번씩만", "절반", "아군과 자신도", "기름: 점화", "막마다 1/1"],
+	"whistle": ["한 방향 세 줄", "맞지 않는 적: 가려진 적", "지형, 오브젝트, 적이 사이에 있음", "맵 끝까지", "의지", "산만함 2턴", "피해 없음", "불리", "전투마다 1/1"],
 	"aegisal": ["+2발", "1발 소모", "2번 굴려 높은 값", "전투가 끝나면: 소멸"],
-	"arrow_barrage": ["애기살", "적 하나에게", "대상이 쓰러지면: 남은 화살은 소멸", "막당 1/1"],
+	"arrow_barrage": ["애기살", "적 하나에게", "대상이 쓰러지면: 남은 화살은 소멸", "막마다 1/1"],
 	"bow_bash": ["1칸 밀칩니다", "명중하면: 내성굴림 없이 밀림", "막힌 칸, 보스: 피해만", "주변에 적이 있어도: 불리 없"],
-	"oil_throw": ["십자 5칸", "조준 불가: 지형, 오브젝트, 적에 가려진 칸", "3턴", "솜씨 DC 4", "기름에 들어가거나 나오면: 턴마다 한 번", "넘어짐", "기름병 아이템: 소모하지 않"],
-	"oil_bottle": ["십자 5칸", "조준 불가: 지형, 오브젝트, 적에 가려진 칸", "3턴", "솜씨 DC 4", "기름에 들어가거나 나오면: 턴마다 한 번", "넘어짐", "소모: 기름병 1개"],
-	"reflex": ["명중한 공격을 피해 주변 빈 칸으로 이동", "사용 불가: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
+	"oil_throw": ["십자 5칸", "조준 불가: 가려진 칸", "3턴", "솜씨 DC 4", "진입, 이탈: 턴마다 한 번", "넘어짐", "기름병 아이템: 소모하지 않"],
+	"oil_bottle": ["십자 5칸", "조준 불가: 가려진 칸", "3턴", "솜씨 DC 4", "진입, 이탈: 턴마다 한 번", "넘어짐", "소모: 기름병 1개"],
+	"reflex": ["명중한 공격을 피해 1칸 이동", "사용 불가: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 공격, 장판: 맞", "해제: 피해를 주는 공격", "기회 공격: 받지 않", "전투마다 1/1"],
 	"vine_pull": ["2칸(주변의 적 제외)", "적을 모두 끌어옵니다", "주변의 빈 칸", "힘", "성공하면 저항", "기절한 적: 판정 없이", "보스: 면역"],
-	"keystone": ["1~3칸", "적이나 오브젝트가 있는 칸만", "엄폐와 막힌 길을 넘", "주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)", "÷2"],
-	"rock_wall": ["1~3칸, 높이 차 1 이하", "유닛, 오브젝트, 장판이 없는 땅", "높이\n2", "내구도\n10", "최대 2개", "가장 오래된 벽", "길과 조준이 모두 막혔을 때만"],
+	"keystone": ["1~3칸", "적, 오브젝트만", "엄폐와 막힌 길을 넘", "주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)", "절반(올림)"],
+	"rock_wall": ["1~3칸, 높이 ±1", "유닛, 오브젝트, 장판이 없는 땅", "높이\n2", "내구도\n10", "최대 2개", "오래된 벽부터 소멸", "길과 조준이 모두 막히면 벽 공격"],
 	"rock_wall_dismiss": ["내 바위벽 하나", "사거리\n제한 없음"],
-	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 DC 10", "탈출 실패: 그 턴의 이동력 0", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동하거나 기절하면 종료", "★ 슬롯 1 (막당 3/3)", "피해를 받아도 유지", "지나갈 때: 판정 없"],
-	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 소모하지 않", "기회 공격: 받지 않", "개미지옥, 기름: 판정 없이 탈출", "돌갑옷: 유지", "★ 슬롯 1 (막당"],
-	"stone_armor": ["아군 0~3칸(본인 포함), 높이 차 1 이하", "AC +2", "이동력으로 이동: 해제", "강제 이동: 유지", "전투마다 2/2"],
-	"stone_fairy": ["1~3칸의 빈 땅, 높이 차 1 이하", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
+	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 DC 10", "탈출 실패: 그 턴의 이동력 0", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동하거나 기절하면 종료", "★ 슬롯 1 (막마다 3/3)", "피해를 받아도 유지", "지나갈 때: 판정 없"],
+	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 소모하지 않", "기회 공격: 받지 않", "개미지옥, 기름: 판정 없이 탈출", "돌갑옷: 유지", "★ 슬롯 1 (막마다"],
+	"stone_armor": ["아군 0~3칸(본인 포함), 높이 ±1", "AC +2", "이동력으로 이동: 해제", "강제 이동: 유지", "전투마다 2/2"],
+	"stone_fairy": ["1~3칸의 빈 땅, 높이 ±1", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
 	"phalanx": ["인접한 아군과 함께", "인접 1칸", "AC +1", "중첩: 없", "전사가 기절하면: 해제"],
 	"brawn": ["기회 공격", "명중하면: 대상의 이동력 0"],
 	"moving_shot": ["첫 행동 원거리 공격", "주변 빈 칸으로 이동", "이동력: 소모하지 않", "기회 공격: 받지 않", "바로 쓰지 않으면: 소멸"],
@@ -204,7 +204,7 @@ func _test_values() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	mage.spell_slots = 2
 	var antlion: CombatSkillCard = _card("antlion", mage, false)
-	_check("★ 슬롯 1 (막당 2/3)" in antlion.shown_text() and "! 아군도 걸립니다." in antlion.shown_text(), "슬롯과 아군 경고: " + antlion.shown_text())
+	_check("★ 슬롯 1 (막마다 2/3)" in antlion.shown_text() and "! 아군도 걸립니다." in antlion.shown_text(), "슬롯과 아군 경고: " + antlion.shown_text())
 	antlion.free()
 	mage.free()
 
@@ -265,7 +265,7 @@ func _test_basic_terms() -> void:
 
 ## 맵에 외곽선이 함께 보일 때만 그 뜻을 접힌 창과 펼친 창에 알린다(대각 이동 문서 1-7).
 func _test_reach_note() -> void:
-	var note: String = "맵의 주황 선은 이동한 뒤에 닿는 거리입니다."
+	var note: String = "주황 선: 이동하면 닿는 곳"
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
 	var padding: Vector2 = UI_THEME.get_stylebox("panel", "HudPanel").get_minimum_size()
 	for expanded: bool in [false, true]:
@@ -285,7 +285,7 @@ func _test_reach_note() -> void:
 ## 주변(8칸)과 인접(4칸)은 뜻이 달라, 그 말을 쓰는 스킬의 펼친 창이 각각 풀이한다(대각 이동 문서 1-1).
 func _test_near_terms() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
-	var around: String = "주변 대각선을 포함한 8칸, 높이 차 1까지. 양쪽 벽 모서리에 막히면 닿지 않음"
+	var around: String = "주변 대각선을 포함한 8칸, 높이 ±1. 양쪽 벽 모서리에 막히면 닿지 않음"
 	var beside: String = "인접 대각선을 뺀 4칸"
 	for skill: String in ["attack", "shove", "opportunity"]:
 		var card: CombatSkillCard = _card(skill, warrior, true)
@@ -304,7 +304,7 @@ func _test_party_select() -> void:
 	party.open()
 	var tooltip: HoverTooltip = party.get("_tooltip")
 	# 직업마다 다른 수치. 다른 직업의 유닛을 쓰면 걸린다.
-	var own: Dictionary[String, String] = {"sweep": "힘 d20 ", "trick_arrow": "명중\n솜씨 d20\n", "keystone": "명중\n지능 d20\n"}
+	var own: Dictionary[String, String] = {"sweep": "힘 d20 절반(올림)", "trick_arrow": "명중\n솜씨 d20\n", "keystone": "명중\n지능 d20\n"}
 	for skill: String in own:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()
@@ -317,10 +317,11 @@ func _test_party_select() -> void:
 		icon.mouse_entered.emit()
 		tooltip.call("_pin")
 		# 고정한 창은 용어 풀이를 아래에 적지 않고, 밑줄 친 용어에 올릴 때 보인다.
-		var text: String = tooltip.pinned.card.shown_text()
+		var shown: String = tooltip.pinned.card.shown_text()
+		var text: String = shown
 		for index: int in tooltip.pinned.card.term_order():
 			var term: String = CombatSkillCard.term_at(index)
-			_check(CombatSkillGuide.TERMS[term] not in text, "캐릭터 선택 %s: %s 풀이가 창에 없음" % [skill, term])
+			_check(CombatSkillGuide.TERMS[term] not in shown, "캐릭터 선택 %s: %s 풀이가 창에 없음" % [skill, term])
 			for word: String in [term] + CombatSkillGuide.terms_in(CombatSkillGuide.TERMS[term]):
 				text += "\n" + CombatSkillGuide.TERMS[word]
 		for words: String in KEY_RULES[skill]:
@@ -346,7 +347,7 @@ func _test_language() -> void:
 	var korean: Array[String] = _antlion_texts()
 	TranslationServer.set_locale("en")
 	var shut: CombatSkillCard = _card("antlion", mage, false)
-	for words: String in ["Antlion Pit", "Make a sand trap that is hard to leave.", "! Allies are caught too."]:
+	for words: String in ["Antlion Pit", "Make a sand trap that slows units.", "! Allies are caught too."]:
 		_check(words in shut.shown_text(), "영어 접힌 창에 '%s'가 있음: %s" % [words, shut.shown_text()])
 	# 칸 수에 맞는 단수·복수.
 	_check("Range 2 tiles" in _card("vine_pull", _unit(CombatUnit.Kind.WARRIOR), false).shown_text().replace("\n", " "), "덩굴 끌기의 영어 사거리는 복수형")
@@ -370,7 +371,7 @@ func _test_english_rules() -> void:
 		CombatUnit.Kind.WARRIOR: {
 			"phalanx": ["You and adjacent allies gain AC.", "AC +1", "Warrior stunned: Turns off"],
 			"vine_pull": ["every enemy", "surrounding you", "Stunned: Pulled with no save", "Boss: Immune"],
-			"steel_charge": ["Advance: Draws no opportunity attacks", "damage only", "move onto its tile", "move into its place"]},
+			"steel_charge": ["Advance: Draws no opportunity attacks", "damage only", "move onto its tile", "take its place"]},
 		CombatUnit.Kind.ARCHER: {
 			"trick_arrow": ["a hit deals the number rolled", "2–3 | Water", "4–6 | Fire", "ally's tile"],
 			"firework_arrow": ["! Allies and you are hit too.", "just once each"]},
@@ -626,7 +627,7 @@ func _test_toggle() -> void:
 	pinned.card.term_entered.emit("산만함", Rect2(60, 200, 30, 12))
 	_check(not pinned.term_tip.visible, "용어의 뜻은 잠깐 머물러야 뜸")
 	await create_timer(CombatPinnedCard.TERM_DELAY + 0.1).timeout
-	_check(pinned.term_tip.visible and _tip_text(pinned) == "산만함\n명중과 내성굴림 불리\n불리: 두 번 굴려 낮은 값 적용\n내성굴림: DC 이상이면 저항"
+	_check(pinned.term_tip.visible and _tip_text(pinned) == "산만함\n명중굴림과 내성굴림 불리\n불리: 두 번 굴려 낮은 값 적용\n내성굴림: 대상이 피하려고 굴림"
 		and not pinned.term_tip.get_global_rect().intersects(pinned.get_global_rect()) and _screen.get_global_rect().encloses(pinned.term_tip.get_global_rect()),
 		"용어의 뜻은 읽던 줄을 가리지 않게 창 옆에 뜨고 뜻 속의 용어도 풀이함: %s %s" % [_tip_text(pinned), pinned.term_tip.get_global_rect()])
 	pinned.card.term_exited.emit()
@@ -890,14 +891,14 @@ func _test_scroll() -> void:
 func _test_ability_uses() -> void:
 	var expected: Dictionary = {
 		CombatUnit.Kind.WARRIOR: ["공격: 명중과 피해|스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
-			"기본: AC, 차례 순서|스킬: 반격|내성: 회전회오리, 폭죽 화살, 구르는 바위", "내성: 기름 바닥", "쓰는 곳 없음",
-			"스킬: 전투의 함성", "기본: 최대 HP|스킬: 성스러운 장막|내성: 독"],
+			"수치: AC, 차례 순서|스킬: 반격|내성: 회전회오리, 폭죽 화살, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
+			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막|내성: 독"],
 		CombatUnit.Kind.ARCHER: ["스킬: 활 후려치기, 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
-			"기본: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 구르는 바위", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 바닥",
-			"스킬: 장난스러운 화살, 폭죽 화살", "쓰는 곳 없음", "기본: 최대 HP|내성: 독"],
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
+			"스킬: 장난스러운 화살, 폭죽 화살", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병 던지기",
-			"기본: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 구르는 바위", "쓰는 곳 없음", "공격: 명중과 피해",
-			"쓰는 곳 없음", "기본: 최대 HP|내성: 독"],
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "이 유닛은 쓰지 않음", "공격: 명중과 피해",
+			"이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 	}
 	for kind: CombatUnit.Kind in expected:
 		var unit: CombatUnit = _unit(kind)

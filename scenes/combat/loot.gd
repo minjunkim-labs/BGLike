@@ -18,7 +18,7 @@ static var STAT_NAMES: Dictionary:
 static var _stat_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary:
 	return {
 	"attack_bonus": TranslationServer.tr("명중"), "damage_bonus": TranslationServer.tr("피해"), "defense_bonus": TranslationServer.tr("방어"),
-	"max_hit_points": TranslationServer.tr("최대 HP"), "max_movement": TranslationServer.tr("최대 이동"),
+	"max_hit_points": TranslationServer.tr("최대 HP"), "max_movement": TranslationServer.tr("이동력"),
 	"strength_modifier": TranslationServer.tr("힘"), "agility_modifier": TranslationServer.tr("민첩"),
 	"finesse_modifier": TranslationServer.tr("솜씨"), "intelligence_modifier": TranslationServer.tr("지능"),
 	"will_modifier": TranslationServer.tr("의지"), "health_modifier": TranslationServer.tr("건강")
@@ -658,9 +658,9 @@ func receive_from_bag(unit: CombatUnit, index: int) -> bool:
 ## 방어구를 해제할 수 없는 이유. 해제할 수 있으면 빈 문자열이다. 무기 해제는 지원하지 않는다.
 func armor_unequip_blocker(unit: CombatUnit) -> String:
 	if unit.armor.is_empty():
-		return tr("장착한 방어구가 없습니다.")
+		return tr("장착한 방어구 없음")
 	if bag.size() >= bag_limit():
-		return tr("가방에 빈 칸이 없어 해제할 수 없습니다.")
+		return tr("가방에 빈 칸 없음")
 	return ""
 
 

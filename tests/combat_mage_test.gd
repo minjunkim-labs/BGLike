@@ -365,7 +365,7 @@ func _test_default_click_props() -> void:
 	selection.reset()
 	selection.choose_prop(mage, f.actions, far)
 	_check(selection.choose_prop(mage, f.actions, far).is_empty(), "사거리 밖 상자는 다시 눌러도 확정하지 않음")
-	_check("닿지 않는 거리나 높이" in selection.build_preview(mage, f.actions, f.units).target_note, "사거리 밖 상자는 이유를 안내")
+	_check("거리나 높이가 닿지 않음" in selection.build_preview(mage, f.actions, f.units).target_note, "사거리 밖 상자는 이유를 안내")
 
 
 func _test_target_limits() -> void:
@@ -534,7 +534,7 @@ func _test_rock_wall_dismiss() -> void:
 	mage.cell = Vector2i(3, 4)
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "rock_wall_dismiss")
-	_check("무너뜨릴 내 바위벽" in selection.build_preview(mage, f.actions, f.units).target_note, "벽을 고르기 전 안내")
+	_check("해제할 바위벽" in selection.build_preview(mage, f.actions, f.units).target_note, "벽을 고르기 전 안내")
 	_check(selection.choose_aim(mage, f.actions, Vector2i(4, 4)).is_empty(), "첫 클릭은 미리보기")
 	var preview: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
 	_check(preview.action_range_cells == [Vector2i(4, 4)], "해제할 벽 칸 강조")
@@ -543,8 +543,8 @@ func _test_rock_wall_dismiss() -> void:
 		"벽이 사라지면 열리는 이동 칸: %s" % [preview.movement_cells])
 	for cell: Vector2i in [Vector2i(3, 4), Vector2i(5, 4), Vector2i(7, 4)]:
 		_check(cell in preview.attack_reach_cells, "사선이 열리는 유닛 칸 %s: %s" % [cell, preview.attack_reach_cells])
-	_check(f.actions.grid.prop_at(Vector2i(4, 4)) != null and "더 빨리 갈 수 있는 칸" in preview.target_note,
-		"미리보기는 벽을 그대로 둠: " + preview.target_note)
+	_check(f.actions.grid.prop_at(Vector2i(4, 4)) != null and preview.target_note == "바위벽 해제\n좌클릭 한 번 더: 해제",
+		"열리는 칸은 맵에만 칠하고, 미리보기는 벽을 그대로 둠: " + preview.target_note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 4))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "rock_wall_dismiss", "같은 벽 재클릭은 AIM 명령")
 	_check(await f.actions.execute_command(mage, command), "해제 실행")
@@ -597,7 +597,7 @@ func _test_spell_slots() -> void:
 	_check(f.actions.antlion(mage, Vector2i(5, 5)), "개미지옥 시전")
 	_check(mage.spell_slots == 2 and mage.action_left == 0 and mage.bonus_action_left == 1,
 		"개미지옥은 행동 1과 마법 슬롯 1을 씀")
-	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 막당 3칸 · 2칸 남음",
+	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 막마다 3칸 · 2칸 남음",
 		"호버에 슬롯 비용과 남은 칸: " + CombatActionRules.act_uses_text(mage, "antlion"))
 	var empty: Fixture = _fixture()
 	var tired: CombatUnit = empty.units[0]
@@ -677,7 +677,7 @@ func _test_antlion_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "antlion")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check(idle == "개미지옥\n좌클릭 가운데 칸", "고르기 전에는 고를 칸만: " + idle)
+	_check(idle == "개미지옥\n좌클릭 중심 칸", "고르기 전에는 고를 칸만: " + idle)
 	f.actions.grid.heights[Vector2i(4, 6)] = 2
 	selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	var blocked: String = selection.build_preview(mage, f.actions, f.units).target_note
@@ -685,7 +685,7 @@ func _test_antlion_preview_note() -> void:
 	f.actions.grid.heights.clear()
 	_check(selection.choose_aim(mage, f.actions, Vector2i(5, 5)).is_empty(), "첫 클릭은 미리보기")
 	var preview: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
-	_check(preview.action_range_cells.size() == 9 and "걸리는 유닛: 풋내기 야만인" in preview.target_note,
+	_check(preview.action_range_cells.size() == 9 and "대상: 풋내기 야만인" in preview.target_note,
 		"범위 9칸과 걸리는 유닛: " + preview.target_note)
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(5, 5))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "antlion", "같은 칸 재클릭은 AIM 명령")
@@ -754,7 +754,7 @@ func _test_antlion_attack_disadvantage() -> void:
 		"개미지옥 칸의 공격자만 불리(대상의 칸은 보지 않음)")
 	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, f.actions.grounds.effects_on(warrior))
 	var tip: String = entries.filter(func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
+	_check("명중굴림 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
 	f.actions.grounds.remove_antlion(f.units[0])
 	_check(f.actions.grid.antlion_cells.is_empty() and f.actions.grid.attack_preview(warrior, enemy).mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥이 사라지면 불리도 사라짐")
@@ -778,7 +778,7 @@ func _test_mole_feet() -> void:
 		"개미지옥 위 마법사: 이동력 그대로, 탈출 안내 없음")
 	var tip: String = CombatStatusClock.status_entries(mage, 0, f.actions.grounds.effects_on(mage)).filter(
 		func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
+	_check("명중굴림 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
 	_check(f.actions.grid.attack_preview(mage, enemy).mode == CombatChecks.RollMode.DISADVANTAGE, "명중굴림 불리는 받음")
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.move_to(mage, Vector2i(3, 5)) and mage.cell == Vector2i(3, 5) and mage.movement_left == 1

@@ -122,7 +122,7 @@ func _ready() -> void:
 	hint_label = _label(top, "", DIM_COLOR)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	enable_button = _button(top, tr("정비 종료 확인 다시 켜기"), "EnableConfirmation")
+	enable_button = _button(top, tr("정비를 마칠 때 다시 묻기"), "EnableConfirmation")
 	enable_button.pressed.connect(func() -> void:
 		state.enable_finish_confirmation()
 		enable_button.hide()
@@ -148,8 +148,12 @@ func _ready() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 6)
 	scroll.add_child(content)
-	detail_panel = _panel(layout, LINE_COLOR)
-	detail_panel.custom_minimum_size.y = 80
+	# 고른 것이 없으면 자리만 남기고 칸을 숨긴다.
+	var detail_slot: MarginContainer = MarginContainer.new()
+	detail_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	detail_slot.custom_minimum_size.y = 80
+	layout.add_child(detail_slot)
+	detail_panel = _panel(detail_slot, LINE_COLOR)
 	detail = VBoxContainer.new()
 	detail.add_theme_constant_override("separation", 2)
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -180,11 +184,11 @@ func _ready() -> void:
 	bottom.add_child(continue_button)
 	# 화면이 낮으면 상세의 예약 여백부터 줄인다. 긴 내용은 아래 여백까지 쓰고, 그래도 넘치면 스크롤한다.
 	var fit_detail: Callable = func() -> void:
-		var others: float = layout.get_combined_minimum_size().y - detail_panel.get_combined_minimum_size().y
+		var others: float = layout.get_combined_minimum_size().y - detail_slot.get_combined_minimum_size().y
 		var room: float = maxf(size.y - margin.get_theme_constant("margin_top") - others, 0.0)
 		var reserved: float = clampf(room - margin.get_theme_constant("margin_bottom"), 0.0, 80.0)
 		var content_height: float = detail.get_combined_minimum_size().y + detail_panel.get_theme_stylebox("panel").get_minimum_size().y
-		detail_panel.custom_minimum_size.y = minf(maxf(content_height, reserved), room)
+		detail_slot.custom_minimum_size.y = minf(maxf(content_height, reserved), room)
 	resized.connect(fit_detail)
 	resized.connect(_refresh_run_track)
 	layout.minimum_size_changed.connect(fit_detail)
@@ -249,7 +253,7 @@ func advance() -> void:
 			var unassigned_potions: int = state.unassigned_bag_potion_count()
 			if unassigned_potions > 0:
 				lines.append(tr("가방의 물약 %d개: 물약 칸에 넣어야 사용 가능") % unassigned_potions)
-			lines.append(tr("마치시겠습니까?"))
+			lines.append(tr("정비를 마치시겠습니까?"))
 			discard_dialog.title = tr("정비 종료 확인")
 			discard_dialog.ok_button_text = tr("마치기")
 			UiFrames.paint_button(discard_dialog.get_ok_button(), "button", 6)
@@ -315,8 +319,8 @@ func _show_bag_shortage() -> void:
 	var missing: int = state.bag_shortage()
 	if missing <= 0:
 		return
-	bag_notice.text = tr_n("가방 공간이 %d칸 부족합니다.\n장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다.",
-		"가방 공간이 %d칸 부족합니다.\n장착·물약 분배 또는 가방 아이템의 ‘버리기’로 공간을 확보합니다.", missing) % missing
+	bag_notice.text = tr_n("가방이 %d칸 부족합니다.\n아이템을 장착하거나, 물약 칸에 넣거나, 버리세요.",
+		"가방이 %d칸 부족합니다.\n아이템을 장착하거나, 물약 칸에 넣거나, 버리세요.", missing) % missing
 	potion_notice.hide()
 	bag_notice.show()
 	continue_button.grab_focus()
@@ -442,7 +446,7 @@ func _render_card(index: int) -> void:
 	health.get_child(1).get_child(2).custom_minimum_size.x = HIT_POINTS_WIDTH
 	area.add_child(health)
 	var vitals: HBoxContainer = UiType.row([_card_stat("ac", "AC", str(unit.get_armor_class())),
-		_card_stat("movement", tr("이동"), str(unit.get_movement()))], 12)
+		_card_stat("movement", tr("이동력"), str(unit.get_movement()))], 12)
 	vitals.name = "Vitals%d" % index
 	vitals.position = Vector2(CARD_TEXT_X, 39)
 	area.add_child(vitals)
@@ -570,6 +574,7 @@ func _render_detail() -> void:
 		child.queue_free()
 	detail_panel.add_theme_stylebox_override("panel",
 		_themed_panel_style("HudAccentFrame" if state.has_selection() else "HudPanel", 6))
+	detail_panel.visible = state.has_selection()
 	if not state.has_selection():
 		_link_detail_focus([])
 		return
@@ -623,7 +628,7 @@ func _render_detail() -> void:
 				discard = _button(foot, tr("버리기"), "DiscardItem")
 				discard.size_flags_vertical = Control.SIZE_SHRINK_END
 				UiFrames.paint_button(discard, "button_danger", 6)
-				discard.tooltip_text = tr("되돌릴 수 없습니다.")
+				discard.tooltip_text = tr("되돌릴 수 없음")
 				var index: int = selected_index
 				discard.pressed.connect(func() -> void: request_discard(index))
 		"potion":
@@ -641,7 +646,7 @@ func _render_detail() -> void:
 			# 방어구에는 있는 버튼이 말없이 빠지지 않게, 끈 채로 두고 까닭은 가리킬 때 보인다.
 			if not item.is_empty():
 				var fixed: Button = _button(actions, tr("가방으로 해제"), "UnequipWeapon%d" % selected_index)
-				fixed.tooltip_text = tr("무기는 해제할 수 없습니다.")
+				fixed.tooltip_text = tr("무기는 해제 불가")
 				fixed.disabled = true
 	var buttons: Array[Button] = []
 	if actions.get_child_count() > 0:
@@ -674,9 +679,9 @@ func _link_detail_focus(buttons: Array[Button]) -> void:
 
 ## 고른 물약 칸을 다른 캐릭터에게 넘기는 버튼과 받는 쪽 물약 칸 수.
 func _transfer_button(parent: Node, source: int, slot: int, target: int) -> void:
-	var button: Button = _button(parent, tr("%s에게 넘기기") % _short_name(party[target]),
+	var button: Button = _button(parent, tr("%s에게 건네기") % _short_name(party[target]),
 		"TransferSlot%d_%dTo%d" % [source, slot, target])
-	button.tooltip_text = (tr("받는 캐릭터의 물약이 가득 찼습니다.")
+	button.tooltip_text = (tr("받는 캐릭터의 물약 칸이 가득 참")
 		if party[target].potions.size() >= loot.potion_limit() else "")
 	button.disabled = not button.tooltip_text.is_empty()
 	button.pressed.connect(func() -> void: transfer_potion(source, target, slot))
@@ -697,8 +702,8 @@ func _receive_button(parent: Node, item: Dictionary, index: int, ally: int, from
 		_connect_receive(button, index, ally, from_bag)
 		return
 	var full: bool = not state.can_receive(ally, item, from_bag)
-	button.tooltip_text = "" if not full else (tr("물약을 더 가질 수 없습니다.") if potion
-		else tr("가방에 빈 칸이 없어 지금 장비를 보관할 수 없습니다."))
+	button.tooltip_text = "" if not full else (tr("물약 칸이 가득 참") if potion
+		else tr("가방에 빈 칸 없음"))
 	button.disabled = full
 	_connect_receive(button, index, ally, from_bag)
 	if potion:
@@ -790,7 +795,7 @@ func _show_drag_hint(data: Dictionary) -> void:
 	if kind == "empty_bag":
 		hint_label.text = tr("가방으로 해제") if data.kind == "armor" else tr("가방에 보관")
 	elif data.kind == "potion":
-		hint_label.text = tr("%s에게 %s 넘기기") % [_short_name(party[index]), loot.name_of(data.item)]
+		hint_label.text = tr("%s에게 %s 건네기") % [_short_name(party[index]), loot.name_of(data.item)]
 	else:
 		hint_label.text = _receive_label(party[index], data.item)
 		var item_kind: String = loot.kind_of(data.item)

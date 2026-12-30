@@ -575,7 +575,7 @@ func _test_ability_modifier_units() -> void:
 		and CombatUnit.ability_text(_unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO), CombatUnit.Ability.STRENGTH) == "힘 d20",
 		"유닛 패널의 능력치 표기는 가감이 0이 아닐 때만 +n")
 	var described: String = CombatLoot.new().describe({"id": "trial_weapon", "stats": {"strength_modifier": 2, "agility_modifier": -1, "max_movement": -1}})
-	_check(described == "철검 · 힘 +2 · 민첩 -1 · 최대 이동 -1", "설명은 수치에서 자동 생성: " + described)
+	_check(described == "철검 · 힘 +2 · 민첩 -1 · 이동력 -1", "설명은 수치에서 자동 생성: " + described)
 
 
 func _test_ability_modifier_attack() -> void:
@@ -877,7 +877,7 @@ func _test_spin_preview() -> void:
 	var units: Array[CombatUnit] = [boss, warrior, archer, fallen, other]
 	_check(CombatActionRules.details(boss, "spin", units) == "\n".join([
 			"사거리: 주변 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 DC 13, 성공하면 피해 절반",
-			"내성 성공률: 아군 전사 0.0% · 아군 궁수 25.0%"]),
+			"내성 성공률: 아군 전사 0% · 아군 궁수 25%"]),
 		"회전회오리 호버의 DC와 장비 없는 전사(민첩 d8) 0%, 궁수(민첩 d12) 25% " + CombatActionRules.details(boss, "spin", units))
 	_check(not CombatActionRules.details(boss, "spin").contains("내성 성공률"), "대상 목록이 없으면 성공률 줄 생략")
 
@@ -1378,10 +1378,10 @@ func _test_scene_input() -> void:
 	# F를 누르면 계산이 아래에 펼쳐지고 한 번 더 누르면 접힌다.
 	_press_detail_key()
 	await process_frame
-	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중 (20면 중 15면)\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
+	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중 (20면 중 15면)\n무조건 빗나감\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
-	# 숫자만 읽고 100%로 여기지 않게, 굴림 옆에 절대실패면을 그림으로 둔다. 절대성공면은 있을 때만 둔다.
-	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "내 굴림 옆에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
+	# 숫자만 읽고 100%로 여기지 않게, 늘 빗나가는 절대실패면을 그림과 뜻으로 둔다. 절대성공면은 있을 때만 둔다.
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "늘 빗나가는 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
 	units[1].absolute_faces = {CombatUnit.Ability.AGILITY: 1, CombatUnit.Ability.FINESSE: 1, CombatUnit.Ability.STRENGTH: 1}
 	battle.call("_update_turn_ui")
 	await process_frame

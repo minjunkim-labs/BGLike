@@ -72,7 +72,7 @@ func _test_guidance() -> void:
 	battle.call("_update_turn_ui")
 	await _hover((buttons["potion"] as Button))
 	_check(hud.action_tooltip_text("potion") ==
-		"회복 물약\n회복량: 최대 HP까지\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 2d4+2",
+		"회복 물약\n회복량: 최대 HP까지\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 4~10",
 		"비활성 물약은 이름·효과·사거리·회복·이유를 표시")
 	_test_hover_order_and_colors()
 	var potion_tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
@@ -214,7 +214,7 @@ func _test_guidance() -> void:
 				"마우스 호버 설명도 왼쪽 열(최대 폭 248)이고 중앙 영역과 겹치지 않음: %s %s" % [action, tooltip.get_global_rect()])
 			_check(hud.action_tooltip_text(action).begins_with(CombatActionRules.NAMES[action] + "\n"),
 				"호버에 동작 이름 유지: " + action)
-			var removed_hints: Array[String] = ["비용", "막당 ", "횟수 제한", "\n보유 물약", "오른쪽 기호",
+			var removed_hints: Array[String] = ["비용", "막마다 ", "횟수 제한", "\n보유 물약", "오른쪽 기호",
 				"위 숫자", "좌클릭", "같은 버튼", "버튼으로 실행", "확인 창", "묻습니다"]
 			# 복합 비용 스킬만 함께 소비하는 자원을 호버에 보인다.
 			if action in CombatActionRules.EXTRA_COSTS:
@@ -225,9 +225,9 @@ func _test_guidance() -> void:
 				_check("\n전투마다 %d회 · %d회 남음" % [CombatActionRules.USES_PER_COMBAT[action], CombatActionRules.uses_left(unit, action)] in hud.action_tooltip_text(action),
 					"전투마다 횟수 스킬 호버에 남은 횟수 표시: " + action)
 			if action == "firework_arrow":
-				removed_hints.erase("막당 ")
-				_check("\n막당 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in hud.action_tooltip_text(action),
-					"막당 횟수 스킬 호버에 남은 횟수 표시: " + action)
+				removed_hints.erase("막마다 ")
+				_check("\n막마다 1회 · %d회 남음" % CombatActionRules.uses_left(unit, action) in hud.action_tooltip_text(action),
+					"막마다 횟수 스킬 호버에 남은 횟수 표시: " + action)
 			for removed: String in removed_hints:
 				_check(removed not in hud.action_tooltip_text(action), "호버에서 안내 제거: %s / %s" % [action, removed])
 			_check(unit.hit_points == hp and [unit.action_left, unit.bonus_action_left, unit.shield_points] == uses,
@@ -465,12 +465,12 @@ func _test_unit_panel_status_hover() -> void:
 		"은신": "대상 지정 불가",
 		"화상2": "중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제\n\f남은 턴: 2, 1",
 		"독2": "건강 내성(DC 4) 성공: 1중첩 해제\n남은 턴: 4, 3",
-		"만능팔 대기": "대기 종료 후 만능팔 사용 가능",
+		"만능팔 대기": "끝나면 다시 사용 가능",
 		"애기살 2발": "피해 주사위 2번 중 높은 값",
-		"기회 공격 면제": "적의 옆을 벗어나도",
+		"기회 공격 면제": "이동해도 기회 공격을 받지 않음",
 		"방어막 7 (3턴)": "HP보다 먼저 피해 흡수",
 		"전투의 함성 명중 +3 (2턴)": "모든 명중굴림 +3",
-		"산만함 2턴": "명중과 내성 불리"
+		"산만함 2턴": "명중굴림과 내성굴림 불리"
 	}
 	_check(by_label.size() == expected_snippets.size(),
 		"#796: 화상·독을 분리해 11개 개별 호버 항목이 HFlowContainer에 배치됨: %s" % [by_label.keys()])
@@ -501,7 +501,7 @@ func _test_unit_panel_status_hover() -> void:
 	await _hover(distracted_button)
 	var hover_rect: Rect2 = tooltip.get_global_rect()
 	_check(tooltip.visible and _has_tooltip(root, distracted_button.tooltip_text)
-		and "명중과 내성 불리" in tooltip.shown_text()
+		and "명중굴림과 내성굴림 불리" in tooltip.shown_text()
 		and tooltip.shown_text(true) == HoverTooltip.headed(distracted_button.tooltip_text)
 		and hud.get_global_rect().encloses(hover_rect)
 		and is_equal_approx(hover_rect.position.y, (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().end.y + 4.0)

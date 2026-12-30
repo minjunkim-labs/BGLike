@@ -155,27 +155,27 @@ func _factor_rows(preview: CombatChecks.AttackPreview, change: int) -> Array[Con
 	return rows
 
 
-## 명중률을 직접 셈할 수 있는 수: `내 굴림 (× 면) 6~24`, `(방패) AC 10 이상이면 명중 (20면 중 15면)`, 그리고 두 번 굴리는 규칙.
+## 명중률을 직접 셈할 수 있는 수: `내 굴림 6~24`, `(방패) AC 10 이상이면 명중 (20면 중 15면)`, `(× 면) 무조건 빗나감`, 그리고 두 번 굴리는 규칙.
 func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
 	var line: ColorRect = ColorRect.new()
 	line.color = EDGE_COLOR
 	line.custom_minimum_size.y = 1.0
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rows: Array[Control] = [line,
-		_roll_row(preview),
+		UiType.row([_dim(tr("내 굴림")), UiType.value("%d~%d" % [preview.lowest_roll, preview.highest_roll])]),
 		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), UiType.body(tr("AC %d 이상이면 명중") % preview.armor_class),
 			_dim(tr("(%d면 중 %d면)") % [preview.sides, preview.hit_faces()])])]
+	rows.append(_sure_row(preview))
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		rows.append(_dim(tr("유리: 두 번 굴려 높은 값") if preview.mode == CombatChecks.RollMode.ADVANTAGE else tr("불리: 두 번 굴려 낮은 값")))
 	return rows
 
 
-## 굴리면 나오는 것. 숫자가 없어 늘 빗나가는 절대실패면을 숫자 앞에, 늘 맞는 절대성공면이 있으면 뒤에 그림으로 둔다.
-func _roll_row(preview: CombatChecks.AttackPreview) -> HBoxContainer:
-	var items: Array[Control] = [_dim(tr("내 굴림")), UiType.Glyph.new("die_failure", FAILURE_FACE_COLOR, UiType.TEXT_COLOR),
-		UiType.value("%d~%d" % [preview.lowest_roll, preview.highest_roll])]
+## 숫자와 상관없이 결과가 정해진 면. 절대실패면은 늘 있고, 절대성공면은 강화로 얻었을 때만 있다.
+func _sure_row(preview: CombatChecks.AttackPreview) -> HBoxContainer:
+	var items: Array[Control] = [UiType.Glyph.new("die_failure", FAILURE_FACE_COLOR, UiType.TEXT_COLOR), _dim(tr("무조건 빗나감"))]
 	if preview.absolute_faces > 0:
-		items.append(UiType.Glyph.new("die_success", SUCCESS_FACE_COLOR, OUTLINE_COLOR))
+		items.append_array([UiType.Glyph.new("die_success", SUCCESS_FACE_COLOR, OUTLINE_COLOR), _dim(tr("무조건 명중"))])
 	return UiType.row(items)
 
 

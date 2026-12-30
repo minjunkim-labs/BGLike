@@ -326,7 +326,7 @@ func _test_sweep() -> void:
 	_check(CombatActionRules.resource_of("sweep") == CombatUnit.TurnResource.ACTION
 		and CombatActionRules.uses_left(warrior, "sweep") == -1, "행동 자원, 무제한")
 	var details: String = CombatActionRules.details(warrior, "sweep")
-	_check("사거리: 정면 반달 5칸" in details and "피해: 힘 d20 ÷2 올림" in details and "명중: 대상마다 힘 d20" in details,
+	_check("사거리: 정면 반달 5칸" in details and "피해: 힘 d20 절반" in details and "명중: 대상마다 힘 d20" in details,
 		"호버에 범위·피해식·판정 " + details)
 	_check(f.actions.sweep_targets(warrior, Vector2i(5, 4)) == [enemy_archer, barbarian], "영향 칸의 적만 시계방향 순서로, 아군은 제외")
 	_check(f.actions.can_sweep(warrior, Vector2i(4, 5)), "빈 칸을 정면으로 골라도 반달 안에 적이 있으면 쓸 수 있음")
@@ -347,7 +347,7 @@ func _test_sweep() -> void:
 		"행동을 쓰면 비활성")
 	var bonus: Fixture = _fixture()
 	bonus.units[0].weapon = {"stats": {"damage_bonus": 2}}
-	_check("피해: 힘 d20 ÷2 올림 +2" in CombatActionRules.details(bonus.units[0], "sweep"), "가산치는 ÷2 올림 뒤에 띄워 더함")
+	_check("피해: 힘 d20 절반(올림) +2" in CombatActionRules.details(bonus.units[0], "sweep"), "가산치는 절반(올림) 뒤에 띄워 더함")
 	bonus.actions.dice = _dice([1], [20])
 	await bonus.actions.sweep(bonus.units[0], Vector2i(5, 4))
 	_check(bonus.units[2].hit_points == 12 and bonus.units[0].action_left == 0, "빗나가도 행동은 소비")
@@ -394,7 +394,7 @@ func _test_holy_veil() -> void:
 		"건강 d12 굴림값만큼 방어막, 3턴, 보조 행동 소비")
 	f.actions.resolution.damage(warrior, 5)
 	_check(warrior.shield_points == 6 and warrior.hit_points == 11, "방어막이 HP보다 먼저 피해를 받음")
-	_check(f.logs.any(func(line: String) -> bool: return "방어막: 5 흡수" in line), "흡수한 피해를 로그에 기록")
+	_check(f.logs.any(func(line: String) -> bool: return "방어막: 피해 5 흡수" in line), "흡수한 피해를 로그에 기록")
 	warrior.bonus_action_left = 1
 	f.actions.dice = _dice([2], [12])
 	f.actions.use_self(warrior, "holy_veil")

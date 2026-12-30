@@ -885,12 +885,12 @@ func _test_distraction_logs() -> void:
 	walker.distracted_source = k.units[3]
 	k.actions.dice = _dice([1, 1], [20, 20])
 	await k.actions.move_to(walker, Vector2i(3, 2))
-	_check(_logged(k, "미끌거림 솜씨 내성굴림: 실패(절대실패) · 불리: 산만함 · 솜씨"), "미끌거림 로그에 이유 " + str(k.logs))
+	_check(_logged(k, "기름 장판 솜씨 내성굴림: 실패(절대실패) · 불리: 산만함 · 솜씨"), "미끌거림 로그에 이유 " + str(k.logs))
 	var m: Fixture = _fixture()
 	m.actions.create_oil(m.units[0], Vector2i(3, 4))
 	m.actions.dice = _dice([6], [20])
 	await m.actions.move_to(m.units[0], Vector2i(3, 2))
-	_check(_logged(m, "미끌거림 솜씨 내성굴림: 성공 · 솜씨 d20 10"), "요인이 없는 미끌거림은 이유 없음")
+	_check(_logged(m, "기름 장판 솜씨 내성굴림: 성공 · 솜씨 d20 10"), "요인이 없는 미끌거림은 이유 없음")
 
 
 ## 나무 불타기(환경요소 5장, #529): 서 있는 나무는 벽 (4,3), 나무 (5,3)·(6,3)·(8,8)이다.
@@ -1046,7 +1046,7 @@ func _test_firework_uses_and_save() -> void:
 	_check(archer.firework_arrow_left == 0, "같은 막의 다음 전투에서는 회복하지 않음")
 	archer.begin_stage(true)
 	_check(archer.firework_arrow_left == 1, "새 막이 시작되면 회복")
-	_check("막당 1회" in CombatActionRules.details(archer, "firework_arrow"), "호버에 막당 횟수: " + CombatActionRules.details(archer, "firework_arrow"))
+	_check("막마다 1회" in CombatActionRules.details(archer, "firework_arrow"), "호버에 막당 횟수: " + CombatActionRules.details(archer, "firework_arrow"))
 	archer.firework_arrow_left = 0
 	var data: Dictionary = archer.save_state([archer])
 	_check(archer.is_valid_state(data, 1, Vector2i(10, 10)) and "firework_arrow_left" not in CombatUnit.SAVED_FIELDS, "선택 필드로 저장")
