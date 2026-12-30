@@ -161,9 +161,14 @@ static func evaluate(grid: CombatGrid, origin: Vector2i, attacker_height: int,
 					result.hit_t = float(p_prev) / float(q)
 				else:
 					result.hit_t = clampf(float(z_start4 - top4) / float(-dz4), float(p_prev) / float(q), float(p_next) / float(q))
-				# 칸에 들 때 이미 바닥보다 낮으면 몸이 아니라 땅에 막힌 것이다.
-				if not missed and z_prev_q >= floor4 * q:
-					result.hit_t = maxf(result.hit_t, _body_entry(info, line, offset, p_prev, p_next, q))
+				if not missed:
+					# 몸에 닿기 전에 바닥보다 낮아지면 땅에 먼저 막힌 것이다.
+					var ground_t: float = INF
+					if z_prev_q < floor4 * q:
+						ground_t = float(p_prev) / float(q)
+					elif dz4 < 0:
+						ground_t = float(z_start4 - floor4) / float(-dz4)
+					result.hit_t = minf(ground_t, maxf(result.hit_t, _body_entry(info, line, offset, p_prev, p_next, q)))
 				return result
 		if p_next == q:
 			break

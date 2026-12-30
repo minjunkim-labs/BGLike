@@ -213,6 +213,15 @@ func _test_round_bodies() -> void:
 	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0)], "케이스 25: 나무 줄기에 닿는 선 -> 막힘 (1,0)")
 	_check(r.hit_t > 0.125 and r.hit_t < 0.25, "막히는 지점은 칸 가장자리가 아니라 줄기에 닿는 곳이다: %f" % r.hit_t)
 
+	# 나무가 선 바닥이 높아 땅에 먼저 막히면 막히는 지점도 땅이다. 칸에 들며 막히는 선과 칸 안에서 땅으로 내려가는 선.
+	g = _tree_grid([Vector2i(1, 0)])
+	g.heights[Vector2i(1, 0)] = 3
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 0.25), "높은 바닥의 나무: 칸 가장자리의 땅에 막힘 %f" % r.hit_t)
+	g.heights = {from: 1, Vector2i(1, 0): 2}
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 1.0 / 3.0), "높은 바닥의 나무: 줄기 앞의 땅에 막힘 %f" % r.hit_t)
+
 	# 26. 비껴가도 나무가 선 바닥이 높으면 지형이 막는다.
 	g = _tree_grid([Vector2i(1, 1)])
 	g.heights[Vector2i(1, 1)] = 2

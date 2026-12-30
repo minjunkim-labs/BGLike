@@ -194,8 +194,24 @@ func _test_reach_from_pointed_cell() -> void:
 	battle.call("_refresh_status_hover")
 	_check(selection.hover_cell == Vector2i(4, 5) and Vector2i(4, 5) in tinted.call(), "화면만 움직여도 지금 가리키는 칸: %s" % selection.hover_cell)
 	battle.camera.reset()
+	# 유닛을 바꾼 뒤 카메라가 따라가도 옛 칸에 남지 않는다.
+	await _hover_point(point.call(near))
+	battle.call("_drop_unit_hover")
+	battle.camera.pan((point.call(Vector2i(4, 5)) as Vector2) - (point.call(near) as Vector2))
+	await process_frame
+	await process_frame
+	battle.call("_refresh_status_hover")
+	_check(selection.hover_cell == Vector2i(4, 5), "유닛을 바꾸고 화면이 움직여도 지금 가리키는 칸: %s" % selection.hover_cell)
+	battle.camera.reset()
+	# 효시의 띠는 설명 위에서도 남고, 효시를 그만두면 그 칸을 비운다.
+	archer.whistle_left = 1
+	selection.choose_action(archer, actions, "whistle")
+	await _hover_point(point.call(near))
+	battle.call("_leave_field")
+	_check(selection.selected_action == "whistle" and selection.hover_cell != Vector2i(-1, -1), "효시는 마지막 방향을 지킴")
 	selection.reset()
-	selection.set_hover_cell(Vector2i(-1, -1), actions)
+	battle.call("_update_turn_ui")
+	_check(selection.hover_cell == Vector2i(-1, -1) and map._stand_overlays.is_empty(), "효시를 그만두면 옛 칸을 칠하지 않음")
 	_reset_units()
 
 
@@ -235,10 +251,26 @@ func _test_reach_counts_the_trip() -> void:
 	actions.grounds.place_antlion(units[1], warrior.cell)
 	_check(actions.move_budget(warrior) == 2 and actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 2).is_empty()
 		and not actions.reach_from(warrior, "attack", Vector2i(6, 6), 2).is_empty(), "개미지옥에서 떠나면 줄어든 이동력으로 잰다")
+	var outline: Array[Vector2i] = actions.attack_reach_cells(warrior, "steel_charge")
+	_check(Vector2i(6, 6) in outline and Vector2i(7, 6) not in outline, "스킬 외곽선도 줄어든 이동력으로 잰다")
 	actions.grounds.clear()
 	warrior.concentration_turns = 1
 	_check(not actions.can_target(warrior, enemy, "attack") and actions.can_target(warrior, enemy, "attack", Vector2i(6, 6)), "이동하면 집중이 끝나 맞힐 수 있음")
 	warrior.concentration_turns = 0
+	# 점프를 고르고 착지 칸을 정하면 점프에 드는 보조 행동까지 센다.
+	selection.set_hover_action("")
+	selection.reset()
+	selection.choose_action(warrior, actions, "jump")
+	selection.set("_preview_cell", Vector2i(6, 6))
+	selection.set("_preview_path", [Vector2i(5, 6), Vector2i(6, 6)] as Array[Vector2i])
+	_check(enemy in targets.call("attack") and enemy not in targets.call("shove"), "점프한 뒤에는 밀칠 수 없음")
+	selection.set_hover_action("")
+	selection.reset()
+	# 넘어졌어도 걸어가면 일어서므로 그 칸에서 때릴 수 있다.
+	warrior.fallen = true
+	selection.choose_move(warrior, actions, Vector2i(6, 6))
+	_check(selection.preview_cell == Vector2i(6, 6) and enemy in targets.call("attack"), "넘어진 유닛도 간 칸에서 맞힐 적이 보임")
+	warrior.fallen = false
 	selection.set_hover_action("")
 	selection.reset()
 	_reset_units()

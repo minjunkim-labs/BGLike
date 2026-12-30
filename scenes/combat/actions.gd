@@ -626,7 +626,9 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 ## 걸어가면 쓸 수 없게 되는 동작, 이동·자기 대상 동작, 사거리가 없는 동작이면 비어 있다.
 func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int = 0, travel: String = "move") -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	if (actor == null or not actor.is_ally or not status_clock.can_act(actor)
+	# 넘어졌어도 걸어가면 일어선다. 일어서기 비용은 move_budget이 뺀다.
+	if (actor == null or not actor.is_ally
+			or not (status_clock.can_act(actor) if stand == actor.cell else status_clock.can_move_now(actor))
 			or not CombatActionRules.is_ready(actor, action, true, stand != actor.cell)
 			or (actor.movement_left if spent == 0 else move_budget(actor) - spent) < CombatActionRules.movement_cost(action)
 			or actor.bonus_action_left < CombatActionRules.bonus_cost(action) + CombatActionRules.bonus_cost(travel)

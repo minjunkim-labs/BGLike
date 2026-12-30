@@ -67,6 +67,8 @@ var movement_cells: Array[Vector2i] = []
 var attack_reach_cells: Array[Vector2i] = []
 ## 닿는 칸을 보이고 있는 이동 칸. 없으면 (-1, -1)이다.
 var _reach_stand: Vector2i = Vector2i(-1, -1)
+## 마우스가 맵을 떠났는데 효시의 띠를 위해 마지막으로 가리킨 칸을 남겨 두었는지.
+var _whistle_kept: bool = false
 var action_range_cells: Array[Vector2i] = []
 var _last_ally: CombatUnit
 var loot: CombatLoot = CombatLoot.new():
@@ -895,6 +897,7 @@ func _hover_floor(screen_position: Vector2) -> void:
 	# 창이나 버튼 위에서는 그 아래 깔린 칸을 가리키는 것이 아니다.
 	elif get_viewport().gui_get_hovered_control() != null:
 		cell = Vector2i(-1, -1)
+	_whistle_kept = false
 	_point_at(cell)
 
 
@@ -1037,8 +1040,7 @@ func _refresh_status_hover() -> void:
 		_hover_view = get_canvas_transform()
 		_refresh_body_hover()
 		var mouse: Vector2 = get_viewport().get_mouse_position()
-		if (not _hover_awaits_motion and _cover_hover_screen != Vector2.INF and not _is_screen_open()
-				and not hud.is_over_pinned(mouse)):
+		if _cover_hover_screen != Vector2.INF and not _is_screen_open() and not hud.is_over_pinned(mouse):
 			_hover_floor(mouse)
 		_hover_place()
 	# 마우스를 둔 채 키로 고정하면 이동 입력 없이 창이 유닛을 덮는다.
@@ -1114,8 +1116,9 @@ func _leave_field() -> void:
 	_status_hovering = false
 	hud.hide_status_tip()
 	hud.hide_unit_tip()
-	# 효시의 띠는 설명 위에서도 마지막 방향을 지킨다.
-	if selection.selected_action != "whistle":
+	# 효시의 띠는 설명 위에서도 마지막 방향을 지킨다. 효시를 그만두면 그때 비운다(_update_turn_ui).
+	_whistle_kept = selection.selected_action == "whistle"
+	if not _whistle_kept:
 		_point_at(Vector2i(-1, -1))
 
 
@@ -1783,6 +1786,9 @@ func _update_turn_ui() -> void:
 		return
 	_ui_dirty = false
 	_threat_cache.clear()
+	if _whistle_kept and selection.selected_action != "whistle":
+		_whistle_kept = false
+		selection.set_hover_cell(Vector2i(-1, -1), actions)
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
 		not waiting_for_start and not _is_screen_open() and not actions.is_over() and _skip_shown == null)
