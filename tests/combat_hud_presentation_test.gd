@@ -1097,9 +1097,7 @@ func _test_breathing() -> void:
 	await actions.attack_animation.call(actor, units[2])
 	_check(await _heights(actor) == 2, "굴림을 기다리는 동안 몸이 한 단계씩 오르내린다")
 	battle.presentation.clear_feedback()
-	_check(await _heights(actor) == 1, "연출을 정리하면 숨쉬기도 멈춘다")
-	actor.pose_offset = Vector2.ZERO
-	actor.cancel_attack()
+	_check(await _heights(actor) == 1 and actor.pose_offset == Vector2.ZERO, "연출을 정리하면 숨쉬기를 멈추고 제자리에 선다")
 
 
 func _heights(actor: CombatUnit) -> int:
