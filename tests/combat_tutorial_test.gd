@@ -267,7 +267,8 @@ func _test_follow_every_step(first: CombatUnit.Kind, second: CombatUnit.Kind, wo
 		_check(_seen(step), "%s: 따라 하면 %s를 끝낸 것으로 적음" % [who, step])
 		if step == TutorialContent.ATTACK:
 			_check(target != null and target in struck, who + ": 안내한 상대를 실제로 공격함")
-	_check(_turns.current_unit == _units[1] and _text().is_empty(), who + ": 다섯 단계가 끝나면 다음 아군 턴에는 안내 없음: " + _text())
+	_check(_turns.current_unit == _units[1] and _text() == TutorialContent.HINTS[TutorialContent.FREE] and _tutorial.overlay.spots().is_empty(),
+		who + ": 다섯 단계가 끝나면 다음 아군 턴에 스스로 싸울 차례임을 한 번 알림: " + _text())
 	await _close()
 
 
@@ -515,19 +516,19 @@ func _test_guide_while_busy_or_other_action() -> void:
 	var actions: CombatActions = _battle.get("actions") as CombatActions
 	_battle.call("_on_action_selected", "jump")
 	await process_frame
-	_check(_text() == TutorialContent.OTHER_ACTION, "이동 단계에서 점프를 고르면 우클릭하라고 하지 않음: " + _text())
+	_check(_text() == TutorialContent.AIM_CELL, "이동 단계에서 점프를 고르면 뛸 칸을 좌클릭하라고 함: " + _text())
 	(_battle.get("selection") as CombatSelection).choose_landing(actor, actions, actions.jump_cells(actor).keys()[0])
 	_battle.call("_update_turn_ui")
 	await process_frame
-	_check(not (_battle.get("selection") as CombatSelection).preview_path.is_empty() and _text() == TutorialContent.OTHER_ACTION,
-		"이동 단계에서 점프할 칸을 골라도 우클릭하라고 하지 않음: " + _text())
+	_check(not (_battle.get("selection") as CombatSelection).preview_path.is_empty() and _text() == TutorialContent.SKILL_ON_SELF_AGAIN,
+		"점프할 칸을 고르면 한 번 더 좌클릭하라고 함: " + _text())
 	(_battle.get("selection") as CombatSelection).reset()
 	_battle.call("_update_turn_ui")
 	await _follow_step()
 	_battle.call("_on_action_selected", "sweep")
 	await process_frame
-	_check(_text() == TutorialContent.OTHER_ACTION and _tutorial.overlay.spots().is_empty(),
-		"공격 단계에서 다른 동작을 고르면 거미를 말하지 않음: " + _text())
+	_check(_text() == TutorialContent.AIM_CELL and _tutorial.overlay.spots().is_empty(),
+		"공격 단계에서 다른 동작을 고르면 그 동작을 쓰는 법을 말함: " + _text())
 	(_battle.get("selection") as CombatSelection).reset()
 	_battle.call("_update_turn_ui")
 	_actions.busy = true
@@ -889,6 +890,7 @@ func _test_hints() -> void:
 		and _text() in [TutorialContent.HINTS[TutorialContent.PIT], TutorialContent.HINTS[TutorialContent.ROCK]],
 		"1-1도 %d라운드부터는 낭떠러지와 바위를 알림: %s" % [_turns.round_number, _text()])
 	_check(_tutorial.overlay.spots().is_empty(), "한 줄 안내는 화면을 어둡게 하지 않음")
+	_check_push_hint(enemy)
 	await _check_layout("맵 안내")
 	var stood: Vector2i = _units[0].cell
 	var camera: CombatCamera = _battle.get_node("Camera") as CombatCamera
@@ -950,6 +952,24 @@ func _test_hints() -> void:
 	await process_frame
 	_check(_text().is_empty() and _tutorial.covered_top() == 0.0, "턴이 끝나면 안내를 거두고 화면 위치를 되돌림: " + _text())
 	await _close()
+
+
+## 낭떠러지 안내는 이번 턴에 적을 낭떠러지로 밀 수 있을 때만 뜬다. 할 수 없는 때 뜨면 무엇을 하라는지 알 수 없다.
+func _check_push_hint(enemy: CombatUnit) -> void:
+	var actor: CombatUnit = _units[0]
+	var grid: CombatGrid = _actions.grid
+	var homes: Array[Vector2i] = [actor.cell, enemy.cell]
+	var movement: int = actor.movement_left
+	var pit: Vector2i = grid.pits[0]
+	enemy.cell = pit + Vector2i.LEFT
+	actor.cell = pit + Vector2i.LEFT * 2
+	actor.movement_left = 0
+	_check(_tutorial.call("_can_push_into_pit", actor), "적이 낭떠러지 앞에 있으면 안내할 수 있음")
+	enemy.cell = pit + Vector2i.LEFT * 3
+	_check(not _tutorial.call("_can_push_into_pit", actor), "밀어도 낭떠러지에 닿지 않으면 안내하지 않음")
+	actor.cell = homes[0]
+	enemy.cell = homes[1]
+	actor.movement_left = movement
 
 
 ## 한 줄 안내는 영어에서도 화면 안에 들어온다.

@@ -139,6 +139,8 @@ var guide_skip_button: Button = Button.new()
 var next_button: Button = Button.new()
 var _header: HBoxContainer = HBoxContainer.new()
 var _spots: Array[Spot] = []
+## 화면 안내의 창을 짚은 곳의 오른쪽에 먼저 둔다.
+var _beside: bool = false
 var _ghosts: Array[Sprite2D] = []
 var _pointer: Control = Control.new()
 var _pointer_time: float = 0.0
@@ -237,7 +239,8 @@ func show_hint(message: String) -> void:
 
 
 ## 화면 안내. 짚은 곳만 밝히고 그 바로 아래(모자라면 위)에 창을 둔다. 창 안의 버튼은 키보드와 컨트롤러로도 누른다.
-func show_guide(message: String, step: int, count: int, spot: Spot) -> void:
+func show_guide(message: String, step: int, count: int, spot: Spot, beside: bool = false) -> void:
+	_beside = beside
 	title.visible = false
 	_header.visible = false
 	footer.visible = true
@@ -246,7 +249,8 @@ func show_guide(message: String, step: int, count: int, spot: Spot) -> void:
 	progress.visible = count > 1
 	var last: bool = step == count
 	guide_skip_button.visible = not last
-	next_button.text = TutorialContent.DONE if last else TutorialContent.NEXT
+	# 글이 할 일을 말하므로 `다음`이라 하지 않는다. 그 일을 하지 않고 다음을 눌러야 하는 것으로 읽힌다.
+	next_button.text = TutorialContent.DONE
 	# 창에 가린 버튼이 창을 뚫고 눌리지 않게 한다.
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	set_spots([spot])
@@ -285,11 +289,13 @@ func _place_panel() -> void:
 	panel.position = Vector2(size.x / 2.0 + right - panel.size.x, PANEL_TOP).round()
 
 
-## 짚은 곳의 아래에 두고, 자리가 없으면 화살표 위, 그래도 없으면 짚은 곳 안의 아래쪽에 겹쳐 둔다. 화면 밖으로 나가지 않는다.
+## 짚은 곳의 아래에 두고(_beside면 오른쪽이 먼저다), 자리가 없으면 화살표 위, 그래도 없으면 짚은 곳 안의 아래쪽에 겹쳐 둔다. 화면 밖으로 나가지 않는다.
 func _place_beside(target: Rect2) -> void:
 	var limit: Vector2 = size - panel.size - Vector2.ONE * GUIDE_MARGIN
 	var at: Vector2 = Vector2(target.get_center().x - panel.size.x / 2.0, target.end.y + GUIDE_GAP)
-	if at.y > limit.y:
+	if _beside and target.end.x + GUIDE_GAP <= limit.x:
+		at = Vector2(target.end.x + GUIDE_GAP, target.get_center().y - panel.size.y / 2.0)
+	elif at.y > limit.y:
 		at.y = target.position.y - POINTER_ROOM - GUIDE_GAP - panel.size.y
 	if at.y < GUIDE_MARGIN:
 		at.y = limit.y

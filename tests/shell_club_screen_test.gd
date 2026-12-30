@@ -154,6 +154,21 @@ func _test_input() -> void:
 	_check(not screen.roll_button.disabled and (screen.find_child("Shells", true, false) as Label).text == "1", "굴리기가 켜지고 손의 조개가 줄어듦")
 	_click(Vector2i(3, 3), MOUSE_BUTTON_RIGHT)
 	_check(club.stakes.is_empty() and club.shells == 2, "오른쪽 클릭으로 되돌림")
+	# 나올 수 없는 숫자에 걸기 전에 그 까닭을 읽는다. 규칙은 막지 않는다.
+	var told: Array[bool] = [false, false]
+	var archer_hit_points: int = party[1].hit_points
+	party[1].hit_points = 0
+	for index: int in range(ShellClubRules.PAYOUTS.size()):
+		var spot: Vector2i = Vector2i(index % ShellClubRules.COLUMNS, index / ShellClubRules.COLUMNS) * 2
+		for child: Node in screen.detail.get_children():
+			child.free()
+		screen.call("_fill_spot", spot)
+		var warned: bool = screen.detail.find_child("Blocker", true, false) != null
+		told[int(warned)] = true
+		_check(warned == (club.hit_chance(spot) <= 0.0), "숫자 %d: 나올 수 없을 때만 까닭을 보임" % (index + ShellClubRules.LOWEST_FACE))
+	party[1].hit_points = archer_hit_points
+	_check(told == ([true, true] as Array[bool]), "나올 수 있는 숫자와 없는 숫자를 모두 봄")
+	screen.refresh()
 	_click(ShellClubRules.JACKPOT)
 	_check(club.stakes.is_empty(), "조개가 4개보다 적으면 절대성공 칸에 못 올림")
 	screen.board.stop_pointing()

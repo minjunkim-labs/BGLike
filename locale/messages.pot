@@ -1779,6 +1779,10 @@ msgid "빈 물약 칸"
 msgstr ""
 
 #: scenes/combat/preparation.gd
+msgid "%d막에 회복"
+msgstr ""
+
+#: scenes/combat/preparation.gd
 msgid "되돌릴 수 없습니다."
 msgstr ""
 
@@ -3508,10 +3512,6 @@ msgid "건너뛰기"
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
-msgid "다음"
-msgstr ""
-
-#: scenes/combat/tutorial_content.gd
 msgid "확인"
 msgstr ""
 
@@ -3532,7 +3532,11 @@ msgid "한 번 더 우클릭하면 이동합니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
-msgid "고른 동작을 먼저 써도 됩니다."
+msgid "대상을 좌클릭하세요."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd
+msgid "쓸 칸을 좌클릭하세요."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
@@ -3594,6 +3598,10 @@ msgstr ""
 
 #: scenes/combat/tutorial_content.gd
 msgid "쓰러진 아군은 이번 막 동안 싸울 수 없습니다."
+msgstr ""
+
+#: scenes/combat/tutorial_content.gd
+msgid "이제 남은 적을 직접 쓰러뜨려 보세요."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
@@ -4364,6 +4372,10 @@ msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
 msgid "적중률"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+msgid "지금 주사위로는 나오지 않는 숫자"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd

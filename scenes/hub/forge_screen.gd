@@ -61,6 +61,11 @@ func _ready() -> void:
 		return ItemCell.format_tooltip(target) if target.has_meta(ItemCell.TIP_META) else HoverTooltip.headed(target.tooltip_text)
 
 
+## 주사위 카드의 바로 위에는 `고정` 버튼이 있다.
+func _explains_below(target: Control) -> bool:
+	return target.name.begins_with("Roller_")
+
+
 func _title() -> String:
 	return tr("재련소")
 

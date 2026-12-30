@@ -1574,7 +1574,7 @@ func _check_preparation_focus_tooltips(preparation: CombatPreparation) -> void:
 		_check(root.size == size and preparation.get_viewport_rect().size == windows[size],
 			"%s: 창과 논리 화면 %s" % [size, preparation.get_viewport_rect().size])
 		var screen: Rect2 = Rect2(Vector2.ZERO, preparation.get_viewport_rect().size)
-		# 칸: 포커스된 방어구 칸은 아이템 설명을 띄운다. Enter로 골라 상세 패널을 연다.
+		# 칸: 포커스된 방어구 칸은 아이템 설명을 띄운다. Enter로 고르면 상세 패널에 설명이 열리고 띄운 설명은 거둔다.
 		(preparation.find_child("Armor1", true, false) as Control).grab_focus()
 		await _action("ui_accept")
 		await _check_focus_tooltip(preparation, "Armor1", screen, size, "ui_down", false)
@@ -1633,6 +1633,9 @@ func _check_focus_tooltip(preparation: CombatPreparation, button_name: String, s
 	await create_timer(0.6).timeout
 	await process_frame
 	var rect: Rect2 = _tooltip_rect(preparation, text)
+	if ItemCell.is_picked(button):
+		_check(not rect.has_area() and preparation.detail.find_child("Stats", true, false) != null, "%s: 고른 %s는 아래 칸에만 설명함" % [size, button_name])
+		return
 	_check(rect.has_area() and screen.encloses(rect) and preparation.get_global_rect().encloses(rect),
 		"%s: 포커스된 %s의 설명이 화면 안에 보임: %s" % [size, button_name, rect])
 	await _action(leave)
@@ -2174,9 +2177,26 @@ func _test_preparation_badge_and_run_track() -> void:
 		var health: ProgressBar = prep.find_child("Health0", true, false) as ProgressBar
 		var piece: String = "bar_fill_low" if hit_points * 10 <= full_hp * 3 else "bar_fill"
 		_check(health.get_theme_stylebox("fill") == UiFrames.bar(piece), "체력 %d/%d 막대 그림 %s" % [hit_points, full_hp, piece])
+	# 쓰러졌거나 막을 깨서 곧 회복하는 캐릭터에는 언제 회복하는지 보인다.
+	for case: Array in [[0, 0, false, "2막에 회복"], [5, 0, false, ""], [5, 2, true, "2막에 회복"], [full_hp, 2, true, ""], [0, 5, true, "3막에 회복"], [0, 6, false, ""]]:
+		warrior.hit_points = case[0]
+		host.progress.stage_index = case[1]
+		prep.last_in_act = case[2]
+		prep.refresh()
+		var band: Control = prep.find_child("Recovery0", true, false) as Control
+		_check((band == null and case[3] == "") or (band != null and (band.get_child(0) as Label).text == case[3]
+			and band.size.x <= 64.0), "HP %d, %d번째 스테이지의 회복 안내: %s" % [case[0], case[1] + 1, "없음" if band == null else str(band.size)])
+	host.progress.stage_index = 0
+	prep.last_in_act = false
 	warrior.hit_points = full_hp
 	prep.refresh()
 	await process_frame
+	# 고른 아이템의 설명은 아래 칸에 있으므로 옆 칸을 덮는 설명을 거둔다. F로 펼친 조건과 예외는 그대로 보인다.
+	reward_cell = prep.content.find_child("Item0", true, false) as Button
+	_check(not ItemCell.is_picked(reward_cell), "고르지 않은 칸은 올리면 설명이 뜸")
+	reward_cell.button_pressed = true
+	_check(ItemCell.is_picked(reward_cell), "고른 칸은 설명을 거둠")
+	reward_cell.button_pressed = false
 	var placed: Rect2 = (prep.find_child("Health0", true, false) as Control).get_global_rect()
 	_check(placed == Rect2(placed.position.round(), placed.size.round()) and placed.size.y == 5.0, "체력 막대는 정수 px 자리와 크기: %s" % placed)
 

@@ -38,6 +38,8 @@ class HoverButton extends Button:
 var hidden_when: Callable = func() -> bool: return false
 ## 참이면 마우스를 쓰는 동안 설명을 거둔다. 대상은 그대로라 F로 고정할 수 있다. 맵에서 겨눌 때 스킬 설명이 대상을 가리지 않게 한다.
 var yields_when: Callable = func() -> bool: return false
+## (대상 Control)을 받아, 같은 설명이 화면의 다른 자리에 이미 보이면 참이다. 고른 아이템의 설명이 옆 칸을 덮지 않게 거두고, F로 펼친 동안만 보인다.
+var shown_elsewhere: Callable = func(_target: Control) -> bool: return false
 ## 참이면 설명이 떠 있지 않은 동안 F를 가로채지 않는다. 겨눈 적의 명중률 표가 그 키로 계산을 펼친다.
 var key_taken: Callable = func() -> bool: return false
 ## 마지막 입력이 마우스인가. 포커스에만 띄우는 설명은 마우스를 쓰는 동안 숨긴다.
@@ -363,7 +365,8 @@ func _update() -> void:
 		hide()
 		return
 	var text: String = text_of(_owner)
-	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner) or (_mouse_used and yields_when.call()):
+	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner) or (_mouse_used and yields_when.call()) \
+			or (not _unfolded and shown_elsewhere.call(_owner)):
 		hide()
 		return
 	var bounds: Rect2 = room()

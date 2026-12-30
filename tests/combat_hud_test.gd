@@ -523,6 +523,12 @@ func _test_warrior() -> void:
 	_check(hud.is_stats_expanded() and hud.stats_toggle_button.text == "▴"
 		and hud.unit_portrait.texture != null and "3/3" in hud.stats_text(),
 		"유닛 카드는 기본 펼침")
+	hud.set_staging(true)
+	_check(not hud.is_stats_expanded(), "전투 준비에서는 접어 오른쪽 위의 적을 가리지 않음")
+	hud.stats_toggle_button.pressed.emit()
+	_check(hud.is_stats_expanded(), "전투 준비에서도 펼칠 수 있음")
+	hud.set_staging(false)
+	_check(hud.is_stats_expanded(), "전투가 시작되면 펼침")
 	const CELL := CombatRunTrack.StageCell.State
 	_check(hud.round_state_label.text == "1라운드" and (hud.run_track.get_node("ActName") as Label).text == "1막"
 		and _track_states(hud.run_track) == [CELL.NOW, CELL.AHEAD, CELL.AHEAD],

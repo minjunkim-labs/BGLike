@@ -84,6 +84,7 @@ func _ready() -> void:
 			left.emit())
 	layout.add_child(leave_button)
 	tooltip.format = ItemCell.format_tooltip
+	tooltip.shown_elsewhere = ItemCell.is_picked
 	tooltip.place = _tooltip_spot
 	add_child(tooltip)
 	refresh()
@@ -163,6 +164,8 @@ func _tooltip_spot(target: Control, tooltip_size: Vector2) -> Vector2:
 	var bounds: Rect2 = tooltip.room()
 	var rect: Rect2 = target.get_global_rect()
 	var above: float = rect.position.y - tooltip_size.y - 4
+	if _explains_below(target):
+		return Vector2(rect.position.x, rect.end.y + 4)
 	if above >= bounds.position.y:
 		return Vector2(rect.position.x, above)
 	var panel: Node = target.get_parent()
@@ -174,6 +177,11 @@ func _tooltip_spot(target: Control, tooltip_size: Vector2) -> Vector2:
 	if beside + tooltip_size.x > bounds.end.x:
 		beside = rect.position.x - tooltip_size.x - 4
 	return Vector2(beside, minf(rect.position.y, detail_panel.global_position.y - tooltip_size.y - 4))
+
+
+## 설명을 늘 아래에 둘 칸인지. 위에 눌러야 할 버튼이 있는 칸에 쓴다.
+func _explains_below(_target: Control) -> bool:
+	return false
 
 
 ## 시설의 이름.

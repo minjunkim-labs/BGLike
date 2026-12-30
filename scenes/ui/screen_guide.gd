@@ -88,7 +88,7 @@ func next() -> void:
 
 func _show_step() -> void:
 	_shown = _now
-	overlay.show_guide(step().text, _now + 1, _due.size(), _spot())
+	overlay.show_guide(step().text, _now + 1, _due.size(), _spot(), step().beside)
 	overlay.next_button.grab_focus()
 
 

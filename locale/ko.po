@@ -1902,6 +1902,10 @@ msgid "빈 물약 칸"
 msgstr "빈 물약 칸"
 
 #: scenes/combat/preparation.gd
+msgid "%d막에 회복"
+msgstr "%d막에 회복"
+
+#: scenes/combat/preparation.gd
 msgid "되돌릴 수 없습니다."
 msgstr "되돌릴 수 없습니다."
 
@@ -3723,10 +3727,6 @@ msgid "건너뛰기"
 msgstr "건너뛰기"
 
 #: scenes/combat/tutorial_content.gd
-msgid "다음"
-msgstr "다음"
-
-#: scenes/combat/tutorial_content.gd
 msgid "확인"
 msgstr "확인"
 
@@ -3747,8 +3747,12 @@ msgid "한 번 더 우클릭하면 이동합니다."
 msgstr "한 번 더 우클릭하면 이동합니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid "고른 동작을 먼저 써도 됩니다."
-msgstr "고른 동작을 먼저 써도 됩니다."
+msgid "대상을 좌클릭하세요."
+msgstr "대상을 좌클릭하세요."
+
+#: scenes/combat/tutorial_content.gd
+msgid "쓸 칸을 좌클릭하세요."
+msgstr "쓸 칸을 좌클릭하세요."
 
 #: scenes/combat/tutorial_content.gd
 msgid "거미를 좌클릭하세요."
@@ -3810,6 +3814,10 @@ msgstr "공격한 바위는 굴러가며 아군도 다치게 합니다."
 #: scenes/combat/tutorial_content.gd
 msgid "쓰러진 아군은 이번 막 동안 싸울 수 없습니다."
 msgstr "쓰러진 아군은 이번 막 동안 싸울 수 없습니다."
+
+#: scenes/combat/tutorial_content.gd
+msgid "이제 남은 적을 직접 쓰러뜨려 보세요."
+msgstr "이제 남은 적을 직접 쓰러뜨려 보세요."
 
 #: scenes/combat/tutorial_content.gd
 msgid "안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."
@@ -4592,6 +4600,10 @@ msgstr "%s의 솜씨 주사위"
 #: scenes/hub/shell_club_screen.gd
 msgid "적중률"
 msgstr "적중률"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "지금 주사위로는 나오지 않는 숫자"
+msgstr "지금 주사위로는 나오지 않는 숫자"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 최소 %d개"
