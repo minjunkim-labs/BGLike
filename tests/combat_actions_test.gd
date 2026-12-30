@@ -96,7 +96,7 @@ func _test_place_tips() -> void:
 		Vector2i(1, 1): ["나무 상자\n", "아이템", "내구도 2/6"], Vector2i(2, 1): ["바위\n", "굴리기"],
 		Vector2i(3, 1): ["바위벽\n", "내구도 10/10"], Vector2i(1, 2): ["나무\n", "불이 닿으면"],
 		Vector2i(2, 2): ["낭떠러지\n", "전투 불능"], Vector2i(3, 2): ["물 칸\n", "불리"],
-		Vector2i(1, 3): ["불 장판 · 2턴 지속\n", "기름 장판 · 3턴 지속\n", "DC 4", "개미지옥\n"],
+		Vector2i(1, 3): ["불 장판 · 2턴 지속\n", "기름 장판 · 3턴 지속\n", "4 이상", "개미지옥\n"],
 		Vector2i(2, 3): ["독안개 · 4턴 지속\n", "건강 내성"],
 	}
 	for cell: Vector2i in cases:
@@ -848,7 +848,7 @@ func _test_rock_scene_input() -> void:
 	_check(units[0].action_left == 0 and units[1].hit_points == 5
 		and units[1].cell == Vector2i(1, 0) and rock.cell == Vector2i(1, 1)
 		and selection.preview_prop == null and "바위" in hud.message_label.text
-		and "피해 4" in hud.message_label.get_parsed_text(),
+		and "피해 4" in hud.message_label.get_parsed_text().replace("\u00a0", " "),
 		"실제 바위 두번 클릭은 아군을 두번 밀고 경계 앞에 멈추며 최종HUD로그에 피해 4를 보존한다")
 	point = map.get_global_transform_with_canvas() * (map.map_to_surface(rock.cell) + Vector2(0, -7))
 	await _click(point)
@@ -1279,7 +1279,7 @@ func _test_crate_scene_input() -> void:
 	await _click(point)
 	actions.damaged.disconnect(note_hit)
 	_check(tags_at_hit == (["내구도 6/6", ""] as Array[String]), "공격을 시작하면 옛 내구도 이름표가 타격 전에 사라진다: %s" % [tags_at_hit])
-	_check(crate.hit_points == 2 and units[0].action_left == 0 and "내구도 2/6" in hud.message_label.get_parsed_text(),
+	_check(crate.hit_points == 2 and units[0].action_left == 0 and "내구도 2/6" in hud.message_label.get_parsed_text().replace("\u00a0", " "),
 		"실제 상자 두번 클릭은 피해와 행동 소비를 로그에 반영한다")
 	_check(selection.preview_prop == null and tag_text.call() == "" and is_cracked.call(), "깎인 상자는 겨누지 않아도 금이 가 있다")
 	await _click(point)
