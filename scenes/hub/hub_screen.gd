@@ -34,6 +34,13 @@ var tooltip: HoverTooltip = HoverTooltip.new()
 var cells: ButtonGroup
 ## 지금 고른 칸의 이름. 비었으면 고르지 않았다. 다시 그려도 남는다.
 var selected: String = ""
+## 마우스로 가리킨 아이템 칸의 이름과, 마우스나 포커스로 마지막에 가리킨 칸의 이름. 고르기 전에도 설명 칸이 비지 않게 한다.
+var pointed: String = ""
+var _last_pointed: String = ""
+## 설명 칸을 마지막으로 그릴 때 보인 칸.
+var _drawn_cell: String = ""
+## 설명 칸에서 효과의 조건을 펼쳤는지.
+var fold: ItemComparison.Detail = ItemComparison.Detail.FOLDED
 ## 굴리는 동안처럼 입력을 받지 않는 때. 버튼을 모두 끄지 않고 눌러도 아무 일이 없게 한다.
 var locked: bool = false
 
@@ -87,7 +94,7 @@ func _ready() -> void:
 			left.emit())
 	layout.add_child(leave_button)
 	tooltip.format = ItemCell.format_tooltip
-	tooltip.shown_elsewhere = ItemCell.is_picked
+	tooltip.shown_elsewhere = ItemCell.is_item
 	tooltip.place = _tooltip_spot
 	add_child(tooltip)
 	refresh()
@@ -97,6 +104,8 @@ func _ready() -> void:
 ## 화면을 다시 그린다. 포커스는 같은 이름의 칸이나 버튼에 돌려주고, 없으면 처음 자리로 간다.
 func refresh() -> void:
 	var focused_name: String = _focused_name()
+	# 칸을 새로 만드는 동안 사라지는 칸이 포커스를 잃으며 설명 칸을 또 그리지 않게 한다.
+	pointed = ""
 	cells = ButtonGroup.new()
 	_empty(body)
 	gold.show_amount(rules.loot.gold)
@@ -113,6 +122,7 @@ func refresh_detail() -> void:
 
 
 func _redraw_detail() -> void:
+	_drawn_cell = shown_cell()
 	_empty(detail)
 	_fill_detail()
 	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
@@ -154,6 +164,8 @@ func choose(cell_name: String) -> void:
 			cells.get_pressed_button().set_pressed_no_signal(false)
 		return
 	selected = cell_name
+	# 마우스가 다른 아이템 위에 놓여 있어도 방금 고른 것을 보인다.
+	pointed = ""
 	# 누른 칸은 ButtonGroup이 이미 고른 모양으로 바꿨다. 코드에서 부른 때도 같게 한다.
 	var cell: Button = body.find_child(cell_name, true, false) as Button if not cell_name.is_empty() else null
 	if cell != null:
@@ -168,8 +180,6 @@ func _tooltip_spot(target: Control, tooltip_size: Vector2) -> Vector2:
 	var bounds: Rect2 = tooltip.room()
 	var rect: Rect2 = target.get_global_rect()
 	var above: float = rect.position.y - tooltip_size.y - 4
-	if _explains_below(target):
-		return Vector2(rect.position.x, rect.end.y + 4)
 	if above >= bounds.position.y:
 		return Vector2(rect.position.x, above)
 	var panel: Node = target.get_parent()
@@ -181,11 +191,6 @@ func _tooltip_spot(target: Control, tooltip_size: Vector2) -> Vector2:
 	if beside + tooltip_size.x > bounds.end.x:
 		beside = rect.position.x - tooltip_size.x - 4
 	return Vector2(beside, minf(rect.position.y, detail_panel.global_position.y - tooltip_size.y - 4))
-
-
-## 설명을 늘 아래에 둘 칸인지. 위에 눌러야 할 버튼이 있는 칸에 쓴다.
-func _explains_below(_target: Control) -> bool:
-	return false
 
 
 ## 시설의 이름.
@@ -265,4 +270,67 @@ func item_cell(node_name: String, item: Dictionary, frame: String = "slot_inset"
 	var cell: Button = ItemCell.create(node_name, rules.loot, item, tooltip, cells, frame)
 	cell.set_pressed_no_signal(node_name == selected)
 	cell.pressed.connect(choose.bind(node_name))
+	watch(cell)
 	return cell
+
+
+## 아이템 칸을 가리키는 동안 설명 칸에 그 아이템을 보인다. 키보드로 옮기는 동안에는 고른 것의 버튼이 사라지지 않게 고른 것을 그대로 둔다.
+func watch(cell: Button) -> void:
+	if not ItemCell.is_item(cell):
+		return
+	var cell_name: String = cell.name
+	cell.mouse_entered.connect(point_at.bind(cell_name))
+	cell.focus_entered.connect(func() -> void:
+		_last_pointed = cell_name
+		_follow_pointer())
+	cell.mouse_exited.connect(func() -> void:
+		if pointed == cell_name:
+			point_at(""))
+
+
+func point_at(cell_name: String) -> void:
+	pointed = cell_name
+	if not cell_name.is_empty():
+		_last_pointed = cell_name
+	_follow_pointer()
+
+
+## 보일 아이템이 바뀌었으면 설명 칸을 다시 그린다.
+func _follow_pointer() -> void:
+	if not is_inside_tree() or shown_cell() == _drawn_cell:
+		return
+	fold = ItemComparison.Detail.FOLDED
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	var acting: bool = focused != null and detail.is_ancestor_of(focused)
+	_redraw_detail()
+	if acting:
+		# 설명 칸의 버튼이 사라지므로 포커스는 고른 칸에 둔다.
+		_restore_focus(selected)
+
+
+## 설명 칸에 보일 칸의 이름. 가리킨 것, 고른 것, 마지막으로 가리킨 것, 처음 칸의 순서다.
+func shown_cell() -> String:
+	var default_cell: Control = _first_focus()
+	for cell_name: String in [pointed, selected, _last_pointed, String(default_cell.name) if default_cell != null else ""]:
+		if not cell_name.is_empty() and body.find_child(cell_name, true, false) != null:
+			return cell_name
+	return ""
+
+
+## 고르면 무엇이 되는지 알리는 줄. 아직 고르지 않은 아이템의 동작 버튼 자리에 둔다.
+func make_pick_hint() -> HBoxContainer:
+	return UiType.row([UiType.Glyph.new("mouse_left"), _dim_note(tr("선택"))], 5)
+
+
+func _dim_note(text: String) -> Label:
+	var label: Label = UiType.body(text)
+	label.add_theme_color_override("font_color", UiType.DIM_COLOR)
+	return label
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not HoverTooltip.is_detail_key(event) or detail.find_child(ItemComparison.FOLD, true, false) == null:
+		return
+	fold = ItemComparison.Detail.OPEN if fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
+	refresh_detail()
+	get_viewport().set_input_as_handled()

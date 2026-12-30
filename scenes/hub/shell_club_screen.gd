@@ -351,8 +351,13 @@ func _play_cue(cue: StringName) -> void:
 
 ## 판을 가리키면 그 자리, 아니면 고른 칸, 방금 굴린 결과 순으로 보인다.
 func _fill_detail() -> void:
-	paint_panel(detail_panel, not selected.is_empty() and not board.is_pointing())
-	if _due > 0:
+	var peeked: bool = pointed.begins_with("Prize") and pointed != selected
+	paint_panel(detail_panel, not selected.is_empty() and not board.is_pointing() and not peeked)
+	if peeked:
+		# 가리키는 동안만 보이고, 떠나면 받을 조개나 고른 것으로 돌아간다.
+		paint_panel(detail_panel, false)
+		detail.add_child(UiType.row([_prize_info(int(pointed.trim_prefix("Prize")) as ShellClubRules.Prize), make_pick_hint()], 12))
+	elif _due > 0:
 		_fill_result()
 	elif board.is_pointing():
 		_fill_spot(board.pointed())
@@ -431,14 +436,19 @@ func _fill_buy() -> void:
 
 
 func _fill_prize(prize: ShellClubRules.Prize) -> void:
+	_show_action(_prize_info(prize), tr("교환 %d") % ShellClubRules.PRICES[prize], "Exchange", club.exchange_blocker(prize),
+		club.exchange.bind(prize), "shell")
+
+
+func _prize_info(prize: ShellClubRules.Prize) -> Control:
 	var items: Array = club.prizes[prize]
 	var info: HBoxContainer = UiType.row([], 12)
 	if items.is_empty():
 		info.add_child(_dim(tr("유니크 없음")))
 	for item: Dictionary in items:
-		info.add_child(ItemComparison.summary(club.loot, item, club.party))
-	_show_action(info, tr("교환 %d") % ShellClubRules.PRICES[prize], "Exchange", club.exchange_blocker(prize),
-		club.exchange.bind(prize), "shell")
+		info.add_child(ItemComparison.summary(club.loot, item, club.party, fold))
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return info
 
 
 ## 고른 아군의 솜씨 주사위. 나올 수 있는 면을 모두 늘어놓는다.
@@ -485,7 +495,7 @@ func _fill_spot(spot: Vector2i) -> void:
 		info = UiType.column([_dim(tr("유니크 없음"))])
 	else:
 		# 판의 그림에는 F로 펼칠 설명 창이 없어 조건과 예외를 함께 적는다.
-		info = ItemComparison.summary(club.loot, club.jackpot, club.party, true)
+		info = ItemComparison.summary(club.loot, club.jackpot, club.party, ItemComparison.Detail.ALWAYS)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hints: VBoxContainer = UiType.column([], 4)
 	var reason: String = club.stake_blocker(spot)

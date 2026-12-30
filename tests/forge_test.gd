@@ -568,9 +568,17 @@ func _test_screen_fates() -> void:
 	var opened: ForgeScreen = await _open(small)
 	var tip: String = _button(opened, "Roller_1").tooltip_text
 	_check("명중 +2, 피해 +2" in tip and "무작위로 나뉨" in tip, "d6의 가장 높은 강화: %s" % tip)
+	# 떠 있는 설명은 분해 버튼이나 경고를 가리므로, 고른 주사위의 설명을 아래 칸에 둔다.
+	var limits: Callable = func() -> String: return (opened.detail.find_child("Limits", true, false) as Label).text
+	var first: String = limits.call()
+	(_button(opened, "Roller_1") as Button).button_pressed = true
+	(_button(opened, "Roller_1") as Button).pressed.emit()
+	_check(first != limits.call() and limits.call() == tip.trim_prefix(tip.get_slice("\n", 0) + "\n"), "고른 주사위의 최대 강화가 아래 칸에 보임: %s" % limits.call())
+	_check(opened.tooltip.shown_elsewhere.call(_button(opened, "Roller_1")), "주사위 카드는 떠 있는 설명을 띄우지 않음")
 	_button(opened, "Hold_attack_bonus").button_pressed = true
 	tip = _button(opened, "Roller_1").tooltip_text
 	_check("명중" not in tip and "피해 +2" in tip and "고정한 수치에 나온 강화는 버림" in tip, "고정했을 때의 설명: %s" % tip)
+	_check(limits.call() in tip, "고정하면 아래 칸의 설명도 바뀜: %s" % limits.call())
 	small.party[0].free()
 	small.party[0] = _unit(CombatUnit.Kind.MAGE)
 	small.party[0].weapon = _sword(small)

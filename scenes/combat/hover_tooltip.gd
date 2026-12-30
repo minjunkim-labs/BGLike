@@ -38,7 +38,7 @@ class HoverButton extends Button:
 var hidden_when: Callable = func() -> bool: return false
 ## 참이면 마우스를 쓰는 동안 설명을 거둔다. 대상은 그대로라 F로 고정할 수 있다. 맵에서 겨눌 때 스킬 설명이 대상을 가리지 않게 한다.
 var yields_when: Callable = func() -> bool: return false
-## (대상 Control)을 받아, 같은 설명이 화면의 다른 자리에 이미 보이면 참이다. 고른 아이템의 설명이 옆 칸을 덮지 않게 거두고, F로 펼친 동안만 보인다.
+## (대상 Control)을 받아, 그 설명을 화면의 정해진 칸이 대신 보이면 참이다. 정비와 거점의 아이템은 아래 설명 칸에 보여, 뜬 창이 옆 칸의 이름이나 제목을 덮지 않는다.
 var shown_elsewhere: Callable = func(_target: Control) -> bool: return false
 ## 참이면 설명이 떠 있지 않은 동안 F를 가로채지 않는다. 겨눈 적의 명중률 표가 그 키로 계산을 펼친다.
 var key_taken: Callable = func() -> bool: return false
@@ -248,7 +248,7 @@ func _is_toggle(event: InputEvent) -> bool:
 ## 지금 대상의 자세한 설명을 고정한다. 두 층의 글이면 고정하지 않고 그 자리에서 펼치거나 접는다. 이미 고정한 대상이거나 대상이 스킬이 아니면 고정을 푼다. 할 일이 없으면 false다.
 ## on_owner는 대상을 눌렀다는 뜻이다. 펼칠 것도 고정할 것도 없는 대상의 우클릭은 가로채지 않는다.
 func _toggle_pin(on_owner: bool) -> bool:
-	if hidden_when.call():
+	if hidden_when.call() or is_instance_valid(_owner) and shown_elsewhere.call(_owner):
 		return false
 	if not on_owner and not visible and not pinned.is_open() and key_taken.call():
 		# 단축키로 고른 스킬의 설명이 뒤늦게 떠서 다음 F를 가로채지 않게, 기다리던 것도 거둔다.
@@ -366,7 +366,7 @@ func _update() -> void:
 		return
 	var text: String = text_of(_owner)
 	if text.is_empty() or hidden_when.call() or pinned.is_open_for(_owner) or (_mouse_used and yields_when.call()) \
-			or (not _unfolded and shown_elsewhere.call(_owner)):
+			or shown_elsewhere.call(_owner):
 		hide()
 		return
 	var bounds: Rect2 = room()

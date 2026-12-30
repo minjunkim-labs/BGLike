@@ -51,9 +51,9 @@ static func compare_pair(cell: Button, loot: CombatLoot, items: Array, party: Ar
 	put_detail(cell, loot, items)
 
 
-## 고른 아이템 칸인지. 고르면 아래 칸이 같은 설명을 보인다.
-static func is_picked(target: Control) -> bool:
-	return target is BaseButton and target.has_meta(TIP_META) and (target as BaseButton).button_pressed
+## 아이템 칸인지. 정비와 거점은 가리킨 아이템의 설명을 아래 칸에 보인다.
+static func is_item(target: Control) -> bool:
+	return target.has_meta(TIP_META)
 
 
 ## 효과의 조건과 예외를 F로 펼치게 한다.

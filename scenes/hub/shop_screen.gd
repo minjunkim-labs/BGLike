@@ -245,14 +245,16 @@ func _bag_column() -> Control:
 
 
 func _fill_detail() -> void:
-	paint_panel(detail_panel, not selected.is_empty())
+	var shown: String = shown_cell()
+	var picked: bool = shown == selected
+	paint_panel(detail_panel, picked and not selected.is_empty())
 	for index: int in range(shop.stock.size()):
-		if selected == "Stock%d" % index:
-			_fill_item(shop.stock[index], _buy_button(index), _buy_blocker(index))
+		if shown == "Stock%d" % index and not shop.stock[index].is_empty() and not shop.sold[index]:
+			_fill_item(shop.stock[index], _buy_button(index) if picked else make_pick_hint(), _buy_blocker(index) if picked else "")
 			return
 	for index: int in range(rules.loot.bag.size()):
-		if selected == "Bag%d" % index:
-			_fill_item(rules.loot.bag[index], _sell_button(index), "")
+		if shown == "Bag%d" % index:
+			_fill_item(rules.loot.bag[index], _sell_button(index) if picked else make_pick_hint(), "")
 			return
 	if not shop.has_dealt():
 		for kind: String in DEALS:
@@ -264,9 +266,9 @@ func _fill_detail() -> void:
 
 
 ## 고른 아이템의 이름과 수치표, 효과. 수치표는 낄 수 있는 캐릭터의 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
-func _fill_item(item: Dictionary, action: Button, blocker: String) -> void:
+func _fill_item(item: Dictionary, action: Control, blocker: String) -> void:
 	_place_detail(UiType.icon(ItemCell.icon(rules.loot, item), CombatActionRules.ICON_SIZE),
-		ItemComparison.summary(rules.loot, item, rules.party), action, blocker)
+		ItemComparison.summary(rules.loot, item, rules.party, fold), action, blocker)
 
 
 ## 흥정이나 감정의 결과마다 확률과 바뀌는 값. 굴리기 전에 모두 보인다.
@@ -303,7 +305,7 @@ func _outcome(sides: int, state: String, faces: int, result: String, tone: Color
 	return chip
 
 
-func _place_detail(picture: Control, info: Control, action: Button, blocker: String) -> void:
+func _place_detail(picture: Control, info: Control, action: Control, blocker: String) -> void:
 	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	action.size_flags_horizontal = Control.SIZE_SHRINK_END
 	action.custom_minimum_size = Vector2(ACTION_WIDTH, 24)

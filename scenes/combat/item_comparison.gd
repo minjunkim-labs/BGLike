@@ -2,6 +2,10 @@ class_name ItemComparison
 extends RefCounted
 ## 장비의 수치표와, 캐릭터마다 지금 낀 장비와의 비교. 정비, 상점, 조개 수집 동아리, 재련소, 칸의 설명이 함께 쓴다.
 
+## 설명 칸에서 효과의 조건과 예외를 보이는 방법. 접어 두거나, F로 펼쳤거나, 접을 수 없는 자리라 늘 보인다.
+enum Detail { FOLDED, OPEN, ALWAYS }
+## F로 펼칠 조건이 있을 때만 있는 줄의 이름.
+const FOLD: String = "Fold"
 const BETTER_COLOR: Color = Color("4ade80")
 const WORSE_COLOR: Color = Color("ef4444")
 const SAME_COLOR: Color = Color("9aa3b2")
@@ -124,14 +128,11 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 
 
 ## 설명 칸에 놓는 아이템 하나. 왼쪽에 이름과 수치표, 오른쪽에 효과를 둔다.
-## with_detail은 효과의 조건과 예외까지 적는다. F로 펼칠 칸이 없는 자리에 쓴다.
+## detail은 효과의 조건과 예외를 어떻게 보일지다.
 ## 혼자 끼는 장비의 이름이 표보다 훨씬 길면 효과 글이 좁아지지 않게 효과를 이름 아래로 내린다.
-static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = [], with_detail: bool = false) -> BoxContainer:
+static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = [], detail: Detail = Detail.FOLDED) -> BoxContainer:
 	var units: Array[CombatUnit] = wearers(loot, item, party)
-	var effect: Label = UiType.wrapped(UiType.body(loot.effect_description_of(item)))
-	if with_detail and not loot.effect_detail_of(item).is_empty():
-		effect.text += "\n" + loot.effect_detail_of(item).replace("\n", " · ")
-	effect.visible = not effect.text.is_empty()
+	var effect: Control = effect_block(loot, item, party, detail)
 	var title: Label = name_label(loot, item)
 	var shown: BoxContainer
 	if units.size() == 1 and title.get_minimum_size().x > LONG_NAME:
@@ -142,6 +143,37 @@ static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit]
 		shown = UiType.row([stat_panel(loot, item, units), effect], 10)
 	shown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return shown
+
+
+## 효과 한 줄과 그 조건. 조건이 있으면 F로 펼치고 접는 것을 알린다. party에 낄 수 있는 캐릭터가 없는 장비는 착용 조건을 먼저 붉게 적는다(조건과 예외를 늘 펼치는 좁은 자리는 빼고). 적을 것이 없으면 숨는다.
+static func effect_block(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit], detail: Detail) -> Control:
+	var effect: Label = UiType.wrapped(UiType.body(loot.effect_description_of(item)))
+	effect.visible = not effect.text.is_empty()
+	var block: VBoxContainer = UiType.column([effect], 2)
+	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	block.visible = effect.visible
+	if detail != Detail.ALWAYS and not party.is_empty() and loot.kind_of(item) in ["weapon", "armor"] and wearers(loot, item, party).is_empty():
+		var condition: Label = UiType.wrapped(UiType.body(loot.equip_requirement_blocker(party[0], item)))
+		condition.add_theme_color_override("font_color", UiType.BAD_COLOR)
+		block.add_child(condition)
+		block.move_child(condition, 0)
+		block.visible = true
+	var rules: String = loot.effect_detail_of(item).replace("\n", " · ")
+	if rules.is_empty():
+		return block
+	if detail == Detail.ALWAYS:
+		effect.text += "\n" + rules
+		return block
+	if detail == Detail.OPEN:
+		var more: Label = UiType.wrapped(UiType.note(rules))
+		more.add_theme_color_override("font_color", UiType.DIM_COLOR)
+		block.add_child(more)
+	var act: Label = UiType.note(TranslationServer.tr("접기") if detail == Detail.OPEN else TranslationServer.tr("자세히"))
+	act.add_theme_color_override("font_color", UiType.DIM_COLOR)
+	var fold: HBoxContainer = UiType.row([UiType.keycap("F"), act], 4)
+	fold.name = FOLD
+	block.add_child(fold)
+	return block
 
 
 static func name_label(loot: CombatLoot, item: Dictionary) -> Label:

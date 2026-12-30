@@ -1677,11 +1677,13 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "개미지옥 탈출 힘 내성굴림"
 
 #: scenes/combat/hover_tooltip.gd
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "접기"
 
 #: scenes/combat/hover_tooltip.gd
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/skill_card.gd
 msgid "자세히"
 msgstr "자세히"
@@ -1919,6 +1921,11 @@ msgstr "빈 물약 칸"
 #: scenes/combat/preparation.gd
 msgid "%d막에 회복"
 msgstr "%d막에 회복"
+
+#: scenes/combat/preparation.gd
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr "선택"
 
 #: scenes/combat/preparation.gd
 msgid "되돌릴 수 없음"
@@ -4465,6 +4472,10 @@ msgstr "비용 환급"
 #: scenes/hub/forge_screen.gd
 msgid "결과를 먼저 고르세요"
 msgstr "결과를 먼저 고르세요"
+
+#: scenes/hub/forge_screen.gd
+msgid "이전 수치와 새 수치 중 하나를 고르세요."
+msgstr "이전 수치와 새 수치 중 하나를 고르세요."
 
 #: scenes/hub/forge_screen.gd
 msgid "분해"

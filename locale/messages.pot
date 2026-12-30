@@ -1555,11 +1555,13 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr ""
 
 #: scenes/combat/hover_tooltip.gd
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr ""
 
 #: scenes/combat/hover_tooltip.gd
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/skill_card.gd
 msgid "자세히"
 msgstr ""
@@ -1795,6 +1797,11 @@ msgstr ""
 
 #: scenes/combat/preparation.gd
 msgid "%d막에 회복"
+msgstr ""
+
+#: scenes/combat/preparation.gd
+#: scenes/hub/hub_screen.gd
+msgid "선택"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -4212,6 +4219,10 @@ msgstr ""
 
 #: scenes/hub/forge_screen.gd
 msgid "결과를 먼저 고르세요"
+msgstr ""
+
+#: scenes/hub/forge_screen.gd
+msgid "이전 수치와 새 수치 중 하나를 고르세요."
 msgstr ""
 
 #: scenes/hub/forge_screen.gd

@@ -57,13 +57,10 @@ func _ready() -> void:
 	gold.get_parent().move_child(stones, gold.get_index())
 	tooltip.attach(stones)
 	tooltip.hidden_when = func() -> bool: return dismantle_dialog.visible
+	# 주사위의 설명은 고르면 아래 칸에 보인다.
+	tooltip.shown_elsewhere = func(target: Control) -> bool: return ItemCell.is_item(target) or target.name.begins_with("Roller_")
 	tooltip.format = func(target: Control) -> String:
 		return ItemCell.format_tooltip(target) if target.has_meta(ItemCell.TIP_META) else HoverTooltip.headed(target.tooltip_text)
-
-
-## 주사위 카드의 바로 위에는 `고정` 버튼이 있다.
-func _explains_below(target: Control) -> bool:
-	return target.name.begins_with("Roller_")
 
 
 func _title() -> String:
@@ -127,6 +124,7 @@ func _gear_cell(slot_place: String, slot_index: int, unit: CombatUnit) -> Contro
 	# 결과를 고르기 전에는 다른 장비로 옮기지 못한다.
 	cell.disabled = not forge.pending.is_empty() and not cell.button_pressed
 	cell.pressed.connect(select.bind(slot_place, slot_index))
+	watch(cell)
 	return cell
 
 
@@ -342,14 +340,18 @@ func _add_rollers(item: Dictionary) -> void:
 	var allies: Array[int] = forge.rollers()
 	if roller not in allies:
 		roller = allies.reduce(func(best: int, ally: int) -> int: return ally if _sides(ally) > _sides(best) else best) if not allies.is_empty() else -1
+	work.add_child(UiType.row([ForgeMarks.FateMark.new(ForgeMarks.Fate.BROKEN), _dim_label(tr("파손되면 장비가 소멸합니다."))], 5))
 	var line: HBoxContainer = UiType.row([], 6)
 	work.add_child(line)
 	var group: ButtonGroup = ButtonGroup.new()
 	var now: int = _points(item, stats.filter(func(stat: String) -> bool: return stat not in held))
 	for ally: int in allies:
-		line.add_child(_roller_card(ally, ForgeRules.odds(_sides(ally), stats.size(), stats.size() - held.size(),
-			forge.party[ally].get_absolute_faces(CombatUnit.Ability.STRENGTH)), now, group))
-	work.add_child(UiType.row([ForgeMarks.FateMark.new(ForgeMarks.Fate.BROKEN), _dim_label(tr("파손되면 장비가 소멸합니다."))], 5))
+		line.add_child(_roller_card(ally, _odds(ally, item), now, group))
+
+
+func _odds(ally: int, item: Dictionary) -> ForgeRules.Odds:
+	var count: int = forge.loot.enhanceable_stats(item).size()
+	return ForgeRules.odds(_sides(ally), count, count - held.size(), forge.party[ally].get_absolute_faces(CombatUnit.Ability.STRENGTH))
 
 
 func _sides(ally: int) -> int:
@@ -398,7 +400,9 @@ func _roller_card(ally: int, odds: ForgeRules.Odds, now: int, group: ButtonGroup
 	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 	card.add_child(lines)
 	card.tooltip_text = _odds_text(unit, odds)
-	card.pressed.connect(func() -> void: roller = ally)
+	card.pressed.connect(func() -> void:
+		roller = ally
+		refresh_detail())
 	return card
 
 
@@ -414,7 +418,7 @@ func _fate_name(fate: ForgeMarks.Fate) -> String:
 	return {ForgeMarks.Fate.BROKEN: tr("파손"), ForgeMarks.Fate.SAME: tr("유지"), ForgeMarks.Fate.BETTER: tr("성공")}[fate]
 
 
-## 올렸을 때 보이는 규칙.
+## 주사위의 규칙. 고른 주사위의 것을 첫 줄만 빼고 아래 칸에 보인다.
 func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 	var stats: Array[String] = forge.loot.enhanceable_stats(_shown_item())
 	var most: int = mini(ForgeRules.total_of(CombatChecks.face_value(odds.sides, odds.sides - odds.absolutes)), CombatLoot.ENHANCE_LIMIT)
@@ -540,8 +544,17 @@ func _fill_detail() -> void:
 	leave_button.disabled = locked or not forge.pending.is_empty()
 	leave_button.tooltip_text = tr("결과를 먼저 고르세요") if leave_button.disabled and not locked else ""
 	var item: Dictionary = _shown_item()
-	# 굴린 결과가 나온 장비는 위의 결과 칸이 이미 보인다.
+	var shown: String = shown_cell()
+	for slot: Array in forge.gear_slots():
+		if shown == _cell_name(slot[0], slot[1]) and shown != selected and not locked and forge.pending.is_empty():
+			_fill_peek(forge.item_at(slot[0], slot[1]))
+			return
+	# 굴린 결과가 나온 장비는 위의 결과 칸이 이미 보인다. 여기에는 지금 할 일만 남긴다.
 	if item.is_empty() or _has_result():
+		if not forge.pending.is_empty() and not locked:
+			paint_panel(detail_panel, false)
+			detail.add_child(UiType.row([UiType.icon(ItemCell.icon(forge.loot, item), CombatActionRules.ICON_SIZE),
+				UiType.body(tr("이전 수치와 새 수치 중 하나를 고르세요."))], 8))
 		return
 	paint_panel(detail_panel, true)
 	var item_name: Label = UiType.subject(forge.loot.name_of(item))
@@ -551,6 +564,13 @@ func _fill_detail() -> void:
 	head.add_child(_dismantle_button(item))
 	if not stats.is_empty():
 		_add_cost(item)
+
+
+## 가리키기만 한 장비. 고르면 나오는 버튼 자리에 고르는 법을 둔다.
+func _fill_peek(item: Dictionary) -> void:
+	paint_panel(detail_panel, false)
+	detail.add_child(UiType.row([UiType.icon(ItemCell.icon(forge.loot, item), CombatActionRules.ICON_SIZE),
+		ItemComparison.summary(forge.loot, item, [], fold), make_pick_hint()], 8))
 
 
 func _dismantle_button(item: Dictionary) -> Button:
@@ -587,8 +607,14 @@ func _add_cost(item: Dictionary) -> void:
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	button.add_child(content)
-	var line: HBoxContainer = UiType.row([make_step_mark(3), button], 6)
-	line.alignment = BoxContainer.ALIGNMENT_END
+	# 고른 주사위로 얼마나 강해지는지는 떠 있는 설명 대신 버튼 왼쪽에 둔다. 설명 창은 분해 버튼이나 경고를 가린다.
+	var limits: Label = UiType.wrapped(_dim_label(""))
+	limits.name = "Limits"
+	limits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	limits.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if roller >= 0:
+		limits.text = "\n".join(_odds_text(forge.party[roller], _odds(roller, item)).split("\n").slice(1))
+	var line: HBoxContainer = UiType.row([limits, make_step_mark(3), button], 6)
 	detail.add_child(line)
 
 

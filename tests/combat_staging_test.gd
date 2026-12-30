@@ -563,18 +563,30 @@ func _test_preparation_state() -> void:
 	await process_frame
 	ck(panel.potion_notice.visible and "물약 1개" in panel.potion_notice.text and not panel.enable_button.visible,
 		"가방에 물약이 있으면 진행 버튼 옆에 안내를 보임: " + panel.potion_notice.text)
-	# 칸에 올리면 효과 한 줄만, F를 누르면 조건과 예외까지 보인다. 다른 칸으로 가면 접힌다.
+	# 칸을 가리키면 아래 칸에 효과 한 줄만, F를 누르면 조건과 예외까지 보인다. 다른 칸으로 가면 접힌다.
 	panel.loot.bag.append(panel.loot.make_item("bracken_armor"))
 	panel.refresh()
-	var tip: HoverTooltip = panel._tooltip
-	var armor_cell: Control = panel.find_child("BagItem1", true, false)
-	armor_cell.grab_focus()
-	ck("자세히" in tip.text_of(armor_cell) and "보스 제외" not in tip.text_of(armor_cell), "올리면 핵심과 F 안내만 보임: " + tip.text_of(armor_cell))
-	tip._toggle_pin(false)
-	ck("보스 제외" in tip.text_of(armor_cell), "F를 누르면 예외가 보임: " + tip.text_of(armor_cell))
+	(panel.find_child("BagItem1", true, false) as Control).grab_focus()
+	ck("자세히" in _words(panel.detail) and "보스 제외" not in _words(panel.detail), "가리키면 핵심과 F 안내만 보임: " + _words(panel.detail))
+	var unfold: InputEventKey = InputEventKey.new()
+	unfold.physical_keycode = KEY_F
+	unfold.pressed = true
+	panel._input(unfold)
+	ck("보스 제외" in _words(panel.detail) and "접기" in _words(panel.detail), "F를 누르면 예외가 보임: " + _words(panel.detail))
 	(panel.find_child("BagItem0", true, false) as Control).grab_focus()
-	ck("보스 제외" not in tip.text_of(armor_cell), "다른 칸으로 가면 접힘")
+	ck("보스 제외" not in _words(panel.detail), "다른 칸으로 가면 접힘")
+	(panel.find_child("BagItem1", true, false) as Control).grab_focus()
+	ck("보스 제외" not in _words(panel.detail), "돌아와도 접혀 있음")
 	ck((panel.find_child("Ability_strength", true, false) as Control).get_tooltip(Vector2.ZERO).is_empty(), "능력치 칸은 기본 툴팁을 함께 띄우지 않음")
 	panel.queue_free()
 	warrior.free()
 	archer.free()
+
+
+## top 아래에 보이는 글을 모두 잇는다.
+func _words(top: Node) -> String:
+	var words: PackedStringArray = []
+	for label: Node in top.find_children("*", "Label", true, false):
+		if (label as Label).is_visible_in_tree():
+			words.append((label as Label).text)
+	return " ".join(words)

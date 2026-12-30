@@ -1264,12 +1264,12 @@ func _test_crate_loot_flow() -> void:
 			and (clean.find_child("Gold", true, false) as GoldAmount).number.text == str(loot.gold),
 			"받은 골드 %d의 보상 줄" % case[0])
 		clean.hide()
-	# 아무것도 고르지 않은 상세 칸에는 설명 문장을 두지 않는다.
+	# 아이템이 하나도 없으면 상세 칸에 아무 글도 없고, 있으면 고르기 전에도 첫 아이템을 보인다.
 	var kept: Array[Dictionary] = loot.bag.duplicate()
 	loot.bag.clear()
 	for rewards: Array in [[] as Array[Dictionary], [loot.make_item("healing_potion")] as Array[Dictionary]]:
 		clean.open_rewards(loot, battle.get("party"), rewards, false, false, 0)
-		_check(clean.detail.get_child_count() == 0, "정비 상세의 빈 상태에는 글이 없음")
+		_check((clean.detail.get_child_count() == 0) == rewards.is_empty() and clean.detail_panel.visible != rewards.is_empty(), "아이템이 없을 때만 정비 상세가 비어 있음")
 		clean.hide()
 	loot.bag.assign(kept)
 	main.queue_free()
@@ -1633,8 +1633,8 @@ func _check_focus_tooltip(preparation: CombatPreparation, button_name: String, s
 	await create_timer(0.6).timeout
 	await process_frame
 	var rect: Rect2 = _tooltip_rect(preparation, text)
-	if ItemCell.is_picked(button):
-		_check(not rect.has_area() and preparation.detail.find_child("Stats", true, false) != null, "%s: 고른 %s는 아래 칸에만 설명함" % [size, button_name])
+	if ItemCell.is_item(button):
+		_check(not rect.has_area() and preparation.detail.find_child("Stats", true, false) != null, "%s: %s는 아래 칸에만 설명함" % [size, button_name])
 		return
 	_check(rect.has_area() and screen.encloses(rect) and preparation.get_global_rect().encloses(rect),
 		"%s: 포커스된 %s의 설명이 화면 안에 보임: %s" % [size, button_name, rect])
@@ -2191,12 +2191,24 @@ func _test_preparation_badge_and_run_track() -> void:
 	warrior.hit_points = full_hp
 	prep.refresh()
 	await process_frame
-	# 고른 아이템의 설명은 아래 칸에 있으므로 옆 칸을 덮는 설명을 거둔다. F로 펼친 조건과 예외는 그대로 보인다.
+	# 고르기 전에도 가리킨 아이템이 아래 칸에 나오고, 옆 칸을 덮는 설명은 뜨지 않으며, 고르기 전과 뒤에 배치가 그대로다.
 	reward_cell = prep.content.find_child("Item0", true, false) as Button
-	_check(not ItemCell.is_picked(reward_cell), "고르지 않은 칸은 올리면 설명이 뜸")
-	reward_cell.button_pressed = true
-	_check(ItemCell.is_picked(reward_cell), "고른 칸은 설명을 거둠")
-	reward_cell.button_pressed = false
+	var reward_name: String = loot.name_of(rewards[0])
+	var hint: Callable = func() -> bool: return "선택" in _shown_texts(prep.detail)
+	var layout: Rect2 = prep.content.get_global_rect()
+	_check(prep.detail_panel.visible and reward_name in _shown_texts(prep.detail) and hint.call(), "정비를 열면 첫 보상을 아래 칸에 보임: %s" % [_shown_texts(prep.detail)])
+	reward_cell.grab_focus()
+	await create_timer(0.7).timeout
+	_check(not prep._tooltip.visible, "아이템 칸은 떠 있는 설명을 띄우지 않음")
+	reward_cell.pressed.emit()
+	await process_frame
+	await process_frame
+	_check(prep.state.selected_kind == "reward" and reward_name in _shown_texts(prep.detail) and not hint.call(), "고르면 같은 자리에 버튼이 나옴")
+	_check(prep.content.get_global_rect() == layout, "고르기 전과 뒤에 배치가 그대로: %s, %s" % [layout, prep.content.get_global_rect()])
+	prep.state.clear_selection()
+	prep.refresh()
+	await process_frame
+	await process_frame
 	var placed: Rect2 = (prep.find_child("Health0", true, false) as Control).get_global_rect()
 	_check(placed == Rect2(placed.position.round(), placed.size.round()) and placed.size.y == 5.0, "체력 막대는 정수 px 자리와 크기: %s" % placed)
 
@@ -2567,3 +2579,12 @@ func _test_unique_effect_hooks(loot: CombatLoot) -> void:
 
 	warrior.free()
 	archer.free()
+
+
+## top 아래에 보이는 글.
+func _shown_texts(top: Node) -> PackedStringArray:
+	var texts: PackedStringArray = []
+	for label: Node in top.find_children("*", "Label", true, false):
+		if (label as Label).is_visible_in_tree():
+			texts.append((label as Label).text)
+	return texts

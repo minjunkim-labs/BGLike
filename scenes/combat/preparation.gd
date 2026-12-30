@@ -93,6 +93,14 @@ var _tooltip: HoverTooltip = HoverTooltip.new()
 var _drag_targets: Array[Control] = []
 ## 마우스나 포커스가 놓인 아이템 칸. 비었으면 고른 칸을 대신 쓴다. 이 아이템을 받을 수 있는 캐릭터의 카드와 칸을 초록 테두리로 알린다.
 var _pointed: Control
+## _pointed를 마우스로 가리켰는지. 키보드로 옮기는 동안에는 고른 것의 버튼이 사라지지 않게 설명 칸을 고른 것에 둔다.
+var _hovering: bool = false
+## 마지막으로 가리킨 아이템의 자리([종류, 번호, 물약 칸]). 마우스가 떠나도 설명 칸이 비지 않게 한다.
+var _last_pointed: Array = []
+## 설명 칸에 지금 보이는 자리. 없으면 비어 있다.
+var _shown_slot: Array = []
+## 설명 칸에서 효과의 조건을 펼쳤는지.
+var _fold: ItemComparison.Detail = ItemComparison.Detail.FOLDED
 ## 런 트랙이 3막 전체를 보이는지. 꺼지면 다음에 갈 막만 보인다.
 var _whole_run: bool = true
 
@@ -218,7 +226,7 @@ func _ready() -> void:
 	UiText.shade_behind(discard_dialog)
 	_tooltip.hidden_when = func() -> bool: return discard_dialog.visible or get_viewport().gui_is_dragging()
 	_tooltip.format = ItemCell.format_tooltip
-	_tooltip.shown_elsewhere = ItemCell.is_picked
+	_tooltip.shown_elsewhere = ItemCell.is_item
 	add_child(_tooltip)
 	hide()
 
@@ -423,9 +431,15 @@ func _render_card(index: int) -> void:
 	UiType.as_subject(name_line, DOWN_COLOR if down else GOLD_COLOR)
 	name_line.name = "Name%d" % index
 	name_line.position = Vector2(CARD_TEXT_X, 4)
-	if down:
-		name_line.text += "  " + tr("전투 불능")
 	_fit_card_text(name_line)
+	if down:
+		# 이름과 한 글로 두면 영어에서 뒤가 잘린다. 작은 글자로 이름 뒤에 두고, 이름이 길면 이름을 줄인다.
+		var state_line: Label = _label(area, tr("전투 불능"), DOWN_COLOR, false)
+		state_line.name = "Down%d" % index
+		var state_width: float = state_line.get_minimum_size().x
+		name_line.size.x = minf(name_line.get_theme_font("font").get_string_size(name_line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_line.get_theme_font_size("font_size")).x + 1.0,
+			CARD_SLOT_X - CARD_TEXT_X - 10.0 - state_width)
+		state_line.position = Vector2(CARD_TEXT_X + name_line.size.x + 6.0, 7)
 	# HP는 막대와 한 줄에, AC와 이동은 그 아래에 이름을 붙여 둔다.
 	var bar: ProgressBar = ProgressBar.new()
 	bar.name = "Health%d" % index
@@ -563,8 +577,42 @@ func _ability_slot(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
 
 func select_cell(kind: String, index: int, slot: int = -1) -> void:
 	if state.select_item(kind, index, slot):
+		_hovering = false
 		_render_detail()
 		_mark_receivers()
+
+
+## 설명 칸에 보일 자리. 가리킨 아이템, 고른 칸, 마지막으로 가리킨 아이템, 첫 아이템의 순서다. 보일 것이 없으면 비어 있다.
+func _slot_to_show() -> Array:
+	var pointed: Array = _slot_of(_pointed)
+	if (_hovering or not state.has_selection()) and not pointed.is_empty() and not state.item_at(pointed[0], pointed[1], pointed[2]).is_empty():
+		return pointed
+	if state.has_selection():
+		return [state.selected_kind, state.selected_index, state.selected_slot]
+	var slots: Array[Array] = []
+	if not _last_pointed.is_empty():
+		slots.append(_last_pointed)
+	slots.append_array([["reward", 0, -1], ["bag", 0, -1]])
+	for index: int in range(party.size()):
+		slots.append_array([["weapon", index, -1], ["armor", index, -1], ["potion", index, 0]])
+	for slot: Array in slots:
+		if not state.item_at(slot[0], slot[1], slot[2]).is_empty():
+			return slot
+	return []
+
+
+func _slot_of(control: Control) -> Array:
+	if not is_instance_valid(control) or not control.has_meta("slot"):
+		return []
+	return [control.get_meta("drop_kind"), control.get_meta("drop_index"), control.get_meta("slot")]
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or discard_dialog.visible or not HoverTooltip.is_detail_key(event) or detail.find_child(ItemComparison.FOLD, true, false) == null:
+		return
+	_fold = ItemComparison.Detail.OPEN if _fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
+	_render_detail()
+	get_viewport().set_input_as_handled()
 
 
 func _render_detail() -> void:
@@ -572,17 +620,19 @@ func _render_detail() -> void:
 	for child: Node in detail.get_children():
 		detail.remove_child(child)
 		child.queue_free()
+	_shown_slot = _slot_to_show()
+	var picked: bool = _shown_slot == [state.selected_kind, state.selected_index, state.selected_slot]
 	detail_panel.add_theme_stylebox_override("panel",
-		_themed_panel_style("HudAccentFrame" if state.has_selection() else "HudPanel", 6))
-	detail_panel.visible = state.has_selection()
-	if not state.has_selection():
+		_themed_panel_style("HudAccentFrame" if picked else "HudPanel", 6))
+	detail_panel.visible = not _shown_slot.is_empty()
+	if _shown_slot.is_empty():
 		_link_detail_focus([])
 		return
-	var selected_kind: String = state.selected_kind
-	var selected_index: int = state.selected_index
-	var selected_slot: int = state.selected_slot
-	var owner_unit: CombatUnit = state.selected_owner()
-	var item: Dictionary = state.selected_item()
+	var selected_kind: String = _shown_slot[0]
+	var selected_index: int = _shown_slot[1]
+	var selected_slot: int = _shown_slot[2]
+	var owner_unit: CombatUnit = null if selected_kind in ["reward", "bag"] else party[selected_index]
+	var item: Dictionary = state.item_at(selected_kind, selected_index, selected_slot)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	detail.add_child(row)
@@ -610,8 +660,15 @@ func _render_detail() -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 2)
 	row.add_child(info)
-	if not item.is_empty() and not loot.effect_description_of(item).is_empty():
-		_label(info, loot.effect_description_of(item))
+	if not item.is_empty():
+		info.add_child(ItemComparison.effect_block(loot, item, party if owner_unit == null else ([] as Array[CombatUnit]), _fold))
+	if not picked:
+		# 고르면 나오는 버튼 자리에 고르는 법을 둔다.
+		var how: Label = UiType.body(tr("선택"))
+		how.add_theme_color_override("font_color", DIM_COLOR)
+		info.add_child(UiType.row([UiType.Glyph.new("mouse_left"), how], 5))
+		_link_detail_focus([])
+		return
 	var actions: HFlowContainer = HFlowContainer.new()
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_theme_constant_override("h_separation", 6)
@@ -834,18 +891,24 @@ func _drag_slot(control: Control, kind: String, index: int, slot: int = -1) -> v
 	control.set_meta("drop_index", index)
 	_drag_targets.append(control)
 	if control is Button:
-		var point: Callable = func() -> void: _point_at(control)
+		var point: Callable = func() -> void:
+			_hovering = true
+			_point_at(control)
+		var focus: Callable = func() -> void:
+			_hovering = false
+			_point_at(control)
 		var leave: Callable = func() -> void:
 			if _pointed == control:
 				_point_at(null)
 		# 마우스가 떠나면 키보드 포커스가 남은 칸으로 돌아간다.
 		var unhover: Callable = func() -> void:
 			if _pointed == control:
+				_hovering = false
 				var focused: Control = get_viewport().gui_get_focus_owner()
 				_point_at(focused if focused is Button and focused in _drag_targets else null)
 		control.set_meta("slot", slot)
 		control.mouse_entered.connect(point)
-		control.focus_entered.connect(point)
+		control.focus_entered.connect(focus)
 		control.mouse_exited.connect(unhover)
 		control.focus_exited.connect(leave)
 	control.set_drag_forwarding(
@@ -857,6 +920,20 @@ func _drag_slot(control: Control, kind: String, index: int, slot: int = -1) -> v
 func _point_at(control: Control) -> void:
 	_pointed = control
 	_mark_receivers()
+	if not is_inside_tree():
+		return
+	var pointed: Array = _slot_of(control)
+	if not pointed.is_empty() and not state.item_at(pointed[0], pointed[1], pointed[2]).is_empty():
+		_last_pointed = pointed
+	if get_viewport().gui_is_dragging() or _slot_to_show() == _shown_slot:
+		return
+	_fold = ItemComparison.Detail.FOLDED
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	var acting: bool = focused != null and detail.is_ancestor_of(focused)
+	_render_detail()
+	# 설명 칸의 버튼이 사라지므로 포커스는 고른 칸에 둔다.
+	if acting and _cells.get_pressed_button() != null:
+		_cells.get_pressed_button().grab_focus()
 
 
 ## 끌기 전에도 누가 받을 수 있는지 보이게, 가리키거나 고른 아이템을 끌 때와 같은 초록 테두리를 캐릭터 카드와 그 칸에 두른다.

@@ -47,7 +47,7 @@ func _run() -> void:
 	await _test_flow()
 	await _test_pause_while_rolling()
 	await _test_shown_values()
-	await _test_tooltip_spot()
+	await _test_item_preview()
 	await _test_fallen_ally_and_full_bag()
 	await _test_no_hub()
 	await _test_receivers()
@@ -529,11 +529,10 @@ func _test_shown_values() -> void:
 	await _close(battle)
 
 
-## 진열대와 가방의 설명은 다른 판과 아래 칸의 제목을 가리지 않는다. F로 펼친 동안만 흥정·감정 판의 위 끝에 닿을 수 있다.
-func _test_tooltip_spot() -> void:
+## 가리킨 아이템은 아래 칸에 나온다. 떠 있는 설명이 다른 글자를 가리지 않고, 고르기 전과 뒤에 배치가 그대로다. F는 조건을 펼치고 접는다.
+func _test_item_preview() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	var loot: CombatLoot = battle.loot
-	battle.party[0].armor = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 3})
 	await _win(battle)
 	_to_hub(battle)
 	var unique: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6, "intelligence_modifier": 1})
@@ -544,30 +543,45 @@ func _test_tooltip_spot() -> void:
 	shop.shop.stock[2] = unique
 	for locale: String in ["en", "ko"]:
 		TranslationServer.set_locale(locale)
+		shop.choose("")
 		shop.refresh()
-		var shelf: Control = shop.body.get_child(0).get_child(0) as Control
-		var deals: Control = shop.body.get_child(0).get_child(1) as Control
-		for cell_name: String in ["Stock0", "Stock1", "Stock2", "Stock3", "Bag0", "Bag5", "Bag6"]:
+		await process_frame
+		await process_frame
+		var body: Rect2 = shop.body.get_global_rect()
+		var panel: Rect2 = shop.detail_panel.get_global_rect()
+		_check(shop.detail_panel.visible and shop.detail.find_child("Buy", true, false) == null, "%s: 고르기 전에도 아래 칸이 비지 않고, 살 수는 없음" % locale)
+		for cell_name: String in ["Stock0", "Stock2", "Stock3", "Bag0", "Bag6"]:
 			var cell: Control = shop.find_child(cell_name, true, false) as Control
-			var in_bag: bool = cell_name.begins_with("Bag")
-			shop.leave_button.grab_focus()
-			cell.grab_focus()
-			await create_timer(0.7).timeout
-			for unfold: bool in [false, true]:
-				if unfold:
-					shop.tooltip._toggle_pin(false)
-				var tip: Rect2 = shop.tooltip.get_global_rect()
-				# 제목은 아래 칸의 왼쪽 반에 있다.
-				var heading: Rect2 = shop.detail_panel.get_global_rect()
-				heading.size.x *= 0.5
-				_check(shop.tooltip.is_active(cell) and not tip.intersects(cell.get_global_rect()) and not tip.intersects(heading) and (unfold and not in_bag or not tip.intersects(deals.get_global_rect()))
-					and not (in_bag and tip.intersects(shelf.get_global_rect())), "%s, %s의 설명이 다른 판을 가리지 않음: %s" % [locale, cell_name, tip])
-		(shop.find_child("Stock0", true, false) as Control).grab_focus()
-		await create_timer(0.7).timeout
-		_check(shop.tooltip.visible, "물건의 설명이 뜸")
-		(shop.find_child("Haggle1", true, false) as Control).grab_focus()
-		await _press(KEY_ENTER)
-		_check(shop.selected == "Haggle1" and not shop.tooltip.visible, "흥정을 고르면 물건의 설명을 닫음")
+			var item: Dictionary = shop.shop.stock[int(cell_name[5])] if cell_name.begins_with("Stock") else unique
+			cell.mouse_entered.emit()
+			await create_timer(0.6).timeout
+			_check(loot.name_of(item) in _texts(shop.detail) and not shop.tooltip.visible, "%s: %s을 가리키면 아래 칸에만 나옴: %s" % [locale, cell_name, _texts(shop.detail)])
+			cell.mouse_exited.emit()
+			_check(loot.name_of(item) in _texts(shop.detail), "%s: 떠나도 마지막에 본 것이 남음" % locale)
+			shop.choose(cell_name)
+			await process_frame
+			await process_frame
+			_check(shop.body.get_global_rect() == body and shop.detail_panel.get_global_rect() == panel, "%s: %s을 골라도 배치가 그대로" % [locale, cell_name])
+			_check(shop.detail.get_combined_minimum_size().y <= panel.size.y - 12.0, "%s: %s의 설명이 칸에서 넘치지 않음" % [locale, cell_name])
+			shop.choose("")
+	# 고른 뒤 다른 것을 가리키면 그것을 보였다가, 떠나면 고른 것으로 돌아온다.
+	shop.choose("Stock0")
+	var chosen: String = loot.name_of(shop.shop.stock[0])
+	(shop.find_child("Stock2", true, false) as Control).mouse_entered.emit()
+	var folded: int = _texts(shop.detail).size()
+	_check(loot.name_of(unique) in _texts(shop.detail) and shop.detail.find_child("Buy", true, false) == null and "자세히" in _texts(shop.detail), "고른 뒤에도 가리킨 것을 보임")
+	await _press(KEY_F)
+	_check(_texts(shop.detail).size() == folded + 1 and "접기" in _texts(shop.detail), "F로 조건을 펼침: %s" % [_texts(shop.detail)])
+	await _press(KEY_F)
+	_check(_texts(shop.detail).size() == folded and "자세히" in _texts(shop.detail), "F로 다시 접음")
+	(shop.find_child("Stock2", true, false) as Control).mouse_exited.emit()
+	# 아무도 못 끼는 장비는 착용 조건을 적는다.
+	var bow: Dictionary = loot.make_item("oji_bow")
+	loot.bag[0] = bow
+	(shop.find_child("Bag0", true, false) as Control).mouse_entered.emit()
+	_check(loot.equip_requirement_blocker(battle.party[0], bow) in _texts(shop.detail), "아무도 못 끼는 장비의 착용 조건: %s" % [_texts(shop.detail)])
+	(shop.find_child("Bag0", true, false) as Control).mouse_exited.emit()
+	_check(chosen in _texts(shop.detail) and shop.detail.find_child("Buy", true, false) != null, "떠나면 고른 것과 구매 버튼으로 돌아옴")
 	await _close(battle)
 
 

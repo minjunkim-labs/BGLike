@@ -1683,11 +1683,13 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "Antlion Pit escape Strength save"
 
 #: scenes/combat/hover_tooltip.gd
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "Less"
 
 #: scenes/combat/hover_tooltip.gd
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/skill_card.gd
 msgid "자세히"
 msgstr "More"
@@ -1865,7 +1867,11 @@ msgid_plural ""
 "가방이 %d칸 부족합니다.\n"
 "아이템을 장착하거나, 물약 칸에 넣거나, 버리세요."
 msgstr[0] ""
+"The bag is %d slot short.\n"
+"Equip gear, hand out potions, or discard bag items to make room."
 msgstr[1] ""
+"The bag is %d slots short.\n"
+"Equip gear, hand out potions, or discard bag items to make room."
 
 #: scenes/combat/preparation.gd
 #: scenes/help_pages.gd
@@ -1926,6 +1932,11 @@ msgstr "Empty Potion Slot"
 #: scenes/combat/preparation.gd
 msgid "%d막에 회복"
 msgstr "Back in act %d"
+
+#: scenes/combat/preparation.gd
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr "Select"
 
 #: scenes/combat/preparation.gd
 msgid "되돌릴 수 없음"
@@ -4473,6 +4484,10 @@ msgstr "Refund"
 #: scenes/hub/forge_screen.gd
 msgid "결과를 먼저 고르세요"
 msgstr "Choose a result first"
+
+#: scenes/hub/forge_screen.gd
+msgid "이전 수치와 새 수치 중 하나를 고르세요."
+msgstr "Choose the old stats or the new ones."
 
 #: scenes/hub/forge_screen.gd
 msgid "분해"
