@@ -101,7 +101,7 @@ func dice() -> Control:
 			_card(_failure_face(), tr("언제나 실패"), [
 				_line(tr("주사위마다 한 면이 ×입니다.")),
 				_line(tr("피해에서는 가장 낮은 눈으로 셉니다."))]),
-			_card(UiType.row(standard, 0), tr("AC와 DC: 굴리지 않고 정해진 표준값을 씁니다"), [
+			_card(UiType.row(standard, 0), tr("AC와 DC: 굴리지 않고 표준값을 씁니다"), [
 				_line(tr("AC = 민첩 표준값 + 레벨 + 장비")),
 				_line(tr("스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비")),
 				_line(tr("피해 굴림에는 유리와 불리가 없습니다."))], 1.6),
@@ -130,7 +130,7 @@ func odds() -> Control:
 	return UiType.column([
 		UiType.heading(tr("두 번 굴려 하나를 고릅니다")),
 		sides,
-		_cards([_weigh(2, 1, tr("둘이 겹치면 많은 쪽을 따릅니다.")), _weigh(1, 1, tr("수가 같으면 한 번만 굴립니다."))]),
+		_cards([_weigh(2, 1, tr("많은 쪽을 따릅니다.")), _weigh(1, 1, tr("같으면 한 번만 굴립니다."))]),
 	], GAP)
 
 

@@ -575,7 +575,7 @@ func _test_spawned_portrait_input() -> void:
 	status_unit.status_effects.clear()
 	var spawn_events: Array[int] = [0]
 	actions.logged.connect(func(message: String) -> void:
-		if " 1마리를 낳음" in message:
+		if " 1마리 소환" in message:
 			spawn_events[0] += 1)
 	actions.movement_animation = Callable()
 	actions.attack_animation = Callable()

@@ -544,7 +544,7 @@ func _test_popup_looks() -> void:
 	await process_frame
 	var heights: Dictionary[String, float] = {}
 	for case: Array in [["9", "", "damage"], ["10", "", "big"], ["3", "poison", "poison"], ["3", "burn", "burn"], ["8", "heal", "heal"],
-			["+2", "stone_armor", "plain"], ["빗나감", "", "miss"], ["회피", "", "dodge"], ["버팀", "", "resist"], ["낙사", "", "fall"]]:
+			["+2", "stone_armor", "plain"], ["빗나감", "", "miss"], ["회피", "", "dodge"], ["저항", "", "resist"], ["낙사", "", "fall"]]:
 		var popup: CombatPopup = presentation.show_feedback(unit, case[0], [], case[1])
 		_check(popup.text == case[0] and popup.kind == case[2], "%s 팝업의 종류는 %s: %s" % [case[0], case[2], popup.kind])
 		_check(not popup.has_node("Art/Fallback") and popup.has_node("Art/Burst") == (case[2] == "big"),
@@ -593,7 +593,7 @@ func _test_popup_looks() -> void:
 	# 지금 언어들의 낱말은 모두 도트 글자표로 그릴 수 있다.
 	for locale: String in ["ko", "en"]:
 		TranslationServer.set_locale(locale)
-		for word: String in ["빗나감", "회피", "버팀", "낙사"]:
+		for word: String in ["빗나감", "회피", "저항", "낙사"]:
 			var shown: CombatPopup = presentation.show_feedback(unit, tr(word))
 			_check(CombatPopup.sheet_of(shown.kind) == "letters" and not shown.has_node("Art/Fallback"),
 				"%s의 %s은(는) 도트 글자로 뜬다: %s" % [locale, word, shown.text])
@@ -651,7 +651,7 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 	var floor_offset: float = unit.floor_offset_y
 	var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
 	# 기준 자리에서 떠오르지 못할 만큼만, 그리고 기준 자리까지 덮도록 가짜 HUD를 놓는다. 마지막 값은 높은 칸에 선 만큼의 높이다.
-	for case: Array in [["", 4.0, false, 0.0], ["", -4.0, false, 0.0], ["", -4.0, false, -8.0], ["stone_armor", -4.0, true, 0.0]]:
+	for case: Array in [["", 4.0, false, 0.0], ["", -4.0, false, 0.0], ["", -4.0, false, -8.0], ["phalanx", -4.0, true, 0.0]]:
 		var probe: CombatPopup = presentation.show_feedback(unit, "5", [], case[0])
 		var above: float = (CombatPresentation.FEEDBACK_STATUS_GAP + probe.size.y) * scale
 		unit.floor_offset_y = floor_offset + float(case[3])

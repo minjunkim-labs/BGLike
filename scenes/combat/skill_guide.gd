@@ -57,45 +57,43 @@ const FACT_ICONS: Dictionary[String, String] = {
 	"distracted": "res://scenes/combat/art/icons/statuses/distracted.png",
 	"burn": "res://scenes/combat/art/icons/statuses/burn.png"
 }
-## 스킬마다 짧은 설명의 첫 문장. 규칙과 수치는 적지 않는다.
+## 스킬마다 핵심 효과 한 줄. 수치만 보면 아는 기본 공격과 회복 물약에는 없다. 조건과 예외는 고정한 설명의 규칙(CombatActionRules.EFFECTS)에 둔다.
 static var INTROS: Dictionary[String, String]:
 	get:
 		return _intros.value()
 static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"attack": TranslationServer.tr("가까운 적을 검으로 벱니다."),
-	"sweep": TranslationServer.tr("검을 크게 휘둘러 앞의 적을 모두 벱니다."),
-	"cross_slash": TranslationServer.tr("한 적을 연달아 두 번 벱니다."),
-	"steel_charge": TranslationServer.tr("들이받아 밀어내고 앞으로 나아갑니다."),
-	"holy_veil": TranslationServer.tr("빛의 장막을 둘러 피해를 대신 받습니다."),
-	"battle_cry": TranslationServer.tr("함성으로 모든 아군의 명중을 높입니다."),
-	"shove": TranslationServer.tr("상대를 한 칸 밀어냅니다."),
-	"jump": TranslationServer.tr("빈 바닥으로 뛰어오르거나 뛰어내립니다."),
-	"opportunity": TranslationServer.tr("곁을 떠나는 적을 놓치지 않고 칩니다."),
-	"counter": TranslationServer.tr("빗나간 적의 빈틈을 곧바로 되받아칩니다."),
-	"trick_arrow": TranslationServer.tr("물일지 불일지, 쏴 봐야 아는 화살입니다."),
-	"firework_arrow": TranslationServer.tr("터지는 화살로 넓은 곳을 휩씁니다."),
-	"whistle": TranslationServer.tr("소리 나는 화살로 적의 정신을 흩트립니다."),
-	"aegisal": TranslationServer.tr("짧은 화살로 다음 공격을 더 아프게 합니다."),
-	"bow_bash": TranslationServer.tr("다가온 적을 활로 후려쳐 밀어냅니다."),
-	"oil_throw": TranslationServer.tr("기름을 쏟아 미끄러운 바닥을 만듭니다."),
-	"oil_bottle": TranslationServer.tr("기름을 쏟아 미끄러운 바닥을 만듭니다."),
-	"stealth": TranslationServer.tr("몸을 숨겨 적의 눈에서 벗어납니다."),
-	"reflex": TranslationServer.tr("맞기 직전에 옆 칸으로 몸을 뺍니다."),
-	"keystone": TranslationServer.tr("쐐기돌을 높이 던져 엄폐 너머를 때립니다."),
-	"rock_wall": TranslationServer.tr("땅을 밀어 올려 길과 시야를 막습니다."),
-	"rock_wall_dismiss": TranslationServer.tr("세워 둔 벽을 무너뜨려 길을 엽니다."),
-	"antlion": TranslationServer.tr("들어온 자를 붙잡는 모래 함정을 팝니다."),
-	"rock_sled": TranslationServer.tr("발밑의 땅째로 아군을 실어 나릅니다."),
-	"stone_armor": TranslationServer.tr("제자리를 지키는 아군을 돌로 감쌉니다."),
-	"stone_fairy": TranslationServer.tr("땅속의 돌멩이 요정을 불러 함께 싸웁니다."),
-	"potion": TranslationServer.tr("물약을 마셔 상처를 치료합니다."),
-	"vine_pull": TranslationServer.tr("덩굴로 떨어진 적들을 곁으로 끌어옵니다."),
-	"arrow_barrage": TranslationServer.tr("모아 둔 애기살을 한 적에게 쏟아붓습니다."),
-	"phalanx": TranslationServer.tr("곁에 선 아군과 함께 서로를 지킵니다."),
-	"brawn": TranslationServer.tr("달아나려는 적의 발을 힘으로 묶습니다."),
-	"moving_shot": TranslationServer.tr("쏘고 나서 한 걸음 가볍게 물러납니다."),
-	"mole_feet": TranslationServer.tr("모래와 기름에 발이 걸리지 않습니다.")
+	"sweep": TranslationServer.tr("앞의 적을 모두 공격합니다."),
+	"cross_slash": TranslationServer.tr("적 하나를 두 번 공격합니다."),
+	"steel_charge": TranslationServer.tr("적을 1칸 밀치고 그 칸으로 전진합니다."),
+	"holy_veil": TranslationServer.tr("피해를 흡수하는 방어막을 얻습니다."),
+	"battle_cry": TranslationServer.tr("모든 아군의 명중이 오릅니다."),
+	"shove": TranslationServer.tr("대상을 1칸 밀칩니다."),
+	"jump": TranslationServer.tr("빈 칸으로 점프합니다."),
+	"opportunity": TranslationServer.tr("주변을 벗어나는 적을 공격합니다."),
+	"counter": TranslationServer.tr("주변 적의 공격이 빗나가면 반격합니다."),
+	"trick_arrow": TranslationServer.tr("주사위에 따라 물이나 화염 화살을 쏩니다."),
+	"firework_arrow": TranslationServer.tr("폭발하는 화살로 3×3칸을 공격합니다."),
+	"whistle": TranslationServer.tr("적의 명중과 내성을 불리하게 만듭니다."),
+	"aegisal": TranslationServer.tr("다음 기본 공격의 피해를 높입니다."),
+	"bow_bash": TranslationServer.tr("주변의 적을 공격하고 1칸 밀칩니다."),
+	"oil_throw": TranslationServer.tr("밟으면 넘어지는 기름 장판을 깝니다."),
+	"oil_bottle": TranslationServer.tr("밟으면 넘어지는 기름 장판을 깝니다."),
+	"stealth": TranslationServer.tr("적이 나를 대상으로 지정할 수 없습니다."),
+	"reflex": TranslationServer.tr("공격을 피해 주변 빈 칸으로 이동합니다."),
+	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
+	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다."),
+	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 없앱니다."),
+	"antlion": TranslationServer.tr("빠져나오기 힘든 모래 함정을 만듭니다."),
+	"rock_sled": TranslationServer.tr("아군 1명을 빈 칸으로 옮깁니다."),
+	"stone_armor": TranslationServer.tr("아군 1명의 AC를 올립니다."),
+	"stone_fairy": TranslationServer.tr("함께 싸우는 돌멩이 요정을 소환합니다."),
+	"vine_pull": TranslationServer.tr("2칸 떨어진 적을 모두 끌어옵니다."),
+	"arrow_barrage": TranslationServer.tr("모은 애기살을 적 하나에게 쏩니다."),
+	"phalanx": TranslationServer.tr("인접한 아군과 함께 AC가 오릅니다."),
+	"brawn": TranslationServer.tr("기회 공격으로 적의 이동을 막습니다."),
+	"moving_shot": TranslationServer.tr("원거리 공격 뒤 주변 빈 칸으로 이동합니다."),
+	"mole_feet": TranslationServer.tr("개미지옥과 기름에 걸리지 않습니다.")
 })
 ## 적 스킬의 규칙 줄(`조건: 결과`). 그 적이 늘 따르는 규칙(CombatEnemyAi)이고 이번 턴의 행동 예고가 아니다.
 ## 수치는 facts가 뒤에 붙인다.
@@ -104,20 +102,14 @@ static var ENEMY_RULES: Dictionary[String, String]:
 		return _enemy_rules.value()
 static var _enemy_rules: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"attack": TranslationServer.tr("대상: 닿는 아군 중 HP가 가장 낮은 쪽\n닿는 아군이 없으면: 가까운 아군에게 걸어가고 닿으면 공격합니다."),
-	"second_wind": TranslationServer.tr("쓸 때: HP가 절반 이하면, 공격하기 전에"),
-	"disengage": TranslationServer.tr("쓸 때: 아군이 주변에 붙으면\n효과: 기회 공격을 받지 않고 물러난 뒤 쏩니다."),
-	"spawn": TranslationServer.tr("쓸 때: 턴마다 공격 대신\n효과: 인접한 빈 칸에 새끼 거미 1마리를 낳습니다.\n빈 칸이 없거나 새끼 거미가 %d마리면: 공격합니다.") % CombatActionRules.MAX_SPIDERLINGS,
-	"pull": TranslationServer.tr("쓸 때: 공격하기 전에\n대상: 사거리 안에서 가장 먼 아군\n사거리 안에 없으면: 걸어가고 닿으면 끌어옵니다.\n효과: 옆으로 끌어옵니다.\n끌려간 칸이 낭떠러지면: 떨어져 쓰러집니다.\n쓴 다음 턴: 쓸 수 없습니다."),
-	"spin": TranslationServer.tr("쓸 때: 둘레 3×3칸, 높이 차 1 이하에 아군 2명 이상\n대상: 그 아군 모두"),
-	"fog": TranslationServer.tr("쓸 때: 깔아 둔 독안개가 2곳보다 적으면\n대상: 가장 가까운 아군 쪽, 독안개 밖의 아군부터\n사거리 밖이면: 걸어가고 닿으면 깝니다.\n깔릴 때·들어갈 때·안에서 턴을 시작할 때: 내성굴림을 합니다.")
+	"attack": TranslationServer.tr("대상: 닿는 아군 중 HP가 가장 낮은 쪽\n없으면: 가까운 아군에게 이동"),
+	"second_wind": TranslationServer.tr("조건: HP 절반 이하"),
+	"disengage": TranslationServer.tr("조건: 주변에 아군이 있음\n효과: 기회 공격 없이 물러난 뒤 공격"),
+	"spawn": TranslationServer.tr("효과: 공격 대신 인접한 빈 칸에 새끼 거미 1마리 소환\n빈 칸이 없거나 새끼 거미가 %d마리면: 공격") % CombatActionRules.MAX_SPIDERLINGS,
+	"pull": TranslationServer.tr("대상: 사거리 안에서 가장 먼 아군. 없으면 이동 후 사용\n효과: 옆으로 끌어옴. 낭떠러지면 낙사\n쓴 다음 턴: 사용 불가"),
+	"spin": TranslationServer.tr("조건: 둘레 3×3칸에 아군 2명 이상 (높이 차 1 이하)\n대상: 그 아군 모두"),
+	"fog": TranslationServer.tr("조건: 깔린 독안개가 2곳 미만\n대상: 가까운 아군, 독안개 밖부터. 멀면 이동 후 사용\n내성굴림: 깔릴 때, 들어갈 때, 안에서 턴을 시작할 때")
 })
-static var RANGED_ATTACK_INTRO: String:
-	get:
-		return TranslationServer.tr("멀리 있는 적에게 화살을 쏩니다.")
-static var SUMMON_ATTACK_INTRO: String:
-	get:
-		return TranslationServer.tr("가까운 적을 온몸으로 들이받습니다.")
 ## 아군이나 자신까지 휘말리는 스킬의 경고. 짧은 설명에도 보인다.
 static var WARNINGS: Dictionary[String, String]:
 	get:
@@ -130,7 +122,7 @@ static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[S
 ## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
 static var CONCENTRATION_WARNING: String:
 	get:
-		return TranslationServer.tr("집중하는 동안 이동만 할 수 있고 이동하면 집중이 끝납니다.")
+		return TranslationServer.tr("집중 중 행동 불가, 이동하면 종료")
 ## 규칙 표에서 그림과 색으로 구분하는 속성.
 const WATER_COLOR: Color = Color("5cc8ff")
 const FIRE_COLOR: Color = Color("ffb454")
@@ -145,26 +137,29 @@ static var TERMS: Dictionary[String, String]:
 		return _terms.value()
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응을 쓸 수 없습니다. 이동하거나 기절하면 끝나고 피해를 받아도 이어집니다."),
-	TranslationServer.tr("산만함"): TranslationServer.tr("공격과 내성굴림이 불리합니다."),
-	TranslationServer.tr("곡사"): TranslationServer.tr("높이 날아가 엄폐와 막힌 길을 넘습니다."),
-	TranslationServer.tr("불리"): TranslationServer.tr("두 번 굴려 낮은 값을 씁니다."),
-	TranslationServer.tr("주변"): TranslationServer.tr("둘러싼 8칸, 높이 차 1까지. 모서리 양쪽이 벽이면 닿지 않습니다."),
+	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응 불가. 이동하거나 기절하면 종료, 피해를 받아도 유지"),
+	TranslationServer.tr("산만함"): TranslationServer.tr("명중과 내성굴림 불리"),
+	TranslationServer.tr("곡사"): TranslationServer.tr("엄폐와 막힌 길을 넘어가는 공격"),
+	TranslationServer.tr("불리"): TranslationServer.tr("두 번 굴려 낮은 값 적용"),
+	TranslationServer.tr("주변"): TranslationServer.tr("옆 8칸, 높이 차 1까지. 양쪽 벽 모서리에 막히면 닿지 않음"),
 	TranslationServer.tr("인접"): TranslationServer.tr("대각선을 뺀 옆 4칸"),
-	TranslationServer.tr("화상"): TranslationServer.tr("걸린 유닛의 턴이 시작될 때 중첩마다 피해를 받습니다. 물에 들어가면 꺼집니다."),
-	"AC": TranslationServer.tr("공격이 이 값 이상 나오면 맞습니다."),
-	TranslationServer.tr("내성굴림"): TranslationServer.tr("효과를 버티는 굴림. DC 이상 나오면 버팁니다.")
+	TranslationServer.tr("화상"): TranslationServer.tr("턴 시작 시 중첩마다 피해. 물에 들어가면 해제"),
+	"AC": TranslationServer.tr("명중굴림이 이 값 이상이면 명중"),
+	TranslationServer.tr("내성굴림"): TranslationServer.tr("DC 이상이면 저항")
 })
 
 
-## 짧은 설명의 소개 문장. 소개가 없는 동작(몬스터 전용)은 빈 글이다.
-static func intro(actor: CombatUnit, skill: String) -> String:
-	if skill == "attack":
-		if actor.get_attack_range() > 1:
-			return RANGED_ATTACK_INTRO
-		if actor.is_summon():
-			return SUMMON_ATTACK_INTRO
+## 핵심 효과 한 줄. 없는 동작은 빈 글이다.
+static func intro(skill: String) -> String:
 	return INTROS.get(skill, "")
+
+
+## 핵심 효과와 규칙을 이은 평문. 설명 창 없이 읽는 글이 쓴다.
+static func summary(actor: CombatUnit, skill: String) -> String:
+	var lines: PackedStringArray = rules(actor, skill)
+	if not intro(skill).is_empty():
+		lines.insert(0, intro(skill))
+	return plain("\n".join(lines))
 
 
 ## 펼친 설명의 규칙 문장. 한 줄이 규칙 하나다.
@@ -257,7 +252,7 @@ static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> Packed
 			if not unit.is_boss():
 				found.append(TranslationServer.tr("구르는 바위"))
 		CombatUnit.Ability.FINESSE:
-			if not unit.is_boss() and not unit.has_mole_feet():
+			if not unit.is_slip_immune():
 				found.append(TranslationServer.tr("기름 바닥"))
 		CombatUnit.Ability.HEALTH:
 			if not unit.is_poison_immune():
@@ -347,8 +342,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"cross_slash":
 			found.append_array([_hit(actor, skill), _damage(TranslationServer.tr("%s × 2회") % damage)])
 		"steel_charge", "bow_bash":
-			found.append_array([_hit(actor, skill), _damage(damage),
-				_summary("movement", TranslationServer.tr("1칸 밀침"))])
+			found.append_array([_hit(actor, skill), _damage(damage)])
 		"arrow_barrage":
 			found.append_array([_hit(actor, skill, TranslationServer.tr("발마다 %s")), _damage(damage)])
 		"sweep":
@@ -361,8 +355,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"trick_arrow":
 			found.append_array([_hit(actor, skill),
 				_damage(TranslationServer.tr("지능 d%d") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
-					TranslationServer.tr("지능 d%d, 명중하면 나온 눈만큼") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)),
-				_summary("burn", TranslationServer.tr("물 또는 화염"))])
+					TranslationServer.tr("지능 d%d, 명중하면 나온 눈만큼") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE))])
 		"firework_arrow":
 			found.append_array([_save(actor, skill, TranslationServer.tr("성공하면 피해 절반")),
 				_damage(CombatActionRules.firework_damage_text(actor))])
@@ -381,7 +374,7 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"fog":
 			found.append(_save(actor, skill, TranslationServer.tr("실패하면 독 1중첩")))
 		"shove", "pull", "vine_pull":
-			found.append(_save(actor, skill, TranslationServer.tr("성공하면 버팀")))
+			found.append(_save(actor, skill, TranslationServer.tr("성공하면 저항")))
 		"aegisal":
 			found.append(Fact.new("damage", TranslationServer.tr("애기살"),
 				TranslationServer.tr("+%d발 (지금 %d발)") % [CombatActionRules.AEGISAL_SHOTS, actor.aegisal_left]))
@@ -395,8 +388,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 			found.append(Fact.new("hp", TranslationServer.tr("회복"), "1d10+1"))
 		"potion":
 			found.append(Fact.new("hp", TranslationServer.tr("회복"), "2d4+2"))
-		"reflex":
-			found.append(Fact.brief("movement", TranslationServer.tr("이동"), TranslationServer.tr("주변 빈 칸")))
+		"jump":
+			found.append(Fact.new("area", TranslationServer.tr("높이"), TranslationServer.tr("2까지")))
 		"stealth":
 			found.append(Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("다음 내 턴까지"), TranslationServer.tr("다음 내 턴 시작까지")))
 		"oil_throw", "oil_bottle":
@@ -443,7 +436,7 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 		"rock_wall":
 			return _range(cells, TranslationServer.tr("%s, 높이 차 1 이하") % cells)
 		"rock_wall_dismiss":
-			return Fact.new("range", TranslationServer.tr("대상"), TranslationServer.tr("내 바위벽"), TranslationServer.tr("내 바위벽, 거리 제한 없음"))
+			return _range("", TranslationServer.tr("제한 없음"))
 		"rock_sled":
 			return Fact.new("range", TranslationServer.tr("대상"), TranslationServer.tr("아군 1명"), TranslationServer.tr("아군 1명(본인 포함), 거리 제한 없음"))
 		"stone_armor":
@@ -469,18 +462,14 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 				return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
 			return _range(cells, TranslationServer.tr("%s 곡사") % cells)
 	if CombatActionRules.target_mode(skill) == CombatActionRules.TargetMode.SELF or skill == "reflex":
-		return Fact.new("range", TranslationServer.tr("대상"), "", TranslationServer.tr("자신"))
+		return _range("", TranslationServer.tr("자신"))
 	return null
 
 
 static func _passive_facts(skill: String) -> Array[Fact]:
 	match skill:
 		"phalanx":
-			return [_summary("ac", "AC +1"), _range("", TranslationServer.tr("인접 1칸"))]
-		"brawn":
-			return [_summary("movement", TranslationServer.tr("이동력 0"))]
-		"moving_shot":
-			return [Fact.brief("movement", TranslationServer.tr("도약"), TranslationServer.tr_n("%d칸", "%d칸", 1) % 1)]
+			return [Fact.new("ac", TranslationServer.tr("효과"), "AC +1"), _range("", TranslationServer.tr("인접 1칸"))]
 	return []
 
 

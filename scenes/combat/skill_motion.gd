@@ -1,9 +1,9 @@
 class_name CombatSkillMotion
 extends Control
-## 스킬 설명 창의 움직이는 작은 그림: 밀기, 끌기, 소환, 휩쓸기를 맵과 같은 마름모 칸 위에서 되풀이해 보인다.
-## 파란 말은 시전자, 빨간 말은 상대, 주황 칸은 맞거나 옮겨지는 칸, 초록 칸은 소환하는 칸이다. 규칙과 수치는 글이 말한다.
+## 스킬 설명 창의 움직이는 작은 그림: 밀기, 끌기, 소환, 휩쓸기, 점프, 피하기를 맵과 같은 마름모 칸 위에서 되풀이해 보인다.
+## 파란 말은 시전자, 빨간 말은 상대, 주황 칸은 맞거나 옮겨지는 칸, 초록 칸은 소환하거나 시전자가 옮겨 가는 칸이다. 규칙과 수치는 글이 말한다.
 
-const SKILLS: Array[String] = ["shove", "vine_pull", "stone_fairy", "sweep"]
+const SKILLS: Array[String] = ["shove", "bow_bash", "steel_charge", "vine_pull", "stone_fairy", "rock_wall", "sweep", "jump", "reflex", "moving_shot"]
 ## 한 번 도는 시간(초)과 초당 그림 수. 도트 그림이라 끊어 움직이고, 그림이 바뀔 때만 다시 그린다.
 const LOOP: float = 2.4
 const FPS: float = 12.0
@@ -24,6 +24,10 @@ const PAWN: Array[String] = [
 ]
 const FAIRY: Array[String] = [
 	"...#####...", "..#hhooo#..", ".#hoooood#.", ".#o##o##d#.", ".#o##o##d#.", ".#ooooood#.", ".#oooooddd#", "..#######.."
+]
+const WALL: Array[String] = [
+	"..#########..", ".#hhoooooood#", "#hooooodoood#", "#hodooooooodd", "#hoooooooood#", "#oooodoooood#", "#hooooooodod#", "#hodooooooodd",
+	"#hoooooooood#", "#ooooodooood#", "#hoooooooodd#", "#oodoooooddd#", ".###########."
 ]
 ## 말의 발이 칸 가운데보다 내려오는 높이.
 const FOOT: float = 3.0
@@ -85,6 +89,41 @@ func _draw() -> void:
 			_draw_piece(Vector2(1.0 + _slide(now, 0.68, 0.3), 0), PAWN, ENEMY_COLOR)
 			if now > 0.66 and now < 0.86:
 				_draw_spark(Vector2(0.62, 0))
+		"bow_bash", "steel_charge":
+			var lunge: float = sin(_progress(now, 0.5, 0.35) * PI) * 0.35
+			var follow: float = _slide(now, 1.0, 0.3) if _skill == "steel_charge" else 0.0
+			_draw_tile(Vector2(2, 0), HIT_COLOR.darkened(0.45), HIT_COLOR)
+			if _skill == "steel_charge":
+				_draw_tile(Vector2(1, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
+			_draw_piece(Vector2(maxf(lunge, follow), 0), PAWN, ALLY_COLOR)
+			_draw_piece(Vector2(1.0 + _slide(now, 0.68, 0.3), 0), PAWN, ENEMY_COLOR)
+			if now > 0.66 and now < 0.86:
+				_draw_spark(Vector2(0.62, 0))
+		"jump":
+			var hop: float = _progress(now, 0.6, 0.5)
+			_draw_tile(Vector2(2, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
+			_draw_piece(Vector2(hop * 2.0, 0), PAWN, ALLY_COLOR, sin(hop * PI) * 9.0)
+		"reflex":
+			# 맞는 순간에 비켜선다.
+			_draw_tile(Vector2.ZERO, GOOD_COLOR.darkened(0.6), GOOD_COLOR)
+			_draw_piece(Vector2(1.0 - _slide(now, 0.66, 0.25), 0), PAWN, ALLY_COLOR)
+			_draw_piece(Vector2(2.0 - sin(_progress(now, 0.5, 0.5) * PI) * 0.7, 0), PAWN, ENEMY_COLOR)
+		"moving_shot":
+			var step: float = _progress(now, 1.0, 0.35)
+			_draw_tile(Vector2.ZERO, GOOD_COLOR.darkened(0.6), GOOD_COLOR)
+			_draw_piece(Vector2(1.0 - step, 0), PAWN, ALLY_COLOR, sin(step * PI) * 5.0)
+			_draw_piece(Vector2(2, 0), PAWN, ENEMY_COLOR)
+			if now > 0.5 and now < 0.67:
+				var arrow: Vector2 = (_at(Vector2(1.35, 0)) + _origin - Vector2(0, 7)).round()
+				draw_rect(Rect2(arrow, Vector2(6, 1)), SPARK_COLOR)
+			elif now >= 0.67 and now < 0.86:
+				_draw_spark(Vector2(1.75, 0))
+		"rock_wall":
+			if now > 0.4:
+				_draw_tile(Vector2(1, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
+			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
+			_draw_piece(Vector2(1, 0), WALL, STONE_COLOR, 0.0, ceili(_progress(now, 0.6, 0.35) * WALL.size()))
+			_draw_piece(Vector2(2, 0), PAWN, ENEMY_COLOR)
 		"vine_pull":
 			var enemy: float = 2.0 - _slide(now, 0.85, 0.4)
 			var reach: float = _slide(now, 0.4, 0.25)

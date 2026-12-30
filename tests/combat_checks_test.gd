@@ -870,7 +870,7 @@ func _test_shove_pull_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 7))
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 7))
 	_check(CombatActionRules.details(robot, "pull") == "\n".join([
-			"사거리: 2~3칸", "내성: 대상의 힘 DC 13, 성공하면 버팀"]),
+			"사거리: 2~3칸", "내성: 대상의 힘 DC 13, 성공하면 저항"]),
 		"만능팔 호버는 DC 13(힘 d12 표준값 10 + 공격 가산 3) " + CombatActionRules.details(robot, "pull"))
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "pull"), 0.6)
 		and CombatActionRules.save_chance(robot, archer, "pull") == 0.0,
@@ -1145,8 +1145,8 @@ func _test_water_actions() -> void:
 		"물 칸에는 불 장판이 생기지 않음")
 	_check(not actions.create_ground(barbarian, Vector2i(8, 8), "poison"), "삭제된 독 장판은 거부")
 	_check(actions.create_ground(barbarian, Vector2i(8, 8), "burn"), "물이 아닌 칸의 불 장판은 그대로")
-	_check(actions.water_note(Vector2i(7, 7)).contains("물 위: 공격이 불리함")
-		and actions.water_note(Vector2i(7, 7)).contains("화상이 꺼지고") and actions.water_note(Vector2i(8, 8)).is_empty(),
+	_check(actions.water_note(Vector2i(7, 7)).contains("물: 명중굴림 불리")
+		and actions.water_note(Vector2i(7, 7)).contains("화상 해제") and actions.water_note(Vector2i(8, 8)).is_empty(),
 		"이동 도착 칸이 물이면 명중굴림 불리와 화상 규칙을 함께 안내: " + actions.water_note(Vector2i(7, 7)))
 	# 십자 영역에 물 칸과 마른 칸이 함께 있으면 불 장판은 물 칸만 빠진다.
 	var center: Vector2i = Vector2i(6, 6)

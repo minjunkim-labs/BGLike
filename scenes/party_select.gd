@@ -240,11 +240,10 @@ func _notification(what: int) -> void:
 func _skill_tooltip(action_id: String, kind: CombatUnit.Kind) -> String:
 	if CombatActionRules.NAMES.has(action_id):
 		var title: String = CombatActionRules.NAMES[action_id]
-		return "%s\n%s\n%s" % [title, CombatSkillGuide.plain(CombatActionRules.effect(_sample_of(kind), action_id)), CombatActionRules.details(_sample_of(kind), action_id)]
+		return "%s\n%s\n%s" % [title, CombatSkillGuide.summary(_sample_of(kind), action_id), CombatActionRules.details(_sample_of(kind), action_id)]
 	if CombatActionRules.PASSIVE_NAMES.has(action_id):
 		var title: String = CombatActionRules.PASSIVE_NAMES[action_id]
-		var effect: String = str(CombatActionRules.PASSIVE_EFFECTS.get(action_id, ""))
-		return title if effect.is_empty() else "%s\n%s" % [title, effect]
+		return "%s\n%s" % [title, CombatSkillGuide.summary(_sample_of(kind), action_id)]
 	return action_id
 
 
@@ -290,8 +289,8 @@ func _on_card_toggled(pressed: bool, card: Button) -> void:
 func _update(over: bool) -> void:
 	for card: Button in cards:
 		_apply_card_style(card, card.button_pressed)
-	hint.text = (tr("이미 2명을 골랐습니다. 바꾸려면 고른 캐릭터를 한 번 더 누르세요.") if over
-		else tr("함께할 캐릭터 2명을 고르세요."))
+	hint.text = (tr("2명까지 고를 수 있습니다. 바꾸려면 고른 캐릭터를 다시 누르세요.") if over
+		else tr("캐릭터 2명을 고르세요."))
 	start_button.disabled = selected().size() != CombatUnitDefinitions.PARTY_SIZE
 
 

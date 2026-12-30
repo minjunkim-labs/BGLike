@@ -1,6 +1,6 @@
 class_name CombatSkillCard
 extends VBoxContainer
-## 스킬 설명 창의 내용. 접으면 이름·비용·소개·수치·효과 모양만, 펼치면 규칙 문장까지 보인다.
+## 스킬 설명 창의 내용. 접으면 이름·비용·핵심 효과 한 줄·수치·효과 모양만, 펼치면 조건과 예외까지 보인다.
 ## 용어 풀이는 전투의 고정한 창(pinned)에서는 밑줄 친 용어에 올릴 때 뜨고, 도움말에서는 규칙 아래에 적는다.
 ## 글과 수치는 CombatSkillGuide와 CombatActionRules에서 온다. HoverTooltip이 창 테두리와 자리를 맡는다.
 ## 트리에 들어가는 순간 room 폭에 맞춰 만들므로 그 프레임에 최종 크기를 잴 수 있다.
@@ -90,15 +90,23 @@ func _ready() -> void:
 		picture = CombatSkillMotion.new(_skill)
 	elif shape != null:
 		picture = ShapeView.new(shape)
+	var intro: String = CombatSkillGuide.intro(_skill)
+	if not intro.is_empty():
+		if picture != null and _shown_facts().is_empty():
+			# 수치가 없으면 그림을 핵심 효과 옆에 둔다.
+			var beside: HBoxContainer = _row(6)
+			add_child(beside)
+			var text: RichTextLabel = _paragraph(intro, INTRO_COLOR, _room - picture.custom_minimum_size.x - 6.0)
+			text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			beside.add_child(text)
+			beside.add_child(picture)
+		else:
+			add_child(_paragraph(intro, INTRO_COLOR, _room))
+	_build_facts(picture)
 	if _expanded:
-		_build_facts(picture)
 		_build_rules()
 		_build_reach_note()
 		return
-	var intro: String = CombatSkillGuide.intro(_actor, _skill)
-	if not intro.is_empty():
-		add_child(_paragraph(intro, INTRO_COLOR, _room))
-	_build_facts(picture)
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
 	if _skill in CombatActionRules.CONCENTRATION_ACTIONS:
@@ -256,9 +264,14 @@ func _build_reason() -> void:
 			add_child(_note("%s %s" % [term, CombatSkillGuide.TERMS[term]]))
 
 
+func _shown_facts() -> Array[CombatSkillGuide.Fact]:
+	return CombatSkillGuide.facts(_actor, _skill, _units).filter(func(fact: CombatSkillGuide.Fact) -> bool:
+		return not (fact.full if _expanded else fact.value).is_empty())
+
+
 ## 수치를 폭에 맞춰 여러 줄로 놓는다. 효과 그림(모양 또는 움직이는 그림)이 있으면 오른쪽에 둔다. 수치가 없는 패시브는 아무것도 놓지 않는다.
 func _build_facts(picture: Control) -> void:
-	var facts: Array[CombatSkillGuide.Fact] = CombatSkillGuide.facts(_actor, _skill, _units).filter(func(fact: CombatSkillGuide.Fact) -> bool: return not (fact.full if _expanded else fact.value).is_empty())
+	var facts: Array[CombatSkillGuide.Fact] = _shown_facts()
 	if facts.is_empty():
 		return
 	var both: HBoxContainer = _row(6)
@@ -369,7 +382,7 @@ func _build_rules() -> void:
 			keys.add_child(help)
 			add_child(keys)
 		return
-	var seen: String = "\n".join(rules) + "\n" + _reason
+	var seen: String = CombatSkillGuide.intro(_skill) + "\n" + "\n".join(rules) + "\n" + _reason
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
 			seen += "\n" + fact.full

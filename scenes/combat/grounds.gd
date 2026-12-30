@@ -258,7 +258,7 @@ func touch_attribute(cell: Vector2i, attribute: String, source: CombatUnit) -> b
 				_entries.erase(ground)
 				removed = true
 	if removed:
-		_resolution.logged.emit(tr("물: 바닥의 기름과 불을 지움"))
+		_resolution.logged.emit(tr("물: 바닥의 기름과 불 제거"))
 		_resolution.changed.emit()
 	return removed
 
@@ -313,7 +313,7 @@ func enter_oil(unit: CombatUnit) -> void:
 
 ## 솜씨 내성굴림(DC 4). 실패하면 넘어진다. 보스와 두더지 발은 면역이다. 굴림은 성공과 무관하게 이번 턴의 기름 1회로 쓴다. 참이면 제자리를 지킨 것이다.
 func _slip_roll(unit: CombatUnit) -> bool:
-	if unit.is_boss() or unit.has_mole_feet():
+	if unit.is_slip_immune():
 		return true  # 굴림 없이 제자리를 지킨다.
 	var ability: CombatUnit.Ability = CombatUnit.Ability.FINESSE
 	_status_clock.mark_oil_slipped(unit)
@@ -323,6 +323,19 @@ func _slip_roll(unit: CombatUnit) -> bool:
 		return true
 	_status_clock.apply_fallen(unit)
 	return false
+
+
+## 유닛이 선 칸이 그 유닛에게 거는 것의 이름. 면역인 것은 뺀다. 유닛 정보의 상태 칸이 보인다(CombatStatusClock.status_entries).
+func effects_on(unit: CombatUnit) -> Array[String]:
+	var found: Array[String] = []
+	for ground: Ground in _entries:
+		var ignored: bool = (unit.is_poison_immune() if ground.kind == "fog"
+			else unit.is_slip_immune() if ground.kind == "oil" else false)
+		if ground.cell == unit.cell and not ignored and ground.kind not in found:
+			found.append(ground.kind)
+	if unit.cell in _resolution.grid.water_cells:
+		found.append("water")
+	return found
 
 
 ## 유닛 칸의 장판 효과. slip이 거짓이면 들어가도 기름 미끌거림을 굴리지 않는다(바위 썰매).
@@ -350,7 +363,7 @@ func apply_to_unit(unit: CombatUnit, entering: bool, slip: bool = true) -> void:
 				continue
 			ground.entered.append(unit)
 		if _status_clock.apply_status(ground.source, unit, "burn", 0, true):
-			_resolution.logged.emit(tr("%s %s 장판: %s에 걸림") % [unit.get_display_name(), tr("불"), tr("화상")])
+			_resolution.logged.emit(tr("%s %s 장판: %s 부여") % [unit.get_display_name(), tr("불"), tr("화상")])
 
 
 ## 독안개 칸의 건강 내성굴림. 칸 단위로 한 번 굴리고 그 칸의 모든 독안개 기록에 진입을 남긴다.
@@ -409,7 +422,7 @@ func tick_persistent(caster: CombatUnit) -> void:
 				expired[ground.kind] = expired.get(ground.kind, 0) + 1
 	for kind: String in expired:
 		var kind_name: String = {"burn": tr("불 장판"), "fog": tr("독안개"), "oil": tr("기름 장판")}[kind]
-		_resolution.logged.emit(tr("%s %s 사라짐: %d칸") % [caster.get_display_name(), kind_name, expired[kind]])
+		_resolution.logged.emit(tr("%s %s 종료: %d칸") % [caster.get_display_name(), kind_name, expired[kind]])
 
 
 func has_persistent_for(caster: CombatUnit) -> bool:
@@ -435,7 +448,7 @@ func hazard_cells_for(actor: CombatUnit) -> Array[Vector2i]:
 
 ## 걷기 경로(출발 칸 제외)에서 미끌거림을 굴리게 되면 그 DC 안내. 굴림은 턴마다 한 번이라 안내도 한 줄이다.
 func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
-	if not is_instance_valid(unit) or unit.is_boss() or unit.has_mole_feet() or path.is_empty() or unit.oil_slipped:
+	if not is_instance_valid(unit) or unit.is_slip_immune() or path.is_empty() or unit.oil_slipped:
 		return ""
 	var leaving: bool = oil_at(unit.cell) != null
 	if not leaving and not path.any(func(cell: Vector2i) -> bool: return oil_at(cell) != null):
@@ -504,7 +517,7 @@ func remove_antlion(caster: CombatUnit) -> void:
 		return
 	_entries = kept
 	_sync_antlion()
-	_resolution.logged.emit(tr("%s 개미지옥 사라짐") % caster.get_display_name())
+	_resolution.logged.emit(tr("%s 개미지옥 종료") % caster.get_display_name())
 	_resolution.changed.emit()
 
 

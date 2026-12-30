@@ -149,7 +149,7 @@ func on_turn_started(unit: CombatUnit) -> void:
 	unit.oil_slipped = false
 	if unit.stealthed:
 		unit.stealthed = false
-		_resolution.logged.emit(tr("%s 은신 끝") % unit.get_display_name())
+		_resolution.logged.emit(tr("%s 은신 해제") % unit.get_display_name())
 	_clear_stun_from(unit)
 	# 집중은 시전한 턴 뒤 자기 턴 시작이 세 번 지나면 끝난다(기름 장판과 같은 시계). 살아 있는 시전자만 집중하므로 시계 슬롯이 없다.
 	if unit.concentration_turns == 1:
@@ -216,7 +216,7 @@ func _emit_overload_burn(robot: CombatUnit, start_revision: int) -> void:
 		if apply_status(robot, target, "burn"):
 			if not _resolution.is_same_combat(robot, start_revision) or _resolution.is_over():
 				return
-			_resolution.logged.emit(tr("%s 과부하: %s 화상에 걸림") % [robot.get_display_name(), target.get_display_name()])
+			_resolution.logged.emit(tr("%s 과부하: %s 화상 부여") % [robot.get_display_name(), target.get_display_name()])
 
 
 ## unit이 시전자인 유닛 효과·상태 이상·장판의 기간을 1 줄이고 0이면 해제한다.
@@ -243,7 +243,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 		caster.shield_turns -= 1
 		if caster.shield_turns == 0:
 			caster.shield_points = 0
-			_resolution.logged.emit(tr("%s 성스러운 장막 끝") % caster.get_display_name())
+			_resolution.logged.emit(tr("%s 성스러운 장막 종료") % caster.get_display_name())
 	var expired: Array[String] = []
 	for target: CombatUnit in units:
 		if target.battle_cry_source == caster and target.battle_cry_turns > 0:
@@ -253,7 +253,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 				target.battle_cry_source = null
 				expired.append(target.get_display_name())
 	if not expired.is_empty():
-		_resolution.logged.emit(tr("전투의 함성 끝: %s") % ", ".join(expired))
+		_resolution.logged.emit(tr("전투의 함성 종료: %s") % ", ".join(expired))
 	var calmed: Array[String] = []
 	for target: CombatUnit in units:
 		if target.distracted_source == caster and target.distracted_turns > 0:
@@ -262,7 +262,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 				target.distracted_source = null
 				calmed.append(target.get_display_name())
 	if not calmed.is_empty():
-		_resolution.logged.emit(tr("산만함 끝: %s") % ", ".join(calmed))
+		_resolution.logged.emit(tr("산만함 종료: %s") % ", ".join(calmed))
 	# 화상과 기간이 있는 독 상태 이상도 시전자가 쓰러졌어도 시계 슬롯으로 줄인다(#698, #359). 장판 만료 로그 전에 정리한다.
 	for target: CombatUnit in units:
 		for effect: CombatUnit.StatusEffect in target.status_effects.duplicate():
@@ -387,7 +387,7 @@ func apply_fallen(unit: CombatUnit) -> void:
 func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int) -> void:
 	target.status_effects.append(CombatUnit.StatusEffect.new("poison", source, 0, dc))
 	_resolution.status_applied.emit(target, "poison")
-	_resolution.logged.emit(tr("%s 독안개: 독에 걸림") % target.get_display_name())
+	_resolution.logged.emit(tr("%s 독안개: 독 부여") % target.get_display_name())
 	_resolution.changed.emit()
 
 
@@ -402,7 +402,7 @@ func end_concentration(unit: CombatUnit, reason: String) -> void:
 	if unit.concentration_turns == 0:
 		return
 	unit.concentration_turns = 0
-	_resolution.logged.emit(tr("%s 집중 끝: %s") % [unit.get_display_name(), reason])
+	_resolution.logged.emit(tr("%s 집중 종료: %s") % [unit.get_display_name(), reason])
 	if _end_concentration_effects.is_valid():
 		_end_concentration_effects.call(unit)
 	_resolution.changed.emit()
@@ -427,7 +427,7 @@ func clear_burn_in_water(unit: CombatUnit) -> void:
 	_resolution.changed.emit()
 	if not _resolution.is_same_combat(unit, start_revision):
 		return
-	_resolution.logged.emit(tr("%s 물: 화상이 꺼짐") % unit.get_display_name())
+	_resolution.logged.emit(tr("%s 물: 화상 해제") % unit.get_display_name())
 	if not _resolution.is_same_combat(unit, start_revision):
 		return
 	_resolution.icon_feedback.emit(unit, "burn_cleared", "")
@@ -455,13 +455,13 @@ func stand_up(actor: CombatUnit) -> bool:
 func break_stone_armor(unit: CombatUnit) -> void:
 	if unit.stone_armored:
 		unit.stone_armored = false
-		_resolution.logged.emit(tr("%s 돌갑옷 사라짐: 이동함") % unit.get_display_name())
+		_resolution.logged.emit(tr("%s 돌갑옷 해제: 이동") % unit.get_display_name())
 
 
 func break_stealth(actor: CombatUnit) -> void:
 	if actor.stealthed:
 		actor.stealthed = false
-		_resolution.logged.emit(tr("%s 은신 끝") % actor.get_display_name())
+		_resolution.logged.emit(tr("%s 은신 해제") % actor.get_display_name())
 
 
 func apply_holy_veil(actor: CombatUnit) -> void:
@@ -565,6 +565,18 @@ func can_move_now(actor: CombatUnit) -> bool:
 		and actor.hit_points > 0 and not actor.is_stunned and not _resolution.busy and not _resolution.is_over())
 
 
+## 상태 칸의 갈래. 유닛 정보의 상태 칸이 이 순서로 묶어 보이고 왼쪽 띠의 색을 고른다. 특성은 늘 있거나 때를 기다리는 것이다.
+enum Group { HARMFUL, HELPFUL, TRAIT }
+
+
+## 상태 항목 하나. label은 초상 설명과 화면 읽기, name·turns·count는 그림 옆의 짧은 글, tooltip은 첫 줄이 제목인 설명이다.
+## turns가 0이면 기간이 없거나 턴으로 세지 않는다. icon은 CombatUnit.status_icon의 이름이다.
+static func _entry(id: String, group: Group, label: String, name: String, tooltip: String,
+		turns: int = 0, icon: String = "") -> Dictionary:
+	return {"id": id, "group": group, "label": label, "name": name, "tooltip": tooltip, "turns": turns,
+		"icon": id if icon.is_empty() else icon}
+
+
 static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictionary:
 	var count: int = unit.get_status_count(kind_name)
 	if count <= 0:
@@ -583,169 +595,162 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 		if kind_name == "poison" and not dc_found and effect.dc > 0:
 			save_dc = effect.dc
 			dc_found = true
+	var entry: Dictionary
 	if kind_name == "burn":
-		var burn_label: String = TranslationServer.tr("화상%d") % count
 		var burn_heading: String = (
 			TranslationServer.tr("화상 %d중첩 (최대 %d턴)") % [count, max_turns]
 			if max_turns > 0
 			else TranslationServer.tr("화상 %d중첩") % count
 		)
-		return {
-			"id": kind_name,
-			"count": count,
-			"label": burn_label,
-			"tooltip": burn_heading + "\n" + TranslationServer.tr("이 유닛의 턴이 시작될 때 중첩마다 피해를 1d4 받습니다.\n물 칸에 들어가거나 물 속성에 닿으면 모두 풀립니다.")
-		}
-	var label: String = TranslationServer.tr("독%d") % count
-	var heading: String
-	if indefinite:
-		label += "(%s)" % TranslationServer.tr("기간 없음")
-		heading = TranslationServer.tr("독 %d중첩 (기간 없음)") % count
+		entry = _entry("burn", Group.HARMFUL, TranslationServer.tr("화상%d") % count, TranslationServer.tr("화상"),
+			burn_heading + "\n" + TranslationServer.tr("턴 시작 시 중첩마다 피해 1d4\n물에 닿으면 모두 해제"),
+			max_turns)
 	else:
-		heading = TranslationServer.tr("독 %d중첩 (최대 %d턴)") % [count, max_turns]
-	return {
-		"id": kind_name,
-		"count": count,
-		"label": label,
-		"tooltip": heading + "\n" + TranslationServer.tr("이 유닛의 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n그때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다.") % [CombatActionRules.poison_tick_damage, save_dc]
-	}
+		var label: String = TranslationServer.tr("독%d") % count
+		var heading: String
+		if indefinite:
+			label += "(%s)" % TranslationServer.tr("기간 없음")
+			heading = TranslationServer.tr("독 %d중첩 (기간 없음)") % count
+		else:
+			heading = TranslationServer.tr("독 %d중첩 (최대 %d턴)") % [count, max_turns]
+		entry = _entry("poison", Group.HARMFUL, label, TranslationServer.tr("독"),
+			heading + "\n" + TranslationServer.tr("턴 시작 시 중첩마다 피해 %d\n그때 건강 내성(DC %d) 성공: 1중첩 해제") % [CombatActionRules.poison_tick_damage, save_dc],
+			0 if indefinite else max_turns)
+	entry["count"] = count
+	return entry
 
 
 ## 개미지옥 칸에 선 유닛의 상태 항목. 유닛 정보 상태 줄과 유닛 위 호버 설명이 함께 쓴다(마법사 문서 「개미지옥」 표시).
 static func antlion_entry(unit: CombatUnit) -> Dictionary:
-	return {
-		"id": "antlion",
-		"label": TranslationServer.tr("개미지옥"),
-		"tooltip": TranslationServer.tr("개미지옥\n명중굴림이 불리합니다.\n두더지 발이 있어 이동 제약은 받지 않습니다.") if unit.has_mole_feet()
-			else TranslationServer.tr("개미지옥\n명중굴림이 불리합니다.\n이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n떠나려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다.") % CombatGrounds.ESCAPE_DC
-	}
+	return _entry("antlion", Group.HARMFUL, TranslationServer.tr("개미지옥"), TranslationServer.tr("개미지옥"),
+		TranslationServer.tr("개미지옥\n명중굴림 불리\n두더지 발: 이동 제약 없음") if unit.has_mole_feet()
+		else TranslationServer.tr("개미지옥\n명중굴림 불리\n여기서 출발하면 이동력 절반(올림)\n탈출: 힘 내성 DC %d. 실패하면 그 턴의 이동력 0") % CombatGrounds.ESCAPE_DC)
 
 
-## in_antlion은 유닛이 개미지옥 칸에 서 있는지다. 장판 위의 효과라 유닛에 저장하지 않으므로 부르는 쪽이 격자에서 알려 준다.
-static func status_entries(unit: CombatUnit, phalanx: int, in_antlion: bool = false) -> Array[Dictionary]:
+## 유닛에 걸린 효과를 해로운 것, 이로운 것, 특성의 순서로 모두 모은다. 유닛 정보와 초상 설명이 이 목록을 그대로 보인다.
+## ground는 유닛이 선 칸이 거는 효과(CombatGrounds.effects_on)다. 유닛에 저장하지 않으므로 부르는 쪽이 알려 준다.
+static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String] = []) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
-	if unit.concentration_turns > 0:
-		entries.append({
-			"id": "concentration",
-			"label": TranslationServer.tr("집중 %d턴") % unit.concentration_turns,
-			"tooltip": TranslationServer.tr("집중 %d턴\n행동·보조 행동·반응을 쓸 수 없습니다.\n이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n피해를 받아도 풀리지 않습니다.") % unit.concentration_turns
-		})
-	if in_antlion:
-		entries.append(antlion_entry(unit))
-	if unit.stone_armored:
-		entries.append({
-			"id": "stone_armor",
-			"label": TranslationServer.tr("돌갑옷"),
-			"tooltip": TranslationServer.tr("돌갑옷\nAC가 %d 오릅니다.\n이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다.") % CombatActionRules.STONE_ARMOR_BONUS
-		})
 	if unit.is_stunned:
-		entries.append({
-			"id": "stun",
-			"label": TranslationServer.tr("기절"),
-			"tooltip": TranslationServer.tr("기절\n행동·이동·반응을 쓸 수 없고 이 유닛을 겨눈 공격이 유리합니다.\n시전자의 다음 턴 시작에 풀립니다.")
-		})
+		entries.append(_entry("stun", Group.HARMFUL, TranslationServer.tr("기절"), TranslationServer.tr("기절"),
+			TranslationServer.tr("기절\n이동과 행동 불가\n이 유닛을 노린 공격이 유리, 밀치기와 덩굴 끌기에 저항 불가\n기절시킨 유닛의 다음 턴 시작 시 해제")))
 	if unit.fallen:
 		var cost: int = CombatActionRules.standing_cost(unit.get_movement())
-		entries.append({
-			"id": "fallen",
-			"label": TranslationServer.tr("넘어짐"),
-			"tooltip": TranslationServer.tr("넘어짐\n행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n이동력 %d로 일어서거나 이 유닛의 다음 턴 시작에 풀립니다.") % cost
-		})
-	if unit.stealthed:
-		entries.append({
-			"id": "stealth",
-			"label": TranslationServer.tr("은신"),
-			"tooltip": TranslationServer.tr("은신\n적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n피해를 주는 공격을 쓰거나 이 유닛의 다음 턴 시작에 풀립니다.")
-		})
+		entries.append(_entry("fallen", Group.HARMFUL, TranslationServer.tr("넘어짐"), TranslationServer.tr("넘어짐"),
+			TranslationServer.tr("넘어짐\n이동과 행동 불가, 민첩 내성굴림 불리\n이동력 %d로 일어서거나 다음 턴 시작 시 해제") % cost))
+	if unit.concentration_turns > 0:
+		entries.append(_entry("concentration", Group.HARMFUL, TranslationServer.tr("집중 %d턴") % unit.concentration_turns, TranslationServer.tr("집중"),
+			TranslationServer.tr("집중 %d턴\n개미지옥 유지 중, 이동만 가능\n이동, 기절, 전투 불능 시 종료. 피해를 받아도 유지") % unit.concentration_turns,
+			unit.concentration_turns))
+	if unit.overloaded:
+		entries.append(_overload_entry(unit))
 	for kind_name: String in ["burn", "poison"]:
 		var periodic: Dictionary = periodic_status_entry(unit, kind_name)
 		if not periodic.is_empty():
 			entries.append(periodic)
-	# 켜지기 전에는 과부하 조건을 보인다(#503). 호버 설명은 기존 overload_text()를 재사용한다(#796).
-	var overload: String = CombatActionRules.overload_status(unit)
-	if not overload.is_empty():
-		var overload_tip: String = CombatActionRules.overload_text(unit)
-		if overload_tip.is_empty():
-			overload_tip = TranslationServer.tr("과부하\n턴마다 행동을 2번 합니다.\n턴이 시작될 때 피해를 %d 받습니다.") % CombatActionRules.OVERLOAD_SELF_DAMAGE
-		entries.append({"label": overload, "tooltip": overload_tip})
-	if unit.is_boss():
-		entries.append({
-			"label": TranslationServer.tr("기절 면역"),
-			"tooltip": TranslationServer.tr("기절 면역\n기절 상태에 걸리지 않습니다.")
-		})
-	if unit.is_push_immune():
-		entries.append({
-			"label": TranslationServer.tr("밀림 면역"),
-			"tooltip": TranslationServer.tr("밀림 면역\n밀려나거나 끌려가지 않습니다.")
-		})
-	if unit.pull_cooldown > 0:
-		entries.append({
-			"label": TranslationServer.tr("만능팔 대기"),
-			"tooltip": TranslationServer.tr("만능팔 대기\n대기 중이라 만능팔을 쓸 수 없습니다.\n이 유닛의 턴이 시작될 때마다 대기가 줄어듭니다.")
-		})
-	if unit.aegisal_left > 0:
-		entries.append({
-			"label": TranslationServer.tr("애기살 %d발") % unit.aegisal_left,
-			"tooltip": TranslationServer.tr("애기살 %d발\n기본 공격마다 1발을 쓰고 피해 주사위를 2번 굴려 높은 값을 씁니다.\n전투가 끝나면 사라집니다.") % unit.aegisal_left
-		})
-	if unit.disengaged:
-		entries.append({
-			"label": TranslationServer.tr("기회 공격 면제"),
-			"tooltip": TranslationServer.tr("기회 공격 면제\n이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n이번 턴 묶음이 끝나면 풀립니다.")
-		})
-	if unit.shield_points > 0:
-		var nolbu_shield: bool = CombatLoot.unit_shatters_shield_on_hit(unit)
-		var shield_label: String = (
-			TranslationServer.tr("방어막 %d (%d턴 · 피격 소멸)")
-			if nolbu_shield
-			else TranslationServer.tr("방어막 %d (%d턴)")
-		) % [unit.shield_points, unit.shield_turns]
-		var shield_tip: String = (
-			TranslationServer.tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다.\n%d턴이 지나면 사라집니다.")
-			if nolbu_shield
-			else TranslationServer.tr("방어막 %d (%d턴)\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 모두 흡수하거나 %d턴이 지나면 사라집니다.")
-		) % [unit.shield_points, unit.shield_turns, unit.shield_points, unit.shield_turns]
-		if unit.shield_turns == 0:
-			shield_label = TranslationServer.tr("방어막 %d") % unit.shield_points
-			shield_tip = TranslationServer.tr("방어막 %d\nHP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n피해를 모두 흡수하거나 전투가 끝나면 사라집니다.") % [
-				unit.shield_points, unit.shield_points]
-		entries.append({
-			"id": "shield",
-			"label": shield_label,
-			"tooltip": shield_tip
-		})
-	if unit.battle_cry_turns > 0:
-		entries.append({
-			"id": "battle_cry",
-			"label": TranslationServer.tr("전투의 함성 명중 +%d (%d턴)") % [unit.battle_cry_bonus, unit.battle_cry_turns],
-			"tooltip": TranslationServer.tr("전투의 함성 명중 +%d (%d턴)\n모든 명중굴림에 +%d를 더합니다.\n%d턴이 지나면 사라집니다.") % [
-				unit.battle_cry_bonus, unit.battle_cry_turns, unit.battle_cry_bonus, unit.battle_cry_turns]
-		})
 	if unit.distracted_turns > 0:
-		entries.append({
-			"id": "distracted",
-			"label": TranslationServer.tr("산만함 %d턴") % unit.distracted_turns,
-			"tooltip": TranslationServer.tr("산만함 %d턴\n내성굴림과 명중굴림이 불리합니다.\n시전자의 턴이 시작될 때마다 1턴 줄어듭니다.") % unit.distracted_turns
-		})
+		entries.append(_entry("distracted", Group.HARMFUL, TranslationServer.tr("산만함 %d턴") % unit.distracted_turns, TranslationServer.tr("산만함"),
+			TranslationServer.tr("산만함 %d턴\n명중굴림과 내성굴림 불리") % unit.distracted_turns, unit.distracted_turns))
+	if "antlion" in ground:
+		entries.append(antlion_entry(unit))
+	if "water" in ground:
+		entries.append(_entry("water", Group.HARMFUL, TranslationServer.tr("물 칸"), TranslationServer.tr("물 칸"),
+			TranslationServer.tr("물 칸\n명중굴림 불리\n화상 면역") + ("\n" + TranslationServer.tr("바위와 흙 스킬 사용 불가")
+				if CombatActionRules.GROUNDED_ACTIONS.any(func(action: String) -> bool: return CombatActionRules.belongs_to(unit, action)) else "")))
+	# 장판은 그 칸이 거는 상태의 그림을 쓴다.
+	if "burn" in ground:
+		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),
+			TranslationServer.tr("불 장판\n들어오거나 여기서 턴을 시작하면 화상 1중첩\n같은 칸에서는 턴마다 한 번"), 0, "burn"))
+	if "fog" in ground:
+		entries.append(_entry("fog", Group.HARMFUL, TranslationServer.tr("독안개"), TranslationServer.tr("독안개"),
+			TranslationServer.tr("독안개\n들어오거나 여기서 턴을 시작하면 건강 내성굴림, 실패하면 독 1중첩\n같은 칸에서는 턴마다 한 번"), 0, "poison"))
+	if "oil" in ground:
+		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),
+			TranslationServer.tr("기름 장판\n드나들면 솜씨 내성 DC %d, 실패하면 넘어짐\n턴마다 한 번") % CombatGrounds.SLIP_DC, 0, "fallen"))
+	if unit.stealthed:
+		entries.append(_entry("stealth", Group.HELPFUL, TranslationServer.tr("은신"), TranslationServer.tr("은신"),
+			TranslationServer.tr("은신\n적이 대상으로 지정 불가. 범위 공격과 장판은 맞음\n피해를 주는 공격을 쓰거나 다음 턴 시작 시 해제")))
+	if unit.shield_points > 0:
+		entries.append(_shield_entry(unit))
+	if unit.stone_armored:
+		entries.append(_entry("stone_armor", Group.HELPFUL, TranslationServer.tr("돌갑옷 AC +%d") % CombatActionRules.STONE_ARMOR_BONUS,
+			TranslationServer.tr("AC +%d") % CombatActionRules.STONE_ARMOR_BONUS,
+			TranslationServer.tr("돌갑옷\nAC +%d\n이동력으로 이동하면 해제") % CombatActionRules.STONE_ARMOR_BONUS))
+	if unit.battle_cry_turns > 0:
+		entries.append(_entry("battle_cry", Group.HELPFUL,
+			TranslationServer.tr("전투의 함성 명중 +%d (%d턴)") % [unit.battle_cry_bonus, unit.battle_cry_turns],
+			TranslationServer.tr("명중 +%d") % unit.battle_cry_bonus,
+			TranslationServer.tr("전투의 함성 %d턴\n명중굴림 +%d") % [unit.battle_cry_turns, unit.battle_cry_bonus],
+			unit.battle_cry_turns))
 	if phalanx > 0:
-		var phalanx_detail: String = (
-			TranslationServer.tr("인접한 아군이 있어 AC가 %d 오릅니다. 효과는 중첩되지 않습니다.") % phalanx
-			if (CombatActionRules.belongs_to(unit, "phalanx") and not unit.is_stunned)
-			else TranslationServer.tr("인접한 전사 덕분에 AC가 %d 오릅니다. 효과는 중첩되지 않습니다.") % phalanx
-		)
-		entries.append({
-			"label": TranslationServer.tr("팔랑크스 AC +%d") % phalanx,
-			"tooltip": TranslationServer.tr("팔랑크스 AC +%d\n%s\n인접에서 벗어나면 바로 사라집니다.") % [phalanx, phalanx_detail]
-		})
+		entries.append(_entry("phalanx", Group.HELPFUL, TranslationServer.tr("팔랑크스 AC +%d") % phalanx, TranslationServer.tr("AC +%d") % phalanx,
+			TranslationServer.tr("팔랑크스\nAC +%d. 전사와 아군이 인접할 때만\n전사가 기절하면 해제") % phalanx))
+	if unit.aegisal_left > 0:
+		entries.append(_entry("aegisal", Group.HELPFUL, TranslationServer.tr("애기살 %d발") % unit.aegisal_left, TranslationServer.tr("애기살 %d발") % unit.aegisal_left,
+			TranslationServer.tr("애기살 %d발\n기본 공격마다 1발 소모, 피해를 2번 굴려 높은 값 적용\n전투가 끝나면 소멸") % unit.aegisal_left))
+	if unit.honor_recovery_hits == 1:
+		entries.append(_entry("honor_recovery", Group.HELPFUL, TranslationServer.tr("명예 회복 1/2"), TranslationServer.tr("명예 회복 1/2"),
+			TranslationServer.tr("명예 회복 1/2\n이번 턴에 한 번 더 명중하면 HP 회복"), 0, "heal"))
+	if unit.disengaged:
+		entries.append(_entry("disengaged", Group.HELPFUL, TranslationServer.tr("기회 공격 면제"), TranslationServer.tr("기회 공격 면제"),
+			TranslationServer.tr("기회 공격 면제\n이번 턴 동안 기회 공격을 받지 않음")))
+	entries.append_array(_trait_entries(unit))
+	return entries
+
+
+static func _shield_entry(unit: CombatUnit) -> Dictionary:
+	var name: String = TranslationServer.tr("방어막 %d") % unit.shield_points
+	var label: String = name
+	var lines: PackedStringArray = [name, TranslationServer.tr("HP보다 먼저 피해 흡수")]
+	if CombatLoot.unit_shatters_shield_on_hit(unit):
+		label = TranslationServer.tr("방어막 %d (%d턴 · 피격 소멸)") % [unit.shield_points, unit.shield_turns]
+		lines.append(TranslationServer.tr("한 번 피해를 받으면 남은 방어막도 소멸"))
+	elif unit.shield_turns > 0:
+		label = TranslationServer.tr("방어막 %d (%d턴)") % [unit.shield_points, unit.shield_turns]
+	lines.append(TranslationServer.tr("%d턴 지속") % unit.shield_turns if unit.shield_turns > 0
+		else TranslationServer.tr("전투가 끝나면 소멸"))
+	return _entry("shield", Group.HELPFUL, label, name, "\n".join(lines), unit.shield_turns)
+
+
+## 과부하. 켜지기 전에는 조건을 특성으로 보이고(#503), id가 달라 머리 위에 뜨지 않는다. 설명은 초상과 같은 overload_text()다(#796).
+static func _overload_entry(unit: CombatUnit) -> Dictionary:
+	var label: String = CombatActionRules.overload_status(unit)
+	var tooltip: String = CombatActionRules.overload_text(unit)
+	if tooltip.is_empty():
+		tooltip = TranslationServer.tr("과부하\n턴마다 행동 2번\n턴 시작 시 피해 %d") % CombatActionRules.OVERLOAD_SELF_DAMAGE
+	if unit.overloaded:
+		return _entry("overload", Group.HARMFUL, label, label, tooltip)
+	return _entry("overload_wait", Group.TRAIT, label, label, tooltip, 0, "overload")
+
+
+## 늘 있는 특성과 때를 기다리는 것.
+static func _trait_entries(unit: CombatUnit) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if unit.is_boss() and not unit.overloaded:
+		entries.append(_overload_entry(unit))
+	if unit.pull_cooldown > 0:
+		entries.append(_entry("cooldown", Group.TRAIT, TranslationServer.tr("만능팔 대기"), TranslationServer.tr("만능팔 대기"),
+			TranslationServer.tr("만능팔 대기 %d턴\n0이 되면 다시 사용") % unit.pull_cooldown, unit.pull_cooldown))
+	if unit.is_poison_immune():
+		entries.append(_entry("poison_immune", Group.TRAIT, TranslationServer.tr("독 면역"), TranslationServer.tr("독 면역"),
+			TranslationServer.tr("독 면역\n독에 걸리지 않음"), 0, "poison_cleared"))
+	if unit.is_boss() and unit.is_push_immune():
+		entries.append(_entry("immune", Group.TRAIT, TranslationServer.tr("기절·밀림 면역"), TranslationServer.tr("기절·밀림 면역"),
+			TranslationServer.tr("기절·밀림 면역\n기절과 강제 이동 면역\n기름에 미끄러지지 않음")))
 	entries.append_array(CombatLoot.passive_status_entries(unit))
 	return entries
 
 
-## 유닛 위에 아이콘으로 보이는 상태(#963). status_entries 중 아이콘이 있는 것만, 해로운 상태부터 STATUS_ICON_ORDER 순서다.
+## 상태 칸에서 이름 옆에 흐리게 붙는 남은 턴.
+static func turns_text(turns: int) -> String:
+	return TranslationServer.tr("%d턴") % turns
+
+
+## 유닛 위에 아이콘으로 보이는 상태(#963). status_entries 중 STATUS_ICON_ORDER에 있는 것만, 급한 것부터 그 순서다.
 static func overhead_status_entries(unit: CombatUnit) -> Array[Dictionary]:
 	var shown: Array[Dictionary] = []
 	shown.assign(status_entries(unit, 0).filter(func(entry: Dictionary) -> bool:
-		return CombatUnit.STATUS_ICON_ORDER.has(entry.get("id", ""))))
+		return CombatUnit.STATUS_ICON_ORDER.has(entry["id"])))
 	shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return CombatUnit.STATUS_ICON_ORDER.find(a["id"]) < CombatUnit.STATUS_ICON_ORDER.find(b["id"]))
 	return shown

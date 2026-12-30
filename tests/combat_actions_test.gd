@@ -478,7 +478,7 @@ func _test_rock_pit_reset_callbacks() -> void:
 			ScriptedDice.arrange_turns(f.turns, f.units, f.units)
 			f.actions.create_prop(Vector2i(1, 1), "rock")
 		var on_log: Callable = func(message: String) -> void:
-			if reset_at == "ground_log" and "장판 사라짐" in message:
+			if reset_at == "ground_log" and "장판 해제" in message:
 				reset.call()
 			elif reset_done[0] and "낙사" in message:
 				stale.append(message)
@@ -615,7 +615,7 @@ func _test_rock_stun() -> void:
 	f.actions.dice = _dice_for([8], [archer.get_ability_sides(agility)])
 	_check(await f.actions.attack_prop(f.units[0], rock) and not archer.is_stunned and archer.hit_points == before - 4
 		and archer.cell == Vector2i(4, 9), "민첩 내성에 성공한 적은 기절하지 않고 충돌 피해 뒤 밀린다")
-	_check(f.logs.find("%s: 버팀" % archer.get_display_name()) >= 0,
+	_check(f.logs.find("%s: 저항" % archer.get_display_name()) >= 0,
 		"민첩 내성 성공은 버팀 결과 줄을 남긴다")
 
 	# 실패: 풋내기 궁수는 민첩 d10의 눈 9로 실패해 기절한다.
@@ -897,9 +897,15 @@ func _test_status_clock() -> void:
 	f.actions.apply_status(enemy, warrior, "burn")
 	var overhead: Array = warrior.get_status_icons().map(func(entry: Dictionary) -> String: return entry["id"])
 	var layout: Array[Dictionary] = warrior.get_status_layout(warrior.get_status_icons())
-	_check(overhead == ["stun", "fallen", "burn", "stealth"] and layout.size() == 4
-		and layout[3].get("text") == "+1" and layout[3]["entries"].size() == 1 and layout[3]["entries"][0]["id"] == "stealth",
-		"머리 위 상태 아이콘은 해로운 상태부터 3개, 나머지는 +1 (#963): %s" % str(overhead))
+	_check(overhead == ["stun", "fallen", "burn", "stealth"] and layout.size() == 3
+		and layout[2].get("text") == "+2" and layout[2]["entries"].map(func(entry: Dictionary) -> String: return entry["id"]) == ["burn", "stealth"],
+		"머리 위 상태 아이콘은 해로운 상태부터 2개, 나머지는 +2 (#963): %s" % str(overhead))
+	_check((layout[2]["rect"] as Rect2).end.x - (layout[0]["rect"] as Rect2).position.x <= 32.0,
+		"상태 아이콘 줄은 칸 하나의 폭을 넘지 않아 옆 유닛의 아이콘을 덮지 않음")
+	warrior.stealthed = false
+	var three: Array[Dictionary] = warrior.get_status_layout(warrior.get_status_icons())
+	_check(three.size() == 3 and not three[2].has("text"), "셋까지는 모두 아이콘으로 보임")
+	warrior.stealthed = true
 	var ink: Image = CombatUnit.STATUS_DIGITS.get_texture_image(0, Vector2i(CombatUnit.STATUS_DIGITS_SIZE, 0), 0)
 	_check(Array("0123456789+".split("")).all(func(letter: String) -> bool: return CombatUnit.STATUS_DIGITS.has_char(letter.unicode_at(0)))
 		and ink.get_size() == Vector2i(72, 8), "상태 숫자와 +는 도트 숫자 그림에 모두 있음: %s" % ink.get_size())
@@ -908,9 +914,9 @@ func _test_status_clock() -> void:
 	var drop: float = cell.y + ink.get_height()
 	_check(drop == CombatUnit.STATUS_DIGITS_DROP and CombatUnit.status_digits_y(layout[2]["rect"]) + drop <= bar_top,
 		"상태 숫자는 HP 바를 가리지 않음: 숫자 아랫변 %s, 바 윗변 %s" % [CombatUnit.status_digits_y(layout[2]["rect"]) + drop, bar_top])
-	var hidden_slot: Dictionary = warrior.status_slot_at((layout[3]["rect"] as Rect2).get_center())
+	var hidden_slot: Dictionary = warrior.status_slot_at((layout[2]["rect"] as Rect2).get_center())
 	var stun_slot: Dictionary = warrior.status_slot_at((layout[0]["rect"] as Rect2).get_center())
-	_check(hidden_slot.get("text") == "+1" and (hidden_slot["entries"][0]["tooltip"] as String).begins_with("은신")
+	_check(hidden_slot.get("text") == "+2" and (hidden_slot["entries"][1]["tooltip"] as String).begins_with("은신")
 		and (stun_slot["entries"][0]["tooltip"] as String).begins_with("기절")
 		and warrior.status_slot_at(Vector2(0, 40)).is_empty(),
 		"상태 아이콘 호버 대상: 아이콘은 그 상태, +n은 숨은 상태")
@@ -918,6 +924,21 @@ func _test_status_clock() -> void:
 	_check(entries.any(func(e: Dictionary) -> bool: return e.get("label") == "기절")
 		and entries.any(func(e: Dictionary) -> bool: return e.get("label") == "팔랑크스 AC +1"),
 		"CombatStatusClock HUD 상태 항목 생성")
+	# 다음 선택을 바꾸는 것만 머리 위에, 걸린 것은 모두 유닛 정보에 보인다.
+	var full: CombatUnit = f.units[1]
+	full.concentration_turns = 2
+	full.stone_armored = true
+	full.pull_cooldown = 1
+	full.honor_recovery_hits = 1
+	var panel: Array = CombatStatusClock.status_entries(full, 1, ["antlion", "water"]).map(func(e: Dictionary) -> String: return e["id"])
+	_check(panel == ["concentration", "antlion", "water", "stone_armor", "phalanx", "honor_recovery", "cooldown"],
+		"유닛 정보는 해로운 것, 이로운 것, 특성의 순서로 모두 보인다: %s" % str(panel))
+	_check(full.get_status_icons().map(func(e: Dictionary) -> String: return e["id"]) == ["concentration", "stone_armor"],
+		"머리 위에는 집중과 돌갑옷만 보인다")
+	for id: String in panel:
+		var icons: Array = CombatStatusClock.status_entries(full, 1, ["antlion", "water"]).filter(func(e: Dictionary) -> bool: return e["id"] == id)
+		_check(CombatUnit.status_icon(icons[0]["icon"]) != null, "%s의 그림이 있다" % id)
+	full.clear_unit_effects()
 	warrior.disengaged = true
 	warrior.honor_recovery_hits = 2
 	CombatStatusClock.on_group_confirmed([warrior])
@@ -964,7 +985,7 @@ func _test_status_clock() -> void:
 	r.actions.status_applied.disconnect(restart_on_burn)
 	_check(triggered == [r.units[0]] and r.units[0].get_status_count("burn") == 1
 		and r.units[1].get_status_count("burn") == 0
-		and not r.logs.any(func(line: String) -> bool: return "화상에 걸림" in line),
+		and not r.logs.any(func(line: String) -> bool: return "화상 부여" in line),
 		"과부하 화상 부여 중 revision이 바뀌면 남은 대상 처리와 로그를 즉시 중단")
 
 
@@ -2820,11 +2841,11 @@ func _test_scrap_robot_overload_text() -> void:
 	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	boss.hit_points = boss.get_max_hit_points()
 	_check(CombatActionRules.overload_status(boss) == "과부하 대기(HP 20 이하)", "켜지기 전 상태 줄에 과부하 조건")
-	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하에서 켜짐\n턴마다: 행동 2번\n"
-		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 굴리지 않고 화상 1중첩\n물 칸: 화상이 꺼지고 새로 걸리지 않음", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
+	_check(CombatActionRules.overload_text(boss) == "과부하 (꺼짐)\nHP 20 이하: 발동\n턴마다: 행동 2번\n"
+		+ "턴 시작: 자신은 피해 2, 주변의 모든 유닛은 화상 1중첩\n물 칸: 화상 면역", "켜지기 전 호버에 과부하 조건·효과·물 칸 규칙")
 	boss.hit_points = 20
 	_check(CombatActionRules.overload_status(boss) == "과부하", "켜진 뒤 상태 줄은 과부하")
-	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하에서 켜짐\n"),
+	_check(CombatActionRules.overload_text(boss).begins_with("과부하 (켜짐)\nHP 20 이하: 발동\n"),
 		"켜진 뒤 호버는 켜짐 표시")
 	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, 22], [CombatUnit.Kind.SCRAP_ROBOT_3000, 25]]:
 		var robot: CombatUnit = f.units[3]
@@ -2832,7 +2853,7 @@ func _test_scrap_robot_overload_text() -> void:
 		robot.overloaded = false
 		robot.hit_points = robot.get_max_hit_points()
 		_check(CombatActionRules.overload_status(robot) == "과부하 대기(HP %d 이하)" % pair[1]
-			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐)\nHP %d 이하에서 켜짐\n" % pair[1]),
+			and CombatActionRules.overload_text(robot).begins_with("과부하 (꺼짐)\nHP %d 이하: 발동\n" % pair[1]),
 			"모델마다 과부하 조건 숫자: %d" % pair[1])
 	for unit: CombatUnit in [f.units[0], f.units[1]]:
 		_check(CombatActionRules.overload_status(unit).is_empty() and CombatActionRules.overload_text(unit).is_empty(),
@@ -3627,7 +3648,7 @@ func _test_forced_move_landing_preview() -> void:
 		var before: int = target.hit_points
 		f.actions.dice = _dice_for([], [])
 		_check(f.actions.shove(f.units[0], target) and before > target.hit_points
-			and note == ("물: 화상이 꺼짐 · " if burning else "") + "낙하 피해 %d" % (before - target.hit_points)
+			and note == ("물: 화상 해제 · " if burning else "") + "낙하 피해 %d" % (before - target.hit_points)
 			and target.get_status_count("burn") == 0,
 			"높이 차3 밀치기 미리보기는 실제 낙하 피해와 물의 화상 해제를 보인다")
 	f = _fixture()
@@ -4019,7 +4040,7 @@ func _test_self_actions() -> void:
 		and not f.actions.use_self(warrior, "potion") and warrior.potions == ["oil_bottle"], "기름병만 있으면 회복 물약을 쓸 수 없다")
 	# 적의 동작이 끝나도 아군은 쓸 수 없으니, 바쁜 동안에도 턴이 먼저다.
 	f.actions.busy = true
-	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝난 뒤에 쓸 수 있음")
+	_check(f.actions.unavailable_reason(warrior, "attack") == tr("지금 동작이 끝날 때까지 쓸 수 없음")
 		and f.actions.unavailable_reason(f.units[1], "attack") == tr("이 캐릭터의 턴에만 쓸 수 있음"),
 		"내 동작 중에만 곧 쓸 수 있다고 알린다")
 	f.actions.busy = false
@@ -4526,7 +4547,7 @@ func _test_fog_clock() -> void:
 		f.turns.end_turn()
 	_check(_fog_count(f) == 6, "쓰러진 시전자의 슬롯은 네 번째 순서 전에 지우지 않음")
 	f.turns.end_turn()
-	_check(_fog_count(f) == 0 and f.logs.any(func(message: String) -> bool: return "독안개 사라짐" in message),
+	_check(_fog_count(f) == 0 and f.logs.any(func(message: String) -> bool: return "독안개 종료" in message),
 		"쓰러진 시전자의 시계 슬롯이 네 번째 순서에 소멸")
 	var h: Fixture = _fixture()
 	h.actions.dice = _dice_for([], [])
@@ -4592,7 +4613,7 @@ func _test_ground_expiry_observers() -> void:
 	f.actions.dice = _dice_for([2], [4])
 	var observed: Array[int] = []
 	var observer: Callable = func(message: String) -> void:
-		if "장판 사라짐" in message:
+		if "장판 종료" in message:
 			observed.append(f.units[0].get_status_count("burn"))
 	f.actions.logged.connect(observer)
 	for index: int in range(5):

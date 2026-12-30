@@ -291,8 +291,8 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	f.actions.resolution.damage(warrior, 4)
 	_check(warrior.hit_points == 15 and warrior.shield_points == 0 and warrior.shield_turns == 0,
 		"4·16번: 방어막 10에서 피해 4 → HP 유지, 방어막 0, 남은 기간 0")
-	_check(f.logs.any(func(line: String) -> bool: return "방어막 사라짐 (남아 있던 6)" in line),
-		"4번: 로그에 '방어막 사라짐 (남아 있던 6)' 기록")
+	_check(f.logs.any(func(line: String) -> bool: return "방어막 소멸(남은 6)" in line),
+		"4번: 로그에 '방어막 소멸(남은 6)' 기록")
 
 	# 방어막 3, 피해 8 → 방어막 0, HP 5 감소, shield_turns == 0
 	warrior.shield_points = 3
@@ -301,8 +301,8 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	f.actions.resolution.damage(warrior, 8)
 	_check(warrior.hit_points == 10 and warrior.shield_points == 0 and warrior.shield_turns == 0,
 		"4·16번: 방어막 3에서 피해 8 → 방어막 0, HP 5 감소(15→10), 남은 기간 0")
-	_check(f.logs.any(func(line: String) -> bool: return "막음 · 0 남음" in line)
-		and not f.logs.any(func(line: String) -> bool: return "방어막 사라짐" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "남은 방어막 0" in line)
+		and not f.logs.any(func(line: String) -> bool: return "방어막 소멸" in line),
 		"4번: 방어막 전량 소진(남은 0) 시 중복 소멸 로그 없이 흡수 로그만 기록")
 
 	# 16번: 기간 만료로 소멸할 때도 shield_points == 0 & shield_turns == 0
@@ -319,14 +319,14 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	var nolbu_shield: Array = nolbu_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(nolbu_shield.size() == 1
 		and "피격 소멸" in str(nolbu_shield[0].get("label", ""))
-		and "피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다." in str(nolbu_shield[0].get("tooltip", "")),
+		and "한 번 피해를 받으면 남은 방어막도 소멸" in str(nolbu_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 장착 시 HUD 방어막 라벨·툴팁에 소멸 규칙 포함")
 	warrior.armor = {}
 	var plain_entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0)
 	var plain_shield: Array = plain_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(plain_shield.size() == 1
 		and "피격 소멸" not in str(plain_shield[0].get("label", ""))
-		and "남은 방어막이 전부 사라집니다" not in str(plain_shield[0].get("tooltip", "")),
+		and "남은 방어막도 소멸" not in str(plain_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 해제 시 HUD 방어막 라벨·툴팁은 기본 문구")
 
 
@@ -343,7 +343,7 @@ func _test_05_nolbu_damage_sources() -> void:
 	burn_f.actions.dice = _dice([2], [4])
 	burn_f.turns.turn_started.emit(w_burn)
 	_check(w_burn.hit_points == 15 and w_burn.shield_points == 0 and w_burn.shield_turns == 0
-		and burn_f.logs.any(func(line: String) -> bool: return "방어막 사라짐 (남아 있던 8)" in line),
+		and burn_f.logs.any(func(line: String) -> bool: return "방어막 소멸(남은 8)" in line),
 		"5번: 화상 틱 피해가 놀부네 곳간 방어막을 소멸시킴")
 
 	# 독 틱 (건강 내성 실패 시 2 피해)
@@ -358,7 +358,7 @@ func _test_05_nolbu_damage_sources() -> void:
 	poison_f.turns.turn_started.emit(w_poison)
 	var expected_poison_rem: int = 10 - CombatActionRules.poison_tick_damage
 	_check(w_poison.hit_points == 15 and w_poison.shield_points == 0 and w_poison.shield_turns == 0
-		and poison_f.logs.any(func(line: String) -> bool: return ("방어막 사라짐 (남아 있던 %d)" % expected_poison_rem) in line),
+		and poison_f.logs.any(func(line: String) -> bool: return ("방어막 소멸(남은 %d)" % expected_poison_rem) in line),
 		"5번: 독 틱 피해가 놀부네 곳간 방어막을 소멸시킴: %s" % [poison_f.logs])
 
 	# 낙하 피해 (높이 3 → 0, 낙차 3)
@@ -372,7 +372,7 @@ func _test_05_nolbu_damage_sources() -> void:
 	fall_f.actions.grid.heights[Vector2i(4, 5)] = 0
 	fall_f.actions.resolution.land(w_fall, Vector2i(4, 5))
 	_check(w_fall.hit_points == 15 and w_fall.shield_points == 0 and w_fall.shield_turns == 0
-		and fall_f.logs.any(func(line: String) -> bool: return "방어막 사라짐" in line),
+		and fall_f.logs.any(func(line: String) -> bool: return "방어막 소멸" in line),
 		"5번: 낙하 피해(낙차 3)가 놀부네 곳간 방어막을 소멸시킴")
 
 	# 낭떠러지 낙사(pierce=true)는 방어막 규칙과 무관하게 즉시 전투 불능
@@ -385,7 +385,7 @@ func _test_05_nolbu_damage_sources() -> void:
 	pit_f.actions.grid.pits.append(Vector2i(4, 5))
 	pit_f.actions.resolution.land(w_pit, Vector2i(4, 5))
 	_check(w_pit.hit_points == 0 and w_pit.shield_points == 0 and w_pit.shield_turns == 0
-		and not pit_f.logs.any(func(line: String) -> bool: return "방어막 사라짐" in line),
+		and not pit_f.logs.any(func(line: String) -> bool: return "방어막 소멸" in line),
 		"5번: 낭떠러지 낙사는 방어막 흡수·소멸 규칙을 거치지 않고 전투 불능")
 
 
@@ -403,7 +403,7 @@ func _test_06_nolbu_cross_slash_two_hits() -> void:
 	_check(await f.actions.cross_slash(warrior, defender), "6번: 십자 베기 실행")
 	_check(defender.shield_points == 0 and defender.shield_turns == 0 and defender.hit_points == 5,
 		"6번: 1타에서 방어막 소멸 후 2타 피해 7이 HP에 그대로 들어감(12→5)")
-	_check(f.logs.any(func(line: String) -> bool: return "방어막 사라짐 (남아 있던 4)" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "방어막 소멸(남은 4)" in line),
 		"6번: 1타 방어막 소멸 로그")
 
 
@@ -763,7 +763,7 @@ func _test_12_bracken_saves_and_overflow() -> void:
 	_check(await f.actions.vine_pull(warrior), "12번: 덩굴 끌기 실행")
 	_check(enemy_near.cell == Vector2i(6, 4) and enemy_far.cell == Vector2i(5, 5),
 		"12번: 동점(5==5)은 버티고 미만(4<5)은 가장 가까운 주변 빈 칸(5,5)으로 끌림")
-	_check(f.logs.any(func(line: String) -> bool: return "버팀" in line)
+	_check(f.logs.any(func(line: String) -> bool: return "저항" in line)
 		and f.logs.any(func(line: String) -> bool: return "끌려옴" in line),
 		"12번: 버팀·끌려옴 로그 기록")
 
@@ -963,7 +963,7 @@ func _test_19_bracken_stunned_incapacitated_and_allies() -> void:
 	_check(await f.actions.vine_pull(warrior), "19번: 기절 적 대상 덩굴 끌기")
 	_check(stunned_enemy.cell == Vector2i(5, 4) and ally.cell == Vector2i(4, 6) and dead_enemy.cell == Vector2i(2, 4),
 		"19번: 기절 적은 판정 없이 (5,4)로 끌리고 아군·전투 불능 적은 제자리")
-	_check(f.logs.any(func(line: String) -> bool: return "기절해 버티지 못함" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "기절: 내성굴림 없음" in line),
 		"19번: 기절 무판정 로그 기록")
 
 

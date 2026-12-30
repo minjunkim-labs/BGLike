@@ -800,7 +800,7 @@ func _test_whistle_input() -> void:
 	var button: Button = (hud.get("_actions") as Dictionary)["whistle"] as Button
 	_check(button.icon != null and "DC 15" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
 		and "산만함 2턴" in hud.action_tooltip_text("whistle")
-		and "산만함: 공격과 내성굴림이 불리" in hud.action_tooltip_text("whistle"),
+		and "산만함: 명중과 내성굴림 불리" in hud.action_tooltip_text("whistle"),
 		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))
 	await _hover_point(Vector2(-4000, -4000))
 	battle.call("_on_action_selected", "whistle")

@@ -750,9 +750,9 @@ func _test_antlion_attack_disadvantage() -> void:
 	_check(before.mode == CombatChecks.RollMode.NORMAL and inside.mode == CombatChecks.RollMode.DISADVANTAGE
 		and Array(inside.factors.disadvantages) == ["개미지옥"] and outside.mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥 칸의 공격자만 불리(대상의 칸은 보지 않음)")
-	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, warrior.cell in f.actions.grid.antlion_cells)
+	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, f.actions.grounds.effects_on(warrior))
 	var tip: String = entries.filter(func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중굴림이 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
+	_check("명중굴림 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
 	f.actions.grounds.remove_antlion(f.units[0])
 	_check(f.actions.grid.antlion_cells.is_empty() and f.actions.grid.attack_preview(warrior, enemy).mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥이 사라지면 불리도 사라짐")
@@ -774,9 +774,9 @@ func _test_mole_feet() -> void:
 	f.actions.grounds.place_antlion(f.units[1], Vector2i(3, 7))
 	_check(f.actions.move_budget(mage) == 3 and f.actions.leave_note(mage).is_empty(),
 		"개미지옥 위 마법사: 이동력 그대로, 탈출 안내 없음")
-	var tip: String = CombatStatusClock.status_entries(mage, 0, true).filter(
+	var tip: String = CombatStatusClock.status_entries(mage, 0, f.actions.grounds.effects_on(mage)).filter(
 		func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중굴림이 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
+	_check("명중굴림 불리" in tip and "두더지 발" in tip and "DC" not in tip, "호버는 불리만 안내: " + tip)
 	_check(f.actions.grid.attack_preview(mage, enemy).mode == CombatChecks.RollMode.DISADVANTAGE, "명중굴림 불리는 받음")
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.move_to(mage, Vector2i(3, 5)) and mage.cell == Vector2i(3, 5) and mage.movement_left == 1
@@ -827,7 +827,7 @@ func _test_concentration_ends() -> void:
 	_check(mage.concentration_turns == 1 and _antlions(f).size() == 9, "턴 시작 두 번 뒤에도 남음")
 	f.actions.status_clock.on_turn_started(mage)
 	_check(mage.concentration_turns == 0 and _antlions(f).is_empty() and f.actions.grid.antlion_cells.is_empty()
-		and f.logs.any(func(line: String) -> bool: return "집중 끝: 3턴 지남" in line), "세 번째 턴 시작에 집중이 끝나고 개미지옥이 사라짐")
+		and f.logs.any(func(line: String) -> bool: return "집중 종료: 3턴 지남" in line), "세 번째 턴 시작에 집중이 끝나고 개미지옥이 사라짐")
 	_check(CombatActionRules.shortfall(mage, "keystone") != CombatActionRules.Shortfall.CONCENTRATING,
 		"집중이 끝나면 집중 때문에 막히지 않음")
 	var moved: Fixture = _fixture()
@@ -995,7 +995,7 @@ func _test_stone_armor_movement() -> void:
 	_check(warrior.cell == Vector2i(2, 7) and warrior.stone_armored, "강제 이동으로는 돌갑옷이 유지됨")
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.move_to(warrior, Vector2i(2, 8)) and not warrior.stone_armored, "스스로 걸으면 돌갑옷이 사라짐")
-	_check(f.logs.any(func(line: String) -> bool: return "돌갑옷 사라짐" in line), "해제를 로그에 남김")
+	_check(f.logs.any(func(line: String) -> bool: return "돌갑옷 해제" in line), "해제를 로그에 남김")
 	var g: Fixture = _fixture(1)
 	var jumper: CombatUnit = g.units[1]
 	jumper.stone_armored = true
