@@ -1587,7 +1587,7 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false,
 	hide_reaction()
 	var complete: bool = victory and graduated
 	var outcome: String = "graduated" if complete else "victory" if victory else "defeat"
-	result_label.text = tr("게임 클리어") if complete else tr("승리") if victory else tr("패배")
+	result_label.text = tr("3막 졸업") if complete else tr("승리") if victory else tr("패배")
 	# 전투가 끝난 뒤 갱신마다 불리므로 같은 색이면 덮어쓰지 않는다(#836).
 	if result_label.get_theme_color("font_color") != RESULT_COLORS[outcome]:
 		result_label.add_theme_color_override("font_color", RESULT_COLORS[outcome])
@@ -1615,7 +1615,6 @@ func show_result(victory: bool, graduated: bool = false, locked: bool = false,
 func _build_fallen_box() -> void:
 	($Result/Panel as Control).custom_minimum_size = ($Result/Panel as Control).size
 	_fallen_box.name = "Fallen"
-	_fallen_box.add_theme_constant_override("separation", 4)
 	_fallen_box.hide()
 	_fallen_grid.columns = 3
 	_fallen_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

@@ -1719,6 +1719,7 @@ msgid "전투 준비"
 msgstr "전투 준비"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
 msgid "3막 졸업"
 msgstr "3막 졸업"
 
@@ -3464,10 +3465,6 @@ msgid "%d막 · %d스테이지"
 msgstr "%d막 · %d스테이지"
 
 #: scenes/combat/turn_hud.gd
-msgid "게임 클리어"
-msgstr "게임 클리어"
-
-#: scenes/combat/turn_hud.gd
 msgid "승리"
 msgstr "승리"
 
@@ -3989,6 +3986,7 @@ msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
 msgstr "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
 
 #: scenes/help_pages.gd
+#: scenes/party_select.gd
 msgid "근접"
 msgstr "근접"
 
@@ -4718,6 +4716,14 @@ msgstr "캐릭터 선택"
 #: scenes/party_select.gd
 msgid "시작"
 msgstr "시작"
+
+#: scenes/party_select.gd
+msgid "원거리"
+msgstr "원거리"
+
+#: scenes/party_select.gd
+msgid "지형 조작"
+msgstr "지형 조작"
 
 #: scenes/party_select.gd
 msgid "0이 되면 쓰러집니다."

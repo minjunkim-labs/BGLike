@@ -262,6 +262,8 @@ func _test_victory_gains() -> void:
 					"AC", str(before[index][1]), "→", str(party[index].get_armor_class())])
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 		_check(not progress.rewards.is_empty() and _gain_texts(hud) == expected, "%d번째 스테이지의 승리 창: %s" % [stage + 1, _gain_texts(hud)])
+		var item_count: int = mini(progress.rewards.size(), CombatTurnHud.RESULT_ITEMS)
+		_check(_gain_icons(hud) == item_count, "%d번째 스테이지의 승리 창에 받은 아이템 그림: %d / %d" % [stage + 1, _gain_icons(hud), item_count])
 		for size: Vector2i in WINDOWS + EXTRA_WINDOWS:
 			root.size = size
 			await process_frame
@@ -275,7 +277,7 @@ func _test_victory_gains() -> void:
 		battle.call("_process", 0.0)
 		battle = await _continue(await _open_title())
 		hud = battle.get_node("UI/TurnHud") as CombatTurnHud
-		_check(_gain_texts(hud) == expected, "이어하기로 다시 연 %d번째 스테이지의 승리 창도 같음: %s" % [stage + 1, _gain_texts(hud)])
+		_check(_gain_texts(hud) == expected and _gain_icons(hud) == item_count, "이어하기로 다시 연 %d번째 스테이지의 승리 창도 같음: %s" % [stage + 1, _gain_texts(hud)])
 
 
 func _gain_texts(hud: CombatTurnHud) -> Array[String]:
@@ -285,6 +287,12 @@ func _gain_texts(hud: CombatTurnHud) -> Array[String]:
 		for label: Node in box.find_children("*", "Label", true, false):
 			found.append((label as Label).text)
 	return found
+
+
+## 승리 창 첫 줄의 아이템 그림 수. 골드의 동전은 GoldAmount 안에 있어 세지 않는다.
+func _gain_icons(hud: CombatTurnHud) -> int:
+	return hud.get_node("Result/Panel/Contents/Gains").get_child(0).get_children().filter(
+		func(node: Node) -> bool: return node is TextureRect).size()
 
 
 ## 3-3 정비를 마쳐 졸업 화면이 뜨는 순간 저장을 지운다. 졸업 화면의 버튼은 `타이틀로` 하나다.
@@ -313,7 +321,7 @@ func _test_graduation() -> void:
 	preparation.continue_button.pressed.emit()
 	if preparation.discard_dialog.visible:
 		preparation.discard_dialog.confirmed.emit()
-	_check(progress.graduated and hud.result_label.text == "게임 클리어" and not GameSave.has_save()
+	_check(progress.graduated and hud.result_label.text == "3막 졸업" and not GameSave.has_save()
 		and not FileAccess.file_exists(GameSave.path + ".tmp"), "졸업 화면이 뜨는 순간 저장을 지움")
 	_check(not (hud.get_node("Result/Panel/Contents/Note") as Label).visible and _gain_texts(hud).is_empty(),
 		"졸업 화면은 얻은 것을 되풀이하지 않음")
@@ -493,7 +501,7 @@ func _test_party_select() -> void:
 	for card: Button in select.cards:
 		_check((card.find_child("Portrait", true, false) as TextureRect).texture != null
 			and not (card.find_child("Role", true, false) as Label).text.is_empty(), "%s 카드에 도트·이름·역할" % card.name)
-	_check((select.cards[2].find_child("Role", true, false) as Label).text == "서포터", "마법사 카드의 역할")
+	_check((select.cards[2].find_child("Role", true, false) as Label).text == "서포터 · 지형 조작", "마법사 카드의 역할과 싸우는 방식")
 	await _tap(_action("ui_accept"))
 	_check(select.cards[0].button_pressed and select.start_button.disabled, "키보드로 카드를 고름, 한 명이면 시작 불가")
 	select.cards[2].button_pressed = true

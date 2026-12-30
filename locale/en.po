@@ -1725,6 +1725,7 @@ msgid "전투 준비"
 msgstr "Prepare"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
 msgid "3막 졸업"
 msgstr "Finish Act 3"
 
@@ -3473,10 +3474,6 @@ msgid "%d막 · %d스테이지"
 msgstr "Act %d · Stage %d"
 
 #: scenes/combat/turn_hud.gd
-msgid "게임 클리어"
-msgstr "Game Complete"
-
-#: scenes/combat/turn_hud.gd
 msgid "승리"
 msgstr "Victory"
 
@@ -4000,6 +3997,7 @@ msgid "근접 상대의 주변을 스스로 벗어나면 공격받습니다."
 msgstr "Leave a melee enemy's side and it attacks you."
 
 #: scenes/help_pages.gd
+#: scenes/party_select.gd
 msgid "근접"
 msgstr "Melee"
 
@@ -4731,6 +4729,14 @@ msgstr "Choose Characters"
 #: scenes/party_select.gd
 msgid "시작"
 msgstr "Start"
+
+#: scenes/party_select.gd
+msgid "원거리"
+msgstr "Ranged"
+
+#: scenes/party_select.gd
+msgid "지형 조작"
+msgstr "Terrain"
 
 #: scenes/party_select.gd
 msgid "0이 되면 쓰러집니다."

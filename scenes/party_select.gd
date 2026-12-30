@@ -19,7 +19,7 @@ const FOCUS_GAP: float = 3.0
 const LOCKED_TINT: Color = Color("9999a6")
 
 ## 엔진 기본 툴팁 창 대신 설명 창을 쓰는 그림.
-class SkillIcon extends TextureRect:
+class HoverIcon extends TextureRect:
 	func _get_tooltip(_at_position: Vector2) -> String:
 		return ""
 
@@ -83,7 +83,7 @@ func _init() -> void:
 		return CombatSkillCard.new(target.get_meta(HoverTooltip.SKILL_META), _sample_of(target.get_meta(&"owner_kind")), expanded, room)
 	# 카드 설명은 낮은 띠에 들도록 한 줄로 길게, 스킬 설명은 기본 폭으로 편다.
 	_tooltip.prepare = func(target: Control) -> void:
-		_tooltip.max_width = INF if target.has_meta("kind") else HoverTooltip.MAX_WIDTH
+		_tooltip.max_width = INF if _is_below(target) else HoverTooltip.MAX_WIDTH
 	add_child(_tooltip)
 
 
@@ -115,10 +115,14 @@ func selected() -> Array[CombatUnit.Kind]:
 	return party
 
 
-## 카드 설명은 버튼 아래 빈 띠 가운데에 둔다. 카드 위에 두면 제목과 안내를 가린다(#1082).
+## 카드와 캐릭터 그림의 설명은 버튼 아래 빈 띠 가운데에 둔다. 카드 위에 두면 제목과 안내를 가린다(#1082).
 ## 스킬 아이콘 설명은 아이콘 바로 위에 둔다.
+func _is_below(target: Control) -> bool:
+	return target.has_meta("kind") or target.name == &"Portrait"
+
+
 func _tooltip_place(target: Control, tooltip_size: Vector2) -> Vector2:
-	if target.has_meta("kind"):
+	if _is_below(target):
 		return Vector2(
 			get_global_rect().get_center().x - tooltip_size.x / 2.0,
 			start_button.get_global_rect().end.y + 4)
@@ -162,7 +166,7 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 6)
 	card.add_child(badge)
-	var portrait: SkillIcon = SkillIcon.new()
+	var portrait: HoverIcon = HoverIcon.new()
 	portrait.name = "Portrait"
 	portrait.texture = CombatUnit.portrait_texture(str(definition.get("art_id", "")))
 	portrait.material = preload("res://scenes/combat/art/pixel_art.tres")
@@ -178,7 +182,7 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	var name_label: Label = _label("Name", CombatUnitDefinitions.text_of(definition, "short_name"), 0)
 	UiType.as_subject(name_label)
 	content.add_child(name_label)
-	var role_label: Label = _label("Role", CombatUnitDefinitions.text_of(definition, "role"), 0)
+	var role_label: Label = _label("Role", "%s · %s" % [CombatUnitDefinitions.text_of(definition, "role"), _style_of(kind)], 0)
 	content.add_child(role_label)
 	content.add_child(_stats_grid(kind))
 	var skills_row: HFlowContainer = _skills_row(kind, definition)
@@ -190,6 +194,16 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	card.add_theme_stylebox_override("focus", _focus_ring())
 	_apply_card_style(card, false)
 	return card
+
+
+## 그 직업이 싸우는 방식.
+func _style_of(kind: CombatUnit.Kind) -> String:
+	match kind:
+		CombatUnit.Kind.WARRIOR:
+			return tr("근접")
+		CombatUnit.Kind.ARCHER:
+			return tr("원거리")
+	return tr("지형 조작")
 
 
 ## 세 직업을 나란히 견줄 수치. 그림과 이름은 전투의 유닛 정보와 같다.
@@ -250,7 +264,7 @@ func _skills_row(kind: CombatUnit.Kind, definition: Dictionary) -> HFlowContaine
 			icon_tex = CombatActionRules.passive_icon_of(action_id)
 		if icon_tex == null:
 			continue
-		var icon: SkillIcon = SkillIcon.new()
+		var icon: HoverIcon = HoverIcon.new()
 		icon.name = "Skill_%s" % action_id
 		icon.texture = icon_tex
 		icon.material = preload("res://scenes/combat/art/pixel_art.tres")
@@ -311,8 +325,11 @@ func _apply_card_style(card: Button, is_selected: bool) -> void:
 	if is_selected:
 		var selected_style: StyleBoxTexture = UI_THEME.get_stylebox("normal", "AccentButton").duplicate() as StyleBoxTexture
 		selected_style.modulate_color = Color(1.1, 1.1, 1.1, 1.0)
-		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		for state: String in ["normal", "pressed"]:
 			card.add_theme_stylebox_override(state, selected_style)
+		# 고른 카드도 마우스를 올리면 달라 보인다.
+		for state: String in ["hover", "hover_pressed"]:
+			card.add_theme_stylebox_override(state, UI_THEME.get_stylebox("hover", "AccentButton"))
 	else:
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			card.remove_theme_stylebox_override(state)

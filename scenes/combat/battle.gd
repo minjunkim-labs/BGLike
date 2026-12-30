@@ -69,7 +69,7 @@ var preparation: CombatPreparation
 ## 막 사이에 열린 거점 시설 화면(#1166). 닫혀 있으면 null이다.
 var hub_screen: HubScreen
 var _save_pending: bool = false
-## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭 대신 런이 끝났다는 줄만 보인다.
+## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭을 보이지 않는다.
 var _gave_up: bool = false
 var _gave_up_round: int = 0
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.

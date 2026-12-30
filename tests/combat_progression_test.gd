@@ -826,7 +826,7 @@ func _test_scrap_robot_3000_stage() -> void:
 	_check((battle.get_node("UI/Preparation") as CombatPreparation).visible,
 		"최종 보스 승리 뒤 정비 단계 진입")
 	_finish_rewards(battle)
-	_check(progress.graduated and hud.result_label.text == "게임 클리어",
+	_check(progress.graduated and hud.result_label.text == "3막 졸업",
 		"최종 보스 정비를 마치면 3막 졸업")
 	main.queue_free()
 	await process_frame
@@ -1123,13 +1123,13 @@ func _test_graduation(battle: Node2D) -> void:
 		"3-3도 졸업 전에 보상과 정비 제공")
 	hud.result_button.pressed.emit()
 	_finish_rewards(battle)
-	_check(hud.result_label.text == "게임 클리어" and hud.result_button.text == "타이틀로",
+	_check(hud.result_label.text == "3막 졸업" and hud.result_button.text == "타이틀로",
 		"3-3 승리 뒤 졸업 화면과 추가 스테이지 없음, 버튼은 타이틀로")
 	# 타이틀로 전환은 tests/continue_test.gd가 본다. 여기서는 다시 온 진행 신호를 무시하는지 본다.
 	battle.call("_finish_preparation")
 	battle.call("start_battle")
 	_check(hud.progress_label.text == "3막 · 3스테이지"
-		and hud.result_label.text == "게임 클리어", "졸업 뒤 진행 신호 무시")
+		and hud.result_label.text == "3막 졸업", "졸업 뒤 진행 신호 무시")
 
 
 func _test_usage_text(battle: Node2D) -> void:

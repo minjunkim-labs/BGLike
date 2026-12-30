@@ -360,6 +360,17 @@ func _check_text_layout() -> void:
 	DirAccess.remove_absolute(directory)
 
 
+func _click_center(control: Control) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = control.get_global_transform_with_canvas() * (control.size / 2.0)
+		event.global_position = event.position
+		control.get_viewport().push_input(event, true)
+		await process_frame
+
+
 func _check_party_select_theme(title: TitleScreen) -> void:
 	var select: PartySelect = title.party_select
 	select.open()
@@ -445,7 +456,7 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		select.open()
 		await process_frame
 		_check((select.heading.text == "Choose Characters") == (language == "en"), "파티 선택을 %s로 잼: %s" % [language, select.heading.text])
-		# 소개 글이 길면 스킬 그림의 둘째 줄이 카드 아래로 나간다.
+		# 영어 역할 이름이 길어 줄이 바뀌면 스킬 그림의 둘째 줄이 카드 아래로 나간다.
 		for card: Button in select.cards:
 			var content: Control = (card.find_child("Portrait", true, false) as Control).get_parent() as Control
 			_check(content.get_combined_minimum_size().y <= card.size.y and Rect2(Vector2.ZERO, card.size).encloses(content.get_rect()),
@@ -460,9 +471,24 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 					_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
 						"파티 선택 카드 설명이 %s 가리지 않음: %s %s %s" % [covered.name, language, size, card.name])
 				card.release_focus()
+				tooltip._input(moved)
+				var picture: Control = card.find_child("Portrait", true, false) as Control
+				picture.mouse_entered.emit()
+				await process_frame
+				await process_frame
+				_check(tooltip.is_active(picture), "캐릭터 그림에 올리면 소개 글 표시: %s %s %s" % [language, size, card.name])
+				for covered: Control in [select.heading, select.hint, select.cancel_button, select.start_button]:
+					_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
+						"소개 글이 %s 가리지 않음: %s %s %s" % [covered.name, language, size, card.name])
+				picture.mouse_exited.emit()
+				tooltip._input(pressed_key)
 	TranslationServer.set_locale(locale)
 	select.open()
 	await process_frame
+	await _click_center(select.cards[0].find_child("Portrait", true, false) as Control)
+	_check(select.cards[0].button_pressed, "캐릭터 그림을 눌러도 카드를 고름")
+	await _click_center(select.cards[0].find_child("Portrait", true, false) as Control)
+	_check(not select.cards[0].button_pressed, "캐릭터 그림을 다시 누르면 해제")
 	var skill_icon: Control = select.cards[0].find_child("Skill_*", true, false) as Control
 	_check(skill_icon != null, "파티 선택 카드에 스킬 아이콘 존재")
 	if skill_icon != null:
@@ -927,7 +953,7 @@ func _check_result_window(hud: Control) -> void:
 	var emblems: Dictionary[String, bool] = {}
 	var colors: Dictionary[Color, bool] = {}
 	for outcome: Array in [["승리", true, false, "victory", "accent_panel"], ["패배", false, false, "defeat", "defeat_panel"],
-			["게임 클리어", true, true, "graduated", "accent_panel"]]:
+			["3막 졸업", true, true, "graduated", "accent_panel"]]:
 		hud.call("show_result", outcome[1], outcome[2])
 		var title: Label = hud.get("result_label")
 		_check(title.text == outcome[0] and emblem.texture.resource_path.get_file() == outcome[3] + ".png"
