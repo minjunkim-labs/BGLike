@@ -71,7 +71,9 @@ func _start() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if focused != null and get_parent().is_ancestor_of(focused):
 		_focus_back = String(focused.name)
-	next()
+	# 짚을 것이 아직 없으면(장비 없는 재련소) 본 것으로 치지 않고 다음에 열 때 보인다.
+	if not _due.is_empty():
+		next()
 
 
 func next() -> void:
@@ -154,7 +156,7 @@ func _process(_delta: float) -> void:
 		_follow_target()
 
 
-## 짚은 곳이 옮겨 가면 따라가고, 사라졌으면 짚을 수 있는 다음 걸음으로 간다. 그런 걸음도 없으면(재련소가 굴리는 동안) 창을 감추고 기다린다.
+## 짚은 곳이 옮겨 가면 따라가고, 사라졌으면 짚을 수 있는 다음 걸음으로 간다. 그런 걸음도 없으면 창을 감추고 기다린다.
 func _follow_target() -> void:
 	if target_rect(_due[_now]).has_area():
 		_lost = 0

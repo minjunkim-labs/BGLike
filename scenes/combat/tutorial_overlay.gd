@@ -10,8 +10,6 @@ signal next_requested
 const DIM_COLOR: Color = Color(Color("090b0e"), 0.5)
 const GOLD_COLOR: Color = Color("e5a952")
 const TEXT_COLOR: Color = Color("f2e9d8")
-## 까닭을 적은 둘째 줄.
-const REASON_COLOR: Color = Color("9aa3b2")
 const FRAME_WIDTH: float = 2.0
 ## 화면 가운데에서 잰 안내 창의 가운데와 오른쪽 끝 한계(논리 px). 턴 순서 띠와 같은 축이고 유닛 카드 앞에서 멈춘다.
 const PANEL_CENTER: float = -12.0
@@ -131,9 +129,8 @@ const MOVE_CHIP: int = -1
 var panel: PanelContainer = PanelContainer.new()
 var title: Label = Label.new()
 var chip_row: ChipRow = ChipRow.new()
-## 할 일 한 줄과 그 까닭 한 줄.
+## 안내 한 줄.
 var text: Label = Label.new()
-var reason: Label = Label.new()
 var skip_button: Button = Button.new()
 ## 화면 안내의 아랫줄: 몇 번째인지, `건너뛰기`, `다음`.
 var footer: HBoxContainer = HBoxContainer.new()
@@ -145,8 +142,6 @@ var _spots: Array[Spot] = []
 var _ghosts: Array[Sprite2D] = []
 var _pointer: Control = Control.new()
 var _pointer_time: float = 0.0
-var _panel_top: float = PANEL_TOP
-var _dimmed: bool = true
 
 
 func _init() -> void:
@@ -191,10 +186,6 @@ func _init() -> void:
 	text.name = "Text"
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(text)
-	reason.name = "Reason"
-	reason.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	reason.add_theme_color_override("font_color", REASON_COLOR)
-	box.add_child(reason)
 	_build_footer(box)
 
 
@@ -202,6 +193,7 @@ func _build_footer(box: VBoxContainer) -> void:
 	footer.name = "Footer"
 	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.visible = false
+	footer.alignment = BoxContainer.ALIGNMENT_END
 	footer.add_theme_constant_override("separation", 6)
 	progress = UiType.note("")
 	progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -232,18 +224,16 @@ func show_step(heading: String, chips: Array[Chip], message: String) -> void:
 	chip_row.show_chips(chips)
 	skip_button.visible = true
 	_header.visible = true
-	_set_dimmed(true)
-	_show_panel(message, STEP_PANEL_WIDTH, PANEL_TOP)
+	_show_panel(message, STEP_PANEL_WIDTH)
 
 
-## 화면을 어둡게 하지 않는 안내. top은 창의 위 끝이고, marks는 테두리만 두를 곳이다.
-func show_hint(message: String, top: float = PANEL_TOP, marks: Array[Spot] = []) -> void:
+## 밝힐 곳 없이 문구만 보이는 안내. 화면을 어둡게 하지 않는다.
+func show_hint(message: String) -> void:
 	title.visible = false
 	skip_button.visible = false
 	_header.visible = false
-	_set_dimmed(false)
-	set_spots(marks)
-	_show_panel(message, 0.0, top)
+	set_spots([])
+	_show_panel(message, 0.0)
 
 
 ## 화면 안내. 짚은 곳만 밝히고 그 바로 아래(모자라면 위)에 창을 둔다. 창 안의 버튼은 키보드와 컨트롤러로도 누른다.
@@ -252,21 +242,15 @@ func show_guide(message: String, step: int, count: int, spot: Spot) -> void:
 	_header.visible = false
 	footer.visible = true
 	progress.text = "%d/%d" % [step, count]
+	# 하나뿐이면 셀 것이 없다.
+	progress.visible = count > 1
 	var last: bool = step == count
 	guide_skip_button.visible = not last
 	next_button.text = TutorialContent.DONE if last else TutorialContent.NEXT
 	# 창에 가린 버튼이 창을 뚫고 눌리지 않게 한다.
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_set_dimmed(true)
 	set_spots([spot])
-	_show_panel(message, GUIDE_WIDTH, PANEL_TOP)
-
-
-## 밝힌 자리가 그대로여도 막을 다시 그린다.
-func _set_dimmed(dimmed: bool) -> void:
-	if _dimmed != dimmed:
-		_dimmed = dimmed
-		queue_redraw()
+	_show_panel(message, GUIDE_WIDTH)
 
 
 func hide_all() -> void:
@@ -274,27 +258,21 @@ func hide_all() -> void:
 	set_spots([])
 
 
-func _show_panel(message: String, width: float, top: float) -> void:
+func _show_panel(message: String, width: float) -> void:
 	set_message(message)
 	panel.custom_minimum_size.x = width
 	panel.visible = true
 	panel.reset_size()
-	_panel_top = top
 	_place_panel()
 
 
-## 줄바꿈 앞은 할 일, 뒤는 까닭이다.
 func set_message(message: String) -> void:
-	text.text = message.get_slice("\n", 0)
-	reason.text = message.get_slice("\n", 1) if "\n" in message else ""
-	reason.visible = not reason.text.is_empty()
+	text.text = message
 
 
 ## 지금 보이는 문구. 안내가 없으면 빈 문자열이다.
 func message() -> String:
-	if not panel.visible:
-		return ""
-	return text.text + "\n" + reason.text if reason.visible else text.text
+	return text.text if panel.visible else ""
 
 
 ## 창 크기가 바뀌면 화면 가운데를 따라 옮긴다.
@@ -304,7 +282,7 @@ func _place_panel() -> void:
 			_place_beside(_spots[0].rect)
 		return
 	var right: float = minf(PANEL_CENTER + panel.size.x / 2.0, PANEL_RIGHT_LIMIT)
-	panel.position = Vector2(size.x / 2.0 + right - panel.size.x, _panel_top).round()
+	panel.position = Vector2(size.x / 2.0 + right - panel.size.x, PANEL_TOP).round()
 
 
 ## 짚은 곳의 아래에 두고, 자리가 없으면 화살표 위, 그래도 없으면 짚은 곳 안의 아래쪽에 겹쳐 둔다. 화면 밖으로 나가지 않는다.
@@ -389,9 +367,6 @@ func _draw() -> void:
 	if _spots.is_empty():
 		return
 	var area: Vector2i = Vector2i(size.ceil())
-	if not _dimmed:
-		_draw_frames()
-		return
 	var from_y: int = 0
 	var gaps: Array[Vector2i] = _gaps_at(0)
 	# 같은 구간이 이어지는 줄은 한 사각형으로 그린다. 마름모 가장자리는 1 논리 px 계단이다.

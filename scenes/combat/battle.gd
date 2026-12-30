@@ -1099,7 +1099,6 @@ func _toggle_threat() -> void:
 	if _is_screen_open():
 		return
 	threat_visible = not threat_visible
-	tutorial.threat_used()
 	_refresh_threat()
 
 

@@ -39,7 +39,7 @@ func _run() -> void:
 			await _test_steps(id, locale)
 	TranslationServer.set_locale("ko")
 	await _test_press_and_skip()
-	await _test_press_through_refining()
+	await _test_nothing_to_point_at()
 	await _test_target_used_up()
 	await _test_switch()
 	GameSave.delete()
@@ -66,8 +66,9 @@ func _test_steps(id: String, locale: String) -> void:
 		_check(Rect2(Vector2.ZERO, guide.size).encloses(panel), "%s %d: 안내 창이 화면 안 %s" % [label, index + 1, panel])
 		_check(panel.size.y < 90.0 and panel.size.x < 330.0, "%s %d: 안내 창이 작음 %s" % [label, index + 1, panel.size])
 		_check(not panel.encloses(target) and target.has_area(), "%s %d: 짚은 곳이 보임 %s" % [label, index + 1, target])
-		_check(guide.overlay.next_button.has_focus() and guide.overlay.progress.text == "%d/%d" % [index + 1, steps.size()],
-			"%s %d: 키보드로 넘길 수 있고 몇 번째인지 보임" % [label, index + 1])
+		_check(guide.overlay.next_button.has_focus() and guide.overlay.progress.visible == (steps.size() > 1)
+			and guide.overlay.progress.text == "%d/%d" % [index + 1, steps.size()],
+			"%s %d: 키보드로 넘길 수 있고, 둘 이상이면 몇 번째인지 보임" % [label, index + 1])
 		guide.overlay.next_button.pressed.emit()
 		await _settle()
 	_check(not guide.is_showing() and not guide.overlay.panel.visible and id in GameSettings.tutorial_seen(), label + ": 끝까지 보면 닫고 기억함")
@@ -82,51 +83,37 @@ func _test_steps(id: String, locale: String) -> void:
 ## 짚은 곳을 직접 눌러도 넘어가고, 건너뛰면 남은 걸음을 보이지 않는다.
 func _test_press_and_skip() -> void:
 	GameSettings.set_tutorial(true)
-	var game: Node = await _open(TutorialContent.SHOP)
+	var game: Node = await _open(TutorialContent.FORGE)
 	var guide: ScreenGuide = _guide(game)
-	await _click(guide.target_rect(0).position + Vector2(20, 20))
-	_check(guide.is_showing() and guide.step() == TutorialContent.GUIDES[TutorialContent.SHOP][1], "짚은 물건을 누르면 다음 걸음")
 	await _click(Vector2(320, 340))
-	_check(guide.step() == TutorialContent.GUIDES[TutorialContent.SHOP][1], "다른 곳을 눌러도 그 걸음이 남음: %s" % ("닫힘" if not guide.is_showing() else guide.step().text))
+	_check(guide.is_showing(), "다른 곳을 눌러도 그 걸음이 남음")
+	await _click((guide.get_parent().find_children("Gear_*", "Button", true, false)[1] as Button).get_global_rect().get_center())
+	_check(not guide.is_showing() and TutorialContent.FORGE in GameSettings.tutorial_seen(), "짚은 장비를 누르면 하나뿐인 걸음을 끝냄")
+	await _close(game)
+	game = await _open(TutorialContent.PREPARATION)
+	guide = _guide(game)
 	guide.overlay.guide_skip_button.pressed.emit()
 	await _settle()
-	_check(not guide.is_showing() and TutorialContent.SHOP in GameSettings.tutorial_seen(), "건너뛰면 닫고 기억함")
+	_check(not guide.is_showing() and TutorialContent.PREPARATION in GameSettings.tutorial_seen(), "건너뛰면 닫고 기억함")
 	await _close(game)
 
 
-## 짚은 `재련`을 바로 눌러 굴리는 동안 버튼이 사라져도, 돌아온 뒤 남은 걸음을 보인다.
-func _test_press_through_refining() -> void:
+## 짚을 것이 하나도 없는 화면에서는 본 것으로 치지 않는다.
+func _test_nothing_to_point_at() -> void:
 	GameSettings.set_tutorial(true)
 	var game: Node = await _open(TutorialContent.FORGE)
 	var guide: ScreenGuide = _guide(game)
-	var steps: Array = TutorialContent.GUIDES[TutorialContent.FORGE]
-	# 장비를 누르면 화면이 칸을 새로 만들어 한두 프레임은 다음 걸음의 칸에 넓이가 없다.
-	await _click((guide.get_parent().find_children("Gear_*", "Button", true, false)[1] as Button).get_global_rect().get_center())
-	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == steps[1], "장비를 누르면 굴릴 캐릭터 걸음")
-	while guide.is_showing() and guide.step() != steps[2]:
-		guide.next()
-		await _settle()
-	await _click(guide.target_rect(2).get_center())
-	for frame: int in range(20):
-		await process_frame
-	var hub: HubScreen = guide.get_parent() as HubScreen
-	_check(hub.locked and guide.is_showing() and not guide.overlay.panel.visible and TutorialContent.FORGE not in GameSettings.tutorial_seen(),
-		"굴리는 동안에는 안내 창을 감추고 기다림")
-	for frame: int in range(1200):
-		if not hub.locked:
-			break
-		await process_frame
+	var gear: Array[Node] = guide.get_parent().find_children("Gear_*", "Button", true, false)
+	for button: Button in gear:
+		button.visible = false
+	guide.open()
 	await _settle()
-	var take: Button = hub.find_child("Take", true, false) as Button
-	if take != null:
-		take.pressed.emit()
+	_check(not guide.is_showing() and TutorialContent.FORGE not in GameSettings.tutorial_seen(), "장비가 없으면 안내를 미룸")
+	for button: Button in gear:
+		button.visible = true
+	guide.open()
 	await _settle()
-	await _settle()
-	# 파손되면 장비를 다시 골라야 분해 단추가 나온다.
-	if hub.find_child("Dismantle", true, false) == null:
-		(hub.find_children("Gear_*", "Button", true, false)[0] as Button).pressed.emit()
-		await _settle()
-	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == steps[3], "버튼이 돌아오면 남은 걸음을 보임")
+	_check(guide.is_showing() and guide.overlay.panel.visible, "장비가 생기면 안내함")
 	guide.finish()
 	await _close(game)
 
@@ -143,6 +130,15 @@ func _test_target_used_up() -> void:
 		await process_frame
 	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][1],
 		"아이템이 없어지면 HP 걸음으로 감")
+	var health: Control = prep.find_child("Health0", true, false) as Control
+	health.visible = false
+	for frame: int in range(12):
+		await process_frame
+	_check(guide.is_showing() and not guide.overlay.panel.visible and TutorialContent.PREPARATION not in GameSettings.tutorial_seen(),
+		"짚을 곳이 없는 동안에는 안내 창을 감추고 기다림")
+	health.visible = true
+	await _settle()
+	_check(guide.overlay.panel.visible, "짚을 곳이 돌아오면 다시 보임")
 	guide.finish()
 	await _close(game)
 
