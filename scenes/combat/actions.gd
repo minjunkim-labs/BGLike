@@ -604,7 +604,7 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 		return result
 	var movable: Dictionary[Vector2i, int] = reachable_cells(actor)
 	# 동작이 쓰는 이동력(강철 돌진)은 걸어갈 몫에서 뺀다.
-	var walk_budget: int = actor.movement_left - CombatActionRules.movement_cost(action)
+	var walk_budget: int = move_budget(actor) - CombatActionRules.movement_cost(action)
 	var seen: Dictionary[Vector2i, bool] = {actor.cell: true}
 	for stand: Vector2i in movable:
 		if movable[stand] <= walk_budget:
@@ -624,11 +624,12 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 
 ## 아군이 이동력 spent를 들여 stand에 섰을 때 action으로 고를 수 있는 칸(엄폐 반영). 칸 하나를 가리키거나 골랐을 때만 부르므로 칸마다 엄폐를 본다.
 ## 걸어가면 쓸 수 없게 되는 동작, 이동·자기 대상 동작, 사거리가 없는 동작이면 비어 있다.
-func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int = 0) -> Array[Vector2i]:
+func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int = 0, travel: String = "move") -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if (actor == null or not actor.is_ally or not status_clock.can_act(actor)
 			or not CombatActionRules.is_ready(actor, action, true, stand != actor.cell)
-			or spent > actor.movement_left - CombatActionRules.movement_cost(action)
+			or (actor.movement_left if spent == 0 else move_budget(actor) - spent) < CombatActionRules.movement_cost(action)
+			or actor.bonus_action_left < CombatActionRules.bonus_cost(action) + CombatActionRules.bonus_cost(travel)
 			or (action in CombatActionRules.GROUNDED_ACTIONS and stand in grid.water_cells)):
 		return cells
 	match CombatActionRules.target_mode(action):
@@ -918,7 +919,7 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 		or action not in CombatActionRules.UNIT_TARGET_ACTIONS
 		or (actor.is_ally == target.is_ally and action != "shove")
 		or (action == "arrow_barrage" and mini(actor.aegisal_left, loot.barrage_cap_for(actor)) < 2)
-		or not CombatActionRules.is_ready(actor, action)
+		or not CombatActionRules.is_ready(actor, action, true, from_cell != Vector2i(-1, -1) and from_cell != actor.cell)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
 	# 은신 유닛은 적이 지정할 수 없다. 같은 편(플레이어의 밀치기 등)은 막지 않는다.

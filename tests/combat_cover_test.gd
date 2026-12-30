@@ -181,7 +181,7 @@ func _test_cover_20_cases() -> void:
 	_check(r.blocked and r.blocking_cells == [Vector2i(2, 0)] and r.reason == "나무에 가려짐", "케이스 20: 나무 중간·공격자 바닥 3 -> 막힘 (2,0)")
 
 
-## 가운데에 서 있는 것(나무·바위·상자·적)은 반지름 0.4칸만 가린다. 칸을 채우는 벽·집·높은 바닥은 그대로다(cover.md 2-3).
+## 가운데에 서 있는 것은 몸만 가린다(바위·상자·적은 반지름 0.4칸, 나무는 0.3칸). 칸을 채우는 집·바위벽·높은 바닥은 그대로다(cover.md 2-3).
 func _test_round_bodies() -> void:
 	var from: Vector2i = Vector2i(0, 0)
 	# 21. 한 칸 옆으로 비낀 선(가운데에서 0.447칸) -> 통과. 같은 자리에 칸을 채우는 집이 있으면 막힌다.
@@ -247,6 +247,13 @@ func _test_thin_walls() -> void:
 	# 정대각선이 두 벽의 모서리 점을 지난다. 한 벽의 앞쪽 모서리와 다른 벽의 오른쪽 모서리라 비어 있다.
 	_check(not CombatCover.evaluate(_scenery_grid([Vector2i(1, 0), Vector2i(0, 1)], "ruin_wall"), Vector2i(0, 0), 2, Vector2i(2, 2), 2, true).blocked,
 		"케이스 44: 두 벽의 모서리 사이 -> 통과")
+	# 벽은 칸의 (-x, -y) 모서리만 막는다. 그 모서리가 집과 맞닿으면 사이로 지나갈 수 없다.
+	for wall_first: bool in [true, false]:
+		var corner: CombatGrid = _scenery_grid([Vector2i(3, 3), Vector2i(2, 2)], "ruin_wall")
+		corner.scenery_kinds[Vector2i(2, 2) if wall_first else Vector2i(3, 3)] = "cottage"
+		for ends: Array in [[Vector2i(2, 3), Vector2i(3, 2)], [Vector2i(3, 2), Vector2i(2, 3)]]:
+			_check(CombatCover.evaluate(corner, ends[0], 2, ends[1], 2, true).blocked == wall_first,
+				"케이스 %d: 벽 모서리와 집 사이 %s" % [46 if wall_first else 47, ends])
 
 
 func _scenery_grid(cells: Array[Vector2i], kind: String) -> CombatGrid:
@@ -745,7 +752,8 @@ func _test_all_nine_stages_opening_cover() -> void:
 
 
 ## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선을 하나하나가 가린다.
-## 칸을 채우는 집은 2%, 그려진 만큼만 가리는 나무와 무너진 벽은 1.2% 이상이다(cover.md 2-1).
+## 칸을 채우는 집은 2%, 그려진 만큼만 가리는 나무는 1.2%, 무너진 벽은 1.4% 이상이다(cover.md 2-1).
+## 지금 가장 적게 가리는 것은 나무 1.33%(3-1), 벽 1.46%(3-2)다.
 ## 가장자리로 밀려난 장식은 1%도 가리지 못해 여기서 걸린다.
 func _test_scenery_stands_in_the_fight() -> void:
 	for index: int in range(9):
@@ -791,7 +799,7 @@ func _test_scenery_stands_in_the_fight() -> void:
 					if Rect2i(anchor, CombatStage.SCENERY_SIZE[stage.scenery[anchor]]).has_point(cover.blocking_cells[0]):
 						hidden[anchor] = hidden.get(anchor, 0) + 1
 		for anchor: Vector2i in stage.scenery:
-			var needed: float = 0.02 if stage.scenery[anchor] == "cottage" else 0.012
+			var needed: float = {"cottage": 0.02, "tree": 0.012, "ruin_wall": 0.014}[stage.scenery[anchor]]
 			_check(hidden.get(anchor, 0) >= lines * needed, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
 				index / 3 + 1, index % 3 + 1, stage.scenery[anchor], anchor, hidden.get(anchor, 0), lines])
 		units[0].free()

@@ -164,7 +164,7 @@ func stand_reach(actor: CombatUnit, actions: CombatActions, units: Array[CombatU
 	else:
 		return reach
 	reach.action = _hover_action if not _hover_action.is_empty() else CombatActionRules.basic_attack(actor)
-	reach.cells = actions.reach_from(actor, reach.action, reach.stand, landings.get(reach.stand, 0))
+	reach.cells = actions.reach_from(actor, reach.action, reach.stand, landings.get(reach.stand, 0), _selected_action)
 	if not reach.cells.is_empty():
 		for unit: CombatUnit in units:
 			if not unit.is_ally and unit.hit_points > 0 and _can_hit_unit(actor, actions, unit, reach.action, reach.stand):

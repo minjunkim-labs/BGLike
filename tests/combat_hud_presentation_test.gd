@@ -32,6 +32,7 @@ func _run_tests() -> void:
 	await _test_breathing()
 	_test_arrow_speed()
 	await _test_firework_bursts_on_landing()
+	await _test_draw_interrupted()
 	await _close_battle()
 	await _test_ranged_release()
 
@@ -69,7 +70,7 @@ func _test_bow_bash_swing() -> void:
 	battle.call("_update_turn_ui")
 
 
-## 전사는 칼을 치켜들고 굴림을 기다렸다가, 칼이 닿는 그림이 나오는 순간에 피해를 준다. 굴림이 없는 반격과 상자는 멈추지 않는다.
+## 전사는 주사위가 구르는 동안 칼을 치켜들었다가, 칼이 닿는 그림이 나오는 순간에 피해를 준다. 굴림이 없는 반격과 상자는 멈추지 않는다.
 func _test_warrior_swing() -> void:
 	_reset_units()
 	actions.grid.props.clear()
@@ -216,7 +217,7 @@ func _test_warrior_swing() -> void:
 	battle.call("_update_turn_ui")
 
 
-## 궁수와 마법사는 시위를 당기거나 지팡이를 치켜든 채 굴림을 기다린다. 굴림이 끝나 화살·쐐기돌이 떠나는 그림이 나오는 순간에
+## 궁수와 마법사는 주사위가 구르는 동안 시위를 당기거나 지팡이를 치켜든다. 굴림이 끝나 화살·쐐기돌이 떠나는 그림이 나오는 순간에
 ## 그림 속 그 자리에서 투사체가 날아가고, 닿을 때 피해가 난다. 상자와 빈 칸은 굴림이 없어 멈추지 않는다.
 func _test_ranged_release() -> void:
 	battle = (load("res://scenes/combat/battle.tscn") as PackedScene).instantiate() as Node2D
@@ -1145,6 +1146,61 @@ func _test_firework_bursts_on_landing() -> void:
 	effects.child_entered_tree.disconnect(on_effect)
 	_check(area > 1 and bursts.size() == area and bursts.count(1000) == area and units[2].hit_points < 1000,
 		"폭죽은 떨어진 칸마다 피해보다 먼저 터진다: %d %s %d" % [area, bursts, units[2].hit_points])
+
+
+## 시위를 당기는 사이에 굴림을 넘기면 바로 쏘고 당기던 그림으로 돌아가지 않는다. 전투를 포기하면 쏘지 않는다.
+func _test_draw_interrupted() -> void:
+	_reset_units()
+	actions.grid.props.clear()
+	_place_units([Vector2i(9, 9), Vector2i(5, 5), Vector2i(5, 2), Vector2i(0, 9)])
+	var archer: CombatUnit = units[1]
+	archer.kind = CombatUnit.Kind.ARCHER
+	CombatActionRules.restore_combat_uses(archer)
+	ScriptedDice.arrange_turns(turns, units, [archer])
+	units[2].hit_points = 1000
+	var sprite: AnimatedSprite2D = archer.get_node("Sprite")
+	var arrows: Array[int] = []
+	var bursts: Array[int] = []
+	# 화살이 떠난 뒤 공격 그림의 장.
+	var after: Array[int] = []
+	var on_shot: Callable = func(node: Node) -> void:
+		if node.name == &"Arrow":
+			arrows.append(sprite.frame)
+	var on_burst: Callable = func(_cells: Array[Vector2i]) -> void: bursts.append(1)
+	var watch: Callable = func() -> void:
+		if not arrows.is_empty() and sprite.animation.begins_with("attack") and (after.is_empty() or after[-1] != sprite.frame):
+			after.append(sprite.frame)
+	battle.child_entered_tree.connect(on_shot)
+	actions.exploded.connect(on_burst)
+	process_frame.connect(watch)
+	actions.attack(archer, units[2])
+	await create_timer(0.1).timeout
+	_check(arrows.is_empty() and battle.dice_view.visible and sprite.frame in [0, 5], "당기는 중에 넘긴다: %d" % sprite.frame)
+	battle.dice_view.skip()
+	while actions.busy:
+		await process_frame
+	await _until_rolls_end()
+	process_frame.disconnect(watch)
+	_check(arrows.size() == 1 and not after.is_empty() and after.all(func(frame: int) -> bool: return frame >= CombatUnit.SWING_RAISED_FRAME)
+		and after == _sorted(after), "넘기면 바로 쏘고 당기던 장으로 돌아가지 않는다: %s %s" % [arrows, after])
+	arrows.clear()
+	CombatActionRules.restore_uses(archer)
+	archer.action_left = 1
+	actions.firework_arrow(archer, units[2].cell)
+	await create_timer(0.1).timeout
+	_check(actions.busy and arrows.is_empty(), "폭죽 화살을 당기는 중")
+	actions.give_up()
+	await create_timer(1.0).timeout
+	_check(arrows.is_empty() and bursts.is_empty() and units[2].hit_points > 900 and not sprite.animation.begins_with("attack"),
+		"포기하면 쏘지 않고 자세를 푼다: %s %s" % [arrows, bursts])
+	battle.child_entered_tree.disconnect(on_shot)
+	actions.exploded.disconnect(on_burst)
+
+
+func _sorted(frames: Array[int]) -> Array[int]:
+	var result: Array[int] = frames.duplicate()
+	result.sort()
+	return result
 
 
 func _heights(actor: CombatUnit) -> int:

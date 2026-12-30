@@ -895,6 +895,11 @@ func _hover_floor(screen_position: Vector2) -> void:
 	# 창이나 버튼 위에서는 그 아래 깔린 칸을 가리키는 것이 아니다.
 	elif get_viewport().gui_get_hovered_control() != null:
 		cell = Vector2i(-1, -1)
+	_point_at(cell)
+
+
+## 마우스가 가리키는 칸을 바꾸고, 그 칸에 따라 달라지는 표시를 맞춘다.
+func _point_at(cell: Vector2i) -> void:
 	if cell == selection.hover_cell:
 		return
 	if selection.set_hover_cell(cell, actions):
@@ -905,7 +910,8 @@ func _hover_floor(screen_position: Vector2) -> void:
 
 ## 마우스가 이동 칸을 옮겨 갈 때 그 칸에서 닿는 칸과 맞힐 수 있는 적만 다시 보인다. 화면 전체 갱신을 되풀이하지 않는다.
 func _refresh_stand_reach() -> void:
-	if waiting_for_start or _skip_shown != null:
+	# 도착 칸을 고른 동안에는 어디를 가리켜도 고른 칸을 보인다.
+	if waiting_for_start or _skip_shown != null or not selection.preview_path.is_empty():
 		return
 	var reach: CombatSelection.StandReach = selection.stand_reach(turns.current_unit, actions, units)
 	# 가리킨 칸도 방금까지 가리키던 칸도 없으면 다른 동작의 강조를 건드리지 않는다.
@@ -1030,6 +1036,10 @@ func _refresh_status_hover() -> void:
 	if get_canvas_transform() != _hover_view:
 		_hover_view = get_canvas_transform()
 		_refresh_body_hover()
+		var mouse: Vector2 = get_viewport().get_mouse_position()
+		if (not _hover_awaits_motion and _cover_hover_screen != Vector2.INF and not _is_screen_open()
+				and not hud.is_over_pinned(mouse)):
+			_hover_floor(mouse)
 		_hover_place()
 	# 마우스를 둔 채 키로 고정하면 이동 입력 없이 창이 유닛을 덮는다.
 	if _cover_hover_screen != Vector2.INF and hud.is_over_pinned(get_viewport().get_mouse_position()):
@@ -1104,6 +1114,9 @@ func _leave_field() -> void:
 	_status_hovering = false
 	hud.hide_status_tip()
 	hud.hide_unit_tip()
+	# 효시의 띠는 설명 위에서도 마지막 방향을 지킨다.
+	if selection.selected_action != "whistle":
+		_point_at(Vector2i(-1, -1))
 
 
 func _direct_fire_active() -> bool:

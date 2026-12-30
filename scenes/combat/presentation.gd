@@ -103,7 +103,7 @@ var _phalanx_seeded: bool = false
 var _low_units: Dictionary[int, bool] = {}
 ## 방금 빗나간 공격의 반대쪽(오른쪽 1, 왼쪽 -1). `빗나감`이 잔상과 같은 쪽으로 비켜나게 한다.
 var _miss_side: float = 1.0
-## 칼을 치켜들거나 시위를 당긴 채 굴림을 기다리는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
+## 칼을 치켜들거나 시위를 당기고 있는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
 var _raised: CombatUnit
 var _raised_destination: Vector2
 ## 활 후려치기로 치켜들었는가. 활을 쏘지 않고 휘두른다.
@@ -867,6 +867,10 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	await _glides_done()
 	await _raise_swing(actor, destination)
+	if _actions.is_over():
+		# 당기는 사이에 전투를 포기했으면 쏘지 않는다.
+		_lower_swing()
+		return
 	await _strike()
 
 

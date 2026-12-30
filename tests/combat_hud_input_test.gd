@@ -8,6 +8,7 @@ func _run_tests() -> void:
 	await _test_mouse_controls_and_inspection()
 	await _test_ally_range_and_action_display()
 	await _test_reach_from_pointed_cell()
+	_test_reach_counts_the_trip()
 	await _test_threat_range_input()
 	await _test_threat_skipped_while_busy()
 	await _test_group_keyboard()
@@ -178,8 +179,68 @@ func _test_reach_from_pointed_cell() -> void:
 	archer.action_left = 0
 	battle.call("_update_turn_ui")
 	_check(map._stand_overlays.is_empty() and not enemy.is_previewed, "행동이 없으면 칠하지 않음")
+	archer.action_left = 1
+	selection.reset()
+	battle.call("_update_turn_ui")
+	# 고정한 설명 위로 가면 풀리고, 마우스를 둔 채 화면만 움직이면 지금 마우스 아래 칸으로 바뀐다.
+	await _hover_point(point.call(near))
+	_check(enemy.is_previewed, "설명 위로 가기 전")
+	battle.call("_leave_field")
+	_check(map._stand_overlays.is_empty() and not enemy.is_previewed and selection.hover_cell == Vector2i(-1, -1), "맵을 떠나면 칠과 강조가 풀림")
+	await _hover_point(point.call(near))
+	battle.camera.pan((point.call(Vector2i(4, 5)) as Vector2) - (point.call(near) as Vector2))
+	await process_frame
+	await process_frame
+	battle.call("_refresh_status_hover")
+	_check(selection.hover_cell == Vector2i(4, 5) and Vector2i(4, 5) in tinted.call(), "화면만 움직여도 지금 가리키는 칸: %s" % selection.hover_cell)
+	battle.camera.reset()
 	selection.reset()
 	selection.set_hover_cell(Vector2i(-1, -1), actions)
+	_reset_units()
+
+
+## 간 칸에서 쓸 수 있는 동작과 맞힐 적만 보인다: 밀치기의 방향, 점프가 쓰는 보조 행동, 개미지옥이 줄이는 이동력, 이동으로 끝나는 집중.
+func _test_reach_counts_the_trip() -> void:
+	_reset_units()
+	actions.grid.props.clear()
+	var warrior: CombatUnit = units[0]
+	var enemy: CombatUnit = units[2]
+	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	warrior.kind = CombatUnit.Kind.WARRIOR
+	warrior.cell = Vector2i(4, 6)
+	warrior.movement_left = 4
+	warrior.action_left = 1
+	warrior.bonus_action_left = 1
+	enemy.cell = Vector2i(7, 6)
+	units[1].cell = Vector2i(0, 9)
+	units[3].cell = Vector2i(0, 0)
+	turns.select_unit(warrior)
+	selection.reset()
+	var targets: Callable = func(action: String) -> Array[CombatUnit]:
+		selection.set_hover_action(action)
+		return selection.stand_reach(warrior, actions, units).targets
+	selection.choose_move(warrior, actions, Vector2i(6, 6))
+	_check(selection.preview_cell == Vector2i(6, 6) and enemy in targets.call("shove"), "고른 칸에서 밀 수 있는 적")
+	actions.create_prop(Vector2i(8, 6), "rock")
+	_check(enemy not in targets.call("shove"), "그 칸에서 밀 자리가 막힌 적은 빠짐")
+	actions.grid.props.clear()
+	# 지금 옆에 있어도 반대편으로 돌아가면 떠난 자리로 민다.
+	warrior.cell = Vector2i(6, 6)
+	_check(actions.grid.can_shove(warrior, enemy, Vector2i(8, 6)) and not actions.grid.can_shove(warrior, enemy, Vector2i(4, 6)), "떠난 자리로 밀기")
+	warrior.cell = Vector2i(4, 6)
+	_check(not actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 2).is_empty()
+		and actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 2, "jump").is_empty()
+		and not actions.reach_from(warrior, "attack", Vector2i(6, 6), 2, "jump").is_empty(), "점프로 가면 보조 행동이 드는 동작은 빠짐")
+	_check(actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 4).is_empty(), "이동력을 다 쓰면 강철 돌진은 빠짐")
+	actions.grounds.place_antlion(units[1], warrior.cell)
+	_check(actions.move_budget(warrior) == 2 and actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 2).is_empty()
+		and not actions.reach_from(warrior, "attack", Vector2i(6, 6), 2).is_empty(), "개미지옥에서 떠나면 줄어든 이동력으로 잰다")
+	actions.grounds.clear()
+	warrior.concentration_turns = 1
+	_check(not actions.can_target(warrior, enemy, "attack") and actions.can_target(warrior, enemy, "attack", Vector2i(6, 6)), "이동하면 집중이 끝나 맞힐 수 있음")
+	warrior.concentration_turns = 0
+	selection.set_hover_action("")
+	selection.reset()
 	_reset_units()
 
 
