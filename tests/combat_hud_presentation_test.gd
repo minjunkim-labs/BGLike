@@ -24,6 +24,12 @@ func _run_tests() -> void:
 	Engine.max_fps = previous_fps
 	Engine.time_scale = previous_scale
 	await _test_rock_presentation()
+	await _test_rock_pushes_two_cells()
+	await _test_pulled_into_pit_after_the_roll()
+	await _test_glide_ignores_later_rolls()
+	await _test_hit_ignores_queued_rolls()
+	await _test_resist_after_the_touch()
+	await _test_breathing()
 	await _close_battle()
 	await _test_ranged_release()
 
@@ -961,3 +967,151 @@ func _test_presentation_move_time() -> void:
 	await process_frame
 	await process_frame
 	_check(Engine.time_scale == 1.0, "전체 속도는 Engine.time_scale을 바꾸지 않음")
+
+
+func _place_units(cells: Array[Vector2i]) -> void:
+	_reset_units()
+	actions.grid.props.clear()
+	for index: int in range(cells.size()):
+		units[index].cell = cells[index]
+	battle.call("_update_turn_ui")
+
+
+## 바위에 두 칸 밀린 유닛은 바위와 함께 한 번만 옮겨진다. 판정이 한 칸씩 뒤따를 때 되돌아가지 않는다.
+func _test_rock_pushes_two_cells() -> void:
+	_place_units([Vector2i(5, 5), Vector2i(0, 0), Vector2i(7, 5), Vector2i(9, 9)])
+	var target: CombatUnit = units[2]
+	turns.select_unit(units[0])
+	var rock: CombatGrid.Prop = actions.create_prop(Vector2i(6, 5), "rock")
+	var state: Dictionary = {"x": target.position.x, "back": false}
+	var watch: Callable = func() -> void:
+		state["back"] = state["back"] or target.position.x < float(state["x"]) - 0.01
+		state["x"] = target.position.x
+	process_frame.connect(watch)
+	await actions.attack_prop(units[0], rock)
+	await create_timer(0.4).timeout
+	process_frame.disconnect(watch)
+	_check(CombatGrid.distance(target.cell, Vector2i(7, 5)) >= 2 and not state["back"]
+		and target.position.is_equal_approx(battle.map.map_to_local(target.cell)),
+		"두 칸 밀린 유닛은 되돌아가지 않고 마지막 칸에 선다: %s" % target.cell)
+
+
+## 만능팔에 낭떠러지로 끌려가면 굴림이 결과를 보일 때까지 제자리에 섰다가 떨어진다.
+func _test_pulled_into_pit_after_the_roll() -> void:
+	_place_units([Vector2i(8, 5), Vector2i(0, 0), Vector2i(5, 5), Vector2i(9, 9)])
+	var ally: CombatUnit = units[0]
+	var pit: Vector2i = Vector2i(6, 5)
+	actions.grid.pits.append(pit)
+	var from: Vector2 = battle.map.map_to_surface(ally.cell)
+	var before: Array[Node] = battle.hit_effects.get_children()
+	var settled: Array[bool] = [false]
+	var on_settled: Callable = func(_roll: CombatDiceRoll) -> void: settled[0] = true
+	battle.dice_view.settled.connect(on_settled)
+	actions.resolution.roll_save(ally, "pull", 99)
+	actions.resolution.show_roll_in_background(actions.resolution.save_roll(ally, "pull", 99))
+	actions.resolution.land(ally, pit)
+	var ghost: Sprite2D = null
+	for child: Node in battle.hit_effects.get_children():
+		if child not in before and child is Sprite2D:
+			ghost = child as Sprite2D
+	_check(ghost != null and ally.hit_points == 0, "낙사는 바로 확정되고 그 자리에 잔상이 선다")
+	var stood: bool = true
+	while not settled[0] and is_instance_valid(ghost):
+		stood = stood and ghost.position == from and ghost.modulate == Color.WHITE
+		await process_frame
+	_check(settled[0] and stood, "주사위가 멈추기 전에는 끌리거나 쓰러지지 않는다")
+	var fell_at_pit: bool = false
+	for _frame: int in range(600):
+		if not is_instance_valid(ghost):
+			break
+		fell_at_pit = fell_at_pit or ghost.position.is_equal_approx(battle.map.map_to_surface(pit))
+		await process_frame
+	battle.dice_view.settled.disconnect(on_settled)
+	_check(fell_at_pit and not is_instance_valid(ghost), "굴림이 끝나면 낭떠러지로 미끄러져 떨어진다")
+	actions.grid.pits.erase(pit)
+	await _until_rolls_end()
+
+
+## 옮겨진 뒤에 생긴 굴림(새 칸의 기름)은 미끄러짐을 붙잡지 않는다.
+func _test_glide_ignores_later_rolls() -> void:
+	_place_units([Vector2i(5, 5), Vector2i(0, 0), Vector2i(8, 8), Vector2i(9, 9)])
+	var ally: CombatUnit = units[0]
+	var settled: Array[bool] = [false]
+	var on_settled: Callable = func(_roll: CombatDiceRoll) -> void: settled[0] = true
+	battle.dice_view.settled.connect(on_settled)
+	actions.resolution.land(ally, Vector2i(6, 5))
+	actions.resolution.perform_background_save(ally, CombatUnit.Ability.FINESSE, 4)
+	while battle.presentation.is_gliding(ally):
+		await process_frame
+	battle.dice_view.settled.disconnect(on_settled)
+	_check(not settled[0] and ally.position.is_equal_approx(battle.map.map_to_local(ally.cell)),
+		"나중에 생긴 굴림을 기다리지 않고 새 칸에 선다")
+	await _until_rolls_end()
+
+
+## 맞은 유닛의 굴림이 차례를 기다리고 있어도 피해 숫자는 바로 뜬다.
+func _test_hit_ignores_queued_rolls() -> void:
+	_place_units([Vector2i(4, 5), Vector2i(4, 6), Vector2i(8, 8), Vector2i(9, 9)])
+	for unit: CombatUnit in [units[0], units[0], units[1]]:
+		actions.resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, 10)
+	await process_frame
+	var before: int = battle.presentation.feedback_popups().size()
+	actions.feedback.emit(units[1], "3")
+	_check(battle.presentation.feedback_popups().size() == before + 1, "먼저 줄 선 굴림은 피해 숫자를 미루지 않는다")
+	actions.resolution.perform_background_save(units[1], CombatUnit.Ability.HEALTH, 10)
+	actions.feedback.emit(units[1], "저항")
+	_check(battle.presentation.feedback_popups().size() == before + 1, "방금 시작한 굴림의 결과는 주사위가 멈춘 뒤에 뜬다")
+	await _until_rolls_end()
+
+
+## 밀치기를 버틴 `저항`은 미는 몸이 닿은 뒤에 뜬다.
+func _test_resist_after_the_touch() -> void:
+	_place_units([Vector2i(4, 5), Vector2i(0, 0), Vector2i(5, 5), Vector2i(9, 9)])
+	turns.select_unit(units[0])
+	var pusher: CombatUnit = units[0]
+	var previous: CombatDice = actions.dice
+	# 가장 큰 눈이 절대성공이면 DC와 상관없이 버틴다.
+	units[2].absolute_faces[CombatActionRules.SAVE_ABILITIES["shove"]] = 1
+	actions.dice = ScriptedDice.new([10])
+	var before: int = battle.presentation.feedback_popups().size()
+	_check(actions.shove(pusher, units[2]) and units[2].cell == Vector2i(5, 5), "밀치기를 버티는 상황을 만든다")
+	actions.dice = previous
+	units[2].absolute_faces.erase(CombatActionRules.SAVE_ABILITIES["shove"])
+	_check(battle.presentation.feedback_popups().size() == before, "몸이 닿기 전에는 `저항`이 뜨지 않는다")
+	var leaned: float = 0.0
+	for _frame: int in range(300):
+		if battle.presentation.feedback_popups().size() > before:
+			break
+		leaned = maxf(leaned, pusher.pose_offset.length())
+		await process_frame
+	_check(battle.presentation.feedback_popups().size() == before + 1 and leaned > 1.0, "몸이 닿으면 `저항`이 뜬다: %.1f" % leaned)
+	await create_timer(0.5).timeout
+
+
+## 치켜든 채 기다리는 동안 몸이 오르내리고, 연출을 정리하면 멈춘다.
+func _test_breathing() -> void:
+	_place_units([Vector2i(4, 5), Vector2i(0, 0), Vector2i(5, 5), Vector2i(9, 9)])
+	var actor: CombatUnit = units[0]
+	await actions.attack_animation.call(actor, units[2])
+	_check(await _heights(actor) == 2, "굴림을 기다리는 동안 몸이 한 단계씩 오르내린다")
+	battle.presentation.clear_feedback()
+	_check(await _heights(actor) == 1, "연출을 정리하면 숨쉬기도 멈춘다")
+	actor.pose_offset = Vector2.ZERO
+	actor.cancel_attack()
+
+
+func _heights(actor: CombatUnit) -> int:
+	var heights: Dictionary[float, bool] = {}
+	var watch: Callable = func() -> void: heights[actor.pose_offset.y] = true
+	process_frame.connect(watch)
+	await create_timer(0.8).timeout
+	process_frame.disconnect(watch)
+	return heights.size()
+
+
+func _until_rolls_end() -> void:
+	for _frame: int in range(2000):
+		if not battle.dice_view.visible:
+			break
+		await process_frame
+	await create_timer(0.3).timeout

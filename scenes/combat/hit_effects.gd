@@ -163,31 +163,34 @@ func play_land(at: Vector2) -> void:
 	_spawn("land", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
-## 전투 불능. 유닛 그림을 복제한 잔상이 번쩍인 뒤 가라앉으며 사라지고, 발치에서 down 폭발이 한 번 재생된다.
-## downed 신호 때 불러야 한다(유닛이 숨기 전). 잔상은 유닛과 따로 서므로 유닛이 해제돼도 혼자 끝난다.
-## at은 대상이 지금 선 칸의 표면이다. 밀림·낙하·낙사는 칸만 바꾸고 downed를 내서 unit.position이 아직 떠난 칸에 있다(#717).
-func play_down(unit: CombatUnit, at: Vector2, from: Vector2, slide: float) -> void:
-	var anchor: Vector2 = at
+## 전투 불능. leave_ghost로 세워 둔 잔상이 at까지 slide초 동안 미끄러지고, 번쩍인 뒤 가라앉으며 사라진다. 발치에서 down 폭발이 한 번 재생된다.
+## 잔상은 유닛과 따로 서므로 유닛이 해제돼도 혼자 끝난다. at은 대상이 지금 선 칸의 표면이다.
+func play_down(ghost: Sprite2D, at: Vector2, slide: float) -> void:
+	var tween: Tween = ghost.create_tween()
+	if slide > 0.0:
+		tween.tween_property(ghost, "position", at, slide)
+		tween.tween_property(ghost, "modulate", DOWN_FLASH_COLOR, 0.0)
+	else:
+		ghost.modulate = DOWN_FLASH_COLOR
+	tween.tween_property(ghost, "modulate", Color.WHITE, DOWN_FLASH_TIME)
+	tween.tween_property(ghost, "position:y", at.y + DOWN_SINK, CombatPresentation.duration(DOWN_FADE_TIME))
+	tween.parallel().tween_property(ghost, "modulate:a", 0.0, CombatPresentation.duration(DOWN_FADE_TIME))
+	tween.tween_callback(ghost.queue_free)
+	_spawn("down", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
+
+
+## 쓰러져 사라질 유닛 대신 그 자리에 세워 두는 그림. play_down이 쓰러뜨리고 지운다.
+## downed 신호 때 불러야 한다(유닛이 숨기 전). 밀림·낙하·낙사는 칸만 바꾸고 downed를 내서 unit.position이 아직 떠난 칸에 있다(#717).
+func leave_ghost(unit: CombatUnit, from: Vector2) -> Sprite2D:
 	var ghost: Sprite2D = Sprite2D.new()
 	ghost.texture = unit.current_frame_texture()
 	ghost.material = unit.art_material()
 	ghost.centered = false
 	ghost.offset = -CombatUnit.SPRITE_PIVOT
 	ghost.scale = Vector2.ONE * EFFECT_SCALE
-	ghost.position = anchor
-	ghost.modulate = DOWN_FLASH_COLOR
+	ghost.position = from
 	add_child(ghost)
-	var tween: Tween = ghost.create_tween()
-	if slide > 0.0:
-		ghost.position = from
-		ghost.modulate = Color.WHITE
-		tween.tween_property(ghost, "position", anchor, slide)
-		tween.tween_property(ghost, "modulate", DOWN_FLASH_COLOR, 0.0)
-	tween.tween_property(ghost, "modulate", Color.WHITE, DOWN_FLASH_TIME)
-	tween.tween_property(ghost, "position:y", anchor.y + DOWN_SINK, CombatPresentation.duration(DOWN_FADE_TIME))
-	tween.parallel().tween_property(ghost, "modulate:a", 0.0, CombatPresentation.duration(DOWN_FADE_TIME))
-	tween.tween_callback(ghost.queue_free)
-	_spawn("down", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
+	return ghost
 
 
 func _play_on_unit(folder: String, unit: CombatUnit) -> void:

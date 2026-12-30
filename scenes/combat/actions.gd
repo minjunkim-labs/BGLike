@@ -1814,11 +1814,11 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "whistle")
+	var revision: int = resolution.revision
 	gestured.emit(actor, facing, "whistle")
 	logged.emit(tr_n("%s 효시: %s 방향 · 대상 %d명 · DC %d", "%s 효시: %s 방향 · 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), CombatGrid.direction_name(facing - actor.cell), targets.size(), dc])
 	changed.emit()
-	var revision: int = resolution.revision
 	for target: CombatUnit in targets:
 		if revision != resolution.revision or is_over():
 			return true
