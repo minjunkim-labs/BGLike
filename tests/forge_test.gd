@@ -435,6 +435,7 @@ func _test_screen_refine() -> void:
 	_check(lefts[0] == 0 and not forge.pending.is_empty() and not screen.dismantle_dialog.visible and _button(screen, "Take") == null
 		and _button(screen, "Gear_weapon_0").button_pressed and not _button(screen, "Gear_armor_0").button_pressed,
 		"구르는 동안에는 고르기도 나가기도 분해도 하지 않음")
+	_check(screen.leave_button.disabled and screen.leave_button.tooltip_text.is_empty(), "구르는 동안에는 결과를 고르라고 하지 않음")
 	await _wait_roll(screen)
 	_check(screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Gear_weapon_0"),
 		"결과를 고르기 전에는 나갈 수 없고, 연속 Enter로 결과를 받지 않게 포커스는 장비 칸에 둠")
