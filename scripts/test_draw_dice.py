@@ -31,6 +31,13 @@ def run_generator(*args):
     subprocess.run([sys.executable, str(GENERATOR), *map(str, args)], check=True, capture_output=True)
 
 
+def load(script):
+    spec = importlib.util.spec_from_file_location(script.stem, script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def read_pixels(path):
     """Return (width, height, rows of (r, g, b, a)) from an 8-bit RGBA PNG written by the generator."""
     data = path.read_bytes()
@@ -122,13 +129,10 @@ class DrawDiceTest(unittest.TestCase):
                 self.assertEqual(ring, near | far, f"d{sides}의 테 두 줄이 캔버스 안에 있다")
 
     def test_the_cross_sits_where_the_game_draws_the_number(self):
-        generator = importlib.util.spec_from_file_location("draw_dice", GENERATOR)
-        module = importlib.util.module_from_spec(generator)
-        generator.loader.exec_module(module)
         block = re.search(r"const NUMBER_CENTERS[^{]*\{(.*?)\}", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8"), re.S).group(1)
         centers = {int(sides): tuple((int(x), int(y)) for x, y in re.findall(r"Vector2i\((\d+), (\d+)\)", spots))
                    for sides, spots in re.findall(r"(\d+): \[(.*?)\]", block)}
-        self.assertEqual(module.MARKS, centers)
+        self.assertEqual(load(GENERATOR).MARKS, centers)
 
     def test_the_game_reads_the_digits_at_their_drawn_width(self):
         widths = re.search(r"DIGIT_WIDTHS: Array\[int\] = \[(.*?)\]", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8")).group(1)
@@ -190,11 +194,14 @@ class DrawDiceTest(unittest.TestCase):
                     self.assertEqual((cut.size, cut.tobytes()), (kept.size, kept.tobytes()), name)
 
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "Cutting the sheets requires Pillow")
+    def test_both_scripts_use_the_same_colors(self):
+        self.assertEqual(load(CUTTER).COLORS, load(GENERATOR).MATERIALS)
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Cutting the sheets requires Pillow")
     def test_no_die_is_taken_for_the_sheets_background(self):
         from PIL import Image
 
-        cutter = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location("cut_dice_sheets", CUTTER))
-        spec.loader.exec_module(cutter)
+        cutter = load(CUTTER)
         with Image.open(SOURCES / "sheets/dice_rest.png") as image:
             sheet = image.convert("RGB")
         for sides, shape in cutter.SHAPES.items():
