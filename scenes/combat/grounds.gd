@@ -485,15 +485,17 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 		if ground.cell == cell and ground.kind not in kinds:
 			kinds.append(ground.kind)
 	var details: PackedStringArray = []
-	if "burn" in kinds:
-		details.append(tr("불 장판: 진입 화상은 칸마다 턴당 1회"))
-	if "fog" in kinds:
-		details.append(tr("독안개: 진입 판정은 칸마다 턴당 1회"))
-	if "oil" in kinds:
-		details.append(tr("기름 장판: 판정은 턴당 1회"))
-		details.append(tr("기름 장판: 불이 닿으면 이어진 칸까지 연소"))
-	if "antlion" in kinds:
-		details.append(tr("개미지옥: 나갈 때 힘 내성 DC %d\n실패 시 이동력 모두 소모") % ESCAPE_DC)
+	for kind: String in kinds:
+		match kind:
+			"burn":
+				details.append(tr("불 장판: 진입 화상은 칸마다 턴당 1회"))
+			"fog":
+				details.append(tr("독안개: 진입 판정은 칸마다 턴당 1회"))
+			"oil":
+				details.append(tr("기름 장판: 판정은 턴당 1회"))
+				details.append(tr("기름 장판: 불이 닿으면 이어진 칸까지 연소"))
+			"antlion":
+				details.append(tr("개미지옥: 나갈 때 힘 내성 DC %d\n실패 시 이동력 모두 소모") % ESCAPE_DC)
 	return details
 
 

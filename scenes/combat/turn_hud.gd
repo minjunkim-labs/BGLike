@@ -1107,8 +1107,11 @@ func _faded_log(index: int, source: Array[String]) -> String:
 func _build_reflex_banner() -> void:
 	reflex_banner.name = "ReflexBanner"
 	reflex_banner.theme_type_variation = &"HudPanel"
-	reflex_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	reflex_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	# 유닛 정보 칸의 바로 왼쪽에 붙인다. 가운데에 두면 긴 글이 그 칸을 가린다.
+	reflex_banner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	reflex_banner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	reflex_banner.offset_right = ($UnitDetails as Control).offset_left - TOOLTIP_GAP
+	reflex_banner.offset_left = reflex_banner.offset_right
 	reflex_banner.offset_top = 56.0
 	reflex_banner.visible = false
 	var row: HBoxContainer = HBoxContainer.new()
