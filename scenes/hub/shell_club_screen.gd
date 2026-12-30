@@ -8,7 +8,7 @@ const BUY: String = "BuyShell"
 const PRIZE: String = "Prize%d"
 const DIE: String = "Die%d"
 ## 안내의 두 결과에서 조개 수의 세로줄을 맞추는 폭.
-const OUTCOME_WIDTH: float = 34.0
+const OUTCOME_WIDTH: float = 38.0
 ## 한 번 누를 때 올리는 조개. 0은 가진 조개 모두다. 조개가 적으면 고를 까닭이 없어 버튼을 숨긴다.
 const STEPS: Array[int] = [1, 5, 0]
 const STEP_BUTTON_FROM: int = 10
@@ -275,9 +275,9 @@ func roll() -> void:
 	selected = ""
 	_result = null
 	board.stop_pointing()
-	refresh()
 	locked = true
 	board.locked = true
+	refresh()
 	var before: int = club.shells
 	var rolled: ShellClubRules.RoundResult = club.roll()
 	board.show_result(rolled, 0)
@@ -336,6 +336,8 @@ func collect() -> void:
 		return
 	_collecting = false
 	_due = 0
+	# 받은 조개가 판에 아직 있는 것처럼 보이지 않게 결과를 치운다.
+	_result = null
 	locked = false
 	refresh()
 	focus_first()
@@ -363,7 +365,8 @@ func _fill_detail() -> void:
 		_fill_die(club.party[int(selected.trim_prefix("Die"))])
 	elif _result != null:
 		_fill_result()
-	else:
+	elif not board.locked:
+		# 구르는 동안에는 안내의 적중·빗나감이 결과로 읽히지 않게 비워 둔다.
 		_fill_guide()
 
 
@@ -375,7 +378,7 @@ func _fill_guide() -> void:
 	if club.rounds_left <= 0 or spots.is_empty():
 		return
 	var face: int = ShellClubRules.faces_at(spots[-1])[0]
-	var sides: int = club.party.reduce(func(most: int, unit: CombatUnit) -> int: return maxi(most, unit.get_ability_sides(CombatUnit.Ability.FINESSE)), 0)
+	var sides: int = club.players().reduce(func(most: int, unit: CombatUnit) -> int: return maxi(most, unit.get_ability_sides(CombatUnit.Ability.FINESSE)), 0)
 	var spot: PanelContainer = PanelContainer.new()
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER

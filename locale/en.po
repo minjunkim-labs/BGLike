@@ -4437,7 +4437,7 @@ msgstr "All"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "%d개씩"
-msgstr "%d each"
+msgstr "Bet %d"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "솜씨 주사위"
