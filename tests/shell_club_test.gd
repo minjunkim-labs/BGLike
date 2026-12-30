@@ -236,6 +236,9 @@ func _test_rounds() -> void:
 	_check(club.roll().throws.size() == 1, "쓰러진 아군은 굴리지 않음")
 	_check(club.rounds_left == 0 and club.stake_blocker(_spot(2)) == "남은 굴림 0"
 		and not club.ready_to_roll(), "다섯 라운드 뒤에는 못 올림")
+	club.stakes[_spot(2)] = 1
+	_check(not club.ready_to_roll() and club.roll() == null, "올린 조개가 있어도 남은 굴림이 0이면 못 굴림")
+	club.stakes.clear()
 	_check(club.exchange(ShellClubRules.Prize.POTION), "라운드가 끝나도 상품은 바꿈")
 	var rich: ShellClubRules = _club([1, 13])
 	rich.shells = ShellClubRules.SHELL_LIMIT
