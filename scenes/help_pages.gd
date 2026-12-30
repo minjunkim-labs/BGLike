@@ -93,7 +93,7 @@ func dice() -> Control:
 	return _page([
 		_tall(_cards([
 			_card(_equation(20, "success", 13, "+2", 15, "≥", tr("대상의 AC"), 12), tr("명중굴림: 공격하는 쪽이 굴림"), []),
-			_card(_equation(8, "failure", 5, "+1", 6, "<", tr("성공 기준 DC"), 10), tr("내성굴림: 대상이 굴림"), []),
+			_card(_equation(8, "failure", 5, "+1", 6, "<", tr("성공 기준"), 10), tr("내성굴림: 대상이 굴림"), []),
 		])),
 		_tall(_cards([
 			_card(_failure_face(), tr("절대실패: 무조건 실패"), [
@@ -149,10 +149,10 @@ func cells() -> Control:
 			_card(HelpPicture.new(["ggg", "gww", "gww"], HEADROOM).unit("spiderling", Vector2i(1, 0), true, true).unit("warrior", Vector2i(1, 1)).mark("▼", Vector2i(1, 1), UiType.BAD_COLOR, 30.0),
 				tr("물"), [_line(tr("명중굴림 불리\n마법사 고유 스킬은\n쐐기돌만 가능"))]),
 			_card(HelpPicture.new(field, HEADROOM).oil(puddle).unit("spiderling", Vector2i(1, 1), true).status("fallen", Vector2i(1, 1), 32.0),
-				tr("기름"), [_line(tr("진입, 이탈: 내성굴림\n솜씨 DC %d\n실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
+				tr("기름"), [_line(tr("진입, 이탈: 내성굴림\n솜씨 %d 이상\n실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
 			_card(HelpPicture.new(["gggg", "gggg"], HEADROOM).unit("warrior", Vector2i(0, 0)).arrow([Vector2i(1, 0), Vector2i(2, 0)], HelpPicture.HIT_COLOR, true).prop(
 				"rock", Vector2i(1, 0)).unit("novice_barbarian", Vector2i(3, 0), true, true).status("stun", Vector2i(3, 0)),
-				tr("바위"), [_line(tr("공격하면 굴러감\n충돌: 민첩 내성 DC %d\n실패 시 기절") % CombatProps.ROCK_STUN_DC)]),
+				tr("바위"), [_line(tr("공격하면 굴러감\n충돌: 민첩 내성 %d 이상\n실패 시 기절") % CombatProps.ROCK_STUN_DC)]),
 			_card(HelpPicture.new(field, HEADROOM).prop("rock_wall", Vector2i(1, 0)).prop("crate", Vector2i(1, 2)),
 				tr("상자와 바위벽"), [_line(tr("길을 막음\n기본 공격으로 파괴 가능"))]),
 		]),

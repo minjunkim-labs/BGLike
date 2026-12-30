@@ -482,10 +482,10 @@ func _test_screen_result() -> void:
 	_check(_words(screen.work).has("이전 수치") and not _words(screen.work).has("새 수치"), "구르는 동안에는 이전 수치만 보임")
 	await _wait_roll(screen)
 	var shown: Array = _words(screen.work)
-	_check(shown.has("유지") and shown.count("고정됨") == 1, "더 낫지 않으면 유지로 알리고 고정한 수치를 표시: %s" % [shown])
+	_check(shown.has("유지") and shown.count("그대로 둠") == 1, "더 낫지 않으면 유지로 알리고 고정한 수치를 표시: %s" % [shown])
 	_check(_accented(screen) == ["Keep"], "더 낫지 않으면 유지 버튼이 두드러짐")
 	_check(_words(_button(screen, "Keep").get_parent()) == ["이전 수치", "명중", "+8", "피해", "+10"]
-		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "고정됨", "피해", "+8", "▼2"],
+		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "그대로 둠", "피해", "+8", "▼2"],
 		"이전 수치와 새 수치를 나란히 견줌: %s" % [shown])
 	_check(_die_picture(screen) == DiceArt.resting(20, "failure"), "강화가 줄면 주사위도 실패 그림")
 	_button(screen, "Take").pressed.emit()
@@ -494,7 +494,7 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	shown = _words(screen.work)
-	_check(shown.has("유지") and not shown.has("고정됨"), "고정하지 않은 수치에는 표시가 없음: %s" % [shown])
+	_check(shown.has("유지") and not shown.has("그대로 둠"), "고정하지 않은 수치에는 표시가 없음: %s" % [shown])
 	_close(screen, forge)
 	# 강화가 없던 장비는 +1만 받아도 성공이다.
 	forge = _forge([9, 2], [20, 4])
@@ -567,7 +567,7 @@ func _test_screen_fates() -> void:
 	small.party[0].weapon = _sword(small)
 	var opened: ForgeScreen = await _open(small)
 	var tip: String = _button(opened, "Roller_1").tooltip_text
-	_check("명중 +2, 피해 +2" in tip and "무작위로 나뉨" in tip, "d6의 가장 높은 강화: %s" % tip)
+	_check("명중 +2, 피해 +2" in tip and "무작위" in tip, "d6의 가장 높은 강화: %s" % tip)
 	# 떠 있는 설명은 분해 버튼이나 경고를 가리므로, 고른 주사위의 설명을 아래 칸에 둔다.
 	var limits: Callable = func() -> String: return (opened.detail.find_child("Limits", true, false) as Label).text
 	var first: String = limits.call()
@@ -577,7 +577,7 @@ func _test_screen_fates() -> void:
 	_check(opened.tooltip.shown_elsewhere.call(_button(opened, "Roller_1")), "주사위 카드는 떠 있는 설명을 띄우지 않음")
 	_button(opened, "Hold_attack_bonus").button_pressed = true
 	tip = _button(opened, "Roller_1").tooltip_text
-	_check("명중" not in tip and "피해 +2" in tip and "고정한 수치에 나온 강화는 버림" in tip, "고정했을 때의 설명: %s" % tip)
+	_check("명중" not in tip and "피해 +2" in tip and "그대로 둔 수치에 나온 강화는 버림" in tip, "고정했을 때의 설명: %s" % tip)
 	_check(limits.call() in tip, "고정하면 아래 칸의 설명도 바뀜: %s" % limits.call())
 	small.party[0].free()
 	small.party[0] = _unit(CombatUnit.Kind.MAGE)
@@ -587,7 +587,7 @@ func _test_screen_fates() -> void:
 	small.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: 1}
 	opened.refresh()
 	_check(_button(opened, "Roller_0").tooltip_text.ends_with("절대성공 면 1개: 피해 +3 이상, 비용 환급"), "고정하지 않은 수치의 절대성공 값: %s" % _button(opened, "Roller_0").tooltip_text)
-	_check((_button(opened, "Hold_attack_bonus") as Button).text == "고정됨", "고정한 버튼은 글도 바뀜")
+	_check((_button(opened, "Hold_attack_bonus") as Button).text == "그대로 둠", "고정한 버튼은 글도 바뀜")
 	_close(opened, small)
 
 

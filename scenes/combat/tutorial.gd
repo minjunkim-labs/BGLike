@@ -514,7 +514,11 @@ func _step_text(actor: CombatUnit) -> String:
 			return TutorialContent.MOVE_FIRST if _selection.preview_path.is_empty() else TutorialContent.MOVE_AGAIN
 		TutorialContent.ATTACK:
 			if _picked_target(actor) != null:
-				return TutorialContent.ATTACK_AGAIN
+				var aimed: CombatUnit = _picked_target(actor) as CombatUnit
+				if aimed == null:
+					return TutorialContent.ATTACK_AGAIN
+				var ability: CombatUnit.Ability = CombatActionRules.hit_ability(actor, CombatActionRules.basic_attack(actor))
+				return TutorialContent.ATTACK_ROLL % [actor.get_ability_sides(ability), aimed.get_armor_class()]
 			return TutorialContent.ENEMY_FIRST if _attack_target(actor) is CombatUnit else TutorialContent.CRATE_FIRST
 		TutorialContent.SKILL:
 			var skill: String = _practice_skill(actor)

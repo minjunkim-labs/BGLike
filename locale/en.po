@@ -631,7 +631,6 @@ msgstr ""
 "Oil: No slipping"
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/status_clock.gd
 msgid "과부하"
 msgstr "Overload"
 
@@ -831,8 +830,8 @@ msgid "이동하면 집중이 끝나고 개미지옥이 사라짐"
 msgstr "Moving ends concentration and removes Antlion Pit"
 
 #: scenes/combat/actions.gd
-msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d"
-msgstr "Antlion Pit: half movement · Strength save DC %d to leave"
+msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 %d 이상"
+msgstr "Antlion Pit: half movement · Strength save %d+ to leave"
 
 #: scenes/combat/actions.gd
 msgid "내구도 %d/%d"
@@ -889,10 +888,10 @@ msgstr ""
 #: scenes/combat/actions.gd
 msgid ""
 "충돌: 피해 4 · 1칸 밀림\n"
-"민첩 내성 DC %d, 실패 시 기절"
+"민첩 내성 %d 이상, 실패 시 기절"
 msgstr ""
 "Collision: 4 damage · pushed 1 tile\n"
-"Agility save DC %d, Stunned on a failure"
+"Agility save %d+, Stunned on a failure"
 
 #: scenes/combat/actions.gd
 msgid "물 칸: 화상 면역"
@@ -1113,10 +1112,10 @@ msgid "화염"
 msgstr "Fire"
 
 #: scenes/combat/actions.gd
-msgid "%s 폭죽 화살: 대상 %d명 · DC %d"
-msgid_plural "%s 폭죽 화살: 대상 %d명 · DC %d"
-msgstr[0] "%s Firework Arrow: %d target · DC %d"
-msgstr[1] "%s Firework Arrow: %d targets · DC %d"
+msgid "%s 폭죽 화살: 대상 %d명 · 내성 %d 이상"
+msgid_plural "%s 폭죽 화살: 대상 %d명 · 내성 %d 이상"
+msgstr[0] "%s Firework Arrow: %d target · save %d+"
+msgstr[1] "%s Firework Arrow: %d targets · save %d+"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/resolution.gd
@@ -1136,10 +1135,10 @@ msgid "%s 활 후려치기: 밀려날 칸이 막혀 피해만"
 msgstr "%s Bow Bash: push blocked, damage only"
 
 #: scenes/combat/actions.gd
-msgid "%s 회전회오리: 대상 %d명 · DC %d"
-msgid_plural "%s 회전회오리: 대상 %d명 · DC %d"
-msgstr[0] "%s Whirlwind Spin: %d target · DC %d"
-msgstr[1] "%s Whirlwind Spin: %d targets · DC %d"
+msgid "%s 회전회오리: 대상 %d명 · 내성 %d 이상"
+msgid_plural "%s 회전회오리: 대상 %d명 · 내성 %d 이상"
+msgstr[0] "%s Whirlwind Spin: %d target · save %d+"
+msgstr[1] "%s Whirlwind Spin: %d targets · save %d+"
 
 #: scenes/combat/actions.gd
 msgid "%s: %s 1마리 소환"
@@ -1162,10 +1161,10 @@ msgid "물약"
 msgstr "Potion"
 
 #: scenes/combat/actions.gd
-msgid "%s 효시: %s 방향 · 대상 %d명 · DC %d"
-msgid_plural "%s 효시: %s 방향 · 대상 %d명 · DC %d"
-msgstr[0] "%s Whistling Arrow: aimed %s · %d target · DC %d"
-msgstr[1] "%s Whistling Arrow: aimed %s · %d targets · DC %d"
+msgid "%s 효시: %s 방향 · 대상 %d명 · 내성 %d 이상"
+msgid_plural "%s 효시: %s 방향 · 대상 %d명 · 내성 %d 이상"
+msgstr[0] "%s Whistling Arrow: aimed %s · %d target · save %d+"
+msgstr[1] "%s Whistling Arrow: aimed %s · %d targets · save %d+"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/props.gd
@@ -1203,8 +1202,8 @@ msgid "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
 msgstr "%s Steel Charge: push blocked, damage only"
 
 #: scenes/combat/actions.gd
-msgid "%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)"
-msgstr "%s Vine Pull (targets: %d · Strength save DC %d)"
+msgid "%s 덩굴 끌기 (대상 %d명 · 힘 내성 %d 이상)"
+msgstr "%s Vine Pull (targets: %d · Strength save %d+)"
 
 #: scenes/combat/actions.gd
 msgid "%s 기절: 내성굴림 없음"
@@ -1223,8 +1222,8 @@ msgid "%s 끌려옴"
 msgstr "%s pulled in"
 
 #: scenes/combat/actions.gd
-msgid "%s 만능팔: %s · DC %d"
-msgstr "%s Utility Arm: %s · DC %d"
+msgid "%s 만능팔: %s · 내성 %d 이상"
+msgstr "%s Utility Arm: %s · save %d+"
 
 #: scenes/combat/actions.gd
 msgid "만능팔: %s"
@@ -1252,8 +1251,8 @@ msgid "저항"
 msgstr "Resisted"
 
 #: scenes/combat/actions.gd
-msgid "%s 밀치기: %s · DC %d"
-msgstr "%s Shove: %s · DC %d"
+msgid "%s 밀치기: %s · 내성 %d 이상"
+msgstr "%s Shove: %s · save %d+"
 
 #: scenes/combat/actions.gd
 msgid "밀치기: %s"
@@ -1295,10 +1294,10 @@ msgstr "Skip"
 
 #: scenes/combat/actions.gd
 msgid ""
-"이동할 칸을 누르면 %s의 공격을 피합니다.\n"
+"밝은 칸을 좌클릭하면 공격을 피합니다.\n"
 "이동력 1 소모 · 남은 횟수 %d → %d"
 msgstr ""
-"Pick a tile to dodge %s's attack.\n"
+"Left-click a bright tile to dodge.\n"
 "Costs 1 movement · uses left %d → %d"
 
 #: scenes/combat/actions.gd
@@ -1339,8 +1338,8 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
 
 #: scenes/combat/aim_tag.gd
-msgid "내 굴림"
-msgstr "My roll"
+msgid "내 주사위"
+msgstr "My die"
 
 #: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
@@ -1436,6 +1435,10 @@ msgstr "Blocked by an enemy"
 #: scenes/combat/dice_roll.gd
 msgid "AC"
 msgstr "AC"
+
+#: scenes/combat/dice_roll.gd
+msgid "%d 이상"
+msgstr "%d+"
 
 #: scenes/combat/dice_roll_view.gd
 #: scenes/hub/forge_screen.gd
@@ -1582,8 +1585,8 @@ msgid "독안개 건강 내성굴림"
 msgstr "Poison Fog Health save"
 
 #: scenes/combat/grounds.gd
-msgid "%s 독안개 시전: DC %d"
-msgstr "%s casts Poison Fog: DC %d"
+msgid "%s 독안개 시전: 내성 %d 이상"
+msgstr "%s casts Poison Fog: save %d+"
 
 #: scenes/combat/grounds.gd
 #: scenes/combat/status_clock.gd
@@ -1607,8 +1610,8 @@ msgid "%s %s 종료: %d칸"
 msgstr "%s %s ended · tiles: %d"
 
 #: scenes/combat/grounds.gd
-msgid "기름 장판: 솜씨 내성 DC %d"
-msgstr "Oil: Finesse save DC %d"
+msgid "기름 장판: 솜씨 내성 %d 이상"
+msgstr "Oil: Finesse save %d+"
 
 #: scenes/combat/grounds.gd
 msgid "%d턴 지속"
@@ -1628,10 +1631,10 @@ msgstr ""
 
 #: scenes/combat/grounds.gd
 msgid ""
-"진입, 이탈: 솜씨 내성 DC %d\n"
+"진입, 이탈: 솜씨 내성 %d 이상\n"
 "실패 시 넘어짐"
 msgstr ""
-"Enter or leave: Finesse save DC %d\n"
+"Enter or leave: Finesse save %d+\n"
 "Fail: Toppled"
 
 #: scenes/combat/grounds.gd
@@ -1660,10 +1663,10 @@ msgstr "Oil: fire burns all connected tiles"
 
 #: scenes/combat/grounds.gd
 msgid ""
-"개미지옥: 나갈 때 힘 내성 DC %d\n"
+"개미지옥: 나갈 때 힘 내성 %d 이상\n"
 "실패 시 이동력 모두 소모"
 msgstr ""
-"Antlion Pit: Strength save DC %d to leave\n"
+"Antlion Pit: Strength save %d+ to leave\n"
 "Fail: lose all movement"
 
 #: scenes/combat/grounds.gd
@@ -2125,8 +2128,8 @@ msgid "%s에게 피해 %d (%s) · 남은 HP %d"
 msgstr "%s takes %d damage (%s) · HP left %d"
 
 #: scenes/combat/resolution.gd
-msgid "%s %s: %s · %s (필요 DC %d)"
-msgstr "%s %s: %s · %s (needs DC %d)"
+msgid "%s %s: %s · %s (%d 이상 필요)"
+msgstr "%s %s: %s · %s (needs %d+)"
 
 #: scenes/combat/resolution.gd
 msgid "반격, 반드시 명중"
@@ -2548,8 +2551,8 @@ msgid "모은 애기살을 적 하나에게 쏩니다."
 msgstr "Fire your stored baby arrows at one enemy."
 
 #: scenes/combat/skill_guide.gd
-msgid "인접한 아군과 함께 AC가 오릅니다."
-msgstr "You and adjacent allies gain AC."
+msgid "인접한 아군이 있으면 둘 다 AC가 오릅니다."
+msgstr "With an adjacent ally, you both gain AC."
 
 #: scenes/combat/skill_guide.gd
 msgid "기회 공격으로 적의 이동을 막습니다."
@@ -2719,10 +2722,6 @@ msgid "명중굴림이 이 값 이상이면 명중"
 msgstr "An attack roll of this or higher hits"
 
 #: scenes/combat/skill_guide.gd
-msgid "내성굴림이 이 값 이상이면 성공"
-msgstr "A save of this or higher succeeds"
-
-#: scenes/combat/skill_guide.gd
 msgid "내성굴림"
 msgstr "Save"
 
@@ -2872,12 +2871,12 @@ msgid "내성"
 msgstr "Save"
 
 #: scenes/combat/skill_guide.gd
-msgid "솜씨 DC %d"
-msgstr "Finesse DC %d"
+msgid "솜씨 %d 이상"
+msgstr "Finesse %d+"
 
 #: scenes/combat/skill_guide.gd
-msgid "솜씨 DC %d, 실패하면 넘어짐"
-msgstr "Finesse DC %d, topples on a failure"
+msgid "솜씨 %d 이상, 실패하면 넘어짐"
+msgstr "Finesse %d+, topples on a failure"
 
 #: scenes/combat/skill_guide.gd
 msgid "내구도"
@@ -2896,8 +2895,8 @@ msgid "탈출"
 msgstr "Escape"
 
 #: scenes/combat/skill_guide.gd
-msgid "힘 DC %d"
-msgstr "Strength DC %d"
+msgid "힘 %d 이상"
+msgstr "Strength %d+"
 
 #: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
@@ -3029,6 +3028,10 @@ msgid "%s 절반%s"
 msgstr "%s ÷ 2%s"
 
 #: scenes/combat/skill_guide.gd
+msgid "%s %d 이상"
+msgstr "%s %d+"
+
+#: scenes/combat/skill_guide.gd
 msgid "대상의 %s"
 msgstr "Target's %s"
 
@@ -3148,8 +3151,8 @@ msgid "기간 없음"
 msgstr "No time limit"
 
 #: scenes/combat/status_clock.gd
-msgid "턴 시작 시 건강 내성(DC %d) 성공: 1중첩 해제"
-msgstr "Turn start: a successful Health save (DC %d) clears 1 stack"
+msgid "턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제"
+msgstr "Turn start: a successful Health save (%d+) clears 1 stack"
 
 #: scenes/combat/status_clock.gd
 msgid "지속 시간 제한 없음"
@@ -3183,11 +3186,11 @@ msgstr "Mole Feet: movement isn't limited"
 msgid ""
 "개미지옥\n"
 "명중굴림 불리, 이동력 절반\n"
-"나갈 때 힘 내성(DC %d), 실패 시 이동력 0"
+"나갈 때 힘 내성(%d 이상), 실패 시 이동력 0"
 msgstr ""
 "Antlion Pit\n"
 "Attack rolls have disadvantage, movement is halved\n"
-"Leaving: Strength save (DC %d), or movement drops to 0"
+"Leaving: Strength save (%d+), or movement drops to 0"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3316,11 +3319,11 @@ msgstr "Entering rolls once per tile each turn"
 #: scenes/combat/status_clock.gd
 msgid ""
 "기름 장판\n"
-"진입, 이탈: 솜씨 내성 DC %d\n"
+"진입, 이탈: 솜씨 내성 %d 이상\n"
 "실패 시 넘어짐"
 msgstr ""
 "Oil\n"
-"Enter or leave: Finesse save DC %d\n"
+"Enter or leave: Finesse save %d+\n"
 "Fail: Toppled"
 
 #: scenes/combat/status_clock.gd
@@ -3469,8 +3472,12 @@ msgid "방어막 %d (%d턴)"
 msgstr "Shield %d (turns: %d)"
 
 #: scenes/combat/status_clock.gd
-msgid "과부하: HP %d 이하"
-msgstr "Overload at HP %d"
+msgid "과부하: 행동 2번"
+msgstr "Overload: 2 actions"
+
+#: scenes/combat/status_clock.gd
+msgid "HP %d 이하: 행동 2번"
+msgstr "At HP %d: 2 actions"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3781,12 +3788,20 @@ msgid "한 번 더 좌클릭하면 공격합니다."
 msgstr "Left-click again to attack."
 
 #: scenes/combat/tutorial_content.gd
+msgid ""
+"한 번 더 좌클릭하면 %d면 주사위를 굴립니다.\n"
+"적의 AC인 %d 이상이면 명중합니다."
+msgstr ""
+"Left-click again to roll a %d-sided die.\n"
+"Reach the enemy's AC, %d, to hit."
+
+#: scenes/combat/tutorial_content.gd
 msgid "밝은 스킬을 누르세요."
 msgstr "Click the bright skill."
 
 #: scenes/combat/tutorial_content.gd
-msgid "한 번 더 누르면 사용합니다."
-msgstr "Click again to use it."
+msgid "고른 스킬을 한 번 더 누르면 사용합니다."
+msgstr "Click the chosen skill again to use it."
 
 #: scenes/combat/tutorial_content.gd
 msgid "%s를 좌클릭하세요."
@@ -3850,8 +3865,16 @@ msgid "사고팔기 전에 흥정이나 감정을 할 수 있습니다."
 msgstr "Before you trade, you can haggle or appraise."
 
 #: scenes/combat/tutorial_content.gd
-msgid "나올 것 같은 숫자에 조개를 베팅하세요."
-msgstr "Bet shells on the numbers you expect."
+msgid ""
+"주사위에서 나올 숫자에 조개를 베팅하세요.\n"
+"맞히면 배수만큼 늘어납니다."
+msgstr ""
+"Bet shells on numbers your dice may roll.\n"
+"A hit multiplies them."
+
+#: scenes/combat/tutorial_content.gd
+msgid "조개를 모아 상품과 바꾸세요."
+msgstr "Trade the shells you win for prizes."
 
 #: scenes/combat/tutorial_content.gd
 msgid "강화할 장비를 고르세요."
@@ -4143,8 +4166,8 @@ msgid "명중굴림: 공격하는 쪽이 굴림"
 msgstr "Attack roll: The attacker rolls"
 
 #: scenes/help_pages.gd
-msgid "성공 기준 DC"
-msgstr "DC to reach"
+msgid "성공 기준"
+msgstr "Needed to succeed"
 
 #: scenes/help_pages.gd
 msgid "내성굴림: 대상이 굴림"
@@ -4291,21 +4314,21 @@ msgstr "Oil"
 #: scenes/help_pages.gd
 msgid ""
 "진입, 이탈: 내성굴림\n"
-"솜씨 DC %d\n"
+"솜씨 %d 이상\n"
 "실패 시 넘어짐"
 msgstr ""
 "Enter or leave: save\n"
-"Finesse DC %d\n"
+"Finesse %d+\n"
 "Fail: Toppled"
 
 #: scenes/help_pages.gd
 msgid ""
 "공격하면 굴러감\n"
-"충돌: 민첩 내성 DC %d\n"
+"충돌: 민첩 내성 %d 이상\n"
 "실패 시 기절"
 msgstr ""
 "Rolls when attacked\n"
-"Hit: Agility DC %d\n"
+"Hit: Agility %d+\n"
 "Fail: Stunned"
 
 #: scenes/help_pages.gd
@@ -4404,21 +4427,21 @@ msgid "강화"
 msgstr "Refined"
 
 #: scenes/hub/forge_screen.gd
-msgid "고정됨"
+msgid "그대로 둠"
 msgstr "Held"
 
 #: scenes/hub/forge_screen.gd
-msgid "고정"
+msgid "그대로 두기"
 msgstr "Hold"
 
 #: scenes/hub/forge_screen.gd
 msgid ""
-"고정\n"
-"이번 재련에서 이 수치 유지\n"
+"그대로 두기\n"
+"이번 재련에서 이 수치는 바뀌지 않음\n"
 "파손은 막지 못함"
 msgstr ""
 "Hold\n"
-"Keeps this stat in this refine\n"
+"This stat won't change in this refine\n"
 "The gear can still break"
 
 #: scenes/hub/forge_screen.gd
@@ -4446,16 +4469,16 @@ msgid "강화 없음"
 msgstr "No refining"
 
 #: scenes/hub/forge_screen.gd
-msgid "최대 강화: %s"
-msgstr "Max refining: %s"
+msgid "성공 시 최대 %s"
+msgstr "On success, up to %s"
 
 #: scenes/hub/forge_screen.gd
-msgid "고정한 수치에 나온 강화는 버림"
+msgid "그대로 둔 수치에 나온 강화는 버림"
 msgstr "Refining rolled for the held stat is discarded"
 
 #: scenes/hub/forge_screen.gd
-msgid "강화 합계가 두 수치에 무작위로 나뉨"
-msgstr "The total is split at random"
+msgid "어느 쪽이 더 오를지는 무작위"
+msgstr "Which one gains more is random"
 
 #: scenes/hub/forge_screen.gd
 msgid "절대성공 면 %d개: %s 이상, 비용 환급"
@@ -4538,6 +4561,10 @@ msgstr "Dismantle Gear"
 #: scenes/hub/hub_screen.gd
 msgid "나가기"
 msgstr "Leave"
+
+#: scenes/hub/shell_board.gd
+msgid "잠김"
+msgstr "Locked"
 
 #: scenes/hub/shell_board.gd
 msgid "%d개부터"

@@ -41,3 +41,8 @@ static func _create(category: Category, roller: CombatUnit, sides: int, result: 
 	roll.target_value = target_value
 	roll.ability = roll_ability
 	return roll
+
+
+## 굴림이 넘어야 하는 값. 내성은 처음 보는 사람이 모르는 DC 대신 뜻을 적는다.
+func goal_text() -> String:
+	return TranslationServer.tr("%d 이상") % target_value if category == Category.SAVE else "%s %d" % [target_label, target_value]

@@ -488,11 +488,11 @@ func _test_scene() -> void:
 	var fade: Tween = view.get("_fade") as Tween
 	play.call(CombatDiceRoll.save(ally, 8, _result([3], 3, 6, false), 3, tr("DC"), 8))
 	await process_frame
-	_check(view.visible and view.modulate.a == 1.0 and not fade.is_valid() and target.text == "DC 8",
+	_check(view.visible and view.modulate.a == 1.0 and not fade.is_valid() and target.text == "8 이상",
 		"페이드아웃 중에 다음 굴림이 오면 페이드를 끊고 바로 새 굴림을 보인다: %.2f" % view.modulate.a)
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	_check(view.visible and view.modulate.a == 1.0, "끊긴 페이드는 끝난 뒤에도 새 굴림을 숨기지 않는다")
-	_check(summary.text.ends_with(tr("실패")) and target.text == "DC 8"
+	_check(summary.text.ends_with(tr("실패")) and target.text == "8 이상"
 		and summary.get_theme_color("font_color") == CombatDiceRollView.FAILURE_COLOR
 		and (view.get_node("FailureSound") as AudioStreamPlayer).playing,
 		"기준에 못 미치면 실패 색과 실패 결과음을 쓴다: " + summary.text)
@@ -973,7 +973,7 @@ func _test_overlapping_rolls(actions: CombatActions, view: CombatDiceRollView, a
 		and (view.get_node("SuccessSound") as AudioStreamPlayer).playing,
 		"뒤 굴림이 와도 첫 굴림의 결과 숫자·색·결과음이 나온다: " + summary.text)
 	await create_timer(CombatDiceRollView.HOLD_TIME).timeout
-	_check(view.visible and view.modulate.a == 1.0 and target.text == "DC 3" and summary.text == "",
+	_check(view.visible and view.modulate.a == 1.0 and target.text == "3 이상" and summary.text == "",
 		"첫 결과가 닫힌 뒤 페이드를 기다리지 않고 두 번째 굴림을 굴린다: " + summary.text)
 	await create_timer(CombatDiceRollView.TUMBLE_TIME).timeout
 	_check(summary.text.ends_with(tr("실패")) and summary.get_theme_color("font_color") == CombatDiceRollView.FAILURE_COLOR

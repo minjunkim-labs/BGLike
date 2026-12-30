@@ -301,7 +301,7 @@ func _test_entering_slip() -> void:
 
 ## 걷기 미리보기 안내: 이번 걷기에서 미끌거림을 굴리게 되면 실제 DC를 한 줄로 보인다.
 func _test_slip_note() -> void:
-	var expected: String = "기름 장판: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
+	var expected: String = "기름 장판: 솜씨 내성 %d 이상" % CombatGrounds.SLIP_DC
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
 	var path: Array[Vector2i] = [Vector2i(3, 3), Vector2i(3, 2)]

@@ -963,7 +963,7 @@ func _test_archer_moving_shot_input() -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var leap: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(5, 4))
 	# 도약 미리보기의 미끌거림 안내(#600): 기름 칸에 착지하면 보이고, 기름이 없으면 보이지 않는다.
-	var slip_note: String = "기름 장판: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
+	var slip_note: String = "기름 장판: 솜씨 내성 %d 이상" % CombatGrounds.SLIP_DC
 	var dry: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(4, 3))
 	await _click(dry)
 	_check(selection.preview_cell == Vector2i(4, 3) and slip_note not in hud.preview_label.text,
@@ -1008,15 +1008,17 @@ func _test_log_style() -> void:
 	hud.add_log("아군 궁수 공격: 명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)")
 	hud.add_log("새끼 거미에게 피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0")
 	hud.add_log("아군 궁수 이동: 3칸, 남은 이동 1")
-	_check(hud.message_label.get_parsed_text() == "새끼 거미에게 피해 12 · 남은 HP 0\n아군 궁수 이동: 3칸, 남은 이동 1",
+	_check(hud.message_label.get_parsed_text() .replace("\u00a0", " ") == "새끼 거미에게 피해 12 · 남은 HP 0\n아군 궁수 이동: 3칸, 남은 이동 1"
+		and "남은\u00a0HP\u00a00" in hud.message_label.get_parsed_text(),
 		"접힌 기록은 최근 두 기록의 결과만 보임: " + hud.message_label.get_parsed_text().right(80))
 	var text: String = "\n".join(hud._log_results)
 	_check("[color=#%s]아군 궁수[/color]" % CombatLogStyle.ALLY_COLOR.to_html(false) in text
 		and "[color=#%s]새끼 거미[/color]에게" % CombatLogStyle.ENEMY_COLOR.to_html(false) in text
-		and "[color=#%s][b]명중[/b][/color]" % UiType.GOOD_COLOR.to_html(false) in text and "[b]12[/b]" in text, "편 색 이름, 굵은 결과와 피해")
+		and "[color=#%s][b]명중[/b][/color]" % UiType.GOOD_COLOR.to_html(false) in text and "[b]12[/b]" in text
+		and CombatLogStyle.paint("새끼 거미 공격: 명중", hud._log_names).contains("[color=#%s][b]명중" % UiType.BAD_COLOR.to_html(false)), "적의 명중은 붉게, 편 색 이름, 굵은 결과와 피해")
 	hud.set_log_expanded(true)
 	_check("명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)" in hud.message_label.get_parsed_text()
-		and "피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0" in hud.message_label.get_parsed_text()
+		and "피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0" in hud.message_label.get_parsed_text().replace("\u00a0", " ")
 		and "[color=#%s] · 불리: 산만함" % CombatLogStyle.DIM_COLOR.to_html(false) in hud.message_label.text, "펼치면 흐린 굴림식까지 모두 보임")
 	hud.set_log_expanded(false)
 	# 절대실패면은 식 없이 ×로 끝나지만 굴림식이다.
@@ -1078,7 +1080,7 @@ func _test_log_and_status() -> void:
 	# 굵은 글자가 든 실제 기록도 두 개가 모두 보인다.
 	hud.add_log("새끼 거미 공격: 명중 · 힘 d4 3 + 5 = 8 (필요 AC 5)")
 	hud.add_log("아군 전사에게 피해 4 (힘 d4 1 + 3) · 남은 HP 7")
-	_check(hud.message_label.get_parsed_text() == "새끼 거미 공격: 명중\n아군 전사에게 피해 4 · 남은 HP 7"
+	_check(hud.message_label.get_parsed_text().replace("\u00a0", " ") == "새끼 거미 공격: 명중\n아군 전사에게 피해 4 · 남은 HP 7"
 		and hud.message_label.size.y >= hud.message_label.get_content_height() and log_panel.size.y <= collapsed_height + 4.0,
 		"굵은 글자가 든 두 기록: %s %.1f" % [hud.message_label.get_parsed_text(), log_panel.size.y])
 	# 긴 기록은 줄을 바꿔 세 줄까지 쓰고, 그래도 넘치면 앞 기록을 통째로 뺀다.
@@ -1146,7 +1148,7 @@ func _test_log_and_status() -> void:
 	await _hover_point(antlion_point)
 	await create_timer(0.6).timeout
 	var hud_tooltip: HoverTooltip = hud._tooltip
-	_check(hud_tooltip.visible and "이동력 절반" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
+	_check(hud_tooltip.visible and "이동력 절반" in hud_tooltip.shown_text() and "힘 내성(10 이상)" in hud_tooltip.shown_text()
 		and "명중굴림 불리" in hud_tooltip.shown_text(),
 		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
 	_check_tip_beside(battle, hud, "개미지옥 유닛")

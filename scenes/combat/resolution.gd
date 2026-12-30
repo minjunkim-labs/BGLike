@@ -285,7 +285,7 @@ static func damage_text(target: CombatUnit, amount: int, formula: String) -> Str
 ## 내성굴림 로그 한 줄. title은 무엇에 대한 굴림인지다. 예: `독안개 건강 내성굴림`.
 func log_save(unit: CombatUnit, title: String, ability: CombatUnit.Ability, result: CombatChecks.RollResult, dc: int,
 		factors: CombatChecks.RollFactors) -> void:
-	logged.emit(tr("%s %s: %s · %s (필요 DC %d)") % [unit.get_display_name(), title, save_outcome(result),
+	logged.emit(tr("%s %s: %s · %s (%d 이상 필요)") % [unit.get_display_name(), title, save_outcome(result),
 		check_text(unit, ability, result, factors), dc])
 
 

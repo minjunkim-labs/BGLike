@@ -90,7 +90,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"stone_fairy": TranslationServer.tr("함께 싸우는 돌멩이 요정을 소환합니다."),
 	"vine_pull": TranslationServer.tr("2칸 떨어진 적을 모두 끌어옵니다."),
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 적 하나에게 쏩니다."),
-	"phalanx": TranslationServer.tr("인접한 아군과 함께 AC가 오릅니다."),
+	"phalanx": TranslationServer.tr("인접한 아군이 있으면 둘 다 AC가 오릅니다."),
 	"brawn": TranslationServer.tr("기회 공격으로 적의 이동을 막습니다."),
 	"moving_shot": TranslationServer.tr("원거리 공격 뒤 주변 빈 칸으로 이동합니다."),
 	"mole_feet": TranslationServer.tr("개미지옥과 기름의 방해를 받지 않습니다.")
@@ -159,7 +159,6 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	TranslationServer.tr("인접"): TranslationServer.tr("대각선을 뺀 4칸"),
 	TranslationServer.tr("화상"): TranslationServer.tr("걸린 유닛의 턴 시작 시 중첩마다 피해. 물에 들어가면 해제"),
 	"AC": TranslationServer.tr("명중굴림이 이 값 이상이면 명중"),
-	"DC": TranslationServer.tr("내성굴림이 이 값 이상이면 성공"),
 	TranslationServer.tr("내성굴림"): TranslationServer.tr("대상이 피하려고 굴림")
 })
 
@@ -318,9 +317,9 @@ static func terms_in(text: String) -> Array[String]:
 
 
 ## 글에서 용어를 찾는 정규식. 영어 용어는 문장 안에서 소문자로 쓰므로 대소문자를 가리지 않는다.
-## AC와 DC는 다른 낱말(attack) 속에서 찾지 않게 앞뒤 글자를 본다.
+## AC는 다른 낱말(attack) 속에서 찾지 않게 앞뒤 글자를 본다.
 static func term_pattern(term: String) -> RegEx:
-	return RegEx.create_from_string("(?<![A-Za-z])%s(?![A-Za-z])" % term if term in ["AC", "DC"] else "(?i)" + term)
+	return RegEx.create_from_string("(?<![A-Za-z])%s(?![A-Za-z])" % term if term == "AC" else "(?i)" + term)
 
 
 ## 효과가 한 칸보다 넓거나 주변 8칸에 닿는 스킬의 모양. 없으면 null이다.
@@ -420,13 +419,13 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"stealth":
 			found.append(Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("다음 내 턴까지"), TranslationServer.tr("다음 내 턴 시작까지")))
 		"oil_throw", "oil_bottle":
-			found.append_array([Fact.new("fallen", TranslationServer.tr("내성"), TranslationServer.tr("솜씨 DC %d") % CombatGrounds.SLIP_DC,
-				TranslationServer.tr("솜씨 DC %d, 실패하면 넘어짐") % CombatGrounds.SLIP_DC), _turns(CombatGrounds.TURNS)])
+			found.append_array([Fact.new("fallen", TranslationServer.tr("내성"), TranslationServer.tr("솜씨 %d 이상") % CombatGrounds.SLIP_DC,
+				TranslationServer.tr("솜씨 %d 이상, 실패하면 넘어짐") % CombatGrounds.SLIP_DC), _turns(CombatGrounds.TURNS)])
 		"rock_wall":
 			found.append_array([Fact.new("hp", TranslationServer.tr("내구도"), "10"), Fact.new("area", TranslationServer.tr("높이"), "2")])
 		"antlion":
 			found.append_array([_summary("fallen", TranslationServer.tr("명중굴림 불리 · 이동력 절반")),
-				Fact.new("save", TranslationServer.tr("탈출"), TranslationServer.tr("힘 DC %d") % CombatGrounds.ESCAPE_DC), _concentration()])
+				Fact.new("save", TranslationServer.tr("탈출"), TranslationServer.tr("힘 %d 이상") % CombatGrounds.ESCAPE_DC), _concentration()])
 		"rock_sled":
 			found.append(Fact.new("movement", TranslationServer.tr("이동"),
 				TranslationServer.tr("걸어서 %d칸 안") % CombatActionRules.ROCK_SLED_DISTANCE,
@@ -524,8 +523,8 @@ static func _halved_damage(actor: CombatUnit, skill: String, rounding: String = 
 
 ## 대상의 내성굴림. 펼치면 성공했을 때의 결과를 덧붙인다.
 static func _save(actor: CombatUnit, skill: String, on_success: String = "") -> Fact:
-	var short_text: String = "%s DC %d" % [CombatUnit.ability_name(CombatActionRules.SAVE_ABILITIES[skill]), CombatActionRules.save_dc(actor, skill)]
-	return Fact.new("save", TranslationServer.tr("내성"), short_text,
+	var short_text: String = TranslationServer.tr("%s %d 이상") % [CombatUnit.ability_name(CombatActionRules.SAVE_ABILITIES[skill]), CombatActionRules.save_dc(actor, skill)]
+	return Fact.new("save", TranslationServer.tr("내성"), TranslationServer.tr("대상의 %s") % short_text,
 		TranslationServer.tr("대상의 %s") % short_text + ("" if on_success.is_empty() else ", " + on_success))
 
 

@@ -306,12 +306,12 @@ func _refinable_rows(item: Dictionary, others: Array[Dictionary] = []) -> Array[
 
 
 func _hold_button(stat: String) -> Button:
-	var button: Button = make_button(tr("고정됨") if stat in held else tr("고정"), "Hold_" + stat)
+	var button: Button = make_button(tr("그대로 둠") if stat in held else tr("그대로 두기"), "Hold_" + stat)
 	button.custom_minimum_size.x = HOLD_WIDTH
 	button.toggle_mode = true
 	button.set_pressed_no_signal(stat in held)
 	button.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	button.tooltip_text = tr("고정\n이번 재련에서 이 수치 유지\n파손은 막지 못함")
+	button.tooltip_text = tr("그대로 두기\n이번 재련에서 이 수치는 바뀌지 않음\n파손은 막지 못함")
 	UiFrames.put(button, "pressed", UiFrames.box("slot_gold", 6, 2))
 	UiFrames.put(button, "hover_pressed", UiFrames.box("slot_gold_hover", 6, 2))
 	button.add_theme_stylebox_override("focus", _focus_ring())
@@ -432,11 +432,11 @@ func _odds_text(unit: CombatUnit, odds: ForgeRules.Odds) -> String:
 	if most == 0:
 		lines.append(tr("강화 없음"))
 	else:
-		lines.append(tr("최대 강화: %s") % ", ".join(limits))
+		lines.append(tr("성공 시 최대 %s") % ", ".join(limits))
 		if not held.is_empty():
-			lines.append(tr("고정한 수치에 나온 강화는 버림"))
+			lines.append(tr("그대로 둔 수치에 나온 강화는 버림"))
 		elif stats.size() > 1:
-			lines.append(tr("강화 합계가 두 수치에 무작위로 나뉨"))
+			lines.append(tr("어느 쪽이 더 오를지는 무작위"))
 	if odds.absolutes > 0:
 		lines.append(tr("절대성공 면 %d개: %s 이상, 비용 환급") % [odds.absolutes, ", ".join(highest)])
 	return "\n".join(lines)
@@ -499,7 +499,7 @@ func _add_result(item: Dictionary) -> void:
 func _change_label(row: ItemComparison.Row) -> Array[Control]:
 	var labels: Array[Control] = []
 	if row.stat in held and not row.changes.is_empty():
-		labels.append(_dim_label(tr("고정됨")))
+		labels.append(_dim_label(tr("그대로 둠")))
 		return labels
 	for index: int in range(row.changes.size()):
 		var change: Label = UiType.value(row.changes[index])

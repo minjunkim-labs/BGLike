@@ -609,7 +609,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 		var label: String = TranslationServer.tr("독%d") % count
 		if indefinite:
 			label += "(%s)" % TranslationServer.tr("기간 없음")
-		details.append(TranslationServer.tr("턴 시작 시 건강 내성(DC %d) 성공: 1중첩 해제") % save_dc)
+		details.append(TranslationServer.tr("턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제") % save_dc)
 		if indefinite:
 			details.append(TranslationServer.tr("지속 시간 제한 없음"))
 		entry = _entry("poison", Group.HARMFUL, label, TranslationServer.tr("독"),
@@ -629,7 +629,7 @@ static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictio
 static func antlion_entry(unit: CombatUnit) -> Dictionary:
 	return _entry("antlion", Group.HARMFUL, TranslationServer.tr("개미지옥"), TranslationServer.tr("개미지옥"),
 		HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리"), TranslationServer.tr("두더지 발: 이동 제약 없음")) if unit.has_mole_feet()
-		else HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리, 이동력 절반\n나갈 때 힘 내성(DC %d), 실패 시 이동력 0") % CombatGrounds.ESCAPE_DC,
+		else HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리, 이동력 절반\n나갈 때 힘 내성(%d 이상), 실패 시 이동력 0") % CombatGrounds.ESCAPE_DC,
 			TranslationServer.tr("이동력은 이동을 시작할 때 절반(올림)\n강제 이동과 바위 썰매로 나갈 때는 판정 없음")))
 
 
@@ -678,7 +678,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 				TranslationServer.tr("진입 판정은 칸마다 턴당 1회")), 0, "poison"))
 	if "oil" in ground:
 		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),
-			HoverTooltip.layered(TranslationServer.tr("기름 장판\n진입, 이탈: 솜씨 내성 DC %d\n실패 시 넘어짐") % CombatGrounds.SLIP_DC,
+			HoverTooltip.layered(TranslationServer.tr("기름 장판\n진입, 이탈: 솜씨 내성 %d 이상\n실패 시 넘어짐") % CombatGrounds.SLIP_DC,
 				TranslationServer.tr("강제 이동과 바위 썰매로 나갈 때는 판정 없음\n판정은 턴당 1회")), 0, "fallen"))
 	if unit.stealthed:
 		entries.append(_entry("stealth", Group.HELPFUL, TranslationServer.tr("은신"), TranslationServer.tr("은신"),
@@ -731,7 +731,7 @@ static func _shield_entry(unit: CombatUnit) -> Dictionary:
 ## 과부하. 켜지기 전에는 조건을 특성으로 보이고(#503), id가 달라 머리 위에 뜨지 않는다. 켜지는 HP는 이름에 있다.
 static func _overload_entry(unit: CombatUnit) -> Dictionary:
 	var label: String = CombatActionRules.overload_status(unit)
-	var name: String = TranslationServer.tr("과부하") if unit.overloaded else TranslationServer.tr("과부하: HP %d 이하") % unit.overload_threshold()
+	var name: String = TranslationServer.tr("과부하: 행동 2번") if unit.overloaded else TranslationServer.tr("HP %d 이하: 행동 2번") % unit.overload_threshold()
 	var tooltip: String = HoverTooltip.layered("%s\n%s" % [name,
 		TranslationServer.tr("턴마다 행동 2번\n턴 시작 시 피해 %d, 주변 모두 화상") % CombatActionRules.OVERLOAD_SELF_DAMAGE],
 		TranslationServer.tr("화상: 판정 없이 1중첩, 아군과 적 모두\n물 칸: 화상 면역, 걸린 화상 해제"))

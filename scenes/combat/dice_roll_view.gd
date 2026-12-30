@@ -476,7 +476,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_panel = panel_size(_dice.size(), roll.result.added() != 0)
 	_behind = _behind_side(roll)
 	_reserved_rect = _measure_reserved()
-	_target.text = "%s %d" % [roll.target_label, roll.target_value]
+	_target.text = roll.goal_text()
 	_target.add_theme_color_override("font_color", NEUTRAL_COLOR)
 	_total.text = total_text(roll.result, false)
 	_total.add_theme_color_override("font_color", NEUTRAL_COLOR)
@@ -493,7 +493,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 ## 부른 쪽(_begin)이 글자를 굴리는 모습으로 다시 채운다.
 func _measure_reserved() -> Rect2:
 	_offscreen = false
-	_target.text = "%s %d" % [_roll.target_label, _roll.target_value]
+	_target.text = _roll.goal_text()
 	_total.text = "" if _roll.result.added() == 0 else "%d + %d = %d" % [WIDEST, WIDEST, WIDEST]
 	var rect: Rect2 = Rect2()
 	for value: Grade in Grade.values():

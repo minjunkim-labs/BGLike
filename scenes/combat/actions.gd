@@ -830,7 +830,7 @@ func leave_note(unit: CombatUnit) -> String:
 	if unit.concentration_turns > 0:
 		notes.append(tr("이동하면 집중이 끝나고 개미지옥이 사라짐"))
 	if grounds.antlion_holds(unit):
-		notes.append(tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 DC %d") % CombatGrounds.ESCAPE_DC)
+		notes.append(tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 %d 이상") % CombatGrounds.ESCAPE_DC)
 	return "\n".join(notes)
 
 
@@ -862,7 +862,7 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 	var details: PackedStringArray = []
 	var prop: CombatGrid.Prop = grid.prop_at(cell)
 	if prop != null and prop.kind == "rock":
-		details.append(tr("충돌: 피해 4 · 1칸 밀림\n민첩 내성 DC %d, 실패 시 기절") % ROCK_STUN_DC)
+		details.append(tr("충돌: 피해 4 · 1칸 밀림\n민첩 내성 %d 이상, 실패 시 기절") % ROCK_STUN_DC)
 	if cell in grid.water_cells:
 		details.append(tr("물 칸: 화상 면역"))
 	return details + grounds.place_details(cell)
@@ -1625,7 +1625,7 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	actor.moving_shot_ready = false
 	status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "firework_arrow")
-	logged.emit(tr_n("%s 폭죽 화살: 대상 %d명 · DC %d", "%s 폭죽 화살: 대상 %d명 · DC %d", targets.size()) % [
+	logged.emit(tr_n("%s 폭죽 화살: 대상 %d명 · 내성 %d 이상", "%s 폭죽 화살: 대상 %d명 · 내성 %d 이상", targets.size()) % [
 		actor.get_display_name(), targets.size(), dc])
 	changed.emit()
 	var revision: int = resolution.revision
@@ -1701,7 +1701,7 @@ func spin(actor: CombatUnit) -> bool:
 	var dc: int = CombatActionRules.save_dc(actor, "spin")
 	busy = true
 	CombatActionRules.pay(actor, "spin")
-	logged.emit(tr_n("%s 회전회오리: 대상 %d명 · DC %d", "%s 회전회오리: 대상 %d명 · DC %d", targets.size()) % [
+	logged.emit(tr_n("%s 회전회오리: 대상 %d명 · 내성 %d 이상", "%s 회전회오리: 대상 %d명 · 내성 %d 이상", targets.size()) % [
 		actor.get_display_name(), targets.size(), dc])
 	changed.emit()
 	for target: CombatUnit in targets:
@@ -1816,7 +1816,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	CombatActionRules.pay(actor, "whistle")
 	var revision: int = resolution.revision
 	gestured.emit(actor, facing, "whistle")
-	logged.emit(tr_n("%s 효시: %s 방향 · 대상 %d명 · DC %d", "%s 효시: %s 방향 · 대상 %d명 · DC %d", targets.size()) % [
+	logged.emit(tr_n("%s 효시: %s 방향 · 대상 %d명 · 내성 %d 이상", "%s 효시: %s 방향 · 대상 %d명 · 내성 %d 이상", targets.size()) % [
 		actor.get_display_name(), CombatGrid.direction_name(facing - actor.cell), targets.size(), dc])
 	changed.emit()
 	for target: CombatUnit in targets:
@@ -2001,7 +2001,7 @@ func vine_pull(actor: CombatUnit) -> bool:
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "vine_pull")
 	gestured.emit(actor, actor.cell, "vine_pull")
-	logged.emit(tr("%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)") % [actor.get_display_name(), ordered.size(), dc])
+	logged.emit(tr("%s 덩굴 끌기 (대상 %d명 · 힘 내성 %d 이상)") % [actor.get_display_name(), ordered.size(), dc])
 	if revision != resolution.revision:
 		return true
 	changed.emit()
@@ -2065,7 +2065,7 @@ func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 	gestured.emit(actor, target.cell, "pull")
 	last_attack = null
 	var dc: int = CombatActionRules.save_dc(actor, "pull")
-	logged.emit(tr("%s 만능팔: %s · DC %d") % [actor.get_display_name(), target.get_display_name(), dc])
+	logged.emit(tr("%s 만능팔: %s · 내성 %d 이상") % [actor.get_display_name(), target.get_display_name(), dc])
 	var pulled: bool = not resolution.roll_save(target, "pull", dc).success
 	resolution.show_roll_in_background(resolution.save_roll(target, "pull", dc))
 	if pulled:
@@ -2089,7 +2089,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 	var won: bool = not CombatActionRules.shove_saves(actor, target)
 	if not won:
 		var dc: int = CombatActionRules.save_dc(actor, "shove")
-		logged.emit(tr("%s 밀치기: %s · DC %d") % [actor.get_display_name(), target.get_display_name(), dc])
+		logged.emit(tr("%s 밀치기: %s · 내성 %d 이상") % [actor.get_display_name(), target.get_display_name(), dc])
 		won = not resolution.roll_save(target, "shove", dc).success
 	if not won:
 		feedback.emit(target, tr("저항"))
@@ -2261,8 +2261,7 @@ func _reflex(target: CombatUnit, attacker: CombatUnit) -> bool:
 	if cells.is_empty() or target.is_ally == attacker.is_ally:
 		return false
 	var left: int = CombatActionRules.uses_left(target, "reflex")
-	var prompt: String = tr("이동할 칸을 누르면 %s의 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 %d → %d") % [
-		attacker.get_display_name(), left, left - 1]
+	var prompt: String = tr("밝은 칸을 좌클릭하면 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 %d → %d") % [left, left - 1]
 	if not await _ask_reaction(target, "reflex", prompt, cells):
 		return false
 	var cell: Vector2i = _reflex_cell

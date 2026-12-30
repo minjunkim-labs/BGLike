@@ -1018,7 +1018,7 @@ func _hover_place() -> void:
 	var details: PackedStringArray = []
 	var spot: Rect2
 	if (_cover_hover_screen != Vector2.INF and not _is_screen_open() and not _is_aiming()
-			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
+			and hud.status_tip_text().is_empty() and not dice_view.visible and get_viewport().gui_get_hovered_control() == null):
 		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
 		var unit: CombatUnit = _hovered_unit_at(get_global_mouse_position())
 		if unit == null:
@@ -1809,6 +1809,7 @@ func _update_turn_ui() -> void:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():
 			_show_gains()
+			dice_view.dismiss()
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy, _fallen_party(),
 				_gave_up_round if _gave_up else actions.resolution.fallen_round)
 			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).

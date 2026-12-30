@@ -181,9 +181,9 @@ func _test_spin_save() -> void:
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "spin"),
 		CombatChecks.save_chance(8, 0, 13, CombatChecks.RollMode.NORMAL)), "내성 성공률은 대상의 민첩 d8")
 	var details: String = CombatActionRules.details(robot, "spin", f.units)
-	_check("대상의 민첩 DC 13" in details and "각자 민첩 내성굴림" in CombatActionRules.effect(robot, "spin"),
+	_check("대상의 민첩 13 이상" in details and "각자 민첩 내성굴림" in CombatActionRules.effect(robot, "spin"),
 		"회전회오리 호버 문구: " + details)
-	_check("대상의 힘 DC" in CombatActionRules.details(robot, "pull"), "만능팔 호버는 힘 내성")
+	_check("대상의 힘" in CombatActionRules.details(robot, "pull"), "만능팔 호버는 힘 내성")
 	# 민첩 d8 9는 DC 13에 실패해 피해 힘 d12 6 + 2를 모두 받는다.
 	f.actions.dice = _dice([8, 3], [8, 12])
 	_check(await f.actions.spin(robot), "회전회오리 사용")
@@ -1006,7 +1006,7 @@ func _test_firework_effect_dc() -> void:
 		archer.dice_level = level
 		var dc: int = CombatActionRules.save_dc(archer, "firework_arrow")
 		var details: String = CombatActionRules.details(archer, "firework_arrow")
-		_check("민첩 DC %d," % dc in details, "폭죽 화살 내성 줄이 실제 DC %d를 보임(레벨 %d): %s" % [dc, level, details])
+		_check("민첩 %d 이상," % dc in details, "폭죽 화살 내성 줄이 실제 DC %d를 보임(레벨 %d): %s" % [dc, level, details])
 	_check(CombatActionRules.save_dc(archer, "firework_arrow") != 4 and "DC" not in CombatActionRules.effect(archer, "firework_arrow"),
 		"규칙 문장에는 고정된 DC를 적지 않음: " + CombatActionRules.effect(archer, "firework_arrow"))
 

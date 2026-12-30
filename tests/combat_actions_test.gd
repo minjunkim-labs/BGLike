@@ -104,7 +104,7 @@ func _test_place_tips() -> void:
 		_check(cases[cell].all(func(part: String) -> bool: return part in text), "%s 칸 설명에 %s: %s" % [cell, cases[cell], text])
 	_check(f.actions.place_tips(Vector2i(8, 8)).is_empty() and f.actions.place_details(Vector2i(8, 8)).is_empty(), "평지에는 설명 없음")
 	_check(Array(f.actions.place_details(Vector2i(1, 3))) == ["불 장판: 진입 화상은 칸마다 턴당 1회", "기름 장판: 판정은 턴당 1회",
-		"기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음", "개미지옥: 나갈 때 힘 내성 DC 10\n실패 시 이동력 모두 소모"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
+		"기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음", "개미지옥: 나갈 때 힘 내성 10 이상\n실패 시 이동력 모두 소모"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
 
 
 func _dice_for(expected: Array[int], sides: Array, chances: Array[float] = []) -> ScriptedDice:
@@ -633,7 +633,7 @@ func _test_rock_stun() -> void:
 		"살아남은 적은 민첩 내성에 실패하면 굴린 아군을 시전자로 기절하고 충돌 피해 뒤 밀린다")
 	var name: String = target.get_display_name()
 	var hit_index: int = f.logs.find("%s 바위 충돌: 피해 4 · HP %d" % [name, target.hit_points])
-	var save_index: int = f.logs.find("%s 바위 충돌 민첩 내성굴림: 실패(절대실패) · 민첩 d%d × (필요 DC 10)" % [name, target.get_ability_sides(agility)])
+	var save_index: int = f.logs.find("%s 바위 충돌 민첩 내성굴림: 실패(절대실패) · 민첩 d%d × (10 이상 필요)" % [name, target.get_ability_sides(agility)])
 	_check(hit_index >= 0 and save_index == hit_index + 1 and f.logs.find("%s: 기절" % name) == save_index + 1,
 		"로그는 기존 충돌 줄 뒤에 민첩 내성 줄과 기절 결과 줄을 남긴다")
 	# 기절 상태와 시전자는 유닛 저장에 그대로 실려 이어하기로 돌아온다.
@@ -2801,8 +2801,8 @@ func _test_pull_contest_and_cooldown() -> void:
 	f.actions.dice = _dice_for([9], [20])
 	_check(f.actions.pull(boss, target) and target.cell == Vector2i(7, 4) and target.hit_points == 12,
 		"전사는 힘 d20으로 내성굴림하고 DC와 같으면 성공해 위치·HP 유지")
-	_check(f.logs.has("고철로봇-2000 만능팔: 아군 전사 · DC 13")
-		and f.logs.has("아군 전사 힘 내성굴림: 성공 · 힘 d20 13 + 0 = 13 (필요 DC 13)") and f.logs.has("만능팔: 실패"),
+	_check(f.logs.has("고철로봇-2000 만능팔: 아군 전사 · 내성 13 이상")
+		and f.logs.has("아군 전사 힘 내성굴림: 성공 · 힘 d20 13 + 0 = 13 (13 이상 필요)") and f.logs.has("만능팔: 실패"),
 		"만능팔 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(boss.action_left == 1 and not f.actions.can_use(boss, "pull")
 		and not f.actions.pull(boss, target), "실패해도 과부하 두 번째 행동으로 만능팔 재사용 불가")
@@ -4128,8 +4128,8 @@ func _test_shove() -> void:
 	f.actions.dice = _dice_for([2], [10])
 	_check(f.actions.shove(actor, target), "밀치기 실행")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0, "대상이 내성에 실패하면 1칸 이동과 자원 소비")
-	_check(f.logs.has("아군 궁수 밀치기: 풋내기 야만인 · DC 5")
-		and f.logs.has("풋내기 야만인 힘 내성굴림: 실패 · 힘 d10 4 + 0 = 4 (필요 DC 5)") and f.logs.has("밀치기: 성공"),
+	_check(f.logs.has("아군 궁수 밀치기: 풋내기 야만인 · 내성 5 이상")
+		and f.logs.has("풋내기 야만인 힘 내성굴림: 실패 · 힘 d10 4 + 0 = 4 (5 이상 필요)") and f.logs.has("밀치기: 성공"),
 		"밀치기 로그는 DC와 대상의 내성굴림 하나만 보임: " + str(f.logs))
 	_check(target.reaction_left == 1, "강제 이동은 기회 공격 없음")
 	actor.bonus_action_left = 1
@@ -6105,7 +6105,7 @@ func _test_jump_slip_note() -> void:
 	actions.dice = _dice_for([], [])
 	var button: Button = (hud.get("_actions") as Dictionary)["jump"] as Button
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(destination)
-	var note: String = "기름 장판: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
+	var note: String = "기름 장판: 솜씨 내성 %d 이상" % CombatGrounds.SLIP_DC
 	var cases: Array = [
 		["기름이 없으면", [], false, false],
 		["착지 칸이 기름이면", [destination], false, true],

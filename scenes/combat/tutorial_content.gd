@@ -98,12 +98,16 @@ static var CRATE_FIRST: String:
 static var ATTACK_AGAIN: String:
 	get:
 		return TranslationServer.tr("한 번 더 좌클릭하면 공격합니다.")
+## 적을 겨눴을 때. d20, AC, 명중을 여기서 처음 만나므로 무엇을 굴려 무엇을 넘겨야 하는지 함께 알린다. 주사위의 면 수와 적의 AC가 들어간다.
+static var ATTACK_ROLL: String:
+	get:
+		return TranslationServer.tr("한 번 더 좌클릭하면 %d면 주사위를 굴립니다.\n적의 AC인 %d 이상이면 명중합니다.")
 static var SKILL_FIRST: String:
 	get:
 		return TranslationServer.tr("밝은 스킬을 누르세요.")
 static var SKILL_AGAIN: String:
 	get:
-		return TranslationServer.tr("한 번 더 누르면 사용합니다.")
+		return TranslationServer.tr("고른 스킬을 한 번 더 누르면 사용합니다.")
 ## 자신을 눌러 쓰는 스킬(돌갑옷)의 문구. %s는 유닛 이름이다.
 static var SKILL_ON_SELF: String:
 	get:
@@ -164,7 +168,8 @@ static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 		GuideStep.new(["Haggle*", "Appraise*"], TranslationServer.tr("사고팔기 전에 흥정이나 감정을 할 수 있습니다.")),
 	],
 	SHELL_CLUB: [
-		GuideStep.new(["Board"], TranslationServer.tr("나올 것 같은 숫자에 조개를 베팅하세요.")),
+		GuideStep.new(["Board"], TranslationServer.tr("주사위에서 나올 숫자에 조개를 베팅하세요.\n맞히면 배수만큼 늘어납니다.")),
+		GuideStep.new(["Prize*"], TranslationServer.tr("조개를 모아 상품과 바꾸세요.")),
 	],
 	FORGE: [
 		GuideStep.new(["Gear_*"], TranslationServer.tr("강화할 장비를 고르세요.")),

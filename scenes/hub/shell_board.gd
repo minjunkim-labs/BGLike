@@ -291,7 +291,11 @@ func _draw_chips() -> void:
 			_draw_chip(chip_center(spot), str(shown[spot]), UiType.VALUE_COLOR, 1.0)
 		elif _lost > 0.0:
 			_draw_chip(chip_center(spot), str(shown[spot]), UiType.BAD_COLOR, _lost)
-	# 비어 있는 절대성공 칸은 몇 개부터 올리는지 알린다.
+	# 비어 있는 절대성공 칸은 몇 개부터 올리는지, 지금 걸 수 없으면 잠긴 것을 알린다. 까닭은 가리키면 나온다.
+	if not _is_jackpot_open():
+		var lock: String = tr("잠김")
+		var lock_width: float = BOLD.get_string_size(lock, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+		_chips.draw_string(BOLD, (chip_center(ShellClubRules.JACKPOT) + Vector2(-lock_width / 2.0, 5.0)).round(), lock, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, UiType.DIM_COLOR)
 	if not shown.has(ShellClubRules.JACKPOT) and _is_jackpot_open() and pointed() != ShellClubRules.JACKPOT:
 		_draw_chip(chip_center(ShellClubRules.JACKPOT), tr("%d개부터") % ShellClubRules.JACKPOT_STAKE, UiType.DIM_COLOR, 1.0)
 	if result == null and pointed() != NOWHERE and not shown.has(pointed()) and rules.stake_blocker(pointed()).is_empty() and not locked:

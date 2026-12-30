@@ -712,7 +712,7 @@ func _test_battle_rolls() -> void:
 	_check(warrior.get_status_count("poison") == 0 and warrior.hit_points == before,
 		"턴 시작 건강 d12의 5 - 1이 독 DC 4와 같으면 제거하고 독 피해 없음")
 	_check(logs.any(func(message: String) -> bool:
-			return message == "아군 전사 독 제거 건강 내성굴림: 성공 · 건강 d12 5 - 1 = 4 (필요 DC 4)"),
+			return message == "아군 전사 독 제거 건강 내성굴림: 성공 · 건강 d12 5 - 1 = 4 (4 이상 필요)"),
 		"독 제거 로그에 건강 내성 굴림과 DC " + str(logs))
 	actions.logged.disconnect(observe)
 	logs.clear()
@@ -739,10 +739,10 @@ func _test_battle_rolls() -> void:
 		"회전회오리는 대상마다 민첩 내성: 전사 9는 실패해 피해 6+2, 궁수 눈 10 + 레벨 1 + 민첩 가감 2 = DC 13이면 피해 7의 절반 3")
 	_check(actions.replay_answers == [true] and warrior.reaction_left == 1, "내성굴림 피해에는 반응을 묻지 않음")
 	actions.replay_answers.clear()
-	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · DC 13",
-			"아군 전사 민첩 내성굴림: 실패 · 민첩 d8 9 + 0 = 9 (필요 DC 13)",
+	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · 내성 13 이상",
+			"아군 전사 민첩 내성굴림: 실패 · 민첩 d8 9 + 0 = 9 (13 이상 필요)",
 			"아군 전사에게 피해 8 (힘 d12 6 + 2) · 남은 HP %d" % warrior.hit_points,
-			"아군 궁수 민첩 내성굴림: 성공 · 민첩 d12 10 + 3 = 13 (필요 DC 13)",
+			"아군 궁수 민첩 내성굴림: 성공 · 민첩 d12 10 + 3 = 13 (13 이상 필요)",
 			"아군 궁수에게 피해 3 (내성 성공으로 절반 · 힘 d12 5 + 2) · 남은 HP %d" % archer.hit_points]:
 		_check(expected in logs, "회전회오리 로그에 대상마다 내성 굴림과 DC: %s %s" % [expected, logs])
 	_check(not logs.any(func(message: String) -> bool: return "공통 공격" in message),
@@ -876,7 +876,7 @@ func _test_spin_preview() -> void:
 	var other: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 5))
 	var units: Array[CombatUnit] = [boss, warrior, archer, fallen, other]
 	_check(CombatActionRules.details(boss, "spin", units) == "\n".join([
-			"사거리: 주변 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 DC 13, 성공하면 피해 절반",
+			"사거리: 주변 1칸", "피해: 힘 d12+2", "내성: 대상의 민첩 13 이상, 성공하면 피해 절반",
 			"내성 성공률: 아군 전사 0% · 아군 궁수 25%"]),
 		"회전회오리 호버의 DC와 장비 없는 전사(민첩 d8) 0%, 궁수(민첩 d12) 25% " + CombatActionRules.details(boss, "spin", units))
 	_check(not CombatActionRules.details(boss, "spin").contains("내성 성공률"), "대상 목록이 없으면 성공률 줄 생략")
@@ -889,7 +889,7 @@ func _test_shove_pull_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 7))
 	var barbarian: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 7))
 	_check(CombatActionRules.details(robot, "pull") == "\n".join([
-			"사거리: 2~3칸", "내성: 대상의 힘 DC 13, 성공하면 저항"]),
+			"사거리: 2~3칸", "내성: 대상의 힘 13 이상, 성공하면 저항"]),
 		"만능팔 호버는 DC 13(힘 d12 표준값 10 + 공격 가산 3) " + CombatActionRules.details(robot, "pull"))
 	_check(is_equal_approx(CombatActionRules.save_chance(robot, warrior, "pull"), 0.6)
 		and CombatActionRules.save_chance(robot, archer, "pull") == 0.0,
@@ -1035,7 +1035,7 @@ func _test_water_preview() -> void:
 		"물 위의 적도 같은 불리 " + str(preview.reasons))
 
 
-## 명중률 표의 `내 굴림`과 무조건 빗나가거나 맞는 면. 플레이어가 이 수로 셈한 맞는 면의 수가 표의 확률과 같아야 한다.
+## 명중률 표의 `내 주사위`과 무조건 빗나가거나 맞는 면. 플레이어가 이 수로 셈한 맞는 면의 수가 표의 확률과 같아야 한다.
 func _test_preview_roll_range() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
 	warrior.dice_level = 1
@@ -1378,7 +1378,7 @@ func _test_scene_input() -> void:
 	# F를 누르면 계산이 아래에 펼쳐지고 한 번 더 누르면 접힌다.
 	_press_detail_key()
 	await process_frame
-	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중\n20면 중 1면은 무조건 빗나감\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
+	_check(hud.aim_tag.shown_text() == tag_text + "\n내 주사위 6~24\nAC 10 이상이면 명중\n20면 중 1면은 무조건 빗나감\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
 	# 굴림이 AC보다 늘 높아도 100%로 여기지 않게, 절대실패면의 그림 옆에 뜻을 적는다. 절대성공면은 있을 때만 둔다.
 	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "무조건 빗나가는 줄에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
@@ -1481,7 +1481,7 @@ func _test_scene_spin() -> void:
 	actions.logged.connect(observe)
 	await CombatEnemyAi.new().play_turn(boss, actions)
 	_check(logs.filter(func(message: String) -> bool: return "회전회오리:" in message).size() == 1
-		and logs.filter(func(message: String) -> bool: return " 민첩 내성굴림: 실패" in message and "(필요 DC 13)" in message).size() == 2
+		and logs.filter(func(message: String) -> bool: return " 민첩 내성굴림: 실패" in message and "(13 이상 필요)" in message).size() == 2
 		and not logs.any(func(message: String) -> bool: return "공통 공격" in message),
 		"실제 장면의 직접 AI 호출이 회전회오리를 한 번 실행하고 대상마다 내성 " + str(logs))
 	_check(units[0].hit_points == units[0].get_max_hit_points() - damage

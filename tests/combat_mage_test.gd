@@ -698,11 +698,11 @@ func _test_antlion_movement() -> void:
 	f.actions.grounds.place_antlion(f.units[0], Vector2i(3, 7))
 	_check(f.actions.move_budget(warrior) == 2 and f.actions.can_move(warrior, Vector2i(3, 5))
 		and not f.actions.can_move(warrior, Vector2i(6, 7)), "이동력 3은 개미지옥에서 2(올림)로 줄어 보임")
-	_check("힘 내성 DC 10" in f.actions.leave_note(warrior), "걷기 미리보기에 탈출 판정 안내")
+	_check("힘 내성 10 이상" in f.actions.leave_note(warrior), "걷기 미리보기에 탈출 판정 안내")
 	f.actions.dice = _dice([11], [20])
 	_check(await f.actions.move_to(warrior, Vector2i(3, 5)) and warrior.cell == Vector2i(3, 5) and warrior.movement_left == 0,
 		"탈출 성공: 절반 이동력으로 개미지옥 안 칸(3,6)을 지나도 다시 굴리지 않음")
-	_check(f.logs.any(func(line: String) -> bool: return "개미지옥 탈출 힘 내성굴림: 성공 · 힘 d20 15" in line and "DC 10" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "개미지옥 탈출 힘 내성굴림: 성공 · 힘 d20 15" in line and "10 이상 필요" in line),
 		"탈출 굴림을 로그에 남김")
 	var g: Fixture = _fixture(1)
 	var stuck: CombatUnit = g.units[1]
@@ -754,7 +754,7 @@ func _test_antlion_attack_disadvantage() -> void:
 		"개미지옥 칸의 공격자만 불리(대상의 칸은 보지 않음)")
 	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, f.actions.grounds.effects_on(warrior))
 	var tip: String = entries.filter(func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중굴림 불리" in tip and "절반" in tip and "DC 10" in tip, "위에 선 유닛 호버 안내: " + tip)
+	_check("명중굴림 불리" in tip and "절반" in tip and "10 이상" in tip, "위에 선 유닛 호버 안내: " + tip)
 	f.actions.grounds.remove_antlion(f.units[0])
 	_check(f.actions.grid.antlion_cells.is_empty() and f.actions.grid.attack_preview(warrior, enemy).mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥이 사라지면 불리도 사라짐")

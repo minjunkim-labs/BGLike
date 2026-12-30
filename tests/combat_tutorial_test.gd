@@ -555,7 +555,7 @@ func _test_keystone_from_skill_bar() -> void:
 	await _battle.call("_on_action_selected", "keystone")
 	_check(_text() == TutorialContent.ENEMY_FIRST and not _tutorial.overlay.spots().is_empty(), "쐐기돌을 골라도 거미를 밝힘")
 	await _press_spot(MOUSE_BUTTON_LEFT)
-	_check(_text() == TutorialContent.ATTACK_AGAIN, "거미를 한 번 겨누면 한 번 더 안내: " + _text())
+	_check("20면 주사위" in _text() and "%d 이상이면 명중" % (_tutorial._picked_target(_battle.get("turns").current_unit) as CombatUnit).get_armor_class() in _text(), "거미를 한 번 겨누면 한 번 더 안내: " + _text())
 	await _press_spot(MOUSE_BUTTON_LEFT)
 	_check(_seen(TutorialContent.ATTACK), "쐐기돌로 공격 단계를 끝냄")
 	await _close()

@@ -234,7 +234,7 @@ func _test_guidance() -> void:
 				"호버는 동작 실행·자원 소비 없음: " + action)
 	_check("사거리: 주변 1칸\n명중: 힘 d6\n피해: 힘 d6" in hud.action_tooltip_text("bow_bash")
 		and "사거리: 1~4칸\n명중: 솜씨 d20\n피해: 솜씨 d20" in hud.action_tooltip_text("attack")
-		and "내성: 대상의 힘 DC 4, 성공하면 저항" in hud.action_tooltip_text("shove"),
+		and "내성: 대상의 힘 4 이상, 성공하면 저항" in hud.action_tooltip_text("shove"),
 		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~4, 밀치기 호버에 대상의 힘 내성과 DC 표시")
 	await _test_focus_tooltips(buttons)
 	await _test_tooltip_column(buttons)
@@ -464,7 +464,7 @@ func _test_unit_panel_status_hover() -> void:
 		"넘어짐": "민첩 내성 불리",
 		"은신": "대상 지정 불가",
 		"화상2": "중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제\n\f남은 턴: 2, 1",
-		"독2": "건강 내성(DC 4) 성공: 1중첩 해제\n남은 턴: 4, 3",
+		"독2": "건강 내성(4 이상) 성공: 1중첩 해제\n남은 턴: 4, 3",
 		"만능팔 대기": "끝나면 다시 사용 가능",
 		"애기살 2발": "피해 주사위 2번 중 높은 값",
 		"기회 공격 면제": "이동해도 기회 공격을 받지 않음",
@@ -524,7 +524,7 @@ func _test_unit_panel_status_hover() -> void:
 		"#796: 보스 상태 줄에 독(기간 없음)·과부하 대기·기절·밀림 면역 표시: %s" % [boss_buttons.keys()])
 	var overload_wait_btn: Button = boss_buttons["과부하 대기(HP 20 이하)"]
 	var overload_brief: String = "\n턴마다 행동 2번\n턴 시작 시 피해 %d, 주변 모두 화상" % CombatActionRules.OVERLOAD_SELF_DAMAGE
-	_check(HoverTooltip.brief_of(overload_wait_btn.tooltip_text) == "과부하: HP 20 이하" + overload_brief, "과부하 대기 설명의 핵심: " + overload_wait_btn.tooltip_text)
+	_check(HoverTooltip.brief_of(overload_wait_btn.tooltip_text) == "HP 20 이하: 행동 2번" + overload_brief, "과부하 대기 설명의 핵심: " + overload_wait_btn.tooltip_text)
 	_check("기절과 강제 이동 면역" in boss_buttons["기절·밀림 면역"].tooltip_text,
 		"#796: 기절 면역 설명 포함")
 	var previous_poison_tick: int = CombatActionRules.poison_tick_damage
@@ -545,7 +545,7 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	var active_overload_btn: Button = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "과부하")[0]
-	_check(HoverTooltip.brief_of(active_overload_btn.tooltip_text) == "과부하" + overload_brief, "과부하 켜짐 설명의 핵심: " + active_overload_btn.tooltip_text)
+	_check(HoverTooltip.brief_of(active_overload_btn.tooltip_text) == "과부하: 행동 2번" + overload_brief, "과부하 켜짐 설명의 핵심: " + active_overload_btn.tooltip_text)
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1440, 900),
 		Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]:
 		root.size = size
@@ -555,7 +555,7 @@ func _test_unit_panel_status_hover() -> void:
 		await create_timer(0.6).timeout
 		var view: Rect2 = hud.get_global_rect()
 		var tip_rect: Rect2 = tooltip.get_global_rect()
-		_check(tooltip.visible and tooltip.shown_text().begins_with("과부하  [F] 자세히\n턴마다 행동 2번\n") and "물 칸" not in tooltip.shown_text()
+		_check(tooltip.visible and tooltip.shown_text().begins_with("과부하: 행동 2번  [F] 자세히\n턴마다 행동 2번\n") and "물 칸" not in tooltip.shown_text()
 			and view.encloses(tip_rect)
 			and is_equal_approx(tip_rect.position.y, (hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect().end.y + 4.0),
 			"#796 %s: 과부하 포커스 툴팁이 화면 안, 상태 줄 바로 아래: %s" % [size, tip_rect])

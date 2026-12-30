@@ -22,6 +22,10 @@ const PANEL_GAP: float = 2.0
 ## 이유가 많으면 이 폭에서 줄을 바꾼다.
 const MAX_TEXT_WIDTH: float = 260.0
 const ICON_SIZE: float = 12.0
+## 겨눈 유닛의 몸 폭의 반과, 적의 옆에서 빈 자리를 찾을 때 위아래로 옮겨 보는 간격과 횟수.
+const BODY_HALF: float = 12.0
+const SIDE_STEP: float = 8.0
+const SIDE_TRIES: int = 16
 
 ## 표가 피하는 고정 패널의 자리를 돌려주는 함수.
 var obstacles: Callable
@@ -35,6 +39,8 @@ var _compact: bool = false
 var _text: RichTextLabel = RichTextLabel.new()
 var _rows: VBoxContainer = VBoxContainer.new()
 var _above: bool = false
+## 위아래에 자리가 없어 적의 옆에 둔 상태. 꼬리는 그리지 않는다.
+var _beside: bool = false
 ## 지금 보이는 명중률. 다른 글을 보이거나 여러 적에 붙은 작은 표면 없다.
 var _preview: CombatChecks.AttackPreview
 ## F로 계산을 펼쳤는지.
@@ -162,7 +168,7 @@ func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
 	line.custom_minimum_size.y = 1.0
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rows: Array[Control] = [line,
-		UiType.row([_dim(tr("내 굴림")), UiType.value("%d~%d" % [preview.lowest_roll, preview.highest_roll])]),
+		UiType.row([_dim(tr("내 주사위")), UiType.value("%d~%d" % [preview.lowest_roll, preview.highest_roll])]),
 		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), UiType.body(tr("AC %d 이상이면 명중") % preview.armor_class)]),
 		_face_row(UiType.Glyph.new("die_failure", FAILURE_FACE_COLOR, UiType.TEXT_COLOR),
 			tr("%d면 중 %d면은 무조건 빗나감") % [preview.sides, 1])]
@@ -289,6 +295,12 @@ func _place() -> void:
 				rect.position.y = panel.end.y + PANEL_GAP
 		# 적보다 아래로 내려갔으면 꼬리는 다시 위를 가리킨다.
 		_above = rect.position.y < tip.y
+	_beside = false
+	if not _compact and rect.intersects(_body(ends)):
+		var spot: Rect2 = _rect_at_side(ends, view)
+		if spot.has_area():
+			rect = spot
+			_beside = true
 	global_position = rect.position.round()
 	var tip_x: float = clampf(roundf(tip.x) - global_position.x, TAIL + 3.0, size.x - TAIL - 3.0)
 	if tip_x != _tip_x:
@@ -304,6 +316,25 @@ func _unit_ends(unit_id: int) -> PackedVector2Array:
 	var canvas: Transform2D = unit.get_global_transform_with_canvas()
 	var foot: Vector2 = canvas * Vector2(0, unit.floor_offset_y)
 	return [foot, Vector2(foot.x, unit.overhead_screen_rect().position.y)]
+
+
+## 겨눈 유닛의 몸이 차지하는 자리.
+static func _body(ends: PackedVector2Array) -> Rect2:
+	return Rect2(ends[1].x - BODY_HALF, ends[1].y, BODY_HALF * 2.0, ends[0].y - ends[1].y)
+
+
+## 펼친 표가 위아래 어디에도 들어가지 않아 겨눈 적을 덮을 때, 적의 옆에서 빈 자리를 찾는다. 없으면 빈 사각형이다.
+func _rect_at_side(ends: PackedVector2Array, view: Vector2) -> Rect2:
+	var body: Rect2 = _body(ends)
+	var middle: float = body.get_center().y - size.y * 0.5
+	for shift: int in range(SIDE_TRIES):
+		for way: int in ([1] if shift == 0 else [-1, 1]):
+			var top: float = clampf(middle + way * shift * SIDE_STEP, SCREEN_MARGIN, view.y - size.y - SCREEN_MARGIN)
+			for left: float in [body.end.x + PANEL_GAP, body.position.x - PANEL_GAP - size.x]:
+				var spot: Rect2 = Rect2(Vector2(left, top), size)
+				if left >= SCREEN_MARGIN and spot.end.x <= view.x - SCREEN_MARGIN and not _hits(spot) and not _covers_bar(spot):
+					return spot
+	return Rect2()
 
 
 ## 꼬리 끝.
@@ -332,6 +363,8 @@ func _covers_bar(rect: Rect2) -> bool:
 
 ## 표에서 적 쪽으로 난 꼬리. 판 테두리 1px과 겹쳐 이어진다.
 func _draw() -> void:
+	if _beside:
+		return
 	var edge: float = size.y if _above else 0.0
 	var way: float = 1.0 if _above else -1.0
 	for step: int in range(int(TAIL) + 2):

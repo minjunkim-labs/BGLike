@@ -56,7 +56,7 @@ func _test_enemy_skill_tips() -> void:
 			var tip: PackedStringArray = CombatSkillGuide.enemy_tip(unit, skill).split("\n")
 			_check(tip[0] == CombatSkillGuide.enemy_skill_name(skill) and tip.size() >= 3 and "" not in tip, "%s 설명: %s" % [skill, tip])
 			if CombatActionRules.SAVE_ABILITIES.has(skill):
-				_check("DC %d" % CombatActionRules.save_dc(unit, skill) in "\n".join(tip), "%s 설명의 DC: %s" % [skill, tip])
+				_check("%d 이상" % CombatActionRules.save_dc(unit, skill) in "\n".join(tip), "%s 설명의 DC: %s" % [skill, tip])
 	var archer: CombatUnit = _enemy(CombatUnit.Kind.ARCHER)
 	CombatActionRules.pay(archer, "disengage")
 	_check("전투마다 2회 · 1회 남음" in CombatSkillGuide.enemy_tip(archer, "disengage"), "쓴 만큼 줄어든 횟수: " + CombatSkillGuide.enemy_tip(archer, "disengage"))

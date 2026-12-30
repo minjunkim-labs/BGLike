@@ -127,7 +127,7 @@ func _check_dice(help: HelpScreen) -> void:
 	_says("내성굴림: 대상이 굴림", str(save.total) == line[2] and not save.success and line[3] == "<" and line[5] == "실패")
 	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([9], [20]), 2)
 	_says("대상의 AC", even.success and "≥" in texts)
-	_says("성공 기준 DC", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
+	_says("성공 기준", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
 	_says("절대실패: 무조건 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
 		and not CombatChecks.saving_throw(4, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [4])).success)
 	_says("피해 굴림에서는 가장 낮은 수로 침", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
@@ -250,7 +250,7 @@ func _check_oil_and_rock() -> void:
 	var sides: int = warrior.get_ability_sides(CombatUnit.Ability.FINESSE)
 	actions.dice = ScriptedDice.new([3], [sides])
 	await actions.move_to(warrior, HERE + Vector2i(1, 0))
-	_says("진입, 이탈: 내성굴림\n솜씨 DC 4\n실패 시 넘어짐", warrior.fallen)
+	_says("진입, 이탈: 내성굴림\n솜씨 4 이상\n실패 시 넘어짐", warrior.fallen)
 	actions = _fight()
 	warrior = actions.units[0]
 	warrior.refill_turn_resources()
@@ -270,7 +270,7 @@ func _check_oil_and_rock() -> void:
 		actions.dice = ScriptedDice.new([rolled - CombatChecks.step(agility) + 2], [agility])
 		await actions.attack_prop(warrior, rock)
 		_check(victim.is_stunned == (rolled < 10), "3칸 앞까지 구른 바위에 맞고 민첩 굴림 %d" % rolled)
-	_says("공격하면 굴러감\n충돌: 민첩 내성 DC 10\n실패 시 기절", CombatProps.ROCK_STUN_DC == 10)
+	_says("공격하면 굴러감\n충돌: 민첩 내성 10 이상\n실패 시 기절", CombatProps.ROCK_STUN_DC == 10)
 
 
 func _check_turn() -> void:
@@ -332,7 +332,7 @@ func _check_skills(help: HelpScreen) -> void:
 		if skill in ["firework_arrow", "whistle", "shove"]:
 			var owner: CombatUnit = CombatUnit.new_ally(help.skills.buttons[index].get_meta(&"owner_kind"))
 			created.append(owner)
-			_check("DC %d" % CombatActionRules.save_dc(owner, skill) in help.skills.card.shown_text(), "%s의 DC는 규칙이 셈한 값" % skill)
+			_check("%d 이상" % CombatActionRules.save_dc(owner, skill) in help.skills.card.shown_text(), "%s의 DC는 규칙이 셈한 값" % skill)
 
 
 ## 가장 작은 논리 화면에서 탭마다 내용이 스크롤 없이 모두 보인다. 글자가 커지거나 번역이 길어지면 여기서 걸린다.

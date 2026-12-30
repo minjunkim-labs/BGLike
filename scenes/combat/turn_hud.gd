@@ -229,6 +229,8 @@ const LOG_SHADOW_COLOR: Color = Color(Color("090b0e"), 0.85)
 const LOG_FACE_COLOR: Color = Color("0d0f14e0")
 const LOG_WIDTH: float = 240.0
 const REACTION_DIALOG_SIZE: Vector2i = Vector2i(280, 90)
+## 묻는 창을 옮길 때 화면 끝에서 떨어뜨리는 거리.
+const DIALOG_MARGIN: int = 8
 const LOG_PADDING: Vector2 = Vector2(4.0, 2.0)
 ## 상세 창 왼쪽 끝과 화면 오른쪽 여백(논리 px).
 const DETAILS_LEFT: float = 202.0
@@ -1558,6 +1560,28 @@ func show_reaction(kind: String, prompt: String, _cells: Array[Vector2i] = [], r
 	reaction_dialog.get_cancel_button().text = tr("넘기기")
 	reaction_dialog.exclusive = true
 	reaction_dialog.popup_centered(REACTION_DIALOG_SIZE)
+	reaction_dialog.position = _clear_of_fighters(Rect2i(reaction_dialog.position, reaction_dialog.size))
+
+
+## 반격과 기회 공격을 묻는 창이 싸우는 두 유닛을 덜 가리는 자리. 가운데에서 가까운 자리부터 본다.
+func _clear_of_fighters(window: Rect2i) -> Vector2i:
+	var view: Vector2i = Vector2i(get_viewport().get_visible_rect().size)
+	var title: int = reaction_dialog.get_theme_constant("title_height", "Window")
+	var room: Rect2i = Rect2i(DIALOG_MARGIN, DIALOG_MARGIN + title, view.x - window.size.x - DIALOG_MARGIN * 2, view.y - window.size.y - DIALOG_MARGIN * 2 - title)
+	var best: Vector2i = window.position
+	var least: float = INF
+	for spot: Vector2i in [window.position, Vector2i(window.position.x, room.end.y), Vector2i(window.position.x, room.position.y),
+			Vector2i(room.position.x, window.position.y), Vector2i(room.end.x, window.position.y),
+			Vector2i(room.position.x, room.end.y), Vector2i(room.end.x, room.end.y), Vector2i(room.position.x, room.position.y)]:
+		var shown: Rect2 = Rect2(spot - Vector2i(0, title), window.size + Vector2i(0, title))
+		var hidden: float = 0.0
+		for unit: CombatUnit in _reaction_units:
+			var body: Rect2 = unit.get_global_transform_with_canvas() * Rect2(-16, unit.floor_offset_y - 48, 32, 54)
+			hidden += shown.intersection(body).get_area()
+		if hidden < least:
+			least = hidden
+			best = spot
+	return best
 
 
 func hide_reaction() -> void:

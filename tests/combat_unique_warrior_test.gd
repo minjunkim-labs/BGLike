@@ -875,8 +875,8 @@ func _test_14_bracken_dc_calculation() -> void:
 	f.units[3].cell = Vector2i(9, 9)
 	f.actions.dice = _dice([1], [10])
 	_check(await f.actions.vine_pull(warrior), "14번: DC 9로 덩굴 끌기 시전")
-	_check(f.logs.any(func(line: String) -> bool: return "힘 내성 DC 9" in line),
-		"14번: 시전 로그에 '힘 내성 DC 9' 표시")
+	_check(f.logs.any(func(line: String) -> bool: return "힘 내성 9 이상" in line),
+		"14번: 시전 로그에 '힘 내성 9 이상' 표시")
 
 	warrior.dice_level = 2
 	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 11,

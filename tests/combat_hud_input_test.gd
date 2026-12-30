@@ -756,7 +756,7 @@ func _test_aim_detail_key() -> void:
 	units[3].cell = Vector2i(4, 3)
 	battle.call("_update_turn_ui")
 	var tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
-	var shown: Callable = func() -> bool: return "내 굴림" in hud.aim_tag.shown_text()
+	var shown: Callable = func() -> bool: return "내 주사위" in hud.aim_tag.shown_text()
 	await _key(KEY_1)
 	battle.call("preview_enemy", units[2])
 	await process_frame
@@ -875,7 +875,7 @@ func _test_whistle_input() -> void:
 	units[3].cell = Vector2i(6, 8)
 	battle.call("_update_turn_ui")
 	var button: Button = (hud.get("_actions") as Dictionary)["whistle"] as Button
-	_check(button.icon != null and "DC 15" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
+	_check(button.icon != null and "15 이상" in hud.action_tooltip_text("whistle") and "전투마다 1회 · 1회 남음" in hud.action_tooltip_text("whistle")
 		and "산만함 2턴" in hud.action_tooltip_text("whistle")
 		and "산만함: 명중굴림과 내성굴림 불리" in hud.action_tooltip_text("whistle"),
 		"효시 버튼은 아이콘과 호버(DC·횟수·산만함 효과)를 가짐: " + hud.action_tooltip_text("whistle").replace("\n", " | "))

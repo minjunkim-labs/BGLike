@@ -395,7 +395,7 @@ func place_fog(caster: CombatUnit, cell: Vector2i, area: Array[Vector2i], dc: in
 	for area_cell: Vector2i in area:
 		_entries.append(Ground.new(caster, area_cell, "fog", dc))
 	var start_revision: int = _resolution.revision
-	_resolution.logged.emit(tr("%s 독안개 시전: DC %d") % [caster.get_display_name(), dc])
+	_resolution.logged.emit(tr("%s 독안개 시전: 내성 %d 이상") % [caster.get_display_name(), dc])
 	for unit: CombatUnit in _resolution.units.duplicate():
 		if start_revision != _resolution.revision or _resolution.is_over():
 			break
@@ -453,7 +453,7 @@ func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
 	var leaving: bool = oil_at(unit.cell) != null
 	if not leaving and not path.any(func(cell: Vector2i) -> bool: return oil_at(cell) != null):
 		return ""
-	return tr("기름 장판: 솜씨 내성 DC %d") % SLIP_DC
+	return tr("기름 장판: 솜씨 내성 %d 이상") % SLIP_DC
 
 
 ## 칸에 깔린 장판마다 하는 일과 남은 턴.
@@ -472,7 +472,7 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 			"fog":
 				tips.append(tr("독안개") + turns + tr("진입, 턴 시작: 건강 내성\n실패 시 독 1중첩"))
 			"oil":
-				tips.append(tr("기름 장판") + turns + tr("진입, 이탈: 솜씨 내성 DC %d\n실패 시 넘어짐") % SLIP_DC)
+				tips.append(tr("기름 장판") + turns + tr("진입, 이탈: 솜씨 내성 %d 이상\n실패 시 넘어짐") % SLIP_DC)
 			"antlion":
 				tips.append(tr("개미지옥\n명중굴림 불리 · 이동력 절반"))
 	return tips
@@ -495,7 +495,7 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 				details.append(tr("기름 장판: 판정은 턴당 1회"))
 				details.append(tr("기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음"))
 			"antlion":
-				details.append(tr("개미지옥: 나갈 때 힘 내성 DC %d\n실패 시 이동력 모두 소모") % ESCAPE_DC)
+				details.append(tr("개미지옥: 나갈 때 힘 내성 %d 이상\n실패 시 이동력 모두 소모") % ESCAPE_DC)
 	return details
 
 
