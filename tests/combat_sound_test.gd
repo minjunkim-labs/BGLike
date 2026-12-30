@@ -309,6 +309,12 @@ func _test_ui_sounds() -> void:
 	_check(uiheard.is_empty(), "버튼에 마우스를 올려도 소리 없음: %s" % [uiheard])
 	button.pressed.emit()
 	_check(uiheard == [&"ui_click"], "버튼 클릭: %s" % [uiheard])
+	var click_player: AudioStreamPlayer = ui_sounds.player(&"ui_click")
+	var click_stream: AudioStream = click_player.stream
+	for press: int in range(3):
+		button.pressed.emit()
+		_check(click_player.stream == click_stream and is_equal_approx(click_player.pitch_scale, 1.0),
+			"거듭 눌러도 같은 소리와 높낮이: %d번째" % [press + 2])
 	uiheard.clear()
 	button.disabled = true
 	button.mouse_entered.emit()
