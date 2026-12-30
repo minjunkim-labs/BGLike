@@ -213,7 +213,7 @@
 - 음량은 0–100%이고 한 단계는 10%다. 처음 값은 80%다. 첫 실행부터 최대 음량으로 놀라지 않게 조금 낮췄다. 방향키·D-pad 좌우 한 번이 한 단계다. 0은 Master 버스를 끄는 음소거이며 값 자리에 `음소거`를 보인다.
 - 음량은 Master 버스의 선형 크기(`AudioServer.set_bus_volume_linear`)다. 50%는 약 -6dB다.
 - 배경음·효과음 음량([#558](https://github.com/minjunkim-labs/BGLike/issues/558))은 BGM·SFX 버스의 선형 크기이고 마스터와 같이 0–100%, 10% 단계, 0은 `음소거`다. 처음 값은 100%다. 마스터 80%가 이미 첫 실행 음량을 낮추기 때문이다. 버스는 `default_bus_layout.tres`에서 BGM·SFX가 Master로, UI가 SFX로 간다. 효과음(피격음, 주사위 소리, 발소리, 전투 환경음 등)은 SFX다. 전투 환경음은 아래 「전투 환경음」을 따른다. 배경음은 BGM 버스로 나가 배경음 음량이 그대로 조절한다([#629](https://github.com/minjunkim-labs/BGLike/issues/629), 아래 「배경음」). BGM 버스의 0번 효과(`AudioEffectAmplify`)는 중요한 순간의 배경음 낮추기 전용이다([#632](https://github.com/minjunkim-labs/BGLike/issues/632), 아래 「중요한 순간의 배경음 낮추기」). 자주 나는 효과음(타격 넷·빗나감·발소리 셋·점프·착지·주사위 굴림)은 같은 소리의 갈래 3개 중 하나를 연속 반복 없이 고르고 높낮이를 ±5~10% 무작위로 낸다(전투 소리는 약 −7%~+8%, 주사위 굴림은 약 ±6%, [#630](https://github.com/minjunkim-labs/BGLike/issues/630)). 턴·결과음·치명타·전투 불능·회복·방어막·함성 같은 신호음은 뜻을 전하므로 바꾸지 않는다.
-- 버튼 소리(2026-12-30): 누를 때(클릭·사용 불가)와 취소할 때만 낸다. 카드·초상·스킬 칸·버튼에 마우스를 올리거나 포커스를 옮길 때는 소리가 없다. 훑는 동안 높이가 다른 소리가 줄지어 나 지저분하게 들렸기 때문이다. UI 소리는 갈래와 높낮이 흔들기 없이 파일 하나를 그대로 내서, 같은 입력은 늘 같은 소리다.
+- 버튼 소리(2026-12-30): 누를 때(클릭·사용 불가)와 취소할 때만 낸다. 카드·초상·스킬 칸·버튼에 마우스를 올리거나 포커스를 옮길 때는 소리가 없다. 훑는 동안 높이가 다른 소리가 줄지어 나 지저분하게 들렸기 때문이다. 골드를 주고받는 버튼(상점의 구매·판매, 조개 구매)은 클릭 소리 대신 동전 소리(`coins`)를 낸다. UI 소리는 갈래와 높낮이 흔들기 없이 파일 하나를 그대로 내서, 같은 입력은 늘 같은 소리다.
 - 같은 소리의 동시 재생 상한([#631](https://github.com/minjunkim-labs/BGLike/issues/631)): 소리(cue)마다 플레이어 하나가 `max_polyphony`로 겹쳐 나는 수를 제한한다. 전투 효과음(`CombatSounds.MAX_POLYPHONY`)과 주사위 소리(`SOUND_POLYPHONY`)는 4개, UI 소리(`UiSounds.MAX_POLYPHONY`)는 2개다. 상한을 넘으면 Godot가 가장 먼저 시작한 소리를 끊고 새 소리를 낸다. 서로 다른 소리끼리는 제한하지 않는다. 새 소리 플레이어를 만들면 이 상한 중 하나를 준다. 값은 임시이며 사람이 듣고 조정한다. 4배속에서 소리를 줄이는 규칙은 아래 항목이다.
 - 적 턴 4배속의 효과음([#633](https://github.com/minjunkim-labs/BGLike/issues/633)): 적 턴 4배속(Space, `Engine.time_scale` > 1)에서는 갈래가 있는 전투 효과음(타격 넷·빗나감·발소리 셋·점프·착지)이 같은 소리끼리 실제 시간 `CombatSounds.FAST_MIN_INTERVAL`(0.13초) 안에 다시 오면 그 재생을 건너뛴다(`CombatSounds.fast_skips`, `play`가 부른다). 건너뛴 재생은 `played` 신호도 내지 않고 마지막 재생 시각도 고치지 않는다. 0.13초는 1배속 한 칸 이동 시간(약 0.129초)이라, 4배속에서 걸음 간격은 약 0.032초라 발소리는 4~5걸음에 한 번 난다(0.13초가 한 칸 시간보다 근소하게 길어 5걸음째에 나는 때가 많다). 턴·전투 불능·회복·방어막·함성·치명타 신호음과 환경음, 주사위 소리, UI 소리, 1배속의 모든 소리, 위 동시 재생 상한은 바꾸지 않는다. 소리를 끄거나 음량을 낮추는 방식은 적의 행동을 귀로 알 수 없게 하거나 쌓이는 소리를 그대로 두어 택하지 않았고, 4배속에서 상한을 낮추는 방식은 앞 소리를 끊어 끊김이 들려 택하지 않았다. 값은 임시이며 사람이 듣고 조정한다. 검사는 `tests/combat_sound_test.gd`가 규칙표(`fast_skips`)와 실제 `play`·`played`(4배속과 1배속)를 본다. 4배속에서 충분히 줄었는지, 어색하지 않은지는 headless(Dummy 오디오)로 확인하지 못해 사람이 직접 듣는다.
 - 처음 창 모드는 창이다. 전체 화면은 `DisplayServer.WINDOW_MODE_FULLSCREEN`(경계 없는 전체 화면)이다. 창으로 돌아갈 때 최대화한 창은 건드리지 않는다. Godot 4.8의 기본 전체 화면 단축키(Alt+Enter, macOS Ctrl+Cmd+F)는 저장한 값과 이 칸을 바꾸지 않아 서로 어긋난다. 그래서 `project.godot`의 `window/size/enable_toggle_fullscreen_shortcut`을 끈다.
@@ -998,14 +998,31 @@ M1에서는 규칙을 확인할 수 있는 수준의 화면과 임시 도형 아
 
 ### 9-6. 전투 효과음과 환경음
 
-[Issue #62](https://github.com/minjunkim-labs/BGLike/issues/62)에서 추가한 단일 임시 타격음(`impactWood_heavy_000.ogg`)은 [#628](https://github.com/minjunkim-labs/BGLike/issues/628)에서 `CombatSounds`(`scenes/combat/combat_sounds.gd`)의 19종 큐 체계로 확장했습니다. 모든 전투 효과음과 환경음은 `SFX` 버스로 나가며 큐별 최대 동시 재생은 4개(`MAX_POLYPHONY = 4`, [#631](https://github.com/minjunkim-labs/BGLike/issues/631))입니다.
+[Issue #62](https://github.com/minjunkim-labs/BGLike/issues/62)에서 추가한 단일 임시 타격음(`impactWood_heavy_000.ogg`)은 [#628](https://github.com/minjunkim-labs/BGLike/issues/628)에서 `CombatSounds`(`scenes/combat/combat_sounds.gd`)의 큐 체계로 확장했습니다. 모든 전투 효과음과 환경음은 `SFX` 버스로 나가며 큐별 최대 동시 재생은 4개(`MAX_POLYPHONY = 4`, [#631](https://github.com/minjunkim-labs/BGLike/issues/631))입니다.
 
-- **재질별 타격음 4종**(살 `-5 dB`, 금속 `-2 dB`, 나무 `+1.5 dB`, 돌 `-2.5 dB`): 피해를 받은 대상에 따라 `hit_flesh`(고철로봇 외 유닛), `hit_metal`(고철로봇-1000/2000/3000), `hit_wood`(나무 상자 등 `rock` 외 프롭), `hit_stone`(바위 프롭)을 재생합니다. 공격 피해뿐 아니라 화상·독 틱, 낙하, 바위 충돌, 과부하 자기 피해, 나무 상자 공격에도 해당 재질의 타격음을 재생합니다.
+- **재질별 타격음 4종**(살 `-5 dB`, 금속 `-2 dB`, 나무 `+1.5 dB`, 돌 `-2.5 dB`): 피해를 받은 대상에 따라 `hit_flesh`(고철로봇 외 유닛), `hit_metal`(고철로봇-1000/2000/3000), `hit_wood`(나무 상자 등 `rock` 외 프롭), `hit_stone`(바위 프롭)을 재생합니다. 공격 피해뿐 아니라 화상 틱, 낙하, 바위 충돌, 과부하 자기 피해, 나무 상자 공격에도 해당 재질의 타격음을 재생합니다. 독 틱과 방금 부서진 상자·바위벽은 아래 「동작·환경 소리」의 소리가 대신합니다.
 - **전투 사건 효과음**: `miss`(빗나감, `-9 dB`), `heal`(회복, `-9 dB`), `downed`(전투 불능, `-9 dB`), `shield`(방어막, `-9 dB`), `shout`(전투의 함성, `-9 dB`), `critical`(치명타/절대성공, `-3 dB`, 재질 타격음과 겹쳐 남, [#1049](https://github.com/minjunkim-labs/BGLike/issues/1049)). 공격 미리보기에는 효과음을 재생하지 않습니다.
 - **소리의 결·들리는 크기**([#1046](https://github.com/minjunkim-labs/BGLike/issues/1046)): 몸에 닿는 소리는 실제 소리 느낌, 신호·마법·주사위·UI는 나무와 종 느낌의 부드러운 합성음입니다. 들리는 크기(K 가중 뒤 100ms 창의 가장 큰 RMS에 큐 음량을 더한 값, 인코딩 전 모노 기준)는 치명타 −17dB, 타격 −19dB, 함성 −20dB, 턴·회복 −21dB, 방어막 −22dB, 빗나감 −23dB 순서로 맞췄습니다. 타격음 넷의 큐 음량이 다른 것은 파일마다 피크 여유가 달라서이고 들리는 크기는 같습니다. 범위 공격처럼 여러 소리가 한꺼번에 나도 넘쳐 깨지지 않게 Master 버스의 0번 효과로 리미터(`AudioEffectHardLimiter`, 상한 −1dB, `default_bus_layout.tres`)를 둡니다. 합이 상한을 넘기 전에는 크기를 바꾸지 않습니다. 넘으면 배경음을 포함한 전체를 잠깐 누르고 약 0.1초에 걸쳐 되돌립니다. Godot 4.7.2에서 재 보니 그 뒤에도 전체가 조금 작은 채로 남아(피크 1.0에서 0.2dB, 2.55에서 1.3dB) 재는 동안(약 2초) 돌아오지 않았습니다. 배경음까지 더한 합을 막아야 해서 SFX 버스가 아니라 Master에 둡니다.
 - **전투 불능·착지**([#558](https://github.com/minjunkim-labs/BGLike/issues/558), 2026-12-26): `downed`와 `land`(갈래 3개)는 OpenAI Codex Sound로 만든 AI 효과음입니다. 이전 소리는 에너지가 250Hz 아래에 몰려, 250Hz 아래를 지우면 순간 라우드니스가 15~25dB 줄었습니다(새 소리는 2~5dB). 큐 음량은 그대로이고, `downed.ogg`와 `land.ogg`의 순간 라우드니스는 이전과 같습니다. 착지 갈래 두 개는 `land.ogg`에 맞추되, `land_3.ogg`는 트루 피크 -1dBTP를 지키려고 0.3dB 작게 두었습니다. 크기를 맞추는 값은 `make_sfx.py`, 만든 법은 `sfx_generation.json`에 있습니다.
+- **동작·환경 소리**([#558](https://github.com/minjunkim-labs/BGLike/issues/558), 2026-12-30): OpenAI Codex Sound로 만든 AI 효과음입니다. 모든 동작에 소리를 붙이지 않고, 손맛이 나거나 놓치면 안 되는 순간에만 냅니다. 파일을 들리는 크기로 맞춰 두어 큐 음량은 `0 dB`입니다. 크기는 순간 라우드니스 최댓값(LUFS)입니다.
+
+  | 큐 | 나는 때 | 크기 |
+  | --- | --- | --- |
+  | `bow_shot`(갈래 3) | 화살이 시위를 떠날 때 | -30(3번은 -33) |
+  | `shove`(갈래 3) | 밀치기에 성공했을 때 | -28(3번은 -31) |
+  | `poison_tick`(갈래 2) | 독 틱. 타격음을 대신함 | -28 |
+  | `bottle_oil` | 기름병을 던졌을 때 | -26 |
+  | `crate_break`(갈래 2) | 나무 상자가 부서질 때. 타격음을 대신함 | -25 |
+  | `rock_break`(갈래 2) | 바위·바위벽이 부서질 때 | -25 |
+  | `wall_rise` | 바위벽을 세웠을 때 | -26 |
+  | `whistle_arrow` | 효시를 쏘았을 때 | -25 |
+  | `pickup` | 바닥의 아이템을 주웠을 때 | -29 |
+  | `reaction_alert` | 반응을 쓸지 묻는 창이 뜰 때 | -27 |
+  | `act_start` | 막 문양이 뜰 때 | -24 |
+
+  `bow_shot`(0.15초), `poison_tick`·`pickup`(0.3초)은 `gap` 안에 다시 오면 배속과 상관없이 건너뛰어 한꺼번에 여러 번 나지 않습니다. 은신·애기살 급조·덩굴 끌기·만능팔·회전회오리·새끼 낳기·독안개·분해·기절·장비 차기에는 소리를 두지 않습니다.
 - **이동·턴·환경음**: 발소리 3종(`step_dirt`, `step_stone`, `step_water`, 각 `-14 dB`), 도약(`jump`, `land`, 각 `-9 dB`), 진영이 바뀔 때의 턴 전환음(`turn_ally`, `turn_enemy`, 각 `-9 dB`), 전투 중 반복 환경음(`ambient_water`, `ambient_wind`, 각 `-20 dB`, [전투 환경음](#전투-환경음-628)).
-- **갈래와 4배속 억제**: 자주 나는 10종(타격 4종, `miss`, 발소리 3종, `jump`, `land`)은 3개 갈래(`VARIANTS = 3`) 중 연속 반복 없이 고르고 높낮이를 흔듭니다(`PITCH = 1.08`, [#630](https://github.com/minjunkim-labs/BGLike/issues/630)). 적 턴 4배속에서는 갈래가 있는 같은 큐가 실제 시간 `FAST_MIN_INTERVAL`(0.13초) 안에 다시 오면 건너뜁니다([#633](https://github.com/minjunkim-labs/BGLike/issues/633)).
+- **갈래와 4배속 억제**: 자주 나는 소리(타격 4종, `miss`, 발소리 3종, `jump`, `land`와 위 표에서 갈래가 있는 소리)는 갈래 2~3개 중 연속 반복 없이 고르고 높낮이를 흔듭니다(`PITCH = 1.08`, [#630](https://github.com/minjunkim-labs/BGLike/issues/630)). 적 턴 4배속에서는 갈래가 있는 같은 큐가 실제 시간 `FAST_MIN_INTERVAL`(0.13초) 안에 다시 오면 건너뜁니다([#633](https://github.com/minjunkim-labs/BGLike/issues/633)).
 - 출처와 라이선스는 [외부 자산 고지](../../../THIRD_PARTY_NOTICES.md)에 기록합니다. 세부 음량·갈래·4배속 규칙은 [전투 화면 정보 정리](#설정-화면)를 따릅니다.
 
 자동 검사의 재생·믹서 출력 확인은 사람의 청취와 조작감 검수를 대신하지 않는다.

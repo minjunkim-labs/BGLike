@@ -408,6 +408,8 @@ func _show_action(info: Control, text: String, node_name: String, reason: String
 	button.custom_minimum_size = Vector2(ACTION_WIDTH, 24)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	button.disabled = not reason.is_empty()
+	if icon == "gold":
+		button.set_meta(&"press_cue", &"coins")
 	button.pressed.connect(func() -> void:
 		if not locked and act.call():
 			refresh())

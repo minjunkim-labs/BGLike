@@ -55,6 +55,8 @@ signal oil_ignited(cells: Array[Vector2i])
 signal prop_impacted(cell: Vector2i, broken: bool)
 ## 바위벽이 땅에서 솟았다. 표시용이다.
 signal prop_raised(prop: CombatGrid.Prop)
+## 밀치기 성공(shove), 효시(whistle), 기름병(oil_throw·oil_bottle), 줍기(pick_up)가 일어난 순간. 소리용이다.
+signal acted(unit: CombatUnit, action: String)
 signal reaction_requested(kind: String, prompt: String)
 signal reaction_decided(use_reaction: bool)
 
@@ -171,6 +173,7 @@ func _init() -> void:
 	resolution.oil_ignited.connect(oil_ignited.emit)
 	resolution.prop_impacted.connect(prop_impacted.emit)
 	resolution.prop_raised.connect(prop_raised.emit)
+	resolution.acted.connect(acted.emit)
 	resolution.on_incapacitated = _on_resolution_incapacitated
 	resolution.on_revived = status_clock.on_revived
 	resolution.on_land_water = status_clock.clear_burn_in_water
@@ -339,6 +342,7 @@ func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw")
 		logged.emit(tr("%s 기름병 사용") % caster.get_display_name())
 	# 무빙샷 준비는 다른 동작을 실행하면 사라진다(궁수 문서).
 	caster.moving_shot_ready = false
+	acted.emit(caster, action)
 	return create_oil(caster, cell)
 
 
@@ -1803,6 +1807,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "whistle")
+	acted.emit(actor, "whistle")
 	logged.emit(tr_n("%s 효시: %s 방향 · 대상 %d명 · DC %d", "%s 효시: %s 방향 · 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), CombatGrid.direction_name(facing - actor.cell), targets.size(), dc])
 	changed.emit()
@@ -2079,6 +2084,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not won:
 		feedback.emit(target, tr("저항"))
 	if won:
+		acted.emit(actor, "shove")
 		resolution.land(target, grid.push_destination(actor.cell, target.cell))
 	logged.emit(tr("밀치기: %s") % (tr("성공") if won else tr("실패")))
 	changed.emit()

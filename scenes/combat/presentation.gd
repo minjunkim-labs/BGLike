@@ -129,6 +129,8 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.struck.connect(_on_struck)
 	actions.prop_impacted.connect(_on_prop_impacted)
 	actions.prop_raised.connect(_on_prop_raised)
+	actions.acted.connect(_on_acted)
+	actions.reaction_requested.connect(_on_reaction_requested)
 	actions.movement_animation = animate_movement
 	actions.jump_animation = animate_jump
 	actions.attack_animation = animate_attack
@@ -199,7 +201,7 @@ func _on_damaged(target: Object) -> void:
 		_low_units[unit.get_instance_id()] = true
 	if _is_muted():
 		return
-	_sounds.play_hit(target)
+	_sounds.play_hit(target, _actions.resolution.ticking)
 	if newly_low:
 		show_reaction(unit, "sweat")
 
@@ -296,13 +298,27 @@ func _on_oil_ignited(cells: Array[Vector2i]) -> void:
 func _on_prop_impacted(cell: Vector2i, broken: bool) -> void:
 	if _is_muted():
 		return
-	_map.prop_impact(cell, broken)
+	var kind: String = _map.prop_impact(cell, broken)
+	if broken:
+		_sounds.play_break(kind)
 
 
 func _on_prop_raised(prop: CombatGrid.Prop) -> void:
 	if _is_muted():
 		return
 	_map.raise_prop(prop)
+	_sounds.play(&"wall_rise")
+
+
+func _on_acted(_unit: CombatUnit, action: String) -> void:
+	if not _is_muted():
+		_sounds.play_action(action)
+
+
+## 적의 턴 중에 플레이어에게 묻는 창이 뜬다.
+func _on_reaction_requested(_kind: String, _prompt: String) -> void:
+	if not _is_muted():
+		_sounds.play(&"reaction_alert")
 
 
 ## 타격 섬광·히트스톱·빗나감 잔상(#559). 이어하기 재실행에서는 피해 팝업·피격음처럼 생략한다.
@@ -516,6 +532,7 @@ func _shoot(actor: CombatUnit, destination: Vector2) -> void:
 		return
 	if not bool(definition.get("direct_fire", false)):
 		return
+	_sounds.play(&"bow_shot")
 	# 오른쪽을 향한 16×5 도트 화살(위아래 대칭). 유닛처럼 0.5배로 그리고, 왼쪽은 회전으로 뒤집힌다.
 	var arrow: Sprite2D = Sprite2D.new()
 	arrow.name = "Arrow"

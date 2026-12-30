@@ -572,6 +572,7 @@ func _test_scene() -> void:
 	await _test_ability_icon_in_view(view, ally, play)
 	await _test_overhead(battle, view, ally, play)
 	await _test_animation(view, ally, play, finished)
+	await _test_absolute_sound(view, ally, play, finished)
 	await _test_overlapping_rolls(actions, view, ally, play, finished)
 
 	_check(actions.dice.state == dice_state, "화면 연출은 게임의 주사위 순서와 저장 상태를 바꾸지 않는다")
@@ -890,13 +891,24 @@ func _test_grades() -> void:
 		"배경음은 명중굴림의 절대성공·절대실패에서만 낮춘다")
 
 
+## 절대성공은 성공 소리 대신 절대성공 소리만 낸다.
+func _test_absolute_sound(view: CombatDiceRollView, ally: CombatUnit, play: Callable, finished: Array[bool]) -> void:
+	finished[0] = false
+	play.call(CombatDiceRoll.hit(ally, 20, _result([20], 20, 23, true, CombatChecks.Face.ABSOLUTE_SUCCESS), 3, 12))
+	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
+	_check((view.get_node("AbsoluteSuccessSound") as AudioStreamPlayer).playing
+		and not (view.get_node("SuccessSound") as AudioStreamPlayer).playing, "절대성공은 성공 소리와 겹치지 않고 제 소리만 낸다")
+	while not finished[0]:
+		await process_frame
+
+
 ## 기다리지 않는 독 제거 둘이 연달아 오고 기다리는 명중굴림이 뒤따라도, 먼저 온 굴림부터 결과를 끝까지 보인다.
 ## 기다리지 않는 쪽은 바로 돌아오고, 기다리는 쪽은 앞 굴림이 닫힌 뒤 자기 연출까지 마치고 돌아온다.
 func _test_overlapping_rolls(actions: CombatActions, view: CombatDiceRollView, ally: CombatUnit,
 		play: Callable, finished: Array[bool]) -> void:
 	var summary: Label = view.get_node("Summary") as Label
 	var target: Label = view.get_node("Target") as Label
-	for player_name: String in ["RollSound", "SuccessSound", "FailureSound"]:
+	for player_name: String in ["RollSound", "SuccessSound", "FailureSound", "AbsoluteSuccessSound"]:
 		_check((view.get_node(player_name) as AudioStreamPlayer).max_polyphony > 1,
 			"%s는 겹쳐 재생해 앞 소리를 끊지 않는다" % player_name)
 		_check((view.get_node(player_name) as AudioStreamPlayer).bus == GameSettings.BUS_SFX,
@@ -905,7 +917,7 @@ func _test_overlapping_rolls(actions: CombatActions, view: CombatDiceRollView, a
 	_check(roll_stream != null and roll_stream.streams_count == 3 and is_equal_approx(roll_stream.random_pitch, 1.06)
 		and roll_stream.playback_mode == AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS,
 		"굴림 소리는 갈래 3개·높낮이 1.06·반복 없이 고름")
-	for player_name: String in ["SuccessSound", "FailureSound"]:
+	for player_name: String in ["SuccessSound", "FailureSound", "AbsoluteSuccessSound"]:
 		_check((view.get_node(player_name) as AudioStreamPlayer).stream is AudioStreamOggVorbis,
 			"%s는 신호음이라 OGG 그대로" % player_name)
 	var limits: Dictionary = {"RollSound": CombatDiceRollView.TUMBLE_TIME, "SuccessSound": CombatDiceRollView.HOLD_TIME,

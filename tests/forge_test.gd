@@ -6,9 +6,12 @@ const WEAPON_STATS: Array[String] = ["attack_bonus", "damage_bonus"]
 
 var checks: int = 0
 var failures: int = 0
+## 재련하는 동안 난 주사위 결과음과 대장간 소리.
+var _heard: Array[AudioStream] = []
 
 
 func _initialize() -> void:
+	node_added.connect(_hear)
 	_run.call_deferred()
 
 
@@ -17,6 +20,20 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _hear(node: Node) -> void:
+	var player: AudioStreamPlayer = node as AudioStreamPlayer
+	if player != null and player.stream in [ForgeScreen.SUCCESS_SOUND, ForgeScreen.BREAK_SOUND,
+			CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND, CombatDiceRollView.ABSOLUTE_SUCCESS_SOUND]:
+		_heard.append(player.stream)
+
+
+## 지난번 뒤로 난 소리가 sound 하나뿐인지.
+func _heard_only(sound: AudioStream) -> bool:
+	var only: bool = _heard == [sound]
+	_heard.clear()
+	return only
 
 
 func _run() -> void:
@@ -478,6 +495,7 @@ func _test_screen_result() -> void:
 	var screen: ForgeScreen = await _open(forge)
 	_check(not _words(screen.detail).any(func(text: String) -> bool: return "+6" in text), "두 수치의 강화를 더한 수를 적지 않음")
 	_button(screen, "Hold_attack_bonus").button_pressed = true
+	_heard.clear()
 	screen.refine()
 	_check(_words(screen.work).has("이전 수치") and not _words(screen.work).has("새 수치"), "구르는 동안에는 이전 수치만 보임")
 	await _wait_roll(screen)
@@ -488,6 +506,7 @@ func _test_screen_result() -> void:
 		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "고정됨", "피해", "+8", "▼2"],
 		"이전 수치와 새 수치를 나란히 견줌: %s" % [shown])
 	_check(_die_picture(screen) == DiceArt.resting(20, "failure"), "강화가 줄면 주사위도 실패 그림")
+	_check(_heard_only(CombatDiceRollView.FAILURE_SOUND), "유지는 주사위의 실패음")
 	_button(screen, "Take").pressed.emit()
 	screen.held.clear()
 	screen.refresh()
@@ -500,8 +519,10 @@ func _test_screen_result() -> void:
 	forge = _forge([9, 2], [20, 4])
 	forge.party[0].weapon = _sword(forge)
 	screen = await _open(forge)
+	_heard.clear()
 	screen.refine()
 	await _wait_roll(screen)
+	_check(_heard_only(ForgeScreen.SUCCESS_SOUND), "성공은 주사위 소리와 겹치지 않는 대장간 소리")
 	_check(_die_picture(screen) == DiceArt.resting(20, "success"), "강화가 늘면 주사위도 성공 그림")
 	_check(_words(screen.work).has("성공"), "굴리기 전에 본 이름으로 결과를 알림: %s" % [_words(screen.work)])
 	_check(_accented(screen) == ["Take"], "더 나으면 받기 버튼이 두드러짐")
@@ -528,8 +549,10 @@ func _test_screen_result() -> void:
 	forge.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: 1}
 	forge.party[0].weapon = _sword(forge, {"attack_bonus": 3, "damage_bonus": 4})
 	screen = await _open(forge)
+	_heard.clear()
 	screen.refine()
 	await _wait_roll(screen)
+	_check(_heard_only(ForgeScreen.SUCCESS_SOUND), "절대성공도 재련에서는 대장간 소리 하나")
 	_check(_die_picture(screen) == DiceArt.resting(20, "absolute_success"), "절대성공은 늘 성공 그림")
 	_check(_words(screen.work).slice(1, 6) == ["d20", "절대성공", "비용 환급", "+3", "+20"], "돌려받은 비용을 그림과 수로 보임: %s" % [_words(screen.work)])
 	_close(screen, forge)
@@ -601,9 +624,11 @@ func _test_screen_break() -> void:
 	forge.party[0].weapon = _sword(forge)
 	forge.loot.bag.append(_sword(forge))
 	var screen: ForgeScreen = await _open(forge)
+	_heard.clear()
 	_button(screen, "Refine").pressed.emit()
 	_check(forge.party[0].weapon.is_empty() and _button(screen, "Gear_weapon_0") != null, "주사위가 멈출 때까지는 부서진 것을 알리지 않음")
 	await _wait_roll(screen)
+	_check(_heard_only(ForgeScreen.BREAK_SOUND), "파손은 부러지는 소리 하나")
 	_check(_button(screen, "Gear_weapon_0") == null and _button(screen, "Take") == null and _button(screen, "Refine") == null
 		and not screen.leave_button.disabled and root.gui_get_focus_owner() == _button(screen, "Gear_bag_0"),
 		"부서지면 칸이 비고 고를 것이 없으며 포커스는 다음 장비에 감")

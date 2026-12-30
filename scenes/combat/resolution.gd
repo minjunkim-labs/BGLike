@@ -17,6 +17,7 @@ signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
 signal prop_impacted(cell: Vector2i, broken: bool)
 signal prop_raised(prop: CombatGrid.Prop)
+signal acted(unit: CombatUnit, action: String)
 
 var grid: CombatGrid = CombatGrid.new()
 var units: Array[CombatUnit]:
@@ -30,6 +31,8 @@ var act_number: int = 1
 ## 상자에서 떨어진 아이템과 이번 전투에서 주운 아이템.
 var floor_loot: CombatFloorLoot = CombatFloorLoot.new()
 var busy: bool = false
+## 지금 주는 피해가 턴 시작 틱이면 그 상태(burn·poison). damaged를 받는 쪽이 소리를 고른다.
+var ticking: String = ""
 ## 마지막 내성굴림. 회전회오리처럼 시전자가 굴리지 않는 동작의 대상 굴림이다.
 var last_save: CombatChecks.RollResult
 var last_damage_rolls: Array[int] = []
@@ -132,6 +135,7 @@ func pick_up(unit: CombatUnit) -> void:
 	var item_name: String = loot.name_of(item)
 	logged.emit(tr("%s: %s 획득") % [unit.get_display_name(), item_name])
 	icon_feedback.emit(unit, loot.icon_path(item), "")
+	acted.emit(unit, "pick_up")
 	changed.emit()
 
 

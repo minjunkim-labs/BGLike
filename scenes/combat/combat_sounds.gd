@@ -2,6 +2,7 @@ class_name CombatSounds
 extends Node
 ## 전투 사건의 효과음(#628). 사건 이름(cue)마다 플레이어 하나를 SFX 버스로 내보낸다.
 ## 적 턴 4배속(Engine.time_scale > 1)에서는 갈래가 있는 소리가 같은 소리끼리 FAST_MIN_INTERVAL 안에 다시 오면 건너뛴다(#633).
+## "gap"이 있는 cue는 배속과 상관없이 그 시간(실제 초) 안에 다시 오면 건너뛴다. 한꺼번에 여러 번 나는 일을 소리 하나로 듣게 한다.
 ## 재생은 전투 진행을 기다리지 않는다. 무엇이 났는지는 played 신호로 알 수 있다(headless는 Dummy 오디오).
 
 const AUDIO_DIR: String = "res://scenes/combat/audio/"
@@ -33,8 +34,25 @@ const CUES: Dictionary = {
 	&"land": {"file": "land.ogg", "db": DEFAULT_VOLUME_DB, "variants": VARIANTS, "pitch": PITCH},
 	&"turn_ally": {"file": "turn_ally.ogg", "db": DEFAULT_VOLUME_DB},
 	&"turn_enemy": {"file": "turn_enemy.ogg", "db": DEFAULT_VOLUME_DB},
+	# Codex Sound로 만든 소리(#558). 파일을 들리는 크기로 맞춰 두어 0dB다.
+	&"bow_shot": {"file": "bow_shot.ogg", "db": 0.0, "variants": VARIANTS, "pitch": PITCH, "gap": 0.15},
+	&"shove": {"file": "shove.ogg", "db": 0.0, "variants": VARIANTS, "pitch": PITCH},
+	&"poison_tick": {"file": "poison_tick.ogg", "db": 0.0, "variants": 2, "pitch": PITCH, "gap": 0.3},
+	&"bottle_oil": {"file": "bottle_oil.ogg", "db": 0.0},
+	&"crate_break": {"file": "crate_break.ogg", "db": 0.0, "variants": 2, "pitch": PITCH},
+	&"rock_break": {"file": "rock_break.ogg", "db": 0.0, "variants": 2, "pitch": PITCH},
+	&"wall_rise": {"file": "wall_rise.ogg", "db": 0.0},
+	&"whistle_arrow": {"file": "whistle_arrow.ogg", "db": 0.0},
+	&"pickup": {"file": "pickup.ogg", "db": 0.0, "gap": 0.3},
+	&"reaction_alert": {"file": "reaction_alert.ogg", "db": 0.0},
+	&"act_start": {"file": "act_start.ogg", "db": 0.0},
 	&"ambient_water": {"file": "ambient_water.ogg", "db": AMBIENT_VOLUME_DB, "loop": true},
 	&"ambient_wind": {"file": "ambient_wind.ogg", "db": AMBIENT_VOLUME_DB, "loop": true},
+}
+## 동작(CombatResolution.acted) → cue.
+const ACTION_CUES: Dictionary[String, StringName] = {
+	"shove": &"shove", "whistle": &"whistle_arrow", "oil_throw": &"bottle_oil", "oil_bottle": &"bottle_oil",
+	"pick_up": &"pickup",
 }
 ## 고철로봇 세 종류. 이 밖의 유닛은 살로 듣는다.
 const ROBOT_KINDS: Array[CombatUnit.Kind] = [
@@ -94,9 +112,23 @@ func play(cue: StringName) -> void:
 	played.emit(cue)
 
 
-## 피해를 받은 쪽(유닛 또는 상자·바위)의 재질 소리.
-func play_hit(target: Object) -> void:
-	play(hit_cue(target))
+## 피해를 받은 쪽(유닛 또는 상자·바위)의 재질 소리. ticking이 poison이면 독 소리가 대신한다.
+## 방금 부서진 오브젝트는 이어서 부서지는 소리가 나므로 때린 소리를 겹치지 않는다.
+func play_hit(target: Object, ticking: String = "") -> void:
+	if ticking == "poison":
+		play(&"poison_tick")
+	elif not (target is CombatGrid.Prop and (target as CombatGrid.Prop).hit_points <= 0):
+		play(hit_cue(target))
+
+
+## 나무 상자나 바위·바위벽이 부서지는 소리.
+func play_break(kind: String) -> void:
+	play(&"crate_break" if kind == "crate" else &"rock_break")
+
+
+func play_action(action: String) -> void:
+	if ACTION_CUES.has(action):
+		play(ACTION_CUES[action])
 
 
 ## 명중 절대성공. 재질 타격음과 겹쳐 난다(#1049).
@@ -144,9 +176,14 @@ func is_ambient_playing() -> bool:
 
 
 ## 4배속(time_scale > 1)에서 갈래가 있는 cue가 마지막 재생 뒤 FAST_MIN_INTERVAL(실제 초)이 지나기 전에 오면 true.
-## 신호음·환경음·없는 cue는 건너뛰지 않는다. since_last는 처음 나는 cue면 INF다.
+## "gap"이 있는 cue는 배속과 상관없이 그 간격 안이면 true다.
+## 그 밖의 신호음·환경음·없는 cue는 건너뛰지 않는다. since_last는 처음 나는 cue면 INF다.
 static func fast_skips(cue: StringName, since_last: float, time_scale: float) -> bool:
-	if time_scale <= 1.0 or not CUES.has(cue):
+	if not CUES.has(cue):
+		return false
+	if since_last < float(CUES[cue].get("gap", 0.0)):
+		return true
+	if time_scale <= 1.0:
 		return false
 	return int(CUES[cue].get("variants", 1)) > 1 and since_last < FAST_MIN_INTERVAL
 

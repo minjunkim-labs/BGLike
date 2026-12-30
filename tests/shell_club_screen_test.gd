@@ -182,9 +182,11 @@ func _test_input() -> void:
 func _test_actions() -> void:
 	screen.choose(ShellClubScreen.BUY)
 	_check(not screen.board.is_pointing() and club.shells == 2, "고르기만 해서는 사지 않음")
+	_check(_button("Buy").get_meta(&"press_cue", &"") == &"coins", "골드로 사는 버튼은 동전 소리를 냄")
 	_button("Buy").pressed.emit()
 	_check(club.shells == 3 and loot.gold == 50, "버튼을 눌러야 50G에 삼")
 	screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.POTION)
+	_check(not _button("Exchange").has_meta(&"press_cue"), "조개로 바꾸는 버튼은 보통 클릭 소리")
 	_button("Exchange").pressed.emit()
 	_check(club.shells == 2 and loot.bag.size() == 1 and _button("Exchange").disabled, "상품은 한 번만 바꿈")
 	screen.choose(ShellClubScreen.DIE % 0)

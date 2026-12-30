@@ -15,6 +15,9 @@ const RESULT_CARD_HEIGHT: float = 84.0
 const CHOICE_HEIGHT: float = 22.0
 const REFINE_SIZE: Vector2 = Vector2(166.0, 26.0)
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
+## 성공과 파손은 주사위의 결과음 대신 대장간 소리를 낸다. 유지는 주사위의 실패음 그대로다.
+const SUCCESS_SOUND: AudioStream = preload("res://scenes/combat/audio/forge_success.ogg")
+const BREAK_SOUND: AudioStream = preload("res://scenes/combat/audio/forge_break.ogg")
 
 var forge: ForgeRules
 ## 고른 장비의 자리. 없으면 빈 글과 -1이다.
@@ -196,7 +199,8 @@ func refine() -> void:
 	stones.show_amount(forge.loot.refining_stones)
 	_fill_work()
 	_redraw_detail()
-	await die.roll_to(roll.face, _outcome(roll, item))
+	var outcome: HubDie.Outcome = _outcome(roll, item)
+	await die.roll_to(roll.face, outcome, BREAK_SOUND if roll.broken else SUCCESS_SOUND if outcome == HubDie.Outcome.HIT else null)
 	if not is_inside_tree():
 		return
 	locked = false

@@ -592,7 +592,8 @@ func _apply_prop_sink(marker: Node2D, prop: CombatGrid.Prop) -> void:
 	material.set_shader_parameter("sink", roundf(_prop_sinks[prop]))
 
 
-func prop_impact(cell: Vector2i, broken: bool) -> void:
+## 칸의 오브젝트에 난 충격을 그리고 그 종류를 돌려준다.
+func prop_impact(cell: Vector2i, broken: bool) -> String:
 	# 상자는 나무, 바위·바위벽은 돌 파편(#1047). 부서진 오브젝트도 표시는 아직 남아 있어 종류를 읽는다.
 	var kind: String = "rock"
 	for marker: Node2D in _prop_markers:
@@ -601,9 +602,10 @@ func prop_impact(cell: Vector2i, broken: bool) -> void:
 			kind = prop.kind
 	if kind == "rock_wall" and broken:
 		_play_prop_effect(cell, "wall_break", WALL_EFFECT_OFFSET)
-		return
+		return kind
 	_play_prop_effect(cell, "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"],
 		CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR)
+	return kind
 
 
 ## 칸 표면 중앙에서 효과를 한 번 재생한다. offset은 칸 표면 기준점에서 그림 중심까지(그림 px)다.

@@ -408,6 +408,7 @@ func _test_flow() -> void:
 	var price: int = shop.shop.sell_price(loot.bag[0])
 	var count: int = loot.bag.size()
 	shop.choose("Bag0")
+	_check((shop.find_child("Sell", true, false) as Button).get_meta(&"press_cue", &"") == &"coins", "판매 버튼은 동전 소리를 냄")
 	(shop.find_child("Sell", true, false) as Button).pressed.emit()
 	_check(loot.gold == gold + price and loot.bag.size() == count - 1 and shop.selected.is_empty(), "판매하면 골드를 받고 고른 칸이 풀림")
 	battle = await _check_saved(battle, "판매")

@@ -23,8 +23,8 @@ func settle(face: int, outcome: Outcome = Outcome.PLAIN) -> void:
 	show_result(state_of(face, outcome), CombatChecks.face_text(sides, face, absolutes))
 
 
-## 굴리다가 face에서 멈춘다. 끝날 때까지 기다릴 수 있다.
-func roll_to(face: int, outcome: Outcome = Outcome.PLAIN) -> void:
+## 굴리다가 face에서 멈춘다. 끝날 때까지 기다릴 수 있다. sound가 있으면 주사위의 결과음 대신 낸다.
+func roll_to(face: int, outcome: Outcome = Outcome.PLAIN, sound: AudioStream = null) -> void:
 	_play(SoundVariants.build(SoundVariants.variant_paths("res://scenes/combat/audio/", "dice_roll",
 		CombatDiceRollView.ROLL_SOUND_VARIANTS), CombatDiceRollView.ROLL_SOUND_PITCH))
 	var elapsed: float = 0.0
@@ -38,7 +38,16 @@ func roll_to(face: int, outcome: Outcome = Outcome.PLAIN) -> void:
 			continue
 		elapsed += get_process_delta_time()
 	settle(face, outcome)
-	_play(CombatDiceRollView.FAILURE_SOUND if sounds_like_failure(face, outcome) else CombatDiceRollView.SUCCESS_SOUND)
+	if sound != null:
+		_play(sound, 0.0)
+	else:
+		_play(_result_sound(face, outcome))
+
+
+func _result_sound(face: int, outcome: Outcome) -> AudioStream:
+	if sounds_like_failure(face, outcome):
+		return CombatDiceRollView.FAILURE_SOUND
+	return CombatDiceRollView.ABSOLUTE_SUCCESS_SOUND if state_of(face, outcome) == "absolute_success" else CombatDiceRollView.SUCCESS_SOUND
 
 
 ## 멈출 때 실패 소리를 낼지. 소리와 그림은 늘 같은 결과를 말한다.
@@ -56,11 +65,12 @@ func state_of(face: int, outcome: Outcome) -> String:
 	return "failure" if outcome == Outcome.MISS else "success"
 
 
-func _play(stream: AudioStream) -> void:
+func _play(stream: AudioStream, volume_db: float = CombatDiceRollView.SOUND_VOLUME_DB) -> void:
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
 	player.stream = stream
-	player.volume_db = CombatDiceRollView.SOUND_VOLUME_DB
+	player.volume_db = volume_db
 	player.bus = GameSettings.BUS_SFX
 	player.finished.connect(player.queue_free)
-	add_child(player)
+	# 결과가 나오는 순간 화면이 주사위를 새로 그리므로, 결과음이 끊기지 않게 주사위 밖에 둔다.
+	get_tree().root.add_child(player)
 	player.play()
