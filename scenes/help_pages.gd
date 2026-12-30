@@ -96,8 +96,8 @@ func dice() -> Control:
 			_card(_equation(8, "failure", 5, "+1", 6, "<", tr("성공 기준"), 10), tr("내성굴림: 대상이 굴림"), []),
 		])),
 		_tall(_cards([
-			_card(_failure_face(), tr("절대실패: 주사위마다 1면"), [
-				_line(tr("명중·내성굴림: 무조건 실패")), _line(tr("피해 굴림: 가장 낮은 수"))]),
+			_card(_failure_face(), tr("절대실패"), [
+				_line(tr("능력치 주사위마다 1면")), _line(tr("명중·내성굴림: 무조건 실패")), _line(tr("피해 굴림: 가장 낮은 수"))]),
 			_card(UiType.row(standard, 0), tr("주사위마다 나오는 수"), [
 				_line(tr("피해 굴림에는 유리와 불리 없음"))], 1.6),
 		])),

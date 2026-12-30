@@ -168,7 +168,7 @@ func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
 	line.custom_minimum_size.y = 1.0
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rows: Array[Control] = [line,
-		UiType.row([_dim(tr("내 주사위")), UiType.value("%d~%d" % [preview.lowest_roll, preview.highest_roll])]),
+		UiType.row([_dim(tr("내 주사위")), UiType.body("%d~%d" % [preview.lowest_roll, preview.highest_roll])]),
 		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), UiType.body(tr("AC %d 이상이면 명중") % preview.armor_class)]),
 		_face_row(UiType.Glyph.new("die_failure", FAILURE_FACE_COLOR, UiType.TEXT_COLOR),
 			tr("절대실패: %d면 중 1면") % preview.sides)]

@@ -8,7 +8,7 @@ const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const MIN_BODY: float = 18.0
 ## 글꼴마다 도트 하나가 1 논리 px인 크기와, 그 크기에서 한글 몸통의 높이. 가장 작은 창에서 도트가 정수 px인 크기로만 쓴다.
 const FONT_BODIES: Dictionary[String, Array] = {"galmuri9.ttf": [10, 9.0], "galmuri11-bolddigits.ttf": [12, 11.0], "galmuri11.ttf": [12, 11.0],
-	"galmuri11-bold.ttf": [12, 11.0], "galmuri14.ttf": [15, 14.0]}
+	"galmuri14.ttf": [15, 14.0]}
 const BODY_PER_SIZE: float = 11.0 / 12.0
 ## 가장 작은 창 1280×720은 논리 화면 640×360의 2배다 (docs/adr/0002-resolution.md).
 const SMALLEST_SCALE: float = 2.0
@@ -416,7 +416,7 @@ func _missing_letters(font: Font, text: String) -> String:
 	return missing
 
 
-## 굵기만 바꾼 글꼴(name_font.tres)은 바탕 글꼴의 이름으로 센다.
+## 다른 글꼴을 감싼 글꼴(name_font.tres, value_font.tres)은 바탕 글꼴의 이름으로 센다.
 func _font_file(font: Font) -> String:
 	var base: Font = (font as FontVariation).base_font if font is FontVariation else font
 	return base.resource_path.get_file().to_lower()

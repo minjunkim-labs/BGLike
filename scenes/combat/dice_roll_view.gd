@@ -115,7 +115,6 @@ enum Grade {
 
 ## 자리를 잴 때 합계 식에 넣는 가장 넓은 수. 게임의 가감·합계는 두 자리를 넘지 않는다.
 const WIDEST: int = 88
-## 절대면의 단어는 크기를 그대로 두고 굵은 글꼴로 쓴다. 특별함은 주사위 그림과 효과가 알린다.
 
 
 class Die extends RefCounted:

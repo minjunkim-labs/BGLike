@@ -10,7 +10,7 @@ const FONT_IMPORT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf.import"
 const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-BoldDigits.ttf"
 ## 숫자와 로마자만 굵고 한글은 보통인 글꼴.
 const VALUE_FONT_PATH: String = "res://scenes/ui/fonts/value_font.tres"
-## Galmuri14의 획을 조금 굵게 한 글꼴.
+## Galmuri14를 그대로 쓰는 글꼴.
 const NAME_FONT_PATH: String = "res://scenes/ui/fonts/name_font.tres"
 const NOTE_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri9.ttf"
 ## 테마 라벨 변형의 글꼴과 크기(DESIGN.md 「글자의 위계」). 그 밖의 라벨은 Galmuri11 12다.

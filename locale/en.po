@@ -1458,6 +1458,7 @@ msgid "절대성공"
 msgstr "Absolute Success"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/help_pages.gd
 msgid "절대실패"
 msgstr "Absolute Failure"
 
@@ -4165,8 +4166,8 @@ msgid "내성굴림: 대상이 굴림"
 msgstr "Save: The target rolls"
 
 #: scenes/help_pages.gd
-msgid "절대실패: 주사위마다 1면"
-msgstr "Absolute failure: 1 per die"
+msgid "능력치 주사위마다 1면"
+msgstr "1 face on every ability die"
 
 #: scenes/help_pages.gd
 msgid "명중·내성굴림: 무조건 실패"
@@ -4174,7 +4175,7 @@ msgstr "Attack rolls, saves: Always fail"
 
 #: scenes/help_pages.gd
 msgid "피해 굴림: 가장 낮은 수"
-msgstr "Damage rolls: The lowest face"
+msgstr "Damage rolls: The lowest number"
 
 #: scenes/help_pages.gd
 msgid "주사위마다 나오는 수"

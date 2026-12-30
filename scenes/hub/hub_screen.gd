@@ -1,9 +1,9 @@
 class_name HubScreen
 extends ColorRect
-## 거점 시설 화면의 공용 틀(#1166). 제목, 가진 골드, 본문, 아래 설명 칸, `나가기`를 갖고 본문과 설명은 시설이 채운다.
+## 거점 시설 화면의 공용 틀(#1166). 제목, 가진 골드, 본문, 아래 설명 칸, `정비로 이동`을 갖고 본문과 설명은 시설이 채운다.
 ## 시설마다 이 클래스를 이어받아 _title(), _fill_body(), _fill_detail()을 정한다. 무엇이 바뀌면 refresh()로 다시 그린다.
 
-## `나가기`를 눌렀을 때. 전투가 이 화면을 닫고 장착할 정비를 연다.
+## `정비로 이동`을 눌렀을 때. 전투가 이 화면을 닫고 장착할 정비를 연다.
 signal left
 ## `[Esc] 메뉴`를 눌렀을 때.
 signal menu_requested
@@ -150,7 +150,7 @@ func _restore_focus(focused_name: String) -> void:
 		focus_first()
 
 
-## 화면을 열 때의 포커스. `보상 확인`을 연달아 누르다 시설을 지나치지 않게 `나가기`에는 두지 않는다.
+## 화면을 열 때의 포커스. `보상 확인`을 연달아 누르다 시설을 지나치지 않게 `정비로 이동`에는 두지 않는다.
 func focus_first() -> void:
 	var first: Control = _first_focus()
 	(first if first != null else leave_button).grab_focus()
@@ -243,7 +243,7 @@ func make_step_mark(order: int) -> PanelContainer:
 	return mark
 
 
-## 설명 칸 오른쪽에 적는, 할 수 없는 이유. 한 줄로 두면 영어에서 설명이 좁아져 잘리거나 화면 폭을 넘어 `나가기`를 밀어내므로 버튼 폭 안에서 줄을 바꾼다(#1183).
+## 설명 칸 오른쪽에 적는, 할 수 없는 이유. 한 줄로 두면 영어에서 설명이 좁아져 잘리거나 화면 폭을 넘어 `정비로 이동`을 밀어내므로 버튼 폭 안에서 줄을 바꾼다(#1183).
 func make_blocker(reason: String) -> Label:
 	var why: Label = UiType.wrapped(UiType.body(reason))
 	why.name = "Blocker"

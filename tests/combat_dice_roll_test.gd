@@ -459,7 +459,7 @@ func _test_scene() -> void:
 		"굴리는 동안 기준값과 더할 값이 먼저 보이고 판정 단어는 아직 없다: %s %s" % [target.text, total.text])
 	_check((view.get("_dice") as Array)[0].shown == "", "굴리는 동안 주사위에는 눈이 없다")
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
-	_check(summary.text.ends_with(tr("성공")) and target.text == "AC 12"
+	_check(summary.text == tr("성공") and target.text == "AC 12"
 		and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
 		"멈추면 판정 단어를 성공 색으로 보인다: " + summary.text)
 	_check(total.text == "9 + 3 = 12" and (view.get("_dice") as Array)[0].shown == "9" and total.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
@@ -559,7 +559,7 @@ func _test_scene() -> void:
 	# 절대면 다음 일반 굴림은 그림 상태를 이어받지 않는다.
 	dice = view.get("_dice")
 	_check(dice[0].result == "success"
-		and summary.text.ends_with(tr("성공")),
+		and summary.text == tr("성공"),
 		"절대면 다음 일반 굴림은 그림 상태를 이어받지 않는다: " + summary.text)
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
@@ -984,7 +984,7 @@ func _test_overlapping_rolls(actions: CombatActions, view: CombatDiceRollView, a
 	actions.roll_animation.call(CombatDiceRoll.save(ally, 4, _result([1], 1, 1, false), 0, tr("DC"), 3))
 	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
-	_check(summary.text.ends_with(tr("성공")) and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR
+	_check(summary.text == tr("성공") and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR
 		and (view.get_node("SuccessSound") as AudioStreamPlayer).playing,
 		"뒤 굴림이 와도 첫 굴림의 결과 숫자·색·결과음이 나온다: " + summary.text)
 	await create_timer(CombatDiceRollView.HOLD_TIME).timeout

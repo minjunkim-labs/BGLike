@@ -240,7 +240,7 @@ func open_rewards(
 	gold_earned = earned
 	show()
 	refresh()
-	# 거점에서 얻은 것을 끼는 정비는 `나가기`를 두 번 눌러 지나치지 않게 가방부터 가리킨다.
+	# 거점에서 얻은 것을 끼는 정비는 `정비로 이동`을 두 번 눌러 지나치지 않게 가방부터 가리킨다.
 	var bought: Control = find_child("BagItem0", true, false) as Control if last_in_act and not hub_next and not final_stage and drops.is_empty() else null
 	(bought if bought != null else continue_button).grab_focus()
 

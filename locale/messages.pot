@@ -1338,6 +1338,7 @@ msgid "절대성공"
 msgstr ""
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/help_pages.gd
 msgid "절대실패"
 msgstr ""
 
@@ -3930,7 +3931,7 @@ msgid "내성굴림: 대상이 굴림"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "절대실패: 주사위마다 1면"
+msgid "능력치 주사위마다 1면"
 msgstr ""
 
 #: scenes/help_pages.gd

@@ -14,8 +14,8 @@ SOURCE = FOLDER / "Galmuri11-Bold.ttf"
 RESULT = FOLDER / "Galmuri11-BoldDigits.ttf"
 LAST_KEPT = 0x2FFF  # 한글 자모·음절(U+3130~, U+AC00~)과 한자, 전각 글자는 그 뒤다.
 JAMO = range(0x1100, 0x1200)
-# 글리프 번호나 자리를 적은 표 가운데 화면에 그리는 데 쓰지 않는 것.
-DROPPED = {"DSIG", "GDEF", "GPOS", "GSUB", "kern", "vhea", "vmtx", "VORG"}
+# 화면에 그리는 데 쓰지 않는 표: 서명, 글자 바꾸기, 세로쓰기. 글자 사이를 맞추는 GPOS와 kern은 남긴다.
+DROPPED = {"DSIG", "GSUB", "vhea", "vmtx", "VORG"}
 
 
 def tables(data: bytes) -> dict[str, bytes]:

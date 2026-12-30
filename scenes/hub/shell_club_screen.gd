@@ -459,23 +459,23 @@ func _fill_die(unit: CombatUnit) -> void:
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 	var faces: HBoxContainer = UiType.row([], 1)
 	for face: int in range(1, sides + 1):
-		faces.add_child(_face_box(sides, face))
+		faces.add_child(_face_box(sides, face, unit.get_absolute_faces(CombatUnit.Ability.FINESSE)))
 	detail.add_child(UiType.column([UiType.subject(tr("%s의 솜씨 주사위") % unit.get_short_name()), faces], 3))
 
 
 ## 면 하나. 절대성공은 노랑이다. 절대실패는 배당의 ×와 헷갈리지 않게 글자 대신 ×가 그려진 주사위로 보인다.
-func _face_box(sides: int, face: int) -> PanelContainer:
+func _face_box(sides: int, face: int, absolutes: int) -> PanelContainer:
 	var box: PanelContainer = PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.custom_minimum_size = Vector2(17, 17)
 	box.add_theme_stylebox_override("panel", UiFrames.box("button"))
-	var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face)
+	var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face, absolutes)
 	if kind == CombatChecks.Face.ABSOLUTE_FAILURE:
 		var mark: UiType.Glyph = UiType.Glyph.new("die_failure", CombatAimTag.FAILURE_FACE_COLOR, UiType.TEXT_COLOR)
 		mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(mark)
 		return box
-	var label: Label = UiType.value(CombatChecks.face_text(sides, face))
+	var label: Label = UiType.value(CombatChecks.face_text(sides, face, absolutes))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if kind == CombatChecks.Face.ABSOLUTE_SUCCESS:
 		label.add_theme_color_override("font_color", UiType.LIT_COLOR)

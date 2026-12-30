@@ -49,7 +49,7 @@ func _title() -> String:
 
 
 func _first_focus() -> Control:
-	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이고, 그것도 없으면 `나가기`다.
+	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이고, 그것도 없으면 `정비로 이동`이다.
 	for index: int in range(shop.stock.size()):
 		if not shop.sold[index] and not shop.stock[index].is_empty():
 			return find_child("Stock%d" % index, true, false) as Control
