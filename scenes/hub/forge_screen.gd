@@ -13,6 +13,7 @@ const FATE_TONES: Array[Color] = [UiType.BAD_COLOR, UiType.TEXT_COLOR, UiType.GO
 const VERDICT_WIDTH: float = 234.0
 const RESULT_CARD_HEIGHT: float = 84.0
 const CHOICE_HEIGHT: float = 22.0
+const REFINE_SIZE: Vector2 = Vector2(150.0, 26.0)
 const CONFIRMATION_TEXT_WIDTH: float = 336.0
 
 var forge: ForgeRules
@@ -74,7 +75,7 @@ func _fill_body() -> void:
 	stones.show_amount(forge.loot.refining_stones)
 	var list: PanelContainer = make_panel()
 	body.add_child(list)
-	var gear: VBoxContainer = UiType.column([make_step(1, tr("장비 고르기")), _dim(tr("착용 장비"))], 4)
+	var gear: VBoxContainer = UiType.column([make_step(1, tr("장비 선택")), _dim(tr("착용 장비"))], 4)
 	list.add_child(gear)
 	var worn: HBoxContainer = UiType.row([], 4)
 	for ally: int in range(forge.party.size()):
@@ -97,7 +98,7 @@ func _fill_body() -> void:
 		if slot[0] == "bag":
 			bag.add_child(_gear_cell("bag", slot[1], null))
 	if bag.get_child_count() == 0:
-		gear.add_child(_dim(tr("가방에 장비가 없습니다.")))
+		gear.add_child(_dim(tr("장비 없음")))
 	gear.add_child(bag)
 	var panel: PanelContainer = make_panel()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -259,11 +260,11 @@ func _fill_work() -> void:
 	die = null
 	var item: Dictionary = _shown_item()
 	if item.is_empty():
-		work.add_child(_dim(tr("재련하거나 분해할 장비가 없습니다.") if forge.gear_slots().is_empty() else tr("장비를 고릅니다.")))
-	elif _has_result():
+		return
+	if _has_result():
 		_add_result(item)
 	elif forge.loot.enhanceable_stats(item).is_empty():
-		work.add_child(_dim(tr("올릴 수 있는 수치가 없어 분해만 할 수 있습니다.")))
+		work.add_child(_dim(tr("재련 불가")))
 	else:
 		_add_stats(item)
 		_add_rollers(item)
@@ -332,7 +333,7 @@ func toggle_hold(on: bool, stat: String) -> void:
 
 func _add_rollers(item: Dictionary) -> void:
 	var stats: Array[String] = forge.loot.enhanceable_stats(item)
-	work.add_child(make_step(2, tr("힘 주사위 고르기")))
+	work.add_child(make_step(2, tr("힘 주사위 선택")))
 	var allies: Array[int] = forge.rollers()
 	if roller not in allies:
 		roller = allies.reduce(func(best: int, ally: int) -> int: return ally if _sides(ally) > _sides(best) else best) if not allies.is_empty() else -1
@@ -526,7 +527,6 @@ func _add_verdict(words: VBoxContainer, before: Dictionary) -> void:
 ## 아래 칸. 고른 장비의 이름과 효과, 드는 값과 동작 버튼이다.
 func _fill_detail() -> void:
 	leave_button.disabled = locked or not forge.pending.is_empty()
-	leave_button.tooltip_text = tr("재련 결과를 고르지 않음") if leave_button.disabled else ""
 	var item: Dictionary = _shown_item()
 	var gone: bool = last_roll != null and last_roll.broken and not locked
 	paint_panel(detail_panel, not item.is_empty() and not gone)
@@ -556,20 +556,30 @@ func _dismantle_button(item: Dictionary) -> Button:
 	return button
 
 
+## 값을 버튼 안에 적어, 가진 것으로 읽히거나 누른 뒤에 알게 되지 않는다. 하는 일과 막힌 까닭은 올렸을 때 보인다.
 func _add_cost(item: Dictionary) -> void:
 	var blocker: String = forge.refine_blocker(item)
-	var button: Button = make_button(tr("재련"), "Refine")
+	var button: Button = make_button("", "Refine")
 	button.theme_type_variation = &"AccentButton"
-	button.custom_minimum_size = Vector2(132.0, 26.0)
+	button.custom_minimum_size = REFINE_SIZE
 	button.disabled = not blocker.is_empty() or roller < 0
-	button.tooltip_text = blocker
+	button.accessibility_name = tr("재련")
+	button.tooltip_text = tr("재련\n강화를 새로 굴립니다. 파손되면 장비가 사라집니다.")
+	if forge.loot.refining_stones < ForgeRules.STONE_COST:
+		button.tooltip_text = tr("재련석 부족\n장비를 분해하면 재련석을 얻습니다.")
+	elif not blocker.is_empty():
+		button.tooltip_text = blocker
 	button.pressed.connect(refine)
-	var hint: Label = _dim(tr("장비를 분해하면 재련석을 얻습니다.") if forge.loot.refining_stones < ForgeRules.STONE_COST
-		else tr("강화를 새로 굴립니다.\n파손되면 장비가 사라집니다."))
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# 값은 가진 것으로 읽히지 않게 누를 버튼 바로 옆에 둔다.
-	detail.add_child(UiType.row([hint, make_step(3, tr("비용 내기")), _price("refining_stone", ForgeRules.STONE_COST, forge.loot.refining_stones),
-		_price("gold", ForgeRules.GOLD_COST, forge.loot.gold), button], 10))
+	var name_label: Label = UiType.value(tr("재련"))
+	name_label.add_theme_color_override("font_color", UiType.DIM_COLOR if button.disabled else UiType.VALUE_COLOR)
+	var content: HBoxContainer = UiType.row([name_label,
+		_price("refining_stone", ForgeRules.STONE_COST, forge.loot.refining_stones), _price("gold", ForgeRules.GOLD_COST, forge.loot.gold)], 10)
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_child(content)
+	var line: HBoxContainer = UiType.row([make_step_mark(3), button], 6)
+	line.alignment = BoxContainer.ALIGNMENT_END
+	detail.add_child(line)
 
 
 ## 드는 값. 모자라면 빨강이고 가진 수를 함께 보인다.
@@ -585,8 +595,7 @@ func _add_choice(before: VBoxContainer, after: VBoxContainer, better: bool) -> v
 	var keep: Button = make_button(tr("유지"), "Keep")
 	keep.accessibility_name = tr("이전 수치 유지")
 	# 절대성공은 비용을 이미 돌려받았고, 이어한 화면은 무엇이 나왔는지 모른다.
-	keep.tooltip_text = (tr("이전 수치 유지\n장비는 그대로입니다. 비용은 돌려받지 않습니다.")
-		if last_roll != null and last_roll.kind == CombatChecks.Face.NORMAL else tr("이전 수치 유지\n장비는 그대로입니다."))
+	keep.tooltip_text = tr("비용 환급 없음") if last_roll != null and last_roll.kind == CombatChecks.Face.NORMAL else ""
 	keep.pressed.connect(resolve.bind(false))
 	before.add_child(keep)
 	var take: Button = make_button(tr("받기"), "Take")

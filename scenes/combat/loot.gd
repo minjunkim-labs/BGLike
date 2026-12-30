@@ -335,7 +335,9 @@ static func passive_status_entries(unit: CombatUnit) -> Array[Dictionary]:
 		return entries
 	if has_effect_for_unit(unit, NINTH_LIFE):
 		var armor_text: String = ninth_life_description(unit)
-		entries.append({"label": armor_text.get_slice("\n", 0), "tooltip": armor_text})
+		var title: String = armor_text.get_slice("\n", 0)
+		entries.append({"id": "ninth_life", "group": CombatStatusClock.Group.TRAIT, "label": title, "name": title,
+			"tooltip": armor_text, "turns": 0, "icon": "ninth_life", "spent": ninth_life_used(unit.armor)})
 	return entries
 
 
@@ -646,7 +648,7 @@ func armor_unequip_blocker(unit: CombatUnit) -> String:
 	if unit.armor.is_empty():
 		return tr("장착한 방어구가 없습니다.")
 	if bag.size() >= bag_limit():
-		return tr("공용 가방에 빈 칸이 없어 해제할 수 없습니다.")
+		return tr("가방에 빈 칸이 없어 해제할 수 없습니다.")
 	return ""
 
 

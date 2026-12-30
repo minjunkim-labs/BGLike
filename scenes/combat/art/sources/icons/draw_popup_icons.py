@@ -2,7 +2,7 @@
 """Draw the icons of the popups over units as 16x16 RGBA PNGs, and the glow behind a new status icon (docs/design/pixel-art.md, 팝업 아이콘 절).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_popup_icons.py <output-directory>
-Writes <output-directory>/<icon id>.png for heal, overload, phalanx, stone_armor, aegisal, halt, poison_cleared, burn_cleared and
+Writes <output-directory>/<icon id>.png for heal, phalanx, aegisal, halt, poison_cleared, burn_cleared and
 status_glow.png (32x32).
 
 Standard library only. The icons follow the status icons: the same shades, light and outline, painted with pixels_of() of
@@ -17,11 +17,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from draw_stat_icons import OUTLINE, encode_png  # noqa: E402
-from draw_status_icons import GOLD, ICONS as STATUS_ICONS, SIZE, STEEL, VENOM, pixels_of  # noqa: E402
+from draw_status_icons import ICONS as STATUS_ICONS, LEATHER, SIZE, STEEL, VENOM, pixels_of  # noqa: E402
 
 CREAM = (242, 233, 216)
-STONE = ((104, 94, 98), (150, 140, 121), (226, 208, 160), CREAM)    # 685E62 968C79 E2D0A0 F2E9D8
-LEATHER = ((74, 46, 38), (138, 92, 56), (176, 120, 72), CREAM)      # 4A2E26 8A5C38 B07848 F2E9D8
 
 # In the order of CombatPresentation.POPUP_ICONS.
 ICONS = {
@@ -39,19 +37,6 @@ ICONS = {
         ".....3211.....",
         "......21......",
     ]),
-    "overload": (GOLD, [  # lightning bolt
-        "......3333....",
-        ".....3332.....",
-        "....3332......",
-        "...3332.......",
-        "..33333333....",
-        "..3332222.....",
-        ".....322......",
-        "....322.......",
-        "....32........",
-        "...32.........",
-        "...2..........",
-    ]),
     "phalanx": (STEEL, [  # two tall shields side by side, so the outline is not the one of the shield status
         ".44443..33332.",
         "443332.3322221",
@@ -66,20 +51,6 @@ ICONS = {
         "333322.2222211",
         ".33222..22211.",
         "..322....221..",
-    ]),
-    "stone_armor": (STONE, [  # breastplate cut from stone
-        ".33........33.",
-        "3332......2221",
-        "33322....22221",
-        "33332222222221",
-        ".333333222221.",
-        "..3333222221..",
-        "..3332222221..",
-        "..1111111111..",
-        "..3332222221..",
-        "..3332122221..",
-        "..3322112221..",
-        "...33222211...",
     ]),
     "aegisal": (STEEL, [  # short arrow pointing up right
         "........444444",

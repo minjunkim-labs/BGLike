@@ -289,12 +289,16 @@ func _test_lost_bet() -> void:
 	_click(Vector2i(4, 0))
 	screen.board.stop_pointing()
 	_seed_faces([5, 14])
-	club.rounds_left = 1
+	club.rounds_left = 2
+	screen.refresh()
+	_check(screen.detail.find_children("*", "TextureRect", true, false).any(func(art: TextureRect) -> bool: return art.texture == CombatDiceRollView.die_texture((screen._dice[1] as HubDie).sides, "failure")),
+		"고른 것이 없으면 맞힐 때와 빗나갈 때를 주사위 그림으로 보임")
 	_listen()
 	screen.roll()
+	_check(screen.detail.get_child_count() == 0, "구르기 시작하면 안내를 치움")
 	screen.board._point_at(Vector2i(2, 2))
 	screen.board._point_at(ShellBoard.NOWHERE)
-	_check("굴릴 기회를 모두 썼습니다" not in _detail_texts(), "마지막 주사위가 구르는 동안에는 끝났다고 하지 않음")
+	_check("적중" not in _detail_texts() and "빗나감" not in _detail_texts(), "주사위가 구르는 동안에는 결과도 안내도 없음: %s" % [_detail_texts()])
 	await _finish_roll()
 	_check(screen._result.throws.map(func(thrown: ShellClubRules.Throw) -> int: return thrown.value) == [5, 14] and club.shells == 4, "걸지 않은 눈만 나와 조개를 잃음: %s, %d" % [screen._result.throws.map(func(thrown: ShellClubRules.Throw) -> int: return thrown.value), club.shells])
 	for index: int in range(party.size()):
@@ -333,6 +337,13 @@ func _test_collect() -> void:
 		await process_frame
 	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
 		and not screen.leave_button.disabled, "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
+	_check(screen._result == null and screen.board._landed().is_empty() and screen.roll_button.disabled, "받은 조개는 판에 남아 보이지 않음")
+	_check(screen.leave_note.visible and (screen.leave_note.get_child(1) as Label).text == "6개 소멸", "나가면 사라질 조개 수를 버튼 옆에 보임")
+	club.shells = 0
+	screen.refresh()
+	_check(not screen.leave_note.visible, "조개가 없으면 사라질 것도 알리지 않음")
+	club.shells = 6
+	screen.refresh()
 	club.rounds_left = ShellClubRules.ROUNDS
 
 
@@ -423,7 +434,7 @@ func _test_jackpot_fit(locale: String) -> void:
 		if reason not in seen:
 			seen.append(reason)
 			for id: String in loot.item_ids().filter(loot.is_unique):
-				# 올린 조개가 없으면 `4개부터 걸기`가, 있으면 `되돌리기`가 뜬다.
+				# 올린 조개가 없으면 `베팅 최소 4개`가, 있으면 `취소`가 뜬다.
 				for staked: int in [0, ShellClubRules.JACKPOT_STAKE]:
 					await _check_jackpot_fit(id, staked, room, "%s, %s와 %s, 이유 '%s', 올린 조개 %d개, %s" % [
 						locale, party[0].get_short_name(), party[1].get_short_name(), reason, staked, id])

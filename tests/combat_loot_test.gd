@@ -926,8 +926,10 @@ func _test_armor_unequip_scene() -> void:
 	var weapon_cell: Button = preparation.find_child("Weapon0", true, false) as Button
 	weapon_cell.grab_focus()
 	await _action("ui_accept")
-	_check(weapon_cell.button_pressed and preparation.detail.find_children("*", "Button", true, false).is_empty(),
-		"Enter로 무기 칸을 고르면 해제 버튼 없이 수치만 표시")
+	var weapon_actions: Array[Node] = preparation.detail.find_children("*", "Button", true, false)
+	_check(weapon_cell.button_pressed and weapon_actions.size() == 1 and (weapon_actions[0] as Button).disabled
+		and (weapon_actions[0] as Button).tooltip_text == "무기는 해제할 수 없습니다.",
+		"Enter로 무기 칸을 고르면 해제 버튼은 꺼져 있고 까닭은 호버 설명에 표시")
 	var detail_icon: TextureRect = preparation.detail.find_child("DetailIcon", true, false) as TextureRect
 	_check(weapon_cell.size == Vector2(36, 36), "#362 장비 칸 입력 36×36 유지")
 	var pip: Button = preparation.find_child("PotionSlot0_0", true, false) as Button
@@ -1254,13 +1256,12 @@ func _test_crate_loot_flow() -> void:
 			and (clean.find_child("Gold", true, false) as GoldAmount).number.text == str(loot.gold),
 			"받은 골드 %d의 보상 줄" % case[0])
 		clean.hide()
-	# 가방과 보상이 모두 비었으면 고르는 법 대신 물건이 모이는 곳을 알린다.
+	# 아무것도 고르지 않은 상세 칸에는 설명 문장을 두지 않는다.
 	var kept: Array[Dictionary] = loot.bag.duplicate()
 	loot.bag.clear()
-	for case: Array in [[[] as Array[Dictionary], "전투 보상이 공용 가방에 모입니다."],
-			[[loot.make_item("healing_potion")] as Array[Dictionary], "아이템을 끌어다 놓거나, 눌러서 고릅니다."]]:
-		clean.open_rewards(loot, battle.get("party"), case[0], false, false, 0)
-		_check((clean.detail.get_child(0) as Label).text == case[1], "정비 상세의 빈 상태: %s" % (clean.detail.get_child(0) as Label).text)
+	for rewards: Array in [[] as Array[Dictionary], [loot.make_item("healing_potion")] as Array[Dictionary]]:
+		clean.open_rewards(loot, battle.get("party"), rewards, false, false, 0)
+		_check(clean.detail.get_child_count() == 0, "정비 상세의 빈 상태에는 글이 없음")
 		clean.hide()
 	loot.bag.assign(kept)
 	main.queue_free()

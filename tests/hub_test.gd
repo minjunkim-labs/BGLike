@@ -473,8 +473,8 @@ func _test_shown_values() -> void:
 	battle.party[0].armor = same.duplicate(true)
 	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
-	for case: Array in [["Haggle0", ["×", "+20%", "1~3", "0 ~ -2%"]], ["Haggle1", ["×", "+20%", "6~21", "-5 ~ -20%", "22~24", "-25%"]],
-			["Appraise1", ["×", "-20%", "6~21", "+5 ~ +20%", "22~24", "+25%"]]]:
+	for case: Array in [["Haggle0", ["25%", "+20%", "75%", "0 ~ -2%"]], ["Haggle1", ["5%", "+20%", "80%", "-5 ~ -20%", "15%", "-25%"]],
+			["Appraise1", ["5%", "-20%", "80%", "+5 ~ +20%", "15%", "+25%"]]]:
 		shop.choose(case[0])
 		var shown: Array[String] = _texts(shop.detail)
 		_check(case[1].all(func(text: String) -> bool: return text in shown), "%s의 눈마다의 결과: %s" % [case[0], shown])
@@ -564,7 +564,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 	_check(not (shop.find_child("Haggle0", true, false) as Button).disabled and (shop.find_child("Haggle1", true, false) as Button).disabled
 		and (shop.find_child("Appraise1", true, false) as Button).disabled, "쓰러진 아군의 주사위는 고를 수 없음")
 	shop.choose("Stock0")
-	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "공용 가방에 빈 칸 없음",
+	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "가방에 빈 칸 없음",
 		"가방이 가득 차면 구매 버튼을 끄고 이유를 보임")
 	loot.gold = 0
 	loot.bag.remove_at(0)
@@ -666,7 +666,7 @@ func _test_unique_once_a_run() -> void:
 	shop.shop.sold.assign([true, true, false, false])
 	shop.refresh()
 	shop.focus_first()
-	_check((shop.find_child("Stock2", true, false) as Button).disabled and "내놓을 유니크가 없습니다." in _texts(shop.find_child("Stock2", true, false))
+	_check((shop.find_child("Stock2", true, false) as Button).disabled and "유니크 없음" in _texts(shop.find_child("Stock2", true, false))
 		and (shop.find_child("Stock3", true, false) as Control).has_focus(), "빈 유니크 칸은 고를 수 없음")
 	GameSave.autosave = false
 	await _close(battle)

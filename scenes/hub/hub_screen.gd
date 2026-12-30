@@ -186,6 +186,11 @@ func make_button(text: String, node_name: String) -> Button:
 
 ## 처음 온 사람도 어디부터 볼지 알게, 판마다 할 일의 순서를 금색 숫자와 짧은 이름으로 단다.
 func make_step(order: int, text: String) -> HBoxContainer:
+	return UiType.row([make_step_mark(order), UiType.subject(text)], 5)
+
+
+## 할 일의 순서만. 소제목이 버튼의 말과 겹치는 자리에 쓴다.
+func make_step_mark(order: int) -> PanelContainer:
 	var mark: PanelContainer = PanelContainer.new()
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -197,7 +202,7 @@ func make_step(order: int, text: String) -> HBoxContainer:
 	number.add_theme_color_override("font_color", VOID_COLOR)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mark.add_child(number)
-	return UiType.row([mark, UiType.subject(text)], 5)
+	return mark
 
 
 ## 설명 칸 오른쪽에 적는, 할 수 없는 이유. 한 줄로 두면 영어에서 설명이 좁아져 잘리거나 화면 폭을 넘어 `나가기`를 밀어내므로 버튼 폭 안에서 줄을 바꾼다(#1183).

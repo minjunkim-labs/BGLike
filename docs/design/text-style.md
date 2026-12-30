@@ -113,8 +113,8 @@
 | --- | --- | --- | --- | --- | --- |
 | 화상 | Burn | 독 | Poison | 기절 | Stunned |
 | 넘어짐 | Toppled | 산만함 | Distracted | 은신 | Stealth |
-| 과부하 | Overload | 기절 면역 | Stun Immune | 돌갑옷 | Stone Armor |
-| 밀림 면역 | Push Immune | | | | |
+| 과부하 | Overload | 기절·밀림 면역 | Stun & Push Immune | 돌갑옷 | Stone Armor |
+| 물 칸 | Water Tile | 독 면역 | Poison Immune | | |
 
 ### 유닛
 

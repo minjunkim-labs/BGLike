@@ -393,6 +393,10 @@ func _open(forge: ForgeRules, window: Vector2i = Vector2i(1280, 720)) -> ForgeSc
 	return screen
 
 
+func _labels(node: Node) -> Array:
+	return node.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+
+
 func _button(screen: ForgeScreen, node_name: String) -> Button:
 	return screen.find_child(node_name, true, false) as Button
 
@@ -618,6 +622,8 @@ func _test_screen_dismantle() -> void:
 	loot.bag.assign([loot.make_item("healing_potion"), _sword(forge), loot.make_item("ninth_life")])
 	var screen: ForgeScreen = await _open(forge)
 	_check(screen.selected == "Gear_bag_1" and _button(screen, "Refine").disabled, "재련석이 없으면 착용 장비보다 가방 장비를 먼저 고름")
+	_check(_labels(_button(screen, "Refine")) == ["재련", "0/%d" % ForgeRules.STONE_COST, str(ForgeRules.GOLD_COST)]
+		and "분해" in _button(screen, "Refine").tooltip_text, "모자란 값은 재련 버튼 안에 가진 수와 함께 보이고 얻는 법은 호버 설명에 있음")
 	_button(screen, "Dismantle").pressed.emit()
 	_check(screen.dismantle_dialog.visible and loot.bag.size() == 3 and screen.dismantle_dialog.get_cancel_button().has_focus(),
 		"분해는 되묻고 돌아가기를 먼저 고름")
@@ -627,9 +633,12 @@ func _test_screen_dismantle() -> void:
 	screen.dismantle_dialog.confirmed.emit()
 	_check(loot.bag.size() == 2 and loot.refining_stones == 2 and screen.selected == "Gear_bag_1", "분해하고 당겨진 다음 장비를 고름")
 	_check(_button(screen, "Refine") == null and _button(screen, "Dismantle") != null, "네 수치가 없는 유니크는 분해만 할 수 있음")
+	_check(_labels(screen.work) == ["재련 불가"], "재련할 수 없는 장비는 그렇다고만 적음")
 	_button(screen, "Dismantle").pressed.emit()
 	screen.dismantle_dialog.confirmed.emit()
 	_check(loot.refining_stones == 10 and screen.selected == "Gear_weapon_0", "가방 장비가 없으면 착용 장비를 고름")
+	_check(_labels(_button(screen, "Refine")) == ["재련", str(ForgeRules.STONE_COST), str(ForgeRules.GOLD_COST)]
+		and "파손되면" in _button(screen, "Refine").tooltip_text, "값은 재련 버튼 안에, 하는 일은 호버 설명에 있음")
 	_button(screen, "Dismantle").pressed.emit()
 	screen.dismantle_dialog.confirmed.emit()
 	_check(forge.gear_slots().is_empty() and screen.selected.is_empty() and root.gui_get_focus_owner() == screen.leave_button, "장비가 하나도 없어도 화면이 열려 있음")
