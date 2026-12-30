@@ -1145,7 +1145,8 @@ msgid "밀치기: %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "명중률 %.1f%%"
+#: scenes/combat/aim_tag.gd
+msgid "명중 %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1217,10 +1218,6 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "%s 공격: %s · %s (필요 AC %d)"
-msgstr ""
-
-#: scenes/combat/aim_tag.gd
-msgid "명중 %s"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd

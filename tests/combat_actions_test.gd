@@ -3432,7 +3432,7 @@ func _test_jump_opportunity() -> void:
 			actor.hit_points = 1
 		f.actions.reaction_requested.connect(func(kind: String, prompt: String) -> void:
 			asked.append(kind)
-			_check(prompt.begins_with("전사 → 풋내기 궁수\n명중률 "), "점프 기회 공격 확인 창에 누가 누구를 치는지: %s" % prompt)
+			_check(prompt.begins_with("전사 → 풋내기 궁수\n명중 "), "점프 기회 공격 확인 창에 누가 누구를 치는지: %s" % prompt)
 			_check(actor.cell == origin and actor.movement_left == 6 and actor.bonus_action_left == 1,
 				"점프 기회 공격은 출발과 비용 소비 전에 확인")
 			_check(f.actions.busy and f.actions.jump_cells(actor).is_empty(), "점프 반응 대기 중 입력 잠금")
@@ -5314,7 +5314,7 @@ func _test_reactions() -> void:
 	)
 	await barbarian.actions.move_to(barbarian.units[2], Vector2i(6, 4))
 	_check(barbarian.turns.current_unit == barbarian.units[2] and prompts.size() == 1
-		and prompts[0].begins_with("전사 → 풋내기 야만인\n명중률 ")
+		and prompts[0].begins_with("전사 → 풋내기 야만인\n명중 ")
 		and prompts[0].ends_with("반응 1 소모 · 내 턴에 회복"), "기회 공격 확인 창에 누가 누구를 치는지와 쓰는 것: %s" % [prompts])
 	var ranged: Fixture = _fixture()
 	_enemy_archer(ranged)

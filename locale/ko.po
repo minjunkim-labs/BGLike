@@ -1266,8 +1266,9 @@ msgid "밀치기: %s"
 msgstr "밀치기: %s"
 
 #: scenes/combat/actions.gd
-msgid "명중률 %.1f%%"
-msgstr "명중률 %.1f%%"
+#: scenes/combat/aim_tag.gd
+msgid "명중 %s"
+msgstr "명중 %s"
 
 #: scenes/combat/actions.gd
 msgid "명중 시 이동 정지"
@@ -1341,10 +1342,6 @@ msgstr "빗나감(절대실패)"
 #: scenes/combat/actions.gd
 msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s 공격: %s · %s (필요 AC %d)"
-
-#: scenes/combat/aim_tag.gd
-msgid "명중 %s"
-msgstr "명중 %s"
 
 #: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd

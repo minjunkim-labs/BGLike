@@ -278,8 +278,12 @@ const DETAILS_MARGIN: float = 6.0
 ## 유닛 정보 칸에 보이는 얼굴의 한 변(논리 px).
 const UNIT_CARD_FACE: int = 24
 ## 호버 설명의 왼쪽 여백·대상과의 간격. 640×360 기준 고정값이다(#555, #910). 최대 폭은 HoverTooltip.MAX_WIDTH, 스킬 설명 창은 CARD_MAX_WIDTH다.
+## 결과 창의 「모든 주사위 +1」 그림. 오른 숫자와 같은 초록 테의 d20이다.
+const RAISED_DIE: Texture2D = preload("res://scenes/combat/art/dice/d20_success.png")
 const TOOLTIP_LEFT: int = 8
 const TOOLTIP_GAP: int = 4
+## 맵 설명과 가리킨 칸의 간격. 앞의 간격에 빈 자리가 없을 때만 다음 간격을 본다.
+const UNIT_TIP_GAPS: Array[int] = [TOOLTIP_GAP, 28, 52]
 
 var _shown_order: Array[CombatUnit] = []
 ## 순서 띠가 마지막으로 보여 준 현재 유닛. 차례가 바뀐 때만 띠를 움직이려고 기억한다.
@@ -359,6 +363,9 @@ var _cover_tooltip_label: Label
 var _status_tip_anchor: Control = Control.new()
 ## 맵 위 유닛의 호버 설명을 HUD 설명(_tooltip)으로 띄우는 보이지 않는 대상.
 var _unit_tip_anchor: Control = Control.new()
+var _unit_tip_bodies: Array[Rect2] = []
+## 지금 설명을 둔 자리의 번호(_beside_unit_tip_anchor의 차례).
+var _unit_tip_place: int = 0
 var _status_tooltip: HoverTooltip = HoverTooltip.new()
 var reaction_dialog: ConfirmationDialog = ConfirmationDialog.new()
 ## 확인 창의 글. 첫 줄에 두 유닛의 초상을 함께 그린다. dialog_text는 화면 읽기용으로 같은 글을 갖는다.
@@ -646,7 +653,9 @@ func _ready() -> void:
 	# 능력치와 상태 설명은 상태 줄 바로 아래다. "…"로 줄인 이름은 그 칸 바로 아래다(#964).
 	_tooltip.place = func(target: Control, tooltip_size: Vector2) -> Vector2:
 		var left: float = get_global_rect().position.x + TOOLTIP_LEFT
-		if order_bar.is_ancestor_of(target) or target == _unit_tip_anchor:
+		if target == _unit_tip_anchor:
+			return _beside_unit_tip_anchor(tooltip_size)
+		if order_bar.is_ancestor_of(target):
 			var top_end: float = maxf(
 				($OrderScroll as Control).get_global_rect().end.y,
 				top_left_badge.get_global_rect().end.y)
@@ -1707,13 +1716,13 @@ func show_gains(gold: int, items: Array[Texture2D], grown: Dictionary[CombatUnit
 		_gains_box.add_child(UiType.row(got, 6))
 	if not grown.is_empty():
 		var numbers: GridContainer = GridContainer.new()
-		numbers.columns = 3
+		numbers.columns = 4
 		numbers.add_theme_constant_override("h_separation", 10)
 		numbers.add_theme_constant_override("v_separation", 0)
 		for unit: CombatUnit in grown:
 			for cell: Control in [UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 24.0),
 					_raised("hp", "HP", grown[unit].x, unit.get_max_hit_points()),
-					_raised("ac", "AC", grown[unit].y, unit.get_armor_class())]:
+					_raised("ac", "AC", grown[unit].y, unit.get_armor_class()), _raised_dice()]:
 				numbers.add_child(cell)
 		_gains_box.add_child(numbers)
 	for line: Node in _gains_box.get_children():
@@ -1731,6 +1740,13 @@ func _raised(stat: String, title: String, before: int, after: int) -> HBoxContai
 		number.custom_minimum_size.x = 14.0
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return UiType.row([UiType.icon(CombatUnit.stat_icon(stat), 12.0), UiType.body(title), old, UiType.body("→"), now], 3)
+
+
+## 막을 깰 때마다 모든 주사위에 더하는 1. 주사위 그림과 숫자만 보인다.
+func _raised_dice() -> HBoxContainer:
+	var bonus: Label = UiType.value("+1")
+	bonus.add_theme_color_override("font_color", UiType.GOOD_COLOR)
+	return UiType.row([UiType.icon(RAISED_DIE, 24.0), bonus], 0)
 
 
 ## 얻은 것이나 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
@@ -1841,11 +1857,14 @@ func status_tip_text() -> String:
 	return _status_tip_anchor.tooltip_text
 
 
-## 맵 위 유닛이나 칸에 마우스를 올렸을 때의 설명. 조준할 칸을 가리지 않게 초상 설명과 같은 왼쪽 열에 띄운다.
+## 맵 위 유닛이나 칸(화면 자리 spot)에 마우스를 올렸을 때의 설명. 그 옆에 띄우고 spot과 bodies(유닛들의 화면 자리)를 가리지 않는다.
 ## tips는 하나가 글 하나이고 첫 줄이 이름이다. details는 F를 누르면 그 아래에 펼친다.
 ## 키보드·컨트롤러로 연 버튼 설명은 빼앗지 않는다. 창이나 버튼 설명에 가려 사라졌으면 다시 부를 때 새로 띄운다.
-func show_unit_tip(tips: PackedStringArray, details: PackedStringArray = []) -> void:
+func show_unit_tip(tips: PackedStringArray, details: PackedStringArray, spot: Rect2, bodies: Array[Rect2]) -> void:
 	var text: String = "\n".join(tips)
+	_unit_tip_anchor.global_position = spot.position
+	_unit_tip_anchor.size = spot.size
+	_unit_tip_bodies = bodies
 	if _tooltip.is_active() and (_unit_tip_anchor.tooltip_text == text or not _tooltip.is_active(_unit_tip_anchor)):
 		return
 	hide_unit_tip()
@@ -1856,7 +1875,43 @@ func show_unit_tip(tips: PackedStringArray, details: PackedStringArray = []) -> 
 	_unit_tip_anchor.mouse_entered.emit()
 
 
+## 가리킨 곳의 아래, 위, 오른쪽, 왼쪽 가운데 고정 패널과 유닛을 덮지 않는 첫 자리. 가운데를 먼저 보고 양 끝에 맞춘 자리를 본다.
+## 바로 옆에 빈 자리가 없으면 조금 더 떨어진 자리를 본다.
+## 모두 무언가를 덮으면 가리킨 곳, 패널, 유닛의 차례로 덜 덮는 자리다. 유닛이 지나가도 설명이 옮겨 다니지 않게, 지금 자리가 비어 있으면 그대로 둔다.
+func _beside_unit_tip_anchor(tip_size: Vector2) -> Vector2:
+	var spot: Rect2 = _unit_tip_anchor.get_global_rect()
+	var room: Rect2 = _tooltip.room()
+	var slack: Vector2 = spot.size - tip_size
+	var places: Array[Vector2] = []
+	for gap: int in UNIT_TIP_GAPS:
+		for along: float in [0.5, 0.0, 1.0]:
+			places.append(Vector2(spot.position.x + slack.x * along, spot.end.y + gap))
+			places.append(Vector2(spot.position.x + slack.x * along, spot.position.y - gap - tip_size.y))
+			places.append(Vector2(spot.end.x + gap, spot.position.y + slack.y * along))
+			places.append(Vector2(spot.position.x - gap - tip_size.x, spot.position.y + slack.y * along))
+	var panels: Array[Rect2] = panel_rects()
+	var best: int = -1
+	var best_cost: float = INF
+	for index: int in [_unit_tip_place] + range(places.size()):
+		var at: Vector2 = places[index].clamp(room.position, (room.end - tip_size).max(room.position)).round()
+		places[index] = at
+		var rect: Rect2 = Rect2(at, tip_size)
+		var cost: float = 10000.0 * float(rect.intersects(spot))
+		for panel: Rect2 in panels:
+			cost += 100.0 * float(rect.intersects(panel))
+		for body: Rect2 in _unit_tip_bodies:
+			cost += float(rect.intersects(body))
+		if cost < best_cost:
+			best_cost = cost
+			best = index
+		if cost == 0.0:
+			break
+	_unit_tip_place = best
+	return places[best]
+
+
 func hide_unit_tip() -> void:
+	_unit_tip_place = 0
 	if not _unit_tip_anchor.tooltip_text.is_empty():
 		_unit_tip_anchor.mouse_exited.emit()
 		_unit_tip_anchor.tooltip_text = ""

@@ -259,7 +259,7 @@ func _test_victory_gains() -> void:
 			for index: int in party.size():
 				_check(party[index].get_max_hit_points() > before[index][0], "막을 깨면 최대 HP가 오름")
 				expected.append_array(["HP", str(before[index][0]), "→", str(party[index].get_max_hit_points()),
-					"AC", str(before[index][1]), "→", str(party[index].get_armor_class())])
+					"AC", str(before[index][1]), "→", str(party[index].get_armor_class()), "+1"])
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 		_check(not progress.rewards.is_empty() and _gain_texts(hud) == expected, "%d번째 스테이지의 승리 창: %s" % [stage + 1, _gain_texts(hud)])
 		var item_count: int = mini(progress.rewards.size(), CombatTurnHud.RESULT_ITEMS)

@@ -1086,6 +1086,7 @@ func _test_log_and_status() -> void:
 	_check(hud_tooltip.visible and "이동력이 절반(올림)" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
 		and "명중굴림이 불리" in hud_tooltip.shown_text(),
 		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
+	_check_tip_beside(battle, hud, "개미지옥 유닛")
 	# 반응 안내에 가렸다가 닫히면 마우스가 그대로여도 다음 화면 갱신에서 다시 뜬다.
 	hud.reflex_banner.show()
 	await create_timer(0.1).timeout
@@ -1140,11 +1141,14 @@ func _test_log_and_status() -> void:
 	_check(hud.unit_tip_text() == "불 장판 · 2턴 지속\n진입, 턴 시작: 화상 1중첩", "불이 깔린 빈 칸에 올리면 하는 일과 남은 턴: " + hud.unit_tip_text())
 	await create_timer(0.6).timeout
 	_check(hud_tooltip.visible and hud_tooltip.shown_text().ends_with("[F] 자세히"), "더 볼 규칙이 있으면 F를 알림: " + hud_tooltip.shown_text())
+	_check_tip_beside(battle, hud, "불이 깔린 칸")
 	var unfold: InputEventKey = InputEventKey.new()
 	unfold.physical_keycode = KEY_F
 	unfold.pressed = true
 	hud_tooltip._input(unfold)
 	_check(hud_tooltip.shown_text().ends_with("화상 1중첩\n불 장판: 진입 화상은 칸마다 턴당 1회"), "F를 누르면 자세한 규칙을 펼침: " + hud_tooltip.shown_text())
+	hud_tooltip._update()
+	_check_tip_beside(battle, hud, "자세히 펼친 칸")
 	hud_tooltip._input(unfold)
 	_check(hud_tooltip.shown_text().ends_with("[F] 자세히"), "다시 누르면 접음")
 	actions.grounds.remove_kind("burn")
@@ -1772,3 +1776,13 @@ func _test_action_tooltip_lazy() -> void:
 	_reset_units()
 	battle.call("_update_turn_ui")
 	await process_frame
+
+
+## 맵 설명은 가리킨 곳 바로 옆에 뜨고, 가리킨 곳과 유닛과 고정 패널을 덮지 않는다.
+func _check_tip_beside(battle: Node2D, hud: CombatTurnHud, what: String) -> void:
+	var tip: Rect2 = hud._tooltip.get_global_rect()
+	var spot: Rect2 = hud._unit_tip_anchor.get_global_rect()
+	var covered: Array = battle.get("units").filter(func(unit: CombatUnit) -> bool:
+		return unit.is_visible_in_tree() and tip.intersects(battle.call("_body_screen_rect", unit) as Rect2))
+	_check(tip.grow(CombatTurnHud.TOOLTIP_GAP + 1).intersects(spot) and not tip.intersects(spot), "%s 설명은 바로 옆에 뜨고 가리킨 곳을 덮지 않음: %s / %s" % [what, tip, spot])
+	_check(covered.is_empty() and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(tip)), "%s 설명이 유닛과 고정 패널을 덮지 않음: %s" % [what, tip])

@@ -2156,7 +2156,10 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(reactor, actor)
-	var prompt: String = tr("명중률 %.1f%%") % (preview.chance * 100.0)
+	# 조준할 때 적 옆에 붙는 표와 같은 글이다. 빗나갈 수 있으면 100%라고, 맞을 수 있으면 0%라고 적지 않는다.
+	var certain: bool = preview.chance <= 0.0 or preview.chance >= 1.0
+	var percent: int = roundi(preview.chance * 100.0)
+	var prompt: String = tr("명중 %s") % ("%d%%" % (percent if certain else clampi(percent, 1, 99)))
 	if not (preview.factors.advantages.is_empty() and preview.factors.disadvantages.is_empty()):
 		prompt += " · " + CombatActionRules.roll_mode_text(preview.mode, preview.factors)
 	if brawn:

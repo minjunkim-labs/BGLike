@@ -1269,8 +1269,9 @@ msgid "밀치기: %s"
 msgstr "Shove: %s"
 
 #: scenes/combat/actions.gd
-msgid "명중률 %.1f%%"
-msgstr "Hit chance %.1f%%"
+#: scenes/combat/aim_tag.gd
+msgid "명중 %s"
+msgstr "Hit %s"
 
 #: scenes/combat/actions.gd
 msgid "명중 시 이동 정지"
@@ -1344,10 +1345,6 @@ msgstr "Miss (absolute failure)"
 #: scenes/combat/actions.gd
 msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
-
-#: scenes/combat/aim_tag.gd
-msgid "명중 %s"
-msgstr "Hit %s"
 
 #: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd

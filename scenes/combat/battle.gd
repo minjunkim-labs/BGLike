@@ -930,6 +930,7 @@ func _refresh_status_hover() -> void:
 func _hover_place() -> void:
 	var tips: PackedStringArray = []
 	var details: PackedStringArray = []
+	var spot: Rect2
 	if (_cover_hover_screen != Vector2.INF and not _is_screen_open() and not _is_aiming()
 			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
 		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
@@ -943,12 +944,27 @@ func _hover_place() -> void:
 			if cell != Vector2i(-1, -1):
 				tips = actions.place_tips(cell)
 				details = actions.place_details(cell)
+				# 칸 윗면에, 그 위로 솟은 사물이나 나무의 높이를 더한다.
+				var top: Vector2 = Vector2(map.tile_set.tile_size) / 2.0
+				var rise: float = 24.0 if cell in actions.grid.trees else 14.0 if actions.grid.prop_at(cell) != null else 0.0
+				spot = map.get_global_transform_with_canvas() * Rect2(
+					map.map_to_surface(cell) - top - Vector2(0, rise), top * 2.0 + Vector2(0, rise))
 		elif unit.cell in actions.grid.antlion_cells:
 			tips = [CombatStatusClock.antlion_entry(unit)["tooltip"] as String]
+			spot = _body_screen_rect(unit)
 	if tips.is_empty():
 		hud.hide_unit_tip()
 	else:
-		hud.show_unit_tip(tips, details)
+		var bodies: Array[Rect2] = []
+		for other: CombatUnit in units:
+			if other.is_visible_in_tree():
+				bodies.append(_body_screen_rect(other))
+		hud.show_unit_tip(tips, details, spot, bodies)
+
+
+## 유닛의 몸과 머리 위 HP 바가 차지하는 화면 자리.
+func _body_screen_rect(unit: CombatUnit) -> Rect2:
+	return (unit.get_global_transform_with_canvas() * Rect2(-12, unit.floor_offset_y - 24, 24, 30)).merge(unit.bar_screen_rect())
 
 
 ## 아군이 동작을 골랐거나 대상·칸을 한 번 눌러 미리 보는 중인지.
