@@ -88,7 +88,7 @@ func next() -> void:
 
 func _show_step() -> void:
 	_shown = _now
-	overlay.show_guide(step().text, _now + 1, _due.size(), _spot(), step().beside)
+	overlay.show_guide(step().text, _now + 1, _due.size(), _spot(), step().beside and _only_first_target())
 	overlay.next_button.grab_focus()
 
 
@@ -130,6 +130,12 @@ func _spot() -> TutorialOverlay.Spot:
 	spot.rect = target_rect(_due[_now]).grow(1.0)
 	spot.pressed_here = true
 	return spot
+
+
+## 짚는 것이 첫 이름의 칸뿐인지. 가방 칸까지 짚으면 옆의 빈 칸이 놓을 곳이라 창으로 덮지 않는다.
+func _only_first_target() -> bool:
+	return Array(step().targets.slice(1)).all(func(pattern: String) -> bool:
+		return get_parent().find_children(pattern, "Control", true, false).all(func(node: Node) -> bool: return not (node as Control).is_visible_in_tree()))
 
 
 ## index번째 걸음이 짚는 칸들을 모두 감싸는 사각형. 화면에 없으면 넓이가 0이다.

@@ -82,6 +82,10 @@ static var MOVE_AGAIN: String:
 static var AIM_UNIT: String:
 	get:
 		return TranslationServer.tr("대상을 좌클릭하세요.")
+## 고른 스킬이 닿는 대상이 하나도 없을 때.
+static var NO_TARGET: String:
+	get:
+		return TranslationServer.tr("닿는 대상이 없습니다. 다른 스킬을 누르세요.")
 static var AIM_CELL: String:
 	get:
 		return TranslationServer.tr("쓸 칸을 좌클릭하세요.")
@@ -137,7 +141,7 @@ class GuideStep extends RefCounted:
 	## 짚을 버튼이나 칸의 이름. 끝에 `*`를 붙이면 그 이름으로 시작하는 것을 모두 감싼다. 여럿이면 함께 감싸고, 화면에 하나도 없으면 짚을 수 있는 다음 걸음으로 간다.
 	var targets: PackedStringArray
 	var text: String
-	## 짚은 곳의 오른쪽에 자리가 있으면 창을 그 옆에 둔다. 아래에 두면 다음 줄의 제목을 가리는 곳에 쓴다.
+	## 첫 이름의 칸만 짚고 그 오른쪽에 자리가 있으면 창을 그 옆에 둔다. 아래에 두면 다음 줄의 제목을 가리는 곳에 쓴다.
 	var beside: bool
 
 	func _init(step_targets: Array[String], step_text: String, step_beside: bool = false) -> void:

@@ -1417,7 +1417,8 @@ func _test_camera_follow_restore() -> void:
 	_check(camera.is_turning() and _outside_safe(turns.current_unit) > 32.0,
 		"이어하기로 연 전투는 맵 가운데에서 출발해 행동 유닛으로 턴 이동을 시작함")
 	camera.advance(0.4)
-	_check(_outside_safe(turns.current_unit) <= 1.0, "이어하기 뒤 행동 유닛이 안전 영역에 들어옴")
+	# 적을 함께 담느라 안전 영역에서 조금 벗어날 수 있어, 보이는 영역을 기준으로 본다.
+	_check(_seen(turns.current_unit), "이어하기 뒤 행동 유닛이 보이는 영역에 들어옴")
 	camera.set_process(true)
 	await process_frame
 

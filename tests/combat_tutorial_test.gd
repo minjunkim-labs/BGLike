@@ -529,6 +529,10 @@ func _test_guide_while_busy_or_other_action() -> void:
 	await process_frame
 	_check(_text() == TutorialContent.AIM_CELL and _tutorial.overlay.spots().is_empty(),
 		"공격 단계에서 다른 동작을 고르면 그 동작을 쓰는 법을 말함: " + _text())
+	_battle.call("_on_action_selected", "shove")
+	await process_frame
+	var reaches: bool = _units.any(func(unit: CombatUnit) -> bool: return actions.can_target(actor, unit, "shove"))
+	_check(_text() == (TutorialContent.AIM_UNIT if reaches else TutorialContent.NO_TARGET), "밀칠 대상이 없으면 없다고 말함: " + _text())
 	(_battle.get("selection") as CombatSelection).reset()
 	_battle.call("_update_turn_ui")
 	_actions.busy = true

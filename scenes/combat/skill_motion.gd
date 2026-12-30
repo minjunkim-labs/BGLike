@@ -119,8 +119,7 @@ func _draw() -> void:
 			elif now >= 0.67 and now < 0.86:
 				_draw_spark(Vector2(1.75, 0))
 		"rock_wall":
-			if now > 0.4:
-				_draw_tile(Vector2(1, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
+			_draw_tile(Vector2(1, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
 			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
 			_draw_piece(Vector2(1, 0), WALL, STONE_COLOR, 0.0, ceili(_progress(now, 0.6, 0.35) * WALL.size()))
 			_draw_piece(Vector2(2, 0), PAWN, ENEMY_COLOR)
@@ -133,8 +132,7 @@ func _draw() -> void:
 			if reach > 0.0 and now < 1.55:
 				_draw_vine(Vector2(0.3, 0), Vector2(0.3 + (enemy - 0.6) * reach, 0))
 		"stone_fairy":
-			if now > 0.4:
-				_draw_tile(Vector2(2, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
+			_draw_tile(Vector2(2, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
 			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
 			var rise: float = _progress(now, 0.8, 0.35)
 			if rise > 0.0:
@@ -142,8 +140,9 @@ func _draw() -> void:
 		"sweep":
 			for index: int in range(1, _cells.size()):
 				var start: float = 0.4 + (index - 1) * 0.16
-				if now >= start:
-					_draw_tile(_cells[index], HIT_COLOR if now < start + 0.16 else HIT_COLOR.darkened(0.35), HIT_COLOR)
+				# 휘두르기 전에도 맞을 칸을 칠해, 어느 순간에 봐도 어디가 맞는지 읽힌다.
+				var struck: bool = now >= start and now < start + 0.16
+				_draw_tile(_cells[index], HIT_COLOR if struck else HIT_COLOR.darkened(0.45), HIT_COLOR)
 			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
 		_:
 			assert(false, "움직이는 그림이 없는 스킬: " + _skill)

@@ -22,7 +22,7 @@ const ABILITY_WIDTH: float = 36.0
 const ABILITY_NAME_LENGTH: int = 2
 const HIT_POINTS_WIDTH: float = 38.0
 ## 회복할 막을 알리는 띠의 바탕.
-const RECOVERY_GROUND: Color = Color(0.09, 0.1, 0.13, 0.85)
+const RECOVERY_GROUND: Color = Color(Color("090b0e"), 0.85)
 const TEXT_COLOR: Color = Color("f2e9d8")
 const DIM_COLOR: Color = Color("9aa3b2")
 ## 강조 단일 색(DESIGN.md의 「글자와 강조」, #911).

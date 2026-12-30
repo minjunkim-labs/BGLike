@@ -498,7 +498,9 @@ func _chosen_action_text(actor: CombatUnit) -> String:
 		CombatActionRules.TargetMode.SELF, CombatActionRules.TargetMode.NONE:
 			return TutorialContent.SKILL_AGAIN
 		CombatActionRules.TargetMode.TARGET_UNIT:
-			return TutorialContent.AIM_UNIT
+			var action: String = _selection.selected_action
+			return (TutorialContent.AIM_UNIT if _actions.units.any(func(unit: CombatUnit) -> bool: return _actions.can_target(actor, unit, action))
+				else TutorialContent.NO_TARGET)
 	return TutorialContent.AIM_CELL
 
 

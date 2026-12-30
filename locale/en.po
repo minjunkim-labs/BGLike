@@ -3763,6 +3763,10 @@ msgid "대상을 좌클릭하세요."
 msgstr "Left-click a target."
 
 #: scenes/combat/tutorial_content.gd
+msgid "닿는 대상이 없습니다. 다른 스킬을 누르세요."
+msgstr "No target in reach. Pick another skill."
+
+#: scenes/combat/tutorial_content.gd
 msgid "쓸 칸을 좌클릭하세요."
 msgstr "Left-click a tile."
 
