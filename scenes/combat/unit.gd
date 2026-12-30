@@ -101,7 +101,7 @@ const SPRITE_SCALE: float = 0.5
 const BODY_POINT: Vector2 = Vector2(32, 28)
 ## 근접 동작을 하는 원거리 유닛의 자세(art/units/<id>/bash). 없는 유닛은 공격 그림을 쓴다.
 const BASH_STATE: String = "bash"
-## 여러 장으로 그린 기본 공격의 장별 기본 시간(초). 여기에 없는 유닛은 두 장을 12fps로 잇는다.
+## 여러 장으로 그린 기본 공격의 장별 기본 시간(초). 여기에 없는 유닛은 두 장(준비, 타격)을 CombatPresentation이 몸의 움직임과 함께 넘긴다.
 ## 전체 속도 0.7에서 전사는 준비 0.05, 치켜들기 0.071, 내려치기 0.05, 타격 0.1, 되돌리기 0.079+0.06초로 합계 0.41초다.
 const SWING_FRAME_TIMES: Dictionary[String, Array] = {
 	"warrior": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042],
@@ -110,6 +110,9 @@ const SWING_FRAME_TIMES: Dictionary[String, Array] = {
 }
 ## 여러 장 공격에서 굴림을 기다리는 장. 전사는 칼을 치켜들고, 궁수는 시위를 끝까지 당기고, 마법사는 지팡이를 치켜든다.
 const SWING_RAISED_FRAME: int = 1
+## 두 장짜리 공격과 후려치기의 준비 장과 타격 장.
+const SIMPLE_RAISED_FRAME: int = 0
+const SIMPLE_STRIKE_FRAME: int = 1
 ## 칼이 닿거나 화살·쐐기돌이 떠나는 장.
 const SWING_STRIKE_FRAMES: Dictionary[String, int] = {"warrior": 3, "archer": 2, "mage": 3}
 const PORTRAIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/%s/000.png"
@@ -197,6 +200,11 @@ var body_offset_y: float = 0.0:
 var recoil_offset: Vector2 = Vector2.ZERO:
 	set(value):
 		recoil_offset = value
+		queue_redraw()
+## 공격할 때 몸을 젖히거나 내미는 거리와 기다리는 동안의 숨쉬기. 그림만 옮기고 position·칸은 바꾸지 않는다.
+var pose_offset: Vector2 = Vector2.ZERO:
+	set(value):
+		pose_offset = value
 		queue_redraw()
 var initiative_roll: int = 0
 var movement_left: int = MOVEMENT_PER_TURN
@@ -1148,7 +1156,7 @@ func _draw() -> void:
 		Color("f2e9d8") if is_previewed else get_team_color())
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("outline_color", edge)
 	(_silhouette.material as ShaderMaterial).set_shader_parameter("fill_alpha", 0.22 if is_occluded else 0.0)
-	_silhouette.position = Vector2(0, floor_offset_y + body_offset_y) + recoil_offset
+	_silhouette.position = Vector2(0, floor_offset_y + body_offset_y) + recoil_offset + pose_offset
 	_sprite.position = _silhouette.position
 	var tint: Color = Color("8a939b") if is_cover_blocked else Color.WHITE
 	tint.a = 0.5 if stealthed else 1.0

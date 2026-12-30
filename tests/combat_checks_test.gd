@@ -1035,7 +1035,7 @@ func _test_water_preview() -> void:
 		"물 위의 적도 같은 불리 " + str(preview.reasons))
 
 
-## 명중률 표의 `내 굴림`과 `20면 중 n면`. 플레이어가 이 수로 셈한 값이 표의 확률과 같아야 한다.
+## 명중률 표의 `내 굴림`과 무조건 빗나가거나 맞는 면. 플레이어가 이 수로 셈한 맞는 면의 수가 표의 확률과 같아야 한다.
 func _test_preview_roll_range() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
 	warrior.dice_level = 1
@@ -1045,7 +1045,7 @@ func _test_preview_roll_range() -> void:
 	var fill: Callable = func(armor_class: int) -> String:
 		preview.armor_class = armor_class
 		CombatGrid.new().fill_chances(preview, warrior, CombatUnit.Ability.STRENGTH)
-		return "%d~%d %d/%d" % [preview.lowest_roll, preview.highest_roll, preview.hit_faces(), preview.sides]
+		return "%d~%d %d/%d" % [preview.lowest_roll, preview.highest_roll, roundi(preview.base_chance * preview.sides), preview.sides]
 	# d20의 눈 6~24에 레벨 1 + 힘 가감 2 + 명중 가산 1 + 전투의 함성 2.
 	_check(fill.call(15) == "12~30 16/20" and is_equal_approx(preview.base_chance, 0.8), "굴림의 범위에 레벨·장비·명중 가산을 모두 더함: " + fill.call(15))
 	_check(fill.call(1) == "12~30 19/20", "절대실패면은 AC가 낮아도 맞는 면이 아님: " + fill.call(1))
@@ -1378,14 +1378,15 @@ func _test_scene_input() -> void:
 	# F를 누르면 계산이 아래에 펼쳐지고 한 번 더 누르면 접힌다.
 	_press_detail_key()
 	await process_frame
-	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중 (20면 중 15면)\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
+	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중\n20면 중 1면은 무조건 빗나감\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
-	# 숫자만 읽고 100%로 여기지 않게, 굴림 옆에 절대실패면을 그림으로 둔다. 절대성공면은 있을 때만 둔다.
-	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "내 굴림 옆에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
+	# 굴림이 AC보다 늘 높아도 100%로 여기지 않게, 절대실패면의 그림 옆에 뜻을 적는다. 절대성공면은 있을 때만 둔다.
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure"]), "무조건 빗나가는 줄에 × 주사위 면: " + str(_die_faces(hud.aim_tag)))
 	units[1].absolute_faces = {CombatUnit.Ability.AGILITY: 1, CombatUnit.Ability.FINESSE: 1, CombatUnit.Ability.STRENGTH: 1}
 	battle.call("_update_turn_ui")
 	await process_frame
-	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure", "die_success"]), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
+	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure", "die_success"])
+		and "\n20면 중 1면은 무조건 명중" in hud.aim_tag.shown_text(), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
 	units[1].absolute_faces = {}
 	battle.call("_update_turn_ui")
 	await process_frame

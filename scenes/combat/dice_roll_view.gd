@@ -1,10 +1,13 @@
 class_name CombatDiceRollView
 extends Control
-## 굴림 하나를 굴리는 유닛 머리 위의 주사위 그림으로 보인다. 기준값, 주사위의 면 수, 더할 값은 굴리기 전부터 보이고,
-## 멈추면 나온 눈이 주사위 앞면에, 합계가 그 옆에, 판정 단어가 아래에 나온다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
-## 결과는 CombatChecks가 이미 확정했다. 머리 위가 HUD에 걸리거나 유닛이 쏘려는 참이면 유닛 옆에 둔다.
+## 굴림 하나를 굴리는 유닛 곁의 주사위 그림으로 보인다. 위에서 아래로 기준값, 주사위, 더하는 식(더할 값이 있을 때만), 판정 단어를
+## 한 줄씩 가운데에 둔다. 기준값과 더할 값은 굴리기 전부터 보인다. 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보인다.
+## 결과는 CombatChecks가 이미 확정했다. 명중굴림은 겨눈 쪽의 반대편 옆에, 내성굴림은 머리 위에 둔다.
+## 결과가 멈추면 잠깐 뒤 play()가 돌아가 때리거나 쏘고, 창은 맞는 순간과 피해 숫자가 나온 뒤까지 남는다.
 
-## 보이던 굴림이 닫혀 다음 차례로 넘어갔다.
+## 이 굴림의 결과가 나왔다.
+signal settled(roll: CombatDiceRoll)
+## 앞 굴림의 결과를 다 보여 다음 굴림이 시작해도 된다.
 signal _turn_passed
 
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
@@ -16,12 +19,18 @@ const FAILURE_SOUND: AudioStream = preload("res://scenes/combat/audio/roll_fail.
 
 ## 굴림 하나의 시간. 매우 빠르게 끝나야 하며 정확한 값은 직접 플레이로 정한다.
 const TUMBLE_TIME: float = 0.45
-const HOLD_TIME: float = 0.8
-## 명중굴림에서 절대성공·절대실패면이 나왔을 때 결과를 보이는 시간(#488, #727). 임시값이며 플레이 후 정한다.
+## 결과가 나온 뒤 때리거나 쏘기까지 읽는 시간. 넘기면 SKIPPED_RELEASE_TIME으로 줄인다. 명중굴림의 절대면은 조금 더 멈춘다.
+const RELEASE_TIME: float = 0.3
+const ABSOLUTE_HIT_RELEASE_TIME: float = 0.45
+const SKIPPED_RELEASE_TIME: float = 0.08
+## 다음 굴림이 와도 결과를 지키는 최소 시간. 명중굴림의 절대성공·절대실패면은 더 길다(#488, #727).
 ## 내성굴림의 절대면은 강조만 두고 시간은 늘리지 않는다.
+const HOLD_TIME: float = 0.8
 const ABSOLUTE_HIT_HOLD_TIME: float = 1.1
-## 결과 표시가 끝난 뒤 사라지는 시간(#514). 임시값이며 플레이 후 정한다.
-## 차례는 페이드를 기다리지 않고 넘기며, 다음 굴림이 오면 페이드를 끊는다.
+## 다음 굴림이 없을 때 결과가 남는 시간. 맞는 순간과 피해 숫자가 창과 함께 보인다.
+const LINGER_TIME: float = 1.6
+const ABSOLUTE_HIT_LINGER_TIME: float = 1.9
+## 결과 표시가 끝난 뒤 사라지는 시간(#514). 임시값이며 플레이 후 정한다. 다음 굴림이 오면 페이드를 끊는다.
 const FADE_TIME: float = 0.3
 const FACE_CHANGES: int = 8
 ## 결과 효과 전체 시간. HOLD_TIME보다 짧아 표시 시간·차례·페이드 시점을 바꾸지 않는다. 임시값이며 플레이 후 정한다(#626).
@@ -49,33 +58,30 @@ const SHARD_COLOR: Color = Color("7a4a94")
 ## 불티와 파편 한 점의 크기.
 const EFFECT_DOT: Vector2 = Vector2(2.0, 2.0)
 ## 굴리는 동안의 튐: 바닥에 닿는 때(초)와 그 앞에 떠오른 높이(논리px). 갈수록 낮아지고, 닿는 때는 굴림 소리의 틱
-## (0.05초마다, 마지막은 0.40초의 큰 틱)에 맞췄다. 첫 튐은 던진 주사위가 떨어지는 반쪽만 보인다.
+## (0.05초마다, 마지막은 0.40초의 큰 틱)에 맞췄다. 위의 기준값 글자를 덮지 않는 높이다. 첫 튐은 던진 주사위가 떨어지는 반쪽만 보인다.
 const BOUNCE_LANDINGS: Array[float] = [0.10, 0.25, 0.40]
-const BOUNCE_HEIGHTS: Array[float] = [9.0, 8.0, 4.0]
+const BOUNCE_HEIGHTS: Array[float] = [6.0, 5.0, 3.0]
 ## 사라지는 동안 위로 떠오르는 거리(논리px)와 한 칸 시간. 페이드(FADE_TIME)와 같은 Tween 안에서 돈다.
 const LIFT_MAX: int = 2
 const LIFT_STEP_TIME: float = 0.1
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 const DIE_SIZE: float = DiceArt.SIDE
 const DIE_SPACING: float = 2.0
-## 능력치 아이콘 표시 크기(48 원본의 0.25배 = 12 논리px)와 면 수 글자와의 간격(#795).
+## 능력치 아이콘 표시 크기(48 원본의 0.25배 = 12 논리px)와 기준값 글자와의 간격(#795).
 const ABILITY_ICON_SIZE: float = float(CombatUnit.ABILITY_ICON_SIZE)
 const ABILITY_ICON_GAP: float = 3.0
-## 주사위 왼쪽 두 줄의 가운데 높이. 위는 기준값, 아래는 굴리는 능력치와 면 수(d20)다.
-const TARGET_ROW_Y: float = 17.0
-const SIDES_ROW_Y: float = 33.0
-## 주사위 줄(48) 아래에 판정 단어 줄(12)을 둔 패널. 머리 위에서는 아랫변이 머리 점이다.
-const WORD_ROW_Y: float = DIE_SIZE
-const WORD_ROW_HEIGHT: float = 12.0
-const PANEL_SIZE: Vector2 = Vector2(140.0, 60.0)
-## 화면 밖 주사위 자리의 윗변. 턴 순서 막대(아랫변 y 49) 아래이고 맵 중앙 영역 C(y 128~)와 겹치지 않는다.
-const OFFSCREEN_TOP: float = 64.0
+## 위에서 아래로 기준값 줄, 주사위, 식 줄(더할 값이 있을 때만), 판정 단어 줄의 높이. 줄은 모두 가운데에 맞춘다.
+const GOAL_ROW_HEIGHT: float = 16.0
+const SUM_ROW_HEIGHT: float = 13.0
+const WORD_ROW_HEIGHT: float = 13.0
+## 주사위 하나일 때의 폭. 가장 긴 판정 단어가 들어간다. 머리 위에서는 패널 아랫변이 머리 점이다.
+const PANEL_WIDTH: float = 64.0
+## 화면 밖 주사위 자리의 윗변. 배경 여백까지 더해 턴 순서 막대(아랫변 y 49) 바로 아래다.
+const OFFSCREEN_TOP: float = 56.0
 ## 머리 위 점: get_status_label_y()에서 위로 올리는 거리(맵 px). 상태 아이콘 줄 윗변(get_status_label_y() - 5)보다 9 위다.
 const HEAD_RISE: float = 14.0
 ## 머리 위 점을 더 올리는 거리(논리 px). 1배 확대에서도 배경 패널이 상태 아이콘을 덮지 않는다.
 const OVERHEAD_GAP: float = 8.0
-const SIDE_LABEL_GAP: float = 3.0
-const SIDE_LABEL_WIDTH: float = 60.0
 const POINTER_SIZE: float = 5.0
 const OUTLINE_SIZE: int = 2
 ## 주사위·글자 묶음을 감싸는 배경 패널 여백과 색(#727). 뒤의 바닥 무늬가 글자에 섞이지 않게 불투명하다.
@@ -144,9 +150,9 @@ var _selected: int = 0
 ## 패널 왼쪽 위(화면 논리 좌표)와 화면 밖 자리에 있는지. 굴리는 유닛을 따라 매 프레임 다시 정한다.
 var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
-## 유닛 옆에 두었는가. 머리 위가 가렸거나 쏘려는 유닛이다.
+## 유닛 옆에 두었는가. 명중굴림이거나 머리 위가 가렸다.
 var _beside: bool = false
-## 쏘려는 유닛이 겨눈 쪽의 반대편(1 오른쪽, -1 왼쪽). 쏘는 굴림이 아니면 0이다. 창이 사라지는 동안 유닛이 돌아서도 창은 자리를 지킨다.
+## 굴리는 유닛이 겨눈 쪽의 반대편(1 오른쪽, -1 왼쪽). 명중굴림이 아니면 0이다. 창이 남아 있는 동안 유닛이 돌아서도 창은 자리를 지킨다.
 var _behind: float = 0.0
 ## 옆에 둔 패널이 가리키는 몸 가운데(화면 논리 좌표).
 var _body: Vector2 = Vector2.ZERO
@@ -154,12 +160,18 @@ var _head: Vector2 = Vector2.INF
 var _summary_text: String = ""
 ## 어떤 결과가 나와도 모자라지 않은 배경 패널(패널 원점 기준). 자리는 이 크기로 정해, 굴리는 눈이나 결과 글자가 바뀌어도 옆으로 튀지 않는다.
 var _reserved_rect: Rect2 = Rect2()
+## 이 굴림의 패널 크기. 주사위 수와 더할 값이 있는지로 정하며 결과에 따라 바뀌지 않는다.
+var _panel: Vector2 = Vector2.ZERO
 ## 먼저 온 굴림부터 하나씩 보인다. _tickets는 받은 굴림 수, _serving은 지금 보이는 차례다.
 var _tickets: int = 0
 var _serving: int = 0
+## play()가 아직 돌아가지 않은 굴림 수와 지금 단계의 타이머, 결과를 지키는 타이머. 넘기면 타이머를 바로 끝낸다.
+var _waiting: int = 0
+var _stage_timer: SceneTreeTimer
+var _hold_timer: SceneTreeTimer
+var _skipped: bool = false
 var _summary: Label
 var _target: Label
-var _sides: Label
 var _total: Label
 var _backdrop: Control
 var _backdrop_rect: Rect2 = Rect2()
@@ -184,35 +196,83 @@ func _ready() -> void:
 	_art.draw.connect(_draw_art)
 	_pointer = _make_layer("Pointer")
 	_pointer.draw.connect(_draw_pointer)
-	_target = _make_label("Target", HORIZONTAL_ALIGNMENT_RIGHT)
-	_sides = _make_label("Sides", HORIZONTAL_ALIGNMENT_RIGHT)
-	_total = _make_label("Total", HORIZONTAL_ALIGNMENT_LEFT)
-	_summary = _make_label("Summary", HORIZONTAL_ALIGNMENT_CENTER)
-	_summary.size = Vector2(PANEL_SIZE.x, WORD_ROW_HEIGHT)
+	_target = _make_label("Target")
+	_total = _make_label("Total")
+	_summary = _make_label("Summary")
 	_roll_player = _make_player("RollSound", SoundVariants.build(
 		SoundVariants.variant_paths("res://scenes/combat/audio/", "dice_roll", ROLL_SOUND_VARIANTS), ROLL_SOUND_PITCH))
 	_success_player = _make_player("SuccessSound", SUCCESS_SOUND)
 	_failure_player = _make_player("FailureSound", FAILURE_SOUND)
 
 
-## 굴리고 결과를 잠시 보인 뒤 페이드아웃한다. 앞 굴림이 보이는 중이면 그 결과가 닫힐 때까지 차례를 기다린다.
-## 기다리지 않는 굴림(독 제거·만능팔)과 기다리는 굴림(명중·회전회오리)이 같은 차례 줄에 선다.
+## 굴리고 결과를 읽을 만큼 멈춘 뒤 돌아간다. 창은 뒤에 남아 있다가 스스로 사라진다(_close_later).
+## 앞 굴림의 결과를 지키는 동안은 차례를 기다린다. 기다리지 않는 굴림(독 제거·만능팔)과 기다리는 굴림(명중·회전회오리)이 같은 차례 줄에 선다.
 func play(roll: CombatDiceRoll) -> void:
 	var ticket: int = _tickets
 	_tickets += 1
+	_waiting += 1
 	while ticket != _serving:
 		await _turn_passed
 	_begin(roll)
-	await get_tree().create_timer(TUMBLE_TIME, false).timeout
+	_skipped = false
+	await _pause(TUMBLE_TIME)
 	_settle()
-	await get_tree().create_timer(hold_time(roll), false).timeout
+	settled.emit(roll)
+	_close_later(roll, ticket)
+	await _pause(SKIPPED_RELEASE_TIME if _skipped else release_time(roll))
+	_waiting -= 1
+
+
+## 부른 쪽이 굴림을 기다리는 중인가. 이때 넘길 수 있다.
+func is_waiting() -> bool:
+	return _waiting > 0
+
+
+## 굴리는 중이면 바로 결과를 보이고, 결과를 읽는 중이면 바로 다음으로 넘긴다. 결과 창은 그대로 남아 읽을 수 있다.
+func skip() -> void:
+	if not is_waiting():
+		return
+	_skipped = true
+	for timer: SceneTreeTimer in [_stage_timer, _hold_timer]:
+		if timer != null:
+			timer.time_left = 0.0
+
+
+## 남아 있는 결과 창을 바로 거둔다. 굴림을 기다리는 중이면 두어 결과를 가리지 않는다.
+func dismiss() -> void:
+	if not is_waiting():
+		_fade_out()
+
+
+## 화면에 보이는 창의 자리. 안 보이면 빈 사각형이다.
+func window_rect() -> Rect2:
+	return _backdrop_rect if visible and _roll != null else Rect2()
+
+
+func _pause(time: float) -> void:
+	_stage_timer = get_tree().create_timer(time, false)
+	await _stage_timer.timeout
+
+
+## 결과를 HOLD_TIME만큼 지킨 뒤 다음 굴림에 차례를 넘기고, 다음 굴림이 없으면 LINGER_TIME까지 남긴다.
+func _close_later(roll: CombatDiceRoll, ticket: int) -> void:
+	_hold_timer = get_tree().create_timer(hold_time(roll), false)
+	await _hold_timer.timeout
+	_serving += 1
+	_turn_passed.emit()
+	await get_tree().create_timer(linger_time(roll) - hold_time(roll), false).timeout
+	if _tickets == ticket + 1:
+		_fade_out()
+
+
+func _fade_out() -> void:
+	if not visible or _tumbling or (_fade != null and _fade.is_valid()):
+		return
 	_fade = create_tween()
 	_fade.set_parallel(true)
 	_fade.tween_property(self, "modulate:a", 0.0, FADE_TIME)
 	_fade.tween_method(_set_lift, 0.0, FADE_TIME, FADE_TIME)
 	_fade.chain().tween_callback(hide)
-	_serving += 1
-	_turn_passed.emit()
 
 
 ## 명중굴림의 절대성공·절대실패인가. 결과를 오래 보이고 배경음을 낮추는 굴림이다.
@@ -225,11 +285,19 @@ static func ducks_music(roll: CombatDiceRoll) -> bool:
 	return is_absolute_hit(roll)
 
 
-## 결과를 보이는 시간. 명중굴림의 절대면만 늘린다.
+## 결과가 나온 뒤 때리거나 쏘기까지의 시간. 명중굴림의 절대면만 늘린다.
+static func release_time(roll: CombatDiceRoll) -> float:
+	return ABSOLUTE_HIT_RELEASE_TIME if is_absolute_hit(roll) else RELEASE_TIME
+
+
+## 다음 굴림이 와도 결과를 지키는 시간.
 static func hold_time(roll: CombatDiceRoll) -> float:
-	if is_absolute_hit(roll):
-		return ABSOLUTE_HIT_HOLD_TIME
-	return HOLD_TIME
+	return ABSOLUTE_HIT_HOLD_TIME if is_absolute_hit(roll) else HOLD_TIME
+
+
+## 다음 굴림이 없을 때 결과가 남는 시간.
+static func linger_time(roll: CombatDiceRoll) -> float:
+	return ABSOLUTE_HIT_LINGER_TIME if is_absolute_hit(roll) else LINGER_TIME
 
 
 ## 합계와 기준값의 차이. 양수면 기준을 넘긴 만큼이다.
@@ -329,14 +397,20 @@ static func grade_word(value: Grade) -> String:
 			return TranslationServer.tr("절대실패")
 
 
-## 주사위 오른쪽의 글. 굴리는 동안은 더할 값만, 멈추면 합계까지 보여 주사위의 눈부터 `14 + 3 = 17`로 읽힌다.
+## 주사위 아래의 식. 굴리는 동안은 더할 값만, 멈추면 `14 + 3 = 17`이다. 더할 값이 없으면 주사위의 눈이 곧 합계라 비운다.
 ## 절대면은 합계가 뜻이 없어 멈추면 비운다.
-static func total_text(result: CombatChecks.RollResult, settled: bool) -> String:
-	if settled and result.face != CombatChecks.Face.NORMAL:
-		return ""
+static func total_text(result: CombatChecks.RollResult, is_settled: bool) -> String:
 	var added: int = result.added()
+	if added == 0 or (is_settled and result.face != CombatChecks.Face.NORMAL):
+		return ""
 	var text: String = "%s %d" % ["-" if added < 0 else "+", absi(added)]
-	return "%s = %d" % [text, result.total] if settled else text
+	return "%d %s = %d" % [result.selected_roll, text, result.total] if is_settled else text
+
+
+## 주사위 수와 식 줄이 있는지에 따른 패널 크기.
+static func panel_size(dice_count: int, has_sum: bool) -> Vector2:
+	return Vector2(maxf(PANEL_WIDTH, dice_count * DIE_SIZE + maxi(0, dice_count - 1) * DIE_SPACING),
+		GOAL_ROW_HEIGHT + DIE_SIZE + (SUM_ROW_HEIGHT if has_sum else 0.0) + WORD_ROW_HEIGHT)
 
 
 ## 패널 왼쪽 위. head는 굴리는 유닛 머리 위 점(화면 논리 좌표)이고 패널 아랫변 가운데가 된다.
@@ -345,13 +419,6 @@ static func panel_origin(head: Vector2, panel: Vector2, screen: Rect2) -> Vector
 	if is_offscreen(head, panel, screen):
 		return Vector2(roundf(screen.position.x + (screen.size.x - panel.x) * 0.5), OFFSCREEN_TOP)
 	return (head - Vector2(panel.x * 0.5, panel.y)).round()
-
-
-## 화면 안에 있어야 하는 폭. 양옆의 글자와 배경 패널 여백(#727)은 패널 밖까지 나가므로 그 폭을 더한다.
-static func footprint(dice_count: int) -> Vector2:
-	var group: float = dice_count * DIE_SIZE + maxi(0, dice_count - 1) * DIE_SPACING
-	return Vector2(maxf(PANEL_SIZE.x, group + 2.0 * (SIDE_LABEL_GAP + SIDE_LABEL_WIDTH)) + 2.0 * BACKDROP_PAD.x,
-		PANEL_SIZE.y + 2.0 * BACKDROP_PAD.y)
 
 
 static func is_offscreen(head: Vector2, panel: Vector2, screen: Rect2, bottom_margin: float = 0.0) -> bool:
@@ -380,11 +447,12 @@ func _make_layer(layer_name: String) -> Control:
 	return layer
 
 
-func _make_label(label_name: String, alignment: HorizontalAlignment) -> Label:
+func _make_label(label_name: String) -> Label:
 	var label: Label = Label.new()
 	label.name = label_name
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.horizontal_alignment = alignment
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_outline_color", CombatUnit.OUTLINE_COLOR)
 	label.add_theme_constant_override("outline_size", OUTLINE_SIZE)
 	add_child(label)
@@ -405,11 +473,11 @@ func _begin(roll: CombatDiceRoll) -> void:
 	_settled_elapsed = 0.0
 	_lift = 0
 	_tumbling = true
+	_panel = panel_size(_dice.size(), roll.result.added() != 0)
 	_behind = _behind_side(roll)
 	_reserved_rect = _measure_reserved()
 	_target.text = "%s %d" % [roll.target_label, roll.target_value]
 	_target.add_theme_color_override("font_color", NEUTRAL_COLOR)
-	_sides.text = "d%d" % roll.sides
 	_total.text = total_text(roll.result, false)
 	_total.add_theme_color_override("font_color", NEUTRAL_COLOR)
 	_summary_text = ""
@@ -426,8 +494,7 @@ func _begin(roll: CombatDiceRoll) -> void:
 func _measure_reserved() -> Rect2:
 	_offscreen = false
 	_target.text = "%s %d" % [_roll.target_label, _roll.target_value]
-	_sides.text = "d%d" % _roll.sides
-	_total.text = "+ %d = %d" % [WIDEST, WIDEST]
+	_total.text = "" if _roll.result.added() == 0 else "%d + %d = %d" % [WIDEST, WIDEST, WIDEST]
 	var rect: Rect2 = Rect2()
 	for value: Grade in Grade.values():
 		var absolute: bool = value in [Grade.ABSOLUTE_SUCCESS, Grade.ABSOLUTE_FAILURE]
@@ -450,6 +517,10 @@ func _style_word(absolute: bool, color: Color) -> void:
 
 func _process(delta: float) -> void:
 	if _roll == null:
+		return
+	if not is_waiting() and not is_instance_valid(_roll.roller):
+		# 결과를 남겨 둔 사이 전투를 다시 만들었다. 주인 없는 창이 정해진 자리로 튀지 않게 거둔다.
+		hide()
 		return
 	if _tumbling:
 		_elapsed += delta
@@ -501,9 +572,9 @@ func _head_point() -> Vector2:
 
 
 static func _behind_side(roll: CombatDiceRoll) -> float:
-	var shooting: bool = (roll.category == CombatDiceRoll.Category.HIT and is_instance_valid(roll.roller)
-		and roll.roller.is_ranged_attack())
-	return 0.0 if not shooting else (1.0 if roll.roller.facing_left else -1.0)
+	if roll.category != CombatDiceRoll.Category.HIT or not is_instance_valid(roll.roller):
+		return 0.0
+	return 1.0 if roll.roller.facing_left else -1.0
 
 
 ## 굴리는 유닛을 따라 패널을 옮긴다. 화면 밖이면 정해진 자리에 두고 유닛 이름과 방향을 더한다.
@@ -513,15 +584,14 @@ func _update_layout() -> void:
 	_head = _head_point()
 	var screen: Rect2 = get_viewport_rect()
 	var blocked: Array[Rect2] = _blocked_rects()
-	# 쏘려는 유닛은 머리 위보다 겨눈 쪽의 반대편을 먼저 본다. 결과가 나온 뒤 날아갈 투사체와 대상을 덮지 않는다.
+	# 명중굴림은 머리 위보다 겨눈 쪽의 반대편을 먼저 본다. 창이 남아 있는 동안 맞는 대상과 피해 숫자, 투사체를 덮지 않는다.
 	_beside = _behind != 0.0 and _place_beside(screen, blocked, [_behind])
 	if not _beside:
 		_place(screen, blocked)
-	if _beside:
-		# 굴리는 동안과 멈춘 뒤에 창의 폭이 같아야 유닛 바로 옆에 붙어 있고 옆으로 흔들리지 않는다.
-		var claimed: Rect2 = _claimed_rect()
-		_backdrop_rect.position.x = claimed.position.x
-		_backdrop_rect.size.x = claimed.size.x
+	# 굴리는 동안과 멈춘 뒤에 창의 폭이 같아야 옆으로 흔들리지 않는다.
+	var claimed: Rect2 = _claimed_rect()
+	_backdrop_rect.position.x = claimed.position.x
+	_backdrop_rect.size.x = claimed.size.x
 	_backdrop.queue_redraw()
 	_art.queue_redraw()
 	_pointer.queue_redraw()
@@ -529,14 +599,14 @@ func _update_layout() -> void:
 
 ## 머리 위, 유닛 옆, 화면의 정해진 자리 순으로 비는 곳에 둔다.
 func _place(screen: Rect2, blocked: Array[Rect2]) -> void:
-	_offscreen = is_offscreen(_head, footprint(_dice.size()), screen, BACKDROP_PAD.y)
-	_origin = panel_origin(Vector2.INF if _offscreen else _head, PANEL_SIZE, screen)
+	_offscreen = is_offscreen(_head, _panel + 2.0 * BACKDROP_PAD, screen, BACKDROP_PAD.y)
+	_origin = panel_origin(Vector2.INF if _offscreen else _head, _panel, screen)
 	_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 	var overhead: bool = not _offscreen and _fits(screen, blocked)
 	_beside = not overhead and _place_beside(screen, blocked, [1.0, -1.0])
 	_offscreen = not overhead and not _beside
 	if _offscreen:
-		_origin = panel_origin(Vector2.INF, PANEL_SIZE, screen)
+		_origin = panel_origin(Vector2.INF, _panel, screen)
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 		_clear_offscreen_spot(screen, blocked)
 
@@ -571,7 +641,7 @@ func _place_beside(screen: Rect2, blocked: Array[Rect2], sides: Array[float]) ->
 	_body = body
 	var gap: float = BESIDE_GAP * absf(canvas.get_scale().x)
 	for side: float in sides:
-		_origin = (body - PANEL_SIZE * 0.5).round()
+		_origin = (body - _panel * 0.5).round()
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
 		var rect: Rect2 = _claimed_rect()
 		var shift: float = roundf(body.x + side * gap - (rect.position.x if side > 0.0 else rect.end.x))
@@ -594,7 +664,7 @@ func _clear_offscreen_spot(screen: Rect2, blocked: Array[Rect2]) -> void:
 	var home: Vector2 = _origin
 	while not _fits(screen, blocked):
 		_origin.y += OFFSCREEN_STEP
-		if _origin.y + PANEL_SIZE.y > screen.end.y:
+		if _origin.y + _panel.y > screen.end.y:
 			_origin = home
 			break
 		_backdrop_rect = _layout_elements(_origin - Vector2(0.0, _lift))
@@ -607,32 +677,41 @@ func _ability_icon() -> Texture2D:
 	return CombatUnit.ability_icon(_roll.ability as CombatUnit.Ability)
 
 
-## 면 수 글자의 왼쪽.
-func _ability_icon_rect(base: Vector2, left: float) -> Rect2:
-	return Rect2(Vector2(roundf(left - SIDE_LABEL_GAP - _text_width(_sides) - ABILITY_ICON_GAP - ABILITY_ICON_SIZE),
-		roundf(base.y + SIDES_ROW_Y - ABILITY_ICON_SIZE * 0.5)), Vector2.ONE * ABILITY_ICON_SIZE)
+## 기준값 글자의 왼쪽. 아이콘과 글자를 한 묶음으로 가운데에 맞춘다.
+func _ability_icon_rect(base: Vector2) -> Rect2:
+	var group: float = ABILITY_ICON_SIZE + ABILITY_ICON_GAP + _text_width(_target)
+	return Rect2(Vector2(roundf(base.x + (_panel.x - group) * 0.5),
+		roundf(base.y + (GOAL_ROW_HEIGHT - ABILITY_ICON_SIZE) * 0.5)), Vector2.ONE * ABILITY_ICON_SIZE)
 
 
 func _layout_elements(base: Vector2) -> Rect2:
-	var group: float = _group_width()
-	var left: float = base.x + PANEL_SIZE.x * 0.5 - group * 0.5
-	for row: Array in [[_target, TARGET_ROW_Y], [_sides, SIDES_ROW_Y]]:
-		var label: Label = row[0]
-		label.size.x = SIDE_LABEL_WIDTH
-		label.position = Vector2(roundf(left - SIDE_LABEL_GAP - SIDE_LABEL_WIDTH), roundf(base.y + row[1] - label.size.y * 0.5))
-	_total.position = Vector2(roundf(left + group + SIDE_LABEL_GAP), roundf(base.y + (DIE_SIZE - _total.size.y) * 0.5))
 	var word: String = _summary_text
 	if _offscreen and _roll.roller != null and is_instance_valid(_roll.roller):
 		var owner_name: String = _roll.roller.get_display_name()
 		word = owner_name if word.is_empty() else "%s · %s" % [owner_name, word]
 	_summary.text = word
-	var summary_width: float = _text_width(_summary)
-	var summary_box_width: float = maxf(PANEL_SIZE.x, ceilf(summary_width))
-	var summary_box_height: float = maxf(WORD_ROW_HEIGHT, ceilf(_summary.get_minimum_size().y))
-	_summary.size = Vector2(summary_box_width, summary_box_height)
-	_summary.position = Vector2(roundf(base.x + (PANEL_SIZE.x - summary_box_width) * 0.5),
-		roundf(base.y + WORD_ROW_Y + (WORD_ROW_HEIGHT - summary_box_height) * 0.5))
-	return _compute_backdrop_rect(base, left, group, summary_width)
+	var die_end: float = base.y + GOAL_ROW_HEIGHT + DIE_SIZE
+	var sum_height: float = SUM_ROW_HEIGHT if _roll.result.added() != 0 else 0.0
+	var icon_width: float = ABILITY_ICON_SIZE + ABILITY_ICON_GAP if _ability_icon() != null else 0.0
+	_place_row(_target, base.x + icon_width * 0.5, base.y, GOAL_ROW_HEIGHT)
+	_place_row(_total, base.x, die_end, sum_height)
+	# 절대면은 식이 비므로 단어를 두 줄의 가운데에 둔다.
+	var word_top: float = die_end + (sum_height if not _total.text.is_empty() or _tumbling else 0.0)
+	_place_row(_summary, base.x, word_top, base.y + _panel.y - word_top)
+	var rect: Rect2 = Rect2(base, _panel)
+	for label: Label in [_target, _total, _summary]:
+		if not label.text.is_empty():
+			var width: float = _text_width(label) + (icon_width if label == _target else 0.0)
+			rect = rect.merge(Rect2(base.x + (_panel.x - width) * 0.5, base.y, width, _panel.y))
+	rect = rect.grow_individual(BACKDROP_PAD.x, BACKDROP_PAD.y, BACKDROP_PAD.x, BACKDROP_PAD.y)
+	var top_left: Vector2 = rect.position.floor()
+	return Rect2(top_left, rect.end.ceil() - top_left)
+
+
+## 글 한 줄을 패널 폭의 가운데, top부터 height까지의 가운데에 둔다.
+func _place_row(label: Label, left: float, top: float, height: float) -> void:
+	label.size = Vector2(maxf(_panel.x, ceilf(_text_width(label))), label.get_minimum_size().y)
+	label.position = Vector2(roundf(left + (_panel.x - label.size.x) * 0.5), roundf(top + (height - label.size.y) * 0.5))
 
 
 func _text_width(label: Label) -> float:
@@ -640,24 +719,6 @@ func _text_width(label: Label) -> float:
 		return 0.0
 	return maxf(label.get_minimum_size().x, label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		label.get_theme_font_size("font_size")).x)
-
-
-## 주사위와 양옆의 글·아이콘·판정 단어 줄을 모두 감싸는 배경 패널 사각형(정수 논리 px, #727, #795).
-func _compute_backdrop_rect(base: Vector2, left: float, group: float, summary_width: float) -> Rect2:
-	var min_x: float = left - SIDE_LABEL_GAP - maxf(_text_width(_target), _text_width(_sides))
-	if _ability_icon() != null:
-		min_x = minf(min_x, _ability_icon_rect(base, left).position.x)
-	var max_x: float = left + group + SIDE_LABEL_GAP + _text_width(_total)
-	var min_y: float = base.y
-	var max_y: float = base.y + DIE_SIZE
-	if not _summary.text.is_empty():
-		var summary_left: float = _summary.position.x + (_summary.size.x - summary_width) * 0.5
-		min_x = minf(min_x, summary_left)
-		max_x = maxf(max_x, summary_left + summary_width)
-		max_y = maxf(max_y, maxf(base.y + PANEL_SIZE.y, _summary.position.y + _summary.size.y))
-	var top_left: Vector2 = Vector2(floorf(min_x - BACKDROP_PAD.x), floorf(min_y - BACKDROP_PAD.y))
-	var bottom_right: Vector2 = Vector2(ceilf(max_x + BACKDROP_PAD.x), ceilf(max_y + BACKDROP_PAD.y))
-	return Rect2(top_left, bottom_right - top_left)
 
 
 func _draw_backdrop() -> void:
@@ -675,14 +736,14 @@ func _draw_art() -> void:
 	if _roll == null or _dice.is_empty():
 		return
 	var base: Vector2 = _origin - Vector2(0.0, _lift)
-	var left: float = base.x + PANEL_SIZE.x * 0.5 - _group_width() * 0.5
+	var left: float = base.x + (_panel.x - _group_width()) * 0.5
 	var icon: Texture2D = _ability_icon()
 	if icon != null:
-		_art.draw_texture_rect(icon, _ability_icon_rect(base, left), false)
+		_art.draw_texture_rect(icon, _ability_icon_rect(base), false)
 	var offset: Vector2 = Vector2(0, -bounce_height(_elapsed)) if _tumbling else Vector2(die_offset(_roll.result, _settled_elapsed))
 	for index: int in range(_dice.size()):
 		var die: Die = _dice[index]
-		var at: Vector2 = Vector2(left + index * (DIE_SIZE + DIE_SPACING), base.y)
+		var at: Vector2 = Vector2(left + index * (DIE_SIZE + DIE_SPACING), base.y + GOAL_ROW_HEIGHT)
 		if _tumbling:
 			_art.draw_texture(DiceArt.rolling(_roll.sides, _frame), at + offset)
 			continue
@@ -717,7 +778,7 @@ func _draw_pointer() -> void:
 func _pointer_points() -> PackedVector2Array:
 	if _roll == null or not (_offscreen or _beside) or not _head.is_finite():
 		return PackedVector2Array()
-	var box: Rect2 = _backdrop_rect if _backdrop_rect.size != Vector2.ZERO else Rect2(_origin, PANEL_SIZE)
+	var box: Rect2 = _backdrop_rect if _backdrop_rect.size != Vector2.ZERO else Rect2(_origin, _panel)
 	var direction: Vector2
 	var base: Vector2
 	if _beside:

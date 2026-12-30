@@ -162,21 +162,21 @@ func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
 	line.custom_minimum_size.y = 1.0
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rows: Array[Control] = [line,
-		_roll_row(preview),
-		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), UiType.body(tr("AC %d 이상이면 명중") % preview.armor_class),
-			_dim(tr("(%d면 중 %d면)") % [preview.sides, preview.hit_faces()])])]
+		UiType.row([_dim(tr("내 굴림")), UiType.value("%d~%d" % [preview.lowest_roll, preview.highest_roll])]),
+		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), UiType.body(tr("AC %d 이상이면 명중") % preview.armor_class)]),
+		_face_row(UiType.Glyph.new("die_failure", FAILURE_FACE_COLOR, UiType.TEXT_COLOR),
+			tr("%d면 중 %d면은 무조건 빗나감") % [preview.sides, 1])]
+	if preview.absolute_faces > 0:
+		rows.append(_face_row(UiType.Glyph.new("die_success", SUCCESS_FACE_COLOR, OUTLINE_COLOR),
+			tr("%d면 중 %d면은 무조건 명중") % [preview.sides, preview.absolute_faces]))
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		rows.append(_dim(tr("유리: 두 번 굴려 높은 값") if preview.mode == CombatChecks.RollMode.ADVANTAGE else tr("불리: 두 번 굴려 낮은 값")))
 	return rows
 
 
-## 굴리면 나오는 것. 숫자가 없어 늘 빗나가는 절대실패면을 숫자 앞에, 늘 맞는 절대성공면이 있으면 뒤에 그림으로 둔다.
-func _roll_row(preview: CombatChecks.AttackPreview) -> HBoxContainer:
-	var items: Array[Control] = [_dim(tr("내 굴림")), UiType.Glyph.new("die_failure", FAILURE_FACE_COLOR, UiType.TEXT_COLOR),
-		UiType.value("%d~%d" % [preview.lowest_roll, preview.highest_roll])]
-	if preview.absolute_faces > 0:
-		items.append(UiType.Glyph.new("die_success", SUCCESS_FACE_COLOR, OUTLINE_COLOR))
-	return UiType.row(items)
+## 숫자와 관계없이 빗나가거나 맞는 면. 그 면의 그림 바로 옆에 뜻을 적어, 굴림이 AC보다 늘 높은데도 100%가 아닌 까닭을 알린다.
+func _face_row(face: UiType.Glyph, meaning: String) -> HBoxContainer:
+	return UiType.row([face, UiType.body(meaning)])
 
 
 func _factor(names: PackedStringArray, good: bool) -> Array[Control]:

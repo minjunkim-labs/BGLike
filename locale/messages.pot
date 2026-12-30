@@ -1220,11 +1220,19 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
+msgid "내 굴림"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "(%d면 중 %d면)"
+msgid "%d면 중 %d면은 무조건 빗나감"
+msgstr ""
+
+#: scenes/combat/aim_tag.gd
+msgid "%d면 중 %d면은 무조건 명중"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
@@ -1233,10 +1241,6 @@ msgstr ""
 
 #: scenes/combat/aim_tag.gd
 msgid "불리: 두 번 굴려 낮은 값"
-msgstr ""
-
-#: scenes/combat/aim_tag.gd
-msgid "내 굴림"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd

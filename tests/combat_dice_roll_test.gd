@@ -71,10 +71,11 @@ func _run() -> void:
 
 func _test_total_text() -> void:
 	var plus: CombatChecks.RollResult = _result([14], 14, 17, true)
-	_check(CombatDiceRollView.total_text(plus, false) == "+ 3" and CombatDiceRollView.total_text(plus, true) == "+ 3 = 17",
-		"굴리는 동안은 더할 값만, 멈추면 주사위의 14에 이어 + 3 = 17")
-	_check(CombatDiceRollView.total_text(_result([11], 11, 9, false), true) == "- 2 = 9", "음수 보정은 - 2 = 9")
-	_check(CombatDiceRollView.total_text(_result([14], 14, 14, true), true) == "+ 0 = 14", "0 보정은 + 0 = 14")
+	_check(CombatDiceRollView.total_text(plus, false) == "+ 3" and CombatDiceRollView.total_text(plus, true) == "14 + 3 = 17",
+		"굴리는 동안은 더할 값만, 멈추면 14 + 3 = 17")
+	_check(CombatDiceRollView.total_text(_result([11], 11, 9, false), true) == "11 - 2 = 9", "음수 보정은 11 - 2 = 9")
+	var plain: CombatChecks.RollResult = _result([14], 14, 14, true)
+	_check(CombatDiceRollView.total_text(plain, true).is_empty() and CombatDiceRollView.total_text(plain, false).is_empty(), "더할 값이 없으면 식을 적지 않는다")
 	for face: CombatChecks.Face in [CombatChecks.Face.ABSOLUTE_SUCCESS, CombatChecks.Face.ABSOLUTE_FAILURE]:
 		var absolute: CombatChecks.RollResult = _result([6], 6, 9, face == CombatChecks.Face.ABSOLUTE_SUCCESS, face)
 		_check(CombatDiceRollView.total_text(absolute, true).is_empty() and CombatDiceRollView.total_text(absolute, false) == "+ 3",
@@ -105,7 +106,7 @@ func _test_numbers_stay_on_the_front_facet() -> void:
 
 func _test_panel_placement() -> void:
 	var screen: Rect2 = Rect2(0, 0, 640, 360)
-	var panel: Vector2 = CombatDiceRollView.PANEL_SIZE
+	var panel: Vector2 = CombatDiceRollView.panel_size(1, true)
 	var above: Vector2 = CombatDiceRollView.panel_origin(Vector2(320.4, 200.6), panel, screen)
 	_check(above == above.round() and absf(above.x + panel.x * 0.5 - 320.4) <= 0.5 and absf(above.y + panel.y - 200.6) <= 0.5
 		and not CombatDiceRollView.is_offscreen(Vector2(320.4, 200.6), panel, screen),
@@ -116,22 +117,16 @@ func _test_panel_placement() -> void:
 		and CombatDiceRollView.is_offscreen(Vector2(700, 200), panel, screen)
 		and CombatDiceRollView.is_offscreen(Vector2.INF, panel, screen),
 		"패널이 화면을 벗어나면 화면 밖이다")
-	# 합계 글자는 패널 오른쪽 밖까지 나간다. 오른쪽 가장자리 근처 유닛은 글자가 잘리지 않게 화면 밖 자리로 간다(PR #646 리뷰, #727 배경 여백 포함).
-	_check(not CombatDiceRollView.is_offscreen(Vector2(569, 200), panel, screen)
-		and CombatDiceRollView.is_offscreen(Vector2(569, 200), CombatDiceRollView.footprint(1), screen)
-		and CombatDiceRollView.footprint(1).x == 174.0 + 2.0 * CombatDiceRollView.BACKDROP_PAD.x
-		and CombatDiceRollView.footprint(2).x == 224.0 + 2.0 * CombatDiceRollView.BACKDROP_PAD.x
-		and CombatDiceRollView.is_offscreen(Vector2(320, 359), CombatDiceRollView.footprint(1), screen,
-			CombatDiceRollView.BACKDROP_PAD.y)
-		and not CombatDiceRollView.is_offscreen(Vector2(320, 357), CombatDiceRollView.footprint(1), screen,
-			CombatDiceRollView.BACKDROP_PAD.y)
-		and not CombatDiceRollView.is_offscreen(Vector2(320, 200), CombatDiceRollView.footprint(2), screen,
-			CombatDiceRollView.BACKDROP_PAD.y),
-		"화면 밖 판정은 기준값·합계 글자 폭과 배경 패널 상하좌우 여백까지 본다")
+	_check(CombatDiceRollView.panel_size(1, false).y == panel.y - CombatDiceRollView.SUM_ROW_HEIGHT
+		and CombatDiceRollView.panel_size(2, true) == Vector2(2.0 * CombatDiceRollView.DIE_SIZE + CombatDiceRollView.DIE_SPACING, panel.y),
+		"더할 값이 없으면 식 줄만큼 낮고, 주사위가 둘이면 그만큼 넓다")
+	_check(CombatDiceRollView.is_offscreen(Vector2(320, 359), panel, screen, CombatDiceRollView.BACKDROP_PAD.y)
+		and not CombatDiceRollView.is_offscreen(Vector2(320, 357), panel, screen, CombatDiceRollView.BACKDROP_PAD.y),
+		"화면 밖 판정은 배경 패널의 아래 여백까지 본다")
 	_check(screen.encloses(spot) and spot.position == spot.position.round()
 		and absf(spot.get_center().x - 320.0) <= 0.5
-		and spot.position.y >= 49.0 and not spot.intersects(Rect2(256, 128, 128, 64)),
-		"화면 밖 자리는 가운데 위, 턴 순서 막대(아랫변 y 49) 아래이고 C와 겹치지 않는다: " + str(spot))
+		and spot.position.y - CombatDiceRollView.BACKDROP_PAD.y >= 49.0,
+		"화면 밖 자리는 가운데 위, 턴 순서 막대(아랫변 y 49) 아래다: " + str(spot))
 
 
 ## 아군 둘(0·1)과 적 둘(2·3). 연출 훅은 사건 순서를 기록하고 한 프레임을 기다린다.
@@ -425,7 +420,6 @@ func _test_scene() -> void:
 	var summary: Label = view.get_node("Summary") as Label
 	var target: Label = view.get_node("Target") as Label
 	var total: Label = view.get_node("Total") as Label
-	var sides: Label = view.get_node("Sides") as Label
 	_check(view != null and not view.visible and actions.roll_animation.is_valid(),
 		"전투 장면은 숨겨진 주사위 뷰를 가지고 훅을 연결한다")
 	var ally: CombatUnit = units.filter(func(unit: CombatUnit) -> bool: return unit.is_ally)[0]
@@ -449,46 +443,49 @@ func _test_scene() -> void:
 	# 아군의 명중굴림: 기준값을 먼저 보이고, 멈추면 합계와 색을 보인다.
 	var hit: CombatDiceRoll = CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12)
 	var finished: Array[bool] = [false]
-	# 돌아온 그 순간의 상태. 프레임 길이와 상관없이 바로 숨기지 않고 페이드 중인지 본다.
-	var fading_on_return: Array[bool] = [false]
+	# 돌아온 그 순간의 상태. 때리거나 쏘기 시작할 때 결과 창은 또렷이 남아 있다.
+	var shown_on_return: Array[bool] = [false]
 	var play: Callable = func(roll: CombatDiceRoll) -> void:
 		finished[0] = false
 		await actions.roll_animation.call(roll)
-		var tween: Tween = view.get("_fade") as Tween
-		fading_on_return[0] = view.visible and tween != null and tween.is_running()
+		shown_on_return[0] = view.visible and view.modulate.a == 1.0 and not summary.text.is_empty()
 		finished[0] = true
 	play.call(hit)
 	await process_frame
-	_check(view.visible and target.text == "AC 12" and sides.text == "d20" and total.text == "+ 3" and summary.text == "" and not finished[0],
-		"굴리는 동안 기준값, 면 수, 더할 값이 먼저 보이고 판정 단어는 아직 없다: %s %s %s" % [target.text, sides.text, total.text])
+	_check(view.visible and target.text == "AC 12" and total.text == "+ 3" and summary.text == "" and not finished[0],
+		"굴리는 동안 기준값과 더할 값이 먼저 보이고 판정 단어는 아직 없다: %s %s" % [target.text, total.text])
 	_check((view.get("_dice") as Array)[0].shown == "", "굴리는 동안 주사위에는 눈이 없다")
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	_check(summary.text.ends_with(tr("간신히 성공")) and target.text == "AC 12"
 		and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
 		"멈추면 판정 단어를 성공 색으로 보인다: " + summary.text)
-	_check(total.text == "+ 3 = 12" and (view.get("_dice") as Array)[0].shown == "9" and total.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
-		"멈추면 주사위 앞면에 눈이, 옆에 보정과 합계가 보인다: " + total.text)
+	_check(total.text == "9 + 3 = 12" and (view.get("_dice") as Array)[0].shown == "9" and total.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
+		"멈추면 주사위 앞면에 눈이, 아래에 식이 보인다: " + total.text)
 	var origin: Vector2 = view.get("_origin")
-	_check(not view.get("_offscreen") and origin == origin.round(),
-		"유닛이 화면 안이면 머리 위 정수 위치에 둔다: " + str(origin))
+	_check(not view.get("_offscreen") and view.get("_beside") and origin == origin.round(),
+		"유닛이 화면 안이면 명중굴림은 유닛 옆 정수 위치에 둔다: " + str(origin))
 	var backdrop_rect: Rect2 = view.get("_backdrop_rect")
-	_check(view.has_node("Backdrop") and backdrop_rect.size.x > CombatDiceRollView.DIE_SIZE
-		and backdrop_rect.position.x <= origin.x + CombatDiceRollView.PANEL_SIZE.x * 0.5 - CombatDiceRollView.DIE_SIZE * 0.5 - CombatDiceRollView.SIDE_LABEL_GAP
-		and backdrop_rect.end.x >= total.position.x + total.get_minimum_size().x
-		and backdrop_rect.position.y <= origin.y and backdrop_rect.end.y >= summary.position.y + summary.size.y,
-		"배경 패널은 주사위·기준값·합계·판정 단어 줄을 감싼다(#727): " + str(backdrop_rect))
+	var panel_center: float = origin.x + (view.get("_panel") as Vector2).x * 0.5
+	var rows: Array = [target, total, summary]
+	_check(backdrop_rect.encloses(Rect2(origin, view.get("_panel"))) and absf(backdrop_rect.get_center().x - panel_center) <= 1.0
+		and rows.all(func(label: Label) -> bool: return absf(label.position.x + label.size.x * 0.5 - panel_center) <= 1.0)
+		and target.position.y < total.position.y and total.position.y < summary.position.y,
+		"기준값, 주사위, 식, 판정 단어가 위에서 아래로 배경 패널 가운데에 놓인다(#727): " + str(backdrop_rect))
 	_check((view.get_node("SuccessSound") as AudioStreamPlayer).playing
 		and not (view.get_node("FailureSound") as AudioStreamPlayer).playing, "성공 결과음을 쓴다")
 	for _frame: int in range(120):
 		if finished[0]:
 			break
 		await process_frame
-	var fade: Tween = view.get("_fade") as Tween
-	_check(finished[0] and fading_on_return[0],
-		"결과를 잠시 보인 뒤 바로 숨기지 않고 페이드아웃하며, 페이드를 기다리지 않고 대기하던 쪽에 돌려준다")
+	_check(finished[0] and shown_on_return[0] and (view.get("_settled_elapsed") as float) < CombatDiceRollView.HOLD_TIME,
+		"결과를 읽을 만큼만 멈추고 창이 또렷이 남은 채 대기하던 쪽에 돌려준다: %s %.2f초" % [shown_on_return, view.get("_settled_elapsed")])
+	await create_timer(CombatDiceRollView.HOLD_TIME).timeout
+	_check(view.visible and view.modulate.a == 1.0, "때리는 순간과 피해 숫자가 나온 뒤에도 결과 창이 남아 있다")
 
 	# 실패. 앞 결과가 페이드아웃하는 중에 시작해 페이드를 끊는다. 이미 다 흐려졌어도 새 굴림은 불투명해야 한다.
-	await create_timer(CombatDiceRollView.FADE_TIME * 0.5).timeout
+	while view.modulate.a == 1.0 and view.visible:
+		await process_frame
+	var fade: Tween = view.get("_fade") as Tween
 	play.call(CombatDiceRoll.save(ally, 8, _result([3], 3, 6, false), 3, tr("DC"), 8))
 	await process_frame
 	_check(view.visible and view.modulate.a == 1.0 and not fade.is_valid() and target.text == "DC 8",
@@ -511,10 +508,10 @@ func _test_scene() -> void:
 	_check(dice[0].alpha < dice[1].alpha and not dice[0].applied and dice[1].applied
 		and dice[0].shown == "7" and dice[1].shown == "15" and dice[0].result == "" and dice[1].result == "success",
 		"적용되는 쪽만 성공 색의 테를 두르고 버려지는 쪽은 테 없이 흐리게 한다")
-	_check(total.text == "+ 3 = 18", "버린 주사위의 눈은 합계 식에 넣지 않는다: " + total.text)
+	_check(total.text == "15 + 3 = 18", "버린 주사위의 눈은 합계 식에 넣지 않는다: " + total.text)
 	var adv_backdrop: Rect2 = view.get("_backdrop_rect")
 	_check(adv_backdrop.size.x >= 2.0 * CombatDiceRollView.DIE_SIZE + CombatDiceRollView.DIE_SPACING + 2.0 * CombatDiceRollView.BACKDROP_PAD.x
-		and adv_backdrop.end.x >= total.position.x + total.get_minimum_size().x,
+		and adv_backdrop.encloses(Rect2(view.get("_origin"), view.get("_panel"))),
 		"유리·불리 주사위 2개와 합계도 배경 패널 안에 들어간다(#727): " + str(adv_backdrop))
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 	# 절대실패와 가장 낮은 일반면은 숫자가 같다. 숫자가 아니라 고른 차례로 강조한다.
@@ -524,7 +521,7 @@ func _test_scene() -> void:
 	play.call(CombatDiceRoll.hit(ally, 20, tied, 3, 5))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	dice = view.get("_dice")
-	_check(not dice[0].applied and dice[1].applied and dice[0].shown == "×" and dice[1].shown == "6" and total.text == "+ 3 = 9"
+	_check(not dice[0].applied and dice[1].applied and dice[0].shown == "×" and dice[1].shown == "6" and total.text == "6 + 3 = 9"
 		and dice[0].result == "absolute_failure" and dice[1].result == "success",
 		"숫자가 같아도 절대실패가 아닌 주사위를 강조한다: %s, %s, %s" % [dice[0].shown, dice[1].shown, total.text])
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
@@ -537,9 +534,9 @@ func _test_scene() -> void:
 	dice = view.get("_dice")
 	_check(summary.text.ends_with(tr("절대성공")) and dice[0].result == "absolute_success" and dice[0].shown == "24" and total.text == "",
 		"절대성공은 절대성공 그림과 굴린 눈만 보인다: " + summary.text + " / " + dice[0].shown)
-	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
+	await create_timer(CombatDiceRollView.LINGER_TIME - 0.05).timeout
 	_check(view.visible and view.modulate.a == 1.0, "명중굴림의 절대성공은 일반 표시 시간이 지나도 흐려지지 않고 보인다")
-	await create_timer(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME - CombatDiceRollView.HOLD_TIME).timeout
+	await create_timer(CombatDiceRollView.ABSOLUTE_HIT_LINGER_TIME - CombatDiceRollView.LINGER_TIME + 0.05).timeout
 	_check(view.modulate.a < 1.0, "명중굴림의 절대성공은 늘어난 표시 시간 뒤에 페이드아웃한다")
 
 	play.call(CombatDiceRoll.hit(ally, 20, _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 2))
@@ -549,11 +546,6 @@ func _test_scene() -> void:
 	dice = view.get("_dice")
 	_check(summary.text.ends_with(tr("절대실패")) and dice[0].result == "absolute_failure" and dice[0].shown == "×" and total.text == "",
 		"절대실패는 절대실패 그림과 ×만 보인다: " + summary.text + " / " + total.text)
-	# 머리 위 점(원점 + PANEL_SIZE.y)에서 상태 아이콘 윗변까지는 1배 확대에서 가장 가깝다.
-	var below_head: float = (view.get("_backdrop_rect") as Rect2).end.y - (view.get("_origin") as Vector2).y - CombatDiceRollView.PANEL_SIZE.y
-	var icon_top: float = (ally.get_status_layout([{}])[0]["rect"] as Rect2).position.y - ally.floor_offset_y - ally.get_status_label_y()
-	_check(below_head <= CombatDiceRollView.OVERHEAD_GAP + CombatDiceRollView.HEAD_RISE + icon_top,
-		"절대면의 배경 패널도 상태 아이콘을 덮지 않는다: %s" % below_head)
 	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 	_check(summary.text.ends_with(tr("절대실패")), "뒤 굴림은 절대면의 일반 표시 시간이 지나도 시작하지 않는다: " + summary.text)
 	await create_timer(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME - CombatDiceRollView.HOLD_TIME).timeout
@@ -573,38 +565,40 @@ func _test_scene() -> void:
 	await _test_overhead(battle, view, ally, play)
 	await _test_animation(view, ally, play, finished)
 	await _test_overlapping_rolls(actions, view, ally, play, finished)
+	await _test_skip(battle, view, ally, play, finished)
 
 	_check(actions.dice.state == dice_state, "화면 연출은 게임의 주사위 순서와 저장 상태를 바꾸지 않는다")
 	current_scene.queue_free()
 	await process_frame
 
 
-## 능력치 아이콘(#795): CombatDiceRoll.ability가 지정되면 기준값 아래, 면 수(d20) 왼쪽에
-## 12 논리px 아이콘을 두고 배경 패널 안에 감싼다. 주사위의 성공·실패 색은 그대로다.
+## 능력치 아이콘(#795): CombatDiceRoll.ability가 지정되면 기준값 왼쪽에 12 논리px 아이콘을 두고, 둘을 한 묶음으로 가운데에 맞춘다.
 func _test_ability_icon_in_view(view: CombatDiceRollView, ally: CombatUnit, play: Callable) -> void:
 	var target: Label = view.get_node("Target") as Label
-	var sides: Label = view.get_node("Sides") as Label
-	var total: Label = view.get_node("Total") as Label
-	var art: Control = view.get_node("Art") as Control
 	var roll: CombatDiceRoll = CombatDiceRoll.hit(ally, 20, _result([14], 14, 17, true), 3, 12, CombatUnit.Ability.STRENGTH)
 	_check(roll.ability == CombatUnit.Ability.STRENGTH, "CombatDiceRoll.ability 필드에 능력치가 저장된다")
 	play.call(roll)
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	var origin: Vector2 = view.get("_origin")
-	var left: float = origin.x + CombatDiceRollView.PANEL_SIZE.x * 0.5 - CombatDiceRollView.DIE_SIZE * 0.5
-	var icon_rect: Rect2 = view.call("_ability_icon_rect", origin, left) as Rect2
-	var backdrop_rect: Rect2 = view.get("_backdrop_rect")
+	var icon_rect: Rect2 = view.call("_ability_icon_rect", origin) as Rect2
+	var text_width: float = target.get_minimum_size().x
+	var text_left: float = target.position.x + (target.size.x - text_width) * 0.5
 	_check(view.call("_ability_icon") == CombatUnit.ability_icon(CombatUnit.Ability.STRENGTH)
-		and art.material == CombatDiceRollView.PIXEL_ART
-		and icon_rect.size == Vector2(12, 12)
-		and sides.text == "d20" and sides.position.x + sides.size.x <= left
-		and icon_rect.end.x <= sides.position.x + sides.size.x - sides.get_minimum_size().x
-		and icon_rect.position.y >= target.position.y + target.size.y - 4.0
-		and backdrop_rect.encloses(icon_rect)
-		and total.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
-		"기준값 아래, 면 수 왼쪽에 12 논리px 능력치 아이콘을 두고 배경 안에 감싸며 주사위 성공 색을 유지한다: icon=%s backdrop=%s" % [
-			icon_rect, backdrop_rect])
-	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
+		and icon_rect.size == Vector2(12, 12) and icon_rect.end.x <= text_left
+		and absf((icon_rect.position.x + text_left + text_width) * 0.5 - (origin.x + (view.get("_panel") as Vector2).x * 0.5)) <= 1.0
+		and icon_rect.end.y <= origin.y + CombatDiceRollView.GOAL_ROW_HEIGHT
+		and (view.get("_backdrop_rect") as Rect2).encloses(icon_rect),
+		"기준값 왼쪽에 12 논리px 능력치 아이콘을 두고 함께 가운데에 맞춘다: icon=%s text=%s" % [icon_rect, text_left])
+	await _until_hidden(view)
+
+
+## 남아 있던 결과 창이 스스로 사라질 때까지 기다린다.
+func _until_hidden(view: CombatDiceRollView) -> void:
+	for _frame: int in range(1200):
+		if not view.visible:
+			return
+		await process_frame
+	_check(false, "결과 창이 스스로 사라지지 않는다")
 
 
 ## 머리 위 표시: 유닛과 카메라를 따라가고, 유닛이 화면 밖이면 정해진 자리에 이름과 함께 보이며, 돌아오면 머리 위로 간다.
@@ -612,13 +606,18 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	var camera: CombatCamera = battle.get("camera") as CombatCamera
 	var summary: Label = view.get_node("Summary") as Label
 	var screen: Rect2 = view.get_viewport_rect()
-	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
+	# 머리 위가 턴 순서 띠에 걸리지 않게 조금 내려 세운다.
+	var stood: Vector2 = ally.position
+	ally.position += Vector2(0.0, 40.0)
+	play.call(CombatDiceRoll.save(ally, 20, _result([9], 9, 12, true), 3, tr("DC"), 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
+	# 자리만 보는 검사라 결과 창이 그사이 사라지지 않게 잡아 둔다.
+	view.set("_tumbling", true)
 	var head: Vector2 = view.get("_head")
-	var panel: Vector2 = CombatDiceRollView.PANEL_SIZE
+	var panel: Vector2 = view.get("_panel")
 	_check(head.is_finite() and not view.get("_offscreen") and (view.call("_pointer_points") as PackedVector2Array).is_empty()
 		and view.get("_origin") == CombatDiceRollView.panel_origin(head, panel, screen),
-		"아군 굴림은 그 유닛의 머리 위 점에 패널을 둔다: " + str(head))
+		"아군 내성굴림은 그 유닛의 머리 위 점에 패널을 둔다: " + str(head))
 	camera.zoom_at(Vector2(100, 100), 1)
 	camera.finish_zoom()
 	await process_frame
@@ -649,7 +648,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 		and absf(summary.position.x + summary.size.x * 0.5 - (spot.x + panel.x * 0.5)) <= 1.0
 		and off_backdrop.position.x <= summary.position.x
 		and off_backdrop.end.x >= summary.position.x + summary.size.x,
-		"140px을 넘는 긴 요약 글자도 패널 가운데에 놓이고 배경 패널 안에 들어간다(#727): summary=%s/%s backdrop=%s"
+		"패널보다 긴 요약 글자도 패널 가운데에 놓이고 배경 패널 안에 들어간다(#727): summary=%s/%s backdrop=%s"
 			% [summary.position, summary.size, off_backdrop])
 	view.set("_summary_text", saved_summary)
 	ally.position = home
@@ -686,21 +685,20 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	_check(view.get("_offscreen") == false and not beside.intersects(over) and screen.encloses(beside)
 		and (beside.position.x > current_head.x or beside.end.x < current_head.x),
 		"머리 위가 가렸으면 판정 창을 유닛 옆에 둔다: over=%s beside=%s head=%s" % [over, beside, current_head])
-	# 쏘는 유닛은 겨눈 쪽의 반대편에 두어 날아가는 화살과 대상을 덮지 않는다. 근접 유닛은 어느 쪽을 봐도 오른쪽이 먼저다.
+	# 명중굴림은 근접이든 원거리든 겨눈 쪽의 반대편에 두어 맞는 대상과 피해 숫자, 날아가는 화살을 덮지 않는다. 내성굴림은 머리 위가 먼저다.
 	var melee: CombatUnit.Kind = ally.kind
 	var faced: bool = ally.facing_left
-	# 머리 위가 비어 있으면(마지막 값) 근접 유닛은 머리 위(0), 쏘는 유닛은 그대로 반대편이다.
-	for case: Array in [[melee, false, 1.0, false], [melee, true, 1.0, false], [CombatUnit.Kind.ARCHER, false, -1.0, false],
-			[CombatUnit.Kind.ARCHER, true, 1.0, false], [melee, false, 0.0, true], [CombatUnit.Kind.ARCHER, false, -1.0, true],
-			[CombatUnit.Kind.ARCHER, true, 1.0, true]]:
+	var aimed: CombatDiceRoll = CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12)
+	view.obstacles = usual
+	for case: Array in [[melee, false, -1.0], [melee, true, 1.0], [CombatUnit.Kind.ARCHER, false, -1.0], [CombatUnit.Kind.ARCHER, true, 1.0]]:
 		ally.kind = case[0]
 		ally.facing_left = case[1]
-		view.set("_behind", CombatDiceRollView._behind_side(view.get("_roll")))
-		view.obstacles = usual if case[3] else func() -> Array[Rect2]: return [over] as Array[Rect2]
+		view.set("_behind", CombatDiceRollView._behind_side(aimed))
 		await process_frame
 		var side_box: Rect2 = view.get("_backdrop_rect")
-		_check(view.get("_beside") == (case[2] != 0.0) and (case[2] == 0.0 or signf(side_box.get_center().x - current_head.x) == case[2]),
-			"판정 창이 서는 쪽(직업, 왼쪽을 봄, 기대, 머리 위가 빔): %s %s" % [case, side_box])
+		_check(view.get("_beside") and signf(side_box.get_center().x - current_head.x) == case[2],
+			"판정 창이 서는 쪽(직업, 왼쪽을 봄, 기대): %s %s" % [case, side_box])
+	_check(CombatDiceRollView._behind_side(view.get("_roll")) == 0.0, "내성굴림은 겨눈 쪽이 없다")
 	# 창이 사라지는 동안 유닛이 돌아서도 창은 건너뛰지 않는다.
 	ally.facing_left = false
 	await process_frame
@@ -711,16 +709,18 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	view.set("_behind", 0.0)
 	await process_frame
 	# 옆도 모두 가렸으면 정해진 자리로 가고, 그 자리도 가렸으면 아래로 내린다.
-	var wall: Rect2 = Rect2(0, 0, screen.size.x, screen.size.y - 90.0)
+	var wall: Rect2 = Rect2(0, 0, screen.size.x, screen.size.y - 110.0)
 	view.obstacles = func() -> Array[Rect2]: return [wall] as Array[Rect2]
 	await process_frame
 	var spot_rect: Rect2 = view.get("_backdrop_rect")
 	_check(view.get("_offscreen") == true and not spot_rect.intersects(wall) and screen.encloses(spot_rect),
 		"옆에도 자리가 없으면 비는 곳까지 내린 정해진 자리에 둔다: %s" % spot_rect)
+	view.set("_tumbling", false)
 	# 화면 오른쪽 끝이라 왼쪽에 둔 판정 창은 굴리는 눈과 결과 글자가 바뀌어도 옆으로 튀지 않는다.
-	ally.position = home + Vector2((screen.end.x - 50.0 - current_head.x) / canvas_scale_x, 0.0)
+	ally.facing_left = false
 	view.obstacles = usual
-	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	await _until_hidden(view)
+	ally.position = home + Vector2((screen.end.x - 30.0 - current_head.x) / canvas_scale_x, 0.0)
 	var spots: Dictionary[Vector2, bool] = {}
 	var spans: Dictionary[Vector2, bool] = {}
 	for result: CombatChecks.RollResult in [_result([14], 14, 17, true), _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)]:
@@ -732,7 +732,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 			var shown: Rect2 = view.get("_backdrop_rect")
 			spans[Vector2(shown.position.x, shown.end.x)] = true
 			await process_frame
-	_check(spots.size() == 1 and (spots.keys()[0] as Vector2).x < screen.end.x - 50.0 - CombatDiceRollView.PANEL_SIZE.x * 0.5
+	_check(spots.size() == 1 and (spots.keys()[0] as Vector2).x < screen.end.x - 30.0 - (view.get("_panel") as Vector2).x * 0.5
 		and screen.encloses(view.get("_backdrop_rect")), "옆에 둔 판정 창은 어떤 결과든 굴릴 때부터 한자리에 있다: %s" % [spots.keys()])
 	var near: float = (view.get("_head") as Vector2).x - CombatDiceRollView.BESIDE_GAP * canvas_scale_x
 	_check(spans.size() == 1 and absf((spans.keys()[0] as Vector2).y - near) <= 1.0,
@@ -745,7 +745,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	await process_frame
 	_check(view.get("_beside") == true and (view.get("_backdrop_rect") as Rect2).end.x < (view.get("_head") as Vector2).x,
 		"궁수가 오른쪽으로 쏘면 판정 창은 왼쪽에 뜬다: %s" % view.get("_backdrop_rect"))
-	await create_timer(CombatDiceRollView.TUMBLE_TIME + CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	await _until_hidden(view)
 	ally.kind = melee
 	ally.facing_left = faced
 	# 실제 전투에서 위쪽 HUD 바로 아래에 선 유닛의 굴림은 HUD를 덮지 않는다. 장애물을 바꾸지 않아 전투 화면의 연결도 함께 본다.
@@ -768,7 +768,7 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	_check(view.get("_beside") == true and hud.panel_rects().has(bar)
 		and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(clear)),
 		"턴 순서 띠 아래 유닛의 판정 창은 HUD를 피해 옆에 뜬다: 창 %s, 띠 %s" % [clear, bar])
-	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	await _until_hidden(view)
 	# 가림막 바로 아래에 붙은 창이 사라지며 떠올라도 가림막을 덮지 않는다. 가장 높은 자리는 여유가 큰 성공이다.
 	play.call(CombatDiceRoll.hit(ally, 20, _result([19], 19, 22, true), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
@@ -781,25 +781,21 @@ func _test_overhead(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, 
 	_check(view.get("_beside") == true and not risen.intersects(lid) and risen.position.y - lid.end.y <= 1.0,
 		"가림막 아래에 붙은 판정 창은 떠올라도 가림막을 덮지 않는다: 창 %s, 가림막 %s" % [risen, lid])
 	view.obstacles = usual
-	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	await _until_hidden(view)
 	play.call(CombatDiceRoll.hit(ally, 20, _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE), 3, 12))
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
-	var number: Label = view.get_node("Total") as Label
 	var ink_top: float = summary.position.y + (summary.size.y - summary.get_theme_font_size("font_size")) * 0.5
 	_check(summary.get_theme_font("font") == CombatDiceRollView.ABSOLUTE_WORD_FONT and summary.text == CombatDiceRollView.grade_word(CombatDiceRollView.Grade.ABSOLUTE_FAILURE)
-		and ink_top >= (view.get("_origin") as Vector2).y + CombatDiceRollView.DIE_SIZE - 1.0
-		and number.position.y + number.size.y * 0.5 < ink_top - 6.0,
-		"절대면의 굵은 글자는 주사위와 숫자를 덮지 않음: 글자 윗변 %s, 숫자 %s" % [ink_top, Rect2(number.position, number.size)])
-	await create_timer(CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
-	ally.position = home
+		and ink_top >= (view.get("_origin") as Vector2).y + CombatDiceRollView.GOAL_ROW_HEIGHT + CombatDiceRollView.DIE_SIZE - 1.0,
+		"절대면의 굵은 글자는 주사위를 덮지 않음: 글자 윗변 %s" % ink_top)
+	await _until_hidden(view)
+	ally.position = stood
 	await process_frame
-	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
 
 
 ## 굴림·결과·사라짐 애니메이션(#626): 프레임이 넘어가고, 효과가 결과 표시 안에 끝나며, 떠오름은 정수이고,
 ## 4배속에서 같은 굴림이 약 1/4 시간에 끝난다.
 func _test_animation(view: CombatDiceRollView, ally: CombatUnit, play: Callable, finished: Array[bool]) -> void:
-	var screen: Rect2 = view.get_viewport_rect()
 	var frames: Dictionary[int, bool] = {}
 	play.call(CombatDiceRoll.hit(ally, 20, _result([6], 6, 9, false), 3, 12))
 	var started: int = Time.get_ticks_msec()
@@ -809,18 +805,19 @@ func _test_animation(view: CombatDiceRollView, ally: CombatUnit, play: Callable,
 	_check(frames.size() > 1, "굴리는 동안 굴림 프레임이 넘어간다: " + str(frames.keys()))
 	# 굴림이 멈추고 효과가 끝난 뒤, 결과 표시 시간이 끝나기 전.
 	await create_timer(0.38).timeout
-	var head: Vector2 = view.get("_head")
+	var resting: Vector2 = view.get("_origin")
+	await process_frame
 	_check(view.get("_settled_elapsed") as float >= CombatDiceRollView.EFFECT_TIME
-		and view.get("_origin") == CombatDiceRollView.panel_origin(head, CombatDiceRollView.PANEL_SIZE, screen)
+		and view.get("_origin") == resting
 		and view.get("_lift") == 0 and view.modulate.a == 1.0,
-		"효과가 끝나도 패널은 머리 위 자리에 있고 떠오르지 않는다")
+		"효과가 끝나도 패널은 제자리에 있고 떠오르지 않는다")
 	var lifts: Dictionary[int, bool] = {}
 	for _frame: int in range(240):
 		if finished[0]:
 			break
 		await process_frame
 	started = Time.get_ticks_msec()
-	while view.visible and Time.get_ticks_msec() - started < 600:
+	while view.visible and Time.get_ticks_msec() - started < 3000:
 		lifts[view.get("_lift") as int] = true
 		await process_frame
 	var all_in_range: bool = true
@@ -829,13 +826,13 @@ func _test_animation(view: CombatDiceRollView, ally: CombatUnit, play: Callable,
 	_check(all_in_range and lifts.keys().max() == CombatDiceRollView.LIFT_MAX and not view.visible and view.get("_lift") == CombatDiceRollView.LIFT_MAX,
 		"사라지는 동안 0~2 논리px 정수로 떠오르고 숨긴다: " + str(lifts.keys()))
 	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
-	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
-	await create_timer(CombatDiceRollView.HOLD_TIME + 0.1).timeout
+	while not (view.visible and view.modulate.a < 1.0):
+		await process_frame
 	# 페이드 중에 새 굴림이 오면 떠오름도 0으로 돌아온다.
 	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
 	await process_frame
 	_check(view.get("_lift") == 0 and view.modulate.a == 1.0, "페이드를 끊는 새 굴림은 떠오름도 0으로 돌린다")
-	await create_timer(CombatDiceRollView.TUMBLE_TIME + CombatDiceRollView.HOLD_TIME + CombatDiceRollView.FADE_TIME + 0.2).timeout
+	await _until_hidden(view)
 	# 4배속: 같은 굴림이 게임 시간으로 같은 길이이므로 실제 시간은 약 1/4이다.
 	Engine.time_scale = 4.0
 	var fast_frames: Dictionary[int, bool] = {}
@@ -849,7 +846,58 @@ func _test_animation(view: CombatDiceRollView, ally: CombatUnit, play: Callable,
 	Engine.time_scale = 1.0
 	_check(finished[0] and real_ms < 500 and fast_frames.size() > 1,
 		"4배속에서 한 굴림이 약 1/4 시간에 끝나고 프레임도 넘어간다: %d ms, 프레임 %s" % [real_ms, str(fast_frames.keys())])
+	await _until_hidden(view)
+
+
+## 클릭·Space·확인 키로 넘기기: 굴림을 기다리는 동안의 누름은 결과를 바로 보이고 때리게 할 뿐, 다음 명령이나 버튼으로 새지 않는다.
+func _test_skip(battle: Node2D, view: CombatDiceRollView, ally: CombatUnit, play: Callable, finished: Array[bool]) -> void:
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var camera: CombatCamera = battle.get("camera") as CombatCamera
+	var clicks: Array[int] = [0]
+	camera.map_clicked.connect(func(_event: InputEventMouseButton) -> void: clicks[0] += 1)
+	var press: Callable = func(event: InputEvent, pressed: bool) -> void:
+		event.set("pressed", pressed)
+		root.push_input(event)
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = Vector2(4.0, 200.0)
+	click.global_position = click.position
+	var space: InputEventKey = InputEventKey.new()
+	space.keycode = KEY_SPACE
+	var enter: InputEventKey = InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.physical_keycode = KEY_ENTER
+	for event: InputEvent in [click, space, enter]:
+		var button: Button = Button.new()
+		var pressed_count: Array[int] = [0]
+		button.position = Vector2(600.0, 340.0)
+		button.pressed.connect(func() -> void: pressed_count[0] += 1)
+		view.get_parent().add_child(button)
+		button.grab_focus()
+		actions.busy = true
+		play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
+		await process_frame
+		var started: int = Time.get_ticks_msec()
+		press.call(event, true)
+		press.call(event, false)
+		while not finished[0] and Time.get_ticks_msec() - started < 3000:
+			await process_frame
+		var waited: int = Time.get_ticks_msec() - started
+		_check(finished[0] and waited < int(CombatDiceRollView.TUMBLE_TIME * 1000.0) and view.visible and view.modulate.a == 1.0
+			and not (view.get_node("Summary") as Label).text.is_empty(),
+			"%s: 굴리는 중에 누르면 바로 결과가 나오고 때리며, 결과 창은 남는다: %d ms" % [event.as_text(), waited])
+		_check(clicks[0] == 0 and pressed_count[0] == 0, "%s: 넘긴 누름은 맵 클릭이나 버튼으로 새지 않는다: %s %s" % [event.as_text(), clicks, pressed_count])
+		actions.busy = false
+		button.free()
+		await _until_hidden(view)
+	# 굴림이 끝난 뒤의 누름은 남은 창만 거두고 원래 쓰임으로 이어진다.
+	play.call(CombatDiceRoll.hit(ally, 20, _result([9], 9, 12, true), 3, 12))
+	while not finished[0]:
+		await process_frame
+	press.call(click, true)
+	press.call(click, false)
 	await create_timer(CombatDiceRollView.FADE_TIME + 0.1).timeout
+	_check(clicks[0] == 1 and not view.visible, "굴림이 끝난 뒤의 클릭은 결과 창을 거두고 맵에도 닿는다: %s" % [clicks])
 
 
 ## 판정 단어의 등급은 규칙의 성공/실패 방향을 바꾸지 않고 여유로만 세분한다.
@@ -880,8 +928,11 @@ func _test_grades() -> void:
 		and CombatDiceRollView.hold_time(save_absolute) == CombatDiceRollView.HOLD_TIME
 		and is_equal_approx(CombatDiceRollView.HOLD_TIME, 0.8)
 		and is_equal_approx(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME, 1.1)
-		and CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME > CombatDiceRollView.HOLD_TIME,
-		"표시 시간은 일반 0.8초·명중 절대면 1.1초이며 명중굴림의 절대면만 늘어난다(#727)")
+		and is_equal_approx(CombatDiceRollView.release_time(hit_absolute), 0.45)
+		and is_equal_approx(CombatDiceRollView.release_time(save_absolute), 0.3)
+		and is_equal_approx(CombatDiceRollView.linger_time(hit_absolute), 1.9)
+		and is_equal_approx(CombatDiceRollView.linger_time(save_absolute), 1.6),
+		"때리기까지 0.3초(명중 절대면 0.45초), 다음 굴림이 와도 0.8초(1.1초), 없으면 1.6초(1.9초) 남는다. 명중굴림의 절대면만 늘어난다(#727)")
 	var absolute_failure: CombatChecks.RollResult = _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)
 	_check(CombatDiceRollView.ducks_music(hit_absolute)
 		and CombatDiceRollView.ducks_music(CombatDiceRoll.hit(null, 20, absolute_failure, 3, 2))
@@ -933,6 +984,6 @@ func _test_overlapping_rolls(actions: CombatActions, view: CombatDiceRollView, a
 		"기다리는 명중굴림은 앞 굴림들이 닫힌 뒤 차례로 굴리고 아직 돌아오지 않는다: " + summary.text)
 	# 뒤따르는 굴림이 없어 여유를 더 둔다. 뷰의 마지막 타이머가 이 타이머보다 늦게 만들어진다.
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + CombatDiceRollView.HOLD_TIME + 0.1).timeout
-	_check(finished[0] and view.modulate.a < 1.0, "명중굴림은 자기 연출까지 마친 뒤 페이드를 기다리지 않고 돌아온다")
-	await create_timer(CombatDiceRollView.FADE_TIME).timeout
+	_check(finished[0] and view.visible and view.modulate.a == 1.0, "명중굴림은 결과를 읽을 만큼 멈춘 뒤 창이 사라지기를 기다리지 않고 돌아온다")
+	await _until_hidden(view)
 	_check(not view.visible and view.modulate.a == 0.0, "페이드아웃이 끝나면 주사위 뷰를 숨긴다")

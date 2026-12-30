@@ -1262,6 +1262,9 @@ func _open_pause_menu() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _skip_roll(event):
+		get_viewport().set_input_as_handled()
+		return
 	if actions.pending_kind == "reflex" and hud.reflex_banner.visible:
 		if event is InputEventMouseMotion:
 			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
@@ -1354,6 +1357,26 @@ func _input(event: InputEvent) -> void:
 			selection.inspect(unit)
 			_update_turn_ui()
 			return
+
+
+## 굴림을 기다리는 동안의 왼쪽 클릭·Space·확인 키는 굴림을 바로 넘기는 데만 쓰고 참을 돌려준다. 누름을 여기서 소비하므로
+## 다음 명령이나 카메라의 클릭으로 새지 않는다. 누를 수 있는 버튼 위의 클릭은 그 버튼에 남긴다.
+## 굴림이 끝났으면 누름은 남아 있는 결과 창만 거두고 원래 쓰임으로 이어진다.
+func _skip_roll(event: InputEvent) -> bool:
+	var click: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed
+	var key: bool = not event.is_echo() and (event.is_action_pressed("ui_accept")
+		or (event is InputEventKey and event.pressed and event.keycode == KEY_SPACE))
+	if not (click or key) or _is_screen_open() or hud.is_reaction_open() or hud.is_result_open():
+		return false
+	if not (actions.busy and dice_view.is_waiting()):
+		dice_view.dismiss()
+		return false
+	if click:
+		var button: BaseButton = get_viewport().gui_get_hovered_control() as BaseButton
+		if button != null and not button.disabled:
+			return false
+	dice_view.skip()
+	return true
 
 
 ## 아군 턴의 키보드 조작을 받을 수 있는지. 연출·반응 확인·결과·정비 화면에서는 잠근다.
@@ -1705,7 +1728,7 @@ func _update_turn_ui() -> void:
 		turns.current_unit, actions, units,
 		not waiting_for_start and not _is_screen_open() and not actions.is_over() and _skip_shown == null)
 	for unit: CombatUnit in units:
-		if not unit.is_moving:
+		if not unit.is_moving and not presentation.is_gliding(unit):
 			map.place_unit(unit, unit.cell)
 		unit.visible = unit.hit_points > 0
 		unit.is_selected = unit == (_skip_shown if _skip_shown != null else turns.current_unit)

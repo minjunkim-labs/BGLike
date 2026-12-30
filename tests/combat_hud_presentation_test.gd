@@ -119,7 +119,7 @@ func _test_warrior_swing() -> void:
 		# 굴림이 도는 동안의 자세와 그때까지의 타격 수.
 		var waiting: Array[int] = []
 		var watch: Callable = func() -> void:
-			if battle.dice_view.visible and strikes.is_empty() and sprite.animation.begins_with("attack") and not sprite.is_playing():
+			if battle.dice_view.is_waiting() and strikes.is_empty() and sprite.animation.begins_with("attack") and not sprite.is_playing():
 				waiting.append(sprite.frame)
 		process_frame.connect(watch)
 		var side: String = "attack_right" if case == "sweep" else "attack_left"
@@ -156,13 +156,11 @@ func _test_warrior_swing() -> void:
 			"crate":
 				target.cell = Vector2i(0, 9)
 				var touched: Array[int] = []
-				var on_touch: Callable = func(node: Node) -> void:
-					if node.name == &"PropAnimation":
-						touched.append(sprite.frame)
-				battle.map.child_entered_tree.connect(on_touch)
+				var on_touch: Callable = func(_cell: Vector2i, _broken: bool) -> void: touched.append(sprite.frame)
+				actions.prop_impacted.connect(on_touch)
 				await actions.attack_prop(warrior, actions.create_prop(Vector2i(4, 5), "crate"))
-				battle.map.child_entered_tree.disconnect(on_touch)
-				_check(touched == [warrior.swing_strike_frame()], "상자는 멈추지 않고 휘둘러 칼이 닿는 그림에서 흔들린다: %s" % [touched])
+				actions.prop_impacted.disconnect(on_touch)
+				_check(touched == [warrior.swing_strike_frame()], "상자는 멈추지 않고 휘둘러 칼이 닿는 그림에서 맞는다: %s" % [touched])
 				actions.grid.props.clear()
 			"move_away":
 				await actions.attack(warrior, target)
@@ -288,7 +286,7 @@ func _test_ranged_release() -> void:
 			actions.dice = ScriptedDice.new(rolls).then_seeded() if case == "crate" else ScriptedDice.new(rolls)
 			var waiting: Array[Array] = []
 			var watch: Callable = func() -> void:
-				if battle.dice_view.visible and strikes.is_empty() and not sprite.is_playing():
+				if battle.dice_view.is_waiting() and strikes.is_empty() and not sprite.is_playing():
 					waiting.append([String(sprite.animation), sprite.frame])
 			process_frame.connect(watch)
 			var side: String = "attack_left" if to_left else "attack_right"
@@ -325,7 +323,16 @@ func _test_ranged_release() -> void:
 					# 쏜 자세를 거두는 중에 이어서 후려쳐도 활 후려치기 그림으로 바뀌고, 남은 시간은 세지 않는다.
 					actor.play_attack()
 					await actions.bash_animation.call(actor, target)
-					_check(shots.is_empty() and actor.swing_time_left() == 0.0, "%s: 후려치기는 쏘지 않는다: %s" % [place, shots])
+					_check(sprite.animation == &"bash_left" and sprite.frame == CombatUnit.SIMPLE_RAISED_FRAME and not sprite.is_playing()
+						and actor.swing_time_left() == 0.0, "%s: 활을 치켜들고 굴림을 기다린다" % place)
+					var roll: CombatChecks.RollResult = CombatChecks.RollResult.new()
+					roll.rolls = [6]
+					roll.faces = [2]
+					roll.selected_roll = 6
+					roll.total = 6
+					await actions.roll_animation.call(CombatDiceRoll.hit(actor, 6, roll, 0, 4))
+					_check(shots.is_empty() and sprite.frame == CombatUnit.SIMPLE_STRIKE_FRAME and actor.pose_offset.x < -3.0,
+						"%s: 굴림이 끝나면 쏘지 않고 대상 쪽으로 나가며 휘두른다: %s %s" % [place, shots, actor.pose_offset])
 				"abort":
 					await actions.attack_animation.call(actor, target)
 					_check(sprite.frame == CombatUnit.SWING_RAISED_FRAME and not sprite.is_playing() and shots.is_empty(), "%s: 굴림 전에는 쏘지 않는다" % place)
@@ -344,7 +351,7 @@ func _test_ranged_release() -> void:
 					await actions.roll_animation.call(CombatDiceRoll.save(actor, 20, result, 0, "DC", 9))
 					_check(actions.is_over() and shots.is_empty() and sprite.animation == &"idle_left", "%s: 전투가 끝났으면 쏘지 않고 자세를 푼다" % place)
 			process_frame.disconnect(watch)
-			await create_timer(CombatPresentation.duration(actor.swing_time_left()) + 0.15).timeout
+			await create_timer(CombatPresentation.duration(actor.swing_time_left() + CombatPresentation.STRIKE_HOLD_TIME + CombatPresentation.RETURN_TIME) + 0.15).timeout
 			_check(sprite.animation.begins_with("idle") and actor.swing_time_left() == 0.0, "%s: 쏜 뒤 대기로 돌아온다: %s" % [place, sprite.animation])
 		battle.child_entered_tree.disconnect(on_shot)
 		effects.child_entered_tree.disconnect(on_shot)
@@ -480,7 +487,7 @@ func _test_action_animations() -> void:
 		var on_impact: Callable = func(node: Node) -> void:
 			if node.name == &"PropAnimation":
 				saw_impact[0] = true
-				_check(crate.hit_points == 6 and actor.action_left == 1, "상자 연출 생성은 피해·비용 확정 전")
+				_check(crate.hit_points in range(1, 6) and actor.action_left == 0, "부서지지 않은 상자는 피해가 난 순간부터 흔들린다")
 		battle.map.child_entered_tree.connect(on_impact)
 		var crate_arrow: Dictionary = _watch_arrow(null)
 		battle.call("_unhandled_input", event)
@@ -493,13 +500,16 @@ func _test_action_animations() -> void:
 		else:
 			battle.child_entered_tree.disconnect(crate_arrow["_callable"])
 		while actions.busy:
-			if battle.map.has_node("PropAnimation"):
-				_check(crate.hit_points == 6 and actor.action_left == 1, "상자 연출 중 판정·비용은 아직 적용하지 않음")
+			if crate.hit_points == 6:
 				battle.call("_unhandled_input", event)
 			await process_frame
-		await process_frame
+		_check(saw_impact[0] == (crate.hit_points > 0), "부서지지 않은 상자만 흔들린다: 내구도 %d" % crate.hit_points)
+		for _frame: int in range(300):
+			if not battle.map.has_node("PropAnimation"):
+				break
+			await process_frame
 		battle.map.child_entered_tree.disconnect(on_impact)
-		_check(saw_impact[0] and not battle.map.has_node("PropAnimation"), "물체 피격 연출을 보이고 임시 노드를 정리")
+		_check(not battle.map.has_node("PropAnimation"), "물체 피격 연출의 임시 노드를 정리")
 		_check(actor.action_left == 0 and crate.hit_points < 6 and not battle.has_node("Arrow"),
 			"상자 공격 연출 뒤 기존 피해·행동 비용과 화살 정리를 유지한다")
 	actions.grid.props.clear()

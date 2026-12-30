@@ -53,6 +53,10 @@ signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
 ## 환경 오브젝트(나무 상자·바위)에 타격·이동·파괴 충격이 발생했다. 표시용이다.
 signal prop_impacted(cell: Vector2i, broken: bool)
+## 유닛이 스스로 걷지 않고 옮겨졌다. 표시용이다(CombatResolution.displaced).
+signal displaced(unit: CombatUnit)
+## 명중굴림의 휘두르기 연출이 없는 동작을 시작했다. 표시용이며 cell은 겨눈 칸이다.
+signal gestured(actor: CombatUnit, cell: Vector2i, action: String)
 ## 바위벽이 땅에서 솟았다. 표시용이다.
 signal prop_raised(prop: CombatGrid.Prop)
 signal reaction_requested(kind: String, prompt: String)
@@ -161,6 +165,7 @@ func _init() -> void:
 	resolution.logged.connect(logged.emit)
 	resolution.feedback.connect(feedback.emit)
 	resolution.icon_feedback.connect(icon_feedback.emit)
+	resolution.displaced.connect(displaced.emit)
 	resolution.healed.connect(healed.emit)
 	resolution.hit_landed.connect(hit_landed.emit)
 	resolution.damaged.connect(damaged.emit)
@@ -1368,6 +1373,7 @@ func rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 			or not can_aim(actor, "rock_wall", cell)):
 		return false
 	CombatActionRules.pay(actor, "rock_wall")
+	gestured.emit(actor, cell, "rock_wall")
 	actor.moving_shot_ready = false
 	props.place_wall(actor, cell)
 	logged.emit(tr("%s 바위벽: 세움") % actor.get_display_name())
@@ -1381,6 +1387,7 @@ func dismiss_rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 			or not can_aim(actor, "rock_wall_dismiss", cell)):
 		return false
 	CombatActionRules.pay(actor, "rock_wall_dismiss")
+	gestured.emit(actor, cell, "rock_wall_dismiss")
 	actor.moving_shot_ready = false
 	props.remove(grid.prop_at(cell))
 	logged.emit(tr("%s 바위벽: 무너뜨림") % actor.get_display_name())
@@ -1423,6 +1430,7 @@ func antlion(actor: CombatUnit, cell: Vector2i) -> bool:
 			or not can_aim(actor, "antlion", cell)):
 		return false
 	CombatActionRules.pay(actor, "antlion")
+	gestured.emit(actor, cell, "antlion")
 	grounds.place_antlion(actor, cell)
 	status_clock.start_concentration(actor)
 	logged.emit(tr("%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(),
@@ -1438,6 +1446,7 @@ func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 		return false
 	var target: CombatUnit = grid.unit_at(cell)
 	CombatActionRules.pay(actor, "stone_armor")
+	gestured.emit(actor, cell, "stone_armor")
 	target.stone_armored = true
 	logged.emit(tr("%s 돌갑옷: %s AC +%d · %d회 남음") % [actor.get_display_name(), target.get_display_name(),
 		CombatActionRules.STONE_ARMOR_BONUS, actor.stone_armor_left])
@@ -1493,6 +1502,7 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 		fairy.free()
 		return false
 	CombatActionRules.pay(actor, "stone_fairy")
+	gestured.emit(actor, cell, "stone_fairy")
 	logged.emit(tr("%s 돌멩이 요정: 소환") % actor.get_display_name())
 	summoned.emit(fairy)
 	changed.emit()
@@ -1734,6 +1744,7 @@ func spawn_spiderling(actor: CombatUnit) -> bool:
 	# 새끼는 쓰러진 자리와 엄마 사이에 들어오므로 그 자리 바로 뒤가 된다.
 	status_clock.reassign_anchor(actor, child)
 	CombatActionRules.pay(actor, "spawn")
+	gestured.emit(actor, child.cell, "spawn")
 	logged.emit(tr("%s: %s 1마리 소환") % [actor.get_display_name(), child.get_display_name()])
 	_finish()
 	return true
@@ -1803,6 +1814,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "whistle")
+	gestured.emit(actor, facing, "whistle")
 	logged.emit(tr_n("%s 효시: %s 방향 · 대상 %d명 · DC %d", "%s 효시: %s 방향 · 대상 %d명 · DC %d", targets.size()) % [
 		actor.get_display_name(), CombatGrid.direction_name(facing - actor.cell), targets.size(), dc])
 	changed.emit()
@@ -1988,6 +2000,7 @@ func vine_pull(actor: CombatUnit) -> bool:
 	busy = true
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "vine_pull")
+	gestured.emit(actor, actor.cell, "vine_pull")
 	logged.emit(tr("%s 덩굴 끌기 (대상 %d명 · 힘 내성 DC %d)") % [actor.get_display_name(), ordered.size(), dc])
 	if revision != resolution.revision:
 		return true
@@ -2049,6 +2062,7 @@ func pull(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "pull"):
 		return false
 	CombatActionRules.pay(actor, "pull")
+	gestured.emit(actor, target.cell, "pull")
 	last_attack = null
 	var dc: int = CombatActionRules.save_dc(actor, "pull")
 	logged.emit(tr("%s 만능팔: %s · DC %d") % [actor.get_display_name(), target.get_display_name(), dc])
@@ -2069,6 +2083,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 		return false
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "shove")
+	gestured.emit(actor, target.cell, "shove")
 	last_attack = null
 	last_save = null
 	var won: bool = not CombatActionRules.shove_saves(actor, target)
@@ -2387,6 +2402,7 @@ func cast_fog(caster: CombatUnit, cell: Vector2i) -> bool:
 	if not CombatActionRules.is_ready(caster, "fog", false):
 		return false
 	CombatActionRules.pay(caster, "fog")
+	gestured.emit(caster, cell, "fog")
 	grounds.place_fog(caster, cell, area, dc)
 	return true
 
