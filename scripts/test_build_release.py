@@ -84,14 +84,12 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             "THIRD_PARTY_NOTICES.md": b"notices",
             "scenes/combat/audio/kenney_license.txt": b"CC0",
             "scenes/ui/fonts/LICENSE-Galmuri.txt": b"OFL",
-            "scenes/ui/fonts/LICENSE-Pretendard.txt": b"OFL",
         }
         self.engine_licenses = f"FreeType\n  License: FTL\n\n[License text: FTL]\n\ntext\n\n{END_MARKER}\n"
         self.licenses = {
             "COPYRIGHT.md": b"copyright",
             "THIRD_PARTY_NOTICES.md": b"notices",
             "LICENSE-Galmuri.txt": b"OFL",
-            "LICENSE-Pretendard.txt": b"OFL",
             "kenney_license.txt": b"CC0",
             "GODOT_LICENSES.txt": self.engine_licenses.encode("utf-8"),
         }

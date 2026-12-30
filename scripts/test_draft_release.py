@@ -66,12 +66,11 @@ class API:
         return self.releases
 
 
-def bundle(directory, font_license=True, missing=("LICENSE-Galmuri.txt", "LICENSE-Pretendard.txt")):
+def bundle(directory, font_license=True):
     files = {"bglike.pck": b"packed game", "COPYRIGHT.md": b"copyright", "THIRD_PARTY_NOTICES.md": b"notices", "kenney_license.txt": b"CC0",
-             "LICENSE-Galmuri.txt": b"OFL", "LICENSE-Pretendard.txt": b"OFL"}
-    if not font_license:  # Drafts made before the font licenses shipped.
-        for name in missing:
-            del files[name]
+             "LICENSE-Galmuri.txt": b"OFL"}
+    if not font_license:  # Drafts made before the font license shipped.
+        del files["LICENSE-Galmuri.txt"]
     metadata = {"version": VERSION, "source_sha": SHA, "engine_archive_sha256": ENGINE_HASH,
                 "engine": "4.8.stable.official.test", "preset": "Verification PCK",
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
@@ -249,23 +248,16 @@ class DraftTests(unittest.TestCase):
                 verify_bundle(directory, VERSION, SHA, ENGINE_HASH)
 
     def test_missing_font_license_is_allowed_only_for_older_bundles(self):
-        galmuri, pretendard = "LICENSE-Galmuri.txt", "LICENSE-Pretendard.txt"
-        # Galmuri's license shipped first, then Pretendard's. No older Draft has only Pretendard's.
-        for missing, older in [((galmuri, pretendard), True), ((pretendard,), True), ((galmuri,), False)]:
-            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temporary:
-                directory = Path(temporary)
-                bundle(directory, font_license=False, missing=missing)
-                with self.assertRaisesRegex(ValueError, "archive members"):
-                    verify_bundle(directory, VERSION, SHA, ENGINE_HASH)
-                api = API()
-                with self.assertRaisesRegex(ValueError, "archive members"):
-                    create_draft(api, directory, VERSION, SHA, ENGINE_HASH)
-                self.assertEqual(api.calls, [])
-                if older:
-                    self.assertEqual(len(verify_bundle(directory, VERSION, SHA, ENGINE_HASH, allow_missing_font_license=True)), 2)
-                else:
-                    with self.assertRaisesRegex(ValueError, "archive members"):
-                        verify_bundle(directory, VERSION, SHA, ENGINE_HASH, allow_missing_font_license=True)
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            bundle(directory, font_license=False)
+            with self.assertRaisesRegex(ValueError, "archive members"):
+                verify_bundle(directory, VERSION, SHA, ENGINE_HASH)
+            api = API()
+            with self.assertRaisesRegex(ValueError, "archive members"):
+                create_draft(api, directory, VERSION, SHA, ENGINE_HASH)
+            self.assertEqual(api.calls, [])
+            self.assertEqual(len(verify_bundle(directory, VERSION, SHA, ENGINE_HASH, allow_missing_font_license=True)), 2)
 
     def test_fixed_draft_fields_uploads_and_final_race(self):
         with tempfile.TemporaryDirectory() as temporary:

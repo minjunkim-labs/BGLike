@@ -13,6 +13,3 @@
 
 # repo-baseline이 바이트 그대로 배포하는 스킬 사본. 원본의 끝 빈 줄 등을 고치지 않으므로 공백 검사(git diff --check)에서 뺀다.
 .claude/skills/** -whitespace
-
-# 글꼴 라이선스 전문은 받은 그대로 둔다. 원문에 줄 끝 빈칸이 있어 공백 검사에서 뺀다.
-scenes/ui/fonts/LICENSE-Pretendard.txt -whitespace

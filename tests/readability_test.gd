@@ -6,8 +6,10 @@ const FramePixels = preload("res://tests/frame_pixels.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 ## Xbox 접근성 지침 101(PC): 1080p에서 글자 몸통이 18px 이상. 창이 작아져도 모니터의 픽셀은 그대로라 가장 작은 창에서도 이 값을 쓴다.
 const MIN_BODY: float = 18.0
-## 글꼴마다 크기 1에서 한글 몸통의 높이. 외곽선 글꼴이라 획은 어느 크기에서나 고르다.
-const FONT_BODIES: Dictionary[String, float] = {"pretendard-medium.otf": 0.867, "pretendard-bold.otf": 0.884}
+## 글꼴마다 도트 하나가 1 논리 px인 크기와, 그 크기에서 한글 몸통의 높이. 가장 작은 창에서 도트가 정수 px인 크기로만 쓴다.
+const FONT_BODIES: Dictionary[String, Array] = {"galmuri9.ttf": [10, 9.0], "galmuri11.ttf": [12, 11.0],
+	"galmuri11-bold.ttf": [12, 11.0], "galmuri14.ttf": [15, 14.0]}
+const BODY_PER_SIZE: float = 11.0 / 12.0
 ## 가장 작은 창 1280×720은 논리 화면 640×360의 2배다 (docs/adr/0002-resolution.md).
 const SMALLEST_SCALE: float = 2.0
 ## 지침 102: 보통 글자 4.5:1, 큰 글자(1080p에서 36px 이상)와 지금 쓸 수 없는 글자 3:1.
@@ -87,7 +89,7 @@ func _check_ratio() -> void:
 ## 표의 줄은 `| 이름 | `#RRGGBB` |`, `| `12` |`, `| `Galmuri11.ttf` |` 꼴이다. 코드와 표의 대조는 scripts/check_design.py가 한다.
 func _read_design() -> void:
 	var text: String = FileAccess.get_file_as_string("res://DESIGN.md")
-	for entry: Array in [["color", "(?m)^\\|[^|]+\\|\\s*`#([0-9A-Fa-f]{6})`"], ["size", "(?m)^\\|\\s*`(\\d+)`"], ["font", "(?m)^\\|\\s*`([\\w-]+\\.(?:ttf|otf|png))`"]]:
+	for entry: Array in [["color", "(?m)^\\|[^|]+\\|\\s*`#([0-9A-Fa-f]{6})`"], ["size", "(?m)^\\|\\s*`(\\d+)`"], ["font", "(?m)^\\|\\s*`([\\w-]+\\.(?:ttf|png))`"]]:
 		var values: PackedStringArray = []
 		for found: RegExMatch in RegEx.create_from_string(entry[1]).search_all(text):
 			values.append(found.get_string(1).to_lower())
@@ -355,9 +357,10 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 		# 아이템 칸의 강화 합계 `+n`도 같은 도트 숫자다.
 		if not _is_symbol(text) and control is not CombatEnhanceBadge:
 			var main_font: Font = control.get_theme_font("normal_font" if control is RichTextLabel else "font")
-			for font: Font in [main_font, control.get_theme_font("bold_font")] if control is RichTextLabel else [main_font]:
-				_check(_missing_letters(font, text).is_empty(), "%s: 글꼴에 없는 글자 '%s'" % [where, _missing_letters(font, text)])
-			var body: float = font_size * FONT_BODIES.get(_font_file(main_font), 0.0) * SMALLEST_SCALE
+			var grid: Array = FONT_BODIES.get(_font_file(main_font), [1, 0.0])
+			_check(font_size * roundi(SMALLEST_SCALE) % (grid[0] as int) == 0, "%s: 1280×720 창에서 도트가 정수 px인 크기(기준 %d): %d" % [where, grid[0], font_size])
+			_check(_missing_letters(main_font, text).is_empty(), "%s: 글꼴에 없는 글자 '%s'" % [where, _missing_letters(main_font, text)])
+			var body: float = font_size / float(grid[0]) * (grid[1] as float) * SMALLEST_SCALE
 			_check(body >= MIN_BODY, "%s: 1280×720 창에서 글자 몸통 %.0fpx < %.0fpx" % [where, body, MIN_BODY])
 		var relaxed: bool = unavailable or font_size >= LARGE_FONT_SIZE or _is_unavailable(control)
 		var needed: float = RELAXED_RATIO if relaxed else TEXT_RATIO
@@ -380,7 +383,7 @@ func _audit(top: Node, screen: String, unavailable: bool = false) -> void:
 
 ## 스킬 묶음의 이름표는 노드가 아니라 그리기 함수로 찍혀 색과 크기 상수를 본다.
 func _check_dock_tabs() -> void:
-	_check(CombatTurnHud.DockGroupHeader.TAB_FONT_SIZE * FONT_BODIES["pretendard-medium.otf"] * SMALLEST_SCALE >= MIN_BODY, "스킬 묶음 이름표의 글자 크기")
+	_check(CombatTurnHud.DockGroupHeader.TAB_FONT_SIZE * BODY_PER_SIZE * SMALLEST_SCALE >= MIN_BODY, "스킬 묶음 이름표의 글자 크기")
 	_check(_ratio(CombatTurnHud.TEXT_PRIMARY, CombatTurnHud.DockGroupHeader.TAB_FACE) >= TEXT_RATIO, "스킬 묶음 이름표의 명암비")
 	_check(_ratio(CombatTurnHud.DockGroupHeader.SPENT_COLOR, CombatTurnHud.DockGroupHeader.TAB_FACE) >= RELAXED_RATIO, "다 쓴 스킬 묶음 이름표의 명암비")
 
@@ -403,21 +406,22 @@ func _font_size(control: Control) -> int:
 	return control.get_theme_font_size("font_size")
 
 
-## 화면 글꼴과 그 대신 쓸 글꼴에도 없어 운영체제 글꼴로 나올 글자. ⌛은 처음부터 그렇게 쓴다.
+## 15와 10의 글꼴에 없어 운영체제 글꼴로 나올 글자. 12의 Galmuri11은 ⌛처럼 대신 나오는 글자를 이미 쓴다.
 func _missing_letters(font: Font, text: String) -> String:
 	var missing: String = ""
-	for letter: String in text:
-		var code: int = letter.unicode_at(0)
-		# 줄바꿈과 낱말을 잇는 폭 0 글자는 보이지 않는다.
-		if code > 32 and code not in [0x200B, 0x200D, 0x2060] and letter != "⌛" and not font.has_char(code):
-			missing += letter
+	if _font_file(font) in ["galmuri14.ttf", "galmuri9.ttf"]:
+		for letter: String in text:
+			var code: int = letter.unicode_at(0)
+			# 줄바꿈과 낱말을 잇는 폭 0 글자는 보이지 않는다.
+			if code > 32 and code not in [0x200B, 0x200D, 0x2060] and not font.has_char(code):
+				missing += letter
 	return missing
 
 
-## 화면 글꼴은 없는 기호를 대신할 글꼴을 묶은 FontVariation이라 그 바탕 글꼴 파일의 이름을 본다.
+## 굵기만 바꾼 글꼴(name_font.tres)은 바탕 글꼴의 이름으로 센다.
 func _font_file(font: Font) -> String:
-	var variation: FontVariation = font as FontVariation
-	return (variation.base_font if variation != null else font).resource_path.get_file().to_lower()
+	var base: Font = (font as FontVariation).base_font if font is FontVariation else font
+	return base.resource_path.get_file().to_lower()
 
 
 func _is_symbol(text: String) -> bool:

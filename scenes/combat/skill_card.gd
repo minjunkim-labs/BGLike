@@ -14,8 +14,8 @@ signal term_exited
 ## 트리에 넣기 전에 글 폭을 재므로 글마다 테마를 직접 준다.
 const UI_THEME: Theme = preload("res://scenes/ui_theme.tres")
 ## 핵심 수치의 굵은 글꼴.
-const BOLD_FONT: Font = preload("res://scenes/ui/fonts/ui_font_bold.tres")
-## 수치와 규칙의 크기. 이름은 테마의 HeadingLabel(14), 용어 풀이와 안내는 NoteLabel(11)이다(DESIGN.md 「글자의 위계」).
+const BOLD_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
+## 수치와 규칙의 크기. 이름은 테마의 HeadingLabel(15), 용어 풀이와 안내는 NoteLabel(10)이다(DESIGN.md 「글자의 위계」).
 const FONT_SIZE: int = 12
 const KEYCAP_SIZE: int = 8
 const FACT_ICON_SIZE: float = 12.0

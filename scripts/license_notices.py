@@ -7,7 +7,6 @@ PROJECT_FILES = {
     "COPYRIGHT.md": "COPYRIGHT.md",
     "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
     "LICENSE-Galmuri.txt": "scenes/ui/fonts/LICENSE-Galmuri.txt",
-    "LICENSE-Pretendard.txt": "scenes/ui/fonts/LICENSE-Pretendard.txt",
     "kenney_license.txt": "scenes/combat/audio/kenney_license.txt",
 }
 ENGINE_FILE = "GODOT_LICENSES.txt"

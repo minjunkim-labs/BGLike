@@ -13,9 +13,8 @@ class ProjectNoticesTests(unittest.TestCase):
         notices = {name: data.decode("utf-8") for name, data in project_notices(ROOT).items()}
         for name, phrases in {
             "COPYRIGHT.md": ["All rights reserved"],
-            "THIRD_PARTY_NOTICES.md": ["System Reference Document 5.1", "Galmuri11", "Pretendard", "GODOT_LICENSES.txt"],
+            "THIRD_PARTY_NOTICES.md": ["System Reference Document 5.1", "Galmuri11", "GODOT_LICENSES.txt"],
             "LICENSE-Galmuri.txt": ["Lee Minseo", "SIL OPEN FONT LICENSE Version 1.1", "PERMISSION & CONDITIONS"],
-            "LICENSE-Pretendard.txt": ["Kil Hyung-jin", "SIL OPEN FONT LICENSE Version 1.1", "PERMISSION & CONDITIONS"],
             "kenney_license.txt": ["Kenney", "CC0"],
         }.items():
             for phrase in phrases:
@@ -23,21 +22,16 @@ class ProjectNoticesTests(unittest.TestCase):
                     self.assertIn(phrase, notices[name])
 
     def test_missing_or_empty_file_is_rejected(self):
-        for name, content in [(name, content) for name in ("Galmuri", "Pretendard") for content in (None, b"", b" \n")]:
-            with self.subTest(name=name, content=content), tempfile.TemporaryDirectory() as temporary:
+        for content in [None, b"", b" \n"]:
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 for source in ["COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "scenes/combat/audio/kenney_license.txt"]:
                     (root / source).parent.mkdir(parents=True, exist_ok=True)
                     (root / source).write_text("text", encoding="utf-8")
-                fonts = root / "scenes/ui/fonts"
-                fonts.mkdir(parents=True)
-                for font in ("Galmuri", "Pretendard"):
-                    (fonts / f"LICENSE-{font}.txt").write_text("text", encoding="utf-8")
-                if content is None:
-                    (fonts / f"LICENSE-{name}.txt").unlink()
-                else:
-                    (fonts / f"LICENSE-{name}.txt").write_bytes(content)
-                with self.assertRaisesRegex(ValueError, f"LICENSE-{name}"):
+                if content is not None:
+                    (root / "scenes/ui/fonts").mkdir(parents=True)
+                    (root / "scenes/ui/fonts/LICENSE-Galmuri.txt").write_bytes(content)
+                with self.assertRaisesRegex(ValueError, "LICENSE-Galmuri"):
                     project_notices(root)
 
 

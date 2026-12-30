@@ -85,7 +85,7 @@ class DockGroupHeader extends Control:
 	]
 	const SYMBOL_SIZE: int = 9
 	const SYMBOL_STEP: int = 12
-	## 수치와 규칙에 쓰는 본문 크기다(DESIGN.md 「글자」).
+	## Galmuri11은 12px 격자 글꼴이라 12에서 획 굵기가 고르다.
 	const TAB_FONT_SIZE: int = 12
 	const TAB_PAD: int = 4
 	const TAB_FACE: Color = Color("161a22")

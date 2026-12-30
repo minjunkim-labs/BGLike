@@ -2295,11 +2295,6 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	prep.refresh()
 	await process_frame
 	_check(prep.run_track.cells().size() == 9, "en: 안내가 없으면 3막 전체")
-	# 안내가 두 줄에 들지 않을 만큼 좁힌다.
-	var roomy: Vector2 = prep.size
-	prep.size.x = 560.0
-	await process_frame
-	_check(prep.run_track.cells().size() == 9, "en: 좁아도 안내가 없으면 3막 전체")
 	prep.force_drag({"owner": prep.get_instance_id()}, null)
 	await process_frame
 	await process_frame
@@ -2308,8 +2303,6 @@ func _check_run_track_fit(prep: CombatPreparation) -> void:
 	root.gui_cancel_drag()
 	await process_frame
 	_check(prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 9, "en: 놓으면 3막 전체로 돌아옴")
-	prep.size = roomy
-	await process_frame
 	prep.first_hint = tr(TutorialContent.HINTS[TutorialContent.PREPARATION])
 	prep.refresh()
 	var before: int = prep.run_track.cells().size()

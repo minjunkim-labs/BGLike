@@ -19,7 +19,7 @@ const CHIP_ICON: float = 12.0
 const CHIP_DROP: float = 10.0
 ## 절대성공 칸의 바닥에서 조개까지의 높이.
 const JACKPOT_CHIP_RISE: float = 40.0
-const BOLD: Font = preload("res://scenes/ui/fonts/ui_font_bold.tres")
+const BOLD: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
 const TEXT_SIZE: int = 12
 const CHIP_FILL: Color = Color("161a22")
 const CHIP_EDGE: Color = Color("e5a952")
