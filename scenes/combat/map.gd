@@ -1294,24 +1294,30 @@ func _show_grass_fringes(stage: CombatStage) -> void:
 					or grid.height_at(neighbor) != grid.height_at(cell):
 				continue
 			var delta: Vector2 = map_to_local(neighbor) - map_to_local(cell)
-			var edge: int = (EDGE_FRONT if delta.y > 0 else 0) + (1 if delta.x > 0 else 0)
 			var marker: Node2D = Node2D.new()
 			marker.name = "GrassFringe"
 			marker.position = map_to_local(cell)
-			var sprite: Sprite2D = Sprite2D.new()
-			sprite.name = "Sprite"
-			sprite.texture = sheet
-			sprite.region_enabled = true
-			sprite.region_filter_clip_enabled = true
-			var size: Vector2 = tile_set.tile_size * 2
-			sprite.region_rect = Rect2(Vector2((_cell_bit(cell, 3) * 4 + edge) * size.x, 0), size)
-			sprite.scale = Vector2.ONE * 0.5
+			var sprite: Sprite2D = make_grass_fringe(sheet, cell, delta, tile_set.tile_size)
 			sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
 			sprite.position = map_to_surface(cell) - marker.position
 			marker.add_child(sprite)
 			add_child(marker)
 			move_child(marker, 0)
 			_grass_fringes.append(marker)
+
+
+## 칸의 한 변에 덮는 풀 그림. delta는 풀이 있는 옆 칸 쪽이다. 맵 바깥 풍경도 쓴다.
+static func make_grass_fringe(sheet: Texture2D, cell: Vector2i, delta: Vector2, tile_size: Vector2i) -> Sprite2D:
+	var edge: int = (EDGE_FRONT if delta.y > 0 else 0) + (1 if delta.x > 0 else 0)
+	var size: Vector2 = tile_size * 2
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.name = "Sprite"
+	sprite.texture = sheet
+	sprite.region_enabled = true
+	sprite.region_filter_clip_enabled = true
+	sprite.region_rect = Rect2(Vector2((_cell_bit(cell, 3) * 4 + edge) * size.x, 0), size)
+	sprite.scale = Vector2.ONE * 0.5
+	return sprite
 
 
 ## edges는 왼쪽 위·오른쪽 위·왼쪽 아래·오른쪽 아래 가장자리의 높이 차(-2..2)다.
