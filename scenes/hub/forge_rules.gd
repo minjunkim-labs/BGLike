@@ -22,15 +22,13 @@ class Roll extends RefCounted:
 	var broken: bool = false
 	## 새 결과를 받으면 갖게 될 강화 점수. 부서졌으면 비어 있다.
 	var enhance: Dictionary = {}
-	## 수치마다 나뉜 몫. 고정과 +3 한도로 사라진 점수까지 센다. 일반 눈에만 있다.
-	var shares: Dictionary[String, int] = {}
 
 
 ## 굴리기 전에 보이는 주사위 하나의 결과.
 class Odds extends RefCounted:
-	## 1부터 sides까지 면마다의 총점. 절대실패는 -1, 절대성공은 ABSOLUTE다.
-	const ABSOLUTE: int = 99
-	var faces: Array[int] = []
+	var sides: int
+	## 절대성공이 되는 면의 수.
+	var absolutes: int
 	var break_chance: float = 0.0
 	## 부서지지 않았을 때, 고정하지 않은 수치가 받는 강화의 합마다 확률. break_chance와 더하면 1이다.
 	var gains: Dictionary[int, float] = {}
@@ -180,13 +178,13 @@ func dismantle(place: String, index: int) -> int:
 ## 절대성공이 absolutes면인 sides 주사위로 수치 stat_count개 가운데 open_count개를 굴릴 때의 결과.
 static func odds(sides: int, stat_count: int, open_count: int, absolutes: int = 0) -> Odds:
 	var result: Odds = Odds.new()
+	result.sides = sides
+	result.absolutes = absolutes
 	for face: int in range(1, sides + 1):
 		var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face, absolutes)
 		if kind == CombatChecks.Face.ABSOLUTE_FAILURE:
-			result.faces.append(-1)
 			result.break_chance += 1.0 / sides
 		elif kind == CombatChecks.Face.ABSOLUTE_SUCCESS:
-			result.faces.append(Odds.ABSOLUTE)
 			# 모두 +3이고, 무작위 한 수치의 +1은 고정한 수치가 뽑히면 사라진다.
 			var bonus: float = float(open_count) / stat_count
 			result._add_gain(open_count * CombatLoot.ENHANCE_LIMIT + 1, bonus / sides)
@@ -194,7 +192,6 @@ static func odds(sides: int, stat_count: int, open_count: int, absolutes: int = 
 				result._add_gain(open_count * CombatLoot.ENHANCE_LIMIT, (1.0 - bonus) / sides)
 		else:
 			var total: int = total_of(CombatChecks.face_value(sides, face))
-			result.faces.append(total)
 			# 첫째가 0~총점을 고르게 받고 둘째가 나머지를 받는다. 수치가 하나면 모두 첫째의 몫이다.
 			var splits: int = 1 if stat_count == 1 else total + 1
 			for rest: int in range(splits):
@@ -222,8 +219,6 @@ func _new_enhancement(item: Dictionary, stats: Array[String], held: Array[String
 		shares.append(total if stats.size() == 1 else dice.roll_between(0, total))
 		if stats.size() > 1:
 			shares.append(total - shares[0])
-		for index: int in range(stats.size()):
-			roll.shares[stats[index]] = shares[index]
 		for index: int in range(shares.size()):
 			shares[index] = mini(shares[index], CombatLoot.ENHANCE_LIMIT)
 	# 고정한 수치의 몫은 버린다. 나머지 수치로 옮기지 않는다.

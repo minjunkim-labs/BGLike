@@ -1174,6 +1174,7 @@ msgstr "만능팔: %s"
 #: scenes/combat/dice_roll_view.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
+#: scenes/hub/forge_screen.gd
 msgid "성공"
 msgstr "성공"
 
@@ -1545,7 +1546,6 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "개미지옥 탈출 힘 내성굴림"
 
 #: scenes/combat/item_comparison.gd
-#: scenes/hub/forge_screen.gd
 msgid "강화 +%d"
 msgstr "강화 +%d"
 
@@ -4194,8 +4194,12 @@ msgid "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
 msgstr "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
 
 #: scenes/hub/forge_screen.gd
-msgid "최대 +%d"
-msgstr "최대 +%d"
+msgid "강화 +%d (최대 +%d)"
+msgstr "강화 +%d (최대 +%d)"
+
+#: scenes/hub/forge_screen.gd
+msgid "고정됨"
+msgstr "고정됨"
 
 #: scenes/hub/forge_screen.gd
 msgid "고정"
@@ -4204,58 +4208,42 @@ msgstr "고정"
 #: scenes/hub/forge_screen.gd
 msgid ""
 "고정\n"
-"이번 재련에서 이 수치를 지킵니다. 이 수치에 나온 강화는 사라지고, 부서지는 것은 막지 못합니다."
+"이번 재련에서 이 수치를 지킵니다. 파손은 막지 못합니다."
 msgstr ""
 "고정\n"
-"이번 재련에서 이 수치를 지킵니다. 이 수치에 나온 강화는 사라지고, 부서지는 것은 막지 못합니다."
+"이번 재련에서 이 수치를 지킵니다. 파손은 막지 못합니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "힘 주사위 고르기"
 msgstr "힘 주사위 고르기"
 
 #: scenes/hub/forge_screen.gd
-msgid "부서짐"
-msgstr "부서짐"
+msgid "파손"
+msgstr "파손"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로"
-msgstr "그대로"
-
-#: scenes/hub/forge_screen.gd
-msgid "좋아짐"
-msgstr "좋아짐"
+msgid "유지"
+msgstr "유지"
 
 #: scenes/hub/forge_screen.gd
 msgid "%s의 힘 d%d"
 msgstr "%s의 힘 d%d"
 
 #: scenes/hub/forge_screen.gd
-msgid "이 주사위로는 강화가 나오지 않습니다."
-msgstr "이 주사위로는 강화가 나오지 않습니다."
+msgid "최대 강화: %s"
+msgstr "최대 강화: %s"
 
 #: scenes/hub/forge_screen.gd
-msgid "눈이 높을수록 강화가 큽니다. 한 번에 %s까지 나옵니다."
-msgstr "눈이 높을수록 강화가 큽니다. 한 번에 %s까지 나옵니다."
+msgid "고정한 수치의 몫은 사라집니다."
+msgstr "고정한 수치의 몫은 사라집니다."
 
 #: scenes/hub/forge_screen.gd
-msgid "지금보다 좋아지지 않으면 이전 수치를 지킬 수 있습니다."
-msgstr "지금보다 좋아지지 않으면 이전 수치를 지킬 수 있습니다."
+msgid "두 수치에 무작위로 나뉩니다."
+msgstr "두 수치에 무작위로 나뉩니다."
 
 #: scenes/hub/forge_screen.gd
-msgid "절대실패가 나오면 장비가 부서져 사라집니다."
-msgstr "절대실패가 나오면 장비가 부서져 사라집니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
-msgstr "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
-msgstr "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
-msgstr "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
+msgid "절대성공 면 %d개: 가장 큰 강화, 비용 환급"
+msgstr "절대성공 면 %d개: 가장 큰 강화, 비용 환급"
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과"
@@ -4270,44 +4258,12 @@ msgid "새 수치"
 msgstr "새 수치"
 
 #: scenes/hub/forge_screen.gd
-msgid "나빠짐"
-msgstr "나빠짐"
-
-#: scenes/hub/forge_screen.gd
-msgid "한쪽만 오름"
-msgstr "한쪽만 오름"
-
-#: scenes/hub/forge_screen.gd
-msgid "장비가 부서져 사라졌습니다."
-msgstr "장비가 부서져 사라졌습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "비용을 돌려받았습니다."
-msgstr "비용을 돌려받았습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "눈이 낮아 강화가 나오지 않았습니다."
-msgstr "눈이 낮아 강화가 나오지 않았습니다."
-
-#: scenes/hub/forge_screen.gd
-msgid "새로 나온 강화"
-msgstr "새로 나온 강화"
-
-#: scenes/hub/forge_screen.gd
-msgid "고정해서 사라짐"
-msgstr "고정해서 사라짐"
-
-#: scenes/hub/forge_screen.gd
-msgid "중 +%d만 받음"
-msgstr "중 +%d만 받음"
+msgid "비용 환급"
+msgstr "비용 환급"
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과를 고르지 않음"
 msgstr "재련 결과를 고르지 않음"
-
-#: scenes/hub/forge_screen.gd
-msgid "유지하면 이전 수치 그대로입니다. 받으면 새 수치로 바뀝니다."
-msgstr "유지하면 이전 수치 그대로입니다. 받으면 새 수치로 바뀝니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "분해"
@@ -4330,16 +4286,16 @@ msgid "장비를 분해하면 재련석을 얻습니다."
 msgstr "장비를 분해하면 재련석을 얻습니다."
 
 #: scenes/hub/forge_screen.gd
-msgid "강화를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
-msgstr "강화를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
+msgid ""
+"강화를 새로 굴립니다.\n"
+"파손되면 장비가 사라집니다."
+msgstr ""
+"강화를 새로 굴립니다.\n"
+"파손되면 장비가 사라집니다."
 
 #: scenes/hub/forge_screen.gd
 msgid "비용 내기"
 msgstr "비용 내기"
-
-#: scenes/hub/forge_screen.gd
-msgid "유지"
-msgstr "유지"
 
 #: scenes/hub/forge_screen.gd
 msgid "이전 수치 유지"

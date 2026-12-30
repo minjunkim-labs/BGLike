@@ -1177,6 +1177,7 @@ msgstr "Utility Arm: %s"
 #: scenes/combat/dice_roll_view.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
+#: scenes/hub/forge_screen.gd
 msgid "성공"
 msgstr "Success"
 
@@ -1548,7 +1549,6 @@ msgid "개미지옥 탈출 힘 내성굴림"
 msgstr "Antlion Pit escape Strength save"
 
 #: scenes/combat/item_comparison.gd
-#: scenes/hub/forge_screen.gd
 msgid "강화 +%d"
 msgstr "Refined +%d"
 
@@ -4205,8 +4205,12 @@ msgid "올릴 수 있는 수치가 없어 분해만 할 수 있습니다."
 msgstr "This has no stat to refine, so it can only be dismantled."
 
 #: scenes/hub/forge_screen.gd
-msgid "최대 +%d"
-msgstr "Max +%d"
+msgid "강화 +%d (최대 +%d)"
+msgstr "Refined +%d (max +%d)"
+
+#: scenes/hub/forge_screen.gd
+msgid "고정됨"
+msgstr "Held"
 
 #: scenes/hub/forge_screen.gd
 msgid "고정"
@@ -4215,58 +4219,42 @@ msgstr "Hold"
 #: scenes/hub/forge_screen.gd
 msgid ""
 "고정\n"
-"이번 재련에서 이 수치를 지킵니다. 이 수치에 나온 강화는 사라지고, 부서지는 것은 막지 못합니다."
+"이번 재련에서 이 수치를 지킵니다. 파손은 막지 못합니다."
 msgstr ""
 "Hold\n"
-"Keeps this stat in this refine. Refining rolled for it is lost, and the gear can still break."
+"Keeps this stat in this refine. The gear can still break."
 
 #: scenes/hub/forge_screen.gd
 msgid "힘 주사위 고르기"
 msgstr "Pick a Strength Die"
 
 #: scenes/hub/forge_screen.gd
-msgid "부서짐"
-msgstr "Breaks"
+msgid "파손"
+msgstr "Broken"
 
 #: scenes/hub/forge_screen.gd
-msgid "그대로"
-msgstr "No Change"
-
-#: scenes/hub/forge_screen.gd
-msgid "좋아짐"
-msgstr "Better"
+msgid "유지"
+msgstr "Keep"
 
 #: scenes/hub/forge_screen.gd
 msgid "%s의 힘 d%d"
 msgstr "%s's Strength d%d"
 
 #: scenes/hub/forge_screen.gd
-msgid "이 주사위로는 강화가 나오지 않습니다."
-msgstr "This die never rolls any refining."
+msgid "최대 강화: %s"
+msgstr "Max refining: %s"
 
 #: scenes/hub/forge_screen.gd
-msgid "눈이 높을수록 강화가 큽니다. 한 번에 %s까지 나옵니다."
-msgstr "Higher rolls refine more. One roll gives up to %s."
+msgid "고정한 수치의 몫은 사라집니다."
+msgstr "The held stat's share is lost."
 
 #: scenes/hub/forge_screen.gd
-msgid "지금보다 좋아지지 않으면 이전 수치를 지킬 수 있습니다."
-msgstr "If the result isn't better, you can keep the old stats."
+msgid "두 수치에 무작위로 나뉩니다."
+msgstr "Split between the two stats at random."
 
 #: scenes/hub/forge_screen.gd
-msgid "절대실패가 나오면 장비가 부서져 사라집니다."
-msgstr "On an absolute failure, the gear breaks and is gone."
-
-#: scenes/hub/forge_screen.gd
-msgid "절대성공 면은 %d개입니다. 이 수치가 +4가 되고 비용을 돌려받습니다."
-msgstr "Absolute success faces: %d. The stat becomes +4, and the cost is refunded."
-
-#: scenes/hub/forge_screen.gd
-msgid "절대성공 면은 %d개입니다. 모두 +3, 하나는 +4가 되고 비용을 돌려받습니다."
-msgstr "Absolute success faces: %d. Every stat becomes +3, one becomes +4, and the cost is refunded."
-
-#: scenes/hub/forge_screen.gd
-msgid "절대성공 면은 %d개입니다. 고정하지 않은 수치가 +3이나 +4가 되고 비용을 돌려받습니다."
-msgstr "Absolute success faces: %d. The stat that is not held becomes +3 or +4, and the cost is refunded."
+msgid "절대성공 면 %d개: 가장 큰 강화, 비용 환급"
+msgstr "Absolute success faces: %d. Highest refining, cost refunded"
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과"
@@ -4281,44 +4269,12 @@ msgid "새 수치"
 msgstr "New Stats"
 
 #: scenes/hub/forge_screen.gd
-msgid "나빠짐"
-msgstr "Worse"
-
-#: scenes/hub/forge_screen.gd
-msgid "한쪽만 오름"
-msgstr "Mixed"
-
-#: scenes/hub/forge_screen.gd
-msgid "장비가 부서져 사라졌습니다."
-msgstr "The gear broke and is gone."
-
-#: scenes/hub/forge_screen.gd
-msgid "비용을 돌려받았습니다."
-msgstr "The cost was refunded."
-
-#: scenes/hub/forge_screen.gd
-msgid "눈이 낮아 강화가 나오지 않았습니다."
-msgstr "The roll was too low to refine anything."
-
-#: scenes/hub/forge_screen.gd
-msgid "새로 나온 강화"
-msgstr "New refining"
-
-#: scenes/hub/forge_screen.gd
-msgid "고정해서 사라짐"
-msgstr "Lost, held stat"
-
-#: scenes/hub/forge_screen.gd
-msgid "중 +%d만 받음"
-msgstr "only +%d counts"
+msgid "비용 환급"
+msgstr "Refund"
 
 #: scenes/hub/forge_screen.gd
 msgid "재련 결과를 고르지 않음"
 msgstr "Refining result not chosen"
-
-#: scenes/hub/forge_screen.gd
-msgid "유지하면 이전 수치 그대로입니다. 받으면 새 수치로 바뀝니다."
-msgstr "Keep leaves the old stats as they are. Take switches to the new ones."
 
 #: scenes/hub/forge_screen.gd
 msgid "분해"
@@ -4341,16 +4297,16 @@ msgid "장비를 분해하면 재련석을 얻습니다."
 msgstr "Dismantle gear to get refining stones."
 
 #: scenes/hub/forge_screen.gd
-msgid "강화를 새로 굴립니다. 결과를 보고 새 수치를 받거나 이전 수치를 지킵니다."
-msgstr "Rerolls the refining. See the result, then take the new stats or keep the old ones."
+msgid ""
+"강화를 새로 굴립니다.\n"
+"파손되면 장비가 사라집니다."
+msgstr ""
+"Rerolls the refining.\n"
+"If the gear breaks, it's gone."
 
 #: scenes/hub/forge_screen.gd
 msgid "비용 내기"
 msgstr "Pay"
-
-#: scenes/hub/forge_screen.gd
-msgid "유지"
-msgstr "Keep"
 
 #: scenes/hub/forge_screen.gd
 msgid "이전 수치 유지"

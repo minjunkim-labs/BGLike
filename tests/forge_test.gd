@@ -89,14 +89,13 @@ func _average(odds: ForgeRules.Odds) -> float:
 func _test_odds() -> void:
 	for row: Array in [[4, 0.25, 0.0], [6, 1.0 / 6.0, 0.67], [10, 0.1, 2.12], [12, 1.0 / 12.0, 2.65], [20, 0.05, 3.47]]:
 		var odds: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2)
-		_check(is_equal_approx(odds.break_chance, row[1]) and absf(_average(odds) - row[2]) < 0.006 and odds.faces.size() == row[0],
+		_check(is_equal_approx(odds.break_chance, row[1]) and absf(_average(odds) - row[2]) < 0.006 and odds.sides == row[0],
 			"d%d: 파손 %.3f, 평균 %.3f가 기획 표와 같음" % [row[0], odds.break_chance, _average(odds)])
 	# 절대성공면은 두 수치를 +3과 +4로 만들어 합이 7이다. 얻은 만큼 총점 6인 면을 대신한다.
 	for row: Array in [[12, 1], [20, 1], [20, 3]]:
 		var plain: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2)
 		var odds: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2, row[1])
-		_check(odds.faces.count(ForgeRules.Odds.ABSOLUTE) == row[1] and odds.faces.slice(-row[1]).all(func(face: int) -> bool: return face == ForgeRules.Odds.ABSOLUTE)
-			and _average(odds) > _average(plain) and odds.break_chance == plain.break_chance, "d%d 절대성공 %d면의 확률" % row)
+		_check(odds.absolutes == row[1] and _average(odds) > _average(plain) and odds.break_chance == plain.break_chance, "d%d 절대성공 %d면의 확률" % row)
 	# 보이는 확률은 실제로 굴린 결과의 비율이다. 고정한 때와 절대성공면이 있을 때도 같다.
 	for case: Array in [[[] as Array[String], 0], [["damage_bonus"] as Array[String], 0], [[] as Array[String], 3], [["damage_bonus"] as Array[String], 3]]:
 		var locked: Array[String] = case[0]
@@ -132,7 +131,7 @@ func _test_odds() -> void:
 	shown.party[0].absolute_faces = {CombatUnit.Ability.STRENGTH: 3}
 	var screen: ForgeScreen = await _open(shown)
 	var texts: Array = _button(screen, "Roller_0").find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-	_check(texts.slice(-6) == ["좋아짐", "15%", "그대로", "80%", "부서짐", "5%"], "주사위 카드도 절대성공면을 셈: %s" % [texts])
+	_check(texts.slice(-6) == ["파손", "5%", "유지", "80%", "성공", "15%"], "주사위 카드도 절대성공면을 셈: %s" % [texts])
 	_close(screen, shown)
 
 
@@ -151,7 +150,6 @@ func _test_split_and_cap() -> void:
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 0)
 	_check(roll.face == 9 and roll.value == 13 and roll.sides == 20 and not roll.broken and roll.enhance == {"attack_bonus": 1, "damage_bonus": 3},
 		"총점 4를 1과 3으로 나눔")
-	_check(roll.shares == {"attack_bonus": 1, "damage_bonus": 3}, "수치마다 받은 몫을 남김")
 	_check(forge.loot.gold == 20 and forge.loot.refining_stones == 3 and saves[0] == 1, "굴리는 순간 비용을 내고 저장을 알림")
 	_check(not forge.loot.bag[0].has("enhance"), "고르기 전에는 장비가 그대로")
 	_check(forge.refine("bag", 0, 0) == null and forge.dismantle("bag", 0) == 0 and forge.loot.gold == 20,
@@ -161,7 +159,6 @@ func _test_split_and_cap() -> void:
 		"새 결과를 받으면 장비에 붙음")
 	roll = forge.refine("bag", 0, 0)
 	_check(roll.enhance == {"attack_bonus": 3, "damage_bonus": 0}, "한 수치는 3을 넘지 않고 넘친 몫은 사라짐")
-	_check(roll.shares == {"attack_bonus": 6, "damage_bonus": 0}, "몫에는 3을 넘어 사라진 점수도 보임")
 	forge.resolve(false)
 	_check(forge.loot.bag[0]["enhance"] == {"attack_bonus": 1, "damage_bonus": 3} and forge.loot.gold == 0
 		and forge.loot.refining_stones == 0, "이전 상태를 유지해도 비용은 돌려받지 않음")
@@ -174,7 +171,6 @@ func _test_locks() -> void:
 	_check(forge.refine("bag", 0, 0, WEAPON_STATS) == null and forge.loot.gold == 40, "모든 수치를 고정하면 재련하지 않음")
 	var roll: ForgeRules.Roll = forge.refine("bag", 0, 0, ["attack_bonus"] as Array[String])
 	_check(roll.enhance == {"attack_bonus": 1, "damage_bonus": 0}, "고정한 수치는 그대로고 그 몫 3점은 버림")
-	_check(roll.shares == {"attack_bonus": 3, "damage_bonus": 0}, "고정한 수치의 버린 몫도 보임: %s" % [roll.shares])
 	forge.resolve(true)
 	_check(forge.loot.bag[0]["enhance"] == {"attack_bonus": 1}, "새 값이 이전보다 낮아질 수 있음")
 	_free(forge)
@@ -483,9 +479,9 @@ func _test_screen_result() -> void:
 	_check(_words(screen.work).has("이전 수치") and not _words(screen.work).has("새 수치"), "구르는 동안에는 이전 수치만 보임")
 	await _wait_roll(screen)
 	var shown: Array = _words(screen.work)
-	_check(shown.has("나빠짐") and shown.has("고정해서 사라짐") and not shown.has("중 +3만 받음"), "고정한 수치의 몫이 사라진 까닭: %s" % [shown])
+	_check(shown.has("유지") and shown.count("고정됨") == 1, "더 낫지 않으면 유지로 알리고 고정한 수치를 표시: %s" % [shown])
 	_check(_words(_button(screen, "Keep").get_parent()) == ["이전 수치", "명중", "+8", "피해", "+10"]
-		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "=", "피해", "+8", "▼2"],
+		and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+8", "고정됨", "피해", "+8", "▼2"],
 		"이전 수치와 새 수치를 나란히 견줌: %s" % [shown])
 	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "failure"), "강화가 줄면 주사위도 실패 그림")
 	_button(screen, "Take").pressed.emit()
@@ -494,7 +490,7 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	shown = _words(screen.work)
-	_check(shown.has("중 +3만 받음") and not shown.has("고정해서 사라짐"), "한도를 넘어 사라진 까닭: %s" % [shown])
+	_check(shown.has("유지") and not shown.has("고정됨"), "고정하지 않은 수치에는 표시가 없음: %s" % [shown])
 	_close(screen, forge)
 	# 강화가 없던 장비는 +1만 받아도 성공이다.
 	forge = _forge([9, 2], [20, 4])
@@ -503,24 +499,23 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "success"), "강화가 늘면 주사위도 성공 그림")
-	_check(_words(screen.work).has("좋아짐"), "굴리기 전에 본 이름으로 결과를 알림: %s" % [_words(screen.work)])
+	_check(_words(screen.work).has("성공"), "굴리기 전에 본 이름으로 결과를 알림: %s" % [_words(screen.work)])
 	_close(screen, forge)
-	# 합은 같고 받는 수치만 바뀌면 나빠졌다고도 그대로라고도 하지 않는다.
+	# 합은 같고 받는 수치만 바뀌면 유지로 센다.
 	forge = _forge([2, 1], [20, 2])
 	forge.party[0].weapon = _sword(forge, {"attack_bonus": 2})
 	screen = await _open(forge)
 	screen.refine()
 	await _wait_roll(screen)
-	_check(_words(screen.work).has("한쪽만 오름"), "하나는 오르고 하나는 내린 결과: %s" % [_words(screen.work)])
+	_check(_words(screen.work).has("유지") and _words(_button(screen, "Take").get_parent()) == ["새 수치", "명중", "+6", "▼1", "피해", "+8", "▲1"],
+		"하나는 오르고 하나는 내린 결과: %s" % [_words(screen.work)])
 	_close(screen, forge)
-	# 최대 HP는 1점에 2씩 오른다. 받은 몫도 두 칸의 수치도 실제 값으로 적는다.
+	# 최대 HP는 1점에 2씩 오른다. 두 칸의 수치는 실제 값으로 적는다.
 	forge = _forge([13, 1], [20, 6])
 	forge.party[0].armor = forge.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	screen = await _open(forge)
 	screen.refine()
 	await _wait_roll(screen)
-	shown = _words(screen.work)
-	_check(shown.has("+1") and shown.has("+10") and shown.has("중 +6만 받음"), "최대 HP의 몫도 실제 값으로 적음: %s" % [shown])
 	_check(_words(_button(screen, "Take").get_parent()) == ["새 수치", "방어", "+2", "▲1", "최대 HP", "+8", "▲6"], "최대 HP는 1점에 2씩 오른 실제 값")
 	_close(screen, forge)
 	# 절대성공은 합이 그대로여도 성공이다.
@@ -531,13 +526,14 @@ func _test_screen_result() -> void:
 	screen.refine()
 	await _wait_roll(screen)
 	_check(_die_picture(screen) == CombatDiceRollView.die_texture(20, "absolute_success"), "절대성공은 늘 성공 그림")
+	_check(_words(screen.work).slice(1, 6) == ["24", "절대성공", "비용 환급", "+3", "+20"], "돌려받은 비용을 그림과 수로 보임: %s" % [_words(screen.work)])
 	_close(screen, forge)
 
 
-## 주사위 카드는 좋아짐, 그대로, 부서짐의 확률을 적는다. 고정한 수치의 강화는 견주지 않는다. 셋을 더하면 100이다.
+## 주사위 카드는 파손, 유지, 성공의 확률을 적는다. 고정한 수치의 강화는 견주지 않는다. 셋을 더하면 100이다.
 func _test_screen_fates() -> void:
-	for case: Array in [[{}, false, ["95%", "0%", "5%"]], [{"attack_bonus": 1, "damage_bonus": 1}, false, ["80%", "15%", "5%"]],
-			[{"attack_bonus": 3, "damage_bonus": 3}, false, ["0%", "95%", "5%"]], [{"attack_bonus": 4}, true, ["76%", "19%", "5%"]]]:
+	for case: Array in [[{}, false, ["5%", "0%", "95%"]], [{"attack_bonus": 1, "damage_bonus": 1}, false, ["5%", "15%", "80%"]],
+			[{"attack_bonus": 3, "damage_bonus": 3}, false, ["5%", "95%", "0%"]], [{"attack_bonus": 4}, true, ["5%", "19%", "76%"]]]:
 		var forge: ForgeRules = _forge([])
 		forge.party[0].weapon = _sword(forge, case[0])
 		var screen: ForgeScreen = await _open(forge)
@@ -545,11 +541,31 @@ func _test_screen_fates() -> void:
 		var shown: Array = _words(_button(screen, "Roller_0")).slice(-6)
 		_check([shown[1], shown[3], shown[5]] == case[2], "지금 강화와 견준 확률: %s %s" % [case, shown])
 		_close(screen, forge)
+	# 수치 하나, 하나를 고정한 때, 절대성공면이 있을 때도 셋을 더하면 100이고 띠의 칸을 더하면 띠의 폭이다.
 	for sides: int in [4, 6, 8, 10, 12, 20]:
-		for now: int in range(8):
-			var percents: Array[int] = ForgeScreen._fate_percents(ForgeRules.odds(sides, 2, 2), now)
-			_check(percents.all(func(percent: int) -> bool: return percent >= 0) and percents[0] + percents[1] + percents[2] == 100,
-				"d%d, 지금 강화 %d의 확률을 더하면 100: %s" % [sides, now, percents])
+		for stats: Array in [[1, 1], [2, 1], [2, 2]]:
+			for absolutes: int in range(3):
+				for now: int in range(8):
+					var percents: Array[int] = ForgeScreen._fate_percents(ForgeRules.odds(sides, stats[0], stats[1], absolutes), now)
+					var parts: Array[float] = ForgeMarks.FateBar.widths(percents, 109.0)
+					var filled: int = parts.size() - parts.count(0.0)
+					_check(percents.min() >= 0 and percents[0] + percents[1] + percents[2] == 100
+						and range(3).all(func(fate: int) -> bool: return parts[fate] >= ForgeMarks.FateBar.NARROWEST if percents[fate] > 0 else parts[fate] == 0.0)
+						and parts[0] + parts[1] + parts[2] + filled - 1 == 109.0,
+						"d%d, 수치 %s, 절대성공 %d면, 지금 강화 %d의 확률과 띠: %s %s" % [sides, stats, absolutes, now, percents, parts])
+	# 작은 주사위의 설명은 두 수치가 나눠 받는 것을 알린다.
+	var small: ForgeRules = _forge([])
+	small.party[1].free()
+	small.party[1] = _unit(CombatUnit.Kind.ARCHER)
+	small.party[0].weapon = _sword(small)
+	var opened: ForgeScreen = await _open(small)
+	var tip: String = _button(opened, "Roller_1").tooltip_text
+	_check("명중 +2, 피해 +2" in tip and "무작위로 나뉩니다" in tip, "d6의 가장 높은 강화: %s" % tip)
+	_button(opened, "Hold_attack_bonus").button_pressed = true
+	tip = _button(opened, "Roller_1").tooltip_text
+	_check("명중" not in tip and "피해 +2" in tip and "고정한 수치의 몫은 사라집니다" in tip, "고정했을 때의 설명: %s" % tip)
+	_check((_button(opened, "Hold_attack_bonus") as Button).text == "고정됨", "고정한 버튼은 글도 바뀜")
+	_close(opened, small)
 
 
 func _words(top: Node) -> Array:
