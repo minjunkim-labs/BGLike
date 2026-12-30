@@ -118,6 +118,12 @@ class DrawDiceTest(unittest.TestCase):
                    for sides, spots in re.findall(r"(\d+): \[(.*?)\]", block)}
         self.assertEqual(module.MARKS, centers)
 
+    def test_the_game_reads_the_digits_at_their_drawn_width(self):
+        widths = re.search(r"DIGIT_WIDTHS: Array\[int\] = \[(.*?)\]", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8")).group(1)
+        ink = opaque(read_pixels(ART / "digits.png")[2])
+        drawn = [max(x for x, _ in ink if x // 8 == digit) - digit * 8 + 1 for digit in range(10)]
+        self.assertEqual([int(width) for width in widths.split(",")], drawn)
+
     def test_results_put_a_ring_around_the_same_body(self):
         rings = dict(zip(RESULTS, (SUCCESS, FAILURE, GOLD, PURPLE)))
         with tempfile.TemporaryDirectory() as output:

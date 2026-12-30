@@ -465,7 +465,7 @@ func _test_scene() -> void:
 	await create_timer(CombatDiceRollView.TUMBLE_TIME + 0.1).timeout
 	_check(summary.text.ends_with(tr("간신히 성공")) and target.text == "AC 12"
 		and summary.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
-		"멈추면 판정 단어와 여유를 성공 색으로 보인다: " + summary.text)
+		"멈추면 판정 단어를 성공 색으로 보인다: " + summary.text)
 	_check(total.text == "+ 3 = 12" and (view.get("_dice") as Array)[0].shown == "9" and total.get_theme_color("font_color") == CombatDiceRollView.SUCCESS_COLOR,
 		"멈추면 주사위 앞면에 눈이, 옆에 보정과 합계가 보인다: " + total.text)
 	var origin: Vector2 = view.get("_origin")

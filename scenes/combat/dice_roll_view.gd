@@ -50,8 +50,8 @@ const SHARD_COLOR: Color = Color("7a4a94")
 const EFFECT_DOT: Vector2 = Vector2(2.0, 2.0)
 ## 굴리는 동안의 튐: 바닥에 닿는 때(초)와 그 앞에 떠오른 높이(논리px). 갈수록 낮아지고, 닿는 때는 굴림 소리의 틱
 ## (0.05초마다, 마지막은 0.40초의 큰 틱)에 맞췄다. 첫 튐은 던진 주사위가 떨어지는 반쪽만 보인다.
-const BOUNCE_LANDINGS: Array[float] = [0.10, 0.28, 0.40]
-const BOUNCE_HEIGHTS: Array[float] = [12.0, 9.0, 4.0]
+const BOUNCE_LANDINGS: Array[float] = [0.10, 0.25, 0.40]
+const BOUNCE_HEIGHTS: Array[float] = [9.0, 8.0, 4.0]
 ## 사라지는 동안 위로 떠오르는 거리(논리px)와 한 칸 시간. 페이드(FADE_TIME)와 같은 Tween 안에서 돈다.
 const LIFT_MAX: int = 2
 const LIFT_STEP_TIME: float = 0.1
@@ -72,7 +72,7 @@ const PANEL_SIZE: Vector2 = Vector2(140.0, 60.0)
 const OFFSCREEN_TOP: float = 64.0
 ## 머리 위 점: get_status_label_y()에서 위로 올리는 거리(맵 px). 상태 아이콘 줄 윗변(get_status_label_y() - 5)보다 9 위다.
 const HEAD_RISE: float = 14.0
-## 머리 위 점을 더 올리는 거리(논리 px). 1배 확대에서도 절대면의 배경 패널이 상태 아이콘을 덮지 않는다(아랫변이 아이콘 윗변에 닿는다).
+## 머리 위 점을 더 올리는 거리(논리 px). 1배 확대에서도 배경 패널이 상태 아이콘을 덮지 않는다.
 const OVERHEAD_GAP: float = 8.0
 const SIDE_LABEL_GAP: float = 3.0
 const SIDE_LABEL_WIDTH: float = 60.0
