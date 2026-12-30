@@ -384,6 +384,8 @@
 - 초상·유닛 패널 상태 줄의 설명은 고정하지 않는다. 첫 줄은 굵은 강조 글자, 나머지는 본문 글자이고 본문의 수와 단위는 굵은 흰색이다(`HoverTooltip.headed`, [#620](https://github.com/minjunkim-labs/BGLike/issues/620)).
 - 확인 필요(기획자): 핵심 효과와 용어 풀이의 문구.
 
+![짧은 설명의 소개를 핵심 효과로 바꾼 전과 후. 위는 전, 아래는 후이고 왼쪽부터 강철 돌진, 활 후려치기, 반사신경, 무빙샷](../images/skill_core_line_before_after.png)
+
 ![자세한 설명을 문장에서 조건과 결과 두 칸과 표로 바꾼 전과 후. 위는 전, 아래는 후이고 왼쪽부터 장난스러운 화살, 개미지옥, 바위 썰매, 은신](../images/skill_card_text_before_after.png)
 
 ![개미지옥과 강철 돌진의 짧은 설명과 자세한 설명, 고정하기 전의 모습. 1280×720 화면](../images/skill_card_1115.png)

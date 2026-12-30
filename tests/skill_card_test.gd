@@ -626,7 +626,7 @@ func _test_toggle() -> void:
 	pinned.card.term_entered.emit("산만함", Rect2(60, 200, 30, 12))
 	_check(not pinned.term_tip.visible, "용어의 뜻은 잠깐 머물러야 뜸")
 	await create_timer(CombatPinnedCard.TERM_DELAY + 0.1).timeout
-	_check(pinned.term_tip.visible and _tip_text(pinned) == "산만함\n명중과 내성굴림 불리\n불리: 두 번 굴려 낮은 값 적용"
+	_check(pinned.term_tip.visible and _tip_text(pinned) == "산만함\n명중과 내성굴림 불리\n불리: 두 번 굴려 낮은 값 적용\n내성굴림: DC 이상이면 저항"
 		and not pinned.term_tip.get_global_rect().intersects(pinned.get_global_rect()) and _screen.get_global_rect().encloses(pinned.term_tip.get_global_rect()),
 		"용어의 뜻은 읽던 줄을 가리지 않게 창 옆에 뜨고 뜻 속의 용어도 풀이함: %s %s" % [_tip_text(pinned), pinned.term_tip.get_global_rect()])
 	pinned.card.term_exited.emit()
