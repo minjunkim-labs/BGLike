@@ -525,20 +525,27 @@ func _test_shown_values() -> void:
 	await _close(battle)
 
 
-## 물건의 설명은 흥정·감정 칸과 아래 설명 칸을 가리지 않는다. F로 펼친 동안만 흥정·감정 칸의 위 끝에 닿을 수 있다. 흥정이나 감정을 고르면 물건의 설명을 닫는다.
+## 진열대와 가방의 설명은 다른 판과 아래 칸의 제목을 가리지 않는다. F로 펼친 동안만 흥정·감정 판의 위 끝에 닿을 수 있다.
 func _test_tooltip_spot() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
-	battle.party[0].armor = battle.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 3})
+	var loot: CombatLoot = battle.loot
+	battle.party[0].armor = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 3})
 	await _win(battle)
 	_to_hub(battle)
+	var unique: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6, "intelligence_modifier": 1})
+	loot.bag.clear()
+	for index: int in range(ShopScreen.BAG_COLUMNS + 1):
+		loot.bag.append(unique)
 	var shop: ShopScreen = battle.hub_screen
-	shop.shop.stock[2] = battle.loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6, "intelligence_modifier": 1})
+	shop.shop.stock[2] = unique
 	for locale: String in ["en", "ko"]:
 		TranslationServer.set_locale(locale)
 		shop.refresh()
+		var shelf: Control = shop.body.get_child(0).get_child(0) as Control
 		var deals: Control = shop.body.get_child(0).get_child(1) as Control
-		for index: int in range(shop.shop.stock.size()):
-			var cell: Control = shop.find_child("Stock%d" % index, true, false) as Control
+		for cell_name: String in ["Stock0", "Stock1", "Stock2", "Stock3", "Bag0", "Bag5", "Bag6"]:
+			var cell: Control = shop.find_child(cell_name, true, false) as Control
+			var in_bag: bool = cell_name.begins_with("Bag")
 			shop.leave_button.grab_focus()
 			cell.grab_focus()
 			await create_timer(0.7).timeout
@@ -546,13 +553,17 @@ func _test_tooltip_spot() -> void:
 				if unfold:
 					shop.tooltip._toggle_pin(false)
 				var tip: Rect2 = shop.tooltip.get_global_rect()
-				_check(shop.tooltip.is_active(cell) and not tip.intersects(shop.detail_panel.get_global_rect())
-					and (unfold or not tip.intersects(deals.get_global_rect())) and not tip.intersects(cell.get_global_rect()),
-					"%s, 물건 %d의 설명이 아래 칸을 가리지 않음: %s" % [locale, index, tip])
+				# 제목은 아래 칸의 왼쪽 반에 있다.
+				var heading: Rect2 = shop.detail_panel.get_global_rect()
+				heading.size.x *= 0.5
+				_check(shop.tooltip.is_active(cell) and not tip.intersects(heading) and (unfold and not in_bag or not tip.intersects(deals.get_global_rect()))
+					and not (in_bag and tip.intersects(shelf.get_global_rect())), "%s, %s의 설명이 다른 판을 가리지 않음: %s" % [locale, cell_name, tip])
 		(shop.find_child("Stock0", true, false) as Control).grab_focus()
 		await create_timer(0.7).timeout
-		shop.choose("Haggle1")
-		_check(not shop.tooltip.visible, "흥정을 고르면 물건의 설명을 닫음")
+		_check(shop.tooltip.visible, "물건의 설명이 뜸")
+		(shop.find_child("Haggle1", true, false) as Control).grab_focus()
+		await _press(KEY_ENTER)
+		_check(shop.selected == "Haggle1" and not shop.tooltip.visible, "흥정을 고르면 물건의 설명을 닫음")
 	await _close(battle)
 
 
