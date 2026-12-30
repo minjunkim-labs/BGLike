@@ -400,6 +400,8 @@ var staging_bar: HBoxContainer
 var start_button: Button
 ## 유닛 패널의 AC와 팔랑크스 상태를 위치로 계산한다. 없으면 유닛 AC만 보인다.
 var grid: CombatGrid
+## 선 칸이 거는 효과를 유닛 정보에 보인다. 없으면 유닛에 걸린 것만 보인다.
+var grounds: CombatGrounds
 
 @onready var round_label: Label = $Round
 @onready var progress_label: Label = $Progress
@@ -1843,8 +1845,7 @@ func _portrait_tip(unit: CombatUnit) -> String:
 	# 고철로봇은 켜지기 전부터 과부하 조건·효과와 물 칸 규칙을 읽는다(#503). 그 글의 첫 줄이 과부하 상태다.
 	var overload: String = CombatActionRules.overload_text(unit)
 	var states: PackedStringArray = []
-	for entry: Dictionary in CombatStatusClock.status_entries(unit, grid.phalanx_bonus(unit) if grid != null else 0,
-			grid != null and unit.cell in grid.antlion_cells):
+	for entry: Dictionary in CombatStatusClock.status_entries(unit, grid.phalanx_bonus(unit) if grid != null else 0, _ground_effects(unit)):
 		if overload.is_empty() or entry["label"] != CombatActionRules.overload_status(unit):
 			states.append(entry["label"])
 	if not states.is_empty():
@@ -1852,6 +1853,13 @@ func _portrait_tip(unit: CombatUnit) -> String:
 	if not overload.is_empty():
 		lines.append(overload)
 	return "\n".join(lines)
+
+
+func _ground_effects(unit: CombatUnit) -> Array[String]:
+	var effects: Array[String] = []
+	if grounds != null:
+		effects = grounds.effects_on(unit)
+	return effects
 
 
 ## 유닛 패널 상태 줄의 현재 표시 문자열("상태: 없음" 또는 "상태: ...").
@@ -1872,7 +1880,7 @@ func _clear_status_row() -> void:
 	_status_display_text = ""
 
 
-func _make_status_button(label: String, tooltip: String) -> Button:
+func _make_tip_button(label: String, tooltip: String) -> Button:
 	var button: Button = HoverTooltip.HoverButton.new()
 	button.text = label
 	button.tooltip_text = tooltip
@@ -1880,24 +1888,6 @@ func _make_status_button(label: String, tooltip: String) -> Button:
 	button.focus_mode = Control.FOCUS_ALL
 	UiFrames.paint_button(button, "button", 4)
 	button.add_theme_stylebox_override("focus", UiFrames.box("focus", 4, 2))
-	var colored: String = CombatActionRules.colorize(label)
-	if colored != CombatActionRules.escape_bbcode(label):
-		# 수치 가감(+/-)이 있는 상태 항목은 초록·빨강 색(#457)을 유지하면서 버튼 크기는 text로 맞춘다.
-		var transparent: Color = Color(0.0, 0.0, 0.0, 0.0)
-		for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(color_name, transparent)
-		var rich: RichTextLabel = RichTextLabel.new()
-		rich.name = "ColoredLabel"
-		rich.bbcode_enabled = true
-		rich.scroll_active = false
-		rich.autowrap_mode = TextServer.AUTOWRAP_OFF
-		rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rich.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rich.set_anchors_preset(Control.PRESET_FULL_RECT)
-		rich.offset_left = 3
-		rich.offset_right = -3
-		rich.text = colored
-		button.add_child(rich)
 	_tooltip.attach(button)
 	return button
 
@@ -1929,7 +1919,8 @@ func _rebuild_status_row(entries: Array[Dictionary]) -> void:
 		status_row.add_child(none_label)
 		return
 	for entry: Dictionary in entries:
-		var button: Button = _make_status_button(entry["label"] as String, entry["tooltip"] as String)
+		var button: CombatUnitCard.StatusChip = CombatUnitCard.StatusChip.new(entry)
+		_tooltip.attach(button)
 		status_row.add_child(button)
 		_status_buttons.append(button)
 
@@ -1947,7 +1938,7 @@ func _rebuild_enemy_skills(unit: CombatUnit) -> void:
 	for child: Node in enemy_skill_row.get_children():
 		child.free()
 	for index: int in skills.size():
-		enemy_skill_row.add_child(_make_status_button(CombatSkillGuide.enemy_skill_name(skills[index]), tips[index]))
+		enemy_skill_row.add_child(_make_tip_button(CombatSkillGuide.enemy_skill_name(skills[index]), tips[index]))
 
 
 ## 마우스가 머무는 유닛을 유닛 정보 칸에 잠깐 보인다. null이면 원래 보이던 유닛으로 돌아간다.
@@ -2008,7 +1999,7 @@ func show_unit(shown: CombatUnit) -> void:
 		CombatUnit.stat_icon_path("range"),
 		tr("사거리 %d칸") % unit.get_attack_range(),
 	]
-	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, grid != null and unit.cell in grid.antlion_cells))
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit)))
 	_rebuild_enemy_skills(unit)
 	_fit_details()
 

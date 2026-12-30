@@ -30,10 +30,12 @@ static var _ability_names: LocalizedValue = LocalizedValue.new(func() -> Array[S
 		TranslationServer.tr("지능"), TranslationServer.tr("의지"), TranslationServer.tr("건강")])
 static var _ability_icons: Dictionary[int, Texture2D] = {}
 static var _stat_icons: Dictionary[String, Texture2D] = {}
-## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 최대 STATUS_ICON_LIMIT개 보이고 나머지는 "+n"이다.
-## 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
+## 유닛 위 상태 아이콘(#963). 16×16 원본을 0.5배(8 논리px)로 HP 바 위에 STATUS_ICON_LIMIT칸까지 보이고, 넘치면 마지막 칸이 "+n"이다.
+## 다음 행동을 고르는 데 필요한 것만 둔다: 움직이지 못함, 턴마다 피해, 명중 불리, 겨눌 수 없음, 막아 줌, 명중 이로움.
+## 칸을 보면 아는 것(개미지옥, 물)과 특성, 쉬는 턴은 유닛 정보에만 둔다. 순서는 해로운 상태부터다. scripts/test_draw_status_icons.py가 생성 기록과 이 순서를 맞춘다.
 const STATUS_ICON_DIR: String = "res://scenes/combat/art/icons/statuses/"
-const STATUS_ICON_ORDER: Array[String] = ["stun", "fallen", "burn", "poison", "distracted", "stealth", "shield", "battle_cry"]
+const POPUP_ICON_DIR: String = "res://scenes/combat/art/icons/popups/"
+const STATUS_ICON_ORDER: Array[String] = ["stun", "fallen", "concentration", "overload", "burn", "poison", "distracted", "stealth", "shield", "stone_armor", "battle_cry"]
 const STATUS_ICON_LIMIT: int = 3
 const STATUS_ICON_SIZE: float = 8.0
 ## 상태가 새로 걸리면 그 아이콘이 STATUS_FLASH_LIFT만큼 떠서 빛나다가 제자리로 내려온다. 시간은 초.
@@ -647,7 +649,8 @@ func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
 	if entries.is_empty():
 		return slots
-	var shown: int = mini(entries.size(), STATUS_ICON_LIMIT)
+	# 줄의 폭이 칸 하나(32 논리px)를 넘으면 옆 칸 유닛의 아이콘을 덮는다. 그래서 "+n"도 한 칸으로 센다.
+	var shown: int = entries.size() if entries.size() <= STATUS_ICON_LIMIT else STATUS_ICON_LIMIT - 1
 	var hidden: Array[Dictionary] = []
 	hidden.assign(entries.slice(shown))
 	var more: String = "+%d" % hidden.size()
@@ -689,9 +692,11 @@ func status_slot_at(local_point: Vector2) -> Dictionary:
 	return {}
 
 
+## 상태 그림. 유닛 정보에만 보이는 상태도 같은 폴더에 있고, 팝업과 뜻이 같은 것(팔랑크스, 애기살, 명예 회복, 독 면역)은 팝업 그림을 쓴다.
 static func status_icon(status_id: String) -> Texture2D:
 	if not _status_icons.has(status_id):
-		_status_icons[status_id] = load("%s%s.png" % [STATUS_ICON_DIR, status_id]) as Texture2D
+		var path: String = "%s%s.png" % [STATUS_ICON_DIR, status_id]
+		_status_icons[status_id] = load(path if ResourceLoader.exists(path) else "%s%s.png" % [POPUP_ICON_DIR, status_id]) as Texture2D
 	return _status_icons[status_id]
 
 
@@ -730,6 +735,11 @@ func overload_threshold() -> int:
 ## 두더지 발(마법사 패시브): 개미지옥의 이동력 반감·탈출 판정과 기름 장판의 미끌거림을 받지 않는다.
 func has_mole_feet() -> bool:
 	return "mole_feet" in CombatUnitDefinitions.for_unit(kind, is_ally).get("class_actions", [])
+
+
+## 기름 장판에 미끄러지지 않는지. 보스와 두더지 발이 그렇다.
+func is_slip_immune() -> bool:
+	return is_boss() or has_mole_feet()
 
 
 func is_poison_immune() -> bool:

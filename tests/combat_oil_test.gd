@@ -549,6 +549,20 @@ func _test_status_text() -> void:
 	f.units[0].fallen = true
 	_check(f.units[0].get_status_icons().any(func(entry: Dictionary) -> bool: return entry["id"] == "fallen"),
 		"넘어짐을 상태 아이콘으로 보임")
+	# 선 칸이 거는 것은 유닛 정보에만 보이고, 면역인 유닛에게는 보이지 않는다.
+	var archer: CombatUnit = f.units[0]
+	for kind: String in ["burn", "fog", "oil"]:
+		f.actions.grounds.add(archer, archer.cell, kind)
+	var under: Array[String] = f.actions.grounds.effects_on(archer)
+	var shown: Array = CombatStatusClock.status_entries(archer, 0, under).map(func(entry: Dictionary) -> String: return entry["id"])
+	_check(shown == ["fallen", "fire_ground", "fog", "oil"], "유닛 정보에 선 칸의 불, 독안개, 기름: %s" % str(shown))
+	_check(archer.get_status_icons().size() == 1, "선 칸의 장판은 머리 위에 띄우지 않음")
+	var robot: CombatUnit = CombatUnit.new()
+	robot.is_ally = false
+	robot.kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	robot.cell = archer.cell
+	_check(f.actions.grounds.effects_on(robot) == (["burn", "fog"] as Array[String]), "보스는 기름에 미끄러지지 않아 기름을 보이지 않음")
+	robot.free()
 
 
 ## 저장: 기름 장판, 넘어짐, 미끌거림 기록, 기름병 횟수가 왕복하고, 기름 DC가 4가 아니면 거부한다.
