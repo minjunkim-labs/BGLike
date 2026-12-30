@@ -56,7 +56,7 @@ func _init() -> void:
 ## 명중률과 그 까닭. 첫 줄은 확률, 다음은 대상의 AC, 그 아래는 유리·불리의 까닭과 그것이 바꾼 확률이다. 줄마다 하나씩만 말한다.
 ## 굴릴 수 없으면 detail(쏠 수 없는 까닭)만 보인다.
 func show_for(target: CombatUnit, preview: CombatChecks.AttackPreview, detail: String) -> void:
-	_ends = _unit_ends.bind(target)
+	_ends = _unit_ends.bind(target.get_instance_id())
 	_prefer_above = false
 	_compact = false
 	if preview.is_blocked():
@@ -71,7 +71,7 @@ func show_for(target: CombatUnit, preview: CombatChecks.AttackPreview, detail: S
 
 ## 여러 적을 한꺼번에 겨눌 때 적마다 붙는 작은 표. 확률과 유리·불리 표시만 보인다. 붙어 선 앞쪽 적의 몸을 덮지 않게 HP 바 위에 둔다.
 func show_chance(target: CombatUnit, preview: CombatChecks.AttackPreview) -> void:
-	_ends = _unit_ends.bind(target)
+	_ends = _unit_ends.bind(target.get_instance_id())
 	_prefer_above = true
 	_compact = true
 	var items: Array[Control] = [_colored_value("%d%%" % percent(preview.chance), CHANCE_COLOR)]
@@ -82,7 +82,7 @@ func show_chance(target: CombatUnit, preview: CombatChecks.AttackPreview) -> voi
 
 ## 유닛 위에 한마디만 붙이는 작은 표. 쉰 까닭처럼 피해 숫자가 아닌 말에 쓴다.
 func show_note(unit: CombatUnit, text: String) -> void:
-	_ends = _unit_ends.bind(unit)
+	_ends = _unit_ends.bind(unit.get_instance_id())
 	_prefer_above = true
 	_compact = true
 	_show_rows([UiType.body(text)])
@@ -242,8 +242,10 @@ func _place() -> void:
 	queue_redraw()
 
 
-func _unit_ends(unit: CombatUnit) -> PackedVector2Array:
-	if not is_instance_valid(unit) or not unit.is_visible_in_tree():
+## 표가 떠 있는 동안 유닛이 지워질 수 있어 노드 대신 번호로 찾는다.
+func _unit_ends(unit_id: int) -> PackedVector2Array:
+	var unit: CombatUnit = instance_from_id(unit_id) as CombatUnit
+	if unit == null or not unit.is_visible_in_tree():
 		return []
 	var canvas: Transform2D = unit.get_global_transform_with_canvas()
 	var foot: Vector2 = canvas * Vector2(0, unit.floor_offset_y)

@@ -605,6 +605,14 @@ func _test_enemy_turn_speed() -> void:
 		_check(battle.call("_acting_unit") == stunned and (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보이는 동안 다른 유닛은 움직이지 않음"))
 	_check(battle.get("_skip_shown") == null and not (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보인 뒤 입력이 풀림")
 	_check(not hud.note_tag.visible and presentation.feedback_popups().is_empty(), "까닭은 다 보인 뒤 사라지고 피해 팝업은 쓰지 않음")
+	# 표가 떠 있는 동안 유닛이 지워지면 표도 스스로 사라진다.
+	var gone: CombatUnit = (load("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
+	stunned.get_parent().add_child(gone)
+	hud.note_tag.show_note(gone, "대기")
+	_check(hud.note_tag.visible, "까닭 표를 띄움")
+	gone.free()
+	await process_frame
+	_check(not hud.note_tag.visible, "유닛이 없어지면 까닭 표도 사라짐")
 	main.queue_free()
 	await process_frame
 	var normal: Dictionary = await _play_three_one_rounds(false)
