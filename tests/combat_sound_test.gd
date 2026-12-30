@@ -306,6 +306,9 @@ func _test_battle_events() -> void:
 	enemy.shield_points = 5
 	actions.resolution.damage(enemy, 3)
 	_expect("방어막이 다 막음", [&"shield_block"])
+	_check(not actions.resolution.shielded, "막은 뒤의 다음 피해는 막은 소리로 듣지 않음")
+	actions.damaged.emit(CombatGrid.Prop.new(Vector2i(1, 1), "rock"))
+	_expect("막은 뒤에 때린 바위", [&"hit_stone"])
 	actions.resolution.damage(enemy, 3)
 	_expect("방어막을 넘어 HP가 줆", [&"hit_flesh"])
 	enemy.shield_points = 5
@@ -316,8 +319,8 @@ func _test_battle_events() -> void:
 	enemy.shield_points = 0
 	enemy.status_effects.clear()
 	# 폭죽 화살이 기름에 불을 붙여도 불길 소리는 한 번이다.
-	actions.oil_ignited.emit([enemy.cell] as Array[Vector2i])
 	actions.acted.emit(ally, "firework_arrow")
+	actions.oil_ignited.emit([enemy.cell] as Array[Vector2i])
 	_expect("불길", [&"fire_burst"])
 	# 부서지면 때린 소리 대신 부서지는 소리만 난다. 바위벽은 세울 때와 무너질 때 난다.
 	var prop_cell: Vector2i = actions.grid.empty_bordering_cells(ally.cell)[0]
