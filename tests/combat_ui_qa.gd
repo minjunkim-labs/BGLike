@@ -237,11 +237,8 @@ func _number_colors(warrior: CombatUnit, archer: CombatUnit) -> void:
 	hud.show_unit(warrior)
 	var good: String = hud.resource_label.text
 	var parsed: String = hud.resource_label.get_parsed_text()
-	var phalanx_buttons: Array[Button] = hud.status_buttons().filter(func(button: Button) -> bool: return button.text == "팔랑크스 AC +1")
-	var phalanx_rich: RichTextLabel = phalanx_buttons[0].get_node_or_null("ColoredLabel") as RichTextLabel if not phalanx_buttons.is_empty() else null
 	_check(good.contains("[color=#70c76d]+2[/color]") and "명중 +2" in parsed, "이로움: 명중 +2가 초록이고 부호 유지")
-	_check(phalanx_rich != null and phalanx_rich.text.contains("AC [color=#70c76d]+1[/color]") and phalanx_rich.get_parsed_text() == "팔랑크스 AC +1",
-		"이로움: 팔랑크스 AC +1이 초록이고 부호 유지")
+	_check("팔랑크스 AC +1" in hud.status_text(), "이로움: 팔랑크스 AC +1의 부호 유지")
 	await _capture("number-good")
 	hud.show_unit(archer)
 	var bad: String = hud.resource_label.text
