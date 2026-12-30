@@ -1,0 +1,113 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1010",
+  "generator": {
+    "tool": "cut_icon_sheets.py",
+    "mode": "reads the dots of a generated sheet, removes repeated lines to fit 22x22 dots, maps to the unit palette, adds a one dot outline, writes 2x2 dots",
+    "command": "python3 scenes/combat/art/sources/icons/cut_icon_sheets.py scenes/combat/art/icons"
+  },
+  "spec": {
+    "canvas": [48, 48],
+    "dots": [24, 24],
+    "display_scale": 0.5,
+    "logical_size": [24, 24],
+    "margin": "the outline may touch the edge",
+    "outline": "one dot #090B0E on every outer edge",
+    "palette": "32-colour unit palette",
+    "light": "upper left",
+    "background": "transparent",
+    "filter": "nearest; no anti-aliasing, full alpha"
+  },
+  "fields": {
+    "files": "files written, under scenes/combat/art/icons",
+    "without": "palette colours not used for this icon",
+    "peel": "rim dots darker than this OKLab lightness are the sheet's own outline",
+    "flip": "vertical turns the picture upside down, so that the counter in the upper right of a skill slot does not cover its head",
+    "touch": "[x, y, colour] dots set by hand on the 24x24 grid; null removes a dot"
+  },
+  "sheet_style_prompt": [
+    "A sheet of 8 fantasy RPG icons in a strict 4 columns by 2 rows grid, each icon centered in its own equal cell with wide empty margins, on a perfectly flat solid #FF00FF background with no grid lines, shadows, frames, text or numbers.",
+    "Style: chunky low-resolution pixel art, exactly as if each icon was hand-placed on a 24x24 pixel canvas and enlarged with nearest neighbor. Big square pixels, all the same size and aligned to one grid. A dark #090B0E outline one pixel thick around every icon. Flat cel shading with only 3 or 4 tones per material, light from the upper left. No gradients, no anti-aliasing, no dithering, no glow. Match the proportions, cuteness, outline and muted palette of the attached knight sprite, but do not draw the knight.",
+    "Colors: steel #3A4354 #7F8A9C #B4BCC8, cream #F2E9D8, gold #A06A30 #E5A952 #FFE59A, leather #4A2E26 #8A5C38 #C88E6A, indigo #44478E #7270C8, red #7A3040 #BE5A64, teal #488084 #6FB0A8 #9EF0E6, purple #5E4068 #9A72AA.",
+    "Every icon is ONE bold object that fills its cell and is recognizable from its silhouette alone at thumbnail size. No small extra objects, sparkles or gems."
+  ],
+  "sheets": [
+    {
+      "file": "icon_sheet_1.png",
+      "tool": "agy CLI, image generation (Nano Banana)",
+      "date": "2026-12-30",
+      "input_image": "the warrior idle sprite at 8x, as a style reference only",
+      "picked_from": "one sheet by this tool and one by Codex from the same prompt; the project owner agreed to this one on 2026-12-30",
+      "dot": 10.5,
+      "prompt": [
+        "Row 1: (1) one wide crescent sword slash, thick cream and gold arc, with the short blade at its end; (2) a clenched steel gauntlet punching to the right, seen from the side; (3) a curved gold war horn with a red ribbon; (4) a steel knight helmet with an indigo plume charging to the right.",
+        "Row 2: (5) one thick arrow whose head is a red firework rocket with a lit fuse; (6) a round glass bottle of amber oil tipped over and spilling; (7) a short broad steel sword with a gold guard, pointing to the upper right; (8) a steel chest plate with round shoulders and a leather belt."
+      ],
+      "icons": [
+        {
+          "files": [
+            "skills/sweep.png"
+          ],
+          "name": "휩쓸기",
+          "brief": "One wide cream and gold crescent slash with the short blade at its end."
+        },
+        {
+          "files": [
+            "skills/shove.png"
+          ],
+          "name": "밀치기",
+          "brief": "A steel gauntlet with a gold cuff, fist closed, punching to the right."
+        },
+        {
+          "files": [
+            "skills/battle_cry.png"
+          ],
+          "name": "전투의 함성",
+          "brief": "A curved gold war horn with a red ribbon."
+        },
+        {
+          "files": [
+            "skills/steel_charge.png"
+          ],
+          "name": "강철 돌진",
+          "brief": "A closed steel helmet with an indigo plume, facing right."
+        },
+        {
+          "files": [
+            "skills/firework_arrow.png"
+          ],
+          "name": "폭죽 화살",
+          "brief": "A thick arrow whose head is a red firework rocket with a lit fuse.",
+          "without": [
+            "EF4444"
+          ],
+          "flip": "vertical"
+        },
+        {
+          "files": [
+            "skills/oil_throw.png"
+          ],
+          "name": "기름병 던지기",
+          "brief": "A round glass bottle of amber oil, pouring into a puddle."
+        },
+        {
+          "files": [
+            "items/sword.png",
+            "skills/attack.png"
+          ],
+          "name": "철검, 공격",
+          "brief": "A short broad steel sword with a gold guard, pointing to the upper right.",
+          "without": [
+            "7A3040"
+          ]
+        },
+        {
+          "files": [
+            "items/armor.png"
+          ],
+          "name": "방어구",
+          "brief": "A steel chest plate with round shoulders, gold rims and a leather belt."
+        }
+      ]
+    }
+  ]
+}
