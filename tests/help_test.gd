@@ -123,7 +123,7 @@ func _check_dice(help: HelpScreen) -> void:
 	_says("명중굴림: 공격하는 쪽이 굴림", str(hit.total) == line[2] and hit.success and line[3] == "≥" and line[5] == "명중")
 	line = _equation(help, 1)
 	var save: CombatChecks.RollResult = CombatChecks.saving_throw(8, 0, line[4].to_int(), CombatChecks.RollMode.NORMAL, ScriptedDice.new([line[0].to_int() - 1], [8]), line[1].to_int())
-	_says("내성굴림: 공격받는 쪽이 굴림", str(save.total) == line[2] and not save.success and line[3] == "<" and line[5] == "실패")
+	_says("내성굴림: 대상이 굴림", str(save.total) == line[2] and not save.success and line[3] == "<" and line[5] == "실패")
 	var even: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 15, CombatChecks.RollMode.NORMAL, ScriptedDice.new([9], [20]), 2)
 	_says("AC 방어 수치", even.success and "≥" in texts)
 	_says("DC 난이도", CombatChecks.saving_throw(8, 0, 6, CombatChecks.RollMode.NORMAL, ScriptedDice.new([4], [8]), 1).success)
@@ -252,7 +252,7 @@ func _check_oil_and_rock() -> void:
 	var sides: int = warrior.get_ability_sides(CombatUnit.Ability.FINESSE)
 	actions.dice = ScriptedDice.new([3], [sides])
 	await actions.move_to(warrior, HERE + Vector2i(1, 0))
-	_says("솜씨 내성(DC 4) 실패 시 넘어짐", warrior.fallen)
+	_says("드나들 때 솜씨 내성(DC 4) 실패 시 넘어짐", warrior.fallen)
 	actions = _fight()
 	warrior = actions.units[0]
 	warrior.refill_turn_resources()
@@ -288,13 +288,13 @@ func _check_turn() -> void:
 		and warrior.movement_left == warrior.get_movement())
 	for pair: Array in [["attack", 0], ["cross_slash", 0], ["jump", 1], ["potion", 1], ["shove", 1], ["opportunity", 2], ["counter", 2], ["reflex", 2]]:
 		_check(CombatActionRules.cost_marks(pair[0])[0] == pair[1], "%s의 자원" % [pair])
-	_says("반응: 내 턴이 다시 올 때까지 1회", warrior.reaction_left == 1)
+	_says("반응: 1회, 내 턴이 끝나면 회복", warrior.reaction_left == 1)
 	_says("순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능", actions.turns.select_unit(archer) and actions.turns.current_unit == archer)
 	# 기회 공격: 상대의 주변을 벗어날 때만 맞고, 주변 안에서 옮기면 맞지 않는다. 원거리 기본 공격을 가진 상대는 하지 않는다.
 	var foe: CombatUnit = actions.units[3]
 	foe.cell = HERE + Vector2i(1, 1)
 	foe.refill_turn_resources()
-	_says("근접 유닛의 주변을 벗어나면 공격받음", actions.move_opportunity_cells(warrior, [HERE + Vector2i(-1, 0)] as Array[Vector2i]) == [HERE]
+	_says("근접 유닛의 주변을 스스로 벗어나면 공격받음", actions.move_opportunity_cells(warrior, [HERE + Vector2i(-1, 0)] as Array[Vector2i]) == [HERE]
 		and actions.move_opportunity_cells(warrior, [HERE + Vector2i(1, 0)] as Array[Vector2i]).is_empty()
 		and actions.jump_reactors(warrior, HERE + Vector2i(-1, 0)).size() == 1)
 	foe.kind = CombatUnit.Kind.ARCHER

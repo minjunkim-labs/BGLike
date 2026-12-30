@@ -34,7 +34,7 @@
       "name": "기름병",
       "kind": "potion",
       "icon": "oil_bottle",
-      "effect_description": "보조 행동으로 십자 5칸에 3턴 동안 기름 장판을 깝니다.",
+      "effect_description": "보조 행동으로 십자 5칸에 밟으면 넘어지는 기름 장판을 3턴 동안 깝니다.",
       "weight": 1,
       "stats": {}
     },
@@ -114,7 +114,7 @@
       "equip_requirements": {"finesse": 20, "agility": 12},
       "granted_action": "arrow_barrage",
       "choice_stats": {"barrage_cap": [[2, 3, 4], [2, 3, 4], [2, 3, 4]]},
-      "effect_description": "행동으로 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n대상이 쓰러지면 남은 화살은 소멸합니다."
+      "effect_description": "행동으로 모은 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n대상이 쓰러지면 남은 화살은 소멸합니다."
     },
     {
       "id": "wanderer_armor",
@@ -163,7 +163,7 @@
       "used_icon": "ninth_life_used",
       "unique": true,
       "effect_id": "ninth_life",
-      "effect_description": "전투 불능이 되면 최대 HP의 절반(올림)으로 부활합니다. (이번 런에 1회)\n낙사에는 발동하지 않습니다.",
+      "effect_description": "전투 불능이 되면 최대 HP의 절반(올림)으로 부활합니다. (이번 런에 1회)\n낭떠러지 낙사에는 발동하지 않습니다.",
       "weight": 1,
       "stats": {}
     }

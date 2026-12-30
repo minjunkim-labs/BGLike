@@ -3725,7 +3725,7 @@ msgid "점프, 물약, 작은 스킬"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "적의 턴에 사용"
+msgid "적의 행동에 대응"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -3733,11 +3733,11 @@ msgid "순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "반응: 내 턴이 다시 올 때까지 1회"
+msgid "반응: 1회, 내 턴이 끝나면 회복"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "근접 유닛의 주변을 벗어나면 공격받음"
+msgid "근접 유닛의 주변을 스스로 벗어나면 공격받음"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -3769,7 +3769,7 @@ msgid "난이도"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "내성굴림: 공격받는 쪽이 굴림"
+msgid "내성굴림: 대상이 굴림"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -3881,7 +3881,7 @@ msgid "기름"
 msgstr ""
 
 #: scenes/help_pages.gd
-msgid "솜씨 내성(DC %d) 실패 시 넘어짐"
+msgid "드나들 때 솜씨 내성(DC %d) 실패 시 넘어짐"
 msgstr ""
 
 #: scenes/help_pages.gd
@@ -4574,7 +4574,7 @@ msgid "보조 행동으로 HP를 2d4+2 회복합니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 십자 5칸에 3턴 동안 기름 장판을 깝니다."
+msgid "보조 행동으로 십자 5칸에 밟으면 넘어지는 기름 장판을 3턴 동안 깝니다."
 msgstr ""
 
 #: scenes/combat/item_data.json
@@ -4625,7 +4625,7 @@ msgstr ""
 
 #: scenes/combat/item_data.json
 msgid ""
-"행동으로 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n"
+"행동으로 모은 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n"
 "대상이 쓰러지면 남은 화살은 소멸합니다."
 msgstr ""
 
@@ -4662,5 +4662,5 @@ msgstr ""
 #: scenes/combat/item_data.json
 msgid ""
 "전투 불능이 되면 최대 HP의 절반(올림)으로 부활합니다. (이번 런에 1회)\n"
-"낙사에는 발동하지 않습니다."
+"낭떠러지 낙사에는 발동하지 않습니다."
 msgstr ""

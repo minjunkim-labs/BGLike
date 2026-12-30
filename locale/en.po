@@ -3953,20 +3953,20 @@ msgid "점프, 물약, 작은 스킬"
 msgstr "Jump, potions, small skills"
 
 #: scenes/help_pages.gd
-msgid "적의 턴에 사용"
-msgstr "Used on enemy turns"
+msgid "적의 행동에 대응"
+msgstr "Answer an enemy's move"
 
 #: scenes/help_pages.gd
 msgid "순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능"
-msgstr "Click a portrait to swap allies next in line."
+msgstr "Click a portrait to switch between allies in a row."
 
 #: scenes/help_pages.gd
-msgid "반응: 내 턴이 다시 올 때까지 1회"
-msgstr "Reaction: Once until your next turn"
+msgid "반응: 1회, 내 턴이 끝나면 회복"
+msgstr "Reaction: Once, refills when your turn ends"
 
 #: scenes/help_pages.gd
-msgid "근접 유닛의 주변을 벗어나면 공격받음"
-msgstr "Leaving a melee unit's side draws an attack."
+msgid "근접 유닛의 주변을 스스로 벗어나면 공격받음"
+msgstr "Leave a melee unit's side and it attacks you."
 
 #: scenes/help_pages.gd
 msgid "근접"
@@ -3974,11 +3974,11 @@ msgstr "Melee"
 
 #: scenes/help_pages.gd
 msgid "전사를 노린 주변 적의 공격이 빗나가면 반격"
-msgstr "Strike back when a nearby enemy misses."
+msgstr "Strike back when a nearby enemy misses the Warrior."
 
 #: scenes/help_pages.gd
 msgid "이동력 1로 명중한 공격을 피해 주변 칸으로 이동"
-msgstr "Spend 1 movement to dodge a hit."
+msgstr "Spend 1 movement to dodge a hit and step aside."
 
 #: scenes/help_pages.gd
 msgid "눈 %d~%d"
@@ -3997,7 +3997,7 @@ msgid "난이도"
 msgstr "difficulty"
 
 #: scenes/help_pages.gd
-msgid "내성굴림: 공격받는 쪽이 굴림"
+msgid "내성굴림: 대상이 굴림"
 msgstr "Save: The target rolls"
 
 #: scenes/help_pages.gd
@@ -4109,12 +4109,12 @@ msgid "기름"
 msgstr "Oil"
 
 #: scenes/help_pages.gd
-msgid "솜씨 내성(DC %d) 실패 시 넘어짐"
-msgstr "Fail a Finesse save (DC %d): Toppled."
+msgid "드나들 때 솜씨 내성(DC %d) 실패 시 넘어짐"
+msgstr "In or out: Fail a Finesse save (DC %d) and topple."
 
 #: scenes/help_pages.gd
 msgid "공격하면 굴러감. 맞고 민첩 내성(DC %d) 실패 시 기절"
-msgstr "Hit it to roll it. Fail an Agility save (DC %d): Stunned."
+msgstr "Rolls when hit. Its target: Agility save (DC %d) or stunned."
 
 #: scenes/help_pages.gd
 msgid "상자와 바위벽"
@@ -4826,8 +4826,8 @@ msgid "보조 행동으로 HP를 2d4+2 회복합니다."
 msgstr "Bonus action: Restores 2d4+2 HP."
 
 #: scenes/combat/item_data.json
-msgid "보조 행동으로 십자 5칸에 3턴 동안 기름 장판을 깝니다."
-msgstr "Bonus action: Covers 5 tiles in a cross with oil for 3 turns."
+msgid "보조 행동으로 십자 5칸에 밟으면 넘어지는 기름 장판을 3턴 동안 깝니다."
+msgstr "Bonus action: Covers 5 tiles in a cross with oil that topples for 3 turns."
 
 #: scenes/combat/item_data.json
 msgid "놀부네 곳간"
@@ -4883,10 +4883,10 @@ msgstr "Black Bamboo Horn Bow"
 
 #: scenes/combat/item_data.json
 msgid ""
-"행동으로 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n"
+"행동으로 모은 애기살을 적 하나에게 최대 %d발 쏩니다. (막마다 1회)\n"
 "대상이 쓰러지면 남은 화살은 소멸합니다."
 msgstr ""
-"Action: Fires up to %d Aegisal at one enemy. (Once per act)\n"
+"Action: Fires up to %d stored baby arrows at one enemy. (Once per act)\n"
 "If the target falls, the arrows left are lost."
 
 #: scenes/combat/item_data.json
@@ -4924,7 +4924,7 @@ msgstr "Ninth Life"
 #: scenes/combat/item_data.json
 msgid ""
 "전투 불능이 되면 최대 HP의 절반(올림)으로 부활합니다. (이번 런에 1회)\n"
-"낙사에는 발동하지 않습니다."
+"낭떠러지 낙사에는 발동하지 않습니다."
 msgstr ""
 "When downed, revive at half max HP, rounded up. (Once per run)\n"
-"Not from a fatal fall."
+"Not if you fall into a pit."

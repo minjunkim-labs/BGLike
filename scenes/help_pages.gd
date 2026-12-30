@@ -69,14 +69,14 @@ func turn() -> Control:
 			_resource(-1, tr("이동력"), tr("한 칸에 1, 대각선도 1")),
 			_resource(0, tr("행동"), tr("공격과 큰 스킬")),
 			_resource(1, tr("보조 행동"), tr("점프, 물약, 작은 스킬")),
-			_resource(2, tr("반응"), tr("적의 턴에 사용")),
+			_resource(2, tr("반응"), tr("적의 행동에 대응")),
 		]),
 		UiType.row([UiType.icon(CombatUnit.portrait_texture("warrior"), 20.0), UiType.keycap("Tab"),
 			UiType.icon(CombatUnit.portrait_texture("archer"), 20.0),
 			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 초상을 눌러 번갈아 조종 가능")))], GAP),
-		UiType.heading(tr("반응: 내 턴이 다시 올 때까지 1회")),
+		UiType.heading(tr("반응: 1회, 내 턴이 끝나면 회복")),
 		_cards([
-			_card(leave, tr("기회 공격"), [_line(tr("근접 유닛의 주변을 벗어나면 공격받음"))], 1.0, tr("근접")),
+			_card(leave, tr("기회 공격"), [_line(tr("근접 유닛의 주변을 스스로 벗어나면 공격받음"))], 1.0, tr("근접")),
 			_card(counter, tr("반격"), [_line(tr("전사를 노린 주변 적의 공격이 빗나가면 반격"))], 1.0, tr("전사")),
 			_card(dodge, tr("반사신경"), [_line(tr("이동력 1로 명중한 공격을 피해 주변 칸으로 이동"))], 1.0, tr("궁수")),
 		]),
@@ -95,7 +95,7 @@ func dice() -> Control:
 	return UiType.column([
 		_cards([
 			_card(_equation(20, "success", 13, "+2", 15, "≥", "AC", tr("방어 수치"), 12), tr("명중굴림: 공격하는 쪽이 굴림"), []),
-			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("난이도"), 10), tr("내성굴림: 공격받는 쪽이 굴림"), []),
+			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("난이도"), 10), tr("내성굴림: 대상이 굴림"), []),
 		]),
 		_cards([
 			_card(_failure_face(), tr("절대실패: 수치와 상관없이 실패"), [
@@ -152,7 +152,7 @@ func cells() -> Control:
 			_card(HelpPicture.new(["ggg", "gww", "gww"], HEADROOM).unit("spiderling", Vector2i(1, 0), true, true).unit("warrior", Vector2i(1, 1)).mark("▼", Vector2i(1, 1), UiType.BAD_COLOR, 30.0),
 				tr("물"), [_line(tr("명중굴림 불리. 마법사 고유 스킬은 쐐기돌만 가능"))]),
 			_card(HelpPicture.new(field, HEADROOM).oil(puddle).unit("spiderling", Vector2i(1, 1), true).status("fallen", Vector2i(1, 1), 32.0),
-				tr("기름"), [_line(tr("솜씨 내성(DC %d) 실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
+				tr("기름"), [_line(tr("드나들 때 솜씨 내성(DC %d) 실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
 			_card(HelpPicture.new(["gggg", "gggg"], HEADROOM).unit("warrior", Vector2i(0, 0)).arrow([Vector2i(1, 0), Vector2i(2, 0)], HelpPicture.HIT_COLOR, true).prop(
 				"rock", Vector2i(1, 0)).unit("novice_barbarian", Vector2i(3, 0), true, true).status("stun", Vector2i(3, 0)),
 				tr("바위"), [_line(tr("공격하면 굴러감. 맞고 민첩 내성(DC %d) 실패 시 기절") % CombatProps.ROCK_STUN_DC)]),
