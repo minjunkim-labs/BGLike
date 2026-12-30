@@ -80,7 +80,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"oil_throw": TranslationServer.tr("밟으면 넘어지는 기름 장판을 깝니다."),
 	"oil_bottle": TranslationServer.tr("밟으면 넘어지는 기름 장판을 깝니다."),
 	"stealth": TranslationServer.tr("적이 나를 대상으로 지정할 수 없습니다."),
-	"reflex": TranslationServer.tr("명중한 공격을 피해 이동합니다."),
+	"reflex": TranslationServer.tr("명중한 공격을 피해 1칸 이동합니다."),
 	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
 	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다."),
 	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 없앱니다."),
@@ -119,7 +119,7 @@ static var _enemy_rules: LocalizedValue = LocalizedValue.new(func() -> Dictionar
 	"second_wind": TranslationServer.tr("조건: HP 절반 이하\n순서: 공격보다 먼저"),
 	"disengage": TranslationServer.tr("조건: 주변에 아군이 있음"),
 	"spawn": TranslationServer.tr("조건: 매 턴 공격 대신\n빈 칸이 없거나 새끼 거미가 %d마리면: 공격") % CombatActionRules.MAX_SPIDERLINGS,
-	"pull": TranslationServer.tr("순서: 공격보다 먼저\n대상: 사거리 안에서 가장 먼 아군\n없으면: 이동 후, 닿으면 사용\n쓴 다음 턴: 사용 불가"),
+	"pull": TranslationServer.tr("순서: 공격보다 먼저\n대상: 사거리 안에서 가장 먼 아군\n없으면: 이동 후, 닿으면 사용\n쓴 다음 턴: 사용 불가\n낭떠러지로 끌리면: 낙사"),
 	"spin": TranslationServer.tr("조건: 그 칸에 아군 2명 이상\n맞는 대상: 높이 ±1"),
 	"fog": TranslationServer.tr("조건: 이 유닛이 깐 독안개가 2곳 미만\n대상: 가까운 아군, 독안개 밖부터\n멀면: 이동 후, 닿으면 사용\n내성굴림: 깔릴 때, 들어갈 때, 안에서 턴을 시작할 때")
 })
@@ -160,7 +160,7 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	TranslationServer.tr("화상"): TranslationServer.tr("걸린 유닛의 턴 시작 시 중첩마다 피해. 물에 들어가면 해제"),
 	"AC": TranslationServer.tr("명중굴림이 이 값 이상이면 명중"),
 	"DC": TranslationServer.tr("내성굴림이 이 값 이상이면 성공"),
-	TranslationServer.tr("내성굴림"): TranslationServer.tr("대상이 피하려고 굴림. 성공하면 저항")
+	TranslationServer.tr("내성굴림"): TranslationServer.tr("대상이 피하려고 굴림")
 })
 
 
@@ -373,9 +373,9 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"arrow_barrage":
 			found.append_array([_hit(actor, skill, TranslationServer.tr("발마다 %s")), _damage(damage)])
 		"sweep":
-			found.append_array([_hit(actor, skill, TranslationServer.tr("대상마다 %s")), _damage(_halved_damage(actor, skill))])
+			found.append_array([_hit(actor, skill, TranslationServer.tr("대상마다 %s")), _damage(_halved_damage(actor, skill), _halved_damage(actor, skill, TranslationServer.tr("(올림)")))])
 		"keystone":
-			found.append_array([_hit(actor, skill), _damage(_halved_damage(actor, skill))])
+			found.append_array([_hit(actor, skill), _damage(_halved_damage(actor, skill), _halved_damage(actor, skill, TranslationServer.tr("(올림)")))])
 		"counter":
 			found.append_array([Fact.new("attack", TranslationServer.tr("판정"), TranslationServer.tr("반드시 명중")),
 				_damage(CombatActionRules.counter_damage_text(actor))])
@@ -516,10 +516,10 @@ static func _damage(value: String, full: String = "") -> Fact:
 	return Fact.new("damage", TranslationServer.tr("피해"), value, full)
 
 
-static func _halved_damage(actor: CombatUnit, skill: String) -> String:
+static func _halved_damage(actor: CombatUnit, skill: String, rounding: String = "") -> String:
 	var bonus: int = CombatActionRules.damage_bonus(actor, skill)
 	return TranslationServer.tr("%s의 절반%s") % [CombatUnit.ability_text(actor, CombatActionRules.damage_ability(actor, skill)),
-		"" if bonus == 0 else " %+d" % bonus]
+		rounding + ("" if bonus == 0 else " %+d" % bonus)]
 
 
 ## 대상의 내성굴림. 펼치면 성공했을 때의 결과를 덧붙인다.

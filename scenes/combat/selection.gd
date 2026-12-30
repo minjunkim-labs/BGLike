@@ -915,7 +915,7 @@ func _arrow_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 	var hits_ally: bool = false
 	for unit: CombatUnit in units:
 		if unit.hit_points > 0 and unit.cell in area:
-			chances.append("%s %.1f%%" % [unit.get_display_name(), CombatActionRules.save_chance(actor, unit, action) * 100.0])
+			chances.append(CombatActionRules.save_chance_text(actor, unit, action))
 			hits_ally = hits_ally or unit.is_ally
 	if chances.is_empty():
 		note.warn(tr("대상 없음"))

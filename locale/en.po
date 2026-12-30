@@ -335,10 +335,10 @@ msgid ""
 "맞는 대상: 적만, 높이 ±1\n"
 "적이 없어도: 사용 가능"
 msgstr ""
-"Direction: diagonal works\n"
-"Order: clockwise\n"
-"Hits: enemies only, height ±1\n"
-"No enemies: can still use"
+"Direction: Diagonal works\n"
+"Order: Clockwise\n"
+"Hits: Enemies only, height ±1\n"
+"No enemies: Can still use"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -446,9 +446,9 @@ msgid ""
 "진입, 이탈: 턴마다 한 번 내성굴림\n"
 "기름병 아이템: 소모하지 않음"
 msgstr ""
-"Can't aim at: tiles behind cover\n"
-"Enter or leave: one save per turn\n"
-"Oil flask item: not used up"
+"Can't aim at: Tiles behind cover\n"
+"Enter or leave: One save per turn\n"
+"Oil flask item: Not used up"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -456,8 +456,8 @@ msgid ""
 "진입, 이탈: 턴마다 한 번 내성굴림\n"
 "소모: 기름병 1개"
 msgstr ""
-"Can't aim at: tiles behind cover\n"
-"Enter or leave: one save per turn\n"
+"Can't aim at: Tiles behind cover\n"
+"Enter or leave: One save per turn\n"
 "Uses: 1 oil flask"
 
 #: scenes/combat/action_rules.gd
@@ -474,7 +474,7 @@ msgstr ""
 "2–3 | Water | Ends Burn | Ends oil, fire\n"
 "4–6 | Fire | 1 Burn | Lights oil\n"
 "Aim: An ally's tile works too\n"
-"Can't aim at: tiles behind cover"
+"Can't aim at: Tiles behind cover"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -485,7 +485,7 @@ msgid ""
 "피해 보너스: 레벨과 솜씨를 한 번씩만 적용"
 msgstr ""
 "Allies and you are hit too.\n"
-"Can't aim at: tiles behind cover\n"
+"Can't aim at: Tiles behind cover\n"
 "Blast: Reaches tiles behind cover\n"
 "Oil: Catches fire\n"
 "Damage bonus: Level and Finesse, just once each"
@@ -496,7 +496,7 @@ msgstr "Not when: The attack has no attack roll, or you're toppled"
 
 #: scenes/combat/action_rules.gd
 msgid "맞지 않는 적: 가려진 적"
-msgstr "Not hit: enemies behind cover"
+msgstr "Not hit: Enemies behind cover"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -523,8 +523,8 @@ msgid ""
 "조준: 적, 오브젝트만\n"
 "주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)"
 msgstr ""
-"Aim at: enemies, objects\n"
-"Enemy nearby: disadvantage (unless stunned)"
+"Aim at: Enemies, objects\n"
+"Enemy nearby: Disadvantage (unless stunned)"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -532,9 +532,9 @@ msgid ""
 "개수: 최대 2개, 넘으면 오래된 벽부터 소멸\n"
 "적: 길과 조준이 모두 막히면 벽 공격"
 msgstr ""
-"Where: open ground\n"
-"Count: up to 2, oldest goes first\n"
-"Enemies: attack it if path and aim are blocked"
+"Where: No unit, object, or ground effect\n"
+"Count: Up to 2, oldest goes first\n"
+"Enemies: Attack it if path and aim are blocked"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -771,7 +771,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid "괴력의 사내: 명중 시 이동력 0"
-msgstr "Strongman: a hit drops its movement to 0"
+msgstr "Brute Strength: A hit drops its movement to 0"
 
 #: scenes/combat/actions.gd
 msgid "%s 기름병 사용"
@@ -1296,10 +1296,10 @@ msgstr "Skip"
 #: scenes/combat/actions.gd
 msgid ""
 "이동할 칸을 누르면 %s의 공격을 피합니다.\n"
-"남은 횟수 %d → %d"
+"이동력 1 소모 · 남은 횟수 %d → %d"
 msgstr ""
 "Pick a tile to dodge %s's attack.\n"
-"Uses left %d → %d"
+"Costs 1 movement · uses left %d → %d"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
@@ -1339,6 +1339,10 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
 
 #: scenes/combat/aim_tag.gd
+msgid "내 굴림"
+msgstr "My roll"
+
+#: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
 msgstr "Hit if roll ≥ AC %d"
 
@@ -1355,16 +1359,12 @@ msgid "불리: 두 번 굴려 낮은 값"
 msgstr "Disadvantage: lower of two rolls"
 
 #: scenes/combat/aim_tag.gd
-msgid "내 굴림"
-msgstr "My roll"
-
-#: scenes/combat/aim_tag.gd
 msgid "무조건 빗나감"
-msgstr "always misses"
+msgstr "Always misses"
 
 #: scenes/combat/aim_tag.gd
 msgid "무조건 명중"
-msgstr "always hits"
+msgstr "Always hits"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"
@@ -2501,8 +2501,8 @@ msgid "적이 나를 대상으로 지정할 수 없습니다."
 msgstr "Enemies can't target you."
 
 #: scenes/combat/skill_guide.gd
-msgid "명중한 공격을 피해 이동합니다."
-msgstr "Dodge a hit and step aside."
+msgid "명중한 공격을 피해 1칸 이동합니다."
+msgstr "Dodge a hit and move 1 tile."
 
 #: scenes/combat/skill_guide.gd
 msgid "엄폐를 넘는 돌로 공격합니다."
@@ -2613,12 +2613,14 @@ msgid ""
 "순서: 공격보다 먼저\n"
 "대상: 사거리 안에서 가장 먼 아군\n"
 "없으면: 이동 후, 닿으면 사용\n"
-"쓴 다음 턴: 사용 불가"
+"쓴 다음 턴: 사용 불가\n"
+"낭떠러지로 끌리면: 낙사"
 msgstr ""
 "Order: Before attacking\n"
 "Target: The farthest ally in range\n"
-"None in range: Moves, then uses it if it can\n"
-"Turn after use: Can't use it"
+"No one in range: Moves, then uses it if one is\n"
+"Turn after use: Can't use it\n"
+"Pulled into a pit: Fatal fall"
 
 #: scenes/combat/skill_guide.gd
 msgid ""
@@ -2626,7 +2628,7 @@ msgid ""
 "맞는 대상: 높이 ±1"
 msgstr ""
 "Condition: 2 or more allies in the area\n"
-"Hits: height ±1"
+"Hits: Height ±1"
 
 #: scenes/combat/skill_guide.gd
 msgid ""
@@ -2718,8 +2720,8 @@ msgid "내성굴림"
 msgstr "Save"
 
 #: scenes/combat/skill_guide.gd
-msgid "대상이 피하려고 굴림. 성공하면 저항"
-msgstr "The target rolls to resist"
+msgid "대상이 피하려고 굴림"
+msgstr "The target rolls to avoid it"
 
 #: scenes/combat/skill_guide.gd
 msgid "자신"
@@ -2774,6 +2776,10 @@ msgstr "%s per arrow"
 #: scenes/combat/skill_guide.gd
 msgid "대상마다 %s"
 msgstr "%s per target"
+
+#: scenes/combat/skill_guide.gd
+msgid "(올림)"
+msgstr " (rounded up)"
 
 #: scenes/combat/skill_guide.gd
 msgid "판정"
@@ -4131,7 +4137,7 @@ msgstr "Save: The target rolls"
 
 #: scenes/help_pages.gd
 msgid "절대실패: 무조건 실패"
-msgstr "Absolute failure: fails"
+msgstr "Absolute failure"
 
 #: scenes/help_pages.gd
 msgid "피해 굴림에서는 가장 낮은 수로 침"
@@ -4163,11 +4169,11 @@ msgstr ""
 
 #: scenes/help_pages.gd
 msgid ""
-"주변 적:\n"
+"주변 적(기절 제외):\n"
 "원거리 공격"
 msgstr ""
-"Enemy nearby:\n"
-"ranged"
+"Enemy near, not\n"
+"stunned: ranged"
 
 #: scenes/help_pages.gd
 msgid ""
@@ -4182,7 +4188,7 @@ msgid ""
 "개미지옥 위:\n"
 "모든 공격"
 msgstr ""
-"On sand trap:\n"
+"On antlion pit:\n"
 "any attack"
 
 #: scenes/help_pages.gd
@@ -4243,7 +4249,7 @@ msgstr "Open Corner"
 
 #: scenes/help_pages.gd
 msgid "한쪽만 막힘: 통과 가능"
-msgstr "One blocked: can pass"
+msgstr "1 side blocked: OK"
 
 #: scenes/help_pages.gd
 msgid "막힌 모서리"
@@ -4251,15 +4257,17 @@ msgstr "Closed Corner"
 
 #: scenes/help_pages.gd
 msgid "양쪽이 막힘: 통과 불가"
-msgstr "Both blocked: no"
+msgstr "2 sides blocked: No"
 
 #: scenes/help_pages.gd
 msgid ""
 "명중굴림 불리\n"
-"마법사 스킬: 쐐기돌만"
+"마법사 고유 스킬은\n"
+"쐐기돌만 가능"
 msgstr ""
 "Attack disadvantage\n"
-"Mage: Keystone only"
+"Only 1 Mage skill:\n"
+"Keystone"
 
 #: scenes/help_pages.gd
 msgid "기름"

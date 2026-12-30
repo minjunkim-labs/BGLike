@@ -641,7 +641,7 @@ func _test_reflex_dialog() -> void:
 	var cells: Array[Vector2i] = [Vector2i(3, 9), Vector2i(5, 9)]
 	var skipped: Array[bool] = []
 	hud.reaction_selected.connect(func(use_reaction: bool) -> void: skipped.append(use_reaction))
-	hud.show_reaction("reflex", "이동할 칸을 누르면 새끼 거미의 공격을 피합니다.\n남은 횟수 2 → 1", cells)
+	hud.show_reaction("reflex", "이동할 칸을 누르면 새끼 거미의 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 2 → 1", cells)
 	var dialog: ConfirmationDialog = hud.reaction_dialog
 	await process_frame
 	_check(not hud.reflex_banner.get_global_rect().intersects((hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect())

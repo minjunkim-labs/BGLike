@@ -180,7 +180,7 @@ func _check_odds() -> void:
 	far.cell = Vector2i(5, 0)
 	_check(grid.attack_preview(archer, far).mode == CombatChecks.RollMode.DISADVANTAGE, "옆에 적이 있으면 멀리 쏘아도 불리")
 	spider.is_stunned = true
-	_says("주변 적:\n원거리 공격", grid.attack_preview(archer, far).mode == CombatChecks.RollMode.NORMAL)
+	_says("주변 적(기절 제외):\n원거리 공격", grid.attack_preview(archer, far).mode == CombatChecks.RollMode.NORMAL)
 	spider.is_stunned = false
 	grid.water_cells = [warrior.cell]
 	_says("물 위:\n모든 공격", mode.call(warrior) == CombatChecks.RollMode.DISADVANTAGE)
@@ -239,7 +239,7 @@ func _check_cells() -> void:
 	mage.refill_turn_resources()
 	var usable: Array = (CombatUnitDefinitions.for_unit(CombatUnit.Kind.MAGE, true)["class_actions"] as Array).filter(func(action: String) -> bool:
 		return action not in CombatActionRules.PASSIVES and action not in CombatActionRules.GROUNDED_ACTIONS)
-	_says("명중굴림 불리\n마법사 스킬: 쐐기돌만", usable == ["keystone"])
+	_says("명중굴림 불리\n마법사 고유 스킬은\n쐐기돌만 가능", usable == ["keystone"])
 
 
 func _check_oil_and_rock() -> void:

@@ -112,7 +112,7 @@ func odds() -> Control:
 		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높이 2 위:\n원거리 공격")),
 	]
 	var bad: Array[Control] = [
-		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("주변 적:\n원거리 공격")),
+		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("주변 적(기절 제외):\n원거리 공격")),
 		_reason(HelpPicture.new(wet, HEAD).unit("warrior", Vector2i(0, 1)), tr("물 위:\n모든 공격")),
 		_reason(HelpPicture.new(field, HEAD).antlion().unit("warrior", Vector2i(1, 1)), tr("개미지옥 위:\n모든 공격")),
 		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("distracted", Vector2i(1, 1)), tr("산만함:\n공격과 내성")),
@@ -147,7 +147,7 @@ func cells() -> Control:
 		]),
 		_cards([
 			_card(HelpPicture.new(["ggg", "gww", "gww"], HEADROOM).unit("spiderling", Vector2i(1, 0), true, true).unit("warrior", Vector2i(1, 1)).mark("▼", Vector2i(1, 1), UiType.BAD_COLOR, 30.0),
-				tr("물"), [_line(tr("명중굴림 불리\n마법사 스킬: 쐐기돌만"))]),
+				tr("물"), [_line(tr("명중굴림 불리\n마법사 고유 스킬은\n쐐기돌만 가능"))]),
 			_card(HelpPicture.new(field, HEADROOM).oil(puddle).unit("spiderling", Vector2i(1, 1), true).status("fallen", Vector2i(1, 1), 32.0),
 				tr("기름"), [_line(tr("진입, 이탈: 내성굴림\n솜씨 DC %d\n실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
 			_card(HelpPicture.new(["gggg", "gggg"], HEADROOM).unit("warrior", Vector2i(0, 0)).arrow([Vector2i(1, 0), Vector2i(2, 0)], HelpPicture.HIT_COLOR, true).prop(

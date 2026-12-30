@@ -1290,10 +1290,10 @@ msgstr "넘기기"
 #: scenes/combat/actions.gd
 msgid ""
 "이동할 칸을 누르면 %s의 공격을 피합니다.\n"
-"남은 횟수 %d → %d"
+"이동력 1 소모 · 남은 횟수 %d → %d"
 msgstr ""
 "이동할 칸을 누르면 %s의 공격을 피합니다.\n"
-"남은 횟수 %d → %d"
+"이동력 1 소모 · 남은 횟수 %d → %d"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/presentation.gd
@@ -1333,6 +1333,10 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s 공격: %s · %s (필요 AC %d)"
 
 #: scenes/combat/aim_tag.gd
+msgid "내 굴림"
+msgstr "내 굴림"
+
+#: scenes/combat/aim_tag.gd
 msgid "AC %d 이상이면 명중"
 msgstr "AC %d 이상이면 명중"
 
@@ -1347,10 +1351,6 @@ msgstr "유리: 두 번 굴려 높은 값"
 #: scenes/combat/aim_tag.gd
 msgid "불리: 두 번 굴려 낮은 값"
 msgstr "불리: 두 번 굴려 낮은 값"
-
-#: scenes/combat/aim_tag.gd
-msgid "내 굴림"
-msgstr "내 굴림"
 
 #: scenes/combat/aim_tag.gd
 msgid "무조건 빗나감"
@@ -2490,8 +2490,8 @@ msgid "적이 나를 대상으로 지정할 수 없습니다."
 msgstr "적이 나를 대상으로 지정할 수 없습니다."
 
 #: scenes/combat/skill_guide.gd
-msgid "명중한 공격을 피해 이동합니다."
-msgstr "명중한 공격을 피해 이동합니다."
+msgid "명중한 공격을 피해 1칸 이동합니다."
+msgstr "명중한 공격을 피해 1칸 이동합니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "엄폐를 넘는 돌로 공격합니다."
@@ -2602,12 +2602,14 @@ msgid ""
 "순서: 공격보다 먼저\n"
 "대상: 사거리 안에서 가장 먼 아군\n"
 "없으면: 이동 후, 닿으면 사용\n"
-"쓴 다음 턴: 사용 불가"
+"쓴 다음 턴: 사용 불가\n"
+"낭떠러지로 끌리면: 낙사"
 msgstr ""
 "순서: 공격보다 먼저\n"
 "대상: 사거리 안에서 가장 먼 아군\n"
 "없으면: 이동 후, 닿으면 사용\n"
-"쓴 다음 턴: 사용 불가"
+"쓴 다음 턴: 사용 불가\n"
+"낭떠러지로 끌리면: 낙사"
 
 #: scenes/combat/skill_guide.gd
 msgid ""
@@ -2707,8 +2709,8 @@ msgid "내성굴림"
 msgstr "내성굴림"
 
 #: scenes/combat/skill_guide.gd
-msgid "대상이 피하려고 굴림. 성공하면 저항"
-msgstr "대상이 피하려고 굴림. 성공하면 저항"
+msgid "대상이 피하려고 굴림"
+msgstr "대상이 피하려고 굴림"
 
 #: scenes/combat/skill_guide.gd
 msgid "자신"
@@ -2763,6 +2765,10 @@ msgstr "발마다 %s"
 #: scenes/combat/skill_guide.gd
 msgid "대상마다 %s"
 msgstr "대상마다 %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "(올림)"
+msgstr "(올림)"
 
 #: scenes/combat/skill_guide.gd
 msgid "판정"
@@ -4151,10 +4157,10 @@ msgstr ""
 
 #: scenes/help_pages.gd
 msgid ""
-"주변 적:\n"
+"주변 적(기절 제외):\n"
 "원거리 공격"
 msgstr ""
-"주변 적:\n"
+"주변 적(기절 제외):\n"
 "원거리 공격"
 
 #: scenes/help_pages.gd
@@ -4244,10 +4250,12 @@ msgstr "양쪽이 막힘: 통과 불가"
 #: scenes/help_pages.gd
 msgid ""
 "명중굴림 불리\n"
-"마법사 스킬: 쐐기돌만"
+"마법사 고유 스킬은\n"
+"쐐기돌만 가능"
 msgstr ""
 "명중굴림 불리\n"
-"마법사 스킬: 쐐기돌만"
+"마법사 고유 스킬은\n"
+"쐐기돌만 가능"
 
 #: scenes/help_pages.gd
 msgid "기름"

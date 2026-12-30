@@ -98,7 +98,7 @@ static func format_tooltip(target: Control) -> String:
 	return target.get_meta(TIP_META) if target.has_meta(TIP_META) else CombatActionRules.escape_bbcode(target.tooltip_text)
 
 
-## 효과 글의 `2d4+2`는 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
+## 효과 글의 `4~10`은 장비가 더한 값이 아니라 가감 색(초록·빨강)을 칠하지 않는다.
 static func _effect(text: String) -> String:
 	return "[color=#%s]%s[/color]" % [HoverTooltip.BODY_COLOR.to_html(false),
 		UiType.bold_numbers(CombatUnit.decorate_abilities(CombatActionRules.escape_bbcode(text)))]

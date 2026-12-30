@@ -347,7 +347,7 @@ func _test_sweep() -> void:
 		"행동을 쓰면 비활성")
 	var bonus: Fixture = _fixture()
 	bonus.units[0].weapon = {"stats": {"damage_bonus": 2}}
-	_check("피해: 힘 d20의 절반 +2" in CombatActionRules.details(bonus.units[0], "sweep"), "가산치는 ÷2 올림 뒤에 띄워 더함")
+	_check("피해: 힘 d20의 절반(올림) +2" in CombatActionRules.details(bonus.units[0], "sweep"), "가산치는 절반(올림) 뒤에 띄워 더함")
 	bonus.actions.dice = _dice([1], [20])
 	await bonus.actions.sweep(bonus.units[0], Vector2i(5, 4))
 	_check(bonus.units[2].hit_points == 12 and bonus.units[0].action_left == 0, "빗나가도 행동은 소비")
