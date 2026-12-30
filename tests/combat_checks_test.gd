@@ -29,7 +29,6 @@ func _run() -> void:
 	_test_face_table()
 	_test_absolute_failure()
 	_test_absolute_success()
-	_test_needed_value()
 	await _test_monster_absolute_attack()
 	await _test_absolute_faces_everywhere()
 	_test_standard_values()
@@ -274,20 +273,6 @@ func _press_detail_key() -> void:
 	event.physical_keycode = KEY_F
 	event.pressed = true
 	root.push_input(event)
-
-
-## 필요한 눈은 그 눈부터 모두 맞고 그 아래는 모두 빗나가는 경계다.
-func _test_needed_value() -> void:
-	for sides: int in CombatChecks.DIE_SIDES:
-		for armor_class: int in range(1, 32):
-			for modifier: int in [-2, 0, 3]:
-				for absolutes: int in [0, 1]:
-					var needed: int = CombatChecks.needed_value(sides, 1, armor_class, modifier, absolutes)
-					var hits: int = absolutes
-					for face: int in range(2, sides + 1 - absolutes):
-						hits += int(needed > 0 and CombatChecks.face_value(sides, face) >= needed)
-					_check(is_equal_approx(hits / float(sides), CombatChecks.hit_chance(sides, 1, armor_class, CombatChecks.RollMode.NORMAL, modifier, absolutes)),
-						"d%d AC %d 가감 %d 절대성공 %d: 필요한 눈 %d로 센 비율이 명중률" % [sides, armor_class, modifier, absolutes, needed])
 
 
 ## 절대성공면은 강화로만 생긴다. 높은 면부터 그 수만큼 가장 높은 숫자로 세고 AC·DC와 무관하게 성공한다.
@@ -1354,10 +1339,10 @@ func _test_scene_input() -> void:
 	var foot: Vector2 = units[3].get_global_transform_with_canvas() * Vector2(0, units[3].floor_offset_y)
 	_check(hud.aim_tag.visible and not hud.preview_label.visible, "적을 겨누면 명중률은 적 옆 표에만 보임")
 	_check(tag_text == "명중 94% F\n기절한 대상 +19%", "표에 명중률과 까닭, 바뀐 확률만: " + tag_text)
-	# F를 누르면 계산이 아래에 펼쳐지고, 다른 설명이 없으면 다른 적을 겨눠도 남는다. 한 번 더 누르면 접힌다.
+	# F를 누르면 계산이 아래에 펼쳐지고 한 번 더 누르면 접힌다.
 	_press_detail_key()
 	await process_frame
-	_check(hud.aim_tag.shown_text() == tag_text + "\nAC 10 주사위 10 이상 (6~24)\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
+	_check(hud.aim_tag.shown_text() == tag_text + "\n내 굴림 6~24\nAC 10 이상이면 명중 (20면 중 15면)\n유리: 두 번 굴려 높은 값", "F로 펼친 명중률 계산: " + hud.aim_tag.shown_text())
 	_check(hud.get_viewport_rect().encloses(hud.aim_tag.get_global_rect()), "펼친 표도 화면 안에 있음")
 	_press_detail_key()
 	await process_frame

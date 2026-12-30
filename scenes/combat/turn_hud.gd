@@ -662,6 +662,8 @@ func _ready() -> void:
 		if target == unit_label or target == gold_amount:
 			var rect: Rect2 = (gold_badge if target == gold_amount else target).get_global_rect()
 			return Vector2(rect.position.x, rect.end.y + TOOLTIP_GAP)
+		if target == threat_button:
+			return Vector2(left, top_left_badge.get_global_rect().end.y + TOOLTIP_GAP)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
 	_tooltip.yields_when = func() -> bool: return _aiming and get_viewport().gui_get_hovered_control() == null

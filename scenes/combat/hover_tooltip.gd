@@ -218,7 +218,11 @@ func _is_toggle(event: InputEvent) -> bool:
 ## 지금 대상의 자세한 설명을 고정한다. 이미 고정한 대상이거나 대상이 스킬이 아니면 고정을 푼다. 할 일이 없으면 false다.
 ## on_owner는 대상을 눌렀다는 뜻이다. 이때는 스킬이 아닌 대상의 우클릭을 가로채지 않는다.
 func _toggle_pin(on_owner: bool) -> bool:
-	if hidden_when.call() or (not on_owner and not visible and not pinned.is_open() and key_taken.call()):
+	if hidden_when.call():
+		return false
+	if not on_owner and not visible and not pinned.is_open() and key_taken.call():
+		# 단축키로 고른 스킬의 설명이 뒤늦게 떠서 다음 F를 가로채지 않게, 기다리던 것도 거둔다.
+		_timer.stop()
 		return false
 	if _has_card() and not pinned.is_open_for(_owner):
 		_pin()

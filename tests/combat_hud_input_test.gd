@@ -13,6 +13,7 @@ func _run_tests() -> void:
 	await _test_skill_bar_keys()
 	await _test_rock_preview_guidance()
 	await _test_sweep_input()
+	await _test_aim_detail_key()
 	await _test_whistle_input()
 	await _close_battle()
 
@@ -744,6 +745,51 @@ func _test_rock_preview_guidance() -> void:
 		actions.grid.blocked_cells.erase(origin + direction)
 	actions.grid.props.clear()
 	_reset_units()
+
+
+## F는 겨눈 적의 명중률 계산을 펼치고 접는다. 단축키로 고른 스킬의 설명이 뒤늦게 떠서 가로채지 않고, 떠 있는 설명은 그대로 고정한다.
+func _test_aim_detail_key() -> void:
+	_reset_units()
+	actions.grid.props.clear()
+	units[0].cell = Vector2i(4, 4)
+	units[1].cell = Vector2i(2, 6)
+	units[2].cell = Vector2i(5, 4)
+	units[3].cell = Vector2i(4, 3)
+	battle.call("_update_turn_ui")
+	var tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
+	var shown: Callable = func() -> bool: return "내 굴림" in hud.aim_tag.shown_text()
+	await _key(KEY_1)
+	battle.call("preview_enemy", units[2])
+	await process_frame
+	_check(hud.aim_tag.visible and not shown.call(), "겨누면 확률과 까닭만 보임: " + hud.aim_tag.shown_text())
+	await _key(KEY_F)
+	_check(shown.call() and not tip.pinned.is_open(), "단축키로 고른 스킬로 겨눈 채 F를 누르면 계산을 펼침: " + hud.aim_tag.shown_text())
+	await create_timer(0.7, true, false, true).timeout
+	_check(not tip.visible, "펼친 뒤 스킬 설명이 뒤늦게 뜨지 않음")
+	battle.call("preview_enemy", units[3])
+	await process_frame
+	_check(shown.call(), "다른 적을 겨눠도 펼친 채임: " + hud.aim_tag.shown_text())
+	await _key(KEY_F)
+	_check(not shown.call() and not tip.pinned.is_open(), "F를 한 번 더 누르면 접음: " + hud.aim_tag.shown_text())
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_Y
+	await _press(pad)
+	_check(shown.call(), "컨트롤러 위쪽 버튼도 펼침")
+	# 설명이 떠 있으면 F는 그 설명을 고정하고, 고정한 창이 있으면 먼저 그 창을 닫는다.
+	var button: Button = hud.action_button("attack")
+	button.mouse_entered.emit()
+	await create_timer(0.7, true, false, true).timeout
+	if tip.visible:
+		await _key(KEY_F)
+		_check(tip.pinned.is_open() and shown.call(), "스킬 설명이 떠 있으면 F는 그 설명을 고정함")
+		await _key(KEY_F)
+		_check(not tip.pinned.is_open() and shown.call(), "고정한 창은 F로 먼저 닫힘")
+	else:
+		_check(false, "스킬 버튼에 올리면 설명이 뜸")
+	button.mouse_exited.emit()
+	hud.aim_tag.toggle_detail()
+	(battle.get("selection") as CombatSelection).reset()
+	battle.call("_update_turn_ui")
 
 
 ## 휩쓸기(#426): 주변 칸을 좌클릭하면 영향 칸과 대상별 명중률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.

@@ -1265,7 +1265,6 @@ msgid "%s 반사신경: 옆 칸으로 회피"
 msgstr "%s Quick Reflexes: dodged to the next tile"
 
 #: scenes/combat/actions.gd
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
@@ -1285,17 +1284,16 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
 
 #: scenes/combat/aim_tag.gd
-msgid "절대성공만 명중"
-msgstr "Only an Absolute Success hits"
+msgid "내 굴림"
+msgstr "My roll"
 
 #: scenes/combat/aim_tag.gd
-msgid "주사위 %d 이상 (%d~%d)"
-msgstr "Roll %d+ (%d–%d)"
+msgid "AC %d 이상이면 명중"
+msgstr "Hits on AC %d or more"
 
 #: scenes/combat/aim_tag.gd
-#: scenes/combat/turn_hud.gd
-msgid "AC %d"
-msgstr "AC %d"
+msgid "(%d면 중 %d면)"
+msgstr "(%d sides: %d hit)"
 
 #: scenes/combat/aim_tag.gd
 msgid "유리: 두 번 굴려 높은 값"
@@ -3565,6 +3563,10 @@ msgstr "Status:"
 #: scenes/combat/turn_hud.gd
 msgid "HP %d/%d"
 msgstr "HP %d/%d"
+
+#: scenes/combat/turn_hud.gd
+msgid "AC %d"
+msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
 msgid "명중 %+d"

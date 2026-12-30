@@ -1151,7 +1151,6 @@ msgid "%s 반사신경: 옆 칸으로 회피"
 msgstr ""
 
 #: scenes/combat/actions.gd
-#: scenes/combat/aim_tag.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/presentation.gd
 #: scenes/help_pages.gd
@@ -1171,16 +1170,15 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "절대성공만 명중"
+msgid "내 굴림"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-msgid "주사위 %d 이상 (%d~%d)"
+msgid "AC %d 이상이면 명중"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
-#: scenes/combat/turn_hud.gd
-msgid "AC %d"
+msgid "(%d면 중 %d면)"
 msgstr ""
 
 #: scenes/combat/aim_tag.gd
@@ -3355,6 +3353,10 @@ msgstr ""
 
 #: scenes/combat/turn_hud.gd
 msgid "HP %d/%d"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "AC %d"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
