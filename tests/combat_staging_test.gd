@@ -547,6 +547,7 @@ func _test_preparation_state() -> void:
 		for stat_row: Control in [health_row, vitals]:
 			ck(stat_row.position.x + stat_row.get_combined_minimum_size().x <= CombatPreparation.CARD_SLOT_X, "HP·AC·이동 줄이 장비 칸 앞에서 끝남: %s" % stat_row.name)
 		ck((panel.find_child("Health%d" % index, true, false) as Control).size.x >= 40.0, "HP 막대가 수에 밀려 사라지지 않음")
+		ck(health_row.position.y + health_row.size.y <= vitals.position.y, "HP 줄이 AC·이동 줄을 덮지 않음: %s" % health_row.get_rect())
 		ck(vitals.position.y + vitals.get_combined_minimum_size().y <= dice_row.position.y, "AC·이동 줄이 능력치 줄을 덮지 않음")
 		var titles: Array = (health_row.find_children("*", "Label", true, false) + vitals.find_children("*", "Label", true, false)).map(
 			func(label: Label) -> String: return label.text)

@@ -2168,10 +2168,11 @@ func _test_preparation_badge_and_run_track() -> void:
 		var health: ProgressBar = prep.find_child("Health0", true, false) as ProgressBar
 		var piece: String = "bar_fill_low" if hit_points * 10 <= full_hp * 3 else "bar_fill"
 		_check(health.get_theme_stylebox("fill") == UiFrames.bar(piece), "체력 %d/%d 막대 그림 %s" % [hit_points, full_hp, piece])
-		_check(health.size == health.size.round() and health.position == health.position.round(), "체력 막대는 정수 px 자리와 크기")
 	warrior.hit_points = full_hp
 	prep.refresh()
 	await process_frame
+	var placed: Rect2 = (prep.find_child("Health0", true, false) as Control).get_global_rect()
+	_check(placed == Rect2(placed.position.round(), placed.size.round()) and placed.size.y == 5.0, "체력 막대는 정수 px 자리와 크기: %s" % placed)
 
 	# 1. 하락(3→1)·상승(2→5)·heal_die 상승(d4→d6). 주사위는 차이를 수로 적지 않는다.
 	(prep.content.find_child("Item0", true, false) as Button).pressed.emit()
