@@ -283,7 +283,7 @@ func effect_description_of(item: Dictionary) -> String:
 	return _effect_text(item).get_slice("\n", 0)
 
 
-## 효과의 조건과 예외. 없으면 빈 글이다. 화면은 F로 펼쳤을 때만 보인다.
+## 효과의 조건과 예외. 없으면 빈 글이다. 칸의 설명 창은 F로 펼쳤을 때만 보인다.
 func effect_detail_of(item: Dictionary) -> String:
 	var lines: PackedStringArray = _effect_text(item).split("\n", true, 1)
 	return lines[1] if lines.size() > 1 else ""
