@@ -604,7 +604,7 @@ func _test_enemy_turn_speed() -> void:
 		battle.call("_show_skipped_turns")
 		_check(battle.call("_acting_unit") == stunned and (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보이는 동안 다른 유닛은 움직이지 않음"))
 	_check(battle.get("_skip_shown") == null and not (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보인 뒤 입력이 풀림")
-	_check(hud != null and presentation.feedback_popups().size() <= 1, "까닭은 한 번만 띄움")
+	_check(not hud.note_tag.visible and presentation.feedback_popups().is_empty(), "까닭은 다 보인 뒤 사라지고 피해 팝업은 쓰지 않음")
 	main.queue_free()
 	await process_frame
 	var normal: Dictionary = await _play_three_one_rounds(false)
@@ -621,7 +621,6 @@ func _test_enemy_turn_speed() -> void:
 
 ## play로 연 쉰 턴이 까닭을 머리 위와 기록에 보이고, 읽을 시간(기본 초를 전체 속도로 바꾼 값)이 지난 뒤 끝나는지 본다.
 func _check_idle_turn(battle: Node2D, unit: CombatUnit, reason: String, play: Callable) -> void:
-	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 	# 기본 1.05초를 전체 속도 0.7로 나눈 1.5초.
 	var least: float = 1.5
@@ -632,7 +631,7 @@ func _check_idle_turn(battle: Node2D, unit: CombatUnit, reason: String, play: Ca
 	play.call()
 	var shown: bool = false
 	while battle.get("_enemy_turn_running") or battle.get("_skip_shown") != null:
-		shown = shown or presentation.feedback_popups().any(func(popup: CombatPopup) -> bool: return popup.text == reason)
+		shown = shown or (hud.note_tag.visible and hud.note_tag.shown_text() == reason)
 		if Time.get_ticks_msec() - started > 10000:
 			break
 		await process_frame

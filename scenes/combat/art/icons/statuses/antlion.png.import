@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cur085j8qmelp"
-path="res://.godot/imported/overload.png-be6805f505aa8e5cffa1350d6ed9fce8.ctex"
+uid="uid://2m8xeb4f1w5s"
+path="res://.godot/imported/antlion.png-8c67e086ff4ed5eaea27ad5f12ef53c7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scenes/combat/art/icons/popups/overload.png"
-dest_files=["res://.godot/imported/overload.png-be6805f505aa8e5cffa1350d6ed9fce8.ctex"]
+source_file="res://scenes/combat/art/icons/statuses/antlion.png"
+dest_files=["res://.godot/imported/antlion.png-8c67e086ff4ed5eaea27ad5f12ef53c7.ctex"]
 
 [params]
 

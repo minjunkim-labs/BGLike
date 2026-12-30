@@ -178,6 +178,7 @@ func _ready() -> void:
 		hud.hide_reaction()
 		tutorial.reaction_closed())
 	hud.grid = actions.grid
+	hud.grounds = actions.grounds
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
@@ -708,20 +709,19 @@ func _explain_idle_turn(actor: CombatUnit, idle: bool) -> void:
 	if actor.hit_points <= 0 or not (idle or actor.fallen):
 		return
 	if actor.fallen or actor.oil_slipped:
-		await _show_idle_note(actor, "fallen", tr("넘어짐"))
+		await _show_idle_note(actor, tr("넘어짐"))
 	elif actor.movement_left <= 0:
-		await _show_idle_note(actor, "halt", tr("이동 불가"))
+		await _show_idle_note(actor, tr("이동 불가"))
 	else:
-		await _show_idle_note(actor, "", tr("대기"))
+		await _show_idle_note(actor, tr("대기"))
 
 
-## 유닛이 쉰 까닭 하나를 IDLE_NOTE_TIME 동안 보인다. icon은 팝업 아이콘이나 상태의 이름이다.
-func _show_idle_note(unit: CombatUnit, icon: String, reason: String) -> void:
+## 유닛이 쉰 까닭 하나를 IDLE_NOTE_TIME 동안 보인다. 그림은 머리 위 상태 아이콘이 이미 보이므로 글만 붙인다.
+func _show_idle_note(unit: CombatUnit, reason: String) -> void:
 	hud.add_log(tr("%s 턴 넘김: %s") % [unit.get_display_name(), reason])
-	var popup: CombatPopup = presentation.show_feedback(unit, reason, hud.feedback_obstacles(), icon)
-	var hold: float = CombatPresentation.duration(IDLE_NOTE_TIME)
-	popup.hold = hold - CombatPopup.FADE
-	await get_tree().create_timer(hold, false).timeout
+	hud.note_tag.show_note(unit, reason)
+	await get_tree().create_timer(CombatPresentation.duration(IDLE_NOTE_TIME), false).timeout
+	hud.note_tag.clear()
 
 
 func _on_turn_skipped(unit: CombatUnit) -> void:
@@ -743,7 +743,7 @@ func _show_skipped_turns() -> void:
 		# 적 턴처럼 누구의 차례인지 먼저 보이고 까닭을 띄운다. 둘을 더하면 ENEMY_TURN_MIN_TIME이다.
 		await get_tree().create_timer(CombatPresentation.duration(ENEMY_TURN_MIN_TIME - IDLE_NOTE_TIME), false).timeout
 		if is_inside_tree() and generation == map.revision and not actions.is_over():
-			await _show_idle_note(unit, "stun", tr("기절"))
+			await _show_idle_note(unit, tr("기절"))
 		# 기다리는 동안 전투를 떠났거나 새 스테이지를 만들었으면 새 상태를 건드리지 않는다.
 		if not is_inside_tree() or generation != map.revision:
 			return

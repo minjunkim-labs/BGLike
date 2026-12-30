@@ -958,7 +958,7 @@ func _test_hints() -> void:
 			_battle.call("_on_action_selected", action)
 			_battle.get("selection").choose_aim(_units[0], _actions, enemy.cell)
 			_battle.call("_update_turn_ui")
-		_check("AC" in _hud.aim_tag.shown_text() and "불리" not in _hud.aim_tag.shown_text() and _text().is_empty(),
+		_check("AC" in _hud.aim_tag.shown_text() and "옆에 적" not in _hud.aim_tag.shown_text() and _text().is_empty(),
 			"유리도 불리도 없는 공격을 겨누면 불리 안내를 감춤: %s %s / %s" % [action, _hud.aim_tag.shown_text(), _text()])
 	_battle.get("selection").reset()
 	enemy.cell = near

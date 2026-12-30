@@ -53,23 +53,19 @@ func _init() -> void:
 	add_theme_stylebox_override("panel", UiFrames.box("dock", 6, 3))
 
 
-## 명중률과 그 까닭. 첫 줄은 확률과 유리·불리, 그 아래는 주사위의 면마다 맞는지를 켠 띠, 굴림과 넘겨야 할 AC,
-## 유리·불리의 요인이다. 굴릴 수 없으면 detail(쏠 수 없는 까닭)만 보인다.
+## 명중률과 그 까닭. 첫 줄은 확률, 다음은 대상의 AC, 그 아래는 유리·불리의 까닭과 그것이 바꾼 확률이다. 줄마다 하나씩만 말한다.
+## 굴릴 수 없으면 detail(쏠 수 없는 까닭)만 보인다.
 func show_for(target: CombatUnit, preview: CombatChecks.AttackPreview, detail: String) -> void:
 	_ends = _unit_ends.bind(target)
 	_prefer_above = false
 	_compact = false
 	if preview.is_blocked():
-		_show_rows([UiType.row([UiType.value(tr("명중 %s") % "0%")])] + ([_reason(detail)] if not detail.is_empty() else []))
+		_show_rows([_chance_row(0)] + ([_reason(detail)] if not detail.is_empty() else []))
 		return
-	var rows: Array[Control] = [_chance_row(preview)]
-	if preview.sides > 0:
-		rows.append(CombatFaceStrip.new(preview.faces, 1 if preview.mode == CombatChecks.RollMode.NORMAL else 2))
-		rows.append(_roll_row(preview))
-	for factor: String in preview.factors.advantages:
-		rows.append(_factor(factor, true))
-	for factor: String in preview.factors.disadvantages:
-		rows.append(_factor(factor, false))
+	var chance: int = percent(preview.chance)
+	var rows: Array[Control] = [_chance_row(chance),
+		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), _dim(tr("AC %d") % preview.armor_class)], 3)]
+	rows.append_array(_factor_rows(preview, chance - percent(preview.base_chance)))
 	_show_rows(rows)
 
 
@@ -78,10 +74,18 @@ func show_chance(target: CombatUnit, preview: CombatChecks.AttackPreview) -> voi
 	_ends = _unit_ends.bind(target)
 	_prefer_above = true
 	_compact = true
-	var items: Array[Control] = [_colored_value("%d%%" % roundi(preview.chance * 100.0), CHANCE_COLOR)]
+	var items: Array[Control] = [_colored_value("%d%%" % percent(preview.chance), CHANCE_COLOR)]
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		items.append(_arrow(preview.mode == CombatChecks.RollMode.ADVANTAGE))
 	_show_rows([UiType.row(items, 3)])
+
+
+## 유닛 위에 한마디만 붙이는 작은 표. 쉰 까닭처럼 피해 숫자가 아닌 말에 쓴다.
+func show_note(unit: CombatUnit, text: String) -> void:
+	_ends = _unit_ends.bind(unit)
+	_prefer_above = true
+	_compact = true
+	_show_rows([UiType.body(text)])
 
 
 ## 표에 보이는 글. 줄마다 한 줄이다.
@@ -98,30 +102,41 @@ func shown_text() -> String:
 	return "\n".join(lines)
 
 
-func _chance_row(preview: CombatChecks.AttackPreview) -> HBoxContainer:
-	var chance: Label = UiType.subject("%d%%" % roundi(preview.chance * 100.0))
-	var name_label: Label = UiType.body(tr("명중"))
-	name_label.add_theme_color_override("font_color", REASON_COLOR)
-	var items: Array[Control] = [name_label, chance]
-	if preview.mode == CombatChecks.RollMode.ADVANTAGE:
-		items.append(_colored_value(tr("유리 ▲ 높은 값"), GOOD_COLOR))
-	elif preview.mode == CombatChecks.RollMode.DISADVANTAGE:
-		items.append(_colored_value(tr("불리 ▼ 낮은 값"), BAD_COLOR))
-	return UiType.row(items, 5)
+## 화면에 적는 확률. 정수로 반올림하되, 빗나갈 수 있으면 100%라고, 맞을 수 있으면 0%라고 적지 않는다.
+static func percent(chance: float) -> int:
+	var rounded: int = roundi(chance * 100.0)
+	return rounded if chance <= 0.0 or chance >= 1.0 else clampi(rounded, 1, 99)
 
 
-## `(능력치 그림) 굴림 6~24  (방패 그림) AC 7 이상`. 더하는 수까지 넣어 실제로 나올 수 있는 값을 적어, 넘겨야 할 AC와 바로 견준다.
-func _roll_row(preview: CombatChecks.AttackPreview) -> HBoxContainer:
-	var need: HBoxContainer = UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE),
-		UiType.body(tr("AC %d 이상") % preview.armor_class)], 3)
-	return UiType.row([UiType.row([UiType.icon(CombatUnit.ability_icon(preview.ability), ICON_SIZE), UiType.body(tr("굴림")),
-		UiType.value("%d~%d" % [preview.lowest, preview.highest])], 3), need], 7)
+func _chance_row(chance: int) -> HBoxContainer:
+	return UiType.row([_dim(tr("명중")), UiType.subject("%d%%" % chance)], 5)
 
 
-func _factor(factor: String, good: bool) -> HBoxContainer:
-	var label: Label = UiType.body(factor)
-	label.add_theme_color_override("font_color", GOOD_COLOR if good else BAD_COLOR)
-	return UiType.row([_arrow(good), label], 3)
+## `▼ 옆에 적 −5%`. 유리·불리는 까닭이 몇이든 한 번만 적용되므로 까닭을 한 줄에 잇고, 바뀐 확률은 한 번만 적는다.
+## 유리와 불리가 비겨 서로 지우면 두 까닭을 한 줄에 두고 ±0%로 적는다.
+func _factor_rows(preview: CombatChecks.AttackPreview, change: int) -> Array[Control]:
+	var good: Array[Control] = _factor(preview.factors.advantages, true)
+	var bad: Array[Control] = _factor(preview.factors.disadvantages, false)
+	if preview.mode == CombatChecks.RollMode.NORMAL:
+		return [] if good.is_empty() else [UiType.row(good + bad + ([_dim("±0%")] as Array[Control]))]
+	var won: bool = preview.mode == CombatChecks.RollMode.ADVANTAGE
+	var amount: Label = _colored_value(("+%d%%" if won else "−%d%%") % absi(change), GOOD_COLOR if won else BAD_COLOR)
+	var rows: Array[Control] = [UiType.row((good if won else bad) + ([amount] as Array[Control]))]
+	if not (bad if won else good).is_empty():
+		rows.append(UiType.row(bad if won else good))
+	return rows
+
+
+func _factor(names: PackedStringArray, good: bool) -> Array[Control]:
+	if names.is_empty():
+		return []
+	return [_arrow(good), UiType.body(", ".join(names))]
+
+
+func _dim(text: String) -> Label:
+	var label: Label = UiType.body(text)
+	label.add_theme_color_override("font_color", REASON_COLOR)
+	return label
 
 
 static func _arrow(good: bool) -> UiType.Glyph:

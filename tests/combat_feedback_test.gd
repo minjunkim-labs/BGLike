@@ -651,7 +651,7 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 	var floor_offset: float = unit.floor_offset_y
 	var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
 	# 기준 자리에서 떠오르지 못할 만큼만, 그리고 기준 자리까지 덮도록 가짜 HUD를 놓는다. 마지막 값은 높은 칸에 선 만큼의 높이다.
-	for case: Array in [["", 4.0, false, 0.0], ["", -4.0, false, 0.0], ["", -4.0, false, -8.0], ["stone_armor", -4.0, true, 0.0]]:
+	for case: Array in [["", 4.0, false, 0.0], ["", -4.0, false, 0.0], ["", -4.0, false, -8.0], ["phalanx", -4.0, true, 0.0]]:
 		var probe: CombatPopup = presentation.show_feedback(unit, "5", [], case[0])
 		var above: float = (CombatPresentation.FEEDBACK_STATUS_GAP + probe.size.y) * scale
 		unit.floor_offset_y = floor_offset + float(case[3])

@@ -22,7 +22,6 @@
 # res://scenes/combat/enemies.tscn
 # res://scenes/combat/enemy_ai.gd
 # res://scenes/combat/enhance_badge.gd
-# res://scenes/combat/face_strip.gd
 # res://scenes/combat/floor_loot.gd
 # res://scenes/combat/grid.gd
 # res://scenes/combat/ground_art.gd
@@ -68,6 +67,7 @@
 # res://scenes/combat/tutorial_content.gd
 # res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
+# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit.tscn
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
@@ -276,7 +276,6 @@ msgid "바위 썰매"
 msgstr "Rock Sled"
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/status_clock.gd
 msgid "돌갑옷"
 msgstr "Stone Armor"
 
@@ -728,6 +727,7 @@ msgstr "Toppled"
 #: scenes/combat/action_rules.gd
 #: scenes/combat/grid.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "산만함"
 msgstr "Distracted"
 
@@ -1284,27 +1284,9 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
 
 #: scenes/combat/aim_tag.gd
-msgid "명중 %s"
-msgstr "Hit %s"
-
-#: scenes/combat/aim_tag.gd
-#: scenes/help_pages.gd
-msgid "유리 ▲ 높은 값"
-msgstr "Advantage ▲ High"
-
-#: scenes/combat/aim_tag.gd
-#: scenes/help_pages.gd
-msgid "불리 ▼ 낮은 값"
-msgstr "Disadvantage ▼ Low"
-
-#: scenes/combat/aim_tag.gd
-msgid "AC %d 이상"
-msgstr "AC %d or more"
-
-#: scenes/combat/aim_tag.gd
-#: scenes/combat/unit.gd
-msgid "굴림"
-msgstr "roll"
+#: scenes/combat/turn_hud.gd
+msgid "AC %d"
+msgstr "AC %d"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"
@@ -1550,15 +1532,18 @@ msgid "%s 독안개 시전: DC %d"
 msgstr "%s casts Poison Fog: DC %d"
 
 #: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
 msgid "불 장판"
 msgstr "Fire"
 
 #: scenes/combat/grounds.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "독안개"
 msgstr "Poison Fog"
 
 #: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
 msgid "기름 장판"
 msgstr "Oil"
 
@@ -2599,6 +2584,7 @@ msgid "집중 중 행동 불가, 이동하면 끝납니다."
 msgstr "While concentrating you can only move, and moving ends it."
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "집중"
 msgstr "Concentration"
 
@@ -2973,6 +2959,7 @@ msgid "대상의 %s"
 msgstr "Target's %s"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "%d턴"
 msgstr "%d turns"
 
@@ -3065,16 +3052,16 @@ msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr "Honor Restored: healing d%d [%d] → HP +%d"
 
 #: scenes/combat/status_clock.gd
-msgid "화상%d"
-msgstr "Burn %d"
-
-#: scenes/combat/status_clock.gd
 msgid "화상 %d중첩 (최대 %d턴)"
 msgstr "Burn, stacks: %d (turns left: up to %d)"
 
 #: scenes/combat/status_clock.gd
 msgid "화상 %d중첩"
 msgstr "Burn, stacks: %d"
+
+#: scenes/combat/status_clock.gd
+msgid "화상%d"
+msgstr "Burn %d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3103,10 +3090,10 @@ msgstr "Poison, stacks: %d (turns left: up to %d)"
 #: scenes/combat/status_clock.gd
 msgid ""
 "이 유닛의 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n"
-"그때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다."
+"그때 건강 내성굴림(DC %d)에 성공하면 독 1중첩이 풀립니다."
 msgstr ""
 "At the start of its turn, this unit takes %d damage per stack.\n"
-"It also makes a Health save (DC %d), and a success clears its first poison stack."
+"It also makes a Health save (DC %d), and a success clears 1 poison stack."
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3122,13 +3109,35 @@ msgstr ""
 msgid ""
 "개미지옥\n"
 "명중굴림이 불리합니다.\n"
-"이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n"
-"떠나려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다."
+"여기서 움직이기 시작하면 이동력이 절반(올림)이 됩니다.\n"
+"나가려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다."
 msgstr ""
 "Antlion Pit\n"
 "Attack rolls have disadvantage.\n"
-"Starting to move from this tile halves movement (rounded up).\n"
+"Starting to move from here halves movement (rounded up).\n"
 "Leaving takes a successful Strength save (DC %d). On a failure, the unit loses all of its movement for that turn."
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기절\n"
+"이동을 포함해 아무것도 할 수 없습니다.\n"
+"이 유닛을 노린 공격이 유리하고, 밀치기와 덩굴 끌기를 내성굴림 없이 받습니다.\n"
+"기절시킨 유닛의 다음 턴이 시작되면 풀립니다."
+msgstr ""
+"Stunned\n"
+"The unit can't do anything, not even move.\n"
+"Attacks against it have advantage, and it gets no save against Shove or Vine Pull.\n"
+"It ends when the unit that caused it starts its next turn."
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"넘어짐\n"
+"일어서기 전에는 아무것도 할 수 없고 민첩 내성굴림이 불리합니다.\n"
+"이동력 %d로 일어서거나 이 유닛의 다음 턴이 시작되면 풀립니다."
+msgstr ""
+"Toppled\n"
+"The unit can't do anything until it stands up, and Agility saves have disadvantage.\n"
+"It ends by standing up for %d movement, or when the unit's next turn starts."
 
 #: scenes/combat/status_clock.gd
 msgid "집중 %d턴"
@@ -3137,102 +3146,128 @@ msgstr "Concentration, turns: %d"
 #: scenes/combat/status_clock.gd
 msgid ""
 "집중 %d턴\n"
-"행동·보조 행동·반응을 쓸 수 없습니다.\n"
-"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n"
+"개미지옥을 유지하느라 이동 말고는 아무것도 할 수 없습니다.\n"
+"스스로 이동하거나 기절하거나 쓰러지면 개미지옥이 사라집니다.\n"
 "피해를 받아도 풀리지 않습니다."
 msgstr ""
 "Concentration, turns: %d\n"
-"Actions, bonus actions and reactions can't be used.\n"
-"Trying to move, being stunned or going down ends it, and Antlion Pit disappears.\n"
+"The unit is holding Antlion Pit, so it can do nothing but move.\n"
+"Moving, being stunned or going down makes Antlion Pit disappear.\n"
 "Taking damage doesn't end it."
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"산만함 %d턴\n"
+"명중굴림과 내성굴림이 불리합니다."
+msgstr ""
+"Distracted, turns: %d\n"
+"Attack rolls and saves have disadvantage."
+
+#: scenes/combat/status_clock.gd
+msgid "물 칸"
+msgstr "Water Tile"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"물 칸\n"
+"명중굴림이 불리합니다.\n"
+"화상이 걸리지 않습니다."
+msgstr ""
+"Water Tile\n"
+"Attack rolls have disadvantage.\n"
+"The unit can't be burned."
+
+#: scenes/combat/status_clock.gd
+msgid "바위와 흙을 다루는 스킬을 쓸 수 없습니다."
+msgstr "Rock and earth skills can't be used."
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"불 장판\n"
+"이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다.\n"
+"이 칸에 다시 들어와도 다음 턴까지는 더 걸리지 않습니다."
+msgstr ""
+"Fire\n"
+"Entering this tile or starting a turn on it adds 1 burn stack.\n"
+"Entering this same tile again adds no more until the unit's next turn."
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"독안개\n"
+"이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다.\n"
+"이 칸에서는 턴마다 한 번만 굴립니다."
+msgstr ""
+"Poison Fog\n"
+"Entering this tile or starting a turn on it calls for a Health save. A failure adds 1 poison stack.\n"
+"This tile calls for it only once per turn."
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기름 장판\n"
+"이 칸에 들어오거나, 걷거나 점프해서 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n"
+"턴마다 한 번만 굴립니다."
+msgstr ""
+"Oil\n"
+"Entering this tile, or walking or jumping off it, calls for a Finesse save (DC %d). A failure topples the unit.\n"
+"It rolls only once per turn."
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"은신\n"
+"적이 공격이나 스킬로 겨눌 수 없습니다. 범위 공격과 장판은 맞습니다.\n"
+"피해를 주는 공격을 하거나 이 유닛의 다음 턴이 시작되면 풀립니다."
+msgstr ""
+"Stealth\n"
+"Enemies can't target this unit with attacks or skills. Area and ground effects still hit.\n"
+"It ends when the unit makes an attack that deals damage, or when its next turn starts."
+
+#: scenes/combat/status_clock.gd
+msgid "돌갑옷 AC +%d"
+msgstr "Stone Armor AC +%d"
+
+#: scenes/combat/status_clock.gd
+msgid "AC +%d"
+msgstr "AC +%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "돌갑옷\n"
 "AC가 %d 오릅니다.\n"
-"이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다."
+"이동력을 써서 움직이면 사라집니다."
 msgstr ""
 "Stone Armor\n"
 "AC is %d higher.\n"
-"Moving with your own movement ends it. Forced movement, such as a shove, doesn't."
+"It ends when the unit spends movement to move."
+
+#: scenes/combat/status_clock.gd
+msgid "전투의 함성 명중 +%d (%d턴)"
+msgstr "Battle Cry hit +%d (turns: %d)"
+
+#: scenes/combat/status_clock.gd
+msgid "명중 +%d"
+msgstr "Hit +%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"기절\n"
-"행동·이동·반응을 쓸 수 없고 이 유닛을 겨눈 공격이 유리합니다.\n"
-"시전자의 다음 턴 시작에 풀립니다."
+"전투의 함성 %d턴\n"
+"모든 명중굴림에 +%d를 더합니다."
 msgstr ""
-"Stunned\n"
-"The unit can't act, move or react, and attacks against it have advantage.\n"
-"It ends at the start of the caster's next turn."
+"Battle Cry, turns: %d\n"
+"Adds +%d to every attack roll."
+
+#: scenes/combat/status_clock.gd
+msgid "팔랑크스 AC +%d"
+msgstr "Phalanx AC +%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"넘어짐\n"
-"행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n"
-"이동력 %d로 일어서거나 이 유닛의 다음 턴 시작에 풀립니다."
+"팔랑크스\n"
+"전사와 아군이 붙어 서서 AC가 %d 오릅니다. 대각선은 세지 않습니다.\n"
+"떨어지거나 전사가 기절하면 바로 사라집니다."
 msgstr ""
-"Toppled\n"
-"Actions, bonus actions and reactions can't be used, and Agility saves have disadvantage.\n"
-"It ends by standing up for %d movement, or at the start of the unit's next turn."
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"은신\n"
-"적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n"
-"피해를 주는 공격을 쓰거나 이 유닛의 다음 턴 시작에 풀립니다."
-msgstr ""
-"Stealth\n"
-"Enemies can't target this unit with attacks or skills. Area and ground effects still hit.\n"
-"It ends when the unit uses an attack that deals damage, or at the start of the unit's next turn."
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"과부하\n"
-"턴마다 행동을 2번 합니다.\n"
-"턴이 시작될 때 피해를 %d 받습니다."
-msgstr ""
-"Overload\n"
-"The unit takes 2 actions each turn.\n"
-"It takes %d damage at the start of its turn."
-
-#: scenes/combat/status_clock.gd
-msgid "기절 면역"
-msgstr "Stun Immune"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"기절 면역\n"
-"기절 상태에 걸리지 않습니다."
-msgstr ""
-"Stun Immune\n"
-"This unit can't be stunned."
-
-#: scenes/combat/status_clock.gd
-msgid "밀림 면역"
-msgstr "Push Immune"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"밀림 면역\n"
-"밀려나거나 끌려가지 않습니다."
-msgstr ""
-"Push Immune\n"
-"This unit can't be pushed or pulled."
-
-#: scenes/combat/status_clock.gd
-msgid "만능팔 대기"
-msgstr "Utility Arm Recharging"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"만능팔 대기\n"
-"대기 중이라 만능팔을 쓸 수 없습니다.\n"
-"이 유닛의 턴이 시작될 때마다 대기가 줄어듭니다."
-msgstr ""
-"Utility Arm Recharging\n"
-"It can't be used while it recharges.\n"
-"The wait gets shorter at the start of each of this unit's turns."
+"Phalanx\n"
+"The Warrior and an ally stand side by side, so AC is %d higher. Diagonals don't count.\n"
+"It ends as soon as they move apart or the Warrior is stunned."
 
 #: scenes/combat/status_clock.gd
 msgid "애기살 %d발"
@@ -3249,108 +3284,104 @@ msgstr ""
 "They're gone when the battle ends."
 
 #: scenes/combat/status_clock.gd
+msgid "명예 회복 1/2"
+msgstr "Honor Restored 1/2"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"명예 회복 1/2\n"
+"이번 턴에 공격을 한 번 더 맞히면 HP를 회복합니다."
+msgstr ""
+"Honor Restored 1/2\n"
+"Land one more attack this turn to recover HP."
+
+#: scenes/combat/status_clock.gd
 msgid "기회 공격 면제"
-msgstr "Safe from Opportunity Attacks"
+msgstr "No Opportunity Attacks"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "기회 공격 면제\n"
-"이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n"
-"이번 턴 묶음이 끝나면 풀립니다."
+"이번 턴에는 적의 옆을 벗어나도 기회 공격을 받지 않습니다."
 msgstr ""
-"Safe from Opportunity Attacks\n"
-"Your movement draws no opportunity attacks for the rest of this turn.\n"
-"It ends with this turn group."
-
-#: scenes/combat/status_clock.gd
-msgid "방어막 %d (%d턴 · 피격 소멸)"
-msgstr "Shield %d (turns: %d · gone when hit)"
-
-#: scenes/combat/status_clock.gd
-msgid "방어막 %d (%d턴)"
-msgstr "Shield %d (turns: %d)"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"방어막 %d (%d턴)\n"
-"HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
-"피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다.\n"
-"%d턴이 지나면 사라집니다."
-msgstr ""
-"Shield %d (turns: %d)\n"
-"Takes up to %d damage before HP does.\n"
-"When hit, the shield absorbs what it can, then the rest of it disappears.\n"
-"Turns until it ends: %d."
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"방어막 %d (%d턴)\n"
-"HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
-"피해를 모두 흡수하거나 %d턴이 지나면 사라집니다."
-msgstr ""
-"Shield %d (turns: %d)\n"
-"Takes up to %d damage before HP does.\n"
-"It ends once it's used up. Turns until it ends: %d."
+"No Opportunity Attacks\n"
+"Leaving an enemy's side this turn draws no opportunity attacks."
 
 #: scenes/combat/status_clock.gd
 msgid "방어막 %d"
 msgstr "Shield %d"
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"방어막 %d\n"
-"HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
-"피해를 모두 흡수하거나 전투가 끝나면 사라집니다."
-msgstr ""
-"Shield %d\n"
-"Takes up to %d damage before HP does.\n"
-"It ends once it's used up, or when the battle ends."
+msgid "HP보다 먼저 피해를 받습니다."
+msgstr "Takes damage before HP does."
 
 #: scenes/combat/status_clock.gd
-msgid "전투의 함성 명중 +%d (%d턴)"
-msgstr "Battle Cry hit +%d (turns: %d)"
+msgid "방어막 %d (%d턴 · 피격 소멸)"
+msgstr "Shield %d (turns: %d · gone when hit)"
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"전투의 함성 명중 +%d (%d턴)\n"
-"모든 명중굴림에 +%d를 더합니다.\n"
-"%d턴이 지나면 사라집니다."
-msgstr ""
-"Battle Cry hit +%d (turns: %d)\n"
-"Adds +%d to every attack roll.\n"
-"Turns until it ends: %d."
+msgid "피해를 한 번이라도 받으면 남은 방어막도 모두 사라집니다."
+msgstr "Any damage makes the rest of the shield disappear too."
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"산만함 %d턴\n"
-"내성굴림과 명중굴림이 불리합니다.\n"
-"시전자의 턴이 시작될 때마다 1턴 줄어듭니다."
-msgstr ""
-"Distracted, turns: %d\n"
-"Saves and attack rolls have disadvantage.\n"
-"Turns left drop by 1 at the start of each of the caster's turns."
+msgid "방어막 %d (%d턴)"
+msgstr "Shield %d (turns: %d)"
 
 #: scenes/combat/status_clock.gd
-msgid "인접한 아군이 있어 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
-msgstr "AC is %d higher because an ally is adjacent. This doesn't stack."
+msgid "%d턴이 지나면 사라집니다."
+msgstr "Turns until it ends: %d."
 
 #: scenes/combat/status_clock.gd
-msgid "인접한 전사 덕분에 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
-msgstr "AC is %d higher thanks to an adjacent Warrior. This doesn't stack."
-
-#: scenes/combat/status_clock.gd
-msgid "팔랑크스 AC +%d"
-msgstr "Phalanx AC +%d"
+msgid "전투가 끝나면 사라집니다."
+msgstr "It ends when the battle ends."
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"팔랑크스 AC +%d\n"
-"%s\n"
-"인접에서 벗어나면 바로 사라집니다."
+"과부하\n"
+"턴마다 행동을 2번 합니다.\n"
+"턴이 시작될 때 피해를 %d 받습니다."
 msgstr ""
-"Phalanx AC +%d\n"
-"%s\n"
-"It ends as soon as you're no longer adjacent."
+"Overload\n"
+"The unit takes 2 actions each turn.\n"
+"It takes %d damage at the start of its turn."
+
+#: scenes/combat/status_clock.gd
+msgid "만능팔 대기"
+msgstr "Utility Arm Recharging"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"만능팔 대기 %d턴\n"
+"이 유닛의 턴이 시작될 때 1씩 줄고, 0이 되면 그 턴부터 만능팔을 씁니다."
+msgstr ""
+"Utility Arm Recharging, turns: %d\n"
+"Drops by 1 at the start of this unit's turn. At 0, it can use Utility Arm again that turn."
+
+#: scenes/combat/status_clock.gd
+msgid "독 면역"
+msgstr "Poison Immune"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"독 면역\n"
+"독에 걸리지 않습니다."
+msgstr ""
+"Poison Immune\n"
+"This unit can't be poisoned."
+
+#: scenes/combat/status_clock.gd
+msgid "기절·밀림 면역"
+msgstr "Stun & Push Immune"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기절·밀림 면역\n"
+"기절하지 않고, 밀려나거나 끌려가지 않습니다.\n"
+"기름에도 미끄러지지 않습니다."
+msgstr ""
+"Stun & Push Immune\n"
+"This unit can't be stunned, pushed or pulled.\n"
+"It doesn't slip on oil either."
 
 #: scenes/combat/turn_hud.gd
 msgid "마법"
@@ -3509,10 +3540,6 @@ msgstr "Status:"
 #: scenes/combat/turn_hud.gd
 msgid "HP %d/%d"
 msgstr "HP %d/%d"
-
-#: scenes/combat/turn_hud.gd
-msgid "AC %d"
-msgstr "AC %d"
 
 #: scenes/combat/turn_hud.gd
 msgid "명중 %+d"
@@ -3691,10 +3718,12 @@ msgstr ""
 "Their jumps and skills are not included."
 
 #: scenes/combat/tutorial_content.gd
-msgid "불리하면 두 번 굴려 낮은 값을 씁니다. (유리하면 높은 값)"
+msgid ""
+"▼ 불리하면 두 번 굴려 낮은 값을 씁니다.\n"
+"▲ 유리하면 높은 값을 씁니다."
 msgstr ""
-"Disadvantage rolls twice and keeps the lower result.\n"
-"(Advantage keeps the higher.)"
+"▼ Disadvantage rolls twice and keeps the lower result.\n"
+"▲ Advantage keeps the higher."
 
 #: scenes/combat/tutorial_content.gd
 msgid "적의 턴에 한 번 끼어드는 기회입니다."
@@ -3707,6 +3736,10 @@ msgstr "Leaving a red ! tile draws an opportunity attack."
 #: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."
 msgstr "Drag items onto a character. HP refills fully next act."
+
+#: scenes/combat/unit.gd
+msgid "굴림"
+msgstr "roll"
 
 #: scenes/combat/unit.gd
 msgid "보너스"
@@ -4062,6 +4095,14 @@ msgstr "Distracted: attacks, saves"
 #: scenes/help_pages.gd
 msgid "넘어짐: 민첩 내성"
 msgstr "Toppled: Agility saves"
+
+#: scenes/help_pages.gd
+msgid "유리 ▲ 높은 값"
+msgstr "Advantage ▲ High"
+
+#: scenes/help_pages.gd
+msgid "불리 ▼ 낮은 값"
+msgstr "Disadvantage ▼ Low"
 
 #: scenes/help_pages.gd
 msgid "두 번 굴려 하나를 고릅니다"

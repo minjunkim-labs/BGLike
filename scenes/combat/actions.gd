@@ -989,12 +989,9 @@ func can_sweep(actor: CombatUnit, facing: Vector2i) -> bool:
 func sweep_preview(actor: CombatUnit, target: CombatUnit) -> CombatChecks.AttackPreview:
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(actor, target)
 	if preview.blocked_reason.is_empty():
-		var ability: CombatUnit.Ability = actor.get_attack_ability()
 		preview.in_range = true
-		preview.chance = CombatChecks.hit_chance(actor.get_ability_sides(ability), actor.get_hit_bonus(),
-			grid.armor_class(target), preview.mode, actor.get_ability_modifier(ability), actor.get_absolute_faces(ability))
+		grid.fill_chances(preview, actor, actor.get_attack_ability())
 	return preview
-
 
 
 func can_use(actor: CombatUnit, action: String) -> bool:
