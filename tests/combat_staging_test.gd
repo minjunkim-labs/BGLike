@@ -542,8 +542,15 @@ func _test_preparation_state() -> void:
 			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
 		ck(dice_row.position.x + dice_row.get_content_width() <= (dice_row.get_parent() as Control).size.x,
 			"능력치 줄이 카드 안에서 끝남: %s + %d" % [dice_row.position, dice_row.get_content_width()])
-		var vitals: RichTextLabel = panel.find_child("Vitals%d" % index, true, false)
-		ck(vitals.position.x + vitals.get_content_width() <= CombatPreparation.CARD_SLOT_X, "HP·AC·이동 줄이 장비 칸 앞에서 끝남")
+		var health_row: Control = panel.find_child("HealthRow%d" % index, true, false)
+		var vitals: Control = panel.find_child("Vitals%d" % index, true, false)
+		for stat_row: Control in [health_row, vitals]:
+			ck(stat_row.position.x + stat_row.get_combined_minimum_size().x <= CombatPreparation.CARD_SLOT_X, "HP·AC·이동 줄이 장비 칸 앞에서 끝남: %s" % stat_row.name)
+		ck((panel.find_child("Health%d" % index, true, false) as Control).size.x >= 40.0, "HP 막대가 수에 밀려 사라지지 않음")
+		ck(vitals.position.y + vitals.get_combined_minimum_size().y <= dice_row.position.y, "AC·이동 줄이 능력치 줄을 덮지 않음")
+		var titles: Array = (health_row.find_children("*", "Label", true, false) + vitals.find_children("*", "Label", true, false)).map(
+			func(label: Label) -> String: return label.text)
+		ck(titles[0] == "HP" and titles[2] == "AC" and titles[4] == "Move", "HP·AC·이동에 이름이 붙음: %s" % [titles])
 		var name_line: Label = panel.find_child("Name%d" % index, true, false)
 		ck(name_line.text == ["Warrior", "Archer"][index] and not HoverTooltip.is_trimmed(name_line), "영어 이름 줄이 잘리지 않음: " + name_line.text)
 	TranslationServer.set_locale(locale)
