@@ -77,6 +77,7 @@ func _show_leave_note() -> void:
 		return
 	var left_over: int = club.shells + club.staked()
 	leave_button.disabled = _due > 0
+	leave_button.tooltip_text = tr("조개를 먼저 받으세요") if leave_button.disabled else ""
 	leave_note.visible = left_over > 0 and _due == 0
 	(leave_note.get_child(1) as Label).text = tr("%d개 소멸") % left_over
 
