@@ -1612,12 +1612,18 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		await attack_animation.call(actor, target)
 	elif target == null and cell_attack_animation.is_valid():
 		await cell_attack_animation.call(actor, cell)
-	if revision != resolution.revision or is_over():
+	if revision != resolution.revision:
+		return true
+	if is_over():
+		_finish()
 		return true
 	var hit: bool = false
 	if target != null and target.hit_points > 0:
 		hit = await _roll_hit(actor, target, "trick_arrow")
-		if revision != resolution.revision or is_over():
+		if revision != resolution.revision:
+			return true
+		if is_over():
+			_finish()
 			return true
 	# 속성은 명중과 무관하게 먼저 칸에 닿는다. 그다음 유닛 효과를 적용한다.
 	if not attribute.is_empty():
@@ -1667,7 +1673,10 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	var revision: int = resolution.revision
 	if cell_attack_animation.is_valid():
 		await cell_attack_animation.call(actor, cell)
-	if revision != resolution.revision or is_over():
+	if revision != resolution.revision:
+		return true
+	if is_over():
+		_finish()
 		return true
 	exploded.emit(area)
 	acted.emit(actor, "firework_arrow")
@@ -1675,11 +1684,11 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		return true
 	for area_cell: Vector2i in area:
 		if revision != resolution.revision or is_over():
-			return true
+			break
 		touch_attribute(area_cell, "fire", actor)
 	for target: CombatUnit in targets:
 		if revision != resolution.revision or is_over():
-			return true
+			break
 		if target.hit_points > 0 and target.cell in area:
 			await _firework_hit(actor, target, dc)
 	if revision != resolution.revision:
@@ -1864,7 +1873,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	changed.emit()
 	for target: CombatUnit in targets:
 		if revision != resolution.revision or is_over():
-			return true
+			break
 		if target.hit_points <= 0:
 			continue
 		last_attack = null
@@ -1873,7 +1882,7 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 		var saved: CombatChecks.RollResult = resolution.roll_save(target, "whistle", dc)
 		await resolution.show_roll(resolution.save_roll(target, "whistle", dc))
 		if revision != resolution.revision or is_over():
-			return true
+			break
 		if target.hit_points <= 0:
 			continue
 		if saved.success:

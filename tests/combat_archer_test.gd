@@ -84,6 +84,7 @@ func _run() -> void:
 	_test_trick_attribute()
 	await _test_trick_arrow()
 	await _test_firework_arrow()
+	await _test_battle_ends_during_arrows()
 	_test_arrow_usability()
 	_test_whistle_band()
 	await _test_whistle()
@@ -701,6 +702,29 @@ func _test_firework_arrow() -> void:
 	k.actions.dice = _dice([1, 5, 5, 1, 5, 5], [12, 20, 20, 8, 20, 20])
 	await k.actions.firework_arrow(k.units[0], Vector2i(3, 4))
 	_check(k.units[0].hit_points <= 0 and k.units[1].hit_points == 40 - 18, "시전자가 쓰러져도 남은 대상은 내성과 피해를 받음")
+
+
+## 화살을 쏘는 도중 전투가 끝나도 행동 잠금이 풀린다. 잠겨 있으면 결과 창의 버튼이 눌리지 않는다.
+func _test_battle_ends_during_arrows() -> void:
+	# 마지막 아군이 자기 폭죽 화살에 쓰러지고 맞을 적이 남는다.
+	var f: Fixture = _fixture()
+	f.units[0].hit_points = 1
+	f.units[1].hit_points = 0
+	f.units[2].cell = Vector2i(4, 4)
+	f.actions.dice = _dice([1, 5, 5], [12, 20, 20])
+	await f.actions.firework_arrow(f.units[0], Vector2i(3, 4))
+	_check(f.actions.is_over() and not f.actions.is_victory() and not f.actions.busy, "자기 폭죽 화살에 져도 행동 잠금이 풀림")
+	# 주사위를 보는 동안 전투를 포기한다.
+	for action: String in ["whistle", "firework_arrow", "trick_arrow"]:
+		var h: Fixture = _fixture()
+		h.units[2].cell = Vector2i(5, 4)
+		h.actions.roll_animation = func(_roll: CombatDiceRoll) -> void: h.actions.give_up()
+		match action:
+			"whistle": await h.actions.whistle(h.units[0], Vector2i(4, 4))
+			"firework_arrow": await h.actions.firework_arrow(h.units[0], Vector2i(5, 4))
+			"trick_arrow": await h.actions.trick_arrow(h.units[0], Vector2i(5, 4))
+		_check(h.actions.is_over() and not h.actions.busy, "주사위를 보다 포기해도 행동 잠금이 풀림: " + action)
+		h.actions.roll_animation = Callable()
 
 
 ## 효시의 띠: 겨눈 선에서 중심까지 1칸 이하인 앞쪽 칸 전부(diagonal.md 2장). 누른 칸은 방향만 정한다. 높이·벽은 보지 않는다.
