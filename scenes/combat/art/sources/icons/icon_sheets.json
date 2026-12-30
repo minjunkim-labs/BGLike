@@ -33,6 +33,7 @@
     "hide": ["4A2E26", "8C5A48", "C88E6A"],
     "fern": ["5E7231"],
     "cork": ["4A2E26", "8A5C38", "B07848"],
+    "tan": ["8A5C38", "B07848", "C88E6A", "B4BCC8"],
     "letters": {
       "s": "B4BCC8",
       "m": "7F8A9C",
@@ -402,7 +403,7 @@
         {
           "name": "단궁",
           "files": ["items/bow.png"],
-          "brief": "A plain wooden bow.",
+          "brief": "A plain wooden bow with a straight string.",
           "materials": ["leather", "cream"],
           "touch": [
             [7, 18, null],
@@ -420,9 +421,9 @@
           ]
         },
         {
-          "name": "오지궁",
+          "name": "오죽 통아 각궁",
           "files": ["items/oji_bow.png"],
-          "brief": "A thick dark horn bow with thorns.",
+          "brief": "A thick dark horn bow with pale nodes and an arrow tube on its string.",
           "materials": ["purple"],
           "peel": 0.0,
           "touch": [
@@ -431,13 +432,20 @@
             [10, 20, 20, 10, null],
             [9, 18, 19, 8, null],
             [8, 20, 21, 7, "9A72AA"],
-            [12, 16, 16, 12, "B07848"],
-            [13, 16, 17, 12, "8A5C38"],
-            [12, 15, 15, 12, "C88E6A"]
+            [12, 16, 16, 12, "4A2E26"],
+            [13, 16, 17, 12, "4A2E26"],
+            [12, 15, 15, 12, "8A5C38"],
+            [12, 15, 13, 16, "E2D0A0"],
+            [16, 12, 17, 12, "E2D0A0"],
+            [14, 14, 15, 14, "E2D0A0"],
+            [4, 16, 7, 16, "E2D0A0"],
+            [7, 12, 8, 13, "E2D0A0"],
+            [10, 8, 12, 10, "E2D0A0"],
+            [15, 4, 15, 7, "E2D0A0"]
           ]
         },
         {
-          "name": "바람활",
+          "name": "바람 활",
           "files": ["items/wind_bow.png"],
           "brief": "An indigo and teal bow with curled tips.",
           "materials": ["indigo", "teal"],
@@ -462,14 +470,36 @@
           "materials": ["steel", "gold", "black"]
         },
         {
-          "name": "방랑자의 갑옷",
+          "name": "유유자적",
           "files": ["items/wanderer_armor.png"],
-          "brief": "A leather boot with a curled toe.",
-          "materials": ["leather", "cream"],
+          "brief": "A light leather boot with a curled toe, a silver rim and a small leaf.",
+          "materials": ["tan"],
           "touch": [
             [20, 3, 22, 1, "8F8D42"],
             [21, 3, 22, 2, "5E7231"],
-            [20, 2, 21, 1, "8F8D42"]
+            [20, 2, 21, 1, "8F8D42"],
+            [12, 1, 19, 1, "7F8A9C"],
+            [13, 2, 19, 2, "B4BCC8"],
+            [2, 20, 20, 20, "4A2E26"],
+            [4, 21, 14, 21, "4A2E26"],
+            [12, 8, 20, 8, "4A2E26"],
+            [12, 12, 20, 12, "4A2E26"],
+            [20, 3, 20, 19, "4A2E26"],
+            [11, 9, 11, 11, "C88E6A"],
+            [12, 4, 12, 7, "C88E6A"],
+            [5, 16, 10, 15, "C88E6A"],
+            [11, 13, 12, 14, "C88E6A"],
+            [17, 9, "B4BCC8"],
+            [17, 10, "B4BCC8"],
+            [15, 14, "B4BCC8"],
+            [20, 3, "5E7231"],
+            [21, 4, 21, 6, "4A2E26"],
+            [21, 13, 21, 19, "4A2E26"],
+            [21, 9, "4A2E26"],
+            [22, 5, "4A2E26"],
+            [5, 22, 12, 22, "4A2E26"],
+            [3, 21, "4A2E26"],
+            [8, 6, null]
           ]
         },
         {
@@ -508,9 +538,9 @@
       "prompt": "The same style prompt, asking for the eight subjects below in this order. The exact words for each subject were not kept.",
       "icons": [
         {
-          "name": "고사리 갑옷",
+          "name": "고사리 갑주",
           "files": ["items/bracken_armor.png"],
-          "brief": "A green armour with a fern leaf down its front.",
+          "brief": "A green armour with a fern leaf down its front and curled shoots on its shoulders.",
           "materials": ["fern"],
           "touch": [
             [10, 8, 7, 5, "8F8D42"],
@@ -534,24 +564,20 @@
             [7, 9, 8, 10, "E2D0A0"],
             [7, 13, 8, 14, "E2D0A0"],
             [7, 17, 8, 18, "E2D0A0"],
-            [3, 4, 3, 6, "8F8D42"],
-            [4, 3, 5, 3, "8F8D42"],
-            [6, 4, 6, 6, "8F8D42"],
-            [4, 7, 5, 7, "8F8D42"],
-            [5, 5, "8F8D42"],
-            [4, 5, "8F8D42"],
-            [3, 4, "E2D0A0"],
-            [4, 3, "E2D0A0"],
-            [19, 4, 19, 6, "8F8D42"],
-            [17, 3, 18, 3, "8F8D42"],
-            [16, 4, 16, 6, "8F8D42"],
-            [17, 7, 18, 7, "8F8D42"],
-            [17, 5, "8F8D42"],
-            [18, 5, "8F8D42"]
+            [3, 3, 3, 5, "E2D0A0"],
+            [4, 2, 5, 2, "E2D0A0"],
+            [6, 3, 6, 6, "E2D0A0"],
+            [5, 4, 5, 5, "E2D0A0"],
+            [7, 7, 8, 8, "E2D0A0"],
+            [19, 3, 19, 5, "E2D0A0"],
+            [17, 2, 18, 2, "E2D0A0"],
+            [16, 3, 16, 6, "E2D0A0"],
+            [17, 4, 17, 5, "E2D0A0"],
+            [15, 7, 14, 8, "E2D0A0"]
           ]
         },
         {
-          "name": "지하수 길잡이",
+          "name": "지하수의 인도자",
           "files": ["items/groundwater_guide.png"],
           "brief": "A root staff with a water drop in its crook.",
           "materials": ["leather", "teal"]
@@ -559,7 +585,7 @@
         {
           "name": "명예 회복",
           "files": ["items/honor_recovery.png"],
-          "brief": "A long sword with a gold guard, pointing up.",
+          "brief": "A long sword with a gold guard, pointing up, a medal and a red ribbon at its end.",
           "materials": ["steel", "gold", "leather", "indigo"],
           "touch": [
             [12, 1, "7F8A9C"],
@@ -577,7 +603,7 @@
           "name": "아홉 번째 목숨",
           "files": ["items/ninth_life.png"],
           "used": "items/ninth_life_used.png",
-          "brief": "A leather vest with gold studs. The used copy is grey and its studs are out.",
+          "brief": "A leather vest with nine studs, only the last one lit. The used copy is grey and its studs are out.",
           "materials": ["hide"],
           "touch": [
             [5, 9, 5, 18, "8C5A48"],

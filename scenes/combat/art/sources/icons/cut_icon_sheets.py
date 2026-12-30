@@ -1,8 +1,9 @@
 """Cut the generated icon sheets into game icons. Requires Pillow. The same sheet always gives the same files.
 
 A sheet holds eight pictures in 4 columns and 2 rows on flat magenta. Each picture is read dot by dot, loses its
-own soft outline, is fitted into 22x22 dots, gets the unit palette and a one dot #090B0E outline, and is written as a
-48px file whose dots are 2x2. At the usual 0.5 scale one dot is one logical pixel, as in the unit sprites.
+own soft outline, is fitted into 22x22 dots, gets its materials' palette colours and a one dot #090B0E outline, and is
+written as a 48px file whose dots are 2x2 (passives: 14x14 dots, 32px). Shown at 0.5 one dot is one logical pixel, the
+size of a unit's dot at the 2x zoom that battles start with. icon_sheets.json lists what differs for each picture.
 
     python3 cut_icon_sheets.py <icons-directory>
 """
@@ -146,8 +147,10 @@ def cut(sheet, dot, index, options, materials):
                 icon[p] = tuple(bytes.fromhex(c))
             else:
                 icon.pop(p, None)
+    front = icon
     for dx, dy in options.get("behind", []):
-        icon = {(x + dx, y + dy): c for (x, y), c in icon.items() if y + dy < grid - 1} | icon
+        copy = {(x + dx, y + dy): c for (x, y), c in front.items() if y + dy < grid - 1}
+        icon = copy | dict.fromkeys(around(icon) & set(copy), OUTLINE) | icon
     return outlined(icon)
 
 
