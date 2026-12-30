@@ -159,9 +159,9 @@ func staked() -> int:
 ## 절대성공 칸을 이번 방문에 쓸 수 없는 이유. 쓸 수 있으면 빈 문자열이다.
 func jackpot_blocker() -> String:
 	if jackpot_taken:
-		return TranslationServer.tr("유니크를 이미 받음")
+		return TranslationServer.tr("획득함")
 	if jackpot.is_empty():
-		return TranslationServer.tr("걸린 유니크 없음")
+		return TranslationServer.tr("유니크 없음")
 	if hit_chance(JACKPOT) <= 0.0:
 		return TranslationServer.tr("절대성공 면이 있는 주사위 없음")
 	if loot.bag.size() >= loot.bag_limit():
@@ -172,7 +172,7 @@ func jackpot_blocker() -> String:
 ## 자리에 조개를 올릴 수 없는 이유. 올릴 수 있으면 빈 문자열이다.
 func stake_blocker(spot: Vector2i) -> String:
 	if rounds_left <= 0:
-		return TranslationServer.tr("굴릴 기회를 모두 씀")
+		return TranslationServer.tr("남은 굴림 0")
 	if spot == JACKPOT and not jackpot_blocker().is_empty():
 		return jackpot_blocker()
 	if shells < _smallest_stake(spot):
@@ -219,21 +219,14 @@ func take_back_all() -> void:
 	committed.emit()
 
 
-## 굴릴 수 없는 이유. 굴릴 수 있으면 빈 문자열이다.
-func roll_blocker() -> String:
-	if rounds_left <= 0:
-		return TranslationServer.tr("굴릴 기회를 모두 씀")
-	if stakes.is_empty():
-		return TranslationServer.tr("건 조개 없음")
-	# 올린 뒤 상품을 바꾸면 가방이 찰 수 있다.
-	if stakes.has(JACKPOT) and not jackpot_blocker().is_empty():
-		return jackpot_blocker()
-	return ""
+## 남은 굴림과 올린 조개는 화면이 수로 보이므로 이유를 따로 주지 않는다. 올린 뒤 상품을 바꾸면 가방이 차서 절대성공 칸이 막힐 수 있다.
+func ready_to_roll() -> bool:
+	return rounds_left > 0 and not stakes.is_empty() and not (stakes.has(JACKPOT) and not jackpot_blocker().is_empty())
 
 
 ## 살아 있는 아군이 솜씨 주사위를 하나씩 굴리고 판을 정산한다. 굴릴 수 없으면 null이다.
 func roll() -> RoundResult:
-	if not roll_blocker().is_empty():
+	if not ready_to_roll():
 		return null
 	var result: RoundResult = RoundResult.new()
 	result.stakes = stakes.duplicate()
@@ -261,9 +254,9 @@ func roll() -> RoundResult:
 ## 상품을 바꿀 수 없는 이유. 바꿀 수 있으면 빈 문자열이다.
 func exchange_blocker(prize: Prize) -> String:
 	if prizes_taken[prize]:
-		return TranslationServer.tr("이미 바꿈")
+		return TranslationServer.tr("교환함")
 	if prizes[prize].is_empty():
-		return TranslationServer.tr("걸린 유니크 없음")
+		return TranslationServer.tr("유니크 없음")
 	if shells < PRICES[prize]:
 		return TranslationServer.tr("조개 부족")
 	if loot.bag.size() + prizes[prize].size() > loot.bag_limit():
@@ -285,7 +278,7 @@ func exchange(prize: Prize) -> bool:
 ## 조개를 살 수 없는 이유. 살 수 있으면 빈 문자열이다.
 func buy_blocker() -> String:
 	if shells_bought >= SHELLS_FOR_SALE:
-		return TranslationServer.tr("모두 삼")
+		return TranslationServer.tr("품절")
 	if loot.gold < SHELL_PRICE:
 		return TranslationServer.tr("골드 부족")
 	return ""
