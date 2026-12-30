@@ -179,12 +179,12 @@ func _test_uniques() -> void:
 	loot.earn_item(loot.roll_unique(all[2], _seeded(1), 1))
 	var last: ShellClubRules = _visit(loot, party, 1)
 	_check(last.prizes[ShellClubRules.Prize.UNIQUE][0].id == all[3] and last.jackpot.is_empty(), "후보가 하나면 상품에만")
-	_check(last.stake_blocker(ShellClubRules.JACKPOT) == "걸린 유니크 없음", "유니크가 없으면 절대성공 칸에 올릴 수 없음")
+	_check(last.stake_blocker(ShellClubRules.JACKPOT) == "유니크 없음", "유니크가 없으면 절대성공 칸에 올릴 수 없음")
 	_check(_is_valid(last.save_state()), "절대성공 칸이 빈 방문도 올바른 저장")
 	loot.earn_item(loot.make_item(all[3]))
 	last = _visit(loot, party, 1)
 	last.shells = 99
-	_check(last.prizes[ShellClubRules.Prize.UNIQUE].is_empty() and last.exchange_blocker(ShellClubRules.Prize.UNIQUE) == "걸린 유니크 없음",
+	_check(last.prizes[ShellClubRules.Prize.UNIQUE].is_empty() and last.exchange_blocker(ShellClubRules.Prize.UNIQUE) == "유니크 없음",
 		"후보가 없으면 상품의 유니크 줄도 빈다")
 	_check(_is_valid(last.save_state()), "유니크가 없는 방문도 올바른 저장")
 
@@ -199,7 +199,7 @@ func _test_stakes() -> void:
 	_check(not club.take_back(_spot(2)), "없는 자리는 되돌릴 것이 없음")
 	club.take_back_all()
 	_check(club.shells == 2 and club.stakes.is_empty(), "모두 되돌림")
-	_check(club.roll_blocker() == "건 조개 없음" and club.roll() == null and club.rounds_left == 5, "빈 판은 굴리지 않음")
+	_check(not club.ready_to_roll() and club.roll() == null and club.rounds_left == 5, "빈 판은 굴리지 않음")
 	var saves: Array[int] = [0]
 	club.committed.connect(func() -> void: saves[0] += 1)
 	club.stake(_spot(3))
@@ -234,8 +234,8 @@ func _test_rounds() -> void:
 	club.dice = _scripted([2], [20])
 	club.stake(_spot(2))
 	_check(club.roll().throws.size() == 1, "쓰러진 아군은 굴리지 않음")
-	_check(club.rounds_left == 0 and club.stake_blocker(_spot(2)) == "굴릴 기회를 모두 씀"
-		and club.roll_blocker() == "굴릴 기회를 모두 씀", "다섯 라운드 뒤에는 못 올림")
+	_check(club.rounds_left == 0 and club.stake_blocker(_spot(2)) == "남은 굴림 0"
+		and not club.ready_to_roll(), "다섯 라운드 뒤에는 못 올림")
 	_check(club.exchange(ShellClubRules.Prize.POTION), "라운드가 끝나도 상품은 바꿈")
 	var rich: ShellClubRules = _club([1, 13])
 	rich.shells = ShellClubRules.SHELL_LIMIT
@@ -263,7 +263,7 @@ func _test_jackpot() -> void:
 	var result: ShellClubRules.RoundResult = club.roll()
 	_check(result.unique == unique and club.loot.bag == [unique] and club.shells == 9, "유니크를 받고 올린 조개를 돌려받음")
 	_check(club.loot.earned_uniques == [unique.id], "절대성공 칸으로 받은 유니크를 기록함")
-	_check(club.stake_blocker(ShellClubRules.JACKPOT) == "유니크를 이미 받음", "한 방문에 한 번")
+	_check(club.stake_blocker(ShellClubRules.JACKPOT) == "획득함", "한 방문에 한 번")
 	_check(_is_valid(club.save_state()), "유니크를 받은 뒤의 저장")
 	club = _club([3, 17], [6, 20])
 	club.shells = 5
@@ -273,7 +273,7 @@ func _test_jackpot() -> void:
 	club.stake(ShellClubRules.JACKPOT)
 	while club.loot.bag.size() < club.loot.bag_limit():
 		club.loot.bag.append(club.loot.make_item("healing_potion"))
-	_check(club.roll_blocker() == "공용 가방에 빈 칸 없음" and club.roll() == null, "올린 뒤 가방이 차면 굴리지 않음")
+	_check(not club.ready_to_roll() and club.jackpot_blocker() == "공용 가방에 빈 칸 없음" and club.roll() == null, "올린 뒤 가방이 차면 굴리지 않음")
 	club.party[1].hit_points = 0
 	_check(club.jackpot_blocker() == "절대성공 면이 있는 주사위 없음", "d6만 남으면 맞힐 수 없음")
 
@@ -283,7 +283,7 @@ func _test_shop_side() -> void:
 	_check(club.buy_blocker() == "골드 부족" and not club.buy_shell(), "골드가 없으면 못 삼")
 	club.loot.gold = 175
 	_check(club.buy_shell() and club.buy_shell() and club.shells == 4 and club.loot.gold == 75, "50G에 하나씩")
-	_check(not club.buy_shell() and club.buy_blocker() == "모두 삼" and club.loot.gold == 75, "한 방문에 2개까지")
+	_check(not club.buy_shell() and club.buy_blocker() == "품절" and club.loot.gold == 75, "한 방문에 2개까지")
 	_check(club.exchange_blocker(ShellClubRules.Prize.WEAPON) == "조개 부족", "모자라면 못 바꿈")
 	club.stake(_spot(2), 4)
 	_check(club.exchange_blocker(ShellClubRules.Prize.POTION) == "조개 부족", "판에 올린 조개로는 못 바꿈")

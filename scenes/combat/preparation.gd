@@ -236,7 +236,7 @@ func advance() -> void:
 			var lines: PackedStringArray = [tr("받지 않은 아이템이 있습니다.")]
 			var unassigned_potions: int = state.unassigned_bag_potion_count()
 			if unassigned_potions > 0:
-				lines.append(tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.") % unassigned_potions)
+				lines.append(tr("가방의 물약 %d개: 전투 중 사용 불가") % unassigned_potions)
 			lines.append(tr("마치시겠습니까?"))
 			discard_dialog.title = tr("정비 종료 확인")
 			discard_dialog.ok_button_text = tr("마치기")
@@ -350,7 +350,7 @@ func refresh() -> void:
 			_exits.append(reward)
 	for cell: Node in find_child("Potions%d" % (party.size() - 1), true, false).get_children():
 		_exits.append(cell as Button)
-	_gold(_heading(tr("공용 가방 · %d/%d칸") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
+	_gold(_heading(tr("가방 %d/%d") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
 	var bag_grid: GridContainer = _grid(content, 6)
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
@@ -370,9 +370,7 @@ func refresh() -> void:
 	var unassigned_potions: int = state.unassigned_bag_potion_count()
 	potion_notice.visible = unassigned_potions > 0
 	if unassigned_potions > 0:
-		# 문장마다 줄을 나눠 끝 낱말 하나만 다음 줄로 넘어가지 않게 한다.
-		potion_notice.text = (tr("공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다.")
-			% unassigned_potions).replace(". ", ".\n")
+		potion_notice.text = tr("가방의 물약 %d개: 전투 중 사용 불가") % unassigned_potions
 	_render_detail()
 	# 상태를 바꾸는 동작과 화면 단계 전환만 다시 그린다.
 	changed.emit()
@@ -506,9 +504,6 @@ func _render_detail() -> void:
 	detail_panel.add_theme_stylebox_override("panel",
 		_themed_panel_style("HudAccentFrame" if state.has_selection() else "HudPanel", 6))
 	if not state.has_selection():
-		# 가방과 보상이 모두 비었으면 고르는 법 대신 물건이 어디에 생기는지 알린다.
-		_label(detail, tr("전투 보상이 공용 가방에 모입니다.") if loot.bag.is_empty() and rewards.is_empty()
-			else tr("아이템을 끌어다 놓거나, 눌러서 고릅니다."), DIM_COLOR)
 		_link_detail_focus([])
 		return
 	var selected_kind: String = state.selected_kind
@@ -561,21 +556,15 @@ func _render_detail() -> void:
 				discard = _button(foot, tr("버리기"), "DiscardItem")
 				discard.size_flags_vertical = Control.SIZE_SHRINK_END
 				UiFrames.paint_button(discard, "button_danger", 6)
-				discard.tooltip_text = tr("가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다.")
+				discard.tooltip_text = tr("되돌릴 수 없습니다.")
 				var index: int = selected_index
 				discard.pressed.connect(func() -> void: request_discard(index))
 		"potion":
-			if item.is_empty():
-				_label(info, tr("보상·가방의 물약을 받으면 채워집니다."), DIM_COLOR)
-			else:
-				_label(info, tr("%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다.") % _short_name(owner_unit), DIM_COLOR)
+			if not item.is_empty():
 				for target: int in range(party.size()):
 					if target != selected_index:
 						_transfer_button(actions, selected_index, selected_slot, target)
-		"weapon":
-			_label(info, tr("%s의 무기 · 무기는 해제할 수 없습니다.") % _short_name(owner_unit), DIM_COLOR)
 		"armor":
-			_label(info, tr("%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다.") % _short_name(owner_unit), DIM_COLOR)
 			var ally: int = selected_index
 			var unequip: Button = _button(actions, tr("가방으로 해제"), "UnequipArmor%d" % ally)
 			unequip.tooltip_text = loot.armor_unequip_blocker(owner_unit)

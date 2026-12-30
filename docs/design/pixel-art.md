@@ -393,12 +393,12 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 
 ## 상태 아이콘 (#963)
 
-[#963](https://github.com/minjunkim-labs/BGLike/issues/963), 2026-12-13: 유닛 머리 위 상태 표시를 글자에서 아이콘으로 바꾼다. 표시 규칙(자리·최대 3개와 `+n`·순서·호버)은 [전투 화면 정보 정리](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 있다. 아래는 그림 규칙이다.
+[#963](https://github.com/minjunkim-labs/BGLike/issues/963), 2026-12-13: 유닛 머리 위 상태 표시를 글자에서 아이콘으로 바꾼다. 표시 규칙(자리·3칸과 `+n`·순서·호버)은 [전투 화면 정보 정리](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 있다. 아래는 그림 규칙이다.
 
 - 밀도: 16×16 RGBA 원본을 최종 크기로 찍고 0.5배(8 논리px)로 표시한다. [도트 규칙](#도트-규칙)의 밀도와 같아 1280×720에서 텍셀 1개가 창 1px이다. 축소·재표본화를 하지 않는다. 표시는 `pixel_art.tres`를 쓰는 자식 노드(`StatusIcons`)가 맡아 배율 3에서도 텍셀 폭이 고르다.
 - 외곽선: 모양의 비어 있는 4방향 이웃 1px을 `#090B0E`로 칠한다. [상태 이상 효과](#상태-이상-효과-635)와 같은 방식이다. 16px에서는 2px 윤곽이 모양을 덮으므로 쓰지 않는다.
 - 광원: 왼쪽 위. 어두움·중간·밝음 세 단계에 가장 밝은 점과 외곽선을 더해 아이콘마다 4~5색이다. 디더링은 쓰지 않는다.
-- 팔레트([#1040](https://github.com/minjunkim-labs/BGLike/issues/1040), 2026-12-22): [유닛 팔레트](#유닛-팔레트) 32색을 쓴다. 예외는 둘이다. 독은 `hp` 아이콘과 같은 UI 초록(`#38843E`·`#70C76D`·`#B2F0AE`), 방어막은 `ac` 아이콘과 같은 UI 하늘색(`#2280C4`·`#5CC8FF`·`#BAECFF`)이다. 유닛 팔레트에 진짜 초록과 하늘색이 없고, 방어막은 AC 표시와 같은 뜻으로 읽혀야 해서다. 전투의 함성은 예외 없이 유닛 팔레트의 금색으로 옮겼다.
+- 팔레트([#1040](https://github.com/minjunkim-labs/BGLike/issues/1040), 2026-12-22): [유닛 팔레트](#유닛-팔레트) 32색을 쓴다. 예외는 둘이다. 독은 `hp` 아이콘과 같은 UI 초록(`#38843E`·`#70C76D`·`#B2F0AE`), 방어막과 물은 `ac` 아이콘과 같은 UI 하늘색(`#2280C4`·`#5CC8FF`·`#BAECFF`)이다. 유닛 팔레트에 진짜 초록과 하늘색이 없고, 방어막은 AC 표시와 같은 뜻으로 읽혀야 해서다. 전투의 함성은 예외 없이 유닛 팔레트의 금색으로 옮겼다.
 - 모양: 색만으로 구분하지 않는다. 그림 검사가 아이콘 두 개의 불투명 영역이 24px 이상 다른지 확인한다.
 
 | 상태 | 파일 | 분류 | 모양 | 색 |
@@ -411,6 +411,20 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 | 은신 | `stealth.png` | 이로움 | 사선으로 가린 눈 | 청록 `#6FB0A8` |
 | 방어막 | `shield.png` | 이로움 | 강철 테를 두른 방패 | UI 하늘색 `#5CC8FF` |
 | 전투의 함성 | `battle_cry.png` | 이로움 | 위 꺾쇠 둘 | 금색 `#E5A952` |
+| 집중 | `concentration.png` | 해로움 | 빛나는 점을 둘러싼 모서리 넷 | 유닛 팔레트의 돌색 |
+| 과부하 | `overload.png` | 해로움 | 번개 | 금색 `#E5A952` |
+| 돌갑옷 | `stone_armor.png` | 이로움 | 돌 흉갑 | 유닛 팔레트의 돌색 |
+
+유닛 정보에만 쓰는 그림도 같은 폴더와 같은 규격이다(2026-12-29). 유닛 정보에서는 1배(16 논리px)로 보인다. `status_icon_generation.json`의 `panel_icons`에 기록한다. `불 장판`·`독안개`·`기름 장판`은 그 칸이 거는 화상·독·넘어짐의 그림을 쓴다.
+
+| 상태 | 파일 | 모양 |
+|---|---|---|
+| 개미지옥 | `antlion.png` | 큰턱이 솟은 모래 구덩이 |
+| 물 칸 | `water.png` | 물결 둘 |
+| 기회 공격 면제 | `disengaged.png` | 오른쪽 꺾쇠 둘 |
+| 만능팔 대기 | `cooldown.png` | 모래시계 |
+| 기절·밀림 면역 | `immune.png` | 닻 |
+| 아홉 번째 목숨 | `ninth_life.png` | 고양이 얼굴 |
 
 `scenes/combat/art/sources/icons/draw_status_icons.py`가 아이콘마다 16×16 문자 지도를 표준 라이브러리 Python으로 찍는다. 같은 명령은 같은 바이트를 만든다. 모양·팔레트·규격은 `status_icon_generation.json`에 기록한다. `scripts/test_draw_status_icons.py`가 캔버스·알파 0/255·기록한 팔레트·유닛 팔레트(독·방어막은 위 UI 색 포함)·가장자리 외곽선·모양 차이·커밋한 PNG와의 바이트 일치, 그리고 기록 순서와 `CombatUnit.STATUS_ICON_ORDER`(해로운 상태 먼저)가 같은지 검사한다.
 
@@ -418,7 +432,7 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 python3 scenes/combat/art/sources/icons/draw_status_icons.py scenes/combat/art/icons/statuses
 ```
 
-![상태 아이콘 8종: 8배 확대(초록·황토·어두운 바탕), 1배와 0.5배](images/status_icons.png)
+![상태 아이콘 17종: 8배 확대(초록·황토·어두운 바탕), 1배와 0.5배](images/status_icons.png)
 
 확대 시트는 생성한 PNG를 세 바탕 위에 최근접 확대로 붙인 검수용 그림이다. 생성기가 만들지 않으므로 아이콘을 바꾸면 다시 만든다.
 
@@ -453,14 +467,12 @@ python3 scenes/combat/art/sources/icons/draw_reaction_icons.py scenes/combat/art
 
 ## 팝업 아이콘
 
-2026-12-22 소유자 결정: 유닛 위로 떠오르던 효과 이름을 아이콘과 수치로 바꾼다. 어느 상황에 무엇이 뜨는지는 [팝업 문구 규칙](combat/combat-ui.md#팝업-문구-규칙)이 정한다. 뜻이 같은 것은 [상태 아이콘](#상태-아이콘-963)(독·화상·방어막·전투의 함성)과 [아이템 아이콘](#아이템-아이콘)(줍기)을 그대로 쓰고, 없는 것만 새로 그렸다.
+2026-12-22 소유자 결정: 유닛 위로 떠오르던 효과 이름을 아이콘과 수치로 바꾼다. 어느 상황에 무엇이 뜨는지는 [팝업 문구 규칙](combat/combat-ui.md#팝업-문구-규칙)이 정한다. 뜻이 같은 것은 [상태 아이콘](#상태-아이콘-963)(독·화상·방어막·전투의 함성·돌갑옷·과부하)과 [아이템 아이콘](#아이템-아이콘)(줍기)을 그대로 쓰고, 없는 것만 새로 그렸다.
 
 | 아이콘 | 모양 | 띄우는 때 |
 | --- | --- | --- |
 | `heal` | 초록 하트 | 회복 |
-| `overload` | 금색 번개 | 고철로봇의 과부하 자해 |
 | `phalanx` | 나란히 선 강철 방패 둘 | 팔랑크스가 켜짐 |
-| `stone_armor` | 돌 흉갑 | 돌갑옷 |
 | `aegisal` | 오른쪽 위로 향한 짧은 화살 | 애기살 급조 뒤 남은 발 수 |
 | `halt` | 빗금 그은 장화 | 괴력의 사내의 이동 정지, 개미지옥 탈출 실패 |
 | `poison_cleared`, `burn_cleared` | 빗금 그은 독·화상 상태 아이콘 | 독 제거 성공, 물의 화상 해제 |

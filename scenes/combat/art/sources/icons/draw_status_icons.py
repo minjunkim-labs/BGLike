@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Draw the 8 buff/debuff status icons as 16x16 RGBA PNGs (#963, docs/design/pixel-art.md, 상태 아이콘 절).
+"""Draw the buff/debuff status icons as 16x16 RGBA PNGs (#963, docs/design/pixel-art.md, 상태 아이콘 절).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_status_icons.py <output-directory>
-Writes <output-directory>/<status id>.png for stun, fallen, burn, poison, distracted, stealth, shield, battle_cry.
+Writes <output-directory>/<status id>.png for every id in ICONS (shown over units) and PANEL_ICONS (only in the unit card).
 
 Standard library only. The PNG encoder is the one in draw_stat_icons.py. Each icon is a hand-placed 16x16 pixel map
-drawn at its final size (shown at 0.5 scale, 8 logical px), so nothing is resampled. Shades are glint (4), light (3), mid (2) and
+drawn at its final size (8 logical px over units, 16 in the unit card), so nothing is resampled. Shades are glint (4), light (3), mid (2) and
 dark (1) with the light from the upper left; every empty 4-neighbour of the shape becomes the #090B0E outline.
 Colours are 32-colour unit palette ramps; poison and shield keep the UI green and sky of the hp and ac icons (#1040).
 Settings are recorded in status_icon_generation.json.
@@ -23,7 +23,7 @@ SIZE = 16
 
 # (dark, mid, light, glint) per icon. The ramps are unit palette colours (palettes/unit_palette.hex), the same ones
 # the skill and stat icons use for that material. Poison keeps the UI
-# green of the hp stat icon and the shield the UI sky of the ac stat icon.
+# green of the hp stat icon and the shield the UI sky of the ac stat icon, as the water does.
 GOLD = ((160, 106, 48), (229, 169, 82), (255, 229, 154), (242, 233, 216))      # A06A30 E5A952 FFE59A F2E9D8
 STEEL = ((82, 94, 117), (127, 138, 156), (180, 188, 200), (242, 233, 216))     # 525E75 7F8A9C B4BCC8 F2E9D8
 FLAME = ((122, 48, 64), (190, 90, 100), (229, 169, 82), (255, 229, 154))       # 7A3040 BE5A64 E5A952 FFE59A
@@ -31,6 +31,9 @@ VENOM = (*HEAL_GREEN, (242, 233, 216))                                         #
 VIOLET = ((68, 71, 142), (114, 112, 200), (180, 188, 200), (242, 233, 216))    # 44478E 7270C8 B4BCC8 F2E9D8
 TEAL = ((72, 128, 132), (111, 176, 168), (158, 240, 230), (242, 233, 216))     # 488084 6FB0A8 9EF0E6 F2E9D8
 SHIELD = (*AC_SKY, (180, 188, 200))                                            # the ac stat icon, steel rim
+
+STONE = ((104, 94, 98), (150, 140, 121), (226, 208, 160), (242, 233, 216))     # 685E62 968C79 E2D0A0 F2E9D8
+LEATHER = ((74, 46, 38), (138, 92, 56), (176, 120, 72), (242, 233, 216))       # 4A2E26 8A5C38 B07848 F2E9D8
 
 # Harmful statuses first, in the order the game shows them (CombatUnit.STATUS_ICON_ORDER).
 ICONS = {
@@ -63,6 +66,35 @@ ICONS = {
         "....342211....",
         ".....3211.....",
         "......21......",
+    ]),
+    "concentration": (STONE, [  # focus frame around a lit point
+        "4444......3333",
+        "4333......2222",
+        "43..........22",
+        "43..........22",
+        "......44......",
+        ".....4433.....",
+        "....443332....",
+        "....433322....",
+        ".....3322.....",
+        "......22......",
+        "33..........21",
+        "33..........21",
+        "3222......2221",
+        "2222......1111",
+    ]),
+    "overload": (GOLD, [  # lightning bolt
+        "......3333....",
+        ".....3332.....",
+        "....3332......",
+        "...3332.......",
+        "..33333333....",
+        "..3332222.....",
+        ".....322......",
+        "....322.......",
+        "....32........",
+        "...32.........",
+        "...2..........",
     ]),
     "burn": (FLAME, [  # flame with a hot core
         "......2.......",
@@ -139,6 +171,20 @@ ICONS = {
         "....443244....",
         "......44......",
     ]),
+    "stone_armor": (STONE, [  # breastplate cut from stone
+        ".33........33.",
+        "3332......2221",
+        "33322....22221",
+        "33332222222221",
+        ".333333222221.",
+        "..3333222221..",
+        "..3332222221..",
+        "..1111111111..",
+        "..3332222221..",
+        "..3332122221..",
+        "..3322112221..",
+        "...33222211...",
+    ]),
     "battle_cry": (GOLD, [  # two chevrons pointing up
         "......33......",
         ".....3322.....",
@@ -153,6 +199,95 @@ ICONS = {
         "..3322..2221..",
         ".3322....2221.",
         ".322......221.",
+    ]),
+}
+
+# States that never sit over a unit: ground under it, traits and cooldowns. Only the unit card shows them.
+PANEL_ICONS = {
+    "antlion": (LEATHER, [  # sand pit with a dark mouth and two jaws
+        "....333333....",
+        "..3322222233..",
+        ".322222222223.",
+        "32221111112223",
+        "32211111111222",
+        "22114111141122",
+        "22114411441122",
+        ".222144441222.",
+        ".122211112221.",
+        "..1222222221..",
+        "....111111....",
+    ]),
+    "water": (SHIELD, [  # two waves
+        "...333.....33.",
+        "..33333...333.",
+        ".333.3333333..",
+        "333...33333...",
+        "22.....222....",
+        "..............",
+        "...222.....22.",
+        "..22222...222.",
+        ".222.2222222..",
+        "222...22222...",
+        "11.....111....",
+    ]),
+    "disengaged": (TEAL, [  # two chevrons pointing right
+        "33.....33.....",
+        "332....332....",
+        ".332....332...",
+        "..332....332..",
+        "...332....332.",
+        "....332....332",
+        "....321....321",
+        "...321....321.",
+        "..321....321..",
+        ".321....321...",
+        "321....321....",
+        "21.....21.....",
+    ]),
+    "cooldown": (GOLD, [  # hourglass
+        "33333333333332",
+        "22222222222221",
+        ".34........21.",
+        ".344444444421.",
+        "..3444444421..",
+        "...34.44.21...",
+        ".....3421.....",
+        ".....3421.....",
+        "...34.44.21...",
+        "..34...4..21..",
+        ".344444444421.",
+        "33333333333332",
+        "22222222222221",
+    ]),
+    "immune": (STEEL, [  # anchor: cannot be moved or dazed
+        ".....3333.....",
+        "....33..22....",
+        "....32..21....",
+        ".....3221.....",
+        "...33332222...",
+        "...22222221...",
+        "......32......",
+        "3.....32.....2",
+        "33....32....22",
+        "332...32...221",
+        ".332..32..221.",
+        "..3333222221..",
+        "...33222211...",
+        "......21......",
+    ]),
+    "ninth_life": (GOLD, [  # cat face
+        "33..........22",
+        "333........222",
+        "3333......2222",
+        "33333333222222",
+        "33333332222222",
+        "33113322211222",
+        "33143322214122",
+        "33333332222222",
+        "33333311222221",
+        ".333312212221.",
+        "..3333222221..",
+        "....332221....",
     ]),
 }
 
@@ -181,7 +316,7 @@ def main():
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
     args.destination.mkdir(parents=True, exist_ok=True)
-    for name, (palette, rows) in ICONS.items():
+    for name, (palette, rows) in {**ICONS, **PANEL_ICONS}.items():
         pixels = pixels_of(palette, rows)
         (args.destination / f"{name}.png").write_bytes(encode_png(pixels, SIZE, SIZE))
         print(json.dumps({"icon": name, "canvas": [SIZE, SIZE], "pixels": len(pixels)}))

@@ -67,6 +67,7 @@
 # res://scenes/combat/tutorial_content.gd
 # res://scenes/combat/tutorial_overlay.gd
 # res://scenes/combat/unit.gd
+# res://scenes/combat/unit_card.gd
 # res://scenes/combat/unit.tscn
 # res://scenes/combat/unit_definitions.gd
 # res://scenes/game.tscn
@@ -272,7 +273,6 @@ msgid "바위 썰매"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/status_clock.gd
 msgid "돌갑옷"
 msgstr ""
 
@@ -620,6 +620,7 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 #: scenes/combat/grid.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "산만함"
 msgstr ""
 
@@ -1401,15 +1402,18 @@ msgid "%s 독안개 시전: DC %d"
 msgstr ""
 
 #: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
 msgid "불 장판"
 msgstr ""
 
 #: scenes/combat/grounds.gd
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "독안개"
 msgstr ""
 
 #: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
 msgid "기름 장판"
 msgstr ""
 
@@ -1570,7 +1574,7 @@ msgid "받지 않은 아이템이 있습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "공용 가방에 물약 %d개가 남아 있습니다. 전투에서 쓰려면 캐릭터 물약 칸에 넣어야 합니다."
+msgid "가방의 물약 %d개: 전투 중 사용 불가"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1642,7 +1646,7 @@ msgstr[1] ""
 
 #: scenes/combat/preparation.gd
 #: scenes/hub/shop_screen.gd
-msgid "공용 가방 · %d/%d칸"
+msgid "가방 %d/%d"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -1658,31 +1662,7 @@ msgid "빈 물약 칸"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "전투 보상이 공용 가방에 모입니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "아이템을 끌어다 놓거나, 눌러서 고릅니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "가방에서 1개를 영구 제거합니다. 장비 교체·해제가 아닙니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "보상·가방의 물약을 받으면 채워집니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "%s의 물약 칸 · 넘기면 받는 캐릭터의 다음 빈 칸에 들어갑니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "%s의 무기 · 무기는 해제할 수 없습니다."
-msgstr ""
-
-#: scenes/combat/preparation.gd
-msgid "%s의 방어구 · 해제하면 공용 가방 빈 칸에 보관합니다."
+msgid "되돌릴 수 없습니다."
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -2432,6 +2412,7 @@ msgid "집중 중 행동 불가, 이동하면 끝납니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "집중"
 msgstr ""
 
@@ -2802,6 +2783,7 @@ msgid "대상의 %s"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
 msgid "%d턴"
 msgstr ""
 
@@ -2898,15 +2880,15 @@ msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "화상%d"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
 msgid "화상 %d중첩 (최대 %d턴)"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid "화상 %d중첩"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "화상%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -2934,7 +2916,7 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "이 유닛의 턴이 시작될 때 중첩마다 피해를 %d 받습니다.\n"
-"그때 건강 내성굴림(DC %d)에 성공하면 첫 독 중첩 1개가 풀립니다."
+"그때 건강 내성굴림(DC %d)에 성공하면 독 1중첩이 풀립니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -2948,8 +2930,23 @@ msgstr ""
 msgid ""
 "개미지옥\n"
 "명중굴림이 불리합니다.\n"
-"이 칸에서 이동을 시작하면 이동력이 절반(올림)이 됩니다.\n"
-"떠나려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다."
+"여기서 움직이기 시작하면 이동력이 절반(올림)이 됩니다.\n"
+"나가려면 힘 내성(DC %d)에 성공해야 합니다. 실패하면 그 턴의 이동력을 모두 잃습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기절\n"
+"이동을 포함해 아무것도 할 수 없습니다.\n"
+"이 유닛을 노린 공격이 유리하고, 밀치기와 덩굴 끌기를 내성굴림 없이 받습니다.\n"
+"기절시킨 유닛의 다음 턴이 시작되면 풀립니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"넘어짐\n"
+"일어서기 전에는 아무것도 할 수 없고 민첩 내성굴림이 불리합니다.\n"
+"이동력 %d로 일어서거나 이 유닛의 다음 턴이 시작되면 풀립니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -2959,75 +2956,98 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "집중 %d턴\n"
-"행동·보조 행동·반응을 쓸 수 없습니다.\n"
-"이동하려 하거나 기절·전투 불능이 되면 끝나고 개미지옥이 사라집니다.\n"
+"개미지옥을 유지하느라 이동 말고는 아무것도 할 수 없습니다.\n"
+"스스로 이동하거나 기절하거나 쓰러지면 개미지옥이 사라집니다.\n"
 "피해를 받아도 풀리지 않습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"산만함 %d턴\n"
+"명중굴림과 내성굴림이 불리합니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "물 칸"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"물 칸\n"
+"명중굴림이 불리합니다.\n"
+"화상이 걸리지 않습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "바위와 흙을 다루는 스킬을 쓸 수 없습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"불 장판\n"
+"이 칸에 들어오거나 여기서 턴을 시작하면 화상 1중첩이 걸립니다.\n"
+"이 칸에 다시 들어와도 다음 턴까지는 더 걸리지 않습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"독안개\n"
+"이 칸에 들어오거나 여기서 턴을 시작할 때 건강 내성굴림에 실패하면 독 1중첩이 걸립니다.\n"
+"이 칸에서는 턴마다 한 번만 굴립니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기름 장판\n"
+"이 칸에 들어오거나, 걷거나 점프해서 나갈 때 솜씨 내성(DC %d)에 실패하면 넘어집니다.\n"
+"턴마다 한 번만 굴립니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"은신\n"
+"적이 공격이나 스킬로 겨눌 수 없습니다. 범위 공격과 장판은 맞습니다.\n"
+"피해를 주는 공격을 하거나 이 유닛의 다음 턴이 시작되면 풀립니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "돌갑옷 AC +%d"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "AC +%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "돌갑옷\n"
 "AC가 %d 오릅니다.\n"
-"이동력을 써서 이동하면 사라집니다. 밀침 같은 강제 이동으로는 사라지지 않습니다."
+"이동력을 써서 움직이면 사라집니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "전투의 함성 명중 +%d (%d턴)"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "명중 +%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"기절\n"
-"행동·이동·반응을 쓸 수 없고 이 유닛을 겨눈 공격이 유리합니다.\n"
-"시전자의 다음 턴 시작에 풀립니다."
+"전투의 함성 %d턴\n"
+"모든 명중굴림에 +%d를 더합니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "팔랑크스 AC +%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"넘어짐\n"
-"행동·보조 행동·반응을 쓸 수 없고 민첩 내성굴림이 불리합니다.\n"
-"이동력 %d로 일어서거나 이 유닛의 다음 턴 시작에 풀립니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"은신\n"
-"적이 공격·스킬 대상으로 지정할 수 없습니다. 범위·장판은 맞습니다.\n"
-"피해를 주는 공격을 쓰거나 이 유닛의 다음 턴 시작에 풀립니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"과부하\n"
-"턴마다 행동을 2번 합니다.\n"
-"턴이 시작될 때 피해를 %d 받습니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "기절 면역"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"기절 면역\n"
-"기절 상태에 걸리지 않습니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "밀림 면역"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"밀림 면역\n"
-"밀려나거나 끌려가지 않습니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "만능팔 대기"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"만능팔 대기\n"
-"대기 중이라 만능팔을 쓸 수 없습니다.\n"
-"이 유닛의 턴이 시작될 때마다 대기가 줄어듭니다."
+"팔랑크스\n"
+"전사와 아군이 붙어 서서 AC가 %d 오릅니다. 대각선은 세지 않습니다.\n"
+"떨어지거나 전사가 기절하면 바로 사라집니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3042,37 +3062,23 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
+msgid "명예 회복 1/2"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"명예 회복 1/2\n"
+"이번 턴에 공격을 한 번 더 맞히면 HP를 회복합니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
 msgid "기회 공격 면제"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "기회 공격 면제\n"
-"이번 턴의 남은 이동에서 기회 공격을 받지 않습니다.\n"
-"이번 턴 묶음이 끝나면 풀립니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "방어막 %d (%d턴 · 피격 소멸)"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "방어막 %d (%d턴)"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"방어막 %d (%d턴)\n"
-"HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
-"피해를 받으면 방어막이 깎인 뒤 남은 방어막이 전부 사라집니다.\n"
-"%d턴이 지나면 사라집니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"방어막 %d (%d턴)\n"
-"HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
-"피해를 모두 흡수하거나 %d턴이 지나면 사라집니다."
+"이번 턴에는 적의 옆을 벗어나도 기회 공격을 받지 않습니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3080,47 +3086,65 @@ msgid "방어막 %d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"방어막 %d\n"
-"HP보다 먼저 모든 피해를 최대 %d까지 대신 받습니다.\n"
-"피해를 모두 흡수하거나 전투가 끝나면 사라집니다."
+msgid "HP보다 먼저 피해를 받습니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "전투의 함성 명중 +%d (%d턴)"
+msgid "방어막 %d (%d턴 · 피격 소멸)"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"전투의 함성 명중 +%d (%d턴)\n"
-"모든 명중굴림에 +%d를 더합니다.\n"
-"%d턴이 지나면 사라집니다."
+msgid "피해를 한 번이라도 받으면 남은 방어막도 모두 사라집니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"산만함 %d턴\n"
-"내성굴림과 명중굴림이 불리합니다.\n"
-"시전자의 턴이 시작될 때마다 1턴 줄어듭니다."
+msgid "방어막 %d (%d턴)"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "인접한 아군이 있어 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
+msgid "%d턴이 지나면 사라집니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "인접한 전사 덕분에 AC가 %d 오릅니다. 효과는 중첩되지 않습니다."
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "팔랑크스 AC +%d"
+msgid "전투가 끝나면 사라집니다."
 msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"팔랑크스 AC +%d\n"
-"%s\n"
-"인접에서 벗어나면 바로 사라집니다."
+"과부하\n"
+"턴마다 행동을 2번 합니다.\n"
+"턴이 시작될 때 피해를 %d 받습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "만능팔 대기"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"만능팔 대기 %d턴\n"
+"이 유닛의 턴이 시작될 때 1씩 줄고, 0이 되면 그 턴부터 만능팔을 씁니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "독 면역"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"독 면역\n"
+"독에 걸리지 않습니다."
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "기절·밀림 면역"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기절·밀림 면역\n"
+"기절하지 않고, 밀려나거나 끌려가지 않습니다.\n"
+"기름에도 미끄러지지 않습니다."
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
@@ -3133,6 +3157,7 @@ msgid "턴 종료 확인"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+#: scenes/hub/shell_club_screen.gd
 #: scenes/party_select.gd
 #: scenes/pause_menu.gd
 #: scenes/title.gd
@@ -4098,11 +4123,13 @@ msgid "%d개부터"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
-msgid "유니크를 이미 받음"
+msgid "획득함"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
-msgid "걸린 유니크 없음"
+#: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
+msgid "유니크 없음"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
@@ -4115,7 +4142,7 @@ msgid "공용 가방에 빈 칸 없음"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
-msgid "굴릴 기회를 모두 씀"
+msgid "남은 굴림 0"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
@@ -4123,11 +4150,8 @@ msgid "조개 부족"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
-msgid "건 조개 없음"
-msgstr ""
-
-#: scenes/hub/shell_club_rules.gd
-msgid "이미 바꿈"
+#: scenes/hub/shell_club_screen.gd
+msgid "교환함"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
@@ -4135,7 +4159,7 @@ msgid "공용 가방에 빈 칸 2개 필요"
 msgstr ""
 
 #: scenes/hub/shell_club_rules.gd
-msgid "모두 삼"
+msgid "품절"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
@@ -4143,33 +4167,27 @@ msgid "조개 수집 동아리"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "딴 조개를 아직 받지 않음"
+msgid "%d개 소멸"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "나가면 남은 조개 %d개가 사라집니다."
-msgid_plural "나가면 남은 조개 %d개가 사라집니다."
-msgstr[0] ""
-msgstr[1] ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "조개 걸기"
+msgid "베팅"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "모두 거두기"
+msgid "베팅 취소"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "한 번에 모두"
+msgid "전부"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "한 번에 %d개"
+msgid "%d개씩"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "솜씨 주사위 굴리기"
+msgid "솜씨 주사위"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
@@ -4177,7 +4195,7 @@ msgid "남은 굴림"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "상품으로 바꾸기"
+msgid "상품 교환"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
@@ -4185,87 +4203,7 @@ msgid "조개 구매"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "바꿈"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
 msgid "모두 굴리기"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "굴릴 기회를 모두 썼습니다"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "남은 조개를 상품으로 바꾸고 나갑니다."
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "주사위에 나올 눈을 골라 조개를 겁니다"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "예:"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "눈 %d에"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "%d 나옴"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "빗나간 조개는 사라집니다. 칸 사이에 걸면 맞닿은 눈을 함께 노립니다."
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "조개 1개"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "이번 방문에 %d개 더 살 수 있습니다."
-msgid_plural "이번 방문에 %d개 더 살 수 있습니다."
-msgstr[0] ""
-msgstr[1] ""
-
-#: scenes/hub/shell_club_screen.gd
-#: scenes/hub/shop_screen.gd
-msgid "구매 %d"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-#: scenes/hub/shop_screen.gd
-msgid "내놓을 유니크가 없습니다."
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "바꾸기 %d"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "%s의 솜씨 주사위"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "맞힐 확률"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "%d이면"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "눈 %s"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "%d개부터 걸기"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
-msgid "되돌리기"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
@@ -4273,11 +4211,32 @@ msgid "적중"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "건 조개"
+msgid "조개 1개"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "돌아온 조개"
+msgid "남은 수량 %d"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+#: scenes/hub/shop_screen.gd
+msgid "구매 %d"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+msgid "교환 %d"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+msgid "%s의 솜씨 주사위"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+msgid "적중률"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+msgid "베팅 최소 %d개"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
@@ -4289,7 +4248,7 @@ msgid "눈 %d"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "가방에 들어감"
+msgid "획득"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
@@ -4301,26 +4260,6 @@ msgid "구매함"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
-msgid "파는 값"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "물건이나 주사위를 고릅니다."
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "흥정과 감정 중 하나를 골라 값을 바꿉니다. 어느 쪽이든 지능 주사위를 한 번 굴립니다."
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "눈이 높을수록 싸게 삽니다."
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "눈이 높을수록 비싸게 팝니다."
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
 msgid "구매가"
 msgstr ""
 
@@ -4329,7 +4268,7 @@ msgid "판매가"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
-msgid "%d~%d"
+msgid "흥정·감정 중 1회"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
@@ -4354,14 +4293,6 @@ msgstr ""
 
 #: scenes/hub/shop_screen.gd
 msgid "감정"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "싸게 사기"
-msgstr ""
-
-#: scenes/hub/shop_screen.gd
-msgid "비싸게 팔기"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd
