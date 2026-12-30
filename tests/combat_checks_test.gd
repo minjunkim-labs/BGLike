@@ -1024,7 +1024,6 @@ func _test_water_preview() -> void:
 		"물 위의 적도 같은 불리 " + str(preview.reasons))
 
 
-## 산만함(효시, 능력치 기획서 4-7): 걸린 유닛이 하는 명중굴림에 불리 요인 1개. 공격 받는 쪽의 산만함은 공격자의 요인이 아니다.
 ## 명중률 표의 `내 굴림`과 `20면 중 n면`. 플레이어가 이 수로 셈한 값이 표의 확률과 같아야 한다.
 func _test_preview_roll_range() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
@@ -1049,6 +1048,7 @@ func _test_preview_roll_range() -> void:
 	_check(fill.call(10) == "1~15 6/20", "가감을 더한 눈은 최소 1: " + fill.call(10))
 
 
+## 산만함(효시, 능력치 기획서 4-7): 걸린 유닛이 하는 명중굴림에 불리 요인 1개. 공격 받는 쪽의 산만함은 공격자의 요인이 아니다.
 func _test_distracted_preview() -> void:
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 4))
 	var target: CombatUnit = _unit(CombatUnit.Kind.ARCHER, false, Vector2i(7, 4))
