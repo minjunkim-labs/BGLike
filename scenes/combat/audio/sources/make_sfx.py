@@ -6,7 +6,7 @@
 타격·치명타(#1046)는 Kenney CC0 원본에 합성한 중간 음역(짧은 파열음, 나무·금속 울림)을 겹친다.
 턴 신호·주사위·회복·방어막·함성·UI(#1046)는 나무·종·하프·뿔피리의 진동을 흉내 내 numpy로 합성한다(외부 샘플 없음).
 빗나감과 물 발소리(#1046)는 합성음에 Kenney CC0 원본을 조금 섞는다. 환경음은 순환 잡음이다.
-자주 나는 13개 cue(#630)는 원본(1번)에 갈래 `<cue>_2.ogg`, `<cue>_3.ogg`를 더한다.
+자주 나는 11개 cue(#630)는 원본(1번)에 갈래 `<cue>_2.ogg`, `<cue>_3.ogg`를 더한다.
 Kenney만 쓰는 cue의 갈래는 같은 원본에서 결정적으로 만든다: 2번은 앞 8ms를 잘라 내고 2.5kHz 저역 통과, 3번은 앞 16ms를 잘라 내고 1.03배로 다시 샘플링한다.
 합성 cue의 갈래는 씨앗과 높낮이만 바꾸고 크게 들리는 정도를 1번과 같게 맞춘다(각 함수 참고).
 
@@ -444,13 +444,10 @@ def roll_fail():
     return finish(room(x, 0.08, 0.25, 2500), -12.5)
 
 
-def ui_hover(v=1):
-    return finish(wood(1250 * SPEED[v], 0.05, v, 0.25), -19.0)
-
-
-def ui_click(v=1):
-    return finish(mix(0.28, (0, wood(900 * SPEED[v], 0.06, 1 + v, 0.5), 0.6),
-                      (0.004, marimba(note("A4"), 0.27, 2 + v), 0.8)), -15.0)
+def ui_click():
+    """누를 때마다 같은 소리. 울림을 짧게 막고 높은 소리를 덜어 연달아 눌러도 가락처럼 들리지 않게 한다."""
+    tap = modal(note("A4"), 0.12, [(1, 1, 0.022), (2.57, 0.22, 0.010)], 0.002)
+    return finish(band(mix(0.12, (0, tap, 1), (0, click(0.03, 0.004, 500, 2200, 3), 0.12)), None, 2400), -17.0)
 
 
 def ui_cancel():
@@ -511,12 +508,12 @@ COMBAT_CUES = {
     "dice_roll": dice_roll, "roll_success": roll_success, "roll_fail": roll_fail,
     "ambient_water": ambient_water, "ambient_wind": lambda: ambient(23, 500, 0.125),
 }
-UI_CUES = {"ui_hover": ui_hover, "ui_click": ui_click, "ui_cancel": ui_cancel, "ui_disabled": ui_disabled}
+UI_CUES = {"ui_click": ui_click, "ui_cancel": ui_cancel, "ui_disabled": ui_disabled}
 MUSIC_CUES = {"victory": victory}
 
 ## 갈래를 더하는 cue(#630). 원본이 첫 갈래이고 `<cue>_2.ogg`, `<cue>_3.ogg`를 만든다.
 VARIANTS = ("hit_flesh", "hit_metal", "hit_stone", "hit_wood", "miss", "step_dirt", "step_stone", "step_water",
-            "jump", "land", "dice_roll", "ui_hover", "ui_click")
+            "jump", "land", "dice_roll")
 
 
 def main(wanted):

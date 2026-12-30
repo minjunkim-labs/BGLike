@@ -3,12 +3,11 @@ extends SceneTree
 ## headless는 Dummy 오디오라 들리는 것은 확인하지 못한다. 무엇이 났는지는 played 신호로 본다.
 
 const MAX_SHORT_SECONDS: float = 1.2
-## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, 주사위 굴림과 UI는 1.06.
+## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, 주사위 굴림은 1.06.
 const VARIANT_CUES: Array[StringName] = [
 	&"hit_flesh", &"hit_metal", &"hit_wood", &"hit_stone", &"miss",
 	&"step_dirt", &"step_stone", &"step_water", &"jump", &"land",
 ]
-const VARIANT_UI_CUES: Array[StringName] = [&"ui_hover", &"ui_click"]
 
 var checks: int = 0
 var failures: int = 0
@@ -166,7 +165,7 @@ func _test_fast_play() -> void:
 	sounds.stop_all()
 
 
-## seam 3: UI cue(호버·클릭만 갈래, 1.06).
+## seam 3: UI cue. 갈래와 높낮이 흔들기가 없어 같은 입력은 늘 같은 소리다.
 func _test_ui_cue_table() -> void:
 	# UiSounds.MAX_POLYPHONY는 스크립트 상수라 상수 표로 읽는다(없으면 null이라 검사가 실패한다).
 	var ui_polyphony: Variant = ui_sounds.get_script().get_script_constant_map().get("MAX_POLYPHONY")
@@ -174,17 +173,13 @@ func _test_ui_cue_table() -> void:
 		"UI 동시 재생 상한은 1~4: %s" % [ui_polyphony])
 	for cue: StringName in ui_sounds.CUES:
 		var player: AudioStreamPlayer = ui_sounds.player(cue)
-		var varied: bool = cue in VARIANT_UI_CUES
 		_check(player != null and player.bus == GameSettings.BUS_UI and not player.autoplay
 			and SoundVariants.longest(player.stream) < MAX_SHORT_SECONDS,
 			"UI cue는 UI 버스의 짧은 소리: %s" % cue)
 		_check(player != null and player.max_polyphony == ui_polyphony,
 			"UI cue는 같은 소리 동시 재생 상한을 가짐: %s" % cue)
-		if varied:
-			_check(player.stream is AudioStreamRandomizer, "UI 갈래 cue는 Randomizer: %s" % cue)
-			_test_variant_stream(cue, player.stream as AudioStreamRandomizer, 1.06)
-		else:
-			_check(player.stream is AudioStreamOggVorbis, "UI 신호음은 OGG 그대로: %s" % cue)
+		_check(player != null and player.stream is AudioStreamOggVorbis and is_equal_approx(player.pitch_scale, 1.0),
+			"UI cue는 OGG 하나를 높낮이 그대로 냄: %s" % cue)
 
 
 ## 갈래 스트림 하나: 갈래 2~4개, 모두 반복 없는 OGG, 높낮이 폭 pitch(±5~10% 안), 첫 갈래는 원본 파일.
@@ -311,14 +306,13 @@ func _test_ui_sounds() -> void:
 	var button: Button = Button.new()
 	root.add_child(button)
 	button.mouse_entered.emit()
-	_check(uiheard == [&"ui_hover"], "사용 가능한 버튼의 호버: %s" % [uiheard])
-	uiheard.clear()
+	_check(uiheard.is_empty(), "버튼에 마우스를 올려도 소리 없음: %s" % [uiheard])
 	button.pressed.emit()
 	_check(uiheard == [&"ui_click"], "버튼 클릭: %s" % [uiheard])
 	uiheard.clear()
 	button.disabled = true
 	button.mouse_entered.emit()
-	_check(uiheard.is_empty(), "사용 불가 버튼은 호버 소리 없음: %s" % [uiheard])
+	_check(uiheard.is_empty(), "사용 불가 버튼에 올려도 소리 없음: %s" % [uiheard])
 	var click: InputEventMouseButton = InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

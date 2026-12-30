@@ -1,17 +1,13 @@
 extends Node
-## UI 효과음(#628). 장면에 들어오는 모든 버튼에 호버·클릭·사용 불가 소리를 달고, ui_cancel 입력에 취소 소리를 낸다.
+## UI 효과음(#628). 장면에 들어오는 모든 버튼에 클릭·사용 불가 소리를 달고, ui_cancel 입력에 취소 소리를 낸다.
 ## UI 버스(SFX로 나간다)로 내보내므로 효과음 음량을 따른다. 입력을 소비하지 않는다.
-## 키보드 포커스 이동에는 소리를 내지 않는다(화면을 열며 grab_focus가 소리를 내지 않게).
+## 마우스를 올리거나 키보드 포커스를 옮길 때는 소리를 내지 않는다. 카드나 초상을 훑으면 소리가 줄지어 나기 때문이다.
+## 소리마다 파일 하나를 높낮이를 바꾸지 않고 낸다. 같은 입력은 언제나 같은 소리다.
 
 const AUDIO_DIR: String = "res://scenes/ui/audio/"
-## 호버·클릭은 자주 나서 갈래 3개와 높낮이 1/1.06~1.06배(#630). 취소·사용 불가는 뜻을 전하는 신호음이라 그대로다.
-const VARIANTS: int = 3
-const PITCH: float = 1.06
-const VARIANT_CUES: Array[StringName] = [&"ui_hover", &"ui_click"]
 ## 같은 소리를 겹쳐 내는 수의 상한(#631). 입력 하나에 소리 하나라 전투(4)보다 작게 둔다. 값은 사람이 듣고 조정한다.
 const MAX_POLYPHONY: int = 2
 const CUES: Dictionary = {
-	&"ui_hover": -14.0,
 	&"ui_click": -10.0,
 	&"ui_cancel": -10.0,
 	&"ui_disabled": -10.0,
@@ -28,10 +24,7 @@ func _ready() -> void:
 	for cue: StringName in CUES:
 		var player: AudioStreamPlayer = AudioStreamPlayer.new()
 		player.name = String(cue).to_pascal_case()
-		if cue in VARIANT_CUES:
-			player.stream = SoundVariants.build(SoundVariants.variant_paths(AUDIO_DIR, String(cue), VARIANTS), PITCH)
-		else:
-			player.stream = load(AUDIO_DIR + String(cue) + ".ogg") as AudioStream
+		player.stream = load(AUDIO_DIR + String(cue) + ".ogg") as AudioStream
 		player.volume_db = float(CUES[cue])
 		player.max_polyphony = MAX_POLYPHONY
 		player.bus = GameSettings.BUS_UI
@@ -62,14 +55,8 @@ func _on_window_input(event: InputEvent) -> void:
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton:
 		var button: BaseButton = node as BaseButton
-		button.mouse_entered.connect(_on_hover.bind(button))
 		button.pressed.connect(play.bind(&"ui_click"))
 		button.gui_input.connect(_on_gui_input.bind(button))
-
-
-func _on_hover(button: BaseButton) -> void:
-	if not button.disabled:
-		play(&"ui_hover")
 
 
 func _on_gui_input(event: InputEvent, button: BaseButton) -> void:
