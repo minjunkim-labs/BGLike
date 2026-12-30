@@ -665,6 +665,15 @@ func _test_screen_layout() -> void:
 				forge.loot.bag.append(_sword(forge, {"attack_bonus": 1}))
 			var screen: ForgeScreen = await _open(forge, window)
 			_check_inside(screen, "%s %s 고르기" % [locale, window])
+			# 둘 다 모자라면 가진 수까지 적어 버튼의 글이 가장 길다.
+			var owned: Array[int] = [forge.loot.refining_stones, forge.loot.gold]
+			forge.loot.refining_stones = 2
+			forge.loot.gold = 19
+			screen.refresh()
+			_check_inside(screen, "%s %s 비용이 모자람" % [locale, window])
+			forge.loot.refining_stones = owned[0]
+			forge.loot.gold = owned[1]
+			screen.refresh()
 			_button(screen, "Refine").pressed.emit()
 			await _wait_roll(screen)
 			await process_frame

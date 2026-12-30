@@ -527,7 +527,7 @@ func _add_verdict(words: VBoxContainer, before: Dictionary) -> void:
 ## 아래 칸. 고른 장비의 이름과 효과, 드는 값과 동작 버튼이다.
 func _fill_detail() -> void:
 	leave_button.disabled = locked or not forge.pending.is_empty()
-	leave_button.tooltip_text = tr("결과를 먼저 고르세요") if leave_button.disabled else ""
+	leave_button.tooltip_text = tr("결과를 먼저 고르세요") if leave_button.disabled and not locked else ""
 	var item: Dictionary = _shown_item()
 	var gone: bool = last_roll != null and last_roll.broken and not locked
 	paint_panel(detail_panel, not item.is_empty() and not gone)
