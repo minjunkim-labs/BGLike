@@ -91,6 +91,8 @@ var waiting_for_start: bool = true
 var _turn_tile_unit: CombatUnit
 ## 마지막 적 처치 시 사라짐 애니메이션과 승리 여운을 기다리는 중인지(#728).
 var _victory_waiting: bool = false
+## 승리는 정해졌지만 마지막 적이 쓰러지는 그림이 아직 시작되지 않았는가.
+var _victory_held: bool = false
 ## 마지막 적 처치 슬로우모션이 진행 중인지(#799).
 var _last_kill_slowmo: bool = false
 var _last_kill_slowmo_left: float = 0.0
@@ -238,9 +240,14 @@ func configure_restore(sections: Variant) -> bool:
 	return true
 
 
-func _on_victory_downed(unit: CombatUnit) -> void:
-	if (is_processing() and not _victory_waiting and not unit.is_ally
-			and actions.is_over() and actions.is_victory()):
+func _on_victory_downed(unit: CombatUnit, shown: bool) -> void:
+	if (not is_processing() or (_victory_waiting and not _victory_held) or unit.is_ally
+			or not actions.is_over() or not actions.is_victory()):
+		return
+	# 쓰러지는 그림을 기다리는 동안에도 결과 창과 입력은 막는다.
+	_victory_waiting = true
+	_victory_held = not shown
+	if shown:
 		_begin_victory_wait(unit)
 
 
@@ -1644,6 +1651,7 @@ func _show_boss_intro() -> void:
 func _cancel_victory_wait() -> void:
 	_victory_revision += 1
 	_victory_waiting = false
+	_victory_held = false
 	_last_kill_slowmo = false
 	_last_kill_slowmo_left = 0.0
 	_sync_time_scale()

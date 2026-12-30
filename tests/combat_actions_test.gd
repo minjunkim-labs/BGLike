@@ -64,6 +64,8 @@ func _fixture() -> Fixture:
 func _test_reaction_target_is_cleared() -> void:
 	var f: Fixture = _fixture()
 	f.units[2].reaction_left = 1
+	# 빗나가면 전사가 반격할지 묻고 답을 기다린다. 이 검사는 답하지 않으므로 묻지 않게 한다.
+	f.units[0].reaction_left = 0
 	await f.actions._opportunity_attack(f.units[2], f.units[0])
 	_check(f.actions.pending_target == null, "적의 기회 공격 뒤 pending_target이 비어 있음")
 	f.units[0].reaction_left = 1

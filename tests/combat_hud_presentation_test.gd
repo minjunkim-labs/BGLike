@@ -998,7 +998,7 @@ func _test_rock_pushes_two_cells() -> void:
 
 ## 만능팔에 낭떠러지로 끌려가면 굴림이 결과를 보일 때까지 제자리에 섰다가 떨어진다.
 func _test_pulled_into_pit_after_the_roll() -> void:
-	_place_units([Vector2i(8, 5), Vector2i(0, 0), Vector2i(5, 5), Vector2i(9, 9)])
+	_place_units([Vector2i(8, 5), Vector2i(7, 6), Vector2i(5, 5), Vector2i(9, 9)])
 	var ally: CombatUnit = units[0]
 	var pit: Vector2i = Vector2i(6, 5)
 	actions.grid.pits.append(pit)
@@ -1015,6 +1015,7 @@ func _test_pulled_into_pit_after_the_roll() -> void:
 		if child not in before and child is Sprite2D:
 			ghost = child as Sprite2D
 	_check(ghost != null and ally.hit_points == 0, "낙사는 바로 확정되고 그 자리에 잔상이 선다")
+	_check(battle.presentation.reaction_icons().is_empty(), "주사위가 멈추기 전에는 옆 아군이 놀라지 않는다")
 	var stood: bool = true
 	while not settled[0] and is_instance_valid(ghost):
 		stood = stood and ghost.position == from and ghost.modulate == Color.WHITE
@@ -1034,12 +1035,13 @@ func _test_pulled_into_pit_after_the_roll() -> void:
 
 ## 옮겨진 뒤에 생긴 굴림(새 칸의 기름)은 미끄러짐을 붙잡지 않는다.
 func _test_glide_ignores_later_rolls() -> void:
-	_place_units([Vector2i(5, 5), Vector2i(0, 0), Vector2i(8, 8), Vector2i(9, 9)])
+	_place_units([Vector2i(5, 5), Vector2i(4, 5), Vector2i(8, 8), Vector2i(9, 9)])
 	var ally: CombatUnit = units[0]
+	turns.select_unit(units[1])
 	var settled: Array[bool] = [false]
 	var on_settled: Callable = func(_roll: CombatDiceRoll) -> void: settled[0] = true
 	battle.dice_view.settled.connect(on_settled)
-	actions.resolution.land(ally, Vector2i(6, 5))
+	_check(actions.shove(units[1], ally) and ally.cell == Vector2i(6, 5), "아군을 한 칸 민다")
 	actions.resolution.perform_background_save(ally, CombatUnit.Ability.FINESSE, 4)
 	while battle.presentation.is_gliding(ally):
 		await process_frame

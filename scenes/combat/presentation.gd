@@ -74,6 +74,7 @@ class HostCallbacks extends RefCounted:
 	var camera_shift: Callable
 	## 화면 끝 초상이 차지하는 자리. 턴 이동이 남은 거리를 받는다(#1119).
 	var edge_mark_rects: Callable
+	## 마지막 적일 수 있는 유닛이 쓰러졌다. 둘째 인자는 쓰러지는 그림이 지금 시작되는지다. 거짓이면 시작될 때 다시 부른다.
 	var on_victory_downed: Callable
 
 
@@ -250,23 +251,25 @@ func _on_critical_hit(_target: CombatUnit) -> void:
 func _on_downed(unit: CombatUnit) -> void:
 	if _is_muted():
 		return
+	# 밀려난 칸에서 쓰러지면 서 있던 자리부터 그 칸까지 미끄러지며 쓰러진다. 유닛은 이미 사라졌으므로 잔상이 대신 서서 기다린다.
+	var at: Vector2 = _map.map_to_surface(unit.cell)
+	var slides: bool = _gliding.has(unit.get_instance_id())
+	var ghost: Sprite2D = _hit_effects.leave_ghost(unit, unit.position + Vector2(0, unit.floor_offset_y) if slides else at)
+	if slides or not _fresh_rolls(unit).is_empty():
+		# 승리는 바로 확정하고, 마지막 일격의 슬로모션은 쓰러지는 순간에 맞춘다.
+		if _callbacks.on_victory_downed.is_valid():
+			_callbacks.on_victory_downed.call(unit, false)
+		if not await _released(unit):
+			if is_instance_valid(ghost):
+				ghost.queue_free()
+			return
 	# 바로 옆(8칸)에 선 같은 편 유닛이 놀란다.
 	for other: CombatUnit in _units():
 		if (other != unit and other.is_ally == unit.is_ally and other.hit_points > 0
 				and maxi(absi(other.cell.x - unit.cell.x), absi(other.cell.y - unit.cell.y)) == 1):
 			show_reaction(other, "shock")
 	if _callbacks.on_victory_downed.is_valid():
-		_callbacks.on_victory_downed.call(unit)
-	# 밀려난 칸에서 쓰러지면 서 있던 자리부터 그 칸까지 미끄러지며 쓰러진다. 유닛은 이미 사라졌으므로 잔상이 대신 서서 기다린다.
-	var at: Vector2 = _map.map_to_surface(unit.cell)
-	var slides: bool = _gliding.has(unit.get_instance_id())
-	var ghost: Sprite2D = _hit_effects.leave_ghost(unit, unit.position + Vector2(0, unit.floor_offset_y) if slides else at)
-	# 바위가 이미 낭떠러지로 옮긴 유닛은 뒤이은 굴림을 기다리지 않고 떨어진다.
-	var waits: bool = slides or (not _fresh_rolls(unit).is_empty() and not _actions.grid.pits.has(unit.cell))
-	if waits and not await _released(unit):
-		if is_instance_valid(ghost):
-			ghost.queue_free()
-		return
+		_callbacks.on_victory_downed.call(unit, true)
 	_sounds.play(&"downed")
 	_hit_effects.play_down(ghost, at, duration(GLIDE_STEP_TIME) if slides else 0.0)
 	_hit_effects.shake(CombatHitEffects.SHAKE_DOWN)
@@ -358,8 +361,11 @@ func is_gliding(unit: CombatUnit) -> bool:
 
 
 ## 이 유닛이 방금(이번 프레임에) 시작한 굴림. 지금 알리는 일은 이 굴림의 결과이고, 먼저 차례를 기다리던 굴림과는 관계없다.
+## 바위가 이미 낭떠러지로 옮긴 유닛은 충돌 굴림을 기다리지 않고 떨어진다.
 func _fresh_rolls(unit: CombatUnit) -> Array[CombatDiceRoll]:
 	var rolls: Array[CombatDiceRoll] = []
+	if _actions.grid.pits.has(unit.cell) and not is_gliding(unit):
+		return rolls
 	for roll: CombatDiceRoll in _open_rolls:
 		if roll.roller == unit and _open_rolls[roll] == Engine.get_process_frames():
 			rolls.append(roll)
@@ -752,10 +758,12 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 	if _actions.is_over() or roll == null:
 		return true
 	await _map.animate_prop(prop, roll, func() -> bool: return not _actions.is_over())
+	if generation != _map.revision:
+		return false
 	for step: CombatProps.RockStep in roll.steps:
 		if step.push and is_instance_valid(step.target):
 			_carried[step.target.get_instance_id()] = step.push_cell
-	return generation == _map.revision
+	return true
 
 
 ## 굴림 없이 한 자리를 치거나 쏜다.
@@ -817,9 +825,11 @@ func clear_feedback() -> void:
 	_gliding.clear()
 	_carried.clear()
 	_open_rolls.clear()
-	_raised = null
-	for pose: Tween in _poses.values():
-		pose.kill()
+	_lower_swing()
+	for id: int in _poses.keys():
+		var unit: CombatUnit = instance_from_id(id) as CombatUnit
+		if unit != null:
+			_drop_pose(unit)
 	_poses.clear()
 	var plate: Node = get_node_or_null("Nameplate")
 	if plate != null:
