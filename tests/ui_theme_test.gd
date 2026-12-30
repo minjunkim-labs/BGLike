@@ -8,10 +8,11 @@ const THEME_PATH: String = "res://scenes/ui_theme.tres"
 const FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf"
 const FONT_IMPORT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf.import"
 const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-Bold.ttf"
-const NAME_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri14.ttf"
+## Galmuri14의 획을 조금 굵게 한 글꼴.
+const NAME_FONT_PATH: String = "res://scenes/ui/fonts/name_font.tres"
 const NOTE_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri9.ttf"
 ## 테마 라벨 변형의 글꼴과 크기(DESIGN.md 「글자의 위계」). 그 밖의 라벨은 Galmuri11 12다.
-const LABEL_LOOKS: Dictionary[StringName, Array] = {&"HeadingLabel": [NAME_FONT_PATH, 15], &"NoteLabel": [NOTE_FONT_PATH, 10], &"NoteText": [NOTE_FONT_PATH, 10],
+const LABEL_LOOKS: Dictionary[StringName, Array] = {&"TitleLabel": [BOLD_FONT_PATH, 18], &"HeadingLabel": [NAME_FONT_PATH, 15], &"NumberLabel": [BOLD_FONT_PATH, 24], &"NoteLabel": [NOTE_FONT_PATH, 10], &"NoteText": [NOTE_FONT_PATH, 10],
 	&"ValueLabel": [BOLD_FONT_PATH, 12], &"WarningLabel": [BOLD_FONT_PATH, 12]}
 const LICENSE_PATH: String = "res://scenes/ui/fonts/LICENSE-Galmuri.txt"
 const NOTICES_PATH: String = "res://THIRD_PARTY_NOTICES.md"
@@ -56,6 +57,7 @@ func _run() -> void:
 	_check_font(theme)
 	_check_font_import(theme)
 	_check_other_font_imports()
+	_check_whole_scale()
 	_check_button_states(theme)
 	_check_panel(theme)
 	_check_hud_variations(theme)
@@ -75,25 +77,23 @@ func _check_font(theme: Theme) -> void:
 		var kind: String = "normal_" if variation == &"NoteText" else ""
 		_check(theme.get_font(kind + "font", variation).resource_path == LABEL_LOOKS[variation][0]
 			and theme.get_font_size(kind + "font_size", variation) == LABEL_LOOKS[variation][1], "%s의 글꼴과 크기" % variation)
-	_check(theme.get_constant("shadow_offset_x", "HeadingLabel") == 1 and theme.get_constant("shadow_offset_y", "HeadingLabel") == 0
-		and theme.get_color("font_shadow_color", "HeadingLabel") == theme.get_color("font_color", "HeadingLabel"),
-		"이름은 같은 색 그림자를 1px 옆에 겹쳐 굵게 보임")
+	_check(not theme.has_color("font_shadow_color", "HeadingLabel") and not theme.has_constant("shadow_offset_x", "HeadingLabel"), "이름은 겹쳐 그리지 않음")
 
 
 ## 다른 글꼴도 보통 글꼴과 같은 import 설정이다(#1115).
 func _check_other_font_imports() -> void:
 	var plain: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
-	for path: String in [BOLD_FONT_PATH, NAME_FONT_PATH, NOTE_FONT_PATH]:
+	for path: String in [BOLD_FONT_PATH, "res://scenes/ui/fonts/Galmuri14.ttf", NOTE_FONT_PATH]:
 		var other: String = FileAccess.get_file_as_string(path + ".import")
 		_check(not other.is_empty() and other.substr(other.find("[params]")) == plain.substr(plain.find("[params]")), "글꼴 import 설정이 같음: " + path)
 
 
-## 픽셀 글꼴 import. Issue #518의 안티앨리어싱이 남지 않게 끈다.
+## 픽셀 글꼴 import. 가장자리만 부드럽게 해서 소수 창 배율에서도 획 굵기를 고르게 한다. 정수 배율에서는 끈 것과 같다(_check_whole_scale).
 ## 대기 턴 표식 ⌛(U+231B, turn_hud.gd)가 Galmuri11 cmap에 없어 system fallback은 유지한다.
 func _check_font_import(theme: Theme) -> void:
 	var text: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
-	_check(_import_value(text, "antialiasing") == "0",
-		"import antialiasing=0: %s" % _import_value(text, "antialiasing"))
+	_check(_import_value(text, "antialiasing") == "1",
+		"import antialiasing=1: %s" % _import_value(text, "antialiasing"))
 	_check(_import_value(text, "hinting") == "0",
 		"import hinting=0: %s" % _import_value(text, "hinting"))
 	_check(_import_value(text, "subpixel_positioning") == "0",
@@ -101,12 +101,34 @@ func _check_font_import(theme: Theme) -> void:
 	_check(_import_value(text, "allow_system_fallback") == "true",
 		"import allow_system_fallback=true: %s" % _import_value(text, "allow_system_fallback"))
 	var font: FontFile = theme.default_font as FontFile
-	_check(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_NONE,
-		"불러온 글꼴은 안티앨리어싱 없음")
+	_check(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_GRAY,
+		"불러온 글꼴은 회색 안티앨리어싱")
 	_check(font != null and font.hinting == TextServer.HINTING_NONE, "불러온 글꼴은 힌팅 없음")
 	_check(font != null and font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED,
 		"불러온 글꼴은 서브픽셀 위치 없음")
 	_check(font != null and font.allow_system_fallback, "불러온 글꼴은 system fallback을 유지")
+
+
+## 창 배율이 정수면 도트의 경계가 화면 픽셀과 맞아, 가장자리를 부드럽게 해도 옅은 픽셀이 생기지 않는다.
+## 제목 18은 3배 창에서 도트가 4.5px이라 뺀다(DESIGN.md 「글자」).
+func _check_whole_scale() -> void:
+	var server: TextServer = TextServerManager.get_primary_interface()
+	for look: Array in [[FONT_PATH, 12], [NOTE_FONT_PATH, 10], [BOLD_FONT_PATH, 12], [BOLD_FONT_PATH, 18], [BOLD_FONT_PATH, 24]]:
+		var font: RID = (load(look[0]) as FontFile).get_rids()[0]
+		for scale: int in ([2, 4] if look[1] == 18 else [2, 3, 4]):
+			var size: Vector2i = Vector2i((look[1] as int) * scale, 0)
+			for letter: String in "굴림칸7":
+				server.font_render_glyph(font, size, server.font_get_glyph_index(font, size.x, letter.unicode_at(0), 0))
+			var soft: int = 0
+			var solid: int = 0
+			for page: int in range(server.font_get_texture_count(font, size)):
+				var image: Image = server.font_get_texture_image(font, size, page)
+				for y: int in range(image.get_height()):
+					for x: int in range(image.get_width()):
+						var alpha: float = image.get_pixel(x, y).a
+						solid += int(alpha == 1.0)
+						soft += int(alpha > 0.0 and alpha < 1.0)
+			_check(solid > 0 and soft == 0, "%s %d의 %d배: 옅은 픽셀 %d개, 꽉 찬 픽셀 %d개" % [look[0].get_file(), look[1], scale, soft, solid])
 
 
 func _import_value(text: String, key: String) -> String:
@@ -230,7 +252,7 @@ func _check_notices() -> void:
 	_check(FileAccess.file_exists(LICENSE_PATH), "LICENSE-Galmuri.txt가 있음")
 	var notices: String = FileAccess.get_file_as_string(NOTICES_PATH)
 	_check("`scenes/ui/fonts/Galmuri11.ttf`" in notices, "고지 문서에 Galmuri11 행")
-	for path: String in [BOLD_FONT_PATH, NAME_FONT_PATH, NOTE_FONT_PATH]:
+	for path: String in [BOLD_FONT_PATH, "res://scenes/ui/fonts/Galmuri14.ttf", NOTE_FONT_PATH]:
 		_check(FileAccess.file_exists(path) and "`%s`" % path.trim_prefix("res://") in notices, "글꼴과 고지 행: " + path)
 	_check("SIL Open Font License 1.1" in notices, "고지 문서에 OFL 1.1 표기")
 	_check("`scenes/ui/art/frames/panel.png`" in notices and "`button.png`" in notices,
@@ -563,8 +585,7 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 		_check(font != null and (digits or font.resource_path == look[0]),
 			"%s: 종류에 맞는 글꼴: %s (%s)" % [screen_name, _node_path(screen, control), _snippet(control)])
 		var size: int = control.get_theme_font_size("normal_font_size" if control is RichTextLabel else "font_size")
-		var exempt: bool = control.name == "StartBattle" or control.name == "Outcome" \
-			or (screen_name == "정비" and control == (screen as CombatPreparation).title_label) \
+		var exempt: bool = control.name == "StartBattle" \
 			or screen.has_node("Skills") and screen.get_node("Skills").is_ancestor_of(control)
 		if not exempt:
 			_check(size == look[1], "%s: 글자 크기 %d: %s (%s) %d" % [

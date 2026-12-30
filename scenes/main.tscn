@@ -154,7 +154,7 @@ theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="Credits/Margin/Panel/Layout" unique_id=692154426]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"TitleLabel"
 text = "출처"
 
 [node name="CreditsScroll" type="ScrollContainer" parent="Credits/Margin/Panel/Layout" unique_id=1956523048]

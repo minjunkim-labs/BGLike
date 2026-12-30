@@ -103,7 +103,7 @@ func _ready() -> void:
 	top.add_theme_constant_override("separation", 8)
 	layout.add_child(top)
 	title_label = Label.new()
-	title_label.add_theme_font_size_override("font_size", 24)
+	title_label.theme_type_variation = &"TitleLabel"
 	top.add_child(title_label)
 	run_track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(run_track)

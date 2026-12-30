@@ -17,7 +17,7 @@
 [ext_resource type="Texture2D" uid="uid://c5ono3aa0uejd" path="res://scenes/ui/art/frames/check_off.png" id="check_off"]
 [ext_resource type="Texture2D" uid="uid://bbqun5ngsg2os" path="res://scenes/ui/art/frames/close.png" id="close"]
 [ext_resource type="FontFile" uid="uid://dyf7x6b6gench" path="res://scenes/ui/fonts/Galmuri11-Bold.ttf" id="bold"]
-[ext_resource type="FontFile" uid="uid://c81pxo2mh37bj" path="res://scenes/ui/fonts/Galmuri14.ttf" id="heading"]
+[ext_resource type="FontVariation" uid="uid://hv2oe8igxxaq" path="res://scenes/ui/fonts/name_font.tres" id="heading"]
 [ext_resource type="FontFile" uid="uid://da48pl6ms4w87" path="res://scenes/ui/fonts/Galmuri9.ttf" id="note"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
@@ -364,9 +364,6 @@ HSlider/styles/grabber_area_highlight = SubResource("StyleBoxTexture_grabber_are
 HSlider/styles/slider = SubResource("StyleBoxTexture_slider")
 HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-HeadingLabel/colors/font_shadow_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-HeadingLabel/constants/shadow_offset_x = 1
-HeadingLabel/constants/shadow_offset_y = 0
 HeadingLabel/font_sizes/font_size = 15
 HeadingLabel/fonts/font = ExtResource("heading")
 HudAccentFrame/base_type = &"PanelContainer"
@@ -404,7 +401,8 @@ TabBar/styles/tab_hovered = SubResource("StyleBoxTexture_tab_hovered")
 TabBar/styles/tab_selected = SubResource("StyleBoxTexture_tab_selected")
 TabBar/styles/tab_unselected = SubResource("StyleBoxTexture_tab_unselected")
 TitleLabel/base_type = &"Label"
-TitleLabel/font_sizes/font_size = 24
+TitleLabel/font_sizes/font_size = 18
+TitleLabel/fonts/font = ExtResource("bold")
 ValueLabel/base_type = &"Label"
 ValueLabel/colors/font_color = Color(1, 1, 1, 1)
 ValueLabel/fonts/font = ExtResource("bold")

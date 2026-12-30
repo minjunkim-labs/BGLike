@@ -49,7 +49,7 @@ func _init() -> void:
 	layout.add_theme_constant_override("separation", 8)
 	center.add_child(layout)
 	heading.name = "Heading"
-	heading.add_theme_font_size_override("font_size", 24)
+	heading.theme_type_variation = &"TitleLabel"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(heading)
 	hint = Label.new()
