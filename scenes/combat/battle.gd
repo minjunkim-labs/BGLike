@@ -1202,7 +1202,7 @@ func _note_danger(preview: CombatSelection.Preview) -> void:
 		return
 	var count: int = _threat_counts(_threat_enemies()).get(selection.preview_cell, 0)
 	if count > 0:
-		preview.note.warn(tr("적 %d명이 때릴 수 있는 칸") % count)
+		preview.note.warn(tr("적 %d명의 공격 범위") % count)
 		preview.show_move_mode = false
 
 
@@ -1273,6 +1273,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
 			_toggle_threat()
+		return
+	if HoverTooltip.is_detail_key(event) and not _is_screen_open() and hud.aim_tag.toggle_detail():
+		get_viewport().set_input_as_handled()
+		_update_turn_ui()
 		return
 	# 반응·정비 확인 창이 떠 있으면 그 창이 Esc·Start를 먼저 받는다. Esc는 지금처럼 반응을 넘긴다.
 	if event.is_action_pressed("pause"):

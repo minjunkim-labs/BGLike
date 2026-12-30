@@ -118,8 +118,8 @@ static var _hints: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	return {
 	SECOND_ALLY: TranslationServer.tr("맨 위 줄의 왼쪽부터 차례가 옵니다. 이번에는 %s입니다."),
 	SKILL_INFO: TranslationServer.tr("버튼에 마우스를 올리면 무엇을 하는지 보입니다.\nF를 누르면 고정되고, 밑줄 친 말에 올리면 뜻이 보입니다."),
-	THREAT: TranslationServer.tr("T를 누르면 적에게 맞을 수 있는 칸이 붉게 보입니다.\n적의 점프와 스킬은 빠져 있습니다."),
-	ROLL_MODE: TranslationServer.tr("▼ 불리하면 두 번 굴려 낮은 값을 씁니다.\n▲ 유리하면 높은 값을 씁니다."),
+	THREAT: TranslationServer.tr("T를 누르면 적 공격 범위가 붉게 보입니다."),
+	ROLL_MODE: TranslationServer.tr("▼ 불리: 두 번 굴려 낮은 값. ▲ 유리: 높은 값."),
 	REACTION: TranslationServer.tr("적의 턴에 한 번 끼어드는 기회입니다."),
 	OPPORTUNITY: TranslationServer.tr("빨간 ! 칸을 떠나면 적의 기회 공격을 받습니다."),
 	PREPARATION: TranslationServer.tr("아이템을 캐릭터에게 끌어 놓습니다. HP는 다음 막에서 모두 회복됩니다."),

@@ -1284,9 +1284,29 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s attack: %s · %s (needs AC %d)"
 
 #: scenes/combat/aim_tag.gd
+msgid "절대성공만 명중"
+msgstr "Only an Absolute Success hits"
+
+#: scenes/combat/aim_tag.gd
+msgid "주사위 %s만 빗나감"
+msgstr "Only a rolled %s misses"
+
+#: scenes/combat/aim_tag.gd
+msgid "주사위 %d 이상 (%d~%d)"
+msgstr "Roll %d+ (%d–%d)"
+
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
+
+#: scenes/combat/aim_tag.gd
+msgid "유리: 두 번 굴려 높은 값"
+msgstr "Advantage: higher of two rolls"
+
+#: scenes/combat/aim_tag.gd
+msgid "불리: 두 번 굴려 낮은 값"
+msgstr "Disadvantage: lower of two rolls"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"
@@ -1314,8 +1334,8 @@ msgid "기절"
 msgstr "Stunned"
 
 #: scenes/combat/battle.gd
-msgid "적 %d명이 때릴 수 있는 칸"
-msgstr "Enemies that can hit this tile: %d"
+msgid "적 %d명의 공격 범위"
+msgstr "Within reach of enemies: %d"
 
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
@@ -3424,6 +3444,14 @@ msgid "[T] 적 공격 범위"
 msgstr "[T] Range"
 
 #: scenes/combat/turn_hud.gd
+msgid ""
+"적이 이동해 기본 공격할 수 있는 칸\n"
+"점프와 스킬은 제외"
+msgstr ""
+"Tiles enemies can move to and hit with basic attacks\n"
+"Jumps and skills not included"
+
+#: scenes/combat/turn_hud.gd
 msgid "준비"
 msgstr "Prepare"
 
@@ -3710,20 +3738,12 @@ msgstr ""
 "Press F to pin it, then hover underlined words."
 
 #: scenes/combat/tutorial_content.gd
-msgid ""
-"T를 누르면 적에게 맞을 수 있는 칸이 붉게 보입니다.\n"
-"적의 점프와 스킬은 빠져 있습니다."
-msgstr ""
-"Press T to mark in red the tiles where enemies can hit you.\n"
-"Their jumps and skills are not included."
+msgid "T를 누르면 적 공격 범위가 붉게 보입니다."
+msgstr "Press T to show enemy range in red."
 
 #: scenes/combat/tutorial_content.gd
-msgid ""
-"▼ 불리하면 두 번 굴려 낮은 값을 씁니다.\n"
-"▲ 유리하면 높은 값을 씁니다."
-msgstr ""
-"▼ Disadvantage rolls twice and keeps the lower result.\n"
-"▲ Advantage keeps the higher."
+msgid "▼ 불리: 두 번 굴려 낮은 값. ▲ 유리: 높은 값."
+msgstr "▼ Disadvantage: lower of two rolls. ▲ Advantage: the higher."
 
 #: scenes/combat/tutorial_content.gd
 msgid "적의 턴에 한 번 끼어드는 기회입니다."
@@ -3929,8 +3949,8 @@ msgid "누르는 동안 적 턴 4배속"
 msgstr "Hold for 4× enemy turns"
 
 #: scenes/help_pages.gd
-msgid "적에게 맞을 수 있는 칸"
-msgstr "Tiles where enemies can hit you"
+msgid "적 공격 범위"
+msgstr "Enemy range"
 
 #: scenes/help_pages.gd
 msgid "맵 옮기기"
@@ -3953,8 +3973,8 @@ msgid "누르기"
 msgstr "Press"
 
 #: scenes/help_pages.gd
-msgid "스킬 설명 고정 (우클릭)"
-msgstr "Pin details (right-click)"
+msgid "자세히 (스킬은 우클릭)"
+msgstr "Details (skills: right-click)"
 
 #: scenes/help_pages.gd
 msgid "긴 설명 넘기기"

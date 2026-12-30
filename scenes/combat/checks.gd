@@ -68,6 +68,10 @@ class AttackPreview extends RefCounted:
 	## 명중률의 까닭. 대상의 AC와, 유리·불리가 없을 때의 명중률이다. chance와의 차이가 유리·불리의 몫이다.
 	var armor_class: int = 0
 	var base_chance: float = 0.0
+	## 맞는 데 필요한 가장 낮은 눈과 주사위의 눈 범위. 절대성공면만 맞거나 맞는 눈이 없으면 needed_value가 0이다.
+	var needed_value: int = 0
+	var lowest_value: int = 0
+	var highest_value: int = 0
 
 	## 공격할 수 없거나 닿지 않아 굴리지 못하는 상태.
 	func is_blocked() -> bool:
@@ -149,6 +153,15 @@ static func halve_damage(amount: int) -> int:
 static func hit_chance(sides: int, bonus: int, armor_class: int, mode: RollMode, modifier: int = 0,
 		absolutes: int = 0) -> float:
 	return _chance_against(sides, bonus, armor_class, mode, modifier, absolutes)
+
+
+## 가감을 더했을 때 AC를 넘기는 가장 낮은 눈. 절대면은 AC와 무관하므로 세지 않고, 넘길 수 없으면 0이다.
+static func needed_value(sides: int, bonus: int, armor_class: int, modifier: int = 0, absolutes: int = 0) -> int:
+	for face: int in range(2, sides + 1 - absolutes):
+		var value: int = face_value(sides, face)
+		if maxi(1, value + modifier) + bonus >= armor_class:
+			return value
+	return 0
 
 
 ## 면 열거로 구한 실제 내성 성공률 (4-10).

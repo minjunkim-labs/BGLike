@@ -522,10 +522,14 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 	return preview
 
 
-## 유리·불리를 넣은 명중률과 뺀 명중률.
+## 유리·불리를 넣은 명중률과 뺀 명중률, 맞는 데 필요한 눈.
 func fill_chances(preview: CombatChecks.AttackPreview, attacker: CombatUnit, ability: CombatUnit.Ability) -> void:
-	var chance_of: Callable = func(mode: CombatChecks.RollMode) -> float:
-		return CombatChecks.hit_chance(attacker.get_ability_sides(ability), attacker.get_hit_bonus(), preview.armor_class, mode,
-			attacker.get_ability_modifier(ability), attacker.get_absolute_faces(ability))
-	preview.base_chance = chance_of.call(CombatChecks.RollMode.NORMAL)
-	preview.chance = chance_of.call(preview.mode)
+	var sides: int = attacker.get_ability_sides(ability)
+	var bonus: int = attacker.get_hit_bonus()
+	var modifier: int = attacker.get_ability_modifier(ability)
+	var absolutes: int = attacker.get_absolute_faces(ability)
+	preview.base_chance = CombatChecks.hit_chance(sides, bonus, preview.armor_class, CombatChecks.RollMode.NORMAL, modifier, absolutes)
+	preview.chance = CombatChecks.hit_chance(sides, bonus, preview.armor_class, preview.mode, modifier, absolutes)
+	preview.needed_value = CombatChecks.needed_value(sides, bonus, preview.armor_class, modifier, absolutes)
+	preview.lowest_value = CombatChecks.step(sides)
+	preview.highest_value = CombatChecks.highest_value(sides)

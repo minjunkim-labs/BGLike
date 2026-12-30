@@ -382,7 +382,7 @@ var run_track: CombatRunTrack = CombatRunTrack.new()
 var round_state_label: Label = Label.new()
 ## 막이 시작될 때 잠깐 뜨는 큰 막 문양.
 var act_card: CombatActCard = CombatActCard.new()
-var threat_button: Button = Button.new()
+var threat_button: Button = HoverTooltip.HoverButton.new()
 var menu_button: Button = Button.new()
 ## 결과 창의 어두운 막이 `menu_button`을 덮으므로, 막 위 같은 자리에 하나 더 둔다.
 var result_menu_button: Button = Button.new()
@@ -665,6 +665,7 @@ func _ready() -> void:
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
 	_tooltip.yields_when = func() -> bool: return _aiming and get_viewport().gui_get_hovered_control() == null
+	_tooltip.key_taken = aim_tag.can_expand
 	_tooltip.prepare = _build_stale_tooltip
 	_tooltip.format = func(target: Control) -> String:
 		_build_stale_tooltip(target)
@@ -744,6 +745,8 @@ func _build_top_left_badge() -> void:
 	threat_button.focus_mode = Control.FOCUS_NONE
 	threat_button.custom_minimum_size = Vector2(0.0, 16.0)
 	threat_button.pressed.connect(func() -> void: threat_toggled.emit())
+	threat_button.tooltip_text = tr("적이 이동해 기본 공격할 수 있는 칸\n점프와 스킬은 제외")
+	_tooltip.attach(threat_button)
 	for button: Button in [menu_button, result_menu_button]:
 		button.name = "MenuButton"
 		button.text = tr("[Esc] 메뉴")

@@ -333,7 +333,7 @@ func _test_threat_range_input() -> void:
 	var danger_cell: Vector2i = both.keys().filter(func(cell: Vector2i) -> bool: return cell != units[0].cell)[0]
 	picker.choose_move(units[0], actions, danger_cell)
 	battle.call("_update_turn_ui")
-	_check("적 %d명이 때릴 수 있는 칸" % both[danger_cell] in hud.preview_label.text and hud.preview_label.visible,
+	_check("적 %d명의 공격 범위" % both[danger_cell] in hud.preview_label.text and hud.preview_label.visible,
 		"T를 켜고 갈 칸을 고르면 때릴 수 있는 적의 수를 안내에 적음: " + hud.preview_label.text)
 	picker.reset()
 	battle.call("_update_turn_ui")

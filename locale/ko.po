@@ -1281,9 +1281,29 @@ msgid "%s 공격: %s · %s (필요 AC %d)"
 msgstr "%s 공격: %s · %s (필요 AC %d)"
 
 #: scenes/combat/aim_tag.gd
+msgid "절대성공만 명중"
+msgstr "절대성공만 명중"
+
+#: scenes/combat/aim_tag.gd
+msgid "주사위 %s만 빗나감"
+msgstr "주사위 %s만 빗나감"
+
+#: scenes/combat/aim_tag.gd
+msgid "주사위 %d 이상 (%d~%d)"
+msgstr "주사위 %d 이상 (%d~%d)"
+
+#: scenes/combat/aim_tag.gd
 #: scenes/combat/turn_hud.gd
 msgid "AC %d"
 msgstr "AC %d"
+
+#: scenes/combat/aim_tag.gd
+msgid "유리: 두 번 굴려 높은 값"
+msgstr "유리: 두 번 굴려 높은 값"
+
+#: scenes/combat/aim_tag.gd
+msgid "불리: 두 번 굴려 낮은 값"
+msgstr "불리: 두 번 굴려 낮은 값"
 
 #: scenes/combat/aim_tag.gd
 msgid "내구도 %s"
@@ -1311,8 +1331,8 @@ msgid "기절"
 msgstr "기절"
 
 #: scenes/combat/battle.gd
-msgid "적 %d명이 때릴 수 있는 칸"
-msgstr "적 %d명이 때릴 수 있는 칸"
+msgid "적 %d명의 공격 범위"
+msgstr "적 %d명의 공격 범위"
 
 #: scenes/combat/battle.tscn
 msgid "1막 · 1스테이지"
@@ -3415,6 +3435,14 @@ msgid "[T] 적 공격 범위"
 msgstr "[T] 적 공격 범위"
 
 #: scenes/combat/turn_hud.gd
+msgid ""
+"적이 이동해 기본 공격할 수 있는 칸\n"
+"점프와 스킬은 제외"
+msgstr ""
+"적이 이동해 기본 공격할 수 있는 칸\n"
+"점프와 스킬은 제외"
+
+#: scenes/combat/turn_hud.gd
 msgid "준비"
 msgstr "준비"
 
@@ -3701,20 +3729,12 @@ msgstr ""
 "F를 누르면 고정되고, 밑줄 친 말에 올리면 뜻이 보입니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid ""
-"T를 누르면 적에게 맞을 수 있는 칸이 붉게 보입니다.\n"
-"적의 점프와 스킬은 빠져 있습니다."
-msgstr ""
-"T를 누르면 적에게 맞을 수 있는 칸이 붉게 보입니다.\n"
-"적의 점프와 스킬은 빠져 있습니다."
+msgid "T를 누르면 적 공격 범위가 붉게 보입니다."
+msgstr "T를 누르면 적 공격 범위가 붉게 보입니다."
 
 #: scenes/combat/tutorial_content.gd
-msgid ""
-"▼ 불리하면 두 번 굴려 낮은 값을 씁니다.\n"
-"▲ 유리하면 높은 값을 씁니다."
-msgstr ""
-"▼ 불리하면 두 번 굴려 낮은 값을 씁니다.\n"
-"▲ 유리하면 높은 값을 씁니다."
+msgid "▼ 불리: 두 번 굴려 낮은 값. ▲ 유리: 높은 값."
+msgstr "▼ 불리: 두 번 굴려 낮은 값. ▲ 유리: 높은 값."
 
 #: scenes/combat/tutorial_content.gd
 msgid "적의 턴에 한 번 끼어드는 기회입니다."
@@ -3920,8 +3940,8 @@ msgid "누르는 동안 적 턴 4배속"
 msgstr "누르는 동안 적 턴 4배속"
 
 #: scenes/help_pages.gd
-msgid "적에게 맞을 수 있는 칸"
-msgstr "적에게 맞을 수 있는 칸"
+msgid "적 공격 범위"
+msgstr "적 공격 범위"
 
 #: scenes/help_pages.gd
 msgid "맵 옮기기"
@@ -3944,8 +3964,8 @@ msgid "누르기"
 msgstr "누르기"
 
 #: scenes/help_pages.gd
-msgid "스킬 설명 고정 (우클릭)"
-msgstr "스킬 설명 고정 (우클릭)"
+msgid "자세히 (스킬은 우클릭)"
+msgstr "자세히 (스킬은 우클릭)"
 
 #: scenes/help_pages.gd
 msgid "긴 설명 넘기기"

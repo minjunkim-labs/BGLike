@@ -32,6 +32,10 @@ var _compact: bool = false
 var _text: RichTextLabel = RichTextLabel.new()
 var _rows: VBoxContainer = VBoxContainer.new()
 var _above: bool = false
+## 지금 보이는 명중률. 다른 글을 보이거나 여러 적에 붙은 작은 표면 없다.
+var _preview: CombatChecks.AttackPreview
+## F로 계산을 펼쳤는지.
+var _detailed: bool = false
 var _tip_x: float = 0.0
 
 
@@ -53,20 +57,39 @@ func _init() -> void:
 	add_theme_stylebox_override("panel", UiFrames.box("dock", 6, 3))
 
 
-## 명중률과 그 까닭. 첫 줄은 확률, 다음은 대상의 AC, 그 아래는 유리·불리의 까닭과 그것이 바꾼 확률이다. 줄마다 하나씩만 말한다.
+## 명중률, 그리고 유리·불리의 까닭과 그것이 바꾼 확률. 고르는 데 필요한 것만 늘 보이고, 계산은 F를 누르면 아래에 펼친다.
 ## 굴릴 수 없으면 detail(쏠 수 없는 까닭)만 보인다.
 func show_for(target: CombatUnit, preview: CombatChecks.AttackPreview, detail: String) -> void:
 	_ends = _unit_ends.bind(target.get_instance_id())
 	_prefer_above = false
 	_compact = false
+	_preview = null
 	if preview.is_blocked():
 		_show_rows([_chance_row(0)] + ([_reason(detail)] if not detail.is_empty() else []))
 		return
+	_preview = preview
 	var chance: int = percent(preview.chance)
-	var rows: Array[Control] = [_chance_row(chance),
-		UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE), _dim(tr("AC %d") % preview.armor_class)], 3)]
+	var head: HBoxContainer = _chance_row(chance)
+	var key: PanelContainer = CombatSkillCard.keycap(CombatSkillCard.TOGGLE_KEY_LABEL)
+	key.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	head.add_child(key)
+	var rows: Array[Control] = [head]
 	rows.append_array(_factor_rows(preview, chance - percent(preview.base_chance)))
+	if _detailed:
+		rows.append_array(_detail_rows(preview))
 	_show_rows(rows)
+
+
+## 계산을 펼치거나 접는다. 다른 적을 겨눠도 그대로 남는다. 펼칠 명중률이 없으면 false다.
+func toggle_detail() -> bool:
+	if not can_expand():
+		return false
+	_detailed = not _detailed
+	return true
+
+
+func can_expand() -> bool:
+	return is_visible_in_tree() and _preview != null
 
 
 ## 여러 적을 한꺼번에 겨눌 때 적마다 붙는 작은 표. 확률과 유리·불리 표시만 보인다. 붙어 선 앞쪽 적의 몸을 덮지 않게 HP 바 위에 둔다.
@@ -74,6 +97,7 @@ func show_chance(target: CombatUnit, preview: CombatChecks.AttackPreview) -> voi
 	_ends = _unit_ends.bind(target.get_instance_id())
 	_prefer_above = true
 	_compact = true
+	_preview = null
 	var items: Array[Control] = [_colored_value("%d%%" % percent(preview.chance), CHANCE_COLOR)]
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		items.append(_arrow(preview.mode == CombatChecks.RollMode.ADVANTAGE))
@@ -85,6 +109,7 @@ func show_note(unit: CombatUnit, text: String) -> void:
 	_ends = _unit_ends.bind(unit.get_instance_id())
 	_prefer_above = true
 	_compact = true
+	_preview = null
 	_show_rows([UiType.body(text)])
 
 
@@ -124,6 +149,24 @@ func _factor_rows(preview: CombatChecks.AttackPreview, change: int) -> Array[Con
 	var rows: Array[Control] = [UiType.row((good if won else bad) + ([amount] as Array[Control]))]
 	if not (bad if won else good).is_empty():
 		rows.append(UiType.row(bad if won else good))
+	return rows
+
+
+## `(방패) AC 10  주사위 10 이상 (6~24)`과 두 번 굴리는 규칙.
+func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
+	var need: String = tr("절대성공만 명중")
+	if preview.needed_value == preview.lowest_value:
+		need = tr("주사위 %s만 빗나감") % CombatChecks.FAILURE_MARK
+	elif preview.needed_value > 0:
+		need = tr("주사위 %d 이상 (%d~%d)") % [preview.needed_value, preview.lowest_value, preview.highest_value]
+	var line: ColorRect = ColorRect.new()
+	line.color = EDGE_COLOR
+	line.custom_minimum_size.y = 1.0
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rows: Array[Control] = [line, UiType.row([UiType.row([UiType.icon(CombatUnit.stat_icon("ac"), ICON_SIZE),
+		UiType.body(tr("AC %d") % preview.armor_class)], 3), _dim(need)], 7)]
+	if preview.mode != CombatChecks.RollMode.NORMAL:
+		rows.append(_dim(tr("유리: 두 번 굴려 높은 값") if preview.mode == CombatChecks.RollMode.ADVANTAGE else tr("불리: 두 번 굴려 낮은 값")))
 	return rows
 
 
@@ -174,6 +217,7 @@ func show_durability(hit_points: int, max_hit_points: int, ends: Callable) -> vo
 	_ends = ends
 	_prefer_above = true
 	_compact = false
+	_preview = null
 	_show_line(tr("내구도 %s") % _colored("%d/%d" % [hit_points, max_hit_points], CHANCE_COLOR))
 
 
@@ -193,6 +237,7 @@ func _show_line(line: String) -> void:
 
 func clear() -> void:
 	_ends = Callable()
+	_preview = null
 	hide()
 
 
