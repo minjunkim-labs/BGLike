@@ -280,6 +280,10 @@ msgid "개미지옥"
 msgstr "Antlion Pit"
 
 #: scenes/combat/action_rules.gd
+msgid "지각 해일"
+msgstr "Crust Wave"
+
+#: scenes/combat/action_rules.gd
 msgid "바위 썰매"
 msgstr "Rock Sled"
 
@@ -556,6 +560,18 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
+"방향: 대각선 불가\n"
+"막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
+"멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
+"보스: 피해만"
+msgstr ""
+"Direction: No diagonals\n"
+"Blocked before 2 tiles: Save or be stunned for 1 turn\n"
+"Stops at: Walls, objects, height gaps of 2 or more\n"
+"Boss: Deals damage only"
+
+#: scenes/combat/action_rules.gd
+msgid ""
 "대상의 이동력: 소모하지 않음\n"
 "기회 공격: 받지 않음\n"
 "개미지옥, 기름: 판정 없이 탈출\n"
@@ -577,10 +593,12 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "행동: 이동과 근접 기본 공격만\n"
+"동시에: 1마리\n"
 "차례: 마법사 바로 뒤, Tab으로 조종\n"
 "소멸: 쓰러지거나 전투가 끝나면"
 msgstr ""
 "Can do: Move and make melee basic attacks only\n"
+"At once: 1\n"
 "Turn: Right after the Mage, controlled with Tab\n"
 "Leaves: When it goes down or the battle ends"
 
@@ -689,6 +707,10 @@ msgstr "movement (tiles plus height climbed)"
 #: scenes/combat/action_rules.gd
 msgid "비용: %s + %s"
 msgstr "Cost: %s + %s"
+
+#: scenes/combat/action_rules.gd
+msgid "이번에는 마법 슬롯 소모 없음"
+msgstr "No spell slot this time"
 
 #: scenes/combat/action_rules.gd
 msgid "마법 슬롯 1 · %d/%d칸 남음"
@@ -807,6 +829,7 @@ msgstr "Stopped"
 #: scenes/combat/presentation.gd
 #: scenes/combat/props.gd
 #: scenes/combat/resolution.gd
+#: scenes/combat/selection.gd
 msgid "낙사"
 msgstr "Fatal fall"
 
@@ -1163,6 +1186,17 @@ msgid "%s: 저항"
 msgstr "%s: resisted"
 
 #: scenes/combat/actions.gd
+msgid "%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상"
+msgid_plural "%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상"
+msgstr[0] "%s Crust Wave: aimed %s · %d target · save %d+"
+msgstr[1] "%s Crust Wave: aimed %s · %d targets · save %d+"
+
+#: scenes/combat/actions.gd
+#: scenes/combat/props.gd
+msgid "%s: 기절"
+msgstr "%s: stunned"
+
+#: scenes/combat/actions.gd
 msgid "%s 휩쓸기: 대상 %d명"
 msgid_plural "%s 휩쓸기: 대상 %d명"
 msgstr[0] "%s Sweep: %d target"
@@ -1310,6 +1344,10 @@ msgstr "%s Quick Reflexes: dodged, but slipped on oil and toppled"
 #: scenes/combat/actions.gd
 msgid "%s 반사신경: 주변 칸으로 회피"
 msgstr "%s Quick Reflexes: dodged to the next tile"
+
+#: scenes/combat/actions.gd
+msgid "%s 절대성공: 이번 턴에 밀치기 1번"
+msgstr "%s absolute success: 1 Shove this turn"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/log_style.gd
@@ -2069,10 +2107,6 @@ msgid "바위 충돌 민첩 내성굴림"
 msgstr "boulder Agility save"
 
 #: scenes/combat/props.gd
-msgid "%s: 기절"
-msgstr "%s: stunned"
-
-#: scenes/combat/props.gd
 msgid "기절 위험"
 msgstr "may be stunned"
 
@@ -2302,6 +2336,22 @@ msgid "의지 내성 성공률"
 msgstr "Will save chance"
 
 #: scenes/combat/selection.gd
+msgid "아군도 맞음: %s"
+msgstr "Allies are hit too: %s"
+
+#: scenes/combat/selection.gd
+msgid "밀어낼 방향"
+msgstr "Direction to push"
+
+#: scenes/combat/selection.gd
+msgid "밀어내기"
+msgstr "Push"
+
+#: scenes/combat/selection.gd
+msgid "밀리지 않음"
+msgstr "Can't be pushed"
+
+#: scenes/combat/selection.gd
 msgid "적이나 오브젝트가 있는 칸"
 msgstr "Tile with an enemy or object"
 
@@ -2423,6 +2473,10 @@ msgid "반응"
 msgstr "Reaction"
 
 #: scenes/combat/skill_card.gd
+msgid "이번에는 슬롯 소모 없음"
+msgstr "No slot this time"
+
+#: scenes/combat/skill_card.gd
 msgid "슬롯 1 (%d/%d)"
 msgstr "1 slot (%d/%d)"
 
@@ -2522,6 +2576,10 @@ msgstr "Raise a wall that blocks the way. Use it on your own Rock Wall to drop t
 #: scenes/combat/skill_guide.gd
 msgid "빠져나오기 힘든 모래 함정을 만듭니다."
 msgstr "Make a sand trap that slows units."
+
+#: scenes/combat/skill_guide.gd
+msgid "한 줄 3칸을 공격하고 2칸 밀칩니다."
+msgstr "Hit 3 tiles in a line and push units 2 tiles."
 
 #: scenes/combat/skill_guide.gd
 msgid "아군 1명을 빈 칸으로 옮깁니다."
@@ -2650,6 +2708,10 @@ msgid "아군과 자신도 맞습니다."
 msgstr "Allies and you are hit too."
 
 #: scenes/combat/skill_guide.gd
+msgid "아군도 맞고 밀립니다."
+msgstr "Allies are hit and pushed too."
+
+#: scenes/combat/skill_guide.gd
 msgid "집중하는 동안 행동할 수 없습니다. 이동하면 끝납니다."
 msgstr "You can't act while concentrating. Moving ends it."
 
@@ -2743,6 +2805,10 @@ msgid "수치: %s"
 msgstr "Stats: %s"
 
 #: scenes/combat/skill_guide.gd
+msgid "공격: 명중"
+msgstr "Attacks: hit"
+
+#: scenes/combat/skill_guide.gd
 msgid "공격: 명중과 피해"
 msgstr "Attacks: hit and damage"
 
@@ -2769,6 +2835,10 @@ msgid "독"
 msgstr "Poison"
 
 #: scenes/combat/skill_guide.gd
+msgid "(올림)"
+msgstr " (rounded up)"
+
+#: scenes/combat/skill_guide.gd
 msgid "%s × 2회"
 msgstr "%s × 2 hits"
 
@@ -2779,10 +2849,6 @@ msgstr "%s per arrow"
 #: scenes/combat/skill_guide.gd
 msgid "대상마다 %s"
 msgstr "%s per target"
-
-#: scenes/combat/skill_guide.gd
-msgid "(올림)"
-msgstr " (rounded up)"
 
 #: scenes/combat/skill_guide.gd
 msgid "판정"
@@ -2891,6 +2957,10 @@ msgid "힘 %d 이상"
 msgstr "Strength %d+"
 
 #: scenes/combat/skill_guide.gd
+msgid "실패하면 기절"
+msgstr "stunned on a failure"
+
+#: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
 msgstr "Within %d tiles on foot"
 
@@ -2907,12 +2977,12 @@ msgid "소환수"
 msgstr "Summon"
 
 #: scenes/combat/skill_guide.gd
-msgid "HP 10 · AC 5 · 이동력 3"
-msgstr "HP 10 · AC 5 · Movement 3"
+msgid "%s · 이동력 %d (HP는 솜씨 주사위의 면 수)"
+msgstr "%s · Movement %d (HP equals the Finesse die size)"
 
 #: scenes/combat/skill_guide.gd
-msgid "힘 d4"
-msgstr "Strength d4"
+msgid "%s 절반%s"
+msgstr "%s ÷ 2%s"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d발, 피해 굴림 2번 중 높은 값"
@@ -2933,6 +3003,14 @@ msgstr "3 rows, one direction"
 #: scenes/combat/skill_guide.gd
 msgid "한 방향 세 줄, 맵 끝까지"
 msgstr "3 rows, one direction, to the edge"
+
+#: scenes/combat/skill_guide.gd
+msgid "한 줄 %d칸"
+msgstr "%d tiles in a line"
+
+#: scenes/combat/skill_guide.gd
+msgid "상하좌우 한 줄 %d칸, 높이 ±1"
+msgstr "%d tiles in a line, no diagonals, height ±1"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d~%d칸의 빈 바닥"
@@ -3012,10 +3090,6 @@ msgid "사거리"
 msgstr "Range"
 
 #: scenes/combat/skill_guide.gd
-msgid "%s 절반%s"
-msgstr "%s ÷ 2%s"
-
-#: scenes/combat/skill_guide.gd
 msgid "%s %d 이상"
 msgstr "%s %d+"
 
@@ -3074,16 +3148,8 @@ msgid "전투마다 첫 번째는 마법 슬롯 소모 없음"
 msgstr "The first one each battle costs no spell slot"
 
 #: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "그 턴에 밀치기 1번 더"
-msgstr "One more Shove that turn"
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "지각 해일"
-msgstr "Crust Wave"
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "앞 3칸의 적과 아군을 2칸 밀칩니다."
-msgstr "Push enemies and allies in the 3 tiles ahead by 2 tiles."
+msgid "그 턴에 밀치기 1번"
+msgstr "1 Shove that turn"
 
 #: scenes/combat/skill_trees/mage_skill_tree.gd
 msgid "모래폭풍"
