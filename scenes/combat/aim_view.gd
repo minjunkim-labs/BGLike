@@ -18,8 +18,8 @@ const START_GAP: float = 4.0
 const UNIT_MARGIN: float = 1.5
 ## ×의 가운데에서 끝까지(논리 px).
 const CROSS_REACH: float = 2.5
-## 줄 위에 빈자리가 없을 때 ×를 찍어 볼, 막는 칸 안의 자리(칸 가운데에서, 논리 px). 앞의 것부터 본다.
-const CELL_SPOTS: Array[Vector2] = [Vector2(0, -4), Vector2(0, 3), Vector2(-8, 0), Vector2(8, 0), Vector2(-11, 0), Vector2(11, 0), Vector2(-13, 0), Vector2(13, 0)]
+## 막는 칸의 반 너비와 반 높이(논리 px). ×의 가운데는 이 마름모 안에 둔다.
+const CELL_REACH: Vector2i = Vector2i(16, 8)
 ## 막는 칸 테두리의 절반 높이와 굵기(텍셀). 칸 그림이 64×32 텍셀이다.
 const FENCE_ROWS: int = 16
 const FENCE_WIDTH: int = 4
@@ -50,6 +50,9 @@ var _gaps: Array[Rect2] = []
 var _cross: Vector2 = NO_MARK
 ## 줄 위에 빈자리가 없어 ×를 막는 칸에 찍었는지. 이때는 점줄이 없다.
 var _on_cell: bool = false
+## ×를 정할 때 유닛들이 있던 자리. 밀려나는 유닛이 움직이면 ×를 다시 정한다.
+var _places: PackedVector2Array = []
+static var _cell_spots: Array[Vector2] = []
 var _frame: int = 0
 
 
@@ -136,8 +139,14 @@ func dots() -> Array[Rect2]:
 ## ×를 찍을 자리. 몸과 HP 바를 덮지 않게 막힌 자리에서 쏘는 쪽으로 물러선다.
 ## 붙어 섰거나 화면에서 위아래로 겹쳐 빈자리가 없으면 막는 칸 안의 빈자리에 찍고, 그것도 없으면 NO_MARK다.
 func cross_point() -> Vector2:
-	if _cross != NO_MARK:
+	var places: PackedVector2Array = []
+	for unit: Variant in units:
+		if is_instance_valid(unit):
+			places.append((unit as CombatUnit).position)
+	if _cross != NO_MARK and places == _places:
 		return _cross
+	_places = places
+	_on_cell = false
 	_find_gaps()
 	var length: float = from.distance_to(to)
 	while length > START_GAP:
@@ -147,12 +156,23 @@ func cross_point() -> Vector2:
 		length -= 1.0
 	_on_cell = true
 	for center: Vector2 in fences:
-		for offset: Vector2 in CELL_SPOTS:
+		for offset: Vector2 in _spots():
 			_cross = center + offset
 			if _is_clear(_cross):
 				return _cross
 	_cross = NO_MARK
 	return NO_MARK
+
+
+## 칸 마름모 안의 자리들. 가운데에서 가까운 것부터다.
+static func _spots() -> Array[Vector2]:
+	if _cell_spots.is_empty():
+		for y: int in range(-CELL_REACH.y, CELL_REACH.y + 1):
+			for x: int in range(-CELL_REACH.x, CELL_REACH.x + 1):
+				if absf(x) / CELL_REACH.x + absf(y) / CELL_REACH.y <= 1.0:
+					_cell_spots.append(Vector2(x, y))
+		_cell_spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+	return _cell_spots
 
 
 ## ×가 들어갈 만큼 비었는지.

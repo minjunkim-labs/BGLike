@@ -767,23 +767,35 @@ func _check_aim_behind_units(battle: Node2D, units: Array[CombatUnit], archer: C
 	var cut: int = 0
 	var crossed: int = 0
 	var lined: int = 0
-	for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)] as Array[Vector2i]:
-		for near: int in [1, 2]:
-			enemies[0].cell = archer.cell + way * near
-			enemies[1].cell = archer.cell + way * (near + 1)
-			selection.clear_preview()
-			battle.call("_on_action_selected", "attack")
-			battle.call("_update_turn_ui")
-			var world: Vector2 = map.to_global(map.map_to_surface(enemies[1].cell))
-			battle.call("_hover_cover", battle.get_canvas_transform() * world, world, enemies[1])
-			if _beam(map) != "cut":
-				continue
-			cut += 1
-			crossed += int((map.get("_aim_view") as CombatAimView).cross_point() != CombatAimView.NO_MARK)
-			lined += int(not (map.get("_aim_view") as CombatAimView).dots().is_empty())
-			var hidden: Array[CombatUnit] = _hidden_by_aim(map.get("_aim_view") as CombatAimView, units)
-			_check(hidden.is_empty(), "%s %d칸: 점줄이 유닛을 덮지 않음 %s" % [way, near, hidden])
-	_check(cut >= 12 and crossed == cut and lined >= 6, "막히면 어느 방향이든 ×가 있음: 막힘 %d, × %d, 점줄 %d" % [cut, crossed, lined])
+	var plain: CombatUnit.Kind = enemies[0].kind
+	for kind: CombatUnit.Kind in [plain, CombatUnit.Kind.FOG_SPIDER, CombatUnit.Kind.MOTHER_SPIDER, CombatUnit.Kind.SCRAP_ROBOT_1000, CombatUnit.Kind.SCRAP_ROBOT_2000, CombatUnit.Kind.SCRAP_ROBOT_3000] as Array[CombatUnit.Kind]:
+		enemies[0].kind = kind
+		enemies[0].call("_ready")
+		for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)] as Array[Vector2i]:
+			for near: int in [1, 2]:
+				enemies[0].cell = archer.cell + way * near
+				enemies[1].cell = archer.cell + way * (near + 1)
+				selection.clear_preview()
+				battle.call("_on_action_selected", "attack")
+				battle.call("_update_turn_ui")
+				var world: Vector2 = map.to_global(map.map_to_surface(enemies[1].cell))
+				battle.call("_hover_cover", battle.get_canvas_transform() * world, world, enemies[1])
+				if _beam(map) != "cut":
+					continue
+				cut += 1
+				crossed += int((map.get("_aim_view") as CombatAimView).cross_point() != CombatAimView.NO_MARK)
+				lined += int(not (map.get("_aim_view") as CombatAimView).dots().is_empty())
+				var hidden: Array[CombatUnit] = _hidden_by_aim(map.get("_aim_view") as CombatAimView, units)
+				_check(hidden.is_empty(), "종류 %d %s %d칸: 점줄이 유닛을 덮지 않음 %s" % [kind, way, near, hidden])
+	enemies[0].kind = plain
+	enemies[0].call("_ready")
+	# 밀려나는 유닛이 ×가 있던 자리로 들어오면 비켜난다.
+	var view: CombatAimView = map.get("_aim_view") as CombatAimView
+	var stood: Vector2 = enemies[0].position
+	enemies[0].position += view.cross_point() - (stood + enemies[0].body_center())
+	_check(_hidden_by_aim(view, units).is_empty(), "유닛이 움직이면 ×를 다시 정함")
+	enemies[0].position = stood
+	_check(cut >= 72 and crossed == cut and lined >= 24, "막히면 어느 방향이든 ×가 있음: 막힘 %d, × %d, 점줄 %d" % [cut, crossed, lined])
 
 
 ## 유닛·상자를 실제로 쏘는 동안에는 화살이 나는 내내 겨눈 표시가 없다.
