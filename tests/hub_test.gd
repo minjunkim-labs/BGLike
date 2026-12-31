@@ -285,9 +285,13 @@ func _test_deal() -> void:
 	_free_party(shop)
 
 
+func _saved_member(kind: CombatUnit.Kind, hit_points: int) -> Dictionary:
+	return {"kind": kind, "ally": true, "hit_points": hit_points, "growth": CombatGrowth.new().save_state()}
+
+
 func _test_state_validation() -> void:
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
-	var party: Array = [{"kind": WARRIOR, "hit_points": 5}, {"kind": MAGE, "hit_points": 0}]
+	var party: Array = [_saved_member(WARRIOR, 5), _saved_member(MAGE, 0)]
 	var fresh: Dictionary = shop.save_state().duplicate(true)
 	_check(shop.is_valid_state(fresh, shop.loot, 1, party), "처음 도착한 상점의 저장은 정상")
 	var dealt: Dictionary = fresh.merged({"deal": "haggle", "deal_ally": 0, "deal_face": 4}, true)

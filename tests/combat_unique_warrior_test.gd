@@ -141,12 +141,19 @@ func _test_01_equip_requirements_and_ui() -> void:
 
 	# 명예 회복의 근접(melee) range_type 검사
 	_check(loot.range_type_of("honor_recovery") == "melee", "1번: 명예 회복 range_type은 melee")
-	var ranged_str_unit_def: Dictionary = {"abilities": [8, 4, 4, 4, 6, 8], "is_ranged": true}
-	var melee_str_unit_def: Dictionary = {"abilities": [8, 4, 4, 4, 6, 8], "is_ranged": false}
-	_check(not loot.can_unit_def_equip(ranged_str_unit_def, honor),
-		"1번: 힘 d8·건강 d8여도 원거리 유닛은 근접 무기 명예 회복 장착 불가")
-	_check(loot.can_unit_def_equip(melee_str_unit_def, honor),
-		"1번: 힘 d8·건강 d8 근접 유닛은 명예 회복 장착 가능")
+	var grown_archer: CombatGrowth = CombatGrowth.new()
+	grown_archer.kind = CombatUnit.Kind.ARCHER
+	grown_archer.earn(3)
+	for ability: CombatUnit.Ability in [CombatUnit.Ability.STRENGTH, CombatUnit.Ability.STRENGTH, CombatUnit.Ability.HEALTH]:
+		_check(not loot.can_growth_equip(grown_archer, bracken) and grown_archer.upgrade_die(ability), "1번: 필요한 주사위까지 키우기 전에는 장착 불가")
+	_check(grown_archer.sides(CombatUnit.Ability.STRENGTH) == 8 and grown_archer.sides(CombatUnit.Ability.HEALTH) == 8
+		and loot.can_growth_equip(grown_archer, bracken) and not loot.can_growth_equip(grown_archer, honor),
+		"1번: 힘 d8·건강 d8로 키운 궁수는 방어구를 끼지만, 원거리 유닛이라 근접 무기 명예 회복은 장착 불가")
+	warrior.growth.earn(6)
+	for step: int in range(6):
+		warrior.upgrade_die(CombatUnit.Ability.STRENGTH if step < 3 else CombatUnit.Ability.HEALTH)
+	_check(items.all(func(item: Dictionary) -> bool: return loot.can_equip(warrior, item)), "1번: 필요한 것보다 큰 주사위로 키워도 계속 낄 수 있음")
+	warrior.growth = CombatGrowth.new()
 
 	# 아이템 설명 라벨: 전사(힘 명중/힘 피해), 궁수(솜씨 명중/솜씨 피해), 소유자 없음(명중/피해)
 	var trial_weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 3})

@@ -424,18 +424,14 @@ func unit_granted_actions(unit: CombatUnit) -> Array[String]:
 	return granted
 
 
-func can_unit_def_equip(unit_def: Dictionary, item_or_id: Variant) -> bool:
+## 자란 주사위와 직업으로 낄 수 있는지. 필요한 주사위보다 크면 낄 수 있어, 강화가 낀 장비를 못 쓰게 만들지 않는다(#1223).
+func can_growth_equip(growth: CombatGrowth, item_or_id: Variant) -> bool:
 	var entry: Dictionary = _entry_from(item_or_id)
-	if entry.is_empty() or unit_def.is_empty():
+	if entry.is_empty():
 		return false
-	var abilities: Array = unit_def.get("abilities", [])
-	var requirements: Dictionary = entry.get("equip_requirements", {})
-	for ability_key: String in requirements:
-		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
-		if ability_index < 0 or ability_index >= abilities.size():
-			return false
-		if int(abilities[ability_index]) != int(requirements[ability_key]):
-			return false
+	if not missing_requirement(growth, entry).is_empty():
+		return false
+	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(growth.kind, growth.is_ally)
 	var range_type: String = str(entry.get("range_type", ""))
 	if not range_type.is_empty():
 		var is_ranged: bool = bool(unit_def.get("is_ranged", int(unit_def.get("attack_range", 1)) > 1))
@@ -447,9 +443,26 @@ func can_unit_def_equip(unit_def: Dictionary, item_or_id: Variant) -> bool:
 
 
 func can_equip(unit: CombatUnit, item_or_id: Variant) -> bool:
-	if unit == null:
-		return false
-	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), item_or_id)
+	return unit != null and can_growth_equip(unit.growth, item_or_id)
+
+
+## 착용에 필요한 주사위 가운데 growth가 모자란 것. 능력치 이름과 면 수이고, 모두 갖췄으면 비어 있다.
+func missing_requirement(growth: CombatGrowth, item_or_id: Variant) -> Dictionary[CombatUnit.Ability, int]:
+	var missing: Dictionary[CombatUnit.Ability, int] = {}
+	var needed: Dictionary[CombatUnit.Ability, int] = requirements_of(item_or_id)
+	for ability: CombatUnit.Ability in needed:
+		if growth.sides(ability) < needed[ability]:
+			missing[ability] = needed[ability]
+	return missing
+
+
+## 착용에 필요한 능력치마다의 면 수.
+func requirements_of(item_or_id: Variant) -> Dictionary[CombatUnit.Ability, int]:
+	var needed: Dictionary[CombatUnit.Ability, int] = {}
+	var raw: Dictionary = _entry_from(item_or_id).get("equip_requirements", {})
+	for ability_key: String in raw:
+		needed[CombatUnit.ABILITY_IDS.find(ability_key) as CombatUnit.Ability] = int(raw[ability_key])
+	return needed
 
 
 func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
@@ -458,20 +471,11 @@ func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
 	var entry: Dictionary = _entry_from(item_or_id)
 	if entry.is_empty() or can_equip(unit, entry):
 		return ""
-	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
-	var abilities: Array = unit_def.get("abilities", [])
-	var requirements: Dictionary = entry.get("equip_requirements", {})
-	var req_failed: bool = false
-	var parts: PackedStringArray = []
-	for ability_key: String in requirements:
-		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
-		if ability_index < 0:
-			continue
-		var required_sides: int = int(requirements[ability_key])
-		parts.append("%s d%d" % [CombatUnit.ability_name(ability_index as CombatUnit.Ability), required_sides])
-		if ability_index >= abilities.size() or int(abilities[ability_index]) != required_sides:
-			req_failed = true
-	if req_failed:
+	if not missing_requirement(unit.growth, entry).is_empty():
+		var needed: Dictionary[CombatUnit.Ability, int] = requirements_of(entry)
+		var parts: PackedStringArray = []
+		for ability: CombatUnit.Ability in needed:
+			parts.append("%s d%d" % [CombatUnit.ability_name(ability), needed[ability]])
 		return TranslationServer.tr("착용 조건: %s") % " · ".join(parts)
 	var range_type: String = str(entry.get("range_type", ""))
 	if range_type == "melee":
@@ -770,13 +774,13 @@ func is_valid_equipment(item: Variant, expected_kind: String) -> bool:
 
 
 ## 저장 파일의 장비 칸이 해당 유닛의 착용 조건까지 만족하는지.
-func is_valid_equipment_for_unit(item: Variant, expected_kind: String, unit_kind: int, is_ally: bool) -> bool:
+func is_valid_equipment_for_unit(item: Variant, expected_kind: String, growth: CombatGrowth) -> bool:
 	if not is_valid_equipment(item, expected_kind):
 		return false
 	var dict: Dictionary = item
 	if dict.is_empty():
 		return true
-	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit_kind as CombatUnit.Kind, is_ally), dict)
+	return can_growth_equip(growth, dict)
 
 
 ## 아이템 아이콘 경로. 장착한 직업의 `unit_icons`가 있으면 그 아이콘을 쓴다.

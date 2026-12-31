@@ -63,6 +63,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	root.size = Vector2i(1280, 720)
 	_screen = Control.new()
 	_screen.theme = UI_THEME

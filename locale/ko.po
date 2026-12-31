@@ -27,6 +27,7 @@
 # res://scenes/combat/grid.gd
 # res://scenes/combat/ground_art.gd
 # res://scenes/combat/grounds.gd
+# res://scenes/combat/growth.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd
 # res://scenes/combat/item_cell.gd
@@ -48,6 +49,10 @@
 # res://scenes/combat/skill_card.gd
 # res://scenes/combat/skill_guide.gd
 # res://scenes/combat/skill_motion.gd
+# res://scenes/combat/skill_trees/archer_skill_tree.gd
+# res://scenes/combat/skill_trees/mage_skill_tree.gd
+# res://scenes/combat/skill_trees/skill_tree.gd
+# res://scenes/combat/skill_trees/warrior_skill_tree.gd
 # res://scenes/combat/snapshot.gd
 # res://scenes/combat/stage.gd
 # res://scenes/combat/stages/act1_stage1_enemies.tscn
@@ -2726,6 +2731,10 @@ msgid "주사위: %d~%d"
 msgstr "주사위: %d~%d"
 
 #: scenes/combat/skill_guide.gd
+msgid "절대성공(%d면 중 %d면): 명중·내성 성공"
+msgstr "절대성공(%d면 중 %d면): 명중·내성 성공"
+
+#: scenes/combat/skill_guide.gd
 msgid "절대실패(%d면 중 1면): 명중·내성 실패"
 msgstr "절대실패(%d면 중 1면): 명중·내성 실패"
 
@@ -3021,6 +3030,123 @@ msgstr "%d턴"
 #: scenes/combat/skill_guide.gd
 msgid "집중 최대 %d턴"
 msgstr "집중 최대 %d턴"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "한 번에 2발"
+msgstr "한 번에 2발"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "막마다 2회"
+msgstr "막마다 2회"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "2칸 밀침"
+msgstr "2칸 밀침"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "항상 화염 속성"
+msgstr "항상 화염 속성"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "전투마다 %d회"
+msgstr "전투마다 %d회"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "두 피해를 더함"
+msgstr "두 피해를 더함"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "대상이 넘어짐"
+msgstr "대상이 넘어짐"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "장난 아닌 화살"
+msgstr "장난 아닌 화살"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "두 번째 집중에 마법 슬롯 소모 없음"
+msgstr "두 번째 집중에 마법 슬롯 소모 없음"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "동시에 3개"
+msgstr "동시에 3개"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "전투마다 첫 번째는 마법 슬롯 소모 없음"
+msgstr "전투마다 첫 번째는 마법 슬롯 소모 없음"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "그 턴에 밀치기 1번 더"
+msgstr "그 턴에 밀치기 1번 더"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "지각 해일"
+msgstr "지각 해일"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "앞 3칸의 적과 아군을 2칸 밀칩니다."
+msgstr "앞 3칸의 적과 아군을 2칸 밀칩니다."
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "모래폭풍"
+msgstr "모래폭풍"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
+msgstr "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "두 우물"
+msgstr "두 우물"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "집중을 2개까지 유지합니다."
+msgstr "집중을 2개까지 유지합니다."
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "주변 8칸 모두 공격"
+msgstr "주변 8칸 모두 공격"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "처치 시 보조 행동 회복"
+msgstr "처치 시 보조 행동 회복"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "명중 시 1턴 기절"
+msgstr "명중 시 1턴 기절"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "맞았을 때도 반격, 피해 절반"
+msgstr "맞았을 때도 반격, 피해 절반"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "방어막이 있는 동안 명중 +2"
+msgstr "방어막이 있는 동안 명중 +2"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "내성굴림에도 같은 보너스"
+msgstr "내성굴림에도 같은 보너스"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "빗나가도 대상의 이동력 절반"
+msgstr "빗나가도 대상의 이동력 절반"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "의지 단계만큼 피해도 증가 (+%d)"
+msgstr "의지 단계만큼 피해도 증가 (+%d)"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "거리 2배, 14칸 공격"
+msgstr "거리 2배, 14칸 공격"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "처치 시 행동 회복"
+msgstr "처치 시 행동 회복"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "3턴 지속"
+msgstr "3턴 지속"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 은신 해제"

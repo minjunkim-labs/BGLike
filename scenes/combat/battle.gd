@@ -127,6 +127,8 @@ func _ready() -> void:
 		var ally: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
 		ally.name = "Ally%d" % index
 		ally.kind = party_kinds[index]
+		# 중간 스테이지에서 시작하는 테스트 진입도 앞 스테이지를 깬 만큼 자란다. 이어하기는 저장한 성장으로 덮는다.
+		ally.growth.earn(start_stage)
 		$Units.add_child(ally)
 		party.append(ally)
 	sounds = CombatSounds.new()

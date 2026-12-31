@@ -29,6 +29,7 @@ func _says(sentence: String, holds: bool) -> void:
 
 
 func _run() -> void:
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	var help: HelpScreen = (load("res://scenes/help.tscn") as PackedScene).instantiate() as HelpScreen
 	root.add_child(help)
 	help.open()

@@ -447,7 +447,7 @@ static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	if CombatLoot.is_item_granted_action(action):
 		return action in CombatLoot.granted_actions_for_unit(actor)
 	if CombatUnitDefinitions.is_class_action(action):
-		return action in definition.get("class_actions", [])
+		return action in definition.get("class_actions", []) and actor.growth.knows(action)
 	return true
 
 

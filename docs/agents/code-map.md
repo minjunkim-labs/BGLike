@@ -89,14 +89,14 @@
 
 ## `tests/` 검사 스크립트
 
-`*_test.gd` 48개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
+`*_test.gd` 49개는 [scripts/check_godot.sh](../../scripts/check_godot.sh)에 등록되어 `make godot-check`와 CI `smoke`에서 실행됩니다. 단일 실행은 `bash scripts/check_godot.sh tests/<파일>.gd`를 씁니다.
 
 | 영역 | 스크립트 |
 | --- | --- |
 | 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_undo_test.gd`(이동 취소), `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd` |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`(유닛 정보·스킬 칸·기록·배치·결과)와 `combat_hud_guidance_test.gd`(설명 창·안내 문구)·`combat_hud_input_test.gd`(마우스·키보드 입력)·`combat_hud_portrait_test.gd`(턴 순서 초상)·`combat_hud_camera_test.gd`(카메라)·`combat_hud_map_test.gd`(지형·칸 표시)·`combat_hud_presentation_test.gd`(이동·공격·반응 연출), `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
-| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `screen_guide_test.gd`(정비와 거점을 처음 열 때의 안내), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
+| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_growth_test.gd`(주사위 강화와 스킬 포인트), `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `screen_guide_test.gd`(정비와 거점을 처음 열 때의 안내), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
 | 화면·메뉴·테마·배경음 | `title_test.gd`, `help_test.gd`(도움말의 글과 숫자를 실제 규칙과 대조), `pause_test.gd`, `ui_theme_test.gd`, `readability_test.gd`, `skill_card_test.gd`, `music_test.gd` |
 
 ## `tests/` 수동 QA·보조 스크립트

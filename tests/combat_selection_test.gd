@@ -52,6 +52,7 @@ func _fixture() -> Fixture:
 
 
 func _run() -> void:
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	_test_target_mode_classification()
 	_test_self_action_two_click()
 	_test_move_and_jump_preview_and_confirm()

@@ -26,6 +26,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	var directory: String = "user://tests/unique-mage/%d" % OS.get_process_id()
 	DirAccess.make_dir_recursive_absolute(directory)
 	GameSave.path = directory + "/save.bin"
