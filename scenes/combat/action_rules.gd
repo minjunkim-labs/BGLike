@@ -540,10 +540,15 @@ static func restore_uses(unit: CombatUnit) -> void:
 	unit.spell_slots = SPELL_SLOTS
 
 
+## 전투가 시작될 때 unit이 회복하는 마법 슬롯 칸 수. 장비의 몫(지하수의 인도자)을 더한다.
+static func spell_slot_recovery(unit: CombatUnit) -> int:
+	return SPELL_SLOT_RECOVERY + CombatLoot.spell_slot_recovery(unit)
+
+
 static func restore_combat_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_COMBAT:
 		unit.set(USE_COUNTERS[action], USES_PER_COMBAT[action])
-	unit.spell_slots = mini(SPELL_SLOTS, unit.spell_slots + SPELL_SLOT_RECOVERY + CombatLoot.spell_slot_recovery(unit))
+	unit.spell_slots = mini(SPELL_SLOTS, unit.spell_slots + spell_slot_recovery(unit))
 
 
 ## 복합 비용의 호버 문구. 자원 하나만 쓰는 동작은 빈 문자열이다 (5-3).

@@ -47,6 +47,7 @@ func _run() -> void:
 			await _test_fit(locale)
 			await _test_jackpot_fit(locale)
 			await _test_jackpot_result_fit(locale)
+	await _test_wear_dice()
 	_close()
 	await process_frame
 	print("Shell club screen: %d checks, %d failures" % [checks, failures])
@@ -389,6 +390,37 @@ func _test_collect() -> void:
 func _die_reads(index: int, state: String) -> bool:
 	var die: HubDie = screen._dice[index]
 	return die.get("_texture") == DiceArt.resting(die.sides, state)
+
+
+## 장비 두 개짜리 상품과 절대성공 칸은 필요한 주사위와 지금 주사위를 함께 보인다. 마지막 파티는 궁수와 마법사다.
+func _test_wear_dice() -> void:
+	TranslationServer.set_locale("ko")
+	var archer: CombatUnit = party[0]
+	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 6, "max_hit_points": 9})
+	club.prizes[ShellClubRules.Prize.WEAPON_AND_ARMOR] = [loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1}), armor]
+	screen.refresh()
+	_button(ShellClubScreen.PRIZE % ShellClubRules.Prize.WEAPON_AND_ARMOR).pressed.emit()
+	await process_frame
+	var texts: Array = _detail_texts()
+	_check(texts.count("필요") == 2 and "d4" in texts and "d20" in texts, "두 장비마다 필요한 주사위를 보임: %s" % [texts])
+	for unit: CombatUnit in party:
+		_check("d%d" % unit.get_ability_sides(CombatUnit.Ability.HEALTH) in texts, "%s의 지금 건강 주사위를 보임: %s" % [unit.get_short_name(), texts])
+	# 유유자적은 민첩을 본다. 시작 주사위의 궁수는 d8이라 +4(d10)가 모자라고 +3은 맞는다.
+	MonsterBaseline.use_starting_dice()
+	for step: int in [3, 4]:
+		club.jackpot = loot.make_item("wanderer_armor", {"defense_bonus": step, "max_hit_points": 6})
+		club.jackpot_taken = false
+		screen.refresh()
+		screen.board._point_at(ShellBoard.NOWHERE)
+		screen.board._point_at(ShellClubRules.JACKPOT)
+		await process_frame
+		texts = _detail_texts()
+		var check: CombatLoot.WearCheck = loot.wear_check(archer, club.jackpot)
+		_check(check.lacks_die() == (step == 4) and "d%d" % check.needed_sides in texts and "(지금 d8)" in texts,
+			"절대성공 칸의 유유자적 +%d: %s" % [step, texts])
+		var alerts: Array = screen.detail.find_children("*", "", true, false).filter(func(node: Node) -> bool:
+			return node is UiType.Glyph and (node as UiType.Glyph).rows == UiType.GLYPHS["alert"])
+		_check(alerts.size() == (1 if step == 4 else 0), "모자랄 때만 !를 붙임(+%d): %d개" % [step, alerts.size()])
 
 
 func _prize_is_gold(prize: ShellClubRules.Prize) -> bool:

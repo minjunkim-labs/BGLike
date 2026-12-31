@@ -2457,7 +2457,7 @@ func _check_receive_buttons(prep: CombatPreparation, loot: CombatLoot, party: Ar
 	return expected
 
 
-## #878: 가방이 가득 차 버튼이 꺼져도 착용 조건을 만족하면 비교 칸이 남고, 조건 때문에 못 끼는 캐릭터에게는 없다.
+## #878: 가방이 가득 차 버튼이 꺼져도 그 장비를 쓰는 직업이면 비교 칸이 남고, 못 쓰는 직업에게는 없다.
 func _test_preparation_full_bag_compare() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = CombatUnit.new()
@@ -2493,7 +2493,7 @@ func _test_preparation_full_bag_compare() -> void:
 	archer.free()
 
 
-## #878: 모든 무기·방어구를 최대 수치로 골라도 상세 패널이 화면 안에 들어오고, 비교 칸은 착용할 수 있는 캐릭터에게만 선다.
+## #878: 모든 무기·방어구를 최대 수치로 골라도 상세 패널이 화면 안에 들어오고, 비교 칸은 그 장비를 쓰는 캐릭터에게만 선다.
 func _test_preparation_detail_fits_catalog() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenes/combat/item_data.json"))
 	var loot: CombatLoot = CombatLoot.new()

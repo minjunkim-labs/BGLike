@@ -85,7 +85,7 @@ func _make_bracken(loot: CombatLoot, defense: int = 2, max_hp: int = 4) -> Dicti
 
 
 func _run() -> void:
-	# 유니크의 착용 조건은 직업의 시작 주사위다.
+	# 착용 조건은 주사위로 정해지므로 시작 주사위로 본다.
 	MonsterBaseline.use_starting_dice()
 	await _test_01_equip_requirements_and_ui()
 	_test_02_candidate_filter()

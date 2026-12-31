@@ -269,7 +269,7 @@ func _fill_detail() -> void:
 	paint_panel(detail_panel, false)
 
 
-## 고른 아이템의 이름과 수치표, 효과. 수치표는 낄 수 있는 캐릭터의 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
+## 고른 아이템의 이름과 수치표, 효과. 수치표는 그 장비를 쓰는 캐릭터의 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
 func _fill_item(item: Dictionary, action: Control, blocker: String) -> void:
 	_place_detail(UiType.icon(ItemCell.icon(rules.loot, item), CombatActionRules.ICON_SIZE),
 		ItemComparison.summary(rules.loot, item, rules.party, fold), action, blocker)

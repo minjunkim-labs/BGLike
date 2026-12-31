@@ -444,8 +444,8 @@ flowchart TD
 | 항목 | 임시 규칙 | 결정 Issue |
 |---|---|---|
 | 아이템 등급 | 등급 없음. 막별 수치 상승이 등급 역할을 일부 대신함 | M5 몬스터 기획과 함께 다시 봄 |
-| 직업 제한 | 일반 방어구와 공용 유니크(`아홉 번째 목숨`)는 제한 없음. 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착하며, 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한함([유니크 문서](growth/unique-items.md)) | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846)·[#848](https://github.com/minjunkim-labs/BGLike/issues/848) 구현 |
-| 능력치 가감·최대 이동의 막별 범위 | 일반 아이템에는 아직 없음(유니크 고사리 갑주만 지능 가감을 씀). 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
+| 직업 제한 | 직업으로는 제한하지 않음. 장비는 수치에 맞는 주사위가 있어야 끼고 공용 유니크 `아홉 번째 목숨`은 조건이 없음([착용 조건 규칙](growth/unique-items.md#착용-조건-규칙)). 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착함 | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846)·[#848](https://github.com/minjunkim-labs/BGLike/issues/848)·[#1228](https://github.com/minjunkim-labs/BGLike/issues/1228) 구현 |
+| 능력치 가감·최대 이동의 막별 범위 | 쓰는 아이템이 아직 없음. 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 판매·재련·재화 | [골드와 거점](growth/gold-hub.md)에서 정함(골드, 상점, 조개 수집 동아리, 재련소 구현). 수치는 임시 | 최종 튜닝 |
 | 조합·추가 아이템 효과 | 없음 | 별도 기획 |

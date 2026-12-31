@@ -209,16 +209,20 @@ static func wear_conditions(loot: CombatLoot, item: Dictionary, party: Array[Com
 	for unit: CombatUnit in units:
 		var check: CombatLoot.WearCheck = loot.wear_check(unit, item)
 		if check.lacks_die() or goods and check.has_die():
-			var line: HBoxContainer = _condition(check, goods, short)
+			var line: HBoxContainer = _condition(check, short)
 			if units.size() > 1:
 				line.add_child(face(unit))
 				line.move_child(line.get_child(-1), 0)
 			lines.add_child(line)
+			if goods:
+				var current: Label = UiType.body(TranslationServer.tr("(지금 d%d)") % check.current_sides)
+				current.add_theme_color_override("font_color", UiType.DIM_COLOR)
+				(lines if short else line).add_child(current)
 	return lines
 
 
-## 착용 조건 한 줄: 능력치 그림, 필요한 주사위, goods면 지금 주사위.
-static func _condition(check: CombatLoot.WearCheck, goods: bool, short: bool) -> HBoxContainer:
+## 착용 조건 한 줄: 능력치 그림과 필요한 주사위. short면 능력치 이름을 뺀다.
+static func _condition(check: CombatLoot.WearCheck, short: bool) -> HBoxContainer:
 	var line: HBoxContainer = UiType.row([], 4)
 	if check.lacks_die():
 		line.add_child(UiType.Glyph.new("alert", UiType.BAD_COLOR))
@@ -226,10 +230,6 @@ static func _condition(check: CombatLoot.WearCheck, goods: bool, short: bool) ->
 	var needed: Label = UiType.value("d%d" % check.needed_sides if short else needed_text(check))
 	needed.add_theme_color_override("font_color", UiType.BAD_COLOR if check.lacks_die() else UiType.TEXT_COLOR)
 	line.add_child(needed)
-	if goods:
-		var current: Label = UiType.body(TranslationServer.tr("(지금 d%d)") % check.current_sides)
-		current.add_theme_color_override("font_color", UiType.DIM_COLOR)
-		line.add_child(current)
 	return line
 
 

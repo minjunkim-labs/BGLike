@@ -1834,10 +1834,18 @@ func _test_archer_unique_snapshot_and_save() -> void:
 	archer_with_sword.units[1].weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 	_check(not CombatSnapshot.is_valid_combat(archer_with_sword, 9, lookup, loot),
 		"궁수가 근접 무기(trial_weapon)를 장착한 스냅샷 거부")
-	var warrior_with_wanderer: Dictionary = state.duplicate(true)
-	warrior_with_wanderer.units[0].armor = loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
-	_check(not CombatSnapshot.is_valid_combat(warrior_with_wanderer, 9, lookup, loot),
-		"전사가 궁수 유니크 방어구(wanderer_armor)를 장착한 스냅샷 거부")
+	# 같은 유니크가 둘이라 거부되지 않게 궁수의 것은 벗긴다. 재련 전 수치에 맞는 주사위만 받아들이고, 재련한 수치는 보지 않는다.
+	var warrior_steps: int = CombatChecks.DIE_SIDES.find(units[0].growth.sides(CombatUnit.Ability.AGILITY)) + 1
+	for step: int in [warrior_steps, warrior_steps + 1]:
+		for enhanced: bool in [false, true]:
+			var worn: Dictionary = loot.make_item("wanderer_armor", {"defense_bonus": step, "max_hit_points": 9 if step > 4 else 6 if step > 2 else 3})
+			if enhanced:
+				worn = CombatLoot.with_enhancement(worn, {"defense_bonus": 2})
+			var warrior_with_wanderer: Dictionary = state.duplicate(true)
+			warrior_with_wanderer.units[1].armor = {}
+			warrior_with_wanderer.units[0].armor = worn
+			_check(loot.is_valid_item(worn) and CombatSnapshot.is_valid_combat(warrior_with_wanderer, 9, lookup, loot) == (step == warrior_steps),
+				"전사의 민첩에 %s 유유자적(방어 +%d, 재련 %s) 스냅샷" % ["맞는" if step == warrior_steps else "모자란", step, enhanced])
 
 	# arrow_barrage_left 생략 시 기본값 1로 복원
 	var omitted: Dictionary = state.duplicate(true)
