@@ -488,18 +488,18 @@ func _fill_prize(prize: ShellClubRules.Prize) -> void:
 	_show_action(tr("교환 %d") % ShellClubRules.PRICES[prize], "Exchange", club.exchange_blocker(prize), club.exchange.bind(prize), "shell")
 
 
-## 상품에 든 아이템. 둘이면 폭이 좁아 효과를 이름과 수치 아래에 둔다. 조건을 펼치는 키는 맨 아래 줄로 옮긴다.
+## 상품에 든 아이템. 폭이 좁아 착용 조건은 수치표에 넣고, 둘이면 효과도 그 아래에 둔다. 조건을 펼치는 키는 맨 아래 줄로 옮긴다.
 func _show_items(items: Array) -> void:
 	var shown: BoxContainer
 	if items.is_empty():
 		shown = UiType.row([_dim(tr("유니크 없음"))])
 	elif items.size() == 1:
-		shown = ItemComparison.summary(club.loot, items[0], club.party, fold)
+		shown = ItemComparison.summary(club.loot, items[0], club.party, fold, true)
 	else:
 		shown = UiType.row([], 10)
 		for item: Dictionary in items:
-			var block: VBoxContainer = UiType.column([ItemComparison.stat_panel(club.loot, item, ItemComparison.wearers(club.loot, item, club.party)),
-				ItemComparison.effect_block(club.loot, item, club.party, fold)], 0)
+			var block: VBoxContainer = UiType.column([ItemComparison.stat_panel(club.loot, item, ItemComparison.wearers(club.loot, item, club.party), true, true),
+				ItemComparison.effect_block(club.loot, item, [], fold)], 0)
 			block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			shown.add_child(block)
 	detail.add_child(shown)

@@ -1787,6 +1787,19 @@ msgid "자세히"
 msgstr "More"
 
 #: scenes/combat/item_comparison.gd
+msgid "필요"
+msgstr "Needs"
+
+#: scenes/combat/item_comparison.gd
+#: scenes/combat/loot.gd
+msgid "(지금 d%d)"
+msgstr "(now d%d)"
+
+#: scenes/combat/item_comparison.gd
+msgid "%s d%d 필요"
+msgstr "Needs %s d%d"
+
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/preparation_detail.gd
 msgid "강화 +%d"
 msgstr "Refined +%d"
@@ -5512,11 +5525,11 @@ msgstr "Black Bamboo Horn Bow"
 
 #: scenes/combat/item_data.json
 msgid ""
-"행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (막마다 1회)\n"
+"행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (전투마다 1회)\n"
 "대상이 쓰러지면 남은 발 소멸"
 msgstr ""
-"Action: fire up to %d stored baby arrows at a target (once per act)\n"
-"Extra arrows are lost if it goes down"
+"Action: fire up to %d baby arrows (once per battle)\n"
+"Extra arrows are lost if the target goes down"
 
 #: scenes/combat/item_data.json
 msgid "유유자적"

@@ -32,7 +32,7 @@ func _run() -> void:
 	GameSave.path = directory + "/save.bin"
 	_test_43_48_requirements_and_drops()
 	await _test_43_48_preparation_buttons()
-	_test_44_equip_swap_slots()
+	_test_44_slot_recovery()
 	_test_45_three_casts()
 	_test_46_slot_save()
 	_test_47_attack_bonus_on_intelligence()
@@ -69,8 +69,8 @@ func _shortbow(loot: CombatLoot) -> Dictionary:
 	return loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 2})
 
 
-func _robe(loot: CombatLoot) -> Dictionary:
-	return loot.make_item(CombatLoot.OBSIDIAN_ROBE, {"defense_bonus": 1, "max_hit_points": 2})
+func _robe(loot: CombatLoot, defense_bonus: int = 1) -> Dictionary:
+	return loot.make_item(CombatLoot.OBSIDIAN_ROBE, {"defense_bonus": defense_bonus, "max_hit_points": 2})
 
 
 ## 마법사(3,4)와 적 전사(5,4)의 전투. 마법사가 먼저 움직인다.
@@ -86,7 +86,7 @@ func _actions(mage: CombatUnit, foe: CombatUnit) -> CombatActions:
 ## 전사는 원거리 무기인 지팡이를 주사위와 상관없이 낄 수 없으므로 그것부터 알린다.
 func _reason(loot: CombatLoot, unit: CombatUnit, item: Dictionary) -> String:
 	var wrong_type: bool = unit.kind == CombatUnit.Kind.WARRIOR and loot.kind_of(item) == "weapon"
-	return "착용 조건: " + ("원거리 무기" if wrong_type else "지능 d8 · 건강 d6")
+	return "착용 조건: " + ("원거리 무기" if wrong_type else "지능 d8")
 
 
 func _test_43_48_requirements_and_drops() -> void:
@@ -94,7 +94,7 @@ func _test_43_48_requirements_and_drops() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR)
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER)
-	for item: Dictionary in [_staff(loot), _robe(loot)]:
+	for item: Dictionary in [_staff(loot, 3), _robe(loot, 3)]:
 		var id: String = str(item["id"])
 		_check(loot.is_valid_item(item) and loot.is_unique(item) and loot.can_equip(mage, item), "마법사만 장착: " + id)
 		for other: CombatUnit in [warrior, archer]:
@@ -116,7 +116,7 @@ func _test_43_48_requirements_and_drops() -> void:
 func _test_43_48_preparation_buttons() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var party: Array[CombatUnit] = [_unit(CombatUnit.Kind.WARRIOR), _unit(CombatUnit.Kind.MAGE)]
-	var rewards: Array[Dictionary] = [_staff(loot), _robe(loot)]
+	var rewards: Array[Dictionary] = [_staff(loot, 3), _robe(loot, 3)]
 	var prep: CombatPreparation = CombatPreparation.new()
 	root.add_child(prep)
 	await process_frame
@@ -135,25 +135,25 @@ func _test_43_48_preparation_buttons() -> void:
 	await process_frame
 
 
-## 규칙 3: 전투가 시작될 때 한 칸 더 회복한다. 최대 3칸은 그대로고, 바꿔 껴도 남은 슬롯이 변하지 않는다.
-func _test_44_equip_swap_slots() -> void:
+## 규칙 3: 최대 3칸은 그대로고, 전투가 시작될 때 낀 채로 있으면 1칸을 더 회복한다.
+func _test_44_slot_recovery() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
-	_check(CombatActionRules.spell_slot_recovery(mage) == 1, "맨손은 전투마다 1칸 회복")
-	mage.spell_slots = 0
+	mage.spell_slots = 1
 	mage.weapon = _staff(loot)
-	_check(CombatActionRules.spell_slot_recovery(mage) == 2 and mage.spell_slots == 0, "장착하면 2칸 회복이고 남은 슬롯은 그대로")
+	_check(mage.spell_slots == 1, "끼는 것만으로는 회복하지 않는다")
 	mage.begin_stage(false)
-	_check(mage.spell_slots == 2, "전투가 시작될 때 2칸 회복")
-	mage.weapon = _shortbow(loot)
-	mage.weapon = _staff(loot)
-	_check(mage.spell_slots == 2, "바꿔 끼워 슬롯을 얻거나 잃지 않는다")
-	mage.begin_stage(true)
+	_check(mage.spell_slots == 2 + CombatActionRules.SPELL_SLOT_RECOVERY, "다음 전투가 시작될 때 1칸 더 회복한다")
+	for _i: int in range(3):
+		mage.begin_stage(false)
 	_check(mage.spell_slots == CombatActionRules.SPELL_SLOTS, "3칸을 넘지 않는다")
 	mage.spell_slots = 0
 	mage.weapon = _shortbow(loot)
+	mage.begin_stage(false)
+	_check(mage.spell_slots == CombatActionRules.SPELL_SLOT_RECOVERY, "다른 무기는 더 회복하지 않는다")
+	mage.weapon = _staff(loot)
 	mage.begin_stage(true)
-	_check(mage.spell_slots == 1, "다른 무기로 시작한 전투는 1칸 회복")
+	_check(mage.spell_slots == CombatActionRules.SPELL_SLOTS, "막 시작에도 최대 3칸이다")
 
 
 func _test_45_three_casts() -> void:
@@ -161,6 +161,8 @@ func _test_45_three_casts() -> void:
 	mage.weapon = _staff(CombatLoot.new())
 	mage.begin_stage(true)
 	var actions: CombatActions = _actions(mage, _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(9, 9)))
+	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 3/3칸 남음",
+		"호버의 남은 칸과 최대 칸: " + CombatActionRules.act_uses_text(mage, "antlion"))
 	_check(actions.rock_wall(mage, Vector2i(4, 4)) and mage.spell_slots == 3, "소마법은 슬롯을 쓰지 않는다")
 	for step: int in range(3):
 		mage.action_left = 1
@@ -179,14 +181,14 @@ func _test_46_slot_save() -> void:
 	var foe: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 4))
 	var units: Array[CombatUnit] = [mage, foe]
 	mage.weapon = _staff(loot)
-	mage.spell_slots = 2
+	mage.spell_slots = 1
 	var data: Dictionary = mage.save_state(units)
 	var restored: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	restored.load_state(data, units)
-	_check(CombatUnit.is_valid_state(data, 2, MAP_SIZE) and restored.spell_slots == 2, "남은 2칸을 되돌린다")
+	_check(CombatUnit.is_valid_state(data, 2, MAP_SIZE) and restored.spell_slots == 1, "이어하기는 슬롯을 더 회복하지 않는다")
 	var over: Dictionary = data.duplicate(true)
 	over["spell_slots"] = 4
-	_check(not CombatUnit.is_valid_state(over, 2, MAP_SIZE), "지팡이를 껴도 3칸을 넘는 슬롯은 거부")
+	_check(not CombatUnit.is_valid_state(over, 2, MAP_SIZE), "인도자를 껴도 4칸 거부")
 
 
 func _test_47_attack_bonus_on_intelligence() -> void:

@@ -205,15 +205,16 @@ flowchart TD
 |---|---|---|---|---|
 | 무기 | 명중 가산 | +1~2 | +3~4 | +5~6 |
 | | 피해 | +1~3 | +4~6 | +7~9 |
-| 방어구 | 방어 가산 | +1~2 | +3~4 | +5~7 |
+| 방어구 | 방어 가산 | +1~2 | +3~4 | +5~6 |
 | | 최대 HP | +2~4 | +5~8 | +9~14 |
 | 회복 물약 | 회복 | 2d4+2 | 2d4+2 | 2d4+2 |
 | 기름병 | 효과 | 기름 장판 십자 5칸 | 같음 | 같음 |
 
+- **장비는 수치에 맞는 주사위가 있어야 낍니다.** 무기는 명중 가산, 방어구는 방어 가산을 보고 +1이면 d4, +6이면 d20이 필요합니다. 보는 능력치는 [착용 조건 규칙](growth/unique-items.md#착용-조건-규칙)에 있습니다([#1228](https://github.com/minjunkim-labs/BGLike/issues/1228)).
 - **막끼리 범위가 겹치지 않습니다.** 낮은 막의 드랍에서 높은 막보다 좋은 수치가 나오지 않고, 높은 막의 드랍에서 낮은 막의 수치가 나오지 않습니다. 거점에서 얻은 장비는 다음 막에서 떨어지는 장비와 같은 범위입니다.
 - 같은 막 안에서도 두 수치가 따로 정해지므로 명중이 높은 무기와 피해가 높은 무기를 비교할 이유가 생깁니다.
 - 위 표의 수치(가산과 최대 HP)는 능력치를 바꾸지 않고 공격 굴림·DC·피해·AC·내성 굴림·최대 HP에 더합니다.
-- 능력치 가감(능력치 주사위의 굴림값과 표준값에 더함)과 최대 이동은 위 표에 없는 수치입니다. 마이너스 가감을 허용하고 계산된 값은 최소 1입니다. 규칙은 [아이템 기획 폼](growth/item-form.md#3-수치-가감)을 따르며, 기능은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)에서 구현했습니다. 지금은 유니크 고사리 갑주만 지능 가감을 쓰고([#845](https://github.com/minjunkim-labs/BGLike/issues/845)), 일반 아이템의 막별 범위는 최종 튜닝에서 정합니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)).
+- 능력치 가감(능력치 주사위의 굴림값과 표준값에 더함)과 최대 이동은 위 표에 없는 수치입니다. 마이너스 가감을 허용하고 계산된 값은 최소 1입니다. 규칙은 [아이템 기획 폼](growth/item-form.md#3-수치-가감)을 따르며, 기능은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)에서 구현했습니다. 지금은 가감을 쓰는 아이템이 없고, 일반 아이템의 막별 범위는 최종 튜닝에서 정합니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)).
 - 현재 구현된 아이템 카탈로그(`item_data.json`)는 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병)과 유니크 9종(전사 3종, 궁수 3종, 마법사 2종, 공용 방어구 `아홉 번째 목숨` 1종)의 총 14종입니다. `아홉 번째 목숨`은 가산 수치 없이 런당 1회 부활 효과를 가집니다([유니크 문서](growth/unique-items.md)).
 
 ### 4-5. 드랍 확률
@@ -444,8 +445,8 @@ flowchart TD
 | 항목 | 임시 규칙 | 결정 Issue |
 |---|---|---|
 | 아이템 등급 | 등급 없음. 막별 수치 상승이 등급 역할을 일부 대신함 | M5 몬스터 기획과 함께 다시 봄 |
-| 직업 제한 | 일반 방어구와 공용 유니크(`아홉 번째 목숨`)는 제한 없음. 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착하며, 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한함([유니크 문서](growth/unique-items.md)) | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846)·[#848](https://github.com/minjunkim-labs/BGLike/issues/848) 구현 |
-| 능력치 가감·최대 이동의 막별 범위 | 일반 아이템에는 아직 없음(유니크 고사리 갑주만 지능 가감을 씀). 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
+| 직업 제한 | 직업으로는 제한하지 않음. 장비는 수치에 맞는 주사위가 있어야 끼고 공용 유니크 `아홉 번째 목숨`은 조건이 없음([착용 조건 규칙](growth/unique-items.md#착용-조건-규칙)). 모든 무기는 거리 유형(근접 `철검`·원거리 `단궁` 등)이 착용자의 기본 공격 거리 유형과 같아야 장착함 | [#845](https://github.com/minjunkim-labs/BGLike/issues/845)·[#846](https://github.com/minjunkim-labs/BGLike/issues/846)·[#848](https://github.com/minjunkim-labs/BGLike/issues/848)·[#1228](https://github.com/minjunkim-labs/BGLike/issues/1228) 구현 |
+| 능력치 가감·최대 이동의 막별 범위 | 쓰는 아이템이 아직 없음. 마이너스 가감을 허용하고 계산된 값은 최소 1([아이템 기획 폼](growth/item-form.md#3-수치-가감)) | 최종 튜닝([일정표](../planning/schedule-2026-q4.md), [#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 판매·재련·재화 | [골드와 거점](growth/gold-hub.md)에서 정함(골드, 상점, 조개 수집 동아리, 재련소 구현). 수치는 임시 | 최종 튜닝 |
 | 조합·추가 아이템 효과 | 없음 | 별도 기획 |
