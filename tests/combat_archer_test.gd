@@ -1513,8 +1513,8 @@ func _test_battle_save() -> void:
 	await process_frame
 
 
-func _wanderer_armor() -> Dictionary:
-	return CombatLoot.new().make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
+func _wanderer_armor(defense_bonus: int = 1) -> Dictionary:
+	return CombatLoot.new().make_item("wanderer_armor", {"defense_bonus": defense_bonus, "max_hit_points": 2})
 
 
 func _test_unique_items() -> void:
@@ -1526,14 +1526,14 @@ func _test_unique_items() -> void:
 	var wind: Dictionary = loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1})
 	var sword: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 	var shortbow: Dictionary = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
-	# 유니크의 착용 조건은 직업의 시작 주사위다.
+	# 착용 조건은 시작 주사위로 본다.
 	MonsterBaseline.use_starting_dice()
 	_check(loot.can_equip(archer, wind) and not loot.can_equip(warrior, wind)
 		and loot.can_equip(archer, shortbow) and not loot.can_equip(warrior, shortbow)
 		and loot.can_equip(warrior, sword) and not loot.can_equip(archer, sword),
 		"궁수는 원거리 무기, 전사는 근접 무기를 장착한다.")
-	_check(not loot.can_equip(archer, "honor_recovery") and not loot.can_equip(archer, "bracken_armor")
-		and not loot.can_equip(archer, "nolbu_granary"), "궁수에게 전사 유니크를 장착할 수 없다.")
+	_check(not loot.can_equip(archer, loot.make_item("honor_recovery", {"attack_bonus": 1}))
+		and not loot.can_equip(archer, loot.make_item("bracken_armor", {"defense_bonus": 2})), "궁수는 근접 무기와 주사위가 모자란 유니크를 장착할 수 없다.")
 	MonsterBaseline.use_grown_dice()
 	warrior.weapon = wind
 	_check(warrior.get_attack_range() == 1, "사거리 가감 적용 후 하한 1 보장(base 1 + bonus -1 → 1).")
@@ -1588,8 +1588,8 @@ func _test_unique_items() -> void:
 	var bow: Dictionary = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4})
 	MonsterBaseline.use_starting_dice()
 	_check(loot.can_equip(archer, bow) and not loot.can_equip(warrior, bow)
-		and loot.can_equip(archer, "wanderer_armor") and not loot.can_equip(warrior, "wanderer_armor"),
-		"오죽 통아 각궁과 유유자적은 궁수만 장착한다.")
+		and loot.can_equip(archer, _wanderer_armor(3)) and not loot.can_equip(warrior, _wanderer_armor(3)),
+		"오죽 통아 각궁은 원거리 무기이고, 방어 +3인 유유자적은 민첩 d8인 궁수만 장착한다.")
 	MonsterBaseline.use_grown_dice()
 	archer.weapon = bow
 	archer.armor = _wanderer_armor()
@@ -1612,10 +1612,9 @@ func _test_unique_items() -> void:
 	archer.weapon = shortbow
 	_check(not CombatActionRules.belongs_to(archer, "arrow_barrage"), "각궁을 벗으면 동작이 사라진다.")
 	archer.weapon = bow
+	_check(archer.arrow_barrage_left == 0, "같은 전투에서 다시 껴도 횟수가 회복되지 않는다.")
 	archer.begin_stage(false)
-	_check(archer.arrow_barrage_left == 0, "재착용과 같은 막의 새 전투에서 횟수가 회복되지 않는다.")
-	archer.begin_stage(true)
-	_check(archer.arrow_barrage_left == 1, "새 막에서 횟수가 회복된다.")
+	_check(archer.arrow_barrage_left == 1, "같은 막의 새 전투에서 횟수가 회복된다.")
 
 
 func _test_barrage_roll_and_save() -> void:
@@ -1835,10 +1834,18 @@ func _test_archer_unique_snapshot_and_save() -> void:
 	archer_with_sword.units[1].weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 	_check(not CombatSnapshot.is_valid_combat(archer_with_sword, 9, lookup, loot),
 		"궁수가 근접 무기(trial_weapon)를 장착한 스냅샷 거부")
-	var warrior_with_wanderer: Dictionary = state.duplicate(true)
-	warrior_with_wanderer.units[0].armor = loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
-	_check(not CombatSnapshot.is_valid_combat(warrior_with_wanderer, 9, lookup, loot),
-		"전사가 궁수 유니크 방어구(wanderer_armor)를 장착한 스냅샷 거부")
+	# 같은 유니크가 둘이라 거부되지 않게 궁수의 것은 벗긴다. 재련 전 수치에 맞는 주사위만 받아들이고, 재련한 수치는 보지 않는다.
+	var warrior_steps: int = CombatChecks.DIE_SIDES.find(units[0].growth.sides(CombatUnit.Ability.AGILITY)) + 1
+	for step: int in [warrior_steps, warrior_steps + 1]:
+		for enhanced: bool in [false, true]:
+			var worn: Dictionary = loot.make_item("wanderer_armor", {"defense_bonus": step, "max_hit_points": 9 if step > 4 else 6 if step > 2 else 3})
+			if enhanced:
+				worn = CombatLoot.with_enhancement(worn, {"defense_bonus": 2})
+			var warrior_with_wanderer: Dictionary = state.duplicate(true)
+			warrior_with_wanderer.units[1].armor = {}
+			warrior_with_wanderer.units[0].armor = worn
+			_check(loot.is_valid_item(worn) and CombatSnapshot.is_valid_combat(warrior_with_wanderer, 9, lookup, loot) == (step == warrior_steps),
+				"전사의 민첩에 %s 유유자적(방어 +%d, 재련 %s) 스냅샷" % ["맞는" if step == warrior_steps else "모자란", step, enhanced])
 
 	# arrow_barrage_left 생략 시 기본값 1로 복원
 	var omitted: Dictionary = state.duplicate(true)

@@ -40,7 +40,7 @@ static func create(node_name: String, loot: CombatLoot, item: Dictionary, toolti
 	return cell
 
 
-## 아직 끼지 않은 장비 칸의 설명에 party의 누가 낄 수 있고 지금 장비보다 나은지를 더한다. 장비가 아니면 아무것도 달라지지 않는다.
+## 아직 끼지 않은 장비 칸의 설명에 party의 누가 쓰고 지금 장비보다 나은지를 더한다. 장비가 아니면 아무것도 달라지지 않는다.
 static func compare_with(cell: Button, loot: CombatLoot, item: Dictionary, party: Array[CombatUnit]) -> void:
 	cell.set_meta(TIP_META, tip(loot, item, party))
 
@@ -69,15 +69,19 @@ static func put_detail(cell: Control, loot: CombatLoot, items: Array) -> void:
 	cell.set_meta(HoverTooltip.DETAIL_META, "\n".join(details))
 
 
-## 아이템 하나의 설명(BBCode). party를 주면 낄 수 있는 캐릭터마다 지금 장비와 견주고, 아무도 못 끼면 착용 조건을 적는다.
+## 아이템 하나의 설명(BBCode). party를 주면 쓰는 캐릭터마다 지금 장비와 견주고, 아직 못 끼면 착용 조건을 적는다.
 static func tip(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = []) -> String:
 	var units: Array[CombatUnit] = ItemComparison.wearers(loot, item, party)
 	var lines: PackedStringArray = [HoverTooltip.headed(loot.name_of(item))]
 	var table: String = ItemComparison.table(loot, item, units)
 	if not table.is_empty():
 		lines.append(table)
-	if units.is_empty() and not party.is_empty() and loot.kind_of(item) in ["weapon", "armor"]:
-		lines.append("[color=#%s]%s[/color]" % [UiType.BAD_COLOR.to_html(false), loot.equip_requirement_blocker(party[0], item)])
+	var reasons: PackedStringArray = []
+	for unit: CombatUnit in units if not units.is_empty() else party.slice(0, 1):
+		var reason: String = loot.equip_requirement_blocker(unit, item, true)
+		if not reason.is_empty() and reason not in reasons:
+			reasons.append(reason)
+			lines.append("[color=#%s]%s[/color]" % [UiType.BAD_COLOR.to_html(false), reason])
 	var effect: String = loot.effect_description_of(item)
 	if not effect.is_empty():
 		lines.append(_effect(effect))

@@ -145,7 +145,8 @@ func _goods_card(index: int) -> Button:
 	return card
 
 
-## 물건 그림 옆에 낄 수 있는 아군의 얼굴을 세운다. 얼굴 아래 화살표로 저마다 오르는 수치(▲)와 내리는 수치(▼)가 있는지 알린다.
+## 물건 그림 옆에 이 물건을 쓰는 아군의 얼굴을 세운다. 얼굴 아래 화살표로 저마다 오르는 수치(▲)와 내리는 수치(▼)가 있는지 알린다.
+## 주사위가 모자라 아직 끼지 못하면 화살표 대신 얼굴 앞에 붉은 `!`를 둔다. 필요한 주사위와 지금 주사위는 아래 칸에 있다.
 ## 바꾸면 잃는 수치는 이 물건에 줄이 없어 얼굴 아래의 ▼로만 보인다.
 func _wearers(item: Dictionary) -> VBoxContainer:
 	var stack: VBoxContainer = UiType.column([], 0)
@@ -155,6 +156,9 @@ func _wearers(item: Dictionary) -> VBoxContainer:
 	for unit: CombatUnit in units:
 		var arrows: HBoxContainer = UiType.row([], 0)
 		arrows.alignment = BoxContainer.ALIGNMENT_CENTER
+		if not rules.loot.can_equip(unit, item):
+			stack.add_child(UiType.row([UiType.Glyph.new("alert", UiType.BAD_COLOR), ItemComparison.face(unit)], 2))
+			continue
 		var change: Vector2i = ItemComparison.changes(rules.loot, unit, item)
 		if change.x > 0:
 			arrows.add_child(UiType.Glyph.new("up", ItemComparison.BETTER_COLOR))
@@ -265,7 +269,7 @@ func _fill_detail() -> void:
 	paint_panel(detail_panel, false)
 
 
-## 고른 아이템의 이름과 수치표, 효과. 수치표는 낄 수 있는 캐릭터의 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
+## 고른 아이템의 이름과 수치표, 효과. 수치표는 그 장비를 쓰는 캐릭터의 지금 장비와 견준다. 오른쪽에 동작 버튼과 쓸 수 없는 이유를 둔다.
 func _fill_item(item: Dictionary, action: Control, blocker: String) -> void:
 	_place_detail(UiType.icon(ItemCell.icon(rules.loot, item), CombatActionRules.ICON_SIZE),
 		ItemComparison.summary(rules.loot, item, rules.party, fold), action, blocker)

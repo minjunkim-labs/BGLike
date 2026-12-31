@@ -349,5 +349,5 @@
 | 돌멩이 요정의 개발 결정(힘 말고는 능력치 d4, 부른 라운드 행동 등) | [돌멩이 요정](#돌멩이-요정-소환)의 "구현" 목록 | 기획자 검수([#955](https://github.com/minjunkim-labs/BGLike/issues/955)) |
 | 돌멩이 요정의 절대성공 보너스 "밀치기를 1번 더" | 평소에는 밀치기가 없고, 절대성공이면 그 턴에 1번 얻음 | 기획자 확인([#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)) |
 | 지각 해일의 세부 규칙 | [지각 해일](#지각-해일)의 개발에서 고른 것 | 기획자 확인([#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)) |
-| 마법사 연계 유니크 2개 | 구현함([#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)). 효과는 2026-12-21에 정함: 무기는 전투마다 마법 슬롯 회복 +1([#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)에서 최대 +1을 바꿈), 방어구는 전투 시작 때 지능 주사위 눈만큼 방어막. 이름과 대가는 [유니크 3-5·3-6](../growth/unique-items.md#3-5-지하수의-인도자-마법사) | [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026), [요청서](../../planning/dev-request-mage-unique.md) |
+| 마법사 연계 유니크 2개 | 구현함([#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)). 효과는 2026-12-21에 정함: 무기는 전투마다 마법 슬롯 회복 +1([#1228](https://github.com/minjunkim-labs/BGLike/issues/1228)에서 최대 +1을 바꿈), 방어구는 전투 시작 때 지능 주사위 눈만큼 방어막. 이름과 대가는 [유니크 3-5·3-6](../growth/unique-items.md#3-5-지하수의-인도자-마법사) | [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026), [요청서](../../planning/dev-request-mage-unique.md) |
 | 이름·외형·성격과 말투 | 가칭 | 세계관(M7) 뒤 |

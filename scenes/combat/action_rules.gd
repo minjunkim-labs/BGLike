@@ -386,12 +386,12 @@ const COOLDOWN_COUNTERS: Dictionary[String, StringName] = {"pull": &"pull_cooldo
 const POTION_ITEM: Dictionary[String, String] = {"potion": "healing_potion", "oil_bottle": "oil_bottle"}
 ## 막 시작에 회복하는 횟수. 물약은 보유 개수라서 회복하지 않는다.
 const USES_PER_ACT: Dictionary[String, int] = {
-	"second_wind": 1, "disengage": 2, "firework_arrow": 1, "arrow_barrage": 1
+	"second_wind": 1, "disengage": 2, "firework_arrow": 1
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1,
-	"antlion": 1, "sandstorm": 1, "crust_wave": 1
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1,
+	"arrow_barrage": 1, "stone_armor": 2, "stone_fairy": 1, "antlion": 1, "sandstorm": 1, "crust_wave": 1
 }
 ## 강화하면 늘어나는 전투마다의 횟수. 실제 횟수는 combat_uses()로 읽는다.
 const UPGRADED_USES_PER_COMBAT: Dictionary[String, int] = {
@@ -425,7 +425,7 @@ const MELEE_ACTIONS: Array[String] = ["bow_bash"]
 const CAST_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"spin": CombatUnit.Ability.STRENGTH, "shove": CombatUnit.Ability.STRENGTH, "pull": CombatUnit.Ability.STRENGTH,
 	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.INTELLIGENCE, "whistle": CombatUnit.Ability.FINESSE,
-	"vine_pull": CombatUnit.Ability.INTELLIGENCE, "crust_wave": CombatUnit.Ability.FINESSE
+	"vine_pull": CombatUnit.Ability.WILL, "crust_wave": CombatUnit.Ability.FINESSE
 }
 ## 회전회오리는 대상이 민첩으로 막는다(#500 결정). DC는 시전 능력치(힘)라 그대로다.
 const SAVE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
@@ -704,7 +704,7 @@ static func act_uses_text(actor: CombatUnit, action: String) -> String:
 		return TranslationServer.tr("이번에는 마법 슬롯 소모 없음")
 	if action in SPELL_SLOT_ACTIONS:
 		return TranslationServer.tr("마법 슬롯 1 · %d/%d칸 남음") % [actor.spell_slots, SPELL_SLOTS]
-	if action not in ["firework_arrow", "arrow_barrage"]:
+	if action != "firework_arrow":
 		return ""
 	return TranslationServer.tr("막마다 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]
 
