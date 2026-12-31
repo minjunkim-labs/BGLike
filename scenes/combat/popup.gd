@@ -132,17 +132,19 @@ func path_rect() -> Rect2:
 	return Rect2(position - Vector2(0, rise), size + Vector2(0, rise))
 
 
-## 아직 또렷하게 읽히는 동안인지.
-func is_fresh() -> bool:
-	return _time < HOLD
+## 지금 그림이 차지하는 자리(부모 좌표). 별빛은 넣지 않는다.
+func drawn_rect() -> Rect2:
+	return Rect2(position + art_rect().position, art_rect().size)
 
 
-## 움직이는 몸이 곧 지나가면 남은 시간을 기다리지 않고 바로 흐려진다.
-func leave() -> void:
-	_time = maxf(_time, HOLD + FADE * 0.6)
+## 지금 보이는 별빛의 자리(부모 좌표). 보이지 않으면 빈 Rect2다.
+func star_rect() -> Rect2:
+	return Rect2(position + (size - star_size()) / 2.0, star_size()) if _burst != null and _burst.visible else Rect2()
 
 
 func drop_star() -> void:
+	if _burst == null:
+		return
 	_burst.free()
 	_burst = null
 

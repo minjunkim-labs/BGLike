@@ -11,7 +11,8 @@ class LateFrame extends Node:
 	signal passed
 
 	func _process(_delta: float) -> void:
-		passed.emit()
+		# 유닛을 옮기는 Tween과 팝업 맞추기가 끝난 뒤, 곧 그릴 모습을 본다.
+		create_tween().tween_callback(passed.emit.call_deferred)
 
 
 var checks: int = 0
@@ -721,8 +722,8 @@ func _test_popup_spares_units(presentation: CombatPresentation) -> void:
 		if root.get_visible_rect().has_point(head) and not obstacles.any(func(rect: Rect2) -> bool: return rect.grow(20.0).has_point(head)):
 			var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
 			var shown: Rect2 = popups[0].get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popups[0].size)
-			# 열한 유닛이 붙어 서고 위에 HUD까지 있는 자리가 가장 멀다(약 50).
-			if shown.get_center().distance_to(head) > 52.0 * scale:
+			# 열한 유닛이 열여섯 칸에 붙어 서고 위에 HUD까지 있는 자리가 가장 멀다(약 52).
+			if shown.get_center().distance_to(head) > 56.0 * scale:
 				distant.append("%d: %s, 머리 %s" % [trial, shown, head])
 		for popup: CombatPopup in popups:
 			for step: int in range(48):
@@ -802,18 +803,31 @@ func _test_popup_spares_movers(presentation: CombatPresentation) -> void:
 		_check(is_instance_valid(popups[0]) and popups[0].get_rect().get_center().distance_to(mover.head_rect().get_center()) < 45.0, "%s로 밀린 유닛의 팝업은 새 자리의 머리 가까이에 남는다" % goal)
 		presentation.clear_feedback()
 		await process_frame
-	# 회피는 내려앉은 뒤에 뜬다.
+	# 회피 글자는 뛰는 유닛을 따라간다.
 	_place(mover, Vector2i(3, 6))
 	await process_frame
 	presentation.show_feedback(mover, tr("회피"), presentation.call("_feedback_obstacles"))
 	mover.cell = Vector2i(4, 7)
 	presentation.animate_jump(mover, mover.cell)
-	await process_frame
-	_check(_popups().is_empty() and mover.is_moving, "뛰는 동안 회피 글자가 없다")
 	var hidden: Array[String] = await _watch_covered(presentation, 0.5)
-	_check(hidden.is_empty(), "회피 글자는 유닛을 덮지 않는다: %s" % str(hidden))
-	_check(_popups().size() == 1 and _popups()[0].kind == "dodge" and not mover.is_moving, "내려앉은 뒤 회피 글자가 뜬다")
+	_check(hidden.is_empty(), "뛰어 피하는 동안 회피 글자는 유닛을 덮지 않는다: %s" % str(hidden))
+	_check(not mover.is_moving and _near_head(mover), "회피 글자는 뛰는 유닛을 따라가 내려앉은 자리의 머리 가까이에 있다")
 	presentation.clear_feedback()
+	await process_frame
+	# 맞고도 계속 걷는 유닛의 숫자는 함께 가며 0.8초 동안 남는다.
+	for direction: Vector2i in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, 0)]:
+		_place(units[1], Vector2i(7, 8))
+		_place(mover, Vector2i(5, 6))
+		await process_frame
+		var number: CombatPopup = presentation.show_feedback(mover, "12", presentation.call("_feedback_obstacles"))
+		_walk(presentation, mover, [mover.cell + direction, mover.cell + direction * 2])
+		var trodden: Array[String] = await _watch_covered(presentation, 0.7)
+		_check(trodden.is_empty(), "%s로 걸어도 숫자는 유닛을 덮지 않는다: %s" % [direction, trodden])
+		_check(is_instance_valid(number) and _near_head(mover), "%s로 걸어도 숫자는 읽을 때까지 머리 가까이에 남는다" % direction)
+		presentation.clear_feedback()
+		await create_timer(0.3).timeout
+	_place(units[1], Vector2i(5, 6))
+	_place(mover, Vector2i(4, 7))
 	await process_frame
 	# 맞은 유닛과 이웃이 바로 휘두른다. 숫자는 읽을 만큼 남는다.
 	for swinger: CombatUnit in units:
@@ -829,6 +843,16 @@ func _test_popup_spares_movers(presentation: CombatPresentation) -> void:
 	for index: int in range(units.size()):
 		_place(units[index], saved[index])
 	await process_frame
+
+
+func _walk(presentation: CombatPresentation, unit: CombatUnit, path: Array[Vector2i]) -> void:
+	for cell: Vector2i in path:
+		await presentation.animate_movement(unit, cell)
+		unit.cell = cell
+
+
+func _near_head(unit: CombatUnit) -> bool:
+	return _popups().size() == 1 and _popups()[0].visible and _popups()[0].get_rect().get_center().distance_to(unit.head_rect().get_center()) < 45.0
 
 
 func _place(unit: CombatUnit, cell: Vector2i) -> void:
