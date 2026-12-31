@@ -255,6 +255,24 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 	return lines
 
 
+## 이 능력치를 굴리는 기본 공격과 트리의 스킬. 배우지 않은 스킬도 넣는다. 기본 공격과 같은 능력치로 명중을 굴리는 스킬도 함께 센다.
+static func growth_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Array[String]:
+	var found: Array[String] = []
+	var attacks: bool = ability == unit.get_attack_ability()
+	if attacks:
+		found.append(CombatActionRules.basic_attack(unit))
+	for skill: String in unit.growth.tree().skills:
+		if unit.growth.is_ready(skill) and (_uses_ability(skill, ability) or attacks and _rolls_attack_ability(unit, skill)):
+			found.append(skill)
+	return found
+
+
+# 명중이나 피해를 기본 공격의 능력치로 굴리는 스킬.
+static func _rolls_attack_ability(unit: CombatUnit, skill: String) -> bool:
+	return (skill not in ROLLED_ABILITIES and skill not in CombatActionRules.CAST_ABILITIES and skill not in CombatActionRules.HIT_ABILITIES
+		and facts(unit, skill).any(func(fact: Fact) -> bool: return fact.icon in ["attack", "damage"]))
+
+
 # 공격 능력치를 그대로 쓰는 동작은 `공격` 줄에 들어 있어, 능력치를 따로 정한 동작만 센다.
 static func _uses_ability(action: String, ability: CombatUnit.Ability) -> bool:
 	return (CombatActionRules.CAST_ABILITIES.get(action, -1) == ability or CombatActionRules.DAMAGE_ABILITIES.get(action, -1) == ability

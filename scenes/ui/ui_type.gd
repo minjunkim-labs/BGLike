@@ -44,6 +44,8 @@ const GLYPHS: Dictionary[String, Array] = {
 		"##ooooooo##", "..##ooo##..", "....###...."],
 	"die_success": ["....###....", "..##ooo##..", "##oooLooo##", "#ooooLoooo#", "#ooLLLLLoo#", "#oooLLLooo#", "#oooLLLooo#", "#ooLoooLoo#",
 		"##ooooooo##", "..##ooo##..", "....###...."],
+	"star": ["...L...", "...L...", "LLLLLLL", ".LLLLL.", "..LLL..", ".LL.LL.", ".L...L."],
+	"blocked": ["ooooooo", "ooooooo", "ooLLooo", "ooLLooo", "ooLLooo", "ooLLooo", "ooLLooo", "ooooooo", "ooLLooo", "ooLLooo", "ooooooo", "ooooooo"],
 	"then": ["o...", "oo..", "ooo.", "oooo", "ooo.", "oo..", "o..."],
 }
 

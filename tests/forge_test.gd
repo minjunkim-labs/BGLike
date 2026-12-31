@@ -316,7 +316,6 @@ func _test_dismantle() -> void:
 
 ## 부서지거나 분해한 유니크도 이번 런에 얻은 것이라 거점이 다시 내놓지 않는다(#1169).
 func _test_unique_once_a_run() -> void:
-	# 유니크 후보는 직업의 시작 주사위로 고른다.
 	MonsterBaseline.use_starting_dice()
 	var forge: ForgeRules = _forge([1], [8])
 	var loot: CombatLoot = forge.loot

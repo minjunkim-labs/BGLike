@@ -506,7 +506,7 @@ func _fill_spot(spot: Vector2i) -> void:
 		# 판의 그림에는 F로 펼칠 설명 창이 없어 조건과 예외를 함께 적는다.
 		info = ItemComparison.summary(club.loot, club.jackpot, club.party, ItemComparison.Detail.ALWAYS)
 		# 효과 글의 폭을 줄이지 않게 필요한 주사위와 지금 주사위를 두 줄로 둔다.
-		odds.add_child(ItemComparison.wear_conditions(club.loot, club.jackpot, club.party, true, true))
+		odds.add_child(ItemComparison.wear_conditions(club.loot, club.jackpot, club.party, true))
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hints: VBoxContainer = UiType.column([], 4)
 	var reason: String = club.stake_blocker(spot)

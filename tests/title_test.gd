@@ -685,6 +685,12 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	space.keycode = KEY_SPACE
 	space.physical_keycode = KEY_SPACE
 	await _tap(space)
+	# 테스트 진입은 깬 스테이지만큼 강화와 포인트를 주므로, 쓰지 않고 마치면 먼저 묻는다(#1223).
+	var left: int = prep.state.units_with_leftovers().size()
+	_check(left == (party.size() if stage_index > 0 else 0) and prep.discard_dialog.visible == (left > 0)
+		and prep.confirmation_rows.get_child_count() == left, "%s: 남은 강화와 포인트를 알림" % place)
+	prep.discard_dialog.confirmed.emit()
+	await process_frame
 	_check(not prep.visible and hud.visible and battle.get("waiting_for_start") and hud.start_button.has_focus()
 		and progress.stage_index == stage_index
 		and (hud.get_node("Progress") as Label).text == "%d막 · %d스테이지" % [act, progress.stage_in_act()],
@@ -738,6 +744,7 @@ func _check_debug_facility(item: int, before: PackedByteArray) -> void:
 	await process_frame
 	_check(battle.get("hub_screen") == null and prep.visible and prep.continue_button.text == "전투 준비", "%s: 나가면 정비" % place)
 	prep.continue_button.pressed.emit()
+	prep.discard_dialog.confirmed.emit()
 	await process_frame
 	_check(not prep.visible and hud.visible and battle.get("waiting_for_start") and progress.stage_index == entry[0],
 		"%s: 정비를 마치면 다음 막의 전투 준비" % place)

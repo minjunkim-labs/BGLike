@@ -480,6 +480,16 @@ static func _uses_range(definition: Dictionary, entry: Dictionary) -> bool:
 	return range_type.is_empty() or (range_type == "ranged") == bool(definition.get("is_ranged", false))
 
 
+## 무기의 종류. 방어구처럼 종류를 가리지 않으면 빈 글이다.
+func range_type_name(item_or_id: Variant) -> String:
+	match range_type_of(item_or_id):
+		"melee":
+			return TranslationServer.tr("근접 무기")
+		"ranged":
+			return TranslationServer.tr("원거리 무기")
+	return ""
+
+
 ## 주사위와 상관없이 이 직업이 쓰는 아이템인지. 드랍과 거점은 아직 끼지 못하는 장비도 내놓으므로 이것으로 거른다.
 ## 유니크는 카탈로그의 classes에 적은 직업의 것이고, 적지 않았으면 모두의 것이다.
 func suits(unit: CombatUnit, item_or_id: Variant) -> bool:
@@ -493,11 +503,9 @@ func equip_requirement_blocker(unit: CombatUnit, item: Dictionary, with_current:
 	if unit == null or kind_of(item).is_empty():
 		return ""
 	var check: WearCheck = wear_check(unit, item)
-	match check.wrong_range:
-		"melee":
-			return TranslationServer.tr("착용 조건: 근접 무기")
-		"ranged":
-			return TranslationServer.tr("착용 조건: 원거리 무기")
+	# 종류가 다르면 주사위를 키워도 소용없으므로 먼저 알린다.
+	if not check.wrong_range.is_empty():
+		return TranslationServer.tr("착용 조건: %s") % range_type_name(item)
 	if not check.lacks_die():
 		return ""
 	var needed: String = TranslationServer.tr("착용 조건: %s") % ("%s d%d" % [CombatUnit.ability_name(check.ability), check.needed_sides])

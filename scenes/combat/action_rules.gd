@@ -381,8 +381,6 @@ const ICON_PATH: String = "res://scenes/combat/art/icons/skills/%s.png"
 const ITEM_ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 ## #362: 스킬과 정비 아이템 그림의 표시 크기(논리 px). 버튼·칸의 입력 영역은 각 화면이 따로 유지한다.
 const ICON_SIZE: int = 24
-## 패시브 칸의 아이콘은 32px 원본을 0.5배로 써 16 논리px다(#517). 칸 크기는 #910부터 28×28이다.
-const PASSIVE_ICON_SIZE: int = 16
 const PASSIVE_ICON_PATH: String = "res://scenes/combat/art/icons/passives/%s.png"
 
 
@@ -603,6 +601,8 @@ static func icon_of(action: String, actor: CombatUnit = null) -> Texture2D:
 	if action == "attack" and actor != null and actor.is_ranged_attack():
 		icon_id = "attack_bow"
 	var path: String = ICON_PATH % icon_id
+	if actor != null and actor.has_upgrade(action) and ResourceLoader.exists(ICON_PATH % (action + "_plus")):
+		path = ICON_PATH % (action + "_plus")
 	if not ResourceLoader.exists(path) and action in POTION_ITEM:
 		# 스킬 아이콘이 없는 물약류는 정비 화면의 아이템 아이콘을 쓴다(#576).
 		path = ITEM_ICON_PATH % action
@@ -612,9 +612,33 @@ static func icon_of(action: String, actor: CombatUnit = null) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
-## 패시브 칸의 아이콘. 없으면 null이라 칸이 이름 첫 글자로 되돌아간다.
+## 배우는 스킬 하나의 24px 그림. 패시브도 여기서는 같은 크기의 그림을 쓴다. 강화한 그림이 따로 있으면 그것이다.
+static func skill_icon_of(skill: String, upgraded: bool = false) -> Texture2D:
+	var path: String = ICON_PATH % (skill + "_plus")
+	if not upgraded or not ResourceLoader.exists(path):
+		path = ICON_PATH % skill
+	return load(path) as Texture2D if ResourceLoader.exists(path) else passive_icon_of(skill)
+
+
+## 화면에 적는 스킬 이름. 강화했으면 `이름+`나 강화한 이름이고, 아직 만들지 않은 스킬은 트리의 이름이다.
+static func skill_name(skill: String, growth: CombatGrowth) -> String:
+	var tree: CombatSkillTree = growth.tree()
+	var title: String = NAMES.get(skill, PASSIVE_NAMES.get(skill, ""))
+	if tree == null:
+		return title
+	if title.is_empty() and not tree.coming_skill(skill).is_empty():
+		title = tree.coming_skill(skill)[0]
+	if not growth.is_upgraded(skill):
+		return title
+	var renamed: String = tree.upgraded_name(skill)
+	return title + "+" if renamed.is_empty() else renamed
+
+
+## 패시브의 그림. 액티브 스킬처럼 `skills/`의 48px 원본을 먼저 찾고, 없으면 `passives/`의 32px 원본이다. 둘 다 없으면 null이라 칸이 이름 첫 글자로 되돌아간다.
 static func passive_icon_of(passive: String) -> Texture2D:
-	var path: String = PASSIVE_ICON_PATH % passive
+	var path: String = ICON_PATH % passive
+	if not ResourceLoader.exists(path):
+		path = PASSIVE_ICON_PATH % passive
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 

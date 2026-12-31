@@ -255,7 +255,7 @@ func _test_rounds() -> void:
 
 
 func _test_jackpot() -> void:
-	# 유니크 후보는 시작 주사위로 고르므로 판을 연 뒤에 바꾼다.
+	# 판을 연 뒤에 바꾼다.
 	var club: ShellClubRules = _club([3, 20], [6, 20])
 	MonsterBaseline.use_grown_dice()
 	_check(club.stake_blocker(ShellClubRules.JACKPOT) == "조개 부족", "조개 2개로는 절대성공 칸에 못 올림")

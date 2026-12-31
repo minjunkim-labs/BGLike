@@ -1744,7 +1744,10 @@ func _show_gains() -> void:
 		return
 	for item: Dictionary in progress.rewards:
 		items.append(ItemCell.icon(loot, item))
-	hud.show_gains(progress.stage_gold(), items)
+	var grown: Array[CombatUnit] = []
+	if not progress.is_final_stage():
+		grown = party
+	hud.show_gains(progress.stage_gold(), items, grown)
 
 
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.

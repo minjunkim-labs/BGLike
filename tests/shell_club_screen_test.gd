@@ -55,7 +55,7 @@ func _run() -> void:
 
 
 func _open(kinds: Array[CombatUnit.Kind]) -> void:
-	# 유니크 상품은 시작 주사위로 고르고, 굴림은 두 자릿수 눈이 나오는 큰 주사위로 본다.
+	# 굴림은 두 자릿수 눈이 나오는 큰 주사위로 본다.
 	MonsterBaseline.use_starting_dice()
 	loot = CombatLoot.new()
 	loot.earn_gold(100)

@@ -127,6 +127,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 	var honor: Dictionary = _make_honor(loot, 2, 3, 8)
 	var bracken: Dictionary = _make_bracken(loot)
 	var items: Array[Dictionary] = [nolbu, honor, bracken]
+	# 무기 종류가 맞지 않는 것은 주사위를 키워도 낄 수 없으므로 먼저 알린다.
 	var reasons: Array[String] = ["착용 조건: 건강 d8", "착용 조건: 근접 무기", "착용 조건: 의지 d6"]
 
 	for item: Dictionary in items:

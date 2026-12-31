@@ -162,14 +162,14 @@ static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit]
 
 
 ## 착용 조건과 효과 한 줄, 그 효과의 조건. 효과의 조건이 있으면 F로 펼치고 접는 것을 알린다. 적을 것이 없으면 숨는다.
-## goods면 거점의 물건이라 캐릭터마다 필요한 주사위와 지금 주사위를 늘 함께 적는다. 아니면 끼지 못하는 캐릭터의 필요한 주사위만 적는다.
-static func effect_block(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit], detail: Detail, goods: bool = true) -> Control:
+## party를 주면 거점의 물건으로 보고 캐릭터마다 필요한 주사위와 지금 주사위를 함께 적는다. 정비 화면은 착용 조건을 따로 적어 주지 않는다.
+static func effect_block(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit], detail: Detail) -> Control:
 	var effect: Label = UiType.wrapped(UiType.body(loot.effect_description_of(item)))
 	effect.visible = not effect.text.is_empty()
 	var block: VBoxContainer = UiType.column([effect], 2)
 	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	block.visible = effect.visible
-	var conditions: VBoxContainer = wear_conditions(loot, item, party if detail != Detail.ALWAYS else ([] as Array[CombatUnit]), goods)
+	var conditions: VBoxContainer = wear_conditions(loot, item, party if detail != Detail.ALWAYS else ([] as Array[CombatUnit]))
 	if conditions.get_child_count() > 0:
 		block.add_child(conditions)
 		block.move_child(conditions, 0)
@@ -196,7 +196,7 @@ static func effect_block(loot: CombatLoot, item: Dictionary, party: Array[Combat
 
 ## 착용 조건. 캐릭터마다 한 줄이고, 주사위가 모자라면 `!`를 붙이고 붉게 적는다. 아무 직업도 못 쓰는 무기는 그 까닭만 적는다.
 ## 혼자 쓰는 장비는 옆의 비교에 얼굴이 있어 줄에서 뺀다. short면 능력치의 이름을 빼고 그림만 둔다.
-static func wear_conditions(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit], goods: bool, short: bool = false) -> VBoxContainer:
+static func wear_conditions(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit], short: bool = false) -> VBoxContainer:
 	var lines: VBoxContainer = UiType.column([], 0)
 	lines.name = "Conditions"
 	if party.is_empty() or loot.kind_of(item) not in ["weapon", "armor"]:
@@ -208,16 +208,15 @@ static func wear_conditions(loot: CombatLoot, item: Dictionary, party: Array[Com
 		lines.add_child(reason)
 	for unit: CombatUnit in units:
 		var check: CombatLoot.WearCheck = loot.wear_check(unit, item)
-		if check.lacks_die() or goods and check.has_die():
+		if check.has_die():
 			var line: HBoxContainer = _condition(check, short)
 			if units.size() > 1:
 				line.add_child(face(unit))
 				line.move_child(line.get_child(-1), 0)
 			lines.add_child(line)
-			if goods:
-				var current: Label = UiType.body(TranslationServer.tr("(지금 d%d)") % check.current_sides)
-				current.add_theme_color_override("font_color", UiType.DIM_COLOR)
-				(lines if short else line).add_child(current)
+			var current: Label = UiType.body(TranslationServer.tr("(지금 d%d)") % check.current_sides)
+			current.add_theme_color_override("font_color", UiType.DIM_COLOR)
+			(lines if short else line).add_child(current)
 	return lines
 
 

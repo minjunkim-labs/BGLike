@@ -376,6 +376,15 @@ func upgrade_die(ability: Ability, choice: int = 0) -> bool:
 	return true
 
 
+## 강화하면 될 최대 HP(x)와 AC(y). 정비에서 고르기 전에 보인다.
+func preview_die(ability: Ability, choice: int) -> Vector2i:
+	var kept: CombatGrowth = growth
+	growth = kept.previewed(ability, choice)
+	var result: Vector2i = Vector2i(get_max_hit_points(), get_armor_class())
+	growth = kept
+	return result
+
+
 ## 강화한 스킬인지. 강화의 효과는 그 스킬을 처리하는 곳이 이것을 보고 정한다.
 func has_upgrade(skill: String) -> bool:
 	return growth.is_upgraded(skill)
