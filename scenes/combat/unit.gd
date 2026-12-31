@@ -154,8 +154,8 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1, "reflex_left": 2,
-	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
-	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1}
+	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "antlion_turns": 0, "sandstorm_turns": 0,
+	"antlion_left": 1, "sandstorm_left": 1, "stone_armor_bonus": 0, "stone_armor_left": 2, "stone_fairy_left": 1}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -292,11 +292,15 @@ var honor_recovery_hits: int = 0
 var vine_pull_uses: int = 1
 ## 마법사의 남은 마법 슬롯(마법사 문서 「마법 슬롯」). 가득 찬 채로 시작하고 전투가 시작될 때마다 조금씩 회복한다.
 var spell_slots: int = 3
-## 집중의 남은 시전자 턴(마법사 문서 「개미지옥」). 0이면 집중하지 않는다. 자기 턴 시작마다 1씩 줄고 0이 되면 끝난다.
-var concentration_turns: int = 0
-## 돌갑옷(마법사 문서): AC +2. 이 유닛이 이동력을 써서 이동하면 풀린다. 강제 이동으로는 풀리지 않는다.
-var stone_armored: bool = false
-## 마법사 돌갑옷의 전투마다 남은 횟수.
+## 집중마다 남은 시전자 턴(마법사 문서 「집중」). 0이면 유지하지 않는다. 자기 턴 시작마다 1씩 줄고 0이 되면 끝난다.
+var antlion_turns: int = 0
+var sandstorm_turns: int = 0
+## 마법사 개미지옥과 모래폭풍의 전투마다 남은 횟수.
+var antlion_left: int = 1
+var sandstorm_left: int = 1
+## 모래갑옷(마법사 문서)이 올린 AC. 0이면 걸리지 않았다. 이 유닛이 이동력을 써서 이동하면 풀린다. 강제 이동으로는 풀리지 않는다.
+var stone_armor_bonus: int = 0
+## 마법사 모래갑옷의 전투마다 남은 횟수.
 var stone_armor_left: int = 2
 ## 마법사 돌멩이 요정(소환)의 전투마다 남은 횟수.
 var stone_fairy_left: int = 1
@@ -559,7 +563,7 @@ func get_defense_bonus() -> int:
 	return _equipment_stat("defense_bonus")
 
 
-## 아군의 AC = max(1, 민첩 단계 + 방어 가산). 몬스터와 소환수는 정의의 고정 수치다. 돌갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
+## 아군의 AC = max(1, 민첩 단계 + 방어 가산). 몬스터와 소환수는 정의의 고정 수치다. 모래갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
 ## 팔랑크스 보너스는 CombatGrid.armor_class에서 별도로 더한다.
 func get_armor_class() -> int:
 	var armor_class: int
@@ -567,7 +571,7 @@ func get_armor_class() -> int:
 		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally)["armor_class"])
 	else:
 		armor_class = maxi(1, CombatChecks.step(get_ability_sides(Ability.AGILITY)) + get_defense_bonus())
-	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
+	return armor_class + stone_armor_bonus
 
 
 ## 아군의 최대 HP = max(1, 건강 면 수 + 기본값 + 장비의 최대 HP) (능력치 기획서 4-6·4-9).
@@ -923,7 +927,7 @@ func begin_stage(restore_act: bool) -> void:
 	refill_turn_resources()
 
 
-## 방어막·전투의 함성·산만함·돌갑옷. 전투 전환과 전투 불능에서 지운다.
+## 방어막·전투의 함성·산만함·모래갑옷. 전투 전환과 전투 불능에서 지운다.
 func clear_unit_effects() -> void:
 	shield_points = 0
 	shield_turns = 0
@@ -933,7 +937,21 @@ func clear_unit_effects() -> void:
 	distracted_turns = 0
 	distracted_source = null
 	honor_recovery_hits = 0
-	stone_armored = false
+	stone_armor_bonus = 0
+
+
+## 이 집중을 유지할 남은 턴. 0이면 유지하지 않는다.
+func concentration_left(skill: String) -> int:
+	return get(CombatActionRules.CONCENTRATION_COUNTERS[skill])
+
+
+## 지금 유지하는 집중 스킬.
+func concentrations() -> Array[String]:
+	var held: Array[String] = []
+	for skill: String in CombatActionRules.CONCENTRATION_COUNTERS:
+		if concentration_left(skill) > 0:
+			held.append(skill)
+	return held
 
 
 ## 그 종류(아이템 id)의 물약 칸 수.
@@ -994,6 +1012,20 @@ func load_state(data: Dictionary, units: Array[CombatUnit]) -> void:
 		status_effects.append(effect)
 
 
+## 집중은 살아 있고 기절하지 않은 유닛이 배운 스킬만 정해진 턴 안에서 유지하고, 둘을 함께 유지하려면 두 우물이 있어야 한다.
+static func _valid_concentrations(data: Dictionary, growth_state: CombatGrowth) -> bool:
+	var held: int = 0
+	for skill: String in CombatActionRules.CONCENTRATION_COUNTERS:
+		var left: int = data.get(CombatActionRules.CONCENTRATION_COUNTERS[skill], 0)
+		if left == 0:
+			continue
+		held += 1
+		if (left > CombatActionRules.max_concentration_turns(skill) or growth_state.tree() == null
+				or skill not in growth_state.tree().skills or not growth_state.knows(skill)):
+			return false
+	return held == 0 or (data.hit_points > 0 and not data.stunned and (held == 1 or growth_state.knows("two_wells")))
+
+
 ## 저장 파일의 값을 load_state()에 넘겨도 되는지. 장비의 내용은 CombatLoot가 확인한다.
 ## 타입은 SAVED_FIELDS의 표와 비교하므로 유닛 인스턴스가 필요 없다. count는 전투 유닛 수다. growth_state는 이미 확인한 이 유닛의 성장이고, 없으면 여기서 확인한다.
 static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth_state: CombatGrowth = null) -> bool:
@@ -1023,12 +1055,13 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 		if typeof(optional) != typeof(OPTIONAL_FIELDS[field]) or optional is int and (optional < 0 or optional > SAVED_INT_LIMIT):
 			return false
 	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS
-			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
-			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
-			or data.get("stone_armor_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_armor")
+			or not _valid_concentrations(data, growth_state)
+			or ["stone_armor", "antlion", "sandstorm"].any(func(action: String) -> bool:
+				return data.get(CombatActionRules.USE_COUNTERS[action], 0) > CombatActionRules.combat_uses(growth_state, action))
 			or data.get("reflex_left", 0) > CombatActionRules.combat_uses(growth_state, "reflex")
 			or data.get("stone_fairy_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_fairy")
-			or data.get("stone_armored", false) and data.hit_points <= 0):
+			or data.get("stone_armor_bonus", 0) > CombatActionRules.MAX_STONE_ARMOR_BONUS
+			or data.get("stone_armor_bonus", 0) > 0 and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):

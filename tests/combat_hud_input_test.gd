@@ -259,15 +259,15 @@ func _test_reach_counts_the_trip() -> void:
 		and actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 2, "jump").is_empty()
 		and not actions.reach_from(warrior, "attack", Vector2i(6, 6), 2, "jump").is_empty(), "점프로 가면 보조 행동이 드는 동작은 빠짐")
 	_check(actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 4).is_empty(), "이동력을 다 쓰면 강철 돌진은 빠짐")
-	actions.grounds.place_antlion(units[1], warrior.cell)
+	actions.grounds.place_sand(units[1], warrior.cell, "antlion")
 	_check(actions.move_budget(warrior) == 2 and actions.reach_from(warrior, "steel_charge", Vector2i(6, 6), 2).is_empty()
 		and not actions.reach_from(warrior, "attack", Vector2i(6, 6), 2).is_empty(), "개미지옥에서 떠나면 줄어든 이동력으로 잰다")
 	var outline: Array[Vector2i] = actions.attack_reach_cells(warrior, "steel_charge")
 	_check(Vector2i(6, 6) in outline and Vector2i(7, 6) not in outline, "스킬 외곽선도 줄어든 이동력으로 잰다")
 	actions.grounds.clear()
-	warrior.concentration_turns = 1
-	_check(not actions.can_target(warrior, enemy, "attack") and actions.can_target(warrior, enemy, "attack", Vector2i(6, 6)), "이동하면 집중이 끝나 맞힐 수 있음")
-	warrior.concentration_turns = 0
+	warrior.antlion_turns = 1
+	_check(actions.reachable_cells(warrior).is_empty() and not actions.can_target(warrior, enemy, "attack", Vector2i(6, 6)), "집중하면 이동할 수 없어 옮겨서 맞힐 수도 없음")
+	warrior.antlion_turns = 0
 	# 점프를 고르고 착지 칸을 정하면 점프에 드는 보조 행동까지 센다.
 	selection.set_hover_action("")
 	selection.reset()

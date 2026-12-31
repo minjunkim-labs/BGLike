@@ -166,7 +166,7 @@ func _test_ground_paths() -> void:
 	pit.units[1].cell = Vector2i(9, 9)
 	pit.units[2].cell = Vector2i(5, 5)
 	pit.actions.grid.blocked_cells = [Vector2i(4, 4), Vector2i(3, 5), Vector2i(7, 5)]
-	pit.actions.grounds.place_antlion(pit.units[0], Vector2i(5, 4))
+	pit.actions.grounds.place_sand(pit.units[0], Vector2i(5, 4), "antlion")
 	_check(pit.actions.can_move(pit.units[2], ai.approach_cell(pit.units[2], pit.actions)),
 		"개미지옥에서 출발해도 걸어서 닿는 칸을 고름: %s" % [ai.approach_cell(pit.units[2], pit.actions)])
 	var f: Fixture = _fixture()

@@ -109,8 +109,9 @@ func _ready() -> void:
 		return
 	if CombatSkillGuide.WARNINGS.has(_skill):
 		add_child(_label("! " + CombatSkillGuide.WARNINGS[_skill], WARNING_COLOR))
-	if _skill in CombatActionRules.CONCENTRATION_ACTIONS:
-		add_child(_paragraph("! " + CombatSkillGuide.CONCENTRATION_WARNING, WARNING_COLOR, _room))
+	if _skill in CombatActionRules.CONCENTRATION_TURNS:
+		for line: String in CombatSkillGuide.concentration_warning(_actor, _skill).split("\n"):
+			add_child(_paragraph("! " + line, WARNING_COLOR, _room))
 	_build_reach_note()
 
 

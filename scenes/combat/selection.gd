@@ -71,6 +71,8 @@ var _selected_action: String = "attack"
 var _action_explicit: bool = false
 ## 스킬 바에서 마우스를 올린 동작. 기본 상태에서 이 동작의 도달 윤곽을 미리 보인다(#976).
 var _hover_action: String = ""
+## 집중 칸에서 마우스를 올린 집중. 그 장판의 칸을 맵에 짚어 보인다.
+var _hover_concentration: String = ""
 var _preview_target: CombatUnit
 var _preview_prop: CombatGrid.Prop
 var _preview_cell: Vector2i = Vector2i(-1, -1)
@@ -79,8 +81,8 @@ var _preview_path: Array[Vector2i] = []
 var _sled_destination: Vector2i = Vector2i(-1, -1)
 var _inspected_unit: CombatUnit
 var _hover_cell: Vector2i = Vector2i(-1, -1)
-## 우클릭했지만 벽 모서리 때문에 갈 수 없는 옆 대각선 칸. 그런 칸을 누르지 않았으면 (-1, -1)이다.
-var _corner_cell: Vector2i = Vector2i(-1, -1)
+## 고른 칸으로 갈 수 없는 까닭(집중, 벽 모서리). 그런 칸을 누르지 않았으면 비어 있다.
+var _blocked_reason: String = ""
 
 var selected_action: String:
 	get:
@@ -125,7 +127,7 @@ func clear_preview() -> void:
 	_preview_cell = Vector2i(-1, -1)
 	_preview_path.clear()
 	_sled_destination = Vector2i(-1, -1)
-	_corner_cell = Vector2i(-1, -1)
+	_blocked_reason = ""
 
 
 func cancel_field_selection() -> void:
@@ -140,6 +142,14 @@ func inspect(unit: CombatUnit) -> void:
 		_action_explicit = false
 	clear_preview()
 	_inspected_unit = unit
+
+
+## 집중 칸 호버를 갱신한다. 바뀌었으면 참을 돌려준다.
+func set_hover_concentration(skill: String) -> bool:
+	if skill == _hover_concentration:
+		return false
+	_hover_concentration = skill
+	return true
 
 
 ## 스킬 바 호버 동작을 갱신한다. 바뀌었으면 참을 돌려준다. 빈 문자열은 호버가 끝났다는 뜻이다(#976).
@@ -249,6 +259,15 @@ func choose_action(actor: CombatUnit, actions: CombatActions, action: String) ->
 	return Command.new()
 
 
+## 집중 칸의 단추로 집중을 끝내거나(END) 1턴 늘린다(EXTEND).
+func concentration_command(kind: Command.Kind, skill: String) -> Command:
+	clear_preview()
+	var command: Command = Command.new()
+	command.kind = kind
+	command.action = skill
+	return command
+
+
 ## 우클릭으로 이동 목적지를 고른다. 유효한 같은 칸을 다시 누르면 실행 명령을 돌려준다. 고르던 동작은 그만두고 걷는다.
 func choose_move(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Command:
 	var path: Array[Vector2i] = []
@@ -306,8 +325,12 @@ func _preview_landing(actor: CombatUnit, actions: CombatActions, path: Array[Vec
 	if not path.is_empty():
 		_preview_cell = cell
 		_preview_path = path.duplicate()
-	elif actor != null and actor.is_ally and actions.grid.is_corner_blocked(actor.cell, cell):
-		_corner_cell = cell
+	elif actor == null or not actor.is_ally or cell == actor.cell:
+		return
+	elif not actor.concentrations().is_empty():
+		_blocked_reason = tr("집중을 끝내야 이동 가능")
+	elif actions.grid.is_corner_blocked(actor.cell, cell):
+		_blocked_reason = tr("벽 모서리가 막힘")
 
 
 ## 지금 선택으로 대상을 눌렀을 때 쓰는 동작. 공용 `attack`은 직업의 기본 공격(마법사는 쐐기돌)으로 바꾼다(#1002).
@@ -319,9 +342,7 @@ func _click_action(actor: CombatUnit) -> String:
 func _can_hit_unit(actor: CombatUnit, actions: CombatActions, unit: CombatUnit, action: String,
 		from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
 	if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
-		var after_move: bool = from_cell != Vector2i(-1, -1)
-		return (CombatActionRules.is_ready(actor, action, true, after_move)
-			and actions.can_aim(actor, action, unit.cell, from_cell))
+		return CombatActionRules.is_ready(actor, action) and actions.can_aim(actor, action, unit.cell, from_cell)
 	return actions.can_target(actor, unit, action, from_cell)
 
 
@@ -531,13 +552,15 @@ func build_preview(actor: CombatUnit, actions: CombatActions, units: Array[Comba
 	if facing_preview:
 		sweep_targets = (actions.sweep_targets(actor, facing) if _selected_action == "sweep"
 			else actions.whistle_targets(actor, facing))
-	var vine_targets: Array[CombatUnit] = []
+	var area_targets: Array[CombatUnit] = []
 	if _selected_action == "vine_pull" and actor != null and actor.is_ally:
-		vine_targets = actions.vine_pull_targets(actor)
+		area_targets = actions.vine_pull_targets(actor)
+	elif _selected_action in CombatGrounds.SAND_KINDS and actor != null and actor.is_ally:
+		area_targets = _units_in(actor, actions, actions.aim_area(actor, _selected_action, _preview_cell))
 	if direct_fire_open:
 		snapshot.stand_reach = stand_reach(actor, actions, units)
 	for unit: CombatUnit in units:
-		if unit == _preview_target or unit in snapshot.stand_reach.targets or unit in sweep_targets or unit in vine_targets:
+		if unit == _preview_target or unit in snapshot.stand_reach.targets or unit in sweep_targets or unit in area_targets:
 			snapshot.previewed_units.append(unit)
 	_fill_highlights(snapshot, actor, actions, mode, facing, direct_fire_open)
 	_fill_cover_blocks(snapshot, actor, actions, units, direct_fire_open, facing)
@@ -603,7 +626,9 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 		snapshot.path = []
 		return
 	if combat_active and not actions.is_over() and actor != null and actor.is_ally:
-		if is_default_mode():
+		if not _hover_concentration.is_empty():
+			snapshot.action_range_cells = actions.grounds.sand_cells(actor, _hover_concentration)
+		elif is_default_mode():
 			snapshot.movement_cells.assign(actions.reachable_cells(actor).keys())
 			if _hover_action != "" and _preview_path.is_empty():
 				snapshot.attack_reach_cells = actions.attack_reach_cells(actor, _hover_action)
@@ -721,9 +746,9 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		if not walk.text().is_empty():
 			snapshot.show_move_mode = false
 			snapshot.note = walk
-	if _corner_cell != Vector2i(-1, -1):
+	if not _blocked_reason.is_empty():
 		snapshot.show_move_mode = false
-		snapshot.target_note = tr("벽 모서리가 막힘")
+		snapshot.target_note = _blocked_reason
 	elif _selected_action == "jump":
 		snapshot.show_move_mode = false
 		snapshot.note = _jump_note(actor, actions)
@@ -762,8 +787,8 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 			return _keystone_note(snapshot, actor, actions, _preview_cell)
 		"rock_wall":
 			return _rock_wall_note(actor, actions)
-		"antlion":
-			return _antlion_note(actor, actions, _preview_cell)
+		"antlion", "sandstorm":
+			return _sand_note(actor, actions, _preview_cell)
 		"stone_armor":
 			return _stone_armor_note(actor, actions, _preview_cell)
 		"stone_fairy":
@@ -940,29 +965,45 @@ func _keystone_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions
 	return note.fact(tr("오브젝트는 자동 명중"))
 
 
-## 개미지옥 안내. 사거리 안인데 고를 수 없는 칸은 그 이유(시전자 칸 포함 등)를 보인다(마법사 문서).
-func _antlion_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("antlion")
-	var reason: String = actions.antlion_reason(actor, cell)
+## 개미지옥과 모래폭풍 안내. 누가 걸리거나 맞을지와 아군이 끼었는지를 시전하기 전에 보인다(마법사 문서).
+## 두 번째 집중이면 더 쓰는 마법 슬롯도 알린다.
+func _sand_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
+	var note: CombatActionNote = CombatActionNote.of(_selected_action)
+	if CombatActionRules.second_concentration_slots(actor, _selected_action) > 0:
+		note.fact(tr("두 번째 집중: 마법 슬롯 1"))
+	var reason: String = actions.sand_reason(actor, _selected_action, cell)
 	if not reason.is_empty():
 		# 사거리 밖(칸을 고르기 전 포함)은 고를 칸만, 사거리 안인데 막힌 칸은 이유를 덧붙인다.
-		return note.warn("" if reason == actions.out_of_range_text(actor, "antlion") else reason).pick(tr("중심 칸"))
-	return _caught(note, tr("대상: %s"), tr("아군도 걸림"), actions, actions.aim_area(actor, "antlion", cell)).confirm(tr("설치"))
+		return note.warn("" if reason == actions.out_of_range_text(actor, _selected_action) else reason).pick(tr("중심 칸"))
+	var caught: Array[CombatUnit] = _units_in(actor, actions, actions.aim_area(actor, _selected_action, cell))
+	note.fact(tr("대상: %s") % _names_of(caught))
+	var storm: bool = _selected_action == "sandstorm"
+	if storm:
+		var damage: Vector2i = CombatActionRules.sandstorm_damage_range(actor)
+		note.fact(tr("턴 시작 시 피해 %d~%d") % [damage.x, damage.y])
+	if caught.any(func(unit: CombatUnit) -> bool: return unit.is_ally):
+		note.warn(tr("아군도 맞음") if storm else tr("아군도 걸림"))
+	return note.confirm(tr("설치"))
 
 
-## 효과를 받는 칸의 유닛 이름. 아군이 있으면 ally_line으로 경고한다.
-func _caught(note: CombatActionNote, line: String, ally_line: String, actions: CombatActions, cells: Array[Vector2i]) -> CombatActionNote:
-	var names: Array[String] = []
-	var has_ally: bool = false
-	for cell: Vector2i in cells:
-		var unit: CombatUnit = actions.grid.unit_at(cell)
-		if unit != null:
-			names.append(unit.get_display_name())
-			has_ally = has_ally or unit.is_ally
-	return note.fact(line % (", ".join(names) if not names.is_empty() else tr("없음"))).warn(ally_line if has_ally else "")
+## 그 칸들에 선 유닛. 자기 모래에 영향을 받지 않는 시전자는 뺀다.
+func _units_in(caster: CombatUnit, actions: CombatActions, cells: Array[Vector2i]) -> Array[CombatUnit]:
+	return actions.units.filter(func(unit: CombatUnit) -> bool:
+		return unit != caster and unit.hit_points > 0 and unit.cell in cells)
 
 
-## 돌갑옷 안내. 사거리 안의 아군인데 고를 수 없으면 그 이유(이미 걸림, 높이 차)를 보인다.
+## 유닛 이름을 한 줄로. 같은 이름은 수로 묶는다.
+func _names_of(found: Array[CombatUnit]) -> String:
+	var counts: Dictionary[String, int] = {}
+	for unit: CombatUnit in found:
+		counts[unit.get_display_name()] = counts.get(unit.get_display_name(), 0) + 1
+	var names: PackedStringArray = []
+	for name: String in counts:
+		names.append(name if counts[name] == 1 else "%s ×%d" % [name, counts[name]])
+	return ", ".join(names) if not names.is_empty() else tr("없음")
+
+
+## 모래갑옷 안내. 사거리 안의 아군인데 고를 수 없으면 그 이유(이미 걸림, 높이 차)를 보인다.
 func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of("stone_armor")
 	var reason: String = actions.stone_armor_reason(actor, cell)
@@ -970,7 +1011,7 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 		return note.warn("" if reason == tr("%d칸 안의 아군만 고를 수 있음") % CombatActionRules.aim_range(actor, "stone_armor") else reason).pick(tr("아군 (본인 포함)"))
 	var target: CombatUnit = actions.grid.unit_at(cell)
 	return note.fact(tr("%s AC %d → %d") % [target.get_display_name(), actions.grid.armor_class(target),
-		actions.grid.armor_class(target) + CombatActionRules.STONE_ARMOR_BONUS]).confirm(tr("사용"))
+		actions.grid.armor_class(target) + CombatActionRules.stone_armor_bonus(actor)]).confirm(tr("사용"))
 
 
 ## 돌멩이 요정 안내. 고를 수 없는 칸이면 그 이유(높이 차, 빈 칸 아님)를 보인다.

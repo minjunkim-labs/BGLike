@@ -264,11 +264,12 @@ func _test_spell_slot_tooltip() -> void:
 	hud.refresh_actions(actions, "keystone", actor)
 	var tip: String = hud.spell_slot_label.tooltip_text
 	_check(hud.spell_slot_label.visible and "마법 슬롯 2/3" in tip
-		and "개미지옥" in tip and "바위 썰매" in tip,
-		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 두 스킬 표시: " + tip)
+		and "1칸 소모: 바위 썰매, 개미지옥 1턴 늘리기, 두 번째 집중" in tip,
+		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 곳 표시: " + tip)
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
-	_check(not (badges["antlion"] as Label).visible and _cost_text(costs["antlion"]) == "★",
+	_check(not (badges["rock_sled"] as Label).visible and _cost_text(costs["rock_sled"]) == "★"
+		and (badges["antlion"] as Label).text == "×1" and _cost_text(costs["antlion"]).is_empty(),
 		"마법 슬롯 스킬은 ★만 표시하고 별과 같은 남은 횟수는 되풀이하지 않음")
 	await process_frame
 	await process_frame
@@ -624,7 +625,7 @@ func _test_resources() -> void:
 	var card: Control = hud.get_node("UnitDetails") as Control
 	# 네 수가 모두 두 자리인 가장 넓은 때.
 	units[0].shield_points = 24
-	units[0].stone_armored = true
+	units[0].stone_armor_bonus = 2
 	units[0].armor = {"stats": {"defense_bonus": 5, "max_hit_points": 13}}
 	units[0].hit_points = units[0].get_max_hit_points()
 	hud.show_unit(units[0])
@@ -1165,11 +1166,11 @@ func _test_log_and_status() -> void:
 	await _test_status_hover_refresh()
 	# 개미지옥에 선 유닛의 칸에 마우스를 올리면 능력치를 펼치지 않아도 제약을 안내한다(마법사 문서 「개미지옥」 표시).
 	var antlion_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + 6)
-	actions.grid.antlion_cells.assign([units[2].cell])
+	actions.grounds.add(units[1], units[2].cell, "antlion", 13)
 	await _hover_point(antlion_point)
 	await create_timer(0.6).timeout
 	var hud_tooltip: HoverTooltip = hud._tooltip
-	_check(hud_tooltip.visible and "이동력 절반" in hud_tooltip.shown_text() and "힘 내성(10 이상)" in hud_tooltip.shown_text()
+	_check(hud_tooltip.visible and "이동력 절반" in hud_tooltip.shown_text() and "힘 내성(13 이상)" in hud_tooltip.shown_text()
 		and "명중굴림 불리" in hud_tooltip.shown_text(),
 		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
 	_check_tip_beside(battle, hud, "개미지옥 유닛")
@@ -1258,7 +1259,7 @@ func _test_log_and_status() -> void:
 	units[2].stealthed = false
 	await _hover_point(antlion_point)
 	# 마우스를 멈춘 채 장판이 사라지면 안내도 사라진다.
-	actions.grid.antlion_cells.clear()
+	actions.grounds.remove_kind("antlion")
 	battle.call("_update_turn_ui")
 	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥이 사라지면 유닛 호버 안내도 사라짐")
 	# 넘어진 아군은 턴 종료 위의 일어나기 버튼으로 이동력 절반을 내고 일어난다(#500 2a 설계 결정 5).
@@ -1838,14 +1839,14 @@ func _test_map_tip() -> void:
 	unit.is_ally = true
 	for turns: int in [2, 1]:
 		unit.status_effects.append(CombatUnit.StatusEffect.new("burn", unit, turns))
-	unit.stone_armored = true
+	unit.stone_armor_bonus = 2
 	unit.shield_points = 7
 	unit.shield_turns = 3
 	unit.battle_cry_bonus = 3
 	unit.battle_cry_turns = 2
 	var tips: Array = CombatStatusClock.status_entries(unit, 0).map(CombatStatusClock.map_tip)
 	_check(tips == ["화상 ×2 · 2턴\n턴 시작 시 중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제", "방어막 7 · 3턴\nHP보다 먼저 피해 흡수",
-		"돌갑옷 · AC +2\n이동 시 해제", "전투의 함성 · 명중 +3 · 2턴\n모든 명중굴림 +3"], "맵 상태 아이콘 설명: %s" % str(tips))
+		"모래갑옷 · AC +2\n이동 시 해제", "전투의 함성 · 명중 +3 · 2턴\n모든 명중굴림 +3"], "맵 상태 아이콘 설명: %s" % str(tips))
 	unit.free()
 
 

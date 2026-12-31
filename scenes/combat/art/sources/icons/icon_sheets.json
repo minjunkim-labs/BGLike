@@ -1069,6 +1069,38 @@
       ]
     },
     {
+      "file": "icon_sheet_6.png",
+      "dot": 10.5,
+      "icons": [
+        {
+          "name": "두 우물, 작은 칸",
+          "files": ["passives/two_wells.png"],
+          "brief": "The two stone wells at 16 dots, for the passive slot.",
+          "materials": ["warmstone", "steel", "teal"],
+          "cell": 6,
+          "grid": 16,
+          "drawn": [
+            "................",
+            "................",
+            "........sssss...",
+            ".......stqqqts..",
+            "..sssssmsTTTsm..",
+            ".stqqqtkemsmeE..",
+            ".ssTTTsmkeeeEE..",
+            ".emsssmekEeEEE..",
+            ".eeeeEEEkeeeEE..",
+            ".eEeeEEEkeeEEE..",
+            ".eeeeEEEkeeeEE..",
+            ".eeeEeEEk.......",
+            ".eeeeEEE........",
+            "..eeEEE.........",
+            "................",
+            "................"
+          ]
+        }
+      ]
+    },
+    {
       "file": "icon_sheet_4.png",
       "dot": 10.5,
       "icons": [

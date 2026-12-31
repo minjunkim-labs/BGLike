@@ -90,13 +90,17 @@ func _test_place_tips() -> void:
 	grid.pits.append(Vector2i(2, 2))
 	grid.water_cells.append(Vector2i(3, 2))
 	for kind: String in ["burn", "oil", "antlion"]:
-		f.actions.grounds.add(f.units[0], Vector2i(1, 3), kind)
+		f.actions.grounds.add(f.units[0], Vector2i(1, 3), kind, 13)
+	f.units[0].antlion_turns = 1
+	f.units[0].sandstorm_turns = 2
+	f.actions.grounds.add(f.units[0], Vector2i(1, 4), "sandstorm")
 	f.actions.grounds.add(f.units[0], Vector2i(2, 3), "fog", 10)
 	var cases: Dictionary[Vector2i, Array] = {
 		Vector2i(1, 1): ["나무 상자\n", "아이템", "내구도 2/6"], Vector2i(2, 1): ["바위\n", "굴리기"],
 		Vector2i(3, 1): ["바위벽\n", "내구도 20/20"], Vector2i(1, 2): ["나무\n", "불이 닿으면"],
 		Vector2i(2, 2): ["낭떠러지\n", "전투 불능"], Vector2i(3, 2): ["물 칸\n", "불리"],
-		Vector2i(1, 3): ["불 장판 · 2턴 지속\n", "기름 장판 · 3턴 지속\n", "4 이상", "개미지옥\n"],
+		Vector2i(1, 3): ["불 장판 · 2턴 지속\n", "기름 장판 · 3턴 지속\n", "4 이상", "개미지옥 · 1턴 지속\n"],
+		Vector2i(1, 4): ["모래폭풍 · 2턴 지속\n", "턴 시작 시 피해"],
 		Vector2i(2, 3): ["독안개 · 4턴 지속\n", "건강 내성"],
 	}
 	for cell: Vector2i in cases:
@@ -104,7 +108,7 @@ func _test_place_tips() -> void:
 		_check(cases[cell].all(func(part: String) -> bool: return part in text), "%s 칸 설명에 %s: %s" % [cell, cases[cell], text])
 	_check(f.actions.place_tips(Vector2i(8, 8)).is_empty() and f.actions.place_details(Vector2i(8, 8)).is_empty(), "평지에는 설명 없음")
 	_check(Array(f.actions.place_details(Vector2i(1, 3))) == ["불 장판: 진입 화상은 칸마다 턴당 1회", "기름 장판: 판정은 턴당 1회",
-		"기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음", "개미지옥: 나갈 때 힘 내성 10 이상\n실패 시 이동력 모두 소모"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
+		"기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음", "개미지옥: 나갈 때 힘 내성 13 이상\n실패 시 이동력 모두 소모", "개미지옥: 깐 마법사에게는 영향 없음"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
 
 
 func _dice_for(expected: Array[int], sides: Array, chances: Array[float] = []) -> ScriptedDice:
@@ -974,17 +978,18 @@ func _test_status_clock() -> void:
 		"CombatStatusClock HUD 상태 항목 생성")
 	# 다음 선택을 바꾸는 것만 머리 위에, 걸린 것은 모두 유닛 정보에 보인다.
 	var full: CombatUnit = f.units[1]
-	full.concentration_turns = 2
-	full.stone_armored = true
+	full.antlion_turns = 2
+	full.stone_armor_bonus = 2
 	full.pull_cooldown = 1
 	full.honor_recovery_hits = 1
-	var panel: Array = CombatStatusClock.status_entries(full, 1, ["antlion", "water"]).map(func(e: Dictionary) -> String: return e["id"])
-	_check(panel == ["concentration", "antlion", "water", "stone_armor", "phalanx", "honor_recovery", "cooldown"],
+	var sand: Array[Dictionary] = [CombatStatusClock.antlion_entry(13), CombatStatusClock.sandstorm_entry(Vector2i(2, 5))]
+	var panel: Array = CombatStatusClock.status_entries(full, 1, ["water"], sand).map(func(e: Dictionary) -> String: return e["id"])
+	_check(panel == ["concentration", "antlion", "sandstorm", "water", "stone_armor", "phalanx", "honor_recovery", "cooldown"],
 		"유닛 정보는 해로운 것, 이로운 것, 특성의 순서로 모두 보인다: %s" % str(panel))
 	_check(full.get_status_icons().map(func(e: Dictionary) -> String: return e["id"]) == ["concentration", "stone_armor"],
-		"머리 위에는 집중과 돌갑옷만 보인다")
+		"머리 위에는 집중과 모래갑옷만 보인다")
 	for id: String in panel:
-		var icons: Array = CombatStatusClock.status_entries(full, 1, ["antlion", "water"]).filter(func(e: Dictionary) -> bool: return e["id"] == id)
+		var icons: Array = CombatStatusClock.status_entries(full, 1, ["water"], sand).filter(func(e: Dictionary) -> bool: return e["id"] == id)
 		_check(CombatUnit.status_icon(icons[0]["icon"]) != null, "%s의 그림이 있다" % id)
 	full.clear_unit_effects()
 	warrior.disengaged = true
@@ -1723,6 +1728,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"keystone": ActionCost.new(1, 0, 0, 0, false),
 		"rock_wall": ActionCost.new(1, 0, 0, 0, false),
 		"antlion": ActionCost.new(1, 0, 0, 0, true),
+		"sandstorm": ActionCost.new(1, 0, 0, 0, true),
 		"rock_sled": ActionCost.new(1, 0, 0, 0, true),
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),

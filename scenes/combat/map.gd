@@ -47,6 +47,9 @@ var pit_rims: CombatPitRims
 var threat_counts: CombatThreatCounts
 ## 기름·불·독안개가 있는 칸.
 var _hazard_cells: Array[Vector2i] = []
+## 바람결이 도는 모래폭풍 그림과 지난 시간.
+var _storm_sprites: Array[Sprite2D] = []
+var _storm_time: float = 0.0
 ## 칸의 상태를 가려서 비쳐 보이게 한 장식.
 var _cell_faded: Array[Node2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
@@ -110,7 +113,10 @@ const PATH_GHOST_ALPHA: float = 0.45
 const ROCK_PATH_COLOR: Color = Color("f59e0b")
 const ROCK_HIT_COLOR: Color = Color("ef4444")
 ## 장판의 남은 턴을 세는 점의 색과 간격(논리px).
-const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("c4b5fd"), "oil": Color("968c79")}
+const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("c4b5fd"), "oil": Color("968c79"),
+	"antlion": Color("c88e6a"), "sandstorm": Color("f2e9d8")}
+## 모래폭풍 바람결이 도는 빠르기(초당 그림 수).
+const STORM_FPS: float = 7.0
 const PIP_STEP: float = 3.0
 ## 이동 경로의 기회 공격 사전 경고 아이콘 색(#733).
 const OPPORTUNITY_WARNING_BG: Color = Color(Color("4a1d24"), 0.92)
@@ -989,13 +995,18 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 	for marker: Node2D in _ground_markers:
 		marker.free()
 	_ground_markers.clear()
-	var pits: Array[Dictionary] = _antlion_pits(grounds)
-	_show_hazards(grounds, pits)
+	_storm_sprites.clear()
+	var pits: Array[Dictionary] = _sand_areas(grounds, "antlion")
+	var storms: Array[Dictionary] = _sand_areas(grounds, "sandstorm")
+	_show_hazards(grounds, pits + storms)
+	# 나중에 옮긴 그림이 더 아래로 간다. 그래서 폭풍의 바람결이 구덩이 위에 보인다.
+	_show_storms(storms, pits)
 	_show_antlions(pits)
+	set_process(not _storm_sprites.is_empty())
 
 
 ## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 맞닿은 독안개와 기름은 한 덩이로 이어진다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
-func _show_hazards(grounds: Array[CombatGrounds.Ground], pits: Array[Dictionary]) -> void:
+func _show_hazards(grounds: Array[CombatGrounds.Ground], sand: Array[Dictionary]) -> void:
 	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
 	_hazard_cells.assign(turns.keys())
 	for cell: Vector2i in turns:
@@ -1009,11 +1020,27 @@ func _show_hazards(grounds: Array[CombatGrounds.Ground], pits: Array[Dictionary]
 			sprite.region_filter_clip_enabled = true
 			# 높이가 달라도 잇는다. 불이 이어진 기름 칸을 높이와 상관없이 함께 태우기 때문이다.
 			var joined: Callable = func(near: Vector2i) -> bool: return turns.has(near) and turns[near].has(kind)
-			var over_pit: bool = pits.any(func(pit: Dictionary) -> bool: return pit.has(cell))
+			var over_pit: bool = sand.any(func(area: Dictionary) -> bool: return area.has(cell))
 			var thin: bool = kind == "fog" and (turns[cell].size() > 1 or over_pit)
 			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell, CombatGroundArt.ground_links(cell, joined), thin)
 			move_child(sprite.get_parent(), _grass_fringes.size())
+	for cell: Vector2i in _pip_turns(grounds, turns):
 		_add_turn_pips(cell, turns[cell])
+
+
+## 불·독안개·기름은 칸마다, 모래 장판은 화면에서 가장 앞쪽 칸 하나에만 남은 턴을 센다. turns에 모래의 몫을 더해 돌려준다.
+func _pip_turns(grounds: Array[CombatGrounds.Ground], turns: Dictionary[Vector2i, Dictionary]) -> Dictionary[Vector2i, Dictionary]:
+	var fronts: Dictionary[String, CombatGrounds.Ground] = {}
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind not in CombatGrounds.SAND_KINDS or ground.turns() <= 0:
+			continue
+		var area: String = "%s:%d" % [ground.kind, ground.source.get_instance_id()]
+		var front: CombatGrounds.Ground = fronts.get(area)
+		if front == null or ground.cell.x + ground.cell.y > front.cell.x + front.cell.y:
+			fronts[area] = ground
+	for front: CombatGrounds.Ground in fronts.values():
+		turns.get_or_add(front.cell, {})[front.kind] = front.turns()
+	return turns
 
 
 ## 칸마다 장판 종류와 남은 턴. 겹친 독안개는 하나로 치고 가장 오래 남는 기록을 센다.
@@ -1048,11 +1075,11 @@ func _add_turn_pips(cell: Vector2i, kinds: Dictionary) -> void:
 	_ground_markers.append(marker)
 
 
-## 구덩이마다 그릴 칸과 그 칸에 쓸 조각. 시전자마다 3×3 전체가 구덩이 하나로 이어지고, 막힌 칸의 나무나 상자는 그 위에 선다.
-func _antlion_pits(grounds: Array[CombatGrounds.Ground]) -> Array[Dictionary]:
+## 개미지옥이나 모래폭풍마다 그릴 칸과 그 칸에 쓸 조각. 시전자마다 3×3 전체가 하나로 이어지고, 막힌 칸의 나무나 상자는 그 위에 선다.
+func _sand_areas(grounds: Array[CombatGrounds.Ground], kind: String) -> Array[Dictionary]:
 	var cells_by_source: Dictionary[CombatUnit, Array] = {}
 	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind == "antlion":
+		if ground.kind == kind:
 			if not cells_by_source.has(ground.source):
 				cells_by_source[ground.source] = [] as Array[Vector2i]
 			cells_by_source[ground.source].append(ground.cell)
@@ -1077,6 +1104,33 @@ func _show_antlions(pits: Array[Dictionary]) -> void:
 			sprite.region_rect = pit[cell]
 			# 바닥 그림이므로 같은 칸의 높이 선·이동·사거리·위협 표시가 그 위에 보이게 맨 아래로 보낸다. 가장자리 풀만 덮는다.
 			move_child(sprite.get_parent(), _grass_fringes.size())
+
+
+## 모래폭풍도 바닥 그림이고 바람결이 돈다. 구덩이가 있는 칸은 바닥 모래를 빼고 바람결만 그려 아래가 비친다.
+func _show_storms(storms: Array[Dictionary], pits: Array[Dictionary]) -> void:
+	for storm: Dictionary in storms:
+		for cell: Vector2i in storm:
+			var sprite: Sprite2D = _add_ground_sprite("Sandstorm", cell, CombatGroundArt.SANDSTORM)
+			var over_pit: bool = pits.any(func(pit: Dictionary) -> bool: return pit.has(cell))
+			sprite.region_enabled = true
+			sprite.region_filter_clip_enabled = true
+			sprite.set_meta("storm_region", CombatGroundArt.storm_region(storm[cell], over_pit))
+			_storm_sprites.append(sprite)
+			move_child(sprite.get_parent(), _grass_fringes.size())
+	_turn_storms()
+
+
+func _process(delta: float) -> void:
+	_storm_time += delta
+	_turn_storms()
+
+
+func _turn_storms() -> void:
+	var frame: int = int(_storm_time * STORM_FPS) % CombatGroundArt.STORM_FRAMES
+	for sprite: Sprite2D in _storm_sprites:
+		var region: Rect2 = sprite.get_meta("storm_region")
+		region.position.y += frame * CombatGroundArt.TILE.y
+		sprite.region_rect = region
 
 
 ## 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.

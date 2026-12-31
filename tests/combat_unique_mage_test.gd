@@ -33,7 +33,7 @@ func _run() -> void:
 	_test_43_48_requirements_and_drops()
 	await _test_43_48_preparation_buttons()
 	_test_44_equip_swap_slots()
-	_test_45_three_casts()
+	await _test_45_three_casts()
 	_test_46_slot_save()
 	_test_47_attack_bonus_on_intelligence()
 	_test_50_shield_absorbs_and_label()
@@ -158,13 +158,10 @@ func _test_45_three_casts() -> void:
 	_check(actions.rock_wall(mage, Vector2i(4, 4)) and mage.spell_slots == 3, "소마법은 슬롯을 쓰지 않는다")
 	for step: int in range(3):
 		mage.action_left = 1
-		if mage.concentration_turns > 0:
-			actions.status_clock.end_concentration(mage, "")
-		var cast: bool = actions.antlion(mage, Vector2i(3, 7))
+		var cast: bool = await actions.rock_sled(mage, mage.cell, mage.cell + Vector2i(0, 1 if step % 2 == 0 else -1))
 		_check(cast and mage.spell_slots == 2 - step, "%d번째 시전 뒤 %d칸" % [step + 1, 2 - step])
 	mage.action_left = 1
-	actions.status_clock.end_concentration(mage, "")
-	_check(not actions.can_use(mage, "antlion") and not actions.can_use(mage, "rock_sled"), "3번 쓰면 더 쓸 수 없다")
+	_check(not actions.can_use(mage, "rock_sled"), "3번 쓰면 더 쓸 수 없다")
 
 
 func _test_46_slot_save() -> void:

@@ -165,31 +165,27 @@ func _test_walks() -> void:
 	await _close()
 
 
-## 걸으며 바뀐 것을 모두 함께 되돌린다: 집중과 개미지옥, 돌갑옷, 일어서기, 화상, 불 장판의 진입 기록, 주운 아이템, 무빙샷 준비.
+## 걸으며 바뀐 것을 모두 함께 되돌린다: 모래갑옷, 일어서기, 화상, 불 장판의 진입 기록, 주운 아이템, 무빙샷 준비.
 func _test_restores_everything() -> void:
 	await _open(MAGE, WARRIOR)
 	var actor: CombatUnit = _turns.current_unit
 	var cell: Vector2i = _calm_cell(1)
 	var far: Vector2i = _calm_cell(_actions.move_budget(actor))
-	actor.concentration_turns = 2
-	actor.stone_armored = true
+	actor.stone_armor_bonus = 2
 	actor.moving_shot_ready = true
 	actor.overloaded = false
 	actor.status_effects.append(CombatUnit.StatusEffect.new("burn", _units[2], 2, 0))
 	_actions.grid.water_cells.append(cell)
-	_actions.grounds.add(actor, _units[3].cell, "antlion")
 	_actions.grounds.add(_units[2], cell, "burn")
 	_actions.grounds.load_entries(_actions.save_state().grounds, _units)
 	_actions.floor_loot.drop(cell, _actions.loot.make_item("healing_potion"))
 	var before: Dictionary = _state()
-	_check(not _actions.grid.antlion_cells.is_empty(), "개미지옥이 깔림")
 	await _walk(cell)
-	_check(actor.concentration_turns == 0 and not actor.stone_armored and _actions.grid.antlion_cells.is_empty()
-		and _actions.floor_loot.picked.size() == 1 and actor.get_status_count("burn") == 0 and not actor.moving_shot_ready
+	_check(actor.stone_armor_bonus == 0 and _actions.floor_loot.picked.size() == 1 and actor.get_status_count("burn") == 0 and not actor.moving_shot_ready
 		and _state() != before, "걸으며 여러 가지가 바뀜")
 	_battle.call("_undo_move")
 	_check(_state() == before, "걸으며 바뀐 것을 모두 되돌림")
-	_check(not _actions.grid.antlion_cells.is_empty() and _actions.floor_loot.picked.is_empty(), "개미지옥과 아이템이 돌아옴")
+	_check(_actions.floor_loot.picked.is_empty(), "아이템이 돌아옴")
 	_battle.get("selection").reset()
 
 	actor.fallen = true

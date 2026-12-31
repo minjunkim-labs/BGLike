@@ -4,7 +4,7 @@ extends RefCounted
 
 ## 2클릭 또는 재선택, 혹은 즉시 실행으로 확정된 실행 명령.
 class Command extends RefCounted:
-	enum Kind { NONE, STAND_UP, SELF, MOVE, JUMP, MOVING_SHOT, AIM, FACING, TARGET, PROP }
+	enum Kind { NONE, STAND_UP, SELF, MOVE, JUMP, MOVING_SHOT, AIM, FACING, TARGET, PROP, END_CONCENTRATION, EXTEND_CONCENTRATION }
 
 	var kind: Kind = Kind.NONE
 	var action: String = ""
@@ -188,7 +188,7 @@ func _init() -> void:
 	resolution.on_land_water = status_clock.clear_burn_in_water
 	resolution.on_land_ground = grounds.apply_to_unit.bind(true)
 	status_clock.bind(resolution, grounds.clear_entered_for, grounds.apply_to_unit,
-		grounds.tick_persistent, grounds.has_persistent_for, grounds.remove_antlion)
+		grounds.tick_persistent, grounds.has_persistent_for, grounds.remove_sand)
 	grounds.bind(resolution, status_clock)
 	props.bind(resolution, status_clock, _spend_aegisal, _arm_moving_shot)
 
@@ -373,6 +373,10 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 	match command.kind:
 		Command.Kind.STAND_UP:
 			return stand_up(actor)
+		Command.Kind.END_CONCENTRATION:
+			return end_concentration(actor, command.action)
+		Command.Kind.EXTEND_CONCENTRATION:
+			return extend_concentration(actor, command.action)
 		Command.Kind.SELF:
 			if command.action == "vine_pull":
 				return await vine_pull(actor)
@@ -395,8 +399,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return await keystone(actor, command.cell)
 				"rock_wall":
 					return rock_wall(actor, command.cell)
-				"antlion":
-					return antlion(actor, command.cell)
+				"antlion", "sandstorm":
+					return cast_sand(actor, command.action, command.cell)
 				"stone_armor":
 					return stone_armor(actor, command.cell)
 				"stone_fairy":
@@ -481,9 +485,9 @@ func is_over() -> bool:
 
 
 ## 이번 턴에 도착할 수 있는 칸과 이동 비용. 현재 칸과 점유 칸은 빠진다.
-## 넘어진 유닛은 일어서기 비용을 뺀 이동력으로 걸을 수 있는 칸을 본다.
+## 넘어진 유닛은 일어서기 비용을 뺀 이동력으로 걸을 수 있는 칸을 본다. 집중하는 동안에는 이동할 수 없다.
 func reachable_cells(actor: CombatUnit) -> Dictionary[Vector2i, int]:
-	if not status_clock.can_move_now(actor):
+	if not status_clock.can_move_now(actor) or not actor.concentrations().is_empty():
 		return {}
 	var budget: int = move_budget(actor)
 	if budget < 0:
@@ -630,7 +634,7 @@ func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int =
 	# 넘어졌어도 걸어가면 일어선다. 일어서기 비용은 move_budget이 뺀다.
 	if (actor == null or not actor.is_ally
 			or not (status_clock.can_act(actor) if stand == actor.cell else status_clock.can_move_now(actor))
-			or not CombatActionRules.is_ready(actor, action, true, stand != actor.cell)
+			or not CombatActionRules.is_ready(actor, action)
 			or (actor.movement_left if spent == 0 else move_budget(actor) - spent) < CombatActionRules.movement_cost(action)
 			or actor.bonus_action_left < CombatActionRules.bonus_cost(action) + CombatActionRules.bonus_cost(travel)):
 		return cells
@@ -860,14 +864,9 @@ func slip_note(unit: CombatUnit, path: Array[Vector2i]) -> String:
 	return grounds.slip_note(unit, path)
 
 
-## 출발 칸에서 떠나며 생기는 일의 안내: 집중 끝, 개미지옥 이동력 절반·탈출 판정. 없으면 빈 문자열이다.
+## 출발 칸에서 떠나며 생기는 일의 안내: 개미지옥 이동력 절반·탈출 판정. 없으면 빈 문자열이다.
 func leave_note(unit: CombatUnit) -> String:
-	var notes: Array[String] = []
-	if unit.concentration_turns > 0:
-		notes.append(tr("이동하면 집중이 끝나고 개미지옥이 사라짐"))
-	if grounds.antlion_holds(unit):
-		notes.append(tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 %d 이상") % CombatGrounds.ESCAPE_DC)
-	return "\n".join(notes)
+	return tr("개미지옥: 이동력 절반 · 떠날 때 힘 내성 %d 이상") % grounds.antlion_dc_at(unit) if grounds.antlion_holds(unit) else ""
 
 
 ## 유닛이 없는 칸에 마우스를 올렸을 때 그 칸의 사물, 장판, 지형. 하나가 글 하나이고 첫 줄이 이름이다. 평지는 비어 있다.
@@ -921,7 +920,7 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 		or action not in CombatActionRules.UNIT_TARGET_ACTIONS
 		or (actor.is_ally == target.is_ally and action != "shove")
 		or (action == "arrow_barrage" and mini(actor.aegisal_left, loot.barrage_cap_for(actor)) < 2)
-		or not CombatActionRules.is_ready(actor, action, true, from_cell != Vector2i(-1, -1) and from_cell != actor.cell)
+		or not CombatActionRules.is_ready(actor, action)
 		or not grid.can_target(actor, target, action, from_cell, check_cover)):
 		return false
 	# 은신 유닛은 적이 지정할 수 없다. 같은 편(플레이어의 밀치기 등)은 막지 않는다.
@@ -953,13 +952,13 @@ func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vec
 	elif action == "rock_wall":
 		var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 		# 행동이 남았으면 벽을 세울 칸을, 보조 행동이 남았으면 거리와 상관없이 해제할 내 벽을 고른다.
-		var placing: bool = CombatActionRules.is_ready(actor, "rock_wall", true, from_cell != Vector2i(-1, -1))
+		var placing: bool = CombatActionRules.is_ready(actor, "rock_wall")
 		cells = cells.filter(func(cell: Vector2i) -> bool: return placing and can_place_wall(origin, cell))
 		if can_dismiss_walls(actor):
 			for wall: CombatGrid.Prop in props.walls_of(actor):
 				cells.append(wall.cell)
-	elif action == "antlion":
-		cells = cells.filter(func(cell: Vector2i) -> bool: return antlion_reason(actor, cell, from_cell).is_empty())
+	elif action in CombatGrounds.SAND_KINDS:
+		cells = cells.filter(func(cell: Vector2i) -> bool: return sand_reason(actor, action, cell, from_cell).is_empty())
 	elif action == "stone_armor":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return stone_armor_reason(actor, cell, from_cell).is_empty())
 	elif action == "stone_fairy":
@@ -987,7 +986,7 @@ func rock_sled_destinations(target: CombatUnit) -> Array[Vector2i]:
 	return cells
 
 
-## 돌갑옷 대상 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 아군 0~3칸, 높이 차 1 이하, 중첩 없음).
+## 모래갑옷 대상 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 아군 0~3칸, 높이 차 1 이하, 중첩 없음).
 func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
 	var target: CombatUnit = actor if cell == origin else grid.unit_at(cell)
@@ -996,8 +995,8 @@ func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 		return tr("%d칸 안의 아군만 고를 수 있음") % CombatActionRules.aim_range(actor, "stone_armor")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("높이가 2 이상 차이 남")
-	if target.stone_armored:
-		return tr("이미 돌갑옷이 걸려 있음")
+	if target.stone_armor_bonus > 0:
+		return tr("이미 모래갑옷이 걸려 있음")
 	return ""
 
 
@@ -1006,16 +1005,16 @@ func out_of_range_text(actor: CombatUnit, action: String) -> String:
 	return tr("사거리 %d~%d칸 밖") % [CombatActionRules.aim_min_range(action), CombatActionRules.aim_range(actor, action)]
 
 
-## 개미지옥 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 2~3, 높이 차 1 이하).
-## 최소 사거리가 2라 3×3에 시전자 칸이 들어가지 않는다.
-func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
+## 개미지옥과 모래폭풍의 가운데 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 높이 차 1 이하).
+## 시전자는 자기 모래에 영향을 받지 않아 3×3에 시전자 칸이 들어가도 된다.
+func sand_reason(actor: CombatUnit, action: String, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "antlion"),
-			CombatActionRules.aim_min_range("antlion"))):
-		return out_of_range_text(actor, "antlion")
+	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, action),
+			CombatActionRules.aim_min_range(action))):
+		return out_of_range_text(actor, action)
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("높이가 2 이상 차이 남")
-	if grounds.antlion_sites(cell).is_empty():
+	if grounds.sand_sites(cell).is_empty():
 		return tr("깔 수 있는 칸이 없음")
 	return ""
 
@@ -1026,10 +1025,10 @@ func can_aim(actor: CombatUnit, action: String, cell: Vector2i, from_cell: Vecto
 
 ## 목표 칸 기준 영역: 반경 안에서 목표 칸 바닥과 높이 차 1 이하인 고를 수 있는 칸. 목표 칸이 유효하지 않으면 비어 있다.
 func aim_area(actor: CombatUnit, action: String, cell: Vector2i) -> Array[Vector2i]:
-	if actor != null and action == "antlion":
+	if actor != null and action in CombatGrounds.SAND_KINDS:
 		var sites: Array[Vector2i] = []
 		if can_aim(actor, action, cell):
-			sites = grounds.antlion_sites(cell)
+			sites = grounds.sand_sites(cell)
 		return sites
 	if actor == null or action not in CombatActionRules.AIM_RADII:
 		return []
@@ -1142,7 +1141,9 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return ""
 	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
 	if shortfall == CombatActionRules.Shortfall.CONCENTRATING:
-		return tr("집중 중에는 쓸 수 없음")
+		return CombatActionRules.concentration_block(actor, action)
+	if shortfall == CombatActionRules.Shortfall.SPELL_SLOT:
+		return tr("두 번째 집중: 마법 슬롯 1 필요")
 	if shortfall == CombatActionRules.Shortfall.USES:
 		if action in CombatActionRules.POTION_ITEM:
 			return tr("보유 물약 없음")
@@ -1196,8 +1197,7 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	if not can_move(actor, destination):
 		return false
-	# 이동을 시도하면 집중이 끝난다(마법사 문서). 걸음보다 먼저 개미지옥이 사라진다. 돌갑옷도 이동을 시작하면 사라진다.
-	status_clock.end_concentration(actor, tr("이동"))
+	# 모래갑옷은 이동을 시작하면 사라진다.
 	status_clock.break_stone_armor(actor)
 	# 넘어진 유닛은 걷기 시도에 일어서기 비용을 먼저 낸다 (궁수 문서).
 	if actor.fallen and not stand_up(actor):
@@ -1404,10 +1404,10 @@ func own_wall_at(caster: CombatUnit, cell: Vector2i) -> CombatGrid.Prop:
 	return prop if prop != null and prop.kind == "rock_wall" and prop.caster == caster else null
 
 
-## 내 바위벽을 해제할 자원이 있는지. 따로 버튼이 없고 바위벽 스킬이 보조 행동으로 한다. 집중 중에는 하지 못한다.
+## 내 바위벽을 해제할 자원이 있는지. 따로 버튼이 없고 바위벽 스킬이 보조 행동으로 한다. 집중이 바위벽을 막으면 해제도 못 한다.
 func can_dismiss_walls(actor: CombatUnit) -> bool:
 	return (CombatActionRules.belongs_to(actor, "rock_wall") and actor.bonus_action_left > 0
-		and actor.concentration_turns == 0)
+		and CombatActionRules.concentration_block(actor, "rock_wall").is_empty())
 
 
 ## 바위벽(마법사, 행동, 슬롯 0): 칸에 높이 2의 바위벽을 세운다. 한도를 넘으면 가장 오래된 벽이 사라진다.
@@ -1467,22 +1467,54 @@ func wall_openings(wall: CombatGrid.Prop) -> Dictionary:
 	return openings
 
 
-## 개미지옥(마법사, 행동·마법 슬롯 1): 3×3 장판을 깔고 집중을 시작한다. 집중이 끝나면 장판이 사라진다.
-func antlion(actor: CombatUnit, cell: Vector2i) -> bool:
-	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "antlion")
-			or not can_aim(actor, "antlion", cell)):
+## 개미지옥과 모래폭풍(마법사, 행동): 3×3 장판을 깔고 집중을 시작한다. 집중이 끝나면 장판이 사라진다.
+## 다른 집중을 유지하는 중이면 마법 슬롯 1도 쓴다(CombatActionRules.pay).
+func cast_sand(actor: CombatUnit, action: String, cell: Vector2i) -> bool:
+	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, action)
+			or not can_aim(actor, action, cell)):
 		return false
-	CombatActionRules.pay(actor, "antlion")
-	gestured.emit(actor, cell, "antlion")
-	grounds.place_antlion(actor, cell)
-	status_clock.start_concentration(actor)
-	logged.emit(tr("%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(),
-		CombatActionRules.CONCENTRATION_TURNS, actor.spell_slots])
+	CombatActionRules.pay(actor, action)
+	gestured.emit(actor, cell, action)
+	# 장판이 남은 턴을 시전자의 집중에서 읽으므로 집중을 먼저 시작한다.
+	status_clock.start_concentration(actor, action)
+	grounds.place_sand(actor, cell, action)
+	logged.emit(tr("%s 집중 시작: %s %d턴") % [actor.get_display_name(), CombatActionRules.NAMES[action],
+		actor.concentration_left(action)])
 	changed.emit()
 	return true
 
 
-## 돌갑옷(마법사, 보조 행동, 전투마다 2회): 아군 한 명(본인 포함)의 AC를 대상이 이동하기 전까지 올린다.
+## 집중 하나를 끝낸다(마법사 문서 「집중」). 자기 턴에 비용 없이 하고, 넘어져 있어도 된다.
+func end_concentration(actor: CombatUnit, skill: String) -> bool:
+	if not status_clock.can_move_now(actor) or skill not in actor.concentrations():
+		return false
+	status_clock.end_concentration(actor, skill)
+	return true
+
+
+## 집중을 1턴 늘리지 못하는 까닭. 늘릴 수 있으면 빈 글이다.
+func extend_reason(actor: CombatUnit, skill: String) -> String:
+	if not status_clock.can_move_now(actor) or skill not in actor.concentrations():
+		return tr("이 캐릭터의 턴에만 쓸 수 있음")
+	if skill not in CombatActionRules.EXTENDABLE_CONCENTRATIONS:
+		return tr("늘릴 수 없음")
+	if actor.concentration_left(skill) >= CombatActionRules.max_concentration_turns(skill):
+		return tr("이번 턴에 이미 늘림")
+	return tr("마법 슬롯을 모두 씀") if actor.spell_slots <= 0 else ""
+
+
+## 집중을 1턴 늘린다(마법사 문서 「개미지옥」). 행동 없이 마법 슬롯 1만 쓰고, 다른 동작을 막는 집중 중에도 된다.
+func extend_concentration(actor: CombatUnit, skill: String) -> bool:
+	if not extend_reason(actor, skill).is_empty():
+		return false
+	actor.spell_slots -= 1
+	actor.set(CombatActionRules.CONCENTRATION_COUNTERS[skill], actor.concentration_left(skill) + 1)
+	logged.emit(tr("%s %s: 1턴 늘림 · 마법 슬롯 %d칸 남음") % [actor.get_display_name(), CombatActionRules.NAMES[skill], actor.spell_slots])
+	changed.emit()
+	return true
+
+
+## 모래갑옷(마법사, 보조 행동, 전투마다 2회): 아군 한 명(본인 포함)의 AC를 대상이 이동하기 전까지 올린다.
 func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "stone_armor")
 			or not can_aim(actor, "stone_armor", cell)):
@@ -1490,10 +1522,10 @@ func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 	var target: CombatUnit = grid.unit_at(cell)
 	CombatActionRules.pay(actor, "stone_armor")
 	gestured.emit(actor, cell, "stone_armor")
-	target.stone_armored = true
-	logged.emit(tr("%s 돌갑옷: %s AC +%d · %d회 남음") % [actor.get_display_name(), target.get_display_name(),
-		CombatActionRules.STONE_ARMOR_BONUS, actor.stone_armor_left])
-	icon_feedback.emit(target, "stone_armor", "+%d" % CombatActionRules.STONE_ARMOR_BONUS)
+	target.stone_armor_bonus = CombatActionRules.stone_armor_bonus(actor)
+	logged.emit(tr("%s 모래갑옷: %s AC +%d · %d회 남음") % [actor.get_display_name(), target.get_display_name(),
+		target.stone_armor_bonus, actor.stone_armor_left])
+	icon_feedback.emit(target, "stone_armor", "+%d" % target.stone_armor_bonus)
 	changed.emit()
 	return true
 
@@ -1551,7 +1583,7 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 바위 썰매(마법사, 행동·마법 슬롯 1): 아군 한 명(본인 포함)을 목적지까지 옮긴다. 마법사 문서대로 이동이 아니라서
-## 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥과 기름의 이탈 판정을 건너뛰고, 돌갑옷과 집중을 끝내지 않는다.
+## 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥과 기름의 이탈 판정을 건너뛰고, 모래갑옷과 집중을 끝내지 않는다.
 ## 지나는 칸의 장판·아이템은 건드리지 않고, 도착한 칸에서만 물·불·독안개·떨어진 아이템을 처리한다.
 func rock_sled(actor: CombatUnit, cell: Vector2i, destination: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_sled")
