@@ -107,6 +107,7 @@ func _run() -> void:
 	await _test_crust_wave_push()
 	await _test_crust_wave_blockers()
 	await _test_crust_wave_falls()
+	await _test_crust_wave_restart()
 	await _test_crust_wave_selection()
 	_test_crust_wave_save()
 	_test_rock_sled_aim()
@@ -1297,6 +1298,21 @@ func _test_crust_wave_selection() -> void:
 	_check("지각 해일" in "\n".join(CombatSkillGuide.ability_uses(warrior, CombatUnit.Ability.AGILITY)), "아군의 민첩 내성에도 적음")
 
 
+## 밀린 결과를 알리는 사이에 전투를 새로 시작하면 옛 대상의 내성굴림을 하지 않는다.
+func _test_crust_wave_restart() -> void:
+	var f: Fixture = _fixture()
+	f.units[2].cell = Vector2i(4, 4)
+	f.actions.grid.blocked_cells.append(Vector2i(6, 4))
+	f.actions.dice = _dice([2], [20])
+	var started: int = f.actions.resolution.revision
+	var restart: Callable = func() -> void:
+		if f.units[2].cell == Vector2i(5, 4) and f.actions.resolution.revision == started:
+			f.actions.initialize(f.units, f.turns)
+	f.actions.changed.connect(restart)
+	_check(await f.actions.crust_wave(f.units[0], Vector2i(9, 4)) and f.actions.last_save == null and not f.units[2].is_stunned,
+		"새 전투에는 앞 전투의 내성굴림이 없음")
+
+
 ## 강화한 팔랑크스는 밀린 뒤의 자리에서 내성굴림에 더하므로 기절 확률도 그 자리로 센다.
 func _test_crust_wave_phalanx_preview() -> void:
 	var f: Fixture = _fixture()
@@ -1644,6 +1660,10 @@ func _test_stone_fairy_upgrade() -> void:
 	var hardy: Dictionary = state.duplicate(true)
 	hardy.units[5].hit_points = 11
 	_check(not CombatSnapshot.is_valid_combat(hardy, 9, lookup, loot), "두 번째 요정의 HP도 솜씨 면 수까지")
+	var both: Dictionary = state.duplicate(true)
+	both.units[4].hit_points = 5
+	both.turns.order.append(4)
+	_check(not CombatSnapshot.is_valid_combat(both, 9, lookup, loot), "살아 있는 요정이 둘이면 거부")
 	var unused: Dictionary = state.duplicate(true)
 	unused.units[0].stone_fairy_left = 1
 	_check(not CombatSnapshot.is_valid_combat(unused, 9, lookup, loot), "요정이 쓴 횟수보다 많으면 거부")
