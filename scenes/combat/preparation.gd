@@ -1043,8 +1043,11 @@ func _scroll_detail(delta: float) -> void:
 	if scroll == null:
 		scroll = detail.get_parent() as ScrollContainer
 	_scroll_rest += Input.get_axis(&"description_up", &"description_down") * HoverTooltip.SCROLL_SPEED * delta / Engine.time_scale
-	scroll.scroll_vertical += int(_scroll_rest)
-	_scroll_rest -= int(_scroll_rest)
+	var step: int = int(_scroll_rest)
+	_scroll_rest -= step
+	# 값을 다시 적으면 두 손가락으로 1픽셀보다 적게 움직인 만큼이 잘리므로 움직일 때만 적는다.
+	if step != 0:
+		scroll.get_v_scroll_bar().value += step
 
 
 func _show_drag_hint(data: Dictionary) -> void:
