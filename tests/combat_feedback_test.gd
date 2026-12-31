@@ -702,6 +702,7 @@ func _test_popup_spares_units(presentation: CombatPresentation) -> void:
 	random.seed = 1231
 	var covered: Array[String] = []
 	var distant: Array[String] = []
+	var gaps: Array[float] = []
 	for trial: int in range(60):
 		var cells: Array[Vector2i] = []
 		for x: int in range(3, 7):
@@ -725,6 +726,8 @@ func _test_popup_spares_units(presentation: CombatPresentation) -> void:
 			# 열한 유닛이 열여섯 칸에 붙어 서고 위에 HUD까지 있는 자리가 가장 멀다(약 52).
 			if shown.get_center().distance_to(head) > 56.0 * scale:
 				distant.append("%d: %s, 머리 %s" % [trial, shown, head])
+			# 옆에 뜰 때도 맞은 유닛에 붙는다.
+			gaps.append(_gap_to_unit(target, popups[0].get_rect()))
 		for popup: CombatPopup in popups:
 			for step: int in range(48):
 				if not _covered_units(popup).is_empty():
@@ -734,6 +737,9 @@ func _test_popup_spares_units(presentation: CombatPresentation) -> void:
 		presentation.clear_feedback()
 	_check(covered.is_empty(), "팝업은 떠오르는 내내 유닛을 덮지 않는다: %s" % str(covered))
 	_check(distant.is_empty(), "보이는 유닛의 팝업은 머리 가까이에 뜬다: %s" % str(distant))
+	gaps.sort()
+	print("[POPUP_GAP] 맞은 유닛과의 틈(맵 px): 가운데값 %.1f, 90%% %.1f, 가장 큼 %.1f, %d개" % [gaps[gaps.size() / 2], gaps[gaps.size() * 9 / 10], gaps[-1], gaps.size()])
+	_check(gaps[gaps.size() / 2] <= 10.0 and gaps[gaps.size() * 9 / 10] <= 24.0, "빽빽이 붙어 서도 맞은 유닛에서 멀리 떨어지지 않는다: %s" % str(gaps))
 	for index: int in range(units.size()):
 		_place(units[index], saved[index])
 		units[index].hit_points = hit_points[index]
@@ -753,6 +759,26 @@ func _test_popup_makes_room(presentation: CombatPresentation, unit: CombatUnit) 
 	bar = Rect2(unit.overhead_rect().position + unit.position, unit.overhead_rect().size)
 	_check(not popup.get_rect().intersects(bar), "새로 걸린 상태 아이콘을 덮지 않게 비킨다: %s, %s" % [popup.get_rect(), bar])
 	unit.fallen = false
+	presentation.clear_feedback()
+	await process_frame
+	# 뜨는 순간 머리 위를 막던 창이 같은 프레임에 걷히면 머리 위로 간다.
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var note: Control = hud.note_tag
+	var spot: Vector2 = _head_point(unit)
+	var held: Array = [note.visible, note.position, note.size]
+	note.show()
+	note.global_position = spot - Vector2(80, 88)
+	note.size = Vector2(160, 88)
+	popup = presentation.show_feedback(unit, "12", presentation.call("_feedback_obstacles"))
+	var aside: float = absf(popup.get_rect().get_center().x - unit.position.x)
+	note.hide()
+	await process_frame
+	await process_frame
+	_check(aside > 3.0 and is_instance_valid(popup) and absf(popup.get_rect().get_center().x - unit.position.x) <= 1.0,
+		"막던 창이 바로 걷히면 숫자는 머리 위에 뜬다: 옆으로 %.1f → %s" % [aside, popup.get_rect()])
+	note.visible = held[0]
+	note.position = held[1]
+	note.size = held[2]
 	presentation.clear_feedback()
 	await process_frame
 	# 쌓인 팝업은 순서를 지킨 채 함께 올라간다.
@@ -896,6 +922,13 @@ func _watch_covered(presentation: CombatPresentation, seconds: float) -> Array[S
 					covered.append(line)
 	late.queue_free()
 	return covered
+
+
+## 팝업과 유닛(HP 바와 그려진 그림)의 빈틈(맵 px). 닿으면 0이다.
+func _gap_to_unit(unit: CombatUnit, rect: Rect2) -> float:
+	var body: Rect2 = unit.head_rect().expand(unit.position + Vector2(-9, unit.floor_offset_y)).expand(unit.position + Vector2(9, unit.floor_offset_y))
+	return Vector2(maxf(0.0, maxf(body.position.x - rect.end.x, rect.position.x - body.end.x)),
+		maxf(0.0, maxf(body.position.y - rect.end.y, rect.position.y - body.end.y))).length()
 
 
 func _head_point(unit: CombatUnit) -> Vector2:

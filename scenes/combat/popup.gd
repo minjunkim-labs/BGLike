@@ -46,6 +46,7 @@ var _art_size: Vector2 = Vector2.ZERO
 var _margin: float = 0.0
 var _glyphs: Array[Sprite2D] = []
 var _burst: Sprite2D
+var _starless: bool = false
 
 
 ## 아이콘과 문구로 종류를 고른다. words는 지금 언어의 낱말 → 종류다.
@@ -124,7 +125,7 @@ func reach() -> float:
 
 ## 큰 피해 뒤의 별빛이 숫자를 가운데에 두고 차지하는 크기. 별빛이 없으면 0이다.
 func star_size() -> Vector2:
-	return Vector2(GLYPHS.data["burst"]["cell"][0], GLYPHS.data["burst"]["cell"][1]) * ART_SCALE if _burst != null else Vector2.ZERO
+	return Vector2(GLYPHS.data["burst"]["cell"][0], GLYPHS.data["burst"]["cell"][1]) * ART_SCALE if _burst != null and not _starless else Vector2.ZERO
 
 
 ## 떠오르는 동안 지나는 자리 전체(부모 좌표).
@@ -143,10 +144,19 @@ func star_rect() -> Rect2:
 
 
 func drop_star() -> void:
-	if _burst == null:
-		return
-	_burst.free()
-	_burst = null
+	_starless = true
+	if _burst != null:
+		_burst.hide()
+
+
+## 자리를 다시 찾을 때, 아직 터지는 중이면 별빛도 다시 본다.
+func restore_star() -> void:
+	_starless = _burst == null or int(_time * FPS) >= int(GLYPHS.data["burst"]["frames"])
+
+
+## 뜬 지 몇 프레임 안 됐는지.
+func is_new() -> bool:
+	return _time < 0.1
 
 
 ## 지금 그림이 차지하는 자리(팝업 좌표). 별빛은 넣지 않는다.
@@ -260,5 +270,5 @@ func pose() -> void:
 		var burst: Dictionary = GLYPHS.data["burst"]
 		var cell: Vector2 = Vector2(burst["cell"][0], burst["cell"][1])
 		var frame: int = int(_time * FPS)
-		_burst.visible = frame < int(burst["frames"])
+		_burst.visible = frame < int(burst["frames"]) and not _starless
 		_burst.region_rect = Rect2(Vector2(cell.x * mini(frame, int(burst["frames"]) - 1), 0), cell)

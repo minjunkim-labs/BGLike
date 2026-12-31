@@ -1058,6 +1058,7 @@ func _place_feedback(unit: CombatUnit, popup: CombatPopup, obstacles: Array[Rect
 	popup.position = (_feedback_position(unit, popup, obstacles) / CombatPopup.ART_SCALE).round() * CombatPopup.ART_SCALE
 	popup.rise = float(popup.get_meta("feedback_rise", FEEDBACK_RISE))
 	popup.set_meta("feedback_anchor", _feedback_anchor(unit))
+	popup.set_meta("feedback_panels", _hud.feedback_obstacles())
 	popup.show()
 	popup.pose()
 
@@ -1108,6 +1109,11 @@ func _tend_feedback() -> void:
 		if unit == null or popup.has_meta("feedback_crowded"):
 			continue
 		var following: bool = unit in carried
+		# 맞은 순간에 대상을 보이던 정보창이 같은 프레임에 접히기도 한다. 방금 뜬 팝업이 창 때문에 밀려나 있었으면 다시 놓는다.
+		if (popup.is_new() and not following and _hud.feedback_obstacles() != popup.get_meta("feedback_panels")
+			and (popup.rise < FEEDBACK_RISE or _is_aside(unit, popup))):
+			_add_once(unsettled, unit)
+			continue
 		if following:
 			popup.set_meta("feedback_carried", SETTLE_FRAMES)
 		elif popup.has_meta("feedback_carried") and int(popup.get_meta("feedback_carried")) > 0:
@@ -1116,8 +1122,7 @@ func _tend_feedback() -> void:
 		elif popup.has_meta("feedback_carried"):
 			popup.remove_meta("feedback_carried")
 			# 떠난 자리에서 옆으로 밀려났던 팝업은 멈춘 자리에서 다시 머리 위로 간다.
-			var aside: float = absf(popup.get_rect().get_center().x - unit.head_rect().get_center().x)
-			if aside > SpotSearch.LEAN or _meets_wall(popup, popup.path_rect(), walls) or units.any(func(other: CombatUnit) -> bool: return other.occupies(popup.path_rect())):
+			if _is_aside(unit, popup) or _meets_wall(popup, popup.path_rect(), walls) or units.any(func(other: CombatUnit) -> bool: return other.occupies(popup.path_rect())):
 				_add_once(unsettled, unit)
 				continue
 		var drawn: Rect2 = popup.drawn_rect().grow(1.0)
@@ -1137,6 +1142,11 @@ func _tend_feedback() -> void:
 		popup.visible = not blocked
 	for unit: CombatUnit in unsettled:
 		_restack_feedback(unit)
+
+
+## 팝업이 머리 위가 아니라 옆에 있는지.
+func _is_aside(unit: CombatUnit, popup: CombatPopup) -> bool:
+	return absf(popup.get_rect().get_center().x - unit.head_rect().get_center().x) > SpotSearch.LEAN
 
 
 func _add_once(units: Array[CombatUnit], unit: CombatUnit) -> void:
@@ -1271,8 +1281,9 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 		blocked.append(area.grow(CombatPopup.PADDING))
 	var own_bar: Rect2 = unit.overhead_rect()
 	own_bar.position += unit.position
-	# 위가 좁으면 자기 HP 바에는 맞닿아도 된다.
-	blocked.append(own_bar if not unit.get_status_icons().is_empty() else own_bar.grow_side(SIDE_TOP, -1.0))
+	# 위가 좁으면 자기 HP 바에는 맞닿아도 된다. 쓰러진 대상은 HP 바가 사라져 그 자리까지 내려온다.
+	if unit.hit_points > 0:
+		blocked.append(own_bar if not unit.get_status_icons().is_empty() else own_bar.grow_side(SIDE_TOP, -1.0))
 	var search: SpotSearch = SpotSearch.new()
 	search.head_bottom = home.end.y
 	search.shapes = unit.body_shapes()
@@ -1284,6 +1295,7 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 		var bar: Rect2 = other.overhead_rect()
 		(search.bars if other.get_status_icons().is_empty() else blocked).append(Rect2(bar.position + other.position, bar.size))
 	search.size = popup.size
+	popup.restore_star()
 	search.star = popup.star_size()
 	search.view = to_map * viewport
 	# 둘레를 훑을 때는 둘레에 걸리는 것만 본다.
@@ -1294,13 +1306,15 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 		search.run(stacked, Vector2(base.x, minf(base.y, stacked.position.y - CombatPopup.PADDING - popup.size.y - 1.0)), true)
 	if search.cost == INF:
 		search.run(home, base, false)
-	if search.cost == INF and search.bare_cost < INF:
-		# 별빛까지 들어갈 자리가 없으면 숫자만 보인다.
+	if search.bare_cost < search.cost and (search.cost == INF or absf(search.spot.x - base.x) > SpotSearch.LEAN):
+		# 별빛까지 들어갈 자리가 없거나, 별빛 때문에 머리 옆으로 더 멀어지면 숫자만 보인다.
 		popup.drop_star()
 		search.use_bare()
 	if search.cost == INF:
 		search.run(home, base, false, SpotSearch.FINE_STEP, INF)
 	popup.remove_meta("feedback_crowded")
+	if search.cost < INF and not stacked.has_area():
+		search.hug(base.x)
 	if search.cost == INF:
 		popup.drop_star()
 		search.star = Vector2.ZERO
@@ -1382,7 +1396,17 @@ class SpotSearch extends RefCounted:
 				return not crowded
 		return false
 
+	## 고른 자리에서 막힐 때까지 x(머리 위 가운데) 쪽으로 붙인다. 옆에 뜬 숫자가 나무나 이웃의 것으로 보이지 않게 한다.
+	func hug(x: float) -> void:
+		while absf(spot.x - x) > LEAN:
+			var next: Vector2 = Vector2(move_toward(spot.x, x, CombatPopup.ART_SCALE), spot.y)
+			var area: Rect2 = Rect2(next, size).grow_individual(CombatPopup.PADDING, 1.0 + rise, CombatPopup.PADDING, 1.0)
+			if _way_out(area, true) > 0.0 or _hits(bars, area) or (star != Vector2.ZERO and _covers_body(Rect2(next + (size - star) / 2.0, star).grow(1.0))):
+				return
+			spot = next
+
 	func use_bare() -> void:
+		star = Vector2.ZERO
 		spot = bare_spot
 		rise = bare_rise
 		cost = bare_cost
