@@ -29,6 +29,7 @@ func _says(sentence: String, holds: bool) -> void:
 
 
 func _run() -> void:
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	var help: HelpScreen = (load("res://scenes/help.tscn") as PackedScene).instantiate() as HelpScreen
 	root.add_child(help)
 	help.open()
@@ -135,15 +136,8 @@ func _check_dice(help: HelpScreen) -> void:
 	_check("절대성공" not in " ".join(texts), "강화로 얻기 전에는 절대성공을 말하지 않음")
 	var warrior: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.WARRIOR)
 	created.append(warrior)
-	var plain: int = warrior.get_armor_class()
-	_check(plain == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.AGILITY)), "장비와 레벨이 없으면 AC는 민첩 표준값: %d" % plain)
-	warrior.dice_level = 2
-	_check(warrior.get_armor_class() == plain + 2, "AC는 표준값에 레벨을 더함")
-	warrior.dice_level = 0
-	var shove: int = CombatActionRules.save_dc(warrior, "shove")
-	warrior.dice_level = 2
-	_check(shove == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.STRENGTH))
-		and CombatActionRules.save_dc(warrior, "shove") == shove + 2, "DC는 표준값에 레벨을 더함")
+	_check(CombatActionRules.save_dc(warrior, "shove") == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.STRENGTH)),
+		"장비가 없으면 DC는 시전 능력치의 표준값")
 	var shown: Array = help.sections[2].find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 	_says("주사위마다 나오는 수", true)
 	for pair: Array in [[4, 2, 1, 3], [6, 4, 2, 6], [8, 6, 3, 9], [10, 8, 4, 12], [12, 10, 5, 15], [20, 15, 6, 24]]:
@@ -249,13 +243,15 @@ func _check_oil_and_rock() -> void:
 	warrior.refill_turn_resources()
 	_check(actions.create_oil(actions.units[1], HERE + Vector2i(2, 0)) and actions.get_grounds().size() == 5, "기름 그림은 십자 5칸")
 	var sides: int = warrior.get_ability_sides(CombatUnit.Ability.FINESSE)
-	actions.dice = ScriptedDice.new([3], [sides])
+	actions.dice = ScriptedDice.new([4], [sides])
 	await actions.move_to(warrior, HERE + Vector2i(1, 0))
 	_says("진입, 이탈: 내성굴림\n솜씨 4 이상\n실패 시 넘어짐", warrior.fallen)
 	actions = _fight()
 	warrior = actions.units[0]
 	warrior.refill_turn_resources()
 	actions.create_oil(actions.units[1], HERE + Vector2i(2, 0))
+	# 솜씨 d4는 3까지 나온다.
+	warrior.weapon = {"stats": {"finesse_modifier": 1}}
 	actions.dice = ScriptedDice.new([4], [sides])
 	await actions.move_to(warrior, HERE + Vector2i(1, 0))
 	_check(not warrior.fallen and warrior.cell == HERE + Vector2i(1, 0), "솜씨 굴림이 4면 넘어지지 않음")
@@ -265,10 +261,12 @@ func _check_oil_and_rock() -> void:
 		warrior.refill_turn_resources()
 		var victim: CombatUnit = actions.units[1]
 		victim.hit_points = 40
+		# 궁수의 민첩 d8은 9까지 나온다.
+		victim.weapon = {"stats": {"agility_modifier": 1}}
 		victim.cell = HERE + Vector2i(3, 0)
 		var rock: CombatGrid.Prop = actions.create_prop(HERE + Vector2i(1, 0), "rock")
 		var agility: int = victim.get_ability_sides(CombatUnit.Ability.AGILITY)
-		actions.dice = ScriptedDice.new([rolled - CombatChecks.step(agility) + 2], [agility])
+		actions.dice = ScriptedDice.new([rolled - 1 - CombatChecks.step(agility) + 2], [agility])
 		await actions.attack_prop(warrior, rock)
 		_check(victim.is_stunned == (rolled < 10), "3칸 앞까지 구른 바위에 맞고 민첩 굴림 %d" % rolled)
 	_says("공격하면 굴러감\n충돌: 민첩 내성 10 이상\n실패 시 기절", CombatProps.ROCK_STUN_DC == 10)

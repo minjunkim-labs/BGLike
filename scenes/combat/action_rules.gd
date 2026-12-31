@@ -73,7 +73,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"oil_throw": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n기름병 아이템: 소모하지 않음"),
 	"oil_bottle": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n소모: 기름병 1개"),
 	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중 | 칸 (빗나가도)\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 해제 | 기름, 불 제거\n4~6 | 화염 | 화상 1중첩 | 기름에 점화\n아군이 있는 칸: 조준 가능\n조준 불가: 가려진 칸"),
-	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n조준 불가: 가려진 칸\n폭발: 가려진 칸에도 닿음\n기름: 점화\n피해 보너스: 레벨과 솜씨를 한 번씩만 적용"),
+	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n조준 불가: 가려진 칸\n폭발: 가려진 칸에도 닿음\n기름: 점화"),
 	"reflex": TranslationServer.tr("사용 불가: 명중굴림이 없는 공격, 넘어진 동안"),
 	"whistle": TranslationServer.tr("맞지 않는 적: 가려진 적"),
 	"stealth": TranslationServer.tr("기회 공격: 받지 않음\n범위 공격, 장판: 맞음\n해제: 피해를 주는 공격을 쓰면"),
@@ -286,7 +286,9 @@ const DAMAGE_TYPES: Dictionary[String, DamageType] = {
 	"bow_bash": DamageType.PHYSICAL, "counter": DamageType.PHYSICAL,
 	"trick_arrow": DamageType.MAGIC, "firework_arrow": DamageType.MAGIC, "keystone": DamageType.MAGIC
 }
-## 피해 굴림값을 2로 나눠 올리는 동작. 굴림값 = max(1, 눈 + 주사위 레벨 + 장비의 피해 능력치 가감). 레벨은 한 번만 더한다(휩쓸기·쐐기돌).
+## 장난스러운 화살의 속성과 피해를 정하는 주사위. 능력치 주사위가 아니라 강화해도 커지지 않는다 (궁수 문서).
+const TRICK_ARROW_SIDES: int = 6
+## 피해 굴림값을 2로 나눠 올리는 동작. 굴림값 = max(1, 눈 + 장비의 피해 능력치 가감). 휩쓸기와 쐐기돌이 쓴다.
 const HALVED_DAMAGE_ACTIONS: Array[String] = ["sweep", "keystone"]
 
 
@@ -369,15 +371,13 @@ const SAVE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.AGILITY, "whistle": CombatUnit.Ability.WILL,
 	"vine_pull": CombatUnit.Ability.STRENGTH
 }
-## 스킬의 DC 보정. 지정이 없으면 0이다. 지금 있는 스킬은 모두 0이라 비어 있다.
-static var DC_BONUSES: Dictionary[String, int] = {}
+## 스킬의 DC 보정. 지정이 없으면 0이다. 몬스터 스킬의 2는 낮춘 몬스터의 명중 가산을 메워 DC를 그대로 둔다 (능력치 기획서 7장, #1222).
+static var DC_BONUSES: Dictionary[String, int] = {"spin": 2, "pull": 2, "fog": 2}
 ## 아군 스킬과 공용 동작의 아이콘. 48px 원본(64px 설계 격자)이다.
 const ICON_PATH: String = "res://scenes/combat/art/icons/skills/%s.png"
 const ITEM_ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 ## #362: 스킬과 정비 아이템 그림의 표시 크기(논리 px). 버튼·칸의 입력 영역은 각 화면이 따로 유지한다.
 const ICON_SIZE: int = 24
-## 패시브 칸의 아이콘은 32px 원본을 0.5배로 써 16 논리px다(#517). 칸 크기는 #910부터 28×28이다.
-const PASSIVE_ICON_SIZE: int = 16
 const PASSIVE_ICON_PATH: String = "res://scenes/combat/art/icons/passives/%s.png"
 
 
@@ -445,7 +445,7 @@ static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	if CombatLoot.is_item_granted_action(action):
 		return action in CombatLoot.granted_actions_for_unit(actor)
 	if CombatUnitDefinitions.is_class_action(action):
-		return action in definition.get("class_actions", [])
+		return action in definition.get("class_actions", []) and actor.growth.knows(action)
 	return true
 
 
@@ -574,7 +574,7 @@ static func combat_uses_text(actor: CombatUnit, action: String) -> String:
 	return TranslationServer.tr("전투마다 %d회 · %d회 남음") % [USES_PER_COMBAT[action], uses_left(actor, action)]
 
 
-## 장난스러운 화살의 지능 d6 눈 → 속성 (궁수 문서). 1은 삐끗(빈 문자열), 2~3 물, 4~6 화염.
+## 장난스러운 화살의 d6 눈 → 속성 (궁수 문서). 1은 삐끗(빈 문자열), 2~3 물, 4~6 화염.
 static func trick_attribute(face: int) -> String:
 	if face <= 1:
 		return ""
@@ -597,6 +597,8 @@ static func icon_of(action: String, actor: CombatUnit = null) -> Texture2D:
 	if action == "attack" and actor != null and actor.is_ranged_attack():
 		icon_id = "attack_bow"
 	var path: String = ICON_PATH % icon_id
+	if actor != null and actor.has_upgrade(action) and ResourceLoader.exists(ICON_PATH % (action + "_plus")):
+		path = ICON_PATH % (action + "_plus")
 	if not ResourceLoader.exists(path) and action in POTION_ITEM:
 		# 스킬 아이콘이 없는 물약류는 정비 화면의 아이템 아이콘을 쓴다(#576).
 		path = ITEM_ICON_PATH % action
@@ -606,9 +608,33 @@ static func icon_of(action: String, actor: CombatUnit = null) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
-## 패시브 칸의 아이콘. 없으면 null이라 칸이 이름 첫 글자로 되돌아간다.
+## 배우는 스킬 하나의 24px 그림. 패시브도 여기서는 같은 크기의 그림을 쓴다. 강화한 그림이 따로 있으면 그것이다.
+static func skill_icon_of(skill: String, upgraded: bool = false) -> Texture2D:
+	var path: String = ICON_PATH % (skill + "_plus")
+	if not upgraded or not ResourceLoader.exists(path):
+		path = ICON_PATH % skill
+	return load(path) as Texture2D if ResourceLoader.exists(path) else passive_icon_of(skill)
+
+
+## 화면에 적는 스킬 이름. 강화했으면 `이름+`나 강화한 이름이고, 아직 만들지 않은 스킬은 트리의 이름이다.
+static func skill_name(skill: String, growth: CombatGrowth) -> String:
+	var tree: CombatSkillTree = growth.tree()
+	var title: String = NAMES.get(skill, PASSIVE_NAMES.get(skill, ""))
+	if tree == null:
+		return title
+	if title.is_empty() and not tree.coming_skill(skill).is_empty():
+		title = tree.coming_skill(skill)[0]
+	if not growth.is_upgraded(skill):
+		return title
+	var renamed: String = tree.upgraded_name(skill)
+	return title + "+" if renamed.is_empty() else renamed
+
+
+## 패시브의 그림. 액티브 스킬처럼 `skills/`의 48px 원본을 먼저 찾고, 없으면 `passives/`의 32px 원본이다. 둘 다 없으면 null이라 칸이 이름 첫 글자로 되돌아간다.
 static func passive_icon_of(passive: String) -> Texture2D:
-	var path: String = PASSIVE_ICON_PATH % passive
+	var path: String = ICON_PATH % passive
+	if not ResourceLoader.exists(path):
+		path = PASSIVE_ICON_PATH % passive
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
@@ -677,7 +703,7 @@ static func shove_saves(actor: CombatUnit, target: CombatUnit) -> bool:
 	return not target.is_stunned and actor.is_ally != target.is_ally
 
 
-## 대상의 실제 내성 성공률. 내성 능력치 주사위, 주사위 레벨, 장비의 해당 능력치 가감, 방어 가산, 유리/불리와 절대면을 반영한다.
+## 대상의 실제 내성 성공률. 내성 능력치 주사위, 장비의 해당 능력치 가감, 방어 가산, 유리/불리와 절대면을 반영한다.
 static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -> float:
 	return CombatChecks.save_chance(target.get_ability_sides(SAVE_ABILITIES[action]), target.get_defense_bonus(),
 		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]),

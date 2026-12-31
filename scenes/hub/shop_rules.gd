@@ -64,7 +64,8 @@ func is_valid_state(data: Dictionary, catalog: CombatLoot, act_number: int, save
 	if not (data.deal in [HAGGLE, APPRAISE] and data.deal_ally >= 0 and data.deal_ally < saved_party.size()):
 		return false
 	var roller: Dictionary = saved_party[data.deal_ally]
-	var sides: int = int(CombatUnitDefinitions.for_unit(roller.kind, true)["abilities"][CombatUnit.Ability.INTELLIGENCE])
+	# 성장은 전투 칸을 검증할 때 이미 확인했다.
+	var sides: int = CombatUnit.saved_growth(roller, CombatUnit.SAVED_INT_LIMIT).sides(CombatUnit.Ability.INTELLIGENCE)
 	return (roller.hit_points > 0 and data.deal_face >= 1 and data.deal_face <= sides)
 
 
@@ -80,7 +81,7 @@ func has_dealt() -> bool:
 	return not deal.is_empty()
 
 
-## 흥정이나 감정에 굴리는 지능 주사위의 면 수. 레벨과 장비 가감은 쓰지 않는다.
+## 흥정이나 감정에 굴리는 지능 주사위의 면 수. 장비 가감은 쓰지 않는다.
 func die_sides(ally: int) -> int:
 	return party[ally].get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
 

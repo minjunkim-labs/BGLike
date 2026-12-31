@@ -424,32 +424,59 @@ func unit_granted_actions(unit: CombatUnit) -> Array[String]:
 	return granted
 
 
-func can_unit_def_equip(unit_def: Dictionary, item_or_id: Variant) -> bool:
+## 자란 주사위와 직업으로 낄 수 있는지. 필요한 주사위보다 크면 낄 수 있어, 강화가 낀 장비를 못 쓰게 만들지 않는다(#1223).
+func can_growth_equip(growth: CombatGrowth, item_or_id: Variant) -> bool:
 	var entry: Dictionary = _entry_from(item_or_id)
-	if entry.is_empty() or unit_def.is_empty():
+	if entry.is_empty():
 		return false
-	var abilities: Array = unit_def.get("abilities", [])
-	var requirements: Dictionary = entry.get("equip_requirements", {})
-	for ability_key: String in requirements:
-		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
-		if ability_index < 0 or ability_index >= abilities.size():
-			return false
-		if int(abilities[ability_index]) != int(requirements[ability_key]):
-			return false
+	return missing_requirement(growth, entry).is_empty() and _fits_range(growth, entry)
+
+
+## 근접 무기는 근접으로 싸우는 직업만, 원거리 무기는 멀리서 싸우는 직업만 낀다.
+static func _fits_range(growth: CombatGrowth, entry: Dictionary) -> bool:
 	var range_type: String = str(entry.get("range_type", ""))
-	if not range_type.is_empty():
-		var is_ranged: bool = bool(unit_def.get("is_ranged", int(unit_def.get("attack_range", 1)) > 1))
-		if range_type == "melee" and is_ranged:
-			return false
-		if range_type == "ranged" and not is_ranged:
-			return false
-	return true
+	if range_type.is_empty():
+		return true
+	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(growth.kind, growth.is_ally)
+	return bool(unit_def.get("is_ranged", int(unit_def.get("attack_range", 1)) > 1)) == (range_type == "ranged")
+
+
+## 무기의 종류. 방어구처럼 종류를 가리지 않으면 빈 글이다.
+func range_type_name(item_or_id: Variant) -> String:
+	match str(_entry_from(item_or_id).get("range_type", "")):
+		"melee":
+			return TranslationServer.tr("근접 무기")
+		"ranged":
+			return TranslationServer.tr("원거리 무기")
+	return ""
+
+
+## 무기 종류가 맞지 않으면 필요한 종류를 돌려준다. 주사위를 아무리 키워도 낄 수 없다.
+func range_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
+	return "" if _fits_range(unit.growth, _entry_from(item_or_id)) else range_type_name(item_or_id)
 
 
 func can_equip(unit: CombatUnit, item_or_id: Variant) -> bool:
-	if unit == null:
-		return false
-	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), item_or_id)
+	return unit != null and can_growth_equip(unit.growth, item_or_id)
+
+
+## 착용에 필요한 주사위 가운데 growth가 모자란 것. 능력치 이름과 면 수이고, 모두 갖췄으면 비어 있다.
+func missing_requirement(growth: CombatGrowth, item_or_id: Variant) -> Dictionary[CombatUnit.Ability, int]:
+	var missing: Dictionary[CombatUnit.Ability, int] = {}
+	var needed: Dictionary[CombatUnit.Ability, int] = requirements_of(item_or_id)
+	for ability: CombatUnit.Ability in needed:
+		if growth.sides(ability) < needed[ability]:
+			missing[ability] = needed[ability]
+	return missing
+
+
+## 착용에 필요한 능력치마다의 면 수.
+func requirements_of(item_or_id: Variant) -> Dictionary[CombatUnit.Ability, int]:
+	var needed: Dictionary[CombatUnit.Ability, int] = {}
+	var raw: Dictionary = _entry_from(item_or_id).get("equip_requirements", {})
+	for ability_key: String in raw:
+		needed[CombatUnit.ABILITY_IDS.find(ability_key) as CombatUnit.Ability] = int(raw[ability_key])
+	return needed
 
 
 func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
@@ -458,27 +485,15 @@ func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
 	var entry: Dictionary = _entry_from(item_or_id)
 	if entry.is_empty() or can_equip(unit, entry):
 		return ""
-	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
-	var abilities: Array = unit_def.get("abilities", [])
-	var requirements: Dictionary = entry.get("equip_requirements", {})
-	var req_failed: bool = false
+	# 종류가 다르면 주사위를 키워도 소용없으므로 먼저 알린다.
+	var range_reason: String = range_blocker(unit, entry)
+	if not range_reason.is_empty():
+		return TranslationServer.tr("착용 조건: %s") % range_reason
+	var needed: Dictionary[CombatUnit.Ability, int] = requirements_of(entry)
 	var parts: PackedStringArray = []
-	for ability_key: String in requirements:
-		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
-		if ability_index < 0:
-			continue
-		var required_sides: int = int(requirements[ability_key])
-		parts.append("%s d%d" % [CombatUnit.ability_name(ability_index as CombatUnit.Ability), required_sides])
-		if ability_index >= abilities.size() or int(abilities[ability_index]) != required_sides:
-			req_failed = true
-	if req_failed:
-		return TranslationServer.tr("착용 조건: %s") % " · ".join(parts)
-	var range_type: String = str(entry.get("range_type", ""))
-	if range_type == "melee":
-		return TranslationServer.tr("착용 조건: 근접 무기")
-	if range_type == "ranged":
-		return TranslationServer.tr("착용 조건: 원거리 무기")
-	return ""
+	for ability: CombatUnit.Ability in needed:
+		parts.append("%s d%d" % [CombatUnit.ability_name(ability), needed[ability]])
+	return TranslationServer.tr("착용 조건: %s") % " · ".join(parts)
 
 
 ## 카탈로그의 id와 수치, 얻은 막으로 런타임·저장 형식 `{id, stats, act}` 아이템을 만든다. 모르는 id는 빈 Dictionary다.
@@ -770,13 +785,13 @@ func is_valid_equipment(item: Variant, expected_kind: String) -> bool:
 
 
 ## 저장 파일의 장비 칸이 해당 유닛의 착용 조건까지 만족하는지.
-func is_valid_equipment_for_unit(item: Variant, expected_kind: String, unit_kind: int, is_ally: bool) -> bool:
+func is_valid_equipment_for_unit(item: Variant, expected_kind: String, growth: CombatGrowth) -> bool:
 	if not is_valid_equipment(item, expected_kind):
 		return false
 	var dict: Dictionary = item
 	if dict.is_empty():
 		return true
-	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit_kind as CombatUnit.Kind, is_ally), dict)
+	return can_growth_equip(growth, dict)
 
 
 ## 아이템 아이콘 경로. 장착한 직업의 `unit_icons`가 있으면 그 아이콘을 쓴다.
@@ -864,9 +879,13 @@ func _drop_pool(party: Array[CombatUnit]) -> Array[Dictionary]:
 	return pool
 
 
+## 직업의 시작 주사위로 본다. 키운 주사위로 보면 후보가 런 도중에 바뀌고, 그 직업에 쓸모없는 다른 직업의 유니크가 섞인다.
 func _party_can_equip(party: Array[CombatUnit], entry: Dictionary) -> bool:
 	for member: CombatUnit in party:
-		if can_equip(member, entry):
+		var starting: CombatGrowth = CombatGrowth.new()
+		starting.kind = member.kind
+		starting.is_ally = member.is_ally
+		if can_growth_equip(starting, entry):
 			return true
 	return false
 

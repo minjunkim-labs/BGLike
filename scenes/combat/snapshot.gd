@@ -106,14 +106,14 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 				and [CombatUnit.Kind.MAGE, true] in identities):
 			identity = fairy
 			fairies += 1
-		if (not CombatUnit.is_valid_state(saved, count, meta.map_size) or [saved.kind, saved.ally] != identity
-				or not loot.is_valid_equipment_for_unit(saved.weapon, "weapon", saved.kind, saved.ally)
-				or not loot.is_valid_equipment_for_unit(saved.armor, "armor", saved.kind, saved.ally)
+		var growth: CombatGrowth = CombatUnit.saved_growth(saved, CombatActProgress.rewards_earned(state))
+		if (growth == null or not CombatUnit.is_valid_state(saved, count, meta.map_size, growth) or [saved.kind, saved.ally] != identity
+				or not loot.is_valid_equipment_for_unit(saved.weapon, "weapon", growth)
+				or not loot.is_valid_equipment_for_unit(saved.armor, "armor", growth)
 				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())
 				or identity == fairy and not (saved.weapon.is_empty() and saved.armor.is_empty() and saved.potions.is_empty())):
 			return false
-		var agility_sides: int = int(
-			CombatUnitDefinitions.for_unit(saved.kind, saved.ally)["abilities"][CombatUnit.Ability.AGILITY])
+		var agility_sides: int = growth.sides(CombatUnit.Ability.AGILITY)
 		# 옛 면(1~n)으로 굴린 저장도 받는다. d4만 옛 최댓값 4가 지금 3보다 크다(#1221).
 		var highest_roll: int = maxi(agility_sides, CombatChecks.highest_value(agility_sides))
 		# 생성한 새끼는 굴리지 않고 엄마 앞에 삽입되므로 원본 값 0을 보존한다.
@@ -224,10 +224,8 @@ static func _is_valid_hub(hub: Variant, combat: Dictionary, loot: CombatLoot, st
 ## 검증된 전투 상태를 progress·loot·units·actions·turns에 순서대로 복원한다.
 static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: CombatLoot,
 		units: Array[CombatUnit], actions: CombatActions, turns: CombatTurns,
-		spawn_enemy: Callable, sync_party_level: Callable) -> AppliedCombat:
+		spawn_enemy: Callable) -> AppliedCombat:
 	progress.load_state(state)
-	# 유닛 load_state 전에 맞춘다. 레벨 setter가 보정한 HP를 저장한 HP로 덮는다.
-	sync_party_level.call()
 	loot.bag.assign(state.bag)
 	loot.gold = state.gold
 	loot.refining_stones = state.refining_stones

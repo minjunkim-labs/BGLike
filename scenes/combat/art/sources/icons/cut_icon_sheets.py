@@ -3,7 +3,8 @@
 A sheet holds eight pictures in 4 columns and 2 rows on flat magenta. Each picture is read dot by dot, loses its
 own soft outline, is fitted into 22x22 dots, gets its materials' palette colours and a one dot #090B0E outline, and is
 written as a 48px file whose dots are 2x2 (passives: 14x14 dots, 32px). Shown at 0.5 one dot is one logical pixel, the
-size of a unit's dot at the 2x zoom that battles start with. icon_sheets.json lists what differs for each picture.
+size of a unit's dot at the 2x zoom that battles start with. icon_sheets.json lists what differs for each picture;
+its "again" part cuts a picture a second time for a slot of another size.
 
     python3 cut_icon_sheets.py <icons-directory>
 """
@@ -176,10 +177,12 @@ def main(argv=None):
     parser.add_argument("destination", type=Path)
     args = parser.parse_args(argv)
     record = json.loads(RECORD.read_text())
-    for entry in record["sheets"]:
+    for entry in record["sheets"] + record["again"]:
         sheet = Image.open(HERE / "sheets" / entry["file"]).convert("RGB")
         for index, options in enumerate(entry["icons"]):
-            icon = cut(sheet, entry["dot"], index, options, record["materials"])
+            if not options["files"]:
+                continue
+            icon = cut(sheet, entry["dot"], options.get("cell", index), options, record["materials"])
             pictures = dict.fromkeys(options["files"], icon)
             if "used" in options:
                 pictures[options["used"]] = drained(icon, record["materials"])

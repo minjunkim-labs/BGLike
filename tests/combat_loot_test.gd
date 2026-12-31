@@ -63,13 +63,18 @@ func _run() -> void:
 		_test_potion_slots()
 		_test_drop_pool_party_filter(loot)
 		_test_drop_roll(loot)
+		MonsterBaseline.use_starting_dice()
 		_test_earned_uniques()
+		MonsterBaseline.apply()
 		_test_unique_effect_hooks(loot)
+	# 유니크의 착용 조건은 직업의 시작 주사위다.
+	MonsterBaseline.use_starting_dice()
 	await _test_archer_unique_preparation_ui()
 	await _test_preparation_badge_and_run_track()
 	await _test_preparation_detail_fits_catalog()
 	await _test_english_preparation_layout()
 	await _test_preparation_full_bag_compare()
+	MonsterBaseline.apply()
 	await _test_reward_flow()
 	await _test_crate_loot_flow()
 	await _test_full_bag_finish()
@@ -873,6 +878,8 @@ func _test_oil_bottle_scene() -> void:
 	_check(cell != null and cell.icon != null and cell.icon.resource_path.get_file() == "oil_bottle.png", "보상 칸에 기름병 아이콘")
 	await _click(await _pick(preparation, "Item0", "Ally1"))
 	_check(party[1].potions == ["healing_potion", "healing_potion", "oil_bottle"], "보상 기름병을 회복 물약 2개와 같은 3칸에 받는다")
+	preparation.show_ally(1)
+	await process_frame
 	var slot_icons: Array[String] = []
 	for slot: int in range(3):
 		var slot_button: Button = preparation.find_child("PotionSlot1_%d" % slot, true, false) as Button
@@ -884,7 +891,7 @@ func _test_oil_bottle_scene() -> void:
 		"oil_bottle_pip.png|" + battle.actions.loot.describe({"id": "oil_bottle"})],
 		"물약 칸마다 종류 아이콘과 이름·효과를 보인다: " + str(slot_icons))
 	var bag_button: Button = await _pick(preparation, "BagItem0", "Ally1")
-	_check(bag_button != null and bag_button.disabled and "기름병" in bag_button.text, "가방의 기름병도 한도 3칸에서 잠기고 종류 이름을 보인다")
+	_check(bag_button != null and bag_button.disabled and _detail_shows(preparation, "기름병"), "가방의 기름병도 한도 3칸에서 잠기고 종류 이름을 보인다")
 	_check(preparation.find_child("Transfer1To0", true, false) == null, "카드의 물약 1개 → 버튼은 없다")
 	var transfer: Button = await _pick(preparation, "PotionSlot1_2", "TransferSlot1_2To0")
 	_check(transfer != null and preparation.detail.find_children("*", "Label", true, false).any(func(label: Node) -> bool: return "기름병" in (label as Label).text) and "전사에게 건네기" in transfer.text,
@@ -909,7 +916,7 @@ func _test_armor_unequip_scene() -> void:
 	var warrior_armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 5})
 	var archer_armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 2})
 	party[0].armor = warrior_armor
-	party[0].hit_points = 1
+	party[0].hit_points = 7
 	party[1].armor = archer_armor
 	# 꺼진 주기(궁수 물약 한도)·넘기기(전사 물약 없음)의 포커스 설명 검사에 쓴다(#274).
 	party[0].potions.assign([])
@@ -939,8 +946,14 @@ func _test_armor_unequip_scene() -> void:
 	_check(pip.size == Vector2(20, 20) and pip.get_theme_constant("icon_max_width") == 16 and pip.icon != null
 		and pip.icon == CombatPreparation.EMPTY_BOTTLE and not pip.has_theme_color_override("icon_normal_color") and pip.tooltip_text == "빈 물약 칸",
 		"#577 물약 칸 입력 20×20, 그림 16(빈 칸은 물약 색이 없는 빈 병과 설명)")
+	preparation.show_ally(1)
 	var filled: Button = preparation.find_child("PotionSlot1_0", true, false) as Button
-	_check(filled.icon != pip.icon and not filled.has_theme_color_override("icon_normal_color"), "찬 칸은 그 물약의 그림")
+	_check(filled.icon != CombatPreparation.EMPTY_BOTTLE and not filled.has_theme_color_override("icon_normal_color"), "찬 칸은 그 물약의 그림")
+	preparation.show_ally(0)
+	weapon_cell = preparation.find_child("Weapon0", true, false) as Button
+	weapon_cell.grab_focus()
+	await _action("ui_accept")
+	detail_icon = preparation.detail.find_child("DetailIcon", true, false) as TextureRect
 	# 고른 채 마우스를 올려도 빈 장비 칸의 흐린 그림이 제 색으로 돌아오지 않는다.
 	for icon_color: String in ItemCell.ICON_COLORS:
 		_check(weapon_cell.get_theme_color(icon_color) == CombatPreparation.EMPTY_ICON_TINT, "빈 장비 칸은 어느 상태에서도 흐림: " + icon_color)
@@ -955,14 +968,14 @@ func _test_armor_unequip_scene() -> void:
 		"정비 화면의 장착 방어구 해제 버튼")
 	if unequip != null:
 		await _click(unequip)
-		# 1막 마지막 스테이지 승리로 파티 레벨 1이 되어 최대 HP가 17이다(#477). 잃은 HP 15는 그대로다.
+		# 방어구를 벗어 최대 HP가 16에서 11이 된다. 잃은 HP 9는 그대로다.
 		_check(party[0].armor.is_empty() and party[0].hit_points == 2
-			and party[0].get_max_hit_points() == 17 and loot.bag.size() == 12
+			and party[0].get_max_hit_points() == 11 and loot.bag.size() == 12
 			and loot.bag.back() == warrior_armor and preparation.continue_button.has_focus(),
 			"실제 해제 버튼은 잃은 HP를 유지하고 방어구를 가방 빈 칸에 보관")
 		unequip = await _pick(preparation, "Armor0", "UnequipArmor0")
-		_check(unequip != null and unequip.disabled and not unequip.tooltip_text.is_empty(),
-			"방어구가 없으면 해제 버튼 비활성과 이유 표시")
+		_check(unequip == null and preparation.detail.find_children("*", "Button", true, false).is_empty(),
+			"방어구가 없으면 해제 버튼도 없음")
 		party[0].weapon = loot.make_item("honor_recovery")
 		preparation.refresh()
 		var fixed: Button = await _pick(preparation, "Weapon0", "UnequipWeapon0")
@@ -976,9 +989,8 @@ func _test_armor_unequip_scene() -> void:
 		if blocked != null:
 			await _click(blocked)
 		# 비활성 버튼은 pressed를 내지 않으므로 화면 처리기의 거절도 직접 확인한다.
-		# 승리로 올라간 파티 레벨 1이 궁수 최대 HP를 4 늘렸다(#477).
 		preparation.unequip_armor(1)
-		_check(party[1].armor == archer_armor and party[1].hit_points == archer_hit_points + 4
+		_check(party[1].armor == archer_armor and party[1].hit_points == archer_hit_points
 			and loot.bag.size() == 12, "가득 찬 가방에서 해제 입력은 방어구·HP·가방 보존")
 		await _check_preparation_focus_tooltips(preparation)
 		party[0].potions = ["healing_potion", "oil_bottle"]
@@ -998,9 +1010,11 @@ func _test_armor_unequip_scene() -> void:
 		party[0].potions = ["healing_potion", "oil_bottle"]
 		party[1].potions = ["healing_potion"]
 		await _click(preparation.continue_button)
+		preparation.discard_dialog.confirmed.emit()
+		await process_frame
 		_check(not preparation.visible and battle.progress.act_number() == 2
 			and battle.progress.stage_in_act() == 1 and party[0].armor.is_empty()
-			and party[0].hit_points == 17 and party[1].armor == archer_armor
+			and party[0].hit_points == 11 and party[1].armor == archer_armor
 			and party[0].potions == ["healing_potion", "oil_bottle"]
 			and party[1].potions == ["healing_potion"]
 			and loot.bag.size() == 12 and loot.bag.back() == warrior_armor,
@@ -1254,7 +1268,7 @@ func _test_crate_loot_flow() -> void:
 	var clean: CombatPreparation = preparation
 	clean.hide()
 	clean.open_rewards(loot, battle.get("party"), progress.rewards, false, false, 0)
-	_check(clean.find_child("LostFloorItems", true, false) == null, "사라진 아이템이 없으면 안내 줄이 없다")
+	_check(not (clean.find_child("LostFloorItems", true, false) as Label).visible, "사라진 아이템이 없으면 안내 줄이 없다")
 	clean.hide()
 	# 3막은 골드 수입이 없어 받은 골드 줄이 없고 가진 골드만 보인다(#1165).
 	for case: Array in [[25, "+25"], [0, ""]]:
@@ -1264,12 +1278,16 @@ func _test_crate_loot_flow() -> void:
 			and (clean.find_child("Gold", true, false) as GoldAmount).number.text == str(loot.gold),
 			"받은 골드 %d의 보상 줄" % case[0])
 		clean.hide()
-	# 아이템이 하나도 없으면 상세 칸에 아무 글도 없고, 있으면 고르기 전에도 첫 아이템을 보인다.
+	# 고르기 전에도 첫 아이템을 보이고, 아이템이 하나도 없으면 그 캐릭터의 명중 능력치를 보인다. 칸은 늘 있어 배치가 바뀌지 않는다.
+	for unit: CombatUnit in battle.get("party"):
+		unit.weapon = {}
+		unit.armor = {}
 	var kept: Array[Dictionary] = loot.bag.duplicate()
 	loot.bag.clear()
 	for rewards: Array in [[] as Array[Dictionary], [loot.make_item("healing_potion")] as Array[Dictionary]]:
 		clean.open_rewards(loot, battle.get("party"), rewards, false, false, 0)
-		_check((clean.detail.get_child_count() == 0) == rewards.is_empty() and clean.detail_panel.visible != rewards.is_empty(), "아이템이 없을 때만 정비 상세가 비어 있음")
+		_check(clean.detail_panel.visible and _detail_shows(clean, "쓰는 곳") == rewards.is_empty() and _detail_shows(clean, "회복 물약") != rewards.is_empty(),
+			"아이템이 없으면 능력치를, 있으면 첫 아이템을 설명함")
 		clean.hide()
 	loot.bag.assign(kept)
 	main.queue_free()
@@ -1406,7 +1424,7 @@ func _check_preparation_layout(preparation: CombatPreparation, context: String =
 		var screen: Rect2 = Rect2(Vector2.ZERO, preparation.get_viewport_rect().size)
 		_check(preparation.get_global_rect() == screen, "%s: 정비 화면이 논리 화면 전체를 채움" % size)
 		var items: Control = preparation.content.get_parent().get_parent() as Control
-		var areas: Array[Control] = [preparation.enable_button, preparation.cards, items,
+		var areas: Array[Control] = [preparation.enable_button, preparation.tabs, preparation.unit_panel, items,
 			preparation.detail_panel, preparation.continue_button]
 		for index: int in range(areas.size()):
 			var rect: Rect2 = areas[index].get_global_rect()
@@ -1485,11 +1503,14 @@ func _test_english_preparation_layout() -> void:
 ## #272: 실제 창에서 방향키만으로 장비 칸 → 가방 칸 → 상세 패널 → 진행 버튼을 오가고 상세 패널 버튼을 모두 지난다.
 ## headless 기본 창(논리 640×640)은 상세 패널이 가방 칸 바로 아래에 와서 이 문제를 놓친다. 그래서 창 크기를 직접 정한다.
 func _check_preparation_focus(preparation: CombatPreparation, cell_name: String) -> void:
+	for guide: Node in preparation.get_children().filter(func(node: Node) -> bool: return node is ScreenGuide and (node as ScreenGuide).is_showing()):
+		(guide as ScreenGuide).finish()
 	var original: Vector2i = root.size
 	var windows: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640, 360),
 		Vector2i(1920, 1080): Vector2(640, 360), Vector2i(1440, 900): Vector2(640, 400)}
 	for size: Vector2i in windows:
 		root.size = size
+		_show_owner(preparation, cell_name)
 		await process_frame
 		await process_frame
 		_check(root.size == size and preparation.get_viewport_rect().size == windows[size],
@@ -1508,7 +1529,7 @@ func _check_preparation_focus(preparation: CombatPreparation, cell_name: String)
 		if buttons.is_empty():
 			continue
 		var first: Button = buttons[0] as Button
-		(preparation.find_child("Armor0", true, false) as Control).grab_focus()
+		(preparation.find_child("Armor%d" % preparation.party.find(preparation.shown_unit()), true, false) as Control).grab_focus()
 		await _action("ui_right")
 		var path: PackedStringArray = [root.gui_get_focus_owner().name]
 		while path.size() < 8 and not first.has_focus() and not preparation.continue_button.has_focus():
@@ -1551,7 +1572,8 @@ func _check_preparation_focus(preparation: CombatPreparation, cell_name: String)
 						reached.append(next)
 				next_index += 1
 			_check(reached.size() == targets.size() and targets.all(func(target: Control) -> bool:
-				return target in reached), "%s: %s에서 방향키로 모든 포커스 대상에 닿음" % [size, start.name])
+				return target in reached), "%s: %s에서 방향키로 모든 포커스 대상에 닿음, 닿지 않은 곳 %s" % [size, start.name,
+					targets.filter(func(target: Control) -> bool: return target not in reached).map(func(target: Control) -> String: return target.name)])
 	root.size = original
 	await process_frame
 
@@ -1575,6 +1597,8 @@ func _check_preparation_focus_tooltips(preparation: CombatPreparation) -> void:
 			"%s: 창과 논리 화면 %s" % [size, preparation.get_viewport_rect().size])
 		var screen: Rect2 = Rect2(Vector2.ZERO, preparation.get_viewport_rect().size)
 		# 칸: 포커스된 방어구 칸은 아이템 설명을 띄운다. Enter로 고르면 상세 패널에 설명이 열리고 띄운 설명은 거둔다.
+		preparation.show_ally(1)
+		await process_frame
 		(preparation.find_child("Armor1", true, false) as Control).grab_focus()
 		await _action("ui_accept")
 		await _check_focus_tooltip(preparation, "Armor1", screen, size, "ui_down", false)
@@ -1591,7 +1615,9 @@ func _check_preparation_focus_tooltips(preparation: CombatPreparation) -> void:
 		await _check_focus_tooltip(preparation, "Ally1", screen, size, "ui_up", true)
 		# 넘기기: 전사가 물약 한 칸을 가지면 그 칸을 고르고 ↑로 궁수에게 넘기기(가득 차 꺼짐)에 간다.
 		preparation.party[0].potions.assign(["healing_potion"])
+		preparation.show_ally(0)
 		preparation.refresh()
+		await process_frame
 		(preparation.find_child("PotionSlot0_0", true, false) as Control).grab_focus()
 		await _action("ui_accept")
 		preparation.continue_button.grab_focus()
@@ -1734,8 +1760,8 @@ func _test_scaled_combat() -> void:
 	ScriptedDice.arrange_turns(turns, units, [actor, target])
 	_check(turns.current_unit == actor, "장비 전투 fixture는 검사 대상 적이 먼저 행동")
 	var preview: CombatChecks.AttackPreview = (battle.get("actions") as CombatActions).grid.attack_preview(actor, target)
-	_check(target.get_armor_class() == 6 and is_equal_approx(preview.chance, 0.9),
-		"3막 야만인 힘d10+3 대 장비 없는 전사 AC 6 미리보기 90%% (AC %d, %.4f)" % [target.get_armor_class(), preview.chance])
+	_check(target.get_armor_class() == 3 and is_equal_approx(preview.chance, 0.9),
+		"3막 야만인 힘d10+3 대 장비 없는 전사 AC 3 미리보기 90%% (AC %d, %.4f)" % [target.get_armor_class(), preview.chance])
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	target.reaction_left = 0
 	actions.dice = ScriptedDice.new([10, 2], ScriptedDice.attack_sides(actor) + ScriptedDice.damage_sides(actor))
@@ -1835,8 +1861,16 @@ func _enter_dialog(dialog: ConfirmationDialog) -> void:
 	await process_frame
 
 
+## 캐릭터의 칸은 그 캐릭터의 탭이 열려 있어야 있다(#1223).
+func _show_owner(preparation: CombatPreparation, cell: String) -> void:
+	for kind: String in ["Weapon", "Armor", "PotionSlot"]:
+		if cell.begins_with(kind):
+			preparation.show_ally(int(cell.trim_prefix(kind).left(1)))
+
+
 ## 정비 칸을 클릭해 고르고 상세 패널의 동작 버튼을 돌려준다.
 func _pick(preparation: CombatPreparation, cell: String, action: String) -> Button:
+	_show_owner(preparation, cell)
 	var button: Button = preparation.find_child(cell, true, false) as Button
 	if button == null:
 		return null
@@ -2095,9 +2129,9 @@ func _test_archer_unique_preparation_ui() -> void:
 	var expected_blockers: Array[Dictionary] = [
 		{"index": 0, "blocked_ally": 1, "allowed_ally": 0, "reason": "착용 조건: 근접 무기"},
 		{"index": 1, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
-		{"index": 2, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
-		{"index": 3, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
-		{"index": 4, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
+		{"index": 2, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
+		{"index": 3, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
+		{"index": 4, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d8 · 민첩 d8"},
 	]
 	for spec: Dictionary in expected_blockers:
 		var idx: int = int(spec["index"])
@@ -2119,7 +2153,7 @@ func _test_archer_unique_preparation_ui() -> void:
 		_check(prep.state.can_drop("reward", idx, items[idx], "ally", allowed_ally),
 			"드래그 드롭 허용 캐릭터 승인: %s" % items[idx]["id"])
 		if idx == 3:
-			_check(_detail_compares(prep) == ["= ▲1"] and _compare_color(prep, 0, "▲1") == ItemComparison.BETTER_COLOR,
+			_check(_detail_compares(prep) == ["= ▲1"] and _compare_color(prep, 1, "▲1") == ItemComparison.BETTER_COLOR,
 				"낄 수 있는 궁수의 비교만 서고 상승 수치는 초록: %s" % [_detail_compares(prep)])
 			_check(not _detail_shows(prep, "barrage_cap") and _detail_shows(prep, "+2"), "오죽 통아 각궁의 수치표에 raw barrage_cap 없이 새 수치 표시")
 			await _check_preparation_layout(prep)
@@ -2360,11 +2394,13 @@ func _show_drag_hint(prep: CombatPreparation, text: String) -> void:
 	prep.call("_refresh_run_track")
 
 
-## 정비 상세에서 낄 수 있는 캐릭터마다 선 비교 칸. 위에서부터 이어 적는다.
+## 정비 상세에서 캐릭터마다 선 비교 칸. 위에서부터 이어 적는다. 무기 종류가 달라 까닭만 적은 칸은 뺀다.
 func _detail_compares(prep: CombatPreparation) -> Array[String]:
 	var result: Array[String] = []
 	for column: Node in prep.detail.find_children("Compare*", "", true, false):
-		result.append(" ".join(column.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)))
+		var shown: String = " ".join(column.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text))
+		if not shown.contains("착용 조건"):
+			result.append(shown)
 	return result
 
 
@@ -2394,7 +2430,8 @@ func _check_receive_buttons(prep: CombatPreparation, loot: CombatLoot, party: Ar
 		var blocked: bool = not loot.equip_requirement_blocker(party[ally], item).is_empty()
 		_check(button != null and button.disabled == blocked,
 			"%s: 착용 조건 버튼 상태 Ally%d" % [item["id"], ally])
-		if not blocked:
+		# 주사위가 모자라기만 하면 강화한 뒤에 얼마나 나아지는지 보이게 비교는 남는다.
+		if loot.range_blocker(party[ally], item).is_empty():
 			expected += 1
 	return expected
 
@@ -2435,7 +2472,7 @@ func _test_preparation_full_bag_compare() -> void:
 	archer.free()
 
 
-## #878: 모든 무기·방어구를 최대 수치로 골라도 상세 패널이 화면 안에 들어오고, 비교 칸은 착용할 수 있는 캐릭터에게만 선다.
+## #878: 모든 무기·방어구를 최대 수치로 골라도 상세 패널이 화면 안에 들어오고, 비교 칸은 무기 종류가 맞는 캐릭터에게만 선다.
 func _test_preparation_detail_fits_catalog() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenes/combat/item_data.json"))
 	var loot: CombatLoot = CombatLoot.new()
@@ -2478,7 +2515,7 @@ func _test_preparation_detail_fits_catalog() -> void:
 			var compares: Array[String] = _detail_compares(prep)
 			var expected: int = _check_receive_buttons(prep, loot, party, item)
 			_check(compares.size() == expected,
-				"%s(%s): 비교 칸은 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
+				"%s(%s): 비교 칸은 무기 종류가 맞는 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
 			await _check_preparation_layout(prep)
 			var window: Vector2i = root.size
 			root.size = Vector2i(1280, 720)

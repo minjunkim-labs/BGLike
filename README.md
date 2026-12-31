@@ -41,7 +41,7 @@ godot --path . --script res://tests/large_map_battle.gd
 
 `godot`은 설치한 Godot 4.8 실행 파일입니다. 이 세션만 1-1 자리에 큰 맵을 넣고 자동 저장을 끕니다. 규칙과 배치는 [맵 기준](docs/design/stages/terrain-maps.md#기능-테스트용-큰-맵-394)을 따릅니다.
 
-실제 9개 스테이지 중 하나로 바로 들어가려면 편집기로 실행한 디버그 빌드의 타이틀에서 맨 아래 `테스트 진입 (디버그)`를 열고 `1-1`~`3-3`을 고릅니다([#512](https://github.com/minjunkim-labs/BGLike/issues/512)). 캐릭터 2명을 고르면 유니크 장비를 종류마다 하나씩 고른 막의 수치로 굴려 가방에 넣고 정비 화면부터 엽니다. 원하는 장비를 낀 뒤 `전투 준비`를 누르면 그 스테이지의 전투로 갑니다. 파티는 첫 레벨, 가득 찬 HP로 시작하고 물약은 없습니다. 이 전투는 자동 저장을 꺼서 사용자의 저장 파일을 읽거나 쓰지 않으므로 `이어하기`로 돌아올 수 없습니다. 검증용 Draft 묶음과 출시(release) 빌드에서는 이 메뉴를 만들지 않습니다.
+실제 9개 스테이지 중 하나로 바로 들어가려면 편집기로 실행한 디버그 빌드의 타이틀에서 맨 아래 `테스트 진입 (디버그)`를 열고 `1-1`~`3-3`을 고릅니다([#512](https://github.com/minjunkim-labs/BGLike/issues/512)). 캐릭터 2명을 고르면 유니크 장비를 종류마다 하나씩 고른 막의 수치로 굴려 가방에 넣고 정비 화면부터 엽니다. 원하는 장비를 낀 뒤 `전투 준비`를 누르면 그 스테이지의 전투로 갑니다. 파티는 시작 주사위와 가득 찬 HP로 시작하고 물약은 없습니다. 이 전투는 자동 저장을 꺼서 사용자의 저장 파일을 읽거나 쓰지 않으므로 `이어하기`로 돌아올 수 없습니다. 검증용 Draft 묶음과 출시(release) 빌드에서는 이 메뉴를 만들지 않습니다.
 
 문서·관리 파일만 바뀌면 공백과 Python 검사를 수행합니다. CI의 엔진 선택과 알림 조건은 [CI 구성](docs/process/ci/ci.md)을 따릅니다.
 
@@ -79,7 +79,7 @@ PR의 실행 검증은 GitHub Actions가 수행합니다. [Godot 캐시 설명](
 | 스테이지별 적과 시작 위치, 지형 | [스테이지 배치](docs/design/stages/README.md), [맵 기준](docs/design/stages/terrain-maps.md) |
 | 드랍, 장착, 가방, 물약, 정비 | [드랍·장착과 정비](docs/design/growth/items-loot.md) |
 | 골드, 상점, 조개 수집 동아리, 재련소 | [골드와 거점](docs/design/growth/gold-hub.md) |
-| 파티의 주사위 레벨 | [주사위 육성](docs/design/growth/dice-growth.md#4-주사위-레벨) |
+| 능력치 주사위의 성장 | [주사위 육성](docs/design/growth/dice-growth.md) |
 | 게임 용어의 뜻 | [GLOSSARY](GLOSSARY.md) |
 
 유닛 그림을 만드는 외부 제작자는 [유닛 이미지 납품 규격](docs/design/pixel-art.md#유닛-이미지-납품-규격)을 따릅니다. Windows·macOS 내보내기는 [출시 태그와 버전 절차](docs/process/ci/release.md)를 따릅니다.

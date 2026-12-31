@@ -2,6 +2,7 @@ extends SceneTree
 ## 조개 수집 동아리 화면(#1167): 판의 자리를 마우스·방향키로 고르고, 굴림·교환이 규칙과 같은지, 설명이 칸을 넘지 않는지 확인한다.
 
 const HubItems = preload("res://tests/hub_items.gd")
+const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 
 var checks: int = 0
 var failures: int = 0
@@ -53,6 +54,8 @@ func _run() -> void:
 
 
 func _open(kinds: Array[CombatUnit.Kind]) -> void:
+	# 유니크 상품은 시작 주사위로 고르고, 굴림은 두 자릿수 눈이 나오는 큰 주사위로 본다.
+	MonsterBaseline.use_starting_dice()
 	loot = CombatLoot.new()
 	loot.earn_gold(100)
 	for kind: CombatUnit.Kind in kinds:
@@ -65,6 +68,7 @@ func _open(kinds: Array[CombatUnit.Kind]) -> void:
 	club = ShellClubRules.new()
 	club.enter(loot, party, dice, 1)
 	club.begin()
+	MonsterBaseline.use_grown_dice()
 	await _show()
 
 

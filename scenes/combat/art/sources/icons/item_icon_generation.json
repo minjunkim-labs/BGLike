@@ -18,21 +18,6 @@
     "shading": "no dither: each material in clean stepped bands of 3-4 shades from its palette ramp (icon_style.ramp() and rim(): dark band along lower-right edges, light band along upper-left edges, solid colour areas, no checker or isolated odd pixels) with one small cream or pale highlight, like the unit sprites",
     "filter": "nearest; no anti-aliasing, full alpha"
   },
-  "icons": [
-    {
-      "id": "potion_pip",
-      "used_by": "potion counter on the preparation cards (#577)",
-      "brief": "Original pixel-art item icon, transparent background: redrawn for the 32px canvas (16 logical px): round red flask in clean bands (dark red and brown lower right, light upper left, one pale shine), steel neck, cork, pale surface line."
-    },
-    {
-      "id": "oil_bottle_pip",
-      "used_by": "oil bottle counter on the preparation cards (#577)",
-      "brief": "Original pixel-art item icon, transparent background: redrawn for the 32px canvas (16 logical px): squat teal bottle with amber oil in clean bands (pale gold upper left, deep amber lower right, one pale shine), steel lip and cork."
-    },
-    {
-      "id": "bottle_empty_pip",
-      "used_by": "empty potion slot on the preparation cards",
-      "brief": "Original pixel-art item icon, transparent background: the potion_pip flask on the 32px canvas (16 logical px) in clear glass: dark inside with no liquid, grey glass rim lit upper left, one pale shine, an open lip and no cork, so it never reads as a filled potion."
-    }
-  ]
+  "replaced_by": "icon_sheets.json, sheets 6 and 7 and the again part",
+  "icons": []
 }

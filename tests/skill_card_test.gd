@@ -10,8 +10,8 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "시계방향", "맞는 대상: 적만, 높이 ±1", "적이 없어도: 사용 가능", "절반(올림)"],
 	"cross_slash": ["적 하나를 두 번", "주변 1칸", "× 2회", "타격마다 따로", "첫 타격에 쓰러지면: 둘째 타격 취소", "전투마다 1/1", "행동\n보조"],
 	"steel_charge": ["1칸 밀치고 그 칸으로 전진", "빗나가면: 밀치기와 전진 없", "쓰러져도: 그 칸으로 전진", "막힌 칸, 보스: 피해만", "기회 공격 받지 않", "전투마다 1/1", "보조\n1\n"],
-	"holy_veil": ["방어막\n건강 d12", "방어막이 먼저 흡수", "3턴", "더 큰 값"],
-	"battle_cry": ["명중 보너스\n의지 d8", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도: 유지", "전투마다 1/1"],
+	"holy_veil": ["방어막\n건강 d8", "방어막이 먼저 흡수", "3턴", "더 큰 값"],
+	"battle_cry": ["명중 보너스\n의지 d6", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도: 유지", "전투마다 1/1"],
 	"shove": ["대상의 힘", "1칸 밀칩니다", "저항", "기절한 대상, 아군: 판정 없이", "보스: 면역", "주변 1칸", "대각선 가능"],
 	"jump": ["1~2칸의 빈 바닥", "오르기\n높이 2까지", "높이 3 이상이면 피해", "칸 수만큼", "칸 수 + 오르는 높이"],
 	"opportunity": ["주변을 벗어나는 적", "강제 이동: 공격하지 않", "주변 안에서 이동: 공격하지 않", "피해"],
@@ -19,8 +19,8 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"potion": ["4~10", "최대 HP까지"],
 	"second_wind": ["1d10+1", "최대 HP를 넘지"],
 	"disengage": ["이번 턴", "기회 공격을 받지 않"],
-	"trick_arrow": ["주사위에 따라", "아군이 있는 칸: 조준 가능", "조준 불가: 가려진 칸", "지능 d6, 명중하면 나온 수만큼", "명중 | 칸 (빗나가도)", "1 | 삐끗 | 피해만 | -", "2~3 | 물 | 화상 해제 | 기름, 불 제거", "4~6 | 화염 | 화상 1중첩 | 기름에 점화", "1~4칸"],
-	"firework_arrow": ["조준 불가: 가려진 칸", "폭발: 가려진 칸에도", "0~4칸", "3×3", "민첩", "두 번의 합", "피해 보너스: 레벨과 솜씨를 한 번씩만", "절반", "아군과 자신도", "기름: 점화", "막마다 1/1"],
+	"trick_arrow": ["주사위에 따라", "아군이 있는 칸: 조준 가능", "조준 불가: 가려진 칸", "d6, 명중하면 나온 수만큼", "명중 | 칸 (빗나가도)", "1 | 삐끗 | 피해만 | -", "2~3 | 물 | 화상 해제 | 기름, 불 제거", "4~6 | 화염 | 화상 1중첩 | 기름에 점화", "1~4칸"],
+	"firework_arrow": ["조준 불가: 가려진 칸", "폭발: 가려진 칸에도", "0~4칸", "3×3", "민첩", "두 번의 합", "절반", "아군과 자신도", "기름: 점화", "막마다 1/1"],
 	"whistle": ["한 방향 세 줄", "맞지 않는 적: 가려진 적", "지형, 오브젝트, 적이 사이에 있음", "맵 끝까지", "의지", "산만함 2턴", "피해 없음", "불리", "전투마다 1/1"],
 	"aegisal": ["+2발", "1발 소모", "2번 굴려 높은 값", "전투가 끝나면: 소멸"],
 	"arrow_barrage": ["애기살", "적 하나에게", "대상이 쓰러지면: 남은 화살은 소멸", "막마다 1/1"],
@@ -63,6 +63,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	root.size = Vector2i(1280, 720)
 	_screen = Control.new()
 	_screen.theme = UI_THEME
@@ -192,7 +193,7 @@ func _test_values() -> void:
 	warrior.weapon = {"stats": {"attack_bonus": 1, "damage_bonus": 2}}
 	warrior.cross_slash_left = 0
 	var attack: CombatSkillCard = _card("attack", warrior, false)
-	_check("힘 d20 +1\n" in attack.shown_text() and "힘 d20+2" in attack.shown_text(), "명중·피해 보정: " + attack.shown_text())
+	_check("힘 d8 +1\n" in attack.shown_text() and "힘 d8+2" in attack.shown_text(), "명중·피해 보정: " + attack.shown_text())
 	_check(attack.find_children("*", "RichTextLabel", true, false).any(func(label: RichTextLabel) -> bool:
 		return "[color=#%s]+2[/color]" % CombatActionRules.GOOD_COLOR.to_html(false) in label.text), "이로운 가감은 초록(#457)")
 	var slash: CombatSkillCard = _card("cross_slash", warrior, false, "이번 전투의 횟수를 모두 씀")
@@ -304,7 +305,7 @@ func _test_party_select() -> void:
 	party.open()
 	var tooltip: HoverTooltip = party.get("_tooltip")
 	# 직업마다 다른 수치. 다른 직업의 유닛을 쓰면 걸린다.
-	var own: Dictionary[String, String] = {"sweep": "힘 d20 절반(올림)", "trick_arrow": "명중\n솜씨 d20\n", "keystone": "명중\n지능 d20\n"}
+	var own: Dictionary[String, String] = {"sweep": "힘 d8 절반(올림)", "trick_arrow": "명중\n솜씨 d8\n", "keystone": "명중\n지능 d8\n"}
 	for skill: String in own:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()
@@ -374,7 +375,7 @@ func _test_english_rules() -> void:
 			"steel_charge": ["Advance: Draws no opportunity attacks", "damage only", "move onto its tile", "take its place"]},
 		CombatUnit.Kind.ARCHER: {
 			"trick_arrow": ["a hit deals the number rolled", "2–3 | Water", "4–6 | Fire", "ally's tile"],
-			"firework_arrow": ["! Allies and you are hit too.", "just once each"]},
+			"firework_arrow": ["! Allies and you are hit too."]},
 		CombatUnit.Kind.MAGE: {
 			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Movement drops to 0 this turn", "Crossing: No roll"]}}
 	for kind: CombatUnit.Kind in units:
@@ -895,7 +896,7 @@ func _test_ability_uses() -> void:
 			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막|내성: 독"],
 		CombatUnit.Kind.ARCHER: ["스킬: 활 후려치기, 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
 			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
-			"스킬: 장난스러운 화살, 폭죽 화살", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
+			"스킬: 폭죽 화살", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병 던지기",
 			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "이 유닛은 쓰지 않음", "공격: 명중과 피해",
 			"이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],

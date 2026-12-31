@@ -625,7 +625,7 @@ func _test_rock_stun() -> void:
 	var before: int = target.hit_points
 	var rock: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "rock")
 	_check(target.get_ability_modifier(agility) == 0 and target.get_defense_bonus() == 0,
-		"기절 판정 전제: 풋내기 야만인의 주사위 레벨과 장비 민첩 가감의 합은 0이고 방어 가산도 0")
+		"기절 판정 전제: 풋내기 야만인의 장비 민첩 가감은 0이고 방어 가산도 0")
 	# 바위는 3칸 굴러 대상을 3번 밀지만 내성굴림은 충돌 때 한 번만 굴린다. 준비값도 한 개뿐이다.
 	f.actions.dice = _dice_for([1], [target.get_ability_sides(agility)])
 	_check(await f.actions.attack_prop(f.units[0], rock) and target.is_stunned and target.stun_source == f.units[0]
@@ -658,7 +658,7 @@ func _test_rock_stun() -> void:
 	before = archer.hit_points
 	rock = f.actions.create_prop(Vector2i(4, 5), "rock")
 	_check(archer.get_ability_modifier(agility) == 0 and archer.get_defense_bonus() == 0,
-		"성공 판정 전제: 풋내기 궁수의 주사위 레벨과 장비 민첩 가감의 합은 0이고 방어 가산도 0")
+		"성공 판정 전제: 풋내기 궁수의 장비 민첩 가감은 0이고 방어 가산도 0")
 	f.actions.dice = _dice_for([8], [archer.get_ability_sides(agility)])
 	_check(await f.actions.attack_prop(f.units[0], rock) and not archer.is_stunned and archer.hit_points == before - 4
 		and archer.cell == Vector2i(4, 9), "민첩 내성에 성공한 적은 기절하지 않고 충돌 피해 뒤 밀린다")
@@ -1359,7 +1359,7 @@ func _test_crate_boundaries() -> void:
 	actor.armor = {"kind": "armor", "stats": {"finesse_modifier": -4}}
 	f.actions.dice = _dice_for([2], [20])
 	_check(await f.actions.attack_prop(actor, target) and target.hit_points == 4,
-		"원거리 공격은 높이 차2에서도 피해 2를 준다(솜씨 d20 눈 6 + 주사위 레벨 0 + 장비 솜씨 가감 -4 + 피해 보정 0)")
+		"원거리 공격은 높이 차2에서도 피해 2를 준다(솜씨 d20 눈 6 + 장비 솜씨 가감 -4 + 피해 보정 0)")
 	ScriptedDice.start_turn(actor)
 	f.actions.initialize(f.units, f.turns)
 	var replacement: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
@@ -2797,7 +2797,7 @@ func _test_pull_contest_and_cooldown() -> void:
 	target.hit_points = 12
 	f.units[3].cell = Vector2i(9, 9)
 	ScriptedDice.arrange_turns(f.turns, f.units, [f.units[2], f.units[1], f.units[0], f.units[3]])
-	_check(CombatActionRules.save_dc(boss, "pull") == 13, "만능팔 DC = 고철로봇 힘 d12 표준값 10 + 주사위 레벨 0 + 장비 힘 가감 0 + 명중 가산 3")
+	_check(CombatActionRules.save_dc(boss, "pull") == 13, "만능팔 DC = 고철로봇 힘 d12 표준값 10 + 장비 힘 가감 0 + 명중 가산 3")
 	f.actions.dice = _dice_for([9], [20])
 	_check(f.actions.pull(boss, target) and target.cell == Vector2i(7, 4) and target.hit_points == 12,
 		"전사는 힘 d20으로 내성굴림하고 DC와 같으면 성공해 위치·HP 유지")
@@ -3114,7 +3114,7 @@ func _test_novice_stats() -> void:
 		and not CombatActionRules.belongs_to(f.units[3], "shock"), "풋내기 궁수는 물러서며 쏘기만 사용")
 	_check(_ability_sides(f.units[0]) == [20, 8, 6, 4, 8, 12]
 		and f.units[0].get_defense_bonus() == 0 and f.units[0].get_damage_bonus() == 0
-		and _ability_sides(f.units[1]) == [6, 12, 20, 6, 4, 8]
+		and _ability_sides(f.units[1]) == [6, 12, 20, 6, 4, 10]
 		and f.units[1].get_defense_bonus() == 0 and f.units[1].get_damage_bonus() == 0,
 		"아군 전사·궁수의 여섯 주사위와 피해 가산 0(궁수 #528)")
 
@@ -4033,9 +4033,8 @@ func _test_archer_balance() -> void:
 			# 피해 주사위의 면 2: d20은 눈 6, d10은 눈 4다.
 			var damage_roll: int = 6 if actor.is_ally else 4
 			if actor.is_ally and maximum:
-				actor.dice_level = 1
 				actor.weapon = {"kind": "weapon", "stats": {"finesse_modifier": 2}}
-				damage_roll = 6 + 1 + 2  # 눈 + 주사위 레벨 + 장비 솜씨 가감
+				damage_roll = 6 + 2  # 눈 + 장비 솜씨 가감
 			var logs: Array[String] = []
 			f.actions.logged.connect(func(line: String) -> void: logs.append(line))
 			# 적 궁수가 아군 궁수를 맞히면 반사신경 확인 창이 뜬다(#500). 이 검사는 피해식을 보므로 넘긴다.
@@ -4048,7 +4047,7 @@ func _test_archer_balance() -> void:
 			var total: int = damage_roll + bonus
 			_check(f.actions.last_damage_rolls == [damage_roll] and f.actions.last_damage == total
 				and target.hit_points == maxi(0, (14 if actor.is_ally else 9) - total),
-				"궁수 피해는 레벨과 장비 가감을 반영한 굴림값에 피해 보정을 한 번만 더함(아군 0, 풋내기 +1)")
+				"궁수 피해는 장비 가감을 반영한 굴림값에 피해 보정을 한 번만 더함(아군 0, 풋내기 +1)")
 			_check("에게 피해 %d (%s %d + %d) · 남은 HP %d" % [total,
 				CombatResolution.rolled_die_text(actor, actor.get_attack_ability()), damage_roll, bonus, target.hit_points] in "\n".join(logs),
 				"궁수 피해 로그도 고정값과 실제 HP를 표시")
@@ -4070,7 +4069,7 @@ func _test_self_actions() -> void:
 	_check(f.actions.use_self(warrior, "battle_cry"), "전투의 함성 사용")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.battle_cry_left == 0
 		and warrior.battle_cry_bonus == 5 and f.units[1].battle_cry_bonus == 5 and f.units[2].battle_cry_bonus == 0,
-		"전투의 함성은 행동 1을 쓰고 모든 아군 명중굴림에 의지 d8 굴림값 5를 더한다(주사위 레벨 0, 장비 의지 가감 0)")
+		"전투의 함성은 행동 1을 쓰고 모든 아군 명중굴림에 의지 d8 굴림값 5를 더한다(장비 의지 가감 0)")
 	ScriptedDice.start_turn(warrior)
 	_check(warrior.battle_cry_left == 0 and not f.actions.can_use(warrior, "battle_cry"),
 		"자기 턴은 전투마다 횟수를 회복하지 않음")
@@ -4124,7 +4123,7 @@ func _test_shove() -> void:
 	# 힘 d10의 가장 낮은 눈이 4라 힘 가감 +1로 DC를 5로 올려 실패(4)와 성공(5)의 경계를 본다.
 	actor.armor = {"kind": "armor", "stats": {"strength_modifier": 1}}
 	_check(CombatActionRules.save_dc(actor, "shove") == 5 and target.get_ability_sides(CombatUnit.Ability.STRENGTH) == 10,
-		"밀치기 DC = 시전자 힘 d6 표준값 4 + 주사위 레벨 0 + 장비 힘 가감 1 + 명중 가산 0, 대상은 힘 d10으로 내성")
+		"밀치기 DC = 시전자 힘 d6 표준값 4 + 장비 힘 가감 1 + 명중 가산 0, 대상은 힘 d10으로 내성")
 	f.actions.dice = _dice_for([2], [10])
 	_check(f.actions.shove(actor, target), "밀치기 실행")
 	_check(target.cell == Vector2i(6, 4) and actor.bonus_action_left == 0, "대상이 내성에 실패하면 1칸 이동과 자원 소비")
@@ -4537,8 +4536,8 @@ func _test_fog_cast() -> void:
 	var caster: CombatUnit = f.units[3]
 	var dc: int = CombatActionRules.save_dc(caster, "fog")
 	_check(not f.actions.cast_fog(caster, Vector2i(0, 0)) and _fog_count(f) == 0, "사거리 밖 칸에는 시전할 수 없음")
-	# (4,4)를 가운데로 한 3×3칸의 유닛 0·1·2가 유닛 순서대로 건강 주사위(d12, d8, d4)를 굴린다. DC는 2다.
-	f.actions.dice = _dice_for([1, 8, 1], [12, 8, 4])
+	# (4,4)를 가운데로 한 3×3칸의 유닛 0·1·2가 유닛 순서대로 건강 주사위(d12, d10, d4)를 굴린다. DC는 2다.
+	f.actions.dice = _dice_for([1, 8, 1], [12, 10, 4])
 	_check(f.actions.cast_fog(caster, Vector2i(4, 4)), "독안개 시전")
 	_check(not f.actions.cast_fog(caster, Vector2i(4, 4)) and _fog_count(f) == 9, "행동이 없으면 시전할 수 없음")
 	_check(_fog_count(f) == 9 and f.actions.get_grounds().all(func(ground: CombatGrounds.Ground) -> bool:
@@ -4549,7 +4548,7 @@ func _test_fog_cast() -> void:
 		and "기간 없음" in str(CombatStatusClock.periodic_status_entry(f.units[0], "poison").get("label", "")), "독안개 중첩은 기간이 없고 제거 DC는 고정 4, 상태 줄에 기간 없음")
 	_check(_fog_rolls(f) == 3, "시전 즉시 굴림 3번")
 	# 같은 칸에 다시 시전하면 기록이 겹치고, 새 시전의 즉시 굴림은 칸 단위로 한 번이다.
-	f.actions.dice = _dice_for([8, 8, 4], [12, 8, 4])
+	f.actions.dice = _dice_for([8, 8, 4], [12, 10, 4])
 	caster.action_left = 1
 	_check(f.actions.cast_fog(caster, Vector2i(4, 4)) and _fog_count(f) == 18 and _fog_rolls(f) == 6
 		and f.units[0].get_status_count("poison") == 1, "겹친 시전도 칸당 굴림 한 번")
@@ -4694,7 +4693,7 @@ func _test_ground_landings() -> void:
 		and jumping.units[0].get_status_count("burn") == 0
 		and jumping.units[0].get_status_count("poison") == 1, "점프는 공중 장판을 건너뛰고 착지 장판만 적용")
 	var pushing: Fixture = _fixture()
-	pushing.actions.dice = _dice_for([1], [8])
+	pushing.actions.dice = _dice_for([1], [10])
 	pushing.actions.create_ground(pushing.units[3], Vector2i(2, 4), "burn")
 	pushing.actions.grounds.add(pushing.units[3], Vector2i(2, 4), "fog", 8)
 	_check(pushing.actions.shove(pushing.units[0], pushing.units[1])
@@ -4911,7 +4910,7 @@ func _test_water_shove() -> void:
 	f.actions.grid.water_cells = [Vector2i(2, 4)]
 	f.actions.apply_status(f.units[3], target, "burn")
 	f.actions.apply_status(f.units[2], target, "poison")
-	f.actions.dice = _dice_for([1], [8])
+	f.actions.dice = _dice_for([1], [10])
 	_check(f.actions.shove(f.units[0], target), "동료를 물로 밀치기")
 	_check(target.cell == Vector2i(2, 4) and target.get_status_count("burn") == 0
 		and target.get_status_count("poison") == 1 and target.hit_points == 9,

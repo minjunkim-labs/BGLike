@@ -2,6 +2,7 @@ extends SceneTree
 ## 재련소의 규칙(#1168, 골드와 거점 5장)을 정해진 눈으로 검사한다.
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
+const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const WEAPON_STATS: Array[String] = ["attack_bonus", "damage_bonus"]
 
 var checks: int = 0
@@ -38,6 +39,9 @@ func _heard_only(sound: AudioStream) -> bool:
 
 
 func _run() -> void:
+	_test_starting_dice()
+	# 총점 분배와 확률표는 나오는 총점이 많은 큰 주사위로 본다.
+	MonsterBaseline.use_grown_dice()
 	await _test_odds()
 	_test_totals()
 	_test_split_and_cap()
@@ -151,6 +155,14 @@ func _test_odds() -> void:
 	var texts: Array = _button(screen, "Roller_0").find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 	_check(texts.slice(-6) == ["파손", "5%", "유지", "80%", "성공", "15%"], "주사위 카드도 절대성공면을 셈: %s" % [texts])
 	_close(screen, shown)
+
+
+## 시작 주사위의 힘 d8은 총점 3까지 나오고, d4는 숫자가 3을 넘지 못해 늘 0점이다(#1222).
+func _test_starting_dice() -> void:
+	var best: Array[int] = []
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]:
+		best.append(ForgeRules.total_of(CombatChecks.highest_value(CombatUnitDefinitions.for_unit(kind, true)["abilities"][CombatUnit.Ability.STRENGTH])))
+	_check(best == [3, 0, 0], "시작 힘 주사위로 얻는 가장 높은 총점: %s" % [best])
 
 
 func _test_totals() -> void:
@@ -304,7 +316,9 @@ func _test_dismantle() -> void:
 
 ## 부서지거나 분해한 유니크도 이번 런에 얻은 것이라 거점이 다시 내놓지 않는다(#1169).
 func _test_unique_once_a_run() -> void:
-	var forge: ForgeRules = _forge([1], [20])
+	# 유니크 후보는 직업의 시작 주사위로 고른다.
+	MonsterBaseline.use_starting_dice()
+	var forge: ForgeRules = _forge([1], [8])
 	var loot: CombatLoot = forge.loot
 	loot.earn_item(loot.make_item("nolbu_granary", {"defense_bonus": 1, "max_hit_points": 2}))
 	loot.earn_item(loot.make_item("ninth_life", {"used": 0}))
@@ -315,6 +329,7 @@ func _test_unique_once_a_run() -> void:
 	_check(loot.earned_uniques == ["nolbu_granary", "ninth_life"] and not left.is_empty()
 		and not left.has("nolbu_granary") and not left.has("ninth_life"), "손에 없어도 기록에 남아 후보에서 빠짐")
 	_free(forge)
+	MonsterBaseline.use_grown_dice()
 
 
 func _test_item_data() -> void:

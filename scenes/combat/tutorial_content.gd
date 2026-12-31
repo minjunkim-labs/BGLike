@@ -164,7 +164,10 @@ static var GUIDES: Dictionary[String, Array]:
 static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, Array]:
 	return {
 	PREPARATION: [
+		GuideStep.new(["Ability_*"], TranslationServer.tr("스테이지마다 능력치 주사위 하나를 강화할 수 있습니다.")),
 		GuideStep.new(["Item*", "BagItem*"], TranslationServer.tr("아이템을 캐릭터에게 끌어다 놓으세요."), true),
+		# 이 탭을 누르면 아이템 칸이 없어지므로 아이템 걸음 뒤에 둔다.
+		GuideStep.new(["SkillTab"], TranslationServer.tr("스킬 포인트로 새 스킬을 배웁니다.")),
 		GuideStep.new(["Health0"], TranslationServer.tr("막이 바뀌면 HP가 가득 찹니다.")),
 	],
 	SHOP: [

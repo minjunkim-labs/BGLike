@@ -42,9 +42,9 @@ class Shape extends RefCounted:
 		good = is_good
 
 
-## 판정이 아니라 효과의 크기를 굴리는 능력치. CombatStatusClock과 CombatActions가 직접 굴린다.
+## 판정이 아니라 효과의 크기를 굴리는 능력치. CombatStatusClock이 직접 굴린다.
 const ROLLED_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
-	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL, "trick_arrow": CombatUnit.Ability.INTELLIGENCE
+	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL
 }
 ## 수치 앞의 12 논리px 그림.
 const FACT_ICONS: Dictionary[String, String] = {
@@ -217,16 +217,17 @@ static func ability_tip(unit: CombatUnit, ability: CombatUnit.Ability) -> String
 	var uses: PackedStringArray = ability_uses(unit, ability)
 	return HoverTooltip.layered("%s\n%s\n%s" % [CombatUnit.ability_text(unit, ability),
 		TranslationServer.tr("주사위: %d~%d") % [CombatChecks.step(sides), CombatChecks.highest_value(sides)], uses[0]],
-		"\n".join(uses.slice(1) + PackedStringArray([TranslationServer.tr("절대실패(%d면 중 1면): 명중·내성 실패") % sides])))
+		"\n".join(uses.slice(1) + (PackedStringArray() if unit.get_absolute_faces(ability) == 0 else PackedStringArray([
+			TranslationServer.tr("절대성공(%d면 중 %d면): 명중·내성 성공") % [sides, unit.get_absolute_faces(ability)]]))
+			+ PackedStringArray([TranslationServer.tr("절대실패(%d면 중 1면): 명중·내성 실패") % sides])))
 
 
 ## 유닛이 능력치를 쓰는 곳. 한 줄이 `쓰임: 무엇`이다. 지금 가진 동작과 장비, 이 유닛이 받을 수 있는 내성굴림만 적는다.
 static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
 	var lines: PackedStringArray = []
-	var definition: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
 	var basics: PackedStringArray = []
 	if ability == CombatUnit.Ability.AGILITY:
-		if not (unit.has_fixed_stats() and definition.has("armor_class")):
+		if not unit.has_fixed_stats():
 			basics.append("AC")
 		if unit.initiative_roll != 0:
 			basics.append(TranslationServer.tr("차례 순서"))
@@ -252,6 +253,24 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 	if lines.is_empty():
 		lines.append(TranslationServer.tr("이 유닛은 쓰지 않음"))
 	return lines
+
+
+## 이 능력치를 굴리는 기본 공격과 트리의 스킬. 배우지 않은 스킬도 넣는다. 기본 공격과 같은 능력치로 명중을 굴리는 스킬도 함께 센다.
+static func growth_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Array[String]:
+	var found: Array[String] = []
+	var attacks: bool = ability == unit.get_attack_ability()
+	if attacks:
+		found.append(CombatActionRules.basic_attack(unit))
+	for skill: String in unit.growth.tree().skills:
+		if unit.growth.is_ready(skill) and (_uses_ability(skill, ability) or attacks and _rolls_attack_ability(unit, skill)):
+			found.append(skill)
+	return found
+
+
+# 명중이나 피해를 기본 공격의 능력치로 굴리는 스킬.
+static func _rolls_attack_ability(unit: CombatUnit, skill: String) -> bool:
+	return (skill not in ROLLED_ABILITIES and skill not in CombatActionRules.CAST_ABILITIES and skill not in CombatActionRules.HIT_ABILITIES
+		and facts(unit, skill).any(func(fact: Fact) -> bool: return fact.icon in ["attack", "damage"]))
 
 
 # 공격 능력치를 그대로 쓰는 동작은 `공격` 줄에 들어 있어, 능력치를 따로 정한 동작만 센다.
@@ -380,8 +399,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 				_damage(CombatActionRules.counter_damage_text(actor))])
 		"trick_arrow":
 			found.append_array([_hit(actor, skill),
-				_damage(TranslationServer.tr("지능 d%d") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
-					TranslationServer.tr("지능 d%d, 명중하면 나온 수만큼") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE))])
+				_damage("d%d" % CombatActionRules.TRICK_ARROW_SIDES,
+					TranslationServer.tr("d%d, 명중하면 나온 수만큼") % CombatActionRules.TRICK_ARROW_SIDES)])
 		"firework_arrow":
 			found.append_array([_save(actor, skill, TranslationServer.tr("성공하면 피해 절반")),
 				_damage(CombatActionRules.firework_damage_text(actor))])

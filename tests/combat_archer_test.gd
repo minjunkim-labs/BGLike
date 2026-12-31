@@ -70,7 +70,9 @@ func _run() -> void:
 	_test_barrage_roll_and_save()
 	await _test_barrage_boundaries()
 	await _test_barrage_multi_shot_surviving_target()
+	MonsterBaseline.use_starting_dice()
 	_test_archer_unique_snapshot_and_save()
+	MonsterBaseline.apply()
 	await _test_barrage_combat_replaced()
 	await _test_barrage_give_up()
 	_test_reflex_rules()
@@ -132,15 +134,14 @@ func _test_range_and_damage() -> void:
 		"기본 공격 호버의 사거리 1~4칸")
 	f.actions.dice = _dice([15, 3], [20, 20])
 	_check(await f.actions.attack(archer, target), "거리 4의 적을 공격")
-	_check(target.hit_points == 14 - 7, "솜씨 눈 7에 주사위 레벨·장비 솜씨 가감·피해 보정이 모두 0이면 피해 7")
+	_check(target.hit_points == 14 - 7, "솜씨 눈 7에 장비 솜씨 가감·피해 보정이 모두 0이면 피해 7")
 	var armed: Fixture = _fixture()
 	armed.units[2].cell = Vector2i(5, 6)
-	armed.units[0].dice_level = 1
-	armed.units[0].weapon = {"stats": {"finesse_modifier": -4, "damage_bonus": 2}}
+	armed.units[0].weapon = {"stats": {"finesse_modifier": -3, "damage_bonus": 2}}
 	armed.actions.dice = _dice([15, 3], [20, 20])
 	await armed.actions.attack(armed.units[0], armed.units[3])
 	_check(armed.actions.last_damage_rolls == [4] and armed.units[3].hit_points == 14 - 6,
-		"솜씨 눈 7 + 주사위 레벨 1 + 장비 솜씨 가감(-4) + 피해 보정 2 = 6")
+		"솜씨 눈 7 + 장비 솜씨 가감(-3) + 피해 보정 2 = 6")
 
 
 func _test_skill_ownership() -> void:
@@ -355,25 +356,24 @@ func _test_moving_shot() -> void:
 	await enemy.actions.attack(enemy.units[3], enemy.units[0])
 	_check(not enemy.units[3].moving_shot_ready, "풋내기 궁수에게는 무빙샷이 없음")
 
-## 지능 d6 눈 → 속성 구간 (궁수 문서 장난스러운 화살).
+## d6 눈 → 속성 구간 (궁수 문서 장난스러운 화살).
 func _test_trick_attribute() -> void:
 	var archer: CombatUnit = _fixture().units[0]
-	archer.dice_level = 2
 	archer.weapon = {"stats": {"finesse_modifier": -1, "intelligence_modifier": 3, "attack_bonus": 4}}
 	var details: String = CombatActionRules.details(archer, "trick_arrow")
-	_check("피해: 지능 d6" in details and "명중: 솜씨 d20-1 +2 +4" in details,
-		"장난스러운 화살은 지능 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
+	_check("피해: d6" in details and "명중: 솜씨 d20-1 +4" in details,
+		"장난스러운 화살은 d6 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
 	var got: Array[String] = []
 	for face: int in range(1, 7):
 		got.append(CombatActionRules.trick_attribute(face))
-	_check(got == ["", "water", "water", "fire", "fire", "fire"], "지능 눈 1 삐끗, 2~3 물, 4~6 화염: " + str(got))
+	_check(got == ["", "water", "water", "fire", "fire", "fire"], "d6 눈 1 삐끗, 2~3 물, 4~6 화염: " + str(got))
 
 
 func _burns(unit: CombatUnit) -> int:
 	return unit.get_status_count("burn")
 
 
-## 장난스러운 화살: 행동 1, 칸 조준, 지능 d6 눈이 속성과 피해, 속성은 명중과 무관하게 칸에, 유닛 효과는 명중해야.
+## 장난스러운 화살: 행동 1, 칸 조준, d6 눈이 속성과 피해, 속성은 명중과 무관하게 칸에, 유닛 효과는 명중해야.
 func _test_trick_arrow() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -381,9 +381,8 @@ func _test_trick_arrow() -> void:
 	var target: CombatUnit = f.units[3]
 	# 앞의 적이 (7, 4)를 가리지 않게 비켜 세운다(#1202).
 	f.units[2].cell = Vector2i(5, 7)
-	archer.dice_level = 1
 	archer.weapon = {"stats": {"intelligence_modifier": 2, "damage_bonus": 4}}
-	# 속성과 피해는 지능 눈 그대로 쓴다. 주사위 레벨 1, 장비 지능 가감 +2, 피해 보정 +4는 제외한다.
+	# 속성과 피해는 능력치와 상관없는 d6 눈 그대로 쓴다. 장비 지능 가감 +2, 피해 보정 +4는 제외한다.
 	f.actions.dice = _dice([5, 15], [6, 20])
 	_check(await f.actions.trick_arrow(archer, Vector2i(7, 4)), "장난스러운 화살을 적 칸에 쏨")
 	_check(target.hit_points == 14 - 5 and _burns(target) == 1 and f.actions.last_damage == 5,
@@ -622,8 +621,8 @@ func _oil_count(f: Fixture) -> int:
 	return f.actions.get_grounds().filter(func(ground: CombatGrounds.Ground) -> bool: return ground.kind == "oil").size()
 
 
-## 폭죽 화살: 막당 1, 3×3칸 안의 모두에게 민첩 내성(주사위 레벨 0·장비 없는 궁수의 DC 4), 성공 시 피해 절반, 점화.
-## 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 보너스를 한 번씩 더한다(최소 1).
+## 폭죽 화살: 막당 1, 3×3칸 안의 모두에게 민첩 내성(장비 없는 궁수의 DC 4), 성공 시 피해 절반, 점화.
+## 솜씨 d20 두 눈의 합에 장비의 솜씨 보너스를 한 번씩 더한다(최소 1).
 func _test_firework_arrow() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -649,7 +648,7 @@ func _test_firework_arrow() -> void:
 	archer.action_left = 1
 	_check(not f.actions.can_use(archer, "firework_arrow") and f.actions.unavailable_reason(archer, "firework_arrow") != "",
 		"막당 횟수가 없으면 쓸 수 없음")
-	# 주사위 레벨 0에서 두 눈의 합에 장비의 솜씨 가감 +3만 한 번 더한다. 피해 보정 +5는 더하지 않는다.
+	# 두 눈의 합에 장비의 솜씨 가감 +3만 한 번 더한다. 피해 보정 +5는 더하지 않는다.
 	var g: Fixture = _fixture()
 	var shooter: CombatUnit = g.units[0]
 	shooter.weapon = {"stats": {"finesse_modifier": 3, "damage_bonus": 5}}
@@ -659,15 +658,7 @@ func _test_firework_arrow() -> void:
 	g.actions.dice = _dice([1, 4, 2], [10, 20, 20])
 	await g.actions.firework_arrow(shooter, foe.cell)
 	_check(foe.hit_points == 40 - (8 + 6 + 3) and g.actions.last_damage_rolls == [8, 6],
-		"두 눈 8과 6의 합에 장비 솜씨 가감 +3만 한 번 더함(주사위 레벨 0, 피해 보정 제외): " + str(40 - foe.hit_points))
-	var combined: Fixture = _fixture()
-	combined.units[0].dice_level = 2
-	combined.units[0].weapon = {"stats": {"finesse_modifier": -3, "damage_bonus": 5}}
-	combined.units[2].cell = Vector2i(5, 7)
-	combined.actions.dice = _dice([1, 4, 2], [10, 20, 20])
-	await combined.actions.firework_arrow(combined.units[0], combined.units[3].cell)
-	_check(combined.actions.last_damage_rolls == [8, 6] and combined.actions.last_damage == 13,
-		"폭죽 화살은 두 눈 8 + 6에 주사위 레벨 2와 장비 솜씨 가감 -3을 한 번씩 더하고 피해 보정 +5는 제외")
+		"두 눈 8과 6의 합에 장비 솜씨 가감 +3만 한 번 더함(피해 보정 제외): " + str(40 - foe.hit_points))
 	# 내성 성공 시 절반 내림.
 	var m: Fixture = _fixture()
 	m.units[3].hit_points = 40
@@ -762,7 +753,7 @@ func _logged(f: Fixture, text: String) -> bool:
 	return f.logs.any(func(message: String) -> bool: return text in message)
 
 
-## 효시(궁수 문서): 띠 안의 적만 의지 내성(주사위 레벨 0·장비 없는 궁수의 DC 15). 실패하면 산만함 2턴, 피해 없음, 행동과 전투마다 1회를 쓴다.
+## 효시(궁수 문서): 띠 안의 적만 의지 내성(장비 없는 궁수의 DC 15). 실패하면 산만함 2턴, 피해 없음, 행동과 전투마다 1회를 쓴다.
 func _test_whistle() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -1032,44 +1023,35 @@ func _test_arrow_usability() -> void:
 	_check(close.valid_target and close.mode == CombatChecks.RollMode.DISADVANTAGE, "주변에 적이 있으면 불리")
 
 
-## 설명 창 내성 줄의 DC는 레벨을 반영한 실제 DC(save_dc)다. 4로 고정하지 않는다.
+## 설명 창 내성 줄의 DC는 장비를 반영한 실제 DC(save_dc)다. 4로 고정하지 않는다.
 func _test_firework_effect_dc() -> void:
 	var archer: CombatUnit = CombatUnit.new()
 	_created.append(archer)
 	archer.kind = CombatUnit.Kind.ARCHER
 	archer.is_ally = true
-	for level: int in [0, 5]:
-		archer.dice_level = level
+	for modifier: int in [0, 5]:
+		archer.weapon = {"stats": {"intelligence_modifier": modifier}}
 		var dc: int = CombatActionRules.save_dc(archer, "firework_arrow")
 		var details: String = CombatActionRules.details(archer, "firework_arrow")
-		_check("민첩 %d 이상," % dc in details, "폭죽 화살 내성 줄이 실제 DC %d를 보임(레벨 %d): %s" % [dc, level, details])
+		_check("민첩 %d 이상," % dc in details, "폭죽 화살 내성 줄이 실제 DC %d를 보임(지능 가감 %d): %s" % [dc, modifier, details])
 	_check(CombatActionRules.save_dc(archer, "firework_arrow") != 4 and "DC" not in CombatActionRules.effect(archer, "firework_arrow"),
 		"규칙 문장에는 고정된 DC를 적지 않음: " + CombatActionRules.effect(archer, "firework_arrow"))
 
 
-## 폭죽 화살 호버 피해 줄은 실제 계산과 같이 레벨과 솜씨 가감 합을 한 번 반영한다(장비 피해 가산 제외).
+## 폭죽 화살 호버 피해 줄은 실제 계산과 같이 솜씨 가감을 한 번 반영한다(장비 피해 가산 제외).
 func _test_firework_details_damage() -> void:
 	var archer: CombatUnit = CombatUnit.new()
 	_created.append(archer)
 	archer.kind = CombatUnit.Kind.ARCHER
 	archer.is_ally = true
-	archer.dice_level = 0
 	var base: String = CombatActionRules.details(archer, "firework_arrow")
 	_check("피해: 솜씨 d20 두 번의 합\n" in base, "가감이 0이면 +0을 붙이지 않음: " + base)
-	archer.dice_level = 2
-	var leveled: String = CombatActionRules.details(archer, "firework_arrow")
-	_check("피해: 솜씨 d20 두 번의 합 +2\n" in leveled, "레벨 2는 +2로 보임: " + leveled)
-	archer.dice_level = 1
 	archer.weapon = {"stats": {"finesse_modifier": 2, "damage_bonus": 5}}
 	var combined: String = CombatActionRules.details(archer, "firework_arrow")
-	_check("피해: 솜씨 d20 두 번의 합 +3\n" in combined, "레벨과 솜씨 가감을 합쳐 보이고 피해 가산은 제외: " + combined)
-	archer.dice_level = 0
+	_check("피해: 솜씨 d20 두 번의 합 +2\n" in combined, "솜씨 가감을 보이고 피해 가산은 제외: " + combined)
 	archer.weapon = {"stats": {"finesse_modifier": -2}}
 	var negative: String = CombatActionRules.details(archer, "firework_arrow")
 	_check("피해: 솜씨 d20 두 번의 합 -2\n" in negative, "음수 솜씨 가감은 -2로 보임: " + negative)
-	archer.dice_level = 2
-	var cancelled: String = CombatActionRules.details(archer, "firework_arrow")
-	_check("피해: 솜씨 d20 두 번의 합\n" in cancelled, "레벨과 솜씨 가감이 상쇄되어 0이면 생략: " + cancelled)
 
 
 func _test_firework_uses_and_save() -> void:
@@ -1544,12 +1526,15 @@ func _test_unique_items() -> void:
 	var wind: Dictionary = loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1})
 	var sword: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 	var shortbow: Dictionary = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
+	# 유니크의 착용 조건은 직업의 시작 주사위다.
+	MonsterBaseline.use_starting_dice()
 	_check(loot.can_equip(archer, wind) and not loot.can_equip(warrior, wind)
 		and loot.can_equip(archer, shortbow) and not loot.can_equip(warrior, shortbow)
 		and loot.can_equip(warrior, sword) and not loot.can_equip(archer, sword),
 		"궁수는 원거리 무기, 전사는 근접 무기를 장착한다.")
 	_check(not loot.can_equip(archer, "honor_recovery") and not loot.can_equip(archer, "bracken_armor")
 		and not loot.can_equip(archer, "nolbu_granary"), "궁수에게 전사 유니크를 장착할 수 없다.")
+	MonsterBaseline.use_grown_dice()
 	warrior.weapon = wind
 	_check(warrior.get_attack_range() == 1, "사거리 가감 적용 후 하한 1 보장(base 1 + bonus -1 → 1).")
 	warrior.weapon = {}
@@ -1601,9 +1586,11 @@ func _test_unique_items() -> void:
 	f.actions.grid.props.erase(rock)
 	f.units[2].cell = Vector2i(5, 7)
 	var bow: Dictionary = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 4})
+	MonsterBaseline.use_starting_dice()
 	_check(loot.can_equip(archer, bow) and not loot.can_equip(warrior, bow)
 		and loot.can_equip(archer, "wanderer_armor") and not loot.can_equip(warrior, "wanderer_armor"),
 		"오죽 통아 각궁과 유유자적은 궁수만 장착한다.")
+	MonsterBaseline.use_grown_dice()
 	archer.weapon = bow
 	archer.armor = _wanderer_armor()
 	_check(CombatActionRules.belongs_to(archer, "arrow_barrage") and CombatActionRules.belongs_to(archer, "moving_shot")
@@ -1723,14 +1710,13 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 	var t1: CombatUnit = f1.units[3]
 	f1.units[2].cell = Vector2i(5, 7)
 	t1.hit_points = 50
-	a1.dice_level = 1
 	a1.weapon = f1.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 2})
 	a1.aegisal_left = 6
 	f1.actions.dice = _dice([15, 2, 5, 1], [20, 20, 20, 20])
 	_check(await f1.actions.arrow_barrage(a1, t1)
-		and t1.hit_points == 38 and a1.aegisal_left == 4 and a1.arrow_barrage_left == 0,
-		"상한 2·애기살 6이면 2발(명중 12피해·빗나감 0피해)을 쏘고 4발이 남는다.")
-	_check(f1.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 12" in entry)
+		and t1.hit_points == 39 and a1.aegisal_left == 4 and a1.arrow_barrage_left == 0,
+		"상한 2·애기살 6이면 2발(명중 11피해·빗나감 0피해)을 쏘고 4발이 남는다.")
+	_check(f1.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 11" in entry)
 		and f1.logs.any(func(entry: String) -> bool: return "애기살 2발째: 피해 없음" in entry)
 		and f1.logs.any(func(entry: String) -> bool: return "애기살 퍼붓기 종료: 2발 발사 · 2발 소모" in entry),
 		"명중·빗나감 각 발 결과와 종료 요약 로그를 남긴다.")
@@ -1751,21 +1737,20 @@ func _test_barrage_multi_shot_surviving_target() -> void:
 		and t2.hit_points == 41 and a2.aegisal_left == 0 and a2.arrow_barrage_left == 0,
 		"상한 4·애기살 2이면 매 발 불리를 적용해 2발을 쏘고 0발이 남는다.")
 
-	# 3) 연타 모두 명중 시 발마다 애기살 피해를 따로 계산한다. 두 솜씨 굴림값 중 큰 값에 피해 보정을 더한다(레벨 1, 장비 솜씨 가감 0).
+	# 3) 연타 모두 명중 시 발마다 애기살 피해를 따로 계산한다. 두 솜씨 굴림값 중 큰 값에 피해 보정을 더한다(장비 솜씨 가감 0).
 	var f3: Fixture = _fixture()
 	var a3: CombatUnit = f3.units[0]
 	var t3: CombatUnit = f3.units[3]
 	f3.units[2].cell = Vector2i(5, 7)
 	t3.hit_points = 50
-	a3.dice_level = 1
 	a3.weapon = f3.actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 2})
 	a3.aegisal_left = 4
 	f3.actions.dice = _dice([15, 2, 3, 14, 5, 4], [20, 20, 20, 20, 20, 20])
 	_check(await f3.actions.arrow_barrage(a3, t3)
-		and t3.hit_points == 28 and a3.aegisal_left == 2,
+		and t3.hit_points == 30 and a3.aegisal_left == 2,
 		"발마다 두 솜씨 굴림값 중 큰 값에 피해 보정 +2를 더한다.")
-	_check(f3.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 10" in entry)
-		and f3.logs.any(func(entry: String) -> bool: return "애기살 2발째: 명중 · 피해 12" in entry),
+	_check(f3.logs.any(func(entry: String) -> bool: return "애기살 1발째: 명중 · 피해 9" in entry)
+		and f3.logs.any(func(entry: String) -> bool: return "애기살 2발째: 명중 · 피해 11" in entry),
 		"두 발의 서로 다른 애기살 피해가 각각 로그에 남는다.")
 
 	# 4) 명중 연출 중 시전자가 쓰러지면 중단된 발은 '피해 없음'을 남기지 않고 busy를 푼다.
@@ -1889,8 +1874,7 @@ func _test_archer_unique_snapshot_and_save() -> void:
 			spawned.is_ally = saved.ally
 			spawned.cell = saved.cell
 			_created.append(spawned)
-			return spawned,
-		func() -> void: pass)
+			return spawned)
 	_check(r_units[1].weapon.get("id") == "oji_bow"
 		and int(r_units[1].weapon.get("stats", {}).get("barrage_cap", 0)) == 3
 		and r_units[1].arrow_barrage_left == 0

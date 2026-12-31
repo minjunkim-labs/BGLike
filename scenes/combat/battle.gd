@@ -127,6 +127,8 @@ func _ready() -> void:
 		var ally: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
 		ally.name = "Ally%d" % index
 		ally.kind = party_kinds[index]
+		# 중간 스테이지에서 시작하는 테스트 진입도 앞 스테이지를 깬 만큼 자란다. 이어하기는 저장한 성장으로 덮는다.
+		ally.growth.earn(start_stage)
 		$Units.add_child(ally)
 		party.append(ally)
 	sounds = CombatSounds.new()
@@ -487,7 +489,7 @@ func _apply_combat(state: Dictionary) -> void:
 		GameSettings.mark_first_stage_won()
 	_build_stage()
 	var applied: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(state, progress, loot, units, actions,
-		turns, _spawn_saved_enemy, _sync_party_level)
+		turns, _spawn_saved_enemy)
 	waiting_for_start = applied.waiting_for_start
 	_last_ally = applied.last_ally
 	_replay_actions = applied.replay_actions
@@ -1726,17 +1728,10 @@ func _on_actions_changed() -> void:
 				monster_count += 1
 		# 전투 주사위로 굴려 이어하기가 마지막 공격을 다시 해도 드랍이 바뀌지 않는다.
 		progress.record_victory(loot, monster_count, actions.dice, actions.floor_loot.picked, party)
-		_sync_party_level()
 	_update_turn_ui()
 
 
-## 파티 레벨을 아군 모두에 맞춘다. 몬스터는 늘 레벨 0이다 (#477).
-func _sync_party_level() -> void:
-	for unit: CombatUnit in party:
-		unit.dice_level = progress.level
-
-
-## 승리 창에 이번 전투로 얻은 것을 보인다. 마지막 스테이지 뒤에는 쓸 전투가 없어 성장을 알리지 않는다.
+## 승리 창에 이번 전투로 얻은 것을 보인다.
 func _show_gains() -> void:
 	var items: Array[Texture2D] = []
 	if not actions.is_victory() or progress.graduated:
@@ -1744,10 +1739,9 @@ func _show_gains() -> void:
 		return
 	for item: Dictionary in progress.rewards:
 		items.append(ItemCell.icon(loot, item))
-	var grown: Dictionary[CombatUnit, Vector2i] = {}
-	if progress.is_last_in_act() and not progress.is_final_stage():
-		for unit: CombatUnit in party:
-			grown[unit] = Vector2i(unit.get_max_hit_points(progress.level - 1), unit.get_armor_class(progress.level - 1))
+	var grown: Array[CombatUnit] = []
+	if not progress.is_final_stage():
+		grown = party
 	hud.show_gains(progress.stage_gold(), items, grown)
 
 

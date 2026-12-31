@@ -1379,7 +1379,8 @@ func _build_passives() -> void:
 		else:
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			button.add_theme_constant_override("icon_max_width", CombatActionRules.PASSIVE_ICON_SIZE)
+			# 원본의 두 화소가 화면의 한 논리 px라 그림이 뭉개지지 않는다.
+			button.add_theme_constant_override("icon_max_width", int(button.icon.get_width() / 2.0))
 			button.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		button.focus_mode = Control.FOCUS_NONE
 		button.accessibility_name = CombatActionRules.PASSIVE_NAMES[passive]
@@ -1813,9 +1814,8 @@ func _show_fallen(fallen: Dictionary[CombatUnit, String]) -> void:
 	_fallen_box.visible = not fallen.is_empty()
 
 
-## 결과 창에 이번 전투로 얻은 골드와 아이템, 막을 깨서 오른 수치를 그림과 숫자로 보인다. show_result()보다 먼저 부른다.
-## grown은 강해진 아군과 오르기 전의 최대 HP(x)와 AC(y)이고, 비어 있으면 자라지 않았다.
-func show_gains(gold: int, items: Array[Texture2D], grown: Dictionary[CombatUnit, Vector2i] = {}) -> void:
+## 결과 창에 이번 전투로 얻은 골드와 아이템, 캐릭터마다 받은 주사위 강화와 스킬 포인트를 그림과 숫자로 보인다. show_result()보다 먼저 부른다.
+func show_gains(gold: int, items: Array[Texture2D], grown: Array[CombatUnit] = []) -> void:
 	var gains: Array = [gold, items, grown]
 	if gains == _gains_shown:
 		return
@@ -1835,38 +1835,22 @@ func show_gains(gold: int, items: Array[Texture2D], grown: Dictionary[CombatUnit
 	if not got.is_empty():
 		_gains_box.add_child(UiType.row(got, 6))
 	if not grown.is_empty():
-		var numbers: GridContainer = GridContainer.new()
-		numbers.columns = 4
-		numbers.add_theme_constant_override("h_separation", 10)
-		numbers.add_theme_constant_override("v_separation", 0)
-		for unit: CombatUnit in grown:
-			for cell: Control in [UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 24.0),
-					_raised("hp", "HP", grown[unit].x, unit.get_max_hit_points()),
-					_raised("ac", "AC", grown[unit].y, unit.get_armor_class()), _raised_dice()]:
-				numbers.add_child(cell)
-		_gains_box.add_child(numbers)
+		_gains_box.add_child(_growth_gains(grown))
 	for line: Node in _gains_box.get_children():
 		(line as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_gains_box.visible = _gains_box.get_child_count() > 0
 
 
-## 오른 수치 하나. `HP 16 → 22`처럼 전과 후를 함께 보인다.
-func _raised(stat: String, title: String, before: int, after: int) -> HBoxContainer:
-	var old: Label = UiType.body(str(before))
-	var now: Label = UiType.value(str(after))
-	now.add_theme_color_override("font_color", UiType.GOOD_COLOR)
-	# 두 자리까지 자리를 잡아 유닛마다 화살표가 세로로 맞는다.
-	for number: Label in [old, now]:
-		number.custom_minimum_size.x = 14.0
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return UiType.row([UiType.icon(CombatUnit.stat_icon(stat), 12.0), UiType.body(title), old, UiType.body("→"), now], 3)
-
-
-## 막을 깰 때마다 모든 주사위에 더하는 1. 주사위 그림과 숫자만 보인다.
-func _raised_dice() -> HBoxContainer:
-	var bonus: Label = UiType.value("+1")
-	bonus.add_theme_color_override("font_color", UiType.GOOD_COLOR)
-	return UiType.row([UiType.icon(DiceArt.resting(20), 24.0), bonus], 0)
+## 받은 캐릭터의 얼굴 옆에 정비에서 쓸 강화와 포인트를 적는다. 한 스테이지에 하나씩이다(#1223).
+func _growth_gains(grown: Array[CombatUnit]) -> HBoxContainer:
+	var faces: Array[Control] = []
+	for unit: CombatUnit in grown:
+		faces.append(ItemComparison.face(unit))
+	var line: HBoxContainer = UiType.row([UiType.row(faces, 2)], 8)
+	line.name = "GrowthGains"
+	line.add_child(UiType.row([UiType.Glyph.new("up", UiType.GOOD_COLOR), UiType.body(tr("주사위 강화")), UiType.value("+1")], 4))
+	line.add_child(UiType.row([UiType.Glyph.new("star", UiType.LIT_COLOR), UiType.body(tr("스킬 포인트")), UiType.value("+1")], 4))
+	return line
 
 
 ## 얻은 것이나 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
@@ -2236,7 +2220,7 @@ func show_unit(shown: CombatUnit) -> void:
 	_fit_details()
 
 
-## 수치 칸의 값과 설명. 걸린 효과로 달라진 값은 초록이다. 장비와 레벨로 달라진 값은 늘 그 값이라 칠하지 않는다.
+## 수치 칸의 값과 설명. 걸린 효과로 달라진 값은 초록이다. 장비로 달라진 값은 늘 그 값이라 칠하지 않는다.
 func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 	for cell: CombatUnitCard.StatCell in stat_cells.values():
 		cell.show()

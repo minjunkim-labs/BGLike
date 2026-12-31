@@ -84,19 +84,13 @@ func _fixture() -> Dictionary:
 
 func _test_act_progress_validation() -> void:
 	var loot: CombatLoot = CombatLoot.new()
-	var valid: Dictionary = {"stage": 2, "rewarded": true, "rewards": [], "level": 1, "facilities": []}
-	_check(CombatActProgress.is_valid_state(valid, 9, loot), "1막 마지막 스테이지 승리 후 레벨 1 허용")
+	var valid: Dictionary = {"stage": 2, "rewarded": true, "rewards": [], "facilities": []}
+	_check(CombatActProgress.is_valid_state(valid, 9, loot), "1막 마지막 스테이지 승리 뒤의 진행 허용")
 	for case: Array in [[2, true, ["shop"], true], [2, false, ["shop"], false], [1, true, ["shop"], false], [8, true, ["shop"], true],
 			[5, true, ["shop", "shop"], false], [2, true, ["forge"], true], [2, true, ["forge", "shop"], false], [5, true, ["forge", "shop"], true], [2, true, ["없는 시설"], false], [2, true, [1], false],
 			[2, true, "shop", false], [2, true, null, false]]:
-		var hub: Dictionary = {"stage": case[0], "rewarded": case[1], "rewards": [], "level": 0, "facilities": case[2]}
+		var hub: Dictionary = {"stage": case[0], "rewarded": case[1], "rewards": [], "facilities": case[2]}
 		_check(CombatActProgress.is_valid_state(hub, 9, loot) == case[3], "나온 거점 시설 저장 검사: %s" % [case])
-	var unrewarded_level: Dictionary = valid.duplicate(true)
-	unrewarded_level.rewarded = false
-	_check(not CombatActProgress.is_valid_state(unrewarded_level, 9, loot), "막 마지막 스테이지 미승리 시 다음 레벨 거부")
-	var over_level: Dictionary = valid.duplicate(true)
-	over_level.level = 2
-	_check(not CombatActProgress.is_valid_state(over_level, 9, loot), "깬 막 수를 넘는 레벨 거부")
 	var bad_stage: Dictionary = valid.duplicate(true)
 	bad_stage.stage = 9
 	_check(not CombatActProgress.is_valid_state(bad_stage, 9, loot), "스테이지 범위 밖 거부")
@@ -285,14 +279,12 @@ func _test_apply_combat_with_spawned_spiderling() -> void:
 	_check(CombatSnapshot.is_valid_combat(state, 9, f.lookup, f.loot),
 		"소환된 새끼 거미(initiative_roll 0) 포함 상태 검증 통과")
 	var target: Dictionary = _fixture()
-	var synced: Array[int] = [0]
 	var restored: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(
 		state, target.progress, target.loot, target.units, target.actions, target.turns,
-		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell),
-		func() -> void: synced[0] += 1)
+		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell))
 	_check(target.units.size() == 4 and target.units[3].kind == CombatUnit.Kind.SPIDERLING
-		and synced[0] == 1 and restored.last_ally == target.units[1] and target.turns.round_number == 2,
-		"apply_combat가 소환 유닛·레벨 동기화·last_ally·턴을 순서대로 복원")
+		and restored.last_ally == target.units[1] and target.turns.round_number == 2,
+		"apply_combat가 소환 유닛·last_ally·턴을 순서대로 복원")
 	_check(not restored.waiting_for_start and restored.replay_actions == 0,
 		"apply_combat 결과가 전투 준비 여부와 리플레이 행동 수를 담음")
 

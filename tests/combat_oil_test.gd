@@ -10,6 +10,7 @@ class Fixture extends RefCounted:
 
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
+const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 
 var _checks: int = 0
 var _failures: int = 0
@@ -73,6 +74,9 @@ func _single_oil(f: Fixture, cell: Vector2i, source: CombatUnit) -> void:
 
 
 func _run() -> void:
+	MonsterBaseline.learn_all_skills()
+	_test_starting_range()
+	MonsterBaseline.use_grown_dice()
 	await _test_pure_rules()
 	await _test_create_oil()
 	await _test_ignite()
@@ -209,7 +213,7 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(6, 4)
 	_check(f.actions.throw_oil(archer, Vector2i(5, 4)), "기름병 던지기로 십자 5칸 기름 장판 생성")
-	# 장난스러운 화살(지능 d6=5 화염)로 빈 기름 칸을 쏘아 점화한다.
+	# 장난스러운 화살(d6=5 화염)로 빈 기름 칸을 쏘아 점화한다.
 	f.actions.dice = _dice([5], [6])
 	_check(await f.actions.trick_arrow(archer, Vector2i(5, 4)) and _grounds_of(f, "oil") == 0
 		and _grounds_of(f, "burn") == 5, "화염 속성 장난스러운 화살이 기름을 점화해 불 장판 5칸을 만듦")
@@ -424,6 +428,13 @@ func _test_oil_clock() -> void:
 	f.actions.status_clock.tick_unit_effects(archer)
 	_check(_grounds_of(f, "oil") == 0 and f.logs.any(func(message: String) -> bool: return "기름 장판 종료" in message),
 		"시계 두 번째에 기름 장판이 사라짐(남은 기간 2)")
+
+
+## 기름병 사거리는 힘 면 수 ÷ 2라 시작 주사위로는 궁수(d4) 2칸, 전사(d8) 4칸이다(#1222).
+func _test_starting_range() -> void:
+	var f: Fixture = _fixture()
+	_check(CombatActionRules.aim_range(f.units[0], "oil_throw") == 2 and CombatActionRules.aim_range(f.units[1], "oil_bottle") == 4,
+		"시작 주사위의 기름병 사거리: 궁수 2, 전사 4")
 
 
 ## 기름병 던지기: 보조 행동, 전투마다 1, 사거리 = 힘 면 수 ÷ 2(궁수 3), 직사, 십자 5칸.

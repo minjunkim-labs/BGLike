@@ -326,15 +326,18 @@ var armor: Dictionary = {}:
 		var lost: int = _current_lost_hit_points()
 		armor = value
 		_restore_lost_hit_points(lost)
-## 능력치마다 절대성공이 되는 면의 수. 주사위 강화(#1223)가 채우고, 그전에는 비어 있다.
-var absolute_faces: Dictionary[Ability, int] = {}
-## 파티 주사위 레벨(#477). 파티의 값을 battle이 아군에 맞추며 저장하지 않는다. 몬스터는 늘 0이다.
-## 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 오른다. 쓰러진 유닛은 0 그대로다.
-var dice_level: int = 0:
+## 이번 런에서 자란 만큼. 아군만 저장한다.
+var growth: CombatGrowth = CombatGrowth.new():
+	get:
+		growth.kind = kind
+		growth.is_ally = is_ally
+		return growth
+## 능력치마다 절대성공이 되는 면의 수.
+var absolute_faces: Dictionary[Ability, int]:
+	get:
+		return growth.absolute_faces
 	set(value):
-		var lost: int = _current_lost_hit_points()
-		dice_level = value
-		_restore_lost_hit_points(lost)
+		growth.absolute_faces = value
 var is_previewed: bool = false:
 	set(value):
 		is_previewed = value
@@ -365,7 +368,30 @@ var _art_top_y: float = -28.0
 
 ## 능력치 주사위의 모양. 값은 능력치 점수나 d20 보정값이 아닌 면 수다 (#321). 면의 숫자는 CombatChecks가 정한다.
 func get_ability_sides(ability: Ability) -> int:
-	return int(CombatUnitDefinitions.for_unit(kind, is_ally)["abilities"][ability])
+	return growth.sides(ability)
+
+
+## 정비에서 능력치 주사위를 강화한다. 최대 HP가 늘어도 잃은 HP는 그대로이고, 전투 불능은 전투 불능으로 남는다.
+func upgrade_die(ability: Ability, choice: int = 0) -> bool:
+	var lost: int = _current_lost_hit_points()
+	if not growth.upgrade_die(ability, choice):
+		return false
+	_restore_lost_hit_points(lost)
+	return true
+
+
+## 강화하면 될 최대 HP(x)와 AC(y). 정비에서 고르기 전에 보인다.
+func preview_die(ability: Ability, choice: int) -> Vector2i:
+	var kept: CombatGrowth = growth
+	growth = kept.previewed(ability, choice)
+	var result: Vector2i = Vector2i(get_max_hit_points(), get_armor_class())
+	growth = kept
+	return result
+
+
+## 강화한 스킬인지. 강화의 효과는 그 스킬을 처리하는 곳이 이것을 보고 정한다.
+func has_upgrade(skill: String) -> bool:
+	return growth.is_upgraded(skill)
 
 
 ## 그 능력치 주사위에서 절대성공이 되는 면의 수. 강화로만 생기며(#1223), 기본 주사위에는 없다 (4-11).
@@ -497,25 +523,18 @@ static func face_texture(art_id: String, to_left: bool, side: int = FACE_SIDE) -
 	return _faces[key]
 
 
-## 눈과 표준값에 더하는 값. 주사위 레벨(파티 공통)과 장비의 능력치 가감 합이다 (주사위 육성 4장, 아이템 기획 폼 3장).
-## level은 다른 레벨이었을 때의 값을 물을 때만 준다.
-func get_ability_modifier(ability: Ability, level: int = dice_level) -> int:
-	return level + get_equipment_modifier(ability)
-
-
-## 장비의 능력치 가감 합. 레벨은 포함하지 않는다.
-func get_equipment_modifier(ability: Ability) -> int:
+## 눈과 표준값에 더하는 값. 장비의 능력치 가감 합이다 (아이템 기획 폼 3장).
+func get_ability_modifier(ability: Ability) -> int:
 	return _equipment_stat(ABILITY_MODIFIER_KEYS[ability])
 
 
-## 능력치 이름 없는 주사위 표기(`d20`, `d20+2`, `d20 +1`, #795).
+## 능력치 이름 없는 주사위 표기(`d20`, `d20+2`, #795).
 static func ability_die_text(unit: CombatUnit, ability: Ability) -> String:
-	var modifier: int = unit.get_equipment_modifier(ability)
-	return "d%d%s%s" % [unit.get_ability_sides(ability), "" if modifier == 0 else "%+d" % modifier,
-		"" if unit.dice_level == 0 else " %+d" % unit.dice_level]
+	var modifier: int = unit.get_ability_modifier(ability)
+	return "d%d%s" % [unit.get_ability_sides(ability), "" if modifier == 0 else "%+d" % modifier]
 
 
-## 패널·호버의 능력치 표기. 장비 가감이 있으면 `힘 d20+2`처럼, 레벨이 있으면 `힘 d20 +1`처럼 덧붙인다 (#456, #477).
+## 패널·호버의 능력치 표기. 장비 가감이 있으면 `힘 d20+2`처럼 덧붙인다 (#456).
 static func ability_text(unit: CombatUnit, ability: Ability) -> String:
 	return "%s %s" % [ABILITY_NAMES[ability], ability_die_text(unit, ability)]
 
@@ -553,22 +572,22 @@ func get_defense_bonus() -> int:
 	return _equipment_stat("defense_bonus")
 
 
-## 기본 AC = max(1, max(1, 민첩 표준값 + 주사위 레벨 + 장비의 민첩 가감) + 방어 가산).
-## 몬스터 정의에 armor_class가 있으면 기본 AC를 대체한다. 돌갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
+## 아군의 AC = max(1, 민첩 단계 + 방어 가산). 몬스터와 소환수는 정의의 고정 수치다. 돌갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
 ## 팔랑크스 보너스는 CombatGrid.armor_class에서 별도로 더한다.
-func get_armor_class(level: int = dice_level) -> int:
-	var armor_class: int = maxi(1, maxi(1, CombatChecks.standard_value(get_ability_sides(Ability.AGILITY))
-		+ get_ability_modifier(Ability.AGILITY, level)) + get_defense_bonus())
+func get_armor_class() -> int:
+	var armor_class: int
 	if has_fixed_stats():
-		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally).get("armor_class", armor_class))
+		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally)["armor_class"])
+	else:
+		armor_class = maxi(1, CombatChecks.step(get_ability_sides(Ability.AGILITY)) + get_defense_bonus())
 	return armor_class + (CombatActionRules.STONE_ARMOR_BONUS if stone_armored else 0)
 
 
-## 아군은 (건강 면 수 ÷ 2) × (레벨 + 1) + 직업 기본값에 장비 최대 HP를 더하며 하한은 1이다 (능력치 기획서 4-6·4-9).
-func get_max_hit_points(level: int = dice_level) -> int:
+## 아군의 최대 HP = max(1, 건강 면 수 + 기본값 + 장비의 최대 HP) (능력치 기획서 4-6·4-9).
+func get_max_hit_points() -> int:
 	if has_fixed_stats():
 		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, is_ally)["max_hit_points"]))
-	return maxi(1, get_ability_sides(Ability.HEALTH) / 2 * (level + 1)
+	return maxi(1, get_ability_sides(Ability.HEALTH)
 		+ CombatUnitDefinitions.ally_base_hit_points + _equipment_stat("max_hit_points"))
 
 
@@ -618,7 +637,7 @@ func get_hit_bonus() -> int:
 func get_damage_bonus() -> int:
 	if has_fixed_stats():
 		return int(CombatUnitDefinitions.for_unit(kind, is_ally)["damage_bonus"])
-	# 아군의 피해 보정은 장비에서만 온다. 일반 피해는 레벨과 장비의 능력치 가감을 반영한 피해 굴림값에 피해 보정을 더한다(최소 1, #407 답 3번).
+	# 아군의 피해 보정은 장비에서만 온다. 일반 피해는 장비의 능력치 가감을 반영한 피해 굴림값에 피해 보정을 더한다(최소 1, #407 답 3번).
 	return _equipment_stat("damage_bonus")
 
 
@@ -631,7 +650,7 @@ func get_attack_range() -> int:
 	return maxi(1, base + int(CombatLoot.weapon_property(self, "attack_range_bonus", 0)))
 
 
-## 민첩 굴림값 = max(1, 눈 + 주사위 레벨 + 장비의 민첩 가감). 아직 굴리지 않은 소환 유닛은 initiative_roll이 0이라 그대로 둔다.
+## 민첩 굴림값 = max(1, 눈 + 장비의 민첩 가감). 아직 굴리지 않은 소환 유닛은 initiative_roll이 0이라 그대로 둔다.
 func get_initiative() -> int:
 	return initiative_roll if initiative_roll == 0 else maxi(1, initiative_roll + get_ability_modifier(Ability.AGILITY))
 
@@ -863,7 +882,7 @@ func is_summon() -> bool:
 	return is_ally and CombatUnitDefinitions.is_summon(kind)
 
 
-## 정의의 고정 수치(최대 HP·AC·명중·피해 가산)를 쓰는지. 몬스터와 아군 소환수는 레벨·장비와 무관하다.
+## 정의의 고정 수치(최대 HP·AC·명중·피해 가산)를 쓰는지. 몬스터와 아군 소환수는 능력치 주사위·장비와 무관하다.
 func has_fixed_stats() -> bool:
 	return not is_ally or is_summon()
 
@@ -981,11 +1000,16 @@ func save_state(units: Array[CombatUnit]) -> Dictionary:
 		data[field] = get(field)
 	for field: String in OPTIONAL_FIELDS:
 		data[field] = get(field)
+	if not has_fixed_stats():
+		data["growth"] = growth.save_state()
 	return data
 
 
 ## save_state()의 값으로 되돌린다. 장비·HP setter가 바꾸는 HP·과부하는 뒤에서 덮는다.
 func load_state(data: Dictionary, units: Array[CombatUnit]) -> void:
+	# 장비 setter가 최대 HP를 세므로 자란 주사위를 먼저 되돌린다.
+	if data.has("growth"):
+		growth = CombatGrowth.restore(data.growth, data.kind, SAVED_INT_LIMIT)
 	armor = data.armor
 	weapon = data.weapon
 	hit_points = data.hit_points
@@ -1007,8 +1031,12 @@ func load_state(data: Dictionary, units: Array[CombatUnit]) -> void:
 
 
 ## 저장 파일의 값을 load_state()에 넘겨도 되는지. 장비의 내용은 CombatLoot가 확인한다.
-## 타입은 SAVED_FIELDS의 표와 비교하므로 유닛 인스턴스가 필요 없다. count는 전투 유닛 수다.
-static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> bool:
+## 타입은 SAVED_FIELDS의 표와 비교하므로 유닛 인스턴스가 필요 없다. count는 전투 유닛 수다. growth_state는 이미 확인한 이 유닛의 성장이고, 없으면 여기서 확인한다.
+static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth_state: CombatGrowth = null) -> bool:
+	if growth_state == null:
+		growth_state = saved_growth(data, SAVED_INT_LIMIT)
+	if growth_state == null:
+		return false
 	if not (data is Dictionary and data.get("kind") is int and data.kind in Kind.values() and data.get("ally") is bool
 			and data.get("weapon") is Dictionary and data.get("armor") is Dictionary
 			and data.get("hit_points") is int and data.hit_points >= 0 and data.hit_points <= SAVED_HIT_POINT_LIMIT
@@ -1044,7 +1072,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
 	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
 	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
-		and data.shield_points <= CombatChecks.highest_value(int(CombatUnitDefinitions.for_unit(data.kind, data.ally)["abilities"][Ability.INTELLIGENCE])))
+		and data.shield_points <= CombatChecks.highest_value(growth_state.sides(Ability.INTELLIGENCE)))
 	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
 			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)
 			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
@@ -1060,6 +1088,20 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i) -> boo
 			and _valid_index(saved[1], count, false) and saved[2] is int and saved[2] >= (0 if saved[0] == "poison" else 1) and saved[2] <= 4
 			and saved[3] is int and saved[3] >= 0 and saved[3] <= SAVED_INT_LIMIT
 			and (saved[3] == 0 if saved[0] == "burn" else saved[3] > 0)))
+
+
+## 저장한 유닛의 성장. 몬스터와 소환수는 자라지 않아 저장에도 없다. 저장이 잘못됐거나 깬 스테이지 수(earned)보다 많이 자랐으면 null이다.
+static func saved_growth(data: Variant, earned: int) -> CombatGrowth:
+	if not (data is Dictionary and data.get("kind") is int and data.kind in Kind.values() and data.get("ally") is bool):
+		return null
+	if data.ally and CombatUnitDefinitions.is_playable_ally(data.kind):
+		return CombatGrowth.restore(data.get("growth"), data.kind, earned)
+	if data.has("growth"):
+		return null
+	var none: CombatGrowth = CombatGrowth.new()
+	none.kind = data.kind
+	none.is_ally = data.ally
+	return none
 
 
 static func _valid_index(value: Variant, count: int, optional: bool) -> bool:

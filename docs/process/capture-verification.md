@@ -167,7 +167,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 입력이나 AI 진행 전에 사례의 유닛 구성·초상 수·턴 자원을 검사한다. 조건이 맞지 않으면 사례를 종료한다. 성공 이벤트나 `READY`를 출력하지 않는다. 임시 스크립트도 같은 기준을 따른다. 공통 fixture 검사기는 만들지 않는다.
 
-통제 주사위 fixture는 실제 동작의 주사위 면 수와 소비 순서에 맞춰 `ScriptedDice`에 면 번호와 면 수를 준비한다. 기본 공격에서는 공격자가 명중굴림을 하고, 명중할 때만 피해를 굴린다(`ScriptedDice.attack_sides()` → `ScriptedDice.damage_sides()`). 방어자는 굴리지 않는다. 예상값을 구할 때는 먼저 `CombatChecks.face_value(sides, face)`로 면 번호를 눈으로 바꾼다. 예를 들어 d20의 18번 면은 눈이 20이다. 유리하거나 불리하면 두 눈 중 각각 높은 값이나 낮은 값을 고른다. 그다음 각 능력치의 예상 굴림값은 `max(1, 눈 + get_ability_modifier(ability))`로 계산한다. 이 함수는 주사위 레벨과 장비의 해당 능력치 가감을 합한 값을 반환한다. 명중 여부는 가감 전의 절대면을 먼저 확인한다. 일반면이면 공격 능력치 굴림값에 `get_hit_bonus()`를 더해 대상의 AC와 비교한다.
+통제 주사위 fixture는 실제 동작의 주사위 면 수와 소비 순서에 맞춰 `ScriptedDice`에 면 번호와 면 수를 준비한다. 기본 공격에서는 공격자가 명중굴림을 하고, 명중할 때만 피해를 굴린다(`ScriptedDice.attack_sides()` → `ScriptedDice.damage_sides()`). 방어자는 굴리지 않는다. 예상값을 구할 때는 먼저 `CombatChecks.face_value(sides, face)`로 면 번호를 눈으로 바꾼다. 예를 들어 d20의 18번 면은 눈이 22다. 유리하거나 불리하면 두 눈 중 각각 높은 값이나 낮은 값을 고른다. 그다음 각 능력치의 예상 굴림값은 `max(1, 눈 + get_ability_modifier(ability))`로 계산한다. 이 함수는 장비의 해당 능력치 가감을 반환한다. 명중 여부는 가감 전의 절대면을 먼저 확인한다. 일반면이면 공격 능력치 굴림값에 `get_hit_bonus()`를 더해 대상의 AC와 비교한다.
 
 유리/불리·반응·추가 피해·보상 확률도 순서에 포함한다. 의도한 명중·빗나감이 성립하는지 입력 전에 검사하고, 끝에는 기존 `ScriptedDice.finish()`로 면수 불일치·미소비·부족 난수를 확인한다. 통제하려는 분기의 부족한 난수를 `then_seeded()`로 숨기지 않는다. [#339](https://github.com/minjunkim-labs/BGLike/issues/339)의 개발 결정이며, 이동 기회 공격 사례가 이 작성 방식의 예다.
 
@@ -205,7 +205,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 위 [실행 기록](#직접-확인-실행-기록)의 `run`·원본 검토·`accept`/`reject` 흐름을 그대로 쓴다. 첫 사례를 통과하면 변경 영향에 따라 대표 16:9·16:10 해상도를 추가한다. `--capture-dir`은 도우미가 전달한다. 사전 검사는 같은 초기화와 입력을 headless로 실행하고 PNG를 만들지 않는다.
 
-원본은 `maintenance-overview.png`, `maintenance-selected.png`, `finish-confirmation.png`, `bag-full-notice.png`, `bag-discard-button.png`, `discard-confirmation.png`, `honor-selected.png`, `bag-honor-selected.png`, `edge-cell-tooltip.png`, `card-trimmed-hover.png`다. `honor-selected.png`와 `bag-honor-selected.png`는 최대 수치 `honor_recovery`를 보상 칸과 가방 칸에서 골라 진행 버튼과 `정비를 마칠 때 다시 묻기` 버튼이 화면 안에 있는지 확인한다. `edge-cell-tooltip.png`는 오른쪽 아래 가방 칸의 설명, `card-trimmed-hover.png`는 카드에 장착해 "…"로 줄인 `honor_recovery` 이름의 호버 설명이다(#964). `frames.json`은 캡처별 창·논리 화면 크기와 보이는 라벨의 문구·영역·줄 수를 남긴다. 공간 부족은 가방을 제품 한도까지 채우고 보상 2개를 남겨 재현한다. 확인 창의 취소 기본 선택과 버리기 취소 뒤 아이템 수 보존도 검사한다.
+원본은 `maintenance-overview.png`, `maintenance-selected.png`, `finish-confirmation.png`, `bag-full-notice.png`, `bag-discard-button.png`, `discard-confirmation.png`, `honor-selected.png`, `bag-honor-selected.png`, `ability-choices.png`, `skill-tree.png`다. `honor-selected.png`와 `bag-honor-selected.png`는 최대 수치 `honor_recovery`를 보상 칸과 가방 칸에서 골라 진행 버튼과 `정비를 마칠 때 다시 묻기` 버튼이 화면 안에 있는지 확인한다. `ability-choices.png`는 d12의 두 갈래, `skill-tree.png`는 배울 수 있는 스킬을 고른 스킬 탭이다([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)). `frames.json`은 캡처별 창·논리 화면 크기와 보이는 라벨의 문구·영역·줄 수를 남긴다. 공간 부족은 가방을 제품 한도까지 채우고 보상 2개를 남겨 재현한다. 확인 창의 취소 기본 선택과 버리기 취소 뒤 아이템 수 보존도 검사한다.
 
 #367부터 각 캡처에서 하단 안내와 진행 버튼의 전체 영역이 논리 화면 안에 있는지 검사한다. `frames.json`의 `footer`는 진행 버튼 영역이다. 글꼴·창 크기를 실제로 적용한 렌더링 사례에서 확인하며 headless 초기화 통과만으로 영역 검사를 완료 처리하지 않는다.
 
