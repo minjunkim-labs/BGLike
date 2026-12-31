@@ -37,7 +37,7 @@
       "kind": "potion",
       "icon": "mana_potion",
       "classes": ["mage"],
-      "effect_description": "보조 행동: 마법 슬롯 1칸 회복\n마법사만 사용 가능",
+      "effect_description": "보조 행동: 마법 슬롯 1칸 회복 (마법사만)",
       "weight": 1,
       "stats": {}
     },

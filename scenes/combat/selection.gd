@@ -811,8 +811,9 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 					else tr("물 칸으로 바꿀 칸") if _selected_action == "water_bottle" else tr("기름을 깔 칸"))
 			bottle.fact(tr("3×3칸, %d턴") % CombatGrounds.TURNS).confirm(tr("던지기"))
 			if _selected_action == "poison_fog_bottle":
-				# 던진 사람도 안개에 걸린다.
-				var caught: Array[CombatUnit] = _units_in(null, actions, actions.aim_area(actor, _selected_action, _preview_cell))
+				# 던진 사람도 안개에 걸린다. 독에 면역인 유닛은 대상이 아니다.
+				var caught: Array[CombatUnit] = _units_in(null, actions, actions.aim_area(actor, _selected_action, _preview_cell)).filter(
+					func(unit: CombatUnit) -> bool: return not unit.is_poison_immune())
 				bottle.fact(tr("대상: %s") % _names_of(caught))
 				if caught.any(func(unit: CombatUnit) -> bool: return unit.is_ally):
 					bottle.warn(tr("아군도 걸림"))

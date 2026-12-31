@@ -1053,7 +1053,7 @@ msgstr "Water Tile"
 #: scenes/combat/actions.gd
 #: scenes/combat/grounds.gd
 msgid "명중굴림 불리 · 화상 해제"
-msgstr "Attack disadvantage · removes Burn"
+msgstr "Attack disadvantage · ends Burn"
 
 #: scenes/combat/actions.gd
 msgid ""
@@ -5720,12 +5720,8 @@ msgstr ""
 "Heals: sides of the Health die + 2 (8 with a d6)"
 
 #: scenes/combat/item_data.json
-msgid ""
-"보조 행동: 마법 슬롯 1칸 회복\n"
-"마법사만 사용 가능"
-msgstr ""
-"Bonus action: restore 1 spell slot\n"
-"Mages only"
+msgid "보조 행동: 마법 슬롯 1칸 회복 (마법사만)"
+msgstr "Bonus action: restore 1 spell slot (mages only)"
 
 #: scenes/combat/item_data.json
 msgid ""

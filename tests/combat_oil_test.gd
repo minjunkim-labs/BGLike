@@ -587,6 +587,18 @@ func _test_fog_bottle() -> void:
 			f.actions.status_clock.decrease_durations(archer)
 			_check(victim.get_status_count("poison") == (1 if resisted < 6 and turn < 3 else 0), "병의 독은 3턴째에 사라진다: %d턴" % turn)
 		_check(_grounds_of(f, "fog") == 0, "독안개도 3턴 뒤 사라진다")
+	# 미리보기: 독에 면역인 거미는 대상에서 빼고, 아군이 걸리면 경고한다.
+	var p: Fixture = _fixture()
+	p.units[1].cell = Vector2i(5, 4)
+	p.units[2].kind = CombatUnit.Kind.SPIDERLING
+	p.units[2].cell = Vector2i(5, 5)
+	p.units[3].cell = Vector2i(9, 9)
+	p.units[0].potions.assign(["poison_fog_bottle"])
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(p.units[0], p.actions, "poison_fog_bottle")
+	selection.choose_aim(p.units[0], p.actions, Vector2i(5, 4))
+	var note: String = selection.build_preview(p.units[0], p.actions, p.units).target_note
+	_check(note == "독안개 병\n3×3칸, 3턴\n대상: 아군 전사\n아군도 걸림\n좌클릭 한 번 더: 던지기", "독안개 병의 미리보기: " + note)
 	# 먼저 깔린 독안개로 굴리면 독의 기간도 그 독안개를 따른다. 거미의 독에는 기간이 없다.
 	var g: Fixture = _fixture()
 	var target: CombatUnit = g.units[1]
