@@ -368,6 +368,11 @@ func _test_collect() -> void:
 	screen.point_at(ShellClubScreen.PRIZE % 0)
 	screen.point_at("")
 	_check(_button("Collect").has_focus(), "포커스가 있던 버튼도 상품을 보고 오면 포커스를 되찾음")
+	screen.point_at(ShellClubScreen.PRIZE % 0)
+	screen.menu_button.grab_focus()
+	screen.point_at("")
+	_check(screen.menu_button.has_focus(), "다른 버튼에 둔 포커스는 빼앗지 않음")
+	_button("Collect").grab_focus()
 	_check(club.shells == 6 and club.save_state().shells == 6 and screen._due == 2, "딴 조개는 받기 전에 이미 규칙과 저장에 있음")
 	_check((screen.find_child("Shells", true, false) as Label).text == "4", "지갑에는 받기 전의 수가 보임")
 	_check(_die_reads(0, "success") and _die_reads(1, "failure") and _heard == [CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND],

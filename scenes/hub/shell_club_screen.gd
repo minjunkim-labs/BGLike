@@ -81,7 +81,11 @@ func shown_cell() -> String:
 ## 상품에서 떠나 받기 버튼이 돌아오면 포커스도 돌려주어 Enter로 받게 한다.
 func point_at(cell_name: String) -> void:
 	super(cell_name)
-	if _can_collect and cell_name.is_empty():
+	if not _can_collect or not cell_name.is_empty() or not is_inside_tree():
+		return
+	# 멈춤 메뉴처럼 다른 곳에 있는 포커스는 빼앗지 않는다.
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused == null or focused == board:
 		_focus_collect()
 
 
