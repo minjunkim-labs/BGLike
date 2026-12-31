@@ -172,6 +172,17 @@ func _test_unwearable() -> void:
 	await _press("Item0")
 	await _press("Ally1")
 	_check(party[1].weapon.get("id", "") == "shortbow" and prep.rewards.is_empty() and prep.shown_unit() == party[0], "다른 캐릭터에게 바로 끼우고 보던 탭은 그대로")
+	# 장비 수치에 맞는 주사위가 모자라면 붉은 칸이고, 필요한 주사위와 캐릭터마다의 지금 주사위를 적는다(#1228).
+	for case: Array in [[1, "의지d4", false], [3, "! 의지d8", true]]:
+		var bracken: Dictionary = CombatLoot.new().make_item("bracken_armor", {"defense_bonus": case[0], "max_hit_points": 5})
+		_open([WARRIOR, ARCHER], 1, [bracken] as Array[Dictionary])
+		await _press("Item0")
+		_check((_button("Item0").find_child("Unwearable", true, false) != null) == case[2] and _button("Ally0").disabled == case[2],
+			"고사리 갑주 +%d: 의지 d6인 전사의 칸과 버튼" % case[0])
+		var need: String = "".join(prep.detail.find_child("Need", true, false).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text))
+		var own: Array = prep.detail.find_children("OwnDie", "", true, false).map(func(die: Node) -> String: return _words(die))
+		_check(need == "착용" + (case[1] as String).replace(" ", "") and own.size() == 2 and "d6" in own[0] and "d4" in own[1],
+			"고사리 갑주 +%d: 필요한 주사위 %s, 지금 주사위 %s" % [case[0], need, own])
 
 
 func _test_downed() -> void:

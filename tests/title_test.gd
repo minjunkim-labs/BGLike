@@ -661,11 +661,15 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	# 낄 수 있는 유니크를 칸마다 차례로 낀다. 못 끼는 직업의 버튼은 꺼져 있다.
 	for index: int in range(party.size()):
 		# 받은 강화를 제 유니크에 쓴 것처럼, 필요한 주사위까지 키운다.
-		party[index].growth.earn(8)
+		var growth: CombatGrowth = party[index].growth
+		var kept: Array[int] = [growth.die_upgrades, growth.skill_points]
+		growth.earn(8)
 		for item: Dictionary in loot.bag.filter(func(each: Dictionary) -> bool: return loot.suits(party[index], each)):
 			var check: CombatLoot.WearCheck = loot.wear_check(party[index], item)
 			while party[index].get_ability_sides(check.ability) < check.needed_sides and party[index].upgrade_die(check.ability):
 				pass
+		growth.die_upgrades = kept[0]
+		growth.skill_points = kept[1]
 		for id: String in unique_ids:
 			var at: int = loot.bag.find_custom(func(item: Dictionary) -> bool: return item["id"] == id)
 			if at < 0:
