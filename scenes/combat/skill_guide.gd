@@ -223,10 +223,9 @@ static func ability_tip(unit: CombatUnit, ability: CombatUnit.Ability) -> String
 ## 유닛이 능력치를 쓰는 곳. 한 줄이 `쓰임: 무엇`이다. 지금 가진 동작과 장비, 이 유닛이 받을 수 있는 내성굴림만 적는다.
 static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
 	var lines: PackedStringArray = []
-	var definition: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
 	var basics: PackedStringArray = []
 	if ability == CombatUnit.Ability.AGILITY:
-		if not (unit.has_fixed_stats() and definition.has("armor_class")):
+		if not unit.has_fixed_stats():
 			basics.append("AC")
 		if unit.initiative_roll != 0:
 			basics.append(TranslationServer.tr("차례 순서"))

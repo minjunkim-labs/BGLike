@@ -1653,7 +1653,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 폭죽 화살(궁수, 행동, 막당 1): 반경 1의 칸에 화염이 닿아 점화하고, 영역 안의 모든 유닛(아군·자신 포함)이 민첩 내성굴림을 한다.
-## 피해는 솜씨 d20 두 눈의 합에 장비의 솜씨 가감을 한 번 더한다. 내성에 성공하면 절반이다. 화상은 주지 않는다.
+## 피해는 솜씨 주사위 두 눈의 합에 장비의 솜씨 가감을 한 번 더한다. 내성에 성공하면 절반이다. 화상은 주지 않는다.
 func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "firework_arrow")
 			or not can_aim(actor, "firework_arrow", cell)):
@@ -1702,7 +1702,7 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 폭죽 화살 대상 하나: 민첩 내성굴림 뒤 피해 = max(1, 솜씨 d20 두 눈의 합 + 장비의 솜씨 가감).
+## 폭죽 화살 대상 하나: 민첩 내성굴림 뒤 피해 = max(1, 솜씨 주사위 두 눈의 합 + 장비의 솜씨 가감).
 ## 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이다.
 func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	last_attack = null

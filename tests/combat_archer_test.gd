@@ -382,7 +382,7 @@ func _test_trick_arrow() -> void:
 	# 앞의 적이 (7, 4)를 가리지 않게 비켜 세운다(#1202).
 	f.units[2].cell = Vector2i(5, 7)
 	archer.weapon = {"stats": {"intelligence_modifier": 2, "damage_bonus": 4}}
-	# 속성과 피해는 지능 눈 그대로 쓴다. 장비 지능 가감 +2, 피해 보정 +4는 제외한다.
+	# 속성과 피해는 능력치와 상관없는 d6 눈 그대로 쓴다. 장비 지능 가감 +2, 피해 보정 +4는 제외한다.
 	f.actions.dice = _dice([5, 15], [6, 20])
 	_check(await f.actions.trick_arrow(archer, Vector2i(7, 4)), "장난스러운 화살을 적 칸에 쏨")
 	_check(target.hit_points == 14 - 5 and _burns(target) == 1 and f.actions.last_damage == 5,
