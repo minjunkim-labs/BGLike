@@ -1229,8 +1229,7 @@ func _show_blocked_aim(actor: CombatUnit, hover: CombatSelection.CoverHover, sid
 	var left: bool = actor.facing_left if side == 0 else side < 0
 	var away: bool = turn != 0 and (turn < 0) != left
 	var start: Vector2 = surface + (actor.body_center() - Vector2(0, actor.floor_offset_y) if away else CombatPresentation.muzzle(actor, left))
-	map.show_blocked_aim(start, start.lerp(aimed, clampf(hover.result.hit_t, 0.0, 1.0)), hover.result.blocking_cells,
-		CombatPresentation.overhead_gaps(units, map), units)
+	map.show_blocked_aim(start, aimed, hover.result.hit_t, hover.result.blocking_cells, units)
 
 
 ## 조작하는 유닛의 HP 바부터 발밑까지(화면 자리). 명중률 표가 덮지 않는다.

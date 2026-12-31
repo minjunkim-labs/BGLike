@@ -1148,7 +1148,7 @@ func prop_ends(prop: CombatGrid.Prop) -> PackedVector2Array:
 	if marker == null:
 		return []
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
-	var top: float = sprite.offset.y + _art_image(sprite.texture).get_used_rect().position.y
+	var top: float = sprite.offset.y + art_image(sprite.texture).get_used_rect().position.y
 	var canvas: Transform2D = sprite.get_global_transform_with_canvas()
 	return [canvas * Vector2.ZERO, canvas * Vector2(0, top)]
 
@@ -1180,11 +1180,11 @@ func _art_marker(cell: Vector2i, id: String, foot: float = INF) -> Node2D:
 func _art_contains(marker: Node2D, point: Vector2) -> bool:
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 	var pixel: Vector2i = Vector2i((sprite.to_local(to_global(point)) - sprite.offset).floor())
-	var image: Image = _art_image(sprite.texture)
+	var image: Image = art_image(sprite.texture)
 	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.0
 
 
-static func _art_image(texture: Texture2D) -> Image:
+static func art_image(texture: Texture2D) -> Image:
 	if not _art_images.has(texture):
 		_art_images[texture] = texture.get_image()
 	return _art_images[texture]
@@ -1199,18 +1199,17 @@ func clear_aim() -> void:
 	_aim_focus.clear()
 
 
-## 쏘아도 막히는 것을 겨눴을 때(#358). start는 쏘는 손, end는 막힌 자리다. 막는 것이 선 칸을 붉게 두르고 그 앞까지 점줄을 잇는다.
-## gaps와 units는 점줄이 덮지 않을 머리 위 표시의 자리와 유닛들이다.
-func show_blocked_aim(start: Vector2, end: Vector2, cells: Array[Vector2i], gaps: Array[Rect2], units: Array) -> void:
+## 쏘아도 막히는 것을 겨눴을 때(#358). start는 쏘는 손, aimed는 겨눈 것의 몸이고 그 사이의 hit(0~1)에서 막힌다. 막는 것이 선 칸을 붉게 두르고 그 앞까지 점줄을 잇는다.
+## units는 점줄이 덮지 않을 유닛들이다.
+func show_blocked_aim(start: Vector2, aimed: Vector2, hit: float, cells: Array[Vector2i], units: Array) -> void:
 	var view: CombatAimView = _ensure_aim_view()
-	view.gaps = gaps
 	view.units = units
 	var centers: Array[Vector2] = []
 	for cell: Vector2i in cells:
 		_mark_aim_cell(cell, Color(CombatAimView.DANGER_COLOR, 0.2), Color(CombatAimView.DANGER_COLOR, 0.95))
 		centers.append(map_to_surface(cell))
-	view.block(start, end, centers)
-	_aim_focus = [start, end]
+	view.block(start, start.lerp(aimed, clampf(hit, 0.0, 1.0)), centers)
+	_aim_focus = [start, aimed]
 
 
 ## 맞힐 수 있는 칸을 겨눴을 때 그 칸을 칠한다. 줄은 긋지 않는다.
@@ -1224,7 +1223,7 @@ func mark_target(top: Vector2) -> void:
 	_ensure_aim_view().mark_above(top)
 
 
-## 겨눈 것이 있는 줄(화면 자리): 짚은 칸에서 그 위 몸까지, 막혔으면 점줄의 두 끝이다. 없으면 비어 있다.
+## 겨눈 것이 있는 줄(화면 자리): 짚은 칸에서 그 위 몸까지, 막혔으면 쏘는 손에서 겨눈 것의 몸까지다. 없으면 비어 있다.
 func aim_focus_on_screen() -> PackedVector2Array:
 	return get_global_transform_with_canvas() * _aim_focus
 

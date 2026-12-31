@@ -606,7 +606,10 @@ func _test_ui_preview_and_selection_block() -> void:
 	var bow: Vector2 = map.map_to_surface(archer.cell) + CombatPresentation.muzzle(archer, archer.facing_left)
 	_check(view.from.is_equal_approx(bow) and view.to.is_equal_approx(bow.lerp(CombatPresentation.body_of(enemy), cover.hit_t)) and cover.hit_t < 1.0
 		and view.mark == CombatAimView.NO_MARK, "점줄은 활에서 판정이 막힌 자리까지이고, 맞힐 수 없는 적에는 겹화살표가 없음")
-	_check(not view.dots(view.cross_point()).is_empty() and _hidden_by_aim(view, units).is_empty(), "점줄과 ×가 유닛을 덮지 않음")
+	var focus: PackedVector2Array = map.aim_focus_on_screen()
+	_check(focus.size() == 2 and focus[1].is_equal_approx(map.get_global_transform_with_canvas() * CombatPresentation.body_of(enemy)),
+		"막혔어도 겨눈 적의 몸까지 결과 창이 가리는지 봄")
+	_check(not view.dots().is_empty() and _hidden_by_aim(view, units).is_empty(), "점줄과 ×가 유닛을 덮지 않음")
 	var marks: Array = map.get("_aim_marks")
 	_check(marks.map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [actions.grid.props[0].cell],
 		"막는 바위가 선 칸에 붉은 테두리를 두른다: %s" % [marks])
@@ -763,6 +766,7 @@ func _check_aim_behind_units(battle: Node2D, units: Array[CombatUnit], archer: C
 	archer.cell = Vector2i(6, 6)
 	var cut: int = 0
 	var crossed: int = 0
+	var lined: int = 0
 	for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)] as Array[Vector2i]:
 		for near: int in [1, 2]:
 			enemies[0].cell = archer.cell + way * near
@@ -776,9 +780,10 @@ func _check_aim_behind_units(battle: Node2D, units: Array[CombatUnit], archer: C
 				continue
 			cut += 1
 			crossed += int((map.get("_aim_view") as CombatAimView).cross_point() != CombatAimView.NO_MARK)
+			lined += int(not (map.get("_aim_view") as CombatAimView).dots().is_empty())
 			var hidden: Array[CombatUnit] = _hidden_by_aim(map.get("_aim_view") as CombatAimView, units)
 			_check(hidden.is_empty(), "%s %d칸: 점줄이 유닛을 덮지 않음 %s" % [way, near, hidden])
-	_check(cut >= 12 and crossed >= 6, "여러 방향에서 막힌 점줄을 봄: %d, ×가 있는 것 %d" % [cut, crossed])
+	_check(cut >= 12 and crossed == cut and lined >= 6, "막히면 어느 방향이든 ×가 있음: 막힘 %d, × %d, 점줄 %d" % [cut, crossed, lined])
 
 
 ## 유닛·상자를 실제로 쏘는 동안에는 화살이 나는 내내 겨눈 표시가 없다.
@@ -882,16 +887,27 @@ func _beam(map: CombatMap) -> String:
 
 ## 점줄이나 ×가 몸이나 HP 바를 덮은 유닛들.
 func _hidden_by_aim(view: CombatAimView, units: Array[CombatUnit]) -> Array[CombatUnit]:
-	var cross: Vector2 = view.cross_point()
-	if cross == CombatAimView.NO_MARK:
-		return []
-	var pieces: Array[Rect2] = view.dots(cross)
-	pieces.append(Rect2(cross, Vector2.ZERO).grow(CombatAimView.CROSS_REACH))
+	var pieces: Array[Rect2] = view.dots()
+	if view.cross_point() != CombatAimView.NO_MARK:
+		pieces.append(Rect2(view.cross_point(), Vector2.ZERO).grow(CombatAimView.CROSS_REACH - 0.5))
 	return units.filter(func(unit: CombatUnit) -> bool:
 		var overhead: Rect2 = unit.overhead_rect()
 		overhead.position += unit.position
-		return pieces.any(func(piece: Rect2) -> bool:
-			return overhead.intersects(piece) or unit.covers(piece.get_center()) or unit.covers(piece.position) or unit.covers(piece.end)))
+		return pieces.any(func(piece: Rect2) -> bool: return overhead.intersects(piece) or _has_ink(unit, piece)))
+
+
+## 유닛의 지금 그림에서 칠해진 픽셀이 rect(맵 좌표) 안에 있는지. 게임의 covers()를 거치지 않고 센다.
+func _has_ink(unit: CombatUnit, rect: Rect2) -> bool:
+	var sprite: AnimatedSprite2D = unit.get("_sprite") as AnimatedSprite2D
+	var image: Image = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame).get_image()
+	var place: Transform2D = unit.transform * sprite.transform
+	var area: Rect2 = place.affine_inverse() * rect
+	area.position -= sprite.offset
+	for y: int in range(maxi(floori(area.position.y), 0), mini(ceili(area.end.y), image.get_height())):
+		for x: int in range(maxi(floori(area.position.x), 0), mini(ceili(area.end.x), image.get_width())):
+			if image.get_pixel(x, y).a > 0.0:
+				return true
+	return false
 
 
 func _hover_cell(battle: Node2D, cell: Vector2i) -> void:

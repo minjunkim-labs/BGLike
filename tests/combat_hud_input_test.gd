@@ -1031,7 +1031,7 @@ func _test_sweep_input() -> void:
 	_reset_units()
 
 
-## 효시(#500): 아무 칸이나 좌클릭해 방향을 고르면 겨눈 선과 띠, 대상별 의지 내성 성공률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
+## 효시(#500): 아무 칸이나 좌클릭해 방향을 고르면 띠, 대상별 의지 내성 성공률을 보이고, 같은 칸을 다시 좌클릭하면 실행한다.
 func _test_whistle_input() -> void:
 	_reset_units()
 	actions.grid.props.clear()
@@ -1056,7 +1056,7 @@ func _test_whistle_input() -> void:
 		and selection.preview_cell == Vector2i(-1, -1)
 		and overlays.size() == actions.grid.band_cells(actor.cell, units[2].cell).size(),
 		"효시를 고르면 마우스를 올리기 전에도 가장 가까운 적 쪽으로 닿는 띠를 보기로 보임: " + hud.preview_label.text)
-	# 누르기 전에도 마우스가 올라간 먼 칸 쪽으로 겨눈 선과 띠, 적 수를 보인다. 동쪽 세 줄에는 (6, 4)의 적만 있다.
+	# 누르기 전에도 마우스가 올라간 먼 칸 쪽으로 띠, 적 수를 보인다. 동쪽 세 줄에는 (6, 4)의 적만 있다.
 	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(7, 4)))
 	_check(selection.preview_cell == Vector2i(-1, -1) and "대상 1명" in hud.preview_label.text
 		and overlays.size() == actions.grid.band_cells(actor.cell, Vector2i(7, 4)).size(),

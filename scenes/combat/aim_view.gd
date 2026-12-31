@@ -18,6 +18,8 @@ const START_GAP: float = 4.0
 const UNIT_MARGIN: float = 1.5
 ## ×의 가운데에서 끝까지(논리 px).
 const CROSS_REACH: float = 2.5
+## 줄 위에 빈자리가 없을 때 ×를 찍어 볼, 막는 칸 안의 자리(칸 가운데에서, 논리 px). 앞의 것부터 본다.
+const CELL_SPOTS: Array[Vector2] = [Vector2(0, -4), Vector2(0, 3), Vector2(-8, 0), Vector2(8, 0), Vector2(-11, 0), Vector2(11, 0), Vector2(-13, 0), Vector2(13, 0)]
 ## 막는 칸 테두리의 절반 높이와 굵기(텍셀). 칸 그림이 64×32 텍셀이다.
 const FENCE_ROWS: int = 16
 const FENCE_WIDTH: int = 4
@@ -33,8 +35,6 @@ const NO_MARK: Vector2 = Vector2.INF
 ## 점줄의 양 끝: 쏘는 손과, 막힌 자리.
 var from: Vector2
 var to: Vector2
-## 덮지 않을 HP 바와 상태 아이콘의 자리.
-var gaps: Array[Rect2] = []
 ## 덮지 않을 유닛들. 그리는 동안 지워질 수 있어 형을 적지 않는다.
 var units: Array = []
 ## 막는 것이 선 칸들의 가운데(맵 좌표).
@@ -44,6 +44,12 @@ var mark: Vector2 = NO_MARK
 ## 겹화살표 아래쪽의 색. 적이 아군을 노리면 빨강이다.
 var mark_color: Color = MARK_COLOR
 var blocked: bool = false
+## 유닛마다 HP 바와 상태 아이콘이 지금 차지한 자리(맵 좌표).
+var _gaps: Array[Rect2] = []
+## 한 번 정한 ×의 자리. 유닛이 숨 쉴 때마다 옮겨 다니지 않게 다시 겨눌 때까지 둔다.
+var _cross: Vector2 = NO_MARK
+## 줄 위에 빈자리가 없어 ×를 막는 칸에 찍었는지. 이때는 점줄이 없다.
+var _on_cell: bool = false
 var _frame: int = 0
 
 
@@ -71,6 +77,8 @@ func block(start: Vector2, end: Vector2, cells: Array[Vector2]) -> void:
 	to = end
 	fences = cells
 	blocked = true
+	_cross = NO_MARK
+	_on_cell = false
 	_wake()
 
 
@@ -96,21 +104,24 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	if blocked:
+		for dot: Rect2 in dots():
+			draw_rect(dot.grow(TEXEL), Color(OUTLINE_COLOR, EDGE_ALPHA))
+			draw_rect(dot, DOT_COLOR)
 		for center: Vector2 in fences:
 			_draw_fence(center)
-		var cross: Vector2 = cross_point()
-		if cross != NO_MARK:
-			for dot: Rect2 in dots(cross):
-				draw_rect(dot.grow(TEXEL), Color(OUTLINE_COLOR, EDGE_ALPHA))
-				draw_rect(dot, DOT_COLOR)
-			_draw_cross(cross)
+		if cross_point() != NO_MARK:
+			_draw_cross(cross_point())
 	if mark != NO_MARK:
 		_draw_mark()
 
 
 ## 쏘는 손에서 × 앞까지의 점들. 유닛이 있는 자리는 뺀다.
-func dots(cross: Vector2) -> Array[Rect2]:
+func dots() -> Array[Rect2]:
 	var result: Array[Rect2] = []
+	_find_gaps()
+	var cross: Vector2 = cross_point()
+	if cross == NO_MARK or _on_cell:
+		return result
 	var length: float = from.distance_to(cross) - CROSS_REACH - DOT_SIZE
 	var travelled: float = START_GAP
 	while travelled <= length:
@@ -122,17 +133,35 @@ func dots(cross: Vector2) -> Array[Rect2]:
 	return result
 
 
-## ×를 찍을 자리. 막는 것이 유닛이면 몸과 HP 바를 덮지 않게 그 앞까지 물러선다. 붙어 서서 빈자리가 없으면 NO_MARK이고, 붉은 칸만 남는다.
+## ×를 찍을 자리. 몸과 HP 바를 덮지 않게 막힌 자리에서 쏘는 쪽으로 물러선다.
+## 붙어 섰거나 화면에서 위아래로 겹쳐 빈자리가 없으면 막는 칸 안의 빈자리에 찍고, 그것도 없으면 NO_MARK다.
 func cross_point() -> Vector2:
+	if _cross != NO_MARK:
+		return _cross
+	_find_gaps()
 	var length: float = from.distance_to(to)
 	while length > START_GAP:
-		var point: Vector2 = from.move_toward(to, length)
-		var box: Rect2 = Rect2(point, Vector2.ZERO).grow(CROSS_REACH)
-		if not ([box.position, point, box.end, Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y)] as Array[Vector2]).any(
-				func(corner: Vector2) -> bool: return _is_covered(Rect2(corner, Vector2.ZERO).grow(TEXEL))):
-			return point
+		_cross = from.move_toward(to, length)
+		if _is_clear(_cross):
+			return _cross
 		length -= 1.0
+	_on_cell = true
+	for center: Vector2 in fences:
+		for offset: Vector2 in CELL_SPOTS:
+			_cross = center + offset
+			if _is_clear(_cross):
+				return _cross
+	_cross = NO_MARK
 	return NO_MARK
+
+
+## ×가 들어갈 만큼 비었는지.
+func _is_clear(point: Vector2) -> bool:
+	var box: Rect2 = Rect2(point, Vector2.ZERO).grow(CROSS_REACH)
+	for corner: Vector2 in [box.position, point, box.end, Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y)] as Array[Vector2]:
+		if _is_covered(Rect2(corner, Vector2.ZERO).grow(TEXEL)):
+			return false
+	return true
 
 
 ## 막는 것이 선 칸의 테두리. 물체의 그림 위에 그려 가려지지 않게 하고, 유닛은 덮지 않는다.
@@ -146,9 +175,18 @@ func _draw_fence(center: Vector2) -> void:
 				draw_rect(piece, DANGER_COLOR)
 
 
+func _find_gaps() -> void:
+	_gaps.clear()
+	for unit: Variant in units:
+		if is_instance_valid(unit) and (unit as CombatUnit).hit_points > 0 and (unit as CombatUnit).visible:
+			var rect: Rect2 = (unit as CombatUnit).overhead_rect()
+			rect.position += (unit as CombatUnit).position
+			_gaps.append(rect)
+
+
 ## 유닛의 몸이나 머리 위 표시가 있는 자리인지.
 func _is_covered(rect: Rect2) -> bool:
-	for gap: Rect2 in gaps:
+	for gap: Rect2 in _gaps:
 		if gap.intersects(rect):
 			return true
 	for unit: Variant in units:

@@ -429,7 +429,33 @@ func _test_shot_paths(archer: CombatUnit, target: CombatUnit) -> void:
 		_check((battle.map.get("_enemy_aim_marks") as Array).is_empty(), "%s: 쏘고 나면 표시가 없음" % case)
 		await create_timer(CombatPresentation.duration(actor.swing_time_left() + CombatPresentation.STRIKE_HOLD_TIME + CombatPresentation.RETURN_TIME) + 0.15).timeout
 	archer.weapon = {}
+	await _test_enemy_shot_ends(presentation, archer, target)
 	target.kind = enemy_kind
+
+
+## 적 궁수가 바위벽을 쏘면 그 칸을 짚고, 쏘는 도중에 전투를 포기하면 짚은 표시가 그 자리에서 사라진다. 적 궁수로 바뀐 target을 받는다.
+func _test_enemy_shot_ends(presentation: CombatPresentation, archer: CombatUnit, target: CombatUnit) -> void:
+	var marks: Callable = func() -> int: return (battle.map.get("_enemy_aim_marks") as Array).size()
+	ScriptedDice.arrange_turns(turns, units, [target])
+	var wall: CombatGrid.Prop = actions.create_prop(Vector2i(7, 6), "rock_wall")
+	var seen: Array[int] = [0]
+	var watch: Callable = func() -> void: seen[0] = maxi(seen[0], marks.call())
+	process_frame.connect(watch)
+	await presentation.animate_prop(target, wall, null)
+	process_frame.disconnect(watch)
+	_check(seen[0] == 1 and marks.call() == 0, "적 궁수가 쏘는 바위벽의 칸을 닿을 때까지 짚음: %s, 남은 표시 %d" % [seen, marks.call()])
+	target.action_left = 1
+	actions.attack(target, archer)
+	var frames: int = 0
+	while marks.call() == 0 and frames < 300:
+		frames += 1
+		await process_frame
+	_check(marks.call() == 1, "적이 쏘기 전에 노리는 아군을 짚음")
+	actions.give_up()
+	_check(marks.call() == 0 and not (presentation.get("_enemy_shot") as CombatAimView).visible, "포기하면 바로 표시를 거둠")
+	while actions.busy:
+		await process_frame
+	_check(marks.call() == 0, "포기한 뒤에 표시가 다시 생기지 않음")
 
 
 func _test_action_animations() -> void:

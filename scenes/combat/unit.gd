@@ -178,8 +178,6 @@ class StatusEffect extends RefCounted:
 @export var is_ally: bool = true
 @export var start_cell: Vector2i = Vector2i.ZERO
 
-## 그림의 픽셀. 줄이 유닛 뒤로 지나가게 할 때 본다.
-static var _art_images: Dictionary[Texture2D, Image] = {}
 var cell: Vector2i = Vector2i.ZERO
 var is_moving: bool = false:
 	set(value):
@@ -662,9 +660,7 @@ func covers(point: Vector2, margin: float = 0.0) -> bool:
 	var texture: Texture2D = _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
 	if texture == null or not Rect2(Vector2.ZERO, texture.get_size()).grow(reach).has_point(local):
 		return false
-	if not _art_images.has(texture):
-		_art_images[texture] = texture.get_image()
-	var image: Image = _art_images[texture]
+	var image: Image = CombatMap.art_image(texture)
 	var bounds: Rect2i = Rect2i(Vector2i.ZERO, image.get_size())
 	for offset: Vector2 in ([Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN] as Array[Vector2]):
 		var pixel: Vector2i = Vector2i((local + offset * reach).floor())

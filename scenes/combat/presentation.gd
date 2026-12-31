@@ -323,6 +323,8 @@ func _play_pending_sweep() -> void:
 
 ## 동작이 끝났는데도 치켜든 채면(대상이 사라짐) 때리지 않고 자세를 푼다. 대상이 없는 휩쓸기는 여기서 베기 효과를 보인다.
 func _on_actions_changed() -> void:
+	if _actions.is_over():
+		_clear_enemy_shot()
 	if _actions.busy:
 		return
 	_carried.clear()
@@ -894,6 +896,8 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 		actor.face_toward(destination)
 		return true
 	var generation: int = _map.revision
+	if not actor.is_ally and _shoots(actor):
+		_map.show_enemy_aim(prop.cell)
 	await animate_attack_at(actor, destination)
 	if generation != _map.revision:
 		return false
@@ -933,17 +937,6 @@ static func _shoots(actor: CombatUnit) -> bool:
 static func muzzle(actor: CombatUnit, to_left: bool) -> Vector2:
 	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
 	return CombatUnit.frame_offset(definition.get("lob_point", definition.get("arrow_point", DEFAULT_ARROW_POINT)), to_left)
-
-
-## 살아 있는 유닛의 HP 바와 상태 아이콘 자리(맵 좌표). 막힌 점줄이 비켜 간다. 미끄러지는 유닛은 도착할 칸을 본다.
-static func overhead_gaps(units: Array[CombatUnit], map: CombatMap) -> Array[Rect2]:
-	var gaps: Array[Rect2] = []
-	for unit: CombatUnit in units:
-		if unit.hit_points > 0 and unit.visible:
-			var rect: Rect2 = unit.overhead_rect()
-			rect.position += map.map_to_surface(unit.cell) - Vector2(0, unit.floor_offset_y)
-			gaps.append(rect)
-	return gaps
 
 
 ## 그림 속 화살이나 쐐기돌이 있던 자리에서 투사체를 날리고 닿을 때까지 기다린다. 쏘지 않는 유닛이면 바로 돌아간다.
