@@ -38,11 +38,12 @@ func show_for(actor: CombatUnit, actions: CombatActions, open: bool) -> void:
 		return
 	_shown = state
 	_armed = ""
+	# 줄을 새로 만들면 마우스가 벗어난 알림이 오지 않는다. 화면 갱신이 겹치지 않게 이번 갱신이 끝난 뒤 거둔다.
+	hovered.emit.call_deferred("")
 	for child: Node in _stack.get_children():
 		_stack.remove_child(child)
 		child.queue_free()
 	if held.is_empty():
-		hovered.emit("")
 		return
 	var blocked: String = (tr("이동 불가") if CombatActionRules.can_act_while_concentrating(actor) else tr("이동, 행동 불가"))
 	# 영어는 제목과 못 하는 것이 한 줄에 안 들어가 다음 줄로 내린다. 카드 폭은 넓히지 않는다.
@@ -79,9 +80,11 @@ func _skill_row(actor: CombatUnit, actions: CombatActions, skill: String, open: 
 		box.add_child(extend)
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	box.mouse_entered.connect(hovered.emit.bind(skill))
-	box.mouse_exited.connect(func() -> void:
-		if not box.get_global_rect().has_point(box.get_global_mouse_position()):
-			hovered.emit(""))
+	# 단추로 옮기면 줄이, 단추에서 맵으로 나가면 단추가 벗어난 알림을 받는다.
+	for part: Control in [box] + box.find_children("*", "Button", true, false):
+		part.mouse_exited.connect(func() -> void:
+			if not box.get_global_rect().has_point(box.get_global_mouse_position()):
+				hovered.emit(""))
 	return box
 
 

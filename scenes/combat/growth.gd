@@ -86,7 +86,7 @@ func sides(ability: CombatUnit.Ability) -> int:
 
 
 func absolutes(ability: CombatUnit.Ability) -> int:
-	return absolute_faces.get(ability, 0)
+	return absolute_faces.get(ability, _definition().get("absolute_faces", {}).get(ability, 0))
 
 
 ## 강화하면 될 수 있는 주사위. d12만 둘이고, 끝까지 키웠으면 비어 있다. 남은 강화가 있는지는 보지 않는다.
@@ -118,6 +118,18 @@ func upgrade_die(ability: CombatUnit.Ability, index: int = 0) -> bool:
 		absolute_faces[ability] = choices[index].absolutes
 	die_upgrades -= 1
 	return true
+
+
+## 강화 하나를 쓴 뒤의 모습. 이 성장은 바꾸지 않는다.
+func previewed(ability: CombatUnit.Ability, index: int) -> CombatGrowth:
+	var copy: CombatGrowth = CombatGrowth.new()
+	copy.kind = kind
+	copy.is_ally = is_ally
+	copy.die_steps = die_steps.duplicate()
+	copy.absolute_faces = absolute_faces.duplicate()
+	copy.die_upgrades = 1
+	copy.upgrade_die(ability, index)
+	return copy
 
 
 func starting_skills() -> Array:
@@ -217,8 +229,7 @@ func save_state() -> Dictionary:
 static func restore(data: Variant, unit_kind: CombatUnit.Kind, earned: int) -> CombatGrowth:
 	if not (data is Dictionary and data.size() == 6 and _is_counts(data.get("die_steps")) and _is_counts(data.get("absolutes"))
 			and data.get("learned") is Array and data.get("upgraded") is Array
-			and data.get("die_upgrades") is int and data.die_upgrades >= 0
-			and data.get("skill_points") is int and data.skill_points >= 0):
+			and _is_count(data.get("die_upgrades")) and _is_count(data.get("skill_points"))):
 		return null
 	var growth: CombatGrowth = CombatGrowth.new()
 	growth.kind = unit_kind
@@ -252,6 +263,10 @@ static func restore(data: Variant, unit_kind: CombatUnit.Kind, earned: int) -> C
 	return growth
 
 
+## 더하다 넘치지 않도록 다른 저장 정수처럼 위도 막는다.
+static func _is_count(value: Variant) -> bool:
+	return value is int and value >= 0 and value <= CombatUnit.SAVED_INT_LIMIT
+
+
 static func _is_counts(value: Variant) -> bool:
-	return (value is Array and value.size() == CombatUnit.Ability.size()
-		and value.all(func(count: Variant) -> bool: return count is int and count >= 0))
+	return value is Array and value.size() == CombatUnit.Ability.size() and value.all(_is_count)

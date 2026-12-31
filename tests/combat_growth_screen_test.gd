@@ -1,0 +1,294 @@
+extends SceneTree
+## 정비 화면의 성장(#1223): 탭과 남은 수, 능력치 강화, 스킬 배우기, 못 끼는 장비 표시, 종료 확인, 영어 배치.
+
+const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
+const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
+const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
+
+var checks: int = 0
+var failures: int = 0
+var prep: CombatPreparation
+var loot: CombatLoot
+var party: Array[CombatUnit] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	await _test_tabs_and_die()
+	await _test_absolute_faces()
+	await _test_skills()
+	await _test_unwearable()
+	await _test_downed()
+	await _test_leftovers()
+	await _test_reopen()
+	await _test_detail_keys()
+	await _test_layout()
+	print("Growth screen: %d checks, %d failures" % [checks, failures])
+	quit(0 if failures == 0 else 1)
+
+
+func _open(kinds: Array[CombatUnit.Kind], earned: int = 1, rewards: Array[Dictionary] = [], final_stage: bool = false) -> void:
+	_close()
+	loot = CombatLoot.new()
+	for kind: CombatUnit.Kind in kinds:
+		var unit: CombatUnit = CombatUnit.new_ally(kind)
+		unit.growth.earn(earned)
+		party.append(unit)
+	prep = CombatPreparation.new()
+	root.add_child(prep)
+	prep.open_rewards(loot, party, rewards, final_stage, final_stage)
+
+
+func _close() -> void:
+	if prep != null:
+		prep.free()
+		prep = null
+	for unit: CombatUnit in party:
+		unit.free()
+	party.clear()
+
+
+func _button(node_name: String) -> Button:
+	return prep.find_child(node_name, true, false) as Button
+
+
+## 버튼을 누르고 화면이 자리를 잡을 때까지 기다린다. 포인트를 쓰는 버튼은 연타 막는 시간을 넘긴 뒤에 누른다.
+func _press(node_name: String) -> void:
+	if node_name.begins_with("UpgradeDie") or node_name == "SpendPoint":
+		await create_timer(CombatPreparation.SPEND_GUARD_MSEC / 1000.0 + 0.05).timeout
+	_button(node_name).pressed.emit()
+	await process_frame
+	await process_frame
+
+
+func _words(top: Node) -> String:
+	if top == null:
+		return ""
+	var words: PackedStringArray = []
+	for label: Node in top.find_children("*", "Label", true, false):
+		words.append((label as Label).text)
+	return " ".join(words)
+
+
+func _count(node_name: String) -> String:
+	var badge: Control = prep.find_child(node_name, true, false) as Control
+	return "" if badge == null else _words(badge)
+
+
+func _test_tabs_and_die() -> void:
+	_open([WARRIOR, MAGE])
+	await process_frame
+	_check(_count("Unspent0") == "2" and _count("Unspent1") == "2" and _count("UnspentPoints") == "1",
+		"캐릭터 탭에는 쓰지 않은 강화와 포인트의 합, 스킬 탭에는 포인트: %s %s %s" % [_count("Unspent0"), _count("Unspent1"), _count("UnspentPoints")])
+	var before: int = party[0].get_ability_sides(CombatUnit.Ability.STRENGTH)
+	await _press("Ability_strength")
+	_check(before == 8 and _button("UpgradeDie0").text == "d10으로 강화", "누른 능력치의 다음 주사위를 버튼에 적음: " + _button("UpgradeDie0").text)
+	_check("휩쓸기" in _words(prep.detail.find_child("Uses", true, false)), "강화하기 전에 그 능력치를 쓰는 스킬을 보임")
+	await _press("UpgradeDie0")
+	_check(party[0].get_ability_sides(CombatUnit.Ability.STRENGTH) > before and party[0].growth.die_upgrades == 0, "강화하면 주사위가 커지고 강화를 하나 씀")
+	_check(_count("Unspent0") == "1" and _button("Ability_strength").find_child("Upgradable", true, false) == null, "남은 수가 줄고, 강화가 없으면 초록 ▲도 없음")
+	_check(_button("UpgradeDie0").disabled, "강화가 없으면 버튼이 꺼짐")
+	# 연타: 두 번째 누름이 두 번째 강화를 쓰지 않는다.
+	party[0].growth.earn(2)
+	prep.refresh()
+	await _press("Ability_agility")
+	await create_timer(CombatPreparation.SPEND_GUARD_MSEC / 1000.0 + 0.05).timeout
+	_button("UpgradeDie0").pressed.emit()
+	_button("UpgradeDie0").pressed.emit()
+	_check(party[0].growth.die_upgrades == 1, "강화 버튼을 연달아 눌러도 한 번만 씀: %d" % party[0].growth.die_upgrades)
+	# 건강은 최대 HP를 올리고 잃은 HP는 그대로 둔다.
+	party[0].hit_points -= 3
+	prep.refresh()
+	await _press("Ability_health")
+	await _press("UpgradeDie0")
+	_check(party[0].get_max_hit_points() - party[0].hit_points == 3, "건강을 강화해도 잃은 HP는 그대로")
+	await _press("Tab1")
+	_check(prep.shown_unit() == party[1] and _button("Weapon1") != null and _button("Weapon0") == null, "탭을 누르면 그 캐릭터의 장비와 능력치만 보임")
+
+
+func _test_absolute_faces() -> void:
+	_open([WARRIOR, MAGE], 8)
+	var unit: CombatUnit = party[0]
+	while unit.get_ability_sides(CombatUnit.Ability.STRENGTH) < 12:
+		unit.upgrade_die(CombatUnit.Ability.STRENGTH)
+	prep.refresh()
+	await _press("Ability_strength")
+	_check(_button("UpgradeDie0") != null and _button("UpgradeDie1") != null and _button("UpgradeDie1").text == "절대성공 추가", "d12에서는 두 갈래를 나란히 보임")
+	await _press("UpgradeDie1")
+	_check(unit.get_ability_sides(CombatUnit.Ability.STRENGTH) == 12 and unit.get_absolute_faces(CombatUnit.Ability.STRENGTH) == 1
+		and _button("Ability_strength").find_child("Die", true, false).find_children("*", "Control", true, false).filter(func(part: Node) -> bool: return part is UiType.Glyph).size() == 1,
+		"절대성공을 고르면 d12에 별이 하나 붙음")
+	_check(_button("UpgradeDie0") != null and _button("UpgradeDie1") == null, "한 갈래를 고른 d12는 d20으로만 감")
+
+
+func _test_skills() -> void:
+	_open([WARRIOR, MAGE], 8)
+	await _press("SkillTab")
+	var growth: CombatGrowth = party[0].growth
+	var tree: CombatSkillTree = growth.tree()
+	_check(prep.find_children("Skill?", "Button", true, false).size() == tree.skills.size(), "스킬 탭은 그 직업의 스킬 여덟 칸")
+	_check(_words(prep.find_child("SkillCount", true, false)) == "배운 스킬 %d/%d" % [growth.skill_count(), CombatGrowth.SKILL_LIMIT], "배운 수와 한도: " + _words(prep.find_child("SkillCount", true, false)))
+	for index: int in range(tree.skills.size()):
+		var skill: String = tree.skills[index]
+		await _press("Skill%d" % index)
+		var button: Button = _button("SpendPoint")
+		_check((prep.find_child("Spend%d" % index, true, false) != null) == growth.can_spend_on(skill), "%s: 지금 포인트를 쓸 수 있는 칸에만 초록 ▲" % skill)
+		_check((button != null and not button.disabled) == growth.can_spend_on(skill), "%s: 쓸 수 있을 때만 버튼이 켜짐" % skill)
+		if button != null and button.disabled:
+			_check(_words(prep.detail).contains("! " + button.tooltip_text), "%s: 꺼진 까닭을 버튼 옆에 적음" % skill)
+		if not growth.is_ready(skill):
+			_check(button == null and "준비 중" in _words(prep.detail), "%s: 준비 중인 스킬은 버튼 없이 알림만" % skill)
+	var next: int = tree.skills.find_custom(func(skill: String) -> bool: return not growth.knows(skill) and growth.can_spend_on(skill))
+	var points: int = growth.skill_points
+	await _press("Skill%d" % next)
+	await _press("SpendPoint")
+	_check(growth.knows(tree.skills[next]) and growth.skill_points == points - 1, "배우기는 포인트 하나로 스킬을 배움")
+	_check(prep.state.selected_kind == "skill", "배운 뒤에도 고른 스킬이 그대로 열려 있음")
+	# 스킬 탭인 채로 캐릭터를 바꾸면 그 캐릭터의 트리다.
+	await _press("Tab1")
+	_check(_words(prep.find_child("SkillTree", true, false)).contains("모래갑옷") and _count("UnspentPoints") == str(party[1].growth.usable_skill_points()), "캐릭터를 바꾸면 그 캐릭터의 트리")
+
+
+func _test_unwearable() -> void:
+	var bow: Dictionary = CombatLoot.new().make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
+	_open([WARRIOR, ARCHER], 1, [bow] as Array[Dictionary])
+	await _press("Item0")
+	_check(_button("Item0").find_child("Unwearable", true, false) != null, "보는 캐릭터가 못 끼는 장비 칸에 !")
+	_check(_button("Ally0").disabled and not _button("Ally1").disabled, "탭을 바꾸지 않아도 낄 수 있는 캐릭터의 버튼은 켜져 있음")
+	await _press("Tab1")
+	_check(_button("Item0").find_child("Unwearable", true, false) == null, "낄 수 있는 캐릭터로 바꾸면 !가 사라짐")
+	await _press("Tab0")
+	await _press("Item0")
+	await _press("Ally1")
+	_check(party[1].weapon.get("id", "") == "shortbow" and prep.rewards.is_empty() and prep.shown_unit() == party[0], "다른 캐릭터에게 바로 끼우고 보던 탭은 그대로")
+
+
+func _test_downed() -> void:
+	_open([WARRIOR, MAGE])
+	party[0].hit_points = 0
+	prep.refresh()
+	await process_frame
+	_check("전투 불능" in _words(_button("Tab0")), "쓰러진 캐릭터는 탭에 전투 불능")
+	await _press("Ability_strength")
+	await _press("UpgradeDie0")
+	_check(party[0].growth.die_upgrades == 0 and party[0].hit_points == 0, "쓰러진 캐릭터도 강화하고, 강화로 일어나지는 않음")
+
+
+func _test_leftovers() -> void:
+	var potion: Dictionary = CombatLoot.new().make_item("healing_potion")
+	_open([WARRIOR, MAGE], 1, [potion] as Array[Dictionary])
+	var finished: Array[int] = [0]
+	prep.finished.connect(func() -> void: finished[0] += 1)
+	prep.advance()
+	await process_frame
+	var rows: Array = prep.confirmation_rows.get_children().map(_words)
+	_check(rows == ["전사 주사위 강화 1 스킬 포인트 1 다음 정비로", "마법사 주사위 강화 1 스킬 포인트 1 다음 정비로", "받지 않은 보상 1 가방으로"], "남은 것과 가는 곳을 한 줄씩: %s" % [rows])
+	prep.discard_dialog.canceled.emit()
+	_check(prep.visible and finished[0] == 0, "돌아가면 정비를 이어 감")
+	prep.advance()
+	prep.discard_dialog.confirmed.emit()
+	_check(finished[0] == 1 and party.all(func(unit: CombatUnit) -> bool: return unit.growth.die_upgrades == 1 and unit.growth.skill_points == 1)
+		and loot.bag.size() == 1, "마치면 강화와 포인트가 남고 보상은 가방으로")
+	# 가방에 다 들어가지 않으면 들어간다고 말하지 않고, 부족 안내는 자리를 비우러 탭을 바꿔도 남는다.
+	_open([WARRIOR, MAGE], 1, [potion] as Array[Dictionary])
+	while loot.bag.size() < loot.bag_limit():
+		loot.bag.append(loot.make_item("healing_potion"))
+	await _press("SkillTab")
+	prep.advance()
+	await process_frame
+	_check(_words(prep.confirmation_rows.get_child(-1)) == "받지 않은 보상 1 ! 가방 1칸 부족", "모자란 칸 수를 적음: " + _words(prep.confirmation_rows.get_child(-1)))
+	prep.discard_dialog.confirmed.emit()
+	await _press("BagTab")
+	_check(prep.visible and prep.bag_notice.visible, "가방 탭을 열어도 부족 안내가 남음")
+	# 런의 끝에는 쓸 곳이 없으므로 묻지 않는다.
+	_open([WARRIOR, MAGE], 1, [], true)
+	_check(prep.state.units_with_leftovers().is_empty(), "마지막 정비는 남은 강화를 묻지 않음")
+
+
+## 전투 장면은 정비 화면 하나를 스테이지마다 다시 연다. 지난번에 가리킨 스킬 대신 새 보상을 보인다.
+func _test_reopen() -> void:
+	_open([WARRIOR, MAGE])
+	await _press("SkillTab")
+	_button("Skill3").grab_focus()
+	await process_frame
+	prep.advance()
+	prep.discard_dialog.confirmed.emit()
+	prep.hide()
+	prep.open_rewards(loot, party, [loot.make_item("healing_potion")] as Array[Dictionary], false, false)
+	await process_frame
+	_check(prep.visible and "회복 물약" in _words(prep.detail), "다시 열면 첫 보상부터 설명함: " + _words(prep.detail))
+
+
+## F로 펼쳐도 누르던 버튼에 포커스가 남고, 넘친 글은 키로도 넘긴다.
+func _test_detail_keys() -> void:
+	_open([MAGE, WARRIOR], 3)
+	await _press("SkillTab")
+	await _press("Skill2")
+	_check(prep.detail.find_children("Warning*", "Label", true, false).size() == 2, "개미지옥의 아군 피해와 집중 경고를 버튼 위에 모두 보임")
+	_button("SpendPoint").grab_focus()
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	prep._input(key)
+	await process_frame
+	await process_frame
+	_check(_button("SpendPoint").has_focus(), "F로 펼친 뒤에도 배우기 버튼에 포커스")
+	var scroll: ScrollContainer = prep.detail.find_child("SkillWords", true, false) as ScrollContainer
+	Input.action_press(&"description_down")
+	await create_timer(0.4).timeout
+	Input.action_release(&"description_down")
+	_check(scroll.scroll_vertical > 0, "펼친 설명을 Page Down으로 넘김")
+	scroll.scroll_vertical = 0
+	var pan: InputEventPanGesture = InputEventPanGesture.new()
+	pan.delta = Vector2(0.0, 0.25)
+	pan.position = scroll.get_global_rect().get_center()
+	for step: int in range(40):
+		root.push_input(pan, true)
+		await process_frame
+	_check(scroll.scroll_vertical >= 4, "트랙패드로 천천히 넘겨도 움직임: %s" % scroll.scroll_vertical)
+
+
+## 한국어와 영어 모두 어느 능력치나 스킬을 골라도 화면이 밀리지 않고 버튼이 다 보인다.
+func _test_layout() -> void:
+	var kept: String = TranslationServer.get_locale()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for kind: CombatUnit.Kind in [WARRIOR, ARCHER, MAGE]:
+			_open([kind, MAGE], 8)
+			while party[0].get_ability_sides(CombatUnit.Ability.STRENGTH) < 12:
+				party[0].upgrade_die(CombatUnit.Ability.STRENGTH)
+			prep.refresh()
+			var screen: Rect2 = Rect2(Vector2.ZERO, prep.get_viewport_rect().size)
+			for id: String in CombatUnit.ABILITY_IDS:
+				await _press("Ability_" + id)
+				_check_fits("%s %d %s" % [locale, kind, id], screen)
+			await _press("SkillTab")
+			for index: int in range(party[0].growth.tree().skills.size()):
+				await _press("Skill%d" % index)
+				_check_fits("%s %d %s" % [locale, kind, party[0].growth.tree().skills[index]], screen)
+				var label: Label = prep.find_child("SkillName%d" % index, true, false) as Label
+				var words: ScrollContainer = prep.detail.find_child("SkillWords", true, false) as ScrollContainer
+				_check((words.get_child(0) as Control).size.y <= words.size.y, "%s %s: 접힌 스킬 설명이 스크롤 없이 다 보임: %s / %s" % [locale,
+					party[0].growth.tree().skills[index], (words.get_child(0) as Control).size.y, words.size.y])
+				_check(not HoverTooltip.is_trimmed(label), "%s: 스킬 이름이 잘리지 않음: %s" % [locale, label.text])
+	_close()
+	TranslationServer.set_locale(kept)
+
+
+func _check_fits(context: String, screen: Rect2) -> void:
+	for area: Control in [prep.tabs, prep.unit_panel, prep.detail_panel, prep.continue_button]:
+		_check(screen.encloses(area.get_global_rect()), "%s: 화면 안: %s %s" % [context, area.name, area.get_global_rect()])
+	var scroll: Rect2 = (prep.detail.get_parent() as Control).get_global_rect()
+	for button: Node in prep.detail.find_children("*", "Button", true, false):
+		_check(scroll.encloses((button as Control).get_global_rect()), "%s: 스크롤하지 않아도 버튼이 다 보임: %s %s" % [context, button.name, (button as Control).get_global_rect()])

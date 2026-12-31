@@ -20,6 +20,8 @@ EFFECTS = {
     "buff": (8, (64, 64)),
     "sweep_front": (6, (128, 64)),
     "sweep_back": (6, (128, 64)),
+    "sweep_wide_front": (6, (288, 144)),
+    "sweep_wide_back": (6, (288, 144)),
 }
 # glow folder -> frame count (#967): one colour, soft alpha, drawn with additive blending
 GLOWS = {"%s_glow" % folder: count for folder, (count, _) in EFFECTS.items()}

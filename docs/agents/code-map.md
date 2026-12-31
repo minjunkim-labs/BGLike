@@ -49,6 +49,10 @@
 | `scenes/combat/loot.gd` | `CombatLoot` | `item_data.json` 드랍·장착·물약·공용 12칸 가방, 골드·재련석, 장비의 강화 수치 |
 | `scenes/combat/enhance_badge.gd` | `CombatEnhanceBadge` | 재련한 장비의 칸 오른쪽 아래에 붙는 금색 반짝임 |
 | `scenes/combat/preparation.gd` | `CombatPreparation` | 승리 뒤 보상·정비 화면 UI. 테스트 진입은 첫 전투 전에도 엶 |
+| `scenes/combat/preparation_detail.gd` | `CombatPreparationDetail` | 정비의 아래 칸. 고른 아이템, 능력치, 스킬의 설명과 버튼 |
+| `scenes/combat/growth.gd` | `CombatGrowth` | 캐릭터의 성장: 주사위 강화, 배운 스킬, 남은 포인트와 그 저장 |
+| `scenes/combat/skill_trees/*.gd` | `CombatSkillTree`와 직업별 트리 | 스킬의 순서, 강화 효과의 글, 준비 중인 스킬. 직업마다 파일 하나 |
+| `scenes/combat/skill_tree_view.gd` | `CombatSkillTreeView` | 정비의 스킬 트리 그림과 칸 |
 | `scenes/combat/preparation_state.gd` | `CombatPreparationState` | 보상·정비 도메인 상태·아이템 이동/폐기 |
 | `scenes/combat/item_cell.gd`, `item_comparison.gd` | `ItemCell`, `ItemComparison` | 아이템 칸과 그 설명 글, 수치표와 지금 장비의 비교(▲▼). 정비와 거점이 함께 씀 |
 | `scenes/combat/selection.gd` | `CombatSelection` | 2클릭 선택·취소·확정·미리보기 스냅샷 |
@@ -95,10 +99,10 @@
 
 | 영역 | 스크립트 |
 | --- | --- |
-| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_undo_test.gd`(이동 취소), `combat_warrior_test.gd`, `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd`, `combat_group_rolls_test.gd`(기본 공격의 절대성공, 함께 하는 내성굴림) |
+| 전투 동작·스킬·장판 | `combat_actions_test.gd`, `combat_checks_test.gd`, `combat_undo_test.gd`(이동 취소), `combat_warrior_test.gd`, `combat_warrior_upgrades_test.gd`(강화와 절대성공 보너스), `combat_unique_warrior_test.gd`, `combat_unique_mage_test.gd`, `combat_archer_test.gd`, `combat_mage_test.gd`, `combat_oil_test.gd`, `combat_group_rolls_test.gd`(기본 공격의 절대성공, 함께 하는 내성굴림) |
 | AI·몬스터·엄폐·턴 | `combat_ai_test.gd`, `combat_monster_stats_test.gd`, `combat_cover_test.gd`, `combat_turns_test.gd`, `combat_selection_test.gd` |
 | 연출·HUD·사운드·캡처 | `combat_feedback_test.gd`, `combat_hud_test.gd`(유닛 정보·스킬 칸·기록·배치·결과)와 `combat_hud_guidance_test.gd`(설명 창·안내 문구)·`combat_hud_input_test.gd`(마우스·키보드 입력)·`combat_hud_portrait_test.gd`(턴 순서 초상)·`combat_hud_camera_test.gd`(카메라)·`combat_hud_map_test.gd`(지형·칸 표시)·`combat_hud_presentation_test.gd`(이동·공격·반응 연출), `combat_tutorial_test.gd`, `combat_dice_roll_test.gd`, `combat_sound_test.gd`, `combat_capture_test.gd` |
-| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_growth_test.gd`(주사위 강화와 스킬 포인트), `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `screen_guide_test.gd`(정비와 거점을 처음 열 때의 안내), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
+| 진행·정비·저장·타이틀 | `combat_progression_test.gd`, `combat_loot_test.gd`, `combat_unique_shared_test.gd`, `combat_staging_test.gd`, `combat_save_test.gd`, `combat_preparation_save_test.gd`, `combat_growth_test.gd`(주사위 강화와 스킬 포인트), `combat_growth_screen_test.gd`(정비 화면의 성장), `combat_snapshot_test.gd`, `hub_test.gd`(거점과 상점), `screen_guide_test.gd`(정비와 거점을 처음 열 때의 안내), `shell_club_test.gd`·`shell_club_screen_test.gd`·`shell_club_battle_test.gd`(조개 수집 동아리), `forge_test.gd`(재련소), `save_test.gd`, `continue_test.gd` |
 | 화면·메뉴·테마·배경음 | `title_test.gd`, `help_test.gd`(도움말의 글과 숫자를 실제 규칙과 대조), `pause_test.gd`, `ui_theme_test.gd`, `readability_test.gd`, `skill_card_test.gd`, `music_test.gd` |
 
 ## `tests/` 수동 QA·보조 스크립트

@@ -129,12 +129,16 @@ func _test_01_equip_requirements_and_ui() -> void:
 	var bracken: Dictionary = _make_bracken(loot)
 	var items: Array[Dictionary] = [nolbu, honor, bracken]
 
+	# 무기 종류가 맞지 않는 것은 주사위를 키워도 낄 수 없으므로 먼저 알린다.
+	var reasons: Dictionary[String, String] = {}
+	for item: Dictionary in items:
+		reasons[item["id"]] = "착용 조건: " + ("근접 무기" if loot.kind_of(item) == "weapon" else "힘 d8 · 건강 d8")
 	for item: Dictionary in items:
 		var id: String = str(item["id"])
 		_check(loot.can_equip(warrior, item) and loot.equip_requirement_blocker(warrior, item).is_empty(),
 			"1번: 전사(힘 d8·건강 d8)는 장착 가능: " + id)
 		_check(not loot.can_equip(archer, item)
-			and loot.equip_requirement_blocker(archer, item) == "착용 조건: 힘 d8 · 건강 d8",
+			and loot.equip_requirement_blocker(archer, item) == reasons[id],
 			"1번: 궁수(솜씨 d8·민첩 d8)는 장착 불가 + 이유 문구: " + id)
 		_check(not loot.can_receive(archer, item) and not loot.receive(archer, item),
 			"1번: 궁수는 receive로도 장착 불가: " + id)
@@ -186,7 +190,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 		_check(warrior_btn != null and not warrior_btn.disabled and warrior_btn.tooltip_text.is_empty(),
 			"1번: 정비 화면 전사 장착 버튼 활성: %s" % items[index]["id"])
 		_check(archer_btn != null and archer_btn.disabled
-			and archer_btn.tooltip_text == "착용 조건: 힘 d8 · 건강 d8",
+			and archer_btn.tooltip_text == reasons[items[index]["id"]],
 			"1번: 정비 화면 궁수 장착 버튼 비활성 + 툴팁: %s" % items[index]["id"])
 		_check(prep.state.can_drop("reward", index, items[index], "ally", 0),
 			"1번: 드래그 드롭 전사 허용: %s" % items[index]["id"])
@@ -204,7 +208,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 		await process_frame
 		var archer_swap: Button = prep.detail.find_child("Ally1", true, false) as Button
 		_check(archer_swap != null and "교체" in archer_swap.text and archer_swap.disabled
-			and archer_swap.tooltip_text == "착용 조건: 힘 d8 · 건강 d8",
+			and archer_swap.tooltip_text == reasons[items[index]["id"]],
 			"1번: 정비 화면 궁수 교체 버튼도 비활성 + 툴팁: %s" % items[index]["id"])
 		_check(not prep.state.can_drop("reward", index, items[index], "ally", 1),
 			"1번: 교체 상태에서도 궁수 드래그 드롭 거부: %s" % items[index]["id"])
@@ -409,7 +413,7 @@ func _test_06_nolbu_cross_slash_two_hits() -> void:
 	defender.shield_points = 10
 	defender.shield_turns = 3
 	# 1타: 명중 19, 피해 6(방어막 6 흡수 후 남은 4 소멸) / 2타: 명중 19, 피해 7(HP 직격 12→5)
-	f.actions.dice = _dice([15, 2, 15, 3], [20, 20, 20, 20])
+	f.actions.dice = _dice([15, 2, 3], [20, 20, 20])
 	_check(await f.actions.cross_slash(warrior, defender), "6번: 십자 베기 실행")
 	_check(defender.shield_points == 0 and defender.shield_turns == 0 and defender.hit_points == 5,
 		"6번: 1타에서 방어막 소멸 후 2타 피해 7이 HP에 그대로 들어감(12→5)")
@@ -425,7 +429,7 @@ func _test_07_honor_recovery_triggers() -> void:
 	cs_w.weapon = _make_honor(cs_f.loot, 1, 1, 6)
 	cs_w.hit_points = 5
 	# 1타(명중 19, 피해 7), 2타(명중 19, 피해 7), 명예 회복(d6=4)
-	cs_f.actions.dice = _dice([15, 2, 15, 2, 4], [20, 20, 20, 20, 6])
+	cs_f.actions.dice = _dice([15, 2, 2, 4], [20, 20, 20, 6])
 	_check(await cs_f.actions.cross_slash(cs_w, cs_f.units[2]), "7번(A): 십자 베기 2타")
 	_check(cs_w.hit_points == 9 and cs_w.honor_recovery_hits == 2,
 		"7번(A): 십자 베기 2타 명중 시 1회 회복(5+4=9)")
@@ -437,7 +441,7 @@ func _test_07_honor_recovery_triggers() -> void:
 	sw2_w.hit_points = 5
 	sw2_f.units[2].cell = Vector2i(5, 4)
 	sw2_f.units[3].cell = Vector2i(5, 3)
-	sw2_f.actions.dice = _dice([15, 2, 15, 2, 3], [20, 20, 20, 20, 6])
+	sw2_f.actions.dice = _dice([15, 2, 2, 3], [20, 20, 20, 6])
 	_check(await sw2_f.actions.sweep(sw2_w, Vector2i(5, 4)), "7번(B): 휩쓸기 2명")
 	_check(sw2_w.hit_points == 8 and sw2_w.honor_recovery_hits == 2,
 		"7번(B): 휩쓸기 2명 명중 시 1회 회복(5+3=8)")
@@ -455,7 +459,7 @@ func _test_07_honor_recovery_triggers() -> void:
 	sw4_f.units.append(extra2)
 	sw4_f.actions.initialize(sw4_f.units, sw4_f.turns)
 	# 1·2번째 명중 직후 d6=4 한 번만 굴리고, 3·4번째 명중에는 회복 굴림이 없다.
-	sw4_f.actions.dice = _dice([15, 2, 15, 2, 4, 15, 2, 15, 2], [20, 20, 20, 20, 6, 20, 20, 20, 20])
+	sw4_f.actions.dice = _dice([15, 2, 2, 4, 2, 2], [20, 20, 20, 6, 20, 20])
 	_check(await sw4_f.actions.sweep(sw4_w, Vector2i(5, 4)), "7번(C): 휩쓸기 4명")
 	_check(sw4_w.hit_points == 7 and sw4_w.honor_recovery_hits == 4,
 		"7번(C): 휩쓸기 4명 명중해도 턴당 1회만 회복(3+4=7)")
@@ -493,7 +497,7 @@ func _test_08_honor_recovery_non_triggers_and_reset() -> void:
 	f.turns.end_turn()
 	f.turns.end_turn()
 	_check(f.turns.current_unit == warrior, "8번: 다음 라운드 전사 턴 복귀")
-	f.actions.dice = _dice([15, 1, 15, 1, 4], [20, 20, 20, 20, 6])
+	f.actions.dice = _dice([15, 1, 1, 4], [20, 20, 20, 6])
 	_check(await f.actions.cross_slash(warrior, f.units[2]), "8번: 다음 턴 십자 베기 2타")
 	_check(warrior.hit_points == 9 and warrior.honor_recovery_hits == 2, "8번: 다음 턴에는 0에서 시작해 다시 발동")
 
@@ -506,7 +510,7 @@ func _test_08_honor_recovery_non_triggers_and_reset() -> void:
 	opp_w.reaction_left = 1
 	opp_f.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		opp_f.actions.resolve_reaction(true))
-	opp_f.actions.dice = _dice([20, 1], ScriptedDice.attack_sides(opp_w) + ScriptedDice.damage_sides(opp_w))
+	opp_f.actions.dice = _dice([12, 1], ScriptedDice.attack_sides(opp_w, 1, "opportunity") + ScriptedDice.damage_sides(opp_w, "opportunity"))
 	_check(await opp_f.actions.move_to(opp_f.units[2], Vector2i(5, 6)), "8번: 적 이탈 시 전사 기회 공격 명중")
 	_check(opp_w.hit_points == 5 and opp_w.honor_recovery_hits == 1,
 		"8번: 기회 공격 명중은 명예 회복 횟수에 들지 않음")
@@ -538,7 +542,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	_check(max_hp == 20, "9번: 방어구를 낀 최대 HP 20")
 	warrior.hit_points = 10
 	f.units[2].hit_points = 40
-	f.actions.dice = _dice([15, 2, 15, 2, 5], [20, 20, 20, 20, 8])
+	f.actions.dice = _dice([15, 2, 2, 5], [20, 20, 20, 8])
 	_check(await f.actions.cross_slash(warrior, f.units[2]), "9번: 보너스 보유 상태에서 십자 베기")
 	_check(warrior.hit_points == 15,
 		"9번: 회복은 주사위 눈(5)만 사용(장비 건강 가감 2·피해 보정 3 제외, 10→15)")
@@ -552,7 +556,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	warrior.bonus_action_left = 1
 	warrior.hit_points = max_hp - 2
 	f.logs.clear()
-	f.actions.dice = _dice([15, 2, 15, 2, 7], [20, 20, 20, 20, 8])
+	f.actions.dice = _dice([15, 2, 2, 7], [20, 20, 20, 8])
 	_check(await f.actions.cross_slash(warrior, f.units[2]), "9번: 최대 HP 근처에서 십자 베기")
 	_check(warrior.hit_points == max_hp, "9번: 회복이 최대 HP를 넘지 않음")
 	_check(f.logs.any(func(line: String) -> bool: return "명예 회복: 회복 d8 [7] → HP +2" in line),
@@ -695,7 +699,7 @@ func _test_17_18_honor_recovery_props_and_incapacitate() -> void:
 		if u == kw:
 			events.append("healed"))
 	# 1타: 명중 19, 피해 7(대상 HP 9→2, damage_bonus 1 포함) / 2타: 명중 19, 피해 10(대상 HP 0, 전투 불능) → 회복 d6=4
-	kill_f.actions.dice = _dice([15, 2, 15, 5, 4], [20, 20, 20, 20, 6])
+	kill_f.actions.dice = _dice([15, 2, 5, 4], [20, 20, 20, 6])
 	_check(await kill_f.actions.cross_slash(kw, target), "18번: 2타로 대상을 쓰러뜨리는 십자 베기")
 	_check(target.hit_points == 0 and kw.hit_points == 9,
 		"18번: 2타로 대상이 전투 불능이 되어도 전사 회복(5+4=9)")

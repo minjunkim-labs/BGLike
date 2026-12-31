@@ -1,13 +1,12 @@
 class_name MageSkillTree
 extends CombatSkillTree
 ## 마법사의 스킬 트리. 왼쪽 갈래는 모래(의지), 오른쪽 갈래는 바위(솜씨)다. 피해는 모두 지능을 쓴다.
-## 지각 해일은 아직 class_actions에 없어 배울 수 없다.
 
 
 func _init() -> void:
 	skills = ["stone_armor", "rock_wall", "antlion", "crust_wave", "sandstorm", "two_wells", "stone_fairy", "rock_sled"]
-	ready_upgrades = ["rock_wall", "stone_armor", "antlion", "sandstorm", "two_wells"]
-	ready_bonuses = []
+	ready_upgrades = ["rock_wall", "stone_armor", "antlion", "sandstorm", "two_wells", "crust_wave", "stone_fairy", "rock_sled"]
+	ready_bonuses = ["stone_fairy"]
 
 
 func upgrade_text(skill: String, _unit: CombatUnit) -> String:
@@ -26,11 +25,4 @@ func upgrade_text(skill: String, _unit: CombatUnit) -> String:
 
 
 func bonus_text(skill: String) -> String:
-	return TranslationServer.tr("그 턴에 밀치기 1번 더") if skill == "stone_fairy" else ""
-
-
-func coming_skill(skill: String) -> PackedStringArray:
-	match skill:
-		"crust_wave":
-			return [TranslationServer.tr("지각 해일"), TranslationServer.tr("앞 3칸의 적과 아군을 2칸 밀칩니다.")]
-	return []
+	return TranslationServer.tr("그 턴에 밀치기 1번") if skill == "stone_fairy" else ""

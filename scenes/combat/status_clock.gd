@@ -156,6 +156,8 @@ func on_turn_started(unit: CombatUnit) -> void:
 	for skill: String in unit.concentrations():
 		if unit.concentration_left(skill) == 1:
 			end_concentration(unit, skill, tr("지속 시간 끝"))
+			if not _resolution.is_same_combat(unit, start_revision):
+				return
 		else:
 			unit.set(CombatActionRules.CONCENTRATION_COUNTERS[skill], unit.concentration_left(skill) - 1)
 	if _clear_ground_entered.is_valid():
@@ -404,9 +406,13 @@ func start_concentration(unit: CombatUnit, skill: String) -> void:
 func end_concentration(unit: CombatUnit, skill: String, reason: String = "") -> void:
 	if unit.concentration_left(skill) == 0:
 		return
+	var start_revision: int = _resolution.revision
 	unit.set(CombatActionRules.CONCENTRATION_COUNTERS[skill], 0)
 	_resolution.logged.emit(tr("%s 집중 종료: %s") % [unit.get_display_name(), CombatActionRules.NAMES[skill]]
 		+ ("" if reason.is_empty() else " · " + reason))
+	# 로그 관찰자가 전투를 바꿨으면 이전 전투의 장판을 건드리지 않는다.
+	if not _resolution.is_same_combat(unit, start_revision):
+		return
 	if _end_concentration_effects.is_valid():
 		_end_concentration_effects.call(unit, skill)
 	_resolution.changed.emit()
@@ -414,7 +420,10 @@ func end_concentration(unit: CombatUnit, skill: String, reason: String = "") -> 
 
 ## 전투 불능과 기절에서 유지하던 집중을 모두 끝낸다.
 func end_all_concentrations(unit: CombatUnit, reason: String) -> void:
+	var start_revision: int = _resolution.revision
 	for skill: String in unit.concentrations():
+		if not _resolution.is_same_combat(unit, start_revision):
+			return
 		end_concentration(unit, skill, reason)
 
 
@@ -520,16 +529,23 @@ func clear_lasting_shields() -> void:
 
 func apply_battle_cry(actor: CombatUnit) -> void:
 	var will_sides: int = actor.get_ability_sides(CombatUnit.Ability.WILL)
-	var bonus: int = CombatChecks.damage_roll(will_sides, _resolution.dice, actor.get_ability_modifier(CombatUnit.Ability.WILL),
-		actor.get_absolute_faces(CombatUnit.Ability.WILL))
+	var absolutes: int = actor.get_absolute_faces(CombatUnit.Ability.WILL)
+	var face: int = _resolution.dice.roll(will_sides)
+	var bonus: int = maxi(1, CombatChecks.face_value(will_sides, face, absolutes) + actor.get_ability_modifier(CombatUnit.Ability.WILL))
+	var absolute: bool = CombatChecks.face_kind(will_sides, face, absolutes) == CombatChecks.Face.ABSOLUTE_SUCCESS
+	var turns: int = CombatActionRules.BATTLE_CRY_ABSOLUTE_TURNS if absolute else CombatActionRules.BATTLE_CRY_TURNS
+	var damage: int = 0
 	for unit: CombatUnit in _resolution.units:
 		if unit.hit_points > 0 and unit.is_ally == actor.is_ally:
 			unit.battle_cry_bonus = bonus
-			unit.battle_cry_turns = CombatActionRules.BATTLE_CRY_TURNS
+			unit.battle_cry_turns = turns
 			unit.battle_cry_source = actor
+			damage = unit.get_battle_cry_damage()
 			_resolution.icon_feedback.emit(unit, "battle_cry", "+%d" % bonus)
-	_resolution.logged.emit(tr("%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴") % [actor.get_display_name(),
-		CombatResolution.rolled_die_text(actor, CombatUnit.Ability.WILL), bonus, bonus, CombatActionRules.BATTLE_CRY_TURNS])
+	var effect: String = tr("아군 명중 +%d") % bonus + (", " + tr("피해 +%d") % damage if damage > 0 else "")
+	_resolution.logged.emit(tr("%s 전투의 함성: %s [%s] · %s, %d턴") % [actor.get_display_name(),
+		CombatResolution.rolled_die_text(actor, CombatUnit.Ability.WILL),
+		"%d · %s" % [bonus, tr("절대성공")] if absolute else str(bonus), effect, turns])
 
 
 func apply_distraction(actor: CombatUnit, target: CombatUnit) -> void:
@@ -667,8 +683,10 @@ static func concentration_entry(unit: CombatUnit) -> Dictionary:
 
 ## 유닛에 걸린 효과를 해로운 것, 이로운 것, 특성의 순서로 모두 모은다. 유닛 정보와 초상 설명이 이 목록을 그대로 보인다.
 ## ground는 유닛이 선 칸이 거는 효과(CombatGrounds.effects_on)다. 유닛에 저장하지 않으므로 부르는 쪽이 알려 준다.
+## phalanx와 phalanx_saves는 선 자리에서 받는 팔랑크스의 AC와 내성굴림 보너스다.
 ## sand는 시전자의 능력치로 값이 달라지는 개미지옥과 모래폭풍의 항목(CombatGrounds.sand_entries)이다.
-static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String] = [], sand: Array[Dictionary] = []) -> Array[Dictionary]:
+static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String] = [], phalanx_saves: int = 0,
+		sand: Array[Dictionary] = []) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if unit.is_stunned:
 		entries.append(_entry("stun", Group.HARMFUL, TranslationServer.tr("기절"), TranslationServer.tr("기절"),
@@ -718,14 +736,17 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 			TranslationServer.tr("AC +%d") % unit.stone_armor_bonus,
 			HoverTooltip.layered(TranslationServer.tr("모래갑옷\n이동 시 해제"), TranslationServer.tr("이동력을 쓰지 않는 이동에는 유지"))))
 	if unit.battle_cry_turns > 0:
+		var cry: PackedStringArray = [TranslationServer.tr("전투의 함성"), TranslationServer.tr("모든 명중굴림 +%d") % unit.battle_cry_bonus]
+		var cry_name: String = TranslationServer.tr("명중 +%d") % unit.battle_cry_bonus
+		if unit.get_battle_cry_damage() > 0:
+			cry.append(TranslationServer.tr("모든 공격 피해 +%d") % unit.get_battle_cry_damage())
+			cry_name += ", " + TranslationServer.tr("피해 +%d") % unit.get_battle_cry_damage()
 		entries.append(_entry("battle_cry", Group.HELPFUL,
-			TranslationServer.tr("전투의 함성 명중 +%d (%d턴)") % [unit.battle_cry_bonus, unit.battle_cry_turns],
-			TranslationServer.tr("명중 +%d") % unit.battle_cry_bonus,
-			TranslationServer.tr("전투의 함성\n모든 명중굴림 +%d") % unit.battle_cry_bonus,
-			unit.battle_cry_turns))
+			TranslationServer.tr("전투의 함성 %s (%d턴)") % [cry_name, unit.battle_cry_turns], cry_name, "\n".join(cry), unit.battle_cry_turns))
 	if phalanx > 0:
 		entries.append(_entry("phalanx", Group.HELPFUL, TranslationServer.tr("팔랑크스 AC +%d") % phalanx, TranslationServer.tr("AC +%d") % phalanx,
-			HoverTooltip.layered(TranslationServer.tr("팔랑크스\n전사와 아군이 인접한 동안 AC +%d") % phalanx,
+			HoverTooltip.layered(TranslationServer.tr("팔랑크스\n전사와 아군이 인접한 동안 AC +%d") % phalanx
+				+ ("\n" + TranslationServer.tr("내성굴림 +%d") % phalanx_saves if phalanx_saves > 0 else ""),
 				TranslationServer.tr("대각선 제외\n전사 기절 시 해제"))))
 	if unit.aegisal_left > 0:
 		entries.append(_entry("aegisal", Group.HELPFUL, TranslationServer.tr("애기살 %d발") % unit.aegisal_left, TranslationServer.tr("애기살 %d발") % unit.aegisal_left,
@@ -750,6 +771,8 @@ static func _shield_entry(unit: CombatUnit) -> Dictionary:
 		lines.append(TranslationServer.tr("피해를 받으면 모두 소멸"))
 	elif unit.shield_turns > 0:
 		label = TranslationServer.tr("방어막 %d (%d턴)") % [unit.shield_points, unit.shield_turns]
+	if unit.get_veil_hit_bonus() > 0:
+		lines.append(TranslationServer.tr("명중 +%d") % unit.get_veil_hit_bonus())
 	# 남은 턴은 그림 옆에 있다.
 	var ending: String = "" if unit.shield_turns > 0 else TranslationServer.tr("전투 종료 시 소멸")
 	return _entry("shield", Group.HELPFUL, label, name, HoverTooltip.layered("\n".join(lines), ending), unit.shield_turns)

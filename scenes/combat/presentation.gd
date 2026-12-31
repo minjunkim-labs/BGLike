@@ -40,13 +40,15 @@ const SHOT_CHARGE_TIME: float = 0.2
 const GLIDE_STEP_TIME: float = 0.07
 ## 휘두르기 연출이 없는 동작 중 대상 쪽으로 몸을 내미는 동작. 나머지는 공격 그림을 한 번 보인다.
 const PUSH_ACTIONS: Array[String] = ["shove"]
+## 지각 해일의 물결이 발밑을 지날 때 몸이 들리는 높이(논리 px).
+const WAVE_LIFT: float = 12.0
 const FEEDBACK_RISE: float = 8.0
 ## 팝업 아래쪽 끝과 HP 바(상태가 있으면 아이콘 줄) 위쪽 끝 사이.
 const FEEDBACK_GAP: float = 2.0
 ## 여러 칸을 걷는 유닛은 칸마다 한두 프레임 멈춘다. 이보다 오래 멈추면 팝업의 자리를 다시 본다.
 const SETTLE_FRAMES: int = 3
 ## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
-const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "poison_cleared", "burn_cleared"]
+const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "slowed", "action", "bonus_action", "poison_cleared", "burn_cleared"]
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
 const SHIFT_PARTS: int = 6
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
@@ -177,6 +179,7 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.bash_animation = animate_bash
 	actions.cell_attack_animation = animate_cell_attack
 	actions.prop_animation = animate_prop
+	actions.wave_animation = animate_wave
 	actions.roll_animation = animate_roll
 	actions.counter_animation = animate_counter
 	actions.changed.connect(_on_actions_changed)
@@ -306,11 +309,11 @@ func _on_self_used(actor: CombatUnit, action: String) -> void:
 
 
 ## 휩쓸기의 베기 효과와 흔들림. 여러 장으로 휘두르는 유닛이면 칼을 처음 내려칠 때까지 미룬다.
-func _on_swept(actor: CombatUnit, facing: Vector2i) -> void:
+func _on_swept(actor: CombatUnit, facing: Vector2i, around: bool, wide: bool) -> void:
 	if _is_muted():
 		return
 	_pending_sweep = func() -> void:
-		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
+		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell), around, wide)
 		_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
 	if not (_actions.busy and actor.has_swing()):
 		_play_pending_sweep()
@@ -909,6 +912,29 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 
 
 ## 굴림 없이 한 자리를 치거나 쏜다.
+## 지각 해일. 땅이 굽이쳐 나가며 위에 선 유닛을 들어 올리고, 물결이 줄 끝 칸에 닿으면 돌아온다. 이어서 피해와 밀림이 나온다.
+func animate_wave(actor: CombatUnit, cells: Array[Vector2i]) -> void:
+	if _is_muted() or cells.is_empty():
+		return
+	var generation: int = _map.revision
+	await get_tree().create_timer(duration(WINDUP_TIME), false).timeout
+	if generation != _map.revision:
+		return
+	_sounds.play(&"wall_rise")
+	_map.play_crust_wave(actor.cell, cells)
+	_hit_effects.shake(CombatHitEffects.SHAKE_CRITICAL)
+	var step_time: float = CombatHitEffects.crust_wave_step_time()
+	for cell: Vector2i in cells:
+		var unit: CombatUnit = _actions.grid.unit_at(cell)
+		if unit == null:
+			continue
+		var lift: Tween = unit.create_tween()
+		lift.tween_interval(step_time * (CombatGrid.distance(actor.cell, cell) - 0.5))
+		lift.tween_property(unit, "body_offset_y", -WAVE_LIFT, step_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		lift.tween_property(unit, "body_offset_y", 0.0, step_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(step_time * CombatGrid.distance(actor.cell, cells[-1]), false).timeout
+
+
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	await _glides_done()
 	await _raise_swing(actor, destination)

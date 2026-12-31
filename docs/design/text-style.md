@@ -118,7 +118,7 @@
 | 직업 소개 | 지하 굴착 도시에서 쫓겨난 두더지 인간 측량사 | A mole-folk surveyor exiled from the city below |
 | 스킬의 핵심 효과 | 주사위에 따라 물이나 화염 화살을 쏩니다. | Shoot a water or fire arrow, decided by a die. |
 | 스킬 규칙 | 막힌 칸, 보스: 피해만 | Blocked or a boss: Deals damage only |
-| 아이템 | 마법 슬롯이 막마다 4칸으로 증가 | 4 spell slots per act |
+| 아이템 | 전투 시작 시 마법 슬롯 1칸 추가 회복 | Restores 1 extra spell slot when battle starts |
 | 튜토리얼 | 한 번 더 우클릭하면 이동합니다. | Right-click again to move. |
 | 확인 | 이 저장을 지우고 새 게임을 시작하시겠습니까? | Delete this save and start a new game? |
 | 이유 | 이동력을 이미 씀 | Movement already spent |
@@ -196,11 +196,10 @@
 | 폭죽 화살 | Firework Arrow | 반사신경 | Quick Reflexes |
 | 효시 | Whistling Arrow | 은신 | Stealth |
 | 무빙샷 | Moving Shot | 쐐기돌 | Keystone |
-| 바위벽 | Rock Wall | 바위벽 해제 | Drop Wall |
+| 바위벽 | Rock Wall | 지각 해일 | Crust Wave |
 | 개미지옥 | Antlion Pit | 모래폭풍 | Sandstorm |
 | 바위 썰매 | Rock Sled | 모래갑옷 | Sand Armor |
-| 두 우물 | Two Wells | | |
-| 두더지 발 | Mole Feet | 덩굴 끌기 | Vine Pull |
+| 덩굴 끌기 | Vine Pull | 두 우물 | Two Wells |
 | 밀치기 | Shove | 점프 | Jump |
 | 숨 고르기 | Catch Breath | 물러서며 쏘기 | Fighting Retreat |
 | 새끼 낳기 | Spawn | 만능팔 | Utility Arm |

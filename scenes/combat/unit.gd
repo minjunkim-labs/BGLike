@@ -155,7 +155,8 @@ const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1, "reflex_left": 2,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "antlion_turns": 0, "sandstorm_turns": 0,
-	"antlion_left": 1, "sandstorm_left": 1, "stone_armor_bonus": 0, "stone_armor_left": 2, "stone_fairy_left": 1}
+	"antlion_left": 1, "sandstorm_left": 1, "stone_armor_bonus": 0, "stone_armor_left": 2, "stone_fairy_left": 1,
+	"crust_wave_left": 1, "free_sled_left": 1, "bonus_shove": false}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -304,6 +305,14 @@ var stone_armor_bonus: int = 0
 var stone_armor_left: int = 2
 ## 마법사 돌멩이 요정(소환)의 전투마다 남은 횟수.
 var stone_fairy_left: int = 1
+## 마법사 지각 해일의 전투마다 남은 횟수.
+var crust_wave_left: int = 1
+## 이번 전투에서 마법 슬롯 없이 쓸 수 있는 바위 썰매의 남은 횟수. 강화한 마법사만 본다.
+var free_sled_left: int = 1
+## 돌멩이 요정: 이번 턴에 공격이 절대성공이라 밀치기를 한 번 쓸 수 있다.
+var bonus_shove: bool = false
+## 돌멩이 요정을 부른 마법사. 최대 HP와 피해 주사위를 준다. 저장하지 않고 전투를 시작하거나 이어할 때 다시 잇는다.
+var summoner: CombatUnit
 ## 방어막. 피해를 HP보다 먼저 받는다. 성스러운 장막은 자기 턴 시작마다 shield_turns가 줄고,
 ## 흑요석 로브는 기간이 없어 shield_turns가 0이며 전투가 끝나면 사라진다.
 var shield_points: int = 0:
@@ -380,6 +389,15 @@ func upgrade_die(ability: Ability, choice: int = 0) -> bool:
 	return true
 
 
+## 강화하면 될 최대 HP(x)와 AC(y). 정비에서 고르기 전에 보인다.
+func preview_die(ability: Ability, choice: int) -> Vector2i:
+	var kept: CombatGrowth = growth
+	growth = kept.previewed(ability, choice)
+	var result: Vector2i = Vector2i(get_max_hit_points(), get_armor_class())
+	growth = kept
+	return result
+
+
 ## 강화한 스킬인지. 강화의 효과는 그 스킬을 처리하는 곳이 이것을 보고 정한다.
 func has_upgrade(skill: String) -> bool:
 	return growth.is_upgraded(skill)
@@ -387,7 +405,7 @@ func has_upgrade(skill: String) -> bool:
 
 ## 그 능력치 주사위에서 절대성공이 되는 면의 수. 강화로만 생기며(#1223), 기본 주사위에는 없다 (4-11).
 func get_absolute_faces(ability: Ability) -> int:
-	return absolute_faces.get(ability, 0)
+	return growth.absolutes(ability)
 
 
 ## 장비가 없는 새 아군. 새 게임을 시작했을 때의 수치와 같아, 캐릭터 선택과 도움말이 스킬 수치를 보일 때 쓴다. 부른 쪽이 free한다.
@@ -575,7 +593,10 @@ func get_armor_class() -> int:
 
 
 ## 아군의 최대 HP = max(1, 건강 면 수 + 기본값 + 장비의 최대 HP) (능력치 기획서 4-6·4-9).
+## 돌멩이 요정은 부른 마법사의 솜씨 주사위 면 수다.
 func get_max_hit_points() -> int:
+	if is_summon() and is_instance_valid(summoner):
+		return summoner.get_ability_sides(Ability.FINESSE)
 	if has_fixed_stats():
 		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, is_ally)["max_hit_points"]))
 	return maxi(1, get_ability_sides(Ability.HEALTH)
@@ -602,9 +623,21 @@ func get_attack_bonus() -> int:
 	return _equipment_stat("attack_bonus")
 
 
-## 명중굴림의 가산. 명중 가산에 전투의 함성을 더한다. DC에는 전투의 함성을 더하지 않는다.
+## 명중굴림의 가산. 명중 가산에 전투의 함성과 강화한 성스러운 장막을 더한다. DC에는 둘 다 더하지 않는다.
 func get_hit_bonus() -> int:
-	return get_attack_bonus() + battle_cry_bonus
+	return get_attack_bonus() + battle_cry_bonus + get_veil_hit_bonus()
+
+
+## 강화한 성스러운 장막: 방어막이 있는 동안의 명중 보너스.
+func get_veil_hit_bonus() -> int:
+	return CombatActionRules.HOLY_VEIL_HIT_BONUS if shield_points > 0 and has_upgrade("holy_veil") else 0
+
+
+## 강화한 전투의 함성: 외친 전사의 의지 단계만큼 피해가 커진다.
+func get_battle_cry_damage() -> int:
+	if battle_cry_turns <= 0 or battle_cry_source == null or not battle_cry_source.has_upgrade("battle_cry"):
+		return 0
+	return CombatChecks.step(battle_cry_source.get_ability_sides(Ability.WILL))
 
 
 func get_damage_bonus() -> int:
@@ -910,6 +943,7 @@ func refill_turn_resources() -> void:
 	action_left = action_capacity
 	bonus_action_left = bonus_action_capacity
 	reaction_left = reaction_capacity
+	bonus_shove = false
 
 
 func begin_stage(restore_act: bool) -> void:
@@ -1060,19 +1094,22 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 				return data.get(CombatActionRules.USE_COUNTERS[action], 0) > CombatActionRules.combat_uses(growth_state, action))
 			or data.get("reflex_left", 0) > CombatActionRules.combat_uses(growth_state, "reflex")
 			or data.get("stone_fairy_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_fairy")
+			or data.get("crust_wave_left", 0) > CombatActionRules.combat_uses(growth_state, "crust_wave")
+			or data.get("free_sled_left", 0) > 1
+			or data.get("bonus_shove", false) and not (data.kind == Kind.STONE_FAIRY and data.ally)
 			or data.get("stone_armor_bonus", 0) > CombatActionRules.MAX_STONE_ARMOR_BONUS
 			or data.get("stone_armor_bonus", 0) > 0 and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
 		return false
-	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
+	# 방어막은 3턴, 전투의 함성은 2턴(절대성공이면 3턴)이다. 기간이 남은 효과만 값과 시전자를 가진다.
 	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
 	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
 		and data.shield_points <= CombatChecks.highest_value(growth_state.sides(Ability.INTELLIGENCE)))
 	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
 			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)
-			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
+			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_ABSOLUTE_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
 			or (data.battle_cry_turns == 0) != (data.battle_cry_bonus == 0)):
 		return false
 	# 산만함(효시)은 2턴이고, 기간이 남은 효과만 시전자를 가진다. 키가 없는 옛 저장은 산만함 없음이다.

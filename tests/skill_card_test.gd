@@ -7,8 +7,8 @@ const ALLIES: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind
 ## 펼친 창에서 빠지면 안 되는 말. 옛 설명(#1115 전)과 캐릭터 기획 문서의 규칙과 수치를 손으로 옮겨, 문장을 다듬다 규칙이 사라지면 걸린다.
 const KEY_RULES: Dictionary[String, Array] = {
 	"attack": ["사거리", "명중", "피해", "상자: 파괴", "바위: 굴리기"],
-	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "시계방향", "맞는 대상: 적만, 높이 ±1", "적이 없어도: 사용 가능", "절반(올림)"],
-	"cross_slash": ["적 하나를 두 번", "주변 1칸", "× 2회", "타격마다 따로", "첫 타격에 쓰러지면: 둘째 타격 취소", "전투마다 1/1", "행동\n보조"],
+	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "명중굴림: 모든 적", "피해: 적마다", "맞는 대상: 적만, 높이 ±1", "적이 없어도: 사용 가능", "절반(올림)"],
+	"cross_slash": ["적 하나를 두 번", "주변 1칸", "× 2회", "명중굴림: 2회 모두", "피해: 타격마다", "첫 타격에 쓰러지면: 둘째 타격 취소", "전투마다 1/1", "행동\n보조"],
 	"steel_charge": ["1칸 밀치고 그 칸으로 전진", "빗나가면: 밀치기와 전진 없", "쓰러져도: 그 칸으로 전진", "막힌 칸, 보스: 피해만", "기회 공격 받지 않", "전투마다 1/1", "보조\n1\n"],
 	"holy_veil": ["방어막\n건강 d8", "방어막이 먼저 흡수", "3턴", "더 큰 값"],
 	"battle_cry": ["명중 보너스\n의지 d6", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도: 유지", "전투마다 1/1"],
@@ -34,10 +34,11 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"rock_wall": ["1~3칸, 높이 ±1", "유닛, 오브젝트, 장판이 없는 땅", "높이\n2", "내구도\n6 (솜씨 주사위의 면 수)", "이미 내 바위벽이 있는 칸에 쓰면", "해제: 거리 제한 없", "최대 2개", "오래된 벽부터 소멸", "길과 조준이 모두 막히면 벽 공격"],
 	"antlion": ["3×3", "0~3칸", "아군도", "함정 위: 명중굴림 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 12 이상", "탈출 실패: 그 턴의 이동력 0", "집중 1턴", "늘리기: 내 턴마다 마법 슬롯 1로 1턴", "이동 불가, 두 우물이 없으면 행동도 불가", "기절하면 종료", "전투마다 1/1", "피해를 받아도 유지", "지나갈 때: 판정 없", "나: 영향 없"],
 	"sandstorm": ["3×3", "1~3칸", "아군도 맞습니다", "안에서 턴을 시작하면", "절반(올림)", "집중 2턴", "지나갈 때: 피해 없", "시야: 막지 않", "나: 영향 없", "전투마다 1/1"],
-	"two_wells": ["집중을 2개까지", "집중 1개: 이동 말고 모두 가능", "집중 2개: 하나를 끝내야", "두 번째 집중: 마법 슬롯 1", "같은 스킬: 2개 불가"],
+	"two_wells": ["집중을 2개까지", "집중 1개: 이동 말고 모두 가능", "집중 2개: 이동, 행동 불가", "두 번째 집중: 마법 슬롯 1", "같은 스킬: 2개 불가"],
 	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 소모하지 않", "기회 공격: 받지 않", "개미지옥, 기름: 판정 없이 탈출", "모래갑옷, 집중: 유지", "★ 슬롯 1 (3/3)"],
 	"stone_armor": ["아군 0~3칸(본인 포함), 높이 ±1", "AC +1 (의지 d4·d6 +1", "이동력으로 이동: 해제", "강제 이동: 유지", "전투마다 2/2"],
-	"stone_fairy": ["1~3칸의 빈 칸, 높이 ±1", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
+	"stone_fairy": ["1~3칸의 빈 칸, 높이 ±1", "HP 6", "AC 3", "이동력 3", "HP는 솜씨 주사위의 면 수", "힘 d12", "이동과 근접 기본 공격만", "절대성공: 그 턴에 밀치기 1번", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
+	"crust_wave": ["한 줄 3칸을 공격하고 2칸", "아군도 맞고 밀립니다", "방향: 대각선 불가", "막혀서 2칸을 못 밀리면: 내성굴림", "기절 1턴", "멈추는 곳: 벽, 오브젝트, 높이 차 2 이상", "보스: 피해만", "전투마다 1/1", "민첩"],
 	"phalanx": ["인접한 아군이 있으면", "인접 1칸", "AC +1", "중첩: 없", "전사가 기절하면: 해제"],
 	"brawn": ["기회 공격", "명중하면: 대상의 이동력 0"],
 	"moving_shot": ["첫 행동 원거리 공격", "주변 빈 칸으로 이동", "이동력: 소모하지 않", "기회 공격: 받지 않", "바로 쓰지 않으면: 소멸"]
@@ -379,7 +380,8 @@ func _test_english_rules() -> void:
 			"trick_arrow": ["a hit deals the number rolled", "2–3 | Water", "4–6 | Fire", "ally's tile"],
 			"firework_arrow": ["! Allies and you are hit too."]},
 		CombatUnit.Kind.MAGE: {
-			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Movement drops to 0 this turn", "Crossing: No roll"]}}
+			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Movement drops to 0 this turn", "Crossing: No roll"],
+			"crust_wave": ["! Allies are hit and pushed too.", "Direction: No diagonals", "Save or be stunned for 1 turn", "Boss: Deals damage only"]}}
 	for kind: CombatUnit.Kind in units:
 		var unit: CombatUnit = _unit(kind)
 		for skill: String in units[kind]:
@@ -534,8 +536,10 @@ func _test_motion() -> void:
 		var open: CombatSkillCard = _card(skill, unit, true)
 		_check(open.find_children("*", "CombatSkillMotion", true, false).size() == found.size(), "%s 펼친 창에도 같은 그림이 있음" % skill)
 		open.free()
-	_check(CombatSkillMotion.sweep_order() == ([Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)] as Array[Vector2i]),
-		"휩쓸기 그림은 화면에서 시계방향: " + str(CombatSkillMotion.sweep_order()))
+	_check(CombatSkillGuide.shape("sweep", warrior).cells.size() == 5, "휩쓸기 그림은 정면 반달 5칸")
+	warrior.growth.upgraded.append("sweep")
+	_check(CombatSkillGuide.shape("sweep", warrior).cells.size() == 8 and CombatSkillGuide.shape("sweep").cells.size() == 5, "강화한 휩쓸기 그림은 주변 8칸")
+	warrior.growth.upgraded.erase("sweep")
 	warrior.free()
 	mage.free()
 
@@ -894,13 +898,13 @@ func _test_scroll() -> void:
 func _test_ability_uses() -> void:
 	var expected: Dictionary = {
 		CombatUnit.Kind.WARRIOR: ["공격: 명중과 피해|스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|스킬: 반격|내성: 회전회오리, 폭죽 화살, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
-			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막|내성: 독"],
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 지각 해일, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
+			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막, 기회 공격, 팔랑크스|내성: 독"],
 		CombatUnit.Kind.ARCHER: ["스킬: 활 후려치기, 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 지각 해일, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
 			"스킬: 폭죽 화살", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "스킬: 바위벽|내성: 기름 장판", "공격: 명중과 피해",
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 지각 해일, 바위 충돌", "스킬: 바위벽, 지각 해일, 돌멩이 요정|내성: 기름 장판", "공격: 명중과 피해|스킬: 지각 해일, 돌멩이 요정",
 			"스킬: 개미지옥, 모래갑옷", "수치: 최대 HP|내성: 독"],
 	}
 	for kind: CombatUnit.Kind in expected:

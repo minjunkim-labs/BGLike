@@ -159,19 +159,20 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		_resolution.changed.emit()
 		return true
 	var prop_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
+	var roller: CombatUnit = CombatActionRules.damage_roller(actor)
 	for roll: int in range(2 if aegisal else 1):
 		_resolution.last_damage_rolls.append(CombatChecks.damage_roll(
-			actor.get_ability_sides(prop_ability), _resolution.dice, actor.get_ability_modifier(prop_ability),
-			actor.get_absolute_faces(prop_ability)))
+			roller.get_ability_sides(prop_ability), _resolution.dice, roller.get_ability_modifier(prop_ability),
+			roller.get_absolute_faces(prop_ability)))
 	if (prop not in grid.props or not is_instance_valid(actor) or actor not in _resolution.units
 		or actor.hit_points <= 0 or _resolution.is_over()):
 		_resolution.busy = false
 		_resolution.changed.emit()
 		return false
-	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
+	if CombatActionRules.is_halved(actor, action):
 		_resolution.last_damage = CombatActionRules.halved_damage(actor, action, _resolution.last_damage_rolls[0])
 	else:
-		_resolution.last_damage = actor.get_damage_bonus()
+		_resolution.last_damage = CombatActionRules.damage_bonus(actor, action)
 		if aegisal:
 			_resolution.last_damage += int(_resolution.last_damage_rolls.max())
 		else:

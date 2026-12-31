@@ -76,6 +76,8 @@ const WALL_RISE_TIME: float = 0.28
 const WALL_RISE_DEPTH: float = 44.0
 ## 바위벽 연출은 96×96 그림이고 칸 표면 중앙이 (48, 68)이다. 그림은 draw_rock_wall_effects.py가 찍는다.
 const WALL_EFFECT_OFFSET: Vector2 = Vector2(48, 48) - Vector2(48, 68)
+## 지각 해일의 땅 그림은 136×112이고 칸 표면 중앙이 (68, 76)이다. 그림은 draw_crust_wave_effect.py가 찍는다.
+const CRUST_WAVE_OFFSET: Vector2 = Vector2(68, 56) - Vector2(68, 76)
 const WALL_RISE_SHADER: Shader = preload("res://scenes/combat/art/rock_wall_rise.gdshader")
 ## 맵 바깥 색(project.godot default_clear_color, #961).
 const OUTER_COLOR: Color = Color("0d0f14")
@@ -624,6 +626,32 @@ func prop_impact(cell: Vector2i, broken: bool) -> String:
 
 
 ## 칸 표면 중앙에서 효과를 한 번 재생한다. offset은 칸 표면 기준점에서 그림 중심까지(그림 px)다.
+## 지각 해일: 땅이 굽이쳐 칸마다 이어서 지나간다. origin은 마법사 칸이다. 타일 위, 유닛 뒤에 그려 유닛이 물결을 타고 오른다.
+func play_crust_wave(origin: Vector2i, cells: Array[Vector2i]) -> void:
+	for cell: Vector2i in cells:
+		var way: Vector2 = map_to_local(cell) - map_to_local(origin)
+		var toward_viewer: bool = way.y > 0.0
+		var effect: Node2D = Node2D.new()
+		effect.name = "CrustWave"
+		effect.position = map_to_local(cell) - Vector2(0, 0.5)
+		var ground: AnimatedSprite2D = AnimatedSprite2D.new()
+		ground.sprite_frames = CombatHitEffects.effect_frames("crust_wave" if toward_viewer else "crust_wave_back")
+		ground.material = CombatHitEffects.PIXEL_ART
+		ground.scale = Vector2.ONE * CombatHitEffects.EFFECT_SCALE
+		ground.position = map_to_surface(cell) - effect.position + CRUST_WAVE_OFFSET * CombatHitEffects.EFFECT_SCALE
+		ground.flip_h = (way.x < 0.0) == toward_viewer
+		effect.add_child(ground)
+		effect.hide()
+		add_child(effect, true)
+		_prop_effects.append(effect)
+		effect.tree_exiting.connect(func() -> void: _prop_effects.erase(effect))
+		ground.animation_finished.connect(effect.queue_free)
+		var tween: Tween = effect.create_tween()
+		tween.tween_interval(CombatHitEffects.crust_wave_step_time() * (CombatGrid.distance(origin, cell) - 1))
+		tween.tween_callback(effect.show)
+		tween.tween_callback(ground.play.bind(&"play"))
+
+
 func _play_prop_effect(cell: Vector2i, folder: String, offset: Vector2) -> void:
 	var effect: Node2D = Node2D.new()
 	effect.position = map_to_local(cell)
@@ -979,16 +1007,30 @@ func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
 		if unit.cell not in hit_cells:
 			hit_cells.append(unit.cell)
 	for cell: Vector2i in hit_cells:
-		var marker: Node2D = Node2D.new()
-		marker.name = "RockHit"
-		marker.position = map_to_local(cell)
-		var pixels: Dictionary[Vector2i, bool] = {}
-		var surface: Vector2 = (map_to_surface(cell) - marker.position).round()
-		_add_path_destination(surface, pixels)
-		_add_path_destination(surface + Vector2.UP, pixels)
-		_draw_floor_pixels(marker, pixels, ROCK_HIT_COLOR)
-		add_child(marker, true)
-		_overlays.append(marker)
+		_add_hit_marker(cell, "RockHit")
+
+
+## 부딪히는 칸을 두르는 빨간 마름모.
+func _add_hit_marker(cell: Vector2i, marker_name: String) -> void:
+	var marker: Node2D = Node2D.new()
+	marker.name = marker_name
+	marker.position = map_to_local(cell)
+	var pixels: Dictionary[Vector2i, bool] = {}
+	var surface: Vector2 = (map_to_surface(cell) - marker.position).round()
+	_add_path_destination(surface, pixels)
+	_add_path_destination(surface + Vector2.UP, pixels)
+	_draw_floor_pixels(marker, pixels, ROCK_HIT_COLOR)
+	add_child(marker, true)
+	_overlays.append(marker)
+
+
+## 지각 해일이 유닛마다 미는 길. 도착 칸에 잔상을 세우고, 막혀서 부딪히는 유닛은 멈추는 칸을 빨간 마름모로 두른다.
+func show_wave_pushes(pushes: Array[CombatActions.WavePush]) -> void:
+	for push: CombatActions.WavePush in pushes:
+		if not push.path.is_empty():
+			_add_floor_path(push.unit.cell, push.path, push.unit, ROCK_PATH_COLOR, "WavePath")
+		if push.collided:
+			_add_hit_marker(push.unit.cell if push.path.is_empty() else push.path[-1], "WaveHit")
 
 
 func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:

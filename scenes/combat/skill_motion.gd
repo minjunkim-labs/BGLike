@@ -1,9 +1,9 @@
 class_name CombatSkillMotion
 extends Control
-## 스킬 설명 창의 움직이는 작은 그림: 밀기, 끌기, 소환, 휩쓸기, 점프, 피하기를 맵과 같은 마름모 칸 위에서 되풀이해 보인다.
+## 스킬 설명 창의 움직이는 작은 그림: 밀기, 끌기, 소환, 휩쓸기, 땅 파도, 점프, 피하기를 맵과 같은 마름모 칸 위에서 되풀이해 보인다.
 ## 파란 말은 시전자, 빨간 말은 상대, 주황 칸은 맞거나 옮겨지는 칸, 초록 칸은 소환하거나 시전자가 옮겨 가는 칸이다. 규칙과 수치는 글이 말한다.
 
-const SKILLS: Array[String] = ["shove", "bow_bash", "steel_charge", "vine_pull", "stone_fairy", "rock_wall", "sweep", "jump", "reflex", "moving_shot"]
+const SKILLS: Array[String] = ["shove", "bow_bash", "steel_charge", "vine_pull", "stone_fairy", "rock_wall", "crust_wave", "sweep", "jump", "reflex", "moving_shot"]
 ## 한 번 도는 시간(초)과 초당 그림 수. 도트 그림이라 끊어 움직이고, 그림이 바뀔 때만 다시 그린다.
 const LOOP: float = 2.4
 const FPS: float = 12.0
@@ -39,14 +39,17 @@ var _origin: Vector2
 var _time: float = 0.0
 
 
-func _init(skill: String) -> void:
+func _init(skill: String, actor: CombatUnit = null) -> void:
 	_skill = skill
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if skill == "sweep":
 		_half = Vector2(14.0, 7.0)
 		_cells = [Vector2i.ZERO]
-		_cells.append_array(sweep_order())
+		_cells.append_array(CombatSkillGuide.shape(skill, actor).cells)
+	elif skill == "crust_wave":
+		_half = Vector2(14.0, 7.0)
+		_cells.append(Vector2i(3, 0))
 	var bounds: Rect2 = Rect2(_at(Vector2.ZERO) - Vector2(PAWN[0].length() / 2.0, PAWN.size() - FOOT), Vector2(PAWN[0].length(), PAWN.size()))
 	for cell: Vector2i in _cells:
 		bounds = bounds.merge(Rect2(_at(cell) - _half, _half * 2.0))
@@ -64,13 +67,6 @@ func show_at(time: float) -> void:
 	_time = fmod(time, LOOP)
 	if _frame() != before:
 		queue_redraw()
-
-
-## 휩쓸기가 맞는 칸을 화면에서 시계방향으로 늘어놓은 순서.
-static func sweep_order() -> Array[Vector2i]:
-	var cells: Array[Vector2i] = CombatSkillGuide.shape("sweep").cells.duplicate()
-	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a).angle() < Vector2(b).angle())
-	return cells
 
 
 func _frame() -> int:
@@ -123,6 +119,14 @@ func _draw() -> void:
 			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
 			_draw_piece(Vector2(1, 0), WALL, STONE_COLOR, 0.0, ceili(_progress(now, 0.6, 0.35) * WALL.size()))
 			_draw_piece(Vector2(2, 0), PAWN, ENEMY_COLOR)
+		"crust_wave":
+			# 솟은 칸이 앞으로 지나가며 상대를 두 칸 싣고 간다.
+			var crest: float = 0.5 + _progress(now, 0.5, 0.6) * 3.5
+			for index: int in range(1, _cells.size()):
+				var rise: float = maxf(0.0, 1.0 - absf(crest - index)) * 0.3 if now >= 0.5 else 0.0
+				_draw_tile(Vector2(index - rise, -rise), HIT_COLOR if rise > 0.1 else HIT_COLOR.darkened(0.45), HIT_COLOR)
+			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
+			_draw_piece(Vector2(1.0 + _progress(now, 0.6, 0.4) * 2.0, 0), PAWN, ENEMY_COLOR, sin(_progress(now, 0.6, 0.4) * PI) * 4.0)
 		"vine_pull":
 			var enemy: float = 2.0 - _slide(now, 0.85, 0.4)
 			var reach: float = _slide(now, 0.4, 0.25)
@@ -138,10 +142,9 @@ func _draw() -> void:
 			if rise > 0.0:
 				_draw_piece(Vector2(2, 0), FAIRY, STONE_COLOR, sin(rise * PI) * 3.0, ceili(rise * FAIRY.size()))
 		"sweep":
+			# 모든 적이 한꺼번에 맞는다. 휘두르기 전에도 맞을 칸을 칠해, 어느 순간에 봐도 어디가 맞는지 읽힌다.
+			var struck: bool = now >= 0.7 and now < 1.05
 			for index: int in range(1, _cells.size()):
-				var start: float = 0.4 + (index - 1) * 0.16
-				# 휘두르기 전에도 맞을 칸을 칠해, 어느 순간에 봐도 어디가 맞는지 읽힌다.
-				var struck: bool = now >= start and now < start + 0.16
 				_draw_tile(_cells[index], HIT_COLOR if struck else HIT_COLOR.darkened(0.45), HIT_COLOR)
 			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
 		_:

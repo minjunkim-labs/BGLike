@@ -281,7 +281,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 2026-12-17: 스킬 20개, 아이템 15개(유니크 전용 8개와 물약류 작은 아이콘 포함), 패시브 3개, 능력치 6개, 전투 수치 5개, 모두 49개를 유닛 도트와 같은 그림체로 다시 그렸다. 예전 아이콘의 모양과 색은 따르지 않고 유닛 그림체에서 새로 시작했다. 상태 아이콘(16px, [상태 아이콘](#상태-아이콘-963))은 2026-12-22 [#1040](https://github.com/minjunkim-labs/BGLike/issues/1040)에서 같은 규칙으로 옮겼다.
 
-- 적용: 스킬·아이템·패시브 아이콘은 2026-12-30부터 [시트에서 오린 아이콘](#시트에서-오린-아이콘-2026-12-30)이고 윤곽·팔레트 규칙만 함께 쓴다. 이 절의 그리기 도구는 아직 시트에 없는 마법사 스킬 넷(쐐기돌, 개미지옥, 돌갑옷, 돌멩이 요정), 물약 칸의 작은 아이콘 셋(`*_pip`), 능력치, 전투 수치에 쓴다.
+- 적용: 스킬·아이템·패시브 아이콘은 2026-12-30부터 [시트에서 오린 아이콘](#시트에서-오린-아이콘-2026-12-30)이고 윤곽·팔레트 규칙만 함께 쓴다. 이 절의 그리기 도구는 아직 시트에 없는 마법사 스킬 넷(쐐기돌, 개미지옥, 모래갑옷, 돌멩이 요정), 물약 칸의 작은 아이콘 셋(`*_pip`), 능력치, 전투 수치에 쓴다.
 - 도구: `draw_skill_icons.py`·`draw_item_icons.py`·`draw_ability_icons.py`·`draw_stat_icons.py`(모두 `scenes/combat/art/sources/icons/`)가 공용 그리기 도구 `icon_style.py`로 픽셀을 찍는다. Pillow가 필요하다. 생성 모델과 입력 이미지는 쓰지 않는다. 같은 명령은 같은 바이트를 만든다(Pillow 13.0.0에서 커밋한 PNG와 같은 바이트를 확인했다. 판이 다르면 픽셀이 같아도 PNG 바이트가 다를 수 있다). 명령과 아이콘별 설명은 각 `*_icon_generation.json`에 있다. `draw_stat_icons.py`는 기록 파일이 없고 명령은 [능력치 아이콘](#능력치-아이콘-795)에 있다.
 - 윤곽: 그림의 모든 바깥 가장자리에 1px `#090B0E` 윤곽을 두고, 부품 사이(검날과 손잡이, 방패 테와 면 등)에 어두운 안쪽 선을 넣는다. 예전 2px 윤곽은 쓰지 않는다.
 - 팔레트: [유닛 팔레트](#유닛-팔레트) 32색(`scenes/combat/art/sources/palettes/unit_palette.hex`)만 쓴다. 알파는 0 또는 255이고 안티앨리어싱이 없다. 팀 색은 쓰지 않는다.
@@ -318,7 +318,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 48×48 RGBA 원본을 0.5배로 쓴다. 유닛과 같은 2배 원본 규칙이다. 표시 크기는 아래 [표시 크기](#표시-크기-362)를 따른다. 테두리에 비용 자원 색을 넣지 않는다. 배경은 투명하다.
 
-[#384](https://github.com/minjunkim-labs/BGLike/issues/384)에서 코드로 찍는 도트 아이콘이 되었고, [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 `scenes/combat/art/sources/icons/draw_skill_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 다시 그렸다. 2026-12-30부터 쐐기돌·개미지옥·돌갑옷·돌멩이 요정만 이 그림이고, 나머지는 [시트에서 오린 아이콘](#시트에서-오린-아이콘-2026-12-30)이다. 코드로 찍은 것은 가장자리마다 2px 빈 여백을 둔다. 공격과 물약은 장비의 검·물약과 같은 그림이다. 나머지는 효과를 그림으로 옮긴다.
+[#384](https://github.com/minjunkim-labs/BGLike/issues/384)에서 코드로 찍는 도트 아이콘이 되었고, [#1010](https://github.com/minjunkim-labs/BGLike/issues/1010)에서 `scenes/combat/art/sources/icons/draw_skill_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 다시 그렸다. 2026-12-30부터 쐐기돌·개미지옥·모래갑옷·돌멩이 요정만 이 그림이고, 나머지는 [시트에서 오린 아이콘](#시트에서-오린-아이콘-2026-12-30)이다. 코드로 찍은 것은 가장자리마다 2px 빈 여백을 둔다. 공격과 물약은 장비의 검·물약과 같은 그림이다. 나머지는 효과를 그림으로 옮긴다.
 
 | 동작 | 효과 | 그림 |
 |---|---|---|
@@ -339,9 +339,10 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 | 은신 | 다음 내 턴 시작까지 적의 지정 대상에서 제외 ([#700](https://github.com/minjunkim-labs/BGLike/issues/700)) | 보라색 두건, 그림자 진 얼굴의 빛나는 청록 두 눈 |
 | 쐐기돌 | 마법사 기본 공격. 칸을 겨누는 곡사 ([#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)) | 빛나는 금이 간 거친 쐐기 모양 바위(넓은 위, 좁은 아래)와 왼쪽 아래에서 높이 휘어 오르는 금색 곡사 궤적 세 토막 |
 | 바위벽 | 빈 땅에 바위벽을 세움 (#1022) | 흙에서 솟아 나란히 선 돌기둥 셋 |
-| 바위벽 해제 | 내 바위벽 하나를 무너뜨림 (#1022) | 같은 돌이 부서져 쌓인 더미 |
+| 바위벽 해제 | 지금은 쓰지 않음. 해제를 바위벽에 합침 ([#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)) | 같은 돌이 부서져 쌓인 더미 |
+| 지각 해일 | 한 줄 3칸을 공격하고 2칸 밀침 (#1226) | 솟구쳐 앞으로 말리는 흙과 돌의 물결 |
 | 개미지옥 | 3×3 개미지옥을 깔고 집중 (#1022) | 위에서 본 모래 깔때기의 넓은 검은 구멍에서 솟은, 안쪽에 이가 난 밝은 큰턱 둘(바닥 그림과 같은 모양) |
-| 돌갑옷 | 아군 한 명의 AC +2, 이동하면 사라짐 (#1022) | 방패가 아닌 돌판 흉갑(바위 어깨, 목 홈, 판 이음새), 갈색 흙 띠와 금색 문양 보석 |
+| 모래갑옷 | 아군 한 명의 AC +1~+3, 스스로 이동하면 사라짐 (#1022, #1227) | 방패가 아닌 돌판 흉갑(바위 어깨, 목 홈, 판 이음새), 갈색 흙 띠와 금색 문양 보석 |
 | 바위 썰매 | 아군 한 명을 이동력·기회 공격 없이 4칸 안으로 옮김 (#1022) | 오른쪽으로 미끄러지는 납작한 돌판과 뒤의 속도선 |
 | 돌멩이 요정 | 빈 땅 칸에 소환수를 부름 (#955) | 갈색 흙더미에서 올라오는 돌멩이 요정(이끼와 새싹이 난 회색 돌 머리, 유닛 그림과 같은 호박색 두 눈의 갈색 흙 얼굴, 금색 가슴 보석)과 금색 소환 반짝임 둘 |
 
@@ -349,7 +350,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 ![네 아이콘을 바꾸기 전·후의 마법사·전사 스킬 바, 1280×720 실제 화면의 2배 확대](images/skill_icons_redraw_before_after.png)
 
-아이콘별 설명은 `skill_icon_generation.json`과 `icon_sheets.json`에 기록한다. [#528](https://github.com/minjunkim-labs/BGLike/issues/528)의 궁수 재디자인으로 표식·충격 화살·물러서며 쏘기 아이콘을 지우고 애기살 급조·활 후려치기를 더했다(풋내기 궁수의 물러서며 쏘기는 적 전용이라 아이콘이 없다). 마법사 일곱 아이콘은 [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)에서 같은 규칙으로 더했다. 지금도 코드로 찍는 쐐기돌과 돌갑옷은 돌이 따뜻한 회색(15 어두움, 16 중간, 27 밝음, 6 반짝임)이고 금색(8·30)이 움직임과 마법을 뜻한다. [#955](https://github.com/minjunkim-labs/BGLike/issues/955)에서 더한 돌멩이 요정의 머리와, 시트에서 오린 바위벽·바위벽 해제·바위 썰매는 강철과 같은 찬 회색이다. 아래 두 그림은 #384 당시의 11종이고 #1010 전의 기록이다.
+아이콘별 설명은 `skill_icon_generation.json`과 `icon_sheets.json`에 기록한다. [#528](https://github.com/minjunkim-labs/BGLike/issues/528)의 궁수 재디자인으로 표식·충격 화살·물러서며 쏘기 아이콘을 지우고 애기살 급조·활 후려치기를 더했다(풋내기 궁수의 물러서며 쏘기는 적 전용이라 아이콘이 없다). 마법사 일곱 아이콘은 [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)에서 같은 규칙으로 더했다. 지금도 코드로 찍는 쐐기돌과 모래갑옷은 돌이 따뜻한 회색(15 어두움, 16 중간, 27 밝음, 6 반짝임)이고 금색(8·30)이 움직임과 마법을 뜻한다. [#955](https://github.com/minjunkim-labs/BGLike/issues/955)에서 더한 돌멩이 요정의 머리와, 시트에서 오린 바위벽·바위벽 해제·바위 썰매는 강철과 같은 찬 회색이다. 아래 두 그림은 #384 당시의 11종이고 #1010 전의 기록이다.
 
 아이콘 파일은 28개다(위 표의 22종과 공격·활 공격(`attack_bow.png`)·물약·장난스러운 화살·폭죽 화살·효시. 반사신경 `reflex.png`·은신 `stealth.png`은 [#700](https://github.com/minjunkim-labs/BGLike/issues/700)에서 추가). 숨 고르기는 #528 뒤 풋내기 야만인 전용이 되었지만 파일을 남긴다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 적 동작을 HUD에 보일 때 다시 쓰므로 지우지 않는다. 대안은 적 전용 아이콘을 모두 지우는 것이다. [#560](https://github.com/minjunkim-labs/BGLike/issues/560), 2026-11-15: 궁수의 기름병 던지기는 전용 아이콘(기름이 흐르는 병과 바닥의 기름 얼룩)을 `skills/oil_throw.png`로 그렸고 물약 아이콘 대체(`CombatActionRules.ICON_ALIASES`)는 지웠다. 기름병 아이템과 스킬 바의 기름병 사용(`oil_bottle`)은 별도 아이템 아이콘 `items/oil_bottle.png`(작은 아이콘 `items/oil_bottle_pip.png`)를 쓴다(#576). 근거는 동작마다 아이콘이 하나라는 이 절의 원칙이다. 대안은 물약 아이콘을 계속 쓰는 것이다.
 
@@ -365,21 +366,23 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 [#517](https://github.com/minjunkim-labs/BGLike/issues/517): 전투 HUD 패시브 칸은 이름 첫 글자 대신 32×32 RGBA 원본을 0.5배로 쓴 16 논리px 아이콘을 보인다. 칸이 22×34(#910부터 28×28)라 스킬 아이콘(24)은 들어가지 않는다. 칸 크기와 위치는 그대로 두고 좌우 여백만 4에서 3으로 줄여 내용 폭을 16으로 만든다. 같은 0.5배 규칙이라 배율 2·4에서 텍셀이 1·2 화면 px이고 배율 3은 #264 셰이더가 처리한다([표시 크기](#표시-크기-362)의 정비 물약 칸과 같다). 런타임 파일은 `scenes/combat/art/icons/passives/<패시브 id>.png`이고 `CombatActionRules.passive_icon_of(id)`로 찾는다. 파일이 없으면 null이라 칸은 이름 첫 글자로 돌아간다. 꺼짐·조건 미충족도 어둡게 하지 않는다.
 
+2026-12-31 [#1223](https://github.com/minjunkim-labs/BGLike/issues/1223): 팔랑크스, 괴력의 사내, 무빙샷은 다른 스킬처럼 48×48 원본(`scenes/combat/art/icons/skills/`)을 24 논리px로 보인다. 정비의 스킬 트리가 같은 그림을 쓴다. 28×28 칸에 24가 들어가 여백은 2다. `passive_icon_of()`는 `skills/`를 먼저 찾고, 그림이 없는 두 우물만 `passives/`의 32×32 원본을 16 논리px로 보인다. 아래 표의 그림 설명은 `passives/` 원본의 것이다.
+
 2026-12-30부터 [시트에서 오린 아이콘](#시트에서-오린-아이콘-2026-12-30)이다. 16×16 점을 2×2로 찍는다. 그 전 그림을 찍던 `draw_passive_icons.py`와 `passive_icon_generation.json`은 쓰지 않고 기록으로 남아 있다.
 
 | 패시브 | 효과 | 그림 |
 |---|---|---|
-| 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC +1 | 앞뒤로 겹쳐 선 남색 방패 둘 |
+| 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC가 오름 | 앞뒤로 겹쳐 선 남색 방패 둘 |
 | 괴력의 사내 | 기회 공격이 명중하면 대상의 이동력을 0으로 | 치켜든 강철 주먹, 금색 띠 |
 | 무빙샷 (유유자적 착용) | 행동 원거리 공격 뒤 1칸 도약 | 오른쪽으로 나는 화살과 그 아래 오른쪽으로 뛰는 금색 화살표 |
-| 두더지 발 (마법사, [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)) | 개미지옥·기름 장판의 이동 제약을 받지 않음 | 굵은 크림색 발톱 넷과 분홍 발바닥의 갈색 앞발 |
-| 두 우물 (마법사, [#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)) | 집중을 2개까지 유지 | 나란한 모래 우물 둘 |
+| 두더지 발 (마법사, [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)) | 지금은 쓰지 않음. 패시브를 없앰 ([#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)) | 굵은 크림색 발톱 넷과 분홍 발바닥의 갈색 앞발 |
+| 두 우물 (마법사, [#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)) | 집중을 2개까지 유지 | 나란한 돌우물 둘 |
 
-두더지 발은 마법사에게만 보이고 늘 켜져 있어 괴력의 사내처럼 강조 점이 없다. 겹친 방패 둘(성스러운 장막은 금색 십자 방패 하나), 치켜든 주먹(밀치기는 오른쪽으로 내지르는 주먹), 화살과 금색 화살표(점프는 장화)로 스킬 아이콘과 구분한다. 1280×720(배율 2)과 1920×1080(배율 3)의 실제 HUD 캡처(#517 당시 그림)는 [passive_icons_hud.png](images/passive_icons_hud.png)에 있다.
+겹친 방패 둘(성스러운 장막은 금색 십자 방패 하나), 치켜든 주먹(밀치기는 오른쪽으로 내지르는 주먹), 화살과 금색 화살표(점프는 장화)로 스킬 아이콘과 구분한다. 1280×720(배율 2)과 1920×1080(배율 3)의 실제 HUD 캡처(#517 당시 그림)는 [passive_icons_hud.png](images/passive_icons_hud.png)에 있다.
 
 ## 능력치 아이콘 (#795)
 
-[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px. 유닛 정보만 0.5배)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. [유닛 정보](combat/combat-ui.md#유닛-정보-창-2026-12-29)의 능력치 줄(2026-12-30부터 0.5배인 24 논리px. 옆에 고대비 능력치 색의 이름과 `d20`), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
+[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px. 유닛 정보만 0.5배)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. [유닛 정보](combat/combat-ui.md#유닛-정보-창-2026-12-29)의 능력치 줄(2026-12-30부터 0.5배인 24 논리px. 옆에 고대비 능력치 색의 이름과 `d20`), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면의 능력치 버튼([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)부터 24 논리px)에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
 
 `scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다.
 
@@ -507,9 +510,11 @@ python3 scenes/combat/art/sources/icons/draw_reaction_icons.py scenes/combat/art
 | `phalanx` | 나란히 선 강철 방패 둘 | 팔랑크스가 켜짐 |
 | `aegisal` | 오른쪽 위로 향한 짧은 화살 | 애기살 급조 뒤 남은 발 수 |
 | `halt` | 빗금 그은 장화 | 괴력의 사내의 이동 정지, 개미지옥 탈출 실패 |
+| `slowed` | 아래 화살표가 붙은 장화 | 빗나간 괴력의 사내(강화)로 이동력이 절반이 됨 |
+| `action`, `bonus_action` | 초록 동그라미, 호박 삼각형. 스킬 칸 위 이름표의 기호와 같음 | 십자 베기로 돌려받은 행동과 보조 행동 |
 | `poison_cleared`, `burn_cleared` | 빗금 그은 독·화상 상태 아이콘 | 독 제거 성공, 물의 화상 해제 |
 
-- 규격은 상태 아이콘과 같다: 16×16을 0.5배(8 논리px)로, `#090B0E` 1px 외곽선, 왼쪽 위 빛. 색은 [유닛 팔레트](#유닛-팔레트) 안에서만 쓰고, `heal`과 `poison_cleared`만 HP 아이콘의 UI 초록을 쓴다. 주운 아이템은 48×48 그림을 0.25배(12 논리px)로 보인다.
+- 규격은 상태 아이콘과 같다: 16×16을 0.5배(8 논리px)로, `#090B0E` 1px 외곽선, 왼쪽 위 빛. 색은 [유닛 팔레트](#유닛-팔레트) 안에서만 쓰고, `heal`·`action`·`poison_cleared`만 HP 아이콘의 UI 초록을 쓴다. 주운 아이템은 48×48 그림을 0.25배(12 논리px)로 보인다.
 - 자리: 숫자 왼쪽에 1 논리px 띄우고 세로 가운데에 둔다. 글자가 없으면 아이콘만 뜬다.
 - 상태 빛 `status_glow`(32×32, 0.5배): 새로 걸린 상태의 머리 위 아이콘 뒤에 까는 둥근 빛이다. `#FFE59A` 한 색을 알파 34·72·120 세 단계로 끊어 칠하고 가산 합성한다. 움직임은 [유닛 위 상태 아이콘](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 적었다.
 - 모래갑옷은 바위 파편 효과(`stone_break`, [착지 먼지와 파편](#착지-먼지와-파편-1047))를 거꾸로 재생해 돌 조각이 몸으로 모이게 한다. 돌멩이 요정 소환은 착지 먼지(`land`)를 쓴다. 새 그림은 없다.
@@ -594,7 +599,8 @@ python3 scenes/combat/art/sources/effects/draw_hit_effects.py scenes/combat/art/
 | 방어막 `shield` | 성스러운 장막 | 64×64, 8, 빛 층 | 시전자. 땅에서 올라와 닫히는 금색 테와 테 쪽이 밝은 빛 막, 끝에는 여덟 조각으로 흩어진다. 유닛 프레임과 겹쳐 그림(`CombatUnit.SPRITE_PIVOT`) |
 | 회복 `heal` | 숨 고르기·물약(`healed`) | 64×64, 8, 빛 층 | 회복한 유닛, 위와 같음. 물약 아이콘의 상아색 십자가가 청록 빛과 함께 오른다 |
 | 버프 `buff` | 전투의 함성 | 64×64, 8, 빛 층 | `battle_cry_source`가 시전자인 살아 있는 유닛마다. 상태 아이콘과 같은 금색 겹화살표와 발밑에서 퍼지는 붉은 고리 |
-| 궤적 `sweep_front`·`sweep_back` | 휩쓸기에서 칼을 처음 내려칠 때(`CombatActions.swept` 뒤, [전사 공격 동작](#전사-공격-동작)) | 128×64, 6, 빛 층 | 시전자의 발끝(그림 px (32, 56)) 기준. 정면 칸이 화면 아래면 앞, 위면 뒤 그림이고 왼쪽이면 좌우를 뒤집는다. 회전하지 않는다(최근접 샘플링에서 깨진다) |
+| 궤적 `sweep_front`·`sweep_back` | 휩쓸기에서 칼을 처음 내려칠 때(`CombatActions.swept` 뒤, [전사 공격 동작](#전사-공격-동작)) | 128×64, 6, 빛 층 | 시전자의 발끝(그림 px (32, 56)) 기준. 정면 칸이 화면 아래면 앞, 위면 뒤 그림이고 왼쪽이면 좌우를 뒤집는다. 회전하지 않는다(최근접 샘플링에서 깨진다). 휩쓸기를 강화했으면 반대쪽 그림을 함께 띄워 한 바퀴를 만든다 |
+| 큰 궤적 `sweep_wide_front`·`sweep_wide_back` | 휩쓸기가 절대성공했을 때([#1224](https://github.com/minjunkim-labs/BGLike/issues/1224)) | 288×144, 6, 빛 층 | 보통 궤적과 같은 모양을 거리 2까지 닿게 다시 그린 것이다. 그림을 늘리지 않아 도트 크기가 같다. 놓는 법은 보통 궤적과 같다 |
 
 팔레트는 [유닛 32색 팔레트](#유닛-팔레트)다. 유닛 팔레트에 밝은 초록이 없고 올리브색은 독 거품과 헷갈려서, 회복은 초록 대신 스킬 빛 청록(`#9EF0E6`·`#6FB0A8`)을 쓴다. 회복 숫자의 초록(`CombatUnit.HEAL_COLOR`)은 UI 색이라 그대로다. 규격은 `skill_effect_generation.json`에 기록한다.
 
@@ -713,7 +719,7 @@ python3 scenes/ui/art/sources/draw_title_scene.py scenes/ui/art/title
 
 ## 바위벽 기둥 (#705)
 
-2026-12-22 소유자 결정([#705](https://github.com/minjunkim-labs/BGLike/issues/705)): 얇은 판 모양이던 바위벽을 칸을 꽉 채우는 정사각 돌기둥으로 바꿨다. 판은 묘비처럼 보여 칸이 막혔는지 바로 읽히지 않았다. 규칙(높이 2, 내구도 10, 엄폐)은 그대로다.
+2026-12-22 소유자 결정([#705](https://github.com/minjunkim-labs/BGLike/issues/705)): 얇은 판 모양이던 바위벽을 칸을 꽉 채우는 정사각 돌기둥으로 바꿨다. 판은 묘비처럼 보여 칸이 막혔는지 바로 읽히지 않았다. 규칙(높이 2, 엄폐)은 그대로다.
 
 - 그림: 64×80 RGBA(논리 32×40), 발밑 여백 8px. 화면 폭 48px인 정사각 기둥이 칸 중앙에 선다. 윗면과 모서리 셋이 깨져 있고, 왼쪽 면은 밝고 오른쪽 면은 어둡다. 밑에는 솟을 때 갈라진 흙과 돌 조각이 있다. 흙과 돌까지 칸 앞쪽 변을 넘지 않는다.
 - `scenes/combat/art/sources/draw_rock_wall.py`가 코드로 찍는다. 표준 라이브러리만 쓰고, 색은 마스터 팔레트의 어두운 돌·흙 색이라 어두운 톤을 다시 입히지 않는다. `normalize_terrain.py`도 이 스크립트를 부른다. 2막·3막 색은 다른 사물처럼 `make_act_terrain.py`가 만든다.
@@ -722,7 +728,7 @@ python3 scenes/ui/art/sources/draw_title_scene.py scenes/ui/art/title
 | 효과 | 언제 | 캔버스·프레임 | 놓는 곳 |
 |---|---|---|---|
 | 솟음 `wall_rise` | 바위벽을 세울 때(`prop_raised`) | 96×96, 8 | 칸 표면 중앙이 그림 (48, 68). 앞쪽 두 변에서 흙덩이가 튀고 낮은 먼지가 퍼진다 |
-| 무너짐 `wall_break` | 바위벽이 부서지거나 해제될 때, 세 번째 벽 때문에 가장 오래된 벽이 없어질 때(`prop_impacted`) | 96×96, 8 | 위와 같음. 네모난 큰 돌 아홉 개가 바깥으로 떨어져 잘게 부서진다 |
+| 무너짐 `wall_break` | 바위벽이 부서지거나 해제될 때, 개수를 넘겨 가장 오래된 벽이 없어질 때(`prop_impacted`) | 96×96, 8 | 위와 같음. 네모난 큰 돌 아홉 개가 바깥으로 떨어져 잘게 부서진다 |
 
 - 솟는 동안 기둥은 `rock_wall_rise.gdshader`가 정수 텍셀만큼 내려 그리고 땅에 묻힌 부분을 가린다. 기본 0.28초(0.7 기준 0.4초)이고 끝나면 다른 소품과 같은 재질로 돌아온다. 칸은 세운 순간부터 막힌다. 연출은 전투 진행을 기다리게 하지 않고, 이어하기 재실행에서는 만들지 않는다.
 - 두 효과는 [효과 빛과 빠른 프레임](#효과-빛과-빠른-프레임-1045) 규칙(유닛 32색 팔레트, 24fps)을 따르고 빛 층은 없다. 색은 막과 상관없이 같다. 바위벽이 맞기만 했을 때는 작은 돌 파편 `stone_chip`을 그대로 쓴다.
@@ -734,6 +740,21 @@ python3 scenes/ui/art/sources/draw_title_scene.py scenes/ui/art/title
 python3 scenes/combat/art/sources/draw_rock_wall.py
 python3 scenes/combat/art/sources/make_act_terrain.py
 python3 scenes/combat/art/sources/effects/draw_rock_wall_effects.py scenes/combat/art/effects
+```
+
+## 지각 해일 (#1226)
+
+마법사의 지각 해일은 땅이 솟아 굴러가는 물결이다. 마법사 옆 칸에서 시작해 한 칸씩 나아가며, 지나가는 칸의 유닛을 들었다 내려놓는다.
+
+- 그림: `crust_wave`(화면 오른쪽 아래로)와 `crust_wave_back`(왼쪽 위로) 136×112, 8장씩. 나머지 두 방향은 좌우로 뒤집는다. 한 장이 맵 한 칸(128×64 마름모)을 덮고, 마루의 높이는 26px이다. 칸의 표면 중앙이 그림 (68, 76)이다.
+- 이어짐: 마루는 네 장 동안 정확히 한 칸을 지난다. 옆 칸이 네 장 늦게 시작해, 칸마다 따로 그려도 하나의 물결로 보인다(`CombatHitEffects.crust_wave_step_time()`).
+- 놓는 곳: 맵의 칸과 유닛 사이에 그린다. 유닛은 마루가 지날 때 12px 들렸다 내려온다(`CombatPresentation`의 `WAVE_LIFT`). 바위벽을 세우는 소리(`wall_rise`)와 화면 흔들림을 함께 쓴다.
+- 색은 [유닛 32색 팔레트](#유닛-이미지-납품-규격)의 흙·돌 색이고 반투명 픽셀이 없다. 덩어리와 먼지는 [착지 먼지와 파편](#착지-먼지와-파편-1047)의 도구를 함께 쓴다.
+
+`scenes/combat/art/sources/effects/draw_crust_wave_effect.py`가 표준 라이브러리만으로 찍고, 규격은 `crust_wave_effect_generation.json`에 기록한다. `scripts/test_draw_crust_wave.py`가 커밋한 그림이 스크립트 결과와 같은지, 팔레트와 여백, 옆 칸과 이어지는지를 검사한다.
+
+```sh
+python3 scenes/combat/art/sources/effects/draw_crust_wave_effect.py scenes/combat/art/effects
 ```
 
 ## 금 간 상자와 바위벽
@@ -777,7 +798,7 @@ python3 scenes/combat/art/sources/effects/draw_mage_effects.py scenes/combat/art
   - 2026-12-27에 구덩이를 다시 그렸다. 흙길과 색이 비슷하고 명암이 약해 무엇인지 알아보기 어려웠고, 작은 턱은 가운데에 선 유닛에 가렸다. 이제 단 네 개가 구멍까지 내려가고, 큰턱은 유닛 양옆으로 보일 만큼 크다. 그림은 [장판 바닥](#장판-바닥)에 있다.
   - 2026-12-29에 나무·집·벽·상자·바위가 선 칸에도 구덩이를 그렸다. 전에는 그 칸만 풀로 남아 구덩이가 네모나게 잘려 보였다. 규칙은 그대로라 막힌 칸에는 개미지옥이 깔리지 않고, 나무가 타거나 상자가 부서져 칸이 열리면 그 칸의 그림은 사라진다. 불·독안개·기름은 규칙대로 깔린 칸에만 그린다. 독안개와 기름은 이웃에 맞춰 가장자리가 둥글게 닫히고, 불은 칸마다 따로 탄 자국이라 잘려 보이지 않는다. [전과 후](images/antlion_under_obstacles.png)
 
-- 모래폭풍 `terrain/sandstorm.png`(576×256, 3×3 전체 192×128을 여섯 장): [#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)에서 더했다. 바닥을 도는 모래 줄기와 낮게 뜬 모래 알갱이만 그려 안에 선 유닛의 발과 몸이 비친다. 초당 7장으로 돌고, 개미지옥과 겹치면 구덩이 위에 줄기가 보인다. 남은 턴은 앞쪽 칸 하나의 점으로 보인다.
+- 모래폭풍 `terrain/sandstorm.png`(576×256, 64×32 칸 9개씩 여덟 줄. 앞 네 줄은 한 바퀴의 네 장면, 뒤 네 줄은 개미지옥 위에 겹칠 때 쓰는 바람결만의 그림): [#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)에서 더했다. 바닥을 도는 모래 줄기와 낮게 뜬 모래 알갱이만 그려 안에 선 유닛의 발과 몸이 비친다. 초당 7장으로 돌고, 개미지옥과 겹치면 구덩이 위에 줄기가 보인다. 남은 턴은 앞쪽 칸 하나의 점으로 보인다.
 
 그림은 표준 라이브러리 Python으로 찍고 색은 마스터 팔레트에서만 고른다. 같은 명령은 같은 바이트를 만든다.
 

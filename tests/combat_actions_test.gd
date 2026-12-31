@@ -983,13 +983,13 @@ func _test_status_clock() -> void:
 	full.pull_cooldown = 1
 	full.honor_recovery_hits = 1
 	var sand: Array[Dictionary] = [CombatStatusClock.antlion_entry(13), CombatStatusClock.sandstorm_entry(Vector2i(2, 5))]
-	var panel: Array = CombatStatusClock.status_entries(full, 1, ["water"], sand).map(func(e: Dictionary) -> String: return e["id"])
+	var panel: Array = CombatStatusClock.status_entries(full, 1, ["water"], 0, sand).map(func(e: Dictionary) -> String: return e["id"])
 	_check(panel == ["concentration", "antlion", "sandstorm", "water", "stone_armor", "phalanx", "honor_recovery", "cooldown"],
 		"유닛 정보는 해로운 것, 이로운 것, 특성의 순서로 모두 보인다: %s" % str(panel))
 	_check(full.get_status_icons().map(func(e: Dictionary) -> String: return e["id"]) == ["concentration", "stone_armor"],
 		"머리 위에는 집중과 모래갑옷만 보인다")
 	for id: String in panel:
-		var icons: Array = CombatStatusClock.status_entries(full, 1, ["water"], sand).filter(func(e: Dictionary) -> bool: return e["id"] == id)
+		var icons: Array = CombatStatusClock.status_entries(full, 1, ["water"], 0, sand).filter(func(e: Dictionary) -> bool: return e["id"] == id)
 		_check(CombatUnit.status_icon(icons[0]["icon"]) != null, "%s의 그림이 있다" % id)
 	full.clear_unit_effects()
 	warrior.disengaged = true
@@ -1546,7 +1546,7 @@ func _test_execute_command_dispatch() -> void:
 	t_warrior.action_left = 1
 	t_warrior.bonus_action_left = 1
 	var hp_before_cross: int = t_enemy.hit_points
-	tf.actions.dice = _dice_for([20, 2, 20, 2], ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior) + ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior))
+	tf.actions.dice = _dice_for([20, 2, 2], ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior))
 	_check(await tf.actions.execute_command(t_warrior, _make_command(CombatActions.Command.Kind.TARGET, "cross_slash", Vector2i(-1, -1), t_enemy))
 		and t_enemy.hit_points < hp_before_cross, "execute_command: TARGET(cross_slash) 실행")
 	t_warrior.bonus_action_left = 1
@@ -1733,6 +1733,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
+		"crust_wave": ActionCost.new(1, 0, 0, 0, true),
 		"stone_armor": ActionCost.new(0, 1, 0, 0, true),
 		"stone_fairy": ActionCost.new(0, 1, 0, 0, true),
 		"second_wind": ActionCost.new(0, 1, 0, 0, true),
@@ -1912,7 +1913,11 @@ func _test_action_range_superset_table() -> void:
 					for y: int in range(f.actions.grid.map_size.y):
 						for x: int in range(f.actions.grid.map_size.x):
 							var cell: Vector2i = Vector2i(x, y)
-							var ok: bool = f.actions.can_sweep(actor, cell) if action == "sweep" else f.actions.can_whistle(actor, cell)
+							var ok: bool = f.actions.can_sweep(actor, cell)
+							if action == "whistle":
+								ok = f.actions.can_whistle(actor, cell)
+							elif action == "crust_wave":
+								ok = f.actions.can_crust_wave(actor, cell)
 							if ok:
 								facings += 1
 								if action == "sweep":
@@ -2941,7 +2946,7 @@ func _test_scrap_robot_overload_timing() -> void:
 	ScriptedDice.arrange_turns(own.turns, own.units, [boss, own.units[3], warrior, own.units[1]])
 	own.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		own.actions.resolve_reaction(true))
-	own.actions.dice = _dice_for([15, 5], ScriptedDice.attack_sides(warrior) + ScriptedDice.damage_sides(warrior))
+	own.actions.dice = _dice_for([11, 5], ScriptedDice.attack_sides(warrior, 1, "opportunity") + ScriptedDice.damage_sides(warrior, "opportunity"))
 	_check(await own.actions.move_to(boss, Vector2i(6, 4)), "보스가 자기 턴에 전사 옆에서 걸어 나감")
 	_check(boss.hit_points <= 20 and boss.overloaded and boss.action_left == 1,
 		"자기 턴 중 기회 공격으로 켜진 과부하는 그 턴에 행동을 더하지 않음")
@@ -3444,8 +3449,8 @@ func _test_jump_opportunity() -> void:
 			f.actions.resolve_reaction(scenario[0])
 		)
 		var reactor: CombatUnit = f.units[0]
-		f.actions.dice = (_dice_for([20, 1], ScriptedDice.attack_sides(reactor) + ScriptedDice.damage_sides(reactor))
-			if scenario[1] else _dice_for([1], ScriptedDice.attack_sides(reactor)) if scenario[0] else _dice_for([], []))
+		f.actions.dice = (_dice_for([12, 1], ScriptedDice.attack_sides(reactor, 1, "opportunity") + ScriptedDice.damage_sides(reactor, "opportunity"))
+			if scenario[1] else _dice_for([1], ScriptedDice.attack_sides(reactor, 1, "opportunity")) if scenario[0] else _dice_for([], []))
 		_check(await f.actions.jump_to(actor, destination), "기회 공격을 포함한 점프 시도 처리")
 		_check(asked == ["opportunity"]
 			and (scenario[1] or f.units[0].reaction_left == (0 if scenario[0] else 1)),
@@ -5303,7 +5308,7 @@ func _test_reactions() -> void:
 		_check(f.actions.busy and not f.actions.can_move(f.units[3], Vector2i(6, 4)), "반응 대기 중 새 동작 잠금")
 		f.actions.resolve_reaction(true)
 	)
-	f.actions.dice = _dice_for([1], ScriptedDice.attack_sides(f.units[0]))
+	f.actions.dice = _dice_for([1], ScriptedDice.attack_sides(f.units[0], 1, "opportunity"))
 	await f.actions.move_to(f.units[3], Vector2i(6, 4))
 	_check(asked == ["opportunity"] and f.units[0].reaction_left == 0, "아군 기회 공격은 물어보고 반응 소비")
 	_check(f.units[3].cell == Vector2i(6, 4) and f.units[3].movement_left == 5, "빗나가면 이동 계속")
@@ -5348,7 +5353,7 @@ func _test_reactions() -> void:
 	_enemy_archer(dead)
 	dead.units[3].hit_points = 1
 	dead.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void: dead.actions.resolve_reaction(true))
-	dead.actions.dice = _dice_for([20, 1], ScriptedDice.attack_sides(dead.units[0]) + ScriptedDice.damage_sides(dead.units[0]))
+	dead.actions.dice = _dice_for([12, 1], ScriptedDice.attack_sides(dead.units[0], 1, "opportunity") + ScriptedDice.damage_sides(dead.units[0], "opportunity"))
 	await dead.actions.move_to(dead.units[3], Vector2i(6, 4))
 	_check(dead.units[3].hit_points == 0 and dead.units[3].cell == Vector2i(5, 4)
 		and dead.units[3].movement_left == 6, "기회 공격으로 탈락하면 움직이기 전 칸에서 이동 중단")
@@ -5499,7 +5504,7 @@ func _test_scene_input() -> void:
 	_check(units[0].get_ability_sides(CombatUnit.Ability.STRENGTH) == 20
 		and units[2].get_ability_sides(CombatUnit.Ability.STRENGTH) == 10,
 		"실제 장면도 전사 힘d20과 풋내기 힘d10을 사용")
-	actions.dice = _dice_for([1], ScriptedDice.attack_sides(units[0]))
+	actions.dice = _dice_for([1], ScriptedDice.attack_sides(units[0], 1, "opportunity"))
 	actions.reaction_requested.connect(func(kind: String, _prompt: String) -> void:
 		_check(kind == "opportunity" and hud.reaction_dialog.visible and hud.end_button.disabled
 			and hud.reaction_dialog.get_ok_button().text == "공격",

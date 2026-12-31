@@ -11,20 +11,25 @@ const AFTERIMAGE_TIME: float = 0.25
 const AFTERIMAGE_COLOR: Color = Color(0.6, 0.75, 1.0, 0.55)
 ## 타격 섬광(#559)과 스킬 효과(#634·#705): 폴더별 프레임 수. 그림은 draw_hit_effects.py·draw_skill_effects.py·draw_mage_effects.py가 찍는다.
 const SKILL_FRAME_COUNTS: Dictionary = {"hit_flash": 6, "shield": 8, "heal": 8, "buff": 8, "sweep_front": 6, "sweep_back": 6,
+	"sweep_wide_front": 6, "sweep_wide_back": 6,
 	"keystone": 8}
 ## 상태 이상 효과(#635): 폴더별 프레임 수. 그림은 draw_status_effects.py가 찍는다. 재생 규칙은 스킬 효과와 같다.
 const STATUS_FRAME_COUNTS: Dictionary = {"stun": 8, "burn": 8, "poison": 8, "fallen": 8, "ignite": 8}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
 const DOWN_FRAME_COUNTS: Dictionary = {"down": 8}
-## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가, 바위벽의 두 효과(#705)는 draw_rock_wall_effects.py가 찍는다.
+## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가, 바위벽의 두 효과(#705)는 draw_rock_wall_effects.py가,
+## 지각 해일의 두 효과(#1226)는 draw_crust_wave_effect.py가 찍는다.
 const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break": 8, "stone_chip": 8, "stone_break": 8,
-	"wall_rise": 8, "wall_break": 8}
+	"wall_rise": 8, "wall_break": 8, "crust_wave": 8, "crust_wave_back": 8}
+## 지각 해일의 물결이 한 칸을 지나는 프레임 수.
+const CRUST_WAVE_CELL_FRAMES: float = 4.0
 ## 파편 그림 안에서 칸 표면 기준점(그림 px). 파편은 표면 중앙에서 튀어 오른다(CombatMap.prop_impact).
 const IMPACT_SURFACE_ANCHOR: Vector2 = Vector2(32, 48)
 ## #1045·#967: 효과는 유닛 그림(12fps)보다 빠른 프레임으로 돈다.
 const EFFECT_FPS: float = 24.0
 ## #1045·#967: 효과 위에 더하는(가산) 부드러운 빛 층. 폴더 `<효과>_glow`, 프레임 수는 효과와 같다.
-const GLOW_EFFECTS: Array[String] = ["burn", "poison", "ignite", "hit_flash", "shield", "heal", "buff", "sweep_front", "sweep_back"]
+const GLOW_EFFECTS: Array[String] = ["burn", "poison", "ignite", "hit_flash", "shield", "heal", "buff", "sweep_front", "sweep_back",
+	"sweep_wide_front", "sweep_wide_back"]
 ## #1045: 먼지 효과는 재생 후반에 반투명으로 옅어진다. 시작 비율과 끝 알파.
 const DUST_EFFECTS: Array[String] = ["fallen", "down", "land"]
 const DUST_FADE_START: float = 0.5
@@ -58,6 +63,8 @@ const LOB_HEIGHT: float = 24.0
 const SWEEP_CENTER: Vector2 = Vector2(64, 32)
 const SWEEP_FRONT_ANCHOR: Vector2 = Vector2(64, 26)
 const SWEEP_BACK_ANCHOR: Vector2 = Vector2(64, 37)
+## 큰 궤적의 그림이 보통 궤적보다 큰 배율.
+const SWEEP_WIDE_SCALE: float = 2.25
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
 
 static var _skill_frames: Dictionary = {}
@@ -114,11 +121,19 @@ func play_buff(unit: CombatUnit) -> void:
 
 
 ## 휩쓸기 궤적. 시전자의 발끝을 기준으로 놓는다. direction은 시전자에서 고른 정면 칸으로 가는 화면 방향이다. 아래쪽이면 앞, 위쪽이면 뒤 그림이고 왼쪽이면 뒤집는다.
-func play_sweep(actor: CombatUnit, direction: Vector2) -> void:
+## around(강화)면 등 뒤까지 한 바퀴 벤다. wide(절대성공)면 거리 2까지 닿는 큰 궤적이 정면을 맡는다.
+func play_sweep(actor: CombatUnit, direction: Vector2, around: bool = false, wide: bool = false) -> void:
+	_spawn_trail(actor, direction, wide)
+	if around:
+		_spawn_trail(actor, -direction, false)
+
+
+func _spawn_trail(actor: CombatUnit, direction: Vector2, wide: bool) -> void:
 	var front: bool = direction.y >= 0.0
-	var anchor: Vector2 = SWEEP_FRONT_ANCHOR if front else SWEEP_BACK_ANCHOR
-	_spawn("sweep_front" if front else "sweep_back", _unit_anchor(actor) + CombatUnit.frame_offset(UNIT_EFFECT_ANCHOR)
-		+ (SWEEP_CENTER - anchor) * EFFECT_SCALE, direction.x < 0.0)
+	var anchor: Vector2 = (SWEEP_FRONT_ANCHOR if front else SWEEP_BACK_ANCHOR) - SWEEP_CENTER
+	_spawn(("sweep_wide_" if wide else "sweep_") + ("front" if front else "back"),
+		_unit_anchor(actor) + CombatUnit.frame_offset(UNIT_EFFECT_ANCHOR) - anchor * (SWEEP_WIDE_SCALE if wide else 1.0) * EFFECT_SCALE,
+		direction.x < 0.0)
 
 
 ## 곡사가 progress(0~1)에서 지나는 자리.
@@ -155,7 +170,7 @@ func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
-## 돌갑옷: 흩어진 돌 조각이 몸으로 모여든다. 바위 파편 그림을 거꾸로 재생한다.
+## 모래갑옷: 흩어진 돌 조각이 몸으로 모여든다. 바위 파편 그림을 거꾸로 재생한다.
 func play_stone_armor(unit: CombatUnit) -> void:
 	var stones: AnimatedSprite2D = AnimatedSprite2D.new()
 	stones.sprite_frames = effect_frames("stone_break")
@@ -165,6 +180,11 @@ func play_stone_armor(unit: CombatUnit) -> void:
 	add_child(stones)
 	stones.animation_finished.connect(stones.queue_free)
 	stones.play_backwards(&"play")
+
+
+## 지각 해일의 물결이 한 칸을 지나는 게임 시간(초).
+static func crust_wave_step_time() -> float:
+	return CRUST_WAVE_CELL_FRAMES / CombatPresentation.fps(EFFECT_FPS)
 
 
 ## 점프 착지 먼지(#1047). at은 착지한 칸의 표면이다.

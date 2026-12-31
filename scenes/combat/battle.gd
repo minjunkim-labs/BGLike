@@ -69,7 +69,7 @@ var attack_reach_cells: Array[Vector2i] = []
 ## 닿는 칸을 보이고 있는 이동 칸. 없으면 (-1, -1)이다.
 var _reach_stand: Vector2i = Vector2i(-1, -1)
 ## 마우스가 버튼이나 설명 위에 있는데 효시의 띠를 위해 가리킨 칸을 남겨 두었는지.
-var _whistle_kept: bool = false
+var _facing_kept: bool = false
 var action_range_cells: Array[Vector2i] = []
 var _last_ally: CombatUnit
 var loot: CombatLoot = CombatLoot.new():
@@ -904,18 +904,18 @@ func _run_concentration(skill: String, kind: CombatSelection.Command.Kind) -> vo
 		await _execute_command(turns.current_unit, selection.concentration_command(kind, skill))
 
 
-## 바닥 아이템 이름과 효시의 겨눈 방향을 마우스가 올라간 칸에 맞춘다.
+## 바닥 아이템 이름과 효시·지각 해일의 겨눈 방향을 마우스가 올라간 칸에 맞춘다.
 func _hover_floor(screen_position: Vector2) -> void:
 	var local_point: Vector2 = map.to_local(get_canvas_transform().affine_inverse() * screen_position)
-	# 효시는 누르기 전에도 마우스가 가리키는 쪽의 띠를 보이므로, 누를 때와 같은 칸을 읽는다.
-	var aiming: bool = selection.selected_action == "whistle" and turns.current_unit != null
+	# 효시와 지각 해일은 누르기 전에도 마우스가 가리키는 쪽을 보이므로, 누를 때와 같은 칸을 읽는다.
+	var aiming: bool = selection.selected_action in CombatActionRules.FREE_FACING_ACTIONS and turns.current_unit != null
 	var cell: Vector2i = map.surface_to_map(local_point)
 	if aiming:
 		cell = _facing_at(turns.current_unit, local_point)
 	# 창이나 버튼 위에서는 그 아래 깔린 칸을 가리키는 것이 아니다.
 	elif get_viewport().gui_get_hovered_control() != null:
 		cell = Vector2i(-1, -1)
-	_whistle_kept = aiming and get_viewport().gui_get_hovered_control() != null
+	_facing_kept = aiming and get_viewport().gui_get_hovered_control() != null
 	_point_at(cell)
 
 
@@ -1137,9 +1137,9 @@ func _leave_field() -> void:
 	_status_hovering = false
 	hud.hide_status_tip()
 	hud.hide_unit_tip()
-	# 효시의 띠는 설명 위에서도 마지막 방향을 지킨다. 효시를 그만두면 그때 비운다(_update_turn_ui).
-	_whistle_kept = selection.selected_action == "whistle"
-	if not _whistle_kept:
+	# 효시와 지각 해일은 설명 위에서도 마지막 방향을 지킨다. 그만두면 그때 비운다(_update_turn_ui).
+	_facing_kept = selection.selected_action in CombatActionRules.FREE_FACING_ACTIONS
+	if not _facing_kept:
 		_point_at(Vector2i(-1, -1))
 
 
@@ -1558,8 +1558,8 @@ func _ally_input_open() -> bool:
 		and not hud.is_reaction_open() and not hud.is_end_turn_open() and not hud.is_result_open() and not _is_screen_open())
 
 
-## 방향 동작(휩쓸기·효시)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
-## 휩쓸기는 주변 칸만, 효시는 자기 칸이 아닌 아무 칸을 고른다. 고를 수 없는 몸통(자기 자신 등)이 가린 칸은 격자 위치로 고르고,
+## 방향 동작(휩쓸기·효시·지각 해일)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
+## 휩쓸기는 주변 칸만, 효시와 지각 해일은 자기 칸이 아닌 아무 칸을 고른다. 고를 수 없는 몸통(자기 자신 등)이 가린 칸은 격자 위치로 고르고,
 ## 그래도 고를 수 없는 칸이거나 맵 밖이면 호출자가 미리보기만 지운다.
 func _facing_at(actor: CombatUnit, local_point: Vector2) -> Vector2i:
 	var candidates: Array[CombatUnit] = _units_at_point(local_point)
@@ -1751,7 +1751,10 @@ func _show_gains() -> void:
 		return
 	for item: Dictionary in progress.rewards:
 		items.append(ItemCell.icon(loot, item))
-	hud.show_gains(progress.stage_gold(), items)
+	var grown: Array[CombatUnit] = []
+	if not progress.is_final_stage():
+		grown = party
+	hud.show_gains(progress.stage_gold(), items, grown)
 
 
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.
@@ -1908,8 +1911,8 @@ func _update_turn_ui() -> void:
 		return
 	_ui_dirty = false
 	_threat_cache.clear()
-	if _whistle_kept and selection.selected_action != "whistle":
-		_whistle_kept = false
+	if _facing_kept and selection.selected_action not in CombatActionRules.FREE_FACING_ACTIONS:
+		_facing_kept = false
 		selection.set_hover_cell(Vector2i(-1, -1), actions)
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
@@ -1975,6 +1978,8 @@ func _update_turn_ui() -> void:
 	_hover_place()
 	if preview.preview_target != null:
 		hud.show_attack_preview(preview.preview_target, preview.attack_preview)
+	elif not preview.wave_pushes.is_empty():
+		map.show_wave_pushes(preview.wave_pushes)
 	elif preview.rock_roll != null:
 		map.show_rock_roll(preview.preview_prop.cell, preview.rock_roll)
 	elif preview.inspected_unit != null:
@@ -1988,6 +1993,7 @@ func _update_turn_ui() -> void:
 	if not preview.target_note.is_empty():
 		hud.show_target_note(preview.note)
 	hud.show_chances(preview.chances)
+	hud.show_push_results(preview.unit_notes, preview.stun_chances)
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():

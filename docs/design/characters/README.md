@@ -150,7 +150,7 @@
 | 배울 곳이 없음 | 스킬 수가 적거나, 막을 거치며 새로 깨우침 |
 | 혼자 아는 힘 | 아군을 강화하는 스킬이면 서포터, 적을 약화하면 서포터 또는 딜러 |
 
-- **상시 효과**: 컨셉에서 "혼자일 때 강함" 같은 상시 효과가 자주 나옴. 직접 쓰지 않는 패시브 스킬로 다룸. 전사의 팔랑크스(인접 아군이 있으면 AC +1)와 괴력의 사내가 첫 사례이고, 스킬 바 왼쪽 끝의 패시브 열에 보여 주고 적용 중에만 강조함 ([#457](https://github.com/minjunkim-labs/BGLike/issues/457)에서 구현, 근거 [#407](https://github.com/minjunkim-labs/BGLike/issues/407#issuecomment-6707833180))
+- **상시 효과**: 컨셉에서 "혼자일 때 강함" 같은 상시 효과가 자주 나옴. 직접 쓰지 않는 패시브 스킬로 다룸. 전사의 팔랑크스(인접 아군이 있으면 AC가 오름)와 괴력의 사내가 첫 사례이고, 스킬 바 왼쪽 끝의 패시브 열에 보여 주고 적용 중에만 강조함 ([#457](https://github.com/minjunkim-labs/BGLike/issues/457)에서 구현, 근거 [#407](https://github.com/minjunkim-labs/BGLike/issues/407#issuecomment-6707833180))
 
 ---
 
@@ -195,7 +195,7 @@
 |---|---|---|---|
 | [전사](warrior.md) | 탱커 | 든든한 지휘관 (2026-10-30) | 재디자인 확정 · 구현 ([#423](https://github.com/minjunkim-labs/BGLike/issues/423), [#426](https://github.com/minjunkim-labs/BGLike/issues/426), [#434](https://github.com/minjunkim-labs/BGLike/issues/434)~[#438](https://github.com/minjunkim-labs/BGLike/issues/438), 패시브 칸 [#457](https://github.com/minjunkim-labs/BGLike/issues/457)) |
 | [궁수](archer.md) | 딜러 | 활터 담장 밖 숲에서 몰래 마법을 익힌 말괄량이 활잡이 (2026-11-09) | 재디자인 확정 · 구현 (기본 스킬 8개와 기름병, 무빙샷은 유유자적 착용 시 제공, [#528](https://github.com/minjunkim-labs/BGLike/issues/528), [#500](https://github.com/minjunkim-labs/BGLike/issues/500), [#575](https://github.com/minjunkim-labs/BGLike/issues/575)~[#577](https://github.com/minjunkim-labs/BGLike/issues/577), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
-| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 기획 확정(2026-12-08) · 구현 (유닛·쐐기돌과 스킬 7개, 조합 선택에 열림. [#946](https://github.com/minjunkim-labs/BGLike/issues/946)~[#955](https://github.com/minjunkim-labs/BGLike/issues/955), [#705](https://github.com/minjunkim-labs/BGLike/issues/705)) |
+| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 기획 확정(2026-12-08) · 구현 (유닛·쐐기돌과 스킬 6개, 조합 선택에 열림. [#946](https://github.com/minjunkim-labs/BGLike/issues/946)~[#955](https://github.com/minjunkim-labs/BGLike/issues/955), [#705](https://github.com/minjunkim-labs/BGLike/issues/705)) |
 
 전사는 2026-10-30에, 궁수는 2026-11-09에 컨셉부터 다시 디자인했습니다.
 
