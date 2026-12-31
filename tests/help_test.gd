@@ -230,7 +230,9 @@ func _check_cells() -> void:
 	warrior.cell = HERE
 	archer.cell = HERE + Vector2i(1, 1)
 	spider.cell = HERE + Vector2i(-1, 0)
-	warrior.status_effects.append(CombatUnit.StatusEffect.new("burn", spider, 2, 0))
+	warrior.burn_stacks = 1
+	warrior.burn_turns = CombatActionRules.BURN_TURNS
+	_check(warrior.get_status_count("burn") == 1, "물 칸에서 끌 화상")
 	actions.status_clock.clear_burn_in_water(warrior)
 	_says("명중굴림 불리\n화상 해제", grid.attack_preview(warrior, spider).mode == CombatChecks.RollMode.DISADVANTAGE
 		and warrior.get_status_count("burn") == 0)
