@@ -440,7 +440,7 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 		moving.actions.resolve_reaction(true)
 	)
 	# 기회 공격이 명중하면 괴력의 사내로 멈추므로(#434) 빗나가게 한다.
-	moving.actions.dice = ScriptedDice.new([1, 6], ScriptedDice.attack_sides(moving.units[0]) + _pull_sides())
+	moving.actions.dice = ScriptedDice.new([1, 6], ScriptedDice.attack_sides(moving.units[0], 1, "opportunity") + _pull_sides())
 	await ai.play_turn(boss, moving.actions)
 	_check(boss.cell == Vector2i(6, 4) and boss.movement_left == 4
 		and moving.units[1].cell == Vector2i(7, 4), "주변 아군이 있어도 이동해서 사거리 3의 만능팔 실행")
@@ -458,8 +458,8 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 		stopped.actions.resolve_reaction(true)
 	)
 	# 명중하면 괴력의 사내로 멈춘 로봇은 만능팔 대신 주변의 전사를 공격한다(절대실패 1로 빗나감).
-	stopped.actions.dice = ScriptedDice.new([12, 4, 1], ScriptedDice.attack_sides(stopped.units[0])
-		+ ScriptedDice.damage_sides(stopped.units[0]) + ScriptedDice.attack_sides(boss))
+	stopped.actions.dice = ScriptedDice.new([12, 5, 1], ScriptedDice.attack_sides(stopped.units[0], 1, "opportunity")
+		+ ScriptedDice.damage_sides(stopped.units[0], "opportunity") + ScriptedDice.attack_sides(boss))
 	await ai.play_turn(boss, stopped.actions)
 	_check(boss.cell == Vector2i(4, 4) and boss.movement_left == 0 and boss.hit_points == 37
 		and stopped.units[1].cell == Vector2i(9, 4) and boss.pull_cooldown == 0
@@ -849,7 +849,7 @@ func _test_spiderling() -> void:
 	opportunity.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		opportunity.actions.resolve_reaction(true)
 	)
-	opportunity.actions.dice = ScriptedDice.new([20, 1], ScriptedDice.attack_sides(opportunity.units[0]) + ScriptedDice.damage_sides(opportunity.units[0]))
+	opportunity.actions.dice = ScriptedDice.new([12, 1], ScriptedDice.attack_sides(opportunity.units[0], 1, "opportunity") + ScriptedDice.damage_sides(opportunity.units[0], "opportunity"))
 	_check(await opportunity.actions.move_to(spiderling, Vector2i(3, 4))
 		and spiderling.hit_points == 0 and spiderling.cell == Vector2i(4, 4)
 		and spiderling.movement_left == 6 and opportunity.units[0].reaction_left == 0,
@@ -1596,7 +1596,7 @@ func _test_reaction_pause() -> void:
 	_check(f.units[0].reaction_left == 1, "기회 공격 넘기기는 반응 유지")
 	var lethal: Fixture = _reaction_pause_fixture()
 	lethal.units[2].hit_points = 1
-	lethal.actions.dice = ScriptedDice.new([20, 1], ScriptedDice.attack_sides(lethal.units[0]) + ScriptedDice.damage_sides(lethal.units[0]))
+	lethal.actions.dice = ScriptedDice.new([12, 1], ScriptedDice.attack_sides(lethal.units[0], 1, "opportunity") + ScriptedDice.damage_sides(lethal.units[0], "opportunity"))
 	lethal.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		lethal.actions.resolve_reaction(true)
 	)

@@ -91,7 +91,7 @@ func _test_guidance() -> void:
 	units[0].weapon = {"stats": {"attack_bonus": 1, "damage_bonus": 2}}
 	battle.call("_update_turn_ui")
 	_check("명중: 힘 d20 +1\n피해: 힘 d20+2" in hud.action_tooltip_text("attack")
-		and "명중: 힘 d20 +1\n피해: 힘 d20+2" in hud.action_tooltip_text("opportunity"),
+		and "명중: 건강 d12 +1\n피해: 건강 d12+2" in hud.action_tooltip_text("opportunity"),
 		"현재 장비의 피해·공격 가산을 호버에 반영")
 	units[0].weapon = {}
 	battle.call("_update_turn_ui")
@@ -429,15 +429,15 @@ func _test_unit_panel_status_hover() -> void:
 	hud.show_unit(ally)
 	await process_frame
 	var warrior_phalanx: Array[Button] = hud.status_buttons().filter(
-		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
-	_check(warrior_phalanx.size() == 1 and "인접한 동안 AC +1" in warrior_phalanx[0].tooltip_text,
-		"#796: 전사 본인 팔랑크스 AC +1 호버 문구 확인")
+		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +3")
+	_check(warrior_phalanx.size() == 1 and "인접한 동안 AC +3" in warrior_phalanx[0].tooltip_text,
+		"#796: 전사 본인 팔랑크스 AC +3 호버 문구 확인")
 	hud.show_unit(units[1])
 	await process_frame
 	var archer_phalanx: Array[Button] = hud.status_buttons().filter(
-		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +1")
-	_check(archer_phalanx.size() == 1 and "인접한 동안 AC +1" in archer_phalanx[0].tooltip_text,
-		"#796: 인접 아군 팔랑크스 AC +1 호버 문구 확인")
+		func(button: Button) -> bool: return button.accessibility_name == "팔랑크스 AC +3")
+	_check(archer_phalanx.size() == 1 and "인접한 동안 AC +3" in archer_phalanx[0].tooltip_text,
+		"#796: 인접 아군 팔랑크스 AC +3 호버 문구 확인")
 	# 나머지 아군·적 상태 11종(기절·넘어짐·은신·화상·독·만능팔 대기·애기살·기회 공격 면제·방어막·전투의 함성·산만함)을 검사한다.
 	ally.is_stunned = true
 	ally.fallen = true

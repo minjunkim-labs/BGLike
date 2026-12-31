@@ -161,7 +161,7 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
 		_resolution.last_damage = CombatActionRules.halved_damage(actor, action, _resolution.last_damage_rolls[0])
 	else:
-		_resolution.last_damage = actor.get_damage_bonus()
+		_resolution.last_damage = CombatActionRules.damage_bonus(actor, action)
 		if aegisal:
 			_resolution.last_damage += int(_resolution.last_damage_rolls.max())
 		else:

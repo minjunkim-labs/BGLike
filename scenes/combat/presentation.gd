@@ -46,7 +46,7 @@ const FEEDBACK_GAP: float = 2.0
 ## 여러 칸을 걷는 유닛은 칸마다 한두 프레임 멈춘다. 이보다 오래 멈추면 팝업의 자리를 다시 본다.
 const SETTLE_FRAMES: int = 3
 ## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
-const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "poison_cleared", "burn_cleared"]
+const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "slowed", "action", "bonus_action", "poison_cleared", "burn_cleared"]
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
 const SHIFT_PARTS: int = 6
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
@@ -306,11 +306,11 @@ func _on_self_used(actor: CombatUnit, action: String) -> void:
 
 
 ## 휩쓸기의 베기 효과와 흔들림. 여러 장으로 휘두르는 유닛이면 칼을 처음 내려칠 때까지 미룬다.
-func _on_swept(actor: CombatUnit, facing: Vector2i) -> void:
+func _on_swept(actor: CombatUnit, facing: Vector2i, around: bool, wide: bool) -> void:
 	if _is_muted():
 		return
 	_pending_sweep = func() -> void:
-		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
+		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell), around, wide)
 		_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
 	if not (_actions.busy and actor.has_swing()):
 		_play_pending_sweep()

@@ -41,9 +41,9 @@ var _origin: Vector2
 var _time: float = 0.0
 
 
-func _init(skill: String, push: int = 1) -> void:
+func _init(skill: String, actor: CombatUnit = null) -> void:
 	_skill = skill
-	_push = push if skill == "bow_bash" else 1
+	_push = CombatActionRules.bash_distance(actor) if skill == "bow_bash" and actor != null else 1
 	for far: int in range(2, _push + 1):
 		_cells.append(Vector2i(1 + far, 0))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -51,7 +51,7 @@ func _init(skill: String, push: int = 1) -> void:
 	if skill == "sweep":
 		_half = Vector2(14.0, 7.0)
 		_cells = [Vector2i.ZERO]
-		_cells.append_array(sweep_order())
+		_cells.append_array(CombatSkillGuide.shape(skill, actor).cells)
 	var bounds: Rect2 = Rect2(_at(Vector2.ZERO) - Vector2(PAWN[0].length() / 2.0, PAWN.size() - FOOT), Vector2(PAWN[0].length(), PAWN.size()))
 	for cell: Vector2i in _cells:
 		bounds = bounds.merge(Rect2(_at(cell) - _half, _half * 2.0))
@@ -69,13 +69,6 @@ func show_at(time: float) -> void:
 	_time = fmod(time, LOOP)
 	if _frame() != before:
 		queue_redraw()
-
-
-## 휩쓸기가 맞는 칸을 화면에서 시계방향으로 늘어놓은 순서.
-static func sweep_order() -> Array[Vector2i]:
-	var cells: Array[Vector2i] = CombatSkillGuide.shape("sweep").cells.duplicate()
-	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a).angle() < Vector2(b).angle())
-	return cells
 
 
 func _frame() -> int:
@@ -144,10 +137,9 @@ func _draw() -> void:
 			if rise > 0.0:
 				_draw_piece(Vector2(2, 0), FAIRY, STONE_COLOR, sin(rise * PI) * 3.0, ceili(rise * FAIRY.size()))
 		"sweep":
+			# 모든 적이 한꺼번에 맞는다. 휘두르기 전에도 맞을 칸을 칠해, 어느 순간에 봐도 어디가 맞는지 읽힌다.
+			var struck: bool = now >= 0.7 and now < 1.05
 			for index: int in range(1, _cells.size()):
-				var start: float = 0.4 + (index - 1) * 0.16
-				# 휘두르기 전에도 맞을 칸을 칠해, 어느 순간에 봐도 어디가 맞는지 읽힌다.
-				var struck: bool = now >= start and now < start + 0.16
 				_draw_tile(_cells[index], HIT_COLOR if struck else HIT_COLOR.darkened(0.45), HIT_COLOR)
 			_draw_piece(Vector2.ZERO, PAWN, ALLY_COLOR)
 		_:

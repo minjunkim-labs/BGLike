@@ -13,6 +13,8 @@ const SCROLL_WIDTH: float = 8.0
 ## `쓰는 곳`의 이름 하나가 이보다 길고 줄이 이보다 많으면 작은 글자로 적는다.
 const USE_NAME_ROOM: float = 56.0
 const USE_LINES: int = 3
+## 스킬의 절대성공과 강화 줄이 이보다 길면 작은 글자로 적는다.
+const GROWTH_ROOM: float = 170.0
 const BUTTON_HEIGHT: float = 18.0
 const DOWN_TINT: Color = Color("595959")
 const UNKNOWN_TINT: Color = Color("8a939b")
@@ -369,7 +371,7 @@ func _uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
 	var longest: float = 0.0
 	for skill: String in skills:
 		names[skill] = tr("기본 공격") if skill == CombatActionRules.basic_attack(unit) else CombatActionRules.skill_name(skill, unit.growth)
-		longest = maxf(longest, CombatSkillCard.UI_THEME.default_font.get_string_size(names[skill], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
+		longest = maxf(longest, _width(names[skill]))
 	# 영어처럼 이름이 길어 한 줄에 하나만 서면 작은 글자로 줄을 낮춘다.
 	var small: bool = longest > USE_NAME_ROOM and skills.size() > USE_LINES
 	for skill: String in skills:
@@ -416,14 +418,19 @@ func show_skill(skill: String) -> void:
 		var fold: HBoxContainer = _fold_key()
 		fold.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		top.add_child(fold)
-	if skill in tree.ready_bonuses:
-		_growth_line(lines, UiType.Glyph.new("die_success", STAR_COLOR), tr("절대성공"), tree.bonus_text(skill), true)
 	var upgradable: bool = skill in tree.ready_upgrades
+	var upgrade_title: String = tr("강화 완료") if growth.is_upgraded(skill) else tr("스킬 강화")
+	var upgrade: String = tree.upgrade_text(skill, unit) if upgradable else tr("준비 중")
+	var bonus: String = CombatActionRules.absolute_bonus_text(unit, skill)
+	# 두 줄이 함께 서는데 영어처럼 길어 접히면 버튼이 밀려나므로 작은 글자로 줄을 낮춘다.
+	var small: bool = not bonus.is_empty() and growth.is_ready(skill) and (maxf(_width(tr("절대성공")), _width(upgrade_title))
+		+ maxf(_width(bonus), _width(upgrade)) > GROWTH_ROOM)
+	if not bonus.is_empty():
+		_growth_line(lines, UiType.Glyph.new("die_success", STAR_COLOR), tr("절대성공"), bonus, true, small)
 	var spark: CombatEnhanceBadge = CombatEnhanceBadge.new()
 	spark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if growth.is_ready(skill):
-		_growth_line(lines, spark, tr("강화 완료") if growth.is_upgraded(skill) else tr("스킬 강화"),
-			tree.upgrade_text(skill, unit) if upgradable else tr("준비 중"), upgradable)
+		_growth_line(lines, spark, upgrade_title, upgrade, upgradable, small)
 	else:
 		spark.free()
 	if not _open and growth.is_ready(skill):
@@ -485,16 +492,21 @@ func _spend_blocker(growth: CombatGrowth, skill: String, blocker: CombatGrowth.B
 	return ""
 
 
-func _growth_line(grid: GridContainer, mark: Control, title: String, text: String, lit: bool) -> void:
+func _growth_line(grid: GridContainer, mark: Control, title: String, text: String, lit: bool, small: bool) -> void:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	grid.add_child(mark)
-	var name_label: Label = UiType.body(title)
+	var name_label: Label = UiType.note(title) if small else UiType.body(title)
 	name_label.add_theme_color_override("font_color", UiType.LIT_COLOR)
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	grid.add_child(name_label)
-	var body: Label = UiType.wrapped(UiType.body(text))
+	var body: Label = UiType.wrapped(UiType.note(text) if small else UiType.body(text))
 	body.add_theme_color_override("font_color", UiType.TEXT_COLOR if lit else UiType.DIM_COLOR)
 	grid.add_child(body)
+
+
+## 본문 글자로 한 줄에 적었을 때의 폭.
+func _width(text: String) -> float:
+	return CombatSkillCard.UI_THEME.default_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 
 
 ## 아직 전투에 없는 스킬의 이름과 한 줄 소개.

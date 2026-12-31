@@ -174,6 +174,7 @@ msgid "성스러운 장막"
 msgstr "Holy Veil"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/status_clock.gd
 msgid "전투의 함성"
 msgstr "Battle Cry"
 
@@ -341,21 +342,25 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "방향: 대각선 가능\n"
-"순서: 시계방향\n"
+"명중굴림: 모든 적에게 적용\n"
+"피해: 적마다 굴림\n"
 "맞는 대상: 적만, 높이 ±1\n"
 "적이 없어도: 사용 가능"
 msgstr ""
 "Direction: Diagonal works\n"
-"Order: Clockwise\n"
+"Attack roll: Used for every enemy\n"
+"Damage: Rolled for each enemy\n"
 "Hits: Enemies only, height ±1\n"
 "No enemies: Can still use"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"명중과 피해: 타격마다 따로 굴림\n"
+"명중굴림: 2회 모두에 적용\n"
+"피해: 타격마다 굴림\n"
 "첫 타격에 쓰러지면: 둘째 타격 취소"
 msgstr ""
-"Each strike: Rolls hit and damage separately\n"
+"Attack roll: Used for both strikes\n"
+"Damage: Rolled for each strike\n"
 "Target down: The second strike is canceled"
 
 #: scenes/combat/action_rules.gd
@@ -610,15 +615,21 @@ msgstr "Mole Feet"
 
 #: scenes/combat/action_rules.gd
 msgid ""
+"AC: 건강 주사위가 클수록 증가\n"
 "중첩: 없음\n"
 "전사가 기절하면: 해제"
 msgstr ""
+"AC: Grows with the Health die\n"
 "Stacking: None\n"
 "Warrior stunned: Turns off"
 
 #: scenes/combat/action_rules.gd
-msgid "명중하면: 대상의 이동력 0"
-msgstr "On a hit: The target's movement drops to 0"
+msgid ""
+"기회 공격: 건강으로 굴림\n"
+"명중하면: 대상의 이동력 0"
+msgstr ""
+"Opportunity attack: Rolls Health\n"
+"On a hit: The target's movement drops to 0"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -686,6 +697,10 @@ msgstr "Hit"
 #: scenes/combat/action_rules.gd
 msgid "피해 주사위 2번 합산"
 msgstr "sum of 2 damage rolls"
+
+#: scenes/combat/action_rules.gd
+msgid "거리 2배, 17칸 공격"
+msgstr "Double range, 17 tiles"
 
 #: scenes/combat/action_rules.gd
 msgid "행동 1"
@@ -763,6 +778,10 @@ msgid "%s · 유리: %s · 불리: %s"
 msgstr "%s · Advantage: %s · Disadvantage: %s"
 
 #: scenes/combat/action_rules.gd
+msgid "%s의 절반"
+msgstr "Half of %s"
+
+#: scenes/combat/action_rules.gd
 msgid "솜씨 d%d 두 번의 합%s"
 msgstr "Total of two Finesse d%d%s"
 
@@ -787,6 +806,10 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid "괴력의 사내: 명중 시 이동력 0"
 msgstr "Brute Strength: A hit drops its movement to 0"
+
+#: scenes/combat/action_rules.gd
+msgid "괴력의 사내: 빗나가도 이동력 절반"
+msgstr "Brute Strength: A miss halves its movement"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -821,6 +844,10 @@ msgstr "%s Jump: canceled by a dodge, 1 bonus action spent"
 #: scenes/combat/actions.gd
 msgid "%s 점프: 이동 정지, 보조 행동 1 소모"
 msgstr "%s Jump: movement stopped, 1 bonus action spent"
+
+#: scenes/combat/actions.gd
+msgid "%s 점프: 이동력 부족, 보조 행동 1 소모"
+msgstr "%s Jump: Not enough movement, 1 bonus action spent"
 
 #: scenes/combat/actions.gd
 msgid "%s 점프: 이동 %d, 보조 행동 1 · 남은 이동 %d"
@@ -1202,12 +1229,44 @@ msgstr[0] "%s Sweep: %d target"
 msgstr[1] "%s Sweep: %d targets"
 
 #: scenes/combat/actions.gd
+msgid "%s → %s: %s · %s (필요 AC %d)"
+msgstr "%s → %s: %s · %s (needs AC %d)"
+
+#: scenes/combat/actions.gd
+#: scenes/combat/log_style.gd
+#: scenes/combat/presentation.gd
+#: scenes/help_pages.gd
+#: scenes/hub/shell_club_screen.gd
+msgid "빗나감"
+msgstr "Miss"
+
+#: scenes/combat/actions.gd
 msgid "%s 십자 베기: %s"
 msgstr "%s Cross Slash: %s"
 
 #: scenes/combat/actions.gd
 msgid "십자 베기: 대상이 쓰러져 둘째 타격 취소"
 msgstr "Cross Slash: target downed, second hit canceled"
+
+#: scenes/combat/actions.gd
+msgid "행동 +1"
+msgstr "Action +1"
+
+#: scenes/combat/actions.gd
+msgid "보조 행동 +1"
+msgstr "Bonus action +1"
+
+#: scenes/combat/actions.gd
+msgid "%s 십자 베기로 처치: %s"
+msgstr "%s Cross Slash kill: %s"
+
+#: scenes/combat/actions.gd
+msgid "명중(절대성공)"
+msgstr "Hit (absolute success)"
+
+#: scenes/combat/actions.gd
+msgid "빗나감(절대실패)"
+msgstr "Miss (absolute failure)"
 
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 쓰러진 대상의 칸으로 전진"
@@ -1224,6 +1283,11 @@ msgstr "%s Steel Charge: bosses can't be pushed, damage only"
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
 msgstr "%s Steel Charge: push blocked, damage only"
+
+#: scenes/combat/actions.gd
+#: scenes/combat/props.gd
+msgid "%s: 기절"
+msgstr "%s: stunned"
 
 #: scenes/combat/actions.gd
 msgid "%s 덩굴 끌기 (대상 %d명 · 힘 내성 %d 이상)"
@@ -1290,12 +1354,20 @@ msgid "명중 %s"
 msgstr "Hit %s"
 
 #: scenes/combat/actions.gd
+msgid "명중 시 이동 정지, 빗나가도 이동력 절반"
+msgstr "Stops movement on a hit, halves it on a miss"
+
+#: scenes/combat/actions.gd
 msgid "명중 시 이동 정지"
 msgstr "Stops movement on a hit"
 
 #: scenes/combat/actions.gd
 msgid "%s 기회 공격: 반응 사용"
 msgstr "%s opportunity attack: reaction spent"
+
+#: scenes/combat/actions.gd
+msgid "%s 괴력의 사내: %s 이동력 절반, %d 남음"
+msgstr "%s Brute Strength: %s movement halved, %d left"
 
 #: scenes/combat/actions.gd
 msgid "%s 괴력의 사내: %s 이동 정지"
@@ -1343,22 +1415,6 @@ msgstr "%s Quick Reflexes: dodged, but slipped on oil and toppled"
 #: scenes/combat/actions.gd
 msgid "%s 반사신경: 주변 칸으로 회피"
 msgstr "%s Quick Reflexes: dodged to the next tile"
-
-#: scenes/combat/actions.gd
-#: scenes/combat/log_style.gd
-#: scenes/combat/presentation.gd
-#: scenes/help_pages.gd
-#: scenes/hub/shell_club_screen.gd
-msgid "빗나감"
-msgstr "Miss"
-
-#: scenes/combat/actions.gd
-msgid "명중(절대성공)"
-msgstr "Hit (absolute success)"
-
-#: scenes/combat/actions.gd
-msgid "빗나감(절대실패)"
-msgstr "Miss (absolute failure)"
 
 #: scenes/combat/actions.gd
 msgid "%s 공격: %s · %s (필요 AC %d)"
@@ -1464,6 +1520,10 @@ msgid "적에게 가려짐"
 msgstr "Blocked by an enemy"
 
 #: scenes/combat/dice_roll.gd
+msgid "%d/%d 명중"
+msgstr "%d/%d hit"
+
+#: scenes/combat/dice_roll.gd
 msgid "AC"
 msgstr "AC"
 
@@ -1483,6 +1543,7 @@ msgstr "lower die"
 #: scenes/combat/dice_roll_view.gd
 #: scenes/combat/preparation_detail.gd
 #: scenes/combat/resolution.gd
+#: scenes/combat/status_clock.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
@@ -2252,10 +2313,6 @@ msgid "바위 충돌 민첩 내성굴림"
 msgstr "boulder Agility save"
 
 #: scenes/combat/props.gd
-msgid "%s: 기절"
-msgstr "%s: stunned"
-
-#: scenes/combat/props.gd
 msgid "기절 위험"
 msgstr "may be stunned"
 
@@ -2306,6 +2363,10 @@ msgstr "%s takes %d damage (%s) · HP left %d"
 #: scenes/combat/resolution.gd
 msgid "%s %s: %s · %s (%d 이상 필요)"
 msgstr "%s %s: %s · %s (needs %d+)"
+
+#: scenes/combat/resolution.gd
+msgid "반격, 피해 절반"
+msgstr "Counter, half damage"
 
 #: scenes/combat/resolution.gd
 msgid "반격, 반드시 명중"
@@ -2906,12 +2967,24 @@ msgid "대상이 피하려고 굴림"
 msgstr "The target rolls to avoid it"
 
 #: scenes/combat/skill_guide.gd
+msgid "주변의 적을 모두 공격합니다."
+msgstr "Hit every surrounding enemy."
+
+#: scenes/combat/skill_guide.gd
 msgid "화염 화살을 쏩니다."
 msgstr "Shoot a fire arrow."
 
 #: scenes/combat/skill_guide.gd
 msgid "주변의 적을 공격하고 2칸 밀칩니다."
 msgstr "Hit a surrounding enemy and push it 2 tiles."
+
+#: scenes/combat/skill_guide.gd
+msgid "강화: %s"
+msgstr "Upgrade: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "절대성공: %s"
+msgstr "Absolute success: %s"
 
 #: scenes/combat/skill_guide.gd
 msgid "자신"
@@ -2964,16 +3037,16 @@ msgid "독"
 msgstr "Poison"
 
 #: scenes/combat/skill_guide.gd
+msgid "%s, 1번 굴림"
+msgstr "%s, one roll"
+
+#: scenes/combat/skill_guide.gd
 msgid "%s × 2회"
 msgstr "%s × 2 hits"
 
 #: scenes/combat/skill_guide.gd
 msgid "발마다 %s"
 msgstr "%s per arrow"
-
-#: scenes/combat/skill_guide.gd
-msgid "대상마다 %s"
-msgstr "%s per target"
 
 #: scenes/combat/skill_guide.gd
 msgid "(올림)"
@@ -3028,6 +3101,10 @@ msgstr "Shield"
 #: scenes/combat/skill_guide.gd
 msgid "명중 보너스"
 msgstr "Hit bonus"
+
+#: scenes/combat/skill_guide.gd
+msgid "피해 보너스"
+msgstr "Damage bonus"
 
 #: scenes/combat/skill_guide.gd
 msgid "오르기"
@@ -3114,6 +3191,11 @@ msgid "%d~%d칸"
 msgstr "%d–%d tiles"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/help_pages.gd
+msgid "주변 8칸"
+msgstr "Surrounding 8"
+
+#: scenes/combat/skill_guide.gd
 msgid "정면 반달 5칸"
 msgstr "5-tile half circle ahead"
 
@@ -3195,6 +3277,10 @@ msgstr "Surrounding tiles"
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사"
 msgstr "%s, arcing"
+
+#: scenes/combat/skill_guide.gd
+msgid "AC·내성굴림 +%d"
+msgstr "AC, saves +%d"
 
 #: scenes/combat/skill_guide.gd
 msgid "인접 1칸"
@@ -3298,11 +3384,11 @@ msgstr "Keep up to 2 concentrations."
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "주변 8칸 모두 공격"
-msgstr "Hits all 8 surrounding tiles"
+msgstr "All 8 surrounding tiles"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "처치 시 보조 행동 회복"
-msgstr "A kill restores the bonus action"
+msgstr "Kill: +1 bonus action"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "명중 시 1턴 기절"
@@ -3310,7 +3396,7 @@ msgstr "A hit stuns for 1 turn"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "맞았을 때도 반격, 피해 절반"
-msgstr "Also counters when hit, for half damage"
+msgstr "Also when hit, for half damage"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "방어막이 있는 동안 명중 +2"
@@ -3322,19 +3408,19 @@ msgstr "Same bonus to saves"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "빗나가도 대상의 이동력 절반"
-msgstr "A miss still halves the target's movement"
+msgstr "A miss halves its movement"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "의지 단계만큼 피해도 증가 (+%d)"
-msgstr "Also adds the Will step to damage (+%d)"
+msgstr "Damage also +%d (Will step)"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "거리 2배, 14칸 공격"
-msgstr "Double range, hits 14 tiles"
+msgstr "Double range, 14 tiles"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "처치 시 행동 회복"
-msgstr "A kill restores the action"
+msgstr "Kill: +1 action"
 
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "3턴 지속"
@@ -3413,8 +3499,16 @@ msgid "흑요석 로브: 방어막 d%d [%d] → +%d"
 msgstr "Obsidian Robe: shield d%d [%d] → +%d"
 
 #: scenes/combat/status_clock.gd
-msgid "%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴"
-msgstr "%s Battle Cry: %s [%d] · allies' Hit +%d, turns: %d"
+msgid "아군 명중 +%d"
+msgstr "allies' Hit +%d"
+
+#: scenes/combat/status_clock.gd
+msgid "피해 +%d"
+msgstr "damage +%d"
+
+#: scenes/combat/status_clock.gd
+msgid "%s 전투의 함성: %s [%s] · %s, %d턴"
+msgstr "%s Battle Cry: %s [%s] · %s, turns: %d"
 
 #: scenes/combat/status_clock.gd
 msgid "%s: 산만함 %d턴"
@@ -3673,20 +3767,20 @@ msgid "이동력을 쓰지 않는 이동에는 유지"
 msgstr "Moving without spending movement doesn't end it"
 
 #: scenes/combat/status_clock.gd
-msgid "전투의 함성 명중 +%d (%d턴)"
-msgstr "Battle Cry hit +%d (turns: %d)"
+msgid "모든 명중굴림 +%d"
+msgstr "+%d to every attack roll"
 
 #: scenes/combat/status_clock.gd
 msgid "명중 +%d"
 msgstr "Hit +%d"
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"전투의 함성\n"
-"모든 명중굴림 +%d"
-msgstr ""
-"Battle Cry\n"
-"+%d to every attack roll"
+msgid "모든 공격 피해 +%d"
+msgstr "+%d to all attack damage"
+
+#: scenes/combat/status_clock.gd
+msgid "전투의 함성 %s (%d턴)"
+msgstr "Battle Cry %s (turns: %d)"
 
 #: scenes/combat/status_clock.gd
 msgid "팔랑크스 AC +%d"
@@ -3699,6 +3793,10 @@ msgid ""
 msgstr ""
 "Phalanx\n"
 "AC +%d while the Warrior and an ally are adjacent"
+
+#: scenes/combat/status_clock.gd
+msgid "내성굴림 +%d"
+msgstr "Saves +%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -4617,10 +4715,6 @@ msgstr "Both: The bigger side counts"
 #: scenes/help_pages.gd
 msgid "수가 같으면 한 번만 굴림"
 msgstr "A tie rolls once"
-
-#: scenes/help_pages.gd
-msgid "주변 8칸"
-msgstr "Surrounding 8"
 
 #: scenes/help_pages.gd
 msgid "근접 공격이 닿는 칸"

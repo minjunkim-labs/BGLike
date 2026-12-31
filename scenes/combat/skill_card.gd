@@ -92,12 +92,12 @@ func _ready() -> void:
 	if not _reason.is_empty():
 		_build_reason()
 	# 근접 기본 공격은 기회 공격과 같은 주변 8칸에 닿는다.
-	var shape: CombatSkillGuide.Shape = CombatSkillGuide.shape("opportunity" if _skill == "attack" and _actor.get_attack_range() == 1 else _skill)
+	var shape: CombatSkillGuide.Shape = CombatSkillGuide.shape("opportunity" if _skill == "attack" and _actor.get_attack_range() == 1 else _skill, _actor)
 	var picture: Control = null
 	if compact:
 		_build_compact_top(ShapeView.new(shape) if shape != null else null)
 	elif _skill in CombatSkillMotion.SKILLS:
-		picture = CombatSkillMotion.new(_skill, CombatActionRules.bash_distance(_actor))
+		picture = CombatSkillMotion.new(_skill, _actor)
 	elif shape != null:
 		picture = ShapeView.new(shape)
 	var intro: String = CombatSkillGuide.intro(_skill, _actor)
@@ -368,7 +368,8 @@ func _fill_fact(entry: HBoxContainer, fact: CombatSkillGuide.Fact, value: String
 
 ## 펼친 설명: 구분선, 규칙 문장, 용어 풀이.
 func _build_rules() -> void:
-	var rules: PackedStringArray = CombatSkillGuide.rules(_actor, _skill)
+	# 정비는 강화와 절대성공을 오른쪽 칸에 적는다(CombatPreparationDetail).
+	var rules: PackedStringArray = CombatSkillGuide.rules(_actor, _skill, not compact)
 	if not rules.is_empty():
 		var divider: ColorRect = ColorRect.new()
 		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE

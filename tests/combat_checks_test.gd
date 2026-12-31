@@ -641,8 +641,8 @@ func _test_battle_rolls() -> void:
 	actions.dice = ScriptedDice.new([7, 2], ScriptedDice.attack_sides(barbarian) + ScriptedDice.damage_sides(barbarian))
 	before = warrior.hit_points
 	_check(await actions.attack(barbarian, warrior) and warrior.hit_points == before - 4 - barbarian.get_damage_bonus()
-		and actions.last_attack.total == 12 and actions.last_damage_rolls == [4] and actions.grid.armor_class(warrior) == 4,
-		"야만인 힘9+3이 궁수 옆 전사(팔랑크스 AC4)에 명중하면 반응 없이 피해 굴림")
+		and actions.last_attack.total == 12 and actions.last_damage_rolls == [4] and actions.grid.armor_class(warrior) == 6,
+		"야만인 힘9+3이 궁수 옆 전사(팔랑크스 AC6)에 명중하면 반응 없이 피해 굴림")
 	before = warrior.hit_points
 	_check(actions.apply_status(barbarian, warrior, "poison") and warrior.status_effects[0].dc == 4, "DC 4 독 부여")
 	# d12의 일반면은 5부터라 건강 가감 -1로 DC 4와 같은 합계를 만든다.
@@ -1218,7 +1218,7 @@ func _test_damage_table() -> void:
 		var unit: CombatUnit = _unit(row[0], row[1], Vector2i.ZERO)
 		var ability: CombatUnit.Ability = row[2]
 		_check(["attack", "opportunity"].all(func(action: String) -> bool:
-				return CombatActionRules.damage_ability(unit, action) == unit.get_attack_ability())
+				return CombatActionRules.damage_ability(unit, action) == CombatActionRules.hit_ability(unit, action))
 			and unit.get_attack_ability() == ability and unit.get_ability_sides(ability) == row[3]
 			and unit.get_damage_bonus() == row[4],
 			"%s 피해 %s d%d%+d (7장 환산, 피해 능력치 = 명중 능력치)" % [

@@ -7,8 +7,8 @@ const ALLIES: Array[CombatUnit.Kind] = [CombatUnit.Kind.WARRIOR, CombatUnit.Kind
 ## 펼친 창에서 빠지면 안 되는 말. 옛 설명(#1115 전)과 캐릭터 기획 문서의 규칙과 수치를 손으로 옮겨, 문장을 다듬다 규칙이 사라지면 걸린다.
 const KEY_RULES: Dictionary[String, Array] = {
 	"attack": ["사거리", "명중", "피해", "상자: 파괴", "바위: 굴리기"],
-	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "시계방향", "맞는 대상: 적만, 높이 ±1", "적이 없어도: 사용 가능", "절반(올림)"],
-	"cross_slash": ["적 하나를 두 번", "주변 1칸", "× 2회", "타격마다 따로", "첫 타격에 쓰러지면: 둘째 타격 취소", "전투마다 1/1", "행동\n보조"],
+	"sweep": ["앞의 적을 모두", "정면 반달 5칸", "방향: 대각선", "명중굴림: 모든 적", "피해: 적마다", "맞는 대상: 적만, 높이 ±1", "적이 없어도: 사용 가능", "절반(올림)"],
+	"cross_slash": ["적 하나를 두 번", "주변 1칸", "× 2회", "명중굴림: 2회 모두", "피해: 타격마다", "첫 타격에 쓰러지면: 둘째 타격 취소", "전투마다 1/1", "행동\n보조"],
 	"steel_charge": ["1칸 밀치고 그 칸으로 전진", "빗나가면: 밀치기와 전진 없", "쓰러져도: 그 칸으로 전진", "막힌 칸, 보스: 피해만", "기회 공격 받지 않", "전투마다 1/1", "보조\n1\n"],
 	"holy_veil": ["방어막\n건강 d8", "방어막이 먼저 흡수", "3턴", "더 큰 값"],
 	"battle_cry": ["명중 보너스\n의지 d6", "모든 아군", "지금 서 있는 아군", "2턴", "전사가 쓰러져도: 유지", "전투마다 1/1"],
@@ -532,8 +532,10 @@ func _test_motion() -> void:
 		var open: CombatSkillCard = _card(skill, unit, true)
 		_check(open.find_children("*", "CombatSkillMotion", true, false).size() == found.size(), "%s 펼친 창에도 같은 그림이 있음" % skill)
 		open.free()
-	_check(CombatSkillMotion.sweep_order() == ([Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)] as Array[Vector2i]),
-		"휩쓸기 그림은 화면에서 시계방향: " + str(CombatSkillMotion.sweep_order()))
+	_check(CombatSkillGuide.shape("sweep", warrior).cells.size() == 5, "휩쓸기 그림은 정면 반달 5칸")
+	warrior.growth.upgraded.append("sweep")
+	_check(CombatSkillGuide.shape("sweep", warrior).cells.size() == 8 and CombatSkillGuide.shape("sweep").cells.size() == 5, "강화한 휩쓸기 그림은 주변 8칸")
+	warrior.growth.upgraded.erase("sweep")
 	warrior.free()
 	mage.free()
 
@@ -892,8 +894,8 @@ func _test_scroll() -> void:
 func _test_ability_uses() -> void:
 	var expected: Dictionary = {
 		CombatUnit.Kind.WARRIOR: ["공격: 명중과 피해|스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병",
-			"수치: AC, 차례 순서|스킬: 반격|내성: 회전회오리, 폭죽 화살, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
-			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막|내성: 독"],
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
+			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막, 기회 공격, 팔랑크스|내성: 독"],
 		CombatUnit.Kind.ARCHER: ["스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병",
 			"수치: AC, 차례 순서|스킬: 장난스러운 화살|내성: 회전회오리, 폭죽 화살, 바위 충돌|거리: 기름병 던지기",
 			"공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판", "이 유닛은 쓰지 않음", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],

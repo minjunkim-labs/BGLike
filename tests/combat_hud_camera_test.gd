@@ -649,7 +649,7 @@ func _test_camera_shake() -> void:
 	camera.advance(total - step * 2.0)
 	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home),
 		"겹친 흔들림은 늘어나지 않고 원래 자리로 돌아옴")
-	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT)
+	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT, false, false)
 	camera.advance(0.001)
 	_check(camera.shake_offset() == Vector2i(1, 0), "휩쓸기에 1 논리 px 흔들림")
 	# 약한 흔들림 중에 강한 타격(전투 불능)이 오면 세기만 올린다.
