@@ -134,6 +134,8 @@ var last_damage: int:
 var movement_animation: Callable
 var jump_animation: Callable
 var attack_animation: Callable
+## 마지막으로 시작한 공격 동작. 같은 활이라도 동작에 따라 곧게 날거나 휘어 난다(CombatCover.is_lobbed).
+var performing_action: String = ""
 ## 원거리 유닛이 쏘지 않고 직접 때리는 동작(CombatActionRules.MELEE_ACTIONS)의 연출(actor, target). 없으면 attack_animation을 쓴다.
 var bash_animation: Callable
 ## 명중굴림이 없는 반격의 연출(actor, target). 없으면 attack_animation을 쓴다.
@@ -299,6 +301,7 @@ func can_attack_prop(actor: CombatUnit, prop: CombatGrid.Prop, action: String = 
 
 
 func attack_prop(actor: CombatUnit, prop: CombatGrid.Prop) -> bool:
+	performing_action = "attack"
 	return await props.attack(actor, prop, prop_animation)
 
 
@@ -1608,6 +1611,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	var target: CombatUnit = grid.unit_at(cell)
 	if target != null and target.hit_points <= 0:
 		target = null
+	performing_action = "trick_arrow"
 	if target != null and attack_animation.is_valid():
 		await attack_animation.call(actor, target)
 	elif target == null and cell_attack_animation.is_valid():
@@ -1671,6 +1675,7 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		actor.get_display_name(), targets.size(), dc])
 	changed.emit()
 	var revision: int = resolution.revision
+	performing_action = "firework_arrow"
 	if cell_attack_animation.is_valid():
 		await cell_attack_animation.call(actor, cell)
 	if revision != resolution.revision:
@@ -2353,6 +2358,7 @@ func _can_continue_attack(actor: CombatUnit, target: CombatUnit, revision: int) 
 ## 명중굴림 공격 한 번. 명중해서 피해를 줬으면 true다.
 func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
 	var revision: int = resolution.revision
+	performing_action = action
 	var animation: Callable = bash_animation if action in CombatActionRules.MELEE_ACTIONS and bash_animation.is_valid() else attack_animation
 	if animation.is_valid():
 		await animation.call(actor, target)

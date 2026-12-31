@@ -62,6 +62,14 @@ static func is_direct_fire(actor: CombatUnit, action: String) -> bool:
 	return bool(CombatLoot.weapon_property(actor, "direct_fire", base)) if action == "attack" else base
 
 
+## 엄폐 위로 넘겨 쏘는 곡사 동작인지. 쐐기돌과, 바람 활처럼 직사를 곡사로 바꾼 무기의 기본 공격이다.
+static func is_lobbed(actor: CombatUnit, action: String) -> bool:
+	if actor == null or is_direct_fire(actor, action):
+		return false
+	return action == "keystone" or (action == "attack"
+		and bool(CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally).get("direct_fire", false)))
+
+
 static func floor_height(grid: CombatGrid, cell: Vector2i) -> int:
 	if grid == null or grid.water_cells.has(cell):
 		return 0

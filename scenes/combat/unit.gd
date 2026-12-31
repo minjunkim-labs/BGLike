@@ -639,6 +639,12 @@ func get_status_label_y() -> float:
 	return _art_top_y + body_offset_y - 9.0
 
 
+## 몸 가운데(유닛 좌표). 새끼 거미처럼 키가 작은 유닛은 그림의 높이에 맞춰 낮춘다.
+func body_center() -> Vector2:
+	var center: Vector2 = frame_offset(BODY_POINT)
+	return Vector2(center.x, floor_offset_y + maxf(center.y, _art_top_y * 0.55))
+
+
 ## 머리 위 HP 바의 화면 자리.
 func bar_screen_rect() -> Rect2:
 	return get_global_transform_with_canvas() * Rect2(-9, floor_offset_y + get_status_label_y() + 4, 18, 4)
@@ -646,9 +652,14 @@ func bar_screen_rect() -> Rect2:
 
 ## HP 바와 그 위 상태 아이콘이 함께 차지하는 화면 자리.
 func overhead_screen_rect() -> Rect2:
-	var result: Rect2 = bar_screen_rect()
+	return get_global_transform_with_canvas() * overhead_rect()
+
+
+## overhead_screen_rect의 유닛 좌표.
+func overhead_rect() -> Rect2:
+	var result: Rect2 = Rect2(-9, floor_offset_y + get_status_label_y() + 4, 18, 4)
 	for slot: Dictionary in get_status_layout(get_status_icons()):
-		result = result.merge(get_global_transform_with_canvas() * (slot["rect"] as Rect2))
+		result = result.merge(slot["rect"] as Rect2)
 	return result
 
 
