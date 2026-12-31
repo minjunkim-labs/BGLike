@@ -12,7 +12,7 @@ const ROLLING_FRAMES: int = 4
 ## 눈의 가운데를 두는 자리(48칸 기준). 주사위 윤곽의 정중앙이고, 앞면도 거기에 오도록 그림을 놓았다.
 ## d4만 세 변에서 같은 거리인 점이다. 삼각형은 높이의 절반에 두면 위로 치우쳐 보인다.
 const NUMBER_CENTERS: Dictionary[int, Vector2i] = {
-	4: Vector2i(24, 28), 6: Vector2i(24, 24), 8: Vector2i(24, 24), 10: Vector2i(24, 24), 12: Vector2i(24, 24), 20: Vector2i(24, 24),
+	4: Vector2i(24, 29), 6: Vector2i(24, 24), 8: Vector2i(24, 24), 10: Vector2i(24, 24), 12: Vector2i(24, 24), 20: Vector2i(24, 24),
 }
 ## 앞면에 쓰는 도트 숫자. 0부터 9까지 한 칸씩이고, 칸의 왼쪽부터 폭만큼 그린다.
 ## 밝은 앞면(d20)에서도 읽히게 숫자의 아래쪽 그늘을 밝힌다.

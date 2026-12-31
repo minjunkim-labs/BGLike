@@ -114,7 +114,7 @@ func _test_numbers_stay_on_the_front_facet() -> void:
 			_check(covered == 0, "d%d의 %s이 앞면 안에 다 들어간다: 이음선이나 바깥을 %d칸 덮음" % [sides, text, covered])
 
 
-## 눈과 ×가 주사위의 정중앙에 온다. 폭이 다른 눈(1, 10, 11, 24)도 1칸 넘게 벗어나지 않는다.
+## 눈이 주사위의 정중앙에 온다. ×는 scripts/test_draw_dice.py가 잰다. 폭이 다른 눈(1, 10, 11, 24)도 1칸 넘게 벗어나지 않는다.
 ## d4만 세 변에서 같은 거리인 점을 가운데로 본다. 삼각형은 높이의 절반에 두면 위로 치우쳐 보인다.
 func _test_numbers_stand_in_the_middle() -> void:
 	for sides: int in CombatChecks.DIE_SIDES:
