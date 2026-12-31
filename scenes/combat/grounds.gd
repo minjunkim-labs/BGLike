@@ -152,8 +152,8 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_c
 			and saved[3] is int and saved[3] >= 1 and saved[3] <= 4
 			and saved[4] is Array and saved[4].size() <= count and saved[4].all(unit_index)
 			and saved[5] is int and saved[5] >= 0 and saved[5] <= CombatUnit.SAVED_INT_LIMIT
-			and (saved[3] <= TURNS or saved[6] == 0)
 			and saved[6] is int and saved[6] in ([0, CombatActionRules.BOTTLE_POISON_TURNS] if saved[2] == "fog" else [0])
+			and (saved[3] <= TURNS or saved[6] == 0)
 			and (saved[5] == 0 and saved[3] <= 2 if saved[2] == "burn"
 				else saved[5] == 0 and saved[3] <= TURNS and saved[4].is_empty() if saved[2] == "water"
 				else saved[5] == 0 if saved[2] == "sandstorm" else saved[5] > 0)

@@ -328,7 +328,6 @@ func _test_pit_under_obstacles() -> void:
 	map.free()
 
 
-## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
 ## 물병의 물 칸: 바닥이 맵의 물과 같은 그림으로 바뀌고, 사라지면 바닥과 가장자리 풀이 처음과 같다.
 func _test_poured_water(map: CombatMap) -> void:
 	map.show_grounds([] as Array[CombatGrounds.Ground])
@@ -348,6 +347,7 @@ func _test_poured_water(map: CombatMap) -> void:
 	_check(drawn.call() == before, "물이 사라지면 원래 바닥으로 돌아온다")
 
 
+## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
 func _test_hazard_grounds(map: CombatMap) -> void:
 	var cell: Vector2i = Vector2i(1, 1)
 	var grounds: Array[CombatGrounds.Ground] = []
