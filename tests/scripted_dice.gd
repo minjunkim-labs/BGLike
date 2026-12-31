@@ -46,11 +46,11 @@ static func arrange_turns(turns: CombatTurns, units: Array[CombatUnit], desired:
 	turns.turn_started.emit(ordered[0])
 
 
-## 명중굴림의 면 수: 굴리는 유닛의 공격 능력치 주사위. 유리/불리면 count 2다 (#387).
-static func attack_sides(attacker: CombatUnit, count: int = 1) -> Array[int]:
+## 명중굴림의 면 수: 동작의 명중 능력치 주사위. 유리/불리면 count 2다 (#387).
+static func attack_sides(attacker: CombatUnit, count: int = 1, action: String = "attack") -> Array[int]:
 	var sides: Array[int] = []
 	sides.resize(count)
-	sides.fill(attacker.get_ability_sides(attacker.get_attack_ability()))
+	sides.fill(attacker.get_ability_sides(CombatActionRules.hit_ability(attacker, action)))
 	return sides
 
 

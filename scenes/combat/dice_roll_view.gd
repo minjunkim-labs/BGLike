@@ -33,6 +33,10 @@ const ABSOLUTE_HIT_HOLD_TIME: float = 1.1
 ## 다음 굴림이 없을 때 결과가 남는 시간. 맞는 순간과 피해 숫자가 창과 함께 보인다.
 const LINGER_TIME: float = 1.6
 const ABSOLUTE_HIT_LINGER_TIME: float = 1.9
+## 여럿이 함께 굴리면 읽을 결과가 많아 더 오래 보인다. 차례로 때리기까지, 다음 굴림이 와도 지키는 시간, 남는 시간이다.
+const GROUP_RELEASE_TIME: float = 0.8
+const GROUP_HOLD_TIME: float = 1.4
+const GROUP_LINGER_TIME: float = 2.6
 ## 결과 표시가 끝난 뒤 사라지는 시간(#514). 임시값이며 플레이 후 정한다. 다음 굴림이 오면 페이드를 끊는다.
 const FADE_TIME: float = 0.3
 const FACE_CHANGES: int = 8
@@ -125,6 +129,8 @@ class Die extends RefCounted:
 	var result: String = ""
 	## 판정에 쓰인 주사위. 유리·불리에서 버린 쪽은 흔들리거나 빛나지 않는다.
 	var applied: bool = true
+	## 이 주사위의 절대면. 절대면이면 둘레에 불티나 파편이 인다.
+	var face: CombatChecks.Face = CombatChecks.Face.NORMAL
 
 
 ## 덮으면 안 되는 자리(화면 논리 좌표의 Array[Rect2]). 전투가 HUD 패널을 준다.
@@ -138,7 +144,6 @@ var _frame: int = 0
 var _settled_elapsed: float = 0.0
 var _lift: int = 0
 var _tumbling: bool = false
-var _selected: int = 0
 ## 패널 왼쪽 위(화면 논리 좌표)와 화면 밖 자리에 있는지. 굴리는 유닛을 따라 매 프레임 다시 정한다.
 var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
@@ -169,6 +174,7 @@ var _backdrop: Control
 var _backdrop_rect: Rect2 = Rect2()
 var _art: Control
 var _pointer: Control
+var _tray: CombatDiceGroupTray
 var _roll_player: AudioStreamPlayer
 var _success_player: AudioStreamPlayer
 var _failure_player: AudioStreamPlayer
@@ -190,6 +196,9 @@ func _ready() -> void:
 	_art.draw.connect(_draw_art)
 	_pointer = _make_layer("Pointer")
 	_pointer.draw.connect(_draw_pointer)
+	_tray = CombatDiceGroupTray.new()
+	add_child(_tray)
+	_tray.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_target = _make_label("Target")
 	_total = _make_label("Total")
 	_summary = _make_label("Summary")
@@ -273,7 +282,7 @@ func _fade_out() -> void:
 
 ## 명중굴림의 절대성공·절대실패인가. 결과를 오래 보이고 배경음을 낮추는 굴림이다.
 static func is_absolute_hit(roll: CombatDiceRoll) -> bool:
-	return roll.category == CombatDiceRoll.Category.HIT and roll.result.face != CombatChecks.Face.NORMAL
+	return not roll.is_group() and roll.category == CombatDiceRoll.Category.HIT and roll.result.face != CombatChecks.Face.NORMAL
 
 
 ## 결과가 멈출 때 배경음을 낮추는 굴림(#632). 내성굴림의 절대면은 낮추지 않는다.
@@ -283,16 +292,22 @@ static func ducks_music(roll: CombatDiceRoll) -> bool:
 
 ## 결과가 나온 뒤 때리거나 쏘기까지의 시간. 명중굴림의 절대면만 늘린다.
 static func release_time(roll: CombatDiceRoll) -> float:
+	if roll.is_group():
+		return GROUP_RELEASE_TIME
 	return ABSOLUTE_HIT_RELEASE_TIME if is_absolute_hit(roll) else RELEASE_TIME
 
 
 ## 다음 굴림이 와도 결과를 지키는 시간.
 static func hold_time(roll: CombatDiceRoll) -> float:
+	if roll.is_group():
+		return GROUP_HOLD_TIME
 	return ABSOLUTE_HIT_HOLD_TIME if is_absolute_hit(roll) else HOLD_TIME
 
 
 ## 다음 굴림이 없을 때 결과가 남는 시간.
 static func linger_time(roll: CombatDiceRoll) -> float:
+	if roll.is_group():
+		return GROUP_LINGER_TIME
 	return ABSOLUTE_HIT_LINGER_TIME if is_absolute_hit(roll) else LINGER_TIME
 
 
@@ -421,7 +436,7 @@ func _make_layer(layer_name: String) -> Control:
 	return layer
 
 
-func _make_label(label_name: String) -> Label:
+func _make_label(label_name: String, parent: Control = self) -> Label:
 	var label: Label = Label.new()
 	label.name = label_name
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -429,7 +444,7 @@ func _make_label(label_name: String) -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_outline_color", CombatUnit.OUTLINE_COLOR)
 	label.add_theme_constant_override("outline_size", OUTLINE_SIZE)
-	add_child(label)
+	parent.add_child(label)
 	return label
 
 
@@ -439,14 +454,24 @@ func _begin(roll: CombatDiceRoll) -> void:
 	modulate.a = 1.0
 	_roll = roll
 	_dice.clear()
-	for index: int in range(roll.result.rolls.size()):
-		_dice.append(Die.new())
-	_selected = roll.result.selected
+	_tray.clear()
+	for label: Label in [_target, _total, _summary]:
+		label.visible = not roll.is_group()
+	if not roll.is_group():
+		for index: int in range(roll.result.rolls.size()):
+			_dice.append(Die.new())
 	_elapsed = 0.0
 	_frame = 0
 	_settled_elapsed = 0.0
 	_lift = 0
 	_tumbling = true
+	if roll.is_group():
+		visible = true
+		set_process(true)
+		_tray.begin(roll, _make_label)
+		_update_layout()
+		_roll_player.play()
+		return
 	_panel = panel_size(_dice.size(), roll.result.added() != 0)
 	_behind = _behind_side(roll)
 	_reserved_rect = _measure_reserved()
@@ -482,7 +507,7 @@ func _measure_reserved() -> Rect2:
 func _process(delta: float) -> void:
 	if _roll == null:
 		return
-	if not is_waiting() and not is_instance_valid(_roll.roller):
+	if not is_waiting() and not _has_rollers():
 		# 결과를 남겨 둔 사이 전투를 다시 만들었다. 주인 없는 창이 정해진 자리로 튀지 않게 거둔다.
 		hide()
 		return
@@ -494,6 +519,13 @@ func _process(delta: float) -> void:
 	_update_layout()
 
 
+## 굴린 유닛이 모두 있는지. 함께 굴린 창은 하나라도 남아 있으면 된다.
+func _has_rollers() -> bool:
+	if _roll.is_group():
+		return _roll.members.any(func(member: CombatDiceRoll) -> bool: return is_instance_valid(member.roller))
+	return is_instance_valid(_roll.roller)
+
+
 ## 사라지는 동안 위로 떠오른 논리px. 정수 단계로만 움직여 텍셀이 정수 화면 px에 놓인다.
 func _set_lift(elapsed: float) -> void:
 	_lift = mini(LIFT_MAX, int(elapsed / LIFT_STEP_TIME))
@@ -502,22 +534,32 @@ func _set_lift(elapsed: float) -> void:
 func _settle() -> void:
 	_tumbling = false
 	_settled_elapsed = 0.0
+	if _roll.is_group():
+		_tray.settle()
+		# 결과마다 소리를 내면 뭉개지므로 많은 쪽 하나만 낸다.
+		var resisted: int = _roll.members.filter(func(member: CombatDiceRoll) -> bool: return member.result.success).size()
+		(_success_player if resisted * 2 >= _roll.members.size() else _failure_player).play()
+		_update_layout()
+		return
 	var result: CombatChecks.RollResult = _roll.result
 	var color: Color = SUCCESS_COLOR if result.success else FAILURE_COLOR
 	var absolute: bool = result.face != CombatChecks.Face.NORMAL
 	for index: int in range(_dice.size()):
 		var die: Die = _dice[index]
 		die.shown = result.roll_text(index)
-		die.applied = index == _selected
+		die.applied = _roll.uses_die(index)
 		if die.applied:
-			die.result = ("absolute_" if absolute else "") + ("success" if result.success else "failure")
+			var used: CombatChecks.RollResult = _roll.die_result(index)
+			die.face = used.face
+			die.result = ("absolute_" if used.face != CombatChecks.Face.NORMAL else "") + ("success" if used.success else "failure")
 		else:
 			# 버린 주사위는 결과의 색을 받지 않는다. 절대실패면에는 숫자가 없으므로 ×가 있는 그림을 쓴다.
 			die.result = "absolute_failure" if die.shown == CombatChecks.FAILURE_MARK else ""
 			die.alpha = DISCARDED_ALPHA
-	_total.text = total_text(result, true)
+	# 대상마다 다른 주사위를 쓰면 합계가 하나가 아니다.
+	_total.text = total_text(result, not _roll.is_split())
 	_total.add_theme_color_override("font_color", color)
-	_summary_text = grade_word(grade(result))
+	_summary_text = _roll.partial_text() if not absolute and not _roll.partial_text().is_empty() else grade_word(grade(result))
 	_summary.add_theme_color_override("font_color", ABSOLUTE_COLOR if absolute and result.success else color)
 	var success_player: AudioStreamPlayer = _absolute_player if absolute else _success_player
 	(success_player if result.success else _absolute_failure_player if absolute else _failure_player).play()
@@ -546,9 +588,18 @@ static func _behind_side(roll: CombatDiceRoll) -> float:
 func _update_layout() -> void:
 	if _roll == null:
 		return
+	if _roll.is_group():
+		_beside = false
+		_offscreen = false
+		_tray.advance(_frame, bounce_height(_elapsed), _settled_elapsed)
+		_tray.position.y = -_lift
+		_backdrop_rect = _tray.rect()
+		for layer: Control in [_backdrop, _art, _pointer]:
+			layer.queue_redraw()
+		return
 	_head = _head_point()
 	var screen: Rect2 = get_viewport_rect()
-	var blocked: Array[Rect2] = _blocked_rects()
+	var blocked: Array[Rect2] = blocked_rects()
 	# 명중굴림은 머리 위보다 겨눈 쪽의 반대편을 먼저 본다. 창이 남아 있는 동안 맞는 대상과 피해 숫자, 투사체를 덮지 않는다.
 	_beside = _behind != 0.0 and _place_beside(screen, blocked, [_behind])
 	if not _beside:
@@ -576,7 +627,8 @@ func _place(screen: Rect2, blocked: Array[Rect2]) -> void:
 		_clear_offscreen_spot(screen, blocked)
 
 
-func _blocked_rects() -> Array[Rect2]:
+## 덮으면 안 되는 자리.
+func blocked_rects() -> Array[Rect2]:
 	var none: Array[Rect2] = []
 	return obstacles.call() as Array[Rect2] if obstacles.is_valid() else none
 
@@ -721,12 +773,11 @@ func _draw_art() -> void:
 		_art.draw_texture(DiceArt.resting(_roll.sides, die.result), at, tint)
 		DiceArt.draw_number(_art, _roll.sides, die.shown, at, tint)
 		if die.applied:
-			_draw_effect(at + Vector2.ONE * DIE_SIZE * 0.5)
+			_draw_effect(at + Vector2.ONE * DIE_SIZE * 0.5, die.face)
 
 
 ## 절대면의 불티(금색)·파편(보라)을 주사위 둘레에 찍고 효과가 끝나갈수록 흐리게 한다.
-func _draw_effect(center: Vector2) -> void:
-	var face: CombatChecks.Face = _roll.result.face
+func _draw_effect(center: Vector2, face: CombatChecks.Face) -> void:
 	var color: Color = ABSOLUTE_COLOR if face == CombatChecks.Face.ABSOLUTE_SUCCESS else SHARD_COLOR
 	color.a = 1.0 - _settled_elapsed / ABSOLUTE_EFFECT_TIME
 	for point: Vector2 in effect_pixels(face, _settled_elapsed):

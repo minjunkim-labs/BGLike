@@ -1384,7 +1384,6 @@ func _build_passives() -> void:
 			button.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		button.focus_mode = Control.FOCUS_NONE
 		button.accessibility_name = CombatActionRules.PASSIVE_NAMES[passive]
-		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(null, passive)
 		button.set_meta(HoverTooltip.SKILL_META, passive)
 		if passive == "moving_shot":
 			button.pressed.connect(func() -> void: action_selected.emit("moving_shot"))
@@ -1411,6 +1410,7 @@ func _refresh_passives(shown: CombatUnit) -> void:
 		if not button.visible:
 			continue
 		any_visible = true
+		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(shown, passive)
 		var on: bool = (passive == "phalanx" and grid != null and grid.phalanx_bonus(shown) > 0
 			or passive == "moving_shot" and shown.moving_shot_ready)
 		button.disabled = passive == "moving_shot" and not on
@@ -2216,7 +2216,8 @@ func show_unit(shown: CombatUnit) -> void:
 	for index: int in range(_ability_slots.size()):
 		_ability_slots[index].show_die(unit)
 	_rebuild_enemy_skills(unit)
-	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit)))
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit),
+		grid.phalanx_save_bonus(unit) if grid != null else 0))
 	_fit_details()
 
 
@@ -2234,7 +2235,7 @@ func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 		phalanx > 0 or unit.stone_armored)
 	stat_cells["movement"].show_value("%d/%d" % [unit.movement_left, unit.get_movement()], "%s\n%s" % [tr("이동력"), tr("남은 칸 / 한 턴에 이동할 수 있는 칸")])
 	stat_cells["attack"].show_value("%+d" % unit.get_hit_bonus(), "%s\n%s" % [tr("명중"), tr("명중굴림에 더하는 값")],
-		unit.battle_cry_bonus > 0)
+		unit.battle_cry_bonus > 0 or unit.get_veil_hit_bonus() > 0)
 	var reach: int = unit.get_attack_range()
 	stat_cells["range"].show_value(tr_n("%d칸", "%d칸", reach) % reach, "%s\n%s" % [tr("사거리"), tr("기본 공격이 닿는 거리")])
 

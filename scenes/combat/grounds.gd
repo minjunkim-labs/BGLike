@@ -374,19 +374,29 @@ func apply_to_unit(unit: CombatUnit, entering: bool, slip: bool = true) -> void:
 ## 독안개 칸의 건강 내성굴림. 칸 단위로 한 번 굴리고 그 칸의 모든 독안개 기록에 진입을 남긴다.
 ## 시전자가 쓰러졌어도 장판은 남으므로 시전자의 생사를 보지 않는다. DC는 칸에서 가장 먼저 시전한 기록을 쓴다.
 func apply_fog(unit: CombatUnit, entering: bool) -> void:
-	if not is_instance_valid(unit) or unit.hit_points <= 0 or _resolution.is_over() or unit.is_poison_immune():
-		return
+	var fogs: Array[Ground] = _enter_fog(unit, entering)
+	if not fogs.is_empty():
+		_apply_fog_save(unit, fogs, _resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, fogs[0].dc))
+
+
+## 유닛이 이번에 내성굴림할 독안개 기록. 진입을 남기며, 굴리지 않으면 비어 있다.
+func _enter_fog(unit: CombatUnit, entering: bool) -> Array[Ground]:
 	var fogs: Array[Ground] = []
+	if not is_instance_valid(unit) or unit.hit_points <= 0 or _resolution.is_over() or unit.is_poison_immune():
+		return fogs
 	for ground: Ground in _entries:
 		if ground.kind == "fog" and ground.cell == unit.cell:
 			fogs.append(ground)
-	if fogs.is_empty() or entering and fogs.all(func(ground: Ground) -> bool: return unit in ground.entered):
-		return
+	if entering and fogs.all(func(ground: Ground) -> bool: return unit in ground.entered):
+		fogs.clear()
 	for ground: Ground in fogs:
 		if unit not in ground.entered:
 			ground.entered.append(unit)
+	return fogs
+
+
+func _apply_fog_save(unit: CombatUnit, fogs: Array[Ground], saved: CombatChecks.RollResult) -> void:
 	var start_revision: int = _resolution.revision
-	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, fogs[0].dc)
 	_resolution.log_save(unit, tr("독안개 건강 내성굴림"), CombatUnit.Ability.HEALTH, saved, fogs[0].dc,
 		CombatActionRules.save_factors(unit, CombatUnit.Ability.HEALTH))
 	if not _resolution.is_same_combat(unit, start_revision) or saved.success or unit.get_status_count("poison") >= 3:
@@ -401,11 +411,27 @@ func place_fog(caster: CombatUnit, cell: Vector2i, area: Array[Vector2i], dc: in
 		_entries.append(Ground.new(caster, area_cell, "fog", dc))
 	var start_revision: int = _resolution.revision
 	_resolution.logged.emit(tr("%s 독안개 시전: 내성 %d 이상") % [caster.get_display_name(), dc])
-	for unit: CombatUnit in _resolution.units.duplicate():
+	if start_revision != _resolution.revision:
+		return
+	# 이미 다른 독안개가 깔린 칸은 먼저 깔린 것의 DC로 굴리므로, DC가 같은 유닛끼리 한 번에 굴린다.
+	var entered: Dictionary[CombatUnit, Array] = {}
+	var by_dc: Dictionary[int, Array] = {}
+	for unit: CombatUnit in _resolution.units:
+		var fogs: Array[Ground] = _enter_fog(unit, true) if unit.cell in area else ([] as Array[Ground])
+		if not fogs.is_empty():
+			entered[unit] = fogs
+			by_dc.get_or_add(fogs[0].dc, []).append(unit)
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = {}
+	for fog_dc: int in by_dc:
+		if start_revision != _resolution.revision:
+			return
+		var together: Array[CombatUnit] = []
+		together.assign(by_dc[fog_dc])
+		saves.merge(_resolution.perform_background_saves(together, CombatUnit.Ability.HEALTH, fog_dc))
+	for unit: CombatUnit in saves:
 		if start_revision != _resolution.revision or _resolution.is_over():
 			break
-		if unit.cell in area:
-			apply_fog(unit, true)
+		_apply_fog_save(unit, entered[unit], saves[unit])
 	if start_revision == _resolution.revision:
 		_resolution.changed.emit()
 
