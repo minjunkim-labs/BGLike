@@ -439,10 +439,13 @@ func _test_wear_dice() -> void:
 			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE)
 			await process_frame
 			texts = _detail_texts()
-			_check(texts.count(tr("필요")) == 1 and "d20" in texts, "%s: %s의 필요한 주사위를 보임: %s" % [locale, id, texts])
-			_check(not wearers.is_empty(), "%s: %s를 쓰는 아군이 있음" % [locale, id])
+			_check(not wearers.is_empty() and texts.count(tr("필요")) == 1, "%s: %s의 착용 조건을 한 줄로 보임: %s" % [locale, id, texts])
+			var dice: Array = ["d20"]
 			for unit: CombatUnit in wearers:
-				_check("d%d" % loot.wear_check(unit, single).current_sides in texts, "%s: %s의 %s 지금 주사위를 보임: %s" % [locale, id, unit.get_short_name(), texts])
+				dice.append("d%d" % loot.wear_check(unit, single).current_sides)
+			# 필요한 주사위와 지금 주사위가 같은 면이어도 하나가 빠진 것을 알게 개수를 센다.
+			for die: String in dice:
+				_check(texts.count(die) == dice.count(die), "%s: %s의 주사위 %s: %s" % [locale, id, dice, texts])
 	TranslationServer.set_locale("ko")
 	# 유유자적은 민첩을 본다. 시작 주사위의 궁수는 d8이라 +4(d10)가 모자라고 +3은 맞는다.
 	MonsterBaseline.use_starting_dice()
